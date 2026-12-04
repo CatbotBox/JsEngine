@@ -1,7 +1,10 @@
 import type {ProjectManifestValidation} from "../../engine/project/projectManifest";
 import type {EditorSettings, GameTarget} from "../project/editorSettings";
 import type {HttpRequestInit, HttpResponseLike} from "../project/httpFetch";
-import {EDITOR_SETTINGS_UPDATE_METHOD, PROJECT_API_PREFIX, PROJECT_EDITOR_SETTINGS_ROUTE} from "../project/projectServerApi";
+import type {ProjectEntry} from "../project/projectFileSystem";
+import {IF_MATCH_HEADER, projectFileBytes, projectFileVersionOf, versionOfEntityTag} from "../project/projectFileVersions";
+import type {ProjectFileConflictBody} from "../project/projectFileVersions";
+import {EDITOR_SETTINGS_UPDATE_METHOD, PROJECT_API_PREFIX, PROJECT_EDITOR_SETTINGS_ROUTE, PROJECT_EVENT_FILES_CHANGED} from "../project/projectServerApi";
 import type {BuildProjectResult, RebuiltEvent} from "../project/projectServerApi";
 import type {StreamingResponse, StreamReaderLike} from "../project/serverEvents";
 import {projectWorldTarget} from "./projectWorldTargets";
@@ -12,6 +15,10 @@ export const FAKE_PROJECT_WORLD_TARGET: GameTarget = projectWorldTarget("pixels"
 
 const HTTP_OK = 200;
 const HTTP_NOT_FOUND = 404;
+const HTTP_CONFLICT = 409;
+const FILE_ROUTE_PREFIX = `${FAKE_PROJECT_ID}/file/`;
+const PATH_SEPARATOR = "/";
+const NO_MTIME_MS = 0;
 const FIRST_VERSION = 1;
 const CAPABILITIES = {build: true, pickFolder: false, browse: false, showInFolder: false};
 const VALID: ProjectManifestValidation = {ok: true, manifest: {name: FAKE_PROJECT_NAME}};
@@ -67,12 +74,17 @@ function response(status: number, value: unknown, body: EventStreamBody | null =
     return {ok: status === HTTP_OK, status, body, text: async () => text, arrayBuffer: async () => new TextEncoder().encode(text).buffer as ArrayBuffer};
 }
 
+function bytesResponse(contents: Uint8Array): FakeResponse {
+    return {ok: true, status: HTTP_OK, body: null, text: async () => new TextDecoder().decode(contents), arrayBuffer: async () => contents.slice().buffer as ArrayBuffer};
+}
+
 export class FakeProjectServer {
     public reachable = true;
     public validation: ProjectManifestValidation = VALID;
     public buildResult: BuildProjectResult = {workerUrl: fakeWorkerUrl(FIRST_VERSION), gameTarget: FAKE_PROJECT_WORLD_TARGET, warnings: []};
     public readonly builtTargets: unknown[] = [];
     public editorSettings: EditorSettings = {};
+    public readonly files = new Map<string, Uint8Array>();
     private readonly streams: EventStreamBody[] = [];
 
     public get openStreams(): number {
@@ -82,6 +94,7 @@ export class FakeProjectServer {
     public readonly fetch = async (url: string, init?: HttpRequestInit & {readonly signal?: AbortSignal}): Promise<FakeResponse> => {
         if (!this.reachable) throw new TypeError("connection refused");
         const route = url.slice(PROJECT_API_PREFIX.length);
+        if (route.startsWith(FILE_ROUTE_PREFIX)) return await this.fileRoute(route.slice(FILE_ROUTE_PREFIX.length).split(PATH_SEPARATOR).map(decodeURIComponent).join(PATH_SEPARATOR), init);
         const body = typeof init?.body === "string" ? JSON.parse(init.body) as {readonly path?: string, readonly gameTarget?: unknown} : {};
         if (route === "capabilities") return response(HTTP_OK, CAPABILITIES);
         if (route === "open") return response(HTTP_OK, {id: FAKE_PROJECT_ID, path: `/repo/${body.path}`, validation: this.validation});
@@ -95,7 +108,7 @@ export class FakeProjectServer {
             this.streams.push(stream);
             return response(HTTP_OK, null, stream);
         }
-        if (route === `${FAKE_PROJECT_ID}/files`) return response(HTTP_OK, []);
+        if (route === `${FAKE_PROJECT_ID}/files`) return response(HTTP_OK, [...this.files].map(([path, contents]): ProjectEntry => ({path, kind: "file", size: contents.length, mtimeMs: NO_MTIME_MS})));
         if (route === `${FAKE_PROJECT_ID}/${PROJECT_EDITOR_SETTINGS_ROUTE}`) {
             if (init?.method === EDITOR_SETTINGS_UPDATE_METHOD) this.editorSettings = {...this.editorSettings, ...body as EditorSettings};
             return response(HTTP_OK, this.editorSettings);
@@ -105,5 +118,26 @@ export class FakeProjectServer {
 
     public send(eventName: string, data: unknown): void {
         for (const stream of this.streams) if (!stream.closed) stream.push(`event: ${eventName}\ndata: ${JSON.stringify(data)}\n\n`);
+    }
+
+    public text(path: string): string | undefined {
+        const contents = this.files.get(path);
+        return contents === undefined ? undefined : new TextDecoder().decode(contents);
+    }
+
+    private async fileRoute(path: string, init: HttpRequestInit | undefined): Promise<FakeResponse> {
+        const method = init?.method ?? "GET";
+        const current = this.files.get(path);
+        if (method === "GET") return current === undefined ? response(HTTP_NOT_FOUND, {error: `no file ${path}`}) : bytesResponse(current);
+        const tag = init?.headers?.[IF_MATCH_HEADER];
+        const currentVersion = current === undefined ? null : await projectFileVersionOf(current);
+        if (tag !== undefined && versionOfEntityTag(tag) !== currentVersion) {
+            const conflict: ProjectFileConflictBody = {error: `${path} changed`, currentVersion};
+            return response(HTTP_CONFLICT, conflict);
+        }
+        if (method === "DELETE") this.files.delete(path);
+        else this.files.set(path, projectFileBytes(init?.body ?? "").slice());
+        this.send(PROJECT_EVENT_FILES_CHANGED, {paths: [path]});
+        return response(HTTP_OK, {});
     }
 }

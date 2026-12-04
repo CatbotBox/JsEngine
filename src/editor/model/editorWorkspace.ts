@@ -79,6 +79,7 @@ import type {ProjectFileKind} from "./projectFiles";
 import type {ProjectEntry} from "../project/projectFileSystem";
 import type {SceneViewId} from "../project/dockPanelIds";
 import {FileContentsCommand, FileExistenceCommand, newFileSnapshot, ObservedProjectFiles} from "./fileUndo";
+import {LoadedFileVersions} from "./loadedFileVersions";
 import {DataAssetContentsCommand, ResourceFieldCommand, ResourcePresenceCommand} from "./resourceUndo";
 import {AudioClipPreview} from "./audioClipPreview";
 import type {PreviewAudioContextFactory} from "./audioClipPreview";
@@ -204,6 +205,7 @@ export class EditorWorkspace implements UndoContext {
     public readonly refresh: EditorRefresh;
     public readonly scenes: SceneDocuments;
     public readonly files: ObservedProjectFiles;
+    public readonly fileVersions = new LoadedFileVersions();
     public readonly clipPreview: AudioClipPreview;
     public readonly systems: SystemSelection;
     public mode: EditorMode = "edit";
@@ -251,8 +253,15 @@ export class EditorWorkspace implements UndoContext {
         this.gameViewOptions = parseGameViewOptions(services.storage.read(GAME_VIEW_OPTIONS_STORAGE_KEY));
         this.scenes = new SceneDocuments(this, services, currentSession.project.startScene, () => this.createHistory());
         this.files = new ObservedProjectFiles(() => this.currentSession.files, {
-            moved: (from, to) => this.scenes.pathRenamed(from, to),
-            removed: path => this.scenes.pathDeleted(path),
+            moved: (from, to) => {
+                this.fileVersions.moved(from, to);
+                this.scenes.pathRenamed(from, to);
+            },
+            removed: path => {
+                this.fileVersions.forget(path);
+                this.scenes.pathDeleted(path);
+            },
+            written: (path, version) => this.fileVersions.remember(path, version),
             changed: () => this.emit("files"),
         });
         this.clipPreview = new AudioClipPreview(services.createPreviewAudioContext, this.files);
@@ -281,6 +290,10 @@ export class EditorWorkspace implements UndoContext {
 
     public get session(): EditorSession {
         return this.currentSession;
+    }
+
+    public get prompts(): EditorPrompts {
+        return this.services.prompts;
     }
 
     public get stackMapper(): StackMapper | undefined {
@@ -545,7 +558,10 @@ export class EditorWorkspace implements UndoContext {
         this.gameplayTicks = state.gameplayTicks;
         if (state.worldStoppedError !== undefined) this.worldStoppedError = state.worldStoppedError;
         this.refresh.setMode(state.mode);
-        if (modeChanged && state.mode === "edit") this.refresh.refreshAll();
+        if (modeChanged && state.mode === "edit") {
+            this.refresh.refreshAll();
+            void this.scenes.reloadPendingFromDisk();
+        }
         if (state.mode === "play") this.cancelEntityPick();
         this.emit("state");
     }

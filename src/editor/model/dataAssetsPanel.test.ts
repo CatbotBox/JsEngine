@@ -5,7 +5,9 @@ import {dataAssetDetailsOf, dataAssetGroupsOf, dataAssetsToolbarOf, DATA_ASSET_D
 import {editorSessionOf} from "./editorSession";
 import {EditorWorkspace} from "./editorWorkspace";
 import {memoryWorkspaceServices} from "./editorWorkspaceTestHarness";
+import type {RecordingEditorPrompts} from "./editorWorkspaceTestHarness";
 import {FakeSettingsWorld} from "./fakeSettingsWorld";
+import {FILE_CONFLICT_TITLE} from "./fileConflicts";
 import {MemoryProjectTree} from "./memoryProjectTree";
 
 const PROJECT = {name: "Data asset fixture", startScene: null};
@@ -84,6 +86,29 @@ describe("the data assets panel", () => {
         const details = dataAssetDetailsOf(panel);
         expect(details.kind === "fields" ? details.warnings.length : 0).toBe(1);
         expect(dataAssetsToolbarOf(panel)).toEqual({saveEnabled: true, revertEnabled: true, note: TUNING_PATH + DATA_ASSET_DIRTY_MARKER});
+    });
+
+    test("saving over a file someone else saved asks first: Cancel keeps the draft, Reload theirs takes the file, Overwrite writes the draft", async () => {
+        const {files, workspace, panel} = await opened();
+        const prompts = workspace.prompts as RecordingEditorPrompts;
+        const theirs = dataAssetText({type: TUNING}, {[SPEED]: 9});
+        await files.write(TUNING_PATH, theirs);
+        panel.editField(TUNING_PATH, SPEED, 4);
+
+        prompts.choiceAnswer = undefined;
+        await panel.save();
+        expect([files.text(TUNING_PATH), panel.dirty, prompts.askedTitles]).toEqual([theirs, true, [FILE_CONFLICT_TITLE]]);
+
+        prompts.choiceAnswer = "reload";
+        await panel.save();
+        expect([files.text(TUNING_PATH), panel.dirty, panel.openDrafts.get(TUNING_PATH)?.fields]).toEqual([theirs, false, {[SPEED]: 9}]);
+
+        await files.write(TUNING_PATH, dataAssetText({type: TUNING}, {[SPEED]: 11}));
+        panel.editField(TUNING_PATH, SPEED, 5);
+        prompts.choiceAnswer = "overwrite";
+        await panel.save();
+        expect([JSON.parse(files.text(TUNING_PATH)!).fields, panel.dirty]).toEqual([{[SPEED]: 5}, false]);
+        expect(prompts.askedTitles.length).toBe(3);
     });
 
     test("opening a data asset from the workspace selects it", async () => {
