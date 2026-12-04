@@ -1,20 +1,24 @@
 import {ENTITIES_INCLUDING_DISABLED, EntityQuery, NULL_ENTITY} from "@jsengine/engine/core";
 import {parentEntityOf} from "@jsengine/engine/scene";
 import type {Entity, World} from "@jsengine/engine/core";
-import {closePanel, closeUiPicker, EMITS_CANCEL, findDockStack, isDockPanelOpen, KEYBOARD_FOCUS, movePanel, openPanel, openUiPicker, stackOfPanel, UiDock, UiFocus, UiPicker, UiPickerState} from "@jsengine/engine/ui";
+import {closePanel, closeUiPicker, EMITS_CANCEL, findDockStack, isDockPanelOpen, isFloatingPanel, KEYBOARD_FOCUS, movePanel, openPanel, openUiPicker, stackOfPanel, UiDock, UiFocus, UiPicker, UiPickerState} from "@jsengine/engine/ui";
 import type {DockLayout} from "@jsengine/engine/ui";
 import {EDITOR_DOCK_RULES} from "../../model/editorDockLayout";
+import type {DockFloating} from "../../model/windowCommands";
 import {newSceneViewHomes, nextSceneView} from "../../model/sceneViewDocking";
 import type {DockPanelId, DockPanelKind} from "../../project/dockPanelIds";
 import {editorAppDockLayout} from "./appDockLayout";
 import {appPanelHomesOf} from "./appPanelHomes";
 import {EditorAppDock, EditorAppGameView, EditorAppPanel} from "./components";
+import {EditorAppDockFloating} from "./editorAppDockFloating";
 import type {EditorAppSceneViews} from "./sceneViews";
 import type {EditorAppDialogKind, EditorAppDialogs} from "./editorAppDialogs";
 import {EditorAppCommandPalette} from "./menuComponents";
 import type {CommandPaletteChoices} from "./paletteChoices";
 
 export interface EditorAppUiHooks {
+    readonly floating: DockFloating;
+
     showPanel(panel: DockPanelKind): void;
 
     newSceneView(): void;
@@ -53,6 +57,7 @@ export type AppDockLayout = DockLayout<DockPanelId>;
 
 export class EditorAppUi implements EditorAppUiHooks {
     public paletteReturnFocus: Entity = NULL_ENTITY;
+    public readonly floating = new EditorAppDockFloating(change => this.changeLayout(change));
     private _world: World | undefined;
     private _docks: EntityQuery<[typeof EditorAppDock, typeof UiDock]> | undefined;
     private _palettes: EntityQuery<[typeof EditorAppCommandPalette, typeof UiPicker, typeof UiPickerState]> | undefined;
@@ -64,6 +69,7 @@ export class EditorAppUi implements EditorAppUiHooks {
 
     public bind(world: World): void {
         this._world = world;
+        this.floating.bind(world);
         this._docks = new EntityQuery(world, [EditorAppDock, UiDock]);
         this._palettes = new EntityQuery(world, [EditorAppCommandPalette, UiPicker, UiPickerState]);
         this._gameViews = new EntityQuery(world, [EditorAppGameView]);
@@ -73,6 +79,7 @@ export class EditorAppUi implements EditorAppUiHooks {
     public showPanel(panel: DockPanelKind): void {
         this.changeLayout(layout => openPanel(layout, panel, appPanelHomesOf(panel)));
         this.unmaximizeUnless(panel);
+        this.floating.raisePanel(panel);
     }
 
     public newSceneView(): void {
@@ -110,7 +117,8 @@ export class EditorAppUi implements EditorAppUiHooks {
     public addPanelBeside(panel: DockPanelId, besidePanel: DockPanelId): void {
         this.changeLayout(layout => {
             const beside = stackOfPanel(layout, besidePanel);
-            return beside === undefined ? layout : movePanel(layout, panel, {stack: beside.id, index: beside.panels.length});
+            if (beside === undefined) return layout;
+            return isFloatingPanel(layout, besidePanel) ? openPanel(layout, panel, appPanelHomesOf(panel)) : movePanel(layout, panel, {stack: beside.id, index: beside.panels.length});
         });
     }
 

@@ -28,6 +28,7 @@ export interface EditorAppGlyphs {
     readonly removeItem: string;
     readonly componentMenu: string;
     readonly pickEntity: string;
+    readonly resizeGrip: string;
 }
 
 export interface EditorAppProjectItemLook {
@@ -132,6 +133,7 @@ export interface EditorAppLook {
     readonly consoleDividerOrNone: TextColor | undefined;
     readonly folderBadgeOrNone: UiTreeRowBadge | undefined;
     readonly startSceneSuffix: string;
+    readonly floatingPanelStep: number;
     hierarchyCountText(entityCount: number): string;
 }
 

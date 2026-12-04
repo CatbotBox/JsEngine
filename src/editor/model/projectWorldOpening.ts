@@ -15,6 +15,7 @@ export type ProjectWorldReport = (level: EditorNoticeLevel, text: string) => voi
 export type ProjectWorldTargetChoice = (rememberedOrNone: GameTarget | undefined) => GameTarget;
 
 export interface OpenedProjectWorld {
+    readonly id: string;
     readonly name: string;
     readonly startScene: string | null;
     readonly gameTarget: GameTarget;
@@ -69,7 +70,7 @@ export async function openProjectWorld(fetch: HttpFetch & StreamingFetch, projec
     const events = server.events(opened.id);
     const services = projectServerServicesOf(server, opened.id, opened.path, name);
     return {
-        name, startScene: validation.manifest.startScene ?? null, gameTarget: built.gameTarget, workerUrl: built.workerUrl, events, files: server.files(opened.id, name, events), services,
+        id: opened.id, name, startScene: validation.manifest.startScene ?? null, gameTarget: built.gameTarget, workerUrl: built.workerUrl, events, files: server.files(opened.id, name, events), services,
         build: target => server.build(opened.id, target),
     };
 }

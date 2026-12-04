@@ -14,6 +14,7 @@ const BADGE_WIDTH_COLUMNS = 6;
 const BADGE_HEIGHT_ROWS = 3;
 const ROW_GAP_COLUMNS = 1;
 const NO_SPACING = 0;
+const WHOLE_CELL = 1;
 export const CELLS_LABEL_COLUMNS = 12;
 
 export const CELLS_APP_LOOK: EditorAppLook = {
@@ -54,7 +55,7 @@ export const CELLS_APP_LOOK: EditorAppLook = {
     focusedFieldBackground: TextColor.palette(FOCUSED_FIELD_BACKGROUND_PALETTE_INDEX),
     toolbarChecked: TextColor.BLUE,
     textFieldOrNone: undefined,
-    glyphs: {moveUp: "^", moveDown: "v", removeItem: "×", componentMenu: "…", pickEntity: "@"},
+    glyphs: {moveUp: "^", moveDown: "v", removeItem: "×", componentMenu: "…", pickEntity: "@", resizeGrip: "◢"},
     chevronColorOrNone: undefined,
     projectItem: {badgeWidth: BADGE_WIDTH_COLUMNS, badgeHeight: BADGE_HEIGHT_ROWS, badgeCornerRadius: SQUARE_CORNERS, itemCornerRadius: SQUARE_CORNERS},
     spacings: {},
@@ -71,5 +72,6 @@ export const CELLS_APP_LOOK: EditorAppLook = {
     consoleDividerOrNone: undefined,
     folderBadgeOrNone: undefined,
     startSceneSuffix: START_SCENE_SUFFIX,
+    floatingPanelStep: WHOLE_CELL,
     hierarchyCountText,
 };

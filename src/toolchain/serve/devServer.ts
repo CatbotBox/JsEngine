@@ -2,6 +2,8 @@ import {existsSync} from "fs";
 import {contentTypeOf, distFileFor, ISOLATION_HEADERS, ServerSentEventChannel} from "../../hosts/desktop";
 import {createProjectServer, LaterPairingCodes, LOOPBACK_HOSTNAMES, locateBun, startProjectSharing} from "../../editor/desktop";
 import type {ProjectServer, ProjectSharingSettings, SiteResponder} from "../../editor/desktop";
+import {decodeCollabMessage, encodeCollabMessage, MAX_COLLAB_MESSAGE_BYTES} from "../../editor/project/collabProtocol";
+import type {CollabMembership, CollabSessionJoin} from "../../editor/project/collabRoom";
 import {DEV_EVENTS_PATH} from "../../hosts/web/devReload";
 import {CliError} from "../cliArguments";
 import {builtProjectSite} from "../projectSites";
@@ -33,6 +35,19 @@ const DEV_LOOPBACK_ADDRESSES: readonly string[] = ["127.0.0.1", "::1"];
 const ALL_INTERFACES = "0.0.0.0";
 const MAX_IDLE_TIMEOUT_SECONDS = 255;
 const PATH_SEPARATOR = "/";
+const HTTP_BAD_REQUEST = 400;
+const WEBSOCKET_NORMAL_CLOSURE = 1000;
+const UPGRADE_HEADER = "upgrade";
+const WEBSOCKET_UPGRADE = "websocket";
+
+interface SessionSocket {
+    readonly join: CollabSessionJoin;
+    membership: CollabMembership | undefined;
+}
+
+function isWebSocketUpgrade(request: Request): boolean {
+    return request.headers.get(UPGRADE_HEADER)?.toLowerCase() === WEBSOCKET_UPGRADE;
+}
 
 function browserOpenCommand(url: string): string[] {
     if (process.platform === "win32") return ["cmd", "/c", "start", "", url];
@@ -81,9 +96,32 @@ export async function serveSite(options: DevServerOptions): Promise<void> {
         }
         return new Response(Bun.file(path), {headers: {...headers, "Content-Type": contentTypeOf(path)}});
     };
+    const respondOrUpgrade = async (request: Request, server: Bun.Server): Promise<Response | undefined> => {
+        if (projectServer === undefined || !isWebSocketUpgrade(request) || !projectServer.isSessionPath(new URL(request.url))) return await respond(request);
+        const join = projectServer.sessionJoin(request);
+        if (join instanceof Response) return join;
+        const data: SessionSocket = {join, membership: undefined};
+        return server.upgrade(request, {data}) ? undefined : new Response("expected a WebSocket upgrade", {status: HTTP_BAD_REQUEST, headers});
+    };
     const serveOn = (hostname: string): boolean => {
         try {
-            Bun.serve({port, hostname, idleTimeout: MAX_IDLE_TIMEOUT_SECONDS, fetch: respond});
+            Bun.serve<SessionSocket, {}>({
+                port,
+                hostname,
+                idleTimeout: MAX_IDLE_TIMEOUT_SECONDS,
+                fetch: respondOrUpgrade,
+                websocket: {
+                    maxPayloadLength: MAX_COLLAB_MESSAGE_BYTES,
+                    open: socket => {
+                        socket.data.membership = socket.data.join.room.join({
+                            send: message => void socket.send(encodeCollabMessage(message)),
+                            close: reason => socket.close(WEBSOCKET_NORMAL_CLOSURE, reason),
+                        }, socket.data.join.options);
+                    },
+                    message: (socket, message) => socket.data.membership?.receive(decodeCollabMessage(typeof message === "string" ? message : message.toString())),
+                    close: socket => socket.data.membership?.leave(),
+                },
+            });
             return true;
         } catch (error) {
             console.warn(`could not listen on ${hostname} port ${port}: ${describeError(error)}`);

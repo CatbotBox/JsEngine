@@ -55,6 +55,12 @@ describe("project view pointer mapping (app screen units to the project's screen
         expect(appScreenRectOf(projectViewArea(VIEW, VIEW, PIXELS, undefined), {x: 4, y: 2, width: 0.5, height: 1})).toBeUndefined();
     });
 
+    test("parts of the view covered by UI above it, like a floating panel, are not over the view; mapping is unchanged", () => {
+        const area = projectViewArea(VIEW, VIEW, CELLS, CELL_SCREEN_UNIT, [{left: 20, top: 10, right: 40, bottom: 20}]);
+        expect([viewContainsPointer(area, 15, 8), viewContainsPointer(area, 25, 15), viewContainsPointer(area, 40, 15)]).toEqual([true, false, true]);
+        expect(projectPointerPosition(area, 25, 15)).toEqual({x: 15, y: 10});
+    });
+
     test("the pointer is over the view only inside its visible, clipped part", () => {
         const area = projectViewArea(VIEW, CLIPPED, CELLS, CELL_SCREEN_UNIT);
         expect(viewContainsPointer(area, 10, 5)).toBe(true);

@@ -44,6 +44,8 @@ import {ProjectRunner} from "./projectRunner";
 import {browserStorageOrUndefined} from "./browserStorage";
 import {pairedConnection} from "../model/projectServerPairing";
 import {forgetRecentProject, readRecentProjects, rememberRecentProject} from "../model/recentProjects";
+import {collaborationOf, globalWebSocketOrNone} from "../model/collabConnector";
+import type {WorkspaceCollaborationFactory} from "../model/workspaceCollaboration";
 import {StartScreen} from "./startScreen";
 import type {StartScreenAction} from "./startScreen";
 
@@ -99,6 +101,7 @@ interface ProjectLaunch {
     readonly projectBuild?: ProjectBuildServices;
     readonly networkPlay: NetworkPlaySettingsStore;
     readonly authorizeUrl: UrlAuthorization;
+    readonly collaboration?: WorkspaceCollaborationFactory;
 }
 
 interface DirectoryPickerWindow {
@@ -326,8 +329,9 @@ class EditorStart {
             editorSettings: () => server.editorSettings(opened.id),
             updateEditorSettings: settings => server.updateEditorSettings(opened.id, settings),
         }));
+        const collaboration = collaborationOf({projectId: opened.id, fetch: this.access.fetch, serverOriginOrNone: location.origin, authorizeUrl, webSocketOrNone: globalWebSocketOrNone()});
         await this.launch({
-            manifest, files, workerUrl: built.workerUrl, target: launched, switching, buildWarnings: built.warnings, typeDiagnostics: built.typeDiagnostics, events, editorExtensionsUrl: built.editorExtensionsUrl, generate, projectBuild, networkPlay, authorizeUrl,
+            manifest, files, workerUrl: built.workerUrl, target: launched, switching, buildWarnings: built.warnings, typeDiagnostics: built.typeDiagnostics, events, editorExtensionsUrl: built.editorExtensionsUrl, generate, projectBuild, networkPlay, authorizeUrl, collaboration,
         });
     }
 
@@ -416,6 +420,7 @@ class EditorStart {
             onStopped: () => setPageState("stopped"),
             gamepads,
             networkPlay: launch.networkPlay,
+            collaboration: launch.collaboration,
         });
         installDomInput(shell.viewport, {sink: runner.input, cellArea: () => runner.cellArea()});
         gamepads.install(shell.viewport, {
