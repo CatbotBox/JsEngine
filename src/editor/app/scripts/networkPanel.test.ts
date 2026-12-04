@@ -12,7 +12,7 @@ import {openFakeWorkspace} from "./appTestWorkspace";
 import {AppUiTestWorld} from "./appUiTestWorld";
 import {EditorAppProject} from "./editorAppProject";
 import {EditorAppNetworkEmpty, EditorAppNetworkSessionLine, EditorAppNetworkSessions} from "./networkComponents";
-import {EditorAppNetworkSystem, SINGLE_PLAYER_APP_TEXT} from "./networkPanel";
+import {EditorAppNetworkSystem} from "./networkPanel";
 
 const NETWORK_SCREEN_WIDTH = 120;
 const NETWORK_SCREEN_HEIGHT = 10;
@@ -59,9 +59,9 @@ async function opened(playSessions?: EditorPlaySessions): Promise<NetworkTestWor
 }
 
 describe("the editor app's Network panel", () => {
-    test("says the app plays single-player when its session hosts no play sessions", async () => {
+    test("says how to start a multiplayer Play while no session runs", async () => {
         const network = await opened();
-        expect([network.emptyText(), network.shown("networkEmpty"), network.shown("networkSessions")]).toEqual([SINGLE_PLAYER_APP_TEXT, true, false]);
+        expect([network.emptyText(), network.shown("networkEmpty"), network.shown("networkSessions")]).toEqual([NO_MULTIPLAYER_TEXT, true, false]);
     });
 
     test("shows a line of stats per running session while it is shown, and the DOM's empty text once they stop", async () => {

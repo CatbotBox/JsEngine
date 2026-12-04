@@ -1,6 +1,5 @@
 import type {ProjectSettingsServices} from "../../model/projectSettingsModel";
 import type {ProjectSettingsTabName} from "../../model/projectSettingsTexts";
-import {CachedNetworkPlaySettings, serverNetworkPlaySettings} from "../../project/networkPlaySettings";
 import type {EditorAppProject} from "./editorAppProject";
 import {buildInputMapPage} from "./inputMapPage";
 import {buildManifestPage} from "./manifestPage";
@@ -25,10 +24,12 @@ export function projectSettingsServicesOf(project: EditorAppProject): ProjectSet
         return found;
     };
     const server = project.session?.services;
+    const networkPlay = project.session?.networkPlaySettings;
     return {
         files: () => workspace().session.files,
         report: (level, text) => project.notice(level, text),
         manifestSaved: () => workspace().scenes.manifestChanged(),
-        ...(server === undefined ? {} : {generate: () => server.generate(), networkPlay: new CachedNetworkPlaySettings(serverNetworkPlaySettings(server))}),
+        ...(server === undefined ? {} : {generate: () => server.generate()}),
+        ...(networkPlay === undefined ? {} : {networkPlay}),
     };
 }

@@ -6,8 +6,6 @@ import {
 import {SettingsPage} from "./settingsPage";
 import type {SettingsPageContext} from "./settingsPageContext";
 
-export const SINGLE_PLAYER_APP_NOTE = "The editor app plays single-player for now: these settings drive multiplayer Play in the editor page (jsengine edit), which keeps them in .jsengine/editor.json.";
-
 const NO_PLACEHOLDER = "";
 
 function addField(page: SettingsPage, field: NetworkPlayField, draft: () => NetworkPlayDraft): void {
@@ -32,7 +30,6 @@ export function buildNetworkPage(context: SettingsPageContext): SettingsPage {
         return page;
     }
     const draft = (): NetworkPlayDraft => model.network.kind === "loaded" ? model.network.draft : network.draft;
-    page.note(root, "singlePlayer", SINGLE_PLAYER_APP_NOTE);
     page.heading(root, "playHeading", MULTIPLAYER_PLAY_SECTION_TITLE);
     addField(page, CLIENT_COUNT_FIELD, draft);
     page.hint(root, "clientCountNote", CLIENT_COUNT_HINT);

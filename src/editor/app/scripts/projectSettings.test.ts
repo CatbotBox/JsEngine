@@ -6,14 +6,14 @@ import {UI_LIST_SYSTEMS, UI_PICKER_SYSTEMS, UI_TABS_SYSTEMS, UI_TOGGLE_SYSTEMS, 
 import {inputMapText} from "../../model/inputMapDraft";
 import {MemoryProjectTree} from "../../model/memoryProjectTree";
 import type {ProjectServerServices} from "../../model/projectServerServices";
-import {NETWORK_UNAVAILABLE_TEXT, PROJECT_SETTINGS_TABS, UNSAVED_TEXT} from "../../model/projectSettingsTexts";
+import {CLIENT_COUNT_HINT, NETWORK_UNAVAILABLE_TEXT, PROJECT_SETTINGS_TABS, UNSAVED_TEXT} from "../../model/projectSettingsTexts";
 import type {ProjectSettingsTabName} from "../../model/projectSettingsTexts";
 import {DEFAULT_NETWORK_PLAY_SETTINGS} from "../../project/editorSettings";
 import type {EditorSettings} from "../../project/editorSettings";
+import {CachedNetworkPlaySettings, serverNetworkPlaySettings} from "../../project/networkPlaySettings";
 import {EditorAppChoicePromptSystem} from "./choicePrompt";
 import {DialogTestWorld} from "./dialogTestWorld";
 import {editorAppLookOf} from "./editorAppLook";
-import {SINGLE_PLAYER_APP_NOTE} from "./networkPage";
 import {EditorAppProjectSettingsSystem} from "./projectSettings";
 
 const MANIFEST_PATH = "jsengine.project.json";
@@ -144,6 +144,7 @@ describe("the editor app's Network tab with a project server", () => {
         };
         app = new DialogTestWorld(new MemoryPlatform(), [...UI_TOGGLE_SYSTEMS, ...UI_LIST_SYSTEMS, ...UI_PICKER_SYSTEMS, ...UI_TABS_SYSTEMS, EditorAppProjectSettingsSystem, EditorAppChoicePromptSystem]);
         app.session.services = services;
+        app.session.networkPlaySettings = new CachedNetworkPlaySettings(serverNetworkPlaySettings(services));
         const files = new MemoryProjectTree();
         await files.write(MANIFEST_PATH, MANIFEST);
         await app.openWorkspace(files);
@@ -156,7 +157,7 @@ describe("the editor app's Network tab with a project server", () => {
     afterEach(() => app.dispose());
 
     test("shows the saved settings, names a bad value under its field and saves a valid client count through the server", async () => {
-        expect(app.shownTexts().some(text => text.startsWith(SINGLE_PLAYER_APP_NOTE.slice(0, PREFIX_LENGTH)))).toBe(true);
+        expect(app.shownTexts().some(text => text.startsWith(CLIENT_COUNT_HINT.slice(0, PREFIX_LENGTH)))).toBe(true);
         expect(app.component(app.named("projectSettings.network.oneWayLatencyMs"), UiTextField).text).toBe(String(SAVED_LATENCY_MS));
         const clients = app.named("projectSettings.network.clientCount");
         await app.typeAndSubmit(clients, TOO_MANY_CLIENTS);

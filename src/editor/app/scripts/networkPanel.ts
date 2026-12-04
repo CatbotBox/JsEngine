@@ -21,8 +21,6 @@ import {shownInUi} from "./shownInUi";
 import {destroyUiTrees} from "./uiTrees";
 import {UiTreeBuilder} from "./uiTreeBuilder";
 
-export const SINGLE_PLAYER_APP_TEXT = "The editor app plays single-player for now: multiplayer Play, with a line of network stats per session here, runs in the editor page (jsengine edit).";
-
 const NO_LINES: readonly NetworkSessionLine[] = [];
 const NO_ENTITIES: readonly Entity[] = [];
 const WORD_WRAP: UiTextWrap = "word";
@@ -47,10 +45,6 @@ export class EditorAppNetworkPanel extends Resource {
     public dispose(): void {
         this.follow(undefined);
     }
-}
-
-export function networkEmptyText(workspace: EditorWorkspace | undefined): string {
-    return workspace?.session.playSessions === undefined ? SINGLE_PLAYER_APP_TEXT : NO_MULTIPLAYER_TEXT;
 }
 
 function lineColor(look: EditorAppLook, line: NetworkSessionLine): TextColor {
@@ -90,10 +84,9 @@ export class EditorAppNetworkSystem extends System {
             panel.watch?.setVisible(visible);
         }
         const running = panel.watch?.running === true;
-        const emptyText = networkEmptyText(workspace);
         this._empties.stream(EMPTY_COMPONENTS, ALSO_DISABLED).consume(({text}) => {
-            if (text.text === emptyText) return Unchanged;
-            text.text = emptyText;
+            if (text.text === NO_MULTIPLAYER_TEXT) return Unchanged;
+            text.text = NO_MULTIPLAYER_TEXT;
             return undefined;
         });
         const look = systemsLookOf(this.world);
