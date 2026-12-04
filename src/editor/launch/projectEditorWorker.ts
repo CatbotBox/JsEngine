@@ -94,6 +94,7 @@ async function startProjectWorld(
         preloadAssets,
         scenes: game.scenes,
         gameplaySystems: [...backendSystems, ...systemLists.shared],
+        systemsRecreatedOnStop: systemLists.shared,
         refetchFiles: paths => files.refetch(paths),
         onFirstFrame: () => page.reportReady(),
         ...(networkClient === undefined ? {networkServer: new EditorNetworkServer(world, network.server)} : {}),
