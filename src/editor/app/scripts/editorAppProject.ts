@@ -2,7 +2,7 @@ import {Resource} from "@jsengine/engine/core";
 import type {EditorEvent, EditorRequest, EditorResultOf} from "../../editorProtocol";
 import {noPreviewAudioContext} from "../../model/audioClipPreview";
 import type {DataAssetsPanel} from "../../model/dataAssetsPanel";
-import type {EditorNoticeLevel, EntityRemap} from "../../model/editorSession";
+import type {EditorNoticeLevel, EditorPlaySessions, EntityRemap} from "../../model/editorSession";
 import type {EditorStorage} from "../../model/editorStorage";
 import type {EditorWorkspace} from "../../model/editorWorkspace";
 import {errorText} from "../../model/errorText";
@@ -30,7 +30,8 @@ import {gameTargetOptionsOf} from "./projectTargets";
 import {EditorAppSceneViews} from "./sceneViews";
 import {NO_PROJECT_WORLD_HOST_STATUS} from "./projectStatus";
 
-export type EditorAppProjectSession = Pick<ProjectWorldSession, "running" | "request" | "frames" | "sceneViews" | "sendInput" | "dispose" | "editorSessionOver" | "services" | "gameTarget" | "switchTarget" | "textInput">;
+export type EditorAppProjectSession = Pick<ProjectWorldSession,
+    "running" | "request" | "frames" | "sceneViews" | "sendInput" | "dispose" | "editorSessionOver" | "services" | "gameTarget" | "switchTarget" | "textInput" | "playSessions" | "clientViews" | "networkPlaySettings">;
 
 const NO_REMAP: EntityRemap = new Map();
 const NO_WORKSPACE = undefined;
@@ -78,6 +79,10 @@ export class EditorAppProject extends Resource implements ProjectPlayWorld {
 
     public get workspace(): EditorWorkspace | undefined {
         return this.workspaceHost.workspace;
+    }
+
+    public get playSessions(): EditorPlaySessions | undefined {
+        return this.session?.playSessions;
     }
 
     public request<R extends EditorRequest>(request: R): Promise<EditorResultOf<R>> {

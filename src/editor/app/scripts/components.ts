@@ -1,4 +1,5 @@
 import {Component} from "@jsengine/engine/core";
+import {FIRST_CLIENT} from "../../project/dockPanelIds";
 
 const EDITOR_CATEGORY = "Editor";
 const DEFAULT_PANEL_MINIMUM_WIDTH = 10;
@@ -18,6 +19,12 @@ export class EditorAppSceneView extends Component {
     public static readonly category = EDITOR_CATEGORY;
 
     public view = DEFAULT_SCENE_VIEW;
+}
+
+export class EditorAppClientGameView extends Component {
+    public static readonly category = EDITOR_CATEGORY;
+
+    public client = FIRST_CLIENT;
 }
 
 export class EditorAppPlayState extends Component {

@@ -49,7 +49,7 @@ export interface EditorAppUiHooks {
 export const NO_MAXIMIZED_STACK = "";
 export const NO_APP_TO_QUIT_REASON = "This editor world runs without an app to quit";
 
-type AppDockLayout = DockLayout<DockPanelId>;
+export type AppDockLayout = DockLayout<DockPanelId>;
 
 export class EditorAppUi implements EditorAppUiHooks {
     public paletteReturnFocus: Entity = NULL_ENTITY;
@@ -187,9 +187,12 @@ export class EditorAppUi implements EditorAppUiHooks {
 
     private changeLayout(change: (layout: AppDockLayout) => AppDockLayout): void {
         const dock = this.dock();
-        if (dock === undefined) return;
-        const changed = change(dock.layout as AppDockLayout);
-        if (changed !== dock.layout) dock.layout = changed;
-        if (dock.maximized !== NO_MAXIMIZED_STACK && findDockStack(changed, dock.maximized) === undefined) dock.maximized = NO_MAXIMIZED_STACK;
+        if (dock !== undefined) changeAppDockLayout(dock, change);
     }
+}
+
+export function changeAppDockLayout(dock: UiDock, change: (layout: AppDockLayout) => AppDockLayout): void {
+    const changed = change(dock.layout as AppDockLayout);
+    if (changed !== dock.layout) dock.layout = changed;
+    if (dock.maximized !== NO_MAXIMIZED_STACK && findDockStack(changed, dock.maximized) === undefined) dock.maximized = NO_MAXIMIZED_STACK;
 }
