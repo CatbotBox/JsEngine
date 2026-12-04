@@ -8,12 +8,15 @@ import {editorSettingsOf} from "./editorSettings";
 import type {EditorSettings, GameTarget} from "./editorSettings";
 import {
     EDITOR_SETTINGS_UPDATE_METHOD,
+    HTTP_UNAUTHORIZED,
     isGenerateProjectReport,
     isPackageResult,
     isTargetReportResult,
     PROJECT_EDITOR_SETTINGS_ROUTE,
     PROJECT_GENERATE_ROUTE,
+    PROJECT_LATEST_BUILD_ROUTE,
     PROJECT_PACKAGE_ROUTE,
+    PROJECT_SHARED_ROUTE,
     PROJECT_TARGET_REPORT_ROUTE,
     projectApiError,
     projectApiUrl,
@@ -33,8 +36,15 @@ import type {
     TargetReportResult,
 } from "./projectServerApi";
 
+export type ProjectServerConnection =
+    | {readonly kind: "connected"; readonly client: ProjectServerClient}
+    | {readonly kind: "unpaired"}
+    | {readonly kind: "absent"};
+
 const JSON_HEADERS: Readonly<Record<string, string>> = {"Content-Type": "application/json"};
 const NO_STORE: RequestCache = "no-store";
+const UNPAIRED: ProjectServerConnection = {kind: "unpaired"};
+const ABSENT: ProjectServerConnection = {kind: "absent"};
 
 function isCapabilities(value: unknown): value is ProjectCapabilities {
     if (typeof value !== "object" || value === null) return false;
@@ -51,14 +61,40 @@ export class ProjectServerClient {
     }
 
     public static async connect(fetchFunction: HttpFetch & StreamingFetch = browserFetch()): Promise<ProjectServerClient | undefined> {
+        const connection = await ProjectServerClient.connection(fetchFunction);
+        return connection.kind === "connected" ? connection.client : undefined;
+    }
+
+    public static async connection(fetchFunction: HttpFetch & StreamingFetch = browserFetch()): Promise<ProjectServerConnection> {
         try {
             const response = await fetchFunction(projectApiUrl("capabilities"), {cache: NO_STORE});
-            if (!response.ok) return undefined;
+            if (response.status === HTTP_UNAUTHORIZED) return UNPAIRED;
+            if (!response.ok) return ABSENT;
             const capabilities = JSON.parse(await response.text()) as unknown;
-            return isCapabilities(capabilities) ? new ProjectServerClient(capabilities, fetchFunction) : undefined;
+            return isCapabilities(capabilities) ? {kind: "connected", client: new ProjectServerClient(capabilities, fetchFunction)} : ABSENT;
         } catch {
-            return undefined;
+            return ABSENT;
         }
+    }
+
+    public get sharedProjectOnly(): boolean {
+        return this.capabilities.sharedProjectOnly === true;
+    }
+
+    public async shared(): Promise<OpenProjectResult> {
+        return await this.json<OpenProjectResult>(PROJECT_SHARED_ROUTE, {cache: NO_STORE});
+    }
+
+    public async latestBuild(projectId: string): Promise<BuildProjectResult> {
+        return await this.json<BuildProjectResult>(`${encodeURIComponent(projectId)}/${PROJECT_LATEST_BUILD_ROUTE}`, {cache: NO_STORE});
+    }
+
+    public async openOrShared(path: string): Promise<OpenProjectResult> {
+        return this.sharedProjectOnly ? await this.shared() : await this.open(path);
+    }
+
+    public async buildOrLatest(projectId: string, gameTarget?: GameTarget): Promise<BuildProjectResult> {
+        return this.sharedProjectOnly && !this.capabilities.build ? await this.latestBuild(projectId) : await this.build(projectId, gameTarget);
     }
 
     public async pickFolder(): Promise<string | null> {
