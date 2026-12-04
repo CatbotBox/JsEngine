@@ -1,6 +1,7 @@
 import {existsSync} from "fs";
 import {contentTypeOf, distFileFor, ISOLATION_HEADERS, ServerSentEventChannel} from "../../hosts/desktop";
-import {createProjectServer, LOOPBACK_HOSTNAMES, locateBun} from "../../editor/desktop";
+import {createProjectServer, LaterPairingCodes, LOOPBACK_HOSTNAMES, locateBun, startProjectSharing} from "../../editor/desktop";
+import type {ProjectServer, ProjectSharingSettings, SiteResponder} from "../../editor/desktop";
 import {DEV_EVENTS_PATH} from "../../hosts/web/devReload";
 import {CliError} from "../cliArguments";
 import {builtProjectSite} from "../projectSites";
@@ -22,6 +23,7 @@ export interface DevServerOptions {
     readonly open?: string;
     readonly project?: string;
     readonly sourceChanges?: SourceChangeHandling;
+    readonly share?: ProjectSharingSettings;
 }
 
 const DEFAULT_PORT = 8080;
@@ -44,7 +46,11 @@ function folderPageLocation(dist: string, url: URL): string | undefined {
     return distFileFor(dist, folder) === undefined ? undefined : folder + url.search;
 }
 
-export function serveSite(options: DevServerOptions): void {
+function describeError(error: unknown): string {
+    return error instanceof Error ? error.message : String(error);
+}
+
+export async function serveSite(options: DevServerOptions): Promise<void> {
     const dev = !options.prod;
     const dist = webDistOf(options.prod);
     const port = Number(process.env.PORT ?? DEFAULT_PORT);
@@ -80,7 +86,7 @@ export function serveSite(options: DevServerOptions): void {
             Bun.serve({port, hostname, idleTimeout: MAX_IDLE_TIMEOUT_SECONDS, fetch: respond});
             return true;
         } catch (error) {
-            console.warn(`could not listen on ${hostname} port ${port}: ${error instanceof Error ? error.message : String(error)}`);
+            console.warn(`could not listen on ${hostname} port ${port}: ${describeError(error)}`);
             return false;
         }
     };
@@ -92,5 +98,15 @@ export function serveSite(options: DevServerOptions): void {
     console.log(`serving ${repoRelative(dist)} at ${siteUrl} ${options.isolated ? "(cross-origin isolated)" : "(--no-coi: isolated only through the coi-serviceworker, else single-threaded)"}`);
     const sourceWatching = followsSources ? `watching ${watchedDirectories(options.project).map(watchedLabel).join(", ")} to rebuild and reload game pages` : "source changes leave the pages as they are";
     if (dev) console.log(`dev: bound to ${boundAddresses.join(" and ")}; ${sourceWatching}; editor at ${siteUrl}editor.html`);
+    if (options.share !== undefined) await shareSite(options.share, projectServer, respond);
     if (options.open !== undefined) Bun.spawn(browserOpenCommand(siteUrl + options.open));
+}
+
+async function shareSite(share: ProjectSharingSettings, projectServer: ProjectServer | undefined, respond: SiteResponder): Promise<void> {
+    if (projectServer === undefined) throw new CliError("sharing needs the dev server's project server; drop --prod");
+    try {
+        await startProjectSharing(projectServer, share, respond, {print: line => console.log(line), laterCodes: LaterPairingCodes.Printed});
+    } catch (error) {
+        throw new CliError(`could not share on ${share.host} port ${share.port}: ${describeError(error)}; free the port or pass --port <n>`);
+    }
 }

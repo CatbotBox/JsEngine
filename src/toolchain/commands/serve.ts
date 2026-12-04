@@ -11,6 +11,6 @@ const OPTIONS = {
 
 export async function serveCommand(args: readonly string[]): Promise<CommandResult> {
     const options = parseOptions("serve", args, OPTIONS);
-    serveSite({prod: options.flag("prod"), build: !options.flag("no-build"), isolated: !options.flag("no-coi")});
+    await serveSite({prod: options.flag("prod"), build: !options.flag("no-build"), isolated: !options.flag("no-coi")});
     return KEEP_RUNNING;
 }

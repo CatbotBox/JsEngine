@@ -202,8 +202,10 @@ const LONG_FILE_REASONS: Readonly<Record<string, string>> = {
     "src/editor/desktop/menuSmokeFlows.ts": "three smoke flows for menus, the command palette and the undo history panel",
     "src/editor/desktop/panelSmokeFlows.ts": "two panel smoke flows: console filtering and data asset editing",
     "src/editor/desktop/projectServer.ts": "project HTTP server class with ~40 routes, file watching and rebuilds, plus its request parsing helpers",
+    "src/editor/desktop/projectShareListener.ts": "node http adapter for the share: request and streamed response conversion, the listen call and a dist file responder",
+    "src/editor/desktop/projectSharing.ts": "share startup for the three hosts: flag names, outside addresses, the printed banner and renewed codes",
     "src/editor/desktop/projectShare.ts": "one class in front of the project server for other machines: pairing codes, bearer tokens and the local or remote split",
-    "src/editor/desktop/projectSettingsSmokeFlows.ts":"two smoke flows driving project settings: multiplayer play clients and the build window",
+    "src/editor/desktop/projectSettingsSmokeFlows.ts": "two smoke flows driving project settings: multiplayer play clients and the build window",
     "src/editor/desktop/projectSmokeFlows.ts": "seven smoke flows sharing one created project (new, create menu, console stacks, animation, settings, open)",
     "src/editor/desktop/projectToolchain.ts": "bun lookup and toolchain runs for a project: generate, editor build, target report and packaging with report guards",
     "src/editor/desktop/sceneEditingSmokeFlows.ts": "six scene editing smoke flows: pivot, snap, entity templates, sprite pattern, local/global and scene tabs",
@@ -567,6 +569,7 @@ const LONG_FILE_REASONS: Readonly<Record<string, string>> = {
     "src/toolchain/build/projectAssets.ts": "one recorder walking documents, prefabs and meshes into the asset manifest",
     "src/toolchain/build/webBuild.ts": "web site build class: entry points, bundles, pages, data files, gzip parts and size limits",
     "src/toolchain/commands/build.ts": "build command: option parsing, feature-check runs, editor build and the bundle report output",
+    "src/toolchain/commands/edit.ts": "edit command: option scopes, editor page choice per target, sharing settings and connecting to a shared project",
     "src/toolchain/generate/engineCatalog.ts": "mostly data: engine module lists, system and code export rules, plus catalog builders",
     "src/toolchain/generate/generatedFiles.ts": "generated file state checks, write and describe; small helpers over the generator list",
     "src/toolchain/generate/incrementalProgram.ts": "incremental TS program host: source file cache, file system probe tables and the program class",
@@ -579,6 +582,7 @@ const LONG_FILE_REASONS: Readonly<Record<string, string>> = {
     "src/toolchain/package/windowPackage.ts": "window packaging script: product info, app staging, executable hardening and zip release",
     "src/toolchain/package/zipArchive.ts": "one zip writer class with its private DOS date conversion and little-endian record builder",
     "src/toolchain/projectMigration.ts": "project file migration: table of versioned file kinds plus parse, migrate and write",
+    "src/toolchain/serve/devServer.ts": "dev server: site build, project server, page events, loopback binding and the optional project share",
 };
 const DECLARATION_STATEMENT_KINDS: ReadonlySet<TypeScript.SyntaxKind> = new Set([
     ts.SyntaxKind.ImportDeclaration,
