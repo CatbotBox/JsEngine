@@ -10014,7 +10014,7 @@ demo/audio web gpu worker: 312 modules, 370434 bytes minified
   src/hosts/web/worldWorker.ts
   src/hosts/web/worldWorkerPlatform.ts
   src/hosts/web/worldWorkerProtocol.ts
-src/editor/app terminal cells main: 1104 modules, 1307359 bytes minified
+src/editor/app terminal cells main: 1108 modules, 1334000 bytes minified
   src/backends/cells/2d/spriteCellPassSettings.ts
   src/backends/cells/2d/spriteCellRasterizer.ts
   src/backends/cells/caretGlyphColor.ts
@@ -10277,7 +10277,9 @@ src/editor/app terminal cells main: 1104 modules, 1307359 bytes minified
   src/editor/model/collabOperations.ts
   src/editor/model/collabRecords.ts
   src/editor/model/collabRequester.ts
+  src/editor/model/collabSceneDiff.ts
   src/editor/model/collabSession.ts
+  src/editor/model/collabWrites.ts
   src/editor/model/collaborators.ts
   src/editor/model/colliderGizmos.ts
   src/editor/model/commandHooks.ts
@@ -10298,6 +10300,7 @@ src/editor/app terminal cells main: 1104 modules, 1307359 bytes minified
   src/editor/model/dataAssetsPanel.ts
   src/editor/model/dataAssetsPanelView.ts
   src/editor/model/deferredProjectWorker.ts
+  src/editor/model/displayName.ts
   src/editor/model/dockNodeIds.ts
   src/editor/model/dockSlots.ts
   src/editor/model/editCommands.ts
@@ -10469,6 +10472,7 @@ src/editor/app terminal cells main: 1104 modules, 1307359 bytes minified
   src/editor/model/windowCommands.ts
   src/editor/model/workerEditorEvents.ts
   src/editor/model/workspaceCommandScope.ts
+  src/editor/model/writtenFields.ts
   src/editor/project/collabChannels.ts
   src/editor/project/collabProtocol.ts
   src/editor/project/dockPanelIds.ts
@@ -11160,7 +11164,7 @@ src/editor/app web cells page: 34 modules, 38999 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-src/editor/app web cells worker: 1094 modules, 1292499 bytes minified
+src/editor/app web cells worker: 1098 modules, 1319140 bytes minified
   src/backends/cells/2d/spriteCellPassSettings.ts
   src/backends/cells/2d/spriteCellRasterizer.ts
   src/backends/cells/caretGlyphColor.ts
@@ -11424,7 +11428,9 @@ src/editor/app web cells worker: 1094 modules, 1292499 bytes minified
   src/editor/model/collabOperations.ts
   src/editor/model/collabRecords.ts
   src/editor/model/collabRequester.ts
+  src/editor/model/collabSceneDiff.ts
   src/editor/model/collabSession.ts
+  src/editor/model/collabWrites.ts
   src/editor/model/collaborators.ts
   src/editor/model/colliderGizmos.ts
   src/editor/model/commandHooks.ts
@@ -11445,6 +11451,7 @@ src/editor/app web cells worker: 1094 modules, 1292499 bytes minified
   src/editor/model/dataAssetsPanel.ts
   src/editor/model/dataAssetsPanelView.ts
   src/editor/model/deferredProjectWorker.ts
+  src/editor/model/displayName.ts
   src/editor/model/dockNodeIds.ts
   src/editor/model/dockSlots.ts
   src/editor/model/editCommands.ts
@@ -11616,6 +11623,7 @@ src/editor/app web cells worker: 1094 modules, 1292499 bytes minified
   src/editor/model/windowCommands.ts
   src/editor/model/workerEditorEvents.ts
   src/editor/model/workspaceCommandScope.ts
+  src/editor/model/writtenFields.ts
   src/editor/project/collabChannels.ts
   src/editor/project/collabProtocol.ts
   src/editor/project/dockPanelIds.ts
@@ -12291,7 +12299,7 @@ src/editor/app web pixels page: 35 modules, 31469 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-src/editor/app web pixels worker: 1099 modules, 1294018 bytes minified
+src/editor/app web pixels worker: 1103 modules, 1320654 bytes minified
   src/backends/cells/cellFrame.ts
   src/backends/pixels/2d/spritePixelPassSettings.ts
   src/backends/pixels/2d/spritePixelRasterizer.ts
@@ -12559,7 +12567,9 @@ src/editor/app web pixels worker: 1099 modules, 1294018 bytes minified
   src/editor/model/collabOperations.ts
   src/editor/model/collabRecords.ts
   src/editor/model/collabRequester.ts
+  src/editor/model/collabSceneDiff.ts
   src/editor/model/collabSession.ts
+  src/editor/model/collabWrites.ts
   src/editor/model/collaborators.ts
   src/editor/model/colliderGizmos.ts
   src/editor/model/commandHooks.ts
@@ -12580,6 +12590,7 @@ src/editor/app web pixels worker: 1099 modules, 1294018 bytes minified
   src/editor/model/dataAssetsPanel.ts
   src/editor/model/dataAssetsPanelView.ts
   src/editor/model/deferredProjectWorker.ts
+  src/editor/model/displayName.ts
   src/editor/model/dockNodeIds.ts
   src/editor/model/dockSlots.ts
   src/editor/model/editCommands.ts
@@ -12751,6 +12762,7 @@ src/editor/app web pixels worker: 1099 modules, 1294018 bytes minified
   src/editor/model/windowCommands.ts
   src/editor/model/workerEditorEvents.ts
   src/editor/model/workspaceCommandScope.ts
+  src/editor/model/writtenFields.ts
   src/editor/project/collabChannels.ts
   src/editor/project/collabProtocol.ts
   src/editor/project/dockPanelIds.ts
@@ -13426,7 +13438,7 @@ src/editor/app web gpu page: 34 modules, 30986 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-src/editor/app web gpu worker: 1133 modules, 1350443 bytes minified
+src/editor/app web gpu worker: 1137 modules, 1377060 bytes minified
   src/backends/cells/cellFrame.ts
   src/backends/gpu/gpuBackend.ts
   src/backends/gpu/gpuCamera.ts
@@ -13724,7 +13736,9 @@ src/editor/app web gpu worker: 1133 modules, 1350443 bytes minified
   src/editor/model/collabOperations.ts
   src/editor/model/collabRecords.ts
   src/editor/model/collabRequester.ts
+  src/editor/model/collabSceneDiff.ts
   src/editor/model/collabSession.ts
+  src/editor/model/collabWrites.ts
   src/editor/model/collaborators.ts
   src/editor/model/colliderGizmos.ts
   src/editor/model/commandHooks.ts
@@ -13745,6 +13759,7 @@ src/editor/app web gpu worker: 1133 modules, 1350443 bytes minified
   src/editor/model/dataAssetsPanel.ts
   src/editor/model/dataAssetsPanelView.ts
   src/editor/model/deferredProjectWorker.ts
+  src/editor/model/displayName.ts
   src/editor/model/dockNodeIds.ts
   src/editor/model/dockSlots.ts
   src/editor/model/editCommands.ts
@@ -13916,6 +13931,7 @@ src/editor/app web gpu worker: 1133 modules, 1350443 bytes minified
   src/editor/model/windowCommands.ts
   src/editor/model/workerEditorEvents.ts
   src/editor/model/workspaceCommandScope.ts
+  src/editor/model/writtenFields.ts
   src/editor/project/collabChannels.ts
   src/editor/project/collabProtocol.ts
   src/editor/project/dockPanelIds.ts
