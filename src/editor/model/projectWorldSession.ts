@@ -31,6 +31,7 @@ export interface ProjectWorldHost {
     readonly spawnWorker: ProjectWorkerFactory;
     readonly createCanvas: ProjectWorldCanvasFactory;
     readonly stackMapper?: BundleStackMapper;
+    readonly serverOrigin?: string;
 }
 
 export interface ProjectWorldSessionOptions extends ProjectWorldHost {
@@ -103,6 +104,12 @@ export class ProjectWorldSession implements ProjectPlayWorld {
     public async open(): Promise<boolean> {
         const project = await openProjectWorld(this.options.fetch, this.options.projectPath, projectWorldTargetChoice(this.options.backend), (level, text) => this.report(level, text));
         if (project === undefined || this.disposed) return false;
+        const targetProblem = projectWorldTargetProblem(this.options.backend, project.gameTarget);
+        if (targetProblem !== undefined) {
+            project.events.close();
+            this.report("error", `${project.name} is built for ${gameTargetLabelText(project.gameTarget)} and this editor cannot rebuild it: ${targetProblem}`);
+            return false;
+        }
         this.project = project;
         this.wantedTarget = this.shownTarget = project.gameTarget;
         project.events.on(PROJECT_EVENT_REBUILT, data => {

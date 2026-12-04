@@ -1,3 +1,5 @@
+import {SHARE_BUILDS_FLAG, SHARE_HOST_FLAG, SHARE_PAGE_FLAG, SHARE_PORT_FLAG, SHARE_PROJECT_FLAG, SharedBuilds} from "../../editor/desktop";
+import type {ProjectSharingSettings} from "../../editor/desktop";
 import {buildWebSite} from "../build/webBuild";
 import {usageError} from "../cliArguments";
 import type {OptionSpec, ParsedOptions} from "../cliArguments";
@@ -16,6 +18,8 @@ export interface WindowLaunchOptions {
     readonly project?: string;
     readonly flows?: string;
     readonly devicePixelRatio?: string;
+    readonly sharing?: ProjectSharingSettings;
+    readonly remotePage?: string;
 }
 
 export interface WindowSiteBuild {
@@ -24,6 +28,7 @@ export interface WindowSiteBuild {
 }
 
 const SMOKE_FLAG = "--smoke";
+const REMOTE_PAGE_FLAG = "--remote-page";
 const DEVICE_PIXEL_RATIO = "device-pixel-ratio";
 
 export const DEVICE_PIXEL_RATIO_OPTION: OptionSpec = {kind: "value"};
@@ -47,8 +52,20 @@ async function checkedWindowSite(project: string | undefined): Promise<string> {
     return built.mainProcess;
 }
 
+function sharingFlags(sharing: ProjectSharingSettings | undefined): string[] {
+    if (sharing === undefined) return [];
+    return [
+        `--${SHARE_HOST_FLAG}=${sharing.host}`,
+        `--${SHARE_PORT_FLAG}=${sharing.port}`,
+        `--${SHARE_PROJECT_FLAG}=${sharing.projectFolder}`,
+        ...(sharing.pagePathOrNone === undefined ? [] : [`--${SHARE_PAGE_FLAG}=${sharing.pagePathOrNone}`]),
+        ...(sharing.builds === SharedBuilds.Allowed ? [`--${SHARE_BUILDS_FLAG}`] : []),
+    ];
+}
+
 export async function launchWindow(options: WindowLaunchOptions): Promise<number> {
-    const mainProcess = options.build ? await checkedWindowSite(options.project) : await bundleMainProcess();
+    const buildsSite = options.build && options.remotePage === undefined;
+    const mainProcess = buildsSite ? await checkedWindowSite(options.project) : await bundleMainProcess();
     if (options.project !== undefined) builtProjectSite(WEB_DIST, options.project);
     const electron = require("electron") as string;
     const forwardedFlags = [
@@ -56,6 +73,8 @@ export async function launchWindow(options: WindowLaunchOptions): Promise<number
         ...(options.screenshot === undefined ? [] : [`--screenshot=${options.screenshot}`]),
         ...(options.flows === undefined ? [] : [`--flows=${options.flows}`]),
         ...(options.devicePixelRatio === undefined ? [] : [`--device-pixel-ratio=${options.devicePixelRatio}`]),
+        ...sharingFlags(options.sharing),
+        ...(options.remotePage === undefined ? [] : [`${REMOTE_PAGE_FLAG}=${options.remotePage}`]),
     ];
     const child = Bun.spawn([electron, mainProcess, `--dist=${WEB_DIST}`, `--page=${options.page}`, `--repo=${REPO_ROOT}`, `--bun=${process.execPath}`, ...forwardedFlags], {
         stdio: ["inherit", "inherit", "inherit"],

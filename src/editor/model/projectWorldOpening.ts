@@ -49,7 +49,7 @@ export async function openProjectWorld(fetch: HttpFetch & StreamingFetch, projec
         report("error", NO_PROJECT_SERVER);
         return undefined;
     }
-    const opened = await attempt(report, `Could not open ${projectPath}`, () => server.open(projectPath));
+    const opened = await attempt(report, `Could not open ${projectPath}`, () => server.openOrShared(projectPath));
     if (opened === undefined) return undefined;
     const validation = opened.validation;
     if (!validation.ok) {
@@ -59,8 +59,8 @@ export async function openProjectWorld(fetch: HttpFetch & StreamingFetch, projec
     const name = validation.manifest.name;
     const settings = await server.editorSettings(opened.id).catch(() => NO_SETTINGS);
     const gameTarget = chooseTarget(settings.gameTarget);
-    report("info", `Building ${name}...`);
-    const built = await attempt(report, `Could not build ${name}`, () => server.build(opened.id, gameTarget));
+    report("info", server.sharedProjectOnly && !server.capabilities.build ? `Loading the sharing editor's last build of ${name}...` : `Building ${name}...`);
+    const built = await attempt(report, `Could not build ${name}`, () => server.buildOrLatest(opened.id, gameTarget));
     if (built === undefined) return undefined;
     if (!isBuildSuccess(built)) {
         report("error", `Could not build ${name}:${LINE_BREAK}${built.errors.join(LINE_BREAK)}`);
