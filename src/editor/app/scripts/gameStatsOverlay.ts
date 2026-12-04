@@ -7,7 +7,7 @@ import {gameStatsLines} from "../../model/gameStats";
 import type {ProjectWorldSurface} from "../../model/projectWorldFrames";
 import {EditorAppGameView} from "./components";
 import {EditorAppProject} from "./editorAppProject";
-import {uiRootSortOrderOf} from "./floatingPanelCover";
+import {uiRootSortOrderOf} from "./viewPointerCover";
 import {GameStatsPoll} from "./gameStatsPoll";
 import {EditorAppGameStats} from "./menuComponents";
 

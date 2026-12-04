@@ -6,7 +6,7 @@ import {TranslationSystemGroup} from "@jsengine/engine/translation";
 import {UiFocus, UiRect, UiTreeIndex, UiWorldView} from "@jsengine/engine/ui";
 import {EditorAppClientGameView} from "./components";
 import {EditorAppProject} from "./editorAppProject";
-import {FloatingPanelCover} from "./floatingPanelCover";
+import {ViewPointerCover} from "./viewPointerCover";
 import {laidOutGameViewArea} from "./gameViewArea";
 
 const INCLUDE_DISABLED = true;
@@ -15,7 +15,7 @@ const EVERY_VIEW = {includeEntity: true as const, includeDisabled: INCLUDE_DISAB
 
 export class EditorAppClientGameInputSystem extends System {
     private readonly _views = this.createEntityQuery([EditorAppClientGameView, UiWorldView, UiRect]);
-    private _cover!: FloatingPanelCover;
+    private _cover!: ViewPointerCover;
 
     override updateAfter(): readonly SystemCtor<System>[] {
         return [TranslationSystemGroup];
@@ -27,7 +27,7 @@ export class EditorAppClientGameInputSystem extends System {
 
     protected onCreate(): void {
         this.requireAnyForUpdate(this._views);
-        this._cover = new FloatingPanelCover(this.world);
+        this._cover = new ViewPointerCover(this.world);
     }
 
     onUpdate(): void {
