@@ -57,7 +57,7 @@ describe("scene gizmo handles", () => {
 
 describe("scene view areas in the editor app", () => {
     test("map the view's screen units to an overlay where a row counts twice, and back to UI units", () => {
-        const area = {left: 4, top: 3, width: 20, height: 10, visible: {left: 4, top: 3, right: 24, bottom: 13}, columns: 40, rows: 20};
+        const area = {left: 4, top: 3, width: 20, height: 10, visible: {left: 4, top: 3, right: 24, bottom: 13}, covered: [], columns: 40, rows: 20};
         expect(sceneOverlayScaleOf(area)).toEqual({originLeftPx: 0, originTopPx: 0, pxPerUnitX: 0.5, pxPerUnitY: 1});
         expect(sceneOverlayPointOf(area, 9, 5)).toEqual({x: 5, y: 4});
         expect(uiUnitsOfOverlay({x: 5, y: 4}, 2)).toEqual({x: 2.5, y: 1});
