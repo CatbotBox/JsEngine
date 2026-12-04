@@ -1,27 +1,48 @@
 import {afterEach, describe, expect, test} from "../../../engine/testing/harness";
+import {Resource} from "../../../engine/core";
 import type {Entity} from "../../../engine/core";
+import {NULL_ENTITY} from "../../../engine/core/entity";
 import {PROJECT_MANIFEST_FILE} from "../../../engine/project/projectManifest";
-import {parseSceneDocument, SCENE_DOCUMENT_FORMAT, SCENE_DOCUMENT_VERSION} from "../../../engine/scene";
+import {parseSceneDocument, resourceSchema, SCENE_DOCUMENT_FORMAT, SCENE_DOCUMENT_VERSION} from "../../../engine/scene";
 import {MemoryCollabLink} from "../../project/collabChannels";
+import {SESSION_EDITORS_EVENT} from "../../project/collabProtocol";
+import type {CollabEditorsEvent} from "../../project/collabProtocol";
 import {CollabRoom} from "../../project/collabRoom";
 import {HttpProjectFileSystem} from "../../project/httpProjectFileSystem";
 import {projectApiUrl} from "../../project/projectServerApi";
 import {ServerEventStream} from "../../project/serverEvents";
-import {CollabSession} from "../../model/collabSession";
+import {CollabSession, REJOINED_SESSION} from "../../model/collabSession";
+import type {CollabPresenceSource} from "../../model/collabSession";
+import {DISPLAY_NAME_STORAGE_KEY} from "../../model/displayName";
 import type {EditorSession} from "../../model/editorSession";
 import {DEFAULT_ENTITY_NAME, EditorWorkspace} from "../../model/editorWorkspace";
 import {memoryWorkspaceServices, RecordingEditorPrompts} from "../../model/editorWorkspaceTestHarness";
 import {FAKE_PROJECT_ID, FakeProjectServer} from "../../model/fakeProjectServer";
+import {MemoryEditorStorage} from "../../model/memoryEditorStorage";
 import {reactToChangedFiles} from "../../model/projectFileReactions";
 import type {WorkspaceCollaborationFactory} from "../../model/workspaceCollaboration";
-import type {EditorEntitySummary} from "../../editorProtocol";
+import type {EditorEntitySummary, EditorOp, EditorRequest, EditorResultOf} from "../../editorProtocol";
 import {ask, byName, disposeEditorWorlds, editorWorld, fieldsOf, sleep} from "./editorServiceTestHarness";
 import type {Harnessed} from "./editorServiceTestHarness";
 
 const LEVEL_PATH = "scenes/level.scene.json";
 const OTHER_PATH = "scenes/other.scene.json";
-const OTHER_TEXT = JSON.stringify({format: SCENE_DOCUMENT_FORMAT, version: SCENE_DOCUMENT_VERSION, entities: [{id: 1, name: "Rock", enabled: true, components: {}}]});
+const CRATE_PATH = "prefabs/crate.prefab.json";
+const OTHER_TEXT = JSON.stringify({format: SCENE_DOCUMENT_FORMAT, version: SCENE_DOCUMENT_VERSION, entities: [{id: 1, name: "Rock", enabled: true, components: {LocalPosition: {xyz: [0, 0, 0]}}}]});
+const CRATE_TEXT = JSON.stringify({
+    format: SCENE_DOCUMENT_FORMAT,
+    version: SCENE_DOCUMENT_VERSION,
+    entities: [
+        {id: 1, name: "Crate", enabled: true, components: {LocalPosition: {xyz: [0, 0, 0]}}},
+        {id: 2, name: "Lid", enabled: true, components: {LocalPosition: {xyz: [0, 1, 0]}, Parent: {entity: 1}}},
+    ],
+});
 const PROJECT_NAME = "Game";
+const WEATHER = "Weather";
+const WIND = "wind";
+const SOLO = 1;
+const PAIR = 2;
+const REJOIN_TIMEOUT_MS = 10_000;
 const ROOT_LABEL = "game";
 const EVENT_RETRY_DELAY_MS = 5;
 const QUIET_TIMEOUT_MS = 5_000;
@@ -47,6 +68,35 @@ interface Client {
     readonly session: CollabSession;
     readonly link: MemoryCollabLink;
     readonly prompts: RecordingEditorPrompts;
+    readonly storage: MemoryEditorStorage;
+    readonly requestedOps: EditorOp[];
+}
+
+interface JoinOptions {
+    readonly presence?: CollabPresenceSource;
+}
+
+class Weather extends Resource {
+    public static readonly schema = resourceSchema(Weather, WEATHER).number(WIND).entity("focus").build();
+    public wind = 0;
+    public focus: Entity = NULL_ENTITY;
+}
+
+class EditorCountAnnouncer implements CollabPresenceSource {
+    private latest: CollabEditorsEvent | undefined;
+    private readonly listeners = new Set<(data: unknown) => void>();
+
+    public announce(count: number): void {
+        this.latest = {count, shared: false};
+        for (const listener of [...this.listeners]) listener(this.latest);
+    }
+
+    public onLatest(eventName: string, listener: (data: unknown) => void): () => void {
+        if (eventName !== SESSION_EDITORS_EVENT) return () => undefined;
+        this.listeners.add(listener);
+        if (this.latest !== undefined) listener(this.latest);
+        return () => this.listeners.delete(listener);
+    }
 }
 
 const cleanups: (() => void)[] = [];
@@ -60,19 +110,30 @@ function sharedProject(): FakeProjectServer {
     const server = new FakeProjectServer();
     server.files.set(PROJECT_MANIFEST_FILE, new TextEncoder().encode(JSON.stringify({name: PROJECT_NAME, startScene: LEVEL_PATH})));
     server.files.set(LEVEL_PATH, new TextEncoder().encode(LEVEL_TEXT));
+    server.files.set(OTHER_PATH, new TextEncoder().encode(OTHER_TEXT));
+    server.files.set(CRATE_PATH, new TextEncoder().encode(CRATE_TEXT));
     return server;
 }
 
-async function join(server: FakeProjectServer, room: CollabRoom, name: string): Promise<Client> {
-    const harnessed = editorWorld();
+async function join(server: FakeProjectServer, room: CollabRoom, name: string, options: JoinOptions = {}): Promise<Client> {
+    const harnessed = editorWorld(() => undefined, {register: registry => registry.registerResourceClasses([Weather])});
     const events = new ServerEventStream(projectApiUrl(`${FAKE_PROJECT_ID}/events`), {fetch: server.fetch, retryDelayMs: EVENT_RETRY_DELAY_MS});
     const files = new HttpProjectFileSystem({projectId: FAKE_PROJECT_ID, rootLabel: ROOT_LABEL, fetch: server.fetch, events});
     const link = new MemoryCollabLink(room);
+    const requestedOps: EditorOp[] = [];
+    const forward = harnessed.client.request.bind(harnessed.client);
+    function counted<R extends EditorRequest>(request: R): Promise<EditorResultOf<R>> {
+        requestedOps.push(request.op);
+        return forward(request);
+    }
+    harnessed.client.request = counted;
     let attached: CollabSession | undefined;
-    const collaboration: WorkspaceCollaborationFactory = {attach: workspace => attached = new CollabSession(workspace, {open: link.open, name})};
+    const presence = options.presence;
+    const collaboration: WorkspaceCollaborationFactory = {attach: workspace => attached = new CollabSession(workspace, presence === undefined ? {open: link.open, name} : {open: link.open, name, presence})};
     const session: EditorSession = {client: harnessed.client, events: {onEvent: () => () => undefined}, files, project: {name: PROJECT_NAME, startScene: LEVEL_PATH}, collaboration};
     const prompts = new RecordingEditorPrompts();
-    const workspace = new EditorWorkspace(session, {...memoryWorkspaceServices(), prompts});
+    const storage = new MemoryEditorStorage();
+    const workspace = new EditorWorkspace(session, {...memoryWorkspaceServices(), storage, prompts});
     const stopReacting = files.onChange(change => reactToChangedFiles(workspace, change.paths));
     cleanups.push(() => {
         stopReacting();
@@ -80,12 +141,12 @@ async function join(server: FakeProjectServer, room: CollabRoom, name: string): 
         workspace.stop();
     });
     const collabSession = attached!;
-    expect(await collabSession.whenConnected()).toBe(true);
+    if (presence === undefined) expect(await collabSession.whenConnected()).toBe(true);
     await workspace.loadSchemas();
     await workspace.scenes.openStartScene();
-    const client: Client = {name, harnessed, workspace, session: collabSession, link, prompts};
-    await quiet([client]);
-    return client;
+    const joined: Client = {name, harnessed, workspace, session: collabSession, link, prompts, storage, requestedOps};
+    await quiet([joined]);
+    return joined;
 }
 
 async function flushed(client: Client): Promise<void> {
@@ -281,8 +342,242 @@ describe("collaborative editing over one room", () => {
     });
 });
 
-async function waitFor(condition: () => boolean): Promise<boolean> {
-    const deadline = performance.now() + QUIET_TIMEOUT_MS;
+function noticed(client: Client, text: string): boolean {
+    return client.workspace.consoleLog.entries.some(entry => entry.text.includes(text));
+}
+
+function errorsOf(client: Client): string[] {
+    return client.workspace.consoleLog.entries.filter(entry => entry.level === "error").map(entry => entry.text);
+}
+
+async function summaryNamed(client: Client, name: string): Promise<EditorEntitySummary> {
+    const found = byName(await summaries(client), name);
+    if (found === undefined) throw new Error(`${client.name} has no entity named ${name}`);
+    return found;
+}
+
+async function scenePathOf(client: Client, name: string): Promise<string | null> {
+    const listed = await ask(client.harnessed, {op: "listEntities"});
+    const summary = byName(listed.entities, name);
+    return listed.scenes.find(scene => scene.id === summary?.sceneId)?.path ?? null;
+}
+
+async function windOf(client: Client): Promise<unknown> {
+    const listed = await ask(client.harnessed, {op: "listSettings"});
+    if (!listed.resources.some(resource => resource.typeName === WEATHER)) return undefined;
+    return (await ask(client.harnessed, {op: "getResource", typeName: WEATHER})).fields[WIND];
+}
+
+async function openOtherScene(clients: readonly Client[]): Promise<void> {
+    for (const client of clients) await client.workspace.scenes.openSceneAdditive(OTHER_PATH);
+    await quiet(clients);
+}
+
+async function dropUntilReconnected(client: Client, whileAway: () => Promise<void>): Promise<void> {
+    client.link.unreachable = true;
+    client.link.drop();
+    expect(await waitFor(() => client.session.rejoining)).toBe(true);
+    await whileAway();
+    client.link.unreachable = false;
+    expect(await waitFor(() => client.session.joined, REJOIN_TIMEOUT_MS)).toBe(true);
+}
+
+describe("per-user undo, relayed gaps, rejoin, display names and solo editing", () => {
+    test("each editor undoes only its own interleaved edits and the editors converge back to the start", async () => {
+        const {a, b} = await twoClients();
+        const start = await snapshotOf(a);
+        await moveTo(a, "Lamp", [9, 9, 0]);
+        await moveTo(b, "Door", [3, 3, 0]);
+        await a.workspace.rename(await entityNamed(a, "Level"), "World");
+        await b.workspace.rename(await entityNamed(b, "Lamp"), "Torch");
+        await expectConverged([a, b]);
+        await a.workspace.undoLast();
+        await b.workspace.undoLast();
+        await expectConverged([a, b]);
+        expect(await namesIn(a)).toEqual(["Level", "Door", "Lamp"]);
+        expect(await positionOf(b, "Lamp")).toEqual([9, 9, 0]);
+        await a.workspace.undoLast();
+        await b.workspace.undoLast();
+        await expectConverged([a, b]);
+        expect(await snapshotOf(b)).toBe(start);
+        await a.workspace.redoLast();
+        await expectConverged([a, b]);
+        expect(await positionOf(b, "Lamp")).toEqual([9, 9, 0]);
+        expect([...errorsOf(a), ...errorsOf(b)]).toEqual([]);
+    });
+
+    test("an undo step another editor changed since is skipped with a notice, and the history stays usable", async () => {
+        const {a, b} = await twoClients();
+        await a.workspace.rename(await entityNamed(a, "Door"), "Gate");
+        await moveTo(a, "Lamp", [9, 9, 0]);
+        await quiet([a, b]);
+        await moveTo(b, "Lamp", [5, 5, 0]);
+        await quiet([a, b]);
+        await a.workspace.undoLast();
+        await expectConverged([a, b]);
+        expect(await positionOf(a, "Lamp")).toEqual([5, 5, 0]);
+        expect(noticed(a, `Skipped undoing "Move": Ben changed it since`)).toBe(true);
+        expect([a.workspace.undo.canUndo, a.workspace.undo.canRedo]).toEqual([true, true]);
+        await a.workspace.redoLast();
+        await a.workspace.undoLast();
+        await b.workspace.destroy([await entityNamed(b, "Gate")]);
+        await quiet([a, b]);
+        await a.workspace.undoLast();
+        await expectConverged([a, b]);
+        expect(noticed(a, `Skipped undoing "Rename": an entity it changes no longer exists`)).toBe(true);
+        expect(await namesIn(a)).toEqual(["Level", "Lamp"]);
+        expect(errorsOf(a)).toEqual([]);
+        expect(a.workspace.undo.canUndo).toBe(false);
+    });
+
+    test("undo finds an entity by its record id after another editor deleted and restored it", async () => {
+        const {a, b} = await twoClients();
+        await a.workspace.rename(await entityNamed(a, "Door"), "Gate");
+        await quiet([a, b]);
+        const before = await entityNamed(a, "Gate");
+        await b.workspace.destroy([await entityNamed(b, "Gate")]);
+        await quiet([a, b]);
+        await b.workspace.undoLast();
+        await expectConverged([a, b]);
+        expect(await entityNamed(a, "Gate")).not.toBe(before);
+        await a.workspace.undoLast();
+        await expectConverged([a, b]);
+        expect(await namesIn(b)).toEqual(["Level", "Lamp", "Door"]);
+        expect(errorsOf(a)).toEqual([]);
+    });
+
+    test("scene resource edits reach the other editor, and undoing one somebody changed since is skipped", async () => {
+        const {a, b} = await twoClients();
+        expect(await a.workspace.addResource(WEATHER)).toBe(true);
+        await quiet([a, b]);
+        expect(await windOf(b)).toBe(0);
+        await a.workspace.setResourceField(WEATHER, WIND, 7);
+        await expectConverged([a, b]);
+        expect(await windOf(b)).toBe(7);
+        await b.workspace.setResourceField(WEATHER, WIND, 3);
+        await quiet([a, b]);
+        await a.workspace.undoLast();
+        await expectConverged([a, b]);
+        expect(await windOf(a)).toBe(3);
+        expect(noticed(a, "Skipped undoing")).toBe(true);
+        await b.workspace.removeResource(WEATHER);
+        await expectConverged([a, b]);
+        expect(await windOf(a)).toBeUndefined();
+    });
+
+    test("prefab apply updates every instance with the same record ids in both editors, and a revert is shared", async () => {
+        const {a, b} = await twoClients();
+        await a.workspace.instantiateAsset(CRATE_PATH, {target: {parent: null, before: null}});
+        await a.workspace.instantiateAsset(CRATE_PATH, {target: {parent: null, before: null}});
+        await expectConverged([a, b]);
+        const crates = (await summaries(a)).filter(summary => summary.name === "Crate");
+        expect(crates.length).toBe(2);
+        await a.workspace.createEmpty(crates[0].entity);
+        await quiet([a, b]);
+        await a.workspace.applyPrefab(crates[0].entity);
+        await expectConverged([a, b]);
+        const added = (listed: readonly EditorEntitySummary[]) => listed.filter(summary => summary.name === DEFAULT_ENTITY_NAME).map(summary => summary.recordId);
+        expect(added(await summaries(a)).length).toBe(2);
+        expect(added(await summaries(b))).toEqual(added(await summaries(a)));
+        const lids = (await summaries(b)).filter(summary => summary.name === "Lid");
+        await b.workspace.destroy([lids[1].entity]);
+        await quiet([a, b]);
+        expect((await summaries(a)).filter(summary => summary.name === "Lid").length).toBe(1);
+        await b.workspace.revertPrefab((await summaries(b)).filter(summary => summary.name === "Crate")[1].entity);
+        await expectConverged([a, b]);
+        const restored = (listed: readonly EditorEntitySummary[]) => listed.filter(summary => summary.name === "Lid").map(summary => summary.recordId);
+        expect(restored(await summaries(a)).length).toBe(2);
+        expect(restored(await summaries(a))).toEqual(restored(await summaries(b)));
+        expect([...errorsOf(a), ...errorsOf(b)]).toEqual([]);
+    });
+
+    test("a move into another scene through the Parent field converges with the same record ids, and so does moving back", async () => {
+        const {a, b} = await twoClients();
+        await openOtherScene([a, b]);
+        await a.workspace.reparent([await entityNamed(a, "Lamp")], {parent: await entityNamed(a, "Rock"), before: null});
+        await expectConverged([a, b]);
+        expect(await scenePathOf(b, "Lamp")).toBe(OTHER_PATH);
+        const moved = await summaryNamed(b, "Lamp");
+        expect([moved.parent, moved.recordId]).toEqual([await entityNamed(b, "Rock"), (await summaryNamed(a, "Lamp")).recordId]);
+        await b.workspace.rename(await entityNamed(b, "Lamp"), "Torch");
+        await quiet([a, b]);
+        await a.workspace.reparent([await entityNamed(a, "Torch")], {parent: await entityNamed(a, "Level"), before: null});
+        await expectConverged([a, b]);
+        expect(await scenePathOf(b, "Torch")).toBe(LEVEL_PATH);
+        await a.workspace.undoLast();
+        await expectConverged([a, b]);
+        expect(await scenePathOf(b, "Torch")).toBe(OTHER_PATH);
+        expect([...errorsOf(a), ...errorsOf(b)]).toEqual([]);
+    });
+
+    test("after a dropped connection an editor rejoins, catches up and sends the edits it made meanwhile", async () => {
+        const {a, b} = await twoClients();
+        await dropUntilReconnected(a, async () => {
+            await a.workspace.rename(await entityNamed(a, "Door"), "Gate");
+            await moveTo(a, "Lamp", [6, 0, 0]);
+            await b.workspace.rename(await entityNamed(b, "Level"), "World");
+            await quiet([b]);
+        });
+        await expectConverged([a, b]);
+        expect(await namesIn(b)).toEqual(["World", "Gate", "Lamp"]);
+        expect(await positionOf(b, "Lamp")).toEqual([6, 0, 0]);
+        expect(noticed(a, REJOINED_SESSION)).toBe(true);
+        await b.workspace.rename(await entityNamed(b, "Lamp"), "Torch");
+        await expectConverged([a, b]);
+        expect(await namesIn(a)).toEqual(["World", "Gate", "Torch"]);
+    });
+
+    test("edits made while disconnected stay local with a notice when a collaborator saved the scene meanwhile", async () => {
+        const {a, b} = await twoClients();
+        await dropUntilReconnected(a, async () => {
+            await a.workspace.rename(await entityNamed(a, "Door"), "Gate");
+            await b.workspace.rename(await entityNamed(b, "Lamp"), "Torch");
+            expect(await b.workspace.scenes.save()).toBe(true);
+        });
+        await quiet([a, b]);
+        expect(noticed(a, "made while disconnected stayed in this editor")).toBe(true);
+        expect(await namesIn(b)).toEqual(["Level", "Door", "Torch"]);
+        expect(a.workspace.scenes.activeTab.dirty).toBe(true);
+    });
+
+    test("a display name set in Preferences is stored and shown to the other editors", async () => {
+        const {a, b} = await twoClients();
+        a.workspace.setDisplayName("  Annie  ");
+        expect(await waitFor(() => b.session.members.some(member => member.name === "Annie"))).toBe(true);
+        expect(a.storage.read(DISPLAY_NAME_STORAGE_KEY)).toBe("Annie");
+        a.workspace.setDisplayName("");
+        expect(await waitFor(() => b.session.members.some(member => member.name === "Ana"))).toBe(true);
+    });
+
+    test("an editor alone does not join the room or make extra world requests, and shares its unsaved edits once a second editor opens the project", async () => {
+        const server = sharedProject();
+        const room = new CollabRoom();
+        const announcer = new EditorCountAnnouncer();
+        announcer.announce(SOLO);
+        const a = await join(server, room, "Ana", {presence: announcer});
+        expect([a.session.joined, room.memberCount]).toEqual([false, 0]);
+        const door = await entityNamed(a, "Door");
+        a.requestedOps.length = 0;
+        await a.workspace.rename(door, "Gate");
+        expect(a.requestedOps.slice(0, a.requestedOps.indexOf("renameEntity") + 1)).toEqual(["getEntity", "renameEntity"]);
+        await moveTo(a, "Lamp", [8, 0, 0]);
+        await a.workspace.createEmpty(await entityNamed(a, "Level"));
+        await a.workspace.destroy([await entityNamed(a, "Gate")]);
+        announcer.announce(PAIR);
+        const b = await join(server, room, "Ben");
+        await expectConverged([a, b]);
+        expect(a.session.joined).toBe(true);
+        expect(await namesIn(b)).toEqual(["Level", "Lamp", DEFAULT_ENTITY_NAME]);
+        expect(await positionOf(b, "Lamp")).toEqual([8, 0, 0]);
+        expect((await summaryNamed(b, DEFAULT_ENTITY_NAME)).recordId).toBe((await summaryNamed(a, DEFAULT_ENTITY_NAME)).recordId);
+        await b.workspace.rename(await entityNamed(b, "Lamp"), "Torch");
+        await expectConverged([a, b]);
+        expect(await namesIn(a)).toEqual(["Level", "Torch", DEFAULT_ENTITY_NAME]);
+    });
+});
+
+async function waitFor(condition: () => boolean, timeoutMs: number = QUIET_TIMEOUT_MS): Promise<boolean> {
+    const deadline = performance.now() + timeoutMs;
     while (!condition()) {
         if (performance.now() > deadline) return false;
         await sleep(QUIET_POLL_MS);

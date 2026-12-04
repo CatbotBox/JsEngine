@@ -195,8 +195,13 @@ function overTheWire<T>(message: T): unknown {
     return decodeCollabMessage(JSON.stringify(message));
 }
 
+export const LINK_DROPPED = "the connection to the project server dropped";
+export const LINK_UNREACHABLE = "the project server cannot be reached";
+
 export class MemoryCollabLink {
+    public unreachable = false;
     private readonly toClient: (() => void)[] = [];
+    private readonly drops = new Set<() => void>();
     private held = false;
     private flushScheduled = false;
 
@@ -204,8 +209,20 @@ export class MemoryCollabLink {
     }
 
     public readonly open: CollabChannelOpener = handlers => {
+        if (this.unreachable) {
+            setTimeout(() => handlers.closed(LINK_UNREACHABLE), 0);
+            return {send: () => undefined, close: () => undefined};
+        }
         let open = true;
         let membership: CollabMembership | undefined;
+        const dropped = (): void => {
+            if (!open) return;
+            open = false;
+            membership?.leave();
+            membership = undefined;
+            setTimeout(() => handlers.closed(LINK_DROPPED), 0);
+        };
+        this.drops.add(dropped);
         const deliver = (action: () => void): void => {
             this.toClient.push(() => {
                 if (open) action();
@@ -233,11 +250,17 @@ export class MemoryCollabLink {
             },
             close: () => {
                 open = false;
+                this.drops.delete(dropped);
                 membership?.leave();
                 membership = undefined;
             },
         };
     };
+
+    public drop(): void {
+        for (const dropped of [...this.drops]) dropped();
+        this.drops.clear();
+    }
 
     public hold(): void {
         this.held = true;

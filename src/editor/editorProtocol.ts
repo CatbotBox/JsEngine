@@ -123,6 +123,13 @@ export interface SetParentRequest {
     readonly entity: Entity;
     readonly parent: Entity | null;
     readonly siblingIndex?: number;
+    readonly scene?: EditorSceneRef;
+}
+
+export interface RenumberSubtreeRequest {
+    readonly op: "renumberSubtree";
+    readonly entity: Entity;
+    readonly recordIds: readonly number[];
 }
 
 export interface DuplicateEntitiesRequest {
@@ -173,6 +180,8 @@ export interface RevertPrefabInstanceRequest {
     readonly op: "revertPrefabInstance";
     readonly entity: Entity;
     readonly paths?: readonly string[];
+    readonly recordIds?: readonly number[];
+    readonly documentText?: string;
 }
 
 export interface ApplyPrefabInstanceRequest {
@@ -180,10 +189,16 @@ export interface ApplyPrefabInstanceRequest {
     readonly entity: Entity;
 }
 
+export interface PrefabUpdateScene {
+    readonly sceneId: number;
+    readonly recordIds: readonly number[];
+}
+
 export interface UpdatePrefabInstancesRequest {
     readonly op: "updatePrefabInstances";
     readonly sourcePath: string;
     readonly documentText: string;
+    readonly scenes?: readonly PrefabUpdateScene[];
 }
 
 export interface PickEntitiesRequest {
@@ -340,6 +355,7 @@ export type EditorRequest =
     | SetEnabledRequest
     | RenameEntityRequest
     | SetParentRequest
+    | RenumberSubtreeRequest
     | DuplicateEntitiesRequest
     | SerializeEntitiesRequest
     | InstantiateEntitiesRequest
@@ -659,6 +675,10 @@ export interface UpdatePrefabInstancesResult {
     readonly updated: readonly Entity[];
 }
 
+export interface RenumberSubtreeResult {
+    readonly recordIds: readonly EditorRecordId[];
+}
+
 export interface PickEntitiesResult {
     readonly entities: readonly Entity[];
 }
@@ -787,6 +807,7 @@ export interface EditorResultByOp {
     readonly setEnabled: EditorEntityDetails;
     readonly renameEntity: EditorEntityDetails;
     readonly setParent: EditorEntityDetails;
+    readonly renumberSubtree: RenumberSubtreeResult;
     readonly duplicateEntities: DuplicateEntitiesResult;
     readonly serializeEntities: SerializeEntitiesResult;
     readonly instantiateEntities: InstantiateEntitiesResult;

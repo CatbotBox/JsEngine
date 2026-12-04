@@ -112,7 +112,8 @@ import {
     storedValuesOf,
     UndoStack,
 } from "./undoStack";
-import type {EditorRequester, EntityValueShape, FieldChange, RecordedSubtree, StoredValues, UndoCommand, UndoContext} from "./undoStack";
+import type {EditorRequester, EntityValueShape, FieldChange, RecordedSubtree, StoredValues, UndoCommand, UndoContext, UndoGuard} from "./undoStack";
+import {displayNameOf, storedDisplayName, storeDisplayName} from "./displayName";
 import type {WorkspaceCollaboration} from "./workspaceCollaboration";
 
 export type WorkspaceTopic = "entities" | "selection" | "details" | "state" | "schemas" | "status" | "document" | "sceneLoaded" | "reveal" | "inspectedFile" | "entityPick" | "openDataAsset" | "files" | "handles" | "gameCamera" | "systems" | "selectedSystem" | "collaborators";
@@ -211,6 +212,7 @@ export class EditorWorkspace implements UndoContext {
     public readonly clipPreview: AudioClipPreview;
     public readonly systems: SystemSelection;
     public readonly collaboration: WorkspaceCollaboration | undefined;
+    public displayName: string | null;
     public mode: EditorMode = "edit";
     public gameplayTicks = 0;
     public tweenPreviewing = false;
@@ -254,6 +256,7 @@ export class EditorWorkspace implements UndoContext {
         this.snapEnabled = parseSnapEnabled(services.storage.read(SNAP_ENABLED_STORAGE_KEY));
         this.handleModes = parseHandleModes(services.storage.read(HANDLE_MODES_STORAGE_KEY));
         this.gameViewOptions = parseGameViewOptions(services.storage.read(GAME_VIEW_OPTIONS_STORAGE_KEY));
+        this.displayName = storedDisplayName(services.storage);
         this.scenes = new SceneDocuments(this, services, currentSession.project.startScene, () => this.createHistory());
         this.files = new ObservedProjectFiles(() => this.currentSession.files, {
             moved: (from, to) => {
@@ -310,6 +313,10 @@ export class EditorWorkspace implements UndoContext {
 
     public get refs(): EntityRefs {
         return this.scenes.activeTab.history.refs;
+    }
+
+    public get undoGuard(): UndoGuard | undefined {
+        return this.collaboration?.undoGuard;
     }
 
     public get recording(): boolean {
@@ -535,6 +542,13 @@ export class EditorWorkspace implements UndoContext {
     public setHandleModes(modes: HandleModes): void {
         this.handleModes = modes;
         this.services.storage.write(HANDLE_MODES_STORAGE_KEY, handleModesText(modes));
+        this.emit("state");
+    }
+
+    public setDisplayName(text: string): void {
+        if (displayNameOf(text) === this.displayName) return;
+        this.displayName = storeDisplayName(this.services.storage, text);
+        this.collaboration?.rename(this.displayName);
         this.emit("state");
     }
 

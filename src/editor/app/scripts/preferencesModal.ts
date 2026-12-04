@@ -1,6 +1,18 @@
 import type {Entity, World} from "@jsengine/engine/core";
-import {UiDropdown, UiInteractable} from "@jsengine/engine/ui";
-import {CLOSE_TEXT, PREFERENCES_TITLE, SNAP_NOTE, SNAP_WAITING_NOTE, snapStepLabel, UI_SCALE_LABEL} from "../../model/preferencesTexts";
+import {UiDropdown, UiInteractable, UiTextField} from "@jsengine/engine/ui";
+import {MAX_DISPLAY_NAME_LENGTH} from "../../project/collabProtocol";
+import {displayNameText} from "../../model/displayName";
+import {
+    CLOSE_TEXT,
+    DISPLAY_NAME_LABEL,
+    DISPLAY_NAME_NOTE,
+    DISPLAY_NAME_PLACEHOLDER,
+    PREFERENCES_TITLE,
+    SNAP_NOTE,
+    SNAP_WAITING_NOTE,
+    snapStepLabel,
+    UI_SCALE_LABEL,
+} from "../../model/preferencesTexts";
 import {SNAP_KINDS, snapStepChoicesOf, snapStepText} from "../../model/snapSteps";
 import type {SnapKind, SnapSteps} from "../../model/snapSteps";
 import {uiScaleChoiceIndex, uiScaleChoices} from "../../model/uiScaleChoices";
@@ -15,6 +27,7 @@ export interface SnapStepDropdown {
 
 export interface PreferencesModal extends ShownDialog {
     readonly scale: Entity;
+    readonly displayName: Entity;
     readonly snaps: ReadonlyMap<Entity, SnapStepDropdown>;
     readonly close: Entity;
 }
@@ -22,6 +35,7 @@ export interface PreferencesModal extends ShownDialog {
 export interface PreferencesShown {
     readonly uiScale: number;
     readonly uiScaleUnavailableReason: string | undefined;
+    readonly displayName: string | null;
     readonly snapSteps: SnapSteps | undefined;
 }
 
@@ -51,11 +65,14 @@ export function spawnPreferencesModal(world: World, shown: PreferencesShown): Pr
     const scale = tree.field(tree.dialog, "uiScale", UI_SCALE_LABEL, FIELD_WIDTHS, [scaleChoices, scaleInteraction]);
     const noteWidth = tree.contentWidth(NOTE_WIDTH);
     tree.add(tree.dialog, "uiScaleNote", wrappedTextParts(unavailable ?? APP_UI_SCALE_NOTE, noteWidth, tree.look.note));
+    const nameField = Object.assign(new UiTextField(), {text: displayNameText(shown.displayName), placeholder: DISPLAY_NAME_PLACEHOLDER, maxLength: MAX_DISPLAY_NAME_LENGTH});
+    const displayName = tree.field(tree.dialog, "displayName", DISPLAY_NAME_LABEL, FIELD_WIDTHS, [nameField]);
+    tree.add(tree.dialog, "displayNameNote", wrappedTextParts(DISPLAY_NAME_NOTE, noteWidth, tree.look.note));
     const steps = shown.snapSteps;
     tree.add(tree.dialog, "snapNote", wrappedTextParts(steps === undefined ? SNAP_WAITING_NOTE : SNAP_NOTE, noteWidth, tree.look.note));
     const snaps = steps === undefined ? new Map<Entity, SnapStepDropdown>() : addSnapRows(tree, steps);
     const buttons = tree.add(tree.dialog, "buttons", [rowLayout(DIALOG_BUTTON_GAP, "end")]);
     const close = tree.add(buttons, "close", primaryButtonParts(CLOSE_TEXT, tree.look));
     tree.finish();
-    return {modal: tree.modal, firstFocus: unavailable === undefined ? scale : close, scale, snaps, close};
+    return {modal: tree.modal, firstFocus: unavailable === undefined ? scale : close, scale, displayName, snaps, close};
 }

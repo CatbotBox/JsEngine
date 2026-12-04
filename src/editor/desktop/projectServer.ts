@@ -56,7 +56,8 @@ import type {
     TargetReportResult,
 } from "../project/projectServerApi";
 import type {ProjectEntry} from "../project/projectFileSystem";
-import {decodeCollabMessage, MAX_COLLAB_MESSAGE_BYTES, PROJECT_SESSION_ROUTE, SESSION_MEMBER_EVENT, SESSION_MEMBER_QUERY_PARAMETER, SESSION_MESSAGE_EVENT} from "../project/collabProtocol";
+import {decodeCollabMessage, MAX_COLLAB_MESSAGE_BYTES, PROJECT_SESSION_ROUTE, SESSION_EDITORS_EVENT, SESSION_MEMBER_EVENT, SESSION_MEMBER_QUERY_PARAMETER, SESSION_MESSAGE_EVENT} from "../project/collabProtocol";
+import type {CollabEditorsEvent} from "../project/collabProtocol";
 import {CollabRoom} from "../project/collabRoom";
 import type {CollabJoinOptions, CollabMembership, CollabSessionJoin} from "../project/collabRoom";
 import {entityTagOf, ETAG_HEADER, IF_MATCH_HEADER, projectFileVersionOf, ProjectFileConflictError, throwIfVersionDiffers, versionOfEntityTag} from "../project/projectFileVersions";
@@ -183,6 +184,7 @@ interface OpenProject {
     readonly folder: string;
     readonly events: ServerSentEventChannel;
     readonly room: CollabRoom;
+    shared: boolean;
     readonly pendingChanges: Set<string>;
     readonly folderWatchers: FSWatcher[];
     readonly inputWatchers: Map<string, FSWatcher>;
@@ -395,6 +397,18 @@ export class ProjectServer {
             if (error instanceof HttpError) return failure(error.status, error.message);
             return failure(HTTP_INTERNAL_ERROR, describeError(error));
         }
+    }
+
+    public shareProject(id: string): void {
+        const project = this.projects.get(id);
+        if (project === undefined || project.shared) return;
+        project.shared = true;
+        this.announceEditors(project);
+    }
+
+    private announceEditors(project: OpenProject): void {
+        const announced: CollabEditorsEvent = {count: project.events.subscriberCount, shared: project.shared};
+        project.events.send(SESSION_EDITORS_EVENT, announced);
     }
 
     public close(): void {
@@ -759,8 +773,10 @@ export class ProjectServer {
             events: new ServerSentEventChannel({
                 onFirstSubscriber: () => this.startWatching(project),
                 onLastUnsubscribed: () => this.stopWatching(project),
+                onSubscriberCountChanged: () => this.announceEditors(project),
             }),
             room: new CollabRoom(),
+            shared: false,
             pendingChanges: new Set(),
             folderWatchers: [],
             inputWatchers: new Map(),

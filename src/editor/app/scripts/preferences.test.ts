@@ -1,7 +1,8 @@
 import {afterEach, beforeEach, describe, expect, MemoryPlatform, RescalableFakeTextMetrics, test} from "@jsengine/engine/testing";
 import {Key} from "@jsengine/engine/input";
-import {COLUMN_METRICS, UiDisplaySettings, UiDropdown, UiInteractable, UiLayoutHooks, UiRect, UiText, wrapTextLines} from "@jsengine/engine/ui";
+import {COLUMN_METRICS, UiDisplaySettings, UiDropdown, UiInteractable, UiLayoutHooks, UiRect, UiText, UiTextField, wrapTextLines} from "@jsengine/engine/ui";
 import type {UiTextMetrics} from "@jsengine/engine/ui";
+import {DISPLAY_NAME_STORAGE_KEY} from "../../model/displayName";
 import {SNAP_WAITING_NOTE} from "../../model/preferencesTexts";
 import {uiScaleChoiceIndex, UI_SCALE_STORAGE_KEY} from "../../model/uiScaleChoices";
 import {zoomSettingsText} from "../../project/windowZoom";
@@ -51,6 +52,21 @@ describe("EditorAppPreferencesSystem (Preferences in the editor app)", () => {
         await app.settle();
         expect(app.component(note, UiRect).height).toBe(linesUnder(metrics));
         expect(linesUnder(metrics)).toBeGreaterThan(linesUnder(COLUMN_METRICS));
+    });
+
+    test("the display name field stores the name without a workspace and sets it on the workspace once one is open", async () => {
+        app.project.ui.openDialog("preferences");
+        await app.settle();
+        await app.typeAndSubmit(app.named("preferences.displayName"), "  Annie ");
+        expect(app.project.storage.read(DISPLAY_NAME_STORAGE_KEY)).toBe("Annie");
+        await app.press(Key.Escape);
+        const workspace = await app.openWorkspace();
+        expect(workspace.displayName).toBe("Annie");
+        app.project.ui.openDialog("preferences");
+        await app.settle();
+        expect(app.component(app.named("preferences.displayName"), UiTextField).text).toBe("Annie");
+        await app.typeAndSubmit(app.named("preferences.displayName"), "Bea");
+        expect([workspace.displayName, app.project.storage.read(DISPLAY_NAME_STORAGE_KEY)]).toEqual(["Bea", "Bea"]);
     });
 
     test("with a workspace the snap steps are listed per kind and choosing one sets it on the workspace", async () => {
