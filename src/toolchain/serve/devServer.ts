@@ -8,12 +8,20 @@ import {REPO_ROOT, repoRelative, webDistOf} from "../repoPaths";
 import {buildArguments, watchAndRebuild, watchedDirectories, watchedLabel} from "./devRebuild";
 import {DevSiteGenerator} from "./devSiteGenerator";
 
+export const SourceChangeHandling = {
+    RebuildAndReloadPages: "rebuildAndReloadPages",
+    KeepPages: "keepPages",
+} as const;
+
+export type SourceChangeHandling = typeof SourceChangeHandling[keyof typeof SourceChangeHandling];
+
 export interface DevServerOptions {
     readonly prod: boolean;
     readonly build: boolean;
     readonly isolated: boolean;
     readonly open?: string;
     readonly project?: string;
+    readonly sourceChanges?: SourceChangeHandling;
 }
 
 const DEFAULT_PORT = 8080;
@@ -53,6 +61,7 @@ export function serveSite(options: DevServerOptions): void {
     const projectServer = dev
         ? createProjectServer({repoRoot: REPO_ROOT, bun: locateBun(), browse: true, allowedHostnames: LOOPBACK_HOSTNAMES})
         : undefined;
+    const followsSources = dev && options.sourceChanges !== SourceChangeHandling.KeepPages;
     const devEvents = dev ? new ServerSentEventChannel() : undefined;
     const respond = async (request: Request): Promise<Response> => {
         const url = new URL(request.url);
@@ -78,9 +87,10 @@ export function serveSite(options: DevServerOptions): void {
 
     const boundAddresses = (dev ? DEV_LOOPBACK_ADDRESSES : [ALL_INTERFACES]).filter(serveOn);
     if (boundAddresses.length === 0) throw new CliError(`nothing could listen on port ${port}; free it or set PORT to another one`);
-    if (devEvents !== undefined && siteGenerator !== undefined) watchAndRebuild(devEvents, options.prod, dist, options.project, siteGenerator);
+    if (followsSources && devEvents !== undefined && siteGenerator !== undefined) watchAndRebuild(devEvents, options.prod, dist, options.project, siteGenerator);
     const siteUrl = `http://localhost:${port}/`;
     console.log(`serving ${repoRelative(dist)} at ${siteUrl} ${options.isolated ? "(cross-origin isolated)" : "(--no-coi: isolated only through the coi-serviceworker, else single-threaded)"}`);
-    if (dev) console.log(`dev: bound to ${boundAddresses.join(" and ")}; watching ${watchedDirectories(options.project).map(watchedLabel).join(", ")} to rebuild and reload game pages; editor at ${siteUrl}editor.html`);
+    const sourceWatching = followsSources ? `watching ${watchedDirectories(options.project).map(watchedLabel).join(", ")} to rebuild and reload game pages` : "source changes leave the pages as they are";
+    if (dev) console.log(`dev: bound to ${boundAddresses.join(" and ")}; ${sourceWatching}; editor at ${siteUrl}editor.html`);
     if (options.open !== undefined) Bun.spawn(browserOpenCommand(siteUrl + options.open));
 }

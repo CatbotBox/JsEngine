@@ -9,7 +9,7 @@ import {launchTerminalEditor, TERMINAL_EDITOR_NEEDS_BUN} from "../launch/termina
 import {DEVICE_PIXEL_RATIO_OPTION, devicePixelRatioOf, launchWindow} from "../launch/windowLaunch";
 import {declaredTargetDefaults, hasProjectManifest, projectFolderOf} from "../project";
 import {REPO_ROOT, slashed} from "../repoPaths";
-import {serveSite} from "../serve/devServer";
+import {serveSite, SourceChangeHandling} from "../serve/devServer";
 import {BACKEND_OPTION, backendFor, EDIT_TARGETS, PROJECT_OPTION, targetOf} from "../targets";
 import type {EditTarget, HostTarget} from "../targets";
 import {KEEP_RUNNING, requireScope} from "./command";
@@ -95,6 +95,6 @@ export async function editCommand(args: readonly string[]): Promise<CommandResul
     const {page, siteProject} = app ? editorAppLaunch(target, options.value("backend"), projects) : domEditorLaunch(options.value("backend"), editedProjectPath);
     const build = !options.flag("no-build");
     if (target === "window") return await launchWindow({page, build, project: siteProject, smoke: options.flag("smoke"), screenshot: options.value("screenshot"), flows: options.value("flows"), devicePixelRatio: devicePixelRatioOf(options)});
-    serveSite({prod: false, build, isolated: true, open: page, project: siteProject});
+    serveSite({prod: false, build, isolated: true, open: page, project: siteProject, sourceChanges: app ? SourceChangeHandling.KeepPages : SourceChangeHandling.RebuildAndReloadPages});
     return KEEP_RUNNING;
 }
