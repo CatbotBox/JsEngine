@@ -86,7 +86,8 @@ async function authorizedHost(project: EditorAppProject, host: ProjectWorldHost,
     if (connection.kind === "needsPairing") return {kind: "needsPairing", problem: connection.problem};
     const shared = connection.kind === "connected" && connection.client.sharedProjectOnly;
     const spawnWorker = (url: string) => host.spawnWorker(access.authorizedUrl(url));
-    return {host: {...host, fetch: access.fetch, spawnWorker}, sharedOriginOrNone: shared ? access.origin : undefined};
+    const authorizeUrl = (url: string) => access.authorizedUrl(url);
+    return {host: {...host, fetch: access.fetch, spawnWorker, authorizeUrl}, sharedOriginOrNone: shared ? access.origin : undefined};
 }
 
 async function probedServer(project: EditorAppProject, host: ProjectWorldHost): Promise<ProjectServerProbe> {
