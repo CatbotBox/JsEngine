@@ -1,5 +1,6 @@
-import {SHARE_BUILDS_FLAG, SHARE_HOST_FLAG, SHARE_PAGE_FLAG, SHARE_PORT_FLAG, SHARE_PROJECT_FLAG, SharedBuilds} from "../../editor/desktop";
+import {SHARE_BUILDS_FLAG, SHARE_HOST_FLAG, SHARE_PAGE_FLAG, SHARE_PORT_FLAG, SHARE_PROJECT_FLAG, SHARE_TLS_CERT_FLAG, SHARE_TLS_KEY_FLAG, SharedBuilds} from "../../editor/desktop";
 import type {ProjectSharingSettings} from "../../editor/desktop";
+import {FINGERPRINT_PARAMETER} from "../../editor/project/projectServerApi";
 import {buildWebSite} from "../build/webBuild";
 import {usageError} from "../cliArguments";
 import type {OptionSpec, ParsedOptions} from "../cliArguments";
@@ -20,6 +21,7 @@ export interface WindowLaunchOptions {
     readonly devicePixelRatio?: string;
     readonly sharing?: ProjectSharingSettings;
     readonly remotePage?: string;
+    readonly fingerprint?: string;
 }
 
 export interface WindowSiteBuild {
@@ -60,6 +62,7 @@ function sharingFlags(sharing: ProjectSharingSettings | undefined): string[] {
         `--${SHARE_PROJECT_FLAG}=${sharing.projectFolder}`,
         ...(sharing.pagePathOrNone === undefined ? [] : [`--${SHARE_PAGE_FLAG}=${sharing.pagePathOrNone}`]),
         ...(sharing.builds === SharedBuilds.Allowed ? [`--${SHARE_BUILDS_FLAG}`] : []),
+        ...(sharing.tlsOrNone === undefined ? [] : [`--${SHARE_TLS_CERT_FLAG}=${sharing.tlsOrNone.certificatePath}`, `--${SHARE_TLS_KEY_FLAG}=${sharing.tlsOrNone.privateKeyPath}`]),
     ];
 }
 
@@ -75,6 +78,7 @@ export async function launchWindow(options: WindowLaunchOptions): Promise<number
         ...(options.devicePixelRatio === undefined ? [] : [`--device-pixel-ratio=${options.devicePixelRatio}`]),
         ...sharingFlags(options.sharing),
         ...(options.remotePage === undefined ? [] : [`${REMOTE_PAGE_FLAG}=${options.remotePage}`]),
+        ...(options.fingerprint === undefined ? [] : [`--${FINGERPRINT_PARAMETER}=${options.fingerprint}`]),
     ];
     const child = Bun.spawn([electron, mainProcess, `--dist=${WEB_DIST}`, `--page=${options.page}`, `--repo=${REPO_ROOT}`, `--bun=${process.execPath}`, ...forwardedFlags], {
         stdio: ["inherit", "inherit", "inherit"],

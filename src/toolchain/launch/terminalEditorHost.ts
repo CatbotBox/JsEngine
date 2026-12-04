@@ -4,12 +4,18 @@ import {fetchedBundleWorkers} from "../../editor/model/fetchedBundleWorkers";
 import type {ScriptWorkerSpawner} from "../../editor/model/fetchedBundleWorkers";
 import type {ProjectWorker, ProjectWorkerFactory} from "../../editor/model/projectWorker";
 import type {ProjectWorldHost} from "../../editor/model/projectWorldSession";
+import type {CollabWebSocket, CollabWebSocketConstructor} from "../../editor/project/collabChannels";
 import type {HttpFetch, HttpRequestInit, HttpResponseLike} from "../../editor/project/httpFetch";
 import {PROJECT_API_PREFIX} from "../../editor/project/projectServerApi";
 import type {StreamingFetch, StreamingResponse} from "../../editor/project/serverEvents";
 import {REPO_ROOT} from "../repoPaths";
+import type {PinnedTls} from "./pinnedServerTls";
 
 export type InProcessProjectServer = Pick<ProjectServer, "handle" | "bundlePathOf">;
+
+interface PinnedWebSocketOptions {
+    readonly tls: PinnedTls;
+}
 
 export type BundleWorkerSpawner = (bundlePath: string) => ProjectWorker;
 
@@ -43,16 +49,26 @@ function bunModuleWorker(bundlePath: string): ProjectWorker {
     return new Worker(bundlePath, MODULE_WORKER) as unknown as ProjectWorker;
 }
 
-export function remoteProjectServerFetch(serverOrigin: string): HttpFetch & StreamingFetch {
+export function remoteProjectServerFetch(serverOrigin: string, tlsOrNone?: PinnedTls): HttpFetch & StreamingFetch {
     return async (url: string, init?: HttpRequestInit) => {
-        const response = await fetch(new URL(url, serverOrigin), init as RequestInit);
+        const pinned = tlsOrNone === undefined ? init : {...init, tls: tlsOrNone};
+        const response = await fetch(new URL(url, serverOrigin), pinned as RequestInit);
         return response as HttpResponseLike & StreamingResponse;
     };
 }
 
-export function remoteProjectWorldHost(serverOrigin: string, spawnScript: ScriptWorkerSpawner = bunModuleWorker): ProjectWorldHost {
-    const fetch = remoteProjectServerFetch(serverOrigin);
-    return {fetch, spawnWorker: fetchedBundleWorkers(fetch, spawnScript), createCanvas: noCanvas, serverOrigin: new URL(serverOrigin).origin};
+export function pinnedWebSocket(tls: PinnedTls): CollabWebSocketConstructor {
+    const native = WebSocket as unknown as new (url: string, options: PinnedWebSocketOptions) => CollabWebSocket;
+    function opened(url: string): CollabWebSocket {
+        return new native(url, {tls});
+    }
+    return opened as unknown as CollabWebSocketConstructor;
+}
+
+export function remoteProjectWorldHost(serverOrigin: string, tlsOrNone?: PinnedTls, spawnScript: ScriptWorkerSpawner = bunModuleWorker): ProjectWorldHost {
+    const fetch = remoteProjectServerFetch(serverOrigin, tlsOrNone);
+    const host: ProjectWorldHost = {fetch, spawnWorker: fetchedBundleWorkers(fetch, spawnScript), createCanvas: noCanvas, serverOrigin: new URL(serverOrigin).origin};
+    return tlsOrNone === undefined ? host : {...host, webSocketOrNone: pinnedWebSocket(tlsOrNone)};
 }
 
 export function projectBundleWorkers(server: InProcessProjectServer, spawnBundle: BundleWorkerSpawner = bunModuleWorker): ProjectWorkerFactory {

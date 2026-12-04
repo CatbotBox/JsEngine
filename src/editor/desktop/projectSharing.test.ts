@@ -1,21 +1,46 @@
 import {afterEach, beforeEach, describe, expect, test} from "../../engine/testing/harness";
 import type * as Fs from "fs";
+import type * as Https from "https";
 import type * as Os from "os";
 import type * as Path from "path";
 import type {NetworkInterfaceInfo} from "os";
 import {PROJECT_MANIFEST_FILE} from "../../engine/project/projectManifest";
+import {CollabRole} from "../project/collabProtocol";
 import {AUTHORIZATION_HEADER, BEARER_SCHEME, HTTP_UNAUTHORIZED} from "../project/projectServerApi";
 import type {PairResult} from "../project/projectServerApi";
+import {certificateFingerprint} from "./certificateFingerprints";
 import {createProjectServer, SharedBuilds} from "./projectServer";
 import type {ProjectServer} from "./projectServer";
 import {ProjectShare} from "./projectShare";
-import {distSiteResponder, listenForSharedEditors} from "./projectShareListener";
+import {distSiteResponder, HTTPS_SCHEME, listenForSharedEditors} from "./projectShareListener";
 import type {ShareListener} from "./projectShareListener";
-import {LaterPairingCodes, renewedCodeLine, shareBannerLines, shareBaseUrls} from "./projectSharing";
+import {LaterPairingCodes, pairedLine, renewedCodeLine, shareBannerLines, shareBaseUrls, shareTlsCredentialsOf} from "./projectSharing";
 
 const fs = require("fs") as typeof Fs;
+const https = require("https") as typeof Https;
 const os = require("os") as typeof Os;
 const path = require("path") as typeof Path;
+
+const TLS_FIXTURES = path.join(__dirname, "..", "..", "..", "tests", "support", "tls");
+const TLS_FILES = {certificatePath: path.join(TLS_FIXTURES, "shareTest.cert.pem"), privateKeyPath: path.join(TLS_FIXTURES, "shareTest.key.pem")};
+const TLS_FINGERPRINT = "EE:61:B5:B5:C4:15:1A:C6:74:7E:48:64:82:85:85:6B:A0:89:DB:98:A1:1C:12:C2:3C:7C:11:A6:C0:44:A5:70";
+const UTF8 = "utf8";
+
+interface FetchedText {
+    readonly status: number;
+    readonly text: string;
+}
+
+function httpsText(url: string, ca: string, headers: Readonly<Record<string, string>> = {}): Promise<FetchedText> {
+    return new Promise((resolve, reject) => {
+        const request = https.get(url, {ca, headers}, response => {
+            const chunks: Buffer[] = [];
+            response.on("data", (chunk: Buffer) => chunks.push(chunk));
+            response.on("end", () => resolve({status: response.statusCode ?? 0, text: Buffer.concat(chunks).toString(UTF8)}));
+        });
+        request.on("error", reject);
+    });
+}
 
 const LOOPBACK = "127.0.0.1";
 const ANY_FREE_PORT = 0;
@@ -26,6 +51,7 @@ const SCENE_TEXT = "{\"entities\": []}\n";
 const EDITOR_PAGE_TEXT = "<!doctype html><title>editor</title>";
 const EVENT_TIMEOUT_MS = 5_000;
 const CODE = {code: "ABCDEFGHJKMN", expiresAtMs: 0};
+const GUEST_CODE = {code: "PQRSTUVWXYZ2", expiresAtMs: 0};
 const NO_RENEWALS = LaterPairingCodes.OnRestart;
 
 let folder = "";
@@ -104,6 +130,29 @@ describe("the share listener", () => {
         await listenForSharedEditors({host: LOOPBACK, port: taken, share, respondToSite: distSiteResponder(dist)}).catch((error: Error) => failure = error.message);
         expect(failure.length > 0).toBe(true);
     });
+
+    test("with a certificate and key the listener answers over HTTPS only to clients that trust that certificate", async () => {
+        const tls = await shareTlsCredentialsOf(TLS_FILES);
+        const secure = await listenForSharedEditors({host: LOOPBACK, port: ANY_FREE_PORT, share, respondToSite: distSiteResponder(dist), tlsOrNone: tls});
+        try {
+            const origin = `${HTTPS_SCHEME}://${LOOPBACK}:${secure.port}`;
+            expect(secure.scheme).toBe(HTTPS_SCHEME);
+            expect(await httpsText(`${origin}/editor.html`, tls.certificate)).toEqual({status: HTTP_OK, text: EDITOR_PAGE_TEXT});
+            expect((await httpsText(`${origin}/__project/${projectId}/files`, tls.certificate)).status).toBe(HTTP_UNAUTHORIZED);
+            const untrusted = await fetch(`${origin}/editor.html`).then(() => "answered", () => "refused");
+            expect(untrusted).toBe("refused");
+            expect(certificateFingerprint(tls.certificate)).toBe(TLS_FINGERPRINT);
+        } finally {
+            secure.close();
+        }
+    });
+
+    test("a missing TLS file is named in the failure", async () => {
+        const missing = path.join(TLS_FIXTURES, "missing.pem");
+        let failure = "";
+        await shareTlsCredentialsOf({...TLS_FILES, privateKeyPath: missing}).catch((error: Error) => failure = error.message);
+        expect(failure.startsWith(`could not read the TLS private key ${missing}`)).toBe(true);
+    });
 });
 
 describe("the share banner", () => {
@@ -113,25 +162,37 @@ describe("the share banner", () => {
         expect(shareBaseUrls("0.0.0.0", SHARED_PORT, {})).toEqual(["http://localhost:8090"]);
         expect(shareBaseUrls("100.64.0.3", SHARED_PORT, interfaces)).toEqual(["http://100.64.0.3:8090"]);
         expect(shareBaseUrls("fd7a::3", SHARED_PORT, interfaces)).toEqual(["http://[fd7a::3]:8090"]);
+        expect(shareBaseUrls("0.0.0.0", SHARED_PORT, interfaces, HTTPS_SCHEME)).toEqual(["https://192.168.1.20:8090", "https://10.0.0.7:8090"]);
     });
 
-    test("names the URLs, the connect command, the code, the builds and warns that traffic is unencrypted", () => {
-        const lines = shareBannerLines({projectName: "Game", baseUrls: ["http://192.168.1.20:8090"], pagePathOrNone: "editor.html", code: CODE, builds: SharedBuilds.Refused, laterCodes: LaterPairingCodes.Printed});
-        expect(lines.slice(0, 4)).toEqual([
+    test("names the URLs, the connect command, both codes, the builds and warns that traffic is unencrypted", () => {
+        const lines = shareBannerLines({projectName: "Game", baseUrls: ["http://192.168.1.20:8090"], pagePathOrNone: "editor.html", code: CODE, guestCode: GUEST_CODE, builds: SharedBuilds.Refused, laterCodes: LaterPairingCodes.Printed});
+        expect(lines.slice(0, 5)).toEqual([
             "Sharing Game with editors on other machines:",
             "  web editor:    http://192.168.1.20:8090/editor.html",
             "  other editors: jsengine edit --target terminal|window --connect http://192.168.1.20:8090 --code ABCD-EFGH-JKMN",
             "  pairing code:  ABCD-EFGH-JKMN (one use, for 10 minutes; a new code prints here after each use)",
+            "  guest code:    PQRS-TUVW-XYZ2 (read-only: a guest follows the session, chats and plays locally but changes nothing; one use, for 10 minutes; a new code prints here after each use)",
         ]);
         expect(lines.some(line => line.startsWith("WARNING: this traffic is not encrypted"))).toBe(true);
         expect(lines.some(line => line.includes("SSH tunnel or Tailscale") && line.includes("TLS-terminating proxy"))).toBe(true);
-        const terminal = shareBannerLines({projectName: "Game", baseUrls: ["http://192.168.1.20:8090"], code: CODE, builds: SharedBuilds.Allowed, laterCodes: NO_RENEWALS});
+        expect(lines.some(line => line.includes("--tls-cert <pem> --tls-key <pem>") && line.includes("mkcert"))).toBe(true);
+        const terminal = shareBannerLines({projectName: "Game", baseUrls: ["http://192.168.1.20:8090"], code: CODE, guestCode: GUEST_CODE, builds: SharedBuilds.Allowed, laterCodes: NO_RENEWALS});
         expect(terminal.some(line => line.includes("web editor"))).toBe(false);
         expect(terminal.some(line => line.includes("restart with --share for a new code"))).toBe(true);
         expect(terminal.some(line => line.includes("may build, generate and package"))).toBe(true);
     });
 
-    test("a renewed code says why", () => {
+    test("over TLS it prints the certificate fingerprint and puts the pin into the connect command", () => {
+        const lines = shareBannerLines({projectName: "Game", baseUrls: ["https://192.168.1.20:8090"], code: CODE, guestCode: GUEST_CODE, builds: SharedBuilds.Refused, laterCodes: NO_RENEWALS, fingerprintOrNone: TLS_FINGERPRINT});
+        expect(lines.includes(`  other editors: jsengine edit --target terminal|window --connect https://192.168.1.20:8090 --code ABCD-EFGH-JKMN --fingerprint ${TLS_FINGERPRINT}`)).toBe(true);
+        expect(lines.includes(`  TLS:           HTTPS and WSS; certificate SHA-256 fingerprint ${TLS_FINGERPRINT}`)).toBe(true);
+        expect(lines.some(line => line.includes("not encrypted"))).toBe(false);
+    });
+
+    test("a renewed code and a pairing say which kind of code and client", () => {
         expect(renewedCodeLine(CODE, "used")).toBe("the last pairing code was used; new pairing code: ABCD-EFGH-JKMN (one use, for 10 minutes)");
+        expect(renewedCodeLine(GUEST_CODE, "expired", CollabRole.Guest)).toBe("someone tried the expired guest code; new guest code: PQRS-TUVW-XYZ2 (one use, for 10 minutes)");
+        expect([pairedLine("192.168.1.30", CollabRole.Editor), pairedLine("192.168.1.31", CollabRole.Guest)]).toEqual(["paired an editor at 192.168.1.30", "paired a read-only guest at 192.168.1.31"]);
     });
 });
