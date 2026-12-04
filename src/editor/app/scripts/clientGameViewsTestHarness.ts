@@ -2,6 +2,7 @@ import {createSystems, EntityQuery, World} from "@jsengine/engine/core";
 import type {Entity} from "@jsengine/engine/core";
 import type {Platform} from "@jsengine/engine/platform";
 import {Camera, ScreenSize} from "@jsengine/engine/rendering";
+import {ComponentSchemaRegistry, platformSceneAssetLoader, prefabSpawnerOf, registerEngineComponentSchemas, registerSchemaEntries} from "@jsengine/engine/scene";
 import {Parent} from "@jsengine/engine/translation";
 import {UI_DOCK_SYSTEMS, UI_DRAG_DROP_SYSTEMS, UI_INPUT_SYSTEMS, UI_SPLIT_SYSTEMS, UI_TABS_SYSTEMS, UiDock, UiLayout, UiLayoutSystem, UiSize} from "@jsengine/engine/ui";
 import type {DockLayout} from "@jsengine/engine/ui";
@@ -14,7 +15,10 @@ import {EditorAppDock, EditorAppGameView, EditorAppPanel} from "./components";
 import {EditorAppProject} from "./editorAppProject";
 import {EditorAppFloatingPanelsSystem} from "./floatingPanels";
 import {EditorAppGameInputSystem} from "./gameInput";
+import {EditorAppGameStatsSystem} from "./gameStatsOverlay";
 import {EditorAppGameViewFrameSystem} from "./gameViewFrame";
+import {LOOK_ROLE_SCHEMA} from "./lookComponents";
+import {EditorAppGameStats} from "./menuComponents";
 
 interface ScenePanel {
     readonly panel: string;
@@ -46,8 +50,12 @@ export class ClientGameViewsTestWorld extends AppUiTestWorld {
         const world = this.world, entityManager = world.entityManager;
         createSystems(world, [
             ...UI_INPUT_SYSTEMS, ...UI_SPLIT_SYSTEMS, ...UI_TABS_SYSTEMS, ...UI_DRAG_DROP_SYSTEMS, ...UI_DOCK_SYSTEMS, UiLayoutSystem,
-            EditorAppDockSystem, EditorAppFloatingPanelsSystem, EditorAppClientGameViewsSystem, EditorAppGameInputSystem, EditorAppGameViewFrameSystem,
+            EditorAppDockSystem, EditorAppFloatingPanelsSystem, EditorAppClientGameViewsSystem, EditorAppGameInputSystem, EditorAppGameViewFrameSystem, EditorAppGameStatsSystem,
         ]);
+        const registry = new ComponentSchemaRegistry();
+        registerEngineComponentSchemas(registry);
+        registerSchemaEntries(registry, [{kind: "component", ctor: EditorAppGameStats, name: EditorAppGameStats.name, fields: []}, LOOK_ROLE_SCHEMA]);
+        prefabSpawnerOf(world, registry, platformSceneAssetLoader({files: world.platform.files, inflate: world.platform.inflate}));
         const screenSize = entityManager.getComponent<ScreenSize>(entityManager.createEntity("camera", [new Camera()]), ScreenSize)!;
         screenSize.x = CLIENT_VIEWS_SCREEN_WIDTH;
         screenSize.y = CLIENT_VIEWS_SCREEN_HEIGHT;
@@ -77,6 +85,12 @@ export class ClientGameViewsTestWorld extends AppUiTestWorld {
         new EntityQuery(this.world, [EditorAppGameView]).stream({read: {marker: EditorAppGameView}}, EVERY_ENTITY).forEach(({entity, marker}) => {
             if (marker.client === client) found = entity;
         });
+        return found;
+    }
+
+    public statsOverlays(): Entity[] {
+        const found: Entity[] = [];
+        new EntityQuery(this.world, [EditorAppGameStats]).stream({read: {stats: EditorAppGameStats}}, EVERY_ENTITY).forEach(({entity}) => found.push(entity));
         return found;
     }
 

@@ -19,6 +19,10 @@ export class GameStatsPoll {
         return this._rates;
     }
 
+    public get latest(): EditorTickStats | undefined {
+        return this._previous;
+    }
+
     public advance(elapsedMs: number, request: TickStatsRequest): void {
         this._sincePollMs += elapsedMs;
         if (this._polling || this._sincePollMs < GAME_STATS_POLL_INTERVAL_MS) return;

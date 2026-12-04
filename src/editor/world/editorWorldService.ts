@@ -81,7 +81,7 @@ import {GameplaySystemGate, GameplayTickCounterSystem} from "./gameplaySystemGat
 import {entitySystems} from "./entitySystems";
 import {systemDetails, systemTree} from "./systemTree";
 import {QueryAccessRecorder} from "./systemIntrospection";
-import {entitiesInCreationOrder, entityDetails, entitySummaries, parentOf, requireSceneEntity, sceneRoots} from "./entityInspection";
+import {entitiesInCreationOrder, entityDetails, entitySummaries, parentOf, requireSceneEntity, sceneEntityCount, sceneRoots} from "./entityInspection";
 import {describeSchemas} from "./schemaDescription";
 import {SceneMembership} from "./sceneMembership";
 import {documentRecordIds, SceneRecordIds} from "./sceneRecordIds";
@@ -514,7 +514,7 @@ export class EditorWorldService {
             case "describeAssetTypes":
                 return describeAssetTypes(registry);
             case "getTickStats":
-                return {ticks: this.tickCount, tickMsTotal: this.tickMsTotal, timeMs: performance.now(), gameplayTicks: this.gameplayTicks};
+                return {ticks: this.tickCount, tickMsTotal: this.tickMsTotal, timeMs: performance.now(), gameplayTicks: this.gameplayTicks, entityCount: sceneEntityCount(world)};
             case "listSettings":
                 return listSettings(world, registry);
             case "getResource":
