@@ -1,4 +1,6 @@
 import type {ProjectEntry} from "../project/projectFileSystem";
+import {projectFileBytes, projectFileVersionOf} from "../project/projectFileVersions";
+import type {ProjectFileVersion} from "../project/projectFileVersions";
 import {isAncestorFolder, normalizeProjectPath, ROOT_FOLDER_PATH} from "./projectFiles";
 import type {UndoCommand, UndoContext} from "./undoStack";
 
@@ -132,6 +134,8 @@ export interface FileOperationObserver {
 
     removed(path: string): void;
 
+    written(path: string, version: ProjectFileVersion): void;
+
     changed(): void;
 }
 
@@ -148,7 +152,10 @@ export class ObservedProjectFiles implements ProjectFileOperations {
     }
 
     public async write(path: string, contents: Uint8Array | string): Promise<void> {
-        await this.files().write(path, contents);
+        const bytes = projectFileBytes(contents);
+        const version = await projectFileVersionOf(bytes);
+        await this.files().write(path, bytes);
+        this.observer.written(normalizeProjectPath(path), version);
         this.observer.changed();
     }
 

@@ -2,6 +2,7 @@ import {describe, expect, test} from "../../engine/testing/harness";
 import {DirectoryHandleProjectFileSystem} from "./directoryHandleProjectFileSystem";
 import type {DirectoryHandleLike, FileHandleLike, FileLike, HandleCreateOptions, HandleRemoveOptions, WritableFileLike} from "./directoryHandles";
 import type {ProjectFileChange} from "./projectFileSystem";
+import {ProjectFileConflictError, projectFileVersionOf} from "./projectFileVersions";
 
 class NotFoundError extends Error {
     public override readonly name = "NotFoundError";
@@ -94,6 +95,15 @@ async function rejection(promise: Promise<unknown>): Promise<string | undefined>
     }
 }
 
+async function conflictFrom(promise: Promise<unknown>): Promise<ProjectFileConflictError | undefined> {
+    try {
+        await promise;
+        return undefined;
+    } catch (error) {
+        return error instanceof ProjectFileConflictError ? error : undefined;
+    }
+}
+
 describe("DirectoryHandleProjectFileSystem", () => {
     test("writes create folders, reads return the bytes, and the listing walks the tree but skips tool folders", async () => {
         const root = memoryRoot();
@@ -132,6 +142,18 @@ describe("DirectoryHandleProjectFileSystem", () => {
         await files.remove("a");
         expect(await files.list()).toEqual([]);
         expect(await rejection(files.read("../outside.txt"))).toBe(`"../outside.txt" is not a path inside the project folder`);
+    });
+
+    test("a write expecting a version fails with a conflict naming the current version when the file moved on or is missing", async () => {
+        const files = new DirectoryHandleProjectFileSystem(memoryRoot());
+        await files.write("scenes/main.scene.json", "theirs");
+        const ours = await projectFileVersionOf("ours");
+        const conflict = await conflictFrom(files.write("scenes/main.scene.json", "mine", ours));
+        expect(conflict?.currentVersionOrNullIfMissing).toBe(await projectFileVersionOf("theirs"));
+        expect(await files.readText("scenes/main.scene.json")).toBe("theirs");
+        expect((await conflictFrom(files.write("scenes/gone.scene.json", "mine", ours)))?.currentVersionOrNullIfMissing).toBe(null);
+        await files.write("scenes/main.scene.json", "mine", await projectFileVersionOf("theirs"));
+        expect(await files.readText("scenes/main.scene.json")).toBe("mine");
     });
 
     test("polling reports added, changed and removed paths while someone listens", async () => {
