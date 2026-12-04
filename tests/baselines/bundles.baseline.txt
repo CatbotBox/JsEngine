@@ -10014,7 +10014,7 @@ demo/audio web gpu worker: 312 modules, 370434 bytes minified
   src/hosts/web/worldWorker.ts
   src/hosts/web/worldWorkerPlatform.ts
   src/hosts/web/worldWorkerProtocol.ts
-src/editor/app terminal cells main: 1073 modules, 1238119 bytes minified
+src/editor/app terminal cells main: 1076 modules, 1242018 bytes minified
   src/backends/cells/2d/spriteCellPassSettings.ts
   src/backends/cells/2d/spriteCellRasterizer.ts
   src/backends/cells/caretGlyphColor.ts
@@ -10367,14 +10367,17 @@ src/editor/app terminal cells main: 1073 modules, 1238119 bytes minified
   src/editor/model/projectThumbnailQueue.ts
   src/editor/model/projectThumbnails.ts
   src/editor/model/projectViewPointer.ts
+  src/editor/model/projectWorldClipboard.ts
   src/editor/model/projectWorldConsole.ts
   src/editor/model/projectWorldFrames.ts
+  src/editor/model/projectWorldHostRelay.ts
   src/editor/model/projectWorldInput.ts
   src/editor/model/projectWorldInputMessages.ts
   src/editor/model/projectWorldMessages.ts
   src/editor/model/projectWorldOpening.ts
   src/editor/model/projectWorldSession.ts
   src/editor/model/projectWorldTargets.ts
+  src/editor/model/projectWorldTextInput.ts
   src/editor/model/projectWorldWorker.ts
   src/editor/model/projectWorldWorkspace.ts
   src/editor/model/providedProjectWorldHost.ts
@@ -11129,7 +11132,7 @@ src/editor/app web cells page: 34 modules, 38999 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-src/editor/app web cells worker: 1063 modules, 1223284 bytes minified
+src/editor/app web cells worker: 1066 modules, 1227183 bytes minified
   src/backends/cells/2d/spriteCellPassSettings.ts
   src/backends/cells/2d/spriteCellRasterizer.ts
   src/backends/cells/caretGlyphColor.ts
@@ -11483,14 +11486,17 @@ src/editor/app web cells worker: 1063 modules, 1223284 bytes minified
   src/editor/model/projectThumbnailQueue.ts
   src/editor/model/projectThumbnails.ts
   src/editor/model/projectViewPointer.ts
+  src/editor/model/projectWorldClipboard.ts
   src/editor/model/projectWorldConsole.ts
   src/editor/model/projectWorldFrames.ts
+  src/editor/model/projectWorldHostRelay.ts
   src/editor/model/projectWorldInput.ts
   src/editor/model/projectWorldInputMessages.ts
   src/editor/model/projectWorldMessages.ts
   src/editor/model/projectWorldOpening.ts
   src/editor/model/projectWorldSession.ts
   src/editor/model/projectWorldTargets.ts
+  src/editor/model/projectWorldTextInput.ts
   src/editor/model/projectWorldWorker.ts
   src/editor/model/projectWorldWorkspace.ts
   src/editor/model/providedProjectWorldHost.ts
@@ -12229,7 +12235,7 @@ src/editor/app web pixels page: 35 modules, 31469 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-src/editor/app web pixels worker: 1068 modules, 1224801 bytes minified
+src/editor/app web pixels worker: 1071 modules, 1228699 bytes minified
   src/backends/cells/cellFrame.ts
   src/backends/pixels/2d/spritePixelPassSettings.ts
   src/backends/pixels/2d/spritePixelRasterizer.ts
@@ -12587,14 +12593,17 @@ src/editor/app web pixels worker: 1068 modules, 1224801 bytes minified
   src/editor/model/projectThumbnailQueue.ts
   src/editor/model/projectThumbnails.ts
   src/editor/model/projectViewPointer.ts
+  src/editor/model/projectWorldClipboard.ts
   src/editor/model/projectWorldConsole.ts
   src/editor/model/projectWorldFrames.ts
+  src/editor/model/projectWorldHostRelay.ts
   src/editor/model/projectWorldInput.ts
   src/editor/model/projectWorldInputMessages.ts
   src/editor/model/projectWorldMessages.ts
   src/editor/model/projectWorldOpening.ts
   src/editor/model/projectWorldSession.ts
   src/editor/model/projectWorldTargets.ts
+  src/editor/model/projectWorldTextInput.ts
   src/editor/model/projectWorldWorker.ts
   src/editor/model/projectWorldWorkspace.ts
   src/editor/model/providedProjectWorldHost.ts
@@ -13333,7 +13342,7 @@ src/editor/app web gpu page: 34 modules, 30986 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-src/editor/app web gpu worker: 1102 modules, 1281238 bytes minified
+src/editor/app web gpu worker: 1105 modules, 1285136 bytes minified
   src/backends/cells/cellFrame.ts
   src/backends/gpu/gpuBackend.ts
   src/backends/gpu/gpuCamera.ts
@@ -13721,14 +13730,17 @@ src/editor/app web gpu worker: 1102 modules, 1281238 bytes minified
   src/editor/model/projectThumbnailQueue.ts
   src/editor/model/projectThumbnails.ts
   src/editor/model/projectViewPointer.ts
+  src/editor/model/projectWorldClipboard.ts
   src/editor/model/projectWorldConsole.ts
   src/editor/model/projectWorldFrames.ts
+  src/editor/model/projectWorldHostRelay.ts
   src/editor/model/projectWorldInput.ts
   src/editor/model/projectWorldInputMessages.ts
   src/editor/model/projectWorldMessages.ts
   src/editor/model/projectWorldOpening.ts
   src/editor/model/projectWorldSession.ts
   src/editor/model/projectWorldTargets.ts
+  src/editor/model/projectWorldTextInput.ts
   src/editor/model/projectWorldWorker.ts
   src/editor/model/projectWorldWorkspace.ts
   src/editor/model/providedProjectWorldHost.ts
