@@ -33,8 +33,10 @@ import {
     PROJECT_EVENT_FILES_CHANGED,
     PROJECT_EVENT_REBUILT,
     PROJECT_GENERATE_ROUTE,
+    PROJECT_LATEST_BUILD_ROUTE,
     PROJECT_OPEN_EXTERNALLY_ROUTE,
     PROJECT_PACKAGE_ROUTE,
+    PROJECT_SHARED_ROUTE,
     PROJECT_SHOW_IN_FOLDER_ROUTE,
     PROJECT_TARGET_REPORT_ROUTE,
     PROJECT_WORKER_FILE,
@@ -44,6 +46,7 @@ import type {
     BrowsedDirectory,
     BrowseResult,
     BuildProjectResult,
+    BuiltProject,
     GenerateProjectReport,
     OpenProjectResult,
     PackageResult,
@@ -90,6 +93,23 @@ export interface ProjectServerOptions {
 
 export const LOOPBACK_HOSTNAMES: readonly string[] = ["localhost", "127.0.0.1", "[::1]"];
 
+export const SharedBuilds = {
+    Allowed: "allowed",
+    Refused: "refused",
+} as const;
+
+export type SharedBuilds = typeof SharedBuilds[keyof typeof SharedBuilds];
+
+export type ProjectAccess =
+    | {readonly kind: "owner"}
+    | {readonly kind: "shared"; readonly projectId: string; readonly builds: SharedBuilds};
+
+export const OWNER_ACCESS: ProjectAccess = {kind: "owner"};
+
+export const SHARED_PROJECT_ONLY = "this server shares one project with other machines; open, create, browse and pick-folder belong to the owner's editor";
+export const SHARED_BUILDS_REFUSED = "the owner shares this project without builds: your editor runs the owner's last build (the owner allows builds with jsengine edit --share-builds)";
+export const SHARED_OWNER_ROUTE = "only the owner's editor opens files on the owner's machine";
+
 const HTTP_OK = 200;
 const HTTP_BAD_REQUEST = 400;
 const HTTP_FORBIDDEN = 403;
@@ -125,6 +145,11 @@ const EDITOR_SETTINGS_INDENT = 2;
 const TRAILING_LINE_BREAK = "\n";
 const PROJECT_ROOT_PATH = "";
 const SHOW_IN_FOLDER_UNAVAILABLE = "this host cannot show files in their folder; that needs the desktop app";
+const NO_SHARED_PROJECT = "this server shares no project; open one instead";
+const NOT_BUILT_YET = "this project has not been built yet; the owner's editor builds it when it opens the project";
+const SHARED_GLOBAL_ROUTES: ReadonlySet<string> = new Set(["capabilities", PROJECT_SHARED_ROUTE]);
+const BUILD_ROUTES: ReadonlySet<string> = new Set(["build", PROJECT_GENERATE_ROUTE, PROJECT_TARGET_REPORT_ROUTE, PROJECT_PACKAGE_ROUTE]);
+const OWNER_ONLY_ROUTES: ReadonlySet<string> = new Set([PROJECT_OPEN_EXTERNALLY_ROUTE, PROJECT_SHOW_IN_FOLDER_ROUTE]);
 
 class HttpError extends Error {
     public constructor(public readonly status: number, message: string) {
@@ -155,6 +180,7 @@ interface OpenProject {
     readonly folderWatchers: FSWatcher[];
     readonly inputWatchers: Map<string, FSWatcher>;
     version: number;
+    latestBuild: BuiltProject | undefined;
     bundlePath: string | undefined;
     editorExtensionsPath: string | undefined;
     inputs: ReadonlySet<string>;
@@ -317,9 +343,13 @@ export class ProjectServer {
         return this.projects.get(id)?.bundlePath;
     }
 
-    public async handle(request: Request): Promise<Response> {
+    public async openProject(path: string): Promise<OpenProjectResult> {
+        return await this.open(path);
+    }
+
+    public async handle(request: Request, access: ProjectAccess = OWNER_ACCESS): Promise<Response> {
         try {
-            return await this.route(request);
+            return await this.route(request, access);
         } catch (error) {
             if (error instanceof HttpError) return failure(error.status, error.message);
             if (error instanceof ProjectFileConflictError) return fileConflict(error);
@@ -356,20 +386,40 @@ export class ProjectServer {
         return "path" in bun ? undefined : bun.unavailableReason;
     }
 
-    private allowed(request: Request, url: URL): boolean {
+    private allowed(request: Request, url: URL, access: ProjectAccess): boolean {
         const hostnames = this.options.allowedHostnames;
-        if (hostnames !== undefined && !hostnames.includes(url.hostname)) return false;
+        if (access.kind === "owner" && hostnames !== undefined && !hostnames.includes(url.hostname)) return false;
         const origin = request.headers.get("origin");
         if (origin !== null && origin !== `${url.protocol}//${url.host}`) return false;
         return request.headers.get("sec-fetch-site") !== "cross-site";
     }
 
-    private async route(request: Request): Promise<Response> {
+    private sharedCapabilities(builds: SharedBuilds): ProjectCapabilities {
+        const own = this.capabilities();
+        const build = builds === SharedBuilds.Allowed && own.build;
+        const reason = builds === SharedBuilds.Allowed ? own.buildUnavailableReason : SHARED_BUILDS_REFUSED;
+        const base = {build, pickFolder: false, browse: false, showInFolder: false, sharedProjectOnly: true};
+        return build || reason === undefined ? base : {...base, buildUnavailableReason: reason};
+    }
+
+    private refuseOutsideShare(access: ProjectAccess, head: string, action: string | undefined): void {
+        if (access.kind === "owner") return;
+        if (action === undefined) {
+            if (!SHARED_GLOBAL_ROUTES.has(head)) throw new HttpError(HTTP_FORBIDDEN, SHARED_PROJECT_ONLY);
+            return;
+        }
+        if (decodeURIComponent(head) !== access.projectId) throw new HttpError(HTTP_FORBIDDEN, SHARED_PROJECT_ONLY);
+        if (OWNER_ONLY_ROUTES.has(action)) throw new HttpError(HTTP_FORBIDDEN, SHARED_OWNER_ROUTE);
+        if (BUILD_ROUTES.has(action) && access.builds !== SharedBuilds.Allowed) throw new HttpError(HTTP_FORBIDDEN, SHARED_BUILDS_REFUSED);
+    }
+
+    private async route(request: Request, access: ProjectAccess): Promise<Response> {
         const url = new URL(request.url);
         if (!this.handles(url)) throw new HttpError(HTTP_NOT_FOUND, `${url.pathname} is not a project API route`);
-        if (!this.allowed(request, url)) throw new HttpError(HTTP_FORBIDDEN, "project API requests must come from the editor page itself");
+        if (!this.allowed(request, url, access)) throw new HttpError(HTTP_FORBIDDEN, "project API requests must come from the editor page itself");
         const [head, action, ...rest] = url.pathname.slice(PROJECT_API_PREFIX.length).split("/");
-        if (action === undefined) return await this.routeGlobal(head, request, url);
+        this.refuseOutsideShare(access, head, action);
+        if (action === undefined) return await this.routeGlobal(head, request, url, access);
         const id = decodeURIComponent(head);
         const project = this.projects.get(id);
         if (project === undefined) throw new HttpError(HTTP_NOT_FOUND, `unknown project id ${id}; open the project again`);
@@ -410,6 +460,10 @@ export class ProjectServer {
                 requireMethod(request, "GET", EDITOR_SETTINGS_UPDATE_METHOD);
                 if (request.method === "GET") return json(await this.editorSettings(project));
                 return json(await this.updateEditorSettings(project, await jsonBody(request)));
+            case PROJECT_LATEST_BUILD_ROUTE:
+                requireMethod(request, "GET");
+                if (project.latestBuild === undefined) throw new HttpError(HTTP_NOT_FOUND, NOT_BUILT_YET);
+                return json(project.latestBuild);
             case PROJECT_WORKER_FILE:
                 requireMethod(request, "GET");
                 return await this.workerBundle(project);
@@ -424,11 +478,20 @@ export class ProjectServer {
         }
     }
 
-    private async routeGlobal(route: string, request: Request, url: URL): Promise<Response> {
+    private async sharedProject(access: ProjectAccess): Promise<OpenProjectResult> {
+        const project = access.kind === "shared" ? this.projects.get(access.projectId) : undefined;
+        if (project === undefined) throw new HttpError(HTTP_NOT_FOUND, NO_SHARED_PROJECT);
+        return {id: project.id, path: basename(project.folder), validation: await this.validate(project)};
+    }
+
+    private async routeGlobal(route: string, request: Request, url: URL, access: ProjectAccess): Promise<Response> {
         switch (route) {
             case "capabilities":
                 requireMethod(request, "GET");
-                return json(this.capabilities());
+                return json(access.kind === "shared" ? this.sharedCapabilities(access.builds) : this.capabilities());
+            case PROJECT_SHARED_ROUTE:
+                requireMethod(request, "GET");
+                return json(await this.sharedProject(access));
             case "pick-folder": {
                 requireMethod(request, "POST");
                 const pick = this.options.pickFolder;
@@ -605,6 +668,7 @@ export class ProjectServer {
             folderWatchers: [],
             inputWatchers: new Map(),
             version: 0,
+            latestBuild: undefined,
             bundlePath: undefined,
             editorExtensionsPath: undefined,
             inputs: new Set(),
@@ -747,7 +811,9 @@ export class ProjectServer {
         const projectRoute = `${PROJECT_API_PREFIX}${encodeURIComponent(project.id)}`;
         const version = `?v=${project.version}`;
         const editorExtensionsUrl = outcome.editorExtensionsPath === undefined ? {} : {editorExtensionsUrl: `${projectRoute}/${EDITOR_EXTENSIONS_BUNDLE_FILE}${version}`};
-        return {workerUrl: `${projectRoute}/${PROJECT_WORKER_FILE}${version}`, gameTarget, ...editorExtensionsUrl, warnings: outcome.warnings, typeDiagnostics: outcome.typeDiagnostics ?? []};
+        const built: BuiltProject = {workerUrl: `${projectRoute}/${PROJECT_WORKER_FILE}${version}`, gameTarget, ...editorExtensionsUrl, warnings: outcome.warnings, typeDiagnostics: outcome.typeDiagnostics ?? []};
+        project.latestBuild = built;
+        return built;
     }
 
     private async copyBundleIntoProject(project: OpenProject, bundlePath: string, copyPath: string): Promise<void> {
