@@ -52,6 +52,10 @@ bun run jsengine build --target web --project <dir>       # -> dist/web/<folder>
 bun run jsengine package --target window --project <dir>  # desktop app
 ```
 
+`jsengine inspect` prints a project's data without opening the files: `schemas [Type...]`, `systems` (update order),
+`scene|prefab <file> [entity]` (the entity tree, or one entity's non-default fields), `asset <file> [field.path]` and
+`project`; add `--json` for scripts.
+
 ## Deploying
 
 `bun run web:deploy` builds the samples into `dist/web-prod` and uploads them to Cloudflare Pages (the first run opens

@@ -69,3 +69,32 @@ export function parseOptions(command: string, args: readonly string[], specs: Op
     }
     return new ParsedOptions(values, flags);
 }
+
+export interface ParsedArguments {
+    readonly positionals: readonly string[];
+    readonly options: ParsedOptions;
+}
+
+function takesNextArgument(arg: string, specs: OptionSpecs): boolean {
+    if (arg.includes(VALUE_SEPARATOR)) return false;
+    return specs[arg.slice(OPTION_PREFIX.length)]?.kind === "value";
+}
+
+export function parseArguments(command: string, args: readonly string[], specs: OptionSpecs): ParsedArguments {
+    const positionals: string[] = [];
+    const optionArgs: string[] = [];
+    for (let index = 0; index < args.length; index++) {
+        const arg = args[index];
+        if (!arg.startsWith(OPTION_PREFIX)) {
+            positionals.push(arg);
+            continue;
+        }
+        optionArgs.push(arg);
+        const next = args[index + 1];
+        if (takesNextArgument(arg, specs) && next !== undefined && !next.startsWith(OPTION_PREFIX)) {
+            optionArgs.push(next);
+            index++;
+        }
+    }
+    return {positionals, options: parseOptions(command, optionArgs, specs)};
+}
