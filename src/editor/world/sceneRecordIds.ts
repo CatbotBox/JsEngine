@@ -84,11 +84,11 @@ export class SceneRecordIds {
             used.add(held.recordId);
             this.held.set(entity, {sceneId, recordId: held.recordId});
         }
+        const highestByScene = new Map<number, number>();
         for (const entity of unnumbered) {
             const sceneId = sceneOf(entity);
-            const used = usedIn(sceneId);
-            const recordId = highestOf(used) + 1;
-            used.add(recordId);
+            const recordId = (highestByScene.get(sceneId) ?? highestOf(usedIn(sceneId))) + 1;
+            highestByScene.set(sceneId, recordId);
             this.held.set(entity, {sceneId, recordId});
         }
     }
