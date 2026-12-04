@@ -4,6 +4,7 @@ import {RenderingSystemGroup} from "@jsengine/engine/rendering";
 import {TranslationSystemGroup} from "@jsengine/engine/translation";
 import {UiOffset, UiRect, UiSortOrder, UiText} from "@jsengine/engine/ui";
 import {gameStatsLines} from "../../model/gameStats";
+import {NO_CLIENT} from "../../model/projectGameView";
 import type {ProjectWorldSurface} from "../../model/projectWorldFrames";
 import {EditorAppGameView} from "./components";
 import {EditorAppProject} from "./editorAppProject";
@@ -18,7 +19,7 @@ const NO_TEXT = "";
 const INCLUDE_DISABLED = true;
 const OVERLAY_COMPONENTS = {write: {text: UiText, offset: UiOffset}};
 const EVERY_OVERLAY = {includeEntity: true as const, includeDisabled: INCLUDE_DISABLED};
-const VIEW_COMPONENTS = {read: {rect: UiRect}};
+const VIEW_COMPONENTS = {read: {marker: EditorAppGameView, rect: UiRect}};
 const WITH_ENTITY = {includeEntity: true as const};
 const LAYER_COMPONENTS = {write: {sortOrder: UiSortOrder}};
 const GAME_STATS_ORDER_ABOVE_VIEW = 10;
@@ -88,8 +89,8 @@ export class EditorAppGameStatsSystem extends System {
 
     private shownArea(): ShownArea | undefined {
         let area: ShownArea | undefined;
-        this._views.stream(VIEW_COMPONENTS, WITH_ENTITY).consume(({entity, rect}) => {
-            if (area === undefined && rect.width > NO_SIZE && rect.height > NO_SIZE) area = {x: rect.x, y: rect.y, view: entity};
+        this._views.stream(VIEW_COMPONENTS, WITH_ENTITY).consume(({entity, marker, rect}) => {
+            if (area === undefined && marker.client === NO_CLIENT && rect.width > NO_SIZE && rect.height > NO_SIZE) area = {x: rect.x, y: rect.y, view: entity};
         });
         return area;
     }

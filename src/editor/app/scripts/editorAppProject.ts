@@ -7,6 +7,9 @@ import type {EditorStorage} from "../../model/editorStorage";
 import type {EditorWorkspace} from "../../model/editorWorkspace";
 import {errorText} from "../../model/errorText";
 import {MemoryEditorStorage} from "../../model/memoryEditorStorage";
+import {NO_CLIENT, ProjectSessionGameView} from "../../model/projectGameView";
+import type {ProjectGameView} from "../../model/projectGameView";
+import type {ProjectClientView} from "../../model/projectClientViews";
 import type {ProjectPanel} from "../../model/projectPanel";
 import {ProjectPlay} from "../../model/projectPlay";
 import type {ProjectOpener, ProjectStart} from "../../model/projectStart";
@@ -35,6 +38,7 @@ export type EditorAppProjectSession = Pick<ProjectWorldSession,
 
 const NO_REMAP: EntityRemap = new Map();
 const NO_WORKSPACE = undefined;
+const NO_CLIENT_VIEWS: readonly ProjectClientView[] = [];
 
 export class EditorAppProject extends Resource implements ProjectPlayWorld {
     public readonly console = new ProjectWorldConsole(Date.now);
@@ -72,6 +76,7 @@ export class EditorAppProject extends Resource implements ProjectPlayWorld {
     public dataAssets: DataAssetsPanel | undefined = undefined;
     public stackMapper: StackMapper | undefined = undefined;
     public start: ProjectStart | undefined = undefined;
+    private _sessionGameView: ProjectSessionGameView | undefined = undefined;
 
     public get running(): boolean {
         return this.session?.running === true;
@@ -83,6 +88,21 @@ export class EditorAppProject extends Resource implements ProjectPlayWorld {
 
     public get playSessions(): EditorPlaySessions | undefined {
         return this.session?.playSessions;
+    }
+
+    public gameViewOf(client: number): ProjectGameView | undefined {
+        const session = this.session;
+        if (session === undefined) return undefined;
+        if (client !== NO_CLIENT) return session.clientViews.views.find(view => view.client === client);
+        if (this._sessionGameView?.session !== session) this._sessionGameView = new ProjectSessionGameView(session, this.gameInput);
+        return this._sessionGameView;
+    }
+
+    public forEachGameView(visit: (view: ProjectGameView) => void): void {
+        const main = this.gameViewOf(NO_CLIENT);
+        if (main === undefined) return;
+        visit(main);
+        for (const client of this.session?.clientViews.views ?? NO_CLIENT_VIEWS) visit(client);
     }
 
     public request<R extends EditorRequest>(request: R): Promise<EditorResultOf<R>> {

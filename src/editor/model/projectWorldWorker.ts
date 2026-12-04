@@ -1,5 +1,6 @@
 import type {InputEvent} from "../../engine/input/inputEvent";
 import type {NetworkConditions} from "../../engine/network/networkConditions";
+import type {EditorRequest, EditorResultOf} from "../editorProtocol";
 import {serveFetchRelay} from "../project/fetchRelayServing";
 import type {FetchRelayServing, RelayableFetch} from "../project/fetchRelayServing";
 import type {ProjectFileSystem} from "../project/projectFileSystem";
@@ -123,6 +124,10 @@ export class ProjectWorldWorker {
 
     public sendInput(events: readonly InputEvent[]): void {
         if (!this.disposed && events.length > 0) this.worker.postMessage(inputEventsMessage(events));
+    }
+
+    public request<R extends EditorRequest>(request: R): Promise<EditorResultOf<R>> {
+        return this.client.request(request);
     }
 
     public acceptNetworkPort(port: MessagePort): void {

@@ -2,7 +2,7 @@ import {NULL_ENTITY} from "@jsengine/engine/core";
 import type {Entity, World} from "@jsengine/engine/core";
 import type {KeyDownEvent} from "@jsengine/engine/input";
 import type {UiKeyHandler} from "@jsengine/engine/ui";
-import {EditorAppClientGameView, EditorAppGameView} from "./components";
+import {EditorAppGameView} from "./components";
 
 export class EditorAppGameViewKeys implements UiKeyHandler {
     public constructor(private readonly _world: World) {
@@ -23,6 +23,6 @@ export class EditorAppGameViewKeys implements UiKeyHandler {
     private isGameView(focused: Entity): boolean {
         const entityManager = this._world.entityManager;
         if (focused === NULL_ENTITY || !entityManager.exists(focused)) return false;
-        return entityManager.hasComponent(focused, EditorAppGameView) || entityManager.hasComponent(focused, EditorAppClientGameView);
+        return entityManager.hasComponent(focused, EditorAppGameView);
     }
 }
