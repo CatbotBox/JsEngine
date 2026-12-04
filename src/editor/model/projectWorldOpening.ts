@@ -1,3 +1,4 @@
+import type {CollabRole} from "../project/collabProtocol";
 import type {EditorSettings, GameTarget} from "../project/editorSettings";
 import type {HttpFetch} from "../project/httpFetch";
 import type {ProjectFileSystem} from "../project/projectFileSystem";
@@ -23,6 +24,7 @@ export interface OpenedProjectWorld {
     readonly events: ServerEventStream;
     readonly files: ProjectFileSystem;
     readonly services: ProjectServerServices;
+    readonly role: CollabRole;
 
     build(gameTarget: GameTarget): Promise<BuildProjectResult>;
 }
@@ -71,6 +73,7 @@ export async function openProjectWorld(fetch: HttpFetch & StreamingFetch, projec
     const services = projectServerServicesOf(server, opened.id, opened.path, name);
     return {
         id: opened.id, name, startScene: validation.manifest.startScene ?? null, gameTarget: built.gameTarget, workerUrl: built.workerUrl, events, files: server.files(opened.id, name, events), services,
+        role: server.role,
         build: target => server.build(opened.id, target),
     };
 }

@@ -2,16 +2,18 @@ import {describe, expect, test} from "../../engine/testing/harness";
 import type {Entity} from "../../engine/core";
 import type {EditorEntitySummary} from "../editorProtocol";
 import type {CollabMember} from "../project/collabProtocol";
-import {collaboratorLines, cssColorOf, memberInitial, selectedByText, selectorsOfSummary} from "./collaborators";
+import {badgedCollaboratorText, collaboratorLines, cssColorOf, memberInitial, selectedByText, selectorsOfSummary} from "./collaborators";
 import type {CollaboratorWorkspace} from "./collaborators";
+import {GUEST_BADGE_TEXT} from "./guestAccess";
 import type {WorkspaceCollaboration} from "./workspaceCollaboration";
 
 const LEVEL_PATH = "scenes/level.scene.json";
 const LEVEL_SCENE_ID = 4;
 const UNTITLED_SCENE_ID = 5;
 const DOOR_RECORD = 2;
-const ANA: CollabMember = {id: 1, name: "Ana", color: 0x0090FF, activeScene: LEVEL_PATH, selection: []};
-const BEN: CollabMember = {id: 2, name: "ben", color: 0xF76B15, activeScene: null, selection: [{path: LEVEL_PATH, recordId: DOOR_RECORD}, {path: LEVEL_PATH, recordId: 3}]};
+const ANA: CollabMember = {id: 1, name: "Ana", color: 0x0090FF, role: "editor", activeScene: LEVEL_PATH, selection: []};
+const BEN: CollabMember = {id: 2, name: "ben", color: 0xF76B15, role: "editor", activeScene: null, selection: [{path: LEVEL_PATH, recordId: DOOR_RECORD}, {path: LEVEL_PATH, recordId: 3}]};
+const GUS: CollabMember = {id: 3, name: "Gus", color: 0x30A46C, role: "guest", activeScene: LEVEL_PATH, selection: []};
 
 function collaboration(members: readonly CollabMember[], selfId: number): WorkspaceCollaboration {
     return {
@@ -39,6 +41,12 @@ describe("collaborator presentation", () => {
             ["Ana (you)  level", true],
             ["ben  no scene open, 2 selected", false],
         ]);
+    });
+
+    test("read-only guests carry a Guest badge, shown as text where a line has no room for one", () => {
+        const lines = collaboratorLines(collaboration([ANA, GUS], GUS.id));
+        expect(lines.map(line => line.badgeOrNone)).toEqual([undefined, GUEST_BADGE_TEXT]);
+        expect(lines.map(badgedCollaboratorText)).toEqual(["Ana  level", "Gus (you)  level  [Guest]"]);
     });
 
     test("an entity shows the other members whose selection holds its scene path and record id", () => {

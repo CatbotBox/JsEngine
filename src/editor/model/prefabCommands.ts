@@ -19,12 +19,12 @@ export function registerPrefabCommands(scope: WorkspaceCommandScope): PrefabComm
     return {
         apply: registry.addTargeted<PrefabInstanceTarget>({
             id: "prefab.apply", category: PREFAB_CATEGORY, label: "Apply Prefab Overrides",
-            disabledReason: () => scope.sessionProblem() ?? (scope.playing() ? APPLY_WHILE_EDITING_REASON : undefined),
+            disabledReason: () => scope.writingProblem() ?? (scope.playing() ? APPLY_WHILE_EDITING_REASON : undefined),
             run: target => void scope.workspace().applyPrefab(target.root),
         }),
         revert: registry.addTargeted<PrefabInstanceTarget>({
             id: "prefab.revert", category: PREFAB_CATEGORY, label: "Revert Prefab Overrides",
-            disabledReason: () => scope.sessionProblem(),
+            disabledReason: () => scope.writingProblem(),
             run: target => void scope.workspace().revertPrefab(target.root),
         }),
     };

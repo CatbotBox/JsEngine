@@ -38,7 +38,7 @@ export class SceneTransformDrag {
     public static start(workspace: EditorWorkspace, start: SceneTransformStart, failed: (drag: SceneTransformDrag, error: unknown) => void): SceneTransformDrag | undefined {
         const {info, scale, handle} = start;
         const worldOrigin = gizmoOrigin(info, start.gizmo);
-        if (worldOrigin === undefined) return undefined;
+        if (worldOrigin === undefined || workspace.refusedForGuest()) return undefined;
         const projected = projectPoint(info.worldToScreen, worldOrigin);
         const viewAxis = viewAxisOf(info);
         const drag = new SceneTransformDrag(workspace, {

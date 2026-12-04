@@ -114,9 +114,13 @@ import {
 } from "./undoStack";
 import type {EditorRequester, EntityValueShape, FieldChange, RecordedSubtree, StoredValues, UndoCommand, UndoContext, UndoGuard} from "./undoStack";
 import {displayNameOf, storedDisplayName, storeDisplayName} from "./displayName";
+import {GUEST_EDIT_REFUSED, GUEST_JOINED_NOTICE, GuestRequester} from "./guestAccess";
+import {CollabRole} from "../project/collabProtocol";
 import type {WorkspaceCollaboration} from "./workspaceCollaboration";
 
-export type WorkspaceTopic = "entities" | "selection" | "details" | "state" | "schemas" | "status" | "document" | "sceneLoaded" | "reveal" | "inspectedFile" | "entityPick" | "openDataAsset" | "files" | "handles" | "gameCamera" | "systems" | "selectedSystem" | "collaborators";
+export type WorkspaceTopic =
+    "entities" | "selection" | "details" | "state" | "schemas" | "status" | "document" | "sceneLoaded" | "reveal" | "inspectedFile" | "entityPick" | "openDataAsset" | "files" | "handles" | "gameCamera" | "systems"
+    | "selectedSystem" | "collaborators" | "chat";
 
 export type DragPayload =
     | {readonly kind: "entities", readonly entities: readonly Entity[]}
@@ -249,6 +253,7 @@ export class EditorWorkspace implements UndoContext {
     private schemasRequested = false;
     private loadedSchemasKey: string | undefined;
     private entityPick: EntityPick | undefined;
+    private guestRequester: GuestRequester | undefined;
 
     public constructor(private currentSession: EditorSession, private readonly services: EditorWorkspaceServices) {
         this.consoleLog = services.consoleLog ?? new ConsoleLog();
@@ -292,7 +297,20 @@ export class EditorWorkspace implements UndoContext {
     }
 
     public get client(): EditorRequester {
-        return this.collaboration?.requester ?? this.currentSession.client;
+        const client = this.collaboration?.requester ?? this.currentSession.client;
+        if (!this.readOnly) return client;
+        if (this.guestRequester?.inner !== client) this.guestRequester = new GuestRequester(client);
+        return this.guestRequester;
+    }
+
+    public get readOnly(): boolean {
+        return this.currentSession.role === CollabRole.Guest;
+    }
+
+    public refusedForGuest(): boolean {
+        if (!this.readOnly) return false;
+        this.notice("warn", GUEST_EDIT_REFUSED);
+        return true;
     }
 
     public get session(): EditorSession {
@@ -423,6 +441,7 @@ export class EditorWorkspace implements UndoContext {
         await this.loadSchemas();
         this.refresh.start();
         this.systems.polling.start();
+        if (this.readOnly) this.notice("info", GUEST_JOINED_NOTICE);
     }
 
     public stop(): void {
@@ -715,6 +734,7 @@ export class EditorWorkspace implements UndoContext {
     }
 
     public setResourceField(typeName: string, key: string, value: SceneJsonValue, coalesceKey?: string): Promise<SetFieldResult | undefined> {
+        if (this.refusedForGuest()) return Promise.resolve(undefined);
         return this.run(async () => {
             if (!this.recording) return this.request({op: "setResourceField", typeName, key, value});
             const current = await this.request({op: "getResource", typeName});
@@ -929,6 +949,7 @@ export class EditorWorkspace implements UndoContext {
     }
 
     public async reparent(entities: readonly Entity[], target: DropTarget<Entity>): Promise<void> {
+        if (this.refusedForGuest()) return;
         await this.run(async () => {
             const links = await this.freshLinks();
             const parentOf = parentLookupOf(links);
@@ -941,6 +962,7 @@ export class EditorWorkspace implements UndoContext {
     }
 
     public setFields(changes: readonly FieldChange[], label: string, coalesceKey?: string): Promise<SetFieldsResult | undefined> {
+        if (this.refusedForGuest()) return Promise.resolve(undefined);
         return this.run(async () => {
             const companions = curveCompanionChangesOf(changes, this.knownTypeNames());
             const added = await this.applyCurveCompanionChanges(companions.filter(companion => companion.present));
@@ -1036,6 +1058,7 @@ export class EditorWorkspace implements UndoContext {
     }
 
     public async instantiateAsset(path: string, placement: AssetPlacement): Promise<void> {
+        if (this.refusedForGuest()) return;
         const kind = projectFileKind(path);
         await this.run(async () => {
             const links = await this.freshLinks();
@@ -1206,7 +1229,7 @@ export class EditorWorkspace implements UndoContext {
     }
 
     public async updateInstancesOf(path: string): Promise<void> {
-        if (!this.entities.some(summary => summary.prefabSourcePath === path)) return;
+        if (this.readOnly || !this.entities.some(summary => summary.prefabSourcePath === path)) return;
         await this.run(async () => {
             const documentText = await this.currentSession.files.readText(path);
             await this.request({op: "updatePrefabInstances", sourcePath: path, documentText});

@@ -1,6 +1,8 @@
 import type {EditorEntitySummary} from "../editorProtocol";
+import {CollabRole} from "../project/collabProtocol";
 import type {CollabMember, CollabRgb} from "../project/collabProtocol";
 import type {EditorWorkspace} from "./editorWorkspace";
+import {GUEST_BADGE_TEXT} from "./guestAccess";
 import {stemOf} from "./projectFiles";
 import type {WorkspaceCollaboration} from "./workspaceCollaboration";
 
@@ -9,6 +11,7 @@ export interface CollaboratorLine {
     readonly text: string;
     readonly color: CollabRgb;
     readonly self: boolean;
+    readonly badgeOrNone: string | undefined;
 }
 
 export type CollaboratorWorkspace = Pick<EditorWorkspace, "collaboration" | "scenes">;
@@ -33,8 +36,13 @@ export function collaboratorLines(collaborationOrNone: WorkspaceCollaboration | 
         const self = member.id === selfId;
         const where = member.activeScene === null ? NO_SCENE_TEXT : stemOf(member.activeScene);
         const selected = member.selection.length === 0 ? "" : `, ${member.selection.length} selected`;
-        return {memberId: member.id, text: `${member.name}${self ? SELF_SUFFIX : ""}${SEPARATOR}${where}${selected}`, color: member.color, self};
+        const badgeOrNone = member.role === CollabRole.Guest ? GUEST_BADGE_TEXT : undefined;
+        return {memberId: member.id, text: `${member.name}${self ? SELF_SUFFIX : ""}${SEPARATOR}${where}${selected}`, color: member.color, self, badgeOrNone};
     });
+}
+
+export function badgedCollaboratorText(line: CollaboratorLine): string {
+    return line.badgeOrNone === undefined ? line.text : `${line.text}${SEPARATOR}[${line.badgeOrNone}]`;
 }
 
 export function selectorsOfSummary(workspace: CollaboratorWorkspace, summary: EditorEntitySummary): readonly CollabMember[] {

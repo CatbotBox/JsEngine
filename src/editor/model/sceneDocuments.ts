@@ -8,6 +8,7 @@ import type {ProjectFileConflictError, ProjectFileVersion} from "../project/proj
 import {sceneLoadStatus, sceneSaveStatus} from "./sceneStatusText";
 import type {EditorWorkspace, EditorWorkspaceServices} from "./editorWorkspace";
 import {askForFileConflictChoice, conflictOf, versionToOverwrite, writeExpectingVersion} from "./fileConflicts";
+import {GUEST_EDIT_REFUSED} from "./guestAccess";
 import {readVersionedText} from "./loadedFileVersions";
 import type {LoadedFileVersions, VersionedText} from "./loadedFileVersions";
 import {documentRootCount} from "./prefabInstancePaths";
@@ -80,7 +81,7 @@ export class SceneDocuments {
     }
 
     public get dirty(): boolean {
-        return this.tabs.dirty;
+        return !this.workspace.readOnly && this.tabs.dirty;
     }
 
     public activeEntry(): SceneEntry | undefined {
@@ -180,7 +181,7 @@ export class SceneDocuments {
 
     public async closeTab(tab: EditorSceneTab): Promise<void> {
         if (this.tabs.tabs.length === 1 || !this.tabs.tabs.includes(tab)) return;
-        if (tab.dirty) {
+        if (tab.dirty && !this.workspace.readOnly) {
             if (!(await this.activate(tab))) return;
             const choice = await this.askToSave(`${tab.name} has unsaved changes.`);
             if (choice === undefined || (choice === "save" && !(await this.saveTab(tab, false)))) return;
@@ -213,7 +214,7 @@ export class SceneDocuments {
     }
 
     public async saveAll(): Promise<boolean> {
-        if (!this.requireEditing("save")) return false;
+        if (!this.requireEditing("save") || !this.requireWritable()) return false;
         const start = this.tabs.active;
         for (const tab of [...this.tabs.tabs]) {
             if (!tab.dirty) continue;
@@ -224,13 +225,13 @@ export class SceneDocuments {
     }
 
     public async saveEntry(entry: SceneEntry): Promise<boolean> {
-        if (!this.requireEditing("save a scene")) return false;
+        if (!this.requireEditing("save a scene") || !this.requireWritable()) return false;
         const path = entry.path ?? await this.askSavePath(entry);
         return path !== undefined && this.writeEntry(entry, path);
     }
 
     public async saveEntryAs(entry: SceneEntry): Promise<boolean> {
-        if (!this.requireEditing("save a scene")) return false;
+        if (!this.requireEditing("save a scene") || !this.requireWritable()) return false;
         const path = await this.askSavePath(entry);
         return path !== undefined && this.writeEntry(entry, path);
     }
@@ -254,7 +255,7 @@ export class SceneDocuments {
             this.workspace.notice("warn", LAST_LOADED_SCENE_REASON);
             return;
         }
-        if (entry.loaded && entry.dirty) {
+        if (entry.loaded && entry.dirty && !this.workspace.readOnly) {
             const choice = await this.askToSave(`${sceneEntryName(entry)} has unsaved changes.`);
             if (choice === undefined || (choice === "save" && !(await this.saveEntry(entry)))) return;
         }
@@ -299,6 +300,7 @@ export class SceneDocuments {
     }
 
     public async setStartScene(path: string): Promise<void> {
+        if (!this.requireWritable()) return;
         const normalized = normalizeProjectPath(path);
         await this.workspace.run(async () => {
             await this.writeStartScene(normalized);
@@ -464,6 +466,7 @@ export class SceneDocuments {
         await this.workspace.collaboration?.documentsRestored();
         for (const path of [...tab.pendingPrefabPaths]) {
             tab.pendingPrefabPaths.delete(path);
+            if (this.workspace.readOnly) continue;
             try {
                 const documentText = await this.files().readText(path);
                 await this.workspace.request({op: "updatePrefabInstances", sourcePath: path, documentText});
@@ -687,6 +690,12 @@ export class SceneDocuments {
         if (this.workspace.closed) return false;
         if (this.workspace.mode === "edit") return true;
         this.workspace.notice("warn", `Stop the game to ${action}`);
+        return false;
+    }
+
+    private requireWritable(): boolean {
+        if (!this.workspace.readOnly) return true;
+        this.workspace.notice("warn", GUEST_EDIT_REFUSED);
         return false;
     }
 

@@ -59,9 +59,9 @@ export function registerFileCommands(scope: WorkspaceCommandScope, hooks: FileCo
     const playing = (): boolean => scope.playing();
     const editing = scope.whenOpen(editingProblem);
     const others = hooks.otherDocuments;
-    const recordingProblem = scope.whenOpen(workspace => workspace.recording ? undefined : SAVE_WHILE_PLAYING_REASON);
+    const recordingProblem = scope.writing(workspace => workspace.recording ? undefined : SAVE_WHILE_PLAYING_REASON);
     return {
-        newScene: scope.action("file.newScene", FILE_CATEGORY, "New Scene", workspace => void workspace.scenes.newScene(), {shortcuts: ["Ctrl+N"], disabledReason: editing, explainsWhenDisabled: playing}),
+        newScene: scope.action("file.newScene", FILE_CATEGORY, "New Scene", workspace => void workspace.scenes.newScene(), {shortcuts: ["Ctrl+N"], disabledReason: scope.writing(editingProblem), explainsWhenDisabled: playing}),
         openScene: hookedCommand(registry, {id: "file.openScene", category: FILE_CATEGORY, label: "Open Scene…", shortcuts: ["Ctrl+O"], disabledReason: editing, explainsWhenDisabled: playing}, hooks.openSceneChooser),
         openRecent: registry.addTargeted<string>({
             id: "file.openRecent", category: FILE_CATEGORY, label: OPEN_RECENT_LABEL,
@@ -80,7 +80,7 @@ export function registerFileCommands(scope: WorkspaceCommandScope, hooks: FileCo
         }, {
             shortcuts: ["Ctrl+S"],
             inTextEntry: "allowed",
-            disabledReason: scope.whenOpen(workspace => others.focused() || workspace.recording ? undefined : SAVE_WHILE_PLAYING_REASON),
+            disabledReason: scope.writing(workspace => others.focused() || workspace.recording ? undefined : SAVE_WHILE_PLAYING_REASON),
             explainsWhenDisabled: playing,
         }),
         saveAs: hookedCommand(registry, {id: "file.saveAs", category: FILE_CATEGORY, label: "Save As…", shortcuts: ["Ctrl+Shift+S"], disabledReason: recordingProblem, explainsWhenDisabled: playing}, hooks.saveAs),
@@ -89,10 +89,10 @@ export function registerFileCommands(scope: WorkspaceCommandScope, hooks: FileCo
             await workspace.scenes.saveAll();
         })(), {disabledReason: recordingProblem, explainsWhenDisabled: playing}),
         setStartScene: setStartSceneCommand(scope),
-        projectSettings: hookedCommand(registry, {id: "file.projectSettings", category: FILE_CATEGORY, label: "Project Settings…", disabledReason: () => scope.sessionProblem()}, hooks.projectSettings),
+        projectSettings: hookedCommand(registry, {id: "file.projectSettings", category: FILE_CATEGORY, label: "Project Settings…", disabledReason: () => scope.writingProblem()}, hooks.projectSettings),
         build: hookedCommand(registry, {
             id: "file.build", category: FILE_CATEGORY, label: "Build…", shortcuts: ["Ctrl+Shift+B"],
-            disabledReason: () => scope.sessionProblem() ?? hooks.buildUnavailableReason(),
+            disabledReason: scope.writing(() => hooks.buildUnavailableReason()),
         }, hooks.build),
         closeProject: closeProjectCommand(scope, hooks),
     };

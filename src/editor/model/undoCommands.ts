@@ -25,14 +25,14 @@ export function registerUndoCommands(scope: WorkspaceCommandScope): UndoCommands
             labelFor: () => labelWith(UNDO_LABEL, scope.workspaceOrNone()?.undo.undoLabel),
             shortcuts: ["Ctrl+Z"],
             inTextEntry: "allowedWithoutEdits",
-            disabledReason: scope.whenOpen(workspace => !workspace.recording ? UNDO_WHILE_PLAYING_REASON : workspace.undo.canUndo ? undefined : NOTHING_TO_UNDO_REASON),
+            disabledReason: scope.writing(workspace => !workspace.recording ? UNDO_WHILE_PLAYING_REASON : workspace.undo.canUndo ? undefined : NOTHING_TO_UNDO_REASON),
             explainsWhenDisabled: () => scope.playing(),
         }),
         redo: scope.action("edit.redo", EDIT_CATEGORY, REDO_LABEL, workspace => void workspace.redoLast(), {
             labelFor: () => labelWith(REDO_LABEL, scope.workspaceOrNone()?.undo.redoLabel),
             shortcuts: ["Ctrl+Y", "Ctrl+Shift+Z"],
             inTextEntry: "allowedWithoutEdits",
-            disabledReason: scope.whenOpen(workspace => !workspace.recording ? REDO_WHILE_PLAYING_REASON : workspace.undo.canRedo ? undefined : NOTHING_TO_REDO_REASON),
+            disabledReason: scope.writing(workspace => !workspace.recording ? REDO_WHILE_PLAYING_REASON : workspace.undo.canRedo ? undefined : NOTHING_TO_REDO_REASON),
             explainsWhenDisabled: () => scope.playing(),
         }),
     };

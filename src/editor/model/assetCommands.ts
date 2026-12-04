@@ -85,14 +85,15 @@ export function registerAssetCommands(scope: WorkspaceCommandScope, projectOrNon
         return shown;
     };
     const blocked = (): string | undefined => scope.sessionProblem();
+    const unwritable = (): string | undefined => scope.writingProblem();
     const editing = (): string | undefined => scope.whenOpen(editingProblem)();
     const currentFolder = (): string => projectOrNone()?.currentFolder ?? ROOT_FOLDER_PATH;
     const selectedPaths = (): readonly string[] => projectOrNone()?.selectedPaths ?? NO_PATHS;
     const shownPath = (): string => selectedPaths()[selectedPaths().length - 1] ?? currentFolder();
     const files = (): ProjectFileSystem => scope.workspace().session.files;
-    const needsSelection = (paths: readonly string[]): string | undefined => blocked() ?? (paths.length === 0 ? NOTHING_SELECTED_IN_PROJECT_REASON : undefined);
+    const needsSelection = (paths: readonly string[]): string | undefined => unwritable() ?? (paths.length === 0 ? NOTHING_SELECTED_IN_PROJECT_REASON : undefined);
     const inFolder = (id: string, label: string, run: (folder: string) => void): Command<string> =>
-        registry.addTargeted<string>({id, category: ASSETS_CATEGORY, label, target: currentFolder, disabledReason: blocked, run});
+        registry.addTargeted<string>({id, category: ASSETS_CATEGORY, label, target: currentFolder, disabledReason: unwritable, run});
     return {
         createFolder: inFolder("assets.createFolder", "Create Folder", folder => void project().createFolder(folder)),
         createScene: inFolder("assets.createScene", "Create Scene", folder => void project().createScene(folder)),
@@ -105,7 +106,7 @@ export function registerAssetCommands(scope: WorkspaceCommandScope, projectOrNon
                 const folder = currentFolder();
                 return (scope.workspaceOrNone()?.dataAssetTypeNames() ?? []).map(typeName => ({folder, typeName}));
             },
-            disabledReason: blocked,
+            disabledReason: unwritable,
             run: creation => void project().createDataAsset(creation.folder, creation.typeName),
         }),
         createConfigAsset: inFolder("assets.createConfigAsset", "Create Config Asset", folder => void scope.workspace().askAndCreateConfigAsset(folder)),
@@ -127,11 +128,11 @@ export function registerAssetCommands(scope: WorkspaceCommandScope, projectOrNon
             run: item => project().open(item.path, item.kind),
         }),
         addToScene: registry.addTargeted<string>({
-            id: "assets.addToScene", category: ASSETS_CATEGORY, label: "Add to Scene", disabledReason: blocked,
+            id: "assets.addToScene", category: ASSETS_CATEGORY, label: "Add to Scene", disabledReason: unwritable,
             run: path => void scope.workspace().instantiateAsset(path, {target: UNPARENT_TARGET}),
         }),
         rename: registry.addTargeted<string>({
-            id: "assets.rename", category: ASSETS_CATEGORY, label: "Rename", disabledReason: blocked,
+            id: "assets.rename", category: ASSETS_CATEGORY, label: "Rename", disabledReason: unwritable,
             run: path => void project().rename(path),
         }),
         duplicate: registry.addTargeted<readonly string[]>({
@@ -147,7 +148,7 @@ export function registerAssetCommands(scope: WorkspaceCommandScope, projectOrNon
         importAseprite: registry.addTargeted<string | undefined>({
             id: "assets.importAseprite", category: ASSETS_CATEGORY, label: IMPORT_ASEPRITE_LABEL,
             target: () => selectedPaths()[selectedPaths().length - 1],
-            disabledReason: path => blocked() ?? (path === undefined ? NOTHING_SELECTED_IN_PROJECT_REASON : asepriteImportProblem(path)),
+            disabledReason: path => unwritable() ?? (path === undefined ? NOTHING_SELECTED_IN_PROJECT_REASON : asepriteImportProblem(path)),
             run: path => {
                 if (path !== undefined) void project().importAsepriteAnimation(path);
             },

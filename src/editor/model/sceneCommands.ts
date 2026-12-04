@@ -64,8 +64,8 @@ export function registerSceneCommands(scope: WorkspaceCommandScope): SceneComman
                 return workspace !== undefined && isActiveEntry(workspace.scenes, entry);
             },
         }),
-        save: sceneCommand("scene.save", "Save Scene", (documents, entry) => sceneEntryProblem(documents, entry, NEEDS_LOADED), (documents, entry) => void documents.saveEntry(entry)),
-        saveAs: sceneCommand("scene.saveAs", "Save Scene As…", (documents, entry) => sceneEntryProblem(documents, entry, NEEDS_LOADED), (documents, entry) => void documents.saveEntryAs(entry)),
+        save: sceneCommand("scene.save", "Save Scene", (documents, entry) => scope.writingProblem() ?? sceneEntryProblem(documents, entry, NEEDS_LOADED), (documents, entry) => void documents.saveEntry(entry)),
+        saveAs: sceneCommand("scene.saveAs", "Save Scene As…", (documents, entry) => scope.writingProblem() ?? sceneEntryProblem(documents, entry, NEEDS_LOADED), (documents, entry) => void documents.saveEntryAs(entry)),
         load: sceneCommand("scene.load", "Load Scene", loadProblem, (documents, entry) => void documents.loadScene(entry)),
         unload: sceneCommand("scene.unload", "Unload Scene", (documents, entry) => sceneEntryProblem(documents, entry, NEEDS_LOADED) ?? unloadProblem(documents, entry),
             (documents, entry) => void documents.unloadScene(entry, KEEPS_ENTRY)),

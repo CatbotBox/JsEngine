@@ -5,7 +5,7 @@ import {NULL_ENTITY} from "../../../engine/core/entity";
 import {PROJECT_MANIFEST_FILE} from "../../../engine/project/projectManifest";
 import {parseSceneDocument, resourceSchema, SCENE_DOCUMENT_FORMAT, SCENE_DOCUMENT_VERSION} from "../../../engine/scene";
 import {MemoryCollabLink} from "../../project/collabChannels";
-import {SESSION_EDITORS_EVENT} from "../../project/collabProtocol";
+import {CollabRole, MAX_CHAT_TEXT_LENGTH, SESSION_EDITORS_EVENT} from "../../project/collabProtocol";
 import type {CollabEditorsEvent} from "../../project/collabProtocol";
 import {CollabRoom} from "../../project/collabRoom";
 import {HttpProjectFileSystem} from "../../project/httpProjectFileSystem";
@@ -21,6 +21,7 @@ import {FAKE_PROJECT_ID, FakeProjectServer} from "../../model/fakeProjectServer"
 import {MemoryEditorStorage} from "../../model/memoryEditorStorage";
 import {reactToChangedFiles} from "../../model/projectFileReactions";
 import type {WorkspaceCollaborationFactory} from "../../model/workspaceCollaboration";
+import {READ_ONLY_GUEST_REASON} from "../../model/guestAccess";
 import type {EditorEntitySummary, EditorOp, EditorRequest, EditorResultOf} from "../../editorProtocol";
 import {ask, byName, disposeEditorWorlds, editorWorld, fieldsOf, sleep} from "./editorServiceTestHarness";
 import type {Harnessed} from "./editorServiceTestHarness";
@@ -74,6 +75,7 @@ interface Client {
 
 interface JoinOptions {
     readonly presence?: CollabPresenceSource;
+    readonly role?: CollabRole;
 }
 
 class Weather extends Resource {
@@ -119,7 +121,8 @@ async function join(server: FakeProjectServer, room: CollabRoom, name: string, o
     const harnessed = editorWorld(() => undefined, {register: registry => registry.registerResourceClasses([Weather])});
     const events = new ServerEventStream(projectApiUrl(`${FAKE_PROJECT_ID}/events`), {fetch: server.fetch, retryDelayMs: EVENT_RETRY_DELAY_MS});
     const files = new HttpProjectFileSystem({projectId: FAKE_PROJECT_ID, rootLabel: ROOT_LABEL, fetch: server.fetch, events});
-    const link = new MemoryCollabLink(room);
+    const role = options.role ?? CollabRole.Editor;
+    const link = new MemoryCollabLink(room, {role});
     const requestedOps: EditorOp[] = [];
     const forward = harnessed.client.request.bind(harnessed.client);
     function counted<R extends EditorRequest>(request: R): Promise<EditorResultOf<R>> {
@@ -130,7 +133,7 @@ async function join(server: FakeProjectServer, room: CollabRoom, name: string, o
     let attached: CollabSession | undefined;
     const presence = options.presence;
     const collaboration: WorkspaceCollaborationFactory = {attach: workspace => attached = new CollabSession(workspace, presence === undefined ? {open: link.open, name} : {open: link.open, name, presence})};
-    const session: EditorSession = {client: harnessed.client, events: {onEvent: () => () => undefined}, files, project: {name: PROJECT_NAME, startScene: LEVEL_PATH}, collaboration};
+    const session: EditorSession = {client: harnessed.client, events: {onEvent: () => () => undefined}, files, project: {name: PROJECT_NAME, startScene: LEVEL_PATH}, collaboration, role};
     const prompts = new RecordingEditorPrompts();
     const storage = new MemoryEditorStorage();
     const workspace = new EditorWorkspace(session, {...memoryWorkspaceServices(), storage, prompts});
@@ -205,6 +208,55 @@ async function twoClients(): Promise<{readonly server: FakeProjectServer, readon
     const b = await join(server, room, "Ben");
     return {server, room, a, b};
 }
+
+describe("read-only guests and chat in the room", () => {
+    test("a guest follows an editor's edits and plays locally, while its own edits are refused here and never reach the room", async () => {
+        const server = sharedProject();
+        const room = new CollabRoom();
+        const ana = await join(server, room, "Ana");
+        const gus = await join(server, room, "Gus", {role: CollabRole.Guest});
+        await quiet([ana, gus]);
+        expect([gus.workspace.readOnly, ana.workspace.readOnly]).toEqual([true, false]);
+        expect(ana.session.members.map(member => [member.name, member.role])).toEqual([["Ana", "editor"], ["Gus", "guest"]]);
+        await moveTo(ana, "Lamp", [7, 7, 0]);
+        await ana.workspace.rename(await entityNamed(ana, "Door"), "Gate");
+        await expectConverged([ana, gus]);
+        expect([await positionOf(gus, "Lamp"), (await namesIn(gus)).includes("Gate")]).toEqual([[7, 7, 0], true]);
+        const logged = room.loggedOperationCount(LEVEL_PATH);
+        await moveTo(gus, "Lamp", [1, 1, 1]);
+        await gus.workspace.rename(await entityNamed(gus, "Gate"), "Hatch");
+        await gus.workspace.createEmpty(null);
+        await gus.workspace.destroy([await entityNamed(gus, "Level")]);
+        await quiet([ana, gus]);
+        expect([await positionOf(gus, "Lamp"), await namesIn(gus)]).toEqual([[7, 7, 0], ["Level", "Gate", "Lamp"]]);
+        expect(room.loggedOperationCount(LEVEL_PATH)).toBe(logged);
+        expect(gus.workspace.consoleLog.entries.some(entry => entry.text.includes(READ_ONLY_GUEST_REASON))).toBe(true);
+        expect([gus.workspace.scenes.activeTab.dirty, gus.workspace.scenes.dirty, await gus.workspace.scenes.save()]).toEqual([true, false, false]);
+        expect(new TextDecoder().decode(server.files.get(LEVEL_PATH))).toBe(LEVEL_TEXT);
+        await gus.workspace.setMode("play");
+        expect(gus.workspace.mode).toBe("play");
+        await gus.workspace.setMode("edit");
+        await expectConverged([ana, gus]);
+    });
+
+    test("chat reaches everyone with the sender's name, trims and limits the text, counts unread only for others and greets a late joiner with the history", async () => {
+        const {server, room, a, b} = await twoClients();
+        expect(a.session.sendChat("  hello  ")).toBe(true);
+        expect(a.session.sendChat("   ")).toBe(false);
+        expect(b.session.sendChat("x".repeat(MAX_CHAT_TEXT_LENGTH + 10))).toBe(true);
+        expect(await waitFor(() => a.session.chat.length === 2 && b.session.chat.length === 2)).toBe(true);
+        expect(a.session.chat.map(message => [message.name, message.text.length])).toEqual([["Ana", "hello".length], ["Ben", MAX_CHAT_TEXT_LENGTH]]);
+        expect(b.session.chat[0].text).toBe("hello");
+        expect([a.session.unreadChat, b.session.unreadChat]).toEqual([1, 1]);
+        b.session.markChatRead();
+        expect(b.session.unreadChat).toBe(0);
+        const gus = await join(server, room, "Gus", {role: CollabRole.Guest});
+        expect([gus.session.chat.map(message => message.name), gus.session.unreadChat]).toEqual([["Ana", "Ben"], 0]);
+        expect(gus.session.sendChat("guests may talk")).toBe(true);
+        expect(await waitFor(() => a.session.chat.length === 3)).toBe(true);
+        expect([a.session.chat[2].name, a.session.chat[2].text, a.session.unreadChat]).toEqual(["Gus", "guests may talk", 2]);
+    });
+});
 
 describe("collaborative editing over one room", () => {
     test("both editors see each other, and a selection shows up as the other's marker", async () => {

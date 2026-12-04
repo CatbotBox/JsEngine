@@ -6,6 +6,7 @@ import {NO_TWEEN_SELECTED_REASON, PREVIEW_TWEENS_LABEL, PREVIEW_WHILE_PLAYING_RE
 import {PANEL_CLOSED_REASON, PANEL_DOCKED_REASON, PANEL_HAS_OWN_WINDOW_REASON} from "../model/windowCommands";
 import {ALREADY_START_SCENE_REASON, PREFAB_START_SCENE_REASON, UNSAVED_START_SCENE_REASON} from "../model/startSceneCommand";
 import {STOP_GAME_REASON, WAITING_REASON} from "../model/workspaceCommandScope";
+import {READ_ONLY_GUEST_REASON} from "../model/guestAccess";
 import {action, fakeEditor, find, FIRST, items, labels, LEVEL_SCENE, MAIN_SCENE, menuBarItems, menuNamed, openMain, SECOND} from "./editorCommandsTestHarness";
 import type {FakeEditor} from "./editorCommandsTestHarness";
 import {dockTabMenu} from "../model/editorMenus";
@@ -209,6 +210,27 @@ describe("editor menu bar", () => {
         editor.workspace.mode = "play";
         expect(action(menuNamed(menuBarItems(editor), "Edit"), "Undo Rename").title).toBe("Undo is not available while the game runs; stop it first");
         expect(action(menuNamed(menuBarItems(editor), "Edit"), "Stop").checked).toBe(true);
+    });
+
+    test("a read-only guest's editing commands are disabled as a read-only guest, while opening, copying, viewing and Play stay available", () => {
+        const editor = fakeEditor();
+        editor.mount();
+        Object.assign(editor.workspace, {readOnly: true, selection: [FIRST], undoLabel: "Rename", entityClipboard: "{}", projectSelection: [ENEMY_PREFAB]});
+        const {file, edit, entity, assets, component, prefab, play} = editor.commands;
+        const writing = [file.newScene, file.save, file.saveAs, file.saveAll, file.projectSettings, file.build, file.setStartScene, edit.undo, edit.redo, edit.cut, edit.paste, edit.duplicate, edit.rename, edit.remove,
+            entity.createEmpty, entity.createEmptyChild, entity.createCamera, assets.duplicate, assets.remove, assets.importAseprite];
+        expect(writing.map(command => [command.id, command.stateAlone().reason])).toEqual(writing.map(command => [command.id, READ_ONLY_GUEST_REASON]));
+        const componentTarget = {entities: [FIRST], typeName: "Sprite", first: undefined, resettable: true};
+        const prefabTarget = {root: FIRST, sourcePath: ENEMY_PREFAB, overrideCount: 1};
+        const targetedReasons = [
+            assets.createFolder.stateOf("assets").reason, assets.rename.stateOf(ENEMY_PREFAB).reason, assets.addToScene.stateOf(ENEMY_PREFAB).reason,
+            component.reset.stateOf(componentTarget).reason, component.remove.stateOf(componentTarget).reason, prefab.apply.stateOf(prefabTarget).reason, prefab.revert.stateOf(prefabTarget).reason,
+        ];
+        expect(targetedReasons.every(reason => reason === READ_ONLY_GUEST_REASON)).toBe(true);
+        expect([edit.copy.stateAlone().enabled, edit.selectAll.stateAlone().enabled, file.openScene.stateAlone().enabled, assets.open.stateOf({path: ENEMY_PREFAB, kind: "prefab"}).enabled]).toEqual([true, true, true, true]);
+        expect(play.play.stateAlone().reason === READ_ONLY_GUEST_REASON).toBe(false);
+        editor.workspace.readOnly = false;
+        expect([file.save.stateAlone().enabled, edit.remove.stateAlone().enabled]).toEqual([true, true]);
     });
 
     test("Preview Tweens needs a tween in the selection while editing, then turns into a checked Stop Preview", () => {

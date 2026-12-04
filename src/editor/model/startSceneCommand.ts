@@ -32,7 +32,7 @@ export function setStartSceneCommand(scope: WorkspaceCommandScope): Command<stri
             const start = scope.workspaceOrNone()?.scenes.startScene;
             return path !== undefined && start !== undefined && start === normalizeProjectPath(path);
         },
-        disabledReason: path => scope.sessionProblem() ?? startSceneProblem(scope.workspace().scenes, path),
+        disabledReason: path => scope.writingProblem() ?? startSceneProblem(scope.workspace().scenes, path),
         run: path => {
             if (path !== undefined) void scope.workspace().scenes.setStartScene(path);
         },
