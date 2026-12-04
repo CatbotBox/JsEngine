@@ -109,6 +109,7 @@ export async function startProjectSharing(server: ProjectServer, settings: Proje
         onPaired: printsLater ? address => output.print(`paired an editor at ${address}`) : undefined,
     });
     const listener = await listenForSharedEditors({host: settings.host, port: settings.port, share, respondToSite});
+    server.shareProject(opened.id);
     const baseUrls = shareBaseUrls(settings.host, listener.port);
     const projectName = opened.validation.ok ? opened.validation.manifest.name : basename(opened.path);
     for (const line of shareBannerLines({projectName, baseUrls, pagePathOrNone: settings.pagePathOrNone, code: share.pairingCode, builds: settings.builds, laterCodes: output.laterCodes})) output.print(line);
