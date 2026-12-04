@@ -20,6 +20,17 @@ export const PROJECT_EDITOR_SETTINGS_ROUTE = "editor-settings";
 export const PROJECT_GENERATE_ROUTE = "generate";
 export const PROJECT_TARGET_REPORT_ROUTE = "target-report";
 export const PROJECT_PACKAGE_ROUTE = "package";
+export const PROJECT_PAIR_ROUTE = "pair";
+export const PROJECT_SHARED_ROUTE = "shared";
+export const PROJECT_LATEST_BUILD_ROUTE = "latest-build";
+export const SHARE_TOKEN_QUERY_PARAMETER = "token";
+export const PAIRING_CODE_PARAMETER = "pairing-code";
+export const CONNECT_PARAMETER = "connect";
+export const AUTHORIZATION_HEADER = "Authorization";
+export const BEARER_SCHEME = "Bearer";
+export const HTTP_UNAUTHORIZED = 401;
+export const DEFAULT_SHARE_HOST = "0.0.0.0";
+export const DEFAULT_SHARE_PORT = 8090;
 export const PACKAGED_TARGET: ProjectTarget = "window";
 export const EDITOR_SETTINGS_UPDATE_METHOD = "PATCH";
 
@@ -29,6 +40,15 @@ export interface ProjectCapabilities {
     readonly pickFolder: boolean;
     readonly browse: boolean;
     readonly showInFolder: boolean;
+    readonly sharedProjectOnly?: boolean;
+}
+
+export interface PairRequest {
+    readonly code: string;
+}
+
+export interface PairResult {
+    readonly token: string;
 }
 
 export interface PickFolderResult {
@@ -202,6 +222,10 @@ function isRecord(value: unknown): value is {readonly [key: string]: unknown} {
 
 function isStringList(value: unknown): value is readonly string[] {
     return Array.isArray(value) && value.every(item => typeof item === "string");
+}
+
+export function isPairResult(value: unknown): value is PairResult {
+    return isRecord(value) && typeof value.token === "string" && value.token.length > 0;
 }
 
 export function isFilesChangedEvent(value: unknown): value is FilesChangedEvent {

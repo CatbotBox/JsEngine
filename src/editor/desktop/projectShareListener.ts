@@ -1,0 +1,127 @@
+import {readFile} from "fs/promises";
+import {createServer} from "http";
+import type {IncomingHttpHeaders, IncomingMessage, ServerResponse} from "http";
+import type {AddressInfo} from "net";
+import {contentTypeOf, distFileFor, ISOLATION_HEADERS} from "../../hosts/desktop";
+import {PROJECT_API_PREFIX} from "../project/projectServerApi";
+import type {ProjectShare} from "./projectShare";
+
+export type SiteResponder = (request: Request) => Promise<Response>;
+
+export interface ShareListenerOptions {
+    readonly host: string;
+    readonly port: number;
+    readonly share: ProjectShare;
+    readonly respondToSite: SiteResponder;
+}
+
+export interface ShareListener {
+    readonly port: number;
+    close(): void;
+}
+
+const HTTP_NOT_FOUND = 404;
+const HTTP_BAD_REQUEST = 400;
+const HTTP_INTERNAL_ERROR = 500;
+const BODYLESS_METHODS: ReadonlySet<string> = new Set(["GET", "HEAD"]);
+const HTTP_SCHEME = "http://";
+const UNKNOWN_ADDRESS = "";
+const CLOSE_EVENT = "close";
+const TEXT_CONTENT_TYPE = "text/plain; charset=utf-8";
+
+function describeError(error: unknown): string {
+    return error instanceof Error ? error.message : String(error);
+}
+
+function headersOf(incoming: IncomingHttpHeaders): Headers {
+    const headers = new Headers();
+    for (const [name, value] of Object.entries(incoming)) {
+        if (value === undefined) continue;
+        for (const each of Array.isArray(value) ? value : [value]) headers.append(name, each);
+    }
+    return headers;
+}
+
+async function bodyOf(incoming: IncomingMessage): Promise<Uint8Array<ArrayBuffer>> {
+    const chunks: Uint8Array[] = [];
+    for await (const chunk of incoming) chunks.push(chunk as Uint8Array);
+    return new Uint8Array(Buffer.concat(chunks));
+}
+
+async function requestOf(incoming: IncomingMessage, signal: AbortSignal, fallbackHost: string): Promise<Request> {
+    const method = incoming.method ?? "GET";
+    const url = new URL(incoming.url ?? "/", `${HTTP_SCHEME}${incoming.headers.host ?? fallbackHost}`);
+    const body = BODYLESS_METHODS.has(method) ? undefined : await bodyOf(incoming);
+    return new Request(url, {method, headers: headersOf(incoming.headers), body, signal});
+}
+
+async function writeResponse(response: Response, outgoing: ServerResponse, signal: AbortSignal): Promise<void> {
+    const headers: Record<string, string> = {};
+    response.headers.forEach((value, name) => headers[name] = value);
+    outgoing.writeHead(response.status, headers);
+    const body = response.body;
+    if (body === null) {
+        outgoing.end();
+        return;
+    }
+    outgoing.flushHeaders();
+    const reader = body.getReader();
+    const cancel = (): void => void reader.cancel().catch(() => undefined);
+    signal.addEventListener("abort", cancel);
+    try {
+        for (;;) {
+            const {done, value} = await reader.read();
+            if (done || signal.aborted) break;
+            outgoing.write(value);
+        }
+    } finally {
+        signal.removeEventListener("abort", cancel);
+        if (!outgoing.writableEnded) outgoing.end();
+    }
+}
+
+function plainResponse(status: number, text: string): Response {
+    return new Response(text, {status, headers: {...ISOLATION_HEADERS, "Content-Type": TEXT_CONTENT_TYPE}});
+}
+
+export function distSiteResponder(distDirectory: string): SiteResponder {
+    return async request => {
+        const path = distFileFor(distDirectory, new URL(request.url).pathname);
+        if (path === undefined) return plainResponse(HTTP_NOT_FOUND, "Not found");
+        return new Response(new Uint8Array(await readFile(path)), {headers: {...ISOLATION_HEADERS, "Content-Type": contentTypeOf(path)}});
+    };
+}
+
+export function listenForSharedEditors(options: ShareListenerOptions): Promise<ShareListener> {
+    const fallbackHost = `${options.host}:${options.port}`;
+    const respond = async (incoming: IncomingMessage, outgoing: ServerResponse): Promise<void> => {
+        const abort = new AbortController();
+        outgoing.on(CLOSE_EVENT, () => abort.abort());
+        let request: Request;
+        try {
+            request = await requestOf(incoming, abort.signal, fallbackHost);
+        } catch (error) {
+            await writeResponse(plainResponse(HTTP_BAD_REQUEST, describeError(error)), outgoing, abort.signal);
+            return;
+        }
+        let response: Response;
+        try {
+            const clientAddress = incoming.socket.remoteAddress ?? UNKNOWN_ADDRESS;
+            response = new URL(request.url).pathname.startsWith(PROJECT_API_PREFIX) ? await options.share.handle(request, clientAddress) : await options.respondToSite(request);
+        } catch (error) {
+            response = plainResponse(HTTP_INTERNAL_ERROR, describeError(error));
+        }
+        await writeResponse(response, outgoing, abort.signal).catch(() => outgoing.destroy());
+    };
+    const server = createServer((incoming, outgoing) => void respond(incoming, outgoing));
+    return new Promise((resolve, reject) => {
+        server.once("error", reject);
+        server.listen(options.port, options.host, () => {
+            server.off("error", reject);
+            resolve({port: (server.address() as AddressInfo).port, close: () => {
+                server.close();
+                server.closeAllConnections();
+            }});
+        });
+    });
+}

@@ -601,6 +601,17 @@ describe("project server toolchain server", () => {
         expect(started[0].killed).toBe(true);
     });
 
+    test("latest-build answers the last successful build, and nothing before the first", async () => {
+        const bundle = writeBundle();
+        serverWithToolchainServer((request, fake) => replyTo(request, fake, builtReport(bundle)));
+        const project = await createProject("Latest");
+        const before = await request(`${project.id}/latest-build`);
+        expect(before.status).toBe(HTTP_NOT_FOUND);
+        const built = await buildProject(project.id, {gameTarget: WINDOW_GPU});
+        expect(await (await request(`${project.id}/latest-build`)).json()).toEqual(built);
+        expect((await post(`${project.id}/latest-build`, {})).status).toBe(HTTP_METHOD_NOT_ALLOWED);
+    });
+
     test("a toolchain server that dies mid-build fails that build with what it printed, and the next build starts a new one", async () => {
         const bundle = writeBundle();
         const started = serverWithToolchainServer((request, fake) => {

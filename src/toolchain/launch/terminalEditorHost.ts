@@ -1,5 +1,7 @@
 import {createProjectServer, LOOPBACK_HOSTNAMES, locateBun} from "../../editor/desktop";
 import type {ProjectServer} from "../../editor/desktop";
+import {fetchedBundleWorkers} from "../../editor/model/fetchedBundleWorkers";
+import type {ScriptWorkerSpawner} from "../../editor/model/fetchedBundleWorkers";
 import type {ProjectWorker, ProjectWorkerFactory} from "../../editor/model/projectWorker";
 import type {ProjectWorldHost} from "../../editor/model/projectWorldSession";
 import type {HttpFetch, HttpRequestInit, HttpResponseLike} from "../../editor/project/httpFetch";
@@ -39,6 +41,18 @@ export function projectIdOfWorkerUrl(url: string): string | undefined {
 
 function bunModuleWorker(bundlePath: string): ProjectWorker {
     return new Worker(bundlePath, MODULE_WORKER) as unknown as ProjectWorker;
+}
+
+export function remoteProjectServerFetch(serverOrigin: string): HttpFetch & StreamingFetch {
+    return async (url: string, init?: HttpRequestInit) => {
+        const response = await fetch(new URL(url, serverOrigin), init as RequestInit);
+        return response as HttpResponseLike & StreamingResponse;
+    };
+}
+
+export function remoteProjectWorldHost(serverOrigin: string, spawnScript: ScriptWorkerSpawner = bunModuleWorker): ProjectWorldHost {
+    const fetch = remoteProjectServerFetch(serverOrigin);
+    return {fetch, spawnWorker: fetchedBundleWorkers(fetch, spawnScript), createCanvas: noCanvas, serverOrigin: new URL(serverOrigin).origin};
 }
 
 export function projectBundleWorkers(server: InProcessProjectServer, spawnBundle: BundleWorkerSpawner = bunModuleWorker): ProjectWorkerFactory {
