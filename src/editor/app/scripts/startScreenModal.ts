@@ -34,7 +34,7 @@ export const FORGET_TEXT = "×";
 export const FORGET_TOOLTIP = "Remove from the list";
 export const PAIRING_HEADING = "Pair with the sharing editor";
 export const PAIR_TEXT = "Pair";
-export const PAIRING_CODE_PLACEHOLDER = "Pairing code, e.g. ABCD-EFGH-JKMN";
+export const PAIRING_CODE_PLACEHOLDER = "Pairing code";
 
 const DIALOG_NAME = "startScreen";
 const NAME_WIDTH = 24;

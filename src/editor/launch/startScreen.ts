@@ -22,7 +22,7 @@ export interface StartScreenOptions {
 export type PairingCodeSubmit = (code: string) => void;
 
 const PAIRING_TITLE = "Pair with the sharing editor";
-const PAIRING_CODE_PLACEHOLDER = "Pairing code, e.g. ABCD-EFGH-JKMN";
+const PAIRING_CODE_PLACEHOLDER = "Pairing code";
 const PAIR_TEXT = "Pair";
 const ENTER_KEY = "Enter";
 const FIELD_INPUT_CLASS = "field-input";
