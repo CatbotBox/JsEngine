@@ -19,8 +19,6 @@ import type {
     EditorRequest,
     EditorResultOf,
     EditorView,
-    ExportSnapshotResult,
-    ImportSnapshotRequest,
     ListEntitiesResult,
 } from "../../src/editor/editorProtocol";
 import {FIRST_SCENE_ENTITY_ID, parseSceneDocument, SCENE_DOCUMENT_VERSION, SCENE_INSTANCE_COMPONENT_NAME} from "../../src/engine/scene";
@@ -36,7 +34,8 @@ import {sameGameTarget} from "../../src/editor/project/editorSettings";
 import type {GameTarget} from "../../src/editor/project/editorSettings";
 import {isBuildSuccess, projectApiUrl} from "../../src/editor/project/projectServerApi";
 import type {BuildProjectResult, OpenProjectResult} from "../../src/editor/project/projectServerApi";
-import {entityRemapOf} from "../../src/editor/model/hotReload";
+import {importSnapshotRequest} from "../../src/editor/model/hotReload";
+import {entityRemapOf, recordIdsOfRecords} from "../../src/editor/model/snapshotEntityPairing";
 import {terminalInputMessage} from "../../src/editor/launch/terminalInputChannel";
 import {NO_CELL_AREA, PixelEditorViewport} from "../../src/editor/launch/editorViewport";
 import type {SharedPixelDisplay} from "../../src/editor/launch/sessionDisplays";
@@ -397,17 +396,6 @@ async function verifyStartsInEditMode(page: EditorPage, label: string): Promise<
         `${label}: each view's info is in its own presenter's screen units (scene ${scene.screenWidth}, game ${game.screenWidth} wide)`);
 }
 
-function importSnapshotRequest(exported: ExportSnapshotResult): ImportSnapshotRequest {
-    return {
-        op: "importSnapshot",
-        documentText: exported.documentText,
-        editSnapshotText: exported.editSnapshotText,
-        editSnapshotRecords: exported.editSnapshotRecords,
-        mode: exported.mode,
-        gameplayTicks: exported.gameplayTicks,
-    };
-}
-
 async function verifySchemas(page: EditorPage, label: string, typeNames: readonly string[]): Promise<void> {
     const {components} = await page.ask({op: "describeSchemas"});
     const localPosition = components.find(component => component.typeName === "LocalPosition");
@@ -591,9 +579,9 @@ async function verifyPrefabTab(page: EditorPage, project: BuiltProject, label: s
     const savedPrefab = await page.ask({op: "saveScene", scene: {id: opened.sceneId, path: DEMO_2D_PREFAB_PATH}});
     expect(sameJson(savedNames(savedPrefab.sceneText), savedNames(prefabText)), `${label}: saving the prefab tab writes the prefab's entities only`);
 
-    const restored = await page.ask({op: "importSnapshot", documentText: stash.documentText, mode: "edit"});
+    const restored = await page.ask({op: "importSnapshot", documentText: stash.documentText, mode: "edit", recordIds: recordIdsOfRecords(stash.records)});
     const back = await page.ask({op: "listEntities"});
-    const remap = entityRemapOf(stash.entities, restored.entities);
+    const remap = entityRemapOf(stash, restored);
     expect(restored.entities.length === stash.entities.length && back.entities.length === before.entities.length && back.activeSceneId === before.activeSceneId,
         `${label}: going back from the prefab tab restores the scene, its entities and its active scene`);
     expect(before.entities.every(entity => back.entities.some(listed => listed.entity === remap.get(entity.entity) && listed.name === entity.name && listed.sceneId === entity.sceneId)),
@@ -611,7 +599,7 @@ async function verifyDomainReload(project: BuiltProject, page: EditorPage, label
     try {
         expect(await waitUntil(() => reloaded.readyReports > 0), `${label}: a second worker from the same bundle reports ready`);
         const imported = await reloaded.ask(importSnapshotRequest(exported));
-        const remap = entityRemapOf(exported.entities, imported.entities);
+        const remap = entityRemapOf(exported, imported);
         expect(imported.entities.length === exported.entities.length, `${label}: importSnapshot recreates every exported entity (${exported.entities.length} -> ${imported.entities.length})`);
         expect(imported.report.skippedComponentTypes.length === 0, `${label}: every component type survives the domain reload (${JSON.stringify(imported.report.skippedComponentTypes)})`);
         const moved = checked === undefined ? undefined : remap.get(checked.entity);
@@ -957,7 +945,7 @@ async function verifyCameraLessHotReload(project: BuiltProject, label: string): 
         const stopListening = reloaded.events.onEvent(event => reloadedEvents.push(event));
         try {
             const imported = await reloaded.client.request(importSnapshotRequest(exported));
-            const remap = entityRemapOf(exported.entities, imported.entities);
+            const remap = entityRemapOf(exported, imported);
             const after = await markerDetails(reloaded.client);
             const xyz = after?.components.find(component => component.typeName === "LocalPosition")?.fields.xyz;
             expect(before !== undefined && after?.entity === remap.get(before.entity) && sameJson(xyz, MARKER_XYZ),

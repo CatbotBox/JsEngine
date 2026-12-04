@@ -1,6 +1,6 @@
 import type {Entity} from "../../engine/core";
 import {NO_SCENE_ID} from "../../engine/scene/sceneInstance";
-import type {EditorSceneRef} from "../editorProtocol";
+import type {EditorRecordRef, EditorSceneRef} from "../editorProtocol";
 import {isAncestorFolder, normalizeProjectPath, stemOf} from "./projectFiles";
 
 export type SceneTabKind = "scene" | "prefab";
@@ -16,6 +16,7 @@ export interface SceneEntry {
 export interface TabStash {
     readonly documentText: string;
     readonly entities: readonly Entity[];
+    readonly records: readonly (EditorRecordRef | null)[];
 }
 
 export const UNTITLED_SCENE_NAME = "Untitled";

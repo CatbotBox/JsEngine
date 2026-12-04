@@ -18,6 +18,7 @@ import type {
     EditorFieldDescription,
     EditorFieldValue,
     EditorMode,
+    EditorRecordId,
     EditorRequest,
     EditorResourceDescription,
     EditorResourceDetails,
@@ -1042,9 +1043,10 @@ export class EditorWorkspace implements UndoContext {
             const [previous] = await this.captureSubtrees([entity], links);
             await this.request({op: "destroyEntity", entity});
             for (const ref of previous.entities) this.refs.markDead(ref);
+            const recordIds = serialized.recordIds;
             const created = await this.request(previous.scene === undefined
-                ? {op: "instantiateEntities", documentText, parent, siblingIndex: previous.siblingIndex, prefabSourcePath: path}
-                : {op: "instantiateEntities", documentText, parent, siblingIndex: previous.siblingIndex, prefabSourcePath: path, scene: previous.scene});
+                ? {op: "instantiateEntities", documentText, parent, siblingIndex: previous.siblingIndex, prefabSourcePath: path, recordIds}
+                : {op: "instantiateEntities", documentText, parent, siblingIndex: previous.siblingIndex, prefabSourcePath: path, scene: previous.scene, recordIds});
             const root = created.roots[0];
             const [instance] = await this.captureSubtrees([root], await this.freshLinks());
             this.record(new CompositeCommand("Create Prefab", [new ExistenceCommand("Create Prefab", [previous], false), new ExistenceCommand("Create Prefab", [instance], true)]));
@@ -1265,14 +1267,13 @@ export class EditorWorkspace implements UndoContext {
         const linkOf = new Map(links.map(link => [link.entity, link]));
         const subtrees: RecordedSubtree[] = [];
         for (const root of roots) {
-            const {documentText} = await this.request({op: "serializeEntities", entities: [root]});
+            const {documentText, recordIds} = await this.request({op: "serializeEntities", entities: [root]});
             const parent = linkOf.get(root)?.parent ?? null;
-            const recordedCount = parseSceneDocument(documentText).entities.length;
-            const inOrder = subtreeInListOrder(links, root);
             const sceneId = this.summaries.get(root)?.sceneId;
             subtrees.push(recordSubtree(this.refs, {
                 root,
-                entitiesInCreationOrder: inOrder.length === recordedCount ? inOrder : [root],
+                entitiesInCreationOrder: this.entitiesInDocumentOrder(recordIds, subtreeInListOrder(links, root), root),
+                recordIds,
                 documentText,
                 parent,
                 siblingIndex: siblingIndexIn(lists, parent, root),
@@ -1280,6 +1281,17 @@ export class EditorWorkspace implements UndoContext {
             }));
         }
         return subtrees;
+    }
+
+    private entitiesInDocumentOrder(recordIds: readonly EditorRecordId[], inListOrder: readonly Entity[], root: Entity): readonly Entity[] {
+        const memberByRecordId = new Map<number, Entity>();
+        for (const member of inListOrder) {
+            const recordId = this.summaries.get(member)?.recordId ?? null;
+            if (recordId !== null) memberByRecordId.set(recordId, member);
+        }
+        const byRecordId = recordIds.map(recordId => recordId === null ? undefined : memberByRecordId.get(recordId));
+        if (byRecordId.every((member): member is Entity => member !== undefined)) return byRecordId;
+        return inListOrder.length === recordIds.length ? inListOrder : [root];
     }
 
     private async recordCreation(label: string, roots: readonly Entity[]): Promise<void> {

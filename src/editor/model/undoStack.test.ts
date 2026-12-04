@@ -2,7 +2,7 @@ import {beforeEach, describe, expect, test} from "../../engine/testing/harness";
 import type {Entity} from "../../engine/core";
 import type {SceneJsonValue} from "../../engine/scene";
 import {planMoves, siblingListsOf} from "../../engine/ui/tree/hierarchyDrop";
-import type {EditorFieldTypeDescription, EditorRequest, EditorResultOf} from "../editorProtocol";
+import type {EditorFieldTypeDescription, EditorRecordId, EditorRequest, EditorResultOf, InstantiateEntitiesRequest} from "../editorProtocol";
 import {
     ComponentPresenceCommand,
     DeadEntityRefError,
@@ -42,6 +42,8 @@ class FakeWorld implements EditorRequester {
     public readonly requests: string[] = [];
     public readonly fields = new Map<string, SceneJsonValue>();
     public readonly live = new Set<Entity>([ENTITY, OTHER]);
+    public readonly instantiateRequests: InstantiateEntitiesRequest[] = [];
+    public instantiatedRecordIds: readonly EditorRecordId[] | undefined;
     private nextHandle = FIRST_NEW_HANDLE;
 
     public request<R extends EditorRequest>(request: R): Promise<EditorResultOf<R>> {
@@ -70,11 +72,13 @@ class FakeWorld implements EditorRequester {
                 this.requests.push(`destroy ${request.entity}`);
                 return {destroyed: [request.entity]};
             case "instantiateEntities": {
+                this.instantiateRequests.push(request);
                 const count = (JSON.parse(request.documentText) as {entities: unknown[]}).entities.length;
                 const entities = Array.from({length: count}, () => this.nextHandle++ as Entity);
                 for (const entity of entities) this.live.add(entity);
                 this.requests.push(`instantiate ${entities.join(",")} under ${request.parent} at ${request.siblingIndex}`);
-                return {roots: [entities[0]], entities, report: {}};
+                const recordIds = this.instantiatedRecordIds ?? request.recordIds ?? entities.map(() => null);
+                return {roots: [entities[0]], entities, recordIds, report: {}};
             }
             case "setParent":
                 this.requests.push(`setParent ${request.entity} ${request.parent} ${request.siblingIndex}`);
@@ -160,6 +164,39 @@ describe("undo stack", () => {
         await stack.redo();
         expect(world.requests[world.requests.length - 1]).toBe("destroy 100");
         expect(world.live.has(100 as Entity)).toBe(false);
+    });
+
+    test("undoing a destroy asks for the subtree's record ids back and pairs references by record id", async () => {
+        const documentText = JSON.stringify({entities: [{}, {}]});
+        const subtree = recordSubtree(refs, {root: ENTITY, entitiesInCreationOrder: [ENTITY, OTHER], recordIds: [4, 9], documentText, parent: null, siblingIndex: 0});
+        stack.push(FieldsCommand.record(refs, "Move", [change(OTHER, 0, 1, "x")]));
+        await world.request({op: "destroyEntity", entity: ENTITY});
+        await world.request({op: "destroyEntity", entity: OTHER});
+        stack.push(new ExistenceCommand("Delete", [subtree], false));
+        refs.markDead(subtree.root);
+        refs.markDead(subtree.entities[1]);
+        world.instantiatedRecordIds = [9, 4];
+
+        await stack.undo();
+        expect(world.instantiateRequests[0].recordIds).toEqual([4, 9]);
+        expect(subtree.entities.map(ref => ref.handle)).toEqual([101 as Entity, 100 as Entity]);
+        await stack.undo();
+        expect(world.fields.get("100/LocalPosition.x")).toBe(0);
+    });
+
+    test("a recreated entity whose record id was not kept falls back to its position in the document", async () => {
+        const documentText = JSON.stringify({entities: [{}, {}]});
+        const subtree = recordSubtree(refs, {root: ENTITY, entitiesInCreationOrder: [ENTITY, OTHER], recordIds: [4, 9], documentText, parent: null, siblingIndex: 0});
+        await world.request({op: "destroyEntity", entity: ENTITY});
+        await world.request({op: "destroyEntity", entity: OTHER});
+        stack.push(new ExistenceCommand("Delete", [subtree], false));
+        refs.markDead(subtree.root);
+        refs.markDead(subtree.entities[1]);
+        world.instantiatedRecordIds = [4, 12];
+
+        await stack.undo();
+        expect(subtree.entities.map(ref => ref.handle)).toEqual([100 as Entity, 101 as Entity]);
+        expect(subtree.entities.every(ref => ref.alive)).toBe(true);
     });
 
     test("a remap after a session swap moves live references and kills the rest", async () => {

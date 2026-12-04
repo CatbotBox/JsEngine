@@ -1,4 +1,3 @@
-import type {Entity} from "../../engine/core";
 import {PROJECT_MANIFEST_FILE} from "../../engine/project/projectManifest";
 import {NO_SCENE_ID} from "../../engine/scene/sceneInstance";
 import {parseSceneDocument, SCENE_DOCUMENT_FORMAT, SCENE_DOCUMENT_VERSION, sceneDocumentText} from "../../engine/scene/sceneDocument";
@@ -28,6 +27,7 @@ import {NO_WORLD_SCENES} from "./sceneHierarchy";
 import type {WorldScenes} from "./sceneHierarchy";
 import {renamedUnder, sceneEntryName, sceneRefOf, SceneTabs} from "./sceneTabs";
 import type {SceneEntry, SceneTab} from "./sceneTabs";
+import {entityRemapOf, recordIdsOfRecords} from "./snapshotEntityPairing";
 import type {EntityRefs, UndoStack} from "./undoStack";
 
 export interface TabHistory {
@@ -47,13 +47,6 @@ const DEFAULT_SCENE_STEM = "New Scene";
 const EMPTY_SCENE_TEXT = sceneDocumentText({format: SCENE_DOCUMENT_FORMAT, version: SCENE_DOCUMENT_VERSION, entities: []});
 const RESET_UNLISTED_RESOURCES: UnlistedResources = "reset";
 const SAVE_CHOICES = [{label: "Save", value: "save" as const, primary: true}, {label: "Don't save", value: "discard" as const}];
-
-function entityRemap(before: readonly Entity[], after: readonly Entity[]): Map<Entity, Entity> {
-    const remap = new Map<Entity, Entity>();
-    const count = Math.min(before.length, after.length);
-    for (let index = 0; index < count; index++) remap.set(before[index], after[index]);
-    return remap;
-}
 
 export class SceneDocuments {
     public readonly tabs: SceneTabs<TabHistory>;
@@ -418,14 +411,20 @@ export class SceneDocuments {
 
     private async stashActive(): Promise<void> {
         const exported = await this.workspace.request({op: "exportSnapshot"});
-        this.tabs.active.stash = {documentText: exported.documentText, entities: exported.entities};
+        this.tabs.active.stash = {documentText: exported.documentText, entities: exported.entities, records: exported.records};
     }
 
     private async restore(tab: EditorSceneTab): Promise<void> {
         const stash = tab.stash;
         if (stash === undefined) throw new Error(`The ${tab.name} tab has nothing to restore`);
-        const imported = await this.workspace.request({op: "importSnapshot", documentText: stash.documentText, mode: "edit", unlistedResources: RESET_UNLISTED_RESOURCES});
-        tab.history.refs.remap(entityRemap(stash.entities, imported.entities));
+        const imported = await this.workspace.request({
+            op: "importSnapshot",
+            documentText: stash.documentText,
+            mode: "edit",
+            unlistedResources: RESET_UNLISTED_RESOURCES,
+            recordIds: recordIdsOfRecords(stash.records),
+        });
+        tab.history.refs.remap(entityRemapOf(stash, imported));
         tab.stash = undefined;
         await this.refreshWorldScenes();
         for (const path of [...tab.pendingPrefabPaths]) {

@@ -3,7 +3,16 @@ import {isSceneJsonObject} from "../../engine/scene/sceneDocument";
 import type {SceneJsonObject, SceneJsonValue} from "../../engine/scene";
 import {planRestore} from "../../engine/ui/tree/hierarchyDrop";
 import type {MovePlan, ReadonlySiblingLists, SiblingKey, SiblingLists} from "../../engine/ui/tree/hierarchyDrop";
-import type {EditorFieldEdit, EditorFieldTypeDescription, EditorRequest, EditorResultOf, EditorSceneRef, InstantiateEntitiesRequest} from "../editorProtocol";
+import type {
+    EditorFieldEdit,
+    EditorFieldTypeDescription,
+    EditorRecordId,
+    EditorRequest,
+    EditorResultOf,
+    EditorSceneRef,
+    InstantiateEntitiesRequest,
+    InstantiateEntitiesResult,
+} from "../editorProtocol";
 import type {ProjectFileOperations} from "./fileUndo";
 
 export interface EditorRequester {
@@ -318,6 +327,7 @@ export class ComponentPresenceCommand implements UndoCommand {
 export interface RecordedSubtree {
     readonly root: EntityRef;
     readonly entities: readonly EntityRef[];
+    readonly recordIds?: readonly EditorRecordId[];
     readonly documentText: string;
     readonly parent: EntityRef | null;
     readonly siblingIndex: number;
@@ -327,6 +337,7 @@ export interface RecordedSubtree {
 export interface SubtreeRecord {
     readonly root: Entity;
     readonly entitiesInCreationOrder: readonly Entity[];
+    readonly recordIds?: readonly EditorRecordId[];
     readonly documentText: string;
     readonly parent: Entity | null;
     readonly siblingIndex: number;
@@ -341,7 +352,38 @@ export function recordSubtree(refs: EntityRefs, record: SubtreeRecord): Recorded
         parent: record.parent === null ? null : refs.refOf(record.parent),
         siblingIndex: record.siblingIndex,
     };
-    return record.scene === undefined ? recorded : {...recorded, scene: record.scene};
+    const withRecordIds = record.recordIds === undefined ? recorded : {...recorded, recordIds: record.recordIds};
+    return record.scene === undefined ? withRecordIds : {...withRecordIds, scene: record.scene};
+}
+
+function rebindRecreated(refs: EntityRefs, subtree: RecordedSubtree, created: InstantiateEntitiesResult): void {
+    const createdByRecordId = new Map<number, Entity>();
+    created.recordIds.forEach((recordId, index) => {
+        if (recordId !== null && !createdByRecordId.has(recordId)) createdByRecordId.set(recordId, created.entities[index]);
+    });
+    const recordIds = subtree.recordIds !== undefined && subtree.recordIds.length === subtree.entities.length ? subtree.recordIds : undefined;
+    const claimed = new Set<Entity>();
+    const unpaired: number[] = [];
+    subtree.entities.forEach((ref, index) => {
+        const recordId = recordIds?.[index] ?? null;
+        const target = recordId === null ? undefined : createdByRecordId.get(recordId);
+        if (target === undefined || claimed.has(target)) {
+            unpaired.push(index);
+            return;
+        }
+        claimed.add(target);
+        refs.rebind(ref, target);
+    });
+    if (created.entities.length === subtree.entities.length) {
+        for (const index of unpaired) {
+            const target = created.entities[index];
+            if (claimed.has(target)) continue;
+            claimed.add(target);
+            refs.rebind(subtree.entities[index], target);
+        }
+    }
+    const root = created.roots[0];
+    if (!subtree.root.alive && root !== undefined) refs.rebind(subtree.root, root);
 }
 
 export class ExistenceCommand implements UndoCommand {
@@ -368,16 +410,11 @@ export class ExistenceCommand implements UndoCommand {
         const ordered = [...this.subtrees].sort((a, b) => a.siblingIndex - b.siblingIndex);
         for (const subtree of ordered) {
             const parent = subtree.parent === null ? null : handleOf(subtree.parent);
-            const request: InstantiateEntitiesRequest = parent === null && subtree.scene !== undefined
+            const placed: InstantiateEntitiesRequest = parent === null && subtree.scene !== undefined
                 ? {op: "instantiateEntities", documentText: subtree.documentText, parent, siblingIndex: subtree.siblingIndex, scene: subtree.scene}
                 : {op: "instantiateEntities", documentText: subtree.documentText, parent, siblingIndex: subtree.siblingIndex};
-            const created = await context.client.request(request);
-            if (created.entities.length === subtree.entities.length) {
-                subtree.entities.forEach((ref, index) => context.refs.rebind(ref, created.entities[index]));
-                continue;
-            }
-            const root = created.roots[0];
-            if (root !== undefined) context.refs.rebind(subtree.root, root);
+            const request: InstantiateEntitiesRequest = subtree.recordIds === undefined ? placed : {...placed, recordIds: subtree.recordIds};
+            rebindRecreated(context.refs, subtree, await context.client.request(request));
         }
     }
 }
