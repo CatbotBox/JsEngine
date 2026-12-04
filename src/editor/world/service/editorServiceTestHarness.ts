@@ -99,6 +99,7 @@ export interface EditorWorldOptions {
     readonly drivenFrames?: boolean;
     readonly refetchFiles?: (paths: readonly string[]) => Promise<void>;
     readonly gameplaySystems?: readonly SystemCtor<System>[];
+    readonly systemsRecreatedOnStop?: readonly SystemCtor<System>[];
     readonly onFirstFrame?: () => void;
     readonly preloadsFinishWhen?: Promise<void>;
     readonly networkServer?: (world: World) => EditorNetworkServerHost;
@@ -165,6 +166,7 @@ export function editorWorld(populate: (world: World) => void = () => undefined, 
         onFirstFrame: options.onFirstFrame,
         networkServer: options.networkServer?.(world),
         gameplaySystems: [...HARNESS_GAMEPLAY_SYSTEMS, ...options.gameplaySystems ?? NO_EXTRA_GAMEPLAY_SYSTEMS],
+        systemsRecreatedOnStop: options.systemsRecreatedOnStop,
         preloadAssets: async paths => {
             preloaded.push([...paths]);
             await (options.preloadsFinishWhen ?? sleep(PRELOAD_DELAY_MS));

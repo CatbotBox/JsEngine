@@ -1,6 +1,7 @@
 import {DebugWorld, EntityCommandBufferSystem, PlaySessions} from "../../engine/core";
 import type {ResourceCtor} from "../../engine/core/resource";
 import {FrameRunner} from "../../engine/core/frameRunner";
+import {recreateSystems} from "../../engine/core/recreateSystems";
 import type {SystemErrorHandler} from "../../engine/core/debugWorld";
 import type {Entity, RequestedQuitHandling, Resource, System, SystemCtor, World, WorldStoppedEvent} from "../../engine/core";
 import {timerFrameScheduler} from "../../engine/platform";
@@ -130,6 +131,7 @@ export interface EditorServiceScope {
 export interface EditorWorldServiceOptions {
     readonly preloadAssets?: ScenePreload;
     readonly gameplaySystems?: readonly SystemCtor<System>[];
+    readonly systemsRecreatedOnStop?: readonly SystemCtor<System>[];
     readonly scenes?: SceneManager;
     readonly refetchFiles?: (paths: readonly string[]) => Promise<void>;
     readonly onFirstFrame?: () => void;
@@ -148,6 +150,7 @@ const OPENED_SCENE_MODE = "single";
 const ADDED_SCENE_MODE = "additive";
 const OPENED_SCENE_PERSISTENT_ENTITIES = "destroy";
 const NO_GAMEPLAY_SYSTEMS: readonly SystemCtor<System>[] = [];
+const NO_RECREATED_SYSTEMS: readonly SystemCtor<System>[] = [];
 const QUIT_HANDLED_BY_EDITOR: RequestedQuitHandling = "handled";
 const QUIT_LEFT_TO_APP: RequestedQuitHandling = "proceed";
 const GAME_CAMERA_ASSUMED_PRESENT = true;
@@ -584,6 +587,7 @@ export class EditorWorldService {
         this.gate.suspend();
         this.discardPendingCommands();
         this.restoreInPlace(preview.snapshot);
+        snapInterpolatedTransforms(this.world);
         this.postEvent({kind: "tweenPreviewChanged", ...NOT_PREVIEWING});
     }
 
@@ -594,7 +598,6 @@ export class EditorWorldService {
     private restoreInPlace(snapshot: EditorWorldSnapshot): void {
         const restored = applySceneInPlace(this.world, this.registry, snapshot, {assets: this.assets, schemaChanges: REPORTED_SCHEMA_CHANGES});
         this.recordIds.adopt(restored.entities, snapshot.recordIds);
-        snapInterpolatedTransforms(this.world);
     }
 
     private assignMissingRecordIds(): void {
@@ -821,8 +824,8 @@ export class EditorWorldService {
 
     private abandonPlay(): void {
         this.snapshot = undefined;
-        this.stop();
         this.discardPendingCommands();
+        this.stop();
     }
 
     private replaceWorldWith(document: SceneDocument): SceneLoadResult {
@@ -960,9 +963,20 @@ export class EditorWorldService {
         this.tickCounter.ticks = 0;
         const snapshot = this.snapshot;
         this.snapshot = undefined;
-        if (snapshot === undefined) return;
-        this.restoreInPlace(snapshot);
-        this.sceneResources.removeAbsentFrom(snapshot.document);
+        if (snapshot !== undefined) {
+            this.restoreInPlace(snapshot);
+            this.sceneResources.removeAbsentFrom(snapshot.document);
+        }
+        this.recreateSystemsOnStop();
+        snapInterpolatedTransforms(this.world);
+    }
+
+    private recreateSystemsOnStop(): void {
+        try {
+            recreateSystems(this.world, this.options.systemsRecreatedOnStop ?? NO_RECREATED_SYSTEMS);
+        } finally {
+            this.gate.suspend();
+        }
     }
 
     private step(): EditorServiceState {
