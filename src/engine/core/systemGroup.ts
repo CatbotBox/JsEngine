@@ -158,6 +158,15 @@ export abstract class SystemGroup extends System {
         this._orderChanged = true;
     }
 
+    public restoreOrder(previousOrder: readonly SystemCtor<System>[]): void {
+        const previousPositions = new Map(previousOrder.map((ctor, index): [SystemCtor<System>, number] => [ctor, index]));
+        const afterPreviousMembers = previousOrder.length;
+        const previousPositionOf = (system: System): number => previousPositions.get(system.constructor as SystemCtor<System>) ?? afterPreviousMembers;
+        this._registered.sort((a, b) => previousPositionOf(a) - previousPositionOf(b));
+        this.reorderSystems();
+        this._orderChanged = true;
+    }
+
     public removeSystem(system: SystemCtor<System>): void {
         const instance = this.world.tryGetSystem(system)
         if (!instance) throw new Error("Can't remove system instance because it doesnt exist in world");
