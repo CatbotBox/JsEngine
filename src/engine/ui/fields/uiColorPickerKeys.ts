@@ -6,7 +6,7 @@ import {UiColorPicker} from "./uiColorPicker";
 import {UI_COLOR_PICKER_PART_ROLES} from "./uiColorPickerPart";
 import {closeColorPicker} from "./uiColorPickerPopup";
 import {colorGradientPartOf, colorPickerPopupContaining, isOpenColorPicker} from "./uiColorPickerTarget";
-import {adoptPickerRgb, setPickerHsv} from "./uiColorPickerValue";
+import {revertColorPicker, setPickerHsv} from "./uiColorPickerValue";
 import {clampedFraction} from "./uiColorValue";
 import {isPlainEscape} from "../input/uiEscape";
 import type {UiKeyHandler} from "../input/uiKeyHandlers";
@@ -89,7 +89,7 @@ export class UiColorPickerEscapeKeys implements UiKeyHandler {
         const popup = colorPickerPopupContaining(this._world, focused);
         if (popup === NULL_ENTITY || !isOpenColorPicker(this._world, popup)) return NOT_CONSUMED;
         const picker = this._world.entityManager.getComponent<UiColorPicker>(popup, UiColorPicker)!;
-        adoptPickerRgb(this._world, picker, picker.openedWith, focused, NO_POSITION, NO_POSITION);
+        revertColorPicker(this._world, picker, focused, NO_POSITION, NO_POSITION);
         closeColorPicker(this._world, picker.field, EMITS_CANCEL);
         return CONSUMED;
     }

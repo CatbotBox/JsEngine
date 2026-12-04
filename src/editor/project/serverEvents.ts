@@ -37,6 +37,7 @@ function parsedJsonOrUndefined(text: string): unknown {
 
 export class ServerEventStream {
     private readonly listeners = new Map<string, Set<ServerEventListener>>();
+    private readonly latest = new Map<string, unknown>();
     private readonly retryDelayMs: number;
     private abort: AbortController | undefined;
     private retryTimer: ReturnType<typeof setTimeout> | undefined;
@@ -100,10 +101,17 @@ export class ServerEventStream {
         }
     }
 
+    public onLatest(eventName: string, listener: ServerEventListener): () => void {
+        const stop = this.on(eventName, listener);
+        if (this.latest.has(eventName)) listener(this.latest.get(eventName));
+        return stop;
+    }
+
     private dispatch(event: ServerEvent): void {
+        const data = parsedJsonOrUndefined(event.data);
+        this.latest.set(event.name, data);
         const named = this.listeners.get(event.name);
         if (named === undefined || named.size === 0) return;
-        const data = parsedJsonOrUndefined(event.data);
         for (const listener of [...named]) listener(data);
     }
 }

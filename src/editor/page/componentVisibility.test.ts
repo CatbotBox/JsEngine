@@ -1,7 +1,7 @@
 import {describe, expect, test} from "../../engine/testing/harness";
 import {ENGINE_COMPONENT_CATEGORIES} from "../../engine/scene/componentCategories";
 import type {EditorComponentDescription, EditorResourceDescription} from "../editorProtocol";
-import {addableComponentGroups} from "./addComponentPopup";
+import {addableComponentGroups} from "../model/addableComponents";
 import {isHiddenComponent, isHiddenResource} from "../model/componentVisibility";
 import {isCreatableDataAssetType} from "../model/dataAssetDrafts";
 

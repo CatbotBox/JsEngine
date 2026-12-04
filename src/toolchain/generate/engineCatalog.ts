@@ -41,6 +41,10 @@ import type {FieldSchema, FieldType} from "../../engine/scene/fieldSchema";
 import type {SchemaEntry} from "../../engine/scene/schemaEntries";
 import * as translation from "../../engine/translation";
 import * as ui from "../../engine/ui";
+import * as uiGrid from "../../engine/ui/grid";
+import * as uiLines from "../../engine/ui/lines";
+import * as uiNotice from "../../engine/ui/notice";
+import * as uiTextArea from "../../engine/ui/textArea";
 import type {AnyCtor} from "../../engine/util/tokenUtils";
 
 export interface SourceExport {
@@ -126,6 +130,10 @@ const ENGINE_SCHEMA_MODULES: readonly SourceModule[] = [
     {entryPoint: "engine/scene", exports: scene},
     {entryPoint: "engine/translation", exports: translation},
     {entryPoint: "engine/ui", exports: ui},
+    {entryPoint: "engine/ui/grid", exports: uiGrid},
+    {entryPoint: "engine/ui/lines", exports: uiLines},
+    {entryPoint: "engine/ui/notice", exports: uiNotice},
+    {entryPoint: "engine/ui/textArea", exports: uiTextArea},
     {entryPoint: "engine/network", exports: network},
 ];
 
@@ -166,6 +174,9 @@ const SYSTEM_LIST_MODULES: readonly SourceModule[] = [
     {entryPoint: "engine/audio", exports: audio},
     {entryPoint: "engine/motion", exports: motion},
     {entryPoint: "engine/ui", exports: ui},
+    {entryPoint: "engine/ui/grid", exports: uiGrid},
+    {entryPoint: "engine/ui/notice", exports: uiNotice},
+    {entryPoint: "engine/ui/textArea", exports: uiTextArea},
     {entryPoint: "engine/input", exports: input},
     {entryPoint: "engine/hostWindow", exports: hostWindow},
     {entryPoint: "engine/network", exports: network},
@@ -225,12 +236,17 @@ const SYSTEM_LIST_RULES: readonly SystemListRule[] = [
             ui.UI_SPLIT_SCHEMA_ENTRY,
             ui.UI_TABS_SCHEMA_ENTRY,
             ui.UI_DOCK_SCHEMA_ENTRY,
+            ui.UI_FOLDOUT_SCHEMA_ENTRY,
+            ui.UI_PICKER_SCHEMA_ENTRY,
+            uiGrid.UI_GRID_SCHEMA_ENTRY,
+            uiNotice.UI_TOAST_SCHEMA_ENTRY,
+            uiTextArea.UI_TEXT_AREA_SCHEMA_ENTRY,
             ui.UI_BLOCKS_GAME_INPUT_SCHEMA_ENTRY,
         ],
     },
     {
         systems: ui.UI_SCROLL_LAYOUT_SYSTEMS,
-        broughtBy: [ui.UI_SCROLL_SCHEMA_ENTRY, ui.UI_DROPDOWN_SCHEMA_ENTRY, ui.UI_LIST_SCHEMA_ENTRY, ui.UI_TREE_VIEW_SCHEMA_ENTRY, ui.UI_TABS_SCHEMA_ENTRY, ui.UI_DOCK_SCHEMA_ENTRY],
+        broughtBy: [ui.UI_SCROLL_SCHEMA_ENTRY, ui.UI_DROPDOWN_SCHEMA_ENTRY, ui.UI_LIST_SCHEMA_ENTRY, ui.UI_TREE_VIEW_SCHEMA_ENTRY, ui.UI_TABS_SCHEMA_ENTRY, ui.UI_DOCK_SCHEMA_ENTRY, ui.UI_PICKER_SCHEMA_ENTRY, uiGrid.UI_GRID_SCHEMA_ENTRY],
     },
     {
         systems: ui.UI_BUTTON_SYSTEMS,
@@ -254,7 +270,7 @@ const SYSTEM_LIST_RULES: readonly SystemListRule[] = [
     },
     {
         systems: ui.UI_POPUP_SYSTEMS,
-        broughtBy: [ui.UI_POPUP_SCHEMA_ENTRY, ui.UI_DROPDOWN_SCHEMA_ENTRY, ui.UI_TOOLTIP_SCHEMA_ENTRY, ui.UI_MENU_SCHEMA_ENTRY, ui.UI_MENU_BAR_SCHEMA_ENTRY, ui.UI_COLOR_FIELD_SCHEMA_ENTRY],
+        broughtBy: [ui.UI_POPUP_SCHEMA_ENTRY, ui.UI_DROPDOWN_SCHEMA_ENTRY, ui.UI_TOOLTIP_SCHEMA_ENTRY, ui.UI_MENU_SCHEMA_ENTRY, ui.UI_MENU_BAR_SCHEMA_ENTRY, ui.UI_COLOR_FIELD_SCHEMA_ENTRY, ui.UI_PICKER_SCHEMA_ENTRY],
     },
     {
         systems: ui.UI_COLOR_FIELD_SYSTEMS,
@@ -273,8 +289,20 @@ const SYSTEM_LIST_RULES: readonly SystemListRule[] = [
         broughtBy: [ui.UI_TOOLTIP_SCHEMA_ENTRY, ui.UI_MENU_SCHEMA_ENTRY, ui.UI_MENU_BAR_SCHEMA_ENTRY],
     },
     {
+        systems: uiGrid.UI_GRID_SYSTEMS,
+        broughtBy: [uiGrid.UI_GRID_SCHEMA_ENTRY],
+    },
+    {
+        systems: uiNotice.UI_TOAST_SYSTEMS,
+        broughtBy: [uiNotice.UI_TOAST_SCHEMA_ENTRY],
+    },
+    {
+        systems: uiTextArea.UI_TEXT_AREA_SYSTEMS,
+        broughtBy: [uiTextArea.UI_TEXT_AREA_SCHEMA_ENTRY],
+    },
+    {
         systems: ui.UI_LIST_SYSTEMS,
-        broughtBy: [ui.UI_LIST_SCHEMA_ENTRY, ui.UI_TREE_VIEW_SCHEMA_ENTRY],
+        broughtBy: [ui.UI_LIST_SCHEMA_ENTRY, ui.UI_TREE_VIEW_SCHEMA_ENTRY, ui.UI_PICKER_SCHEMA_ENTRY, uiGrid.UI_GRID_SCHEMA_ENTRY],
     },
     {
         systems: ui.UI_TREE_VIEW_SYSTEMS,
@@ -299,6 +327,14 @@ const SYSTEM_LIST_RULES: readonly SystemListRule[] = [
     {
         systems: ui.UI_DOCK_SYSTEMS,
         broughtBy: [ui.UI_DOCK_SCHEMA_ENTRY],
+    },
+    {
+        systems: ui.UI_FOLDOUT_SYSTEMS,
+        broughtBy: [ui.UI_FOLDOUT_SCHEMA_ENTRY],
+    },
+    {
+        systems: ui.UI_PICKER_SYSTEMS,
+        broughtBy: [ui.UI_PICKER_SCHEMA_ENTRY],
     },
     {systems: animation.SPRITE_ANIMATION_SYSTEMS, broughtBy: [animation.SPRITE_ANIMATOR_SCHEMA_ENTRY]},
     {systems: animation.TEXT_SPRITE_ANIMATION_SYSTEMS, broughtBy: [animation.TEXT_SPRITE_ANIMATOR_SCHEMA_ENTRY]},
@@ -484,6 +520,9 @@ export const ENGINE_CATALOG: readonly CatalogSchema[] = [
     catalogSchemaOnce(ENGINE_SCHEMA_MODULES, ui.UI_SPLIT_THEME_SCHEMA_ENTRY, NAMED_BY_DATA_ONLY),
     catalogSchemaOnce(ENGINE_SCHEMA_MODULES, ui.UI_TABS_THEME_SCHEMA_ENTRY, NAMED_BY_DATA_ONLY),
     catalogSchemaOnce(ENGINE_SCHEMA_MODULES, ui.UI_DOCK_THEME_SCHEMA_ENTRY, NAMED_BY_DATA_ONLY),
+    catalogSchemaOnce(ENGINE_SCHEMA_MODULES, ui.UI_FOLDOUT_THEME_SCHEMA_ENTRY, NAMED_BY_DATA_ONLY),
+    catalogSchemaOnce(ENGINE_SCHEMA_MODULES, ui.UI_PICKER_THEME_SCHEMA_ENTRY, NAMED_BY_DATA_ONLY),
+    catalogSchemaOnce(ENGINE_SCHEMA_MODULES, uiNotice.UI_TOAST_THEME_SCHEMA_ENTRY, NAMED_BY_DATA_ONLY),
 ];
 
 function engineSchemaNameOf(entry: SchemaEntry, listLabel: string): string {

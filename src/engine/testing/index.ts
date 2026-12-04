@@ -14,3 +14,6 @@ export {MemoryNetwork, memoryNetworkUrl, PERFECT_MEMORY_NETWORK_CONDITIONS} from
 export type {MemoryNetworkConditions, MemoryNetworkOptions} from "./memoryNetwork";
 export {createOverlay, createWorldViewScene, RecordingWorldViewSource} from "./worldViewScene";
 export type {ShownSize, WorldViewScene} from "./worldViewScene";
+export {FAKE_CARET_UNITS, FAKE_TEXT_METRICS, fakeAdvanceOf, NARROW_ADVANCE, PLAIN_ADVANCE, RescalableFakeTextMetrics, WIDE_ADVANCE} from "./fakeTextMetrics";
+export {BAR_ASCENT_PER_EM, BAR_DESCENT_PER_EM, BAR_INK_WIDTH_PX, BarGlyphCanvas, BarGlyphContext, DEFAULT_BAR_ADVANCE_PER_EM} from "./barGlyphCanvas";
+export type {BarGlyphFill} from "./barGlyphCanvas";

@@ -1,25 +1,39 @@
-import {NULL_ENTITY, System} from "@jsengine/engine/core";
+import {System} from "@jsengine/engine/core";
 import type {Entity, SystemCtor} from "@jsengine/engine/core";
 import {Input} from "@jsengine/engine/input";
 import {RenderingSystemGroup} from "@jsengine/engine/rendering";
 import {TranslationSystemGroup} from "@jsengine/engine/translation";
-import {POINTER_FOCUS, UiFocus, UiKeyHandlers, UiRect, UiTreeIndex, UiWorldView} from "@jsengine/engine/ui";
+import {POINTER_FOCUS, UiClipboard, UiFocus, UiHost, UiKeyHandlers, UiRect, UiTreeIndex, UiWorldView} from "@jsengine/engine/ui";
 import type {EditorMode} from "../../editorProtocol";
+import {NO_CLIENT} from "../../model/projectGameView";
+import type {ProjectGameView} from "../../model/projectGameView";
 import type {ProjectViewArea} from "../../model/projectViewPointer";
+import {withClipboardCommands} from "../../model/projectWorldClipboard";
+import {ProjectWorldHostRelay} from "../../model/projectWorldHostRelay";
+import type {NestedTextInputFrame} from "../../model/projectWorldHostRelay";
 import {EditorAppGameView} from "./components";
 import {EditorAppProject} from "./editorAppProject";
 import {laidOutGameViewArea} from "./gameViewArea";
 import {EditorAppGameViewKeys} from "./gameViewKeys";
+import {ViewPointerCover} from "./viewPointerCover";
 
-const VIEW_COMPONENTS = {read: {view: UiWorldView, rect: UiRect}};
+interface ShownGameView {
+    readonly entity: Entity;
+    readonly client: number;
+    readonly areaOrNone: ProjectViewArea | undefined;
+}
+
+const VIEW_COMPONENTS = {read: {marker: EditorAppGameView, view: UiWorldView, rect: UiRect}};
 const WITH_ENTITY = {includeEntity: true as const};
 const PLAY_MODE: EditorMode = "play";
+const NOTHING_FOCUSED: NestedTextInputFrame = {focused: false, areaOrNone: undefined, textInputOrNone: undefined};
 
 export class EditorAppGameInputSystem extends System {
     private readonly _views = this.createEntityQuery([EditorAppGameView, UiWorldView, UiRect]);
+    private readonly _hostRelay = new ProjectWorldHostRelay();
+    private readonly _shown = new Map<ProjectGameView, ShownGameView>();
     private _keys!: EditorAppGameViewKeys;
-    private _view: Entity = NULL_ENTITY;
-    private _area: ProjectViewArea | undefined;
+    private _cover!: ViewPointerCover;
     private _shownMode: EditorMode | undefined;
 
     override updateAfter(): readonly SystemCtor<System>[] {
@@ -32,36 +46,64 @@ export class EditorAppGameInputSystem extends System {
 
     protected onCreate(): void {
         this.requireAnyForUpdate(this._views);
+        this._cover = new ViewPointerCover(this.world);
         this._keys = new EditorAppGameViewKeys(this.world);
         this.world.resources.getOrCreate(UiKeyHandlers).add(this._keys);
     }
 
     protected override onDestroy(): void {
-        this.world.resources.tryGet(UiKeyHandlers)?.remove(this._keys);
+        const resources = this.world.resources;
+        resources.tryGet(UiKeyHandlers)?.remove(this._keys);
+        const host = resources.tryGet(UiHost);
+        if (host === undefined) return;
+        const restored = this._hostRelay.restoredHost(host);
+        if (restored !== host) resources.insert(restored);
     }
 
     onUpdate(): void {
         const resources = this.world.resources;
         const project = resources.getOrCreate(EditorAppProject);
-        const frames = project.session?.frames;
-        const tree = resources.tryGet(UiTreeIndex);
-        this._view = NULL_ENTITY;
-        this._area = undefined;
-        this._views.stream(VIEW_COMPONENTS, WITH_ENTITY).consume(({entity, view, rect}) => {
-            if (this._view !== NULL_ENTITY || frames === undefined || view.source !== frames) return;
-            this._view = entity;
-            this._area = laidOutGameViewArea(entity, rect, tree, frames);
-        });
         const focus = resources.getOrCreate(UiFocus);
-        this.focusViewOnPlay(project.play.mode, focus);
-        const focused = this._view !== NULL_ENTITY && focus.focused === this._view;
-        const forwarded = project.gameInput.forward({focused, areaOrNone: this._area, events: resources.getOrCreate(Input).events});
-        project.session?.sendInput(forwarded);
+        const shown = this.shownGameViews(project);
+        this.focusMainViewOnPlay(project.play.mode, focus, shown);
+        const events = resources.getOrCreate(Input).events, clipboard = resources.getOrCreate(UiClipboard);
+        const hostClipboard = this.relayedHost()?.clipboard;
+        let relayed = NOTHING_FOCUSED;
+        project.forEachGameView(gameView => {
+            const shownView = shown.get(gameView), areaOrNone = shownView?.areaOrNone;
+            const focused = shownView !== undefined && focus.focused === shownView.entity, textInputOrNone = gameView.textInput;
+            const forwarded = gameView.input.forward({focused, areaOrNone, events});
+            gameView.sendInput(withClipboardCommands({forwarded, textInputOrNone, hostOrNone: hostClipboard, clipboard}));
+            if (focused) relayed = {focused, areaOrNone, textInputOrNone};
+        });
+        this._hostRelay.relay(relayed);
     }
 
-    private focusViewOnPlay(mode: EditorMode, focus: UiFocus): void {
+    private shownGameViews(project: EditorAppProject): ReadonlyMap<ProjectGameView, ShownGameView> {
+        const shown = this._shown, tree = this.world.resources.tryGet(UiTreeIndex), cover = this._cover;
+        shown.clear();
+        this._views.stream(VIEW_COMPONENTS, WITH_ENTITY).consume(({entity, marker, view, rect}) => {
+            const gameView = project.gameViewOf(marker.client);
+            if (gameView === undefined || view.source !== gameView.frames || shown.has(gameView)) return;
+            const areaOrNone = laidOutGameViewArea(entity, rect, tree, gameView.frames, cover.unitBoxesOver(entity));
+            shown.set(gameView, {entity, client: marker.client, areaOrNone});
+        });
+        return shown;
+    }
+
+    private relayedHost(): UiHost | undefined {
+        const resources = this.world.resources;
+        const host = resources.tryGet(UiHost);
+        if (host === undefined) return undefined;
+        const relayed = this._hostRelay.relayedHost(host);
+        if (relayed !== host) resources.insert(relayed);
+        return relayed;
+    }
+
+    private focusMainViewOnPlay(mode: EditorMode, focus: UiFocus, shown: ReadonlyMap<ProjectGameView, ShownGameView>): void {
         const entersPlay = this._shownMode !== undefined && this._shownMode !== mode && mode === PLAY_MODE;
         this._shownMode = mode;
-        if (entersPlay && this._view !== NULL_ENTITY) focus.focus(this._view, POINTER_FOCUS);
+        if (!entersPlay) return;
+        for (const view of shown.values()) if (view.client === NO_CLIENT) focus.focus(view.entity, POINTER_FOCUS);
     }
 }

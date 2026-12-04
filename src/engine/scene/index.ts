@@ -207,7 +207,7 @@ export {deserializeInto, instantiateDocument} from "./sceneDeserialization";
 export {PARENT_COMPONENT_NAME, PARENT_ENTITY_KEY} from "./sceneDocumentPaths";
 export {isSceneEntity, sceneEntitiesInCreationOrder} from "./sceneEntityRows";
 export {applySceneInPlace} from "./sceneInPlaceApply";
-export type {SceneSnapshot, SerializedScene} from "./sceneSerialization";
+export type {SceneSaveOptions, SceneSnapshot, SerializedScene} from "./sceneSerialization";
 export type {InstantiatedDocument, InstantiateOptions} from "./sceneDeserialization";
 export type {SceneLoadOptions, SceneLoadResult, UnknownComponentTypePolicy} from "./sceneLoadPlan";
 export type {SceneLoadReport, SceneSaveReport, SkippedComponentType} from "./sceneReports";

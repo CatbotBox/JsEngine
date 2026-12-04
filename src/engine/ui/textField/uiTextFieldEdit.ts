@@ -1,20 +1,23 @@
 import {NULL_ENTITY} from "../../core";
 import type {Entity, World} from "../../core";
 import {codePointCount} from "../text/codePoints";
-import {wholeColumnsIn} from "../text/textColumns";
-import {composedCaretColumn, composedColumns, isComposing} from "../text/textComposition";
+import {boundaryNearUnits, glyphIndexAtUnits, glyphOffsets, offsetsWidth} from "../text/glyphOffsets";
+import {isComposing} from "../text/textComposition";
 import type {TextEditing} from "../text/textEditing";
-import {clampedFieldScroll, revealedFieldScroll} from "../text/textFieldGeometry";
+import {revealedFieldScroll} from "../text/textFieldGeometry";
+import {visibleTextUnits} from "../text/textMetrics";
 import {UiContentBox} from "../node/uiContentBox";
 import {measuredContentOf} from "../node/uiEntityContent";
+import {uiTextMetricsOf} from "../node/uiLayoutHooks";
 import {UiEvents} from "../input/uiEvents";
 import type {UiEventType} from "../input/uiEvents";
 import {UiInteractable} from "../input/uiInteractable";
 import {UiKeyHandlers} from "../input/uiKeyHandlers";
-import {pointerColumnsFrom} from "../input/uiPointerColumns";
+import {pointerUnitsFrom} from "../input/uiPointerUnits";
 import {UiState} from "../node/uiState";
 import {UiTextField} from "./uiTextField";
 import {fieldEditing} from "./uiTextFieldEditing";
+import {shownCaretIndex, shownFieldScroll, storeShownOffsets} from "./uiTextFieldShown";
 import {UiTextFieldState} from "./uiTextFieldState";
 
 const NO_POSITION = 0;
@@ -24,6 +27,8 @@ const NO_PREEDIT_CARET = 0;
 
 export class UiTextFieldEdit {
     private readonly _content = new UiContentBox();
+    private readonly _codePoints: number[] = [];
+    private readonly _offsets: number[] = [];
     private _entity: Entity = NULL_ENTITY;
     private _field: UiTextField | undefined;
     private _state: UiTextFieldState | undefined;
@@ -94,12 +99,9 @@ export class UiTextFieldEdit {
     public close(): void {
         this.flush();
         const state = this._state!, editing = this._editing!;
-        state.caretColumn = editing.caretColumn;
-        state.anchorColumn = editing.anchorColumn;
-        const composing = isComposing(state);
-        const caret = composing ? composedCaretColumn(state) : editing.caretColumn;
-        const columns = composing ? composedColumns(editing.columns, state) : editing.columns;
-        state.scrollColumns = this.focused() ? revealedFieldScroll(state.scrollColumns, caret, columns, this.visibleColumns()) : NO_SCROLL;
+        state.caretIndex = editing.caret;
+        state.anchorIndex = editing.anchor;
+        state.scrollUnits = this.focused() ? this.revealedScroll(state, editing.text) : NO_SCROLL;
         this._field = undefined;
         this._state = undefined;
         this._editing = undefined;
@@ -125,14 +127,26 @@ export class UiTextFieldEdit {
         return true;
     }
 
-    public pointerColumn(x: number): number {
-        const content = this.measureContent();
-        const scroll = clampedFieldScroll(this._state!.scrollColumns, this._editing!.columns, wholeColumnsIn(content.width));
-        return pointerColumnsFrom(this._world, this._entity, content.left, x) + scroll;
+    public caretIndexAt(x: number): number {
+        const units = this.pointerUnits(x);
+        return boundaryNearUnits(this._offsets, units);
     }
 
-    private visibleColumns(): number {
-        return wholeColumnsIn(this.measureContent().width);
+    public glyphIndexAt(x: number): number {
+        const units = this.pointerUnits(x);
+        return glyphIndexAtUnits(this._offsets, units);
+    }
+
+    private pointerUnits(x: number): number {
+        const metrics = uiTextMetricsOf(this._world), content = this.measureContent();
+        const offsets = glyphOffsets(this._editing!.codePoints, metrics, this._offsets);
+        return pointerUnitsFrom(this._world, this._entity, content.left, x) + shownFieldScroll(this._state!.scrollUnits, offsets, content.width, metrics);
+    }
+
+    private revealedScroll(state: UiTextFieldState, text: string): number {
+        const metrics = uiTextMetricsOf(this._world);
+        const offsets = storeShownOffsets(text, state, metrics, this._codePoints, this._offsets);
+        return revealedFieldScroll(state.scrollUnits, offsets[shownCaretIndex(text, state)], offsetsWidth(offsets), visibleTextUnits(this.measureContent().width, metrics), metrics.caretUnits);
     }
 
     private measureContent(): UiContentBox {

@@ -74,6 +74,13 @@ describe("ProjectWorldInput (what the editor app's Game view sends to the projec
         expect(input.forward({focused: UNFOCUSED, areaOrNone: AREA, events: [move(20, 10)]})).toEqual([move(10, 5)]);
     });
 
+    test("a panel floating over part of the view keeps presses, hovers and wheels there for the editor; a drag captured on the view still crosses it", () => {
+        const input = new ProjectWorldInput();
+        const covered = projectViewArea(VIEW, VIEW, {kind: "cells", columns: 40, rows: 20}, CELL_SCREEN_UNIT, [{left: 30, top: 5, right: 50, bottom: 15}]);
+        expect(input.forward({focused: UNFOCUSED, areaOrNone: covered, events: [move(40, 10), wheel(40, 10), down(40, 10), up(40, 10)]})).toEqual([]);
+        expect(input.forward({focused: FOCUSED, areaOrNone: covered, events: [down(20, 10), move(40, 10), up(40, 10)]})).toEqual([FOCUS_IN, down(10, 5), move(30, 5), up(30, 5)]);
+    });
+
     test("gamepads: pad events are sent only with focus; gaining it announces the pads seen meanwhile with what they hold", () => {
         const input = new ProjectWorldInput();
         expect(input.forward({focused: UNFOCUSED, areaOrNone: AREA, events: [CONNECTED, SOUTH_DOWN, STICK_RIGHT]})).toEqual([]);

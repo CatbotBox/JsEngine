@@ -23,6 +23,7 @@ import {acceptsUiInput} from "./uiInputTarget";
 import {UiInteractable} from "./uiInteractable";
 import {UiKeyHandlers} from "./uiKeyHandlers";
 import {UiList} from "../list/uiList";
+import {listColumnsOf, listLineCount} from "../list/uiListColumns";
 import {UiListRow} from "../list/uiListRow";
 import {listRowUnder} from "../list/uiListRowUnder";
 import {listRowCountOf, listRowHeightOf} from "../list/uiListRows";
@@ -135,7 +136,7 @@ export class UiDragDropSystem extends System {
         const list = entityManager.getComponent<UiList>(session.target, UiList)!;
         const scroll = entityManager.getComponent<UiScroll>(session.target, UiScroll)!;
         const rowHeight = listRowHeightOf(list);
-        const maxScroll = maxScrollOffset(listRowCountOf(list) * rowHeight, listViewportHeightOf(entityManager, session.target));
+        const maxScroll = maxScrollOffset(this.lineCountOf(session.target, list) * rowHeight, listViewportHeightOf(entityManager, session.target));
         const scrollY = clampScrollOffset(scroll.scrollY + direction * rowHeight, maxScroll);
         if (scrollY !== scroll.scrollY) scroll.scrollY = scrollY;
     }
@@ -287,7 +288,11 @@ export class UiDragDropSystem extends System {
     private rowsBottom(list: Entity, component: Readonly<UiList>): number {
         const content = measuredContentOf(this.entityManager, list, this._content);
         const scrollY = this.entityManager.getComponent<UiScroll>(list, UiScroll)?.scrollY ?? NO_SCROLL;
-        return content.top - scrollY + listRowCountOf(component) * listRowHeightOf(component);
+        return content.top - scrollY + this.lineCountOf(list, component) * listRowHeightOf(component);
+    }
+
+    private lineCountOf(list: Entity, component: Readonly<UiList>): number {
+        return listLineCount(listRowCountOf(component), listColumnsOf(this.entityManager.getComponent<UiListState>(list, UiListState)));
     }
 
     private place(target: Entity, index: number, zone: UiDropZone): void {

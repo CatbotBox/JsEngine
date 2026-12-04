@@ -1,48 +1,134 @@
 import type {Entity} from "@jsengine/engine/core";
+import {registerAssetCommands} from "../../model/assetCommands";
+import type {AssetCommands, ProjectOperations} from "../../model/assetCommands";
 import {CommandRegistry} from "../../model/commandRegistry";
 import type {Command} from "../../model/commandRegistry";
+import {registerComponentCommands} from "../../model/componentCommands";
+import type {ComponentCommands} from "../../model/componentCommands";
 import {registerEditCommands} from "../../model/editCommands";
 import type {EditCommands} from "../../model/editCommands";
+import type {EditorCommands} from "../../model/editorCommandSet";
 import type {EditorWorkspace} from "../../model/editorWorkspace";
 import {registerEntityCommands} from "../../model/entityCommands";
 import type {EntityCommands} from "../../model/entityCommands";
+import type {DataAssetsPanel} from "../../model/dataAssetsPanel";
+import {registerFileCommands} from "../../model/fileCommands";
+import type {FileCommands} from "../../model/fileCommands";
+import {registerGameTargetCommand} from "../../model/gameTargetCommand";
+import type {GameTargetCommand, GameTargetCommandOptions} from "../../model/gameTargetCommand";
+import {registerHelpCommands} from "../../model/helpCommands";
+import type {HelpCommands} from "../../model/helpCommands";
+import {registerPlayCommands} from "../../model/playCommands";
+import type {PlayCommands, PlayControls} from "../../model/playCommands";
+import {registerPrefabCommands} from "../../model/prefabCommands";
+import {FILE_CATEGORY} from "../../model/startSceneCommand";
+import type {PrefabCommands} from "../../model/prefabCommands";
 import {registerSceneCommands} from "../../model/sceneCommands";
 import type {SceneCommands} from "../../model/sceneCommands";
-import {setStartSceneCommand} from "../../model/startSceneCommand";
+import {registerToolCommands} from "../../model/toolCommands";
+import type {ToolCommands} from "../../model/toolCommands";
+import {registerViewCommands} from "../../model/viewCommands";
+import type {GameViewAspectHost, ViewCommands} from "../../model/viewCommands";
+import {registerWindowCommands} from "../../model/windowCommands";
+import type {WindowCommands} from "../../model/windowCommands";
 import {WorkspaceCommandScope} from "../../model/workspaceCommandScope";
+import type {DockPanelKind} from "../../project/dockPanelIds";
+import type {EditorAppUiHooks} from "./editorAppUi";
+import type {EditorAppSceneViews} from "./sceneViews";
 
-export const NO_HISTORY_PANEL_REASON = "The editor app has no History panel yet";
-export const NO_SCENE_VIEW_REASON = "The editor app has no Scene view yet";
-export const NO_PREFERENCES_REASON = "The editor app has no Preferences yet";
-
+const QUIT_COMMAND = {id: "file.quit", category: FILE_CATEGORY, label: "Quit", shortcuts: ["Ctrl+Q"], inTextEntry: "allowed"} as const;
 const NO_TEXT_SELECTION = false;
 const ENTITY_KEYS_FOCUSED = true;
+const HISTORY_PANEL: DockPanelKind = "history";
+const ASSETS_PANEL: DockPanelKind = "assets";
 
-export interface EditorAppFileCommands {
-    readonly setStartScene: Command<string | undefined>;
+export interface EditorAppCommandSources {
+    workspaceOrNone(): EditorWorkspace | undefined;
+
+    projectOrNone(): ProjectOperations | undefined;
+
+    dataAssetsOrNone(): DataAssetsPanel | undefined;
+
+    play(): PlayControls;
+
+    buildUnavailableReason(): string | undefined;
+
+    closeProject(): void;
+
+    closeProjectProblem(): string | undefined;
+
+    readonly gameViewAspect: GameViewAspectHost;
+    readonly gameTarget: GameTargetCommandOptions;
+    readonly sceneViews: EditorAppSceneViews;
 }
 
-export class EditorAppCommands {
+export class EditorAppCommands implements EditorCommands {
     public readonly registry = new CommandRegistry();
-    public readonly file: EditorAppFileCommands;
+    public readonly file: FileCommands;
     public readonly scene: SceneCommands;
     public readonly edit: EditCommands;
+    public readonly assets: AssetCommands;
     public readonly entity: EntityCommands;
+    public readonly play: PlayCommands;
+    public readonly tools: ToolCommands;
+    public readonly view: ViewCommands;
+    public readonly window: WindowCommands;
+    public readonly help: HelpCommands;
+    public readonly component: ComponentCommands;
+    public readonly prefab: PrefabCommands;
+    public readonly quit: Command<void>;
+    public readonly gameTarget: GameTargetCommand;
     public renameRequest: Entity | undefined = undefined;
     public entityKeysFocused = ENTITY_KEYS_FOCUSED;
 
-    public constructor(workspaceOrNone: () => EditorWorkspace | undefined) {
-        const scope = new WorkspaceCommandScope(this.registry, workspaceOrNone);
-        this.file = {setStartScene: setStartSceneCommand(scope)};
+    public constructor(sources: EditorAppCommandSources, ui: EditorAppUiHooks) {
+        const scope = new WorkspaceCommandScope(this.registry, () => sources.workspaceOrNone());
+        this.file = registerFileCommands(scope, {
+            openSceneChooser: {run: () => ui.openDialog("sceneChooser")},
+            saveAs: {run: () => void sources.workspaceOrNone()?.scenes.saveAs()},
+            projectSettings: {run: () => ui.openDialog("projectSettings")},
+            build: {run: () => ui.openDialog("build")},
+            closeProject: {run: () => sources.closeProject()},
+            closeProjectProblem: () => sources.closeProjectProblem(),
+            otherDocuments: {
+                focused: () => ui.panelFocused(ASSETS_PANEL),
+                dirty: () => sources.dataAssetsOrNone()?.dirty === true,
+                save: () => sources.dataAssetsOrNone()?.save() ?? Promise.resolve(),
+            },
+            buildUnavailableReason: () => sources.buildUnavailableReason(),
+        });
         this.scene = registerSceneCommands(scope);
         this.edit = registerEditCommands(scope, {
-            showHistory: {plannedReason: NO_HISTORY_PANEL_REASON},
-            frameSelection: {plannedReason: NO_SCENE_VIEW_REASON},
-            openPreferences: {plannedReason: NO_PREFERENCES_REASON},
+            showHistory: {run: () => ui.showPanel(HISTORY_PANEL)},
+            frameSelection: {run: () => void sources.sceneViews.focusSelection()},
+            openPreferences: {run: () => ui.openDialog("preferences")},
             beginRename: entity => this.renameRequest = entity,
             textSelected: () => NO_TEXT_SELECTION,
             entityKeysFocused: () => this.entityKeysFocused,
         });
+        this.assets = registerAssetCommands(scope, () => sources.projectOrNone());
         this.entity = registerEntityCommands(scope);
+        this.play = registerPlayCommands(scope, () => sources.play());
+        this.tools = registerToolCommands(scope, {capturesKeys: () => sources.sceneViews.capturesKeys, selectionRotated: () => sources.sceneViews.selectionRotated});
+        this.view = registerViewCommands(scope, {
+            focusView: {scene: {run: () => ui.focusSceneView()}, game: {run: () => ui.focusGameView()}},
+            aspect: sources.gameViewAspect,
+            unavailableOptions: new Map(),
+        });
+        this.window = registerWindowCommands(this.registry, {
+            newSceneView: {run: () => ui.newSceneView()},
+            maximizing: ui,
+            floating: ui.floating,
+            showPanel: panel => ui.showPanel(panel),
+            panelOpen: panel => ui.panelOpen(panel),
+            closePanel: panel => ui.closePanel(panel),
+            addPanelBeside: (panel, besidePanel) => ui.addPanelBeside(panel, besidePanel),
+            resetLayout: () => ui.resetLayout(),
+        });
+        this.help = registerHelpCommands(this.registry, {toggleCommandPalette: {run: () => ui.toggleCommandPalette()}, showKeyboardShortcuts: {run: () => ui.openDialog("shortcuts")}});
+        this.component = registerComponentCommands(scope);
+        this.prefab = registerPrefabCommands(scope);
+        this.quit = this.registry.add({...QUIT_COMMAND, disabledReason: () => ui.quitUnavailableReason(), run: () => ui.quit()});
+        this.gameTarget = registerGameTargetCommand(this.registry, sources.gameTarget);
     }
 }

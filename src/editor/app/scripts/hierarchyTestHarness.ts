@@ -10,14 +10,16 @@ import {FakeEditorWorld} from "../../model/fakeEditorWorld";
 import {FakeProjectWorldSession} from "../../model/fakeProjectWorldSession";
 import hierarchyRowPrefab from "../prefabs/hierarchyRow.prefab.json";
 import {loadAppPanel} from "./appPanelLoading";
-import {EditorAppHierarchy, EditorAppHierarchyCount, EditorAppHierarchyCreate, EditorAppHierarchySearch} from "./components";
+import {EditorAppHierarchy, EditorAppHierarchyCount, EditorAppHierarchyCreate, EditorAppHierarchySearch, EditorAppHierarchyStartBadge} from "./components";
 import {EditorAppProject} from "./editorAppProject";
 import {EditorAppHierarchyMenuSystem} from "./hierarchyMenu";
+import {EditorAppMenuBarSystem} from "./menuBar";
 import {EditorAppHierarchyMoveSystem} from "./hierarchyMoves";
 import {EditorAppHierarchySystem} from "./hierarchyPanel";
 import {EditorAppHierarchyRenameSystem} from "./hierarchyRenames";
 import {EditorAppHierarchySelectionSystem} from "./hierarchySelection";
 import {EditorAppTextPromptSystem} from "./textPrompt";
+import {EditorAppChoicePromptSystem} from "./choicePrompt";
 
 const HIERARCHY_SCREEN_WIDTH = 60;
 const HIERARCHY_SCREEN_HEIGHT = 20;
@@ -26,6 +28,7 @@ const HIERARCHY_SCHEMAS: readonly SchemaEntry[] = [
     {kind: "component", ctor: EditorAppHierarchySearch, name: "EditorAppHierarchySearch", fields: []},
     {kind: "component", ctor: EditorAppHierarchyCount, name: "EditorAppHierarchyCount", fields: []},
     {kind: "component", ctor: EditorAppHierarchyCreate, name: "EditorAppHierarchyCreate", fields: []},
+    {kind: "component", ctor: EditorAppHierarchyStartBadge, name: "EditorAppHierarchyStartBadge", fields: []},
 ];
 const HIERARCHY_PANEL_NAME = "hierarchyPanel";
 const TREE_NAME = "hierarchyTree";
@@ -50,13 +53,11 @@ export class HierarchyTestWorld {
         const world = this.world = new World({platform});
         createSystems(world, [...UI_INPUT_SYSTEMS, ...UI_SCROLL_LAYOUT_SYSTEMS, ...UI_BUTTON_SYSTEMS, ...UI_POPUP_SYSTEMS, ...UI_MODAL_SYSTEMS, ...UI_TOOLTIP_SYSTEMS, ...UI_LIST_SYSTEMS,
             ...UI_TREE_VIEW_SYSTEMS, ...UI_DRAG_DROP_SYSTEMS, ...UI_MENU_SYSTEMS, EditorAppHierarchySystem, EditorAppHierarchySelectionSystem, EditorAppHierarchyMoveSystem,
-            EditorAppHierarchyRenameSystem, EditorAppHierarchyMenuSystem, EditorAppTextPromptSystem]);
+            EditorAppHierarchyRenameSystem, EditorAppHierarchyMenuSystem, EditorAppTextPromptSystem, EditorAppChoicePromptSystem, EditorAppMenuBarSystem]);
         this.named = loadAppPanel(world, {
             panelName: HIERARCHY_PANEL_NAME,
             schemas: HIERARCHY_SCHEMAS,
-            listName: TREE_NAME,
-            rowPrefabPath: ROW_PREFAB_PATH,
-            rowPrefabDocument: hierarchyRowPrefab,
+            list: {name: TREE_NAME, rowPrefabPath: ROW_PREFAB_PATH, rowPrefabDocument: hierarchyRowPrefab},
             screenWidth: HIERARCHY_SCREEN_WIDTH,
             screenHeight: HIERARCHY_SCREEN_HEIGHT,
         });

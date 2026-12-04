@@ -2,7 +2,7 @@ import {randomBytes} from "crypto";
 import {existsSync, statSync, watch} from "fs";
 import type {FSWatcher} from "fs";
 import {copyFile, mkdir, readFile, readdir, realpath, rename, rm, stat, writeFile} from "fs/promises";
-import {homedir} from "os";
+import {homedir, userInfo} from "os";
 import {basename, dirname, isAbsolute, join, relative, resolve, sep} from "path";
 import {errorFramesOf} from "../../engine/debugging/errorStack";
 import {isProjectDataDocument, PROJECT_ENTRY_EXTENSIONS, PROJECT_MANIFEST_FILE, validateProjectManifest} from "../../engine/project/projectManifest";
@@ -33,8 +33,10 @@ import {
     PROJECT_EVENT_FILES_CHANGED,
     PROJECT_EVENT_REBUILT,
     PROJECT_GENERATE_ROUTE,
+    PROJECT_LATEST_BUILD_ROUTE,
     PROJECT_OPEN_EXTERNALLY_ROUTE,
     PROJECT_PACKAGE_ROUTE,
+    PROJECT_SHARED_ROUTE,
     PROJECT_SHOW_IN_FOLDER_ROUTE,
     PROJECT_TARGET_REPORT_ROUTE,
     PROJECT_WORKER_FILE,
@@ -44,6 +46,7 @@ import type {
     BrowsedDirectory,
     BrowseResult,
     BuildProjectResult,
+    BuiltProject,
     GenerateProjectReport,
     OpenProjectResult,
     PackageResult,
@@ -53,6 +56,21 @@ import type {
     TargetReportResult,
 } from "../project/projectServerApi";
 import type {ProjectEntry} from "../project/projectFileSystem";
+import {
+    CollabRole,
+    decodeCollabMessage,
+    MAX_COLLAB_MESSAGE_BYTES,
+    PROJECT_SESSION_ROUTE,
+    SESSION_EDITORS_EVENT,
+    SESSION_MEMBER_EVENT,
+    SESSION_MEMBER_QUERY_PARAMETER,
+    SESSION_MESSAGE_EVENT,
+} from "../project/collabProtocol";
+import type {CollabEditorsEvent} from "../project/collabProtocol";
+import {CollabRoom} from "../project/collabRoom";
+import type {CollabJoinOptions, CollabMembership, CollabSessionJoin} from "../project/collabRoom";
+import {entityTagOf, ETAG_HEADER, IF_MATCH_HEADER, projectFileVersionOf, ProjectFileConflictError, throwIfVersionDiffers, versionOfEntityTag} from "../project/projectFileVersions";
+import type {ProjectFileConflictBody, ProjectFileVersion} from "../project/projectFileVersions";
 import {ISOLATION_HEADERS, ServerSentEventChannel} from "../../hosts/desktop";
 import {folderKey, isLinkedToCheckout} from "./projectLinks";
 import {ToolchainServerClient} from "./toolchainServerClient";
@@ -88,14 +106,35 @@ export interface ProjectServerOptions {
 
 export const LOOPBACK_HOSTNAMES: readonly string[] = ["localhost", "127.0.0.1", "[::1]"];
 
+export const SharedBuilds = {
+    Allowed: "allowed",
+    Refused: "refused",
+} as const;
+
+export type SharedBuilds = typeof SharedBuilds[keyof typeof SharedBuilds];
+
+export type ProjectAccess =
+    | {readonly kind: "owner"}
+    | {readonly kind: "shared"; readonly projectId: string; readonly builds: SharedBuilds; readonly role: CollabRole};
+
+export const OWNER_ACCESS: ProjectAccess = {kind: "owner"};
+
+export const SHARED_PROJECT_ONLY = "this server shares one project with other machines; open, create, browse and pick-folder belong to the owner's editor";
+export const SHARED_BUILDS_REFUSED = "the owner shares this project without builds: your editor runs the owner's last build (the owner allows builds with jsengine edit --share-builds)";
+export const SHARED_OWNER_ROUTE = "only the owner's editor opens files on the owner's machine";
+export const GUEST_WRITES_REFUSED = "a read-only guest reads the project and follows the session but cannot change files, settings or builds; ask the owner for an editor pairing code";
+
 const HTTP_OK = 200;
 const HTTP_BAD_REQUEST = 400;
 const HTTP_FORBIDDEN = 403;
 const HTTP_NOT_FOUND = 404;
 const HTTP_METHOD_NOT_ALLOWED = 405;
 const HTTP_CONFLICT = 409;
+const HTTP_PAYLOAD_TOO_LARGE = 413;
 const HTTP_INTERNAL_ERROR = 500;
 const PROJECT_ID_BYTES = 12;
+const SESSION_MEMBER_KEY_BYTES = 16;
+const UNKNOWN_SESSION_MEMBER = "unknown collaboration session member; join the session again";
 const DIRECTORY_SIZE = 0;
 const CHANGE_DEBOUNCE_MS = 200;
 const REBUILD_DEBOUNCE_MS = 250;
@@ -110,6 +149,7 @@ const JSON_CONTENT_TYPE = "application/json; charset=utf-8";
 const SCRIPT_CONTENT_TYPE = "text/javascript; charset=utf-8";
 const BINARY_CONTENT_TYPE = "application/octet-stream";
 const NO_STORE = "no-store";
+const NO_EXTRA_HEADERS: Readonly<Record<string, string>> = {};
 const RECURSIVE = {recursive: true} as const;
 const WATCH_RECURSIVE = {recursive: true} as const;
 const WATCH_FLAT = {recursive: false} as const;
@@ -122,6 +162,14 @@ const EDITOR_SETTINGS_INDENT = 2;
 const TRAILING_LINE_BREAK = "\n";
 const PROJECT_ROOT_PATH = "";
 const SHOW_IN_FOLDER_UNAVAILABLE = "this host cannot show files in their folder; that needs the desktop app";
+const NO_SHARED_PROJECT = "this server shares no project; open one instead";
+const NOT_BUILT_YET = "this project has not been built yet; the owner's editor builds it when it opens the project";
+const SHARED_GLOBAL_ROUTES: ReadonlySet<string> = new Set(["capabilities", PROJECT_SHARED_ROUTE]);
+const BUILD_ROUTES: ReadonlySet<string> = new Set(["build", PROJECT_GENERATE_ROUTE, PROJECT_TARGET_REPORT_ROUTE, PROJECT_PACKAGE_ROUTE]);
+const OWNER_ONLY_ROUTES: ReadonlySet<string> = new Set([PROJECT_OPEN_EXTERNALLY_ROUTE, PROJECT_SHOW_IN_FOLDER_ROUTE]);
+const FILE_ROUTE = "file";
+const WRITING_ROUTES: ReadonlySet<string> = new Set(["rename", "mkdir", ...BUILD_ROUTES]);
+const FILE_READING_METHODS: ReadonlySet<string> = new Set(["GET", "HEAD"]);
 
 class HttpError extends Error {
     public constructor(public readonly status: number, message: string) {
@@ -129,20 +177,39 @@ class HttpError extends Error {
     }
 }
 
+function fileConflict(error: ProjectFileConflictError): Response {
+    const body: ProjectFileConflictBody = {error: error.message, currentVersion: error.currentVersionOrNullIfMissing};
+    return json(body, HTTP_CONFLICT);
+}
+
+function expectedVersionOf(request: Request): ProjectFileVersion | undefined {
+    const tag = request.headers.get(IF_MATCH_HEADER);
+    return tag === null ? undefined : versionOfEntityTag(tag);
+}
+
+async function currentFileVersion(absolute: string): Promise<ProjectFileVersion | null> {
+    if (!await isFile(absolute)) return null;
+    return await projectFileVersionOf(new Uint8Array(await readFile(absolute)));
+}
+
 interface OpenProject {
     readonly id: string;
     readonly folder: string;
     readonly events: ServerSentEventChannel;
+    readonly room: CollabRoom;
+    shared: boolean;
     readonly pendingChanges: Set<string>;
     readonly folderWatchers: FSWatcher[];
     readonly inputWatchers: Map<string, FSWatcher>;
     version: number;
+    latestBuild: BuiltProject | undefined;
     bundlePath: string | undefined;
     editorExtensionsPath: string | undefined;
     inputs: ReadonlySet<string>;
     generatedTexts: ReadonlyMap<string, string | undefined>;
     gameTarget: GameTarget | undefined;
     buildChain: Promise<unknown>;
+    fileChain: Promise<unknown>;
     changeTimer: ReturnType<typeof setTimeout> | undefined;
     rebuildTimer: ReturnType<typeof setTimeout> | undefined;
 }
@@ -151,8 +218,8 @@ function describeError(error: unknown): string {
     return error instanceof Error ? error.message : String(error);
 }
 
-function json(value: unknown, status = HTTP_OK): Response {
-    return new Response(JSON.stringify(value), {status, headers: {...ISOLATION_HEADERS, "Content-Type": JSON_CONTENT_TYPE, "Cache-Control": NO_STORE}});
+function json(value: unknown, status = HTTP_OK, extraHeaders: Readonly<Record<string, string>> = NO_EXTRA_HEADERS): Response {
+    return new Response(JSON.stringify(value), {status, headers: {...ISOLATION_HEADERS, "Content-Type": JSON_CONTENT_TYPE, "Cache-Control": NO_STORE, ...extraHeaders}});
 }
 
 function failure(status: number, message: string, stack?: string): Response {
@@ -252,8 +319,28 @@ function requireMethod(request: Request, ...methods: readonly string[]): void {
     if (!methods.includes(request.method)) throw new HttpError(HTTP_METHOD_NOT_ALLOWED, `${request.method} is not allowed here; use ${methods.join(" or ")}`);
 }
 
+function isWriting(request: Request, action: string): boolean {
+    if (WRITING_ROUTES.has(action)) return true;
+    if (action === FILE_ROUTE) return !FILE_READING_METHODS.has(request.method);
+    return action === PROJECT_EDITOR_SETTINGS_ROUTE && request.method === EDITOR_SETTINGS_UPDATE_METHOD;
+}
+
 function isHiddenDirectory(name: string): boolean {
     return HIDDEN_DIRECTORY_PREFIXES.some(prefix => name.startsWith(prefix));
+}
+
+function localUserNameOrNone(): string | undefined {
+    try {
+        const name = userInfo().username.trim();
+        return name.length === 0 ? undefined : name;
+    } catch {
+        return undefined;
+    }
+}
+
+interface StreamedSessionMember {
+    readonly projectId: string;
+    readonly membership: CollabMembership;
 }
 
 function browseRoots(): BrowsedDirectory[] {
@@ -270,6 +357,7 @@ function browseRoots(): BrowsedDirectory[] {
 export class ProjectServer {
     private readonly projects = new Map<string, OpenProject>();
     private readonly idsByFolder = new Map<string, string>();
+    private readonly streamedMembers = new Map<string, StreamedSessionMember>();
     private readonly repoSource: string | undefined;
     private readonly repoBuildOutput: string | undefined;
     private readonly runToolchain: ToolchainRunner;
@@ -298,20 +386,57 @@ export class ProjectServer {
         return this.projects.get(id)?.bundlePath;
     }
 
-    public async handle(request: Request): Promise<Response> {
+    public async openProject(path: string): Promise<OpenProjectResult> {
+        return await this.open(path);
+    }
+
+    public async handle(request: Request, access: ProjectAccess = OWNER_ACCESS): Promise<Response> {
         try {
-            return await this.route(request);
+            return await this.route(request, access);
         } catch (error) {
             if (error instanceof HttpError) return failure(error.status, error.message);
+            if (error instanceof ProjectFileConflictError) return fileConflict(error);
             return failure(HTTP_INTERNAL_ERROR, describeError(error), errorFramesOf(error) ?? errorFramesOf(new Error()));
         }
+    }
+
+    public isSessionPath(url: URL): boolean {
+        if (!this.handles(url)) return false;
+        const [, action, ...rest] = url.pathname.slice(PROJECT_API_PREFIX.length).split("/");
+        return action === PROJECT_SESSION_ROUTE && rest.length === 0;
+    }
+
+    public sessionJoin(request: Request, access: ProjectAccess = OWNER_ACCESS): CollabSessionJoin | Response {
+        try {
+            const url = new URL(request.url);
+            if (!this.isSessionPath(url)) throw new HttpError(HTTP_NOT_FOUND, `${url.pathname} is not a collaboration session route`);
+            const project = this.sessionProject(request, url, access);
+            return {room: project.room, options: this.joinOptions(access)};
+        } catch (error) {
+            if (error instanceof HttpError) return failure(error.status, error.message);
+            return failure(HTTP_INTERNAL_ERROR, describeError(error));
+        }
+    }
+
+    public shareProject(id: string): void {
+        const project = this.projects.get(id);
+        if (project === undefined || project.shared) return;
+        project.shared = true;
+        this.announceEditors(project);
+    }
+
+    private announceEditors(project: OpenProject): void {
+        const announced: CollabEditorsEvent = {count: project.events.subscriberCount, shared: project.shared};
+        project.events.send(SESSION_EDITORS_EVENT, announced);
     }
 
     public close(): void {
         for (const project of this.projects.values()) {
             this.stopWatching(project);
             project.events.close();
+            project.room.close();
         }
+        this.streamedMembers.clear();
         this.sourceWatcher?.close();
         this.sourceWatcher = undefined;
         this.toolchainServer?.close();
@@ -336,23 +461,68 @@ export class ProjectServer {
         return "path" in bun ? undefined : bun.unavailableReason;
     }
 
-    private allowed(request: Request, url: URL): boolean {
+    private allowed(request: Request, url: URL, access: ProjectAccess): boolean {
         const hostnames = this.options.allowedHostnames;
-        if (hostnames !== undefined && !hostnames.includes(url.hostname)) return false;
+        if (access.kind === "owner" && hostnames !== undefined && !hostnames.includes(url.hostname)) return false;
         const origin = request.headers.get("origin");
         if (origin !== null && origin !== `${url.protocol}//${url.host}`) return false;
         return request.headers.get("sec-fetch-site") !== "cross-site";
     }
 
-    private async route(request: Request): Promise<Response> {
-        const url = new URL(request.url);
+    private sharedCapabilities(builds: SharedBuilds, role: CollabRole): ProjectCapabilities {
+        const own = this.capabilities();
+        const guest = role === CollabRole.Guest;
+        const buildsAllowed = builds === SharedBuilds.Allowed && !guest;
+        const build = buildsAllowed && own.build;
+        const reason = guest ? GUEST_WRITES_REFUSED : buildsAllowed ? own.buildUnavailableReason : SHARED_BUILDS_REFUSED;
+        const base = {build, pickFolder: false, browse: false, showInFolder: false, sharedProjectOnly: true, ...(guest ? {readOnlyGuest: true} : {})};
+        return build || reason === undefined ? base : {...base, buildUnavailableReason: reason};
+    }
+
+    private refuseOutsideShare(request: Request, access: ProjectAccess, head: string, action: string | undefined): void {
+        if (access.kind === "owner") return;
+        if (action === undefined) {
+            if (!SHARED_GLOBAL_ROUTES.has(head)) throw new HttpError(HTTP_FORBIDDEN, SHARED_PROJECT_ONLY);
+            return;
+        }
+        if (decodeURIComponent(head) !== access.projectId) throw new HttpError(HTTP_FORBIDDEN, SHARED_PROJECT_ONLY);
+        if (OWNER_ONLY_ROUTES.has(action)) throw new HttpError(HTTP_FORBIDDEN, SHARED_OWNER_ROUTE);
+        if (access.role === CollabRole.Guest && isWriting(request, action)) throw new HttpError(HTTP_FORBIDDEN, GUEST_WRITES_REFUSED);
+        if (BUILD_ROUTES.has(action) && access.builds !== SharedBuilds.Allowed) throw new HttpError(HTTP_FORBIDDEN, SHARED_BUILDS_REFUSED);
+    }
+
+    private requireAllowed(request: Request, url: URL, access: ProjectAccess): void {
         if (!this.handles(url)) throw new HttpError(HTTP_NOT_FOUND, `${url.pathname} is not a project API route`);
-        if (!this.allowed(request, url)) throw new HttpError(HTTP_FORBIDDEN, "project API requests must come from the editor page itself");
-        const [head, action, ...rest] = url.pathname.slice(PROJECT_API_PREFIX.length).split("/");
-        if (action === undefined) return await this.routeGlobal(head, request, url);
+        if (!this.allowed(request, url, access)) throw new HttpError(HTTP_FORBIDDEN, "project API requests must come from the editor page itself");
+    }
+
+    private projectOf(head: string): OpenProject {
         const id = decodeURIComponent(head);
         const project = this.projects.get(id);
         if (project === undefined) throw new HttpError(HTTP_NOT_FOUND, `unknown project id ${id}; open the project again`);
+        return project;
+    }
+
+    private sessionProject(request: Request, url: URL, access: ProjectAccess): OpenProject {
+        this.requireAllowed(request, url, access);
+        const [head] = url.pathname.slice(PROJECT_API_PREFIX.length).split("/");
+        this.refuseOutsideShare(request, access, head, PROJECT_SESSION_ROUTE);
+        return this.projectOf(head);
+    }
+
+    private joinOptions(access: ProjectAccess): CollabJoinOptions {
+        if (access.kind === "shared") return {role: access.role};
+        const name = localUserNameOrNone();
+        return name === undefined ? {} : {defaultName: name};
+    }
+
+    private async route(request: Request, access: ProjectAccess): Promise<Response> {
+        const url = new URL(request.url);
+        this.requireAllowed(request, url, access);
+        const [head, action, ...rest] = url.pathname.slice(PROJECT_API_PREFIX.length).split("/");
+        this.refuseOutsideShare(request, access, head, action);
+        if (action === undefined) return await this.routeGlobal(head, request, url, access);
+        const project = this.projectOf(head);
         switch (action) {
             case "files":
                 requireMethod(request, "GET");
@@ -390,6 +560,10 @@ export class ProjectServer {
                 requireMethod(request, "GET", EDITOR_SETTINGS_UPDATE_METHOD);
                 if (request.method === "GET") return json(await this.editorSettings(project));
                 return json(await this.updateEditorSettings(project, await jsonBody(request)));
+            case PROJECT_LATEST_BUILD_ROUTE:
+                requireMethod(request, "GET");
+                if (project.latestBuild === undefined) throw new HttpError(HTTP_NOT_FOUND, NOT_BUILT_YET);
+                return json(project.latestBuild);
             case PROJECT_WORKER_FILE:
                 requireMethod(request, "GET");
                 return await this.workerBundle(project);
@@ -399,16 +573,58 @@ export class ProjectServer {
             case "events":
                 requireMethod(request, "GET");
                 return project.events.respond(request, ISOLATION_HEADERS);
+            case PROJECT_SESSION_ROUTE:
+                requireMethod(request, "GET", "POST");
+                if (request.method === "GET") return this.streamedSession(project, request, access);
+                return await this.deliverToStreamedMember(project, request, url);
             default:
                 throw new HttpError(HTTP_NOT_FOUND, `unknown project route ${action}`);
         }
     }
 
-    private async routeGlobal(route: string, request: Request, url: URL): Promise<Response> {
+    private streamedSession(project: OpenProject, request: Request, access: ProjectAccess): Response {
+        const key = randomBytes(SESSION_MEMBER_KEY_BYTES).toString("hex");
+        let membership: CollabMembership | undefined;
+        const channel = new ServerSentEventChannel({
+            onLastUnsubscribed: () => {
+                this.streamedMembers.delete(key);
+                membership?.leave();
+            },
+        });
+        const response = channel.respond(request, ISOLATION_HEADERS);
+        membership = project.room.join({
+            send: message => channel.send(SESSION_MESSAGE_EVENT, message),
+            close: () => channel.close(),
+        }, this.joinOptions(access));
+        if (channel.subscriberCount > 0) this.streamedMembers.set(key, {projectId: project.id, membership});
+        channel.send(SESSION_MEMBER_EVENT, {key});
+        return response;
+    }
+
+    private async deliverToStreamedMember(project: OpenProject, request: Request, url: URL): Promise<Response> {
+        const key = url.searchParams.get(SESSION_MEMBER_QUERY_PARAMETER);
+        const member = key === null ? undefined : this.streamedMembers.get(key);
+        if (member === undefined || member.projectId !== project.id) throw new HttpError(HTTP_NOT_FOUND, UNKNOWN_SESSION_MEMBER);
+        const text = await request.text();
+        if (text.length > MAX_COLLAB_MESSAGE_BYTES) throw new HttpError(HTTP_PAYLOAD_TOO_LARGE, `a collaboration message may hold at most ${MAX_COLLAB_MESSAGE_BYTES} bytes`);
+        member.membership.receive(decodeCollabMessage(text));
+        return json({});
+    }
+
+    private async sharedProject(access: ProjectAccess): Promise<OpenProjectResult> {
+        const project = access.kind === "shared" ? this.projects.get(access.projectId) : undefined;
+        if (project === undefined) throw new HttpError(HTTP_NOT_FOUND, NO_SHARED_PROJECT);
+        return {id: project.id, path: basename(project.folder), validation: await this.validate(project)};
+    }
+
+    private async routeGlobal(route: string, request: Request, url: URL, access: ProjectAccess): Promise<Response> {
         switch (route) {
             case "capabilities":
                 requireMethod(request, "GET");
-                return json(this.capabilities());
+                return json(access.kind === "shared" ? this.sharedCapabilities(access.builds, access.role) : this.capabilities());
+            case PROJECT_SHARED_ROUTE:
+                requireMethod(request, "GET");
+                return json(await this.sharedProject(access));
             case "pick-folder": {
                 requireMethod(request, "POST");
                 const pick = this.options.pickFolder;
@@ -436,23 +652,30 @@ export class ProjectServer {
     private async routeFile(project: OpenProject, request: Request, path: string): Promise<Response> {
         requireMethod(request, "GET", "PUT", "DELETE");
         const absolute = await this.confinedPath(project, path);
-        switch (request.method) {
-            case "GET": {
-                const info = await stat(absolute).catch(() => undefined);
-                if (info === undefined || !info.isFile()) throw new HttpError(HTTP_NOT_FOUND, `${path} is not a file in the project`);
-                return new Response(new Uint8Array(await readFile(absolute)), {
-                    headers: {...ISOLATION_HEADERS, "Content-Type": BINARY_CONTENT_TYPE, "Cache-Control": NO_STORE},
-                });
-            }
-            case "PUT":
-                await mkdir(dirname(absolute), RECURSIVE);
-                await writeFile(absolute, new Uint8Array(await request.arrayBuffer()));
-                return json({});
-            default:
-                if (!await pathExists(absolute)) throw new HttpError(HTTP_NOT_FOUND, `${path} does not exist in the project`);
-                await rm(absolute, RECURSIVE);
-                return json({});
+        if (request.method === "GET") {
+            const info = await stat(absolute).catch(() => undefined);
+            if (info === undefined || !info.isFile()) throw new HttpError(HTTP_NOT_FOUND, `${path} is not a file in the project`);
+            const contents = new Uint8Array(await readFile(absolute));
+            return new Response(contents, {
+                headers: {...ISOLATION_HEADERS, "Content-Type": BINARY_CONTENT_TYPE, "Cache-Control": NO_STORE, [ETAG_HEADER]: entityTagOf(await projectFileVersionOf(contents))},
+            });
         }
+        const contents = request.method === "PUT" ? new Uint8Array(await request.arrayBuffer()) : undefined;
+        const change = project.fileChain.then(() => this.changeFile(absolute, path, contents, expectedVersionOf(request)));
+        project.fileChain = change.catch(() => undefined);
+        return await change;
+    }
+
+    private async changeFile(absolute: string, path: string, contentsOrUndefinedToRemove: Uint8Array | undefined, expectedVersion: ProjectFileVersion | undefined): Promise<Response> {
+        if (expectedVersion !== undefined) throwIfVersionDiffers(path, await currentFileVersion(absolute), expectedVersion);
+        if (contentsOrUndefinedToRemove === undefined) {
+            if (!await pathExists(absolute)) throw new HttpError(HTTP_NOT_FOUND, `${path} does not exist in the project`);
+            await rm(absolute, RECURSIVE);
+            return json({});
+        }
+        await mkdir(dirname(absolute), RECURSIVE);
+        await writeFile(absolute, contentsOrUndefinedToRemove);
+        return json({}, HTTP_OK, {[ETAG_HEADER]: entityTagOf(await projectFileVersionOf(contentsOrUndefinedToRemove))});
     }
 
     private async renamePath(project: OpenProject, body: {readonly [key: string]: unknown}): Promise<Response> {
@@ -573,17 +796,22 @@ export class ProjectServer {
             events: new ServerSentEventChannel({
                 onFirstSubscriber: () => this.startWatching(project),
                 onLastUnsubscribed: () => this.stopWatching(project),
+                onSubscriberCountChanged: () => this.announceEditors(project),
             }),
+            room: new CollabRoom(),
+            shared: false,
             pendingChanges: new Set(),
             folderWatchers: [],
             inputWatchers: new Map(),
             version: 0,
+            latestBuild: undefined,
             bundlePath: undefined,
             editorExtensionsPath: undefined,
             inputs: new Set(),
             generatedTexts: new Map(),
             gameTarget: undefined,
             buildChain: Promise.resolve(),
+            fileChain: Promise.resolve(),
             changeTimer: undefined,
             rebuildTimer: undefined,
         };
@@ -719,7 +947,9 @@ export class ProjectServer {
         const projectRoute = `${PROJECT_API_PREFIX}${encodeURIComponent(project.id)}`;
         const version = `?v=${project.version}`;
         const editorExtensionsUrl = outcome.editorExtensionsPath === undefined ? {} : {editorExtensionsUrl: `${projectRoute}/${EDITOR_EXTENSIONS_BUNDLE_FILE}${version}`};
-        return {workerUrl: `${projectRoute}/${PROJECT_WORKER_FILE}${version}`, gameTarget, ...editorExtensionsUrl, warnings: outcome.warnings, typeDiagnostics: outcome.typeDiagnostics ?? []};
+        const built: BuiltProject = {workerUrl: `${projectRoute}/${PROJECT_WORKER_FILE}${version}`, gameTarget, ...editorExtensionsUrl, warnings: outcome.warnings, typeDiagnostics: outcome.typeDiagnostics ?? []};
+        project.latestBuild = built;
+        return built;
     }
 
     private async copyBundleIntoProject(project: OpenProject, bundlePath: string, copyPath: string): Promise<void> {

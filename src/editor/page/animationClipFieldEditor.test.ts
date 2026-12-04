@@ -2,7 +2,7 @@ import {describe, expect, test} from "../../engine/testing/harness";
 import type {SceneJsonValue} from "../../engine/scene";
 import type {EditorFieldValue} from "../editorProtocol";
 import {ANIMATION_CLIP_CHOICE_HOOK} from "../project/editorUiHooks";
-import {FIRST_CLIP_LABEL, MISSING_CLIP_SUFFIX} from "./animationClipFieldEditor";
+import {FIRST_CLIP_LABEL, MISSING_CLIP_SUFFIX} from "../model/animationClipChoices";
 import {MIXED_OPTION_VALUE, MIXED_VALUE_TEXT} from "./fieldEditorBase";
 import type {FieldEditor, FieldEditorContext, FieldEditorServices} from "./fieldEditorBase";
 import {createFieldEditor} from "./fieldEditors";

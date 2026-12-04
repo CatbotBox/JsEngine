@@ -6,7 +6,6 @@ import {FakeProjectWorldSession} from "../../model/fakeProjectWorldSession";
 import {EditorAppGameView} from "./components";
 import {EditorAppProject} from "./editorAppProject";
 import {editedProjectPathOf, EditorAppProjectWorldSystem} from "./projectWorld";
-import {NO_PROJECT_STATUS} from "./projectStatus";
 
 describe("the editor app's project parameter", () => {
     test("is the trimmed project launch parameter, empty when there is none", () => {
@@ -17,7 +16,7 @@ describe("the editor app's project parameter", () => {
 });
 
 describe("EditorAppProjectWorldSystem", () => {
-    test("without a project the console says so and no session starts", () => {
+    test("starts no session by itself and leaves the console to the start screen", () => {
         const world = new World({platform: new MemoryPlatform()});
         world.resources.insert(LaunchParameters.fromQuery(""));
         world.entityManager.createEntity("gameView", [new UiWorldView(), new EditorAppGameView()]);
@@ -25,7 +24,7 @@ describe("EditorAppProjectWorldSystem", () => {
         world.step();
         const project = world.resources.get(EditorAppProject);
         expect(project.session).toBeUndefined();
-        expect(project.console.log.entries.map(entry => [entry.level, entry.text])).toEqual([["info", NO_PROJECT_STATUS]]);
+        expect(project.console.log.entries).toEqual([]);
     });
 
     test("the Game view shows the session's frames, and the session is disposed with the system", () => {

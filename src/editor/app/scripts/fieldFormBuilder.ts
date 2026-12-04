@@ -1,0 +1,69 @@
+import type {Component, Entity, EntityCommandBuffer, World} from "@jsengine/engine/core";
+import {Children, Parent} from "@jsengine/engine/translation";
+import type {EditorFieldDescription, EditorFieldValue} from "../../editorProtocol";
+import type {EditorWorkspace} from "../../model/editorWorkspace";
+import type {FieldValueCommit} from "../../model/fieldValueEdits";
+import type {FieldForm} from "./fieldForm";
+import type {DrawerContext} from "./inspectorDrawer";
+import {drawerFor} from "./inspectorDrawers";
+import {InspectorFieldBinding} from "./inspectorFieldBinding";
+import {editorAppLookOf} from "./editorAppLook";
+import {fieldLabelParts, fieldRowLayout, NO_FIELDS_TEXT} from "./inspectorFoldoutParts";
+import {workspaceInspectorServices} from "./inspectorServices";
+import type {InspectorServices} from "./inspectorServices";
+
+export interface FieldRowsSource {
+    readonly typeName: string;
+    readonly fields: readonly EditorFieldDescription[];
+
+    valuesOf(key: string): readonly EditorFieldValue[];
+
+    commitOf(field: EditorFieldDescription): FieldValueCommit;
+}
+
+const NO_ENTITIES: readonly Entity[] = [];
+
+export class FieldFormBuilder {
+    private readonly services: InspectorServices;
+
+    public constructor(private readonly world: World, private readonly buffer: EntityCommandBuffer, private readonly workspace: EditorWorkspace, private readonly form: FieldForm) {
+        this.services = workspaceInspectorServices(workspace, buffer, form.clipNamesOf(workspace), form);
+    }
+
+    public rows(parent: Entity, name: string, source: FieldRowsSource): Entity[] {
+        if (source.fields.length === 0) return [this.child(parent, `${name}.empty`, fieldLabelParts(NO_FIELDS_TEXT, editorAppLookOf(this.world).inspector.labelColumns))];
+        return source.fields.map(field => this.row(parent, `${name}.${field.key}`, source, field));
+    }
+
+    public child(parent: Entity, name: string, components: readonly Component[]): Entity {
+        return this.buffer.createEntity(name, [new Parent(parent), ...components]);
+    }
+
+    private row(parent: Entity, name: string, source: FieldRowsSource, field: EditorFieldDescription): Entity {
+        const {workspace, form} = this;
+        const look = editorAppLookOf(this.world);
+        const row = this.child(parent, name, [fieldRowLayout(field, look)]);
+        const items = [this.child(row, `${name}.label`, fieldLabelParts(field.key, look.inspector.labelColumns))];
+        const values = source.valuesOf(field.key);
+        const context: DrawerContext = {
+            world: this.world,
+            field,
+            inspected: {entities: NO_ENTITIES, typeName: source.typeName, key: field.key},
+            rotations: form.rotations,
+            services: this.services,
+            entityName: entity => workspace.summaryOf(entity)?.name,
+            siblingValues: key => form.valuesOf(source.typeName, key),
+            spawn: (widgetName, components) => {
+                const widget = this.child(row, `${name}.${widgetName}`, components);
+                items.push(widget);
+                return widget;
+            },
+        };
+        form.bind(source.typeName, field.key, new InspectorFieldBinding(`${source.typeName}.${field.key}`, drawerFor(context, values), values, source.commitOf(field), {
+            endGesture: coalesceKey => workspace.endGesture(coalesceKey),
+            reportInvalid: message => workspace.notice("warn", message),
+        }));
+        this.buffer.addComponents(row, [new Children(...items)]);
+        return row;
+    }
+}

@@ -1,4 +1,5 @@
 import {describe, expect, test} from "../../testing/harness";
+import {FAKE_CARET_UNITS, FAKE_TEXT_METRICS, NARROW_ADVANCE, WIDE_ADVANCE} from "../../testing/fakeTextMetrics";
 import {DEFAULT_FLEX_CONTAINER, DEFAULT_FLEX_SIZE, FlexLayout} from "./flexLayout";
 import type {FlexLayoutTree} from "./flexLayout";
 import {FlexScrollCaps} from "./flexScrollCaps";
@@ -426,6 +427,25 @@ describe("flex layout", () => {
             children: [{name: "text", text: "one two", wrap: "word", leadingColumns: LEADING_COLUMNS, size: {widthMode: "fixed", width: LEADING_COLUMNS + 3}}],
         });
         expect(laidOut.rect("text").height).toBe(2);
+    });
+
+    test("installed text metrics size text and fields by their advances and wrap words by them", () => {
+        const layout = cappedLayout();
+        layout.installTextMetrics(FAKE_TEXT_METRICS);
+        const wrapped = (width: number): NodeSpec => ({name: `wrapped${width}`, text: "iiii WW iiii", wrap: "word", size: {widthMode: "fixed", width}});
+        const laidOut = layOutWith(layout, {
+            name: "root",
+            container: {align: "start"},
+            children: [
+                {name: "fit", text: "iW\nWW", leadingColumns: LEADING_COLUMNS},
+                {name: "field", field: {text: "iii", placeholder: "W"}},
+                wrapped(6),
+                wrapped(5.9),
+            ],
+        }, SCREEN_WIDTH, SCREEN_HEIGHT);
+        expect(laidOut.rect("fit")).toEqual({x: 0, y: 0, width: LEADING_COLUMNS + "WW".length * WIDE_ADVANCE, height: 2});
+        expect(laidOut.rect("field").width).toBe("iii".length * NARROW_ADVANCE + FAKE_CARET_UNITS);
+        expect([laidOut.rect("wrapped6").height, laidOut.rect("wrapped5.9").height]).toEqual([2, 3]);
     });
 
     test("text without word wrap keeps its unwrapped height when squeezed", () => {

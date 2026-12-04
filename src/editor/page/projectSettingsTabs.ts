@@ -1,14 +1,7 @@
 import type {InputEvent, InputEventSink} from "../../engine/input/inputEvent";
 import type {Key} from "../../engine/input/key";
-import {
-    PIXEL_SCALE_LIMITS,
-    PROJECT_TARGETS,
-    TARGET_DEFAULT_BACKENDS,
-    TARGET_RENDER_BACKENDS,
-    targetDrawsPixels,
-} from "../../engine/project/projectTargets";
+import {PROJECT_TARGETS, TARGET_RENDER_BACKENDS, targetDrawsPixels} from "../../engine/project/projectTargets";
 import type {ProjectTarget} from "../../engine/project/projectTargets";
-import {MAX_PLAY_CLIENTS, NO_PLAY_CLIENTS} from "../project/editorSettings";
 import {
     INPUT_MAP_ACTION_HOOK,
     INPUT_MAP_ADD_HOOK,
@@ -45,12 +38,46 @@ import {NETWORK_PLAY_FIELDS, withNetworkPlayField} from "../model/networkPlayDra
 import type {NetworkPlayDraft, NetworkPlayField} from "../model/networkPlayDraft";
 import {projectFileKind} from "../model/projectFiles";
 import {DEFAULT_TARGET_SETTING} from "../model/projectManifestEdits";
+import {backendChoices, NO_CHOICE, sortedProjectPaths, startSceneChoices} from "../model/projectSettingsChoices";
+import {
+    ADD_ACTION_TEXT,
+    BROKEN_MANIFEST_TEXT,
+    brokenInputMapText,
+    CLIENT_COUNT_FIELD,
+    CLIENT_COUNT_HINT,
+    CONDITIONS_NOTE,
+    createInputMapText,
+    ENTRY_HINT,
+    GENERATED_ENTRY_LABEL,
+    INPUT_MAP_UNBOUND_TEXT,
+    KEEP_HINT,
+    MANIFEST_DIRTY_REASON,
+    missingInputMapText,
+    MULTIPLAYER_PLAY_SECTION_TITLE,
+    NETWORK_FIELD_LABELS,
+    NETWORK_UNAVAILABLE_TEXT,
+    NO_ACTIONS_TEXT,
+    OWN_ENTRY_LABEL,
+    OWN_ENTRY_PLACEHOLDER,
+    PASS_SETTINGS_NOTE,
+    PIXEL_SCALE_HINT,
+    PIXEL_SCALE_PLACEHOLDER,
+    SCHEMAS_HINT,
+    SETTINGS_LOADING_TEXT,
+    SIMULATED_NETWORK_SECTION_TITLE,
+    SYSTEM_NAME_PLACEHOLDER,
+    SYSTEMS_EXCLUDE_HINT,
+    SYSTEMS_INCLUDE_HINT,
+    TARGET_BACKEND_HINTS,
+    TARGET_LABELS,
+    TARGETS_HINT,
+    TYPE_NAME_PLACEHOLDER,
+    UNDECLARED_TARGET_TEXT,
+} from "../model/projectSettingsTexts";
 import type {ManifestDraft, ManifestProblemArea, TargetDraft} from "../model/projectManifestEdits";
-import {DEFAULT_INPUT_MAP_PATH} from "./projectSettingsModel";
-import type {ProjectSettingsModel} from "./projectSettingsModel";
+import {DEFAULT_INPUT_MAP_PATH} from "../model/projectSettingsModel";
+import type {ProjectSettingsModel} from "../model/projectSettingsModel";
 import {datalistOf, formRow, selectOf, showProblems, StringListEditor, textInput} from "./settingsForm";
-
-export type ProjectSettingsTabName = "manifest" | "inputMap" | "render" | "network";
 
 export type UncapturedInputReason = "noEngineName" | "padWithoutStandardLayout";
 
@@ -77,36 +104,6 @@ export interface ProjectSettingsTab {
     showState(): void;
 }
 
-export const PROJECT_SETTINGS_TAB_LABELS: Readonly<Record<ProjectSettingsTabName, string>> = {manifest: "Manifest", inputMap: "Input Map", render: "Render", network: "Network"};
-export const PROJECT_SETTINGS_TABS: readonly ProjectSettingsTabName[] = ["manifest", "inputMap", "render", "network"];
-
-const TARGET_LABELS: Readonly<Record<ProjectTarget, string>> = {web: "Web", window: "Window", terminal: "Terminal"};
-const TARGET_BACKEND_HINTS: Readonly<Record<ProjectTarget, string>> = {
-    web: "The backend the web page starts with when its URL has no ?backend=.",
-    window: "The backend jsengine run and jsengine package open the desktop window with.",
-    terminal: "The terminal draws cells.",
-};
-const PIXEL_SCALE_HINT = `Device pixels per framebuffer pixel (${PIXEL_SCALE_LIMITS.min} to ${PIXEL_SCALE_LIMITS.max}); empty follows the screen's pixel ratio. ?scale= still overrides it.`;
-const PIXEL_SCALE_PLACEHOLDER = "screen's pixel ratio";
-const PASS_SETTINGS_NOTE = "Per-backend render settings (PixelRenderSettings, MeshPixelPassSettings, CellRenderSettings, ...) are resources in the scene's resources block; edit them in the Settings view.";
-const UNDECLARED_TARGET_TEXT = "Not a target of this project; tick it under Targets on the Manifest tab.";
-const LOADING_TEXT = "Loading…";
-const NO_START_SCENE_LABEL = "(none: the game starts empty)";
-const MISSING_SUFFIX = " (missing)";
-const GENERATED_ENTRY_LABEL = "Generated bootstrap (jsengine generate writes it)";
-const OWN_ENTRY_LABEL = "Own module";
-const OWN_ENTRY_PLACEHOLDER = "src/main.ts";
-const ENTRY_HINT = "Editor play and every build start from the entry. An own module exports startProject and may import the generated lists.";
-const TARGETS_HINT = "Leaving every target ticked with no render settings keeps \"targets\" out of the manifest (every target).";
-const TYPE_NAME_PLACEHOLDER = "Type name";
-const SYSTEM_NAME_PLACEHOLDER = "System class name";
-const SCHEMAS_HINT = "Component and resource types the generated schema list leaves out.";
-const SYSTEMS_INCLUDE_HINT = "Engine system classes no component brings, such as MotionSystem, that the generated system list adds.";
-const SYSTEMS_EXCLUDE_HINT = "System classes the generated system lists leave out.";
-const KEEP_HINT = "Types only named at runtime (a prefab from a computed path, a lookup by name), kept when stripping a build.";
-const INPUT_MAP_UNBOUND_TEXT = "This project binds no InputMap resource, so its code cannot resolve input actions.";
-const MANIFEST_DIRTY_REASON = "Save or revert the manifest first";
-const NO_ACTIONS_TEXT = "No actions yet. Add one, then give it keys, chords, mouse buttons or pad buttons and sticks.";
 const LISTEN_TEXT = "Listen…";
 const LISTEN_TITLE = "Press the key, chord or pad button, or push the pad stick, to bind";
 const LISTENING_TEXT = "Press a key or pad button… (click to cancel)";
@@ -123,25 +120,12 @@ const ADD_PAD_STICK_TEXT = "Add pad stick…";
 const THRESHOLD_STEP = 0.05;
 const THRESHOLD_TITLE = `How far the stick must be pushed to hold the action (${PAD_AXIS_THRESHOLD_LIMITS.min} to ${PAD_AXIS_THRESHOLD_LIMITS.max})`;
 const THRESHOLD_CLASS = "input-map-threshold";
-const NO_CHOICE = "";
 const GENERATED_FOLDER_PREFIX = "generated/";
 const MOVE_UP = -1;
 const MOVE_DOWN = 1;
 const WITH_MODIFIERS = true;
 const CAPTURE: AddEventListenerOptions = {capture: true};
 const ACTION_NAME_CLASS = "input-map-name";
-const UNSUPPORTED_SUFFIX = " (not supported)";
-const NETWORK_UNAVAILABLE_TEXT = "This editor has nowhere to keep network play settings for the project.";
-const CLIENT_COUNT_HINT = `Client sessions Play starts beside the server (${NO_PLAY_CLIENTS} to ${MAX_PLAY_CLIENTS}), each in its own Game panel; ${NO_PLAY_CLIENTS} plays single-player. During a multiplayer Play the edited world is the server and the Game view shows it.`;
-const CONDITIONS_NOTE = "Each client's link to the server, both ways: a message arrives after the one-way latency plus up to the jitter; a lost one (loss is its chance) arrives the retransmit delay later and holds back everything sent after it. Saved conditions apply to running clients at once.";
-const NETWORK_FIELD_LABELS: Readonly<Record<NetworkPlayField, string>> = {
-    clientCount: "Clients",
-    oneWayLatencyMs: "One-way latency (ms)",
-    jitterMs: "Jitter (ms)",
-    lossFraction: "Loss (0 to 1)",
-    retransmitDelayMs: "Retransmit delay (ms)",
-};
-const CLIENT_COUNT_FIELD: NetworkPlayField = "clientCount";
 const WHOLE_NUMBER_INPUT_MODE = "numeric";
 const FRACTION_INPUT_MODE = "decimal";
 
@@ -149,10 +133,6 @@ function section(document: Document, title: string): HTMLElement {
     const element = createElement(document, "section", "settings-section");
     element.append(createElement(document, "h3", "settings-section-title", title));
     return element;
-}
-
-function sortedPaths(paths: Iterable<string>, keep: (path: string) => boolean): string[] {
-    return [...paths].filter(keep).sort((a, b) => a.localeCompare(b));
 }
 
 function loadingTab(document: Document, text: string): ProjectSettingsTab {
@@ -165,7 +145,7 @@ function brokenManifestTab(document: Document, problems: readonly string[]): Pro
     const element = createElement(document, "div", "project-settings-tab");
     const list = createElement(document, "div", "settings-form-problems");
     showProblems(list, problems);
-    element.append(createElement(document, "p", "settings-form-hint", "Fix jsengine.project.json by hand (Project panel, Open in Editor), then reopen Project Settings."), list);
+    element.append(createElement(document, "p", "settings-form-hint", BROKEN_MANIFEST_TEXT), list);
     return {element, showState: () => undefined};
 }
 
@@ -189,7 +169,7 @@ function manifestDraftOf(model: ProjectSettingsModel): ManifestDraft | undefined
 export function buildManifestTab(context: ProjectSettingsTabContext): ProjectSettingsTab {
     const {document, model} = context;
     const manifest = model.manifest;
-    if (manifest === undefined) return loadingTab(document, LOADING_TEXT);
+    if (manifest === undefined) return loadingTab(document, SETTINGS_LOADING_TEXT);
     if (manifest.kind === "broken") return brokenManifestTab(document, manifest.problems);
     const draft = (): ManifestDraft => manifestDraftOf(model) ?? manifest.draft;
     const edit = (change: (current: ManifestDraft) => ManifestDraft): void => model.setManifestDraft(change(draft()));
@@ -198,7 +178,7 @@ export function buildManifestTab(context: ProjectSettingsTabContext): ProjectSet
     const general = createElement(document, "div", "settings-form-problems");
     slots.add("general", general);
     const typeNames = datalistOf(document, context.typeNames());
-    const codeFiles = datalistOf(document, sortedPaths(model.projectFiles, path => projectFileKind(path) === "code" && !path.startsWith(GENERATED_FOLDER_PREFIX)));
+    const codeFiles = datalistOf(document, sortedProjectPaths(model.projectFiles, path => projectFileKind(path) === "code" && !path.startsWith(GENERATED_FOLDER_PREFIX)));
 
     const project = section(document, "Project");
     const name = formRow(document, "Name", textInput(document, draft().name, value => edit(current => ({...current, name: value}))));
@@ -236,14 +216,8 @@ export function buildManifestTab(context: ProjectSettingsTabContext): ProjectSet
     const entry = formRow(document, "Entry", entryControl, ENTRY_HINT);
     slots.add("entry", entry.problem);
 
-    const scenes = sortedPaths(model.projectFiles, path => projectFileKind(path) === "scene");
     const currentScene = draft().startScene;
-    const sceneChoices = [
-        {value: NO_CHOICE, label: NO_START_SCENE_LABEL},
-        ...(currentScene.length > 0 && !scenes.includes(currentScene) ? [{value: currentScene, label: currentScene + MISSING_SUFFIX}] : []),
-        ...scenes.map(path => ({value: path, label: path})),
-    ];
-    const startScene = formRow(document, "Start scene", selectOf(document, sceneChoices, currentScene, value => edit(current => ({...current, startScene: value}))));
+    const startScene = formRow(document, "Start scene", selectOf(document, startSceneChoices(model.projectFiles, currentScene), currentScene, value => edit(current => ({...current, startScene: value}))));
     slots.add("startScene", startScene.problem);
 
     const targetChecks = createElement(document, "div", "settings-targets");
@@ -277,20 +251,10 @@ export function buildManifestTab(context: ProjectSettingsTabContext): ProjectSet
     return {element, showState: () => slots.show(model.manifestCheck()?.problems ?? new Map())};
 }
 
-function backendChoices(target: ProjectTarget, current: string): {value: string, label: string}[] {
-    const allowed: readonly string[] = TARGET_RENDER_BACKENDS[target];
-    const unsupported = current === DEFAULT_TARGET_SETTING || allowed.includes(current) ? [] : [{value: current, label: current + UNSUPPORTED_SUFFIX}];
-    return [
-        {value: DEFAULT_TARGET_SETTING, label: `Default (${TARGET_DEFAULT_BACKENDS[target]})`},
-        ...allowed.map(backend => ({value: backend, label: backend})),
-        ...unsupported,
-    ];
-}
-
 export function buildRenderTab(context: ProjectSettingsTabContext): ProjectSettingsTab {
     const {document, model} = context;
     const manifest = model.manifest;
-    if (manifest === undefined) return loadingTab(document, LOADING_TEXT);
+    if (manifest === undefined) return loadingTab(document, SETTINGS_LOADING_TEXT);
     if (manifest.kind === "broken") return brokenManifestTab(document, manifest.problems);
     const element = createElement(document, "div", "project-settings-tab");
     const slots = new ProblemSlots();
@@ -326,13 +290,13 @@ export function buildRenderTab(context: ProjectSettingsTabContext): ProjectSetti
 
 export function buildNetworkTab(context: ProjectSettingsTabContext): ProjectSettingsTab {
     const {document, model} = context;
-    if (model.manifest === undefined) return loadingTab(document, LOADING_TEXT);
+    if (model.manifest === undefined) return loadingTab(document, SETTINGS_LOADING_TEXT);
     const network = model.network;
     if (network.kind === "unavailable") return loadingTab(document, NETWORK_UNAVAILABLE_TEXT);
     const draft = (): NetworkPlayDraft => model.network.kind === "loaded" ? model.network.draft : network.draft;
     const element = createElement(document, "div", "project-settings-tab");
-    const play = section(document, "Multiplayer Play");
-    const conditions = section(document, "Simulated network");
+    const play = section(document, MULTIPLAYER_PLAY_SECTION_TITLE);
+    const conditions = section(document, SIMULATED_NETWORK_SECTION_TITLE);
     const problemSlots = new Map<NetworkPlayField, HTMLElement>();
     for (const field of NETWORK_PLAY_FIELDS) {
         const clientCount = field === CLIENT_COUNT_FIELD;
@@ -476,18 +440,18 @@ function inputMapMessage(document: Document, text: string, action?: HTMLElement)
 export function buildInputMapTab(context: ProjectSettingsTabContext, keyListener: BindingListener): ProjectSettingsTab {
     const {document, model} = context;
     const inputMap = model.inputMap;
-    if (model.manifest === undefined) return loadingTab(document, LOADING_TEXT);
+    if (model.manifest === undefined) return loadingTab(document, SETTINGS_LOADING_TEXT);
     if (inputMap.kind === "unbound" || inputMap.kind === "missing") {
         const path = inputMap.kind === "missing" ? inputMap.path : DEFAULT_INPUT_MAP_PATH;
-        const text = inputMap.kind === "missing" ? `The manifest binds the input map to ${path}, which does not exist.` : INPUT_MAP_UNBOUND_TEXT;
-        const create = createButton(document, {className: "primary", text: `Create ${path}`, title: `Write an empty input map to ${path}${inputMap.kind === "unbound" ? " and bind it under \"resources\"" : ""}`, onClick: () => void model.createInputMap()});
+        const text = inputMap.kind === "missing" ? missingInputMapText(path) : INPUT_MAP_UNBOUND_TEXT;
+        const create = createButton(document, {className: "primary", text: createInputMapText(path), title: `Write an empty input map to ${path}${inputMap.kind === "unbound" ? " and bind it under \"resources\"" : ""}`, onClick: () => void model.createInputMap()});
         create.setAttribute(INPUT_MAP_CREATE_HOOK, path);
         create.disabled = model.manifestDirty;
         if (model.manifestDirty) create.title = MANIFEST_DIRTY_REASON;
         return inputMapMessage(document, text, create);
     }
     if (inputMap.kind === "broken") {
-        const tab = inputMapMessage(document, `${inputMap.path} cannot be edited here; fix it by hand:`);
+        const tab = inputMapMessage(document, brokenInputMapText(inputMap.path));
         const problems = createElement(document, "div", "settings-form-problems");
         showProblems(problems, inputMap.problems);
         tab.element.append(problems);
@@ -506,7 +470,7 @@ export function buildInputMapTab(context: ProjectSettingsTabContext, keyListener
     path.setAttribute(INPUT_MAP_PATH_HOOK, inputMap.path);
     header.append(
         path,
-        createButton(document, {className: "", text: "Add Action", title: "Add an action to the input map", onClick: () => {
+        createButton(document, {className: "", text: ADD_ACTION_TEXT, title: "Add an action to the input map", onClick: () => {
             structural(current => withNewAction(current), draft().actions.length);
         }}),
     );

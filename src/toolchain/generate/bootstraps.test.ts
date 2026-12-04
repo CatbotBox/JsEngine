@@ -5,6 +5,7 @@ import {describe, expect, test} from "../../engine/testing/harness";
 import {PROJECT_MANIFEST_FILE} from "../../engine/project/projectManifest";
 import {DEFAULT_GAME_SERVER_PORT} from "../../engine/project/projectTargets";
 import {RENDER_BACKEND_KINDS} from "../../engine/rendering/renderBackend";
+import type {RenderBackendKind} from "../../engine/rendering/renderBackend";
 import {DATA_ASSET_FORMAT, DATA_ASSET_VERSION} from "../../engine/scene/dataAssetDocument";
 import {SCENE_DOCUMENT_FORMAT, SCENE_DOCUMENT_VERSION} from "../../engine/scene/sceneDocument";
 import {editorWorkerMainFile, GENERATED_GAME_FILE, SERVER_MAIN_FILE, TERMINAL_MAIN_FILE, WEB_PAGE_BOOTSTRAP_FILE, webPageMainFile, webWorkerMainFile} from "../projectLayout";
@@ -242,6 +243,11 @@ describe("mains generator host features", () => {
     const SAVE_DATA_INSTALLER = "installSaveData";
     const CODE_NAMING_SAVE_DATA = `import {SaveData} from "@jsengine/engine/saveData";\nexport const SAVE_RESOURCE = SaveData;\n`;
     const GHOST_PREFAB_FILE = "prefabs/ship.prefab.json";
+    const DEVICE_PIXEL_RATIO_INSTALLER = "installDevicePixelRatio";
+    const CODE_NAMING_DEVICE_PIXEL_RATIO = `import {DevicePixelRatio} from "@jsengine/engine/rendering";
+export const DENSITY_RESOURCE = DevicePixelRatio;
+`;
+    const DEVICE_PIXEL_DISPLAYS: Readonly<Partial<Record<RenderBackendKind, string>>> = {pixels: "pixelCanvasDisplayAtDevicePixels", gpu: "gpuCanvasDisplayAtDevicePixels"};
     const HOST_COMMANDS_INSTALLER = "installPageHostCommands";
     const HOST_COMMANDS_IMPORT = `import {${HOST_COMMANDS_INSTALLER}} from "@jsengine/hosts/web/worker/hostCommands";`;
     const HOST_COMMANDS_INSTALL = `    ${HOST_COMMANDS_INSTALLER}(world, page);`;
@@ -363,7 +369,7 @@ describe("mains generator host features", () => {
         expectNetworkClientInstalled(generateFixture(MAINS_GENERATOR, {name: "Ghosted"}, OUTSIDE_REPO_FIXTURE_PREFIX, {[GHOST_PREFAB_FILE]: prefabNaming("LocalPosition", "Ghost")}).output);
     });
 
-    test("a project whose code names LaunchParameters installs them from the page query after the backend in every worker main, and nowhere else", () => {
+    test("a project whose code names LaunchParameters installs them after the backend from the page query in every worker main and from the command line in the terminal main, and nowhere else", () => {
         const {output} = generateFixture(MAINS_GENERATOR, {name: "Launched"}, OUTSIDE_REPO_FIXTURE_PREFIX, {[CODE_FILE]: CODE_NAMING_LAUNCH_PARAMETERS});
         const workerFiles = RENDER_BACKEND_KINDS.flatMap(kind => [webWorkerMainFile(kind), editorWorkerMainFile(kind)]);
         for (const file of workerFiles) {
@@ -372,7 +378,11 @@ describe("mains generator host features", () => {
             const installer = lines.findIndex(line => /^ {4}install(Cells|Pixels|Gpu)Backend\(/.test(line));
             expect(lines[installer + 1]).toBe(`    ${LAUNCH_PARAMETERS_INSTALLER}(world, page);`);
         }
-        expect(output.sources.filter(source => !workerFiles.includes(source.file) && source.source.includes(LAUNCH_PARAMETERS_INSTALLER)).map(source => source.file)).toEqual([]);
+        const terminal = linesOf(output, TERMINAL_MAIN_FILE);
+        expectLine(terminal, `import {${LAUNCH_PARAMETERS_INSTALLER}} from "@jsengine/hosts/terminal/launchParameters";`);
+        expect(terminal[terminal.indexOf(`    installCellsBackend(world, presenter, generatedCellsPasses);`) + 1]).toBe(`    ${LAUNCH_PARAMETERS_INSTALLER}(world);`);
+        const installingFiles = [...workerFiles, TERMINAL_MAIN_FILE];
+        expect(output.sources.filter(source => !installingFiles.includes(source.file) && source.source.includes(LAUNCH_PARAMETERS_INSTALLER)).map(source => source.file)).toEqual([]);
     });
 
     test("a project whose code names SaveData awaits its store with the game's name before starting, in every game main but no editor main", () => {
@@ -391,6 +401,19 @@ describe("mains generator host features", () => {
         const editorFiles = RENDER_BACKEND_KINDS.map(editorWorkerMainFile);
         expect(output.sources.filter(source => editorFiles.includes(source.file) && source.source.includes(SAVE_DATA_INSTALLER)).map(source => source.file)).toEqual([]);
         expect(RENDER_BACKEND_KINDS.some(kind => sourceOf(output, webPageMainFile(kind)).includes(SAVE_DATA_INSTALLER))).toBe(false);
+    });
+
+    test("a project whose code names DevicePixelRatio shows pixels and gpu at one device pixel per framebuffer pixel and installs the ratio in every game worker, but no editor worker", () => {
+        const {output} = generateFixture(MAINS_GENERATOR, {name: "Dense", targets: {web: {pixelScale: 3}}}, OUTSIDE_REPO_FIXTURE_PREFIX, {[CODE_FILE]: CODE_NAMING_DEVICE_PIXEL_RATIO});
+        for (const kind of RENDER_BACKEND_KINDS) {
+            const page = sourceOf(output, webPageMainFile(kind)), display = DEVICE_PIXEL_DISPLAYS[kind];
+            expect(page.includes(display === undefined ? "AtDevicePixels" : `, ${display}`)).toBe(display !== undefined);
+            const lines = linesOf(output, webWorkerMainFile(kind));
+            expectLine(lines, `import {${DEVICE_PIXEL_RATIO_INSTALLER}} from "@jsengine/hosts/web/worker/devicePixelRatio";`);
+            expect(lines.indexOf(`    ${DEVICE_PIXEL_RATIO_INSTALLER}(world, page);`) > lines.findIndex(line => /^ {4}install(Cells|Pixels|Gpu)Backend\(/.test(line))).toBe(true);
+            expect(sourceOf(output, editorWorkerMainFile(kind)).includes(DEVICE_PIXEL_RATIO_INSTALLER)).toBe(false);
+        }
+        expect(sourceOf(output, TERMINAL_MAIN_FILE).includes(DEVICE_PIXEL_RATIO_INSTALLER)).toBe(false);
     });
 
     test("a project that never names SaveData gets no save data installer", () => {

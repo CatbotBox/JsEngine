@@ -1,7 +1,7 @@
 import {Component, NULL_ENTITY} from "@jsengine/engine/core";
 import type {Entity} from "@jsengine/engine/core";
 
-const GALLERY_CATEGORY = "Gallery";
+export const GALLERY_CATEGORY = "Gallery";
 const DEFAULT_PANEL_MINIMUM_WIDTH = 10;
 const DEFAULT_PANEL_MINIMUM_HEIGHT = 3;
 
@@ -72,4 +72,18 @@ export class GalleryPanel extends Component {
 
 export class GalleryConsole extends Component {
     public static readonly category = GALLERY_CATEGORY;
+}
+
+export class GalleryGrid extends Component {
+    public static readonly category = GALLERY_CATEGORY;
+}
+
+export class GalleryLines extends Component {
+    public static readonly category = GALLERY_CATEGORY;
+}
+
+export class GalleryTextArea extends Component {
+    public static readonly category = GALLERY_CATEGORY;
+
+    public status: Entity = NULL_ENTITY;
 }

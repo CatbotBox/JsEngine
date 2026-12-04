@@ -5,50 +5,37 @@ import {SETTINGS_ACTION_HOOK, SETTINGS_RESOURCE_HOOK} from "../project/editorUiH
 import type {SettingsAction} from "../project/editorUiHooks";
 import {showChoicePopup} from "./choicePopup";
 import type {Choice} from "./choicePopup";
-import {isHiddenResource} from "../model/componentVisibility";
 import {createButton, createElement, isFocusWithin} from "./dom";
-import {CoalescedRefresh, ENTITY_LIST_POLL_INTERVAL_MS, SELECTED_ENTITY_PLAY_POLL_INTERVAL_MS} from "../model/editorRefresh";
+import {CoalescedRefresh} from "../model/editorRefresh";
 import type {EditorWorkspace} from "../model/editorWorkspace";
 import {fieldLabelElement} from "./fieldEditorBase";
 import type {FieldEditor, FieldEditorServices} from "./fieldEditorBase";
 import {workspaceFieldServices} from "./fieldEditorServices";
 import {createFieldEditor} from "./fieldEditors";
 import type {RotationEulerCache} from "../model/rotationEulerCache";
-import type {UndoStack} from "../model/undoStack";
+import {
+    ADD_RESOURCE_SEARCH_PLACEHOLDER,
+    ADD_RESOURCE_TEXT,
+    NO_ADDABLE_RESOURCES_TEXT,
+    NO_RESOURCES_TEXT,
+    REFRESH_SETTINGS_TEXT,
+    REFRESH_SETTINGS_TITLE,
+    REMOVE_RESOURCE_TEXT,
+    resourceLookOf,
+    settingsPollIntervalMs,
+    settingsToolbarLookOf,
+} from "../model/settingsLooks";
+import {SettingsResources} from "../model/settingsResources";
 
-const NO_RESOURCES_TEXT = "The world holds no registered resource.";
-const SCENE_BADGE_TEXT = "scene";
-const DATA_ASSET_BADGE_TEXT = "data asset";
-const LIVE_TEXT = "live";
-const SCENE_BADGE_TITLE = "Saved with the active scene";
-const DATA_ASSET_BADGE_TITLE = "Edits are written to its data asset file";
-const LIVE_BADGE_TITLE = "Changes apply to the running game and are discarded when it stops";
-const EDITING_NOTE = "Resources are saved with the active scene; those loaded from a data asset are written to that file as you edit.";
-const PLAYING_NOTE = "Resources are live: changes apply to the running game and are discarded when it stops.";
 const NO_FIELDS_TEXT = "No fields";
-const ADD_TEXT = "Add Resource";
-const ADD_TITLE = "Add a registered resource to the world, saved with the active scene";
-const ADD_WHILE_PLAYING_TITLE = "Stop the game to add a resource";
-const ADD_SEARCH_PLACEHOLDER = "Search resources";
-const NO_ADDABLE_RESOURCES_TEXT = "Every registered resource is already in the world";
-const REMOVE_TEXT = "Remove";
-const REMOVE_WHILE_PLAYING_TITLE = "Stop the game to remove a resource";
 const LIVE_CLASS = "live";
 const NO_ENTITIES: readonly Entity[] = [];
 
 type IntervalHandle = ReturnType<typeof setInterval>;
 
-function isEditing(mode: EditorMode): boolean {
-    return mode === "edit";
-}
-
 function settingsActionButton(button: HTMLButtonElement, action: SettingsAction): HTMLButtonElement {
     button.setAttribute(SETTINGS_ACTION_HOOK, action);
     return button;
-}
-
-function byName(a: string, b: string): number {
-    return a.localeCompare(b);
 }
 
 class ResourceView {
@@ -69,7 +56,7 @@ class ResourceView {
         this.badge = createElement(document, "span", "component-badge");
         this.removeButton = settingsActionButton(createButton(document, {
             className: "settings-resource-remove",
-            text: REMOVE_TEXT,
+            text: REMOVE_RESOURCE_TEXT,
             title: `Remove ${typeName} from the world`,
             onClick: () => void settings.removeResource(typeName),
         }), "remove");
@@ -102,8 +89,6 @@ class ResourceView {
 
     public show(details: EditorResourceDetails, mode: EditorMode): void {
         this.dataAssetPath = details.dataAssetPath;
-        this.source.textContent = details.dataAssetPath ?? "";
-        this.source.title = details.dataAssetPath === null ? "" : `Loaded from the data asset ${details.dataAssetPath}`;
         this.showMode(mode);
         for (const [key, editor] of this.editors) {
             const value = details.fields[key];
@@ -112,16 +97,14 @@ class ResourceView {
     }
 
     public showMode(mode: EditorMode): void {
-        const editing = isEditing(mode);
-        const fromDataAsset = this.dataAssetPath !== null;
-        const typeName = this.description.typeName;
-        this.badge.textContent = !editing ? LIVE_TEXT : fromDataAsset ? DATA_ASSET_BADGE_TEXT : SCENE_BADGE_TEXT;
-        this.badge.title = !editing ? LIVE_BADGE_TITLE : fromDataAsset ? DATA_ASSET_BADGE_TITLE : SCENE_BADGE_TITLE;
-        this.badge.classList.toggle(LIVE_CLASS, !editing);
-        this.removeButton.disabled = !editing || fromDataAsset;
-        this.removeButton.title = !editing ? REMOVE_WHILE_PLAYING_TITLE
-            : fromDataAsset ? `${typeName} comes from the data asset ${this.dataAssetPath}; take it out of the project manifest's resources to remove it`
-            : `Remove ${typeName} from the world`;
+        const look = resourceLookOf(this.description.typeName, this.dataAssetPath, mode);
+        this.source.textContent = look.source;
+        this.source.title = look.sourceTitle;
+        this.badge.textContent = look.badge;
+        this.badge.title = look.badgeTitle;
+        this.badge.classList.toggle(LIVE_CLASS, look.live);
+        this.removeButton.disabled = !look.removable;
+        this.removeButton.title = look.removeTitle;
     }
 
     public showEntityChoices(): void {
@@ -132,6 +115,7 @@ class ResourceView {
 export class SettingsView {
     public readonly document: Document;
     public readonly fieldServices: FieldEditorServices;
+    private readonly resources: SettingsResources;
     private readonly note: HTMLElement;
     private readonly addButton: HTMLButtonElement;
     private readonly resourceList: HTMLElement;
@@ -140,20 +124,17 @@ export class SettingsView {
     private resourceViews = new Map<string, ResourceView>();
     private visible = false;
     private timer: IntervalHandle | undefined;
-    private shownMode: EditorMode | undefined;
-    private shownHistory: UndoStack | undefined;
-    private shownHistoryDepth = 0;
-    private editGeneration = 0;
     private schemasStale = false;
 
     public constructor(container: HTMLElement, private readonly workspace: EditorWorkspace, rotations: RotationEulerCache) {
         const document = container.ownerDocument;
         this.document = document;
+        this.resources = new SettingsResources(workspace);
         this.fieldServices = workspaceFieldServices(workspace, rotations);
         const toolbar = createElement(document, "div", "settings-toolbar");
         this.note = createElement(document, "span", "settings-note");
-        this.addButton = settingsActionButton(createButton(document, {className: "", text: ADD_TEXT, title: ADD_TITLE, onClick: () => this.chooseResourceToAdd()}), "add");
-        const refreshButton = settingsActionButton(createButton(document, {className: "", text: "Refresh", title: "Read the resources again", onClick: () => this.refresher.trigger()}), "refresh");
+        this.addButton = settingsActionButton(createButton(document, {className: "", text: ADD_RESOURCE_TEXT, title: "", onClick: () => this.chooseResourceToAdd()}), "add");
+        const refreshButton = settingsActionButton(createButton(document, {className: "", text: REFRESH_SETTINGS_TEXT, title: REFRESH_SETTINGS_TITLE, onClick: () => this.refresher.trigger()}), "refresh");
         toolbar.append(this.note, this.addButton, refreshButton);
         const body = createElement(document, "div", "settings-body");
         const resources = createElement(document, "section", "settings-resources");
@@ -185,88 +166,52 @@ export class SettingsView {
     }
 
     public setResourceField(typeName: string, key: string, value: SceneJsonValue, coalesceKey: string | undefined): Promise<SetFieldResult | undefined> {
-        this.editGeneration++;
-        return this.workspace.setResourceField(typeName, key, value, coalesceKey);
+        return this.resources.setField(typeName, key, value, coalesceKey);
     }
 
     public async removeResource(typeName: string): Promise<void> {
-        this.editGeneration++;
-        if (await this.workspace.removeResource(typeName)) this.refresher.trigger();
+        if (await this.resources.remove(typeName)) this.refresher.trigger();
     }
 
     private async addResource(typeName: string): Promise<void> {
-        this.editGeneration++;
-        if (await this.workspace.addResource(typeName)) this.refresher.trigger();
+        if (await this.resources.add(typeName)) this.refresher.trigger();
     }
 
     private chooseResourceToAdd(): void {
-        const workspace = this.workspace;
         showChoicePopup(this.document, this.addButton, {
-            ariaLabel: ADD_TEXT,
-            searchPlaceholder: ADD_SEARCH_PLACEHOLDER,
+            ariaLabel: ADD_RESOURCE_TEXT,
+            searchPlaceholder: ADD_RESOURCE_SEARCH_PLACEHOLDER,
             emptyText: NO_ADDABLE_RESOURCES_TEXT,
-            loadChoices: async () => {
-                const listed = await workspace.request({op: "listSettings"});
-                const present = new Set(listed.resources.map(resource => resource.typeName));
-                return [...workspace.resourceSchemas.values()]
-                    .filter(schema => !isHiddenResource(schema) && !present.has(schema.typeName))
-                    .map(schema => schema.typeName)
-                    .sort(byName)
-                    .map((typeName): Choice<string> => ({label: typeName, value: typeName, key: typeName}));
-            },
+            loadChoices: async () => (await this.resources.addableTypeNames()).map((typeName): Choice<string> => ({label: typeName, value: typeName, key: typeName})),
             choose: typeName => void this.addResource(typeName),
         });
     }
 
     private stateChanged(): void {
-        const workspace = this.workspace;
-        const history = workspace.undo;
-        if (history !== this.shownHistory || history.depth !== this.shownHistoryDepth) {
-            this.shownHistory = history;
-            this.shownHistoryDepth = history.depth;
-            this.refresher.trigger();
+        const change = this.resources.followState();
+        if (change.modeChanged) {
+            const mode = this.workspace.mode;
+            const look = settingsToolbarLookOf(mode);
+            this.note.textContent = look.note;
+            this.addButton.disabled = !look.addEnabled;
+            this.addButton.title = look.addTitle;
+            for (const view of this.resourceViews.values()) view.showMode(mode);
+            this.restartPolling();
         }
-        const mode = workspace.mode;
-        if (mode === this.shownMode) return;
-        this.shownMode = mode;
-        const editing = isEditing(mode);
-        this.note.textContent = editing ? EDITING_NOTE : PLAYING_NOTE;
-        this.addButton.disabled = !editing;
-        this.addButton.title = editing ? ADD_TITLE : ADD_WHILE_PLAYING_TITLE;
-        for (const view of this.resourceViews.values()) view.showMode(mode);
-        this.restartPolling();
-        this.refresher.trigger();
+        if (change.refresh) this.refresher.trigger();
     }
 
     private restartPolling(): void {
         if (this.timer !== undefined) clearInterval(this.timer);
         this.timer = undefined;
         if (!this.visible) return;
-        const intervalMs = isEditing(this.workspace.mode) ? ENTITY_LIST_POLL_INTERVAL_MS : SELECTED_ENTITY_PLAY_POLL_INTERVAL_MS;
-        this.timer = setInterval(() => this.refresher.trigger(), intervalMs);
+        this.timer = setInterval(() => this.refresher.trigger(), settingsPollIntervalMs(this.workspace.mode));
     }
 
     private async refresh(): Promise<void> {
-        const workspace = this.workspace;
-        if (!this.visible || workspace.closed) return;
-        const generation = this.editGeneration;
-        try {
-            const listed = await workspace.request({op: "listSettings"});
-            const shown = listed.resources.filter(resource => !isHiddenResource(workspace.resourceSchemas.get(resource.typeName)));
-            const details = await Promise.all(shown.map(resource => this.resourceDetails(resource.typeName)));
-            if (generation !== this.editGeneration) return;
-            this.showResources(details.filter((entry): entry is EditorResourceDetails => entry !== undefined));
-        } catch (error) {
-            workspace.reportError(error);
-        }
-    }
-
-    private async resourceDetails(typeName: string): Promise<EditorResourceDetails | undefined> {
-        try {
-            return await this.workspace.request({op: "getResource", typeName});
-        } catch {
-            return undefined;
-        }
+        if (!this.visible) return;
+        const details = await this.resources.read();
+        if (details !== undefined) this.showResources(details);
     }
 
     private showResources(details: readonly EditorResourceDetails[]): void {

@@ -1,9 +1,12 @@
 import {describe, expect, test} from "@jsengine/engine/testing";
 import type {Entity} from "@jsengine/engine/core";
+import {TextColor} from "@jsengine/engine/rendering";
 import type {EditorEntitySummary} from "../../editorProtocol";
+import type {CollabMember} from "../../project/collabProtocol";
 import type {EditorWorkspace} from "../../model/editorWorkspace";
 import type {SceneEntry} from "../../model/sceneTabs";
 import {EditorAppHierarchyTree, isEntityKey} from "./hierarchyTree";
+import {START_SCENE_SUFFIX} from "./hierarchyTreeShape";
 
 const VIEW = 99 as Entity;
 const MAIN_ID = 1;
@@ -16,6 +19,9 @@ const LEVEL_PATH = "scenes/level.scene.json";
 const MAIN_ENTRY_KEY = 0;
 const LEVEL_ENTRY_KEY = 1;
 const FIRST_SIBLING = 0;
+const NO_START_SUFFIX = "";
+const HAT_RECORD = 2;
+const BEN_COLOR = 0xF76B15;
 
 interface FakeScenes {
     entities: readonly EditorEntitySummary[];
@@ -24,7 +30,7 @@ interface FakeScenes {
 }
 
 function summary(entity: Entity, name: string | null, parent: Entity | null, sceneId: number, componentTypeNames: readonly string[] = []): EditorEntitySummary {
-    return {entity, name, enabled: true, parent, siblingIndex: FIRST_SIBLING, prefabSourcePath: null, componentTypeNames, sceneId};
+    return {entity, recordId: null, name, enabled: true, parent, siblingIndex: FIRST_SIBLING, prefabSourcePath: null, componentTypeNames, sceneId};
 }
 
 function workspaceOf(scenes: FakeScenes): EditorWorkspace {
@@ -53,7 +59,7 @@ function labelsUnder(tree: EditorAppHierarchyTree, keys: readonly (string | numb
 describe("EditorAppHierarchyTree (the Hierarchy panel's tree over the workspace)", () => {
     test("roots are the loaded scenes with their dirty marks and start badge, holding each scene's entity tree", () => {
         const tree = new EditorAppHierarchyTree();
-        tree.show(workspaceOf(fixture()));
+        tree.show(workspaceOf(fixture()), START_SCENE_SUFFIX);
         expect(labelsUnder(tree, tree.rootsOf())).toEqual(["main * (start)", "-hero", "--hat", "level", `-Entity ${DOOR}`]);
         expect(tree.rootsOf().every(key => !isEntityKey(key))).toBe(true);
         expect([tree.summaryOf(HAT)?.parent, tree.groupOf(tree.rootsOf()[1])?.sceneId]).toEqual([HERO, LEVEL_ID]);
@@ -63,22 +69,32 @@ describe("EditorAppHierarchyTree (the Hierarchy panel's tree over the workspace)
         const tree = new EditorAppHierarchyTree();
         const scenes = fixture();
         const workspace = workspaceOf(scenes);
-        tree.show(workspace);
+        tree.show(workspace, START_SCENE_SUFFIX);
         const shown = tree.versionOf();
         scenes.entities = scenes.entities.map(entry => ({...entry}));
-        tree.show(workspace);
+        tree.show(workspace, START_SCENE_SUFFIX);
         expect(tree.versionOf()).toBe(shown);
         scenes.entities = scenes.entities.map(entry => entry.entity === HAT ? {...entry, name: "cap"} : entry);
-        tree.show(workspace);
+        tree.show(workspace, START_SCENE_SUFFIX);
         expect([tree.versionOf(), tree.labelOf(VIEW, HAT)]).toEqual([shown + 1, "cap"]);
         scenes.entries[1].loaded = false;
-        tree.show(workspace);
+        tree.show(workspace, START_SCENE_SUFFIX);
         expect([tree.versionOf(), tree.labelOf(VIEW, tree.rootsOf()[1]), tree.childrenOf(VIEW, tree.rootsOf()[1])]).toEqual([shown + 2, "level (not loaded)", []]);
+    });
+
+    test("without a start suffix the start scene's row is its plain label, and switching the suffix relabels it", () => {
+        const tree = new EditorAppHierarchyTree();
+        const workspace = workspaceOf(fixture());
+        tree.show(workspace, NO_START_SUFFIX);
+        const shown = tree.versionOf();
+        expect(tree.labelOf(VIEW, tree.rootsOf()[0])).toBe("main *");
+        tree.show(workspace, START_SCENE_SUFFIX);
+        expect([tree.versionOf(), tree.labelOf(VIEW, tree.rootsOf()[0])]).toEqual([shown + 1, "main * (start)"]);
     });
 
     test("search matches entity labels and t: component filters through the shared hierarchy search, never scene rows", () => {
         const tree = new EditorAppHierarchyTree();
-        tree.show(workspaceOf(fixture()));
+        tree.show(workspaceOf(fixture()), START_SCENE_SUFFIX);
         expect([HERO, HAT, DOOR].filter(entity => tree.matches(VIEW, entity, "ha"))).toEqual([HAT]);
         expect([HERO, HAT, DOOR].filter(entity => tree.matches(VIEW, entity, "t:spr"))).toEqual([HAT]);
         expect([HERO, HAT, DOOR].filter(entity => tree.matches(VIEW, entity, `entity ${DOOR}`))).toEqual([DOOR]);
@@ -90,5 +106,24 @@ describe("EditorAppHierarchyTree (the Hierarchy panel's tree over the workspace)
         expect(tree.sourcesTreeOf(VIEW)).toBe(false);
         tree.views = new Set([VIEW]);
         expect(tree.sourcesTreeOf(VIEW)).toBe(true);
+    });
+
+    test("rows another collaborator selected carry that collaborator's initial over their colour", () => {
+        const tree = new EditorAppHierarchyTree();
+        const scenes = fixture();
+        scenes.entities = scenes.entities.map(entry => ({...entry, recordId: entry.entity === HAT ? HAT_RECORD : null}));
+        let members: readonly CollabMember[] = [];
+        const collaboration = {
+            get members() { return members; },
+            selectorsOf: (path: string, recordId: number) => members.filter(member => member.selection.some(ref => ref.path === path && ref.recordId === recordId)),
+        };
+        (scenes as {worldScenes: unknown}).worldScenes = {scenes: [{id: MAIN_ID, path: MAIN_PATH}], activeSceneId: MAIN_ID};
+        const workspace = Object.assign(workspaceOf(scenes), {collaboration});
+        tree.show(workspace, START_SCENE_SUFFIX);
+        const shown = tree.versionOf();
+        expect(tree.badgeOf(VIEW, HAT)).toBeUndefined();
+        members = [{id: 2, name: "ben", color: BEN_COLOR, role: "editor", activeScene: MAIN_PATH, selection: [{path: MAIN_PATH, recordId: HAT_RECORD}]}];
+        tree.show(workspace, START_SCENE_SUFFIX);
+        expect([tree.versionOf(), tree.badgeOf(VIEW, HAT)?.text, tree.badgeOf(VIEW, HAT)?.background, tree.badgeOf(VIEW, HERO)]).toEqual([shown + 1, "B", TextColor.packedRgb(BEN_COLOR), undefined]);
     });
 });

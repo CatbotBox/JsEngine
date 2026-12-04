@@ -1,0 +1,173 @@
+import {afterEach, beforeEach, describe, expect, MemoryPlatform, test} from "@jsengine/engine/testing";
+import {Key} from "@jsengine/engine/input";
+import {insertRenderBackendMarker} from "@jsengine/engine/rendering";
+import type {RenderBackendKind} from "@jsengine/engine/rendering";
+import {UI_LIST_SYSTEMS, UI_PICKER_SYSTEMS, UI_TABS_SYSTEMS, UI_TOGGLE_SYSTEMS, UiLayout, UiRect, UiSize, UiTabs, UiText, UiTextField} from "@jsengine/engine/ui";
+import {inputMapText} from "../../model/inputMapDraft";
+import {MemoryProjectTree} from "../../model/memoryProjectTree";
+import type {ProjectServerServices} from "../../model/projectServerServices";
+import {CLIENT_COUNT_HINT, NETWORK_UNAVAILABLE_TEXT, PROJECT_SETTINGS_TABS, UNSAVED_TEXT} from "../../model/projectSettingsTexts";
+import type {ProjectSettingsTabName} from "../../model/projectSettingsTexts";
+import {DEFAULT_NETWORK_PLAY_SETTINGS} from "../../project/editorSettings";
+import type {EditorSettings} from "../../project/editorSettings";
+import {CachedNetworkPlaySettings, serverNetworkPlaySettings} from "../../project/networkPlaySettings";
+import {EditorAppChoicePromptSystem} from "./choicePrompt";
+import {DialogTestWorld} from "./dialogTestWorld";
+import {editorAppLookOf} from "./editorAppLook";
+import {EditorAppProjectSettingsSystem} from "./projectSettings";
+
+const MANIFEST_PATH = "jsengine.project.json";
+const INPUT_PATH = "assets/input.asset.json";
+const SCENE_PATH = "scenes/main.scene.json";
+const MANIFEST = JSON.stringify({name: "Game", startScene: SCENE_PATH, resources: [{type: "InputMap", path: INPUT_PATH}]}, null, 2) + "\n";
+const INPUT_MAP = inputMapText({fields: {actions: []}, actions: [{name: "jump", bindings: [{kind: "key", key: "Space"}], saved: {}}]});
+const RENAMED = "Renamed game";
+const DISCARD_INDEX = 1;
+const ONE_LINE = 1;
+const PREFIX_LENGTH = 20;
+const SAVED_LATENCY_MS = 40;
+const TOO_MANY_CLIENTS = "9";
+const TWO_CLIENTS = "2";
+
+async function openedProjectSettings(backend?: RenderBackendKind): Promise<{app: DialogTestWorld, files: MemoryProjectTree}> {
+    const app = new DialogTestWorld(new MemoryPlatform(), [...UI_TOGGLE_SYSTEMS, ...UI_LIST_SYSTEMS, ...UI_PICKER_SYSTEMS, ...UI_TABS_SYSTEMS, EditorAppProjectSettingsSystem, EditorAppChoicePromptSystem]);
+    if (backend !== undefined) insertRenderBackendMarker(app.world, backend);
+    const files = new MemoryProjectTree();
+    await files.write(MANIFEST_PATH, MANIFEST);
+    await files.write(INPUT_PATH, INPUT_MAP);
+    await files.write(SCENE_PATH, "{}");
+    await app.openWorkspace(files);
+    expect(app.project.commands.file.projectSettings.runAlone()).toBe(true);
+    await app.settle();
+    return {app, files};
+}
+
+describe("the window look's Project Settings grid", () => {
+    let app: DialogTestWorld;
+
+    afterEach(() => app.dispose());
+
+    test("labels sit in a muted column of the DOM's width, controls fill the rest of the row and hints start under the controls", async () => {
+        ({app} = await openedProjectSettings("pixels"));
+        const look = editorAppLookOf(app.world), form = look.settingsFormOrNone!;
+        const label = app.named("projectSettings.manifest.nameLabel"), name = app.named("projectSettings.manifest.name");
+        expect([app.component(label, UiText).foreground, app.component(label, UiSize).width, app.component(name, UiSize).widthMode]).toEqual([look.note, form.labelWidth, "fill"]);
+        const tabs = app.component(app.named("projectSettings.tabs"), UiRect), field = app.component(name, UiRect);
+        expect(tabs.x + tabs.width - (field.x + field.width)).toBeLessThan(form.labelWidth);
+        const hintNode = app.named("projectSettings.manifest.targetsNote");
+        expect(app.component(hintNode, UiRect).x + app.component(hintNode, UiLayout).paddingLeft).toBe(field.x);
+        const entryNote = app.component(app.named("projectSettings.manifest.entryNote"), UiRect), startScene = app.component(app.named("projectSettings.manifest.startScene"), UiRect);
+        expect([entryNote.height > ONE_LINE, entryNote.y + entryNote.height <= startScene.y]).toEqual([true, true]);
+        expect(app.component(app.named("projectSettings.manifest.startScene"), UiSize).widthMode).toBe("fill");
+    });
+});
+
+describe("EditorAppProjectSettingsSystem (File > Project Settings… in the editor app)", () => {
+    let app: DialogTestWorld;
+    let files: MemoryProjectTree;
+
+    beforeEach(async () => {
+        ({app, files} = await openedProjectSettings());
+    });
+
+    afterEach(() => app.dispose());
+
+    async function showTab(tab: ProjectSettingsTabName): Promise<void> {
+        app.component(app.named("projectSettings.tabs"), UiTabs).active = PROJECT_SETTINGS_TABS.indexOf(tab);
+        await app.settle();
+    }
+
+    function status(): string {
+        return app.component(app.named("projectSettings.status"), UiText).text;
+    }
+
+    test("the Manifest tab edits the name; Save writes the manifest and the tab shows it again", async () => {
+        const name = app.named("projectSettings.manifest.name");
+        expect(app.component(name, UiTextField).text).toBe("Game");
+        await app.typeAndSubmit(name, RENAMED);
+        expect(status()).toBe(UNSAVED_TEXT);
+        await app.click(app.named("projectSettings.save"));
+        await app.settle();
+        expect([JSON.parse(files.text(MANIFEST_PATH) ?? "{}").name, status()]).toEqual([RENAMED, ""]);
+        expect(app.component(app.named("projectSettings.manifest.name"), UiTextField).text).toBe(RENAMED);
+    });
+
+    test("the Input Map tab lists actions and bindings; Add Action, a picked binding and removing one are saved", async () => {
+        await showTab("inputMap");
+        expect(app.component(app.named("projectSettings.inputMap.action0Name"), UiTextField).text).toBe("jump");
+        await app.click(app.named("projectSettings.inputMap.addAction"));
+        await app.settle();
+        await app.pickFrom(app.named("projectSettings.inputMap.action1Add"), "Enter");
+        await app.click(app.named("projectSettings.inputMap.action0Binding0"));
+        await app.settle();
+        await app.click(app.named("projectSettings.save"));
+        await app.settle();
+        const saved = files.text(INPUT_PATH) ?? "";
+        expect([saved.includes("newAction"), saved.includes("\"Enter\""), saved.includes("\"Space\"")]).toEqual([true, true, false]);
+    });
+
+    test("closing with unsaved changes asks first, and Discard closes without writing", async () => {
+        await app.typeAndSubmit(app.named("projectSettings.manifest.name"), RENAMED);
+        await app.click(app.named("projectSettings.close"));
+        await app.settle();
+        expect(app.modalCount).toBe(2);
+        await app.click(app.named(`choicePrompt.choice${DISCARD_INDEX}`));
+        await app.settle();
+        expect([app.modalCount, JSON.parse(files.text(MANIFEST_PATH) ?? "{}").name]).toEqual([0, "Game"]);
+    });
+
+    test("without a project server the Network tab says there is nowhere to keep the network play settings", async () => {
+        await showTab("network");
+        expect(app.shownTexts().some(text => text.startsWith(NETWORK_UNAVAILABLE_TEXT.slice(0, PREFIX_LENGTH)))).toBe(true);
+    });
+});
+
+describe("the editor app's Network tab with a project server", () => {
+    let app: DialogTestWorld;
+    let saved: EditorSettings[];
+
+    beforeEach(async () => {
+        saved = [];
+        const settings: EditorSettings = {network: {...DEFAULT_NETWORK_PLAY_SETTINGS, oneWayLatencyMs: SAVED_LATENCY_MS}};
+        const services: ProjectServerServices = {
+            path: "/repo/fixture",
+            name: "Fixture",
+            buildUnavailableReason: undefined,
+            generate: () => Promise.reject(new Error("not used")),
+            targetReport: () => Promise.reject(new Error("not used")),
+            packageProject: () => Promise.reject(new Error("not used")),
+            editorSettings: async () => settings,
+            updateEditorSettings: async update => {
+                saved.push(update);
+                return {...settings, ...update};
+            },
+        };
+        app = new DialogTestWorld(new MemoryPlatform(), [...UI_TOGGLE_SYSTEMS, ...UI_LIST_SYSTEMS, ...UI_PICKER_SYSTEMS, ...UI_TABS_SYSTEMS, EditorAppProjectSettingsSystem, EditorAppChoicePromptSystem]);
+        app.session.services = services;
+        app.session.networkPlaySettings = new CachedNetworkPlaySettings(serverNetworkPlaySettings(services));
+        const files = new MemoryProjectTree();
+        await files.write(MANIFEST_PATH, MANIFEST);
+        await app.openWorkspace(files);
+        expect(app.project.commands.file.projectSettings.runAlone()).toBe(true);
+        await app.settle();
+        app.component(app.named("projectSettings.tabs"), UiTabs).active = PROJECT_SETTINGS_TABS.indexOf("network");
+        await app.settle();
+    });
+
+    afterEach(() => app.dispose());
+
+    test("shows the saved settings, names a bad value under its field and saves a valid client count through the server", async () => {
+        expect(app.shownTexts().some(text => text.startsWith(CLIENT_COUNT_HINT.slice(0, PREFIX_LENGTH)))).toBe(true);
+        expect(app.component(app.named("projectSettings.network.oneWayLatencyMs"), UiTextField).text).toBe(String(SAVED_LATENCY_MS));
+        const clients = app.named("projectSettings.network.clientCount");
+        await app.typeAndSubmit(clients, TOO_MANY_CLIENTS);
+        expect(app.component(app.named("projectSettings.network.clientCountProblems"), UiText).text.startsWith("Clients is a whole number")).toBe(true);
+        await app.press(Key.Backspace);
+        await app.typeAndSubmit(clients, TWO_CLIENTS);
+        expect(app.component(clients, UiTextField).text).toBe(TWO_CLIENTS);
+        expect(app.component(app.named("projectSettings.network.clientCountProblems"), UiText).text).toBe("");
+        await app.click(app.named("projectSettings.save"));
+        await app.settle();
+        expect(saved).toEqual([{network: {...DEFAULT_NETWORK_PLAY_SETTINGS, oneWayLatencyMs: SAVED_LATENCY_MS, clientCount: Number(TWO_CLIENTS)}}]);
+    });
+});

@@ -1,8 +1,10 @@
 import type {Entity} from "../../engine/core";
 import type {EditorEvent, EditorMode, EditorNetworkStats, EditorViewInfo} from "../editorProtocol";
+import type {CollabRole} from "../project/collabProtocol";
 import type {ProjectFileSystem} from "../project/projectFileSystem";
 import type {EditorClient} from "./editorClient";
 import type {StackMapper} from "./stackMapper";
+import type {WorkspaceCollaborationFactory} from "./workspaceCollaboration";
 
 export interface EditorProject {
     readonly name: string;
@@ -51,6 +53,8 @@ export interface EditorSession {
     readonly sceneFrames?: SceneFrameSource;
     readonly audio?: EditorSessionAudio;
     readonly playSessions?: EditorPlaySessions;
+    readonly collaboration?: WorkspaceCollaborationFactory;
+    readonly role?: CollabRole;
 }
 
 export interface EditorSessionWorld {
@@ -64,7 +68,7 @@ export interface EditorSessionProject {
     readonly stackMapper?: StackMapper;
 }
 
-export type EditorSessionExtras = Pick<EditorSession, "sceneFrames" | "audio" | "playSessions">;
+export type EditorSessionExtras = Pick<EditorSession, "sceneFrames" | "audio" | "playSessions" | "collaboration" | "role">;
 
 const NO_SESSION_EXTRAS: EditorSessionExtras = {};
 

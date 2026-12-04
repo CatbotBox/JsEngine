@@ -1,7 +1,7 @@
 import {ENGINE_COMPONENT_CATEGORIES} from "../scene/componentCategories";
-import {componentSchema, resourceSchema} from "../scene/componentSchemaBuilder";
+import {componentSchema, resourceSchema, structFields} from "../scene/componentSchemaBuilder";
 import type {NumberFieldBuildOptions} from "../scene/componentSchemaBuilder";
-import type {FieldType} from "../scene/fieldSchema";
+import type {FieldType, StructFieldType} from "../scene/fieldSchema";
 import type {SchemaEntry} from "../scene/schemaEntries";
 import {UI_ALIGNS, UI_BORDER_STYLES, UI_DIRECTIONS, UI_JUSTIFIES, UI_SCROLLBAR_MODES, UI_SIZE_MODES, UI_TEXT_ALIGNS, UI_TEXT_OVERFLOWS, UI_TEXT_WRAPS} from "./layout/flexStyle";
 import {UiBlocksGameInput} from "./input/uiBlocksGameInput";
@@ -24,6 +24,10 @@ import {UiDropdownState} from "./dropdown/uiDropdownState";
 import {UI_DROPDOWN_THEME_RESOURCE_NAME, UiDropdownTheme} from "./dropdown/uiDropdownTheme";
 import {UI_DROP_ZONE_MODES, UiDropTarget} from "./input/uiDropTarget";
 import {UiFocusable} from "./input/uiFocusable";
+import {UiFoldout} from "./foldout/uiFoldout";
+import {UI_FOLDOUT_PART_ROLES, UiFoldoutPart} from "./foldout/uiFoldoutPart";
+import {UiFoldoutState} from "./foldout/uiFoldoutState";
+import {UI_FOLDOUT_THEME_RESOURCE_NAME, UiFoldoutTheme} from "./foldout/uiFoldoutTheme";
 import {UiFocusScope} from "./input/uiFocusScope";
 import {UI_HIT_TEST_MODES, UiHitTest} from "./input/uiHitTest";
 import {UiImage} from "./node/uiImage";
@@ -41,11 +45,15 @@ import {UiMenuBarState} from "./menu/uiMenuBarState";
 import {UiMenuBarTitle} from "./menu/uiMenuBarTitle";
 import {UiMenuRow} from "./menu/uiMenuRow";
 import {UiMenuState} from "./menu/uiMenuState";
-import {UI_MENU_THEME_RESOURCE_NAME, UiMenuTheme} from "./menu/uiMenuTheme";
+import {UI_MENU_CHECK_INDENTS, UI_MENU_SHORTCUT_LAYOUTS, UI_MENU_THEME_RESOURCE_NAME, UiMenuTheme} from "./menu/uiMenuTheme";
 import {UiModal} from "./popup/uiModal";
 import {UI_MODAL_THEME_RESOURCE_NAME, UiModalTheme} from "./popup/uiModalTheme";
 import {UiNumberField} from "./fields/uiNumberField";
 import {UiOffset} from "./node/uiOffset";
+import {UiPicker, UiPickerItem} from "./picker/uiPicker";
+import {UiPickerList} from "./picker/uiPickerList";
+import {UiPickerState} from "./picker/uiPickerState";
+import {UI_PICKER_THEME_RESOURCE_NAME, UiPickerTheme} from "./picker/uiPickerTheme";
 import {UI_POPUP_PLACEMENTS, UI_POPUP_SIDE_PLACEMENTS, UiPopup} from "./popup/uiPopup";
 import {UiRect} from "./node/uiRect";
 import {UiScale} from "./node/uiScale";
@@ -55,7 +63,7 @@ import {UiSlider} from "./controls/uiSlider";
 import {UiSplit} from "./dock/uiSplit";
 import {UiSplitHandle} from "./dock/uiSplitHandle";
 import {UiSplitState} from "./dock/uiSplitState";
-import {UI_SPLIT_THEME_RESOURCE_NAME, UiSplitTheme} from "./dock/uiSplitTheme";
+import {UI_SPLIT_THEME_RESOURCE_NAME, UI_SPLITTER_LOOKS, UiSplitTheme} from "./dock/uiSplitTheme";
 import {UI_SLIDER_THEME_RESOURCE_NAME, UiSliderTheme} from "./controls/uiSliderTheme";
 import {UiSize} from "./node/uiSize";
 import {UiSortOrder} from "./node/uiSortOrder";
@@ -86,6 +94,17 @@ const UNCAPPED_SIZE: NumberFieldBuildOptions = {uncapped: true};
 const UNCAPPED_MAXIMUM: NumberFieldBuildOptions = {uncapped: true};
 const SPLIT_LENGTH_FIELD: FieldType = {kind: "number"};
 const LIST_ROW_INDEX_FIELD: FieldType = {kind: "integer"};
+const HIDDEN_BODY_ENTITY_FIELD: FieldType = {kind: "entity", nullable: false};
+const UI_PICKER_ITEM_TYPE_NAME = "UiPickerItem";
+
+function pickerItemFieldType(): StructFieldType {
+    return {
+        kind: "struct",
+        typeName: UI_PICKER_ITEM_TYPE_NAME,
+        fields: structFields<UiPickerItem>().string("label").string("group").string("detail").boolean("disabled").build(),
+        create: () => new UiPickerItem(),
+    };
+}
 
 export const UI_SCALE_SCHEMA_ENTRY: SchemaEntry = {
     kind: "componentSchema",
@@ -134,7 +153,7 @@ export const UI_IMAGE_SCHEMA_ENTRY: SchemaEntry = {
 
 export const UI_WORLD_VIEW_SCHEMA_ENTRY: SchemaEntry = {
     kind: "componentSchema",
-    build: () => componentSchema(UiWorldView, "UiWorldView").category(ENGINE_COMPONENT_CATEGORIES.ui).build(),
+    build: () => componentSchema(UiWorldView, "UiWorldView").number("pixelScale").category(ENGINE_COMPONENT_CATEGORIES.ui).build(),
 };
 
 export const UI_SCROLL_SCHEMA_ENTRY: SchemaEntry = {
@@ -253,7 +272,7 @@ export const UI_COLOR_FIELD_THEME_SCHEMA_ENTRY: SchemaEntry = {
         .textColor("disabledForeground").textColor("popupBackground").enum("popupBorder", UI_BORDER_STYLES).textColor("popupBorderColor")
         .enum("partBorder", UI_BORDER_STYLES).textColor("partBorderColor").textColor("focusedPartBorderColor").number("squareColumns").number("squareRows")
         .number("stripColumns").number("partGap").textColor("hexForeground").textColor("hexBackground").textColor("focusedHexBackground")
-        .rgb("markerDark").rgb("markerLight").category(ENGINE_COMPONENT_CATEGORIES.ui).build(),
+        .rgb("markerDark").rgb("markerLight").boolean("showsHex").category(ENGINE_COMPONENT_CATEGORIES.ui).build(),
 };
 
 export const UI_DROPDOWN_THEME_SCHEMA_ENTRY: SchemaEntry = {
@@ -343,7 +362,7 @@ export const UI_LIST_STATE_SCHEMA_ENTRY: SchemaEntry = {
 
 export const UI_TREE_VIEW_SCHEMA_ENTRY: SchemaEntry = {
     kind: "componentSchema",
-    build: () => componentSchema(UiTreeView, "UiTreeView").integer("indentColumns").boolean("startCollapsed").string("search").boolean("renamable")
+    build: () => componentSchema(UiTreeView, "UiTreeView").number("indentColumns").boolean("startCollapsed").string("search").boolean("renamable")
         .category(ENGINE_COMPONENT_CATEGORIES.ui).build(),
 };
 
@@ -365,7 +384,8 @@ export const UI_TREE_RENAME_SCHEMA_ENTRY: SchemaEntry = {
 
 export const UI_TREE_THEME_SCHEMA_ENTRY: SchemaEntry = {
     kind: "resourceSchema",
-    build: () => resourceSchema(UiTreeTheme, UI_TREE_THEME_RESOURCE_NAME).textColor("disclosureColor").textColor("dropOntoBackground").textColor("dropLineColor").textColor("renameBackground")
+    build: () => resourceSchema(UiTreeTheme, UI_TREE_THEME_RESOURCE_NAME).textColor("disclosureColor").textColor("dropOntoBackground").textColor("dropLineColor").textColor("renameBackground").number("disclosureColumns")
+        .number("badgePaddingX").number("badgeMinWidth").number("badgeGap").number("badgeInsetY").number("badgeCornerRadius")
         .category(ENGINE_COMPONENT_CATEGORIES.ui).build(),
 };
 
@@ -401,10 +421,11 @@ export const UI_MENU_BAR_TITLE_SCHEMA_ENTRY: SchemaEntry = {
 
 export const UI_MENU_THEME_SCHEMA_ENTRY: SchemaEntry = {
     kind: "resourceSchema",
-    build: () => resourceSchema(UiMenuTheme, UI_MENU_THEME_RESOURCE_NAME).textColor("background").enum("border", UI_BORDER_STYLES).textColor("borderColor")
+    build: () => resourceSchema(UiMenuTheme, UI_MENU_THEME_RESOURCE_NAME).textColor("background").enum("border", UI_BORDER_STYLES).textColor("borderColor").number("cornerRadius")
         .textColor("foreground").textColor("highlightBackground").textColor("highlightForeground").textColor("disabledForeground").textColor("shortcutForeground")
-        .textColor("separatorColor").string("checkGlyph").string("submenuGlyph").string("separatorGlyph").number("paddingX")
-        .textColor("titleForeground").textColor("titleHoveredBackground").number("titlePaddingX").category(ENGINE_COMPONENT_CATEGORIES.ui).build(),
+        .textColor("separatorColor").string("checkGlyph").enum("checkIndent", UI_MENU_CHECK_INDENTS).enum("shortcutLayout", UI_MENU_SHORTCUT_LAYOUTS).number("shortcutGap")
+        .string("submenuGlyph").string("separatorGlyph").number("paddingX").number("popupPaddingX").number("popupPaddingY").number("popupMinWidth").number("rowCornerRadius").number("rowPaddingY").number("separatorRows").number("separatorLineRows")
+        .textColor("titleForeground").textColor("titleHoveredBackground").number("titlePaddingX").number("titlePaddingY").category(ENGINE_COMPONENT_CATEGORIES.ui).build(),
 };
 
 export const UI_DRAGGABLE_SCHEMA_ENTRY: SchemaEntry = {
@@ -435,7 +456,7 @@ export const UI_SPLIT_HANDLE_SCHEMA_ENTRY: SchemaEntry = {
 
 export const UI_SPLIT_THEME_SCHEMA_ENTRY: SchemaEntry = {
     kind: "resourceSchema",
-    build: () => resourceSchema(UiSplitTheme, UI_SPLIT_THEME_RESOURCE_NAME).number("thickness").textColor("color").textColor("draggedColor").string("rowGlyph").string("columnGlyph")
+    build: () => resourceSchema(UiSplitTheme, UI_SPLIT_THEME_RESOURCE_NAME).number("thickness").enum("look", UI_SPLITTER_LOOKS).textColor("color").textColor("draggedColor").string("rowGlyph").string("columnGlyph")
         .category(ENGINE_COMPONENT_CATEGORIES.ui).build(),
 };
 
@@ -458,7 +479,8 @@ export const UI_TABS_THEME_SCHEMA_ENTRY: SchemaEntry = {
     kind: "resourceSchema",
     build: () => resourceSchema(UiTabsTheme, UI_TABS_THEME_RESOURCE_NAME).textColor("foreground").textColor("hoveredBackground").textColor("activeForeground")
         .textColor("activeBackground").textColor("stripBackground").textColor("focusedStripBackground").string("separatorGlyph").textColor("separatorColor")
-        .string("closeGlyph").textColor("closeColor").number("paddingX").number("closeGap").category(ENGINE_COMPONENT_CATEGORIES.ui).build(),
+        .string("closeGlyph").textColor("closeColor").textColor("activeUnderlineColor").number("activeUnderlineRows").textColor("stripBorderColor")
+        .number("paddingX").number("closeGap").number("paddingY").number("stripPaddingX").category(ENGINE_COMPONENT_CATEGORIES.ui).build(),
 };
 
 export const UI_DOCK_SCHEMA_ENTRY: SchemaEntry = {
@@ -528,4 +550,49 @@ export const UI_TEXT_FIELD_STATE_SCHEMA_ENTRY: SchemaEntry = {
 export const UI_DISPLAY_SETTINGS_SCHEMA_ENTRY: SchemaEntry = {
     kind: "resourceSchema",
     build: () => resourceSchema(UiDisplaySettings, "UiDisplaySettings").number("scale").enum("glyphSource", UI_GLYPH_SOURCES).category(ENGINE_COMPONENT_CATEGORIES.ui).build(),
+};
+
+export const UI_FOLDOUT_SCHEMA_ENTRY: SchemaEntry = {
+    kind: "componentSchema",
+    build: () => componentSchema(UiFoldout, "UiFoldout").boolean("open").string("label").entity("trailing").textColor("titleForeground").category(ENGINE_COMPONENT_CATEGORIES.ui).build(),
+};
+
+export const UI_FOLDOUT_STATE_SCHEMA_ENTRY: SchemaEntry = {
+    kind: "componentSchema",
+    build: () => componentSchema(UiFoldoutState, "UiFoldoutState").list("hiddenBody", HIDDEN_BODY_ENTITY_FIELD).category(ENGINE_COMPONENT_CATEGORIES.ui).build(),
+};
+
+export const UI_FOLDOUT_PART_SCHEMA_ENTRY: SchemaEntry = {
+    kind: "componentSchema",
+    build: () => componentSchema(UiFoldoutPart, "UiFoldoutPart").entity("foldout").enum("role", UI_FOLDOUT_PART_ROLES).category(ENGINE_COMPONENT_CATEGORIES.ui).build(),
+};
+
+export const UI_FOLDOUT_THEME_SCHEMA_ENTRY: SchemaEntry = {
+    kind: "resourceSchema",
+    build: () => resourceSchema(UiFoldoutTheme, UI_FOLDOUT_THEME_RESOURCE_NAME).string("openGlyph").string("closedGlyph").number("glyphGap").number("trailingGap").number("headerPaddingLeft").number("headerPaddingRight").number("headerPaddingY")
+        .textColor("titleForeground").textColor("headerBackground").textColor("hoveredHeaderBackground").textColor("focusedHeaderBackground")
+        .category(ENGINE_COMPONENT_CATEGORIES.ui).build(),
+};
+
+export const UI_PICKER_SCHEMA_ENTRY: SchemaEntry = {
+    kind: "componentSchema",
+    build: () => componentSchema(UiPicker, "UiPicker").list("items", pickerItemFieldType()).string("placeholder").integer("chosen")
+        .category(ENGINE_COMPONENT_CATEGORIES.ui).build(),
+};
+
+export const UI_PICKER_STATE_SCHEMA_ENTRY: SchemaEntry = {
+    kind: "componentSchema",
+    build: () => componentSchema(UiPickerState, "UiPickerState").implied().category(ENGINE_COMPONENT_CATEGORIES.ui).build(),
+};
+
+export const UI_PICKER_LIST_SCHEMA_ENTRY: SchemaEntry = {
+    kind: "componentSchema",
+    build: () => componentSchema(UiPickerList, "UiPickerList").implied().category(ENGINE_COMPONENT_CATEGORIES.ui).build(),
+};
+
+export const UI_PICKER_THEME_SCHEMA_ENTRY: SchemaEntry = {
+    kind: "resourceSchema",
+    build: () => resourceSchema(UiPickerTheme, UI_PICKER_THEME_RESOURCE_NAME).textColor("popupBackground").enum("popupBorder", UI_BORDER_STYLES).textColor("popupBorderColor")
+        .textColor("searchBackground").textColor("highlightBackground").textColor("highlightForeground").textColor("emptyForeground").textColor("disabledForeground").string("emptyText")
+        .string("groupSeparator").string("detailSeparator").number("minWidth").number("maxWidth").integer("maxVisibleRows").category(ENGINE_COMPONENT_CATEGORIES.ui).build(),
 };

@@ -7,13 +7,14 @@ const NO_NAMES: readonly string[] = [];
 export class FakeSystemsEditorWorld extends FakeEditorWorld {
     public systems: readonly EditorSystemNode[] = [];
     public entitySystems: readonly EditorEntitySystem[] = [];
+    public readonly systemDetails = new Map<string, EditorSystemDetails>();
 
     protected override answer(request: EditorRequest): EditorResult {
         switch (request.op) {
             case "listSystems":
                 return {systems: this.systems};
             case "getSystem":
-                return this.systemDetailsOf(request.name);
+                return this.systemDetails.get(request.name) ?? this.systemDetailsOf(request.name);
             case "getEntitySystems":
                 return {systems: this.entitySystems};
             default:

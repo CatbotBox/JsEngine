@@ -4,11 +4,16 @@ import {ComponentLookup} from "../../core/componentLookup";
 import {RenderingSystemGroup} from "../../rendering/renderingSystemGroup";
 import type {TreeRow} from "../tree/treeRows";
 import {UiContentDrawers} from "../node/uiContentDrawers";
+import {uiTextMetricsOf} from "../node/uiLayoutHooks";
+import {UiTextMetricsWatch} from "../text/textMetricsWatch";
 import {UiListRow} from "./uiListRow";
 import {isRowIndex} from "./uiRowIndex";
 import {UiText} from "../node/uiText";
 import {UiTreeRowDrawer} from "./uiTreeRowDrawer";
-import {treeLeadingColumns, UiTreeView} from "./uiTreeView";
+import {sameTreeBadge, treeRowLeadingColumns} from "./uiTreeRowBadge";
+import type {UiTreeRowBadge} from "./uiTreeRowBadge";
+import {treeThemeOf, UiTreeThemeWatch} from "./uiTreeTheme";
+import {UiTreeView} from "./uiTreeView";
 import type {UiTreeKey} from "./uiTreeView";
 import {UiTreeViewRow} from "./uiTreeViewRow";
 import {UiTreeViewState} from "./uiTreeViewState";
@@ -27,12 +32,14 @@ const TREE_ROW_COMPONENTS = {read: {row: UiListRow}, write: {treeRow: UiTreeView
 const EVERY_NEW_ROW = {includeEntity: true as const, includeDisabled: INCLUDE_DISABLED};
 const EVERY_TREE_ROW = {includeDisabled: INCLUDE_DISABLED};
 
-function syncTreeRow(treeRow: UiTreeViewRow, shown: TreeRow<UiTreeKey>): boolean {
-    if (treeRow.key === shown.key && treeRow.depth === shown.depth && treeRow.hasChildren === shown.hasChildren && treeRow.expanded === shown.expanded) return false;
+function syncTreeRow(treeRow: UiTreeViewRow, shown: TreeRow<UiTreeKey>, badge: UiTreeRowBadge | undefined): boolean {
+    if (treeRow.key === shown.key && treeRow.depth === shown.depth && treeRow.hasChildren === shown.hasChildren && treeRow.expanded === shown.expanded
+        && sameTreeBadge(treeRow.badge, badge)) return false;
     treeRow.key = shown.key;
     treeRow.depth = shown.depth;
     treeRow.hasChildren = shown.hasChildren;
     treeRow.expanded = shown.expanded;
+    treeRow.badge = badge;
     return true;
 }
 
@@ -43,6 +50,8 @@ export class UiTreeRowSystem extends System {
     private readonly _viewLookup = new ComponentLookup(this, UiTreeView);
     private readonly _stateLookup = new ComponentLookup(this, UiTreeViewState);
     private readonly _drawer = new UiTreeRowDrawer(this);
+    private readonly _themeWatch = new UiTreeThemeWatch();
+    private readonly _metricsWatch = new UiTextMetricsWatch();
     private readonly _changedViews = {includeDisabled: INCLUDE_DISABLED, filterLastUpdated: 0};
     private readonly _changedNewRows = {includeEntity: true as const, includeDisabled: INCLUDE_DISABLED, filterLastUpdated: 0, filterBlackList: SYNCED_COMPONENTS, structuralFilter: "additions" as const};
     private readonly _changedTreeRows = {includeDisabled: INCLUDE_DISABLED, filterLastUpdated: 0, filterBlackList: SYNCED_COMPONENTS, structuralFilter: "additions" as const};
@@ -74,22 +83,28 @@ export class UiTreeRowSystem extends System {
         this._changedViews.filterLastUpdated = stamp;
         this._changedNewRows.filterLastUpdated = stamp;
         this._changedTreeRows.filterLastUpdated = stamp;
-        const resyncsAll = this._views.stream(VIEW_COMPONENTS, this._changedViews).hasAny();
+        const theme = treeThemeOf(this.world);
+        const themeChanged = this._themeWatch.differs(theme);
+        if (themeChanged) this._themeWatch.record(theme);
+        const metricsChanged = this._metricsWatch.changed(uiTextMetricsOf(this.world));
+        const resyncsAll = this._views.stream(VIEW_COMPONENTS, this._changedViews).hasAny() || themeChanged || metricsChanged;
         let buffer: EntityCommandBuffer | undefined;
         this._newRows.stream(NEW_ROW_COMPONENTS, resyncsAll ? EVERY_NEW_ROW : this._changedNewRows).consume(({entity, row, text}) => {
             const shown = this.shownRowOf(row);
             if (shown === undefined) return Unchanged;
             const treeRow = new UiTreeViewRow();
             treeRow.view = row.list;
-            syncTreeRow(treeRow, shown);
+            const badge = this.badgeOf(row, shown);
+            syncTreeRow(treeRow, shown, badge);
             (buffer ??= commandBufferOf(this.world)).addComponent(entity, treeRow);
-            return this.syncText(row, shown, text) ? undefined : Unchanged;
+            return this.syncText(row, shown, badge, text) ? undefined : Unchanged;
         });
         this._treeRows.stream(TREE_ROW_COMPONENTS, resyncsAll ? EVERY_TREE_ROW : this._changedTreeRows).consume(({row, treeRow, text}) => {
             const shown = this.shownRowOf(row);
             if (shown === undefined) return Unchanged;
-            const rowChanged = syncTreeRow(treeRow, shown);
-            return this.syncText(row, shown, text) || rowChanged ? undefined : Unchanged;
+            const badge = this.badgeOf(row, shown);
+            const rowChanged = syncTreeRow(treeRow, shown, badge);
+            return this.syncText(row, shown, badge, text) || rowChanged ? undefined : Unchanged;
         });
     }
 
@@ -99,12 +114,16 @@ export class UiTreeRowSystem extends System {
         return state.rows[row.index];
     }
 
-    private syncText(row: Readonly<UiListRow>, shown: TreeRow<UiTreeKey>, text: UiText): boolean {
+    private badgeOf(row: Readonly<UiListRow>, shown: TreeRow<UiTreeKey>): UiTreeRowBadge | undefined {
+        return this._stateLookup.tryGetComponent(row.list, READ_ONLY)?.builtSource?.badgeOf?.(row.list, shown.key);
+    }
+
+    private syncText(row: Readonly<UiListRow>, shown: TreeRow<UiTreeKey>, badge: UiTreeRowBadge | undefined, text: UiText): boolean {
         const view = this._viewLookup.tryGetComponent(row.list, READ_ONLY);
         const source = this._stateLookup.tryGetComponent(row.list, READ_ONLY)?.builtSource;
         if (view === undefined) return false;
         const label = source === undefined ? NO_LABEL : source.labelOf(row.list, shown.key);
-        const leadingColumns = treeLeadingColumns(view, shown.depth);
+        const leadingColumns = treeRowLeadingColumns(view, shown.depth, badge, treeThemeOf(this.world), uiTextMetricsOf(this.world));
         if (text.text === label && text.leadingColumns === leadingColumns) return false;
         text.text = label;
         text.leadingColumns = leadingColumns;

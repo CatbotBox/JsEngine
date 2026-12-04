@@ -23,13 +23,13 @@ const ROOT_PARENT = null;
 
 export function registerEntityCommands(scope: WorkspaceCommandScope): EntityCommands {
     const template = (id: string, kind: EntityTemplate): Command<void> => scope.action(id, ENTITY_CATEGORY, `Create ${ENTITY_TEMPLATE_NAMES[kind]}`, workspace => void workspace.createFromTemplate(kind), {
-        disabledReason: scope.whenOpen(workspace => workspace.templateProblem(kind)),
+        disabledReason: scope.writing(workspace => workspace.templateProblem(kind)),
     });
     return {
-        createEmpty: scope.action("entity.createEmpty", ENTITY_CATEGORY, "Create Empty", workspace => void workspace.createEmpty(ROOT_PARENT)),
+        createEmpty: scope.writingAction("entity.createEmpty", ENTITY_CATEGORY, "Create Empty", workspace => void workspace.createEmpty(ROOT_PARENT)),
         createEmptyChild: scope.registry.addTargeted<Entity | undefined>({
             id: "entity.createEmptyChild", category: ENTITY_CATEGORY, label: "Create Empty Child", target: () => scope.primary(),
-            disabledReason: parent => scope.sessionProblem() ?? (parent === undefined ? NO_PARENT_REASON : undefined),
+            disabledReason: parent => scope.writingProblem() ?? (parent === undefined ? NO_PARENT_REASON : undefined),
             run: parent => {
                 if (parent !== undefined) void scope.workspace().createEmpty(parent);
             },

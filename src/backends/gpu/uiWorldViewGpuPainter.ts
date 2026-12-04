@@ -1,5 +1,6 @@
 import type {UiDrawPainter} from "../../engine/ui/node/uiDrawList";
 import type {SnappedUiRect} from "../../engine/ui/node/uiSnapping";
+import {worldViewPixelScaleOf} from "../../engine/ui/node/uiWorldView";
 import type {ReadonlyUiWorldView} from "../../engine/ui/node/uiWorldView";
 import type {UiWorldViewDrawer} from "../../engine/ui/node/uiWorldViewDrawer";
 import type {PixelFramebuffer} from "../pixels/pixelFramebuffer";
@@ -19,12 +20,13 @@ export class UiWorldViewGpuPainter implements UiDrawPainter<PixelFramebuffer> {
         this._drawer.painted(this._view, area.right - area.left, area.bottom - area.top);
         const frame = source.frame;
         if (!isGpuWorldViewFrame(frame)) return;
+        const pixelScale = worldViewPixelScaleOf(this._view);
         const left = Math.max(area.left, clip.left), top = Math.max(area.top, clip.top);
-        const right = Math.min(area.right, clip.right, area.left + frame.widthPx);
-        const bottom = Math.min(area.bottom, clip.bottom, area.top + frame.heightPx);
+        const right = Math.min(area.right, clip.right, area.left + frame.widthPx * pixelScale);
+        const bottom = Math.min(area.bottom, clip.bottom, area.top + frame.heightPx * pixelScale);
         if (left < right && top < bottom) {
             this.punchThrough(framebuffer, left, top, right, bottom);
-            this._blits.queue(this._view, {frame, leftPx: area.left, topPx: area.top, visibleLeftPx: left, visibleTopPx: top, visibleRightPx: right, visibleBottomPx: bottom});
+            this._blits.queue(this._view, {frame, pixelScale, leftPx: area.left, topPx: area.top, visibleLeftPx: left, visibleTopPx: top, visibleRightPx: right, visibleBottomPx: bottom});
         }
         source.frameShown();
     }

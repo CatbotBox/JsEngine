@@ -4,7 +4,8 @@ import type {WorldSource} from "../../core/worldSource";
 import {TextColor} from "../../rendering/textColor";
 import type {UiDirection} from "../layout/flexStyle";
 import {codeUnitLength} from "../text/codePoints";
-import {glyphColumnsOf, lineColumns, wholeColumnsIn} from "../text/textColumns";
+import {glyphColumnsOf, lineWidthUnits, wholeColumnsIn} from "../text/textColumns";
+import {COLUMN_METRICS} from "../text/textMetrics";
 import type {UiContentBox} from "../node/uiContentBox";
 import type {UiContentDrawer} from "../node/uiContentDrawers";
 import type {UiDrawList} from "../node/uiDrawList";
@@ -21,6 +22,7 @@ const NO_COLUMNS = 0;
 const GLYPH_ROWS = 1;
 const DRAWN_SPLIT_COMPONENTS = {split: UiSplit, state: UiSplitState};
 const NO_GAPS: readonly number[] = [];
+const BAR_LOOK = "bar";
 
 interface SplitterLines {
     readonly axis: UiDirection;
@@ -79,14 +81,21 @@ export class UiSplitterDrawer implements UiContentDrawer {
         const theme = this._theme;
         for (let gap = 0; gap < lines.gaps.length; gap++) {
             const color = gap === lines.dragged || gap === lines.focused ? theme.draggedColor : theme.color;
-            if (lines.axis === "row") this.emitColumnLine(list, lines.gaps[gap], content, color);
+            if (theme.look === BAR_LOOK) this.emitBar(list, lines.axis, lines.gaps[gap], content, color);
+            else if (lines.axis === "row") this.emitColumnLine(list, lines.gaps[gap], content, color);
             else this.emitRowLine(list, lines.gaps[gap], content, color);
         }
     }
 
+    private emitBar(list: UiDrawList, axis: UiDirection, gapStart: number, content: UiContentBox, color: TextColor): void {
+        const thickness = this._theme.thickness;
+        if (axis === "row") list.fillRect(gapStart, content.top, thickness, content.height, color);
+        else list.fillRect(content.left, gapStart, content.width, thickness, color);
+    }
+
     private emitColumnLine(list: UiDrawList, gapStart: number, content: UiContentBox, color: TextColor): void {
         const glyph = this._theme.rowGlyph;
-        const x = gapStart + (this._theme.thickness - lineColumns(glyph)) * HALF;
+        const x = gapStart + (this._theme.thickness - lineWidthUnits(glyph, COLUMN_METRICS)) * HALF;
         const rows = wholeColumnsIn(content.height);
         for (let row = 0; row < rows; row++) {
             list.beginText(x, content.top + row, color);
@@ -96,7 +105,7 @@ export class UiSplitterDrawer implements UiContentDrawer {
 
     private emitRowLine(list: UiDrawList, gapStart: number, content: UiContentBox, color: TextColor): void {
         const glyph = this._theme.columnGlyph;
-        const glyphColumns = lineColumns(glyph);
+        const glyphColumns = lineWidthUnits(glyph, COLUMN_METRICS);
         if (glyphColumns === NO_COLUMNS) return;
         const repeats = Math.floor(wholeColumnsIn(content.width) / glyphColumns);
         list.beginText(content.left, gapStart + (this._theme.thickness - GLYPH_ROWS) * HALF, color);

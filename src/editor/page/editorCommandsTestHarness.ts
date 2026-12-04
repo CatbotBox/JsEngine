@@ -3,8 +3,9 @@ import {menuItemsOf} from "./commandMenus";
 import type {MenuEntry} from "../model/commandMenuEntries";
 import {CommandRegistry} from "../model/commandRegistry";
 import {registerEditorCommands} from "./editorCommands";
-import type {EditorCommandHost, EditorCommands, EditorCommandViews} from "./editorCommands";
-import {editorMenuBar} from "./editorMenus";
+import type {EditorCommandHost, EditorCommandViews} from "./editorCommands";
+import type {EditorCommands} from "../model/editorCommandSet";
+import {editorMenuBar} from "../model/editorMenuBar";
 import type {EditorSceneTab, TabHistory} from "../model/sceneDocuments";
 import {SceneTabs} from "../model/sceneTabs";
 import type {SceneEntry} from "../model/sceneTabs";
@@ -64,6 +65,7 @@ export interface FakeWorkspace {
     handleModes: HandleModes;
     tweenPreviewing: boolean;
     selectionHasTween: boolean;
+    readOnly: boolean;
 }
 
 export function fakeEditor(closeProject?: () => void): FakeEditor {
@@ -71,7 +73,7 @@ export function fakeEditor(closeProject?: () => void): FakeEditor {
     const workspace: FakeWorkspace = {
         mode: "edit", tool: "move", closed: false, selection: [], entityClipboard: undefined,
         worldStoppedError: null, snapSteps: DEFAULT_SNAP_STEPS, snapEnabled: false, selectionRotated: false, openExternally: false, showInFolder: false, undoLabel: undefined, entityKeysFocused: true,
-        gameViewOptions: DEFAULT_GAME_VIEW_OPTIONS, projectSelection: [], handleModes: DEFAULT_HANDLE_MODES, tweenPreviewing: false, selectionHasTween: false,
+        gameViewOptions: DEFAULT_GAME_VIEW_OPTIONS, projectSelection: [], handleModes: DEFAULT_HANDLE_MODES, tweenPreviewing: false, selectionHasTween: false, readOnly: false,
     };
     const openPanels = new Set<DockPanelId>(DOCK_PANEL_KINDS);
     const floatingPanels = new Map<DockPanelId, string>();
@@ -107,6 +109,7 @@ export function fakeEditor(closeProject?: () => void): FakeEditor {
             get sceneViewShown() { return !isLayoutMaximized(workspace.gameViewOptions, workspace.mode); },
             get tool() { return workspace.tool; },
             get closed() { return workspace.closed; },
+            get readOnly() { return workspace.readOnly; },
             get recording() { return workspace.mode === "edit"; },
             get selection() { return workspace.selection; },
             get primary() { return workspace.selection[workspace.selection.length - 1]; },
@@ -153,7 +156,7 @@ export function fakeEditor(closeProject?: () => void): FakeEditor {
         },
         scene: {capturesKeys: false, get selectionRotated() { return workspace.selectionRotated; }},
         hierarchy: {beginRename: (entity: Entity) => calls.push(`beginRename ${entity}`)},
-        project: {
+        project: {panel: {
             currentFolder: "assets",
             get selectedPaths() { return workspace.projectSelection; },
             createFolder: (folder: string) => calls.push(`createFolder ${folder}`),
@@ -164,7 +167,7 @@ export function fakeEditor(closeProject?: () => void): FakeEditor {
             remove: (paths: readonly string[]) => calls.push(`remove ${paths.join(",")}`),
             open: (path: string) => calls.push(`open ${path}`),
             importAsepriteAnimation: (path: string) => calls.push(`importAsepriteAnimation ${path}`),
-        },
+        }},
         dataAssets: {hasFocus: () => false, dirty: false},
     } as unknown as EditorCommandViews;
     const host: EditorCommandHost = {

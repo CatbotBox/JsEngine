@@ -12,7 +12,9 @@ import {GpuDeviceResource} from "./gpuDeviceResource";
 import {GpuCanvasPixelPresenter, MAX_GPU_FRAMES_IN_FLIGHT} from "./gpuCanvasPixelPresenter";
 import {MIN_RENDER_SCALE, MULTISAMPLE_COUNT, SINGLE_SAMPLE_COUNT} from "./gpuMeshPassSettings";
 import {OVERLAY_TEXTURE_FORMAT} from "./gpuOverlayPass";
-import {FULL_SCREEN_TRIANGLE_VERTICES} from "./shaders/overlayShader";
+import {FULL_SCREEN_TRIANGLE_VERTICES, OVERLAY} from "./shaders/overlayShader";
+import {PixelFramebuffer} from "../pixels/pixelFramebuffer";
+import {TRANSPARENT_ALPHA} from "../pixels/pixelPacking";
 import {FakeCanvas, FakeCanvasContext, FakeGpuDevice, FakeGpuTexture} from "./testing/fakeGpuDevice";
 import type {FakeGpuTextureView, FakeRenderPass} from "./testing/fakeGpuDevice";
 
@@ -20,6 +22,7 @@ const FORMAT: GPUTextureFormat = "bgra8unorm";
 const WIDTH = 64, HEIGHT = 32;
 const RESIZED_WIDTH = 128, RESIZED_HEIGHT = 48;
 const BACKGROUND = 0x102030;
+const BLACK_RGB = 0;
 const UNIT_X = 8, UNIT_Y = 16;
 const UNSCALED = MIN_RENDER_SCALE;
 const DEVICE_RENDER_SCALE = 2;
@@ -98,7 +101,7 @@ function overlayPipelineLabel(device: FakeGpuDevice, pass: FakeRenderPass): stri
 const nextTask = () => new Promise<void>(done => setTimeout(done, 0));
 
 describe("GpuFrame", () => {
-    test("finishing a frame without a scene clears the canvas, draws the 2D overlay opaque and submits once", () => {
+    test("finishing a frame without a scene clears the canvas to black, blends the 2D overlay over it and submits once", () => {
         const {device, canvas, context, frame} = rig();
         frame.finish(pixelFrame());
         expect([canvas.width, canvas.height]).toEqual([WIDTH, HEIGHT]);
@@ -106,13 +109,23 @@ describe("GpuFrame", () => {
         const passes = device.submittedPasses;
         expect(passes.length).toBe(1);
         const attachment = colorAttachment(passes[0]);
-        expect([attachment.loadOp, attachment.storeOp]).toEqual(["clear", "store"]);
+        expect([attachment.loadOp, attachment.storeOp, attachment.clearValue]).toEqual(["clear", "store", clearColorOf(BLACK_RGB)]);
         expect(textureOf(attachment.view)).toBe(context.currentTextures[0]);
-        expect(overlayPipelineLabel(device, passes[0])).toBe("overlay opaque");
+        expect(overlayPipelineLabel(device, passes[0])).toBe(OVERLAY.name);
         expect(passes[0].callsOf("draw").map(call => call.args[0])).toEqual([FULL_SCREEN_TRIANGLE_VERTICES]);
         expect(passes[0].ended).toBe(true);
         const upload = device.queue.textureWrites[0];
         expect([upload.texture.descriptor.format, upload.size, upload.layout.bytesPerRow]).toEqual([OVERLAY_TEXTURE_FORMAT, {width: WIDTH, height: HEIGHT}, WIDTH * RGBA_BYTES_PER_PIXEL]);
+    });
+
+    test("without a scene the canvas clears to the framebuffer's background, so antialiased overlay edges blend with it", () => {
+        const {device, frame} = rig();
+        const framebuffer = new PixelFramebuffer();
+        framebuffer.beginFrame({widthPx: WIDTH, heightPx: HEIGHT}, BACKGROUND, UNIT_X, TRANSPARENT_ALPHA);
+        frame.finish(framebuffer.toPixelFrame());
+        const [overlayPass] = device.submittedPasses;
+        expect([colorAttachment(overlayPass).loadOp, colorAttachment(overlayPass).clearValue]).toEqual(["clear", clearColorOf(BACKGROUND)]);
+        expect(device.pipelines.map(pipeline => [...pipeline.fragment!.targets][0]?.blend?.color.srcFactor)).toEqual(["src-alpha"]);
     });
 
     test("a scene pass clears to the background with reversed depth, resolves its multisamples into the canvas, and the overlay blends over it", () => {
@@ -128,7 +141,7 @@ describe("GpuFrame", () => {
         const depth = scenePass.descriptor.depthStencilAttachment!;
         expect([depth.depthClearValue, depth.depthLoadOp, textureOf(depth.view)?.descriptor.format]).toEqual([0, "clear", DEPTH_FORMAT]);
         expect(colorAttachment(overlayPass).loadOp).toBe("load");
-        expect(overlayPipelineLabel(device, overlayPass)).toBe("overlay blended");
+        expect(overlayPipelineLabel(device, overlayPass)).toBe(OVERLAY.name);
         expect([device.queue.submissions.length, context.currentTextures.length]).toEqual([1, 1]);
     });
 
@@ -205,7 +218,7 @@ describe("GpuFrame", () => {
         expect(composition.targets.bloomLevelCount).toBe(BLOOM_LEVELS);
         expect(liveHdrSizes(device)).toEqual(chainSizes(WIDTH, HEIGHT, BLOOM_LEVELS));
         expect(colorAttachment(passes[2]).loadOp).toBe("load");
-        expect(overlayPipelineLabel(device, passes[2])).toBe("overlay blended");
+        expect(overlayPipelineLabel(device, passes[2])).toBe(OVERLAY.name);
         expect(context.currentTextures.length).toBe(1);
     });
 
@@ -268,7 +281,7 @@ describe("GpuFrame", () => {
         expect([depth.depthClearValue, depth.depthLoadOp, depth.depthStoreOp]).toEqual([SPRITE_LAYER_FAR_DEPTH, "clear", "discard"]);
         expect([depthTexture.descriptor.label, depthTexture.descriptor.format, depthTexture.descriptor.sampleCount, depthTexture.descriptor.size])
             .toEqual([SPRITE_LAYER_DEPTH_LABEL, DEPTH_FORMAT, SINGLE_SAMPLE_COUNT, scaledSize]);
-        expect([colorAttachment(overlayPass).loadOp, overlayPipelineLabel(device, overlayPass)]).toEqual(["load", "overlay blended"]);
+        expect([colorAttachment(overlayPass).loadOp, overlayPipelineLabel(device, overlayPass)]).toEqual(["load", OVERLAY.name]);
         expect([device.queue.submissions.length, context.currentTextures.length]).toEqual([1, 1]);
     });
 

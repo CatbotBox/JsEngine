@@ -17,7 +17,7 @@ import {
 } from "../../engine/scene";
 import type {ComponentSchema, ComponentSchemaRegistry, FieldEncodeContext, FieldSchema, SceneJsonValue} from "../../engine/scene";
 import {ENTITY_HANDLE_LIMIT} from "../editorProtocol";
-import type {EditorComponentDetails, EditorEntityDetails, EditorEntitySummary, EditorFieldValue} from "../editorProtocol";
+import type {EditorComponentDetails, EditorEntityDetails, EditorEntitySummary, EditorFieldValue, EditorRecordId} from "../editorProtocol";
 
 interface EntityRow {
     readonly entity: Entity;
@@ -80,6 +80,14 @@ function sceneRowsInCreationOrder(world: World): EntityRow[] {
     return rows.sort((a, b) => getEntityCreationOrder(a.entity)! - getEntityCreationOrder(b.entity)!);
 }
 
+export function sceneEntityCount(world: World): number {
+    let count = 0;
+    for (const archetype of world.archetypes.values()) {
+        if (isSceneArchetype(archetype)) count += archetype.entityCountIncludingDisabled;
+    }
+    return count;
+}
+
 export function entitiesInCreationOrder(world: World): Entity[] {
     return sceneRowsInCreationOrder(world).map(row => row.entity);
 }
@@ -125,7 +133,11 @@ export function siblingIndexOf(world: World, entity: Entity): number {
     return order.siblingIndexOf.get(entity) ?? 0;
 }
 
-export function entitySummaries(world: World, registry: ComponentSchemaRegistry, sceneIdOf: (entity: Entity) => number): EditorEntitySummary[] {
+export type RecordIdLookup = (entity: Entity) => EditorRecordId;
+
+export const NO_RECORD_IDS: RecordIdLookup = () => null;
+
+export function entitySummaries(world: World, registry: ComponentSchemaRegistry, sceneIdOf: (entity: Entity) => number, recordIdOf: RecordIdLookup): EditorEntitySummary[] {
     const namesByArchetype = new Map<EntityArchetype<AnyCT>, readonly string[]>();
     const namesOf = (archetype: EntityArchetype<AnyCT>): readonly string[] => {
         let names = namesByArchetype.get(archetype);
@@ -139,6 +151,7 @@ export function entitySummaries(world: World, registry: ComponentSchemaRegistry,
     const order = siblingOrderOf(world, rows.map(row => row.entity));
     return rows.map(({entity, enabled, archetype, row}): EditorEntitySummary => ({
         entity,
+        recordId: recordIdOf(entity),
         name: world.entityManager.nameOf(entity) ?? null,
         enabled,
         parent: parentInRow(world, archetype, row),
@@ -182,12 +195,13 @@ function componentDetails(world: World, registry: ComponentSchemaRegistry, type:
     return {typeName: schema.name, inspectable: schema.persistence === "fields", inferred: schema.inferred === true, fields};
 }
 
-export function entityDetails(world: World, registry: ComponentSchemaRegistry, entity: Entity): EditorEntityDetails {
+export function entityDetails(world: World, registry: ComponentSchemaRegistry, entity: Entity, recordIdOf: RecordIdLookup = NO_RECORD_IDS): EditorEntityDetails {
     requireSceneEntity(world, entity);
     const archetype = getOwner(world, entity)!;
     const row = archetype.getIndexOfEntity(entity)!;
     return {
         entity,
+        recordId: recordIdOf(entity),
         name: world.entityManager.nameOf(entity) ?? null,
         enabled: archetype.isEntityIndexEnabled(row),
         parent: parentInRow(world, archetype, row),

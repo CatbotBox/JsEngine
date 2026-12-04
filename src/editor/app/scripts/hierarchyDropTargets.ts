@@ -6,6 +6,7 @@ import {acceptsHierarchyDrag, EMPTY_AREA_DROP, entityRowDrop, sceneGroupDrop} fr
 import type {HierarchyDrop} from "../../model/hierarchyDrops";
 import type {EditorAppHierarchyTree} from "./hierarchyTree";
 import {isEntityKey} from "./hierarchyTree";
+import {PROJECT_ASSET_DRAG_KIND} from "./projectAssetDragKind";
 
 export const HIERARCHY_DRAG_KIND = "editorEntities";
 
@@ -23,6 +24,17 @@ export function hierarchyDropAt(world: World, view: Entity, tree: EditorAppHiera
     return summary === undefined ? undefined : entityRowDrop({summary, expanded: row.expanded}, zone, workspace.links());
 }
 
+export interface AssetDrop {
+    readonly path: string;
+    readonly drop: HierarchyDrop;
+}
+
+export function assetDropAt(world: World, view: Entity, tree: EditorAppHierarchyTree, workspace: EditorWorkspace, index: number, zone: UiDropZone): AssetDrop | undefined {
+    const drag = workspace.drag;
+    const drop = drag?.kind === "asset" ? hierarchyDropAt(world, view, tree, workspace, index, zone) : undefined;
+    return drag === undefined || drop === undefined || drag.kind !== "asset" || !acceptsHierarchyDrag(workspace, drag, drop) ? undefined : {path: drag.path, drop};
+}
+
 export function draggedEntitiesOf(keys: readonly UiTreeKey[]): readonly Entity[] | undefined {
     return keys.every(isEntityKey) ? keys : undefined;
 }
@@ -34,6 +46,7 @@ export class EditorAppHierarchyDrops implements UiDropValidator {
     public acceptsDrop(target: Entity, index: number, zone: UiDropZone, session: Readonly<UiDragDrop>): boolean {
         if (!this._tree.sourcesTreeOf(target)) return ACCEPTED;
         const workspace = this._workspaceOrNone();
+        if (session.kind === PROJECT_ASSET_DRAG_KIND) return workspace !== undefined && assetDropAt(this._world, target, this._tree, workspace, index, zone) !== undefined;
         const state = this._world.entityManager.getComponent<UiTreeViewState>(target, UiTreeViewState);
         if (workspace === undefined || state === undefined || session.source !== target || session.kind !== HIERARCHY_DRAG_KIND) return false;
         const entities = draggedEntitiesOf(state.draggedKeys);

@@ -7,6 +7,7 @@ import {WORLD_VIEW_BIND_GROUP, WORLD_VIEW_QUAD_VERTICES, WORLD_VIEW_RECT_FLOATS,
 
 export interface GpuWorldViewBlit {
     readonly frame: GpuWorldViewFrame;
+    readonly pixelScale: number;
     readonly leftPx: number;
     readonly topPx: number;
     readonly visibleLeftPx: number;
@@ -53,7 +54,7 @@ export class GpuWorldViewBlits {
             const right = Math.min(canvasWidthPx, Math.round(blit.visibleRightPx * scaleX)), bottom = Math.min(canvasHeightPx, Math.round(blit.visibleBottomPx * scaleY));
             if (left >= right || top >= bottom) continue;
             const target = this.targets.showing(key, blit.frame);
-            this.rect.set([blit.leftPx * scaleX, blit.topPx * scaleY, blit.frame.widthPx * scaleX, blit.frame.heightPx * scaleY, canvasWidthPx, canvasHeightPx]);
+            this.rect.set([blit.leftPx * scaleX, blit.topPx * scaleY, blit.frame.widthPx * blit.pixelScale * scaleX, blit.frame.heightPx * blit.pixelScale * scaleY, canvasWidthPx, canvasHeightPx]);
             this.device.queue.writeBuffer(target.uniforms, 0, asGpuBufferSource(this.rect));
             pass.setBindGroup(WORLD_VIEW_BIND_GROUP, target.bindGroup);
             pass.setScissorRect(left, top, right - left, bottom - top);

@@ -1,6 +1,7 @@
 import {describe, expect, test} from "../../engine/testing/harness";
 import {WINDOW_ZOOM_PATH, ZOOM_FACTORS, zoomSettingsText} from "../project/windowZoom";
-import {appliedPageUiScale, applyPageUiScale, uiScaleChoices, windowUiScale} from "./uiScale";
+import {uiScaleChoices} from "../model/uiScaleChoices";
+import {appliedPageUiScale, applyPageUiScale, windowUiScale} from "./uiScale";
 import type {UiScaleFetch, UiScaleResponse} from "./uiScale";
 
 const HTML_FALLBACK = "<!doctype html><title>editor</title>";

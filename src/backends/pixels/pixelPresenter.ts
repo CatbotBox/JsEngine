@@ -3,6 +3,7 @@ import type {PixelFrame} from "./pixelFrame";
 export interface PixelPresenterSize {
     readonly widthPx: number;
     readonly heightPx: number;
+    readonly devicePixelRatio?: number;
 }
 
 const NO_PIXELS = 0;

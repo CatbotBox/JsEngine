@@ -8,6 +8,7 @@ export const UI_STATE_FOCUSED = 8;
 export const UI_STATE_FOCUS_VISIBLE = 16;
 export const UI_POINTER_STATE_BITS = 7;
 export const UI_FOCUS_STATE_BITS = 24;
+export const MIXED_VALUE_TEXT = "─";
 
 export class UiState extends Component {
     public bits = NO_UI_STATE;

@@ -1,0 +1,121 @@
+import {afterEach, describe, expect, test} from "../../engine/testing/harness";
+import {dataAssetText} from "./dataAssetDrafts";
+import {DataAssetsPanel} from "./dataAssetsPanel";
+import {dataAssetDetailsOf, dataAssetGroupsOf, dataAssetsToolbarOf, DATA_ASSET_DIRTY_MARKER} from "./dataAssetsPanelView";
+import {editorSessionOf} from "./editorSession";
+import {EditorWorkspace} from "./editorWorkspace";
+import {memoryWorkspaceServices} from "./editorWorkspaceTestHarness";
+import type {RecordingEditorPrompts} from "./editorWorkspaceTestHarness";
+import {FakeSettingsWorld} from "./fakeSettingsWorld";
+import {FILE_CONFLICT_TITLE} from "./fileConflicts";
+import {MemoryProjectTree} from "./memoryProjectTree";
+
+const PROJECT = {name: "Data asset fixture", startScene: null};
+const NO_EVENTS = {onEvent: () => () => undefined};
+const TUNING = "Tuning";
+const TUNING_PATH = "assets/tuning.asset.json";
+const STRAY_PATH = "assets/stray.asset.json";
+const SPEED = "speed";
+const NOT_EDITING = false;
+const SHOWN = true;
+const SETTLE_MS = 0;
+
+const panels: DataAssetsPanel[] = [];
+const workspaces: EditorWorkspace[] = [];
+
+afterEach(() => {
+    for (const panel of panels.splice(0)) panel.dispose();
+    for (const workspace of workspaces.splice(0)) workspace.stop();
+});
+
+function settle(): Promise<void> {
+    return new Promise(done => setTimeout(done, SETTLE_MS));
+}
+
+async function opened() {
+    const world = new FakeSettingsWorld();
+    world.resourceSchemas.push({typeName: TUNING, fields: [{key: SPEED, kind: "number", nullable: false}]});
+    world.defaults.set(TUNING, {[SPEED]: 1});
+    const files = new MemoryProjectTree();
+    await files.write(TUNING_PATH, dataAssetText({type: TUNING}, {[SPEED]: 2}));
+    await files.write(STRAY_PATH, "not json");
+    const workspace = new EditorWorkspace(editorSessionOf({client: world.client, events: NO_EVENTS}, {files, project: PROJECT}), memoryWorkspaceServices());
+    workspaces.push(workspace);
+    await workspace.loadSchemas();
+    const panel = new DataAssetsPanel(workspace, {editing: () => NOT_EDITING});
+    panels.push(panel);
+    panel.setVisible(SHOWN);
+    await settle();
+    await panel.open(TUNING_PATH);
+    return {files, workspace, panel};
+}
+
+describe("the data assets panel", () => {
+    test("lists the project's data assets by type and opens one as a draft of its fields", async () => {
+        const {panel} = await opened();
+        expect(dataAssetGroupsOf(panel).map(group => [group.label, group.items.map(item => [item.name, item.folder, item.selected])])).toEqual([[TUNING, [["tuning.asset.json", "assets", true]]], ["Not a data asset", [["stray.asset.json", "assets", false]]]]);
+        const details = dataAssetDetailsOf(panel);
+        expect(details.kind === "fields" ? [details.draft.fields, details.editableKey] : details.kind).toEqual([{[SPEED]: 2}, SPEED]);
+        expect(dataAssetsToolbarOf(panel)).toEqual({saveEnabled: false, revertEnabled: false, note: TUNING_PATH});
+    });
+
+    test("an edited field marks the draft dirty until Save writes it to the file; Revert reloads the file", async () => {
+        const {files, panel} = await opened();
+        let dirtyChanges = 0;
+        panel.onDirtyChanged(() => dirtyChanges++);
+        expect(panel.editField(TUNING_PATH, SPEED, 5)).toBe(true);
+        expect([panel.dirty, dataAssetsToolbarOf(panel).note, dataAssetGroupsOf(panel)[0].items[0].name]).toEqual([true, TUNING_PATH + DATA_ASSET_DIRTY_MARKER, "tuning.asset.json" + DATA_ASSET_DIRTY_MARKER]);
+        await panel.save();
+        expect(JSON.parse(files.text(TUNING_PATH)!).fields).toEqual({[SPEED]: 5});
+        expect([panel.dirty, dirtyChanges]).toEqual([false, 2]);
+        panel.editField(TUNING_PATH, SPEED, 7);
+        await panel.revert();
+        expect(panel.openDrafts.get(TUNING_PATH)?.fields).toEqual({[SPEED]: 5});
+    });
+
+    test("a change on disk reloads a clean draft and warns about a dirty one", async () => {
+        const {files, panel} = await opened();
+        await files.write(TUNING_PATH, dataAssetText({type: TUNING}, {[SPEED]: 3}));
+        files.announce([TUNING_PATH]);
+        await settle();
+        expect(panel.openDrafts.get(TUNING_PATH)?.fields).toEqual({[SPEED]: 3});
+        panel.editField(TUNING_PATH, SPEED, 4);
+        await files.write(TUNING_PATH, dataAssetText({type: TUNING}, {[SPEED]: 9}));
+        files.announce([TUNING_PATH]);
+        await settle();
+        const details = dataAssetDetailsOf(panel);
+        expect(details.kind === "fields" ? details.warnings.length : 0).toBe(1);
+        expect(dataAssetsToolbarOf(panel)).toEqual({saveEnabled: true, revertEnabled: true, note: TUNING_PATH + DATA_ASSET_DIRTY_MARKER});
+    });
+
+    test("saving over a file someone else saved asks first: Cancel keeps the draft, Reload theirs takes the file, Overwrite writes the draft", async () => {
+        const {files, workspace, panel} = await opened();
+        const prompts = workspace.prompts as RecordingEditorPrompts;
+        const theirs = dataAssetText({type: TUNING}, {[SPEED]: 9});
+        await files.write(TUNING_PATH, theirs);
+        panel.editField(TUNING_PATH, SPEED, 4);
+
+        prompts.choiceAnswer = undefined;
+        await panel.save();
+        expect([files.text(TUNING_PATH), panel.dirty, prompts.askedTitles]).toEqual([theirs, true, [FILE_CONFLICT_TITLE]]);
+
+        prompts.choiceAnswer = "reload";
+        await panel.save();
+        expect([files.text(TUNING_PATH), panel.dirty, panel.openDrafts.get(TUNING_PATH)?.fields]).toEqual([theirs, false, {[SPEED]: 9}]);
+
+        await files.write(TUNING_PATH, dataAssetText({type: TUNING}, {[SPEED]: 11}));
+        panel.editField(TUNING_PATH, SPEED, 5);
+        prompts.choiceAnswer = "overwrite";
+        await panel.save();
+        expect([JSON.parse(files.text(TUNING_PATH)!).fields, panel.dirty]).toEqual([{[SPEED]: 5}, false]);
+        expect(prompts.askedTitles.length).toBe(3);
+    });
+
+    test("opening a data asset from the workspace selects it", async () => {
+        const {workspace, panel} = await opened();
+        workspace.openDataAsset(STRAY_PATH);
+        await settle();
+        expect(panel.selectedPath).toBe(STRAY_PATH);
+        expect(dataAssetDetailsOf(panel).kind).toBe("message");
+    });
+});

@@ -14,7 +14,8 @@ import {targetRenderDefaults} from "../../engine/project/projectTargets";
 import type {ProjectTargets} from "../../engine/project/projectTargets";
 import {EDITOR_SETTINGS_FILE, gameTargetKey, parseEditorSettings, sameGameTarget} from "../project/editorSettings";
 import type {EditorSettings, GameTarget} from "../project/editorSettings";
-import {CachedNetworkPlaySettings, storageNetworkPlaySettings} from "../project/networkPlaySettings";
+import type {CollabRole} from "../project/collabProtocol";
+import {CachedNetworkPlaySettings, serverNetworkPlaySettings, storageNetworkPlaySettings} from "../project/networkPlaySettings";
 import type {NetworkPlaySettingsStore} from "../project/networkPlaySettings";
 import type {ProjectFileSystem} from "../project/projectFileSystem";
 import {
@@ -22,23 +23,30 @@ import {
     isBuildSuccess,
     isRebuiltEvent,
     PROJECT_EVENT_BUILD_FAILED,
+    PAIRING_CODE_PARAMETER,
     PROJECT_EVENT_REBUILT,
     PROJECT_QUERY_PARAMETER,
 } from "../project/projectServerApi";
 import {readPrebuiltProjectCode} from "../project/prebuiltProjectCode";
-import type {BuildProjectResult, GenerateProjectReport, OpenProjectResult} from "../project/projectServerApi";
+import type {BuildProjectResult, BuiltProject, GenerateProjectReport, OpenProjectResult} from "../project/projectServerApi";
+import {ProjectServerAccess} from "../project/projectServerAccess";
 import {SAMPLE_PROJECTS} from "../project/sampleProjects";
-import {ProjectServerClient} from "../project/projectServerClient";
+import {browserFetch, ProjectServerClient} from "../project/projectServerClient";
 import type {ServerEventStream} from "../project/serverEvents";
 import {EditorGamepads} from "./editorGamepads";
 import {editorViewportFor, sceneViewportFor} from "./editorViewport";
 import {EditorExtensionLoader} from "./editorExtensionLoader";
 import {browseForFolder} from "./folderBrowser";
-import {addressKeepingBackendOverride, chooseGameTarget, gameTargetLabelText, gpuFallbackNotice, projectGameTarget, webGpuAvailability} from "./gameTargets";
-import {registerGameTargetCommand} from "./gameTargetCommand";
+import {addressKeepingBackendOverride, chooseGameTarget, gpuFallbackNotice, webGpuAvailability, webGpuTargetProblem} from "./gameTargets";
+import {registerGameTargetCommand} from "../model/gameTargetCommand";
+import {gameTargetLabelText, projectGameTarget} from "../model/gameTargetNames";
 import type {GameTargetChoice, WebGpuAvailability} from "./gameTargets";
 import {ProjectRunner} from "./projectRunner";
-import {browserStorageOrUndefined, forgetRecentProject, readRecentProjects, rememberRecentProject} from "./recentProjects";
+import {browserStorageOrUndefined} from "./browserStorage";
+import {pairedConnection} from "../model/projectServerPairing";
+import {forgetRecentProject, readRecentProjects, rememberRecentProject} from "../model/recentProjects";
+import {collaborationOf, globalWebSocketOrNone} from "../model/collabConnector";
+import type {WorkspaceCollaborationFactory} from "../model/workspaceCollaboration";
 import {StartScreen} from "./startScreen";
 import type {StartScreenAction} from "./startScreen";
 
@@ -54,6 +62,7 @@ const PATH_SEPARATORS = /[\\/]+/;
 const NO_SETTINGS: EditorSettings = {};
 const SERVER_MODE_NOTE = "Pick any folder: a JsEngine project has a jsengine.project.json naming its entry module. Its code is built for the editor on open and rebuilt when it changes.";
 const SERVER_WITHOUT_BUILD_NOTE = "This host cannot build project code";
+const SHARED_MODE_NOTE = "This editor works on a project another machine shares through jsengine edit --share.";
 const BROWSER_MODE_NOTE = "No dev server: projects open through the browser's folder access, and only projects whose code is already bundled can run.";
 const NOT_BUNDLED = "Open it with the dev server (jsengine edit) or the desktop editor (jsengine edit --target window) to build it, or pick another target there.";
 const CREATE_NEEDS_SERVER = "Creating a project needs the dev server (jsengine edit) or the desktop editor (jsengine edit --target window).";
@@ -66,6 +75,12 @@ const NEW_PROJECT_TITLE = "New project";
 const PROJECT_NAME_LABEL = "Name of the new project";
 const CREATE_PROJECT_TEXT = "Create";
 const PROJECT_NAME_NEEDED = "Name the project";
+const PAIRING_TEXT = "Pairing with the sharing editor…";
+const SHARED_PROJECT_TEXT = "Opening the shared project…";
+const SERVER_GONE = "The project server stopped answering; reload the page once the sharing editor runs again.";
+const SHARED_BUILD_UNUSABLE = "this browser cannot run the sharing editor's last build; ask its owner to share with --share-builds so this editor builds its own";
+
+type UrlAuthorization = (url: string) => string;
 
 interface TargetSwitching {
     remember(gameTarget: GameTarget): Promise<void>;
@@ -86,6 +101,9 @@ interface ProjectLaunch {
     readonly generate?: () => Promise<GenerateProjectReport>;
     readonly projectBuild?: ProjectBuildServices;
     readonly networkPlay: NetworkPlaySettingsStore;
+    readonly authorizeUrl: UrlAuthorization;
+    readonly collaboration?: WorkspaceCollaborationFactory;
+    readonly role?: CollabRole;
 }
 
 interface DirectoryPickerWindow {
@@ -109,6 +127,15 @@ function describeError(error: unknown): string {
     return error instanceof Error ? error.message : String(error);
 }
 
+function unchangedUrl(url: string): string {
+    return url;
+}
+
+function authorizedBuild<T extends BuiltProject>(built: T, authorizeUrl: UrlAuthorization): T {
+    const extensions = built.editorExtensionsUrl === undefined ? {} : {editorExtensionsUrl: authorizeUrl(built.editorExtensionsUrl)};
+    return {...built, workerUrl: authorizeUrl(built.workerUrl), ...extensions};
+}
+
 function scriptUrlOf(bytes: Uint8Array): string {
     return URL.createObjectURL(new Blob([bytes as Uint8Array<ArrayBuffer>], {type: SCRIPT_TYPE}));
 }
@@ -118,7 +145,8 @@ function folderName(path: string): string {
     return parts[parts.length - 1] ?? path;
 }
 
-function modeNote(server: ProjectServerClient | undefined): string {
+function modeNote(server: ProjectServerClient | undefined, pairingNeeded: boolean): string {
+    if (pairingNeeded || server?.sharedProjectOnly === true) return SHARED_MODE_NOTE;
     if (server === undefined) return BROWSER_MODE_NOTE;
     const capabilities = server.capabilities;
     if (capabilities.build) return SERVER_MODE_NOTE;
@@ -129,14 +157,14 @@ class EditorStart {
     private readonly storage = browserStorageOrUndefined();
     private readonly screen: StartScreen;
 
-    public constructor(private readonly server: ProjectServerClient | undefined, private readonly webGpu: WebGpuAvailability) {
+    public constructor(private readonly server: ProjectServerClient | undefined, private readonly webGpu: WebGpuAvailability, private readonly access: ProjectServerAccess, pairingNeeded: boolean) {
         this.screen = new StartScreen(document.body, {
             openProject: () => void this.chooseFolder(),
             openRecent: project => void this.openServerProject(project.path),
             forgetRecent: project => this.screen.showRecent(forgetRecentProject(this.storage, project.path)),
             openSample: sample => void this.openServerProject(sample.path),
             samples: server?.capabilities.build === true ? SAMPLE_PROJECTS : [],
-            modeNote: modeNote(server),
+            modeNote: modeNote(server, pairingNeeded),
         });
         this.screen.showRecent(server === undefined ? [] : readRecentProjects(this.storage));
     }
@@ -147,6 +175,33 @@ class EditorStart {
             return;
         }
         await this.openServerProject(path);
+    }
+
+    public askForPairing(problem: string): void {
+        setPageState("start");
+        this.screen.askForPairingCode(problem, code => void this.pair(code));
+    }
+
+    public async openShared(server: ProjectServerClient): Promise<void> {
+        setPageState("loading");
+        this.screen.showBusy(SHARED_PROJECT_TEXT);
+        let opened: OpenProjectResult;
+        try {
+            opened = await server.shared();
+        } catch (error) {
+            this.fail("Could not open the shared project", [describeError(error)], [{id: "retry", label: "Try again", run: () => void this.openShared(server)}]);
+            return;
+        }
+        await this.buildAndLaunch(server, opened);
+    }
+
+    private async pair(code: string): Promise<void> {
+        setPageState("loading");
+        this.screen.showBusy(PAIRING_TEXT);
+        const connection = await pairedConnection(this.access, code);
+        if (connection.kind === "needsPairing") this.askForPairing(connection.problem);
+        else if (connection.kind === "absent") this.fail("Cannot reach the project server", [SERVER_GONE], []);
+        else await this.openShared(connection.client);
     }
 
     private backAction(): StartScreenAction {
@@ -222,33 +277,40 @@ class EditorStart {
         await this.buildAndLaunch(server, created);
     }
 
+    private retryAction(server: ProjectServerClient, opened: OpenProjectResult): StartScreenAction {
+        return {id: "retry", label: "Try again", run: () => void (server.sharedProjectOnly ? this.openShared(server) : this.openServerProject(opened.path))};
+    }
+
     private async buildAndLaunch(server: ProjectServerClient, opened: OpenProjectResult): Promise<void> {
         const validation = opened.validation;
+        const shared = server.sharedProjectOnly;
         if (!validation.ok) {
-            this.fail(`${opened.path} is not a JsEngine project`, validation.problems, [
-                {id: "createProject", label: "Create project here", run: () => void this.createProject(server, opened.path)},
-                this.backAction(),
-            ]);
+            const create: StartScreenAction = {id: "createProject", label: "Create project here", run: () => void this.createProject(server, opened.path)};
+            this.fail(`${opened.path} is not a JsEngine project`, validation.problems, shared ? [this.retryAction(server, opened)] : [create, this.backAction()]);
             return;
         }
         const manifest = validation.manifest;
-        this.screen.showRecent(rememberRecentProject(this.storage, opened.path, manifest.name, Date.now()));
+        if (!shared) this.screen.showRecent(rememberRecentProject(this.storage, opened.path, manifest.name, Date.now()));
         this.screen.showBusy(`Building ${manifest.name}…`);
         const target = this.chooseTarget(await server.editorSettings(opened.id).catch(() => NO_SETTINGS), manifest);
         let built: BuildProjectResult;
         try {
-            built = await server.build(opened.id, target.gameTarget);
+            built = await server.buildOrLatest(opened.id, target.gameTarget);
         } catch (error) {
-            this.fail(`Could not build ${manifest.name}`, [describeError(error)]);
+            this.fail(`Could not build ${manifest.name}`, [describeError(error)], [this.retryAction(server, opened), this.backAction()]);
             return;
         }
         if (!isBuildSuccess(built)) {
-            this.fail(`Could not build ${manifest.name}`, built.errors, [
-                {id: "retry", label: "Try again", run: () => void this.openServerProject(opened.path)},
-                this.backAction(),
-            ]);
+            this.fail(`Could not build ${manifest.name}`, built.errors, [this.retryAction(server, opened), this.backAction()]);
             return;
         }
+        const unusable = webGpuTargetProblem(this.webGpu)(built.gameTarget);
+        if (unusable !== undefined) {
+            this.fail(`${manifest.name} cannot run here`, [unusable, SHARED_BUILD_UNUSABLE], [this.retryAction(server, opened)]);
+            return;
+        }
+        const authorizeUrl = (url: string): string => this.access.authorizedUrl(url);
+        built = authorizedBuild(built, authorizeUrl);
         const events = server.events(opened.id);
         const files = server.files(opened.id, folderName(opened.path), events);
         const switching: TargetSwitching = {
@@ -265,12 +327,14 @@ class EditorStart {
             packageProject: () => server.packageProject(opened.id),
             ...(unavailableReason === undefined ? {} : {unavailableReason}),
         };
-        const networkPlay = new CachedNetworkPlaySettings({
-            read: async () => (await server.editorSettings(opened.id)).network,
-            write: async settings => (await server.updateEditorSettings(opened.id, {network: settings})).network ?? settings,
-        });
+        const networkPlay = new CachedNetworkPlaySettings(serverNetworkPlaySettings({
+            editorSettings: () => server.editorSettings(opened.id),
+            updateEditorSettings: settings => server.updateEditorSettings(opened.id, settings),
+        }));
+        const collaboration = collaborationOf({projectId: opened.id, fetch: this.access.fetch, serverOriginOrNone: location.origin, authorizeUrl, webSocketOrNone: globalWebSocketOrNone(), presenceOrNone: events});
         await this.launch({
-            manifest, files, workerUrl: built.workerUrl, target: launched, switching, buildWarnings: built.warnings, typeDiagnostics: built.typeDiagnostics, events, editorExtensionsUrl: built.editorExtensionsUrl, generate, projectBuild, networkPlay,
+            manifest, files, workerUrl: built.workerUrl, target: launched, switching, buildWarnings: built.warnings, typeDiagnostics: built.typeDiagnostics, events, editorExtensionsUrl: built.editorExtensionsUrl, generate, projectBuild, networkPlay, authorizeUrl, collaboration,
+            role: server.role,
         });
     }
 
@@ -306,7 +370,7 @@ class EditorStart {
         }
         const editorExtensionsUrl = code.editorExtensions === undefined ? {} : {editorExtensionsUrl: scriptUrlOf(code.editorExtensions)};
         const networkPlay = new CachedNetworkPlaySettings(storageNetworkPlaySettings(this.storage, validation.manifest.name));
-        await this.launch({manifest: validation.manifest, files, workerUrl: scriptUrlOf(code.worker), target, launchWarnings: code.warnings, networkPlay, ...editorExtensionsUrl});
+        await this.launch({manifest: validation.manifest, files, workerUrl: scriptUrlOf(code.worker), target, launchWarnings: code.warnings, networkPlay, authorizeUrl: unchangedUrl, ...editorExtensionsUrl});
     }
 
     private async launch(launch: ProjectLaunch): Promise<void> {
@@ -359,6 +423,8 @@ class EditorStart {
             onStopped: () => setPageState("stopped"),
             gamepads,
             networkPlay: launch.networkPlay,
+            collaboration: launch.collaboration,
+            role: launch.role,
         });
         installDomInput(shell.viewport, {sink: runner.input, cellArea: () => runner.cellArea()});
         gamepads.install(shell.viewport, {
@@ -389,12 +455,12 @@ class EditorStart {
                 return;
             }
             showBuildWarnings(built.warnings);
-            if (sameGameTarget(built.gameTarget, desiredTarget)) runner.reload(built);
+            if (sameGameTarget(built.gameTarget, desiredTarget)) runner.reload(authorizedBuild(built, launch.authorizeUrl));
         };
         const targets = registerGameTargetCommand(shell.commands, {
             current: () => runner.gameTarget,
-            webGpu: this.webGpu,
-            ...(launch.switching === undefined ? {switchUnavailableReason: SWITCH_NEEDS_SERVER} : {}),
+            switchProblem: () => launch.switching === undefined ? SWITCH_NEEDS_SERVER : undefined,
+            targetProblem: webGpuTargetProblem(this.webGpu),
             choose: gameTarget => void switchTarget(gameTarget),
         });
         shell.setGameTargetMenu(targets.menuEntries);
@@ -413,10 +479,11 @@ class EditorStart {
         let sessionStarted = false;
         launch.events?.on(PROJECT_EVENT_REBUILT, data => {
             if (!isRebuiltEvent(data) || !sameGameTarget(data.gameTarget, desiredTarget)) return;
-            showBuildWarnings(data.warnings);
-            runner.reload(data);
-            shell.showTypeDiagnostics(data.typeDiagnostics ?? NO_TYPE_DIAGNOSTICS);
-            extensionsUrl = data.editorExtensionsUrl;
+            const rebuilt = authorizedBuild(data, launch.authorizeUrl);
+            showBuildWarnings(rebuilt.warnings);
+            runner.reload(rebuilt);
+            shell.showTypeDiagnostics(rebuilt.typeDiagnostics ?? NO_TYPE_DIAGNOSTICS);
+            extensionsUrl = rebuilt.editorExtensionsUrl;
             if (sessionStarted) void extensions.load(extensionsUrl);
         });
         launch.events?.on(PROJECT_EVENT_BUILD_FAILED, data => {
@@ -435,9 +502,14 @@ class EditorStart {
 }
 
 export async function startEditorPage(): Promise<void> {
-    const project = new URLSearchParams(location.search).get(PROJECT_QUERY_PARAMETER)?.trim() ?? "";
+    const query = new URLSearchParams(location.search);
+    const project = query.get(PROJECT_QUERY_PARAMETER)?.trim() ?? "";
     setPageState(project.length > 0 ? "loading" : "start");
-    const [server, webGpu] = await Promise.all([ProjectServerClient.connect(), pageWebGpuAvailability()]);
-    const start = new EditorStart(server, webGpu);
-    if (project.length > 0) await start.openFromQuery(project);
+    const access = new ProjectServerAccess(browserFetch(), location.origin, browserStorageOrUndefined());
+    const [connection, webGpu] = await Promise.all([pairedConnection(access, query.get(PAIRING_CODE_PARAMETER) ?? undefined), pageWebGpuAvailability()]);
+    const server = connection.kind === "connected" ? connection.client : undefined;
+    const start = new EditorStart(server, webGpu, access, connection.kind === "needsPairing");
+    if (connection.kind === "needsPairing") start.askForPairing(connection.problem);
+    else if (server?.sharedProjectOnly === true) await start.openShared(server);
+    else if (project.length > 0) await start.openFromQuery(project);
 }

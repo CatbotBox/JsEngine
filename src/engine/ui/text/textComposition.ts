@@ -1,9 +1,8 @@
-import {codeUnitOffsetAtColumn, columnsOfFirstCodePoints} from "./codePoints";
-import {lineColumns} from "./textColumns";
+import {codeUnitOffsetAtIndex} from "./codePoints";
 
 export interface ComposingField {
-    readonly caretColumn: number;
-    readonly anchorColumn: number;
+    readonly caretIndex: number;
+    readonly anchorIndex: number;
     readonly preedit: string;
     readonly preeditCaret: number;
 }
@@ -13,14 +12,10 @@ export function isComposing(field: ComposingField): boolean {
 }
 
 export function composedText(text: string, field: ComposingField): string {
-    const start = Math.min(field.caretColumn, field.anchorColumn), end = Math.max(field.caretColumn, field.anchorColumn);
-    return text.slice(0, codeUnitOffsetAtColumn(text, start)) + field.preedit + text.slice(codeUnitOffsetAtColumn(text, end));
+    const start = Math.min(field.caretIndex, field.anchorIndex), end = Math.max(field.caretIndex, field.anchorIndex);
+    return text.slice(0, codeUnitOffsetAtIndex(text, start)) + field.preedit + text.slice(codeUnitOffsetAtIndex(text, end));
 }
 
-export function composedCaretColumn(field: ComposingField): number {
-    return Math.min(field.caretColumn, field.anchorColumn) + columnsOfFirstCodePoints(field.preedit, field.preeditCaret);
-}
-
-export function composedColumns(textColumns: number, field: ComposingField): number {
-    return textColumns - Math.abs(field.caretColumn - field.anchorColumn) + lineColumns(field.preedit);
+export function composedCaretIndex(field: ComposingField): number {
+    return Math.min(field.caretIndex, field.anchorIndex) + field.preeditCaret;
 }

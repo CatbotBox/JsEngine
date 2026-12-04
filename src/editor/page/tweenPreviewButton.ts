@@ -1,5 +1,5 @@
 import type {EditorMode} from "../editorProtocol";
-import {commandTitle} from "./commandButtons";
+import {commandTitle} from "../model/toolbarTexts";
 import type {CommandState} from "../model/commandRegistry";
 
 export const PREVIEW_BUTTON_TEXT = "Preview";

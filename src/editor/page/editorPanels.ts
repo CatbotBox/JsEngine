@@ -5,22 +5,9 @@ import {SPLITTER_THICKNESS_PX} from "../model/dockScreenGeometry";
 import type {DockViewHome} from "./dockView";
 import {BOTTOM_PANELS, clientOfView, clientViewId, DEFAULT_BOTTOM_PANEL, dockPanelKindOf, dockPanelTitle, FIRST_CLIENT, isClientViewId} from "../project/dockPanelIds";
 import type {ClientViewId, DockPanelId, DockPanelKind} from "../project/dockPanelIds";
+import {DOCK_PANEL_TITLES} from "../project/dockPanelTitles";
 
 export {DOCK_LAYOUT_STORAGE_KEY} from "../project/dockWindows";
-export const DOCK_PANEL_TITLES: Readonly<Record<DockPanelKind, string>> = {
-    hierarchy: "Hierarchy",
-    systems: "System Hierarchy",
-    inspector: "Inspector",
-    entitySystems: "Entity Systems",
-    scene: "Scene",
-    game: "Game",
-    project: "Project",
-    console: "Console",
-    history: "History",
-    settings: "Settings",
-    assets: "Data Assets",
-    network: "Network",
-};
 export const CLIENT_VIEW_TITLE = "Client";
 export const NETWORK_PANEL: DockPanelKind = "network";
 export const SYSTEMS_PANEL: DockPanelKind = "systems";

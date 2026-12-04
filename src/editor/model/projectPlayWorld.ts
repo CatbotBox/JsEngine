@@ -1,7 +1,9 @@
 import type {EditorRequest, EditorResultOf} from "../editorProtocol";
+import type {EditorPlaySessions} from "./editorSession";
 
 export interface ProjectPlayWorld {
     readonly running: boolean;
+    readonly playSessions?: EditorPlaySessions;
 
     request<R extends EditorRequest>(request: R): Promise<EditorResultOf<R>>;
 }

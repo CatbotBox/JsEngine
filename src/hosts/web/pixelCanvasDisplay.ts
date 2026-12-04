@@ -10,7 +10,7 @@ import type {PixelCanvasDisplayOptions, ScreenUnitPx} from "./framebufferFit";
 const VISIBLE = true;
 
 export class PixelCanvasDisplay implements PixelWorldDisplay {
-    private readonly shell: CanvasDisplayShell<PixelFrame>;
+    protected readonly shell: CanvasDisplayShell<PixelFrame>;
     private readonly presenter: CanvasPixelPresenter<ImageData>;
     private screenUnit: ScreenUnitPx | undefined;
 

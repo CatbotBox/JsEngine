@@ -3,14 +3,17 @@ import {EntityQuery} from "@jsengine/engine/core";
 import {Input, Key, NO_MODIFIERS} from "@jsengine/engine/input";
 import type {InputEvent} from "@jsengine/engine/input";
 import {UiModal, UiText, UiTextField} from "@jsengine/engine/ui";
-import type {TextPromptOptions} from "../../model/editorPrompts";
-import {CHOICE_PROMPT_UNAVAILABLE, SAVE_PATH_PROMPT_UNAVAILABLE} from "./editorAppPrompts";
+import type {ChoiceOptions, TextPromptOptions} from "../../model/editorPrompts";
 import {HierarchyTestWorld} from "./hierarchyTestHarness";
 import {CANCEL_TEXT} from "./textPromptModal";
 
 const SUFFIX = ".asset.json";
 const SUFFIX_PROBLEM = `The path must end in ${SUFFIX}`;
 const NOT_REPEATED = false;
+const KEEP_LABEL = "Keep";
+const DELETE_LABEL = "Delete";
+const DELETE_VALUE = "delete";
+const CHOICE: ChoiceOptions<string> = {title: "Delete", message: "Delete art/hero.png? Undo (Ctrl+Z) restores it.", choices: [{label: KEEP_LABEL, value: "keep"}, {label: DELETE_LABEL, value: DELETE_VALUE, primary: true}]};
 const OPTIONS: TextPromptOptions = {
     title: "New data asset",
     label: "File path in the project",
@@ -86,10 +89,20 @@ describe("EditorAppPrompts (the workspace's prompts drawn with engine UI)", () =
         expect(answers).toEqual([undefined, OPTIONS.initialValue]);
     });
 
-    test("save-path and choice prompts are not drawn in the app yet and reject saying so", async () => {
-        const prompts = app.project.prompts;
-        const savePath = await prompts.askForSavePath({title: "Save", folders: [], folder: "", name: "a", extension: SUFFIX, rootLabel: "root", confirmText: "Save"}).catch((error: Error) => error.message);
-        const choice = await prompts.askForChoice({title: "Unsaved", message: "Save?", choices: []}).catch((error: Error) => error.message);
-        expect([savePath, choice]).toEqual([SAVE_PATH_PROMPT_UNAVAILABLE, CHOICE_PROMPT_UNAVAILABLE]);
+    test("askForChoice shows the title, message, a button per choice and Cancel; Enter takes the primary choice", async () => {
+        let answer: unknown = null;
+        void app.project.prompts.askForChoice(CHOICE).then(value => answer = value);
+        await app.settle();
+        expect([modalCount(), [CHOICE.title, CHOICE.message, KEEP_LABEL, DELETE_LABEL, CANCEL_TEXT].every(text => shownTexts().includes(text))]).toEqual([1, true]);
+        await key(Key.Enter);
+        expect([answer, modalCount()]).toEqual([DELETE_VALUE, 0]);
+    });
+
+    test("Escape dismisses a choice without an answer", async () => {
+        let answer: unknown = null;
+        void app.project.prompts.askForChoice(CHOICE).then(value => answer = value);
+        await app.settle();
+        await key(Key.Escape);
+        expect([answer, modalCount()]).toEqual([undefined, 0]);
     });
 });

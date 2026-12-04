@@ -1,4 +1,5 @@
 import type {Entity} from "../engine/core";
+import {FIRST_SCENE_ENTITY_ID} from "../engine/scene/sceneDocument";
 import {isSceneViewId} from "./project/dockPanelIds";
 import {
     EDITOR_CONSOLE_LEVELS,
@@ -77,6 +78,22 @@ function isRecordIndexList(value: unknown): boolean {
     return Array.isArray(value) && value.every(index => typeof index === "number" && Number.isSafeInteger(index) && index >= -1);
 }
 
+function isRecordId(value: unknown): boolean {
+    return value === null || (typeof value === "number" && Number.isSafeInteger(value) && value >= FIRST_SCENE_ENTITY_ID);
+}
+
+function isRecordIdList(value: unknown): boolean {
+    return Array.isArray(value) && value.every(isRecordId);
+}
+
+function isAssignedRecordIdList(value: unknown): boolean {
+    return Array.isArray(value) && value.every(recordId => recordId !== null && isRecordId(recordId));
+}
+
+function isPrefabUpdateSceneList(value: unknown): boolean {
+    return Array.isArray(value) && value.every(scene => isRecord(scene) && isWholeNumber(scene.sceneId) && isAssignedRecordIdList(scene.recordIds));
+}
+
 function isFiniteTuple(value: unknown, length: number): boolean {
     return Array.isArray(value) && value.length === length && value.every(isFiniteNumber);
 }
@@ -153,7 +170,9 @@ export function isEditorRequest(value: unknown): value is EditorRequest {
         case "renameEntity":
             return isEntityHandle(value.entity) && (value.name === null || isString(value.name));
         case "setParent":
-            return isEntityHandle(value.entity) && isNullableEntityHandle(value.parent) && isAbsentOr(value.siblingIndex, isWholeNumber);
+            return isEntityHandle(value.entity) && isNullableEntityHandle(value.parent) && isAbsentOr(value.siblingIndex, isWholeNumber) && isAbsentOr(value.scene, isSceneRef);
+        case "renumberSubtree":
+            return isEntityHandle(value.entity) && isAssignedRecordIdList(value.recordIds);
         case "duplicateEntities":
         case "serializeEntities":
         case "setSelection":
@@ -164,11 +183,12 @@ export function isEditorRequest(value: unknown): value is EditorRequest {
                 && isAbsentOr(value.parent, isNullableEntityHandle)
                 && isAbsentOr(value.siblingIndex, isWholeNumber)
                 && isAbsentOr(value.prefabSourcePath, isString)
-                && isAbsentOr(value.scene, isSceneRef);
+                && isAbsentOr(value.scene, isSceneRef)
+                && isAbsentOr(value.recordIds, isRecordIdList);
         case "revertPrefabInstance":
-            return isEntityHandle(value.entity) && isAbsentOr(value.paths, isStringList);
+            return isEntityHandle(value.entity) && isAbsentOr(value.paths, isStringList) && isAbsentOr(value.recordIds, isAssignedRecordIdList) && isAbsentOr(value.documentText, isString);
         case "updatePrefabInstances":
-            return isString(value.sourcePath) && isString(value.documentText);
+            return isString(value.sourcePath) && isString(value.documentText) && isAbsentOr(value.scenes, isPrefabUpdateSceneList);
         case "pickEntities":
             return isFiniteNumber(value.x) && isFiniteNumber(value.y) && isEditorView(value.view);
         case "setEditorCamera":
@@ -192,7 +212,9 @@ export function isEditorRequest(value: unknown): value is EditorRequest {
                 && isAbsentOr(value.editSnapshotText, isString)
                 && isAbsentOr(value.editSnapshotRecords, isRecordIndexList)
                 && isAbsentOr(value.gameplayTicks, isWholeNumber)
-                && isAbsentOr(value.unlistedResources, isUnlistedResources);
+                && isAbsentOr(value.unlistedResources, isUnlistedResources)
+                && isAbsentOr(value.recordIds, isRecordIdList)
+                && isAbsentOr(value.editSnapshotRecordIds, isRecordIdList);
         case "setMode":
             return isEditorMode(value.mode);
         case "getResource":

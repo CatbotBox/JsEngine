@@ -6,7 +6,7 @@ import type {UiDrawList, UiDrawPainter} from "./uiDrawList";
 import {UiRect} from "./uiRect";
 import {NOT_IN_TREE} from "./uiTreeIndex";
 import type {UiTreeIndex} from "./uiTreeIndex";
-import {UiWorldView} from "./uiWorldView";
+import {UiWorldView, worldViewPixelScaleOf} from "./uiWorldView";
 import type {ReadonlyUiWorldView} from "./uiWorldView";
 
 const INCLUDE_DISABLED = true;
@@ -49,7 +49,8 @@ export class UiWorldViewDrawer implements UiContentDrawer {
 
     public painted(view: ReadonlyUiWorldView, width: number, height: number): void {
         this._paintedViews.add(view);
-        view.source?.show(width, height);
+        const scale = worldViewPixelScaleOf(view);
+        view.source?.show(Math.floor(width / scale), Math.floor(height / scale));
     }
 
     public hideUnpainted(): void {

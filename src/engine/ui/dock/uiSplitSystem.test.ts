@@ -12,7 +12,8 @@ import {Camera} from "../../rendering/camera";
 import {ScreenSize} from "../../rendering/screenSize";
 import {Children} from "../../translation/children";
 import {Parent} from "../../translation/parent";
-import {UI_DRAW_FLOATS, UI_DRAW_TEXT, UI_DRAW_X, UI_DRAW_Y, UiDrawList} from "../node/uiDrawList";
+import {UI_DRAW_FILL, UI_DRAW_FLOATS, UI_DRAW_HEIGHT, UI_DRAW_TEXT, UI_DRAW_X, UI_DRAW_Y, UiDrawList} from "../node/uiDrawList";
+import {TextColor} from "../../rendering/textColor";
 import {UiDrawListSystem} from "../node/uiDrawListSystem";
 import {UiEvents} from "../input/uiEvents";
 import {KEYBOARD_FOCUS, UiFocus} from "../input/uiFocus";
@@ -34,6 +35,7 @@ const SCREEN_HEIGHT = 11;
 const SHORT_MS = 16;
 const CELL_CENTRE = 0.5;
 const SHIFT: Modifiers = {...NO_MODIFIERS, shift: true};
+const BAR_THICKNESS = 0.5;
 
 interface DrawnText {
     readonly x: number;
@@ -180,6 +182,22 @@ describe("UiSplit", () => {
         world.resources.insert(Object.assign(new UiSplitTheme(), {rowGlyph: "|"}));
         frame();
         expect(textsOf(world.resources.get(UiDrawList)).filter(text => text.text === "|").length).toBe(5);
+    });
+
+    test("the bar look fills each gap in the splitter colour instead of drawing line glyphs, at any thickness", () => {
+        world.resources.insert(Object.assign(new UiSplitTheme(), {look: "bar", thickness: BAR_THICKNESS, color: TextColor.BLUE}));
+        const left = panel("left"), right = panel("right"), lower = panel("lower");
+        const row = split("row", "row", [left, right], [0.5, 0.5], [], [new UiSize()]);
+        split("column", "column", [row, lower], [0.5, 0.5]);
+        frame();
+        const list = world.resources.get(UiDrawList);
+        const bars = Array.from({length: list.count}, (_, command) => command).filter(command => list.kinds[command] === UI_DRAW_FILL && list.colors[command] === (TextColor.BLUE as number));
+        const leftRect = rectOf(left), rowRect = rectOf(row);
+        expect(bars.map(command => Array.from(list.geometry.subarray(command * UI_DRAW_FLOATS, command * UI_DRAW_FLOATS + UI_DRAW_HEIGHT + 1)))).toEqual([
+            [0, rowRect[3], SCREEN_WIDTH, BAR_THICKNESS],
+            [leftRect[2], 0, BAR_THICKNESS, rowRect[3]],
+        ]);
+        expect(textsOf(list).some(text => text.text === DEFAULT_ROW_SPLITTER_GLYPH)).toBe(false);
     });
 
     test("hovering a gap asks the host for a column or row resize shape, a child gets the default shape again", () => {

@@ -22,7 +22,7 @@ const UNLOADED = false;
 const COLLAPSED = false;
 
 function summary(entity: Entity, parent: Entity | null, siblingIndex: number, sceneId: number): EditorEntitySummary {
-    return {entity, name: null, enabled: true, parent, siblingIndex, prefabSourcePath: null, componentTypeNames: [], sceneId};
+    return {entity, recordId: null, name: null, enabled: true, parent, siblingIndex, prefabSourcePath: null, componentTypeNames: [], sceneId};
 }
 
 const SUMMARIES = [summary(ROOT, null, FIRST, MAIN_SCENE), summary(CHILD, ROOT, FIRST, MAIN_SCENE), summary(OTHER_ROOT, null, SECOND, MAIN_SCENE), summary(LEVEL_ROOT, null, THIRD, LEVEL_SCENE)];

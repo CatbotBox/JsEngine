@@ -11,5 +11,6 @@ export class UiColorPicker extends Component {
     public saturation = 0;
     public brightness = 0;
     public openedWith: Rgb = 0;
+    public openedMixed = false;
     public shown: Rgb = 0;
 }

@@ -1,135 +1,105 @@
-import {formatNetworkStats, NetworkStats} from "../../engine/network/networkStats";
-import type {EditorNetworkStats} from "../editorProtocol";
 import {NETWORK_CONNECTED_HOOK, NETWORK_SESSION_HOOK} from "../project/editorUiHooks";
 import {createElement} from "./dom";
-import type {EditorPlaySession, EditorPlaySessionRole, EditorPlaySessions} from "../model/editorSession";
 import type {EditorWorkspace} from "../model/editorWorkspace";
+import {CHAT_EMPTY_TEXT, CHAT_HEADING, CHAT_MAX_LENGTH, CHAT_PLACEHOLDER, chatAvailable, chatLines} from "../model/collabChat";
+import {COLLABORATORS_HEADING, collaboratorLines, cssColorOf} from "../model/collaborators";
+import {NO_MULTIPLAYER_TEXT} from "../model/networkSessionLines";
+import {NetworkSessionsWatch} from "../model/networkSessionsWatch";
 
-export interface NetworkSessionLine {
-    readonly role: EditorPlaySessionRole;
-    readonly connected: boolean;
-    readonly text: string;
-}
-
-export const NETWORK_STATS_POLL_INTERVAL_MS = 500;
-export const NO_MULTIPLAYER_TEXT = "No multiplayer session runs. Set Clients on the Network tab of Project Settings, then press Play.";
-
-const SERVER_ROLE: EditorPlaySessionRole = "server";
-const STARTING_TEXT = "starting…";
-const CONNECTED_TEXT = "connected";
-const NOT_CONNECTED_TEXT = "not connected";
-const NO_CONNECTIONS = 0;
-const ONE_CONNECTION = 1;
-const SEPARATOR = "  ";
-
-export function networkStatsOf(plain: EditorNetworkStats): NetworkStats {
-    const stats = new NetworkStats();
-    stats.roundTripMs = plain.roundTripMs;
-    stats.bytesSentPerSecond = plain.bytesSentPerSecond;
-    stats.bytesReceivedPerSecond = plain.bytesReceivedPerSecond;
-    stats.lastSnapshotBytes = plain.lastSnapshotBytes;
-    stats.ghostCount = plain.ghostCount;
-    stats.deferredGhostCount = plain.deferredGhostCount;
-    stats.connectionCount = plain.connectionCount;
-    stats.inputMarginTicks = plain.inputMarginTicks;
-    stats.lateInputCount = plain.lateInputCount;
-    stats.earlyInputCount = plain.earlyInputCount;
-    stats.mispredictionCount = plain.mispredictionCount;
-    stats.resimulatedTickCount = plain.resimulatedTickCount;
-    stats.predictedSpawnMissCount = plain.predictedSpawnMissCount;
-    return stats;
-}
-
-function connectionText(role: EditorPlaySessionRole, connectionCount: number): string {
-    if (role !== SERVER_ROLE) return connectionCount > NO_CONNECTIONS ? CONNECTED_TEXT : NOT_CONNECTED_TEXT;
-    return `${connectionCount} ${connectionCount === ONE_CONNECTION ? "client" : "clients"}`;
-}
-
-export function networkSessionLine(session: Pick<EditorPlaySession, "label" | "role">, stats: EditorNetworkStats | null): NetworkSessionLine {
-    if (stats === null) return {role: session.role, connected: false, text: [session.label, STARTING_TEXT].join(SEPARATOR)};
-    return {
-        role: session.role,
-        connected: stats.connectionCount > NO_CONNECTIONS,
-        text: [session.label, connectionText(session.role, stats.connectionCount), formatNetworkStats(networkStatsOf(stats))].join(SEPARATOR),
-    };
-}
+const ENTER_KEY = "Enter";
+const TEXT_INPUT_TYPE = "text";
 
 export class NetworkSessionsView {
+    private readonly collaborators: HTMLElement;
+    private readonly chat: HTMLElement;
+    private readonly chatMessages: HTMLElement;
+    private readonly chatInput: HTMLInputElement;
     private readonly empty: HTMLElement;
     private readonly list: HTMLElement;
-    private followed: EditorPlaySessions | undefined;
-    private unfollow: (() => void) | undefined;
-    private timer: ReturnType<typeof setInterval> | undefined;
+    private readonly watch: NetworkSessionsWatch;
     private visible = false;
-    private polling = false;
 
     public constructor(private readonly element: HTMLElement, private readonly workspace: EditorWorkspace) {
         const document = element.ownerDocument;
+        this.collaborators = createElement(document, "div", "collaborators");
+        this.chat = createElement(document, "div", "chat");
+        this.chatMessages = createElement(document, "div", "chat-messages");
+        this.chatInput = createElement(document, "input", "field-input chat-input");
+        this.chatInput.type = TEXT_INPUT_TYPE;
+        this.chatInput.maxLength = CHAT_MAX_LENGTH;
+        this.chatInput.placeholder = CHAT_PLACEHOLDER;
+        this.chatInput.setAttribute("aria-label", CHAT_HEADING);
+        this.chatInput.addEventListener("keydown", event => {
+            if (event.key !== ENTER_KEY) return;
+            event.preventDefault();
+            if (workspace.collaboration?.sendChat(this.chatInput.value) === true) this.chatInput.value = "";
+        });
+        this.chat.append(createElement(document, "h3", "chat-heading", CHAT_HEADING), this.chatMessages, this.chatInput);
         this.empty = createElement(document, "p", "panel-placeholder", NO_MULTIPLAYER_TEXT);
         this.list = createElement(document, "div", "network-sessions");
-        element.replaceChildren(this.empty, this.list);
-        workspace.on("state", () => this.follow());
-        this.follow();
+        element.replaceChildren(this.collaborators, this.chat, this.empty, this.list);
+        this.watch = new NetworkSessionsWatch(workspace);
+        this.watch.onChange(() => this.render());
+        workspace.on("collaborators", () => {
+            this.renderCollaborators();
+            this.renderChat();
+        });
+        workspace.on("chat", () => this.renderChat());
+        this.render();
+        this.renderCollaborators();
+        this.renderChat();
     }
 
     public setVisible(visible: boolean): void {
         this.visible = visible;
-        this.update();
+        this.watch.setVisible(visible);
+        if (visible) this.workspace.collaboration?.markChatRead();
     }
 
-    private sessions(): readonly EditorPlaySession[] {
-        return this.followed?.sessions ?? [];
-    }
-
-    private follow(): void {
-        const sessions = this.workspace.session.playSessions;
-        if (sessions === this.followed) return;
-        this.unfollow?.();
-        this.followed = sessions;
-        this.unfollow = sessions?.onChange(() => this.update());
-        this.update();
-    }
-
-    private update(): void {
-        const running = this.sessions().length > 0;
+    private render(): void {
+        const running = this.watch.running;
         this.empty.hidden = running;
         this.list.hidden = !running;
-        if (!running) this.list.replaceChildren();
-        if (running && this.visible && !this.workspace.closed) this.start();
-        else this.stop();
-    }
-
-    private start(): void {
-        if (this.timer !== undefined) return;
-        this.timer = setInterval(() => void this.poll(), NETWORK_STATS_POLL_INTERVAL_MS);
-        void this.poll();
-    }
-
-    private stop(): void {
-        if (this.timer === undefined) return;
-        clearInterval(this.timer);
-        this.timer = undefined;
-    }
-
-    private async poll(): Promise<void> {
-        if (this.polling) return;
-        this.polling = true;
-        try {
-            const sessions = this.sessions();
-            const stats = await Promise.all(sessions.map(session => session.networkStats().catch(() => null)));
-            if (sessions === this.sessions() && sessions.length > 0) this.render(sessions.map((session, index) => networkSessionLine(session, stats[index])));
-        } finally {
-            this.polling = false;
-        }
-    }
-
-    private render(lines: readonly NetworkSessionLine[]): void {
         const document = this.element.ownerDocument;
-        this.list.replaceChildren(...lines.map(line => {
+        this.list.replaceChildren(...this.watch.lines.map(line => {
             const row = createElement(document, "p", "network-session", line.text);
             row.setAttribute(NETWORK_SESSION_HOOK, line.role);
             row.setAttribute(NETWORK_CONNECTED_HOOK, String(line.connected));
             return row;
         }));
+    }
+
+    private renderCollaborators(): void {
+        const lines = collaboratorLines(this.workspace.collaboration);
+        this.collaborators.hidden = lines.length === 0;
+        const document = this.element.ownerDocument;
+        this.collaborators.replaceChildren(createElement(document, "h3", "collaborators-heading", COLLABORATORS_HEADING), ...lines.map(line => {
+            const row = createElement(document, "p", "collaborator");
+            const swatch = createElement(document, "span", "collaborator-swatch");
+            swatch.style.background = cssColorOf(line.color);
+            row.append(swatch, createElement(document, "span", "collaborator-name", line.text));
+            if (line.badgeOrNone !== undefined) row.append(createElement(document, "span", "collaborator-badge", line.badgeOrNone));
+            return row;
+        }));
+    }
+
+    private renderChat(): void {
+        const collaboration = this.workspace.collaboration;
+        this.chat.hidden = !chatAvailable(collaboration);
+        if (this.visible) collaboration?.markChatRead();
+        const document = this.element.ownerDocument;
+        const lines = chatLines(collaboration);
+        if (lines.length === 0) {
+            this.chatMessages.replaceChildren(createElement(document, "p", "chat-empty", CHAT_EMPTY_TEXT));
+            return;
+        }
+        this.chatMessages.replaceChildren(...lines.map(line => {
+            const row = createElement(document, "p", "chat-message");
+            const name = createElement(document, "span", "chat-name", `${line.name}:`);
+            name.style.color = cssColorOf(line.color);
+            row.append(createElement(document, "span", "chat-time", line.time), name, createElement(document, "span", "chat-text", line.text));
+            return row;
+        }));
+        this.chatMessages.scrollTop = this.chatMessages.scrollHeight;
     }
 }

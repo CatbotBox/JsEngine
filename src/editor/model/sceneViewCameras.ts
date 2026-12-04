@@ -1,5 +1,6 @@
 import {poseOfOrbitCamera} from "./editorCameraMath";
 import type {CameraPose, OrbitCamera, Quaternion, Vector3} from "./editorCameraMath";
+import type {EditorStorage} from "./editorStorage";
 import {isSceneViewId} from "../project/dockPanelIds";
 import type {SceneViewId} from "../project/dockPanelIds";
 
@@ -76,6 +77,10 @@ export function withSceneViewCamera(text: string | null, projectKey: string, vie
 export function withoutSceneViewCamera(text: string | null, projectKey: string, view: SceneViewId): string {
     const cameras = Object.entries(parsed(text)[projectKey] ?? {}).filter(([kept]) => kept !== view);
     return withProjectCameras(text, projectKey, Object.fromEntries(cameras));
+}
+
+export function forgetStoredSceneViewCamera(storage: EditorStorage, projectKey: string, view: SceneViewId): void {
+    storage.write(SCENE_VIEW_CAMERAS_STORAGE_KEY, withoutSceneViewCamera(storage.read(SCENE_VIEW_CAMERAS_STORAGE_KEY), projectKey, view));
 }
 
 function roundedText(value: number): string {

@@ -1,5 +1,6 @@
 import {TextColor} from "../../rendering/textColor";
-import {lineColumns} from "../text/textColumns";
+import {lineWidthUnits} from "../text/textColumns";
+import {COLUMN_METRICS} from "../text/textMetrics";
 import {fractionOfRange, numberAtFraction} from "../fields/uiNumberValue";
 import type {UiNumberValue} from "../fields/uiNumberValue";
 import type {UiSlider} from "./uiSlider";
@@ -30,11 +31,11 @@ export function sliderTrackColumns(theme: Readonly<UiSliderTheme>): number {
 }
 
 export function sliderStartColumns(): number {
-    return lineColumns(UI_SLIDER_GLYPHS.start);
+    return lineWidthUnits(UI_SLIDER_GLYPHS.start, COLUMN_METRICS);
 }
 
 export function sliderWidthColumns(trackColumns: number): number {
-    return sliderStartColumns() + trackColumns + lineColumns(UI_SLIDER_GLYPHS.end);
+    return sliderStartColumns() + trackColumns + lineWidthUnits(UI_SLIDER_GLYPHS.end, COLUMN_METRICS);
 }
 
 export function sliderLeadingColumns(trackColumns: number, label: string): number {

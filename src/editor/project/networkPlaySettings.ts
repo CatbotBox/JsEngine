@@ -1,5 +1,5 @@
 import {DEFAULT_NETWORK_PLAY_SETTINGS, isNetworkPlaySettings, networkPlaySettingsOf} from "./editorSettings";
-import type {NetworkPlaySettings} from "./editorSettings";
+import type {EditorSettings, NetworkPlaySettings} from "./editorSettings";
 
 export interface NetworkPlaySettingsStore {
     load(): Promise<NetworkPlaySettings>;
@@ -15,6 +15,18 @@ export interface NetworkPlaySettingsBackend {
 export interface NetworkPlayKeyValueStorage {
     getItem(key: string): string | null;
     setItem(key: string, value: string): void;
+}
+
+export interface EditorSettingsServer {
+    editorSettings(): Promise<EditorSettings>;
+    updateEditorSettings(settings: EditorSettings): Promise<EditorSettings>;
+}
+
+export function serverNetworkPlaySettings(server: EditorSettingsServer): NetworkPlaySettingsBackend {
+    return {
+        read: async () => (await server.editorSettings()).network,
+        write: async settings => (await server.updateEditorSettings({network: settings})).network ?? settings,
+    };
 }
 
 export const NETWORK_PLAY_STORAGE_KEY_PREFIX = "jsengine.editor.networkPlay:";

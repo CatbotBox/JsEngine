@@ -22,6 +22,7 @@ export class EditorAppGameViewKeys implements UiKeyHandler {
 
     private isGameView(focused: Entity): boolean {
         const entityManager = this._world.entityManager;
-        return focused !== NULL_ENTITY && entityManager.exists(focused) && entityManager.hasComponent(focused, EditorAppGameView);
+        if (focused === NULL_ENTITY || !entityManager.exists(focused)) return false;
+        return entityManager.hasComponent(focused, EditorAppGameView);
     }
 }

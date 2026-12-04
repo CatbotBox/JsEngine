@@ -1,7 +1,10 @@
 import type {Entity} from "@jsengine/engine/core";
-import type {UiTreeKey, UiTreeSource} from "@jsengine/engine/ui";
+import {TextColor} from "@jsengine/engine/rendering";
+import type {UiTreeKey, UiTreeRowBadge, UiTreeSource} from "@jsengine/engine/ui";
 import type {EditorEntitySummary} from "../../editorProtocol";
+import {memberInitial, selectorsOfSummary} from "../../model/collaborators";
 import type {EditorWorkspace} from "../../model/editorWorkspace";
+import type {CollabMember} from "../../project/collabProtocol";
 import {buildEntityTree, entitySummaryLabel} from "../../model/entityTree";
 import type {EntityTreeNode} from "../../model/entityTree";
 import {EMPTY_SEARCH, matchesHierarchySearch, parseHierarchySearch} from "../../model/hierarchySearch";
@@ -13,6 +16,10 @@ const NO_KEYS: readonly UiTreeKey[] = [];
 const NO_GROUPS: readonly SceneGroup[] = [];
 const NO_VIEWS: ReadonlySet<Entity> = new Set();
 const NO_INPUTS = "";
+const NO_SUFFIX = "";
+const NO_MEMBERS: readonly CollabMember[] = [];
+const NO_BADGES: ReadonlyMap<UiTreeKey, UiTreeRowBadge> = new Map();
+const COLLABORATOR_BADGE_TEXT = TextColor.packedRgb(0xffffff);
 
 export function isEntityKey(key: UiTreeKey): key is Entity {
     return typeof key === "number";
@@ -30,8 +37,12 @@ export class EditorAppHierarchyTree implements UiTreeSource {
     private _entities: readonly EditorEntitySummary[] | undefined;
     private _worldScenes: unknown;
     private _sceneInputs = NO_INPUTS;
+    private _startSuffix = NO_SUFFIX;
     private _searchText = "";
     private _search = EMPTY_SEARCH;
+    private _members: readonly CollabMember[] = NO_MEMBERS;
+    private _badges: ReadonlyMap<UiTreeKey, UiTreeRowBadge> = NO_BADGES;
+    private _badgesKey = NO_INPUTS;
 
     public sourcesTreeOf(view: Entity): boolean {
         return this.views.has(view);
@@ -71,22 +82,53 @@ export class EditorAppHierarchyTree implements UiTreeSource {
         return isEntityKey(key) ? undefined : this._shape.groups.get(key);
     }
 
-    public show(workspace: EditorWorkspace | undefined): void {
+    public badgeOf(_view: Entity, key: UiTreeKey): UiTreeRowBadge | undefined {
+        return this._badges.get(key);
+    }
+
+    public show(workspace: EditorWorkspace | undefined, startSuffix: string): void {
         if (workspace === undefined) {
             if (this._shape.roots.length > 0) this.replace(NO_GROUPS);
+            this.showBadges(NO_BADGES);
             return;
         }
         const scenes = workspace.scenes, sceneInputs = sceneInputsOf(workspace);
-        if (workspace.entities === this._entities && scenes.worldScenes === this._worldScenes && sceneInputs === this._sceneInputs) return;
-        this._entities = workspace.entities;
-        this._worldScenes = scenes.worldScenes;
-        this._sceneInputs = sceneInputs;
-        const roots: readonly EntityTreeNode[] = buildEntityTree(workspace.entities);
-        this.replace(sceneGroups(scenes.activeTab.scenes, scenes.worldScenes, roots, scenes.startScene));
+        const members = workspace.collaboration?.members ?? NO_MEMBERS;
+        const shapeCurrent = workspace.entities === this._entities && scenes.worldScenes === this._worldScenes && sceneInputs === this._sceneInputs && startSuffix === this._startSuffix;
+        if (shapeCurrent && members === this._members) return;
+        this._members = members;
+        if (!shapeCurrent) {
+            this._startSuffix = startSuffix;
+            this._entities = workspace.entities;
+            this._worldScenes = scenes.worldScenes;
+            this._sceneInputs = sceneInputs;
+            const roots: readonly EntityTreeNode[] = buildEntityTree(workspace.entities);
+            this.replace(sceneGroups(scenes.activeTab.scenes, scenes.worldScenes, roots, scenes.startScene));
+        }
+        this.showBadges(this.collaboratorBadges(workspace));
+    }
+
+    private collaboratorBadges(workspace: EditorWorkspace): ReadonlyMap<UiTreeKey, UiTreeRowBadge> {
+        if (this._members.length === 0) return NO_BADGES;
+        const badges = new Map<UiTreeKey, UiTreeRowBadge>();
+        for (const summary of this._shape.summaries.values()) {
+            const selectors = selectorsOfSummary(workspace, summary);
+            if (selectors.length === 0) continue;
+            badges.set(summary.entity, {text: selectors.map(member => memberInitial(member.name)).join(""), foreground: COLLABORATOR_BADGE_TEXT, background: TextColor.packedRgb(selectors[0].color)});
+        }
+        return badges;
+    }
+
+    private showBadges(badges: ReadonlyMap<UiTreeKey, UiTreeRowBadge>): void {
+        const key = [...badges].map(([entity, badge]) => `${entity}:${badge.text}:${badge.background}`).join(",");
+        if (key === this._badgesKey) return;
+        this._badgesKey = key;
+        this._badges = badges;
+        this._version++;
     }
 
     private replace(groups: readonly SceneGroup[]): void {
-        const shape = new HierarchyTreeShape(groups);
+        const shape = new HierarchyTreeShape(groups, this._startSuffix);
         const changed = shape.signature !== this._shape.signature;
         this._shape = shape;
         if (changed) this._version++;

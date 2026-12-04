@@ -6,21 +6,28 @@ import {closeCommandPalette, isCommandPaletteOpen, showCommandPalette} from "./c
 import {CommandRegistry, keyChordOf} from "../model/commandRegistry";
 import type {RegisteredCommand} from "../model/commandRegistry";
 import {ConsoleView} from "./consoleView";
-import {DataAssetsView, DIRTY_MARKER} from "./dataAssetsView";
+import {DataAssetsView} from "./dataAssetsView";
+import {DATA_ASSET_DIRTY_MARKER} from "../model/dataAssetsPanelView";
+import {titleWithUnread} from "../model/collabChat";
 import {createBrowserPreviewContext} from "./browserPreviewAudio";
 import {DialogPrompts} from "./dialogs";
 import {createElement, isFocusWithin, isHtmlElement, isTextEntryElement, isValueInputElement, readStorage, visualScaleOf, writeStorage} from "./dom";
 import {closePanel, dockLayoutText, openDockPanels} from "../../engine/ui/dock/dockLayout";
 import type {DockLayout} from "../../engine/ui/dock/dockLayout";
 import {DockView} from "./dockView";
-import type {DockPanel, DockViewHome} from "./dockView";
+import type {DockPanel} from "./dockView";
 import type {DockSize} from "../../engine/ui/dock/dockGeometry";
 import {EDITOR_DOCK_RULES, parseEditorDockLayout} from "../model/editorDockLayout";
+import {newSceneViewHomes, nextSceneView} from "../model/sceneViewDocking";
 import {TypeDiagnosticsReporter} from "../model/typeDiagnostics";
 import {registerEditorCommands} from "./editorCommands";
-import type {EditorCommandHost, EditorCommands, FocusableView} from "./editorCommands";
-import {dockTabMenu, editorMenuBar, FILE_MENU_LABEL} from "./editorMenus";
-import {DOCK_LAYOUT_STORAGE_KEY, DOCK_PANEL_TITLES, defaultDockLayout, dockPanelHomesOf, dockPanelMinimumOf, dockPanelTitleOf, ENTITY_SYSTEMS_PANEL, NETWORK_PANEL, SYSTEMS_PANEL} from "./editorPanels";
+import type {EditorCommandHost} from "./editorCommands";
+import type {EditorCommands} from "../model/editorCommandSet";
+import type {FocusableView} from "../model/viewCommands";
+import {dockTabMenu} from "../model/editorMenus";
+import {editorMenuBar, FILE_MENU_LABEL} from "../model/editorMenuBar";
+import {DOCK_PANEL_TITLES} from "../project/dockPanelTitles";
+import {DOCK_LAYOUT_STORAGE_KEY, defaultDockLayout, dockPanelHomesOf, dockPanelMinimumOf, dockPanelTitleOf, ENTITY_SYSTEMS_PANEL, NETWORK_PANEL, SYSTEMS_PANEL} from "./editorPanels";
 import {BrowserFloatingWindowHost} from "./floatingWindows";
 import {FollowedElementSize} from "./followedElementSize";
 import type {EditorNoticeLevel, EditorSession, EntityRemap} from "../model/editorSession";
@@ -28,9 +35,11 @@ import type {ClientViewSlot, EditorShell, GameViewWatcher, SceneViewSlot, SceneV
 import {NetworkSessionsView} from "./networkSessionsView";
 import {buildToolbar, EditorStatusView} from "./editorToolbar";
 import {EditorWorkspace} from "../model/editorWorkspace";
+import {storedDisplayName, storeDisplayName} from "../model/displayName";
 import {LocalEditorStorage} from "./localEditorStorage";
 import {fittedAspectRect, GAME_VIEW_ASPECT_STORAGE_KEY, gameViewAspectOf} from "../model/gameViewAspect";
 import {isLayoutMaximized} from "../model/gameViewOptions";
+import {UNSAVED_CHANGES_PROMPT} from "../model/projectClosing";
 import {GameCameraNotice} from "./gameCameraNotice";
 import {GameStatsOverlay} from "./gameStatsOverlay";
 import {DEFAULT_HANDLE_MODES} from "../model/handleModes";
@@ -66,7 +75,6 @@ import {clientViewId, DOCK_PANEL_KINDS, FIRST_CLIENT, FIRST_SCENE_VIEW, GAME_VIE
 import type {ClientViewId, DockPanelId, DockPanelKind, SceneViewId} from "../project/dockPanelIds";
 
 export const EDITOR_VIEWPORT_ID = "viewport";
-export const UNSAVED_CHANGES_PROMPT = "A scene, a data asset or the project settings have unsaved changes.";
 
 const GAME_VIEW = GAME_VIEW_ID;
 const SCENE_FOCUS: FocusableView = SCENE_VIEW_KIND;
@@ -392,6 +400,7 @@ class EditorShellImplementation implements EditorShell {
         systems.setVisible(this.dock.isShown(SYSTEMS_PANEL));
         entitySystems.setVisible(this.dock.isShown(ENTITY_SYSTEMS_PANEL));
         dataAssets.onDirtyChanged(() => this.showDataAssetsTitle(dataAssets));
+        workspace.on("chat", () => this.showNetworkTitle(workspace));
         workspace.on("openDataAsset", () => this.revealPanel(ASSETS_PANEL));
         workspace.on("state", () => this.stateChanged(workspace));
         workspace.on("document", () => this.commands.changed());
@@ -611,16 +620,11 @@ class EditorShellImplementation implements EditorShell {
     }
 
     private openSceneView(): void {
-        const view = this.dock.addablePanels().find(isSceneViewId);
+        const view = nextSceneView(this.dock.layout);
         if (view === undefined) return;
-        this.addSceneView(view, added => this.dock.revealPanel(added, this.newSceneViewHomes(added)));
-        this.focusView(SCENE_FOCUS);
-    }
-
-    private newSceneViewHomes(view: SceneViewId): DockViewHome[] {
         const beside = this.focusedSceneView().view;
-        const homes = dockPanelHomesOf(view);
-        return beside !== view && this.dock.isOpen(beside) ? [{withPanel: beside}, ...homes] : [...homes];
+        this.addSceneView(view, added => this.dock.revealPanel(added, [...newSceneViewHomes(added, beside, this.dock.isOpen(beside), dockPanelHomesOf(added))]));
+        this.focusView(SCENE_FOCUS);
     }
 
     private clientViewMoved(state: ClientViewState): void {
@@ -907,6 +911,12 @@ class EditorShellImplementation implements EditorShell {
         this.preferences = PreferencesDialog.open({
             document: this.document,
             uiScale: () => this.uiScale(),
+            displayName: () => this.mounted?.workspace.displayName ?? storedDisplayName(new LocalEditorStorage(this.document.defaultView)),
+            setDisplayName: text => {
+                const workspace = this.mounted?.workspace;
+                if (workspace !== undefined) workspace.setDisplayName(text);
+                else storeDisplayName(new LocalEditorStorage(this.document.defaultView), text);
+            },
             snapSteps: () => this.mounted?.workspace.snapSteps,
             setSnapStep: choice => this.mounted?.workspace.setSnapStep(choice),
         }, () => {
@@ -921,7 +931,11 @@ class EditorShellImplementation implements EditorShell {
     }
 
     private showDataAssetsTitle(dataAssets: DataAssetsView): void {
-        this.dock.setTabTitle(ASSETS_PANEL, DOCK_PANEL_TITLES.assets + (dataAssets.dirty ? DIRTY_MARKER : ""));
+        this.dock.setTabTitle(ASSETS_PANEL, DOCK_PANEL_TITLES.assets + (dataAssets.dirty ? DATA_ASSET_DIRTY_MARKER : ""));
+    }
+
+    private showNetworkTitle(workspace: EditorWorkspace): void {
+        this.dock.setTabTitle(NETWORK_PANEL, titleWithUnread(DOCK_PANEL_TITLES.network, workspace.collaboration?.unreadChat ?? 0));
     }
 
     private showConsoleBadge(workspace: EditorWorkspace): void {

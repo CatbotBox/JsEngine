@@ -1,15 +1,20 @@
+import type {CellFrame} from "../../backends/cells/cellFrame";
 import type {PixelFrame} from "../../backends/pixels/pixelFrame";
 import type {BitmapWorldDisplay} from "../../hosts/web/bitmapCanvasDisplay";
 import {discardBitmapFrame} from "../../hosts/web/bitmapFrame";
+import type {BitmapFrame} from "../../hosts/web/bitmapFrame";
 import {startingStatus} from "../../hosts/web/worldWorkerPage";
 import type {PageTransferable} from "../../hosts/web/worldWorkerPage";
 import type {CellWorldDisplay, PixelWorldDisplay} from "../../hosts/web/worldDisplay";
-import {isWorldToPageMessage} from "../../hosts/web/worldWorkerProtocol";
-import type {SurfaceSize} from "../../hosts/web/worldWorkerProtocol";
 import type {EditorViewInfo} from "../editorProtocol";
+import {linkSceneView, sceneViewFailureMessage, sceneViewMismatchMessage} from "../model/sceneViewLink";
+import type {SceneViewAcknowledgements, SceneViewLink, SceneViewSink} from "../model/sceneViewLink";
+import type {SceneViewFrameKind} from "../model/sceneViewMessages";
 import type {SceneViewId} from "../project/dockPanelIds";
-import {isSceneViewWorkerMessage, SCENE_VIEW_MESSAGE_TYPE} from "./sceneViewProtocol";
+import {isSceneViewWorkerMessage} from "./sceneViewProtocol";
 import type {SceneViewPageMessage} from "./sceneViewProtocol";
+
+export {sceneViewFailureMessage, sceneViewMismatchMessage} from "../model/sceneViewLink";
 
 type WorkerMessageListener = (event: {readonly data: unknown}) => void;
 
@@ -21,10 +26,7 @@ export interface SceneViewWorker {
     removeEventListener(type: "message", listener: WorkerMessageListener): void;
 }
 
-export interface SceneViewConnection {
-    setShown(shown: boolean): void;
-    close(): void;
-}
+export type SceneViewConnection = SceneViewLink;
 
 export interface SceneViewConnectionOptions {
     readonly view: SceneViewId;
@@ -33,95 +35,39 @@ export interface SceneViewConnectionOptions {
     readonly frameInfo?: (info: EditorViewInfo) => void;
 }
 
-const READY_MESSAGE = "ready";
-const NOTHING = 0;
-
-function emptySurfaceLike(surface: SurfaceSize): SurfaceSize {
-    return surface.kind === "cells" ? {kind: "cells", columns: NOTHING, rows: NOTHING} : {kind: "pixels", widthPx: NOTHING, heightPx: NOTHING};
+function presentOn(display: SceneViewDisplay, name: string, kind: SceneViewFrameKind, frame: unknown, acknowledgements: SceneViewAcknowledgements): void {
+    switch (kind) {
+        case "frame":
+            if ("presentCells" in display) display.presentCells(frame as CellFrame, () => acknowledgements.acknowledge());
+            else display.showError(sceneViewMismatchMessage(name, "cells"));
+            return;
+        case "pixelFrame": {
+            const pixels = frame as PixelFrame;
+            if ("presentPixels" in display) display.presentPixels(pixels, () => acknowledgements.returnBuffer(pixels.rgba.buffer as ArrayBuffer));
+            else display.showError(sceneViewMismatchMessage(name, "pixels"));
+            return;
+        }
+        case "bitmapFrame":
+            if ("presentBitmap" in display) {
+                display.presentBitmap(frame as BitmapFrame, () => acknowledgements.acknowledge());
+                return;
+            }
+            discardBitmapFrame(frame as BitmapFrame);
+            display.showError(sceneViewMismatchMessage(name, "bitmap"));
+    }
 }
 
-export function sceneViewMismatchMessage(name: string, sent: string): string {
-    return `${name} sent ${sent} frames to the Scene view, which cannot show them`;
-}
-
-export function sceneViewFailureMessage(name: string, reason: string): string {
-    return `The Scene view of ${name} could not start: ${reason}`;
+function displaySink(display: SceneViewDisplay, name: string): SceneViewSink {
+    return {
+        surfaceSize: () => display.surfaceSize(),
+        onResize: listener => display.onResize(listener),
+        starting: () => display.showStatus(startingStatus(name)),
+        ready: () => display.hideStatus(),
+        failed: reason => display.showError(sceneViewFailureMessage(name, reason)),
+        present: (kind, frame, acknowledgements) => presentOn(display, name, kind, frame, acknowledgements),
+    };
 }
 
 export function connectSceneView(display: SceneViewDisplay, worker: SceneViewWorker, options: SceneViewConnectionOptions): SceneViewConnection {
-    const {view, name} = options;
-    const showFrameInfo = (info: EditorViewInfo | undefined): void => {
-        if (info !== undefined) options.frameInfo?.(info);
-    };
-    let closed = false;
-    let shown = options.shown;
-    const post = (message: SceneViewPageMessage, transfer: PageTransferable[] = []): void => {
-        if (!closed) worker.postMessage(message, transfer);
-    };
-    const acknowledge = (): void => post({type: SCENE_VIEW_MESSAGE_TYPE, view, kind: "presented"});
-    const acknowledgeReturningBufferOf = (frame: PixelFrame) => (): void => {
-        const returnedBuffer = frame.rgba.buffer as ArrayBuffer;
-        post({type: SCENE_VIEW_MESSAGE_TYPE, view, kind: "presented", returnedBuffer}, [returnedBuffer]);
-    };
-
-    const receive = (event: {readonly data: unknown}): void => {
-        const message = event.data;
-        if (closed) return;
-        if (!isSceneViewWorkerMessage(message)) {
-            if (isWorldToPageMessage(message) && message.type === READY_MESSAGE) display.hideStatus();
-            return;
-        }
-        if (message.view !== view) return;
-        switch (message.kind) {
-            case "frame":
-                if ("presentCells" in display) display.presentCells(message.frame, acknowledge);
-                else display.showError(sceneViewMismatchMessage(name, "cells"));
-                showFrameInfo(message.info);
-                break;
-            case "pixelFrame":
-                if ("presentPixels" in display) display.presentPixels(message.frame, acknowledgeReturningBufferOf(message.frame));
-                else display.showError(sceneViewMismatchMessage(name, "pixels"));
-                showFrameInfo(message.info);
-                break;
-            case "bitmapFrame":
-                if ("presentBitmap" in display) {
-                    display.presentBitmap(message.frame, acknowledge);
-                } else {
-                    discardBitmapFrame(message.frame);
-                    display.showError(sceneViewMismatchMessage(name, "bitmap"));
-                }
-                showFrameInfo(message.info);
-                break;
-            case "error":
-                display.showError(sceneViewFailureMessage(name, message.message));
-                break;
-        }
-    };
-    worker.addEventListener("message", receive);
-
-    display.showStatus(startingStatus(name));
-    const shownSurface = (): SurfaceSize => {
-        const current = display.surfaceSize();
-        return shown ? current : emptySurfaceLike(current);
-    };
-    post({type: SCENE_VIEW_MESSAGE_TYPE, view, kind: "open", surface: shownSurface()});
-    const postSurface = (): void => post({type: SCENE_VIEW_MESSAGE_TYPE, view, kind: "resize", surface: shownSurface()});
-    const stopWatchingResize = display.onResize(() => {
-        if (shown) postSurface();
-    });
-
-    return {
-        setShown: next => {
-            if (next === shown) return;
-            shown = next;
-            postSurface();
-        },
-        close: () => {
-            if (closed) return;
-            post({type: SCENE_VIEW_MESSAGE_TYPE, view, kind: "close"});
-            closed = true;
-            stopWatchingResize();
-            worker.removeEventListener("message", receive);
-        },
-    };
+    return linkSceneView(displaySink(display, options.name), worker, {view: options.view, shown: options.shown, frameInfo: options.frameInfo, accepts: isSceneViewWorkerMessage});
 }

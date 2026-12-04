@@ -26,6 +26,7 @@ import type {UiDropZone} from "../tree/hierarchyDrop";
 import {movedTreeKeys} from "./uiTreeDrop";
 import {revealTreeNode, setTreeNodeExpanded, treeRowAt, treeRowIndexOf} from "./uiTreeNodes";
 import {UiTreeSources} from "./uiTreeSources";
+import {UiTreeTheme} from "./uiTreeTheme";
 import type {UiTreeSource} from "./uiTreeSources";
 import {DEFAULT_TREE_INDENT_COLUMNS, TREE_DISCLOSURE_COLUMNS, UiTreeView} from "./uiTreeView";
 import type {UiTreeKey} from "./uiTreeView";
@@ -44,6 +45,8 @@ const VIEW_ROWS = 6;
 const SETTLE_STEPS = 3;
 const ROW_PADDING_X = 1;
 const DEEP_CHAIN_LENGTH = 30;
+const FRACTIONAL_INDENT_COLUMNS = 1.5;
+const NARROW_DISCLOSURE_COLUMNS = 1.25;
 const NO_KEYS: readonly UiTreeKey[] = [];
 const COLLAPSED = false;
 const EXPANDED = true;
@@ -297,6 +300,15 @@ describe("UiTreeViewSystem", () => {
         expect(shownKeys().includes("2:phobos")).toBe(true);
         pressColumn("mercury", 2);
         expect([shownKeys().length, selectedKeys()]).toEqual([8, ["mercury"]]);
+    });
+
+    test("a fractional indent and the theme's disclosure width bound the disclosure a press toggles", () => {
+        world.resources.insert(Object.assign(new UiTreeTheme(), {disclosureColumns: NARROW_DISCLOSURE_COLUMNS}));
+        createView({indentColumns: FRACTIONAL_INDENT_COLUMNS});
+        pressColumn("mars", Math.floor(FRACTIONAL_INDENT_COLUMNS));
+        expect([shownKeys().includes("2:phobos"), selectedKeys()]).toEqual([true, ["mars"]]);
+        pressColumn("mars", Math.ceil(FRACTIONAL_INDENT_COLUMNS));
+        expect(shownKeys().includes("2:phobos")).toBe(false);
     });
 
     test("bumping the source version rebuilds the rows and relabels the rows already shown", () => {

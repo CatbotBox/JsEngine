@@ -14,6 +14,7 @@ export class ProjectWorldWorkspace {
     public readonly events = new EditorEventRelay();
     private current: EditorWorkspace | undefined;
     private queue: Promise<void> = Promise.resolve();
+    private generation = 0;
     private disposed = false;
 
     public constructor(private readonly services: EditorWorkspaceServices) {
@@ -21,6 +22,10 @@ export class ProjectWorldWorkspace {
 
     public get workspace(): EditorWorkspace | undefined {
         return this.current;
+    }
+
+    public whenSettled(): Promise<void> {
+        return this.queue;
     }
 
     public receive(event: EditorEvent): void {
@@ -41,13 +46,23 @@ export class ProjectWorldWorkspace {
         return this.enqueue(() => existing.replaceSession(session, handles));
     }
 
+    public close(): void {
+        this.generation++;
+        this.current?.stop();
+        this.current = undefined;
+    }
+
     public dispose(): void {
         this.disposed = true;
-        this.current?.stop();
+        this.close();
     }
 
     private enqueue(work: () => Promise<void>): Promise<void> {
-        const result = this.queue.then(() => this.disposed ? undefined : work());
+        const generation = this.generation;
+        const current = (): boolean => !this.disposed && generation === this.generation;
+        const result = this.queue.then(() => current() ? work().catch(error => {
+            if (current()) throw error;
+        }) : undefined);
         this.queue = result.catch(() => undefined);
         return result;
     }

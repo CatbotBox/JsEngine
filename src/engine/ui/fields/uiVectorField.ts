@@ -11,6 +11,7 @@ export const DEFAULT_VECTOR_STEP = 0.1;
 export const DEFAULT_VECTOR_DECIMALS = 2;
 export const DEFAULT_VECTOR_AXIS_LABELS: readonly string[] = ["X", "Y", "Z", "W"];
 export const NO_VECTOR_UNIT = "";
+export const NO_MIXED_AXES = 0;
 
 export class UiVectorField extends UiNodeComponent implements UiNumberLimits {
     static override readonly requires = [UiLayout, UiInteractable, UiVectorFieldState];
@@ -20,6 +21,7 @@ export class UiVectorField extends UiNodeComponent implements UiNumberLimits {
     public y = 0;
     public z = 0;
     public w = 0;
+    public mixedAxes = NO_MIXED_AXES;
     public min = Number.NEGATIVE_INFINITY;
     public max = Number.POSITIVE_INFINITY;
     public step = DEFAULT_VECTOR_STEP;

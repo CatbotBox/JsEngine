@@ -22,6 +22,7 @@ import {
     UI_DRAW_CLIP_TOP,
     UI_DRAW_FILL,
     UI_DRAW_FLOATS,
+    UI_DRAW_FONT_TEXT,
     UI_DRAW_HEIGHT,
     UI_DRAW_IMAGE,
     UI_DRAW_PAINTER,
@@ -54,7 +55,7 @@ const SQUARE_CORNER_RADIUS_PX = 0;
 const NO_INSET_PX = 0;
 const ROW_HEIGHT_PX = 1;
 
-function lineThicknessPx(unitWidthPx: number): number {
+export function lineThicknessPx(unitWidthPx: number): number {
     return Math.max(MIN_LINE_PX, Math.round(unitWidthPx / UNIT_WIDTH_PX_PER_LINE_PX));
 }
 
@@ -114,8 +115,11 @@ export class UiPixelPassSystem extends System {
             if (clip.isEmpty) continue;
             const color = list.colors[command] as TextColor;
             const kind = kinds[command];
-            if (kind === UI_DRAW_TEXT) {
-                this.drawText(framebuffer, list, command, unitWidthPx, unitHeightPx, resolveTextColorRgb(color, DEFAULT_TEXT_FOREGROUND_RGB));
+            if (kind === UI_DRAW_TEXT || kind === UI_DRAW_FONT_TEXT) {
+                const rgb = resolveTextColorRgb(color, DEFAULT_TEXT_FOREGROUND_RGB);
+                const fontPainter = kind === UI_DRAW_FONT_TEXT ? list.textMetrics.painter : undefined;
+                if (fontPainter === undefined) this.drawText(framebuffer, list, command, unitWidthPx, unitHeightPx, rgb);
+                else fontPainter.paint(framebuffer, list, command, unitWidthPx, unitHeightPx, clip, rgb, UI_DEPTH);
                 continue;
             }
             if (kind === UI_DRAW_IMAGE) {

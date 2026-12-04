@@ -1,9 +1,11 @@
 import type {Entity} from "../../engine/core";
-import type {SceneJsonObject, SceneJsonValue} from "../../engine/scene";
+import type {SceneJsonObject} from "../../engine/scene";
 import type {EditorComponentDescription, EditorEntityDetails, EditorFieldDescription} from "../editorProtocol";
-import {AddComponentPopup, requiredEntityFields} from "./addComponentPopup";
+import {AddComponentPopup} from "./addComponentPopup";
+import {componentsInEverySelected, requiredFieldCandidates} from "../model/addableComponents";
 import {AnimationClipNames} from "../model/animationClipNames";
-import {isHiddenComponent} from "../model/componentVisibility";
+import {componentTargetOf, requiredEntityFields} from "../model/componentCommands";
+import {componentMenu} from "../model/componentMenus";
 import {createButton, createElement, isFocusWithin} from "./dom";
 import type {EditorWorkspace} from "../model/editorWorkspace";
 import {fieldLabelElement} from "./fieldEditorBase";
@@ -11,24 +13,23 @@ import type {FieldEditor, FieldEditorServices} from "./fieldEditorBase";
 import {workspaceFieldServices} from "./fieldEditorServices";
 import {createFieldEditor} from "./fieldEditors";
 import {entityLabel} from "../model/fieldValueText";
-import type {ImageFieldTarget} from "../model/imageExtraction";
+import {entityHeaderOf, entityNameOfText, inspectedComponents, isEditableComponent, LOADING_TEXT, NO_SELECTION_TEXT} from "../model/inspectorSelection";
 import type {Command} from "../model/commandRegistry";
-import {fieldValuesOf, missingInSome, sharedBoolean, sharedComponents} from "../model/multiSelection";
+import {workspaceFieldCommit} from "../model/inspectorFieldCommit";
+import {READ_ONLY_GUEST_REASON} from "../model/guestAccess";
+import {fieldValuesOf} from "../model/multiSelection";
 import type {SharedComponent} from "../model/multiSelection";
-import {isComponentOverridden, overriddenFieldKeys, pathWithinInstance} from "../model/prefabInstancePaths";
+import {prefabInstanceTargetOf, prefabOverrideMarksOf} from "../model/prefabOverrideMarks";
+import type {PrefabInstanceTarget, PrefabOverrideMarks} from "../model/prefabOverrideMarks";
 import {showCommandMenu} from "./commandMenus";
-import type {EditorCommands} from "./editorCommands";
-import {componentMenu} from "./editorMenus";
+import type {EditorCommands} from "../model/editorCommandSet";
 import {ProjectFilePreview} from "./projectPreview";
 import {SystemInspectorView} from "./systemInspectorView";
 import {MAX_INSPECTED_ENTITIES} from "../model/editorRefresh";
 import type {RotationEulerCache} from "../model/rotationEulerCache";
 import {tweenPreviewButtonView} from "./tweenPreviewButton";
-import {entityValueShapeOf} from "../model/undoStack";
 import {ADD_COMPONENT_HOOK, COMMAND_HOOK, INSPECTOR_COMPONENT_HOOK, INSPECTOR_FIELD_HOOK} from "../project/editorUiHooks";
 
-const NO_SELECTION_TEXT = "Select an entity in the Hierarchy or the Scene view.";
-const LOADING_TEXT = "Loading…";
 const INFERRED_BADGE_TEXT = "inferred (not saved)";
 const READ_ONLY_BADGE_TEXT = "read-only";
 const NO_FIELDS_TEXT = "No fields";
@@ -36,13 +37,13 @@ const MIXED_NAME_PLACEHOLDER = "—";
 const COLLAPSED_CLASS = "collapsed";
 const OVERRIDDEN_CLASS = "overridden";
 const ACTIVE_CLASS = "active";
+const READ_ONLY_CLASS = "inspector-read-only";
 const POPUP_REOPEN_GUARD_MS = 250;
 
 interface InspectedSelection {
     readonly entities: readonly Entity[];
     readonly details: readonly EditorEntityDetails[];
-    readonly overrides: readonly string[];
-    readonly entityPath: string | undefined;
+    readonly marks: PrefabOverrideMarks;
 }
 
 class ComponentView {
@@ -61,7 +62,7 @@ class ComponentView {
         inferred: boolean,
     ) {
         const document = inspector.document;
-        const editable = inspectable && schema !== undefined && schema.persistence === "fields";
+        const editable = isEditableComponent({inspectable}, schema);
         this.element = createElement(document, "section", editable ? "component" : "component read-only");
         this.element.setAttribute(INSPECTOR_COMPONENT_HOOK, typeName);
         this.header = createElement(document, "header", "component-header");
@@ -107,8 +108,6 @@ class ComponentView {
         const row = createElement(document, "div", "field-row");
         row.setAttribute(INSPECTOR_FIELD_HOOK, field.key);
         const label = fieldLabelElement(document, field.key, field);
-        const workspace = this.inspector.workspace;
-        const entityShape = entityValueShapeOf(field);
         const editor = createFieldEditor(document, {
             typeName: this.typeName,
             field,
@@ -116,18 +115,7 @@ class ComponentView {
             label,
             services: this.inspector.fieldServices,
             siblingValues: key => this.shared === undefined ? undefined : fieldValuesOf(this.shared, key),
-            commit: async (before, after, coalesceKey) => {
-                const changes = this.entities.map((entity, index) => ({
-                    entity,
-                    typeName: this.typeName,
-                    key: field.key,
-                    before: before[index] as SceneJsonValue,
-                    after: after[index],
-                    entityShape,
-                }));
-                const result = await workspace.setFields(changes, `Edit ${this.typeName}.${field.key}`, coalesceKey);
-                return result?.values;
-            },
+            commit: workspaceFieldCommit(this.inspector.workspace, this.entities, this.typeName, field.key, field),
         });
         this.editors.set(field.key, {editor, row});
         row.append(label, editor.element);
@@ -135,9 +123,8 @@ class ComponentView {
     }
 
     private openMenu(event: MouseEvent): void {
-        const resettable = this.schema !== undefined && requiredEntityFields(this.schema).length === 0;
-        const target = {entities: this.entities, typeName: this.typeName, first: this.shared?.perEntity[0], resettable};
-        showCommandMenu(this.element.ownerDocument, event.clientX, event.clientY, componentMenu(this.inspector.commands, target));
+        const target = componentTargetOf(this.entities, this.typeName, this.schema, this.shared?.perEntity[0]);
+        showCommandMenu(this.element.ownerDocument, event.clientX, event.clientY, componentMenu(this.inspector.commands.component, target));
     }
 }
 
@@ -174,9 +161,9 @@ export class InspectorView {
         this.clipNames = new AnimationClipNames(() => workspace.session.files);
         this.clipNames.onChanged(() => this.render());
         this.fieldServices = {
-            ...workspaceFieldServices(workspace, rotations),
-            extractInlineImage: target => this.runFieldCommand(commands.component.extractImage, target),
-            inlinePatternFile: target => this.runFieldCommand(commands.component.inlinePattern, target),
+            ...workspaceFieldServices(workspace, rotations, () => workspace.readOnly),
+            extractInlineImage: target => this.runCommandWith(commands.component.extractImage, target),
+            inlinePatternFile: target => this.runCommandWith(commands.component.inlinePattern, target),
             animationClipNames: path => this.clipNames.names(path),
         };
         this.placeholder = createElement(document, "p", "inspector-placeholder", NO_SELECTION_TEXT);
@@ -204,8 +191,8 @@ export class InspectorView {
             this.prefabLabel,
             createButton(document, {className: "", text: "Open", title: "Open the prefab file for editing", onClick: () => this.withPrefab(path => void workspace.scenes.openPrefab(path))}),
             createButton(document, {className: "", text: "Select", title: "Show the prefab file in the Project view", onClick: () => this.withPrefab(path => workspace.reveal(path))}),
-            createButton(document, {className: "", text: "Apply", title: "Write this instance's overrides into the prefab file and update every instance", onClick: () => this.withPrefabRoot(root => void workspace.applyPrefab(root))}),
-            createButton(document, {className: "", text: "Revert", title: "Discard this instance's overrides", onClick: () => this.withPrefabRoot(root => void workspace.revertPrefab(root))}),
+            createButton(document, {className: "", text: "Apply", title: "Write this instance's overrides into the prefab file and update every instance", onClick: () => this.runPrefabCommand(commands.prefab.apply)}),
+            createButton(document, {className: "", text: "Revert", title: "Discard this instance's overrides", onClick: () => this.runPrefabCommand(commands.prefab.revert)}),
         );
 
         const previewTweens = commands.play.previewTweens;
@@ -223,6 +210,7 @@ export class InspectorView {
         this.requiredForm.hidden = true;
         addArea.append(this.addButton, this.addHost, this.requiredForm);
         this.root.append(header, this.prefabBar, this.tweenBar, this.componentList, addArea);
+        if (workspace.readOnly) this.showReadOnly();
         this.showTweenPreviewButton();
         this.filePreview = new ProjectFilePreview(document, workspace);
         this.systemInspector = new SystemInspectorView(document, workspace);
@@ -240,6 +228,16 @@ export class InspectorView {
         });
         workspace.on("state", () => this.showTweenPreviewButton());
         commands.registry.onChange(() => this.showTweenPreviewButton());
+    }
+
+    private showReadOnly(): void {
+        this.root.classList.add(READ_ONLY_CLASS);
+        this.root.title = READ_ONLY_GUEST_REASON;
+        this.enabled.disabled = true;
+        this.nameInput.readOnly = true;
+        this.addButton.disabled = true;
+        this.addButton.title = READ_ONLY_GUEST_REASON;
+        this.componentList.inert = true;
     }
 
     private showTweenPreviewButton(): void {
@@ -323,17 +321,15 @@ export class InspectorView {
 
     private render(): void {
         if (this.showsOtherThanEntities()) return;
-        const {details, overrides, overridesRoot} = this.workspace.selectionDetails;
+        const selectionDetails = this.workspace.selectionDetails;
+        const details = selectionDetails.details;
         if (details.length === 0) {
             if (this.workspace.selection.length === 0) this.showPlaceholder(NO_SELECTION_TEXT);
             return;
         }
         const entities = details.map(entry => entry.entity);
         const key = entities.join(",");
-        const primary = entities[0];
-        const entityPath = overridesRoot === undefined || entities.length !== 1 ? undefined
-            : pathWithinInstance(primary, overridesRoot, entity => this.workspace.summaryOf(entity));
-        this.inspected = {entities, details, overrides: overrides?.overrides ?? [], entityPath};
+        this.inspected = {entities, details, marks: prefabOverrideMarksOf(selectionDetails, entity => this.workspace.summaryOf(entity))};
         const selectionChanged = key !== this.shownKey;
         if (selectionChanged) {
             this.closeAddPopup();
@@ -346,35 +342,33 @@ export class InspectorView {
             this.componentList.replaceChildren();
         }
         if (this.root.parentNode !== this.container) this.container.replaceChildren(this.root);
-        this.showHeader(details, overrides?.sourcePath);
+        this.showHeader(details, prefabInstanceTargetOf(selectionDetails));
         this.showComponents(this.inspected);
         this.showTweenPreviewButton();
     }
 
-    private showHeader(details: readonly EditorEntityDetails[], prefabPath: string | undefined): void {
-        const enabled = sharedBoolean(details.map(entry => entry.enabled));
+    private showHeader(details: readonly EditorEntityDetails[], prefab: PrefabInstanceTarget | undefined): void {
+        const header = entityHeaderOf(details, MIXED_NAME_PLACEHOLDER);
         if (this.enabled.ownerDocument.activeElement !== this.enabled) {
-            this.enabled.indeterminate = enabled === undefined;
-            this.enabled.checked = enabled === true;
+            this.enabled.indeterminate = header.enabled === undefined;
+            this.enabled.checked = header.enabled === true;
         }
-        this.root.classList.toggle("disabled", enabled === false);
+        this.root.classList.toggle("disabled", header.enabled === false);
         if (this.nameInput.ownerDocument.activeElement !== this.nameInput) {
-            const names = new Set(details.map(entry => entry.name));
-            const single = details.length === 1 ? details[0] : undefined;
-            this.nameInput.value = names.size === 1 ? [...names][0] ?? "" : "";
-            this.nameInput.placeholder = names.size === 1 ? (single === undefined ? "" : entityLabel(single.entity, null)) : MIXED_NAME_PLACEHOLDER;
+            this.nameInput.value = header.name;
+            this.nameInput.placeholder = header.namePlaceholder;
         }
-        this.handle.textContent = details.length === 1 ? `#${details[0].entity}` : `${details.length} selected`;
-        this.prefabBar.hidden = prefabPath === undefined || details.length !== 1;
-        if (prefabPath !== undefined) {
-            const count = this.inspected?.overrides.length ?? 0;
-            this.prefabLabel.textContent = `Prefab ${prefabPath}`;
+        this.handle.textContent = header.handle;
+        this.prefabBar.hidden = prefab === undefined;
+        if (prefab !== undefined) {
+            const count = prefab.overrideCount;
+            this.prefabLabel.textContent = `Prefab ${prefab.sourcePath}`;
             this.prefabLabel.title = `${count === 1 ? "1 override" : `${count} overrides`}`;
         }
     }
 
     private showComponents(inspected: InspectedSelection): void {
-        const shared = sharedComponents(inspected.details).filter(component => !isHiddenComponent(this.workspace.schemas.get(component.typeName)));
+        const shared = inspectedComponents(inspected.details, this.workspace.schemas);
         const present = new Set(shared.map(component => component.typeName));
         for (const [typeName, view] of this.views) {
             if (present.has(typeName)) continue;
@@ -387,10 +381,7 @@ export class InspectorView {
                 view = new ComponentView(this, inspected.entities, component.typeName, this.workspace.schemas.get(component.typeName), component.inspectable, component.inferred);
                 this.views.set(component.typeName, view);
             }
-            const path = inspected.entityPath;
-            view.show(component,
-                path === undefined ? new Set() : overriddenFieldKeys(inspected.overrides, path, component.typeName),
-                path !== undefined && isComponentOverridden(inspected.overrides, path, component.typeName));
+            view.show(component, inspected.marks.fieldKeys(component.typeName), inspected.marks.componentOverridden(component.typeName));
             const atIndex = this.componentList.children.item(index);
 // Move a panel only when it is out of place: moving the panel that holds focus blurs its input.
             if (atIndex !== view.element) this.componentList.insertBefore(view.element, atIndex);
@@ -404,14 +395,19 @@ export class InspectorView {
 
     private renameInspected(): void {
         const entities = this.inspected?.entities ?? [];
-        const text = this.nameInput.value.trim();
-        for (const entity of entities) void this.workspace.rename(entity, text.length === 0 ? null : text);
+        const name = entityNameOfText(this.nameInput.value);
+        for (const entity of entities) void this.workspace.rename(entity, name);
     }
 
-    private runFieldCommand(command: Command<ImageFieldTarget>, target: ImageFieldTarget): void {
+    private runCommandWith<A>(command: Command<A>, target: A): void {
         if (command.runWith(target)) return;
         const reason = command.stateOf(target).reason;
         if (reason !== undefined) this.workspace.notice("warn", reason);
+    }
+
+    private runPrefabCommand(command: Command<PrefabInstanceTarget>): void {
+        const target = prefabInstanceTargetOf(this.workspace.selectionDetails);
+        if (target !== undefined) this.runCommandWith(command, target);
     }
 
     private withPrefab(action: (path: string) => void): void {
@@ -419,15 +415,8 @@ export class InspectorView {
         if (path !== undefined) action(path);
     }
 
-    private withPrefabRoot(action: (root: Entity) => void): void {
-        const root = this.workspace.selectionDetails.overridesRoot;
-        if (root !== undefined) action(root);
-    }
-
     private presentInAll(): Set<string> {
-        const details = this.inspected?.details ?? [];
-        const names = new Set(details.flatMap(entry => entry.components.map(component => component.typeName)));
-        return new Set([...names].filter(typeName => !missingInSome(details, typeName)));
+        return componentsInEverySelected(this.inspected?.details ?? []);
     }
 
     private toggleAddPopup(): void {
@@ -469,8 +458,7 @@ export class InspectorView {
 
     private showRequiredForm(entities: readonly Entity[], typeName: string, required: readonly EditorFieldDescription[]): void {
         const document = this.document;
-        const excluded = new Set(entities);
-        const candidates = this.workspace.entities.filter(summary => !excluded.has(summary.entity));
+        const candidates = requiredFieldCandidates(this.workspace.entities, entities);
         const selects = required.map(field => {
             const select = createElement(document, "select", "field-input");
             select.setAttribute("aria-label", `${typeName}.${field.key}`);

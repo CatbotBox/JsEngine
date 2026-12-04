@@ -9,7 +9,7 @@ import {UiNumberField} from "./uiNumberField";
 import {SCRUB_THRESHOLD_UNITS, SCRUB_UNITS_PER_STEP, UiNumberFieldSystem} from "./uiNumberFieldSystem";
 import {steppedNumber} from "./uiNumberValue";
 import {UiVectorField} from "./uiVectorField";
-import {setVectorAxisValue, vectorAxisCount, vectorAxisValue} from "./uiVectorFieldAxes";
+import {isVectorAxisMixed, setVectorAxisValue, vectorAxisBit, vectorAxisCount, vectorAxisValue} from "./uiVectorFieldAxes";
 import {UI_VECTOR_FIELD_PART_ROLES, UiVectorFieldPart} from "./uiVectorFieldPart";
 import type {UiVectorFieldPartRole} from "./uiVectorFieldPart";
 import {UiVectorFieldState} from "./uiVectorFieldState";
@@ -82,14 +82,18 @@ export class UiVectorFieldSystem extends System {
         this._scrubbing = true;
         const value = steppedNumber(this._scrubStartValue, Math.trunc(distance / SCRUB_UNITS_PER_STEP), vector);
         const number = this.valueFieldOf(part);
-        if (number !== undefined) number.value = value;
+        if (number !== undefined) {
+            number.value = value;
+            number.mixed = false;
+        }
         this.writeAxis(events, part, value, drag.origin, drag.x, drag.y);
     }
 
     private writeAxis(events: UiEvents, part: Readonly<UiVectorFieldPart>, value: number, origin: Entity, x: number, y: number): void {
         const vector = this.vectorOf(part);
-        if (vector === undefined || vectorAxisValue(vector, part.axis) === value) return;
+        if (vector === undefined || (vectorAxisValue(vector, part.axis) === value && !isVectorAxisMixed(vector, part.axis))) return;
         setVectorAxisValue(vector, part.axis, value);
+        vector.mixedAxes &= ~vectorAxisBit(part.axis);
         events.emit("change", part.field, origin, x, y);
     }
 

@@ -2,7 +2,8 @@ import {EntityQuery} from "../../core";
 import type {WorldSource} from "../../core/worldSource";
 import {TextColor} from "../../rendering/textColor";
 import {codeUnitLength} from "../text/codePoints";
-import {glyphColumnsOf, lineColumns} from "../text/textColumns";
+import {glyphColumnsOf, lineWidthUnits} from "../text/textColumns";
+import {COLUMN_METRICS} from "../text/textMetrics";
 import type {UiContentBox} from "../node/uiContentBox";
 import type {UiContentDrawer} from "../node/uiContentDrawers";
 import {UiDropdown} from "./uiDropdown";
@@ -47,7 +48,7 @@ export class UiDropdownDrawer implements UiContentDrawer {
         this._themeWatch.record(theme);
         this._theme = theme;
         this._indicator = theme.indicator;
-        this._indicatorColumns = lineColumns(theme.indicator);
+        this._indicatorColumns = lineWidthUnits(theme.indicator, COLUMN_METRICS);
         const count = index.count;
         this._drawn.length = count;
         this._drawn.fill(false);

@@ -9,4 +9,5 @@ export class UiColorField extends UiNodeComponent {
     static override readonly requires = [UiButton, UiColorFieldState];
 
     public value: Rgb = DEFAULT_COLOR_FIELD_VALUE;
+    public mixed = false;
 }

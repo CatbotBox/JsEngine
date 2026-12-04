@@ -1,4 +1,4 @@
-import {DEFAULT_VECTOR_AXIS_LABELS, MAX_VECTOR_AXES, MIN_VECTOR_AXES} from "./uiVectorField";
+import {DEFAULT_VECTOR_AXIS_LABELS, MAX_VECTOR_AXES, MIN_VECTOR_AXES, NO_MIXED_AXES} from "./uiVectorField";
 import type {UiVectorField} from "./uiVectorField";
 
 export type UiVectorAxisKey = "x" | "y" | "z" | "w";
@@ -6,6 +6,8 @@ export type UiVectorAxisKey = "x" | "y" | "z" | "w";
 export type UiVectorFieldView = Readonly<Omit<UiVectorField, "labels">> & {readonly labels: readonly string[]};
 
 export const VECTOR_AXIS_KEYS: readonly UiVectorAxisKey[] = ["x", "y", "z", "w"];
+
+const FIRST_AXIS_BIT = 1;
 
 export function vectorAxisCount(field: Readonly<Pick<UiVectorField, "axes">>): number {
     const axes = Math.round(field.axes);
@@ -30,4 +32,12 @@ export function vectorValues(field: UiVectorFieldView): number[] {
     const count = vectorAxisCount(field);
     for (let axis = 0; axis < count; axis++) values.push(vectorAxisValue(field, axis));
     return values;
+}
+
+export function vectorAxisBit(axis: number): number {
+    return FIRST_AXIS_BIT << axis;
+}
+
+export function isVectorAxisMixed(field: Readonly<Pick<UiVectorField, "mixedAxes">>, axis: number): boolean {
+    return (field.mixedAxes & vectorAxisBit(axis)) !== NO_MIXED_AXES;
 }

@@ -1,23 +1,24 @@
 import {errorFramesOf} from "../../engine/debugging/errorStack";
 import type {InputEvent, InputEventSink} from "../../engine/input/inputEvent";
-import {networkConditionsOf} from "../../engine/network/networkConditions";
-import type {EditorEvent} from "../editorProtocol";
 import {editorSessionOf} from "../model/editorSession";
 import type {EditorNoticeLevel, EditorProject, EditorSession} from "../model/editorSession";
 import {RELOAD_FAILED_SUMMARY, RELOADED_SUMMARY, RELOADING_SUMMARY, reloadIntoSession, reloadNotices} from "../model/hotReload";
 import type {ClientViewSlot, EditorShell, GameViewWatcher, SceneViewSlot, SceneViewSlotWatcher} from "../page/editorShellContract";
 import {installDomInput} from "../../hosts/web/domInput";
 import type {CellArea} from "../../hosts/web/cellArea";
-import {DEFAULT_NETWORK_PLAY_SETTINGS, sameGameTarget} from "../project/editorSettings";
+import {sameGameTarget} from "../project/editorSettings";
 import type {GameTarget} from "../project/editorSettings";
 import type {NetworkPlaySettingsStore} from "../project/networkPlaySettings";
 import type {ProjectFileSystem} from "../project/projectFileSystem";
 import type {SceneViewId} from "../project/dockPanelIds";
 import {BundleStackMapper} from "../model/stackMapper";
-import {gameTargetLabelText} from "./gameTargets";
+import {gameTargetLabelText, switchedTargetSummary} from "../model/gameTargetNames";
 import type {SessionGamepadRoute} from "./editorGamepads";
-import {NetworkPlaySessions} from "./networkPlaySessions";
-import type {NetworkPlayClient, NetworkPlayClientStart, NetworkPlayServer} from "./networkPlaySessions";
+import type {NetworkPlayClientStart, NetworkPlaySessions} from "../model/networkPlaySessions";
+import {followSavedNetworkConditions, isPlayStopped, networkPlaySessionsOver} from "../model/networkPlayWorlds";
+import type {NetworkPlayClientWorld} from "../model/networkPlayWorlds";
+import type {WorkspaceCollaborationFactory} from "../model/workspaceCollaboration";
+import type {CollabRole} from "../project/collabProtocol";
 import {ProjectWorkerSession} from "./projectWorkerSession";
 import type {EditorViewports, SessionVisibility} from "./projectWorkerSession";
 import type {EditorViewport, SceneViewport} from "./editorViewport";
@@ -44,6 +45,8 @@ export interface ProjectRunnerOptions {
     readonly onStopped: () => void;
     readonly gamepads?: SessionGamepadRoute;
     readonly networkPlay?: NetworkPlaySettingsStore;
+    readonly collaboration?: WorkspaceCollaborationFactory;
+    readonly role?: CollabRole;
 }
 
 const VISIBLE: SessionVisibility = {visible: true};
@@ -58,16 +61,8 @@ const GAME_VIEW_SHOWN = true;
 function nothingToStop(): void {
 }
 
-function isPlayStopped(event: EditorEvent): boolean {
-    return event.kind === "modeChanged" && event.mode === "edit";
-}
-
 function describeError(error: unknown): string {
     return error instanceof Error ? error.message : String(error);
-}
-
-export function switchedTargetSummary(gameTarget: GameTarget): string {
-    return `Switched to ${gameTargetLabelText(gameTarget)}`;
 }
 
 interface SceneSlotState {
@@ -97,7 +92,7 @@ export class ProjectRunner {
 
     private readonly stackMapper = new BundleStackMapper(location.href);
     private readonly sceneSlots = new Map<SceneViewId, SceneSlotState>();
-    private readonly networkPlay: NetworkPlaySessions<MessagePort>;
+    private readonly networkPlay: NetworkPlaySessions<MessagePort, ClientViewSlot>;
     private current: ProjectWorkerSession | undefined;
     private viewports: EditorViewports;
     private mounted = false;
@@ -111,9 +106,9 @@ export class ProjectRunner {
 
     public constructor(private readonly options: ProjectRunnerOptions) {
         this.viewports = {game: options.viewportFor(options.gameTarget, options.gameContainer, VISIBLE_VIEWPORT), scenes: new Map()};
-        this.networkPlay = new NetworkPlaySessions<MessagePort>({
-            settings: () => options.networkPlay?.load() ?? Promise.resolve(DEFAULT_NETWORK_PLAY_SETTINGS),
-            server: () => this.networkServer(),
+        this.networkPlay = networkPlaySessionsOver<MessagePort, ClientViewSlot>({
+            settings: () => options.networkPlay,
+            server: () => this.current,
             channel: () => new MessageChannel(),
             views: {
                 open: count => this.clientSlots = options.shell.openClientViews(count),
@@ -124,9 +119,9 @@ export class ProjectRunner {
                 },
             },
             startClient: start => this.startClientSession(start),
-            notice: (level, text) => this.notice(level, text),
+            notice: (level, text, stackOrNone) => this.notice(level, text, stackOrNone),
         });
-        options.networkPlay?.onSaved(settings => this.networkPlay.setConditions(networkConditionsOf(settings)));
+        if (options.networkPlay !== undefined) followSavedNetworkConditions(options.networkPlay, this.networkPlay);
     }
 
     public get gameTarget(): GameTarget {
@@ -167,12 +162,6 @@ export class ProjectRunner {
         this.current?.exit();
     }
 
-    private networkServer(): NetworkPlayServer<MessagePort> | undefined {
-        const session = this.current;
-        if (session === undefined) return undefined;
-        return {request: request => session.client.request(request), acceptNetworkPort: port => session.acceptNetworkPort(port)};
-    }
-
     private watchPlay(session: ProjectWorkerSession): void {
         this.stopWatchingPlay();
         this.stopWatchingPlay = session.events.onEvent(event => {
@@ -180,7 +169,7 @@ export class ProjectRunner {
         });
     }
 
-    private async startClientSession(start: NetworkPlayClientStart<MessagePort>): Promise<NetworkPlayClient> {
+    private async startClientSession(start: NetworkPlayClientStart<MessagePort, ClientViewSlot>): Promise<NetworkPlayClientWorld> {
         const viewport = this.options.viewportFor(this.gameTarget, start.slot.viewport, VISIBLE_VIEWPORT);
         let session: ProjectWorkerSession;
         try {
@@ -201,23 +190,16 @@ export class ProjectRunner {
             throw error;
         }
         const uninstallInput = installDomInput(start.slot.viewport, {sink: session.input, cellArea: () => viewport.cellArea()});
-        const stopWatching = session.events.onEvent(event => this.clientEvent(start, event));
         return {
-            request: request => session.client.request(request),
+            client: session.client,
+            events: session.events,
             setNetworkConditions: conditions => session.setNetworkConditions(conditions),
             dispose: () => {
-                stopWatching();
                 uninstallInput();
                 session.dispose();
                 viewport.dispose();
             },
         };
-    }
-
-    private clientEvent(start: NetworkPlayClientStart<MessagePort>, event: EditorEvent): void {
-        if (isPlayStopped(event)) start.ended();
-        else if (event.kind === "console" && event.level === "error") this.notice("error", `${start.label}: ${event.text}`, event.stack);
-        else if (event.kind === "worldStopped") this.notice("error", `${start.label} stopped: ${event.error}`, event.stack);
     }
 
     private gameViewShown(shown: boolean): void {
@@ -300,8 +282,8 @@ export class ProjectRunner {
     }
 
     private editorSession(session: ProjectWorkerSession): EditorSession {
-        const {files, project} = this.options;
-        return editorSessionOf(session, {files, project, stackMapper: this.stackMapper}, {sceneFrames: session.sceneFrames, audio: session.audio, playSessions: this.networkPlay});
+        const {files, project, collaboration, role} = this.options;
+        return editorSessionOf(session, {files, project, stackMapper: this.stackMapper}, {sceneFrames: session.sceneFrames, audio: session.audio, playSessions: this.networkPlay, collaboration, role});
     }
 
     private notice(level: EditorNoticeLevel, text: string, stack?: string): void {

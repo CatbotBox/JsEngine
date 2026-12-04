@@ -53,7 +53,7 @@ export class UiToggleDrawer implements UiContentDrawer {
         this._query.stream({read: TOGGLE_COMPONENTS, optional: OPTIONAL_COMPONENTS}, {includeEntity: true}).consume(({entity, toggle, text, interactable}) => {
             const node = index.indexOf(entity);
             if (node === NOT_IN_TREE) return;
-            this._indicators[node] = toggleIndicatorText(resolvedToggleLook(toggle, theme), toggle.on);
+            this._indicators[node] = toggleIndicatorText(resolvedToggleLook(toggle, theme), toggle.on, toggle.mixed);
             this._colors[node] = toggleIndicatorColor(toggle, theme, text.foreground);
             this._disabled[node] = interactable?.disabled === true;
         });

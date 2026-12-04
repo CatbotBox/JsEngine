@@ -292,7 +292,7 @@ describe("UiTextFieldSystem", () => {
         const name = field("name", {text: "abcdefghijklmnop", selectOnFocus: false});
         rootWith([name], DOUBLE_SCALE);
         focusOn(name);
-        expect(component(entityManager, name, UiTextFieldState).scrollColumns).toBe(7);
+        expect(component(entityManager, name, UiTextFieldState).scrollUnits).toBe(7);
         frame(down(4.9, 0), up(4.9, 0));
         expect(selectionOf(name)).toEqual([9, 9]);
     });

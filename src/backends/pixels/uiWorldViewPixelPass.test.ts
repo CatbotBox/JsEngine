@@ -11,6 +11,7 @@ import {RGBA_BYTES_PER_PIXEL} from "./pixelFrame";
 import type {PixelFrame} from "./pixelFrame";
 import {PixelFramebuffer} from "./pixelFramebuffer";
 import {installPixelsBackend} from "./pixelsBackend";
+import {UNSCALED_WORLD_VIEW, UiWorldView} from "../../engine/ui/node/uiWorldView";
 import {PIXELS_UI_PASSES} from "./pixelsUiPasses";
 import {PIXELS_UI_WORLD_VIEW_PASSES} from "./pixelsUiWorldViewPasses";
 
@@ -36,6 +37,7 @@ const WITH_OVERLAY = true;
 const WITHOUT_OVERLAY = false;
 const ENABLED = true;
 const DISABLED = false;
+const DOUBLED = 2;
 
 interface Rendered {
     readonly world: World;
@@ -70,13 +72,14 @@ function settle(world: World): void {
     for (let step = 0; step < SETTLE_STEPS; step++) world.step();
 }
 
-function render(source: RecordingWorldViewSource, panelUnits: ShownSize, withOverlay: boolean = WITHOUT_OVERLAY): Rendered {
+function render(source: RecordingWorldViewSource, panelUnits: ShownSize, withOverlay: boolean = WITHOUT_OVERLAY, pixelScale: number = UNSCALED_WORLD_VIEW): Rendered {
     const presenter = new MemoryPixelPresenter(SIZE);
     const world = new World({platform: new MemoryPlatform()});
     installPixelsBackend(world, presenter, [...PIXELS_UI_PASSES, ...PIXELS_UI_WORLD_VIEW_PASSES]);
     world.entityManager.createEntity("camera", [new Camera()]);
     const scene = createWorldViewScene(world.entityManager, source, VIEW_UNITS, panelUnits);
     if (withOverlay) createOverlay(world.entityManager, OVERLAY_UNITS, TextColor.RED);
+    world.entityManager.getComponent<UiWorldView>(scene.view, UiWorldView)!.pixelScale = pixelScale;
     settle(world);
     return {world, presenter, scene};
 }
@@ -93,6 +96,17 @@ describe("UiWorldView on the pixels backend", () => {
         expect(rgbAt(frame, VIEW_WIDTH_PX, 0)).toBe(BACKGROUND_RGB);
         expect(world.resources.get(PixelFramebuffer).depthAt(INSIDE_PX, INSIDE_PX)).toBe(-Infinity);
         expect(source.framesShown).toBeGreaterThan(0);
+    });
+
+    test("a pixel scale shows its source the view's size over the scale and draws each frame pixel as a scale by scale block", () => {
+        const source = new RecordingWorldViewSource();
+        source.present(pixelFrame(VIEW_WIDTH_PX / DOUBLED, VIEW_HEIGHT_PX / DOUBLED));
+        const frame = render(source, WIDE_PANEL_UNITS, WITHOUT_OVERLAY, DOUBLED).presenter.lastFrame!;
+        expect(source.shown).toEqual({width: VIEW_WIDTH_PX / DOUBLED, height: VIEW_HEIGHT_PX / DOUBLED});
+        expect([rgbAt(frame, 0, 0), rgbAt(frame, 1, 1), rgbAt(frame, DOUBLED, 1), rgbAt(frame, DOUBLED + 1, DOUBLED + 1)])
+            .toEqual([frameRgb(0, 0), frameRgb(0, 0), frameRgb(1, 0), frameRgb(1, 1)]);
+        expect(rgbAt(frame, VIEW_WIDTH_PX - 1, VIEW_HEIGHT_PX - 1)).toBe(frameRgb(VIEW_WIDTH_PX / DOUBLED - 1, VIEW_HEIGHT_PX / DOUBLED - 1));
+        expect(rgbAt(frame, VIEW_WIDTH_PX, 0)).toBe(BACKGROUND_RGB);
     });
 
     test("is clipped like other UI content and copies only what the frame covers, while reporting its whole size", () => {

@@ -13,6 +13,7 @@ export class UiToggle extends UiNodeComponent {
     static override readonly requires = [UiButton];
 
     public on = false;
+    public mixed = false;
     public look: UiToggleLookChoice = INHERIT_THEME_LOOK;
     public onColor: TextColor = TextColor.DEFAULT;
     public offColor: TextColor = TextColor.DEFAULT;

@@ -1,30 +1,10 @@
-import type {CommandRegistry, RegisteredCommand} from "../model/commandRegistry";
+import {filterPaletteEntries, PALETTE_CATEGORY_SEPARATOR, PALETTE_PLACEHOLDER, paletteEntries, paletteEntryText} from "../model/commandPaletteEntries";
+import type {PaletteEntry} from "../model/commandPaletteEntries";
+import type {CommandRegistry} from "../model/commandRegistry";
 import {COMMAND_HOOK, COMMAND_PALETTE_HOOK, COMMAND_PALETTE_SEARCH_HOOK} from "../project/editorUiHooks";
 import {createElement, isDomNode, isHtmlElement} from "./dom";
 import {closePopupMenu} from "./popupMenu";
 
-export interface PaletteEntry {
-    readonly key: string;
-    readonly commandId: string;
-    readonly category: string;
-    readonly label: string;
-    readonly shortcutText: string | undefined;
-    readonly enabled: boolean;
-    readonly reason: string | undefined;
-
-    run(): boolean;
-}
-
-export const PALETTE_PLACEHOLDER = "Type a command";
-
-const LABEL_PREFIX_RANK = 0;
-const WORD_START_RANK = 1;
-const SUBSTRING_RANK = 2;
-const SUBSEQUENCE_RANK = 3;
-const WHITESPACE = /\s+/;
-const WORD_CHARACTER = /[a-z0-9]/;
-const NOT_FOUND = -1;
-const CATEGORY_SEPARATOR = ": ";
 const NO_MATCH_TEXT = "No command matches";
 const HIGHLIGHT_CLASS = "highlighted";
 const DISABLED_CLASS = "disabled";
@@ -33,67 +13,6 @@ const ARIA_SELECTED = "aria-selected";
 const HIGHLIGHTED = true;
 const NOT_HIGHLIGHTED = false;
 const openPalettes = new WeakMap<Document, () => void>();
-
-interface RankedEntry {
-    readonly entry: PaletteEntry;
-    readonly rank: number;
-    readonly index: number;
-}
-
-export function paletteEntries(commands: readonly RegisteredCommand[]): PaletteEntry[] {
-    return commands.flatMap(command => command.paletteChoices().map((choice, index): PaletteEntry => ({
-        key: `${command.id}#${index}`,
-        commandId: command.id,
-        category: command.category,
-        label: choice.state.label,
-        shortcutText: choice.state.shortcutText,
-        enabled: choice.state.enabled,
-        reason: choice.state.reason,
-        run: () => choice.run(),
-    })));
-}
-
-export function paletteEntryText(entry: PaletteEntry): string {
-    return `${entry.category}${CATEGORY_SEPARATOR}${entry.label}`;
-}
-
-function startsWord(haystack: string, token: string): boolean {
-    for (let at = haystack.indexOf(token); at !== NOT_FOUND; at = haystack.indexOf(token, at + 1)) {
-        if (at === 0 || !WORD_CHARACTER.test(haystack.charAt(at - 1))) return true;
-    }
-    return false;
-}
-
-function isSubsequence(needle: string, haystack: string): boolean {
-    let at = 0;
-    for (const character of needle) {
-        at = haystack.indexOf(character, at);
-        if (at === NOT_FOUND) return false;
-        at++;
-    }
-    return true;
-}
-
-function matchRank(entry: PaletteEntry, needle: string): number | undefined {
-    const label = entry.label.toLowerCase();
-    if (label.startsWith(needle)) return LABEL_PREFIX_RANK;
-    const haystack = paletteEntryText(entry).toLowerCase();
-    const tokens = needle.split(WHITESPACE).filter(token => token.length > 0);
-    if (tokens.every(token => haystack.includes(token))) return tokens.every(token => startsWord(haystack, token)) ? WORD_START_RANK : SUBSTRING_RANK;
-    return isSubsequence(tokens.join(""), haystack) ? SUBSEQUENCE_RANK : undefined;
-}
-
-export function filterPaletteEntries(entries: readonly PaletteEntry[], query: string): PaletteEntry[] {
-    const needle = query.trim().toLowerCase();
-    const ranked: RankedEntry[] = [];
-    entries.forEach((entry, index) => {
-        const rank = needle.length === 0 ? LABEL_PREFIX_RANK : matchRank(entry, needle);
-        if (rank !== undefined) ranked.push({entry, rank, index});
-    });
-    return ranked
-        .sort((a, b) => a.rank - b.rank || Number(b.entry.enabled) - Number(a.entry.enabled) || a.index - b.index)
-        .map(ranked => ranked.entry);
-}
 
 export function isCommandPaletteOpen(document: Document): boolean {
     return openPalettes.has(document);
@@ -159,7 +78,7 @@ export function showCommandPalette(document: Document, registry: CommandRegistry
         element.setAttribute("aria-disabled", String(!entry.enabled));
         element.classList.toggle(DISABLED_CLASS, !entry.enabled);
         const text = createElement(document, "span", "command-palette-text");
-        text.append(createElement(document, "span", "command-palette-category", `${entry.category}${CATEGORY_SEPARATOR}`), createElement(document, "span", "command-palette-label", entry.label));
+        text.append(createElement(document, "span", "command-palette-category", `${entry.category}${PALETTE_CATEGORY_SEPARATOR}`), createElement(document, "span", "command-palette-label", entry.label));
         if (entry.reason !== undefined) text.append(createElement(document, "span", "command-palette-reason", entry.reason));
         element.append(text);
         if (entry.shortcutText !== undefined) element.append(createElement(document, "span", "command-palette-shortcut", entry.shortcutText));

@@ -1,0 +1,61 @@
+{
+  "format": "jsengine-scene",
+  "version": 3,
+  "entities": [
+    {
+      "id": 1,
+      "name": "dataAssetRow",
+      "enabled": true,
+      "components": {
+        "UiBox": {},
+        "UiLayout": {
+          "direction": "row",
+          "gap": 1,
+          "paddingLeft": 1,
+          "paddingRight": 1
+        }
+      }
+    },
+    {
+      "id": 2,
+      "name": "name",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 1
+        },
+        "UiText": {
+          "text": "",
+          "overflow": "ellipsis"
+        },
+        "UiSize": {
+          "widthMode": "fill",
+          "width": 1
+        },
+        "EditorAppDataAssetRowPart": {
+          "part": "name"
+        }
+      }
+    },
+    {
+      "id": 3,
+      "name": "folder",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 1
+        },
+        "UiText": {
+          "text": "",
+          "overflow": "ellipsis",
+          "foreground": {
+            "palette": 8
+          }
+        },
+        "EditorAppDataAssetRowPart": {
+          "part": "folder"
+        }
+      }
+    }
+  ]
+}

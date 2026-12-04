@@ -1,4 +1,4 @@
-import {app, BrowserWindow, crashReporter, dialog, Menu, protocol, screen, shell} from "electron";
+import {app, BrowserWindow, crashReporter, dialog, Menu, protocol, screen, session, shell} from "electron";
 import type {Details, GPUFeatureStatus, NativeImage} from "electron";
 import {existsSync, mkdtempSync, readdirSync, readFileSync, rmSync} from "fs";
 import {access, mkdtemp, readFile, rm, writeFile} from "fs/promises";
@@ -10,7 +10,23 @@ import {DESKTOP_FULLSCREEN_PATH} from "../../engine/hostWindow";
 import {MS_PER_SECOND} from "../../engine/math/units";
 import {quitGracefullyOnClose, rememberGameWindowPlacement, respondToFullscreen, restoredGameWindowPlacement, toggleFullscreenOnShortcut} from "./gameWindowHost";
 import type {GameWindowPlacement} from "../project/gameWindowPlacement";
-import {createProjectServer} from "./projectServer";
+import {FINGERPRINT_PARAMETER} from "../project/projectServerApi";
+import {certificateFingerprint, sameFingerprint} from "./certificateFingerprints";
+import {createProjectServer, SharedBuilds} from "./projectServer";
+import {distSiteResponder} from "./projectShareListener";
+import {
+    DEFAULT_SHARE_HOST,
+    LaterPairingCodes,
+    SHARE_BUILDS_FLAG,
+    SHARE_HOST_FLAG,
+    SHARE_PAGE_FLAG,
+    SHARE_PORT_FLAG,
+    SHARE_PROJECT_FLAG,
+    SHARE_TLS_CERT_FLAG,
+    SHARE_TLS_KEY_FLAG,
+    startProjectSharing,
+} from "./projectSharing";
+import type {ProjectSharingSettings, ShareTlsFiles} from "./projectSharing";
 import {locateBun} from "./projectToolchain";
 import {renderBackendMatches, requestedRenderBackend} from "./smokeBackend";
 import {editorSmokeFlows, recoverEditor} from "./editorSmokeFlows";
@@ -55,6 +71,9 @@ const STAY_ON_PAGE_INDEX = 1;
 const LEAVE_PAGE_TITLE = "Unsaved changes";
 const LEAVE_PAGE_MESSAGE = "This page has unsaved changes. Leave and lose them?";
 const SMOKE_PROFILE_FOLDER = "jsengine-smoke-profile";
+const CERTIFICATE_TRUSTED = 0;
+const CERTIFICATE_CHROMIUM_DECIDES = -3;
+const IPV6_BRACKETS = /^\[|\]$/g;
 const SMOKE_PROFILE_PREFIX = "jsengine-smoke-profile-";
 const SMOKE_PROJECT_PREFIX = "jsengine-smoke-project-";
 const SMOKE_FLOW_BUDGET_MS = 60_000;
@@ -159,6 +178,8 @@ const VIEWPORTS_SCRIPT = `(() => {
     };
 })()`;
 const repoRoot = flagValue("repo");
+const remotePage = flagValue("remote-page");
+const pinnedFingerprint = flagValue(FINGERPRINT_PARAMETER);
 const requestedFlows = flagValue("flows");
 const devicePixelRatioChange = flagValue("device-pixel-ratio");
 const smokeFolderAnswers: string[] = [];
@@ -547,15 +568,66 @@ async function openWindow(): Promise<void> {
     });
     allowDockWindows(window, pageErrors);
     if (smoke) failWhenTheRendererDies(window);
-    await window.loadURL(`${SCHEME}://${HOST}/${page}`);
+    await window.loadURL(remotePage ?? `${SCHEME}://${HOST}/${page}`);
     await pressPlay(window);
     showGameWindow(window, placement);
     if (smoke) await smokeTest(window, pageErrors);
 }
 
+function shareTlsOrUndefined(): ShareTlsFiles | undefined {
+    const certificatePath = flagValue(SHARE_TLS_CERT_FLAG);
+    const privateKeyPath = flagValue(SHARE_TLS_KEY_FLAG);
+    return certificatePath === undefined || privateKeyPath === undefined ? undefined : {certificatePath, privateKeyPath};
+}
+
+function sharingOrUndefined(): ProjectSharingSettings | undefined {
+    const port = flagValue(SHARE_PORT_FLAG);
+    const projectFolder = flagValue(SHARE_PROJECT_FLAG);
+    if (port === undefined || projectFolder === undefined) return undefined;
+    const builds = args.includes(`--${SHARE_BUILDS_FLAG}`) ? SharedBuilds.Allowed : SharedBuilds.Refused;
+    const tlsOrNone = shareTlsOrUndefined();
+    return {host: flagValue(SHARE_HOST_FLAG) ?? DEFAULT_SHARE_HOST, port: Number(port), builds, projectFolder, pagePathOrNone: flagValue(SHARE_PAGE_FLAG), ...(tlsOrNone === undefined ? {} : {tlsOrNone})};
+}
+
+function matchesPin(certificatePem: string, fingerprint: string): boolean {
+    try {
+        return sameFingerprint(certificateFingerprint(certificatePem), fingerprint);
+    } catch {
+        return false;
+    }
+}
+
+function bareHostname(hostname: string): string {
+    return hostname.replace(IPV6_BRACKETS, "");
+}
+
+function pinRemoteCertificate(page: string, fingerprint: string): void {
+    const pinnedHost = bareHostname(new URL(page).hostname);
+    session.defaultSession.setCertificateVerifyProc((request, verified) => {
+        const pinned = bareHostname(request.hostname) === pinnedHost && matchesPin(request.certificate.data, fingerprint);
+        verified(pinned ? CERTIFICATE_TRUSTED : CERTIFICATE_CHROMIUM_DECIDES);
+    });
+}
+
+async function shareProject(sharing: ProjectSharingSettings): Promise<void> {
+    try {
+        const started = await startProjectSharing(projectServer, sharing, distSiteResponder(distDirectory), {print: line => console.log(line), laterCodes: LaterPairingCodes.Printed});
+        app.on("will-quit", () => started.listener.close());
+    } catch (error) {
+        console.error(`could not share on ${sharing.host} port ${sharing.port}: ${error instanceof Error ? error.message : String(error)}; free the port or pass --port <n>`);
+    }
+}
+
+async function openWindowSharing(): Promise<void> {
+    const sharing = sharingOrUndefined();
+    if (sharing !== undefined) await shareProject(sharing);
+    if (remotePage !== undefined && pinnedFingerprint !== undefined) pinRemoteCertificate(remotePage, pinnedFingerprint);
+    await openWindow();
+}
+
 app.on("window-all-closed", () => app.quit());
 app.on("will-quit", () => projectServer.close());
-void app.whenReady().then(openWindow).catch((error: unknown) => {
+void app.whenReady().then(openWindowSharing).catch((error: unknown) => {
     if (!smoke) throw error;
     failSmoke({error: error instanceof Error ? error.message : String(error)});
 });

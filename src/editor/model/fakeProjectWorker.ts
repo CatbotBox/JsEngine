@@ -2,7 +2,7 @@ import type {Entity} from "../../engine/core";
 import type {SceneLoadReport} from "../../engine/scene/sceneReports";
 import {EDITOR_MESSAGE_TYPE} from "../editorProtocol";
 import {isEditorRequestMessage} from "../editorProtocolGuards";
-import type {EditorOp, EditorRequest} from "../editorProtocol";
+import type {EditorNetworkStats, EditorOp, EditorRecordRef, EditorRequest} from "../editorProtocol";
 import type {ProjectWorker} from "./projectWorker";
 
 type MessageListener = (event: {readonly data: unknown}) => void;
@@ -11,20 +11,39 @@ type ErrorListener = (event: {readonly message?: string}) => void;
 export const EMPTY_LOAD_REPORT: SceneLoadReport = {skippedComponentTypes: [], skippedResourceTypes: [], danglingEntityRefs: [], droppedComponents: [], changedSchemas: []};
 
 const FIRST_ENTITY = 1;
+const FIRST_RECORD_ID = 1;
+const FAKE_WORKER_SCENE_ID = 1;
 const EXPORTED_DOCUMENT = "{}";
 
 function entities(count: number, first: number = FIRST_ENTITY): Entity[] {
     return Array.from({length: count}, (_, index) => (first + index) as unknown as Entity);
 }
 
-function answerTo(request: EditorRequest, entityCount: number): unknown {
+function records(count: number): EditorRecordRef[] {
+    return Array.from({length: count}, (_, index) => ({sceneId: FAKE_WORKER_SCENE_ID, recordId: FIRST_RECORD_ID + index}));
+}
+
+function inOrder<T>(items: T[], reversed: boolean): T[] {
+    return reversed ? items.reverse() : items;
+}
+
+function answerTo(request: EditorRequest, worker: FakeProjectWorker): unknown {
+    const entityCount = worker.entityCount;
     switch (request.op) {
         case "listEntities":
             return {entities: entities(entityCount), scenes: [], activeSceneId: 0, editedSceneIds: []};
         case "exportSnapshot":
-            return {documentText: EXPORTED_DOCUMENT, mode: "edit", gameplayTicks: 0, entities: entities(entityCount)};
+            return {documentText: EXPORTED_DOCUMENT, mode: "edit", gameplayTicks: 0, entities: entities(entityCount), records: records(entityCount)};
         case "importSnapshot":
-            return {entities: entities(entityCount, FIRST_ENTITY + entityCount), report: EMPTY_LOAD_REPORT};
+            return {
+                entities: inOrder(entities(entityCount, FIRST_ENTITY + entityCount), worker.importsInReverse),
+                records: inOrder(records(entityCount), worker.importsInReverse),
+                report: EMPTY_LOAD_REPORT,
+            };
+        case "startNetworkServer":
+            return {listening: worker.hostsNetworkSessions};
+        case "getNetworkStats":
+            return {stats: worker.networkStats};
         default:
             return {};
     }
@@ -35,6 +54,9 @@ export class FakeProjectWorker implements ProjectWorker {
     public readonly requestedOps: EditorOp[] = [];
     public readonly failingOps = new Set<EditorOp>();
     public terminated = false;
+    public importsInReverse = false;
+    public hostsNetworkSessions = true;
+    public networkStats: EditorNetworkStats | null = null;
     private readonly messageListeners: MessageListener[] = [];
     private readonly errorListeners: ErrorListener[] = [];
 
@@ -48,7 +70,7 @@ export class FakeProjectWorker implements ProjectWorker {
         this.requestedOps.push(request.op);
         const response = this.failingOps.has(request.op)
             ? {type: EDITOR_MESSAGE_TYPE, requestId, ok: false, error: `${request.op} failed`}
-            : {type: EDITOR_MESSAGE_TYPE, requestId, ok: true, result: answerTo(request, this.entityCount)};
+            : {type: EDITOR_MESSAGE_TYPE, requestId, ok: true, result: answerTo(request, this)};
         setTimeout(() => this.send(response), 0);
     }
 

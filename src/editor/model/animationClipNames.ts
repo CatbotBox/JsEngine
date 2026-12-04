@@ -1,5 +1,6 @@
-import {isSpriteAnimationFile, isTextAnimationFile, parseSpriteAnimationFile, parseTextAnimationFile} from "../../engine/animation";
-import type {FrameClipSource} from "../../engine/animation";
+import type {FrameClipSource} from "../../engine/animation/frameClipFile";
+import {isSpriteAnimationFile, parseSpriteAnimationFile} from "../../engine/animation/spriteAnimationFile";
+import {isTextAnimationFile, parseTextAnimationFile} from "../../engine/animation/textAnimationFile";
 import type {ProjectFileSystem} from "../project/projectFileSystem";
 import {normalizeProjectPath} from "./projectFiles";
 

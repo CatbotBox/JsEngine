@@ -1,11 +1,18 @@
 import {Resource} from "@jsengine/engine/core";
 import type {EditorEvent, EditorRequest, EditorResultOf} from "../../editorProtocol";
 import {noPreviewAudioContext} from "../../model/audioClipPreview";
-import type {EntityRemap} from "../../model/editorSession";
+import type {DataAssetsPanel} from "../../model/dataAssetsPanel";
+import type {EditorNoticeLevel, EditorPlaySessions, EntityRemap} from "../../model/editorSession";
+import type {EditorStorage} from "../../model/editorStorage";
 import type {EditorWorkspace} from "../../model/editorWorkspace";
 import {errorText} from "../../model/errorText";
 import {MemoryEditorStorage} from "../../model/memoryEditorStorage";
+import {NO_CLIENT, ProjectSessionGameView} from "../../model/projectGameView";
+import type {ProjectGameView} from "../../model/projectGameView";
+import type {ProjectClientView} from "../../model/projectClientViews";
+import type {ProjectPanel} from "../../model/projectPanel";
 import {ProjectPlay} from "../../model/projectPlay";
+import type {ProjectOpener, ProjectStart} from "../../model/projectStart";
 import {PROJECT_WORLD_NOT_RUNNING} from "../../model/projectPlayWorld";
 import type {ProjectPlayWorld, ProjectWorldChange} from "../../model/projectPlayWorld";
 import {ProjectWorldConsole} from "../../model/projectWorldConsole";
@@ -13,27 +20,63 @@ import {ProjectWorldInput} from "../../model/projectWorldInput";
 import type {ProjectWorldSession} from "../../model/projectWorldSession";
 import {ProjectWorldWorkspace} from "../../model/projectWorldWorkspace";
 import type {StackMapper} from "../../model/stackMapper";
+import {StoredGameViewAspect} from "../../model/storedGameViewAspect";
 import {EditorAppCommands} from "./editorAppCommands";
+import {EditorAppDialogs} from "./editorAppDialogs";
+import {EditorAppNotices} from "./editorAppNotices";
 import {EditorAppPrompts} from "./editorAppPrompts";
+import {EditorAppUi} from "./editorAppUi";
+import {CommandPaletteChoices} from "./paletteChoices";
+import {closeEditorAppProject, closeProjectProblemOf} from "./projectClosing";
+import {failingProjectOpener} from "./projectSessionOpening";
+import {gameTargetOptionsOf} from "./projectTargets";
+import {EditorAppSceneViews} from "./sceneViews";
+import {NO_PROJECT_WORLD_HOST_STATUS} from "./projectStatus";
 
-export type EditorAppProjectSession = Pick<ProjectWorldSession, "running" | "request" | "frames" | "sendInput" | "dispose" | "editorSessionOver">;
+export type EditorAppProjectSession = Pick<ProjectWorldSession,
+    "running" | "request" | "frames" | "sceneViews" | "sendInput" | "dispose" | "editorSessionOver" | "services" | "gameTarget" | "switchTarget" | "textInput" | "playSessions" | "clientViews" | "networkPlaySettings">;
 
 const NO_REMAP: EntityRemap = new Map();
+const NO_WORKSPACE = undefined;
+const NO_CLIENT_VIEWS: readonly ProjectClientView[] = [];
 
 export class EditorAppProject extends Resource implements ProjectPlayWorld {
     public readonly console = new ProjectWorldConsole(Date.now);
-    public readonly play = new ProjectPlay(this, (level, text) => this.console.notice(level, text));
+    public readonly notices = new EditorAppNotices();
+    public readonly play = new ProjectPlay(this, (level, text) => this.notice(level, text), () => this.workspaceHost.whenSettled());
     public readonly gameInput = new ProjectWorldInput();
     public readonly prompts = new EditorAppPrompts();
+    public readonly dialogs = new EditorAppDialogs();
+    public storage: EditorStorage = new MemoryEditorStorage();
+    public readonly sceneViews = new EditorAppSceneViews(() => this.storage, () => performance.now());
+    public readonly gameViewAspect = new StoredGameViewAspect(() => this.storage);
+    public readonly ui: EditorAppUi = new EditorAppUi(() => this.palette, this.dialogs, this.sceneViews);
+    public opener: ProjectOpener = failingProjectOpener(NO_PROJECT_WORLD_HOST_STATUS);
     public readonly workspaceHost = new ProjectWorldWorkspace({
-        storage: new MemoryEditorStorage(),
+        storage: {read: key => this.storage.read(key), write: (key, value) => this.storage.write(key, value)},
         prompts: this.prompts,
         createPreviewAudioContext: noPreviewAudioContext,
         consoleLog: this.console.log,
     });
-    public readonly commands = new EditorAppCommands(() => this.workspace);
+    public readonly commands: EditorAppCommands = new EditorAppCommands({
+        workspaceOrNone: () => this.workspace,
+        projectOrNone: () => this.projectPanel,
+        dataAssetsOrNone: () => this.dataAssets,
+        play: () => this.play,
+        buildUnavailableReason: () => this.session?.services?.buildUnavailableReason,
+        closeProject: () => void closeEditorAppProject(this),
+        closeProjectProblem: () => closeProjectProblemOf(this),
+        gameViewAspect: this.gameViewAspect,
+        gameTarget: gameTargetOptionsOf(this),
+        sceneViews: this.sceneViews,
+    }, this.ui);
+    public readonly palette: CommandPaletteChoices = new CommandPaletteChoices(this.commands.registry);
     public session: EditorAppProjectSession | undefined = undefined;
+    public projectPanel: ProjectPanel | undefined = undefined;
+    public dataAssets: DataAssetsPanel | undefined = undefined;
     public stackMapper: StackMapper | undefined = undefined;
+    public start: ProjectStart | undefined = undefined;
+    private _sessionGameView: ProjectSessionGameView | undefined = undefined;
 
     public get running(): boolean {
         return this.session?.running === true;
@@ -43,9 +86,38 @@ export class EditorAppProject extends Resource implements ProjectPlayWorld {
         return this.workspaceHost.workspace;
     }
 
+    public get playSessions(): EditorPlaySessions | undefined {
+        return this.session?.playSessions;
+    }
+
+    public gameViewOf(client: number): ProjectGameView | undefined {
+        const session = this.session;
+        if (session === undefined) return undefined;
+        if (client !== NO_CLIENT) return session.clientViews.views.find(view => view.client === client);
+        if (this._sessionGameView?.session !== session) this._sessionGameView = new ProjectSessionGameView(session, this.gameInput);
+        return this._sessionGameView;
+    }
+
+    public forEachGameView(visit: (view: ProjectGameView) => void): void {
+        const main = this.gameViewOf(NO_CLIENT);
+        if (main === undefined) return;
+        visit(main);
+        for (const client of this.session?.clientViews.views ?? NO_CLIENT_VIEWS) visit(client);
+    }
+
     public request<R extends EditorRequest>(request: R): Promise<EditorResultOf<R>> {
         const session = this.session;
         return session === undefined ? Promise.reject(new Error(PROJECT_WORLD_NOT_RUNNING)) : session.request(request);
+    }
+
+    public notice(level: EditorNoticeLevel, text: string): void {
+        const workspace = this.workspace;
+        if (workspace !== undefined && !workspace.closed) {
+            workspace.notice(level, text);
+            return;
+        }
+        this.console.notice(level, text);
+        this.notices.add(level, text);
     }
 
     public receive(event: EditorEvent): void {
@@ -58,12 +130,29 @@ export class EditorAppProject extends Resource implements ProjectPlayWorld {
         this.play.worldChanged(change);
         this.gameInput.worldChanged();
         const session = this.session?.editorSessionOver(this.workspaceHost.events);
-        this.workspaceHost.sessionChanged(change, session, remap).catch(error => this.console.notice("error", errorText(error)));
+        this.workspaceHost.sessionChanged(change, session, remap).then(() => this.sceneViews.resendCameras(), error => this.notice("error", errorText(error)));
+        this.notices.follow(this.workspace);
+    }
+
+    public close(): void {
+        this.sceneViews.dispose();
+        this.session?.dispose();
+        this.session = undefined;
+        this.stackMapper = undefined;
+        this.projectPanel?.dispose();
+        this.projectPanel = undefined;
+        this.dataAssets?.dispose();
+        this.dataAssets = undefined;
+        this.notices.follow(NO_WORKSPACE);
+        this.workspaceHost.close();
+        this.play.worldChanged("stopped");
+        this.gameInput.worldChanged();
+        this.console.log.clear();
+        this.start?.close();
     }
 
     public dispose(): void {
-        this.session?.dispose();
-        this.session = undefined;
+        this.close();
         this.workspaceHost.dispose();
     }
 }
