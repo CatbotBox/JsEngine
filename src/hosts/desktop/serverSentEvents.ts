@@ -15,6 +15,7 @@ interface Subscriber {
 export interface ServerSentEventChannelOptions {
     readonly onFirstSubscriber?: () => void;
     readonly onLastUnsubscribed?: () => void;
+    readonly onSubscriberCountChanged?: (count: number) => void;
 }
 
 export function serverSentEventText(event: string, data: unknown): string {
@@ -56,8 +57,7 @@ export class ServerSentEventChannel {
                     },
                 };
                 subscriber = own;
-                this.add(own);
-                own.write(CONNECTED_COMMENT);
+                if (own.write(CONNECTED_COMMENT)) this.add(own);
             },
             cancel: () => {
                 if (subscriber !== undefined) this.remove(subscriber);
@@ -83,18 +83,22 @@ export class ServerSentEventChannel {
 
     private add(subscriber: Subscriber): void {
         this.subscribers.add(subscriber);
-        if (this.subscribers.size !== 1) return;
-        this.heartbeat = setInterval(() => {
-            for (const each of [...this.subscribers]) each.write(HEARTBEAT_COMMENT);
-        }, SERVER_SENT_EVENT_HEARTBEAT_MS);
-        this.options.onFirstSubscriber?.();
+        if (this.subscribers.size === 1) {
+            this.heartbeat = setInterval(() => {
+                for (const each of [...this.subscribers]) each.write(HEARTBEAT_COMMENT);
+            }, SERVER_SENT_EVENT_HEARTBEAT_MS);
+            this.options.onFirstSubscriber?.();
+        }
+        this.options.onSubscriberCountChanged?.(this.subscribers.size);
     }
 
     private remove(subscriber: Subscriber): void {
         if (!this.subscribers.delete(subscriber)) return;
-        if (this.subscribers.size > 0) return;
-        if (this.heartbeat !== undefined) clearInterval(this.heartbeat);
-        this.heartbeat = undefined;
-        this.options.onLastUnsubscribed?.();
+        if (this.subscribers.size === 0) {
+            if (this.heartbeat !== undefined) clearInterval(this.heartbeat);
+            this.heartbeat = undefined;
+            this.options.onLastUnsubscribed?.();
+        }
+        this.options.onSubscriberCountChanged?.(this.subscribers.size);
     }
 }

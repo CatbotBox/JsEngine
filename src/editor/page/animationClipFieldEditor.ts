@@ -1,33 +1,16 @@
-import {FIRST_CLIP_NAME} from "../../engine/animation";
 import type {SceneJsonValue} from "../../engine/scene";
 import type {EditorFieldValue} from "../editorProtocol";
 import {ANIMATION_CLIP_CHOICE_HOOK} from "../project/editorUiHooks";
 import {createElement} from "./dom";
 import {FieldEditorBase, fillSelect, MIXED_OPTION_VALUE, selectValue, showText, textInput, TYPING} from "./fieldEditorBase";
 import type {FieldEditor, FieldEditorContext} from "./fieldEditorBase";
-import {assetPathOf, parseStringText, stringText} from "../model/fieldValueText";
+import {parseStringText, stringText} from "../model/fieldValueText";
 import {mixedValueOf} from "../model/multiSelection";
-
-interface AnimationClipOption {
-    readonly value: string;
-    readonly label: string;
-}
+import {animationClipOptions, ANIMATION_FIELD_KEY, sharedAnimationPath} from "../model/animationClipChoices";
 
 interface LoadedClipNames {
     readonly path: string;
     readonly names: readonly string[] | undefined;
-}
-
-export const FIRST_CLIP_LABEL = "First clip";
-export const MISSING_CLIP_SUFFIX = " (missing)";
-
-const ANIMATION_FIELD_KEY = "animation";
-const SINGLE_PATH = 1;
-
-function animationClipOptions(names: readonly string[], current: string | undefined): AnimationClipOption[] {
-    const options: AnimationClipOption[] = [{value: FIRST_CLIP_NAME, label: FIRST_CLIP_LABEL}, ...names.map(name => ({value: name, label: name}))];
-    if (current !== undefined && current !== FIRST_CLIP_NAME && !names.includes(current)) options.push({value: current, label: current + MISSING_CLIP_SUFFIX});
-    return options;
 }
 
 function sameNames(a: readonly string[] | undefined, b: readonly string[] | undefined): boolean {
@@ -88,11 +71,7 @@ class AnimationClipFieldEditor extends FieldEditorBase {
     }
 
     private animationPath(): string | undefined {
-        const siblings = this.context.siblingValues?.(ANIMATION_FIELD_KEY);
-        if (siblings === undefined || siblings.length === 0) return undefined;
-        const paths = new Set(siblings.map(assetPathOf));
-        if (paths.size !== SINGLE_PATH) return undefined;
-        return [...paths][0];
+        return sharedAnimationPath(this.context.siblingValues?.(ANIMATION_FIELD_KEY));
     }
 
     private namesForShownPath(): readonly string[] | undefined {

@@ -47,8 +47,9 @@ export class UiNumberFieldKeys implements UiKeyHandler {
         const value = steppedNumber(typed ?? field.value, direction * (event.shift ? NUMBER_FIELD_SHIFT_STEPS : SINGLE_STEP), field);
         const text = formattedNumber(value, field.decimals);
         if (textField.text !== text) textField.text = text;
-        if (value !== field.value) {
+        if (value !== field.value || field.mixed) {
             field.value = value;
+            field.mixed = false;
             this._world.resources.getOrCreate(UiEvents).emit("change", focused, focused, NO_POSITION, NO_POSITION);
         }
         return CONSUMED;

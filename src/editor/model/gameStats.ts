@@ -20,7 +20,9 @@ const RATE_DECIMALS = 1;
 const TICK_MS_DECIMALS = 2;
 const MEASURING_TEXT = "measuring…";
 
-export function tickRates(previous: EditorTickStats, current: EditorTickStats): TickRates | undefined {
+type TickTimes = Pick<EditorTickStats, "ticks" | "tickMsTotal" | "timeMs">;
+
+export function tickRates(previous: TickTimes, current: TickTimes): TickRates | undefined {
     const elapsedMs = current.timeMs - previous.timeMs;
     const ticks = current.ticks - previous.ticks;
     if (elapsedMs <= 0 || ticks < 0) return undefined;

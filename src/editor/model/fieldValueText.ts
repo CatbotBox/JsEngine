@@ -18,6 +18,7 @@ export type ParsedEulerDegrees =
 export type TextColorMode = "default" | "palette" | "rgb";
 
 export const TEXT_COLOR_MODES: readonly TextColorMode[] = ["default", "palette", "rgb"];
+export const TEXT_COLOR_PLACEHOLDERS: Readonly<Record<TextColorMode, string>> = {default: "", palette: "0-255", rgb: "#rrggbb"};
 
 export interface StringNullability {
     readonly nullable: boolean;
@@ -48,6 +49,7 @@ export const DEFAULT_PALETTE_INDEX = 7;
 export const DEFAULT_RGB_TEXT = "#ffffff";
 export const EULER_DISPLAY_DECIMALS = 3;
 export const NO_ENTITY_OPTION_VALUE = "";
+export const NULL_STRING_PLACEHOLDER = "(none)";
 
 const FLOAT32_MAX_SIGNIFICANT_DIGITS = 9;
 const DEFAULT_TEXT_COLOR_WIRE = "default";

@@ -2,7 +2,7 @@ import {NULL_ENTITY, System, Unchanged} from "../../core";
 import {RenderingSystemGroup} from "../../rendering/renderingSystemGroup";
 import {UiBox} from "../node/uiBox";
 import {UiDropdown} from "./uiDropdown";
-import {dropdownTrailingColumns, fitsWidestDropdownOption, selectedDropdownLabel, widestDropdownLabelColumns} from "./uiDropdownIndicator";
+import {dropdownTrailingUnits, fitsWidestDropdownOption, selectedDropdownLabel, widestDropdownLabelUnits} from "./uiDropdownIndicator";
 import {optionBackground, optionForeground} from "./uiDropdownOptions";
 import {applyDropdownPopupLook} from "./uiDropdownPopup";
 import {UiDropdownState} from "./uiDropdownState";
@@ -13,6 +13,8 @@ import {UiSize} from "../node/uiSize";
 import {UiText} from "../node/uiText";
 import {UiButtonSystem} from "../controls/uiButtonSystem";
 import {UiLayoutSystem} from "../node/uiLayoutSystem";
+import {uiTextMetricsOf} from "../node/uiLayoutHooks";
+import {UiTextMetricsWatch} from "../text/textMetricsWatch";
 import type {SystemCtor} from "../../core/system";
 
 const INCLUDE_DISABLED = true;
@@ -23,6 +25,7 @@ export class UiDropdownLookSystem extends System {
     private readonly _labels = this.createEntityQuery([UiDropdown, UiText]);
     private readonly _lists = this.createEntityQuery([UiDropdownState]);
     private readonly _themeWatch = new UiDropdownThemeWatch();
+    private readonly _metricsWatch = new UiTextMetricsWatch();
 
     override systemGroup() {
         return RenderingSystemGroup;
@@ -40,13 +43,15 @@ export class UiDropdownLookSystem extends System {
         const style = dropdownThemeOf(this.world);
         const themeChanged = this._themeWatch.differs(style);
         if (themeChanged) this._themeWatch.record(style);
-        const filter = themeChanged
+        const metrics = uiTextMetricsOf(this.world);
+        const metricsChanged = this._metricsWatch.changed(metrics);
+        const filter = themeChanged || metricsChanged
             ? {includeDisabled: INCLUDE_DISABLED}
             : {includeDisabled: INCLUDE_DISABLED, filterLastUpdated: this.lastUpdateStamp, structuralFilter: "additions" as const};
         this._labels.stream(LABEL_COMPONENTS, filter).consume(({dropdown, size, text}) => {
             const label = selectedDropdownLabel(dropdown);
-            const reservedColumns = fitsWidestDropdownOption(size) ? widestDropdownLabelColumns(dropdown.options) : NO_RESERVED_COLUMNS;
-            const trailingColumns = dropdownTrailingColumns(style, label, reservedColumns);
+            const reservedUnits = fitsWidestDropdownOption(size) ? widestDropdownLabelUnits(dropdown.options, metrics) : NO_RESERVED_COLUMNS;
+            const trailingColumns = dropdownTrailingUnits(style, label, reservedUnits, metrics);
             if (text.text === label && text.trailingColumns === trailingColumns) return Unchanged;
             text.text = label;
             text.trailingColumns = trailingColumns;

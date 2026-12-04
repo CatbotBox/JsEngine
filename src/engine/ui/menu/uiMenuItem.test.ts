@@ -1,5 +1,6 @@
 import {describe, expect, test} from "../../testing/harness";
-import {MENU_CHECK_GAP_COLUMNS, MENU_SHORTCUT_GAP_COLUMNS, MENU_SUBMENU_GAP_COLUMNS, menuCheckColumns, menuTrailingColumns} from "./uiMenuColumns";
+import {COLUMN_METRICS} from "../text/textMetrics";
+import {MENU_CHECK_GAP_COLUMNS, MENU_SHORTCUT_GAP_COLUMNS, MENU_SUBMENU_GAP_COLUMNS, menuCheckColumns, menuTrailingUnits} from "./uiMenuColumns";
 import {
     checkboxMenuItem,
     choosesMenuItem,
@@ -39,9 +40,9 @@ describe("menu items", () => {
     test("a menu reserves a check column only when an item is checkable, and trailing columns for the widest shortcut and the submenu arrow", () => {
         const theme = builtInUiMenuTheme();
         const plain = [menuItem("a", "A"), menuItem("b", "B", {shortcut: "Ctrl+B"})];
-        expect([menuCheckColumns(plain, theme), menuTrailingColumns(plain, theme)]).toEqual([0, MENU_SHORTCUT_GAP_COLUMNS + "Ctrl+B".length]);
+        expect([menuCheckColumns(plain, theme), menuTrailingUnits(plain, theme, COLUMN_METRICS)]).toEqual([0, MENU_SHORTCUT_GAP_COLUMNS + "Ctrl+B".length]);
         const checkedWithArrow = [checkboxMenuItem("c", "C", false), submenuItem("s", "S", [menuItem("t", "T")])];
-        expect([menuCheckColumns(checkedWithArrow, theme), menuTrailingColumns(checkedWithArrow, theme)])
+        expect([menuCheckColumns(checkedWithArrow, theme), menuTrailingUnits(checkedWithArrow, theme, COLUMN_METRICS)])
             .toEqual([theme.checkGlyph.length + MENU_CHECK_GAP_COLUMNS, MENU_SUBMENU_GAP_COLUMNS + theme.submenuGlyph.length]);
     });
 });

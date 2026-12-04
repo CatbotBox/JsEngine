@@ -283,6 +283,8 @@ class MainsWriter {
     }
 
     private webPageDisplay(kind: RenderBackendKind): {readonly module: ModuleExport, readonly expression: string} {
+        const featureDisplay = this.hostFeatures.map(entry => entry.pageDisplays?.[kind]).find(display => display !== undefined);
+        if (featureDisplay !== undefined) return {module: featureDisplay, expression: featureDisplay.name};
         const backend = BACKEND_MAINS[kind];
         const pixelScale = this.webSettings.pixelScale;
         const scaled = backend.scaledDisplay;

@@ -7,11 +7,11 @@ import {UiButton} from "../controls/uiButton";
 import {UiDropdown} from "./uiDropdown";
 import {
     dropdownIndicatorColor,
-    dropdownTrailingColumns,
     DROPDOWN_INDICATOR_GAP_COLUMNS,
+    dropdownTrailingUnits,
     fitsWidestDropdownOption,
     selectedDropdownLabel,
-    widestDropdownLabelColumns,
+    widestDropdownLabelUnits,
 } from "./uiDropdownIndicator";
 import {NO_DROPDOWN_SELECTION} from "./uiDropdownSelection";
 import {UiDropdownState} from "./uiDropdownState";
@@ -21,8 +21,9 @@ import {UiInteractable} from "../input/uiInteractable";
 import {UiLayout} from "../node/uiLayout";
 import {UiRect} from "../node/uiRect";
 import {UiSize} from "../node/uiSize";
-import {UiState} from "../node/uiState";
+import {MIXED_VALUE_TEXT, UiState} from "../node/uiState";
 import {UiText} from "../node/uiText";
+import {COLUMN_METRICS} from "../text/textMetrics";
 
 const OPTIONS = ["low", "high"];
 const HIGH = 1;
@@ -46,13 +47,14 @@ describe("UiDropdown", () => {
     });
 
     test("the shown label is the selected option, or nothing when the selection is unset or out of range", () => {
-        const shown = (selected: number) => selectedDropdownLabel({options: OPTIONS, selected});
+        const shown = (selected: number) => selectedDropdownLabel({options: OPTIONS, selected, mixed: false});
         expect([shown(HIGH), shown(NO_DROPDOWN_SELECTION), shown(OUT_OF_RANGE)]).toEqual(["high", "", ""]);
+        expect(selectedDropdownLabel({options: OPTIONS, selected: HIGH, mixed: true})).toBe(MIXED_VALUE_TEXT);
     });
 
     test("the indicator takes a gap after a label, no gap without one, and its colour from the dropdown, then the theme, then the label", () => {
         const style = new UiDropdownTheme();
-        expect([style.indicator, dropdownTrailingColumns(style, "high", NO_RESERVED_COLUMNS), dropdownTrailingColumns(style, "", NO_RESERVED_COLUMNS)])
+        expect([style.indicator, dropdownTrailingUnits(style, "high", NO_RESERVED_COLUMNS, COLUMN_METRICS), dropdownTrailingUnits(style, "", NO_RESERVED_COLUMNS, COLUMN_METRICS)])
             .toEqual([DEFAULT_DROPDOWN_INDICATOR, INDICATOR_COLUMNS + DROPDOWN_INDICATOR_GAP_COLUMNS, INDICATOR_COLUMNS]);
         const themed = Object.assign(new UiDropdownTheme(), {indicatorColor: TextColor.CYAN});
         const own = Object.assign(new UiDropdown(), {indicatorColor: TextColor.RED});
@@ -62,10 +64,10 @@ describe("UiDropdown", () => {
 
     test("the trailing columns pad a shorter label out to the widest option, so label, gap and indicator always span the same width", () => {
         const style = new UiDropdownTheme();
-        const widest = widestDropdownLabelColumns(OPTIONS);
-        const spanOf = (label: string) => label.length + dropdownTrailingColumns(style, label, widest);
+        const widest = widestDropdownLabelUnits(OPTIONS, COLUMN_METRICS);
+        const spanOf = (label: string) => label.length + dropdownTrailingUnits(style, label, widest, COLUMN_METRICS);
         expect([widest, spanOf("low"), spanOf("high"), spanOf("")]).toEqual([4, 6, 6, 6]);
-        expect(widestDropdownLabelColumns([])).toBe(NO_RESERVED_COLUMNS);
+        expect(widestDropdownLabelUnits([], COLUMN_METRICS)).toBe(NO_RESERVED_COLUMNS);
     });
 
     test("a dropdown fits its widest option unless the app sized its width", () => {

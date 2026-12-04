@@ -3,17 +3,21 @@ import type {Entity} from "../../core";
 import {RenderingSystemGroup} from "../../rendering/renderingSystemGroup";
 import {TextColor} from "../../rendering/textColor";
 import {UiBox} from "../node/uiBox";
+import {UiLayout} from "../node/uiLayout";
+import {UiSize} from "../node/uiSize";
 import {UiMenu} from "./uiMenu";
 import {UiMenuBarState} from "./uiMenuBarState";
 import {UiMenuBarTitle} from "./uiMenuBarTitle";
-import {menuCheckColumns, menuTrailingColumns} from "./uiMenuColumns";
-import {applyMenuBox, menuThemeOf, syncMenuRowLook} from "./uiMenuPopup";
+import {menuCheckColumns, menuTrailingUnitsByRow} from "./uiMenuColumns";
+import {applyMenuBox, applyMenuMinWidth, menuThemeOf, syncMenuRowParts, syncMenuTitleSpacing} from "./uiMenuPopup";
 import {UiMenuState} from "./uiMenuState";
 import {UiMenuThemeWatch} from "./uiMenuTheme";
 import type {UiMenuTheme} from "./uiMenuTheme";
 import {UiState} from "../node/uiState";
 import {UiText} from "../node/uiText";
 import {UiLayoutSystem} from "../node/uiLayoutSystem";
+import {uiTextMetricsOf} from "../node/uiLayoutHooks";
+import {UiTextMetricsWatch} from "../text/textMetricsWatch";
 import type {SystemCtor} from "../../core/system";
 
 const INCLUDE_DISABLED = true;
@@ -23,6 +27,7 @@ export class UiMenuLookSystem extends System {
     private readonly _bars = this.createEntityQuery([UiMenuBarState]);
     private readonly _titles = this.createEntityQuery([UiMenuBarTitle, UiState]);
     private readonly _themeWatch = new UiMenuThemeWatch();
+    private readonly _metricsWatch = new UiTextMetricsWatch();
     private readonly _changed = {includeDisabled: INCLUDE_DISABLED, filterLastUpdated: 0, structuralFilter: "additions" as const};
     private readonly _changedWithEntity = {includeEntity: true as const, includeDisabled: INCLUDE_DISABLED, filterLastUpdated: 0, structuralFilter: "additions" as const};
     private readonly _every = {includeDisabled: INCLUDE_DISABLED};
@@ -45,10 +50,11 @@ export class UiMenuLookSystem extends System {
         const theme = menuThemeOf(this.world);
         const themeChanged = this._themeWatch.differs(theme);
         if (themeChanged) this._themeWatch.record(theme);
+        const metricsChanged = this._metricsWatch.changed(uiTextMetricsOf(this.world));
         const stamp = this.lastUpdateStamp;
         this._changed.filterLastUpdated = stamp;
         this._changedWithEntity.filterLastUpdated = stamp;
-        this._menus.stream({read: {menu: UiMenu, state: UiMenuState}}, themeChanged ? this._everyWithEntity : this._changedWithEntity)
+        this._menus.stream({read: {menu: UiMenu, state: UiMenuState}}, themeChanged || metricsChanged ? this._everyWithEntity : this._changedWithEntity)
             .consume(({entity, menu, state}) => this.paintMenu(entity, menu, state, theme));
         this._bars.stream({read: {state: UiMenuBarState}}, themeChanged ? this._every : this._changed).consume(({state}) => {
             for (let i = 0; i < state.titles.length; i++) this.paintTitle(state.titles[i], theme);
@@ -61,13 +67,11 @@ export class UiMenuLookSystem extends System {
         const entityManager = this.entityManager;
         const box = entityManager.getComponent<UiBox>(entity, UiBox);
         if (box !== undefined) applyMenuBox(box, theme);
+        const size = entityManager.getComponent<UiSize>(entity, UiSize);
+        if (size !== undefined) applyMenuMinWidth(size, theme);
         const items = menu.items, rows = state.rows;
-        const checkColumns = menuCheckColumns(items, theme), trailingColumns = menuTrailingColumns(items, theme);
-        for (let index = 0; index < rows.length && index < items.length; index++) {
-            const box = entityManager.getComponent<UiBox>(rows[index], UiBox);
-            const text = entityManager.getComponent<UiText>(rows[index], UiText);
-            if (box !== undefined && text !== undefined) syncMenuRowLook(box, text, items[index], index === state.highlighted, theme, checkColumns, trailingColumns);
-        }
+        const checkColumns = menuCheckColumns(items, theme), trailing = menuTrailingUnitsByRow(items, theme, uiTextMetricsOf(this.world));
+        for (let index = 0; index < rows.length && index < items.length; index++) syncMenuRowParts(this.world, rows[index], items[index], index === state.highlighted, theme, checkColumns, trailing[index]);
     }
 
     private paintTitle(entity: Entity, theme: Readonly<UiMenuTheme>): void {
@@ -77,6 +81,8 @@ export class UiMenuLookSystem extends System {
         const barState = title === undefined ? undefined : entityManager.getComponent<UiMenuBarState>(title.bar, UiMenuBarState);
         const box = entityManager.getComponent<UiBox>(entity, UiBox);
         const text = entityManager.getComponent<UiText>(entity, UiText);
+        const layout = entityManager.getComponent<UiLayout>(entity, UiLayout);
+        if (layout !== undefined) syncMenuTitleSpacing(layout, theme);
         if (title === undefined || barState === undefined || box === undefined || text === undefined) return;
         const lit = barState.open === title.index || entityManager.getComponent<UiState>(entity, UiState)?.focused === true;
         const background = lit ? theme.highlightBackground : TextColor.DEFAULT;

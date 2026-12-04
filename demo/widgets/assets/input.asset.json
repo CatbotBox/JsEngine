@@ -27,6 +27,38 @@
         ],
         "chords": [],
         "buttons": []
+      },
+      {
+        "name": "fields",
+        "keys": [
+          "F6"
+        ],
+        "chords": [],
+        "buttons": []
+      },
+      {
+        "name": "grid",
+        "keys": [
+          "F7"
+        ],
+        "chords": [],
+        "buttons": []
+      },
+      {
+        "name": "lines",
+        "keys": [
+          "F8"
+        ],
+        "chords": [],
+        "buttons": []
+      },
+      {
+        "name": "textArea",
+        "keys": [
+          "F9"
+        ],
+        "chords": [],
+        "buttons": []
       }
     ]
   }

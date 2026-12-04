@@ -48,7 +48,7 @@ describe("TextEditing", () => {
 
     test("operations count code points, so a surrogate pair is one character that is never split", () => {
         const model = editing(`a${GRINNING}b`);
-        expect([model.length, model.columns]).toEqual([3, 3]);
+        expect([model.length, model.codePoints]).toEqual([3, [0x61, 0x1F600, 0x62]]);
         model.moveLeft(COLLAPSE_SELECTION);
         model.moveLeft(EXTEND_SELECTION);
         expect(selection(model)).toEqual([2, 1]);
@@ -153,15 +153,15 @@ describe("TextEditing", () => {
         expect(unicode.caret).toBe(5);
     });
 
-    test("select all and select word at a column pick the run of one character class under the column", () => {
+    test("select all and select word at a glyph pick the run of one character class around that glyph, clamped to the text", () => {
         const model = editing("one  two,,three");
         model.selectAll();
         expect(selection(model)).toEqual([0, 15]);
-        model.selectWordAt(1.7);
+        model.selectWordAt(1);
         expect(selection(model)).toEqual([0, 3]);
         model.selectWordAt(3);
         expect(selection(model)).toEqual([3, 5]);
-        model.selectWordAt(8.2);
+        model.selectWordAt(8);
         expect(selection(model)).toEqual([8, 10]);
         model.selectWordAt(40);
         expect(selection(model)).toEqual([10, 15]);
@@ -172,19 +172,18 @@ describe("TextEditing", () => {
         expect(selection(empty)).toEqual([0, 0]);
     });
 
-    test("placing the caret at a column takes the nearest boundary, clamped to the text, and can extend", () => {
+    test("placing the caret at an index clamps it to the text and can extend", () => {
         const model = editing("abcdef");
-        model.placeCaretAt(1.4, COLLAPSE_SELECTION);
+        model.placeCaretAt(1, COLLAPSE_SELECTION);
         expect(selection(model)).toEqual([1, 1]);
-        model.placeCaretAt(1.5, COLLAPSE_SELECTION);
+        model.placeCaretAt(2, COLLAPSE_SELECTION);
         expect(selection(model)).toEqual([2, 2]);
-        model.placeCaretAt(4.2, EXTEND_SELECTION);
+        model.placeCaretAt(4, EXTEND_SELECTION);
         expect(selection(model)).toEqual([2, 4]);
         model.placeCaretAt(-3, EXTEND_SELECTION);
         expect(selection(model)).toEqual([2, 0]);
         model.placeCaretAt(99, COLLAPSE_SELECTION);
         expect(selection(model)).toEqual([6, 6]);
-        expect([model.caretColumn, model.anchorColumn]).toEqual([6, 6]);
     });
 
     test("consecutive single-character inserts coalesce into one undo step until the caret moves", () => {

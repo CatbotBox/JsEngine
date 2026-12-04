@@ -12,3 +12,5 @@ export {FULL_COVERAGE, glyphSizeKey} from "./glyphSource";
 export type {GlyphSource} from "./glyphSource";
 export {PixelFontGlyphSource} from "./pixelFontGlyphSource";
 export {HostGlyphSource} from "./hostGlyphSource";
+export type {GlyphCanvasContext, GlyphCanvasFactory, GlyphCanvasImage, GlyphCanvasMetrics} from "./glyphCanvas";
+export type {FontFaceGlyph} from "./fontFaceGlyphs";

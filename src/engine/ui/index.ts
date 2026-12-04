@@ -6,7 +6,7 @@ export {UiSize} from "./node/uiSize";
 export {UiOffset} from "./node/uiOffset";
 export {UiText} from "./node/uiText";
 export {UiImage} from "./node/uiImage";
-export {UiWorldView} from "./node/uiWorldView";
+export {UiWorldView, UNSCALED_WORLD_VIEW, worldViewPixelScaleOf} from "./node/uiWorldView";
 export type {ReadonlyUiWorldView} from "./node/uiWorldView";
 export type {UiWorldViewSource} from "./node/uiWorldViewSource";
 export {UiWorldViewDrawer} from "./node/uiWorldViewDrawer";
@@ -76,10 +76,11 @@ export {
     DEFAULT_VECTOR_STEP,
     MAX_VECTOR_AXES,
     MIN_VECTOR_AXES,
+    NO_MIXED_AXES,
     NO_VECTOR_UNIT,
     UiVectorField,
 } from "./fields/uiVectorField";
-export {setVectorAxisValue, VECTOR_AXIS_KEYS, vectorAxisCount, vectorAxisLabel, vectorAxisValue, vectorValues} from "./fields/uiVectorFieldAxes";
+export {isVectorAxisMixed, setVectorAxisValue, VECTOR_AXIS_KEYS, vectorAxisBit, vectorAxisCount, vectorAxisLabel, vectorAxisValue, vectorValues} from "./fields/uiVectorFieldAxes";
 export type {UiVectorAxisKey, UiVectorFieldView} from "./fields/uiVectorFieldAxes";
 export {UiVectorFieldState, NO_VECTOR_PARTS} from "./fields/uiVectorFieldState";
 export {NO_VECTOR_AXIS, UI_VECTOR_FIELD_PART_ROLES, UiVectorFieldPart} from "./fields/uiVectorFieldPart";
@@ -217,7 +218,9 @@ export {beginTreeRename, treeRenameFieldOf} from "./list/uiTreeRenaming";
 export {UiTreeRenameSystem} from "./list/uiTreeRenameSystem";
 export {UiTreeSources} from "./list/uiTreeSources";
 export type {UiTreeSource} from "./list/uiTreeSources";
-export {UiTreeTheme, builtInUiTreeTheme, UI_TREE_THEME_RESOURCE_NAME} from "./list/uiTreeTheme";
+export {NO_TREE_BADGE_COLUMNS, sameTreeBadge, treeBadgeColumns, treeBadgeWidth, treeRowLeadingColumns} from "./list/uiTreeRowBadge";
+export type {UiTreeRowBadge} from "./list/uiTreeRowBadge";
+export {UiTreeTheme, UiTreeThemeWatch, builtInUiTreeTheme, treeThemeOf, UI_TREE_THEME_RESOURCE_NAME, DEFAULT_TREE_DISCLOSURE_COLUMNS, DEFAULT_TREE_BADGE_GAP} from "./list/uiTreeTheme";
 export {revealTreeNode, setTreeNodeExpanded, setTreeNodesExpanded, treeRowAt, treeRowIndexOf} from "./list/uiTreeNodes";
 export {TREE_COLLAPSED_GLYPH, TREE_EXPANDED_GLYPH} from "./list/uiTreeRowDrawer";
 export {UiTreeViewSystem} from "./list/uiTreeViewSystem";
@@ -261,9 +264,12 @@ export {
     DEFAULT_MENU_PADDING_X,
     DEFAULT_MENU_SEPARATOR_GLYPH,
     DEFAULT_MENU_SUBMENU_GLYPH,
+    UI_MENU_CHECK_INDENTS,
+    UI_MENU_SHORTCUT_LAYOUTS,
     UI_MENU_THEME_RESOURCE_NAME,
     UiMenuTheme,
 } from "./menu/uiMenuTheme";
+export type {UiMenuCheckIndent, UiMenuShortcutLayout} from "./menu/uiMenuTheme";
 export {MENU_CHECK_GAP_COLUMNS, MENU_SHORTCUT_GAP_COLUMNS, MENU_SUBMENU_GAP_COLUMNS} from "./menu/uiMenuColumns";
 export {closeUiMenu, openUiContextMenu} from "./menu/uiMenuPopup";
 export {closeMenuBarMenu, openMenuBarMenu, toggleMenuBarFocus} from "./menu/uiMenuBarMenus";
@@ -375,8 +381,10 @@ export {
     DEFAULT_SPLITTER_THICKNESS,
     splitThemeOf,
     UI_SPLIT_THEME_RESOURCE_NAME,
+    UI_SPLITTER_LOOKS,
     UiSplitTheme,
 } from "./dock/uiSplitTheme";
+export type {UiSplitterLook} from "./dock/uiSplitTheme";
 export {UiSplitSystem} from "./dock/uiSplitSystem";
 export {UiSplitLayoutSystem} from "./dock/uiSplitLayoutSystem";
 export {UiSplitHandleSyncSystem} from "./dock/uiSplitHandleSyncSystem";
@@ -418,6 +426,54 @@ export {
     UiDockTheme,
 } from "./dock/uiDockTheme";
 export {UI_TAB_STRIP_ROWS} from "./dock/uiDockBuilder";
+export {UiFoldout} from "./foldout/uiFoldout";
+export {NO_HIDDEN_BODY, UiFoldoutState} from "./foldout/uiFoldoutState";
+export {foldoutOfHeader, UI_FOLDOUT_PART_ROLES, UiFoldoutPart} from "./foldout/uiFoldoutPart";
+export type {UiFoldoutPartRole} from "./foldout/uiFoldoutPart";
+export {foldoutTitleText} from "./foldout/uiFoldoutParts";
+export {CLOSED_FOLDOUT, OPEN_FOLDOUT, setUiFoldoutOpen} from "./foldout/uiFoldoutOpening";
+export {
+    builtInUiFoldoutTheme,
+    DEFAULT_FOLDOUT_CLOSED_GLYPH,
+    DEFAULT_FOLDOUT_GLYPH_GAP,
+    DEFAULT_FOLDOUT_OPEN_GLYPH,
+    DEFAULT_FOLDOUT_TRAILING_GAP,
+    foldoutThemeOf,
+    UI_FOLDOUT_THEME_RESOURCE_NAME,
+    UiFoldoutTheme,
+} from "./foldout/uiFoldoutTheme";
+export {UiFoldoutSystem} from "./foldout/uiFoldoutSystem";
+export {UiFoldoutLookSystem} from "./foldout/uiFoldoutLookSystem";
+export {UI_FOLDOUT_SYSTEMS} from "./foldout/uiFoldoutSystems";
+export {DEFAULT_PICKER_PLACEHOLDER, NO_PICKER_CHOICE, NO_PICKER_DETAIL, NO_PICKER_GROUP, pickerItem, UiPicker, UiPickerItem} from "./picker/uiPicker";
+export {NO_PICKER_ITEMS, NO_PICKER_QUERY, UiPickerState} from "./picker/uiPickerState";
+export {NO_FILTERED_ITEMS, UiPickerList} from "./picker/uiPickerList";
+export {filteredPickerItems, pickerItemRowText, pickerItemSearchText, pickerPopupWidth} from "./picker/uiPickerItems";
+export {chooseUiPickerItem, closeUiPicker, openUiPicker} from "./picker/uiPickerPopup";
+export {
+    builtInUiPickerTheme,
+    DEFAULT_PICKER_DETAIL_SEPARATOR,
+    DEFAULT_PICKER_EMPTY_TEXT,
+    DEFAULT_PICKER_GROUP_SEPARATOR,
+    DEFAULT_PICKER_MAX_WIDTH,
+    DEFAULT_PICKER_MIN_WIDTH,
+    DEFAULT_PICKER_VISIBLE_ROWS,
+    pickerThemeOf,
+    UI_PICKER_THEME_RESOURCE_NAME,
+    UiPickerTheme,
+} from "./picker/uiPickerTheme";
+export {UiPickerSystem} from "./picker/uiPickerSystem";
+export {UiPickerRowSystem} from "./picker/uiPickerRowSystem";
+export {UI_PICKER_SYSTEMS} from "./picker/uiPickerSystems";
+export {
+    PREFIX_SEARCH_RANK,
+    rankedSearchIndices,
+    searchNeedle,
+    searchRank,
+    SUBSEQUENCE_SEARCH_RANK,
+    SUBSTRING_SEARCH_RANK,
+    WORD_START_SEARCH_RANK,
+} from "./text/searchRanking";
 export {UiDockSystem} from "./dock/uiDockSystem";
 export {UiDockOrderSystem} from "./dock/uiDockOrderSystem";
 export {UI_DOCK_SYSTEMS} from "./dock/uiDockSystems";
@@ -439,6 +495,7 @@ export type {UiChord} from "./input/uiChord";
 export {UiPointerDowns} from "./input/uiPointerDowns";
 export {
     UiState,
+    MIXED_VALUE_TEXT,
     NO_UI_STATE,
     UI_FOCUS_STATE_BITS,
     UI_POINTER_STATE_BITS,
@@ -463,7 +520,7 @@ export {
 export {UiNodeComponent} from "./node/uiNodeComponent";
 export {UiTreeIndex, NO_PARENT_INDEX, NOT_IN_TREE} from "./node/uiTreeIndex";
 export {UiLayoutSystem} from "./node/uiLayoutSystem";
-export {UiLayoutHooks} from "./node/uiLayoutHooks";
+export {UiLayoutHooks, uiTextMetricsOf} from "./node/uiLayoutHooks";
 export type {UiScrollLayoutHook} from "./node/uiLayoutHooks";
 export {UiInputSystemGroup} from "./input/uiInputSystemGroup";
 export {UI_INPUT_SYSTEMS} from "./input/uiInputSystems";
@@ -517,6 +574,7 @@ export {
     UI_DRAW_CLIP_TOP,
     UI_DRAW_FILL,
     UI_DRAW_FLOATS,
+    UI_DRAW_FONT_TEXT,
     UI_DRAW_HEIGHT,
     UI_DRAW_IMAGE,
     UI_DRAW_PAINTER,
@@ -580,11 +638,16 @@ export type {
     UiTextOverflow,
     UiTextWrap,
 } from "./layout/flexStyle";
-export {glyphColumnsOf, lineColumns, measureTextExtent, textLines, wholeColumnsIn} from "./text/textColumns";
+export {glyphColumnsOf, lineWidthUnits, measureTextExtent, textLines, wholeColumnsIn} from "./text/textColumns";
+export {COLUMN_METRICS} from "./text/textMetrics";
+export type {UiTextMetrics} from "./text/textMetrics";
+export {UiTextMetricsWatch} from "./text/textMetricsWatch";
+export type {UiTextPainter} from "./text/textPainter";
+export type {UiPixelPaintTarget} from "./node/uiPixelPaintTarget";
 export {COLLAPSE_SELECTION, EXTEND_SELECTION, TextEditing} from "./text/textEditing";
 export {UNLIMITED_LENGTH} from "./text/textLength";
 export {MAX_UNDO_STEPS} from "./text/textEditHistory";
-export {CARET_COLUMNS, clampedFieldScroll, revealedFieldScroll, TEXT_FIELD_LINES, textFieldFitColumns} from "./text/textFieldGeometry";
+export {CARET_COLUMNS, clampedFieldScroll, revealedFieldScroll, TEXT_FIELD_LINES, textFieldFitUnits} from "./text/textFieldGeometry";
 export type {TextExtent} from "./text/textColumns";
 export {wrapTextLines} from "./text/wrapTextLines";
 export {formatCompact, formatHudLines, formatHudText} from "./text/hudText";
@@ -668,4 +731,12 @@ export {
     UI_TABS_SCHEMA_ENTRY,
     UI_TABS_STATE_SCHEMA_ENTRY,
     UI_TABS_THEME_SCHEMA_ENTRY,
+    UI_FOLDOUT_PART_SCHEMA_ENTRY,
+    UI_FOLDOUT_SCHEMA_ENTRY,
+    UI_FOLDOUT_STATE_SCHEMA_ENTRY,
+    UI_FOLDOUT_THEME_SCHEMA_ENTRY,
+    UI_PICKER_LIST_SCHEMA_ENTRY,
+    UI_PICKER_SCHEMA_ENTRY,
+    UI_PICKER_STATE_SCHEMA_ENTRY,
+    UI_PICKER_THEME_SCHEMA_ENTRY,
 } from "./schemas";

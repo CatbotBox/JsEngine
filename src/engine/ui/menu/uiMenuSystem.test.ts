@@ -1,5 +1,6 @@
 import {beforeEach, describe, expect, test} from "../../testing/harness";
 import {MemoryPlatform} from "../../testing/memoryPlatform";
+import {FAKE_TEXT_METRICS, fakeAdvanceOf} from "../../testing/fakeTextMetrics";
 import {createSystems, EntityQuery, NULL_ENTITY, World} from "../../core";
 import type {Component, Entity, EntityManager} from "../../core";
 import {Input} from "../../input/input";
@@ -14,7 +15,7 @@ import {Children} from "../../translation/children";
 import {Parent} from "../../translation/parent";
 import {UiBox} from "../node/uiBox";
 import {contextMenuOn} from "./uiContextMenuKeys";
-import {UI_DRAW_FLOATS, UI_DRAW_TEXT, UI_DRAW_X, UI_DRAW_Y, UiDrawList} from "../node/uiDrawList";
+import {UI_DRAW_FILL, UI_DRAW_FLOATS, UI_DRAW_FONT_TEXT, UI_DRAW_TEXT, UI_DRAW_X, UI_DRAW_Y, UiDrawList} from "../node/uiDrawList";
 import {UiDrawListSystem} from "../node/uiDrawListSystem";
 import {UiEvents} from "../input/uiEvents";
 import {UiFocus} from "../input/uiFocus";
@@ -22,6 +23,7 @@ import {UiFocusable} from "../input/uiFocusable";
 import {UI_INPUT_SYSTEMS} from "../input/uiInputSystems";
 import {UiInteractable} from "../input/uiInteractable";
 import {UiLayout} from "../node/uiLayout";
+import {UiLayoutHooks} from "../node/uiLayoutHooks";
 import {UiMenu} from "./uiMenu";
 import {MENU_CHECK_GAP_COLUMNS, MENU_SHORTCUT_GAP_COLUMNS, MENU_SUBMENU_GAP_COLUMNS} from "./uiMenuColumns";
 import {checkboxMenuItem, menuItem, submenuItem, UI_MENU_SEPARATOR} from "./uiMenuItem";
@@ -31,7 +33,7 @@ import {UiMenuRow} from "./uiMenuRow";
 import {UiMenuState} from "./uiMenuState";
 import {MENU_HOVER_OPEN_DELAY_MS} from "./uiMenuSystem";
 import {UI_MENU_SYSTEMS} from "./uiMenuSystems";
-import {DEFAULT_MENU_CHECK_GLYPH, DEFAULT_MENU_SEPARATOR_GLYPH, DEFAULT_MENU_SUBMENU_GLYPH, UiMenuTheme} from "./uiMenuTheme";
+import {DEFAULT_MENU_CHECK_GLYPH, DEFAULT_MENU_SEPARATOR_GLYPH, DEFAULT_MENU_SUBMENU_GLYPH, UI_MENU_CHECK_INDENTS, UI_MENU_SHORTCUT_LAYOUTS, UiMenuTheme} from "./uiMenuTheme";
 import {UiPopup} from "../popup/uiPopup";
 import {UI_POPUP_SYSTEMS} from "../popup/uiPopupSystems";
 import {UiRect} from "../node/uiRect";
@@ -55,6 +57,18 @@ const TYPE_AHEAD_PAUSE_MS = 1000;
 const CUT = 0, COPY = 1, PASTE = 2, SEPARATOR = 3, WRAP = 4, MORE = 5;
 const ONE = 0, DEEPER = 1;
 const PASTE_REASON = "Nothing to paste";
+const POPUP_PADDING_X = 0.5;
+const POPUP_PADDING_Y = 0.25;
+const ROW_CORNER_RADIUS = 0.25;
+const ROW_PADDING_Y = 0.25;
+const SEPARATOR_ROWS = 0.5;
+const SEPARATOR_LINE_ROWS = 0.125;
+const SEPARATOR_RGB = 0x243041;
+const TEXT_ROW = 1;
+const HALF = 0.5;
+const ROW_SHORTCUT_GAP = 3;
+const WIDE_MENU_UNITS = 20;
+const WIDER_MENU_UNITS = 24;
 
 const DEEPER_ITEMS: readonly UiMenuItem[] = [menuItem("deep", "Deep")];
 const MORE_ITEMS: readonly UiMenuItem[] = [menuItem("one", "One"), submenuItem("deeper", "Deeper", DEEPER_ITEMS)];
@@ -91,10 +105,10 @@ function moveTo(x: number, y: number): InputEvent {
     return {type: "pointerMove", x, y, ...NO_MODIFIERS};
 }
 
-function textsOf(list: UiDrawList): DrawnText[] {
+function textsOf(list: UiDrawList, kind: number = UI_DRAW_TEXT): DrawnText[] {
     const texts: DrawnText[] = [];
     for (let command = 0; command < list.count; command++) {
-        if (list.kinds[command] !== UI_DRAW_TEXT) continue;
+        if (list.kinds[command] !== kind) continue;
         const start = list.glyphStarts[command];
         const glyphs = Array.from(list.glyphs.subarray(start, start + list.glyphCounts[command]));
         const base = command * UI_DRAW_FLOATS;
@@ -244,6 +258,30 @@ describe("UiMenuSystem", () => {
             .toEqual([TextColor.BLUE, "double", TextColor.YELLOW, TextColor.CYAN]);
     });
 
+    test("the theme's row padding pads every item row, separator rows take the theme's height, and an empty separator glyph draws a centred line", () => {
+        Object.assign(world.resources.insert(new UiMenuTheme()), {border: "none", rowPaddingY: ROW_PADDING_Y, separatorRows: SEPARATOR_ROWS, separatorGlyph: "",
+            separatorLineRows: SEPARATOR_LINE_ROWS, separatorColor: TextColor.packedRgb(SEPARATOR_RGB)});
+        const menu = open();
+        const heights = stateOf(menu).rows.map(row => component(entityManager, row, UiRect).height);
+        expect(heights).toEqual(ITEMS.map((_item, index) => index === SEPARATOR ? SEPARATOR_ROWS : TEXT_ROW + PADDED_SIDES * ROW_PADDING_Y));
+        const cut = component(entityManager, rowOf(menu, CUT), UiRect);
+        expect(textsOf(world.resources.get(UiDrawList)).find(text => text.text === "Cut")?.y).toBe(cut.y + ROW_PADDING_Y);
+        const separator = component(entityManager, rowOf(menu, SEPARATOR), UiRect), list = world.resources.get(UiDrawList);
+        const lines: number[] = [];
+        for (let command = 0; command < list.count; command++) {
+            if (list.kinds[command] === UI_DRAW_FILL && list.colors[command] === TextColor.packedRgb(SEPARATOR_RGB)) lines.push(list.geometry[command * UI_DRAW_FLOATS + UI_DRAW_Y]);
+        }
+        expect(lines).toEqual([separator.y + (SEPARATOR_ROWS - SEPARATOR_LINE_ROWS) * HALF]);
+    });
+
+    test("the theme's popup padding insets the rows from the popup's edge, and its row corner radius rounds every row", () => {
+        Object.assign(world.resources.insert(new UiMenuTheme()), {border: "none", popupPaddingX: POPUP_PADDING_X, popupPaddingY: POPUP_PADDING_Y, rowCornerRadius: ROW_CORNER_RADIUS});
+        const menu = open();
+        const popup = component(entityManager, menu, UiRect), firstRow = component(entityManager, rowOf(menu, CUT), UiRect);
+        expect([firstRow.x - popup.x, firstRow.y - popup.y, popup.x + popup.width - (firstRow.x + firstRow.width)]).toEqual([POPUP_PADDING_X, POPUP_PADDING_Y, POPUP_PADDING_X]);
+        expect(stateOf(menu).rows.map(row => component(entityManager, row, UiBox).cornerRadius)).toEqual(ITEMS.map(() => ROW_CORNER_RADIUS));
+    });
+
     test("rows show labels after a check column, a check mark on checked items, shortcuts against the arrow column, the arrow on submenus and a separator line", () => {
         const menu = open();
         const texts = drawn();
@@ -261,6 +299,76 @@ describe("UiMenuSystem", () => {
         expect(rowTexts(SEPARATOR)).toEqual([[DEFAULT_MENU_SEPARATOR_GLYPH.repeat(content), ROW_PADDING_COLUMNS]]);
         const widest = "Paste".length + MENU_SHORTCUT_GAP_COLUMNS + "Ctrl+X".length + MENU_SUBMENU_GAP_COLUMNS + DEFAULT_MENU_SUBMENU_GLYPH.length;
         expect(content).toBe(labelX - ROW_PADDING_COLUMNS + widest);
+    });
+
+    test("with the row check indent only checkable rows leave room for the check mark, and the menu fits its rows without the room on the others", () => {
+        Object.assign(world.resources.insert(new UiMenuTheme()), {checkIndent: UI_MENU_CHECK_INDENTS.row});
+        const menu = open();
+        const texts = drawn();
+        const rowTexts = (index: number) => {
+            const rect = component(entityManager, rowOf(menu, index), UiRect);
+            return texts.filter(text => text.y === rect.y).map(text => [text.text, text.x - rect.x]);
+        };
+        const checkColumns = DEFAULT_MENU_CHECK_GLYPH.length + MENU_CHECK_GAP_COLUMNS;
+        expect([rowTexts(CUT).find(([text]) => text === "Cut"), rowTexts(MORE).find(([text]) => text === "More")]).toEqual([["Cut", ROW_PADDING_COLUMNS], ["More", ROW_PADDING_COLUMNS]]);
+        expect(rowTexts(WRAP).sort()).toEqual([["Wrap", ROW_PADDING_COLUMNS + checkColumns], [DEFAULT_MENU_CHECK_GLYPH, ROW_PADDING_COLUMNS]]);
+        const trailing = MENU_SHORTCUT_GAP_COLUMNS + "Ctrl+X".length + MENU_SUBMENU_GAP_COLUMNS + DEFAULT_MENU_SUBMENU_GLYPH.length;
+        const content = component(entityManager, rowOf(menu, CUT), UiRect).width - ROW_PADDING_COLUMNS * PADDED_SIDES;
+        expect(content).toBe(Math.max("Paste".length, checkColumns + "Wrap".length) + trailing);
+    });
+
+    test("with the row shortcut layout each row is its label, a gap and its own right-aligned shortcut or arrow, and the menu fits the widest such row", () => {
+        Object.assign(world.resources.insert(new UiMenuTheme()), {shortcutLayout: UI_MENU_SHORTCUT_LAYOUTS.row, shortcutGap: ROW_SHORTCUT_GAP, checkIndent: UI_MENU_CHECK_INDENTS.row});
+        const menu = open([menuItem("cut", "Cut", {shortcut: "Ctrl+X"}), menuItem("project", "Project Settings"), submenuItem("more", "More", MORE_ITEMS)]);
+        const texts = drawn();
+        const trailing = [0, 1, 2].map(index => component(entityManager, rowOf(menu, index), UiText).trailingColumns);
+        expect(trailing).toEqual([ROW_SHORTCUT_GAP + "Ctrl+X".length, 0, ROW_SHORTCUT_GAP + DEFAULT_MENU_SUBMENU_GLYPH.length]);
+        const rect = component(entityManager, rowOf(menu, 0), UiRect);
+        const content = rect.width - ROW_PADDING_COLUMNS * PADDED_SIDES;
+        expect(content).toBe(Math.max("Cut".length + ROW_SHORTCUT_GAP + "Ctrl+X".length, "Project Settings".length, "More".length + ROW_SHORTCUT_GAP + DEFAULT_MENU_SUBMENU_GLYPH.length));
+        const rowTexts = (index: number) => {
+            const row = component(entityManager, rowOf(menu, index), UiRect);
+            return texts.filter(text => text.y === row.y).map(text => [text.text, text.x - row.x]).sort();
+        };
+        const right = ROW_PADDING_COLUMNS + content;
+        expect(rowTexts(0)).toEqual([["Ctrl+X", right - "Ctrl+X".length], ["Cut", ROW_PADDING_COLUMNS]]);
+        expect(rowTexts(2)).toEqual([["More", ROW_PADDING_COLUMNS], [DEFAULT_MENU_SUBMENU_GLYPH, right - DEFAULT_MENU_SUBMENU_GLYPH.length]]);
+    });
+
+    test("a popup minimum width widens a narrow menu and follows the theme", () => {
+        const theme = Object.assign(world.resources.insert(new UiMenuTheme()), {popupMinWidth: WIDE_MENU_UNITS});
+        const menu = open([menuItem("cut", "Cut")]);
+        drawn();
+        expect(component(entityManager, menu, UiRect).width).toBe(WIDE_MENU_UNITS);
+        theme.popupMinWidth = WIDER_MENU_UNITS;
+        drawn();
+        expect(component(entityManager, menu, UiRect).width).toBe(WIDER_MENU_UNITS);
+    });
+
+    test("under proportional text metrics shortcuts end against the arrow column by their advances and the menu fits the widest", () => {
+        world.resources.getOrCreate(UiLayoutHooks).text = FAKE_TEXT_METRICS;
+        const wideShortcut = "Ctrl+W", narrowShortcut = "i";
+        const menu = open([menuItem("cut", "Cut", {shortcut: wideShortcut}), menuItem("thin", "iii", {shortcut: narrowShortcut}), submenuItem("more", "More", MORE_ITEMS)]);
+        drawn();
+        const fontTexts = textsOf(world.resources.get(UiDrawList), UI_DRAW_FONT_TEXT);
+        const widthOf = (text: string) => Array.from(text).reduce((sum, glyph) => sum + fakeAdvanceOf(glyph.codePointAt(0)!), 0);
+        const rect = component(entityManager, rowOf(menu, 0), UiRect);
+        const content = rect.width - ROW_PADDING_COLUMNS * PADDED_SIDES;
+        const shortcutEnd = rect.x + ROW_PADDING_COLUMNS + content - DEFAULT_MENU_SUBMENU_GLYPH.length - MENU_SUBMENU_GAP_COLUMNS;
+        const shortcutXs = [wideShortcut, narrowShortcut].map(shortcut => fontTexts.find(text => text.text === shortcut)!.x);
+        expect(shortcutXs).toEqual([shortcutEnd - widthOf(wideShortcut), shortcutEnd - widthOf(narrowShortcut)]);
+        expect(content).toBe(widthOf("More") + MENU_SHORTCUT_GAP_COLUMNS + widthOf(wideShortcut) + MENU_SUBMENU_GAP_COLUMNS + DEFAULT_MENU_SUBMENU_GLYPH.length);
+    });
+
+    test("an open menu's rows refit their shortcut column when the text metrics change", () => {
+        const shortcut = "WWi";
+        const menu = open([menuItem("cut", "Cut", {shortcut}), menuItem("copy", "Copy")]);
+        const trailing = () => [CUT, COPY].map(index => component(entityManager, rowOf(menu, index), UiText).trailingColumns);
+        expect(trailing()).toEqual([MENU_SHORTCUT_GAP_COLUMNS + shortcut.length, MENU_SHORTCUT_GAP_COLUMNS + shortcut.length]);
+        world.resources.getOrCreate(UiLayoutHooks).text = FAKE_TEXT_METRICS;
+        drawn();
+        const shortcutUnits = Array.from(shortcut).reduce((sum, glyph) => sum + fakeAdvanceOf(glyph.codePointAt(0)!), 0);
+        expect(trailing()).toEqual([MENU_SHORTCUT_GAP_COLUMNS + shortcutUnits, MENU_SHORTCUT_GAP_COLUMNS + shortcutUnits]);
     });
 
     test("Down and Up wrap and skip separators, Home and End jump, and a disabled item takes the highlight", () => {

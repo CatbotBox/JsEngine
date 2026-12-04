@@ -9,7 +9,7 @@ const UNLIMITED_ROWS = Number.POSITIVE_INFINITY;
 const SCENE_ID = 1;
 
 function summary(entity: number, name: string | null, parent: number | null, siblingIndex = 0, componentTypeNames: readonly string[] = []): EditorEntitySummary {
-    return {entity: entity as Entity, name, enabled: true, parent: parent as Entity | null, siblingIndex, prefabSourcePath: null, componentTypeNames, sceneId: SCENE_ID};
+    return {entity: entity as Entity, recordId: null, name, enabled: true, parent: parent as Entity | null, siblingIndex, prefabSourcePath: null, componentTypeNames, sceneId: SCENE_ID};
 }
 
 function shownRows(rows: EntityTreeRows): string[] {

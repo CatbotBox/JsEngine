@@ -3,6 +3,8 @@ import type {SpriteImage} from "../../rendering/2d/spriteImage";
 import {TextColor} from "../../rendering/textColor";
 import type {UiBorderStyle} from "../layout/flexStyle";
 import {imageHeightUnits, imageWidthUnits} from "../layout/imageUnits";
+import {COLUMN_METRICS, measuresColumns} from "../text/textMetrics";
+import type {UiTextMetrics} from "../text/textMetrics";
 import type {SnappedUiRect} from "./uiSnapping";
 
 export const UI_DRAW_FILL = 0;
@@ -11,6 +13,7 @@ export const UI_DRAW_TEXT = 2;
 export const UI_DRAW_CARET = 3;
 export const UI_DRAW_IMAGE = 4;
 export const UI_DRAW_PAINTER = 5;
+export const UI_DRAW_FONT_TEXT = 6;
 
 export interface UiDrawPainter<Target = unknown> {
     paint(target: Target, area: SnappedUiRect, clip: SnappedUiRect): void;
@@ -76,6 +79,7 @@ function grownFloat64(values: Float64Array, capacity: number): Float64Array {
 }
 
 export class UiDrawList extends Resource {
+    public textMetrics = COLUMN_METRICS;
     private _count = 0;
     private _version = 0;
     private _kinds: Uint8Array = new Uint8Array(INITIAL_CAPACITY_COMMANDS);
@@ -220,25 +224,25 @@ export class UiDrawList extends Resource {
 
     public beginText(x: number, y: number, foreground: TextColor): void {
         this._openFill = NO_OPEN_FILL;
-        this.openText(x, y, foreground);
+        this.openText(UI_DRAW_TEXT, x, y, foreground);
     }
 
-    public beginTextOnBackground(x: number, y: number, foreground: TextColor, background: TextColor): void {
-        this._openFill = this.append(UI_DRAW_FILL, x, y, 0, TEXT_HEIGHT_UNITS, background);
-        this.openText(x, y, foreground);
+    public beginProseText(x: number, y: number, foreground: TextColor, background: TextColor = TextColor.DEFAULT): void {
+        this._openFill = TextColor.isDefault(background) ? NO_OPEN_FILL : this.append(UI_DRAW_FILL, x, y, 0, TEXT_HEIGHT_UNITS, background);
+        this.openText(measuresColumns(this.textMetrics) ? UI_DRAW_TEXT : UI_DRAW_FONT_TEXT, x, y, foreground);
     }
 
-    public addGlyph(codePoint: number, columns: number): void {
+    public addGlyph(codePoint: number, advanceUnits: number): void {
         const text = this._openText;
         if (this._glyphTotal >= this._glyphs.length) this._glyphs = grownInt32(this._glyphs, grownCapacity(this._glyphs.length, this._glyphTotal + 1));
         this._glyphs[this._glyphTotal++] = codePoint;
         this._glyphCounts[text]++;
-        this._geometry[text * UI_DRAW_FLOATS + UI_DRAW_WIDTH] += columns;
-        if (this._openFill !== NO_OPEN_FILL) this._geometry[this._openFill * UI_DRAW_FLOATS + UI_DRAW_WIDTH] += columns;
+        this._geometry[text * UI_DRAW_FLOATS + UI_DRAW_WIDTH] += advanceUnits;
+        if (this._openFill !== NO_OPEN_FILL) this._geometry[this._openFill * UI_DRAW_FLOATS + UI_DRAW_WIDTH] += advanceUnits;
     }
 
-    private openText(x: number, y: number, foreground: TextColor): void {
-        this._openText = this.append(UI_DRAW_TEXT, x, y, 0, TEXT_HEIGHT_UNITS, foreground);
+    private openText(kind: number, x: number, y: number, foreground: TextColor): void {
+        this._openText = this.append(kind, x, y, 0, TEXT_HEIGHT_UNITS, foreground);
         this._glyphStarts[this._openText] = this._glyphTotal;
     }
 

@@ -37,6 +37,7 @@ import {UiScroll} from "./uiScroll";
 import {UiSize} from "./uiSize";
 import {UiText} from "./uiText";
 import {UiTextField} from "../textField/uiTextField";
+import {COLUMN_METRICS} from "../text/textMetrics";
 import {NOT_IN_TREE, UiTreeIndex} from "./uiTreeIndex";
 
 const INCLUDE_DISABLED = true;
@@ -139,8 +140,10 @@ export class UiLayoutSystem extends System {
         const displayScale = this.displayScale();
         if (camera === undefined) return;
         const screenWidth = camera.screenSize.x, screenHeight = camera.screenSize.y;
-        const scrollHook = this.world.resources.tryGet(UiLayoutHooks)?.scroll;
+        const hooks = this.world.resources.tryGet(UiLayoutHooks);
+        const scrollHook = hooks?.scroll;
         if (scrollHook !== this._scrollHook) this.installScrollHook(scrollHook);
+        if (this._flexLayout.installTextMetrics(hooks?.text ?? COLUMN_METRICS)) this._laidOutNodeCount = NEVER_LAID_OUT;
         if (!this.layoutInputsChanged(snapping, displayScale, screenWidth, screenHeight)) return;
         const index = this.world.resources.getOrCreate(UiTreeIndex);
         this.gatherNodes();

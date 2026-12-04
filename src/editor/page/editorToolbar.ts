@@ -1,40 +1,32 @@
 import {commandButton, dropdownButton} from "./commandButtons";
 import type {MenuEntry} from "../model/commandMenuEntries";
 import {createElement} from "./dom";
-import type {EditorCommands} from "./editorCommands";
-import {gameViewAspectMenu, snapMenu} from "./editorMenus";
+import type {EditorCommands} from "../model/editorCommandSet";
+import {gameViewAspectMenu, snapMenu} from "../model/editorMenus";
 import {EDITOR_TOOLS} from "../model/editorTools";
-import type {EditorTool} from "../model/editorTools";
 import type {EditorWorkspace} from "../model/editorWorkspace";
 import {playStateText, worldStoppedReason, worldStoppedText} from "../model/playModeRules";
 import {GAME_VIEW_OPTIONS} from "../model/gameViewOptions";
 import {HANDLE_POSITION_LABELS, HANDLE_ROTATION_LABELS} from "../model/handleModes";
 import type {HandleModes} from "../model/handleModes";
-import type {GameViewOption} from "../model/gameViewOptions";
+import {
+    ASPECT_TITLE,
+    GAME_VIEW_OPTION_BUTTON_TEXT,
+    GAME_VIEW_OPTION_HINTS,
+    HANDLE_POSITION_HINT,
+    HANDLE_ROTATION_HINT,
+    PAUSE_HINT,
+    PLAY_HINT,
+    SNAP_HINT,
+    SNAP_STEPS_TEXT,
+    SNAP_STEPS_TITLE,
+    STEP_HINT,
+    TARGET_TITLE,
+    TOOL_HINTS,
+} from "../model/toolbarTexts";
 import {EDITOR_TITLE_HOOK} from "../project/editorUiHooks";
 import type {DropdownId} from "../project/editorUiHooks";
 
-const HANDLE_POSITION_HINT = "where the handles sit: the primary selection's pivot or the selection's bounds centre";
-const HANDLE_ROTATION_HINT = "which way the move handles point: along the primary selection's rotation (Local) or along the world axes (Global)";
-const SNAP_HINT = "moves land on the grid, rotation on angle steps and scale on scale steps; hold Ctrl while dragging to flip it for that drag";
-const SNAP_STEPS_TEXT = "Steps";
-const SNAP_STEPS_TITLE = "Choose the move, rotate and scale snap steps";
-const PLAY_HINT = "press again to stop and restore the scene";
-const PAUSE_HINT = "pause or resume gameplay";
-const STEP_HINT = "run one gameplay tick";
-const TARGET_TITLE = "The target the Scene and Game views simulate, both through one renderer (?backend= in the page address overrides it when the editor opens)";
-const ASPECT_TITLE = "The Game view's aspect ratio";
-const GAME_VIEW_OPTION_BUTTON_TEXT: Readonly<Record<GameViewOption, string>> = {maximizeOnPlay: "Maximize", stats: "Stats"};
-const GAME_VIEW_OPTION_HINTS: Readonly<Record<GameViewOption, string>> = {
-    maximizeOnPlay: "hide the other panels while the game plays",
-    stats: "show ticks per second, tick time, entity count and viewport size over the Game view",
-};
-const TOOL_HINTS: Readonly<Record<EditorTool, string>> = {
-    hand: "Drag to pan the Scene view",
-    move: "Drag the selection or its axis handles to move it (Ctrl flips snapping)",
-    rotate: "Drag the ring to rotate about the view axis (Ctrl flips snapping)",
-    scale: "Drag the axis handles or the centre to scale (Ctrl flips snapping)",
-};
 const ERROR_CLASS = "error";
 const WARNING_CLASS = "warn";
 const DIRTY_MARK = " *";

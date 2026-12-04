@@ -20,7 +20,7 @@ function component(typeName: string, fields: EditorComponentDetails["fields"]): 
 }
 
 function details(entity: number, components: readonly EditorComponentDetails[]): EditorEntityDetails {
-    return {entity: entity as Entity, name: null, enabled: true, parent: null, siblingIndex: 0, prefabSourcePath: null, components};
+    return {entity: entity as Entity, recordId: null, name: null, enabled: true, parent: null, siblingIndex: 0, prefabSourcePath: null, components};
 }
 
 describe("multi-selection", () => {
@@ -56,7 +56,7 @@ describe("multi-selection", () => {
 });
 
 function summary(entity: number, parent: number | null, siblingIndex: number, prefabSourcePath: string | null = null): EditorEntitySummary {
-    return {entity: entity as Entity, name: null, enabled: true, parent: parent as Entity | null, siblingIndex, prefabSourcePath, componentTypeNames: [], sceneId: SCENE_ID};
+    return {entity: entity as Entity, recordId: null, name: null, enabled: true, parent: parent as Entity | null, siblingIndex, prefabSourcePath, componentTypeNames: [], sceneId: SCENE_ID};
 }
 
 describe("prefab instance paths", () => {

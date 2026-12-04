@@ -14,7 +14,8 @@ import {UiSize} from "../node/uiSize";
 import {UiTextField} from "../textField/uiTextField";
 import {UiTreeRename} from "./uiTreeRename";
 import {builtInUiTreeTheme, UiTreeTheme} from "./uiTreeTheme";
-import {treeLeadingColumns, UiTreeView} from "./uiTreeView";
+import {shownTreeRowLeadingColumns} from "./uiTreeRowBadge";
+import {UiTreeView} from "./uiTreeView";
 import type {UiTreeKey} from "./uiTreeView";
 import {UiTreeViewState} from "./uiTreeViewState";
 
@@ -65,7 +66,7 @@ export function beginTreeRename(world: World, view: Entity, key: UiTreeKey): boo
     const source = state?.builtSource;
     if (component === undefined || state === undefined || list === undefined || index === undefined || source === undefined || state.renameField !== NULL_ENTITY) return false;
     const rowHeight = listRowHeightOf(list);
-    const leadingColumns = treeLeadingColumns(component, state.rows[index].depth);
+    const leadingColumns = shownTreeRowLeadingColumns(world, view, component, source, key, state.rows[index].depth);
     const offset = new UiOffset();
     offset.x = leadingColumns;
     offset.y = index * rowHeight;

@@ -11,6 +11,8 @@ import {STARTER_SCENE_FILE} from "../project/projectTemplate";
 import {EDITOR_SETTINGS_FILE} from "../project/editorSettings";
 import type {GameTarget, NetworkPlaySettings} from "../project/editorSettings";
 import {EDITOR_SETTINGS_UPDATE_METHOD} from "../project/projectServerApi";
+import {entityTagOf, ETAG_HEADER, IF_MATCH_HEADER, projectFileVersionOf} from "../project/projectFileVersions";
+import type {ProjectFileConflictBody} from "../project/projectFileVersions";
 import type {BuildProjectResult, GenerateProjectReport, OpenProjectResult, PackageResult, TargetFeatureReport, TargetReportResult} from "../project/projectServerApi";
 import type {ProjectTarget} from "../../engine/project/projectTargets";
 import type {ToolchainServerEvents} from "./toolchainServerProcess";
@@ -301,6 +303,31 @@ describe("project server", () => {
         expect((await request(`${id}/file/moved/c.txt`)).status).toBe(HTTP_NOT_FOUND);
     });
 
+    test("file reads carry a content version; a write or delete with a stale If-Match answers 409 with the current version", async () => {
+        const {id} = await opened(folder);
+        const route = `${id}/file/scenes/main.scene.json`;
+        const written = await request(route, {method: "PUT", body: "first"});
+        const firstVersion = await projectFileVersionOf("first");
+        expect(written.headers.get(ETAG_HEADER)).toBe(entityTagOf(firstVersion));
+        expect((await request(route)).headers.get(ETAG_HEADER)).toBe(entityTagOf(firstVersion));
+
+        expect((await request(route, {method: "PUT", body: "second", headers: {[IF_MATCH_HEADER]: entityTagOf(firstVersion)}})).status).toBe(HTTP_OK);
+        const stale = await request(route, {method: "PUT", body: "third", headers: {[IF_MATCH_HEADER]: entityTagOf(firstVersion)}});
+        expect(stale.status).toBe(HTTP_CONFLICT);
+        expect((await stale.json() as ProjectFileConflictBody).currentVersion).toBe(await projectFileVersionOf("second"));
+        expect(fs.readFileSync(path.join(folder, "scenes", "main.scene.json"), "utf8")).toBe("second");
+
+        const staleDelete = await request(route, {method: "DELETE", headers: {[IF_MATCH_HEADER]: entityTagOf(firstVersion)}});
+        expect(staleDelete.status).toBe(HTTP_CONFLICT);
+        expect(fs.existsSync(path.join(folder, "scenes", "main.scene.json"))).toBe(true);
+        expect((await request(route, {method: "DELETE", headers: {[IF_MATCH_HEADER]: entityTagOf(await projectFileVersionOf("second"))}})).status).toBe(HTTP_OK);
+
+        const missing = await request(route, {method: "PUT", body: "late", headers: {[IF_MATCH_HEADER]: entityTagOf(firstVersion)}});
+        expect(missing.status).toBe(HTTP_CONFLICT);
+        expect((await missing.json() as ProjectFileConflictBody).currentVersion).toBe(null);
+        expect((await request(route, {method: "PUT", body: "unconditional"})).status).toBe(HTTP_OK);
+    });
+
     test("paths that leave the folder are refused", async () => {
         const {id} = await opened(folder);
         for (const route of [`${id}/file/..%2Fescape.txt`, `${id}/file/..%5Cescape.txt`, `${id}/file/C%3A%2Fescape.txt`, `${id}/file/%2Fescape.txt`]) {
@@ -572,6 +599,17 @@ describe("project server toolchain server", () => {
         expect(started[0].killed).toBe(false);
         server.close();
         expect(started[0].killed).toBe(true);
+    });
+
+    test("latest-build answers the last successful build, and nothing before the first", async () => {
+        const bundle = writeBundle();
+        serverWithToolchainServer((request, fake) => replyTo(request, fake, builtReport(bundle)));
+        const project = await createProject("Latest");
+        const before = await request(`${project.id}/latest-build`);
+        expect(before.status).toBe(HTTP_NOT_FOUND);
+        const built = await buildProject(project.id, {gameTarget: WINDOW_GPU});
+        expect(await (await request(`${project.id}/latest-build`)).json()).toEqual(built);
+        expect((await post(`${project.id}/latest-build`, {})).status).toBe(HTTP_METHOD_NOT_ALLOWED);
     });
 
     test("a toolchain server that dies mid-build fails that build with what it printed, and the next build starts a new one", async () => {

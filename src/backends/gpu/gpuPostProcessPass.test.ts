@@ -200,7 +200,7 @@ describe("GpuPostProcessSettings absent", () => {
             `no shadow map|${SHADOW_MAP_FORMAT}`, `overlay|${OVERLAY_TEXTURE_FORMAT}`, `scene colour|${FORMAT}`, `scene depth|${DEPTH_FORMAT}`, `white|${MATERIAL_TEXTURE_FORMAT}`,
         ]);
         expect(device.pipelines.map(pipeline => [pipeline.label, colorTargetOf(pipeline).format, pipeline.fragment?.constants])).toEqual([
-            ["overlay blended", FORMAT, undefined], ["overlay opaque", FORMAT, undefined], [DISPLAY_LIT_LABEL, FORMAT, undefined],
+            [OVERLAY.name, FORMAT, undefined], [DISPLAY_LIT_LABEL, FORMAT, undefined],
         ]);
         expect(device.pipelines.every(pipeline => !("constants" in pipeline.fragment!))).toBe(true);
         expect(device.shaderModules.map(module => module.label).sort()).toEqual([LIT_SURFACE_SHADER, OVERLAY.name].sort());

@@ -1,5 +1,4 @@
 import {beforeEach, describe, expect, test} from "../../engine/testing/harness";
-import type {ProjectEntry} from "../project/projectFileSystem";
 import {
     captureFileTree,
     FileChangedError,
@@ -17,83 +16,18 @@ import {
     treeSizeBytes,
     writeFileForUndo,
 } from "./fileUndo";
-import type {ProjectFileOperations} from "./fileUndo";
+import {projectFileVersionOf} from "../project/projectFileVersions";
+import {MemoryProjectTree} from "./memoryProjectTree";
 import {EntityRefs, UndoStack} from "./undoStack";
 import type {EditorRequester} from "./undoStack";
 
-const PATH_SEPARATOR = "/";
 const NO_WORLD = {} as EditorRequester;
 
-class MemoryProjectFiles implements ProjectFileOperations {
-    public readonly files = new Map<string, Uint8Array>();
-    public readonly directories = new Set<string>();
-    public readonly log: string[] = [];
-
-    public async list(): Promise<readonly ProjectEntry[]> {
-        return [
-            ...[...this.directories].map((path): ProjectEntry => ({path, kind: "directory", size: 0, mtimeMs: 0})),
-            ...[...this.files].map(([path, contents]): ProjectEntry => ({path, kind: "file", size: contents.length, mtimeMs: 0})),
-        ];
-    }
-
-    public async read(path: string): Promise<Uint8Array> {
-        const contents = this.files.get(path);
-        if (contents === undefined) throw new Error(`no file ${path}`);
-        return contents;
-    }
-
-    public text(path: string): string | undefined {
-        const contents = this.files.get(path);
-        return contents === undefined ? undefined : new TextDecoder().decode(contents);
-    }
-
-    public async write(path: string, contents: Uint8Array | string): Promise<void> {
-        this.log.push(`write ${path}`);
-        this.addParents(path);
-        this.files.set(path, typeof contents === "string" ? new TextEncoder().encode(contents) : contents);
-    }
-
-    public async remove(path: string): Promise<void> {
-        this.log.push(`remove ${path}`);
-        if (!this.files.has(path) && !this.directories.has(path)) throw new Error(`no ${path}`);
-        for (const file of [...this.files.keys()]) if (file === path || file.startsWith(path + PATH_SEPARATOR)) this.files.delete(file);
-        for (const directory of [...this.directories]) if (directory === path || directory.startsWith(path + PATH_SEPARATOR)) this.directories.delete(directory);
-    }
-
-    public async rename(from: string, to: string): Promise<void> {
-        this.log.push(`rename ${from} ${to}`);
-        if (this.files.has(to) || this.directories.has(to)) throw new Error(`${to} already exists`);
-        const moved = (path: string): string => to + path.slice(from.length);
-        for (const [file, contents] of [...this.files]) {
-            if (file !== from && !file.startsWith(from + PATH_SEPARATOR)) continue;
-            this.files.delete(file);
-            this.files.set(moved(file), contents);
-        }
-        for (const directory of [...this.directories]) {
-            if (directory !== from && !directory.startsWith(from + PATH_SEPARATOR)) continue;
-            this.directories.delete(directory);
-            this.directories.add(moved(directory));
-        }
-        this.addParents(to);
-    }
-
-    public async makeDirectory(path: string): Promise<void> {
-        this.log.push(`mkdir ${path}`);
-        this.addParents(path);
-        this.directories.add(path);
-    }
-
-    private addParents(path: string): void {
-        const parts = path.split(PATH_SEPARATOR);
-        for (let end = 1; end < parts.length; end++) this.directories.add(parts.slice(0, end).join(PATH_SEPARATOR));
-    }
-}
-
-let files: MemoryProjectFiles;
+let files: MemoryProjectTree;
 let stack: UndoStack;
 
 beforeEach(async () => {
-    files = new MemoryProjectFiles();
+    files = new MemoryProjectTree();
     stack = new UndoStack({client: NO_WORLD, refs: new EntityRefs(), files});
     await files.write("art/a.png", "A");
     await files.write("art/sub/b.png", "B");
@@ -280,12 +214,14 @@ describe("observed project files", () => {
         const observed = new ObservedProjectFiles(() => files, {
             moved: (from, to) => seen.push(`moved ${from} ${to}`),
             removed: path => seen.push(`removed ${path}`),
+            written: (path, version) => seen.push(`written ${path} ${version}`),
             changed: () => seen.push("changed"),
         });
         await observed.rename("./art/a.png", "art\\c.png");
         await observed.remove("art/sub");
-        await observed.write("x.txt", "x");
+        await observed.write("./x.txt", "x");
         await observed.makeDirectory("y");
-        expect(seen).toEqual(["moved art/a.png art/c.png", "changed", "removed art/sub", "changed", "changed", "changed"]);
+        const writtenVersion = await projectFileVersionOf("x");
+        expect(seen).toEqual(["moved art/a.png art/c.png", "changed", "removed art/sub", "changed", `written x.txt ${writtenVersion}`, "changed", "changed"]);
     });
 });

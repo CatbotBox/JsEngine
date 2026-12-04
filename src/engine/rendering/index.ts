@@ -33,6 +33,7 @@ export {
 } from './renderBackend'
 export type {RenderBackendKind} from './renderBackend'
 export {PresentationStats} from './presentationStats'
+export {DevicePixelRatio, isDevicePixelRatio, ONE_DEVICE_PIXEL_PER_CSS_PIXEL} from './devicePixelRatio'
 export {RenderPasses, createRenderPasses} from './renderPasses'
 export type {RenderPassCtor, RenderPassKind} from './renderPasses'
 export {

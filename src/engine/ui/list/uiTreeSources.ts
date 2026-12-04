@@ -1,5 +1,6 @@
 import {Resource} from "../../core";
 import type {Entity} from "../../core";
+import type {UiTreeRowBadge} from "./uiTreeRowBadge";
 import type {UiTreeKey} from "./uiTreeView";
 
 export interface UiTreeSource {
@@ -9,6 +10,7 @@ export interface UiTreeSource {
     childrenOf(view: Entity, key: UiTreeKey): readonly UiTreeKey[];
     labelOf(view: Entity, key: UiTreeKey): string;
     matches?(view: Entity, key: UiTreeKey, search: string): boolean;
+    badgeOf?(view: Entity, key: UiTreeKey): UiTreeRowBadge | undefined;
 }
 
 export class UiTreeSources extends Resource {

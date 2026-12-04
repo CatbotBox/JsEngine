@@ -6,10 +6,13 @@ import {askForChoice, openModal} from "./dialogs";
 import type {Modal} from "./dialogs";
 import {createButton, createElement, hasCommandModifier} from "./dom";
 import {changedManifestFields} from "../model/projectManifestEdits";
-import {ProjectSettingsModel} from "./projectSettingsModel";
-import type {ProjectSettingsServices} from "./projectSettingsModel";
-import {BindingListener, buildInputMapTab, buildManifestTab, buildNetworkTab, buildRenderTab, PROJECT_SETTINGS_TAB_LABELS, PROJECT_SETTINGS_TABS} from "./projectSettingsTabs";
-import type {GamepadInputInstaller, ProjectSettingsTab, ProjectSettingsTabContext, ProjectSettingsTabName} from "./projectSettingsTabs";
+import {ProjectSettingsModel} from "../model/projectSettingsModel";
+import type {ProjectSettingsServices} from "../model/projectSettingsModel";
+import {projectSettingsStatusText} from "../model/projectSettingsChoices";
+import {CHANGED_ON_DISK_TEXT, CLOSE_PROMPT, PROJECT_SETTINGS_CLOSE_CHOICES, PROJECT_SETTINGS_TAB_LABELS, PROJECT_SETTINGS_TABS, PROJECT_SETTINGS_TITLE} from "../model/projectSettingsTexts";
+import type {ProjectSettingsCloseChoice, ProjectSettingsTabName} from "../model/projectSettingsTexts";
+import {BindingListener, buildInputMapTab, buildManifestTab, buildNetworkTab, buildRenderTab} from "./projectSettingsTabs";
+import type {GamepadInputInstaller, ProjectSettingsTab, ProjectSettingsTabContext} from "./projectSettingsTabs";
 
 export interface ProjectSettingsHost {
     readonly document: Document;
@@ -20,22 +23,10 @@ export interface ProjectSettingsHost {
     readonly onFilesChanged: (listener: (change: ProjectFileChange) => void) => () => void;
 }
 
-type CloseChoice = "save" | "discard";
-
-export const PROJECT_SETTINGS_TITLE = "Project Settings";
 
 const DIRTY_MARKER = " *";
 const SAVE_KEY = "s";
 const ACTIVE_CLASS = "active";
-const UNSAVED_TEXT = "Unsaved changes";
-const INVALID_TEXT = "Fix the problems shown in red to save";
-const SAVING_TEXT = "Saving…";
-const CHANGED_ON_DISK_TEXT = "Changed on disk since you started editing: Save overwrites it, Revert loads the new version.";
-const CLOSE_PROMPT = "The project settings have unsaved changes.";
-const CLOSE_CHOICES = [
-    {label: "Save", value: "save" as CloseChoice, primary: true},
-    {label: "Discard", value: "discard" as CloseChoice},
-];
 const RENDER_FIELD = "targets";
 const TARGET_AREA_PREFIX = `${RENDER_FIELD}.`;
 const HAS_ERRORS_CLASS = "has-errors";
@@ -109,7 +100,7 @@ export class ProjectSettingsWindow {
         if (this.closed || this.closing) return this.closed;
         if (this.model.dirty) {
             this.closing = true;
-            const choice = await askForChoice<CloseChoice>(this.host.document, {title: PROJECT_SETTINGS_TITLE, message: CLOSE_PROMPT, choices: CLOSE_CHOICES});
+            const choice = await askForChoice<ProjectSettingsCloseChoice>(this.host.document, {title: PROJECT_SETTINGS_TITLE, message: CLOSE_PROMPT, choices: PROJECT_SETTINGS_CLOSE_CHOICES});
             this.closing = false;
             if (choice === undefined) return false;
             if (choice === "save" && !await this.model.save()) return false;
@@ -195,7 +186,7 @@ export class ProjectSettingsWindow {
         }
         this.saveButton.disabled = !model.savable;
         this.revertButton.disabled = !model.dirty && model.changedOnDisk.size === 0;
-        this.status.textContent = model.saving ? SAVING_TEXT : model.dirty ? (model.savable ? UNSAVED_TEXT : INVALID_TEXT) : "";
+        this.status.textContent = projectSettingsStatusText(model);
         this.notice.textContent = model.changedOnDisk.size > 0 ? CHANGED_ON_DISK_TEXT : "";
         this.notice.hidden = model.changedOnDisk.size === 0;
     }

@@ -8,6 +8,7 @@ import {destroyUiTabsParts, styleTabsStrip, styleTabsTitle, tabsStripComponents,
 import type {TabsTitleLook} from "./uiTabsParts";
 import {NO_TAB_TITLES, UiTabsState} from "./uiTabsState";
 import type {UiTabsTheme} from "./uiTabsTheme";
+import {uiTextMetricsOf} from "../node/uiLayoutHooks";
 import {UiText} from "../node/uiText";
 
 const COLUMN_DIRECTION = "column";
@@ -40,7 +41,7 @@ export function syncUiTabsParts(world: World, entity: Entity, tabs: UiTabsView, 
     layout.direction = COLUMN_DIRECTION;
     layout.gap = NO_GAP;
     const state = entityManager.getComponent<UiTabsState>(entity, UiTabsState)!;
-    const look: TabsTitleLook = {active: tabs.active, closable: tabs.closable, dragKind: tabs.dragKind, theme};
+    const look: TabsTitleLook = {active: tabs.active, closable: tabs.closable, dragKind: tabs.dragKind, theme, metrics: uiTextMetricsOf(world)};
     if (state.strip === NULL_ENTITY || !entityManager.exists(state.strip)) {
         destroyUiTabsParts(entityManager, buffer, state);
         state.strip = buffer.createEntity(tabsStripName(entityManager, entity), tabsStripComponents(entity, theme));

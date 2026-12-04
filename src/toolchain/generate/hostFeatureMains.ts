@@ -3,6 +3,8 @@ import {HOST_WINDOW_SYSTEMS} from "../../engine/hostWindow";
 import {GAMEPAD_SYSTEMS} from "../../engine/input";
 import {LocalGameServer, NETWORK_SYSTEMS} from "../../engine/network";
 import {LaunchParameters} from "../../engine/project";
+import {DevicePixelRatio} from "../../engine/rendering";
+import type {RenderBackendKind} from "../../engine/rendering";
 import {SaveData} from "../../engine/saveData";
 import type {System, SystemCtor} from "../../engine/core/system";
 import type {AnyCtor} from "../../engine/util/tokenUtils";
@@ -31,6 +33,7 @@ export interface HostFeatureMain {
     readonly systemList?: readonly SystemCtor<System>[];
     readonly broughtByClasses?: readonly AnyCtor[];
     readonly page?: ModuleExport;
+    readonly pageDisplays?: Readonly<Partial<Record<RenderBackendKind, ModuleExport>>>;
     readonly worker?: ModuleExport;
     readonly terminal?: ModuleExport;
     readonly call?: HostFeatureCall;
@@ -72,6 +75,17 @@ export const HOST_FEATURE_MAINS: readonly HostFeatureMain[] = [
         name: "launch parameters",
         broughtByClasses: [LaunchParameters],
         worker: {entryPoint: "hosts/web/worker/launchParameters", name: "installLaunchParameters"},
+        terminal: {entryPoint: "hosts/terminal/launchParameters", name: "installLaunchParameters"},
+    },
+    {
+        name: "device pixel ratio",
+        broughtByClasses: [DevicePixelRatio],
+        pageDisplays: {
+            pixels: {entryPoint: "hosts/web/pixels", name: "pixelCanvasDisplayAtDevicePixels"},
+            gpu: {entryPoint: "hosts/web/gpu", name: "gpuCanvasDisplayAtDevicePixels"},
+        },
+        worker: {entryPoint: "hosts/web/worker/devicePixelRatio", name: "installDevicePixelRatio"},
+        inEditor: HostFeatureInEditor.Skipped,
     },
     {
         name: "save data",

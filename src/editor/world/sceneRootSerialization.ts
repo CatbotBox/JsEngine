@@ -1,6 +1,6 @@
 import type {Entity, World} from "../../engine/core";
-import {encodeFieldValue, FIRST_SCENE_ENTITY_ID, SCENE_DOCUMENT_FORMAT, SCENE_DOCUMENT_VERSION, serializeEntities} from "../../engine/scene";
-import type {ComponentSchemaRegistry, FieldEncodeContext, SceneDocument, SceneFieldValues, SerializedScene} from "../../engine/scene";
+import {encodeFieldValue, SCENE_DOCUMENT_FORMAT, SCENE_DOCUMENT_VERSION, serializeEntities} from "../../engine/scene";
+import type {ComponentSchemaRegistry, FieldEncodeContext, SceneDocument, SceneFieldValues, SceneSaveOptions, SerializedScene} from "../../engine/scene";
 
 type EncodedResources = {[resourceName: string]: SceneFieldValues};
 
@@ -25,11 +25,11 @@ function encodedResources(world: World, registry: ComponentSchemaRegistry, conte
     return resources;
 }
 
-export function serializeSceneRoots(world: World, registry: ComponentSchemaRegistry, roots: readonly Entity[], withResources: boolean): SerializedScene {
-    const saved = serializeEntities(world, registry, roots);
+export function serializeSceneRoots(world: World, registry: ComponentSchemaRegistry, roots: readonly Entity[], withResources: boolean, options: SceneSaveOptions): SerializedScene {
+    const saved = serializeEntities(world, registry, roots, options);
     if (!withResources) return saved;
     const recordIds = new Map<Entity, number>();
-    saved.entities.forEach((entity, index) => recordIds.set(entity, index + FIRST_SCENE_ENTITY_ID));
+    saved.entities.forEach((entity, index) => recordIds.set(entity, saved.document.entities[index].id));
     const danglingEntityRefs = [...saved.report.danglingEntityRefs];
     const unsavedAssets = [...saved.report.unsavedAssets];
     const resources = encodedResources(world, registry, {

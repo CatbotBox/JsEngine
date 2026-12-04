@@ -17,7 +17,7 @@ import {
     joinNetworkSessionMessage,
     NETWORK_SESSION_MESSAGE_TYPE,
     networkConditionsMessage,
-} from "./networkSessionProtocol";
+} from "../model/networkSessionProtocol";
 
 type MessageListener = (event: {readonly data: unknown}) => void;
 

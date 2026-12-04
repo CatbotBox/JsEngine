@@ -2,7 +2,9 @@ import {NULL_ENTITY} from "../../core";
 import type {Component, Entity, EntityCommandBuffer, EntityManager} from "../../core";
 import {TextColor} from "../../rendering/textColor";
 import {Parent} from "../../translation/parent";
-import {lineColumns} from "../text/textColumns";
+import {lineWidthUnits} from "../text/textColumns";
+import {COLUMN_METRICS} from "../text/textMetrics";
+import type {UiTextMetrics} from "../text/textMetrics";
 import {UiBox} from "../node/uiBox";
 import {UiDraggable} from "../input/uiDraggable";
 import {UiFocusable} from "../input/uiFocusable";
@@ -23,6 +25,7 @@ export interface TabsTitleLook {
     readonly closable: boolean;
     readonly dragKind: string;
     readonly theme: Readonly<UiTabsTheme>;
+    readonly metrics: UiTextMetrics;
 }
 
 const NO_TRAILING_COLUMNS = 0;
@@ -41,14 +44,17 @@ function tabsPart(tabs: Entity, index: number, role: UiTabsPartRole): UiTabsPart
 }
 
 export function tabsCloseColumns(look: TabsTitleLook): number {
-    return look.closable ? look.theme.closeGap + lineColumns(look.theme.closeGlyph) : NO_TRAILING_COLUMNS;
+    return look.closable ? look.theme.closeGap + lineWidthUnits(look.theme.closeGlyph, look.metrics) : NO_TRAILING_COLUMNS;
 }
 
 export function styleTabsStrip(theme: Readonly<UiTabsTheme>, layout: UiLayout, box: UiBox): void {
     layout.direction = "row";
-    layout.gap = lineColumns(theme.separatorGlyph);
+    layout.gap = lineWidthUnits(theme.separatorGlyph, COLUMN_METRICS);
+    layout.paddingLeft = theme.stripPaddingX;
+    layout.paddingRight = theme.stripPaddingX;
     box.background = theme.stripBackground;
     box.focusedBackground = theme.focusedStripBackground;
+    box.borderColor = theme.stripBorderColor;
 }
 
 export function styleTabsTitle(look: TabsTitleLook, index: number, label: string, text: UiText, layout: UiLayout, box: UiBox): void {
@@ -59,6 +65,8 @@ export function styleTabsTitle(look: TabsTitleLook, index: number, label: string
     text.trailingColumns = tabsCloseColumns(look);
     layout.paddingLeft = theme.paddingX;
     layout.paddingRight = theme.paddingX;
+    layout.paddingTop = theme.paddingY;
+    layout.paddingBottom = theme.paddingY;
     box.background = active ? theme.activeBackground : TextColor.DEFAULT;
     box.hoveredBackground = active ? theme.activeBackground : theme.hoveredBackground;
 }

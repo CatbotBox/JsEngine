@@ -1,4 +1,5 @@
 import type {PixelFrame} from "../pixels/pixelFrame";
+import {rgbOfPixel} from "../pixels/pixelPacking";
 import {PresentationStats} from "../../engine/rendering/presentationStats";
 import {CHANNEL_MASK, CHANNEL_MAX, GREEN_SHIFT, RED_SHIFT} from "../../engine/rendering/packedRgb";
 import {GPU_TEXTURE_USAGE} from "./gpuTypes";
@@ -17,7 +18,7 @@ export const SPRITE_LAYER_LABEL = "sprites";
 export const SPRITE_LAYER_DEPTH_LABEL = "sprite depth";
 const REVERSED_DEPTH_CLEAR = 0;
 const OPAQUE_CLEAR_ALPHA = 1;
-const CLEARED_CANVAS: GPUColor = {r: 0, g: 0, b: 0, a: OPAQUE_CLEAR_ALPHA};
+const BLACK_RGB = 0;
 
 function releaseNothing(): void {
 }
@@ -174,12 +175,12 @@ export class GpuFrame {
             label: "overlay",
             colorAttachments: [{
                 view: canvasView,
-                clearValue: CLEARED_CANVAS,
+                clearValue: clearColorOf(frame.drawnTiles === undefined ? BLACK_RGB : rgbOfPixel(frame.drawnTiles.backgroundPixel)),
                 loadOp: this.sceneDrawn ? "load" : "clear",
                 storeOp: "store",
             }],
         });
-        this.overlay.draw(pass, this.sceneDrawn);
+        this.overlay.draw(pass);
         pass.end();
         this.device.queue.submit([encoder.finish()]);
         this.abandonFrame();

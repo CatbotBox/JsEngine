@@ -1,6 +1,7 @@
 import {createSystems, EntityQuery, World} from "@jsengine/engine/core";
 import type {Entity} from "@jsengine/engine/core";
-import {TextColor} from "@jsengine/engine/rendering";
+import {insertRenderBackendMarker, TextColor} from "@jsengine/engine/rendering";
+import type {RenderBackendKind} from "@jsengine/engine/rendering";
 import type {Platform} from "@jsengine/engine/platform";
 import {Parent} from "@jsengine/engine/translation";
 import {UI_BUTTON_SYSTEMS, UI_INPUT_SYSTEMS, UI_LIST_SYSTEMS, UI_SCROLL_LAYOUT_SYSTEMS, UI_TOGGLE_SYSTEMS, UiHost, UiListRow, UiText} from "@jsengine/engine/ui";
@@ -13,6 +14,9 @@ import {EditorAppConsoleHeaderSystem} from "./consoleHeader";
 import {EditorAppConsoleListSystem} from "./consoleList";
 import {CONSOLE_SCHEMAS} from "./consolePanelDocument";
 import {EditorAppConsoleRowFillSystem} from "./consoleRowFill";
+import {EditorAppLookSystem} from "./editorAppLookSystem";
+import {EditorAppLookDetailsSystem} from "./lookDetailsSystem";
+import {EditorAppLookSpacingSystem} from "./lookSpacingSystem";
 
 export interface ShownConsoleRow {
     readonly index: number;
@@ -34,17 +38,17 @@ export class ConsoleTestWorld {
     public readonly world: World;
     private readonly named: ReadonlyMap<string, Entity>;
 
-    public constructor(platform: Platform, uiHostOrNone?: UiHostMembers) {
+    public constructor(platform: Platform, uiHostOrNone?: UiHostMembers, lookBackendOrNone?: RenderBackendKind) {
         const world = this.world = new World({platform});
         if (uiHostOrNone !== undefined) world.resources.insert(new UiHost(uiHostOrNone));
-        createSystems(world, [...UI_INPUT_SYSTEMS, ...UI_SCROLL_LAYOUT_SYSTEMS, ...UI_BUTTON_SYSTEMS, ...UI_TOGGLE_SYSTEMS, ...UI_LIST_SYSTEMS,
+        if (lookBackendOrNone !== undefined) insertRenderBackendMarker(world, lookBackendOrNone);
+        const lookSystems = lookBackendOrNone === undefined ? [] : [EditorAppLookSystem, EditorAppLookDetailsSystem, EditorAppLookSpacingSystem];
+        createSystems(world, [...UI_INPUT_SYSTEMS, ...UI_SCROLL_LAYOUT_SYSTEMS, ...UI_BUTTON_SYSTEMS, ...UI_TOGGLE_SYSTEMS, ...UI_LIST_SYSTEMS, ...lookSystems,
             EditorAppConsoleHeaderSystem, EditorAppConsoleListSystem, EditorAppConsoleCopySystem, EditorAppConsoleRowFillSystem]);
         this.named = loadAppPanel(world, {
             panelName: CONSOLE_PANEL_NAME,
             schemas: CONSOLE_SCHEMAS,
-            listName: LIST_NAME,
-            rowPrefabPath: ROW_PREFAB_PATH,
-            rowPrefabDocument: consoleRowPrefab,
+            list: {name: LIST_NAME, rowPrefabPath: ROW_PREFAB_PATH, rowPrefabDocument: consoleRowPrefab},
             screenWidth: CONSOLE_SCREEN_WIDTH,
             screenHeight: CONSOLE_SCREEN_HEIGHT,
         });

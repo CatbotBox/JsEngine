@@ -9,5 +9,6 @@ export class UiDropdown extends UiNodeComponent {
 
     public options: string[] = [];
     public selected = NO_DROPDOWN_SELECTION;
+    public mixed = false;
     public indicatorColor: TextColor = TextColor.DEFAULT;
 }

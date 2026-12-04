@@ -227,7 +227,7 @@ describe("UiTreeRenameSystem", () => {
         const field = overlay();
         expect([field !== NULL_ENTITY, focused() === field]).toEqual([true, true]);
         const fieldState = component(entityManager, field, UiTextFieldState);
-        expect([component(entityManager, field, UiTextField).text, fieldState.anchorColumn, fieldState.caretColumn]).toEqual(["moon", 0, 4]);
+        expect([component(entityManager, field, UiTextField).text, fieldState.anchorIndex, fieldState.caretIndex]).toEqual(["moon", 0, 4]);
         const fieldRect = component(entityManager, field, UiRect), rowRect = component(entityManager, rowShowing("moon"), UiRect);
         expect([fieldRect.x, fieldRect.y, fieldRect.height, fieldRect.x + fieldRect.width]).toEqual([rowRect.x + ROW_PADDING_X + depthLeadingColumns(2), rowRect.y, rowRect.height, rowRect.x + rowRect.width]);
         expect(rowFocusFlags().every(flag => flag)).toBe(true);

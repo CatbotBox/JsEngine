@@ -12,7 +12,8 @@ import {ScreenSize} from "../../rendering/screenSize";
 import {TextColor} from "../../rendering/textColor";
 import {Children} from "../../translation/children";
 import {Parent} from "../../translation/parent";
-import {textFieldFitColumns} from "../text/textFieldGeometry";
+import {textFieldFitUnits} from "../text/textFieldGeometry";
+import {COLUMN_METRICS} from "../text/textMetrics";
 import {UiEvents} from "../input/uiEvents";
 import {KEYBOARD_FOCUS, UiFocus} from "../input/uiFocus";
 import {UI_INPUT_SYSTEMS} from "../input/uiInputSystems";
@@ -196,7 +197,7 @@ describe("UiVectorFieldSystem", () => {
     test("with a unit, each number field fits its text and its unit follows right after it, taking the rest of the axis's share", () => {
         const pivot = vectorField({axes: 2, x: 0.5, y: 0.25, unit: "%"});
         const rectOf = (entity: Entity): UiRect => component(entityManager, entity, UiRect);
-        const fits = state(pivot).values.map(value => rectOf(value).width === textFieldFitColumns(component(entityManager, value, UiTextField).text, ""));
+        const fits = state(pivot).values.map(value => rectOf(value).width === textFieldFitUnits(component(entityManager, value, UiTextField).text, "", COLUMN_METRICS));
         const follows = state(pivot).units.map((unit, axis) => rectOf(unit).x === rectOf(axisField(pivot, axis)).x + rectOf(axisField(pivot, axis)).width);
         const lastUnit = rectOf(state(pivot).units[Y_AXIS]);
         expect([fits, follows, lastUnit.x + lastUnit.width]).toEqual([[true, true], [true, true], rectOf(pivot).x + FIELD_WIDTH]);

@@ -1,6 +1,6 @@
 import type {Entity} from "../../engine/core";
 import {NO_SCENE_ID} from "../../engine/scene/sceneInstance";
-import type {EditorSceneRef} from "../editorProtocol";
+import type {EditorRecordRef, EditorSceneRef} from "../editorProtocol";
 import {isAncestorFolder, normalizeProjectPath, stemOf} from "./projectFiles";
 
 export type SceneTabKind = "scene" | "prefab";
@@ -16,6 +16,7 @@ export interface SceneEntry {
 export interface TabStash {
     readonly documentText: string;
     readonly entities: readonly Entity[];
+    readonly records: readonly (EditorRecordRef | null)[];
 }
 
 export const UNTITLED_SCENE_NAME = "Untitled";
@@ -42,6 +43,7 @@ export function renamedUnder(path: string, from: string, to: string): string | u
 export class SceneTab<H> {
     public readonly scenes: SceneEntry[] = [];
     public readonly pendingPrefabPaths = new Set<string>();
+    public readonly pendingReloadPaths = new Set<string>();
     public stash: TabStash | undefined;
 
     public constructor(public readonly key: number, public readonly kind: SceneTabKind, public readonly history: H, public readonly originKey: number | undefined) {

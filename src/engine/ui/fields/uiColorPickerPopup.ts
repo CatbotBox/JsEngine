@@ -111,7 +111,7 @@ function rowComponents(theme: Readonly<UiColorFieldTheme>, picker: Entity, parts
     return [layout, new Parent(picker), new Children(parts.square, parts.strip)];
 }
 
-function rootComponents(field: Entity, rgb: Rgb, theme: Readonly<UiColorFieldTheme>, parts: PickerParts): Component[] {
+function rootComponents(field: Entity, rgb: Rgb, mixed: boolean, theme: Readonly<UiColorFieldTheme>, parts: PickerParts): Component[] {
     const popup = new UiPopup();
     popup.anchor = field;
     popup.dismissOnEscape = false;
@@ -125,6 +125,7 @@ function rootComponents(field: Entity, rgb: Rgb, theme: Readonly<UiColorFieldThe
     picker.saturation = hsv.saturation;
     picker.brightness = hsv.brightness;
     picker.openedWith = rgb;
+    picker.openedMixed = mixed;
     picker.shown = rgb;
     const box = new UiBox();
     applyPickerBox(box, theme);
@@ -153,7 +154,7 @@ export function openColorPicker(world: World, field: Entity): void {
     const hex = buffer.createEntity(name + HEX_NAME_SUFFIX, hexPartComponents(root, rgb, theme));
     const parts: PickerParts = {row, square, strip, hex};
     buffer.addComponents(row, rowComponents(theme, root, parts));
-    buffer.addComponents(root, rootComponents(field, rgb, theme, parts));
+    buffer.addComponents(root, rootComponents(field, rgb, colorField.mixed, theme, parts));
     state.popup = root;
     state.opening = true;
     state.spawned = [root, row, square, strip, hex];

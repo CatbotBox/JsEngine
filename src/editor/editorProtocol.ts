@@ -34,6 +34,13 @@ export type UnlistedResources = "keep" | "reset";
 
 export const UNLISTED_RESOURCE_POLICIES: readonly UnlistedResources[] = ["keep", "reset"];
 
+export type EditorRecordId = number | null;
+
+export interface EditorRecordRef {
+    readonly sceneId: number;
+    readonly recordId: number;
+}
+
 export interface DescribeSchemasRequest {
     readonly op: "describeSchemas";
 }
@@ -116,6 +123,13 @@ export interface SetParentRequest {
     readonly entity: Entity;
     readonly parent: Entity | null;
     readonly siblingIndex?: number;
+    readonly scene?: EditorSceneRef;
+}
+
+export interface RenumberSubtreeRequest {
+    readonly op: "renumberSubtree";
+    readonly entity: Entity;
+    readonly recordIds: readonly number[];
 }
 
 export interface DuplicateEntitiesRequest {
@@ -140,6 +154,7 @@ export interface InstantiateEntitiesRequest {
     readonly siblingIndex?: number;
     readonly prefabSourcePath?: string;
     readonly scene?: EditorSceneRef;
+    readonly recordIds?: readonly EditorRecordId[];
 }
 
 export interface GetPrefabOverridesRequest {
@@ -165,6 +180,8 @@ export interface RevertPrefabInstanceRequest {
     readonly op: "revertPrefabInstance";
     readonly entity: Entity;
     readonly paths?: readonly string[];
+    readonly recordIds?: readonly number[];
+    readonly documentText?: string;
 }
 
 export interface ApplyPrefabInstanceRequest {
@@ -172,10 +189,16 @@ export interface ApplyPrefabInstanceRequest {
     readonly entity: Entity;
 }
 
+export interface PrefabUpdateScene {
+    readonly sceneId: number;
+    readonly recordIds: readonly number[];
+}
+
 export interface UpdatePrefabInstancesRequest {
     readonly op: "updatePrefabInstances";
     readonly sourcePath: string;
     readonly documentText: string;
+    readonly scenes?: readonly PrefabUpdateScene[];
 }
 
 export interface PickEntitiesRequest {
@@ -238,6 +261,8 @@ export interface ImportSnapshotRequest {
     readonly mode: EditorMode;
     readonly gameplayTicks?: number;
     readonly unlistedResources?: UnlistedResources;
+    readonly recordIds?: readonly EditorRecordId[];
+    readonly editSnapshotRecordIds?: readonly EditorRecordId[];
 }
 
 export interface SetModeRequest {
@@ -330,6 +355,7 @@ export type EditorRequest =
     | SetEnabledRequest
     | RenameEntityRequest
     | SetParentRequest
+    | RenumberSubtreeRequest
     | DuplicateEntitiesRequest
     | SerializeEntitiesRequest
     | InstantiateEntitiesRequest
@@ -470,10 +496,13 @@ export interface EditorTickStats {
     readonly ticks: number;
     readonly tickMsTotal: number;
     readonly timeMs: number;
+    readonly gameplayTicks: number;
+    readonly entityCount: number;
 }
 
 export interface EditorEntitySummary {
     readonly entity: Entity;
+    readonly recordId: EditorRecordId;
     readonly name: string | null;
     readonly enabled: boolean;
     readonly parent: Entity | null;
@@ -505,6 +534,7 @@ export interface EditorComponentDetails {
 
 export interface EditorEntityDetails {
     readonly entity: Entity;
+    readonly recordId: EditorRecordId;
     readonly name: string | null;
     readonly enabled: boolean;
     readonly parent: Entity | null;
@@ -562,12 +592,14 @@ export interface DuplicateEntitiesResult {
 
 export interface SerializeEntitiesResult {
     readonly documentText: string;
+    readonly recordIds: readonly EditorRecordId[];
     readonly report: SceneSaveReport;
 }
 
 export interface InstantiateEntitiesResult {
     readonly roots: readonly Entity[];
     readonly entities: readonly Entity[];
+    readonly recordIds: readonly EditorRecordId[];
     readonly report: SceneLoadReport;
 }
 
@@ -644,6 +676,10 @@ export interface UpdatePrefabInstancesResult {
     readonly updated: readonly Entity[];
 }
 
+export interface RenumberSubtreeResult {
+    readonly recordIds: readonly EditorRecordId[];
+}
+
 export interface PickEntitiesResult {
     readonly entities: readonly Entity[];
 }
@@ -709,12 +745,15 @@ export interface ExportSnapshotResult {
     readonly mode: EditorMode;
     readonly gameplayTicks: number;
     readonly entities: readonly Entity[];
+    readonly records: readonly (EditorRecordRef | null)[];
     readonly editSnapshotText?: string;
     readonly editSnapshotRecords?: readonly number[];
+    readonly editSnapshotRecordIds?: readonly EditorRecordId[];
 }
 
 export interface ImportSnapshotResult {
     readonly entities: readonly Entity[];
+    readonly records: readonly (EditorRecordRef | null)[];
     readonly report: SceneLoadReport;
 }
 
@@ -769,6 +808,7 @@ export interface EditorResultByOp {
     readonly setEnabled: EditorEntityDetails;
     readonly renameEntity: EditorEntityDetails;
     readonly setParent: EditorEntityDetails;
+    readonly renumberSubtree: RenumberSubtreeResult;
     readonly duplicateEntities: DuplicateEntitiesResult;
     readonly serializeEntities: SerializeEntitiesResult;
     readonly instantiateEntities: InstantiateEntitiesResult;

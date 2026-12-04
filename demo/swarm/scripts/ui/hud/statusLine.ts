@@ -1,4 +1,4 @@
-import {formatHudText, lineColumns} from "@jsengine/engine/ui";
+import {COLUMN_METRICS, formatHudText, lineWidthUnits} from "@jsengine/engine/ui";
 import type {HudValues} from "@jsengine/engine/ui";
 import type {Int} from "@jsengine/engine/scene";
 import type {AugmentConfig, AugmentTagLayout, StatusLayout, SwarmHudConfig} from "../../../generated/config";
@@ -31,10 +31,10 @@ function statusLineOf(layout: StatusLayout, values: HudValues, segments: StatusS
 
 export function fittedStatusRow(config: SwarmHudConfig, values: HudValues, reserved: StatusSegments, shown: StatusSegments, statsValues: HudValues, columns: number): StatusRow {
     for (const layout of config.statusLayouts) {
-        const reservedColumns = lineColumns(statusLineOf(layout, values, reserved)) + config.statusStatsGapColumns;
+        const reservedColumns = lineWidthUnits(statusLineOf(layout, values, reserved), COLUMN_METRICS) + config.statusStatsGapColumns;
         for (const statsFormat of config.statsFormats) {
             const stats = formatHudText(statsFormat, statsValues);
-            if (reservedColumns + lineColumns(stats) <= columns) return {status: statusLineOf(layout, values, shown), stats};
+            if (reservedColumns + lineWidthUnits(stats, COLUMN_METRICS) <= columns) return {status: statusLineOf(layout, values, shown), stats};
         }
     }
     const tightest = config.statusLayouts[config.statusLayouts.length - 1];
@@ -55,7 +55,7 @@ function overflowedTagLine(tags: readonly string[], separator: string, overflowF
     let line = NO_TEXT;
     for (let shownTags = tags.length - ONE_TAG; shownTags >= NO_TAGS; shownTags--) {
         line = [...tags.slice(NO_TAGS, shownTags), formatHudText(overflowFormat, {more: tags.length - shownTags})].join(separator);
-        if (lineColumns(line) <= columns) return line;
+        if (lineWidthUnits(line, COLUMN_METRICS) <= columns) return line;
     }
     return line;
 }
@@ -65,7 +65,7 @@ export function fittedAugmentTagLine(config: SwarmHudConfig, augments: readonly 
     for (const layout of config.augmentTagLayouts) {
         tags = augmentTagsOf(layout, augments, picks);
         const line = tags.join(layout.separator);
-        if (lineColumns(line) <= columns) return line;
+        if (lineWidthUnits(line, COLUMN_METRICS) <= columns) return line;
     }
     const tightest = config.augmentTagLayouts[config.augmentTagLayouts.length - 1];
     return tightest === undefined ? NO_TEXT : overflowedTagLine(tags, tightest.separator, config.augmentOverflowFormat, columns);

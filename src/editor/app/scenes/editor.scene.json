@@ -29,9 +29,51 @@
         "UiLayout": {
           "direction": "column"
         },
-        "UiShortcut": {
-          "chord": "Ctrl+P",
-          "name": "play.play"
+        "UiBox": {},
+        "EditorAppLookRole": {
+          "role": "surface"
+        }
+      }
+    },
+    {
+      "id": 56,
+      "name": "editorMenuRow",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 2
+        },
+        "UiLayout": {
+          "direction": "row"
+        },
+        "UiSize": {
+          "widthMode": "fill",
+          "width": 1
+        },
+        "UiBox": {},
+        "EditorAppLookRole": {
+          "role": "bar"
+        },
+        "EditorAppLookSpacing": {
+          "spacing": "menuBar"
+        }
+      }
+    },
+    {
+      "id": 57,
+      "name": "editorMenuBar",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 56
+        },
+        "UiMenuBar": {},
+        "UiLayout": {
+          "direction": "row"
+        },
+        "EditorAppMenuBar": {},
+        "EditorAppLookSpacing": {
+          "spacing": "menuTitles"
         }
       }
     },
@@ -45,13 +87,234 @@
         },
         "UiLayout": {
           "direction": "row",
-          "gap": 1,
-          "justify": "center",
-          "align": "center"
+          "gap": 2,
+          "justify": "spaceBetween",
+          "align": "center",
+          "paddingLeft": 1,
+          "paddingRight": 1
         },
         "UiSize": {
           "widthMode": "fill",
           "width": 1
+        },
+        "UiBox": {},
+        "EditorAppLookRole": {
+          "role": "bar"
+        },
+        "EditorAppLookSpacing": {
+          "spacing": "toolbar"
+        }
+      }
+    },
+    {
+      "id": 58,
+      "name": "toolbarTools",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 17
+        },
+        "UiLayout": {
+          "direction": "row",
+          "gap": 1,
+          "align": "center"
+        },
+        "EditorAppLookSpacing": {
+          "spacing": "toolbarGroup"
+        }
+      }
+    },
+    {
+      "id": 59,
+      "name": "toolHand",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 58
+        },
+        "UiButton": {
+          "border": "none"
+        },
+        "UiText": {
+          "text": "Hand"
+        },
+        "UiTooltip": {
+          "text": ""
+        },
+        "EditorAppCommandButton": {
+          "command": "tools.hand"
+        }
+      }
+    },
+    {
+      "id": 60,
+      "name": "toolMove",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 58
+        },
+        "UiButton": {
+          "border": "none"
+        },
+        "UiText": {
+          "text": "Move"
+        },
+        "UiTooltip": {
+          "text": ""
+        },
+        "EditorAppCommandButton": {
+          "command": "tools.move"
+        }
+      }
+    },
+    {
+      "id": 61,
+      "name": "toolRotate",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 58
+        },
+        "UiButton": {
+          "border": "none"
+        },
+        "UiText": {
+          "text": "Rotate"
+        },
+        "UiTooltip": {
+          "text": ""
+        },
+        "EditorAppCommandButton": {
+          "command": "tools.rotate"
+        }
+      }
+    },
+    {
+      "id": 62,
+      "name": "toolScale",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 58
+        },
+        "UiButton": {
+          "border": "none"
+        },
+        "UiText": {
+          "text": "Scale"
+        },
+        "UiTooltip": {
+          "text": ""
+        },
+        "EditorAppCommandButton": {
+          "command": "tools.scale"
+        }
+      }
+    },
+    {
+      "id": 63,
+      "name": "handlePosition",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 58
+        },
+        "UiButton": {
+          "border": "none"
+        },
+        "UiText": {
+          "text": "Center"
+        },
+        "UiTooltip": {
+          "text": ""
+        },
+        "EditorAppCommandButton": {
+          "command": "tools.togglePivotCenter"
+        }
+      }
+    },
+    {
+      "id": 64,
+      "name": "handleRotation",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 58
+        },
+        "UiButton": {
+          "border": "none"
+        },
+        "UiText": {
+          "text": "Handles: Global"
+        },
+        "UiTooltip": {
+          "text": ""
+        },
+        "EditorAppCommandButton": {
+          "command": "tools.toggleLocalGlobal"
+        }
+      }
+    },
+    {
+      "id": 65,
+      "name": "snapToggle",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 58
+        },
+        "UiButton": {
+          "border": "none"
+        },
+        "UiText": {
+          "text": "Snap"
+        },
+        "UiTooltip": {
+          "text": ""
+        },
+        "EditorAppCommandButton": {
+          "command": "tools.toggleSnap"
+        }
+      }
+    },
+    {
+      "id": 66,
+      "name": "snapSteps",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 58
+        },
+        "UiButton": {
+          "border": "none"
+        },
+        "UiText": {
+          "text": "Steps ▾"
+        },
+        "UiTooltip": {
+          "text": ""
+        },
+        "EditorAppToolbarMenu": {
+          "menu": "snapSteps"
+        }
+      }
+    },
+    {
+      "id": 67,
+      "name": "toolbarPlayback",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 17
+        },
+        "UiLayout": {
+          "direction": "row",
+          "gap": 1,
+          "align": "center"
+        },
+        "EditorAppLookSpacing": {
+          "spacing": "toolbarGroup"
         }
       }
     },
@@ -61,7 +324,7 @@
       "enabled": true,
       "components": {
         "Parent": {
-          "entity": 17
+          "entity": 67
         },
         "UiButton": {
           "border": "none"
@@ -71,6 +334,9 @@
         },
         "EditorAppCommandButton": {
           "command": "play.play"
+        },
+        "UiTooltip": {
+          "text": ""
         }
       }
     },
@@ -80,7 +346,7 @@
       "enabled": true,
       "components": {
         "Parent": {
-          "entity": 17
+          "entity": 67
         },
         "UiButton": {
           "border": "none"
@@ -90,6 +356,9 @@
         },
         "EditorAppCommandButton": {
           "command": "play.pause"
+        },
+        "UiTooltip": {
+          "text": ""
         }
       }
     },
@@ -99,7 +368,7 @@
       "enabled": true,
       "components": {
         "Parent": {
-          "entity": 17
+          "entity": 67
         },
         "UiButton": {
           "border": "none"
@@ -109,6 +378,9 @@
         },
         "EditorAppCommandButton": {
           "command": "play.step"
+        },
+        "UiTooltip": {
+          "text": ""
         }
       }
     },
@@ -118,12 +390,121 @@
       "enabled": true,
       "components": {
         "Parent": {
-          "entity": 17
+          "entity": 67
         },
         "UiText": {
           "text": ""
         },
-        "EditorAppPlayState": {}
+        "EditorAppPlayState": {},
+        "EditorAppLookRole": {
+          "role": "heading"
+        }
+      }
+    },
+    {
+      "id": 68,
+      "name": "toolbarGame",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 17
+        },
+        "UiLayout": {
+          "direction": "row",
+          "gap": 1,
+          "align": "center"
+        },
+        "EditorAppLookSpacing": {
+          "spacing": "toolbarGroup"
+        }
+      }
+    },
+    {
+      "id": 69,
+      "name": "gameTarget",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 68
+        },
+        "UiButton": {
+          "border": "none"
+        },
+        "UiText": {
+          "text": "pixels ▾"
+        },
+        "UiTooltip": {
+          "text": ""
+        },
+        "EditorAppToolbarMenu": {
+          "menu": "gameTarget"
+        }
+      }
+    },
+    {
+      "id": 70,
+      "name": "gameAspect",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 68
+        },
+        "UiButton": {
+          "border": "none"
+        },
+        "UiText": {
+          "text": "Free Aspect ▾"
+        },
+        "UiTooltip": {
+          "text": ""
+        },
+        "EditorAppToolbarMenu": {
+          "menu": "gameViewAspect"
+        }
+      }
+    },
+    {
+      "id": 71,
+      "name": "maximizeOnPlay",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 68
+        },
+        "UiButton": {
+          "border": "none"
+        },
+        "UiText": {
+          "text": "Maximize"
+        },
+        "UiTooltip": {
+          "text": ""
+        },
+        "EditorAppCommandButton": {
+          "command": "view.maximizeOnPlay"
+        }
+      }
+    },
+    {
+      "id": 72,
+      "name": "gameStatsToggle",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 68
+        },
+        "UiButton": {
+          "border": "none"
+        },
+        "UiText": {
+          "text": "Stats"
+        },
+        "UiTooltip": {
+          "text": ""
+        },
+        "EditorAppCommandButton": {
+          "command": "view.stats"
+        }
       }
     },
     {
@@ -179,6 +560,10 @@
           "title": "Hierarchy",
           "minimumWidth": 16,
           "minimumHeight": 4
+        },
+        "UiBox": {},
+        "EditorAppLookRole": {
+          "role": "panel"
         }
       }
     },
@@ -204,6 +589,10 @@
           "title": "System Hierarchy",
           "minimumWidth": 16,
           "minimumHeight": 4
+        },
+        "UiBox": {},
+        "EditorAppLookRole": {
+          "role": "panel"
         }
       }
     },
@@ -229,6 +618,10 @@
           "title": "Scene",
           "minimumWidth": 20,
           "minimumHeight": 6
+        },
+        "UiBox": {},
+        "EditorAppLookRole": {
+          "role": "panel"
         }
       }
     },
@@ -254,6 +647,10 @@
           "title": "Game",
           "minimumWidth": 20,
           "minimumHeight": 6
+        },
+        "UiBox": {},
+        "EditorAppLookRole": {
+          "role": "panel"
         }
       }
     },
@@ -279,6 +676,10 @@
           "title": "Project",
           "minimumWidth": 16,
           "minimumHeight": 4
+        },
+        "UiBox": {},
+        "EditorAppLookRole": {
+          "role": "panel"
         }
       }
     },
@@ -304,6 +705,10 @@
           "title": "Console",
           "minimumWidth": 16,
           "minimumHeight": 4
+        },
+        "UiBox": {},
+        "EditorAppLookRole": {
+          "role": "panel"
         }
       }
     },
@@ -329,6 +734,10 @@
           "title": "History",
           "minimumWidth": 16,
           "minimumHeight": 4
+        },
+        "UiBox": {},
+        "EditorAppLookRole": {
+          "role": "panel"
         }
       }
     },
@@ -354,6 +763,10 @@
           "title": "Settings",
           "minimumWidth": 16,
           "minimumHeight": 4
+        },
+        "UiBox": {},
+        "EditorAppLookRole": {
+          "role": "panel"
         }
       }
     },
@@ -379,6 +792,10 @@
           "title": "Data Assets",
           "minimumWidth": 16,
           "minimumHeight": 4
+        },
+        "UiBox": {},
+        "EditorAppLookRole": {
+          "role": "panel"
         }
       }
     },
@@ -404,6 +821,10 @@
           "title": "Network",
           "minimumWidth": 16,
           "minimumHeight": 4
+        },
+        "UiBox": {},
+        "EditorAppLookRole": {
+          "role": "panel"
         }
       }
     },
@@ -429,6 +850,10 @@
           "title": "Inspector",
           "minimumWidth": 16,
           "minimumHeight": 4
+        },
+        "UiBox": {},
+        "EditorAppLookRole": {
+          "role": "panel"
         }
       }
     },
@@ -454,6 +879,10 @@
           "title": "Entity Systems",
           "minimumWidth": 16,
           "minimumHeight": 4
+        },
+        "UiBox": {},
+        "EditorAppLookRole": {
+          "role": "panel"
         }
       }
     },
@@ -475,6 +904,13 @@
         "UiSize": {
           "widthMode": "fill",
           "width": 1
+        },
+        "EditorAppLookSpacing": {
+          "spacing": "panelToolbar"
+        },
+        "UiBox": {},
+        "EditorAppLookRole": {
+          "role": "bar"
         }
       }
     },
@@ -510,7 +946,30 @@
         "UiText": {
           "text": "Collapse"
         },
-        "EditorAppConsoleCollapse": {}
+        "EditorAppConsoleCollapse": {},
+        "EditorAppLookOnly": {
+          "look": "cells"
+        }
+      }
+    },
+    {
+      "id": 97,
+      "name": "consoleCollapseButton",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 22
+        },
+        "UiButton": {
+          "border": "none"
+        },
+        "UiText": {
+          "text": "Collapse"
+        },
+        "EditorAppConsoleCollapseButton": {},
+        "EditorAppLookOnly": {
+          "look": "window"
+        }
       }
     },
     {
@@ -531,6 +990,82 @@
           "text": "Log 0"
         },
         "EditorAppConsoleLevelToggle": {
+          "level": "log"
+        },
+        "EditorAppLookOnly": {
+          "look": "cells"
+        }
+      }
+    },
+    {
+      "id": 98,
+      "name": "consoleFilterLog",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 22
+        },
+        "UiButton": {
+          "border": "none"
+        },
+        "UiText": {
+          "text": "Log"
+        },
+        "EditorAppConsoleLevelFilter": {
+          "level": "log"
+        },
+        "EditorAppLookOnly": {
+          "look": "window"
+        }
+      }
+    },
+    {
+      "id": 99,
+      "name": "consoleFilterLogPill",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 98
+        },
+        "UiBox": {},
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 1,
+          "heightMode": "fixed",
+          "height": 1
+        },
+        "UiOffset": {
+          "anchorX": 1,
+          "anchorY": 0.5
+        },
+        "EditorAppConsoleCountPill": {
+          "level": "log"
+        }
+      }
+    },
+    {
+      "id": 100,
+      "name": "consoleFilterLogCount",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 98
+        },
+        "UiText": {
+          "text": "0",
+          "alignX": "center"
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 1,
+          "heightMode": "fixed",
+          "height": 1
+        },
+        "UiOffset": {
+          "anchorX": 1,
+          "anchorY": 0.5
+        },
+        "EditorAppConsoleCount": {
           "level": "log"
         }
       }
@@ -554,6 +1089,82 @@
         },
         "EditorAppConsoleLevelToggle": {
           "level": "info"
+        },
+        "EditorAppLookOnly": {
+          "look": "cells"
+        }
+      }
+    },
+    {
+      "id": 101,
+      "name": "consoleFilterInfo",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 22
+        },
+        "UiButton": {
+          "border": "none"
+        },
+        "UiText": {
+          "text": "Info"
+        },
+        "EditorAppConsoleLevelFilter": {
+          "level": "info"
+        },
+        "EditorAppLookOnly": {
+          "look": "window"
+        }
+      }
+    },
+    {
+      "id": 102,
+      "name": "consoleFilterInfoPill",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 101
+        },
+        "UiBox": {},
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 1,
+          "heightMode": "fixed",
+          "height": 1
+        },
+        "UiOffset": {
+          "anchorX": 1,
+          "anchorY": 0.5
+        },
+        "EditorAppConsoleCountPill": {
+          "level": "info"
+        }
+      }
+    },
+    {
+      "id": 103,
+      "name": "consoleFilterInfoCount",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 101
+        },
+        "UiText": {
+          "text": "0",
+          "alignX": "center"
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 1,
+          "heightMode": "fixed",
+          "height": 1
+        },
+        "UiOffset": {
+          "anchorX": 1,
+          "anchorY": 0.5
+        },
+        "EditorAppConsoleCount": {
+          "level": "info"
         }
       }
     },
@@ -575,6 +1186,82 @@
           "text": "Warnings 0"
         },
         "EditorAppConsoleLevelToggle": {
+          "level": "warn"
+        },
+        "EditorAppLookOnly": {
+          "look": "cells"
+        }
+      }
+    },
+    {
+      "id": 104,
+      "name": "consoleFilterWarnings",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 22
+        },
+        "UiButton": {
+          "border": "none"
+        },
+        "UiText": {
+          "text": "Warnings"
+        },
+        "EditorAppConsoleLevelFilter": {
+          "level": "warn"
+        },
+        "EditorAppLookOnly": {
+          "look": "window"
+        }
+      }
+    },
+    {
+      "id": 105,
+      "name": "consoleFilterWarningsPill",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 104
+        },
+        "UiBox": {},
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 1,
+          "heightMode": "fixed",
+          "height": 1
+        },
+        "UiOffset": {
+          "anchorX": 1,
+          "anchorY": 0.5
+        },
+        "EditorAppConsoleCountPill": {
+          "level": "warn"
+        }
+      }
+    },
+    {
+      "id": 106,
+      "name": "consoleFilterWarningsCount",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 104
+        },
+        "UiText": {
+          "text": "0",
+          "alignX": "center"
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 1,
+          "heightMode": "fixed",
+          "height": 1
+        },
+        "UiOffset": {
+          "anchorX": 1,
+          "anchorY": 0.5
+        },
+        "EditorAppConsoleCount": {
           "level": "warn"
         }
       }
@@ -598,6 +1285,82 @@
         },
         "EditorAppConsoleLevelToggle": {
           "level": "error"
+        },
+        "EditorAppLookOnly": {
+          "look": "cells"
+        }
+      }
+    },
+    {
+      "id": 107,
+      "name": "consoleFilterErrors",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 22
+        },
+        "UiButton": {
+          "border": "none"
+        },
+        "UiText": {
+          "text": "Errors"
+        },
+        "EditorAppConsoleLevelFilter": {
+          "level": "error"
+        },
+        "EditorAppLookOnly": {
+          "look": "window"
+        }
+      }
+    },
+    {
+      "id": 108,
+      "name": "consoleFilterErrorsPill",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 107
+        },
+        "UiBox": {},
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 1,
+          "heightMode": "fixed",
+          "height": 1
+        },
+        "UiOffset": {
+          "anchorX": 1,
+          "anchorY": 0.5
+        },
+        "EditorAppConsoleCountPill": {
+          "level": "error"
+        }
+      }
+    },
+    {
+      "id": 109,
+      "name": "consoleFilterErrorsCount",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 107
+        },
+        "UiText": {
+          "text": "0",
+          "alignX": "center"
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 1,
+          "heightMode": "fixed",
+          "height": 1
+        },
+        "UiOffset": {
+          "anchorX": 1,
+          "anchorY": 0.5
+        },
+        "EditorAppConsoleCount": {
+          "level": "error"
         }
       }
     },
@@ -620,6 +1383,99 @@
         },
         "EditorAppConsoleLevelToggle": {
           "level": "debug"
+        },
+        "EditorAppLookOnly": {
+          "look": "cells"
+        }
+      }
+    },
+    {
+      "id": 110,
+      "name": "consoleFilterDebug",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 22
+        },
+        "UiButton": {
+          "border": "none"
+        },
+        "UiText": {
+          "text": "Debug"
+        },
+        "EditorAppConsoleLevelFilter": {
+          "level": "debug"
+        },
+        "EditorAppLookOnly": {
+          "look": "window"
+        }
+      }
+    },
+    {
+      "id": 111,
+      "name": "consoleFilterDebugPill",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 110
+        },
+        "UiBox": {},
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 1,
+          "heightMode": "fixed",
+          "height": 1
+        },
+        "UiOffset": {
+          "anchorX": 1,
+          "anchorY": 0.5
+        },
+        "EditorAppConsoleCountPill": {
+          "level": "debug"
+        }
+      }
+    },
+    {
+      "id": 112,
+      "name": "consoleFilterDebugCount",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 110
+        },
+        "UiText": {
+          "text": "0",
+          "alignX": "center"
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 1,
+          "heightMode": "fixed",
+          "height": 1
+        },
+        "UiOffset": {
+          "anchorX": 1,
+          "anchorY": 0.5
+        },
+        "EditorAppConsoleCount": {
+          "level": "debug"
+        }
+      }
+    },
+    {
+      "id": 113,
+      "name": "consoleSearchSpacer",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 22
+        },
+        "UiSize": {
+          "widthMode": "fill",
+          "width": 1
+        },
+        "EditorAppLookOnly": {
+          "look": "window"
         }
       }
     },
@@ -639,7 +1495,14 @@
           "width": 1,
           "minWidth": 8
         },
-        "EditorAppConsoleSearch": {}
+        "EditorAppConsoleSearch": {},
+        "UiBox": {},
+        "EditorAppLookRole": {
+          "role": "nativeField"
+        },
+        "EditorAppLookSpacing": {
+          "spacing": "consoleSearch"
+        }
       }
     },
     {
@@ -666,7 +1529,455 @@
           "chord": "Ctrl+C",
           "name": "console.copy"
         },
-        "EditorAppConsole": {}
+        "EditorAppConsole": {},
+        "EditorAppLookSpacing": {
+          "spacing": "consoleList"
+        }
+      }
+    },
+    {
+      "id": 78,
+      "name": "sceneTabs",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 6
+        },
+        "UiTabs": {},
+        "UiSize": {
+          "widthMode": "fill",
+          "width": 1
+        },
+        "EditorAppSceneTabs": {}
+      }
+    },
+    {
+      "id": 79,
+      "name": "prefabBreadcrumb",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 6
+        },
+        "UiLayout": {
+          "direction": "row",
+          "paddingLeft": 1
+        },
+        "UiSize": {
+          "widthMode": "fill",
+          "width": 1
+        },
+        "EditorAppPrefabBreadcrumb": {}
+      }
+    },
+    {
+      "id": 76,
+      "name": "sceneView",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 6
+        },
+        "UiSize": {
+          "widthMode": "fill",
+          "width": 1,
+          "heightMode": "fill",
+          "height": 1
+        },
+        "UiWorldView": {},
+        "UiLines": {},
+        "UiInteractable": {
+          "click": false,
+          "wheel": true
+        },
+        "UiFocusable": {},
+        "UiDropTarget": {
+          "accepts": [
+            "editorAsset"
+          ],
+          "indicator": false
+        },
+        "EditorAppSceneView": {
+          "view": "scene"
+        }
+      }
+    },
+    {
+      "id": 77,
+      "name": "historyRows",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 10
+        },
+        "UiList": {
+          "rowPrefab": {
+            "path": "prefabs/historyRow.prefab.json"
+          },
+          "selection": "single"
+        },
+        "UiSize": {
+          "widthMode": "fill",
+          "width": 1,
+          "heightMode": "fill",
+          "height": 1
+        },
+        "EditorAppHistory": {}
+      }
+    },
+    {
+      "id": 80,
+      "name": "settingsToolbar",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 11
+        },
+        "UiLayout": {
+          "direction": "row",
+          "gap": 1,
+          "align": "center",
+          "paddingLeft": 1,
+          "paddingRight": 1
+        },
+        "UiSize": {
+          "widthMode": "fill",
+          "width": 1
+        },
+        "EditorAppLookSpacing": {
+          "spacing": "panelToolbar"
+        }
+      }
+    },
+    {
+      "id": 81,
+      "name": "settingsNote",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 80
+        },
+        "UiText": {
+          "text": "",
+          "overflow": "ellipsis"
+        },
+        "UiSize": {
+          "widthMode": "fill",
+          "width": 1,
+          "minWidth": 8
+        },
+        "EditorAppSettingsNote": {},
+        "EditorAppLookRole": {
+          "role": "note"
+        }
+      }
+    },
+    {
+      "id": 82,
+      "name": "settingsAdd",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 80
+        },
+        "UiPicker": {
+          "placeholder": "Search resources"
+        },
+        "UiButton": {
+          "border": "none",
+          "paddingX": 1
+        },
+        "UiText": {
+          "text": "Add Resource"
+        },
+        "UiTooltip": {
+          "text": ""
+        },
+        "EditorAppSettingsAdd": {},
+        "EditorAppLookRole": {
+          "role": "raisedButton"
+        }
+      }
+    },
+    {
+      "id": 83,
+      "name": "settingsRefresh",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 80
+        },
+        "UiButton": {
+          "border": "none",
+          "paddingX": 1
+        },
+        "UiText": {
+          "text": "Refresh"
+        },
+        "UiTooltip": {
+          "text": "Read the resources again"
+        },
+        "EditorAppSettingsRefresh": {},
+        "EditorAppLookRole": {
+          "role": "raisedButton"
+        }
+      }
+    },
+    {
+      "id": 84,
+      "name": "settingsEmpty",
+      "enabled": false,
+      "components": {
+        "Parent": {
+          "entity": 11
+        },
+        "UiText": {
+          "text": "The world holds no registered resource.",
+          "wrap": "word"
+        },
+        "UiLayout": {
+          "paddingLeft": 1,
+          "paddingRight": 1
+        },
+        "EditorAppSettingsEmpty": {},
+        "EditorAppLookRole": {
+          "role": "note"
+        }
+      }
+    },
+    {
+      "id": 85,
+      "name": "settingsResources",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 11
+        },
+        "UiLayout": {
+          "direction": "column",
+          "paddingLeft": 1,
+          "paddingRight": 1
+        },
+        "UiSize": {
+          "widthMode": "fill",
+          "width": 1,
+          "heightMode": "fill",
+          "height": 1
+        },
+        "UiScroll": {
+          "verticalScrollEnabled": true
+        },
+        "EditorAppSettingsResources": {}
+      }
+    },
+    {
+      "id": 86,
+      "name": "assetsToolbar",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 12
+        },
+        "UiLayout": {
+          "direction": "row",
+          "gap": 1,
+          "align": "center",
+          "paddingLeft": 1,
+          "paddingRight": 1
+        },
+        "UiSize": {
+          "widthMode": "fill",
+          "width": 1
+        },
+        "EditorAppLookSpacing": {
+          "spacing": "panelToolbar"
+        }
+      }
+    },
+    {
+      "id": 87,
+      "name": "assetsNote",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 86
+        },
+        "UiText": {
+          "text": "",
+          "overflow": "ellipsis"
+        },
+        "UiSize": {
+          "widthMode": "fill",
+          "width": 1,
+          "minWidth": 8
+        },
+        "EditorAppDataAssetsNote": {}
+      }
+    },
+    {
+      "id": 88,
+      "name": "assetsSave",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 86
+        },
+        "UiButton": {
+          "border": "none",
+          "paddingX": 1
+        },
+        "UiText": {
+          "text": "Save"
+        },
+        "UiTooltip": {
+          "text": "Write the selected data asset to its file (Ctrl+S while this panel has focus)"
+        },
+        "EditorAppDataAssetsAction": {
+          "action": "save"
+        },
+        "EditorAppLookRole": {
+          "role": "raisedButton"
+        }
+      }
+    },
+    {
+      "id": 89,
+      "name": "assetsRevert",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 86
+        },
+        "UiButton": {
+          "border": "none",
+          "paddingX": 1
+        },
+        "UiText": {
+          "text": "Revert"
+        },
+        "UiTooltip": {
+          "text": "Discard your edits and load the file again"
+        },
+        "EditorAppDataAssetsAction": {
+          "action": "revert"
+        },
+        "EditorAppLookRole": {
+          "role": "raisedButton"
+        }
+      }
+    },
+    {
+      "id": 90,
+      "name": "assetsRefresh",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 86
+        },
+        "UiButton": {
+          "border": "none",
+          "paddingX": 1
+        },
+        "UiText": {
+          "text": "Refresh"
+        },
+        "UiTooltip": {
+          "text": "List the project's data assets again"
+        },
+        "EditorAppDataAssetsAction": {
+          "action": "refresh"
+        },
+        "EditorAppLookRole": {
+          "role": "raisedButton"
+        }
+      }
+    },
+    {
+      "id": 91,
+      "name": "assetsBody",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 12
+        },
+        "UiLayout": {
+          "direction": "row",
+          "gap": 1
+        },
+        "UiSize": {
+          "widthMode": "fill",
+          "width": 1,
+          "heightMode": "fill",
+          "height": 1
+        }
+      }
+    },
+    {
+      "id": 92,
+      "name": "assetsList",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 91
+        },
+        "UiList": {
+          "rowPrefab": {
+            "path": "prefabs/dataAssetRow.prefab.json"
+          },
+          "selection": "single"
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 32,
+          "heightMode": "fill",
+          "height": 1
+        },
+        "EditorAppDataAssetsList": {}
+      }
+    },
+    {
+      "id": 93,
+      "name": "assetsDetails",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 91
+        },
+        "UiLayout": {
+          "direction": "column",
+          "paddingRight": 1
+        },
+        "UiSize": {
+          "widthMode": "fill",
+          "width": 1,
+          "heightMode": "fill",
+          "height": 1
+        },
+        "UiScroll": {
+          "verticalScrollEnabled": true
+        },
+        "EditorAppDataAssetsDetails": {}
+      }
+    },
+    {
+      "id": 124,
+      "name": "gameViewFrame",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 7
+        },
+        "UiLayout": {
+          "direction": "column",
+          "justify": "center",
+          "align": "center"
+        },
+        "UiSize": {
+          "widthMode": "fill",
+          "width": 1,
+          "heightMode": "fill",
+          "height": 1
+        }
       }
     },
     {
@@ -675,7 +1986,7 @@
       "enabled": true,
       "components": {
         "Parent": {
-          "entity": 7
+          "entity": 124
         },
         "UiSize": {
           "widthMode": "fill",
@@ -691,6 +2002,71 @@
         "UiFocusable": {},
         "UiFocusScope": {},
         "EditorAppGameView": {}
+      }
+    },
+    {
+      "id": 94,
+      "name": "hierarchyHeading",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 5
+        },
+        "UiLayout": {
+          "direction": "row",
+          "gap": 1,
+          "align": "center",
+          "paddingLeft": 1,
+          "paddingRight": 1
+        },
+        "UiSize": {
+          "widthMode": "fill",
+          "width": 1
+        },
+        "EditorAppLookOnly": {
+          "look": "window"
+        },
+        "EditorAppLookSpacing": {
+          "spacing": "panelHeader"
+        }
+      }
+    },
+    {
+      "id": 95,
+      "name": "hierarchyHeadingCount",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 94
+        },
+        "UiText": {
+          "text": ""
+        },
+        "UiSize": {
+          "widthMode": "fill",
+          "width": 1
+        },
+        "EditorAppHierarchyCount": {},
+        "EditorAppLookRole": {
+          "role": "heading"
+        }
+      }
+    },
+    {
+      "id": 96,
+      "name": "hierarchyHeadingCreate",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 94
+        },
+        "UiButton": {
+          "border": "none"
+        },
+        "UiText": {
+          "text": "+"
+        },
+        "EditorAppHierarchyCreate": {}
       }
     },
     {
@@ -711,6 +2087,9 @@
         "UiSize": {
           "widthMode": "fill",
           "width": 1
+        },
+        "EditorAppLookSpacing": {
+          "spacing": "searchRow"
         }
       }
     },
@@ -728,7 +2107,10 @@
         "UiText": {
           "text": "+"
         },
-        "EditorAppHierarchyCreate": {}
+        "EditorAppHierarchyCreate": {},
+        "EditorAppLookOnly": {
+          "look": "cells"
+        }
       }
     },
     {
@@ -747,7 +2129,11 @@
           "width": 1,
           "minWidth": 8
         },
-        "EditorAppHierarchySearch": {}
+        "EditorAppHierarchySearch": {},
+        "UiBox": {},
+        "EditorAppLookRole": {
+          "role": "field"
+        }
       }
     },
     {
@@ -761,7 +2147,13 @@
         "UiText": {
           "text": ""
         },
-        "EditorAppHierarchyCount": {}
+        "EditorAppHierarchyCount": {},
+        "EditorAppLookRole": {
+          "role": "heading"
+        },
+        "EditorAppLookOnly": {
+          "look": "cells"
+        }
       }
     },
     {
@@ -790,10 +2182,735 @@
         },
         "UiDropTarget": {
           "accepts": [
-            "editorEntities"
+            "editorEntities",
+            "editorAsset"
           ]
         },
-        "EditorAppHierarchy": {}
+        "EditorAppHierarchy": {},
+        "EditorAppLookSpacing": {
+          "spacing": "hierarchyTree"
+        }
+      }
+    },
+    {
+      "id": 122,
+      "name": "inspectorEntityParts",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 14
+        },
+        "UiLayout": {
+          "direction": "column"
+        },
+        "UiSize": {
+          "widthMode": "fill",
+          "width": 1,
+          "heightMode": "fill",
+          "height": 1
+        },
+        "EditorAppInspectorEntityParts": {}
+      }
+    },
+    {
+      "id": 38,
+      "name": "inspectorHeader",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 122
+        },
+        "UiLayout": {
+          "direction": "row",
+          "gap": 1,
+          "align": "center",
+          "paddingLeft": 1,
+          "paddingRight": 1
+        },
+        "UiSize": {
+          "widthMode": "fill",
+          "width": 1
+        },
+        "EditorAppInspectorHeader": {},
+        "EditorAppLookSpacing": {
+          "spacing": "entityHeader"
+        }
+      }
+    },
+    {
+      "id": 39,
+      "name": "inspectorEnabled",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 38
+        },
+        "UiToggle": {},
+        "UiButton": {
+          "border": "none",
+          "paddingX": 0
+        },
+        "UiText": {
+          "text": ""
+        },
+        "EditorAppInspectorEnabled": {}
+      }
+    },
+    {
+      "id": 40,
+      "name": "inspectorName",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 38
+        },
+        "UiTextField": {
+          "placeholder": ""
+        },
+        "UiSize": {
+          "widthMode": "fill",
+          "width": 1,
+          "minWidth": 8
+        },
+        "EditorAppInspectorName": {},
+        "UiBox": {},
+        "EditorAppLookRole": {
+          "role": "field"
+        }
+      }
+    },
+    {
+      "id": 41,
+      "name": "inspectorHandle",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 38
+        },
+        "UiText": {
+          "text": ""
+        },
+        "EditorAppInspectorHandle": {},
+        "EditorAppLookRole": {
+          "role": "note"
+        }
+      }
+    },
+    {
+      "id": 42,
+      "name": "inspectorPlaceholder",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 122
+        },
+        "UiText": {
+          "text": "Select an entity in the Hierarchy or the Scene view.",
+          "wrap": "word"
+        },
+        "UiLayout": {
+          "paddingLeft": 1,
+          "paddingRight": 1
+        },
+        "EditorAppInspectorPlaceholder": {},
+        "EditorAppLookRole": {
+          "role": "note"
+        }
+      }
+    },
+    {
+      "id": 43,
+      "name": "inspectorComponents",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 122
+        },
+        "UiLayout": {
+          "direction": "column",
+          "paddingLeft": 1,
+          "paddingRight": 1
+        },
+        "UiSize": {
+          "widthMode": "fill",
+          "width": 1,
+          "heightMode": "fill",
+          "height": 1
+        },
+        "UiScroll": {
+          "verticalScrollEnabled": true
+        },
+        "EditorAppInspector": {},
+        "EditorAppLookSpacing": {
+          "spacing": "inspectorBody"
+        }
+      }
+    },
+    {
+      "id": 114,
+      "name": "inspectorAddComponentRow",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 122
+        },
+        "UiLayout": {
+          "direction": "row"
+        },
+        "UiSize": {
+          "widthMode": "fill",
+          "width": 1
+        },
+        "EditorAppLookSpacing": {
+          "spacing": "addComponentRow"
+        }
+      }
+    },
+    {
+      "id": 44,
+      "name": "inspectorAddComponent",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 114
+        },
+        "UiPicker": {
+          "placeholder": "Search components"
+        },
+        "UiButton": {
+          "border": "none",
+          "paddingX": 1
+        },
+        "UiText": {
+          "text": "Add Component",
+          "alignX": "center"
+        },
+        "EditorAppInspectorAddComponent": {},
+        "EditorAppLookRole": {
+          "role": "raisedButton"
+        },
+        "UiSize": {},
+        "EditorAppLookSpacing": {
+          "spacing": "addComponentButton"
+        }
+      }
+    },
+    {
+      "id": 45,
+      "name": "projectHeader",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 8
+        },
+        "UiLayout": {
+          "direction": "row",
+          "gap": 1,
+          "align": "center",
+          "paddingLeft": 1,
+          "paddingRight": 1
+        },
+        "UiSize": {
+          "widthMode": "fill",
+          "width": 1
+        },
+        "EditorAppLookSpacing": {
+          "spacing": "panelToolbar"
+        }
+      }
+    },
+    {
+      "id": 46,
+      "name": "projectPath",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 45
+        },
+        "UiText": {
+          "text": "",
+          "overflow": "ellipsis"
+        },
+        "UiSize": {
+          "widthMode": "fill",
+          "width": 1,
+          "minWidth": 8
+        },
+        "EditorAppProjectPath": {}
+      }
+    },
+    {
+      "id": 47,
+      "name": "projectSearch",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 45
+        },
+        "UiTextField": {
+          "placeholder": "Search (t:image, t:scene)"
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 26
+        },
+        "EditorAppProjectSearch": {},
+        "UiBox": {},
+        "EditorAppLookRole": {
+          "role": "field"
+        }
+      }
+    },
+    {
+      "id": 48,
+      "name": "projectNewFolder",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 45
+        },
+        "UiButton": {
+          "border": "none"
+        },
+        "UiText": {
+          "text": "New Folder"
+        },
+        "EditorAppProjectCommand": {
+          "command": "assets.createFolder"
+        }
+      }
+    },
+    {
+      "id": 49,
+      "name": "projectNewScene",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 45
+        },
+        "UiButton": {
+          "border": "none"
+        },
+        "UiText": {
+          "text": "New Scene"
+        },
+        "EditorAppProjectCommand": {
+          "command": "assets.createScene"
+        }
+      }
+    },
+    {
+      "id": 50,
+      "name": "projectRefresh",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 45
+        },
+        "UiButton": {
+          "border": "none"
+        },
+        "UiText": {
+          "text": "Refresh"
+        },
+        "EditorAppProjectCommand": {
+          "command": "assets.refresh"
+        }
+      }
+    },
+    {
+      "id": 51,
+      "name": "projectBody",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 8
+        },
+        "UiLayout": {
+          "direction": "row",
+          "gap": 1
+        },
+        "UiSize": {
+          "widthMode": "fill",
+          "width": 1,
+          "heightMode": "fill",
+          "height": 1
+        },
+        "EditorAppLookSpacing": {
+          "spacing": "projectBody"
+        }
+      }
+    },
+    {
+      "id": 52,
+      "name": "projectFolders",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 51
+        },
+        "UiTreeView": {
+          "startCollapsed": true
+        },
+        "UiList": {
+          "selection": "single"
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 22,
+          "heightMode": "fill",
+          "height": 1
+        },
+        "UiDropTarget": {
+          "accepts": [
+            "editorAsset",
+            "editorEntities"
+          ],
+          "zones": "onto"
+        },
+        "EditorAppProjectFolders": {},
+        "EditorAppLookSpacing": {
+          "spacing": "folderTree"
+        }
+      }
+    },
+    {
+      "id": 53,
+      "name": "projectItemsColumn",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 51
+        },
+        "UiLayout": {
+          "direction": "column"
+        },
+        "UiSize": {
+          "widthMode": "fill",
+          "width": 1,
+          "heightMode": "fill",
+          "height": 1
+        }
+      }
+    },
+    {
+      "id": 54,
+      "name": "projectEmpty",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 53
+        },
+        "UiText": {
+          "text": ""
+        },
+        "EditorAppProjectEmpty": {},
+        "EditorAppLookRole": {
+          "role": "note"
+        }
+      }
+    },
+    {
+      "id": 55,
+      "name": "projectItems",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 53
+        },
+        "UiGrid": {
+          "cellWidth": 12
+        },
+        "UiList": {
+          "rowHeight": 5,
+          "rowPrefab": {
+            "path": "prefabs/projectItem.prefab.json"
+          },
+          "selection": "multi",
+          "selectedRowBackground": "#17324f",
+          "focusedSelectedRowBackground": "#1f4a75"
+        },
+        "UiSize": {
+          "widthMode": "fill",
+          "width": 1,
+          "heightMode": "fill",
+          "height": 1
+        },
+        "UiDraggable": {
+          "kind": "editorAsset"
+        },
+        "UiDropTarget": {
+          "accepts": [
+            "editorAsset",
+            "editorEntities"
+          ],
+          "zones": "onto"
+        },
+        "EditorAppProjectItems": {},
+        "EditorAppLookSpacing": {
+          "spacing": "projectGrid"
+        }
+      }
+    },
+    {
+      "id": 73,
+      "name": "commandPalette",
+      "enabled": true,
+      "components": {
+        "UiOffset": {
+          "anchorX": 0.5,
+          "anchorY": 0,
+          "y": 2
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 64,
+          "heightMode": "fixed",
+          "height": 0
+        },
+        "UiPicker": {
+          "items": [],
+          "placeholder": "Type a command",
+          "chosen": -1
+        },
+        "EditorAppCommandPalette": {}
+      }
+    },
+    {
+      "id": 75,
+      "name": "sceneChooser",
+      "enabled": true,
+      "components": {
+        "UiOffset": {
+          "anchorX": 0.5,
+          "anchorY": 0,
+          "y": 2
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 64,
+          "heightMode": "fixed",
+          "height": 0
+        },
+        "UiPicker": {
+          "items": [],
+          "placeholder": "Search scenes and prefabs",
+          "chosen": -1
+        },
+        "EditorAppSceneChooser": {}
+      }
+    },
+    {
+      "id": 115,
+      "name": "networkEmpty",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 13
+        },
+        "UiText": {
+          "text": "",
+          "wrap": "word"
+        },
+        "UiLayout": {
+          "paddingLeft": 1,
+          "paddingRight": 1
+        },
+        "EditorAppNetworkEmpty": {},
+        "EditorAppLookRole": {
+          "role": "note"
+        }
+      }
+    },
+    {
+      "id": 116,
+      "name": "networkSessions",
+      "enabled": false,
+      "components": {
+        "Parent": {
+          "entity": 13
+        },
+        "UiLayout": {
+          "direction": "column",
+          "paddingLeft": 1,
+          "paddingRight": 1
+        },
+        "UiSize": {
+          "widthMode": "fill",
+          "width": 1,
+          "heightMode": "fill",
+          "height": 1
+        },
+        "UiScroll": {
+          "verticalScrollEnabled": true
+        },
+        "EditorAppNetworkSessions": {}
+      }
+    },
+    {
+      "id": 125,
+      "name": "networkChatInput",
+      "enabled": false,
+      "components": {
+        "Parent": {
+          "entity": 13
+        },
+        "UiTextField": {},
+        "UiSize": {
+          "widthMode": "fill",
+          "width": 1,
+          "minWidth": 8
+        },
+        "EditorAppNetworkChatInput": {},
+        "UiBox": {},
+        "EditorAppLookRole": {
+          "role": "field"
+        }
+      }
+    },
+    {
+      "id": 117,
+      "name": "systemsPlaceholder",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 36
+        },
+        "UiText": {
+          "text": "",
+          "wrap": "word"
+        },
+        "UiLayout": {
+          "paddingLeft": 1,
+          "paddingRight": 1
+        },
+        "EditorAppSystemsPlaceholder": {},
+        "EditorAppLookRole": {
+          "role": "note"
+        }
+      }
+    },
+    {
+      "id": 118,
+      "name": "systemsTree",
+      "enabled": false,
+      "components": {
+        "Parent": {
+          "entity": 36
+        },
+        "UiTreeView": {},
+        "UiList": {
+          "rowPrefab": {
+            "path": "prefabs/systemRow.prefab.json"
+          },
+          "selection": "single"
+        },
+        "UiSize": {
+          "widthMode": "fill",
+          "width": 1,
+          "heightMode": "fill",
+          "height": 1
+        },
+        "EditorAppSystemTree": {},
+        "EditorAppLookSpacing": {
+          "spacing": "hierarchyTree"
+        }
+      }
+    },
+    {
+      "id": 119,
+      "name": "entitySystemsPlaceholder",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 37
+        },
+        "UiText": {
+          "text": "",
+          "wrap": "word"
+        },
+        "UiLayout": {
+          "paddingLeft": 1,
+          "paddingRight": 1
+        },
+        "EditorAppEntitySystemsPlaceholder": {},
+        "EditorAppLookRole": {
+          "role": "note"
+        }
+      }
+    },
+    {
+      "id": 120,
+      "name": "entitySystemsHeading",
+      "enabled": false,
+      "components": {
+        "Parent": {
+          "entity": 37
+        },
+        "UiText": {
+          "text": "",
+          "overflow": "ellipsis"
+        },
+        "UiLayout": {
+          "paddingLeft": 1,
+          "paddingRight": 1
+        },
+        "UiSize": {
+          "widthMode": "fill",
+          "width": 1
+        },
+        "EditorAppEntitySystemsHeading": {},
+        "EditorAppLookRole": {
+          "role": "note"
+        }
+      }
+    },
+    {
+      "id": 121,
+      "name": "entitySystemsList",
+      "enabled": false,
+      "components": {
+        "Parent": {
+          "entity": 37
+        },
+        "UiLayout": {
+          "direction": "column"
+        },
+        "UiSize": {
+          "widthMode": "fill",
+          "width": 1,
+          "heightMode": "fill",
+          "height": 1
+        },
+        "UiScroll": {
+          "verticalScrollEnabled": true
+        },
+        "EditorAppEntitySystems": {}
+      }
+    },
+    {
+      "id": 123,
+      "name": "systemInspector",
+      "enabled": false,
+      "components": {
+        "Parent": {
+          "entity": 14
+        },
+        "UiLayout": {
+          "direction": "column",
+          "paddingLeft": 1,
+          "paddingRight": 1
+        },
+        "UiSize": {
+          "widthMode": "fill",
+          "width": 1,
+          "heightMode": "fill",
+          "height": 1
+        },
+        "UiScroll": {
+          "verticalScrollEnabled": true
+        },
+        "EditorAppSystemInspector": {}
       }
     }
   ],

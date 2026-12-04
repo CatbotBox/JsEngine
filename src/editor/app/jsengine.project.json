@@ -4,8 +4,19 @@
   "schemas": {
     "exclude": [
       "EditorAppConsolePanel",
+      "EditorAppDataAssetsPanel",
+      "EditorAppEntitySystemsPanel",
+      "EditorAppFieldForms",
       "EditorAppHierarchyPanel",
-      "EditorAppProject"
+      "EditorAppHistoryPanel",
+      "EditorAppInspectorPanel",
+      "EditorAppNetworkPanel",
+      "EditorAppProject",
+      "EditorAppProjectPanel",
+      "EditorAppSettingsPanel",
+      "EditorAppSystemInspectorPanel",
+      "EditorAppSystemsPanel",
+      "EditorAppUiDensity"
     ]
   }
 }

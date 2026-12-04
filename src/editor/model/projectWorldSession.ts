@@ -1,70 +1,135 @@
 import type {InputEvent} from "../../engine/input/inputEvent";
 import type {RenderBackendKind} from "../../engine/rendering/renderBackend";
 import type {EditorEvent, EditorRequest, EditorResultOf} from "../editorProtocol";
-import {sameGameTarget} from "../project/editorSettings";
-import type {GameTarget, SimulatedTarget} from "../project/editorSettings";
+import {EDITOR_SETTINGS_FILE, sameGameTarget} from "../project/editorSettings";
+import type {GameTarget} from "../project/editorSettings";
 import type {HttpFetch} from "../project/httpFetch";
-import {isBuildFailedEvent, isRebuiltEvent, PROJECT_EVENT_BUILD_FAILED, PROJECT_EVENT_REBUILT} from "../project/projectServerApi";
+import {isBuildFailedEvent, isBuildSuccess, isRebuiltEvent, PROJECT_EVENT_BUILD_FAILED, PROJECT_EVENT_REBUILT} from "../project/projectServerApi";
+import type {BuildProjectResult} from "../project/projectServerApi";
+import {CachedNetworkPlaySettings, serverNetworkPlaySettings} from "../project/networkPlaySettings";
+import type {NetworkPlaySettingsStore} from "../project/networkPlaySettings";
 import type {StreamingFetch} from "../project/serverEvents";
 import {editorSessionOf} from "./editorSession";
-import type {EditorEventSource, EditorNoticeLevel, EditorSession, EntityRemap} from "./editorSession";
+import type {EditorEventSource, EditorNoticeLevel, EditorPlaySessions, EditorSession, EntityRemap} from "./editorSession";
 import {errorText} from "./errorText";
+import {gameTargetLabelText, switchedTargetSummary} from "./gameTargetNames";
 import {RELOAD_FAILED_SUMMARY, RELOADING_SUMMARY, reloadIntoSession, reloadNotices} from "./hotReload";
 import {PROJECT_WORLD_NOT_RUNNING} from "./projectPlayWorld";
 import type {ProjectPlayWorld, ProjectWorldChange} from "./projectPlayWorld";
 import {openProjectWorld} from "./projectWorldOpening";
 import type {OpenedProjectWorld} from "./projectWorldOpening";
 import {ProjectWorldFrames} from "./projectWorldFrames";
+import type {ProjectClientViews} from "./projectClientViews";
+import {ProjectNetworkPlay} from "./projectNetworkPlay";
+import type {ProjectClientWorldEvents} from "./projectNetworkPlay";
+import {ProjectSceneViews} from "./projectSceneViews";
+import type {ProjectServerServices} from "./projectServerServices";
 import type {ProjectWorldFrame} from "./projectWorldFrames";
 import type {ProjectWorldCanvasFactory} from "./projectWorldMessages";
+import {projectWorldTarget, projectWorldTargetChoice, projectWorldTargetProblem} from "./projectWorldTargets";
 import {ProjectWorldWorker} from "./projectWorldWorker";
+import type {ProjectWorldNetworkJoin} from "./projectWorldWorker";
+import type {ProjectWorldTextInput} from "./projectWorldTextInput";
 import type {BundleStackMapper} from "./stackMapper";
 import type {ProjectWorkerFactory} from "./projectWorker";
+import {collaborationOf, globalWebSocketOrNone} from "./collabConnector";
+import type {CollabWebSocketConstructor} from "../project/collabChannels";
+import type {WorkspaceCollaborationFactory} from "./workspaceCollaboration";
 
 export interface ProjectWorldHost {
     readonly fetch: HttpFetch & StreamingFetch;
     readonly spawnWorker: ProjectWorkerFactory;
     readonly createCanvas: ProjectWorldCanvasFactory;
+    readonly stackMapper?: BundleStackMapper;
+    readonly serverOrigin?: string;
+    readonly authorizeUrl?: (url: string) => string;
+    readonly webSocketOrNone?: CollabWebSocketConstructor;
 }
 
 export interface ProjectWorldSessionOptions extends ProjectWorldHost {
     readonly projectPath: string;
     readonly backend: RenderBackendKind;
     readonly report: (level: EditorNoticeLevel, text: string) => void;
+    readonly launchQuery?: string;
     readonly onEvent?: (event: EditorEvent) => void;
     readonly onWorldChanged?: (change: ProjectWorldChange, remap: EntityRemap) => void;
-    readonly stackMapper?: BundleStackMapper;
+}
+
+interface BuiltWorld {
+    readonly workerUrl: string;
+    readonly gameTarget: GameTarget;
+}
+
+interface WorldWorkerStart {
+    readonly workerUrl: string;
+    readonly frames: ProjectWorldFrames;
+    readonly events: ProjectClientWorldEvents;
+    readonly network?: ProjectWorldNetworkJoin;
 }
 
 const LINE_BREAK = "\n";
-const PROJECT_WORLD_SIMULATED_TARGET: SimulatedTarget = "web";
 const NO_REMAP: EntityRemap = new Map();
-
-export function projectWorldTarget(backend: RenderBackendKind): GameTarget {
-    return {target: PROJECT_WORLD_SIMULATED_TARGET, backend};
-}
 
 function nothingToStop(): void {
 }
 
 export class ProjectWorldSession implements ProjectPlayWorld {
     public readonly frames: ProjectWorldFrames;
-    private readonly gameTarget: GameTarget;
+    public readonly sceneViews: ProjectSceneViews;
+    private readonly networkPlay: ProjectNetworkPlay;
+    private wantedTarget: GameTarget;
+    private shownTarget: GameTarget;
     private project: OpenedProjectWorld | undefined;
     private current: ProjectWorldWorker | undefined;
     private stopFollowingEvents: () => void = nothingToStop;
     private starting = false;
     private reloading = false;
-    private queuedWorkerUrl: string | undefined;
+    private queued: BuiltWorld | undefined;
     private disposed = false;
+    private collaboration: WorkspaceCollaborationFactory | undefined;
 
     public constructor(private readonly options: ProjectWorldSessionOptions) {
         this.frames = new ProjectWorldFrames(options.backend);
-        this.gameTarget = projectWorldTarget(options.backend);
+        this.sceneViews = new ProjectSceneViews(options.backend, () => this.project?.name ?? options.projectPath, (level, text) => this.report(level, text));
+        this.wantedTarget = this.shownTarget = projectWorldTarget(options.backend);
+        this.networkPlay = new ProjectNetworkPlay({
+            backend: options.backend,
+            server: () => this.current,
+            startClient: (network, frames, events) => this.startClientWorld({network, frames, events}),
+            notice: (level, text) => this.report(level, text),
+        });
     }
 
     public get running(): boolean {
         return this.current !== undefined;
+    }
+
+    public get playSessions(): EditorPlaySessions {
+        return this.networkPlay.sessions;
+    }
+
+    public get clientViews(): ProjectClientViews {
+        return this.networkPlay.views;
+    }
+
+    public get networkPlaySettings(): NetworkPlaySettingsStore | undefined {
+        return this.networkPlay.settings;
+    }
+
+    public whenClientsStarted(): Promise<void> {
+        return this.networkPlay.sessions.whenClientsStarted();
+    }
+
+    public get gameTarget(): GameTarget {
+        return this.shownTarget;
+    }
+
+    public get textInput(): ProjectWorldTextInput | undefined {
+        return this.current?.textInput;
+    }
+
+    public get services(): ProjectServerServices | undefined {
+        return this.project?.services;
     }
 
     public request<R extends EditorRequest>(request: R): Promise<EditorResultOf<R>> {
@@ -80,30 +145,63 @@ export class ProjectWorldSession implements ProjectPlayWorld {
         const current = this.current, project = this.project;
         if (current === undefined || project === undefined) return undefined;
         const editorProject = {name: project.name, startScene: project.startScene};
-        return editorSessionOf({client: current.client, events}, {files: project.files, project: editorProject, stackMapper: this.options.stackMapper});
+        const extras = {sceneFrames: this.sceneViews.frameInfo, playSessions: this.networkPlay.sessions, collaboration: this.collaboration, role: project.role};
+        return editorSessionOf({client: current.client, events}, {files: project.files, project: editorProject, stackMapper: this.options.stackMapper}, extras);
     }
 
-    public async open(): Promise<void> {
-        const project = await openProjectWorld(this.options.fetch, this.options.projectPath, this.gameTarget, (level, text) => this.report(level, text));
-        if (project === undefined || this.disposed) return;
+    public async open(): Promise<boolean> {
+        const project = await openProjectWorld(this.options.fetch, this.options.projectPath, projectWorldTargetChoice(this.options.backend), (level, text) => this.report(level, text));
+        if (project === undefined || this.disposed) return false;
+        const targetProblem = projectWorldTargetProblem(this.options.backend, project.gameTarget);
+        if (targetProblem !== undefined) {
+            project.events.close();
+            this.report("error", `${project.name} is built for ${gameTargetLabelText(project.gameTarget)} and this editor cannot rebuild it: ${targetProblem}`);
+            return false;
+        }
         this.project = project;
+        this.networkPlay.useSettings(new CachedNetworkPlaySettings(serverNetworkPlaySettings(project.services)));
+        const {fetch, serverOrigin, authorizeUrl} = this.options;
+        const webSocketOrNone = this.options.webSocketOrNone ?? globalWebSocketOrNone();
+        this.collaboration = collaborationOf({projectId: project.id, fetch, serverOriginOrNone: serverOrigin, authorizeUrl, webSocketOrNone, presenceOrNone: project.events});
+        this.wantedTarget = this.shownTarget = project.gameTarget;
         project.events.on(PROJECT_EVENT_REBUILT, data => {
-            if (isRebuiltEvent(data) && sameGameTarget(data.gameTarget, this.gameTarget)) this.rebuilt(data.workerUrl);
+            if (isRebuiltEvent(data) && sameGameTarget(data.gameTarget, this.wantedTarget)) this.rebuilt(data);
         });
         project.events.on(PROJECT_EVENT_BUILD_FAILED, data => {
             if (isBuildFailedEvent(data)) this.report("error", `The game code did not build:${LINE_BREAK}${data.errors.join(LINE_BREAK)}`);
         });
-        await this.startWorld(project, project.workerUrl);
+        await this.startWorld(project, {workerUrl: project.workerUrl, gameTarget: project.gameTarget});
+        return !this.disposed;
+    }
+
+    public async switchTarget(gameTarget: GameTarget): Promise<void> {
+        const project = this.project;
+        if (project === undefined || this.disposed || sameGameTarget(gameTarget, this.wantedTarget)) return;
+        const problem = projectWorldTargetProblem(this.options.backend, gameTarget);
+        if (problem !== undefined) {
+            this.report("error", problem);
+            return;
+        }
+        this.wantedTarget = gameTarget;
+        const label = gameTargetLabelText(gameTarget);
+        await project.services.updateEditorSettings({gameTarget}).catch(error => this.report("warn", `Could not remember the target in ${EDITOR_SETTINGS_FILE}: ${errorText(error)}`));
+        this.report("info", `Building the game code for ${label}...`);
+        const built = await project.build(gameTarget).catch((error): BuildProjectResult => ({errors: [errorText(error)]}));
+        if (this.disposed || !sameGameTarget(gameTarget, this.wantedTarget)) return;
+        if (isBuildSuccess(built)) this.rebuilt(built);
+        else this.report("error", `The game code did not build for ${label}:${LINE_BREAK}${built.errors.join(LINE_BREAK)}`);
     }
 
     public dispose(): void {
         if (this.disposed) return;
         this.disposed = true;
-        this.queuedWorkerUrl = undefined;
+        this.queued = undefined;
+        this.networkPlay.dispose();
         this.project?.events.close();
         this.follow(undefined);
         this.current?.dispose();
         this.current = undefined;
+        this.sceneViews.dispose();
         this.frames.clear();
     }
 
@@ -113,28 +211,56 @@ export class ProjectWorldSession implements ProjectPlayWorld {
 
     private makeCurrent(world: ProjectWorldWorker | undefined, change: ProjectWorldChange, remap: EntityRemap = NO_REMAP): void {
         this.current = world;
+        if (world === undefined) this.networkPlay.sessions.stopped();
         this.follow(world);
+        this.sceneViews.attach(world?.sceneViewPort);
         this.options.onWorldChanged?.(change, remap);
+    }
+
+    private showTarget(gameTarget: GameTarget): void {
+        if (sameGameTarget(gameTarget, this.shownTarget)) return;
+        this.shownTarget = gameTarget;
+        this.report("info", switchedTargetSummary(gameTarget));
     }
 
     private follow(world: ProjectWorldWorker | undefined): void {
         this.stopFollowingEvents();
         const onEvent = this.options.onEvent;
-        this.stopFollowingEvents = world === undefined || onEvent === undefined ? nothingToStop : world.events.onEvent(onEvent);
+        this.stopFollowingEvents = world === undefined ? nothingToStop : world.events.onEvent(event => {
+            this.networkPlay.serverEvent(event);
+            onEvent?.(event);
+        });
+    }
+
+    private startWorldWorker(project: OpenedProjectWorld, start: WorldWorkerStart): Promise<ProjectWorldWorker> {
+        const {fetch, spawnWorker, createCanvas, launchQuery} = this.options;
+        return ProjectWorldWorker.start({
+            workerUrl: start.workerUrl,
+            launchQuery,
+            files: project.files,
+            fetch,
+            frames: start.frames,
+            spawnWorker,
+            createCanvas,
+            ...(start.network === undefined ? {} : {network: start.network}),
+            onFrame: start.events.frame,
+            onFailed: start.events.failed,
+        });
     }
 
     private spawnWorld(project: OpenedProjectWorld, workerUrl: string): Promise<ProjectWorldWorker> {
-        const {spawnWorker, createCanvas, stackMapper} = this.options;
-        stackMapper?.addBundle(workerUrl);
-        return ProjectWorldWorker.start({
+        this.options.stackMapper?.addBundle(workerUrl);
+        return this.startWorldWorker(project, {
             workerUrl,
-            files: project.files,
             frames: this.frames,
-            spawnWorker,
-            createCanvas,
-            onFrame: (world, frame) => this.frameFrom(world, frame),
-            onFailed: (world, text) => this.worldFailed(project, world, text),
+            events: {frame: (world, frame) => this.frameFrom(world, frame), failed: (world, text) => this.worldFailed(project, world, text)},
         });
+    }
+
+    private startClientWorld(start: Omit<WorldWorkerStart, "workerUrl">): Promise<ProjectWorldWorker> {
+        const project = this.project, server = this.current;
+        if (this.disposed || project === undefined || server === undefined) return Promise.reject(new Error(PROJECT_WORLD_NOT_RUNNING));
+        return this.startWorldWorker(project, {...start, workerUrl: server.workerUrl});
     }
 
     private frameFrom(world: ProjectWorldWorker, frame: ProjectWorldFrame): void {
@@ -149,15 +275,16 @@ export class ProjectWorldSession implements ProjectPlayWorld {
         world.dispose();
     }
 
-    private async startWorld(project: OpenedProjectWorld, workerUrl: string): Promise<void> {
+    private async startWorld(project: OpenedProjectWorld, built: BuiltWorld): Promise<void> {
         this.starting = true;
         this.report("info", `Starting ${project.name}...`);
         try {
-            const world = await this.spawnWorld(project, workerUrl);
+            const world = await this.spawnWorld(project, built.workerUrl);
             if (this.disposed) {
                 world.dispose();
                 return;
             }
+            this.showTarget(built.gameTarget);
             this.makeCurrent(world, "started");
             const {entities} = await world.client.request({op: "listEntities"});
             this.report("info", `Loaded ${project.name}: ${entities.length} entities`);
@@ -169,23 +296,25 @@ export class ProjectWorldSession implements ProjectPlayWorld {
         }
     }
 
-    private rebuilt(workerUrl: string): void {
+    private rebuilt(built: BuiltWorld): void {
         const project = this.project;
         if (this.disposed || project === undefined) return;
-        if (this.starting || this.reloading) this.queuedWorkerUrl = workerUrl;
-        else if (this.current === undefined) void this.startWorld(project, workerUrl);
-        else void this.reload(project, this.current, workerUrl);
+        if (this.starting || this.reloading) this.queued = built;
+        else if (this.current === undefined) void this.startWorld(project, built);
+        else void this.reload(project, this.current, built);
     }
 
-    private async reload(project: OpenedProjectWorld, previous: ProjectWorldWorker, workerUrl: string): Promise<void> {
+    private async reload(project: OpenedProjectWorld, previous: ProjectWorldWorker, built: BuiltWorld): Promise<void> {
         this.reloading = true;
         this.report("info", RELOADING_SUMMARY);
+        this.networkPlay.sessions.suspend();
         try {
-            const reloaded = await reloadIntoSession(previous.client, () => this.spawnWorld(project, workerUrl));
+            const reloaded = await reloadIntoSession(previous.client, () => this.spawnWorld(project, built.workerUrl));
             if (this.disposed) {
                 reloaded.session.dispose();
                 return;
             }
+            this.showTarget(built.gameTarget);
             this.makeCurrent(reloaded.session, "reloaded", reloaded.remap);
             previous.dispose();
             for (const notice of reloadNotices(reloaded.imported.report, reloaded.imported.entities.length)) this.report(notice.level, notice.text);
@@ -193,14 +322,15 @@ export class ProjectWorldSession implements ProjectPlayWorld {
             this.report("error", `${RELOAD_FAILED_SUMMARY}, the previous game code keeps running: ${errorText(error)}`);
         } finally {
             this.reloading = false;
+            if (!this.disposed) void this.networkPlay.sessions.resume();
             this.runQueuedReload();
         }
     }
 
     private runQueuedReload(): void {
-        const queued = this.queuedWorkerUrl;
+        const queued = this.queued;
         if (queued === undefined) return;
-        this.queuedWorkerUrl = undefined;
+        this.queued = undefined;
         this.rebuilt(queued);
     }
 }

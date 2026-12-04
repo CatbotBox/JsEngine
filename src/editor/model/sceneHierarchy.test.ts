@@ -20,7 +20,7 @@ const GAME_SCENE_ID = 9;
 const WORLD = {scenes: [{id: GAME_SCENE_ID, path: "scenes/game.scene.json"}], activeSceneId: MAIN_ID};
 
 function summary(entity: number, name: string, parent: number | null, sceneId: number, siblingIndex = 0): EditorEntitySummary {
-    return {entity: entity as Entity, name, enabled: true, parent: parent as Entity | null, siblingIndex, prefabSourcePath: null, componentTypeNames: [], sceneId};
+    return {entity: entity as Entity, recordId: null, name, enabled: true, parent: parent as Entity | null, siblingIndex, prefabSourcePath: null, componentTypeNames: [], sceneId};
 }
 
 function entries(): SceneEntry[] {

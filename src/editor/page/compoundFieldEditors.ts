@@ -3,6 +3,7 @@ import type {EditorFieldDescription, EditorFieldValue, ListFieldDescription, Str
 import {
     canMoveListItem,
     isListItemPath,
+    listCountText,
     listItemAt,
     listItemPath,
     MOVE_DOWN,
@@ -10,6 +11,7 @@ import {
     sharedListLength,
     structMemberOf,
     structMemberPath,
+    UNNAMED_STRUCT_TEXT,
     withAppendedListItem,
     withListItem,
     withMovedListItem,
@@ -18,17 +20,15 @@ import {
 } from "../model/compoundValues";
 import type {MoveDirection} from "../model/compoundValues";
 import {createButton, createElement} from "./dom";
-import {FieldEditorBase, fieldLabelElement, isNullValue, MIXED_CLASS, nestedFieldContext, showToggle, toggleControl} from "./fieldEditorBase";
+import {FieldEditorBase, fieldLabelElement, MIXED_CLASS, MIXED_VALUE_TEXT, nestedFieldContext, showToggle, toggleControl} from "./fieldEditorBase";
+import {isNullValue, NONE_FLAG_TEXT} from "../model/numberFieldFlags";
 import type {FieldEditor, FieldEditorContext, FieldEditorFactory} from "./fieldEditorBase";
 
-const DIFFERENT_LENGTHS_TEXT = "— (the lists differ in length)";
-const UNNAMED_STRUCT_TEXT = "Fields";
 const NO_MEMBERS_TEXT = "No fields";
 const MOVE_UP_TEXT = "↑";
 const MOVE_DOWN_TEXT = "↓";
 const REMOVE_TEXT = "✕";
 const ADD_TEXT = "+ Add";
-const NONE_TOGGLE_TEXT = "None";
 const NO_VALUE: SceneJsonValue = null;
 const EMPTY_STRUCT: SceneJsonValue = {};
 
@@ -37,10 +37,6 @@ interface ListRow {
     readonly editor: FieldEditor;
     readonly up: HTMLButtonElement;
     readonly down: HTMLButtonElement;
-}
-
-function itemCountText(count: number): string {
-    return count === 1 ? "1 item" : `${count} items`;
 }
 
 abstract class CompoundFieldEditor extends FieldEditorBase {
@@ -85,13 +81,9 @@ export class ListFieldEditor extends CompoundFieldEditor {
     protected render(values: readonly EditorFieldValue[]): void {
         const length = sharedListLength(values);
         this.count.classList.toggle(MIXED_CLASS, length === undefined);
-        if (length === undefined) {
-            this.count.textContent = values.length === 0 ? "" : DIFFERENT_LENGTHS_TEXT;
-            this.resize(0);
-            return;
-        }
-        this.count.textContent = itemCountText(length);
-        this.resize(length);
+        this.count.textContent = listCountText(values, MIXED_VALUE_TEXT);
+        this.resize(length ?? 0);
+        if (length === undefined) return;
         this.rows.forEach((row, index) => {
             row.editor.show(values.map(value => listItemAt(value, index)));
             row.up.disabled = !canMoveListItem(length, index, MOVE_UP);
@@ -167,7 +159,7 @@ export class StructFieldEditor extends CompoundFieldEditor {
         if (struct.fields.length === 0) body.append(createElement(document, "p", "component-empty", NO_MEMBERS_TEXT));
         this.foldout.append(summary, body);
         if (struct.nullable === true) {
-            const toggle = toggleControl(document, NONE_TOGGLE_TEXT, `${this.fieldLabel} has no value`);
+            const toggle = toggleControl(document, NONE_FLAG_TEXT, `${this.fieldLabel} has no value`);
             const presentDefault = struct.presentDefault ?? EMPTY_STRUCT;
             toggle.input.addEventListener("change", () => {
                 const value = toggle.input.checked ? NO_VALUE : presentDefault;

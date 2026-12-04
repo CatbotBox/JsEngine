@@ -1,3 +1,4 @@
+import {DEFAULT_SHARE_HOST, DEFAULT_SHARE_PORT} from "../../editor/project/projectServerApi";
 import {DEFAULT_GAME_SERVER_PORT} from "../../engine/project/projectTargets";
 import {EXIT_SUCCESS} from "../cliArguments";
 import type {CommandResult} from "./command";
@@ -26,11 +27,23 @@ export const USAGE = `jsengine <command> [options] (runs under bun)
             a desktop app of that project alone, named after the manifest's "name"
   generate  [--project <dir>] [--check | --print | --report json]
   serve     [--prod] [--no-build] [--no-coi]    dev server for the sample projects (PORT moves it from 8080)
-  edit      [--project <dir>] [--target web|window] [--backend cells|pixels|gpu] [--no-build]
+  edit      [--project <dir>] [--target web|window|terminal] [--backend cells|pixels|gpu]
+            [--no-build]                        web and window only
             [--smoke] [--screenshot <png>]      window only
             [--flows <name,...>|none]           window --smoke only: which editor UI flows drive the page (default all)
             [--device-pixel-ratio <n>]          window --smoke only: changes the device pixel ratio while running, then checks the canvas refits
             [--app]                             opens the engine-drawn editor (src/editor/app) instead; no --flows
+            [--nested-project <dir>]            --app and terminal only: the project an edited editor app opens (else its start screen)
+            [--share] [--host <addr>] [--port <n>] [--share-builds]
+                                                also serves the project to editors on other machines (default ${DEFAULT_SHARE_HOST}:${DEFAULT_SHARE_PORT})
+                                                behind one-use codes it prints: a pairing code for editors and a guest code for
+                                                read-only guests; --share-builds lets editors build and package
+            [--tls-cert <pem> --tls-key <pem>]  --share only: serves over HTTPS and WSS and prints the certificate's SHA-256
+                                                fingerprint (a certificate from mkcert or your own CA; none is generated here)
+            [--connect <url>] [--code <code>]   terminal and window: edits the project another machine shares, pairing with its code
+            [--fingerprint <sha256>]            --connect https:// only: trusts the sharing editor's self-signed certificate
+                                                with that fingerprint (browsers must trust the certificate themselves)
+            --target terminal opens the engine-drawn editor in this terminal (cells, under bun), its project server in-process
   migrate   [--project <dir>] [--check]         rewrites the project's older .scene.json, .prefab.json and .asset.json
             files at the current version and lists them; --check lists them and fails instead of writing
   link      [--project <dir>]                   points the project's package.json at this checkout's engine packages

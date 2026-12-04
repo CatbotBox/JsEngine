@@ -13,6 +13,7 @@ export interface ProjectScreenUnit {
 export interface ProjectWorldFrame {
     readonly frame: unknown;
     readonly screenUnit?: ProjectScreenUnit;
+    readonly firstShown?: () => void;
 
     release(): void;
 }
@@ -36,6 +37,7 @@ function sameSurface(a: ProjectWorldSurface, b: ProjectWorldSurface): boolean {
 export class ProjectWorldFrames implements UiWorldViewSource {
     private _shown: ProjectWorldFrame | undefined;
     private _frameNumber = NO_FRAMES;
+    private _shownOnce = false;
     private readonly _replaced: ProjectWorldFrame[] = [];
     private _surface: ProjectWorldSurface;
     private readonly _surfaceListeners = new Set<SurfaceListener>();
@@ -70,11 +72,15 @@ export class ProjectWorldFrames implements UiWorldViewSource {
 
     public frameShown(): void {
         for (const replaced of this._replaced.splice(0)) replaced.release();
+        if (this._shownOnce || this._shown === undefined) return;
+        this._shownOnce = true;
+        this._shown.firstShown?.();
     }
 
     public receive(frame: ProjectWorldFrame): void {
         if (this._shown !== undefined) this._replaced.push(this._shown);
         this._shown = frame;
+        this._shownOnce = false;
         this._frameNumber++;
     }
 
@@ -87,7 +93,7 @@ export class ProjectWorldFrames implements UiWorldViewSource {
     }
 
     public clear(): void {
-        this.frameShown();
+        for (const replaced of this._replaced.splice(0)) replaced.release();
         this._shown?.release();
         this._shown = undefined;
     }

@@ -1,31 +1,9 @@
 import type {World} from "../../engine/core";
+import type {GlyphCanvasContext, GlyphCanvasFactory} from "../../engine/rendering/text/glyphCanvas";
 import {glyphSizeKey} from "../../engine/rendering/text/glyphSource";
 import type {GlyphSource} from "../../engine/rendering/text/glyphSource";
 import {HostGlyphSource} from "../../engine/rendering/text/hostGlyphSource";
 import {HALF} from "../../engine/math/units";
-
-export interface GlyphCanvasMetrics {
-    readonly width: number;
-    readonly fontBoundingBoxAscent?: number;
-    readonly fontBoundingBoxDescent?: number;
-}
-
-export interface GlyphCanvasImage {
-    readonly data: ArrayLike<number>;
-}
-
-export interface GlyphCanvasContext {
-    font: string;
-    fillStyle: unknown;
-    textAlign: string;
-    textBaseline: string;
-    measureText(text: string): GlyphCanvasMetrics;
-    clearRect(x: number, y: number, width: number, height: number): void;
-    fillText(text: string, x: number, y: number): void;
-    getImageData(x: number, y: number, width: number, height: number): GlyphCanvasImage;
-}
-
-export type GlyphCanvasFactory = (widthPx: number, heightPx: number) => GlyphCanvasContext;
 
 export interface GlyphCanvasContextOptions {
     readonly willReadFrequently: boolean;
@@ -138,17 +116,17 @@ export class CanvasGlyphSource implements GlyphSource {
     }
 }
 
-export function canvasGlyphSourceIn(scope: GlyphCanvasScope): CanvasGlyphSource | undefined {
+export function glyphCanvasFactoryIn(scope: GlyphCanvasScope): GlyphCanvasFactory | undefined {
     const Canvas = scope.OffscreenCanvas;
     if (Canvas === undefined || new Canvas(PROBE_CANVAS_SIZE_PX, PROBE_CANVAS_SIZE_PX).getContext("2d") === null) return undefined;
-    return new CanvasGlyphSource((widthPx, heightPx) => {
+    return (widthPx, heightPx) => {
         const context = new Canvas(widthPx, heightPx).getContext("2d", CONTEXT_OPTIONS);
         if (context === null) throw new Error(`OffscreenCanvas gave no 2d context for a ${widthPx}x${heightPx} px glyph`);
         return context;
-    });
+    };
 }
 
 export function insertHostGlyphSource(world: World, scope: GlyphCanvasScope = globalThis as unknown as GlyphCanvasScope): void {
-    const source = canvasGlyphSourceIn(scope);
-    if (source !== undefined) world.resources.insert(new HostGlyphSource(source));
+    const canvas = glyphCanvasFactoryIn(scope);
+    if (canvas !== undefined) world.resources.insert(new HostGlyphSource(new CanvasGlyphSource(canvas), canvas));
 }

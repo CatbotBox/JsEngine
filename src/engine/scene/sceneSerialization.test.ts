@@ -116,6 +116,13 @@ import {UiTreeView} from "../ui/list/uiTreeView";
 import {UiDraggable} from "../ui/input/uiDraggable";
 import {UiDropTarget} from "../ui/input/uiDropTarget";
 import {UiListSpacer} from "../ui/list/uiListSpacer";
+import {UiFoldout} from "../ui/foldout/uiFoldout";
+import {UI_FOLDOUT_PART_ROLES, UiFoldoutPart} from "../ui/foldout/uiFoldoutPart";
+import {UiFoldoutState} from "../ui/foldout/uiFoldoutState";
+import {pickerItem, UiPicker} from "../ui/picker/uiPicker";
+import {UiGrid} from "../ui/grid/uiGrid";
+import {UiTextArea} from "../ui/textArea/uiTextArea";
+import {UiLines} from "../ui/lines/uiLines";
 import {encodePpm} from "../assets/image/ppm";
 import {ComponentSchemaRegistry} from "./componentSchemaRegistry";
 import {registerEngineComponentSchemas} from "./engineComponentSchemas";
@@ -127,7 +134,7 @@ import type {SceneAssetLoader} from "./sceneAssets";
 import {MESH_ASSET_TYPE_NAME} from "./fieldSchema";
 import {parseSceneDocument, SCENE_DOCUMENT_FORMAT, SCENE_DOCUMENT_VERSION} from "./sceneDocument";
 import type {SceneDocument, SceneFieldValues, SceneJsonValue} from "./sceneDocument";
-import {serializeWorld} from "./sceneSerialization";
+import {serializeEntities, serializeWorld} from "./sceneSerialization";
 import {deserializeInto} from "./sceneDeserialization";
 import {applySceneInPlace} from "./sceneInPlaceApply";
 
@@ -481,7 +488,12 @@ function buildEveryComponentWorld(world: World, platform: MemoryPlatform): Every
     const uiColorField = Object.assign(new UiColorField(), {value: 0x3366CC});
     const uiSplit = Object.assign(new UiSplit(), {axis: "column", sizes: [1, 2.5], minimums: [3, 0]});
     const uiTabs = Object.assign(new UiTabs(), {titles: ["Hierarchy", "Inspector"], active: 1, closable: true});
-    em.createEntity("menu", [uiColorField, uiVectorField, uiVectorFieldPart,uiScale, uiSortOrder, new UiBlocksGameInput(), uiLayout, uiSize, uiOffset, uiText, uiImage, new UiWorldView(), uiScroll, uiBox, uiButton, uiToggle, uiSlider, uiDropdown, uiPopup, uiModal, uiTooltip, uiHitTest, uiList, uiListRow, uiListSpacer, uiTreeView, uiDraggable, uiDropTarget, uiMenu, new UiMenuBar(), uiSplit, uiTabs, new UiDock(), uiInteractable, uiFocusable, new UiFocusScope(), uiShortcut, uiTextField, uiNumberField]);
+    const uiFoldout = Object.assign(new UiFoldout(), {open: false, label: "Lamp", trailing: root});
+    const uiFoldoutState = Object.assign(new UiFoldoutState(), {hiddenBody: [child]});
+    const uiFoldoutPart = Object.assign(new UiFoldoutPart(), {foldout: root, role: UI_FOLDOUT_PART_ROLES.title});
+    const uiPicker = Object.assign(new UiPicker(), {items: [pickerItem("Spot Light", "Lighting", "3D")], placeholder: "Find a light", chosen: 0});
+    const uiGrid = Object.assign(new UiGrid(), {cellWidth: 14});
+    em.createEntity("menu", [uiColorField, uiVectorField, uiVectorFieldPart,uiScale, uiSortOrder, new UiBlocksGameInput(), uiLayout, uiSize, uiOffset, uiText, uiImage, new UiWorldView(), new UiLines(), uiScroll, uiBox, uiButton, uiToggle, uiSlider, uiDropdown, uiPopup, uiModal, uiTooltip, uiHitTest, uiList, uiListRow, uiListSpacer, uiTreeView, uiDraggable, uiDropTarget, uiMenu, new UiMenuBar(), uiSplit, uiTabs, new UiDock(), uiFoldout, uiFoldoutState, uiFoldoutPart, uiPicker, uiGrid, uiInteractable, uiFocusable, new UiFocusScope(), uiShortcut, uiTextField, new UiTextArea(), uiNumberField]);
 
     const asleep = em.createEntity("asleep", [new LocalPosition(7, 7, 7), new Ghost(), new GhostOwner(SAVED_GHOST_OWNER), new ActionInput()]);
     em.setEnabledState(asleep, DISABLED);
@@ -880,5 +892,55 @@ describe("scene serialization", () => {
         const snapshot = serializeWorld(world, engineRegistry());
         expect(() => applySceneInPlace(world, engineRegistry(), {document: snapshot.document, entities: [world.entityManager.createEntity()]}))
             .toThrow("the snapshot lists 1 entities for 0 document entities");
+    });
+});
+
+describe("chosen record ids", () => {
+    const CHOSEN_IDS = [7, 3, 12];
+
+    function family(world: World): Entity[] {
+        const em = world.entityManager;
+        const root = em.createEntity("root", [new LocalPosition(), new LocalToWorld()]);
+        const child = em.createEntity("child", [new LocalPosition(1, 0, 0), new LocalToWorld(), new Parent(root)]);
+        const row = new UiListRow();
+        row.list = child;
+        const pointing = em.createEntity("pointing", [row]);
+        return [root, child, pointing];
+    }
+
+    test("each record takes its chosen id and every reference is written with it", () => {
+        const platform = memoryPlatform();
+        const registry = engineRegistry();
+        const world = newWorld(platform);
+        const entities = family(world);
+        const saved = serializeWorld(world, registry, {recordIdsOf: inOrder => inOrder.map(entity => CHOSEN_IDS[entities.indexOf(entity)])});
+        expect(saved.document.entities.map(record => record.id)).toEqual(CHOSEN_IDS);
+        expect(saved.document.entities[1].components.Parent).toEqual({entity: CHOSEN_IDS[0]});
+        expect(saved.document.entities[2].components.UiListRow.list).toBe(CHOSEN_IDS[1]);
+
+        const target = newWorld(platform);
+        const loaded = deserializeInto(target, registry, parseSceneDocument(JSON.stringify(saved.document)));
+        expect(target.entityManager.getComponent<Parent>(loaded.entities[1], Parent)!.entity).toBe(loaded.entities[0]);
+        expect(target.entityManager.getComponent<UiListRow>(loaded.entities[2], UiListRow)!.list).toBe(loaded.entities[1]);
+        expect(serializeWorld(target, registry, {recordIdsOf: inOrder => inOrder.map(entity => CHOSEN_IDS[loaded.entities.indexOf(entity)])}).document)
+            .toEqual(saved.document);
+    });
+
+    test("a subtree saves with the ids chosen for its own entities", () => {
+        const world = newWorld(memoryPlatform());
+        const entities = family(world);
+        const saved = serializeEntities(world, engineRegistry(), [entities[0]], {recordIdsOf: inOrder => inOrder.map(entity => CHOSEN_IDS[entities.indexOf(entity)])});
+        expect(saved.document.entities.map(record => [record.id, record.name])).toEqual([[CHOSEN_IDS[0], "root"], [CHOSEN_IDS[1], "child"]]);
+        expect(saved.document.entities[1].components.Parent).toEqual({entity: CHOSEN_IDS[0]});
+    });
+
+    test("ids that repeat, are not whole numbers above zero, or do not match the entity count are refused", () => {
+        const world = newWorld(memoryPlatform());
+        family(world);
+        const registry = engineRegistry();
+        expect(() => serializeWorld(world, registry, {recordIdsOf: () => [4, 4, 5]})).toThrow("were both given the record id 4");
+        expect(() => serializeWorld(world, registry, {recordIdsOf: () => [0, 1, 2]})).toThrow("was given the record id 0");
+        expect(() => serializeWorld(world, registry, {recordIdsOf: () => [1.5, 2, 3]})).toThrow("was given the record id 1.5");
+        expect(() => serializeWorld(world, registry, {recordIdsOf: () => [1, 2]})).toThrow("2 record ids were chosen for 3 entities");
     });
 });

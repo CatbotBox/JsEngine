@@ -104,20 +104,20 @@ describe("PageConnection (the world worker's platform)", () => {
         expect(presenter.size()).toEqual({columns: 90, rows: 25});
     });
 
-    test("a pixel page opens a pixel presenter of the init size that follows pixel resizes", async () => {
+    test("a pixel page opens a pixel presenter sized by the page's surface, which follows pixel resizes", async () => {
         const scope = new FakeScope();
         const connection = await openPixelConnection(scope);
         const presenter = connection.pixelPresenter();
         expect(connection.pixelPresenter()).toBe(presenter);
-        expect(presenter.size()).toEqual({widthPx: 64, heightPx: 32});
+        expect(presenter.size()).toEqual({kind: "pixels", widthPx: 64, heightPx: 32});
         expect(Object.keys(presenter).sort()).toEqual(["backlogged", "onResize", "present", "size", "start", "stop"]);
         let resizes = 0;
         presenter.onResize(() => resizes++);
         scope.send({type: "resize", surface: {kind: "pixels", widthPx: 128, heightPx: 48}});
-        expect(presenter.size()).toEqual({widthPx: 128, heightPx: 48});
+        expect(presenter.size()).toEqual({kind: "pixels", widthPx: 128, heightPx: 48});
         expect(resizes).toBe(1);
         scope.send({type: "resize", surface: {kind: "cells", columns: 80, rows: 20}});
-        expect(presenter.size()).toEqual({widthPx: 128, heightPx: 48});
+        expect(presenter.size()).toEqual({kind: "pixels", widthPx: 128, heightPx: 48});
         expect(resizes).toBe(1);
     });
 
@@ -435,7 +435,7 @@ describe("the gpu backend's plumbing", () => {
         const connection = await opening;
         expect(connection.gpuCanvas()).toBe(canvas);
         expect(connection.renderBackend()).toBe("gpu");
-        expect(connection.pixelPresenter().size()).toEqual({widthPx: PIXEL_SURFACE.widthPx, heightPx: PIXEL_SURFACE.heightPx});
+        expect(connection.pixelPresenter().size()).toEqual(PIXEL_SURFACE);
     });
 
     test("only a gpu page's worker paces display frames with requestAnimationFrame; cell and pixel pages keep timers", async () => {

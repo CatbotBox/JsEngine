@@ -12,19 +12,22 @@ import {UiFocusable} from "../input/uiFocusable";
 import {canTakeUiFocus, WITHOUT_CANCEL} from "../popup/uiHierarchyClose";
 import {UiInteractable} from "../input/uiInteractable";
 import {UiLayout} from "../node/uiLayout";
+import {uiTextMetricsOf} from "../node/uiLayoutHooks";
 import {UiMenu} from "./uiMenu";
-import {menuCheckColumns, menuTrailingColumns} from "./uiMenuColumns";
-import {choosesMenuItem, firstMenuRow, isMenuItemEnabled, isMenuSeparator, opensSubmenu, submenuItemsOf} from "./uiMenuItem";
+import {menuCheckColumns, menuTrailingUnitsByRow} from "./uiMenuColumns";
+import {choosesMenuItem, firstMenuRow, isCheckable, isMenuItemEnabled, isMenuSeparator, opensSubmenu, submenuItemsOf} from "./uiMenuItem";
 import type {UiMenuItem} from "./uiMenuItem";
 import {UiMenuRow} from "./uiMenuRow";
 import {NO_MENU_ROWS, UiMenuState} from "./uiMenuState";
-import {builtInUiMenuTheme, UiMenuTheme} from "./uiMenuTheme";
+import {builtInUiMenuTheme, UI_MENU_CHECK_INDENTS, UiMenuTheme} from "./uiMenuTheme";
 import {UI_POPUP_SIDE_PLACEMENTS, UiPopup} from "../popup/uiPopup";
+import {UI_SIZE_MODES} from "../layout/flexStyle";
 import {closeUiPopupChain, isChainedBelow, popupChainRootOf} from "../popup/uiPopupChain";
 import {closeUiPopup} from "../popup/uiPopupClose";
 import {popupContaining} from "../popup/uiPopupScope";
 import {isRowIndex, NO_ROW_INDEX} from "../list/uiRowIndex";
 import {UiScale} from "../node/uiScale";
+import {UiSize} from "../node/uiSize";
 import {UiText} from "../node/uiText";
 import {UiTooltip} from "../popup/uiTooltip";
 
@@ -41,6 +44,7 @@ const ITEM_NAME_SUFFIX = ".menuItem";
 const NOT_IN_TAB_ORDER = -1;
 const NO_POSITION = 0;
 const NO_COLUMNS = 0;
+const NO_PADDING = 0;
 const NO_TEXT = "";
 const NO_SCALE: readonly Component[] = [];
 
@@ -66,22 +70,57 @@ export function applyMenuBox(box: UiBox, theme: Readonly<UiMenuTheme>): void {
     if (box.background !== theme.background) box.background = theme.background;
     if (box.border !== theme.border) box.border = theme.border;
     if (box.borderColor !== theme.borderColor) box.borderColor = theme.borderColor;
+    if (box.cornerRadius !== theme.cornerRadius) box.cornerRadius = theme.cornerRadius;
+}
+
+export function applyMenuMinWidth(size: UiSize, theme: Readonly<UiMenuTheme>): void {
+    if (size.minWidth !== theme.popupMinWidth) size.minWidth = theme.popupMinWidth;
 }
 
 export function disabledReasonOf(item: UiMenuItem): string {
     return item.disabled === true ? item.disabledReason ?? NO_TEXT : NO_TEXT;
 }
 
+function indentsCheck(item: UiMenuItem, theme: Readonly<UiMenuTheme>): boolean {
+    return theme.checkIndent === UI_MENU_CHECK_INDENTS.menu || isCheckable(item);
+}
+
 export function syncMenuRowLook(box: UiBox, text: UiText, item: UiMenuItem, highlighted: boolean, theme: Readonly<UiMenuTheme>, checkColumns: number, trailingColumns: number): void {
     const separator = isMenuSeparator(item);
     const label = separator ? NO_TEXT : item.label;
-    const leading = separator ? NO_COLUMNS : checkColumns, trailing = separator ? NO_COLUMNS : trailingColumns;
+    const leading = separator || !indentsCheck(item, theme) ? NO_COLUMNS : checkColumns, trailing = separator ? NO_COLUMNS : trailingColumns;
     const background = separator ? TextColor.DEFAULT : menuRowBackground(highlighted, theme), foreground = menuRowForeground(item, highlighted, theme);
     if (box.background !== background) box.background = background;
     if (text.text !== label) text.text = label;
     if (text.foreground !== foreground) text.foreground = foreground;
     if (text.leadingColumns !== leading) text.leadingColumns = leading;
     if (text.trailingColumns !== trailing) text.trailingColumns = trailing;
+}
+
+export function syncMenuTitleSpacing(layout: UiLayout, theme: Readonly<UiMenuTheme>): void {
+    if (layout.paddingLeft !== theme.titlePaddingX) layout.paddingLeft = theme.titlePaddingX;
+    if (layout.paddingRight !== theme.titlePaddingX) layout.paddingRight = theme.titlePaddingX;
+    if (layout.paddingTop !== theme.titlePaddingY) layout.paddingTop = theme.titlePaddingY;
+    if (layout.paddingBottom !== theme.titlePaddingY) layout.paddingBottom = theme.titlePaddingY;
+}
+
+export function syncMenuRowSpacing(layout: UiLayout, size: UiSize, item: UiMenuItem, theme: Readonly<UiMenuTheme>): void {
+    const separator = isMenuSeparator(item);
+    const paddingY = separator ? NO_PADDING : theme.rowPaddingY, heightMode = separator ? UI_SIZE_MODES.fixed : UI_SIZE_MODES.fit;
+    if (layout.paddingLeft !== theme.paddingX) layout.paddingLeft = theme.paddingX;
+    if (layout.paddingRight !== theme.paddingX) layout.paddingRight = theme.paddingX;
+    if (layout.paddingTop !== paddingY) layout.paddingTop = paddingY;
+    if (layout.paddingBottom !== paddingY) layout.paddingBottom = paddingY;
+    if (size.heightMode !== heightMode) size.heightMode = heightMode;
+    if (size.height !== theme.separatorRows) size.height = theme.separatorRows;
+}
+
+export function syncMenuRowParts(world: World, row: Entity, item: UiMenuItem, highlighted: boolean, theme: Readonly<UiMenuTheme>, checkColumns: number, trailingColumns: number): void {
+    const entityManager = world.entityManager;
+    const box = entityManager.getComponent<UiBox>(row, UiBox), text = entityManager.getComponent<UiText>(row, UiText);
+    const layout = entityManager.getComponent<UiLayout>(row, UiLayout), size = entityManager.getComponent<UiSize>(row, UiSize);
+    if (box !== undefined && text !== undefined) syncMenuRowLook(box, text, item, highlighted, theme, checkColumns, trailingColumns);
+    if (layout !== undefined && size !== undefined) syncMenuRowSpacing(layout, size, item, theme);
 }
 
 function sceneRootOf(world: World, entity: Entity): Entity {
@@ -100,6 +139,11 @@ function scaleCopiedFrom(world: World, source: Entity): readonly Component[] {
     return [copy];
 }
 
+function popupLayout(theme: Readonly<UiMenuTheme>): UiLayout {
+    const paddingX = theme.popupPaddingX, paddingY = theme.popupPaddingY;
+    return Object.assign(new UiLayout(), {paddingLeft: paddingX, paddingRight: paddingX, paddingTop: paddingY, paddingBottom: paddingY});
+}
+
 function outOfTabOrder(): UiFocusable {
     const focusable = new UiFocusable();
     focusable.tabIndex = NOT_IN_TAB_ORDER;
@@ -114,33 +158,34 @@ export function menuRowComponents(item: UiMenuItem, index: number, root: Entity,
     const row = new UiMenuRow();
     row.menu = root;
     row.index = index;
-    const layout = new UiLayout();
-    layout.paddingLeft = theme.paddingX;
-    layout.paddingRight = theme.paddingX;
+    const layout = new UiLayout(), size = new UiSize();
+    syncMenuRowSpacing(layout, size, item, theme);
     const box = new UiBox(), text = new UiText();
+    box.cornerRadius = theme.rowCornerRadius;
     syncMenuRowLook(box, text, item, highlighted, theme, checkColumns, trailingColumns);
     const focusable = outOfTabOrder();
     focusable.focusOnClick = false;
     const tooltip = new UiTooltip();
     tooltip.text = disabledReasonOf(item);
-    return [row, text, layout, box, new UiInteractable(), focusable, tooltip, new Parent(root)];
+    return [row, text, layout, size, box, new UiInteractable(), focusable, tooltip, new Parent(root)];
 }
 
 export function spawnUiMenu(world: World, owner: Entity, items: readonly UiMenuItem[], popup: UiPopup, state: UiMenuState, scaleSource: Entity): SpawnedMenu {
     const theme = menuThemeOf(world);
     const buffer = commandBufferOf(world);
     const root = buffer.createEntity((world.entityManager.nameOf(owner) ?? UNNAMED_OWNER) + MENU_NAME_SUFFIX);
-    const checkColumns = menuCheckColumns(items, theme), trailingColumns = menuTrailingColumns(items, theme);
+    const checkColumns = menuCheckColumns(items, theme), trailing = menuTrailingUnitsByRow(items, theme, uiTextMetricsOf(world));
     const rowName = menuRowNameOf(world, owner);
-    const rows = items.map((item, index) => buffer.createEntity(rowName, menuRowComponents(item, index, root, index === state.highlighted, theme, checkColumns, trailingColumns)));
+    const rows = items.map((item, index) => buffer.createEntity(rowName, menuRowComponents(item, index, root, index === state.highlighted, theme, checkColumns, trailing[index])));
     state.rows = rows;
     state.builtItems = items;
     const menu = new UiMenu();
     menu.owner = owner;
     menu.items = items;
-    const box = new UiBox();
+    const box = new UiBox(), size = new UiSize();
     applyMenuBox(box, theme);
-    const components = [popup, menu, state, box, new UiLayout(), outOfTabOrder(), new UiBlocksGameInput(), new Children(...rows)];
+    applyMenuMinWidth(size, theme);
+    const components = [popup, menu, state, box, size, popupLayout(theme), outOfTabOrder(), new UiBlocksGameInput(), new Children(...rows)];
     buffer.addComponents(root, [...components, ...scaleCopiedFrom(world, scaleSource)]);
     if (state.takesFocus) {
         const focus = world.resources.getOrCreate(UiFocus);

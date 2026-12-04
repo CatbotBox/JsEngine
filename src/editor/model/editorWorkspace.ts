@@ -18,6 +18,7 @@ import type {
     EditorFieldDescription,
     EditorFieldValue,
     EditorMode,
+    EditorRecordId,
     EditorRequest,
     EditorResourceDescription,
     EditorResourceDetails,
@@ -64,6 +65,7 @@ import {
     prefabInstanceRootOf,
     withoutPrefabInstances,
 } from "./prefabInstancePaths";
+import {APPLY_WHILE_EDITING_REASON} from "./prefabCommands";
 import {
     allProjectPaths,
     fileNameProblem,
@@ -78,6 +80,7 @@ import type {ProjectFileKind} from "./projectFiles";
 import type {ProjectEntry} from "../project/projectFileSystem";
 import type {SceneViewId} from "../project/dockPanelIds";
 import {FileContentsCommand, FileExistenceCommand, newFileSnapshot, ObservedProjectFiles} from "./fileUndo";
+import {LoadedFileVersions} from "./loadedFileVersions";
 import {DataAssetContentsCommand, ResourceFieldCommand, ResourcePresenceCommand} from "./resourceUndo";
 import {AudioClipPreview} from "./audioClipPreview";
 import type {PreviewAudioContextFactory} from "./audioClipPreview";
@@ -109,9 +112,15 @@ import {
     storedValuesOf,
     UndoStack,
 } from "./undoStack";
-import type {EditorRequester, EntityValueShape, FieldChange, RecordedSubtree, StoredValues, UndoCommand, UndoContext} from "./undoStack";
+import type {EditorRequester, EntityValueShape, FieldChange, RecordedSubtree, StoredValues, UndoCommand, UndoContext, UndoGuard} from "./undoStack";
+import {displayNameOf, storedDisplayName, storeDisplayName} from "./displayName";
+import {GUEST_EDIT_REFUSED, GUEST_JOINED_NOTICE, GuestRequester} from "./guestAccess";
+import {CollabRole} from "../project/collabProtocol";
+import type {WorkspaceCollaboration} from "./workspaceCollaboration";
 
-export type WorkspaceTopic = "entities" | "selection" | "details" | "state" | "schemas" | "status" | "document" | "sceneLoaded" | "reveal" | "inspectedFile" | "entityPick" | "openDataAsset" | "files" | "handles" | "gameCamera" | "systems" | "selectedSystem";
+export type WorkspaceTopic =
+    "entities" | "selection" | "details" | "state" | "schemas" | "status" | "document" | "sceneLoaded" | "reveal" | "inspectedFile" | "entityPick" | "openDataAsset" | "files" | "handles" | "gameCamera" | "systems"
+    | "selectedSystem" | "collaborators" | "chat";
 
 export type DragPayload =
     | {readonly kind: "entities", readonly entities: readonly Entity[]}
@@ -203,8 +212,11 @@ export class EditorWorkspace implements UndoContext {
     public readonly refresh: EditorRefresh;
     public readonly scenes: SceneDocuments;
     public readonly files: ObservedProjectFiles;
+    public readonly fileVersions = new LoadedFileVersions();
     public readonly clipPreview: AudioClipPreview;
     public readonly systems: SystemSelection;
+    public readonly collaboration: WorkspaceCollaboration | undefined;
+    public displayName: string | null;
     public mode: EditorMode = "edit";
     public gameplayTicks = 0;
     public tweenPreviewing = false;
@@ -241,6 +253,7 @@ export class EditorWorkspace implements UndoContext {
     private schemasRequested = false;
     private loadedSchemasKey: string | undefined;
     private entityPick: EntityPick | undefined;
+    private guestRequester: GuestRequester | undefined;
 
     public constructor(private currentSession: EditorSession, private readonly services: EditorWorkspaceServices) {
         this.consoleLog = services.consoleLog ?? new ConsoleLog();
@@ -248,10 +261,18 @@ export class EditorWorkspace implements UndoContext {
         this.snapEnabled = parseSnapEnabled(services.storage.read(SNAP_ENABLED_STORAGE_KEY));
         this.handleModes = parseHandleModes(services.storage.read(HANDLE_MODES_STORAGE_KEY));
         this.gameViewOptions = parseGameViewOptions(services.storage.read(GAME_VIEW_OPTIONS_STORAGE_KEY));
+        this.displayName = storedDisplayName(services.storage);
         this.scenes = new SceneDocuments(this, services, currentSession.project.startScene, () => this.createHistory());
         this.files = new ObservedProjectFiles(() => this.currentSession.files, {
-            moved: (from, to) => this.scenes.pathRenamed(from, to),
-            removed: path => this.scenes.pathDeleted(path),
+            moved: (from, to) => {
+                this.fileVersions.moved(from, to);
+                this.scenes.pathRenamed(from, to);
+            },
+            removed: path => {
+                this.fileVersions.forget(path);
+                this.scenes.pathDeleted(path);
+            },
+            written: (path, version) => this.fileVersions.remember(path, version),
             changed: () => this.emit("files"),
         });
         this.clipPreview = new AudioClipPreview(services.createPreviewAudioContext, this.files);
@@ -272,14 +293,32 @@ export class EditorWorkspace implements UndoContext {
         });
         this.systems = new SystemSelection({client: () => this.client, emit: topic => this.emit(topic), reportError: error => this.reportError(error)});
         this.subscribeEvents();
+        this.collaboration = currentSession.collaboration?.attach(this);
     }
 
     public get client(): EditorRequester {
-        return this.currentSession.client;
+        const client = this.collaboration?.requester ?? this.currentSession.client;
+        if (!this.readOnly) return client;
+        if (this.guestRequester?.inner !== client) this.guestRequester = new GuestRequester(client);
+        return this.guestRequester;
+    }
+
+    public get readOnly(): boolean {
+        return this.currentSession.role === CollabRole.Guest;
+    }
+
+    public refusedForGuest(): boolean {
+        if (!this.readOnly) return false;
+        this.notice("warn", GUEST_EDIT_REFUSED);
+        return true;
     }
 
     public get session(): EditorSession {
         return this.currentSession;
+    }
+
+    public get prompts(): EditorPrompts {
+        return this.services.prompts;
     }
 
     public get stackMapper(): StackMapper | undefined {
@@ -292,6 +331,10 @@ export class EditorWorkspace implements UndoContext {
 
     public get refs(): EntityRefs {
         return this.scenes.activeTab.history.refs;
+    }
+
+    public get undoGuard(): UndoGuard | undefined {
+        return this.collaboration?.undoGuard;
     }
 
     public get recording(): boolean {
@@ -398,18 +441,21 @@ export class EditorWorkspace implements UndoContext {
         await this.loadSchemas();
         this.refresh.start();
         this.systems.polling.start();
+        if (this.readOnly) this.notice("info", GUEST_JOINED_NOTICE);
     }
 
     public stop(): void {
         this.refresh.stop();
         this.systems.polling.stop();
         this.unsubscribeEvents();
+        this.collaboration?.detach();
     }
 
     public async replaceSession(session: EditorSession, remap: EntityRemap): Promise<void> {
         this.cancelEntityPick();
         this.unsubscribeEvents();
         this.currentSession = session;
+        this.collaboration?.sessionReplaced();
         this.closed = false;
         this.gameCameraMissing = false;
         this.subscribeEvents();
@@ -518,6 +564,13 @@ export class EditorWorkspace implements UndoContext {
         this.emit("state");
     }
 
+    public setDisplayName(text: string): void {
+        if (displayNameOf(text) === this.displayName) return;
+        this.displayName = storeDisplayName(this.services.storage, text);
+        this.collaboration?.rename(this.displayName);
+        this.emit("state");
+    }
+
     public setGameViewOption(choice: GameViewOptionChoice): void {
         this.gameViewOptions = withGameViewOption(this.gameViewOptions, choice);
         this.services.storage.write(GAME_VIEW_OPTIONS_STORAGE_KEY, gameViewOptionsText(this.gameViewOptions));
@@ -527,6 +580,12 @@ export class EditorWorkspace implements UndoContext {
     public reveal(path: string): void {
         this.revealedPath = path;
         this.emit("reveal");
+    }
+
+    public entitiesRecreated(remap: EntityRemap): void {
+        this.refs.rebindHandles(remap);
+        const selection = this.selection.map(entity => remap.get(entity) ?? entity);
+        if (selection.some((entity, index) => entity !== this.selection[index])) this.replaceSelection(selection);
     }
 
     public worldReplaced(): void {
@@ -544,7 +603,11 @@ export class EditorWorkspace implements UndoContext {
         this.gameplayTicks = state.gameplayTicks;
         if (state.worldStoppedError !== undefined) this.worldStoppedError = state.worldStoppedError;
         this.refresh.setMode(state.mode);
-        if (modeChanged && state.mode === "edit") this.refresh.refreshAll();
+        if (modeChanged && state.mode === "edit") {
+            this.refresh.refreshAll();
+            void this.scenes.reloadPendingFromDisk();
+            this.collaboration?.editingResumed();
+        }
         if (state.mode === "play") this.cancelEntityPick();
         this.emit("state");
     }
@@ -671,6 +734,7 @@ export class EditorWorkspace implements UndoContext {
     }
 
     public setResourceField(typeName: string, key: string, value: SceneJsonValue, coalesceKey?: string): Promise<SetFieldResult | undefined> {
+        if (this.refusedForGuest()) return Promise.resolve(undefined);
         return this.run(async () => {
             if (!this.recording) return this.request({op: "setResourceField", typeName, key, value});
             const current = await this.request({op: "getResource", typeName});
@@ -885,6 +949,7 @@ export class EditorWorkspace implements UndoContext {
     }
 
     public async reparent(entities: readonly Entity[], target: DropTarget<Entity>): Promise<void> {
+        if (this.refusedForGuest()) return;
         await this.run(async () => {
             const links = await this.freshLinks();
             const parentOf = parentLookupOf(links);
@@ -897,6 +962,7 @@ export class EditorWorkspace implements UndoContext {
     }
 
     public setFields(changes: readonly FieldChange[], label: string, coalesceKey?: string): Promise<SetFieldsResult | undefined> {
+        if (this.refusedForGuest()) return Promise.resolve(undefined);
         return this.run(async () => {
             const companions = curveCompanionChangesOf(changes, this.knownTypeNames());
             const added = await this.applyCurveCompanionChanges(companions.filter(companion => companion.present));
@@ -992,6 +1058,7 @@ export class EditorWorkspace implements UndoContext {
     }
 
     public async instantiateAsset(path: string, placement: AssetPlacement): Promise<void> {
+        if (this.refusedForGuest()) return;
         const kind = projectFileKind(path);
         await this.run(async () => {
             const links = await this.freshLinks();
@@ -1041,9 +1108,10 @@ export class EditorWorkspace implements UndoContext {
             const [previous] = await this.captureSubtrees([entity], links);
             await this.request({op: "destroyEntity", entity});
             for (const ref of previous.entities) this.refs.markDead(ref);
+            const recordIds = serialized.recordIds;
             const created = await this.request(previous.scene === undefined
-                ? {op: "instantiateEntities", documentText, parent, siblingIndex: previous.siblingIndex, prefabSourcePath: path}
-                : {op: "instantiateEntities", documentText, parent, siblingIndex: previous.siblingIndex, prefabSourcePath: path, scene: previous.scene});
+                ? {op: "instantiateEntities", documentText, parent, siblingIndex: previous.siblingIndex, prefabSourcePath: path, recordIds}
+                : {op: "instantiateEntities", documentText, parent, siblingIndex: previous.siblingIndex, prefabSourcePath: path, scene: previous.scene, recordIds});
             const root = created.roots[0];
             const [instance] = await this.captureSubtrees([root], await this.freshLinks());
             this.record(new CompositeCommand("Create Prefab", [new ExistenceCommand("Create Prefab", [previous], false), new ExistenceCommand("Create Prefab", [instance], true)]));
@@ -1137,7 +1205,7 @@ export class EditorWorkspace implements UndoContext {
 
     public async applyPrefab(root: Entity): Promise<void> {
         if (!this.recording) {
-            this.notice("warn", "Overrides can only be applied while editing; stop the game first");
+            this.notice("warn", APPLY_WHILE_EDITING_REASON);
             return;
         }
         await this.run(async () => {
@@ -1161,7 +1229,7 @@ export class EditorWorkspace implements UndoContext {
     }
 
     public async updateInstancesOf(path: string): Promise<void> {
-        if (!this.entities.some(summary => summary.prefabSourcePath === path)) return;
+        if (this.readOnly || !this.entities.some(summary => summary.prefabSourcePath === path)) return;
         await this.run(async () => {
             const documentText = await this.currentSession.files.readText(path);
             await this.request({op: "updatePrefabInstances", sourcePath: path, documentText});
@@ -1241,7 +1309,10 @@ export class EditorWorkspace implements UndoContext {
         if (previewing === this.tweenPreviewing) return;
         this.tweenPreviewing = previewing;
         this.refresh.setTweenPreviewing(previewing);
-        if (!previewing) this.refresh.refreshAll();
+        if (!previewing) {
+            this.refresh.refreshAll();
+            this.collaboration?.editingResumed();
+        }
         this.emit("state");
     }
 
@@ -1264,14 +1335,13 @@ export class EditorWorkspace implements UndoContext {
         const linkOf = new Map(links.map(link => [link.entity, link]));
         const subtrees: RecordedSubtree[] = [];
         for (const root of roots) {
-            const {documentText} = await this.request({op: "serializeEntities", entities: [root]});
+            const {documentText, recordIds} = await this.request({op: "serializeEntities", entities: [root]});
             const parent = linkOf.get(root)?.parent ?? null;
-            const recordedCount = parseSceneDocument(documentText).entities.length;
-            const inOrder = subtreeInListOrder(links, root);
             const sceneId = this.summaries.get(root)?.sceneId;
             subtrees.push(recordSubtree(this.refs, {
                 root,
-                entitiesInCreationOrder: inOrder.length === recordedCount ? inOrder : [root],
+                entitiesInCreationOrder: this.entitiesInDocumentOrder(recordIds, subtreeInListOrder(links, root), root),
+                recordIds,
                 documentText,
                 parent,
                 siblingIndex: siblingIndexIn(lists, parent, root),
@@ -1279,6 +1349,17 @@ export class EditorWorkspace implements UndoContext {
             }));
         }
         return subtrees;
+    }
+
+    private entitiesInDocumentOrder(recordIds: readonly EditorRecordId[], inListOrder: readonly Entity[], root: Entity): readonly Entity[] {
+        const memberByRecordId = new Map<number, Entity>();
+        for (const member of inListOrder) {
+            const recordId = this.summaries.get(member)?.recordId ?? null;
+            if (recordId !== null) memberByRecordId.set(recordId, member);
+        }
+        const byRecordId = recordIds.map(recordId => recordId === null ? undefined : memberByRecordId.get(recordId));
+        if (byRecordId.every((member): member is Entity => member !== undefined)) return byRecordId;
+        return inListOrder.length === recordIds.length ? inListOrder : [root];
     }
 
     private async recordCreation(label: string, roots: readonly Entity[]): Promise<void> {

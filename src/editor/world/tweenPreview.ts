@@ -1,11 +1,14 @@
 import {LoopMode, Tween, TweenEnd} from "../../engine/animation";
 import type {Entity, World} from "../../engine/core";
 import type {ComponentCtor} from "../../engine/core/componentType";
-import {serializeWorld, untrackedComponentOf} from "../../engine/scene";
-import type {ComponentSchemaRegistry, SceneSnapshot} from "../../engine/scene";
+import {untrackedComponentOf} from "../../engine/scene";
+import type {ComponentSchemaRegistry} from "../../engine/scene";
 import type {AnyCT} from "../../engine/util/tokenUtils";
 import {isSceneEntityHandle, requireSceneEntity} from "./entityInspection";
 import {subtreeOf} from "./hierarchyEditing";
+import {editorWorldSnapshot} from "./editorSnapshots";
+import type {EditorWorldSnapshot} from "./editorSnapshots";
+import type {SceneRecordIds} from "./sceneRecordIds";
 
 export const NOTHING_TO_PREVIEW_TEXT = "The selected entities and their descendants have no tween to preview";
 
@@ -49,18 +52,18 @@ function previewedEntities(world: World, roots: readonly Entity[]): Set<Entity> 
 
 export class TweenPreview {
     private constructor(
-        public readonly snapshot: SceneSnapshot,
+        public readonly snapshot: EditorWorldSnapshot,
         private readonly played: readonly PlayedTween[],
         private readonly endsByItself: boolean,
     ) {
     }
 
-    public static start(world: World, registry: ComponentSchemaRegistry, roots: readonly Entity[]): TweenPreview {
+    public static start(world: World, registry: ComponentSchemaRegistry, roots: readonly Entity[], recordIds: SceneRecordIds): TweenPreview {
         const previewed = previewedEntities(world, roots);
         const rows = restorableTweenRows(world, registry);
         const played = rows.filter(row => previewed.has(row.entity));
         if (played.length === 0) throw new Error(NOTHING_TO_PREVIEW_TEXT);
-        const snapshot = serializeWorld(world, registry);
+        const snapshot = editorWorldSnapshot(world, registry, recordIds);
         const endsByItself = played.every(row => row.tween.loop === LoopMode.Once);
         for (const row of rows) {
             if (previewed.has(row.entity)) row.tween.onComplete = TweenEnd.Keep;

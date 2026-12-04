@@ -25,6 +25,12 @@ export interface SerializedScene extends SceneSnapshot {
     readonly report: SceneSaveReport;
 }
 
+export interface SceneSaveOptions {
+    readonly recordIdsOf?: (entitiesInDocumentOrder: readonly Entity[]) => readonly number[];
+}
+
+const POSITIONAL_RECORD_IDS: SceneSaveOptions = {};
+
 interface SerializedRows {
     readonly records: SceneEntityRecord[];
     readonly entities: Entity[];
@@ -64,10 +70,33 @@ function siblingIndicesToSave(world: World, registry: ComponentSchemaRegistry, e
     return saved;
 }
 
-function serializeRows(world: World, registry: ComponentSchemaRegistry, rows: readonly EntityRow[], explicitRootOrder?: readonly Entity[]): SerializedRows {
+function chosenRecordIds(entities: readonly Entity[], ids: readonly number[]): Map<Entity, number> {
+    if (ids.length !== entities.length) throw new Error(`Scene save: ${ids.length} record ids were chosen for ${entities.length} entities`);
+    const idByEntity = new Map<Entity, number>();
+    const entityById = new Map<number, Entity>();
+    entities.forEach((entity, index) => {
+        const id = ids[index];
+        if (!Number.isSafeInteger(id) || id < FIRST_SCENE_ENTITY_ID) {
+            throw new Error(`Scene save: entity ${entity} was given the record id ${id}, which is not a whole number >= ${FIRST_SCENE_ENTITY_ID}`);
+        }
+        const holder = entityById.get(id);
+        if (holder !== undefined) throw new Error(`Scene save: entities ${holder} and ${entity} were both given the record id ${id}`);
+        entityById.set(id, entity);
+        idByEntity.set(entity, id);
+    });
+    return idByEntity;
+}
+
+function recordIdsOf(entities: readonly Entity[], options: SceneSaveOptions): Map<Entity, number> {
+    if (options.recordIdsOf !== undefined) return chosenRecordIds(entities, options.recordIdsOf(entities));
+    const idByEntity = new Map<Entity, number>();
+    entities.forEach((entity, index) => idByEntity.set(entity, index + FIRST_SCENE_ENTITY_ID));
+    return idByEntity;
+}
+
+function serializeRows(world: World, registry: ComponentSchemaRegistry, rows: readonly EntityRow[], options: SceneSaveOptions, explicitRootOrder?: readonly Entity[]): SerializedRows {
     const entities = rows.map(row => row.entity);
-    const sceneIdByEntity = new Map<Entity, number>();
-    entities.forEach((entity, index) => sceneIdByEntity.set(entity, index + FIRST_SCENE_ENTITY_ID));
+    const sceneIdByEntity = recordIdsOf(entities, options);
     const siblingIndices = siblingIndicesToSave(world, registry, entities, explicitRootOrder);
 
     const skipped = new SkippedTypeCounter();
@@ -100,7 +129,7 @@ function serializeRows(world: World, registry: ComponentSchemaRegistry, rows: re
             }
             components[schema.name] = values;
         }
-        const id = index + FIRST_SCENE_ENTITY_ID;
+        const id = sceneIdByEntity.get(row.entity)!;
         const name = world.entityManager.nameOf(row.entity) ?? null;
         const siblingIndex = siblingIndices.get(row.entity);
         return siblingIndex === undefined
@@ -123,8 +152,8 @@ function serializeResources(world: World, registry: ComponentSchemaRegistry, con
     return resources;
 }
 
-export function serializeWorld(world: World, registry: ComponentSchemaRegistry): SerializedScene {
-    const serialized = serializeRows(world, registry, sceneRowsInCreationOrder(world));
+export function serializeWorld(world: World, registry: ComponentSchemaRegistry, options: SceneSaveOptions = POSITIONAL_RECORD_IDS): SerializedScene {
+    const serialized = serializeRows(world, registry, sceneRowsInCreationOrder(world), options);
     const document: SceneDocument = {format: SCENE_DOCUMENT_FORMAT, version: SCENE_DOCUMENT_VERSION, entities: serialized.records};
     const resources = serializeResources(world, registry, serialized.context);
     if (resources !== undefined) document.resources = resources;
@@ -155,7 +184,7 @@ function linkedChildrenByParent(world: World, rows: readonly EntityRow[]): Map<E
     return byParent;
 }
 
-export function serializeEntities(world: World, registry: ComponentSchemaRegistry, roots: readonly Entity[]): SerializedScene {
+export function serializeEntities(world: World, registry: ComponentSchemaRegistry, roots: readonly Entity[], options: SceneSaveOptions = POSITIONAL_RECORD_IDS): SerializedScene {
     for (const root of roots) {
         if (!isSceneEntity(world, root)) throw new Error(`serializeEntities: entity ${root} is not a scene entity of this world`);
     }
@@ -182,7 +211,7 @@ export function serializeEntities(world: World, registry: ComponentSchemaRegistr
         const parent = parentEntityOf(world, root);
         return parent === undefined || !included.has(parent);
     });
-    const serialized = serializeRows(world, registry, rows, documentRoots);
+    const serialized = serializeRows(world, registry, rows, options, documentRoots);
     const rootParentPaths = new Set(documentRoots.map(root => {
         const index = serialized.entities.indexOf(root);
         return `${componentPath(index, registry.byType(ComponentType.of(Parent))?.name ?? PARENT_COMPONENT_NAME)}.${PARENT_ENTITY_KEY}`;

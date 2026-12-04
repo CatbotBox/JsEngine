@@ -8,8 +8,13 @@ export const DEFAULT_SPLITTER_THICKNESS = 1;
 export const DEFAULT_ROW_SPLITTER_GLYPH = "│";
 export const DEFAULT_COLUMN_SPLITTER_GLYPH = "─";
 
+export type UiSplitterLook = "line" | "bar";
+
+export const UI_SPLITTER_LOOKS: Readonly<Record<UiSplitterLook, UiSplitterLook>> = {line: "line", bar: "bar"};
+
 export class UiSplitTheme extends Resource {
     public thickness = DEFAULT_SPLITTER_THICKNESS;
+    public look: UiSplitterLook = UI_SPLITTER_LOOKS.line;
     public color: TextColor = TextColor.BRIGHT_BLACK;
     public draggedColor: TextColor = TextColor.BRIGHT_CYAN;
     public rowGlyph = DEFAULT_ROW_SPLITTER_GLYPH;

@@ -3,16 +3,32 @@ import {isSceneJsonObject} from "../../engine/scene/sceneDocument";
 import type {SceneJsonObject, SceneJsonValue} from "../../engine/scene";
 import {planRestore} from "../../engine/ui/tree/hierarchyDrop";
 import type {MovePlan, ReadonlySiblingLists, SiblingKey, SiblingLists} from "../../engine/ui/tree/hierarchyDrop";
-import type {EditorFieldEdit, EditorFieldTypeDescription, EditorRequest, EditorResultOf, EditorSceneRef, InstantiateEntitiesRequest} from "../editorProtocol";
+import type {
+    EditorFieldEdit,
+    EditorFieldTypeDescription,
+    EditorRecordId,
+    EditorRequest,
+    EditorResultOf,
+    EditorSceneRef,
+    InstantiateEntitiesRequest,
+    InstantiateEntitiesResult,
+} from "../editorProtocol";
 import type {ProjectFileOperations} from "./fileUndo";
+import {componentField, ENABLED_FIELD, NAME_FIELD, PARENT_FIELD} from "./writtenFields";
 
 export interface EditorRequester {
     request<R extends EditorRequest>(request: R): Promise<EditorResultOf<R>>;
 }
 
+export interface EntityStableKey {
+    readonly path: string;
+    readonly recordId: number;
+}
+
 interface MutableEntityRef {
     handle: Entity;
     alive: boolean;
+    stable: EntityStableKey | undefined;
 }
 
 export type EntityRef = Readonly<MutableEntityRef>;
@@ -35,9 +51,18 @@ export class EntityRefs {
     public refOf(handle: Entity): EntityRef {
         const existing = this.byHandle.get(handle);
         if (existing !== undefined) return existing;
-        const created: MutableEntityRef = {handle, alive: true};
+        const created: MutableEntityRef = {handle, alive: true, stable: undefined};
         this.byHandle.set(handle, created);
         return created;
+    }
+
+    public liveRefs(): IterableIterator<EntityRef> {
+        return this.byHandle.values();
+    }
+
+    public pin(ref: EntityRef, key: EntityStableKey): void {
+        const mutable = ref as MutableEntityRef;
+        if (mutable.stable?.path !== key.path || mutable.stable.recordId !== key.recordId) mutable.stable = {path: key.path, recordId: key.recordId};
     }
 
     public rebind(ref: EntityRef, handle: Entity): void {
@@ -52,6 +77,19 @@ export class EntityRefs {
         const mutable = ref as MutableEntityRef;
         if (this.byHandle.get(mutable.handle) === mutable) this.byHandle.delete(mutable.handle);
         mutable.alive = false;
+    }
+
+    public rebindHandles(remap: ReadonlyMap<Entity, Entity>): void {
+        const moved: MutableEntityRef[] = [];
+        for (const [from, to] of remap) {
+            const ref = this.byHandle.get(from);
+            if (ref === undefined) continue;
+            this.byHandle.delete(from);
+            ref.handle = to;
+            ref.alive = true;
+            moved.push(ref);
+        }
+        for (const ref of moved) this.byHandle.set(ref.handle, ref);
     }
 
     public remap(remap: ReadonlyMap<Entity, Entity>): void {
@@ -167,10 +205,41 @@ export function jsonOfStoredValues(values: StoredValues): SceneJsonObject {
     return json;
 }
 
+export function refsInStoredValue(stored: StoredValue): EntityRef[] {
+    switch (stored.kind) {
+        case "json":
+            return [];
+        case "entity":
+            return stored.ref === null ? [] : [stored.ref];
+        case "list":
+            return stored.items.flatMap(refsInStoredValue);
+        case "struct":
+            return [...stored.members.values()].flatMap(refsInStoredValue);
+    }
+}
+
+export type UndoDirection = "undo" | "redo";
+
+export type UndoWrite =
+    | {readonly kind: "field", readonly ref: EntityRef, readonly field: string}
+    | {readonly kind: "needs", readonly ref: EntityRef}
+    | {readonly kind: "create", readonly ref: EntityRef}
+    | {readonly kind: "destroy", readonly ref: EntityRef}
+    | {readonly kind: "resource", readonly field: string};
+
+export function needsAll(refs: readonly EntityRef[]): UndoWrite[] {
+    return refs.map(ref => ({kind: "needs", ref}));
+}
+
+export interface UndoGuard {
+    allows(command: UndoCommand, direction: UndoDirection): Promise<boolean>;
+}
+
 export interface UndoContext {
     readonly client: EditorRequester;
     readonly refs: EntityRefs;
     readonly files: ProjectFileOperations;
+    readonly undoGuard?: UndoGuard;
 }
 
 export interface UndoCommand {
@@ -179,6 +248,8 @@ export interface UndoCommand {
     undo(context: UndoContext): Promise<void>;
 
     redo(context: UndoContext): Promise<void>;
+
+    writes?(direction: UndoDirection): readonly UndoWrite[];
 }
 
 export interface MergeableCommand extends UndoCommand {
@@ -250,6 +321,14 @@ export class FieldsCommand implements MergeableCommand {
         return later instanceof FieldsCommand ? this.merged(later) : undefined;
     }
 
+    public writes(direction: UndoDirection): readonly UndoWrite[] {
+        const side: ChangeSide = direction === "undo" ? "before" : "after";
+        return this.changes.flatMap((change): UndoWrite[] => [
+            {kind: "field", ref: change.ref, field: change.typeName === PARENT_TYPE_NAME ? PARENT_FIELD : componentField(change.typeName, change.key)},
+            ...needsAll(refsInStoredValue(change[side])),
+        ]);
+    }
+
     private async apply(context: UndoContext, side: ChangeSide): Promise<void> {
         const batched: EditorFieldEdit[] = [];
         const separate: EditorFieldEdit[] = [];
@@ -273,6 +352,10 @@ export class RenameCommand implements UndoCommand {
     public async redo(context: UndoContext): Promise<void> {
         await context.client.request({op: "renameEntity", entity: handleOf(this.ref), name: this.after});
     }
+
+    public writes(): readonly UndoWrite[] {
+        return [{kind: "field", ref: this.ref, field: NAME_FIELD}];
+    }
 }
 
 export class EnabledCommand implements UndoCommand {
@@ -285,6 +368,10 @@ export class EnabledCommand implements UndoCommand {
 
     public async redo(context: UndoContext): Promise<void> {
         await context.client.request({op: "setEnabled", entity: handleOf(this.ref), enabled: this.after});
+    }
+
+    public writes(): readonly UndoWrite[] {
+        return [{kind: "field", ref: this.ref, field: ENABLED_FIELD}];
     }
 }
 
@@ -306,6 +393,12 @@ export class ComponentPresenceCommand implements UndoCommand {
         return this.presentAfter ? this.add(context) : this.remove(context);
     }
 
+    public writes(direction: UndoDirection): readonly UndoWrite[] {
+        const adding = (direction === "redo") === this.presentAfter;
+        const presence: UndoWrite = {kind: "field", ref: this.ref, field: this.typeName};
+        return adding ? [presence, ...needsAll([...this.values.values()].flatMap(refsInStoredValue))] : [presence];
+    }
+
     private async add(context: UndoContext): Promise<void> {
         await context.client.request({op: "addComponent", entity: handleOf(this.ref), typeName: this.typeName, values: jsonOfStoredValues(this.values)});
     }
@@ -318,6 +411,7 @@ export class ComponentPresenceCommand implements UndoCommand {
 export interface RecordedSubtree {
     readonly root: EntityRef;
     readonly entities: readonly EntityRef[];
+    readonly recordIds?: readonly EditorRecordId[];
     readonly documentText: string;
     readonly parent: EntityRef | null;
     readonly siblingIndex: number;
@@ -327,6 +421,7 @@ export interface RecordedSubtree {
 export interface SubtreeRecord {
     readonly root: Entity;
     readonly entitiesInCreationOrder: readonly Entity[];
+    readonly recordIds?: readonly EditorRecordId[];
     readonly documentText: string;
     readonly parent: Entity | null;
     readonly siblingIndex: number;
@@ -341,7 +436,38 @@ export function recordSubtree(refs: EntityRefs, record: SubtreeRecord): Recorded
         parent: record.parent === null ? null : refs.refOf(record.parent),
         siblingIndex: record.siblingIndex,
     };
-    return record.scene === undefined ? recorded : {...recorded, scene: record.scene};
+    const withRecordIds = record.recordIds === undefined ? recorded : {...recorded, recordIds: record.recordIds};
+    return record.scene === undefined ? withRecordIds : {...withRecordIds, scene: record.scene};
+}
+
+function rebindRecreated(refs: EntityRefs, subtree: RecordedSubtree, created: InstantiateEntitiesResult): void {
+    const createdByRecordId = new Map<number, Entity>();
+    created.recordIds.forEach((recordId, index) => {
+        if (recordId !== null && !createdByRecordId.has(recordId)) createdByRecordId.set(recordId, created.entities[index]);
+    });
+    const recordIds = subtree.recordIds !== undefined && subtree.recordIds.length === subtree.entities.length ? subtree.recordIds : undefined;
+    const claimed = new Set<Entity>();
+    const unpaired: number[] = [];
+    subtree.entities.forEach((ref, index) => {
+        const recordId = recordIds?.[index] ?? null;
+        const target = recordId === null ? undefined : createdByRecordId.get(recordId);
+        if (target === undefined || claimed.has(target)) {
+            unpaired.push(index);
+            return;
+        }
+        claimed.add(target);
+        refs.rebind(ref, target);
+    });
+    if (created.entities.length === subtree.entities.length) {
+        for (const index of unpaired) {
+            const target = created.entities[index];
+            if (claimed.has(target)) continue;
+            claimed.add(target);
+            refs.rebind(subtree.entities[index], target);
+        }
+    }
+    const root = created.roots[0];
+    if (!subtree.root.alive && root !== undefined) refs.rebind(subtree.root, root);
 }
 
 export class ExistenceCommand implements UndoCommand {
@@ -356,6 +482,15 @@ export class ExistenceCommand implements UndoCommand {
         return this.presentAfter ? this.instantiate(context) : this.destroy(context);
     }
 
+    public writes(direction: UndoDirection): readonly UndoWrite[] {
+        const instantiating = (direction === "redo") === this.presentAfter;
+        return this.subtrees.flatMap((subtree): UndoWrite[] => {
+            const members = [subtree.root, ...subtree.entities.filter(ref => ref !== subtree.root)];
+            if (!instantiating) return members.map(ref => ({kind: "destroy", ref}));
+            return [...members.map((ref): UndoWrite => ({kind: "create", ref})), ...needsAll(subtree.parent === null ? [] : [subtree.parent])];
+        });
+    }
+
     private async destroy(context: UndoContext): Promise<void> {
         for (const subtree of this.subtrees) {
             await context.client.request({op: "destroyEntity", entity: handleOf(subtree.root)});
@@ -368,16 +503,11 @@ export class ExistenceCommand implements UndoCommand {
         const ordered = [...this.subtrees].sort((a, b) => a.siblingIndex - b.siblingIndex);
         for (const subtree of ordered) {
             const parent = subtree.parent === null ? null : handleOf(subtree.parent);
-            const request: InstantiateEntitiesRequest = parent === null && subtree.scene !== undefined
+            const placed: InstantiateEntitiesRequest = parent === null && subtree.scene !== undefined
                 ? {op: "instantiateEntities", documentText: subtree.documentText, parent, siblingIndex: subtree.siblingIndex, scene: subtree.scene}
                 : {op: "instantiateEntities", documentText: subtree.documentText, parent, siblingIndex: subtree.siblingIndex};
-            const created = await context.client.request(request);
-            if (created.entities.length === subtree.entities.length) {
-                subtree.entities.forEach((ref, index) => context.refs.rebind(ref, created.entities[index]));
-                continue;
-            }
-            const root = created.roots[0];
-            if (root !== undefined) context.refs.rebind(subtree.root, root);
+            const request: InstantiateEntitiesRequest = subtree.recordIds === undefined ? placed : {...placed, recordIds: subtree.recordIds};
+            rebindRecreated(context.refs, subtree, await context.client.request(request));
         }
     }
 }
@@ -404,11 +534,16 @@ function resolvedSiblingLists(lists: readonly StoredSiblingList[]): SiblingLists
 }
 
 export class SiblingOrderCommand implements UndoCommand {
-    public constructor(public readonly label: string, private readonly before: readonly StoredSiblingList[], private readonly after: readonly StoredSiblingList[]) {
+    public constructor(
+        public readonly label: string,
+        private readonly before: readonly StoredSiblingList[],
+        private readonly after: readonly StoredSiblingList[],
+        private readonly moved: readonly EntityRef[] = [],
+    ) {
     }
 
     public static record(refs: EntityRefs, label: string, plan: MovePlan<Entity>): SiblingOrderCommand {
-        return new SiblingOrderCommand(label, storedSiblingLists(refs, plan.before), storedSiblingLists(refs, plan.after));
+        return new SiblingOrderCommand(label, storedSiblingLists(refs, plan.before), storedSiblingLists(refs, plan.after), plan.moves.map(move => refs.refOf(move.entity)));
     }
 
     public undo(context: UndoContext): Promise<void> {
@@ -417,6 +552,12 @@ export class SiblingOrderCommand implements UndoCommand {
 
     public redo(context: UndoContext): Promise<void> {
         return this.restore(context, this.before, this.after);
+    }
+
+    public writes(direction: UndoDirection): readonly UndoWrite[] {
+        const target = direction === "undo" ? this.before : this.after;
+        const parents = target.flatMap(list => list.parent === null ? [] : [list.parent]);
+        return [...this.moved.map((ref): UndoWrite => ({kind: "field", ref, field: PARENT_FIELD})), ...needsAll(parents)];
     }
 
     private async restore(context: UndoContext, current: readonly StoredSiblingList[], target: readonly StoredSiblingList[]): Promise<void> {
@@ -437,6 +578,10 @@ export class CompositeCommand implements UndoCommand {
     public async redo(context: UndoContext): Promise<void> {
         for (const command of this.commands) await command.redo(context);
     }
+
+    public writes(direction: UndoDirection): readonly UndoWrite[] {
+        return this.commands.flatMap(command => command.writes?.(direction) ?? []);
+    }
 }
 
 export function mergeCommands(earlier: UndoCommand, later: UndoCommand): UndoCommand {
@@ -454,6 +599,7 @@ export const MAX_UNDO_ENTRIES = 200;
 interface UndoEntry {
     command: UndoCommand;
     coalesceKey: string | undefined;
+    skipped: boolean;
 }
 
 export interface UndoHistory {
@@ -513,7 +659,7 @@ export class UndoStack {
         if (coalesceKey !== undefined && top !== undefined && top.coalesceKey === coalesceKey) {
             top.command = mergeCommands(top.command, command);
         } else {
-            this.done.push({command, coalesceKey});
+            this.done.push({command, coalesceKey, skipped: false});
             if (this.done.length > this.limit) this.done.splice(0, this.done.length - this.limit);
         }
         this.undone.length = 0;
@@ -529,12 +675,7 @@ export class UndoStack {
         const entry = this.done.pop();
         if (entry === undefined) return false;
         entry.coalesceKey = undefined;
-        try {
-            await entry.command.undo(this.context);
-        } catch (error) {
-            this.changed();
-            throw error;
-        }
+        await this.step(entry, "undo");
         this.undone.push(entry);
         this.changed();
         return true;
@@ -543,15 +684,33 @@ export class UndoStack {
     public async redo(): Promise<boolean> {
         const entry = this.undone.pop();
         if (entry === undefined) return false;
+        await this.step(entry, "redo");
+        this.done.push(entry);
+        this.changed();
+        return true;
+    }
+
+    private async step(entry: UndoEntry, direction: UndoDirection): Promise<void> {
+        if (entry.skipped) {
+            entry.skipped = false;
+            return;
+        }
         try {
-            await entry.command.redo(this.context);
+            if (!(await this.allows(entry.command, direction))) {
+                entry.skipped = true;
+                return;
+            }
+            if (direction === "undo") await entry.command.undo(this.context);
+            else await entry.command.redo(this.context);
         } catch (error) {
             this.changed();
             throw error;
         }
-        this.done.push(entry);
-        this.changed();
-        return true;
+    }
+
+    private async allows(command: UndoCommand, direction: UndoDirection): Promise<boolean> {
+        const guard = this.context.undoGuard;
+        return guard === undefined || await guard.allows(command, direction);
     }
 
     public clear(): void {

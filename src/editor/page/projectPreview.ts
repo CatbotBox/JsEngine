@@ -16,6 +16,7 @@ import {baseNameOf, PROJECT_FILE_KIND_TITLES, projectFileKind} from "../model/pr
 import {canDecodeProjectImage, decodeProjectImage} from "../model/projectImages";
 import {EMPTY_MESH_REASON, MAX_MESH_THUMBNAIL_BYTES, parseObjBytes} from "../model/projectThumbnails";
 import type {ProjectFileKind} from "../model/projectFiles";
+import {EXTERNAL_EDITOR_UNAVAILABLE_TEXT} from "../model/projectOpening";
 
 type Fact = readonly [label: string, value: string];
 
@@ -24,8 +25,6 @@ interface PreviewContent {
     readonly body: readonly Node[];
     readonly clipPane?: AudioClipPane;
 }
-
-export const EXTERNAL_EDITOR_UNAVAILABLE_TEXT = "Opening files in an external editor needs the desktop app or the dev server";
 
 const TEXT_EXCERPT_KINDS: ReadonlySet<ProjectFileKind> = new Set(["dataAsset", "other"]);
 const BYTES_PER_KILOBYTE = 1024;

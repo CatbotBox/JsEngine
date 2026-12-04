@@ -43,6 +43,11 @@ export function snapStepChoices(): SnapStepChoice[] {
     return SNAP_KINDS.flatMap(kind => SNAP_STEP_PRESETS[kind].map(step => ({kind, step})));
 }
 
+export function snapStepChoicesOf(kind: SnapKind, current: number): number[] {
+    const presets = SNAP_STEP_PRESETS[kind];
+    return presets.includes(current) ? [...presets] : [...presets, current].sort((a, b) => a - b);
+}
+
 export function withSnapStep(steps: SnapSteps, choice: SnapStepChoice): SnapSteps {
     return {...steps, [choice.kind]: choice.step};
 }

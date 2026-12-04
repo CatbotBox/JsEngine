@@ -6,6 +6,7 @@ import {MemoryEditorStorage} from "./memoryEditorStorage";
 export class RecordingEditorPrompts implements EditorPrompts {
     public readonly askedTitles: string[] = [];
     public textAnswer: string | undefined;
+    public choiceAnswer: unknown = undefined;
 
     public askForText(options: TextPromptOptions): Promise<string | undefined> {
         this.askedTitles.push(options.title);
@@ -19,7 +20,7 @@ export class RecordingEditorPrompts implements EditorPrompts {
 
     public askForChoice<T>(options: ChoiceOptions<T>): Promise<T | undefined> {
         this.askedTitles.push(options.title);
-        return Promise.resolve(undefined);
+        return Promise.resolve(this.choiceAnswer as T | undefined);
     }
 }
 

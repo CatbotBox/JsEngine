@@ -21,6 +21,10 @@ import {TextSpritePixelPassSystem} from "../pixels/textSpritePixelPassSystem";
 import {SpritePixelPassSettings} from "../pixels/2d/spritePixelPassSettings";
 import {SpritePixelPassSystem} from "../pixels/2d/spritePixelPassSystem";
 import {UiPixelPassSystem} from "../pixels/uiPixelPassSystem";
+import {BarGlyphCanvas} from "../../engine/testing/barGlyphCanvas";
+import {HostGlyphSource} from "../../engine/rendering/text/hostGlyphSource";
+import {PixelFontGlyphSource} from "../../engine/rendering/text/pixelFontGlyphSource";
+import {installUiFontText} from "../../engine/ui/font/uiFontTextSystem";
 import {GpuFrame} from "./gpuFrame";
 import {FakeCanvas, FakeCanvasContext, FakeGpuDevice} from "./testing/fakeGpuDevice";
 import type {FakeGpuTexture, RecordedTextureWrite} from "./testing/fakeGpuDevice";
@@ -35,6 +39,8 @@ const OTHER_BACKGROUND_RGB = 0x102030;
 const OVERLAY_LABEL = "overlay";
 const START = 0;
 const END = 1;
+const FONT_FAMILY = "Fake Sans";
+const FONT_SIZE_ROWS = 0.75;
 
 interface Origin {
     readonly x?: number;
@@ -148,6 +154,11 @@ class OverlayRig {
         this.scene = entities.map(components => em.createEntity(undefined, components));
     }
 
+    public useFontText(): void {
+        this.world.resources.insert(new HostGlyphSource(new PixelFontGlyphSource(), new BarGlyphCanvas().create));
+        installUiFontText(this.world, {family: FONT_FAMILY, sizeRows: FONT_SIZE_ROWS});
+    }
+
     public setBackground(rgb: number): void {
         const settings = new PixelRenderSettings();
         settings.backgroundColor = rgb;
@@ -201,6 +212,17 @@ describe("GpuOverlayPass uploads", () => {
         const [clearedUpload, emptyUpload] = rig.framesMatchingTheTexture();
         expect(clearedUpload).toBeGreaterThan(0);
         expect(emptyUpload).toBe(0);
+    });
+
+    test("font text marks what it draws, so the overlay never keeps a stale glyph", () => {
+        const rig = new OverlayRig();
+        rig.useFontText();
+        rig.show(uiLabel("FPS 1000", TOP_LEFT), uiLabel("Z", BOTTOM_RIGHT));
+        rig.framesMatchingTheTexture();
+        rig.show(uiLabel("FPS 7", TOP_LEFT));
+        for (const upload of rig.framesMatchingTheTexture()) expect(upload).toBeLessThan(WHOLE_FRAME_BYTES);
+        rig.show();
+        rig.framesMatchingTheTexture();
     });
 
     test("a new background or size uploads the whole frame again", () => {

@@ -18,7 +18,7 @@ import {UiMenuBar} from "./uiMenuBar";
 import {closeMenuBarMenu, forgetMenuBarMenu, leaveMenuBar, menuBarHolding, openMenuBarMenu, toggleMenuBarFocus} from "./uiMenuBarMenus";
 import {UiMenuBarState} from "./uiMenuBarState";
 import {UiMenuBarTitle} from "./uiMenuBarTitle";
-import {HIGHLIGHTS_NONE, menuThemeOf} from "./uiMenuPopup";
+import {HIGHLIGHTS_NONE, menuThemeOf, syncMenuTitleSpacing} from "./uiMenuPopup";
 import {rebuildMenuRows} from "./uiMenuRebuild";
 import type {UiMenuTheme} from "./uiMenuTheme";
 import {UiPopup} from "../popup/uiPopup";
@@ -43,8 +43,7 @@ function titleComponents(bar: Entity, index: number, label: string, theme: Reado
     const box = new UiBox();
     box.hoveredBackground = theme.titleHoveredBackground;
     const layout = new UiLayout();
-    layout.paddingLeft = theme.titlePaddingX;
-    layout.paddingRight = theme.titlePaddingX;
+    syncMenuTitleSpacing(layout, theme);
     const focusable = new UiFocusable();
     focusable.tabIndex = NOT_IN_TAB_ORDER;
     focusable.focusOnClick = false;
