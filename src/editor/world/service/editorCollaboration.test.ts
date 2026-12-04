@@ -19,6 +19,8 @@ import {ask, byName, disposeEditorWorlds, editorWorld, fieldsOf, sleep} from "./
 import type {Harnessed} from "./editorServiceTestHarness";
 
 const LEVEL_PATH = "scenes/level.scene.json";
+const OTHER_PATH = "scenes/other.scene.json";
+const OTHER_TEXT = JSON.stringify({format: SCENE_DOCUMENT_FORMAT, version: SCENE_DOCUMENT_VERSION, entities: [{id: 1, name: "Rock", enabled: true, components: {}}]});
 const PROJECT_NAME = "Game";
 const ROOT_LABEL = "game";
 const EVENT_RETRY_DELAY_MS = 5;
@@ -223,6 +225,20 @@ describe("collaborative editing over one room", () => {
         await sleep(QUIET_POLL_MS * QUIET_ROUNDS);
         expect(await namesIn(a)).toEqual(["Level", "Door", "Lamp"]);
         await a.workspace.setMode("edit");
+        await expectConverged([a, b]);
+        expect(await namesIn(a)).toEqual(["Level", "Door", "Torch"]);
+    });
+
+    test("edits to a scene in another tab wait there and apply when the tab comes back", async () => {
+        const {server, a, b} = await twoClients();
+        server.files.set(OTHER_PATH, new TextEncoder().encode(OTHER_TEXT));
+        await a.workspace.scenes.openScene(OTHER_PATH);
+        expect(await namesIn(a)).toEqual(["Rock"]);
+        await b.workspace.rename(await entityNamed(b, "Lamp"), "Torch");
+        await moveTo(b, "Door", [2, 3, 0]);
+        await quiet([a, b]);
+        expect(await namesIn(a)).toEqual(["Rock"]);
+        expect(await a.workspace.scenes.activate(a.workspace.scenes.tabs.tabs[0])).toBe(true);
         await expectConverged([a, b]);
         expect(await namesIn(a)).toEqual(["Level", "Door", "Torch"]);
     });
