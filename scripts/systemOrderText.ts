@@ -1,25 +1,14 @@
-import {SystemGroup} from "../src/engine/core";
-import type {System} from "../src/engine/core";
-
-const INDENT = "  ";
-const ROOT_DEPTH = 0;
+import type {SystemGroup} from "../src/engine/core";
+import {systemOrderEntries, systemOrderNode} from "../src/toolchain/projectData/systemOrder";
+import {textTreeLines} from "../src/toolchain/projectData/textTree";
 
 export interface DumpCaseName {
     readonly demo: string;
     readonly backend: string;
 }
 
-function systemOrderLines(group: SystemGroup, depth: number, lines: string[]): string[] {
-    for (const system of group.systems) {
-        lines.push(systemLine(system, depth));
-        if (system instanceof SystemGroup) systemOrderLines(system, depth + 1, lines);
-    }
-    return lines;
-}
-
-function systemLine(system: System, depth: number): string {
-    const disabledMarker = system.enabled ? "" : " [disabled]";
-    return `${INDENT.repeat(depth)}${system.constructor.name}${disabledMarker}`;
+function systemOrderText(root: SystemGroup): string {
+    return textTreeLines(systemOrderEntries(root).map(systemOrderNode)).join("\n");
 }
 
 export class CaseDump {
@@ -31,7 +20,7 @@ export class CaseDump {
     }
 
     public record(point: string, root: SystemGroup): void {
-        const order = systemOrderLines(root, ROOT_DEPTH, []).join("\n");
+        const order = systemOrderText(root);
         if (order === this.previous) {
             this.lines.push(`unchanged after ${point}`);
             return;
