@@ -11,7 +11,9 @@ import {editorAppStorageOf} from "./editorAppStorage";
 import {projectOpenerOf} from "./projectSessionOpening";
 import {rescaledWorldView, worldViewPixelScaleFor} from "./uiDensity";
 
-const GAME_VIEW_COMPONENTS = {write: {view: UiWorldView}};
+const GAME_VIEW_COMPONENTS = {read: {marker: EditorAppGameView}, write: {view: UiWorldView}};
+const INCLUDE_DISABLED = true;
+const EVERY_GAME_VIEW = {includeDisabled: INCLUDE_DISABLED};
 
 export function editedProjectPathOf(parameters: LaunchParameters | undefined): string {
     return parameters?.get(PROJECT_QUERY_PARAMETER)?.trim() ?? "";
@@ -41,8 +43,9 @@ export class EditorAppProjectWorldSystem extends System {
     }
 
     onUpdate(): void {
-        const frames = this._project.session?.frames, pixelScale = worldViewPixelScaleFor(this.world);
-        this._gameViews.stream(GAME_VIEW_COMPONENTS).consume(({view}) => {
+        const project = this._project, pixelScale = worldViewPixelScaleFor(this.world);
+        this._gameViews.stream(GAME_VIEW_COMPONENTS, EVERY_GAME_VIEW).consume(({marker, view}) => {
+            const frames = project.gameViewOf(marker.client)?.frames;
             const scaled = rescaledWorldView(view, pixelScale);
             if (view.source === frames) return scaled ? undefined : Unchanged;
             view.source = frames;

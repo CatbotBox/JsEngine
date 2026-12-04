@@ -497,6 +497,7 @@ export interface EditorTickStats {
     readonly tickMsTotal: number;
     readonly timeMs: number;
     readonly gameplayTicks: number;
+    readonly entityCount: number;
 }
 
 export interface EditorEntitySummary {

@@ -2701,35 +2701,6 @@
       }
     },
     {
-      "id": 74,
-      "name": "gameStats",
-      "enabled": false,
-      "components": {
-        "UiText": {
-          "text": "",
-          "foreground": {
-            "palette": 15
-          }
-        },
-        "UiBox": {},
-        "UiLayout": {
-          "paddingLeft": 1,
-          "paddingRight": 1
-        },
-        "UiOffset": {},
-        "UiSortOrder": {
-          "order": 10
-        },
-        "UiHitTest": {
-          "mode": "never"
-        },
-        "EditorAppGameStats": {},
-        "EditorAppLookRole": {
-          "role": "overlay"
-        }
-      }
-    },
-    {
       "id": 115,
       "name": "networkEmpty",
       "enabled": true,

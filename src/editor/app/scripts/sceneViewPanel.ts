@@ -8,7 +8,7 @@ import {isSceneViewId} from "../../project/dockPanelIds";
 import type {SceneViewId} from "../../project/dockPanelIds";
 import {EditorAppSceneView} from "./components";
 import {EditorAppProject} from "./editorAppProject";
-import {FloatingPanelCover} from "./floatingPanelCover";
+import {ViewPointerCover} from "./viewPointerCover";
 import {gameViewArea} from "./gameViewArea";
 import {rescaledWorldView, worldViewPixelScaleFor} from "./uiDensity";
 
@@ -19,7 +19,7 @@ const UNSCALED = 1;
 export class EditorAppSceneViewSystem extends System {
     private readonly _views = this.createEntityQuery([EditorAppSceneView, UiWorldView, UiRect]);
     private readonly _seen = new Set<SceneViewId>();
-    private _cover!: FloatingPanelCover;
+    private _cover!: ViewPointerCover;
 
     override updateAfter(): readonly SystemCtor<System>[] {
         return [TranslationSystemGroup];
@@ -31,7 +31,7 @@ export class EditorAppSceneViewSystem extends System {
 
     protected onCreate(): void {
         this.requireQueryOrResourceForUpdate(this._views, EditorAppProject);
-        this._cover = new FloatingPanelCover(this.world);
+        this._cover = new ViewPointerCover(this.world);
     }
 
     onUpdate(): void {

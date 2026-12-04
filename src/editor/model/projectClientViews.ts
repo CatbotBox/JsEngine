@@ -1,27 +1,33 @@
 import type {InputEvent} from "../../engine/input/inputEvent";
 import type {RenderBackendKind} from "../../engine/rendering/renderBackend";
+import type {EditorRequest, EditorResultOf} from "../editorProtocol";
 import {clientViewId, FIRST_CLIENT} from "../project/dockPanelIds";
 import type {ClientViewId} from "../project/dockPanelIds";
 import {DOCK_PANEL_TITLES} from "../project/dockPanelTitles";
 import {clientSessionLabel} from "./networkPlaySessions";
 import type {NetworkPlayViews} from "./networkPlaySessions";
+import type {ProjectGameView} from "./projectGameView";
+import {PROJECT_WORLD_NOT_RUNNING} from "./projectPlayWorld";
 import {ProjectWorldFrames} from "./projectWorldFrames";
 import {ProjectWorldInput} from "./projectWorldInput";
+import type {ProjectWorldTextInput} from "./projectWorldTextInput";
 
-export interface ProjectClientInputSink {
+export interface ProjectClientWorldLink {
+    readonly textInput: ProjectWorldTextInput;
     sendInput(events: readonly InputEvent[]): void;
+    request<R extends EditorRequest>(request: R): Promise<EditorResultOf<R>>;
 }
 
 export function clientGameViewTitle(client: number): string {
     return `${DOCK_PANEL_TITLES.game} (${clientSessionLabel(client)})`;
 }
 
-export class ProjectClientView {
+export class ProjectClientView implements ProjectGameView {
     public readonly frames: ProjectWorldFrames;
     public readonly input = new ProjectWorldInput();
     public readonly panel: ClientViewId;
     public readonly title: string;
-    private sink: ProjectClientInputSink | undefined;
+    private world: ProjectClientWorldLink | undefined;
 
     public constructor(public readonly client: number, backend: RenderBackendKind) {
         this.frames = new ProjectWorldFrames(backend);
@@ -29,17 +35,26 @@ export class ProjectClientView {
         this.title = clientGameViewTitle(client);
     }
 
-    public attach(sink: ProjectClientInputSink): void {
-        this.sink = sink;
+    public get textInput(): ProjectWorldTextInput | undefined {
+        return this.world?.textInput;
+    }
+
+    public attach(world: ProjectClientWorldLink): void {
+        this.world = world;
         this.input.worldChanged();
     }
 
-    public detach(sink: ProjectClientInputSink): void {
-        if (this.sink === sink) this.sink = undefined;
+    public detach(world: ProjectClientWorldLink): void {
+        if (this.world === world) this.world = undefined;
     }
 
     public sendInput(events: readonly InputEvent[]): void {
-        if (events.length > 0) this.sink?.sendInput(events);
+        if (events.length > 0) this.world?.sendInput(events);
+    }
+
+    public request<R extends EditorRequest>(request: R): Promise<EditorResultOf<R>> {
+        const world = this.world;
+        return world === undefined ? Promise.reject(new Error(PROJECT_WORLD_NOT_RUNNING)) : world.request(request);
     }
 }
 

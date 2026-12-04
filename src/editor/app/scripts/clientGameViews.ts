@@ -1,4 +1,4 @@
-import {commandBufferOf, System, Unchanged} from "@jsengine/engine/core";
+import {commandBufferOf, System} from "@jsengine/engine/core";
 import type {Component, Entity, SystemCtor} from "@jsengine/engine/core";
 import {RenderingSystemGroup} from "@jsengine/engine/rendering";
 import {parentEntityOf} from "@jsengine/engine/scene";
@@ -10,13 +10,12 @@ import type {ProjectClientView, ProjectClientViews} from "../../model/projectCli
 import {GAME_VIEW_ID} from "../../project/dockPanelIds";
 import type {ClientViewId, DockPanelId} from "../../project/dockPanelIds";
 import {EditorAppDockSystem} from "./appDock";
-import {EditorAppClientGameView, EditorAppDock, EditorAppPanel} from "./components";
+import {EditorAppDock, EditorAppGameView, EditorAppPanel} from "./components";
 import {EditorAppProject} from "./editorAppProject";
 import {changeAppDockLayout} from "./editorAppUi";
 import type {AppDockLayout} from "./editorAppUi";
 import {EditorAppLookRole} from "./lookComponents";
 import {shownInUi} from "./shownInUi";
-import {rescaledWorldView, worldViewPixelScaleFor} from "./uiDensity";
 import {destroyUiTrees} from "./uiTrees";
 
 interface ClientPanel {
@@ -37,8 +36,7 @@ const FILL = 1;
 const INCLUDE_DISABLED = true;
 const PANEL_COMPONENTS = {read: {panel: EditorAppPanel}};
 const EVERY_PANEL = {includeEntity: true as const, includeDisabled: INCLUDE_DISABLED};
-const VIEW_COMPONENTS = {read: {marker: EditorAppClientGameView}, write: {view: UiWorldView}};
-const EVERY_VIEW = {includeDisabled: INCLUDE_DISABLED};
+const CENTRED = "center";
 
 function filling(): UiSize {
     return Object.assign(new UiSize(), {widthMode: "fill", width: FILL, heightMode: "fill", height: FILL});
@@ -55,22 +53,29 @@ function panelParts(contents: Entity, view: ProjectClientView, game: Readonly<Ed
     ];
 }
 
-function viewParts(panel: Entity, view: ProjectClientView): readonly Component[] {
+function frameParts(panel: Entity): readonly Component[] {
     return [
         new Parent(panel),
+        Object.assign(new UiLayout(), {direction: "column", justify: CENTRED, align: CENTRED}),
+        filling(),
+    ];
+}
+
+function viewParts(frame: Entity, view: ProjectClientView): readonly Component[] {
+    return [
+        new Parent(frame),
         filling(),
         Object.assign(new UiWorldView(), {source: view.frames}),
         Object.assign(new UiInteractable(), {click: false, wheel: true}),
         new UiFocusable(),
         new UiFocusScope(),
-        Object.assign(new EditorAppClientGameView(), {client: view.client}),
+        Object.assign(new EditorAppGameView(), {client: view.client}),
     ];
 }
 
 export class EditorAppClientGameViewsSystem extends System {
     private readonly _docks = this.createEntityQuery([EditorAppDock, UiDock]);
     private readonly _panels = this.createEntityQuery([EditorAppPanel]);
-    private readonly _views = this.createEntityQuery([EditorAppClientGameView, UiWorldView]);
     private readonly _shown = new Map<ClientViewId, ClientPanel>();
     private _shownViews: readonly ProjectClientView[] = NO_VIEWS;
     private _shownLayout: AppDockLayout | undefined;
@@ -94,7 +99,6 @@ export class EditorAppClientGameViewsSystem extends System {
         const views = clientViews?.views ?? NO_VIEWS;
         if (views !== this._shownViews) this.show(dock, views);
         if (dock.layout !== this._shownLayout) this.releaseClosed(dock.layout as AppDockLayout);
-        this.feed(views);
         if (clientViews !== undefined) this.focusRequested(dock, clientViews);
     }
 
@@ -119,17 +123,6 @@ export class EditorAppClientGameViewsSystem extends System {
         for (const shown of this._shown.values()) {
             if (shown.panelOrNone !== undefined && !isDockPanelOpen(layout, shown.view.panel)) this.destroyPanel(shown);
         }
-    }
-
-    private feed(views: readonly ProjectClientView[]): void {
-        const pixelScale = worldViewPixelScaleFor(this.world);
-        this._views.stream(VIEW_COMPONENTS, EVERY_VIEW).consume(({marker, view}) => {
-            const frames = views.find(shown => shown.client === marker.client)?.frames;
-            const scaled = rescaledWorldView(view, pixelScale);
-            if (view.source === frames) return scaled ? undefined : Unchanged;
-            view.source = frames;
-            return undefined;
-        });
     }
 
     private focusRequested(dock: UiDock, clientViews: ProjectClientViews): void {
@@ -167,8 +160,10 @@ export class EditorAppClientGameViewsSystem extends System {
         if (contents === undefined) return {view, panelOrNone: undefined, viewEntityOrNone: undefined};
         const buffer = commandBufferOf(this.world);
         const panel = buffer.createEntity(`clientPanel.${view.panel}`, panelParts(contents, view, game.panel));
-        const viewEntity = buffer.createEntity(`clientView.${view.panel}`, viewParts(panel, view));
-        buffer.addComponents(panel, [new Children(viewEntity)]);
+        const frame = buffer.createEntity(`clientViewFrame.${view.panel}`, frameParts(panel));
+        const viewEntity = buffer.createEntity(`clientView.${view.panel}`, viewParts(frame, view));
+        buffer.addComponents(panel, [new Children(frame)]);
+        buffer.addComponents(frame, [new Children(viewEntity)]);
         return {view, panelOrNone: panel, viewEntityOrNone: viewEntity};
     }
 

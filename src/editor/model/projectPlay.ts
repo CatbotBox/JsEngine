@@ -7,6 +7,8 @@ import type {ProjectPlayWorld, ProjectWorldChange} from "./projectPlayWorld";
 
 export type ProjectPlayReport = (level: EditorNoticeLevel, text: string) => void;
 
+export type ProjectSceneLoads = () => Promise<void>;
+
 export const PLAY_TICK_REFRESH_MS = 250;
 
 const EDIT_MODE: EditorMode = "edit";
@@ -17,6 +19,10 @@ const NO_ELAPSED_MS = 0;
 function ignoreRefreshFailure(): void {
 }
 
+function nothingLoading(): Promise<void> {
+    return Promise.resolve();
+}
+
 export class ProjectPlay {
     private _mode: EditorMode = EDIT_MODE;
     private _gameplayTicks = NO_GAMEPLAY_TICKS;
@@ -25,7 +31,7 @@ export class ProjectPlay {
     private sinceTickRefreshMs = NO_ELAPSED_MS;
     private refreshingTicks = false;
 
-    public constructor(private readonly world: ProjectPlayWorld, private readonly report: ProjectPlayReport) {
+    public constructor(private readonly world: ProjectPlayWorld, private readonly report: ProjectPlayReport, private readonly sceneLoads: ProjectSceneLoads = nothingLoading) {
     }
 
     public get mode(): EditorMode {
@@ -108,6 +114,7 @@ export class ProjectPlay {
 
     private run(request: () => Promise<EditorServiceState>, followPlaySessions: (sessions: EditorPlaySessions) => Promise<void>): Promise<void> {
         const result = this.queue.then(async () => {
+            await this.sceneLoads();
             const state = await request();
             this.apply(state.mode, state.gameplayTicks);
             this._worldStoppedError = state.worldStoppedError;
