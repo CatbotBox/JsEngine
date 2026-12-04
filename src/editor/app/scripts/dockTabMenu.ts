@@ -2,7 +2,7 @@ import {NULL_ENTITY, System} from "@jsengine/engine/core";
 import type {Entity, SystemCtor, World} from "@jsengine/engine/core";
 import {RenderingSystemGroup} from "@jsengine/engine/rendering";
 import {TranslationSystemGroup} from "@jsengine/engine/translation";
-import {findDockStack, openUiContextMenu, UI_DOCK_PART_ROLES, UI_TABS_PART_ROLES, UiDock, UiDockPart, UiEvents, UiTabsPart} from "@jsengine/engine/ui";
+import {findDockStack, isFloatingPanel, openUiContextMenu, UI_DOCK_PART_ROLES, UI_TABS_PART_ROLES, UiDock, UiDockPart, UiEvents, UiTabsPart} from "@jsengine/engine/ui";
 import type {DockLayout, UiContextMenuEvent} from "@jsengine/engine/ui";
 import {addableDockPanels} from "../../model/editorDockLayout";
 import {dockTabMenu} from "../../model/editorMenus";
@@ -13,9 +13,11 @@ import {CommandUiMenu} from "./commandMenuItems";
 import {EditorAppDock} from "./components";
 import type {EditorAppCommands} from "./editorAppCommands";
 import {EditorAppProject} from "./editorAppProject";
+import {floatingTitleTargetOf} from "./floatingPanels";
 import {widgetOf} from "./inspectorDrawer";
 
 const NO_LEADING_ENTRIES: readonly MenuEntry[] = [];
+const NO_ADDABLE_PANELS: readonly DockPanelId[] = [];
 
 export interface DockTabTarget {
     readonly tabs: Entity;
@@ -63,10 +65,11 @@ export class EditorAppDockTabMenuSystem extends System {
     }
 
     private open(request: UiContextMenuEvent, commands: EditorAppCommands): void {
-        const target = dockTabTargetOf(this.world, request.target);
+        const target = dockTabTargetOf(this.world, request.target) ?? floatingTitleTargetOf(this.world, request.target);
         if (target === undefined) return;
         const leading = target.panel === GAME_VIEW_ID ? commands.gameTarget.menuEntries : NO_LEADING_ENTRIES;
-        const menu = this._menu = new CommandUiMenu(dockTabMenu(commands, target.panel, addableDockPanels(target.layout), leading));
+        const addable = isFloatingPanel(target.layout, target.panel) ? NO_ADDABLE_PANELS : addableDockPanels(target.layout);
+        const menu = this._menu = new CommandUiMenu(dockTabMenu(commands, target.panel, addable, leading));
         this._menuTabs = target.tabs;
         openUiContextMenu(this.world, target.tabs, menu.items, request.x, request.y);
     }
