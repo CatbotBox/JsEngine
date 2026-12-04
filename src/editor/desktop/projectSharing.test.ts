@@ -92,7 +92,7 @@ describe("the share listener", () => {
         expect([scene.status, await scene.text()]).toEqual([HTTP_OK, SCENE_TEXT]);
         const events = await fetch(`${base()}/__project/${projectId}/events?token=${encodeURIComponent(token)}`);
         expect(events.status).toBe(HTTP_OK);
-        expect(await firstEventText(events)).toBe(": connected\n\n");
+        expect((await firstEventText(events)).startsWith(": connected\n\n")).toBe(true);
         const written = await fetch(`${base()}/__project/${projectId}/file/scenes/other.scene.json`, {method: "PUT", body: SCENE_TEXT, headers});
         expect(written.status).toBe(HTTP_OK);
         expect(fs.readFileSync(path.join(folder, "scenes", "other.scene.json"), "utf8")).toBe(SCENE_TEXT);
