@@ -3005,3 +3005,58 @@ button.primary {
     height: 0.65rem;
     border-radius: 50%;
 }
+
+.collaborator-badge {
+    flex: none;
+    padding: 0 0.35rem;
+    border: 1px solid var(--border);
+    border-radius: 3px;
+    color: var(--muted);
+    font-size: 0.85em;
+}
+
+.chat {
+    display: flex;
+    flex-direction: column;
+    gap: 0.3rem;
+    padding: 0.4rem 0.75rem;
+}
+
+.chat-heading {
+    margin: 0;
+    color: var(--muted);
+    font-size: 11px;
+    font-weight: 600;
+    text-transform: uppercase;
+}
+
+.chat-messages {
+    max-height: 12rem;
+    overflow-y: auto;
+    font-size: 12px;
+}
+
+.chat-message,
+.chat-empty {
+    margin: 0 0 0.2rem;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+.chat-empty,
+.chat-time {
+    color: var(--muted);
+}
+
+.chat-time,
+.chat-name {
+    margin-right: 0.35rem;
+}
+
+.chat-name {
+    font-weight: 600;
+}
+
+.inspector-read-only {
+    opacity: 0.85;
+}

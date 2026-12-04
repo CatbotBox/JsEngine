@@ -2777,6 +2777,27 @@
       }
     },
     {
+      "id": 125,
+      "name": "networkChatInput",
+      "enabled": false,
+      "components": {
+        "Parent": {
+          "entity": 13
+        },
+        "UiTextField": {},
+        "UiSize": {
+          "widthMode": "fill",
+          "width": 1,
+          "minWidth": 8
+        },
+        "EditorAppNetworkChatInput": {},
+        "UiBox": {},
+        "EditorAppLookRole": {
+          "role": "field"
+        }
+      }
+    },
+    {
       "id": 117,
       "name": "systemsPlaceholder",
       "enabled": true,

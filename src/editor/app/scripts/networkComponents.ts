@@ -13,3 +13,7 @@ export class EditorAppNetworkSessions extends Component {
 export class EditorAppNetworkSessionLine extends Component {
     public static readonly category = EDITOR_CATEGORY;
 }
+
+export class EditorAppNetworkChatInput extends Component {
+    public static readonly category = EDITOR_CATEGORY;
+}

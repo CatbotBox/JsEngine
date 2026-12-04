@@ -2,7 +2,7 @@ import {commandBufferOf, ENTITIES_INCLUDING_DISABLED, System, Unchanged} from "@
 import type {Entity, EntityCommandBuffer, SystemCtor} from "@jsengine/engine/core";
 import {RenderingSystemGroup} from "@jsengine/engine/rendering";
 import {TranslationSystemGroup} from "@jsengine/engine/translation";
-import {MIXED_VALUE_TEXT, UiEvents, UiText, UiTextField, UiToggle} from "@jsengine/engine/ui";
+import {MIXED_VALUE_TEXT, UiEvents, UiInteractable, UiText, UiTextField, UiToggle} from "@jsengine/engine/ui";
 import type {EditorWorkspace} from "../../model/editorWorkspace";
 import {entityHeaderOf, entityNameOfText, LOADING_TEXT, NO_SELECTION_TEXT} from "../../model/inspectorSelection";
 import {EditorAppProject} from "./editorAppProject";
@@ -11,6 +11,7 @@ import type {Inspection} from "./inspection";
 import {EditorAppInspector, EditorAppInspectorEnabled, EditorAppInspectorHandle, EditorAppInspectorHeader, EditorAppInspectorName, EditorAppInspectorPlaceholder} from "./inspectorComponents";
 import {focusedOrPressed, markedWidgetOf} from "./inspectorDrawer";
 import {EditorAppInspectorPanel} from "./inspectorPanelState";
+import {entitiesIncludingDisabled} from "./shownEntities";
 
 export class EditorAppInspectorHeaderSystem extends System {
     private readonly _lists = this.createEntityQuery([EditorAppInspector]);
@@ -38,8 +39,9 @@ export class EditorAppInspectorHeaderSystem extends System {
         const panel = resources.getOrCreate(EditorAppInspectorPanel);
         const inspection = inspectionOf(workspace);
         const events = resources.tryGet(UiEvents);
-        if (workspace !== undefined && events !== undefined && inspection.kind === "shown") this.applyEdits(events, workspace, inspection, panel);
+        if (workspace !== undefined && !workspace.readOnly && events !== undefined && inspection.kind === "shown") this.applyEdits(events, workspace, inspection, panel);
         const buffer = commandBufferOf(this.world);
+        if (workspace?.readOnly === true) this.disableEditing(buffer);
         const placeholderText = inspection.kind === "loading" ? LOADING_TEXT : NO_SELECTION_TEXT;
         this._placeholders.stream({write: {text: UiText}}, ENTITIES_INCLUDING_DISABLED).consume(({entity, text}) => {
             this.showIf(buffer, entity, inspection.kind !== "shown");
@@ -85,6 +87,15 @@ export class EditorAppInspectorHeaderSystem extends System {
             if (field === undefined || field.text === panel.shownName) continue;
             const name = entityNameOfText(field.text);
             for (const entity of inspection.entities) void workspace.rename(entity, name);
+        }
+    }
+
+    private disableEditing(buffer: EntityCommandBuffer): void {
+        const entityManager = this.entityManager;
+        for (const entity of [...entitiesIncludingDisabled(this._toggles), ...entitiesIncludingDisabled(this._names)]) {
+            const interactable = entityManager.getComponent<UiInteractable>(entity, UiInteractable);
+            if (interactable === undefined) buffer.addComponents(entity, [Object.assign(new UiInteractable(), {disabled: true})]);
+            else if (!interactable.disabled) interactable.disabled = true;
         }
     }
 

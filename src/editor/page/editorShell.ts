@@ -8,6 +8,7 @@ import type {RegisteredCommand} from "../model/commandRegistry";
 import {ConsoleView} from "./consoleView";
 import {DataAssetsView} from "./dataAssetsView";
 import {DATA_ASSET_DIRTY_MARKER} from "../model/dataAssetsPanelView";
+import {titleWithUnread} from "../model/collabChat";
 import {createBrowserPreviewContext} from "./browserPreviewAudio";
 import {DialogPrompts} from "./dialogs";
 import {createElement, isFocusWithin, isHtmlElement, isTextEntryElement, isValueInputElement, readStorage, visualScaleOf, writeStorage} from "./dom";
@@ -399,6 +400,7 @@ class EditorShellImplementation implements EditorShell {
         systems.setVisible(this.dock.isShown(SYSTEMS_PANEL));
         entitySystems.setVisible(this.dock.isShown(ENTITY_SYSTEMS_PANEL));
         dataAssets.onDirtyChanged(() => this.showDataAssetsTitle(dataAssets));
+        workspace.on("chat", () => this.showNetworkTitle(workspace));
         workspace.on("openDataAsset", () => this.revealPanel(ASSETS_PANEL));
         workspace.on("state", () => this.stateChanged(workspace));
         workspace.on("document", () => this.commands.changed());
@@ -930,6 +932,10 @@ class EditorShellImplementation implements EditorShell {
 
     private showDataAssetsTitle(dataAssets: DataAssetsView): void {
         this.dock.setTabTitle(ASSETS_PANEL, DOCK_PANEL_TITLES.assets + (dataAssets.dirty ? DATA_ASSET_DIRTY_MARKER : ""));
+    }
+
+    private showNetworkTitle(workspace: EditorWorkspace): void {
+        this.dock.setTabTitle(NETWORK_PANEL, titleWithUnread(DOCK_PANEL_TITLES.network, workspace.collaboration?.unreadChat ?? 0));
     }
 
     private showConsoleBadge(workspace: EditorWorkspace): void {

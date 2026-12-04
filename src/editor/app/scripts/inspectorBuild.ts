@@ -11,6 +11,7 @@ import type {SharedComponent} from "../../model/multiSelection";
 import type {PrefabOverrideMarks} from "../../model/prefabOverrideMarks";
 import type {DrawerContext, InspectorDrawer} from "./inspectorDrawer";
 import {drawerFor} from "./inspectorDrawers";
+import {readOnlyDrawer} from "./textDrawers";
 import {InspectorFieldBinding} from "./inspectorFieldBinding";
 import {editorAppLookOf} from "./editorAppLook";
 import type {EditorAppInspectorLook} from "./editorAppLook";
@@ -68,9 +69,10 @@ export class InspectorFoldoutBuilder {
         const marker = this.child(trailing, `${name}.override`, overrideMarkerParts(componentMarkText(this.marks.componentOverridden(typeName))));
         this.panel.componentMarkers.set(marker, typeName);
         const items: Entity[] = [marker, ...this.inferredBadge(trailing, component)];
-        if (enabledField !== undefined) this.bind(component, enabledField, this.context(trailing, name, component, enabledField, items), componentToggleDrawer);
-        const menu = this.child(trailing, `${name}.menu`, menuButtonParts(this.world));
-        this.panel.menuButtons.set(menu, typeName);
+        const readOnly = this.workspace.readOnly;
+        if (enabledField !== undefined && !readOnly) this.bind(component, enabledField, this.context(trailing, name, component, enabledField, items), componentToggleDrawer);
+        const menu = this.child(trailing, `${name}.menu`, readOnly ? disabledMenuButtonParts(this.world) : menuButtonParts(this.world));
+        if (!readOnly) this.panel.menuButtons.set(menu, typeName);
         this.buffer.addComponents(trailing, [new Children(...items, menu)]);
         return trailing;
     }
@@ -98,7 +100,7 @@ export class InspectorFoldoutBuilder {
         const label = this.child(row, `${name}.label`, fieldLabelParts(field.key, look.inspector.labelColumns, fieldLabelColor(this.world, this.marks.fieldKeys(typeName).has(field.key))));
         this.panel.fieldLabels.set(label, {typeName, key: field.key});
         const items = [label];
-        this.bind(component, field, this.context(row, name, component, field, items), drawerFor);
+        this.bind(component, field, this.context(row, name, component, field, items), this.workspace.readOnly ? readOnlyDrawer : drawerFor);
         this.buffer.addComponents(row, [new Children(...items)]);
         return row;
     }

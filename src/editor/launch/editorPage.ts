@@ -14,6 +14,7 @@ import {targetRenderDefaults} from "../../engine/project/projectTargets";
 import type {ProjectTargets} from "../../engine/project/projectTargets";
 import {EDITOR_SETTINGS_FILE, gameTargetKey, parseEditorSettings, sameGameTarget} from "../project/editorSettings";
 import type {EditorSettings, GameTarget} from "../project/editorSettings";
+import type {CollabRole} from "../project/collabProtocol";
 import {CachedNetworkPlaySettings, serverNetworkPlaySettings, storageNetworkPlaySettings} from "../project/networkPlaySettings";
 import type {NetworkPlaySettingsStore} from "../project/networkPlaySettings";
 import type {ProjectFileSystem} from "../project/projectFileSystem";
@@ -102,6 +103,7 @@ interface ProjectLaunch {
     readonly networkPlay: NetworkPlaySettingsStore;
     readonly authorizeUrl: UrlAuthorization;
     readonly collaboration?: WorkspaceCollaborationFactory;
+    readonly role?: CollabRole;
 }
 
 interface DirectoryPickerWindow {
@@ -332,6 +334,7 @@ class EditorStart {
         const collaboration = collaborationOf({projectId: opened.id, fetch: this.access.fetch, serverOriginOrNone: location.origin, authorizeUrl, webSocketOrNone: globalWebSocketOrNone(), presenceOrNone: events});
         await this.launch({
             manifest, files, workerUrl: built.workerUrl, target: launched, switching, buildWarnings: built.warnings, typeDiagnostics: built.typeDiagnostics, events, editorExtensionsUrl: built.editorExtensionsUrl, generate, projectBuild, networkPlay, authorizeUrl, collaboration,
+            role: server.role,
         });
     }
 
@@ -421,6 +424,7 @@ class EditorStart {
             gamepads,
             networkPlay: launch.networkPlay,
             collaboration: launch.collaboration,
+            role: launch.role,
         });
         installDomInput(shell.viewport, {sink: runner.input, cellArea: () => runner.cellArea()});
         gamepads.install(shell.viewport, {
