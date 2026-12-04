@@ -70,6 +70,8 @@ function collaborationWith(members: () => readonly CollabMember[]): WorkspaceCol
             requester: workspace.session.client,
             get members() { return members(); },
             selfIdOrNone: SELF_ID,
+            undoGuard: undefined,
+            rename: () => undefined,
             selectorsOf: () => [],
             settle: async () => false,
             sceneLoaded: () => undefined,

@@ -21,7 +21,7 @@ export class CollabRecords {
     private all: readonly EditorEntitySummary[] = [];
     private current = false;
 
-    public constructor(private readonly requester: EditorRequester) {
+    public constructor(private readonly requester: EditorRequester, private readonly shown: () => void = () => undefined) {
     }
 
     public invalidate(): void {
@@ -51,6 +51,7 @@ export class CollabRecords {
             if (!byRecord.has(summary.recordId)) byRecord.set(summary.recordId, summary.entity);
         }
         this.current = true;
+        this.shown();
     }
 
     public pathOfScene(sceneId: number): string | undefined {
@@ -102,6 +103,28 @@ export class CollabRecords {
 
     public parentOf(entity: Entity): Entity | null {
         return this.summaries.get(entity)?.parent ?? null;
+    }
+
+    public subtreeSize(root: Entity): number {
+        const inSubtree = new Set<Entity>([root]);
+        let grew = true;
+        while (grew) {
+            grew = false;
+            for (const summary of this.all) {
+                if (summary.parent === null || inSubtree.has(summary.entity) || !inSubtree.has(summary.parent)) continue;
+                inSubtree.add(summary.entity);
+                grew = true;
+            }
+        }
+        return inSubtree.size;
+    }
+
+    public listed(): readonly EditorEntitySummary[] {
+        return this.all;
+    }
+
+    public loadedPaths(): string[] {
+        return [...this.sceneIdsByPath.keys()];
     }
 
     public afterOf(entity: Entity): CollabRecordId | null {

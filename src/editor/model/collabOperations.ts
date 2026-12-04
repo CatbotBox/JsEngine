@@ -1,18 +1,24 @@
 import type {Entity} from "../../engine/core";
-import {isSceneJsonObject} from "../../engine/scene/sceneDocument";
-import type {SceneJsonObject, SceneJsonValue} from "../../engine/scene";
+import {isSceneJsonObject, parseSceneDocument} from "../../engine/scene/sceneDocument";
+import type {SceneDocument, SceneJsonObject, SceneJsonValue} from "../../engine/scene";
 import type {EditorFieldEdit, EditorFieldValue, InstantiateEntitiesRequest, SetParentRequest} from "../editorProtocol";
 import type {
     CollabAddComponent,
+    CollabAddResource,
     CollabDestroy,
     CollabFieldEdit,
     CollabInstantiate,
+    CollabMoveToScene,
     CollabOperation,
     CollabRecordId,
     CollabRemoveComponent,
+    CollabRemoveResource,
     CollabReparent,
+    CollabRevertPrefab,
     CollabSetFields,
+    CollabSetResource,
     CollabTransformValues,
+    CollabUpdatePrefab,
 } from "../project/collabProtocol";
 import {EditorClientClosedError} from "./editorClient";
 import type {CollabRecords} from "./collabRecords";
@@ -25,6 +31,15 @@ export interface CollabWorld {
     readonly records: CollabRecords;
 
     entityShapes(typeName: string): EntityValueShapes;
+
+    resourceShapes(typeName: string): EntityValueShapes;
+
+    readProjectText(path: string): Promise<string>;
+}
+
+export interface CollabPathedOperation {
+    readonly path: string;
+    readonly op: CollabOperation;
 }
 
 export const InverseCapture = {
@@ -35,18 +50,26 @@ export const InverseCapture = {
 export type InverseCapture = typeof InverseCapture[keyof typeof InverseCapture];
 
 export interface AppliedOperation {
-    readonly inverse: readonly CollabOperation[];
+    readonly inverse: readonly CollabPathedOperation[];
     readonly droppedEdits: number;
 }
 
 export const TRANSFORM_TYPE_NAMES: readonly string[] = ["LocalPosition", "LocalRotation", "LocalScale"];
+export const NO_INVERSE: readonly CollabPathedOperation[] = [];
 
-const NO_INVERSE: readonly CollabOperation[] = [];
 const ONE_EDIT = 1;
+const FIRST = 0;
+const NOT_FOUND = -1;
 const APPLIED: AppliedOperation = {inverse: NO_INVERSE, droppedEdits: 0};
 const DROPPED: AppliedOperation = {inverse: NO_INVERSE, droppedEdits: ONE_EDIT};
+const PARENT_TYPE_NAME = "Parent";
+const PARENT_ENTITY_KEY = "entity";
 
 type ReferenceMap = (reference: number) => number | null;
+
+export function onPath(path: string, ops: readonly CollabOperation[]): readonly CollabPathedOperation[] {
+    return ops.map(op => ({path, op}));
+}
 
 export function rethrowIfClosed(error: unknown): void {
     if (error instanceof EditorClientClosedError) throw error;
@@ -89,6 +112,20 @@ function toHandles(records: CollabRecords, path: string): ReferenceMap {
     return recordId => records.entityOf(path, recordId) ?? null;
 }
 
+function parentIdOf(record: SceneDocument["entities"][number]): number | undefined {
+    const parent = record.components[PARENT_TYPE_NAME]?.[PARENT_ENTITY_KEY];
+    return typeof parent === "number" ? parent : undefined;
+}
+
+export function documentRootIndex(document: SceneDocument): number {
+    const ids = new Set(document.entities.map(record => record.id));
+    const index = document.entities.findIndex(record => {
+        const parent = parentIdOf(record);
+        return parent === undefined || !ids.has(parent);
+    });
+    return index === NOT_FOUND ? FIRST : index;
+}
+
 export async function transformOf(world: CollabWorld, entity: Entity): Promise<CollabTransformValues> {
     const details = await world.raw.request({op: "getEntity", entity});
     const transform: Record<string, SceneJsonObject | null> = {};
@@ -116,7 +153,7 @@ async function applyTransform(world: CollabWorld, entity: Entity, transform: Col
     }
 }
 
-export async function destroyInverseOf(world: CollabWorld, path: string, entity: Entity): Promise<readonly CollabOperation[]> {
+export async function destroyInverseOf(world: CollabWorld, path: string, entity: Entity): Promise<readonly CollabPathedOperation[]> {
     const {records} = world;
     const serialized = await world.raw.request({op: "serializeEntities", entities: [entity]});
     const recordIds = serialized.recordIds.filter((recordId): recordId is CollabRecordId => recordId !== null);
@@ -130,10 +167,10 @@ export async function destroyInverseOf(world: CollabWorld, path: string, entity:
         after: records.afterOf(entity),
         prefabSourcePath: null,
     };
-    return [restore];
+    return onPath(path, [restore]);
 }
 
-export async function reparentInverseOf(world: CollabWorld, path: string, entity: Entity, target: CollabRecordId): Promise<readonly CollabOperation[]> {
+export async function reparentInverseOf(world: CollabWorld, path: string, entity: Entity, target: CollabRecordId): Promise<readonly CollabPathedOperation[]> {
     const {records} = world;
     const parent = records.parentOf(entity);
     const restore: CollabReparent = {
@@ -143,14 +180,32 @@ export async function reparentInverseOf(world: CollabWorld, path: string, entity
         after: records.afterOf(entity),
         transform: await transformOf(world, entity),
     };
-    return [restore];
+    return onPath(path, [restore]);
 }
 
-export function instantiateInverseOf(roots: readonly Entity[], entities: readonly Entity[], recordIds: readonly (CollabRecordId | null)[]): readonly CollabOperation[] {
-    return roots.flatMap(root => {
+export async function moveBackOf(world: CollabWorld, path: string, entity: Entity, movedTo: string, movedIds: readonly CollabRecordId[]): Promise<readonly CollabPathedOperation[]> {
+    const {records} = world;
+    const serialized = await world.raw.request({op: "serializeEntities", entities: [entity]});
+    const recordIds = serialized.recordIds.filter((recordId): recordId is CollabRecordId => recordId !== null);
+    if (recordIds.length !== serialized.recordIds.length || movedIds.length !== recordIds.length) return NO_INVERSE;
+    const parent = records.parentOf(entity);
+    const back: CollabMoveToScene = {
+        kind: "moveToScene",
+        target: movedIds[documentRootIndex(parseSceneDocument(serialized.documentText))],
+        scene: path,
+        parent: parent === null ? null : records.recordIdIn(path, parent),
+        after: records.afterOf(entity),
+        recordIds,
+        transform: await transformOf(world, entity),
+    };
+    return [{path: movedTo, op: back}];
+}
+
+export function instantiateInverseOf(path: string, roots: readonly Entity[], entities: readonly Entity[], recordIds: readonly (CollabRecordId | null)[]): readonly CollabPathedOperation[] {
+    return onPath(path, roots.flatMap(root => {
         const recordId = recordIds[entities.indexOf(root)];
         return recordId === null || recordId === undefined ? [] : [{kind: "destroy", target: recordId} satisfies CollabDestroy];
-    });
+    }));
 }
 
 async function applySetFields(world: CollabWorld, path: string, op: CollabSetFields): Promise<AppliedOperation> {
@@ -204,14 +259,14 @@ async function applyAddComponent(world: CollabWorld, path: string, op: CollabAdd
         if (existing === undefined) {
             await world.raw.request({op: "addComponent", entity, typeName: op.typeName, values});
             const removal: CollabRemoveComponent = {kind: "removeComponent", target: op.target, typeName: op.typeName};
-            return {inverse: capture === InverseCapture.Captured ? [removal] : NO_INVERSE, droppedEdits: 0};
+            return {inverse: capture === InverseCapture.Captured ? onPath(path, [removal]) : NO_INVERSE, droppedEdits: 0};
         }
         const edits: EditorFieldEdit[] = Object.entries(values).map(([key, value]) => ({entity, typeName: op.typeName, key, value}));
         if (edits.length > 0) await world.raw.request({op: "setFields", edits});
         if (capture === InverseCapture.Skipped) return APPLIED;
         const before = mappedFieldValues(sendableFields(existing.fields), shapes, toRecordIds(records, path));
         const restored: CollabFieldEdit[] = Object.keys(values).flatMap(key => before[key] === undefined ? [] : [{target: op.target, typeName: op.typeName, key, value: before[key]}]);
-        return {inverse: restored.length === 0 ? NO_INVERSE : [{kind: "setFields", edits: restored}], droppedEdits: 0};
+        return {inverse: restored.length === 0 ? NO_INVERSE : onPath(path, [{kind: "setFields", edits: restored}]), droppedEdits: 0};
     } catch (error) {
         return droppedUnlessClosed(error);
     }
@@ -229,7 +284,7 @@ async function applyRemoveComponent(world: CollabWorld, path: string, op: Collab
         if (capture === InverseCapture.Skipped) return APPLIED;
         const values = mappedFieldValues(sendableFields(component.fields), world.entityShapes(op.typeName), toRecordIds(records, path));
         const restore: CollabAddComponent = {kind: "addComponent", target: op.target, typeName: op.typeName, values};
-        return {inverse: [restore], droppedEdits: 0};
+        return {inverse: onPath(path, [restore]), droppedEdits: 0};
     } catch (error) {
         return droppedUnlessClosed(error);
     }
@@ -254,7 +309,7 @@ async function applyInstantiate(world: CollabWorld, path: string, op: CollabInst
     try {
         const created = await world.raw.request(request);
         records.invalidate();
-        return {inverse: capture === InverseCapture.Captured ? instantiateInverseOf(created.roots, created.entities, created.recordIds) : NO_INVERSE, droppedEdits: 0};
+        return {inverse: capture === InverseCapture.Captured ? instantiateInverseOf(path, created.roots, created.entities, created.recordIds) : NO_INVERSE, droppedEdits: 0};
     } catch (error) {
         records.invalidate();
         return droppedUnlessClosed(error);
@@ -295,6 +350,87 @@ async function applyReparent(world: CollabWorld, path: string, op: CollabReparen
     }
 }
 
+async function applyMoveToScene(world: CollabWorld, path: string, op: CollabMoveToScene, capture: InverseCapture): Promise<AppliedOperation> {
+    const {records} = world;
+    const entity = records.entityOf(path, op.target);
+    if (entity === undefined) return DROPPED;
+    const sceneId = records.sceneIdOf(op.scene);
+    const parent = op.parent === null ? null : records.entityOf(op.scene, op.parent);
+    const idsFree = op.recordIds.every(recordId => records.entityOf(op.scene, recordId) === undefined);
+    if (sceneId === undefined || parent === undefined || !idsFree || records.subtreeSize(entity) !== op.recordIds.length) {
+        return await applyDestroy(world, path, {kind: "destroy", target: op.target}, capture);
+    }
+    try {
+        const inverse = capture === InverseCapture.Captured ? await moveBackOf(world, path, entity, op.scene, op.recordIds) : NO_INVERSE;
+        const siblingIndex = records.siblingIndexFor(op.scene, parent, op.after, entity);
+        const placed: SetParentRequest = parent === null ? {op: "setParent", entity, parent, scene: {id: sceneId, path: op.scene}} : {op: "setParent", entity, parent};
+        await world.raw.request(siblingIndex === undefined ? placed : {...placed, siblingIndex});
+        await world.raw.request({op: "renumberSubtree", entity, recordIds: op.recordIds});
+        await applyTransform(world, entity, op.transform);
+        records.invalidate();
+        return {inverse, droppedEdits: 0};
+    } catch (error) {
+        records.invalidate();
+        return droppedUnlessClosed(error);
+    }
+}
+
+async function applySetResource(world: CollabWorld, path: string, op: CollabSetResource): Promise<AppliedOperation> {
+    const shape = world.resourceShapes(op.typeName).get(op.key) ?? HOLDS_NO_ENTITIES;
+    const value = mappedEntityRefs(op.value, shape, toHandles(world.records, path));
+    return await applyRequest(() => world.raw.request({op: "setResourceField", typeName: op.typeName, key: op.key, value}));
+}
+
+async function applyAddResource(world: CollabWorld, path: string, op: CollabAddResource, capture: InverseCapture): Promise<AppliedOperation> {
+    const fields = mappedFieldValues(op.fields, world.resourceShapes(op.typeName), toHandles(world.records, path));
+    try {
+        await world.raw.request({op: "addResource", typeName: op.typeName, fields});
+        const removal: CollabRemoveResource = {kind: "removeResource", typeName: op.typeName};
+        return {inverse: capture === InverseCapture.Captured ? onPath(path, [removal]) : NO_INVERSE, droppedEdits: 0};
+    } catch (error) {
+        return droppedUnlessClosed(error);
+    }
+}
+
+async function applyRemoveResource(world: CollabWorld, path: string, op: CollabRemoveResource, capture: InverseCapture): Promise<AppliedOperation> {
+    try {
+        const removed = await world.raw.request({op: "removeResource", typeName: op.typeName});
+        if (capture === InverseCapture.Skipped) return APPLIED;
+        const fields = mappedFieldValues(sendableFields(removed.fields), world.resourceShapes(op.typeName), toRecordIds(world.records, path));
+        const restore: CollabAddResource = {kind: "addResource", typeName: op.typeName, fields};
+        return {inverse: onPath(path, [restore]), droppedEdits: 0};
+    } catch (error) {
+        return droppedUnlessClosed(error);
+    }
+}
+
+async function applyUpdatePrefab(world: CollabWorld, path: string, op: CollabUpdatePrefab): Promise<AppliedOperation> {
+    const sceneId = world.records.sceneIdOf(path);
+    if (sceneId === undefined) return DROPPED;
+    try {
+        await world.raw.request({op: "updatePrefabInstances", sourcePath: op.sourcePath, documentText: op.documentText, scenes: [{sceneId, recordIds: op.recordIds}]});
+        world.records.invalidate();
+        return APPLIED;
+    } catch (error) {
+        world.records.invalidate();
+        return droppedUnlessClosed(error);
+    }
+}
+
+async function applyRevertPrefab(world: CollabWorld, path: string, op: CollabRevertPrefab): Promise<AppliedOperation> {
+    const entity = world.records.entityOf(path, op.target);
+    if (entity === undefined) return DROPPED;
+    try {
+        const paths = op.paths === null ? {} : {paths: op.paths};
+        await world.raw.request({op: "revertPrefabInstance", entity, ...paths, recordIds: op.recordIds, documentText: op.documentText});
+        world.records.invalidate();
+        return APPLIED;
+    } catch (error) {
+        world.records.invalidate();
+        return droppedUnlessClosed(error);
+    }
+}
+
 export async function applyOperation(world: CollabWorld, path: string, op: CollabOperation, capture: InverseCapture): Promise<AppliedOperation> {
     await world.records.ensure();
     const {records} = world;
@@ -319,5 +455,17 @@ export async function applyOperation(world: CollabWorld, path: string, op: Colla
             return await applyDestroy(world, path, op, capture);
         case "reparent":
             return await applyReparent(world, path, op, capture);
+        case "moveToScene":
+            return await applyMoveToScene(world, path, op, capture);
+        case "setResource":
+            return await applySetResource(world, path, op);
+        case "addResource":
+            return await applyAddResource(world, path, op, capture);
+        case "removeResource":
+            return await applyRemoveResource(world, path, op, capture);
+        case "updatePrefab":
+            return await applyUpdatePrefab(world, path, op);
+        case "revertPrefab":
+            return await applyRevertPrefab(world, path, op);
     }
 }

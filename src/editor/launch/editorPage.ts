@@ -329,7 +329,7 @@ class EditorStart {
             editorSettings: () => server.editorSettings(opened.id),
             updateEditorSettings: settings => server.updateEditorSettings(opened.id, settings),
         }));
-        const collaboration = collaborationOf({projectId: opened.id, fetch: this.access.fetch, serverOriginOrNone: location.origin, authorizeUrl, webSocketOrNone: globalWebSocketOrNone()});
+        const collaboration = collaborationOf({projectId: opened.id, fetch: this.access.fetch, serverOriginOrNone: location.origin, authorizeUrl, webSocketOrNone: globalWebSocketOrNone(), presenceOrNone: events});
         await this.launch({
             manifest, files, workerUrl: built.workerUrl, target: launched, switching, buildWarnings: built.warnings, typeDiagnostics: built.typeDiagnostics, events, editorExtensionsUrl: built.editorExtensionsUrl, generate, projectBuild, networkPlay, authorizeUrl, collaboration,
         });
