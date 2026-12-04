@@ -6,6 +6,7 @@ import {TranslationSystemGroup} from "@jsengine/engine/translation";
 import {UiFocus, UiRect, UiTreeIndex, UiWorldView} from "@jsengine/engine/ui";
 import {EditorAppClientGameView} from "./components";
 import {EditorAppProject} from "./editorAppProject";
+import {FloatingPanelCover} from "./floatingPanelCover";
 import {laidOutGameViewArea} from "./gameViewArea";
 
 const INCLUDE_DISABLED = true;
@@ -14,6 +15,7 @@ const EVERY_VIEW = {includeEntity: true as const, includeDisabled: INCLUDE_DISAB
 
 export class EditorAppClientGameInputSystem extends System {
     private readonly _views = this.createEntityQuery([EditorAppClientGameView, UiWorldView, UiRect]);
+    private _cover!: FloatingPanelCover;
 
     override updateAfter(): readonly SystemCtor<System>[] {
         return [TranslationSystemGroup];
@@ -25,6 +27,7 @@ export class EditorAppClientGameInputSystem extends System {
 
     protected onCreate(): void {
         this.requireAnyForUpdate(this._views);
+        this._cover = new FloatingPanelCover(this.world);
     }
 
     onUpdate(): void {
@@ -35,7 +38,7 @@ export class EditorAppClientGameInputSystem extends System {
         this._views.stream(VIEW_COMPONENTS, EVERY_VIEW).consume(({entity, marker, view, rect}) => {
             const client = views.find(shown => shown.client === marker.client);
             if (client === undefined || view.source !== client.frames) return;
-            const areaOrNone = laidOutGameViewArea(entity, rect, tree, client.frames);
+            const areaOrNone = laidOutGameViewArea(entity, rect, tree, client.frames, this._cover.unitBoxesOver(entity));
             client.sendInput(client.input.forward({focused: focused === entity, areaOrNone, events}));
         });
     }
