@@ -2,7 +2,7 @@ import type {Entity} from "../../engine/core";
 import type {SceneLoadReport} from "../../engine/scene/sceneReports";
 import {EDITOR_MESSAGE_TYPE} from "../editorProtocol";
 import {isEditorRequestMessage} from "../editorProtocolGuards";
-import type {EditorOp, EditorRecordRef, EditorRequest} from "../editorProtocol";
+import type {EditorNetworkStats, EditorOp, EditorRecordRef, EditorRequest} from "../editorProtocol";
 import type {ProjectWorker} from "./projectWorker";
 
 type MessageListener = (event: {readonly data: unknown}) => void;
@@ -40,6 +40,10 @@ function answerTo(request: EditorRequest, worker: FakeProjectWorker): unknown {
                 records: inOrder(records(entityCount), worker.importsInReverse),
                 report: EMPTY_LOAD_REPORT,
             };
+        case "startNetworkServer":
+            return {listening: worker.hostsNetworkSessions};
+        case "getNetworkStats":
+            return {stats: worker.networkStats};
         default:
             return {};
     }
@@ -51,6 +55,8 @@ export class FakeProjectWorker implements ProjectWorker {
     public readonly failingOps = new Set<EditorOp>();
     public terminated = false;
     public importsInReverse = false;
+    public hostsNetworkSessions = true;
+    public networkStats: EditorNetworkStats | null = null;
     private readonly messageListeners: MessageListener[] = [];
     private readonly errorListeners: ErrorListener[] = [];
 
