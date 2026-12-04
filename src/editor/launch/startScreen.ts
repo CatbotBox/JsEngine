@@ -1,5 +1,5 @@
 import type {SampleProject} from "../project/sampleProjects";
-import {RECENT_PROJECT_HOOK, START_ACTION_HOOK, START_MESSAGE_ACTION_HOOK} from "../project/editorUiHooks";
+import {RECENT_PROJECT_HOOK, START_ACTION_HOOK, START_MESSAGE_ACTION_HOOK, START_PAIRING_CODE_HOOK} from "../project/editorUiHooks";
 import type {StartAction, StartMessageAction} from "../project/editorUiHooks";
 import {button, element} from "./domElements";
 import type {RecentProject} from "../model/recentProjects";
@@ -18,6 +18,14 @@ export interface StartScreenOptions {
     readonly samples: readonly SampleProject[];
     readonly modeNote: string;
 }
+
+export type PairingCodeSubmit = (code: string) => void;
+
+const PAIRING_TITLE = "Pair with the sharing editor";
+const PAIRING_CODE_PLACEHOLDER = "Pairing code, e.g. ABCD-EFGH-JKMN";
+const PAIR_TEXT = "Pair";
+const ENTER_KEY = "Enter";
+const FIELD_INPUT_CLASS = "field-input";
 
 function startActionButton(created: HTMLButtonElement, action: StartAction): HTMLButtonElement {
     created.setAttribute(START_ACTION_HOOK, action);
@@ -83,6 +91,24 @@ export class StartScreen {
     public showProblems(title: string, problems: readonly string[], actions: readonly StartScreenAction[]): void {
         this.enableActions();
         this.showMessage(title, problems, actions);
+    }
+
+    public askForPairingCode(note: string, submit: PairingCodeSubmit): void {
+        const document = this.document;
+        this.enableActions();
+        const code = element(document, "input", FIELD_INPUT_CLASS);
+        code.placeholder = PAIRING_CODE_PLACEHOLDER;
+        code.setAttribute(START_PAIRING_CODE_HOOK, "");
+        const pair = button(document, PAIR_TEXT, () => submit(code.value));
+        pair.setAttribute(START_MESSAGE_ACTION_HOOK, "pair");
+        code.addEventListener("keydown", event => {
+            if (event.key === ENTER_KEY) submit(code.value);
+        });
+        const row = element(document, "div", "start-message-actions");
+        row.append(code, pair);
+        this.message.replaceChildren(element(document, "h2", undefined, PAIRING_TITLE), element(document, "p", undefined, note), row);
+        this.message.hidden = false;
+        code.focus();
     }
 
     public clearMessage(): void {
