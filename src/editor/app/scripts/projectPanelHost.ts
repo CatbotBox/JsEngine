@@ -8,6 +8,8 @@ import {EditorAppProjectItems} from "./projectComponents";
 import {EditorAppProjectPanel} from "./projectPanelResource";
 
 const REBUILDS_ON_CODE_CHANGE = true;
+const NO_ROOT_FOLDER = undefined;
+const NO_ROOT_LABEL = "";
 
 export class EditorAppProjectPanelSystem extends System {
     private readonly _grids = this.createEntityQuery([EditorAppProjectItems]);
@@ -33,8 +35,11 @@ export class EditorAppProjectPanelSystem extends System {
         const resources = this.world.resources;
         const project = resources.getOrCreate(EditorAppProject);
         const workspace = project.workspace;
-        if (workspace === undefined) return;
         const shown = resources.getOrCreate(EditorAppProjectPanel);
+        if (workspace === undefined) {
+            shown.folders.show(NO_ROOT_FOLDER, NO_ROOT_LABEL);
+            return;
+        }
         let panel = project.projectPanel;
         if (panel === undefined || panel.workspace !== workspace) {
             panel?.dispose();

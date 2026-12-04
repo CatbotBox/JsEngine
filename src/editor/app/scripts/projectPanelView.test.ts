@@ -94,6 +94,14 @@ describe("the editor app's Project panel", () => {
         expect(app.component(app.entity("projectFolders"), UiTreeViewState).rows.map(row => row.key)).toEqual(["", "art", "scenes"]);
     });
 
+    test("a closed project leaves an empty panel: no cells, no folder tree and no path", async () => {
+        app.project.close();
+        await app.settle();
+        expect(app.component(app.entity("projectItems"), UiList).rowCount).toBe(0);
+        expect(app.component(app.entity("projectPath"), UiText).text).toBe("");
+        expect(app.component(app.entity("projectFolders"), UiTreeViewState).rows).toEqual([]);
+    });
+
     test("folder tree rows carry the DOM's folder badge in the window look and none in the cells look", async () => {
         const badges = (): (string | undefined)[] => {
             const texts: (string | undefined)[] = [];
