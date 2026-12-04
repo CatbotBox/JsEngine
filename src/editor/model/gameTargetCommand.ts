@@ -1,10 +1,9 @@
 import {GAME_TARGETS, sameGameTarget, SIMULATED_TARGETS} from "../project/editorSettings";
 import type {GameTarget} from "../project/editorSettings";
-import {commandEntryFor, submenuEntry} from "../model/commandMenuEntries";
-import type {MenuEntry} from "../model/commandMenuEntries";
-import type {Command, CommandRegistry} from "../model/commandRegistry";
-import {backendsOf, gameTargetName, GPU_BACKEND, RENDER_BACKEND_LABELS, SIMULATED_TARGET_LABELS, SINGLE_BACKEND} from "./gameTargets";
-import type {WebGpuAvailability} from "./gameTargets";
+import {commandEntryFor, submenuEntry} from "./commandMenuEntries";
+import type {MenuEntry} from "./commandMenuEntries";
+import type {Command, CommandRegistry} from "./commandRegistry";
+import {backendsOf, gameTargetName, RENDER_BACKEND_LABELS, SIMULATED_TARGET_LABELS, SINGLE_BACKEND} from "./gameTargetNames";
 
 export const GAME_TARGET_COMMAND_ID = "game.target";
 export const GAME_TARGET_CATEGORY = "Target";
@@ -18,25 +17,31 @@ export interface GameTargetCommand {
 }
 
 export interface GameTargetCommandOptions {
-    readonly current: () => GameTarget;
-    readonly webGpu: WebGpuAvailability;
-    readonly switchUnavailableReason?: string;
-    readonly choose: (gameTarget: GameTarget) => void;
+    current(): GameTarget | undefined;
+
+    switchProblem(): string | undefined;
+
+    targetProblem(gameTarget: GameTarget): string | undefined;
+
+    choose(gameTarget: GameTarget): void;
+}
+
+function isCurrent(gameTarget: GameTarget, currentOrNone: GameTarget | undefined): boolean {
+    return currentOrNone !== undefined && sameGameTarget(gameTarget, currentOrNone);
 }
 
 function unavailableReason(gameTarget: GameTarget, options: GameTargetCommandOptions): string | undefined {
-    if (sameGameTarget(gameTarget, options.current())) return undefined;
-    if (options.switchUnavailableReason !== undefined) return options.switchUnavailableReason;
-    return gameTarget.backend === GPU_BACKEND && !options.webGpu.usable ? options.webGpu.unusableReason : undefined;
+    if (isCurrent(gameTarget, options.current())) return undefined;
+    return options.switchProblem() ?? options.targetProblem(gameTarget);
 }
 
-function gameTargetMenuEntries(command: Command<GameTarget>, current: () => GameTarget): MenuEntry[] {
+function gameTargetMenuEntries(command: Command<GameTarget>, current: () => GameTarget | undefined): MenuEntry[] {
     return SIMULATED_TARGETS.map(target => {
         const label = SIMULATED_TARGET_LABELS[target];
         const gameTargets = backendsOf(target).map((backend): GameTarget => ({target, backend}));
         if (gameTargets.length === SINGLE_BACKEND) return commandEntryFor(command, gameTargets[0], label);
         const entries = gameTargets.map(gameTarget => commandEntryFor(command, gameTarget, RENDER_BACKEND_LABELS[gameTarget.backend]));
-        return submenuEntry(`${GAME_TARGET_SUBMENU_PREFIX}${target}`, label, entries, () => current().target === target);
+        return submenuEntry(`${GAME_TARGET_SUBMENU_PREFIX}${target}`, label, entries, () => current()?.target === target);
     });
 }
 
@@ -47,9 +52,9 @@ export function registerGameTargetCommand(registry: CommandRegistry, options: Ga
         label: SWITCH_TARGET_LABEL,
         labelFor: gameTargetName,
         choices: () => GAME_TARGETS,
-        checked: gameTarget => sameGameTarget(gameTarget, options.current()),
+        checked: gameTarget => isCurrent(gameTarget, options.current()),
         disabledReason: gameTarget => unavailableReason(gameTarget, options),
         run: gameTarget => options.choose(gameTarget),
     });
-    return {command, menuEntries: gameTargetMenuEntries(command, options.current)};
+    return {command, menuEntries: gameTargetMenuEntries(command, () => options.current())};
 }
