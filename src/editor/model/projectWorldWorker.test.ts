@@ -1,6 +1,9 @@
 import {describe, expect, test} from "../../engine/testing/harness";
 import type {RenderBackendKind} from "../../engine/rendering/renderBackend";
+import {FETCH_RELAY_MESSAGE_TYPE} from "../project/fetchRelayProtocol";
+import type {RelayableFetch, RelayableResponse} from "../project/fetchRelayServing";
 import {GAME_VIEW_MESSAGE_TYPE} from "../project/gameViewProtocol";
+import type {HttpRequestInit} from "../project/httpFetch";
 import type {ProjectEntry, ProjectFileSystem} from "../project/projectFileSystem";
 import {PROJECT_FILES_MESSAGE_TYPE} from "../project/projectFilesProtocol";
 import {FakeProjectWorker} from "./fakeProjectWorker";
@@ -24,10 +27,44 @@ const PIXEL_BYTES = 4;
 const BITMAP_PX = 2;
 const FAKE_CANVAS = {} as OffscreenCanvas;
 const LAUNCH_QUERY = "nesting-depth=1&project=demo%2F2d";
+const CAPABILITIES_URL = "/__project/capabilities";
+const EVENTS_URL = "/__project/p1/events";
+const CAPABILITIES_TEXT = "{\"build\":true}";
+const HTTP_OK = 200;
+const FIRST_REQUEST_ID = 1;
+const SECOND_REQUEST_ID = 2;
 
 interface CanvasRequest {
     readonly widthPx: number;
     readonly heightPx: number;
+}
+
+interface FetchCall {
+    readonly url: string;
+    readonly init: HttpRequestInit | undefined;
+    answer(response: RelayableResponse): void;
+}
+
+function textResponse(text: string): RelayableResponse {
+    const bytes = new TextEncoder().encode(text);
+    return {ok: true, status: HTTP_OK, text: async () => text, arrayBuffer: async () => bytes.buffer};
+}
+
+function recordingFetch(calls: FetchCall[]): RelayableFetch {
+    return (url, init) => new Promise(resolve => calls.push({url, init, answer: resolve}));
+}
+
+function relayRequest(requestId: number, url: string): unknown {
+    return {type: FETCH_RELAY_MESSAGE_TYPE, kind: "request", requestId, url, init: {cache: "no-store"}};
+}
+
+function relayAnswersOf(worker: FakeProjectWorker): {readonly kind: unknown, readonly requestId: unknown, readonly text?: string}[] {
+    return worker.posted
+        .filter(message => (message as {type?: unknown}).type === FETCH_RELAY_MESSAGE_TYPE)
+        .map(message => {
+            const {kind, requestId, bytes} = message as {kind: unknown, requestId: unknown, bytes?: Uint8Array};
+            return bytes === undefined ? {kind, requestId} : {kind, requestId, text: new TextDecoder().decode(bytes)};
+        });
 }
 
 function nextTask(): Promise<void> {
@@ -55,6 +92,7 @@ interface Started {
     readonly failures: string[];
     readonly received: ProjectWorldFrame[];
     readonly canvases: CanvasRequest[];
+    readonly fetches: FetchCall[];
     readonly starting: Promise<ProjectWorldWorker>;
 }
 
@@ -63,9 +101,11 @@ function startWorld(frames: ProjectWorldFrames = new ProjectWorldFrames("pixels"
     const failures: string[] = [];
     const received: ProjectWorldFrame[] = [];
     const canvases: CanvasRequest[] = [];
+    const fetches: FetchCall[] = [];
     const start: ProjectWorldWorkerStart = {
         workerUrl: WORKER_URL,
         files: oneFileProject(),
+        fetch: recordingFetch(fetches),
         frames,
         spawnWorker: url => {
             const worker = new FakeProjectWorker(url, ENTITY_COUNT);
@@ -81,7 +121,7 @@ function startWorld(frames: ProjectWorldFrames = new ProjectWorldFrames("pixels"
         ...(launchQueryOrNone === undefined ? {} : {launchQuery: launchQueryOrNone}),
     };
     const starting = ProjectWorldWorker.start(start);
-    return {spawned, worker: spawned[0], failures, received, canvases, starting};
+    return {spawned, worker: spawned[0], failures, received, canvases, fetches, starting};
 }
 
 function framesOf(backend: RenderBackendKind): ProjectWorldFrames {
@@ -210,6 +250,27 @@ describe("ProjectWorldWorker (an edited project's editor worker feeding a world 
         world.dispose();
         world.sendInput([focus]);
         expect(worker.posted.filter(message => (message as {type?: unknown}).type === "inputEvents")).toEqual([{type: "inputEvents", events: [focus]}]);
+    });
+
+    test("the worker's relayed project server requests are answered with the host's fetch; one still running when the world is disposed is aborted and gets no answer", async () => {
+        const {worker, fetches, starting} = startWorld();
+        worker.send(relayRequest(FIRST_REQUEST_ID, CAPABILITIES_URL));
+        worker.send(relayRequest(SECOND_REQUEST_ID, EVENTS_URL));
+        expect(fetches.map(call => [call.url, call.init?.cache])).toEqual([[CAPABILITIES_URL, "no-store"], [EVENTS_URL, "no-store"]]);
+        fetches[0].answer(textResponse(CAPABILITIES_TEXT));
+        await nextTask();
+        expect(relayAnswersOf(worker)).toEqual([
+            {kind: "head", requestId: FIRST_REQUEST_ID},
+            {kind: "chunk", requestId: FIRST_REQUEST_ID, text: CAPABILITIES_TEXT},
+            {kind: "end", requestId: FIRST_REQUEST_ID},
+        ]);
+        worker.ready();
+        const world = await starting;
+        world.dispose();
+        expect(fetches[1].init?.signal?.aborted).toBe(true);
+        fetches[1].answer(textResponse(CAPABILITIES_TEXT));
+        await nextTask();
+        expect(relayAnswersOf(worker).length).toBe(3);
     });
 
     test("an error before ready rejects the start and terminates the worker; later failures go to onFailed until disposed", async () => {

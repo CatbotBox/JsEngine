@@ -11,6 +11,8 @@ import {STARTER_SCENE_FILE} from "../project/projectTemplate";
 import {EDITOR_SETTINGS_FILE} from "../project/editorSettings";
 import type {GameTarget, NetworkPlaySettings} from "../project/editorSettings";
 import {EDITOR_SETTINGS_UPDATE_METHOD} from "../project/projectServerApi";
+import {entityTagOf, ETAG_HEADER, IF_MATCH_HEADER, projectFileVersionOf} from "../project/projectFileVersions";
+import type {ProjectFileConflictBody} from "../project/projectFileVersions";
 import type {BuildProjectResult, GenerateProjectReport, OpenProjectResult, PackageResult, TargetFeatureReport, TargetReportResult} from "../project/projectServerApi";
 import type {ProjectTarget} from "../../engine/project/projectTargets";
 import type {ToolchainServerEvents} from "./toolchainServerProcess";
@@ -299,6 +301,31 @@ describe("project server", () => {
         ]);
         expect((await request(`${id}/file/moved`, {method: "DELETE"})).status).toBe(HTTP_OK);
         expect((await request(`${id}/file/moved/c.txt`)).status).toBe(HTTP_NOT_FOUND);
+    });
+
+    test("file reads carry a content version; a write or delete with a stale If-Match answers 409 with the current version", async () => {
+        const {id} = await opened(folder);
+        const route = `${id}/file/scenes/main.scene.json`;
+        const written = await request(route, {method: "PUT", body: "first"});
+        const firstVersion = await projectFileVersionOf("first");
+        expect(written.headers.get(ETAG_HEADER)).toBe(entityTagOf(firstVersion));
+        expect((await request(route)).headers.get(ETAG_HEADER)).toBe(entityTagOf(firstVersion));
+
+        expect((await request(route, {method: "PUT", body: "second", headers: {[IF_MATCH_HEADER]: entityTagOf(firstVersion)}})).status).toBe(HTTP_OK);
+        const stale = await request(route, {method: "PUT", body: "third", headers: {[IF_MATCH_HEADER]: entityTagOf(firstVersion)}});
+        expect(stale.status).toBe(HTTP_CONFLICT);
+        expect((await stale.json() as ProjectFileConflictBody).currentVersion).toBe(await projectFileVersionOf("second"));
+        expect(fs.readFileSync(path.join(folder, "scenes", "main.scene.json"), "utf8")).toBe("second");
+
+        const staleDelete = await request(route, {method: "DELETE", headers: {[IF_MATCH_HEADER]: entityTagOf(firstVersion)}});
+        expect(staleDelete.status).toBe(HTTP_CONFLICT);
+        expect(fs.existsSync(path.join(folder, "scenes", "main.scene.json"))).toBe(true);
+        expect((await request(route, {method: "DELETE", headers: {[IF_MATCH_HEADER]: entityTagOf(await projectFileVersionOf("second"))}})).status).toBe(HTTP_OK);
+
+        const missing = await request(route, {method: "PUT", body: "late", headers: {[IF_MATCH_HEADER]: entityTagOf(firstVersion)}});
+        expect(missing.status).toBe(HTTP_CONFLICT);
+        expect((await missing.json() as ProjectFileConflictBody).currentVersion).toBe(null);
+        expect((await request(route, {method: "PUT", body: "unconditional"})).status).toBe(HTTP_OK);
     });
 
     test("paths that leave the folder are refused", async () => {
