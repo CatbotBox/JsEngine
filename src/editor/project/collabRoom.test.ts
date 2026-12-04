@@ -1,8 +1,8 @@
 import {describe, expect, test} from "../../engine/testing/harness";
-import {COLLAB_MEMBER_COLORS, COLLAB_PROTOCOL_VERSION, MAX_DISPLAY_NAME_LENGTH} from "./collabProtocol";
-import type {CollabClientMessage, CollabMember, CollabOperation, CollabServerMessage} from "./collabProtocol";
-import {CollabRoom, MALFORMED_MESSAGE, NOT_JOINED, UNSUPPORTED_VERSION} from "./collabRoom";
-import type {CollabMembership} from "./collabRoom";
+import {CHAT_HISTORY_LENGTH, COLLAB_MEMBER_COLORS, COLLAB_PROTOCOL_VERSION, CollabRole, MAX_CHAT_TEXT_LENGTH, MAX_DISPLAY_NAME_LENGTH} from "./collabProtocol";
+import type {CollabChatMessage, CollabClientMessage, CollabMember, CollabOperation, CollabServerMessage} from "./collabProtocol";
+import {CollabRoom, GUEST_EDITS_REFUSED, MALFORMED_MESSAGE, NOT_JOINED, UNSUPPORTED_VERSION} from "./collabRoom";
+import type {CollabJoinOptions, CollabMembership} from "./collabRoom";
 
 const SCENE = "scenes/level.scene.json";
 const FIRST_VERSION = "v1";
@@ -11,14 +11,21 @@ const UNKNOWN_VERSION = "v9";
 const RENAME: CollabOperation = {kind: "rename", target: 1, name: "Door"};
 const FLOOR = 10;
 const BLOCK = 32;
+const SENT_AT_MS = 1_700_000_000_000;
+const GUEST_OPTIONS: CollabJoinOptions = {role: CollabRole.Guest};
 
 class RecordingPeer {
     public readonly received: CollabServerMessage[] = [];
     public closedWith: string | undefined;
     public readonly membership: CollabMembership;
 
-    public constructor(room: CollabRoom, defaultName?: string) {
-        this.membership = room.join({send: message => this.received.push(message), close: reason => this.closedWith = reason}, defaultName === undefined ? {} : {defaultName});
+    public constructor(room: CollabRoom, defaultNameOrOptions?: string | CollabJoinOptions) {
+        const options = typeof defaultNameOrOptions === "string" ? {defaultName: defaultNameOrOptions} : defaultNameOrOptions ?? {};
+        this.membership = room.join({send: message => this.received.push(message), close: reason => this.closedWith = reason}, options);
+    }
+
+    public chat(): CollabChatMessage[] {
+        return this.received.flatMap(message => message.type === "chat" ? [message.message] : []);
     }
 
     public send(message: CollabClientMessage | object): void {
@@ -156,6 +163,62 @@ describe("the collaboration room", () => {
         sloppy.send({type: "op", opId: 1, path: SCENE, op: {kind: "rename", target: 0, name: "x"}});
         expect(sloppy.closedWith).toBe(MALFORMED_MESSAGE);
         expect(room.memberCount).toBe(0);
+    });
+
+    test("a guest joins as a guest, follows presence and operations, and is refused the moment it sends an edit, a save or an id request", () => {
+        for (const refused of [
+            {type: "op", opId: 1, path: SCENE, op: RENAME},
+            {type: "saved", path: SCENE, version: SECOND_VERSION, throughSeq: 0},
+            {type: "allocate", requestId: 1, path: SCENE, count: 1, floor: 0},
+        ]) {
+            const room = new CollabRoom();
+            const ana = new RecordingPeer(room);
+            const gus = new RecordingPeer(room, GUEST_OPTIONS);
+            ana.join("Ana");
+            gus.join();
+            expect(ana.members().map(member => [member.name, member.role])).toEqual([["Ana", CollabRole.Editor], ["Guest 2", CollabRole.Guest]]);
+            gus.send({type: "presence", presence: {activeScene: SCENE, selection: [{path: SCENE, recordId: 2}]}});
+            gus.send({type: "opened", path: SCENE, version: FIRST_VERSION});
+            gus.send({type: "rename", name: "Gus"});
+            ana.send({type: "op", opId: 1, path: SCENE, op: RENAME});
+            expect([gus.last("replay")?.path, gus.last("op")?.opId, ana.members()[1].name, ana.members()[1].selection.length]).toEqual([SCENE, 1, "Gus", 1]);
+            gus.send(refused);
+            expect([refused.type, gus.closedWith, gus.last("refused")?.reason]).toEqual([refused.type, GUEST_EDITS_REFUSED, GUEST_EDITS_REFUSED]);
+            expect([room.loggedOperationCount(SCENE), room.memberCount, ana.members().length]).toEqual([1, 1, 1]);
+        }
+    });
+
+    test("chat goes to every member, the sender too, with its name, colour and time; text is trimmed, cut to the limit, and empty text is dropped", () => {
+        const room = new CollabRoom(() => SENT_AT_MS);
+        const ana = new RecordingPeer(room);
+        const gus = new RecordingPeer(room, GUEST_OPTIONS);
+        ana.join("Ana");
+        gus.join("Gus");
+        ana.send({type: "chat", text: "  hello  "});
+        gus.send({type: "chat", text: "   "});
+        gus.send({type: "chat", text: "y".repeat(MAX_CHAT_TEXT_LENGTH * 2)});
+        expect(ana.chat()).toEqual(gus.chat());
+        expect(ana.chat().map(message => [message.id, message.name, message.color, message.text.length, message.timeMs])).toEqual([
+            [1, "Ana", COLLAB_MEMBER_COLORS[0], "hello".length, SENT_AT_MS],
+            [2, "Gus", COLLAB_MEMBER_COLORS[1], MAX_CHAT_TEXT_LENGTH, SENT_AT_MS],
+        ]);
+        expect(ana.chat()[0].text).toBe("hello");
+    });
+
+    test("a joiner is welcomed with the last messages, the history keeps a bounded number of them and is dropped when everyone left", () => {
+        const room = new CollabRoom(() => SENT_AT_MS);
+        const ana = new RecordingPeer(room);
+        ana.join("Ana");
+        for (let index = 0; index < CHAT_HISTORY_LENGTH + 2; index++) ana.send({type: "chat", text: `message ${index}`});
+        const ben = new RecordingPeer(room);
+        ben.join("Ben");
+        const welcomed = ben.last("welcome")?.chat ?? [];
+        expect([welcomed.length, welcomed[0].text, welcomed[welcomed.length - 1].text]).toEqual([CHAT_HISTORY_LENGTH, "message 2", `message ${CHAT_HISTORY_LENGTH + 1}`]);
+        ana.membership.leave();
+        ben.membership.leave();
+        const late = new RecordingPeer(room);
+        late.join("Late");
+        expect([room.chatHistory.length, late.last("welcome")?.chat]).toEqual([0, []]);
     });
 
     test("the logs are dropped once everyone left", () => {

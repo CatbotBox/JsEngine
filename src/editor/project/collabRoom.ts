@@ -1,7 +1,8 @@
 import {FIRST_SCENE_ENTITY_ID} from "../../engine/scene/sceneDocument";
-import {COLLAB_MEMBER_COLORS, COLLAB_PROTOCOL_VERSION, isCollabClientMessage, MAX_DISPLAY_NAME_LENGTH, MAX_RECORD_ID_ALLOCATION} from "./collabProtocol";
+import {CHAT_HISTORY_LENGTH, COLLAB_MEMBER_COLORS, COLLAB_PROTOCOL_VERSION, CollabRole, isCollabClientMessage, MAX_DISPLAY_NAME_LENGTH, MAX_RECORD_ID_ALLOCATION, sendableChatText} from "./collabProtocol";
 import type {
     CollabAllocateMessage,
+    CollabChatMessage,
     CollabClientMessage,
     CollabFileVersion,
     CollabMember,
@@ -27,6 +28,7 @@ export interface CollabMembership {
 
 export interface CollabJoinOptions {
     readonly defaultName?: string;
+    readonly role?: CollabRole;
 }
 
 export interface CollabSessionJoin {
@@ -38,6 +40,7 @@ interface RoomMember {
     readonly id: CollabMemberId;
     readonly peer: CollabPeer;
     readonly defaultName: string | undefined;
+    readonly role: CollabRole;
     joined: boolean;
     left: boolean;
     name: string;
@@ -56,11 +59,14 @@ export const MALFORMED_MESSAGE = "malformed collaboration message";
 export const NOT_JOINED = "send join before anything else";
 export const UNSUPPORTED_VERSION = "this project server speaks another collaboration protocol version; update the editor";
 export const ROOM_CLOSED = "the project server closed the collaboration session";
+export const GUEST_EDITS_REFUSED = "a read-only guest follows the session but cannot edit, save or create entities";
 
 const NO_PRESENCE: CollabPresence = {activeScene: null, selection: []};
 const FIRST_MEMBER_ID = 1;
 const FIRST_SEQ = 0;
-const DEFAULT_NAME_PREFIX = "Collaborator";
+const FIRST_CHAT_ID = 1;
+const DEFAULT_NAME_PREFIXES: Readonly<Record<CollabRole, string>> = {editor: "Collaborator", guest: "Guest"};
+const GUEST_REFUSED_MESSAGES: ReadonlySet<CollabClientMessage["type"]> = new Set<CollabClientMessage["type"]>(["op", "saved", "allocate"]);
 const FIRST_DUPLICATE_SUFFIX = 2;
 const SMALLEST_ALLOCATION = 1;
 
@@ -80,9 +86,18 @@ function trimmedOrNone(name: string | null | undefined): string | undefined {
 export class CollabRoom {
     private readonly members = new Map<CollabMemberId, RoomMember>();
     private readonly scenes = new Map<string, SceneLog>();
+    private readonly chatMessages: CollabChatMessage[] = [];
     private nextMemberId = FIRST_MEMBER_ID;
+    private nextChatId = FIRST_CHAT_ID;
     private seq = FIRST_SEQ;
     private closed = false;
+
+    public constructor(private readonly nowMs: () => number = Date.now) {
+    }
+
+    public get chatHistory(): readonly CollabChatMessage[] {
+        return this.chatMessages;
+    }
 
     public get memberCount(): number {
         return [...this.members.values()].filter(member => member.joined).length;
@@ -97,7 +112,8 @@ export class CollabRoom {
     }
 
     public join(peer: CollabPeer, options: CollabJoinOptions = {}): CollabMembership {
-        const member: RoomMember = {id: this.nextMemberId++, peer, defaultName: trimmedOrNone(options.defaultName), joined: false, left: false, name: "", colorIndex: 0, presence: NO_PRESENCE};
+        const role = options.role ?? CollabRole.Editor;
+        const member: RoomMember = {id: this.nextMemberId++, peer, defaultName: trimmedOrNone(options.defaultName), role, joined: false, left: false, name: "", colorIndex: 0, presence: NO_PRESENCE};
         if (this.closed) {
             this.refuse(member, ROOM_CLOSED);
             return {receive: () => undefined, leave: () => undefined};
@@ -113,6 +129,7 @@ export class CollabRoom {
         this.closed = true;
         for (const member of [...this.members.values()]) this.refuse(member, ROOM_CLOSED);
         this.scenes.clear();
+        this.chatMessages.length = 0;
     }
 
     private receive(member: RoomMember, message: unknown): void {
@@ -123,6 +140,10 @@ export class CollabRoom {
         }
         if (!member.joined && message.type !== "join") {
             this.refuse(member, NOT_JOINED);
+            return;
+        }
+        if (member.role === CollabRole.Guest && GUEST_REFUSED_MESSAGES.has(message.type)) {
+            this.refuse(member, GUEST_EDITS_REFUSED);
             return;
         }
         this.handle(member, message);
@@ -152,11 +173,23 @@ export class CollabRoom {
             case "rename":
                 this.rename(member, message.name);
                 return;
+            case "chat":
+                this.chat(member, message.text);
+                return;
         }
     }
 
     private nameFor(member: RoomMember, requestedName: string | null): string {
-        return this.uniqueName(member, trimmedOrNone(requestedName)?.slice(0, MAX_DISPLAY_NAME_LENGTH) ?? member.defaultName ?? `${DEFAULT_NAME_PREFIX} ${member.id}`);
+        return this.uniqueName(member, trimmedOrNone(requestedName)?.slice(0, MAX_DISPLAY_NAME_LENGTH) ?? member.defaultName ?? `${DEFAULT_NAME_PREFIXES[member.role]} ${member.id}`);
+    }
+
+    private chat(member: RoomMember, typed: string): void {
+        const text = sendableChatText(typed);
+        if (text === undefined) return;
+        const message: CollabChatMessage = {id: this.nextChatId++, memberId: member.id, name: member.name, color: COLLAB_MEMBER_COLORS[member.colorIndex], text, timeMs: this.nowMs()};
+        this.chatMessages.push(message);
+        if (this.chatMessages.length > CHAT_HISTORY_LENGTH) this.chatMessages.splice(0, this.chatMessages.length - CHAT_HISTORY_LENGTH);
+        this.broadcast({type: "chat", message});
     }
 
     private rename(member: RoomMember, requestedName: string | null): void {
@@ -175,7 +208,7 @@ export class CollabRoom {
         member.name = this.nameFor(member, requestedName);
         member.colorIndex = this.freeColorIndex(member.id);
         member.joined = true;
-        this.send(member, {type: "welcome", memberId: member.id, seq: this.seq});
+        this.send(member, {type: "welcome", memberId: member.id, seq: this.seq, chat: [...this.chatMessages]});
         this.broadcastMembers();
     }
 
@@ -236,7 +269,9 @@ export class CollabRoom {
         member.left = true;
         this.members.delete(member.id);
         if (member.joined) this.broadcastMembers();
-        if (this.memberCount === 0) this.scenes.clear();
+        if (this.memberCount > 0) return;
+        this.scenes.clear();
+        this.chatMessages.length = 0;
     }
 
     private refuse(member: RoomMember, reason: string): void {
@@ -264,6 +299,7 @@ export class CollabRoom {
             id: member.id,
             name: member.name,
             color: COLLAB_MEMBER_COLORS[member.colorIndex],
+            role: member.role,
             activeScene: member.presence.activeScene,
             selection: member.presence.selection,
         }));
