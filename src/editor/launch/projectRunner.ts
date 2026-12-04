@@ -14,7 +14,7 @@ import type {NetworkPlaySettingsStore} from "../project/networkPlaySettings";
 import type {ProjectFileSystem} from "../project/projectFileSystem";
 import type {SceneViewId} from "../project/dockPanelIds";
 import {BundleStackMapper} from "../model/stackMapper";
-import {gameTargetLabelText} from "./gameTargets";
+import {gameTargetLabelText} from "../model/gameTargetNames";
 import type {SessionGamepadRoute} from "./editorGamepads";
 import {NetworkPlaySessions} from "../model/networkPlaySessions";
 import type {NetworkPlayClient, NetworkPlayClientStart, NetworkPlayServer} from "../model/networkPlaySessions";

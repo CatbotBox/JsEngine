@@ -34,8 +34,9 @@ import {EditorGamepads} from "./editorGamepads";
 import {editorViewportFor, sceneViewportFor} from "./editorViewport";
 import {EditorExtensionLoader} from "./editorExtensionLoader";
 import {browseForFolder} from "./folderBrowser";
-import {addressKeepingBackendOverride, chooseGameTarget, gameTargetLabelText, gpuFallbackNotice, projectGameTarget, webGpuAvailability} from "./gameTargets";
-import {registerGameTargetCommand} from "./gameTargetCommand";
+import {addressKeepingBackendOverride, chooseGameTarget, gpuFallbackNotice, webGpuAvailability, webGpuTargetProblem} from "./gameTargets";
+import {registerGameTargetCommand} from "../model/gameTargetCommand";
+import {gameTargetLabelText, projectGameTarget} from "../model/gameTargetNames";
 import type {GameTargetChoice, WebGpuAvailability} from "./gameTargets";
 import {ProjectRunner} from "./projectRunner";
 import {browserStorageOrUndefined} from "./browserStorage";
@@ -394,8 +395,8 @@ class EditorStart {
         };
         const targets = registerGameTargetCommand(shell.commands, {
             current: () => runner.gameTarget,
-            webGpu: this.webGpu,
-            ...(launch.switching === undefined ? {switchUnavailableReason: SWITCH_NEEDS_SERVER} : {}),
+            switchProblem: () => launch.switching === undefined ? SWITCH_NEEDS_SERVER : undefined,
+            targetProblem: webGpuTargetProblem(this.webGpu),
             choose: gameTarget => void switchTarget(gameTarget),
         });
         shell.setGameTargetMenu(targets.menuEntries);
