@@ -1,4 +1,6 @@
 import type {InputEvent} from "../../engine/input/inputEvent";
+import {serveFetchRelay} from "../project/fetchRelayServing";
+import type {FetchRelayServing, RelayableFetch} from "../project/fetchRelayServing";
 import type {ProjectFileSystem} from "../project/projectFileSystem";
 import {serveProjectFiles} from "../project/projectFileServing";
 import type {ProjectFileServing} from "../project/projectFileServing";
@@ -14,6 +16,7 @@ import type {SceneViewPort} from "./sceneViewLink";
 export interface ProjectWorldWorkerStart {
     readonly workerUrl: string;
     readonly files: ProjectFileSystem;
+    readonly fetch: RelayableFetch;
     readonly frames: ProjectWorldFrames;
     readonly spawnWorker: ProjectWorkerFactory;
     readonly createCanvas: ProjectWorldCanvasFactory;
@@ -39,6 +42,7 @@ export class ProjectWorldWorker {
     private constructor(
         private readonly worker: ProjectWorker,
         private readonly fileServing: ProjectFileServing,
+        private readonly fetchRelay: FetchRelayServing,
         private readonly stopResizing: () => void,
         public readonly client: EditorClient,
         public readonly events: WorkerEditorEvents,
@@ -56,6 +60,7 @@ export class ProjectWorldWorker {
         const worker = start.spawnWorker(start.workerUrl);
         const events = new WorkerEditorEvents(worker);
         const fileServing = serveProjectFiles(worker, start.files);
+        const fetchRelay = serveFetchRelay(worker, start.fetch);
         let world: ProjectWorldWorker | undefined, bitmapScreenUnit: ProjectScreenUnit | undefined;
         let stopped = false;
         const post = (message: unknown, transfer: Transferable[] = []): void => {
@@ -74,6 +79,7 @@ export class ProjectWorldWorker {
                 stopped = true;
                 stopResizing();
                 fileServing.dispose();
+                fetchRelay.dispose();
                 worker.terminate();
                 reject(new Error(text));
             };
@@ -89,7 +95,7 @@ export class ProjectWorldWorker {
                 }
                 const fields = worldMessageFieldsOf(event.data);
                 if (fields.type === READY_MESSAGE_TYPE && world === undefined && !stopped) {
-                    world = new ProjectWorldWorker(worker, fileServing, stopResizing, new EditorClient(worker, {timeoutMs: PROJECT_WORKER_REQUEST_TIMEOUT_MS}), events);
+                    world = new ProjectWorldWorker(worker, fileServing, fetchRelay, stopResizing, new EditorClient(worker, {timeoutMs: PROJECT_WORKER_REQUEST_TIMEOUT_MS}), events);
                     resolve(world);
                 } else if (fields.type === ERROR_MESSAGE_TYPE || fields.type === QUIT_MESSAGE_TYPE) {
                     fail(fields.type === QUIT_MESSAGE_TYPE ? QUIT_TEXT : String(fields.message));
@@ -110,6 +116,7 @@ export class ProjectWorldWorker {
         this.sceneViewListeners.clear();
         this.client.close();
         this.fileServing.dispose();
+        this.fetchRelay.dispose();
         this.worker.terminate();
     }
 }

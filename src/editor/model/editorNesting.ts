@@ -22,6 +22,10 @@ export function nestingDepthOf(parametersOrNone: LaunchParameterLookup | undefin
     return WHOLE_NUMBER.test(text) ? Number(text) : MAX_NESTING_DEPTH;
 }
 
+export function launchedInsideAnEditor(parametersOrNone: LaunchParameterLookup | undefined): boolean {
+    return nestingDepthOf(parametersOrNone) > TOP_LEVEL_DEPTH;
+}
+
 export function nestingRefusalOf(parametersOrNone: LaunchParameterLookup | undefined): string | undefined {
     const depth = nestingDepthOf(parametersOrNone);
     if (depth < MAX_NESTING_DEPTH) return undefined;
