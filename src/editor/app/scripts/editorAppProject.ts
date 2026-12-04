@@ -17,6 +17,7 @@ import {ProjectWorldInput} from "../../model/projectWorldInput";
 import type {ProjectWorldSession} from "../../model/projectWorldSession";
 import {ProjectWorldWorkspace} from "../../model/projectWorldWorkspace";
 import type {StackMapper} from "../../model/stackMapper";
+import {StoredGameViewAspect} from "../../model/storedGameViewAspect";
 import {EditorAppCommands} from "./editorAppCommands";
 import {EditorAppDialogs} from "./editorAppDialogs";
 import {EditorAppNotices} from "./editorAppNotices";
@@ -25,6 +26,7 @@ import {EditorAppUi} from "./editorAppUi";
 import {CommandPaletteChoices} from "./paletteChoices";
 import {closeEditorAppProject, closeProjectProblemOf} from "./projectClosing";
 import {failingProjectOpener} from "./projectSessionOpening";
+import {gameTargetOptionsOf} from "./projectTargets";
 import {EditorAppSceneViews} from "./sceneViews";
 import {NO_PROJECT_WORLD_HOST_STATUS} from "./projectStatus";
 
@@ -42,6 +44,7 @@ export class EditorAppProject extends Resource implements ProjectPlayWorld {
     public readonly dialogs = new EditorAppDialogs();
     public storage: EditorStorage = new MemoryEditorStorage();
     public readonly sceneViews = new EditorAppSceneViews(() => this.storage, () => performance.now());
+    public readonly gameViewAspect = new StoredGameViewAspect(() => this.storage);
     public readonly ui: EditorAppUi = new EditorAppUi(() => this.palette, this.dialogs, this.sceneViews);
     public opener: ProjectOpener = failingProjectOpener(NO_PROJECT_WORLD_HOST_STATUS);
     public readonly workspaceHost = new ProjectWorldWorkspace({
@@ -58,6 +61,8 @@ export class EditorAppProject extends Resource implements ProjectPlayWorld {
         buildUnavailableReason: () => this.session?.services?.buildUnavailableReason,
         closeProject: () => void closeEditorAppProject(this),
         closeProjectProblem: () => closeProjectProblemOf(this),
+        gameViewAspect: this.gameViewAspect,
+        gameTarget: gameTargetOptionsOf(this),
         sceneViews: this.sceneViews,
     }, this.ui);
     public readonly palette: CommandPaletteChoices = new CommandPaletteChoices(this.commands.registry);

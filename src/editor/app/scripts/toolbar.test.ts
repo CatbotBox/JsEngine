@@ -4,20 +4,24 @@ import type {Entity} from "@jsengine/engine/core";
 import {TextColor} from "@jsengine/engine/rendering";
 import {UiButton, UiEvents, UiInteractable, UiPopup, UiText, UiTooltip} from "@jsengine/engine/ui";
 import {parseShortcut} from "../../model/commandRegistry";
-import {snapMenu} from "../../model/editorMenus";
+import {gameViewAspectMenu, snapMenu} from "../../model/editorMenus";
 import {editorSessionOf} from "../../model/editorSession";
 import {FakeEditorWorld} from "../../model/fakeEditorWorld";
 import {FakeProjectWorldSession} from "../../model/fakeProjectWorldSession";
+import {GAME_VIEW_ASPECT_STORAGE_KEY} from "../../model/gameViewAspect";
 import {PAUSE_COMMAND_ID, PLAY_COMMAND_ID, PLAY_SHORTCUT, STEP_COMMAND_ID} from "../../model/playModeRules";
+import {NO_PROJECT_OPEN_REASON} from "../../model/projectClosing";
 import {PROJECT_WORLD_NOT_RUNNING} from "../../model/projectPlayWorld";
+import {projectWorldTargetProblem} from "../../model/projectWorldTargets";
 import {TARGET_TITLE} from "../../model/toolbarTexts";
+import type {GameTarget} from "../../project/editorSettings";
 import type {ProjectEntry, ProjectFileSystem} from "../../project/projectFileSystem";
 import {CommandUiMenu} from "./commandMenuItems";
 import {EditorAppCommandButton, EditorAppPlayState} from "./components";
 import {EditorAppProject} from "./editorAppProject";
 import {EditorAppToolbarMenu} from "./menuComponents";
 import {EditorAppToolbarSystem} from "./toolbar";
-import {EditorAppToolbarMenuSystem, NO_TARGET_CHOICE_REASON} from "./toolbarMenus";
+import {EditorAppToolbarMenuSystem} from "./toolbarMenus";
 
 const NO_POSITION = 0;
 const PROJECT = {name: "Fixture", startScene: null};
@@ -25,6 +29,8 @@ const NO_ENTRIES: readonly ProjectEntry[] = [];
 const FILES = {rootLabel: "fixture", list: () => Promise.resolve(NO_ENTRIES)} as unknown as ProjectFileSystem;
 const MOVE_2D_STEPS = 0;
 const THIRD_STEP = 2;
+const TERMINAL: GameTarget = {target: "terminal", backend: "cells"};
+const WINDOW_PIXELS: GameTarget = {target: "window", backend: "pixels"};
 
 interface ButtonLook {
     readonly label: string;
@@ -136,11 +142,38 @@ describe("EditorAppToolbarSystem (toolbar buttons and dropdowns over the shared 
         expect(tooltipOf(hand)).toBe("Hand (Q): Drag to pan the Scene view");
     });
 
-    test("Steps opens the snap step menu and a choice sets the workspace's step; Target is disabled with its reason", async () => {
-        const steps = menuButton("steps", "snapSteps"), target = menuButton("target", "gameTarget");
+    test("Target names the project world's target and lists every target, those the app cannot show disabled with why; a choice switches the world", async () => {
+        const target = menuButton("target", "gameTarget");
+        world.step();
+        expect([look(target), tooltipOf(target)]).toEqual([{label: "No target ▾", disabled: true, tinted: false}, `${TARGET_TITLE}: ${NO_PROJECT_OPEN_REASON}`]);
         await attachWorkspace();
-        expect([look(steps), look(target)]).toEqual([{label: "Steps ▾", disabled: false, tinted: false}, {label: "pixels ▾", disabled: true, tinted: false}]);
-        expect(tooltipOf(target)).toBe(`${TARGET_TITLE}: ${NO_TARGET_CHOICE_REASON}`);
+        expect([look(target), tooltipOf(target)]).toEqual([{label: "Web (Pixels) ▾", disabled: false, tinted: false}, TARGET_TITLE]);
+        await click(target);
+        expect(popupsAnchoredTo(target)).toBe(1);
+        const items = new CommandUiMenu(project.commands.gameTarget.menuEntries).items;
+        const terminal = items.find(item => item.label === "Terminal")!;
+        const windowPixels = items.find(item => item.label === "Window")!.items!.find(item => item.label === "Pixels")!;
+        expect([terminal.disabled, terminal.disabledReason, windowPixels.disabled]).toEqual([true, projectWorldTargetProblem("pixels", TERMINAL), false]);
+        events.emit("choose", target, target, NO_POSITION, NO_POSITION).id = windowPixels.id;
+        await settle();
+        expect([session.switchedTo, look(target).label]).toEqual([[WINDOW_PIXELS], "Window (Pixels) ▾"]);
+    });
+
+    test("Aspect shows the chosen Game view aspect and a choice keeps it in the app's storage", async () => {
+        const aspect = menuButton("aspect", "gameViewAspect");
+        world.step();
+        expect(look(aspect)).toEqual({label: "Free Aspect ▾", disabled: false, tinted: false});
+        await click(aspect);
+        const fourByThree = new CommandUiMenu(gameViewAspectMenu(project.commands)).items.find(item => item.label === "4:3")!;
+        events.emit("choose", aspect, aspect, NO_POSITION, NO_POSITION).id = fourByThree.id;
+        await settle();
+        expect([look(aspect).label, project.storage.read(GAME_VIEW_ASPECT_STORAGE_KEY)]).toEqual(["4:3 ▾", "4:3"]);
+    });
+
+    test("Steps opens the snap step menu and a choice sets the workspace's step", async () => {
+        const steps = menuButton("steps", "snapSteps");
+        await attachWorkspace();
+        expect(look(steps)).toEqual({label: "Steps ▾", disabled: false, tinted: false});
         await click(steps);
         expect(popupsAnchoredTo(steps)).toBe(1);
         const choice = new CommandUiMenu(snapMenu(project.commands)).items[MOVE_2D_STEPS].items![THIRD_STEP];
