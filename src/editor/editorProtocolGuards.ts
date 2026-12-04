@@ -1,4 +1,5 @@
 import type {Entity} from "../engine/core";
+import {FIRST_SCENE_ENTITY_ID} from "../engine/scene/sceneDocument";
 import {isSceneViewId} from "./project/dockPanelIds";
 import {
     EDITOR_CONSOLE_LEVELS,
@@ -75,6 +76,14 @@ function isWholeNumber(value: unknown): value is number {
 
 function isRecordIndexList(value: unknown): boolean {
     return Array.isArray(value) && value.every(index => typeof index === "number" && Number.isSafeInteger(index) && index >= -1);
+}
+
+function isRecordId(value: unknown): boolean {
+    return value === null || (typeof value === "number" && Number.isSafeInteger(value) && value >= FIRST_SCENE_ENTITY_ID);
+}
+
+function isRecordIdList(value: unknown): boolean {
+    return Array.isArray(value) && value.every(isRecordId);
 }
 
 function isFiniteTuple(value: unknown, length: number): boolean {
@@ -164,7 +173,8 @@ export function isEditorRequest(value: unknown): value is EditorRequest {
                 && isAbsentOr(value.parent, isNullableEntityHandle)
                 && isAbsentOr(value.siblingIndex, isWholeNumber)
                 && isAbsentOr(value.prefabSourcePath, isString)
-                && isAbsentOr(value.scene, isSceneRef);
+                && isAbsentOr(value.scene, isSceneRef)
+                && isAbsentOr(value.recordIds, isRecordIdList);
         case "revertPrefabInstance":
             return isEntityHandle(value.entity) && isAbsentOr(value.paths, isStringList);
         case "updatePrefabInstances":
@@ -192,7 +202,9 @@ export function isEditorRequest(value: unknown): value is EditorRequest {
                 && isAbsentOr(value.editSnapshotText, isString)
                 && isAbsentOr(value.editSnapshotRecords, isRecordIndexList)
                 && isAbsentOr(value.gameplayTicks, isWholeNumber)
-                && isAbsentOr(value.unlistedResources, isUnlistedResources);
+                && isAbsentOr(value.unlistedResources, isUnlistedResources)
+                && isAbsentOr(value.recordIds, isRecordIdList)
+                && isAbsentOr(value.editSnapshotRecordIds, isRecordIdList);
         case "setMode":
             return isEditorMode(value.mode);
         case "getResource":

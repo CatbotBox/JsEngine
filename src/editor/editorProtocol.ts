@@ -34,6 +34,13 @@ export type UnlistedResources = "keep" | "reset";
 
 export const UNLISTED_RESOURCE_POLICIES: readonly UnlistedResources[] = ["keep", "reset"];
 
+export type EditorRecordId = number | null;
+
+export interface EditorRecordRef {
+    readonly sceneId: number;
+    readonly recordId: number;
+}
+
 export interface DescribeSchemasRequest {
     readonly op: "describeSchemas";
 }
@@ -140,6 +147,7 @@ export interface InstantiateEntitiesRequest {
     readonly siblingIndex?: number;
     readonly prefabSourcePath?: string;
     readonly scene?: EditorSceneRef;
+    readonly recordIds?: readonly EditorRecordId[];
 }
 
 export interface GetPrefabOverridesRequest {
@@ -238,6 +246,8 @@ export interface ImportSnapshotRequest {
     readonly mode: EditorMode;
     readonly gameplayTicks?: number;
     readonly unlistedResources?: UnlistedResources;
+    readonly recordIds?: readonly EditorRecordId[];
+    readonly editSnapshotRecordIds?: readonly EditorRecordId[];
 }
 
 export interface SetModeRequest {
@@ -475,6 +485,7 @@ export interface EditorTickStats {
 
 export interface EditorEntitySummary {
     readonly entity: Entity;
+    readonly recordId: EditorRecordId;
     readonly name: string | null;
     readonly enabled: boolean;
     readonly parent: Entity | null;
@@ -506,6 +517,7 @@ export interface EditorComponentDetails {
 
 export interface EditorEntityDetails {
     readonly entity: Entity;
+    readonly recordId: EditorRecordId;
     readonly name: string | null;
     readonly enabled: boolean;
     readonly parent: Entity | null;
@@ -563,12 +575,14 @@ export interface DuplicateEntitiesResult {
 
 export interface SerializeEntitiesResult {
     readonly documentText: string;
+    readonly recordIds: readonly EditorRecordId[];
     readonly report: SceneSaveReport;
 }
 
 export interface InstantiateEntitiesResult {
     readonly roots: readonly Entity[];
     readonly entities: readonly Entity[];
+    readonly recordIds: readonly EditorRecordId[];
     readonly report: SceneLoadReport;
 }
 
@@ -710,12 +724,15 @@ export interface ExportSnapshotResult {
     readonly mode: EditorMode;
     readonly gameplayTicks: number;
     readonly entities: readonly Entity[];
+    readonly records: readonly (EditorRecordRef | null)[];
     readonly editSnapshotText?: string;
     readonly editSnapshotRecords?: readonly number[];
+    readonly editSnapshotRecordIds?: readonly EditorRecordId[];
 }
 
 export interface ImportSnapshotResult {
     readonly entities: readonly Entity[];
+    readonly records: readonly (EditorRecordRef | null)[];
     readonly report: SceneLoadReport;
 }
 

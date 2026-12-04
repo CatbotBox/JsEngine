@@ -33,13 +33,13 @@ import type {
     SceneJsonObject,
     SceneLoadResult,
     ScenePreload,
-    SceneSnapshot,
 } from "../../engine/scene";
 import {EDITOR_MESSAGE_TYPE} from "../editorProtocol";
 import {isEditorRequestMessage, requestIdOfMalformedEditorRequest} from "../editorProtocolGuards";
 import type {
     AddResourceRequest,
     EditorComponentValues,
+    EditorEntityDetails,
     EditorEvent,
     EditorMode,
     EditorOp,
@@ -81,6 +81,7 @@ import {QueryAccessRecorder} from "./systemIntrospection";
 import {entitiesInCreationOrder, entityDetails, entitySummaries, parentOf, requireSceneEntity, sceneRoots} from "./entityInspection";
 import {describeSchemas} from "./schemaDescription";
 import {SceneMembership} from "./sceneMembership";
+import {documentRecordIds, SceneRecordIds} from "./sceneRecordIds";
 import {serializeSceneRoots} from "./sceneRootSerialization";
 import {
     addComponentTo,
@@ -99,7 +100,8 @@ import type {SceneViewId} from "../project/dockPanelIds";
 import {PrefabLibrary} from "./prefabEditing";
 import {ConsoleForwarder} from "./consoleForwarding";
 import {EditorErrorReporter, errorText} from "./editorErrorReporter";
-import {exportWorldSnapshot, importedEditSnapshot, snapInterpolatedTransforms} from "./editorSnapshots";
+import {editorWorldSnapshot, exportWorldSnapshot, importedEditSnapshot, requireOneRecordIdPerRecord, snapInterpolatedTransforms} from "./editorSnapshots";
+import type {EditorWorldSnapshot} from "./editorSnapshots";
 import {TweenPreview} from "./tweenPreview";
 import {EDIT_DURING_TWEEN_PREVIEW_TEXT, TWEEN_PREVIEW_EFFECTS} from "./tweenPreviewEffects";
 import {isTweenSystem, tweenSystemsOf} from "./tweenPreviewSystems";
@@ -177,7 +179,7 @@ function liveOnly(world: World, entities: readonly (Entity | undefined)[]): Enti
 
 export class EditorWorldService {
     private _mode: EditorMode = "edit";
-    private snapshot: SceneSnapshot | undefined;
+    private snapshot: EditorWorldSnapshot | undefined;
     private frames: FrameRunner | undefined;
     private tickCount = 0;
     private tickMsTotal = 0;
@@ -193,6 +195,7 @@ export class EditorWorldService {
     private readonly tickCounter: GameplayTickCounterSystem;
     private readonly scenes: SceneManager;
     private readonly membership: SceneMembership;
+    private readonly recordIds: SceneRecordIds;
     private readonly sceneResources: EditorSceneResources;
     private readonly editedScenes = new Set<number>();
     private readonly assets: SceneAssetLoader;
@@ -214,6 +217,7 @@ export class EditorWorldService {
         this.tickCounter = world.getOrCreateSystem(GameplayTickCounterSystem);
         this.scenes = options.scenes ?? editorSceneManager(world, registry, options.preloadAssets);
         this.membership = new SceneMembership(world, this.scenes);
+        this.recordIds = new SceneRecordIds(world, this.membership);
         this.sceneResources = new EditorSceneResources(world, registry);
         this.assets = this.scenes.assets;
         this.views = new EditorViews(world);
@@ -385,7 +389,7 @@ export class EditorWorldService {
             case "listEntities":
                 return this.listEntities();
             case "getEntity":
-                return entityDetails(world, registry, request.entity);
+                return this.details(request.entity);
             case "getField":
                 return {value: fullFieldValueOf(world, registry, request.entity, request.typeName, request.key)};
             case "setField":
@@ -399,18 +403,18 @@ export class EditorWorldService {
                 await this.preloadForEdit(assetReferencesOf(registry, request.typeName, values));
                 return this.edit([request.entity], () => {
                     addComponentTo(world, registry, this.assets, request.entity, request.typeName, values);
-                    return entityDetails(world, registry, request.entity);
+                    return this.details(request.entity);
                 });
             }
             case "removeComponent":
                 return this.edit([request.entity], () => {
                     removeComponentFrom(world, registry, request.entity, request.typeName);
-                    return entityDetails(world, registry, request.entity);
+                    return this.details(request.entity);
                 });
             case "createEntity": {
                 const components = request.components ?? NO_COMPONENT_VALUES;
                 await this.preloadForEdit(Object.entries(components).flatMap(([typeName, values]) => assetReferencesOf(registry, typeName, values)));
-                return this.edit([request.parent], () => entityDetails(world, registry, createEditorEntity(world, registry, this.assets, request.name, request.parent, components)), created => [created.entity]);
+                return this.edit([request.parent], () => this.details(createEditorEntity(world, registry, this.assets, request.name, request.parent, components)), created => [created.entity]);
             }
             case "destroyEntity": {
                 const parent = parentOf(world, requireSceneEntity(world, request.entity));
@@ -422,12 +426,12 @@ export class EditorWorldService {
             case "setEnabled":
                 return this.edit([request.entity], () => {
                     setEntityEnabled(world, request.entity, request.enabled);
-                    return entityDetails(world, registry, request.entity);
+                    return this.details(request.entity);
                 });
             case "renameEntity":
                 return this.edit([request.entity], () => {
                     renameEntity(world, request.entity, request.name);
-                    return entityDetails(world, registry, request.entity);
+                    return this.details(request.entity);
                 });
             case "setParent": {
                 const previous = parentOf(world, requireSceneEntity(world, request.entity));
@@ -435,7 +439,7 @@ export class EditorWorldService {
                 return this.edit([previous, request.parent ?? undefined, request.entity], () => {
                     setParent(world, request.entity, request.parent, request.siblingIndex);
                     if (request.parent === null) this.membership.placeRoot(request.entity, sceneBefore);
-                    return entityDetails(world, registry, request.entity);
+                    return this.details(request.entity);
                 });
             }
             case "duplicateEntities": {
@@ -444,7 +448,8 @@ export class EditorWorldService {
             }
             case "serializeEntities": {
                 const saved = serializeEntities(world, registry, request.entities.map(entity => requireSceneEntity(world, entity)));
-                return {documentText: documentText(saved.document), report: saved.report};
+                this.assignMissingRecordIds();
+                return {documentText: documentText(saved.document), recordIds: this.recordIds.recordIdsOf(saved.entities), report: saved.report};
             }
             case "instantiateEntities":
                 return this.instantiateEntities(request);
@@ -550,7 +555,8 @@ export class EditorWorldService {
     private startTweenPreview(entities: readonly Entity[]): TweenPreviewState {
         this.requireEditing("preview tweens");
         this.requireRunningWorld("preview tweens");
-        const preview = TweenPreview.start(this.world, this.registry, entities);
+        this.assignMissingRecordIds();
+        const preview = TweenPreview.start(this.world, this.registry, entities, this.recordIds);
         for (const tweenType of preview.tweenTypes) this.ensureGatedSystems(tweenSystemsOf(tweenType));
         this.tweenPreview = preview;
         this.postEvent({kind: "tweenPreviewChanged", ...PREVIEWING});
@@ -576,9 +582,19 @@ export class EditorWorldService {
         if (this.tweenPreview?.hasFinished(this.world) === true) this.endTweenPreview();
     }
 
-    private restoreInPlace(snapshot: SceneSnapshot): void {
-        applySceneInPlace(this.world, this.registry, snapshot, {assets: this.assets, schemaChanges: REPORTED_SCHEMA_CHANGES});
+    private restoreInPlace(snapshot: EditorWorldSnapshot): void {
+        const restored = applySceneInPlace(this.world, this.registry, snapshot, {assets: this.assets, schemaChanges: REPORTED_SCHEMA_CHANGES});
+        this.recordIds.adopt(restored.entities, snapshot.recordIds);
         snapInterpolatedTransforms(this.world);
+    }
+
+    private assignMissingRecordIds(): void {
+        if (this.recordsSceneEdits()) this.recordIds.assignMissing();
+    }
+
+    private details(entity: Entity): EditorEntityDetails {
+        this.assignMissingRecordIds();
+        return entityDetails(this.world, this.registry, entity, recorded => this.recordIds.recordIdOf(recorded));
     }
 
     private reportDataAssetSchemaChanges(): void {
@@ -660,6 +676,7 @@ export class EditorWorldService {
 
     private async instantiateEntities(request: InstantiateEntitiesRequest): Promise<InstantiateEntitiesResult> {
         const document = withoutSceneMembership(parseSceneDocument(request.documentText));
+        requireOneRecordIdPerRecord(request.recordIds, document, "instantiateEntities: recordIds");
         await this.preloadForEdit(sceneAssetPaths(document, this.registry));
         const parent = request.parent ?? null;
         if (parent !== null) requireSceneEntity(this.world, parent);
@@ -674,15 +691,18 @@ export class EditorWorldService {
                     schemaChanges: REPORTED_SCHEMA_CHANGES,
                 });
             if (parent === null && request.scene !== undefined) for (const root of created.roots) this.membership.placeRoot(root, request.scene);
-            return {roots: created.roots, entities: created.entities, report: created.report};
+            if (request.recordIds !== undefined) this.recordIds.adopt(created.entities, request.recordIds);
+            this.assignMissingRecordIds();
+            return {roots: created.roots, entities: created.entities, recordIds: this.recordIds.recordIdsOf(created.entities), report: created.report};
         });
         this.markScenesEdited(this.scenesOf(instantiated.roots));
         return instantiated;
     }
 
     private listEntities(): ListEntitiesResult {
+        this.assignMissingRecordIds();
         return {
-            entities: entitySummaries(this.world, this.registry, this.membership.sceneLookup()),
+            entities: entitySummaries(this.world, this.registry, this.membership.sceneLookup(), entity => this.recordIds.recordIdOf(entity)),
             scenes: this.membership.loadedScenes(),
             activeSceneId: this.membership.activeSceneId(),
             editedSceneIds: [...this.editedScenes],
@@ -694,7 +714,8 @@ export class EditorWorldService {
     }
 
     private saveWorld(sceneId: number): SaveSceneResult {
-        const saved = serializeWorld(this.world, this.registry);
+        this.assignMissingRecordIds();
+        const saved = serializeWorld(this.world, this.registry, this.recordIds.saveOptions);
         return {sceneText: this.savedDocument(saved.document), report: saved.report, sceneId};
     }
 
@@ -705,7 +726,8 @@ export class EditorWorldService {
         this.editedScenes.delete(sceneId);
         const roots = this.membership.memberRoots(sceneId);
         if (roots.length === sceneRoots(this.world).length) return this.saveWorld(sceneId);
-        const saved = serializeSceneRoots(this.world, this.registry, roots, sceneId === this.membership.activeSceneId());
+        this.assignMissingRecordIds();
+        const saved = serializeSceneRoots(this.world, this.registry, roots, sceneId === this.membership.activeSceneId(), this.recordIds.saveOptions);
         return {sceneText: this.savedDocument(saved.document), report: saved.report, sceneId};
     }
 
@@ -739,7 +761,8 @@ export class EditorWorldService {
     }
 
     private exportSnapshot(): ExportSnapshotResult {
-        return exportWorldSnapshot(this.world, this.registry, {mode: this._mode, gameplayTicks: this.gameplayTicks, editSnapshot: this.snapshot});
+        this.assignMissingRecordIds();
+        return exportWorldSnapshot(this.world, this.registry, this.recordIds, {mode: this._mode, gameplayTicks: this.gameplayTicks, editSnapshot: this.snapshot});
     }
 
     private abandonPlay(): void {
@@ -758,6 +781,7 @@ export class EditorWorldService {
         });
 // Old entities go only after the new document loaded, so a bad document leaves the scene as it was.
         destroyAllEntities(this.world, previous);
+        this.recordIds.clear();
         this.editedScenes.clear();
         this.clearWorldStop();
         return loaded;
@@ -775,6 +799,8 @@ export class EditorWorldService {
                 persistentEntities: OPENED_SCENE_PERSISTENT_ENTITIES,
                 path: request.path,
             });
+            this.recordIds.clear();
+            this.recordIds.adopt(loaded.entities, documentRecordIds(document));
             this.sceneResources.holdListed(document);
             this.sceneResources.resetUnlistedForOpenedScene(document);
             this.editedScenes.clear();
@@ -787,6 +813,7 @@ export class EditorWorldService {
         this.requireEditing("add a scene");
         this.membership.adoptUntaggedRoots();
         const loaded = this.scenes.loadDocument(document, {mode: ADDED_SCENE_MODE, path});
+        this.recordIds.adopt(loaded.entities, documentRecordIds(document));
         this.sceneResources.holdListed(document);
         return {entityCount: loaded.entities.length, report: loaded.report, sceneId: loaded.handle.id};
     }
@@ -794,18 +821,22 @@ export class EditorWorldService {
     private async importSnapshot(request: ImportSnapshotRequest): Promise<ImportSnapshotResult> {
         const document = parseSceneDocument(request.documentText);
         const editDocument = request.editSnapshotText === undefined ? undefined : parseSceneDocument(request.editSnapshotText);
+        requireOneRecordIdPerRecord(request.recordIds, document, "importSnapshot: recordIds");
+        if (editDocument !== undefined) requireOneRecordIdPerRecord(request.editSnapshotRecordIds, editDocument, "importSnapshot: editSnapshotRecordIds");
         await this.preloadDocument(document);
         if (editDocument !== undefined) await this.preloadDocument(editDocument);
         return this.changeMode(() => {
             const loaded = this.replaceWorldWith(document);
+            if (request.recordIds !== undefined) this.recordIds.adopt(loaded.entities, request.recordIds);
             if (request.unlistedResources === RESET_UNLISTED_RESOURCES) this.sceneResources.removeUnlistedForSnapshot(document);
             if (request.mode === "play") this.play();
             else if (request.mode === "paused") this.pause();
             if (request.mode !== "edit" && editDocument !== undefined) {
-                this.snapshot = importedEditSnapshot(editDocument, request.editSnapshotRecords, loaded.entities);
+                this.snapshot = importedEditSnapshot(editDocument, request.editSnapshotRecords, loaded.entities, request.editSnapshotRecordIds);
             }
             this.tickCounter.ticks = request.gameplayTicks ?? 0;
-            return {entities: loaded.entities, report: loaded.report};
+            this.assignMissingRecordIds();
+            return {entities: loaded.entities, records: this.recordIds.recordRefsOf(loaded.entities), report: loaded.report};
         });
     }
 
@@ -845,7 +876,8 @@ export class EditorWorldService {
     private leaveEditMode(): void {
         if (this._mode !== "edit") return;
         this.membership.adoptUntaggedRoots();
-        this.snapshot = serializeWorld(this.world, this.registry);
+        this.assignMissingRecordIds();
+        this.snapshot = editorWorldSnapshot(this.world, this.registry, this.recordIds);
     }
 
     private play(): void {

@@ -5,7 +5,7 @@ import {addableComponentLabel, componentsInEverySelected, requiredFieldCandidate
 import {animationClipOptions, FIRST_CLIP_LABEL, MISSING_CLIP_SUFFIX, sharedAnimationPath} from "./animationClipChoices";
 
 function summary(entity: number): EditorEntitySummary {
-    return {entity: entity as Entity, name: null, enabled: true, parent: null, siblingIndex: 0, prefabSourcePath: null, componentTypeNames: [], sceneId: 1};
+    return {entity: entity as Entity, recordId: null, name: null, enabled: true, parent: null, siblingIndex: 0, prefabSourcePath: null, componentTypeNames: [], sceneId: 1};
 }
 
 function details(entity: number, typeNames: readonly string[]): EditorEntityDetails {

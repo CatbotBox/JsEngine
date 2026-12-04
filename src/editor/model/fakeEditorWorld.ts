@@ -91,7 +91,7 @@ export class FakeEditorWorld {
 
     protected summaryOf(entity: Entity): EditorEntitySummary {
         const {name, parent, componentTypeNames} = this.existing(entity);
-        return {entity, name, enabled: true, parent, siblingIndex: this.listOf(parent).indexOf(entity), prefabSourcePath: null, componentTypeNames, sceneId: FAKE_SCENE_ID};
+        return {entity, recordId: null, name, enabled: true, parent, siblingIndex: this.listOf(parent).indexOf(entity), prefabSourcePath: null, componentTypeNames, sceneId: FAKE_SCENE_ID};
     }
 
     protected detailsOf(entity: Entity): EditorEntityDetails {
