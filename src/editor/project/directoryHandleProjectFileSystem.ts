@@ -1,6 +1,8 @@
 import type {ProjectEntry, ProjectFileChange, ProjectFileSystem} from "./projectFileSystem";
 import {joinProjectPath, projectPathSegments} from "../../engine/project/projectPaths";
 import type {DirectoryHandleLike, FileHandleLike, HandleCreateOptions, HandleRemoveOptions} from "./directoryHandles";
+import {projectFileVersionOf, throwIfVersionDiffers} from "./projectFileVersions";
+import type {ProjectFileVersion} from "./projectFileVersions";
 
 export interface DirectoryHandleProjectFileSystemOptions {
     readonly pollIntervalMs?: number;
@@ -50,7 +52,8 @@ export class DirectoryHandleProjectFileSystem implements ProjectFileSystem {
         return new TextDecoder("utf-8", {ignoreBOM: true}).decode(await this.read(path));
     }
 
-    public async write(path: string, contents: Uint8Array | string): Promise<void> {
+    public async write(path: string, contents: Uint8Array | string, expectedVersion?: ProjectFileVersion): Promise<void> {
+        if (expectedVersion !== undefined) throwIfVersionDiffers(path, await this.versionOrNull(path), expectedVersion);
         const segments = projectPathSegments(path);
         const directory = await this.directoryOf(segments.slice(0, -1), CREATE);
         const handle = await directory.getFileHandle(segments[segments.length - 1], CREATE);
@@ -139,6 +142,11 @@ export class DirectoryHandleProjectFileSystem implements ProjectFileSystem {
         const segments = projectPathSegments(path);
         const directory = await this.directoryOf(segments.slice(0, -1));
         return await directory.getFileHandle(segments[segments.length - 1]);
+    }
+
+    private async versionOrNull(path: string): Promise<ProjectFileVersion | null> {
+        if (await this.kindOf(path) !== "file") return null;
+        return await projectFileVersionOf(await this.read(path));
     }
 
     private async kindOf(path: string): Promise<"file" | "directory" | undefined> {

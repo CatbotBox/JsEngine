@@ -1,3 +1,5 @@
+import type {ProjectFileVersion} from "./projectFileVersions";
+
 export type ProjectEntryKind = "file" | "directory";
 
 export interface ProjectEntry {
@@ -20,7 +22,7 @@ export interface ProjectFileSystem {
 
     readText(path: string): Promise<string>;
 
-    write(path: string, contents: Uint8Array | string): Promise<void>;
+    write(path: string, contents: Uint8Array | string, expectedVersion?: ProjectFileVersion): Promise<void>;
 
     remove(path: string): Promise<void>;
 

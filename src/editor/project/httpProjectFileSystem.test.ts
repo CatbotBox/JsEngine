@@ -4,6 +4,7 @@ import {HttpProjectFileSystem} from "./httpProjectFileSystem";
 import type {ProjectEventSource} from "./httpProjectFileSystem";
 import type {HttpFetch, HttpRequestInit, HttpResponseLike} from "./httpFetch";
 import type {ProjectFileChange} from "./projectFileSystem";
+import {IF_MATCH_HEADER, ProjectFileConflictError} from "./projectFileVersions";
 
 interface RecordedRequest {
     readonly url: string;
@@ -106,6 +107,25 @@ describe("HttpProjectFileSystem", () => {
         }
         expect(failure instanceof Error ? failure.message : failure).toBe("Could not write level.scene.json: EBUSY: resource busy");
         expect(failure instanceof Error ? errorFrames(failure) : undefined).toBe(serverFrames);
+    });
+
+    test("a write expecting a version sends it as If-Match, and a 409 with the current version becomes a conflict error", async () => {
+        const theirs = "theirs-version";
+        const headers: (Readonly<Record<string, string>> | undefined)[] = [];
+        const fetch: HttpFetch = async (_url, init) => {
+            headers.push(init?.headers);
+            return init?.headers?.[IF_MATCH_HEADER] === undefined ? response(200, "{}") : response(409, JSON.stringify({error: "changed", currentVersion: theirs}));
+        };
+        const files = new HttpProjectFileSystem({projectId: "p1", rootLabel: "game", fetch, events: new ScriptedEvents()});
+        await files.write("level.scene.json", "{}");
+        let failure: unknown;
+        try {
+            await files.write("level.scene.json", "{}", "ours-version");
+        } catch (error) {
+            failure = error;
+        }
+        expect(headers.map(sent => sent?.[IF_MATCH_HEADER])).toEqual([undefined, "\"ours-version\""]);
+        expect(failure instanceof ProjectFileConflictError ? [failure.path, failure.currentVersionOrNullIfMissing] : failure).toEqual(["level.scene.json", theirs]);
     });
 
     test("paths leaving the project are refused before any request", async () => {
