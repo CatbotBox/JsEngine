@@ -10,6 +10,7 @@ import {SCENE_DOCUMENT_FORMAT, SCENE_DOCUMENT_VERSION} from "../../engine/scene/
 import {SCRIPT_EXTENSION, scriptTemplate} from "../../editor/model/projectTemplates";
 import {CliError} from "../cliArguments";
 import {linkEnginePackages} from "../enginePackageLinks";
+import {GENERATED_PROJECT_SYSTEMS_EXPORT, GENERATED_SYSTEMS_EXPORT} from "../projectLayout";
 
 const REPO_ROOT = resolve(__dirname, "..", "..", "..");
 const LINE_BREAK = "\r\n";
@@ -21,6 +22,10 @@ const CELLS_LIST = "generated/systems.cells.ts";
 const PIXELS_LIST = "generated/systems.pixels.ts";
 const GPU_LIST = "generated/systems.gpu.ts";
 const NO_LIST_CHOICES: Omit<GenerateProjectSystemsOptions, "repoRoot"> = {};
+const NOT_FOUND = -1;
+const LIST_END = "];";
+const EMPTY_LIST_END = "[];";
+const PROJECT_SYSTEMS_SPREAD = `...${GENERATED_PROJECT_SYSTEMS_EXPORT}`;
 
 type FixtureFiles = Readonly<Record<string, string>>;
 
@@ -45,8 +50,28 @@ function sourceOf(output: GeneratorOutput, file: string): string {
     return generated.source;
 }
 
+function entryText(line: string): string {
+    return line.trim().replace(/,$/, "");
+}
+
 function entriesOf(output: GeneratorOutput, file: string): string[] {
-    return sourceOf(output, file).split(LINE_BREAK).filter(line => line.startsWith(ENTRY_PREFIX)).map(line => line.trim().replace(/,$/, ""));
+    return sourceOf(output, file).split(LINE_BREAK).filter(line => line.startsWith(ENTRY_PREFIX)).map(entryText);
+}
+
+function sharedFileEntriesOf(output: GeneratorOutput, exportName: string): string[] {
+    const lines = sourceOf(output, SHARED_LIST).split(LINE_BREAK);
+    const declaration = lines.findIndex(line => line.startsWith(`export const ${exportName}:`));
+    if (declaration === NOT_FOUND) throw new Error(`${SHARED_LIST} declares no ${exportName}`);
+    if (lines[declaration].endsWith(EMPTY_LIST_END)) return [];
+    return lines.slice(declaration + 1, lines.indexOf(LIST_END, declaration)).map(entryText);
+}
+
+function projectEntriesOf(output: GeneratorOutput): string[] {
+    return sharedFileEntriesOf(output, GENERATED_PROJECT_SYSTEMS_EXPORT);
+}
+
+function sharedEntriesOf(output: GeneratorOutput): string[] {
+    return sharedFileEntriesOf(output, GENERATED_SYSTEMS_EXPORT);
 }
 
 const DISCOVERY_FIXTURE: FixtureFiles = {
@@ -144,12 +169,12 @@ describe("generateProjectSystems discovery", () => {
     test("finds the system in the editor's Create Script template without warnings", () => {
         const template = scriptTemplate("Spinner");
         const output = generateFixture({[`scripts/${template.fileStem}${SCRIPT_EXTENSION}`]: template.text});
-        expect(entriesOf(output, SHARED_LIST)).toEqual([template.systemName]);
+        expect(projectEntriesOf(output)).toEqual([template.systemName]);
         expect(output.warnings).toEqual([]);
     });
 
     test("lists exported, non-abstract systems and groups by file path then class name, skipping tests", () => {
-        expect(entriesOf(discovery(), SHARED_LIST)).toEqual([
+        expect(projectEntriesOf(discovery())).toEqual([
             "BrainSystem",
             "CombatGroup",
             "DerivedSystem",
@@ -177,7 +202,7 @@ describe("generateProjectSystems discovery", () => {
 
     test("leaves out excluded class names and warns about an excluded name that matches no system", () => {
         const output = generateFixture(DISCOVERY_FIXTURE, OUTSIDE_REPO_FIXTURE_PREFIX, {exclude: ["MoveSystem", "ShaderSystem", "Renamed"]});
-        expect(entriesOf(output, SHARED_LIST).includes("MoveSystem")).toBe(false);
+        expect(projectEntriesOf(output).includes("MoveSystem")).toBe(false);
         expect(entriesOf(output, GPU_LIST)).toEqual(["GpuControlsSystem"]);
         expect(output.warnings.includes(`systems.exclude: "Renamed" matches no system; remove it from jsengine.project.json`)).toBe(true);
         expect(output.warnings.some(warning => warning.includes(`"MoveSystem"`) || warning.includes(`"ShaderSystem"`))).toBe(false);
@@ -191,7 +216,7 @@ describe("generateProjectSystems discovery", () => {
             "scripts/grouped.ts": `import {SystemGroup} from "@jsengine/engine/core";\nexport class GameGroup extends SystemGroup {\n}\n`,
             "scripts/twice.ts": `import {GameMotionSystem} from "./motion";\nexport class TwiceRemovedMotionSystem extends GameMotionSystem {\n}\n`,
         });
-        expect(entriesOf(output, SHARED_LIST)).toEqual(["GamePanCameraSystem", "GameGroup", "GameMotionSystem", "TunedMotionSystem", "TwiceRemovedMotionSystem"]);
+        expect(projectEntriesOf(output)).toEqual(["GamePanCameraSystem", "GameGroup", "GameMotionSystem", "TunedMotionSystem", "TwiceRemovedMotionSystem"]);
         expect(output.warnings).toEqual([
             "GamePanCameraSystem is an empty subclass of PanCameraSystem, which arrives with its component (PanCamera); delete it (scripts/camera.ts)",
             `GameMotionSystem is an empty subclass of MotionSystem; add "MotionSystem" to systems.include in jsengine.project.json and delete it (scripts/motion.ts)`,
@@ -208,7 +233,7 @@ describe("generateProjectSystems discovery", () => {
             `import {TickSystem} from "../a";`,
             `import {TickSystem as TickSystem_2} from "../b";`,
         ]);
-        expect(entriesOf(output, SHARED_LIST)).toEqual(["TickSystem", "TickSystem_2"]);
+        expect(projectEntriesOf(output)).toEqual(["TickSystem", "TickSystem_2"]);
     });
 });
 
@@ -225,14 +250,18 @@ describe("generateProjectSystems output", () => {
             `import type {System, SystemCtor} from "@jsengine/engine/core";`,
             `import {MoveSystem} from "../game";`,
             "",
-            "export const generatedSystems: readonly SystemCtor<System>[] = [",
+            "export const generatedProjectSystems: readonly SystemCtor<System>[] = [",
             "    MoveSystem,",
+            "];",
+            "",
+            "export const generatedSystems: readonly SystemCtor<System>[] = [",
+            "    ...generatedProjectSystems,",
             "];",
             "",
         ]);
     });
 
-    test("spreads the engine system lists the project reaches ahead of its own systems in the shared list only", () => {
+    test("spreads the engine system lists the project reaches ahead of the project's own list in the shared list only", () => {
         const output = generateFixture({
             "game.ts": `import {System} from "@jsengine/engine/core";\nexport class MoveSystem extends System {\n}\n`,
             "scenes/main.scene.json": JSON.stringify({format: SCENE_DOCUMENT_FORMAT, version: SCENE_DOCUMENT_VERSION, entities: [
@@ -246,10 +275,14 @@ describe("generateProjectSystems output", () => {
             `import {PHYSICS_SYSTEMS} from "@jsengine/engine/physics";`,
             `import {UI_INPUT_SYSTEMS} from "@jsengine/engine/ui";`,
             "",
+            "export const generatedProjectSystems: readonly SystemCtor<System>[] = [",
+            "    MoveSystem,",
+            "];",
+            "",
             "export const generatedSystems: readonly SystemCtor<System>[] = [",
             "    ...PHYSICS_SYSTEMS,",
             "    ...UI_INPUT_SYSTEMS,",
-            "    MoveSystem,",
+            "    ...generatedProjectSystems,",
             "];",
             "",
         ]);
@@ -284,7 +317,8 @@ describe("generateProjectSystems output", () => {
                 {id: 1, name: "ball", enabled: true, components: {SphereCollider: {}}},
             ]}),
         }, OUTSIDE_REPO_FIXTURE_PREFIX, {include: ["MotionSystem", "LifetimeSystem", "MotionSystem"]});
-        expect(entriesOf(output, SHARED_LIST)).toEqual(["...PHYSICS_SYSTEMS", "LifetimeSystem", "MotionSystem", "MoveSystem"]);
+        expect(sharedEntriesOf(output)).toEqual(["...PHYSICS_SYSTEMS", "LifetimeSystem", "MotionSystem", PROJECT_SYSTEMS_SPREAD]);
+        expect(projectEntriesOf(output)).toEqual(["MoveSystem"]);
         expect(sourceOf(output, SHARED_LIST).includes(`import {LifetimeSystem, MotionSystem} from "@jsengine/engine/motion";`)).toBe(true);
         expect([CELLS_LIST, PIXELS_LIST, GPU_LIST].filter(file => sourceOf(output, file).includes("MotionSystem"))).toEqual([]);
         expect(output.warnings).toEqual([]);
@@ -314,7 +348,7 @@ describe("generateProjectSystems output", () => {
                 {id: 1, name: "camera", enabled: true, components: {Camera: {}, PanCamera: {}}},
             ]}),
         }, OUTSIDE_REPO_FIXTURE_PREFIX, {include: ["PanCameraSystem"]});
-        expect(entriesOf(output, SHARED_LIST)).toEqual(["...PAN_CAMERA_SYSTEMS"]);
+        expect(sharedEntriesOf(output)).toEqual(["...PAN_CAMERA_SYSTEMS", PROJECT_SYSTEMS_SPREAD]);
         expect(output.warnings).toEqual([
             `systems.include: "PanCameraSystem" is redundant: the project already gets it with PAN_CAMERA_SYSTEMS (brought by PanCamera); remove it from jsengine.project.json`,
         ]);
@@ -322,7 +356,8 @@ describe("generateProjectSystems output", () => {
 
     test("including a component-owned system the project does not reach lists it on its own without a warning", () => {
         const output = generateFixture({"empty.ts": "export const NOTHING = 0;\n"}, OUTSIDE_REPO_FIXTURE_PREFIX, {include: ["PanCameraSystem"]});
-        expect(entriesOf(output, SHARED_LIST)).toEqual(["PanCameraSystem"]);
+        expect(sharedEntriesOf(output)).toEqual(["PanCameraSystem", PROJECT_SYSTEMS_SPREAD]);
+        expect(projectEntriesOf(output)).toEqual([]);
         expect(output.warnings).toEqual([]);
     });
 
