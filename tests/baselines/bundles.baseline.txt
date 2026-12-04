@@ -10014,7 +10014,7 @@ demo/audio web gpu worker: 312 modules, 370434 bytes minified
   src/hosts/web/worldWorker.ts
   src/hosts/web/worldWorkerPlatform.ts
   src/hosts/web/worldWorkerProtocol.ts
-src/editor/app terminal cells main: 1070 modules, 1230543 bytes minified
+src/editor/app terminal cells main: 1073 modules, 1238119 bytes minified
   src/backends/cells/2d/spriteCellPassSettings.ts
   src/backends/cells/2d/spriteCellRasterizer.ts
   src/backends/cells/caretGlyphColor.ts
@@ -10357,6 +10357,7 @@ src/editor/app terminal cells main: 1070 modules, 1230543 bytes minified
   src/editor/model/projectSceneView.ts
   src/editor/model/projectSceneViews.ts
   src/editor/model/projectSearch.ts
+  src/editor/model/projectServerPairing.ts
   src/editor/model/projectServerServices.ts
   src/editor/model/projectSettingsChoices.ts
   src/editor/model/projectSettingsModel.ts
@@ -10451,11 +10452,13 @@ src/editor/app terminal cells main: 1070 modules, 1230543 bytes minified
   src/editor/project/projectFileServing.ts
   src/editor/project/projectFileVersions.ts
   src/editor/project/projectFilesProtocol.ts
+  src/editor/project/projectServerAccess.ts
   src/editor/project/projectServerApi.ts
   src/editor/project/projectServerClient.ts
   src/editor/project/relayedFetch.ts
   src/editor/project/serverEventParser.ts
   src/editor/project/serverEvents.ts
+  src/editor/project/sha256.ts
   src/editor/project/windowZoom.ts
   src/engine/animation/asepriteSpriteAnimation.ts
   src/engine/animation/easeCurveFile.ts
@@ -11126,7 +11129,7 @@ src/editor/app web cells page: 34 modules, 38999 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-src/editor/app web cells worker: 1060 modules, 1215712 bytes minified
+src/editor/app web cells worker: 1063 modules, 1223284 bytes minified
   src/backends/cells/2d/spriteCellPassSettings.ts
   src/backends/cells/2d/spriteCellRasterizer.ts
   src/backends/cells/caretGlyphColor.ts
@@ -11470,6 +11473,7 @@ src/editor/app web cells worker: 1060 modules, 1215712 bytes minified
   src/editor/model/projectSceneView.ts
   src/editor/model/projectSceneViews.ts
   src/editor/model/projectSearch.ts
+  src/editor/model/projectServerPairing.ts
   src/editor/model/projectServerServices.ts
   src/editor/model/projectSettingsChoices.ts
   src/editor/model/projectSettingsModel.ts
@@ -11564,11 +11568,13 @@ src/editor/app web cells worker: 1060 modules, 1215712 bytes minified
   src/editor/project/projectFileServing.ts
   src/editor/project/projectFileVersions.ts
   src/editor/project/projectFilesProtocol.ts
+  src/editor/project/projectServerAccess.ts
   src/editor/project/projectServerApi.ts
   src/editor/project/projectServerClient.ts
   src/editor/project/relayedFetch.ts
   src/editor/project/serverEventParser.ts
   src/editor/project/serverEvents.ts
+  src/editor/project/sha256.ts
   src/editor/project/windowZoom.ts
   src/engine/animation/asepriteSpriteAnimation.ts
   src/engine/animation/easeCurveFile.ts
@@ -12223,7 +12229,7 @@ src/editor/app web pixels page: 35 modules, 31469 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-src/editor/app web pixels worker: 1065 modules, 1217227 bytes minified
+src/editor/app web pixels worker: 1068 modules, 1224801 bytes minified
   src/backends/cells/cellFrame.ts
   src/backends/pixels/2d/spritePixelPassSettings.ts
   src/backends/pixels/2d/spritePixelRasterizer.ts
@@ -12571,6 +12577,7 @@ src/editor/app web pixels worker: 1065 modules, 1217227 bytes minified
   src/editor/model/projectSceneView.ts
   src/editor/model/projectSceneViews.ts
   src/editor/model/projectSearch.ts
+  src/editor/model/projectServerPairing.ts
   src/editor/model/projectServerServices.ts
   src/editor/model/projectSettingsChoices.ts
   src/editor/model/projectSettingsModel.ts
@@ -12665,11 +12672,13 @@ src/editor/app web pixels worker: 1065 modules, 1217227 bytes minified
   src/editor/project/projectFileServing.ts
   src/editor/project/projectFileVersions.ts
   src/editor/project/projectFilesProtocol.ts
+  src/editor/project/projectServerAccess.ts
   src/editor/project/projectServerApi.ts
   src/editor/project/projectServerClient.ts
   src/editor/project/relayedFetch.ts
   src/editor/project/serverEventParser.ts
   src/editor/project/serverEvents.ts
+  src/editor/project/sha256.ts
   src/editor/project/windowZoom.ts
   src/engine/animation/asepriteSpriteAnimation.ts
   src/engine/animation/easeCurveFile.ts
@@ -13324,7 +13333,7 @@ src/editor/app web gpu page: 34 modules, 30986 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-src/editor/app web gpu worker: 1099 modules, 1273662 bytes minified
+src/editor/app web gpu worker: 1102 modules, 1281238 bytes minified
   src/backends/cells/cellFrame.ts
   src/backends/gpu/gpuBackend.ts
   src/backends/gpu/gpuCamera.ts
@@ -13702,6 +13711,7 @@ src/editor/app web gpu worker: 1099 modules, 1273662 bytes minified
   src/editor/model/projectSceneView.ts
   src/editor/model/projectSceneViews.ts
   src/editor/model/projectSearch.ts
+  src/editor/model/projectServerPairing.ts
   src/editor/model/projectServerServices.ts
   src/editor/model/projectSettingsChoices.ts
   src/editor/model/projectSettingsModel.ts
@@ -13796,11 +13806,13 @@ src/editor/app web gpu worker: 1099 modules, 1273662 bytes minified
   src/editor/project/projectFileServing.ts
   src/editor/project/projectFileVersions.ts
   src/editor/project/projectFilesProtocol.ts
+  src/editor/project/projectServerAccess.ts
   src/editor/project/projectServerApi.ts
   src/editor/project/projectServerClient.ts
   src/editor/project/relayedFetch.ts
   src/editor/project/serverEventParser.ts
   src/editor/project/serverEvents.ts
+  src/editor/project/sha256.ts
   src/editor/project/windowZoom.ts
   src/engine/animation/asepriteSpriteAnimation.ts
   src/engine/animation/easeCurveFile.ts
