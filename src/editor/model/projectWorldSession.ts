@@ -136,12 +136,13 @@ export class ProjectWorldSession implements ProjectPlayWorld {
     }
 
     private spawnWorld(project: OpenedProjectWorld, workerUrl: string): Promise<ProjectWorldWorker> {
-        const {spawnWorker, createCanvas, stackMapper, launchQuery} = this.options;
+        const {fetch, spawnWorker, createCanvas, stackMapper, launchQuery} = this.options;
         stackMapper?.addBundle(workerUrl);
         return ProjectWorldWorker.start({
             workerUrl,
             launchQuery,
             files: project.files,
+            fetch,
             frames: this.frames,
             spawnWorker,
             createCanvas,
