@@ -245,7 +245,7 @@ const LONG_FILE_REASONS: Readonly<Record<string, string>> = {
     "src/editor/model/projectManifestEdits.ts": "project manifest draft: parse into fields, write back preserving unknown keys, validate",
     "src/editor/model/projectThumbnails.ts": "thumbnail cache class plus a software mesh thumbnail rasterizer and image downscaling",
     "src/editor/model/projectSceneView.ts": "one scene view sink class turning cell, pixel and bitmap frames into shown frames, with bitmap checks",
-    "src/editor/model/projectWorldSession.ts": "one session class: open, start, failure handling, frame, event, request and input routing and the serialized reload queue of the edited project's world",
+    "src/editor/model/projectWorldSession.ts": "one session class: open, start, failure handling, frame, event, request and input routing, target switching and the serialized reload queue of the edited project's world",
     "src/editor/model/projectWorldFrames.ts": "one frame source class: shown and replaced frames, first-shown acknowledgement and surface listeners, plus surface helpers",
     "src/editor/model/projectWorldWorker.ts": "one worker class: start handshake, frame, failure and scene view message routing, input and disposal",
     "src/editor/model/resourceUndo.ts": "three resource undo commands: field change, presence toggle and data asset contents",

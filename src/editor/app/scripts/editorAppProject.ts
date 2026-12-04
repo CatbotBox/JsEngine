@@ -28,7 +28,7 @@ import {failingProjectOpener} from "./projectSessionOpening";
 import {EditorAppSceneViews} from "./sceneViews";
 import {NO_PROJECT_WORLD_HOST_STATUS} from "./projectStatus";
 
-export type EditorAppProjectSession = Pick<ProjectWorldSession, "running" | "request" | "frames" | "sceneViews" | "sendInput" | "dispose" | "editorSessionOver" | "services">;
+export type EditorAppProjectSession = Pick<ProjectWorldSession, "running" | "request" | "frames" | "sceneViews" | "sendInput" | "dispose" | "editorSessionOver" | "services" | "gameTarget" | "switchTarget">;
 
 const NO_REMAP: EntityRemap = new Map();
 const NO_WORKSPACE = undefined;

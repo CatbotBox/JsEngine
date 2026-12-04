@@ -1,10 +1,10 @@
 import type {ProjectManifestValidation} from "../../engine/project/projectManifest";
-import type {GameTarget} from "../project/editorSettings";
+import type {EditorSettings, GameTarget} from "../project/editorSettings";
 import type {HttpRequestInit, HttpResponseLike} from "../project/httpFetch";
-import {PROJECT_API_PREFIX} from "../project/projectServerApi";
+import {EDITOR_SETTINGS_UPDATE_METHOD, PROJECT_API_PREFIX, PROJECT_EDITOR_SETTINGS_ROUTE} from "../project/projectServerApi";
 import type {BuildProjectResult, RebuiltEvent} from "../project/projectServerApi";
 import type {StreamingResponse, StreamReaderLike} from "../project/serverEvents";
-import {projectWorldTarget} from "./projectWorldSession";
+import {projectWorldTarget} from "./projectWorldTargets";
 
 export const FAKE_PROJECT_ID = "p1";
 export const FAKE_PROJECT_NAME = "Demo";
@@ -72,6 +72,7 @@ export class FakeProjectServer {
     public validation: ProjectManifestValidation = VALID;
     public buildResult: BuildProjectResult = {workerUrl: fakeWorkerUrl(FIRST_VERSION), gameTarget: FAKE_PROJECT_WORLD_TARGET, warnings: []};
     public readonly builtTargets: unknown[] = [];
+    public editorSettings: EditorSettings = {};
     private readonly streams: EventStreamBody[] = [];
 
     public get openStreams(): number {
@@ -95,6 +96,10 @@ export class FakeProjectServer {
             return response(HTTP_OK, null, stream);
         }
         if (route === `${FAKE_PROJECT_ID}/files`) return response(HTTP_OK, []);
+        if (route === `${FAKE_PROJECT_ID}/${PROJECT_EDITOR_SETTINGS_ROUTE}`) {
+            if (init?.method === EDITOR_SETTINGS_UPDATE_METHOD) this.editorSettings = {...this.editorSettings, ...body as EditorSettings};
+            return response(HTTP_OK, this.editorSettings);
+        }
         return response(HTTP_NOT_FOUND, {error: `no route ${route}`});
     };
 

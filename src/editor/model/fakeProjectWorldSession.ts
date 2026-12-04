@@ -1,7 +1,9 @@
 import type {InputEvent} from "../../engine/input/inputEvent";
 import type {RenderBackendKind} from "../../engine/rendering/renderBackend";
 import type {EditorRequest, EditorResultOf, EditorServiceState} from "../editorProtocol";
+import type {GameTarget} from "../project/editorSettings";
 import type {EditorEventSource, EditorSession} from "./editorSession";
+import {projectWorldTarget} from "./projectWorldTargets";
 import {ProjectWorldFrames} from "./projectWorldFrames";
 import {ProjectSceneViews} from "./projectSceneViews";
 import type {ProjectServerServices} from "./projectServerServices";
@@ -11,20 +13,29 @@ const NO_TICK_TIMES = {ticks: 0, tickMsTotal: 0, timeMs: 0};
 
 const FAKE_PROJECT_NAME = "Fake project";
 
-export class FakeProjectWorldSession implements Pick<ProjectWorldSession, "running" | "request" | "frames" | "sceneViews" | "sendInput" | "dispose" | "editorSessionOver" | "services"> {
+export class FakeProjectWorldSession implements Pick<ProjectWorldSession, "running" | "request" | "frames" | "sceneViews" | "sendInput" | "dispose" | "editorSessionOver" | "services" | "gameTarget" | "switchTarget"> {
     public running = true;
     public failing = false;
     public readonly frames: ProjectWorldFrames;
     public readonly sceneViews: ProjectSceneViews;
     public readonly requests: EditorRequest[] = [];
     public readonly sentInput: InputEvent[] = [];
+    public readonly switchedTo: GameTarget[] = [];
     public state: EditorServiceState = {mode: "edit", gameplayTicks: 0, worldStoppedError: null};
     public editorSession: EditorSession | undefined = undefined;
     public services: ProjectServerServices | undefined = undefined;
+    public gameTarget: GameTarget;
 
     public constructor(backend: RenderBackendKind) {
         this.frames = new ProjectWorldFrames(backend);
         this.sceneViews = new ProjectSceneViews(backend, () => FAKE_PROJECT_NAME, () => undefined);
+        this.gameTarget = projectWorldTarget(backend);
+    }
+
+    public switchTarget(gameTarget: GameTarget): Promise<void> {
+        this.switchedTo.push(gameTarget);
+        this.gameTarget = gameTarget;
+        return Promise.resolve();
     }
 
     public request<R extends EditorRequest>(request: R): Promise<EditorResultOf<R>> {

@@ -14,7 +14,7 @@ import type {NetworkPlaySettingsStore} from "../project/networkPlaySettings";
 import type {ProjectFileSystem} from "../project/projectFileSystem";
 import type {SceneViewId} from "../project/dockPanelIds";
 import {BundleStackMapper} from "../model/stackMapper";
-import {gameTargetLabelText} from "../model/gameTargetNames";
+import {gameTargetLabelText, switchedTargetSummary} from "../model/gameTargetNames";
 import type {SessionGamepadRoute} from "./editorGamepads";
 import {NetworkPlaySessions} from "../model/networkPlaySessions";
 import type {NetworkPlayClient, NetworkPlayClientStart, NetworkPlayServer} from "../model/networkPlaySessions";
@@ -64,10 +64,6 @@ function isPlayStopped(event: EditorEvent): boolean {
 
 function describeError(error: unknown): string {
     return error instanceof Error ? error.message : String(error);
-}
-
-export function switchedTargetSummary(gameTarget: GameTarget): string {
-    return `Switched to ${gameTargetLabelText(gameTarget)}`;
 }
 
 interface SceneSlotState {

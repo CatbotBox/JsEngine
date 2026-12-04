@@ -36,6 +36,10 @@ export function gameTargetLabelText(gameTarget: GameTarget): string {
     return TARGET_LABEL_PREFIX + gameTargetName(gameTarget);
 }
 
+export function switchedTargetSummary(gameTarget: GameTarget): string {
+    return `Switched to ${gameTargetLabelText(gameTarget)}`;
+}
+
 export function projectGameTarget(targets: ProjectTargets | undefined): GameTarget {
     const target = declaredTargets(targets)[0] ?? PREFERRED_GAME_TARGET.target;
     const backends = backendsOf(target);
