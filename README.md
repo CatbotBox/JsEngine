@@ -56,6 +56,10 @@ bun run jsengine package --target window --project <dir>  # desktop app
 `scene|prefab <file> [entity]` (the entity tree, or one entity's non-default fields), `asset <file> [field.path]` and
 `project`; add `--json` for scripts.
 
+`jsengine data` changes them the way the editor would and saves in the editor's format: `set` (an entity's
+`Type.key[.path]`, or a data asset's `field.path`), `add-component`, `remove-component`, `create-entity`,
+`destroy-entity`, `reparent` and `rename`; values are checked against the schemas, `--dry-run` writes nothing.
+
 ## Deploying
 
 `bun run web:deploy` builds the samples into `dist/web-prod` and uploads them to Cloudflare Pages (the first run opens

@@ -62,6 +62,17 @@ export const USAGE = `jsengine <command> [options] (runs under bun)
             asset's fields or one field path (waves.enemies.0.prefab); project summarises the manifest.
             <file> resolves from the current folder, else from --project, and finds its project from there;
             --json prints one JSON document; --no-generate uses generated/ as it is
+  data      set <file> <entity> <Type.key[.path]> <value> | set <file.asset.json> <field.path> <value>
+            add-component <file> <entity> <Type> [fields] | remove-component <file> <entity> <Type>
+            create-entity <file> <name> [--parent <entity>] [--index <n>] | destroy-entity <file> <entity>
+            reparent <file> <entity> <new parent>|--root [--index <n>] | rename <file> <entity> <name>
+            [--project <dir>] [--dry-run] [--json] [--no-generate]
+            changes a scene, prefab or data asset the way the editor would and saves it in the editor's format:
+            values are JSON (else a string) checked against the schema; entities are named or numbered as in
+            inspect; a new entity takes the next free id; destroy-entity takes the descendants too and clears
+            references to them; reparent keeps the world position and refuses cycles; --index places the entity
+            among its siblings; edits inside a prefab instance update its overrides. Prints one line saying what
+            changed (--json: one JSON document); --dry-run writes nothing
   toolchain-server                              answers editor build and generate requests, one JSON line each on stdin,
             with one reply record each on stdout, from a warm generator until stdin closes (the editor's project server runs it)
   help

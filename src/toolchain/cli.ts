@@ -16,6 +16,7 @@ const COMMANDS: Readonly<Record<string, Command>> = {
     link: async args => (await import("./commands/link")).linkCommand(args),
     import: async args => (await import("./commands/import")).importCommand(args),
     inspect: async args => (await import("./commands/inspect")).inspectCommand(args),
+    data: async args => (await import("./commands/data")).dataCommand(args),
     [TOOLCHAIN_SERVER_COMMAND]: async args => (await import("./commands/toolchainServer")).toolchainServerCommand(args),
     help: helpCommand,
 };
