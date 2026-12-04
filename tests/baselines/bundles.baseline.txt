@@ -10014,7 +10014,7 @@ demo/audio web gpu worker: 312 modules, 370434 bytes minified
   src/hosts/web/worldWorker.ts
   src/hosts/web/worldWorkerPlatform.ts
   src/hosts/web/worldWorkerProtocol.ts
-src/editor/app terminal cells main: 1051 modules, 1208877 bytes minified
+src/editor/app terminal cells main: 1059 modules, 1214823 bytes minified
   src/backends/cells/2d/spriteCellPassSettings.ts
   src/backends/cells/2d/spriteCellRasterizer.ts
   src/backends/cells/caretGlyphColor.ts
@@ -10104,6 +10104,7 @@ src/editor/app terminal cells main: 1051 modules, 1208877 bytes minified
   src/editor/app/scripts/gameStatsOverlay.ts
   src/editor/app/scripts/gameStatsPoll.ts
   src/editor/app/scripts/gameViewArea.ts
+  src/editor/app/scripts/gameViewFrame.ts
   src/editor/app/scripts/gameViewKeys.ts
   src/editor/app/scripts/hierarchyCountText.ts
   src/editor/app/scripts/hierarchyDropTargets.ts
@@ -10165,6 +10166,7 @@ src/editor/app terminal cells main: 1051 modules, 1208877 bytes minified
   src/editor/app/scripts/preferencesModal.ts
   src/editor/app/scripts/projectAssetDragKind.ts
   src/editor/app/scripts/projectCells.ts
+  src/editor/app/scripts/projectClosing.ts
   src/editor/app/scripts/projectComponents.ts
   src/editor/app/scripts/projectDragPayload.ts
   src/editor/app/scripts/projectDropSystem.ts
@@ -10184,6 +10186,7 @@ src/editor/app terminal cells main: 1051 modules, 1208877 bytes minified
   src/editor/app/scripts/projectSettingsModal.ts
   src/editor/app/scripts/projectSettingsPages.ts
   src/editor/app/scripts/projectStatus.ts
+  src/editor/app/scripts/projectTargets.ts
   src/editor/app/scripts/projectWorld.ts
   src/editor/app/scripts/promptSystem.ts
   src/editor/app/scripts/readOnlyFieldText.ts
@@ -10299,6 +10302,8 @@ src/editor/app terminal cells main: 1051 modules, 1208877 bytes minified
   src/editor/model/fileCommands.ts
   src/editor/model/fileUndo.ts
   src/editor/model/gameStats.ts
+  src/editor/model/gameTargetCommand.ts
+  src/editor/model/gameTargetNames.ts
   src/editor/model/gameViewAspect.ts
   src/editor/model/gameViewOptions.ts
   src/editor/model/handleModes.ts
@@ -10328,6 +10333,7 @@ src/editor/app terminal cells main: 1051 modules, 1208877 bytes minified
   src/editor/model/prefabInstancePaths.ts
   src/editor/model/prefabOverrideMarks.ts
   src/editor/model/preferencesTexts.ts
+  src/editor/model/projectClosing.ts
   src/editor/model/projectCreations.ts
   src/editor/model/projectDrops.ts
   src/editor/model/projectFileEdits.ts
@@ -10363,6 +10369,7 @@ src/editor/app terminal cells main: 1051 modules, 1208877 bytes minified
   src/editor/model/projectWorldMessages.ts
   src/editor/model/projectWorldOpening.ts
   src/editor/model/projectWorldSession.ts
+  src/editor/model/projectWorldTargets.ts
   src/editor/model/projectWorldWorker.ts
   src/editor/model/projectWorldWorkspace.ts
   src/editor/model/providedProjectWorldHost.ts
@@ -10407,6 +10414,7 @@ src/editor/app terminal cells main: 1051 modules, 1208877 bytes minified
   src/editor/model/sourceMaps.ts
   src/editor/model/stackMapper.ts
   src/editor/model/startSceneCommand.ts
+  src/editor/model/storedGameViewAspect.ts
   src/editor/model/systemInspectorSummary.ts
   src/editor/model/systemSelection.ts
   src/editor/model/systemTree.ts
@@ -11107,7 +11115,7 @@ src/editor/app web cells page: 34 modules, 38999 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-src/editor/app web cells worker: 1041 modules, 1194041 bytes minified
+src/editor/app web cells worker: 1049 modules, 1199990 bytes minified
   src/backends/cells/2d/spriteCellPassSettings.ts
   src/backends/cells/2d/spriteCellRasterizer.ts
   src/backends/cells/caretGlyphColor.ts
@@ -11198,6 +11206,7 @@ src/editor/app web cells worker: 1041 modules, 1194041 bytes minified
   src/editor/app/scripts/gameStatsOverlay.ts
   src/editor/app/scripts/gameStatsPoll.ts
   src/editor/app/scripts/gameViewArea.ts
+  src/editor/app/scripts/gameViewFrame.ts
   src/editor/app/scripts/gameViewKeys.ts
   src/editor/app/scripts/hierarchyCountText.ts
   src/editor/app/scripts/hierarchyDropTargets.ts
@@ -11259,6 +11268,7 @@ src/editor/app web cells worker: 1041 modules, 1194041 bytes minified
   src/editor/app/scripts/preferencesModal.ts
   src/editor/app/scripts/projectAssetDragKind.ts
   src/editor/app/scripts/projectCells.ts
+  src/editor/app/scripts/projectClosing.ts
   src/editor/app/scripts/projectComponents.ts
   src/editor/app/scripts/projectDragPayload.ts
   src/editor/app/scripts/projectDropSystem.ts
@@ -11278,6 +11288,7 @@ src/editor/app web cells worker: 1041 modules, 1194041 bytes minified
   src/editor/app/scripts/projectSettingsModal.ts
   src/editor/app/scripts/projectSettingsPages.ts
   src/editor/app/scripts/projectStatus.ts
+  src/editor/app/scripts/projectTargets.ts
   src/editor/app/scripts/projectWorld.ts
   src/editor/app/scripts/promptSystem.ts
   src/editor/app/scripts/readOnlyFieldText.ts
@@ -11393,6 +11404,8 @@ src/editor/app web cells worker: 1041 modules, 1194041 bytes minified
   src/editor/model/fileCommands.ts
   src/editor/model/fileUndo.ts
   src/editor/model/gameStats.ts
+  src/editor/model/gameTargetCommand.ts
+  src/editor/model/gameTargetNames.ts
   src/editor/model/gameViewAspect.ts
   src/editor/model/gameViewOptions.ts
   src/editor/model/handleModes.ts
@@ -11422,6 +11435,7 @@ src/editor/app web cells worker: 1041 modules, 1194041 bytes minified
   src/editor/model/prefabInstancePaths.ts
   src/editor/model/prefabOverrideMarks.ts
   src/editor/model/preferencesTexts.ts
+  src/editor/model/projectClosing.ts
   src/editor/model/projectCreations.ts
   src/editor/model/projectDrops.ts
   src/editor/model/projectFileEdits.ts
@@ -11457,6 +11471,7 @@ src/editor/app web cells worker: 1041 modules, 1194041 bytes minified
   src/editor/model/projectWorldMessages.ts
   src/editor/model/projectWorldOpening.ts
   src/editor/model/projectWorldSession.ts
+  src/editor/model/projectWorldTargets.ts
   src/editor/model/projectWorldWorker.ts
   src/editor/model/projectWorldWorkspace.ts
   src/editor/model/providedProjectWorldHost.ts
@@ -11501,6 +11516,7 @@ src/editor/app web cells worker: 1041 modules, 1194041 bytes minified
   src/editor/model/sourceMaps.ts
   src/editor/model/stackMapper.ts
   src/editor/model/startSceneCommand.ts
+  src/editor/model/storedGameViewAspect.ts
   src/editor/model/systemInspectorSummary.ts
   src/editor/model/systemSelection.ts
   src/editor/model/systemTree.ts
@@ -12185,7 +12201,7 @@ src/editor/app web pixels page: 35 modules, 31469 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-src/editor/app web pixels worker: 1046 modules, 1195554 bytes minified
+src/editor/app web pixels worker: 1054 modules, 1201504 bytes minified
   src/backends/cells/cellFrame.ts
   src/backends/pixels/2d/spritePixelPassSettings.ts
   src/backends/pixels/2d/spritePixelRasterizer.ts
@@ -12280,6 +12296,7 @@ src/editor/app web pixels worker: 1046 modules, 1195554 bytes minified
   src/editor/app/scripts/gameStatsOverlay.ts
   src/editor/app/scripts/gameStatsPoll.ts
   src/editor/app/scripts/gameViewArea.ts
+  src/editor/app/scripts/gameViewFrame.ts
   src/editor/app/scripts/gameViewKeys.ts
   src/editor/app/scripts/hierarchyCountText.ts
   src/editor/app/scripts/hierarchyDropTargets.ts
@@ -12341,6 +12358,7 @@ src/editor/app web pixels worker: 1046 modules, 1195554 bytes minified
   src/editor/app/scripts/preferencesModal.ts
   src/editor/app/scripts/projectAssetDragKind.ts
   src/editor/app/scripts/projectCells.ts
+  src/editor/app/scripts/projectClosing.ts
   src/editor/app/scripts/projectComponents.ts
   src/editor/app/scripts/projectDragPayload.ts
   src/editor/app/scripts/projectDropSystem.ts
@@ -12360,6 +12378,7 @@ src/editor/app web pixels worker: 1046 modules, 1195554 bytes minified
   src/editor/app/scripts/projectSettingsModal.ts
   src/editor/app/scripts/projectSettingsPages.ts
   src/editor/app/scripts/projectStatus.ts
+  src/editor/app/scripts/projectTargets.ts
   src/editor/app/scripts/projectWorld.ts
   src/editor/app/scripts/promptSystem.ts
   src/editor/app/scripts/readOnlyFieldText.ts
@@ -12475,6 +12494,8 @@ src/editor/app web pixels worker: 1046 modules, 1195554 bytes minified
   src/editor/model/fileCommands.ts
   src/editor/model/fileUndo.ts
   src/editor/model/gameStats.ts
+  src/editor/model/gameTargetCommand.ts
+  src/editor/model/gameTargetNames.ts
   src/editor/model/gameViewAspect.ts
   src/editor/model/gameViewOptions.ts
   src/editor/model/handleModes.ts
@@ -12504,6 +12525,7 @@ src/editor/app web pixels worker: 1046 modules, 1195554 bytes minified
   src/editor/model/prefabInstancePaths.ts
   src/editor/model/prefabOverrideMarks.ts
   src/editor/model/preferencesTexts.ts
+  src/editor/model/projectClosing.ts
   src/editor/model/projectCreations.ts
   src/editor/model/projectDrops.ts
   src/editor/model/projectFileEdits.ts
@@ -12539,6 +12561,7 @@ src/editor/app web pixels worker: 1046 modules, 1195554 bytes minified
   src/editor/model/projectWorldMessages.ts
   src/editor/model/projectWorldOpening.ts
   src/editor/model/projectWorldSession.ts
+  src/editor/model/projectWorldTargets.ts
   src/editor/model/projectWorldWorker.ts
   src/editor/model/projectWorldWorkspace.ts
   src/editor/model/providedProjectWorldHost.ts
@@ -12583,6 +12606,7 @@ src/editor/app web pixels worker: 1046 modules, 1195554 bytes minified
   src/editor/model/sourceMaps.ts
   src/editor/model/stackMapper.ts
   src/editor/model/startSceneCommand.ts
+  src/editor/model/storedGameViewAspect.ts
   src/editor/model/systemInspectorSummary.ts
   src/editor/model/systemSelection.ts
   src/editor/model/systemTree.ts
@@ -13267,7 +13291,7 @@ src/editor/app web gpu page: 34 modules, 30986 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-src/editor/app web gpu worker: 1080 modules, 1251988 bytes minified
+src/editor/app web gpu worker: 1088 modules, 1257943 bytes minified
   src/backends/cells/cellFrame.ts
   src/backends/gpu/gpuBackend.ts
   src/backends/gpu/gpuCamera.ts
@@ -13392,6 +13416,7 @@ src/editor/app web gpu worker: 1080 modules, 1251988 bytes minified
   src/editor/app/scripts/gameStatsOverlay.ts
   src/editor/app/scripts/gameStatsPoll.ts
   src/editor/app/scripts/gameViewArea.ts
+  src/editor/app/scripts/gameViewFrame.ts
   src/editor/app/scripts/gameViewKeys.ts
   src/editor/app/scripts/hierarchyCountText.ts
   src/editor/app/scripts/hierarchyDropTargets.ts
@@ -13453,6 +13478,7 @@ src/editor/app web gpu worker: 1080 modules, 1251988 bytes minified
   src/editor/app/scripts/preferencesModal.ts
   src/editor/app/scripts/projectAssetDragKind.ts
   src/editor/app/scripts/projectCells.ts
+  src/editor/app/scripts/projectClosing.ts
   src/editor/app/scripts/projectComponents.ts
   src/editor/app/scripts/projectDragPayload.ts
   src/editor/app/scripts/projectDropSystem.ts
@@ -13472,6 +13498,7 @@ src/editor/app web gpu worker: 1080 modules, 1251988 bytes minified
   src/editor/app/scripts/projectSettingsModal.ts
   src/editor/app/scripts/projectSettingsPages.ts
   src/editor/app/scripts/projectStatus.ts
+  src/editor/app/scripts/projectTargets.ts
   src/editor/app/scripts/projectWorld.ts
   src/editor/app/scripts/promptSystem.ts
   src/editor/app/scripts/readOnlyFieldText.ts
@@ -13587,6 +13614,8 @@ src/editor/app web gpu worker: 1080 modules, 1251988 bytes minified
   src/editor/model/fileCommands.ts
   src/editor/model/fileUndo.ts
   src/editor/model/gameStats.ts
+  src/editor/model/gameTargetCommand.ts
+  src/editor/model/gameTargetNames.ts
   src/editor/model/gameViewAspect.ts
   src/editor/model/gameViewOptions.ts
   src/editor/model/handleModes.ts
@@ -13616,6 +13645,7 @@ src/editor/app web gpu worker: 1080 modules, 1251988 bytes minified
   src/editor/model/prefabInstancePaths.ts
   src/editor/model/prefabOverrideMarks.ts
   src/editor/model/preferencesTexts.ts
+  src/editor/model/projectClosing.ts
   src/editor/model/projectCreations.ts
   src/editor/model/projectDrops.ts
   src/editor/model/projectFileEdits.ts
@@ -13651,6 +13681,7 @@ src/editor/app web gpu worker: 1080 modules, 1251988 bytes minified
   src/editor/model/projectWorldMessages.ts
   src/editor/model/projectWorldOpening.ts
   src/editor/model/projectWorldSession.ts
+  src/editor/model/projectWorldTargets.ts
   src/editor/model/projectWorldWorker.ts
   src/editor/model/projectWorldWorkspace.ts
   src/editor/model/providedProjectWorldHost.ts
@@ -13695,6 +13726,7 @@ src/editor/app web gpu worker: 1080 modules, 1251988 bytes minified
   src/editor/model/sourceMaps.ts
   src/editor/model/stackMapper.ts
   src/editor/model/startSceneCommand.ts
+  src/editor/model/storedGameViewAspect.ts
   src/editor/model/systemInspectorSummary.ts
   src/editor/model/systemSelection.ts
   src/editor/model/systemTree.ts
