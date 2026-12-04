@@ -13,6 +13,7 @@ import {provideProjectWorldHost} from "../../src/editor/model/providedProjectWor
 import {MemoryEditorStorage} from "../../src/editor/model/memoryEditorStorage";
 import {editorKeyValueStorage} from "../../src/editor/model/recentProjects";
 import {ProjectServerAccess, SHARE_TOKENS_KEY} from "../../src/editor/project/projectServerAccess";
+import {CollabRole} from "../../src/editor/project/collabProtocol";
 import {HTTP_UNAUTHORIZED, isBuildSuccess, PROJECT_EVENT_FILES_CHANGED} from "../../src/editor/project/projectServerApi";
 import type {BuildProjectResult, FilesChangedEvent} from "../../src/editor/project/projectServerApi";
 import type {ProjectServerClient} from "../../src/editor/project/projectServerClient";
@@ -133,6 +134,26 @@ async function pairedClient(shared: Shared, storage: MemoryEditorStorage): Promi
     return {access, client: connection.kind === "connected" ? connection.client : undefined};
 }
 
+async function verifyGuestThroughToken(shared: Shared, folder: string): Promise<void> {
+    const access = new ProjectServerAccess(remoteProjectServerFetch(shared.origin), shared.origin, editorKeyValueStorage(new MemoryEditorStorage()));
+    const connection = await pairedConnection(access, shared.share.guestPairingCode.code);
+    const client = connection.kind === "connected" ? connection.client : undefined;
+    expect(client !== undefined && client.role === CollabRole.Guest && !client.capabilities.build, "the guest code pairs a read-only guest that the server tells it may not build");
+    if (client === undefined) return;
+    const project = await client.shared();
+    const events = client.events(project.id);
+    try {
+        const files = client.files(project.id, basename(folder), events);
+        const onDisk = readFileSync(join(folder, ...SCENE_PATH.split("/")), "utf8");
+        expect((await files.readText(SCENE_PATH)) === onDisk, "the guest reads the shared scene");
+        const refused = await messageOf(files.write(SCENE_PATH, EDITED_TEXT));
+        expect(refused.includes("read-only guest") && readFileSync(join(folder, ...SCENE_PATH.split("/")), "utf8") === onDisk, `the server refuses the guest's write over HTTP (${refused})`);
+        expect((await messageOf(client.updateEditorSettings(project.id, {gameTarget: CELLS_TARGET}))).includes("read-only guest"), "and its editor settings change");
+    } finally {
+        events.close();
+    }
+}
+
 async function verifyEditingThroughToken(folder: string): Promise<void> {
     const shared = await shareOf(createProjectServer({bun: {unavailableReason: "sharing checks build nothing"}, browse: true}), folder);
     try {
@@ -162,6 +183,7 @@ async function verifyEditingThroughToken(folder: string): Promise<void> {
         expect(stale.includes("changed on disk") && onDisk() === OWNER_TEXT, `a stale save conflicts instead of overwriting the owner's (${stale})`);
         events.close();
         expect(access.authorizedUrl("/__project/x/worker.js?v=1").includes("token="), "worker URLs carry the token for workers that cannot send headers");
+        await verifyGuestThroughToken(shared, folder);
     } finally {
         shared.listener.close();
         shared.server.close();
