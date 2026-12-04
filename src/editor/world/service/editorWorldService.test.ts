@@ -2,7 +2,7 @@ import {afterEach, describe, expect, test} from "../../../engine/testing/harness
 import {MemoryPlatform} from "../../../engine/testing/memoryPlatform";
 import {errorFrames} from "../../../engine/debugging/errorStack";
 import {BeforeTranslationSystemGroup, Component, FrameLoopSettings, NULL_ENTITY, System, SystemGroup, World} from "../../../engine/core";
-import type {Entity} from "../../../engine/core";
+import type {Entity, SystemCtor} from "../../../engine/core";
 import {intervalPacing} from "../../../engine/platform";
 import {Children} from "../../../engine/translation/children";
 import {LocalPosition} from "../../../engine/translation/localPosition";
@@ -29,11 +29,14 @@ import {
     fieldsOf,
     FRAME_INTERVAL_MS,
     framesPass,
+    GameplayCounterSystem,
     SETTLE_FRAMES,
     sleep,
     SPRITE_PATH,
+    SwitchedOffGameplaySystem,
     waitUntil,
 } from "./editorServiceTestHarness";
+import type {Harnessed} from "./editorServiceTestHarness";
 import {MS_PER_SECOND} from "../../../engine/math/units";
 
 const PLAY_RUNS = 3;
@@ -53,6 +56,9 @@ const PAGE_CLIENT_SOURCE = "editorClient.ts:";
 const MOVER_STEP_X = 10;
 const PLAYED_TICKS = 3;
 const RESTORED_X = 0;
+const PAINTED_X = 4;
+const X_AXIS = 0;
+const CANVAS_NAME = "canvas";
 
 class UnregisteredTag extends Component {
 }
@@ -113,10 +119,45 @@ class NestedGameplaySystem extends System {
     }
 }
 
+class PaintOnceSystem extends System {
+    private painted = false;
+    private readonly canvases = this.createEntityQuery([LocalPosition]);
+
+    public onUpdate(): void {
+        if (this.painted) return;
+        this.painted = true;
+        this.canvases.stream({write: {position: LocalPosition}}).consume(row => {
+            row.position.x = PAINTED_X;
+        });
+    }
+}
+
+const RECREATED_ON_STOP: readonly SystemCtor<System>[] = [PaintOnceSystem, ListedGameplayGroup];
+
 afterEach(disposeEditorWorlds);
 
 function serviceState(mode: EditorMode, gameplayTicks: number): EditorServiceState {
     return {mode, gameplayTicks, worldStoppedError: null};
+}
+
+function canvasWorld(systemsRecreatedOnStop: readonly SystemCtor<System>[]): Harnessed {
+    return editorWorld(world => {
+        world.getOrCreateSystem(PaintOnceSystem);
+        world.getOrCreateSystem(NestedGameplaySystem);
+        world.entityManager.createEntity(CANVAS_NAME, [new LocalPosition(RESTORED_X, 0, 0), new LocalToWorld()]);
+    }, {gameplaySystems: [PaintOnceSystem, ListedGameplayGroup], systemsRecreatedOnStop});
+}
+
+async function canvasX(harnessed: Harnessed): Promise<unknown> {
+    const canvas = byName((await ask(harnessed, {op: "listEntities"})).entities, CANVAS_NAME)!;
+    const xyz = fieldsOf(await ask(harnessed, {op: "getEntity", entity: canvas.entity}), "LocalPosition")?.xyz as readonly number[] | undefined;
+    return xyz?.[X_AXIS];
+}
+
+async function canvasXAfterPlaying(harnessed: Harnessed): Promise<unknown> {
+    await ask(harnessed, {op: "setMode", mode: "play"});
+    expect(await framesPass(harnessed)).toBe(true);
+    return canvasX(harnessed);
 }
 
 describe("EditorWorldService requests", () => {
@@ -594,6 +635,70 @@ describe("EditorWorldService modes", () => {
         const runs = harnessed.counter.runs;
         expect(await framesPass(harnessed)).toBe(true);
         expect(harnessed.counter.runs).toBe(runs);
+    });
+
+    test("stop recreates the listed systems, so state a system keeps in its own fields starts fresh on every play", async () => {
+        const harnessed = canvasWorld(RECREATED_ON_STOP);
+        const played = harnessed.world.tryGetSystem(PaintOnceSystem);
+        expect(await canvasXAfterPlaying(harnessed)).toBe(PAINTED_X);
+        await ask(harnessed, {op: "setMode", mode: "edit"});
+        expect(await canvasX(harnessed)).toBe(RESTORED_X);
+        expect(harnessed.world.tryGetSystem(PaintOnceSystem)).not.toBe(played);
+        expect(await canvasXAfterPlaying(harnessed)).toBe(PAINTED_X);
+    });
+
+    test("stop keeps the update order and system rows, the gameplay systems left off the list and the gameplay tick count working", async () => {
+        const harnessed = canvasWorld(RECREATED_ON_STOP);
+        const {counter, service, world} = harnessed;
+        const editing = await ask(harnessed, {op: "listSystems"});
+        const nested = world.tryGetSystem(NestedGameplaySystem);
+        await ask(harnessed, {op: "setMode", mode: "play"});
+        expect(await waitUntil(() => counter.runs >= PLAY_RUNS && service.gameplayTicks >= PLAY_RUNS)).toBe(true);
+
+        await ask(harnessed, {op: "setMode", mode: "edit"});
+        expect(await ask(harnessed, {op: "listSystems"})).toEqual(editing);
+        expect(world.tryGetSystem(NestedGameplaySystem)).not.toBe(nested);
+        expect(world.tryGetSystem(GameplayCounterSystem)).toBe(counter);
+        expect(service.gameplayTicks).toBe(0);
+
+        const runsWhenStopped = counter.runs;
+        await ask(harnessed, {op: "setMode", mode: "play"});
+        const recreatedNested = world.tryGetSystem(NestedGameplaySystem)!;
+        expect(await waitUntil(() => service.gameplayTicks >= PLAY_RUNS && counter.runs >= runsWhenStopped + PLAY_RUNS && recreatedNested.runs >= PLAY_RUNS)).toBe(true);
+    });
+
+    test("a recreated system stays suspended while editing and plays with its default enabled state, even when it was off before", async () => {
+        const harnessed = editorWorld(undefined, {systemsRecreatedOnStop: [SwitchedOffGameplaySystem]});
+        const {switchedOff, world} = harnessed;
+        await ask(harnessed, {op: "setMode", mode: "play"});
+        expect(await framesPass(harnessed)).toBe(true);
+        expect(switchedOff.runs).toBe(0);
+
+        await ask(harnessed, {op: "setMode", mode: "edit"});
+        const recreated = world.tryGetSystem(SwitchedOffGameplaySystem)!;
+        expect(recreated).not.toBe(switchedOff);
+        expect(recreated.enabled).toBe(false);
+        const row = await ask(harnessed, {op: "getSystem", name: SwitchedOffGameplaySystem.name});
+        expect([row.enabled, row.suspendedWhileEditing]).toEqual([true, true]);
+        expect(await framesPass(harnessed)).toBe(true);
+        expect(recreated.runs).toBe(0);
+
+        await ask(harnessed, {op: "setMode", mode: "play"});
+        expect(recreated.enabled).toBe(true);
+        expect(await waitUntil(() => recreated.runs >= PLAY_RUNS)).toBe(true);
+    });
+
+    test("loading a scene while playing recreates the listed systems too, so the next play starts fresh", async () => {
+        const harnessed = canvasWorld(RECREATED_ON_STOP);
+        const sceneText = (await ask(harnessed, {op: "saveScene"})).sceneText;
+        const played = harnessed.world.tryGetSystem(PaintOnceSystem);
+        expect(await canvasXAfterPlaying(harnessed)).toBe(PAINTED_X);
+
+        await ask(harnessed, {op: "loadScene", sceneText});
+        expect(harnessed.service.mode).toBe("edit");
+        expect(harnessed.world.tryGetSystem(PaintOnceSystem)).not.toBe(played);
+        expect(await canvasX(harnessed)).toBe(RESTORED_X);
+        expect(await canvasXAfterPlaying(harnessed)).toBe(PAINTED_X);
     });
 });
 
