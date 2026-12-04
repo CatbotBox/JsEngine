@@ -2,7 +2,7 @@ import {randomBytes} from "crypto";
 import {existsSync, statSync, watch} from "fs";
 import type {FSWatcher} from "fs";
 import {copyFile, mkdir, readFile, readdir, realpath, rename, rm, stat, writeFile} from "fs/promises";
-import {homedir} from "os";
+import {homedir, userInfo} from "os";
 import {basename, dirname, isAbsolute, join, relative, resolve, sep} from "path";
 import {errorFramesOf} from "../../engine/debugging/errorStack";
 import {isProjectDataDocument, PROJECT_ENTRY_EXTENSIONS, PROJECT_MANIFEST_FILE, validateProjectManifest} from "../../engine/project/projectManifest";
@@ -56,6 +56,9 @@ import type {
     TargetReportResult,
 } from "../project/projectServerApi";
 import type {ProjectEntry} from "../project/projectFileSystem";
+import {decodeCollabMessage, MAX_COLLAB_MESSAGE_BYTES, PROJECT_SESSION_ROUTE, SESSION_MEMBER_EVENT, SESSION_MEMBER_QUERY_PARAMETER, SESSION_MESSAGE_EVENT} from "../project/collabProtocol";
+import {CollabRoom} from "../project/collabRoom";
+import type {CollabJoinOptions, CollabMembership, CollabSessionJoin} from "../project/collabRoom";
 import {entityTagOf, ETAG_HEADER, IF_MATCH_HEADER, projectFileVersionOf, ProjectFileConflictError, throwIfVersionDiffers, versionOfEntityTag} from "../project/projectFileVersions";
 import type {ProjectFileConflictBody, ProjectFileVersion} from "../project/projectFileVersions";
 import {ISOLATION_HEADERS, ServerSentEventChannel} from "../../hosts/desktop";
@@ -116,8 +119,11 @@ const HTTP_FORBIDDEN = 403;
 const HTTP_NOT_FOUND = 404;
 const HTTP_METHOD_NOT_ALLOWED = 405;
 const HTTP_CONFLICT = 409;
+const HTTP_PAYLOAD_TOO_LARGE = 413;
 const HTTP_INTERNAL_ERROR = 500;
 const PROJECT_ID_BYTES = 12;
+const SESSION_MEMBER_KEY_BYTES = 16;
+const UNKNOWN_SESSION_MEMBER = "unknown collaboration session member; join the session again";
 const DIRECTORY_SIZE = 0;
 const CHANGE_DEBOUNCE_MS = 200;
 const REBUILD_DEBOUNCE_MS = 250;
@@ -176,6 +182,7 @@ interface OpenProject {
     readonly id: string;
     readonly folder: string;
     readonly events: ServerSentEventChannel;
+    readonly room: CollabRoom;
     readonly pendingChanges: Set<string>;
     readonly folderWatchers: FSWatcher[];
     readonly inputWatchers: Map<string, FSWatcher>;
@@ -301,6 +308,20 @@ function isHiddenDirectory(name: string): boolean {
     return HIDDEN_DIRECTORY_PREFIXES.some(prefix => name.startsWith(prefix));
 }
 
+function localUserNameOrNone(): string | undefined {
+    try {
+        const name = userInfo().username.trim();
+        return name.length === 0 ? undefined : name;
+    } catch {
+        return undefined;
+    }
+}
+
+interface StreamedSessionMember {
+    readonly projectId: string;
+    readonly membership: CollabMembership;
+}
+
 function browseRoots(): BrowsedDirectory[] {
     const home = homedir();
     const roots: BrowsedDirectory[] = [{name: "Home", path: home}];
@@ -315,6 +336,7 @@ function browseRoots(): BrowsedDirectory[] {
 export class ProjectServer {
     private readonly projects = new Map<string, OpenProject>();
     private readonly idsByFolder = new Map<string, string>();
+    private readonly streamedMembers = new Map<string, StreamedSessionMember>();
     private readonly repoSource: string | undefined;
     private readonly repoBuildOutput: string | undefined;
     private readonly runToolchain: ToolchainRunner;
@@ -357,11 +379,31 @@ export class ProjectServer {
         }
     }
 
+    public isSessionPath(url: URL): boolean {
+        if (!this.handles(url)) return false;
+        const [, action, ...rest] = url.pathname.slice(PROJECT_API_PREFIX.length).split("/");
+        return action === PROJECT_SESSION_ROUTE && rest.length === 0;
+    }
+
+    public sessionJoin(request: Request, access: ProjectAccess = OWNER_ACCESS): CollabSessionJoin | Response {
+        try {
+            const url = new URL(request.url);
+            if (!this.isSessionPath(url)) throw new HttpError(HTTP_NOT_FOUND, `${url.pathname} is not a collaboration session route`);
+            const project = this.sessionProject(request, url, access);
+            return {room: project.room, options: this.joinOptions(access)};
+        } catch (error) {
+            if (error instanceof HttpError) return failure(error.status, error.message);
+            return failure(HTTP_INTERNAL_ERROR, describeError(error));
+        }
+    }
+
     public close(): void {
         for (const project of this.projects.values()) {
             this.stopWatching(project);
             project.events.close();
+            project.room.close();
         }
+        this.streamedMembers.clear();
         this.sourceWatcher?.close();
         this.sourceWatcher = undefined;
         this.toolchainServer?.close();
@@ -413,16 +455,37 @@ export class ProjectServer {
         if (BUILD_ROUTES.has(action) && access.builds !== SharedBuilds.Allowed) throw new HttpError(HTTP_FORBIDDEN, SHARED_BUILDS_REFUSED);
     }
 
-    private async route(request: Request, access: ProjectAccess): Promise<Response> {
-        const url = new URL(request.url);
+    private requireAllowed(request: Request, url: URL, access: ProjectAccess): void {
         if (!this.handles(url)) throw new HttpError(HTTP_NOT_FOUND, `${url.pathname} is not a project API route`);
         if (!this.allowed(request, url, access)) throw new HttpError(HTTP_FORBIDDEN, "project API requests must come from the editor page itself");
-        const [head, action, ...rest] = url.pathname.slice(PROJECT_API_PREFIX.length).split("/");
-        this.refuseOutsideShare(access, head, action);
-        if (action === undefined) return await this.routeGlobal(head, request, url, access);
+    }
+
+    private projectOf(head: string): OpenProject {
         const id = decodeURIComponent(head);
         const project = this.projects.get(id);
         if (project === undefined) throw new HttpError(HTTP_NOT_FOUND, `unknown project id ${id}; open the project again`);
+        return project;
+    }
+
+    private sessionProject(request: Request, url: URL, access: ProjectAccess): OpenProject {
+        this.requireAllowed(request, url, access);
+        const [head] = url.pathname.slice(PROJECT_API_PREFIX.length).split("/");
+        this.refuseOutsideShare(access, head, PROJECT_SESSION_ROUTE);
+        return this.projectOf(head);
+    }
+
+    private joinOptions(access: ProjectAccess): CollabJoinOptions {
+        const name = access.kind === "owner" ? localUserNameOrNone() : undefined;
+        return name === undefined ? {} : {defaultName: name};
+    }
+
+    private async route(request: Request, access: ProjectAccess): Promise<Response> {
+        const url = new URL(request.url);
+        this.requireAllowed(request, url, access);
+        const [head, action, ...rest] = url.pathname.slice(PROJECT_API_PREFIX.length).split("/");
+        this.refuseOutsideShare(access, head, action);
+        if (action === undefined) return await this.routeGlobal(head, request, url, access);
+        const project = this.projectOf(head);
         switch (action) {
             case "files":
                 requireMethod(request, "GET");
@@ -473,9 +536,42 @@ export class ProjectServer {
             case "events":
                 requireMethod(request, "GET");
                 return project.events.respond(request, ISOLATION_HEADERS);
+            case PROJECT_SESSION_ROUTE:
+                requireMethod(request, "GET", "POST");
+                if (request.method === "GET") return this.streamedSession(project, request, access);
+                return await this.deliverToStreamedMember(project, request, url);
             default:
                 throw new HttpError(HTTP_NOT_FOUND, `unknown project route ${action}`);
         }
+    }
+
+    private streamedSession(project: OpenProject, request: Request, access: ProjectAccess): Response {
+        const key = randomBytes(SESSION_MEMBER_KEY_BYTES).toString("hex");
+        let membership: CollabMembership | undefined;
+        const channel = new ServerSentEventChannel({
+            onLastUnsubscribed: () => {
+                this.streamedMembers.delete(key);
+                membership?.leave();
+            },
+        });
+        const response = channel.respond(request, ISOLATION_HEADERS);
+        membership = project.room.join({
+            send: message => channel.send(SESSION_MESSAGE_EVENT, message),
+            close: () => channel.close(),
+        }, this.joinOptions(access));
+        if (channel.subscriberCount > 0) this.streamedMembers.set(key, {projectId: project.id, membership});
+        channel.send(SESSION_MEMBER_EVENT, {key});
+        return response;
+    }
+
+    private async deliverToStreamedMember(project: OpenProject, request: Request, url: URL): Promise<Response> {
+        const key = url.searchParams.get(SESSION_MEMBER_QUERY_PARAMETER);
+        const member = key === null ? undefined : this.streamedMembers.get(key);
+        if (member === undefined || member.projectId !== project.id) throw new HttpError(HTTP_NOT_FOUND, UNKNOWN_SESSION_MEMBER);
+        const text = await request.text();
+        if (text.length > MAX_COLLAB_MESSAGE_BYTES) throw new HttpError(HTTP_PAYLOAD_TOO_LARGE, `a collaboration message may hold at most ${MAX_COLLAB_MESSAGE_BYTES} bytes`);
+        member.membership.receive(decodeCollabMessage(text));
+        return json({});
     }
 
     private async sharedProject(access: ProjectAccess): Promise<OpenProjectResult> {
@@ -664,6 +760,7 @@ export class ProjectServer {
                 onFirstSubscriber: () => this.startWatching(project),
                 onLastUnsubscribed: () => this.stopWatching(project),
             }),
+            room: new CollabRoom(),
             pendingChanges: new Set(),
             folderWatchers: [],
             inputWatchers: new Map(),

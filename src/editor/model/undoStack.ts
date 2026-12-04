@@ -63,6 +63,19 @@ export class EntityRefs {
         mutable.alive = false;
     }
 
+    public rebindHandles(remap: ReadonlyMap<Entity, Entity>): void {
+        const moved: MutableEntityRef[] = [];
+        for (const [from, to] of remap) {
+            const ref = this.byHandle.get(from);
+            if (ref === undefined) continue;
+            this.byHandle.delete(from);
+            ref.handle = to;
+            ref.alive = true;
+            moved.push(ref);
+        }
+        for (const ref of moved) this.byHandle.set(ref.handle, ref);
+    }
+
     public remap(remap: ReadonlyMap<Entity, Entity>): void {
         const alive = [...this.byHandle.values()];
         this.byHandle.clear();

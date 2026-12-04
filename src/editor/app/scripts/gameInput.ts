@@ -10,6 +10,7 @@ import {withClipboardCommands} from "../../model/projectWorldClipboard";
 import {ProjectWorldHostRelay} from "../../model/projectWorldHostRelay";
 import {EditorAppGameView} from "./components";
 import {EditorAppProject} from "./editorAppProject";
+import {FloatingPanelCover} from "./floatingPanelCover";
 import {laidOutGameViewArea} from "./gameViewArea";
 import {EditorAppGameViewKeys} from "./gameViewKeys";
 
@@ -21,6 +22,7 @@ export class EditorAppGameInputSystem extends System {
     private readonly _views = this.createEntityQuery([EditorAppGameView, UiWorldView, UiRect]);
     private readonly _hostRelay = new ProjectWorldHostRelay();
     private _keys!: EditorAppGameViewKeys;
+    private _cover!: FloatingPanelCover;
     private _view: Entity = NULL_ENTITY;
     private _area: ProjectViewArea | undefined;
     private _shownMode: EditorMode | undefined;
@@ -35,6 +37,7 @@ export class EditorAppGameInputSystem extends System {
 
     protected onCreate(): void {
         this.requireAnyForUpdate(this._views);
+        this._cover = new FloatingPanelCover(this.world);
         this._keys = new EditorAppGameViewKeys(this.world);
         this.world.resources.getOrCreate(UiKeyHandlers).add(this._keys);
     }
@@ -58,7 +61,7 @@ export class EditorAppGameInputSystem extends System {
         this._views.stream(VIEW_COMPONENTS, WITH_ENTITY).consume(({entity, view, rect}) => {
             if (this._view !== NULL_ENTITY || frames === undefined || view.source !== frames) return;
             this._view = entity;
-            this._area = laidOutGameViewArea(entity, rect, tree, frames);
+            this._area = laidOutGameViewArea(entity, rect, tree, frames, this._cover.unitBoxesOver(entity));
         });
         const focus = resources.getOrCreate(UiFocus);
         this.focusViewOnPlay(project.play.mode, focus);

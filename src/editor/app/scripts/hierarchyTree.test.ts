@@ -1,6 +1,8 @@
 import {describe, expect, test} from "@jsengine/engine/testing";
 import type {Entity} from "@jsengine/engine/core";
+import {TextColor} from "@jsengine/engine/rendering";
 import type {EditorEntitySummary} from "../../editorProtocol";
+import type {CollabMember} from "../../project/collabProtocol";
 import type {EditorWorkspace} from "../../model/editorWorkspace";
 import type {SceneEntry} from "../../model/sceneTabs";
 import {EditorAppHierarchyTree, isEntityKey} from "./hierarchyTree";
@@ -18,6 +20,8 @@ const MAIN_ENTRY_KEY = 0;
 const LEVEL_ENTRY_KEY = 1;
 const FIRST_SIBLING = 0;
 const NO_START_SUFFIX = "";
+const HAT_RECORD = 2;
+const BEN_COLOR = 0xF76B15;
 
 interface FakeScenes {
     entities: readonly EditorEntitySummary[];
@@ -102,5 +106,24 @@ describe("EditorAppHierarchyTree (the Hierarchy panel's tree over the workspace)
         expect(tree.sourcesTreeOf(VIEW)).toBe(false);
         tree.views = new Set([VIEW]);
         expect(tree.sourcesTreeOf(VIEW)).toBe(true);
+    });
+
+    test("rows another collaborator selected carry that collaborator's initial over their colour", () => {
+        const tree = new EditorAppHierarchyTree();
+        const scenes = fixture();
+        scenes.entities = scenes.entities.map(entry => ({...entry, recordId: entry.entity === HAT ? HAT_RECORD : null}));
+        let members: readonly CollabMember[] = [];
+        const collaboration = {
+            get members() { return members; },
+            selectorsOf: (path: string, recordId: number) => members.filter(member => member.selection.some(ref => ref.path === path && ref.recordId === recordId)),
+        };
+        (scenes as {worldScenes: unknown}).worldScenes = {scenes: [{id: MAIN_ID, path: MAIN_PATH}], activeSceneId: MAIN_ID};
+        const workspace = Object.assign(workspaceOf(scenes), {collaboration});
+        tree.show(workspace, START_SCENE_SUFFIX);
+        const shown = tree.versionOf();
+        expect(tree.badgeOf(VIEW, HAT)).toBeUndefined();
+        members = [{id: 2, name: "ben", color: BEN_COLOR, activeScene: MAIN_PATH, selection: [{path: MAIN_PATH, recordId: HAT_RECORD}]}];
+        tree.show(workspace, START_SCENE_SUFFIX);
+        expect([tree.versionOf(), tree.badgeOf(VIEW, HAT)?.text, tree.badgeOf(VIEW, HAT)?.background, tree.badgeOf(VIEW, HERO)]).toEqual([shown + 1, "B", TextColor.packedRgb(BEN_COLOR), undefined]);
     });
 });

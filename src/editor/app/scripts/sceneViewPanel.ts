@@ -8,6 +8,7 @@ import {isSceneViewId} from "../../project/dockPanelIds";
 import type {SceneViewId} from "../../project/dockPanelIds";
 import {EditorAppSceneView} from "./components";
 import {EditorAppProject} from "./editorAppProject";
+import {FloatingPanelCover} from "./floatingPanelCover";
 import {gameViewArea} from "./gameViewArea";
 import {rescaledWorldView, worldViewPixelScaleFor} from "./uiDensity";
 
@@ -18,6 +19,7 @@ const UNSCALED = 1;
 export class EditorAppSceneViewSystem extends System {
     private readonly _views = this.createEntityQuery([EditorAppSceneView, UiWorldView, UiRect]);
     private readonly _seen = new Set<SceneViewId>();
+    private _cover!: FloatingPanelCover;
 
     override updateAfter(): readonly SystemCtor<System>[] {
         return [TranslationSystemGroup];
@@ -29,6 +31,7 @@ export class EditorAppSceneViewSystem extends System {
 
     protected onCreate(): void {
         this.requireQueryOrResourceForUpdate(this._views, EditorAppProject);
+        this._cover = new FloatingPanelCover(this.world);
     }
 
     onUpdate(): void {
@@ -48,7 +51,7 @@ export class EditorAppSceneViewSystem extends System {
                 const bound = registry.bind(id, entity, workspace);
                 const node = tree === undefined ? NOT_IN_TREE : tree.indexOf(entity);
                 bound.rootScale = tree === undefined || node === NOT_IN_TREE ? UNSCALED : tree.rootScaleOf(node);
-                bound.area = frames === undefined || node === NOT_IN_TREE ? undefined : gameViewArea(rect, bound.rootScale, frames);
+                bound.area = frames === undefined || node === NOT_IN_TREE ? undefined : gameViewArea(rect, bound.rootScale, frames, this._cover.unitBoxesOver(entity));
                 if (registry.takeFocusRequest(id)) resources.getOrCreate(UiFocus).focus(entity, KEYBOARD_FOCUS);
             }
             const scaled = rescaledWorldView(view, pixelScale);

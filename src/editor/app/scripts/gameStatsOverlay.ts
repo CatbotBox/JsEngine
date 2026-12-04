@@ -2,11 +2,12 @@ import {System, Unchanged} from "@jsengine/engine/core";
 import type {Entity, SystemCtor} from "@jsengine/engine/core";
 import {RenderingSystemGroup} from "@jsengine/engine/rendering";
 import {TranslationSystemGroup} from "@jsengine/engine/translation";
-import {UiOffset, UiRect, UiText} from "@jsengine/engine/ui";
+import {UiOffset, UiRect, UiSortOrder, UiText} from "@jsengine/engine/ui";
 import {gameStatsLines} from "../../model/gameStats";
 import type {ProjectWorldSurface} from "../../model/projectWorldFrames";
 import {EditorAppGameView} from "./components";
 import {EditorAppProject} from "./editorAppProject";
+import {uiRootSortOrderOf} from "./floatingPanelCover";
 import {GameStatsPoll} from "./gameStatsPoll";
 import {EditorAppGameStats} from "./menuComponents";
 
@@ -18,10 +19,14 @@ const INCLUDE_DISABLED = true;
 const OVERLAY_COMPONENTS = {write: {text: UiText, offset: UiOffset}};
 const EVERY_OVERLAY = {includeEntity: true as const, includeDisabled: INCLUDE_DISABLED};
 const VIEW_COMPONENTS = {read: {rect: UiRect}};
+const WITH_ENTITY = {includeEntity: true as const};
+const LAYER_COMPONENTS = {write: {sortOrder: UiSortOrder}};
+const GAME_STATS_ORDER_ABOVE_VIEW = 10;
 
 interface ShownArea {
     readonly x: number;
     readonly y: number;
+    readonly view: Entity;
 }
 
 function surfaceSize(surface: ProjectWorldSurface | undefined): readonly [number, number] {
@@ -32,6 +37,7 @@ function surfaceSize(surface: ProjectWorldSurface | undefined): readonly [number
 export class EditorAppGameStatsSystem extends System {
     private readonly _views = this.createEntityQuery([EditorAppGameView, UiRect]);
     private readonly _overlays = this.createEntityQuery([EditorAppGameStats, UiText, UiOffset]);
+    private readonly _layered = this.createEntityQuery([EditorAppGameStats, UiSortOrder]);
     private readonly _poll = new GameStatsPoll();
     private readonly _toggled: Entity[] = [];
 
@@ -68,12 +74,22 @@ export class EditorAppGameStatsSystem extends System {
             return undefined;
         });
         for (const entity of toggled) entityManager.setEnabledState(entity, area !== undefined);
+        if (area !== undefined) this.layerAbove(area.view);
+    }
+
+    private layerAbove(view: Entity): void {
+        const order = uiRootSortOrderOf(this.world, view) + GAME_STATS_ORDER_ABOVE_VIEW;
+        this._layered.stream(LAYER_COMPONENTS).consume(({sortOrder}) => {
+            if (sortOrder.order === order) return Unchanged;
+            sortOrder.order = order;
+            return undefined;
+        });
     }
 
     private shownArea(): ShownArea | undefined {
         let area: ShownArea | undefined;
-        this._views.stream(VIEW_COMPONENTS).consume(({rect}) => {
-            if (area === undefined && rect.width > NO_SIZE && rect.height > NO_SIZE) area = {x: rect.x, y: rect.y};
+        this._views.stream(VIEW_COMPONENTS, WITH_ENTITY).consume(({entity, rect}) => {
+            if (area === undefined && rect.width > NO_SIZE && rect.height > NO_SIZE) area = {x: rect.x, y: rect.y, view: entity};
         });
         return area;
     }

@@ -554,6 +554,19 @@ button.primary {
     font-size: 0.75em;
 }
 
+.collab-marker {
+    flex: none;
+    min-width: 1.1em;
+    margin-left: 0.3rem;
+    padding: 0 0.25rem;
+    border-radius: 0.25rem;
+    color: #ffffff;
+    font-size: 0.72em;
+    font-weight: 600;
+    line-height: 1.35;
+    text-align: center;
+}
+
 .tree-row.drop-before {
     border-top-color: var(--accent);
 }
@@ -2964,4 +2977,31 @@ button.primary {
 
 .network-session[data-network-connected="false"] {
     color: var(--muted);
+}
+
+.collaborators {
+    padding: 0.4rem 0.75rem 0;
+}
+
+.collaborators-heading {
+    margin: 0 0 0.3rem;
+    color: var(--muted);
+    font-size: 11px;
+    font-weight: 600;
+    text-transform: uppercase;
+}
+
+.collaborator {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    margin: 0 0 0.25rem;
+    font-size: 12px;
+}
+
+.collaborator-swatch {
+    flex: none;
+    width: 0.65rem;
+    height: 0.65rem;
+    border-radius: 50%;
 }
