@@ -7,6 +7,7 @@ export const GENERATED_SCHEMAS_FILE = `${GENERATED_FOLDER}/schemas.ts`;
 export const GENERATED_SCHEMAS_EXPORT = "generatedSchemas";
 export const GENERATED_SYSTEMS_FILE = `${GENERATED_FOLDER}/systems.ts`;
 export const GENERATED_SYSTEMS_EXPORT = "generatedSystems";
+export const GENERATED_PROJECT_SYSTEMS_EXPORT = "generatedProjectSystems";
 export const GENERATED_GAME_FILE = `${GENERATED_FOLDER}/game.ts`;
 export const GENERATED_INPUT_ACTIONS_FILE = `${GENERATED_FOLDER}/inputActions.ts`;
 export const GENERATED_CONFIG_FILE = `${GENERATED_FOLDER}/config.ts`;

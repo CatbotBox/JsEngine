@@ -5,6 +5,7 @@ import type {RenderBackendKind} from "../../engine/rendering/renderBackend";
 import {CliError} from "../cliArguments";
 import {
     BACKEND_FOLDER,
+    GENERATED_PROJECT_SYSTEMS_EXPORT,
     GENERATED_SYSTEMS_EXPORT,
     GENERATED_SYSTEMS_FILE,
     generatedBackendPassesExport,
@@ -22,7 +23,7 @@ import type {ExportedClass, ExportReference} from "./projectSources";
 import {projectReachabilityOf} from "./schemas";
 
 export const SYSTEMS_GENERATOR_NAME = "systems";
-export const SYSTEMS_GENERATOR_VERSION = 4;
+export const SYSTEMS_GENERATOR_VERSION = 5;
 export const SYSTEMS_GENERATED_HEADER = generatedFileHeader(SYSTEMS_GENERATOR_NAME, SYSTEMS_GENERATOR_VERSION);
 export const UNMATCHED_SYSTEM_EXCLUDE_WARNING = "matches no system";
 export const SYSTEM_CONSTRUCTOR_ARGUMENTS_WARNING = "takes constructor arguments, so the system list cannot create it";
@@ -71,6 +72,7 @@ interface SystemList {
     readonly engineSystemLists: readonly CatalogSystemList[];
     readonly engineSystems: readonly SourceExport[];
     readonly systems: readonly DiscoveredSystem[];
+    readonly projectSystemsExportName?: string;
     readonly passes?: PassList;
 }
 
@@ -112,6 +114,7 @@ class SystemsGenerator {
                 engineSystemLists: reachability.engineSystemLists,
                 engineSystems: this.includedEngineSystems(settings.include, reachability.engineSystemLists),
                 systems: kept.filter(system => system.backend === undefined),
+                projectSystemsExportName: GENERATED_PROJECT_SYSTEMS_EXPORT,
             },
             ...RENDER_BACKEND_KINDS.map(kind => ({
                 file: generatedBackendSystemsFile(kind),
@@ -203,7 +206,15 @@ class SystemsGenerator {
 
     private render(list: SystemList): GeneratedSource {
         const specifierOf = (target: string) => this.sources.importSpecifier(list.file, target);
-        const reserved = [SYSTEM_TYPE, SYSTEM_CTOR_TYPE, RENDER_PASS_CTOR_TYPE, list.exportName, ...(list.passes === undefined ? [] : [list.passes.exportName])];
+        const projectExport = list.projectSystemsExportName;
+        const reserved = [
+            SYSTEM_TYPE,
+            SYSTEM_CTOR_TYPE,
+            RENDER_PASS_CTOR_TYPE,
+            list.exportName,
+            ...(projectExport === undefined ? [] : [projectExport]),
+            ...(list.passes === undefined ? [] : [list.passes.exportName]),
+        ];
         const imports = new ImportTable(reference => specifierOf(reference.fileName.replace(SOURCE_EXTENSION_PATTERN, "")), reserved);
         for (const system of list.systems) imports.add(system.exported.reference);
         const engineListReferences = list.engineSystemLists.map(engineList => this.engineReference(engineList.source));
@@ -213,13 +224,17 @@ class SystemsGenerator {
         const passReferences = (list.passes?.lists ?? []).map(pass => this.engineReference(pass.source));
         for (const reference of passReferences) imports.add(reference);
         const engineCore = specifierOf(this.sources.entryPointModule(ENGINE_CORE_ENTRY_POINT));
+        const ownEntries = list.systems.map(system => imports.localName(system.exported.reference));
         const systemEntries = [
             ...engineListReferences.map(reference => SPREAD + imports.localName(reference)),
             ...engineSystemReferences.map(reference => imports.localName(reference)),
-            ...list.systems.map(system => imports.localName(system.exported.reference)),
+            ...(projectExport === undefined ? ownEntries : [SPREAD + projectExport]),
         ];
         const typeImports = [`import type {${SYSTEM_TYPE}, ${SYSTEM_CTOR_TYPE}} from ${JSON.stringify(engineCore)};`];
-        const declarations = [...listDeclaration(`export const ${list.exportName}: readonly ${SYSTEM_CTOR_TYPE}<${SYSTEM_TYPE}>[] = [`, systemEntries)];
+        const declarations = [
+            ...(projectExport === undefined ? [] : [...listDeclaration(systemListDeclaration(projectExport), ownEntries), ""]),
+            ...listDeclaration(systemListDeclaration(list.exportName), systemEntries),
+        ];
         if (list.passes !== undefined) {
             const renderPasses = specifierOf(this.sources.entryPointModule(ENGINE_RENDERING_ENTRY_POINT));
             typeImports.push(`import type {${RENDER_PASS_CTOR_TYPE}} from ${JSON.stringify(renderPasses)};`);
@@ -233,6 +248,10 @@ class SystemsGenerator {
     private engineReference(source: SourceExport): ExportReference {
         return {fileName: this.sources.entryPointModule(source.entryPoint), exportName: source.name};
     }
+}
+
+function systemListDeclaration(exportName: string): string {
+    return `export const ${exportName}: readonly ${SYSTEM_CTOR_TYPE}<${SYSTEM_TYPE}>[] = [`;
 }
 
 function listDeclaration(declaration: string, entries: readonly string[]): string[] {

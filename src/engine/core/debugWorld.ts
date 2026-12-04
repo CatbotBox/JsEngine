@@ -105,6 +105,12 @@ export class DebugWorld extends World {
         return systemInstance;
     }
 
+    public override removeSystem<T extends System>(systemClass: SystemCtor<T>): void {
+        const removed = this.tryGetSystem(systemClass);
+        super.removeSystem(systemClass);
+        if (removed !== undefined) this._systemPerfStat?.delete(removed);
+    }
+
     public systemAverageMs(system: System): number | undefined {
         return this._systemPerfStat?.get(system)?.getAvg(PARTIAL_WINDOW_AVERAGE);
     }

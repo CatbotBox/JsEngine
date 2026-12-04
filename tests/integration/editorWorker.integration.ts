@@ -106,6 +106,11 @@ const SHIP_NAME = "ship";
 const SHIP_COLLIDER_RADIUS_UNITS = 2;
 const SWARM_TITLE_PHASE = "Title";
 const SWARM_PLAYING_PHASE = "Playing";
+const SWARM_HUD_COMPONENT = "SwarmHud";
+const SWARM_HUD_BANNER_FIELD = "banner";
+const UI_TEXT_COMPONENT = "UiText";
+const UI_TEXT_FIELD = "text";
+const TITLE_BANNER_PLAYS = 2;
 const EDITED_PATTERN_ROWS = ["#"];
 const EDITED_PATTERN_PALETTE = [{char: "#", rgb: "#ff8000"}];
 const DEMO_2D_CONFIG_RESOURCE = "Demo2dConfig";
@@ -834,6 +839,34 @@ async function verifySwarmGate(page: EditorPage, label: string): Promise<void> {
         `${label}: stopping play restores the scene the editor opened (active scene ${stopped.activeSceneId}, ${stopped.entities.length} entities)`);
 }
 
+interface ShownBanner {
+    readonly enabled: boolean;
+    readonly text: SceneJsonValue | undefined;
+}
+
+async function swarmBanner(page: EditorPage): Promise<ShownBanner | undefined> {
+    const hud = (await page.ask({op: "listEntities"})).entities.find(entity => entity.componentTypeNames.includes(SWARM_HUD_COMPONENT));
+    if (hud === undefined) return undefined;
+    const banner = await page.fieldOf(hud.entity, SWARM_HUD_COMPONENT, SWARM_HUD_BANNER_FIELD);
+    if (typeof banner !== "number") return undefined;
+    const details: EditorEntityDetails = await page.ask({op: "getEntity", entity: banner as Entity});
+    const text = details.components.find(component => component.typeName === UI_TEXT_COMPONENT)?.fields[UI_TEXT_FIELD] as SceneJsonValue | undefined;
+    return {enabled: details.enabled, text};
+}
+
+function showsText(banner: ShownBanner | undefined): boolean {
+    return banner !== undefined && banner.enabled && typeof banner.text === "string" && banner.text.length > 0;
+}
+
+async function verifyTitleBannerOnEveryPlay(page: EditorPage, label: string): Promise<void> {
+    for (let play = 1; play <= TITLE_BANNER_PLAYS; play++) {
+        await page.ask({op: "setMode", mode: "play"});
+        const shown = await waitUntil(async () => showsText(await swarmBanner(page)));
+        expect(shown, `${label}: play ${play} after a stop shows the title banner again (${JSON.stringify(await swarmBanner(page))})`);
+        await page.ask({op: "setMode", mode: "edit"});
+    }
+}
+
 async function verifySwarm(project: BuiltProject): Promise<void> {
     const label = "Swarm editor";
     const page = new EditorPage(project, "the Swarm editor");
@@ -849,6 +882,7 @@ async function verifySwarm(project: BuiltProject): Promise<void> {
             `${label}: the gameplay scene has the ship with its Ship and Sprite components`);
         if (ship !== undefined) await verifyColliderGizmo(page, label, ship.entity, SHIP_NAME);
         await verifySwarmGate(page, label);
+        await verifyTitleBannerOnEveryPlay(page, label);
         const restoredShip = await page.entityNamed(SHIP_NAME);
         expect(restoredShip !== undefined, `${label}: stopping play restores the ship of the opened scene`);
         if (restoredShip !== undefined) await verifySpritePatternEdit(page, label, restoredShip.entity, SHIP_NAME);
