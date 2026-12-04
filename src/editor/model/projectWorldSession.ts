@@ -23,6 +23,7 @@ import type {ProjectWorldFrame} from "./projectWorldFrames";
 import type {ProjectWorldCanvasFactory} from "./projectWorldMessages";
 import {projectWorldTarget, projectWorldTargetChoice, projectWorldTargetProblem} from "./projectWorldTargets";
 import {ProjectWorldWorker} from "./projectWorldWorker";
+import type {ProjectWorldTextInput} from "./projectWorldTextInput";
 import type {BundleStackMapper} from "./stackMapper";
 import type {ProjectWorkerFactory} from "./projectWorker";
 
@@ -79,6 +80,10 @@ export class ProjectWorldSession implements ProjectPlayWorld {
 
     public get gameTarget(): GameTarget {
         return this.shownTarget;
+    }
+
+    public get textInput(): ProjectWorldTextInput | undefined {
+        return this.current?.textInput;
     }
 
     public get services(): ProjectServerServices | undefined {

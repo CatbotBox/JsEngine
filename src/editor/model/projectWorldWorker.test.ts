@@ -252,6 +252,19 @@ describe("ProjectWorldWorker (an edited project's editor worker feeding a world 
         expect(worker.posted.filter(message => (message as {type?: unknown}).type === "inputEvents")).toEqual([{type: "inputEvents", events: [focus]}]);
     });
 
+    test("the copy text and caret the world posts for its focused text field are kept on the world, including those sent before ready", async () => {
+        const {worker, starting} = startWorld(framesOf("cells"));
+        const caretRect = {x: 2, y: 1, width: 1, height: 1};
+        worker.send({type: "textInputState", caretRect});
+        worker.ready();
+        const world = await starting;
+        expect(world.textInput.caretRect).toEqual(caretRect);
+        worker.send({type: "clipboardText", text: "picked"});
+        worker.send({type: "textInputState", caretRect: null});
+        expect([world.textInput.copyText, world.textInput.caretRect]).toEqual(["picked", null]);
+        world.dispose();
+    });
+
     test("the worker's relayed project server requests are answered with the host's fetch; one still running when the world is disposed is aborted and gets no answer", async () => {
         const {worker, fetches, starting} = startWorld();
         worker.send(relayRequest(FIRST_REQUEST_ID, CAPABILITIES_URL));

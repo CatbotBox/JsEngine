@@ -1,7 +1,7 @@
 import {describe, expect, test} from "../../engine/testing/harness";
 import {CELL_SCREEN_UNIT} from "./projectWorldFrames";
 import type {ProjectWorldSurface} from "./projectWorldFrames";
-import {projectPointerPosition, projectViewArea, viewContainsPointer} from "./projectViewPointer";
+import {appScreenRectOf, projectPointerPosition, projectViewArea, viewContainsPointer} from "./projectViewPointer";
 import type {ScreenBox} from "./projectViewPointer";
 
 const VIEW: ScreenBox = {left: 10, top: 5, right: 50, bottom: 25};
@@ -37,6 +37,22 @@ describe("project view pointer mapping (app screen units to the project's screen
         expect(projectPointerPosition(area, 5, 30)).toEqual({x: -5, y: 25});
         const hidden = projectViewArea({left: 10, top: 5, right: 10, bottom: 5}, VIEW, {kind: "cells", columns: 0, rows: 0}, CELL_SCREEN_UNIT);
         expect(projectPointerPosition(hidden, 30, 15)).toEqual({x: 0, y: 0});
+    });
+
+    test("a project caret maps back onto the app's screen: cells offset by the view's corner, pixels scaled by the project's unit", () => {
+        const caret = {x: 4, y: 2, width: 0.5, height: 1};
+        expect(appScreenRectOf(projectViewArea(VIEW, VIEW, CELLS, CELL_SCREEN_UNIT), caret)).toEqual({x: 14, y: 7, width: 0.5, height: 1});
+        const pixels = projectViewArea(VIEW, VIEW, PIXELS, PROJECT_PIXEL_UNIT);
+        expect(appScreenRectOf(pixels, caret)).toEqual({x: 12, y: 7, width: 0.25, height: 1});
+        const mapped = appScreenRectOf(pixels, caret)!;
+        expect(projectPointerPosition(pixels, mapped.x, mapped.y)).toEqual({x: caret.x, y: caret.y});
+    });
+
+    test("a view scaled up by its root scale scales the caret with it, and an unknown screen unit maps no caret", () => {
+        const doubled: ScreenBox = {left: 20, top: 10, right: 100, bottom: 50};
+        const area = projectViewArea(doubled, doubled, CELLS, CELL_SCREEN_UNIT);
+        expect(appScreenRectOf(area, {x: 4, y: 2, width: 0.5, height: 1})).toEqual({x: 28, y: 14, width: 1, height: 2});
+        expect(appScreenRectOf(projectViewArea(VIEW, VIEW, PIXELS, undefined), {x: 4, y: 2, width: 0.5, height: 1})).toBeUndefined();
     });
 
     test("the pointer is over the view only inside its visible, clipped part", () => {
