@@ -5,17 +5,28 @@ import type {ProjectServer} from "../../src/editor/desktop";
 import type {EditorAppProject} from "../../src/editor/app/scripts/editorAppProject";
 import {InspectorTestWorld} from "../../src/editor/app/scripts/inspectorTestHarness";
 import {projectOpenerOf} from "../../src/editor/app/scripts/projectSessionOpening";
+import {NESTED_PROJECT_PARAMETER} from "../../src/editor/model/editorNesting";
 import type {EditorWorkspace} from "../../src/editor/model/editorWorkspace";
 import {provideProjectWorldHost} from "../../src/editor/model/providedProjectWorldHost";
 import type {ProjectWorldHost} from "../../src/editor/model/projectWorldSession";
 import {HOLDS_NO_ENTITIES} from "../../src/editor/model/undoStack";
 import type {Entity} from "../../src/engine/core";
+import {LaunchParameters} from "../../src/engine/project";
 import {insertRenderBackendMarker} from "../../src/engine/rendering";
+import type {RenderBackendKind} from "../../src/engine/rendering";
 import {MemoryPlatform} from "../../src/engine/testing";
 import {terminalProjectWorldHost} from "../../src/toolchain/launch/terminalEditorHost";
 
 const ROOT = resolve(__dirname, "..", "..");
 const EDITOR_APP = join(ROOT, "src", "editor", "app");
+const SELF_HOSTING_BACKEND: RenderBackendKind = "pixels";
+const TERMINAL_BACKEND: RenderBackendKind = "cells";
+const NESTED_PROJECT = "demo/2d";
+const NESTED_LAUNCH_QUERY = `nesting-depth=1&project=${encodeURIComponent(NESTED_PROJECT)}`;
+const HIERARCHY_COUNT_ENTITY = "hierarchyCount";
+const COUNT_TEXT_TYPE = "UiText";
+const COUNT_TEXT_KEY = "text";
+const HIERARCHY_COUNT = /\d+/;
 const TOUCHED_SCRIPT = join(EDITOR_APP, "scripts", "historyPanel.ts");
 const START_SCENE = "scenes/editor.scene.json";
 const EDITED_ENTITY = "toolHand";
@@ -127,20 +138,71 @@ async function verifySelfHosting(server: ProjectServer, project: EditorAppProjec
     }
 }
 
+async function shownEntityCount(project: EditorAppProject): Promise<number> {
+    const counter = (await project.request({op: "listEntities"})).entities.find(entity => entity.name === HIERARCHY_COUNT_ENTITY);
+    if (counter === undefined) return 0;
+    const text = (await project.request({op: "getEntity", entity: counter.entity})).components.find(component => component.typeName === COUNT_TEXT_TYPE)?.fields[COUNT_TEXT_KEY];
+    const digits = typeof text === "string" ? HIERARCHY_COUNT.exec(text) : null;
+    return digits === null ? 0 : Number(digits[0]);
+}
+
+async function eventuallyShownEntityCount(project: EditorAppProject): Promise<number> {
+    const deadline = performance.now() + TIMEOUT_MS;
+    for (;;) {
+        const count = await shownEntityCount(project);
+        if (count > 0 || performance.now() > deadline) return count;
+        await sleep(REQUEST_POLL_INTERVAL_MS);
+    }
+}
+
+async function verifyNestedProject(server: ProjectServer, inspector: InspectorTestWorld): Promise<void> {
+    const project = inspector.project;
+    inspector.world.resources.insert(LaunchParameters.fromQuery(new URLSearchParams({[NESTED_PROJECT_PARAMETER]: NESTED_PROJECT}).toString()));
+    const launchQueries: unknown[] = [];
+    const withdrawHost = provideProjectWorldHost(recordingLaunchQueries(terminalProjectWorldHost(server), launchQueries));
+    try {
+        const opening = await projectOpenerOf(inspector.world, project).open(EDITOR_APP);
+        expect(opening.kind === "opened" && launchQueries[0] === NESTED_LAUNCH_QUERY, `with a nested project the inner app is launched one level deep to open ${NESTED_PROJECT} (${JSON.stringify(launchQueries[0])})`);
+        const workspace = project.workspace;
+        const opened = await waitUntil(() => workspace !== undefined && workspace.entities.length > 0);
+        if (!opened || workspace === undefined) {
+            expect(false, "the workspace holds the inner app's scene");
+            return;
+        }
+        await workspaceIdle(workspace);
+        await project.play.togglePlay();
+        const shown = project.play.mode === "play" ? await eventuallyShownEntityCount(project) : 0;
+        expect(shown > 0, `in play the inner app opens ${NESTED_PROJECT} through the project server its launcher relays, and that world runs two levels deep (${shown} entities in the inner app's Hierarchy)`);
+        await project.play.togglePlay();
+        const errors = project.console.log.entries.filter(entry => entry.level === "error").map(entry => entry.text);
+        expect(errors.length === 0, `no errors in the outer app's console with three levels running (${JSON.stringify(errors)})`);
+    } finally {
+        withdrawHost();
+    }
+}
+
+async function withAppInspector(backend: RenderBackendKind, verify: (inspector: InspectorTestWorld) => Promise<void>): Promise<void> {
+    const inspector = new InspectorTestWorld(new MemoryPlatform());
+    insertRenderBackendMarker(inspector.world, backend);
+    try {
+        await verify(inspector);
+    } finally {
+        inspector.dispose();
+    }
+}
+
 async function main(): Promise<void> {
     if (typeof (globalThis as {Worker?: unknown}).Worker !== "function" || process.versions.bun === undefined || process.argv.includes("--dist")) {
         process.stdout.write("editor app self-hosting check: skipped, it builds and runs the app's editor worker under bun from the sources\n");
         return;
     }
     const server = createProjectServer({repoRoot: ROOT, bun: {path: process.execPath}, browse: false});
-    const inspector = new InspectorTestWorld(new MemoryPlatform());
-    insertRenderBackendMarker(inspector.world, "pixels");
     try {
-        await verifySelfHosting(server, inspector.project, inspector);
+        await withAppInspector(SELF_HOSTING_BACKEND, inspector => verifySelfHosting(server, inspector.project, inspector));
+        await withAppInspector(TERMINAL_BACKEND, inspector => verifyNestedProject(server, inspector));
     } catch (error) {
         expect(false, `editor app self-hosting: ${error instanceof Error ? error.stack ?? error.message : String(error)}`);
     } finally {
-        inspector.dispose();
         server.close();
     }
     if (failures > 0) {
