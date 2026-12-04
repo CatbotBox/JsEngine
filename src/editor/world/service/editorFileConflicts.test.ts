@@ -18,6 +18,7 @@ const LEVEL_PATH = "scenes/level.scene.json";
 const PROJECT_NAME = "Game";
 const ROOT_LABEL = "game";
 const RENAMED_BY_B = "Gate";
+const RENAMED_BY_A = "Portal";
 const EVENT_RETRY_DELAY_MS = 5;
 
 const LEVEL_TEXT = JSON.stringify({
@@ -108,6 +109,24 @@ describe("two editors on one project", () => {
         expect(a.workspace.undo.canUndo).toBe(true);
         expect(a.workspace.status.text.startsWith("Reloaded")).toBe(false);
         expect(a.prompts.askedTitles).toEqual([]);
+    });
+
+    test("B's selection follows the entity's record id through A's rename, and the file keeps that id", async () => {
+        const server = sharedProject();
+        const a = await editorOn(server);
+        const b = await editorOn(server);
+        const door = byName((await ask(b.harnessed, {op: "listEntities"})).entities, "Door")!;
+        expect(door.recordId).toBe(2);
+        b.workspace.select([door.entity]);
+
+        await renameDoor(a, RENAMED_BY_A);
+        expect(await a.workspace.scenes.save()).toBe(true);
+
+        expect(await waitUntil(() => b.workspace.status.text.startsWith("Reloaded"))).toBe(true);
+        const renamed = byName((await ask(b.harnessed, {op: "listEntities"})).entities, RENAMED_BY_A)!;
+        expect(renamed.recordId).toBe(2);
+        expect(b.workspace.selection).toEqual([renamed.entity]);
+        expect(parseSceneDocument(server.text(LEVEL_PATH)!).entities.map(record => [record.name, record.id])).toEqual([["Level", 1], [RENAMED_BY_A, 2]]);
     });
 
     test("A's save leaves B's unsaved edits alone with a warning, and B's stale save then asks; Cancel writes nothing, Overwrite writes B's", async () => {
