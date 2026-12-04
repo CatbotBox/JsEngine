@@ -30,7 +30,7 @@ import {gameTargetOptionsOf} from "./projectTargets";
 import {EditorAppSceneViews} from "./sceneViews";
 import {NO_PROJECT_WORLD_HOST_STATUS} from "./projectStatus";
 
-export type EditorAppProjectSession = Pick<ProjectWorldSession, "running" | "request" | "frames" | "sceneViews" | "sendInput" | "dispose" | "editorSessionOver" | "services" | "gameTarget" | "switchTarget">;
+export type EditorAppProjectSession = Pick<ProjectWorldSession, "running" | "request" | "frames" | "sceneViews" | "sendInput" | "dispose" | "editorSessionOver" | "services" | "gameTarget" | "switchTarget" | "textInput">;
 
 const NO_REMAP: EntityRemap = new Map();
 const NO_WORKSPACE = undefined;

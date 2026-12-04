@@ -8,13 +8,15 @@ import {ProjectWorldFrames} from "./projectWorldFrames";
 import {ProjectSceneViews} from "./projectSceneViews";
 import type {ProjectServerServices} from "./projectServerServices";
 import type {ProjectWorldSession} from "./projectWorldSession";
+import {ProjectWorldTextInput} from "./projectWorldTextInput";
 
 const NO_TICK_TIMES = {ticks: 0, tickMsTotal: 0, timeMs: 0};
 
 const FAKE_PROJECT_NAME = "Fake project";
 
-export class FakeProjectWorldSession implements Pick<ProjectWorldSession, "running" | "request" | "frames" | "sceneViews" | "sendInput" | "dispose" | "editorSessionOver" | "services" | "gameTarget" | "switchTarget"> {
+export class FakeProjectWorldSession implements Pick<ProjectWorldSession, "running" | "request" | "frames" | "sceneViews" | "sendInput" | "dispose" | "editorSessionOver" | "services" | "gameTarget" | "switchTarget" | "textInput"> {
     public running = true;
+    public textInput: ProjectWorldTextInput | undefined = new ProjectWorldTextInput();
     public failing = false;
     public readonly frames: ProjectWorldFrames;
     public readonly sceneViews: ProjectSceneViews;
