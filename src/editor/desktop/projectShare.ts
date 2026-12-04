@@ -9,10 +9,11 @@ import {
     SHARE_TOKEN_QUERY_PARAMETER,
 } from "../project/projectServerApi";
 import type {PairResult, ProjectApiError} from "../project/projectServerApi";
+import type {CollabSessionJoin} from "../project/collabRoom";
 import {LOOPBACK_HOSTNAMES} from "./projectServer";
 import type {ProjectAccess, ProjectServer, SharedBuilds} from "./projectServer";
 
-export type SharedProjectServer = Pick<ProjectServer, "handle">;
+export type SharedProjectServer = Pick<ProjectServer, "handle" | "sessionJoin">;
 
 export interface IssuedPairingCode {
     readonly code: string;
@@ -135,9 +136,24 @@ export class ProjectShare {
         const url = new URL(request.url);
         if (this.isLocalClient(url, clientAddress)) return await this.options.server.handle(request);
         if (url.pathname === PROJECT_API_PREFIX + PROJECT_PAIR_ROUTE) return await this.pair(request, clientAddress);
-        const token = bearerTokenOf(request, url);
-        if (token === undefined || !this.tokens.has(token)) return failure(HTTP_UNAUTHORIZED, UNPAIRED_CLIENT, {"WWW-Authenticate": BEARER_SCHEME});
+        if (!this.holdsToken(request, url)) return this.unpaired();
         return await this.options.server.handle(request, this.access);
+    }
+
+    public sessionJoin(request: Request, clientAddress: string): CollabSessionJoin | Response {
+        const url = new URL(request.url);
+        if (this.isLocalClient(url, clientAddress)) return this.options.server.sessionJoin(request);
+        if (!this.holdsToken(request, url)) return this.unpaired();
+        return this.options.server.sessionJoin(request, this.access);
+    }
+
+    private holdsToken(request: Request, url: URL): boolean {
+        const token = bearerTokenOf(request, url);
+        return token !== undefined && this.tokens.has(token);
+    }
+
+    private unpaired(): Response {
+        return failure(HTTP_UNAUTHORIZED, UNPAIRED_CLIENT, {"WWW-Authenticate": BEARER_SCHEME});
     }
 
     private isLocalClient(url: URL, clientAddress: string): boolean {
