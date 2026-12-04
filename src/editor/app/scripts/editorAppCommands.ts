@@ -36,8 +36,6 @@ import type {DockPanelKind} from "../../project/dockPanelIds";
 import type {EditorAppUiHooks} from "./editorAppUi";
 import type {EditorAppSceneViews} from "./sceneViews";
 
-export const NO_FLOATING_WINDOWS_REASON = "The editor app has no floating windows yet";
-
 const QUIT_COMMAND = {id: "file.quit", category: FILE_CATEGORY, label: "Quit", shortcuts: ["Ctrl+Q"], inTextEntry: "allowed"} as const;
 const NO_TEXT_SELECTION = false;
 const ENTITY_KEYS_FOCUSED = true;
@@ -120,7 +118,7 @@ export class EditorAppCommands implements EditorCommands {
         this.window = registerWindowCommands(this.registry, {
             newSceneView: {run: () => ui.newSceneView()},
             maximizing: ui,
-            floating: {unavailableReason: NO_FLOATING_WINDOWS_REASON},
+            floating: ui.floating,
             showPanel: panel => ui.showPanel(panel),
             panelOpen: panel => ui.panelOpen(panel),
             closePanel: panel => ui.closePanel(panel),

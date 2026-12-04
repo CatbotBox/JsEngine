@@ -1,9 +1,11 @@
-import {NULL_ENTITY, System, Unchanged} from "@jsengine/engine/core";
+import {ComponentType, NULL_ENTITY, System, Unchanged} from "@jsengine/engine/core";
 import type {Entity, SystemCtor, World} from "@jsengine/engine/core";
+import {untrackedComponentOf} from "@jsengine/engine/scene";
 import {RenderingSystemGroup} from "@jsengine/engine/rendering";
 import {TranslationSystemGroup} from "@jsengine/engine/translation";
 import {EMPTY_DOCK_LAYOUT, UiDock, UiDockPanels} from "@jsengine/engine/ui";
-import type {DockSize, UiDockPanelSource} from "@jsengine/engine/ui";
+import type {DockLayout, DockSize, UiDockPanelSource} from "@jsengine/engine/ui";
+import {floatingDockPanels} from "../../model/floatingDockPanels";
 import {editorAppDockLayout} from "./appDockLayout";
 import {EditorAppDock, EditorAppPanel} from "./components";
 
@@ -11,6 +13,7 @@ const INCLUDE_DISABLED = true;
 const PANEL_COMPONENTS = {read: {panel: EditorAppPanel}};
 const EVERY_PANEL = {includeEntity: true as const, includeDisabled: INCLUDE_DISABLED};
 const DOCK_COMPONENTS = {write: {dock: UiDock}};
+const NO_PANELS: ReadonlySet<string> = new Set();
 
 interface EditorAppPanelLook {
     readonly title: string;
@@ -20,6 +23,8 @@ interface EditorAppPanelLook {
 class EditorAppDockPanels implements UiDockPanelSource {
     public readonly contents = new Map<string, Entity>();
     public readonly looks = new Map<string, EditorAppPanelLook>();
+    private _floatingLayout: DockLayout | undefined = undefined;
+    private _floating: ReadonlySet<string> = NO_PANELS;
 
     public constructor(private readonly _world: World) {
     }
@@ -29,8 +34,8 @@ class EditorAppDockPanels implements UiDockPanelSource {
         return entityManager.exists(dock) && entityManager.hasComponent(dock, EditorAppDock);
     }
 
-    public contentOf(_dock: Entity, panel: string): Entity {
-        return this.contents.get(panel) ?? NULL_ENTITY;
+    public contentOf(dock: Entity, panel: string): Entity {
+        return this.floatingIn(dock).has(panel) ? NULL_ENTITY : this.contents.get(panel) ?? NULL_ENTITY;
     }
 
     public titleOf(_dock: Entity, panel: string): string {
@@ -39,6 +44,15 @@ class EditorAppDockPanels implements UiDockPanelSource {
 
     public minimumOf(_dock: Entity, panel: string): DockSize | undefined {
         return this.looks.get(panel)?.minimum;
+    }
+
+    private floatingIn(dock: Entity): ReadonlySet<string> {
+        const layout = untrackedComponentOf<UiDock>(this._world, dock, ComponentType.of(UiDock))?.layout;
+        if (layout !== this._floatingLayout) {
+            this._floatingLayout = layout;
+            this._floating = layout === undefined ? NO_PANELS : floatingDockPanels(layout);
+        }
+        return this._floating;
     }
 }
 

@@ -3,7 +3,8 @@ import {PROJECT_ITEM_BADGES} from "../../model/projectListing";
 import type {EditorAppLook} from "./editorAppLook";
 import {EDITOR_CSS_COLORS as css, EDITOR_CSS_RULE_COLORS, NATIVE_DARK_INPUT_COLORS} from "./editorCssColors";
 import {WINDOW_BASE_UI_SCALE} from "./editorCssFont";
-import {WINDOW_SHAPES} from "./editorCssShapes";
+import {EDITOR_CSS_PX, WINDOW_SHAPES} from "./editorCssShapes";
+import {cssPxAcross} from "./editorCssLengths";
 import {WINDOW_SPACING as spacing} from "./editorCssSpacing";
 import {hierarchyCaptionText} from "./hierarchyCountText";
 import {WINDOW_CONSOLE_FILTERS} from "./windowConsoleLook";
@@ -59,7 +60,7 @@ export const WINDOW_APP_LOOK: EditorAppLook = {
         selectionBackground: css.selectionStrong,
         caretColor: css.text,
     },
-    glyphs: {moveUp: "↑", moveDown: "↓", removeItem: "✕", componentMenu: "⋮", pickEntity: "◎"},
+    glyphs: {moveUp: "↑", moveDown: "↓", removeItem: "✕", componentMenu: "⋮", pickEntity: "◎", resizeGrip: "◢"},
     chevronColorOrNone: css.text,
     projectItem: {
         badgeWidth: spacing.projectItemIconWidth,
@@ -148,5 +149,6 @@ export const WINDOW_APP_LOOK: EditorAppLook = {
     consoleDividerOrNone: EDITOR_CSS_RULE_COLORS.consoleEntryBorder,
     folderBadgeOrNone: {text: PROJECT_ITEM_BADGES.folder, foreground: BADGE_FOREGROUND, background: BADGE_BACKGROUNDS.folder},
     startSceneSuffix: NO_START_SUFFIX,
+    floatingPanelStep: cssPxAcross(EDITOR_CSS_PX.hairline),
     hierarchyCountText: hierarchyCaptionText,
 };
