@@ -1,4 +1,5 @@
 import type {PointerPosition} from "../../engine/input/inputEvent";
+import type {UiScreenRect} from "../../engine/ui/node/uiHost";
 import type {ProjectScreenUnit, ProjectWorldSurface} from "./projectWorldFrames";
 
 export interface ScreenBox {
@@ -49,4 +50,15 @@ export function viewContainsPointer(area: ProjectViewArea, x: number, y: number)
 
 export function projectPointerPosition(area: ProjectViewArea, x: number, y: number): PointerPosition {
     return {x: along(x - area.left, area.width, area.columns), y: along(y - area.top, area.height, area.rows)};
+}
+
+export function appScreenRectOf(area: ProjectViewArea, projectRect: UiScreenRect): UiScreenRect | undefined {
+    if (area.columns <= NO_SCREEN_UNITS || area.rows <= NO_SCREEN_UNITS) return undefined;
+    const unitWidth = area.width / area.columns, unitHeight = area.height / area.rows;
+    return {
+        x: area.left + projectRect.x * unitWidth,
+        y: area.top + projectRect.y * unitHeight,
+        width: projectRect.width * unitWidth,
+        height: projectRect.height * unitHeight,
+    };
 }
