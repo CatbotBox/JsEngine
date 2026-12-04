@@ -10014,7 +10014,7 @@ demo/audio web gpu worker: 312 modules, 370434 bytes minified
   src/hosts/web/worldWorker.ts
   src/hosts/web/worldWorkerPlatform.ts
   src/hosts/web/worldWorkerProtocol.ts
-src/editor/app terminal cells main: 1059 modules, 1214823 bytes minified
+src/editor/app terminal cells main: 1060 modules, 1216341 bytes minified
   src/backends/cells/2d/spriteCellPassSettings.ts
   src/backends/cells/2d/spriteCellRasterizer.ts
   src/backends/cells/caretGlyphColor.ts
@@ -10411,6 +10411,7 @@ src/editor/app terminal cells main: 1059 modules, 1214823 bytes minified
   src/editor/model/settingsResources.ts
   src/editor/model/shortcutRows.ts
   src/editor/model/snapSteps.ts
+  src/editor/model/snapshotEntityPairing.ts
   src/editor/model/sourceMaps.ts
   src/editor/model/stackMapper.ts
   src/editor/model/startSceneCommand.ts
@@ -11115,7 +11116,7 @@ src/editor/app web cells page: 34 modules, 38999 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-src/editor/app web cells worker: 1049 modules, 1199990 bytes minified
+src/editor/app web cells worker: 1050 modules, 1201509 bytes minified
   src/backends/cells/2d/spriteCellPassSettings.ts
   src/backends/cells/2d/spriteCellRasterizer.ts
   src/backends/cells/caretGlyphColor.ts
@@ -11513,6 +11514,7 @@ src/editor/app web cells worker: 1049 modules, 1199990 bytes minified
   src/editor/model/settingsResources.ts
   src/editor/model/shortcutRows.ts
   src/editor/model/snapSteps.ts
+  src/editor/model/snapshotEntityPairing.ts
   src/editor/model/sourceMaps.ts
   src/editor/model/stackMapper.ts
   src/editor/model/startSceneCommand.ts
@@ -12201,7 +12203,7 @@ src/editor/app web pixels page: 35 modules, 31469 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-src/editor/app web pixels worker: 1054 modules, 1201504 bytes minified
+src/editor/app web pixels worker: 1055 modules, 1203023 bytes minified
   src/backends/cells/cellFrame.ts
   src/backends/pixels/2d/spritePixelPassSettings.ts
   src/backends/pixels/2d/spritePixelRasterizer.ts
@@ -12603,6 +12605,7 @@ src/editor/app web pixels worker: 1054 modules, 1201504 bytes minified
   src/editor/model/settingsResources.ts
   src/editor/model/shortcutRows.ts
   src/editor/model/snapSteps.ts
+  src/editor/model/snapshotEntityPairing.ts
   src/editor/model/sourceMaps.ts
   src/editor/model/stackMapper.ts
   src/editor/model/startSceneCommand.ts
@@ -13291,7 +13294,7 @@ src/editor/app web gpu page: 34 modules, 30986 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-src/editor/app web gpu worker: 1088 modules, 1257943 bytes minified
+src/editor/app web gpu worker: 1089 modules, 1259463 bytes minified
   src/backends/cells/cellFrame.ts
   src/backends/gpu/gpuBackend.ts
   src/backends/gpu/gpuCamera.ts
@@ -13723,6 +13726,7 @@ src/editor/app web gpu worker: 1088 modules, 1257943 bytes minified
   src/editor/model/settingsResources.ts
   src/editor/model/shortcutRows.ts
   src/editor/model/snapSteps.ts
+  src/editor/model/snapshotEntityPairing.ts
   src/editor/model/sourceMaps.ts
   src/editor/model/stackMapper.ts
   src/editor/model/startSceneCommand.ts
