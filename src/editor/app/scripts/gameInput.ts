@@ -3,9 +3,11 @@ import type {Entity, SystemCtor} from "@jsengine/engine/core";
 import {Input} from "@jsengine/engine/input";
 import {RenderingSystemGroup} from "@jsengine/engine/rendering";
 import {TranslationSystemGroup} from "@jsengine/engine/translation";
-import {POINTER_FOCUS, UiFocus, UiKeyHandlers, UiRect, UiTreeIndex, UiWorldView} from "@jsengine/engine/ui";
+import {POINTER_FOCUS, UiClipboard, UiFocus, UiHost, UiKeyHandlers, UiRect, UiTreeIndex, UiWorldView} from "@jsengine/engine/ui";
 import type {EditorMode} from "../../editorProtocol";
 import type {ProjectViewArea} from "../../model/projectViewPointer";
+import {withClipboardCommands} from "../../model/projectWorldClipboard";
+import {ProjectWorldHostRelay} from "../../model/projectWorldHostRelay";
 import {EditorAppGameView} from "./components";
 import {EditorAppProject} from "./editorAppProject";
 import {laidOutGameViewArea} from "./gameViewArea";
@@ -17,6 +19,7 @@ const PLAY_MODE: EditorMode = "play";
 
 export class EditorAppGameInputSystem extends System {
     private readonly _views = this.createEntityQuery([EditorAppGameView, UiWorldView, UiRect]);
+    private readonly _hostRelay = new ProjectWorldHostRelay();
     private _keys!: EditorAppGameViewKeys;
     private _view: Entity = NULL_ENTITY;
     private _area: ProjectViewArea | undefined;
@@ -37,7 +40,12 @@ export class EditorAppGameInputSystem extends System {
     }
 
     protected override onDestroy(): void {
-        this.world.resources.tryGet(UiKeyHandlers)?.remove(this._keys);
+        const resources = this.world.resources;
+        resources.tryGet(UiKeyHandlers)?.remove(this._keys);
+        const host = resources.tryGet(UiHost);
+        if (host === undefined) return;
+        const restored = this._hostRelay.restoredHost(host);
+        if (restored !== host) resources.insert(restored);
     }
 
     onUpdate(): void {
@@ -56,7 +64,20 @@ export class EditorAppGameInputSystem extends System {
         this.focusViewOnPlay(project.play.mode, focus);
         const focused = this._view !== NULL_ENTITY && focus.focused === this._view;
         const forwarded = project.gameInput.forward({focused, areaOrNone: this._area, events: resources.getOrCreate(Input).events});
-        project.session?.sendInput(forwarded);
+        const textInputOrNone = project.session?.textInput;
+        const host = this.relayedHost();
+        this._hostRelay.relay({focused, areaOrNone: this._area, textInputOrNone});
+        const clipboard = resources.getOrCreate(UiClipboard);
+        project.session?.sendInput(withClipboardCommands({forwarded, textInputOrNone, hostOrNone: host?.clipboard, clipboard}));
+    }
+
+    private relayedHost(): UiHost | undefined {
+        const resources = this.world.resources;
+        const host = resources.tryGet(UiHost);
+        if (host === undefined) return undefined;
+        const relayed = this._hostRelay.relayedHost(host);
+        if (relayed !== host) resources.insert(relayed);
+        return relayed;
     }
 
     private focusViewOnPlay(mode: EditorMode, focus: UiFocus): void {
