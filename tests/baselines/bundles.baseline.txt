@@ -10014,7 +10014,7 @@ demo/audio web gpu worker: 312 modules, 370434 bytes minified
   src/hosts/web/worldWorker.ts
   src/hosts/web/worldWorkerPlatform.ts
   src/hosts/web/worldWorkerProtocol.ts
-src/editor/app terminal cells main: 1076 modules, 1242018 bytes minified
+src/editor/app terminal cells main: 1083 modules, 1254137 bytes minified
   src/backends/cells/2d/spriteCellPassSettings.ts
   src/backends/cells/2d/spriteCellRasterizer.ts
   src/backends/cells/caretGlyphColor.ts
@@ -10054,6 +10054,8 @@ src/editor/app terminal cells main: 1076 modules, 1242018 bytes minified
   src/editor/app/scripts/choiceDrawers.ts
   src/editor/app/scripts/choicePrompt.ts
   src/editor/app/scripts/choicePromptModal.ts
+  src/editor/app/scripts/clientGameInput.ts
+  src/editor/app/scripts/clientGameViews.ts
   src/editor/app/scripts/clipDrawer.ts
   src/editor/app/scripts/colorDrawer.ts
   src/editor/app/scripts/commandKeys.ts
@@ -10328,7 +10330,10 @@ src/editor/app terminal cells main: 1076 modules, 1242018 bytes minified
   src/editor/model/memoryEditorStorage.ts
   src/editor/model/multiSelection.ts
   src/editor/model/networkPlayDraft.ts
+  src/editor/model/networkPlaySessions.ts
+  src/editor/model/networkPlayWorlds.ts
   src/editor/model/networkSessionLines.ts
+  src/editor/model/networkSessionProtocol.ts
   src/editor/model/networkSessionsWatch.ts
   src/editor/model/numberFieldFlags.ts
   src/editor/model/playCommands.ts
@@ -10337,6 +10342,7 @@ src/editor/app terminal cells main: 1076 modules, 1242018 bytes minified
   src/editor/model/prefabInstancePaths.ts
   src/editor/model/prefabOverrideMarks.ts
   src/editor/model/preferencesTexts.ts
+  src/editor/model/projectClientViews.ts
   src/editor/model/projectClosing.ts
   src/editor/model/projectCreations.ts
   src/editor/model/projectDrops.ts
@@ -10349,6 +10355,7 @@ src/editor/app terminal cells main: 1076 modules, 1242018 bytes minified
   src/editor/model/projectListing.ts
   src/editor/model/projectManifestEdits.ts
   src/editor/model/projectMenus.ts
+  src/editor/model/projectNetworkPlay.ts
   src/editor/model/projectOpening.ts
   src/editor/model/projectPanel.ts
   src/editor/model/projectPanelState.ts
@@ -11132,7 +11139,7 @@ src/editor/app web cells page: 34 modules, 38999 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-src/editor/app web cells worker: 1066 modules, 1227183 bytes minified
+src/editor/app web cells worker: 1073 modules, 1239282 bytes minified
   src/backends/cells/2d/spriteCellPassSettings.ts
   src/backends/cells/2d/spriteCellRasterizer.ts
   src/backends/cells/caretGlyphColor.ts
@@ -11173,6 +11180,8 @@ src/editor/app web cells worker: 1066 modules, 1227183 bytes minified
   src/editor/app/scripts/choiceDrawers.ts
   src/editor/app/scripts/choicePrompt.ts
   src/editor/app/scripts/choicePromptModal.ts
+  src/editor/app/scripts/clientGameInput.ts
+  src/editor/app/scripts/clientGameViews.ts
   src/editor/app/scripts/clipDrawer.ts
   src/editor/app/scripts/colorDrawer.ts
   src/editor/app/scripts/commandKeys.ts
@@ -11447,7 +11456,10 @@ src/editor/app web cells worker: 1066 modules, 1227183 bytes minified
   src/editor/model/memoryEditorStorage.ts
   src/editor/model/multiSelection.ts
   src/editor/model/networkPlayDraft.ts
+  src/editor/model/networkPlaySessions.ts
+  src/editor/model/networkPlayWorlds.ts
   src/editor/model/networkSessionLines.ts
+  src/editor/model/networkSessionProtocol.ts
   src/editor/model/networkSessionsWatch.ts
   src/editor/model/numberFieldFlags.ts
   src/editor/model/playCommands.ts
@@ -11456,6 +11468,7 @@ src/editor/app web cells worker: 1066 modules, 1227183 bytes minified
   src/editor/model/prefabInstancePaths.ts
   src/editor/model/prefabOverrideMarks.ts
   src/editor/model/preferencesTexts.ts
+  src/editor/model/projectClientViews.ts
   src/editor/model/projectClosing.ts
   src/editor/model/projectCreations.ts
   src/editor/model/projectDrops.ts
@@ -11468,6 +11481,7 @@ src/editor/app web cells worker: 1066 modules, 1227183 bytes minified
   src/editor/model/projectListing.ts
   src/editor/model/projectManifestEdits.ts
   src/editor/model/projectMenus.ts
+  src/editor/model/projectNetworkPlay.ts
   src/editor/model/projectOpening.ts
   src/editor/model/projectPanel.ts
   src/editor/model/projectPanelState.ts
@@ -12235,7 +12249,7 @@ src/editor/app web pixels page: 35 modules, 31469 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-src/editor/app web pixels worker: 1071 modules, 1228699 bytes minified
+src/editor/app web pixels worker: 1078 modules, 1240763 bytes minified
   src/backends/cells/cellFrame.ts
   src/backends/pixels/2d/spritePixelPassSettings.ts
   src/backends/pixels/2d/spritePixelRasterizer.ts
@@ -12280,6 +12294,8 @@ src/editor/app web pixels worker: 1071 modules, 1228699 bytes minified
   src/editor/app/scripts/choiceDrawers.ts
   src/editor/app/scripts/choicePrompt.ts
   src/editor/app/scripts/choicePromptModal.ts
+  src/editor/app/scripts/clientGameInput.ts
+  src/editor/app/scripts/clientGameViews.ts
   src/editor/app/scripts/clipDrawer.ts
   src/editor/app/scripts/colorDrawer.ts
   src/editor/app/scripts/commandKeys.ts
@@ -12554,7 +12570,10 @@ src/editor/app web pixels worker: 1071 modules, 1228699 bytes minified
   src/editor/model/memoryEditorStorage.ts
   src/editor/model/multiSelection.ts
   src/editor/model/networkPlayDraft.ts
+  src/editor/model/networkPlaySessions.ts
+  src/editor/model/networkPlayWorlds.ts
   src/editor/model/networkSessionLines.ts
+  src/editor/model/networkSessionProtocol.ts
   src/editor/model/networkSessionsWatch.ts
   src/editor/model/numberFieldFlags.ts
   src/editor/model/playCommands.ts
@@ -12563,6 +12582,7 @@ src/editor/app web pixels worker: 1071 modules, 1228699 bytes minified
   src/editor/model/prefabInstancePaths.ts
   src/editor/model/prefabOverrideMarks.ts
   src/editor/model/preferencesTexts.ts
+  src/editor/model/projectClientViews.ts
   src/editor/model/projectClosing.ts
   src/editor/model/projectCreations.ts
   src/editor/model/projectDrops.ts
@@ -12575,6 +12595,7 @@ src/editor/app web pixels worker: 1071 modules, 1228699 bytes minified
   src/editor/model/projectListing.ts
   src/editor/model/projectManifestEdits.ts
   src/editor/model/projectMenus.ts
+  src/editor/model/projectNetworkPlay.ts
   src/editor/model/projectOpening.ts
   src/editor/model/projectPanel.ts
   src/editor/model/projectPanelState.ts
@@ -13342,7 +13363,7 @@ src/editor/app web gpu page: 34 modules, 30986 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-src/editor/app web gpu worker: 1105 modules, 1285136 bytes minified
+src/editor/app web gpu worker: 1112 modules, 1297195 bytes minified
   src/backends/cells/cellFrame.ts
   src/backends/gpu/gpuBackend.ts
   src/backends/gpu/gpuCamera.ts
@@ -13417,6 +13438,8 @@ src/editor/app web gpu worker: 1105 modules, 1285136 bytes minified
   src/editor/app/scripts/choiceDrawers.ts
   src/editor/app/scripts/choicePrompt.ts
   src/editor/app/scripts/choicePromptModal.ts
+  src/editor/app/scripts/clientGameInput.ts
+  src/editor/app/scripts/clientGameViews.ts
   src/editor/app/scripts/clipDrawer.ts
   src/editor/app/scripts/colorDrawer.ts
   src/editor/app/scripts/commandKeys.ts
@@ -13691,7 +13714,10 @@ src/editor/app web gpu worker: 1105 modules, 1285136 bytes minified
   src/editor/model/memoryEditorStorage.ts
   src/editor/model/multiSelection.ts
   src/editor/model/networkPlayDraft.ts
+  src/editor/model/networkPlaySessions.ts
+  src/editor/model/networkPlayWorlds.ts
   src/editor/model/networkSessionLines.ts
+  src/editor/model/networkSessionProtocol.ts
   src/editor/model/networkSessionsWatch.ts
   src/editor/model/numberFieldFlags.ts
   src/editor/model/playCommands.ts
@@ -13700,6 +13726,7 @@ src/editor/app web gpu worker: 1105 modules, 1285136 bytes minified
   src/editor/model/prefabInstancePaths.ts
   src/editor/model/prefabOverrideMarks.ts
   src/editor/model/preferencesTexts.ts
+  src/editor/model/projectClientViews.ts
   src/editor/model/projectClosing.ts
   src/editor/model/projectCreations.ts
   src/editor/model/projectDrops.ts
@@ -13712,6 +13739,7 @@ src/editor/app web gpu worker: 1105 modules, 1285136 bytes minified
   src/editor/model/projectListing.ts
   src/editor/model/projectManifestEdits.ts
   src/editor/model/projectMenus.ts
+  src/editor/model/projectNetworkPlay.ts
   src/editor/model/projectOpening.ts
   src/editor/model/projectPanel.ts
   src/editor/model/projectPanelState.ts
