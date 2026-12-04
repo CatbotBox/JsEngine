@@ -10,10 +10,13 @@ function evenlyCentred(areaExtent: number, extent: number): number {
     return Math.max(NO_EXTENT, extent - (areaExtent - extent) % EVEN_DIVISOR);
 }
 
-export function centredAspectRectInUnits(areaWidth: number, areaHeight: number, widthToHeight: number, unitHeightPerWidth: number): FittedRect {
+export function fittedAspectRectInUnits(areaWidth: number, areaHeight: number, widthToHeight: number, unitHeightPerWidth: number): FittedRect {
+    return fittedAspectRect(areaWidth, areaHeight, widthToHeight * unitHeightPerWidth);
+}
+
+export function evenlyCentredInWholeUnits(areaWidth: number, areaHeight: number, rect: FittedRect): FittedRect {
     const wholeWidth = Math.floor(areaWidth), wholeHeight = Math.floor(areaHeight);
-    const fitted = fittedAspectRect(wholeWidth, wholeHeight, widthToHeight * unitHeightPerWidth);
-    const width = evenlyCentred(wholeWidth, fitted.width), height = evenlyCentred(wholeHeight, fitted.height);
+    const width = evenlyCentred(wholeWidth, Math.min(rect.width, wholeWidth)), height = evenlyCentred(wholeHeight, Math.min(rect.height, wholeHeight));
     return {left: (wholeWidth - width) / EVEN_DIVISOR, top: (wholeHeight - height) / EVEN_DIVISOR, width, height};
 }
 
