@@ -64,6 +64,7 @@ import type {
     LoadSceneResult,
     ReloadDataAssetResult,
     ReloadPrefabResult,
+    RenumberSubtreeResult,
     SaveSceneResult,
     SetActiveSceneResult,
     SetFieldResult,
@@ -71,6 +72,8 @@ import type {
     TweenPreviewState,
     UnloadSceneResult,
     UnlistedResources,
+    UpdatePrefabInstancesRequest,
+    UpdatePrefabInstancesResult,
 } from "../editorProtocol";
 import {editorNetworkStatsOf} from "./editorNetworkServer";
 import type {EditorNetworkServerHost} from "./editorNetworkServer";
@@ -154,6 +157,11 @@ const NOT_PREVIEWING: TweenPreviewState = {previewing: false};
 const NOT_LISTENING = false;
 const HOST_WHILE_EDITING_TEXT = "Cannot host a network session while editing; it runs during play";
 const RESET_UNLISTED_RESOURCES: UnlistedResources = "reset";
+const UNNUMBERED_RANK = 0;
+
+function adoptedCount(entities: readonly Entity[], recordIds: readonly number[]): number {
+    return Math.min(entities.length, recordIds.length);
+}
 
 export function editorSceneManager(world: World, registry: ComponentSchemaRegistry, preload?: ScenePreload): SceneManager {
     return new SceneManager(world, registry, {preload, unknownComponentTypes: SKIPPED_UNKNOWN_TYPES, schemaChanges: REPORTED_SCHEMA_CHANGES});
@@ -438,10 +446,12 @@ export class EditorWorldService {
                 const sceneBefore = this.membership.rootSceneOf(request.entity);
                 return this.edit([previous, request.parent ?? undefined, request.entity], () => {
                     setParent(world, request.entity, request.parent, request.siblingIndex);
-                    if (request.parent === null) this.membership.placeRoot(request.entity, sceneBefore);
+                    if (request.parent === null) this.membership.placeRoot(request.entity, request.scene ?? sceneBefore);
                     return this.details(request.entity);
                 });
             }
+            case "renumberSubtree":
+                return this.renumberSubtree(request.entity, request.recordIds);
             case "duplicateEntities": {
                 const parents = request.entities.map(entity => parentOf(world, requireSceneEntity(world, entity)));
                 return this.edit(parents, () => ({roots: duplicateEntities(world, registry, this.assets, request.entities)}), result => result.roots);
@@ -463,20 +473,19 @@ export class EditorWorldService {
                 return systemDetails(world, registry, this.queryAccess, this.gate, request.name);
             case "revertPrefabInstance": {
                 const scenes = this.scenesOf([request.entity]);
+                if (request.documentText !== undefined) await this.rememberPrefabOf(request.entity, request.documentText);
                 const reverted = this.prefabs.revert(request.entity, request.paths);
+                if (request.recordIds !== undefined) this.adoptCreated(reverted.created, request.recordIds);
                 this.markScenesEdited(scenes);
-                return reverted;
+                return reverted.overrides;
             }
             case "applyPrefabInstance": {
                 const applied = {documentText: documentText(this.prefabs.apply(request.entity))};
                 this.markScenesEdited(this.scenesOf([request.entity]));
                 return applied;
             }
-            case "updatePrefabInstances": {
-                const document = parseSceneDocument(request.documentText);
-                await this.preloadDocument(document);
-                return {updated: this.prefabs.update(request.sourcePath, document)};
-            }
+            case "updatePrefabInstances":
+                return await this.updatePrefabInstances(request);
             case "pickEntities":
                 return {entities: this.views.pick(request.x, request.y, request.view)};
             case "setEditorCamera":
@@ -672,6 +681,51 @@ export class EditorWorldService {
         if (!this.recordsSceneEdits()) return;
         this.sceneResources.hold(typeName);
         this.markScenesEdited([this.membership.activeSceneId()]);
+    }
+
+    private adoptCreated(created: readonly Entity[], recordIds: readonly number[]): void {
+        const count = adoptedCount(created, recordIds);
+        this.recordIds.adopt(created.slice(0, count), recordIds.slice(0, count));
+        this.assignMissingRecordIds();
+    }
+
+    private async rememberPrefabOf(entity: Entity, documentText: string): Promise<void> {
+        const document = parseSceneDocument(documentText);
+        await this.preloadDocument(document);
+        this.prefabs.rememberIfUnknown(this.prefabs.overridesOf(entity).sourcePath, document);
+    }
+
+    private async updatePrefabInstances(request: UpdatePrefabInstancesRequest): Promise<UpdatePrefabInstancesResult> {
+        const document = parseSceneDocument(request.documentText);
+        await this.preloadDocument(document);
+        const scopes = request.scenes;
+        if (scopes === undefined) return {updated: this.prefabs.update(request.sourcePath, document).updated};
+        this.assignMissingRecordIds();
+        const sceneOf = this.membership.sceneLookup();
+        const recordIdsByScene = new Map(scopes.map(scope => [scope.sceneId, scope.recordIds]));
+        const rankOf = (root: Entity) => this.recordIds.recordIdOf(root) ?? UNNUMBERED_RANK;
+        const roots = this.prefabs.instancesOf(request.sourcePath).filter(root => recordIdsByScene.has(sceneOf(root))).sort((a, b) => rankOf(a) - rankOf(b));
+        const synced = this.prefabs.update(request.sourcePath, document, roots);
+        const createdByScene = new Map<number, Entity[]>();
+        for (const root of roots) {
+            const sceneId = sceneOf(root);
+            let created = createdByScene.get(sceneId);
+            if (created === undefined) createdByScene.set(sceneId, created = []);
+            created.push(...synced.created.get(root) ?? NO_ENTITIES);
+        }
+        for (const [sceneId, created] of createdByScene) this.adoptCreated(created, recordIdsByScene.get(sceneId) ?? []);
+        return {updated: synced.updated};
+    }
+
+    private renumberSubtree(entity: Entity, recordIds: readonly number[]): RenumberSubtreeResult {
+        this.requireEditing("renumber entities");
+        const saved = serializeEntities(this.world, this.registry, [requireSceneEntity(this.world, entity)]);
+        if (saved.entities.length !== recordIds.length) throw new Error(`renumberSubtree: ${recordIds.length} record ids were given for a subtree of ${saved.entities.length} entities`);
+        const scenes = this.scenesOf([entity]);
+        this.recordIds.adopt(saved.entities, recordIds);
+        this.assignMissingRecordIds();
+        this.markScenesEdited(scenes);
+        return {recordIds: this.recordIds.recordIdsOf(saved.entities)};
     }
 
     private async instantiateEntities(request: InstantiateEntitiesRequest): Promise<InstantiateEntitiesResult> {

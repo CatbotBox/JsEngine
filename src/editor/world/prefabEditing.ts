@@ -68,6 +68,16 @@ interface PrefabSync {
     readonly created: Set<Entity>;
 }
 
+export interface RevertedPrefabInstance {
+    readonly overrides: PrefabOverridesResult;
+    readonly created: readonly Entity[];
+}
+
+export interface UpdatedPrefabInstances {
+    readonly updated: Entity[];
+    readonly created: ReadonlyMap<Entity, readonly Entity[]>;
+}
+
 function ignore(): void {
 }
 
@@ -98,6 +108,7 @@ function orderedLiveChildren(world: World, parent: Entity): Entity[] {
 
 export class PrefabLibrary {
     private readonly documents = new Map<string, SceneDocument>();
+    private readonly unsyncedDocuments = new Map<Entity, SceneDocument>();
 
     public constructor(private readonly world: World, private readonly registry: ComponentSchemaRegistry, private readonly assets: SceneAssetLoader) {
     }
@@ -110,6 +121,10 @@ export class PrefabLibrary {
         const normalized = this.normalize(document);
         this.documents.set(sourcePath, normalized);
         return normalized;
+    }
+
+    public rememberIfUnknown(sourcePath: string, document: SceneDocument): void {
+        if (!this.documents.has(sourcePath)) this.remember(sourcePath, document);
     }
 
     public instantiate(document: SceneDocument, sourcePath: string, parent: Entity | null, siblingIndex: number | undefined): InstantiatedDocument {
@@ -156,7 +171,7 @@ export class PrefabLibrary {
     public refresh(root: Entity): void {
         const instance = this.world.entityManager.getComponent<PrefabInstance>(root, PrefabInstance);
         if (instance === undefined) return;
-        const prefab = this.documents.get(instance.sourcePath);
+        const prefab = this.unsyncedDocuments.get(root) ?? this.documents.get(instance.sourcePath);
         if (prefab === undefined) return;
         const overrides = diffPrefabOverrides(prefab, serializeEntities(this.world, this.registry, [root]).document, this.registry);
         const unchanged = overrides.length === instance.overrides.length && overrides.every((path, index) => path === instance.overrides[index]);
@@ -168,14 +183,14 @@ export class PrefabLibrary {
         return {sourcePath: instance.sourcePath, overrides: [...instance.overrides]};
     }
 
-    public revert(entity: Entity, paths: readonly string[] | undefined): PrefabOverridesResult {
+    public revert(entity: Entity, paths: readonly string[] | undefined): RevertedPrefabInstance {
         const instance = this.requireInstance(entity);
-        const prefab = this.requireDocument(instance.sourcePath);
+        const prefab = this.unsyncedDocuments.get(entity) ?? this.requireDocument(instance.sourcePath);
         this.refresh(entity);
         const reverted = new Set(paths ?? instance.overrides);
-        this.sync(entity, prefab, new Set(instance.overrides.filter(path => !reverted.has(path))));
+        const created = this.sync(entity, prefab, new Set(instance.overrides.filter(path => !reverted.has(path))));
         this.refresh(entity);
-        return this.overridesOf(entity);
+        return {overrides: this.overridesOf(entity), created};
     }
 
     public apply(entity: Entity): SceneDocument {
@@ -197,18 +212,25 @@ export class PrefabLibrary {
         return {format: document.format, version: document.version, entities};
     }
 
-    public update(sourcePath: string, document: SceneDocument): Entity[] {
+    public update(sourcePath: string, document: SceneDocument, scopedRootsOrAll?: readonly Entity[]): UpdatedPrefabInstances {
         requireSingleRoot(document);
-        const hadPrevious = this.documents.has(sourcePath);
-        const roots = this.instancesOf(sourcePath);
-        if (hadPrevious) for (const root of roots) this.refresh(root);
+        for (const root of [...this.unsyncedDocuments.keys()]) if (!this.world.entityManager.exists(root)) this.unsyncedDocuments.delete(root);
+        const previous = this.documents.get(sourcePath);
+        const all = this.instancesOf(sourcePath);
+        const roots = scopedRootsOrAll ?? all;
+        if (previous !== undefined) for (const root of all) this.refresh(root);
         const normalized = this.remember(sourcePath, document);
+        if (previous !== undefined) {
+            const scoped = new Set(roots);
+            for (const root of all) if (!scoped.has(root) && !this.unsyncedDocuments.has(root)) this.unsyncedDocuments.set(root, previous);
+        }
+        const created = new Map<Entity, readonly Entity[]>();
         for (const root of roots) {
             const instance = this.requireInstance(root);
-            this.sync(root, normalized, new Set(instance.overrides));
+            created.set(root, this.sync(root, normalized, new Set(instance.overrides)));
             this.refresh(root);
         }
-        return roots;
+        return {updated: [...roots], created};
     }
 
     public instancesOf(sourcePath: string): Entity[] {
@@ -260,13 +282,15 @@ export class PrefabLibrary {
         }
     }
 
-    private sync(root: Entity, prefab: SceneDocument, kept: ReadonlySet<string>): void {
+    private sync(root: Entity, prefab: SceneDocument, kept: ReadonlySet<string>): Entity[] {
+        this.unsyncedDocuments.delete(root);
         const tree = documentTree(prefab);
         const state: PrefabSync = {prefab, tree, paths: entityPathsOf(prefab, tree), kept, matched: new Map(), created: new Set()};
         this.syncStructure(state, tree.roots[0], root, ROOT_ENTITY_PATH);
         for (const [prefabIndex, entity] of state.matched) {
             if (!state.created.has(entity)) this.syncEntity(state, prefabIndex, entity);
         }
+        return [...state.created];
     }
 
     private syncStructure(state: PrefabSync, prefabIndex: number, entity: Entity, path: string): void {
