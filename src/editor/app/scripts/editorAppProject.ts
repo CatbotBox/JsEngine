@@ -9,7 +9,7 @@ import {errorText} from "../../model/errorText";
 import {MemoryEditorStorage} from "../../model/memoryEditorStorage";
 import type {ProjectPanel} from "../../model/projectPanel";
 import {ProjectPlay} from "../../model/projectPlay";
-import type {ProjectOpener} from "../../model/projectStart";
+import type {ProjectOpener, ProjectStart} from "../../model/projectStart";
 import {PROJECT_WORLD_NOT_RUNNING} from "../../model/projectPlayWorld";
 import type {ProjectPlayWorld, ProjectWorldChange} from "../../model/projectPlayWorld";
 import {ProjectWorldConsole} from "../../model/projectWorldConsole";
@@ -23,6 +23,7 @@ import {EditorAppNotices} from "./editorAppNotices";
 import {EditorAppPrompts} from "./editorAppPrompts";
 import {EditorAppUi} from "./editorAppUi";
 import {CommandPaletteChoices} from "./paletteChoices";
+import {closeEditorAppProject, closeProjectProblemOf} from "./projectClosing";
 import {failingProjectOpener} from "./projectSessionOpening";
 import {EditorAppSceneViews} from "./sceneViews";
 import {NO_PROJECT_WORLD_HOST_STATUS} from "./projectStatus";
@@ -55,6 +56,8 @@ export class EditorAppProject extends Resource implements ProjectPlayWorld {
         dataAssetsOrNone: () => this.dataAssets,
         play: () => this.play,
         buildUnavailableReason: () => this.session?.services?.buildUnavailableReason,
+        closeProject: () => void closeEditorAppProject(this),
+        closeProjectProblem: () => closeProjectProblemOf(this),
         sceneViews: this.sceneViews,
     }, this.ui);
     public readonly palette: CommandPaletteChoices = new CommandPaletteChoices(this.commands.registry);
@@ -62,6 +65,7 @@ export class EditorAppProject extends Resource implements ProjectPlayWorld {
     public projectPanel: ProjectPanel | undefined = undefined;
     public dataAssets: DataAssetsPanel | undefined = undefined;
     public stackMapper: StackMapper | undefined = undefined;
+    public start: ProjectStart | undefined = undefined;
 
     public get running(): boolean {
         return this.session?.running === true;
@@ -100,15 +104,25 @@ export class EditorAppProject extends Resource implements ProjectPlayWorld {
         this.notices.follow(this.workspace);
     }
 
-    public dispose(): void {
+    public close(): void {
         this.sceneViews.dispose();
         this.session?.dispose();
         this.session = undefined;
+        this.stackMapper = undefined;
         this.projectPanel?.dispose();
         this.projectPanel = undefined;
         this.dataAssets?.dispose();
         this.dataAssets = undefined;
         this.notices.follow(NO_WORKSPACE);
+        this.workspaceHost.close();
+        this.play.worldChanged("stopped");
+        this.gameInput.worldChanged();
+        this.console.log.clear();
+        this.start?.close();
+    }
+
+    public dispose(): void {
+        this.close();
         this.workspaceHost.dispose();
     }
 }

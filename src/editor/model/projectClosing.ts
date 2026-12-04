@@ -21,6 +21,7 @@ export async function confirmClosingProject(prompts: EditorPrompts, documents: U
     if (!documents.dirty) return true;
     const choice = await prompts.askForChoice<CloseChoice>({title: CLOSE_PROJECT_PROMPT_TITLE, message: UNSAVED_CHANGES_PROMPT, choices: CLOSE_CHOICES});
     if (choice === undefined) return false;
-    if (choice === "save") await documents.save();
-    return true;
+    if (choice === "discard") return true;
+    await documents.save();
+    return !documents.dirty;
 }

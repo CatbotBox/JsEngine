@@ -2,6 +2,7 @@ import {afterEach, beforeEach, describe, expect, MemoryPlatform, test} from "@js
 import {Key} from "@jsengine/engine/input";
 import {LaunchParameters} from "@jsengine/engine/project";
 import {UiText} from "@jsengine/engine/ui";
+import {NO_PROJECT_OPEN_REASON} from "../../model/projectClosing";
 import type {ProjectOpener, ProjectOpening} from "../../model/projectStart";
 import {editorKeyValueStorage, readRecentProjects, rememberRecentProject} from "../../model/recentProjects";
 import {DialogTestWorld} from "./dialogTestWorld";
@@ -61,6 +62,23 @@ describe("EditorAppStartScreenSystem (the editor app without --project)", () => 
         opener.answer({kind: "opened", path: "/repo/demo/2d", name: "2D"});
         await app.settle();
         expect([app.modalCount, readRecentProjects(storage).map(project => project.name)]).toEqual([0, ["2D", "3D"]]);
+    });
+
+    test("Close Project tears the open project down and brings the screen back, from which a project opens again", async () => {
+        start("?project=demo/2d");
+        await app.settle();
+        opener.answer({kind: "opened", path: "/repo/demo/2d", name: "2D"});
+        const workspace = await app.openWorkspace();
+        const close = app.project.commands.file.closeProject;
+        expect([app.modalCount, close.stateAlone().enabled]).toEqual([0, true]);
+        close.runAlone();
+        await app.settle();
+        expect([app.project.session, app.project.workspace, app.session.running]).toEqual([undefined, undefined, false]);
+        expect([app.modalCount, text("recent0Open"), text("recent0Path"), close.stateAlone().reason]).toEqual([1, "2D", "/repo/demo/2d", NO_PROJECT_OPEN_REASON]);
+        await app.typeAndSubmit(app.named("startScreen.folder"), "demo/3d");
+        opener.answer({kind: "opened", path: "/repo/demo/3d", name: "3D"});
+        const reopened = await app.openWorkspace();
+        expect([opener.asked, app.modalCount, reopened === workspace, app.project.workspace]).toEqual([["demo/2d", "demo/3d"], 0, false, reopened]);
     });
 
     test("a typed folder that is not a project shows why and keeps the screen open", async () => {
