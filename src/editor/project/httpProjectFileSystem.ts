@@ -6,12 +6,15 @@ import {
     PROJECT_OPEN_EXTERNALLY_ROUTE,
     PROJECT_SHOW_IN_FOLDER_ROUTE,
     projectApiError,
+    projectApiFailureOf,
     projectApiUrl,
     projectFileRoute,
 } from "./projectServerApi";
 import type {MakeDirectoryRequest, OpenExternallyRequest, RenameRequest, ShowInFolderRequest} from "./projectServerApi";
 import {responseFailure} from "./httpFetch";
 import type {HttpFetch, HttpRequestInit, HttpResponseLike} from "./httpFetch";
+import {entityTagOf, IF_MATCH_HEADER, isProjectFileConflictBody, ProjectFileConflictError} from "./projectFileVersions";
+import type {ProjectFileVersion} from "./projectFileVersions";
 
 export interface ProjectEventSource {
     on(eventName: string, listener: (data: unknown) => void): () => void;
@@ -29,6 +32,15 @@ const PROJECT_ROOT_PATH = "";
 const JSON_HEADERS: Readonly<Record<string, string>> = {"Content-Type": "application/json"};
 const BINARY_HEADERS: Readonly<Record<string, string>> = {"Content-Type": "application/octet-stream"};
 const NO_STORE: RequestCache = "no-store";
+const HTTP_CONFLICT = 409;
+
+function parsedOrUndefined(text: string): unknown {
+    try {
+        return JSON.parse(text);
+    } catch {
+        return undefined;
+    }
+}
 
 export class HttpProjectFileSystem implements ProjectFileSystem {
     public readonly rootLabel: string;
@@ -59,8 +71,15 @@ export class HttpProjectFileSystem implements ProjectFileSystem {
         return new TextDecoder("utf-8", {ignoreBOM: true}).decode(await this.read(path));
     }
 
-    public async write(path: string, contents: Uint8Array | string): Promise<void> {
-        await this.request(`write ${path}`, this.fileRoute(path), {method: "PUT", body: contents, headers: BINARY_HEADERS});
+    public async write(path: string, contents: Uint8Array | string, expectedVersion?: ProjectFileVersion): Promise<void> {
+        const headers = expectedVersion === undefined ? BINARY_HEADERS : {...BINARY_HEADERS, [IF_MATCH_HEADER]: entityTagOf(expectedVersion)};
+        const response = await this.fetch(this.base + this.fileRoute(path), {method: "PUT", body: contents, headers});
+        if (response.ok) return;
+        const text = await response.text().catch(() => "");
+        const body = parsedOrUndefined(text);
+        if (response.status === HTTP_CONFLICT && isProjectFileConflictBody(body)) throw new ProjectFileConflictError(path, body.currentVersion);
+        const failure = projectApiFailureOf(text, response.status);
+        throw projectApiError(`Could not write ${path}: ${failure.message}`, failure);
     }
 
     public async remove(path: string): Promise<void> {

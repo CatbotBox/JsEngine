@@ -53,6 +53,8 @@ import type {
     TargetReportResult,
 } from "../project/projectServerApi";
 import type {ProjectEntry} from "../project/projectFileSystem";
+import {entityTagOf, ETAG_HEADER, IF_MATCH_HEADER, projectFileVersionOf, ProjectFileConflictError, throwIfVersionDiffers, versionOfEntityTag} from "../project/projectFileVersions";
+import type {ProjectFileConflictBody, ProjectFileVersion} from "../project/projectFileVersions";
 import {ISOLATION_HEADERS, ServerSentEventChannel} from "../../hosts/desktop";
 import {folderKey, isLinkedToCheckout} from "./projectLinks";
 import {ToolchainServerClient} from "./toolchainServerClient";
@@ -110,6 +112,7 @@ const JSON_CONTENT_TYPE = "application/json; charset=utf-8";
 const SCRIPT_CONTENT_TYPE = "text/javascript; charset=utf-8";
 const BINARY_CONTENT_TYPE = "application/octet-stream";
 const NO_STORE = "no-store";
+const NO_EXTRA_HEADERS: Readonly<Record<string, string>> = {};
 const RECURSIVE = {recursive: true} as const;
 const WATCH_RECURSIVE = {recursive: true} as const;
 const WATCH_FLAT = {recursive: false} as const;
@@ -129,6 +132,21 @@ class HttpError extends Error {
     }
 }
 
+function fileConflict(error: ProjectFileConflictError): Response {
+    const body: ProjectFileConflictBody = {error: error.message, currentVersion: error.currentVersionOrNullIfMissing};
+    return json(body, HTTP_CONFLICT);
+}
+
+function expectedVersionOf(request: Request): ProjectFileVersion | undefined {
+    const tag = request.headers.get(IF_MATCH_HEADER);
+    return tag === null ? undefined : versionOfEntityTag(tag);
+}
+
+async function currentFileVersion(absolute: string): Promise<ProjectFileVersion | null> {
+    if (!await isFile(absolute)) return null;
+    return await projectFileVersionOf(new Uint8Array(await readFile(absolute)));
+}
+
 interface OpenProject {
     readonly id: string;
     readonly folder: string;
@@ -143,6 +161,7 @@ interface OpenProject {
     generatedTexts: ReadonlyMap<string, string | undefined>;
     gameTarget: GameTarget | undefined;
     buildChain: Promise<unknown>;
+    fileChain: Promise<unknown>;
     changeTimer: ReturnType<typeof setTimeout> | undefined;
     rebuildTimer: ReturnType<typeof setTimeout> | undefined;
 }
@@ -151,8 +170,8 @@ function describeError(error: unknown): string {
     return error instanceof Error ? error.message : String(error);
 }
 
-function json(value: unknown, status = HTTP_OK): Response {
-    return new Response(JSON.stringify(value), {status, headers: {...ISOLATION_HEADERS, "Content-Type": JSON_CONTENT_TYPE, "Cache-Control": NO_STORE}});
+function json(value: unknown, status = HTTP_OK, extraHeaders: Readonly<Record<string, string>> = NO_EXTRA_HEADERS): Response {
+    return new Response(JSON.stringify(value), {status, headers: {...ISOLATION_HEADERS, "Content-Type": JSON_CONTENT_TYPE, "Cache-Control": NO_STORE, ...extraHeaders}});
 }
 
 function failure(status: number, message: string, stack?: string): Response {
@@ -303,6 +322,7 @@ export class ProjectServer {
             return await this.route(request);
         } catch (error) {
             if (error instanceof HttpError) return failure(error.status, error.message);
+            if (error instanceof ProjectFileConflictError) return fileConflict(error);
             return failure(HTTP_INTERNAL_ERROR, describeError(error), errorFramesOf(error) ?? errorFramesOf(new Error()));
         }
     }
@@ -436,23 +456,30 @@ export class ProjectServer {
     private async routeFile(project: OpenProject, request: Request, path: string): Promise<Response> {
         requireMethod(request, "GET", "PUT", "DELETE");
         const absolute = await this.confinedPath(project, path);
-        switch (request.method) {
-            case "GET": {
-                const info = await stat(absolute).catch(() => undefined);
-                if (info === undefined || !info.isFile()) throw new HttpError(HTTP_NOT_FOUND, `${path} is not a file in the project`);
-                return new Response(new Uint8Array(await readFile(absolute)), {
-                    headers: {...ISOLATION_HEADERS, "Content-Type": BINARY_CONTENT_TYPE, "Cache-Control": NO_STORE},
-                });
-            }
-            case "PUT":
-                await mkdir(dirname(absolute), RECURSIVE);
-                await writeFile(absolute, new Uint8Array(await request.arrayBuffer()));
-                return json({});
-            default:
-                if (!await pathExists(absolute)) throw new HttpError(HTTP_NOT_FOUND, `${path} does not exist in the project`);
-                await rm(absolute, RECURSIVE);
-                return json({});
+        if (request.method === "GET") {
+            const info = await stat(absolute).catch(() => undefined);
+            if (info === undefined || !info.isFile()) throw new HttpError(HTTP_NOT_FOUND, `${path} is not a file in the project`);
+            const contents = new Uint8Array(await readFile(absolute));
+            return new Response(contents, {
+                headers: {...ISOLATION_HEADERS, "Content-Type": BINARY_CONTENT_TYPE, "Cache-Control": NO_STORE, [ETAG_HEADER]: entityTagOf(await projectFileVersionOf(contents))},
+            });
         }
+        const contents = request.method === "PUT" ? new Uint8Array(await request.arrayBuffer()) : undefined;
+        const change = project.fileChain.then(() => this.changeFile(absolute, path, contents, expectedVersionOf(request)));
+        project.fileChain = change.catch(() => undefined);
+        return await change;
+    }
+
+    private async changeFile(absolute: string, path: string, contentsOrUndefinedToRemove: Uint8Array | undefined, expectedVersion: ProjectFileVersion | undefined): Promise<Response> {
+        if (expectedVersion !== undefined) throwIfVersionDiffers(path, await currentFileVersion(absolute), expectedVersion);
+        if (contentsOrUndefinedToRemove === undefined) {
+            if (!await pathExists(absolute)) throw new HttpError(HTTP_NOT_FOUND, `${path} does not exist in the project`);
+            await rm(absolute, RECURSIVE);
+            return json({});
+        }
+        await mkdir(dirname(absolute), RECURSIVE);
+        await writeFile(absolute, contentsOrUndefinedToRemove);
+        return json({}, HTTP_OK, {[ETAG_HEADER]: entityTagOf(await projectFileVersionOf(contentsOrUndefinedToRemove))});
     }
 
     private async renamePath(project: OpenProject, body: {readonly [key: string]: unknown}): Promise<Response> {
@@ -584,6 +611,7 @@ export class ProjectServer {
             generatedTexts: new Map(),
             gameTarget: undefined,
             buildChain: Promise.resolve(),
+            fileChain: Promise.resolve(),
             changeTimer: undefined,
             rebuildTimer: undefined,
         };
