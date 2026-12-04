@@ -20,6 +20,7 @@ import {
     PrefabSpawner,
     sceneAssetPaths,
     SceneManager,
+    sceneDocumentText,
     serializeEntities,
     serializeWorld,
     instantiateDocument,
@@ -138,7 +139,6 @@ export interface EditorWorldServiceOptions {
     readonly networkServer?: EditorNetworkServerHost;
 }
 
-const SCENE_TEXT_INDENT_SPACES = 2;
 const NO_VALUES: SceneJsonObject = {};
 const NO_ENTITIES: readonly Entity[] = [];
 const NO_COMPONENT_VALUES: EditorComponentValues = {};
@@ -178,10 +178,6 @@ function failureMessage(requestId: number, text: string, cause: unknown): Editor
     const stack = errorFramesOf(cause);
     const failure: EditorFailureMessage = {type: EDITOR_MESSAGE_TYPE, requestId, ok: false, error: text};
     return stack === undefined ? failure : {...failure, stack};
-}
-
-function documentText(document: SceneDocument): string {
-    return JSON.stringify(document, null, SCENE_TEXT_INDENT_SPACES);
 }
 
 function liveOnly(world: World, entities: readonly (Entity | undefined)[]): Entity[] {
@@ -462,7 +458,7 @@ export class EditorWorldService {
             case "serializeEntities": {
                 const saved = serializeEntities(world, registry, request.entities.map(entity => requireSceneEntity(world, entity)));
                 this.assignMissingRecordIds();
-                return {documentText: documentText(saved.document), recordIds: this.recordIds.recordIdsOf(saved.entities), report: saved.report};
+                return {documentText: sceneDocumentText(saved.document), recordIds: this.recordIds.recordIdsOf(saved.entities), report: saved.report};
             }
             case "instantiateEntities":
                 return this.instantiateEntities(request);
@@ -483,7 +479,7 @@ export class EditorWorldService {
                 return reverted.overrides;
             }
             case "applyPrefabInstance": {
-                const applied = {documentText: documentText(this.prefabs.apply(request.entity))};
+                const applied = {documentText: sceneDocumentText(this.prefabs.apply(request.entity))};
                 this.markScenesEdited(this.scenesOf([request.entity]));
                 return applied;
             }
@@ -767,7 +763,7 @@ export class EditorWorldService {
     }
 
     private savedDocument(document: SceneDocument): string {
-        return documentText(withoutDataAssetResources(this.world, this.registry, withoutSceneMembership(document)));
+        return sceneDocumentText(withoutDataAssetResources(this.world, this.registry, withoutSceneMembership(document)));
     }
 
     private saveWorld(sceneId: number): SaveSceneResult {
