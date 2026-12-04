@@ -10014,7 +10014,7 @@ demo/audio web gpu worker: 312 modules, 370434 bytes minified
   src/hosts/web/worldWorker.ts
   src/hosts/web/worldWorkerPlatform.ts
   src/hosts/web/worldWorkerProtocol.ts
-src/editor/app terminal cells main: 1110 modules, 1339379 bytes minified
+src/editor/app terminal cells main: 1111 modules, 1340885 bytes minified
   src/backends/cells/2d/spriteCellPassSettings.ts
   src/backends/cells/2d/spriteCellRasterizer.ts
   src/backends/cells/caretGlyphColor.ts
@@ -10041,6 +10041,7 @@ src/editor/app terminal cells main: 1110 modules, 1339379 bytes minified
   src/editor/app/generated/schemas.ts
   src/editor/app/generated/systems.cells.ts
   src/editor/app/generated/systems.ts
+  src/editor/app/prefabs/gameStats.prefab.json
   src/editor/app/prefabs/sceneView.prefab.json
   src/editor/app/scripts/addComponentSteps.ts
   src/editor/app/scripts/appDock.ts
@@ -10054,7 +10055,6 @@ src/editor/app terminal cells main: 1110 modules, 1339379 bytes minified
   src/editor/app/scripts/choiceDrawers.ts
   src/editor/app/scripts/choicePrompt.ts
   src/editor/app/scripts/choicePromptModal.ts
-  src/editor/app/scripts/clientGameInput.ts
   src/editor/app/scripts/clientGameViews.ts
   src/editor/app/scripts/clipDrawer.ts
   src/editor/app/scripts/colorDrawer.ts
@@ -10104,7 +10104,6 @@ src/editor/app terminal cells main: 1110 modules, 1339379 bytes minified
   src/editor/app/scripts/fieldFormBuilder.ts
   src/editor/app/scripts/fieldForms.ts
   src/editor/app/scripts/floatingPanelComponents.ts
-  src/editor/app/scripts/floatingPanelCover.ts
   src/editor/app/scripts/floatingPanelGestures.ts
   src/editor/app/scripts/floatingPanelMemory.ts
   src/editor/app/scripts/floatingPanelParts.ts
@@ -10253,6 +10252,7 @@ src/editor/app terminal cells main: 1110 modules, 1339379 bytes minified
   src/editor/app/scripts/uiTrees.ts
   src/editor/app/scripts/vectorDrawer.ts
   src/editor/app/scripts/vectorDrawerAxes.ts
+  src/editor/app/scripts/viewPointerCover.ts
   src/editor/app/scripts/widgetValues.ts
   src/editor/app/scripts/windowAppLook.ts
   src/editor/app/scripts/windowBoxPaints.ts
@@ -10373,6 +10373,7 @@ src/editor/app terminal cells main: 1110 modules, 1339379 bytes minified
   src/editor/model/projectFileEdits.ts
   src/editor/model/projectFileReactions.ts
   src/editor/model/projectFiles.ts
+  src/editor/model/projectGameView.ts
   src/editor/model/projectGamepads.ts
   src/editor/model/projectImages.ts
   src/editor/model/projectKeys.ts
@@ -11166,7 +11167,7 @@ src/editor/app web cells page: 34 modules, 38999 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-src/editor/app web cells worker: 1100 modules, 1324519 bytes minified
+src/editor/app web cells worker: 1101 modules, 1326030 bytes minified
   src/backends/cells/2d/spriteCellPassSettings.ts
   src/backends/cells/2d/spriteCellRasterizer.ts
   src/backends/cells/caretGlyphColor.ts
@@ -11194,6 +11195,7 @@ src/editor/app web cells worker: 1100 modules, 1324519 bytes minified
   src/editor/app/generated/schemas.ts
   src/editor/app/generated/systems.cells.ts
   src/editor/app/generated/systems.ts
+  src/editor/app/prefabs/gameStats.prefab.json
   src/editor/app/prefabs/sceneView.prefab.json
   src/editor/app/scripts/addComponentSteps.ts
   src/editor/app/scripts/appDock.ts
@@ -11207,7 +11209,6 @@ src/editor/app web cells worker: 1100 modules, 1324519 bytes minified
   src/editor/app/scripts/choiceDrawers.ts
   src/editor/app/scripts/choicePrompt.ts
   src/editor/app/scripts/choicePromptModal.ts
-  src/editor/app/scripts/clientGameInput.ts
   src/editor/app/scripts/clientGameViews.ts
   src/editor/app/scripts/clipDrawer.ts
   src/editor/app/scripts/colorDrawer.ts
@@ -11257,7 +11258,6 @@ src/editor/app web cells worker: 1100 modules, 1324519 bytes minified
   src/editor/app/scripts/fieldFormBuilder.ts
   src/editor/app/scripts/fieldForms.ts
   src/editor/app/scripts/floatingPanelComponents.ts
-  src/editor/app/scripts/floatingPanelCover.ts
   src/editor/app/scripts/floatingPanelGestures.ts
   src/editor/app/scripts/floatingPanelMemory.ts
   src/editor/app/scripts/floatingPanelParts.ts
@@ -11406,6 +11406,7 @@ src/editor/app web cells worker: 1100 modules, 1324519 bytes minified
   src/editor/app/scripts/uiTrees.ts
   src/editor/app/scripts/vectorDrawer.ts
   src/editor/app/scripts/vectorDrawerAxes.ts
+  src/editor/app/scripts/viewPointerCover.ts
   src/editor/app/scripts/widgetValues.ts
   src/editor/app/scripts/windowAppLook.ts
   src/editor/app/scripts/windowBoxPaints.ts
@@ -11526,6 +11527,7 @@ src/editor/app web cells worker: 1100 modules, 1324519 bytes minified
   src/editor/model/projectFileEdits.ts
   src/editor/model/projectFileReactions.ts
   src/editor/model/projectFiles.ts
+  src/editor/model/projectGameView.ts
   src/editor/model/projectGamepads.ts
   src/editor/model/projectImages.ts
   src/editor/model/projectKeys.ts
@@ -12303,7 +12305,7 @@ src/editor/app web pixels page: 35 modules, 31469 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-src/editor/app web pixels worker: 1105 modules, 1326039 bytes minified
+src/editor/app web pixels worker: 1106 modules, 1327547 bytes minified
   src/backends/cells/cellFrame.ts
   src/backends/pixels/2d/spritePixelPassSettings.ts
   src/backends/pixels/2d/spritePixelRasterizer.ts
@@ -12335,6 +12337,7 @@ src/editor/app web pixels worker: 1105 modules, 1326039 bytes minified
   src/editor/app/generated/schemas.ts
   src/editor/app/generated/systems.pixels.ts
   src/editor/app/generated/systems.ts
+  src/editor/app/prefabs/gameStats.prefab.json
   src/editor/app/prefabs/sceneView.prefab.json
   src/editor/app/scripts/addComponentSteps.ts
   src/editor/app/scripts/appDock.ts
@@ -12348,7 +12351,6 @@ src/editor/app web pixels worker: 1105 modules, 1326039 bytes minified
   src/editor/app/scripts/choiceDrawers.ts
   src/editor/app/scripts/choicePrompt.ts
   src/editor/app/scripts/choicePromptModal.ts
-  src/editor/app/scripts/clientGameInput.ts
   src/editor/app/scripts/clientGameViews.ts
   src/editor/app/scripts/clipDrawer.ts
   src/editor/app/scripts/colorDrawer.ts
@@ -12398,7 +12400,6 @@ src/editor/app web pixels worker: 1105 modules, 1326039 bytes minified
   src/editor/app/scripts/fieldFormBuilder.ts
   src/editor/app/scripts/fieldForms.ts
   src/editor/app/scripts/floatingPanelComponents.ts
-  src/editor/app/scripts/floatingPanelCover.ts
   src/editor/app/scripts/floatingPanelGestures.ts
   src/editor/app/scripts/floatingPanelMemory.ts
   src/editor/app/scripts/floatingPanelParts.ts
@@ -12547,6 +12548,7 @@ src/editor/app web pixels worker: 1105 modules, 1326039 bytes minified
   src/editor/app/scripts/uiTrees.ts
   src/editor/app/scripts/vectorDrawer.ts
   src/editor/app/scripts/vectorDrawerAxes.ts
+  src/editor/app/scripts/viewPointerCover.ts
   src/editor/app/scripts/widgetValues.ts
   src/editor/app/scripts/windowAppLook.ts
   src/editor/app/scripts/windowBoxPaints.ts
@@ -12667,6 +12669,7 @@ src/editor/app web pixels worker: 1105 modules, 1326039 bytes minified
   src/editor/model/projectFileEdits.ts
   src/editor/model/projectFileReactions.ts
   src/editor/model/projectFiles.ts
+  src/editor/model/projectGameView.ts
   src/editor/model/projectGamepads.ts
   src/editor/model/projectImages.ts
   src/editor/model/projectKeys.ts
@@ -13444,7 +13447,7 @@ src/editor/app web gpu page: 34 modules, 30986 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-src/editor/app web gpu worker: 1139 modules, 1382435 bytes minified
+src/editor/app web gpu worker: 1140 modules, 1383949 bytes minified
   src/backends/cells/cellFrame.ts
   src/backends/gpu/gpuBackend.ts
   src/backends/gpu/gpuCamera.ts
@@ -13506,6 +13509,7 @@ src/editor/app web gpu worker: 1139 modules, 1382435 bytes minified
   src/editor/app/generated/schemas.ts
   src/editor/app/generated/systems.gpu.ts
   src/editor/app/generated/systems.ts
+  src/editor/app/prefabs/gameStats.prefab.json
   src/editor/app/prefabs/sceneView.prefab.json
   src/editor/app/scripts/addComponentSteps.ts
   src/editor/app/scripts/appDock.ts
@@ -13519,7 +13523,6 @@ src/editor/app web gpu worker: 1139 modules, 1382435 bytes minified
   src/editor/app/scripts/choiceDrawers.ts
   src/editor/app/scripts/choicePrompt.ts
   src/editor/app/scripts/choicePromptModal.ts
-  src/editor/app/scripts/clientGameInput.ts
   src/editor/app/scripts/clientGameViews.ts
   src/editor/app/scripts/clipDrawer.ts
   src/editor/app/scripts/colorDrawer.ts
@@ -13569,7 +13572,6 @@ src/editor/app web gpu worker: 1139 modules, 1382435 bytes minified
   src/editor/app/scripts/fieldFormBuilder.ts
   src/editor/app/scripts/fieldForms.ts
   src/editor/app/scripts/floatingPanelComponents.ts
-  src/editor/app/scripts/floatingPanelCover.ts
   src/editor/app/scripts/floatingPanelGestures.ts
   src/editor/app/scripts/floatingPanelMemory.ts
   src/editor/app/scripts/floatingPanelParts.ts
@@ -13718,6 +13720,7 @@ src/editor/app web gpu worker: 1139 modules, 1382435 bytes minified
   src/editor/app/scripts/uiTrees.ts
   src/editor/app/scripts/vectorDrawer.ts
   src/editor/app/scripts/vectorDrawerAxes.ts
+  src/editor/app/scripts/viewPointerCover.ts
   src/editor/app/scripts/widgetValues.ts
   src/editor/app/scripts/windowAppLook.ts
   src/editor/app/scripts/windowBoxPaints.ts
@@ -13838,6 +13841,7 @@ src/editor/app web gpu worker: 1139 modules, 1382435 bytes minified
   src/editor/model/projectFileEdits.ts
   src/editor/model/projectFileReactions.ts
   src/editor/model/projectFiles.ts
+  src/editor/model/projectGameView.ts
   src/editor/model/projectGamepads.ts
   src/editor/model/projectImages.ts
   src/editor/model/projectKeys.ts
