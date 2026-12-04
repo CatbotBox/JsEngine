@@ -84,6 +84,30 @@ describe("ProjectWorldWorkspace (the editor app's one workspace over the project
         expect([host.workspace, workspace.selection]).toEqual([workspace, [entity]]);
     });
 
+    test("closing stops the workspace and forgets it; the next started world mounts a fresh workspace over its own session", async () => {
+        const host = hostOver();
+        const first = new FakeEditorWorld(), second = new FakeEditorWorld();
+        await host.sessionChanged("started", sessionOver(first, host), NO_REMAP);
+        const closed = host.workspace!;
+        host.close();
+        expect(host.workspace).toBeUndefined();
+        host.receive({kind: "modeChanged", mode: "play", gameplayTicks: PLAY_TICKS});
+        expect(closed.mode).toBe("edit");
+        const reopened = sessionOver(second, host);
+        await host.sessionChanged("started", reopened, NO_REMAP);
+        expect([host.workspace === closed, host.workspace?.session]).toEqual([false, reopened]);
+        expect(second.requests.some(request => request.op === "describeSchemas")).toBe(true);
+    });
+
+    test("closing while the workspace still starts drops the rest of its start and any failure it would report", async () => {
+        const host = hostOver();
+        const world = new FakeEditorWorld();
+        const starting = host.sessionChanged("started", sessionOver(world, host), NO_REMAP);
+        host.close();
+        await starting;
+        expect(host.workspace).toBeUndefined();
+    });
+
     test("world events reach the workspace through the relay, and its notices land in the console log it was given", async () => {
         const consoleLog = new ConsoleLog();
         const host = hostOver(consoleLog);

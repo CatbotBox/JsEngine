@@ -47,6 +47,14 @@ export class ProjectStart {
         return this._phase === "choosing" || (this._phase === "opening" && this._openedFrom === "startScreen");
     }
 
+    public close(): void {
+        if (this._phase !== "opened") return;
+        this._phase = "choosing";
+        this._openedFrom = "startScreen";
+        this._problem = undefined;
+        this._recent = readRecentProjects(this._storage);
+    }
+
     public forget(path: string): void {
         this._recent = forgetRecentProject(this._storage, path);
     }

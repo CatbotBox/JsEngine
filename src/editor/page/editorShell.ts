@@ -37,6 +37,7 @@ import {EditorWorkspace} from "../model/editorWorkspace";
 import {LocalEditorStorage} from "./localEditorStorage";
 import {fittedAspectRect, GAME_VIEW_ASPECT_STORAGE_KEY, gameViewAspectOf} from "../model/gameViewAspect";
 import {isLayoutMaximized} from "../model/gameViewOptions";
+import {UNSAVED_CHANGES_PROMPT} from "../model/projectClosing";
 import {GameCameraNotice} from "./gameCameraNotice";
 import {GameStatsOverlay} from "./gameStatsOverlay";
 import {DEFAULT_HANDLE_MODES} from "../model/handleModes";
@@ -72,7 +73,6 @@ import {clientViewId, DOCK_PANEL_KINDS, FIRST_CLIENT, FIRST_SCENE_VIEW, GAME_VIE
 import type {ClientViewId, DockPanelId, DockPanelKind, SceneViewId} from "../project/dockPanelIds";
 
 export const EDITOR_VIEWPORT_ID = "viewport";
-export const UNSAVED_CHANGES_PROMPT = "A scene, a data asset or the project settings have unsaved changes.";
 
 const GAME_VIEW = GAME_VIEW_ID;
 const SCENE_FOCUS: FocusableView = SCENE_VIEW_KIND;

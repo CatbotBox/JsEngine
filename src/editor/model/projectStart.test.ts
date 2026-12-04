@@ -59,6 +59,23 @@ describe("ProjectStart (the start screen's open flow over the shared recent proj
         expect([start.screenShown, start.problem]).toEqual([true, "Could not build 3D"]);
     });
 
+    test("closing an opened project, even one from the launch parameters, shows the screen again with the project at the top of the recent list, ready to open again", async () => {
+        const {start} = startOver();
+        const opener = new AnsweringOpener();
+        start.close();
+        expect(start.phase).toBe("choosing");
+        const launched = start.open("demo/3d", opener, "launch");
+        opener.answer({kind: "opened", path: "/repo/demo/3d", name: "3D"});
+        await launched;
+        start.close();
+        expect([start.phase, start.screenShown, start.recent.map(project => project.name)]).toEqual(["choosing", true, ["3D"]]);
+        const reopening = start.open("/repo/demo/3d", opener);
+        expect([start.phase, start.screenShown, opener.asked]).toEqual(["opening", true, ["demo/3d", "/repo/demo/3d"]]);
+        opener.answer({kind: "opened", path: "/repo/demo/3d", name: "3D"});
+        await reopening;
+        expect(start.phase).toBe("opened");
+    });
+
     test("recent projects come from storage and forgetting one removes it there too", () => {
         const storage = new MemoryEditorStorage();
         rememberRecentProject(editorKeyValueStorage(storage), "/repo/demo/2d", "2D", 1);
