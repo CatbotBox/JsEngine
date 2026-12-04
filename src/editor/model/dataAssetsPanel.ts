@@ -5,6 +5,8 @@ import {dataAssetText, fieldsToSave, isDraftDirty, openDataAssetDraft, savedDraf
 import type {DataAssetDraft, DataAssetListing} from "./dataAssetDrafts";
 import type {EditorWorkspace} from "./editorWorkspace";
 import {errorText} from "./errorText";
+import {askForFileConflictChoice, conflictOf, versionToOverwrite, writeExpectingVersion} from "./fileConflicts";
+import {readVersionedText} from "./loadedFileVersions";
 import {normalizeProjectPath} from "./projectFiles";
 import {authorSchemaEdit} from "./schemaAuthoring";
 import {draftWithSchemaEdit} from "./schemaDocuments";
@@ -122,7 +124,7 @@ export class DataAssetsPanel {
         }
         try {
             const fields = fieldsToSave(draft, description, await this.defaultsOf(draft.type));
-            await workspace.session.files.write(path, dataAssetText(draft, fields));
+            if (!(await this.writeResolvingConflict(path, dataAssetText(draft, fields)))) return;
             this.drafts.set(path, savedDraft(this.drafts.get(path) ?? draft, fields));
             this.changedOnDisk.delete(path);
             workspace.notice("info", `Saved the data asset ${path}`);
@@ -130,6 +132,25 @@ export class DataAssetsPanel {
             workspace.reportError(error);
         }
         this.changed();
+    }
+
+    private async writeResolvingConflict(path: string, text: string): Promise<boolean> {
+        const {session, fileVersions, prompts} = this.workspace;
+        try {
+            await writeExpectingVersion(session.files, fileVersions, path, text, fileVersions.of(path));
+            return true;
+        } catch (error) {
+            const conflict = conflictOf(error);
+            if (conflict === undefined) throw error;
+            const choice = await askForFileConflictChoice(prompts, conflict);
+            if (choice === "overwrite") {
+                await writeExpectingVersion(session.files, fileVersions, path, text, versionToOverwrite(conflict));
+                return true;
+            }
+            if (choice === "reload") await this.reloadDraft(path);
+            else this.workspace.notice("info", `${path} was not saved; your changes are still open`);
+            return false;
+        }
     }
 
     public async revert(): Promise<void> {
@@ -241,7 +262,8 @@ export class DataAssetsPanel {
 
     private async loadDraft(path: string): Promise<void> {
         try {
-            const text = await this.workspace.session.files.readText(path);
+            const {text, version} = await readVersionedText(this.workspace.session.files, path);
+            this.workspace.fileVersions.remember(path, version);
             const type = dataAssetTypeOf(text);
             const description = type === undefined ? undefined : this.workspace.resourceSchemas.get(type);
             const defaults = description === undefined ? NO_DEFAULTS : await this.defaultsOf(description.typeName);

@@ -1,6 +1,6 @@
 import {describe, expect, test} from "../../engine/testing/harness";
 import {LaunchParameters} from "../../engine/project/launchParameters";
-import {MAX_NESTING_DEPTH, nestingDepthOf, nestingRefusalOf, projectWorldQueryOf} from "./editorNesting";
+import {launchedInsideAnEditor, MAX_NESTING_DEPTH, nestingDepthOf, nestingRefusalOf, projectWorldQueryOf} from "./editorNesting";
 
 const NESTED_PROJECT = "demo/2d";
 
@@ -19,6 +19,13 @@ describe("editor nesting (an editor opening a project that is itself an editor)"
         expect(nestingDepthOf(parameters("nesting-depth=1"))).toBe(1);
         expect(nestingDepthOf(parameters("nesting-depth=%201%20"))).toBe(1);
         for (const malformed of ["-1", "1.5", "one", "Infinity"]) expect(nestingDepthOf(parameters(`nesting-depth=${malformed}`))).toBe(MAX_NESTING_DEPTH);
+    });
+
+    test("an editor at any depth below the top was launched inside another editor, which relays its project server", () => {
+        expect(launchedInsideAnEditor(undefined)).toBe(false);
+        expect(launchedInsideAnEditor(parameters("project=src/editor/app"))).toBe(false);
+        expect(launchedInsideAnEditor(parameters(projectWorldQueryOf(undefined)))).toBe(true);
+        expect(launchedInsideAnEditor(parameters("nesting-depth=nope"))).toBe(true);
     });
 
     test("the project world is launched one level deeper, opening the nested project if one was named, else nothing", () => {
