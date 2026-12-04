@@ -26,6 +26,8 @@ import {ProjectWorldWorker} from "./projectWorldWorker";
 import type {ProjectWorldTextInput} from "./projectWorldTextInput";
 import type {BundleStackMapper} from "./stackMapper";
 import type {ProjectWorkerFactory} from "./projectWorker";
+import {collaborationOf, globalWebSocketOrNone} from "./collabConnector";
+import type {WorkspaceCollaborationFactory} from "./workspaceCollaboration";
 
 export interface ProjectWorldHost {
     readonly fetch: HttpFetch & StreamingFetch;
@@ -33,6 +35,7 @@ export interface ProjectWorldHost {
     readonly createCanvas: ProjectWorldCanvasFactory;
     readonly stackMapper?: BundleStackMapper;
     readonly serverOrigin?: string;
+    readonly authorizeUrl?: (url: string) => string;
 }
 
 export interface ProjectWorldSessionOptions extends ProjectWorldHost {
@@ -67,6 +70,7 @@ export class ProjectWorldSession implements ProjectPlayWorld {
     private reloading = false;
     private queued: BuiltWorld | undefined;
     private disposed = false;
+    private collaboration: WorkspaceCollaborationFactory | undefined;
 
     public constructor(private readonly options: ProjectWorldSessionOptions) {
         this.frames = new ProjectWorldFrames(options.backend);
@@ -103,7 +107,7 @@ export class ProjectWorldSession implements ProjectPlayWorld {
         const current = this.current, project = this.project;
         if (current === undefined || project === undefined) return undefined;
         const editorProject = {name: project.name, startScene: project.startScene};
-        return editorSessionOf({client: current.client, events}, {files: project.files, project: editorProject, stackMapper: this.options.stackMapper}, {sceneFrames: this.sceneViews.frameInfo});
+        return editorSessionOf({client: current.client, events}, {files: project.files, project: editorProject, stackMapper: this.options.stackMapper}, {sceneFrames: this.sceneViews.frameInfo, collaboration: this.collaboration});
     }
 
     public async open(): Promise<boolean> {
@@ -116,6 +120,8 @@ export class ProjectWorldSession implements ProjectPlayWorld {
             return false;
         }
         this.project = project;
+        const {fetch, serverOrigin, authorizeUrl} = this.options;
+        this.collaboration = collaborationOf({projectId: project.id, fetch, serverOriginOrNone: serverOrigin, authorizeUrl, webSocketOrNone: globalWebSocketOrNone()});
         this.wantedTarget = this.shownTarget = project.gameTarget;
         project.events.on(PROJECT_EVENT_REBUILT, data => {
             if (isRebuiltEvent(data) && sameGameTarget(data.gameTarget, this.wantedTarget)) this.rebuilt(data);
