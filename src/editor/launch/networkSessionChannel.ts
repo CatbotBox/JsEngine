@@ -1,7 +1,7 @@
 import {MessagePortClientTransport} from "../../hosts/web/messagePortClientTransport";
 import {MessagePortServerTransport} from "../../hosts/web/messagePortServerTransport";
-import {isNetworkSessionMessage} from "./networkSessionProtocol";
-import type {NetworkSessionMessage} from "./networkSessionProtocol";
+import {isNetworkSessionMessage} from "../model/networkSessionProtocol";
+import type {NetworkSessionMessage} from "../model/networkSessionProtocol";
 
 export interface NetworkSessionScope {
     addEventListener(type: "message", listener: (event: {readonly data: unknown}) => void): void;
