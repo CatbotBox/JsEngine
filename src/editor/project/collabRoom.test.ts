@@ -1,5 +1,5 @@
 import {describe, expect, test} from "../../engine/testing/harness";
-import {COLLAB_MEMBER_COLORS, COLLAB_PROTOCOL_VERSION} from "./collabProtocol";
+import {COLLAB_MEMBER_COLORS, COLLAB_PROTOCOL_VERSION, MAX_DISPLAY_NAME_LENGTH} from "./collabProtocol";
 import type {CollabClientMessage, CollabMember, CollabOperation, CollabServerMessage} from "./collabProtocol";
 import {CollabRoom, MALFORMED_MESSAGE, NOT_JOINED, UNSUPPORTED_VERSION} from "./collabRoom";
 import type {CollabMembership} from "./collabRoom";
@@ -55,6 +55,21 @@ describe("the collaboration room", () => {
         const late = new RecordingPeer(room);
         late.join("Ben");
         expect(late.members().find(member => member.name === "Ben")?.color).toBe(COLLAB_MEMBER_COLORS[1]);
+    });
+
+    test("a member renames itself; the new name stays unique, and an empty name falls back to its default", () => {
+        const room = new CollabRoom();
+        const ana = new RecordingPeer(room, "ana");
+        const ben = new RecordingPeer(room);
+        ana.join();
+        ben.join("Ben");
+        ana.send({type: "rename", name: "Ben"});
+        expect(ben.members().map(member => member.name)).toEqual(["Ben (2)", "Ben"]);
+        ben.send({type: "rename", name: "Ben"});
+        ana.send({type: "rename", name: " "});
+        expect(ben.members().map(member => member.name)).toEqual(["ana", "Ben"]);
+        ana.send({type: "rename", name: "x".repeat(MAX_DISPLAY_NAME_LENGTH * 2)});
+        expect(ben.members()[0].name.length).toBe(MAX_DISPLAY_NAME_LENGTH);
     });
 
     test("presence is broadcast with the member list", () => {

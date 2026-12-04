@@ -121,7 +121,7 @@ export class ProjectWorldSession implements ProjectPlayWorld {
         }
         this.project = project;
         const {fetch, serverOrigin, authorizeUrl} = this.options;
-        this.collaboration = collaborationOf({projectId: project.id, fetch, serverOriginOrNone: serverOrigin, authorizeUrl, webSocketOrNone: globalWebSocketOrNone()});
+        this.collaboration = collaborationOf({projectId: project.id, fetch, serverOriginOrNone: serverOrigin, authorizeUrl, webSocketOrNone: globalWebSocketOrNone(), presenceOrNone: project.events});
         this.wantedTarget = this.shownTarget = project.gameTarget;
         project.events.on(PROJECT_EVENT_REBUILT, data => {
             if (isRebuiltEvent(data) && sameGameTarget(data.gameTarget, this.wantedTarget)) this.rebuilt(data);
