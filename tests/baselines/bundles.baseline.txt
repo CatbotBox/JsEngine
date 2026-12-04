@@ -10014,7 +10014,7 @@ demo/audio web gpu worker: 312 modules, 370434 bytes minified
   src/hosts/web/worldWorker.ts
   src/hosts/web/worldWorkerPlatform.ts
   src/hosts/web/worldWorkerProtocol.ts
-src/editor/app terminal cells main: 1108 modules, 1334000 bytes minified
+src/editor/app terminal cells main: 1110 modules, 1339379 bytes minified
   src/backends/cells/2d/spriteCellPassSettings.ts
   src/backends/cells/2d/spriteCellRasterizer.ts
   src/backends/cells/caretGlyphColor.ts
@@ -10273,6 +10273,7 @@ src/editor/app terminal cells main: 1108 modules, 1334000 bytes minified
   src/editor/model/buildTargetStatus.ts
   src/editor/model/buildWindowModel.ts
   src/editor/model/closedFoldouts.ts
+  src/editor/model/collabChat.ts
   src/editor/model/collabConnector.ts
   src/editor/model/collabOperations.ts
   src/editor/model/collabRecords.ts
@@ -10333,6 +10334,7 @@ src/editor/app terminal cells main: 1108 modules, 1334000 bytes minified
   src/editor/model/gameTargetNames.ts
   src/editor/model/gameViewAspect.ts
   src/editor/model/gameViewOptions.ts
+  src/editor/model/guestAccess.ts
   src/editor/model/handleModes.ts
   src/editor/model/helpCommands.ts
   src/editor/model/hierarchyDrops.ts
@@ -11164,7 +11166,7 @@ src/editor/app web cells page: 34 modules, 38999 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-src/editor/app web cells worker: 1098 modules, 1319140 bytes minified
+src/editor/app web cells worker: 1100 modules, 1324519 bytes minified
   src/backends/cells/2d/spriteCellPassSettings.ts
   src/backends/cells/2d/spriteCellRasterizer.ts
   src/backends/cells/caretGlyphColor.ts
@@ -11424,6 +11426,7 @@ src/editor/app web cells worker: 1098 modules, 1319140 bytes minified
   src/editor/model/buildTargetStatus.ts
   src/editor/model/buildWindowModel.ts
   src/editor/model/closedFoldouts.ts
+  src/editor/model/collabChat.ts
   src/editor/model/collabConnector.ts
   src/editor/model/collabOperations.ts
   src/editor/model/collabRecords.ts
@@ -11484,6 +11487,7 @@ src/editor/app web cells worker: 1098 modules, 1319140 bytes minified
   src/editor/model/gameTargetNames.ts
   src/editor/model/gameViewAspect.ts
   src/editor/model/gameViewOptions.ts
+  src/editor/model/guestAccess.ts
   src/editor/model/handleModes.ts
   src/editor/model/helpCommands.ts
   src/editor/model/hierarchyDrops.ts
@@ -12299,7 +12303,7 @@ src/editor/app web pixels page: 35 modules, 31469 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-src/editor/app web pixels worker: 1103 modules, 1320654 bytes minified
+src/editor/app web pixels worker: 1105 modules, 1326039 bytes minified
   src/backends/cells/cellFrame.ts
   src/backends/pixels/2d/spritePixelPassSettings.ts
   src/backends/pixels/2d/spritePixelRasterizer.ts
@@ -12563,6 +12567,7 @@ src/editor/app web pixels worker: 1103 modules, 1320654 bytes minified
   src/editor/model/buildTargetStatus.ts
   src/editor/model/buildWindowModel.ts
   src/editor/model/closedFoldouts.ts
+  src/editor/model/collabChat.ts
   src/editor/model/collabConnector.ts
   src/editor/model/collabOperations.ts
   src/editor/model/collabRecords.ts
@@ -12623,6 +12628,7 @@ src/editor/app web pixels worker: 1103 modules, 1320654 bytes minified
   src/editor/model/gameTargetNames.ts
   src/editor/model/gameViewAspect.ts
   src/editor/model/gameViewOptions.ts
+  src/editor/model/guestAccess.ts
   src/editor/model/handleModes.ts
   src/editor/model/helpCommands.ts
   src/editor/model/hierarchyDrops.ts
@@ -13438,7 +13444,7 @@ src/editor/app web gpu page: 34 modules, 30986 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-src/editor/app web gpu worker: 1137 modules, 1377060 bytes minified
+src/editor/app web gpu worker: 1139 modules, 1382435 bytes minified
   src/backends/cells/cellFrame.ts
   src/backends/gpu/gpuBackend.ts
   src/backends/gpu/gpuCamera.ts
@@ -13732,6 +13738,7 @@ src/editor/app web gpu worker: 1137 modules, 1377060 bytes minified
   src/editor/model/buildTargetStatus.ts
   src/editor/model/buildWindowModel.ts
   src/editor/model/closedFoldouts.ts
+  src/editor/model/collabChat.ts
   src/editor/model/collabConnector.ts
   src/editor/model/collabOperations.ts
   src/editor/model/collabRecords.ts
@@ -13792,6 +13799,7 @@ src/editor/app web gpu worker: 1137 modules, 1377060 bytes minified
   src/editor/model/gameTargetNames.ts
   src/editor/model/gameViewAspect.ts
   src/editor/model/gameViewOptions.ts
+  src/editor/model/guestAccess.ts
   src/editor/model/handleModes.ts
   src/editor/model/helpCommands.ts
   src/editor/model/hierarchyDrops.ts
