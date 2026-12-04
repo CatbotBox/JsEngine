@@ -10014,7 +10014,7 @@ demo/audio web gpu worker: 312 modules, 370434 bytes minified
   src/hosts/web/worldWorker.ts
   src/hosts/web/worldWorkerPlatform.ts
   src/hosts/web/worldWorkerProtocol.ts
-src/editor/app terminal cells main: 1063 modules, 1222209 bytes minified
+src/editor/app terminal cells main: 1069 modules, 1228828 bytes minified
   src/backends/cells/2d/spriteCellPassSettings.ts
   src/backends/cells/2d/spriteCellRasterizer.ts
   src/backends/cells/caretGlyphColor.ts
@@ -10280,6 +10280,7 @@ src/editor/app terminal cells main: 1063 modules, 1222209 bytes minified
   src/editor/model/dataAssetDrafts.ts
   src/editor/model/dataAssetsPanel.ts
   src/editor/model/dataAssetsPanelView.ts
+  src/editor/model/deferredProjectWorker.ts
   src/editor/model/editCommands.ts
   src/editor/model/editorCameraMath.ts
   src/editor/model/editorClient.ts
@@ -10297,6 +10298,7 @@ src/editor/app terminal cells main: 1063 modules, 1222209 bytes minified
   src/editor/model/entityTemplates.ts
   src/editor/model/entityTree.ts
   src/editor/model/errorText.ts
+  src/editor/model/fetchedBundleWorkers.ts
   src/editor/model/fieldValueEdits.ts
   src/editor/model/fieldValueText.ts
   src/editor/model/fileCommands.ts
@@ -10379,6 +10381,7 @@ src/editor/app terminal cells main: 1063 modules, 1222209 bytes minified
   src/editor/model/recentScenes.ts
   src/editor/model/recordOf.ts
   src/editor/model/referenceChoices.ts
+  src/editor/model/relayedProjectWorldHost.ts
   src/editor/model/resourceUndo.ts
   src/editor/model/rotationEulerCache.ts
   src/editor/model/savePathAnswers.ts
@@ -10438,6 +10441,8 @@ src/editor/app terminal cells main: 1063 modules, 1222209 bytes minified
   src/editor/project/dockPanelIds.ts
   src/editor/project/dockPanelTitles.ts
   src/editor/project/editorSettings.ts
+  src/editor/project/fetchRelayProtocol.ts
+  src/editor/project/fetchRelayServing.ts
   src/editor/project/gameViewProtocol.ts
   src/editor/project/httpFetch.ts
   src/editor/project/httpProjectFileSystem.ts
@@ -10447,6 +10452,7 @@ src/editor/app terminal cells main: 1063 modules, 1222209 bytes minified
   src/editor/project/projectFilesProtocol.ts
   src/editor/project/projectServerApi.ts
   src/editor/project/projectServerClient.ts
+  src/editor/project/relayedFetch.ts
   src/editor/project/serverEventParser.ts
   src/editor/project/serverEvents.ts
   src/editor/project/windowZoom.ts
@@ -11119,7 +11125,7 @@ src/editor/app web cells page: 34 modules, 38999 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-src/editor/app web cells worker: 1053 modules, 1207380 bytes minified
+src/editor/app web cells worker: 1059 modules, 1213993 bytes minified
   src/backends/cells/2d/spriteCellPassSettings.ts
   src/backends/cells/2d/spriteCellRasterizer.ts
   src/backends/cells/caretGlyphColor.ts
@@ -11386,6 +11392,7 @@ src/editor/app web cells worker: 1053 modules, 1207380 bytes minified
   src/editor/model/dataAssetDrafts.ts
   src/editor/model/dataAssetsPanel.ts
   src/editor/model/dataAssetsPanelView.ts
+  src/editor/model/deferredProjectWorker.ts
   src/editor/model/editCommands.ts
   src/editor/model/editorCameraMath.ts
   src/editor/model/editorClient.ts
@@ -11403,6 +11410,7 @@ src/editor/app web cells worker: 1053 modules, 1207380 bytes minified
   src/editor/model/entityTemplates.ts
   src/editor/model/entityTree.ts
   src/editor/model/errorText.ts
+  src/editor/model/fetchedBundleWorkers.ts
   src/editor/model/fieldValueEdits.ts
   src/editor/model/fieldValueText.ts
   src/editor/model/fileCommands.ts
@@ -11485,6 +11493,7 @@ src/editor/app web cells worker: 1053 modules, 1207380 bytes minified
   src/editor/model/recentScenes.ts
   src/editor/model/recordOf.ts
   src/editor/model/referenceChoices.ts
+  src/editor/model/relayedProjectWorldHost.ts
   src/editor/model/resourceUndo.ts
   src/editor/model/rotationEulerCache.ts
   src/editor/model/savePathAnswers.ts
@@ -11544,6 +11553,8 @@ src/editor/app web cells worker: 1053 modules, 1207380 bytes minified
   src/editor/project/dockPanelIds.ts
   src/editor/project/dockPanelTitles.ts
   src/editor/project/editorSettings.ts
+  src/editor/project/fetchRelayProtocol.ts
+  src/editor/project/fetchRelayServing.ts
   src/editor/project/gameViewProtocol.ts
   src/editor/project/httpFetch.ts
   src/editor/project/httpProjectFileSystem.ts
@@ -11553,6 +11564,7 @@ src/editor/app web cells worker: 1053 modules, 1207380 bytes minified
   src/editor/project/projectFilesProtocol.ts
   src/editor/project/projectServerApi.ts
   src/editor/project/projectServerClient.ts
+  src/editor/project/relayedFetch.ts
   src/editor/project/serverEventParser.ts
   src/editor/project/serverEvents.ts
   src/editor/project/windowZoom.ts
@@ -12209,7 +12221,7 @@ src/editor/app web pixels page: 35 modules, 31469 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-src/editor/app web pixels worker: 1058 modules, 1208894 bytes minified
+src/editor/app web pixels worker: 1064 modules, 1215507 bytes minified
   src/backends/cells/cellFrame.ts
   src/backends/pixels/2d/spritePixelPassSettings.ts
   src/backends/pixels/2d/spritePixelRasterizer.ts
@@ -12480,6 +12492,7 @@ src/editor/app web pixels worker: 1058 modules, 1208894 bytes minified
   src/editor/model/dataAssetDrafts.ts
   src/editor/model/dataAssetsPanel.ts
   src/editor/model/dataAssetsPanelView.ts
+  src/editor/model/deferredProjectWorker.ts
   src/editor/model/editCommands.ts
   src/editor/model/editorCameraMath.ts
   src/editor/model/editorClient.ts
@@ -12497,6 +12510,7 @@ src/editor/app web pixels worker: 1058 modules, 1208894 bytes minified
   src/editor/model/entityTemplates.ts
   src/editor/model/entityTree.ts
   src/editor/model/errorText.ts
+  src/editor/model/fetchedBundleWorkers.ts
   src/editor/model/fieldValueEdits.ts
   src/editor/model/fieldValueText.ts
   src/editor/model/fileCommands.ts
@@ -12579,6 +12593,7 @@ src/editor/app web pixels worker: 1058 modules, 1208894 bytes minified
   src/editor/model/recentScenes.ts
   src/editor/model/recordOf.ts
   src/editor/model/referenceChoices.ts
+  src/editor/model/relayedProjectWorldHost.ts
   src/editor/model/resourceUndo.ts
   src/editor/model/rotationEulerCache.ts
   src/editor/model/savePathAnswers.ts
@@ -12638,6 +12653,8 @@ src/editor/app web pixels worker: 1058 modules, 1208894 bytes minified
   src/editor/project/dockPanelIds.ts
   src/editor/project/dockPanelTitles.ts
   src/editor/project/editorSettings.ts
+  src/editor/project/fetchRelayProtocol.ts
+  src/editor/project/fetchRelayServing.ts
   src/editor/project/gameViewProtocol.ts
   src/editor/project/httpFetch.ts
   src/editor/project/httpProjectFileSystem.ts
@@ -12647,6 +12664,7 @@ src/editor/app web pixels worker: 1058 modules, 1208894 bytes minified
   src/editor/project/projectFilesProtocol.ts
   src/editor/project/projectServerApi.ts
   src/editor/project/projectServerClient.ts
+  src/editor/project/relayedFetch.ts
   src/editor/project/serverEventParser.ts
   src/editor/project/serverEvents.ts
   src/editor/project/windowZoom.ts
@@ -13303,7 +13321,7 @@ src/editor/app web gpu page: 34 modules, 30986 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-src/editor/app web gpu worker: 1092 modules, 1265333 bytes minified
+src/editor/app web gpu worker: 1098 modules, 1271944 bytes minified
   src/backends/cells/cellFrame.ts
   src/backends/gpu/gpuBackend.ts
   src/backends/gpu/gpuCamera.ts
@@ -13604,6 +13622,7 @@ src/editor/app web gpu worker: 1092 modules, 1265333 bytes minified
   src/editor/model/dataAssetDrafts.ts
   src/editor/model/dataAssetsPanel.ts
   src/editor/model/dataAssetsPanelView.ts
+  src/editor/model/deferredProjectWorker.ts
   src/editor/model/editCommands.ts
   src/editor/model/editorCameraMath.ts
   src/editor/model/editorClient.ts
@@ -13621,6 +13640,7 @@ src/editor/app web gpu worker: 1092 modules, 1265333 bytes minified
   src/editor/model/entityTemplates.ts
   src/editor/model/entityTree.ts
   src/editor/model/errorText.ts
+  src/editor/model/fetchedBundleWorkers.ts
   src/editor/model/fieldValueEdits.ts
   src/editor/model/fieldValueText.ts
   src/editor/model/fileCommands.ts
@@ -13703,6 +13723,7 @@ src/editor/app web gpu worker: 1092 modules, 1265333 bytes minified
   src/editor/model/recentScenes.ts
   src/editor/model/recordOf.ts
   src/editor/model/referenceChoices.ts
+  src/editor/model/relayedProjectWorldHost.ts
   src/editor/model/resourceUndo.ts
   src/editor/model/rotationEulerCache.ts
   src/editor/model/savePathAnswers.ts
@@ -13762,6 +13783,8 @@ src/editor/app web gpu worker: 1092 modules, 1265333 bytes minified
   src/editor/project/dockPanelIds.ts
   src/editor/project/dockPanelTitles.ts
   src/editor/project/editorSettings.ts
+  src/editor/project/fetchRelayProtocol.ts
+  src/editor/project/fetchRelayServing.ts
   src/editor/project/gameViewProtocol.ts
   src/editor/project/httpFetch.ts
   src/editor/project/httpProjectFileSystem.ts
@@ -13771,6 +13794,7 @@ src/editor/app web gpu worker: 1092 modules, 1265333 bytes minified
   src/editor/project/projectFilesProtocol.ts
   src/editor/project/projectServerApi.ts
   src/editor/project/projectServerClient.ts
+  src/editor/project/relayedFetch.ts
   src/editor/project/serverEventParser.ts
   src/editor/project/serverEvents.ts
   src/editor/project/windowZoom.ts
