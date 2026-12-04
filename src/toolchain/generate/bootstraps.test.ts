@@ -192,15 +192,15 @@ describe("mains generator", () => {
         expectLine(lines, `    installGpuBackend(world, device, presenter, generatedGpuPasses);`);
     });
 
-    test("each backend gets an editor main that hands the editor the entry's startProject, its system lists and its installer with every standard pass", () => {
+    test("each backend gets an editor main that hands the editor the entry's startProject, its system lists with the project's own systems apart and its installer with every standard pass", () => {
         const {output} = generateFixture(MAINS_GENERATOR, {name: "Edited"});
         const cells = linesOf(output, editorWorkerMainFile("cells"));
-        expectLine(cells, `runProjectEditorWorker(startProject, {shared: generatedSystems, backend: generatedCellsSystems}, async (world, page) => {`);
+        expectLine(cells, `runProjectEditorWorker(startProject, {shared: generatedSystems, backend: generatedCellsSystems, project: generatedProjectSystems}, async (world, page) => {`);
         expectLine(cells, `    const presenter = page.cellPresenter();`);
         expectLine(cells, `    installCellsBackend(world, presenter, CELLS_STANDARD_PASSES);`);
         expect(cells.some(line => line.includes("Pixels") || line.includes("Gpu"))).toBe(false);
         const gpu = linesOf(output, editorWorkerMainFile("gpu"));
-        expectLine(gpu, `runProjectEditorWorker(startProject, {shared: generatedSystems, backend: generatedGpuSystems}, async (world, page, gameView) => {`);
+        expectLine(gpu, `runProjectEditorWorker(startProject, {shared: generatedSystems, backend: generatedGpuSystems, project: generatedProjectSystems}, async (world, page, gameView) => {`);
         expectLine(gpu, `    const device = await requestGpuDevice(page);`);
         expectLine(gpu, `    const presenter = gameViewGpuPresenter(page, device, gameView);`);
         expectLine(gpu, `    installGpuBackend(world, device, presenter, GPU_STANDARD_PASSES);`);
