@@ -63,13 +63,17 @@ export function projectWorldFrameOf(data: unknown, post: ProjectWorldPost, bitma
     return undefined;
 }
 
-export function initCellsOrPixelsWorld(worker: ProjectWorker, surface: ProjectWorldSurface): void {
-    worker.postMessage({type: INIT_MESSAGE_TYPE, surface});
+function launchQueryFields(launchQueryOrNone: string | undefined): {readonly query?: string} {
+    return launchQueryOrNone === undefined ? {} : {query: launchQueryOrNone};
 }
 
-export function initGpuWorld(worker: ProjectWorker, surface: ProjectWorldSurface, createCanvas: ProjectWorldCanvasFactory): void {
+export function initCellsOrPixelsWorld(worker: ProjectWorker, surface: ProjectWorldSurface, launchQueryOrNone?: string): void {
+    worker.postMessage({type: INIT_MESSAGE_TYPE, surface, ...launchQueryFields(launchQueryOrNone)});
+}
+
+export function initGpuWorld(worker: ProjectWorker, surface: ProjectWorldSurface, createCanvas: ProjectWorldCanvasFactory, launchQueryOrNone?: string): void {
     const widthPx = surface.kind === "pixels" ? surface.widthPx : MIN_CANVAS_PX, heightPx = surface.kind === "pixels" ? surface.heightPx : MIN_CANVAS_PX;
     const canvas = createCanvas(Math.max(MIN_CANVAS_PX, widthPx), Math.max(MIN_CANVAS_PX, heightPx));
     worker.postMessage({type: GAME_VIEW_MESSAGE_TYPE, kind: "sendBitmaps"});
-    worker.postMessage({type: INIT_MESSAGE_TYPE, surface, canvas}, [canvas]);
+    worker.postMessage({type: INIT_MESSAGE_TYPE, surface, canvas, ...launchQueryFields(launchQueryOrNone)}, [canvas]);
 }

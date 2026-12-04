@@ -32,6 +32,7 @@ export const USAGE = `jsengine <command> [options] (runs under bun)
             [--flows <name,...>|none]           window --smoke only: which editor UI flows drive the page (default all)
             [--device-pixel-ratio <n>]          window --smoke only: changes the device pixel ratio while running, then checks the canvas refits
             [--app]                             opens the engine-drawn editor (src/editor/app) instead; no --flows
+            [--nested-project <dir>]            --app and terminal only: the project an edited editor app opens (else its start screen)
             --target terminal opens the engine-drawn editor in this terminal (cells, under bun), its project server in-process
   migrate   [--project <dir>] [--check]         rewrites the project's older .scene.json, .prefab.json and .asset.json
             files at the current version and lists them; --check lists them and fails instead of writing

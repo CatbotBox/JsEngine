@@ -17,6 +17,7 @@ export interface ProjectWorldWorkerStart {
     readonly frames: ProjectWorldFrames;
     readonly spawnWorker: ProjectWorkerFactory;
     readonly createCanvas: ProjectWorldCanvasFactory;
+    readonly launchQuery?: string;
     readonly onFrame: (world: ProjectWorldWorker, frame: ProjectWorldFrame) => void;
     readonly onFailed: (world: ProjectWorldWorker, text: string) => void;
 }
@@ -60,8 +61,8 @@ export class ProjectWorldWorker {
         const post = (message: unknown, transfer: Transferable[] = []): void => {
             if (!stopped && world?.disposed !== true) worker.postMessage(message, transfer);
         };
-        if (start.frames.backend === "gpu") initGpuWorld(worker, start.frames.surface, start.createCanvas);
-        else initCellsOrPixelsWorld(worker, start.frames.surface);
+        if (start.frames.backend === "gpu") initGpuWorld(worker, start.frames.surface, start.createCanvas, start.launchQuery);
+        else initCellsOrPixelsWorld(worker, start.frames.surface, start.launchQuery);
         const stopResizing = start.frames.onResize(surface => post({type: RESIZE_MESSAGE_TYPE, surface}));
         return new Promise<ProjectWorldWorker>((resolve, reject) => {
             const fail = (text: string): void => {

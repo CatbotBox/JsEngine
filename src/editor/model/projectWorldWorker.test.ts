@@ -23,6 +23,7 @@ const SMALLEST_CANVAS_PX = 1;
 const PIXEL_BYTES = 4;
 const BITMAP_PX = 2;
 const FAKE_CANVAS = {} as OffscreenCanvas;
+const LAUNCH_QUERY = "nesting-depth=1&project=demo%2F2d";
 
 interface CanvasRequest {
     readonly widthPx: number;
@@ -57,7 +58,7 @@ interface Started {
     readonly starting: Promise<ProjectWorldWorker>;
 }
 
-function startWorld(frames: ProjectWorldFrames = new ProjectWorldFrames("pixels")): Started {
+function startWorld(frames: ProjectWorldFrames = new ProjectWorldFrames("pixels"), launchQueryOrNone?: string): Started {
     const spawned: FakeProjectWorker[] = [];
     const failures: string[] = [];
     const received: ProjectWorldFrame[] = [];
@@ -77,6 +78,7 @@ function startWorld(frames: ProjectWorldFrames = new ProjectWorldFrames("pixels"
         },
         onFrame: (_world, frame) => received.push(frame),
         onFailed: (_world, text) => failures.push(text),
+        ...(launchQueryOrNone === undefined ? {} : {launchQuery: launchQueryOrNone}),
     };
     const starting = ProjectWorldWorker.start(start);
     return {spawned, worker: spawned[0], failures, received, canvases, starting};
@@ -132,6 +134,17 @@ describe("ProjectWorldWorker (an edited project's editor worker feeding a world 
         shown.worker.ready();
         (await hidden.starting).dispose();
         (await shown.starting).dispose();
+    });
+
+    test("a launch query rides on init, so the project's LaunchParameters see it, on every backend", async () => {
+        const pixels = startWorld(framesOf("pixels"), LAUNCH_QUERY);
+        const gpu = startWorld(framesOf("gpu"), LAUNCH_QUERY);
+        expect(pixels.worker.posted[0]).toEqual({type: "init", surface: HIDDEN_PIXELS, query: LAUNCH_QUERY});
+        expect(gpu.worker.posted[1]).toEqual({type: "init", surface: HIDDEN_PIXELS, canvas: FAKE_CANVAS, query: LAUNCH_QUERY});
+        pixels.worker.ready();
+        gpu.worker.ready();
+        (await pixels.starting).dispose();
+        (await gpu.starting).dispose();
     });
 
     test("the worker is resized whenever the view's surface changes, and not after it is disposed", async () => {

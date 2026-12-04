@@ -4,6 +4,7 @@ import {TERMINAL_EDITOR_MAIN, TERMINAL_EDITOR_NEEDS_BUN, terminalEditorCommand} 
 import {editCommand} from "./edit";
 
 const EDITED_PROJECT = "demo/2d";
+const EDITOR_APP_PROJECT = "src/editor/app";
 
 async function usageErrorOf(args: readonly string[]): Promise<string> {
     try {
@@ -30,5 +31,10 @@ describe("jsengine edit --target terminal", () => {
     test("runs the terminal editor main under this bun, naming the edited project when there is one", () => {
         expect(terminalEditorCommand(EDITED_PROJECT)).toEqual([process.execPath, TERMINAL_EDITOR_MAIN, "--project", EDITED_PROJECT]);
         expect(terminalEditorCommand(undefined)).toEqual([process.execPath, TERMINAL_EDITOR_MAIN]);
+    });
+
+    test("--nested-project belongs to the engine-drawn editor and reaches the terminal editor's command line", async () => {
+        expect(await usageErrorOf(["--target", "web", "--nested-project", EDITED_PROJECT])).toBe("--nested-project applies to the engine-drawn editor (--app or --target terminal) only; drop it");
+        expect(terminalEditorCommand(EDITOR_APP_PROJECT, EDITED_PROJECT)).toEqual([process.execPath, TERMINAL_EDITOR_MAIN, "--project", EDITOR_APP_PROJECT, "--nested-project", EDITED_PROJECT]);
     });
 });
