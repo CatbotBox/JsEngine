@@ -91,6 +91,7 @@ export async function serveSite(options: DevServerOptions): Promise<void> {
         }
     };
 
+    if (options.share !== undefined) await shareSite(options.share, projectServer, respond);
     const boundAddresses = (dev ? DEV_LOOPBACK_ADDRESSES : [ALL_INTERFACES]).filter(serveOn);
     if (boundAddresses.length === 0) throw new CliError(`nothing could listen on port ${port}; free it or set PORT to another one`);
     if (followsSources && devEvents !== undefined && siteGenerator !== undefined) watchAndRebuild(devEvents, options.prod, dist, options.project, siteGenerator);
@@ -98,7 +99,6 @@ export async function serveSite(options: DevServerOptions): Promise<void> {
     console.log(`serving ${repoRelative(dist)} at ${siteUrl} ${options.isolated ? "(cross-origin isolated)" : "(--no-coi: isolated only through the coi-serviceworker, else single-threaded)"}`);
     const sourceWatching = followsSources ? `watching ${watchedDirectories(options.project).map(watchedLabel).join(", ")} to rebuild and reload game pages` : "source changes leave the pages as they are";
     if (dev) console.log(`dev: bound to ${boundAddresses.join(" and ")}; ${sourceWatching}; editor at ${siteUrl}editor.html`);
-    if (options.share !== undefined) await shareSite(options.share, projectServer, respond);
     if (options.open !== undefined) Bun.spawn(browserOpenCommand(siteUrl + options.open));
 }
 
@@ -107,6 +107,7 @@ async function shareSite(share: ProjectSharingSettings, projectServer: ProjectSe
     try {
         await startProjectSharing(projectServer, share, respond, {print: line => console.log(line), laterCodes: LaterPairingCodes.Printed});
     } catch (error) {
+        projectServer.close();
         throw new CliError(`could not share on ${share.host} port ${share.port}: ${describeError(error)}; free the port or pass --port <n>`);
     }
 }
