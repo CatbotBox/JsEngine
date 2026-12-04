@@ -18,6 +18,7 @@ import type {NetworkPlayClientStart, NetworkPlaySessions} from "../model/network
 import {followSavedNetworkConditions, isPlayStopped, networkPlaySessionsOver} from "../model/networkPlayWorlds";
 import type {NetworkPlayClientWorld} from "../model/networkPlayWorlds";
 import type {WorkspaceCollaborationFactory} from "../model/workspaceCollaboration";
+import type {CollabRole} from "../project/collabProtocol";
 import {ProjectWorkerSession} from "./projectWorkerSession";
 import type {EditorViewports, SessionVisibility} from "./projectWorkerSession";
 import type {EditorViewport, SceneViewport} from "./editorViewport";
@@ -45,6 +46,7 @@ export interface ProjectRunnerOptions {
     readonly gamepads?: SessionGamepadRoute;
     readonly networkPlay?: NetworkPlaySettingsStore;
     readonly collaboration?: WorkspaceCollaborationFactory;
+    readonly role?: CollabRole;
 }
 
 const VISIBLE: SessionVisibility = {visible: true};
@@ -280,8 +282,8 @@ export class ProjectRunner {
     }
 
     private editorSession(session: ProjectWorkerSession): EditorSession {
-        const {files, project, collaboration} = this.options;
-        return editorSessionOf(session, {files, project, stackMapper: this.stackMapper}, {sceneFrames: session.sceneFrames, audio: session.audio, playSessions: this.networkPlay, collaboration});
+        const {files, project, collaboration, role} = this.options;
+        return editorSessionOf(session, {files, project, stackMapper: this.stackMapper}, {sceneFrames: session.sceneFrames, audio: session.audio, playSessions: this.networkPlay, collaboration, role});
     }
 
     private notice(level: EditorNoticeLevel, text: string, stack?: string): void {

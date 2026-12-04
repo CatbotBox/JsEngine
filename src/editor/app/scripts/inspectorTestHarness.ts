@@ -8,6 +8,7 @@ import {
 } from "@jsengine/engine/ui";
 import {UI_TEXT_AREA_SYSTEMS} from "@jsengine/engine/ui/textArea";
 import {editorSessionOf} from "../../model/editorSession";
+import type {EditorSessionExtras} from "../../model/editorSession";
 import type {EditorWorkspace} from "../../model/editorWorkspace";
 import {FakeInspectedWorld} from "../../model/fakeInspectedWorld";
 import {FakeProjectWorldSession} from "../../model/fakeProjectWorldSession";
@@ -32,6 +33,7 @@ const INSPECTOR_SCHEMAS: readonly SchemaEntry[] = [...Object.values(inspectorCom
 const PROJECT = {name: "Fixture", startScene: null};
 const PROJECT_WORLD_BACKEND = "pixels";
 const FIRST_WIDGET = 0;
+const NO_EXTRAS: EditorSessionExtras = {};
 
 export class InspectorTestWorld extends AppUiTestWorld {
     public readonly project: EditorAppProject;
@@ -76,9 +78,9 @@ export class InspectorTestWorld extends AppUiTestWorld {
         return this.binding(typeName, key).drawer.widgets[index];
     }
 
-    public async open(): Promise<void> {
+    public async open(extras: EditorSessionExtras = NO_EXTRAS): Promise<void> {
         const session = new FakeProjectWorldSession(PROJECT_WORLD_BACKEND);
-        session.editorSession = editorSessionOf({client: this.editorWorld.client, events: this.project.workspaceHost.events}, {files: this.files.fileSystem, project: PROJECT});
+        session.editorSession = editorSessionOf({client: this.editorWorld.client, events: this.project.workspaceHost.events}, {files: this.files.fileSystem, project: PROJECT}, extras);
         this.project.session = session;
         this.project.worldChanged("started");
         await this.settle();

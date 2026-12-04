@@ -16,6 +16,7 @@ import {entityLabel} from "../model/fieldValueText";
 import {entityHeaderOf, entityNameOfText, inspectedComponents, isEditableComponent, LOADING_TEXT, NO_SELECTION_TEXT} from "../model/inspectorSelection";
 import type {Command} from "../model/commandRegistry";
 import {workspaceFieldCommit} from "../model/inspectorFieldCommit";
+import {READ_ONLY_GUEST_REASON} from "../model/guestAccess";
 import {fieldValuesOf} from "../model/multiSelection";
 import type {SharedComponent} from "../model/multiSelection";
 import {prefabInstanceTargetOf, prefabOverrideMarksOf} from "../model/prefabOverrideMarks";
@@ -36,6 +37,7 @@ const MIXED_NAME_PLACEHOLDER = "—";
 const COLLAPSED_CLASS = "collapsed";
 const OVERRIDDEN_CLASS = "overridden";
 const ACTIVE_CLASS = "active";
+const READ_ONLY_CLASS = "inspector-read-only";
 const POPUP_REOPEN_GUARD_MS = 250;
 
 interface InspectedSelection {
@@ -159,7 +161,7 @@ export class InspectorView {
         this.clipNames = new AnimationClipNames(() => workspace.session.files);
         this.clipNames.onChanged(() => this.render());
         this.fieldServices = {
-            ...workspaceFieldServices(workspace, rotations),
+            ...workspaceFieldServices(workspace, rotations, () => workspace.readOnly),
             extractInlineImage: target => this.runCommandWith(commands.component.extractImage, target),
             inlinePatternFile: target => this.runCommandWith(commands.component.inlinePattern, target),
             animationClipNames: path => this.clipNames.names(path),
@@ -208,6 +210,7 @@ export class InspectorView {
         this.requiredForm.hidden = true;
         addArea.append(this.addButton, this.addHost, this.requiredForm);
         this.root.append(header, this.prefabBar, this.tweenBar, this.componentList, addArea);
+        if (workspace.readOnly) this.showReadOnly();
         this.showTweenPreviewButton();
         this.filePreview = new ProjectFilePreview(document, workspace);
         this.systemInspector = new SystemInspectorView(document, workspace);
@@ -225,6 +228,16 @@ export class InspectorView {
         });
         workspace.on("state", () => this.showTweenPreviewButton());
         commands.registry.onChange(() => this.showTweenPreviewButton());
+    }
+
+    private showReadOnly(): void {
+        this.root.classList.add(READ_ONLY_CLASS);
+        this.root.title = READ_ONLY_GUEST_REASON;
+        this.enabled.disabled = true;
+        this.nameInput.readOnly = true;
+        this.addButton.disabled = true;
+        this.addButton.title = READ_ONLY_GUEST_REASON;
+        this.componentList.inert = true;
     }
 
     private showTweenPreviewButton(): void {
