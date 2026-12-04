@@ -26,7 +26,7 @@ interface FakeScenes {
 }
 
 function summary(entity: Entity, name: string | null, parent: Entity | null, sceneId: number, componentTypeNames: readonly string[] = []): EditorEntitySummary {
-    return {entity, name, enabled: true, parent, siblingIndex: FIRST_SIBLING, prefabSourcePath: null, componentTypeNames, sceneId};
+    return {entity, recordId: null, name, enabled: true, parent, siblingIndex: FIRST_SIBLING, prefabSourcePath: null, componentTypeNames, sceneId};
 }
 
 function workspaceOf(scenes: FakeScenes): EditorWorkspace {

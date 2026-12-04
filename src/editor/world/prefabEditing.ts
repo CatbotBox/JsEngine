@@ -28,6 +28,7 @@ import type {
     SceneDocument,
     SceneEntityRecord,
     SceneFieldValues,
+    SceneSaveOptions,
 } from "../../engine/scene";
 import type {PrefabOverridesResult} from "../editorProtocol";
 import {parentOf, requireSceneEntity} from "./entityInspection";
@@ -53,6 +54,7 @@ import {
 } from "./prefabDocumentTree";
 import type {DocumentTree} from "./prefabDocumentTree";
 import {childrenComponent} from "./hierarchyEditing";
+import {uniqueRecordIds} from "./sceneRecordIds";
 
 const SKIPPED_UNKNOWN_TYPES = "skip";
 const REPORTED_SCHEMA_CHANGES = "report";
@@ -178,9 +180,9 @@ export class PrefabLibrary {
 
     public apply(entity: Entity): SceneDocument {
         const instance = this.requireInstance(entity);
-        const document = withoutInstanceData(serializeEntities(this.world, this.registry, [entity]).document);
         const previous = this.documents.get(instance.sourcePath);
-        if (previous === undefined) return document;
+        if (previous === undefined) return withoutInstanceData(serializeEntities(this.world, this.registry, [entity]).document);
+        const document = withoutInstanceData(serializeEntities(this.world, this.registry, [entity], {recordIdsOf: entities => this.prefabRecordIdsOf(entity, entities, previous)}).document);
         const previousRoot = previous.entities[documentTree(previous).roots[0]];
         const rootIndex = documentTree(document).roots[0];
         const root = document.entities[rootIndex];
@@ -228,6 +230,18 @@ export class PrefabLibrary {
         return document;
     }
 
+    private prefabRecordIdsOf(root: Entity, entities: readonly Entity[], prefab: SceneDocument): number[] {
+        const instance = serializeEntities(this.world, this.registry, [root]);
+        const pathByEntity = new Map<Entity, string>();
+        for (const [index, path] of entityPathsOf(instance.document)) pathByEntity.set(instance.entities[index], path);
+        const prefabIdByPath = new Map<string, number>();
+        for (const [index, path] of entityPathsOf(prefab)) prefabIdByPath.set(path, prefab.entities[index].id);
+        return uniqueRecordIds(entities.map(entity => {
+            const path = pathByEntity.get(entity);
+            return path === undefined ? undefined : prefabIdByPath.get(path);
+        }));
+    }
+
     private normalize(document: SceneDocument): SceneDocument {
         requireSingleRoot(document);
         const scratch = new World({platform: this.world.platform});
@@ -237,7 +251,10 @@ export class PrefabLibrary {
                 unknownComponentTypes: SKIPPED_UNKNOWN_TYPES,
                 schemaChanges: REPORTED_SCHEMA_CHANGES,
             });
-            return withoutInstanceData(serializeEntities(scratch, this.registry, created.roots).document);
+            const fileIdByEntity = new Map<Entity, number>();
+            created.entities.forEach((scratchEntity, index) => fileIdByEntity.set(scratchEntity, document.entities[index].id));
+            const keepingFileIds: SceneSaveOptions = {recordIdsOf: entities => uniqueRecordIds(entities.map(entity => fileIdByEntity.get(entity)))};
+            return withoutInstanceData(serializeEntities(scratch, this.registry, created.roots, keepingFileIds).document);
         } finally {
             for (const entity of sceneEntitiesInCreationOrder(scratch)) scratch.entityManager.destroyEntity(entity);
         }

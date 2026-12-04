@@ -13,7 +13,7 @@ function component(typeName: string): EditorComponentDetails {
 }
 
 function details(entity: number, name: string | null, enabled: boolean, typeNames: readonly string[]): EditorEntityDetails {
-    return {entity: entity as Entity, name, enabled, parent: null, siblingIndex: 0, prefabSourcePath: null, components: typeNames.map(component)};
+    return {entity: entity as Entity, recordId: null, name, enabled, parent: null, siblingIndex: 0, prefabSourcePath: null, components: typeNames.map(component)};
 }
 
 function schema(typeName: string, category: string): EditorComponentDescription {

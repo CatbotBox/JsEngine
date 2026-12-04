@@ -8,7 +8,7 @@ const REQUIRED = false;
 const NO_SHOWN_VALUE = undefined;
 
 function summary(entity: number, name: string | null): EditorEntitySummary {
-    return {entity: entity as Entity, name, enabled: true, parent: null, siblingIndex: 0, prefabSourcePath: null, componentTypeNames: [], sceneId: 1};
+    return {entity: entity as Entity, recordId: null, name, enabled: true, parent: null, siblingIndex: 0, prefabSourcePath: null, componentTypeNames: [], sceneId: 1};
 }
 
 describe("reference field choices", () => {

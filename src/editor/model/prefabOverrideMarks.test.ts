@@ -14,7 +14,7 @@ const OVERRIDES = ["0/Sprite.tint", "0/Thruster", "/Sprite.opacity"];
 const NO_WORKSPACE = undefined;
 
 function summary(entity: Entity, parent: Entity | null, siblingIndex: number): EditorEntitySummary {
-    return {entity, name: null, enabled: true, parent, siblingIndex, prefabSourcePath: parent === null ? SOURCE_PATH : null, componentTypeNames: [], sceneId: 1};
+    return {entity, recordId: null, name: null, enabled: true, parent, siblingIndex, prefabSourcePath: parent === null ? SOURCE_PATH : null, componentTypeNames: [], sceneId: 1};
 }
 
 const SUMMARIES = new Map([[ROOT, summary(ROOT, null, 0)], [CHILD, summary(CHILD, ROOT, 0)]]);
