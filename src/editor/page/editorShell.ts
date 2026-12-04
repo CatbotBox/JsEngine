@@ -34,6 +34,7 @@ import type {ClientViewSlot, EditorShell, GameViewWatcher, SceneViewSlot, SceneV
 import {NetworkSessionsView} from "./networkSessionsView";
 import {buildToolbar, EditorStatusView} from "./editorToolbar";
 import {EditorWorkspace} from "../model/editorWorkspace";
+import {storedDisplayName, storeDisplayName} from "../model/displayName";
 import {LocalEditorStorage} from "./localEditorStorage";
 import {fittedAspectRect, GAME_VIEW_ASPECT_STORAGE_KEY, gameViewAspectOf} from "../model/gameViewAspect";
 import {isLayoutMaximized} from "../model/gameViewOptions";
@@ -908,6 +909,12 @@ class EditorShellImplementation implements EditorShell {
         this.preferences = PreferencesDialog.open({
             document: this.document,
             uiScale: () => this.uiScale(),
+            displayName: () => this.mounted?.workspace.displayName ?? storedDisplayName(new LocalEditorStorage(this.document.defaultView)),
+            setDisplayName: text => {
+                const workspace = this.mounted?.workspace;
+                if (workspace !== undefined) workspace.setDisplayName(text);
+                else storeDisplayName(new LocalEditorStorage(this.document.defaultView), text);
+            },
             snapSteps: () => this.mounted?.workspace.snapSteps,
             setSnapStep: choice => this.mounted?.workspace.setSnapStep(choice),
         }, () => {
