@@ -34,14 +34,12 @@ import type {DockPanelKind} from "../../project/dockPanelIds";
 import type {EditorAppUiHooks} from "./editorAppUi";
 import type {EditorAppSceneViews} from "./sceneViews";
 
-export const NOT_IN_APP_YET_REASON = "Not available in the editor app yet";
 export const NO_FLOATING_WINDOWS_REASON = "The editor app has no floating windows yet";
 export const NO_ASPECT_REASON = "The editor app's Game view fills its panel; aspect ratios are not available yet";
 
 const QUIT_COMMAND = {id: "file.quit", category: FILE_CATEGORY, label: "Quit", shortcuts: ["Ctrl+Q"], inTextEntry: "allowed"} as const;
 const NO_TEXT_SELECTION = false;
 const ENTITY_KEYS_FOCUSED = true;
-const NOT_IN_APP_YET = {plannedReason: NOT_IN_APP_YET_REASON};
 const HISTORY_PANEL: DockPanelKind = "history";
 const ASSETS_PANEL: DockPanelKind = "assets";
 
@@ -55,6 +53,10 @@ export interface EditorAppCommandSources {
     play(): PlayControls;
 
     buildUnavailableReason(): string | undefined;
+
+    closeProject(): void;
+
+    closeProjectProblem(): string | undefined;
 
     readonly sceneViews: EditorAppSceneViews;
 }
@@ -84,7 +86,8 @@ export class EditorAppCommands implements EditorCommands {
             saveAs: {run: () => void sources.workspaceOrNone()?.scenes.saveAs()},
             projectSettings: {run: () => ui.openDialog("projectSettings")},
             build: {run: () => ui.openDialog("build")},
-            closeProject: NOT_IN_APP_YET,
+            closeProject: {run: () => sources.closeProject()},
+            closeProjectProblem: () => sources.closeProjectProblem(),
             otherDocuments: {
                 focused: () => ui.panelFocused(ASSETS_PANEL),
                 dirty: () => sources.dataAssetsOrNone()?.dirty === true,

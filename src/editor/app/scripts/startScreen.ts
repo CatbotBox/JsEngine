@@ -17,7 +17,6 @@ import {showStartScreenState} from "./startScreenState";
 const NOT_SHOWN = undefined;
 
 export class EditorAppStartScreenSystem extends System {
-    private _start: ProjectStart | undefined;
     private _shown: StartScreenModal | undefined;
     private _spawned = false;
 
@@ -31,7 +30,7 @@ export class EditorAppStartScreenSystem extends System {
 
     onUpdate(): void {
         const project = this.world.resources.getOrCreate(EditorAppProject);
-        const start = this._start ??= this.begin(project);
+        const start = project.start ??= this.begin(project);
         const shown = this._shown;
         if (shown === undefined) {
             if (start.screenShown) this.show();

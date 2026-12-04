@@ -34,6 +34,13 @@ describe("closing a project with unsaved documents", () => {
         expect(await confirmClosingProject(prompts, new Documents(true))).toBe(false);
     });
 
+    test("a save that leaves a document unsaved, like a cancelled Save As, keeps the project open", async () => {
+        const prompts = new RecordingEditorPrompts();
+        prompts.choiceAnswer = "save";
+        const stillDirty: UnsavedDocuments = {dirty: true, save: () => Promise.resolve()};
+        expect(await confirmClosingProject(prompts, stillDirty)).toBe(false);
+    });
+
     test("a save that fails keeps the project open by failing the close", async () => {
         const prompts = new RecordingEditorPrompts();
         prompts.choiceAnswer = "save";
