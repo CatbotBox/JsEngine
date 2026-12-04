@@ -15,8 +15,11 @@ import type {EditorCommands} from "../model/editorCommandSet";
 import {hierarchyMenu, sceneMenu} from "../model/hierarchyMenus";
 import {hierarchyRows, sceneGroups, sceneGroupText} from "../model/sceneHierarchy";
 import type {HierarchyRow, SceneGroup} from "../model/sceneHierarchy";
+import {cssColorOf, memberInitial, selectedByText, selectorsKey, selectorsOfSummary} from "../model/collaborators";
+import type {CollabMember} from "../project/collabProtocol";
 
 const CREATE_BUTTON_TEXT = "+";
+const NO_MARKERS = "";
 const INDENT_PX_PER_LEVEL = 14;
 const BASE_INDENT_PX = 4;
 const MAX_INDENTED_DEPTH = 24;
@@ -45,14 +48,14 @@ interface FoundTarget {
     readonly className: string;
 }
 
-function rowKey(row: HierarchyRow): string {
+function rowKey(row: HierarchyRow, markersKey: string): string {
     if (row.kind === "scene") {
         const group = row.group;
         return `scene:${group.key}:${row.expanded ? 1 : 0}:${group.roots.length > 0 ? 1 : 0}:${group.label}:${group.path ?? ""}:${group.active ? 1 : 0}:${group.dirty ? 1 : 0}:${group.loaded ? 1 : 0}:${group.start ? 1 : 0}`;
     }
     const entityRow = row.row;
     const summary = entityRow.summary;
-    return `${summary.entity}:${entityRow.depth}:${entityRow.hasChildren ? (entityRow.expanded ? 2 : 1) : 0}:${summary.enabled ? 1 : 0}:${summary.prefabSourcePath ?? ""}:${entitySummaryLabel(summary)}`;
+    return `${summary.entity}:${entityRow.depth}:${entityRow.hasChildren ? (entityRow.expanded ? 2 : 1) : 0}:${summary.enabled ? 1 : 0}:${summary.prefabSourcePath ?? ""}:${entitySummaryLabel(summary)}:${markersKey}`;
 }
 
 function entityRowOf(row: HierarchyRow): EntityTreeRow | undefined {
@@ -118,6 +121,7 @@ export class HierarchyView {
         });
         workspace.on("selection", () => this.render());
         workspace.on("document", () => this.render());
+        workspace.on("collaborators", () => this.render());
         this.render();
     }
 
@@ -173,7 +177,7 @@ export class HierarchyView {
         const shown = hierarchyRows(this.groups, parseHierarchySearch(this.search.value), ENTITY_TREE_ROW_LIMIT, this.collapsed, this.collapsedScenes);
         this.heading.textContent = `Hierarchy (${this.workspace.entities.length})`;
         const selected = new Set(this.workspace.selection);
-        const key = `${shown.hiddenCount}|${shown.rows.map(rowKey).join("\n")}`;
+        const key = `${shown.hiddenCount}|${shown.rows.map(row => rowKey(row, this.markersKeyOf(row))).join("\n")}`;
         if (key !== this.renderedKey) {
             this.renderedKey = key;
             this.rendered = shown.rows.map(row => ({row, element: this.rowElement(row, selected)}));
@@ -243,7 +247,21 @@ export class HierarchyView {
         const label = createElement(document, "span", "tree-label", entitySummaryLabel(summary));
         label.title = summary.prefabSourcePath === null ? label.textContent ?? "" : `${label.textContent} (prefab ${summary.prefabSourcePath})`;
         element.append(arrow, label);
+        const selectors = selectorsOfSummary(this.workspace, summary);
+        if (selectors.length > 0) element.append(this.collaboratorMarker(selectors));
         return element;
+    }
+
+    private markersKeyOf(row: HierarchyRow): string {
+        return row.kind === "entity" ? selectorsKey(selectorsOfSummary(this.workspace, row.row.summary)) : NO_MARKERS;
+    }
+
+    private collaboratorMarker(selectors: readonly CollabMember[]): HTMLElement {
+        const marker = createElement(this.list.ownerDocument, "span", "collab-marker", selectors.map(member => memberInitial(member.name)).join(""));
+        marker.style.background = cssColorOf(selectors[0].color);
+        marker.title = selectedByText(selectors);
+        marker.dataset.collabMarker = selectors.map(member => member.name).join(",");
+        return marker;
     }
 
     private rowOf(target: EventTarget | null): HTMLElement | undefined {
