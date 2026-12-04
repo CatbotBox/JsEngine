@@ -9,6 +9,7 @@ import {
     SHARE_TOKEN_QUERY_PARAMETER,
 } from "../project/projectServerApi";
 import type {PairResult, ProjectApiError} from "../project/projectServerApi";
+import {CollabRole} from "../project/collabProtocol";
 import type {CollabSessionJoin} from "../project/collabRoom";
 import {LOOPBACK_HOSTNAMES} from "./projectServer";
 import type {ProjectAccess, ProjectServer, SharedBuilds} from "./projectServer";
@@ -26,8 +27,8 @@ export interface ProjectShareOptions {
     readonly server: SharedProjectServer;
     readonly projectId: string;
     readonly builds: SharedBuilds;
-    readonly onPairingCode?: (issued: IssuedPairingCode, renewal: PairingCodeRenewal) => void;
-    readonly onPaired?: (clientAddress: string) => void;
+    readonly onPairingCode?: (issued: IssuedPairingCode, renewal: PairingCodeRenewal, role: CollabRole) => void;
+    readonly onPaired?: (clientAddress: string, role: CollabRole) => void;
     readonly nowMs?: () => number;
     readonly randomBytes?: (count: number) => Uint8Array;
     readonly isLocalAddress?: (address: string) => boolean;
@@ -44,6 +45,7 @@ export const MAX_WRONG_CODES = 5;
 export const PAIRING_CODE_SEPARATOR = "-";
 export const UNPAIRED_CLIENT = "pair first: this project is shared with other machines; POST /__project/pair {\"code\": \"<the owner's pairing code>\"} and send the token it returns as Authorization: Bearer <token>";
 export const WRONG_PAIRING_CODE = "that pairing code is wrong, already used or expired; ask the owner for the code jsengine edit printed last";
+export const PAIRING_ROLES: readonly CollabRole[] = [CollabRole.Editor, CollabRole.Guest];
 
 const TOKEN_BYTES = 32;
 const RANDOM_BYTE_VALUES = 256;
@@ -108,24 +110,30 @@ async function typedCodeOf(request: Request): Promise<string | undefined> {
 }
 
 export class ProjectShare {
-    private readonly tokens = new Set<string>();
-    private readonly access: ProjectAccess;
+    private readonly tokens = new Map<string, CollabRole>();
+    private readonly issued = new Map<CollabRole, IssuedPairingCode>();
     private readonly nowMs: () => number;
     private readonly random: (count: number) => Uint8Array;
     private readonly isLocalAddress: (address: string) => boolean;
-    private issued: IssuedPairingCode;
     private wrongCodes = 0;
 
     public constructor(private readonly options: ProjectShareOptions) {
-        this.access = {kind: "shared", projectId: options.projectId, builds: options.builds};
         this.nowMs = options.nowMs ?? Date.now;
         this.random = options.randomBytes ?? nodeRandomBytes;
         this.isLocalAddress = options.isLocalAddress ?? isLoopbackAddress;
-        this.issued = this.issue();
+        for (const role of PAIRING_ROLES) this.issued.set(role, this.issue());
     }
 
     public get pairingCode(): IssuedPairingCode {
-        return this.issued;
+        return this.pairingCodeOf(CollabRole.Editor);
+    }
+
+    public get guestPairingCode(): IssuedPairingCode {
+        return this.pairingCodeOf(CollabRole.Guest);
+    }
+
+    public pairingCodeOf(role: CollabRole): IssuedPairingCode {
+        return this.issued.get(role)!;
     }
 
     public get projectId(): string {
@@ -136,20 +144,23 @@ export class ProjectShare {
         const url = new URL(request.url);
         if (this.isLocalClient(url, clientAddress)) return await this.options.server.handle(request);
         if (url.pathname === PROJECT_API_PREFIX + PROJECT_PAIR_ROUTE) return await this.pair(request, clientAddress);
-        if (!this.holdsToken(request, url)) return this.unpaired();
-        return await this.options.server.handle(request, this.access);
+        const access = this.accessOf(request, url);
+        if (access === undefined) return this.unpaired();
+        return await this.options.server.handle(request, access);
     }
 
     public sessionJoin(request: Request, clientAddress: string): CollabSessionJoin | Response {
         const url = new URL(request.url);
         if (this.isLocalClient(url, clientAddress)) return this.options.server.sessionJoin(request);
-        if (!this.holdsToken(request, url)) return this.unpaired();
-        return this.options.server.sessionJoin(request, this.access);
+        const access = this.accessOf(request, url);
+        if (access === undefined) return this.unpaired();
+        return this.options.server.sessionJoin(request, access);
     }
 
-    private holdsToken(request: Request, url: URL): boolean {
+    private accessOf(request: Request, url: URL): ProjectAccess | undefined {
         const token = bearerTokenOf(request, url);
-        return token !== undefined && this.tokens.has(token);
+        const role = token === undefined ? undefined : this.tokens.get(token);
+        return role === undefined ? undefined : {kind: "shared", projectId: this.options.projectId, builds: this.options.builds, role};
     }
 
     private unpaired(): Response {
@@ -164,13 +175,15 @@ export class ProjectShare {
         if (request.method !== PAIR_METHOD) return failure(HTTP_METHOD_NOT_ALLOWED, `${request.method} is not allowed here; use ${PAIR_METHOD}`);
         const typed = await typedCodeOf(request);
         if (typed === undefined) return failure(HTTP_BAD_REQUEST, `send {"${CODE_FIELD}": "<pairing code>"} as JSON`);
-        if (this.nowMs() >= this.issued.expiresAtMs) this.renew("expired");
-        if (normalizedPairingCode(typed) !== this.issued.code) return this.wrongCode();
+        for (const role of PAIRING_ROLES) if (this.nowMs() >= this.pairingCodeOf(role).expiresAtMs) this.renew(role, "expired");
+        const normalized = normalizedPairingCode(typed);
+        const role = PAIRING_ROLES.find(candidate => this.pairingCodeOf(candidate).code === normalized);
+        if (role === undefined) return this.wrongCode();
         const token = Buffer.from(this.random(TOKEN_BYTES)).toString(BASE64_URL);
-        this.tokens.add(token);
+        this.tokens.set(token, role);
         this.wrongCodes = 0;
-        this.renew("used");
-        this.options.onPaired?.(clientAddress);
+        this.renew(role, "used");
+        this.options.onPaired?.(clientAddress, role);
         const result: PairResult = {token};
         return json(result, HTTP_OK);
     }
@@ -179,14 +192,15 @@ export class ProjectShare {
         this.wrongCodes++;
         if (this.wrongCodes >= MAX_WRONG_CODES) {
             this.wrongCodes = 0;
-            this.renew("guessed");
+            for (const role of PAIRING_ROLES) this.renew(role, "guessed");
         }
         return failure(HTTP_FORBIDDEN, WRONG_PAIRING_CODE);
     }
 
-    private renew(reason: PairingCodeRenewal): void {
-        this.issued = this.issue();
-        this.options.onPairingCode?.(this.issued, reason);
+    private renew(role: CollabRole, reason: PairingCodeRenewal): void {
+        const issued = this.issue();
+        this.issued.set(role, issued);
+        this.options.onPairingCode?.(issued, reason, role);
     }
 
     private issue(): IssuedPairingCode {

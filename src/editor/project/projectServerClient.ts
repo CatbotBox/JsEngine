@@ -1,4 +1,5 @@
 import type {ProjectTarget} from "../../engine/project/projectTargets";
+import {CollabRole} from "./collabProtocol";
 import {HttpProjectFileSystem} from "./httpProjectFileSystem";
 import {responseFailure} from "./httpFetch";
 import type {HttpFetch, HttpRequestInit, HttpResponseLike} from "./httpFetch";
@@ -79,6 +80,10 @@ export class ProjectServerClient {
 
     public get sharedProjectOnly(): boolean {
         return this.capabilities.sharedProjectOnly === true;
+    }
+
+    public get role(): CollabRole {
+        return this.capabilities.readOnlyGuest === true ? CollabRole.Guest : CollabRole.Editor;
     }
 
     public async shared(): Promise<OpenProjectResult> {

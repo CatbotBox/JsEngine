@@ -26,6 +26,7 @@ export const PROJECT_LATEST_BUILD_ROUTE = "latest-build";
 export const SHARE_TOKEN_QUERY_PARAMETER = "token";
 export const PAIRING_CODE_PARAMETER = "pairing-code";
 export const CONNECT_PARAMETER = "connect";
+export const FINGERPRINT_PARAMETER = "fingerprint";
 export const AUTHORIZATION_HEADER = "Authorization";
 export const BEARER_SCHEME = "Bearer";
 export const HTTP_UNAUTHORIZED = 401;
@@ -41,6 +42,7 @@ export interface ProjectCapabilities {
     readonly browse: boolean;
     readonly showInFolder: boolean;
     readonly sharedProjectOnly?: boolean;
+    readonly readOnlyGuest?: boolean;
 }
 
 export interface PairRequest {
