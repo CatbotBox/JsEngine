@@ -1,5 +1,5 @@
 import type {EditorEvent, EditorMode, EditorServiceState} from "../editorProtocol";
-import type {EditorNoticeLevel} from "./editorSession";
+import type {EditorNoticeLevel, EditorPlaySessions} from "./editorSession";
 import {errorText} from "./errorText";
 import {pauseToggleTarget, playStateText, playToggleLabel, playToggleProblem, playToggleTarget, worldStoppedReason, worldStoppedText} from "./playModeRules";
 import {PROJECT_WORLD_NOT_RUNNING} from "./projectPlayWorld";
@@ -67,7 +67,7 @@ export class ProjectPlay {
     }
 
     public step(): Promise<void> {
-        return this.stepProblem === undefined ? this.run(() => this.world.request({op: "step"})) : this.queue;
+        return this.stepProblem === undefined ? this.run(() => this.world.request({op: "step"}), sessions => sessions.stepped()) : this.queue;
     }
 
     public refreshTicks(elapsedMs: number): void {
@@ -99,14 +99,20 @@ export class ProjectPlay {
     }
 
     private setMode(problem: string | undefined, mode: EditorMode): Promise<void> {
-        return problem === undefined ? this.run(() => this.world.request({op: "setMode", mode})) : this.queue;
+        if (problem !== undefined) return this.queue;
+        return this.run(async () => {
+            if (mode === EDIT_MODE) await this.world.playSessions?.leavingPlay();
+            return await this.world.request({op: "setMode", mode});
+        }, sessions => sessions.modeApplied(this._mode));
     }
 
-    private run(request: () => Promise<EditorServiceState>): Promise<void> {
+    private run(request: () => Promise<EditorServiceState>, followPlaySessions: (sessions: EditorPlaySessions) => Promise<void>): Promise<void> {
         const result = this.queue.then(async () => {
             const state = await request();
             this.apply(state.mode, state.gameplayTicks);
             this._worldStoppedError = state.worldStoppedError;
+            const sessions = this.world.playSessions;
+            if (sessions !== undefined) await followPlaySessions(sessions);
         }).catch(error => this.report("error", errorText(error)));
         this.queue = result;
         return result;

@@ -1,10 +1,12 @@
 import type {InputEvent} from "../../engine/input/inputEvent";
+import type {NetworkConditions} from "../../engine/network/networkConditions";
 import {serveFetchRelay} from "../project/fetchRelayServing";
 import type {FetchRelayServing, RelayableFetch} from "../project/fetchRelayServing";
 import type {ProjectFileSystem} from "../project/projectFileSystem";
 import {serveProjectFiles} from "../project/projectFileServing";
 import type {ProjectFileServing} from "../project/projectFileServing";
 import {EditorClient, PROJECT_WORKER_REQUEST_TIMEOUT_MS} from "./editorClient";
+import {acceptNetworkPortMessage, joinNetworkSessionMessage, networkConditionsMessage} from "./networkSessionProtocol";
 import {WorkerEditorEvents} from "./workerEditorEvents";
 import {inputEventsMessage, screenUnitMessageOf} from "./projectWorldInputMessages";
 import {initCellsOrPixelsWorld, initGpuWorld, projectWorldFrameOf, worldMessageFieldsOf} from "./projectWorldMessages";
@@ -14,6 +16,11 @@ import type {ProjectWorker, ProjectWorkerFactory} from "./projectWorker";
 import {ProjectWorldTextInput} from "./projectWorldTextInput";
 import type {SceneViewPort} from "./sceneViewLink";
 
+export interface ProjectWorldNetworkJoin {
+    readonly port: MessagePort;
+    readonly conditions: NetworkConditions;
+}
+
 export interface ProjectWorldWorkerStart {
     readonly workerUrl: string;
     readonly files: ProjectFileSystem;
@@ -22,15 +29,17 @@ export interface ProjectWorldWorkerStart {
     readonly spawnWorker: ProjectWorkerFactory;
     readonly createCanvas: ProjectWorldCanvasFactory;
     readonly launchQuery?: string;
+    readonly network?: ProjectWorldNetworkJoin;
     readonly onFrame: (world: ProjectWorldWorker, frame: ProjectWorldFrame) => void;
     readonly onFailed: (world: ProjectWorldWorker, text: string) => void;
 }
+
+export const PROJECT_WORLD_QUIT_TEXT = "the game quit";
 
 const RESIZE_MESSAGE_TYPE = "resize";
 const READY_MESSAGE_TYPE = "ready";
 const ERROR_MESSAGE_TYPE = "error";
 const QUIT_MESSAGE_TYPE = "quit";
-const QUIT_TEXT = "the game quit";
 const WORKER_FAILED_TEXT = "the editor worker failed";
 
 type WorkerMessageListener = (event: {readonly data: unknown}) => void;
@@ -41,6 +50,7 @@ export class ProjectWorldWorker {
     private readonly sceneViewListeners = new Set<WorkerMessageListener>();
 
     private constructor(
+        public readonly workerUrl: string,
         private readonly worker: ProjectWorker,
         private readonly fileServing: ProjectFileServing,
         private readonly fetchRelay: FetchRelayServing,
@@ -60,6 +70,8 @@ export class ProjectWorldWorker {
 
     public static start(start: ProjectWorldWorkerStart): Promise<ProjectWorldWorker> {
         const worker = start.spawnWorker(start.workerUrl);
+        const network = start.network;
+        if (network !== undefined) worker.postMessage(joinNetworkSessionMessage(network.port, network.conditions), [network.port]);
         const events = new WorkerEditorEvents(worker);
         const fileServing = serveProjectFiles(worker, start.files);
         const fetchRelay = serveFetchRelay(worker, start.fetch);
@@ -99,10 +111,10 @@ export class ProjectWorldWorker {
                 }
                 const fields = worldMessageFieldsOf(event.data);
                 if (fields.type === READY_MESSAGE_TYPE && world === undefined && !stopped) {
-                    world = new ProjectWorldWorker(worker, fileServing, fetchRelay, stopResizing, new EditorClient(worker, {timeoutMs: PROJECT_WORKER_REQUEST_TIMEOUT_MS}), events, textInput);
+                    world = new ProjectWorldWorker(start.workerUrl, worker, fileServing, fetchRelay, stopResizing, new EditorClient(worker, {timeoutMs: PROJECT_WORKER_REQUEST_TIMEOUT_MS}), events, textInput);
                     resolve(world);
                 } else if (fields.type === ERROR_MESSAGE_TYPE || fields.type === QUIT_MESSAGE_TYPE) {
-                    fail(fields.type === QUIT_MESSAGE_TYPE ? QUIT_TEXT : String(fields.message));
+                    fail(fields.type === QUIT_MESSAGE_TYPE ? PROJECT_WORLD_QUIT_TEXT : String(fields.message));
                 }
             });
             worker.addEventListener("error", event => fail(event.message ?? WORKER_FAILED_TEXT));
@@ -111,6 +123,15 @@ export class ProjectWorldWorker {
 
     public sendInput(events: readonly InputEvent[]): void {
         if (!this.disposed && events.length > 0) this.worker.postMessage(inputEventsMessage(events));
+    }
+
+    public acceptNetworkPort(port: MessagePort): void {
+        if (this.disposed) port.close();
+        else this.worker.postMessage(acceptNetworkPortMessage(port), [port]);
+    }
+
+    public setNetworkConditions(conditions: NetworkConditions): void {
+        if (!this.disposed) this.worker.postMessage(networkConditionsMessage(conditions));
     }
 
     public dispose(): void {

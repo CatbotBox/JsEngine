@@ -30,6 +30,28 @@ describe("ProjectPlay (the editor app's Play, Pause, Step and Stop over the proj
         expect(play.mode).toBe("edit");
     });
 
+    test("Play, Pause and Step reach the world's play sessions after the world applied them, and Stop leaves the sessions before the world stops", async () => {
+        const {world, play} = played();
+        const order: string[] = [];
+        const requested = world.request.bind(world);
+        world.request = request => {
+            order.push(request.op === "setMode" ? `world ${request.mode}` : `world ${request.op}`);
+            return requested(request);
+        };
+        world.playSessions = {
+            sessions: [],
+            onChange: () => () => undefined,
+            leavingPlay: async () => void order.push("sessions leaving"),
+            modeApplied: async mode => void order.push(`sessions ${mode}`),
+            stepped: async () => void order.push("sessions stepped"),
+        };
+        await play.togglePlay();
+        await play.togglePause();
+        await play.step();
+        await play.togglePlay();
+        expect(order).toEqual(["world play", "sessions play", "world paused", "sessions paused", "world step", "sessions stepped", "sessions leaving", "world edit", "sessions edit"]);
+    });
+
     test("Pause flips between paused and playing, and Step runs one tick and leaves the world paused", async () => {
         const {world, play} = played();
         await play.togglePause();
