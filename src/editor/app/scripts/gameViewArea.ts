@@ -1,8 +1,8 @@
 import type {Entity} from "@jsengine/engine/core";
 import {NOT_IN_TREE} from "@jsengine/engine/ui";
 import type {UiTreeIndex} from "@jsengine/engine/ui";
-import {projectViewArea} from "../../model/projectViewPointer";
-import type {ProjectViewArea} from "../../model/projectViewPointer";
+import {NOTHING_COVERED, projectViewArea} from "../../model/projectViewPointer";
+import type {ProjectViewArea, ScreenBox} from "../../model/projectViewPointer";
 import type {ProjectWorldFrames} from "../../model/projectWorldFrames";
 
 export interface LaidOutRect {
@@ -16,7 +16,11 @@ export interface LaidOutRect {
     readonly clipBottom: number;
 }
 
-export function gameViewArea(rect: LaidOutRect, rootScale: number, frames: ProjectWorldFrames): ProjectViewArea {
+function scaledBox(box: ScreenBox, rootScale: number): ScreenBox {
+    return {left: box.left * rootScale, top: box.top * rootScale, right: box.right * rootScale, bottom: box.bottom * rootScale};
+}
+
+export function gameViewArea(rect: LaidOutRect, rootScale: number, frames: ProjectWorldFrames, coveredUnits: readonly ScreenBox[] = NOTHING_COVERED): ProjectViewArea {
     const left = rect.x * rootScale, top = rect.y * rootScale;
     const right = (rect.x + rect.width) * rootScale, bottom = (rect.y + rect.height) * rootScale;
     const visible = {
@@ -25,10 +29,11 @@ export function gameViewArea(rect: LaidOutRect, rootScale: number, frames: Proje
         right: Math.min(right, rect.clipRight * rootScale),
         bottom: Math.min(bottom, rect.clipBottom * rootScale),
     };
-    return projectViewArea({left, top, right, bottom}, visible, frames.surface, frames.screenUnit);
+    const covered = coveredUnits === NOTHING_COVERED ? NOTHING_COVERED : coveredUnits.map(box => scaledBox(box, rootScale));
+    return projectViewArea({left, top, right, bottom}, visible, frames.surface, frames.screenUnit, covered);
 }
 
-export function laidOutGameViewArea(view: Entity, rect: LaidOutRect, treeOrNone: UiTreeIndex | undefined, frames: ProjectWorldFrames): ProjectViewArea | undefined {
+export function laidOutGameViewArea(view: Entity, rect: LaidOutRect, treeOrNone: UiTreeIndex | undefined, frames: ProjectWorldFrames, coveredUnits: readonly ScreenBox[] = NOTHING_COVERED): ProjectViewArea | undefined {
     const node = treeOrNone === undefined ? NOT_IN_TREE : treeOrNone.indexOf(view);
-    return treeOrNone === undefined || node === NOT_IN_TREE ? undefined : gameViewArea(rect, treeOrNone.rootScaleOf(node), frames);
+    return treeOrNone === undefined || node === NOT_IN_TREE ? undefined : gameViewArea(rect, treeOrNone.rootScaleOf(node), frames, coveredUnits);
 }
