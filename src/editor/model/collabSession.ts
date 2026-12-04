@@ -1,8 +1,9 @@
 import type {Entity} from "../../engine/core";
 import {parseSceneDocument} from "../../engine/scene/sceneDocument";
-import {COLLAB_PROTOCOL_VERSION, isCollabEditorsEvent, isCollabFieldOperation, MAX_RECORD_ID_ALLOCATION, SESSION_EDITORS_EVENT} from "../project/collabProtocol";
+import {CHAT_HISTORY_LENGTH, COLLAB_PROTOCOL_VERSION, isCollabEditorsEvent, isCollabFieldOperation, MAX_RECORD_ID_ALLOCATION, sendableChatText, SESSION_EDITORS_EVENT} from "../project/collabProtocol";
 import type {
     CollabAllocatedMessage,
+    CollabChatMessage,
     CollabMember,
     CollabMemberId,
     CollabOperation,
@@ -124,6 +125,8 @@ export const DELETED_SINCE = "an entity it changes no longer exists";
 export const EXISTS_AGAIN = "the entities it brings back exist again";
 
 const NO_MEMBERS: readonly CollabMember[] = [];
+const NO_CHAT: readonly CollabChatMessage[] = [];
+const NONE_UNREAD = 0;
 const NO_WRITES: readonly UndoWrite[] = [];
 const FIRST_ID = 1;
 const NO_SEQ = 0;
@@ -142,6 +145,8 @@ function editsText(count: number): string {
 export class CollabSession implements WorkspaceCollaboration, OwnOperationSink, UndoGuard {
     public readonly requester: CollabRequester;
     public members: readonly CollabMember[] = NO_MEMBERS;
+    public chat: readonly CollabChatMessage[] = NO_CHAT;
+    public unreadChat = NONE_UNREAD;
     public selfIdOrNone: CollabMemberId | undefined;
     private readonly records: CollabRecords;
     private readonly world: CollabWorld;
@@ -243,6 +248,19 @@ export class CollabSession implements WorkspaceCollaboration, OwnOperationSink, 
         if (this.connected) this.channel?.send({type: "rename", name: this.name});
     }
 
+    public sendChat(text: string): boolean {
+        const sendable = sendableChatText(text);
+        if (sendable === undefined || !this.connected) return false;
+        this.channel?.send({type: "chat", text: sendable});
+        return true;
+    }
+
+    public markChatRead(): void {
+        if (this.unreadChat === NONE_UNREAD) return;
+        this.unreadChat = NONE_UNREAD;
+        this.workspace.emit("chat");
+    }
+
     public sessionReplaced(): void {
         this.records.invalidate();
     }
@@ -337,7 +355,7 @@ export class CollabSession implements WorkspaceCollaboration, OwnOperationSink, 
     }
 
     public sent(path: string, op: CollabOperation, inverse: readonly CollabPathedOperation[]): void {
-        if (this.phase === Phase.Ended || this.phase === Phase.Waiting) return;
+        if (this.phase === Phase.Ended || this.phase === Phase.Waiting || this.workspace.readOnly) return;
         this.queue(path, op, inverse, APPLIED_HERE_FIRST);
     }
 
@@ -436,6 +454,9 @@ export class CollabSession implements WorkspaceCollaboration, OwnOperationSink, 
             case "refused":
                 this.refusal = message.reason;
                 return;
+            case "chat":
+                this.chatReceived(message.message);
+                return;
             default:
                 this.inbox.push(message);
                 this.wakeArrivals();
@@ -451,6 +472,8 @@ export class CollabSession implements WorkspaceCollaboration, OwnOperationSink, 
         }
         this.selfIdOrNone = message.memberId;
         this.ownMemberIds.add(message.memberId);
+        this.chat = message.chat;
+        this.workspace.emit("chat");
         this.lastSeq = Math.max(this.lastSeq, message.seq);
         this.phase = Phase.Joined;
         this.everJoined = true;
@@ -469,6 +492,13 @@ export class CollabSession implements WorkspaceCollaboration, OwnOperationSink, 
         });
     }
 
+    private chatReceived(message: CollabChatMessage): void {
+        const kept = this.chat.length >= CHAT_HISTORY_LENGTH ? this.chat.slice(this.chat.length - CHAT_HISTORY_LENGTH + 1) : this.chat;
+        this.chat = [...kept, message];
+        if (!this.ownMemberIds.has(message.memberId)) this.unreadChat++;
+        this.workspace.emit("chat");
+    }
+
     private heldScenes(): Map<string, ProjectFileVersion> {
         const held = new Map<string, ProjectFileVersion>();
         for (const tab of this.workspace.scenes.tabs.tabs) {
@@ -482,7 +512,7 @@ export class CollabSession implements WorkspaceCollaboration, OwnOperationSink, 
 
     private async resync(kind: JoinKind): Promise<void> {
         if (!this.connected) return;
-        if (kind === JoinKind.First) await this.shareUntrackedEdits();
+        if (kind === JoinKind.First && !this.workspace.readOnly) await this.shareUntrackedEdits();
         const held = this.heldScenes();
         for (const pending of [...this.pending]) if (pending.unsent && !held.has(pending.path)) this.forget(pending);
         for (const [path, version] of held) {
@@ -565,6 +595,11 @@ export class CollabSession implements WorkspaceCollaboration, OwnOperationSink, 
         this.pending.length = 0;
         this.awaiting.clear();
         this.wakeArrivals();
+        if (this.chat.length > 0 || this.unreadChat > NONE_UNREAD) {
+            this.chat = NO_CHAT;
+            this.unreadChat = NONE_UNREAD;
+            this.workspace.emit("chat");
+        }
         if (this.members.length === 0) return;
         this.members = NO_MEMBERS;
         this.workspace.emit("collaborators");

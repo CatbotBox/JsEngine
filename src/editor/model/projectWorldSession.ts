@@ -33,6 +33,7 @@ import type {ProjectWorldTextInput} from "./projectWorldTextInput";
 import type {BundleStackMapper} from "./stackMapper";
 import type {ProjectWorkerFactory} from "./projectWorker";
 import {collaborationOf, globalWebSocketOrNone} from "./collabConnector";
+import type {CollabWebSocketConstructor} from "../project/collabChannels";
 import type {WorkspaceCollaborationFactory} from "./workspaceCollaboration";
 
 export interface ProjectWorldHost {
@@ -42,6 +43,7 @@ export interface ProjectWorldHost {
     readonly stackMapper?: BundleStackMapper;
     readonly serverOrigin?: string;
     readonly authorizeUrl?: (url: string) => string;
+    readonly webSocketOrNone?: CollabWebSocketConstructor;
 }
 
 export interface ProjectWorldSessionOptions extends ProjectWorldHost {
@@ -143,7 +145,7 @@ export class ProjectWorldSession implements ProjectPlayWorld {
         const current = this.current, project = this.project;
         if (current === undefined || project === undefined) return undefined;
         const editorProject = {name: project.name, startScene: project.startScene};
-        const extras = {sceneFrames: this.sceneViews.frameInfo, playSessions: this.networkPlay.sessions, collaboration: this.collaboration};
+        const extras = {sceneFrames: this.sceneViews.frameInfo, playSessions: this.networkPlay.sessions, collaboration: this.collaboration, role: project.role};
         return editorSessionOf({client: current.client, events}, {files: project.files, project: editorProject, stackMapper: this.options.stackMapper}, extras);
     }
 
@@ -159,7 +161,8 @@ export class ProjectWorldSession implements ProjectPlayWorld {
         this.project = project;
         this.networkPlay.useSettings(new CachedNetworkPlaySettings(serverNetworkPlaySettings(project.services)));
         const {fetch, serverOrigin, authorizeUrl} = this.options;
-        this.collaboration = collaborationOf({projectId: project.id, fetch, serverOriginOrNone: serverOrigin, authorizeUrl, webSocketOrNone: globalWebSocketOrNone(), presenceOrNone: project.events});
+        const webSocketOrNone = this.options.webSocketOrNone ?? globalWebSocketOrNone();
+        this.collaboration = collaborationOf({projectId: project.id, fetch, serverOriginOrNone: serverOrigin, authorizeUrl, webSocketOrNone, presenceOrNone: project.events});
         this.wantedTarget = this.shownTarget = project.gameTarget;
         project.events.on(PROJECT_EVENT_REBUILT, data => {
             if (isRebuiltEvent(data) && sameGameTarget(data.gameTarget, this.wantedTarget)) this.rebuilt(data);

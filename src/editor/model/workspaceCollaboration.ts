@@ -1,4 +1,4 @@
-import type {CollabMember, CollabMemberId, CollabRecordId} from "../project/collabProtocol";
+import type {CollabChatMessage, CollabMember, CollabMemberId, CollabRecordId} from "../project/collabProtocol";
 import type {ProjectFileVersion} from "../project/projectFileVersions";
 import type {EditorWorkspace} from "./editorWorkspace";
 import type {EditorRequester, UndoGuard} from "./undoStack";
@@ -8,8 +8,14 @@ export interface WorkspaceCollaboration {
     readonly members: readonly CollabMember[];
     readonly selfIdOrNone: CollabMemberId | undefined;
     readonly undoGuard: UndoGuard | undefined;
+    readonly chat: readonly CollabChatMessage[];
+    readonly unreadChat: number;
 
     selectorsOf(path: string, recordId: CollabRecordId): readonly CollabMember[];
+
+    sendChat(text: string): boolean;
+
+    markChatRead(): void;
 
     settle(): Promise<boolean>;
 

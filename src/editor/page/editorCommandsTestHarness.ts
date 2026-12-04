@@ -65,6 +65,7 @@ export interface FakeWorkspace {
     handleModes: HandleModes;
     tweenPreviewing: boolean;
     selectionHasTween: boolean;
+    readOnly: boolean;
 }
 
 export function fakeEditor(closeProject?: () => void): FakeEditor {
@@ -72,7 +73,7 @@ export function fakeEditor(closeProject?: () => void): FakeEditor {
     const workspace: FakeWorkspace = {
         mode: "edit", tool: "move", closed: false, selection: [], entityClipboard: undefined,
         worldStoppedError: null, snapSteps: DEFAULT_SNAP_STEPS, snapEnabled: false, selectionRotated: false, openExternally: false, showInFolder: false, undoLabel: undefined, entityKeysFocused: true,
-        gameViewOptions: DEFAULT_GAME_VIEW_OPTIONS, projectSelection: [], handleModes: DEFAULT_HANDLE_MODES, tweenPreviewing: false, selectionHasTween: false,
+        gameViewOptions: DEFAULT_GAME_VIEW_OPTIONS, projectSelection: [], handleModes: DEFAULT_HANDLE_MODES, tweenPreviewing: false, selectionHasTween: false, readOnly: false,
     };
     const openPanels = new Set<DockPanelId>(DOCK_PANEL_KINDS);
     const floatingPanels = new Map<DockPanelId, string>();
@@ -108,6 +109,7 @@ export function fakeEditor(closeProject?: () => void): FakeEditor {
             get sceneViewShown() { return !isLayoutMaximized(workspace.gameViewOptions, workspace.mode); },
             get tool() { return workspace.tool; },
             get closed() { return workspace.closed; },
+            get readOnly() { return workspace.readOnly; },
             get recording() { return workspace.mode === "edit"; },
             get selection() { return workspace.selection; },
             get primary() { return workspace.selection[workspace.selection.length - 1]; },

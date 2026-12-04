@@ -40,16 +40,17 @@ export function componentTargetOf(entities: readonly Entity[], typeName: string,
 export function registerComponentCommands(scope: WorkspaceCommandScope): ComponentCommands {
     const registry = scope.registry;
     const blocked = (): string | undefined => scope.sessionProblem();
+    const unwritable = (): string | undefined => scope.writingProblem();
     const oneEditedEntity = (target: ImageFieldTarget, reason: string): string | undefined =>
-        blocked() ?? editingProblem(scope.workspace()) ?? (target.entities.length === 1 ? undefined : reason);
+        unwritable() ?? editingProblem(scope.workspace()) ?? (target.entities.length === 1 ? undefined : reason);
     return {
         reset: registry.addTargeted<ComponentTarget>({
             id: "component.reset", category: COMPONENT_CATEGORY, label: "Reset",
-            disabledReason: target => blocked() ?? (target.resettable ? undefined : NOT_RESETTABLE_REASON),
+            disabledReason: target => unwritable() ?? (target.resettable ? undefined : NOT_RESETTABLE_REASON),
             run: target => void scope.workspace().resetComponent(target.entities, target.typeName),
         }),
         remove: registry.addTargeted<ComponentTarget>({
-            id: "component.remove", category: COMPONENT_CATEGORY, label: "Remove Component", disabledReason: blocked,
+            id: "component.remove", category: COMPONENT_CATEGORY, label: "Remove Component", disabledReason: unwritable,
             run: target => void scope.workspace().removeComponent(target.entities, target.typeName),
         }),
         copyValues: registry.addTargeted<ComponentTarget>({
@@ -62,7 +63,7 @@ export function registerComponentCommands(scope: WorkspaceCommandScope): Compone
         pasteValues: registry.addTargeted<ComponentTarget>({
             id: "component.pasteValues", category: COMPONENT_CATEGORY, label: "Paste Component Values",
             disabledReason: target => {
-                const problem = blocked();
+                const problem = unwritable();
                 if (problem !== undefined) return problem;
                 const copied = scope.workspace().componentClipboard;
                 if (copied === undefined) return NO_COPIED_VALUES_REASON;
