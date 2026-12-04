@@ -59,6 +59,7 @@ const PATH_SEPARATORS = /[\\/]+/;
 const NO_SETTINGS: EditorSettings = {};
 const SERVER_MODE_NOTE = "Pick any folder: a JsEngine project has a jsengine.project.json naming its entry module. Its code is built for the editor on open and rebuilt when it changes.";
 const SERVER_WITHOUT_BUILD_NOTE = "This host cannot build project code";
+const SHARED_MODE_NOTE = "This editor works on a project another machine shares through jsengine edit --share.";
 const BROWSER_MODE_NOTE = "No dev server: projects open through the browser's folder access, and only projects whose code is already bundled can run.";
 const NOT_BUNDLED = "Open it with the dev server (jsengine edit) or the desktop editor (jsengine edit --target window) to build it, or pick another target there.";
 const CREATE_NEEDS_SERVER = "Creating a project needs the dev server (jsengine edit) or the desktop editor (jsengine edit --target window).";
@@ -139,7 +140,8 @@ function folderName(path: string): string {
     return parts[parts.length - 1] ?? path;
 }
 
-function modeNote(server: ProjectServerClient | undefined): string {
+function modeNote(server: ProjectServerClient | undefined, pairingNeeded: boolean): string {
+    if (pairingNeeded || server?.sharedProjectOnly === true) return SHARED_MODE_NOTE;
     if (server === undefined) return BROWSER_MODE_NOTE;
     const capabilities = server.capabilities;
     if (capabilities.build) return SERVER_MODE_NOTE;
@@ -150,14 +152,14 @@ class EditorStart {
     private readonly storage = browserStorageOrUndefined();
     private readonly screen: StartScreen;
 
-    public constructor(private readonly server: ProjectServerClient | undefined, private readonly webGpu: WebGpuAvailability, private readonly access: ProjectServerAccess) {
+    public constructor(private readonly server: ProjectServerClient | undefined, private readonly webGpu: WebGpuAvailability, private readonly access: ProjectServerAccess, pairingNeeded: boolean) {
         this.screen = new StartScreen(document.body, {
             openProject: () => void this.chooseFolder(),
             openRecent: project => void this.openServerProject(project.path),
             forgetRecent: project => this.screen.showRecent(forgetRecentProject(this.storage, project.path)),
             openSample: sample => void this.openServerProject(sample.path),
             samples: server?.capabilities.build === true ? SAMPLE_PROJECTS : [],
-            modeNote: modeNote(server),
+            modeNote: modeNote(server, pairingNeeded),
         });
         this.screen.showRecent(server === undefined ? [] : readRecentProjects(this.storage));
     }
@@ -497,7 +499,7 @@ export async function startEditorPage(): Promise<void> {
     const access = new ProjectServerAccess(browserFetch(), location.origin, browserStorageOrUndefined());
     const [connection, webGpu] = await Promise.all([pairedConnection(access, query.get(PAIRING_CODE_PARAMETER) ?? undefined), pageWebGpuAvailability()]);
     const server = connection.kind === "connected" ? connection.client : undefined;
-    const start = new EditorStart(server, webGpu, access);
+    const start = new EditorStart(server, webGpu, access, connection.kind === "needsPairing");
     if (connection.kind === "needsPairing") start.askForPairing(connection.problem);
     else if (server?.sharedProjectOnly === true) await start.openShared(server);
     else if (project.length > 0) await start.openFromQuery(project);
