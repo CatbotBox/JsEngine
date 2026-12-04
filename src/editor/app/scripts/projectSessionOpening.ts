@@ -3,19 +3,24 @@ import {optionalFeature} from "@jsengine/engine/platform";
 import {LaunchParameters} from "@jsengine/engine/project";
 import {activeRenderBackend} from "@jsengine/engine/rendering";
 import type {RenderBackendKind} from "@jsengine/engine/rendering";
-import {nestingRefusalOf, projectWorldQueryOf} from "../../model/editorNesting";
+import {launchedInsideAnEditor, nestingRefusalOf, projectWorldQueryOf} from "../../model/editorNesting";
+import type {LaunchParameterLookup} from "../../model/editorNesting";
 import type {EditorNoticeLevel} from "../../model/editorSession";
 import {errorText} from "../../model/errorText";
 import type {ProjectOpener, ProjectOpening} from "../../model/projectStart";
 import {providedProjectWorldHost} from "../../model/providedProjectWorldHost";
+import {relayedProjectWorldHost} from "../../model/relayedProjectWorldHost";
 import {ProjectWorldSession} from "../../model/projectWorldSession";
 import type {ProjectWorldHost} from "../../model/projectWorldSession";
 import {BundleStackMapper} from "../../model/stackMapper";
 import {browserFetch} from "../../project/projectServerClient";
+import type {FetchRelayPort} from "../../project/relayedFetch";
 import type {EditorAppProject} from "./editorAppProject";
 import {NO_PROJECT_WORLD_HOST_STATUS, NO_RENDER_BACKEND_STATUS} from "./projectStatus";
 
 const MODULE_WORKER: WorkerOptions = {type: "module"};
+
+let launcherRelayedHost: ProjectWorldHost | undefined;
 
 function hasPageLocation(): boolean {
     return typeof location !== "undefined";
@@ -30,8 +35,22 @@ function pageProjectWorldHostOrNone(): ProjectWorldHost | undefined {
     } : undefined);
 }
 
-function projectWorldHostOrNone(): ProjectWorldHost | undefined {
-    return providedProjectWorldHost() ?? pageProjectWorldHostOrNone();
+function workerScopeOrNone(): FetchRelayPort | undefined {
+    const scope = globalThis as Partial<FetchRelayPort>;
+    return typeof scope.postMessage === "function" && typeof scope.addEventListener === "function" ? scope as FetchRelayPort : undefined;
+}
+
+function launcherRelayedHostOrNone(parametersOrNone: LaunchParameterLookup | undefined): ProjectWorldHost | undefined {
+    if (!launchedInsideAnEditor(parametersOrNone)) return undefined;
+    return optionalFeature("dom", () => {
+        const scope = workerScopeOrNone();
+        if (scope === undefined) return undefined;
+        return launcherRelayedHost ??= relayedProjectWorldHost(scope, (scriptUrl: string) => new Worker(scriptUrl, MODULE_WORKER));
+    });
+}
+
+function projectWorldHostOrNone(parametersOrNone: LaunchParameterLookup | undefined): ProjectWorldHost | undefined {
+    return providedProjectWorldHost() ?? pageProjectWorldHostOrNone() ?? launcherRelayedHostOrNone(parametersOrNone);
 }
 
 export function failingProjectOpener(problem: string): ProjectOpener {
@@ -82,7 +101,7 @@ export function projectOpenerOf(world: World, project: EditorAppProject): Projec
             const parameters = world.resources.tryGet(LaunchParameters);
             const refusal = nestingRefusalOf(parameters);
             if (refusal !== undefined) return failedOpening(project, refusal);
-            const host = projectWorldHostOrNone();
+            const host = projectWorldHostOrNone(parameters);
             if (host === undefined) return failedOpening(project, NO_PROJECT_WORLD_HOST_STATUS);
             const backend = activeRenderBackend(world);
             if (backend === undefined) return failedOpening(project, NO_RENDER_BACKEND_STATUS);
