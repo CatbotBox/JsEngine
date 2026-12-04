@@ -45,6 +45,8 @@ import type {SceneViewConnection, SceneViewWorker} from "../../src/editor/launch
 import {FIRST_SCENE_VIEW} from "../../src/editor/project/dockPanelIds";
 import type {EditorViewports, SessionVisibility} from "../../src/editor/launch/projectWorkerSession";
 import {STARTER_SCENE_FILE} from "../../src/editor/project/projectTemplate";
+import type {ProjectEntry} from "../../src/editor/project/projectFileSystem";
+import {PREFAB_EXTENSION, SCENE_EXTENSION} from "../../src/editor/model/projectFiles";
 import type {RenderBackendKind} from "../../src/engine/rendering/renderBackend";
 import {HALF} from "../../src/engine/math/units";
 
@@ -601,6 +603,7 @@ async function verifyDomainReload(project: BuiltProject, page: EditorPage, label
         const imported = await reloaded.ask(importSnapshotRequest(exported));
         const remap = entityRemapOf(exported, imported);
         expect(imported.entities.length === exported.entities.length, `${label}: importSnapshot recreates every exported entity (${exported.entities.length} -> ${imported.entities.length})`);
+        expect(exported.records.every(record => record !== null) && sameJson(imported.records, exported.records), `${label}: every entity keeps its scene record id through the domain reload`);
         expect(imported.report.skippedComponentTypes.length === 0, `${label}: every component type survives the domain reload (${JSON.stringify(imported.report.skippedComponentTypes)})`);
         const moved = checked === undefined ? undefined : remap.get(checked.entity);
         const movedXyz = moved === undefined ? undefined : await reloaded.fieldOf(moved, "LocalPosition", "xyz");
@@ -672,6 +675,7 @@ async function verify2d(project: BuiltProject): Promise<void> {
         const cross = await page.entityNamed(PLAYER_NAME);
         if (cross !== undefined) await verifySpritePatternEdit(page, label, cross.entity, PLAYER_NAME);
         await verifyDomainReload(project, page, label, PLAYER_NAME);
+        await verifyUneditedSaves(page, project, label);
         page.expectNoErrors(label);
     } catch (error) {
         expect(false, `${label}: ${error instanceof Error ? error.message : String(error)}`);
@@ -717,12 +721,41 @@ async function verify3d(project: BuiltProject): Promise<void> {
             `${label}: the loaded scene has its meshes back by path (${JSON.stringify(meshPath)})`);
         await verifyConfigEdit(page, label, DEMO_3D_CONFIG_RESOURCE, DEMO_3D_CONFIG_PATH, DEMO_3D_EDITED_CONFIG_KEY, DEMO_3D_EDITED_CONFIG_VALUE);
         await verifyDomainReload(project, page, label, CAMERA_NAME);
+        await verifyUneditedSaves(page, project, label);
         page.expectNoErrors(label);
     } catch (error) {
         expect(false, `${label}: ${error instanceof Error ? error.message : String(error)}`);
     } finally {
         page.dispose();
     }
+}
+
+function isSceneOrPrefabFile(entry: ProjectEntry): boolean {
+    return entry.kind === "file" && (entry.path.endsWith(SCENE_EXTENSION) || entry.path.endsWith(PREFAB_EXTENSION));
+}
+
+function recordLinks(sceneText: string): string {
+    return JSON.stringify(parseSceneDocument(sceneText).entities.map(record => [record.id, record.name, record.components.Parent?.entity ?? null]));
+}
+
+async function savedUnedited(page: EditorPage, sceneText: string, path: string): Promise<string> {
+    const loaded = await page.ask({op: "loadScene", sceneText, path});
+    return (await page.ask({op: "saveScene", scene: {id: loaded.sceneId, path}})).sceneText;
+}
+
+async function verifyUneditedSaves(page: EditorPage, project: BuiltProject, label: string): Promise<void> {
+    const paths = (await project.files.list()).filter(isSceneOrPrefabFile).map(entry => entry.path).sort();
+    const renumbered: string[] = [];
+    const unstable: string[] = [];
+    for (const path of paths) {
+        const fileText = await project.files.readText(path);
+        const saved = await savedUnedited(page, fileText, path);
+        if (recordLinks(saved) !== recordLinks(fileText)) renumbered.push(path);
+        if (await savedUnedited(page, saved, path) !== saved) unstable.push(path);
+    }
+    expect(paths.length > 0 && renumbered.length === 0,
+        `${label}: every scene and prefab file (${paths.length}) saves unedited with the ids and parent links it was loaded with${renumbered.length > 0 ? ` (renumbered: ${renumbered.join(", ")})` : ""}`);
+    expect(unstable.length === 0, `${label}: saving each saved file again unedited gives the same text${unstable.length > 0 ? ` (changed: ${unstable.join(", ")})` : ""}`);
 }
 
 async function openStartScene(page: EditorPage, project: BuiltProject, label: string, path: string): Promise<void> {
@@ -821,6 +854,7 @@ async function verifySwarm(project: BuiltProject): Promise<void> {
         if (restoredShip !== undefined) await verifySpritePatternEdit(page, label, restoredShip.entity, SHIP_NAME);
         await verifySaveLoad(page, label, SHIP_NAME);
         await verifyDomainReload(project, page, label, SHIP_NAME);
+        await verifyUneditedSaves(page, project, label);
         page.expectNoErrors(label);
     } catch (error) {
         expect(false, `${label}: ${error instanceof Error ? error.message : String(error)}`);
