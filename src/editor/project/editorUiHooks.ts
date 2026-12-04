@@ -72,6 +72,7 @@ export const NETWORK_CONNECTED_HOOK = "data-network-connected";
 export const PROJECT_ITEM_HOOK = "data-path";
 export const START_ACTION_HOOK = "data-start-action";
 export const START_MESSAGE_ACTION_HOOK = "data-start-message-action";
+export const START_PAIRING_CODE_HOOK = "data-start-pairing-code";
 export const RECENT_PROJECT_HOOK = "data-recent-project";
 export const EDITOR_TITLE_HOOK = "data-editor-title";
 export const EDITOR_VIEWPORT_HOOK = "data-editor-viewport";
@@ -110,7 +111,7 @@ export type FieldInputKind = "number" | "textLines";
 export type CurveEditorKind = "field" | "file";
 export type CurveAction = "newCurve" | "editFile" | "makeInline";
 export type StartAction = "open" | "sample";
-export type StartMessageAction = "createProject" | "retry" | "back";
+export type StartMessageAction = "createProject" | "retry" | "back" | "pair";
 export type AudioPreviewState = "idle" | "loading" | "playing" | "failed";
 
 export interface AudioCounts {
