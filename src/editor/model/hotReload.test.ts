@@ -2,7 +2,8 @@ import {describe, expect, test} from "../../engine/testing/harness";
 import type {Entity} from "../../engine/core";
 import {EditorClient} from "./editorClient";
 import {EMPTY_LOAD_REPORT, FakeProjectWorker} from "./fakeProjectWorker";
-import {entityRemapOf, reloadIntoSession, reloadNotices} from "./hotReload";
+import {reloadIntoSession, reloadNotices} from "./hotReload";
+import {entityRemapOf} from "./snapshotEntityPairing";
 
 const OLD_URL = "old.js";
 const NEW_URL = "new.js";
@@ -38,9 +39,21 @@ async function rejectionOf(promise: Promise<unknown>): Promise<Error> {
 }
 
 describe("hot reload helpers", () => {
-    test("the entity remap pairs exported and imported entities by position", () => {
-        const remap = entityRemapOf(entities(10, 11, 12), entities(20, 21));
+    test("without records the entity remap pairs exported and imported entities by position", () => {
+        const remap = entityRemapOf({entities: entities(10, 11, 12)}, {entities: entities(20, 21)});
         expect([...remap]).toEqual([[10, 20], [11, 21]]);
+    });
+
+    test("the entity remap pairs entities by scene and record id, and pairs the rest by position among themselves", () => {
+        const before = {
+            entities: entities(10, 11, 12, 13),
+            records: [{sceneId: 1, recordId: 4}, null, {sceneId: 2, recordId: 4}, {sceneId: 1, recordId: 9}],
+        };
+        const after = {
+            entities: entities(20, 21, 22, 23),
+            records: [{sceneId: 2, recordId: 4}, {sceneId: 1, recordId: 4}, {sceneId: 1, recordId: 7}, null],
+        };
+        expect([...entityRemapOf(before, after)]).toEqual([[10, 21], [12, 20], [11, 22], [13, 23]]);
     });
 
     test("report notices name changed schemas and everything that was dropped", () => {
@@ -71,6 +84,17 @@ describe("reloadIntoSession", () => {
         expect([...reloaded.remap]).toEqual([[1, 4], [2, 5], [3, 6]]);
         expect(reloaded.imported.entities.length).toBe(ENTITY_COUNT);
         expect(next.disposed).toBe(false);
+    });
+
+    test("sends the exported record ids with the import and pairs entities by record when the new world lists them in another order", async () => {
+        const previous = new FakeProjectWorker(OLD_URL, ENTITY_COUNT);
+        const next = new FakeSession(new FakeProjectWorker(NEW_URL, ENTITY_COUNT));
+        next.worker.importsInReverse = true;
+        const reloaded = await reloadIntoSession(new EditorClient(previous), async () => next);
+        const importRequest = next.worker.posted.map(message => (message as {request?: {op?: string, recordIds?: unknown}}).request).find(request => request?.op === "importSnapshot");
+        expect(importRequest?.recordIds).toEqual([1, 2, 3]);
+        expect(reloaded.imported.entities).toEqual(entities(6, 5, 4));
+        expect([...reloaded.remap]).toEqual([[1, 4], [2, 5], [3, 6]]);
     });
 
     test("a failed import disposes the next session and rejects, leaving the old world alone", async () => {

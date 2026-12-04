@@ -26,7 +26,8 @@ import {
 } from "../../src/editor/project/projectServerApi";
 import type {BuildProjectResult, GenerateProjectReport, OpenProjectResult, RebuiltEvent} from "../../src/editor/project/projectServerApi";
 import type {GameTarget} from "../../src/editor/project/editorSettings";
-import {entityRemapOf} from "../../src/editor/model/hotReload";
+import {importSnapshotRequest} from "../../src/editor/model/hotReload";
+import {entityRemapOf} from "../../src/editor/model/snapshotEntityPairing";
 import {inputMapText, withBinding, withNewAction} from "../../src/editor/model/inputMapDraft";
 import {ProjectSettingsModel} from "../../src/editor/model/projectSettingsModel";
 import type {EditorNoticeLevel} from "../../src/editor/model/editorSession";
@@ -230,15 +231,8 @@ async function verifyProjectSettingsSave(server: ProjectServer, folder: string):
         const exported = await page.ask({op: "exportSnapshot"});
         reloaded = new EditorWorkerPage(secondBundle, files, "the reloaded settings fixture");
         expect(await waitUntil(() => reloaded!.display.frames > 0), "the rebuilt editor worker presents frames");
-        const imported = await reloaded.ask({
-            op: "importSnapshot",
-            documentText: exported.documentText,
-            editSnapshotText: exported.editSnapshotText,
-            editSnapshotRecords: exported.editSnapshotRecords,
-            mode: exported.mode,
-            gameplayTicks: exported.gameplayTicks,
-        });
-        const remap = entityRemapOf(exported.entities, imported.entities);
+        const imported = await reloaded.ask(importSnapshotRequest(exported));
+        const remap = entityRemapOf(exported, imported);
         expect(imported.entities.length === exported.entities.length && remap.size === exported.entities.length,
             `the reloaded worker takes the snapshot, entities carried over (${exported.entities.length} -> ${imported.entities.length})`);
         const {reloaded: inputReloaded} = await reloaded.ask({op: "reloadDataAsset", path: INPUT_PATH});

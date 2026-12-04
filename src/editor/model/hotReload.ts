@@ -1,9 +1,9 @@
-import type {Entity} from "../../engine/core";
 import {describeSchemaChange} from "../../engine/scene/schemaChanges";
 import type {SceneLoadReport} from "../../engine/scene/sceneReports";
 import type {ExportSnapshotResult, ImportSnapshotRequest, ImportSnapshotResult} from "../editorProtocol";
 import type {EditorClient} from "./editorClient";
 import type {EditorNoticeLevel, EntityRemap} from "./editorSession";
+import {entityRemapOf, recordIdsOfRecords} from "./snapshotEntityPairing";
 
 export const RELOAD_WORKER_START_TIMEOUT_MS = 120_000;
 export const RELOADING_SUMMARY = "Reloading the game code...";
@@ -27,13 +27,6 @@ export interface ReloadedSession<Session> {
     readonly session: Session;
     readonly remap: EntityRemap;
     readonly imported: ImportSnapshotResult;
-}
-
-export function entityRemapOf(before: readonly Entity[], after: readonly Entity[]): Map<Entity, Entity> {
-    const remap = new Map<Entity, Entity>();
-    const count = Math.min(before.length, after.length);
-    for (let index = 0; index < count; index++) remap.set(before[index], after[index]);
-    return remap;
 }
 
 function listed(names: readonly string[]): string {
@@ -62,6 +55,8 @@ export function importSnapshotRequest(exported: ExportSnapshotResult): ImportSna
         editSnapshotRecords: exported.editSnapshotRecords,
         mode: exported.mode,
         gameplayTicks: exported.gameplayTicks,
+        recordIds: recordIdsOfRecords(exported.records),
+        editSnapshotRecordIds: exported.editSnapshotRecordIds,
     };
 }
 
@@ -92,7 +87,7 @@ export async function reloadIntoSession<Session extends ReloadableSession>(
     const next = await startedWithin(startNext(), startTimeoutMs);
     try {
         const imported = await next.client.request(importSnapshotRequest(exported));
-        return {session: next, remap: entityRemapOf(exported.entities, imported.entities), imported};
+        return {session: next, remap: entityRemapOf(exported, imported), imported};
     } catch (error) {
         next.dispose();
         throw error;
