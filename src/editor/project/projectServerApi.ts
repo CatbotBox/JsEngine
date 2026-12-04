@@ -29,6 +29,8 @@ export const CONNECT_PARAMETER = "connect";
 export const AUTHORIZATION_HEADER = "Authorization";
 export const BEARER_SCHEME = "Bearer";
 export const HTTP_UNAUTHORIZED = 401;
+export const DEFAULT_SHARE_HOST = "0.0.0.0";
+export const DEFAULT_SHARE_PORT = 8090;
 export const PACKAGED_TARGET: ProjectTarget = "window";
 export const EDITOR_SETTINGS_UPDATE_METHOD = "PATCH";
 

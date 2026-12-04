@@ -1,3 +1,4 @@
+import {DEFAULT_SHARE_HOST, DEFAULT_SHARE_PORT} from "../../editor/project/projectServerApi";
 import {DEFAULT_GAME_SERVER_PORT} from "../../engine/project/projectTargets";
 import {EXIT_SUCCESS} from "../cliArguments";
 import type {CommandResult} from "./command";
@@ -33,6 +34,10 @@ export const USAGE = `jsengine <command> [options] (runs under bun)
             [--device-pixel-ratio <n>]          window --smoke only: changes the device pixel ratio while running, then checks the canvas refits
             [--app]                             opens the engine-drawn editor (src/editor/app) instead; no --flows
             [--nested-project <dir>]            --app and terminal only: the project an edited editor app opens (else its start screen)
+            [--share] [--host <addr>] [--port <n>] [--share-builds]
+                                                also serves the project to editors on other machines (default ${DEFAULT_SHARE_HOST}:${DEFAULT_SHARE_PORT})
+                                                behind a one-use pairing code it prints; --share-builds lets them build and package
+            [--connect <url>] [--code <code>]   terminal and window: edits the project another machine shares, pairing with its code
             --target terminal opens the engine-drawn editor in this terminal (cells, under bun), its project server in-process
   migrate   [--project <dir>] [--check]         rewrites the project's older .scene.json, .prefab.json and .asset.json
             files at the current version and lists them; --check lists them and fails instead of writing
