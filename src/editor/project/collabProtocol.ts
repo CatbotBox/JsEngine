@@ -7,7 +7,9 @@ export const SESSION_MEMBER_EVENT = "member";
 export const SESSION_MESSAGE_EVENT = "message";
 export const MAX_COLLAB_MESSAGE_BYTES = 16 * 1024 * 1024;
 export const MAX_RECORD_ID_ALLOCATION = 4096;
-export const COLLAB_PROTOCOL_VERSION = 1;
+export const COLLAB_PROTOCOL_VERSION = 2;
+export const MAX_DISPLAY_NAME_LENGTH = 40;
+export const SESSION_EDITORS_EVENT = "editors";
 
 const RED = 0xE5484D;
 const GREEN = 0x30A46C;
@@ -91,6 +93,49 @@ export interface CollabReparent {
     readonly transform: CollabTransformValues;
 }
 
+export interface CollabMoveToScene {
+    readonly kind: "moveToScene";
+    readonly target: CollabRecordId;
+    readonly scene: string;
+    readonly parent: CollabRecordId | null;
+    readonly after: CollabRecordId | null;
+    readonly recordIds: readonly CollabRecordId[];
+    readonly transform: CollabTransformValues;
+}
+
+export interface CollabSetResource {
+    readonly kind: "setResource";
+    readonly typeName: string;
+    readonly key: string;
+    readonly value: SceneJsonValue;
+}
+
+export interface CollabAddResource {
+    readonly kind: "addResource";
+    readonly typeName: string;
+    readonly fields: SceneJsonObject;
+}
+
+export interface CollabRemoveResource {
+    readonly kind: "removeResource";
+    readonly typeName: string;
+}
+
+export interface CollabUpdatePrefab {
+    readonly kind: "updatePrefab";
+    readonly sourcePath: string;
+    readonly documentText: string;
+    readonly recordIds: readonly CollabRecordId[];
+}
+
+export interface CollabRevertPrefab {
+    readonly kind: "revertPrefab";
+    readonly target: CollabRecordId;
+    readonly paths: readonly string[] | null;
+    readonly documentText: string;
+    readonly recordIds: readonly CollabRecordId[];
+}
+
 export type CollabOperation =
     | CollabSetFields
     | CollabRename
@@ -99,9 +144,15 @@ export type CollabOperation =
     | CollabRemoveComponent
     | CollabInstantiate
     | CollabDestroy
-    | CollabReparent;
+    | CollabReparent
+    | CollabMoveToScene
+    | CollabSetResource
+    | CollabAddResource
+    | CollabRemoveResource
+    | CollabUpdatePrefab
+    | CollabRevertPrefab;
 
-export type CollabFieldOperation = CollabSetFields | CollabRename | CollabSetEnabled;
+export type CollabFieldOperation = CollabSetFields | CollabRename | CollabSetEnabled | CollabSetResource;
 
 export interface CollabPresence {
     readonly activeScene: string | null;
@@ -153,6 +204,11 @@ export interface CollabSavedMessage {
     readonly throughSeq: number;
 }
 
+export interface CollabRenameMessage {
+    readonly type: "rename";
+    readonly name: string | null;
+}
+
 export interface CollabAllocateMessage {
     readonly type: "allocate";
     readonly requestId: number;
@@ -167,7 +223,8 @@ export type CollabClientMessage =
     | CollabOperationMessage
     | CollabOpenedMessage
     | CollabSavedMessage
-    | CollabAllocateMessage;
+    | CollabAllocateMessage
+    | CollabRenameMessage;
 
 export interface CollabWelcomeMessage {
     readonly type: "welcome";
@@ -217,6 +274,11 @@ export interface CollabAllocatedMessage {
     readonly count: number;
 }
 
+export interface CollabEditorsEvent {
+    readonly count: number;
+    readonly shared: boolean;
+}
+
 export interface CollabRefusedMessage {
     readonly type: "refused";
     readonly reason: string;
@@ -259,6 +321,14 @@ function isNullableRecordId(value: unknown): value is CollabRecordId | null {
     return value === null || isCollabRecordId(value);
 }
 
+function isRecordIds(value: unknown): value is readonly CollabRecordId[] {
+    return Array.isArray(value) && value.every(isCollabRecordId);
+}
+
+function isNullableStrings(value: unknown): value is readonly string[] | null {
+    return value === null || (Array.isArray(value) && value.every(isString));
+}
+
 function isFieldEdit(value: unknown): value is CollabFieldEdit {
     return isFields(value) && isCollabRecordId(value.target) && isString(value.typeName) && isString(value.key) && value.value !== undefined;
 }
@@ -287,13 +357,30 @@ export function isCollabOperation(value: unknown): value is CollabOperation {
             return isCollabRecordId(value.target);
         case "reparent":
             return isCollabRecordId(value.target) && isNullableRecordId(value.parent) && isNullableRecordId(value.after) && isTransformValues(value.transform);
+        case "moveToScene":
+            return isCollabRecordId(value.target) && isString(value.scene) && isNullableRecordId(value.parent) && isNullableRecordId(value.after)
+                && isRecordIds(value.recordIds) && isTransformValues(value.transform);
+        case "setResource":
+            return isString(value.typeName) && isString(value.key) && value.value !== undefined;
+        case "addResource":
+            return isString(value.typeName) && isFields(value.fields);
+        case "removeResource":
+            return isString(value.typeName);
+        case "updatePrefab":
+            return isString(value.sourcePath) && isString(value.documentText) && isRecordIds(value.recordIds);
+        case "revertPrefab":
+            return isCollabRecordId(value.target) && isNullableStrings(value.paths) && isString(value.documentText) && isRecordIds(value.recordIds);
         default:
             return false;
     }
 }
 
 export function isCollabFieldOperation(op: CollabOperation): op is CollabFieldOperation {
-    return op.kind === "setFields" || op.kind === "rename" || op.kind === "setEnabled";
+    return op.kind === "setFields" || op.kind === "rename" || op.kind === "setEnabled" || op.kind === "setResource";
+}
+
+export function isCollabEditorsEvent(value: unknown): value is CollabEditorsEvent {
+    return isFields(value) && isCount(value.count) && typeof value.shared === "boolean";
 }
 
 function isRecordRef(value: unknown): value is CollabRecordRef {
@@ -319,6 +406,8 @@ export function isCollabClientMessage(value: unknown): value is CollabClientMess
             return isString(value.path) && isString(value.version) && isCount(value.throughSeq);
         case "allocate":
             return isCount(value.requestId) && isString(value.path) && isCount(value.count) && isCount(value.floor);
+        case "rename":
+            return isNullableString(value.name);
         default:
             return false;
     }

@@ -5,11 +5,12 @@ import type * as Path from "path";
 import {PROJECT_MANIFEST_FILE} from "../../engine/project/projectManifest";
 import {projectSessionRoute, streamedCollabChannel, webSocketCollabChannel, webSocketSessionUrl} from "../project/collabChannels";
 import type {CollabChannel, CollabChannelOpener, CollabWebSocketConstructor} from "../project/collabChannels";
-import {COLLAB_PROTOCOL_VERSION} from "../project/collabProtocol";
-import type {CollabServerMessage} from "../project/collabProtocol";
+import {COLLAB_PROTOCOL_VERSION, isCollabEditorsEvent, SESSION_EDITORS_EVENT} from "../project/collabProtocol";
+import type {CollabEditorsEvent, CollabServerMessage} from "../project/collabProtocol";
 import type {HttpRequestInit, HttpResponseLike} from "../project/httpFetch";
-import {SHARE_TOKEN_QUERY_PARAMETER} from "../project/projectServerApi";
+import {projectApiUrl, SHARE_TOKEN_QUERY_PARAMETER} from "../project/projectServerApi";
 import type {PairResult} from "../project/projectServerApi";
+import {ServerEventStream} from "../project/serverEvents";
 import type {StreamingResponse} from "../project/serverEvents";
 import {createProjectServer, SharedBuilds} from "./projectServer";
 import type {ProjectServer} from "./projectServer";
@@ -29,6 +30,8 @@ const WAIT_TIMEOUT_MS = 5_000;
 const POLL_MS = 5;
 const LARGE_NAME_LENGTH = 70_000;
 const SCENE = "scenes/main.scene.json";
+const ONE_EDITOR = 1;
+const TWO_EDITORS = 2;
 
 let folder = "";
 let server: ProjectServer;
@@ -150,5 +153,29 @@ describe("collaboration sessions on the project server", () => {
         expect(server.isSessionPath(new URL(`/__project/${projectId}/events`, LOCAL_ORIGIN))).toBe(false);
         const unknown = server.sessionJoin(new Request(new URL(projectSessionRoute("nope"), LOCAL_ORIGIN)));
         expect(unknown instanceof Response ? unknown.status : 0).toBe(HTTP_NOT_FOUND);
+    });
+
+    test("the project's event stream announces how many editors have it open and whether it is shared", async () => {
+        const fetchInProcess = inProcessFetch(server);
+        const first = new ServerEventStream(projectApiUrl(`${projectId}/events`), {fetch: fetchInProcess});
+        const second = new ServerEventStream(projectApiUrl(`${projectId}/events`), {fetch: fetchInProcess});
+        let latest: CollabEditorsEvent | undefined;
+        try {
+            first.onLatest(SESSION_EDITORS_EVENT, data => latest = isCollabEditorsEvent(data) ? data : latest);
+            expect(await waitUntil(() => latest !== undefined)).toBe(true);
+            expect(latest).toEqual({count: ONE_EDITOR, shared: false});
+            second.onLatest(SESSION_EDITORS_EVENT, () => undefined);
+            expect(await waitUntil(() => latest?.count === TWO_EDITORS)).toBe(true);
+            second.close();
+            expect(await waitUntil(() => latest?.count === ONE_EDITOR)).toBe(true);
+            server.shareProject(projectId);
+            expect(await waitUntil(() => latest?.shared === true)).toBe(true);
+            const late: unknown[] = [];
+            first.onLatest(SESSION_EDITORS_EVENT, data => late.push(data));
+            expect(late).toEqual([{count: ONE_EDITOR, shared: true}]);
+        } finally {
+            first.close();
+            second.close();
+        }
     });
 });

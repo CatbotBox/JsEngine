@@ -1,5 +1,5 @@
 import {FIRST_SCENE_ENTITY_ID} from "../../engine/scene/sceneDocument";
-import {COLLAB_MEMBER_COLORS, COLLAB_PROTOCOL_VERSION, isCollabClientMessage, MAX_RECORD_ID_ALLOCATION} from "./collabProtocol";
+import {COLLAB_MEMBER_COLORS, COLLAB_PROTOCOL_VERSION, isCollabClientMessage, MAX_DISPLAY_NAME_LENGTH, MAX_RECORD_ID_ALLOCATION} from "./collabProtocol";
 import type {
     CollabAllocateMessage,
     CollabClientMessage,
@@ -149,7 +149,21 @@ export class CollabRoom {
             case "allocate":
                 this.allocate(member, message);
                 return;
+            case "rename":
+                this.rename(member, message.name);
+                return;
         }
+    }
+
+    private nameFor(member: RoomMember, requestedName: string | null): string {
+        return this.uniqueName(member, trimmedOrNone(requestedName)?.slice(0, MAX_DISPLAY_NAME_LENGTH) ?? member.defaultName ?? `${DEFAULT_NAME_PREFIX} ${member.id}`);
+    }
+
+    private rename(member: RoomMember, requestedName: string | null): void {
+        const name = this.nameFor(member, requestedName);
+        if (name === member.name) return;
+        member.name = name;
+        this.broadcastMembers();
     }
 
     private admit(member: RoomMember, version: number, requestedName: string | null): void {
@@ -158,7 +172,7 @@ export class CollabRoom {
             return;
         }
         if (member.joined) return;
-        member.name = this.uniqueName(trimmedOrNone(requestedName) ?? member.defaultName ?? `${DEFAULT_NAME_PREFIX} ${member.id}`);
+        member.name = this.nameFor(member, requestedName);
         member.colorIndex = this.freeColorIndex(member.id);
         member.joined = true;
         this.send(member, {type: "welcome", memberId: member.id, seq: this.seq});
@@ -231,8 +245,8 @@ export class CollabRoom {
         closeQuietly(member.peer, reason);
     }
 
-    private uniqueName(base: string): string {
-        const taken = new Set([...this.members.values()].filter(member => member.joined).map(member => member.name));
+    private uniqueName(named: RoomMember, base: string): string {
+        const taken = new Set([...this.members.values()].filter(member => member.joined && member !== named).map(member => member.name));
         if (!taken.has(base)) return base;
         let suffix = FIRST_DUPLICATE_SUFFIX;
         while (taken.has(`${base} (${suffix})`)) suffix++;

@@ -1,7 +1,8 @@
 import type {SceneJsonValue} from "../../engine/scene";
 import {FileContentsCommand} from "./fileUndo";
-import {jsonOfStoredValue, jsonOfStoredValues, storedValueOf} from "./undoStack";
-import type {EntityRefs, EntityValueShape, MergeableCommand, StoredValue, StoredValues, UndoCommand, UndoContext} from "./undoStack";
+import {jsonOfStoredValue, jsonOfStoredValues, needsAll, refsInStoredValue, storedValueOf} from "./undoStack";
+import type {EntityRefs, EntityValueShape, MergeableCommand, StoredValue, StoredValues, UndoCommand, UndoContext, UndoDirection, UndoWrite} from "./undoStack";
+import {componentField} from "./writtenFields";
 
 export interface ResourceFieldChange {
     readonly typeName: string;
@@ -40,6 +41,10 @@ export class ResourceFieldCommand implements MergeableCommand {
         return new ResourceFieldCommand(this.label, this.typeName, this.key, this.before, later.after);
     }
 
+    public writes(direction: UndoDirection): readonly UndoWrite[] {
+        return [{kind: "resource", field: componentField(this.typeName, this.key)}, ...needsAll(refsInStoredValue(direction === "undo" ? this.before : this.after))];
+    }
+
     private async apply(context: UndoContext, side: ChangeSide): Promise<void> {
         await context.client.request({op: "setResourceField", typeName: this.typeName, key: this.key, value: jsonOfStoredValue(this[side])});
     }
@@ -60,6 +65,12 @@ export class ResourcePresenceCommand implements UndoCommand {
 
     public redo(context: UndoContext): Promise<void> {
         return this.presentAfter ? this.add(context) : this.remove(context);
+    }
+
+    public writes(direction: UndoDirection): readonly UndoWrite[] {
+        const adding = (direction === "redo") === this.presentAfter;
+        const presence: UndoWrite = {kind: "resource", field: this.typeName};
+        return adding ? [presence, ...needsAll([...this.fields.values()].flatMap(refsInStoredValue))] : [presence];
     }
 
     private async add(context: UndoContext): Promise<void> {

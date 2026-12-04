@@ -3,6 +3,7 @@ import type {CollabChannelOpener, CollabWebSocketConstructor} from "../project/c
 import type {HttpFetch} from "../project/httpFetch";
 import type {StreamingFetch} from "../project/serverEvents";
 import {CollabSession} from "./collabSession";
+import type {CollabPresenceSource} from "./collabSession";
 import type {WorkspaceCollaborationFactory} from "./workspaceCollaboration";
 
 export interface CollabConnection {
@@ -12,6 +13,7 @@ export interface CollabConnection {
     readonly authorizeUrl?: (url: string) => string;
     readonly webSocketOrNone?: CollabWebSocketConstructor;
     readonly nameOrNone?: string | null;
+    readonly presenceOrNone?: CollabPresenceSource;
 }
 
 interface RuntimeEnvironment {
@@ -45,5 +47,6 @@ export function collabChannelOpenerOf(connection: CollabConnection): CollabChann
 export function collaborationOf(connection: CollabConnection): WorkspaceCollaborationFactory {
     const open = collabChannelOpenerOf(connection);
     const name = connection.nameOrNone === undefined ? runtimeUserNameOrNone() : connection.nameOrNone;
-    return {attach: workspace => new CollabSession(workspace, {open, name})};
+    const presence = connection.presenceOrNone;
+    return {attach: workspace => new CollabSession(workspace, presence === undefined ? {open, name} : {open, name, presence})};
 }
