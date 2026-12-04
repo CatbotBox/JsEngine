@@ -130,6 +130,12 @@ describe("EditorWorldService requests", () => {
         expect(later.timeMs).toBeGreaterThan(first.timeMs);
     });
 
+    test("getTickStats counts the world's scene entities like listEntities does, leaving out editor-only ones", async () => {
+        const harnessed = editorWorld();
+        const [stats, listed] = [await ask(harnessed, {op: "getTickStats"}), await ask(harnessed, {op: "listEntities"})];
+        expect(stats.entityCount).toBe(listed.entities.length);
+    });
+
     test("getTickStats also reports the gameplay ticks, which grow while playing and stay 0 while editing", async () => {
         const harnessed = editorWorld();
         expect(await framesPass(harnessed)).toBe(true);

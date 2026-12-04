@@ -4,6 +4,7 @@ import type {Entity, World} from "@jsengine/engine/core";
 import {closePanel, closeUiPicker, EMITS_CANCEL, findDockStack, isDockPanelOpen, isFloatingPanel, KEYBOARD_FOCUS, movePanel, openPanel, openUiPicker, stackOfPanel, UiDock, UiFocus, UiPicker, UiPickerState} from "@jsengine/engine/ui";
 import type {DockLayout} from "@jsengine/engine/ui";
 import {EDITOR_DOCK_RULES} from "../../model/editorDockLayout";
+import {NO_CLIENT} from "../../model/projectGameView";
 import type {DockFloating} from "../../model/windowCommands";
 import {newSceneViewHomes, nextSceneView} from "../../model/sceneViewDocking";
 import type {DockPanelId, DockPanelKind} from "../../project/dockPanelIds";
@@ -152,8 +153,11 @@ export class EditorAppUi implements EditorAppUiHooks {
     }
 
     public focusGameView(): void {
-        const view = this._gameViews?.tryGetSingleton({view: EditorAppGameView}, {includeEntity: true});
-        if (this._world !== undefined && view !== undefined) this._world.resources.getOrCreate(UiFocus).focus(view.entity, KEYBOARD_FOCUS);
+        let main: Entity = NULL_ENTITY;
+        this._gameViews?.stream({read: {view: EditorAppGameView}}, {includeEntity: true}).consume(({entity, view}) => {
+            if (view.client === NO_CLIENT) main = entity;
+        });
+        if (this._world !== undefined && main !== NULL_ENTITY) this._world.resources.getOrCreate(UiFocus).focus(main, KEYBOARD_FOCUS);
     }
 
     public focusSceneView(): void {

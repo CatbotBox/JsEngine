@@ -13,7 +13,7 @@ import type {ProjectServerServices} from "./projectServerServices";
 import type {ProjectWorldSession} from "./projectWorldSession";
 import {ProjectWorldTextInput} from "./projectWorldTextInput";
 
-const NO_TICK_TIMES = {ticks: 0, tickMsTotal: 0, timeMs: 0};
+const NO_TICK_TIMES = {ticks: 0, tickMsTotal: 0, timeMs: 0, entityCount: 0};
 
 const FAKE_PROJECT_NAME = "Fake project";
 

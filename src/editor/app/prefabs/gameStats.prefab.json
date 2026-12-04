@@ -1,0 +1,35 @@
+{
+  "format": "jsengine-scene",
+  "version": 3,
+  "entities": [
+    {
+      "id": 1,
+      "name": "gameStats",
+      "enabled": true,
+      "components": {
+        "UiText": {
+          "text": "",
+          "foreground": {
+            "palette": 15
+          }
+        },
+        "UiBox": {},
+        "UiLayout": {
+          "paddingLeft": 1,
+          "paddingRight": 1
+        },
+        "UiOffset": {},
+        "UiSortOrder": {
+          "order": 10
+        },
+        "UiHitTest": {
+          "mode": "never"
+        },
+        "EditorAppGameStats": {},
+        "EditorAppLookRole": {
+          "role": "overlay"
+        }
+      }
+    }
+  ]
+}

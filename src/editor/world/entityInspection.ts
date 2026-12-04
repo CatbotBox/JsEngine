@@ -80,6 +80,14 @@ function sceneRowsInCreationOrder(world: World): EntityRow[] {
     return rows.sort((a, b) => getEntityCreationOrder(a.entity)! - getEntityCreationOrder(b.entity)!);
 }
 
+export function sceneEntityCount(world: World): number {
+    let count = 0;
+    for (const archetype of world.archetypes.values()) {
+        if (isSceneArchetype(archetype)) count += archetype.entityCountIncludingDisabled;
+    }
+    return count;
+}
+
 export function entitiesInCreationOrder(world: World): Entity[] {
     return sceneRowsInCreationOrder(world).map(row => row.entity);
 }
