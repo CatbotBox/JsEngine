@@ -66,11 +66,11 @@ export class EditorAppProjectHeaderSystem extends System {
             interactable.disabled = disabled;
             return undefined;
         });
-        if (panel === undefined || project.workspace === undefined) return;
-        this.followSearch(panel);
-        const pathText = projectPathText(panel, project.workspace.session.files.rootLabel);
+        const workspace = project.workspace;
+        if (panel !== undefined && workspace !== undefined) this.followSearch(panel);
+        const pathText = panel === undefined || workspace === undefined ? NO_TEXT : projectPathText(panel, workspace.session.files.rootLabel);
         this._paths.stream(TEXT_COMPONENTS, EVERY_ENTITY).consume(({text}) => this.show(text, pathText));
-        this.showEmptyText(projectEmptyText(panel));
+        this.showEmptyText(panel === undefined ? NO_TEXT : projectEmptyText(panel));
     }
 
     private followSearch(panel: ProjectPanel): void {

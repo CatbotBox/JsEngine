@@ -13,6 +13,7 @@ import {EditorAppProjectPanel} from "./projectPanelResource";
 
 const GRID_COMPONENTS = {read: {selection: UiListSelection}, write: {list: UiList}};
 const WITH_ENTITY = {includeEntity: true as const};
+const NO_ROWS = 0;
 
 export class EditorAppProjectGridSystem extends System {
     private readonly _grids = this.createEntityQuery([EditorAppProjectItems, UiList, UiListSelection]);
@@ -39,8 +40,11 @@ export class EditorAppProjectGridSystem extends System {
     onUpdate(): void {
         const resources = this.world.resources;
         const panel = resources.getOrCreate(EditorAppProject).projectPanel;
-        if (panel === undefined) return;
         const shown = resources.getOrCreate(EditorAppProjectPanel);
+        if (panel === undefined) {
+            if (shown.shownPanel !== undefined) this.clear(shown);
+            return;
+        }
         const events = resources.tryGet(UiEvents);
         const listed = shown.shownPanel !== panel || shown.shownListing !== panel.listingVersion;
         this._grids.stream(GRID_COMPONENTS, WITH_ENTITY).consume(({entity, selection, list}) => {
@@ -56,6 +60,15 @@ export class EditorAppProjectGridSystem extends System {
         shown.shownListing = panel.listingVersion;
         shown.shownSelection = panel.selectionVersion;
         shown.shownReveals = shown.reveals;
+    }
+
+    private clear(shown: EditorAppProjectPanel): void {
+        this._grids.stream(GRID_COMPONENTS).consume(({list}) => {
+            if (list.rowCount === NO_ROWS) return Unchanged;
+            list.rowCount = NO_ROWS;
+            return undefined;
+        });
+        shown.forget();
     }
 
     private applyEvents(events: UiEvents, grid: Entity, panel: ProjectPanel, selection: Readonly<UiListSelection>): void {
