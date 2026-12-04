@@ -249,7 +249,7 @@ const LONG_FILE_REASONS: Readonly<Record<string, string>> = {
     "src/editor/model/projectWorldFrames.ts": "one frame source class: shown and replaced frames, first-shown acknowledgement and surface listeners, plus surface helpers",
     "src/editor/model/projectWorldWorker.ts": "one worker class: start handshake, frame, failure and scene view message routing, input and disposal",
     "src/editor/model/resourceUndo.ts": "three resource undo commands: field change, presence toggle and data asset contents",
-    "src/editor/model/sceneDocuments.ts": "one class owning scene and prefab tabs: open, save, save-as, additive load and rename handling",
+    "src/editor/model/sceneDocuments.ts": "one class owning scene and prefab tabs: open, save, save-as, additive load, rename handling and reloads from disk",
     "src/editor/model/sceneHierarchy.ts": "hierarchy row builder: scene grouping plus flattening entity trees into rows",
     "src/editor/model/sceneTabs.ts": "two generic classes, SceneTab and SceneTabs, plus scene entry path helpers",
     "src/editor/model/sceneGizmos.ts": "gizmo handle types plus building, hit testing and comparing move, rotate and scale handles",

@@ -16,6 +16,7 @@ import {
     treeSizeBytes,
     writeFileForUndo,
 } from "./fileUndo";
+import {projectFileVersionOf} from "../project/projectFileVersions";
 import {MemoryProjectTree} from "./memoryProjectTree";
 import {EntityRefs, UndoStack} from "./undoStack";
 import type {EditorRequester} from "./undoStack";
@@ -213,12 +214,14 @@ describe("observed project files", () => {
         const observed = new ObservedProjectFiles(() => files, {
             moved: (from, to) => seen.push(`moved ${from} ${to}`),
             removed: path => seen.push(`removed ${path}`),
+            written: (path, version) => seen.push(`written ${path} ${version}`),
             changed: () => seen.push("changed"),
         });
         await observed.rename("./art/a.png", "art\\c.png");
         await observed.remove("art/sub");
-        await observed.write("x.txt", "x");
+        await observed.write("./x.txt", "x");
         await observed.makeDirectory("y");
-        expect(seen).toEqual(["moved art/a.png art/c.png", "changed", "removed art/sub", "changed", "changed", "changed"]);
+        const writtenVersion = await projectFileVersionOf("x");
+        expect(seen).toEqual(["moved art/a.png art/c.png", "changed", "removed art/sub", "changed", `written x.txt ${writtenVersion}`, "changed", "changed"]);
     });
 });
