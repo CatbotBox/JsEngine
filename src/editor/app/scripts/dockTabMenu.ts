@@ -6,12 +6,16 @@ import {findDockStack, openUiContextMenu, UI_DOCK_PART_ROLES, UI_TABS_PART_ROLES
 import type {DockLayout, UiContextMenuEvent} from "@jsengine/engine/ui";
 import {addableDockPanels} from "../../model/editorDockLayout";
 import {dockTabMenu} from "../../model/editorMenus";
+import type {MenuEntry} from "../../model/commandMenuEntries";
+import {GAME_VIEW_ID} from "../../project/dockPanelIds";
 import type {DockPanelId} from "../../project/dockPanelIds";
 import {CommandUiMenu} from "./commandMenuItems";
 import {EditorAppDock} from "./components";
 import type {EditorAppCommands} from "./editorAppCommands";
 import {EditorAppProject} from "./editorAppProject";
 import {widgetOf} from "./inspectorDrawer";
+
+const NO_LEADING_ENTRIES: readonly MenuEntry[] = [];
 
 export interface DockTabTarget {
     readonly tabs: Entity;
@@ -61,7 +65,8 @@ export class EditorAppDockTabMenuSystem extends System {
     private open(request: UiContextMenuEvent, commands: EditorAppCommands): void {
         const target = dockTabTargetOf(this.world, request.target);
         if (target === undefined) return;
-        const menu = this._menu = new CommandUiMenu(dockTabMenu(commands, target.panel, addableDockPanels(target.layout)));
+        const leading = target.panel === GAME_VIEW_ID ? commands.gameTarget.menuEntries : NO_LEADING_ENTRIES;
+        const menu = this._menu = new CommandUiMenu(dockTabMenu(commands, target.panel, addableDockPanels(target.layout), leading));
         this._menuTabs = target.tabs;
         openUiContextMenu(this.world, target.tabs, menu.items, request.x, request.y);
     }

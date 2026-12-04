@@ -10,8 +10,8 @@ import {ASPECT_TITLE, dropdownText, SNAP_STEPS_TEXT, SNAP_STEPS_TITLE, TARGET_TI
 import {CommandUiMenu} from "./commandMenuItems";
 import {EditorAppProject} from "./editorAppProject";
 import {EditorAppToolbarMenu} from "./menuComponents";
-
-export const NO_TARGET_CHOICE_REASON = "The editor app runs the game on its own backend; choosing a target is not available in the editor app yet";
+import {closeProjectProblemOf} from "./projectClosing";
+import {gameTargetTextOf} from "./projectTargets";
 
 interface ToolbarMenuKind {
     readonly title: string;
@@ -30,19 +30,17 @@ interface OpenToolbarMenu {
     shown: boolean;
 }
 
-const NO_TARGET_TEXT = "No target";
 const NO_ITEMS = 0;
 const NO_PROBLEM = undefined;
-const NO_ENTRIES: MenuEntry[] = [];
 const INCLUDE_DISABLED = true;
 const MENU_BUTTONS = {read: {menu: EditorAppToolbarMenu}, write: {text: UiText, interactable: UiInteractable}};
 const EVERY_BUTTON = {includeEntity: true as const, includeDisabled: INCLUDE_DISABLED};
 const TOOLBAR_MENU_KINDS: ReadonlyMap<string, ToolbarMenuKind> = new Map<string, ToolbarMenuKind>([
     ["snapSteps", {title: SNAP_STEPS_TITLE, text: () => SNAP_STEPS_TEXT, problem: () => NO_PROBLEM, entries: project => snapMenu(project.commands)}],
-    ["gameTarget", {title: TARGET_TITLE, text: project => project.session?.frames.backend ?? NO_TARGET_TEXT, problem: () => NO_TARGET_CHOICE_REASON, entries: () => NO_ENTRIES}],
+    ["gameTarget", {title: TARGET_TITLE, text: gameTargetTextOf, problem: closeProjectProblemOf, entries: project => [...project.commands.gameTarget.menuEntries]}],
     ["gameViewAspect", {
         title: ASPECT_TITLE,
-        text: () => FREE_ASPECT.label,
+        text: project => project.gameViewAspect.chosen.label,
         problem: project => project.commands.view.gameViewAspect.stateOf(FREE_ASPECT.id).reason,
         entries: project => gameViewAspectMenu(project.commands),
     }],

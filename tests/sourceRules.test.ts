@@ -188,7 +188,7 @@ const LONG_FILE_REASONS: Readonly<Record<string, string>> = {
     "src/backends/pixels/pixelRenderSystemGroup.ts": "one render group: per-target rendering, camera errors, backlog registration and enable state",
     "src/backends/pixels/uiPixelPassSystem.ts": "one UI pixel pass system: fills, rounded corners, border styles, text and glyph drawing",
     "src/editor/app/scripts/hierarchyPanel.ts": "one hierarchy panel system: tree source, drop and key handlers, search, entity count and create button",
-    "src/editor/app/scripts/editorAppProject.ts": "the app's project resource: session, workspace host, play, input, notices, prompts, dialogs, commands and Scene views",
+    "src/editor/app/scripts/editorAppProject.ts": "the app's project resource: session, workspace host, play, input, notices, prompts, dialogs, commands, Scene views, Game view aspect and closing",
     "src/editor/app/scripts/sceneOverlayLines.ts": "Scene view overlay drawn as lines: selection bounds, collider wireframes and each gizmo handle shape",
     "src/editor/app/scripts/sceneViewInput.ts": "one input system routing pointer, wheel, key and focus events to the Scene view under or holding the pointer",
     "src/editor/desktop/animationSmokeSteps.ts": "animation smoke fixtures: sheet, clip, scene and Aseprite file texts plus the preview and clip-choice steps",

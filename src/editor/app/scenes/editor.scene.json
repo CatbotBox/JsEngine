@@ -1960,12 +1960,33 @@
       }
     },
     {
+      "id": 124,
+      "name": "gameViewFrame",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 7
+        },
+        "UiLayout": {
+          "direction": "column",
+          "justify": "center",
+          "align": "center"
+        },
+        "UiSize": {
+          "widthMode": "fill",
+          "width": 1,
+          "heightMode": "fill",
+          "height": 1
+        }
+      }
+    },
+    {
       "id": 16,
       "name": "gameView",
       "enabled": true,
       "components": {
         "Parent": {
-          "entity": 7
+          "entity": 124
         },
         "UiSize": {
           "widthMode": "fill",

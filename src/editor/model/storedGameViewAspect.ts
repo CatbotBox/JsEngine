@@ -3,8 +3,18 @@ import {fittedAspectRect, GAME_VIEW_ASPECT_STORAGE_KEY, gameViewAspectOf} from "
 import type {FittedRect, GameViewAspect} from "./gameViewAspect";
 import type {GameViewAspectHost} from "./viewCommands";
 
-export function fittedAspectRectInUnits(areaWidth: number, areaHeight: number, widthToHeight: number, unitHeightPerWidth: number): FittedRect {
-    return fittedAspectRect(areaWidth, areaHeight, widthToHeight * unitHeightPerWidth);
+const EVEN_DIVISOR = 2;
+const NO_EXTENT = 0;
+
+function evenlyCentred(areaExtent: number, extent: number): number {
+    return Math.max(NO_EXTENT, extent - (areaExtent - extent) % EVEN_DIVISOR);
+}
+
+export function centredAspectRectInUnits(areaWidth: number, areaHeight: number, widthToHeight: number, unitHeightPerWidth: number): FittedRect {
+    const wholeWidth = Math.floor(areaWidth), wholeHeight = Math.floor(areaHeight);
+    const fitted = fittedAspectRect(wholeWidth, wholeHeight, widthToHeight * unitHeightPerWidth);
+    const width = evenlyCentred(wholeWidth, fitted.width), height = evenlyCentred(wholeHeight, fitted.height);
+    return {left: (wholeWidth - width) / EVEN_DIVISOR, top: (wholeHeight - height) / EVEN_DIVISOR, width, height};
 }
 
 export class StoredGameViewAspect implements GameViewAspectHost {

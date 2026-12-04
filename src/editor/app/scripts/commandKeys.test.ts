@@ -6,11 +6,15 @@ import type {KeyDownEvent, Modifiers} from "@jsengine/engine/input";
 import {Parent} from "@jsengine/engine/translation";
 import {UiFocus, UiShortcut, UiTextField} from "@jsengine/engine/ui";
 import type {EditorWorkspace} from "../../model/editorWorkspace";
+import {MemoryEditorStorage} from "../../model/memoryEditorStorage";
+import {StoredGameViewAspect} from "../../model/storedGameViewAspect";
 import {commandKeyOf, EditorAppCommandKeys} from "./commandKeys";
 import {EditorAppGameView, EditorAppHierarchy} from "./components";
 import {EditorAppCommands} from "./editorAppCommands";
 import {EditorAppDialogs} from "./editorAppDialogs";
+import {EditorAppProject} from "./editorAppProject";
 import {EditorAppUi} from "./editorAppUi";
+import {gameTargetOptionsOf} from "./projectTargets";
 import type {PlayControls} from "../../model/playCommands";
 import type {EditorAppSceneViews} from "./sceneViews";
 
@@ -44,7 +48,7 @@ function fixture() {
             return Promise.resolve();
         },
     } as unknown as EditorAppSceneViews;
-    const commands = new EditorAppCommands({workspaceOrNone: () => workspace, projectOrNone: () => NO_PROJECT_PANEL, dataAssetsOrNone: () => undefined, play: () => IDLE_PLAY, buildUnavailableReason: () => undefined, closeProject: () => undefined, closeProjectProblem: () => undefined, sceneViews}, new EditorAppUi(() => {
+    const commands = new EditorAppCommands({workspaceOrNone: () => workspace, projectOrNone: () => NO_PROJECT_PANEL, dataAssetsOrNone: () => undefined, play: () => IDLE_PLAY, buildUnavailableReason: () => undefined, closeProject: () => undefined, closeProjectProblem: () => undefined, gameViewAspect: new StoredGameViewAspect(() => new MemoryEditorStorage()), gameTarget: gameTargetOptionsOf(new EditorAppProject()), sceneViews}, new EditorAppUi(() => {
         throw new Error("the command keys test opens no palette");
     }, new EditorAppDialogs(), sceneViews));
     const keys = new EditorAppCommandKeys(world, commands, () => workspace);

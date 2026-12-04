@@ -14,6 +14,8 @@ import type {EntityCommands} from "../../model/entityCommands";
 import type {DataAssetsPanel} from "../../model/dataAssetsPanel";
 import {registerFileCommands} from "../../model/fileCommands";
 import type {FileCommands} from "../../model/fileCommands";
+import {registerGameTargetCommand} from "../../model/gameTargetCommand";
+import type {GameTargetCommand, GameTargetCommandOptions} from "../../model/gameTargetCommand";
 import {registerHelpCommands} from "../../model/helpCommands";
 import type {HelpCommands} from "../../model/helpCommands";
 import {registerPlayCommands} from "../../model/playCommands";
@@ -26,7 +28,7 @@ import type {SceneCommands} from "../../model/sceneCommands";
 import {registerToolCommands} from "../../model/toolCommands";
 import type {ToolCommands} from "../../model/toolCommands";
 import {registerViewCommands} from "../../model/viewCommands";
-import type {ViewCommands} from "../../model/viewCommands";
+import type {GameViewAspectHost, ViewCommands} from "../../model/viewCommands";
 import {registerWindowCommands} from "../../model/windowCommands";
 import type {WindowCommands} from "../../model/windowCommands";
 import {WorkspaceCommandScope} from "../../model/workspaceCommandScope";
@@ -35,7 +37,6 @@ import type {EditorAppUiHooks} from "./editorAppUi";
 import type {EditorAppSceneViews} from "./sceneViews";
 
 export const NO_FLOATING_WINDOWS_REASON = "The editor app has no floating windows yet";
-export const NO_ASPECT_REASON = "The editor app's Game view fills its panel; aspect ratios are not available yet";
 
 const QUIT_COMMAND = {id: "file.quit", category: FILE_CATEGORY, label: "Quit", shortcuts: ["Ctrl+Q"], inTextEntry: "allowed"} as const;
 const NO_TEXT_SELECTION = false;
@@ -58,6 +59,8 @@ export interface EditorAppCommandSources {
 
     closeProjectProblem(): string | undefined;
 
+    readonly gameViewAspect: GameViewAspectHost;
+    readonly gameTarget: GameTargetCommandOptions;
     readonly sceneViews: EditorAppSceneViews;
 }
 
@@ -76,6 +79,7 @@ export class EditorAppCommands implements EditorCommands {
     public readonly component: ComponentCommands;
     public readonly prefab: PrefabCommands;
     public readonly quit: Command<void>;
+    public readonly gameTarget: GameTargetCommand;
     public renameRequest: Entity | undefined = undefined;
     public entityKeysFocused = ENTITY_KEYS_FOCUSED;
 
@@ -110,7 +114,7 @@ export class EditorAppCommands implements EditorCommands {
         this.tools = registerToolCommands(scope, {capturesKeys: () => sources.sceneViews.capturesKeys, selectionRotated: () => sources.sceneViews.selectionRotated});
         this.view = registerViewCommands(scope, {
             focusView: {scene: {run: () => ui.focusSceneView()}, game: {run: () => ui.focusGameView()}},
-            aspect: {unavailableReason: NO_ASPECT_REASON},
+            aspect: sources.gameViewAspect,
             unavailableOptions: new Map(),
         });
         this.window = registerWindowCommands(this.registry, {
@@ -127,5 +131,6 @@ export class EditorAppCommands implements EditorCommands {
         this.component = registerComponentCommands(scope);
         this.prefab = registerPrefabCommands(scope);
         this.quit = this.registry.add({...QUIT_COMMAND, disabledReason: () => ui.quitUnavailableReason(), run: () => ui.quit()});
+        this.gameTarget = registerGameTargetCommand(this.registry, sources.gameTarget);
     }
 }
