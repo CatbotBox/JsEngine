@@ -113,8 +113,9 @@ import {
     UndoStack,
 } from "./undoStack";
 import type {EditorRequester, EntityValueShape, FieldChange, RecordedSubtree, StoredValues, UndoCommand, UndoContext} from "./undoStack";
+import type {WorkspaceCollaboration} from "./workspaceCollaboration";
 
-export type WorkspaceTopic = "entities" | "selection" | "details" | "state" | "schemas" | "status" | "document" | "sceneLoaded" | "reveal" | "inspectedFile" | "entityPick" | "openDataAsset" | "files" | "handles" | "gameCamera" | "systems" | "selectedSystem";
+export type WorkspaceTopic = "entities" | "selection" | "details" | "state" | "schemas" | "status" | "document" | "sceneLoaded" | "reveal" | "inspectedFile" | "entityPick" | "openDataAsset" | "files" | "handles" | "gameCamera" | "systems" | "selectedSystem" | "collaborators";
 
 export type DragPayload =
     | {readonly kind: "entities", readonly entities: readonly Entity[]}
@@ -209,6 +210,7 @@ export class EditorWorkspace implements UndoContext {
     public readonly fileVersions = new LoadedFileVersions();
     public readonly clipPreview: AudioClipPreview;
     public readonly systems: SystemSelection;
+    public readonly collaboration: WorkspaceCollaboration | undefined;
     public mode: EditorMode = "edit";
     public gameplayTicks = 0;
     public tweenPreviewing = false;
@@ -283,10 +285,11 @@ export class EditorWorkspace implements UndoContext {
         });
         this.systems = new SystemSelection({client: () => this.client, emit: topic => this.emit(topic), reportError: error => this.reportError(error)});
         this.subscribeEvents();
+        this.collaboration = currentSession.collaboration?.attach(this);
     }
 
     public get client(): EditorRequester {
-        return this.currentSession.client;
+        return this.collaboration?.requester ?? this.currentSession.client;
     }
 
     public get session(): EditorSession {
@@ -419,12 +422,14 @@ export class EditorWorkspace implements UndoContext {
         this.refresh.stop();
         this.systems.polling.stop();
         this.unsubscribeEvents();
+        this.collaboration?.detach();
     }
 
     public async replaceSession(session: EditorSession, remap: EntityRemap): Promise<void> {
         this.cancelEntityPick();
         this.unsubscribeEvents();
         this.currentSession = session;
+        this.collaboration?.sessionReplaced();
         this.closed = false;
         this.gameCameraMissing = false;
         this.subscribeEvents();
@@ -544,6 +549,12 @@ export class EditorWorkspace implements UndoContext {
         this.emit("reveal");
     }
 
+    public entitiesRecreated(remap: EntityRemap): void {
+        this.refs.rebindHandles(remap);
+        const selection = this.selection.map(entity => remap.get(entity) ?? entity);
+        if (selection.some((entity, index) => entity !== this.selection[index])) this.replaceSelection(selection);
+    }
+
     public worldReplaced(): void {
         this.cancelEntityPick();
         this.worldStoppedError = null;
@@ -562,6 +573,7 @@ export class EditorWorkspace implements UndoContext {
         if (modeChanged && state.mode === "edit") {
             this.refresh.refreshAll();
             void this.scenes.reloadPendingFromDisk();
+            this.collaboration?.editingResumed();
         }
         if (state.mode === "play") this.cancelEntityPick();
         this.emit("state");
@@ -1260,7 +1272,10 @@ export class EditorWorkspace implements UndoContext {
         if (previewing === this.tweenPreviewing) return;
         this.tweenPreviewing = previewing;
         this.refresh.setTweenPreviewing(previewing);
-        if (!previewing) this.refresh.refreshAll();
+        if (!previewing) {
+            this.refresh.refreshAll();
+            this.collaboration?.editingResumed();
+        }
         this.emit("state");
     }
 
