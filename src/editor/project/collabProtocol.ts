@@ -7,9 +7,18 @@ export const SESSION_MEMBER_EVENT = "member";
 export const SESSION_MESSAGE_EVENT = "message";
 export const MAX_COLLAB_MESSAGE_BYTES = 16 * 1024 * 1024;
 export const MAX_RECORD_ID_ALLOCATION = 4096;
-export const COLLAB_PROTOCOL_VERSION = 2;
+export const COLLAB_PROTOCOL_VERSION = 3;
 export const MAX_DISPLAY_NAME_LENGTH = 40;
+export const MAX_CHAT_TEXT_LENGTH = 500;
+export const CHAT_HISTORY_LENGTH = 100;
 export const SESSION_EDITORS_EVENT = "editors";
+
+export const CollabRole = {
+    Editor: "editor",
+    Guest: "guest",
+} as const;
+
+export type CollabRole = typeof CollabRole[keyof typeof CollabRole];
 
 const RED = 0xE5484D;
 const GREEN = 0x30A46C;
@@ -163,6 +172,16 @@ export interface CollabMember extends CollabPresence {
     readonly id: CollabMemberId;
     readonly name: string;
     readonly color: CollabRgb;
+    readonly role: CollabRole;
+}
+
+export interface CollabChatMessage {
+    readonly id: number;
+    readonly memberId: CollabMemberId;
+    readonly name: string;
+    readonly color: CollabRgb;
+    readonly text: string;
+    readonly timeMs: number;
 }
 
 export interface CollabStampedOperation {
@@ -209,6 +228,11 @@ export interface CollabRenameMessage {
     readonly name: string | null;
 }
 
+export interface CollabChatSendMessage {
+    readonly type: "chat";
+    readonly text: string;
+}
+
 export interface CollabAllocateMessage {
     readonly type: "allocate";
     readonly requestId: number;
@@ -224,12 +248,14 @@ export type CollabClientMessage =
     | CollabOpenedMessage
     | CollabSavedMessage
     | CollabAllocateMessage
-    | CollabRenameMessage;
+    | CollabRenameMessage
+    | CollabChatSendMessage;
 
 export interface CollabWelcomeMessage {
     readonly type: "welcome";
     readonly memberId: CollabMemberId;
     readonly seq: number;
+    readonly chat: readonly CollabChatMessage[];
 }
 
 export interface CollabMembersMessage {
@@ -284,6 +310,11 @@ export interface CollabRefusedMessage {
     readonly reason: string;
 }
 
+export interface CollabChatReceivedMessage {
+    readonly type: "chat";
+    readonly message: CollabChatMessage;
+}
+
 export type CollabServerMessage =
     | CollabWelcomeMessage
     | CollabMembersMessage
@@ -293,7 +324,8 @@ export type CollabServerMessage =
     | CollabReplayStaleMessage
     | CollabReplayUnknownMessage
     | CollabAllocatedMessage
-    | CollabRefusedMessage;
+    | CollabRefusedMessage
+    | CollabChatReceivedMessage;
 
 type Fields = {readonly [key: string]: unknown};
 
@@ -375,6 +407,11 @@ export function isCollabOperation(value: unknown): value is CollabOperation {
     }
 }
 
+export function sendableChatText(text: string): string | undefined {
+    const trimmed = text.trim().slice(0, MAX_CHAT_TEXT_LENGTH).trim();
+    return trimmed.length === 0 ? undefined : trimmed;
+}
+
 export function isCollabFieldOperation(op: CollabOperation): op is CollabFieldOperation {
     return op.kind === "setFields" || op.kind === "rename" || op.kind === "setEnabled" || op.kind === "setResource";
 }
@@ -408,6 +445,8 @@ export function isCollabClientMessage(value: unknown): value is CollabClientMess
             return isCount(value.requestId) && isString(value.path) && isCount(value.count) && isCount(value.floor);
         case "rename":
             return isNullableString(value.name);
+        case "chat":
+            return isString(value.text);
         default:
             return false;
     }
@@ -417,15 +456,23 @@ function isStampedOperation(value: unknown): value is CollabStampedOperation {
     return isFields(value) && isCount(value.seq) && isCount(value.memberId) && isCount(value.opId) && isString(value.path) && isCollabOperation(value.op);
 }
 
+function isCollabRole(value: unknown): value is CollabRole {
+    return value === CollabRole.Editor || value === CollabRole.Guest;
+}
+
 function isMember(value: unknown): value is CollabMember {
-    return isFields(value) && isCount(value.id) && isString(value.name) && isCount(value.color) && isCollabPresence(value);
+    return isFields(value) && isCount(value.id) && isString(value.name) && isCount(value.color) && isCollabRole(value.role) && isCollabPresence(value);
+}
+
+function isChatMessage(value: unknown): value is CollabChatMessage {
+    return isFields(value) && isCount(value.id) && isCount(value.memberId) && isString(value.name) && isCount(value.color) && isString(value.text) && isCount(value.timeMs);
 }
 
 export function isCollabServerMessage(value: unknown): value is CollabServerMessage {
     if (!isFields(value)) return false;
     switch (value.type) {
         case "welcome":
-            return isCount(value.memberId) && isCount(value.seq);
+            return isCount(value.memberId) && isCount(value.seq) && Array.isArray(value.chat) && value.chat.every(isChatMessage);
         case "members":
             return Array.isArray(value.members) && value.members.every(isMember);
         case "op":
@@ -441,6 +488,8 @@ export function isCollabServerMessage(value: unknown): value is CollabServerMess
             return isCount(value.requestId) && isCollabRecordId(value.first) && isCount(value.count);
         case "refused":
             return isString(value.reason);
+        case "chat":
+            return isChatMessage(value.message);
         default:
             return false;
     }
