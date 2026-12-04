@@ -1,4 +1,6 @@
 import type {ProjectEntry, ProjectFileChange, ProjectFileSystem} from "../project/projectFileSystem";
+import {projectFileVersionOf, throwIfVersionDiffers} from "../project/projectFileVersions";
+import type {ProjectFileVersion} from "../project/projectFileVersions";
 
 const PATH_SEPARATOR = "/";
 const NO_SIZE = 0;
@@ -40,7 +42,11 @@ export class MemoryProjectTree implements ProjectFileSystem {
         return contents === undefined ? undefined : new TextDecoder().decode(contents);
     }
 
-    public async write(path: string, contents: Uint8Array | string): Promise<void> {
+    public async write(path: string, contents: Uint8Array | string, expectedVersion?: ProjectFileVersion): Promise<void> {
+        if (expectedVersion !== undefined) {
+            const current = this.files.get(path);
+            throwIfVersionDiffers(path, current === undefined ? null : await projectFileVersionOf(current), expectedVersion);
+        }
         this.log.push(`write ${path}`);
         this.addParents(path);
         this.files.set(path, typeof contents === "string" ? new TextEncoder().encode(contents) : contents);
