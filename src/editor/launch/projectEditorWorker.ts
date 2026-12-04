@@ -33,6 +33,7 @@ type SystemList = readonly SystemCtor<System>[];
 export interface ProjectSystemLists {
     readonly shared: SystemList;
     readonly backend: SystemList;
+    readonly project: SystemList;
 }
 
 export interface EditorBackend {

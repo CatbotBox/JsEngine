@@ -5,6 +5,7 @@ import type {RenderBackendKind} from "../../engine/rendering/renderBackend";
 import {
     DEFAULT_ENTRY_FILE,
     editorWorkerMainFile,
+    GENERATED_PROJECT_SYSTEMS_EXPORT,
     GENERATED_SYSTEMS_EXPORT,
     GENERATED_SYSTEMS_FILE,
     generatedBackendPassesExport,
@@ -35,7 +36,7 @@ import {backendTypeNames} from "./reachability";
 import {otherBackendTypesEntryText, projectReachabilityOf} from "./schemas";
 
 export const MAINS_GENERATOR_NAME = "mains";
-export const MAINS_GENERATOR_VERSION = 7;
+export const MAINS_GENERATOR_VERSION = 8;
 export const MAINS_GENERATED_HEADER = generatedFileHeader(MAINS_GENERATOR_NAME, MAINS_GENERATOR_VERSION);
 
 interface EditorPresenterMain {
@@ -342,10 +343,10 @@ class MainsWriter {
             {names: ["runProjectEditorWorker"], module: this.sources.entryPointModule(EDITOR_LAUNCH_ENTRY_POINT)},
             ...this.hostFeatureImports(EDITOR_WORKER_FEATURE),
             this.startProjectImport(),
-            {names: [GENERATED_SYSTEMS_EXPORT], module: this.sources.projectModule(GENERATED_SYSTEMS_FILE)},
+            {names: [GENERATED_PROJECT_SYSTEMS_EXPORT, GENERATED_SYSTEMS_EXPORT], module: this.sources.projectModule(GENERATED_SYSTEMS_FILE)},
             this.backendSystemsImport(kind),
         ], [
-            `runProjectEditorWorker(${START_PROJECT_EXPORT}, {shared: ${GENERATED_SYSTEMS_EXPORT}, backend: ${generatedBackendSystemsExport(kind)}}, async (${installerParameters}) => {`,
+            `runProjectEditorWorker(${START_PROJECT_EXPORT}, {shared: ${GENERATED_SYSTEMS_EXPORT}, backend: ${generatedBackendSystemsExport(kind)}, project: ${GENERATED_PROJECT_SYSTEMS_EXPORT}}, async (${installerParameters}) => {`,
             ...(editorPresenter?.setup ?? backend.presenterSetup).map(line => GENERATED_INDENT + line),
             `${GENERATED_INDENT}${backend.installer.name}(world, ${backend.installArguments}, ${backend.editorPasses.name});`,
             ...this.hostFeatureInstallLines(EDITOR_WORKER_FEATURE, WORLD_AND_PAGE_ARGUMENTS),
