@@ -2,7 +2,7 @@ import {afterEach, describe, expect, MemoryPlatform, MemoryUiHost, test} from "@
 import {Key, NO_MODIFIERS} from "@jsengine/engine/input";
 import type {InputEvent, Modifiers} from "@jsengine/engine/input";
 import {parentEntityOf} from "@jsengine/engine/scene";
-import {isDockPanelOpen, isFloatingPanel, stackOfPanel, UiClipboard, UiFocus, UiHost, UiRect, UiSize, UiWorldView} from "@jsengine/engine/ui";
+import {isDockPanelOpen, isFloatingPanel, stackOfPanel, UiClipboard, UiFocus, UiHost, UiOffset, UiRect, UiSize, UiText, UiWorldView} from "@jsengine/engine/ui";
 import type {EditorRequest, EditorResultOf} from "../../editorProtocol";
 import {FLOATING_PANELS_STORAGE_KEY} from "../../model/floatingDockPanels";
 import {FakeEditorWorld} from "../../model/fakeEditorWorld";
@@ -31,6 +31,9 @@ const CENTRING_TOLERANCE = 1;
 const ONE_PIXEL_PER_UNIT = {x: 1, y: 1};
 const CLIENT_CARET = {x: 3, y: 2, width: 1, height: 1};
 const CLIENT_SELECTION = "picked in Client 1";
+const CLIENT_ENTITY_COUNT = 7;
+const STATS_ON = {option: "stats" as const, enabled: true};
+const STATS_OFF = {option: "stats" as const, enabled: false};
 
 class RecordingSink implements ProjectClientWorldLink {
     public readonly received: InputEvent[] = [];
@@ -41,7 +44,8 @@ class RecordingSink implements ProjectClientWorldLink {
     }
 
     public request<R extends EditorRequest>(request: R): Promise<EditorResultOf<R>> {
-        return Promise.reject(new Error(`no ${request.op} in this test`));
+        if (request.op !== "getTickStats") return Promise.reject(new Error(`no ${request.op} in this test`));
+        return Promise.resolve({ticks: 0, tickMsTotal: 0, timeMs: 0, gameplayTicks: 0, entityCount: CLIENT_ENTITY_COUNT} as EditorResultOf<R>);
     }
 }
 
@@ -158,5 +162,21 @@ describe("the editor app's client Game panels (multiplayer Play)", () => {
         expect([caret, host.copyTexts.at(-1)]).toEqual([{...CLIENT_CARET, x: rect.x + CLIENT_CARET.x, y: rect.y + CLIENT_CARET.y}, CLIENT_SELECTION]);
         await app.frame(COPY);
         expect([host.writtenTexts, app.world.resources.getOrCreate(UiClipboard).text, secondWorld.received.some(event => event.type === "keyDown")]).toEqual([[CLIENT_SELECTION], CLIENT_SELECTION, false]);
+    });
+
+    test("with Stats on, the shown client tab gets its own overlay at its top-left with its world's entity count, and Stats off removes it", async () => {
+        const {app, session} = await playingTwoClients();
+        const [first, second] = session.clientViews.views;
+        first.attach(new RecordingSink());
+        second.attach(new RecordingSink());
+        app.project.workspace!.setGameViewOption(STATS_ON);
+        await app.settle();
+        await app.settle();
+        const view = app.component(app.viewOf(FIRST_CLIENT)!, UiRect);
+        const overlays = app.statsOverlays().map(overlay => [app.component(overlay, UiOffset).x, app.component(overlay, UiOffset).y, app.component(overlay, UiText).text.includes(`Entities ${CLIENT_ENTITY_COUNT}`)]);
+        expect(overlays).toEqual([[view.x, view.y, true]]);
+        app.project.workspace!.setGameViewOption(STATS_OFF);
+        await app.settle();
+        expect(app.statsOverlays()).toEqual([]);
     });
 });
