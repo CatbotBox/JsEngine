@@ -3,6 +3,7 @@ import type {EditorEvent, EditorMode, EditorNetworkStats, EditorViewInfo} from "
 import type {ProjectFileSystem} from "../project/projectFileSystem";
 import type {EditorClient} from "./editorClient";
 import type {StackMapper} from "./stackMapper";
+import type {WorkspaceCollaborationFactory} from "./workspaceCollaboration";
 
 export interface EditorProject {
     readonly name: string;
@@ -51,6 +52,7 @@ export interface EditorSession {
     readonly sceneFrames?: SceneFrameSource;
     readonly audio?: EditorSessionAudio;
     readonly playSessions?: EditorPlaySessions;
+    readonly collaboration?: WorkspaceCollaborationFactory;
 }
 
 export interface EditorSessionWorld {
@@ -64,7 +66,7 @@ export interface EditorSessionProject {
     readonly stackMapper?: StackMapper;
 }
 
-export type EditorSessionExtras = Pick<EditorSession, "sceneFrames" | "audio" | "playSessions">;
+export type EditorSessionExtras = Pick<EditorSession, "sceneFrames" | "audio" | "playSessions" | "collaboration">;
 
 const NO_SESSION_EXTRAS: EditorSessionExtras = {};
 

@@ -3,6 +3,7 @@ import {NO_SCENE_ID} from "../../engine/scene/sceneInstance";
 import {parseSceneDocument, SCENE_DOCUMENT_FORMAT, SCENE_DOCUMENT_VERSION, sceneDocumentText} from "../../engine/scene/sceneDocument";
 import type {EditorSceneRef, ListEntitiesResult, SaveSceneResult, UnlistedResources} from "../editorProtocol";
 import type {ProjectFileSystem} from "../project/projectFileSystem";
+import {projectFileVersionOf} from "../project/projectFileVersions";
 import type {ProjectFileConflictError, ProjectFileVersion} from "../project/projectFileVersions";
 import {sceneLoadStatus, sceneSaveStatus} from "./sceneStatusText";
 import type {EditorWorkspace, EditorWorkspaceServices} from "./editorWorkspace";
@@ -442,6 +443,7 @@ export class SceneDocuments {
     }
 
     private async stashActive(): Promise<void> {
+        await this.workspace.collaboration?.settle();
         const exported = await this.workspace.request({op: "exportSnapshot"});
         this.tabs.active.stash = {documentText: exported.documentText, entities: exported.entities, records: exported.records};
     }
@@ -459,6 +461,7 @@ export class SceneDocuments {
         tab.history.refs.remap(entityRemapOf(stash, imported));
         tab.stash = undefined;
         await this.refreshWorldScenes();
+        await this.workspace.collaboration?.documentsRestored();
         for (const path of [...tab.pendingPrefabPaths]) {
             tab.pendingPrefabPaths.delete(path);
             try {
@@ -483,10 +486,7 @@ export class SceneDocuments {
         if (!tab.scenes.includes(entry)) return false;
         const expectedVersion = path === entry.path ? this.versions().of(path) : undefined;
         const attempt = await this.workspace.run(async (): Promise<ConflictedSave | typeof SAVED> => {
-            const result = await this.workspace.request({op: "saveScene", scene: {id: entry.sceneId ?? NO_SCENE_ID, path}});
-            if (tab.kind === "prefab" && documentRootCount(parseSceneDocument(result.sceneText)) !== 1) {
-                throw new Error(`${path} is a prefab, which must have exactly one root entity; parent the others under one root before saving`);
-            }
+            const result = await this.serializedForSave(tab, entry, path);
             try {
                 await writeExpectingVersion(this.files(), this.versions(), path, result.sceneText, expectedVersion);
             } catch (error) {
@@ -501,6 +501,15 @@ export class SceneDocuments {
         return attempt === SAVED || await this.resolveSaveConflict(tab, entry, path, attempt);
     }
 
+    private async serializedForSave(tab: EditorSceneTab, entry: SceneEntry, path: string): Promise<SaveSceneResult> {
+        await this.workspace.collaboration?.settle();
+        const result = await this.workspace.request({op: "saveScene", scene: {id: entry.sceneId ?? NO_SCENE_ID, path}});
+        if (tab.kind === "prefab" && documentRootCount(parseSceneDocument(result.sceneText)) !== 1) {
+            throw new Error(`${path} is a prefab, which must have exactly one root entity; parent the others under one root before saving`);
+        }
+        return result;
+    }
+
     private async resolveSaveConflict(tab: EditorSceneTab, entry: SceneEntry, path: string, attempt: ConflictedSave): Promise<boolean> {
         const choice = await askForFileConflictChoice(this.services.prompts, attempt.conflict);
         if (choice === undefined) {
@@ -513,8 +522,9 @@ export class SceneDocuments {
                 await this.reloadEntry(tab, entry, path, await readVersionedText(this.files(), path));
                 return false;
             }
-            await writeExpectingVersion(this.files(), this.versions(), path, attempt.result.sceneText, versionToOverwrite(attempt.conflict));
-            this.finishSave(tab, entry, path, attempt.result);
+            const current = this.workspace.collaboration === undefined ? attempt.result : await this.serializedForSave(tab, entry, path);
+            await writeExpectingVersion(this.files(), this.versions(), path, current.sceneText, versionToOverwrite(attempt.conflict));
+            this.finishSave(tab, entry, path, current);
             return true;
         });
         return resolved === true;
@@ -527,7 +537,20 @@ export class SceneDocuments {
         this.warnedVersions.delete(path);
         if (tab.kind === "prefab") this.tabs.queuePrefabUpdate(path);
         else this.rememberRecent(path);
+        this.workspace.collaboration?.sceneSaved(path);
         this.workspace.notice("info", sceneSaveStatus(result.report, path));
+        this.changed();
+    }
+
+    public async savedElsewhere(path: string, version: ProjectFileVersion, contentMayMatch: boolean): Promise<void> {
+        const tab = this.tabs.tabHolding(path);
+        if (tab === undefined) return;
+        this.rememberDiskVersion(path, version);
+        const entry = tab.entryWithPath(path);
+        if (!contentMayMatch || tab !== this.tabs.active || this.workspace.mode !== "edit" || entry === undefined || !entry.loaded || !entry.dirty) return;
+        const result = await this.workspace.request({op: "saveScene", scene: {id: entry.sceneId ?? NO_SCENE_ID, path}});
+        if (await projectFileVersionOf(result.sceneText) !== version) return;
+        entry.dirty = false;
         this.changed();
     }
 
@@ -545,11 +568,12 @@ export class SceneDocuments {
     private async reloadPendingPath(tab: EditorSceneTab, path: string): Promise<void> {
         const entry = tab.entryWithPath(path);
         const onDisk = entry?.loaded === true ? await readVersionedText(this.files(), path).catch(() => undefined) : undefined;
+        const editingHere = tab === this.tabs.active && this.workspace.mode === "edit";
+        if (editingHere && onDisk !== undefined && onDisk.version !== this.versions().of(path)) await this.workspace.collaboration?.awaitSaveNotice(path, onDisk.version);
         if (entry === undefined || onDisk === undefined || onDisk.version === this.versions().of(path)) {
             tab.pendingReloadPaths.delete(path);
             return;
         }
-        const editingHere = tab === this.tabs.active && this.workspace.mode === "edit";
         if (editingHere) this.acceptListing(await this.workspace.request({op: "listEntities"}));
         if (entry.dirty) {
             tab.pendingReloadPaths.delete(path);
@@ -591,6 +615,11 @@ export class SceneDocuments {
     }
 
     private loadedFromDisk(path: string, version: ProjectFileVersion): void {
+        this.rememberDiskVersion(path, version);
+        this.workspace.collaboration?.sceneLoaded(normalizeProjectPath(path), version);
+    }
+
+    private rememberDiskVersion(path: string, version: ProjectFileVersion): void {
         this.versions().remember(path, version);
         this.warnedVersions.delete(path);
     }
