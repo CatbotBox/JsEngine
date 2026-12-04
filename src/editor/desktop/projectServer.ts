@@ -56,7 +56,16 @@ import type {
     TargetReportResult,
 } from "../project/projectServerApi";
 import type {ProjectEntry} from "../project/projectFileSystem";
-import {decodeCollabMessage, MAX_COLLAB_MESSAGE_BYTES, PROJECT_SESSION_ROUTE, SESSION_EDITORS_EVENT, SESSION_MEMBER_EVENT, SESSION_MEMBER_QUERY_PARAMETER, SESSION_MESSAGE_EVENT} from "../project/collabProtocol";
+import {
+    CollabRole,
+    decodeCollabMessage,
+    MAX_COLLAB_MESSAGE_BYTES,
+    PROJECT_SESSION_ROUTE,
+    SESSION_EDITORS_EVENT,
+    SESSION_MEMBER_EVENT,
+    SESSION_MEMBER_QUERY_PARAMETER,
+    SESSION_MESSAGE_EVENT,
+} from "../project/collabProtocol";
 import type {CollabEditorsEvent} from "../project/collabProtocol";
 import {CollabRoom} from "../project/collabRoom";
 import type {CollabJoinOptions, CollabMembership, CollabSessionJoin} from "../project/collabRoom";
@@ -106,13 +115,14 @@ export type SharedBuilds = typeof SharedBuilds[keyof typeof SharedBuilds];
 
 export type ProjectAccess =
     | {readonly kind: "owner"}
-    | {readonly kind: "shared"; readonly projectId: string; readonly builds: SharedBuilds};
+    | {readonly kind: "shared"; readonly projectId: string; readonly builds: SharedBuilds; readonly role: CollabRole};
 
 export const OWNER_ACCESS: ProjectAccess = {kind: "owner"};
 
 export const SHARED_PROJECT_ONLY = "this server shares one project with other machines; open, create, browse and pick-folder belong to the owner's editor";
 export const SHARED_BUILDS_REFUSED = "the owner shares this project without builds: your editor runs the owner's last build (the owner allows builds with jsengine edit --share-builds)";
 export const SHARED_OWNER_ROUTE = "only the owner's editor opens files on the owner's machine";
+export const GUEST_WRITES_REFUSED = "a read-only guest reads the project and follows the session but cannot change files, settings or builds; ask the owner for an editor pairing code";
 
 const HTTP_OK = 200;
 const HTTP_BAD_REQUEST = 400;
@@ -157,6 +167,9 @@ const NOT_BUILT_YET = "this project has not been built yet; the owner's editor b
 const SHARED_GLOBAL_ROUTES: ReadonlySet<string> = new Set(["capabilities", PROJECT_SHARED_ROUTE]);
 const BUILD_ROUTES: ReadonlySet<string> = new Set(["build", PROJECT_GENERATE_ROUTE, PROJECT_TARGET_REPORT_ROUTE, PROJECT_PACKAGE_ROUTE]);
 const OWNER_ONLY_ROUTES: ReadonlySet<string> = new Set([PROJECT_OPEN_EXTERNALLY_ROUTE, PROJECT_SHOW_IN_FOLDER_ROUTE]);
+const FILE_ROUTE = "file";
+const WRITING_ROUTES: ReadonlySet<string> = new Set(["rename", "mkdir", ...BUILD_ROUTES]);
+const FILE_READING_METHODS: ReadonlySet<string> = new Set(["GET", "HEAD"]);
 
 class HttpError extends Error {
     public constructor(public readonly status: number, message: string) {
@@ -306,6 +319,12 @@ function requireMethod(request: Request, ...methods: readonly string[]): void {
     if (!methods.includes(request.method)) throw new HttpError(HTTP_METHOD_NOT_ALLOWED, `${request.method} is not allowed here; use ${methods.join(" or ")}`);
 }
 
+function isWriting(request: Request, action: string): boolean {
+    if (WRITING_ROUTES.has(action)) return true;
+    if (action === FILE_ROUTE) return !FILE_READING_METHODS.has(request.method);
+    return action === PROJECT_EDITOR_SETTINGS_ROUTE && request.method === EDITOR_SETTINGS_UPDATE_METHOD;
+}
+
 function isHiddenDirectory(name: string): boolean {
     return HIDDEN_DIRECTORY_PREFIXES.some(prefix => name.startsWith(prefix));
 }
@@ -450,15 +469,17 @@ export class ProjectServer {
         return request.headers.get("sec-fetch-site") !== "cross-site";
     }
 
-    private sharedCapabilities(builds: SharedBuilds): ProjectCapabilities {
+    private sharedCapabilities(builds: SharedBuilds, role: CollabRole): ProjectCapabilities {
         const own = this.capabilities();
-        const build = builds === SharedBuilds.Allowed && own.build;
-        const reason = builds === SharedBuilds.Allowed ? own.buildUnavailableReason : SHARED_BUILDS_REFUSED;
-        const base = {build, pickFolder: false, browse: false, showInFolder: false, sharedProjectOnly: true};
+        const guest = role === CollabRole.Guest;
+        const buildsAllowed = builds === SharedBuilds.Allowed && !guest;
+        const build = buildsAllowed && own.build;
+        const reason = guest ? GUEST_WRITES_REFUSED : buildsAllowed ? own.buildUnavailableReason : SHARED_BUILDS_REFUSED;
+        const base = {build, pickFolder: false, browse: false, showInFolder: false, sharedProjectOnly: true, ...(guest ? {readOnlyGuest: true} : {})};
         return build || reason === undefined ? base : {...base, buildUnavailableReason: reason};
     }
 
-    private refuseOutsideShare(access: ProjectAccess, head: string, action: string | undefined): void {
+    private refuseOutsideShare(request: Request, access: ProjectAccess, head: string, action: string | undefined): void {
         if (access.kind === "owner") return;
         if (action === undefined) {
             if (!SHARED_GLOBAL_ROUTES.has(head)) throw new HttpError(HTTP_FORBIDDEN, SHARED_PROJECT_ONLY);
@@ -466,6 +487,7 @@ export class ProjectServer {
         }
         if (decodeURIComponent(head) !== access.projectId) throw new HttpError(HTTP_FORBIDDEN, SHARED_PROJECT_ONLY);
         if (OWNER_ONLY_ROUTES.has(action)) throw new HttpError(HTTP_FORBIDDEN, SHARED_OWNER_ROUTE);
+        if (access.role === CollabRole.Guest && isWriting(request, action)) throw new HttpError(HTTP_FORBIDDEN, GUEST_WRITES_REFUSED);
         if (BUILD_ROUTES.has(action) && access.builds !== SharedBuilds.Allowed) throw new HttpError(HTTP_FORBIDDEN, SHARED_BUILDS_REFUSED);
     }
 
@@ -484,12 +506,13 @@ export class ProjectServer {
     private sessionProject(request: Request, url: URL, access: ProjectAccess): OpenProject {
         this.requireAllowed(request, url, access);
         const [head] = url.pathname.slice(PROJECT_API_PREFIX.length).split("/");
-        this.refuseOutsideShare(access, head, PROJECT_SESSION_ROUTE);
+        this.refuseOutsideShare(request, access, head, PROJECT_SESSION_ROUTE);
         return this.projectOf(head);
     }
 
     private joinOptions(access: ProjectAccess): CollabJoinOptions {
-        const name = access.kind === "owner" ? localUserNameOrNone() : undefined;
+        if (access.kind === "shared") return {role: access.role};
+        const name = localUserNameOrNone();
         return name === undefined ? {} : {defaultName: name};
     }
 
@@ -497,7 +520,7 @@ export class ProjectServer {
         const url = new URL(request.url);
         this.requireAllowed(request, url, access);
         const [head, action, ...rest] = url.pathname.slice(PROJECT_API_PREFIX.length).split("/");
-        this.refuseOutsideShare(access, head, action);
+        this.refuseOutsideShare(request, access, head, action);
         if (action === undefined) return await this.routeGlobal(head, request, url, access);
         const project = this.projectOf(head);
         switch (action) {
@@ -598,7 +621,7 @@ export class ProjectServer {
         switch (route) {
             case "capabilities":
                 requireMethod(request, "GET");
-                return json(access.kind === "shared" ? this.sharedCapabilities(access.builds) : this.capabilities());
+                return json(access.kind === "shared" ? this.sharedCapabilities(access.builds, access.role) : this.capabilities());
             case PROJECT_SHARED_ROUTE:
                 requireMethod(request, "GET");
                 return json(await this.sharedProject(access));

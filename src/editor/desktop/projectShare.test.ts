@@ -5,7 +5,10 @@ import type * as Path from "path";
 import {PROJECT_MANIFEST_FILE} from "../../engine/project/projectManifest";
 import {AUTHORIZATION_HEADER, BEARER_SCHEME, HTTP_UNAUTHORIZED, SHARE_TOKEN_QUERY_PARAMETER} from "../project/projectServerApi";
 import type {OpenProjectResult, PairResult, ProjectCapabilities} from "../project/projectServerApi";
-import {createProjectServer, SHARED_BUILDS_REFUSED, SHARED_OWNER_ROUTE, SHARED_PROJECT_ONLY, SharedBuilds} from "./projectServer";
+import {COLLAB_PROTOCOL_VERSION, CollabRole} from "../project/collabProtocol";
+import {GUEST_EDITS_REFUSED} from "../project/collabRoom";
+import {EDITOR_SETTINGS_FILE} from "../project/editorSettings";
+import {createProjectServer, GUEST_WRITES_REFUSED, SHARED_BUILDS_REFUSED, SHARED_OWNER_ROUTE, SHARED_PROJECT_ONLY, SharedBuilds} from "./projectServer";
 import type {ProjectServer} from "./projectServer";
 import {isLoopbackAddress, MAX_WRONG_CODES, normalizedPairingCode, PAIRING_CODE_ALPHABET, PAIRING_CODE_LIFETIME_MS, ProjectShare, shownPairingCode, UNPAIRED_CLIENT, WRONG_PAIRING_CODE} from "./projectShare";
 import type {IssuedPairingCode, PairingCodeRenewal} from "./projectShare";
@@ -34,6 +37,7 @@ const ONE_MS = 1;
 interface RenewedCode {
     readonly issued: IssuedPairingCode;
     readonly renewal: PairingCodeRenewal;
+    readonly role: CollabRole;
 }
 
 let folder = "";
@@ -51,8 +55,8 @@ function shareOf(builds: SharedBuilds): ProjectShare {
         projectId: shared.id,
         builds,
         nowMs: () => nowMs,
-        onPairingCode: (issued, renewal) => renewed.push({issued, renewal}),
-        onPaired: address => paired.push(address),
+        onPairingCode: (issued, renewal, role) => renewed.push({issued, renewal, role}),
+        onPaired: (address, role) => paired.push(role === CollabRole.Guest ? `guest ${address}` : address),
     });
 }
 
@@ -165,15 +169,17 @@ describe("a shared project server", () => {
         const first = share.pairingCode.code;
         nowMs += PAIRING_CODE_LIFETIME_MS + ONE_MS;
         expect((await remote("pair", pairRequest(first))).status).toBe(HTTP_FORBIDDEN);
-        expect(renewed.map(entry => entry.renewal)).toEqual(["expired"]);
+        expect(renewed.map(entry => [entry.renewal, entry.role])).toEqual([["expired", CollabRole.Editor], ["expired", CollabRole.Guest]]);
         expect(typeof await pairedToken(renewed[0].issued.code)).toBe("string");
     });
 
-    test(`${MAX_WRONG_CODES} wrong codes in a row retire the current one`, async () => {
+    test(`${MAX_WRONG_CODES} wrong codes in a row retire the current ones`, async () => {
         const right = share.pairingCode.code;
+        const guest = share.guestPairingCode.code;
         for (let attempt = 0; attempt < MAX_WRONG_CODES; attempt++) expect((await remote("pair", pairRequest(WRONG_CODE))).status).toBe(HTTP_FORBIDDEN);
-        expect(renewed.map(entry => entry.renewal)).toEqual(["guessed"]);
+        expect(renewed.map(entry => [entry.renewal, entry.role])).toEqual([["guessed", CollabRole.Editor], ["guessed", CollabRole.Guest]]);
         expect((await remote("pair", pairRequest(right))).status).toBe(HTTP_FORBIDDEN);
+        expect((await remote("pair", pairRequest(guest))).status).toBe(HTTP_FORBIDDEN);
     });
 
     test("a paired client is confined to the shared project, and building, generating and packaging are refused", async () => {
@@ -224,6 +230,72 @@ describe("a shared project server", () => {
         const token = await pairedToken();
         const crossSite = await remote(`${shared.id}/files`, authorized(token, {headers: {Origin: "http://evil.example"}}));
         expect(crossSite.status).toBe(HTTP_FORBIDDEN);
+    });
+
+    test("the guest code is its own one-use code; pairing with it leaves the editor code valid", async () => {
+        const editorCode = share.pairingCode.code;
+        const guestCode = share.guestPairingCode.code;
+        expect(guestCode === editorCode).toBe(false);
+        await pairedToken(guestCode);
+        expect([paired, renewed.map(entry => [entry.renewal, entry.role]), share.pairingCode.code === editorCode]).toEqual([[`guest ${REMOTE_CLIENT}`], [["used", CollabRole.Guest]], true]);
+        expect((await remote("pair", pairRequest(guestCode))).status).toBe(HTTP_FORBIDDEN);
+        expect(typeof await pairedToken(editorCode)).toBe("string");
+    });
+
+    test("a guest token reads the project, its settings and events, and every write route answers 403", async () => {
+        share = shareOf(SharedBuilds.Allowed);
+        const token = await pairedToken(share.guestPairingCode.code);
+        const reads: readonly string[] = [`${shared.id}/files`, `${shared.id}/${SCENE_ROUTE}`, `${shared.id}/editor-settings`, "shared"];
+        for (const route of reads) expect([route, (await remote(route, authorized(token))).status]).toEqual([route, HTTP_OK]);
+        const events = await remote(`${shared.id}/events`, authorized(token));
+        expect(events.status).toBe(HTTP_OK);
+        await events.body?.cancel();
+        const writes: readonly (readonly [string, RequestInit])[] = [
+            [`${shared.id}/${SCENE_ROUTE}`, {method: "PUT", body: EDITED_SCENE_TEXT}],
+            [`${shared.id}/${SCENE_ROUTE}`, {method: "DELETE"}],
+            [`${shared.id}/file/scenes/new.scene.json`, {method: "PUT", body: SCENE_TEXT}],
+            [`${shared.id}/rename`, {method: "POST", body: JSON.stringify({from: "scenes/main.scene.json", to: "scenes/moved.scene.json"})}],
+            [`${shared.id}/mkdir`, {method: "POST", body: JSON.stringify({path: "made"})}],
+            [`${shared.id}/editor-settings`, {method: "PATCH", body: JSON.stringify({gameTarget: {target: "web", backend: "cells"}})}],
+            [`${shared.id}/build`, {method: "POST", body: "{}"}],
+            [`${shared.id}/generate`, {method: "POST", body: "{}"}],
+            [`${shared.id}/package`, {method: "POST", body: "{}"}],
+            [`${shared.id}/target-report`, {method: "POST", body: JSON.stringify({target: "web"})}],
+        ];
+        for (const [route, init] of writes) {
+            const response = await remote(route, authorized(token, init));
+            expect([route, init.method, response.status, await errorOf(response)]).toEqual([route, init.method, HTTP_FORBIDDEN, GUEST_WRITES_REFUSED]);
+        }
+        expect(fs.readFileSync(path.join(folder, "scenes", "main.scene.json"), "utf8")).toBe(SCENE_TEXT);
+        expect([fs.existsSync(path.join(folder, "made")), fs.existsSync(path.join(folder, "scenes", "new.scene.json")), fs.existsSync(path.join(folder, EDITOR_SETTINGS_FILE))]).toEqual([false, false, false]);
+        const capabilities = await (await remote("capabilities", authorized(token))).json() as ProjectCapabilities;
+        expect(capabilities).toEqual({build: false, buildUnavailableReason: GUEST_WRITES_REFUSED, pickFolder: false, browse: false, showInFolder: false, sharedProjectOnly: true, readOnlyGuest: true});
+    });
+
+    test("a guest joins the room as a guest, and the room refuses an operation it posts over the streamed session", async () => {
+        const token = await pairedToken(share.guestPairingCode.code);
+        const join = share.sessionJoin(new Request(`${SHARED_ORIGIN}/__project/${shared.id}/session`, authorized(token)), REMOTE_CLIENT);
+        expect(join instanceof Response ? join.status : join.options).toEqual({role: CollabRole.Guest});
+        const stream = await remote(`${shared.id}/session`, authorized(token));
+        const reader = stream.body!.getReader();
+        const decoder = new TextDecoder();
+        let received = "";
+        const readUntil = async (text: string): Promise<void> => {
+            while (!received.includes(text)) {
+                const {done, value} = await reader.read();
+                if (done) return;
+                received += decoder.decode(value, {stream: true});
+            }
+        };
+        await readUntil("\"key\"");
+        const key = /"key":"([0-9a-f]+)"/.exec(received)?.[1] ?? "";
+        const post = (message: object) => remote(`${shared.id}/session?member=${key}`, authorized(token, {method: "POST", body: JSON.stringify(message)}));
+        expect((await post({type: "join", version: COLLAB_PROTOCOL_VERSION, name: "Gus"})).status).toBe(HTTP_OK);
+        await readUntil("\"welcome\"");
+        expect((await post({type: "op", opId: 1, path: "scenes/main.scene.json", op: {kind: "rename", target: 1, name: "Hacked"}})).status).toBe(HTTP_OK);
+        await readUntil(GUEST_EDITS_REFUSED);
+        expect(received.includes(GUEST_EDITS_REFUSED)).toBe(true);
+        await reader.cancel();
     });
 
     test("the owner's server shares nothing without a share in front of it", async () => {
