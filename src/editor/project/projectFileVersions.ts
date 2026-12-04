@@ -1,3 +1,5 @@
+import {sha256} from "./sha256";
+
 export type ProjectFileVersion = string;
 
 export interface ProjectFileConflictBody {
@@ -25,8 +27,13 @@ export function projectFileBytes(contents: Uint8Array | string): Uint8Array {
     return typeof contents === "string" ? new TextEncoder().encode(contents) : contents;
 }
 
+async function digestOf(bytes: Uint8Array): Promise<Uint8Array> {
+    const subtle = (globalThis.crypto as Partial<Crypto> | undefined)?.subtle;
+    return subtle === undefined ? sha256(bytes) : new Uint8Array(await subtle.digest(VERSION_DIGEST, bytes.slice()));
+}
+
 export async function projectFileVersionOf(contents: Uint8Array | string): Promise<ProjectFileVersion> {
-    const digest = new Uint8Array(await crypto.subtle.digest(VERSION_DIGEST, projectFileBytes(contents).slice()));
+    const digest = await digestOf(projectFileBytes(contents));
     let hex = "";
     for (const byte of digest) hex += byte.toString(HEX_RADIX).padStart(HEX_DIGITS_PER_BYTE, "0");
     return hex;
