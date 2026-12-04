@@ -31,6 +31,7 @@ export interface ProjectWorldHost {
     readonly spawnWorker: ProjectWorkerFactory;
     readonly createCanvas: ProjectWorldCanvasFactory;
     readonly stackMapper?: BundleStackMapper;
+    readonly serverOrigin?: string;
 }
 
 export interface ProjectWorldSessionOptions extends ProjectWorldHost {

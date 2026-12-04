@@ -3,14 +3,14 @@ import {join} from "path";
 import {DEFAULT_SHARE_HOST, distSiteResponder, LaterPairingCodes, SHARE_BUILDS_FLAG, SHARE_HOST_FLAG, SHARE_PORT_FLAG, SharedBuilds, startProjectSharing} from "../../editor/desktop";
 import type {ProjectServer, ProjectSharingSettings, SiteResponder} from "../../editor/desktop";
 import {provideProjectWorldHost} from "../../editor/model/providedProjectWorldHost";
-import {PROJECT_QUERY_PARAMETER} from "../../editor/project/projectServerApi";
+import {CONNECT_PARAMETER, PROJECT_QUERY_PARAMETER} from "../../editor/project/projectServerApi";
 import type {LaunchParameters} from "../../engine/project/launchParameters";
 import {launchParametersFromArguments} from "../../hosts/terminal/launchParameters";
 import {EDITOR_PAGE} from "../build/webDistFiles";
 import {TERMINAL_MAIN_FILE} from "../projectLayout";
 import {editorAppFolder} from "../projectSites";
 import {WEB_DIST} from "../repoPaths";
-import {createTerminalProjectServer, terminalProjectWorldHost} from "./terminalEditorHost";
+import {createTerminalProjectServer, remoteProjectWorldHost, terminalProjectWorldHost} from "./terminalEditorHost";
 
 const EXIT_EVENT = "exit";
 const DATA_EVENT = "data";
@@ -59,13 +59,19 @@ async function shareFromTerminal(server: ProjectServer, sharing: ProjectSharingS
     await enterPressed();
 }
 
-async function startTerminalEditor(): Promise<void> {
-    const parameters = launchParametersFromArguments(process.argv);
+async function provideLocalHost(parameters: LaunchParameters): Promise<void> {
     const server = createTerminalProjectServer();
     process.once(EXIT_EVENT, () => server.close());
     const sharing = sharingOf(parameters);
     if (sharing !== undefined) await shareFromTerminal(server, sharing);
     provideProjectWorldHost(terminalProjectWorldHost(server));
+}
+
+async function startTerminalEditor(): Promise<void> {
+    const parameters = launchParametersFromArguments(process.argv);
+    const connect = parameters.get(CONNECT_PARAMETER);
+    if (connect === undefined || connect.length === 0) await provideLocalHost(parameters);
+    else provideProjectWorldHost(remoteProjectWorldHost(connect));
     require(join(editorAppFolder(), TERMINAL_MAIN_FILE));
 }
 

@@ -3,23 +3,33 @@ import {Key} from "@jsengine/engine/input";
 import {LaunchParameters} from "@jsengine/engine/project";
 import {UiText} from "@jsengine/engine/ui";
 import {NO_PROJECT_OPEN_REASON} from "../../model/projectClosing";
-import type {ProjectOpener, ProjectOpening} from "../../model/projectStart";
+import type {ProjectOpener, ProjectOpening, ProjectServerProbe} from "../../model/projectStart";
 import {editorKeyValueStorage, readRecentProjects, rememberRecentProject} from "../../model/recentProjects";
 import {DialogTestWorld} from "./dialogTestWorld";
 import {editorAppStorageOf} from "./editorAppStorage";
 import {EditorAppStartScreenSystem} from "./startScreen";
-import {NO_RECENT_PROJECTS_TEXT, START_SCREEN_TITLE} from "./startScreenModal";
+import {NO_RECENT_PROJECTS_TEXT, PAIRING_HEADING, START_SCREEN_TITLE} from "./startScreenModal";
 import {openingText} from "./startScreenState";
 
 const NOT_A_PROJECT = "/repo/notes is not a JsEngine project: no jsengine.project.json";
+const SHARED_ORIGIN = "http://192.168.1.20:8090";
+const PAIR_FIRST = "This project server is shared from another machine: type the pairing code";
+const TYPED_CODE = "ABCD-EFGH-JKMN";
 
 class AnsweringOpener implements ProjectOpener {
     public readonly asked: string[] = [];
+    public readonly codes: (string | undefined)[] = [];
+    public shared = false;
     private _answer: ((opening: ProjectOpening) => void) | undefined;
 
-    public open(projectPath: string): Promise<ProjectOpening> {
+    public open(projectPath: string, pairingCodeOrNone?: string): Promise<ProjectOpening> {
         this.asked.push(projectPath);
+        this.codes.push(pairingCodeOrNone);
         return new Promise(resolve => this._answer = resolve);
+    }
+
+    public probe(): Promise<ProjectServerProbe> {
+        return Promise.resolve(this.shared ? {kind: "shared", label: SHARED_ORIGIN} : {kind: "local"});
     }
 
     public answer(opening: ProjectOpening): void {
@@ -90,6 +100,27 @@ describe("EditorAppStartScreenSystem (the editor app without --project)", () => 
         opener.answer({kind: "failed", problem: NOT_A_PROJECT});
         await app.settle();
         expect([opener.asked, app.modalCount, text("problem")]).toEqual([["notes"], 1, NOT_A_PROJECT]);
+    });
+
+    test("a shared server that wants pairing brings the screen with the pairing row, and a typed code opens the shared project", async () => {
+        opener.shared = true;
+        start("");
+        await app.settle();
+        expect([opener.asked, app.modalCount]).toEqual([[SHARED_ORIGIN], 0]);
+        opener.answer({kind: "needsPairing", problem: PAIR_FIRST});
+        await app.settle();
+        expect([app.modalCount, app.world.entityManager.isEnabled(app.named("startScreen.pairing")), text("pairingHeading"), text("problem")]).toEqual([1, true, PAIRING_HEADING, PAIR_FIRST]);
+        await app.typeAndSubmit(app.named("startScreen.pairingCode"), TYPED_CODE);
+        expect([opener.asked, opener.codes]).toEqual([[SHARED_ORIGIN, SHARED_ORIGIN], [undefined, TYPED_CODE]]);
+        opener.answer({kind: "opened", path: SHARED_ORIGIN, name: "2D"});
+        await app.settle();
+        expect(app.modalCount).toBe(0);
+    });
+
+    test("the pairing row stays hidden while the server needs none", async () => {
+        start("");
+        await app.settle();
+        expect([opener.asked, app.world.entityManager.isEnabled(app.named("startScreen.pairing"))]).toEqual([[], false]);
     });
 
     test("a project from the launch parameters opens without the screen, which appears only if that fails", async () => {

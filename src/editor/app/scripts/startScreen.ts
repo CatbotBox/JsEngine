@@ -5,6 +5,7 @@ import {RenderingSystemGroup} from "@jsengine/engine/rendering";
 import {TranslationSystemGroup} from "@jsengine/engine/translation";
 import {closeUiModal, KEYBOARD_FOCUS, UiEvents, UiFocus, UiTextField, WITHOUT_CANCEL} from "@jsengine/engine/ui";
 import {ProjectStart} from "../../model/projectStart";
+import {PAIRING_CODE_PARAMETER} from "../../project/projectServerApi";
 import {editorKeyValueStorage} from "../../model/recentProjects";
 import {NO_TEXT} from "./dialogTree";
 import {EditorAppProject} from "./editorAppProject";
@@ -16,9 +17,15 @@ import {showStartScreenState} from "./startScreenState";
 
 const NOT_SHOWN = undefined;
 
+function pairingCodeOf(parameters: LaunchParameters | undefined): string | undefined {
+    const code = parameters?.get(PAIRING_CODE_PARAMETER)?.trim() ?? "";
+    return code.length === 0 ? undefined : code;
+}
+
 export class EditorAppStartScreenSystem extends System {
     private _shown: StartScreenModal | undefined;
     private _spawned = false;
+    private _pairingFocused = false;
 
     override updateAfter(): readonly SystemCtor<System>[] {
         return [TranslationSystemGroup];
@@ -44,6 +51,8 @@ export class EditorAppStartScreenSystem extends System {
         if (!this.entityManager.exists(shown.modal)) return;
         if (!this._spawned) this.world.resources.getOrCreate(UiFocus).focus(shown.folder, KEYBOARD_FOCUS);
         this._spawned = true;
+        if (start.pairingNeeded && !this._pairingFocused) this.world.resources.getOrCreate(UiFocus).focus(shown.pairingCode, KEYBOARD_FOCUS);
+        this._pairingFocused = start.pairingNeeded;
         const events = this.world.resources.tryGet(UiEvents);
         if (events !== undefined) this.follow(shown, events, start, project);
         showStartScreenState(this.world, shown, start);
@@ -51,14 +60,15 @@ export class EditorAppStartScreenSystem extends System {
 
     private begin(project: EditorAppProject): ProjectStart {
         const start = new ProjectStart(editorKeyValueStorage(editorAppStorageOf(this.world)), Date.now);
-        const launched = editedProjectPathOf(this.world.resources.tryGet(LaunchParameters));
-        if (launched.length > 0) void start.open(launched, project.opener, "launch");
+        const parameters = this.world.resources.tryGet(LaunchParameters);
+        void start.begin(editedProjectPathOf(parameters), pairingCodeOf(parameters), project.opener);
         return start;
     }
 
     private show(): void {
         this._shown = spawnStartScreenModal(this.world);
         this._spawned = false;
+        this._pairingFocused = false;
     }
 
     private follow(shown: StartScreenModal, events: UiEvents, start: ProjectStart, project: EditorAppProject): void {
@@ -71,6 +81,9 @@ export class EditorAppStartScreenSystem extends System {
         }
         if (events.submitted(shown.folder) || events.clicked(shown.openFolder)) {
             void start.open(this.entityManager.getComponent<UiTextField>(shown.folder, UiTextField)?.text ?? NO_TEXT, project.opener);
+        }
+        if (events.submitted(shown.pairingCode) || events.clicked(shown.pair)) {
+            void start.pair(this.entityManager.getComponent<UiTextField>(shown.pairingCode, UiTextField)?.text ?? NO_TEXT, project.opener);
         }
     }
 }
