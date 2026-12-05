@@ -1,3 +1,4 @@
+import {MAX_STEPS_PER_REQUEST} from "../../editor/editorProtocol";
 import {DEFAULT_SHARE_HOST, DEFAULT_SHARE_PORT} from "../../editor/project/projectServerApi";
 import {DEFAULT_GAME_SERVER_PORT} from "../../engine/project/projectTargets";
 import {EXIT_SUCCESS} from "../cliArguments";
@@ -73,6 +74,18 @@ export const USAGE = `jsengine <command> [options] (runs under bun)
             references to them; reparent keeps the world position and refuses cycles; --index places the entity
             among its siblings; edits inside a prefab instance update its overrides. Prints one line saying what
             changed (--json: one JSON document); --dry-run writes nothing
+  world     start [--backend cells|pixels] [--scene <file>] | status | stop
+            entities | get <entity> [Type[.key[.path]]] [--all] | set <entity> <Type.key[.path]> <value>
+            step [count] | play | pause | edit
+            [--project <dir>] [--json]
+            a running world to query and drive: start builds the project as the editor does and runs its editor
+            worker headless in a background bun process (one per project; its state file and log sit in the
+            temp folder), starting in edit mode; status, entities, get and set read and change that world
+            the way the editor's inspector does (entities by name or runtime id, values as in data set, get
+            shows fields that differ from the defaults unless --all); step runs that many gameplay ticks
+            (default 1, up to ${MAX_STEPS_PER_REQUEST}) and stays paused; play runs on, pause holds, edit stops play and restores
+            the scene as it was before play or step; changes live in the world only, never in the files;
+            stop ends the process
   toolchain-server                              answers editor build and generate requests, one JSON line each on stdin,
             with one reply record each on stdout, from a warm generator until stdin closes (the editor's project server runs it)
   help

@@ -1,5 +1,5 @@
 import {describe, expect, test} from "../engine/testing/harness";
-import {EDITOR_MESSAGE_TYPE, ENTITY_HANDLE_LIMIT} from "./editorProtocol";
+import {EDITOR_MESSAGE_TYPE, ENTITY_HANDLE_LIMIT, MAX_STEPS_PER_REQUEST} from "./editorProtocol";
 import {
     isEditorEventMessage,
     isEditorRequest,
@@ -43,6 +43,8 @@ describe("editor protocol guards", () => {
             {op: "setMode", mode: "play"},
             {op: "setMode", mode: "paused"},
             {op: "step"},
+            {op: "step", count: 1},
+            {op: "step", count: MAX_STEPS_PER_REQUEST},
             {op: "renameEntity", entity: ENTITY, name: "box"},
             {op: "renameEntity", entity: ENTITY, name: null},
             {op: "setFields", edits: []},
@@ -138,6 +140,10 @@ describe("editor protocol guards", () => {
             {op: "setActiveScene", scene: {id: 1, path: 3}},
             {op: "instantiateEntities", documentText: "{}", scene: 1},
             {op: "setMode", mode: "stopped"},
+            {op: "step", count: 0},
+            {op: "step", count: 2.5},
+            {op: "step", count: "3"},
+            {op: "step", count: MAX_STEPS_PER_REQUEST + 1},
             {op: "renameEntity", entity: ENTITY},
             {op: "renameEntity", entity: ENTITY, name: 3},
             {op: "setFields"},
