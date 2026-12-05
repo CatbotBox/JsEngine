@@ -60,6 +60,11 @@ bun run jsengine package --target window --project <dir>  # desktop app
 `Type.key[.path]`, or a data asset's `field.path`), `add-component`, `remove-component`, `create-entity`,
 `destroy-entity`, `reparent` and `rename`; values are checked against the schemas, `--dry-run` writes nothing.
 
+`jsengine world` queries and drives a running world instead: `start` builds the project as the editor does and runs
+it headless in a background process (one per project, starting in edit mode), then `entities`, `get <entity>
+[Type[.key]]` (non-default fields unless `--all`), `set <entity> <Type.key> <value>`, `step [N]`, `play`, `pause`,
+`edit` (stop play and restore the scene), `status` and `stop`. Changes stay in the world; the files are untouched.
+
 ## Deploying
 
 `bun run web:deploy` builds the samples into `dist/web-prod` and uploads them to Cloudflare Pages (the first run opens

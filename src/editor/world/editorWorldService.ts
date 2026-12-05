@@ -161,6 +161,7 @@ const NOT_LISTENING = false;
 const HOST_WHILE_EDITING_TEXT = "Cannot host a network session while editing; it runs during play";
 const RESET_UNLISTED_RESOURCES: UnlistedResources = "reset";
 const UNNUMBERED_RANK = 0;
+const ONE_STEP = 1;
 
 function adoptedCount(entities: readonly Entity[], recordIds: readonly number[]): number {
     return Math.min(entities.length, recordIds.length);
@@ -509,7 +510,7 @@ export class EditorWorldService {
             case "setMode":
                 return this.changeMode(() => this.setMode(request.mode));
             case "step":
-                return this.changeMode(() => this.step());
+                return this.changeMode(() => this.step(request.count ?? ONE_STEP));
             case "describeAssetTypes":
                 return describeAssetTypes(registry);
             case "getTickStats":
@@ -975,8 +976,18 @@ export class EditorWorldService {
         }
     }
 
-    private step(): EditorServiceState {
+    private step(count: number): EditorServiceState {
         this.requireRunningWorld("step");
+        const quitStopsBefore = this.quitStops;
+        for (let stepped = 0; stepped < count && this.keepsStepping(quitStopsBefore); stepped++) this.stepOnce();
+        return this.state();
+    }
+
+    private keepsStepping(quitStopsBefore: number): boolean {
+        return this.quitStops === quitStopsBefore && this.stoppedError === undefined;
+    }
+
+    private stepOnce(): void {
         this.pause();
         this.gate.resume();
         this.stepping = true;
@@ -988,7 +999,6 @@ export class EditorWorldService {
             this.stepping = false;
             this.gate.suspend();
         }
-        return this.state();
     }
 
     private stopGameplayThatQuit(): void {

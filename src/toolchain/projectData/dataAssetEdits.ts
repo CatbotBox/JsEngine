@@ -5,7 +5,7 @@ import {CliError, usageError} from "../cliArguments";
 import {closeMatchHint} from "./closeMatchHint";
 import {fieldPathText, parseFieldPath} from "./fieldPath";
 import {fieldTypeAt, labelUnder, valueAtOrNone, withValueAt} from "./fieldPathWrites";
-import {FieldValueChecker} from "./fieldValueJson";
+import {ENTITIES_OF_THE_FILE, FieldValueChecker} from "./fieldValueJson";
 import type {EditOutcome} from "./sceneEdits";
 import {jsonText} from "./textTree";
 
@@ -34,7 +34,7 @@ export function setDataAssetField(document: TypedDataAssetDocument, fieldPathArg
     if (field === undefined) throw usageError(`${document.type} has no field "${key}"${closeMatchHint(String(key), keys)}`);
     const fieldLabel = fieldPathText(path);
     const type = fieldTypeAt(field, path.slice(SUB_PATH_START), String(key));
-    const checker = new FieldValueChecker({registry: target.registry, projectFolder: target.projectFolder, entityIds: NO_ENTITIES});
+    const checker = new FieldValueChecker({registry: target.registry, projectFolder: target.projectFolder, entityIds: NO_ENTITIES, entitiesHolder: ENTITIES_OF_THE_FILE});
     const canonical = checker.canonical(type, value, fieldLabel);
     const previous = valueAtOrNone(document.fields, path) ?? null;
     const fields = withValueAt(document.fields, path, canonical, labelUnder(target.documentLabel)) as SceneFieldValues;

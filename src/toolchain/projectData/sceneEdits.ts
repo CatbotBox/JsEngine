@@ -8,7 +8,7 @@ import {usageError} from "../cliArguments";
 import {closeMatchHint} from "./closeMatchHint";
 import {fieldPathText, parseFieldPath} from "./fieldPath";
 import {fieldTypeAt, valueAtOrNone, withValueAt} from "./fieldPathWrites";
-import {FieldValueChecker} from "./fieldValueJson";
+import {ENTITIES_OF_THE_FILE, FieldValueChecker} from "./fieldValueJson";
 import {PrefabOverrideRefresh} from "./prefabOverrideRefresh";
 import {withComponentInRegistryOrder, withoutComponent} from "./sceneComponentOrder";
 import {parentIdOf, sceneEntityNamed} from "./sceneEntities";
@@ -219,6 +219,7 @@ export class SceneDocumentEditor {
             registry: this.target.registry,
             projectFolder: this.target.projectFolder,
             entityIds: new Set(this.current.entities.map(record => record.id)),
+            entitiesHolder: ENTITIES_OF_THE_FILE,
         });
     }
 

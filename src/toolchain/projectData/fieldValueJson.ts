@@ -20,7 +20,10 @@ export interface FieldValueChecks {
     readonly registry: ComponentSchemaRegistry;
     readonly projectFolder: string;
     readonly entityIds: ReadonlySet<number>;
+    readonly entitiesHolder: string;
 }
+
+export const ENTITIES_OF_THE_FILE = "this file";
 
 const MEMBER_SEPARATOR = ".";
 const ASSET_PATH_KEY = "path";
@@ -91,7 +94,7 @@ export class FieldValueChecker {
             throw usageError(messageOf(error));
         }
         if (id === null && !type.nullable) throw usageError(`${label} needs an entity id; it cannot be null`);
-        if (id !== null && !this.checks.entityIds.has(id)) throw usageError(`${label} refers to entity ${id}, which is not in this file`);
+        if (id !== null && !this.checks.entityIds.has(id)) throw usageError(`${label} refers to entity ${id}, which is not in ${this.checks.entitiesHolder}`);
         return id;
     }
 

@@ -40,6 +40,7 @@ import type {Harnessed} from "./editorServiceTestHarness";
 import {MS_PER_SECOND} from "../../../engine/math/units";
 
 const PLAY_RUNS = 3;
+const COUNTED_STEPS = 5;
 const SLOW_TICK_RATE = 30;
 const FAST_RENDER_RATE = 120;
 const CHANGED_RENDER_RATE = 60;
@@ -518,6 +519,17 @@ describe("EditorWorldService modes", () => {
         await ask(harnessed, {op: "setMode", mode: "edit"});
         service.detach();
         expect([counter.enabled, switchedOff.enabled]).toEqual([true, false]);
+    });
+
+    test("step with a count runs that many gameplay ticks in one answer and stays paused", async () => {
+        const harnessed = editorWorld();
+        const {counter} = harnessed;
+        expect(await ask(harnessed, {op: "step", count: COUNTED_STEPS})).toEqual(serviceState("paused", COUNTED_STEPS));
+        expect(counter.runs).toBe(COUNTED_STEPS);
+        expect(await framesPass(harnessed)).toBe(true);
+        expect(counter.runs).toBe(COUNTED_STEPS);
+        expect(await ask(harnessed, {op: "step", count: COUNTED_STEPS})).toEqual(serviceState("paused", 2 * COUNTED_STEPS));
+        expect(harnessed.events.filter(event => event.kind === "modeChanged").length).toBe(2);
     });
 
     test("every mode runs on the engine frame loop, which follows FrameLoopSettings: render pacing, tick rate, catch-up limit and live edits", async () => {
