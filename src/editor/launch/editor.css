@@ -17,6 +17,7 @@
     --axis-z: #4fa3f7;
     --menubar-height: 1.9rem;
     --toolbar-height: 2.4rem;
+    --toolbar-wrap-padding: 0.2rem;
     --tab-height: 1.9rem;
     --mono: ui-monospace, "Cascadia Mono", Consolas, monospace;
     color-scheme: dark;
@@ -63,7 +64,7 @@ button.primary {
     display: grid;
     height: 100%;
     grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: var(--menubar-height) var(--toolbar-height) minmax(0, 1fr);
+    grid-template-rows: var(--menubar-height) auto minmax(0, 1fr);
     grid-template-areas:
         "menubar"
         "toolbar"
@@ -277,12 +278,13 @@ button.primary {
 
 .editor-toolbar {
     grid-area: toolbar;
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    display: flex;
+    flex-wrap: wrap;
     align-items: center;
     gap: 0.75rem;
     min-width: 0;
-    padding: 0 0.75rem;
+    min-height: var(--toolbar-height);
+    padding: var(--toolbar-wrap-padding) 0.75rem;
     border-bottom: 1px solid var(--border);
     background: var(--panel);
     overflow: hidden;
@@ -299,9 +301,16 @@ button.primary {
 
 .toolbar-section {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     gap: 0.6rem;
-    min-width: 0;
+    min-width: max-content;
+    min-width: calc-size(max-content, min(size, 100%));
+}
+
+.toolbar-left,
+.toolbar-right {
+    flex: 1 0 0;
 }
 
 .toolbar-left {
@@ -309,6 +318,7 @@ button.primary {
 }
 
 .toolbar-center {
+    flex: none;
     justify-content: center;
 }
 
