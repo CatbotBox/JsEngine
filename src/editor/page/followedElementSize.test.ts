@@ -111,6 +111,22 @@ describe("following an element's size across windows", () => {
         expect([changes, main.connected.length, floating.connected.length]).toEqual([2, 1, 0]);
     });
 
+    test("an element that keeps its size when it moves into a floating window still reports a change there", () => {
+        const main = new FakeWindow();
+        const floating = new FakeWindow();
+        const element = new FakeElement(main.document);
+        let changes = 0;
+        const size = new FollowedElementSize(element, () => changes++);
+        element.resize(460, 551);
+        main.notify();
+        main.runFrames();
+        element.ownerDocument = floating.document;
+        size.follow();
+        floating.notify();
+        floating.runFrames();
+        expect(changes).toBe(2);
+    });
+
     test("disposing stops observing and drops a frame already scheduled", () => {
         const main = new FakeWindow();
         const element = new FakeElement(main.document);
