@@ -8,7 +8,7 @@ import type {PixelFrame, PixelPresenterSize} from "../../src/backends/pixels";
 import {Key, NO_MODIFIERS} from "../../src/engine/input";
 import type {Entity} from "../../src/engine/core";
 import type {SceneJsonValue} from "../../src/engine/scene";
-import {EditorClient} from "../../src/editor/model/editorClient";
+import {EditorClient, PROJECT_WORKER_REQUEST_TIMEOUT_MS} from "../../src/editor/model/editorClient";
 import type {EditorChannel} from "../../src/editor/model/editorClient";
 import {isEditorEventMessage} from "../../src/editor/editorProtocolGuards";
 import type {
@@ -315,7 +315,7 @@ class EditorPage {
         this.fileServing = serveProjectFiles(this.worker as unknown as ProjectFilesPort, project.files);
         this.connection = connectWorldWorker(this.display, this.worker as unknown as WorldWorker, {name, onReady: () => this.readyReports++});
         this.sceneConnection = connectSceneView(this.sceneDisplay, this.worker as unknown as SceneViewWorker, {view: FIRST_SCENE_VIEW, name, shown: SCENE_VIEW_SHOWN});
-        this.client = new EditorClient(this.worker as unknown as EditorChannel, {timeoutMs: TIMEOUT_MS});
+        this.client = new EditorClient(this.worker as unknown as EditorChannel, {timeoutMs: PROJECT_WORKER_REQUEST_TIMEOUT_MS});
         this.worker.addEventListener("message", event => {
             if (isEditorEventMessage(event.data)) this.events.push(event.data.event);
         });
