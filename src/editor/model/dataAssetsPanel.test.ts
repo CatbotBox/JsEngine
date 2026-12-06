@@ -18,7 +18,6 @@ const STRAY_PATH = "assets/stray.asset.json";
 const SPEED = "speed";
 const NOT_EDITING = false;
 const SHOWN = true;
-const SETTLE_MS = 0;
 
 const panels: DataAssetsPanel[] = [];
 const workspaces: EditorWorkspace[] = [];
@@ -28,15 +27,26 @@ afterEach(() => {
     for (const workspace of workspaces.splice(0)) workspace.stop();
 });
 
-function settle(): Promise<void> {
-    return new Promise(done => setTimeout(done, SETTLE_MS));
+class HeldReadsTree extends MemoryProjectTree {
+    public holding = false;
+    public readonly heldReads: (() => void)[] = [];
+
+    public override read(path: string): Promise<Uint8Array> {
+        const contents = super.read(path);
+        if (!this.holding) return contents;
+        return new Promise(resolve => this.heldReads.push(() => resolve(contents)));
+    }
+
+    public override async readText(path: string): Promise<string> {
+        return new TextDecoder().decode(await super.read(path));
+    }
 }
 
 async function opened() {
     const world = new FakeSettingsWorld();
     world.resourceSchemas.push({typeName: TUNING, fields: [{key: SPEED, kind: "number", nullable: false}]});
     world.defaults.set(TUNING, {[SPEED]: 1});
-    const files = new MemoryProjectTree();
+    const files = new HeldReadsTree();
     await files.write(TUNING_PATH, dataAssetText({type: TUNING}, {[SPEED]: 2}));
     await files.write(STRAY_PATH, "not json");
     const workspace = new EditorWorkspace(editorSessionOf({client: world.client, events: NO_EVENTS}, {files, project: PROJECT}), memoryWorkspaceServices());
@@ -45,7 +55,7 @@ async function opened() {
     const panel = new DataAssetsPanel(workspace, {editing: () => NOT_EDITING});
     panels.push(panel);
     panel.setVisible(SHOWN);
-    await settle();
+    await panel.whenSettled();
     await panel.open(TUNING_PATH);
     return {files, workspace, panel};
 }
@@ -77,15 +87,39 @@ describe("the data assets panel", () => {
         const {files, panel} = await opened();
         await files.write(TUNING_PATH, dataAssetText({type: TUNING}, {[SPEED]: 3}));
         files.announce([TUNING_PATH]);
-        await settle();
+        await panel.whenSettled();
         expect(panel.openDrafts.get(TUNING_PATH)?.fields).toEqual({[SPEED]: 3});
         panel.editField(TUNING_PATH, SPEED, 4);
         await files.write(TUNING_PATH, dataAssetText({type: TUNING}, {[SPEED]: 9}));
         files.announce([TUNING_PATH]);
-        await settle();
+        await panel.whenSettled();
         const details = dataAssetDetailsOf(panel);
         expect(details.kind === "fields" ? details.warnings.length : 0).toBe(1);
         expect(dataAssetsToolbarOf(panel)).toEqual({saveEnabled: true, revertEnabled: true, note: TUNING_PATH + DATA_ASSET_DIRTY_MARKER});
+    });
+
+    test("a clean draft stays open while a change on disk reloads it, and an edit made meanwhile is kept and warned about", async () => {
+        const {files, panel} = await opened();
+        files.holding = true;
+        await files.write(TUNING_PATH, dataAssetText({type: TUNING}, {[SPEED]: 3}));
+        files.announce([TUNING_PATH]);
+        expect(panel.openDrafts.get(TUNING_PATH)?.fields).toEqual({[SPEED]: 2});
+        expect(panel.editField(TUNING_PATH, SPEED, 4)).toBe(true);
+        for (const release of files.heldReads.splice(0)) release();
+        await panel.whenSettled();
+        expect([panel.openDrafts.get(TUNING_PATH)?.fields, panel.isChangedOnDisk(TUNING_PATH)]).toEqual([{[SPEED]: 4}, true]);
+    });
+
+    test("two quick changes on disk leave the draft at the newer file even when the older read finishes last", async () => {
+        const {files, panel} = await opened();
+        files.holding = true;
+        await files.write(TUNING_PATH, dataAssetText({type: TUNING}, {[SPEED]: 3}));
+        files.announce([TUNING_PATH]);
+        await files.write(TUNING_PATH, dataAssetText({type: TUNING}, {[SPEED]: 9}));
+        files.announce([TUNING_PATH]);
+        for (const release of files.heldReads.splice(0).reverse()) release();
+        await panel.whenSettled();
+        expect([panel.openDrafts.get(TUNING_PATH)?.fields, panel.dirty]).toEqual([{[SPEED]: 9}, false]);
     });
 
     test("saving over a file someone else saved asks first: Cancel keeps the draft, Reload theirs takes the file, Overwrite writes the draft", async () => {
@@ -114,7 +148,7 @@ describe("the data assets panel", () => {
     test("opening a data asset from the workspace selects it", async () => {
         const {workspace, panel} = await opened();
         workspace.openDataAsset(STRAY_PATH);
-        await settle();
+        await panel.whenSettled();
         expect(panel.selectedPath).toBe(STRAY_PATH);
         expect(dataAssetDetailsOf(panel).kind).toBe("message");
     });
