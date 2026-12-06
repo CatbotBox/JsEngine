@@ -36,10 +36,16 @@ export type SourcesInspection = (sources: ProjectSources) => readonly string[];
 export type ProjectGeneration = (projectFolder: string) => GeneratedFiles;
 
 const UNUSED_FILE_SOURCE = "";
+const ANY_LINE_BREAK = /\r\n|\r|\n/g;
+const LINE_FEED = "\n";
+
+export function sameTextAcrossLineBreaks(first: string, second: string): boolean {
+    return first === second || first.replace(ANY_LINE_BREAK, LINE_FEED) === second.replace(ANY_LINE_BREAK, LINE_FEED);
+}
 
 function stateOf(generator: ProjectGenerator, existing: string | undefined, source: string): Pick<GeneratedFile, "state" | "writtenByVersion"> {
     if (existing === undefined) return {state: "missing"};
-    if (existing === source) return {state: "upToDate"};
+    if (sameTextAcrossLineBreaks(existing, source)) return {state: "upToDate"};
     const stamp = generatedFileStamp(existing);
     const isOtherVersion = stamp !== undefined && stamp.generator === generator.name && stamp.version !== generator.version;
     return isOtherVersion ? {state: "otherVersion", writtenByVersion: stamp.version} : {state: "stale"};
