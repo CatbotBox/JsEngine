@@ -36,6 +36,8 @@ export class FollowedElementSize {
         this.observer?.disconnect();
         this.observer = undefined;
         this.observedIn = window;
+        this.width = UNMEASURED_PX;
+        this.height = UNMEASURED_PX;
         const Observer = window?.ResizeObserver;
         if (typeof Observer !== "function") return;
         this.observer = new Observer(this.measure);
