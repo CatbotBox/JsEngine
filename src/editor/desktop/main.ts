@@ -96,6 +96,8 @@ const FLOATING_VIEWPORT_SUFFIX = " (floating)";
 const DISABLED_FEATURES_SWITCH = "disable-features";
 const NATIVE_WINDOW_OCCLUSION_FEATURE = "CalculateNativeWinOcclusion";
 const MUTE_AUDIO_SWITCH = "mute-audio";
+const LINUX_PLATFORM = "linux";
+const OFFSCREEN_WINDOW_ORIGIN_PX = -20_000;
 const LISTED_RECURSIVELY = {recursive: true, encoding: "utf8"} as const;
 const LISTED_ENTRIES_RECURSIVELY = {recursive: true, withFileTypes: true} as const;
 const HIDDEN_NAME_PREFIX = ".";
@@ -578,6 +580,12 @@ function confirmLeavingUnsavedPages(window: BrowserWindow): void {
     });
 }
 
+function showSmokeWindowOffscreen(window: BrowserWindow): void {
+    const {width, height} = window.getBounds();
+    window.setBounds({x: OFFSCREEN_WINDOW_ORIGIN_PX, y: OFFSCREEN_WINDOW_ORIGIN_PX, width, height});
+    window.showInactive();
+}
+
 function gameWindowPlacementOrUndefined(): GameWindowPlacement | undefined {
     return launch === undefined || smoke ? undefined : restoredGameWindowPlacement(app.getPath("userData"), FULLSCREEN_BY_DEFAULT);
 }
@@ -615,6 +623,7 @@ async function openWindow(): Promise<void> {
         if (smoke) keepRendererConsoleLine(`${event.level}: ${event.message}`);
     });
     allowDockWindows(window, pageErrors);
+    if (smoke && process.platform === LINUX_PLATFORM) showSmokeWindowOffscreen(window);
     if (smoke) failWhenTheRendererDies(window);
     await window.loadURL(remotePage ?? `${SCHEME}://${HOST}/${page}`);
     await pressPlay(window);
