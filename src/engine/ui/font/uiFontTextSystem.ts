@@ -21,6 +21,11 @@ export function installUiFontText(world: World, options: UiFontTextOptions): voi
     world.ensureSystemExists(UiFontTextSystem);
 }
 
+export function installDefaultUiFontText(world: World): void {
+    world.resources.getOrCreate(UiFontTextSettings);
+    world.ensureSystemExists(UiFontTextSystem);
+}
+
 export class UiFontTextSystem extends System {
     private _family: string | undefined;
     private _sizeRows: number | undefined;
