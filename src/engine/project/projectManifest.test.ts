@@ -1,5 +1,6 @@
 import {describe, expect, test} from "../testing/harness";
 import {PROJECT_MANIFEST_FILE, validateProjectManifest} from "./projectManifest";
+import {PROJECT_UI_FONTS} from "./projectUiFont";
 import type {ProjectManifestValidation} from "./projectManifest";
 import {projectFileExtension, projectRelativePath} from "./projectPaths";
 
@@ -179,6 +180,23 @@ describe("validateProjectManifest keep", () => {
         const problems = (keep: unknown) => problemsOf(validateProjectManifest(JSON.stringify({...base, keep}), EXISTING_ENTRY));
         expect(problems("PointLight")).toEqual([`"keep" must be an array of type names, got "PointLight"`]);
         expect(problems(["PointLight", ""])).toEqual([`"keep[1]" must be a non-empty type name, got ""`]);
+    });
+});
+
+describe("validateProjectManifest uiFont", () => {
+    const base = {name: "Game", entry: "src/game.ts"};
+
+    test("the pixel and system fonts come back as given, and leaving it out keeps the default", () => {
+        for (const uiFont of Object.values(PROJECT_UI_FONTS)) {
+            expect(validateProjectManifest(JSON.stringify({...base, uiFont}), EXISTING_ENTRY)).toEqual({ok: true, manifest: {...base, uiFont}});
+        }
+        expect(validateProjectManifest(JSON.stringify(base), EXISTING_ENTRY)).toEqual({ok: true, manifest: base});
+    });
+
+    test("anything else is named with the fonts it may be", () => {
+        const problems = (uiFont: unknown) => problemsOf(validateProjectManifest(JSON.stringify({...base, uiFont}), EXISTING_ENTRY));
+        expect(problems("mono")).toEqual([`"uiFont" must be "system" or "pixel" when present (UI text on the pixels and gpu backends), got "mono"`]);
+        expect(problems(true)).toEqual([`"uiFont" must be "system" or "pixel" when present (UI text on the pixels and gpu backends), got true`]);
     });
 });
 

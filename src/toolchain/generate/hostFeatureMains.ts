@@ -3,10 +3,13 @@ import {HOST_WINDOW_SYSTEMS} from "../../engine/hostWindow";
 import {GAMEPAD_SYSTEMS} from "../../engine/input";
 import {LocalGameServer, NETWORK_SYSTEMS} from "../../engine/network";
 import {LaunchParameters} from "../../engine/project";
+import {PROJECT_UI_FONTS} from "../../engine/project/projectUiFont";
+import type {ProjectManifest} from "../../engine/project/projectManifest";
 import {DevicePixelRatio} from "../../engine/rendering";
 import type {RenderBackendKind} from "../../engine/rendering";
 import {SaveData} from "../../engine/saveData";
 import type {System, SystemCtor} from "../../engine/core/system";
+import {UI_NODE_TYPE_NAMES} from "../../engine/ui/node/uiNodeTypeNames";
 import type {AnyCtor} from "../../engine/util/tokenUtils";
 import {engineSystemListOf} from "./engineCatalog";
 import type {CatalogSystemList} from "./engineCatalog";
@@ -17,6 +20,7 @@ export const HostFeatureCall = {
     WithHostArguments: "withHostArguments",
     AwaitedWithGameName: "awaitedWithGameName",
     WithServerStart: "withServerStart",
+    WithWorld: "withWorld",
 } as const;
 
 export type HostFeatureCall = typeof HostFeatureCall[keyof typeof HostFeatureCall];
@@ -32,9 +36,12 @@ export interface HostFeatureMain {
     readonly name: string;
     readonly systemList?: readonly SystemCtor<System>[];
     readonly broughtByClasses?: readonly AnyCtor[];
+    readonly broughtByTypes?: readonly string[];
+    readonly skippedFor?: (manifest: ProjectManifest) => boolean;
     readonly page?: ModuleExport;
     readonly pageDisplays?: Readonly<Partial<Record<RenderBackendKind, ModuleExport>>>;
     readonly worker?: ModuleExport;
+    readonly workerBackends?: readonly RenderBackendKind[];
     readonly terminal?: ModuleExport;
     readonly call?: HostFeatureCall;
     readonly inEditor?: HostFeatureInEditor;
@@ -95,18 +102,34 @@ export const HOST_FEATURE_MAINS: readonly HostFeatureMain[] = [
         call: HostFeatureCall.AwaitedWithGameName,
         inEditor: HostFeatureInEditor.Skipped,
     },
+    {
+        name: "ui font",
+        broughtByTypes: UI_NODE_TYPE_NAMES,
+        skippedFor: manifest => manifest.uiFont === PROJECT_UI_FONTS.pixel,
+        worker: {entryPoint: "engine/ui/font", name: "installDefaultUiFontText"},
+        workerBackends: ["pixels", "gpu"],
+        call: HostFeatureCall.WithWorld,
+    },
 ];
 
 const NO_CLASSES: readonly AnyCtor[] = [];
+const NO_TYPES: readonly string[] = [];
 
-export type HostFeatureReachability = Pick<ProjectReachability, "engineSystemLists" | "engineCodeNames">;
+export type HostFeatureReachability = Pick<ProjectReachability, "engineSystemLists" | "engineCodeNames" | "engineSchemas">;
 
 function broughtBySystemList(entry: HostFeatureMain, reachableSystemLists: readonly CatalogSystemList[]): boolean {
     const list = entry.systemList === undefined ? undefined : engineSystemListOf(entry.systemList);
     return list !== undefined && reachableSystemLists.includes(list);
 }
 
-export function reachableHostFeatureMains(table: readonly HostFeatureMain[], reachability: HostFeatureReachability): HostFeatureMain[] {
-    return table.filter(entry => broughtBySystemList(entry, reachability.engineSystemLists)
-        || (entry.broughtByClasses ?? NO_CLASSES).some(ctor => reachability.engineCodeNames.has(ctor.name)));
+function broughtByType(entry: HostFeatureMain, reachability: HostFeatureReachability): boolean {
+    const types = entry.broughtByTypes ?? NO_TYPES;
+    return reachability.engineSchemas.some(schema => types.includes(schema.name));
+}
+
+export function reachableHostFeatureMains(table: readonly HostFeatureMain[], reachability: HostFeatureReachability, manifestOrNone: ProjectManifest | undefined): HostFeatureMain[] {
+    return table.filter(entry => (manifestOrNone === undefined || entry.skippedFor?.(manifestOrNone) !== true)
+        && (broughtBySystemList(entry, reachability.engineSystemLists)
+            || (entry.broughtByClasses ?? NO_CLASSES).some(ctor => reachability.engineCodeNames.has(ctor.name))
+            || broughtByType(entry, reachability)));
 }
