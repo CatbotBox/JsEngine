@@ -1,6 +1,9 @@
 import {Resource} from "../../core";
 import type {World} from "../../core";
 import {TextColor} from "../../rendering/textColor";
+import {builtInLookTheme, UI_LOOKS, uiLookOf} from "../uiLook";
+import type {UiLook, UiLookThemes} from "../uiLook";
+import {uiWindowColors} from "../uiWindowColors";
 import type {UiBorderStyle} from "../layout/flexStyle";
 import {UiThemeWatch} from "../uiThemeWatch";
 
@@ -31,14 +34,28 @@ export class UiPickerTheme extends Resource {
     public maxVisibleRows = DEFAULT_PICKER_VISIBLE_ROWS;
 }
 
-let builtInPickerTheme: UiPickerTheme | undefined;
+const BUILT_IN_PICKER_THEMES: UiLookThemes<UiPickerTheme> = {};
 
-export function builtInUiPickerTheme(): Readonly<UiPickerTheme> {
-    return builtInPickerTheme ??= new UiPickerTheme();
+function windowPickerFields(): Partial<UiPickerTheme> {
+    const colors = uiWindowColors();
+    return {
+        popupBackground: colors.raised,
+        popupBorder: "none",
+        popupBorderColor: colors.line,
+        searchBackground: colors.field,
+        highlightBackground: colors.strongSelection,
+        highlightForeground: colors.text,
+        emptyForeground: colors.muted,
+        disabledForeground: colors.disabledText,
+    };
+}
+
+export function builtInUiPickerTheme(look: UiLook = UI_LOOKS.terminal): Readonly<UiPickerTheme> {
+    return builtInLookTheme(BUILT_IN_PICKER_THEMES, look, UiPickerTheme, windowPickerFields);
 }
 
 export function pickerThemeOf(world: World): Readonly<UiPickerTheme> {
-    return world.resources.tryGet(UiPickerTheme) ?? builtInUiPickerTheme();
+    return world.resources.tryGet(UiPickerTheme) ?? builtInUiPickerTheme(uiLookOf(world));
 }
 
 export class UiPickerThemeWatch extends UiThemeWatch<UiPickerTheme> {

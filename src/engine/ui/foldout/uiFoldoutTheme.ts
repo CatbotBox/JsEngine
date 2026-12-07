@@ -1,6 +1,9 @@
 import {Resource} from "../../core";
 import type {World} from "../../core";
 import {TextColor} from "../../rendering/textColor";
+import {builtInLookTheme, UI_LOOKS, uiLookOf} from "../uiLook";
+import type {UiLook, UiLookThemes} from "../uiLook";
+import {uiWindowColors} from "../uiWindowColors";
 import {UiThemeWatch} from "../uiThemeWatch";
 
 export const UI_FOLDOUT_THEME_RESOURCE_NAME = "UiFoldoutTheme";
@@ -27,14 +30,30 @@ export class UiFoldoutTheme extends Resource {
     public focusedHeaderBackground: TextColor = TextColor.BLUE;
 }
 
-let builtInFoldoutTheme: UiFoldoutTheme | undefined;
+const WINDOW_HEADER_PADDING_X_UNITS = 0.5;
+const WINDOW_HEADER_PADDING_Y_ROWS = 0.25;
 
-export function builtInUiFoldoutTheme(): Readonly<UiFoldoutTheme> {
-    return builtInFoldoutTheme ??= new UiFoldoutTheme();
+const BUILT_IN_FOLDOUT_THEMES: UiLookThemes<UiFoldoutTheme> = {};
+
+function windowFoldoutFields(): Partial<UiFoldoutTheme> {
+    const colors = uiWindowColors();
+    return {
+        titleForeground: colors.text,
+        headerBackground: colors.raised,
+        hoveredHeaderBackground: colors.hover,
+        focusedHeaderBackground: colors.strongSelection,
+        headerPaddingLeft: WINDOW_HEADER_PADDING_X_UNITS,
+        headerPaddingRight: WINDOW_HEADER_PADDING_X_UNITS,
+        headerPaddingY: WINDOW_HEADER_PADDING_Y_ROWS,
+    };
+}
+
+export function builtInUiFoldoutTheme(look: UiLook = UI_LOOKS.terminal): Readonly<UiFoldoutTheme> {
+    return builtInLookTheme(BUILT_IN_FOLDOUT_THEMES, look, UiFoldoutTheme, windowFoldoutFields);
 }
 
 export function foldoutThemeOf(world: World): Readonly<UiFoldoutTheme> {
-    return world.resources.tryGet(UiFoldoutTheme) ?? builtInUiFoldoutTheme();
+    return world.resources.tryGet(UiFoldoutTheme) ?? builtInUiFoldoutTheme(uiLookOf(world));
 }
 
 export class UiFoldoutThemeWatch extends UiThemeWatch<UiFoldoutTheme> {

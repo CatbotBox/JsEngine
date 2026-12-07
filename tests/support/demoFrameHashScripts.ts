@@ -2,7 +2,7 @@ import {commandBufferOf, EntityQuery} from "../../src/engine/core";
 import type {Entity, World} from "../../src/engine/core";
 import {Key, NO_MODIFIERS, PointerButton} from "../../src/engine/input";
 import type {Input, Modifiers} from "../../src/engine/input";
-import {stackOfPanel, UiColorFieldState, UiColorPicker, UiDock, UiDockState, UiRect, UiTabsState, UiTreeIndex, UiVectorFieldState} from "../../src/engine/ui";
+import {splitThemeOf, stackOfPanel, UiColorFieldState, UiColorPicker, UiDock, UiDockState, UiMenuState, UiRect, UiTabsState, UiTreeIndex, UiVectorFieldState} from "../../src/engine/ui";
 import type {HashedDemo} from "./demoFrameHashLaunch";
 import {HALF} from "../../src/engine/math/units";
 import {PrefabSpawner, requirePrefab} from "../../src/engine/scene";
@@ -322,8 +322,8 @@ const WIDGETS_RENAMED_LABEL = "renamed node";
 const WIDGETS_VIEW_TITLE_X = 16;
 const WIDGETS_TITLE_Y = 0.5;
 const WIDGETS_VIEW_MENU_X = 18;
-const WIDGETS_WORD_WRAP_Y = 2.5;
-const WIDGETS_ZOOM_Y = 5.5;
+const WIDGETS_WORD_WRAP_ITEM = "Word Wrap";
+const WIDGETS_ZOOM_ITEM = "Zoom";
 const WIDGETS_HOVER_OPEN_TICKS = 24;
 const WIDGETS_CONTEXT_ROW: TreeRowSpot = {share: 0.08, within: HALF_ROW};
 
@@ -472,12 +472,34 @@ function rowsPoint(row: number): PointAt {
     return world => listPoint(world, WIDGETS_ROWS_LIST, WIDGETS_ROW_COLUMN, row);
 }
 
+function treeRowOf(world: World, spot: TreeRowSpot): number {
+    const rect = laidOutRect(world, namedUiEntity(world, WIDGETS_TREE), WIDGETS_TREE);
+    const rows = Math.max(ONE_ROW, Math.floor(rect.height - LIST_BORDER_SIDES * WIDGETS_LIST_BORDER));
+    return Math.floor(spot.share * rows);
+}
+
 function treePoint(spot: TreeRowSpot): PointAt {
-    return world => {
-        const rect = laidOutRect(world, namedUiEntity(world, WIDGETS_TREE), WIDGETS_TREE);
-        const rows = Math.max(ONE_ROW, Math.floor(rect.height - LIST_BORDER_SIDES * WIDGETS_LIST_BORDER));
-        return listPoint(world, WIDGETS_TREE, WIDGETS_TREE_COLUMN, Math.floor(spot.share * rows) + spot.within);
-    };
+    return world => listPoint(world, WIDGETS_TREE, WIDGETS_TREE_COLUMN, treeRowOf(world, spot) + spot.within);
+}
+
+function treePointBelow(spot: TreeRowSpot, above: TreeRowSpot): PointAt {
+    return world => listPoint(world, WIDGETS_TREE, WIDGETS_TREE_COLUMN, Math.max(treeRowOf(world, spot), treeRowOf(world, above) + ONE_ROW) + spot.within);
+}
+
+function openMenuRowCentreY(world: World, label: string): number {
+    const entityManager = world.entityManager;
+    for (const entity of world.resources.get(UiTreeIndex).entities) {
+        const state = entityManager.getComponent<UiMenuState>(entity, UiMenuState);
+        const index = state === undefined ? -1 : state.builtItems.findIndex(item => item.label === label);
+        if (state === undefined || index < 0) continue;
+        const rect = laidOutRect(world, state.rows[index], `${label} menu row`);
+        return rect.y + rect.height * HALF;
+    }
+    throw new Error(`no open menu shows ${label}`);
+}
+
+function openMenuRowPoint(label: string): PointAt {
+    return world => ({x: WIDGETS_VIEW_MENU_X, y: openMenuRowCentreY(world, label)});
 }
 
 function dockStateOf(world: World): {readonly dock: Entity, readonly state: UiDockState} {
@@ -536,7 +558,7 @@ function stackBottomEdge(panel: string): PointAt {
 function splitterAfter(panel: string, shift: number): PointAt {
     return world => {
         const rect = stackRect(world, panel);
-        return {x: rect.x + rect.width + HALF + shift, y: rect.y + rect.height * HALF};
+        return {x: rect.x + rect.width + splitThemeOf(world).thickness * HALF + shift, y: rect.y + rect.height * HALF};
     };
 }
 
@@ -589,12 +611,12 @@ function pointerRelease(segment: string, at: PointAt, ticks: number = SHORT_PAUS
     }};
 }
 
-function treeDrag(segment: string, fromRow: TreeRowSpot, toRow: TreeRowSpot): ScriptPhase[] {
-    return pointerDrag(segment, treePoint(fromRow), [treePoint(toRow)]);
+function treeDrag(segment: string, from: PointAt, to: PointAt): ScriptPhase[] {
+    return pointerDrag(segment, from, [to]);
 }
 
-function treeRelease(segment: string, row: TreeRowSpot): ScriptPhase {
-    return pointerRelease(segment, treePoint(row));
+function treeRelease(segment: string, at: PointAt): ScriptPhase {
+    return pointerRelease(segment, at);
 }
 
 function frozenPoint(at: PointAt): {readonly at: PointAt, readonly freeze: (world: World) => void} {
@@ -658,13 +680,13 @@ const WIDGETS_SCRIPT: readonly ScriptPhase[] = [
     tapping("tree", Key.Right),
     tapping("tree", Key.Left),
     tapping("tree", Key.Left),
-    ...treeDrag("drag", WIDGETS_DRAGGED_ROW, WIDGETS_ONTO_ROW),
-    treeRelease("drag", WIDGETS_ONTO_ROW),
-    ...treeDrag("reorder", WIDGETS_REORDERED_ROW, WIDGETS_ROW_TOP_EDGE),
-    treeRelease("reorder", WIDGETS_ROW_TOP_EDGE),
-    ...treeDrag("dragCancel", WIDGETS_CANCELLED_ROW, WIDGETS_CANCEL_OVER_ROW),
+    ...treeDrag("drag", treePoint(WIDGETS_DRAGGED_ROW), treePointBelow(WIDGETS_ONTO_ROW, WIDGETS_DRAGGED_ROW)),
+    treeRelease("drag", treePointBelow(WIDGETS_ONTO_ROW, WIDGETS_DRAGGED_ROW)),
+    ...treeDrag("reorder", treePoint(WIDGETS_REORDERED_ROW), treePoint(WIDGETS_ROW_TOP_EDGE)),
+    treeRelease("reorder", treePoint(WIDGETS_ROW_TOP_EDGE)),
+    ...treeDrag("dragCancel", treePoint(WIDGETS_CANCELLED_ROW), treePointBelow(WIDGETS_CANCEL_OVER_ROW, WIDGETS_CANCELLED_ROW)),
     tapping("dragCancel", Key.Escape),
-    treeRelease("dragCancel", WIDGETS_CANCEL_OVER_ROW),
+    treeRelease("dragCancel", treePointBelow(WIDGETS_CANCEL_OVER_ROW, WIDGETS_CANCELLED_ROW)),
     tapping("rename", Key.F2),
     {segment: "rename", ticks: SHORT_PAUSE_TICKS, atStart: keys => keys.typeText(WIDGETS_RENAMED_LABEL)},
     tapping("rename", Key.Enter),
@@ -685,8 +707,14 @@ const WIDGETS_SCRIPT: readonly ScriptPhase[] = [
     tapping("menuChoose", Key.Down),
     tapping("menuChoose", Key.Enter),
     {segment: "menuPointer", ticks: SHORT_PAUSE_TICKS, atStart: keys => keys.click(WIDGETS_VIEW_TITLE_X, WIDGETS_TITLE_Y)},
-    {segment: "menuPointer", ticks: WIDGETS_HOVER_OPEN_TICKS, atStart: keys => keys.pointerMove(WIDGETS_VIEW_MENU_X, WIDGETS_ZOOM_Y)},
-    {segment: "menuPointer", ticks: SHORT_PAUSE_TICKS, atStart: keys => keys.click(WIDGETS_VIEW_MENU_X, WIDGETS_WORD_WRAP_Y)},
+    {segment: "menuPointer", ticks: WIDGETS_HOVER_OPEN_TICKS, atStart: (keys, world) => {
+        const {x, y} = openMenuRowPoint(WIDGETS_ZOOM_ITEM)(world);
+        keys.pointerMove(x, y);
+    }},
+    {segment: "menuPointer", ticks: SHORT_PAUSE_TICKS, atStart: (keys, world) => {
+        const {x, y} = openMenuRowPoint(WIDGETS_WORD_WRAP_ITEM)(world);
+        keys.click(x, y);
+    }},
     {segment: "menuPointer", ticks: SHORT_PAUSE_TICKS, atStart: keys => keys.click(WIDGETS_VIEW_TITLE_X, WIDGETS_TITLE_Y)},
     tapping("menuPointer", Key.Escape),
     tapping("menuPointer", Key.Escape),

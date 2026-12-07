@@ -24,6 +24,7 @@ export {PIXELS_UI_WORLD_VIEW_PASSES} from "./pixelsUiWorldViewPasses";
 export {UiWorldViewPixelPassSystem} from "./uiWorldViewPixelPassSystem";
 export {UiWorldViewPixelPainter} from "./uiWorldViewPixelPainter";
 export {PIXELS_UI_LINES_PASSES} from "./pixelsUiLinesPasses";
+export {PIXELS_UI_TOGGLE_PASSES} from "./pixelsUiTogglePasses";
 export {UiLinesPixelPassSystem} from "./uiLinesPixelPassSystem";
 export {UiLinesPixelPainter} from "./uiLinesPixelPainter";
 export {UiPixelScaleSnappingSystem, WholePixelUiScaleRule} from "./uiPixelScaleSnappingSystem";

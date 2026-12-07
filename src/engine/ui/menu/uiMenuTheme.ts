@@ -1,7 +1,11 @@
 import {Resource} from "../../core";
+import type {World} from "../../core";
 import {TextColor} from "../../rendering/textColor";
 import type {UiBorderStyle} from "../layout/flexStyle";
+import {builtInLookTheme, UI_LOOKS, uiLookOf} from "../uiLook";
+import type {UiLook, UiLookThemes} from "../uiLook";
 import {UiThemeWatch} from "../uiThemeWatch";
+import {uiWindowColors} from "../uiWindowColors";
 
 export const UI_MENU_THEME_RESOURCE_NAME = "UiMenuTheme";
 export const DEFAULT_MENU_CHECK_GLYPH = "✓";
@@ -56,10 +60,48 @@ export class UiMenuTheme extends Resource {
     public titlePaddingY = DEFAULT_MENU_TITLE_PADDING_Y;
 }
 
-let builtInMenuTheme: UiMenuTheme | undefined;
+const NO_SEPARATOR_GLYPH = "";
+const WINDOW_MENU_CORNER_RADIUS_UNITS = 0.5;
+const WINDOW_MENU_ROW_CORNER_RADIUS_UNITS = 0.25;
+const WINDOW_MENU_POPUP_PADDING_UNITS = 0.25;
+const WINDOW_MENU_ROW_PADDING_Y_ROWS = 0.125;
+const WINDOW_MENU_SEPARATOR_ROWS = 0.5;
+const WINDOW_MENU_SEPARATOR_LINE_ROWS = 0.0625;
 
-export function builtInUiMenuTheme(): Readonly<UiMenuTheme> {
-    return builtInMenuTheme ??= new UiMenuTheme();
+const BUILT_IN_MENU_THEMES: UiLookThemes<UiMenuTheme> = {};
+
+function windowMenuFields(): Partial<UiMenuTheme> {
+    const colors = uiWindowColors();
+    return {
+        background: colors.raised,
+        border: "none",
+        borderColor: colors.line,
+        cornerRadius: WINDOW_MENU_CORNER_RADIUS_UNITS,
+        foreground: colors.text,
+        highlightBackground: colors.strongSelection,
+        highlightForeground: colors.text,
+        disabledForeground: colors.disabledText,
+        shortcutForeground: colors.muted,
+        separatorColor: colors.line,
+        checkIndent: UI_MENU_CHECK_INDENTS.row,
+        separatorGlyph: NO_SEPARATOR_GLYPH,
+        popupPaddingX: WINDOW_MENU_POPUP_PADDING_UNITS,
+        popupPaddingY: WINDOW_MENU_POPUP_PADDING_UNITS,
+        rowCornerRadius: WINDOW_MENU_ROW_CORNER_RADIUS_UNITS,
+        rowPaddingY: WINDOW_MENU_ROW_PADDING_Y_ROWS,
+        separatorRows: WINDOW_MENU_SEPARATOR_ROWS,
+        separatorLineRows: WINDOW_MENU_SEPARATOR_LINE_ROWS,
+        titleForeground: colors.text,
+        titleHoveredBackground: colors.hover,
+    };
+}
+
+export function builtInUiMenuTheme(look: UiLook = UI_LOOKS.terminal): Readonly<UiMenuTheme> {
+    return builtInLookTheme(BUILT_IN_MENU_THEMES, look, UiMenuTheme, windowMenuFields);
+}
+
+export function menuThemeOf(world: World): Readonly<UiMenuTheme> {
+    return world.resources.tryGet(UiMenuTheme) ?? builtInUiMenuTheme(uiLookOf(world));
 }
 
 export class UiMenuThemeWatch extends UiThemeWatch<UiMenuTheme> {

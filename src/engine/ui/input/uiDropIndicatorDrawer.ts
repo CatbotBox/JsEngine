@@ -19,7 +19,8 @@ import {UiScaleSnapping} from "../node/uiScaleSnapping";
 import {UiText} from "../node/uiText";
 import {NOT_IN_TREE} from "../node/uiTreeIndex";
 import type {UiTreeIndex} from "../node/uiTreeIndex";
-import {builtInUiTreeTheme, UiTreeTheme} from "../list/uiTreeTheme";
+import {treeThemeOf} from "../list/uiTreeTheme";
+import type {UiTreeTheme} from "../list/uiTreeTheme";
 
 export const DROP_LINE_THICKNESS_UNITS = 0.125;
 
@@ -155,6 +156,6 @@ export class UiDropIndicatorDrawer implements UiContentDrawer {
     }
 
     private theme(): Readonly<UiTreeTheme> {
-        return this._source.world.resources.tryGet(UiTreeTheme) ?? builtInUiTreeTheme();
+        return treeThemeOf(this._source.world);
     }
 }

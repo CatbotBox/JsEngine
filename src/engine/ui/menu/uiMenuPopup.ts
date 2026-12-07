@@ -19,7 +19,8 @@ import {choosesMenuItem, firstMenuRow, isCheckable, isMenuItemEnabled, isMenuSep
 import type {UiMenuItem} from "./uiMenuItem";
 import {UiMenuRow} from "./uiMenuRow";
 import {NO_MENU_ROWS, UiMenuState} from "./uiMenuState";
-import {builtInUiMenuTheme, UI_MENU_CHECK_INDENTS, UiMenuTheme} from "./uiMenuTheme";
+import {menuThemeOf, UI_MENU_CHECK_INDENTS} from "./uiMenuTheme";
+import type {UiMenuTheme} from "./uiMenuTheme";
 import {UI_POPUP_SIDE_PLACEMENTS, UiPopup} from "../popup/uiPopup";
 import {UI_SIZE_MODES} from "../layout/flexStyle";
 import {closeUiPopupChain, isChainedBelow, popupChainRootOf} from "../popup/uiPopupChain";
@@ -51,10 +52,6 @@ const NO_SCALE: readonly Component[] = [];
 export interface SpawnedMenu {
     readonly root: Entity;
     readonly rows: readonly Entity[];
-}
-
-export function menuThemeOf(world: World): Readonly<UiMenuTheme> {
-    return world.resources.tryGet(UiMenuTheme) ?? builtInUiMenuTheme();
 }
 
 export function menuRowBackground(highlighted: boolean, theme: Readonly<UiMenuTheme>): TextColor {
