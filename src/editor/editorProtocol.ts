@@ -10,6 +10,10 @@ export const ENTITY_HANDLE_LIMIT = 2 ** 32;
 
 export const MAX_FIELD_OF_VIEW_DEGREES = 180;
 
+export const MIN_STEPS_PER_REQUEST = 1;
+
+export const MAX_STEPS_PER_REQUEST = 10_000;
+
 export type EditorMode = "edit" | "play" | "paused";
 
 export const EDITOR_MODES: readonly EditorMode[] = ["edit", "play", "paused"];
@@ -272,6 +276,7 @@ export interface SetModeRequest {
 
 export interface StepRequest {
     readonly op: "step";
+    readonly count?: number;
 }
 
 export interface DescribeAssetTypesRequest {

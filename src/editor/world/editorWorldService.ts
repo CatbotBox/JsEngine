@@ -20,6 +20,7 @@ import {
     PrefabSpawner,
     sceneAssetPaths,
     SceneManager,
+    sceneDocumentText,
     serializeEntities,
     serializeWorld,
     instantiateDocument,
@@ -138,7 +139,6 @@ export interface EditorWorldServiceOptions {
     readonly networkServer?: EditorNetworkServerHost;
 }
 
-const SCENE_TEXT_INDENT_SPACES = 2;
 const NO_VALUES: SceneJsonObject = {};
 const NO_ENTITIES: readonly Entity[] = [];
 const NO_COMPONENT_VALUES: EditorComponentValues = {};
@@ -161,6 +161,7 @@ const NOT_LISTENING = false;
 const HOST_WHILE_EDITING_TEXT = "Cannot host a network session while editing; it runs during play";
 const RESET_UNLISTED_RESOURCES: UnlistedResources = "reset";
 const UNNUMBERED_RANK = 0;
+const ONE_STEP = 1;
 
 function adoptedCount(entities: readonly Entity[], recordIds: readonly number[]): number {
     return Math.min(entities.length, recordIds.length);
@@ -178,10 +179,6 @@ function failureMessage(requestId: number, text: string, cause: unknown): Editor
     const stack = errorFramesOf(cause);
     const failure: EditorFailureMessage = {type: EDITOR_MESSAGE_TYPE, requestId, ok: false, error: text};
     return stack === undefined ? failure : {...failure, stack};
-}
-
-function documentText(document: SceneDocument): string {
-    return JSON.stringify(document, null, SCENE_TEXT_INDENT_SPACES);
 }
 
 function liveOnly(world: World, entities: readonly (Entity | undefined)[]): Entity[] {
@@ -462,7 +459,7 @@ export class EditorWorldService {
             case "serializeEntities": {
                 const saved = serializeEntities(world, registry, request.entities.map(entity => requireSceneEntity(world, entity)));
                 this.assignMissingRecordIds();
-                return {documentText: documentText(saved.document), recordIds: this.recordIds.recordIdsOf(saved.entities), report: saved.report};
+                return {documentText: sceneDocumentText(saved.document), recordIds: this.recordIds.recordIdsOf(saved.entities), report: saved.report};
             }
             case "instantiateEntities":
                 return this.instantiateEntities(request);
@@ -483,7 +480,7 @@ export class EditorWorldService {
                 return reverted.overrides;
             }
             case "applyPrefabInstance": {
-                const applied = {documentText: documentText(this.prefabs.apply(request.entity))};
+                const applied = {documentText: sceneDocumentText(this.prefabs.apply(request.entity))};
                 this.markScenesEdited(this.scenesOf([request.entity]));
                 return applied;
             }
@@ -513,7 +510,7 @@ export class EditorWorldService {
             case "setMode":
                 return this.changeMode(() => this.setMode(request.mode));
             case "step":
-                return this.changeMode(() => this.step());
+                return this.changeMode(() => this.step(request.count ?? ONE_STEP));
             case "describeAssetTypes":
                 return describeAssetTypes(registry);
             case "getTickStats":
@@ -767,7 +764,7 @@ export class EditorWorldService {
     }
 
     private savedDocument(document: SceneDocument): string {
-        return documentText(withoutDataAssetResources(this.world, this.registry, withoutSceneMembership(document)));
+        return sceneDocumentText(withoutDataAssetResources(this.world, this.registry, withoutSceneMembership(document)));
     }
 
     private saveWorld(sceneId: number): SaveSceneResult {
@@ -979,8 +976,18 @@ export class EditorWorldService {
         }
     }
 
-    private step(): EditorServiceState {
+    private step(count: number): EditorServiceState {
         this.requireRunningWorld("step");
+        const quitStopsBefore = this.quitStops;
+        for (let stepped = 0; stepped < count && this.keepsStepping(quitStopsBefore); stepped++) this.stepOnce();
+        return this.state();
+    }
+
+    private keepsStepping(quitStopsBefore: number): boolean {
+        return this.quitStops === quitStopsBefore && this.stoppedError === undefined;
+    }
+
+    private stepOnce(): void {
         this.pause();
         this.gate.resume();
         this.stepping = true;
@@ -992,7 +999,6 @@ export class EditorWorldService {
             this.stepping = false;
             this.gate.suspend();
         }
-        return this.state();
     }
 
     private stopGameplayThatQuit(): void {

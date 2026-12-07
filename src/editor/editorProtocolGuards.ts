@@ -8,6 +8,8 @@ import {
     ENTITY_HANDLE_LIMIT,
     GAME_VIEW,
     MAX_FIELD_OF_VIEW_DEGREES,
+    MAX_STEPS_PER_REQUEST,
+    MIN_STEPS_PER_REQUEST,
     UNLISTED_RESOURCE_POLICIES,
 } from "./editorProtocol";
 import type {
@@ -74,6 +76,10 @@ function isWholeNumber(value: unknown): value is number {
     return typeof value === "number" && Number.isSafeInteger(value) && value >= 0;
 }
 
+function isStepCount(value: unknown): boolean {
+    return typeof value === "number" && Number.isSafeInteger(value) && value >= MIN_STEPS_PER_REQUEST && value <= MAX_STEPS_PER_REQUEST;
+}
+
 function isRecordIndexList(value: unknown): boolean {
     return Array.isArray(value) && value.every(index => typeof index === "number" && Number.isSafeInteger(index) && index >= -1);
 }
@@ -136,7 +142,6 @@ export function isEditorRequest(value: unknown): value is EditorRequest {
         case "describeSchemas":
         case "listEntities":
         case "exportSnapshot":
-        case "step":
         case "describeAssetTypes":
         case "getTickStats":
         case "listSettings":
@@ -217,6 +222,8 @@ export function isEditorRequest(value: unknown): value is EditorRequest {
                 && isAbsentOr(value.editSnapshotRecordIds, isRecordIdList);
         case "setMode":
             return isEditorMode(value.mode);
+        case "step":
+            return isAbsentOr(value.count, isStepCount);
         case "getResource":
         case "defaultResourceFields":
         case "removeResource":
