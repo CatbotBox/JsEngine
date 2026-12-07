@@ -1,5 +1,4 @@
-import {World} from "../../engine/core";
-import type {Component, Entity} from "../../engine/core";
+import type {Component, Entity, World} from "../../engine/core";
 import {ComponentType} from "../../engine/core/componentType";
 import {NULL_ENTITY} from "../../engine/core/entity";
 import {getOwner} from "../../engine/core/ownership";
@@ -55,6 +54,7 @@ import {
 import type {DocumentTree} from "./prefabDocumentTree";
 import {childrenComponent} from "./hierarchyEditing";
 import {uniqueRecordIds} from "./sceneRecordIds";
+import {applyPresentationDerivations} from "./presentationDerivations";
 
 const SKIPPED_UNKNOWN_TYPES = "skip";
 const REPORTED_SCHEMA_CHANGES = "report";
@@ -173,6 +173,7 @@ export class PrefabLibrary {
         if (instance === undefined) return;
         const prefab = this.unsyncedDocuments.get(root) ?? this.documents.get(instance.sourcePath);
         if (prefab === undefined) return;
+        applyPresentationDerivations(this.world);
         const overrides = diffPrefabOverrides(prefab, serializeEntities(this.world, this.registry, [root]).document, this.registry);
         const unchanged = overrides.length === instance.overrides.length && overrides.every((path, index) => path === instance.overrides[index]);
         if (!unchanged) instance.overrides = overrides;
@@ -195,6 +196,7 @@ export class PrefabLibrary {
 
     public apply(entity: Entity): SceneDocument {
         const instance = this.requireInstance(entity);
+        applyPresentationDerivations(this.world);
         const previous = this.documents.get(instance.sourcePath);
         if (previous === undefined) return withoutInstanceData(serializeEntities(this.world, this.registry, [entity]).document);
         const document = withoutInstanceData(serializeEntities(this.world, this.registry, [entity], {recordIdsOf: entities => this.prefabRecordIdsOf(entity, entities, previous)}).document);
@@ -266,19 +268,20 @@ export class PrefabLibrary {
 
     private normalize(document: SceneDocument): SceneDocument {
         requireSingleRoot(document);
-        const scratch = new World({platform: this.world.platform});
+        const created = instantiateDocument(this.world, this.registry, document, {
+            assets: this.assets,
+            unknownComponentTypes: SKIPPED_UNKNOWN_TYPES,
+            schemaChanges: REPORTED_SCHEMA_CHANGES,
+        });
         try {
-            const created = instantiateDocument(scratch, this.registry, document, {
-                assets: this.assets,
-                unknownComponentTypes: SKIPPED_UNKNOWN_TYPES,
-                schemaChanges: REPORTED_SCHEMA_CHANGES,
-            });
+            applyPresentationDerivations(this.world);
             const fileIdByEntity = new Map<Entity, number>();
-            created.entities.forEach((scratchEntity, index) => fileIdByEntity.set(scratchEntity, document.entities[index].id));
+            created.entities.forEach((normalizedEntity, index) => fileIdByEntity.set(normalizedEntity, document.entities[index].id));
             const keepingFileIds: SceneSaveOptions = {recordIdsOf: entities => uniqueRecordIds(entities.map(entity => fileIdByEntity.get(entity)))};
-            return withoutInstanceData(serializeEntities(scratch, this.registry, created.roots, keepingFileIds).document);
+            return withoutInstanceData(serializeEntities(this.world, this.registry, created.roots, keepingFileIds).document);
         } finally {
-            for (const entity of sceneEntitiesInCreationOrder(scratch)) scratch.entityManager.destroyEntity(entity);
+            const entityManager = this.world.entityManager;
+            for (const entity of created.entities) if (entityManager.exists(entity)) entityManager.destroyEntity(entity);
         }
     }
 
