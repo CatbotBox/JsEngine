@@ -1,18 +1,18 @@
-import type {EditorViewInfo} from "../editorProtocol";
+import type {EditorFrameInfo} from "../editorProtocol";
 import type {SceneFrameSource} from "./editorSession";
 
 export class SceneFrameListeners implements SceneFrameSource {
-    private readonly listeners = new Set<(info: EditorViewInfo) => void>();
+    private readonly listeners = new Set<(info: EditorFrameInfo) => void>();
 
-    public onFrameInfo(listener: (info: EditorViewInfo) => void): () => void {
-        const entry = (info: EditorViewInfo): void => listener(info);
+    public onFrameInfo(listener: (info: EditorFrameInfo) => void): () => void {
+        const entry = (info: EditorFrameInfo): void => listener(info);
         this.listeners.add(entry);
         return () => {
             this.listeners.delete(entry);
         };
     }
 
-    public deliver(info: EditorViewInfo): void {
+    public deliver(info: EditorFrameInfo): void {
         for (const listener of [...this.listeners]) listener(info);
     }
 }

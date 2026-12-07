@@ -31,6 +31,7 @@ import {closeEditorAppProject, closeProjectProblemOf} from "./projectClosing";
 import {failingProjectOpener} from "./projectSessionOpening";
 import {gameTargetOptionsOf} from "./projectTargets";
 import {EditorAppSceneViews} from "./sceneViews";
+import {EditorAppUiViews} from "./uiViews";
 import {NO_PROJECT_WORLD_HOST_STATUS} from "./projectStatus";
 
 export type EditorAppProjectSession = Pick<ProjectWorldSession,
@@ -49,6 +50,7 @@ export class EditorAppProject extends Resource implements ProjectPlayWorld {
     public readonly dialogs = new EditorAppDialogs();
     public storage: EditorStorage = new MemoryEditorStorage();
     public readonly sceneViews = new EditorAppSceneViews(() => this.storage, () => performance.now());
+    public readonly uiView = new EditorAppUiViews(() => performance.now());
     public readonly gameViewAspect = new StoredGameViewAspect(() => this.storage);
     public readonly ui: EditorAppUi = new EditorAppUi(() => this.palette, this.dialogs, this.sceneViews);
     public opener: ProjectOpener = failingProjectOpener(NO_PROJECT_WORLD_HOST_STATUS);
@@ -136,6 +138,7 @@ export class EditorAppProject extends Resource implements ProjectPlayWorld {
 
     public close(): void {
         this.sceneViews.dispose();
+        this.uiView.dispose();
         this.session?.dispose();
         this.session = undefined;
         this.stackMapper = undefined;

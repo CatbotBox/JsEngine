@@ -1,10 +1,12 @@
 import type {RenderBackendKind} from "../../engine/rendering/renderBackend";
-import type {EditorViewInfo} from "../editorProtocol";
-import type {SceneViewId} from "../project/dockPanelIds";
+import type {EditorFrameInfo} from "../editorProtocol";
+import type {FramedViewId} from "../project/dockPanelIds";
 import type {EditorNoticeLevel} from "./editorSession";
 import {ProjectWorldFrames} from "./projectWorldFrames";
 import type {ProjectWorldFrame, ProjectWorldSurface} from "./projectWorldFrames";
 import {pixelFrameReturningBuffer} from "./projectWorldMessages";
+import {OWN_SIZE} from "./projectUiView";
+import type {SceneViewSizing} from "./projectUiView";
 import {linkSceneView, sceneViewFailureMessage, sceneViewMismatchMessage} from "./sceneViewLink";
 import type {SceneViewAcknowledgements, SceneViewLink, SceneViewPort, SceneViewSink} from "./sceneViewLink";
 import type {SceneViewFrameKind} from "./sceneViewMessages";
@@ -48,7 +50,8 @@ export class ProjectSceneView implements SceneViewSink {
     private link: SceneViewLink | undefined;
     private mismatchReported = false;
 
-    public constructor(public readonly view: SceneViewId, private readonly name: string, backend: RenderBackendKind, private readonly report: SceneViewReport, private readonly frameInfo: (info: EditorViewInfo) => void) {
+    public constructor(public readonly view: FramedViewId, private readonly name: string, backend: RenderBackendKind, private readonly report: SceneViewReport, private readonly frameInfo: (info: EditorFrameInfo) => void,
+        private readonly sizing: SceneViewSizing = OWN_SIZE) {
         this.frames = new ProjectWorldFrames(backend);
     }
 
@@ -63,11 +66,11 @@ export class ProjectSceneView implements SceneViewSink {
     }
 
     public surfaceSize(): ProjectWorldSurface {
-        return this.frames.surface;
+        return this.sizing.surfaceSize(this.frames);
     }
 
     public onResize(listener: () => void): () => void {
-        return this.frames.onResize(() => listener());
+        return this.sizing.onResize(this.frames, listener);
     }
 
     public starting(): void {

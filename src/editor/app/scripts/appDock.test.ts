@@ -55,7 +55,7 @@ function scenePanels(): ScenePanel[] {
 describe("the editor app dock layout", () => {
     test("Hierarchy, Scene and Game sit side by side over the bottom panels, with the Inspector on the right, like the DOM editor's default", () => {
         const layout = editorAppDockLayout();
-        expect(dockStacks(layout.root).map(stack => [...stack.panels])).toEqual([["hierarchy", "systems"], ["scene"], ["game"], [...BOTTOM_PANELS], ["inspector", "entitySystems"]]);
+        expect(dockStacks(layout.root).map(stack => [...stack.panels])).toEqual([["hierarchy", "systems"], ["scene", "ui"], ["game"], [...BOTTOM_PANELS], ["inspector", "entitySystems"]]);
         expect(dockStacks(layout.root).find(stack => stack.id === "stack-7")!.active).toBe("project");
     });
 

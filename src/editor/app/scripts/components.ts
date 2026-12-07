@@ -23,6 +23,14 @@ export class EditorAppSceneView extends Component {
     public view = DEFAULT_SCENE_VIEW;
 }
 
+export class EditorAppUiView extends Component {
+    public static readonly category = EDITOR_CATEGORY;
+}
+
+export class EditorAppUiViewScreen extends Component {
+    public static readonly category = EDITOR_CATEGORY;
+}
+
 export class EditorAppPlayState extends Component {
     public static readonly category = EDITOR_CATEGORY;
 }

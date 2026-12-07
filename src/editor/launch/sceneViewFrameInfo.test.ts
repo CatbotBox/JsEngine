@@ -15,7 +15,8 @@ import {MemoryPixelPresenter} from "../../backends/pixels/memoryPixelPresenter";
 import {PixelPresenterResource} from "../../backends/pixels/pixelPresenterResource";
 import {PixelRenderSystemGroup} from "../../backends/pixels/pixelRenderSystemGroup";
 import type {PixelSurfaceSize} from "../../hosts/web/worldWorkerProtocol";
-import type {EditorEntityBounds, EditorVec3, EditorViewInfo} from "../editorProtocol";
+import type {EditorEntityBounds, EditorFrameInfo, EditorVec3, EditorViewInfo} from "../editorProtocol";
+import {isUiViewInfo} from "../model/uiViewNodes";
 import {FIRST_SCENE_VIEW} from "../project/dockPanelIds";
 import type {SceneViewId} from "../project/dockPanelIds";
 import {ask, disposeEditorWorlds, editorWorld} from "../world/service/editorServiceTestHarness";
@@ -146,9 +147,9 @@ class PageEnd implements SceneViewScope {
 function hostOver(service: EditorWorldService): SceneViewHost {
     return {
         backend: "pixels",
-        open: (view, presenter) => service.showSceneView(view, presenter),
-        close: view => service.closeSceneView(view),
-        frameInfo: view => service.sceneFrameInfo(view),
+        open: (view, presenter) => service.showFramedView(view, presenter),
+        close: view => service.closeFramedView(view),
+        frameInfo: view => service.framedViewInfo(view),
     };
 }
 
@@ -157,7 +158,12 @@ function runFrame(harnessed: Harnessed, page: PageEnd): void {
     page.acknowledge(FIRST_SCENE_VIEW);
 }
 
-function reported(info: EditorViewInfo | undefined): Omit<Drawn, "simulatedX"> | undefined {
+function sceneInfoOf(info: EditorFrameInfo | undefined): EditorViewInfo | undefined {
+    return info === undefined || isUiViewInfo(info) ? undefined : info;
+}
+
+function reported(frameInfo: EditorFrameInfo | undefined): Omit<Drawn, "simulatedX"> | undefined {
+    const info = sceneInfoOf(frameInfo);
     if (info === undefined) return undefined;
     return {camera: info.camera.position, bounds: info.bounds.map(bounds => ({...bounds, rotation: [...IDENTITY_ROTATION]}))};
 }
@@ -198,7 +204,7 @@ describe("scene view frames carry their view info", () => {
         const lagsAnEdit = drawn.some(frame => frame.bounds[0].pivot[0] !== frame.simulatedX[0]);
         const blends = drawn.some(frame => frame.bounds[1].pivot[0] !== frame.simulatedX[1]);
         expect([lagsAnEdit, blends]).toEqual([true, true]);
-        expect(sent.some(message => message.info?.camera.position.join() === MOVED_CAMERA.join())).toBe(true);
+        expect(sent.some(message => sceneInfoOf(message.info)?.camera.position.join() === MOVED_CAMERA.join())).toBe(true);
     });
 
     test("a hidden scene view presents nothing, so it computes no view info", async () => {
@@ -218,6 +224,6 @@ describe("scene view frames carry their view info", () => {
         for (let frame = 0; frame < EDIT_FRAMES; frame++) runFrame(harnessed, page);
         expect(page.frames.length).toBe(EDIT_FRAMES);
         expect(computed).toBe(EDIT_FRAMES);
-        expect(page.frames.every(message => message.info?.bounds.length === 0)).toBe(true);
+        expect(page.frames.every(message => sceneInfoOf(message.info)?.bounds.length === 0)).toBe(true);
     });
 });

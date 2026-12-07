@@ -1,5 +1,5 @@
 import {describe, expect, test} from "../../engine/testing/harness";
-import type {EditorViewInfo} from "../editorProtocol";
+import type {EditorFrameInfo, EditorViewInfo} from "../editorProtocol";
 import type {SceneViewId} from "../project/dockPanelIds";
 import {ProjectSceneViews} from "./projectSceneViews";
 import type {SceneViewPort} from "./sceneViewLink";
@@ -56,8 +56,8 @@ function pixelFrame(): {readonly rgba: Uint8ClampedArray, readonly pixelsPerScre
     return {rgba: new Uint8ClampedArray(WIDTH_PX * HEIGHT_PX * RGBA_BYTES), pixelsPerScreenUnitX: SCREEN_UNIT_X, pixelsPerScreenUnitY: SCREEN_UNIT_Y};
 }
 
-function opened(backend: "cells" | "pixels" | "gpu"): {readonly views: ProjectSceneViews, readonly port: FakePort, readonly reports: string[], readonly infos: EditorViewInfo[]} {
-    const reports: string[] = [], infos: EditorViewInfo[] = [];
+function opened(backend: "cells" | "pixels" | "gpu"): {readonly views: ProjectSceneViews, readonly port: FakePort, readonly reports: string[], readonly infos: EditorFrameInfo[]} {
+    const reports: string[] = [], infos: EditorFrameInfo[] = [];
     const views = new ProjectSceneViews(backend, () => NAME, (level, text) => reports.push(`${level}: ${text}`));
     views.frameInfo.onFrameInfo(info => infos.push(info));
     const port = new FakePort();

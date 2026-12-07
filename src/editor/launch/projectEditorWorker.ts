@@ -106,9 +106,9 @@ async function startProjectWorld(
     sceneView.attach({
         backend,
         ...(installed?.canvasPresenter === undefined ? {} : {canvasPresenter: installed.canvasPresenter}),
-        open: (view, presenter) => service.showSceneView(view, presenter),
-        close: view => service.closeSceneView(view),
-        frameInfo: view => service.sceneFrameInfo(view),
+        open: (view, presenter) => service.showFramedView(view, presenter),
+        close: view => service.closeFramedView(view),
+        frameInfo: view => service.framedViewInfo(view),
     });
 }
 

@@ -8,6 +8,16 @@ export interface SceneViewSlot {
     readonly viewport: HTMLElement;
 }
 
+export interface UiViewSlot {
+    readonly viewport: HTMLElement;
+}
+
+export interface UiViewSlotWatcher {
+    opened(slot: UiViewSlot, shown: boolean): void;
+
+    shown(shown: boolean): void;
+}
+
 export interface ClientViewSlot {
     readonly client: number;
     readonly viewport: HTMLElement;
@@ -44,6 +54,8 @@ export interface EditorShell {
     watchSceneViews(watcher: SceneViewSlotWatcher): () => void;
 
     watchGameView(watcher: GameViewWatcher): () => void;
+
+    watchUiView(watcher: UiViewSlotWatcher): () => void;
 
     openClientViews(count: number): readonly ClientViewSlot[];
 
