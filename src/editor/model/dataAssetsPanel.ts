@@ -32,7 +32,10 @@ export class DataAssetsPanel {
     private readonly defaultsByType = new Map<string, Promise<SceneJsonObject>>();
     private readonly changeListeners = new Set<(change: DataAssetsChange) => void>();
     private readonly dirtyListeners = new Set<() => void>();
+    private readonly backgroundWork = new Set<Promise<void>>();
+    private readonly latestLoads = new Map<string, number>();
     private readonly unsubscribes: (() => void)[];
+    private loadsStarted = 0;
     private listed: readonly DataAssetListing[] = [];
     private selected: string | undefined;
     private unsubscribeFiles = NO_SUBSCRIPTION;
@@ -47,7 +50,7 @@ export class DataAssetsPanel {
         this.unsubscribes = [
             workspace.on("openDataAsset", () => {
                 const path = workspace.openedDataAsset;
-                if (path !== undefined) void this.open(path);
+                if (path !== undefined) this.inBackground(this.open(path));
             }),
             workspace.on("schemas", () => this.schemasChanged()),
         ];
@@ -100,7 +103,11 @@ export class DataAssetsPanel {
 
     public setVisible(visible: boolean): void {
         this.visible = visible;
-        if (visible && this.stale) void this.scan();
+        if (visible && this.stale) this.inBackground(this.scan());
+    }
+
+    public async whenSettled(): Promise<void> {
+        while (this.backgroundWork.size > 0) await Promise.all([...this.backgroundWork]);
     }
 
     public async open(path: string): Promise<void> {
@@ -205,16 +212,29 @@ export class DataAssetsPanel {
         for (const listener of [...this.dirtyListeners]) listener();
     }
 
+    private inBackground(work: Promise<void>): void {
+        this.backgroundWork.add(work);
+        const finished = (): void => {
+            this.backgroundWork.delete(work);
+        };
+        work.then(finished, finished);
+    }
+
     private async reloadDraft(path: string): Promise<void> {
-        this.drafts.delete(path);
         this.changedOnDisk.delete(path);
         if (this.selected === path) await this.loadDraft(path);
+        else this.forgetDraft(path);
         this.changed();
+    }
+
+    private forgetDraft(path: string): void {
+        this.latestLoads.set(path, ++this.loadsStarted);
+        this.drafts.delete(path);
     }
 
     private markListingStale(): void {
         this.stale = true;
-        if (this.visible) void this.scan();
+        if (this.visible) this.inBackground(this.scan());
     }
 
     private filesChanged(paths: readonly string[]): void {
@@ -223,8 +243,8 @@ export class DataAssetsPanel {
             const draft = this.drafts.get(path);
             if (draft === undefined && !this.problems.has(path)) continue;
             this.problems.delete(path);
-            if (draft !== undefined && isDraftDirty(draft)) void this.noteChangedOnDisk(path, draft);
-            else void this.reloadDraft(path);
+            if (draft !== undefined && isDraftDirty(draft)) this.inBackground(this.noteChangedOnDisk(path, draft));
+            else this.inBackground(this.reloadDraft(path));
         }
     }
 
@@ -244,10 +264,10 @@ export class DataAssetsPanel {
         this.schemasStale = false;
         this.defaultsByType.clear();
         for (const [path, draft] of [...this.drafts]) {
-            if (!isDraftDirty(draft)) this.drafts.delete(path);
+            if (!isDraftDirty(draft)) this.forgetDraft(path);
         }
         const selected = this.selected;
-        if (selected !== undefined && !this.drafts.has(selected)) void this.loadDraft(selected).then(() => this.changed());
+        if (selected !== undefined && !this.drafts.has(selected)) this.inBackground(this.loadDraft(selected).then(() => this.changed()));
         this.changed();
     }
 
@@ -261,15 +281,25 @@ export class DataAssetsPanel {
     }
 
     private async loadDraft(path: string): Promise<void> {
+        const load = ++this.loadsStarted;
+        this.latestLoads.set(path, load);
+        const replaced = this.drafts.get(path);
         try {
             const {text, version} = await readVersionedText(this.workspace.session.files, path);
-            this.workspace.fileVersions.remember(path, version);
             const type = dataAssetTypeOf(text);
             const description = type === undefined ? undefined : this.workspace.resourceSchemas.get(type);
             const defaults = description === undefined ? NO_DEFAULTS : await this.defaultsOf(description.typeName);
+            if (this.latestLoads.get(path) !== load) return;
+            const current = this.drafts.get(path);
+            if (current !== replaced && current !== undefined && isDraftDirty(current)) {
+                this.changedOnDisk.add(path);
+                return;
+            }
+            this.workspace.fileVersions.remember(path, version);
             this.drafts.set(path, openDataAssetDraft(path, text, description, defaults));
             this.problems.delete(path);
         } catch (error) {
+            if (this.latestLoads.get(path) !== load) return;
             this.drafts.delete(path);
             this.problems.set(path, errorText(error));
         }
@@ -299,7 +329,7 @@ export class DataAssetsPanel {
             this.scanning = false;
             if (this.scanAgain) {
                 this.scanAgain = false;
-                void this.scan();
+                this.inBackground(this.scan());
             }
         }
     }
