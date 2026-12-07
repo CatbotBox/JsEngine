@@ -36,7 +36,7 @@ import {backendTypeNames} from "./reachability";
 import {otherBackendTypesEntryText, projectReachabilityOf} from "./schemas";
 
 export const MAINS_GENERATOR_NAME = "mains";
-export const MAINS_GENERATOR_VERSION = 8;
+export const MAINS_GENERATOR_VERSION = 9;
 export const MAINS_GENERATED_HEADER = generatedFileHeader(MAINS_GENERATOR_NAME, MAINS_GENERATOR_VERSION);
 
 interface EditorPresenterMain {
@@ -127,9 +127,16 @@ interface HostFeatureInstall {
 }
 
 const PAGE_FEATURE: HostFeatureModule = entry => entry.page;
-const WORKER_FEATURE: HostFeatureModule = entry => entry.worker;
-const EDITOR_WORKER_FEATURE: HostFeatureModule = entry => entry.inEditor === HostFeatureInEditor.Skipped ? undefined : entry.worker;
 const TERMINAL_FEATURE: HostFeatureModule = entry => entry.terminal;
+
+function workerFeatureFor(kind: RenderBackendKind): HostFeatureModule {
+    return entry => entry.workerBackends === undefined || entry.workerBackends.includes(kind) ? entry.worker : undefined;
+}
+
+function editorWorkerFeatureFor(kind: RenderBackendKind): HostFeatureModule {
+    const workerFeature = workerFeatureFor(kind);
+    return entry => entry.inEditor === HostFeatureInEditor.Skipped ? undefined : workerFeature(entry);
+}
 
 class MainsWriter {
     private readonly slug: string;
@@ -188,6 +195,7 @@ class MainsWriter {
 
     private installCall(install: HostFeatureInstall, hostArguments: string): string {
         if (install.call === HostFeatureCall.AwaitedWithGameName) return `await ${install.module.name}(${WORLD_ARGUMENT}, ${JSON.stringify(this.gameName)});`;
+        if (install.call === HostFeatureCall.WithWorld) return `${install.module.name}(${WORLD_ARGUMENT});`;
         if (install.call === HostFeatureCall.WithServerStart) {
             const options = `{defaultPort: ${serverPortOf(this.serverSettings!)}, lanAddresses: ${LAN_ADDRESSES_FUNCTION}}`;
             return `${install.module.name}(${WORLD_ARGUMENT}, ${options}, ${SERVER_WORLD_ARGUMENT} => ${this.serverStartCall(SERVER_WORLD_ARGUMENT)});`;
@@ -309,12 +317,13 @@ class MainsWriter {
 
     private webWorkerMain(kind: RenderBackendKind): GeneratedSource {
         const backend = BACKEND_MAINS[kind];
+        const workerFeature = workerFeatureFor(kind);
         return this.source(webWorkerMainFile(kind), [
             {names: ["App"], module: this.sources.entryPointModule(ENGINE_CORE_ENTRY_POINT)},
             this.exported(backend.installer),
             ...backend.setupImports.map(module => this.exported(module)),
             {names: ["runProjectInWorker", "runWorldWorker"], module: this.sources.entryPointModule(WEB_WORKER_ENTRY_POINT)},
-            ...this.hostFeatureImports(WORKER_FEATURE),
+            ...this.hostFeatureImports(workerFeature),
             this.startProjectImport(),
             ...this.backendHostImports(kind),
         ], [
@@ -324,7 +333,7 @@ class MainsWriter {
             ...backend.presenterSetup.map(line => GENERATED_INDENT + line),
             `${GENERATED_INDENT}const world = new App({platform: page.platform}).createDebugWorld();`,
             `${GENERATED_INDENT}${backend.installer.name}(world, ${backend.installArguments}, ${generatedBackendPassesExport(kind)});`,
-            ...this.hostFeatureInstallLines(WORKER_FEATURE, WORLD_AND_PAGE_ARGUMENTS),
+            ...this.hostFeatureInstallLines(workerFeature, WORLD_AND_PAGE_ARGUMENTS),
             `${GENERATED_INDENT}await runProjectInWorker(world, page, files, {directory: ${PROJECT_DIRECTORY_CONSTANT}, ${START_PROJECT_EXPORT}, ${this.backendHostOptions(kind)}});`,
             "});",
         ]);
@@ -335,13 +344,14 @@ class MainsWriter {
         const canvasPresenter = backend.editorCanvasPresenter;
         const editorPresenter = backend.editorPresenter;
         const installerParameters = editorPresenter === undefined ? WORLD_AND_PAGE_ARGUMENTS : EDITOR_INSTALLER_PARAMETERS_WITH_GAME_VIEW;
+        const editorWorkerFeature = editorWorkerFeatureFor(kind);
         return this.source(editorWorkerMainFile(kind), [
             ...(canvasPresenter === undefined ? [] : [this.exported(canvasPresenter)]),
             this.exported(backend.installer),
             this.exported(backend.editorPasses),
             ...(editorPresenter?.imports ?? backend.setupImports).map(module => this.exported(module)),
             {names: ["runProjectEditorWorker"], module: this.sources.entryPointModule(EDITOR_LAUNCH_ENTRY_POINT)},
-            ...this.hostFeatureImports(EDITOR_WORKER_FEATURE),
+            ...this.hostFeatureImports(editorWorkerFeature),
             this.startProjectImport(),
             {names: [GENERATED_PROJECT_SYSTEMS_EXPORT, GENERATED_SYSTEMS_EXPORT], module: this.sources.projectModule(GENERATED_SYSTEMS_FILE)},
             this.backendSystemsImport(kind),
@@ -349,7 +359,7 @@ class MainsWriter {
             `runProjectEditorWorker(${START_PROJECT_EXPORT}, {shared: ${GENERATED_SYSTEMS_EXPORT}, backend: ${generatedBackendSystemsExport(kind)}, project: ${GENERATED_PROJECT_SYSTEMS_EXPORT}}, async (${installerParameters}) => {`,
             ...(editorPresenter?.setup ?? backend.presenterSetup).map(line => GENERATED_INDENT + line),
             `${GENERATED_INDENT}${backend.installer.name}(world, ${backend.installArguments}, ${backend.editorPasses.name});`,
-            ...this.hostFeatureInstallLines(EDITOR_WORKER_FEATURE, WORLD_AND_PAGE_ARGUMENTS),
+            ...this.hostFeatureInstallLines(editorWorkerFeature, WORLD_AND_PAGE_ARGUMENTS),
             ...(canvasPresenter === undefined ? [] : [`${GENERATED_INDENT}return {canvasPresenter: ${canvasPresenter.name}(${GPU_DEVICE_VARIABLE})};`]),
             "});",
         ]);
@@ -357,7 +367,7 @@ class MainsWriter {
 }
 
 export function mainsOf(sources: ProjectSources, table: readonly HostFeatureMain[]): GeneratorOutput {
-    const hostFeatures = table.length === 0 ? table : reachableHostFeatureMains(table, projectReachabilityOf(sources));
+    const hostFeatures = table.length === 0 ? table : reachableHostFeatureMains(table, projectReachabilityOf(sources), sources.manifest);
     return {sources: new MainsWriter(sources, hostFeatures).all(), warnings: []};
 }
 
