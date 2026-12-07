@@ -1,7 +1,7 @@
 import type {Entity} from "../engine/core";
 import type {ComponentPersistence, NumberFieldOptions, PlainFieldKind, SceneJsonObject, SceneJsonValue, SceneLoadReport, SceneSaveReport} from "../engine/scene";
 import {GAME_VIEW_ID} from "./project/dockPanelIds";
-import type {EditorViewportId, SceneViewId} from "./project/dockPanelIds";
+import type {EditorViewportId, SceneViewId, UiViewId} from "./project/dockPanelIds";
 
 export const EDITOR_MESSAGE_TYPE = "jsengine-editor";
 
@@ -226,6 +226,17 @@ export interface GetViewInfoRequest {
     readonly entities?: readonly Entity[];
 }
 
+export interface PickUiNodesRequest {
+    readonly op: "pickUiNodes";
+    readonly x: number;
+    readonly y: number;
+}
+
+export interface GetUiViewInfoRequest {
+    readonly op: "getUiViewInfo";
+    readonly entities?: readonly Entity[];
+}
+
 export interface SetSelectionRequest {
     readonly op: "setSelection";
     readonly entities: readonly Entity[];
@@ -374,6 +385,8 @@ export type EditorRequest =
     | PickEntitiesRequest
     | SetEditorCameraRequest
     | GetViewInfoRequest
+    | PickUiNodesRequest
+    | GetUiViewInfoRequest
     | SetSelectionRequest
     | SaveSceneRequest
     | LoadSceneRequest
@@ -721,6 +734,64 @@ export interface EditorViewInfo {
     readonly presentedFrames?: number;
 }
 
+export type EditorUiPlacement = "free" | "flow" | "fixed";
+
+export type EditorUiSizeMode = "fixed" | "fit" | "fill";
+
+export type EditorUiDirection = "row" | "column";
+
+export interface EditorUiBox {
+    readonly x: number;
+    readonly y: number;
+    readonly width: number;
+    readonly height: number;
+}
+
+export interface EditorUiLayout {
+    readonly direction: EditorUiDirection;
+    readonly paddingLeft: number;
+    readonly paddingTop: number;
+    readonly paddingRight: number;
+    readonly paddingBottom: number;
+    readonly gap: number;
+}
+
+export interface EditorUiSize {
+    readonly widthMode: EditorUiSizeMode;
+    readonly width: number;
+    readonly heightMode: EditorUiSizeMode;
+    readonly height: number;
+}
+
+export interface EditorUiOffset {
+    readonly x: number;
+    readonly y: number;
+    readonly anchorX: number;
+    readonly anchorY: number;
+}
+
+export interface EditorUiNode {
+    readonly entity: Entity;
+    readonly parent: Entity | null;
+    readonly rect: EditorUiBox;
+    readonly visible: EditorUiBox;
+    readonly rootScale: number;
+    readonly placement: EditorUiPlacement;
+    readonly layout?: EditorUiLayout;
+    readonly size?: EditorUiSize;
+    readonly offset?: EditorUiOffset;
+}
+
+export interface EditorUiViewInfo {
+    readonly view: UiViewId;
+    readonly screenWidth: number;
+    readonly screenHeight: number;
+    readonly nodes: readonly EditorUiNode[];
+    readonly presentedFrames?: number;
+}
+
+export type EditorFrameInfo = EditorViewInfo | EditorUiViewInfo;
+
 export interface SetSelectionResult {
     readonly entities: readonly Entity[];
 }
@@ -827,6 +898,8 @@ export interface EditorResultByOp {
     readonly pickEntities: PickEntitiesResult;
     readonly setEditorCamera: EditorViewInfo;
     readonly getViewInfo: EditorViewInfo;
+    readonly pickUiNodes: PickEntitiesResult;
+    readonly getUiViewInfo: EditorUiViewInfo;
     readonly setSelection: SetSelectionResult;
     readonly saveScene: SaveSceneResult;
     readonly loadScene: LoadSceneResult;

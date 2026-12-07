@@ -1,5 +1,5 @@
-import type {EditorViewInfo} from "../editorProtocol";
-import type {SceneViewId} from "../project/dockPanelIds";
+import type {EditorFrameInfo} from "../editorProtocol";
+import type {FramedViewId} from "../project/dockPanelIds";
 import type {ProjectWorldSurface} from "./projectWorldFrames";
 import {SCENE_VIEW_MESSAGE_TYPE, sceneViewWorkerFieldsOf} from "./sceneViewMessages";
 import type {SceneViewFrameKind, SceneViewPageMessage} from "./sceneViewMessages";
@@ -32,9 +32,9 @@ export interface SceneViewLink {
 }
 
 export interface SceneViewLinkOptions {
-    readonly view: SceneViewId;
+    readonly view: FramedViewId;
     readonly shown: boolean;
-    readonly frameInfo?: (info: EditorViewInfo) => void;
+    readonly frameInfo?: (info: EditorFrameInfo) => void;
     readonly accepts?: (message: unknown) => boolean;
 }
 

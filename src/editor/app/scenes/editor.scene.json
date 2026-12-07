@@ -655,6 +655,35 @@
       }
     },
     {
+      "id": 126,
+      "name": "uiPanel",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 4
+        },
+        "UiLayout": {
+          "direction": "column"
+        },
+        "UiSize": {
+          "widthMode": "fill",
+          "width": 1,
+          "heightMode": "fill",
+          "height": 1
+        },
+        "EditorAppPanel": {
+          "panel": "ui",
+          "title": "UI",
+          "minimumWidth": 20,
+          "minimumHeight": 6
+        },
+        "UiBox": {},
+        "EditorAppLookRole": {
+          "role": "panel"
+        }
+      }
+    },
+    {
       "id": 8,
       "name": "projectPanel",
       "enabled": true,
@@ -2911,6 +2940,55 @@
           "verticalScrollEnabled": true
         },
         "EditorAppSystemInspector": {}
+      }
+    },
+    {
+      "id": 127,
+      "name": "uiView",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 126
+        },
+        "UiLayout": {
+          "direction": "column",
+          "clip": true
+        },
+        "UiSize": {
+          "widthMode": "fill",
+          "width": 1,
+          "heightMode": "fill",
+          "height": 1
+        },
+        "UiLines": {},
+        "UiInteractable": {
+          "click": false,
+          "wheel": true
+        },
+        "UiFocusable": {},
+        "EditorAppUiView": {}
+      }
+    },
+    {
+      "id": 128,
+      "name": "uiViewScreen",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 127
+        },
+        "UiOffset": {},
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 1,
+          "heightMode": "fixed",
+          "height": 1
+        },
+        "UiWorldView": {},
+        "UiHitTest": {
+          "mode": "never"
+        },
+        "EditorAppUiViewScreen": {}
       }
     }
   ],

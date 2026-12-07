@@ -1,28 +1,31 @@
 import type {RenderBackendKind} from "../../engine/rendering/renderBackend";
-import type {SceneViewId} from "../project/dockPanelIds";
+import type {FramedViewId} from "../project/dockPanelIds";
+import {UI_VIEW_ID} from "../project/dockPanelIds";
 import {ProjectSceneView} from "./projectSceneView";
+import {GameSizedView} from "./projectUiView";
 import type {SceneViewReport} from "./projectSceneView";
-import type {ProjectWorldFrames} from "./projectWorldFrames";
+import type {ProjectWorldFrames, ProjectWorldSurface} from "./projectWorldFrames";
 import {SceneFrameListeners} from "./sceneFrameListeners";
 import type {SceneViewPort} from "./sceneViewLink";
 
 export class ProjectSceneViews {
     public readonly frameInfo = new SceneFrameListeners();
-    private readonly views = new Map<SceneViewId, ProjectSceneView>();
+    private readonly views = new Map<FramedViewId, ProjectSceneView>();
     private port: SceneViewPort | undefined;
+    private uiSizing: GameSizedView | undefined;
 
     public constructor(private readonly backend: RenderBackendKind, private readonly name: () => string, private readonly report: SceneViewReport) {
     }
 
-    public get openViews(): SceneViewId[] {
+    public get openViews(): FramedViewId[] {
         return [...this.views.keys()];
     }
 
-    public framesOf(view: SceneViewId): ProjectWorldFrames | undefined {
+    public framesOf(view: FramedViewId): ProjectWorldFrames | undefined {
         return this.views.get(view)?.frames;
     }
 
-    public open(view: SceneViewId): ProjectWorldFrames {
+    public open(view: FramedViewId): ProjectWorldFrames {
         const existing = this.views.get(view);
         if (existing !== undefined) return existing.frames;
         const opened = this.created(view);
@@ -31,7 +34,23 @@ export class ProjectSceneViews {
         return opened.frames;
     }
 
-    public close(view: SceneViewId): void {
+    public openUi(game: ProjectWorldFrames): ProjectWorldFrames {
+        const existing = this.views.get(UI_VIEW_ID);
+        if (existing !== undefined) return existing.frames;
+        const sizing = new GameSizedView(game, this.backend);
+        const opened = new ProjectSceneView(UI_VIEW_ID, this.name(), this.backend, this.report, info => this.frameInfo.deliver(info), sizing);
+        this.uiSizing = sizing;
+        this.views.set(UI_VIEW_ID, opened);
+        opened.attach(this.port);
+        return opened.frames;
+    }
+
+    public get uiGameSurface(): ProjectWorldSurface | undefined {
+        return this.uiSizing?.gameSurface;
+    }
+
+    public close(view: FramedViewId): void {
+        if (view === UI_VIEW_ID) this.uiSizing = undefined;
         const closed = this.views.get(view);
         if (closed === undefined) return;
         this.views.delete(view);
@@ -47,9 +66,10 @@ export class ProjectSceneViews {
         this.port = undefined;
         for (const view of this.views.values()) view.dispose();
         this.views.clear();
+        this.uiSizing = undefined;
     }
 
-    private created(view: SceneViewId): ProjectSceneView {
+    private created(view: FramedViewId): ProjectSceneView {
         return new ProjectSceneView(view, this.name(), this.backend, this.report, info => this.frameInfo.deliver(info));
     }
 }

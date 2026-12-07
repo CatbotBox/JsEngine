@@ -14,7 +14,7 @@ export function editorAppDockLayout(): DockLayout<DockPanelId> {
     const viewShare = (WHOLE - HIERARCHY_SHARE) / SPLIT_VIEWS;
     const views = dockSplit<DockPanelId>("split-3", "row", [
         dockStack("stack-4", ["hierarchy", "systems"]),
-        dockStack("stack-5", ["scene"]),
+        dockStack<DockPanelId>("stack-5", ["scene", "ui"]),
         dockStack("stack-6", ["game"]),
     ], [HIERARCHY_SHARE, viewShare, viewShare]);
     const left = dockSplit("split-2", "column", [views, dockStack("stack-7", BOTTOM_PANELS, DEFAULT_BOTTOM_PANEL)], [WHOLE - BOTTOM_SHARE, BOTTOM_SHARE]);

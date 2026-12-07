@@ -2,7 +2,7 @@ import {System} from "../../../engine/core";
 import type {RenderPassKind} from "../../../engine/rendering/renderPasses";
 import {Camera} from "../../../engine/rendering/camera";
 import {LocalToWorld} from "../../../engine/translation";
-import {RenderCameraOverride, renderCameraComponents} from "../../../engine/rendering/renderCameraOverride";
+import {RenderCameraOverride, renderCameraComponents, renderTargetDrawsWorld} from "../../../engine/rendering/renderCameraOverride";
 import {RenderMesh} from "../../../engine/rendering/3d/renderMesh";
 import {WorldSpaceRenderBounds} from "../../../engine/rendering/worldSpaceRenderBounds";
 import {FieldOfView} from "../../../engine/rendering/3d/fieldOfView";
@@ -62,6 +62,7 @@ export class MeshPixelPassSystem extends System {
     }
 
     private draw(): void {
+        if (!renderTargetDrawsWorld(this.world)) return;
         const settings = this.world.resources.get(MeshPixelPassSettings);
         const meshSettings = this.world.resources.tryGet(MeshRenderSettings) ?? this._defaultMeshSettings;
         const cameraEntity = renderCameraComponents(this.world, this._cameraQuery, CAMERA_SPEC);

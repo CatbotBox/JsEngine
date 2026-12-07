@@ -4,35 +4,35 @@ import {isPixelFrame} from "../../backends/pixels/pixelFrame";
 import type {PixelFrame} from "../../backends/pixels/pixelFrame";
 import {isBitmapFrame} from "../../hosts/web/bitmapFrame";
 import type {BitmapFrame} from "../../hosts/web/bitmapFrame";
-import type {EditorViewInfo} from "../editorProtocol";
+import type {EditorFrameInfo} from "../editorProtocol";
 import {sceneViewWorkerFieldsOf} from "../model/sceneViewMessages";
 import type {SCENE_VIEW_MESSAGE_TYPE} from "../model/sceneViewMessages";
-import type {SceneViewId} from "../project/dockPanelIds";
+import type {FramedViewId} from "../project/dockPanelIds";
 
 export {isSceneViewPageMessage, SCENE_VIEW_MESSAGE_TYPE} from "../model/sceneViewMessages";
 export type {SceneViewCloseMessage, SceneViewOpenMessage, SceneViewPageMessage, SceneViewPresentedMessage, SceneViewResizeMessage} from "../model/sceneViewMessages";
 
 interface SceneViewMessage {
     readonly type: typeof SCENE_VIEW_MESSAGE_TYPE;
-    readonly view: SceneViewId;
+    readonly view: FramedViewId;
 }
 
 export interface SceneViewCellFrameMessage extends SceneViewMessage {
     readonly kind: "frame";
     readonly frame: CellFrame;
-    readonly info?: EditorViewInfo;
+    readonly info?: EditorFrameInfo;
 }
 
 export interface SceneViewPixelFrameMessage extends SceneViewMessage {
     readonly kind: "pixelFrame";
     readonly frame: PixelFrame;
-    readonly info?: EditorViewInfo;
+    readonly info?: EditorFrameInfo;
 }
 
 export interface SceneViewBitmapFrameMessage extends SceneViewMessage {
     readonly kind: "bitmapFrame";
     readonly frame: BitmapFrame;
-    readonly info?: EditorViewInfo;
+    readonly info?: EditorFrameInfo;
 }
 
 export interface SceneViewErrorMessage extends SceneViewMessage {

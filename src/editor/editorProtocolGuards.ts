@@ -203,6 +203,10 @@ export function isEditorRequest(value: unknown): value is EditorRequest {
                 && isAbsentOr(value.fieldOfViewDegrees, isFieldOfViewDegrees);
         case "getViewInfo":
             return isEditorView(value.view) && isAbsentOr(value.entities, isEntityList);
+        case "pickUiNodes":
+            return isFiniteNumber(value.x) && isFiniteNumber(value.y);
+        case "getUiViewInfo":
+            return isAbsentOr(value.entities, isEntityList);
         case "saveScene":
             return isAbsentOr(value.scene, isSceneRef);
         case "loadScene":

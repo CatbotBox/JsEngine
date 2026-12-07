@@ -38,8 +38,8 @@ function shape(node: DockNode | undefined): string {
 
 describe("the editor's panels in the dock", () => {
     test("every panel kind that is not open counts as closed", () => {
-        expect(closedDockPanels(sample())).toEqual(["systems", "entitySystems", "settings", "assets", "network"]);
-        expect(closedDockPanels(closePanel(sample(), "history", EDITOR_DOCK_RULES))).toEqual(["systems", "entitySystems", "history", "settings", "assets", "network"]);
+        expect(closedDockPanels(sample())).toEqual(["systems", "entitySystems", "ui", "settings", "assets", "network"]);
+        expect(closedDockPanels(closePanel(sample(), "history", EDITOR_DOCK_RULES))).toEqual(["systems", "entitySystems", "ui", "history", "settings", "assets", "network"]);
     });
 
     test("an extra Scene view docks like any panel, and closing it forgets it while the first Scene view is remembered", () => {
@@ -61,11 +61,11 @@ describe("the editor's panels in the dock", () => {
     });
 
     test("Add Tab offers every closed panel, and for Scene the first view when it is closed or else the next free instance", () => {
-        expect(addableDockPanels(sample())).toEqual(["systems", "entitySystems", "scene:2", "settings", "assets", "network"]);
+        expect(addableDockPanels(sample())).toEqual(["systems", "entitySystems", "scene:2", "ui", "settings", "assets", "network"]);
         const withSecond = movePanel(sample(), "scene:2", {stack: "stack-5", index: 1});
-        expect(addableDockPanels(withSecond)).toEqual(["systems", "entitySystems", "scene:3", "settings", "assets", "network"]);
-        expect(addableDockPanels(closePanel(withSecond, "scene", EDITOR_DOCK_RULES))).toEqual(["systems", "entitySystems", "scene", "settings", "assets", "network"]);
-        expect(addableDockPanels(closePanel(closePanel(withSecond, "scene:2", EDITOR_DOCK_RULES), "scene", EDITOR_DOCK_RULES))).toEqual(["systems", "entitySystems", "scene", "settings", "assets", "network"]);
+        expect(addableDockPanels(withSecond)).toEqual(["systems", "entitySystems", "scene:3", "ui", "settings", "assets", "network"]);
+        expect(addableDockPanels(closePanel(withSecond, "scene", EDITOR_DOCK_RULES))).toEqual(["systems", "entitySystems", "scene", "ui", "settings", "assets", "network"]);
+        expect(addableDockPanels(closePanel(closePanel(withSecond, "scene:2", EDITOR_DOCK_RULES), "scene", EDITOR_DOCK_RULES))).toEqual(["systems", "entitySystems", "scene", "ui", "settings", "assets", "network"]);
     });
 
     test("registered extra instances that left the layout are released; first instances never are", () => {
@@ -98,7 +98,7 @@ describe("the editor's panels in the dock", () => {
         });
         const parsed = parseEditorDockLayout(text);
         expect(shape(parsed?.root)).toBe("row([*scene] [*game])");
-        expect(parsed === undefined ? [] : closedDockPanels(parsed)).toEqual(["hierarchy", "systems", "inspector", "entitySystems", "project", "console", "history", "settings", "assets", "network"]);
+        expect(parsed === undefined ? [] : closedDockPanels(parsed)).toEqual(["hierarchy", "systems", "inspector", "entitySystems", "ui", "project", "console", "history", "settings", "assets", "network"]);
     });
 
     test("client views dock beside the Game view, are never offered, remembered or kept once closed, and survive a stored layout", () => {
@@ -108,7 +108,7 @@ describe("the editor's panels in the dock", () => {
         expect(dockPanelHomesOf(first)[0]).toEqual({nextTo: "game", edge: "right"});
         expect(dockPanelHomesOf(second)[0]).toEqual({nextTo: first, edge: "bottom"});
         const withClients = movePanel(movePanel(sample(), first, {stack: "stack-6", edge: "right"}), second, {stack: "stack-6", index: 1});
-        expect(addableDockPanels(withClients)).toEqual(["systems", "entitySystems", "scene:2", "settings", "assets", "network"]);
+        expect(addableDockPanels(withClients)).toEqual(["systems", "entitySystems", "scene:2", "ui", "settings", "assets", "network"]);
         expect(parseEditorDockLayout(dockLayoutText(withClients))).toEqual(withClients);
         const closed = closePanel(closePanel(withClients, first, EDITOR_DOCK_RULES), second, EDITOR_DOCK_RULES);
         expect(closed.closed).toEqual([]);

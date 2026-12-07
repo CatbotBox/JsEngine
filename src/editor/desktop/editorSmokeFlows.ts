@@ -5,6 +5,7 @@ import {commandPaletteFlow, menusFlow, undoHistoryFlow} from "./menuSmokeFlows";
 import {dockingFlow, floatingWindowFlow} from "./dockSmokeFlows";
 import {floatingViewportsFlow} from "./viewportSmokeFlows";
 import {multipleSceneViewsFlow, sceneOverlayFramesFlow} from "./sceneViewSmokeFlows";
+import {uiViewFlow} from "./uiViewSmokeFlows";
 import {entityTemplatesFlow, localGlobalFlow, pivotCenterFlow, sceneTabsFlow, snapFlow, spritePatternFlow} from "./sceneEditingSmokeFlows";
 import {curveEditorFlow, entitySystemsFlow, tweenPreviewFlow} from "./inspectorSmokeFlows";
 import {consoleFlow, dataAssetsFlow} from "./panelSmokeFlows";
@@ -24,6 +25,7 @@ export function editorSmokeFlows(): SmokeFlow[] {
         floatingViewportsFlow,
         multipleSceneViewsFlow,
         sceneOverlayFramesFlow,
+        uiViewFlow,
         pivotCenterFlow,
         snapFlow,
         entityTemplatesFlow,

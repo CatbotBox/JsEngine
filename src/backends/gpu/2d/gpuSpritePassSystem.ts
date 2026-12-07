@@ -4,7 +4,7 @@ import type {RenderPassKind} from "../../../engine/rendering/renderPasses";
 import {Camera} from "../../../engine/rendering/camera";
 import {LocalToWorld} from "../../../engine/translation";
 import {ScreenSize} from "../../../engine/rendering/screenSize";
-import {RenderCameraOverride, renderCameraComponents} from "../../../engine/rendering/renderCameraOverride";
+import {RenderCameraOverride, renderCameraComponents, renderTargetDrawsWorld} from "../../../engine/rendering/renderCameraOverride";
 import {Sprite} from "../../../engine/rendering/2d/sprite";
 import {SpriteBoundsSystem} from "../../../engine/rendering/2d/spriteBoundsSystem";
 import {WorldSpaceRenderBounds} from "../../../engine/rendering/worldSpaceRenderBounds";
@@ -177,6 +177,7 @@ export class GpuSpritePassSystem extends System {
         this._spritesDrawn = NOTHING_DRAWN;
         this._drawCalls = NOTHING_DRAWN;
         this._statsWalk = this.groupWalkCount();
+        if (!renderTargetDrawsWorld(this.world)) return;
         const framebuffer = this.world.resources.tryGet(PixelFramebuffer);
         if (framebuffer === undefined || framebuffer.widthPx === EMPTY_SIDE || framebuffer.heightPx === EMPTY_SIDE) return;
 

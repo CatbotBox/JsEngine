@@ -24,12 +24,17 @@ import {CellAspectRatio} from "./cellAspectRatio";
 import {MeshCellPassSettings} from "./3d/meshCellPassSettings";
 import {UiCellPassSystem} from "./uiCellPassSystem";
 import {UiText} from "../../engine/ui/node/uiText";
+import {TextSprite} from "../../engine/rendering/textSprite";
+import {LocalPosition} from "../../engine/translation/localPosition";
+import {TextSpriteCellPassSystem} from "./2d/textSpriteCellPassSystem";
 
 const DEFAULT_COLUMNS = 80;
 const DEFAULT_ROWS = 24;
 const DISABLED = false;
 const SCENE_UI_ENABLED = false;
 const HUD_TEXT = "SCORE 7";
+const WORLD_TEXT = "SIGNPOST";
+const UI_ONLY_WORLD_ENABLED = false;
 
 class RecordingPresenter implements CellPresenter {
     public readonly frames: {frame: CellFrame, repaint: CellRepaint}[] = [];
@@ -102,6 +107,10 @@ function worldPresentingOn(presenter: CellPresenter): World {
     const world = new World({platform: new MemoryPlatform()});
     world.resources.insert(new CellPresenterResource(presenter));
     return world;
+}
+
+function allFrameText(frame: CellFrame): string {
+    return Array.from({length: frame.height}, (_, row) => frameText(frame, row)).join("\n");
 }
 
 function frameText(frame: CellFrame, row: number): string {
@@ -419,6 +428,32 @@ describe("CellRenderSystemGroup render targets", () => {
             world.resources.insert(new CellRenderTargets([{camera: sceneCamera, presenter: scene}, {camera: undefined, presenter: host}]));
             root.update();
             expect(frameText(scene.frames[1].frame, 0)).toBe(HUD_TEXT);
+        } finally {
+            group.enabled = false;
+        }
+    });
+});
+
+describe("a UI-only render target", () => {
+    test("draws the one laid-out UI and none of the world, while the other targets still draw both", () => {
+        const host = new RecordingPresenter({columns: 40, rows: 10});
+        const uiView = new RecordingPresenter({columns: 40, rows: 10});
+        const world = worldPresentingOn(host);
+        const em = world.entityManager;
+        const root = world.getOrCreateSystem(RootSystemGroup);
+        const group = world.getOrCreateSystem(CellRenderSystemGroup);
+        world.getOrCreateSystem(UiCellPassSystem);
+        world.getOrCreateSystem(TextSpriteCellPassSystem);
+        em.createEntity("game camera", [new Camera(), new LocalPosition(0, 0, 0), new LocalToWorld()]);
+        const uiCamera = em.createEntity("ui camera", [new Camera(), new LocalToWorld()]);
+        em.setEnabledState(uiCamera, DISABLED);
+        em.createEntity("sign", [Object.assign(new TextSprite(), {image: [WORLD_TEXT]}), new LocalPosition(0, 0, 0), new LocalToWorld()]);
+        em.createEntity("hud", [Object.assign(new UiText(), {text: HUD_TEXT})]);
+        try {
+            world.resources.insert(new CellRenderTargets([{camera: uiCamera, presenter: uiView, worldEnabled: UI_ONLY_WORLD_ENABLED}, {camera: undefined, presenter: host}]));
+            root.update();
+            const game = allFrameText(host.frames[0].frame), ui = allFrameText(uiView.frames[0].frame);
+            expect([game.includes(WORLD_TEXT), game.includes(HUD_TEXT), ui.includes(WORLD_TEXT), ui.includes(HUD_TEXT)]).toEqual([true, true, false, true]);
         } finally {
             group.enabled = false;
         }

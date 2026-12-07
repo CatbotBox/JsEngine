@@ -23,7 +23,9 @@ import type {
     EditorResourceDescription,
     EditorResourceDetails,
     EditorResultOf,
+    EditorFrameInfo,
     EditorServiceState,
+    EditorUiViewInfo,
     EditorViewInfo,
     InstantiateEntitiesRequest,
     ListEntitiesResult,
@@ -79,6 +81,7 @@ import {
 import type {ProjectFileKind} from "./projectFiles";
 import type {ProjectEntry} from "../project/projectFileSystem";
 import type {SceneViewId} from "../project/dockPanelIds";
+import {isUiViewInfo} from "./uiViewNodes";
 import {FileContentsCommand, FileExistenceCommand, newFileSnapshot, ObservedProjectFiles} from "./fileUndo";
 import {LoadedFileVersions} from "./loadedFileVersions";
 import {DataAssetContentsCommand, ResourceFieldCommand, ResourcePresenceCommand} from "./resourceUndo";
@@ -247,6 +250,7 @@ export class EditorWorkspace implements UndoContext {
     private readonly listeners = new Map<WorkspaceTopic, Set<() => void>>();
     private readonly consoleListeners = new Set<(append: ConsoleAppend) => void>();
     private readonly sceneFrameListeners = new Set<SceneFrameListener>();
+    private readonly uiFrameListeners = new Set<(info: EditorUiViewInfo) => void>();
     private readonly selectionSender = new LatestOnly();
     private unsubscribeEvents: () => void = () => undefined;
     private lastError: {readonly text: string, readonly timeMs: number} | undefined;
@@ -390,6 +394,12 @@ export class EditorWorkspace implements UndoContext {
         const entry: SceneFrameListener = {view, listener};
         this.sceneFrameListeners.add(entry);
         return () => this.sceneFrameListeners.delete(entry);
+    }
+
+    public onUiFrame(listener: (info: EditorUiViewInfo) => void): () => void {
+        const entry = (info: EditorUiViewInfo): void => listener(info);
+        this.uiFrameListeners.add(entry);
+        return () => this.uiFrameListeners.delete(entry);
     }
 
     public emit(topic: WorkspaceTopic): void {
@@ -1393,7 +1403,11 @@ export class EditorWorkspace implements UndoContext {
         };
     }
 
-    private receiveSceneFrame(info: EditorViewInfo): void {
+    private receiveSceneFrame(info: EditorFrameInfo): void {
+        if (isUiViewInfo(info)) {
+            for (const listener of [...this.uiFrameListeners]) listener(info);
+            return;
+        }
         for (const entry of [...this.sceneFrameListeners]) if (entry.view === info.view) entry.listener(info);
     }
 

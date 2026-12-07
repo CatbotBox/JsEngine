@@ -1,5 +1,5 @@
 recorded with bun 1.4.4
-demo/2d terminal cells main: 313 modules, 322063 bytes minified
+demo/2d terminal cells main: 313 modules, 322146 bytes minified
   demo/2d/backend/cells/demo2dCellsControlsSystem.ts
   demo/2d/generated/config.ts
   demo/2d/generated/game.ts
@@ -354,7 +354,7 @@ demo/2d web cells page: 34 modules, 39008 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/2d web cells worker: 302 modules, 314226 bytes minified
+demo/2d web cells worker: 302 modules, 314354 bytes minified
   demo/2d/backend/cells/demo2dCellsControlsSystem.ts
   demo/2d/generated/config.ts
   demo/2d/generated/game.ts
@@ -691,7 +691,7 @@ demo/2d web pixels page: 33 modules, 31121 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/2d web pixels worker: 306 modules, 314966 bytes minified
+demo/2d web pixels worker: 306 modules, 315094 bytes minified
   demo/2d/generated/config.ts
   demo/2d/generated/game.ts
   demo/2d/generated/inputActions.ts
@@ -1031,7 +1031,7 @@ demo/2d web gpu page: 32 modules, 30631 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/2d web gpu worker: 339 modules, 378175 bytes minified
+demo/2d web gpu worker: 339 modules, 378349 bytes minified
   demo/2d/generated/config.ts
   demo/2d/generated/game.ts
   demo/2d/generated/inputActions.ts
@@ -1371,7 +1371,7 @@ demo/2d web gpu worker: 339 modules, 378175 bytes minified
   src/hosts/web/worldWorker.ts
   src/hosts/web/worldWorkerPlatform.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/3d terminal cells main: 416 modules, 496883 bytes minified
+demo/3d terminal cells main: 416 modules, 496966 bytes minified
   demo/3d/backend/cells/demo3dCellsControlsSystem.ts
   demo/3d/generated/config.ts
   demo/3d/generated/game.ts
@@ -1820,7 +1820,7 @@ demo/3d web cells page: 25 modules, 32348 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/3d web cells worker: 404 modules, 488676 bytes minified
+demo/3d web cells worker: 404 modules, 488804 bytes minified
   demo/3d/backend/cells/demo3dCellsControlsSystem.ts
   demo/3d/generated/config.ts
   demo/3d/generated/game.ts
@@ -2250,7 +2250,7 @@ demo/3d web pixels page: 24 modules, 24470 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/3d web pixels worker: 408 modules, 488949 bytes minified
+demo/3d web pixels worker: 408 modules, 489077 bytes minified
   demo/3d/backend/pixels/demo3dPixelsControlsSystem.ts
   demo/3d/generated/config.ts
   demo/3d/generated/game.ts
@@ -2683,7 +2683,7 @@ demo/3d web gpu page: 23 modules, 23980 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/3d web gpu worker: 452 modules, 566207 bytes minified
+demo/3d web gpu worker: 452 modules, 566357 bytes minified
   demo/3d/backend/gpu/demo3dGpuControlsSystem.ts
   demo/3d/backend/gpu/gpuSettingChoices.ts
   demo/3d/backend/gpu/gpuSurfaceShaders.ts
@@ -3136,7 +3136,7 @@ demo/3d web gpu worker: 452 modules, 566207 bytes minified
   src/hosts/web/worldWorker.ts
   src/hosts/web/worldWorkerPlatform.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/swarm terminal cells main: 728 modules, 841078 bytes minified
+demo/swarm terminal cells main: 728 modules, 841187 bytes minified
   demo/swarm/generated/config.ts
   demo/swarm/generated/game.ts
   demo/swarm/generated/inputActions.ts
@@ -3916,7 +3916,7 @@ demo/swarm web cells page: 44 modules, 49741 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/swarm web cells worker: 715 modules, 830272 bytes minified
+demo/swarm web cells worker: 715 modules, 830428 bytes minified
   demo/swarm/generated/config.ts
   demo/swarm/generated/game.ts
   demo/swarm/generated/inputActions.ts
@@ -4676,7 +4676,7 @@ demo/swarm web pixels page: 43 modules, 41860 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/swarm web pixels worker: 731 modules, 838227 bytes minified
+demo/swarm web pixels worker: 731 modules, 838383 bytes minified
   demo/swarm/backend/pixels/swarmPixelsArenaFitSystem.ts
   demo/swarm/generated/config.ts
   demo/swarm/generated/game.ts
@@ -5451,7 +5451,7 @@ demo/swarm web gpu page: 42 modules, 41368 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/swarm web gpu worker: 765 modules, 902291 bytes minified
+demo/swarm web gpu worker: 765 modules, 902493 bytes minified
   demo/swarm/backend/gpu/swarmGpuArenaFitSystem.ts
   demo/swarm/generated/config.ts
   demo/swarm/generated/game.ts
@@ -6217,7 +6217,7 @@ demo/swarm web gpu worker: 765 modules, 902291 bytes minified
   src/hosts/web/worldWorker.ts
   src/hosts/web/worldWorkerPlatform.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/widgets terminal cells main: 623 modules, 635106 bytes minified
+demo/widgets terminal cells main: 623 modules, 635101 bytes minified
   demo/widgets/generated/game.ts
   demo/widgets/generated/inputActions.ts
   demo/widgets/generated/main.terminal.ts
@@ -6873,7 +6873,7 @@ demo/widgets web cells page: 25 modules, 32352 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/widgets web cells worker: 609 modules, 626010 bytes minified
+demo/widgets web cells worker: 609 modules, 626050 bytes minified
   demo/widgets/generated/game.ts
   demo/widgets/generated/inputActions.ts
   demo/widgets/generated/main.web-cells.worker.ts
@@ -7508,7 +7508,7 @@ demo/widgets web pixels page: 24 modules, 24474 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/widgets web pixels worker: 623 modules, 633440 bytes minified
+demo/widgets web pixels worker: 623 modules, 633480 bytes minified
   demo/widgets/generated/game.ts
   demo/widgets/generated/inputActions.ts
   demo/widgets/generated/main.web-pixels.worker.ts
@@ -8156,7 +8156,7 @@ demo/widgets web gpu page: 23 modules, 23984 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/widgets web gpu worker: 653 modules, 686245 bytes minified
+demo/widgets web gpu worker: 653 modules, 686285 bytes minified
   demo/widgets/generated/game.ts
   demo/widgets/generated/inputActions.ts
   demo/widgets/generated/main.web-gpu.worker.ts
@@ -8810,7 +8810,7 @@ demo/widgets web gpu worker: 653 modules, 686245 bytes minified
   src/hosts/web/worldWorker.ts
   src/hosts/web/worldWorkerPlatform.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/audio terminal cells main: 284 modules, 314032 bytes minified
+demo/audio terminal cells main: 284 modules, 314115 bytes minified
   demo/audio/generated/game.ts
   demo/audio/generated/main.terminal.ts
   demo/audio/generated/schemas.cells.ts
@@ -9135,7 +9135,7 @@ demo/audio web cells page: 33 modules, 42157 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/audio web cells worker: 273 modules, 306223 bytes minified
+demo/audio web cells worker: 273 modules, 306351 bytes minified
   demo/audio/generated/game.ts
   demo/audio/generated/main.web-cells.worker.ts
   demo/audio/generated/schemas.cells.ts
@@ -9442,7 +9442,7 @@ demo/audio web pixels page: 32 modules, 34273 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/audio web pixels worker: 278 modules, 307308 bytes minified
+demo/audio web pixels worker: 278 modules, 307436 bytes minified
   demo/audio/generated/game.ts
   demo/audio/generated/main.web-pixels.worker.ts
   demo/audio/generated/schemas.pixels.ts
@@ -9753,7 +9753,7 @@ demo/audio web gpu page: 31 modules, 33782 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/audio web gpu worker: 312 modules, 370734 bytes minified
+demo/audio web gpu worker: 312 modules, 370908 bytes minified
   demo/audio/generated/game.ts
   demo/audio/generated/main.web-gpu.worker.ts
   demo/audio/generated/schemas.gpu.ts
@@ -10066,7 +10066,7 @@ demo/audio web gpu worker: 312 modules, 370734 bytes minified
   src/hosts/web/worldWorker.ts
   src/hosts/web/worldWorkerPlatform.ts
   src/hosts/web/worldWorkerProtocol.ts
-src/editor/app terminal cells main: 1114 modules, 1348243 bytes minified
+src/editor/app terminal cells main: 1124 modules, 1367678 bytes minified
   src/backends/cells/2d/spriteCellPassSettings.ts
   src/backends/cells/2d/spriteCellRasterizer.ts
   src/backends/cells/caretGlyphColor.ts
@@ -10302,6 +10302,10 @@ src/editor/app terminal cells main: 1114 modules, 1348243 bytes minified
   src/editor/app/scripts/uiScalePreference.ts
   src/editor/app/scripts/uiTreeBuilder.ts
   src/editor/app/scripts/uiTrees.ts
+  src/editor/app/scripts/uiViewInput.ts
+  src/editor/app/scripts/uiViewOverlay.ts
+  src/editor/app/scripts/uiViewPanel.ts
+  src/editor/app/scripts/uiViews.ts
   src/editor/app/scripts/vectorDrawer.ts
   src/editor/app/scripts/vectorDrawerAxes.ts
   src/editor/app/scripts/viewPointerCover.ts
@@ -10450,6 +10454,7 @@ src/editor/app terminal cells main: 1114 modules, 1348243 bytes minified
   src/editor/model/projectTemplates.ts
   src/editor/model/projectThumbnailQueue.ts
   src/editor/model/projectThumbnails.ts
+  src/editor/model/projectUiView.ts
   src/editor/model/projectViewPointer.ts
   src/editor/model/projectWorldClipboard.ts
   src/editor/model/projectWorldConsole.ts
@@ -10518,6 +10523,11 @@ src/editor/app terminal cells main: 1114 modules, 1348243 bytes minified
   src/editor/model/transformMath.ts
   src/editor/model/tweenCurveCompanions.ts
   src/editor/model/uiScaleChoices.ts
+  src/editor/model/uiViewController.ts
+  src/editor/model/uiViewEdits.ts
+  src/editor/model/uiViewGeometry.ts
+  src/editor/model/uiViewNodes.ts
+  src/editor/model/uiViewPlacement.ts
   src/editor/model/undoCommands.ts
   src/editor/model/undoHistoryRows.ts
   src/editor/model/undoStack.ts
@@ -11222,7 +11232,7 @@ src/editor/app web cells page: 34 modules, 38999 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-src/editor/app web cells worker: 1104 modules, 1333388 bytes minified
+src/editor/app web cells worker: 1114 modules, 1352870 bytes minified
   src/backends/cells/2d/spriteCellPassSettings.ts
   src/backends/cells/2d/spriteCellRasterizer.ts
   src/backends/cells/caretGlyphColor.ts
@@ -11459,6 +11469,10 @@ src/editor/app web cells worker: 1104 modules, 1333388 bytes minified
   src/editor/app/scripts/uiScalePreference.ts
   src/editor/app/scripts/uiTreeBuilder.ts
   src/editor/app/scripts/uiTrees.ts
+  src/editor/app/scripts/uiViewInput.ts
+  src/editor/app/scripts/uiViewOverlay.ts
+  src/editor/app/scripts/uiViewPanel.ts
+  src/editor/app/scripts/uiViews.ts
   src/editor/app/scripts/vectorDrawer.ts
   src/editor/app/scripts/vectorDrawerAxes.ts
   src/editor/app/scripts/viewPointerCover.ts
@@ -11607,6 +11621,7 @@ src/editor/app web cells worker: 1104 modules, 1333388 bytes minified
   src/editor/model/projectTemplates.ts
   src/editor/model/projectThumbnailQueue.ts
   src/editor/model/projectThumbnails.ts
+  src/editor/model/projectUiView.ts
   src/editor/model/projectViewPointer.ts
   src/editor/model/projectWorldClipboard.ts
   src/editor/model/projectWorldConsole.ts
@@ -11675,6 +11690,11 @@ src/editor/app web cells worker: 1104 modules, 1333388 bytes minified
   src/editor/model/transformMath.ts
   src/editor/model/tweenCurveCompanions.ts
   src/editor/model/uiScaleChoices.ts
+  src/editor/model/uiViewController.ts
+  src/editor/model/uiViewEdits.ts
+  src/editor/model/uiViewGeometry.ts
+  src/editor/model/uiViewNodes.ts
+  src/editor/model/uiViewPlacement.ts
   src/editor/model/undoCommands.ts
   src/editor/model/undoHistoryRows.ts
   src/editor/model/undoStack.ts
@@ -12363,7 +12383,7 @@ src/editor/app web pixels page: 35 modules, 31469 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-src/editor/app web pixels worker: 1110 modules, 1334930 bytes minified
+src/editor/app web pixels worker: 1120 modules, 1354410 bytes minified
   src/backends/cells/cellFrame.ts
   src/backends/pixels/2d/spritePixelPassSettings.ts
   src/backends/pixels/2d/spritePixelRasterizer.ts
@@ -12605,6 +12625,10 @@ src/editor/app web pixels worker: 1110 modules, 1334930 bytes minified
   src/editor/app/scripts/uiScalePreference.ts
   src/editor/app/scripts/uiTreeBuilder.ts
   src/editor/app/scripts/uiTrees.ts
+  src/editor/app/scripts/uiViewInput.ts
+  src/editor/app/scripts/uiViewOverlay.ts
+  src/editor/app/scripts/uiViewPanel.ts
+  src/editor/app/scripts/uiViews.ts
   src/editor/app/scripts/vectorDrawer.ts
   src/editor/app/scripts/vectorDrawerAxes.ts
   src/editor/app/scripts/viewPointerCover.ts
@@ -12753,6 +12777,7 @@ src/editor/app web pixels worker: 1110 modules, 1334930 bytes minified
   src/editor/model/projectTemplates.ts
   src/editor/model/projectThumbnailQueue.ts
   src/editor/model/projectThumbnails.ts
+  src/editor/model/projectUiView.ts
   src/editor/model/projectViewPointer.ts
   src/editor/model/projectWorldClipboard.ts
   src/editor/model/projectWorldConsole.ts
@@ -12821,6 +12846,11 @@ src/editor/app web pixels worker: 1110 modules, 1334930 bytes minified
   src/editor/model/transformMath.ts
   src/editor/model/tweenCurveCompanions.ts
   src/editor/model/uiScaleChoices.ts
+  src/editor/model/uiViewController.ts
+  src/editor/model/uiViewEdits.ts
+  src/editor/model/uiViewGeometry.ts
+  src/editor/model/uiViewNodes.ts
+  src/editor/model/uiViewPlacement.ts
   src/editor/model/undoCommands.ts
   src/editor/model/undoHistoryRows.ts
   src/editor/model/undoStack.ts
@@ -13509,7 +13539,7 @@ src/editor/app web gpu page: 34 modules, 30986 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-src/editor/app web gpu worker: 1144 modules, 1391328 bytes minified
+src/editor/app web gpu worker: 1154 modules, 1410785 bytes minified
   src/backends/cells/cellFrame.ts
   src/backends/gpu/gpuBackend.ts
   src/backends/gpu/gpuCamera.ts
@@ -13781,6 +13811,10 @@ src/editor/app web gpu worker: 1144 modules, 1391328 bytes minified
   src/editor/app/scripts/uiScalePreference.ts
   src/editor/app/scripts/uiTreeBuilder.ts
   src/editor/app/scripts/uiTrees.ts
+  src/editor/app/scripts/uiViewInput.ts
+  src/editor/app/scripts/uiViewOverlay.ts
+  src/editor/app/scripts/uiViewPanel.ts
+  src/editor/app/scripts/uiViews.ts
   src/editor/app/scripts/vectorDrawer.ts
   src/editor/app/scripts/vectorDrawerAxes.ts
   src/editor/app/scripts/viewPointerCover.ts
@@ -13929,6 +13963,7 @@ src/editor/app web gpu worker: 1144 modules, 1391328 bytes minified
   src/editor/model/projectTemplates.ts
   src/editor/model/projectThumbnailQueue.ts
   src/editor/model/projectThumbnails.ts
+  src/editor/model/projectUiView.ts
   src/editor/model/projectViewPointer.ts
   src/editor/model/projectWorldClipboard.ts
   src/editor/model/projectWorldConsole.ts
@@ -13997,6 +14032,11 @@ src/editor/app web gpu worker: 1144 modules, 1391328 bytes minified
   src/editor/model/transformMath.ts
   src/editor/model/tweenCurveCompanions.ts
   src/editor/model/uiScaleChoices.ts
+  src/editor/model/uiViewController.ts
+  src/editor/model/uiViewEdits.ts
+  src/editor/model/uiViewGeometry.ts
+  src/editor/model/uiViewNodes.ts
+  src/editor/model/uiViewPlacement.ts
   src/editor/model/undoCommands.ts
   src/editor/model/undoHistoryRows.ts
   src/editor/model/undoStack.ts

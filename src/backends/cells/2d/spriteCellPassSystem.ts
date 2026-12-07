@@ -4,7 +4,7 @@ import {Camera} from "../../../engine/rendering/camera";
 import {CellGrid} from "../cellGrid";
 import {LocalToWorld} from "../../../engine/translation";
 import {ScreenSize} from "../../../engine/rendering/screenSize";
-import {RenderCameraOverride, renderCameraComponents} from "../../../engine/rendering/renderCameraOverride";
+import {RenderCameraOverride, renderCameraComponents, renderTargetDrawsWorld} from "../../../engine/rendering/renderCameraOverride";
 import {CellRenderSystemGroup} from "../cellRenderSystemGroup";
 import {Sprite} from "../../../engine/rendering/2d/sprite";
 import {SpriteCellPassSettings} from "./spriteCellPassSettings";
@@ -71,6 +71,7 @@ export class SpriteCellPassSystem extends System {
     onUpdate() {
         this._spritesDrawn = NOTHING_DRAWN;
         this._statsWalk = this.groupWalkCount();
+        if (!renderTargetDrawsWorld(this.world)) return;
         const dualScreenBuffer = this.world.resources.tryGet(CellGrid);
         if (!dualScreenBuffer) return;
 

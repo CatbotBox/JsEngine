@@ -19,8 +19,8 @@ export class FakeInspectedWorld extends FakeEditorWorld {
     private readonly components = new Map<Entity, Map<string, Record<string, SceneJsonValue>>>();
     private readonly disabled = new Set<Entity>();
 
-    public addInspected(name: string | null, components: readonly FakeComponent[]): Entity {
-        const entity = this.add(name, NO_PARENT);
+    public addInspected(name: string | null, components: readonly FakeComponent[], parent: Entity | null = NO_PARENT): Entity {
+        const entity = this.add(name, parent);
         this.components.set(entity, new Map(components.map(component => [component.typeName, {...component.fields}])));
         return entity;
     }

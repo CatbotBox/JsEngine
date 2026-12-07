@@ -10,8 +10,8 @@ import {bitmapFrameTransfers} from "../../hosts/web/bitmapFrame";
 import type {BitmapFrame} from "../../hosts/web/bitmapFrame";
 import {PixelFrameBufferPool} from "../../hosts/web/pixelFrameBufferPool";
 import type {CellSurfaceSize, SurfaceSize} from "../../hosts/web/worldWorkerProtocol";
-import type {EditorViewInfo} from "../editorProtocol";
-import type {SceneViewId} from "../project/dockPanelIds";
+import type {EditorFrameInfo} from "../editorProtocol";
+import type {FramedViewId} from "../project/dockPanelIds";
 import type {SceneViewPresenter} from "../world/editorViews";
 import {isSceneViewPageMessage, SCENE_VIEW_MESSAGE_TYPE} from "./sceneViewProtocol";
 import type {SceneViewOpenMessage, SceneViewPageMessage, SceneViewWorkerMessage} from "./sceneViewProtocol";
@@ -26,9 +26,9 @@ export interface SceneViewScope {
 export interface SceneViewHost {
     readonly backend: RenderBackendKind;
     readonly canvasPresenter?: GpuCanvasPresenterFactory;
-    open(view: SceneViewId, presenter: SceneViewPresenter): void;
-    close(view: SceneViewId): void;
-    frameInfo(view: SceneViewId): EditorViewInfo | undefined;
+    open(view: FramedViewId, presenter: SceneViewPresenter): void;
+    close(view: FramedViewId): void;
+    frameInfo(view: FramedViewId): EditorFrameInfo | undefined;
 }
 
 const MAX_FRAMES_IN_FLIGHT = 2;
@@ -67,7 +67,7 @@ class SceneViewEndpoint {
     private readonly presentedListeners = new Set<() => void>();
     private readonly returnedPixelBuffers = new PixelFrameBufferPool(MAX_FRAMES_IN_FLIGHT);
 
-    public constructor(public readonly view: SceneViewId, open: SceneViewOpenMessage, private readonly scope: SceneViewScope) {
+    public constructor(public readonly view: FramedViewId, open: SceneViewOpenMessage, private readonly scope: SceneViewScope) {
         this.surface = open.surface;
     }
 
@@ -188,7 +188,7 @@ class SceneViewEndpoint {
         return this.framesInFlight >= this.maxFramesInFlight;
     }
 
-    private frameInfoField(): {readonly info?: EditorViewInfo} {
+    private frameInfoField(): {readonly info?: EditorFrameInfo} {
         const info = this.host?.frameInfo(this.view);
         return info === undefined ? {} : {info};
     }
@@ -223,7 +223,7 @@ class SceneViewEndpoint {
 
 export class SceneViewChannel {
     private host: SceneViewHost | undefined;
-    private readonly endpoints = new Map<SceneViewId, SceneViewEndpoint>();
+    private readonly endpoints = new Map<FramedViewId, SceneViewEndpoint>();
 
     public constructor(private readonly scope: SceneViewScope) {
         scope.addEventListener("message", event => {

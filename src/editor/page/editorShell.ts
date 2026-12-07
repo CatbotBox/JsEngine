@@ -31,7 +31,7 @@ import {DOCK_LAYOUT_STORAGE_KEY, defaultDockLayout, dockPanelHomesOf, dockPanelM
 import {BrowserFloatingWindowHost} from "./floatingWindows";
 import {FollowedElementSize} from "./followedElementSize";
 import type {EditorNoticeLevel, EditorSession, EntityRemap} from "../model/editorSession";
-import type {ClientViewSlot, EditorShell, GameViewWatcher, SceneViewSlot, SceneViewSlotWatcher} from "./editorShellContract";
+import type {ClientViewSlot, EditorShell, GameViewWatcher, SceneViewSlot, SceneViewSlotWatcher, UiViewSlotWatcher} from "./editorShellContract";
 import {NetworkSessionsView} from "./networkSessionsView";
 import {buildToolbar, EditorStatusView} from "./editorToolbar";
 import {EditorWorkspace} from "../model/editorWorkspace";
@@ -64,14 +64,16 @@ import type {UiScale} from "./uiScale";
 import {RotationEulerCache} from "../model/rotationEulerCache";
 import {SceneTabsView} from "./sceneTabsView";
 import {SceneView} from "./sceneView";
+import {UiView} from "./uiView";
+import type {UiViewParts} from "./uiView";
 import {FollowedDocumentVisibility, isGameViewVisible, isSceneViewVisible} from "./sceneViewVisibility";
 import {SettingsView} from "./settingsView";
 import {SystemHierarchyView} from "./systemHierarchyView";
 import {EntitySystemsView} from "./entitySystemsView";
 import {showKeyboardShortcuts} from "./shortcutsDialog";
 import {UndoHistoryView} from "./undoHistoryView";
-import {EDITOR_VIEWPORT_HOOK, PREFAB_BREADCRUMB_HOOK, SCENE_OVERLAY_HOOK, TOOLBAR_HOOK} from "../project/editorUiHooks";
-import {clientViewId, DOCK_PANEL_KINDS, FIRST_CLIENT, FIRST_SCENE_VIEW, GAME_VIEW_ID, isClientViewId, isSceneViewId, SCENE_VIEW_KIND} from "../project/dockPanelIds";
+import {EDITOR_VIEWPORT_HOOK, PREFAB_BREADCRUMB_HOOK, SCENE_OVERLAY_HOOK, TOOLBAR_HOOK, UI_OVERLAY_HOOK} from "../project/editorUiHooks";
+import {clientViewId, DOCK_PANEL_KINDS, FIRST_CLIENT, FIRST_SCENE_VIEW, GAME_VIEW_ID, isClientViewId, isSceneViewId, SCENE_VIEW_KIND, UI_VIEW_ID} from "../project/dockPanelIds";
 import type {ClientViewId, DockPanelId, DockPanelKind, SceneViewId} from "../project/dockPanelIds";
 
 export const EDITOR_VIEWPORT_ID = "viewport";
@@ -89,6 +91,7 @@ const GAME_HEADER_TITLE = "The Game view: the game's own camera, input and aspec
 const CLIENT_HEADER_TITLE = "A client session of the multiplayer Play: its own world, joined to the server the Game view shows; keys go to the focused client";
 const GAME_HEADER_MENU_HINT = "; right-click it to pick the target the Scene and Game views simulate";
 const SCENE_HEADER_TITLE = "The Scene view: the editor camera, picking and gizmos";
+const UI_HEADER_TITLE = "The UI view: the game's UI at the Game view's size; pick, move, resize and reorder UI nodes, wheel to zoom, right drag to pan";
 const NO_TARGET_LABEL = "";
 const FRAME_STYLE_PROPERTIES: readonly string[] = ["inset", "left", "top", "width", "height"];
 const FRAME_INSET = "auto";
@@ -139,6 +142,7 @@ interface ShellLayout {
     readonly sceneTabs: HTMLElement;
     readonly prefabBreadcrumb: HTMLElement;
     readonly firstScene: SceneViewParts;
+    readonly ui: UiViewParts;
     readonly stage: HTMLElement;
     readonly viewport: HTMLElement;
     readonly inspector: HTMLElement;
@@ -212,6 +216,20 @@ function buildSceneViewParts(document: Document, view: SceneViewId): SceneViewPa
     return {panel: scenePanel, stage, viewport, overlay};
 }
 
+function buildUiViewParts(document: Document): UiViewParts {
+    const stage = createElement(document, "div", "editor-stage ui-stage");
+    const screen = createElement(document, "div", "ui-screen");
+    const viewport = panel(document, "div", "ui-viewport", "UI viewport");
+    viewport.setAttribute(EDITOR_VIEWPORT_HOOK, UI_VIEW_ID);
+    screen.append(viewport);
+    const overlay = createElement(document, "canvas", "ui-overlay");
+    overlay.setAttribute(UI_OVERLAY_HOOK, UI_VIEW_ID);
+    stage.append(screen, overlay);
+    const uiPanel = panel(document, "section", "editor-view ui-view", "UI view");
+    uiPanel.append(stage);
+    return {panel: uiPanel, stage, screen, viewport, overlay};
+}
+
 function buildClientViewParts(document: Document, view: ClientViewId): ClientViewParts {
     const stage = createElement(document, "div", "editor-stage game-stage");
     const viewport = panel(document, "main", "editor-viewport game-viewport", `${dockPanelTitleOf(view)} viewport`);
@@ -254,6 +272,7 @@ function buildLayout(body: HTMLElement): ShellLayout {
     stage.append(viewport);
     const gamePanel = panel(document, "section", "editor-view game-view", "Game view");
     gamePanel.append(stage);
+    const ui = buildUiViewParts(document);
     const inspector = panel(document, "aside", "editor-inspector editor-panel", "Inspector");
     const entitySystemsPanel = panel(document, "aside", "entity-systems-panel editor-panel", "Entity Systems");
     const projectPanel = panel(document, "div", "project-panel", "Project");
@@ -266,11 +285,11 @@ function buildLayout(body: HTMLElement): ShellLayout {
     for (const element of [hierarchy, systemsPanel, inspector, entitySystemsPanel, projectPanel, historyPanel, settingsPanel, assetsPanel, networkPanel]) element.append(createElement(document, "p", "panel-placeholder", CONNECTING_TEXT));
     body.append(root);
     const panels: Readonly<Record<DockPanelKind, HTMLElement>> = {
-        hierarchy, systems: systemsPanel, inspector, entitySystems: entitySystemsPanel, scene: firstScene.panel, game: gamePanel, project: projectPanel, console: consolePanel, history: historyPanel, settings: settingsPanel, assets: assetsPanel,
+        hierarchy, systems: systemsPanel, inspector, entitySystems: entitySystemsPanel, scene: firstScene.panel, game: gamePanel, ui: ui.panel, project: projectPanel, console: consolePanel, history: historyPanel, settings: settingsPanel, assets: assetsPanel,
         network: networkPanel,
     };
     return {
-        root, menuRow, menuStatus, toolbar, dock, hierarchy, sceneTabs, prefabBreadcrumb, firstScene, stage, viewport,
+        root, menuRow, menuStatus, toolbar, dock, hierarchy, sceneTabs, prefabBreadcrumb, firstScene, ui, stage, viewport,
         inspector, projectPanel, consolePanel, historyPanel, settingsPanel, assetsPanel, networkPanel, systemsPanel, entitySystemsPanel, panels,
     };
 }
@@ -319,6 +338,11 @@ class EditorShellImplementation implements EditorShell {
     private readonly gameViewDocument = new FollowedDocumentVisibility(() => this.updateGameViewShown());
     private gameViewPanelShown = NOT_SHOWN;
     private gameViewShown = NOT_SHOWN;
+    private readonly uiViewWatchers = new Set<UiViewSlotWatcher>();
+    private readonly uiViewDocument = new FollowedDocumentVisibility(() => this.updateUiViewShown());
+    private uiViewPanelShown = NOT_SHOWN;
+    private uiViewShown = NOT_SHOWN;
+    private uiView: UiView | undefined;
     private readonly clientViews = new Map<ClientViewId, ClientViewState>();
     private activeSceneView: SceneViewId = FIRST_SCENE_VIEW;
     private shownMode: EditorMode | undefined;
@@ -347,6 +371,7 @@ class EditorShellImplementation implements EditorShell {
             state.viewportSize.follow();
         }
         this.gameViewDocument.follow(this.viewport.ownerDocument);
+        this.uiViewDocument.follow(this.layout.ui.panel.ownerDocument);
         for (const size of this.gameViewSizes) size.follow();
         this.targetLabel = options.targetLabel ?? NO_TARGET_LABEL;
         this.editorCommands = registerEditorCommands(this.commands, this.commandHost());
@@ -383,6 +408,8 @@ class EditorShellImplementation implements EditorShell {
         consoleView.onCountsChanged(() => this.showConsoleBadge(workspace));
         new UndoHistoryView(this.layout.historyPanel, workspace);
         for (const state of this.sceneViews.values()) this.attachSceneView(state, workspace);
+        this.uiView = new UiView(this.layout.ui, workspace, {activated: () => this.commands.changed()});
+        this.uiView.setShown(this.uiViewShown);
         this.layout.stage.append(new GameCameraNotice(this.document, workspace).element);
         this.layout.stage.append(new GameStatsOverlay(this.document, workspace, this.viewport, () => this.targetLabel).element);
         const settings = new SettingsView(this.layout.settingsPanel, workspace, rotations);
@@ -456,6 +483,14 @@ class EditorShellImplementation implements EditorShell {
         for (const state of this.sceneViews.values()) watcher.opened(this.slotOf(state), state.shown);
         return () => {
             this.sceneViewWatchers.delete(watcher);
+        };
+    }
+
+    public watchUiView(watcher: UiViewSlotWatcher): () => void {
+        this.uiViewWatchers.add(watcher);
+        watcher.opened({viewport: this.layout.ui.viewport}, this.uiViewShown);
+        return () => {
+            this.uiViewWatchers.delete(watcher);
         };
     }
 
@@ -549,6 +584,7 @@ class EditorShellImplementation implements EditorShell {
         });
         for (const view of this.sceneViews.keys()) dock.setTabTooltip(view, SCENE_HEADER_TITLE);
         dock.setTabTooltip(GAME_VIEW, GAME_HEADER_TITLE);
+        dock.setTabTooltip(UI_VIEW_ID, UI_HEADER_TITLE);
         return dock;
     }
 
@@ -695,10 +731,19 @@ class EditorShellImplementation implements EditorShell {
         else if (panel === GAME_VIEW) {
             this.gameViewPanelShown = shown;
             this.updateGameViewShown();
+        } else if (panel === UI_VIEW_ID) {
+            this.uiViewPanelShown = shown;
+            this.updateUiViewShown();
         }
     }
 
     private panelMoved(panel: DockPanelKind): void {
+        if (panel === UI_VIEW_ID) {
+            this.uiViewDocument.follow(this.layout.ui.panel.ownerDocument);
+            dispatchResize(this.layout.ui.viewport);
+            this.uiView?.relocated();
+            return;
+        }
         if (panel !== GAME_VIEW) return;
         this.gameViewDocument.follow(this.viewport.ownerDocument);
         for (const size of this.gameViewSizes) size.follow();
@@ -757,6 +802,14 @@ class EditorShellImplementation implements EditorShell {
         if (shown === this.gameViewShown) return;
         this.gameViewShown = shown;
         for (const watcher of [...this.gameViewWatchers]) watcher.shown(shown);
+    }
+
+    private updateUiViewShown(): void {
+        const shown = isGameViewVisible({panelShown: this.uiViewPanelShown, documentVisible: this.uiViewDocument.visible});
+        if (shown === this.uiViewShown) return;
+        this.uiViewShown = shown;
+        this.uiView?.setShown(shown);
+        for (const watcher of [...this.uiViewWatchers]) watcher.shown(shown);
     }
 
     private moveFocusWithMode(mode: EditorMode): void {
@@ -992,7 +1045,7 @@ class EditorShellImplementation implements EditorShell {
     private entityKeysFocused(): boolean {
         const document = this.activeDocument();
         const active = document.activeElement;
-        return active === null || active === document.body || this.isSceneOverlay(active) || this.layout.hierarchy.contains(active);
+        return active === null || active === document.body || this.isSceneOverlay(active) || active === this.layout.ui.overlay || this.layout.hierarchy.contains(active);
     }
 
     private hasTextEdits(element: Element): boolean {

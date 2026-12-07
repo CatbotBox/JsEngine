@@ -4,7 +4,7 @@ import {Camera} from "../../../engine/rendering/camera";
 import {CellGrid} from "../cellGrid";
 import {LocalToWorld} from "../../../engine/translation";
 import {ScreenSize} from "../../../engine/rendering/screenSize";
-import {cameraComponentsOf, RenderCameraOverride, renderCameraComponents, renderCameraEntity} from "../../../engine/rendering/renderCameraOverride";
+import {cameraComponentsOf, RenderCameraOverride, renderCameraComponents, renderCameraEntity, renderTargetDrawsWorld} from "../../../engine/rendering/renderCameraOverride";
 import {CellRenderSystemGroup} from "../cellRenderSystemGroup";
 import {RenderMesh} from "../../../engine/rendering/3d/renderMesh";
 import {WorldSpaceRenderBounds} from "../../../engine/rendering/worldSpaceRenderBounds";
@@ -69,6 +69,7 @@ export class MeshCellPassSystem extends System {
     }
 
     private draw(): void {
+        if (!renderTargetDrawsWorld(this.world)) return;
         const settings = this.world.resources.get(MeshCellPassSettings);
         const meshSettings = this.world.resources.tryGet(MeshRenderSettings) ?? this._defaultMeshSettings;
         const cameraEntity = renderCameraComponents(this.world, this._cameraQuery, CAMERA_SPEC);

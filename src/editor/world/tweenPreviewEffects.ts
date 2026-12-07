@@ -32,6 +32,8 @@ export const TWEEN_PREVIEW_EFFECTS: Readonly<Record<EditorOp, TweenPreviewEffect
     pickEntities: "keeps",
     setEditorCamera: "keeps",
     getViewInfo: "keeps",
+    pickUiNodes: "keeps",
+    getUiViewInfo: "keeps",
     setSelection: "keeps",
     saveScene: "ends",
     loadScene: "ends",
