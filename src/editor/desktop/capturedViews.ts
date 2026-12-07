@@ -45,9 +45,17 @@ function spanOf(bitmap: Uint8Array, widthPx: number, rect: CapturedRect): PixelS
     return right > left && bottom > top ? {left, top, right, bottom} : undefined;
 }
 
-export function drawnPixelsIn(bitmap: Uint8Array, widthPx: number, rect: CapturedRect): number {
-    const span = spanOf(bitmap, widthPx, rect);
-    if (span === undefined) return NO_PIXELS;
+export interface DrawnCoverage {
+    readonly widthPx: number;
+    readonly heightPx: number;
+    readonly drawnPixels: number;
+    readonly drawnColumns: number;
+    readonly drawnRows: number;
+}
+
+const NOTHING_COVERED: DrawnCoverage = {widthPx: NO_PIXELS, heightPx: NO_PIXELS, drawnPixels: NO_PIXELS, drawnColumns: NO_COUNT, drawnRows: NO_COUNT};
+
+function dominantRgbIn(bitmap: Uint8Array, widthPx: number, span: PixelSpan): {readonly rgb: number, readonly count: number} {
     const counts = new Map<number, number>();
     for (let y = span.top; y < span.bottom; y++) {
         for (let x = span.left; x < span.right; x++) {
@@ -55,12 +63,40 @@ export function drawnPixelsIn(bitmap: Uint8Array, widthPx: number, rect: Capture
             counts.set(rgb, (counts.get(rgb) ?? NO_COUNT) + 1);
         }
     }
-    let total = NO_COUNT, dominant = NO_COUNT;
-    for (const count of counts.values()) {
-        total += count;
-        dominant = Math.max(dominant, count);
+    let dominantRgb = NO_COUNT, dominantCount = NO_COUNT;
+    for (const [rgb, count] of counts) {
+        if (count <= dominantCount) continue;
+        dominantRgb = rgb;
+        dominantCount = count;
     }
-    return total - dominant;
+    return {rgb: dominantRgb, count: dominantCount};
+}
+
+export function drawnPixelsIn(bitmap: Uint8Array, widthPx: number, rect: CapturedRect): number {
+    const span = spanOf(bitmap, widthPx, rect);
+    if (span === undefined) return NO_PIXELS;
+    return (span.right - span.left) * (span.bottom - span.top) - dominantRgbIn(bitmap, widthPx, span).count;
+}
+
+export function drawnCoverageIn(bitmap: Uint8Array, widthPx: number, rect: CapturedRect): DrawnCoverage {
+    const span = spanOf(bitmap, widthPx, rect);
+    if (span === undefined) return NOTHING_COVERED;
+    const background = dominantRgbIn(bitmap, widthPx, span).rgb;
+    const columns = new Set<number>(), rows = new Set<number>();
+    let drawnPixels = NO_PIXELS;
+    for (let y = span.top; y < span.bottom; y++) {
+        for (let x = span.left; x < span.right; x++) {
+            if (rgbAt(bitmap, (y * widthPx + x) * BITMAP_BYTES_PER_PIXEL) === background) continue;
+            drawnPixels++;
+            columns.add(x);
+            rows.add(y);
+        }
+    }
+    return {widthPx: span.right - span.left, heightPx: span.bottom - span.top, drawnPixels, drawnColumns: columns.size, drawnRows: rows.size};
+}
+
+export function subRect(rect: CapturedRect, left: number, top: number, right: number, bottom: number): CapturedRect {
+    return {left: rect.left + rect.width * left, top: rect.top + rect.height * top, width: rect.width * (right - left), height: rect.height * (bottom - top)};
 }
 
 export function scaledRect(rect: CapturedRect, pxPerCssPx: number): CapturedRect {
