@@ -35,6 +35,7 @@ import {browserFetch, ProjectServerClient} from "../project/projectServerClient"
 import type {ServerEventStream} from "../project/serverEvents";
 import {EditorGamepads} from "./editorGamepads";
 import {editorViewportFor, sceneViewportFor} from "./editorViewport";
+import {uiViewportFor} from "./uiViewport";
 import {EditorExtensionLoader} from "./editorExtensionLoader";
 import {browseForFolder} from "./folderBrowser";
 import {addressKeepingBackendOverride, chooseGameTarget, gpuFallbackNotice, webGpuAvailability, webGpuTargetProblem} from "./gameTargets";
@@ -412,6 +413,7 @@ class EditorStart {
             gameContainer: shell.viewport,
             viewportFor: (gameTarget, container, visible) => editorViewportFor(gameTarget, container, location.search, visible, pixelScaleOf(gameTarget)),
             sceneViewportFor: (gameTarget, container, visible) => sceneViewportFor(gameTarget, container, location.search, visible, pixelScaleOf(gameTarget)),
+            uiViewportFor: (gameTarget, container, visible) => uiViewportFor(gameTarget, container, location.search, visible, pixelScaleOf(gameTarget)),
             onTargetChanged: gameTarget => {
                 shell.showTargetLabel(gameTargetLabelText(gameTarget));
                 showGameTarget(gameTarget);
@@ -433,6 +435,7 @@ class EditorStart {
         });
         shell.watchSceneViews(runner.sceneViews);
         shell.watchGameView(runner.gameView);
+        shell.watchUiView(runner.uiView);
         window.addEventListener("pagehide", () => runner.exit());
         let desiredTarget = initialTarget;
         const switchTarget = async (gameTarget: GameTarget): Promise<void> => {

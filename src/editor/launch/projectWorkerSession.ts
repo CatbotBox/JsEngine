@@ -9,6 +9,7 @@ import {WorkerEditorEvents} from "../model/workerEditorEvents";
 import type {ProjectFileSystem} from "../project/projectFileSystem";
 import {serveProjectFiles} from "../project/projectFileServing";
 import type {ProjectFileServing} from "../project/projectFileServing";
+import {UI_VIEW_ID} from "../project/dockPanelIds";
 import type {SceneViewId} from "../project/dockPanelIds";
 import type {InputEventSink} from "../../engine/input/inputEvent";
 import type {NetworkConditions} from "../../engine/network/networkConditions";
@@ -21,6 +22,7 @@ import type {SceneViewConnection} from "./sceneViewConnection";
 import {SessionAudio} from "./sessionAudio";
 import {terminalInputMessage} from "./terminalInputChannel";
 import {SceneFrameListeners} from "../model/sceneFrameListeners";
+import type {UiViewport} from "./uiViewport";
 
 const MODULE_WORKER: WorkerOptions = {type: "module"};
 const SCENE_VIEW_FAILURES_KEEP_THE_SESSION: SessionDisplayEvents = {failed: () => undefined};
@@ -81,6 +83,7 @@ function closeSessionSceneView(sceneView: SessionSceneView): void {
 export class ProjectWorkerSession {
     public readonly input: InputEventSink;
     private disposed = false;
+    private uiView: SessionSceneView | undefined;
 
     private constructor(
         private readonly opening: SceneViewOpening,
@@ -168,12 +171,14 @@ export class ProjectWorkerSession {
     public show(): void {
         this.visible = true;
         for (const sceneView of this.sceneViews.values()) sceneView.display.show();
+        this.uiView?.display.show();
         this.display.show();
     }
 
     public hide(): void {
         this.visible = false;
         for (const sceneView of this.sceneViews.values()) sceneView.display.hide();
+        this.uiView?.display.hide();
         this.display.hide();
     }
 
@@ -191,6 +196,24 @@ export class ProjectWorkerSession {
 
     public setSceneViewShown(view: SceneViewId, shown: boolean): void {
         this.sceneViews.get(view)?.connection.setShown(shown);
+    }
+
+    public openUiView(viewport: UiViewport, shown: boolean): void {
+        if (this.disposed || this.uiView !== undefined) return;
+        viewport.followGame(this.display);
+        const display = viewport.sessionDisplay(this.visible, SCENE_VIEW_FAILURES_KEEP_THE_SESSION);
+        const opening = this.opening;
+        this.uiView = {display, connection: connectSceneView(display, opening.worker, {view: UI_VIEW_ID, name: opening.name, shown, frameInfo: info => opening.frames.deliver(info)})};
+    }
+
+    public setUiViewShown(shown: boolean): void {
+        this.uiView?.connection.setShown(shown);
+    }
+
+    public closeUiView(): void {
+        const uiView = this.uiView;
+        this.uiView = undefined;
+        if (uiView !== undefined) closeSessionSceneView(uiView);
     }
 
     public exit(): void {
@@ -217,6 +240,7 @@ export class ProjectWorkerSession {
         this.fileServing.dispose();
         for (const sceneView of this.sceneViews.values()) closeSessionSceneView(sceneView);
         this.sceneViews.clear();
+        this.closeUiView();
         this.page.close();
         this.display.dispose();
     }

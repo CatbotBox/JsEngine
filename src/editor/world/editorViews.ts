@@ -19,11 +19,13 @@ import {pointerWorldPositionInto, WorldViewRect, worldViewRectInto} from "../../
 import {FieldOfView} from "../../engine/rendering/3d/fieldOfView";
 import {EditorOnly, untrackedComponentOf} from "../../engine/scene";
 import {GAME_VIEW} from "../editorProtocol";
-import type {EditorCameraPose, EditorEntityBounds, EditorQuaternion, EditorVec3, EditorView, EditorViewInfo} from "../editorProtocol";
+import type {EditorCameraPose, EditorEntityBounds, EditorQuaternion, EditorUiViewInfo, EditorVec3, EditorView, EditorViewInfo} from "../editorProtocol";
 import {FIRST_SCENE_VIEW} from "../project/dockPanelIds";
 import type {SceneViewId} from "../project/dockPanelIds";
 import {EditorColliders} from "./editorColliders";
 import type {MatrixSource} from "./editorColliders";
+import {EditorUiView} from "./editorUiView";
+import type {UiViewScreen} from "./editorUiView";
 import {isSceneEntityHandle} from "./entityInspection";
 import {worldMatrixOf} from "./hierarchyEditing";
 import {mat4FromVec16, orthographicWorldToScreen, perspectiveWorldToScreen, rayBoxDistance, screenRay, translationOf} from "./viewMath";
@@ -31,12 +33,16 @@ import type {Mat4, Point3} from "./viewMath";
 import {HALF} from "../../engine/math/units";
 
 export const EDITOR_CAMERA_NAME = "Editor Camera";
+export const UI_VIEW_CAMERA_NAME = "UI View Camera";
 
 const DEGREES_PER_RADIAN = 180 / Math.PI;
 const DISABLED = false;
 const DEFAULT_EDITOR_CAMERA_DISTANCE = -10;
 const UNIT_SCALE: ReadonlyVec3 = Vec.alloc3(1, 1, 1);
 const SCENE_VIEW_UI_ENABLED = false;
+const UI_VIEW_UI_ENABLED = true;
+const UI_VIEW_WORLD_ENABLED = false;
+const NO_SCREEN: UiViewScreen = {width: 0, height: 0};
 
 interface PickCandidate {
     readonly entity: Entity;
@@ -88,6 +94,18 @@ class SceneViewTarget<Presenter> {
     }
 }
 
+class UiViewTarget<Presenter> {
+    public readonly uiEnabled = UI_VIEW_UI_ENABLED;
+    public readonly worldEnabled = UI_VIEW_WORLD_ENABLED;
+
+    public constructor(private readonly views: EditorViews, private readonly slot: SceneViewSlot, public readonly presenter: Presenter) {
+    }
+
+    public get camera(): Entity {
+        return this.views.liveCamera(this.slot) ?? NULL_ENTITY;
+    }
+}
+
 function emptySlot(): SceneViewSlot {
     return {camera: undefined, presenter: undefined};
 }
@@ -98,12 +116,19 @@ function noSuchSceneView(view: SceneViewId): Error {
 
 export class EditorViews {
     private readonly slots = new Map<SceneViewId, SceneViewSlot>([[FIRST_SCENE_VIEW, emptySlot()]]);
+    private readonly uiSlot = emptySlot();
+    private readonly uiView: EditorUiView;
     private sceneTargets: CellRenderTargets | PixelRenderTargets | undefined;
     private selection: readonly Entity[] = NOTHING_SELECTED;
     private readonly colliders: EditorColliders;
 
     public constructor(private readonly world: World) {
         this.colliders = new EditorColliders(world);
+        this.uiView = new EditorUiView(world);
+    }
+
+    public get uiCamera(): Entity | undefined {
+        return this.liveCamera(this.uiSlot);
     }
 
     public get editorCamera(): Entity | undefined {
@@ -142,13 +167,42 @@ export class EditorViews {
         this.placeSceneTargets();
     }
 
+    public showUi(presenter: SceneViewPresenter): void {
+        this.uiSlot.presenter = presenter;
+        this.placeSceneTargets();
+        this.apply();
+    }
+
+    public closeUi(): void {
+        if (this.uiSlot.presenter === undefined) return;
+        this.uiSlot.presenter = undefined;
+        this.destroyCamera(this.uiSlot);
+        this.placeSceneTargets();
+    }
+
+    public uiFrameInfo(): EditorUiViewInfo | undefined {
+        const presenter = this.uiSlot.presenter;
+        return presenter === undefined ? undefined : this.uiView.info(this.selection, this.gameScreen(), presenter.presentedFrames());
+    }
+
+    public uiViewInfo(entities: readonly Entity[]): EditorUiViewInfo {
+        return this.uiView.info(entities, this.gameScreen(), this.uiSlot.presenter?.presentedFrames());
+    }
+
+    public pickUi(x: number, y: number): Entity[] {
+        return this.uiView.pick(x, y);
+    }
+
     public apply(): void {
         for (const slot of this.slots.values()) this.ensureEditorCamera(slot);
+        if (this.uiSlot.presenter !== undefined && this.liveCamera(this.uiSlot) === undefined) this.createUiCamera();
     }
 
     public dispose(): void {
         this.removeSceneTargets();
         for (const slot of this.slots.values()) this.destroyCamera(slot);
+        this.destroyCamera(this.uiSlot);
+        this.uiSlot.presenter = undefined;
         this.slots.clear();
         this.slots.set(FIRST_SCENE_VIEW, emptySlot());
         this.selection = NOTHING_SELECTED;
@@ -309,6 +363,11 @@ export class EditorViews {
         return result;
     }
 
+    private gameScreen(): UiViewScreen {
+        const camera = this.primaryGameCamera();
+        return camera === undefined ? NO_SCREEN : this.screenExtent(camera);
+    }
+
     private screenExtent(camera: Entity): ScreenExtent {
         const screenSizeType = ComponentType.of(ScreenSize);
         for (const candidate of [camera, this.primaryGameCamera()]) {
@@ -326,11 +385,15 @@ export class EditorViews {
     }
 
     private cellTargets(): CellRenderTarget[] {
-        return [...this.slots.values()].flatMap(slot => slot.presenter?.kind === "cells" ? [new SceneViewTarget(this, slot, slot.presenter.presenter)] : []);
+        const scenes = [...this.slots.values()].flatMap(slot => slot.presenter?.kind === "cells" ? [new SceneViewTarget(this, slot, slot.presenter.presenter)] : []);
+        const ui = this.uiSlot.presenter;
+        return ui?.kind === "cells" ? [...scenes, new UiViewTarget(this, this.uiSlot, ui.presenter)] : scenes;
     }
 
     private pixelTargets(): PixelRenderTarget[] {
-        return [...this.slots.values()].flatMap(slot => slot.presenter?.kind === "pixels" ? [new SceneViewTarget(this, slot, slot.presenter.presenter)] : []);
+        const scenes = [...this.slots.values()].flatMap(slot => slot.presenter?.kind === "pixels" ? [new SceneViewTarget(this, slot, slot.presenter.presenter)] : []);
+        const ui = this.uiSlot.presenter;
+        return ui?.kind === "pixels" ? [...scenes, new UiViewTarget(this, this.uiSlot, ui.presenter)] : scenes;
     }
 
     private placeSceneTargets(): void {
@@ -376,6 +439,16 @@ export class EditorViews {
         const created = this.createEditorCamera(slot, gameCamera, this.hasFieldOfView(gameCamera));
         if (existing !== undefined) this.world.entityManager.destroyEntity(existing);
         return created;
+    }
+
+    private createUiCamera(): void {
+        const screenSize = new ScreenSize();
+        const screen = this.gameScreen();
+        screenSize.x = screen.width;
+        screenSize.y = screen.height;
+        const entity = this.world.entityManager.createEntity(UI_VIEW_CAMERA_NAME, [new EditorOnly(), new Camera(), new LocalToWorld(), screenSize]);
+        this.world.entityManager.setEnabledState(entity, DISABLED);
+        this.uiSlot.camera = entity;
     }
 
     private createEditorCamera(slot: SceneViewSlot, gameCamera: Entity | undefined, perspective: boolean): Entity {

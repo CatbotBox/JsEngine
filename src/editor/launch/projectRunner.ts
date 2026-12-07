@@ -3,7 +3,7 @@ import type {InputEvent, InputEventSink} from "../../engine/input/inputEvent";
 import {editorSessionOf} from "../model/editorSession";
 import type {EditorNoticeLevel, EditorProject, EditorSession} from "../model/editorSession";
 import {RELOAD_FAILED_SUMMARY, RELOADED_SUMMARY, RELOADING_SUMMARY, reloadIntoSession, reloadNotices} from "../model/hotReload";
-import type {ClientViewSlot, EditorShell, GameViewWatcher, SceneViewSlot, SceneViewSlotWatcher} from "../page/editorShellContract";
+import type {ClientViewSlot, EditorShell, GameViewWatcher, SceneViewSlot, SceneViewSlotWatcher, UiViewSlot, UiViewSlotWatcher} from "../page/editorShellContract";
 import {installDomInput} from "../../hosts/web/domInput";
 import type {CellArea} from "../../hosts/web/cellArea";
 import {sameGameTarget} from "../project/editorSettings";
@@ -22,6 +22,7 @@ import type {CollabRole} from "../project/collabProtocol";
 import {ProjectWorkerSession} from "./projectWorkerSession";
 import type {EditorViewports, SessionVisibility} from "./projectWorkerSession";
 import type {EditorViewport, SceneViewport} from "./editorViewport";
+import type {UiViewport} from "./uiViewport";
 
 export interface WorkerBuild {
     readonly workerUrl: string;
@@ -30,6 +31,7 @@ export interface WorkerBuild {
 
 export type EditorViewportFactory = (gameTarget: GameTarget, container: HTMLElement, visible: boolean) => EditorViewport;
 export type SceneViewportFactory = (gameTarget: GameTarget, container: HTMLElement, visible: boolean) => SceneViewport;
+export type UiViewportFactory = (gameTarget: GameTarget, container: HTMLElement, visible: boolean) => UiViewport;
 
 export interface ProjectRunnerOptions {
     readonly shell: EditorShell;
@@ -37,6 +39,7 @@ export interface ProjectRunnerOptions {
     readonly gameContainer: HTMLElement;
     readonly viewportFor: EditorViewportFactory;
     readonly sceneViewportFor: SceneViewportFactory;
+    readonly uiViewportFor: UiViewportFactory;
     readonly onTargetChanged: (gameTarget: GameTarget) => void;
     readonly files: ProjectFileSystem;
     readonly project: EditorProject;
@@ -70,6 +73,11 @@ interface SceneSlotState {
     shown: boolean;
 }
 
+interface UiSlotState {
+    readonly slot: UiViewSlot;
+    shown: boolean;
+}
+
 function disposeViewports(viewports: EditorViewports): void {
     for (const viewport of viewports.scenes.values()) viewport.dispose();
     viewports.game.dispose();
@@ -90,8 +98,15 @@ export class ProjectRunner {
         shown: shown => this.gameViewShown(shown),
     };
 
+    public readonly uiView: UiViewSlotWatcher = {
+        opened: (slot, shown) => this.uiViewOpened(slot, shown),
+        shown: shown => this.uiViewShown(shown),
+    };
+
     private readonly stackMapper = new BundleStackMapper(location.href);
     private readonly sceneSlots = new Map<SceneViewId, SceneSlotState>();
+    private uiSlot: UiSlotState | undefined;
+    private uiViewport: UiViewport | undefined;
     private readonly networkPlay: NetworkPlaySessions<MessagePort, ClientViewSlot>;
     private current: ProjectWorkerSession | undefined;
     private viewports: EditorViewports;
@@ -141,6 +156,7 @@ export class ProjectRunner {
         const session = await this.startSession(workerUrl, this.viewports, VISIBLE);
         this.workerUrl = workerUrl;
         this.current = session;
+        this.openUiViewOn(session);
         await this.options.shell.mount(this.editorSession(session));
         this.watchPlay(session);
         this.mounted = true;
@@ -205,6 +221,32 @@ export class ProjectRunner {
     private gameViewShown(shown: boolean): void {
         this.gameShown = shown;
         this.viewports.game.setShown(shown);
+    }
+
+    private uiViewOpened(slot: UiViewSlot, shown: boolean): void {
+        if (this.uiSlot !== undefined) return;
+        this.uiSlot = {slot, shown};
+        this.uiViewport = this.options.uiViewportFor(this.gameTarget, slot.viewport, VISIBLE_VIEWPORT);
+        if (this.current !== undefined) this.openUiViewOn(this.current);
+    }
+
+    private uiViewShown(shown: boolean): void {
+        const state = this.uiSlot;
+        if (state === undefined) return;
+        state.shown = shown;
+        this.current?.setUiViewShown(shown);
+    }
+
+    private openUiViewOn(session: ProjectWorkerSession): void {
+        const state = this.uiSlot, viewport = this.uiViewport;
+        if (state !== undefined && viewport !== undefined) session.openUiView(viewport, state.shown);
+    }
+
+    private replaceUiViewport(gameTarget: GameTarget): void {
+        const state = this.uiSlot;
+        if (state === undefined) return;
+        this.uiViewport?.dispose();
+        this.uiViewport = this.options.uiViewportFor(gameTarget, state.slot.viewport, VISIBLE_VIEWPORT);
     }
 
     private sceneViewOpened(slot: SceneViewSlot, shown: boolean): void {
@@ -310,6 +352,9 @@ export class ProjectRunner {
             this.workerUrl = build.workerUrl;
             this.watchPlay(next);
             this.matchSceneViews(next, viewports);
+            previous.closeUiView();
+            if (switching) this.replaceUiViewport(viewports.game.gameTarget);
+            this.openUiViewOn(next);
             previous.dispose();
             if (switching) {
                 this.viewports = viewports;

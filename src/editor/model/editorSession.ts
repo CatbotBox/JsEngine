@@ -1,5 +1,5 @@
 import type {Entity} from "../../engine/core";
-import type {EditorEvent, EditorMode, EditorNetworkStats, EditorViewInfo} from "../editorProtocol";
+import type {EditorEvent, EditorFrameInfo, EditorMode, EditorNetworkStats} from "../editorProtocol";
 import type {CollabRole} from "../project/collabProtocol";
 import type {ProjectFileSystem} from "../project/projectFileSystem";
 import type {EditorClient} from "./editorClient";
@@ -16,7 +16,7 @@ export interface EditorEventSource {
 }
 
 export interface SceneFrameSource {
-    onFrameInfo(listener: (info: EditorViewInfo) => void): () => void;
+    onFrameInfo(listener: (info: EditorFrameInfo) => void): () => void;
 }
 
 export interface EditorSessionAudio {

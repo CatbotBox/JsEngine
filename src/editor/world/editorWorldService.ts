@@ -52,7 +52,9 @@ import type {
     EditorResponseMessage,
     EditorResult,
     EditorSceneRef,
+    EditorFrameInfo,
     EditorServiceState,
+    EditorUiViewInfo,
     EditorViewInfo,
     EditorWorldMessage,
     ExportSnapshotResult,
@@ -101,7 +103,8 @@ import {assetReferencesOf, assetReferencesOfEdits, assignField, assignFields, fu
 import {duplicateEntities, setParent} from "./hierarchyEditing";
 import {EditorViews} from "./editorViews";
 import type {SceneViewPresenter} from "./editorViews";
-import type {SceneViewId} from "../project/dockPanelIds";
+import {isUiViewId} from "../project/dockPanelIds";
+import type {FramedViewId, SceneViewId} from "../project/dockPanelIds";
 import {PrefabLibrary} from "./prefabEditing";
 import {ConsoleForwarder} from "./consoleForwarding";
 import {EditorErrorReporter, errorText} from "./editorErrorReporter";
@@ -249,6 +252,36 @@ export class EditorWorldService {
 
     public closeSceneView(view: SceneViewId): void {
         if (this.attached) this.views.closeScene(view);
+    }
+
+    public showFramedView(view: FramedViewId, presenter: SceneViewPresenter): void {
+        if (isUiViewId(view)) this.showUiView(presenter);
+        else this.showSceneView(view, presenter);
+    }
+
+    public closeFramedView(view: FramedViewId): void {
+        if (isUiViewId(view)) this.closeUiView();
+        else this.closeSceneView(view);
+    }
+
+    public framedViewInfo(view: FramedViewId): EditorFrameInfo | undefined {
+        return isUiViewId(view) ? this.uiFrameInfo() : this.sceneFrameInfo(view);
+    }
+
+    public showUiView(presenter: SceneViewPresenter): void {
+        if (this.attached) this.views.showUi(presenter);
+    }
+
+    public closeUiView(): void {
+        if (this.attached) this.views.closeUi();
+    }
+
+    public uiFrameInfo(): EditorUiViewInfo | undefined {
+        return this.attached ? this.views.uiFrameInfo() : undefined;
+    }
+
+    public get uiViewCamera(): Entity | undefined {
+        return this.views.uiCamera;
     }
 
     public sceneCameraOf(view: SceneViewId): Entity | undefined {
@@ -493,6 +526,10 @@ export class EditorWorldService {
                 return this.views.viewInfo(request.view, NO_ENTITIES);
             case "getViewInfo":
                 return this.views.viewInfo(request.view, request.entities ?? NO_ENTITIES);
+            case "pickUiNodes":
+                return {entities: this.views.pickUi(request.x, request.y)};
+            case "getUiViewInfo":
+                return this.views.uiViewInfo(request.entities ?? NO_ENTITIES);
             case "setSelection":
                 return {entities: this.views.setSelection(request.entities)};
             case "saveScene":

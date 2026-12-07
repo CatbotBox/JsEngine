@@ -148,7 +148,7 @@ export class PixelRenderSystemGroup extends SystemGroup {
         const backgroundAlpha = presenter.overlaysScene === true ? TRANSPARENT_ALPHA : OPAQUE_ALPHA;
         framebuffer.beginFrame(size, backgroundColorOf(settings), pixelsPerScreenUnitXOf(settings), backgroundAlpha);
         if (cameraLive) {
-            this._targetCameras.lend(this.world, camera!, target.uiEnabled);
+            this._targetCameras.lend(this.world, camera!, target);
             this._walkCount++;
             super.onUpdate();
         } else {

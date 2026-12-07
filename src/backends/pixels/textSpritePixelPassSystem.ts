@@ -3,7 +3,7 @@ import type {RenderPassKind} from "../../engine/rendering/renderPasses";
 import {Camera} from "../../engine/rendering/camera";
 import {LocalToWorld} from "../../engine/translation";
 import {ScreenSize} from "../../engine/rendering/screenSize";
-import {RenderCameraOverride, renderCameraComponents} from "../../engine/rendering/renderCameraOverride";
+import {RenderCameraOverride, renderCameraComponents, renderTargetDrawsWorld} from "../../engine/rendering/renderCameraOverride";
 import {TextSprite} from "../../engine/rendering/textSprite";
 import {TextSpriteBoundsSystem} from "../../engine/rendering/textSpriteBoundsSystem";
 import {WorldSpaceRenderBounds} from "../../engine/rendering/worldSpaceRenderBounds";
@@ -49,6 +49,7 @@ export class TextSpritePixelPassSystem extends System {
     }
 
     onUpdate() {
+        if (!renderTargetDrawsWorld(this.world)) return;
         const framebuffer = this.world.resources.tryGet(PixelFramebuffer);
         if (!framebuffer) return;
 

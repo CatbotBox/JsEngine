@@ -6,11 +6,11 @@ import type {BitmapFrame} from "../../hosts/web/bitmapFrame";
 import {startingStatus} from "../../hosts/web/worldWorkerPage";
 import type {PageTransferable} from "../../hosts/web/worldWorkerPage";
 import type {CellWorldDisplay, PixelWorldDisplay} from "../../hosts/web/worldDisplay";
-import type {EditorViewInfo} from "../editorProtocol";
+import type {EditorFrameInfo} from "../editorProtocol";
 import {linkSceneView, sceneViewFailureMessage, sceneViewMismatchMessage} from "../model/sceneViewLink";
 import type {SceneViewAcknowledgements, SceneViewLink, SceneViewSink} from "../model/sceneViewLink";
 import type {SceneViewFrameKind} from "../model/sceneViewMessages";
-import type {SceneViewId} from "../project/dockPanelIds";
+import type {FramedViewId} from "../project/dockPanelIds";
 import {isSceneViewWorkerMessage} from "./sceneViewProtocol";
 import type {SceneViewPageMessage} from "./sceneViewProtocol";
 
@@ -29,10 +29,10 @@ export interface SceneViewWorker {
 export type SceneViewConnection = SceneViewLink;
 
 export interface SceneViewConnectionOptions {
-    readonly view: SceneViewId;
+    readonly view: FramedViewId;
     readonly name: string;
     readonly shown: boolean;
-    readonly frameInfo?: (info: EditorViewInfo) => void;
+    readonly frameInfo?: (info: EditorFrameInfo) => void;
 }
 
 function presentOn(display: SceneViewDisplay, name: string, kind: SceneViewFrameKind, frame: unknown, acknowledgements: SceneViewAcknowledgements): void {

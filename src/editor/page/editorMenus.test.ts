@@ -35,7 +35,7 @@ describe("editor menu bar", () => {
             "Create Empty", "Create Empty Child", "-", "Camera", "Sprite", "Text", "Mesh", "-", "Directional Light", "Point Light", "Ambient Light",
         ]);
         expect(labels(menuNamed(menus, "Window"))).toEqual([
-            "Maximize on Play", "Stats", "-", "Scene", "New Scene View", "Game", "Hierarchy", "System Hierarchy", "Inspector", "Entity Systems", "-", "Project", "Console", "History", "Settings", "Data Assets", "Network", "-", "Reset Layout",
+            "Maximize on Play", "Stats", "-", "Scene", "New Scene View", "Game", "UI", "Hierarchy", "System Hierarchy", "Inspector", "Entity Systems", "-", "Project", "Console", "History", "Settings", "Data Assets", "Network", "-", "Reset Layout",
         ]);
         expect(labels(menuNamed(menus, "Help"))).toEqual(["Command Palette…", "Keyboard Shortcuts"]);
     });
