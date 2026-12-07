@@ -13,9 +13,12 @@ import {COLUMN_METRICS} from "../text/textMetrics";
 import {FONT_CARET_UNITS, UiFontTextMetrics} from "./uiFontTextMetrics";
 import {UiFontTextPainter} from "./uiFontTextPainter";
 import {UiFontTextSettings} from "./uiFontTextSettings";
-import {installUiFontText, UiFontTextSystem} from "./uiFontTextSystem";
+import {installDefaultUiFontText, installUiFontText, UiFontTextSystem} from "./uiFontTextSystem";
+import {TextColor} from "../../rendering/textColor";
 
 const OPTIONS = {family: "Fake Sans", sizeRows: 0.75};
+const WINDOW_LOOK_TEXT_PX = 13;
+const WINDOW_LOOK_ROW_PX = 18;
 const LARGER_SIZE_ROWS = 0.9;
 const LETTER_A = "a".codePointAt(0)!;
 const WITH_CANVAS = true;
@@ -37,6 +40,20 @@ describe("UiFontTextSystem (installUiFontText)", () => {
         expect(metrics instanceof UiFontTextMetrics).toBe(true);
         expect([metrics.painter, metrics.caretUnits]).toEqual([world.resources.get(UiFontTextPainter), FONT_CARET_UNITS]);
         expect(metrics.advanceOf(LETTER_A)).toBe(quantisedAdvanceUnits(DEFAULT_BAR_ADVANCE_PER_EM * OPTIONS.sizeRows * SCREEN_UNIT_HEIGHT_PER_WIDTH));
+    });
+
+    test("the default install sets the window look's font, 13 px text in 18 px rows of the DOM stack, and keeps settings a game already inserted", () => {
+        const world = fontWorld("pixels", WITH_CANVAS);
+        installDefaultUiFontText(world);
+        const settings = world.resources.get(UiFontTextSettings);
+        expect([settings.family, settings.sizeRows, settings.defaultForeground]).toEqual([`system-ui, "Segoe UI", sans-serif`, WINDOW_LOOK_TEXT_PX / WINDOW_LOOK_ROW_PX, TextColor.DEFAULT]);
+        expect(uiTextMetricsOf(world) instanceof UiFontTextMetrics).toBe(true);
+        const tuned = fontWorld("gpu", WITH_CANVAS);
+        installUiFontText(tuned, OPTIONS);
+        installDefaultUiFontText(tuned);
+        tuned.step();
+        expect([tuned.resources.get(UiFontTextSettings).family, uiTextMetricsOf(tuned).advanceOf(LETTER_A)])
+            .toEqual([OPTIONS.family, quantisedAdvanceUnits(DEFAULT_BAR_ADVANCE_PER_EM * OPTIONS.sizeRows * SCREEN_UNIT_HEIGHT_PER_WIDTH)]);
     });
 
     test("installs nothing without a host canvas or on the cells backend", () => {

@@ -1,8 +1,11 @@
 import {Resource} from "../../core";
 import {TextColor} from "../../rendering/textColor";
 
-export const DEFAULT_UI_FONT_FAMILY = "sans-serif";
-export const DEFAULT_UI_FONT_SIZE_ROWS = 0.75;
+const WINDOW_LOOK_TEXT_PX = 13;
+const WINDOW_LOOK_ROW_PX = 18;
+
+export const DEFAULT_UI_FONT_FAMILY = `system-ui, "Segoe UI", sans-serif`;
+export const DEFAULT_UI_FONT_SIZE_ROWS = WINDOW_LOOK_TEXT_PX / WINDOW_LOOK_ROW_PX;
 
 export interface UiFontTextOptions {
     readonly family: string;

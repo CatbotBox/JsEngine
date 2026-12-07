@@ -251,6 +251,12 @@ export const DENSITY_RESOURCE = DevicePixelRatio;
     const HOST_COMMANDS_INSTALLER = "installPageHostCommands";
     const HOST_COMMANDS_IMPORT = `import {${HOST_COMMANDS_INSTALLER}} from "@jsengine/hosts/web/worker/hostCommands";`;
     const HOST_COMMANDS_INSTALL = `    ${HOST_COMMANDS_INSTALLER}(world, page);`;
+    const UI_PREFAB_FILE = "prefabs/hud.prefab.json";
+    const CODE_NAMING_UI_TEXT = `import {UiText} from "@jsengine/engine/ui";\nexport const LABEL_COMPONENT = UiText;\n`;
+    const UI_FONT_INSTALLER = "installDefaultUiFontText";
+    const UI_FONT_IMPORT = `import {${UI_FONT_INSTALLER}} from "@jsengine/engine/ui/font";`;
+    const UI_FONT_INSTALL = `    ${UI_FONT_INSTALLER}(world);`;
+    const UI_FONT_BACKENDS: readonly RenderBackendKind[] = ["pixels", "gpu"];
     const TERMINAL_TABLE: readonly HostFeatureMain[] = [
         {name: "network", systemList: AUDIO_SYSTEMS, terminal: NETWORK_INSTALL, worker: NETWORK_INSTALL},
         {name: "network again", systemList: AUDIO_SYSTEMS, terminal: NETWORK_INSTALL},
@@ -414,6 +420,30 @@ export const DENSITY_RESOURCE = DevicePixelRatio;
             expect(sourceOf(output, editorWorkerMainFile(kind)).includes(DEVICE_PIXEL_RATIO_INSTALLER)).toBe(false);
         }
         expect(sourceOf(output, TERMINAL_MAIN_FILE).includes(DEVICE_PIXEL_RATIO_INSTALLER)).toBe(false);
+    });
+
+    test("a project that reaches a UI node installs the default UI font in the pixels and gpu workers, game and editor, and nowhere else", () => {
+        const reachingUi: readonly FixtureFiles[] = [{[UI_PREFAB_FILE]: prefabNaming("UiText")}, {[CODE_FILE]: CODE_NAMING_UI_TEXT}];
+        for (const files of reachingUi) {
+            const {output} = generateFixture(MAINS_GENERATOR, {name: "Labelled"}, OUTSIDE_REPO_FIXTURE_PREFIX, files);
+            const installingFiles = UI_FONT_BACKENDS.flatMap(kind => [webWorkerMainFile(kind), editorWorkerMainFile(kind)]);
+            for (const file of installingFiles) {
+                const lines = linesOf(output, file);
+                expectLine(lines, UI_FONT_IMPORT);
+                expect(lines.indexOf(UI_FONT_INSTALL) > lines.findIndex(line => /^ {4}install(Pixels|Gpu)Backend\(/.test(line))).toBe(true);
+            }
+            expect(output.sources.filter(source => !installingFiles.includes(source.file) && source.source.includes(UI_FONT_INSTALLER)).map(source => source.file)).toEqual([]);
+        }
+    });
+
+    test("a project without UI nodes, or one whose manifest keeps the pixel font, installs no UI font", () => {
+        const withoutUi = generateFixture(MAINS_GENERATOR, {name: "Plain"}, OUTSIDE_REPO_FIXTURE_PREFIX, {[UI_PREFAB_FILE]: prefabNaming("LocalPosition")}).output;
+        const pixelFont = generateFixture(MAINS_GENERATOR, {name: "Retro", uiFont: "pixel"}, OUTSIDE_REPO_FIXTURE_PREFIX, {[UI_PREFAB_FILE]: prefabNaming("UiText")}).output;
+        for (const output of [withoutUi, pixelFont]) {
+            expect(output.sources.filter(source => source.source.includes(UI_FONT_INSTALLER)).map(source => source.file)).toEqual([]);
+        }
+        const systemFont = generateFixture(MAINS_GENERATOR, {name: "Modern", uiFont: "system"}, OUTSIDE_REPO_FIXTURE_PREFIX, {[UI_PREFAB_FILE]: prefabNaming("UiText")}).output;
+        expectLine(linesOf(systemFont, webWorkerMainFile("pixels")), UI_FONT_INSTALL);
     });
 
     test("a project that never names SaveData gets no save data installer", () => {

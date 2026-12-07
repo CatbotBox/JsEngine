@@ -4,6 +4,8 @@ import {projectFileExtension, projectRelativePath} from "./projectPaths";
 import {TARGETS_MANIFEST_KEY} from "./projectTargets";
 import {targetsProblems} from "./projectTargetsValidation";
 import type {ProjectTargets} from "./projectTargets";
+import {UI_FONT_MANIFEST_KEY, uiFontProblems} from "./projectUiFont";
+import type {ProjectUiFont} from "./projectUiFont";
 
 export const PROJECT_MANIFEST_FILE = "jsengine.project.json";
 export const PROJECT_ENTRY_EXTENSIONS: readonly string[] = [".ts", ".tsx", ".js", ".mjs"];
@@ -43,6 +45,7 @@ export interface ProjectManifest {
     readonly systems?: SystemListSettings;
     readonly keep?: readonly string[];
     readonly targets?: ProjectTargets;
+    readonly uiFont?: ProjectUiFont;
     readonly editorExtensions?: string;
 }
 
@@ -188,8 +191,9 @@ export function validateProjectManifest(text: string | undefined, entryExists?: 
     const systems = systemListProblems(parsed[SYSTEMS_MANIFEST_KEY]);
     const keep = keepListProblems(parsed[KEEP_MANIFEST_KEY]);
     const targets = targetsProblems(parsed[TARGETS_MANIFEST_KEY]);
+    const uiFont = uiFontProblems(parsed[UI_FONT_MANIFEST_KEY]);
     const editorExtensions = editorExtensionsProblems(parsed.editorExtensions, entryExists);
-    problems.push(...entry.problems, ...startScene.problems, ...resources.problems, ...schemas.problems, ...systems.problems, ...keep.problems, ...targets.problems, ...editorExtensions.problems);
+    problems.push(...entry.problems, ...startScene.problems, ...resources.problems, ...schemas.problems, ...systems.problems, ...keep.problems, ...targets.problems, ...uiFont.problems, ...editorExtensions.problems);
     if (problems.length > 0) return {ok: false, problems};
     const manifest: ProjectManifest = {
         name: (name as string).trim(),
@@ -200,6 +204,7 @@ export function validateProjectManifest(text: string | undefined, entryExists?: 
         ...(systems.settings === undefined ? {} : {systems: systems.settings}),
         ...(keep.keep === undefined ? {} : {keep: keep.keep}),
         ...(targets.targets === undefined ? {} : {targets: targets.targets}),
+        ...(uiFont.uiFont === undefined ? {} : {uiFont: uiFont.uiFont}),
         ...(editorExtensions.editorExtensions === undefined ? {} : {editorExtensions: editorExtensions.editorExtensions}),
     };
     return {ok: true, manifest};
