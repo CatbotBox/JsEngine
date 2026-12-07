@@ -82,6 +82,7 @@ import type {
 import {editorNetworkStatsOf} from "./editorNetworkServer";
 import type {EditorNetworkServerHost} from "./editorNetworkServer";
 import {GameplaySystemGate, GameplayTickCounterSystem} from "./gameplaySystemGate";
+import {applyPresentationDerivations} from "./presentationDerivations";
 import {entitySystems} from "./entitySystems";
 import {systemDetails, systemTree} from "./systemTree";
 import {QueryAccessRecorder} from "./systemIntrospection";
@@ -490,6 +491,7 @@ export class EditorWorldService {
                 return this.edit(parents, () => ({roots: duplicateEntities(world, registry, this.assets, request.entities)}), result => result.roots);
             }
             case "serializeEntities": {
+                applyPresentationDerivations(world);
                 const saved = serializeEntities(world, registry, request.entities.map(entity => requireSceneEntity(world, entity)));
                 this.assignMissingRecordIds();
                 return {documentText: sceneDocumentText(saved.document), recordIds: this.recordIds.recordIdsOf(saved.entities), report: saved.report};
@@ -806,6 +808,7 @@ export class EditorWorldService {
 
     private saveWorld(sceneId: number): SaveSceneResult {
         this.assignMissingRecordIds();
+        applyPresentationDerivations(this.world);
         const saved = serializeWorld(this.world, this.registry, this.recordIds.saveOptions);
         return {sceneText: this.savedDocument(saved.document), report: saved.report, sceneId};
     }
@@ -818,6 +821,7 @@ export class EditorWorldService {
         const roots = this.membership.memberRoots(sceneId);
         if (roots.length === sceneRoots(this.world).length) return this.saveWorld(sceneId);
         this.assignMissingRecordIds();
+        applyPresentationDerivations(this.world);
         const saved = serializeSceneRoots(this.world, this.registry, roots, sceneId === this.membership.activeSceneId(), this.recordIds.saveOptions);
         return {sceneText: this.savedDocument(saved.document), report: saved.report, sceneId};
     }
@@ -853,6 +857,7 @@ export class EditorWorldService {
 
     private exportSnapshot(): ExportSnapshotResult {
         this.assignMissingRecordIds();
+        applyPresentationDerivations(this.world);
         return exportWorldSnapshot(this.world, this.registry, this.recordIds, {mode: this._mode, gameplayTicks: this.gameplayTicks, editSnapshot: this.snapshot});
     }
 
@@ -968,6 +973,7 @@ export class EditorWorldService {
         if (this._mode !== "edit") return;
         this.membership.adoptUntaggedRoots();
         this.assignMissingRecordIds();
+        applyPresentationDerivations(this.world);
         this.snapshot = editorWorldSnapshot(this.world, this.registry, this.recordIds);
     }
 
