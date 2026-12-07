@@ -17,11 +17,9 @@ import {
 } from "../engine/scene";
 import type {SceneJsonObject, SceneJsonValue} from "../engine/scene";
 import {CliError} from "./cliArguments";
+import {withLineBreaksOf} from "./documentLineBreaks";
 import {displayPath} from "./project";
 import {documentPathsUnder, isSceneOrPrefab, isVersionedProjectFile} from "./projectDocuments";
-
-const LF = "\n";
-const CRLF = "\r\n";
 
 export interface MigratedDocument {
     readonly path: string;
@@ -82,13 +80,6 @@ const TEXT_ANIMATION_FILES: VersionedFileKind = {
 
 function describeError(error: unknown): string {
     return error instanceof Error ? error.message : String(error);
-}
-
-function withLineBreaksOf(original: string, text: string): string {
-    const lineBreak = original.includes(CRLF) ? CRLF : LF;
-    const body = text.endsWith(LF) ? text.slice(0, -LF.length) : text;
-    const end = original.endsWith(LF) ? lineBreak : "";
-    return body.split(LF).join(lineBreak) + end;
 }
 
 function parsedJson(path: string, text: string): unknown {

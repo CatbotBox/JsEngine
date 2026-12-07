@@ -61,7 +61,7 @@ export function projectFileOf(fileArgument: string, projectOption: string | unde
     return {folder, path, projectPath: slashed(relative(folder, path))};
 }
 
-function readText(file: ProjectFile): string {
+export function readProjectFileText(file: ProjectFile): string {
     try {
         return readFileSync(file.path, "utf8");
     } catch (error) {
@@ -69,8 +69,7 @@ function readText(file: ProjectFile): string {
     }
 }
 
-export function readSceneDocument(file: ProjectFile): SceneDocument {
-    const text = readText(file);
+export function parsedSceneDocument(file: ProjectFile, text: string): SceneDocument {
     try {
         return parseSceneDocument(text, file.projectPath);
     } catch (error) {
@@ -78,11 +77,18 @@ export function readSceneDocument(file: ProjectFile): SceneDocument {
     }
 }
 
-export function readDataAssetDocument(file: ProjectFile): TypedDataAssetDocument {
-    const text = readText(file);
+export function parsedDataAssetDocument(file: ProjectFile, text: string): TypedDataAssetDocument {
     try {
         return parseDataAssetDocumentWithSchema(text, file.projectPath);
     } catch (error) {
         throw new CliError(messageOf(error));
     }
+}
+
+export function readSceneDocument(file: ProjectFile): SceneDocument {
+    return parsedSceneDocument(file, readProjectFileText(file));
+}
+
+export function readDataAssetDocument(file: ProjectFile): TypedDataAssetDocument {
+    return parsedDataAssetDocument(file, readProjectFileText(file));
 }

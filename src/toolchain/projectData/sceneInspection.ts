@@ -22,7 +22,9 @@ const NO_SCHEMA_MARK = " (no schema)";
 const NOT_IN_SCHEMA_MARK = " (not in schema)";
 const RESOURCES_LABEL = "resources";
 
-export function entityLabel(entity: SceneEntityRecord): string {
+export type LabelledEntity = Pick<SceneEntityRecord, "id" | "name" | "enabled">;
+
+export function entityLabel(entity: LabelledEntity): string {
     const name = entity.name === null ? "" : ` ${entity.name}`;
     return `${entity.id}${name}${entity.enabled ? "" : DISABLED_MARK}`;
 }
@@ -73,7 +75,7 @@ export function componentFieldsOf(registry: ComponentSchemaRegistry, type: strin
     return {type, hasSchema: true, fields, fieldsNotInSchema};
 }
 
-function componentNode(component: ComponentFields): TextNode {
+export function componentNode(component: ComponentFields): TextNode {
     const notInSchema = new Set(component.fieldsNotInSchema);
     const fieldNodes = Object.entries(component.fields).map(([key, value]) => jsonValueNode(notInSchema.has(key) ? key + NOT_IN_SCHEMA_MARK : key, value));
     return textNode(component.hasSchema ? component.type : component.type + NO_SCHEMA_MARK, fieldNodes);

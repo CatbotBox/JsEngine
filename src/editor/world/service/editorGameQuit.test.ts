@@ -13,6 +13,7 @@ const EDIT_X = 1;
 const PLAY_X = 9;
 const QUIT_FAILURE = "failed right after requesting the quit";
 const SOLID_GREEN_RGB = 0x00ff00;
+const STEPS_PAST_THE_QUIT = 5;
 
 class QuitRequestingSystem extends System {
     public quitOnNextUpdate = false;
@@ -140,6 +141,18 @@ describe("a game that requests quit in the editor", () => {
         expect(recorder.seenX).toEqual([PLAY_X, EDIT_X]);
         expect(platform.quitCount).toBe(0);
         expect(service.worldStoppedError).toBeUndefined();
+    });
+
+    test("a counted Step ends at the tick that quit, in edit mode with the snapshot restored, without stepping on from the restored scene", async () => {
+        const game = quittingGame({gameplaySystems: LISTED_QUIT_SYSTEMS});
+        const {harnessed, player, quitter, recorder} = game;
+        await ask(harnessed, {op: "step"});
+        await ask(harnessed, {op: "setField", entity: player, typeName: "LocalPosition", key: "xyz", value: [PLAY_X, 0, 0]});
+        quitter.quitOnNextUpdate = true;
+        expect(await ask(harnessed, {op: "step", count: STEPS_PAST_THE_QUIT})).toEqual(serviceState("edit", 0));
+        expect(recorder.seenX).toEqual([PLAY_X]);
+        expect(await playerPosition(game)).toEqual({xyz: [EDIT_X, 0, 0]});
+        expect(modesReported(harnessed)).toEqual(["paused", "edit"]);
     });
 
     test("while gameplay is suspended, in edit or paused mode, the request is cleared without running the gated quit systems or leaving the mode", async () => {

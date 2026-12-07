@@ -39,18 +39,26 @@ export function sceneEntityForest(document: SceneDocument): SceneEntityNode[] {
     return nodesUnder(undefined);
 }
 
-function entityNames(document: SceneDocument): string[] {
-    return document.entities.flatMap(entity => entity.name === null ? [] : [entity.name]);
+export interface AddressedEntities<T> {
+    readonly entities: readonly T[];
+    readonly idOf: (entity: T) => number;
+    readonly nameOf: (entity: T) => string | null;
+}
+
+export function entityNamedIn<T>(addressed: AddressedEntities<T>, nameOrId: string, containerLabel: string): T {
+    const {entities, idOf, nameOf} = addressed;
+    if (ENTITY_ID.test(nameOrId)) {
+        const id = Number(nameOrId);
+        const byId = entities.find(entity => idOf(entity) === id);
+        if (byId !== undefined) return byId;
+    }
+    const named = entities.filter(entity => nameOf(entity) === nameOrId);
+    if (named.length === 1) return named[0];
+    if (named.length > 1) throw usageError(`${containerLabel} has ${named.length} entities named "${nameOrId}" (ids ${named.map(idOf).join(ID_SEPARATOR)}); give an id instead`);
+    const names = entities.flatMap(entity => nameOf(entity) ?? []);
+    throw usageError(`${containerLabel} has no entity named or numbered "${nameOrId}"${closeMatchHint(nameOrId, names)}`);
 }
 
 export function sceneEntityNamed(document: SceneDocument, nameOrId: string, documentLabel: string): SceneEntityRecord {
-    if (ENTITY_ID.test(nameOrId)) {
-        const id = Number(nameOrId);
-        const byId = document.entities.find(entity => entity.id === id);
-        if (byId !== undefined) return byId;
-    }
-    const named = document.entities.filter(entity => entity.name === nameOrId);
-    if (named.length === 1) return named[0];
-    if (named.length > 1) throw usageError(`${documentLabel} has ${named.length} entities named "${nameOrId}" (ids ${named.map(entity => entity.id).join(ID_SEPARATOR)}); give an id instead`);
-    throw usageError(`${documentLabel} has no entity named or numbered "${nameOrId}"${closeMatchHint(nameOrId, entityNames(document))}`);
+    return entityNamedIn({entities: document.entities, idOf: entity => entity.id, nameOf: entity => entity.name}, nameOrId, documentLabel);
 }
