@@ -31,23 +31,26 @@ import {UiFocus} from "../../engine/ui/input/uiFocus";
 import {UI_INPUT_SYSTEMS} from "../../engine/ui/input/uiInputSystems";
 import {UiButton} from "../../engine/ui/controls/uiButton";
 import {UI_BUTTON_SYSTEMS} from "../../engine/ui/controls/uiButtonSystems";
+import {UiButtonTheme} from "../../engine/ui/controls/uiButtonTheme";
 import {UiToggle} from "../../engine/ui/controls/uiToggle";
 import type {UiToggleLookChoice} from "../../engine/ui/controls/uiToggle";
 import {UI_TOGGLE_SYSTEMS} from "../../engine/ui/controls/uiToggleSystems";
+import {UiToggleTheme} from "../../engine/ui/controls/uiToggleTheme";
 import {UiSlider} from "../../engine/ui/controls/uiSlider";
 import {UI_SLIDER_SYSTEMS} from "../../engine/ui/controls/uiSliderSystems";
+import {UiSliderTheme} from "../../engine/ui/controls/uiSliderTheme";
 import {UiModal} from "../../engine/ui/popup/uiModal";
 import {UI_MODAL_SYSTEMS} from "../../engine/ui/popup/uiModalSystems";
-import {builtInUiModalTheme} from "../../engine/ui/popup/uiModalTheme";
+import {builtInUiModalTheme, UiModalTheme} from "../../engine/ui/popup/uiModalTheme";
 import {UI_POPUP_SYSTEMS} from "../../engine/ui/popup/uiPopupSystems";
 import {UiTooltip} from "../../engine/ui/popup/uiTooltip";
 import {UI_TOOLTIP_SYSTEMS} from "../../engine/ui/popup/uiTooltipSystems";
-import {builtInUiTooltipTheme} from "../../engine/ui/popup/uiTooltipTheme";
+import {builtInUiTooltipTheme, UiTooltipTheme} from "../../engine/ui/popup/uiTooltipTheme";
 import {UiList} from "../../engine/ui/list/uiList";
 import {UiListRow} from "../../engine/ui/list/uiListRow";
 import {selectListRows} from "../../engine/ui/list/uiListSelecting";
 import {UI_LIST_SYSTEMS} from "../../engine/ui/list/uiListSystems";
-import {builtInUiListTheme} from "../../engine/ui/list/uiListTheme";
+import {builtInUiListTheme, UiListTheme} from "../../engine/ui/list/uiListTheme";
 import {UiTreeSources} from "../../engine/ui/list/uiTreeSources";
 import type {UiTreeSource} from "../../engine/ui/list/uiTreeSources";
 import {UiTreeTheme} from "../../engine/ui/list/uiTreeTheme";
@@ -228,10 +231,15 @@ function uiScale(scale: number): UiScale {
     return component;
 }
 
+function pinTerminalLookThemes(world: World): void {
+    for (const theme of [new UiButtonTheme(), new UiToggleTheme(), new UiSliderTheme(), new UiModalTheme(), new UiTooltipTheme(), new UiListTheme()]) world.resources.insert(theme);
+}
+
 function render(build: (entityManager: EntityManager, world: World) => void, overlaysScene: boolean = false): Rendered {
     const presenter = Object.assign(new MemoryPixelPresenter(SIZE), {overlaysScene});
     const world = new World({platform: new MemoryPlatform()});
     installPixelsBackend(world, presenter, PIXELS_UI_PASSES);
+    pinTerminalLookThemes(world);
     world.entityManager.createEntity("camera", [new Camera()]);
     build(world.entityManager, world);
     for (let step = 0; step < SETTLE_STEPS; step++) world.step();
@@ -685,6 +693,7 @@ describe("UiPixelPassSystem modals and tooltips", () => {
         const presenter = new MemoryPixelPresenter(SIZE);
         const world = new World({platform: new MemoryPlatform()});
         installPixelsBackend(world, presenter, PIXELS_UI_PASSES);
+        pinTerminalLookThemes(world);
         createSystems(world, [...UI_INPUT_SYSTEMS, ...UI_POPUP_SYSTEMS, ...UI_TOOLTIP_SYSTEMS]);
         const em = world.entityManager;
         em.createEntity("camera", [new Camera()]);
@@ -728,6 +737,7 @@ describe("UiPixelPassSystem lists", () => {
         const presenter = new MemoryPixelPresenter(SIZE);
         const world = new World({platform: new MemoryPlatform()});
         installPixelsBackend(world, presenter, PIXELS_UI_PASSES);
+        pinTerminalLookThemes(world);
         createSystems(world, [...UI_INPUT_SYSTEMS, ...UI_LIST_SYSTEMS]);
         world.getOrCreateSystem(RowNumberFillSystem);
         const em = world.entityManager;

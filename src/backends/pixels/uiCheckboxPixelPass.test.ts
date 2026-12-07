@@ -5,6 +5,7 @@ import {Camera} from "../../engine/rendering/camera";
 import {TextColor} from "../../engine/rendering/textColor";
 import {UiButton} from "../../engine/ui/controls/uiButton";
 import {UI_BUTTON_SYSTEMS} from "../../engine/ui/controls/uiButtonSystems";
+import {UiButtonTheme} from "../../engine/ui/controls/uiButtonTheme";
 import {UiToggle} from "../../engine/ui/controls/uiToggle";
 import type {UiToggleLookChoice} from "../../engine/ui/controls/uiToggle";
 import {UiToggleDrawer} from "../../engine/ui/controls/uiToggleDrawer";
@@ -49,6 +50,7 @@ function render(look: UiToggleLookChoice, on: boolean, mixed: boolean): Rendered
     const world = new World({platform: new MemoryPlatform()});
     installPixelsBackend(world, presenter, PIXELS_UI_PASSES);
     createSystems(world, [...UI_INPUT_SYSTEMS, ...UI_BUTTON_SYSTEMS, ...UI_TOGGLE_SYSTEMS]);
+    world.resources.insert(new UiButtonTheme());
     world.resources.insert(Object.assign(new UiCheckboxTheme(), {markColor: TextColor.packedRgb(MARK_RGB), emptyColor: TextColor.packedRgb(EMPTY_RGB)}));
     installUiCheckboxes(world);
     world.entityManager.createEntity("camera", [new Camera()]);

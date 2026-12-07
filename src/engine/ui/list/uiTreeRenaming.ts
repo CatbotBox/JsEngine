@@ -13,7 +13,7 @@ import {UiOffset} from "../node/uiOffset";
 import {UiSize} from "../node/uiSize";
 import {UiTextField} from "../textField/uiTextField";
 import {UiTreeRename} from "./uiTreeRename";
-import {builtInUiTreeTheme, UiTreeTheme} from "./uiTreeTheme";
+import {treeThemeOf} from "./uiTreeTheme";
 import {shownTreeRowLeadingColumns} from "./uiTreeRowBadge";
 import {UiTreeView} from "./uiTreeView";
 import type {UiTreeKey} from "./uiTreeView";
@@ -42,7 +42,7 @@ function renameField(text: string): UiTextField {
 
 function renameBox(world: World): UiBox {
     const box = new UiBox();
-    box.background = (world.resources.tryGet(UiTreeTheme) ?? builtInUiTreeTheme()).renameBackground;
+    box.background = treeThemeOf(world).renameBackground;
     return box;
 }
 

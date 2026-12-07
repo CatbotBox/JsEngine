@@ -1,6 +1,9 @@
 import {Resource} from "../../core";
 import type {World} from "../../core";
 import {TextColor} from "../../rendering/textColor";
+import {builtInLookTheme, UI_LOOKS, uiLookOf} from "../uiLook";
+import type {UiLook, UiLookThemes} from "../uiLook";
+import {uiWindowColors} from "../uiWindowColors";
 import type {Rgb} from "../../scene/fieldTypeAliases";
 import type {UiBorderStyle} from "../layout/flexStyle";
 import {UiThemeWatch} from "../uiThemeWatch";
@@ -42,14 +45,29 @@ export class UiColorFieldTheme extends Resource {
     public showsHex = true;
 }
 
-let builtInColorFieldTheme: UiColorFieldTheme | undefined;
+const BUILT_IN_COLOR_FIELD_THEMES: UiLookThemes<UiColorFieldTheme> = {};
 
-export function builtInUiColorFieldTheme(): Readonly<UiColorFieldTheme> {
-    return builtInColorFieldTheme ??= new UiColorFieldTheme();
+function windowColorFieldFields(): Partial<UiColorFieldTheme> {
+    const colors = uiWindowColors();
+    return {
+        disabledForeground: colors.disabledText,
+        popupBackground: colors.raised,
+        popupBorder: "none",
+        popupBorderColor: colors.line,
+        partBorderColor: colors.line,
+        focusedPartBorderColor: colors.accent,
+        hexForeground: colors.text,
+        hexBackground: colors.field,
+        focusedHexBackground: colors.selection,
+    };
+}
+
+export function builtInUiColorFieldTheme(look: UiLook = UI_LOOKS.terminal): Readonly<UiColorFieldTheme> {
+    return builtInLookTheme(BUILT_IN_COLOR_FIELD_THEMES, look, UiColorFieldTheme, windowColorFieldFields);
 }
 
 export function colorFieldThemeOf(world: World): Readonly<UiColorFieldTheme> {
-    return world.resources.tryGet(UiColorFieldTheme) ?? builtInUiColorFieldTheme();
+    return world.resources.tryGet(UiColorFieldTheme) ?? builtInUiColorFieldTheme(uiLookOf(world));
 }
 
 export class UiColorFieldThemeWatch extends UiThemeWatch<UiColorFieldTheme> {
