@@ -4,7 +4,7 @@ import {Camera} from "../../../engine/rendering/camera";
 import {CellGrid} from "../cellGrid";
 import {LocalToWorld} from "../../../engine/translation";
 import {ScreenSize} from "../../../engine/rendering/screenSize";
-import {RenderCameraOverride, renderCameraComponents} from "../../../engine/rendering/renderCameraOverride";
+import {RenderCameraOverride, renderCameraComponents, renderTargetDrawsWorld} from "../../../engine/rendering/renderCameraOverride";
 import {TextSprite} from "../../../engine/rendering/textSprite";
 import {CellRenderSystemGroup} from "../cellRenderSystemGroup";
 import {TextSpriteBoundsSystem} from "../../../engine/rendering/textSpriteBoundsSystem";
@@ -47,6 +47,7 @@ export class TextSpriteCellPassSystem extends System {
     }
 
     onUpdate() {
+        if (!renderTargetDrawsWorld(this.world)) return;
         const dualScreenBuffer = this.world.resources.tryGet(CellGrid);
         if (!dualScreenBuffer) return;
         const screenBuffer = dualScreenBuffer.screenBuffer;
