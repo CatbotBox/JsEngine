@@ -14,16 +14,20 @@ import {installUiCheckboxes, UiCheckboxDrawer, UiCheckboxTheme} from "../../engi
 import {UI_INPUT_SYSTEMS} from "../../engine/ui/input/uiInputSystems";
 import {UiContentDrawers} from "../../engine/ui/node/uiContentDrawers";
 import {UiDrawList, UI_DRAW_PAINTER, UI_DRAW_TEXT} from "../../engine/ui/node/uiDrawList";
+import {UiCheckboxSystem} from "../../engine/ui/checkbox/uiCheckboxSystem";
 import {UiText} from "../../engine/ui/node/uiText";
 import {MemoryPixelPresenter} from "./memoryPixelPresenter";
 import {RGBA_BYTES_PER_PIXEL} from "./pixelFrame";
 import type {PixelFrame} from "./pixelFrame";
 import {installPixelsBackend} from "./pixelsBackend";
 import {PIXELS_UI_PASSES} from "./pixelsUiPasses";
+import {PIXELS_UI_TOGGLE_PASSES} from "./pixelsUiTogglePasses";
 
 const SIZE = {widthPx: 160, heightPx: 64};
 const UNIT_HEIGHT_PX = 16;
 const INDICATOR_WIDTH_PX = 24;
+const SWITCH_WIDTH_PX = 32;
+const SWITCH_KNOB_SHIFT_PX = 6;
 const SETTLE_STEPS = 3;
 const RED_SHIFT = 16, GREEN_SHIFT = 8;
 const ON_RGB = 0x4fa3f7, OFF_RGB = 0x8a96a8, MARK_RGB = 0x05070b, EMPTY_RGB = 0x101820;
@@ -102,9 +106,21 @@ describe("checkboxes on the pixels backend", () => {
         expect(rgbAt(frame, CENTRE_X, CENTRE_Y + RING_INSET_PX * 2)).toBe(ON_RGB);
     });
 
-    test("the switch look keeps its glyph indicator", () => {
-        const {world} = render("switch", true, false);
-        expect(kindsDrawn(world).includes(UI_DRAW_PAINTER)).toBe(false);
-        expect(kindsDrawn(world).includes(UI_DRAW_TEXT)).toBe(true);
+    test("the switch look is painted too: a filled track in the on colour with the knob on the right, no indicator glyphs", () => {
+        const {frame, world} = render("switch", true, false);
+        expect(kindsDrawn(world).filter(kind => kind === UI_DRAW_TEXT).length).toBe(1);
+        expect(rgbAt(frame, SWITCH_WIDTH_PX / 2 - SWITCH_KNOB_SHIFT_PX, CENTRE_Y)).toBe(ON_RGB);
+        expect(rgbAt(frame, SWITCH_WIDTH_PX / 2 + SWITCH_KNOB_SHIFT_PX, CENTRE_Y)).toBe(MARK_RGB);
+    });
+
+    test("a switched off switch is a ring in the off colour around the empty colour, its knob on the left in the off colour", () => {
+        const {frame} = render("switch", false, false);
+        expect(rgbAt(frame, SWITCH_WIDTH_PX / 2 - SWITCH_KNOB_SHIFT_PX, CENTRE_Y)).toBe(OFF_RGB);
+        expect(rgbAt(frame, SWITCH_WIDTH_PX / 2 + SWITCH_KNOB_SHIFT_PX, CENTRE_Y)).toBe(EMPTY_RGB);
+    });
+
+    test("the pixels toggle pass list installs the checkbox system, so pixel games with toggles paint them without installing it", () => {
+        expect([...PIXELS_UI_TOGGLE_PASSES]).toEqual([UiCheckboxSystem]);
+        expect(UiCheckboxSystem.renderPass).toBe("uiToggles");
     });
 });
