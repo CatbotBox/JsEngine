@@ -2,10 +2,9 @@ import {EntityQuery} from "../../core";
 import type {WorldSource} from "../../core/worldSource";
 import {TextColor} from "../../rendering/textColor";
 import {UiToggle} from "../controls/uiToggle";
-import {resolvedToggleLook, toggleIndicatorColor, toggleIndicatorText, UI_TOGGLE_INDICATORS} from "../controls/uiToggleIndicator";
+import {resolvedToggleLook, UI_TOGGLE_INDICATORS} from "../controls/uiToggleIndicator";
 import {builtInUiToggleTheme, toggleThemeOf, UiToggleThemeWatch} from "../controls/uiToggleTheme";
 import type {UiToggleLook, UiToggleTheme} from "../controls/uiToggleTheme";
-import {emitGlyphRun} from "../fields/uiGlyphRun";
 import {UiInteractable} from "../input/uiInteractable";
 import type {UiContentBox} from "../node/uiContentBox";
 import type {UiContentDrawer} from "../node/uiContentDrawers";
@@ -22,6 +21,7 @@ import {boxColorOf, markOf} from "./checkboxLook";
 import {builtInUiCheckboxTheme, checkboxThemeOf, UiCheckboxThemeWatch} from "./uiCheckboxTheme";
 import type {UiCheckboxTheme} from "./uiCheckboxTheme";
 import {UiCheckboxPainter} from "./uiCheckboxPainter";
+import {UiSwitchPainter} from "./uiSwitchPainter";
 
 const INCLUDE_DISABLED = true;
 const CHECKBOX_LOOK = "checkbox";
@@ -34,10 +34,10 @@ export class UiCheckboxDrawer implements UiContentDrawer {
     private readonly _checkboxThemeWatch = new UiCheckboxThemeWatch();
     private readonly _looks: (UiToggleLook | undefined)[] = [];
     private readonly _marks: UiCheckboxMark[] = [];
-    private readonly _indicators: string[] = [];
     private readonly _colors: TextColor[] = [];
     private readonly _disabled: boolean[] = [];
-    private readonly _painters: UiCheckboxPainter[] = [];
+    private readonly _checkboxPainters: UiCheckboxPainter[] = [];
+    private readonly _switchPainters: UiSwitchPainter[] = [];
     private _toggleTheme: Readonly<UiToggleTheme> = builtInUiToggleTheme();
     private _checkboxTheme: Readonly<UiCheckboxTheme> = builtInUiCheckboxTheme();
 
@@ -61,10 +61,9 @@ export class UiCheckboxDrawer implements UiContentDrawer {
         this._query.stream(TOGGLE_COMPONENTS, {includeEntity: true}).consume(({entity, toggle, text, interactable}) => {
             const node = index.indexOf(entity);
             if (node === NOT_IN_TREE) return;
-            const look = this._looks[node] = resolvedToggleLook(toggle, toggleTheme);
+            this._looks[node] = resolvedToggleLook(toggle, toggleTheme);
             this._marks[node] = markOf(toggle);
-            this._indicators[node] = toggleIndicatorText(look, toggle.on, toggle.mixed);
-            this._colors[node] = look === CHECKBOX_LOOK ? boxColorOf(toggle, toggleTheme, text.foreground) : toggleIndicatorColor(toggle, toggleTheme, text.foreground);
+            this._colors[node] = boxColorOf(toggle, toggleTheme, text.foreground);
             this._disabled[node] = interactable?.disabled === true;
         });
     }
@@ -75,16 +74,19 @@ export class UiCheckboxDrawer implements UiContentDrawer {
 
     public emit(list: UiDrawList, node: number, stateBits: number, content: UiContentBox): void {
         const color = disabledLookColor(this._colors[node], this._toggleTheme.disabledColor, drawsDisabled(this._disabled[node], stateBits));
-        if (this._looks[node] !== CHECKBOX_LOOK) {
-            emitGlyphRun(list, content.left, content.top, color, this._indicators[node]);
-            return;
-        }
-        const widthUnits = lineWidthUnits(UI_TOGGLE_INDICATORS.checkbox.off, COLUMN_METRICS);
-        list.paint(content.left, content.top, widthUnits, INDICATOR_ROWS, this.painterAt(node).configure(this._marks[node], color, this._checkboxTheme));
+        const look = this._looks[node]!, mark = this._marks[node], theme = this._checkboxTheme;
+        const widthUnits = lineWidthUnits(UI_TOGGLE_INDICATORS[look].off, COLUMN_METRICS);
+        const painter = look === CHECKBOX_LOOK ? this.checkboxPainterAt(node).configure(mark, color, theme) : this.switchPainterAt(node).configure(mark, color, theme);
+        list.paint(content.left, content.top, widthUnits, INDICATOR_ROWS, painter);
     }
 
-    private painterAt(node: number): UiCheckboxPainter {
-        while (this._painters.length <= node) this._painters.push(new UiCheckboxPainter());
-        return this._painters[node];
+    private checkboxPainterAt(node: number): UiCheckboxPainter {
+        while (this._checkboxPainters.length <= node) this._checkboxPainters.push(new UiCheckboxPainter());
+        return this._checkboxPainters[node];
+    }
+
+    private switchPainterAt(node: number): UiSwitchPainter {
+        while (this._switchPainters.length <= node) this._switchPainters.push(new UiSwitchPainter());
+        return this._switchPainters[node];
     }
 }

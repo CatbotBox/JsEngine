@@ -20,9 +20,13 @@ export function edgeCoverage(distancePx: number): number {
     return Math.min(FULL_COVERAGE, Math.max(NO_COVERAGE, HALF - distancePx));
 }
 
-export function roundedSquareDistance(x: number, y: number, halfSizePx: number, radiusPx: number): number {
-    const qx = Math.abs(x) - (halfSizePx - radiusPx), qy = Math.abs(y) - (halfSizePx - radiusPx);
+export function roundedBoxDistance(x: number, y: number, halfWidthPx: number, halfHeightPx: number, radiusPx: number): number {
+    const qx = Math.abs(x) - (halfWidthPx - radiusPx), qy = Math.abs(y) - (halfHeightPx - radiusPx);
     return Math.hypot(Math.max(qx, 0), Math.max(qy, 0)) + Math.min(Math.max(qx, qy), 0) - radiusPx;
+}
+
+export function roundedSquareDistance(x: number, y: number, halfSizePx: number, radiusPx: number): number {
+    return roundedBoxDistance(x, y, halfSizePx, halfSizePx, radiusPx);
 }
 
 function segmentDistance(x: number, y: number, ax: number, ay: number, bx: number, by: number): number {
