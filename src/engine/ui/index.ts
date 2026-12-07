@@ -94,6 +94,10 @@ export {
     vectorLabelColor,
 } from "./fields/uiVectorFieldTheme";
 export {UiThemeWatch} from "./uiThemeWatch";
+export {builtInLookTheme, UI_LOOKS, uiLookOf} from "./uiLook";
+export type {UiLook, UiLookThemes} from "./uiLook";
+export {uiWindowColors} from "./uiWindowColors";
+export type {UiWindowColors} from "./uiWindowColors";
 export {UiVectorFieldSystem} from "./fields/uiVectorFieldSystem";
 export {UiVectorFieldSyncSystem} from "./fields/uiVectorFieldSyncSystem";
 export {UiVectorFieldOrderSystem} from "./fields/uiVectorFieldOrderSystem";
@@ -264,6 +268,7 @@ export {
     DEFAULT_MENU_PADDING_X,
     DEFAULT_MENU_SEPARATOR_GLYPH,
     DEFAULT_MENU_SUBMENU_GLYPH,
+    menuThemeOf,
     UI_MENU_CHECK_INDENTS,
     UI_MENU_SHORTCUT_LAYOUTS,
     UI_MENU_THEME_RESOURCE_NAME,

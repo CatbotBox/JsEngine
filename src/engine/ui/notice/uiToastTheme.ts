@@ -1,6 +1,9 @@
 import {Resource} from "../../core";
 import type {World} from "../../core";
 import {TextColor} from "../../rendering/textColor";
+import {builtInLookTheme, UI_LOOKS, uiLookOf} from "../uiLook";
+import type {UiLook, UiLookThemes} from "../uiLook";
+import {uiWindowColors} from "../uiWindowColors";
 import type {UiBorderStyle} from "../layout/flexStyle";
 
 export const UI_TOAST_THEME_RESOURCE_NAME = "UiToastTheme";
@@ -28,12 +31,17 @@ export class UiToastTheme extends Resource {
     public durationMs = DEFAULT_TOAST_DURATION_MS;
 }
 
-let builtInToastTheme: UiToastTheme | undefined;
+const BUILT_IN_TOAST_THEMES: UiLookThemes<UiToastTheme> = {};
 
-export function builtInUiToastTheme(): Readonly<UiToastTheme> {
-    return builtInToastTheme ??= new UiToastTheme();
+function windowToastFields(): Partial<UiToastTheme> {
+    const colors = uiWindowColors();
+    return {background: colors.raised, foreground: colors.text, border: "none", borderColor: colors.line};
+}
+
+export function builtInUiToastTheme(look: UiLook = UI_LOOKS.terminal): Readonly<UiToastTheme> {
+    return builtInLookTheme(BUILT_IN_TOAST_THEMES, look, UiToastTheme, windowToastFields);
 }
 
 export function toastThemeOf(world: World): Readonly<UiToastTheme> {
-    return world.resources.tryGet(UiToastTheme) ?? builtInUiToastTheme();
+    return world.resources.tryGet(UiToastTheme) ?? builtInUiToastTheme(uiLookOf(world));
 }

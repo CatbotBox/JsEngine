@@ -1,6 +1,9 @@
 import {Resource} from "../../core";
 import type {World} from "../../core";
 import {TextColor} from "../../rendering/textColor";
+import {builtInLookTheme, UI_LOOKS, uiLookOf} from "../uiLook";
+import type {UiLook, UiLookThemes} from "../uiLook";
+import {uiWindowColors} from "../uiWindowColors";
 import {UiThemeWatch} from "../uiThemeWatch";
 
 export const UI_TABS_THEME_RESOURCE_NAME = "UiTabsTheme";
@@ -35,14 +38,37 @@ export class UiTabsTheme extends Resource {
     public closeGap = DEFAULT_TAB_CLOSE_GAP;
 }
 
-let builtInTabsTheme: UiTabsTheme | undefined;
+const NO_SEPARATOR_GLYPH = "";
+const WINDOW_TAB_PADDING_Y_ROWS = 0.25;
+const WINDOW_TAB_STRIP_PADDING_X_UNITS = 0.25;
 
-export function builtInUiTabsTheme(): Readonly<UiTabsTheme> {
-    return builtInTabsTheme ??= new UiTabsTheme();
+const BUILT_IN_TABS_THEMES: UiLookThemes<UiTabsTheme> = {};
+
+function windowTabsFields(): Partial<UiTabsTheme> {
+    const colors = uiWindowColors();
+    return {
+        foreground: colors.muted,
+        hoveredBackground: colors.hover,
+        activeForeground: colors.text,
+        activeBackground: TextColor.DEFAULT,
+        stripBackground: colors.panel,
+        focusedStripBackground: colors.panel,
+        separatorGlyph: NO_SEPARATOR_GLYPH,
+        separatorColor: colors.panel,
+        closeColor: colors.muted,
+        activeUnderlineColor: colors.accent,
+        stripBorderColor: colors.line,
+        paddingY: WINDOW_TAB_PADDING_Y_ROWS,
+        stripPaddingX: WINDOW_TAB_STRIP_PADDING_X_UNITS,
+    };
+}
+
+export function builtInUiTabsTheme(look: UiLook = UI_LOOKS.terminal): Readonly<UiTabsTheme> {
+    return builtInLookTheme(BUILT_IN_TABS_THEMES, look, UiTabsTheme, windowTabsFields);
 }
 
 export function tabsThemeOf(world: World): Readonly<UiTabsTheme> {
-    return world.resources.tryGet(UiTabsTheme) ?? builtInUiTabsTheme();
+    return world.resources.tryGet(UiTabsTheme) ?? builtInUiTabsTheme(uiLookOf(world));
 }
 
 export class UiTabsThemeWatch extends UiThemeWatch<UiTabsTheme> {

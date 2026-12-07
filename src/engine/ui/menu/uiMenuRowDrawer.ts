@@ -15,7 +15,8 @@ import {laysOutShortcutsByRow, menuRowArrowUnits, menuSubmenuColumns} from "./ui
 import {isMenuItemEnabled, isMenuSeparator, UI_MENU_ITEM_KINDS} from "./uiMenuItem";
 import {UiMenuRow} from "./uiMenuRow";
 import {UiMenuState} from "./uiMenuState";
-import {builtInUiMenuTheme, UiMenuTheme, UiMenuThemeWatch} from "./uiMenuTheme";
+import {builtInUiMenuTheme, menuThemeOf, UiMenuThemeWatch} from "./uiMenuTheme";
+import type {UiMenuTheme} from "./uiMenuTheme";
 import {UiRect} from "../node/uiRect";
 import {isRowIndex} from "../list/uiRowIndex";
 import {resolvedColor} from "../node/uiStyleOverrides";
@@ -139,6 +140,6 @@ export class UiMenuRowDrawer implements UiContentDrawer {
     }
 
     private theme(): Readonly<UiMenuTheme> {
-        return this._source.world.resources.tryGet(UiMenuTheme) ?? builtInUiMenuTheme();
+        return menuThemeOf(this._source.world);
     }
 }

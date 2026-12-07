@@ -1,6 +1,9 @@
 import {Resource} from "../../core";
 import type {World} from "../../core";
 import {TextColor} from "../../rendering/textColor";
+import {builtInLookTheme, UI_LOOKS, uiLookOf} from "../uiLook";
+import type {UiLook, UiLookThemes} from "../uiLook";
+import {uiWindowColors} from "../uiWindowColors";
 import type {UiBorderStyle} from "../layout/flexStyle";
 import {UiThemeWatch} from "../uiThemeWatch";
 
@@ -20,14 +23,32 @@ export class UiModalTheme extends Resource {
     public gap = DEFAULT_MODAL_GAP;
 }
 
-let builtInModalTheme: UiModalTheme | undefined;
+const WINDOW_MODAL_CORNER_RADIUS_UNITS = 0.75;
+const WINDOW_MODAL_PADDING_X_UNITS = 1.5;
+const WINDOW_MODAL_PADDING_Y_ROWS = 0.75;
+const WINDOW_MODAL_GAP_UNITS = 0.5;
 
-export function builtInUiModalTheme(): Readonly<UiModalTheme> {
-    return builtInModalTheme ??= new UiModalTheme();
+const BUILT_IN_MODAL_THEMES: UiLookThemes<UiModalTheme> = {};
+
+function windowModalFields(): Partial<UiModalTheme> {
+    const colors = uiWindowColors();
+    return {
+        background: colors.panel,
+        border: "none",
+        borderColor: colors.line,
+        cornerRadius: WINDOW_MODAL_CORNER_RADIUS_UNITS,
+        paddingX: WINDOW_MODAL_PADDING_X_UNITS,
+        paddingY: WINDOW_MODAL_PADDING_Y_ROWS,
+        gap: WINDOW_MODAL_GAP_UNITS,
+    };
+}
+
+export function builtInUiModalTheme(look: UiLook = UI_LOOKS.terminal): Readonly<UiModalTheme> {
+    return builtInLookTheme(BUILT_IN_MODAL_THEMES, look, UiModalTheme, windowModalFields);
 }
 
 export function modalThemeOf(world: World): Readonly<UiModalTheme> {
-    return world.resources.tryGet(UiModalTheme) ?? builtInUiModalTheme();
+    return world.resources.tryGet(UiModalTheme) ?? builtInUiModalTheme(uiLookOf(world));
 }
 
 export class UiModalThemeWatch extends UiThemeWatch<UiModalTheme> {
