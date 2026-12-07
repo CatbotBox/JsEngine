@@ -1,6 +1,9 @@
 import {Resource} from "../../core";
 import type {World} from "../../core";
 import {TextColor} from "../../rendering/textColor";
+import {builtInLookTheme, UI_LOOKS, uiLookOf} from "../uiLook";
+import type {UiLook, UiLookThemes} from "../uiLook";
+import {uiWindowColors} from "../uiWindowColors";
 import {UiThemeWatch} from "../uiThemeWatch";
 
 export type UiListRowColorKey =
@@ -28,14 +31,27 @@ export class UiListTheme extends Resource {
     public cursorRowBackground: TextColor = TextColor.DEFAULT;
 }
 
-let builtInListTheme: UiListTheme | undefined;
+const BUILT_IN_LIST_THEMES: UiLookThemes<UiListTheme> = {};
 
-export function builtInUiListTheme(): Readonly<UiListTheme> {
-    return builtInListTheme ??= new UiListTheme();
+function windowListFields(): Partial<UiListTheme> {
+    const colors = uiWindowColors();
+    return {
+        rowForeground: colors.text,
+        hoveredRowBackground: colors.hover,
+        selectedRowForeground: colors.text,
+        selectedRowBackground: colors.selection,
+        focusedSelectedRowForeground: colors.text,
+        focusedSelectedRowBackground: colors.strongSelection,
+        cursorRowForeground: colors.accent,
+    };
+}
+
+export function builtInUiListTheme(look: UiLook = UI_LOOKS.terminal): Readonly<UiListTheme> {
+    return builtInLookTheme(BUILT_IN_LIST_THEMES, look, UiListTheme, windowListFields);
 }
 
 export function listThemeOf(world: World): Readonly<UiListTheme> {
-    return world.resources.tryGet(UiListTheme) ?? builtInUiListTheme();
+    return world.resources.tryGet(UiListTheme) ?? builtInUiListTheme(uiLookOf(world));
 }
 
 export class UiListThemeWatch extends UiThemeWatch<UiListTheme> {

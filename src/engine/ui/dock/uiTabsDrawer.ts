@@ -16,7 +16,8 @@ import {childSpansAlong, inFlowChildrenOf} from "./uiSplitChildren";
 import {NO_UI_STATE, UI_STATE_HOVERED} from "../node/uiState";
 import {UiTabs} from "./uiTabs";
 import {UI_TABS_PART_ROLES, UiTabsPart} from "./uiTabsPart";
-import {builtInUiTabsTheme, UiTabsTheme, UiTabsThemeWatch} from "./uiTabsTheme";
+import {builtInUiTabsTheme, tabsThemeOf, UiTabsThemeWatch} from "./uiTabsTheme";
+import type {UiTabsTheme} from "./uiTabsTheme";
 import {NOT_IN_TREE} from "../node/uiTreeIndex";
 import type {UiTreeIndex} from "../node/uiTreeIndex";
 
@@ -128,6 +129,6 @@ export class UiTabsDrawer implements UiContentDrawer {
     }
 
     private theme(): Readonly<UiTabsTheme> {
-        return this._source.world.resources.tryGet(UiTabsTheme) ?? builtInUiTabsTheme();
+        return tabsThemeOf(this._source.world);
     }
 }

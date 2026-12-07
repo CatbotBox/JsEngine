@@ -12,7 +12,8 @@ import type {UiDrawList} from "../node/uiDrawList";
 import {UiSplit} from "./uiSplit";
 import {childSpansAlong, inFlowChildrenOf} from "./uiSplitChildren";
 import {UiSplitState} from "./uiSplitState";
-import {builtInUiSplitTheme, UiSplitTheme, UiSplitThemeWatch} from "./uiSplitTheme";
+import {builtInUiSplitTheme, splitThemeOf, UiSplitThemeWatch} from "./uiSplitTheme";
+import type {UiSplitTheme} from "./uiSplitTheme";
 import {NOT_IN_TREE} from "../node/uiTreeIndex";
 import type {UiTreeIndex} from "../node/uiTreeIndex";
 import {HALF} from "../../math/units";
@@ -113,6 +114,6 @@ export class UiSplitterDrawer implements UiContentDrawer {
     }
 
     private theme(): Readonly<UiSplitTheme> {
-        return this._source.world.resources.tryGet(UiSplitTheme) ?? builtInUiSplitTheme();
+        return splitThemeOf(this._source.world);
     }
 }

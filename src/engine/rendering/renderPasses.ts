@@ -2,7 +2,7 @@ import {Resource} from "../core/resource";
 import type {System, SystemCtor} from "../core/system";
 import type {World} from "../core/world";
 
-export type RenderPassKind = "meshes" | "sprites" | "worldText" | "ui" | "worldViews" | "uiLines";
+export type RenderPassKind = "meshes" | "sprites" | "worldText" | "ui" | "worldViews" | "uiLines" | "uiToggles";
 
 export type RenderPassCtor = SystemCtor<System> & {readonly renderPass: RenderPassKind};
 

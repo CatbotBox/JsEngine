@@ -1,6 +1,9 @@
 import {Resource} from "../../core";
 import type {World} from "../../core";
 import {TextColor} from "../../rendering/textColor";
+import {builtInLookTheme, UI_LOOKS, uiLookOf} from "../uiLook";
+import type {UiLook, UiLookThemes} from "../uiLook";
+import {uiWindowColors} from "../uiWindowColors";
 import {UiThemeWatch} from "../uiThemeWatch";
 
 export const UI_TREE_THEME_RESOURCE_NAME = "UiTreeTheme";
@@ -24,14 +27,27 @@ export class UiTreeTheme extends Resource {
     public badgeCornerRadius = DEFAULT_TREE_BADGE_CORNER_RADIUS;
 }
 
-let builtInTreeTheme: UiTreeTheme | undefined;
+const WINDOW_TREE_BADGE_CORNER_RADIUS_UNITS = 0.25;
 
-export function builtInUiTreeTheme(): Readonly<UiTreeTheme> {
-    return builtInTreeTheme ??= new UiTreeTheme();
+const BUILT_IN_TREE_THEMES: UiLookThemes<UiTreeTheme> = {};
+
+function windowTreeFields(): Partial<UiTreeTheme> {
+    const colors = uiWindowColors();
+    return {
+        disclosureColor: colors.muted,
+        dropOntoBackground: colors.strongSelection,
+        dropLineColor: colors.accent,
+        renameBackground: colors.field,
+        badgeCornerRadius: WINDOW_TREE_BADGE_CORNER_RADIUS_UNITS,
+    };
+}
+
+export function builtInUiTreeTheme(look: UiLook = UI_LOOKS.terminal): Readonly<UiTreeTheme> {
+    return builtInLookTheme(BUILT_IN_TREE_THEMES, look, UiTreeTheme, windowTreeFields);
 }
 
 export function treeThemeOf(world: World): Readonly<UiTreeTheme> {
-    return world.resources.tryGet(UiTreeTheme) ?? builtInUiTreeTheme();
+    return world.resources.tryGet(UiTreeTheme) ?? builtInUiTreeTheme(uiLookOf(world));
 }
 
 export class UiTreeThemeWatch extends UiThemeWatch<UiTreeTheme> {

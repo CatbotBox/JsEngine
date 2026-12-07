@@ -8,7 +8,7 @@ export interface UiPixelPaintTarget {
     markDrawn(leftPx: number, topPx: number, rightPx: number, bottomPx: number): void;
 }
 
-export const UI_PIXEL_DEPTH = Number.NEGATIVE_INFINITY;
+export const UI_PIXEL_DEPTH = -Infinity;
 
 const PIXEL_TARGET_BACKENDS: readonly RenderBackendKind[] = ["pixels", "gpu"];
 

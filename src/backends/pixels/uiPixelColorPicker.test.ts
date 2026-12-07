@@ -5,6 +5,7 @@ import {Camera} from "../../engine/rendering/camera";
 import {TextColor} from "../../engine/rendering/textColor";
 import {UiButton} from "../../engine/ui/controls/uiButton";
 import {UI_BUTTON_SYSTEMS} from "../../engine/ui/controls/uiButtonSystems";
+import {UiButtonTheme} from "../../engine/ui/controls/uiButtonTheme";
 import {UiColorField} from "../../engine/ui/fields/uiColorField";
 import {UI_COLOR_FIELD_SYSTEMS} from "../../engine/ui/fields/uiColorFieldSystems";
 import {DEFAULT_COLOR_MARKER_LIGHT, DEFAULT_COLOR_SWATCH_COLUMNS} from "../../engine/ui/fields/uiColorFieldTheme";
@@ -56,6 +57,7 @@ function renderOpenPicker(): Rendered {
     const world = new World({platform: new MemoryPlatform()});
     installPixelsBackend(world, presenter, PIXELS_UI_PASSES);
     createSystems(world, [...UI_INPUT_SYSTEMS, ...UI_BUTTON_SYSTEMS, ...UI_POPUP_SYSTEMS, ...UI_COLOR_FIELD_SYSTEMS]);
+    world.resources.insert(new UiButtonTheme());
     world.entityManager.createEntity("camera", [new Camera()]);
     const button = Object.assign(new UiButton(), {border: "none", paddingX: 0, foreground: TextColor.WHITE});
     const field = world.entityManager.createEntity("tint", [Object.assign(new UiColorField(), {value: RED}), button, Object.assign(new UiOffset(), {x: FIELD_X, y: FIELD_Y})]);

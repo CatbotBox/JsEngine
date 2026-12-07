@@ -1,6 +1,7 @@
 import {System} from "../../core";
 import type {SystemCtor, World} from "../../core";
 import {RenderingSystemGroup} from "../../rendering/renderingSystemGroup";
+import type {RenderPassKind} from "../../rendering/renderPasses";
 import {UiToggle} from "../controls/uiToggle";
 import {UiToggleDrawer} from "../controls/uiToggleDrawer";
 import {UiContentDrawers} from "../node/uiContentDrawers";
@@ -13,6 +14,8 @@ export function installUiCheckboxes(world: World): void {
 }
 
 export class UiCheckboxSystem extends System {
+    public static readonly renderPass: RenderPassKind = "uiToggles";
+
     private readonly _toggles = this.createEntityQuery([UiToggle]);
     private readonly _drawer = new UiCheckboxDrawer(this);
 
