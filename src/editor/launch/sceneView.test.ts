@@ -12,7 +12,7 @@ import type {PageTransferable} from "../../hosts/web/worldWorkerPage";
 import type {CellWorldDisplay, PixelWorldDisplay} from "../../hosts/web/worldDisplay";
 import {isPageToWorldMessage, isWorldToPageMessage} from "../../hosts/web/worldWorkerProtocol";
 import type {CellSurfaceSize, PixelSurfaceSize, SurfaceSize} from "../../hosts/web/worldWorkerProtocol";
-import type {EditorViewInfo} from "../editorProtocol";
+import type {EditorFrameInfo, EditorViewInfo} from "../editorProtocol";
 import type {SceneViewPresenter} from "../world/editorViews";
 import {SceneViewChannel} from "./sceneViewChannel";
 import type {SceneViewScope, SceneViewTransferable} from "./sceneViewChannel";
@@ -546,7 +546,7 @@ describe("scene view connection on the page", () => {
     });
 
     test("hands on the view info that arrives with each of its view's frames as the frame arrives", () => {
-        const received: (EditorViewInfo | string)[] = [];
+        const received: (EditorFrameInfo | string)[] = [];
         const worker = new FakeWorker();
         const display = new RecordingPixelDisplay();
         const presentPixels = display.presentPixels.bind(display);
@@ -561,7 +561,7 @@ describe("scene view connection on the page", () => {
         expect(received).toEqual([DRAWN, viewInfo(VIEW, 1), DRAWN]);
 
         withBrowserGlobals(() => {
-            const bitmapInfos: EditorViewInfo[] = [];
+            const bitmapInfos: EditorFrameInfo[] = [];
             const bitmapWorker = new FakeWorker();
             connectSceneView(new RecordingBitmapDisplay(), bitmapWorker, {...SHOWN_VIEW, frameInfo: info => bitmapInfos.push(info)});
             bitmapWorker.send({type: SCENE_VIEW_MESSAGE_TYPE, view: VIEW, kind: "bitmapFrame", frame: bitmapFrame(), info: viewInfo(VIEW, 3)});
@@ -569,7 +569,7 @@ describe("scene view connection on the page", () => {
             expect(bitmapInfos).toEqual([viewInfo(VIEW, 3)]);
         });
 
-        const cellInfos: EditorViewInfo[] = [];
+        const cellInfos: EditorFrameInfo[] = [];
         const cellWorker = new FakeWorker();
         connectSceneView(new RecordingCellDisplay(), cellWorker, {...SHOWN_VIEW, frameInfo: info => cellInfos.push(info)});
         cellWorker.send({type: SCENE_VIEW_MESSAGE_TYPE, view: VIEW, kind: "frame", frame: cellFrame(3, 2), info: viewInfo(VIEW, 5)});

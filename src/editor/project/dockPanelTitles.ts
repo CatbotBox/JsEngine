@@ -7,6 +7,7 @@ export const DOCK_PANEL_TITLES: Readonly<Record<DockPanelKind, string>> = {
     entitySystems: "Entity Systems",
     scene: "Scene",
     game: "Game",
+    ui: "UI",
     project: "Project",
     console: "Console",
     history: "History",

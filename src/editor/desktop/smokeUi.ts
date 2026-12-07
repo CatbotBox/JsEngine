@@ -183,6 +183,10 @@ export class SmokeUi {
         await this.clickWith(selector, LEFT_BUTTON, description, modifiers);
     }
 
+    public async clickAt(selector: string, at: SmokeElementPoint, description: string = selector, modifiers: readonly SmokeModifier[] = NO_MODIFIERS): Promise<void> {
+        await this.clickWith(selector, LEFT_BUTTON, description, modifiers, at);
+    }
+
     public async rightClick(selector: string, description: string = selector): Promise<void> {
         await this.clickWith(selector, RIGHT_BUTTON, description);
     }
@@ -228,8 +232,8 @@ export class SmokeUi {
         if (!condition) this.fail(reason);
     }
 
-    private async clickWith(selector: string, button: SmokeMouseButton, description: string, modifiers: readonly SmokeModifier[] = NO_MODIFIERS): Promise<void> {
-        const point = await this.clickablePoint(selector, description);
+    private async clickWith(selector: string, button: SmokeMouseButton, description: string, modifiers: readonly SmokeModifier[] = NO_MODIFIERS, at: SmokeElementPoint = ELEMENT_CENTRE): Promise<void> {
+        const point = await this.clickablePoint(selector, description, at);
         const zoom = this.page.zoomFactor();
         for (const event of mouseEventsOfClick(point.x * zoom, point.y * zoom, button, modifiers)) this.page.sendInput(event);
     }

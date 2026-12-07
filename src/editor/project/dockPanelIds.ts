@@ -1,13 +1,15 @@
-export type DockPanelKind = "hierarchy" | "systems" | "inspector" | "entitySystems" | "scene" | "game" | "project" | "console" | "history" | "settings" | "assets" | "network";
+export type DockPanelKind = "hierarchy" | "systems" | "inspector" | "entitySystems" | "scene" | "game" | "ui" | "project" | "console" | "history" | "settings" | "assets" | "network";
 export type InstancedDockPanelKind = "scene";
 export type DockPanelInstanceId<Kind extends InstancedDockPanelKind> = Kind | `${Kind}:${number}`;
 export type SceneViewId = DockPanelInstanceId<"scene">;
 export type ClientViewId = `client:${number}`;
 export type DockPanelId = DockPanelKind | SceneViewId | ClientViewId;
 export type GameViewId = "game";
+export type UiViewId = "ui";
 export type EditorViewportId = GameViewId | SceneViewId;
+export type FramedViewId = SceneViewId | UiViewId;
 
-export const DOCK_PANEL_KINDS: readonly DockPanelKind[] = ["hierarchy", "systems", "inspector", "entitySystems", "scene", "game", "project", "console", "history", "settings", "assets", "network"];
+export const DOCK_PANEL_KINDS: readonly DockPanelKind[] = ["hierarchy", "systems", "inspector", "entitySystems", "scene", "game", "ui", "project", "console", "history", "settings", "assets", "network"];
 export const BOTTOM_PANELS: readonly DockPanelKind[] = ["project", "console", "history", "settings", "assets", "network"];
 export const DEFAULT_BOTTOM_PANEL: DockPanelKind = "project";
 export const CLIENT_VIEW_PREFIX = "client:";
@@ -16,6 +18,7 @@ export const INSTANCED_DOCK_PANEL_KINDS: readonly InstancedDockPanelKind[] = ["s
 export const SCENE_VIEW_KIND: InstancedDockPanelKind = "scene";
 export const FIRST_SCENE_VIEW: SceneViewId = SCENE_VIEW_KIND;
 export const GAME_VIEW_ID: GameViewId = "game";
+export const UI_VIEW_ID: UiViewId = "ui";
 export const FIRST_INSTANCE = 1;
 
 const INSTANCE_SEPARATOR = ":";
@@ -58,6 +61,14 @@ export function isDockPanelId(value: unknown): value is DockPanelId {
 
 export function isSceneViewId(value: unknown): value is SceneViewId {
     return typeof value === "string" && parsePanelId(value)?.kind === SCENE_VIEW_KIND;
+}
+
+export function isUiViewId(value: unknown): value is UiViewId {
+    return value === UI_VIEW_ID;
+}
+
+export function isFramedViewId(value: unknown): value is FramedViewId {
+    return isSceneViewId(value) || isUiViewId(value);
 }
 
 export function isInstancedDockPanelKind(kind: DockPanelKind): kind is InstancedDockPanelKind {

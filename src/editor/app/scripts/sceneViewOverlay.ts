@@ -26,7 +26,7 @@ export function sameLines(a: ReadonlyUiLines, b: ReadonlyUiLines): boolean {
     return count === b.count && sameArrays(a.points, b.points, count * UI_LINE_FLOATS) && sameArrays(a.colors, b.colors, count) && sameArrays(a.thicknesses, b.thicknesses, count);
 }
 
-function copyLines(into: UiLines, from: ReadonlyUiLines): void {
+export function copyLines(into: UiLines, from: ReadonlyUiLines): void {
     into.clear();
     const points = from.points;
     for (let line = 0; line < from.count; line++) {

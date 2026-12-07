@@ -1,6 +1,6 @@
-import type {EditorViewInfo} from "../editorProtocol";
-import {isSceneViewId} from "../project/dockPanelIds";
-import type {SceneViewId} from "../project/dockPanelIds";
+import type {EditorFrameInfo} from "../editorProtocol";
+import {isFramedViewId} from "../project/dockPanelIds";
+import type {FramedViewId} from "../project/dockPanelIds";
 import type {ProjectWorldSurface} from "./projectWorldFrames";
 
 export const SCENE_VIEW_MESSAGE_TYPE = "jsengine-scene-view";
@@ -9,7 +9,7 @@ type SceneViewType = typeof SCENE_VIEW_MESSAGE_TYPE;
 
 interface SceneViewMessage {
     readonly type: SceneViewType;
-    readonly view: SceneViewId;
+    readonly view: FramedViewId;
 }
 
 export interface SceneViewOpenMessage extends SceneViewMessage {
@@ -36,8 +36,8 @@ export type SceneViewPageMessage = SceneViewOpenMessage | SceneViewResizeMessage
 export type SceneViewFrameKind = "frame" | "pixelFrame" | "bitmapFrame";
 
 export type SceneViewWorkerFields =
-    | {readonly view: SceneViewId, readonly kind: SceneViewFrameKind, readonly frame: unknown, readonly info?: EditorViewInfo}
-    | {readonly view: SceneViewId, readonly kind: "error", readonly message: string};
+    | {readonly view: FramedViewId, readonly kind: SceneViewFrameKind, readonly frame: unknown, readonly info?: EditorFrameInfo}
+    | {readonly view: FramedViewId, readonly kind: "error", readonly message: string};
 
 function isWholeCount(value: unknown): boolean {
     return typeof value === "number" && Number.isInteger(value) && value >= 0;
@@ -53,7 +53,7 @@ export function isProjectWorldSurface(value: unknown): value is ProjectWorldSurf
 function sceneViewFields(value: unknown): Record<string, unknown> | undefined {
     if (typeof value !== "object" || value === null) return undefined;
     const fields = value as Record<string, unknown>;
-    return fields.type === SCENE_VIEW_MESSAGE_TYPE && isSceneViewId(fields.view) ? fields : undefined;
+    return fields.type === SCENE_VIEW_MESSAGE_TYPE && isFramedViewId(fields.view) ? fields : undefined;
 }
 
 function isAbsentOrViewInfoOf(view: unknown, value: unknown): boolean {
