@@ -35,6 +35,10 @@ export class UiListLookSystem extends System {
         return RenderingSystemGroup;
     }
 
+    override derivesOnlyPresentation(): boolean {
+        return true;
+    }
+
     override updateAfter(): readonly SystemCtor<System>[] {
         return [UiListRevealSystem];
     }

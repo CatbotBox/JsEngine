@@ -31,6 +31,10 @@ export class UiDropdownLookSystem extends System {
         return RenderingSystemGroup;
     }
 
+    override derivesOnlyPresentation(): boolean {
+        return true;
+    }
+
     override updateBefore(): readonly SystemCtor<System>[] {
         return [UiButtonSystem, UiLayoutSystem];
     }
