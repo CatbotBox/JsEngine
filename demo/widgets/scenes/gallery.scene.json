@@ -56,7 +56,7 @@
           "entity": 2
         },
         "UiText": {
-          "text": "Arrows, Home, End, PageUp and PageDown move. Shift extends, Ctrl moves the cursor, Ctrl+Space toggles, Ctrl+A selects all. Enter or a double-click activates. Type to jump. Tab switches to the tree: Left and Right collapse, expand and step between parents and children. F2 or a double-click renames a tree node; Enter keeps the name, Esc drops it. Drag tree nodes onto, before or after a node, or move them with Alt+Up/Down; Esc cancels a drag, else quits. Drag tabs to dock them; × or a middle click closes a tab, View reopens it.",
+          "text": "F10 or Alt: menu bar. Right-click or Shift+F10: tree node menu. F4: Inspector. Arrows, Home, End, PageUp and PageDown move. Shift extends, Ctrl moves the cursor, Ctrl+Space toggles, Ctrl+A selects all. Enter or a double-click activates. Type to jump. Tab switches to the tree: Left and Right collapse, expand and step between parents and children. F2 or a double-click renames a tree node; Enter keeps the name, Esc drops it. Drag tree nodes onto, before or after a node, or move them with Alt+Up/Down; Esc cancels a drag, else quits. Drag tabs to dock them; × or a middle click closes a tab, View reopens it.",
           "foreground": {
             "palette": 8
           },
@@ -234,7 +234,7 @@
           "entity": 3
         },
         "UiText": {
-          "text": "Widgets gallery. F10 or Alt: menu bar. Right-click or Shift+F10: tree node menu. F4: Inspector.",
+          "text": "Widgets gallery",
           "foreground": {
             "palette": 14
           }
@@ -291,6 +291,9 @@
           "width": 1,
           "heightMode": "fill",
           "height": 1
+        },
+        "UiScroll": {
+          "verticalScrollEnabled": true
         },
         "GalleryInspector": {
           "status": 32
