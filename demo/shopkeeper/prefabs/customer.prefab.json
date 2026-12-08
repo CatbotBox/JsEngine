@@ -1,0 +1,37 @@
+{
+  "format": "jsengine-scene",
+  "version": 3,
+  "entities": [
+    {
+      "id": 1,
+      "name": "customer",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            -60,
+            1,
+            2
+          ]
+        },
+        "LocalToWorld": {},
+        "RenderBounds": {},
+        "Sprite": {
+          "image": null,
+          "tint": "#ffffff",
+          "opacity": 1
+        },
+        "SpriteAnimator": {
+          "animation": {
+            "path": "sprites/customer.spriteanim.json"
+          },
+          "clip": "walk",
+          "speed": 1,
+          "playing": true,
+          "timeMs": 0
+        },
+        "Customer": {}
+      }
+    }
+  ]
+}

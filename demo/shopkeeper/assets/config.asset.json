@@ -1,0 +1,75 @@
+{
+  "format": "jsengine-asset",
+  "version": 1,
+  "type": "ShopConfig",
+  "types": {
+    "ShopItem": {
+      "name": "string",
+      "cost": "integer",
+      "price": "integer"
+    }
+  },
+  "schema": {
+    "items": [
+      "ShopItem"
+    ],
+    "customersPerDay": "integer",
+    "customerPrefab": "asset<prefab>?",
+    "daySummaryPrefab": "asset<prefab>?",
+    "customerTints": [
+      "rgb"
+    ],
+    "doorXUnits": "number",
+    "counterXUnits": "number",
+    "walkUnitsPerSecond": "number",
+    "lowestOfferFraction": "number",
+    "highestOfferFraction": "number",
+    "highestMarkupFraction": "number",
+    "highestCounterOffer": "integer"
+  },
+  "fields": {
+    "items": [
+      {
+        "name": "Potion",
+        "cost": 6,
+        "price": 12
+      },
+      {
+        "name": "Bread",
+        "cost": 2,
+        "price": 5
+      },
+      {
+        "name": "Rope",
+        "cost": 4,
+        "price": 9
+      },
+      {
+        "name": "Lantern",
+        "cost": 10,
+        "price": 22
+      }
+    ],
+    "customersPerDay": 5,
+    "customerPrefab": {
+      "path": "prefabs/customer.prefab.json"
+    },
+    "daySummaryPrefab": {
+      "path": "prefabs/daySummary.prefab.json"
+    },
+    "customerTints": [
+      "#e05050",
+      "#50a0e0",
+      "#60c060",
+      "#d0a040",
+      "#a070d0"
+    ],
+    "doorXUnits": -60,
+    "counterXUnits": -16,
+    "walkUnitsPerSecond": 16,
+    "lowestOfferFraction": 0.7,
+    "highestOfferFraction": 1,
+    "highestMarkupFraction": 0.5,
+    "highestCounterOffer": 999
+  }
+}

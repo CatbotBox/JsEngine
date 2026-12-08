@@ -1,0 +1,27 @@
+{
+  "name": "Shopkeeper",
+  "startScene": "scenes/shop.scene.json",
+  "resources": [
+    {
+      "type": "InputMap",
+      "path": "assets/input.asset.json"
+    },
+    {
+      "type": "ShopConfig",
+      "path": "assets/config.asset.json"
+    },
+    {
+      "type": "ShopState",
+      "path": "assets/state.asset.json"
+    }
+  ],
+  "targets": {
+    "web": {
+      "backend": "pixels"
+    },
+    "window": {
+      "backend": "pixels"
+    },
+    "terminal": {}
+  }
+}
