@@ -1,0 +1,672 @@
+{
+  "format": "jsengine-scene",
+  "version": 3,
+  "entities": [
+    {
+      "id": 1,
+      "name": "camera",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            0,
+            0,
+            0
+          ]
+        },
+        "LocalToWorld": {},
+        "RenderBounds": {},
+        "Camera": {
+          "nearPlaneDistance": 0.1,
+          "farPlaneDistance": 100
+        }
+      }
+    },
+    {
+      "id": 2,
+      "name": "wall",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            0,
+            -4,
+            5
+          ]
+        },
+        "LocalToWorld": {},
+        "RenderBounds": {},
+        "Sprite": {
+          "image": {
+            "rows": [
+              "wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww",
+              "wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww",
+              "wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww",
+              "wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww",
+              "wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww",
+              "wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww",
+              "wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww",
+              "wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww",
+              "wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww",
+              "wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww",
+              "wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww",
+              "wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww",
+              "wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww",
+              "wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww",
+              "wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww",
+              "wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww",
+              "wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww",
+              "wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww",
+              "wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww",
+              "wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww",
+              "tttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttt"
+            ],
+            "palette": [
+              {
+                "char": "w",
+                "rgb": "#3a2c24"
+              },
+              {
+                "char": "t",
+                "rgb": "#5a4434"
+              }
+            ]
+          },
+          "tint": "#ffffff",
+          "opacity": 1
+        }
+      }
+    },
+    {
+      "id": 3,
+      "name": "floor",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            0,
+            9.5,
+            5
+          ]
+        },
+        "LocalToWorld": {},
+        "RenderBounds": {},
+        "Sprite": {
+          "image": {
+            "rows": [
+              "abababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababab",
+              "babababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababa",
+              "abababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababab",
+              "babababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababa",
+              "abababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababab",
+              "babababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababa"
+            ],
+            "palette": [
+              {
+                "char": "a",
+                "rgb": "#6b4a30"
+              },
+              {
+                "char": "b",
+                "rgb": "#5e412a"
+              }
+            ]
+          },
+          "tint": "#ffffff",
+          "opacity": 1
+        }
+      }
+    },
+    {
+      "id": 4,
+      "name": "door",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            -62,
+            -1.5,
+            4
+          ]
+        },
+        "LocalToWorld": {},
+        "RenderBounds": {},
+        "Sprite": {
+          "image": {
+            "rows": [
+              "ffffffffff",
+              "fddddddddf",
+              "fddddddddf",
+              "fddddddddf",
+              "fddddddddf",
+              "fddddddddf",
+              "fddddddddf",
+              "fddddddddf",
+              "fddddddddf",
+              "fddddddddf",
+              "fddddddddf",
+              "fddddddddf",
+              "fddddddddf",
+              "fddddddddf",
+              "fddddddddf",
+              "fddddddddf"
+            ],
+            "palette": [
+              {
+                "char": "f",
+                "rgb": "#2a1a10"
+              },
+              {
+                "char": "d",
+                "rgb": "#8a5a30"
+              }
+            ]
+          },
+          "tint": "#ffffff",
+          "opacity": 1
+        }
+      }
+    },
+    {
+      "id": 5,
+      "name": "shelfLeft",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            8,
+            -2,
+            4
+          ]
+        },
+        "LocalToWorld": {},
+        "RenderBounds": {},
+        "Sprite": {
+          "image": {
+            "rows": [
+              "ssssssssssssssss",
+              " r g b  r y g b ",
+              "ssssssssssssssss",
+              " y b r  g r b y ",
+              "ssssssssssssssss",
+              "p              p",
+              "p              p"
+            ],
+            "palette": [
+              {
+                "char": "s",
+                "rgb": "#a07040"
+              },
+              {
+                "char": "p",
+                "rgb": "#704828"
+              },
+              {
+                "char": "r",
+                "rgb": "#e04040"
+              },
+              {
+                "char": "g",
+                "rgb": "#40c060"
+              },
+              {
+                "char": "b",
+                "rgb": "#4080e0"
+              },
+              {
+                "char": "y",
+                "rgb": "#e0c040"
+              }
+            ]
+          },
+          "tint": "#ffffff",
+          "opacity": 1
+        }
+      }
+    },
+    {
+      "id": 6,
+      "name": "shelfRight",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            28,
+            -2,
+            4
+          ]
+        },
+        "LocalToWorld": {},
+        "RenderBounds": {},
+        "Sprite": {
+          "image": {
+            "rows": [
+              "ssssssssssssssss",
+              " r g b  r y g b ",
+              "ssssssssssssssss",
+              " y b r  g r b y ",
+              "ssssssssssssssss",
+              "p              p",
+              "p              p"
+            ],
+            "palette": [
+              {
+                "char": "s",
+                "rgb": "#a07040"
+              },
+              {
+                "char": "p",
+                "rgb": "#704828"
+              },
+              {
+                "char": "r",
+                "rgb": "#e04040"
+              },
+              {
+                "char": "g",
+                "rgb": "#40c060"
+              },
+              {
+                "char": "b",
+                "rgb": "#4080e0"
+              },
+              {
+                "char": "y",
+                "rgb": "#e0c040"
+              }
+            ]
+          },
+          "tint": "#ffffff",
+          "opacity": 1
+        }
+      }
+    },
+    {
+      "id": 7,
+      "name": "counter",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            -4,
+            3,
+            1
+          ]
+        },
+        "LocalToWorld": {},
+        "RenderBounds": {},
+        "Sprite": {
+          "image": {
+            "rows": [
+              "cccccccccccc",
+              "kkkkkkkkkkkk",
+              "kkkkkkkkkkkk",
+              "kkkkkkkkkkkk",
+              "kkkkkkkkkkkk",
+              "kkkkkkkkkkkk",
+              "kkkkkkkkkkkk"
+            ],
+            "palette": [
+              {
+                "char": "c",
+                "rgb": "#c08850"
+              },
+              {
+                "char": "k",
+                "rgb": "#8a5a34"
+              }
+            ]
+          },
+          "tint": "#ffffff",
+          "opacity": 1
+        }
+      }
+    },
+    {
+      "id": 10,
+      "name": "shopUi",
+      "enabled": true,
+      "components": {
+        "ShopUi": {
+          "status": 12,
+          "message": 13,
+          "dialogue": 20,
+          "request": 21,
+          "counterOffer": 24,
+          "acceptButton": 23,
+          "counterButton": 25,
+          "supplier": 34
+        }
+      }
+    },
+    {
+      "id": 11,
+      "name": "header",
+      "enabled": true,
+      "components": {
+        "UiOffset": {
+          "x": 1,
+          "y": 0,
+          "anchorX": 0,
+          "anchorY": 0
+        },
+        "UiLayout": {
+          "direction": "column"
+        }
+      }
+    },
+    {
+      "id": 12,
+      "name": "status",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 11
+        },
+        "UiText": {
+          "text": "",
+          "foreground": {
+            "palette": 11
+          }
+        }
+      }
+    },
+    {
+      "id": 13,
+      "name": "message",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 11
+        },
+        "UiText": {
+          "text": "",
+          "foreground": {
+            "palette": 7
+          }
+        }
+      }
+    },
+    {
+      "id": 20,
+      "name": "dialogue",
+      "enabled": true,
+      "components": {
+        "UiOffset": {
+          "x": 1,
+          "y": -1,
+          "anchorX": 0,
+          "anchorY": 1
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 60
+        },
+        "UiBox": {
+          "border": "single",
+          "borderColor": {
+            "palette": 8
+          }
+        },
+        "UiLayout": {
+          "direction": "column",
+          "paddingLeft": 1,
+          "paddingRight": 1,
+          "gap": 1
+        }
+      }
+    },
+    {
+      "id": 21,
+      "name": "request",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 20
+        },
+        "UiText": {
+          "text": "",
+          "foreground": {
+            "palette": 15
+          }
+        }
+      }
+    },
+    {
+      "id": 22,
+      "name": "answers",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 20
+        },
+        "UiLayout": {
+          "direction": "row",
+          "gap": 1,
+          "align": "center"
+        }
+      }
+    },
+    {
+      "id": 23,
+      "name": "acceptOffer",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 22
+        },
+        "UiText": {
+          "text": " Sell "
+        },
+        "UiButton": {},
+        "UiTooltip": {
+          "text": "Sell at the price the customer named"
+        },
+        "ShopButton": {
+          "action": "AcceptOffer"
+        }
+      }
+    },
+    {
+      "id": 24,
+      "name": "counterOffer",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 22
+        },
+        "UiNumberField": {
+          "value": 1,
+          "min": 1,
+          "max": 999,
+          "step": 1,
+          "decimals": 0
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 6
+        },
+        "UiBox": {
+          "background": {
+            "palette": 236
+          },
+          "focusedBackground": {
+            "palette": 238
+          }
+        },
+        "UiTooltip": {
+          "text": "Your counter-offer in gold"
+        }
+      }
+    },
+    {
+      "id": 25,
+      "name": "counterButton",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 22
+        },
+        "UiText": {
+          "text": " Counter "
+        },
+        "UiButton": {},
+        "UiTooltip": {
+          "text": "Ask for the price in the field; too high and they leave"
+        },
+        "ShopButton": {
+          "action": "CounterOffer"
+        }
+      }
+    },
+    {
+      "id": 26,
+      "name": "refuse",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 22
+        },
+        "UiText": {
+          "text": " Refuse "
+        },
+        "UiButton": {},
+        "ShopButton": {
+          "action": "Refuse"
+        }
+      }
+    },
+    {
+      "id": 30,
+      "name": "inventory",
+      "enabled": true,
+      "components": {
+        "UiOffset": {
+          "x": -1,
+          "y": 2,
+          "anchorX": 1,
+          "anchorY": 0
+        },
+        "UiBox": {
+          "border": "single",
+          "borderColor": {
+            "palette": 8
+          }
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 32,
+          "heightMode": "fixed",
+          "height": 10
+        },
+        "UiTabs": {
+          "titles": [
+            "Shelves",
+            "Supplier"
+          ],
+          "active": 0
+        }
+      }
+    },
+    {
+      "id": 31,
+      "name": "shelves",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 30
+        },
+        "UiList": {
+          "rowCount": 0,
+          "rowPrefab": {
+            "path": "prefabs/listRow.prefab.json"
+          },
+          "selection": "single"
+        },
+        "UiSize": {
+          "widthMode": "fill",
+          "width": 1,
+          "heightMode": "fill",
+          "height": 1
+        },
+        "ShopList": {
+          "kind": "Shelves"
+        }
+      }
+    },
+    {
+      "id": 33,
+      "name": "supplierPage",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 30
+        },
+        "UiLayout": {
+          "direction": "column"
+        },
+        "UiSize": {
+          "widthMode": "fill",
+          "width": 1,
+          "heightMode": "fill",
+          "height": 1
+        }
+      }
+    },
+    {
+      "id": 34,
+      "name": "supplier",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 33
+        },
+        "UiList": {
+          "rowCount": 0,
+          "rowPrefab": {
+            "path": "prefabs/listRow.prefab.json"
+          },
+          "selection": "single"
+        },
+        "UiSize": {
+          "widthMode": "fill",
+          "width": 1,
+          "heightMode": "fill",
+          "height": 1
+        },
+        "ShopList": {
+          "kind": "Supplier"
+        }
+      }
+    },
+    {
+      "id": 35,
+      "name": "buyStock",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 33
+        },
+        "UiText": {
+          "text": " Buy 1 "
+        },
+        "UiButton": {},
+        "UiTooltip": {
+          "text": "Buy one of the selected item with gold"
+        },
+        "ShopButton": {
+          "action": "BuyStock"
+        }
+      }
+    }
+  ],
+  "resources": {
+    "SpriteCellPassSettings": {
+      "maxDepthFade": "Infinity",
+      "halfBlockCells": true
+    },
+    "SpritePixelPassSettings": {
+      "maxDepthFade": "Infinity"
+    }
+  }
+}
