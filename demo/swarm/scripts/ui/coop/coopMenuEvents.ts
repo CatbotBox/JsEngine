@@ -1,5 +1,5 @@
-import {commandBufferOf, NULL_ENTITY} from "@jsengine/engine/core";
-import type {Entity, EntityQuery, World} from "@jsengine/engine/core";
+import {NULL_ENTITY} from "@jsengine/engine/core";
+import type {Entity, World} from "@jsengine/engine/core";
 import {PointerButton} from "@jsengine/engine/input";
 import {NOT_IN_TREE, UiEvents, UiFocus, UiInteractable, UiTreeIndex} from "@jsengine/engine/ui";
 import type {UiClickEvent, UiSubmitEvent} from "@jsengine/engine/ui";
@@ -7,9 +7,6 @@ import {SwarmCoopAction, SwarmCoopButton} from "./coopComponents";
 
 const NO_CLICKS: readonly UiClickEvent[] = [];
 const NO_SUBMITS: readonly UiSubmitEvent[] = [];
-const TITLE_BUTTON_ROWS = {read: {button: SwarmCoopButton}};
-const EVERY_TITLE_BUTTON = {includeEntity: true, includeDisabled: true} as const;
-const SHOWN = true;
 
 export function clickedCoopAction(world: World): SwarmCoopAction | undefined {
     const clicks = world.resources.tryGet(UiEvents)?.of("click") ?? NO_CLICKS;
@@ -29,13 +26,6 @@ export function submitted(world: World, entity: Entity): boolean {
         if (submits[i].target === entity) return true;
     }
     return false;
-}
-
-export function showTitleCoopButtons(world: World, buttons: EntityQuery<(typeof SwarmCoopButton)[]>): void {
-    const entityManager = world.entityManager;
-    buttons.stream(TITLE_BUTTON_ROWS, EVERY_TITLE_BUTTON).consume(({entity, button}) => {
-        if (button.action === SwarmCoopAction.Open && !entityManager.isEnabled(entity)) commandBufferOf(world).setEnabledState(entity, SHOWN);
-    });
 }
 
 export function focusedWhenShown(world: World, entity: Entity): boolean {
