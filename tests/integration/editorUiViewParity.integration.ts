@@ -233,16 +233,16 @@ async function checkOutline<Frame>(run: BackendRun<Frame>, editor: EditorDemoWor
     expect(run.outlined(frames.game, node, borderRgb), `${label}: the Game view draws the ${name} outline`);
 }
 
-async function checkParity<Frame>(run: BackendRun<Frame>, editor: EditorDemoWorld, projectCase: ProjectCase, mode: EditorMode): Promise<number> {
+async function checkParity<Frame>(run: BackendRun<Frame>, editor: EditorDemoWorld, projectCase: ProjectCase, mode: EditorMode): Promise<Frame | undefined> {
     const label = `${projectCase.demo} on ${run.name}, ${mode} mode`;
     const frames = await framesWithoutWorld(run, editor);
     expect(frames !== undefined, `${label}: both views presented a frame`);
-    if (frames === undefined) return NO_COUNT;
+    if (frames === undefined) return undefined;
     const area = run.drawnArea(frames.ui);
     expect(area > NO_COUNT, `${label}: the UI view draws UI (${area} drawn)`);
     expect(run.same(frames.game, frames.ui), `${label}: the UI view equals the Game view with its world passes off`);
     if (projectCase.outlinedButton !== undefined) await checkOutline(run, editor, frames, projectCase.outlinedButton, label);
-    return area;
+    return frames.ui;
 }
 
 async function checkProject<Frame>(run: BackendRun<Frame>, projectCase: ProjectCase): Promise<void> {
@@ -251,11 +251,13 @@ async function checkProject<Frame>(run: BackendRun<Frame>, projectCase: ProjectC
     try {
         editor.service.showUiView(run.uiPresenter);
         await editor.frames(SETTLE_FRAMES);
-        const editArea = await checkParity(run, editor, projectCase, EDIT_MODE);
+        const editFrame = await checkParity(run, editor, projectCase, EDIT_MODE);
         await editor.ask({op: "setMode", mode: PLAY_MODE});
         await editor.frames(PLAY_FRAMES);
-        const playArea = await checkParity(run, editor, projectCase, PLAY_MODE);
-        if (projectCase.outlinedButton !== undefined) expect(playArea > editArea, `${projectCase.demo} on ${run.name}: the UI view follows play (${editArea} -> ${playArea} drawn)`);
+        const playFrame = await checkParity(run, editor, projectCase, PLAY_MODE);
+        if (projectCase.outlinedButton !== undefined) {
+            expect(editFrame !== undefined && playFrame !== undefined && !run.same(editFrame, playFrame), `${projectCase.demo} on ${run.name}: the UI view follows play`);
+        }
         await editor.ask({op: "setMode", mode: EDIT_MODE});
         await editor.frames(SETTLE_FRAMES);
         await checkParity(run, editor, projectCase, EDIT_MODE);

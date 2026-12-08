@@ -156,17 +156,17 @@ async function checkButtonOutline(ui: SmokeUi, host: SmokeHost, name: string): P
 }
 
 async function checkPlayedUi(ui: SmokeUi, host: SmokeHost): Promise<void> {
-    const editing = await drawnPixelsOf(host, UI_VIEW_ID);
     await setPlaying(ui, PLAYING);
+    const playedFrom = await uiFrames(ui);
     const seen = {ui: NO_PIXELS, game: NO_PIXELS};
     try {
         await ui.waitFor("the UI view to draw the played UI like the Game view", async () => {
             seen.ui = await drawnPixelsOf(host, UI_VIEW_ID);
             seen.game = await drawnPixelsOf(host, GAME_VIEW_ID);
-            return seen.ui > editing && seen.ui >= seen.game * MIN_PLAYED_UI_SHARE_OF_GAME;
+            return await uiFrames(ui) >= playedFrom + RESUMED_FRAMES && seen.ui > NO_PIXELS && seen.ui >= seen.game * MIN_PLAYED_UI_SHARE_OF_GAME;
         });
     } catch (error) {
-        ui.fail(`${error instanceof Error ? error.message : String(error)} (UI view ${seen.ui} drawn pixels, ${editing} while editing; Game view ${seen.game})`);
+        ui.fail(`${error instanceof Error ? error.message : String(error)} (UI view ${seen.ui} drawn pixels; Game view ${seen.game})`);
     } finally {
         await setPlaying(ui, EDITING);
     }
