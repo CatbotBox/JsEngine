@@ -1,4 +1,5 @@
 import {HALF} from "../../math/units";
+import {ExactRotations} from "./exactRotations";
 const INITIAL_SLOT_CAPACITY = 256;
 const GROWTH_FACTOR = 2;
 const TWICE = 2;
@@ -16,6 +17,10 @@ export function offsetAlong(positionX: number, positionY: number, positionZ: num
     return (positionX + turnX) * nx + (positionY + turnY) * ny + (positionZ + turnZ) * nz;
 }
 
+function roundsAwayInFloat32(turned: number, stored: number): boolean {
+    return turned !== stored && Math.fround(turned) === stored;
+}
+
 export class BodyDeltas {
     public positionX: Float64Array = new Float64Array(INITIAL_SLOT_CAPACITY);
     public positionY: Float64Array = new Float64Array(INITIAL_SLOT_CAPACITY);
@@ -24,9 +29,15 @@ export class BodyDeltas {
     public rotationY: Float64Array = new Float64Array(INITIAL_SLOT_CAPACITY);
     public rotationZ: Float64Array = new Float64Array(INITIAL_SLOT_CAPACITY);
     public rotationW: Float64Array = new Float64Array(INITIAL_SLOT_CAPACITY).fill(IDENTITY_W);
+    private readonly exactRotations = new ExactRotations();
+    private turnedX = NO_TURN;
+    private turnedY = NO_TURN;
+    private turnedZ = NO_TURN;
+    private turnedW = IDENTITY_W;
 
     public reset(slotEnd: number): void {
         if (slotEnd > this.positionX.length) this.grow(Math.max(slotEnd, this.positionX.length * GROWTH_FACTOR));
+        this.exactRotations.ensureCapacity(slotEnd);
         this.positionX.fill(NO_MOVE, FIRST_SLOT, slotEnd);
         this.positionY.fill(NO_MOVE, FIRST_SLOT, slotEnd);
         this.positionZ.fill(NO_MOVE, FIRST_SLOT, slotEnd);
@@ -75,17 +86,37 @@ export class BodyDeltas {
     public turnAt(slot: number, rotations: Float32Array, offset: number): boolean {
         const dx = this.rotationX[slot], dy = this.rotationY[slot], dz = this.rotationZ[slot], dw = this.rotationW[slot];
         if (dx === NO_TURN && dy === NO_TURN && dz === NO_TURN) return false;
-        const qx = rotations[offset + X], qy = rotations[offset + Y], qz = rotations[offset + Z], qw = rotations[offset + W];
+        const storedX = rotations[offset + X], storedY = rotations[offset + Y], storedZ = rotations[offset + Z], storedW = rotations[offset + W];
+        this.turnFrom(slot, storedX, storedY, storedZ, storedW);
+        if (!this.turnedRoundsAwayFrom(storedX, storedY, storedZ, storedW)) {
+            rotations[offset + X] = this.turnedX;
+            rotations[offset + Y] = this.turnedY;
+            rotations[offset + Z] = this.turnedZ;
+            rotations[offset + W] = this.turnedW;
+            return true;
+        }
+        const exact = this.exactRotations;
+        if (exact.isLastWrittenAt(slot, rotations, offset)) this.turnFrom(slot, exact.x(slot), exact.y(slot), exact.z(slot), exact.w(slot));
+        exact.writeAt(slot, this.turnedX, this.turnedY, this.turnedZ, this.turnedW, rotations, offset);
+        return true;
+    }
+
+    private turnedRoundsAwayFrom(storedX: number, storedY: number, storedZ: number, storedW: number): boolean {
+        return roundsAwayInFloat32(this.turnedX, storedX) || roundsAwayInFloat32(this.turnedY, storedY)
+            || roundsAwayInFloat32(this.turnedZ, storedZ) || roundsAwayInFloat32(this.turnedW, storedW);
+    }
+
+    private turnFrom(slot: number, qx: number, qy: number, qz: number, qw: number): void {
+        const dx = this.rotationX[slot], dy = this.rotationY[slot], dz = this.rotationZ[slot], dw = this.rotationW[slot];
         const x = dw * qx + dx * qw + dy * qz - dz * qy;
         const y = dw * qy - dx * qz + dy * qw + dz * qx;
         const z = dw * qz + dx * qy - dy * qx + dz * qw;
         const w = dw * qw - dx * qx - dy * qy - dz * qz;
         const length = Math.sqrt(x * x + y * y + z * z + w * w);
-        rotations[offset + X] = x / length;
-        rotations[offset + Y] = y / length;
-        rotations[offset + Z] = z / length;
-        rotations[offset + W] = w / length;
-        return true;
+        this.turnedX = x / length;
+        this.turnedY = y / length;
+        this.turnedZ = z / length;
+        this.turnedW = w / length;
     }
 
     private grow(capacity: number): void {
