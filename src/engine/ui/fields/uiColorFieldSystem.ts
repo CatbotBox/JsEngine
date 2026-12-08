@@ -1,10 +1,9 @@
-import {EntityCommandBufferSystem, NULL_ENTITY, System, Unchanged} from "../../core";
+import {EntityCommandBufferSystem, NULL_ENTITY, System} from "../../core";
 import type {Entity} from "../../core";
 import {Input} from "../../input/input";
 import {PointerButton} from "../../input/pointerButton";
 import {PACKED_RGB_MASK} from "../../rendering/packedRgb";
 import {UiColorField} from "./uiColorField";
-import {colorFieldLeadingColumns} from "./uiColorFieldColumns";
 import {UiColorFieldDrawer} from "./uiColorFieldDrawer";
 import {UiColorFieldState} from "./uiColorFieldState";
 import {colorFieldThemeOf, UiColorFieldThemeWatch} from "./uiColorFieldTheme";
@@ -31,23 +30,16 @@ import {EMITS_CANCEL, WITHOUT_CANCEL} from "../popup/uiPopupClose";
 import {isWithinEntity} from "../popup/uiPopupScope";
 import {UiText} from "../node/uiText";
 import {UiTextField} from "../textField/uiTextField";
-import {uiTextMetricsOf} from "../node/uiLayoutHooks";
-import {UiTextMetricsWatch} from "../text/textMetricsWatch";
 import {UiPopupDismissSystem} from "../popup/uiPopupDismissSystem";
 import {UiTextFieldHostSystem} from "../textField/uiTextFieldHostSystem";
 import type {SystemCtor} from "../../core/system";
 
-const INCLUDE_DISABLED = true;
 const NO_POSITION = 0;
-const FIELD_LOOK_COMPONENTS = {read: {field: UiColorField}, write: {text: UiText}};
 const FIELD_STATE_COMPONENTS = {read: {state: UiColorFieldState}};
 
 export class UiColorFieldSystem extends System {
     private readonly _fields = this.createEntityQuery([UiColorField, UiColorFieldState, UiText]);
-    private readonly _changedFields = {includeDisabled: INCLUDE_DISABLED, filterLastUpdated: 0, structuralFilter: "additions" as const};
-    private readonly _everyField = {includeDisabled: INCLUDE_DISABLED};
     private readonly _themeWatch = new UiColorFieldThemeWatch();
-    private readonly _metricsWatch = new UiTextMetricsWatch();
     private readonly _fieldDrawer = new UiColorFieldDrawer(this);
     private readonly _pickerDrawer = new UiColorPickerDrawer(this);
     private readonly _content = new UiContentBox();
@@ -99,7 +91,7 @@ export class UiColorFieldSystem extends System {
     }
 
     onUpdate() {
-        this.syncFieldLooks();
+        this.restyleOpenPickersOnThemeChange();
         const events = this.world.resources.getOrCreate(UiEvents);
         const all = events.events;
         const count = all.length;
@@ -115,23 +107,10 @@ export class UiColorFieldSystem extends System {
         this.settleOpenPickers();
     }
 
-    private syncFieldLooks(): void {
+    private restyleOpenPickersOnThemeChange(): void {
         const theme = colorFieldThemeOf(this.world);
-        const themeChanged = this._themeWatch.differs(theme);
-        if (themeChanged) this._themeWatch.record(theme);
-        const metrics = uiTextMetricsOf(this.world), metricsChanged = this._metricsWatch.changed(metrics);
-        this._changedFields.filterLastUpdated = this.lastUpdateStamp;
-        this._fields.stream(FIELD_LOOK_COMPONENTS, themeChanged || metricsChanged ? this._everyField : this._changedFields).consume(({text}) => {
-            const leadingColumns = colorFieldLeadingColumns(theme, text.text, metrics);
-            if (text.leadingColumns === leadingColumns) return Unchanged;
-            text.leadingColumns = leadingColumns;
-            return undefined;
-        });
-        if (themeChanged) this.restyleOpenPickers();
-    }
-
-    private restyleOpenPickers(): void {
-        const theme = colorFieldThemeOf(this.world);
+        if (!this._themeWatch.differs(theme)) return;
+        this._themeWatch.record(theme);
         const entityManager = this.entityManager;
         this._fields.stream(FIELD_STATE_COMPONENTS).consume(({state}) => {
             if (state.popup !== NULL_ENTITY && entityManager.exists(state.popup)) restyleColorPicker(this.world, state.popup, theme);
