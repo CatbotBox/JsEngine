@@ -1,0 +1,45 @@
+{
+  "name": "Tanks",
+  "startScene": "scenes/arena.scene.json",
+  "resources": [
+    {
+      "type": "InputMap",
+      "path": "assets/input.asset.json"
+    },
+    {
+      "type": "TanksConfig",
+      "path": "assets/config.asset.json"
+    },
+    {
+      "type": "PhysicsSettings",
+      "path": "assets/physics.asset.json"
+    },
+    {
+      "type": "NetworkSettings",
+      "path": "assets/network.asset.json"
+    }
+  ],
+  "schemas": {
+    "exclude": [
+      "ArenaBlocks",
+      "TankImages"
+    ]
+  },
+  "systems": {
+    "include": [
+      "MotionSystem"
+    ]
+  },
+  "targets": {
+    "web": {
+      "backend": "pixels"
+    },
+    "window": {
+      "backend": "pixels"
+    },
+    "terminal": {},
+    "server": {
+      "port": 7790
+    }
+  }
+}

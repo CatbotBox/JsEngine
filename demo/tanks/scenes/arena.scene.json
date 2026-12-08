@@ -1,0 +1,363 @@
+{
+  "format": "jsengine-scene",
+  "version": 3,
+  "entities": [
+    {
+      "id": 1,
+      "name": "camera",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            0,
+            0,
+            0
+          ]
+        },
+        "Camera": {
+          "nearPlaneDistance": 0.1,
+          "farPlaneDistance": 100
+        },
+        "LocalToWorld": {}
+      }
+    },
+    {
+      "id": 2,
+      "name": "wallTop",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            0,
+            -21,
+            0
+          ]
+        },
+        "LocalToWorld": {},
+        "RenderBounds": {},
+        "Sprite": {
+          "tint": "#ffffff",
+          "opacity": 1
+        },
+        "AABBCollider": {
+          "halfExtentX": 40,
+          "halfExtentY": 1,
+          "halfExtentZ": 0.5
+        },
+        "StaticBlock": {
+          "rgb": "#6a6a80"
+        }
+      }
+    },
+    {
+      "id": 3,
+      "name": "wallBottom",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            0,
+            21,
+            0
+          ]
+        },
+        "LocalToWorld": {},
+        "RenderBounds": {},
+        "Sprite": {
+          "tint": "#ffffff",
+          "opacity": 1
+        },
+        "AABBCollider": {
+          "halfExtentX": 40,
+          "halfExtentY": 1,
+          "halfExtentZ": 0.5
+        },
+        "StaticBlock": {
+          "rgb": "#6a6a80"
+        }
+      }
+    },
+    {
+      "id": 4,
+      "name": "wallLeft",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            -39,
+            0,
+            0
+          ]
+        },
+        "LocalToWorld": {},
+        "RenderBounds": {},
+        "Sprite": {
+          "tint": "#ffffff",
+          "opacity": 1
+        },
+        "AABBCollider": {
+          "halfExtentX": 1,
+          "halfExtentY": 20,
+          "halfExtentZ": 0.5
+        },
+        "StaticBlock": {
+          "rgb": "#6a6a80"
+        }
+      }
+    },
+    {
+      "id": 5,
+      "name": "wallRight",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            39,
+            0,
+            0
+          ]
+        },
+        "LocalToWorld": {},
+        "RenderBounds": {},
+        "Sprite": {
+          "tint": "#ffffff",
+          "opacity": 1
+        },
+        "AABBCollider": {
+          "halfExtentX": 1,
+          "halfExtentY": 20,
+          "halfExtentZ": 0.5
+        },
+        "StaticBlock": {
+          "rgb": "#6a6a80"
+        }
+      }
+    },
+    {
+      "id": 6,
+      "name": "pillar",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            0,
+            0,
+            0
+          ]
+        },
+        "LocalToWorld": {},
+        "RenderBounds": {},
+        "Sprite": {
+          "tint": "#ffffff",
+          "opacity": 1
+        },
+        "AABBCollider": {
+          "halfExtentX": 2,
+          "halfExtentY": 6,
+          "halfExtentZ": 0.5
+        },
+        "StaticBlock": {
+          "rgb": "#6a6a80"
+        }
+      }
+    },
+    {
+      "id": 7,
+      "name": "blockNorthWest",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            -20,
+            -8,
+            0
+          ]
+        },
+        "LocalToWorld": {},
+        "RenderBounds": {},
+        "Sprite": {
+          "tint": "#ffffff",
+          "opacity": 1
+        },
+        "AABBCollider": {
+          "halfExtentX": 4,
+          "halfExtentY": 2,
+          "halfExtentZ": 0.5
+        },
+        "StaticBlock": {
+          "rgb": "#6a6a80"
+        }
+      }
+    },
+    {
+      "id": 8,
+      "name": "blockSouthEast",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            20,
+            8,
+            0
+          ]
+        },
+        "LocalToWorld": {},
+        "RenderBounds": {},
+        "Sprite": {
+          "tint": "#ffffff",
+          "opacity": 1
+        },
+        "AABBCollider": {
+          "halfExtentX": 4,
+          "halfExtentY": 2,
+          "halfExtentZ": 0.5
+        },
+        "StaticBlock": {
+          "rgb": "#6a6a80"
+        }
+      }
+    },
+    {
+      "id": 9,
+      "name": "blockNorthEast",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            20,
+            -8,
+            0
+          ]
+        },
+        "LocalToWorld": {},
+        "RenderBounds": {},
+        "Sprite": {
+          "tint": "#ffffff",
+          "opacity": 1
+        },
+        "AABBCollider": {
+          "halfExtentX": 2,
+          "halfExtentY": 2,
+          "halfExtentZ": 0.5
+        },
+        "StaticBlock": {
+          "rgb": "#6a6a80"
+        }
+      }
+    },
+    {
+      "id": 10,
+      "name": "blockSouthWest",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            -20,
+            8,
+            0
+          ]
+        },
+        "LocalToWorld": {},
+        "RenderBounds": {},
+        "Sprite": {
+          "tint": "#ffffff",
+          "opacity": 1
+        },
+        "AABBCollider": {
+          "halfExtentX": 2,
+          "halfExtentY": 2,
+          "halfExtentZ": 0.5
+        },
+        "StaticBlock": {
+          "rgb": "#6a6a80"
+        }
+      }
+    },
+    {
+      "id": 11,
+      "name": "hud",
+      "enabled": true,
+      "components": {}
+    },
+    {
+      "id": 12,
+      "name": "scores",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 11
+        },
+        "UiText": {
+          "text": ""
+        },
+        "UiOffset": {
+          "x": 0,
+          "y": 0,
+          "anchorX": 0,
+          "anchorY": 0
+        }
+      }
+    },
+    {
+      "id": 13,
+      "name": "banner",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 11
+        },
+        "UiText": {
+          "text": ""
+        },
+        "UiOffset": {
+          "x": 0,
+          "y": 0,
+          "anchorX": 0.5,
+          "anchorY": 0.5
+        }
+      }
+    },
+    {
+      "id": 14,
+      "name": "hint",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 11
+        },
+        "UiText": {
+          "text": ""
+        },
+        "UiOffset": {
+          "x": 0,
+          "y": 0,
+          "anchorX": 0,
+          "anchorY": 1
+        }
+      }
+    },
+    {
+      "id": 15,
+      "name": "tanksHud",
+      "enabled": true,
+      "components": {
+        "TanksHud": {
+          "scores": 12,
+          "banner": 13,
+          "hint": 14
+        }
+      }
+    }
+  ],
+  "resources": {
+    "SpriteCellPassSettings": {
+      "maxDepthFade": "Infinity",
+      "colorQuantMask": 16579836,
+      "backgroundColor": "#000000",
+      "halfBlockCells": true
+    },
+    "SpritePixelPassSettings": {
+      "maxDepthFade": "Infinity"
+    }
+  }
+}

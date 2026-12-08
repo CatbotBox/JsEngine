@@ -1,0 +1,47 @@
+{
+  "format": "jsengine-scene",
+  "version": 3,
+  "entities": [
+    {
+      "id": 1,
+      "name": "shell",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            0,
+            0,
+            1
+          ]
+        },
+        "LocalToWorld": {},
+        "RenderBounds": {},
+        "Sprite": {
+          "image": {
+            "rows": [
+              "##",
+              "##"
+            ],
+            "palette": [
+              {
+                "char": "#",
+                "rgb": "#ffffa0"
+              }
+            ]
+          },
+          "tint": "#ffffff",
+          "opacity": 1
+        },
+        "Shell": {},
+        "Ghost": {
+          "mode": "OwnerPredicted",
+          "importance": 1,
+          "alwaysRelevant": true
+        },
+        "GhostOwner": {
+          "connectionId": 0
+        }
+      }
+    }
+  ]
+}
