@@ -7,21 +7,25 @@ import type {CellPresenter} from "../../src/backends/cells/cellPresenter";
 import {installPixelsBackend} from "../../src/backends/pixels/pixelsBackend";
 import type {PixelPresenter} from "../../src/backends/pixels/pixelPresenter";
 import {startProject as startDemo2dProject} from "../../demo/2d/generated/game";
+import {generatedSystems as demo2dSharedSystems} from "../../demo/2d/generated/systems";
 import {generatedCellsSchemas as demo2dCellsSchemas} from "../../demo/2d/generated/schemas.cells";
 import {generatedPixelsSchemas as demo2dPixelsSchemas} from "../../demo/2d/generated/schemas.pixels";
 import {generatedCellsPasses as demo2dCellsPasses, generatedCellsSystems as demo2dCellsSystems} from "../../demo/2d/generated/systems.cells";
 import {generatedPixelsPasses as demo2dPixelsPasses, generatedPixelsSystems as demo2dPixelsSystems} from "../../demo/2d/generated/systems.pixels";
 import {startProject as startDemo3dProject} from "../../demo/3d/generated/game";
+import {generatedSystems as demo3dSharedSystems} from "../../demo/3d/generated/systems";
 import {generatedCellsSchemas as demo3dCellsSchemas} from "../../demo/3d/generated/schemas.cells";
 import {generatedPixelsSchemas as demo3dPixelsSchemas} from "../../demo/3d/generated/schemas.pixels";
 import {generatedCellsPasses as demo3dCellsPasses, generatedCellsSystems as demo3dCellsSystems} from "../../demo/3d/generated/systems.cells";
 import {generatedPixelsPasses as demo3dPixelsPasses, generatedPixelsSystems as demo3dPixelsSystems} from "../../demo/3d/generated/systems.pixels";
 import {startProject as startSwarmProject} from "../../demo/swarm/generated/game";
+import {generatedSystems as swarmSharedSystems} from "../../demo/swarm/generated/systems";
 import {generatedCellsSchemas as swarmCellsSchemas} from "../../demo/swarm/generated/schemas.cells";
 import {generatedPixelsSchemas as swarmPixelsSchemas} from "../../demo/swarm/generated/schemas.pixels";
 import {generatedCellsPasses as swarmCellsPasses, generatedCellsSystems as swarmCellsSystems} from "../../demo/swarm/generated/systems.cells";
 import {generatedPixelsPasses as swarmPixelsPasses, generatedPixelsSystems as swarmPixelsSystems} from "../../demo/swarm/generated/systems.pixels";
 import {startProject as startWidgetsProject} from "../../demo/widgets/generated/game";
+import {generatedSystems as widgetsSharedSystems} from "../../demo/widgets/generated/systems";
 import {generatedCellsSchemas as widgetsCellsSchemas} from "../../demo/widgets/generated/schemas.cells";
 import {generatedPixelsSchemas as widgetsPixelsSchemas} from "../../demo/widgets/generated/schemas.pixels";
 import {generatedCellsPasses as widgetsCellsPasses, generatedCellsSystems as widgetsCellsSystems} from "../../demo/widgets/generated/systems.cells";
@@ -36,6 +40,7 @@ export interface DemoBackendHost {
 export interface DemoProject {
     readonly directory: string;
     readonly startProject: StartProject;
+    readonly sharedSystems: readonly SystemCtor<System>[];
     readonly cells: DemoBackendHost;
     readonly pixels: DemoBackendHost;
 }
@@ -45,6 +50,7 @@ export type DemoHost = Omit<ProjectHost, "backendSystems" | "hostSchemas">;
 export const DEMO_2D_PROJECT: DemoProject = {
     directory: "demo/2d",
     startProject: startDemo2dProject,
+    sharedSystems: demo2dSharedSystems,
     cells: {passes: demo2dCellsPasses, systems: demo2dCellsSystems, schemas: demo2dCellsSchemas},
     pixels: {passes: demo2dPixelsPasses, systems: demo2dPixelsSystems, schemas: demo2dPixelsSchemas},
 };
@@ -52,6 +58,7 @@ export const DEMO_2D_PROJECT: DemoProject = {
 export const DEMO_3D_PROJECT: DemoProject = {
     directory: "demo/3d",
     startProject: startDemo3dProject,
+    sharedSystems: demo3dSharedSystems,
     cells: {passes: demo3dCellsPasses, systems: demo3dCellsSystems, schemas: demo3dCellsSchemas},
     pixels: {passes: demo3dPixelsPasses, systems: demo3dPixelsSystems, schemas: demo3dPixelsSchemas},
 };
@@ -59,6 +66,7 @@ export const DEMO_3D_PROJECT: DemoProject = {
 export const SWARM_PROJECT: DemoProject = {
     directory: "demo/swarm",
     startProject: startSwarmProject,
+    sharedSystems: swarmSharedSystems,
     cells: {passes: swarmCellsPasses, systems: swarmCellsSystems, schemas: swarmCellsSchemas},
     pixels: {passes: swarmPixelsPasses, systems: swarmPixelsSystems, schemas: swarmPixelsSchemas},
 };
@@ -66,6 +74,7 @@ export const SWARM_PROJECT: DemoProject = {
 export const WIDGETS_PROJECT: DemoProject = {
     directory: "demo/widgets",
     startProject: startWidgetsProject,
+    sharedSystems: widgetsSharedSystems,
     cells: {passes: widgetsCellsPasses, systems: widgetsCellsSystems, schemas: widgetsCellsSchemas},
     pixels: {passes: widgetsPixelsPasses, systems: widgetsPixelsSystems, schemas: widgetsPixelsSchemas},
 };

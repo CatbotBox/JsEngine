@@ -31,14 +31,14 @@ import {locateBun} from "./projectToolchain";
 import {renderBackendMatches, requestedRenderBackend} from "./smokeBackend";
 import {editorSmokeFlows, recoverEditor} from "./editorSmokeFlows";
 import {runSmokeFlows, selectFlows, smokeFlowsPassed} from "./smokeFlowRunner";
-import type {SmokeFlow, SmokeFlowResult, SmokeHost, SmokeViewport} from "./smokeFlows";
+import type {SmokeFlow, SmokeFlowResult, SmokeHost, SmokeRegion, SmokeViewport} from "./smokeFlows";
 import type {SmokeClock} from "./smokeUi";
 import {nextZoomFactor, storedZoomFactor, WINDOW_ZOOM_PATH, ZOOM_FACTORS, zoomCommandOf, zoomFactorOfText, zoomSettingsText} from "../project/windowZoom";
 import {boundsOfDockWindowFeatures, clampedScreenBounds, DOCK_WINDOW_BACKGROUND, DOCK_WINDOW_URL, isDockWindowName} from "../project/dockWindows";
 import type {DockBounds} from "../../engine/ui/dock/dockLayout";
 import {EDITOR_VIEWPORT_HOOK, hookSelector} from "../project/editorUiHooks";
-import {BITMAP_BYTES_PER_PIXEL, bitmapWidthPx, drawnPixelsIn, pixelHashIn, scaledRect} from "./capturedViews";
-import type {CapturedRect} from "./capturedViews";
+import {BITMAP_BYTES_PER_PIXEL, bitmapWidthPx, drawnCoverageIn, drawnPixelsIn, pixelHashIn, scaledRect, subRect} from "./capturedViews";
+import type {CapturedRect, DrawnCoverage} from "./capturedViews";
 import {smokePageOf, smokeWindowPageOf} from "./electronSmokePages";
 import {changeDevicePixelRatio} from "./devicePixelRatioSmoke";
 import type {DevicePixelRatioChange} from "./devicePixelRatioSmoke";
@@ -119,6 +119,10 @@ interface CrashEvidence {
 interface ViewportReport extends CapturedRect {
     readonly id: string;
     readonly canvas: boolean;
+}
+
+interface ElementRectReport extends CapturedRect {
+    readonly cssWidthPx: number;
 }
 
 interface WindowViewports {
@@ -303,6 +307,27 @@ async function editorViewports(mainImage?: NativeImage): Promise<SmokeViewport[]
     return found.flat();
 }
 
+function elementRectScript(selector: string): string {
+    return `(() => {
+        const element = document.querySelector(${JSON.stringify(selector)});
+        if (element === null) return null;
+        const bounds = element.getBoundingClientRect();
+        return {cssWidthPx: window.innerWidth, left: bounds.left, top: bounds.top, width: bounds.width, height: bounds.height};
+    })()`;
+}
+
+async function drawnCoverageInMainWindow(selector: string, region: SmokeRegion): Promise<DrawnCoverage | undefined> {
+    const window = mainWindow;
+    if (window === undefined || window.isDestroyed()) return undefined;
+    const element = await window.webContents.executeJavaScript(elementRectScript(selector)) as ElementRectReport | null;
+    if (element === null) return undefined;
+    const image = await window.webContents.capturePage();
+    const bitmap = image.toBitmap();
+    const widthPx = bitmapWidthPx(bitmap.length, image.getSize());
+    const pxPerCssPx = element.cssWidthPx > 0 ? widthPx / element.cssWidthPx : 0;
+    return drawnCoverageIn(bitmap, widthPx, scaledRect(subRect(element, region.left, region.top, region.right, region.bottom), pxPerCssPx));
+}
+
 function reloadMainWindow(): Promise<void> {
     const contents = mainWindow?.webContents;
     if (contents === undefined) return Promise.resolve();
@@ -329,6 +354,7 @@ const smokeHost: SmokeHost = {
     floatingWindows: () => [...dockWindows].filter(window => !window.isDestroyed()).map(smokeWindowPageOf),
     reloadPage: reloadMainWindow,
     viewports: () => editorViewports(),
+    drawnCoverageIn: drawnCoverageInMainWindow,
 };
 
 function flowNames(): readonly string[] | undefined {

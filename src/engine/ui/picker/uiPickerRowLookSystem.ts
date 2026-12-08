@@ -31,6 +31,10 @@ export class UiPickerRowLookSystem extends System {
         return RenderingSystemGroup;
     }
 
+    override derivesOnlyPresentation(): boolean {
+        return true;
+    }
+
     override updateAfter(): readonly SystemCtor<System>[] {
         return [UiListLookSystem, UiPickerRowSystem];
     }

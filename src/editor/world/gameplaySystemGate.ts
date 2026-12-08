@@ -26,7 +26,7 @@ export class GameplaySystemGate {
         const live: System[] = [];
         for (const ctor of this.gated) {
             const system = this.world.tryGetSystem(ctor);
-            if (system !== undefined && !live.includes(system)) live.push(system);
+            if (system !== undefined && !system.derivesOnlyPresentation() && !live.includes(system)) live.push(system);
         }
         return live;
     }

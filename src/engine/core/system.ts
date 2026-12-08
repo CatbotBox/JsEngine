@@ -85,6 +85,10 @@ export abstract class System extends WorldSource {
         return CLIENT_AND_SERVER_ROLES;
     }
 
+    public derivesOnlyPresentation(): boolean {
+        return false;
+    }
+
     protected systemGroup(): (new () => SystemGroup) | undefined {
         return undefined;
     }
