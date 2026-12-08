@@ -1,5 +1,5 @@
 import {DOCK_PANEL_HOOK, HIERARCHY_ENTITY_HOOK, hookSelector, UI_FRAMES_HOOK, UI_OVERLAY_HOOK, UI_PRIMARY_BOX_HOOK, UI_PRIMARY_BOX_SEPARATOR} from "../project/editorUiHooks";
-import {UI_VIEW_ID} from "../project/dockPanelIds";
+import {FIRST_SCENE_VIEW, UI_VIEW_ID} from "../project/dockPanelIds";
 import type {SmokeFlow} from "./smokeFlows";
 import type {SmokeElementPoint, SmokeUi} from "./smokeUi";
 import type {SmokeModifier} from "./smokeInput";
@@ -98,5 +98,11 @@ async function uiViewFlowSteps(ui: SmokeUi, note: (text: string) => void): Promi
 export const uiViewFlow: SmokeFlow = {
     name: "uiView",
     budgetMs: PROJECT_BUDGET_MS,
-    run: ({ui, note}) => uiViewFlowSteps(ui, note),
+    async run({ui, note}) {
+        try {
+            await uiViewFlowSteps(ui, note);
+        } finally {
+            await showDockTab(ui, FIRST_SCENE_VIEW).catch(() => undefined);
+        }
+    },
 };
