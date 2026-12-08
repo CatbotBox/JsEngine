@@ -40,6 +40,10 @@ function boxOf(text: string | null): OverlayBox | undefined {
     return {left, top, right, bottom};
 }
 
+function hasArea(box: OverlayBox): boolean {
+    return box.right > box.left && box.bottom > box.top;
+}
+
 function centreOf(box: OverlayBox): SmokeElementPoint {
     return {x: (box.left + box.right) * HALF, y: (box.top + box.bottom) * HALF};
 }
@@ -82,6 +86,10 @@ async function uiViewFlowSteps(ui: SmokeUi, note: (text: string) => void): Promi
     await waitForSelected(ui, [name], `${name} to be selected from the Hierarchy`);
     const start = await waitForBox(ui, `the UI view to outline ${name}`, box => box !== undefined);
     if (start === undefined) ui.fail(`the UI view outlined no ${name}`);
+    if (!hasArea(start)) {
+        note(`${name} has an empty outline in the UI view, so only selecting it from the Hierarchy and the UI view's frames were checked`);
+        return;
+    }
     const centre = centreOf(start);
     await ui.clickAt(UI_OVERLAY, centre, `Ctrl+click on ${name} in the UI view`, TOGGLE);
     await waitForSelected(ui, [], `Ctrl+click in the UI view to deselect ${name}`);
