@@ -1,0 +1,193 @@
+{
+  "format": "jsengine-asset",
+  "version": 1,
+  "type": "TanksConfig",
+  "types": {
+    "TankConfig": {
+      "moveSpeedUnitsPerSecond": "number",
+      "turnDirectionsPerSecond": "number",
+      "fireCooldownMs": "number",
+      "respawnDelayMs": "number",
+      "barrelLengthUnits": "number"
+    },
+    "ShellConfig": {
+      "speedUnitsPerSecond": "number",
+      "lifetimeMs": "number",
+      "wallBounces": "integer",
+      "radiusUnits": "number"
+    },
+    "CrateConfig": {
+      "shellPushUnitsPerSecond": "number",
+      "tintsByHitPoints": [
+        "rgb"
+      ]
+    },
+    "TankSpawnPoint": {
+      "xUnits": "number",
+      "yUnits": "number",
+      "heading": "number"
+    },
+    "CratePoint": {
+      "xUnits": "number",
+      "yUnits": "number"
+    },
+    "TanksHudConfig": {
+      "scoreFormat": "string",
+      "scoreSeparator": "string",
+      "winFormat": "string",
+      "offlineHint": "string",
+      "connectingHint": "string",
+      "playerHint": "string",
+      "spectatorHint": "string"
+    }
+  },
+  "schema": {
+    "killsToWin": "integer",
+    "maxPlayers": "integer",
+    "winBannerMs": "number",
+    "viewWidthUnits": "number",
+    "viewHeightUnits": "number",
+    "tankPrefab": "asset<prefab>?",
+    "shellPrefab": "asset<prefab>?",
+    "cratePrefab": "asset<prefab>?",
+    "roundPrefab": "asset<prefab>?",
+    "tank": "TankConfig",
+    "shell": "ShellConfig",
+    "crate": "CrateConfig",
+    "spawnPoints": [
+      "TankSpawnPoint"
+    ],
+    "dummyPoints": [
+      "TankSpawnPoint"
+    ],
+    "cratePoints": [
+      "CratePoint"
+    ],
+    "playerTints": [
+      "rgb"
+    ],
+    "dummyTint": "rgb",
+    "hud": "TanksHudConfig"
+  },
+  "fields": {
+    "killsToWin": 5,
+    "maxPlayers": 4,
+    "winBannerMs": 3000,
+    "viewWidthUnits": 84,
+    "viewHeightUnits": 50,
+    "tankPrefab": {
+      "path": "prefabs/tank.prefab.json"
+    },
+    "shellPrefab": {
+      "path": "prefabs/shell.prefab.json"
+    },
+    "cratePrefab": {
+      "path": "prefabs/crate.prefab.json"
+    },
+    "roundPrefab": {
+      "path": "prefabs/round.prefab.json"
+    },
+    "tank": {
+      "moveSpeedUnitsPerSecond": 14,
+      "turnDirectionsPerSecond": 10,
+      "fireCooldownMs": 500,
+      "respawnDelayMs": 2000,
+      "barrelLengthUnits": 4.5
+    },
+    "shell": {
+      "speedUnitsPerSecond": 40,
+      "lifetimeMs": 2500,
+      "wallBounces": 1,
+      "radiusUnits": 1
+    },
+    "crate": {
+      "shellPushUnitsPerSecond": 15,
+      "tintsByHitPoints": [
+        "#7a4a20",
+        "#a0662c",
+        "#c8863c"
+      ]
+    },
+    "spawnPoints": [
+      {
+        "xUnits": -32,
+        "yUnits": -14,
+        "heading": 0
+      },
+      {
+        "xUnits": 32,
+        "yUnits": 14,
+        "heading": 8
+      },
+      {
+        "xUnits": 32,
+        "yUnits": -14,
+        "heading": 8
+      },
+      {
+        "xUnits": -32,
+        "yUnits": 14,
+        "heading": 0
+      }
+    ],
+    "dummyPoints": [
+      {
+        "xUnits": -14,
+        "yUnits": -14,
+        "heading": 8
+      },
+      {
+        "xUnits": 14,
+        "yUnits": 14,
+        "heading": 0
+      },
+      {
+        "xUnits": 32,
+        "yUnits": -6,
+        "heading": 8
+      }
+    ],
+    "cratePoints": [
+      {
+        "xUnits": -10,
+        "yUnits": 0
+      },
+      {
+        "xUnits": 10,
+        "yUnits": 0
+      },
+      {
+        "xUnits": 0,
+        "yUnits": -12
+      },
+      {
+        "xUnits": 0,
+        "yUnits": 12
+      },
+      {
+        "xUnits": -28,
+        "yUnits": 0
+      },
+      {
+        "xUnits": 28,
+        "yUnits": 0
+      }
+    ],
+    "playerTints": [
+      "#40c0ff",
+      "#ff6040",
+      "#60e060",
+      "#ffd040"
+    ],
+    "dummyTint": "#a0a0a0",
+    "hud": {
+      "scoreFormat": "P{player} {kills}",
+      "scoreSeparator": "   ",
+      "winFormat": "P{player} wins",
+      "offlineHint": "solo: start the server, then join with ?join=ws://host:7790 or --join ws://host:7790",
+      "connectingHint": "connecting to the server...",
+      "playerHint": "online as P{player}",
+      "spectatorHint": "online, watching: the arena is full"
+    }
+  }
+}
