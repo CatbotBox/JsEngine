@@ -1,0 +1,21 @@
+{
+  "format": "jsengine-asset",
+  "version": 1,
+  "type": "MarbleConfig",
+  "schema": {
+    "maxTiltRad": "number",
+    "tiltRadPerSecond": "number",
+    "gravityUnitsPerSecondSquared": "number",
+    "fallBelowUnits": "number",
+    "playingText": "string",
+    "wonText": "string"
+  },
+  "fields": {
+    "maxTiltRad": 0.3,
+    "tiltRadPerSecond": 1.5,
+    "gravityUnitsPerSecondSquared": 9.81,
+    "fallBelowUnits": -6,
+    "playingText": "Tilt: WASD / arrows / stick  Restart: R  Falls: {falls}",
+    "wonText": "Goal reached! Restart: R / Enter / A  Falls: {falls}"
+  }
+}
