@@ -1,5 +1,5 @@
 recorded with bun 1.4.4
-demo/2d terminal cells main: 313 modules, 322226 bytes minified
+demo/2d terminal cells main: 313 modules, 322181 bytes minified
   demo/2d/backend/cells/demo2dCellsControlsSystem.ts
   demo/2d/generated/config.ts
   demo/2d/generated/game.ts
@@ -1385,7 +1385,7 @@ demo/2d web gpu worker: 346 modules, 383195 bytes minified
   src/hosts/web/worldWorker.ts
   src/hosts/web/worldWorkerPlatform.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/3d terminal cells main: 416 modules, 497046 bytes minified
+demo/3d terminal cells main: 416 modules, 497001 bytes minified
   demo/3d/backend/cells/demo3dCellsControlsSystem.ts
   demo/3d/generated/config.ts
   demo/3d/generated/game.ts
@@ -2704,7 +2704,7 @@ demo/3d web gpu page: 23 modules, 23980 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/3d web gpu worker: 459 modules, 571260 bytes minified
+demo/3d web gpu worker: 459 modules, 571262 bytes minified
   demo/3d/backend/gpu/demo3dGpuControlsSystem.ts
   demo/3d/backend/gpu/gpuSettingChoices.ts
   demo/3d/backend/gpu/gpuSurfaceShaders.ts
@@ -3164,7 +3164,7 @@ demo/3d web gpu worker: 459 modules, 571260 bytes minified
   src/hosts/web/worldWorker.ts
   src/hosts/web/worldWorkerPlatform.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/swarm terminal cells main: 729 modules, 842487 bytes minified
+demo/swarm terminal cells main: 729 modules, 842442 bytes minified
   demo/swarm/generated/config.ts
   demo/swarm/generated/game.ts
   demo/swarm/generated/inputActions.ts
@@ -6263,7 +6263,7 @@ demo/swarm web gpu worker: 773 modules, 908614 bytes minified
   src/hosts/web/worldWorker.ts
   src/hosts/web/worldWorkerPlatform.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/widgets terminal cells main: 611 modules, 629393 bytes minified
+demo/widgets terminal cells main: 613 modules, 629845 bytes minified
   demo/widgets/generated/game.ts
   demo/widgets/generated/inputActions.ts
   demo/widgets/generated/main.terminal.ts
@@ -6569,6 +6569,7 @@ demo/widgets terminal cells main: 611 modules, 629393 bytes minified
   src/engine/ui/fields/uiColorField.ts
   src/engine/ui/fields/uiColorFieldColumns.ts
   src/engine/ui/fields/uiColorFieldDrawer.ts
+  src/engine/ui/fields/uiColorFieldLookSystem.ts
   src/engine/ui/fields/uiColorFieldState.ts
   src/engine/ui/fields/uiColorFieldSystem.ts
   src/engine/ui/fields/uiColorFieldSystems.ts
@@ -6826,6 +6827,7 @@ demo/widgets terminal cells main: 611 modules, 629393 bytes minified
   src/engine/ui/textArea/uiTextAreaCaretSystem.ts
   src/engine/ui/textArea/uiTextAreaDraw.ts
   src/engine/ui/textArea/uiTextAreaDrawer.ts
+  src/engine/ui/textArea/uiTextAreaDrawerSystem.ts
   src/engine/ui/textArea/uiTextAreaKeys.ts
   src/engine/ui/textArea/uiTextAreaPointer.ts
   src/engine/ui/textArea/uiTextAreaSchema.ts
@@ -6907,7 +6909,7 @@ demo/widgets web cells page: 25 modules, 32352 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/widgets web cells worker: 599 modules, 620953 bytes minified
+demo/widgets web cells worker: 601 modules, 621442 bytes minified
   demo/widgets/generated/game.ts
   demo/widgets/generated/inputActions.ts
   demo/widgets/generated/main.web-cells.worker.ts
@@ -7213,6 +7215,7 @@ demo/widgets web cells worker: 599 modules, 620953 bytes minified
   src/engine/ui/fields/uiColorField.ts
   src/engine/ui/fields/uiColorFieldColumns.ts
   src/engine/ui/fields/uiColorFieldDrawer.ts
+  src/engine/ui/fields/uiColorFieldLookSystem.ts
   src/engine/ui/fields/uiColorFieldState.ts
   src/engine/ui/fields/uiColorFieldSystem.ts
   src/engine/ui/fields/uiColorFieldSystems.ts
@@ -7470,6 +7473,7 @@ demo/widgets web cells worker: 599 modules, 620953 bytes minified
   src/engine/ui/textArea/uiTextAreaCaretSystem.ts
   src/engine/ui/textArea/uiTextAreaDraw.ts
   src/engine/ui/textArea/uiTextAreaDrawer.ts
+  src/engine/ui/textArea/uiTextAreaDrawerSystem.ts
   src/engine/ui/textArea/uiTextAreaKeys.ts
   src/engine/ui/textArea/uiTextAreaPointer.ts
   src/engine/ui/textArea/uiTextAreaSchema.ts
@@ -7532,7 +7536,7 @@ demo/widgets web pixels page: 24 modules, 24474 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/widgets web pixels worker: 620 modules, 633262 bytes minified
+demo/widgets web pixels worker: 622 modules, 633751 bytes minified
   demo/widgets/generated/game.ts
   demo/widgets/generated/inputActions.ts
   demo/widgets/generated/main.web-pixels.worker.ts
@@ -7853,6 +7857,7 @@ demo/widgets web pixels worker: 620 modules, 633262 bytes minified
   src/engine/ui/fields/uiColorField.ts
   src/engine/ui/fields/uiColorFieldColumns.ts
   src/engine/ui/fields/uiColorFieldDrawer.ts
+  src/engine/ui/fields/uiColorFieldLookSystem.ts
   src/engine/ui/fields/uiColorFieldState.ts
   src/engine/ui/fields/uiColorFieldSystem.ts
   src/engine/ui/fields/uiColorFieldSystems.ts
@@ -8116,6 +8121,7 @@ demo/widgets web pixels worker: 620 modules, 633262 bytes minified
   src/engine/ui/textArea/uiTextAreaCaretSystem.ts
   src/engine/ui/textArea/uiTextAreaDraw.ts
   src/engine/ui/textArea/uiTextAreaDrawer.ts
+  src/engine/ui/textArea/uiTextAreaDrawerSystem.ts
   src/engine/ui/textArea/uiTextAreaKeys.ts
   src/engine/ui/textArea/uiTextAreaPointer.ts
   src/engine/ui/textArea/uiTextAreaSchema.ts
@@ -8177,7 +8183,7 @@ demo/widgets web gpu page: 23 modules, 23984 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/widgets web gpu worker: 650 modules, 686067 bytes minified
+demo/widgets web gpu worker: 652 modules, 686556 bytes minified
   demo/widgets/generated/game.ts
   demo/widgets/generated/inputActions.ts
   demo/widgets/generated/main.web-gpu.worker.ts
@@ -8527,6 +8533,7 @@ demo/widgets web gpu worker: 650 modules, 686067 bytes minified
   src/engine/ui/fields/uiColorField.ts
   src/engine/ui/fields/uiColorFieldColumns.ts
   src/engine/ui/fields/uiColorFieldDrawer.ts
+  src/engine/ui/fields/uiColorFieldLookSystem.ts
   src/engine/ui/fields/uiColorFieldState.ts
   src/engine/ui/fields/uiColorFieldSystem.ts
   src/engine/ui/fields/uiColorFieldSystems.ts
@@ -8790,6 +8797,7 @@ demo/widgets web gpu worker: 650 modules, 686067 bytes minified
   src/engine/ui/textArea/uiTextAreaCaretSystem.ts
   src/engine/ui/textArea/uiTextAreaDraw.ts
   src/engine/ui/textArea/uiTextAreaDrawer.ts
+  src/engine/ui/textArea/uiTextAreaDrawerSystem.ts
   src/engine/ui/textArea/uiTextAreaKeys.ts
   src/engine/ui/textArea/uiTextAreaPointer.ts
   src/engine/ui/textArea/uiTextAreaSchema.ts
@@ -8828,7 +8836,7 @@ demo/widgets web gpu worker: 650 modules, 686067 bytes minified
   src/hosts/web/worldWorker.ts
   src/hosts/web/worldWorkerPlatform.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/audio terminal cells main: 284 modules, 314195 bytes minified
+demo/audio terminal cells main: 284 modules, 314150 bytes minified
   demo/audio/generated/game.ts
   demo/audio/generated/main.terminal.ts
   demo/audio/generated/schemas.cells.ts
@@ -10098,7 +10106,7 @@ demo/audio web gpu worker: 319 modules, 375758 bytes minified
   src/hosts/web/worldWorker.ts
   src/hosts/web/worldWorkerPlatform.ts
   src/hosts/web/worldWorkerProtocol.ts
-src/editor/app terminal cells main: 1125 modules, 1368531 bytes minified
+src/editor/app terminal cells main: 1127 modules, 1368977 bytes minified
   src/backends/cells/2d/spriteCellPassSettings.ts
   src/backends/cells/2d/spriteCellRasterizer.ts
   src/backends/cells/caretGlyphColor.ts
@@ -10897,6 +10905,7 @@ src/editor/app terminal cells main: 1125 modules, 1368531 bytes minified
   src/engine/ui/fields/uiColorField.ts
   src/engine/ui/fields/uiColorFieldColumns.ts
   src/engine/ui/fields/uiColorFieldDrawer.ts
+  src/engine/ui/fields/uiColorFieldLookSystem.ts
   src/engine/ui/fields/uiColorFieldState.ts
   src/engine/ui/fields/uiColorFieldSystem.ts
   src/engine/ui/fields/uiColorFieldSystems.ts
@@ -11173,6 +11182,7 @@ src/editor/app terminal cells main: 1125 modules, 1368531 bytes minified
   src/engine/ui/textArea/uiTextAreaCaretSystem.ts
   src/engine/ui/textArea/uiTextAreaDraw.ts
   src/engine/ui/textArea/uiTextAreaDrawer.ts
+  src/engine/ui/textArea/uiTextAreaDrawerSystem.ts
   src/engine/ui/textArea/uiTextAreaKeys.ts
   src/engine/ui/textArea/uiTextAreaPointer.ts
   src/engine/ui/textArea/uiTextAreaSchema.ts
@@ -11265,7 +11275,7 @@ src/editor/app web cells page: 34 modules, 38999 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-src/editor/app web cells worker: 1115 modules, 1353676 bytes minified
+src/editor/app web cells worker: 1117 modules, 1354167 bytes minified
   src/backends/cells/2d/spriteCellPassSettings.ts
   src/backends/cells/2d/spriteCellRasterizer.ts
   src/backends/cells/caretGlyphColor.ts
@@ -12062,6 +12072,7 @@ src/editor/app web cells worker: 1115 modules, 1353676 bytes minified
   src/engine/ui/fields/uiColorField.ts
   src/engine/ui/fields/uiColorFieldColumns.ts
   src/engine/ui/fields/uiColorFieldDrawer.ts
+  src/engine/ui/fields/uiColorFieldLookSystem.ts
   src/engine/ui/fields/uiColorFieldState.ts
   src/engine/ui/fields/uiColorFieldSystem.ts
   src/engine/ui/fields/uiColorFieldSystems.ts
@@ -12338,6 +12349,7 @@ src/editor/app web cells worker: 1115 modules, 1353676 bytes minified
   src/engine/ui/textArea/uiTextAreaCaretSystem.ts
   src/engine/ui/textArea/uiTextAreaDraw.ts
   src/engine/ui/textArea/uiTextAreaDrawer.ts
+  src/engine/ui/textArea/uiTextAreaDrawerSystem.ts
   src/engine/ui/textArea/uiTextAreaKeys.ts
   src/engine/ui/textArea/uiTextAreaPointer.ts
   src/engine/ui/textArea/uiTextAreaSchema.ts
@@ -12417,7 +12429,7 @@ src/editor/app web pixels page: 35 modules, 31469 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-src/editor/app web pixels worker: 1121 modules, 1355295 bytes minified
+src/editor/app web pixels worker: 1123 modules, 1355785 bytes minified
   src/backends/cells/cellFrame.ts
   src/backends/pixels/2d/spritePixelPassSettings.ts
   src/backends/pixels/2d/spritePixelRasterizer.ts
@@ -13220,6 +13232,7 @@ src/editor/app web pixels worker: 1121 modules, 1355295 bytes minified
   src/engine/ui/fields/uiColorField.ts
   src/engine/ui/fields/uiColorFieldColumns.ts
   src/engine/ui/fields/uiColorFieldDrawer.ts
+  src/engine/ui/fields/uiColorFieldLookSystem.ts
   src/engine/ui/fields/uiColorFieldState.ts
   src/engine/ui/fields/uiColorFieldSystem.ts
   src/engine/ui/fields/uiColorFieldSystems.ts
@@ -13496,6 +13509,7 @@ src/editor/app web pixels worker: 1121 modules, 1355295 bytes minified
   src/engine/ui/textArea/uiTextAreaCaretSystem.ts
   src/engine/ui/textArea/uiTextAreaDraw.ts
   src/engine/ui/textArea/uiTextAreaDrawer.ts
+  src/engine/ui/textArea/uiTextAreaDrawerSystem.ts
   src/engine/ui/textArea/uiTextAreaKeys.ts
   src/engine/ui/textArea/uiTextAreaPointer.ts
   src/engine/ui/textArea/uiTextAreaSchema.ts
@@ -13574,7 +13588,7 @@ src/editor/app web gpu page: 34 modules, 30986 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-src/editor/app web gpu worker: 1155 modules, 1411669 bytes minified
+src/editor/app web gpu worker: 1157 modules, 1412160 bytes minified
   src/backends/cells/cellFrame.ts
   src/backends/gpu/gpuBackend.ts
   src/backends/gpu/gpuCamera.ts
@@ -14410,6 +14424,7 @@ src/editor/app web gpu worker: 1155 modules, 1411669 bytes minified
   src/engine/ui/fields/uiColorField.ts
   src/engine/ui/fields/uiColorFieldColumns.ts
   src/engine/ui/fields/uiColorFieldDrawer.ts
+  src/engine/ui/fields/uiColorFieldLookSystem.ts
   src/engine/ui/fields/uiColorFieldState.ts
   src/engine/ui/fields/uiColorFieldSystem.ts
   src/engine/ui/fields/uiColorFieldSystems.ts
@@ -14686,6 +14701,7 @@ src/editor/app web gpu worker: 1155 modules, 1411669 bytes minified
   src/engine/ui/textArea/uiTextAreaCaretSystem.ts
   src/engine/ui/textArea/uiTextAreaDraw.ts
   src/engine/ui/textArea/uiTextAreaDrawer.ts
+  src/engine/ui/textArea/uiTextAreaDrawerSystem.ts
   src/engine/ui/textArea/uiTextAreaKeys.ts
   src/engine/ui/textArea/uiTextAreaPointer.ts
   src/engine/ui/textArea/uiTextAreaSchema.ts

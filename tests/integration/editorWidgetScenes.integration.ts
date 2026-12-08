@@ -3,8 +3,14 @@ import {join, resolve} from "path";
 import type {DebugWorld, Entity} from "../../src/engine/core";
 import {PROJECT_MANIFEST_FILE} from "../../src/engine/project/projectManifest";
 import type {StartedGame} from "../../src/engine/project/startGameTypes";
+import {colorFieldLeadingColumns} from "../../src/engine/ui/fields/uiColorFieldColumns";
+import {colorFieldThemeOf} from "../../src/engine/ui/fields/uiColorFieldTheme";
 import {UiBox} from "../../src/engine/ui/node/uiBox";
+import {UiContentDrawers} from "../../src/engine/ui/node/uiContentDrawers";
+import {uiTextMetricsOf} from "../../src/engine/ui/node/uiLayoutHooks";
+import {UiText} from "../../src/engine/ui/node/uiText";
 import {UI_BORDER_STYLES} from "../../src/engine/ui/layout/flexStyle";
+import {UiTextAreaDrawer} from "../../src/engine/ui/textArea/uiTextAreaDrawer";
 import type {CellPresenterSize} from "../../src/backends/cells";
 import type {PixelPresenterSize} from "../../src/backends/pixels";
 import type {EditorSession} from "../../src/editor/model/editorSession";
@@ -21,6 +27,8 @@ interface SceneCase {
     readonly demo: HashedDemo;
     readonly project: DemoProject;
     readonly themedButton?: string;
+    readonly colorField?: string;
+    readonly textArea?: string;
 }
 
 interface OpenedScene {
@@ -41,10 +49,11 @@ const CELL_SIZE: CellPresenterSize = {columns: 100, rows: 30};
 const SETTLE_FRAMES = 10;
 const BACKENDS: readonly DemoBackend[] = ["pixels", "cells"];
 const TEXT_ENCODING = "utf8";
+const NO_LEADING_COLUMNS = 0;
 
 const CASES: readonly SceneCase[] = [
     {demo: "swarm", project: SWARM_PROJECT, themedButton: "settingsButton"},
-    {demo: "widgets", project: WIDGETS_PROJECT},
+    {demo: "widgets", project: WIDGETS_PROJECT, colorField: "fieldsTint", textArea: "textAreaField"},
 ];
 
 let failures = 0;
@@ -110,10 +119,29 @@ async function checkOpenedClean(opened: OpenedScene, sceneCase: SceneCase, label
     expect((await editor.ask({op: "listEntities"})).editedSceneIds.length === 0, `${label}: the world reports no edited scene`);
     expect(!workspace.undo.canUndo && !workspace.undo.canRedo, `${label}: the undo history is empty`);
     expect(editor.errors.length === 0, `${label}: no errors logged${editor.errors.length > 0 ? ": " + editor.errors.join(" | ") : ""}`);
-    if (sceneCase.themedButton === undefined) return;
-    const button = await entityNamed(editor, sceneCase.themedButton);
+    if (sceneCase.themedButton !== undefined) await checkThemedButton(editor, sceneCase.themedButton, label);
+    if (sceneCase.colorField !== undefined) await checkColorFieldColumns(editor, sceneCase.colorField, label);
+    if (sceneCase.textArea !== undefined) await checkTextAreaDrawn(editor, sceneCase.textArea, label);
+}
+
+async function checkThemedButton(editor: EditorDemoWorld, name: string, label: string): Promise<void> {
+    const button = await entityNamed(editor, name);
     const box = button === undefined ? undefined : editor.world.entityManager.getComponent<UiBox>(button, UiBox);
-    expect(box !== undefined && box.border !== UI_BORDER_STYLES.none, `${label}: ${sceneCase.themedButton} already has its themed border while editing`);
+    expect(box !== undefined && box.border !== UI_BORDER_STYLES.none, `${label}: ${name} already has its themed border while editing`);
+}
+
+async function checkColorFieldColumns(editor: EditorDemoWorld, name: string, label: string): Promise<void> {
+    const world = editor.world;
+    const field = await entityNamed(editor, name);
+    const text = field === undefined ? undefined : world.entityManager.getComponent<UiText>(field, UiText);
+    const derived = text === undefined ? NO_LEADING_COLUMNS : colorFieldLeadingColumns(colorFieldThemeOf(world), text.text, uiTextMetricsOf(world));
+    expect(text !== undefined && derived > NO_LEADING_COLUMNS && text.leadingColumns === derived, `${label}: ${name} already leaves room for its swatch and hex while editing`);
+}
+
+async function checkTextAreaDrawn(editor: EditorDemoWorld, name: string, label: string): Promise<void> {
+    const area = await entityNamed(editor, name);
+    const drawers = editor.world.resources.tryGet(UiContentDrawers)?.drawers ?? [];
+    expect(area !== undefined && drawers.some(drawer => drawer instanceof UiTextAreaDrawer), `${label}: ${name} already draws as a text area while editing`);
 }
 
 async function savedText(opened: OpenedScene, label: string): Promise<string | undefined> {
