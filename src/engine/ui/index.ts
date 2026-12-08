@@ -124,6 +124,7 @@ export {
 export {colorLuma, hexColorText, hsvOfRgbInto, parsedHexColor, rgbOfHsv, UiHsvColor} from "./fields/uiColorValue";
 export {COLOR_PICKER_SHIFT_STEP, COLOR_PICKER_STEP} from "./fields/uiColorPickerKeys";
 export {UiColorFieldSystem} from "./fields/uiColorFieldSystem";
+export {UiColorFieldLookSystem} from "./fields/uiColorFieldLookSystem";
 export {UI_COLOR_FIELD_SYSTEMS} from "./fields/uiColorFieldSystems";
 export {UiPopup, UI_POPUP_PLACEMENTS, UI_POPUP_SIDE_PLACEMENTS, UI_POPUP_SORT_ORDER} from "./popup/uiPopup";
 export type {UiPopupPlacement} from "./popup/uiPopup";
