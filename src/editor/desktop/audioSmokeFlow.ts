@@ -1,7 +1,8 @@
 import {AUDIO_CLIP_PANE_HOOK, AUDIO_COUNTS_HOOK, AUDIO_PRELOAD_HOOK, AUDIO_PREVIEW_HOOK, hookSelector} from "../project/editorUiHooks";
 import type {AudioCounts, AudioPreviewState} from "../project/editorUiHooks";
-import type {SmokeFlow} from "./smokeFlows";
+import type {SmokeFlow, SmokeHost} from "./smokeFlows";
 import type {SmokeUi} from "./smokeUi";
+import {hotReloadByTouchingCode} from "./reloadSmokeSteps";
 import {
     ARIA_PRESSED,
     ARIA_SELECTED,
@@ -12,6 +13,7 @@ import {
     ENTER_CHORD,
     GAME_VIEWPORT,
     pauseScript,
+    PROJECT_BUDGET_MS,
     projectItem,
     runFromMenu,
     setPlaying,
@@ -29,6 +31,7 @@ const BEEP_CHORD = "Space";
 const HUM_CHORD = "M";
 const EDIT_MODE_SILENCE_MS = 500;
 const NO_LIVE_VOICES = 0;
+const NO_PLAYS = 0;
 const PREVIEW_PROBE_PROPERTY = "__smokeAudioPreview";
 const PREVIEW_PROBE_SCRIPT = `(window.${PREVIEW_PROBE_PROPERTY} ?? [])`;
 const PLAYING_PREVIEW: AudioPreviewState = "playing";
@@ -157,6 +160,41 @@ async function clipSteps(ui: SmokeUi): Promise<string> {
     }
     return `the ${BEEP_CLIP} preview went ${previewed}; Preload of ${HUM_CLIP} toggled from ${String(preloadBefore)} and undone`;
 }
+
+async function audioCountsText(ui: SmokeUi): Promise<string | null> {
+    return await ui.attribute(GAME_VIEWPORT, AUDIO_COUNTS_HOOK);
+}
+
+async function hotReloadWhilePlayingSteps(ui: SmokeUi, host: SmokeHost): Promise<string> {
+    await setPlaying(ui, true);
+    const before = await audioCountsText(ui);
+    await pressInGameView(ui, HUM_CHORD);
+    const humming = await waitForAudioCounts(ui, `the looping hum to play after ${HUM_CHORD}`, counts => counts.liveVoices > NO_LIVE_VOICES && JSON.stringify(counts) !== before);
+    const reloaded = await hotReloadByTouchingCode(ui, host);
+    ui.expect(await ui.attribute(toolbarCommand(COMMANDS.play), ARIA_PRESSED) === TRUE_TEXT, "play mode ended with the hot reload");
+    const afterReload = await audioCountsText(ui);
+    await pressInGameView(ui, BEEP_CHORD);
+    const beeped = await waitForAudioCounts(ui, `a PLAY from the reloaded game after ${BEEP_CHORD}`, counts => counts.plays > NO_PLAYS && JSON.stringify(counts) !== afterReload);
+    await setPlaying(ui, false);
+    const stopped = await waitForAudioCounts(ui, "no live voices after Stop", counts => counts.liveVoices === NO_LIVE_VOICES);
+    return `humming ${JSON.stringify(humming)}; ${reloaded}; the reloaded game played ${JSON.stringify(beeped)}; stopped ${JSON.stringify(stopped)}`;
+}
+
+export const audioHotReloadFlow: SmokeFlow = {
+    name: "audioHotReload",
+    budgetMs: PROJECT_BUDGET_MS,
+    async run({ui, host, note}) {
+        if (!((await ui.text(EDITOR_TITLE)) ?? "").includes(AUDIO_GALLERY_NAME)) {
+            note(`only the ${AUDIO_GALLERY_NAME} project is checked for audio across a hot reload`);
+            return;
+        }
+        try {
+            note(await hotReloadWhilePlayingSteps(ui, host));
+        } finally {
+            await setPlaying(ui, false).catch(() => undefined);
+        }
+    },
+};
 
 export const audioFlow: SmokeFlow = {
     name: "audio",
