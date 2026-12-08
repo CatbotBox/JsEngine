@@ -24,6 +24,11 @@ export interface SmokeViewport {
     readonly pixelHash: number;
 }
 
+export interface SmokeFile {
+    readonly path: string;
+    readonly bytes: number;
+}
+
 export interface SmokeHost {
     createTempFolder(): Promise<string>;
 
@@ -34,6 +39,10 @@ export interface SmokeHost {
     writeFile(path: string, text: string): Promise<void>;
 
     readTextFile(path: string): Promise<string>;
+
+    filesIn(folder: string): Promise<readonly SmokeFile[]>;
+
+    projectFolder(projectPath: string): string;
 
     floatingWindows(): readonly SmokeWindowPage[];
 

@@ -1,7 +1,7 @@
 import {GAME_TARGETS, sameGameTarget, SIMULATED_TARGETS} from "../project/editorSettings";
 import type {GameTarget} from "../project/editorSettings";
 import {commandEntryFor, submenuEntry} from "./commandMenuEntries";
-import type {MenuEntry} from "./commandMenuEntries";
+import type {CommandMenuEntry, MenuEntry} from "./commandMenuEntries";
 import type {Command, CommandRegistry} from "./commandRegistry";
 import {backendsOf, gameTargetName, RENDER_BACKEND_LABELS, SIMULATED_TARGET_LABELS, SINGLE_BACKEND} from "./gameTargetNames";
 
@@ -35,12 +35,16 @@ function unavailableReason(gameTarget: GameTarget, options: GameTargetCommandOpt
     return options.switchProblem() ?? options.targetProblem(gameTarget);
 }
 
+function gameTargetEntry(command: Command<GameTarget>, gameTarget: GameTarget, label: string): CommandMenuEntry {
+    return {...commandEntryFor(command, gameTarget, label), choiceIndex: GAME_TARGETS.findIndex(known => sameGameTarget(known, gameTarget))};
+}
+
 function gameTargetMenuEntries(command: Command<GameTarget>, current: () => GameTarget | undefined): MenuEntry[] {
     return SIMULATED_TARGETS.map(target => {
         const label = SIMULATED_TARGET_LABELS[target];
         const gameTargets = backendsOf(target).map((backend): GameTarget => ({target, backend}));
-        if (gameTargets.length === SINGLE_BACKEND) return commandEntryFor(command, gameTargets[0], label);
-        const entries = gameTargets.map(gameTarget => commandEntryFor(command, gameTarget, RENDER_BACKEND_LABELS[gameTarget.backend]));
+        if (gameTargets.length === SINGLE_BACKEND) return gameTargetEntry(command, gameTargets[0], label);
+        const entries = gameTargets.map(gameTarget => gameTargetEntry(command, gameTarget, RENDER_BACKEND_LABELS[gameTarget.backend]));
         return submenuEntry(`${GAME_TARGET_SUBMENU_PREFIX}${target}`, label, entries, () => current()?.target === target);
     });
 }

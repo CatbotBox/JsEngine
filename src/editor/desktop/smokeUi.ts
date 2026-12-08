@@ -48,7 +48,7 @@ const NO_MODIFIERS: readonly SmokeModifier[] = [];
 
 const ELEMENT_CENTRE: SmokeElementPoint = {x: 0.5, y: 0.5};
 
-function visibleElementsScript(selector: string): string {
+export function visibleElementsScript(selector: string): string {
     return `[...document.querySelectorAll(${JSON.stringify(selector)})].filter(element => {
         if (!element.isConnected || !element.checkVisibility()) return false;
         const bounds = element.getBoundingClientRect();
