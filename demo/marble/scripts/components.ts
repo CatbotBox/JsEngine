@@ -1,0 +1,27 @@
+import {Component} from "@jsengine/engine/core";
+
+const MARBLE_CATEGORY = "Marble";
+
+export class Marble extends Component {
+    public static readonly category = MARBLE_CATEGORY;
+}
+
+export class Checkpoint extends Component {
+    public static readonly category = MARBLE_CATEGORY;
+}
+
+export class Goal extends Component {
+    public static readonly category = MARBLE_CATEGORY;
+}
+
+export class MarbleMessage extends Component {
+    public static readonly category = MARBLE_CATEGORY;
+}
+
+export class MovingPlatform extends Component {
+    public static readonly category = MARBLE_CATEGORY;
+
+    public minXUnits = 0;
+    public maxXUnits = 0;
+    public speedUnitsPerSecond = 0;
+}

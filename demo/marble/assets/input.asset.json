@@ -1,0 +1,117 @@
+{
+  "format": "jsengine-asset",
+  "version": 1,
+  "type": "InputMap",
+  "fields": {
+    "actions": [
+      {
+        "name": "tiltForward",
+        "keys": [
+          "W",
+          "Up"
+        ],
+        "chords": [],
+        "buttons": [],
+        "gamepadButtons": [
+          "DPadUp"
+        ],
+        "gamepadAxes": [
+          {
+            "axis": "LeftY",
+            "direction": "Negative",
+            "threshold": 0.15
+          }
+        ]
+      },
+      {
+        "name": "tiltBack",
+        "keys": [
+          "S",
+          "Down"
+        ],
+        "chords": [],
+        "buttons": [],
+        "gamepadButtons": [
+          "DPadDown"
+        ],
+        "gamepadAxes": [
+          {
+            "axis": "LeftY",
+            "direction": "Positive",
+            "threshold": 0.15
+          }
+        ]
+      },
+      {
+        "name": "tiltLeft",
+        "keys": [
+          "A",
+          "Left"
+        ],
+        "chords": [],
+        "buttons": [],
+        "gamepadButtons": [
+          "DPadLeft"
+        ],
+        "gamepadAxes": [
+          {
+            "axis": "LeftX",
+            "direction": "Negative",
+            "threshold": 0.15
+          }
+        ]
+      },
+      {
+        "name": "tiltRight",
+        "keys": [
+          "D",
+          "Right"
+        ],
+        "chords": [],
+        "buttons": [],
+        "gamepadButtons": [
+          "DPadRight"
+        ],
+        "gamepadAxes": [
+          {
+            "axis": "LeftX",
+            "direction": "Positive",
+            "threshold": 0.15
+          }
+        ]
+      },
+      {
+        "name": "restart",
+        "keys": [
+          "R",
+          "Enter"
+        ],
+        "chords": [],
+        "buttons": [],
+        "gamepadButtons": [
+          "South",
+          "Start"
+        ],
+        "gamepadAxes": []
+      },
+      {
+        "name": "quit",
+        "keys": [
+          "Escape"
+        ],
+        "chords": [
+          {
+            "key": "C",
+            "ctrl": true,
+            "alt": false,
+            "shift": false,
+            "meta": false
+          }
+        ],
+        "buttons": [],
+        "gamepadButtons": [],
+        "gamepadAxes": []
+      }
+    ]
+  }
+}
