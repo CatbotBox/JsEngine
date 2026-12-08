@@ -46,6 +46,8 @@ const PLAYER_STEP_PX = 8;
 const SPAWN_SETTLE_FRAMES = 3;
 const MIN_SCENE_PIXEL_DIVISOR = 50;
 const HUD_TOGGLE_FRAMES = 2;
+const DEMO_3D_FPS_LINES = 2;
+const DEMO_3D_HELP_TOP_PX = DEMO_3D_FPS_LINES * PIXELS_PER_SCREEN_UNIT_Y;
 const SCENE_FPS_TEXT = "FPS: 0";
 
 function log(message: string) {
@@ -218,14 +220,14 @@ async function runDemo3d(): Promise<void> {
     const framePixels = START.widthPx * START.heightPx;
     expect(maxTriangles > 0, `the mesh pass drew triangles (up to ${maxTriangles} in one frame)`);
     expect(scenePixels > framePixels / MIN_SCENE_PIXEL_DIVISOR, `the scene painted pixels (${scenePixels}/${framePixels})`);
-    expect(glyphMatches(frame, "c", 0, 0, HELP_CYAN_RGB, undefined), "the controls help starts with a cyan 8x16 c at the top-left");
+    expect(glyphMatches(frame, "c", 0, DEMO_3D_HELP_TOP_PX, HELP_CYAN_RGB, undefined), "the controls help starts with a cyan 8x16 c at the left, below the FPS lines");
 
     tapKey(input, Key.Tab);
     for (let step = 0; step < HUD_TOGGLE_FRAMES; step++) tick();
-    expect(!glyphMatches(presenter.lastFrame!, "c", 0, 0, HELP_CYAN_RGB, undefined), "Tab disables the hud entity and the controls help disappears");
+    expect(!glyphMatches(presenter.lastFrame!, "c", 0, DEMO_3D_HELP_TOP_PX, HELP_CYAN_RGB, undefined), "Tab disables the hud entity and the controls help disappears");
     tapKey(input, Key.Tab);
     for (let step = 0; step < HUD_TOGGLE_FRAMES; step++) tick();
-    expect(glyphMatches(presenter.lastFrame!, "c", 0, 0, HELP_CYAN_RGB, undefined), "Tab again enables the hud entity and the controls help is drawn again");
+    expect(glyphMatches(presenter.lastFrame!, "c", 0, DEMO_3D_HELP_TOP_PX, HELP_CYAN_RGB, undefined), "Tab again enables the hud entity and the controls help is drawn again");
     expect(stats?.rasterWorkers === 0, "the raster stayed single-threaded without platform workers");
     expect(errors.length === 0, `no errors logged${errors.length > 0 ? ": " + errors.join(" | ") : ""}`);
 
