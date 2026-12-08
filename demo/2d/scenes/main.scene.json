@@ -224,7 +224,7 @@
       "enabled": true,
       "components": {
         "Parent": {
-          "entity": 8
+          "entity": 13
         },
         "UiText": {
           "text": "HUD element",
@@ -232,11 +232,9 @@
             "palette": 2
           }
         },
-        "UiOffset": {
-          "x": 0,
-          "y": 0,
-          "anchorX": 0,
-          "anchorY": 1
+        "UiSize": {
+          "widthMode": "fill",
+          "width": 1
         }
       }
     },
@@ -268,7 +266,7 @@
       "enabled": true,
       "components": {
         "Parent": {
-          "entity": 8
+          "entity": 13
         },
         "UiImage": {
           "image": {
@@ -286,12 +284,6 @@
           },
           "tint": "#00ffcc",
           "opacity": 1
-        },
-        "UiOffset": {
-          "x": 0,
-          "y": 0,
-          "anchorX": 1,
-          "anchorY": 1
         }
       }
     },
@@ -304,6 +296,31 @@
           "hud": 8,
           "entityCounter": 9,
           "fpsCounter": 10
+        }
+      }
+    },
+    {
+      "id": 13,
+      "name": "hudBottom",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 8
+        },
+        "UiLayout": {
+          "direction": "row",
+          "gap": 2,
+          "align": "end"
+        },
+        "UiSize": {
+          "widthMode": "fill",
+          "width": 1
+        },
+        "UiOffset": {
+          "x": 0,
+          "y": 0,
+          "anchorX": 0,
+          "anchorY": 1
         }
       }
     }
