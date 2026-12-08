@@ -133,9 +133,14 @@
         },
         "UiText": {
           "text": "",
-          "foreground": {
-            "palette": 14
-          }
+          "foreground": "#28b8e8"
+        },
+        "UiImage": {
+          "image": {
+            "path": "sprites/logo/s.pattern.json"
+          },
+          "tint": "#28b8e8",
+          "opacity": 1
         }
       }
     },
@@ -149,9 +154,14 @@
         },
         "UiText": {
           "text": "",
-          "foreground": {
-            "palette": 14
-          }
+          "foreground": "#40e0ff"
+        },
+        "UiImage": {
+          "image": {
+            "path": "sprites/logo/w.pattern.json"
+          },
+          "tint": "#40e0ff",
+          "opacity": 1
         }
       }
     },
@@ -165,9 +175,14 @@
         },
         "UiText": {
           "text": "",
-          "foreground": {
-            "palette": 14
-          }
+          "foreground": "#a0f4ff"
+        },
+        "UiImage": {
+          "image": {
+            "path": "sprites/logo/a.pattern.json"
+          },
+          "tint": "#a0f4ff",
+          "opacity": 1
         }
       }
     },
@@ -181,9 +196,14 @@
         },
         "UiText": {
           "text": "",
-          "foreground": {
-            "palette": 14
-          }
+          "foreground": "#ffffff"
+        },
+        "UiImage": {
+          "image": {
+            "path": "sprites/logo/r.pattern.json"
+          },
+          "tint": "#ffffff",
+          "opacity": 1
         }
       }
     },
@@ -197,22 +217,27 @@
         },
         "UiText": {
           "text": "",
-          "foreground": {
-            "palette": 14
-          }
+          "foreground": "#a0f4ff"
+        },
+        "UiImage": {
+          "image": {
+            "path": "sprites/logo/m.pattern.json"
+          },
+          "tint": "#a0f4ff",
+          "opacity": 1
         }
       }
     },
     {
       "id": 6,
       "name": "swarmBanner",
-      "enabled": false,
+      "enabled": true,
       "components": {
         "Parent": {
           "entity": 10
         },
         "UiText": {
-          "text": "",
+          "text": "WASD       move                               \nARROWS     fire, or hold the left mouse button\nSPACE      bomb                               \n1 2 3 R X  pick, reroll or skip an augment    \nTAB  O  H  toggle HUD, settings, high scores  \nESC        pause (quits from the title)       ",
           "foreground": {
             "palette": 14
           },
@@ -223,7 +248,7 @@
     {
       "id": 11,
       "name": "titleSelection",
-      "enabled": false,
+      "enabled": true,
       "components": {
         "Parent": {
           "entity": 10
@@ -244,6 +269,32 @@
           "entity": 11
         },
         "UiImage": {
+          "image": {
+            "rows": [
+              "      ###      ",
+              "      ###      ",
+              "      ###      ",
+              "   ###ooo###   ",
+              "   ###ooo###   ",
+              "   ###ooo###   ",
+              "###############",
+              "###############",
+              "###############",
+              "###         ###",
+              "###         ###",
+              "###         ###"
+            ],
+            "palette": [
+              {
+                "char": "#",
+                "rgb": "#40e0ff"
+              },
+              {
+                "char": "o",
+                "rgb": "#ffffff"
+              }
+            ]
+          },
           "tint": "#ffffff",
           "opacity": 1
         }
@@ -271,7 +322,7 @@
           "entity": 14
         },
         "UiText": {
-          "text": "",
+          "text": "SHIP        < INTERCEPTOR >   A D\nthe all-rounder: one focused stream of fire\nLIVES ███░░░  SPEED ████░░  FIRE ████░░  BOMB ███░░░",
           "foreground": {
             "palette": 14
           }
@@ -287,7 +338,7 @@
           "entity": 14
         },
         "UiText": {
-          "text": "",
+          "text": "DIFFICULTY  < NORMAL >   W S\nthe swarm as intended",
           "foreground": {
             "palette": 14
           }
@@ -303,7 +354,7 @@
           "entity": 14
         },
         "UiText": {
-          "text": "",
+          "text": "press ENTER to start   C co-op",
           "foreground": {
             "palette": 14
           }
@@ -359,7 +410,7 @@
     {
       "id": 26,
       "name": "coopButton",
-      "enabled": false,
+      "enabled": true,
       "components": {
         "Parent": {
           "entity": 25

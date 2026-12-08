@@ -1,13 +1,13 @@
 import {commandBufferOf, NULL_ENTITY, System} from "@jsengine/engine/core";
 import type {Entity, World} from "@jsengine/engine/core";
 import {AfterPhysicsSystemGroup} from "@jsengine/engine/physics";
-import {DEFAULT_TEXT_FOREGROUND_RGB, resolveTextColorRgb, SCREEN_UNIT_HEIGHT_PER_WIDTH, WHITE_RGB} from "@jsengine/engine/rendering";
-import {SpriteImage} from "@jsengine/engine/rendering/2d";
+import {DEFAULT_TEXT_FOREGROUND_RGB, resolveTextColorRgb, SCREEN_UNIT_HEIGHT_PER_WIDTH} from "@jsengine/engine/rendering";
+import type {SpriteImage} from "@jsengine/engine/rendering/2d";
 import {Children} from "@jsengine/engine/translation";
 import {COLUMN_METRICS, UiImage, UiLayout, UiText, uiTextMetricsOf} from "@jsengine/engine/ui";
 import {SwarmTitleLogo} from "./titleComponents";
 import {SwarmConfig} from "../../../generated/config";
-import type {LogoLetter, TitleLogo} from "../../../generated/config";
+import type {TitleLogo} from "../../../generated/config";
 import {SwarmArena} from "../../arena/arena";
 
 const NO_ROWS = 0;
@@ -17,8 +17,6 @@ const NO_TEXT = "";
 const NO_CHILDREN: readonly Entity[] = [];
 const WITH_ENTITIES = {includeEntity: true} as const;
 const LOGO_ROWS = {read: {logo: SwarmTitleLogo}};
-const LOGO_BLOCK = "█";
-const LOGO_BLOCK_COLORS: Readonly<Record<string, number>> = {[LOGO_BLOCK]: WHITE_RGB};
 
 export function screenRowsOf(world: World, uiScale: number): number {
     const view = world.resources.tryGet(SwarmArena)?.view;
@@ -29,11 +27,6 @@ function logoLetterText(logo: TitleLogo, letter: number, full: boolean): string 
     const shape = logo.letters[letter];
     if (shape === undefined) return NO_TEXT;
     return full ? shape.lines.join(LINE_SEPARATOR) : shape.compact;
-}
-
-function logoLetterImage(shape: LogoLetter): SpriteImage {
-    const rows = shape.lines.flatMap(line => Array.from({length: SCREEN_UNIT_HEIGHT_PER_WIDTH}, () => line));
-    return SpriteImage.fromPattern(rows, LOGO_BLOCK_COLORS);
 }
 
 function drawsTextInColumns(world: World): boolean {
@@ -103,20 +96,19 @@ export class TitleLogoSystem extends System {
         const layout = entities.getComponent<UiLayout>(this._logo, UiLayout), gap = full ? logo.fullGapColumns : logo.compactGapColumns;
         if (layout !== undefined && layout.gap !== gap) layout.gap = gap;
         for (let letter = 0; letter < letters.length; letter++) {
-            const text = entities.getComponent<UiText>(letters[letter], UiText), shaped = images ? NO_TEXT : logoLetterText(logo, letter, full);
+            const imageOrNone = images ? logo.letters[letter]?.image : undefined;
+            const text = entities.getComponent<UiText>(letters[letter], UiText), shaped = imageOrNone !== undefined ? NO_TEXT : logoLetterText(logo, letter, full);
             if (text !== undefined && text.text !== shaped) text.text = shaped;
-            this.showLetterImage(letters[letter], images ? logo.letters[letter] : undefined);
+            this.showLetterImage(letters[letter], imageOrNone);
         }
     }
 
-    private showLetterImage(letter: Entity, shapeOrNone: LogoLetter | undefined): void {
+    private showLetterImage(letter: Entity, imageOrNone: SpriteImage | undefined): void {
         const image = this.world.entityManager.getComponent<UiImage>(letter, UiImage);
-        if (shapeOrNone === undefined) {
-            if (image !== undefined) commandBufferOf(this.world).removeComponent(letter, UiImage);
-            return;
+        if (image !== undefined) {
+            if (image.image !== imageOrNone) image.image = imageOrNone;
+        } else if (imageOrNone !== undefined) {
+            commandBufferOf(this.world).addComponent(letter, Object.assign(new UiImage(), {image: imageOrNone}));
         }
-        const shaped = logoLetterImage(shapeOrNone);
-        if (image !== undefined) image.image = shaped;
-        else commandBufferOf(this.world).addComponent(letter, Object.assign(new UiImage(), {image: shaped}));
     }
 }

@@ -16,14 +16,14 @@ import {SwarmSettingsMenu} from "../settings/settingsComponents";
 import {SwarmSettingsMenuSystem} from "../settings/settingsMenu";
 import {TitleSelectSystem} from "../title/titleSelect";
 import {orderMenuChildren} from "../pause/pauseMenuButtons";
-import {SwarmCoopAction, SwarmCoopButton, SwarmCoopMenu, SwarmCoopView} from "./coopComponents";
+import {SwarmCoopAction, SwarmCoopMenu, SwarmCoopView} from "./coopComponents";
 import {coopSessionOf, SwarmCoopStage} from "./coopSession";
 import type {SwarmCoopSession} from "./coopSession";
 import {SwarmCoopSessionSystem} from "./coopSessionSystem";
 import {CoopMenuParts} from "./coopMenuParts";
 import {CoopAddressInput} from "./coopAddressInput";
 import {coopViewOf, CoopMenuTexts} from "./coopMenuViews";
-import {clickedCoopAction, focusedWhenShown, showTitleCoopButtons} from "./coopMenuEvents";
+import {clickedCoopAction, focusedWhenShown} from "./coopMenuEvents";
 import {CoopMenuInput} from "./coopMenuInput";
 
 const MENU_PREFAB_FIELD = "SwarmConfig.coop.menu.prefab";
@@ -31,7 +31,6 @@ const NO_MENU_ENTITIES: readonly Entity[] = [];
 
 export class SwarmCoopMenuSystem extends System {
     private _settingsMenus = this.createEntityQuery([SwarmSettingsMenu]);
-    private _buttons = this.createEntityQuery([SwarmCoopButton]);
     private _actions!: ProjectInputActions;
     private _input!: CoopMenuInput;
     private readonly _parts = new CoopMenuParts();
@@ -68,7 +67,6 @@ export class SwarmCoopMenuSystem extends System {
 
     onUpdate(): void {
         const state = this.world.resources.get(SwarmState), session = coopSessionOf(this.world), input = this.world.resources.get(Input);
-        showTitleCoopButtons(this.world, this._buttons);
         if (!this._open) {
             if (this.opens(state, session, input)) this.open();
             return;
