@@ -12,7 +12,7 @@ import {MarbleMedal} from "../../../demo/marble/generated/config";
 import {PROGRESS_DOCUMENT} from "../../../demo/marble/scripts/progress";
 import type {LevelRecord} from "../../../demo/marble/scripts/progress";
 import {MARBLE_PROJECT, startCellsDemo, startPixelsDemo} from "../demoProjects";
-import {MarbleAudioLog} from "./audioLog";
+import {MarbleHostCommandLog} from "./hostCommandLog";
 import {MarbleDriver} from "./driver";
 import {MarbleScreen} from "./screen";
 import type {TerminalSize} from "./screen";
@@ -24,7 +24,7 @@ export interface MarbleSession {
     readonly world: DebugWorld;
     readonly platform: MemoryPlatform;
     readonly driver: MarbleDriver;
-    readonly audio: MarbleAudioLog;
+    readonly hostCommands: MarbleHostCommandLog;
     readonly saveData: SaveData;
     screen(): string;
 }
@@ -60,10 +60,10 @@ export async function startCellsMarble(store: SaveDataStore, size: TerminalSize 
     const saveData = world.resources.insert(await SaveData.open(store));
     const terminal = new MemoryTerminal(size);
     await startCellsDemo(world, new AnsiCellPresenter(terminal), MARBLE_PROJECT);
-    const audio = new MarbleAudioLog();
-    audio.install(world);
+    const hostCommands = new MarbleHostCommandLog();
+    hostCommands.install(world);
     const screen = new MarbleScreen(terminal, size);
-    return {world, platform, driver: new MarbleDriver(world, audio), audio, saveData, screen: () => screen.text()};
+    return {world, platform, driver: new MarbleDriver(world, hostCommands), hostCommands, saveData, screen: () => screen.text()};
 }
 
 export async function startPixelsMarble(store: SaveDataStore): Promise<PixelSession> {
@@ -80,7 +80,7 @@ export async function startPixelsMarble(store: SaveDataStore): Promise<PixelSess
         },
     };
     await startPixelsDemo(world, presenter, MARBLE_PROJECT);
-    const audio = new MarbleAudioLog();
-    audio.install(world);
-    return {world, platform, driver: new MarbleDriver(world, audio), audio, saveData, screen: () => NO_SCREEN_TEXT, lastFrame: () => frame};
+    const hostCommands = new MarbleHostCommandLog();
+    hostCommands.install(world);
+    return {world, platform, driver: new MarbleDriver(world, hostCommands), hostCommands, saveData, screen: () => NO_SCREEN_TEXT, lastFrame: () => frame};
 }

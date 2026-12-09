@@ -12,7 +12,7 @@ import {NOT_IN_TREE, UiFocus, UiInteractable, UiRect, UiText, UiTreeIndex} from 
 import {BannerText, CheckpointMarker, Marble, MovingPlatform} from "../../../demo/marble/scripts/components";
 import {LevelSelect, MarbleMenuAction, MarbleMenuButton} from "../../../demo/marble/scripts/menuComponents";
 import {MarbleConfig, MarblePhase, MarbleState} from "../../../demo/marble/generated/config";
-import type {MarbleAudioLog} from "./audioLog";
+import type {MarbleHostCommandLog} from "./hostCommandLog";
 
 export const TICKS_PER_SECOND = 60;
 export const FRAME_MS = MS_PER_SECOND / TICKS_PER_SECOND;
@@ -85,7 +85,7 @@ export class MarbleDriver {
     private readonly platforms: EntityQuery<[typeof MovingPlatform, typeof LocalPosition, typeof Velocity]>;
     private held = new Set<Key>();
 
-    public constructor(private readonly world: DebugWorld, private readonly audio: MarbleAudioLog) {
+    public constructor(private readonly world: DebugWorld, private readonly hostCommands: MarbleHostCommandLog) {
         this.input = world.resources.getOrCreate(Input);
         this.marbles = new EntityQuery(world, [Marble, LocalPosition, Velocity]);
         this.platforms = new EntityQuery(world, [MovingPlatform, LocalPosition, Velocity]);
@@ -106,7 +106,7 @@ export class MarbleDriver {
     public step(frames: number = 1): void {
         for (let frame = 0; frame < frames; frame++) {
             this.world.step(FRAME_MS);
-            this.audio.drain();
+            this.hostCommands.drain();
             this.recordPlatformTravel();
         }
     }
@@ -152,16 +152,16 @@ export class MarbleDriver {
         return this.world.entityManager.getComponent<UiInteractable>(button, UiInteractable)?.disabled === true;
     }
 
-    public click(button: Entity): boolean {
+    public click(button: Entity, pointerKind: PointerKind = PointerKind.Mouse): boolean {
         const entityManager = this.world.entityManager, tree = this.world.resources.get(UiTreeIndex);
         const rect = button === NULL_ENTITY ? undefined : entityManager.getComponent<UiRect>(button, UiRect);
         const node = button === NULL_ENTITY ? NOT_IN_TREE : tree.indexOf(button);
         if (rect === undefined || node === NOT_IN_TREE) return false;
         const scale = tree.rootScaleOf(node), x = (rect.x + rect.width * HALF) * scale, y = (rect.y + rect.height * HALF) * scale;
-        this.input.enqueue({type: "pointerMove", x, y, ...NO_MODIFIERS});
-        this.input.enqueue({type: "pointerDown", button: PointerButton.Left, x, y, ...NO_MODIFIERS});
+        this.input.enqueue({type: "pointerMove", x, y, pointerKind, ...NO_MODIFIERS});
+        this.input.enqueue({type: "pointerDown", button: PointerButton.Left, x, y, pointerKind, ...NO_MODIFIERS});
         this.step();
-        this.input.enqueue({type: "pointerUp", button: PointerButton.Left, x, y, ...NO_MODIFIERS});
+        this.input.enqueue({type: "pointerUp", button: PointerButton.Left, x, y, pointerKind, ...NO_MODIFIERS});
         this.step();
         return true;
     }

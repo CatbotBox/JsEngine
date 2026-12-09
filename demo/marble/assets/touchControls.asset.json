@@ -1,0 +1,26 @@
+{
+  "format": "jsengine-asset",
+  "version": 1,
+  "type": "TouchControls",
+  "fields": {
+    "visibility": "Auto",
+    "leftStick": true,
+    "rightStick": false,
+    "buttons": [
+      {
+        "button": "Start",
+        "label": "PAUSE"
+      },
+      {
+        "button": "North",
+        "label": "RESTART"
+      }
+    ],
+    "opacity": 0.5,
+    "gyroStick": "Left",
+    "gyroFullTiltDegrees": 20,
+    "gyroDeadzoneDegrees": 2,
+    "gyroXDirection": "Normal",
+    "gyroYDirection": "Normal"
+  }
+}

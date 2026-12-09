@@ -6,7 +6,7 @@ import {MemoryPlatform, MemoryTerminal} from "../../../src/engine/testing/memory
 import {AnsiCellPresenter, nodePlatform} from "../../../src/hosts/terminal";
 import {MarblePhase} from "../../../demo/marble/generated/config";
 import {MARBLE_PROJECT, startCellsDemo} from "../../support/demoProjects";
-import {MarbleAudioLog} from "../../support/marble/audioLog";
+import {MarbleHostCommandLog} from "../../support/marble/hostCommandLog";
 import {MarbleDriver} from "../../support/marble/driver";
 import {
     LANES_ALONG_THE_LEDGE,
@@ -35,10 +35,10 @@ async function main(): Promise<void> {
     const platform = new MemoryPlatform({fileSource: nodePlatform().files, inflate});
     const world = new App({platform}).createDebugWorld();
     const terminal = new MemoryTerminal(TERMINAL_SIZE);
-    const audio = new MarbleAudioLog();
+    const hostCommands = new MarbleHostCommandLog();
     await startCellsDemo(world, new AnsiCellPresenter(terminal), MARBLE_PROJECT);
-    audio.install(world);
-    const driver = new MarbleDriver(world, audio), config = driver.config;
+    hostCommands.install(world);
+    const driver = new MarbleDriver(world, hostCommands), config = driver.config;
     const marbleScreen = new MarbleScreen(terminal, TERMINAL_SIZE);
     const screen = () => marbleScreen.text();
 
@@ -50,8 +50,8 @@ async function main(): Promise<void> {
     expect(await driver.levelLoaded() && driver.state.levelIndex === LANES_LEVEL_INDEX, `Enter after the first goal loads the lanes level (level index ${driver.state.levelIndex})`);
     const start = Vec.alloc3();
     Vec.copy(start, driver.state.checkpointUnits);
-    const playsBefore = new Map(["bump.wav", "checkpoint.wav", "fall.wav", "goal.wav"].map(file => [file, audio.playsOf(file).length]));
-    const playsSinceLoad = (file: string) => audio.playsOf(file).length - (playsBefore.get(file) ?? NOTHING);
+    const playsBefore = new Map(["bump.wav", "checkpoint.wav", "fall.wav", "goal.wav"].map(file => [file, hostCommands.playsOf(file).length]));
+    const playsSinceLoad = (file: string) => hostCommands.playsOf(file).length - (playsBefore.get(file) ?? NOTHING);
 
     driver.step(SETTLE_FRAMES);
     expect(screen().includes("Time 0.0 s   Falls 0"), "the status line shows a stopped clock and no falls before any tilt");
@@ -59,17 +59,17 @@ async function main(): Promise<void> {
     expect(driver.litMarkerCount() === ONE_LIT_PAD, `only the start pad is lit (${driver.litMarkerCount()} lit)`);
     expect(driver.marbleAt(start), "the marble starts on the level's start pad");
     expect(screen().includes(config.hints.start.keys), "before any tilt the banner says how to play");
-    expect(audio.playsOf("roll.wav").some(play => play.loop), "the rolling loop starts as a looping voice");
+    expect(hostCommands.playsOf("roll.wav").some(play => play.loop), "the rolling loop starts as a looping voice");
 
     expect(driver.follow(LANES_INTO_THE_LEFT_RAIL, () => playsSinceLoad("bump.wav") > NOTHING), "rolling hard into the left rail plays a bump");
     expect(driver.bannerShown() === "", `the how-to-play banner goes once the board tilts ("${driver.bannerShown()}")`);
-    expect(audio.playsOf("bump.wav").every(play => play.gain > NOTHING && play.gain <= config.bump.volume), `bumps stay within the configured volume (${audio.playsOf("bump.wav").map(play => play.gain.toFixed(2)).join(", ")})`);
+    expect(hostCommands.playsOf("bump.wav").every(play => play.gain > NOTHING && play.gain <= config.bump.volume), `bumps stay within the configured volume (${hostCommands.playsOf("bump.wav").map(play => play.gain.toFixed(2)).join(", ")})`);
     expect(driver.follow(LANES_TO_GAP) && rideLanesPlatform(driver) && driver.follow(LANES_TO_CHECKPOINT, () => playsSinceLoad("checkpoint.wav") > NOTHING), "the marble rolls through the first lanes, rides the platform and reaches the checkpoint");
     driver.step();
     expect(playsSinceLoad("checkpoint.wav") === ONE_PLAY, "reaching the checkpoint chimes once");
     expect(screen().includes(config.checkpointText), "the checkpoint banner shows");
     expect(!Vec.equals(start, driver.state.checkpointUnits) && driver.litMarkerCount() === ONE_LIT_PAD, `the checkpoint marker took over from the start pad (${driver.litMarkerCount()} lit)`);
-    expect(audio.gainChangesOf("roll.wav") > NOTHING && audio.rateChangesOf("roll.wav") > NOTHING, `rolling changes the loop's volume and pitch (${audio.gainChangesOf("roll.wav")} gain, ${audio.rateChangesOf("roll.wav")} rate changes)`);
+    expect(hostCommands.gainChangesOf("roll.wav") > NOTHING && hostCommands.rateChangesOf("roll.wav") > NOTHING, `rolling changes the loop's volume and pitch (${hostCommands.gainChangesOf("roll.wav")} gain, ${hostCommands.rateChangesOf("roll.wav")} rate changes)`);
     expect(driver.state.elapsedMs > NOTHING, `the clock runs once the board tilts (${driver.state.elapsedMs.toFixed(0)} ms)`);
 
     driver.follow(LANES_INTO_HOLE, () => driver.state.falls > NO_FALLS);
