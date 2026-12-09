@@ -94,8 +94,8 @@ export class MarbleTitleSystem extends System {
             select.shownProgressRevision = progress.revision;
         }
         if (!select.focusPlaced) select.focusPlaced = this._finder.focus(this.world, MarbleMenuAction.StartLevel, this.focusTarget(state));
-        this.showDetail();
         this.runMenu(input);
+        this.showDetail(select.focusPlaced ? NO_LEVEL : this.focusTarget(state));
     }
 
     private findSelect(): LevelSelect | undefined {
@@ -134,9 +134,9 @@ export class MarbleTitleSystem extends System {
         else if (input.actionPressed(actions.navigateUp)) moveMenuFocus(this.world, this._selectEntity, MenuStep.Previous, this._focusOrder);
     }
 
-    private showDetail(): void {
+    private showDetail(levelIndexBeforeFocus: number): void {
         const focused = enabledMenuButtonOf(this.world, this.world.resources.getOrCreate(UiFocus).focused);
-        const levelIndex = focused?.action === MarbleMenuAction.StartLevel ? focused.levelIndex : NO_LEVEL;
+        const levelIndex = focused?.action === MarbleMenuAction.StartLevel ? focused.levelIndex : levelIndexBeforeFocus;
         const settingsFocused = focused?.action === MarbleMenuAction.OpenSettings;
         const detailKey = settingsFocused ? SETTINGS_DETAIL : levelIndex;
         if (detailKey === this._detailLevel) return;

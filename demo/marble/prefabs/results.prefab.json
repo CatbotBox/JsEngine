@@ -294,7 +294,7 @@
           "entity": 2
         },
         "UiText": {
-          "text": "Up / Down, Enter   R: retry",
+          "text": "Enter: select   R: retry",
           "foreground": {
             "palette": 8
           },

@@ -157,6 +157,8 @@ async function checkPauseButtons(): Promise<void> {
     driver.press(Key.Down);
     expect(pauseAction(driver) === MarbleMenuAction.LevelSelect, "Level select is focused");
     driver.press(Key.Enter);
+    const lanesTimes = driver.config.levels[LANES_LEVEL].medalTimes;
+    expect(await driver.titleSceneShown() && session.screen().includes(`Gold ${secondsText(lanesTimes.goldMs)} s`), "the title shows the level's medal times in its first frame");
     expect(await driver.titleLoaded(), "Level select returns to the title");
     expect(driver.focusedButton()?.levelIndex === LANES_LEVEL && !driver.state.paused, "the title focuses the level just left");
     session.driver.step();

@@ -10,7 +10,7 @@ import {isLastLevel, LEVEL_NUMBER_OFFSET, levelIndexAfter, secondsText} from "./
 import {MarbleMenuAction, MarbleMenuButton, ResultLine, ResultText} from "./menuComponents";
 import {chosenMenuButton, MenuButtonFinder, MenuStep, moveMenuFocus, SpawnedMenu} from "./menus";
 import {MarblePauseSystem} from "./pauseMenu";
-import {bestTimesTotalMs, marbleProgressOf, medalAbove, medalTimeMs} from "./progress";
+import {bestTimesTotalMs, everyLevelCleared, marbleProgressOf, medalAbove, medalTimeMs} from "./progress";
 import {loadMarbleLevel, loadMarbleTitle, MARBLE_CONFIG_FILE} from "./sceneFlow";
 
 const RESULTS_PREFAB_FIELD = "MarbleConfig.resultsPrefab";
@@ -109,15 +109,16 @@ export class MarbleResultsSystem extends System {
     }
 
     private fillLines(state: MarbleState, config: MarbleConfig): void {
-        const last = isLastLevel(config, state.levelIndex), texts = this._lineTexts, progress = marbleProgressOf(this.world).data;
+        const progress = marbleProgressOf(this.world).data, texts = this._lineTexts;
+        const finished = isLastLevel(config, state.levelIndex) && everyLevelCleared(config, progress);
         const name = config.levels[state.levelIndex]?.name ?? UNNAMED_LEVEL;
         texts.set(ResultLine.Level, formatHudText(config.levelText, {number: state.levelIndex + LEVEL_NUMBER_OFFSET, name}));
         texts.set(ResultLine.Run, formatHudText(config.results.runText, {time: secondsText(state.elapsedMs), falls: state.falls}));
         texts.set(ResultLine.Medal, medalTextOf(config, state.medal));
         texts.set(ResultLine.NextMedal, nextMedalTextOf(config, state));
         texts.set(ResultLine.Record, recordTextOf(config, state.record));
-        texts.set(ResultLine.Cleared, last ? config.results.allClearedText : NO_TEXT);
-        texts.set(ResultLine.BestTotal, last ? formatHudText(config.results.bestTotalText, {time: secondsText(bestTimesTotalMs(config, progress))}) : NO_TEXT);
+        texts.set(ResultLine.Cleared, finished ? config.results.allClearedText : NO_TEXT);
+        texts.set(ResultLine.BestTotal, finished ? formatHudText(config.results.bestTotalText, {time: secondsText(bestTimesTotalMs(config, progress))}) : NO_TEXT);
         const medalColor = config.medalColors[state.medal];
         this._lines.stream(LINE_ROWS, WITH_DISABLED).consume(({line, label}) => {
             label.text = texts.get(line.line) ?? NO_TEXT;

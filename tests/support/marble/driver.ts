@@ -135,6 +135,14 @@ export class MarbleDriver {
         return state.phase === MarblePhase.Title && state.sceneLoadsPending === NO_SCENE_LOADS && this.world.resources.get(SceneLoader).active()?.path === this.config.titleScenePath;
     }
 
+    public async titleSceneShown(): Promise<boolean> {
+        for (let wait = 0; wait < MAX_LOAD_WAITS && !this.onTitle; wait++) {
+            await pendingWorkSettled();
+            this.step();
+        }
+        return this.onTitle;
+    }
+
     public async titleLoaded(): Promise<boolean> {
         for (let wait = 0; wait < MAX_LOAD_WAITS && !(this.onTitle && this.titleFocusPlaced()); wait++) {
             await pendingWorkSettled();
