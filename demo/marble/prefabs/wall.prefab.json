@@ -1,0 +1,42 @@
+{
+  "format": "jsengine-scene",
+  "version": 3,
+  "entities": [
+    {
+      "id": 1,
+      "name": "wall",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            0,
+            0.4,
+            0
+          ]
+        },
+        "LocalScale": {
+          "xyz": [
+            1,
+            0.4,
+            0.2
+          ]
+        },
+        "RenderMesh": {
+          "mesh": {
+            "path": "models/cube.obj"
+          },
+          "color": "#d9c9a3",
+          "faceCulling": "BackFaces"
+        },
+        "BoxCollider": {
+          "halfExtentX": 1,
+          "halfExtentY": 1,
+          "halfExtentZ": 1
+        },
+        "LocalToWorld": {},
+        "RenderBounds": {},
+        "Wall": {}
+      }
+    }
+  ]
+}

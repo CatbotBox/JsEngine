@@ -2,26 +2,31 @@
   "format": "jsengine-asset",
   "version": 1,
   "type": "MarbleState",
+  "types": {
+    "MarblePhase": "enum<Loading=loading|Starting=starting|Playing=playing|Won=won>"
+  },
   "schema": {
+    "phase": "MarblePhase",
+    "levelIndex": "integer",
     "checkpointUnits": "vec3",
     "tiltForwardRad": "number",
     "tiltRightRad": "number",
     "falls": "integer",
-    "won": "boolean",
     "elapsedMs": "number",
     "bannerRemainingMs": "number",
     "bannerText": "string"
   },
   "fields": {
+    "phase": "Starting",
+    "levelIndex": 0,
     "checkpointUnits": [
-      -4.5,
-      0.6,
-      -4.5
+      0,
+      0,
+      0
     ],
     "tiltForwardRad": 0,
     "tiltRightRad": 0,
     "falls": 0,
-    "won": false,
     "elapsedMs": 0,
     "bannerRemainingMs": 0,
     "bannerText": ""

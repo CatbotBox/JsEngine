@@ -1,0 +1,93 @@
+import {App} from "../../../src/engine/core";
+import {Key} from "../../../src/engine/input";
+import {Vec} from "../../../src/engine/math";
+import {inflate} from "../../../src/engine/rendering/3d";
+import {MemoryPlatform, MemoryTerminal} from "../../../src/engine/testing/memoryPlatform";
+import {Ansi, AnsiCellPresenter, nodePlatform} from "../../../src/hosts/terminal";
+import {MarblePhase} from "../../../demo/marble/generated/config";
+import {MARBLE_PROJECT, startCellsDemo} from "../../support/demoProjects";
+import {MarbleAudioLog} from "../../support/marble/audioLog";
+import {MarbleDriver} from "../../support/marble/driver";
+import {
+    LANES_ALONG_THE_LEDGE,
+    LANES_INTO_HOLE,
+    LANES_INTO_THE_LEFT_RAIL,
+    LANES_TO_CHECKPOINT,
+    LANES_TO_GAP,
+    rideLanesPlatform,
+} from "../../support/marble/levelRoutes";
+import {expect, finishMarbleTest} from "../../support/marble/report";
+
+const TERMINAL_SIZE = {columns: 120, rows: 40};
+const SETTLE_FRAMES = 30;
+const LANES_LEVEL_INDEX = 0;
+const NO_FALLS = 0;
+const ONE_FALL = 1;
+const ONE_PLAY = 1;
+const ONE_LIT_PAD = 1;
+const NOTHING = 0;
+
+async function main(): Promise<void> {
+    const platform = new MemoryPlatform({fileSource: nodePlatform().files, inflate});
+    const world = new App({platform}).createDebugWorld();
+    const terminal = new MemoryTerminal(TERMINAL_SIZE);
+    const audio = new MarbleAudioLog();
+    await startCellsDemo(world, new AnsiCellPresenter(terminal), MARBLE_PROJECT);
+    audio.install(world);
+    const driver = new MarbleDriver(world, audio), config = driver.config;
+    const screen = () => Ansi.strip(terminal.text());
+
+    expect(await driver.levelLoaded() && driver.state.levelIndex === LANES_LEVEL_INDEX, `the start scene begins as the lanes level (level index ${driver.state.levelIndex})`);
+    const start = Vec.alloc3();
+    Vec.copy(start, driver.state.checkpointUnits);
+    const playsBefore = new Map(["bump.wav", "checkpoint.wav", "fall.wav", "goal.wav"].map(file => [file, audio.playsOf(file).length]));
+    const playsSinceLoad = (file: string) => audio.playsOf(file).length - (playsBefore.get(file) ?? NOTHING);
+
+    driver.step(SETTLE_FRAMES);
+    expect(screen().includes("Time 0.0 s   Falls 0"), "the status line shows a stopped clock and no falls before any tilt");
+    expect(screen().includes("Level 1: Lanes"), "the status line names the level");
+    expect(driver.litMarkerCount() === ONE_LIT_PAD, `only the start pad is lit (${driver.litMarkerCount()} lit)`);
+    expect(driver.marbleAt(start), "the marble starts on the level's start pad");
+    expect(screen().includes(config.startText), "before any tilt the banner says how to play");
+    expect(audio.playsOf("roll.wav").some(play => play.loop), "the rolling loop starts as a looping voice");
+
+    expect(driver.follow(LANES_INTO_THE_LEFT_RAIL, () => playsSinceLoad("bump.wav") > NOTHING), "rolling hard into the left rail plays a bump");
+    expect(driver.bannerShown() === "", `the how-to-play banner goes once the board tilts ("${driver.bannerShown()}")`);
+    expect(audio.playsOf("bump.wav").every(play => play.gain > NOTHING && play.gain <= config.bump.volume), `bumps stay within the configured volume (${audio.playsOf("bump.wav").map(play => play.gain.toFixed(2)).join(", ")})`);
+    expect(driver.follow(LANES_TO_GAP) && rideLanesPlatform(driver) && driver.follow(LANES_TO_CHECKPOINT, () => playsSinceLoad("checkpoint.wav") > NOTHING), "the marble rolls through the first lanes, rides the platform and reaches the checkpoint");
+    driver.step();
+    expect(playsSinceLoad("checkpoint.wav") === ONE_PLAY, "reaching the checkpoint chimes once");
+    expect(screen().includes(config.checkpointText), "the checkpoint banner shows");
+    expect(!Vec.equals(start, driver.state.checkpointUnits) && driver.litMarkerCount() === ONE_LIT_PAD, `the checkpoint marker took over from the start pad (${driver.litMarkerCount()} lit)`);
+    expect(audio.voiceGainChanges > NOTHING && audio.voiceRateChanges > NOTHING, `rolling changes the loop's volume and pitch (${audio.voiceGainChanges} gain, ${audio.voiceRateChanges} rate changes)`);
+    expect(driver.state.elapsedMs > NOTHING, `the clock runs once the board tilts (${driver.state.elapsedMs.toFixed(0)} ms)`);
+
+    driver.follow(LANES_INTO_HOLE, () => driver.state.falls > NO_FALLS);
+    driver.release();
+    driver.stepUntil(() => driver.state.falls > NO_FALLS);
+    expect(driver.state.falls === ONE_FALL && playsSinceLoad("fall.wav") === ONE_PLAY, `rolling into the hole counts one fall and plays the fall sound (${driver.state.falls} falls)`);
+    expect(driver.marbleAt(driver.state.checkpointUnits), "the fallen marble respawns on the checkpoint");
+    expect(driver.bannerShown() === config.fallText, `the fall banner shows ("${driver.bannerShown()}")`);
+    expect(playsSinceLoad("checkpoint.wav") === ONE_PLAY, "respawning on the checkpoint does not chime again");
+
+    expect(driver.follow(LANES_ALONG_THE_LEDGE, () => driver.won), "the ledge along the far rail leads past the hole to the goal");
+    driver.release();
+    const wonAtMs = driver.state.elapsedMs;
+    driver.step(SETTLE_FRAMES);
+    expect(driver.won && playsSinceLoad("goal.wav") === ONE_PLAY, "the goal wins and plays its jingle once");
+    expect(driver.state.elapsedMs === wonAtMs, "the clock stops at the goal");
+    expect(screen().includes("Final goal in") && screen().includes("Enter / A: level 1"), "the win banner of the only level offers level 1 again");
+
+    driver.tap(Key.R);
+    driver.step();
+    expect(driver.state.phase === MarblePhase.Loading, "R after the goal reloads the level");
+    expect(await driver.levelLoaded(), "the reloaded level starts");
+    const restarted = driver.state;
+    expect(restarted.levelIndex === LANES_LEVEL_INDEX && restarted.falls === NO_FALLS && restarted.elapsedMs === NOTHING, "R restarts the same level with the starting state");
+    expect(driver.marbleAt(restarted.checkpointUnits) && Vec.equals(restarted.checkpointUnits, start), "the restart puts the marble back on the start pad");
+    expect(driver.litMarkerCount() === ONE_LIT_PAD, "after the restart only the start pad is lit");
+
+    finishMarbleTest("marble lanes");
+}
+
+void main();
