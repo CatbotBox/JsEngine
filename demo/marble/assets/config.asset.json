@@ -52,9 +52,29 @@
   "fields": {
     "levels": [
       {
+        "id": "first-roll",
+        "name": "First Roll",
+        "scenePath": "scenes/level1.scene.json"
+      },
+      {
         "id": "lanes",
         "name": "Lanes",
         "scenePath": "scenes/level2.scene.json"
+      },
+      {
+        "id": "labyrinth",
+        "name": "Labyrinth",
+        "scenePath": "scenes/level3.scene.json"
+      },
+      {
+        "id": "ferries",
+        "name": "Ferries",
+        "scenePath": "scenes/level4.scene.json"
+      },
+      {
+        "id": "summit",
+        "name": "Summit",
+        "scenePath": "scenes/level5.scene.json"
       }
     ],
     "maxTiltRad": 0.3,
