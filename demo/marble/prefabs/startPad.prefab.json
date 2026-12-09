@@ -1,0 +1,56 @@
+{
+  "format": "jsengine-scene",
+  "version": 3,
+  "entities": [
+    {
+      "id": 1,
+      "name": "startPad",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            0,
+            0.6,
+            0
+          ]
+        },
+        "LocalToWorld": {},
+        "StartPad": {}
+      }
+    },
+    {
+      "id": 2,
+      "name": "startMarker",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 1
+        },
+        "LocalPosition": {
+          "xyz": [
+            0,
+            -0.59,
+            0
+          ]
+        },
+        "LocalScale": {
+          "xyz": [
+            0.8,
+            0.01,
+            0.8
+          ]
+        },
+        "RenderMesh": {
+          "mesh": {
+            "path": "models/cube.obj"
+          },
+          "color": "#2a6e6c",
+          "faceCulling": "BackFaces"
+        },
+        "LocalToWorld": {},
+        "RenderBounds": {},
+        "CheckpointMarker": {}
+      }
+    }
+  ]
+}

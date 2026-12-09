@@ -1,0 +1,98 @@
+{
+  "format": "jsengine-scene",
+  "version": 3,
+  "entities": [
+    {
+      "id": 1,
+      "name": "tiltPivot",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            0,
+            0,
+            0
+          ]
+        },
+        "LocalRotation": {
+          "xyzw": [
+            0,
+            0,
+            0,
+            1
+          ]
+        },
+        "AmbientLight": {
+          "color": "#ffffff",
+          "intensity": 0.25
+        },
+        "LocalToWorld": {},
+        "TiltPivot": {}
+      }
+    },
+    {
+      "id": 2,
+      "name": "camera",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            0,
+            14,
+            -5
+          ]
+        },
+        "LocalRotation": {
+          "xyzw": [
+            0.5760484337806702,
+            0,
+            0,
+            0.8174155354499817
+          ]
+        },
+        "Parent": {
+          "entity": 1
+        },
+        "Camera": {
+          "nearPlaneDistance": 0.1,
+          "farPlaneDistance": 100
+        },
+        "FieldOfView": {
+          "radians": 0.9599310885968813
+        },
+        "LocalToWorld": {},
+        "RenderBounds": {}
+      }
+    },
+    {
+      "id": 3,
+      "name": "sun",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            0,
+            0,
+            0
+          ]
+        },
+        "LocalRotation": {
+          "xyzw": [
+            0.4645213484764099,
+            -0.21711739897727966,
+            0.11861178278923035,
+            0.850300669670105
+          ]
+        },
+        "Parent": {
+          "entity": 1
+        },
+        "DirectionalLight": {
+          "color": "#fff4e0",
+          "intensity": 0.9
+        },
+        "LocalToWorld": {}
+      }
+    }
+  ]
+}

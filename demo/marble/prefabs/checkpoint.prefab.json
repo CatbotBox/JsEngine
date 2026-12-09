@@ -1,0 +1,62 @@
+{
+  "format": "jsengine-scene",
+  "version": 3,
+  "entities": [
+    {
+      "id": 1,
+      "name": "checkpoint",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            0,
+            0.6,
+            0
+          ]
+        },
+        "BoxCollider": {
+          "halfExtentX": 1,
+          "halfExtentY": 0.6,
+          "halfExtentZ": 0.7
+        },
+        "Trigger": {},
+        "Checkpoint": {},
+        "LocalToWorld": {}
+      }
+    },
+    {
+      "id": 2,
+      "name": "checkpointMarker",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 1
+        },
+        "LocalPosition": {
+          "xyz": [
+            0,
+            -0.59,
+            0
+          ]
+        },
+        "LocalScale": {
+          "xyz": [
+            1,
+            0.01,
+            0.7
+          ]
+        },
+        "RenderMesh": {
+          "mesh": {
+            "path": "models/cube.obj"
+          },
+          "color": "#2a6e6c",
+          "faceCulling": "BackFaces"
+        },
+        "LocalToWorld": {},
+        "RenderBounds": {},
+        "CheckpointMarker": {}
+      }
+    }
+  ]
+}

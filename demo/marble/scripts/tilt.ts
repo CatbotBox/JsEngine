@@ -4,7 +4,7 @@ import {asFloat32Array, MS_PER_SECOND, Quaternions, Vec} from "@jsengine/engine/
 import {PhysicsSettings} from "@jsengine/engine/physics";
 import {LocalRotation} from "@jsengine/engine/translation";
 import {TiltPivot} from "./components";
-import {MarbleConfig, MarbleState} from "../generated/config";
+import {MarbleConfig, MarblePhase, MarbleState} from "../generated/config";
 import {projectInputActionsOf} from "../generated/inputActions";
 import type {ProjectInputActions} from "../generated/inputActions";
 
@@ -36,7 +36,7 @@ export class MarbleTiltSystem extends System {
     onUpdate(): void {
         const resources = this.world.resources, config = resources.get(MarbleConfig), state = resources.get(MarbleState);
         const input = resources.get(Input), actions = this._actions;
-        const steer = state.won ? LEVEL_RAD : config.maxTiltRad;
+        const steer = state.phase === MarblePhase.Playing ? config.maxTiltRad : LEVEL_RAD;
         const maxStep = config.tiltRadPerSecond * this.world.time.deltaTimeMs / MS_PER_SECOND;
         state.tiltForwardRad = approach(state.tiltForwardRad, steer * actionAxis(input, actions.tiltForward, actions.tiltBack), maxStep);
         state.tiltRightRad = approach(state.tiltRightRad, steer * actionAxis(input, actions.tiltRight, actions.tiltLeft), maxStep);

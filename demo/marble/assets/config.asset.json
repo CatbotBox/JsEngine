@@ -3,6 +3,11 @@
   "version": 1,
   "type": "MarbleConfig",
   "types": {
+    "MarbleLevel": {
+      "id": "string",
+      "name": "string",
+      "scenePath": "string"
+    },
     "MarbleSounds": {
       "checkpoint": "asset<audioClip>",
       "goal": "asset<audioClip>",
@@ -23,34 +28,48 @@
     }
   },
   "schema": {
+    "levels": [
+      "MarbleLevel"
+    ],
     "maxTiltRad": "number",
     "tiltRadPerSecond": "number",
     "gravityUnitsPerSecondSquared": "number",
     "fallBelowUnits": "number",
     "checkpointIdleColor": "rgb",
     "checkpointLitColor": "rgb",
+    "levelText": "string",
     "statusText": "string",
     "startText": "string",
     "checkpointText": "string",
     "fallText": "string",
     "wonText": "string",
+    "finalWonText": "string",
     "bannerMs": "number",
     "sounds": "MarbleSounds",
     "roll": "RollSound",
     "bump": "BumpSound"
   },
   "fields": {
+    "levels": [
+      {
+        "id": "lanes",
+        "name": "Lanes",
+        "scenePath": "scenes/level2.scene.json"
+      }
+    ],
     "maxTiltRad": 0.3,
     "tiltRadPerSecond": 1.5,
     "gravityUnitsPerSecondSquared": 9.81,
     "fallBelowUnits": -3,
     "checkpointIdleColor": "#2a6e6c",
     "checkpointLitColor": "#40b8e0",
-    "statusText": "Time {time} s   Falls {falls}",
+    "levelText": "Level {number}: {name}",
+    "statusText": "{level}   Time {time} s   Falls {falls}",
     "startText": "Tilt the board to roll the marble to the green pad",
     "checkpointText": "Checkpoint!",
     "fallText": "Fell in! Back to the last checkpoint",
-    "wonText": "Goal in {time} s with {falls} falls!  R / Enter / A to play again",
+    "wonText": "Goal in {time} s with {falls} falls!  Enter / A: next level   R / Y: retry",
+    "finalWonText": "Final goal in {time} s with {falls} falls!  Enter / A: level 1   R / Y: retry",
     "bannerMs": 1500,
     "sounds": {
       "checkpoint": {

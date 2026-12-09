@@ -83,14 +83,24 @@
       {
         "name": "restart",
         "keys": [
-          "R",
+          "R"
+        ],
+        "chords": [],
+        "buttons": [],
+        "gamepadButtons": [
+          "North"
+        ],
+        "gamepadAxes": []
+      },
+      {
+        "name": "next",
+        "keys": [
           "Enter"
         ],
         "chords": [],
         "buttons": [],
         "gamepadButtons": [
-          "South",
-          "Start"
+          "South"
         ],
         "gamepadAxes": []
       },

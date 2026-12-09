@@ -1,0 +1,222 @@
+import {EntityQuery} from "../../../src/engine/core";
+import type {DebugWorld} from "../../../src/engine/core";
+import {Input, Key, NO_MODIFIERS} from "../../../src/engine/input";
+import {MS_PER_SECOND, Vec} from "../../../src/engine/math";
+import type {ReadonlyVec} from "../../../src/engine/math";
+import {Velocity} from "../../../src/engine/motion";
+import {RenderMesh} from "../../../src/engine/rendering/3d";
+import {LocalPosition} from "../../../src/engine/translation";
+import {UiText} from "../../../src/engine/ui";
+import {BannerText, CheckpointMarker, Marble, MovingPlatform} from "../../../demo/marble/scripts/components";
+import {MarbleConfig, MarblePhase, MarbleState} from "../../../demo/marble/generated/config";
+import type {MarbleAudioLog} from "./audioLog";
+
+export const TICKS_PER_SECOND = 60;
+export const FRAME_MS = MS_PER_SECOND / TICKS_PER_SECOND;
+const MAX_LEG_FRAMES = 20 * TICKS_PER_SECOND;
+const MAX_LOAD_WAITS = 20;
+const STEER_GAIN = 1.2;
+const STEER_DAMPING = 1;
+const STEER_DEAD_ZONE = 0.2;
+const REACHED_UNITS = 0.5;
+const POSITION_TOLERANCE = 0.05;
+const NO_KEYS: readonly Key[] = [];
+const WITH_ENTITIES = {includeEntity: true} as const;
+const UNNAMED = "";
+const NEXT_TASK_DELAY_MS = 0;
+
+function pendingWorkSettled(): Promise<void> {
+    return new Promise(done => setTimeout(done, NEXT_TASK_DELAY_MS));
+}
+
+export type Waypoint = readonly [x: number, z: number];
+
+export interface MarbleSample {
+    readonly x: number;
+    readonly y: number;
+    readonly z: number;
+    readonly vx: number;
+    readonly vz: number;
+}
+
+export interface PlatformSample {
+    readonly x: number;
+    readonly y: number;
+    readonly z: number;
+    readonly vx: number;
+    readonly vz: number;
+}
+
+export interface PlatformTravel {
+    readonly lowest: [x: number, y: number, z: number];
+    readonly highest: [x: number, y: number, z: number];
+}
+
+interface GroundVelocity {
+    readonly vx: number;
+    readonly vz: number;
+}
+
+const NO_STOP = () => false;
+const STILL_GROUND: GroundVelocity = {vx: 0, vz: 0};
+const STANDING_STILL = () => STILL_GROUND;
+
+export class MarbleDriver {
+    public readonly travels = new Map<string, PlatformTravel>();
+    private readonly input: Input;
+    private readonly marbles: EntityQuery<[typeof Marble, typeof LocalPosition, typeof Velocity]>;
+    private readonly platforms: EntityQuery<[typeof MovingPlatform, typeof LocalPosition, typeof Velocity]>;
+    private held = new Set<Key>();
+
+    public constructor(private readonly world: DebugWorld, private readonly audio: MarbleAudioLog) {
+        this.input = world.resources.getOrCreate(Input);
+        this.marbles = new EntityQuery(world, [Marble, LocalPosition, Velocity]);
+        this.platforms = new EntityQuery(world, [MovingPlatform, LocalPosition, Velocity]);
+    }
+
+    public get state(): MarbleState {
+        return this.world.resources.get(MarbleState);
+    }
+
+    public get config(): MarbleConfig {
+        return this.world.resources.get(MarbleConfig);
+    }
+
+    public get won(): boolean {
+        return this.state.phase === MarblePhase.Won;
+    }
+
+    public step(frames: number = 1): void {
+        for (let frame = 0; frame < frames; frame++) {
+            this.world.step(FRAME_MS);
+            this.audio.drain();
+            this.recordPlatformTravel();
+        }
+    }
+
+    public async levelLoaded(): Promise<boolean> {
+        for (let wait = 0; wait < MAX_LOAD_WAITS && this.state.phase !== MarblePhase.Playing; wait++) {
+            await pendingWorkSettled();
+            this.step();
+        }
+        return this.state.phase === MarblePhase.Playing;
+    }
+
+    public marble(): MarbleSample {
+        let found: MarbleSample = {x: 0, y: 0, z: 0, vx: 0, vz: 0};
+        this.marbles.stream({read: {position: LocalPosition, velocity: Velocity}}).consume(row => {
+            found = {x: row.position.x, y: row.position.y, z: row.position.z, vx: row.velocity.xUnitsPerSecond, vz: row.velocity.zUnitsPerSecond};
+        });
+        return found;
+    }
+
+    public marbleAt(point: ReadonlyVec<3>): boolean {
+        const marble = this.marble();
+        return Math.abs(marble.x - Vec.x(point)) < POSITION_TOLERANCE && Math.abs(marble.z - Vec.z(point)) < POSITION_TOLERANCE;
+    }
+
+    public platform(name: string): PlatformSample {
+        let found: PlatformSample = {x: Number.NaN, y: Number.NaN, z: Number.NaN, vx: Number.NaN, vz: Number.NaN};
+        this.platforms.stream({read: {position: LocalPosition, velocity: Velocity}}, WITH_ENTITIES).consume(row => {
+            if (this.world.entityManager.nameOf(row.entity) !== name) return;
+            found = {x: row.position.x, y: row.position.y, z: row.position.z, vx: row.velocity.xUnitsPerSecond, vz: row.velocity.zUnitsPerSecond};
+        });
+        return found;
+    }
+
+    public forgetPlatformTravel(): void {
+        this.travels.clear();
+    }
+
+    public tap(key: Key): void {
+        this.input.enqueue({type: "keyDown", key, repeat: false, ...NO_MODIFIERS});
+        this.input.enqueue({type: "keyUp", key, ...NO_MODIFIERS});
+    }
+
+    public stepUntil(done: () => boolean): boolean {
+        for (let frame = 0; frame < MAX_LEG_FRAMES && !done(); frame++) this.step();
+        return done();
+    }
+
+    public release(): void {
+        this.hold(NO_KEYS);
+    }
+
+    public follow(route: readonly Waypoint[], stop: () => boolean = NO_STOP): boolean {
+        for (const [x, z] of route) {
+            if (!this.steerUntil(() => x, () => z, () => this.near(x, z) || stop())) return false;
+            if (stop()) return true;
+        }
+        return true;
+    }
+
+    public steerUntil(targetX: () => number, targetZ: () => number, done: () => boolean): boolean {
+        return this.steerAlongUntil(targetX, targetZ, STANDING_STILL, done);
+    }
+
+    public rideUntil(platformName: string, done: () => boolean): boolean {
+        return this.steerAlongUntil(() => this.platform(platformName).x, () => this.platform(platformName).z, () => this.platform(platformName), done);
+    }
+
+    private steerAlongUntil(targetX: () => number, targetZ: () => number, groundVelocity: () => GroundVelocity, done: () => boolean): boolean {
+        for (let frame = 0; frame < MAX_LEG_FRAMES; frame++) {
+            if (done()) return true;
+            const marble = this.marble(), ground = groundVelocity();
+            const pushX = STEER_GAIN * (targetX() - marble.x) - STEER_DAMPING * (marble.vx - ground.vx);
+            const pushZ = STEER_GAIN * (targetZ() - marble.z) - STEER_DAMPING * (marble.vz - ground.vz);
+            const keys: Key[] = [];
+            if (pushX > STEER_DEAD_ZONE) keys.push(Key.D);
+            else if (pushX < -STEER_DEAD_ZONE) keys.push(Key.A);
+            if (pushZ > STEER_DEAD_ZONE) keys.push(Key.W);
+            else if (pushZ < -STEER_DEAD_ZONE) keys.push(Key.S);
+            this.hold(keys);
+            this.step();
+        }
+        return done();
+    }
+
+    public litMarkerCount(): number {
+        let lit = 0;
+        const litColor = this.config.checkpointLitColor;
+        new EntityQuery(this.world, [CheckpointMarker, RenderMesh]).stream({read: {mesh: RenderMesh}}).consume(row => {
+            if (row.mesh.color === litColor) lit++;
+        });
+        return lit;
+    }
+
+    public bannerShown(): string {
+        let shown = "";
+        new EntityQuery(this.world, [BannerText, UiText]).stream({read: {label: UiText}}).consume(row => {
+            shown = row.label.text;
+        });
+        return shown;
+    }
+
+    private near(x: number, z: number): boolean {
+        const marble = this.marble();
+        return Math.hypot(x - marble.x, z - marble.z) < REACHED_UNITS;
+    }
+
+    private recordPlatformTravel(): void {
+        this.platforms.stream({read: {position: LocalPosition}}, WITH_ENTITIES).consume(row => {
+            const name = this.world.entityManager.nameOf(row.entity) ?? UNNAMED;
+            const position: [number, number, number] = [row.position.x, row.position.y, row.position.z];
+            const travel = this.travels.get(name);
+            if (travel === undefined) {
+                this.travels.set(name, {lowest: [...position], highest: [...position]});
+                return;
+            }
+            for (let axis = 0; axis < position.length; axis++) {
+                travel.lowest[axis] = Math.min(travel.lowest[axis], position[axis]);
+                travel.highest[axis] = Math.max(travel.highest[axis], position[axis]);
+            }
+        });
+    }
+
+    private hold(keys: readonly Key[]): void {
+        const next = new Set(keys);
+        for (const key of this.held) if (!next.has(key)) this.input.enqueue({type: "keyUp", key, ...NO_MODIFIERS});
+        for (const key of next) if (!this.held.has(key)) this.input.enqueue({type: "keyDown", key, repeat: false, ...NO_MODIFIERS});
+        this.held = next;
+    }
+}

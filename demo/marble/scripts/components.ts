@@ -16,6 +16,10 @@ export class CheckpointMarker extends Component {
     public static readonly category = MARBLE_CATEGORY;
 }
 
+export class StartPad extends Component {
+    public static readonly category = MARBLE_CATEGORY;
+}
+
 export class Goal extends Component {
     public static readonly category = MARBLE_CATEGORY;
 }
