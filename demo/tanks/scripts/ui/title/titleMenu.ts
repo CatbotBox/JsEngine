@@ -1,7 +1,7 @@
 import {Resource} from "@jsengine/engine/core";
 import type {World} from "@jsengine/engine/core";
 import {TanksConfig, TanksRunOptions} from "../../../generated/config";
-import {saveRunOptions, tanksProgressOf} from "../../progress/progress";
+import {RecordTable, saveRunOptions, tanksProgressOf} from "../../progress/progress";
 import {isDifficultyUnlocked} from "../../progress/unlocks";
 
 const NO_CHOICE = -1;
@@ -10,6 +10,7 @@ const FIRST_DIFFICULTY = 0;
 export class TanksTitleMenu extends Resource {
     public difficulty = NO_CHOICE;
     public recordsOpen = false;
+    public recordTable: RecordTable = RecordTable.Solo;
 }
 
 export function titleMenuOf(world: World): TanksTitleMenu {

@@ -4,11 +4,19 @@ import {SaveData} from "@jsengine/engine/saveData";
 import {TanksConfig, TanksRunOptions} from "../../generated/config";
 import {addHighScore, emptyHighScoreTables, NOT_RANKED} from "./highScores";
 import type {HighScoreEntry, HighScoreTables} from "./highScores";
-import {HIGH_SCORES_DOCUMENT, noUnlocks, RUN_OPTIONS_DOCUMENT, TIPS_DOCUMENT, UNLOCKS_DOCUMENT} from "./saveDocuments";
+import {COOP_HIGH_SCORES_DOCUMENT, HIGH_SCORES_DOCUMENT, noUnlocks, RUN_OPTIONS_DOCUMENT, TIPS_DOCUMENT, UNLOCKS_DOCUMENT} from "./saveDocuments";
 import type {SavedSettings, TanksUnlocks} from "./saveDocuments";
 import {firstUnlockedDifficulty, isDifficultyUnlocked} from "./unlocks";
 
+export const RecordTable = {
+    Solo: "solo",
+    Coop: "coop",
+} as const;
+
+export type RecordTable = typeof RecordTable[keyof typeof RecordTable];
+
 export interface NewRecord {
+    readonly table: RecordTable;
     readonly difficulty: string;
     readonly rank: number;
 }
@@ -16,6 +24,7 @@ export interface NewRecord {
 export class TanksProgress extends Resource {
     public unlocks: TanksUnlocks = noUnlocks();
     public highScores: HighScoreTables = emptyHighScoreTables();
+    public coopHighScores: HighScoreTables = emptyHighScoreTables();
     public seenTips = false;
     public settings: SavedSettings = new Map();
     public newRecord: NewRecord | undefined = undefined;
@@ -41,13 +50,17 @@ export function unlockDifficulty(world: World, name: string): boolean {
     return true;
 }
 
-export function recordHighScore(world: World, difficulty: string, entry: HighScoreEntry, tableSize: number): number {
-    const progress = tanksProgressOf(world);
-    const rank = addHighScore(progress.highScores, difficulty, entry, tableSize);
+export function highScoresOf(progress: TanksProgress, table: RecordTable): HighScoreTables {
+    return table === RecordTable.Coop ? progress.coopHighScores : progress.highScores;
+}
+
+export function recordHighScore(world: World, table: RecordTable, difficulty: string, entry: HighScoreEntry, tableSize: number): number {
+    const progress = tanksProgressOf(world), tables = highScoresOf(progress, table);
+    const rank = addHighScore(tables, difficulty, entry, tableSize);
     if (rank === NOT_RANKED) return rank;
-    progress.newRecord = {difficulty, rank};
+    progress.newRecord = {table, difficulty, rank};
     progress.revision++;
-    saveDataOf(world).save(HIGH_SCORES_DOCUMENT, progress.highScores);
+    saveDataOf(world).save(table === RecordTable.Coop ? COOP_HIGH_SCORES_DOCUMENT : HIGH_SCORES_DOCUMENT, tables);
     return rank;
 }
 

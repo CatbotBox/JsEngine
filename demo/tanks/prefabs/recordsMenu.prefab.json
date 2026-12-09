@@ -233,6 +233,24 @@
       }
     },
     {
+      "id": 15,
+      "name": "recordsTable",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 12
+        },
+        "UiText": {
+          "text": " CO-OP ",
+          "alignX": "center"
+        },
+        "UiButton": {},
+        "TanksMenuButton": {
+          "action": "RecordsTable"
+        }
+      }
+    },
+    {
       "id": 14,
       "name": "recordsReset",
       "enabled": true,

@@ -289,7 +289,11 @@
       "unlockedFormat": "string",
       "highlightRgb": "rgb",
       "newRecordSound": "TankSound",
-      "newRecordSoundDelayMs": "number"
+      "newRecordSoundDelayMs": "number",
+      "coopDifficultyFormat": "string",
+      "soloTableButton": "string",
+      "coopTableButton": "string",
+      "newCoopRecordFormat": "string"
     },
     "TipsConfig": {
       "heading": "string",
@@ -1269,7 +1273,11 @@
         "volume": 0.6,
         "pitchJitterFraction": 0
       },
-      "newRecordSoundDelayMs": 1200
+      "newRecordSoundDelayMs": 1200,
+      "coopDifficultyFormat": "CO-OP  < {difficulty} >",
+      "soloTableButton": " SOLO ",
+      "coopTableButton": " CO-OP ",
+      "newCoopRecordFormat": "CO-OP RECORD  #{rank} on {difficulty}"
     },
     "tips": {
       "heading": "H O W   T O   P L A Y",
