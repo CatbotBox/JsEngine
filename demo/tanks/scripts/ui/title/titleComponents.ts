@@ -5,6 +5,7 @@ import {TANKS_CATEGORY} from "../../components";
 export class TanksTitle extends Component {
     public static readonly category = TANKS_CATEGORY;
 
+    public panel: Entity = NULL_ENTITY;
     public logo: Entity = NULL_ENTITY;
     public menu: Entity = NULL_ENTITY;
     public difficulty: Entity = NULL_ENTITY;

@@ -143,6 +143,7 @@ const LONG_FILE_REASONS: Readonly<Record<string, string>> = {
     "demo/tanks/scripts/hud/bannerSystem.ts": "one HUD banner system: which banner shows and its text for the free-for-all winner, stage intro and stage clear",
     "demo/tanks/scripts/hud/hudSystem.ts": "one HUD score system: player and bot kill counts and the goal or run score, in free-for-all and solo formats",
     "demo/tanks/scripts/ui/pause/pauseMenuSystem.ts": "one pause menu system: open, close, focus and confirm, the stage note, restart, quit to title and quit",
+    "demo/tanks/scripts/ui/records/recordsMenuSystem.ts": "one records menu system: open over the hidden title panel, close, difficulty paging, the reset confirm hand-off and the table texts",
     "demo/widgets/scripts/galleryTree.ts": "one tree view system: drops, key moves, renames, node menu actions, saved edits and status",
     "demo/widgets/scripts/galleryTreeSource.ts": "one 10k-node tree source class with move, rename, add, remove and saved edits replay",
     "scripts/appIconDrawing.ts": "icon drawing: rounded tile, cell motif with gaps, grid lines and PNG, ICO and ICNS file writing",

@@ -417,6 +417,24 @@
       }
     },
     {
+      "id": 50,
+      "name": "titleRecordsButton",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 42
+        },
+        "UiText": {
+          "text": "RECORDS",
+          "alignX": "center"
+        },
+        "UiButton": {},
+        "TanksMenuButton": {
+          "action": "Records"
+        }
+      }
+    },
+    {
       "id": 44,
       "name": "titleQuit",
       "enabled": true,
@@ -496,6 +514,7 @@
       "enabled": true,
       "components": {
         "TanksTitle": {
+          "panel": 40,
           "logo": 41,
           "menu": 42,
           "hints": 45,

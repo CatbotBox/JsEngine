@@ -14,7 +14,7 @@ import {tanksProgressOf} from "../../progress/progress";
 import type {TanksProgress} from "../../progress/progress";
 import {isDifficultyUnlocked} from "../../progress/unlocks";
 import {TanksTitleMenuSystem} from "./titleMenuSystem";
-import {titleChoiceOf} from "./titleChoice";
+import {titleMenuOf} from "./titleMenu";
 import {TanksTitle} from "./titleComponents";
 
 const LINE_SEPARATOR = "\n";
@@ -62,7 +62,7 @@ export class TanksTitleTextSystem extends System {
     onUpdate(): void {
         const title = this._titles.tryGetSingleton({title: TanksTitle}, INCLUDING_DISABLED)?.title;
         const map = this.world.resources.tryGet(InputMap), connecting = isConnectingClient(this.world);
-        const progress = tanksProgressOf(this.world), choice = titleChoiceOf(this.world).difficulty;
+        const progress = tanksProgressOf(this.world), choice = titleMenuOf(this.world).difficulty;
         if (title === undefined || map === undefined) return;
         if (title === this._shownTitle && map === this._shownMap && connecting === this._shownConnecting && progress.revision === this._shownRevision && choice === this._shownChoice) return;
         this._shownTitle = title;
