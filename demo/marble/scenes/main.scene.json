@@ -291,7 +291,8 @@
           "halfExtentZ": 1
         },
         "LocalToWorld": {},
-        "RenderBounds": {}
+        "RenderBounds": {},
+        "Wall": {}
       }
     },
     {
@@ -327,7 +328,8 @@
           "halfExtentZ": 1
         },
         "LocalToWorld": {},
-        "RenderBounds": {}
+        "RenderBounds": {},
+        "Wall": {}
       }
     },
     {
@@ -363,7 +365,8 @@
           "halfExtentZ": 1
         },
         "LocalToWorld": {},
-        "RenderBounds": {}
+        "RenderBounds": {},
+        "Wall": {}
       }
     },
     {
@@ -399,7 +402,8 @@
           "halfExtentZ": 1
         },
         "LocalToWorld": {},
-        "RenderBounds": {}
+        "RenderBounds": {},
+        "Wall": {}
       }
     },
     {
@@ -435,7 +439,8 @@
           "halfExtentZ": 1
         },
         "LocalToWorld": {},
-        "RenderBounds": {}
+        "RenderBounds": {},
+        "Wall": {}
       }
     },
     {
@@ -471,7 +476,8 @@
           "halfExtentZ": 1
         },
         "LocalToWorld": {},
-        "RenderBounds": {}
+        "RenderBounds": {},
+        "Wall": {}
       }
     },
     {
@@ -507,7 +513,8 @@
           "halfExtentZ": 1
         },
         "LocalToWorld": {},
-        "RenderBounds": {}
+        "RenderBounds": {},
+        "Wall": {}
       }
     },
     {
@@ -543,7 +550,8 @@
           "halfExtentZ": 1
         },
         "LocalToWorld": {},
-        "RenderBounds": {}
+        "RenderBounds": {},
+        "Wall": {}
       }
     },
     {
@@ -579,7 +587,8 @@
           "halfExtentZ": 1
         },
         "LocalToWorld": {},
-        "RenderBounds": {}
+        "RenderBounds": {},
+        "Wall": {}
       }
     },
     {
@@ -855,7 +864,7 @@
     },
     {
       "id": 20,
-      "name": "message",
+      "name": "status",
       "enabled": true,
       "components": {
         "Parent": {
@@ -873,7 +882,7 @@
           "anchorX": 0,
           "anchorY": 0
         },
-        "MarbleMessage": {}
+        "StatusText": {}
       }
     },
     {
@@ -899,6 +908,75 @@
         },
         "LocalToWorld": {},
         "TiltPivot": {}
+      }
+    },
+    {
+      "id": 28,
+      "name": "help",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            0,
+            0,
+            0
+          ]
+        },
+        "Parent": {
+          "entity": 19
+        },
+        "UiOffset": {
+          "x": 1,
+          "y": 0,
+          "anchorX": 0,
+          "anchorY": 1
+        },
+        "UiText": {
+          "text": "Tilt: WASD / arrows / stick   Restart: R / Enter / A",
+          "foreground": {
+            "palette": 7
+          },
+          "background": "default",
+          "wrap": "none",
+          "overflow": "clip",
+          "alignX": "start"
+        },
+        "LocalToWorld": {}
+      }
+    },
+    {
+      "id": 29,
+      "name": "banner",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            0,
+            0,
+            0
+          ]
+        },
+        "Parent": {
+          "entity": 19
+        },
+        "UiOffset": {
+          "x": 0,
+          "y": 2,
+          "anchorX": 0.5,
+          "anchorY": 0
+        },
+        "UiText": {
+          "text": "",
+          "foreground": {
+            "palette": 11
+          },
+          "background": "default",
+          "wrap": "none",
+          "overflow": "clip",
+          "alignX": "center"
+        },
+        "LocalToWorld": {},
+        "BannerText": {}
       }
     }
   ],

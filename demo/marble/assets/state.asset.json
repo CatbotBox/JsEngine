@@ -7,7 +7,9 @@
     "tiltForwardRad": "number",
     "tiltRightRad": "number",
     "falls": "integer",
-    "won": "boolean"
+    "won": "boolean",
+    "elapsedMs": "number",
+    "bannerRemainingMs": "number"
   },
   "fields": {
     "checkpointUnits": [
@@ -18,6 +20,8 @@
     "tiltForwardRad": 0,
     "tiltRightRad": 0,
     "falls": 0,
-    "won": false
+    "won": false,
+    "elapsedMs": 0,
+    "bannerRemainingMs": 0
   }
 }

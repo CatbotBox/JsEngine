@@ -1,5 +1,7 @@
-import {System, Unchanged} from "@jsengine/engine/core";
-import type {Entity} from "@jsengine/engine/core";
+import {System} from "@jsengine/engine/core";
+import type {Entity, World} from "@jsengine/engine/core";
+import {AudioOneShot} from "@jsengine/engine/audio";
+import type {AudioClip} from "@jsengine/engine/audio";
 import {Input} from "@jsengine/engine/input";
 import {Vec} from "@jsengine/engine/math";
 import type {ReadonlyVec} from "@jsengine/engine/math";
@@ -7,18 +9,21 @@ import {AngularVelocity, Velocity} from "@jsengine/engine/motion";
 import {AfterPhysicsSystemGroup, ContactEvents} from "@jsengine/engine/physics";
 import {DataAssets, dataAssetPathOf} from "@jsengine/engine/scene";
 import {LocalPosition} from "@jsengine/engine/translation";
-import {formatHudText, UiText} from "@jsengine/engine/ui";
-import {Checkpoint, Goal, Marble, MarbleMessage} from "./components";
+import {Checkpoint, Goal, Marble} from "./components";
 import {MarbleConfig, MarbleState} from "../generated/config";
 import {projectInputActionsOf} from "../generated/inputActions";
 import type {ProjectInputActions} from "../generated/inputActions";
 
 const STOPPED = 0;
+const LEVEL_RAD = 0;
 const STATE_FILE = "assets/state.asset.json";
+
+function playSound(world: World, clip: AudioClip | undefined): void {
+    if (clip !== undefined) AudioOneShot.play(world, clip);
+}
 
 export class MarbleFlowSystem extends System {
     private readonly marbles = this.createEntityQuery([Marble, LocalPosition, Velocity, AngularVelocity]);
-    private readonly messages = this.createEntityQuery([MarbleMessage, UiText]);
     private readonly zones = new ContactEvents(this, [Marble]);
     private _actions!: ProjectInputActions;
 
@@ -34,15 +39,18 @@ export class MarbleFlowSystem extends System {
     }
 
     onUpdate(): void {
-        const resources = this.world.resources, input = resources.get(Input), state = resources.get(MarbleState);
+        const resources = this.world.resources, input = resources.get(Input), state = resources.get(MarbleState), config = resources.get(MarbleConfig);
         if (input.actionPressed(this._actions.quit)) {
             this.world.requestQuit();
             return;
         }
-        if (input.actionPressed(this._actions.restart)) this.restart(state);
-        else this.enterZones(state);
-        this.respawnFallen(state, resources.get(MarbleConfig).fallBelowUnits);
-        this.showMessage(state, resources.get(MarbleConfig));
+        if (input.actionPressed(this._actions.restart)) {
+            this.restart(state);
+            return;
+        }
+        this.enterZones(state, config);
+        this.respawnFallen(state, config);
+        this.advanceClocks(state);
     }
 
     private restart(state: MarbleState): void {
@@ -53,41 +61,49 @@ export class MarbleFlowSystem extends System {
         this.placeMarbles(state.checkpointUnits);
     }
 
-    private enterZones(state: MarbleState): void {
+    private enterZones(state: MarbleState, config: MarbleConfig): void {
         const entered = this.zones.update().entered, entities = this.world.entityManager;
         for (let k = 0; k < entered.count; k++) {
             const zone: Entity = entered.otherAt(k);
-            if (entities.hasComponent(zone, Goal)) state.won = true;
-            const position = entities.hasComponent(zone, Checkpoint) ? entities.getComponent<LocalPosition>(zone, LocalPosition) : undefined;
-            if (position !== undefined) Vec.copy(state.checkpointUnits, position.xyz);
+            if (entities.hasComponent(zone, Goal) && !state.won) {
+                state.won = true;
+                playSound(this.world, config.sounds.goal);
+            }
+            if (state.won || !entities.hasComponent(zone, Checkpoint)) continue;
+            const position = entities.getComponent<LocalPosition>(zone, LocalPosition)!.xyz;
+            if (Vec.equals(state.checkpointUnits, position)) continue;
+            Vec.copy(state.checkpointUnits, position);
+            state.bannerRemainingMs = config.bannerMs;
+            playSound(this.world, config.sounds.checkpoint);
         }
     }
 
-    private respawnFallen(state: MarbleState, fallBelowUnits: number): void {
+    private respawnFallen(state: MarbleState, config: MarbleConfig): void {
         let fell = false;
         this.marbles.stream({read: {position: LocalPosition}}).consume(row => {
-            if (row.position.y < fallBelowUnits) fell = true;
+            if (row.position.y < config.fallBelowUnits) fell = true;
         });
         if (!fell) return;
         state.falls++;
+        playSound(this.world, config.sounds.fall);
         this.placeMarbles(state.checkpointUnits);
     }
 
+    private advanceClocks(state: MarbleState): void {
+        const deltaMs = this.world.time.deltaTimeMs;
+        state.bannerRemainingMs = Math.max(STOPPED, state.bannerRemainingMs - deltaMs);
+        const tilting = state.tiltForwardRad !== LEVEL_RAD || state.tiltRightRad !== LEVEL_RAD;
+        if (!state.won && (state.elapsedMs > STOPPED || tilting)) state.elapsedMs += deltaMs;
+    }
+
     private placeMarbles(at: ReadonlyVec<3>): void {
-        this.marbles.stream({write: {position: LocalPosition, velocity: Velocity, spin: AngularVelocity}}).consume(row => {
+        this.marbles.stream({write: {position: LocalPosition, velocity: Velocity, spin: AngularVelocity, marble: Marble}}).consume(row => {
             row.position.x = Vec.x(at);
             row.position.y = Vec.y(at);
             row.position.z = Vec.z(at);
             row.velocity.xUnitsPerSecond = row.velocity.yUnitsPerSecond = row.velocity.zUnitsPerSecond = STOPPED;
             row.spin.xRadiansPerSecond = row.spin.yRadiansPerSecond = row.spin.zRadiansPerSecond = STOPPED;
-        });
-    }
-
-    private showMessage(state: MarbleState, config: MarbleConfig): void {
-        const text = formatHudText(state.won ? config.wonText : config.playingText, {falls: state.falls});
-        this.messages.stream({write: {label: UiText}}).consume(row => {
-            if (row.label.text === text) return Unchanged;
-            row.label.text = text;
+            row.marble.previousSpeedUnitsPerSecond = STOPPED;
         });
     }
 }
