@@ -23,6 +23,7 @@ import {TanksConfig} from "../../../demo/tanks/generated/config";
 import type {TankSpawnPoint} from "../../../demo/tanks/generated/config";
 import {BOT_OWNER, BOT_TEAM, Crate, isAlive, NO_PLAYER, Shell, Tank, TankRound} from "../../../demo/tanks/scripts/components";
 import {TankBot} from "../../../demo/tanks/scripts/bots/tankBot";
+import {TankSoundLog} from "../../support/tanks/tankSoundLog";
 import {TanksEffect} from "../../../demo/tanks/scripts/look/lookComponents";
 
 const TANKS_PROJECT: DemoProject = {
@@ -76,6 +77,9 @@ const EFFECTS_FADE_TICKS = 2 * TICKS_PER_SECOND;
 const BOT_SESSION_TICKS = 20 * TICKS_PER_SECOND;
 const BOT_MIN_MOVE_UNITS = 2;
 const NO_TICK = -1;
+const CENTRE_PAN = 0;
+const ONE_SHOT = 1;
+const MAX_PLAYS_OF_ONE_SOUND_PER_FRAME = 1;
 const NETWORK_WARNINGS = ["GhostReceiveSystem", "GhostSendSystem", "NetworkClientSystem", "NetworkClient:"];
 
 function log(message: string): void {
@@ -320,6 +324,9 @@ async function checkMatch(): Promise<void> {
     const server = await startServer(network);
     const session = new Session(network, server.world);
     const first = await startPlayer("first player", network), second = await startPlayer("second player", network);
+    const firstSounds = new TankSoundLog(), secondSounds = new TankSoundLog();
+    firstSounds.install(first.world);
+    secondSounds.install(second.world);
     session.players.push(first, second);
     await session.run(SETTLE_TICKS);
     expect(playerTanksIn(server.world).length === NONE && countIn(server.world, TankRound) === ONE_ROUND && countIn(server.world, Crate) > NONE,
@@ -368,10 +375,15 @@ async function checkMatch(): Promise<void> {
     const shellSeen = await session.runUntil(() => countIn(first.world, Shell) > NONE && countIn(second.world, Shell) > NONE);
     first.hold(NO_KEYS);
     expect(shellSeen, "the first player's shell appears on both players");
+    await session.runUntil(() => [firstSounds, secondSounds].every(sounds => sounds.playsOf("fire.wav").length > NONE));
+    const shotsHeard = [firstSounds, secondSounds].map(sounds => sounds.playsOf("fire.wav").length);
+    expect(shotsHeard.every(count => count === ONE_SHOT), `each player hears the shot once, the shooter from its predicted shell (${shotsHeard.join(", ")} plays)`);
     const killed = await session.runUntil(() => tankOf(server.world, SECOND_PLAYER)?.alive === false);
     expect(killed && tankOf(server.world, FIRST_PLAYER)?.kills === ONE_KILL, `the shell destroys the second tank on the server and credits the first player (${tankOf(server.world, FIRST_PLAYER)?.kills} kills)`);
     const seenDead = await session.runUntil(() => second.ownTank()?.alive === false);
     expect(seenDead, "the second player sees its own tank destroyed");
+    const explosionsHeard = await session.runUntil(() => [firstSounds, secondSounds].every(sounds => sounds.playsOf("tankExplosion.wav").length === ONE_SHOT));
+    expect(explosionsHeard, "both players hear the tank explode once");
     const killsShown = await session.runUntil(() => [first, second].every(player => tankOf(player.world, FIRST_PLAYER)?.kills === ONE_KILL));
     expect(killsShown, "both players see the first player's kill");
     const respawnWaitBytes = await session.largestServerSnapshotBytesOver(IDLE_SAMPLE_TICKS);
@@ -408,6 +420,8 @@ async function checkOffline(): Promise<void> {
     const player = await startPlayer("offline player", undefined);
     const session = new Session(undefined, undefined);
     session.players.push(player);
+    const sounds = new TankSoundLog();
+    sounds.install(player.world);
     const config = player.world.resources.get(TanksConfig);
     const ready = await session.runUntil(() => player.ownTank() !== undefined && tanksIn(player.world).filter(tank => tank.owner === BOT_OWNER).length === config.botPoints.length);
     expect(ready, `offline play spawns the player's tank and ${config.botPoints.length} bots`);
@@ -418,11 +432,16 @@ async function checkOffline(): Promise<void> {
     player.hold(NO_KEYS);
     expect(botHit && tanksIn(player.world).some(tank => tank.owner === BOT_OWNER && !tank.alive), "a shell into the bot ahead destroys it and counts a kill");
     await session.run(ONE_TICK);
+    const shots = sounds.playsOf("fire.wav"), explosions = sounds.playsOf("tankExplosion.wav");
+    expect(shots.length > NONE && shots.every(shot => shot.pan < CENTRE_PAN), `the player's shot plays the fire sound, panned left like the tank (${shots.map(shot => shot.pan.toFixed(2)).join(", ")})`);
+    expect(explosions.length > NONE && explosions.every(explosion => explosion.gain > NONE), `the kill plays the explosion sound (${explosions.length} plays)`);
     const effectsAfterKill = countIn(player.world, TanksEffect);
     await session.run(EFFECTS_FADE_TICKS);
     expect(effectsAfterKill > NONE && countIn(player.world, TanksEffect) === NONE, `the kill spawns explosion effects that are gone ${EFFECTS_FADE_TICKS} ticks later (${effectsAfterKill} -> ${countIn(player.world, TanksEffect)})`);
     const botBack = await session.runUntil(() => tanksIn(player.world).every(tank => tank.alive));
     expect(botBack, "the bot respawns");
+    await session.run(ONE_TICK);
+    expect(sounds.playsOf("respawn.wav").length > NONE, "the respawn plays the respawn sound");
 
     placeTank(player.world, FIRST_PLAYER, PUSHER_X, CRATE_ROW_Y, EAST);
     await session.run(ONE_TICK);
@@ -431,6 +450,9 @@ async function checkOffline(): Promise<void> {
     player.hold(NO_KEYS);
     const crates = crateXAt(player.world, CRATE_ROW_Y);
     expect(crates.length > NONE && crates[LOWEST_X] > PUSHED_CRATE_MIN_X, `driving into a crate pushes it (from x ${CRATE_START_X} to ${crates[LOWEST_X]})`);
+    const engineLoops = sounds.playsOf("engine.wav"), engineVolume = config.sounds.engine.volume;
+    expect(engineLoops.length === ONE_TANK && engineLoops[0].loop && sounds.gainsSetOn(engineLoops[0].voice).includes(engineVolume),
+        `driving turns up the own tank's engine loop (${engineLoops.length} loops, gains ${engineLoops.map(loop => sounds.gainsSetOn(loop.voice).join(" ")).join(", ")})`);
 
     const crateHitPoints = firstCrateHitPointsAt(player.world, CRATE_ROW_Y), crateX = firstCrateXAt(player.world, CRATE_ROW_Y);
     placeTank(player.world, FIRST_PLAYER, PUSHER_X, CRATE_ROW_Y, EAST);
@@ -442,6 +464,7 @@ async function checkOffline(): Promise<void> {
     const shotCrateX = firstCrateXAt(player.world, CRATE_ROW_Y);
     expect(crateShot && shotCrateX > crateX && countIn(player.world, Shell) === NONE,
         `a shell takes a hit point off the crate it hits and pushes it (${crateHitPoints} -> ${firstCrateHitPointsAt(player.world, CRATE_ROW_Y)} hit points, x ${crateX} -> ${shotCrateX})`);
+    expect(sounds.playsOf("crateHit.wav").length > NONE, "the crate hit plays the crate sound");
 
     placeTank(player.world, FIRST_PLAYER, config.spawnPoints[FIRST_SPAWN_POINT].xUnits, config.spawnPoints[FIRST_SPAWN_POINT].yUnits, EAST);
     setKills(player.world, FIRST_PLAYER, config.killsToWin - ONE_KILL);
@@ -450,10 +473,14 @@ async function checkOffline(): Promise<void> {
     const won = await session.runUntil(() => winnerIn(player.world) === FIRST_PLAYER);
     player.hold(NO_KEYS);
     expect(won, `the ${config.killsToWin}th kill wins the round`);
+    await session.run(ONE_TICK);
+    expect(sounds.playsOf("roundWon.wav").length === ONE_ROUND && sounds.playsOf("roundLost.wav").length === NONE, "winning the round plays the win jingle");
     const reset = await session.runUntil(() => winnerIn(player.world) === NO_PLAYER && player.ownTank()?.kills === NO_KILLS && player.ownTank()?.alive === false);
     expect(reset, "the round resets after the win banner and takes the tanks out until they respawn");
     const resetRespawned = await session.runUntil(() => isAtSpawnPoint(player.ownTank(), config.spawnPoints[FIRST_SPAWN_POINT]));
     expect(resetRespawned, "the round reset respawns the player's tank at its spawn point");
+    const mostPlays = sounds.mostPlaysOfOneSoundInOneFrame();
+    expect(mostPlays <= MAX_PLAYS_OF_ONE_SOUND_PER_FRAME && sounds.unmatchedPlayCount() === NONE, `no sound plays twice in one frame (at most ${mostPlays}) and every played clip is a tanks sound`);
 }
 
 async function checkOfflineBots(): Promise<void> {

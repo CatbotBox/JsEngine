@@ -1,0 +1,157 @@
+import type * as FileSystem from "fs";
+import {FULL_GAIN, normalizeToPeak, sampleCountOf, secondsAt, sineWave, triangleWave, TWO_PI, writeSound} from "../audio/soundSynth";
+import type {NoteEnvelope} from "../audio/soundSynth";
+import {decayingNoise, phraseSamples, shaped, sweptTone} from "../audio/soundShapes";
+import {SeededNoise} from "../audio/synthNoise";
+
+const SOUNDS_DIRECTORY = "demo/tanks/sounds";
+const NOISE_SEED = 20261209;
+
+const C4_HZ = 261.63;
+const E_FLAT_4_HZ = 311.13;
+const G4_HZ = 392.0;
+const C5_HZ = 523.25;
+const E5_HZ = 659.25;
+const G5_HZ = 783.99;
+const C6_HZ = 1046.5;
+
+const FIRE_SECONDS = 0.2;
+const FIRE_BOOM_START_HZ = 160;
+const FIRE_BOOM_END_HZ = 55;
+const FIRE_BOOM_GAIN = 1;
+const FIRE_BOOM_DECAY_SECONDS = 0.06;
+const FIRE_NOISE_SMOOTHING = 0.3;
+const FIRE_NOISE_GAIN = 1.4;
+const FIRE_NOISE_DECAY_SECONDS = 0.03;
+const FIRE_ENVELOPE: NoteEnvelope = {attackSeconds: 0.002, releaseSeconds: 0.05};
+
+const BOUNCE_SECONDS = 0.09;
+const BOUNCE_START_HZ = 1900;
+const BOUNCE_END_HZ = 1300;
+const BOUNCE_DECAY_SECONDS = 0.03;
+const BOUNCE_NOISE_SMOOTHING = 0.6;
+const BOUNCE_NOISE_GAIN = 0.4;
+const BOUNCE_NOISE_DECAY_SECONDS = 0.008;
+const BOUNCE_ENVELOPE: NoteEnvelope = {attackSeconds: 0.001, releaseSeconds: 0.02};
+
+const CRATE_HIT_SECONDS = 0.1;
+const CRATE_HIT_KNOCK_START_HZ = 240;
+const CRATE_HIT_KNOCK_END_HZ = 150;
+const CRATE_HIT_KNOCK_GAIN = 1;
+const CRATE_HIT_DECAY_SECONDS = 0.025;
+const CRATE_HIT_NOISE_SMOOTHING = 0.25;
+const CRATE_HIT_NOISE_GAIN = 0.8;
+const CRATE_HIT_ENVELOPE: NoteEnvelope = {attackSeconds: 0.001, releaseSeconds: 0.02};
+
+const CRATE_BREAK_SECONDS = 0.32;
+const CRATE_BREAK_BOOM_START_HZ = 190;
+const CRATE_BREAK_BOOM_END_HZ = 70;
+const CRATE_BREAK_BOOM_GAIN = 0.6;
+const CRATE_BREAK_BOOM_DECAY_SECONDS = 0.07;
+const CRATE_BREAK_NOISE_SMOOTHING = 0.35;
+const CRATE_BREAK_NOISE_GAIN = 1.6;
+const CRATE_BREAK_NOISE_DECAY_SECONDS = 0.09;
+const CRATE_BREAK_ENVELOPE: NoteEnvelope = {attackSeconds: 0.002, releaseSeconds: 0.08};
+
+const EXPLOSION_SECONDS = 0.65;
+const EXPLOSION_BOOM_START_HZ = 120;
+const EXPLOSION_BOOM_END_HZ = 32;
+const EXPLOSION_BOOM_GAIN = 1;
+const EXPLOSION_BOOM_DECAY_SECONDS = 0.25;
+const EXPLOSION_NOISE_SMOOTHING = 0.1;
+const EXPLOSION_NOISE_GAIN = 2.6;
+const EXPLOSION_NOISE_DECAY_SECONDS = 0.18;
+const EXPLOSION_ENVELOPE: NoteEnvelope = {attackSeconds: 0.002, releaseSeconds: 0.1};
+
+const RESPAWN_SECONDS = 0.3;
+const RESPAWN_START_HZ = 330;
+const RESPAWN_END_HZ = 990;
+const RESPAWN_DECAY_SECONDS = 0.4;
+const RESPAWN_ENVELOPE: NoteEnvelope = {attackSeconds: 0.01, releaseSeconds: 0.08};
+
+const ROUND_WON_NOTES_HZ: readonly number[] = [C5_HZ, E5_HZ, G5_HZ, C6_HZ];
+const ROUND_WON_NOTE_SECONDS: readonly number[] = [0.1, 0.1, 0.1, 0.35];
+const ROUND_WON_ENVELOPE: NoteEnvelope = {attackSeconds: 0.004, releaseSeconds: 0.08};
+
+const ROUND_LOST_NOTES_HZ: readonly number[] = [G4_HZ, E_FLAT_4_HZ, C4_HZ];
+const ROUND_LOST_NOTE_SECONDS: readonly number[] = [0.15, 0.15, 0.35];
+const ROUND_LOST_ENVELOPE: NoteEnvelope = {attackSeconds: 0.008, releaseSeconds: 0.1};
+
+const ENGINE_SECONDS = 0.5;
+const ENGINE_FUNDAMENTAL_HZ = 48;
+const ENGINE_OVERTONE_RATIO = 2;
+const ENGINE_OVERTONE_GAIN = 0.5;
+const ENGINE_THROB_HZ = 12;
+const ENGINE_THROB_DEPTH = 0.35;
+const HALF = 0.5;
+
+function fireSamples(noise: SeededNoise): Float32Array {
+    const samples = new Float32Array(sampleCountOf(FIRE_SECONDS));
+    sweptTone(samples, FIRE_BOOM_START_HZ, FIRE_BOOM_END_HZ, FIRE_BOOM_GAIN, FIRE_BOOM_DECAY_SECONDS, sineWave);
+    decayingNoise(samples, noise, FIRE_NOISE_SMOOTHING, FIRE_NOISE_GAIN, FIRE_NOISE_DECAY_SECONDS);
+    return shaped(samples, FIRE_ENVELOPE);
+}
+
+function bounceSamples(noise: SeededNoise): Float32Array {
+    const samples = new Float32Array(sampleCountOf(BOUNCE_SECONDS));
+    sweptTone(samples, BOUNCE_START_HZ, BOUNCE_END_HZ, FULL_GAIN, BOUNCE_DECAY_SECONDS, triangleWave);
+    decayingNoise(samples, noise, BOUNCE_NOISE_SMOOTHING, BOUNCE_NOISE_GAIN, BOUNCE_NOISE_DECAY_SECONDS);
+    return shaped(samples, BOUNCE_ENVELOPE);
+}
+
+function crateHitSamples(noise: SeededNoise): Float32Array {
+    const samples = new Float32Array(sampleCountOf(CRATE_HIT_SECONDS));
+    sweptTone(samples, CRATE_HIT_KNOCK_START_HZ, CRATE_HIT_KNOCK_END_HZ, CRATE_HIT_KNOCK_GAIN, CRATE_HIT_DECAY_SECONDS, triangleWave);
+    decayingNoise(samples, noise, CRATE_HIT_NOISE_SMOOTHING, CRATE_HIT_NOISE_GAIN, CRATE_HIT_DECAY_SECONDS);
+    return shaped(samples, CRATE_HIT_ENVELOPE);
+}
+
+function crateBreakSamples(noise: SeededNoise): Float32Array {
+    const samples = new Float32Array(sampleCountOf(CRATE_BREAK_SECONDS));
+    sweptTone(samples, CRATE_BREAK_BOOM_START_HZ, CRATE_BREAK_BOOM_END_HZ, CRATE_BREAK_BOOM_GAIN, CRATE_BREAK_BOOM_DECAY_SECONDS, sineWave);
+    decayingNoise(samples, noise, CRATE_BREAK_NOISE_SMOOTHING, CRATE_BREAK_NOISE_GAIN, CRATE_BREAK_NOISE_DECAY_SECONDS);
+    return shaped(samples, CRATE_BREAK_ENVELOPE);
+}
+
+function explosionSamples(noise: SeededNoise): Float32Array {
+    const samples = new Float32Array(sampleCountOf(EXPLOSION_SECONDS));
+    sweptTone(samples, EXPLOSION_BOOM_START_HZ, EXPLOSION_BOOM_END_HZ, EXPLOSION_BOOM_GAIN, EXPLOSION_BOOM_DECAY_SECONDS, sineWave);
+    decayingNoise(samples, noise, EXPLOSION_NOISE_SMOOTHING, EXPLOSION_NOISE_GAIN, EXPLOSION_NOISE_DECAY_SECONDS);
+    return shaped(samples, EXPLOSION_ENVELOPE);
+}
+
+function respawnSamples(): Float32Array {
+    const samples = new Float32Array(sampleCountOf(RESPAWN_SECONDS));
+    sweptTone(samples, RESPAWN_START_HZ, RESPAWN_END_HZ, FULL_GAIN, RESPAWN_DECAY_SECONDS, triangleWave);
+    return shaped(samples, RESPAWN_ENVELOPE);
+}
+
+function engineLoopSamples(): Float32Array {
+    const samples = new Float32Array(sampleCountOf(ENGINE_SECONDS));
+    for (let i = 0; i < samples.length; i++) {
+        const seconds = secondsAt(i);
+        const throb = FULL_GAIN - ENGINE_THROB_DEPTH * (FULL_GAIN + Math.sin(TWO_PI * ENGINE_THROB_HZ * seconds)) * HALF;
+        samples[i] = throb * (triangleWave(ENGINE_FUNDAMENTAL_HZ * seconds) + ENGINE_OVERTONE_GAIN * sineWave(ENGINE_FUNDAMENTAL_HZ * ENGINE_OVERTONE_RATIO * seconds));
+    }
+    return normalizeToPeak(samples);
+}
+
+export function writeTanksSounds(fs: typeof FileSystem): readonly string[] {
+    const noise = new SeededNoise(NOISE_SEED);
+    const sounds: readonly [string, Float32Array][] = [
+        ["fire.wav", fireSamples(noise)],
+        ["shellBounce.wav", bounceSamples(noise)],
+        ["crateHit.wav", crateHitSamples(noise)],
+        ["crateBreak.wav", crateBreakSamples(noise)],
+        ["tankExplosion.wav", explosionSamples(noise)],
+        ["respawn.wav", respawnSamples()],
+        ["roundWon.wav", phraseSamples(ROUND_WON_NOTES_HZ, ROUND_WON_NOTE_SECONDS, ROUND_WON_ENVELOPE)],
+        ["roundLost.wav", phraseSamples(ROUND_LOST_NOTES_HZ, ROUND_LOST_NOTE_SECONDS, ROUND_LOST_ENVELOPE)],
+        ["engine.wav", engineLoopSamples()],
+    ];
+    return sounds.map(([file, samples]) => {
+        const path = `${SOUNDS_DIRECTORY}/${file}`;
+        writeSound(fs, path, samples);
+        return path;
+    });
+}
