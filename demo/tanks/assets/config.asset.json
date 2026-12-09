@@ -228,6 +228,20 @@
       ],
       "botScaling": "BotScaling"
     },
+    "UnlockKind": "enum<Unlocked=unlocked|ClearCampaign=clearCampaign>",
+    "UnlockCondition": {
+      "kind": "UnlockKind",
+      "difficulty": "string",
+      "hint": "string"
+    },
+    "DifficultyConfig": {
+      "name": "string",
+      "description": "string",
+      "botScaling": "BotScaling",
+      "botKillsMultiplier": "number",
+      "scoreMultiplier": "number",
+      "unlock": "UnlockCondition"
+    },
     "FreeForAllConfig": {
       "arena": "integer",
       "killsToWin": "integer",
@@ -285,6 +299,9 @@
     ],
     "stages": [
       "StageConfig"
+    ],
+    "difficulties": [
+      "DifficultyConfig"
     ],
     "scoring": "ScoringConfig",
     "flow": "FlowConfig",
@@ -783,6 +800,56 @@
           "reactionMultiplier": 0.75,
           "aimHoldMultiplier": 0.75,
           "fireIntervalMultiplier": 0.75
+        }
+      }
+    ],
+    "difficulties": [
+      {
+        "name": "NORMAL",
+        "description": "the campaign as designed",
+        "botScaling": {
+          "reactionMultiplier": 1,
+          "aimHoldMultiplier": 1,
+          "fireIntervalMultiplier": 1
+        },
+        "botKillsMultiplier": 1,
+        "scoreMultiplier": 1,
+        "unlock": {
+          "kind": "Unlocked",
+          "difficulty": "",
+          "hint": ""
+        }
+      },
+      {
+        "name": "HARD",
+        "description": "sharper bots, fewer deaths allowed",
+        "botScaling": {
+          "reactionMultiplier": 0.7,
+          "aimHoldMultiplier": 0.7,
+          "fireIntervalMultiplier": 0.75
+        },
+        "botKillsMultiplier": 0.75,
+        "scoreMultiplier": 1.5,
+        "unlock": {
+          "kind": "ClearCampaign",
+          "difficulty": "NORMAL",
+          "hint": "clear the campaign on NORMAL"
+        }
+      },
+      {
+        "name": "VETERAN",
+        "description": "ruthless bots, hardly a death to spare",
+        "botScaling": {
+          "reactionMultiplier": 0.5,
+          "aimHoldMultiplier": 0.55,
+          "fireIntervalMultiplier": 0.6
+        },
+        "botKillsMultiplier": 0.5,
+        "scoreMultiplier": 2,
+        "unlock": {
+          "kind": "ClearCampaign",
+          "difficulty": "HARD",
+          "hint": "clear the campaign on HARD"
         }
       }
     ],

@@ -4,8 +4,8 @@ import {ActionInput, GhostOwner, PredictedSimulationGroup, writeActionInputValue
 import {LocalPosition} from "@jsengine/engine/translation";
 import {projectInputActionsOf} from "../../generated/inputActions";
 import type {ProjectInputActions} from "../../generated/inputActions";
-import {TanksConfig} from "../../generated/config";
-import type {BotConfig, BotScaling, BotStyle} from "../../generated/config";
+import {BotScaling, TanksConfig} from "../../generated/config";
+import type {BotConfig, BotStyle} from "../../generated/config";
 import {ArenaBlocks, ArenaBlocksSystem} from "../arenaBlocks";
 import {isAlive, isProtectedAt, Tank} from "../components";
 import {directionIndexOf, headingToward, signedHeadingOffset, wrappedHeading} from "../directions";
@@ -41,7 +41,7 @@ export class TankBotSystem extends System {
     private _actions!: ProjectInputActions;
     private _blocks!: ArenaBlocks;
     private _tuning!: BotConfig;
-    private _scaling!: BotScaling;
+    private readonly _scaling = new BotScaling();
     private _style!: BotStyle;
     private _tick = 0;
     private _shellRadiusUnits = 0;
@@ -73,7 +73,7 @@ export class TankBotSystem extends System {
     }
 
     onUpdate(): void {
-        const config = this.world.resources.get(TanksConfig), tuning = this._tuning = config.bot, scaling = this._scaling = botScalingOf(this.world);
+        const config = this.world.resources.get(TanksConfig), tuning = this._tuning = config.bot, scaling = botScalingOf(this.world, this._scaling);
         this._tick = this.world.time.tickCount;
         this._shellRadiusUnits = config.shell.radiusUnits;
         this._turnDeadZoneDirections = config.tank.turnDirectionsPerSecond * tuning.turnValue * tickSecondsOf(this.world) * HALF;

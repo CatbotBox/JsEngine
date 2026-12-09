@@ -3,11 +3,15 @@ import type {ScoringConfig, StageConfig} from "../../generated/config";
 
 const NO_POINTS = 0;
 
-export function killPointsOf(scoring: ScoringConfig, kills: number): number {
-    return kills * scoring.pointsPerKill;
+export function scaledPointsOf(points: number, scoreMultiplier: number): number {
+    return Math.round(points * scoreMultiplier);
 }
 
-export function quickClearPointsOf(scoring: ScoringConfig, stage: StageConfig, stageTimeMs: number): number {
+export function killPointsOf(scoring: ScoringConfig, kills: number, scoreMultiplier: number): number {
+    return scaledPointsOf(kills * scoring.pointsPerKill, scoreMultiplier);
+}
+
+export function quickClearPointsOf(scoring: ScoringConfig, stage: StageConfig, stageTimeMs: number, scoreMultiplier: number): number {
     const secondsUnderPar = stage.parSeconds - stageTimeMs / MS_PER_SECOND;
-    return Math.max(NO_POINTS, Math.floor(secondsUnderPar * scoring.quickClearPointsPerSecond));
+    return scaledPointsOf(Math.max(NO_POINTS, Math.floor(secondsUnderPar * scoring.quickClearPointsPerSecond)), scoreMultiplier);
 }
