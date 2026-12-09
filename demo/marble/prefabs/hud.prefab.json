@@ -50,7 +50,7 @@
           "anchorY": 1
         },
         "UiText": {
-          "text": "Tilt: WASD / arrows / stick   Restart: R / Y   Pause: Esc / Start",
+          "text": "Tilt: WASD / arrows   Restart: R   Pause: Esc / P",
           "foreground": {
             "palette": 7
           },
@@ -58,6 +58,9 @@
           "wrap": "none",
           "overflow": "clip",
           "alignX": "start"
+        },
+        "ControlHint": {
+          "hint": "Help"
         }
       }
     },

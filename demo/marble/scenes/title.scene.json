@@ -1332,11 +1332,14 @@
           "entity": 16
         },
         "UiText": {
-          "text": "Arrows / W S: choose   Enter / A: play   Esc: quit",
+          "text": "Arrows / W S: choose   Enter: play   Esc: quit",
           "foreground": {
             "palette": 8
           },
           "alignX": "center"
+        },
+        "ControlHint": {
+          "hint": "Title"
         }
       }
     }

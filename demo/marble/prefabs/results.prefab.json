@@ -284,6 +284,26 @@
           "levelIndex": 0
         }
       }
+    },
+    {
+      "id": 15,
+      "name": "resultHint",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 2
+        },
+        "UiText": {
+          "text": "Up / Down, Enter   R: retry",
+          "foreground": {
+            "palette": 8
+          },
+          "alignX": "center"
+        },
+        "ControlHint": {
+          "hint": "Results"
+        }
+      }
     }
   ]
 }

@@ -1,0 +1,64 @@
+import {Component, System, Unchanged} from "@jsengine/engine/core";
+import {InputDevice, lastInputDeviceOf} from "@jsengine/engine/input";
+import {AfterPhysicsSystemGroup} from "@jsengine/engine/physics";
+import {UiText} from "@jsengine/engine/ui";
+import {MARBLE_CATEGORY} from "./components";
+import {MarbleConfig} from "../generated/config";
+import type {ControlHints, HintText} from "../generated/config";
+
+export const ControlHintKind = {
+    Help: "help",
+    Pause: "pause",
+    Results: "results",
+    Title: "title",
+} as const;
+
+export type ControlHintKind = typeof ControlHintKind[keyof typeof ControlHintKind];
+
+export class ControlHint extends Component {
+    public static readonly category = MARBLE_CATEGORY;
+
+    public hint: ControlHintKind = ControlHintKind.Help;
+}
+
+const HINT_ROWS = {read: {hint: ControlHint}, write: {label: UiText}};
+const WITH_DISABLED = {includeDisabled: true} as const;
+
+export function hintTextFor(hint: HintText, device: InputDevice): string {
+    switch (device) {
+        case InputDevice.Gamepad:
+            return hint.pad;
+        case InputDevice.Touch:
+            return hint.touch;
+        default:
+            return hint.keys;
+    }
+}
+
+export class MarbleControlHintSystem extends System {
+    private readonly _labels = this.createEntityQuery([ControlHint, UiText]);
+    private _hints!: ControlHints;
+    private _device: InputDevice = InputDevice.Keyboard;
+
+    protected override systemGroup() {
+        return AfterPhysicsSystemGroup;
+    }
+
+    protected onCreate(): void {
+        this.requireResourceForUpdate(MarbleConfig);
+        this.requireAnyForUpdate(this._labels);
+    }
+
+    onUpdate(): void {
+        this._hints = this.world.resources.get(MarbleConfig).hints;
+        this._device = lastInputDeviceOf(this.world);
+        this._labels.stream(HINT_ROWS, WITH_DISABLED).consume(this.showHint);
+    }
+
+    private readonly showHint = ({hint, label}: {hint: Readonly<Pick<ControlHint, "hint">>; label: UiText}): typeof Unchanged | undefined => {
+        const text = hintTextFor(this._hints[hint.hint], this._device);
+        if (label.text === text) return Unchanged;
+        label.text = text;
+        return undefined;
+    };
+}

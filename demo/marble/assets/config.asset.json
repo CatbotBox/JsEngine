@@ -76,6 +76,18 @@
       "duckMs": "number",
       "pausedVolume": "number",
       "resultsVolume": "number"
+    },
+    "HintText": {
+      "keys": "string",
+      "pad": "string",
+      "touch": "string"
+    },
+    "ControlHints": {
+      "help": "HintText",
+      "start": "HintText",
+      "pause": "HintText",
+      "results": "HintText",
+      "title": "HintText"
     }
   },
   "schema": {
@@ -90,7 +102,7 @@
     "checkpointLitColor": "rgb",
     "levelText": "string",
     "statusText": "string",
-    "startText": "string",
+    "hints": "ControlHints",
     "checkpointText": "string",
     "fallText": "string",
     "bannerMs": "number",
@@ -168,7 +180,33 @@
     "checkpointLitColor": "#40b8e0",
     "levelText": "Level {number}: {name}",
     "statusText": "{level}   Time {time} s   Falls {falls}",
-    "startText": "Tilt the board to roll the marble to the green pad",
+    "hints": {
+      "help": {
+        "keys": "Tilt: WASD / arrows   Restart: R   Pause: Esc / P",
+        "pad": "Tilt: left stick / D-pad   Restart: Y   Pause: Start",
+        "touch": "Tilt: stick or TILT the phone   Restart: RESTART   Pause: PAUSE"
+      },
+      "start": {
+        "keys": "WASD or the arrows tilt the board: roll the marble to the green pad",
+        "pad": "The left stick tilts the board: roll the marble to the green pad",
+        "touch": "Drag the stick or TILT the phone: roll the marble to the green pad"
+      },
+      "pause": {
+        "keys": "Esc / P: resume",
+        "pad": "Start / B: resume",
+        "touch": "PAUSE: resume"
+      },
+      "results": {
+        "keys": "Up / Down, Enter   R: retry",
+        "pad": "D-pad, A   Y: retry",
+        "touch": "Tap a button"
+      },
+      "title": {
+        "keys": "Arrows / W S: choose   Enter: play   Esc: quit",
+        "pad": "D-pad / stick: choose   A: play",
+        "touch": "Tap a level to play"
+      }
+    },
     "checkpointText": "Checkpoint!",
     "fallText": "Fell in! Back to the last checkpoint",
     "bannerMs": 1500,

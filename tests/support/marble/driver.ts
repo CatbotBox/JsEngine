@@ -1,6 +1,6 @@
 import {EntityQuery, NULL_ENTITY} from "../../../src/engine/core";
 import type {DebugWorld, Entity} from "../../../src/engine/core";
-import {Input, Key, NO_MODIFIERS, PointerButton} from "../../../src/engine/input";
+import {Input, Key, NO_MODIFIERS, PointerButton, PointerKind, TOUCH_CONTROLS_PAD} from "../../../src/engine/input";
 import type {GamepadAxis, GamepadButton} from "../../../src/engine/input";
 import {MS_PER_SECOND, Vec} from "../../../src/engine/math";
 import type {ReadonlyVec} from "../../../src/engine/math";
@@ -32,6 +32,7 @@ const ANY_LEVEL = -1;
 const HALF = 0.5;
 const PAD = 0;
 const PAD_ID = "scripted pad";
+const TOUCH_PAD_ID = "touch controls";
 const STANDARD_MAPPING = true;
 const PRESSED = true;
 const NOT_PRESSED = false;
@@ -170,15 +171,27 @@ export class MarbleDriver {
         this.step();
     }
 
-    public tapPad(button: GamepadButton): void {
-        this.input.enqueue({type: "gamepadButton", pad: PAD, button, pressed: PRESSED, value: FULL_PRESS});
-        this.step();
-        this.input.enqueue({type: "gamepadButton", pad: PAD, button, pressed: NOT_PRESSED, value: NO_PRESS});
+    public connectTouchControls(): void {
+        this.input.enqueue({type: "gamepadConnected", pad: TOUCH_CONTROLS_PAD, id: TOUCH_PAD_ID, standardMapping: STANDARD_MAPPING});
         this.step();
     }
 
-    public tiltStick(axis: GamepadAxis, value: number): void {
-        this.input.enqueue({type: "gamepadAxis", pad: PAD, axis, value});
+    public tapPad(button: GamepadButton, pad: number = PAD): void {
+        this.input.enqueue({type: "gamepadButton", pad, button, pressed: PRESSED, value: FULL_PRESS});
+        this.step();
+        this.input.enqueue({type: "gamepadButton", pad, button, pressed: NOT_PRESSED, value: NO_PRESS});
+        this.step();
+    }
+
+    public tiltStick(axis: GamepadAxis, value: number, pad: number = PAD): void {
+        this.input.enqueue({type: "gamepadAxis", pad, axis, value});
+        this.step();
+    }
+
+    public touchAt(x: number, y: number): void {
+        this.input.enqueue({type: "pointerDown", button: PointerButton.Left, x, y, pointerKind: PointerKind.Touch, ...NO_MODIFIERS});
+        this.step();
+        this.input.enqueue({type: "pointerUp", button: PointerButton.Left, x, y, pointerKind: PointerKind.Touch, ...NO_MODIFIERS});
         this.step();
     }
 

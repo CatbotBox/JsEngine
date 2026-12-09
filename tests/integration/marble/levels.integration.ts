@@ -138,7 +138,7 @@ async function main(): Promise<void> {
         expect(state.phase === MarblePhase.Playing && state.elapsedMs === NOTHING && state.falls === NO_FALLS, `${label} starts with a stopped clock and no falls`);
         expect(driver.marbleAt(state.checkpointUnits) && driver.litMarkerCount() === ONE_LIT_PAD, `${label} puts the marble and the lit checkpoint on its start pad`);
         expect(screen().includes(`Level ${index + LEVEL_NUMBER_OFFSET}: ${level.name}   Time 0.0 s   Falls 0`), `${label} names itself on the status line`);
-        expect(screen().includes(config.startText), `${label} shows the how-to-play banner`);
+        expect(screen().includes(config.hints.start.keys), `${label} shows the how-to-play banner`);
 
         const won = LEVEL_PLAYS[index].play(driver);
         driver.release();
