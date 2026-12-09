@@ -50,6 +50,9 @@
         "GhostOwner": {
           "connectionId": 0
         },
+        "GhostTeleport": {
+          "count": 0
+        },
         "ActionInput": {}
       }
     }
