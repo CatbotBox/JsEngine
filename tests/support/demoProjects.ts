@@ -24,6 +24,11 @@ import {generatedCellsSchemas as swarmCellsSchemas} from "../../demo/swarm/gener
 import {generatedPixelsSchemas as swarmPixelsSchemas} from "../../demo/swarm/generated/schemas.pixels";
 import {generatedCellsPasses as swarmCellsPasses, generatedCellsSystems as swarmCellsSystems} from "../../demo/swarm/generated/systems.cells";
 import {generatedPixelsPasses as swarmPixelsPasses, generatedPixelsSystems as swarmPixelsSystems} from "../../demo/swarm/generated/systems.pixels";
+import {startProject as startMarbleProject} from "../../demo/marble/generated/game";
+import {generatedCellsSchemas as marbleCellsSchemas} from "../../demo/marble/generated/schemas.cells";
+import {generatedPixelsSchemas as marblePixelsSchemas} from "../../demo/marble/generated/schemas.pixels";
+import {generatedCellsPasses as marbleCellsPasses, generatedCellsSystems as marbleCellsSystems} from "../../demo/marble/generated/systems.cells";
+import {generatedPixelsPasses as marblePixelsPasses, generatedPixelsSystems as marblePixelsSystems} from "../../demo/marble/generated/systems.pixels";
 import {startProject as startWidgetsProject} from "../../demo/widgets/generated/game";
 import {generatedSystems as widgetsSharedSystems} from "../../demo/widgets/generated/systems";
 import {generatedCellsSchemas as widgetsCellsSchemas} from "../../demo/widgets/generated/schemas.cells";
@@ -69,6 +74,13 @@ export const SWARM_PROJECT: DemoProject = {
     sharedSystems: swarmSharedSystems,
     cells: {passes: swarmCellsPasses, systems: swarmCellsSystems, schemas: swarmCellsSchemas},
     pixels: {passes: swarmPixelsPasses, systems: swarmPixelsSystems, schemas: swarmPixelsSchemas},
+};
+
+export const MARBLE_PROJECT: DemoProject = {
+    directory: "demo/marble",
+    startProject: startMarbleProject,
+    cells: {passes: marbleCellsPasses, systems: marbleCellsSystems, schemas: marbleCellsSchemas},
+    pixels: {passes: marblePixelsPasses, systems: marblePixelsSystems, schemas: marblePixelsSchemas},
 };
 
 export const WIDGETS_PROJECT: DemoProject = {
