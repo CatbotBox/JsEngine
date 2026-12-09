@@ -1,9 +1,10 @@
 import {describe, expect, test} from "../testing/harness";
 import {createSystems, NetworkRoles, World} from "../core";
 import type {Entity} from "../core";
+import {resolveInputActions} from "../input/inputActionResolution";
 import {Key} from "../input/key";
 import {ExternallyMoved, MovedOutsidePhysics} from "../motion/externallyMoved";
-import {ownedGhostsIn, pilotInputMap} from "../testing/inputCommandRig";
+import {ownedGhostsIn, PILOT_ACTIONS, pilotInputMap} from "../testing/inputCommandRig";
 import {pressKey, releaseKey} from "../testing/keyPresses";
 import type {OwnedGhost} from "../testing/inputCommandRig";
 import type {MemoryNetworkConditions} from "../testing/memoryNetwork";
@@ -12,7 +13,7 @@ import {PredictionRig, SHIP_UNITS_PER_TICK, ShipMoveSystem} from "../testing/pre
 import type {DrawnOffset, PredictingClient, ShipPosition} from "../testing/predictionRig";
 import {RIG_TICK_MS} from "../testing/replicationRig";
 import {LocalPosition} from "../translation/localPosition";
-import {ActionInput} from "./actionInput";
+import {ActionInput, actionInputHeld} from "./actionInput";
 import {CATCH_UP_TICKS_ADVANCED, HOLD_TICKS_ADVANCED} from "./clientInputCommands";
 import {ClientGhosts} from "./clientGhosts";
 import {InterpolatedGhost} from "./interpolatedGhost";
@@ -51,6 +52,7 @@ const INTERPOLATION_CATCH_UP_TICKS = 60;
 const NO_STEPS = 0;
 const ONE_STEP = 1;
 const ONE_TICK = 1;
+const TAP_ARRIVAL_TICKS = 60;
 
 function ownShipOf(client: PredictingClient): OwnedGhost {
     return ownedGhostsIn(client.session.world).find(ghost => ghost.ownerId === client.session.client.connectionId)!;
@@ -144,6 +146,28 @@ describe("owner prediction over a 150 ms round trip with jitter", () => {
         expect(normalStepsIn(client, world.time.tickCount).length).toBe(ONE_STEP);
         expect(positionOf(world, ship.entity)[0]).toBe(beforeX + SHIP_UNITS_PER_TICK);
         expect(positionOf(rig.serverWorld, serverShip.entity)[0]).toBe(serverBeforeX);
+    });
+
+    test("a key tapped within one frame reaches the server's ActionInput for exactly one tick and moves both ships one step", () => {
+        const rig = new PredictionRig(LATENT_CONDITIONS);
+        const client = rig.addClient();
+        rig.run(SETTLE_TICKS);
+        const world = client.session.world, ship = ownShipOf(client);
+        const serverShip = ownedGhostsIn(rig.serverWorld)[0];
+        const serverInput = rig.serverWorld.entityManager.getComponent<ActionInput>(serverShip.entity, ActionInput)!;
+        const right = resolveInputActions(rig.serverWorld, PILOT_ACTIONS).right;
+        const [beforeX] = positionOf(world, ship.entity), [serverBeforeX] = positionOf(rig.serverWorld, serverShip.entity);
+        pressKey(world, Key.D);
+        releaseKey(world, Key.D);
+        let serverTicksHeld = 0;
+        for (let tick = 0; tick < TAP_ARRIVAL_TICKS; tick++) {
+            rig.tick();
+            if (actionInputHeld(serverInput, right)) serverTicksHeld++;
+        }
+        expect(serverTicksHeld).toBe(ONE_TICK);
+        expect(positionOf(world, ship.entity)[0]).toBe(beforeX + SHIP_UNITS_PER_TICK);
+        expect(positionOf(rig.serverWorld, serverShip.entity)[0]).toBe(serverBeforeX + SHIP_UNITS_PER_TICK);
+        expect(statsOf(client).mispredictionCount).toBe(NO_MISPREDICTIONS);
     });
 
     test("deterministic movement never mispredicts over a long run, re-simulates only once to place the new ship, and every predicted tick equals the server's", () => {
