@@ -12,7 +12,7 @@ import {TankEventsSystem} from "../fx/tankEventsSystem";
 import {CrateLook, TankLook} from "./lookComponents";
 import {TankImages} from "./tankImages";
 import {silhouetteOf} from "./pixelCanvas";
-import {playerTintOf} from "./playerTints";
+import {tankTintOf} from "./playerTints";
 
 const SHOWN = 1;
 const HIDDEN = 0;
@@ -77,7 +77,7 @@ export class LookSystem extends System {
         if (!isAlive(tank)) return shown(sprite, images.wreck(direction), WHITE_RGB, SHOWN);
         const feel = this._config.feel, protectionLeftMs = (tank.protectedUntilTick - shownTick) * this.world.loopTiming.tickDeltaMs;
         const opacity = isProtectedAt(tank, shownTick) && Math.floor(protectionLeftMs / feel.blinkPeriodMs) % BLINK_PHASES === DIM_PHASE ? feel.blinkOpacity : SHOWN;
-        return shown(sprite, images.facing(direction, playerTintOf(this._config, tank.playerNumber)), WHITE_RGB, opacity);
+        return shown(sprite, images.facing(direction, tankTintOf(this._config, tank.playerNumber, tank.botStyle)), WHITE_RGB, opacity);
     }
 
     private showCrate(hitPoints: number, look: Readonly<CrateLook>, sprite: Sprite): typeof Unchanged | undefined {

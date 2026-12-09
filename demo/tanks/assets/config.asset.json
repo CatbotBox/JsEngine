@@ -32,21 +32,36 @@
       "xUnits": "number",
       "yUnits": "number"
     },
+    "BotStyle": {
+      "name": "string",
+      "tint": "rgb",
+      "engageRangeUnits": "number",
+      "retreatRangeUnits": "number",
+      "flankDirections": "number",
+      "aimHoldMs": "number",
+      "fireIntervalMs": "number",
+      "fireIntervalJitterMs": "number",
+      "driveValue": "number"
+    },
+    "BotSpawnPoint": {
+      "xUnits": "number",
+      "yUnits": "number",
+      "heading": "number",
+      "style": "integer"
+    },
     "BotConfig": {
       "randomSeed": "integer",
       "wakeMs": "number",
       "reactionMs": "number",
-      "aimHoldMs": "number",
-      "fireIntervalMs": "number",
-      "fireIntervalJitterMs": "number",
       "aimToleranceDirections": "number",
       "driveFacingDirections": "number",
-      "engageRangeUnits": "number",
       "wanderOffsetDirections": "number",
       "wanderMs": "number",
       "stuckDistanceUnits": "number",
-      "driveValue": "number",
-      "turnValue": "number"
+      "turnValue": "number",
+      "styles": [
+        "BotStyle"
+      ]
     },
     "TankSound": {
       "clip": "asset<audioClip>?",
@@ -174,7 +189,7 @@
       "TankSpawnPoint"
     ],
     "botPoints": [
-      "TankSpawnPoint"
+      "BotSpawnPoint"
     ],
     "cratePoints": [
       "CratePoint"
@@ -257,17 +272,20 @@
       {
         "xUnits": -14,
         "yUnits": 17,
-        "heading": 0
+        "heading": 0,
+        "style": 0
       },
       {
         "xUnits": 14,
         "yUnits": 14,
-        "heading": 0
+        "heading": 0,
+        "style": 1
       },
       {
         "xUnits": 32,
         "yUnits": -6,
-        "heading": 8
+        "heading": 8,
+        "style": 2
       }
     ],
     "cratePoints": [
@@ -307,17 +325,47 @@
       "randomSeed": 11,
       "wakeMs": 1500,
       "reactionMs": 300,
-      "aimHoldMs": 700,
-      "fireIntervalMs": 2400,
-      "fireIntervalJitterMs": 1200,
       "aimToleranceDirections": 0.5,
       "driveFacingDirections": 2,
-      "engageRangeUnits": 22,
       "wanderOffsetDirections": 4,
       "wanderMs": 1500,
       "stuckDistanceUnits": 0.5,
-      "driveValue": 0.7,
-      "turnValue": 0.8
+      "turnValue": 0.8,
+      "styles": [
+        {
+          "name": "rusher",
+          "tint": "#ff70b0",
+          "engageRangeUnits": 10,
+          "retreatRangeUnits": 0,
+          "flankDirections": 0,
+          "aimHoldMs": 400,
+          "fireIntervalMs": 1600,
+          "fireIntervalJitterMs": 800,
+          "driveValue": 0.85
+        },
+        {
+          "name": "flanker",
+          "tint": "#a888ff",
+          "engageRangeUnits": 20,
+          "retreatRangeUnits": 0,
+          "flankDirections": 3,
+          "aimHoldMs": 700,
+          "fireIntervalMs": 2400,
+          "fireIntervalJitterMs": 1200,
+          "driveValue": 0.75
+        },
+        {
+          "name": "sniper",
+          "tint": "#d0c090",
+          "engageRangeUnits": 34,
+          "retreatRangeUnits": 22,
+          "flankDirections": 0,
+          "aimHoldMs": 1000,
+          "fireIntervalMs": 2800,
+          "fireIntervalJitterMs": 1000,
+          "driveValue": 0.6
+        }
+      ]
     },
     "sounds": {
       "randomSeed": 5,

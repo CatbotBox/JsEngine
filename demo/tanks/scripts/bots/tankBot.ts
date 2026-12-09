@@ -1,6 +1,6 @@
 import {Component} from "@jsengine/engine/core";
 import type {Int} from "@jsengine/engine/scene";
-import {TANKS_CATEGORY} from "../components";
+import {FIRST_BOT_STYLE, TANKS_CATEGORY} from "../components";
 
 export const NOT_ALIGNED = -1;
 export const LEFT_SIDE = -1;
@@ -28,4 +28,5 @@ export class TankBot extends Component {
     public wanderUntilTick: Int = 0;
     public alignedSinceTick: Int = NOT_ALIGNED;
     public nextShotTick: Int = 0;
+    public style: Int = FIRST_BOT_STYLE;
 }

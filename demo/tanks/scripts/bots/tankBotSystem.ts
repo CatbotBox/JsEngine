@@ -5,7 +5,7 @@ import {LocalPosition} from "@jsengine/engine/translation";
 import {projectInputActionsOf} from "../../generated/inputActions";
 import type {ProjectInputActions} from "../../generated/inputActions";
 import {TanksConfig} from "../../generated/config";
-import type {BotConfig} from "../../generated/config";
+import type {BotConfig, BotStyle} from "../../generated/config";
 import {ArenaBlocks, ArenaBlocksSystem} from "../arenaBlocks";
 import {isAlive, isProtectedAt, NO_PLAYER, Tank} from "../components";
 import {directionIndexOf, headingToward, signedHeadingOffset, wrappedHeading} from "../directions";
@@ -19,6 +19,7 @@ const HALF = 0.5;
 const COIN_FLIP = 0.5;
 const NO_DISTANCE = Number.POSITIVE_INFINITY;
 const NO_TARGET_INDEX = -1;
+const NO_FLANK = 0;
 const PLAYER_ROWS = {read: {tank: Tank, position: LocalPosition}};
 const BOT_ROWS = {read: {tank: Tank, position: LocalPosition}, write: {bot: TankBot, input: ActionInput}};
 const WITH_ENTITIES = {includeEntity: true} as const;
@@ -38,13 +39,11 @@ export class TankBotSystem extends System {
     private _actions!: ProjectInputActions;
     private _blocks!: ArenaBlocks;
     private _tuning!: BotConfig;
+    private _style!: BotStyle;
     private _tick = 0;
     private _shellRadiusUnits = 0;
     private _turnDeadZoneDirections = 0;
     private _reactionTicks = 0;
-    private _aimHoldTicks = 0;
-    private _fireIntervalTicks = 0;
-    private _fireJitterTicks = 0;
     private _wanderTicks = 0;
 
     override networkRoles(): NetworkRoles {
@@ -76,9 +75,6 @@ export class TankBotSystem extends System {
         this._shellRadiusUnits = config.shell.radiusUnits;
         this._turnDeadZoneDirections = config.tank.turnDirectionsPerSecond * tuning.turnValue * tickSecondsOf(this.world) * HALF;
         this._reactionTicks = ticksOf(this.world, tuning.reactionMs);
-        this._aimHoldTicks = ticksOf(this.world, tuning.aimHoldMs);
-        this._fireIntervalTicks = ticksOf(this.world, tuning.fireIntervalMs);
-        this._fireJitterTicks = ticksOf(this.world, tuning.fireIntervalJitterMs);
         this._wanderTicks = ticksOf(this.world, tuning.wanderMs);
         this.gatherVulnerablePlayers();
         this._bots.stream(BOT_ROWS, WITH_ENTITIES).consume(({entity, tank, position, bot, input}) => {
@@ -111,14 +107,17 @@ export class TankBotSystem extends System {
             bot.alignedSinceTick = NOT_ALIGNED;
             return;
         }
-        const tuning = this._tuning, dx = bot.aimX - x, dy = bot.aimY - y, bearing = headingToward(dx, dy);
+        const tuning = this._tuning, style = this._style = tuning.styles[bot.style];
+        const dx = bot.aimX - x, dy = bot.aimY - y, bearing = headingToward(dx, dy), distance = Math.hypot(dx, dy);
         const wandering = bot.sight === BotSight.Blocked || this._tick < bot.wanderUntilTick;
-        const wanted = wandering ? wrappedHeading(bearing + bot.wanderSide * tuning.wanderOffsetDirections) : bearing;
+        const closingIn = wandering || distance > style.engageRangeUnits;
+        const retreating = !wandering && distance < style.retreatRangeUnits;
+        const flank = closingIn ? style.flankDirections : NO_FLANK;
+        const wanted = wrappedHeading(bearing + bot.wanderSide * (wandering ? tuning.wanderOffsetDirections : flank));
         const offset = signedHeadingOffset(tank.heading, wanted);
         if (Math.abs(offset) > this._turnDeadZoneDirections) intent.turn = Math.sign(offset) * tuning.turnValue;
-        const closingIn = wandering || Math.hypot(dx, dy) > tuning.engageRangeUnits;
-        if (closingIn && Math.abs(offset) <= tuning.driveFacingDirections) {
-            intent.drive = tuning.driveValue;
+        if ((closingIn || retreating) && Math.abs(offset) <= tuning.driveFacingDirections) {
+            intent.drive = retreating ? -style.driveValue : style.driveValue;
             bot.droveSinceLook = true;
         }
         if (wandering) bot.alignedSinceTick = NOT_ALIGNED;
@@ -168,15 +167,16 @@ export class TankBotSystem extends System {
             return false;
         }
         if (bot.alignedSinceTick === NOT_ALIGNED) bot.alignedSinceTick = tick;
-        if (tick - bot.alignedSinceTick < this._aimHoldTicks || tick < bot.nextShotTick || tick < tank.nextFireTick) return false;
-        bot.nextShotTick = tick + this._fireIntervalTicks + Math.floor(botNoiseOf(this._tuning.randomSeed, entity, tick) * this._fireJitterTicks);
+        const style = this._style, world = this.world;
+        if (tick - bot.alignedSinceTick < ticksOf(world, style.aimHoldMs) || tick < bot.nextShotTick || tick < tank.nextFireTick) return false;
+        bot.nextShotTick = tick + ticksOf(world, style.fireIntervalMs) + Math.floor(botNoiseOf(this._tuning.randomSeed, entity, tick) * ticksOf(world, style.fireIntervalJitterMs));
         return true;
     }
 
     private press(input: ActionInput): boolean {
         const actions = this._actions, intent = this._intent;
-        let changed = writeActionInputValue(input, actions.forward, intent.drive);
-        changed = writeActionInputValue(input, actions.back, RELEASED) || changed;
+        let changed = writeActionInputValue(input, actions.forward, Math.max(RELEASED, intent.drive));
+        changed = writeActionInputValue(input, actions.back, Math.max(RELEASED, -intent.drive)) || changed;
         changed = writeActionInputValue(input, actions.turnRight, Math.max(RELEASED, intent.turn)) || changed;
         changed = writeActionInputValue(input, actions.turnLeft, Math.max(RELEASED, -intent.turn)) || changed;
         changed = writeActionInputValue(input, actions.fire, intent.fire) || changed;

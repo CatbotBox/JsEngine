@@ -1,7 +1,7 @@
 import {App, createSystems, EntityQuery, NetworkRoles} from "../../../src/engine/core";
 import type {DebugWorld, Entity, World} from "../../../src/engine/core";
 import {Input, Key, NO_MODIFIERS} from "../../../src/engine/input";
-import {ACTION_NOT_HELD, ActionInput, GhostOwner, InterpolatedGhost, NETWORK_SYSTEMS, NetworkClient, NetworkClientState, networkLinkSettingsOf, NetworkServer, NetworkStats, NO_GHOST_OWNER, PredictedGhost, PredictionTick, writeActionInputValue} from "../../../src/engine/network";
+import {ACTION_NOT_HELD, ActionInput, actionInputValue, GhostOwner, InterpolatedGhost, NETWORK_SYSTEMS, NetworkClient, NetworkClientState, networkLinkSettingsOf, NetworkServer, NetworkStats, NO_GHOST_OWNER, PredictedGhost, PredictionTick, writeActionInputValue} from "../../../src/engine/network";
 import type {SchemaEntry} from "../../../src/engine/scene";
 import {LocalPosition} from "../../../src/engine/translation";
 import {consoleOverride} from "../../../src/engine/debugging";
@@ -24,7 +24,9 @@ import {TanksConfig} from "../../../demo/tanks/generated/config";
 import {projectInputActionsOf} from "../../../demo/tanks/generated/inputActions";
 import type {TankSpawnPoint} from "../../../demo/tanks/generated/config";
 import {BOT_OWNER, BOT_TEAM, Crate, isAlive, NO_PLAYER, Shell, Tank, TankRound} from "../../../demo/tanks/scripts/components";
-import {TankBot} from "../../../demo/tanks/scripts/bots/tankBot";
+import {BotSight, TankBot} from "../../../demo/tanks/scripts/bots/tankBot";
+import {headingToward, signedHeadingOffset} from "../../../demo/tanks/scripts/directions";
+import {playerTintOf, tankTintOf} from "../../../demo/tanks/scripts/look/playerTints";
 import {TankSoundLog} from "../../support/tanks/tankSoundLog";
 import {TanksEffect} from "../../../demo/tanks/scripts/look/lookComponents";
 
@@ -93,6 +95,19 @@ const HEAD_ON_BOT_X = 0;
 const HEAD_ON_TICKS = 2 * TICKS_PER_SECOND;
 const DRIVE_AWAY_TICKS = TICKS_PER_SECOND / 2;
 const FULL_THROTTLE = 1;
+const RUSHER = 0;
+const FLANKER = 1;
+const SNIPER = 2;
+const NEVER_AIMS_MS = 3_600_000;
+const STYLE_SETTLE_TICKS = 12 * TICKS_PER_SECOND;
+const SETTLED_SAMPLE_TICKS = TICKS_PER_SECOND;
+const SNIPER_START_X = 10;
+const APPROACH_START_X = -20;
+const RETREAT_WATCH_TICKS = 2 * TICKS_PER_SECOND;
+const MIN_RETREAT_UNITS = 4;
+const FIRST_BOT_POINT = 0;
+const SECOND_BOT_POINT = 1;
+const HALF = 0.5;
 const NETWORK_WARNINGS = ["GhostReceiveSystem", "GhostSendSystem", "NetworkClientSystem", "NetworkClient:"];
 
 function log(message: string): void {
@@ -207,6 +222,60 @@ function respawnNextTick(world: World, entity: Entity): void {
 function tanksOverlap(world: World, first: Entity, second: Entity): boolean {
     const a = tankWithEntity(world, first), b = tankWithEntity(world, second);
     return a !== undefined && b !== undefined && Math.abs(a.x - b.x) < TANK_WIDTH_UNITS && Math.abs(a.y - b.y) < TANK_WIDTH_UNITS;
+}
+
+interface BotView {
+    readonly entity: Entity;
+    readonly style: number;
+    readonly x: number;
+    readonly y: number;
+    readonly heading: number;
+    readonly sight: BotSight;
+    readonly forward: number;
+    readonly back: number;
+}
+
+function botsIn(world: World): BotView[] {
+    const actions = projectInputActionsOf(world), bots: BotView[] = [];
+    const query = new EntityQuery(world, [TankBot, Tank, LocalPosition, ActionInput]);
+    query.stream({read: {bot: TankBot, tank: Tank, position: LocalPosition, input: ActionInput}}, {includeEntity: true}).forEach(({entity, bot, tank, position, input}) => bots.push({
+        entity,
+        style: tank.botStyle,
+        x: position.x,
+        y: position.y,
+        heading: tank.heading,
+        sight: bot.sight,
+        forward: actionInputValue(input, actions.forward),
+        back: actionInputValue(input, actions.back),
+    }));
+    query.dispose();
+    return bots;
+}
+
+function botOfStyle(world: World, style: number): BotView {
+    return botsIn(world).find(bot => bot.style === style)!;
+}
+
+function stopBotsExcept(world: World, keptStyle: number): void {
+    const stopped = botsIn(world).filter(bot => bot.style !== keptStyle).map(bot => bot.entity);
+    const query = new EntityQuery(world, [TankBot, ActionInput]);
+    query.stream({write: {input: ActionInput}}, {includeEntity: true}).forEach(({entity, input}) => {
+        if (!stopped.includes(entity)) return;
+        input.held.fill(ACTION_NOT_HELD);
+        input.values.fill(ACTION_NOT_HELD);
+    });
+    query.dispose();
+    for (const bot of stopped) world.entityManager.removeComponent(bot, TankBot);
+}
+
+function meanOf(values: readonly number[]): number {
+    return values.reduce((sum, value) => sum + value, NONE) / values.length;
+}
+
+function appended(samples: Map<number, number[]>, key: number, value: number): void {
+    const values = samples.get(key);
+    if (values === undefined) samples.set(key, [value]);
+    else values.push(value);
 }
 
 function tankWithEntity(world: World, entity: Entity): TankView | undefined {
@@ -642,10 +711,64 @@ async function checkTankCollisions(): Promise<void> {
         `a tank respawned onto another drives away from it (x ${spawnPoint.xUnits} -> ${drivenAwayX})`);
 }
 
+async function checkBotStyles(): Promise<void> {
+    const player = await startPlayer("player against bot styles", undefined);
+    const session = new Session(undefined, undefined);
+    session.players.push(player);
+    const config = player.world.resources.get(TanksConfig), styles = config.bot.styles;
+    for (const style of styles) style.aimHoldMs = NEVER_AIMS_MS;
+    await session.runUntil(() => player.ownTank() !== undefined && botsIn(player.world).length === config.botPoints.length);
+    const own = player.ownTank()!.entity, spawnedBots = botsIn(player.world);
+    const tints = spawnedBots.map(bot => tankTintOf(config, NO_PLAYER, bot.style));
+    const stylesMatchPoints = spawnedBots.every(bot => bot.style === config.botPoints.find(point => point.xUnits === bot.x && point.yUnits === bot.y)?.style);
+    expect(stylesMatchPoints && new Set(tints).size === styles.length && !tints.includes(playerTintOf(config, FIRST_PLAYER)),
+        `each bot carries the style of its spawn point and the styles draw in distinct tints (${tints.map(tint => tint.toString(16)).join(", ")})`);
+
+    await session.runUntil(() => isVulnerableNow(player.world, own));
+    const target = tankWithEntity(player.world, own)!;
+    const settledDistances = new Map<number, number[]>(), approachOffsets = new Map<number, number[]>();
+    for (let tick = 0; tick < STYLE_SETTLE_TICKS; tick++) {
+        await session.run(ONE_TICK);
+        for (const bot of botsIn(player.world)) {
+            const dx = target.x - bot.x, dy = target.y - bot.y, distance = Math.hypot(dx, dy);
+            if (tick >= STYLE_SETTLE_TICKS - SETTLED_SAMPLE_TICKS) appended(settledDistances, bot.style, distance);
+            if (bot.sight === BotSight.Clear && bot.forward > ACTION_NOT_HELD && distance > styles[bot.style].engageRangeUnits)
+                appended(approachOffsets, bot.style, Math.abs(signedHeadingOffset(bot.heading, headingToward(dx, dy))));
+        }
+    }
+    const nearestSniper = Math.min(...settledDistances.get(SNIPER)!), farthestRusher = Math.max(...settledDistances.get(RUSHER)!);
+    expect(nearestSniper > farthestRusher,
+        `against a stationary player the sniper settles farther out than the rusher (sniper at least ${nearestSniper.toFixed(1)}, rusher at most ${farthestRusher.toFixed(1)} units)`);
+    const flankerOffset = meanOf(approachOffsets.get(FLANKER) ?? []), rusherOffset = meanOf(approachOffsets.get(RUSHER) ?? []);
+    expect(flankerOffset - rusherOffset > styles[FLANKER].flankDirections * HALF,
+        `the flanker closes in at an angle and the rusher head-on (mean heading off the bearing ${flankerOffset.toFixed(2)} vs ${rusherOffset.toFixed(2)} directions)`);
+
+    const rusher = botOfStyle(player.world, RUSHER).entity, flanker = botOfStyle(player.world, FLANKER).entity;
+    stopBotsExcept(player.world, SNIPER);
+    placeTankEntity(player.world, rusher, config.botPoints[FIRST_BOT_POINT].xUnits, config.botPoints[FIRST_BOT_POINT].yUnits, EAST);
+    placeTankEntity(player.world, flanker, config.botPoints[SECOND_BOT_POINT].xUnits, config.botPoints[SECOND_BOT_POINT].yUnits, EAST);
+    placeTank(player.world, FIRST_PLAYER, APPROACH_START_X, DUEL_ROW_Y, EAST);
+    placeTankEntity(player.world, botOfStyle(player.world, SNIPER).entity, SNIPER_START_X, DUEL_ROW_Y, WEST);
+    await session.run(SETTLE_TICKS);
+    const sniperStartX = botOfStyle(player.world, SNIPER).x;
+    let reversedFacingPlayer = false;
+    player.hold([Key.W]);
+    for (let tick = 0; tick < RETREAT_WATCH_TICKS; tick++) {
+        await session.run(ONE_TICK);
+        const sniper = botOfStyle(player.world, SNIPER);
+        reversedFacingPlayer ||= sniper.back > ACTION_NOT_HELD && Math.abs(signedHeadingOffset(sniper.heading, WEST)) <= config.bot.driveFacingDirections;
+    }
+    player.hold(NO_KEYS);
+    const sniperEndX = botOfStyle(player.world, SNIPER).x;
+    expect(reversedFacingPlayer && sniperEndX - sniperStartX > MIN_RETREAT_UNITS,
+        `the sniper reverses away while still facing the player driving up to it (x ${sniperStartX} -> ${sniperEndX})`);
+}
+
 async function main(): Promise<void> {
     await checkMatch();
     await checkOffline();
     await checkOfflineBots();
+    await checkBotStyles();
     await checkTankCollisions();
     expect(errors.length === 0, `no errors logged${errors.length > 0 ? ": " + errors.join(" | ") : ""}`);
     expect(warnings.length === 0, `no network warnings logged${warnings.length > 0 ? ": " + warnings.join(" | ") : ""}`);

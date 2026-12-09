@@ -3,6 +3,7 @@ import type {EntityCommandBuffer, SystemCtor} from "@jsengine/engine/core";
 import {GhostOwner, NetworkServer, NO_GHOST_OWNER, PredictedSimulationGroup} from "@jsengine/engine/network";
 import type {NetworkServerConnection} from "@jsengine/engine/network";
 import {TanksConfig} from "../generated/config";
+import type {BotSpawnPoint} from "../generated/config";
 import {BOT_OWNER, NO_PLAYER, Tank} from "./components";
 import {isServerHost, runsArena, ticksOf} from "./session";
 import {spawnTank} from "./arenaSpawns";
@@ -12,6 +13,10 @@ const NO_SPAWN_POINTS_REASON = "TanksConfig.spawnPoints is empty: list one spawn
 const FIRST_PLAYER = 1;
 const OWNED_ROWS = {read: {tank: Tank, owner: GhostOwner}};
 const WITH_ENTITIES = {includeEntity: true} as const;
+
+function missingBotStyleReason(style: number): string {
+    return `TanksConfig.botPoints names bot style ${style}, but TanksConfig.bot.styles has no such entry`;
+}
 
 export class PlayerTankSystem extends System {
     private _tanks = this.createEntityQuery([Tank, GhostOwner]);
@@ -68,13 +73,17 @@ export class PlayerTankSystem extends System {
     private spawnOfflinePlayer(): void {
         this.spawnPlayer(NO_GHOST_OWNER, FIRST_PLAYER);
         const wakeTick = this.world.time.tickCount + ticksOf(this.world, this._config.bot.wakeMs);
-        for (const point of this._config.botPoints) this._buffer.addComponent(spawnTank(this.world, this._buffer, BOT_OWNER, NO_PLAYER, point).root, this.sleepingBot(wakeTick));
+        for (const point of this._config.botPoints) this.spawnBot(point, wakeTick);
     }
 
-    private sleepingBot(wakeTick: number): TankBot {
+    private spawnBot(point: BotSpawnPoint, wakeTick: number): void {
+        if (this._config.bot.styles[point.style] === undefined) throw new Error(missingBotStyleReason(point.style));
+        const spawned = spawnTank(this.world, this._buffer, BOT_OWNER, NO_PLAYER, point);
+        spawned.rootComponent(Tank).botStyle = point.style;
         const bot = new TankBot();
         bot.nextLookTick = wakeTick;
-        return bot;
+        bot.style = point.style;
+        this._buffer.addComponent(spawned.root, bot);
     }
 
     private freePlayerNumber(): number {
