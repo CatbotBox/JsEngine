@@ -2,6 +2,7 @@ import {commandBufferOf} from "@jsengine/engine/core";
 import type {Entity, World} from "@jsengine/engine/core";
 import {LocalGameServer} from "@jsengine/engine/network";
 import {COLUMN_METRICS, formatHudText, UiInteractable, UiText, wrapTextLines} from "@jsengine/engine/ui";
+import type {HudValues} from "@jsengine/engine/ui";
 import type {CoopMenuConfig} from "../../../generated/config";
 import {TanksCoopAction, TanksCoopTextRole, TanksCoopView} from "./coopComponents";
 import {canHost, TanksCoopStage} from "./coopSession";
@@ -45,7 +46,7 @@ function busyTextOf(menu: CoopMenuConfig, session: TanksCoopSession): string {
 }
 
 export class CoopMenuTexts {
-    public constructor(private readonly world: World, private readonly parts: CoopMenuParts, private readonly menu: CoopMenuConfig) {
+    public constructor(private readonly world: World, private readonly parts: CoopMenuParts, private readonly menu: CoopMenuConfig, private readonly hints: HudValues) {
     }
 
     public showView(view: TanksCoopView): void {
@@ -65,18 +66,18 @@ export class CoopMenuTexts {
         this.showOptional(TanksCoopTextRole.Recent, recent);
         this.showOptional(TanksCoopTextRole.Problem, join.problem);
         this.show(TanksCoopTextRole.HostNote, hostNoteOf(this.world, this.menu));
-        this.show(TanksCoopTextRole.JoinHint, this.menu.joinHint);
+        this.show(TanksCoopTextRole.JoinHint, formatHudText(this.menu.joinHintFormat, this.hints));
     }
 
     public showBusy(session: TanksCoopSession): void {
         this.show(TanksCoopTextRole.Busy, busyTextOf(this.menu, session));
-        this.show(TanksCoopTextRole.BusyHint, this.menu.busyHint);
+        this.show(TanksCoopTextRole.BusyHint, formatHudText(this.menu.busyHintFormat, this.hints));
     }
 
     public showNotice(session: TanksCoopSession): void {
         this.show(TanksCoopTextRole.NoticeHeading, session.notice?.heading ?? NO_TEXT);
         this.show(TanksCoopTextRole.NoticeMessage, session.notice?.message ?? NO_TEXT);
-        this.show(TanksCoopTextRole.NoticeHint, this.menu.noticeHint);
+        this.show(TanksCoopTextRole.NoticeHint, formatHudText(this.menu.noticeHintFormat, this.hints));
     }
 
     private show(role: TanksCoopTextRole, text: string): void {

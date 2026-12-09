@@ -150,7 +150,8 @@
       "select": "HintText",
       "back": "HintText",
       "adjust": "HintText",
-      "anyButton": "HintText"
+      "anyButton": "HintText",
+      "coopOptions": "HintText"
     },
     "LookConfig": {
       "floorRgb": "rgb",
@@ -396,9 +397,9 @@
       "unknownAddress": "string",
       "noLanAddress": "string",
       "textColumns": "integer",
-      "joinHint": "string",
-      "busyHint": "string",
-      "noticeHint": "string",
+      "joinHintFormat": "string",
+      "busyHintFormat": "string",
+      "noticeHintFormat": "string",
       "notices": "CoopNoticeTexts"
     },
     "CoopConfig": {
@@ -516,9 +517,9 @@
         "unknownAddress": "the server",
         "noLanAddress": "port {port}, no network found",
         "textColumns": 50,
-        "joinHint": "ENTER join, TAB next, ESC back",
-        "busyHint": "ESC cancel",
-        "noticeHint": "ENTER ok",
+        "joinHintFormat": "{select} join, {coopOptions}, {back} back",
+        "busyHintFormat": "{back} cancel",
+        "noticeHintFormat": "{select} ok",
         "notices": {
           "joinFailedHeading": "COULD NOT JOIN",
           "hostFailedHeading": "COULD NOT HOST",
@@ -1560,6 +1561,10 @@
         "anyButton": {
           "keys": "any key",
           "pad": "any button"
+        },
+        "coopOptions": {
+          "keys": "Tab next",
+          "pad": "NORTH host co-op, WEST host versus, D-PAD edit, LB/RB recent"
         }
       },
       "connectingStatus": "connecting...",
