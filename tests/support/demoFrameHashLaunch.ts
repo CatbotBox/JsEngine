@@ -5,11 +5,12 @@ import {joinPath, normalizePath} from "../../src/engine/platform";
 import type {FileSource, FileStat} from "../../src/engine/platform";
 import {SWARM_CONFIG_FILE} from "../../demo/swarm/scripts/session";
 import {DEMO_3D_CONFIG_FILE} from "../../demo/3d/scripts/modelCatalog";
-import {DEMO_2D_PROJECT, DEMO_3D_PROJECT, startCellsDemo, startPixelsDemo, SWARM_PROJECT, WIDGETS_PROJECT} from "./demoProjects";
+import {DEMO_2D_PROJECT, DEMO_3D_PROJECT, startCellsDemo, startPixelsDemo, SWARM_PROJECT, TANKS_PROJECT, WIDGETS_PROJECT} from "./demoProjects";
 import type {DemoProject} from "./demoProjects";
 import {markSwarmTipsSeen} from "./swarm/progress";
+import {insertSaveData} from "./tanks/tanksSaves";
 
-export type HashedDemo = "swarm" | "2d" | "3d" | "widgets";
+export type HashedDemo = "swarm" | "tanks" | "2d" | "3d" | "widgets";
 export type HashedBackend = "cells" | "pixels";
 
 export type HashedOutput =
@@ -42,7 +43,7 @@ export type TextOverlay = (text: string) => string;
 
 const DEMO_3D_CONFIG_SITE_PATH = normalizePath(joinPath(DEMO_3D_PROJECT.directory, DEMO_3D_CONFIG_FILE));
 const SWARM_CONFIG_SITE_PATH = normalizePath(joinPath(SWARM_PROJECT.directory, SWARM_CONFIG_FILE));
-const HASHED_PROJECTS: Readonly<Record<HashedDemo, DemoProject>> = {swarm: SWARM_PROJECT, "2d": DEMO_2D_PROJECT, "3d": DEMO_3D_PROJECT, widgets: WIDGETS_PROJECT};
+const HASHED_PROJECTS: Readonly<Record<HashedDemo, DemoProject>> = {swarm: SWARM_PROJECT, tanks: TANKS_PROJECT, "2d": DEMO_2D_PROJECT, "3d": DEMO_3D_PROJECT, widgets: WIDGETS_PROJECT};
 
 function frameHashDemo3dConfigText(text: string): string {
     const document = JSON.parse(text) as Demo3dConfigDocumentJson;
@@ -101,6 +102,7 @@ export function demoFrameHashFiles(demo: HashedDemo, files: FileSource): FileSou
     switch (demo) {
         case "swarm":
             return seededSwarmFiles(files, SWARM_FRAME_HASH_SEED);
+        case "tanks":
         case "2d":
         case "widgets":
             return files;
@@ -112,6 +114,7 @@ export function demoFrameHashFiles(demo: HashedDemo, files: FileSource): FileSou
 export async function startDemoForFrameHashes(launch: DemoFrameHashLaunch): Promise<void> {
     const project = HASHED_PROJECTS[launch.demo];
     const output = launch.output;
+    if (launch.demo === "tanks") await insertSaveData(launch.world);
     if (output.backend === "cells") await startCellsDemo(launch.world, output.presenter, project);
     else await startPixelsDemo(launch.world, output.presenter, project);
     if (launch.demo === "swarm") markSwarmTipsSeen(launch.world);

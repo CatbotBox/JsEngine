@@ -11,6 +11,8 @@ import {Enemy} from "../../demo/swarm/scripts/enemies/enemyComponents";
 import {Ship} from "../../demo/swarm/scripts/player/shipComponents";
 import {SWARM_CONFIG_FILE} from "../../demo/swarm/scripts/session";
 import {SwarmConfig, SwarmState} from "../../demo/swarm/generated/config";
+import {TanksConfig, TanksState} from "../../demo/tanks/generated/config";
+import {NO_PLAYER, Tank, UNPROTECTED} from "../../demo/tanks/scripts/components";
 
 export const SHIFT: Modifiers = {...NO_MODIFIERS, shift: true};
 export const CTRL: Modifiers = {...NO_MODIFIERS, ctrl: true};
@@ -181,6 +183,81 @@ const SWARM_SCRIPT: readonly ScriptPhase[] = [
         },
     },
     {segment: "late", ticks: SINGLE_TICK, atStart: keys => keys.hold(NO_KEYS)},
+];
+
+const TANKS_ATTRACT_TICKS = 240;
+const TANKS_START_TICKS = 150;
+const TANKS_DRIVE_STRIDE_TICKS = 25;
+const TANKS_DRIVE_TICKS = 175;
+const TANKS_FIRE_STRIDE_TICKS = 15;
+const TANKS_FIRE_TICKS = 120;
+const TANKS_KILL_TICKS = 90;
+const TANKS_PAUSE_TICKS = 30;
+const TANKS_RESUME_TICKS = 10;
+const TANKS_STAGE_CLEAR_TICKS = 420;
+const TANKS_GAME_OVER_TICKS = 150;
+const TANKS_FIRST_SPAWN_POINT = 0;
+const TANKS_KILL_TARGET_X = -20;
+const TANKS_FACING_WEST = 8;
+
+const TANKS_DRIVE_PATTERN: readonly (readonly Key[])[] = [[Key.W], [Key.W, Key.D], [Key.W], [Key.S], [Key.A], [Key.W, Key.A], NO_KEYS];
+const TANKS_FIRE_PATTERN: readonly (readonly Key[])[] = [[Key.Space, Key.A], [Key.A], [Key.Space, Key.D], [Key.D]];
+
+const PLAYER_TANKS = "player";
+const BOT_TANKS = "bots";
+
+type TankOwners = typeof PLAYER_TANKS | typeof BOT_TANKS;
+
+function setTankKills(world: World, owners: TankOwners, kills: number): void {
+    const tanks = new EntityQuery(world, [Tank]);
+    tanks.stream({write: {tank: Tank}}).forEach(({tank}) => {
+        if ((tank.playerNumber !== NO_PLAYER) === (owners === PLAYER_TANKS)) tank.kills = kills;
+    });
+    tanks.dispose();
+}
+
+function lineUpBotInFrontOfPlayer(world: World): void {
+    const config = world.resources.get(TanksConfig), stage = config.stages[world.resources.get(TanksState).stage];
+    const spawn = config.arenas[stage.arena].spawnPoints[TANKS_FIRST_SPAWN_POINT];
+    let botPlaced = false;
+    const tanks = new EntityQuery(world, [Tank, LocalPosition]);
+    tanks.stream({write: {tank: Tank, position: LocalPosition}}).forEach(({tank, position}) => {
+        const isPlayer = tank.playerNumber !== NO_PLAYER;
+        if (!isPlayer && botPlaced) return;
+        botPlaced ||= !isPlayer;
+        position.x = isPlayer ? spawn.xUnits : TANKS_KILL_TARGET_X;
+        position.y = spawn.yUnits;
+        tank.heading = isPlayer ? spawn.heading : TANKS_FACING_WEST;
+        tank.protectedUntilTick = UNPROTECTED;
+    });
+    tanks.dispose();
+}
+
+function stageTargetKills(world: World, owners: TankOwners): number {
+    const stage = world.resources.get(TanksConfig).stages[world.resources.get(TanksState).stage];
+    return owners === PLAYER_TANKS ? stage.killsToWin : stage.botKillsToWin;
+}
+
+const TANKS_SCRIPT: readonly ScriptPhase[] = [
+    {segment: "attract", ticks: TANKS_ATTRACT_TICKS},
+    tapping("title", Key.Down, TOGGLE_TICKS),
+    tapping("title", Key.Up, TOGGLE_TICKS),
+    {...tapping("start", Key.Enter, TANKS_START_TICKS), yieldsToPendingWork: true},
+    {segment: "drive", ticks: TANKS_DRIVE_TICKS, eachTick: (tick, keys) => keys.hold(cycled(TANKS_DRIVE_PATTERN, tick, TANKS_DRIVE_STRIDE_TICKS))},
+    {segment: "fire", ticks: TANKS_FIRE_TICKS, eachTick: (tick, keys) => keys.hold(cycled(TANKS_FIRE_PATTERN, tick, TANKS_FIRE_STRIDE_TICKS))},
+    {segment: "kill", ticks: TANKS_KILL_TICKS, atStart: (_keys, world) => lineUpBotInFrontOfPlayer(world), eachTick: (_tick, keys) => keys.hold([Key.Space])},
+    {segment: "pause", ticks: SINGLE_TICK, atStart: keys => keys.hold(NO_KEYS)},
+    tapping("pause", Key.Escape, TANKS_PAUSE_TICKS),
+    tapping("pause", Key.Down),
+    tapping("pause", Key.Up),
+    tapping("pause", Key.Escape, TANKS_RESUME_TICKS),
+    {
+        segment: "stageClear",
+        ticks: TANKS_STAGE_CLEAR_TICKS,
+        atStart: (_keys, world) => setTankKills(world, PLAYER_TANKS, stageTargetKills(world, PLAYER_TANKS)),
+        yieldsToPendingWork: true,
+    },
+    {segment: "gameOver", ticks: TANKS_GAME_OVER_TICKS, atStart: (_keys, world) => setTankKills(world, BOT_TANKS, stageTargetKills(world, BOT_TANKS))},
 ];
 
 const DEMO_2D_START_TICKS = 4;
@@ -770,6 +847,7 @@ const WIDGETS_SCRIPT: readonly ScriptPhase[] = [
 
 export const DEMO_FRAME_HASH_SCRIPTS: Readonly<Record<HashedDemo, readonly ScriptPhase[]>> = {
     "swarm": SWARM_SCRIPT,
+    "tanks": TANKS_SCRIPT,
     "2d": DEMO_2D_SCRIPT,
     "3d": DEMO_3D_SCRIPT,
     "widgets": WIDGETS_SCRIPT,
