@@ -2,6 +2,7 @@ import {describe, expect, test} from "../testing/harness";
 import {MemoryFileSource, MemoryPlatform} from "../testing/memoryPlatform";
 import {ComponentType} from "../core/componentType";
 import {World} from "../core/world";
+import {shortestFloat32} from "../math/shortestFloat32";
 import {Vec} from "../math/types/vec";
 import {ComponentSchemaRegistry} from "../scene/componentSchemaRegistry";
 import {DATA_ASSET_FORMAT, DATA_ASSET_VERSION, parseDataAssetDocument} from "../scene/dataAssetDocument";
@@ -57,6 +58,7 @@ const SLEEP_FIELDS = {
 };
 const DEFAULT_SOLVER_FIELDS = {solverSubsteps: 5, contactHertz: 50, contactDampingRatio: 10, contactSlopUnits: 0.005, maxContactPushUnitsPerSecond: 3, restitutionThresholdUnitsPerSecond: 1};
 const DEFAULT_SLEEP_FIELDS = {sleepingEnabled: true, sleepBelowUnitsPerSecond: 0.05, sleepBelowRadiansPerSecond: 2 * Math.PI / 180, secondsToSleep: 0.5};
+const SAVED_DEFAULT_GRAVITY = Vec.toArray(new PhysicsSettings().gravityUnitsPerSecondSquared).map(shortestFloat32);
 
 function engineRegistry(): ComponentSchemaRegistry {
     const registry = new ComponentSchemaRegistry();
@@ -139,7 +141,7 @@ describe("physics schemas", () => {
             ignoreZ: true, gravityUnitsPerSecondSquared: SIDEWAYS_GRAVITY, ...DEFAULT_SOLVER_FIELDS, ...DEFAULT_SLEEP_FIELDS,
         });
         expect(parseDataAssetDocument(serializeDataAsset(registry, new PhysicsSettings())).fields).toEqual({
-            ignoreZ: false, gravityUnitsPerSecondSquared: Vec.toArray(new PhysicsSettings().gravityUnitsPerSecondSquared), ...DEFAULT_SOLVER_FIELDS, ...DEFAULT_SLEEP_FIELDS,
+            ignoreZ: false, gravityUnitsPerSecondSquared: SAVED_DEFAULT_GRAVITY, ...DEFAULT_SOLVER_FIELDS, ...DEFAULT_SLEEP_FIELDS,
         });
         expect(registry.resourceByName(PHYSICS_SETTINGS_TYPE)!.category).toBe(PHYSICS_CATEGORY);
     });
@@ -151,7 +153,7 @@ describe("physics schemas", () => {
             FEW_SOLVER_SUBSTEPS, SOFT_CONTACT_HERTZ, LIGHT_CONTACT_DAMPING_RATIO, LOOSE_CONTACT_SLOP_UNITS, GENTLE_PUSH_UNITS_PER_SECOND, HIGH_RESTITUTION_THRESHOLD_UNITS_PER_SECOND,
         ]);
         expect(parseDataAssetDocument(serializeDataAsset(registry, settings)).fields).toEqual({
-            ignoreZ: false, gravityUnitsPerSecondSquared: Vec.toArray(new PhysicsSettings().gravityUnitsPerSecondSquared), ...SOLVER_FIELDS, ...DEFAULT_SLEEP_FIELDS,
+            ignoreZ: false, gravityUnitsPerSecondSquared: SAVED_DEFAULT_GRAVITY, ...SOLVER_FIELDS, ...DEFAULT_SLEEP_FIELDS,
         });
         const integerFields = registry.resourceByName(PHYSICS_SETTINGS_TYPE)!.fields.flatMap(field => field.kind === "integer" ? [[field.key, field.options]] : []);
         expect(integerFields).toEqual([["solverSubsteps", {min: 1}]]);
@@ -163,7 +165,7 @@ describe("physics schemas", () => {
             SLEEPING_OFF, SLEEP_BELOW_UNITS_PER_SECOND, SLEEP_BELOW_RADIANS_PER_SECOND, SECONDS_TO_SLEEP,
         ]);
         expect(parseDataAssetDocument(serializeDataAsset(registry, settings)).fields).toEqual({
-            ignoreZ: false, gravityUnitsPerSecondSquared: Vec.toArray(new PhysicsSettings().gravityUnitsPerSecondSquared), ...DEFAULT_SOLVER_FIELDS, ...SLEEP_FIELDS,
+            ignoreZ: false, gravityUnitsPerSecondSquared: SAVED_DEFAULT_GRAVITY, ...DEFAULT_SOLVER_FIELDS, ...SLEEP_FIELDS,
         });
     });
 
