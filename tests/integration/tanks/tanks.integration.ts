@@ -246,6 +246,7 @@ interface BotView {
     readonly sight: BotSight;
     readonly forward: number;
     readonly back: number;
+    readonly wandering: boolean;
 }
 
 function botsIn(world: World): BotView[] {
@@ -260,6 +261,7 @@ function botsIn(world: World): BotView[] {
         sight: bot.sight,
         forward: actionInputValue(input, actions.forward),
         back: actionInputValue(input, actions.back),
+        wandering: world.time.tickCount < bot.wanderUntilTick,
     }));
     query.dispose();
     return bots;
@@ -656,7 +658,7 @@ async function checkMatch(): Promise<void> {
     second.client!.disconnect();
     const left = await session.runUntil(() => playerTanksIn(server.world).length === ONE_TANK && playerTanksIn(first.world).length === ONE_TANK);
     expect(left, "a player leaving removes its tank on the server and on the other player");
-    const secondOnTitle = await session.runUntil(() => second.world.resources.get(SceneLoader).active()?.path === TITLE_SCENE_FILE && tanksIn(second.world).length === NONE);
+    const secondOnTitle = await session.runUntil(() => second.world.resources.get(SceneLoader).active()?.path === TITLE_SCENE_FILE && playerTanksIn(second.world).length === NONE);
     expect(secondOnTitle && second.world.resources.get(TanksState).phase === TanksPhase.Title, "the player who left returns to the title screen");
 }
 
@@ -892,7 +894,7 @@ async function checkBotStyles(): Promise<void> {
         for (const bot of botsIn(player.world)) {
             const dx = target.x - bot.x, dy = target.y - bot.y, distance = Math.hypot(dx, dy);
             if (tick >= STYLE_SETTLE_TICKS - SETTLED_SAMPLE_TICKS) appended(settledDistances, bot.style, distance);
-            if (bot.sight === BotSight.Clear && bot.forward > ACTION_NOT_HELD && distance > styles[bot.style].engageRangeUnits)
+            if (bot.sight === BotSight.Clear && !bot.wandering && bot.forward > ACTION_NOT_HELD && distance > styles[bot.style].engageRangeUnits)
                 appended(approachOffsets, bot.style, Math.abs(signedHeadingOffset(bot.heading, headingToward(dx, dy))));
         }
     }

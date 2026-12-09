@@ -2,8 +2,9 @@ import {AudioOneShot, AudioWhenNotLoaded} from "@jsengine/engine/audio";
 import {Resource} from "@jsengine/engine/core";
 import type {World} from "@jsengine/engine/core";
 import {asFloat32Array, Mulberry32Random, Vec3} from "@jsengine/engine/math";
-import {TanksConfig} from "../../generated/config";
+import {TanksConfig, TanksPhase} from "../../generated/config";
 import type {TankSound, TankSoundsConfig} from "../../generated/config";
+import {soloPhaseOf} from "../flow/runPhases";
 
 export const EFFECTS_BUS = "sfx";
 
@@ -55,7 +56,7 @@ export class TankSoundPlayer extends Resource {
 
     private play(world: World, sound: TankSound, positionOrUndefinedForFlat: Vec3 | undefined): void {
         const clip = sound.clip;
-        if (clip === undefined || !this.claimForThisFrame(world, sound)) return;
+        if (clip === undefined || soloPhaseOf(world) === TanksPhase.Title || !this.claimForThisFrame(world, sound)) return;
         const sounds = world.resources.get(TanksConfig).sounds, options = this._options;
         options.volume = sound.volume;
         options.pitch = this.jitteredPitch(sounds, sound.pitchJitterFraction);

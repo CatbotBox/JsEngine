@@ -1,13 +1,13 @@
 import {BeforeTranslationSystemGroup, NetworkRoles, System, Unchanged} from "@jsengine/engine/core";
 import type {Entity, SystemCtor} from "@jsengine/engine/core";
-import {ActionInput, PredictedSimulationGroup, writeActionInputValue} from "@jsengine/engine/network";
+import {ActionInput, GhostOwner, PredictedSimulationGroup, writeActionInputValue} from "@jsengine/engine/network";
 import {LocalPosition} from "@jsengine/engine/translation";
 import {projectInputActionsOf} from "../../generated/inputActions";
 import type {ProjectInputActions} from "../../generated/inputActions";
 import {TanksConfig} from "../../generated/config";
 import type {BotConfig, BotScaling, BotStyle} from "../../generated/config";
 import {ArenaBlocks, ArenaBlocksSystem} from "../arenaBlocks";
-import {isAlive, isProtectedAt, NO_PLAYER, Tank} from "../components";
+import {isAlive, isProtectedAt, Tank} from "../components";
 import {directionIndexOf, headingToward, signedHeadingOffset, wrappedHeading} from "../directions";
 import {tickSecondsOf, ticksOf} from "../session";
 import {botScalingOf} from "../campaign";
@@ -21,8 +21,8 @@ const COIN_FLIP = 0.5;
 const NO_DISTANCE = Number.POSITIVE_INFINITY;
 const NO_TARGET_INDEX = -1;
 const NO_FLANK = 0;
-const PLAYER_ROWS = {read: {tank: Tank, position: LocalPosition}};
-const BOT_ROWS = {read: {tank: Tank, position: LocalPosition}, write: {bot: TankBot, input: ActionInput}};
+const TARGET_ROWS = {read: {tank: Tank, position: LocalPosition, owner: GhostOwner}};
+const BOT_ROWS = {read: {tank: Tank, position: LocalPosition, owner: GhostOwner}, write: {bot: TankBot, input: ActionInput}};
 const WITH_ENTITIES = {includeEntity: true} as const;
 
 interface BotIntent {
@@ -32,10 +32,11 @@ interface BotIntent {
 }
 
 export class TankBotSystem extends System {
-    private _bots = this.createEntityQuery([TankBot, Tank, LocalPosition, ActionInput]);
-    private _players = this.createEntityQuery([Tank, LocalPosition]);
-    private readonly _playerXs: number[] = [];
-    private readonly _playerYs: number[] = [];
+    private _bots = this.createEntityQuery([TankBot, Tank, LocalPosition, GhostOwner, ActionInput]);
+    private _targets = this.createEntityQuery([Tank, LocalPosition, GhostOwner]);
+    private readonly _targetXs: number[] = [];
+    private readonly _targetYs: number[] = [];
+    private readonly _targetOwners: number[] = [];
     private readonly _intent: BotIntent = {drive: RELEASED, turn: RELEASED, fire: RELEASED};
     private _actions!: ProjectInputActions;
     private _blocks!: ArenaBlocks;
@@ -78,24 +79,25 @@ export class TankBotSystem extends System {
         this._turnDeadZoneDirections = config.tank.turnDirectionsPerSecond * tuning.turnValue * tickSecondsOf(this.world) * HALF;
         this._reactionTicks = ticksOf(this.world, tuning.reactionMs * scaling.reactionMultiplier);
         this._wanderTicks = ticksOf(this.world, tuning.wanderMs);
-        this.gatherVulnerablePlayers();
-        this._bots.stream(BOT_ROWS, WITH_ENTITIES).consume(({entity, tank, position, bot, input}) => {
-            this.decide(entity, tank, position.x, position.y, bot);
+        this.gatherVulnerableTargets();
+        this._bots.stream(BOT_ROWS, WITH_ENTITIES).consume(({entity, tank, position, owner, bot, input}) => {
+            this.decide(entity, owner.connectionId, tank, position.x, position.y, bot);
             return this.press(input) ? undefined : Unchanged;
         });
     }
 
-    private gatherVulnerablePlayers(): void {
-        const xs = this._playerXs, ys = this._playerYs;
-        xs.length = ys.length = 0;
-        this._players.stream(PLAYER_ROWS).consume(({tank, position}) => {
-            if (tank.playerNumber === NO_PLAYER || !isAlive(tank) || isProtectedAt(tank, this._tick)) return;
+    private gatherVulnerableTargets(): void {
+        const xs = this._targetXs, ys = this._targetYs, owners = this._targetOwners;
+        xs.length = ys.length = owners.length = 0;
+        this._targets.stream(TARGET_ROWS).consume(({tank, position, owner}) => {
+            if (!isAlive(tank) || isProtectedAt(tank, this._tick)) return;
             xs.push(position.x);
             ys.push(position.y);
+            owners.push(owner.connectionId);
         });
     }
 
-    private decide(entity: Entity, tank: Readonly<Tank>, x: number, y: number, bot: TankBot): void {
+    private decide(entity: Entity, ownerId: number, tank: Readonly<Tank>, x: number, y: number, bot: TankBot): void {
         const intent = this._intent;
         intent.drive = intent.turn = intent.fire = RELEASED;
         if (!isAlive(tank)) {
@@ -104,7 +106,7 @@ export class TankBotSystem extends System {
             bot.alignedSinceTick = NOT_ALIGNED;
             return;
         }
-        if (this._tick >= bot.nextLookTick) this.look(entity, bot, x, y);
+        if (this._tick >= bot.nextLookTick) this.look(entity, ownerId, bot, x, y);
         if (bot.sight === BotSight.NoTarget) {
             bot.alignedSinceTick = NOT_ALIGNED;
             return;
@@ -126,20 +128,20 @@ export class TankBotSystem extends System {
         else if (this.isReadyToFire(entity, tank, bot, bearing)) intent.fire = PRESSED;
     }
 
-    private look(entity: Entity, bot: TankBot, x: number, y: number): void {
+    private look(entity: Entity, ownerId: number, bot: TankBot, x: number, y: number): void {
         const tuning = this._tuning, tick = this._tick;
         const stuck = bot.droveSinceLook && Math.hypot(x - bot.lookedFromX, y - bot.lookedFromY) < tuning.stuckDistanceUnits;
         bot.nextLookTick = tick + this._reactionTicks;
         bot.droveSinceLook = false;
         bot.lookedFromX = x;
         bot.lookedFromY = y;
-        const target = this.nearestPlayerTo(x, y);
+        const target = this.nearestTargetTo(x, y, ownerId);
         if (target === NO_TARGET_INDEX) {
             bot.sight = BotSight.NoTarget;
             return;
         }
-        bot.aimX = this._playerXs[target];
-        bot.aimY = this._playerYs[target];
+        bot.aimX = this._targetXs[target];
+        bot.aimY = this._targetYs[target];
         const sight = this._blocks.isSegmentClear(x, y, bot.aimX, bot.aimY, this._shellRadiusUnits) ? BotSight.Clear : BotSight.Blocked;
         if (stuck) {
             bot.wanderSide = -bot.wanderSide;
@@ -150,10 +152,11 @@ export class TankBotSystem extends System {
         bot.sight = sight;
     }
 
-    private nearestPlayerTo(x: number, y: number): number {
-        const xs = this._playerXs, ys = this._playerYs;
+    private nearestTargetTo(x: number, y: number, ownerId: number): number {
+        const xs = this._targetXs, ys = this._targetYs, owners = this._targetOwners;
         let nearest = NO_TARGET_INDEX, nearestDistance = NO_DISTANCE;
         for (let i = 0; i < xs.length; i++) {
+            if (owners[i] === ownerId) continue;
             const distance = Math.hypot(xs[i] - x, ys[i] - y);
             if (distance >= nearestDistance) continue;
             nearest = i;

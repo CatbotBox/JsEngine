@@ -3,21 +3,17 @@ import type {EntityCommandBuffer, SystemCtor} from "@jsengine/engine/core";
 import {GhostOwner, NetworkServer, NO_GHOST_OWNER, PredictedSimulationGroup} from "@jsengine/engine/network";
 import type {NetworkServerConnection} from "@jsengine/engine/network";
 import {TanksConfig} from "../generated/config";
-import type {ArenaConfig, BotSpawnPoint} from "../generated/config";
+import type {ArenaConfig} from "../generated/config";
 import {BOT_OWNER, NO_PLAYER, Tank} from "./components";
-import {isServerHost, ticksOf} from "./session";
+import {isServerHost} from "./session";
 import {runsArena} from "./flow/runPhases";
 import {spawnTank} from "./arenaSpawns";
 import {currentArenaOf, currentStageOf} from "./campaign";
-import {TankBot} from "./bots/tankBot";
+import {botWakeTickOf, spawnBotTank} from "./bots/botSpawns";
 
 const FIRST_PLAYER = 1;
 const OWNED_ROWS = {read: {tank: Tank, owner: GhostOwner}};
 const WITH_ENTITIES = {includeEntity: true} as const;
-
-function missingBotStyleReason(style: number): string {
-    return `a stage in TanksConfig.stages names bot style ${style}, but TanksConfig.bot.styles has no such entry`;
-}
 
 function noSpawnPointsReason(arena: ArenaConfig): string {
     return `the arena ${arena.name} in TanksConfig.arenas has no spawn points: list one per player`;
@@ -77,18 +73,8 @@ export class PlayerTankSystem extends System {
 
     private spawnOfflinePlayer(): void {
         this.spawnPlayer(NO_GHOST_OWNER, FIRST_PLAYER);
-        const wakeTick = this.world.time.tickCount + ticksOf(this.world, this._config.bot.wakeMs);
-        for (const point of currentStageOf(this.world).bots) this.spawnBot(point, wakeTick);
-    }
-
-    private spawnBot(point: BotSpawnPoint, wakeTick: number): void {
-        if (this._config.bot.styles[point.style] === undefined) throw new Error(missingBotStyleReason(point.style));
-        const spawned = spawnTank(this.world, this._buffer, BOT_OWNER, NO_PLAYER, point);
-        spawned.rootComponent(Tank).botStyle = point.style;
-        const bot = new TankBot();
-        bot.nextLookTick = wakeTick;
-        bot.style = point.style;
-        this._buffer.addComponent(spawned.root, bot);
+        const wakeTick = botWakeTickOf(this.world);
+        for (const point of currentStageOf(this.world).bots) spawnBotTank(this.world, this._buffer, point, BOT_OWNER, wakeTick);
     }
 
     private freePlayerNumber(): number {

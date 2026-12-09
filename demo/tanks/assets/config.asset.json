@@ -247,6 +247,11 @@
       ],
       "recordsPlaceholder": "string",
       "joinHint": "string"
+    },
+    "AttractConfig": {
+      "bots": [
+        "BotSpawnPoint"
+      ]
     }
   },
   "schema": {
@@ -267,6 +272,7 @@
     "scoring": "ScoringConfig",
     "flow": "FlowConfig",
     "menu": "MenuConfig",
+    "attract": "AttractConfig",
     "tank": "TankConfig",
     "shell": "ShellConfig",
     "crate": "CrateConfig",
@@ -777,6 +783,34 @@
       "resultsPrefab": {
         "path": "prefabs/resultsMenu.prefab.json"
       }
+    },
+    "attract": {
+      "bots": [
+        {
+          "xUnits": -32,
+          "yUnits": -14,
+          "heading": 0,
+          "style": 0
+        },
+        {
+          "xUnits": 32,
+          "yUnits": 14,
+          "heading": 8,
+          "style": 1
+        },
+        {
+          "xUnits": 32,
+          "yUnits": -14,
+          "heading": 8,
+          "style": 2
+        },
+        {
+          "xUnits": -32,
+          "yUnits": 14,
+          "heading": 0,
+          "style": 0
+        }
+      ]
     },
     "tank": {
       "moveSpeedUnitsPerSecond": 14,
