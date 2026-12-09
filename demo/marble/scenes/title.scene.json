@@ -1,0 +1,1395 @@
+{
+  "format": "jsengine-scene",
+  "version": 3,
+  "entities": [
+    {
+      "id": 1,
+      "name": "tiltPivot",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            0,
+            0,
+            0
+          ]
+        },
+        "LocalRotation": {
+          "xyzw": [
+            0,
+            0,
+            0,
+            1
+          ]
+        },
+        "AmbientLight": {
+          "color": "#ffffff",
+          "intensity": 0.25
+        },
+        "PrefabInstance": {
+          "sourcePath": "prefabs/boardRig.prefab.json",
+          "overrides": []
+        },
+        "LocalToWorld": {},
+        "TiltPivot": {}
+      }
+    },
+    {
+      "id": 2,
+      "name": "camera",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            0,
+            14,
+            -5
+          ]
+        },
+        "LocalRotation": {
+          "xyzw": [
+            0.5760484337806702,
+            0,
+            0,
+            0.8174155354499817
+          ]
+        },
+        "Parent": {
+          "entity": 1
+        },
+        "Camera": {
+          "nearPlaneDistance": 0.1,
+          "farPlaneDistance": 100
+        },
+        "FieldOfView": {
+          "radians": 0.9599310885968813
+        },
+        "LocalToWorld": {},
+        "RenderBounds": {}
+      }
+    },
+    {
+      "id": 3,
+      "name": "sun",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            0,
+            0,
+            0
+          ]
+        },
+        "LocalRotation": {
+          "xyzw": [
+            0.4645213484764099,
+            -0.21711739897727966,
+            0.11861178278923035,
+            0.850300669670105
+          ]
+        },
+        "Parent": {
+          "entity": 1
+        },
+        "DirectionalLight": {
+          "color": "#fff4e0",
+          "intensity": 0.9
+        },
+        "LocalToWorld": {}
+      }
+    },
+    {
+      "id": 4,
+      "name": "floor",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            0,
+            -0.25,
+            0
+          ]
+        },
+        "LocalScale": {
+          "xyz": [
+            6,
+            0.25,
+            6
+          ]
+        },
+        "RenderMesh": {
+          "mesh": {
+            "path": "models/cube.obj"
+          },
+          "color": "#3f5f80",
+          "faceCulling": "BackFaces"
+        },
+        "BoxCollider": {
+          "halfExtentX": 1,
+          "halfExtentY": 1,
+          "halfExtentZ": 1
+        },
+        "PrefabInstance": {
+          "sourcePath": "prefabs/floor.prefab.json",
+          "overrides": []
+        },
+        "LocalToWorld": {},
+        "RenderBounds": {}
+      }
+    },
+    {
+      "id": 5,
+      "name": "railNear",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            0,
+            0.4,
+            -5.8
+          ]
+        },
+        "LocalScale": {
+          "xyz": [
+            6,
+            0.4,
+            0.2
+          ]
+        },
+        "RenderMesh": {
+          "mesh": {
+            "path": "models/cube.obj"
+          },
+          "color": "#d9c9a3",
+          "faceCulling": "BackFaces"
+        },
+        "BoxCollider": {
+          "halfExtentX": 1,
+          "halfExtentY": 1,
+          "halfExtentZ": 1
+        },
+        "PrefabInstance": {
+          "sourcePath": "prefabs/wall.prefab.json",
+          "overrides": [
+            "/LocalScale.xyz"
+          ]
+        },
+        "LocalToWorld": {},
+        "RenderBounds": {},
+        "Wall": {}
+      }
+    },
+    {
+      "id": 6,
+      "name": "railFar",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            0,
+            0.4,
+            5.8
+          ]
+        },
+        "LocalScale": {
+          "xyz": [
+            6,
+            0.4,
+            0.2
+          ]
+        },
+        "RenderMesh": {
+          "mesh": {
+            "path": "models/cube.obj"
+          },
+          "color": "#d9c9a3",
+          "faceCulling": "BackFaces"
+        },
+        "BoxCollider": {
+          "halfExtentX": 1,
+          "halfExtentY": 1,
+          "halfExtentZ": 1
+        },
+        "PrefabInstance": {
+          "sourcePath": "prefabs/wall.prefab.json",
+          "overrides": [
+            "/LocalScale.xyz"
+          ]
+        },
+        "LocalToWorld": {},
+        "RenderBounds": {},
+        "Wall": {}
+      }
+    },
+    {
+      "id": 7,
+      "name": "railLeft",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            -5.8,
+            0.4,
+            0
+          ]
+        },
+        "LocalScale": {
+          "xyz": [
+            0.2,
+            0.4,
+            5.6
+          ]
+        },
+        "RenderMesh": {
+          "mesh": {
+            "path": "models/cube.obj"
+          },
+          "color": "#d9c9a3",
+          "faceCulling": "BackFaces"
+        },
+        "BoxCollider": {
+          "halfExtentX": 1,
+          "halfExtentY": 1,
+          "halfExtentZ": 1
+        },
+        "PrefabInstance": {
+          "sourcePath": "prefabs/wall.prefab.json",
+          "overrides": [
+            "/LocalScale.xyz"
+          ]
+        },
+        "LocalToWorld": {},
+        "RenderBounds": {},
+        "Wall": {}
+      }
+    },
+    {
+      "id": 8,
+      "name": "railRight",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            5.8,
+            0.4,
+            0
+          ]
+        },
+        "LocalScale": {
+          "xyz": [
+            0.2,
+            0.4,
+            5.6
+          ]
+        },
+        "RenderMesh": {
+          "mesh": {
+            "path": "models/cube.obj"
+          },
+          "color": "#d9c9a3",
+          "faceCulling": "BackFaces"
+        },
+        "BoxCollider": {
+          "halfExtentX": 1,
+          "halfExtentY": 1,
+          "halfExtentZ": 1
+        },
+        "PrefabInstance": {
+          "sourcePath": "prefabs/wall.prefab.json",
+          "overrides": [
+            "/LocalScale.xyz"
+          ]
+        },
+        "LocalToWorld": {},
+        "RenderBounds": {},
+        "Wall": {}
+      }
+    },
+    {
+      "id": 9,
+      "name": "wallLower",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            -1.4,
+            0.4,
+            -1.75
+          ]
+        },
+        "LocalScale": {
+          "xyz": [
+            4.2,
+            0.4,
+            0.2
+          ]
+        },
+        "RenderMesh": {
+          "mesh": {
+            "path": "models/cube.obj"
+          },
+          "color": "#d9c9a3",
+          "faceCulling": "BackFaces"
+        },
+        "BoxCollider": {
+          "halfExtentX": 1,
+          "halfExtentY": 1,
+          "halfExtentZ": 1
+        },
+        "PrefabInstance": {
+          "sourcePath": "prefabs/wall.prefab.json",
+          "overrides": [
+            "/LocalScale.xyz"
+          ]
+        },
+        "LocalToWorld": {},
+        "RenderBounds": {},
+        "Wall": {}
+      }
+    },
+    {
+      "id": 10,
+      "name": "wallUpper",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            1.4,
+            0.4,
+            2.45
+          ]
+        },
+        "LocalScale": {
+          "xyz": [
+            4.2,
+            0.4,
+            0.2
+          ]
+        },
+        "RenderMesh": {
+          "mesh": {
+            "path": "models/cube.obj"
+          },
+          "color": "#d9c9a3",
+          "faceCulling": "BackFaces"
+        },
+        "BoxCollider": {
+          "halfExtentX": 1,
+          "halfExtentY": 1,
+          "halfExtentZ": 1
+        },
+        "PrefabInstance": {
+          "sourcePath": "prefabs/wall.prefab.json",
+          "overrides": [
+            "/LocalScale.xyz"
+          ]
+        },
+        "LocalToWorld": {},
+        "RenderBounds": {},
+        "Wall": {}
+      }
+    },
+    {
+      "id": 11,
+      "name": "wallStub",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            -0.35,
+            0.4,
+            1.4
+          ]
+        },
+        "LocalScale": {
+          "xyz": [
+            0.2,
+            0.4,
+            0.7
+          ]
+        },
+        "RenderMesh": {
+          "mesh": {
+            "path": "models/cube.obj"
+          },
+          "color": "#d9c9a3",
+          "faceCulling": "BackFaces"
+        },
+        "BoxCollider": {
+          "halfExtentX": 1,
+          "halfExtentY": 1,
+          "halfExtentZ": 1
+        },
+        "PrefabInstance": {
+          "sourcePath": "prefabs/wall.prefab.json",
+          "overrides": [
+            "/LocalScale.xyz"
+          ]
+        },
+        "LocalToWorld": {},
+        "RenderBounds": {},
+        "Wall": {}
+      }
+    },
+    {
+      "id": 12,
+      "name": "startPad",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            -4.2,
+            0.6,
+            -4.2
+          ]
+        },
+        "PrefabInstance": {
+          "sourcePath": "prefabs/startPad.prefab.json",
+          "overrides": []
+        },
+        "LocalToWorld": {},
+        "StartPad": {}
+      }
+    },
+    {
+      "id": 13,
+      "name": "startMarker",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 12
+        },
+        "LocalPosition": {
+          "xyz": [
+            0,
+            -0.59,
+            0
+          ]
+        },
+        "LocalScale": {
+          "xyz": [
+            0.8,
+            0.01,
+            0.8
+          ]
+        },
+        "RenderMesh": {
+          "mesh": {
+            "path": "models/cube.obj"
+          },
+          "color": "#2a6e6c",
+          "faceCulling": "BackFaces"
+        },
+        "LocalToWorld": {},
+        "RenderBounds": {},
+        "CheckpointMarker": {}
+      }
+    },
+    {
+      "id": 14,
+      "name": "goal",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            4.4,
+            0.6,
+            4.2
+          ]
+        },
+        "BoxCollider": {
+          "halfExtentX": 1,
+          "halfExtentY": 0.6,
+          "halfExtentZ": 0.8
+        },
+        "Trigger": {},
+        "Goal": {},
+        "PrefabInstance": {
+          "sourcePath": "prefabs/goal.prefab.json",
+          "overrides": []
+        },
+        "LocalToWorld": {}
+      }
+    },
+    {
+      "id": 15,
+      "name": "goalMarker",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 14
+        },
+        "LocalPosition": {
+          "xyz": [
+            0,
+            -0.59,
+            0
+          ]
+        },
+        "LocalScale": {
+          "xyz": [
+            1,
+            0.01,
+            0.8
+          ]
+        },
+        "RenderMesh": {
+          "mesh": {
+            "path": "models/cube.obj"
+          },
+          "color": "#4cc76b",
+          "faceCulling": "BackFaces"
+        },
+        "LocalToWorld": {},
+        "RenderBounds": {}
+      }
+    },
+    {
+      "id": 16,
+      "name": "titlePanel",
+      "enabled": true,
+      "components": {
+        "UiOffset": {
+          "x": 0,
+          "y": 0,
+          "anchorX": 0.5,
+          "anchorY": 0.5
+        },
+        "UiLayout": {
+          "direction": "column",
+          "paddingLeft": 3,
+          "paddingTop": 1,
+          "paddingRight": 3,
+          "paddingBottom": 1,
+          "gap": 1,
+          "align": "center"
+        },
+        "UiBox": {
+          "background": {
+            "palette": 0
+          },
+          "border": "double",
+          "borderColor": {
+            "palette": 11
+          }
+        },
+        "UiFocusScope": {},
+        "LevelSelect": {
+          "shownProgressRevision": -1,
+          "focusPlaced": false
+        }
+      }
+    },
+    {
+      "id": 17,
+      "name": "titleName",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 16
+        },
+        "UiText": {
+          "text": "M A R B L E   M A Z E",
+          "foreground": {
+            "palette": 14
+          },
+          "alignX": "center"
+        }
+      }
+    },
+    {
+      "id": 18,
+      "name": "titleTagline",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 16
+        },
+        "UiText": {
+          "text": "Tilt the board. Roll the marble home.",
+          "foreground": {
+            "palette": 7
+          },
+          "alignX": "center"
+        }
+      }
+    },
+    {
+      "id": 19,
+      "name": "levelTable",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 16
+        },
+        "UiLayout": {
+          "direction": "column",
+          "gap": 0,
+          "align": "start"
+        }
+      }
+    },
+    {
+      "id": 20,
+      "name": "levelHeader",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 19
+        },
+        "UiLayout": {
+          "direction": "row",
+          "gap": 2
+        }
+      }
+    },
+    {
+      "id": 21,
+      "name": "headerLevel",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 20
+        },
+        "UiText": {
+          "text": "LEVEL",
+          "foreground": {
+            "palette": 8
+          },
+          "alignX": "start"
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 16
+        },
+        "UiLayout": {
+          "paddingLeft": 1
+        }
+      }
+    },
+    {
+      "id": 22,
+      "name": "headerTime",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 20
+        },
+        "UiText": {
+          "text": "BEST",
+          "foreground": {
+            "palette": 8
+          },
+          "alignX": "end"
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 8
+        }
+      }
+    },
+    {
+      "id": 23,
+      "name": "headerFalls",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 20
+        },
+        "UiText": {
+          "text": "FALLS",
+          "foreground": {
+            "palette": 8
+          },
+          "alignX": "end"
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 5
+        }
+      }
+    },
+    {
+      "id": 24,
+      "name": "headerMedal",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 20
+        },
+        "UiText": {
+          "text": "MEDAL",
+          "foreground": {
+            "palette": 8
+          },
+          "alignX": "start"
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 8
+        }
+      }
+    },
+    {
+      "id": 25,
+      "name": "level1Row",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 19
+        },
+        "UiLayout": {
+          "direction": "row",
+          "gap": 2,
+          "align": "center"
+        }
+      }
+    },
+    {
+      "id": 26,
+      "name": "level1Button",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 25
+        },
+        "UiText": {
+          "text": "1  First Roll",
+          "alignX": "start"
+        },
+        "UiButton": {
+          "border": "none"
+        },
+        "MarbleMenuButton": {
+          "action": "StartLevel",
+          "levelIndex": 0
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 16
+        }
+      }
+    },
+    {
+      "id": 27,
+      "name": "level1Time",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 25
+        },
+        "UiText": {
+          "text": "",
+          "foreground": {
+            "palette": 15
+          },
+          "alignX": "end"
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 8
+        },
+        "LevelCell": {
+          "levelIndex": 0,
+          "column": "BestTime"
+        }
+      }
+    },
+    {
+      "id": 28,
+      "name": "level1Falls",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 25
+        },
+        "UiText": {
+          "text": "",
+          "foreground": {
+            "palette": 15
+          },
+          "alignX": "end"
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 5
+        },
+        "LevelCell": {
+          "levelIndex": 0,
+          "column": "FewestFalls"
+        }
+      }
+    },
+    {
+      "id": 29,
+      "name": "level1Medal",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 25
+        },
+        "UiText": {
+          "text": "",
+          "foreground": {
+            "palette": 15
+          },
+          "alignX": "start"
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 8
+        },
+        "LevelCell": {
+          "levelIndex": 0,
+          "column": "BestMedal"
+        }
+      }
+    },
+    {
+      "id": 30,
+      "name": "level2Row",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 19
+        },
+        "UiLayout": {
+          "direction": "row",
+          "gap": 2,
+          "align": "center"
+        }
+      }
+    },
+    {
+      "id": 31,
+      "name": "level2Button",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 30
+        },
+        "UiText": {
+          "text": "2  Lanes",
+          "alignX": "start"
+        },
+        "UiButton": {
+          "border": "none"
+        },
+        "MarbleMenuButton": {
+          "action": "StartLevel",
+          "levelIndex": 1
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 16
+        }
+      }
+    },
+    {
+      "id": 32,
+      "name": "level2Time",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 30
+        },
+        "UiText": {
+          "text": "",
+          "foreground": {
+            "palette": 15
+          },
+          "alignX": "end"
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 8
+        },
+        "LevelCell": {
+          "levelIndex": 1,
+          "column": "BestTime"
+        }
+      }
+    },
+    {
+      "id": 33,
+      "name": "level2Falls",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 30
+        },
+        "UiText": {
+          "text": "",
+          "foreground": {
+            "palette": 15
+          },
+          "alignX": "end"
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 5
+        },
+        "LevelCell": {
+          "levelIndex": 1,
+          "column": "FewestFalls"
+        }
+      }
+    },
+    {
+      "id": 34,
+      "name": "level2Medal",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 30
+        },
+        "UiText": {
+          "text": "",
+          "foreground": {
+            "palette": 15
+          },
+          "alignX": "start"
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 8
+        },
+        "LevelCell": {
+          "levelIndex": 1,
+          "column": "BestMedal"
+        }
+      }
+    },
+    {
+      "id": 35,
+      "name": "level3Row",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 19
+        },
+        "UiLayout": {
+          "direction": "row",
+          "gap": 2,
+          "align": "center"
+        }
+      }
+    },
+    {
+      "id": 36,
+      "name": "level3Button",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 35
+        },
+        "UiText": {
+          "text": "3  Labyrinth",
+          "alignX": "start"
+        },
+        "UiButton": {
+          "border": "none"
+        },
+        "MarbleMenuButton": {
+          "action": "StartLevel",
+          "levelIndex": 2
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 16
+        }
+      }
+    },
+    {
+      "id": 37,
+      "name": "level3Time",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 35
+        },
+        "UiText": {
+          "text": "",
+          "foreground": {
+            "palette": 15
+          },
+          "alignX": "end"
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 8
+        },
+        "LevelCell": {
+          "levelIndex": 2,
+          "column": "BestTime"
+        }
+      }
+    },
+    {
+      "id": 38,
+      "name": "level3Falls",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 35
+        },
+        "UiText": {
+          "text": "",
+          "foreground": {
+            "palette": 15
+          },
+          "alignX": "end"
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 5
+        },
+        "LevelCell": {
+          "levelIndex": 2,
+          "column": "FewestFalls"
+        }
+      }
+    },
+    {
+      "id": 39,
+      "name": "level3Medal",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 35
+        },
+        "UiText": {
+          "text": "",
+          "foreground": {
+            "palette": 15
+          },
+          "alignX": "start"
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 8
+        },
+        "LevelCell": {
+          "levelIndex": 2,
+          "column": "BestMedal"
+        }
+      }
+    },
+    {
+      "id": 40,
+      "name": "level4Row",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 19
+        },
+        "UiLayout": {
+          "direction": "row",
+          "gap": 2,
+          "align": "center"
+        }
+      }
+    },
+    {
+      "id": 41,
+      "name": "level4Button",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 40
+        },
+        "UiText": {
+          "text": "4  Ferries",
+          "alignX": "start"
+        },
+        "UiButton": {
+          "border": "none"
+        },
+        "MarbleMenuButton": {
+          "action": "StartLevel",
+          "levelIndex": 3
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 16
+        }
+      }
+    },
+    {
+      "id": 42,
+      "name": "level4Time",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 40
+        },
+        "UiText": {
+          "text": "",
+          "foreground": {
+            "palette": 15
+          },
+          "alignX": "end"
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 8
+        },
+        "LevelCell": {
+          "levelIndex": 3,
+          "column": "BestTime"
+        }
+      }
+    },
+    {
+      "id": 43,
+      "name": "level4Falls",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 40
+        },
+        "UiText": {
+          "text": "",
+          "foreground": {
+            "palette": 15
+          },
+          "alignX": "end"
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 5
+        },
+        "LevelCell": {
+          "levelIndex": 3,
+          "column": "FewestFalls"
+        }
+      }
+    },
+    {
+      "id": 44,
+      "name": "level4Medal",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 40
+        },
+        "UiText": {
+          "text": "",
+          "foreground": {
+            "palette": 15
+          },
+          "alignX": "start"
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 8
+        },
+        "LevelCell": {
+          "levelIndex": 3,
+          "column": "BestMedal"
+        }
+      }
+    },
+    {
+      "id": 45,
+      "name": "level5Row",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 19
+        },
+        "UiLayout": {
+          "direction": "row",
+          "gap": 2,
+          "align": "center"
+        }
+      }
+    },
+    {
+      "id": 46,
+      "name": "level5Button",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 45
+        },
+        "UiText": {
+          "text": "5  Summit",
+          "alignX": "start"
+        },
+        "UiButton": {
+          "border": "none"
+        },
+        "MarbleMenuButton": {
+          "action": "StartLevel",
+          "levelIndex": 4
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 16
+        }
+      }
+    },
+    {
+      "id": 47,
+      "name": "level5Time",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 45
+        },
+        "UiText": {
+          "text": "",
+          "foreground": {
+            "palette": 15
+          },
+          "alignX": "end"
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 8
+        },
+        "LevelCell": {
+          "levelIndex": 4,
+          "column": "BestTime"
+        }
+      }
+    },
+    {
+      "id": 48,
+      "name": "level5Falls",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 45
+        },
+        "UiText": {
+          "text": "",
+          "foreground": {
+            "palette": 15
+          },
+          "alignX": "end"
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 5
+        },
+        "LevelCell": {
+          "levelIndex": 4,
+          "column": "FewestFalls"
+        }
+      }
+    },
+    {
+      "id": 49,
+      "name": "level5Medal",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 45
+        },
+        "UiText": {
+          "text": "",
+          "foreground": {
+            "palette": 15
+          },
+          "alignX": "start"
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 8
+        },
+        "LevelCell": {
+          "levelIndex": 4,
+          "column": "BestMedal"
+        }
+      }
+    },
+    {
+      "id": 50,
+      "name": "levelDetail",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 16
+        },
+        "UiText": {
+          "text": "",
+          "foreground": {
+            "palette": 7
+          },
+          "alignX": "center"
+        },
+        "LevelDetailText": {}
+      }
+    },
+    {
+      "id": 51,
+      "name": "titleHint",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 16
+        },
+        "UiText": {
+          "text": "Arrows / W S: choose   Enter / A: play   Esc: quit",
+          "foreground": {
+            "palette": 8
+          },
+          "alignX": "center"
+        }
+      }
+    }
+  ],
+  "resources": {
+    "CellRenderSettings": {
+      "backgroundGlyph": " ",
+      "backgroundGlyphColor": {
+        "palette": 0
+      },
+      "backgroundColor": {
+        "palette": 0
+      }
+    },
+    "MeshCellPassSettings": {
+      "maxDepthFade": "Infinity",
+      "colorQuantMask": 16579836,
+      "supersampleX": 2,
+      "supersampleY": 4,
+      "backgroundColor": "#101820",
+      "threadTriangleThreshold": 2048,
+      "threadAreaThreshold": 50000,
+      "halfBlockCells": true,
+      "lodTrianglesPerCell": 32
+    },
+    "PixelRenderSettings": {
+      "backgroundColor": "#101820",
+      "pixelsPerScreenUnitX": 8
+    },
+    "MeshPixelPassSettings": {
+      "maxDepthFade": "Infinity",
+      "supersampleX": 2,
+      "supersampleY": 2,
+      "threadTriangleThreshold": 2048,
+      "threadAreaThreshold": 50000,
+      "lodTrianglesPerPixel": 0.25
+    },
+    "GpuMeshPassSettings": {
+      "textureFiltering": "nearest",
+      "sampleCount": "multisample4",
+      "orthographicDepthRange": 1000,
+      "evictUnusedAfterFrames": 600,
+      "lodTrianglesPerPixel": 0.25
+    },
+    "GpuShadowSettings": {
+      "mapSize": 2048,
+      "maxDistance": 30,
+      "fadeFraction": 0.1,
+      "depthBiasTexels": 0.5,
+      "normalBiasTexels": 1.5,
+      "slopeBias": 1,
+      "filterRadiusTexels": 1,
+      "strength": 1
+    }
+  }
+}

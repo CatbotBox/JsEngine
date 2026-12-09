@@ -1,6 +1,6 @@
 import {Component} from "@jsengine/engine/core";
 
-const MARBLE_CATEGORY = "Marble";
+export const MARBLE_CATEGORY = "Marble";
 
 export class Marble extends Component {
     public static readonly category = MARBLE_CATEGORY;

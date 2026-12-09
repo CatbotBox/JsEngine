@@ -1,0 +1,158 @@
+import {BeforeTranslationSystemGroup, commandBufferOf, System} from "@jsengine/engine/core";
+import type {Entity, SystemCtor} from "@jsengine/engine/core";
+import {Input} from "@jsengine/engine/input";
+import {requirePrefab} from "@jsengine/engine/scene";
+import {formatHudText, UiText} from "@jsengine/engine/ui";
+import {MarbleConfig, MarbleMedal, MarblePhase, MarbleRecord, MarbleState} from "../generated/config";
+import {projectInputActionsOf} from "../generated/inputActions";
+import type {ProjectInputActions} from "../generated/inputActions";
+import {isLastLevel, LEVEL_NUMBER_OFFSET, levelIndexAfter, secondsText} from "./levels";
+import {MarbleMenuAction, MarbleMenuButton, ResultLine, ResultText} from "./menuComponents";
+import {chosenMenuButton, MenuButtonFinder, MenuStep, moveMenuFocus, SpawnedMenu} from "./menus";
+import {MarblePauseSystem} from "./pauseMenu";
+import {bestTimesTotalMs, marbleProgressOf, medalAbove, medalTimeMs} from "./progress";
+import {loadMarbleLevel, loadMarbleTitle, MARBLE_CONFIG_FILE} from "./sceneFlow";
+
+const RESULTS_PREFAB_FIELD = "MarbleConfig.resultsPrefab";
+const NO_TEXT = "";
+const UNNAMED_LEVEL = "";
+const HIDDEN = false;
+const SHOWN = true;
+const LINE_ROWS = {read: {line: ResultText}, write: {label: UiText}};
+const WITH_DISABLED = {includeDisabled: true} as const;
+
+function recordTextOf(config: MarbleConfig, record: MarbleRecord): string {
+    if (record === MarbleRecord.FirstClear) return config.results.firstClearText;
+    return record === MarbleRecord.NewBest ? config.results.newBestText : NO_TEXT;
+}
+
+function medalTextOf(config: MarbleConfig, medal: MarbleMedal): string {
+    return medal === MarbleMedal.None ? config.results.noMedalText : formatHudText(config.results.medalText, {medal: config.medalNames[medal]});
+}
+
+function nextMedalTextOf(config: MarbleConfig, state: MarbleState): string {
+    const above = medalAbove(state.medal), level = config.levels[state.levelIndex];
+    if (above === undefined || level === undefined) return NO_TEXT;
+    return formatHudText(config.results.nextMedalText, {medal: config.medalNames[above], time: secondsText(medalTimeMs(level.medalTimes, above))});
+}
+
+export class MarbleResultsSystem extends System {
+    private readonly _buttons = this.createEntityQuery([MarbleMenuButton]);
+    private readonly _lines = this.createEntityQuery([ResultText, UiText]);
+    private readonly _finder = new MenuButtonFinder(this._buttons);
+    private readonly _menu = new SpawnedMenu();
+    private readonly _focusOrder: Entity[] = [];
+    private readonly _lineTexts = new Map<ResultLine, string>();
+    private _revealPending = false;
+    private _focusPending = false;
+    private _actions!: ProjectInputActions;
+
+    protected override systemGroup() {
+        return BeforeTranslationSystemGroup;
+    }
+
+    override updateAfter(): readonly SystemCtor<System>[] {
+        return [MarblePauseSystem];
+    }
+
+    protected onCreate(): void {
+        this.requireResourceForUpdate(MarbleConfig);
+        this.requireResourceForUpdate(MarbleState);
+        this._actions = projectInputActionsOf(this.world);
+    }
+
+    onUpdate(): void {
+        const state = this.world.resources.get(MarbleState), config = this.world.resources.get(MarbleConfig);
+        if (state.phase !== MarblePhase.Won) {
+            if (this._menu.isOpen) this.close();
+            return;
+        }
+        if (!this._menu.isOpen) {
+            this.open(config);
+            return;
+        }
+        if (!this._menu.settle(this.world)) return;
+        if (this._revealPending) {
+            this.reveal(state, config);
+            return;
+        }
+        this.runMenu(state, config, this.world.resources.get(Input));
+    }
+
+    private open(config: MarbleConfig): void {
+        this._menu.open(this.world, requirePrefab(config.resultsPrefab, RESULTS_PREFAB_FIELD, MARBLE_CONFIG_FILE));
+        this.hideEntities();
+        this._revealPending = true;
+        this._focusPending = true;
+    }
+
+    private close(): void {
+        this._menu.close(this.world);
+        this._revealPending = false;
+        this._focusPending = false;
+    }
+
+    private hideEntities(): void {
+        const buffer = commandBufferOf(this.world);
+        for (const entity of this._menu.entities) buffer.setEnabledState(entity, HIDDEN);
+    }
+
+    private reveal(state: MarbleState, config: MarbleConfig): void {
+        this.fillLines(state, config);
+        const entityManager = this.world.entityManager, buffer = commandBufferOf(this.world), last = isLastLevel(config, state.levelIndex);
+        for (const entity of this._menu.entities) {
+            const emptyLine = entityManager.hasComponent(entity, ResultText) && entityManager.getComponent<UiText>(entity, UiText)?.text === NO_TEXT;
+            const nextLevelAfterLast = last && entityManager.getComponent<MarbleMenuButton>(entity, MarbleMenuButton)?.action === MarbleMenuAction.NextLevel;
+            if (!emptyLine && !nextLevelAfterLast) buffer.setEnabledState(entity, SHOWN);
+        }
+        this._revealPending = false;
+    }
+
+    private fillLines(state: MarbleState, config: MarbleConfig): void {
+        const last = isLastLevel(config, state.levelIndex), texts = this._lineTexts, progress = marbleProgressOf(this.world).data;
+        const name = config.levels[state.levelIndex]?.name ?? UNNAMED_LEVEL;
+        texts.set(ResultLine.Level, formatHudText(config.levelText, {number: state.levelIndex + LEVEL_NUMBER_OFFSET, name}));
+        texts.set(ResultLine.Run, formatHudText(config.results.runText, {time: secondsText(state.elapsedMs), falls: state.falls}));
+        texts.set(ResultLine.Medal, medalTextOf(config, state.medal));
+        texts.set(ResultLine.NextMedal, nextMedalTextOf(config, state));
+        texts.set(ResultLine.Record, recordTextOf(config, state.record));
+        texts.set(ResultLine.Cleared, last ? config.results.allClearedText : NO_TEXT);
+        texts.set(ResultLine.BestTotal, last ? formatHudText(config.results.bestTotalText, {time: secondsText(bestTimesTotalMs(config, progress))}) : NO_TEXT);
+        const medalColor = config.medalColors[state.medal];
+        this._lines.stream(LINE_ROWS, WITH_DISABLED).consume(({line, label}) => {
+            label.text = texts.get(line.line) ?? NO_TEXT;
+            if (line.line === ResultLine.Medal) label.foreground = medalColor;
+        });
+    }
+
+    private runMenu(state: MarbleState, config: MarbleConfig, input: Input): void {
+        const actions = this._actions;
+        const focusAction = isLastLevel(config, state.levelIndex) ? MarbleMenuAction.LevelSelect : MarbleMenuAction.NextLevel;
+        if (this._focusPending && this._finder.focus(this.world, focusAction)) this._focusPending = false;
+        if (input.actionPressed(actions.restart)) {
+            this.activate(MarbleMenuAction.RestartLevel, state);
+            return;
+        }
+        const chosen = chosenMenuButton(this.world, input, actions.menuConfirm);
+        if (chosen !== undefined) this.activate(chosen.action, state);
+        else if (input.actionPressed(actions.navigateDown)) moveMenuFocus(this.world, this._menu.root, MenuStep.Next, this._focusOrder);
+        else if (input.actionPressed(actions.navigateUp)) moveMenuFocus(this.world, this._menu.root, MenuStep.Previous, this._focusOrder);
+    }
+
+    private activate(action: MarbleMenuAction, state: MarbleState): void {
+        switch (action) {
+            case MarbleMenuAction.NextLevel:
+                this.close();
+                loadMarbleLevel(this.world, levelIndexAfter(state.levelIndex));
+                return;
+            case MarbleMenuAction.RestartLevel:
+                this.close();
+                loadMarbleLevel(this.world, state.levelIndex);
+                return;
+            case MarbleMenuAction.LevelSelect:
+                this.close();
+                loadMarbleTitle(this.world);
+                return;
+        }
+    }
+}

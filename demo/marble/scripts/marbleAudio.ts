@@ -4,7 +4,7 @@ import type {AudioClip, AudioVoice} from "@jsengine/engine/audio";
 import {Velocity} from "@jsengine/engine/motion";
 import {AfterPhysicsSystemGroup, ContactEvents, Trigger} from "@jsengine/engine/physics";
 import {Marble, Wall} from "./components";
-import {MarbleConfig} from "../generated/config";
+import {MarbleConfig, MarbleState} from "../generated/config";
 import type {BumpSound, RollSound} from "../generated/config";
 
 const SILENT = 0;
@@ -32,14 +32,14 @@ export class MarbleAudioSystem extends System {
 
     protected onCreate(): void {
         this.requireResourceForUpdate(MarbleConfig);
-        this.requireAnyForUpdate(this.marbles);
+        this.requireResourceForUpdate(MarbleState);
     }
 
     onUpdate(): void {
         const config = this.world.resources.get(MarbleConfig);
         this.forgetVoiceAfterPlayStop();
         const rolling = this.supports.update(), bumped = this.walls.update().entered.count > 0;
-        const grounded = rolling.entered.count + rolling.stayed.count > 0;
+        const grounded = rolling.entered.count + rolling.stayed.count > 0 && !this.world.resources.get(MarbleState).paused;
         let speed = SILENT, impact = SILENT;
         this.marbles.stream({read: {velocity: Velocity}, write: {marble: Marble}}).consume(row => {
             const v = row.velocity, now = Math.hypot(v.xUnitsPerSecond, v.yUnitsPerSecond, v.zUnitsPerSecond);
@@ -59,6 +59,7 @@ export class MarbleAudioSystem extends System {
     private roll(roll: RollSound, speed: number, clip: AudioClip | undefined): void {
         if (clip === undefined) return;
         if (this.rollVoice === NO_AUDIO_VOICE) {
+            if (!this.marbles.hasEntity()) return;
             this.rollVoice = AudioSource.playClip(this.world, clip, LOOPING);
             this.rollVolume = SILENT;
             this.rollPitch = FULL;

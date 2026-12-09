@@ -1274,7 +1274,7 @@
           "anchorY": 1
         },
         "UiText": {
-          "text": "Tilt: WASD / arrows / stick   Restart: R / Y",
+          "text": "Tilt: WASD / arrows / stick   Restart: R / Y   Pause: Esc / Start",
           "foreground": {
             "palette": 7
           },

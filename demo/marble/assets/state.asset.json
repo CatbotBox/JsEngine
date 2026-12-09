@@ -3,7 +3,9 @@
   "version": 1,
   "type": "MarbleState",
   "types": {
-    "MarblePhase": "enum<Loading=loading|Starting=starting|Playing=playing|Won=won>"
+    "MarblePhase": "enum<Title=title|Loading=loading|Starting=starting|Playing=playing|Won=won>",
+    "MarbleMedal": "enum<None=none|Bronze=bronze|Silver=silver|Gold=gold>",
+    "MarbleRecord": "enum<None=none|FirstClear=firstClear|NewBest=newBest>"
   },
   "schema": {
     "phase": "MarblePhase",
@@ -14,7 +16,12 @@
     "falls": "integer",
     "elapsedMs": "number",
     "bannerRemainingMs": "number",
-    "bannerText": "string"
+    "bannerText": "string",
+    "paused": "boolean",
+    "sceneLoadsPending": "integer",
+    "medal": "MarbleMedal",
+    "record": "MarbleRecord",
+    "titleSwayMs": "number"
   },
   "fields": {
     "phase": "Starting",
@@ -29,6 +36,11 @@
     "falls": 0,
     "elapsedMs": 0,
     "bannerRemainingMs": 0,
-    "bannerText": ""
+    "bannerText": "",
+    "paused": false,
+    "sceneLoadsPending": 0,
+    "medal": "None",
+    "record": "None",
+    "titleSwayMs": 0
   }
 }

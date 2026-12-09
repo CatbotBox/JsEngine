@@ -20,6 +20,7 @@ export class MarbleAudioLog {
     public readonly plays: Play[] = [];
     public voiceGainChanges = NOTHING;
     public voiceRateChanges = NOTHING;
+    public lastVoiceGain = NOTHING;
     private readonly player = new MemoryHostCommandPlayer();
     private readonly reader = new HostCommandReader();
     private readonly clipFiles = new Map<number, string>();
@@ -37,8 +38,10 @@ export class MarbleAudioLog {
                 const command = readAudioCommand(this.reader);
                 if (command.kind === "loadClip") this.clipFiles.set(command.clip, this.fileOf(new Uint8Array(command.bytes)));
                 else if (command.kind === "play") this.plays.push({file: this.clipFiles.get(command.clip) ?? UNKNOWN_FILE, voice: command.voice, gain: command.gain, loop: command.loop});
-                else if (command.kind === "setVoiceGain") this.voiceGainChanges++;
-                else if (command.kind === "setVoiceRate") this.voiceRateChanges++;
+                else if (command.kind === "setVoiceGain") {
+                    this.voiceGainChanges++;
+                    this.lastVoiceGain = command.gain;
+                } else if (command.kind === "setVoiceRate") this.voiceRateChanges++;
             }
         }
         this.player.clear();
