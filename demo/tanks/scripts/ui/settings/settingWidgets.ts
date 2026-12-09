@@ -11,6 +11,8 @@ import {rememberSetting, TANKS_CONFIG_NAME} from "./savedSettings";
 
 const NO_CHANGES: readonly UiChangeEvent[] = [];
 const STEP_UP = 1;
+const VALUE_ROWS = {read: {value: TanksSettingValue}};
+const WITH_ENTITIES = {includeEntity: true} as const;
 
 export function settingOf(entityManager: EntityManager, entity: Entity): TanksSetting | undefined {
     for (let node: Entity | undefined = entity; node !== undefined; node = entityManager.getComponent<Parent>(node, Parent)?.entity) {
@@ -67,7 +69,7 @@ export class SettingWidgets {
     }
 
     public refresh(): void {
-        this._values.stream({read: {value: TanksSettingValue}}, {includeEntity: true}).consume(({entity}) => {
+        this._values.stream(VALUE_ROWS, WITH_ENTITIES).consume(({entity}) => {
             const setting = requireSettingOf(this._world.entityManager, entity);
             const value = this.read(setting);
             if (this._shown.get(entity) === value) return;
