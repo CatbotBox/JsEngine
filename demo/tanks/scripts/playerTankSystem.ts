@@ -4,7 +4,7 @@ import {GhostOwner, NetworkServer, NO_GHOST_OWNER, PredictedSimulationGroup} fro
 import type {NetworkServerConnection} from "@jsengine/engine/network";
 import {TanksConfig} from "../generated/config";
 import type {ArenaConfig} from "../generated/config";
-import {BOT_OWNER, NO_PLAYER, Tank} from "./components";
+import {BOT_OWNER, BOT_TEAM, NO_PLAYER, PLAYERS_TEAM, Tank} from "./components";
 import {isServerHost} from "./session";
 import {runsArena} from "./flow/runPhases";
 import {spawnTank} from "./arenaSpawns";
@@ -67,14 +67,15 @@ export class PlayerTankSystem extends System {
     private spawnJoinedPlayers(): void {
         for (const connection of this._connections) {
             if (this._owners.includes(connection.id) || this._owners.length >= this._config.maxPlayers) continue;
-            this.spawnPlayer(connection.id, this.freePlayerNumber());
+            const playerNumber = this.freePlayerNumber();
+            this.spawnPlayer(connection.id, playerNumber, playerNumber);
         }
     }
 
     private spawnOfflinePlayer(): void {
-        this.spawnPlayer(NO_GHOST_OWNER, FIRST_PLAYER);
+        this.spawnPlayer(NO_GHOST_OWNER, FIRST_PLAYER, PLAYERS_TEAM);
         const wakeTick = botWakeTickOf(this.world);
-        for (const point of currentStageOf(this.world).bots) spawnBotTank(this.world, this._buffer, point, BOT_OWNER, wakeTick);
+        for (const point of currentStageOf(this.world).bots) spawnBotTank(this.world, this._buffer, point, BOT_OWNER, BOT_TEAM, wakeTick);
     }
 
     private freePlayerNumber(): number {
@@ -83,10 +84,10 @@ export class PlayerTankSystem extends System {
         return player;
     }
 
-    private spawnPlayer(ownerId: number, playerNumber: number): void {
+    private spawnPlayer(ownerId: number, playerNumber: number, team: number): void {
         const arena = currentArenaOf(this.world), points = arena.spawnPoints;
         if (points.length === 0) throw new Error(noSpawnPointsReason(arena));
-        spawnTank(this.world, this._buffer, ownerId, playerNumber, points[(playerNumber - FIRST_PLAYER) % points.length]);
+        spawnTank(this.world, this._buffer, {ownerId, playerNumber, team}, points[(playerNumber - FIRST_PLAYER) % points.length], this._config.tank.spawnProtectionMs);
         this.claim(ownerId, playerNumber);
     }
 }

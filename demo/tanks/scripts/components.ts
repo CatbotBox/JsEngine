@@ -13,6 +13,7 @@ export const EXPIRED = 0;
 export const NO_RESET = 0;
 export const BOT_OWNER = -1;
 export const BOT_TEAM = -1;
+export const PLAYERS_TEAM = 0;
 export const FIRST_BOT_STYLE = 0;
 
 const WALL_GREY: Rgb = 0x6a6a80;
@@ -29,6 +30,7 @@ export class Tank extends Component {
         .integer("respawnTick").replicated()
         .integer("protectedUntilTick").replicated()
         .integer("botStyle").replicated()
+        .integer("team").replicated()
         .category(TANKS_CATEGORY)
         .build();
 
@@ -42,6 +44,7 @@ export class Tank extends Component {
     public respawnTick: Int = ALIVE;
     public protectedUntilTick: Int = UNPROTECTED;
     public botStyle: Int = FIRST_BOT_STYLE;
+    public team: Int = PLAYERS_TEAM;
 }
 
 export function isAlive(tank: Readonly<Tank>): boolean {
@@ -58,6 +61,7 @@ export class Shell extends Component {
         .number("stepYUnits").replicated({quantizeStep: NETWORK_POSITION_STEP_UNITS})
         .integer("wallHits").replicated()
         .integer("expiryTick").replicated()
+        .integer("team").replicated()
         .category(TANKS_CATEGORY)
         .build();
 
@@ -65,6 +69,7 @@ export class Shell extends Component {
     public stepYUnits = 0;
     public wallHits: Int = 0;
     public expiryTick: Int = EXPIRED;
+    public team: Int = PLAYERS_TEAM;
 }
 
 export function isExpired(shell: Readonly<Shell>): boolean {

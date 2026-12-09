@@ -38,6 +38,9 @@ export class TitleAttractSystem extends System {
         if (soloPhaseOf(this.world) !== TanksPhase.Title || activeScenePathOf(this.world) !== TITLE_SCENE_FILE) return;
         if (this._tanks.entityCountIncludingDisabled() > NO_TANKS) return;
         const buffer = commandBufferOf(this.world), wakeTick = botWakeTickOf(this.world);
-        this.world.resources.get(TanksConfig).attract.bots.forEach((point, index) => spawnBotTank(this.world, buffer, point, FIRST_ATTRACT_OWNER - index, wakeTick));
+        this.world.resources.get(TanksConfig).attract.bots.forEach((point, index) => {
+            const owner = FIRST_ATTRACT_OWNER - index;
+            spawnBotTank(this.world, buffer, point, owner, owner, wakeTick);
+        });
     }
 }
