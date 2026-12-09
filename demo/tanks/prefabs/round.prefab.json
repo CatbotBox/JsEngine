@@ -9,7 +9,7 @@
       "components": {
         "TankRound": {
           "winnerPlayer": 0,
-          "resetRemainingTicks": 0
+          "resetTick": 0
         },
         "Ghost": {
           "mode": "Interpolated",

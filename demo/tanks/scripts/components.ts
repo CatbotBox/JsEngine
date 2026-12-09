@@ -8,35 +8,38 @@ export const NETWORK_POSITION_STEP_UNITS = 1 / 32;
 export const HEADING_STEP_DIRECTIONS = 1 / 64;
 export const NO_PLAYER = 0;
 export const ALIVE = 0;
+export const READY_TO_FIRE = 0;
+export const EXPIRED = 0;
+export const NO_RESET = 0;
 export const DUMMY_OWNER = -1;
 
 const WALL_GREY: Rgb = 0x6a6a80;
 
 export class Tank extends Component {
     public static readonly schema = componentSchema(Tank, "Tank")
-        .number("xUnits").replicated({quantizeStep: NETWORK_POSITION_STEP_UNITS})
-        .number("yUnits").replicated({quantizeStep: NETWORK_POSITION_STEP_UNITS})
         .number("heading").replicated({quantizeStep: HEADING_STEP_DIRECTIONS})
         .number("spawnXUnits").replicated({quantizeStep: NETWORK_POSITION_STEP_UNITS})
         .number("spawnYUnits").replicated({quantizeStep: NETWORK_POSITION_STEP_UNITS})
         .number("spawnHeading").replicated({quantizeStep: HEADING_STEP_DIRECTIONS})
         .integer("playerNumber").replicated()
         .integer("kills").replicated()
-        .integer("fireCooldownTicks").replicated()
-        .integer("respawnRemainingTicks").replicated()
+        .integer("nextFireTick").replicated()
+        .integer("respawnTick").replicated()
         .category(TANKS_CATEGORY)
         .build();
 
-    public xUnits = 0;
-    public yUnits = 0;
     public heading = 0;
     public spawnXUnits = 0;
     public spawnYUnits = 0;
     public spawnHeading = 0;
     public playerNumber: Int = NO_PLAYER;
     public kills: Int = 0;
-    public fireCooldownTicks: Int = 0;
-    public respawnRemainingTicks: Int = ALIVE;
+    public nextFireTick: Int = READY_TO_FIRE;
+    public respawnTick: Int = ALIVE;
+}
+
+export function isAlive(tank: Readonly<Tank>): boolean {
+    return tank.respawnTick === ALIVE;
 }
 
 export class Shell extends Component {
@@ -44,14 +47,18 @@ export class Shell extends Component {
         .number("stepXUnits").replicated({quantizeStep: NETWORK_POSITION_STEP_UNITS})
         .number("stepYUnits").replicated({quantizeStep: NETWORK_POSITION_STEP_UNITS})
         .integer("wallHits").replicated()
-        .integer("remainingTicks").replicated()
+        .integer("expiryTick").replicated()
         .category(TANKS_CATEGORY)
         .build();
 
     public stepXUnits = 0;
     public stepYUnits = 0;
     public wallHits: Int = 0;
-    public remainingTicks: Int = 0;
+    public expiryTick: Int = EXPIRED;
+}
+
+export function isExpired(shell: Readonly<Shell>): boolean {
+    return shell.expiryTick === EXPIRED;
 }
 
 export class Crate extends Component {
@@ -66,12 +73,12 @@ export class Crate extends Component {
 export class TankRound extends Component {
     public static readonly schema = componentSchema(TankRound, "TankRound")
         .integer("winnerPlayer").replicated()
-        .integer("resetRemainingTicks").replicated()
+        .integer("resetTick").replicated()
         .category(TANKS_CATEGORY)
         .build();
 
     public winnerPlayer: Int = NO_PLAYER;
-    public resetRemainingTicks: Int = 0;
+    public resetTick: Int = NO_RESET;
 }
 
 export class StaticBlock extends Component {

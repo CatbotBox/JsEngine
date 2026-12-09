@@ -1,6 +1,5 @@
 import type {EntityCommandBuffer, World} from "@jsengine/engine/core";
 import {GhostOwner} from "@jsengine/engine/network";
-import {MovedOutsidePhysics} from "@jsengine/engine/motion";
 import {PrefabSpawner, requirePrefab} from "@jsengine/engine/scene";
 import type {PrefabAsset, SpawnedPrefab} from "@jsengine/engine/scene";
 import {LocalPosition} from "@jsengine/engine/translation";
@@ -30,12 +29,11 @@ export function spawnTank(world: World, buffer: EntityCommandBuffer, ownerId: nu
     const prefab = requirePrefab(world.resources.get(TanksConfig).tankPrefab, TANK_PREFAB_FIELD, TANKS_CONFIG_FILE);
     const spawned = placed(spawnTagged(world, buffer, prefab), point.xUnits, point.yUnits);
     const tank = spawned.rootComponent(Tank);
-    tank.xUnits = tank.spawnXUnits = point.xUnits;
-    tank.yUnits = tank.spawnYUnits = point.yUnits;
+    tank.spawnXUnits = point.xUnits;
+    tank.spawnYUnits = point.yUnits;
     tank.heading = tank.spawnHeading = point.heading;
     tank.playerNumber = playerNumber;
     spawned.rootComponent(GhostOwner).connectionId = ownerId;
-    buffer.addComponents(spawned.root, [new MovedOutsidePhysics()]);
 }
 
 export function spawnCrates(world: World, buffer: EntityCommandBuffer): void {

@@ -1,7 +1,7 @@
 import {App, createSystems, EntityQuery, NetworkRoles} from "../../../src/engine/core";
 import type {DebugWorld, World} from "../../../src/engine/core";
 import {Input, Key, NO_MODIFIERS} from "../../../src/engine/input";
-import {GhostOwner, InterpolatedGhost, NETWORK_SYSTEMS, NetworkClient, NetworkClientState, networkLinkSettingsOf, NetworkServer, NetworkStats, NO_GHOST_OWNER, PredictedGhost} from "../../../src/engine/network";
+import {GhostOwner, InterpolatedGhost, NETWORK_SYSTEMS, NetworkClient, NetworkClientState, networkLinkSettingsOf, NetworkServer, NetworkStats, NO_GHOST_OWNER, PredictedGhost, PredictionTick} from "../../../src/engine/network";
 import type {SchemaEntry} from "../../../src/engine/scene";
 import {LocalPosition} from "../../../src/engine/translation";
 import {consoleOverride} from "../../../src/engine/debugging";
@@ -20,7 +20,8 @@ import {generatedPixelsSchemas} from "../../../demo/tanks/generated/schemas.pixe
 import {generatedCellsPasses, generatedCellsSystems} from "../../../demo/tanks/generated/systems.cells";
 import {generatedPixelsPasses, generatedPixelsSystems} from "../../../demo/tanks/generated/systems.pixels";
 import {TanksConfig} from "../../../demo/tanks/generated/config";
-import {ALIVE, Crate, DUMMY_OWNER, NO_PLAYER, Shell, Tank, TankRound} from "../../../demo/tanks/scripts/components";
+import type {TankSpawnPoint} from "../../../demo/tanks/generated/config";
+import {Crate, DUMMY_OWNER, isAlive, NO_PLAYER, Shell, Tank, TankRound} from "../../../demo/tanks/scripts/components";
 
 const TANKS_PROJECT: DemoProject = {
     directory: "demo/tanks",
@@ -44,6 +45,7 @@ const ONE_TANK = 1;
 const TWO_TANKS = 2;
 const ONE_ROUND = 1;
 const ONE_KILL = 1;
+const ONE_HIT_POINT = 1;
 const NO_KILLS = 0;
 const ONE_TICK = 1;
 const NONE = 0;
@@ -62,6 +64,11 @@ const PUSH_TICKS = TICKS_PER_SECOND;
 const ROW_TOLERANCE_UNITS = 1;
 const REPLICATED_POSITION_TOLERANCE_UNITS = 1 / 32;
 const NO_KEYS: readonly Key[] = [];
+const IDLE_SAMPLE_TICKS = TICKS_PER_SECOND / 2;
+const NO_BYTES = 0;
+const SNAPSHOT_TICK_BYTES = 4;
+const SNAPSHOT_SECTION_COUNT_BYTES = 5;
+const IDLE_SNAPSHOT_MAX_BYTES = SNAPSHOT_TICK_BYTES + SNAPSHOT_SECTION_COUNT_BYTES;
 const NETWORK_WARNINGS = ["GhostReceiveSystem", "GhostSendSystem", "NetworkClientSystem", "NetworkClient:"];
 
 function log(message: string): void {
@@ -93,21 +100,21 @@ interface TankView {
     readonly x: number;
     readonly y: number;
     readonly kills: number;
-    readonly respawnRemainingTicks: number;
+    readonly alive: boolean;
     readonly predicted: boolean;
     readonly interpolated: boolean;
 }
 
 function tanksIn(world: World): TankView[] {
     const tanks: TankView[] = [];
-    const query = new EntityQuery(world, [Tank, GhostOwner]);
-    query.stream({read: {tank: Tank, owner: GhostOwner}, optional: {predicted: PredictedGhost, interpolated: InterpolatedGhost}}).forEach(({tank, owner, predicted, interpolated}) => tanks.push({
+    const query = new EntityQuery(world, [Tank, GhostOwner, LocalPosition]);
+    query.stream({read: {tank: Tank, owner: GhostOwner, position: LocalPosition}, optional: {predicted: PredictedGhost, interpolated: InterpolatedGhost}}).forEach(({tank, owner, position, predicted, interpolated}) => tanks.push({
         owner: owner.connectionId,
         player: tank.playerNumber,
-        x: tank.xUnits,
-        y: tank.yUnits,
+        x: position.x,
+        y: position.y,
         kills: tank.kills,
-        respawnRemainingTicks: tank.respawnRemainingTicks,
+        alive: isAlive(tank),
         predicted: predicted !== undefined,
         interpolated: interpolated !== undefined,
     }));
@@ -134,8 +141,8 @@ function placeTank(world: World, player: number, x: number, y: number, heading: 
     const query = new EntityQuery(world, [Tank, LocalPosition]);
     query.stream({write: {tank: Tank, position: LocalPosition}}).forEach(({tank, position}) => {
         if (tank.playerNumber !== player) return;
-        position.x = tank.xUnits = x;
-        position.y = tank.yUnits = y;
+        position.x = x;
+        position.y = y;
         tank.heading = heading;
     });
     query.dispose();
@@ -159,6 +166,18 @@ function crateXAt(world: World, y: number): number[] {
     return xs.sort((a, b) => a - b);
 }
 
+function firstCrateHitPointsAt(world: World, y: number): number {
+    let hitPoints = Number.NaN, lowestX = Number.POSITIVE_INFINITY;
+    const query = new EntityQuery(world, [Crate, LocalPosition]);
+    query.stream({read: {crate: Crate, position: LocalPosition}}).forEach(({crate, position}) => {
+        if (Math.abs(position.y - y) >= ROW_TOLERANCE_UNITS || position.x >= lowestX) return;
+        lowestX = position.x;
+        hitPoints = crate.hitPoints;
+    });
+    query.dispose();
+    return hitPoints;
+}
+
 function mispredictionsOf(player: Player): number {
     return player.world.resources.getOrCreate(NetworkStats).mispredictionCount;
 }
@@ -175,6 +194,10 @@ function winnerIn(world: World): number {
     });
     query.dispose();
     return winner;
+}
+
+function isAtSpawnPoint(tank: TankView | undefined, point: TankSpawnPoint): boolean {
+    return tank !== undefined && tank.alive && tank.x === point.xUnits && tank.y === point.yUnits;
 }
 
 class Player {
@@ -221,6 +244,16 @@ class Session {
             await pendingWorkSettled();
         }
     }
+
+    public async largestServerSnapshotBytesOver(ticks: number): Promise<number> {
+        const stats = this.server!.resources.getOrCreate(NetworkStats);
+        let largest = NO_BYTES;
+        for (let tick = 0; tick < ticks; tick++) {
+            await this.run(ONE_TICK);
+            largest = Math.max(largest, stats.lastSnapshotBytes);
+        }
+        return largest;
+    }
 }
 
 function projectPlatform(): MemoryPlatform {
@@ -263,6 +296,11 @@ async function checkMatch(): Promise<void> {
         "the players' offline tanks, dummies and round were removed when they joined");
     expect(tankOf(first.world, SECOND_PLAYER)?.interpolated === true && tankOf(second.world, FIRST_PLAYER)?.interpolated === true,
         "each player interpolates the other player's tank");
+    const serverPredictionTick = server.world.resources.tryGet(PredictionTick)?.tick;
+    expect(serverPredictionTick === server.world.time.tickCount, `the server's predicted systems simulate the server tick (${serverPredictionTick} at world tick ${server.world.time.tickCount})`);
+    await session.run(SETTLE_TICKS);
+    const idleBytes = await session.largestServerSnapshotBytesOver(IDLE_SAMPLE_TICKS);
+    expect(idleBytes <= IDLE_SNAPSHOT_MAX_BYTES, `an idle match sends at most ${IDLE_SNAPSHOT_MAX_BYTES} bytes per snapshot (largest ${idleBytes})`);
 
     placeTank(server.world, FIRST_PLAYER, PUSHER_X, CRATE_ROW_Y, EAST);
     const pusherPlaced = await session.runUntil(() => first.ownTank()?.x === PUSHER_X && first.ownTank()?.y === CRATE_ROW_Y);
@@ -290,15 +328,29 @@ async function checkMatch(): Promise<void> {
     const shellSeen = await session.runUntil(() => countIn(first.world, Shell) > NONE && countIn(second.world, Shell) > NONE);
     first.hold(NO_KEYS);
     expect(shellSeen, "the first player's shell appears on both players");
-    const killed = await session.runUntil(() => (tankOf(server.world, SECOND_PLAYER)?.respawnRemainingTicks ?? ALIVE) > ALIVE);
+    const killed = await session.runUntil(() => tankOf(server.world, SECOND_PLAYER)?.alive === false);
     expect(killed && tankOf(server.world, FIRST_PLAYER)?.kills === ONE_KILL, `the shell destroys the second tank on the server and credits the first player (${tankOf(server.world, FIRST_PLAYER)?.kills} kills)`);
-    const seenDead = await session.runUntil(() => (second.ownTank()?.respawnRemainingTicks ?? ALIVE) > ALIVE);
+    const seenDead = await session.runUntil(() => second.ownTank()?.alive === false);
     expect(seenDead, "the second player sees its own tank destroyed");
     const killsShown = await session.runUntil(() => [first, second].every(player => tankOf(player.world, FIRST_PLAYER)?.kills === ONE_KILL));
     expect(killsShown, "both players see the first player's kill");
-    const respawned = await session.runUntil(() => second.ownTank()?.respawnRemainingTicks === ALIVE && tankOf(server.world, SECOND_PLAYER)?.respawnRemainingTicks === ALIVE);
+    const respawnWaitBytes = await session.largestServerSnapshotBytesOver(IDLE_SAMPLE_TICKS);
+    expect(tankOf(server.world, SECOND_PLAYER)?.alive === false && respawnWaitBytes <= IDLE_SNAPSHOT_MAX_BYTES,
+        `an idle match sends at most ${IDLE_SNAPSHOT_MAX_BYTES} bytes per snapshot while the destroyed tank waits to respawn (largest ${respawnWaitBytes})`);
+    const respawned = await session.runUntil(() => second.ownTank()?.alive === true && tankOf(server.world, SECOND_PLAYER)?.alive === true);
     expect(respawned, "the destroyed tank respawns on the server and on its player");
-    log(`first player prediction: ${first.world.resources.getOrCreate(NetworkStats).mispredictionCount} mispredictions`);
+
+    const config = server.world.resources.get(TanksConfig), spawnPoint = config.spawnPoints[FIRST_SPAWN_POINT];
+    setKills(server.world, FIRST_PLAYER, config.killsToWin);
+    const winSeen = await session.runUntil(() => [first, second].every(player => winnerIn(player.world) === FIRST_PLAYER));
+    expect(winSeen, "both players see the first player win the round");
+    const resetSeen = await session.runUntil(() => first.ownTank()?.alive === false);
+    const mispredictionsBeforeRespawn = mispredictionsOf(first);
+    const resetRespawned = await session.runUntil(() => isAtSpawnPoint(first.ownTank(), spawnPoint) && isAtSpawnPoint(tankOf(server.world, FIRST_PLAYER), spawnPoint));
+    await session.run(SETTLE_TICKS);
+    expect(resetSeen && resetRespawned && first.ownTank()?.kills === NO_KILLS, "the round reset respawns the first player's tank at its spawn point with no kills");
+    expect(mispredictionsOf(first) === mispredictionsBeforeRespawn, `the first player predicts the reset respawn without a misprediction (${mispredictionsBeforeRespawn} -> ${mispredictionsOf(first)})`);
+    log(`first player prediction: ${mispredictionsOf(first)} mispredictions`);
 
     second.client!.disconnect();
     const left = await session.runUntil(() => playerTanksIn(server.world).length === ONE_TANK && playerTanksIn(first.world).length === ONE_TANK);
@@ -316,8 +368,8 @@ async function checkOffline(): Promise<void> {
     player.hold([Key.Space]);
     const dummyHit = await session.runUntil(() => player.ownTank()?.kills === ONE_KILL);
     player.hold(NO_KEYS);
-    expect(dummyHit && tanksIn(player.world).some(tank => tank.owner === DUMMY_OWNER && tank.respawnRemainingTicks > ALIVE), "a shell into the dummy ahead destroys it and counts a kill");
-    const dummyBack = await session.runUntil(() => tanksIn(player.world).every(tank => tank.respawnRemainingTicks === ALIVE));
+    expect(dummyHit && tanksIn(player.world).some(tank => tank.owner === DUMMY_OWNER && !tank.alive), "a shell into the dummy ahead destroys it and counts a kill");
+    const dummyBack = await session.runUntil(() => tanksIn(player.world).every(tank => tank.alive));
     expect(dummyBack, "the dummy respawns");
 
     placeTank(player.world, FIRST_PLAYER, PUSHER_X, CRATE_ROW_Y, EAST);
@@ -328,6 +380,17 @@ async function checkOffline(): Promise<void> {
     const crates = crateXAt(player.world, CRATE_ROW_Y);
     expect(crates.length > NONE && crates[LOWEST_X] > PUSHED_CRATE_MIN_X, `driving into a crate pushes it (from x ${CRATE_START_X} to ${crates[LOWEST_X]})`);
 
+    const crateHitPoints = firstCrateHitPointsAt(player.world, CRATE_ROW_Y), crateX = firstCrateXAt(player.world, CRATE_ROW_Y);
+    placeTank(player.world, FIRST_PLAYER, PUSHER_X, CRATE_ROW_Y, EAST);
+    await session.run(ONE_TICK);
+    player.hold([Key.Space]);
+    const crateShot = await session.runUntil(() => firstCrateHitPointsAt(player.world, CRATE_ROW_Y) === crateHitPoints - ONE_HIT_POINT);
+    player.hold(NO_KEYS);
+    await session.run(SETTLE_TICKS);
+    const shotCrateX = firstCrateXAt(player.world, CRATE_ROW_Y);
+    expect(crateShot && shotCrateX > crateX && countIn(player.world, Shell) === NONE,
+        `a shell takes a hit point off the crate it hits and pushes it (${crateHitPoints} -> ${firstCrateHitPointsAt(player.world, CRATE_ROW_Y)} hit points, x ${crateX} -> ${shotCrateX})`);
+
     placeTank(player.world, FIRST_PLAYER, config.spawnPoints[FIRST_SPAWN_POINT].xUnits, config.spawnPoints[FIRST_SPAWN_POINT].yUnits, EAST);
     setKills(player.world, FIRST_PLAYER, config.killsToWin - ONE_KILL);
     await session.run(ONE_TICK);
@@ -335,8 +398,10 @@ async function checkOffline(): Promise<void> {
     const won = await session.runUntil(() => winnerIn(player.world) === FIRST_PLAYER);
     player.hold(NO_KEYS);
     expect(won, `the ${config.killsToWin}th kill wins the round`);
-    const reset = await session.runUntil(() => winnerIn(player.world) === NO_PLAYER && player.ownTank()?.kills === NO_KILLS);
-    expect(reset, "the round resets after the win banner");
+    const reset = await session.runUntil(() => winnerIn(player.world) === NO_PLAYER && player.ownTank()?.kills === NO_KILLS && player.ownTank()?.alive === false);
+    expect(reset, "the round resets after the win banner and takes the tanks out until they respawn");
+    const resetRespawned = await session.runUntil(() => isAtSpawnPoint(player.ownTank(), config.spawnPoints[FIRST_SPAWN_POINT]));
+    expect(resetRespawned, "the round reset respawns the player's tank at its spawn point");
 }
 
 async function main(): Promise<void> {
