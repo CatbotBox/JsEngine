@@ -7,6 +7,7 @@ export const NETWORK_POSITION_STEP_UNITS = 1 / 32;
 export const HEADING_STEP_DIRECTIONS = 1 / 64;
 export const NO_PLAYER = 0;
 export const ALIVE = 0;
+export const UNPROTECTED = 0;
 export const READY_TO_FIRE = 0;
 export const EXPIRED = 0;
 export const NO_RESET = 0;
@@ -25,6 +26,7 @@ export class Tank extends Component {
         .integer("kills").replicated()
         .integer("nextFireTick").replicated()
         .integer("respawnTick").replicated()
+        .integer("protectedUntilTick").replicated()
         .category(TANKS_CATEGORY)
         .build();
 
@@ -36,10 +38,15 @@ export class Tank extends Component {
     public kills: Int = 0;
     public nextFireTick: Int = READY_TO_FIRE;
     public respawnTick: Int = ALIVE;
+    public protectedUntilTick: Int = UNPROTECTED;
 }
 
 export function isAlive(tank: Readonly<Tank>): boolean {
     return tank.respawnTick === ALIVE;
+}
+
+export function isProtectedAt(tank: Readonly<Tank>, tick: number): boolean {
+    return tick < tank.protectedUntilTick;
 }
 
 export class Shell extends Component {

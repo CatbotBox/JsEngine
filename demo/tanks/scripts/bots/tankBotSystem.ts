@@ -7,7 +7,7 @@ import type {ProjectInputActions} from "../../generated/inputActions";
 import {TanksConfig} from "../../generated/config";
 import type {BotConfig} from "../../generated/config";
 import {ArenaBlocks, ArenaBlocksSystem} from "../arenaBlocks";
-import {isAlive, NO_PLAYER, Tank} from "../components";
+import {isAlive, isProtectedAt, NO_PLAYER, Tank} from "../components";
 import {directionIndexOf, headingToward, signedHeadingOffset, wrappedHeading} from "../directions";
 import {tickSecondsOf, ticksOf} from "../session";
 import {botNoiseOf} from "./botNoise";
@@ -80,18 +80,18 @@ export class TankBotSystem extends System {
         this._fireIntervalTicks = ticksOf(this.world, tuning.fireIntervalMs);
         this._fireJitterTicks = ticksOf(this.world, tuning.fireIntervalJitterMs);
         this._wanderTicks = ticksOf(this.world, tuning.wanderMs);
-        this.gatherLivePlayers();
+        this.gatherVulnerablePlayers();
         this._bots.stream(BOT_ROWS, WITH_ENTITIES).consume(({entity, tank, position, bot, input}) => {
             this.decide(entity, tank, position.x, position.y, bot);
             return this.press(input) ? undefined : Unchanged;
         });
     }
 
-    private gatherLivePlayers(): void {
+    private gatherVulnerablePlayers(): void {
         const xs = this._playerXs, ys = this._playerYs;
         xs.length = ys.length = 0;
         this._players.stream(PLAYER_ROWS).consume(({tank, position}) => {
-            if (tank.playerNumber === NO_PLAYER || !isAlive(tank)) return;
+            if (tank.playerNumber === NO_PLAYER || !isAlive(tank) || isProtectedAt(tank, this._tick)) return;
             xs.push(position.x);
             ys.push(position.y);
         });

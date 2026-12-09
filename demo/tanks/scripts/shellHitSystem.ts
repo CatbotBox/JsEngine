@@ -5,7 +5,7 @@ import {Velocity} from "@jsengine/engine/motion";
 import {AfterPhysicsSystemGroup, PhysicsWorld} from "@jsengine/engine/physics";
 import {LocalPosition} from "@jsengine/engine/translation";
 import {TanksConfig} from "../generated/config";
-import {Crate, isAlive, isExpired, Shell, Tank} from "./components";
+import {Crate, isAlive, isExpired, isProtectedAt, Shell, Tank} from "./components";
 import {ticksOf} from "./session";
 
 const DESTROYED_HIT_POINTS = 0;
@@ -35,6 +35,7 @@ export class ShellHitSystem extends System {
     private _physics!: PhysicsWorld;
     private _buffer!: EntityCommandBuffer;
     private _config!: TanksConfig;
+    private _tick = 0;
     private _respawnTick = 0;
 
     override networkRoles(): NetworkRoles {
@@ -55,7 +56,8 @@ export class ShellHitSystem extends System {
         this._config = this.world.resources.get(TanksConfig);
         this._physics = this.world.resources.get(PhysicsWorld);
         this._buffer = commandBufferOf(this.world);
-        this._respawnTick = this.world.time.tickCount + ticksOf(this.world, this._config.tank.respawnDelayMs);
+        this._tick = this.world.time.tickCount;
+        this._respawnTick = this._tick + ticksOf(this.world, this._config.tank.respawnDelayMs);
         this._hitTanks.length = 0;
         this._killers.length = 0;
         this._hitCrates.length = 0;
@@ -72,7 +74,7 @@ export class ShellHitSystem extends System {
         const physics = this._physics, touching = physics.overlapSphere(x, y, z, this._config.shell.radiusUnits), hits = physics.hits;
         for (let k = 0; k < touching; k++) {
             const target = physics.entityOf(hits[k]);
-            if (this.isLiveEnemyTank(target, ownerId)) {
+            if (this.isVulnerableEnemyTank(target, ownerId)) {
                 this._hitTanks.push(target);
                 this._killers.push(ownerId);
                 return true;
@@ -85,9 +87,9 @@ export class ShellHitSystem extends System {
         return false;
     }
 
-    private isLiveEnemyTank(target: Entity, ownerId: number): boolean {
+    private isVulnerableEnemyTank(target: Entity, ownerId: number): boolean {
         const entities = this.world.entityManager, tank = entities.getComponent<Tank>(target, Tank);
-        if (tank === undefined || !isAlive(tank) || this._hitTanks.includes(target)) return false;
+        if (tank === undefined || !isAlive(tank) || isProtectedAt(tank, this._tick) || this._hitTanks.includes(target)) return false;
         return entities.getComponent<GhostOwner>(target, GhostOwner)?.connectionId !== ownerId;
     }
 

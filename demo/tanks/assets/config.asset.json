@@ -8,6 +8,7 @@
       "turnDirectionsPerSecond": "number",
       "fireCooldownMs": "number",
       "respawnDelayMs": "number",
+      "spawnProtectionMs": "number",
       "barrelLengthUnits": "number"
     },
     "ShellConfig": {
@@ -117,7 +118,6 @@
     "FeelConfig": {
       "hitFlashMs": "number",
       "crateFlashMs": "number",
-      "spawnBlinkMs": "number",
       "blinkPeriodMs": "number",
       "blinkOpacity": "number",
       "ownDeathShake": "ShakeConfig"
@@ -214,6 +214,7 @@
       "turnDirectionsPerSecond": 10,
       "fireCooldownMs": 500,
       "respawnDelayMs": 2000,
+      "spawnProtectionMs": 1500,
       "barrelLengthUnits": 4.5
     },
     "shell": {
@@ -255,8 +256,8 @@
     "botPoints": [
       {
         "xUnits": -14,
-        "yUnits": -14,
-        "heading": 8
+        "yUnits": 17,
+        "heading": 0
       },
       {
         "xUnits": 14,
@@ -452,7 +453,6 @@
     "feel": {
       "hitFlashMs": 120,
       "crateFlashMs": 90,
-      "spawnBlinkMs": 900,
       "blinkPeriodMs": 150,
       "blinkOpacity": 0.25,
       "ownDeathShake": {

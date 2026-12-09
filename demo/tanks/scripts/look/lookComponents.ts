@@ -14,7 +14,6 @@ export class TankLook extends Component {
 
     public sighting: TankSighting = TankSighting.Unseen;
     public flashRemainingMs = 0;
-    public blinkRemainingMs = 0;
 }
 
 export class ArenaFloor extends Component {
