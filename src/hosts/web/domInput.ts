@@ -26,6 +26,7 @@ const CAPTURE: DomListenerOptions = {capture: true};
 const CAPTURE_CANCELABLE: DomListenerOptions = {capture: true, passive: false};
 
 const NO_CODE = "";
+const TOUCH_POINTER_TYPE = "touch";
 
 const BUTTON_BY_DOM_BUTTON: ReadonlyMap<number, PointerButton> = new Map([
     [PointerButton.Left, PointerButton.Left],
@@ -58,6 +59,10 @@ function wheelNotches(event: DomWheelEvent): number {
         : event.deltaMode === DOM_DELTA_PAGE ? WHEEL_PAGES_PER_NOTCH
             : WHEEL_PIXELS_PER_NOTCH;
     return -event.deltaY / unitsPerNotch;
+}
+
+function isExtraTouch(event: DomPointerEvent): boolean {
+    return event.pointerType === TOUCH_POINTER_TYPE && event.isPrimary === false;
 }
 
 function cellsAlong(offset: number, extent: number, cells: number): number {
@@ -154,6 +159,7 @@ class DomInput {
     }
 
     private readonly onPointerDown = (event: DomPointerEvent): void => {
+        if (isExtraTouch(event)) return;
         const button = BUTTON_BY_DOM_BUTTON.get(event.button);
         if (button === undefined) return;
         this.target.setPointerCapture?.(event.pointerId);
@@ -164,6 +170,7 @@ class DomInput {
     };
 
     private readonly onPointerUp = (event: DomPointerEvent): void => {
+        if (isExtraTouch(event)) return;
         const button = BUTTON_BY_DOM_BUTTON.get(event.button);
         if (button === undefined) return;
         this.buttonsHeld.delete(button);
@@ -173,11 +180,13 @@ class DomInput {
     };
 
     private readonly onPointerMove = (event: DomPointerEvent): void => {
+        if (isExtraTouch(event)) return;
         this.options.sink.enqueue({type: "pointerMove", ...this.cellPosition(event), ...modifiersOf(event)});
         event.stopPropagation();
     };
 
     private readonly onPointerCancel = (event: DomPointerEvent): void => {
+        if (isExtraTouch(event)) return;
         const position = this.cellPosition(event);
         const modifiers = modifiersOf(event);
         for (const button of this.buttonsHeld) this.options.sink.enqueue({type: "pointerUp", button, ...position, ...modifiers});

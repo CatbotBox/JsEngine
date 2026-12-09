@@ -26,6 +26,9 @@ const REPEATED = true;
 const IME_PROCESS_KEY_CODE = 229;
 const PLAIN_TEXT = "text/plain";
 const NO_COPY_TEXT = "";
+const TOUCH_POINTER = "touch";
+const PRIMARY_POINTER = true;
+const EXTRA_POINTER = false;
 
 interface ModifierInit {
     readonly ctrlKey?: boolean;
@@ -341,6 +344,19 @@ describe("installDomInput pointer", () => {
         const {element, events} = installed({...AREA, width: 0, height: 0});
         element.dispatch("pointermove", new FakePointerEvent(-1, 300, 300));
         expect(events).toEqual([{type: "pointerMove", x: 0, y: 0, ...NO_MODIFIERS}]);
+    });
+
+    test("a second finger's touch pointer is ignored, so it neither presses again nor releases the first finger's press", () => {
+        const {element, events} = installed();
+        const touchOf = (isPrimary: boolean) => Object.assign(new FakePointerEvent(PointerButton.Left, 15, 70), {pointerType: TOUCH_POINTER, isPrimary});
+        element.dispatch("pointerdown", touchOf(PRIMARY_POINTER));
+        const extraDown = element.dispatch("pointerdown", touchOf(EXTRA_POINTER));
+        element.dispatch("pointermove", touchOf(EXTRA_POINTER));
+        element.dispatch("pointerup", touchOf(EXTRA_POINTER));
+        element.dispatch("pointercancel", touchOf(EXTRA_POINTER));
+        element.dispatch("pointerup", touchOf(PRIMARY_POINTER));
+        expect(events.map(event => event.type)).toEqual(["pointerDown", "pointerUp"]);
+        expect([extraDown.prevented, element.captures]).toEqual([false, [POINTER_ID]]);
     });
 
     test("a cancelled pointer releases the buttons it held", () => {
