@@ -7,14 +7,11 @@ import type {UiEvent} from "../input/uiEvents";
 import {UiInputSystemGroup} from "../input/uiInputSystemGroup";
 import {UiKeyHandlers} from "../input/uiKeyHandlers";
 import {UiKeyboardSystem} from "../input/uiKeyboardSystem";
-import {UiContentDrawers} from "../node/uiContentDrawers";
-import {UiTextFieldDrawer} from "../textField/uiTextFieldDrawer";
 import {UiTextFieldEdit} from "../textField/uiTextFieldEdit";
 import {UiTextFieldState} from "../textField/uiTextFieldState";
 import {UiTextFieldSystem} from "../textField/uiTextFieldSystem";
 import {installMultiLineEditing} from "./textAreaEditing";
 import {UiTextArea} from "./uiTextArea";
-import {UiTextAreaDrawer} from "./uiTextAreaDrawer";
 import {UiTextAreaKeys} from "./uiTextAreaKeys";
 import {UiTextAreaPointer} from "./uiTextAreaPointer";
 
@@ -27,7 +24,6 @@ function placesCaret(event: UiEvent): boolean {
 
 export class UiTextAreaSystem extends System {
     private readonly _areas = this.createEntityQuery([UiTextArea, UiTextFieldState]);
-    private readonly _drawer = new UiTextAreaDrawer(this);
     private _edit!: UiTextFieldEdit;
     private _pointer!: UiTextAreaPointer;
     private _keys!: UiTextAreaKeys;
@@ -53,32 +49,15 @@ export class UiTextAreaSystem extends System {
     }
 
     protected override onDestroy(): void {
-        const resources = this.world.resources;
-        resources.tryGet(UiKeyHandlers)?.remove(this._keys);
-        const drawers = resources.tryGet(UiContentDrawers);
-        if (drawers === undefined || !drawers.drawers.includes(this._drawer)) return;
-        drawers.remove(this._drawer);
-        const fieldDrawer = this._drawer.fieldDrawer;
-        if (fieldDrawer !== undefined) drawers.add(fieldDrawer);
+        this.world.resources.tryGet(UiKeyHandlers)?.remove(this._keys);
     }
 
     onUpdate() {
         this._areas.stream(AREA_FIELD_STATES).consume(({state}) => installMultiLineEditing(state) ? undefined : Unchanged);
-        this.drawAreas();
         const events = this.world.resources.getOrCreate(UiEvents).events;
         for (let i = 0; i < events.length; i++) {
             if (placesCaret(events[i])) this.placeCaret(events[i]);
         }
-    }
-
-    private drawAreas(): void {
-        const drawers = this.world.resources.getOrCreate(UiContentDrawers);
-        const fieldDrawer = drawers.drawers.find(drawer => drawer instanceof UiTextFieldDrawer);
-        if (fieldDrawer !== undefined) {
-            drawers.remove(fieldDrawer);
-            this._drawer.wrap(fieldDrawer);
-        }
-        if (!drawers.drawers.includes(this._drawer)) drawers.add(this._drawer);
     }
 
     private placeCaret(event: UiEvent): void {

@@ -114,11 +114,16 @@ const CENTRE_DRIFT_TOLERANCE_UNITS = 1e-6;
 const ARM_LENGTH_DIGITS = 6;
 const HAMMER_HEAD_X_UNITS = 1.5;
 const PEDESTAL_HALF_Y = 0.5, PEDESTAL_HALF_Z = 2, NARROW_PEDESTAL_HALF_X = 0.5, WIDE_PEDESTAL_HALF_X = 1.25;
+const LONG_REST_TICKS = 3000;
 const TIP_TICKS = 120, TIPPED_DROP_UNITS = 1, UPRIGHT_SLEEP_TICKS = 120;
 
 type Quaternion = [number, number, number, number];
 
 const NO_TURN: Quaternion = [0, 0, 0, 1];
+const QUARTER_TURN_ABOUT_Z: Quaternion = [0, 0, Math.SQRT1_2, Math.SQRT1_2];
+const EXACT_QUARTER_TURNS: Quaternion = [0.5, -0.5, 0.5, 0.5];
+const RESTING_TURNS: readonly (readonly [string, Quaternion])[] = [["the float32-rounded quarter turn (0, 0, √½, √½)", QUARTER_TURN_ABOUT_Z],
+    ["the exact quarter turns (0.5, -0.5, 0.5, 0.5)", EXACT_QUARTER_TURNS]];
 
 class FixedStepMotionSystem extends MotionSystem {
     protected override stepMs(): number {
@@ -1070,4 +1075,36 @@ describe("ContactSolverSystem centre of mass", () => {
         expect(largestCentreDrift(world, dumbbell, WOKEN_SPIN_TICKS)).toBeLessThan(CENTRE_DRIFT_TOLERANCE_UNITS);
         expect(isAsleep(world, dumbbell)).toBe(false);
     });
+});
+
+function largestMoveOver(world: World, entity: Entity, ticks: number): number {
+    const start = positionAt(world, entity);
+    let moved = 0;
+    for (let tick = 0; tick < ticks; tick++) {
+        world.step(STEP_MS);
+        moved = Math.max(moved, length(positionAt(world, entity).map((value, k) => value - start[k])));
+    }
+    return moved;
+}
+
+describe("ContactSolverSystem float32 rotations", () => {
+    for (const [name, rotation] of RESTING_TURNS) {
+        test(`a box turned by ${name} resting on a static floor falls asleep and stays bitwise still for ${LONG_REST_TICKS} ticks`, () => {
+            const world = newWorld();
+            spawnFloor(world, [bodyOf(BodyMotionType.Static)]);
+            const crate = spawnRestingBox(world, "crate", 0, {rotation});
+            expect(ticksUntilAsleep(world, [crate], RESTING_SLEEP_TICKS)).not.toBe(NEVER_ASLEEP);
+            const asleep = motionStateOf(world, [crate]);
+            run(world, LONG_REST_TICKS);
+            expect([motionStateOf(world, [crate]), isAsleep(world, crate)]).toEqual([asleep, true]);
+        });
+
+        test(`with sleeping off, a box turned by ${name} resting on a static floor does not creep over ${LONG_REST_TICKS} ticks`, () => {
+            const world = newWorld(KEEP_Z, WITHOUT_SLEEPING);
+            spawnFloor(world, [bodyOf(BodyMotionType.Static)]);
+            const crate = spawnRestingBox(world, "crate", 0, {rotation});
+            run(world, SETTLE_TICKS);
+            expect(largestMoveOver(world, crate, LONG_REST_TICKS)).toBeLessThan(CREEP_UNITS);
+        });
+    }
 });

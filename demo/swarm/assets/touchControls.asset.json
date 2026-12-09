@@ -1,0 +1,50 @@
+{
+  "format": "jsengine-asset",
+  "version": 1,
+  "type": "TouchControls",
+  "fields": {
+    "visibility": "Auto",
+    "leftStick": true,
+    "rightStick": true,
+    "buttons": [
+      {
+        "button": "South",
+        "label": "SOUTH"
+      },
+      {
+        "button": "East",
+        "label": "EAST"
+      },
+      {
+        "button": "West",
+        "label": "WEST"
+      },
+      {
+        "button": "North",
+        "label": "NORTH"
+      },
+      {
+        "button": "Start",
+        "label": "START"
+      },
+      {
+        "button": "Select",
+        "label": "SELECT"
+      },
+      {
+        "button": "RightBumper",
+        "label": "RB"
+      },
+      {
+        "button": "LeftBumper",
+        "label": "LB"
+      }
+    ],
+    "opacity": 0.5,
+    "gyroStick": "Left",
+    "gyroFullTiltDegrees": 25,
+    "gyroDeadzoneDegrees": 3,
+    "gyroXDirection": "Normal",
+    "gyroYDirection": "Normal"
+  }
+}

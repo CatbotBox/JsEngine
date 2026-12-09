@@ -1,30 +1,14 @@
 import type * as FileSystem from "fs";
-import {
-    addNote,
-    attackReleaseGain,
-    exponentialDecay,
-    exponentialSweepHz,
-    FULL_GAIN,
-    normalizeToPeak,
-    SAMPLE_RATE_HZ,
-    sampleCountOf,
-    secondsAt,
-    sineWave,
-    triangleWave,
-    writeSound,
-} from "../audio/soundSynth";
-import type {NoteEnvelope, Waveform} from "../audio/soundSynth";
-import {OnePoleLowPass, SeededNoise} from "../audio/synthNoise";
+import {addNote, FULL_GAIN, normalizeToPeak, SAMPLE_RATE_HZ, sampleCountOf, secondsAt, sineWave, triangleWave, writeSound} from "../audio/soundSynth";
+import type {NoteEnvelope} from "../audio/soundSynth";
+import {decayingNoise, phraseSamples, shaped, sweptTone} from "../audio/soundShapes";
+import type {Sweep} from "../audio/soundShapes";
+import {SeededNoise} from "../audio/synthNoise";
 
 const SOUNDS_DIRECTORY = "demo/swarm/sounds";
 const NOISE_SEED = 20261130;
 const SECOND_VARIANT_NOISE_SEED = 20261204;
 const THIRD_VARIANT_NOISE_SEED = 20261205;
-
-interface Sweep {
-    readonly startHz: number;
-    readonly endHz: number;
-}
 
 const C4_HZ = 261.63;
 const E_FLAT_4_HZ = 311.13;
@@ -179,25 +163,6 @@ const GAME_OVER_NOTES_HZ: readonly number[] = [G4_HZ, E_FLAT_4_HZ, C4_HZ];
 const GAME_OVER_NOTE_SECONDS: readonly number[] = [0.25, 0.25, 0.4];
 const GAME_OVER_ENVELOPE: NoteEnvelope = {attackSeconds: 0.008, releaseSeconds: 0.12};
 
-function sweptTone(samples: Float32Array, startHz: number, endHz: number, gain: number, decaySeconds: number, waveform: Waveform): void {
-    let phaseCycles = 0;
-    for (let i = 0; i < samples.length; i++) {
-        samples[i] += gain * exponentialDecay(secondsAt(i), decaySeconds) * waveform(phaseCycles);
-        phaseCycles += exponentialSweepHz(startHz, endHz, i / samples.length) / SAMPLE_RATE_HZ;
-    }
-}
-
-function decayingNoise(samples: Float32Array, noise: SeededNoise, smoothing: number, gain: number, decaySeconds: number): void {
-    const lowPass = new OnePoleLowPass(smoothing);
-    for (let i = 0; i < samples.length; i++) samples[i] += gain * exponentialDecay(secondsAt(i), decaySeconds) * lowPass.filter(noise.next());
-}
-
-function shaped(samples: Float32Array, envelope: NoteEnvelope): Float32Array {
-    const durationSeconds = secondsAt(samples.length);
-    for (let i = 0; i < samples.length; i++) samples[i] *= attackReleaseGain(secondsAt(i), durationSeconds, envelope);
-    return normalizeToPeak(samples);
-}
-
 function shootSamples(sweep: Sweep): Float32Array {
     const samples = new Float32Array(sampleCountOf(SHOOT_SECONDS));
     sweptTone(samples, sweep.startHz, sweep.endHz, FULL_GAIN, SHOOT_DECAY_SECONDS, triangleWave);
@@ -236,17 +201,6 @@ function bossDefeatedSamples(noise: SeededNoise): Float32Array {
     sweptTone(samples, BOSS_DEFEATED_BOOM_START_HZ, BOSS_DEFEATED_BOOM_END_HZ, BOSS_DEFEATED_BOOM_GAIN, BOSS_DEFEATED_BOOM_DECAY_SECONDS, sineWave);
     decayingNoise(samples, noise, BOSS_DEFEATED_NOISE_SMOOTHING, BOSS_DEFEATED_NOISE_GAIN, BOSS_DEFEATED_NOISE_DECAY_SECONDS);
     return shaped(samples, BOSS_DEFEATED_ENVELOPE);
-}
-
-function phraseSamples(notesHz: readonly number[], noteSeconds: readonly number[], envelope: NoteEnvelope): Float32Array {
-    const noteSamples = noteSeconds.map(sampleCountOf);
-    const samples = new Float32Array(noteSamples.reduce((total, length) => total + length, 0));
-    let start = 0;
-    for (let note = 0; note < notesHz.length; note++) {
-        addNote(samples, start, noteSamples[note], notesHz[note], FULL_GAIN, triangleWave, envelope);
-        start += noteSamples[note];
-    }
-    return normalizeToPeak(samples);
 }
 
 function phraseWithOctaveSamples(notesHz: readonly number[], noteSeconds: readonly number[], envelope: NoteEnvelope, octaveGain: number): Float32Array {

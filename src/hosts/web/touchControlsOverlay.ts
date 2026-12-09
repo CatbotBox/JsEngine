@@ -1,0 +1,456 @@
+import {GamepadAxis} from "../../engine/input/gamepadAxis";
+import type {GamepadButton} from "../../engine/input/gamepadButton";
+import type {InputEventSink} from "../../engine/input/inputEvent";
+import type {TouchControlsCommand, TouchControlsLayout} from "../../engine/input/touchControlsCommandDecoding";
+import {TOUCH_CONTROLS_PAD} from "../../engine/input/touchControlsCommands";
+import {TouchGyroStick} from "../../engine/input/touchControlsGyro";
+import {TouchControlsVisibility} from "../../engine/input/touchControlsVisibility";
+import {HALF} from "../../engine/math/units";
+import type {DomConsumable, DomFocusEvent, DomListenerOptions} from "./domInputEvents";
+import type {
+    TouchOverlayElement,
+    TouchOverlayElementEventMap,
+    TouchOverlayFocusable,
+    TouchOverlayPage,
+    TouchPointerEvent,
+    TouchPointerKind,
+} from "./touchControlsDom";
+import {KNOB_DIAMETER_FRACTION, TOUCH_CONTROLS_CLASSES, TOUCH_CONTROLS_STYLE_SHEET} from "./touchControlsStyle";
+import {stickDeflectionInto} from "./touchStick";
+import type {StickDeflection} from "./touchStick";
+import {TiltPermissionState, TouchTiltToggle} from "./touchTiltToggle";
+import type {TiltToggleListener} from "./touchTiltToggle";
+
+export const TOUCH_CONTROLS_PAD_ID = "Touch controls";
+
+const STANDARD_MAPPING = true;
+const NO_POINTER = -1;
+const CENTERED = 0;
+const RELEASED_VALUE = 0;
+const PRESSED_VALUE = 1;
+const AXIS_VALUE_EPSILON_FRACTION = 0.01;
+const WHOLE_RADIUS_FRACTION = 1;
+const KNOB_TRAVEL_FRACTION = WHOLE_RADIUS_FRACTION - KNOB_DIAMETER_FRACTION;
+const TOUCH_POINTER_TYPE = "touch";
+const NO_TRANSFORM = "none";
+const PIXELS = "px";
+const CAPTURE: DomListenerOptions = {capture: true};
+const CAPTURE_PASSIVE: DomListenerOptions = {capture: true, passive: true};
+const CANCELABLE: DomListenerOptions = {passive: false};
+const PRESSED = true;
+const RELEASED = false;
+const PREVENT_SCROLL = {preventScroll: true} as const;
+const TRANSPARENT = 0;
+const OPAQUE = 1;
+
+class StickOutput {
+    public sentX = CENTERED;
+    public sentY = CENTERED;
+
+    public constructor(public readonly axisX: GamepadAxis, public readonly axisY: GamepadAxis) {
+    }
+
+    public forgetSent(): void {
+        this.sentX = CENTERED;
+        this.sentY = CENTERED;
+    }
+}
+
+class StickControl<E extends TouchOverlayElement> {
+    public pointerId = NO_POINTER;
+    public centerX = CENTERED;
+    public centerY = CENTERED;
+    public radius = CENTERED;
+
+    public constructor(public readonly base: E, public readonly knob: E, public readonly output: StickOutput) {
+    }
+}
+
+class ButtonControl<E extends TouchOverlayElement> {
+    public readonly pointers = new Set<number>();
+    public pressedSent = false;
+
+    public constructor(public readonly element: E, public readonly button: GamepadButton) {
+    }
+}
+
+function consume(event: DomConsumable): void {
+    event.preventDefault();
+    event.stopPropagation();
+}
+
+function isFocusable(value: unknown): value is TouchOverlayFocusable {
+    return typeof value === "object" && value !== null && typeof (value as Partial<TouchOverlayFocusable>).focus === "function";
+}
+
+function visibleOpacity(opacity: number): number {
+    if (!Number.isFinite(opacity)) return OPAQUE;
+    return opacity < TRANSPARENT ? TRANSPARENT : opacity > OPAQUE ? OPAQUE : opacity;
+}
+
+function axisChanged(value: number, sent: number): boolean {
+    return value === CENTERED ? sent !== CENTERED : Math.abs(value - sent) > AXIS_VALUE_EPSILON_FRACTION;
+}
+
+export class TouchControlsOverlay<E extends TouchOverlayElement> implements TiltToggleListener {
+    private layout: TouchControlsLayout | undefined = undefined;
+    private touchSeen: boolean;
+    private root: E | undefined = undefined;
+    private styleSheet: E | undefined = undefined;
+    private connected = false;
+    private focusToRestore: unknown = undefined;
+    private sticks: StickControl<E>[] = [];
+    private buttons: ButtonControl<E>[] = [];
+    private readonly controlListenerRemovers: (() => void)[] = [];
+    private readonly deflection: StickDeflection = {x: CENTERED, y: CENTERED};
+    private readonly leftOutput = new StickOutput(GamepadAxis.LeftX, GamepadAxis.LeftY);
+    private readonly rightOutput = new StickOutput(GamepadAxis.RightX, GamepadAxis.RightY);
+    private readonly tiltPermission = new TiltPermissionState();
+    private tilt: TouchTiltToggle<E> | undefined = undefined;
+    private tiltOutput: StickOutput | undefined = undefined;
+    private tiltSending = false;
+    private readonly lastTilt: StickDeflection = {x: CENTERED, y: CENTERED};
+
+    public constructor(private readonly page: TouchOverlayPage<E>, private readonly sink: InputEventSink) {
+        this.touchSeen = page.primaryPointerIsCoarse();
+    }
+
+    public get shown(): boolean {
+        return this.root !== undefined;
+    }
+
+    public install(): void {
+        const {view, container} = this.page;
+        view.addEventListener("pointerdown", this.onPagePointerDown, CAPTURE_PASSIVE);
+        view.addEventListener("resize", this.onViewResize);
+        view.addEventListener("orientationchange", this.onOrientationChange);
+        container.addEventListener("focusout", this.onContainerFocusOut, CAPTURE);
+    }
+
+    public uninstall(): void {
+        this.layout = undefined;
+        this.refresh();
+        const {view, container} = this.page;
+        view.removeEventListener("pointerdown", this.onPagePointerDown, CAPTURE_PASSIVE);
+        view.removeEventListener("resize", this.onViewResize);
+        view.removeEventListener("orientationchange", this.onOrientationChange);
+        container.removeEventListener("focusout", this.onContainerFocusOut, CAPTURE);
+        this.styleSheet?.remove();
+        this.styleSheet = undefined;
+    }
+
+    public play(command: TouchControlsCommand): void {
+        switch (command.kind) {
+            case "showLayout":
+                this.applyLayout(command.layout);
+                return;
+            case "remove":
+                this.removeLayout();
+                return;
+        }
+    }
+
+    public applyLayout(layout: TouchControlsLayout): void {
+        this.layout = layout;
+        if (this.page.primaryPointerIsCoarse()) this.touchSeen = true;
+        if (this.root !== undefined) this.removeControls();
+        this.refresh();
+    }
+
+    public removeLayout(): void {
+        this.layout = undefined;
+        this.refresh();
+    }
+
+    private wantsShown(): boolean {
+        const layout = this.layout;
+        if (layout === undefined) return false;
+        switch (layout.visibility) {
+            case TouchControlsVisibility.Always:
+                return true;
+            case TouchControlsVisibility.Never:
+                return false;
+            case TouchControlsVisibility.Auto:
+                return this.touchSeen;
+        }
+    }
+
+    private refresh(): void {
+        const layout = this.layout;
+        if (layout !== undefined && this.wantsShown()) {
+            if (this.root === undefined) this.show(layout);
+            return;
+        }
+        if (this.root !== undefined || this.connected) this.hide();
+    }
+
+    private show(layout: TouchControlsLayout): void {
+        if (this.styleSheet === undefined) {
+            this.styleSheet = this.page.createStyleSheet(TOUCH_CONTROLS_STYLE_SHEET);
+            this.page.mountStyleSheet(this.styleSheet);
+        }
+        this.buildControls(layout);
+        if (this.connected) return;
+        this.connected = true;
+        this.sink.enqueue({type: "gamepadConnected", pad: TOUCH_CONTROLS_PAD, id: TOUCH_CONTROLS_PAD_ID, standardMapping: STANDARD_MAPPING});
+    }
+
+    private hide(): void {
+        this.removeControls();
+        if (!this.connected) return;
+        this.connected = false;
+        this.sink.enqueue({type: "gamepadDisconnected", pad: TOUCH_CONTROLS_PAD});
+    }
+
+    private buildControls(layout: TouchControlsLayout): void {
+        const page = this.page;
+        const root = page.createElement();
+        root.className = TOUCH_CONTROLS_CLASSES.root;
+        root.style.setProperty("opacity", String(visibleOpacity(layout.opacity)));
+        this.listen(root, "mousedown", consume, CANCELABLE);
+        this.listen(root, "touchstart", consume, CANCELABLE);
+        this.listen(root, "contextmenu", consume);
+        if (layout.leftStick) page.append(root, this.buildStick(TOUCH_CONTROLS_CLASSES.leftStick, this.leftOutput));
+        if (layout.rightStick) page.append(root, this.buildStick(TOUCH_CONTROLS_CLASSES.rightStick, this.rightOutput));
+        this.buildTilt(layout, root);
+        if (layout.buttons.length > 0) {
+            const group = page.createElement();
+            group.className = layout.rightStick ? `${TOUCH_CONTROLS_CLASSES.buttons} ${TOUCH_CONTROLS_CLASSES.buttonsAboveStick}` : TOUCH_CONTROLS_CLASSES.buttons;
+            for (const button of layout.buttons) page.append(group, this.buildButton(button.button, button.label));
+            page.append(root, group);
+        }
+        this.root = root;
+        this.positionRoot(root);
+        page.mountOverlay(root);
+    }
+
+    private buildTilt(layout: TouchControlsLayout, root: E): void {
+        const output = this.outputOf(layout.gyro.stick);
+        const sensor = this.page.orientationSensor();
+        if (output === undefined || sensor === undefined) return;
+        this.tiltOutput = output;
+        this.tilt = new TouchTiltToggle(this.page, sensor, layout.gyro, this.tiltPermission, this);
+        this.page.append(root, this.tilt.element);
+    }
+
+    private outputOf(stick: TouchGyroStick): StickOutput | undefined {
+        switch (stick) {
+            case TouchGyroStick.Left:
+                return this.leftOutput;
+            case TouchGyroStick.Right:
+                return this.rightOutput;
+            case TouchGyroStick.None:
+                return undefined;
+        }
+    }
+
+    private buildStick(sideClass: string, output: StickOutput): E {
+        const base = this.page.createElement(), knob = this.page.createElement();
+        base.className = `${TOUCH_CONTROLS_CLASSES.stick} ${sideClass}`;
+        knob.className = TOUCH_CONTROLS_CLASSES.knob;
+        this.page.append(base, knob);
+        const stick = new StickControl(base, knob, output);
+        this.sticks.push(stick);
+        this.listen(base, "pointerdown", event => this.onStickDown(stick, event));
+        this.listen(base, "pointermove", event => this.onStickMove(stick, event));
+        const end = (event: TouchPointerEvent): void => this.onStickEnd(stick, event);
+        this.listen(base, "pointerup", end);
+        this.listen(base, "pointercancel", end);
+        this.listen(base, "lostpointercapture", end);
+        return base;
+    }
+
+    private buildButton(button: GamepadButton, label: string): E {
+        const element = this.page.createElement();
+        element.className = TOUCH_CONTROLS_CLASSES.button;
+        element.textContent = label;
+        const control = new ButtonControl(element, button);
+        this.buttons.push(control);
+        this.listen(element, "pointerdown", event => this.onButtonDown(control, event));
+        const end = (event: TouchPointerEvent): void => this.onButtonEnd(control, event);
+        this.listen(element, "pointerup", end);
+        this.listen(element, "pointercancel", end);
+        this.listen(element, "lostpointercapture", end);
+        return element;
+    }
+
+    private listen<K extends keyof TouchOverlayElementEventMap>(element: E, type: K, listener: (event: TouchOverlayElementEventMap[K]) => void, options?: DomListenerOptions): void {
+        element.addEventListener(type, listener, options);
+        this.controlListenerRemovers.push(() => element.removeEventListener(type, listener, options));
+    }
+
+    private removeControls(): void {
+        this.tilt?.dispose();
+        this.tilt = undefined;
+        this.releaseAll();
+        this.tiltOutput = undefined;
+        for (const remove of this.controlListenerRemovers) remove();
+        this.controlListenerRemovers.length = 0;
+        this.root?.remove();
+        this.root = undefined;
+        this.sticks = [];
+        this.buttons = [];
+    }
+
+    private positionRoot(root: E): void {
+        const rect = this.page.container.getBoundingClientRect();
+        root.style.setProperty("left", `${rect.left}${PIXELS}`);
+        root.style.setProperty("top", `${rect.top}${PIXELS}`);
+        root.style.setProperty("width", `${rect.width}${PIXELS}`);
+        root.style.setProperty("height", `${rect.height}${PIXELS}`);
+    }
+
+    private releaseAll(): void {
+        for (const stick of this.sticks) this.releaseStick(stick);
+        for (const button of this.buttons) this.releaseButton(button);
+    }
+
+    private onStickDown(stick: StickControl<E>, event: TouchPointerEvent): void {
+        consume(event);
+        this.rememberFocus();
+        if (stick.pointerId !== NO_POINTER) return;
+        stick.pointerId = event.pointerId;
+        stick.base.setPointerCapture?.(event.pointerId);
+        const rect = stick.base.getBoundingClientRect();
+        stick.centerX = rect.left + rect.width * HALF;
+        stick.centerY = rect.top + rect.height * HALF;
+        stick.radius = rect.width * HALF;
+        this.moveStick(stick, event);
+    }
+
+    private onStickMove(stick: StickControl<E>, event: TouchPointerEvent): void {
+        if (event.pointerId !== stick.pointerId) return;
+        consume(event);
+        this.moveStick(stick, event);
+    }
+
+    private onStickEnd(stick: StickControl<E>, event: TouchPointerEvent): void {
+        if (event.pointerId !== stick.pointerId) return;
+        consume(event);
+        this.releaseStick(stick);
+        this.restoreFocus();
+    }
+
+    private moveStick(stick: StickControl<E>, event: TouchPointerEvent): void {
+        const deflection = stickDeflectionInto(event.clientX - stick.centerX, event.clientY - stick.centerY, stick.radius, this.deflection);
+        const travel = stick.radius * KNOB_TRAVEL_FRACTION;
+        stick.knob.style.setProperty("transform", `translate(${deflection.x * travel}${PIXELS}, ${deflection.y * travel}${PIXELS})`);
+        this.sendStick(stick.output, deflection.x, deflection.y);
+    }
+
+    private releaseStick(stick: StickControl<E>): void {
+        if (stick.pointerId === NO_POINTER) return;
+        stick.pointerId = NO_POINTER;
+        stick.knob.style.setProperty("transform", NO_TRANSFORM);
+        if (this.tiltSending && stick.output === this.tiltOutput) this.sendStick(stick.output, this.lastTilt.x, this.lastTilt.y);
+        else this.sendStick(stick.output, CENTERED, CENTERED);
+    }
+
+    private sendStick(output: StickOutput, x: number, y: number): void {
+        if (axisChanged(x, output.sentX)) {
+            output.sentX = x;
+            this.sink.enqueue({type: "gamepadAxis", pad: TOUCH_CONTROLS_PAD, axis: output.axisX, value: x});
+        }
+        if (axisChanged(y, output.sentY)) {
+            output.sentY = y;
+            this.sink.enqueue({type: "gamepadAxis", pad: TOUCH_CONTROLS_PAD, axis: output.axisY, value: y});
+        }
+    }
+
+    private heldByFinger(output: StickOutput): boolean {
+        return this.sticks.some(stick => stick.output === output && stick.pointerId !== NO_POINTER);
+    }
+
+    public tiltTouched(): void {
+        this.rememberFocus();
+    }
+
+    public tiltToggled(): void {
+        this.restoreFocus();
+    }
+
+    public tilted(deflection: StickDeflection): void {
+        const output = this.tiltOutput;
+        if (output === undefined) return;
+        this.tiltSending = true;
+        this.lastTilt.x = deflection.x;
+        this.lastTilt.y = deflection.y;
+        if (!this.heldByFinger(output)) this.sendStick(output, deflection.x, deflection.y);
+    }
+
+    public tiltStopped(): void {
+        this.tiltSending = false;
+        this.lastTilt.x = CENTERED;
+        this.lastTilt.y = CENTERED;
+        const output = this.tiltOutput;
+        if (output !== undefined && !this.heldByFinger(output)) this.sendStick(output, CENTERED, CENTERED);
+    }
+
+    private onButtonDown(control: ButtonControl<E>, event: TouchPointerEvent): void {
+        consume(event);
+        this.rememberFocus();
+        control.element.setPointerCapture?.(event.pointerId);
+        control.pointers.add(event.pointerId);
+        control.element.classList.toggle(TOUCH_CONTROLS_CLASSES.pressed, PRESSED);
+        if (control.pressedSent) return;
+        control.pressedSent = true;
+        this.sink.enqueue({type: "gamepadButton", pad: TOUCH_CONTROLS_PAD, button: control.button, pressed: PRESSED, value: PRESSED_VALUE});
+    }
+
+    private onButtonEnd(control: ButtonControl<E>, event: TouchPointerEvent): void {
+        if (!control.pointers.has(event.pointerId)) return;
+        consume(event);
+        control.pointers.delete(event.pointerId);
+        if (control.pointers.size === 0) this.releaseButton(control);
+        this.restoreFocus();
+    }
+
+    private releaseButton(control: ButtonControl<E>): void {
+        control.pointers.clear();
+        control.element.classList.toggle(TOUCH_CONTROLS_CLASSES.pressed, RELEASED);
+        if (!control.pressedSent) return;
+        control.pressedSent = false;
+        this.sink.enqueue({type: "gamepadButton", pad: TOUCH_CONTROLS_PAD, button: control.button, pressed: RELEASED, value: RELEASED_VALUE});
+    }
+
+    private rememberFocus(): void {
+        const active = this.page.activeElement();
+        if (active !== null && active !== undefined && this.page.container.contains(active)) this.focusToRestore = active;
+    }
+
+    private restoreFocus(): void {
+        const active = this.page.activeElement();
+        if (active !== null && active !== undefined && this.page.container.contains(active)) return;
+        const target = this.focusToRestore;
+        if (isFocusable(target)) target.focus(PREVENT_SCROLL);
+    }
+
+    private readonly onPagePointerDown = (event: TouchPointerKind): void => {
+        if (event.pointerType !== TOUCH_POINTER_TYPE || this.touchSeen) return;
+        this.touchSeen = true;
+        this.refresh();
+    };
+
+    private readonly onViewResize = (): void => {
+        if (this.root !== undefined) this.positionRoot(this.root);
+    };
+
+    private readonly onOrientationChange = (): void => {
+        this.onViewResize();
+        this.tilt?.recalibrate();
+    };
+
+    private readonly onContainerFocusOut = (event: DomFocusEvent): void => {
+        const other = event.relatedTarget;
+        if (other !== undefined && other !== null && this.page.container.contains(other)) return;
+        this.leftOutput.forgetSent();
+        this.rightOutput.forgetSent();
+        for (const button of this.buttons) button.pressedSent = false;
+    };
+}
+
+export function installTouchControlsOverlay<E extends TouchOverlayElement>(page: TouchOverlayPage<E>, sink: InputEventSink): TouchControlsOverlay<E> {
+    const overlay = new TouchControlsOverlay(page, sink);
+    overlay.install();
+    return overlay;
+}

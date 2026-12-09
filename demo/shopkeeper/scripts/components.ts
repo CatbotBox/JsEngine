@@ -1,0 +1,78 @@
+import {Component, NULL_ENTITY} from "@jsengine/engine/core";
+import type {Entity} from "@jsengine/engine/core";
+
+const SHOP_CATEGORY = "Shop";
+const NO_ITEM = -1;
+
+export const ShopAction = {
+    AcceptOffer: "acceptOffer",
+    CounterOffer: "counterOffer",
+    Refuse: "refuse",
+    BuyStock: "buyStock",
+    NextDay: "nextDay",
+    StartOver: "startOver",
+} as const;
+
+export type ShopAction = typeof ShopAction[keyof typeof ShopAction];
+
+export const ShopListKind = {
+    Stock: "stock",
+    Ledger: "ledger",
+} as const;
+
+export type ShopListKind = typeof ShopListKind[keyof typeof ShopListKind];
+
+export class Customer extends Component {
+    public static readonly category = SHOP_CATEGORY;
+
+    public item = NO_ITEM;
+    public offer = 0;
+    public highestPrice = 0;
+    public patience = 0;
+    public reply = "";
+    public leaving = false;
+}
+
+export class ShelfItem extends Component {
+    public static readonly category = SHOP_CATEGORY;
+
+    public item = 0;
+    public slot = 0;
+}
+
+export class ShopButton extends Component {
+    public static readonly category = SHOP_CATEGORY;
+
+    public action: ShopAction = ShopAction.Refuse;
+}
+
+export class ShopList extends Component {
+    public static readonly category = SHOP_CATEGORY;
+
+    public kind: ShopListKind = ShopListKind.Stock;
+}
+
+export class ShopUi extends Component {
+    public static readonly category = SHOP_CATEGORY;
+
+    public status: Entity = NULL_ENTITY;
+    public message: Entity = NULL_ENTITY;
+    public dialogue: Entity = NULL_ENTITY;
+    public request: Entity = NULL_ENTITY;
+    public patience: Entity = NULL_ENTITY;
+    public ask: Entity = NULL_ENTITY;
+    public sellButton: Entity = NULL_ENTITY;
+    public askButton: Entity = NULL_ENTITY;
+    public refuseButton: Entity = NULL_ENTITY;
+    public stock: Entity = NULL_ENTITY;
+    public stockInfo: Entity = NULL_ENTITY;
+    public buyButton: Entity = NULL_ENTITY;
+}
+
+export class ShopDaySummary extends Component {
+    public static readonly category = SHOP_CATEGORY;
+
+    public title: Entity = NULL_ENTITY;
+    public text: Entity = NULL_ENTITY;
+    public button: Entity = NULL_ENTITY;
+}

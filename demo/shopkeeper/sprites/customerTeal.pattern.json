@@ -1,0 +1,39 @@
+{
+  "format": "jsengine-sprite-pattern",
+  "version": 1,
+  "rows": [
+    "  hhh     hhh     hhh  ",
+    " hsssh   hsssh   hsssh ",
+    "  sss     sss     sss  ",
+    " ccccc   ccccc   ccccc ",
+    "s ccc s s ccc s s ccc s",
+    "s ccc s s ccc s s ccc s",
+    "  ccc     ccc     ccc  ",
+    "  l l     l l     ll   ",
+    "  l l    l   l    ll   ",
+    "  l l    l   l     l   ",
+    " bb bb  bb   bb   bb   "
+  ],
+  "palette": [
+    {
+      "char": "h",
+      "rgb": "#e0c060"
+    },
+    {
+      "char": "s",
+      "rgb": "#e8b890"
+    },
+    {
+      "char": "c",
+      "rgb": "#3a9a9a"
+    },
+    {
+      "char": "l",
+      "rgb": "#5a4030"
+    },
+    {
+      "char": "b",
+      "rgb": "#2a1a10"
+    }
+  ]
+}

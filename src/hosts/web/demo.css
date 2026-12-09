@@ -10,6 +10,7 @@ html, body {
 #terminal {
     position: fixed;
     inset: 0;
+    touch-action: none;
 }
 
 #terminal canvas {

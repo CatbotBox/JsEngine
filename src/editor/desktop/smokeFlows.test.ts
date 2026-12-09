@@ -39,6 +39,7 @@ const NO_HOST: SmokeHost = {
     floatingWindows: () => [],
     reloadPage: async () => undefined,
     viewports: async () => [],
+    drawnCoverageIn: async () => undefined,
 };
 
 function flow(name: string, run: SmokeFlow["run"], requires?: readonly string[]): SmokeFlow {

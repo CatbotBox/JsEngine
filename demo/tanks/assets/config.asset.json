@@ -1,0 +1,615 @@
+{
+  "format": "jsengine-asset",
+  "version": 1,
+  "type": "TanksConfig",
+  "types": {
+    "TankConfig": {
+      "moveSpeedUnitsPerSecond": "number",
+      "turnDirectionsPerSecond": "number",
+      "fireCooldownMs": "number",
+      "respawnDelayMs": "number",
+      "spawnProtectionMs": "number",
+      "barrelLengthUnits": "number"
+    },
+    "ShellConfig": {
+      "speedUnitsPerSecond": "number",
+      "lifetimeMs": "number",
+      "wallBounces": "integer",
+      "radiusUnits": "number"
+    },
+    "CrateConfig": {
+      "shellPushUnitsPerSecond": "number",
+      "tintsByHitPoints": [
+        "rgb"
+      ]
+    },
+    "TankSpawnPoint": {
+      "xUnits": "number",
+      "yUnits": "number",
+      "heading": "number"
+    },
+    "CratePoint": {
+      "xUnits": "number",
+      "yUnits": "number"
+    },
+    "BotConfig": {
+      "randomSeed": "integer",
+      "wakeMs": "number",
+      "reactionMs": "number",
+      "aimHoldMs": "number",
+      "fireIntervalMs": "number",
+      "fireIntervalJitterMs": "number",
+      "aimToleranceDirections": "number",
+      "driveFacingDirections": "number",
+      "engageRangeUnits": "number",
+      "wanderOffsetDirections": "number",
+      "wanderMs": "number",
+      "stuckDistanceUnits": "number",
+      "driveValue": "number",
+      "turnValue": "number"
+    },
+    "TankSound": {
+      "clip": "asset<audioClip>?",
+      "volume": "number",
+      "pitchJitterFraction": "number"
+    },
+    "TankSoundsConfig": {
+      "randomSeed": "integer",
+      "minDistanceUnits": "number",
+      "maxDistanceUnits": "number",
+      "fire": "TankSound",
+      "shellBounce": "TankSound",
+      "crateHit": "TankSound",
+      "crateBreak": "TankSound",
+      "tankExplosion": "TankSound",
+      "respawn": "TankSound",
+      "roundWon": "TankSound",
+      "roundLost": "TankSound",
+      "engine": "TankSound"
+    },
+    "TanksHudConfig": {
+      "scoreFormat": "string",
+      "localScoreFormat": "string",
+      "botScoreFormat": "string",
+      "goalFormat": "string",
+      "winFormat": "string",
+      "botsWinText": "string",
+      "respawnFormat": "string",
+      "controlsFormat": "string",
+      "keyLabels": [
+        "KeyLabel"
+      ],
+      "offlineStatus": "string",
+      "connectingStatus": "string",
+      "playerStatus": "string",
+      "spectatorStatus": "string",
+      "panelRgb": "rgb",
+      "textRgb": "rgb",
+      "dimTextRgb": "rgb",
+      "bannerScale": "number"
+    },
+    "KeyLabel": {
+      "key": "string",
+      "label": "string"
+    },
+    "LookConfig": {
+      "floorRgb": "rgb",
+      "floorGridRgb": "rgb",
+      "floorShadowRgb": "rgb",
+      "floorTileUnits": "integer",
+      "wallLightFactor": "number",
+      "wallDarkFactor": "number",
+      "wallSeamFactor": "number",
+      "wallBrickUnits": "integer",
+      "treadRgb": "rgb",
+      "barrelRgb": "rgb",
+      "turretLightenFraction": "number",
+      "hullShadeFactor": "number",
+      "wreckRgb": "rgb",
+      "wreckTreadRgb": "rgb",
+      "wreckEmberRgb": "rgb",
+      "scorchRgb": "rgb",
+      "scorchOpacity": "number"
+    },
+    "ShakeConfig": {
+      "amplitudeUnits": "number",
+      "durationMs": "number"
+    },
+    "FeelConfig": {
+      "hitFlashMs": "number",
+      "crateFlashMs": "number",
+      "blinkPeriodMs": "number",
+      "blinkOpacity": "number",
+      "ownDeathShake": "ShakeConfig"
+    },
+    "BurstConfig": {
+      "prefab": "asset<prefab>?",
+      "count": "integer",
+      "minSpeedUnitsPerSecond": "number",
+      "maxSpeedUnitsPerSecond": "number",
+      "minLifetimeMs": "number",
+      "maxLifetimeMs": "number",
+      "tints": [
+        "rgb"
+      ],
+      "endRgb": "rgb"
+    },
+    "EffectsConfig": {
+      "randomSeed": "integer",
+      "muzzleFlash": [
+        "BurstConfig"
+      ],
+      "wallSparks": [
+        "BurstConfig"
+      ],
+      "shellBurst": [
+        "BurstConfig"
+      ],
+      "tankExplosion": [
+        "BurstConfig"
+      ],
+      "crateHit": [
+        "BurstConfig"
+      ],
+      "crateDebris": [
+        "BurstConfig"
+      ]
+    }
+  },
+  "schema": {
+    "killsToWin": "integer",
+    "maxPlayers": "integer",
+    "winBannerMs": "number",
+    "resetRespawnMs": "number",
+    "viewWidthUnits": "number",
+    "viewHeightUnits": "number",
+    "tankPrefab": "asset<prefab>?",
+    "shellPrefab": "asset<prefab>?",
+    "cratePrefab": "asset<prefab>?",
+    "roundPrefab": "asset<prefab>?",
+    "tank": "TankConfig",
+    "shell": "ShellConfig",
+    "crate": "CrateConfig",
+    "spawnPoints": [
+      "TankSpawnPoint"
+    ],
+    "botPoints": [
+      "TankSpawnPoint"
+    ],
+    "cratePoints": [
+      "CratePoint"
+    ],
+    "playerTints": [
+      "rgb"
+    ],
+    "botTint": "rgb",
+    "bot": "BotConfig",
+    "sounds": "TankSoundsConfig",
+    "hud": "TanksHudConfig",
+    "look": "LookConfig",
+    "feel": "FeelConfig",
+    "effects": "EffectsConfig"
+  },
+  "fields": {
+    "killsToWin": 5,
+    "maxPlayers": 4,
+    "winBannerMs": 3000,
+    "resetRespawnMs": 1000,
+    "viewWidthUnits": 80,
+    "viewHeightUnits": 46,
+    "tankPrefab": {
+      "path": "prefabs/tank.prefab.json"
+    },
+    "shellPrefab": {
+      "path": "prefabs/shell.prefab.json"
+    },
+    "cratePrefab": {
+      "path": "prefabs/crate.prefab.json"
+    },
+    "roundPrefab": {
+      "path": "prefabs/round.prefab.json"
+    },
+    "tank": {
+      "moveSpeedUnitsPerSecond": 14,
+      "turnDirectionsPerSecond": 10,
+      "fireCooldownMs": 500,
+      "respawnDelayMs": 2000,
+      "spawnProtectionMs": 1500,
+      "barrelLengthUnits": 4.5
+    },
+    "shell": {
+      "speedUnitsPerSecond": 40,
+      "lifetimeMs": 2500,
+      "wallBounces": 1,
+      "radiusUnits": 1
+    },
+    "crate": {
+      "shellPushUnitsPerSecond": 15,
+      "tintsByHitPoints": [
+        "#7a4a20",
+        "#a0662c",
+        "#c8863c"
+      ]
+    },
+    "spawnPoints": [
+      {
+        "xUnits": -32,
+        "yUnits": -14,
+        "heading": 0
+      },
+      {
+        "xUnits": 32,
+        "yUnits": 14,
+        "heading": 8
+      },
+      {
+        "xUnits": 32,
+        "yUnits": -14,
+        "heading": 8
+      },
+      {
+        "xUnits": -32,
+        "yUnits": 14,
+        "heading": 0
+      }
+    ],
+    "botPoints": [
+      {
+        "xUnits": -14,
+        "yUnits": 17,
+        "heading": 0
+      },
+      {
+        "xUnits": 14,
+        "yUnits": 14,
+        "heading": 0
+      },
+      {
+        "xUnits": 32,
+        "yUnits": -6,
+        "heading": 8
+      }
+    ],
+    "cratePoints": [
+      {
+        "xUnits": -10,
+        "yUnits": 0
+      },
+      {
+        "xUnits": 10,
+        "yUnits": 0
+      },
+      {
+        "xUnits": 0,
+        "yUnits": -12
+      },
+      {
+        "xUnits": 0,
+        "yUnits": 12
+      },
+      {
+        "xUnits": -28,
+        "yUnits": 0
+      },
+      {
+        "xUnits": 28,
+        "yUnits": 0
+      }
+    ],
+    "playerTints": [
+      "#40c0ff",
+      "#ff6040",
+      "#60e060",
+      "#ffd040"
+    ],
+    "botTint": "#a0a0a0",
+    "bot": {
+      "randomSeed": 11,
+      "wakeMs": 1500,
+      "reactionMs": 300,
+      "aimHoldMs": 700,
+      "fireIntervalMs": 2400,
+      "fireIntervalJitterMs": 1200,
+      "aimToleranceDirections": 0.5,
+      "driveFacingDirections": 2,
+      "engageRangeUnits": 22,
+      "wanderOffsetDirections": 4,
+      "wanderMs": 1500,
+      "stuckDistanceUnits": 0.5,
+      "driveValue": 0.7,
+      "turnValue": 0.8
+    },
+    "sounds": {
+      "randomSeed": 5,
+      "minDistanceUnits": 70,
+      "maxDistanceUnits": 140,
+      "fire": {
+        "clip": {
+          "path": "sounds/fire.wav"
+        },
+        "volume": 0.7,
+        "pitchJitterFraction": 0.06
+      },
+      "shellBounce": {
+        "clip": {
+          "path": "sounds/shellBounce.wav"
+        },
+        "volume": 0.35,
+        "pitchJitterFraction": 0.1
+      },
+      "crateHit": {
+        "clip": {
+          "path": "sounds/crateHit.wav"
+        },
+        "volume": 0.5,
+        "pitchJitterFraction": 0.08
+      },
+      "crateBreak": {
+        "clip": {
+          "path": "sounds/crateBreak.wav"
+        },
+        "volume": 0.6,
+        "pitchJitterFraction": 0.05
+      },
+      "tankExplosion": {
+        "clip": {
+          "path": "sounds/tankExplosion.wav"
+        },
+        "volume": 0.9,
+        "pitchJitterFraction": 0.05
+      },
+      "respawn": {
+        "clip": {
+          "path": "sounds/respawn.wav"
+        },
+        "volume": 0.35,
+        "pitchJitterFraction": 0
+      },
+      "roundWon": {
+        "clip": {
+          "path": "sounds/roundWon.wav"
+        },
+        "volume": 0.6,
+        "pitchJitterFraction": 0
+      },
+      "roundLost": {
+        "clip": {
+          "path": "sounds/roundLost.wav"
+        },
+        "volume": 0.6,
+        "pitchJitterFraction": 0
+      },
+      "engine": {
+        "clip": {
+          "path": "sounds/engine.wav"
+        },
+        "volume": 0.18,
+        "pitchJitterFraction": 0
+      }
+    },
+    "hud": {
+      "scoreFormat": "P{player} {kills}",
+      "localScoreFormat": "[P{player} {kills}]",
+      "botScoreFormat": "BOTS {kills}",
+      "goalFormat": "first to {kills}",
+      "winFormat": "PLAYER {player} WINS",
+      "botsWinText": "BOTS WIN",
+      "respawnFormat": "respawn in {seconds}",
+      "controlsFormat": "{move} move   {fire} fire   {quit} quit",
+      "keyLabels": [
+        {
+          "key": "up",
+          "label": "arrows"
+        },
+        {
+          "key": "down",
+          "label": "arrows"
+        },
+        {
+          "key": "left",
+          "label": "arrows"
+        },
+        {
+          "key": "right",
+          "label": "arrows"
+        },
+        {
+          "key": "space",
+          "label": "Space"
+        },
+        {
+          "key": "escape",
+          "label": "Esc"
+        }
+      ],
+      "offlineStatus": "solo   join: ?join=ws://host:7790",
+      "connectingStatus": "connecting...",
+      "playerStatus": "online as P{player}",
+      "spectatorStatus": "spectating, arena full",
+      "panelRgb": "#10141a",
+      "textRgb": "#d8dee6",
+      "dimTextRgb": "#7d8794",
+      "bannerScale": 2
+    },
+    "look": {
+      "floorRgb": "#1a1f26",
+      "floorGridRgb": "#1e242c",
+      "floorShadowRgb": "#11151a",
+      "floorTileUnits": 4,
+      "wallLightFactor": 1.35,
+      "wallDarkFactor": 0.6,
+      "wallSeamFactor": 0.8,
+      "wallBrickUnits": 4,
+      "treadRgb": "#34383d",
+      "barrelRgb": "#a8b0b8",
+      "turretLightenFraction": 0.45,
+      "hullShadeFactor": 0.62,
+      "wreckRgb": "#4a423c",
+      "wreckTreadRgb": "#25221f",
+      "wreckEmberRgb": "#c0521c",
+      "scorchRgb": "#0c0b0a",
+      "scorchOpacity": 0.6
+    },
+    "feel": {
+      "hitFlashMs": 120,
+      "crateFlashMs": 90,
+      "blinkPeriodMs": 150,
+      "blinkOpacity": 0.25,
+      "ownDeathShake": {
+        "amplitudeUnits": 1.5,
+        "durationMs": 350
+      }
+    },
+    "effects": {
+      "randomSeed": 7,
+      "muzzleFlash": [
+        {
+          "prefab": {
+            "path": "prefabs/fx/flash.prefab.json"
+          },
+          "count": 1,
+          "minSpeedUnitsPerSecond": 0,
+          "maxSpeedUnitsPerSecond": 0,
+          "minLifetimeMs": 80,
+          "maxLifetimeMs": 80,
+          "tints": [
+            "#fff4c0"
+          ],
+          "endRgb": "#ff9020"
+        }
+      ],
+      "wallSparks": [
+        {
+          "prefab": {
+            "path": "prefabs/fx/spark.prefab.json"
+          },
+          "count": 4,
+          "minSpeedUnitsPerSecond": 8,
+          "maxSpeedUnitsPerSecond": 18,
+          "minLifetimeMs": 120,
+          "maxLifetimeMs": 220,
+          "tints": [
+            "#ffffff",
+            "#ffe080"
+          ],
+          "endRgb": "#ff6020"
+        }
+      ],
+      "shellBurst": [
+        {
+          "prefab": {
+            "path": "prefabs/fx/spark.prefab.json"
+          },
+          "count": 6,
+          "minSpeedUnitsPerSecond": 6,
+          "maxSpeedUnitsPerSecond": 16,
+          "minLifetimeMs": 150,
+          "maxLifetimeMs": 260,
+          "tints": [
+            "#ffffff",
+            "#ffd060"
+          ],
+          "endRgb": "#ff5010"
+        }
+      ],
+      "tankExplosion": [
+        {
+          "prefab": {
+            "path": "prefabs/fx/blast.prefab.json"
+          },
+          "count": 1,
+          "minSpeedUnitsPerSecond": 0,
+          "maxSpeedUnitsPerSecond": 0,
+          "minLifetimeMs": 220,
+          "maxLifetimeMs": 220,
+          "tints": [
+            "#ffffff"
+          ],
+          "endRgb": "#ff5010"
+        },
+        {
+          "prefab": {
+            "path": "prefabs/fx/ember.prefab.json"
+          },
+          "count": 14,
+          "minSpeedUnitsPerSecond": 6,
+          "maxSpeedUnitsPerSecond": 20,
+          "minLifetimeMs": 350,
+          "maxLifetimeMs": 700,
+          "tints": [
+            "#ffffff",
+            "#fff080",
+            "#ffc040",
+            "#ff8020"
+          ],
+          "endRgb": "#601808"
+        },
+        {
+          "prefab": {
+            "path": "prefabs/fx/spark.prefab.json"
+          },
+          "count": 10,
+          "minSpeedUnitsPerSecond": 18,
+          "maxSpeedUnitsPerSecond": 34,
+          "minLifetimeMs": 200,
+          "maxLifetimeMs": 400,
+          "tints": [
+            "#ffe0a0",
+            "#ffffff"
+          ],
+          "endRgb": "#a03010"
+        }
+      ],
+      "crateHit": [
+        {
+          "prefab": {
+            "path": "prefabs/fx/spark.prefab.json"
+          },
+          "count": 3,
+          "minSpeedUnitsPerSecond": 6,
+          "maxSpeedUnitsPerSecond": 12,
+          "minLifetimeMs": 100,
+          "maxLifetimeMs": 180,
+          "tints": [
+            "#ffe0b0",
+            "#c8863c"
+          ],
+          "endRgb": "#7a4a20"
+        }
+      ],
+      "crateDebris": [
+        {
+          "prefab": {
+            "path": "prefabs/fx/ember.prefab.json"
+          },
+          "count": 8,
+          "minSpeedUnitsPerSecond": 6,
+          "maxSpeedUnitsPerSecond": 16,
+          "minLifetimeMs": 350,
+          "maxLifetimeMs": 600,
+          "tints": [
+            "#c8863c",
+            "#a0662c",
+            "#7a4a20"
+          ],
+          "endRgb": "#3a2410"
+        },
+        {
+          "prefab": {
+            "path": "prefabs/fx/spark.prefab.json"
+          },
+          "count": 6,
+          "minSpeedUnitsPerSecond": 10,
+          "maxSpeedUnitsPerSecond": 22,
+          "minLifetimeMs": 200,
+          "maxLifetimeMs": 400,
+          "tints": [
+            "#e0b080",
+            "#ffffff"
+          ],
+          "endRgb": "#5a3a18"
+        }
+      ]
+    }
+  }
+}

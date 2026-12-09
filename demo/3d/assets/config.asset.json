@@ -241,8 +241,8 @@
         "Triangles: {drawn} drawn / {source} source{lodLevels}"
       ],
       "rasterWorkersLine": "Raster workers: {rasterWorkers}",
-      "presentationLine": "GPU: {submits} submits/s  overlay upload: {upload} KB/frame",
-      "lodLevelsFormat": "  LOD levels: {levels}",
+      "presentationLine": "GPU: {submits} submits/s, overlay upload: {upload} KB/frame",
+      "lodLevelsFormat": ", LOD levels: {levels}",
       "lodLevelsShown": 5,
       "lodLevelSeparator": "/",
       "singleThreadedRasterText": "none (single-threaded)",

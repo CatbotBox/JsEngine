@@ -386,6 +386,11 @@ const SYSTEM_LIST_RULES: readonly SystemListRule[] = [
         broughtByData: [{typeName: input.INPUT_MAP_RESOURCE_NAME, matches: input.inputMapFieldsBindGamepad}],
     },
     {
+        systems: input.TOUCH_CONTROL_SYSTEMS,
+        broughtBy: [input.TOUCH_CONTROLS_SCHEMA_ENTRY],
+        broughtByClasses: [input.TouchControls],
+    },
+    {
         systems: hostWindow.HOST_WINDOW_SYSTEMS,
         broughtBy: [],
         broughtByClasses: [hostWindow.HostWindow],

@@ -3,6 +3,7 @@ import type {ColumnSpan} from "../core/entityQueryStream";
 import {NetworkRoles} from "../core/networkRoles";
 import {System} from "../core/system";
 import {AngularVelocity} from "../motion/angularVelocity";
+import {MovedByGameCode} from "../motion/externallyMoved";
 import {turnRotationAt} from "../motion/turnRotation";
 import {Velocity} from "../motion/velocity";
 import {LocalPosition} from "../translation/localPosition";
@@ -26,8 +27,8 @@ type MoveSpan = ColumnSpan<"velocity" | "position">;
 type SpinSpan = ColumnSpan<"angular" | "rotation">;
 
 export class PredictedMotionSystem extends System {
-    private readonly moving = this.createEntityQuery([PredictedGhost, Velocity, LocalPosition]);
-    private readonly spinning = this.createEntityQuery([PredictedGhost, AngularVelocity, LocalRotation]);
+    private readonly moving = this.createEntityQuery([PredictedGhost, Velocity, LocalPosition], [MovedByGameCode]);
+    private readonly spinning = this.createEntityQuery([PredictedGhost, AngularVelocity, LocalRotation], [MovedByGameCode]);
     private stepSeconds = NO_STEP_SECONDS;
 
     public override networkRoles(): NetworkRoles {

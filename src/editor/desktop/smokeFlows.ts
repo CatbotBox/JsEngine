@@ -1,5 +1,6 @@
 import type {SmokePage, SmokeUi} from "./smokeUi";
 import type {DockBounds} from "../../engine/ui/dock/dockLayout";
+import type {DrawnCoverage} from "./capturedViews";
 
 export interface SmokeWindowPage extends SmokePage {
     readonly id: number;
@@ -29,6 +30,13 @@ export interface SmokeFile {
     readonly bytes: number;
 }
 
+export interface SmokeRegion {
+    readonly left: number;
+    readonly top: number;
+    readonly right: number;
+    readonly bottom: number;
+}
+
 export interface SmokeHost {
     createTempFolder(): Promise<string>;
 
@@ -49,6 +57,8 @@ export interface SmokeHost {
     reloadPage(): Promise<void>;
 
     viewports(): Promise<readonly SmokeViewport[]>;
+
+    drawnCoverageIn(selector: string, region: SmokeRegion): Promise<DrawnCoverage | undefined>;
 }
 
 export interface SmokeFlowContext {

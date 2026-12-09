@@ -149,8 +149,9 @@ export class AnsiKeyDecoder {
                 key.alt = escaped;
             } else if (escaped) {
                 const escapeTimedOut = !ch.length;
+                const loneEscape = s === ESCAPE;
                 key.name = escapeTimedOut ? "escape" : undefined;
-                key.alt = true;
+                key.alt = !loneEscape;
             }
 
             key.sequence = s;
