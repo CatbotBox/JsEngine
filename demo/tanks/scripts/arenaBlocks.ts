@@ -14,6 +14,11 @@ const MAX_X = 2;
 const MAX_Y = 3;
 const INITIAL_BLOCK_CAPACITY = 16;
 const CAPACITY_GROWTH_FACTOR = 2;
+const SEGMENT_START = 0;
+const SEGMENT_END = 1;
+const NEVER = Number.POSITIVE_INFINITY;
+const NEVER_INSIDE = Number.NEGATIVE_INFINITY;
+const STILL = 0;
 const BLOCK_ROWS = {read: {position: LocalPosition, collider: AABBCollider}};
 
 export class ArenaBlocks extends Resource {
@@ -68,6 +73,33 @@ export class ArenaBlocks extends Resource {
         }
         return NO_BLOCK;
     }
+
+    public isSegmentClear(fromX: number, fromY: number, toX: number, toY: number, marginUnits: number): boolean {
+        const bounds = this._bounds, dx = toX - fromX, dy = toY - fromY;
+        for (let block = 0; block < this._count; block++) {
+            const at = block * BLOCK_FLOATS;
+            const minX = bounds[at + MIN_X] - marginUnits, maxX = bounds[at + MAX_X] + marginUnits;
+            const minY = bounds[at + MIN_Y] - marginUnits, maxY = bounds[at + MAX_Y] + marginUnits;
+            const enter = Math.max(slabEnterOf(fromX, dx, minX, maxX), slabEnterOf(fromY, dy, minY, maxY));
+            const exit = Math.min(slabExitOf(fromX, dx, minX, maxX), slabExitOf(fromY, dy, minY, maxY));
+            if (enter < exit) return false;
+        }
+        return true;
+    }
+}
+
+function isBetween(value: number, min: number, max: number): boolean {
+    return value > min && value < max;
+}
+
+function slabEnterOf(from: number, delta: number, min: number, max: number): number {
+    if (delta === STILL) return isBetween(from, min, max) ? SEGMENT_START : NEVER;
+    return Math.max(SEGMENT_START, Math.min((min - from) / delta, (max - from) / delta));
+}
+
+function slabExitOf(from: number, delta: number, min: number, max: number): number {
+    if (delta === STILL) return isBetween(from, min, max) ? SEGMENT_END : NEVER_INSIDE;
+    return Math.min(SEGMENT_END, Math.max((min - from) / delta, (max - from) / delta));
 }
 
 export class ArenaBlocksSystem extends System {

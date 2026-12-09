@@ -10,7 +10,8 @@ export const ALIVE = 0;
 export const READY_TO_FIRE = 0;
 export const EXPIRED = 0;
 export const NO_RESET = 0;
-export const DUMMY_OWNER = -1;
+export const BOT_OWNER = -1;
+export const BOT_TEAM = -1;
 
 const WALL_GREY: Rgb = 0x6a6a80;
 

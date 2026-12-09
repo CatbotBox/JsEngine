@@ -3,6 +3,7 @@ import {FULL_TURN_RAD} from "@jsengine/engine/math";
 export const DIRECTIONS = 16;
 
 const RAD_PER_DIRECTION = FULL_TURN_RAD / DIRECTIONS;
+const HALF_TURN_DIRECTIONS = DIRECTIONS / 2;
 const DIRECTION_XS = Array.from({length: DIRECTIONS}, (_, direction) => Math.cos(direction * RAD_PER_DIRECTION));
 const DIRECTION_YS = Array.from({length: DIRECTIONS}, (_, direction) => Math.sin(direction * RAD_PER_DIRECTION));
 
@@ -20,4 +21,13 @@ export function directionXOf(direction: number): number {
 
 export function directionYOf(direction: number): number {
     return DIRECTION_YS[direction];
+}
+
+export function headingToward(dx: number, dy: number): number {
+    return wrappedHeading(Math.atan2(dy, dx) / RAD_PER_DIRECTION);
+}
+
+export function signedHeadingOffset(fromHeading: number, toHeading: number): number {
+    const offset = wrappedHeading(toHeading - fromHeading);
+    return offset > HALF_TURN_DIRECTIONS ? offset - DIRECTIONS : offset;
 }
