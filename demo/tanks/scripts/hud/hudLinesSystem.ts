@@ -10,6 +10,7 @@ import type {TanksHudConfig} from "../../generated/config";
 import {ALIVE, NO_PLAYER, Tank} from "../components";
 import {playerTintOf} from "../look/playerTints";
 import {isConnectedClient, isConnectingClient} from "../session";
+import {currentArenaOf, currentStageOf} from "../campaign";
 import {controlsTextOf} from "./controlsText";
 import {TanksHud} from "./hudComponents";
 import {HudSystem} from "./hudSystem";
@@ -20,6 +21,7 @@ const NO_BORDER = "none";
 const NO_COUNTDOWN = 0;
 const OFFLINE_KEY = -1;
 const CONNECTING_KEY = -2;
+const NO_ARENA = -1;
 const OWN_ROWS = {read: {tank: Tank, owner: GhostOwner}};
 
 export class HudLinesSystem extends System {
@@ -79,9 +81,10 @@ export class HudLinesSystem extends System {
     private statusText(look: TanksHudConfig): string {
         const connecting = isConnectingClient(this.world), online = isConnectedClient(this.world);
         const key = connecting ? CONNECTING_KEY : online ? this._ownPlayer : OFFLINE_KEY, memo = this._status;
-        if (!memo.isStale(key)) return memo.text;
-        if (connecting) return memo.remember(key, look.connectingStatus);
-        if (!online) return memo.remember(key, look.offlineStatus);
+        const arena = connecting || online ? NO_ARENA : currentStageOf(this.world).arena;
+        if (!memo.isStale(key, arena)) return memo.text;
+        if (connecting) return memo.remember(key, look.connectingStatus, arena);
+        if (!online) return memo.remember(key, formatHudText(look.soloStatusFormat, {arena: currentArenaOf(this.world).name}), arena);
         return memo.remember(key, this._ownPlayer === NO_PLAYER ? look.spectatorStatus : formatHudText(look.playerStatus, {player: this._ownPlayer}));
     }
 

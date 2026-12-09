@@ -1,0 +1,170 @@
+{
+  "format": "jsengine-scene",
+  "version": 3,
+  "entities": [
+    {
+      "id": 1,
+      "name": "pauseMenu",
+      "enabled": true,
+      "components": {
+        "UiSortOrder": {
+          "order": 9
+        },
+        "UiBlocksGameInput": {},
+        "UiLayout": {
+          "direction": "column",
+          "justify": "center",
+          "align": "center"
+        },
+        "TanksMenu": {}
+      }
+    },
+    {
+      "id": 2,
+      "name": "pausePanel",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 1
+        },
+        "UiLayout": {
+          "direction": "column",
+          "paddingLeft": 2,
+          "paddingTop": 1,
+          "paddingRight": 2,
+          "paddingBottom": 1,
+          "gap": 1,
+          "align": "stretch"
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 34
+        },
+        "UiBox": {
+          "background": "#10141a",
+          "border": "double",
+          "borderColor": "#40c0ff"
+        },
+        "UiFocusScope": {}
+      }
+    },
+    {
+      "id": 3,
+      "name": "pauseTitle",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 2
+        },
+        "UiText": {
+          "text": "P A U S E D",
+          "alignX": "center",
+          "foreground": "#40c0ff"
+        }
+      }
+    },
+    {
+      "id": 4,
+      "name": "pauseNote",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 2
+        },
+        "UiText": {
+          "text": "",
+          "alignX": "center",
+          "foreground": "#7d8794"
+        },
+        "TanksMenuNote": {}
+      }
+    },
+    {
+      "id": 5,
+      "name": "pauseMenuButtons",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 2
+        },
+        "UiLayout": {
+          "direction": "column",
+          "gap": 1,
+          "align": "stretch"
+        }
+      }
+    },
+    {
+      "id": 6,
+      "name": "pauseResume",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 5
+        },
+        "UiText": {
+          "text": "RESUME",
+          "alignX": "center"
+        },
+        "UiButton": {},
+        "TanksMenuButton": {
+          "action": "Resume"
+        }
+      }
+    },
+    {
+      "id": 7,
+      "name": "pauseRestartStage",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 5
+        },
+        "UiText": {
+          "text": "RESTART STAGE",
+          "alignX": "center"
+        },
+        "UiButton": {},
+        "TanksMenuButton": {
+          "action": "RestartStage"
+        }
+      }
+    },
+    {
+      "id": 8,
+      "name": "pauseQuitToTitle",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 5
+        },
+        "UiText": {
+          "text": "QUIT TO TITLE",
+          "alignX": "center"
+        },
+        "UiButton": {},
+        "TanksMenuButton": {
+          "action": "QuitToTitle"
+        }
+      }
+    },
+    {
+      "id": 9,
+      "name": "pauseQuitGame",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 5
+        },
+        "UiText": {
+          "text": "QUIT GAME",
+          "alignX": "center"
+        },
+        "UiButton": {},
+        "TanksMenuButton": {
+          "action": "QuitGame"
+        }
+      }
+    }
+  ]
+}

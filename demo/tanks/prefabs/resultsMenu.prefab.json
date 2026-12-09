@@ -1,0 +1,135 @@
+{
+  "format": "jsengine-scene",
+  "version": 3,
+  "entities": [
+    {
+      "id": 1,
+      "name": "resultsMenu",
+      "enabled": true,
+      "components": {
+        "UiSortOrder": {
+          "order": 9
+        },
+        "UiBlocksGameInput": {},
+        "UiLayout": {
+          "direction": "column",
+          "justify": "center",
+          "align": "center"
+        },
+        "TanksMenu": {}
+      }
+    },
+    {
+      "id": 2,
+      "name": "resultsPanel",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 1
+        },
+        "UiLayout": {
+          "direction": "column",
+          "paddingLeft": 2,
+          "paddingTop": 1,
+          "paddingRight": 2,
+          "paddingBottom": 1,
+          "gap": 1,
+          "align": "stretch"
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 38
+        },
+        "UiBox": {
+          "background": "#10141a",
+          "border": "double",
+          "borderColor": "#40c0ff"
+        },
+        "UiFocusScope": {}
+      }
+    },
+    {
+      "id": 3,
+      "name": "resultsHeading",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 2
+        },
+        "UiText": {
+          "text": "",
+          "alignX": "center",
+          "foreground": "#40c0ff"
+        },
+        "TanksMenuHeading": {}
+      }
+    },
+    {
+      "id": 4,
+      "name": "resultsNote",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 2
+        },
+        "UiText": {
+          "text": "",
+          "alignX": "center",
+          "foreground": "#d8dee6"
+        },
+        "TanksMenuNote": {}
+      }
+    },
+    {
+      "id": 5,
+      "name": "resultsMenuButtons",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 2
+        },
+        "UiLayout": {
+          "direction": "column",
+          "gap": 1,
+          "align": "stretch"
+        }
+      }
+    },
+    {
+      "id": 6,
+      "name": "resultsRetry",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 5
+        },
+        "UiText": {
+          "text": "RETRY",
+          "alignX": "center"
+        },
+        "UiButton": {},
+        "TanksMenuButton": {
+          "action": "Retry"
+        }
+      }
+    },
+    {
+      "id": 7,
+      "name": "resultsTitle",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 5
+        },
+        "UiText": {
+          "text": "TITLE",
+          "alignX": "center"
+        },
+        "UiButton": {},
+        "TanksMenuButton": {
+          "action": "QuitToTitle"
+        }
+      }
+    }
+  ]
+}

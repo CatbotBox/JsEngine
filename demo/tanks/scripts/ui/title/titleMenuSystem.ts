@@ -1,0 +1,52 @@
+import {BeforeTranslationSystemGroup, INCLUDING_DISABLED, NetworkRoles, NULL_ENTITY, System} from "@jsengine/engine/core";
+import type {Entity, SystemCtor} from "@jsengine/engine/core";
+import {Input} from "@jsengine/engine/input";
+import {projectInputActionsOf} from "../../../generated/inputActions";
+import type {ProjectInputActions} from "../../../generated/inputActions";
+import {TanksPhase, TanksState} from "../../../generated/config";
+import {runRequestsOf} from "../../flow/runTransitions";
+import {TanksGameFlowSystem} from "../../flow/gameFlowSystem";
+import {TanksMenuAction} from "../menu/menuComponents";
+import {MenuNavigator} from "../menu/menuNavigator";
+import {TanksTitle} from "./titleComponents";
+
+const NO_ENTITIES: readonly Entity[] = [];
+
+export class TanksTitleMenuSystem extends System {
+    private _titles = this.createEntityQuery([TanksTitle]);
+    private readonly _menu = new MenuNavigator();
+    private _actions!: ProjectInputActions;
+
+    override networkRoles(): NetworkRoles {
+        return NetworkRoles.Client;
+    }
+
+    protected override systemGroup() {
+        return BeforeTranslationSystemGroup;
+    }
+
+    override updateBefore(): readonly SystemCtor<System>[] {
+        return [TanksGameFlowSystem];
+    }
+
+    protected onCreate(): void {
+        this.requireResourceForUpdate(TanksState);
+        this.requireAnyForUpdate(this._titles);
+        this._actions = projectInputActionsOf(this.world);
+    }
+
+    onUpdate(): void {
+        const menuRoot = this._titles.tryGetSingleton({title: TanksTitle}, INCLUDING_DISABLED)?.title.menu ?? NULL_ENTITY;
+        if (menuRoot !== this._menu.root) this._menu.bind(menuRoot, NO_ENTITIES, TanksMenuAction.Play);
+        if (this.world.resources.get(TanksState).phase !== TanksPhase.Title) return;
+        const input = this.world.resources.get(Input);
+        if (input.actionPressed(this._actions.menuBack)) {
+            if (this._menu.focusedAction(this.world) === TanksMenuAction.QuitGame) this.world.requestQuit();
+            else this._menu.focus(this.world, TanksMenuAction.QuitGame);
+            return;
+        }
+        const action = this._menu.chosenAction(this.world, input, this._actions);
+        if (action === TanksMenuAction.Play) runRequestsOf(this.world).start = true;
+        else if (action === TanksMenuAction.QuitGame) this.world.requestQuit();
+    }
+}

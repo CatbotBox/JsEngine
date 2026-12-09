@@ -1,0 +1,43 @@
+import type {World} from "@jsengine/engine/core";
+import {SceneLoader} from "@jsengine/engine/scene";
+import {TanksConfig, TanksPhase, TanksState} from "../../generated/config";
+import {freeForAllArenaOf} from "../campaign";
+import {isConnectedClient, isServerHost, isSolo} from "../session";
+
+export const TITLE_SCENE_FILE = "scenes/title.scene.json";
+
+export function isPlayPhase(phase: TanksPhase): boolean {
+    return phase === TanksPhase.Playing || phase === TanksPhase.StageClear;
+}
+
+export function isRunOver(phase: TanksPhase): boolean {
+    return phase === TanksPhase.GameOver || phase === TanksPhase.Victory;
+}
+
+export function activeScenePathOf(world: World): string | undefined {
+    return world.resources.tryGet(SceneLoader)?.active()?.path;
+}
+
+export function soloPhaseOf(world: World): TanksPhase | undefined {
+    return isSolo(world) ? world.resources.tryGet(TanksState)?.phase : undefined;
+}
+
+export function runsArena(world: World): boolean {
+    if (isServerHost(world)) return activeScenePathOf(world) === freeForAllArenaOf(world.resources.get(TanksConfig)).scene;
+    return soloPhaseOf(world) === TanksPhase.Playing;
+}
+
+export function isInPlay(world: World): boolean {
+    if (isConnectedClient(world)) {
+        const scene = activeScenePathOf(world);
+        return scene !== undefined && scene !== TITLE_SCENE_FILE;
+    }
+    const phase = soloPhaseOf(world);
+    return phase !== undefined && isPlayPhase(phase);
+}
+
+export function simulationRunning(world: World): boolean {
+    if (!isSolo(world)) return true;
+    const state = world.resources.tryGet(TanksState);
+    return state === undefined || (state.phase === TanksPhase.Playing && !state.paused);
+}

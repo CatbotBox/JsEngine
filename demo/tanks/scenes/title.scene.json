@@ -1,0 +1,487 @@
+{
+  "format": "jsengine-scene",
+  "version": 3,
+  "entities": [
+    {
+      "id": 1,
+      "name": "camera",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            0,
+            0,
+            0
+          ]
+        },
+        "Camera": {
+          "nearPlaneDistance": 0.1,
+          "farPlaneDistance": 100
+        },
+        "LocalToWorld": {}
+      }
+    },
+    {
+      "id": 27,
+      "name": "listener",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            0,
+            0,
+            -40
+          ]
+        },
+        "LocalToWorld": {},
+        "AudioListener": {
+          "ignoreZ": false
+        }
+      }
+    },
+    {
+      "id": 2,
+      "name": "wallTop",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            0,
+            -20.5,
+            0
+          ]
+        },
+        "LocalToWorld": {},
+        "RenderBounds": {},
+        "Sprite": {
+          "tint": "#ffffff",
+          "opacity": 1
+        },
+        "AABBCollider": {
+          "halfExtentX": 40,
+          "halfExtentY": 0.5,
+          "halfExtentZ": 0.5
+        },
+        "StaticBlock": {
+          "rgb": "#6a6a80"
+        }
+      }
+    },
+    {
+      "id": 3,
+      "name": "wallBottom",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            0,
+            20.5,
+            0
+          ]
+        },
+        "LocalToWorld": {},
+        "RenderBounds": {},
+        "Sprite": {
+          "tint": "#ffffff",
+          "opacity": 1
+        },
+        "AABBCollider": {
+          "halfExtentX": 40,
+          "halfExtentY": 0.5,
+          "halfExtentZ": 0.5
+        },
+        "StaticBlock": {
+          "rgb": "#6a6a80"
+        }
+      }
+    },
+    {
+      "id": 4,
+      "name": "wallLeft",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            -39.5,
+            0,
+            0
+          ]
+        },
+        "LocalToWorld": {},
+        "RenderBounds": {},
+        "Sprite": {
+          "tint": "#ffffff",
+          "opacity": 1
+        },
+        "AABBCollider": {
+          "halfExtentX": 0.5,
+          "halfExtentY": 20,
+          "halfExtentZ": 0.5
+        },
+        "StaticBlock": {
+          "rgb": "#6a6a80"
+        }
+      }
+    },
+    {
+      "id": 5,
+      "name": "wallRight",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            39.5,
+            0,
+            0
+          ]
+        },
+        "LocalToWorld": {},
+        "RenderBounds": {},
+        "Sprite": {
+          "tint": "#ffffff",
+          "opacity": 1
+        },
+        "AABBCollider": {
+          "halfExtentX": 0.5,
+          "halfExtentY": 20,
+          "halfExtentZ": 0.5
+        },
+        "StaticBlock": {
+          "rgb": "#6a6a80"
+        }
+      }
+    },
+    {
+      "id": 100,
+      "name": "pillar",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            0,
+            0,
+            0
+          ]
+        },
+        "LocalToWorld": {},
+        "RenderBounds": {},
+        "Sprite": {
+          "tint": "#ffffff",
+          "opacity": 1
+        },
+        "AABBCollider": {
+          "halfExtentX": 2,
+          "halfExtentY": 6,
+          "halfExtentZ": 0.5
+        },
+        "StaticBlock": {
+          "rgb": "#6a6a80"
+        }
+      }
+    },
+    {
+      "id": 101,
+      "name": "blockNorthWest",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            -20,
+            -8,
+            0
+          ]
+        },
+        "LocalToWorld": {},
+        "RenderBounds": {},
+        "Sprite": {
+          "tint": "#ffffff",
+          "opacity": 1
+        },
+        "AABBCollider": {
+          "halfExtentX": 4,
+          "halfExtentY": 2,
+          "halfExtentZ": 0.5
+        },
+        "StaticBlock": {
+          "rgb": "#6a6a80"
+        }
+      }
+    },
+    {
+      "id": 102,
+      "name": "blockSouthEast",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            20,
+            8,
+            0
+          ]
+        },
+        "LocalToWorld": {},
+        "RenderBounds": {},
+        "Sprite": {
+          "tint": "#ffffff",
+          "opacity": 1
+        },
+        "AABBCollider": {
+          "halfExtentX": 4,
+          "halfExtentY": 2,
+          "halfExtentZ": 0.5
+        },
+        "StaticBlock": {
+          "rgb": "#6a6a80"
+        }
+      }
+    },
+    {
+      "id": 103,
+      "name": "blockNorthEast",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            20,
+            -8,
+            0
+          ]
+        },
+        "LocalToWorld": {},
+        "RenderBounds": {},
+        "Sprite": {
+          "tint": "#ffffff",
+          "opacity": 1
+        },
+        "AABBCollider": {
+          "halfExtentX": 2,
+          "halfExtentY": 2,
+          "halfExtentZ": 0.5
+        },
+        "StaticBlock": {
+          "rgb": "#6a6a80"
+        }
+      }
+    },
+    {
+      "id": 104,
+      "name": "blockSouthWest",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            -20,
+            8,
+            0
+          ]
+        },
+        "LocalToWorld": {},
+        "RenderBounds": {},
+        "Sprite": {
+          "tint": "#ffffff",
+          "opacity": 1
+        },
+        "AABBCollider": {
+          "halfExtentX": 2,
+          "halfExtentY": 2,
+          "halfExtentZ": 0.5
+        },
+        "StaticBlock": {
+          "rgb": "#6a6a80"
+        }
+      }
+    },
+    {
+      "id": 11,
+      "name": "floor",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            0,
+            0,
+            5
+          ]
+        },
+        "LocalToWorld": {},
+        "RenderBounds": {},
+        "Sprite": {
+          "tint": "#ffffff",
+          "opacity": 1
+        },
+        "ArenaFloor": {
+          "widthUnits": 78,
+          "heightUnits": 40
+        }
+      }
+    },
+    {
+      "id": 40,
+      "name": "titlePanel",
+      "enabled": true,
+      "components": {
+        "UiOffset": {
+          "x": 0,
+          "y": 0,
+          "anchorX": 0.5,
+          "anchorY": 0.5
+        },
+        "UiSortOrder": {
+          "order": 2
+        },
+        "UiLayout": {
+          "direction": "column",
+          "paddingLeft": 3,
+          "paddingTop": 1,
+          "paddingRight": 3,
+          "paddingBottom": 1,
+          "gap": 1,
+          "align": "center"
+        },
+        "UiBox": {
+          "background": "#10141a",
+          "border": "double",
+          "borderColor": "#40c0ff"
+        }
+      }
+    },
+    {
+      "id": 41,
+      "name": "titleLogo",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 40
+        },
+        "UiText": {
+          "text": "",
+          "alignX": "center"
+        }
+      }
+    },
+    {
+      "id": 42,
+      "name": "titleMenu",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 40
+        },
+        "UiLayout": {
+          "direction": "column",
+          "gap": 1,
+          "align": "stretch"
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 16
+        },
+        "UiFocusScope": {},
+        "TanksMenu": {}
+      }
+    },
+    {
+      "id": 43,
+      "name": "titlePlay",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 42
+        },
+        "UiText": {
+          "text": "PLAY",
+          "alignX": "center"
+        },
+        "UiButton": {},
+        "TanksMenuButton": {
+          "action": "Play"
+        }
+      }
+    },
+    {
+      "id": 44,
+      "name": "titleQuit",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 42
+        },
+        "UiText": {
+          "text": "QUIT",
+          "alignX": "center"
+        },
+        "UiButton": {},
+        "TanksMenuButton": {
+          "action": "QuitGame"
+        }
+      }
+    },
+    {
+      "id": 45,
+      "name": "titleHints",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 40
+        },
+        "UiText": {
+          "text": "",
+          "alignX": "center"
+        }
+      }
+    },
+    {
+      "id": 46,
+      "name": "titleRecords",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 40
+        },
+        "UiText": {
+          "text": "",
+          "alignX": "center"
+        }
+      }
+    },
+    {
+      "id": 47,
+      "name": "titleStatus",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 40
+        },
+        "UiText": {
+          "text": "",
+          "alignX": "center"
+        }
+      }
+    },
+    {
+      "id": 48,
+      "name": "tanksTitle",
+      "enabled": true,
+      "components": {
+        "TanksTitle": {
+          "logo": 41,
+          "menu": 42,
+          "hints": 45,
+          "records": 46,
+          "status": 47
+        }
+      }
+    }
+  ],
+  "resources": {
+    "SpriteCellPassSettings": {
+      "maxDepthFade": "Infinity",
+      "colorQuantMask": 16579836,
+      "backgroundColor": "#000000",
+      "halfBlockCells": true
+    },
+    "SpritePixelPassSettings": {
+      "maxDepthFade": "Infinity"
+    }
+  }
+}

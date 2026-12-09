@@ -1,6 +1,6 @@
 {
   "name": "Tanks",
-  "startScene": "scenes/arena.scene.json",
+  "startScene": "scenes/title.scene.json",
   "resources": [
     {
       "type": "InputMap",
@@ -13,6 +13,14 @@
     {
       "type": "TanksConfig",
       "path": "assets/config.asset.json"
+    },
+    {
+      "type": "TanksState",
+      "path": "assets/state.asset.json"
+    },
+    {
+      "type": "UiButtonTheme",
+      "path": "assets/uiButtonTheme.asset.json"
     },
     {
       "type": "PhysicsSettings",
@@ -34,7 +42,8 @@
       "ShellContacts",
       "TankImages",
       "TankSoundPlayer",
-      "TanksEffects"
+      "TanksEffects",
+      "TanksRunRequests"
     ]
   },
   "systems": {

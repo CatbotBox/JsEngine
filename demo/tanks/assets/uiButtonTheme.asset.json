@@ -1,0 +1,22 @@
+{
+  "format": "jsengine-asset",
+  "version": 1,
+  "type": "UiButtonTheme",
+  "fields": {
+    "foreground": "#d8dee6",
+    "background": "default",
+    "hoveredBackground": "#2a3440",
+    "pressedBackground": "#1f6f9f",
+    "focusedBackground": "#2f5f86",
+    "disabledBackground": "default",
+    "border": "none",
+    "borderColor": "default",
+    "hoveredBorderColor": "default",
+    "pressedBorderColor": "default",
+    "focusedBorderColor": "default",
+    "disabledBorderColor": "default",
+    "cornerRadius": 0,
+    "paddingX": 0,
+    "paddingY": 0
+  }
+}

@@ -8,6 +8,7 @@ import {TanksConfig} from "../../generated/config";
 import type {TankSound} from "../../generated/config";
 import {isAlive, NO_PLAYER, Tank} from "../components";
 import {EFFECTS_BUS} from "./tankSoundPlayer";
+import {simulationRunning} from "../flow/runPhases";
 
 const NO_SESSIONS_ENDED = 0;
 const SILENT = 0;
@@ -30,6 +31,7 @@ export class EngineSoundSystem extends System {
     private _sessionsEnded = NO_SESSIONS_ENDED;
     private _ownTank: OwnTank = OwnTank.Absent;
     private _localOwner = NO_GHOST_OWNER;
+    private _running = true;
 
     override networkRoles(): NetworkRoles {
         return NetworkRoles.Client;
@@ -63,9 +65,10 @@ export class EngineSoundSystem extends System {
     private ownTank(): OwnTank {
         this._localOwner = localGhostOwnerOf(this.world);
         this._ownTank = OwnTank.Absent;
+        this._running = simulationRunning(this.world);
         this._tanks.stream(OWN_ROWS).consume(({tank, owner, velocity}) => {
             if (owner.connectionId !== this._localOwner || tank.playerNumber === NO_PLAYER) return;
-            const moving = isAlive(tank) && (velocity.xUnitsPerSecond !== STILL || velocity.yUnitsPerSecond !== STILL);
+            const moving = this._running && isAlive(tank) && (velocity.xUnitsPerSecond !== STILL || velocity.yUnitsPerSecond !== STILL);
             this._ownTank = moving ? OwnTank.Moving : OwnTank.Idle;
         });
         return this._ownTank;

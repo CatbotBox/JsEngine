@@ -2,7 +2,9 @@ import {App, createSystems, EntityQuery, NetworkRoles} from "../../../src/engine
 import type {DebugWorld, Entity, World} from "../../../src/engine/core";
 import {Input, Key, NO_MODIFIERS} from "../../../src/engine/input";
 import {ACTION_NOT_HELD, ActionInput, actionInputValue, GhostOwner, InterpolatedGhost, NETWORK_SYSTEMS, NetworkClient, NetworkClientState, networkLinkSettingsOf, NetworkServer, NetworkStats, NO_GHOST_OWNER, PredictedGhost, PredictionTick, writeActionInputValue} from "../../../src/engine/network";
+import {SceneLoader} from "../../../src/engine/scene";
 import type {SchemaEntry} from "../../../src/engine/scene";
+import {UiInteractable} from "../../../src/engine/ui";
 import {LocalPosition} from "../../../src/engine/translation";
 import {consoleOverride} from "../../../src/engine/debugging";
 import {originalConsole} from "../../../src/engine/debugging/originalConsole";
@@ -11,16 +13,9 @@ import type {MemoryNetworkConditions} from "../../../src/engine/testing/memoryNe
 import {MemoryPlatform, MemoryTerminal} from "../../../src/engine/testing/memoryPlatform";
 import {AnsiCellPresenter, nodePlatform} from "../../../src/hosts/terminal";
 import {backendTypeNames} from "../../../src/toolchain/generate/reachability";
-import {startCellsDemo} from "../../support/demoProjects";
-import type {DemoProject} from "../../support/demoProjects";
+import {startCellsDemo, TANKS_PROJECT} from "../../support/demoProjects";
 import {pendingWorkSettled} from "../../support/demoFrameHashScripts";
-import {startProject as startTanksProject} from "../../../demo/tanks/generated/game";
-import {generatedCellsSchemas} from "../../../demo/tanks/generated/schemas.cells";
-import {generatedPixelsSchemas} from "../../../demo/tanks/generated/schemas.pixels";
-import {generatedSystems} from "../../../demo/tanks/generated/systems";
-import {generatedCellsPasses, generatedCellsSystems} from "../../../demo/tanks/generated/systems.cells";
-import {generatedPixelsPasses, generatedPixelsSystems} from "../../../demo/tanks/generated/systems.pixels";
-import {TanksConfig} from "../../../demo/tanks/generated/config";
+import {TanksConfig, TanksPhase, TanksState} from "../../../demo/tanks/generated/config";
 import {projectInputActionsOf} from "../../../demo/tanks/generated/inputActions";
 import type {StageConfig, TankSpawnPoint} from "../../../demo/tanks/generated/config";
 import {BOT_OWNER, BOT_TEAM, Crate, isAlive, isExpired, NO_PLAYER, Shell, Tank, TankRound} from "../../../demo/tanks/scripts/components";
@@ -29,14 +24,8 @@ import {headingToward, signedHeadingOffset} from "../../../demo/tanks/scripts/di
 import {playerTintOf, tankTintOf} from "../../../demo/tanks/scripts/look/playerTints";
 import {TankSoundLog} from "../../support/tanks/tankSoundLog";
 import {TanksEffect} from "../../../demo/tanks/scripts/look/lookComponents";
-
-const TANKS_PROJECT: DemoProject = {
-    directory: "demo/tanks",
-    startProject: startTanksProject,
-    sharedSystems: generatedSystems,
-    cells: {passes: generatedCellsPasses, systems: generatedCellsSystems, schemas: generatedCellsSchemas},
-    pixels: {passes: generatedPixelsPasses, systems: generatedPixelsSystems, schemas: generatedPixelsSchemas},
-};
+import {TanksMenuAction, TanksMenuButton} from "../../../demo/tanks/scripts/ui/menu/menuComponents";
+import {TITLE_SCENE_FILE} from "../../../demo/tanks/scripts/flow/runPhases";
 
 const NETWORK_SEED = 20261208;
 const TICKS_PER_SECOND = 60;
@@ -119,6 +108,8 @@ const CROSSING_FIRE_Y = -9.5;
 const SHOT_STOP_TOLERANCE_TICKS = 1;
 const NETWORK_WARNINGS = ["GhostReceiveSystem", "GhostSendSystem", "NetworkClientSystem", "NetworkClient:"];
 const FIRST_STAGE = 0;
+const SECOND_STAGE = 1;
+const TITLE_SETTLE_TICKS = 5;
 
 function firstStageOf(config: TanksConfig): StageConfig {
     return config.stages[FIRST_STAGE];
@@ -449,6 +440,12 @@ class Player {
         this.held = next;
     }
 
+    public tap(key: Key): void {
+        const input = this.world.resources.getOrCreate(Input);
+        input.enqueue({type: "keyDown", key, repeat: false, ...NO_MODIFIERS});
+        input.enqueue({type: "keyUp", key, ...NO_MODIFIERS});
+    }
+
     public ownTank(): TankView | undefined {
         return tanksIn(this.world).find(tank => tank.owner === this.owner && tank.player !== NO_PLAYER);
     }
@@ -525,6 +522,24 @@ async function startPlayer(label: string, network: MemoryNetwork | undefined): P
     const client = network === undefined ? undefined : world.resources.insert(new NetworkClient(network.clientTransport, network.now));
     await startCellsDemo(world, new AnsiCellPresenter(new MemoryTerminal(TERMINAL_SIZE)), TANKS_PROJECT);
     return new Player(label, world, client);
+}
+
+async function stepAlone(world: World, ticks: number): Promise<void> {
+    for (let tick = 0; tick < ticks; tick++) {
+        world.step(TICK_MS);
+        await pendingWorkSettled();
+    }
+}
+
+async function startSoloPlayer(label: string): Promise<Player> {
+    const player = await startPlayer(label, undefined), world = player.world, state = world.resources.get(TanksState);
+    await stepAlone(world, TITLE_SETTLE_TICKS);
+    const input = world.resources.getOrCreate(Input);
+    input.enqueue({type: "keyDown", key: Key.Enter, repeat: false, ...NO_MODIFIERS});
+    input.enqueue({type: "keyUp", key: Key.Enter, ...NO_MODIFIERS});
+    for (let tick = 0; tick < MAX_WAIT_TICKS && state.phase !== TanksPhase.Playing; tick++) await stepAlone(world, ONE_TICK);
+    expect(state.phase === TanksPhase.Playing && state.stage === FIRST_STAGE, `${label}: PLAY on the title screen starts the first stage`);
+    return player;
 }
 
 async function checkMatch(): Promise<void> {
@@ -626,9 +641,37 @@ async function checkMatch(): Promise<void> {
     expect(mispredictionsOf(first) === mispredictionsBeforeRespawn, `the first player predicts the reset respawn without a misprediction (${mispredictionsBeforeRespawn} -> ${mispredictionsOf(first)})`);
     log(`first player prediction: ${mispredictionsOf(first)} mispredictions`);
 
+    first.tap(Key.Escape);
+    await session.run(ONE_TICK);
+    const tickWhilePaused = first.world.resources.getOrCreate(PredictionTick).tick;
+    await session.run(SETTLE_TICKS);
+    const restart = pauseButtonIn(first.world, TanksMenuAction.RestartStage);
+    expect(pauseButtonIn(first.world, TanksMenuAction.Resume) !== undefined && restart?.disabled === true && !first.world.resources.get(TanksState).paused
+        && first.world.resources.getOrCreate(PredictionTick).tick > tickWhilePaused,
+    "Esc online opens the pause menu without freezing the match, with RESTART STAGE disabled");
+    first.tap(Key.Escape);
+    await session.run(ONE_TICK);
+    expect(pauseButtonIn(first.world, TanksMenuAction.Resume) === undefined, "Esc closes the online pause menu");
+
     second.client!.disconnect();
     const left = await session.runUntil(() => playerTanksIn(server.world).length === ONE_TANK && playerTanksIn(first.world).length === ONE_TANK);
     expect(left, "a player leaving removes its tank on the server and on the other player");
+    const secondOnTitle = await session.runUntil(() => second.world.resources.get(SceneLoader).active()?.path === TITLE_SCENE_FILE && tanksIn(second.world).length === NONE);
+    expect(secondOnTitle && second.world.resources.get(TanksState).phase === TanksPhase.Title, "the player who left returns to the title screen");
+}
+
+interface PauseButtonView {
+    readonly disabled: boolean;
+}
+
+function pauseButtonIn(world: World, action: TanksMenuAction): PauseButtonView | undefined {
+    let found: PauseButtonView | undefined;
+    const query = new EntityQuery(world, [TanksMenuButton, UiInteractable]);
+    query.stream({read: {button: TanksMenuButton, interactable: UiInteractable}}).forEach(({button, interactable}) => {
+        if (button.action === action) found = {disabled: interactable.disabled};
+    });
+    query.dispose();
+    return found;
 }
 
 async function checkCrossingShot(): Promise<void> {
@@ -672,7 +715,7 @@ async function checkCrossingShot(): Promise<void> {
 }
 
 async function checkOffline(): Promise<void> {
-    const player = await startPlayer("offline player", undefined);
+    const player = await startSoloPlayer("offline player");
     const session = new Session(undefined, undefined);
     session.players.push(player);
     const sounds = new TankSoundLog();
@@ -755,16 +798,18 @@ async function checkOffline(): Promise<void> {
     expect(won, `the ${firstStageOf(config).killsToWin}th kill wins the round`);
     await session.run(ONE_TICK);
     expect(sounds.playsOf("roundWon.wav").length === ONE_ROUND && sounds.playsOf("roundLost.wav").length === NONE, "winning the round plays the win jingle");
-    const reset = await session.runUntil(() => winnerIn(player.world) === NO_PLAYER && player.ownTank()?.kills === NO_KILLS && player.ownTank()?.alive === false);
-    expect(reset, "the round resets after the win banner and takes the tanks out until they respawn");
-    const resetRespawned = await session.runUntil(() => isAtSpawnPoint(player.ownTank(), soloSpawnPointsOf(config)[FIRST_SPAWN_POINT]));
-    expect(resetRespawned, "the round reset respawns the player's tank at its spawn point");
+    const state = player.world.resources.get(TanksState), secondStage = config.stages[SECOND_STAGE];
+    const secondSpawnPoint = config.arenas[secondStage.arena].spawnPoints[FIRST_SPAWN_POINT];
+    expect(state.phase === TanksPhase.StageClear, `winning the round clears the stage (${state.phase})`);
+    const nextStage = await session.runUntil(() => state.phase === TanksPhase.Playing && state.stage === SECOND_STAGE && winnerIn(player.world) === NO_PLAYER
+        && isAtSpawnPoint(player.ownTank(), secondSpawnPoint) && player.ownTank()?.kills === NO_KILLS && botTanksIn(player.world).length === secondStage.bots.length);
+    expect(nextStage, `after the clear banner the second stage starts with a fresh round, the player's tank at its spawn point and ${secondStage.bots.length} bots`);
     const mostPlays = sounds.mostPlaysOfOneSoundInOneFrame();
     expect(mostPlays <= MAX_PLAYS_OF_ONE_SOUND_PER_FRAME && sounds.unmatchedPlayCount() === NONE, `no sound plays twice in one frame (at most ${mostPlays}) and every played clip is a tanks sound`);
 }
 
 async function checkOfflineBots(): Promise<void> {
-    const player = await startPlayer("player against bots", undefined);
+    const player = await startSoloPlayer("player against bots");
     const session = new Session(undefined, undefined);
     session.players.push(player);
     const config = player.world.resources.get(TanksConfig);
@@ -791,7 +836,7 @@ async function checkOfflineBots(): Promise<void> {
 }
 
 async function checkTankCollisions(): Promise<void> {
-    const player = await startPlayer("colliding player", undefined);
+    const player = await startSoloPlayer("colliding player");
     const session = new Session(undefined, undefined);
     session.players.push(player);
     const config = player.world.resources.get(TanksConfig);
@@ -827,7 +872,7 @@ async function checkTankCollisions(): Promise<void> {
 }
 
 async function checkBotStyles(): Promise<void> {
-    const player = await startPlayer("player against bot styles", undefined);
+    const player = await startSoloPlayer("player against bot styles");
     const session = new Session(undefined, undefined);
     session.players.push(player);
     const config = player.world.resources.get(TanksConfig), styles = config.bot.styles;
@@ -880,7 +925,7 @@ async function checkBotStyles(): Promise<void> {
 }
 
 async function checkFiringEndsProtection(): Promise<void> {
-    const player = await startPlayer("player firing under protection", undefined);
+    const player = await startSoloPlayer("player firing under protection");
     const session = new Session(undefined, undefined);
     session.players.push(player);
     const config = player.world.resources.get(TanksConfig);

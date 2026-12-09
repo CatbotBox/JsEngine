@@ -1,0 +1,121 @@
+import {BeforeTranslationSystemGroup, NetworkRoles, System, Unchanged} from "@jsengine/engine/core";
+import type {SystemCtor} from "@jsengine/engine/core";
+import {Input} from "@jsengine/engine/input";
+import {NetworkClient} from "@jsengine/engine/network";
+import {formatHudText, UiInteractable} from "@jsengine/engine/ui";
+import {projectInputActionsOf} from "../../../generated/inputActions";
+import type {ProjectInputActions} from "../../../generated/inputActions";
+import {TanksConfig, TanksState} from "../../../generated/config";
+import {currentArenaOf} from "../../campaign";
+import {isConnectedClient, isSolo} from "../../session";
+import {isInPlay} from "../../flow/runPhases";
+import {runRequestsOf} from "../../flow/runTransitions";
+import {TanksGameFlowSystem} from "../../flow/gameFlowSystem";
+import {SimulationFreezeSystem} from "../../flow/freezeSystem";
+import {TanksMenuAction, TanksMenuButton, TanksMenuNote} from "../menu/menuComponents";
+import {MenuNavigator} from "../menu/menuNavigator";
+import {destroyMenuEntities, showMenuText, spawnMenuPrefab} from "../menu/spawnedMenus";
+
+const PAUSE_PREFAB_FIELD = "TanksConfig.menu.pausePrefab";
+const FIRST_STAGE_NUMBER = 1;
+const RESTART_BUTTON_ROWS = {read: {button: TanksMenuButton}, write: {interactable: UiInteractable}};
+
+export class TanksPauseMenuSystem extends System {
+    private _buttons = this.createEntityQuery([TanksMenuButton, UiInteractable]);
+    private readonly _menu = new MenuNavigator();
+    private _actions!: ProjectInputActions;
+    private _open = false;
+    private _restartAllowed = true;
+
+    override networkRoles(): NetworkRoles {
+        return NetworkRoles.Client;
+    }
+
+    protected override systemGroup() {
+        return BeforeTranslationSystemGroup;
+    }
+
+    override updateBefore(): readonly SystemCtor<System>[] {
+        return [TanksGameFlowSystem, SimulationFreezeSystem];
+    }
+
+    protected onCreate(): void {
+        this.requireResourceForUpdate(TanksState);
+        this.requireResourceForUpdate(TanksConfig);
+        this._actions = projectInputActionsOf(this.world);
+    }
+
+    onUpdate(): void {
+        const state = this.world.resources.get(TanksState), input = this.world.resources.get(Input);
+        if (this._open) this.runMenu(state, input);
+        else if (isInPlay(this.world) && input.actionPressed(this._actions.pause)) this.open(state);
+    }
+
+    private open(state: TanksState): void {
+        const spawned = spawnMenuPrefab(this.world, this.world.resources.get(TanksConfig).menu.pausePrefab, PAUSE_PREFAB_FIELD);
+        this._menu.bind(spawned.root, spawned.entities, TanksMenuAction.Resume);
+        this._open = true;
+        state.paused = isSolo(this.world);
+    }
+
+    private runMenu(state: TanksState, input: Input): void {
+        if (!isInPlay(this.world) || input.actionPressed(this._actions.pause) || input.actionPressed(this._actions.menuBack)) {
+            this.resume(state);
+            return;
+        }
+        this.refreshNote(state);
+        this.refreshRestart();
+        const action = this._menu.chosenAction(this.world, input, this._actions);
+        if (action !== undefined) this.activate(action, state);
+    }
+
+    private activate(action: TanksMenuAction, state: TanksState): void {
+        switch (action) {
+            case TanksMenuAction.Resume:
+                this.resume(state);
+                return;
+            case TanksMenuAction.RestartStage:
+                if (!this._restartAllowed) return;
+                runRequestsOf(this.world).restartStage = true;
+                this.close();
+                return;
+            case TanksMenuAction.QuitToTitle:
+                this.resume(state);
+                if (isConnectedClient(this.world)) this.world.resources.get(NetworkClient).disconnect();
+                runRequestsOf(this.world).returnToTitle = true;
+                return;
+            case TanksMenuAction.QuitGame:
+                this.world.requestQuit();
+                return;
+        }
+    }
+
+    private resume(state: TanksState): void {
+        this.close();
+        state.paused = false;
+    }
+
+    private close(): void {
+        destroyMenuEntities(this.world, this._menu.spawnedEntities);
+        this._menu.unbind();
+        this._open = false;
+    }
+
+    private refreshNote(state: TanksState): void {
+        const config = this.world.resources.get(TanksConfig), hud = config.hud;
+        const note = isSolo(this.world)
+            ? formatHudText(hud.pausedNoteFormat, {stage: state.stage + FIRST_STAGE_NUMBER, stages: config.stages.length, arena: currentArenaOf(this.world).name})
+            : hud.onlinePauseNote;
+        showMenuText(this.world, this._menu.spawnedEntities, TanksMenuNote, note, hud.dimTextRgb);
+    }
+
+    private refreshRestart(): void {
+        this._restartAllowed = isSolo(this.world);
+        this._buttons.stream(RESTART_BUTTON_ROWS).consume(({button, interactable}) => {
+            const disabled = button.action === TanksMenuAction.RestartStage && !this._restartAllowed;
+            if (interactable.disabled === disabled) return Unchanged;
+            interactable.disabled = disabled;
+            return undefined;
+        });
+    }
+}

@@ -509,6 +509,20 @@
       }
     },
     {
+      "id": 28,
+      "name": "stage",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 13
+        },
+        "UiText": {
+          "text": "",
+          "alignX": "start"
+        }
+      }
+    },
+    {
       "id": 14,
       "name": "scores",
       "enabled": true,
@@ -751,7 +765,8 @@
           "status": 22,
           "respawn": 23,
           "banner": 24,
-          "botScore": 26
+          "botScore": 26,
+          "stage": 28
         }
       }
     }
