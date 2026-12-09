@@ -1,6 +1,6 @@
 import {System, Unchanged} from "@jsengine/engine/core";
 import type {Entity} from "@jsengine/engine/core";
-import {ActionInput, actionInputAxis, GhostTeleport, InterpolatedGhost, PredictedSimulationGroup, PredictionTick} from "@jsengine/engine/network";
+import {ActionInput, actionInputAxis, GhostOwner, GhostTeleport, InterpolatedGhost, LagCompensatedPosition, lagCompensatedPositionOf, PredictedSimulationGroup, PredictionTick} from "@jsengine/engine/network";
 import type {ReadonlyActionInput} from "@jsengine/engine/network";
 import {Velocity} from "@jsengine/engine/motion";
 import {AABBCollider} from "@jsengine/engine/physics";
@@ -15,12 +15,12 @@ import {snappedTo, tickSecondsOf, ticksOf} from "./session";
 
 const STILL = 0;
 const NOT_GATHERED = -1;
-const DRIVE_ROWS = {read: {input: ActionInput, collider: AABBCollider}, write: {tank: Tank, position: LocalPosition, velocity: Velocity, teleport: GhostTeleport}};
-const OBSTACLE_ROWS = {read: {tank: Tank, position: LocalPosition, collider: AABBCollider}};
+const DRIVE_ROWS = {read: {input: ActionInput, owner: GhostOwner, collider: AABBCollider}, write: {tank: Tank, position: LocalPosition, velocity: Velocity, teleport: GhostTeleport}};
+const OBSTACLE_ROWS = {read: {tank: Tank, collider: AABBCollider}};
 const WITH_ENTITIES = {includeEntity: true} as const;
 
 export class TankDriveSystem extends System {
-    private _tanks = this.createEntityQuery([Tank, ActionInput, AABBCollider, LocalPosition, Velocity, GhostTeleport], [InterpolatedGhost]);
+    private _tanks = this.createEntityQuery([Tank, ActionInput, GhostOwner, AABBCollider, LocalPosition, Velocity, GhostTeleport], [InterpolatedGhost]);
     private _obstacles = this.createEntityQuery([Tank, LocalPosition, AABBCollider]);
     private readonly _obstacleEntities: Entity[] = [];
     private readonly _obstacleXs: number[] = [];
@@ -28,6 +28,8 @@ export class TankDriveSystem extends System {
     private readonly _obstacleHalfXs: number[] = [];
     private readonly _obstacleHalfYs: number[] = [];
     private readonly _obstacleAlive: boolean[] = [];
+    private readonly _obstacleSeen: boolean[] = [];
+    private readonly _seen = new LagCompensatedPosition();
     private _actions!: ProjectInputActions;
     private _blocks!: ArenaBlocks;
     private _tick = 0;
@@ -58,8 +60,9 @@ export class TankDriveSystem extends System {
         this._turnDirectionsPerTick = tuning.turnDirectionsPerSecond * this._tickSeconds;
         this._protectionTicks = ticksOf(this.world, tuning.spawnProtectionMs);
         this.gatherObstacles();
-        this._tanks.stream(DRIVE_ROWS, WITH_ENTITIES).consume(({entity, input, collider, tank, position, velocity, teleport}) => {
+        this._tanks.stream(DRIVE_ROWS, WITH_ENTITIES).consume(({entity, input, owner, collider, tank, position, velocity, teleport}) => {
             this._driven = this._obstacleEntities.indexOf(entity);
+            this.seeObstaclesFrom(owner.connectionId);
             return isAlive(tank)
                 ? this.drive(input, collider.halfExtentX, collider.halfExtentY, tank, position, velocity)
                 : this.waitToRespawn(tank, position, velocity, teleport);
@@ -68,9 +71,8 @@ export class TankDriveSystem extends System {
 
     private gatherObstacles(): void {
         const entities = this._obstacleEntities, alive = this._obstacleAlive, halfXs = this._obstacleHalfXs, halfYs = this._obstacleHalfYs;
-        entities.length = alive.length = halfXs.length = halfYs.length = this._obstacleXs.length = this._obstacleYs.length = 0;
-        this._obstacles.stream(OBSTACLE_ROWS, WITH_ENTITIES).consume(({entity, tank, position, collider}) => {
-            this.recordSeenPosition(entities.length, position);
+        entities.length = alive.length = halfXs.length = halfYs.length = 0;
+        this._obstacles.stream(OBSTACLE_ROWS, WITH_ENTITIES).consume(({entity, tank, collider}) => {
             entities.push(entity);
             alive.push(isAlive(tank));
             halfXs.push(collider.halfExtentX);
@@ -78,17 +80,18 @@ export class TankDriveSystem extends System {
         });
     }
 
-    private recordSeenPosition(obstacle: number, position: Readonly<Pick<LocalPosition, "x" | "y">>): void {
-        this._obstacleXs[obstacle] = position.x;
-        this._obstacleYs[obstacle] = position.y;
+    private seeObstaclesFrom(driverOwnerId: number): void {
+        const entities = this._obstacleEntities, seen = this._seen;
+        this._obstacleXs.length = this._obstacleYs.length = this._obstacleSeen.length = entities.length;
+        for (let obstacle = 0; obstacle < entities.length; obstacle++) {
+            this._obstacleSeen[obstacle] = obstacle !== this._driven && lagCompensatedPositionOf(this.world, driverOwnerId, entities[obstacle], seen);
+            this._obstacleXs[obstacle] = seen.x;
+            this._obstacleYs[obstacle] = seen.y;
+        }
     }
 
-    private recordDrivenTank(x: number, y: number): void {
-        const driven = this._driven;
-        if (driven === NOT_GATHERED) return;
-        this._obstacleXs[driven] = x;
-        this._obstacleYs[driven] = y;
-        this._obstacleAlive[driven] = true;
+    private markDrivenTankAlive(): void {
+        if (this._driven !== NOT_GATHERED) this._obstacleAlive[this._driven] = true;
     }
 
     private waitToRespawn(tank: Tank, position: LocalPosition, velocity: Velocity, teleport: GhostTeleport): typeof Unchanged | undefined {
@@ -100,7 +103,7 @@ export class TankDriveSystem extends System {
         tank.respawnTick = ALIVE;
         tank.protectedUntilTick = this._tick + this._protectionTicks;
         tank.nextFireTick = READY_TO_FIRE;
-        this.recordDrivenTank(position.x, position.y);
+        this.markDrivenTankAlive();
         this.stopped(velocity);
         return undefined;
     }
@@ -126,7 +129,6 @@ export class TankDriveSystem extends System {
         const y = this.resolvedY(x, fromY + dy, dy, halfX, halfY);
         position.x = x;
         position.y = y;
-        this.recordDrivenTank(x, y);
         velocity.xUnitsPerSecond = (x - fromX) / this._tickSeconds;
         velocity.yUnitsPerSecond = (y - fromY) / this._tickSeconds;
         return undefined;
@@ -159,7 +161,7 @@ export class TankDriveSystem extends System {
     }
 
     private isBlockedBy(other: number, x: number, y: number, halfX: number, halfY: number): boolean {
-        if (other === this._driven || !this._obstacleAlive[other]) return false;
+        if (!this._obstacleSeen[other] || !this._obstacleAlive[other]) return false;
         return this.overlaps(other, x, y, halfX, halfY) && !this.overlaps(other, this._fromX, this._fromY, halfX, halfY);
     }
 
