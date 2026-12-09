@@ -18,7 +18,7 @@ import {pendingWorkSettled} from "../../support/demoFrameHashScripts";
 import {TanksConfig, TanksPhase, TanksState} from "../../../demo/tanks/generated/config";
 import {projectInputActionsOf} from "../../../demo/tanks/generated/inputActions";
 import type {StageConfig, TankSpawnPoint} from "../../../demo/tanks/generated/config";
-import {BOT_OWNER, BOT_TEAM, Crate, isAlive, isExpired, NO_PLAYER, Shell, Tank, TankRound} from "../../../demo/tanks/scripts/components";
+import {BOT_OWNER, BOT_TEAM, Crate, isAlive, isExpired, NO_PLAYER, Shell, StaticBlock, Tank, TankRound} from "../../../demo/tanks/scripts/components";
 import {BotSight, TankBot} from "../../../demo/tanks/scripts/bots/tankBot";
 import {headingToward, signedHeadingOffset} from "../../../demo/tanks/scripts/directions";
 import {playerTintOf, tankTintOf} from "../../../demo/tanks/scripts/look/playerTints";
@@ -110,6 +110,8 @@ const NETWORK_WARNINGS = ["GhostReceiveSystem", "GhostSendSystem", "NetworkClien
 const FIRST_STAGE = 0;
 const SECOND_STAGE = 1;
 const TITLE_SETTLE_TICKS = 5;
+const PLAY_AREA_HALF_WIDTH_UNITS = 39;
+const PLAY_AREA_HALF_HEIGHT_UNITS = 20;
 
 function firstStageOf(config: TanksConfig): StageConfig {
     return config.stages[FIRST_STAGE];
@@ -213,6 +215,23 @@ function holdBotsStill(world: World): void {
     });
     query.dispose();
     for (const bot of bots) world.entityManager.removeComponent(bot, TankBot);
+}
+
+function giveFreshBotBrain(world: World, entity: Entity, style: number): void {
+    const bot = new TankBot();
+    bot.style = style;
+    world.entityManager.removeComponent(entity, TankBot);
+    world.entityManager.addComponent(entity, bot);
+}
+
+function removeInteriorWalls(world: World): void {
+    const interior: Entity[] = [];
+    const query = new EntityQuery(world, [StaticBlock, LocalPosition]);
+    query.stream({read: {position: LocalPosition}}, {includeEntity: true}).forEach(({entity, position}) => {
+        if (Math.abs(position.x) < PLAY_AREA_HALF_WIDTH_UNITS && Math.abs(position.y) < PLAY_AREA_HALF_HEIGHT_UNITS) interior.push(entity);
+    });
+    query.dispose();
+    for (const wall of interior) world.entityManager.destroyEntity(wall);
 }
 
 function pressForTank(world: World, entity: Entity, action: "forward" | "fire", value: number): void {
@@ -886,6 +905,7 @@ async function checkBotStyles(): Promise<void> {
     expect(stylesMatchPoints && new Set(tints).size === styles.length && !tints.includes(playerTintOf(config, FIRST_PLAYER)),
         `each bot carries the style of its spawn point and the styles draw in distinct tints (${tints.map(tint => tint.toString(16)).join(", ")})`);
 
+    removeInteriorWalls(player.world);
     await session.runUntil(() => isVulnerableNow(player.world, own));
     const target = tankWithEntity(player.world, own)!;
     const settledDistances = new Map<number, number[]>(), approachOffsets = new Map<number, number[]>();
@@ -900,17 +920,19 @@ async function checkBotStyles(): Promise<void> {
     }
     const nearestSniper = Math.min(...settledDistances.get(SNIPER)!), farthestRusher = Math.max(...settledDistances.get(RUSHER)!);
     expect(nearestSniper > farthestRusher,
-        `against a stationary player the sniper settles farther out than the rusher (sniper at least ${nearestSniper.toFixed(1)}, rusher at most ${farthestRusher.toFixed(1)} units)`);
+        `in an open arena, against a stationary player the sniper settles farther out than the rusher (sniper at least ${nearestSniper.toFixed(1)}, rusher at most ${farthestRusher.toFixed(1)} units)`);
     const flankerOffset = meanOf(approachOffsets.get(FLANKER) ?? []), rusherOffset = meanOf(approachOffsets.get(RUSHER) ?? []);
     expect(flankerOffset - rusherOffset > styles[FLANKER].flankDirections * HALF,
-        `the flanker closes in at an angle and the rusher head-on (mean heading off the bearing ${flankerOffset.toFixed(2)} vs ${rusherOffset.toFixed(2)} directions)`);
+        `in an open arena the flanker closes in at an angle and the rusher head-on (mean heading off the bearing ${flankerOffset.toFixed(2)} vs ${rusherOffset.toFixed(2)} directions)`);
 
     const rusher = botOfStyle(player.world, RUSHER).entity, flanker = botOfStyle(player.world, FLANKER).entity;
     stopBotsExcept(player.world, SNIPER);
     placeTankEntity(player.world, rusher, firstStageOf(config).bots[FIRST_BOT_POINT].xUnits, firstStageOf(config).bots[FIRST_BOT_POINT].yUnits, EAST);
     placeTankEntity(player.world, flanker, firstStageOf(config).bots[SECOND_BOT_POINT].xUnits, firstStageOf(config).bots[SECOND_BOT_POINT].yUnits, EAST);
     placeTank(player.world, FIRST_PLAYER, APPROACH_START_X, DUEL_ROW_Y, EAST);
-    placeTankEntity(player.world, botOfStyle(player.world, SNIPER).entity, SNIPER_START_X, DUEL_ROW_Y, WEST);
+    const sniper = botOfStyle(player.world, SNIPER).entity;
+    placeTankEntity(player.world, sniper, SNIPER_START_X, DUEL_ROW_Y, WEST);
+    giveFreshBotBrain(player.world, sniper, SNIPER);
     await session.run(SETTLE_TICKS);
     const sniperStartX = botOfStyle(player.world, SNIPER).x;
     let reversedFacingPlayer = false;
