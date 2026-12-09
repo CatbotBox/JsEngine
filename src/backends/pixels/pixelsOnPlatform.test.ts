@@ -149,6 +149,37 @@ describe("PixelRenderSystemGroup frames", () => {
         }
     });
 
+    test("a fitted view picks the largest whole screen unit that shows the fit area, follows resizes and sizes the camera", () => {
+        const presenter = new MemoryPixelPresenter({widthPx: 200, heightPx: 120});
+        const world = worldPresentingOn(presenter);
+        const root = world.getOrCreateSystem(RootSystemGroup);
+        const em = world.entityManager;
+        const camera = em.createEntity("camera");
+        em.addComponents(camera, [new Camera(), new ScreenSize()]);
+        const settings = new PixelRenderSettings();
+        settings.fitWidthUnits = 40;
+        settings.fitHeightUnits = 20;
+        world.resources.insert(settings);
+        const group = world.getOrCreateSystem(PixelRenderSystemGroup);
+        const screenUnitAndSize = () => {
+            root.update();
+            const frame = presenter.lastFrame!, size = em.getComponent<ScreenSize>(camera, ScreenSize)!;
+            return [frame.pixelsPerScreenUnitX, frame.pixelsPerScreenUnitY, size.x, size.y];
+        };
+        try {
+            expect(screenUnitAndSize()).toEqual([5, 10, 40, 12]);
+            presenter.resize(120, 180);
+            expect(screenUnitAndSize()).toEqual([3, 6, 40, 30]);
+            presenter.resize(10, 10);
+            expect(screenUnitAndSize()).toEqual([1, 2, 10, 5]);
+            settings.fitHeightUnits = 0;
+            presenter.resize(200, 120);
+            expect(screenUnitAndSize()).toEqual([8, 16, 25, 7.5]);
+        } finally {
+            group.enabled = false;
+        }
+    });
+
     test("a presenter that reports presented frames paces the loop through the world's presenter backlogs while the group is enabled", () => {
         const presenter = new PresentationReportingPresenter();
         const world = worldPresentingOn(presenter);

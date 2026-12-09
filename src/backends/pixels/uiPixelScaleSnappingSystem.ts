@@ -6,6 +6,7 @@ import {UiScaleSnapping} from "../../engine/ui/node/uiScaleSnapping";
 import type {UiScaleRule} from "../../engine/ui/node/uiScaleSnapping";
 import {PixelRenderSettings, pixelsPerScreenUnitXOf} from "./pixelRenderSettings";
 import {PixelCameraSizingSystem} from "./pixelCameraSizingSystem";
+import {PixelPresenterResource} from "./pixelPresenterResource";
 import {UiLayoutSystem} from "../../engine/ui/node/uiLayoutSystem";
 import type {SystemCtor} from "../../engine/core/system";
 
@@ -59,7 +60,7 @@ export class UiPixelScaleSnappingSystem extends System {
     }
 
     private useCurrentUnit(): void {
-        const pixelsPerScreenUnitX = pixelsPerScreenUnitXOf(this.world.resources.tryGet(PixelRenderSettings));
+        const pixelsPerScreenUnitX = pixelsPerScreenUnitXOf(this.world.resources.tryGet(PixelRenderSettings), PixelPresenterResource.presenterOf(this.world).size());
         if (pixelsPerScreenUnitX === this._rulePixelsPerScreenUnitX) return;
         this._rulePixelsPerScreenUnitX = pixelsPerScreenUnitX;
         this.world.resources.getOrCreate(UiScaleSnapping).use(new WholePixelUiScaleRule(pixelsPerScreenUnitX));

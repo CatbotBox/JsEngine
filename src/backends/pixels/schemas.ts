@@ -8,6 +8,8 @@ export const PIXEL_RENDER_SETTINGS_SCHEMA_ENTRY: SchemaEntry = {
     build: () => resourceSchema(PixelRenderSettings, "PixelRenderSettings")
         .rgb("backgroundColor")
         .number("pixelsPerScreenUnitX")
+        .number("fitWidthUnits")
+        .number("fitHeightUnits")
         .category(ENGINE_COMPONENT_CATEGORIES.settings)
         .build(),
 };

@@ -25,6 +25,7 @@ export interface PixelScreenSize {
 interface TargetSizing {
     stale: boolean;
     sizedCamera: Entity | undefined;
+    appliedPixelsPerScreenUnitX: number;
     readonly stopWatchingResize: () => void;
 }
 
@@ -66,13 +67,14 @@ export class PixelCameraSizingSystem extends System {
     }
 
     onUpdate() {
-        const pixelsPerScreenUnitX = pixelsPerScreenUnitXOf(this.world.resources.tryGet(PixelRenderSettings));
+        const settings = this.world.resources.tryGet(PixelRenderSettings);
         const targets = PixelRenderTargets.targetsOf(this.world);
         if (targets.length > 0) {
-            this.sizeTargets(targets, pixelsPerScreenUnitX);
+            this.sizeTargets(targets, settings);
             return;
         }
         if (this.forgetTargets()) return;
+        const pixelsPerScreenUnitX = pixelsPerScreenUnitXOf(settings, PixelPresenterResource.presenterOf(this.world).size());
         const camera = renderCameraEntity(this.world, this._cameraQuery);
         const sameCamera = camera === undefined || camera === this._sizedCamera;
         if (!this._sizeStale && sameCamera && pixelsPerScreenUnitX === this._appliedPixelsPerScreenUnitX) return;
@@ -87,15 +89,16 @@ export class PixelCameraSizingSystem extends System {
         for (const sizing of this._targetSizings.values()) sizing.stale = true;
     }
 
-    private sizeTargets(targets: readonly PixelRenderTarget[], pixelsPerScreenUnitX: number): void {
+    private sizeTargets(targets: readonly PixelRenderTarget[], settings: PixelRenderSettings | undefined): void {
         this.forgetRemovedTargets(targets);
-        const unitChanged = pixelsPerScreenUnitX !== this._appliedPixelsPerScreenUnitX;
-        this._appliedPixelsPerScreenUnitX = pixelsPerScreenUnitX;
+        this._appliedPixelsPerScreenUnitX = NO_SCALE_APPLIED;
         for (const target of targets) {
             const sizing = this.targetSizing(target);
             const camera = renderTargetCamera(target.camera, this._cameraQuery);
-            if (camera === undefined || (!sizing.stale && !unitChanged && camera === sizing.sizedCamera)) continue;
             const presented = target.presenter.size();
+            const pixelsPerScreenUnitX = pixelsPerScreenUnitXOf(settings, presented);
+            const unitChanged = pixelsPerScreenUnitX !== sizing.appliedPixelsPerScreenUnitX;
+            if (camera === undefined || (!sizing.stale && !unitChanged && camera === sizing.sizedCamera)) continue;
             const screenSize = cameraComponentsOf(this.world, camera, SCREEN_SIZE_SPEC)?.screenSize;
             if (hasNoPixels(presented) || screenSize === undefined) {
                 sizing.stale = true;
@@ -103,6 +106,7 @@ export class PixelCameraSizingSystem extends System {
             }
             sizing.stale = false;
             sizing.sizedCamera = camera;
+            sizing.appliedPixelsPerScreenUnitX = pixelsPerScreenUnitX;
             const {x, y} = PixelCameraSizingSystem.screenSizeFor(presented, pixelsPerScreenUnitX);
             if (screenSize.x === x && screenSize.y === y) continue;
             screenSize.x = x;
@@ -116,6 +120,7 @@ export class PixelCameraSizingSystem extends System {
             const created: TargetSizing = {
                 stale: true,
                 sizedCamera: undefined,
+                appliedPixelsPerScreenUnitX: NO_SCALE_APPLIED,
                 stopWatchingResize: target.presenter.onResize(() => {
                     created.stale = true;
                 }),
