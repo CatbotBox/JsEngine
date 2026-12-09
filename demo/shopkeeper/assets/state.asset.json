@@ -3,7 +3,7 @@
   "version": 1,
   "type": "ShopState",
   "types": {
-    "ShopPhase": "enum<Waiting=waiting|Arriving=arriving|Haggling=haggling|Leaving=leaving|DayOver=dayOver>"
+    "ShopPhase": "enum<Waiting=waiting|Arriving=arriving|Haggling=haggling|Leaving=leaving|DayOver=dayOver|Bankrupt=bankrupt>"
   },
   "schema": {
     "phase": "ShopPhase",
@@ -15,7 +15,12 @@
     "customersServed": "integer",
     "salesToday": "integer",
     "earnedToday": "integer",
-    "message": "string"
+    "spentToday": "integer",
+    "rentPaid": "integer",
+    "message": "string",
+    "ledger": [
+      "string"
+    ]
   },
   "fields": {
     "phase": "Waiting",
@@ -30,6 +35,9 @@
     "customersServed": 0,
     "salesToday": 0,
     "earnedToday": 0,
-    "message": "The shop is open."
+    "spentToday": 0,
+    "rentPaid": 0,
+    "message": "The shop is open. Haggle well: rent is due at closing.",
+    "ledger": []
   }
 }

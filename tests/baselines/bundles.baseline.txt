@@ -1,5 +1,5 @@
 recorded with bun 1.4.4
-demo/2d terminal cells main: 313 modules, 322146 bytes minified
+demo/2d terminal cells main: 313 modules, 322188 bytes minified
   demo/2d/backend/cells/demo2dCellsControlsSystem.ts
   demo/2d/generated/config.ts
   demo/2d/generated/game.ts
@@ -691,7 +691,7 @@ demo/2d web pixels page: 33 modules, 31121 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/2d web pixels worker: 313 modules, 319914 bytes minified
+demo/2d web pixels worker: 313 modules, 320270 bytes minified
   demo/2d/generated/config.ts
   demo/2d/generated/game.ts
   demo/2d/generated/inputActions.ts
@@ -1038,7 +1038,7 @@ demo/2d web gpu page: 32 modules, 30631 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/2d web gpu worker: 346 modules, 383160 bytes minified
+demo/2d web gpu worker: 346 modules, 383516 bytes minified
   demo/2d/generated/config.ts
   demo/2d/generated/game.ts
   demo/2d/generated/inputActions.ts
@@ -1385,7 +1385,7 @@ demo/2d web gpu worker: 346 modules, 383160 bytes minified
   src/hosts/web/worldWorker.ts
   src/hosts/web/worldWorkerPlatform.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/3d terminal cells main: 416 modules, 496966 bytes minified
+demo/3d terminal cells main: 416 modules, 497008 bytes minified
   demo/3d/backend/cells/demo3dCellsControlsSystem.ts
   demo/3d/generated/config.ts
   demo/3d/generated/game.ts
@@ -2264,7 +2264,7 @@ demo/3d web pixels page: 24 modules, 24470 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/3d web pixels worker: 415 modules, 493890 bytes minified
+demo/3d web pixels worker: 415 modules, 494295 bytes minified
   demo/3d/backend/pixels/demo3dPixelsControlsSystem.ts
   demo/3d/generated/config.ts
   demo/3d/generated/game.ts
@@ -2704,7 +2704,7 @@ demo/3d web gpu page: 23 modules, 23980 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/3d web gpu worker: 459 modules, 571225 bytes minified
+demo/3d web gpu worker: 459 modules, 571632 bytes minified
   demo/3d/backend/gpu/demo3dGpuControlsSystem.ts
   demo/3d/backend/gpu/gpuSettingChoices.ts
   demo/3d/backend/gpu/gpuSurfaceShaders.ts
@@ -3164,7 +3164,7 @@ demo/3d web gpu worker: 459 modules, 571225 bytes minified
   src/hosts/web/worldWorker.ts
   src/hosts/web/worldWorkerPlatform.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/swarm terminal cells main: 728 modules, 841889 bytes minified
+demo/swarm terminal cells main: 728 modules, 841931 bytes minified
   demo/swarm/generated/config.ts
   demo/swarm/generated/game.ts
   demo/swarm/generated/inputActions.ts
@@ -4704,7 +4704,7 @@ demo/swarm web pixels page: 43 modules, 41860 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/swarm web pixels worker: 738 modules, 843952 bytes minified
+demo/swarm web pixels worker: 738 modules, 844359 bytes minified
   demo/swarm/backend/pixels/swarmPixelsArenaFitSystem.ts
   demo/swarm/generated/config.ts
   demo/swarm/generated/game.ts
@@ -5486,7 +5486,7 @@ demo/swarm web gpu page: 42 modules, 41368 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/swarm web gpu worker: 772 modules, 908058 bytes minified
+demo/swarm web gpu worker: 772 modules, 908463 bytes minified
   demo/swarm/backend/gpu/swarmGpuArenaFitSystem.ts
   demo/swarm/generated/config.ts
   demo/swarm/generated/game.ts
@@ -6259,7 +6259,7 @@ demo/swarm web gpu worker: 772 modules, 908058 bytes minified
   src/hosts/web/worldWorker.ts
   src/hosts/web/worldWorkerPlatform.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/widgets terminal cells main: 611 modules, 629068 bytes minified
+demo/widgets terminal cells main: 611 modules, 629110 bytes minified
   demo/widgets/generated/game.ts
   demo/widgets/generated/inputActions.ts
   demo/widgets/generated/main.terminal.ts
@@ -7528,7 +7528,7 @@ demo/widgets web pixels page: 24 modules, 24474 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/widgets web pixels worker: 620 modules, 632982 bytes minified
+demo/widgets web pixels worker: 620 modules, 633340 bytes minified
   demo/widgets/generated/game.ts
   demo/widgets/generated/inputActions.ts
   demo/widgets/generated/main.web-pixels.worker.ts
@@ -8173,7 +8173,7 @@ demo/widgets web gpu page: 23 modules, 23984 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/widgets web gpu worker: 650 modules, 685787 bytes minified
+demo/widgets web gpu worker: 650 modules, 686145 bytes minified
   demo/widgets/generated/game.ts
   demo/widgets/generated/inputActions.ts
   demo/widgets/generated/main.web-gpu.worker.ts
@@ -8824,7 +8824,7 @@ demo/widgets web gpu worker: 650 modules, 685787 bytes minified
   src/hosts/web/worldWorker.ts
   src/hosts/web/worldWorkerPlatform.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/audio terminal cells main: 284 modules, 314115 bytes minified
+demo/audio terminal cells main: 284 modules, 314157 bytes minified
   demo/audio/generated/game.ts
   demo/audio/generated/main.terminal.ts
   demo/audio/generated/schemas.cells.ts
@@ -9456,7 +9456,7 @@ demo/audio web pixels page: 32 modules, 34273 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/audio web pixels worker: 285 modules, 312248 bytes minified
+demo/audio web pixels worker: 285 modules, 312604 bytes minified
   demo/audio/generated/game.ts
   demo/audio/generated/main.web-pixels.worker.ts
   demo/audio/generated/schemas.pixels.ts
@@ -9774,7 +9774,7 @@ demo/audio web gpu page: 31 modules, 33782 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/audio web gpu worker: 319 modules, 375723 bytes minified
+demo/audio web gpu worker: 319 modules, 376079 bytes minified
   demo/audio/generated/game.ts
   demo/audio/generated/main.web-gpu.worker.ts
   demo/audio/generated/schemas.gpu.ts
@@ -10094,7 +10094,7 @@ demo/audio web gpu worker: 319 modules, 375723 bytes minified
   src/hosts/web/worldWorker.ts
   src/hosts/web/worldWorkerPlatform.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/shopkeeper terminal cells main: 428 modules, 436971 bytes minified
+demo/shopkeeper terminal cells main: 448 modules, 461424 bytes minified
   demo/shopkeeper/generated/config.ts
   demo/shopkeeper/generated/game.ts
   demo/shopkeeper/generated/inputActions.ts
@@ -10108,6 +10108,7 @@ demo/shopkeeper terminal cells main: 428 modules, 436971 bytes minified
   demo/shopkeeper/scripts/shopActionSystem.ts
   demo/shopkeeper/scripts/shopRules.ts
   demo/shopkeeper/scripts/shopSave.ts
+  demo/shopkeeper/scripts/shopSounds.ts
   demo/shopkeeper/scripts/shopSystem.ts
   demo/shopkeeper/scripts/shopViewSystem.ts
   src/backends/cells/2d/cellsSpritePasses.ts
@@ -10146,6 +10147,20 @@ demo/shopkeeper terminal cells main: 428 modules, 436971 bytes minified
   src/engine/assets/image/jpegFormat.ts
   src/engine/assets/image/png.ts
   src/engine/assets/image/zlibFormat.ts
+  src/engine/audio/audioClip.ts
+  src/engine/audio/audioClipSidecar.ts
+  src/engine/audio/audioCommands.ts
+  src/engine/audio/audioDefaults.ts
+  src/engine/audio/audioListener.ts
+  src/engine/audio/audioMixer.ts
+  src/engine/audio/audioOneShot.ts
+  src/engine/audio/audioPlayback.ts
+  src/engine/audio/audioSource.ts
+  src/engine/audio/audioSystem.ts
+  src/engine/audio/audioSystems.ts
+  src/engine/audio/audioWhenNotLoaded.ts
+  src/engine/audio/schemas.ts
+  src/engine/audio/spatialAudio.ts
   src/engine/core/activeRenderers.ts
   src/engine/core/app.ts
   src/engine/core/beforeTranslationSystemGroup.ts
@@ -10171,6 +10186,7 @@ demo/shopkeeper terminal cells main: 428 modules, 436971 bytes minified
   src/engine/core/frameRunner.ts
   src/engine/core/gcSystem.ts
   src/engine/core/ownership.ts
+  src/engine/core/playSessions.ts
   src/engine/core/presentationBarriers.ts
   src/engine/core/presentationSystemGroup.ts
   src/engine/core/presenterBacklogs.ts
@@ -10193,6 +10209,9 @@ demo/shopkeeper terminal cells main: 428 modules, 436971 bytes minified
   src/engine/debugging/consoleOverride.ts
   src/engine/debugging/originalConsole.ts
   src/engine/debugging/table.ts
+  src/engine/hostCommands/hostCommandBatch.ts
+  src/engine/hostCommands/hostCommandPlaybackGroup.ts
+  src/engine/hostCommands/hostCommands.ts
   src/engine/input/gamepadAxis.ts
   src/engine/input/gamepadButton.ts
   src/engine/input/input.ts
@@ -10266,6 +10285,7 @@ demo/shopkeeper terminal cells main: 428 modules, 436971 bytes minified
   src/engine/saveData/saveDocument.ts
   src/engine/saveData/saveFolderName.ts
   src/engine/scene/assetPreload.ts
+  src/engine/scene/assetPreloadPolicySchema.ts
   src/engine/scene/base64.ts
   src/engine/scene/builtInAssets.ts
   src/engine/scene/componentCategories.ts
@@ -10529,13 +10549,17 @@ demo/shopkeeper web all bootstrap: 5 modules, 1762 bytes minified
   src/hosts/web/devReload.ts
   src/hosts/web/pageQueryParameters.ts
   src/hosts/web/renderBackendBootstrap.ts
-demo/shopkeeper web cells page: 25 modules, 32350 bytes minified
+demo/shopkeeper web cells page: 33 modules, 42159 bytes minified
   demo/shopkeeper/generated/main.web-cells.ts
   src/backends/cells/canvas/canvasCellColors.ts
   src/backends/cells/canvas/canvasCellPresenter.ts
   src/backends/cells/canvas/canvasGlyphAtlas.ts
   src/backends/cells/cellFrame.ts
   src/backends/pixels/pixelFrame.ts
+  src/engine/audio/audioCommands.ts
+  src/engine/audio/audioDefaults.ts
+  src/engine/hostCommands/hostCommandBatch.ts
+  src/engine/hostCommands/hostCommandReader.ts
   src/engine/hostWindow/desktopWindowRoutes.ts
   src/engine/input/inputEvent.ts
   src/engine/input/inputEventValidation.ts
@@ -10545,17 +10569,21 @@ demo/shopkeeper web cells page: 25 modules, 32350 bytes minified
   src/engine/rendering/textColor.ts
   src/engine/rendering/textColorPalette.ts
   src/engine/ui/input/uiPointerShape.ts
+  src/hosts/web/audioCommandValidation.ts
   src/hosts/web/canvasDisplayShell.ts
   src/hosts/web/cellCanvasDisplay.ts
   src/hosts/web/devReload.ts
   src/hosts/web/domInput.ts
   src/hosts/web/domKeys.ts
   src/hosts/web/domUiHost.ts
+  src/hosts/web/hostCommandRouter.ts
   src/hosts/web/pageQueryParameters.ts
+  src/hosts/web/webAudioPageFeature.ts
+  src/hosts/web/webAudioPlayer.ts
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/shopkeeper web cells worker: 418 modules, 430978 bytes minified
+demo/shopkeeper web cells worker: 439 modules, 455554 bytes minified
   demo/shopkeeper/generated/config.ts
   demo/shopkeeper/generated/game.ts
   demo/shopkeeper/generated/inputActions.ts
@@ -10569,6 +10597,7 @@ demo/shopkeeper web cells worker: 418 modules, 430978 bytes minified
   demo/shopkeeper/scripts/shopActionSystem.ts
   demo/shopkeeper/scripts/shopRules.ts
   demo/shopkeeper/scripts/shopSave.ts
+  demo/shopkeeper/scripts/shopSounds.ts
   demo/shopkeeper/scripts/shopSystem.ts
   demo/shopkeeper/scripts/shopViewSystem.ts
   src/backends/cells/2d/cellsSpritePasses.ts
@@ -10608,6 +10637,20 @@ demo/shopkeeper web cells worker: 418 modules, 430978 bytes minified
   src/engine/assets/image/jpegFormat.ts
   src/engine/assets/image/png.ts
   src/engine/assets/image/zlibFormat.ts
+  src/engine/audio/audioClip.ts
+  src/engine/audio/audioClipSidecar.ts
+  src/engine/audio/audioCommands.ts
+  src/engine/audio/audioDefaults.ts
+  src/engine/audio/audioListener.ts
+  src/engine/audio/audioMixer.ts
+  src/engine/audio/audioOneShot.ts
+  src/engine/audio/audioPlayback.ts
+  src/engine/audio/audioSource.ts
+  src/engine/audio/audioSystem.ts
+  src/engine/audio/audioSystems.ts
+  src/engine/audio/audioWhenNotLoaded.ts
+  src/engine/audio/schemas.ts
+  src/engine/audio/spatialAudio.ts
   src/engine/core/activeRenderers.ts
   src/engine/core/app.ts
   src/engine/core/beforeTranslationSystemGroup.ts
@@ -10633,6 +10676,7 @@ demo/shopkeeper web cells worker: 418 modules, 430978 bytes minified
   src/engine/core/frameRunner.ts
   src/engine/core/gcSystem.ts
   src/engine/core/ownership.ts
+  src/engine/core/playSessions.ts
   src/engine/core/presentationBarriers.ts
   src/engine/core/presentationSystemGroup.ts
   src/engine/core/presenterBacklogs.ts
@@ -10652,6 +10696,9 @@ demo/shopkeeper web cells worker: 418 modules, 430978 bytes minified
   src/engine/datatypes/aabb.ts
   src/engine/datatypes/averageStat.ts
   src/engine/datatypes/ringQueue.ts
+  src/engine/hostCommands/hostCommandBatch.ts
+  src/engine/hostCommands/hostCommandPlaybackGroup.ts
+  src/engine/hostCommands/hostCommands.ts
   src/engine/input/gamepadAxis.ts
   src/engine/input/gamepadButton.ts
   src/engine/input/input.ts
@@ -10727,6 +10774,7 @@ demo/shopkeeper web cells worker: 418 modules, 430978 bytes minified
   src/engine/saveData/saveDocument.ts
   src/engine/saveData/saveFolderName.ts
   src/engine/scene/assetPreload.ts
+  src/engine/scene/assetPreloadPolicySchema.ts
   src/engine/scene/base64.ts
   src/engine/scene/builtInAssets.ts
   src/engine/scene/componentCategories.ts
@@ -10964,6 +11012,7 @@ demo/shopkeeper web cells worker: 418 modules, 430978 bytes minified
   src/hosts/web/desktopSaveDataStore.ts
   src/hosts/web/fetchedByteStreams.ts
   src/hosts/web/indexedDbSaveDataStore.ts
+  src/hosts/web/pageHostCommands.ts
   src/hosts/web/pixelFrameBufferPool.ts
   src/hosts/web/preloadedFileSource.ts
   src/hosts/web/projectAssetManifest.ts
@@ -10974,11 +11023,15 @@ demo/shopkeeper web cells worker: 418 modules, 430978 bytes minified
   src/hosts/web/worldWorker.ts
   src/hosts/web/worldWorkerPlatform.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/shopkeeper web pixels page: 24 modules, 24472 bytes minified
+demo/shopkeeper web pixels page: 32 modules, 34275 bytes minified
   demo/shopkeeper/generated/main.web-pixels.ts
   src/backends/cells/cellFrame.ts
   src/backends/pixels/canvas/canvasPixelPresenter.ts
   src/backends/pixels/pixelFrame.ts
+  src/engine/audio/audioCommands.ts
+  src/engine/audio/audioDefaults.ts
+  src/engine/hostCommands/hostCommandBatch.ts
+  src/engine/hostCommands/hostCommandReader.ts
   src/engine/hostWindow/desktopWindowRoutes.ts
   src/engine/input/inputEvent.ts
   src/engine/input/inputEventValidation.ts
@@ -10988,18 +11041,22 @@ demo/shopkeeper web pixels page: 24 modules, 24472 bytes minified
   src/engine/rendering/pixelScale.ts
   src/engine/rendering/textColor.ts
   src/engine/ui/input/uiPointerShape.ts
+  src/hosts/web/audioCommandValidation.ts
   src/hosts/web/canvasDisplayShell.ts
   src/hosts/web/devReload.ts
   src/hosts/web/domInput.ts
   src/hosts/web/domKeys.ts
   src/hosts/web/domUiHost.ts
   src/hosts/web/framebufferFit.ts
+  src/hosts/web/hostCommandRouter.ts
   src/hosts/web/pageQueryParameters.ts
   src/hosts/web/pixelCanvasDisplay.ts
+  src/hosts/web/webAudioPageFeature.ts
+  src/hosts/web/webAudioPlayer.ts
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/shopkeeper web pixels worker: 430 modules, 436903 bytes minified
+demo/shopkeeper web pixels worker: 452 modules, 462042 bytes minified
   demo/shopkeeper/generated/config.ts
   demo/shopkeeper/generated/game.ts
   demo/shopkeeper/generated/inputActions.ts
@@ -11013,6 +11070,7 @@ demo/shopkeeper web pixels worker: 430 modules, 436903 bytes minified
   demo/shopkeeper/scripts/shopActionSystem.ts
   demo/shopkeeper/scripts/shopRules.ts
   demo/shopkeeper/scripts/shopSave.ts
+  demo/shopkeeper/scripts/shopSounds.ts
   demo/shopkeeper/scripts/shopSystem.ts
   demo/shopkeeper/scripts/shopViewSystem.ts
   src/backends/cells/cellFrame.ts
@@ -11034,6 +11092,7 @@ demo/shopkeeper web pixels worker: 430 modules, 436903 bytes minified
   src/backends/pixels/pixelTextRasterizer.ts
   src/backends/pixels/pixelsBackend.ts
   src/backends/pixels/pixelsUiPasses.ts
+  src/backends/pixels/schemas.ts
   src/backends/pixels/uiPixelImages.ts
   src/backends/pixels/uiPixelPassSystem.ts
   src/backends/pixels/uiPixelScaleSnappingSystem.ts
@@ -11056,6 +11115,20 @@ demo/shopkeeper web pixels worker: 430 modules, 436903 bytes minified
   src/engine/assets/image/jpegFormat.ts
   src/engine/assets/image/png.ts
   src/engine/assets/image/zlibFormat.ts
+  src/engine/audio/audioClip.ts
+  src/engine/audio/audioClipSidecar.ts
+  src/engine/audio/audioCommands.ts
+  src/engine/audio/audioDefaults.ts
+  src/engine/audio/audioListener.ts
+  src/engine/audio/audioMixer.ts
+  src/engine/audio/audioOneShot.ts
+  src/engine/audio/audioPlayback.ts
+  src/engine/audio/audioSource.ts
+  src/engine/audio/audioSystem.ts
+  src/engine/audio/audioSystems.ts
+  src/engine/audio/audioWhenNotLoaded.ts
+  src/engine/audio/schemas.ts
+  src/engine/audio/spatialAudio.ts
   src/engine/core/activeRenderers.ts
   src/engine/core/app.ts
   src/engine/core/beforeTranslationSystemGroup.ts
@@ -11081,6 +11154,7 @@ demo/shopkeeper web pixels worker: 430 modules, 436903 bytes minified
   src/engine/core/frameRunner.ts
   src/engine/core/gcSystem.ts
   src/engine/core/ownership.ts
+  src/engine/core/playSessions.ts
   src/engine/core/presentationBarriers.ts
   src/engine/core/presentationSystemGroup.ts
   src/engine/core/presenterBacklogs.ts
@@ -11100,6 +11174,9 @@ demo/shopkeeper web pixels worker: 430 modules, 436903 bytes minified
   src/engine/datatypes/aabb.ts
   src/engine/datatypes/averageStat.ts
   src/engine/datatypes/ringQueue.ts
+  src/engine/hostCommands/hostCommandBatch.ts
+  src/engine/hostCommands/hostCommandPlaybackGroup.ts
+  src/engine/hostCommands/hostCommands.ts
   src/engine/input/gamepadAxis.ts
   src/engine/input/gamepadButton.ts
   src/engine/input/input.ts
@@ -11178,6 +11255,7 @@ demo/shopkeeper web pixels worker: 430 modules, 436903 bytes minified
   src/engine/saveData/saveDocument.ts
   src/engine/saveData/saveFolderName.ts
   src/engine/scene/assetPreload.ts
+  src/engine/scene/assetPreloadPolicySchema.ts
   src/engine/scene/base64.ts
   src/engine/scene/builtInAssets.ts
   src/engine/scene/componentCategories.ts
@@ -11420,6 +11498,7 @@ demo/shopkeeper web pixels worker: 430 modules, 436903 bytes minified
   src/hosts/web/desktopSaveDataStore.ts
   src/hosts/web/fetchedByteStreams.ts
   src/hosts/web/indexedDbSaveDataStore.ts
+  src/hosts/web/pageHostCommands.ts
   src/hosts/web/pixelFrameBufferPool.ts
   src/hosts/web/preloadedFileSource.ts
   src/hosts/web/projectAssetManifest.ts
@@ -11430,10 +11509,14 @@ demo/shopkeeper web pixels worker: 430 modules, 436903 bytes minified
   src/hosts/web/worldWorker.ts
   src/hosts/web/worldWorkerPlatform.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/shopkeeper web gpu page: 23 modules, 23982 bytes minified
+demo/shopkeeper web gpu page: 31 modules, 33784 bytes minified
   demo/shopkeeper/generated/main.web-gpu.ts
   src/backends/cells/cellFrame.ts
   src/backends/pixels/pixelFrame.ts
+  src/engine/audio/audioCommands.ts
+  src/engine/audio/audioDefaults.ts
+  src/engine/hostCommands/hostCommandBatch.ts
+  src/engine/hostCommands/hostCommandReader.ts
   src/engine/hostWindow/desktopWindowRoutes.ts
   src/engine/input/inputEvent.ts
   src/engine/input/inputEventValidation.ts
@@ -11443,6 +11526,7 @@ demo/shopkeeper web gpu page: 23 modules, 23982 bytes minified
   src/engine/rendering/pixelScale.ts
   src/engine/rendering/textColor.ts
   src/engine/ui/input/uiPointerShape.ts
+  src/hosts/web/audioCommandValidation.ts
   src/hosts/web/canvasDisplayShell.ts
   src/hosts/web/devReload.ts
   src/hosts/web/domInput.ts
@@ -11450,11 +11534,14 @@ demo/shopkeeper web gpu page: 23 modules, 23982 bytes minified
   src/hosts/web/domUiHost.ts
   src/hosts/web/framebufferFit.ts
   src/hosts/web/gpuCanvasDisplay.ts
+  src/hosts/web/hostCommandRouter.ts
   src/hosts/web/pageQueryParameters.ts
+  src/hosts/web/webAudioPageFeature.ts
+  src/hosts/web/webAudioPlayer.ts
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/shopkeeper web gpu worker: 464 modules, 500404 bytes minified
+demo/shopkeeper web gpu worker: 486 modules, 525522 bytes minified
   demo/shopkeeper/generated/config.ts
   demo/shopkeeper/generated/game.ts
   demo/shopkeeper/generated/inputActions.ts
@@ -11468,6 +11555,7 @@ demo/shopkeeper web gpu worker: 464 modules, 500404 bytes minified
   demo/shopkeeper/scripts/shopActionSystem.ts
   demo/shopkeeper/scripts/shopRules.ts
   demo/shopkeeper/scripts/shopSave.ts
+  demo/shopkeeper/scripts/shopSounds.ts
   demo/shopkeeper/scripts/shopSystem.ts
   demo/shopkeeper/scripts/shopViewSystem.ts
   src/backends/cells/cellFrame.ts
@@ -11519,6 +11607,7 @@ demo/shopkeeper web gpu worker: 464 modules, 500404 bytes minified
   src/backends/pixels/pixelRenderSystemGroup.ts
   src/backends/pixels/pixelTextRasterizer.ts
   src/backends/pixels/pixelsUiPasses.ts
+  src/backends/pixels/schemas.ts
   src/backends/pixels/uiPixelImages.ts
   src/backends/pixels/uiPixelPassSystem.ts
   src/backends/pixels/uiPixelScaleSnappingSystem.ts
@@ -11541,6 +11630,20 @@ demo/shopkeeper web gpu worker: 464 modules, 500404 bytes minified
   src/engine/assets/image/jpegFormat.ts
   src/engine/assets/image/png.ts
   src/engine/assets/image/zlibFormat.ts
+  src/engine/audio/audioClip.ts
+  src/engine/audio/audioClipSidecar.ts
+  src/engine/audio/audioCommands.ts
+  src/engine/audio/audioDefaults.ts
+  src/engine/audio/audioListener.ts
+  src/engine/audio/audioMixer.ts
+  src/engine/audio/audioOneShot.ts
+  src/engine/audio/audioPlayback.ts
+  src/engine/audio/audioSource.ts
+  src/engine/audio/audioSystem.ts
+  src/engine/audio/audioSystems.ts
+  src/engine/audio/audioWhenNotLoaded.ts
+  src/engine/audio/schemas.ts
+  src/engine/audio/spatialAudio.ts
   src/engine/core/activeRenderers.ts
   src/engine/core/app.ts
   src/engine/core/beforeTranslationSystemGroup.ts
@@ -11566,6 +11669,7 @@ demo/shopkeeper web gpu worker: 464 modules, 500404 bytes minified
   src/engine/core/frameRunner.ts
   src/engine/core/gcSystem.ts
   src/engine/core/ownership.ts
+  src/engine/core/playSessions.ts
   src/engine/core/presentationBarriers.ts
   src/engine/core/presentationSystemGroup.ts
   src/engine/core/presenterBacklogs.ts
@@ -11585,6 +11689,9 @@ demo/shopkeeper web gpu worker: 464 modules, 500404 bytes minified
   src/engine/datatypes/aabb.ts
   src/engine/datatypes/averageStat.ts
   src/engine/datatypes/ringQueue.ts
+  src/engine/hostCommands/hostCommandBatch.ts
+  src/engine/hostCommands/hostCommandPlaybackGroup.ts
+  src/engine/hostCommands/hostCommands.ts
   src/engine/input/gamepadAxis.ts
   src/engine/input/gamepadButton.ts
   src/engine/input/input.ts
@@ -11666,6 +11773,7 @@ demo/shopkeeper web gpu worker: 464 modules, 500404 bytes minified
   src/engine/saveData/saveDocument.ts
   src/engine/saveData/saveFolderName.ts
   src/engine/scene/assetPreload.ts
+  src/engine/scene/assetPreloadPolicySchema.ts
   src/engine/scene/base64.ts
   src/engine/scene/builtInAssets.ts
   src/engine/scene/componentCategories.ts
@@ -11909,6 +12017,7 @@ demo/shopkeeper web gpu worker: 464 modules, 500404 bytes minified
   src/hosts/web/fetchedByteStreams.ts
   src/hosts/web/gpuWorldDevice.ts
   src/hosts/web/indexedDbSaveDataStore.ts
+  src/hosts/web/pageHostCommands.ts
   src/hosts/web/pixelFrameBufferPool.ts
   src/hosts/web/preloadedFileSource.ts
   src/hosts/web/projectAssetManifest.ts
@@ -11919,7 +12028,7 @@ demo/shopkeeper web gpu worker: 464 modules, 500404 bytes minified
   src/hosts/web/worldWorker.ts
   src/hosts/web/worldWorkerPlatform.ts
   src/hosts/web/worldWorkerProtocol.ts
-src/editor/app terminal cells main: 1125 modules, 1368171 bytes minified
+src/editor/app terminal cells main: 1125 modules, 1368213 bytes minified
   src/backends/cells/2d/spriteCellPassSettings.ts
   src/backends/cells/2d/spriteCellRasterizer.ts
   src/backends/cells/caretGlyphColor.ts
@@ -14238,7 +14347,7 @@ src/editor/app web pixels page: 35 modules, 31469 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-src/editor/app web pixels worker: 1121 modules, 1354980 bytes minified
+src/editor/app web pixels worker: 1121 modules, 1355339 bytes minified
   src/backends/cells/cellFrame.ts
   src/backends/pixels/2d/spritePixelPassSettings.ts
   src/backends/pixels/2d/spritePixelRasterizer.ts
@@ -15395,7 +15504,7 @@ src/editor/app web gpu page: 34 modules, 30986 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-src/editor/app web gpu worker: 1155 modules, 1411354 bytes minified
+src/editor/app web gpu worker: 1155 modules, 1411714 bytes minified
   src/backends/cells/cellFrame.ts
   src/backends/gpu/gpuBackend.ts
   src/backends/gpu/gpuCamera.ts
