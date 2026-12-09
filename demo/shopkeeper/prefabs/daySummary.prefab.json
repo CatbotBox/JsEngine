@@ -11,7 +11,9 @@
           "dismissOnEscape": false
         },
         "ShopDaySummary": {
-          "text": 3
+          "title": 3,
+          "text": 4,
+          "button": 5
         }
       }
     },
@@ -33,6 +35,22 @@
     },
     {
       "id": 3,
+      "name": "daySummaryTitle",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 2
+        },
+        "UiText": {
+          "text": "",
+          "foreground": {
+            "palette": 11
+          }
+        }
+      }
+    },
+    {
+      "id": 4,
       "name": "daySummaryText",
       "enabled": true,
       "components": {
@@ -48,8 +66,8 @@
       }
     },
     {
-      "id": 4,
-      "name": "nextDay",
+      "id": 5,
+      "name": "daySummaryButton",
       "enabled": true,
       "components": {
         "Parent": {

@@ -9,8 +9,8 @@
       "components": {
         "LocalPosition": {
           "xyz": [
-            -60,
-            1,
+            -35,
+            -1.5,
             2
           ]
         },
@@ -23,7 +23,7 @@
         },
         "SpriteAnimator": {
           "animation": {
-            "path": "sprites/customer.spriteanim.json"
+            "path": "sprites/customerAmber.spriteanim.json"
           },
           "clip": "walk",
           "speed": 1,

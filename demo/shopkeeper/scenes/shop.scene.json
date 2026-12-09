@@ -1,6 +1,21 @@
 {
   "format": "jsengine-scene",
   "version": 3,
+  "resources": {
+    "SpriteCellPassSettings": {
+      "maxDepthFade": "Infinity",
+      "halfBlockCells": true
+    },
+    "SpritePixelPassSettings": {
+      "maxDepthFade": "Infinity"
+    },
+    "PixelRenderSettings": {
+      "backgroundColor": "#3a2c24",
+      "pixelsPerScreenUnitX": 8,
+      "fitWidthUnits": 80,
+      "fitHeightUnits": 48
+    }
+  },
   "entities": [
     {
       "id": 1,
@@ -30,8 +45,8 @@
         "LocalPosition": {
           "xyz": [
             0,
-            -4,
-            5
+            -11,
+            9
           ]
         },
         "LocalToWorld": {},
@@ -39,36 +54,49 @@
         "Sprite": {
           "image": {
             "rows": [
-              "wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww",
-              "wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww",
-              "wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww",
-              "wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww",
-              "wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww",
-              "wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww",
-              "wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww",
-              "wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww",
-              "wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww",
-              "wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww",
-              "wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww",
-              "wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww",
-              "wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww",
-              "wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww",
-              "wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww",
-              "wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww",
-              "wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww",
-              "wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww",
-              "wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww",
-              "wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww",
-              "tttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttt"
+              "mmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmm",
+              "mmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmm",
+              "wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww",
+              "wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww",
+              "wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww",
+              "wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww",
+              "wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww",
+              "wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww",
+              "wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww",
+              "wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww",
+              "wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww",
+              "wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww",
+              "wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww",
+              "wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww",
+              "wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww",
+              "wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww",
+              "wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww",
+              "wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww",
+              "wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww",
+              "wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww",
+              "tttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttt",
+              "pppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppp",
+              "pppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppp",
+              "pppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppp",
+              "pppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppp",
+              "pppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppp"
             ],
             "palette": [
+              {
+                "char": "m",
+                "rgb": "#2a1e18"
+              },
               {
                 "char": "w",
                 "rgb": "#3a2c24"
               },
               {
                 "char": "t",
-                "rgb": "#5a4434"
+                "rgb": "#6a4c34"
+              },
+              {
+                "char": "p",
+                "rgb": "#4a3626"
               }
             ]
           },
@@ -85,8 +113,8 @@
         "LocalPosition": {
           "xyz": [
             0,
-            9.5,
-            5
+            17,
+            9
           ]
         },
         "LocalToWorld": {},
@@ -94,12 +122,36 @@
         "Sprite": {
           "image": {
             "rows": [
-              "abababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababab",
-              "babababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababa",
-              "abababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababab",
-              "babababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababa",
-              "abababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababab",
-              "babababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababababa"
+              "aabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabb",
+              "bbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaa",
+              "aabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabb",
+              "bbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaa",
+              "aabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabb",
+              "bbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaa",
+              "aabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabb",
+              "bbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaa",
+              "aabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabb",
+              "bbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaa",
+              "aabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabb",
+              "bbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaa",
+              "aabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabb",
+              "bbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaa",
+              "aabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabb",
+              "bbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaa",
+              "aabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabb",
+              "bbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaa",
+              "aabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabb",
+              "bbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaa",
+              "aabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabb",
+              "bbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaa",
+              "aabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabb",
+              "bbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaa",
+              "aabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabb",
+              "bbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaa",
+              "aabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabb",
+              "bbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaa",
+              "aabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabb",
+              "bbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaa"
             ],
             "palette": [
               {
@@ -124,9 +176,9 @@
       "components": {
         "LocalPosition": {
           "xyz": [
-            -62,
-            -1.5,
-            4
+            -35,
+            -6,
+            8
           ]
         },
         "LocalToWorld": {},
@@ -142,7 +194,7 @@
               "fddddddddf",
               "fddddddddf",
               "fddddddddf",
-              "fddddddddf",
+              "fdddddddyf",
               "fddddddddf",
               "fddddddddf",
               "fddddddddf",
@@ -159,6 +211,10 @@
               {
                 "char": "d",
                 "rgb": "#8a5a30"
+              },
+              {
+                "char": "y",
+                "rgb": "#e0c040"
               }
             ]
           },
@@ -169,14 +225,14 @@
     },
     {
       "id": 5,
-      "name": "shelfLeft",
+      "name": "shelf -17",
       "enabled": true,
       "components": {
         "LocalPosition": {
           "xyz": [
-            8,
-            -2,
-            4
+            -17,
+            -13,
+            7
           ]
         },
         "LocalToWorld": {},
@@ -184,13 +240,14 @@
         "Sprite": {
           "image": {
             "rows": [
-              "ssssssssssssssss",
-              " r g b  r y g b ",
-              "ssssssssssssssss",
-              " y b r  g r b y ",
-              "ssssssssssssssss",
-              "p              p",
-              "p              p"
+              "p               p",
+              "p               p",
+              "p               p",
+              "sssssssssssssssss",
+              "p               p",
+              "p               p",
+              "p               p",
+              "sssssssssssssssss"
             ],
             "palette": [
               {
@@ -200,22 +257,6 @@
               {
                 "char": "p",
                 "rgb": "#704828"
-              },
-              {
-                "char": "r",
-                "rgb": "#e04040"
-              },
-              {
-                "char": "g",
-                "rgb": "#40c060"
-              },
-              {
-                "char": "b",
-                "rgb": "#4080e0"
-              },
-              {
-                "char": "y",
-                "rgb": "#e0c040"
               }
             ]
           },
@@ -226,14 +267,14 @@
     },
     {
       "id": 6,
-      "name": "shelfRight",
+      "name": "item 0 slot 0",
       "enabled": true,
       "components": {
         "LocalPosition": {
           "xyz": [
-            28,
-            -2,
-            4
+            -23,
+            -15,
+            6
           ]
         },
         "LocalToWorld": {},
@@ -241,13 +282,342 @@
         "Sprite": {
           "image": {
             "rows": [
-              "ssssssssssssssss",
-              " r g b  r y g b ",
-              "ssssssssssssssss",
-              " y b r  g r b y ",
-              "ssssssssssssssss",
-              "p              p",
-              "p              p"
+              " k ",
+              "rrr",
+              "rrr"
+            ],
+            "palette": [
+              {
+                "char": "k",
+                "rgb": "#c0a080"
+              },
+              {
+                "char": "r",
+                "rgb": "#d04070"
+              }
+            ]
+          },
+          "tint": "#ffffff",
+          "opacity": 1
+        },
+        "ShelfItem": {
+          "item": 0,
+          "slot": 0
+        }
+      }
+    },
+    {
+      "id": 7,
+      "name": "item 0 slot 1",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            -19,
+            -15,
+            6
+          ]
+        },
+        "LocalToWorld": {},
+        "RenderBounds": {},
+        "Sprite": {
+          "image": {
+            "rows": [
+              " k ",
+              "rrr",
+              "rrr"
+            ],
+            "palette": [
+              {
+                "char": "k",
+                "rgb": "#c0a080"
+              },
+              {
+                "char": "r",
+                "rgb": "#d04070"
+              }
+            ]
+          },
+          "tint": "#ffffff",
+          "opacity": 1
+        },
+        "ShelfItem": {
+          "item": 0,
+          "slot": 1
+        }
+      }
+    },
+    {
+      "id": 8,
+      "name": "item 0 slot 2",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            -15,
+            -15,
+            6
+          ]
+        },
+        "LocalToWorld": {},
+        "RenderBounds": {},
+        "Sprite": {
+          "image": {
+            "rows": [
+              " k ",
+              "rrr",
+              "rrr"
+            ],
+            "palette": [
+              {
+                "char": "k",
+                "rgb": "#c0a080"
+              },
+              {
+                "char": "r",
+                "rgb": "#d04070"
+              }
+            ]
+          },
+          "tint": "#ffffff",
+          "opacity": 1
+        },
+        "ShelfItem": {
+          "item": 0,
+          "slot": 2
+        }
+      }
+    },
+    {
+      "id": 9,
+      "name": "item 0 slot 3",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            -11,
+            -15,
+            6
+          ]
+        },
+        "LocalToWorld": {},
+        "RenderBounds": {},
+        "Sprite": {
+          "image": {
+            "rows": [
+              " k ",
+              "rrr",
+              "rrr"
+            ],
+            "palette": [
+              {
+                "char": "k",
+                "rgb": "#c0a080"
+              },
+              {
+                "char": "r",
+                "rgb": "#d04070"
+              }
+            ]
+          },
+          "tint": "#ffffff",
+          "opacity": 1
+        },
+        "ShelfItem": {
+          "item": 0,
+          "slot": 3
+        }
+      }
+    },
+    {
+      "id": 10,
+      "name": "item 1 slot 0",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            -23,
+            -11,
+            6
+          ]
+        },
+        "LocalToWorld": {},
+        "RenderBounds": {},
+        "Sprite": {
+          "image": {
+            "rows": [
+              "   ",
+              "bbb",
+              "BBB"
+            ],
+            "palette": [
+              {
+                "char": "b",
+                "rgb": "#e0b060"
+              },
+              {
+                "char": "B",
+                "rgb": "#b07830"
+              }
+            ]
+          },
+          "tint": "#ffffff",
+          "opacity": 1
+        },
+        "ShelfItem": {
+          "item": 1,
+          "slot": 0
+        }
+      }
+    },
+    {
+      "id": 11,
+      "name": "item 1 slot 1",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            -19,
+            -11,
+            6
+          ]
+        },
+        "LocalToWorld": {},
+        "RenderBounds": {},
+        "Sprite": {
+          "image": {
+            "rows": [
+              "   ",
+              "bbb",
+              "BBB"
+            ],
+            "palette": [
+              {
+                "char": "b",
+                "rgb": "#e0b060"
+              },
+              {
+                "char": "B",
+                "rgb": "#b07830"
+              }
+            ]
+          },
+          "tint": "#ffffff",
+          "opacity": 1
+        },
+        "ShelfItem": {
+          "item": 1,
+          "slot": 1
+        }
+      }
+    },
+    {
+      "id": 12,
+      "name": "item 1 slot 2",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            -15,
+            -11,
+            6
+          ]
+        },
+        "LocalToWorld": {},
+        "RenderBounds": {},
+        "Sprite": {
+          "image": {
+            "rows": [
+              "   ",
+              "bbb",
+              "BBB"
+            ],
+            "palette": [
+              {
+                "char": "b",
+                "rgb": "#e0b060"
+              },
+              {
+                "char": "B",
+                "rgb": "#b07830"
+              }
+            ]
+          },
+          "tint": "#ffffff",
+          "opacity": 1
+        },
+        "ShelfItem": {
+          "item": 1,
+          "slot": 2
+        }
+      }
+    },
+    {
+      "id": 13,
+      "name": "item 1 slot 3",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            -11,
+            -11,
+            6
+          ]
+        },
+        "LocalToWorld": {},
+        "RenderBounds": {},
+        "Sprite": {
+          "image": {
+            "rows": [
+              "   ",
+              "bbb",
+              "BBB"
+            ],
+            "palette": [
+              {
+                "char": "b",
+                "rgb": "#e0b060"
+              },
+              {
+                "char": "B",
+                "rgb": "#b07830"
+              }
+            ]
+          },
+          "tint": "#ffffff",
+          "opacity": 1
+        },
+        "ShelfItem": {
+          "item": 1,
+          "slot": 3
+        }
+      }
+    },
+    {
+      "id": 14,
+      "name": "shelf 2",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            2,
+            -13,
+            7
+          ]
+        },
+        "LocalToWorld": {},
+        "RenderBounds": {},
+        "Sprite": {
+          "image": {
+            "rows": [
+              "p               p",
+              "p               p",
+              "p               p",
+              "sssssssssssssssss",
+              "p               p",
+              "p               p",
+              "p               p",
+              "sssssssssssssssss"
             ],
             "palette": [
               {
@@ -257,22 +627,6 @@
               {
                 "char": "p",
                 "rgb": "#704828"
-              },
-              {
-                "char": "r",
-                "rgb": "#e04040"
-              },
-              {
-                "char": "g",
-                "rgb": "#40c060"
-              },
-              {
-                "char": "b",
-                "rgb": "#4080e0"
-              },
-              {
-                "char": "y",
-                "rgb": "#e0c040"
               }
             ]
           },
@@ -282,14 +636,349 @@
       }
     },
     {
-      "id": 7,
-      "name": "counter",
+      "id": 15,
+      "name": "item 2 slot 0",
       "enabled": true,
       "components": {
         "LocalPosition": {
           "xyz": [
             -4,
-            3,
+            -15,
+            6
+          ]
+        },
+        "LocalToWorld": {},
+        "RenderBounds": {},
+        "Sprite": {
+          "image": {
+            "rows": [
+              "ooo",
+              "o o",
+              "ooo"
+            ],
+            "palette": [
+              {
+                "char": "o",
+                "rgb": "#c8a878"
+              }
+            ]
+          },
+          "tint": "#ffffff",
+          "opacity": 1
+        },
+        "ShelfItem": {
+          "item": 2,
+          "slot": 0
+        }
+      }
+    },
+    {
+      "id": 16,
+      "name": "item 2 slot 1",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            0,
+            -15,
+            6
+          ]
+        },
+        "LocalToWorld": {},
+        "RenderBounds": {},
+        "Sprite": {
+          "image": {
+            "rows": [
+              "ooo",
+              "o o",
+              "ooo"
+            ],
+            "palette": [
+              {
+                "char": "o",
+                "rgb": "#c8a878"
+              }
+            ]
+          },
+          "tint": "#ffffff",
+          "opacity": 1
+        },
+        "ShelfItem": {
+          "item": 2,
+          "slot": 1
+        }
+      }
+    },
+    {
+      "id": 17,
+      "name": "item 2 slot 2",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            4,
+            -15,
+            6
+          ]
+        },
+        "LocalToWorld": {},
+        "RenderBounds": {},
+        "Sprite": {
+          "image": {
+            "rows": [
+              "ooo",
+              "o o",
+              "ooo"
+            ],
+            "palette": [
+              {
+                "char": "o",
+                "rgb": "#c8a878"
+              }
+            ]
+          },
+          "tint": "#ffffff",
+          "opacity": 1
+        },
+        "ShelfItem": {
+          "item": 2,
+          "slot": 2
+        }
+      }
+    },
+    {
+      "id": 18,
+      "name": "item 2 slot 3",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            8,
+            -15,
+            6
+          ]
+        },
+        "LocalToWorld": {},
+        "RenderBounds": {},
+        "Sprite": {
+          "image": {
+            "rows": [
+              "ooo",
+              "o o",
+              "ooo"
+            ],
+            "palette": [
+              {
+                "char": "o",
+                "rgb": "#c8a878"
+              }
+            ]
+          },
+          "tint": "#ffffff",
+          "opacity": 1
+        },
+        "ShelfItem": {
+          "item": 2,
+          "slot": 3
+        }
+      }
+    },
+    {
+      "id": 19,
+      "name": "item 3 slot 0",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            -4,
+            -11,
+            6
+          ]
+        },
+        "LocalToWorld": {},
+        "RenderBounds": {},
+        "Sprite": {
+          "image": {
+            "rows": [
+              " k ",
+              "kyk",
+              "kyk"
+            ],
+            "palette": [
+              {
+                "char": "k",
+                "rgb": "#404040"
+              },
+              {
+                "char": "y",
+                "rgb": "#f0d040"
+              }
+            ]
+          },
+          "tint": "#ffffff",
+          "opacity": 1
+        },
+        "ShelfItem": {
+          "item": 3,
+          "slot": 0
+        }
+      }
+    },
+    {
+      "id": 20,
+      "name": "item 3 slot 1",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            0,
+            -11,
+            6
+          ]
+        },
+        "LocalToWorld": {},
+        "RenderBounds": {},
+        "Sprite": {
+          "image": {
+            "rows": [
+              " k ",
+              "kyk",
+              "kyk"
+            ],
+            "palette": [
+              {
+                "char": "k",
+                "rgb": "#404040"
+              },
+              {
+                "char": "y",
+                "rgb": "#f0d040"
+              }
+            ]
+          },
+          "tint": "#ffffff",
+          "opacity": 1
+        },
+        "ShelfItem": {
+          "item": 3,
+          "slot": 1
+        }
+      }
+    },
+    {
+      "id": 21,
+      "name": "item 3 slot 2",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            4,
+            -11,
+            6
+          ]
+        },
+        "LocalToWorld": {},
+        "RenderBounds": {},
+        "Sprite": {
+          "image": {
+            "rows": [
+              " k ",
+              "kyk",
+              "kyk"
+            ],
+            "palette": [
+              {
+                "char": "k",
+                "rgb": "#404040"
+              },
+              {
+                "char": "y",
+                "rgb": "#f0d040"
+              }
+            ]
+          },
+          "tint": "#ffffff",
+          "opacity": 1
+        },
+        "ShelfItem": {
+          "item": 3,
+          "slot": 2
+        }
+      }
+    },
+    {
+      "id": 22,
+      "name": "item 3 slot 3",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            8,
+            -11,
+            6
+          ]
+        },
+        "LocalToWorld": {},
+        "RenderBounds": {},
+        "Sprite": {
+          "image": {
+            "rows": [
+              " k ",
+              "kyk",
+              "kyk"
+            ],
+            "palette": [
+              {
+                "char": "k",
+                "rgb": "#404040"
+              },
+              {
+                "char": "y",
+                "rgb": "#f0d040"
+              }
+            ]
+          },
+          "tint": "#ffffff",
+          "opacity": 1
+        },
+        "ShelfItem": {
+          "item": 3,
+          "slot": 3
+        }
+      }
+    },
+    {
+      "id": 23,
+      "name": "shopkeeper",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            -5,
+            -3.5,
+            4
+          ]
+        },
+        "LocalToWorld": {},
+        "RenderBounds": {},
+        "Sprite": {
+          "image": {
+            "path": "sprites/shopkeeper.pattern.json"
+          },
+          "tint": "#ffffff",
+          "opacity": 1
+        }
+      }
+    },
+    {
+      "id": 24,
+      "name": "counter",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            -5,
+            0,
             1
           ]
         },
@@ -298,13 +987,14 @@
         "Sprite": {
           "image": {
             "rows": [
-              "cccccccccccc",
-              "kkkkkkkkkkkk",
-              "kkkkkkkkkkkk",
-              "kkkkkkkkkkkk",
-              "kkkkkkkkkkkk",
-              "kkkkkkkkkkkk",
-              "kkkkkkkkkkkk"
+              "cccccccccccccc",
+              "kkkkkkkkkkkkkk",
+              "kkkkkkkkkkkkkk",
+              "kkkkkkkkkkkkkk",
+              "KKKKKKKKKKKKKK",
+              "kkkkkkkkkkkkkk",
+              "kkkkkkkkkkkkkk",
+              "kkkkkkkkkkkkkk"
             ],
             "palette": [
               {
@@ -314,6 +1004,10 @@
               {
                 "char": "k",
                 "rgb": "#8a5a34"
+              },
+              {
+                "char": "K",
+                "rgb": "#7a4e2c"
               }
             ]
           },
@@ -323,24 +1017,28 @@
       }
     },
     {
-      "id": 10,
+      "id": 25,
       "name": "shopUi",
       "enabled": true,
       "components": {
         "ShopUi": {
-          "status": 12,
-          "message": 13,
-          "dialogue": 20,
-          "request": 21,
-          "counterOffer": 24,
-          "acceptButton": 23,
-          "counterButton": 25,
-          "supplier": 34
+          "status": 27,
+          "message": 28,
+          "dialogue": 29,
+          "request": 30,
+          "patience": 31,
+          "ask": 34,
+          "sellButton": 33,
+          "askButton": 35,
+          "refuseButton": 36,
+          "stock": 39,
+          "stockInfo": 40,
+          "buyButton": 42
         }
       }
     },
     {
-      "id": 11,
+      "id": 26,
       "name": "header",
       "enabled": true,
       "components": {
@@ -356,12 +1054,12 @@
       }
     },
     {
-      "id": 12,
+      "id": 27,
       "name": "status",
       "enabled": true,
       "components": {
         "Parent": {
-          "entity": 11
+          "entity": 26
         },
         "UiText": {
           "text": "",
@@ -372,12 +1070,12 @@
       }
     },
     {
-      "id": 13,
+      "id": 28,
       "name": "message",
       "enabled": true,
       "components": {
         "Parent": {
-          "entity": 11
+          "entity": 26
         },
         "UiText": {
           "text": "",
@@ -388,41 +1086,43 @@
       }
     },
     {
-      "id": 20,
+      "id": 29,
       "name": "dialogue",
       "enabled": true,
       "components": {
         "UiOffset": {
           "x": 1,
-          "y": -1,
+          "y": 0,
           "anchorX": 0,
           "anchorY": 1
         },
         "UiSize": {
           "widthMode": "fixed",
-          "width": 60
+          "width": 49
         },
         "UiBox": {
           "border": "single",
           "borderColor": {
             "palette": 8
+          },
+          "background": {
+            "palette": 234
           }
         },
         "UiLayout": {
           "direction": "column",
           "paddingLeft": 1,
-          "paddingRight": 1,
-          "gap": 1
+          "paddingRight": 1
         }
       }
     },
     {
-      "id": 21,
+      "id": 30,
       "name": "request",
       "enabled": true,
       "components": {
         "Parent": {
-          "entity": 20
+          "entity": 29
         },
         "UiText": {
           "text": "",
@@ -433,12 +1133,28 @@
       }
     },
     {
-      "id": 22,
+      "id": 31,
+      "name": "patience",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 29
+        },
+        "UiText": {
+          "text": "",
+          "foreground": {
+            "palette": 8
+          }
+        }
+      }
+    },
+    {
+      "id": 32,
       "name": "answers",
       "enabled": true,
       "components": {
         "Parent": {
-          "entity": 20
+          "entity": 29
         },
         "UiLayout": {
           "direction": "row",
@@ -448,19 +1164,19 @@
       }
     },
     {
-      "id": 23,
-      "name": "acceptOffer",
+      "id": 33,
+      "name": "sell",
       "enabled": true,
       "components": {
         "Parent": {
-          "entity": 22
+          "entity": 32
         },
         "UiText": {
           "text": " Sell "
         },
         "UiButton": {},
         "UiTooltip": {
-          "text": "Sell at the price the customer named"
+          "text": "Sell at the price the customer offered (S)"
         },
         "ShopButton": {
           "action": "AcceptOffer"
@@ -468,12 +1184,12 @@
       }
     },
     {
-      "id": 24,
-      "name": "counterOffer",
+      "id": 34,
+      "name": "ask",
       "enabled": true,
       "components": {
         "Parent": {
-          "entity": 22
+          "entity": 32
         },
         "UiNumberField": {
           "value": 1,
@@ -495,24 +1211,24 @@
           }
         },
         "UiTooltip": {
-          "text": "Your counter-offer in gold"
+          "text": "Your asking price in gold"
         }
       }
     },
     {
-      "id": 25,
-      "name": "counterButton",
+      "id": 35,
+      "name": "askButton",
       "enabled": true,
       "components": {
         "Parent": {
-          "entity": 22
+          "entity": 32
         },
         "UiText": {
-          "text": " Counter "
+          "text": " Ask "
         },
         "UiButton": {},
         "UiTooltip": {
-          "text": "Ask for the price in the field; too high and they leave"
+          "text": "Ask for the price in the field (A). Too high costs patience"
         },
         "ShopButton": {
           "action": "CounterOffer"
@@ -520,24 +1236,27 @@
       }
     },
     {
-      "id": 26,
+      "id": 36,
       "name": "refuse",
       "enabled": true,
       "components": {
         "Parent": {
-          "entity": 22
+          "entity": 32
         },
         "UiText": {
           "text": " Refuse "
         },
         "UiButton": {},
+        "UiTooltip": {
+          "text": "Send the customer away (R)"
+        },
         "ShopButton": {
           "action": "Refuse"
         }
       }
     },
     {
-      "id": 30,
+      "id": 37,
       "name": "inventory",
       "enabled": true,
       "components": {
@@ -551,30 +1270,53 @@
           "border": "single",
           "borderColor": {
             "palette": 8
+          },
+          "background": {
+            "palette": 234
           }
         },
         "UiSize": {
           "widthMode": "fixed",
-          "width": 32,
+          "width": 28,
           "heightMode": "fixed",
-          "height": 10
+          "height": 22
         },
         "UiTabs": {
           "titles": [
-            "Shelves",
-            "Supplier"
+            "Stock",
+            "Ledger"
           ],
           "active": 0
         }
       }
     },
     {
-      "id": 31,
-      "name": "shelves",
+      "id": 38,
+      "name": "stockPage",
       "enabled": true,
       "components": {
         "Parent": {
-          "entity": 30
+          "entity": 37
+        },
+        "UiLayout": {
+          "direction": "column",
+          "gap": 1
+        },
+        "UiSize": {
+          "widthMode": "fill",
+          "width": 1,
+          "heightMode": "fill",
+          "height": 1
+        }
+      }
+    },
+    {
+      "id": 39,
+      "name": "stock",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 38
         },
         "UiList": {
           "rowCount": 0,
@@ -586,21 +1328,75 @@
         "UiSize": {
           "widthMode": "fill",
           "width": 1,
-          "heightMode": "fill",
+          "heightMode": "fit",
           "height": 1
         },
         "ShopList": {
-          "kind": "Shelves"
+          "kind": "Stock"
         }
       }
     },
     {
-      "id": 33,
-      "name": "supplierPage",
+      "id": 40,
+      "name": "stockInfo",
       "enabled": true,
       "components": {
         "Parent": {
-          "entity": 30
+          "entity": 38
+        },
+        "UiText": {
+          "text": "",
+          "foreground": {
+            "palette": 7
+          }
+        },
+        "UiLayout": {
+          "paddingLeft": 1,
+          "paddingRight": 1
+        }
+      }
+    },
+    {
+      "id": 41,
+      "name": "buyRow",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 38
+        },
+        "UiLayout": {
+          "direction": "row",
+          "paddingLeft": 1
+        }
+      }
+    },
+    {
+      "id": 42,
+      "name": "buy",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 41
+        },
+        "UiText": {
+          "text": " Buy 1 "
+        },
+        "UiButton": {},
+        "UiTooltip": {
+          "text": "Buy one of the selected item from the supplier (B)"
+        },
+        "ShopButton": {
+          "action": "BuyStock"
+        }
+      }
+    },
+    {
+      "id": 43,
+      "name": "ledgerPage",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 37
         },
         "UiLayout": {
           "direction": "column"
@@ -614,19 +1410,19 @@
       }
     },
     {
-      "id": 34,
-      "name": "supplier",
+      "id": 44,
+      "name": "ledger",
       "enabled": true,
       "components": {
         "Parent": {
-          "entity": 33
+          "entity": 43
         },
         "UiList": {
           "rowCount": 0,
           "rowPrefab": {
             "path": "prefabs/listRow.prefab.json"
           },
-          "selection": "single"
+          "selection": "none"
         },
         "UiSize": {
           "widthMode": "fill",
@@ -635,38 +1431,9 @@
           "height": 1
         },
         "ShopList": {
-          "kind": "Supplier"
-        }
-      }
-    },
-    {
-      "id": 35,
-      "name": "buyStock",
-      "enabled": true,
-      "components": {
-        "Parent": {
-          "entity": 33
-        },
-        "UiText": {
-          "text": " Buy 1 "
-        },
-        "UiButton": {},
-        "UiTooltip": {
-          "text": "Buy one of the selected item with gold"
-        },
-        "ShopButton": {
-          "action": "BuyStock"
+          "kind": "Ledger"
         }
       }
     }
-  ],
-  "resources": {
-    "SpriteCellPassSettings": {
-      "maxDepthFade": "Infinity",
-      "halfBlockCells": true
-    },
-    "SpritePixelPassSettings": {
-      "maxDepthFade": "Infinity"
-    }
-  }
+  ]
 }
