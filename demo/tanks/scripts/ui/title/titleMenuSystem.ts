@@ -8,9 +8,13 @@ import {runRequestsOf} from "../../flow/runTransitions";
 import {TanksGameFlowSystem} from "../../flow/gameFlowSystem";
 import {TanksMenuAction} from "../menu/menuComponents";
 import {MenuNavigator} from "../menu/menuNavigator";
+import {stepTitleDifficulty, titleChoiceUnlocked} from "./titleChoice";
 import {TanksTitle} from "./titleComponents";
 
 const NO_ENTITIES: readonly Entity[] = [];
+const NEXT_DIFFICULTY = 1;
+const PREVIOUS_DIFFICULTY = -1;
+const SAME_DIFFICULTY = 0;
 
 export class TanksTitleMenuSystem extends System {
     private _titles = this.createEntityQuery([TanksTitle]);
@@ -46,7 +50,17 @@ export class TanksTitleMenuSystem extends System {
             return;
         }
         const action = this._menu.chosenAction(this.world, input, this._actions);
-        if (action === TanksMenuAction.Play) runRequestsOf(this.world).start = true;
+        const step = this.difficultyStepOf(input, action);
+        if (step !== SAME_DIFFICULTY) stepTitleDifficulty(this.world, step);
+        if (action === TanksMenuAction.Play && titleChoiceUnlocked(this.world)) runRequestsOf(this.world).start = true;
         else if (action === TanksMenuAction.QuitGame) this.world.requestQuit();
+    }
+
+    private difficultyStepOf(input: Input, action: TanksMenuAction | undefined): number {
+        if (action === TanksMenuAction.Difficulty) return NEXT_DIFFICULTY;
+        if (this._menu.focusedAction(this.world) !== TanksMenuAction.Difficulty) return SAME_DIFFICULTY;
+        if (input.actionPressed(this._actions.navigateLeft)) return PREVIOUS_DIFFICULTY;
+        if (input.actionPressed(this._actions.navigateRight)) return NEXT_DIFFICULTY;
+        return SAME_DIFFICULTY;
     }
 }

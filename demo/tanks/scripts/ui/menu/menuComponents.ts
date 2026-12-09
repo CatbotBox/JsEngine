@@ -3,6 +3,7 @@ import {TANKS_CATEGORY} from "../../components";
 
 export const TanksMenuAction = {
     Play: "play",
+    Difficulty: "difficulty",
     Resume: "resume",
     RestartStage: "restartStage",
     Retry: "retry",

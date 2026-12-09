@@ -160,6 +160,44 @@
         ]
       },
       {
+        "name": "navigateLeft",
+        "keys": [
+          "Left",
+          "A"
+        ],
+        "chords": [],
+        "buttons": [],
+        "gamepadButtons": [
+          "DPadLeft"
+        ],
+        "gamepadAxes": [
+          {
+            "axis": "LeftX",
+            "direction": "Negative",
+            "threshold": 0.5
+          }
+        ]
+      },
+      {
+        "name": "navigateRight",
+        "keys": [
+          "Right",
+          "D"
+        ],
+        "chords": [],
+        "buttons": [],
+        "gamepadButtons": [
+          "DPadRight"
+        ],
+        "gamepadAxes": [
+          {
+            "axis": "LeftX",
+            "direction": "Positive",
+            "threshold": 0.5
+          }
+        ]
+      },
+      {
         "name": "menuConfirm",
         "keys": [],
         "chords": [],
