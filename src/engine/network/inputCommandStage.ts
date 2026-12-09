@@ -1,3 +1,4 @@
+import {NO_VIEW_TICK} from "./inputCommandCodec";
 import type {InputCommandReader, InputCommandSink} from "./inputCommandCodec";
 import type {InputCommandLayout} from "./inputCommandLayout";
 import type {ReplicatedComponentLayout} from "./replicationLayout";
@@ -15,6 +16,7 @@ interface Versioned {
 export class InputCommandStage implements InputCommandSink {
     private version = NO_VERSION;
     private _tick = NO_STAGED_TICK;
+    private _viewTick = NO_VIEW_TICK;
     private layout: InputCommandLayout | undefined;
     private readonly actionInputs = new Map<number, StagedActionInput>();
     private componentInputs: Map<number, StagedComponentInput>[] = [];
@@ -28,6 +30,10 @@ export class InputCommandStage implements InputCommandSink {
         return this._tick;
     }
 
+    public get viewTick(): number {
+        return this._viewTick;
+    }
+
     public stage(reader: InputCommandReader, body: Uint8Array, layout: InputCommandLayout): void {
         if (layout !== this.layout) this.useLayout(layout);
         this.version++;
@@ -35,6 +41,7 @@ export class InputCommandStage implements InputCommandSink {
         this.stagedComponentCounts.fill(NO_ENTRIES);
         reader.read(body, layout, this);
         this._tick = reader.tick;
+        this._viewTick = reader.viewTick;
         if (this.actionInputs.size !== this.stagedActionInputCount) this.actionInputs.forEach(this.dropStale);
         const components = this.componentInputs, counts = this.stagedComponentCounts;
         for (let c = 0; c < components.length; c++) {
@@ -47,6 +54,7 @@ export class InputCommandStage implements InputCommandSink {
         const components = this.componentInputs;
         for (let c = 0; c < components.length; c++) components[c].clear();
         this._tick = NO_STAGED_TICK;
+        this._viewTick = NO_VIEW_TICK;
     }
 
     public actionInputOf(ghostId: number): StagedActionInput | undefined {

@@ -10,6 +10,13 @@ import {decodeReplicatedComponentSlots, encodeReplicatedComponent} from "./repli
 import type {ReplicatedComponentLayout} from "./replicationLayout";
 
 export const FIRST_INPUT_TICK = 1;
+export const VIEW_TICK_STEPS_PER_TICK = 16;
+export const NO_VIEW_TICK = 0;
+
+export function quantizedViewTick(clockTick: number): number {
+    const steps = Math.round(clockTick * VIEW_TICK_STEPS_PER_TICK);
+    return steps > NO_VIEW_STEPS ? steps / VIEW_TICK_STEPS_PER_TICK : NO_VIEW_TICK;
+}
 
 export interface InputCommandSink {
     actionInput(ghostId: number, held: Uint8Array, values: Uint8Array, actionCount: number): void;
@@ -28,6 +35,7 @@ const BIT_CLEAR = 0;
 const NO_SECTION = -1;
 const NO_VALUE = 0;
 const NO_TICK = 0;
+const NO_VIEW_STEPS = 0;
 const NO_ACTIONS = 0;
 const HELD_MASK_NAME = "held";
 const EXPLICIT_VALUE_MASK_NAME = "explicit value";
@@ -51,12 +59,13 @@ function hasExplicitValue(input: ReadonlyActionInput, action: number): boolean {
 export class InputCommandWriter {
     private readonly writer = new NetworkByteWriter(INITIAL_CAPACITY_BYTES);
 
-    public begin(tick: number, ackedSnapshotTick: number, sectionCount: number): void {
+    public begin(tick: number, ackedSnapshotTick: number, viewTick: number, sectionCount: number): void {
         if (tick < FIRST_INPUT_TICK) throw new RangeError(`InputCommandWriter: input tick ${tick} is before the first tick ${FIRST_INPUT_TICK}`);
         const writer = this.writer;
         writer.reset();
         writer.varuint(tick);
         writer.varuint(ackedSnapshotTick);
+        writer.varuint(Math.round(viewTick * VIEW_TICK_STEPS_PER_TICK));
         writer.varuint(sectionCount);
     }
 
@@ -112,6 +121,7 @@ export class InputCommandReader {
     private slots = new Float64Array(NO_ACTIONS);
     private _tick = NO_TICK;
     private _ackedSnapshotTick = NO_TICK;
+    private _viewTick = NO_VIEW_TICK;
 
     public get tick(): number {
         return this._tick;
@@ -121,6 +131,10 @@ export class InputCommandReader {
         return this._ackedSnapshotTick;
     }
 
+    public get viewTick(): number {
+        return this._viewTick;
+    }
+
     public read(body: Uint8Array, layout: InputCommandLayout, sink: InputCommandSink | undefined): void {
         const reader = this.reader;
         reader.reset(body);
@@ -128,6 +142,7 @@ export class InputCommandReader {
         if (tick < FIRST_INPUT_TICK) throw reader.malformed(`names input tick ${tick}, before the first tick ${FIRST_INPUT_TICK}`);
         this._tick = tick;
         this._ackedSnapshotTick = reader.varuint();
+        this._viewTick = reader.varuint() / VIEW_TICK_STEPS_PER_TICK;
         let previous = NO_SECTION;
         for (let n = reader.varuint(); n > 0; n--) {
             const index = reader.varuint();

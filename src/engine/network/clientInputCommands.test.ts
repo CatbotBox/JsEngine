@@ -11,6 +11,7 @@ import {
     SEND_PIPELINE_TICKS,
     TARGET_INPUT_MARGIN_TICKS,
 } from "./clientInputCommands";
+import {NO_VIEW_TICK} from "./inputCommandCodec";
 import {NO_REPORTED_INPUT_MARGIN_TICKS, NO_REPORTED_INPUT_TICK} from "./networkMessages";
 
 const TICK_MS = 1000 / 60;
@@ -37,7 +38,7 @@ function started(): ClientInputCommands {
 
 function sendAndAdvance(commands: ClientInputCommands, body: readonly number[] = BODY): number {
     const tick = commands.predictedTick;
-    if (commands.isSendDue) commands.recordSent(tick, new Uint8Array(body));
+    if (commands.isSendDue) commands.recordSent(tick, new Uint8Array(body), NO_VIEW_TICK);
     commands.advance(NEWEST_SERVER_TICK, ROUND_TRIP_MS, TICK_MS);
     return tick;
 }

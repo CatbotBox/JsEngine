@@ -86,7 +86,7 @@ export class InputCommandSendSystem extends System {
         for (let i = 0; i < reports.length; i++) commands.receiveReport(reports[i].reportedInputTick, reports[i].inputMarginTicks, reports[i].lateInputCount);
         const ghosts = resources.tryGet(ClientGhosts);
         if (client.state === NetworkClientState.Connected && ghosts !== undefined && ghosts.hasServerTick) {
-            if (commands.isSendDue) this.send(client, commands, ghosts.newestServerTick);
+            if (commands.isSendDue) this.send(client, commands, ghosts);
             commands.advance(ghosts.newestServerTick, client.roundTripMs, this.world.loopTiming.tickDeltaMs);
         }
         const stats = resources.getOrCreate(NetworkStats);
@@ -94,15 +94,16 @@ export class InputCommandSendSystem extends System {
         stats.lateInputCount = commands.lateInputCount;
     }
 
-    private send(client: NetworkClient, commands: ClientInputCommands, ackedSnapshotTick: number): void {
+    private send(client: NetworkClient, commands: ClientInputCommands, ghosts: ClientGhosts): void {
         const resources = this.world.resources;
-        const layout = client.inputCommandLayout;
+        const layout = client.inputCommandLayout, tick = commands.predictedTick;
         this.order.bind(resources.getOrCreate(Input), resources.tryGet(InputMap));
         this.localOwner = client.connectionId;
         const sectionCount = this.collect(layout);
-        if (sectionCount !== NO_SECTIONS) {
-            const body = this.write(layout, commands.predictedTick, ackedSnapshotTick, sectionCount);
-            if (client.sendInputCommands(body)) commands.recordSent(commands.predictedTick, body);
+        if (sectionCount !== NO_SECTIONS || commands.wasViewTickReadAt(tick)) {
+            const viewTick = ghosts.viewTick;
+            const body = this.write(layout, tick, ghosts.newestServerTick, viewTick, sectionCount);
+            if (client.sendInputCommands(body)) commands.recordSent(tick, body, viewTick);
         }
         this.release();
     }
@@ -124,9 +125,9 @@ export class InputCommandSendSystem extends System {
         return sectionCount;
     }
 
-    private write(layout: InputCommandLayout, tick: number, ackedSnapshotTick: number, sectionCount: number): Uint8Array {
+    private write(layout: InputCommandLayout, tick: number, ackedSnapshotTick: number, viewTick: number, sectionCount: number): Uint8Array {
         const writer = this.writer, order = this.order, ids = this.actionInputIds, inputs = this.actionInputs;
-        writer.begin(tick, ackedSnapshotTick, sectionCount);
+        writer.begin(tick, ackedSnapshotTick, viewTick, sectionCount);
         if (ids.length !== NO_ENTRIES) {
             writer.actionInputSection(order.count, ids.length);
             for (let i = 0; i < ids.length; i++) writer.actionInput(ids[i], inputs[i], order);
