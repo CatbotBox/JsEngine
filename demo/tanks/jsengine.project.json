@@ -47,7 +47,9 @@
       "TankImages",
       "TankSoundPlayer",
       "TanksEffects",
-      "TanksRunRequests"
+      "TanksProgress",
+      "TanksRunRequests",
+      "TanksTitleChoice"
     ]
   },
   "systems": {

@@ -1,0 +1,80 @@
+import type {SaveDocument} from "@jsengine/engine/saveData";
+import {emptyHighScoreTables, highScoreTablesData, highScoreTablesOf} from "./highScores";
+import type {HighScoreTables} from "./highScores";
+
+export interface TanksUnlocks {
+    readonly difficulties: Set<string>;
+}
+
+export interface SavedRunOptions {
+    readonly difficulty: string;
+}
+
+export interface SavedTips {
+    readonly seen: boolean;
+}
+
+const FIRST_VERSION = 1;
+const NO_RUN_OPTIONS: SavedRunOptions = {difficulty: ""};
+const NO_TIPS_SEEN: SavedTips = {seen: false};
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+    return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function isTextList(value: unknown): value is string[] {
+    return Array.isArray(value) && value.every(item => typeof item === "string");
+}
+
+function inFirstVersion<T>(read: (data: unknown) => T | undefined): (data: unknown, storedVersion: number) => T | undefined {
+    return (data, storedVersion) => storedVersion === FIRST_VERSION ? read(data) : undefined;
+}
+
+export function noUnlocks(): TanksUnlocks {
+    return {difficulties: new Set()};
+}
+
+function unlocksOf(data: unknown): TanksUnlocks | undefined {
+    if (!isRecord(data) || !isTextList(data.difficulties)) return undefined;
+    return {difficulties: new Set(data.difficulties)};
+}
+
+function runOptionsOf(data: unknown): SavedRunOptions | undefined {
+    if (!isRecord(data) || typeof data.difficulty !== "string") return undefined;
+    return {difficulty: data.difficulty};
+}
+
+function tipsOf(data: unknown): SavedTips | undefined {
+    if (!isRecord(data) || typeof data.seen !== "boolean") return undefined;
+    return {seen: data.seen};
+}
+
+export const UNLOCKS_DOCUMENT: SaveDocument<TanksUnlocks> = {
+    key: "unlocks",
+    version: FIRST_VERSION,
+    fallback: noUnlocks,
+    read: inFirstVersion(unlocksOf),
+    write: unlocks => ({difficulties: [...unlocks.difficulties]}),
+};
+
+export const HIGH_SCORES_DOCUMENT: SaveDocument<HighScoreTables> = {
+    key: "highScores",
+    version: FIRST_VERSION,
+    fallback: emptyHighScoreTables,
+    read: inFirstVersion(highScoreTablesOf),
+    write: highScoreTablesData,
+};
+
+export const RUN_OPTIONS_DOCUMENT: SaveDocument<SavedRunOptions> = {
+    key: "runOptions",
+    version: FIRST_VERSION,
+    fallback: () => NO_RUN_OPTIONS,
+    read: inFirstVersion(runOptionsOf),
+};
+
+export const TIPS_DOCUMENT: SaveDocument<SavedTips> = {
+    key: "tips",
+    version: FIRST_VERSION,
+    fallback: () => NO_TIPS_SEEN,
+    read: inFirstVersion(tipsOf),
+};

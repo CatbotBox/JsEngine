@@ -1,0 +1,69 @@
+import {Resource} from "@jsengine/engine/core";
+import type {World} from "@jsengine/engine/core";
+import {SaveData} from "@jsengine/engine/saveData";
+import {TanksConfig, TanksRunOptions} from "../../generated/config";
+import {addHighScore, emptyHighScoreTables, NOT_RANKED} from "./highScores";
+import type {HighScoreEntry, HighScoreTables} from "./highScores";
+import {HIGH_SCORES_DOCUMENT, noUnlocks, RUN_OPTIONS_DOCUMENT, TIPS_DOCUMENT, UNLOCKS_DOCUMENT} from "./saveDocuments";
+import type {TanksUnlocks} from "./saveDocuments";
+import {firstUnlockedDifficulty, isDifficultyUnlocked} from "./unlocks";
+
+export interface NewRecord {
+    readonly difficulty: string;
+    readonly rank: number;
+}
+
+export class TanksProgress extends Resource {
+    public unlocks: TanksUnlocks = noUnlocks();
+    public highScores: HighScoreTables = emptyHighScoreTables();
+    public seenTips = false;
+    public newRecord: NewRecord | undefined = undefined;
+    public readonly unlockedThisRun: string[] = [];
+    public revision = 0;
+}
+
+export function tanksProgressOf(world: World): TanksProgress {
+    return world.resources.getOrCreate(TanksProgress);
+}
+
+export function saveDataOf(world: World): SaveData {
+    return world.resources.getOrCreate(SaveData);
+}
+
+export function unlockDifficulty(world: World, name: string): boolean {
+    const progress = tanksProgressOf(world), names = progress.unlocks.difficulties;
+    if (names.has(name)) return false;
+    names.add(name);
+    progress.unlockedThisRun.push(name);
+    progress.revision++;
+    saveDataOf(world).save(UNLOCKS_DOCUMENT, progress.unlocks);
+    return true;
+}
+
+export function recordHighScore(world: World, difficulty: string, entry: HighScoreEntry, tableSize: number): number {
+    const progress = tanksProgressOf(world);
+    const rank = addHighScore(progress.highScores, difficulty, entry, tableSize);
+    if (rank === NOT_RANKED) return rank;
+    progress.newRecord = {difficulty, rank};
+    progress.revision++;
+    saveDataOf(world).save(HIGH_SCORES_DOCUMENT, progress.highScores);
+    return rank;
+}
+
+export function markTipsSeen(world: World): void {
+    const progress = tanksProgressOf(world);
+    if (progress.seenTips) return;
+    progress.seenTips = true;
+    saveDataOf(world).save(TIPS_DOCUMENT, {seen: true});
+}
+
+export function saveRunOptions(world: World): void {
+    const config = world.resources.get(TanksConfig), options = world.resources.get(TanksRunOptions);
+    const difficulty = config.difficulties[options.difficulty];
+    if (difficulty !== undefined) saveDataOf(world).save(RUN_OPTIONS_DOCUMENT, {difficulty: difficulty.name});
+}
+
+export function keepRunOptionsUnlocked(world: World): void {
+    const config = world.resources.get(TanksConfig), options = world.resources.tryGet(TanksRunOptions);
+    if (options !== undefined && !isDifficultyUnlocked(config, tanksProgressOf(world).unlocks, options.difficulty)) options.difficulty = firstUnlockedDifficulty(config);
+}

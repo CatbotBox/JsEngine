@@ -1,0 +1,52 @@
+import type {World} from "@jsengine/engine/core";
+import {DataAssets, dataAssetPathOf} from "@jsengine/engine/scene";
+import {TanksConfig, TanksRunOptions} from "../../generated/config";
+import {forgetTitleChoice} from "../ui/title/titleChoice";
+import {emptyHighScoreTables, trimHighScoreTables} from "./highScores";
+import {keepRunOptionsUnlocked, saveDataOf, tanksProgressOf} from "./progress";
+import {HIGH_SCORES_DOCUMENT, noUnlocks, RUN_OPTIONS_DOCUMENT, TIPS_DOCUMENT, UNLOCKS_DOCUMENT} from "./saveDocuments";
+import {checkUnlockConditions} from "./unlocks";
+
+const NOT_LISTED = -1;
+
+function applySavedRunOptions(world: World, config: TanksConfig, options: TanksRunOptions): void {
+    const saved = saveDataOf(world).load(RUN_OPTIONS_DOCUMENT);
+    const difficulty = config.difficulties.findIndex(each => each.name === saved.difficulty);
+    if (difficulty !== NOT_LISTED) options.difficulty = difficulty;
+    keepRunOptionsUnlocked(world);
+}
+
+export function loadTanksProgress(world: World): void {
+    const config = world.resources.tryGet(TanksConfig);
+    if (config === undefined) return;
+    checkUnlockConditions(config);
+    const saveData = saveDataOf(world), progress = tanksProgressOf(world);
+    progress.unlocks = saveData.load(UNLOCKS_DOCUMENT);
+    progress.highScores = trimHighScoreTables(saveData.load(HIGH_SCORES_DOCUMENT), config.records.tableSize);
+    progress.seenTips = saveData.load(TIPS_DOCUMENT).seen;
+    const options = world.resources.tryGet(TanksRunOptions);
+    if (options !== undefined) applySavedRunOptions(world, config, options);
+    forgetTitleChoice(world);
+    progress.revision++;
+}
+
+function reloadRunOptions(world: World): void {
+    const options = world.resources.tryGet(TanksRunOptions);
+    const path = options === undefined ? undefined : dataAssetPathOf(options);
+    if (path !== undefined) world.resources.get(DataAssets).reload(path);
+    if (options !== undefined) keepRunOptionsUnlocked(world);
+}
+
+export function resetTanksProgress(world: World): void {
+    const saveData = saveDataOf(world), progress = tanksProgressOf(world);
+    saveData.remove(UNLOCKS_DOCUMENT);
+    saveData.remove(HIGH_SCORES_DOCUMENT);
+    saveData.remove(RUN_OPTIONS_DOCUMENT);
+    progress.unlocks = noUnlocks();
+    progress.highScores = emptyHighScoreTables();
+    progress.newRecord = undefined;
+    progress.unlockedThisRun.length = 0;
+    progress.revision++;
+    reloadRunOptions(world);
+    forgetTitleChoice(world);
+}
