@@ -26,6 +26,11 @@ import {generatedCellsSchemas as widgetsCellsSchemas} from "../../demo/widgets/g
 import {generatedPixelsSchemas as widgetsPixelsSchemas} from "../../demo/widgets/generated/schemas.pixels";
 import {generatedCellsPasses as widgetsCellsPasses, generatedCellsSystems as widgetsCellsSystems} from "../../demo/widgets/generated/systems.cells";
 import {generatedPixelsPasses as widgetsPixelsPasses, generatedPixelsSystems as widgetsPixelsSystems} from "../../demo/widgets/generated/systems.pixels";
+import {startProject as startShopkeeperProject} from "../../demo/shopkeeper/generated/game";
+import {generatedCellsSchemas as shopkeeperCellsSchemas} from "../../demo/shopkeeper/generated/schemas.cells";
+import {generatedPixelsSchemas as shopkeeperPixelsSchemas} from "../../demo/shopkeeper/generated/schemas.pixels";
+import {generatedCellsPasses as shopkeeperCellsPasses, generatedCellsSystems as shopkeeperCellsSystems} from "../../demo/shopkeeper/generated/systems.cells";
+import {generatedPixelsPasses as shopkeeperPixelsPasses, generatedPixelsSystems as shopkeeperPixelsSystems} from "../../demo/shopkeeper/generated/systems.pixels";
 
 export interface DemoBackendHost {
     readonly passes: readonly RenderPassCtor[];
@@ -68,6 +73,13 @@ export const WIDGETS_PROJECT: DemoProject = {
     startProject: startWidgetsProject,
     cells: {passes: widgetsCellsPasses, systems: widgetsCellsSystems, schemas: widgetsCellsSchemas},
     pixels: {passes: widgetsPixelsPasses, systems: widgetsPixelsSystems, schemas: widgetsPixelsSchemas},
+};
+
+export const SHOPKEEPER_PROJECT: DemoProject = {
+    directory: "demo/shopkeeper",
+    startProject: startShopkeeperProject,
+    cells: {passes: shopkeeperCellsPasses, systems: shopkeeperCellsSystems, schemas: shopkeeperCellsSchemas},
+    pixels: {passes: shopkeeperPixelsPasses, systems: shopkeeperPixelsSystems, schemas: shopkeeperPixelsSchemas},
 };
 
 function startDemo(world: World, project: DemoProject, backend: DemoBackendHost, host: DemoHost): Promise<StartedGame> {
