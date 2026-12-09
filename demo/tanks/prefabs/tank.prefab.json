@@ -53,7 +53,8 @@
         "GhostTeleport": {
           "count": 0
         },
-        "ActionInput": {}
+        "ActionInput": {},
+        "TankLook": {}
       }
     }
   ]

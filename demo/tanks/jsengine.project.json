@@ -22,11 +22,14 @@
   "schemas": {
     "exclude": [
       "ArenaBlocks",
-      "TankImages"
+      "CameraShake",
+      "TankImages",
+      "TanksEffects"
     ]
   },
   "systems": {
     "include": [
+      "LifetimeSystem",
       "MotionSystem"
     ]
   },
