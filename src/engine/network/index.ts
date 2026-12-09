@@ -98,7 +98,15 @@ export {
     inputCommandSchemasOf,
 } from "./inputCommandLayout";
 export {InputMapActionOrder} from "./inputMapActionOrder";
-export {FIRST_INPUT_TICK, impliedActionValue, InputCommandReader, InputCommandWriter} from "./inputCommandCodec";
+export {
+    FIRST_INPUT_TICK,
+    impliedActionValue,
+    InputCommandReader,
+    InputCommandWriter,
+    NO_VIEW_TICK,
+    quantizedViewTick,
+    VIEW_TICK_STEPS_PER_TICK,
+} from "./inputCommandCodec";
 export type {InputCommandSink} from "./inputCommandCodec";
 export {InputCommandStage, NO_STAGED_TICK} from "./inputCommandStage";
 export {StagedActionInput, StagedComponentInput, writeStagedActionInput, writeStagedComponentInput} from "./stagedInputs";
@@ -112,6 +120,7 @@ export {
     INPUT_MARGIN_DEADBAND_TICKS,
     NO_PREDICTED_TICK,
     NORMAL_TICKS_ADVANCED,
+    OLDEST_SENT_INPUT_TICKS_BEHIND,
     predictedTickLeadTicks,
     SEND_PIPELINE_TICKS,
     TARGET_INPUT_MARGIN_TICKS,

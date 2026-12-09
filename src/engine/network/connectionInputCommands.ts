@@ -40,6 +40,10 @@ export class ConnectionInputCommands {
         return this.stage.tick;
     }
 
+    public get appliedViewTick(): number {
+        return this.stage.viewTick;
+    }
+
     public get lastMarginTicks(): number {
         return this._lastMarginTicks;
     }

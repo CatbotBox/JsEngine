@@ -1,6 +1,6 @@
 export {MalformedNetworkMessageError} from "./malformedNetworkMessageError";
 
-export const NETWORK_PROTOCOL_VERSION = 5;
+export const NETWORK_PROTOCOL_VERSION = 6;
 export const UNKNOWN_REPLICATION_HASH = 0;
 export const UNKNOWN_INPUT_COMMAND_HASH = 0;
 export const NO_REPORTED_INPUT_TICK = 0;

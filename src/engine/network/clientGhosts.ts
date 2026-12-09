@@ -5,6 +5,7 @@ import {Resource} from "../core/resource";
 import {ClientGhost, ClientGhostMode, NO_DESPAWN_TICK} from "./clientGhost";
 import {FIRST_GHOST_SPAWN_ORDINAL} from "./ghost";
 import {GhostOwner} from "./ghostOwner";
+import {NO_VIEW_TICK, quantizedViewTick} from "./inputCommandCodec";
 import {NO_NETWORK_CONNECTION_ID} from "./networkConnection";
 import {MalformedNetworkMessageError} from "./networkMessages";
 import type {ReplicationLayout} from "./replicationLayout";
@@ -44,6 +45,7 @@ export class ClientGhosts extends Resource {
     private readonly unspawnablePrefabPaths = new Set<string>();
     private readonly ghostOwnerType = ComponentType.of(GhostOwner);
     private _hasServerTick = false;
+    private _firstServerTick = 0;
     private _newestServerTick = 0;
     private _clockRunning = false;
     private _clockTick = 0;
@@ -95,6 +97,12 @@ export class ClientGhosts extends Resource {
         return this._clockTick;
     }
 
+    public get viewTick(): number {
+        if (!this._clockRunning) return NO_VIEW_TICK;
+        const viewTick = quantizedViewTick(this._clockTick);
+        return viewTick < this._firstServerTick ? NO_VIEW_TICK : viewTick;
+    }
+
     public ghostWithId(id: number): ClientGhost | undefined {
         return this.ghostsById.get(id);
     }
@@ -120,6 +128,7 @@ export class ClientGhosts extends Resource {
         this.unspawnablePrefabPaths.clear();
         this._connectionId = connectionId;
         this._hasServerTick = false;
+        this._firstServerTick = 0;
         this._newestServerTick = 0;
         this._clockRunning = false;
         this._clockTick = 0;
@@ -132,6 +141,7 @@ export class ClientGhosts extends Resource {
     }
 
     public recordNewestServerTick(serverTick: number): void {
+        if (!this._hasServerTick) this._firstServerTick = serverTick;
         this._hasServerTick = true;
         this._newestServerTick = serverTick;
     }

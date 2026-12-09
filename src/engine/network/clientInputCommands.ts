@@ -1,5 +1,5 @@
 import {Resource} from "../core/resource";
-import {FIRST_INPUT_TICK} from "./inputCommandCodec";
+import {FIRST_INPUT_TICK, NO_VIEW_TICK} from "./inputCommandCodec";
 import {NO_NETWORK_CONNECTION_ID} from "./networkConnection";
 import {NO_REPORTED_INPUT_TICK} from "./networkMessages";
 
@@ -12,10 +12,10 @@ export const NO_PREDICTED_TICK = 0;
 export const HOLD_TICKS_ADVANCED = 0;
 export const NORMAL_TICKS_ADVANCED = 1;
 export const CATCH_UP_TICKS_ADVANCED = 2;
+export const OLDEST_SENT_INPUT_TICKS_BEHIND = INPUT_HISTORY_CAPACITY_TICKS - 1;
 
 const EMPTY_SLOT_TICK = -1;
 const NO_SENT_BODY = undefined;
-const OLDEST_HISTORY_TICK_BEHIND = INPUT_HISTORY_CAPACITY_TICKS - 1;
 const NO_INPUTS = 0;
 const NO_ADJUSTMENT_TICKS = 0;
 const NO_ROUND_TRIP_MS = 0;
@@ -33,8 +33,10 @@ export class ClientInputCommands extends Resource {
     private _leadAdjustmentTicks = NO_ADJUSTMENT_TICKS;
     private _lateInputCount = NO_INPUTS;
     private _lastSentInputTick = NO_PREDICTED_TICK;
+    private viewTickReadTick = NO_PREDICTED_TICK;
     private readonly slotTicks = new Float64Array(INPUT_HISTORY_CAPACITY_TICKS).fill(EMPTY_SLOT_TICK);
     private readonly slotAdjustments = new Float64Array(INPUT_HISTORY_CAPACITY_TICKS);
+    private readonly slotViewTicks = new Float64Array(INPUT_HISTORY_CAPACITY_TICKS);
     private readonly slotLengths = new Int32Array(INPUT_HISTORY_CAPACITY_TICKS);
     private readonly slotBodies: (Uint8Array | undefined)[] = new Array<Uint8Array | undefined>(INPUT_HISTORY_CAPACITY_TICKS).fill(NO_SENT_BODY);
 
@@ -81,11 +83,24 @@ export class ClientInputCommands extends Resource {
     }
 
     public sentInputTickAtOrBefore(tick: number): number {
-        const oldest = Math.max(tick - OLDEST_HISTORY_TICK_BEHIND, FIRST_INPUT_TICK);
+        const oldest = Math.max(tick - OLDEST_SENT_INPUT_TICKS_BEHIND, FIRST_INPUT_TICK);
         for (let candidate = tick; candidate >= oldest; candidate--) {
             if (this.slotTicks[candidate % INPUT_HISTORY_CAPACITY_TICKS] === candidate) return candidate;
         }
         return NO_PREDICTED_TICK;
+    }
+
+    public sentViewTickAt(tick: number): number {
+        const slot = tick % INPUT_HISTORY_CAPACITY_TICKS;
+        return this.slotTicks[slot] === tick ? this.slotViewTicks[slot] : NO_VIEW_TICK;
+    }
+
+    public markViewTickRead(tick: number): void {
+        this.viewTickReadTick = tick;
+    }
+
+    public wasViewTickReadAt(tick: number): boolean {
+        return tick !== NO_PREDICTED_TICK && this.viewTickReadTick === tick;
     }
 
     public reset(connectionId: number): void {
@@ -96,6 +111,7 @@ export class ClientInputCommands extends Resource {
         this._leadAdjustmentTicks = NO_ADJUSTMENT_TICKS;
         this._lateInputCount = NO_INPUTS;
         this._lastSentInputTick = NO_PREDICTED_TICK;
+        this.viewTickReadTick = NO_PREDICTED_TICK;
         this.slotTicks.fill(EMPTY_SLOT_TICK);
     }
 
@@ -109,7 +125,7 @@ export class ClientInputCommands extends Resource {
         this._marginTicks = Number.isNaN(smoothed) ? correctedTicks : smoothed + CLIENT_INPUT_MARGIN_SMOOTHING * (correctedTicks - smoothed);
     }
 
-    public recordSent(tick: number, body: Uint8Array): void {
+    public recordSent(tick: number, body: Uint8Array, viewTick: number): void {
         const slot = tick % INPUT_HISTORY_CAPACITY_TICKS;
         let stored = this.slotBodies[slot];
         if (stored === undefined || stored.length < body.length) {
@@ -120,6 +136,7 @@ export class ClientInputCommands extends Resource {
         this.slotLengths[slot] = body.length;
         this.slotTicks[slot] = tick;
         this.slotAdjustments[slot] = this._leadAdjustmentTicks;
+        this.slotViewTicks[slot] = viewTick;
         this._lastSentInputTick = tick;
     }
 

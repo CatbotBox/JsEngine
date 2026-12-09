@@ -22,7 +22,7 @@ import {localGhostOwnerOf} from "./localGhostOwner";
 import {ClientInputCommands, INPUT_MARGIN_DEADBAND_TICKS, NO_PREDICTED_TICK, TARGET_INPUT_MARGIN_TICKS} from "./clientInputCommands";
 import {INPUT_BUFFER_CAPACITY_TICKS} from "./connectionInputCommands";
 import {GhostOwner, NO_GHOST_OWNER} from "./ghostOwner";
-import {InputCommandWriter} from "./inputCommandCodec";
+import {InputCommandWriter, NO_VIEW_TICK} from "./inputCommandCodec";
 import {inputCommandLayoutOf} from "./inputCommandLayout";
 import {InputCommandSendSystem} from "./inputCommandSendSystem";
 import {InputMapActionOrder} from "./inputMapActionOrder";
@@ -291,7 +291,7 @@ class RawInputClient {
         if (held.fire === true) input.held[this.actions.fire] = ACTION_HELD;
         for (let i = 0; i < input.held.length; i++) input.values[i] = input.held[i] * ACTION_VALUE_STEPS;
         const writer = this.writer;
-        writer.begin(tick, NO_ACK, ONE_SECTION);
+        writer.begin(tick, NO_ACK, NO_VIEW_TICK, ONE_SECTION);
         writer.actionInputSection(this.order.count, ONE_ENTRY);
         writer.actionInput(ghostId, input, this.order);
         this.sendBody(writer.finish());
