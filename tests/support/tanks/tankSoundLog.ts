@@ -4,6 +4,9 @@ import type {World} from "../../../src/engine/core";
 import {HostCommandReader, HostCommands} from "../../../src/engine/hostCommands";
 import {AUDIO_CHANNEL_NAME, readAudioCommand} from "../../../src/engine/audio";
 import {MemoryHostCommandPlayer} from "../../../src/engine/testing/memoryHostCommandPlayer";
+import {GAMEPAD_CHANNEL_NAME} from "../../../src/engine/input/gamepadCommands";
+import {readGamepadCommand} from "../../../src/engine/input/gamepadCommandDecoding";
+import type {GamepadCommand} from "../../../src/engine/input/gamepadCommandDecoding";
 
 const SOUNDS_DIRECTORY = join(__dirname, "..", "..", "..", "demo", "tanks", "sounds");
 const WAV_SUFFIX = ".wav";
@@ -50,6 +53,7 @@ export class TankSoundLog {
     private readonly voiceGains = new Map<number, number[]>();
     private readonly stoppedVoices = new Set<number>();
     private readonly busGains: BusGain[] = [];
+    private readonly gamepadCommands: GamepadCommand[] = [];
     private mostPlaysInOneFrame = NO_PLAYS;
 
     public install(world: World): void {
@@ -61,6 +65,7 @@ export class TankSoundLog {
             const playsThisFrame = new Map<number, number>();
             this.reader.reset(batch);
             while (this.reader.next()) {
+                if (this.reader.channel === GAMEPAD_CHANNEL_NAME) this.gamepadCommands.push(readGamepadCommand(this.reader));
                 if (this.reader.channel !== AUDIO_CHANNEL_NAME) continue;
                 const command = readAudioCommand(this.reader);
                 if (command.kind === "loadClip") this.clipFiles.set(command.clip, this.fileOf(new Uint8Array(command.bytes)));
@@ -105,6 +110,16 @@ export class TankSoundLog {
     public busGainsSince(count: number): readonly BusGain[] {
         this.drain();
         return this.busGains.slice(count);
+    }
+
+    public gamepadCommandCount(): number {
+        this.drain();
+        return this.gamepadCommands.length;
+    }
+
+    public gamepadCommandsSince(count: number): readonly GamepadCommand[] {
+        this.drain();
+        return this.gamepadCommands.slice(count);
     }
 
     public mostPlaysOfOneSoundInOneFrame(): number {

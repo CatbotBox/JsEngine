@@ -53,6 +53,10 @@ export class SightingLog {
         if (index !== undefined) this._marks[index] = MARKED;
     }
 
+    public entityAt(index: number): Entity {
+        return this._entities[index];
+    }
+
     public isGoneAt(index: number): boolean {
         return this._seenSweeps[index] !== this._sweep;
     }
