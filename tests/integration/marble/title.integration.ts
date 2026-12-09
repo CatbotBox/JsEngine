@@ -1,0 +1,176 @@
+import {GamepadAxis, GamepadButton, Key} from "../../../src/engine/input";
+import {MemorySaveDataStore} from "../../../src/engine/saveData";
+import {MarbleMedal, MarblePhase} from "../../../demo/marble/generated/config";
+import type {MarbleConfig} from "../../../demo/marble/generated/config";
+import {secondsText} from "../../../demo/marble/scripts/levels";
+import {MarbleMenuAction} from "../../../demo/marble/scripts/menuComponents";
+import {playFirstRoll} from "../../support/marble/levelRoutes";
+import {fitsScreen, panelArea, panelPixelShare} from "../../support/marble/panels";
+import {expect, finishMarbleTest, log} from "../../support/marble/report";
+import {CELLS_SIZE, PIXEL_SCREEN, progressStore, record, startCellsMarble, startPixelsMarble} from "../../support/marble/session";
+import type {MarbleSession, PixelSession} from "../../support/marble/session";
+
+const FIRST_LEVEL = 0;
+const LANES_LEVEL = 1;
+const LABYRINTH_LEVEL = 2;
+const FERRIES_LEVEL = 3;
+const SUMMIT_LEVEL = 4;
+const FIRST_ROLL_BEST_MS = 14000;
+const LANES_BEST_MS = 30000;
+const LANES_FEWEST_FALLS = 2;
+const NO_FALLS = 0;
+const NO_QUITS = 0;
+const ONE_QUIT = 1;
+const LOCKED_CLICK_FRAMES = 10;
+const STICK_DOWN = 0.9;
+const STICK_AT_REST = 0;
+const SETTLE_FRAMES = 30;
+const MOSTLY_PANEL = 0.5;
+const LINE_BREAK = "\n";
+const TITLE_TEXT = "M A R B L E   M A Z E";
+const PANEL_TOP_LEFT = "╔";
+const PANEL_BOTTOM_RIGHT = "╝";
+const TITLE_PANEL = "titlePanel";
+const RESULTS_PANEL = "resultsPanel";
+const PAUSE_PANEL = "pausePanel";
+
+function seededStore(): MemorySaveDataStore {
+    return progressStore([
+        record("first-roll", FIRST_ROLL_BEST_MS, NO_FALLS, MarbleMedal.Silver),
+        record("lanes", LANES_BEST_MS, LANES_FEWEST_FALLS, MarbleMedal.Bronze),
+    ], ["lanes", "labyrinth"]);
+}
+
+function rowOf(text: string, levelName: string): string {
+    return text.split(LINE_BREAK).find(line => line.includes(levelName)) ?? "";
+}
+
+function focusedLevel(session: MarbleSession): number | undefined {
+    const button = session.driver.focusedButton();
+    return button?.action === MarbleMenuAction.StartLevel ? button.levelIndex : undefined;
+}
+
+function medalTargetsOf(config: MarbleConfig, levelIndex: number): string {
+    const times = config.levels[levelIndex].medalTimes;
+    return `Gold ${secondsText(times.goldMs)} s   Silver ${secondsText(times.silverMs)} s   Bronze ${secondsText(times.bronzeMs)} s`;
+}
+
+async function checkTitleScreen(): Promise<void> {
+    log("--- the title lists the levels with saved progress at 80x24");
+    const session = await startCellsMarble(seededStore());
+    const {driver} = session, config = driver.config;
+    expect(await driver.titleLoaded(), "the game opens on the title scene");
+    session.driver.step(SETTLE_FRAMES);
+    const text = session.screen(), lines = text.split(LINE_BREAK);
+    expect(lines.length === CELLS_SIZE.rows && text.includes(TITLE_TEXT), "the title shows the game name");
+    expect(text.includes(PANEL_TOP_LEFT) && text.includes(PANEL_BOTTOM_RIGHT) && text.includes("Esc: quit"), "the whole title panel and its hint fit in 80x24");
+    expect(fitsScreen(panelArea(session.world, TITLE_PANEL), CELLS_SIZE.columns, CELLS_SIZE.rows), "the title panel's layout lies inside the screen");
+    const firstRow = rowOf(text, config.levels[FIRST_LEVEL].name), lanesRow = rowOf(text, config.levels[LANES_LEVEL].name);
+    expect(firstRow.includes(`${secondsText(FIRST_ROLL_BEST_MS)} s`) && firstRow.includes(config.medalNames.silver), `the first level's row shows its best time and medal ("${firstRow.trim()}")`);
+    expect(lanesRow.includes(`${secondsText(LANES_BEST_MS)} s`) && lanesRow.includes(`${LANES_FEWEST_FALLS}`) && lanesRow.includes(config.medalNames.bronze), `the lanes row shows best time, fewest falls and medal ("${lanesRow.trim()}")`);
+    expect(rowOf(text, config.levels[LABYRINTH_LEVEL].name).includes(config.title.noRecordText), "an unlocked level without a record shows no record yet");
+    for (const levelIndex of [FERRIES_LEVEL, SUMMIT_LEVEL]) {
+        const name = config.levels[levelIndex].name;
+        expect(rowOf(text, name).includes(config.title.lockedText) && driver.isDisabled(driver.button(MarbleMenuAction.StartLevel, levelIndex)), `${name} is shown locked and its button is disabled`);
+    }
+    expect(focusedLevel(session) === LABYRINTH_LEVEL, `the title focuses the highest unlocked level (${focusedLevel(session)})`);
+    expect(text.includes(medalTargetsOf(config, LABYRINTH_LEVEL)), "the detail line shows the focused level's medal times");
+    session.world.stop();
+}
+
+async function checkKeyNavigation(): Promise<void> {
+    log("--- keys move over the unlocked levels and skip locked ones");
+    const session = await startCellsMarble(seededStore());
+    const {driver} = session, config = driver.config;
+    await driver.titleLoaded();
+    const steps: readonly [Key, number][] = [[Key.Down, FIRST_LEVEL], [Key.Down, LANES_LEVEL], [Key.S, LABYRINTH_LEVEL], [Key.Up, LANES_LEVEL], [Key.W, FIRST_LEVEL], [Key.Up, LABYRINTH_LEVEL]];
+    for (const [key, expected] of steps) {
+        driver.press(key);
+        expect(focusedLevel(session) === expected, `${key} focuses level ${expected + 1} (${focusedLevel(session)})`);
+    }
+    driver.press(Key.Down);
+    driver.press(Key.Down);
+    driver.step();
+    expect(session.screen().includes(medalTargetsOf(config, LANES_LEVEL)), "the detail line follows the focus");
+    expect(driver.click(driver.button(MarbleMenuAction.StartLevel, FERRIES_LEVEL)), "the locked ferries row can be clicked");
+    driver.step(LOCKED_CLICK_FRAMES);
+    expect(driver.onTitle && focusedLevel(session) !== FERRIES_LEVEL, `clicking a locked level does not start or focus it (${driver.state.phase})`);
+    driver.press(Key.Enter);
+    expect(driver.state.phase === MarblePhase.Loading && driver.state.levelIndex === LANES_LEVEL, "Enter starts the focused level");
+    expect(await driver.levelLoaded() && driver.state.levelIndex === LANES_LEVEL, "the lanes level is playing");
+    session.world.stop();
+}
+
+async function checkPadNavigation(): Promise<void> {
+    log("--- a gamepad moves over the levels and starts one");
+    const session = await startCellsMarble(seededStore());
+    const {driver} = session;
+    await driver.titleLoaded();
+    driver.connectPad();
+    driver.tapPad(GamepadButton.DPadUp);
+    expect(focusedLevel(session) === LANES_LEVEL, `D-pad up moves the focus up (${focusedLevel(session)})`);
+    driver.tapPad(GamepadButton.DPadDown);
+    expect(focusedLevel(session) === LABYRINTH_LEVEL, `D-pad down moves it back (${focusedLevel(session)})`);
+    driver.tiltStick(GamepadAxis.LeftY, STICK_DOWN);
+    driver.tiltStick(GamepadAxis.LeftY, STICK_AT_REST);
+    expect(focusedLevel(session) === FIRST_LEVEL, `the left stick down moves past the locked levels to the first (${focusedLevel(session)})`);
+    driver.tapPad(GamepadButton.South);
+    expect(driver.state.phase === MarblePhase.Loading && await driver.levelLoaded() && driver.state.levelIndex === FIRST_LEVEL, "A starts the focused level");
+    session.world.stop();
+}
+
+async function checkPointerStart(): Promise<void> {
+    log("--- a click starts an unlocked level");
+    const session = await startCellsMarble(seededStore());
+    const {driver} = session;
+    await driver.titleLoaded();
+    expect(driver.click(driver.button(MarbleMenuAction.StartLevel, LANES_LEVEL)), "the lanes row is on screen");
+    expect(await driver.levelLoaded() && driver.state.levelIndex === LANES_LEVEL, "clicking the lanes row starts the lanes");
+    session.world.stop();
+}
+
+async function checkFreshStartAndQuit(): Promise<void> {
+    log("--- a fresh save starts with only the first level, Esc quits from the title");
+    const session = await startCellsMarble(new MemorySaveDataStore());
+    const {driver} = session, config = driver.config;
+    await driver.titleLoaded();
+    const unlocked = config.levels.map((level, index) => !driver.isDisabled(driver.button(MarbleMenuAction.StartLevel, index)));
+    expect(unlocked[FIRST_LEVEL] && unlocked.slice(FIRST_LEVEL + 1).every(open => !open), `only the first level is unlocked (${unlocked.join(",")})`);
+    expect(focusedLevel(session) === FIRST_LEVEL, "the first level is focused");
+    driver.press(Key.Escape);
+    expect(session.platform.quitCount === ONE_QUIT, `Esc on the title quits (${session.platform.quitCount})`);
+}
+
+async function checkPixels(): Promise<void> {
+    log("--- the title, results and pause panels draw on pixels");
+    const session: PixelSession = await startPixelsMarble(new MemorySaveDataStore());
+    const {driver, world} = session;
+    const drawn = (name: string): boolean => {
+        const area = panelArea(world, name), frame = session.lastFrame();
+        return frame !== undefined && fitsScreen(area, PIXEL_SCREEN.columns, PIXEL_SCREEN.rows) && panelPixelShare(frame, area) > MOSTLY_PANEL;
+    };
+    expect(await driver.titleLoaded() && drawn(TITLE_PANEL), "the title panel fits the window and is drawn");
+    expect(await driver.startLevelFromTitle(FIRST_LEVEL) && playFirstRoll(driver), "the first level is played on pixels");
+    driver.release();
+    driver.settleMenu();
+    expect(drawn(RESULTS_PANEL), "the results panel fits the window and is drawn");
+    driver.press(Key.Enter);
+    expect(await driver.levelLoaded(), "Next level starts the lanes on pixels");
+    driver.press(Key.Escape);
+    driver.settleMenu();
+    expect(drawn(PAUSE_PANEL), "the pause panel fits the window and is drawn");
+    expect(session.platform.quitCount === NO_QUITS, "nothing quit on the way");
+    world.stop();
+}
+
+async function main(): Promise<void> {
+    await checkTitleScreen();
+    await checkKeyNavigation();
+    await checkPadNavigation();
+    await checkPointerStart();
+    await checkFreshStartAndQuit();
+    await checkPixels();
+    finishMarbleTest("marble title");
+}
+
+void main();

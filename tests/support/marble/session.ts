@@ -1,0 +1,86 @@
+import {App} from "../../../src/engine/core";
+import type {DebugWorld} from "../../../src/engine/core";
+import {inflate} from "../../../src/engine/rendering/3d";
+import {MemorySaveDataStore, SaveData, saveDocumentText} from "../../../src/engine/saveData";
+import type {SaveDataStore} from "../../../src/engine/saveData";
+import {MemoryPlatform, MemoryTerminal} from "../../../src/engine/testing/memoryPlatform";
+import {AnsiCellPresenter, nodePlatform} from "../../../src/hosts/terminal";
+import {copyPixelFrame} from "../../../src/backends/pixels/pixelFrame";
+import type {PixelFrame} from "../../../src/backends/pixels/pixelFrame";
+import type {PixelPresenter} from "../../../src/backends/pixels/pixelPresenter";
+import {MarbleMedal} from "../../../demo/marble/generated/config";
+import {PROGRESS_DOCUMENT} from "../../../demo/marble/scripts/progress";
+import type {LevelRecord} from "../../../demo/marble/scripts/progress";
+import {MARBLE_PROJECT, startCellsDemo, startPixelsDemo} from "../demoProjects";
+import {MarbleAudioLog} from "./audioLog";
+import {MarbleDriver} from "./driver";
+import {MarbleScreen} from "./screen";
+import type {TerminalSize} from "./screen";
+
+export const CELLS_SIZE: TerminalSize = {columns: 80, rows: 24};
+export const PIXEL_SCREEN = {columns: 100, rows: 40, cellWidthPx: 8, cellHeightPx: 16};
+
+export interface MarbleSession {
+    readonly world: DebugWorld;
+    readonly platform: MemoryPlatform;
+    readonly driver: MarbleDriver;
+    readonly audio: MarbleAudioLog;
+    readonly saveData: SaveData;
+    screen(): string;
+}
+
+export interface PixelSession extends MarbleSession {
+    lastFrame(): PixelFrame | undefined;
+}
+
+export interface SavedLevel extends LevelRecord {
+    readonly id: string;
+}
+
+const NO_FRAME: PixelFrame | undefined = undefined;
+const NO_SCREEN_TEXT = "";
+
+export function progressStore(levels: readonly SavedLevel[], unlocked: readonly string[]): MemorySaveDataStore {
+    const records = new Map(levels.map(level => [level.id, {bestTimeMs: level.bestTimeMs, fewestFalls: level.fewestFalls, bestMedal: level.bestMedal}]));
+    const data = {records, unlocked: new Set(unlocked)};
+    return new MemorySaveDataStore([[PROGRESS_DOCUMENT.key, saveDocumentText(PROGRESS_DOCUMENT.version, PROGRESS_DOCUMENT.write!(data))]]);
+}
+
+export function record(id: string, bestTimeMs: number, fewestFalls: number, bestMedal: MarbleMedal = MarbleMedal.None): SavedLevel {
+    return {id, bestTimeMs, fewestFalls, bestMedal};
+}
+
+function newWorld(): {world: DebugWorld; platform: MemoryPlatform} {
+    const platform = new MemoryPlatform({fileSource: nodePlatform().files, inflate});
+    return {world: new App({platform}).createDebugWorld(), platform};
+}
+
+export async function startCellsMarble(store: SaveDataStore, size: TerminalSize = CELLS_SIZE): Promise<MarbleSession> {
+    const {world, platform} = newWorld();
+    const saveData = world.resources.insert(await SaveData.open(store));
+    const terminal = new MemoryTerminal(size);
+    await startCellsDemo(world, new AnsiCellPresenter(terminal), MARBLE_PROJECT);
+    const audio = new MarbleAudioLog();
+    audio.install(world);
+    const screen = new MarbleScreen(terminal, size);
+    return {world, platform, driver: new MarbleDriver(world, audio), audio, saveData, screen: () => screen.text()};
+}
+
+export async function startPixelsMarble(store: SaveDataStore): Promise<PixelSession> {
+    const {world, platform} = newWorld();
+    const saveData = world.resources.insert(await SaveData.open(store));
+    let frame = NO_FRAME;
+    const presenter: PixelPresenter = {
+        size: () => ({widthPx: PIXEL_SCREEN.columns * PIXEL_SCREEN.cellWidthPx, heightPx: PIXEL_SCREEN.rows * PIXEL_SCREEN.cellHeightPx}),
+        onResize: () => () => undefined,
+        start: () => undefined,
+        stop: () => undefined,
+        present: presented => {
+            frame = copyPixelFrame(presented);
+        },
+    };
+    await startPixelsDemo(world, presenter, MARBLE_PROJECT);
+    const audio = new MarbleAudioLog();
+    audio.install(world);
+    return {world, platform, driver: new MarbleDriver(world, audio), audio, saveData, screen: () => NO_SCREEN_TEXT, lastFrame: () => frame};
+}
