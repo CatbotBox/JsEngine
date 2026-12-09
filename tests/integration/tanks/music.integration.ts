@@ -17,6 +17,7 @@ import {TerminalScreen} from "../../support/terminalScreen";
 import {projectPlatform, TanksDriver} from "../../support/tanks/tanksDriver";
 import {TankSoundLog} from "../../support/tanks/tankSoundLog";
 import type {PlayedSound} from "../../support/tanks/tankSoundLog";
+import {insertSaveData} from "../../support/tanks/tanksSaves";
 import {TanksConfig, TanksPhase} from "../../../demo/tanks/generated/config";
 import type {TanksMusicConfig} from "../../../demo/tanks/generated/config";
 import {NO_PLAYER, Tank} from "../../../demo/tanks/scripts/components";
@@ -139,6 +140,7 @@ class MusicRun {
 
 async function startRun(): Promise<MusicRun> {
     const terminal = new MemoryTerminal(TERMINAL_SIZE), world = new App({platform: projectPlatform()}).createDebugWorld();
+    await insertSaveData(world);
     await startCellsDemo(world, new AnsiCellPresenter(terminal), TANKS_PROJECT);
     return new MusicRun(world, new TanksDriver(world, terminal, new TerminalScreen(TERMINAL_SIZE.columns, TERMINAL_SIZE.rows)));
 }

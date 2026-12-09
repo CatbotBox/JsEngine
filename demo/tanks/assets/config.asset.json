@@ -263,6 +263,14 @@
       "newRecordSound": "TankSound",
       "newRecordSoundDelayMs": "number"
     },
+    "TipsConfig": {
+      "heading": "string",
+      "headingRgb": "rgb",
+      "lines": [
+        "string"
+      ],
+      "dismissHint": "string"
+    },
     "FreeForAllConfig": {
       "arena": "integer",
       "killsToWin": "integer",
@@ -282,7 +290,8 @@
       "pausePrefab": "asset<prefab>?",
       "resultsPrefab": "asset<prefab>?",
       "recordsPrefab": "asset<prefab>?",
-      "resetConfirmPrefab": "asset<prefab>?"
+      "resetConfirmPrefab": "asset<prefab>?",
+      "tipsPrefab": "asset<prefab>?"
     },
     "ResultsText": {
       "heading": "string",
@@ -331,6 +340,7 @@
       "DifficultyConfig"
     ],
     "records": "RecordsConfig",
+    "tips": "TipsConfig",
     "scoring": "ScoringConfig",
     "flow": "FlowConfig",
     "menu": "MenuConfig",
@@ -907,6 +917,17 @@
       },
       "newRecordSoundDelayMs": 1200
     },
+    "tips": {
+      "heading": "H O W   T O   P L A Y",
+      "headingRgb": "#ffd040",
+      "lines": [
+        "{move} drive and turn   {fire} fire",
+        "shells bank off walls: shoot round cover",
+        "crates break after a few hits",
+        "a blinking tank has just spawned and is immune"
+      ],
+      "dismissHint": "press any key to start"
+    },
     "scoring": {
       "pointsPerKill": 100,
       "stageClearPoints": 500,
@@ -928,6 +949,9 @@
       },
       "resetConfirmPrefab": {
         "path": "prefabs/resetConfirm.prefab.json"
+      },
+      "tipsPrefab": {
+        "path": "prefabs/tips.prefab.json"
       }
     },
     "attract": {

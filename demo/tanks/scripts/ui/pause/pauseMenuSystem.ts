@@ -48,7 +48,7 @@ export class TanksPauseMenuSystem extends System {
     onUpdate(): void {
         const state = this.world.resources.get(TanksState), input = this.world.resources.get(Input);
         if (this._open) this.runMenu(state, input);
-        else if (isInPlay(this.world) && input.actionPressed(this._actions.pause)) this.open(state);
+        else if (isInPlay(this.world) && !state.paused && input.actionPressed(this._actions.pause)) this.open(state);
     }
 
     private open(state: TanksState): void {

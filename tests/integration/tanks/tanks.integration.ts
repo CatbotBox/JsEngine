@@ -23,6 +23,7 @@ import {BotSight, TankBot} from "../../../demo/tanks/scripts/bots/tankBot";
 import {headingToward, signedHeadingOffset} from "../../../demo/tanks/scripts/directions";
 import {playerTintOf, tankTintOf} from "../../../demo/tanks/scripts/look/playerTints";
 import {TankSoundLog} from "../../support/tanks/tankSoundLog";
+import {insertSaveData} from "../../support/tanks/tanksSaves";
 import {TanksEffect} from "../../../demo/tanks/scripts/look/lookComponents";
 import {TanksMenuAction, TanksMenuButton} from "../../../demo/tanks/scripts/ui/menu/menuComponents";
 import {TITLE_SCENE_FILE} from "../../../demo/tanks/scripts/flow/runPhases";
@@ -541,6 +542,7 @@ async function startServer(network: MemoryNetwork): Promise<{world: World, url: 
 async function startPlayer(label: string, network: MemoryNetwork | undefined): Promise<Player> {
     const world = new App({platform: projectPlatform()}).createDebugWorld();
     const client = network === undefined ? undefined : world.resources.insert(new NetworkClient(network.clientTransport, network.now));
+    await insertSaveData(world);
     await startCellsDemo(world, new AnsiCellPresenter(new MemoryTerminal(TERMINAL_SIZE)), TANKS_PROJECT);
     return new Player(label, world, client);
 }

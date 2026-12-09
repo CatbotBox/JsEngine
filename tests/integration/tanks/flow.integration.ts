@@ -11,6 +11,7 @@ import {startCellsDemo, TANKS_PROJECT} from "../../support/demoProjects";
 import {projectPlatform, TanksDriver} from "../../support/tanks/tanksDriver";
 import type {TankSnapshot} from "../../support/tanks/tanksDriver";
 import {TankSoundLog} from "../../support/tanks/tankSoundLog";
+import {insertSaveData} from "../../support/tanks/tanksSaves";
 import {TanksPhase} from "../../../demo/tanks/generated/config";
 import type {ArenaConfig, BotSpawnPoint, StageConfig} from "../../../demo/tanks/generated/config";
 import {Crate, Shell, TankRound} from "../../../demo/tanks/scripts/components";
@@ -75,6 +76,7 @@ interface Game {
 async function startGame(): Promise<Game> {
     const platform = projectPlatform(), terminal = new MemoryTerminal(TERMINAL_SIZE);
     const world = new App({platform}).createDebugWorld();
+    await insertSaveData(world);
     await startCellsDemo(world, new AnsiCellPresenter(terminal), TANKS_PROJECT);
     return {world, platform, driver: new TanksDriver(world, terminal, new TerminalScreen(TERMINAL_SIZE.columns, TERMINAL_SIZE.rows))};
 }
