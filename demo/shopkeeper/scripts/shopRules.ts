@@ -118,7 +118,7 @@ export function sellItem(world: World, item: number, priceGold: number): void {
 }
 
 export function isCloseAsk(config: ShopConfig, customer: Customer, askGold: number): boolean {
-    return askGold <= customer.highestPrice * (ONE + config.haggle.closeFraction);
+    return askGold - customer.highestPrice <= Math.ceil(customer.highestPrice * config.haggle.closeFraction);
 }
 
 export function askCustomer(world: World, customer: Customer, askGold: number): AskOutcome {
