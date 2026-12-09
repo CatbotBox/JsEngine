@@ -141,12 +141,17 @@
       "id": 7,
       "name": "hud",
       "enabled": true,
-      "components": {}
+      "components": {
+        "UiLayout": {
+          "direction": "column"
+        }
+      }
     },
     {
       "id": 8,
       "name": "spawnPreview",
       "enabled": true,
+      "siblingIndex": 3,
       "components": {
         "Parent": {
           "entity": 7
@@ -155,13 +160,8 @@
           "text": "",
           "foreground": {
             "palette": 6
-          }
-        },
-        "UiOffset": {
-          "x": 0,
-          "y": 0,
-          "anchorX": 1,
-          "anchorY": 1
+          },
+          "alignX": "end"
         }
       }
     },
@@ -169,21 +169,17 @@
       "id": 9,
       "name": "controls",
       "enabled": true,
+      "siblingIndex": 1,
       "components": {
         "Parent": {
           "entity": 7
         },
         "UiText": {
-          "text": "camera  wasd move  q/e down/up  drag look  wheel z/x fov  esc quit\nmodels  space spawn  bksp despawn  n next  r reload  arrows rotate  [ ] scale  enter drop box\nrender  1-4 aa  b halfblock  t textures  m filter  f lod  - = detail  o shader  v 3d  tab hud  g order  y pacing\nlights  h all  p lamp  i/k j/l sun",
+          "text": "camera: wasd move, q/e down/up, drag look, wheel z/x fov, esc quit\nmodels: space spawn, bksp despawn, n next, r reload, arrows rotate, [ ] scale, enter drop box\nrender: 1-4 aa, b halfblock, t textures, m filter, f lod, - = detail, o shader, v 3d, tab hud, g order, y pacing\nlights: h all, p lamp, i/k j/l sun",
           "foreground": {
             "palette": 6
-          }
-        },
-        "UiOffset": {
-          "x": 0,
-          "y": 0,
-          "anchorX": 0,
-          "anchorY": 0
+          },
+          "wrap": "word"
         }
       }
     },
@@ -236,6 +232,7 @@
       "id": 11,
       "name": "entityCounter",
       "enabled": true,
+      "siblingIndex": 4,
       "components": {
         "Parent": {
           "entity": 7
@@ -244,13 +241,8 @@
           "text": "HUD element",
           "foreground": {
             "palette": 2
-          }
-        },
-        "UiOffset": {
-          "x": 0,
-          "y": 0,
-          "anchorX": 0,
-          "anchorY": 1
+          },
+          "wrap": "word"
         }
       }
     },
@@ -258,6 +250,7 @@
       "id": 12,
       "name": "fpsCounter",
       "enabled": true,
+      "siblingIndex": 0,
       "components": {
         "Parent": {
           "entity": 7
@@ -266,13 +259,8 @@
           "text": "FPS: 0",
           "foreground": {
             "palette": 2
-          }
-        },
-        "UiOffset": {
-          "x": 0,
-          "y": 0,
-          "anchorX": 1,
-          "anchorY": 0
+          },
+          "alignX": "end"
         }
       }
     },
@@ -302,6 +290,21 @@
         },
         "LocalToWorld": {},
         "RenderBounds": {}
+      }
+    },
+    {
+      "id": 14,
+      "name": "hudSpacer",
+      "enabled": true,
+      "siblingIndex": 2,
+      "components": {
+        "Parent": {
+          "entity": 7
+        },
+        "UiSize": {
+          "heightMode": "fill",
+          "height": 1
+        }
       }
     }
   ],
