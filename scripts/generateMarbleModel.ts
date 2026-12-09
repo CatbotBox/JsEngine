@@ -17,6 +17,7 @@ const TEXTURE_WIDTH_PIXELS = 128;
 const TEXTURE_HEIGHT_PIXELS = 64;
 const RGBA_CHANNELS = 4;
 const OPAQUE_ALPHA = 255;
+const GLOW = 0.3;
 const GLASS = [236, 238, 244];
 const SWIRL_COLORS = [[230, 92, 52], [52, 150, 214], [246, 196, 64]];
 const SWIRLS = SWIRL_COLORS.length;
@@ -85,6 +86,6 @@ function swirlTexture(): Uint8Array {
 const fs = require("fs") as typeof FileSystem;
 fs.mkdirSync(MODEL_DIRECTORY, {recursive: true});
 fs.writeFileSync(OBJ_FILE, sphereObj());
-fs.writeFileSync(MTL_FILE, `newmtl Marble\nKd 1.0 1.0 1.0\nKs 0.9 0.9 0.9\nNs 64\nmap_Kd ${TEXTURE_NAME}\n`);
+fs.writeFileSync(MTL_FILE, `newmtl Marble\nKd 1.0 1.0 1.0\nKs 0.9 0.9 0.9\nKe ${GLOW} ${GLOW} ${GLOW}\nNs 64\nmap_Kd ${TEXTURE_NAME}\n`);
 fs.writeFileSync(TEXTURE_FILE, encodePng(TEXTURE_WIDTH_PIXELS, TEXTURE_HEIGHT_PIXELS, swirlTexture(), nodeDeflate));
 console.log(`wrote ${OBJ_FILE} (${SEGMENTS}x${RINGS} sphere), ${MTL_FILE} and ${TEXTURE_FILE} (${TEXTURE_WIDTH_PIXELS}x${TEXTURE_HEIGHT_PIXELS})`);
