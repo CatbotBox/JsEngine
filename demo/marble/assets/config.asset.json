@@ -8,14 +8,18 @@
     "gravityUnitsPerSecondSquared": "number",
     "fallBelowUnits": "number",
     "playingText": "string",
-    "wonText": "string"
+    "wonText": "string",
+    "checkpointIdleColor": "rgb",
+    "checkpointLitColor": "rgb"
   },
   "fields": {
     "maxTiltRad": 0.3,
     "tiltRadPerSecond": 1.5,
     "gravityUnitsPerSecondSquared": 9.81,
-    "fallBelowUnits": -6,
+    "fallBelowUnits": -3,
     "playingText": "Tilt: WASD / arrows / stick  Restart: R  Falls: {falls}",
-    "wonText": "Goal reached! Restart: R / Enter / A  Falls: {falls}"
+    "wonText": "Goal reached! Restart: R / Enter / A  Falls: {falls}",
+    "checkpointIdleColor": "#2d5f80",
+    "checkpointLitColor": "#5cc8ff"
   }
 }

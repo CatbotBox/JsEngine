@@ -10,16 +10,16 @@
         "LocalPosition": {
           "xyz": [
             0,
-            11,
-            -8.5
+            14,
+            -5
           ]
         },
         "LocalRotation": {
           "xyzw": [
-            0.4407677948474884,
+            0.5760484337806702,
             0,
             0,
-            0.8976211547851562
+            0.8174155354499817
           ]
         },
         "Parent": {
@@ -30,7 +30,7 @@
           "farPlaneDistance": 100
         },
         "FieldOfView": {
-          "radians": 1.0471975511965976
+          "radians": 0.9599310885968813
         },
         "LocalToWorld": {},
         "RenderBounds": {}
@@ -116,7 +116,7 @@
     },
     {
       "id": 5,
-      "name": "floorBack",
+      "name": "floorBackLower",
       "enabled": true,
       "siblingIndex": 3,
       "components": {
@@ -124,14 +124,122 @@
           "xyz": [
             0,
             -0.25,
-            3.75
+            2.65
           ]
         },
         "LocalScale": {
           "xyz": [
             6,
             0.25,
-            2.25
+            1.15
+          ]
+        },
+        "RenderMesh": {
+          "mesh": {
+            "path": "models/cube.obj"
+          },
+          "color": "#5f86ad",
+          "faceCulling": "BackFaces"
+        },
+        "BoxCollider": {
+          "halfExtentX": 1,
+          "halfExtentY": 1,
+          "halfExtentZ": 1
+        },
+        "LocalToWorld": {},
+        "RenderBounds": {}
+      }
+    },
+    {
+      "id": 22,
+      "name": "floorBackUpperLeft",
+      "enabled": true,
+      "siblingIndex": 4,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            -3.6,
+            -0.25,
+            4.9
+          ]
+        },
+        "LocalScale": {
+          "xyz": [
+            2.4,
+            0.25,
+            1.1
+          ]
+        },
+        "RenderMesh": {
+          "mesh": {
+            "path": "models/cube.obj"
+          },
+          "color": "#5f86ad",
+          "faceCulling": "BackFaces"
+        },
+        "BoxCollider": {
+          "halfExtentX": 1,
+          "halfExtentY": 1,
+          "halfExtentZ": 1
+        },
+        "LocalToWorld": {},
+        "RenderBounds": {}
+      }
+    },
+    {
+      "id": 23,
+      "name": "floorBackUpperRight",
+      "enabled": true,
+      "siblingIndex": 5,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            3.6,
+            -0.25,
+            4.9
+          ]
+        },
+        "LocalScale": {
+          "xyz": [
+            2.4,
+            0.25,
+            1.1
+          ]
+        },
+        "RenderMesh": {
+          "mesh": {
+            "path": "models/cube.obj"
+          },
+          "color": "#5f86ad",
+          "faceCulling": "BackFaces"
+        },
+        "BoxCollider": {
+          "halfExtentX": 1,
+          "halfExtentY": 1,
+          "halfExtentZ": 1
+        },
+        "LocalToWorld": {},
+        "RenderBounds": {}
+      }
+    },
+    {
+      "id": 24,
+      "name": "floorBridge",
+      "enabled": true,
+      "siblingIndex": 6,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            0,
+            -0.25,
+            5.449999809265137
+          ]
+        },
+        "LocalScale": {
+          "xyz": [
+            1.2000000476837158,
+            0.25,
+            0.550000011920929
           ]
         },
         "RenderMesh": {
@@ -154,7 +262,7 @@
       "id": 6,
       "name": "railNear",
       "enabled": true,
-      "siblingIndex": 4,
+      "siblingIndex": 7,
       "components": {
         "LocalPosition": {
           "xyz": [
@@ -190,7 +298,7 @@
       "id": 7,
       "name": "railLeftFront",
       "enabled": true,
-      "siblingIndex": 5,
+      "siblingIndex": 8,
       "components": {
         "LocalPosition": {
           "xyz": [
@@ -223,10 +331,46 @@
       }
     },
     {
+      "id": 25,
+      "name": "railRightFront",
+      "enabled": true,
+      "siblingIndex": 9,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            5.8,
+            0.4,
+            -3.25
+          ]
+        },
+        "LocalScale": {
+          "xyz": [
+            0.20000000000000018,
+            0.4,
+            2.75
+          ]
+        },
+        "RenderMesh": {
+          "mesh": {
+            "path": "models/cube.obj"
+          },
+          "color": "#d9c9a3",
+          "faceCulling": "BackFaces"
+        },
+        "BoxCollider": {
+          "halfExtentX": 1,
+          "halfExtentY": 1,
+          "halfExtentZ": 1
+        },
+        "LocalToWorld": {},
+        "RenderBounds": {}
+      }
+    },
+    {
       "id": 8,
       "name": "wallFrontA",
       "enabled": true,
-      "siblingIndex": 6,
+      "siblingIndex": 10,
       "components": {
         "LocalPosition": {
           "xyz": [
@@ -262,7 +406,7 @@
       "id": 9,
       "name": "wallFrontB",
       "enabled": true,
-      "siblingIndex": 7,
+      "siblingIndex": 11,
       "components": {
         "LocalPosition": {
           "xyz": [
@@ -298,7 +442,7 @@
       "id": 10,
       "name": "railLeftBack",
       "enabled": true,
-      "siblingIndex": 8,
+      "siblingIndex": 12,
       "components": {
         "LocalPosition": {
           "xyz": [
@@ -331,10 +475,46 @@
       }
     },
     {
+      "id": 26,
+      "name": "railRightBack",
+      "enabled": true,
+      "siblingIndex": 13,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            5.8,
+            0.4,
+            3.75
+          ]
+        },
+        "LocalScale": {
+          "xyz": [
+            0.20000000000000018,
+            0.4,
+            2.25
+          ]
+        },
+        "RenderMesh": {
+          "mesh": {
+            "path": "models/cube.obj"
+          },
+          "color": "#d9c9a3",
+          "faceCulling": "BackFaces"
+        },
+        "BoxCollider": {
+          "halfExtentX": 1,
+          "halfExtentY": 1,
+          "halfExtentZ": 1
+        },
+        "LocalToWorld": {},
+        "RenderBounds": {}
+      }
+    },
+    {
       "id": 11,
       "name": "railFar",
       "enabled": true,
-      "siblingIndex": 9,
+      "siblingIndex": 14,
       "components": {
         "LocalPosition": {
           "xyz": [
@@ -370,20 +550,20 @@
       "id": 12,
       "name": "wallBackA",
       "enabled": true,
-      "siblingIndex": 10,
+      "siblingIndex": 15,
       "components": {
         "LocalPosition": {
           "xyz": [
-            -1.5,
+            -1.1,
             0.4,
-            3.6
+            3.7
           ]
         },
         "LocalScale": {
           "xyz": [
-            4.5,
+            4.9,
             0.4,
-            0.2
+            0.19999999999999996
           ]
         },
         "RenderMesh": {
@@ -406,7 +586,7 @@
       "id": 13,
       "name": "platform",
       "enabled": true,
-      "siblingIndex": 11,
+      "siblingIndex": 16,
       "components": {
         "LocalPosition": {
           "xyz": [
@@ -447,14 +627,14 @@
           "canSleep": false
         },
         "Velocity": {
-          "xUnitsPerSecond": 1,
+          "xUnitsPerSecond": 1.2,
           "yUnitsPerSecond": 0,
           "zUnitsPerSecond": 0
         },
         "MovingPlatform": {
           "minXUnits": -4,
           "maxXUnits": 4,
-          "speedUnitsPerSecond": 1
+          "speedUnitsPerSecond": 1.2
         }
       }
     },
@@ -462,11 +642,11 @@
       "id": 14,
       "name": "checkpoint",
       "enabled": true,
-      "siblingIndex": 12,
+      "siblingIndex": 17,
       "components": {
         "LocalPosition": {
           "xyz": [
-            -3.5,
+            4.6,
             0.6,
             2.5
           ]
@@ -511,6 +691,39 @@
           "faceCulling": "BackFaces"
         },
         "LocalToWorld": {},
+        "RenderBounds": {},
+        "CheckpointMarker": {}
+      }
+    },
+    {
+      "id": 27,
+      "name": "startMarker",
+      "enabled": true,
+      "siblingIndex": 18,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            -4.5,
+            0.01,
+            -4.5
+          ]
+        },
+        "LocalScale": {
+          "xyz": [
+            0.8,
+            0.01,
+            0.8
+          ]
+        },
+        "RenderMesh": {
+          "mesh": {
+            "path": "models/cube.obj"
+          },
+          "color": "#3aa0d9",
+          "faceCulling": "BackFaces"
+        },
+        "CheckpointMarker": {},
+        "LocalToWorld": {},
         "RenderBounds": {}
       }
     },
@@ -518,13 +731,13 @@
       "id": 16,
       "name": "goal",
       "enabled": true,
-      "siblingIndex": 13,
+      "siblingIndex": 19,
       "components": {
         "LocalPosition": {
           "xyz": [
-            4.6,
+            -4.4,
             0.6,
-            4.6
+            4.7
           ]
         },
         "BoxCollider": {
@@ -574,7 +787,7 @@
       "id": 18,
       "name": "marble",
       "enabled": true,
-      "siblingIndex": 14,
+      "siblingIndex": 20,
       "components": {
         "LocalPosition": {
           "xyz": [
@@ -637,7 +850,7 @@
       "id": 19,
       "name": "hud",
       "enabled": true,
-      "siblingIndex": 15,
+      "siblingIndex": 21,
       "components": {}
     },
     {
