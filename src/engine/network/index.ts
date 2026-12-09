@@ -146,6 +146,7 @@ export {
     GHOST_SCHEMA_ENTRY,
     GHOST_TELEPORT_SCHEMA_ENTRY,
     INTERPOLATED_GHOST_SCHEMA_ENTRY,
+    LAG_COMPENSATED_SCHEMA_ENTRY,
     NETWORK_CONNECTION_SCHEMA_ENTRY,
     NETWORK_ID_SCHEMA_ENTRY,
     NETWORK_SETTINGS_SCHEMA_ENTRY,
@@ -209,3 +210,8 @@ export {PredictedMotionSystem} from "./predictedMotionSystem";
 export {spawnGhost} from "./spawnGhost";
 export {ClientPrediction, MAX_PREDICTED_STEPS_PER_UPDATE, MAX_RESIMULATED_TICKS} from "./clientPrediction";
 export {PredictionCorrectionDrawSystem, PredictionCorrectionRestoreSystem} from "./predictionCorrectionSystems";
+export {LagCompensated} from "./lagCompensated";
+export {LagCompensatedPosition} from "./lagCompensatedPosition";
+export {LagCompensationHistory} from "./lagCompensationHistory";
+export {LAG_COMPENSATION_SYSTEMS, LagCompensationHistorySystem} from "./lagCompensationHistorySystem";
+export {extrapolatedViewTick, isUnsentPredictedTick, lagCompensatedPositionOf} from "./lagCompensation";
