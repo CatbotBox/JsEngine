@@ -7,6 +7,10 @@
       "path": "assets/input.asset.json"
     },
     {
+      "type": "TouchControls",
+      "path": "assets/touchControls.asset.json"
+    },
+    {
       "type": "TanksConfig",
       "path": "assets/config.asset.json"
     },

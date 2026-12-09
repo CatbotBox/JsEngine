@@ -1,0 +1,22 @@
+{
+  "format": "jsengine-asset",
+  "version": 1,
+  "type": "TouchControls",
+  "fields": {
+    "visibility": "Auto",
+    "leftStick": true,
+    "rightStick": false,
+    "buttons": [
+      {
+        "button": "South",
+        "label": "FIRE"
+      }
+    ],
+    "opacity": 0.5,
+    "gyroStick": "None",
+    "gyroFullTiltDegrees": 25,
+    "gyroDeadzoneDegrees": 3,
+    "gyroXDirection": "Normal",
+    "gyroYDirection": "Normal"
+  }
+}
