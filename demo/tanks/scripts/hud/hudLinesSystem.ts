@@ -9,7 +9,8 @@ import {TanksConfig} from "../../generated/config";
 import type {TanksHudConfig} from "../../generated/config";
 import {ALIVE, NO_PLAYER, Tank} from "../components";
 import {playerTintOf} from "../look/playerTints";
-import {isConnectedClient, isConnectingClient} from "../session";
+import {isConnectedClient, isConnectingClient, isCoop, isVersus} from "../session";
+import {hostedJoinAddressOf} from "../ui/coop/hostAddresses";
 import {currentArenaOf, currentStageOf} from "../campaign";
 import {ControlHintValues} from "./controlHints";
 import {TanksHud} from "./hudComponents";
@@ -22,6 +23,16 @@ const NO_COUNTDOWN = 0;
 const OFFLINE_KEY = -1;
 const CONNECTING_KEY = -2;
 const NO_ARENA = -1;
+const STATUS_KIND_STRIDE = 100;
+
+const OnlineStatus = {
+    Joining: 1,
+    Versus: 2,
+    Coop: 3,
+    Hosting: 4,
+} as const;
+
+type OnlineStatus = typeof OnlineStatus[keyof typeof OnlineStatus];
 const OWN_ROWS = {read: {tank: Tank, owner: GhostOwner}};
 
 export class HudLinesSystem extends System {
@@ -33,6 +44,7 @@ export class HudLinesSystem extends System {
     private _controlsHints: HudValues | undefined;
     private _controlsText = NO_TEXT;
     private _ownPlayer = NO_PLAYER;
+    private _knownPlayer = NO_PLAYER;
     private _ownRespawnTick = ALIVE;
 
     override networkRoles(): NetworkRoles {
@@ -63,9 +75,11 @@ export class HudLinesSystem extends System {
             this._ownPlayer = tank.playerNumber;
             this._ownRespawnTick = tank.respawnTick;
         });
+        if (this._ownPlayer !== NO_PLAYER) this._knownPlayer = this._ownPlayer;
+        else if (!isConnectedClient(this.world)) this._knownPlayer = NO_PLAYER;
         const ownTint = playerTintOf(config, this._ownPlayer);
         showUiText(this.world, hud.controls, this.controlsText(look), look.dimTextRgb);
-        showUiText(this.world, hud.status, this.statusText(look), this._ownPlayer === NO_PLAYER ? look.dimTextRgb : ownTint);
+        showUiText(this.world, hud.status, this.statusText(look), this._knownPlayer === NO_PLAYER ? look.dimTextRgb : playerTintOf(config, this._knownPlayer));
         const respawn = this.respawnText(look);
         showUiText(this.world, hud.respawn, respawn, ownTint);
         styleUiBox(this.world, hud.respawn, respawn === NO_TEXT ? TextColor.DEFAULT : TextColor.packedRgb(look.panelRgb), NO_BORDER, TextColor.DEFAULT);
@@ -80,13 +94,33 @@ export class HudLinesSystem extends System {
     }
 
     private statusText(look: TanksHudConfig): string {
-        const connecting = isConnectingClient(this.world), online = isConnectedClient(this.world);
-        const key = connecting ? CONNECTING_KEY : online ? this._ownPlayer : OFFLINE_KEY, memo = this._status;
+        const connecting = isConnectingClient(this.world), online = isConnectedClient(this.world), status = this.onlineStatus();
+        const key = connecting ? CONNECTING_KEY : online ? status * STATUS_KIND_STRIDE + this._knownPlayer : OFFLINE_KEY, memo = this._status;
         const arena = connecting || online ? NO_ARENA : currentStageOf(this.world).arena;
         if (!memo.isStale(key, arena)) return memo.text;
         if (connecting) return memo.remember(key, look.connectingStatus, arena);
         if (!online) return memo.remember(key, formatHudText(look.soloStatusFormat, {arena: currentArenaOf(this.world).name}), arena);
-        return memo.remember(key, this._ownPlayer === NO_PLAYER ? look.spectatorStatus : formatHudText(look.playerStatus, {player: this._ownPlayer}));
+        return memo.remember(key, this.onlineStatusText(look, status));
+    }
+
+    private onlineStatus(): OnlineStatus {
+        if (hostedJoinAddressOf(this.world, this.world.resources.get(TanksConfig).coop.menu) !== undefined) return OnlineStatus.Hosting;
+        if (isCoop(this.world)) return OnlineStatus.Coop;
+        return isVersus(this.world) ? OnlineStatus.Versus : OnlineStatus.Joining;
+    }
+
+    private onlineStatusText(look: TanksHudConfig, status: OnlineStatus): string {
+        const coop = this.world.resources.get(TanksConfig).coop;
+        if (this._knownPlayer === NO_PLAYER) return status === OnlineStatus.Versus ? look.spectatorStatus : coop.hud.joiningStatus;
+        const player = this._knownPlayer;
+        switch (status) {
+            case OnlineStatus.Hosting:
+                return formatHudText(coop.hud.hostStatusFormat, {player, address: hostedJoinAddressOf(this.world, coop.menu) ?? NO_TEXT});
+            case OnlineStatus.Coop:
+                return formatHudText(coop.hud.statusFormat, {player});
+            default:
+                return formatHudText(look.playerStatus, {player});
+        }
     }
 
     private respawnText(look: TanksHudConfig): string {

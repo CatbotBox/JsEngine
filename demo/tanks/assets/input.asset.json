@@ -218,6 +218,86 @@
           "East"
         ],
         "gamepadAxes": []
+      },
+      {
+        "name": "hostCoop",
+        "keys": [],
+        "chords": [],
+        "buttons": [],
+        "gamepadButtons": [
+          "North"
+        ],
+        "gamepadAxes": []
+      },
+      {
+        "name": "hostVersus",
+        "keys": [],
+        "chords": [],
+        "buttons": [],
+        "gamepadButtons": [
+          "West"
+        ],
+        "gamepadAxes": []
+      },
+      {
+        "name": "addressCharacterNext",
+        "keys": [],
+        "chords": [],
+        "buttons": [],
+        "gamepadButtons": [
+          "DPadUp"
+        ],
+        "gamepadAxes": []
+      },
+      {
+        "name": "addressCharacterPrevious",
+        "keys": [],
+        "chords": [],
+        "buttons": [],
+        "gamepadButtons": [
+          "DPadDown"
+        ],
+        "gamepadAxes": []
+      },
+      {
+        "name": "addressCharacterAdd",
+        "keys": [],
+        "chords": [],
+        "buttons": [],
+        "gamepadButtons": [
+          "DPadRight"
+        ],
+        "gamepadAxes": []
+      },
+      {
+        "name": "addressCharacterRemove",
+        "keys": [],
+        "chords": [],
+        "buttons": [],
+        "gamepadButtons": [
+          "DPadLeft"
+        ],
+        "gamepadAxes": []
+      },
+      {
+        "name": "recentAddressPrevious",
+        "keys": [],
+        "chords": [],
+        "buttons": [],
+        "gamepadButtons": [
+          "LeftBumper"
+        ],
+        "gamepadAxes": []
+      },
+      {
+        "name": "recentAddressNext",
+        "keys": [],
+        "chords": [],
+        "buttons": [],
+        "gamepadButtons": [
+          "RightBumper"
+        ],
+        "gamepadAxes": []
       }
     ]
   }

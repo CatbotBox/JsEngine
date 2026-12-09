@@ -4,12 +4,12 @@ import {ActionInput, PredictedSimulationGroup, writeActionInputValue} from "@jse
 import {LocalPosition} from "@jsengine/engine/translation";
 import {projectInputActionsOf} from "../../generated/inputActions";
 import type {ProjectInputActions} from "../../generated/inputActions";
-import {BotScaling, TanksConfig} from "../../generated/config";
+import {BotScaling, TanksConfig, TanksPhase, TanksState} from "../../generated/config";
 import type {BotConfig, BotStyle} from "../../generated/config";
 import {ArenaBlocks, ArenaBlocksSystem} from "../arenaBlocks";
 import {isAlive, isProtectedAt, Tank} from "../components";
 import {directionIndexOf, headingToward, signedHeadingOffset, wrappedHeading} from "../directions";
-import {tickSecondsOf, ticksOf} from "../session";
+import {isCoop, tickSecondsOf, ticksOf} from "../session";
 import {botScalingOf} from "../campaign";
 import {botNoiseOf} from "./botNoise";
 import {BotSight, LEFT_SIDE, NOT_ALIGNED, RIGHT_SIDE, TankBot} from "./tankBot";
@@ -48,6 +48,7 @@ export class TankBotSystem extends System {
     private _turnDeadZoneDirections = 0;
     private _reactionTicks = 0;
     private _wanderTicks = 0;
+    private _fighting = false;
 
     override networkRoles(): NetworkRoles {
         return NetworkRoles.Server;
@@ -79,6 +80,7 @@ export class TankBotSystem extends System {
         this._turnDeadZoneDirections = config.tank.turnDirectionsPerSecond * tuning.turnValue * tickSecondsOf(this.world) * HALF;
         this._reactionTicks = ticksOf(this.world, tuning.reactionMs * scaling.reactionMultiplier);
         this._wanderTicks = ticksOf(this.world, tuning.wanderMs);
+        this._fighting = !isCoop(this.world) || this.world.resources.get(TanksState).phase === TanksPhase.Playing;
         this.gatherVulnerableTargets();
         this._bots.stream(BOT_ROWS, WITH_ENTITIES).consume(({entity, tank, position, bot, input}) => {
             this.decide(entity, tank, position.x, position.y, bot);
@@ -100,7 +102,7 @@ export class TankBotSystem extends System {
     private decide(entity: Entity, tank: Readonly<Tank>, x: number, y: number, bot: TankBot): void {
         const intent = this._intent;
         intent.drive = intent.turn = intent.fire = RELEASED;
-        if (!isAlive(tank)) {
+        if (!isAlive(tank) || !this._fighting) {
             bot.sight = BotSight.NoTarget;
             bot.nextLookTick = this._tick;
             bot.alignedSinceTick = NOT_ALIGNED;

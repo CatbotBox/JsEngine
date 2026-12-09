@@ -1,9 +1,9 @@
 import {commandBufferOf, NetworkRoles, System, Unchanged} from "@jsengine/engine/core";
 import type {EntityCommandBuffer, SystemCtor} from "@jsengine/engine/core";
 import {AfterPhysicsSystemGroup} from "@jsengine/engine/physics";
-import {TanksConfig} from "../generated/config";
+import {TanksConfig, TanksState} from "../generated/config";
 import {BOT_TEAM, Crate, NO_PLAYER, NO_RESET, Shell, Tank, TankRound} from "./components";
-import {isServerHost, ticksOf} from "./session";
+import {isVersus, ticksOf} from "./session";
 import {runsArena} from "./flow/runPhases";
 import {spawnCrates, spawnRound} from "./arenaSpawns";
 import {botTeamKillsToWinOf, currentArenaOf, playerKillsToWinOf} from "./campaign";
@@ -11,6 +11,7 @@ import {ShellHitSystem} from "./shellHitSystem";
 
 const NO_ROUNDS = 0;
 const NO_KILLS = 0;
+const TEAM_WINNER = 1;
 const ROUND_ROWS = {write: {round: TankRound}};
 const SCORE_ROWS = {read: {tank: Tank}};
 const RESET_ROWS = {write: {tank: Tank}};
@@ -29,6 +30,7 @@ export class RoundSystem extends System {
     private _playerKillsToWin = 0;
     private _botTeamKillsToWin = 0;
     private _respawnTick = 0;
+    private _versus = false;
 
     override networkRoles(): NetworkRoles {
         return NetworkRoles.Server;
@@ -56,6 +58,7 @@ export class RoundSystem extends System {
             spawnCrates(this.world, this._buffer, currentArenaOf(this.world).cratePoints);
             return;
         }
+        this._versus = isVersus(this.world);
         this._playerKillsToWin = playerKillsToWinOf(this.world);
         this._botTeamKillsToWin = botTeamKillsToWinOf(this.world);
         this._rounds.stream(ROUND_ROWS).consume(({round}) => this.updateRound(round));
@@ -66,7 +69,7 @@ export class RoundSystem extends System {
             const winner = this.winnerOf();
             if (winner === NO_PLAYER) return Unchanged;
             round.winnerPlayer = winner;
-            if (isServerHost(this.world)) round.resetTick = this._tick + ticksOf(this.world, this._config.freeForAll.winBannerMs);
+            if (this._versus) round.resetTick = this._tick + ticksOf(this.world, this._config.freeForAll.winBannerMs);
             return undefined;
         }
         if (round.resetTick === NO_RESET || this._tick < round.resetTick) return Unchanged;
@@ -81,8 +84,9 @@ export class RoundSystem extends System {
         this._botTeamKills = NO_KILLS;
         this._tanks.stream(SCORE_ROWS).consume(({tank}) => {
             if (tank.playerNumber === NO_PLAYER) this._botTeamKills = Math.max(this._botTeamKills, tank.kills);
-            else if (this._winner === NO_PLAYER && tank.kills >= this._playerKillsToWin) this._winner = tank.playerNumber;
+            else if (this._versus && this._winner === NO_PLAYER && tank.kills >= this._playerKillsToWin) this._winner = tank.playerNumber;
         });
+        if (!this._versus && this.world.resources.get(TanksState).stageKills >= this._playerKillsToWin) this._winner = TEAM_WINNER;
         return this._winner === NO_PLAYER && this._botTeamKills >= this._botTeamKillsToWin ? BOT_TEAM : this._winner;
     }
 

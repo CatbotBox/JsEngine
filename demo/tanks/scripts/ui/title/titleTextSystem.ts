@@ -1,4 +1,4 @@
-import {BeforeTranslationSystemGroup, INCLUDING_DISABLED, NetworkRoles, NULL_ENTITY, System} from "@jsengine/engine/core";
+import {BeforeTranslationSystemGroup, commandBufferOf, INCLUDING_DISABLED, NetworkRoles, NULL_ENTITY, System} from "@jsengine/engine/core";
 import type {Entity, SystemCtor, World} from "@jsengine/engine/core";
 import {TextColor} from "@jsengine/engine/rendering";
 import {formatHudLines, formatHudText, UiButton} from "@jsengine/engine/ui";
@@ -21,6 +21,7 @@ const LINE_SEPARATOR = "\n";
 const NO_REVISION = -1;
 const NO_CHOICE = -1;
 const BEST_RUN = 0;
+const NO_STATUS = "";
 
 function bestRunTextOf(config: TanksConfig, progress: TanksProgress, difficulty: DifficultyConfig): string {
     const text = config.hud.title, best = highScoreTableOf(progress.highScores, difficulty.name)[BEST_RUN];
@@ -75,12 +76,18 @@ export class TanksTitleTextSystem extends System {
         const config = this.world.resources.get(TanksConfig), hud = config.hud, text = hud.title;
         showUiText(this.world, title.logo, text.logoLines.join(LINE_SEPARATOR), text.logoRgb);
         showUiText(this.world, title.hints, formatHudLines(text.hintLines, hints).join(LINE_SEPARATOR), hud.dimTextRgb);
-        showUiText(this.world, title.status, connecting ? hud.connectingStatus : text.joinHint, hud.dimTextRgb);
+        this.showStatus(title.status, connecting ? hud.connectingStatus : NO_STATUS, hud.dimTextRgb);
         const difficulty = difficultyAt(config, choice), unlocked = isDifficultyUnlocked(config, progress.unlocks, choice);
         showUiText(this.world, title.difficulty, formatHudText(text.difficultyFormat, {difficulty: difficulty.name}), hud.textRgb);
         paintButton(this.world, title.difficulty, unlocked ? TextColor.DEFAULT : TextColor.packedRgb(text.lockedRgb));
         const note = unlocked ? difficulty.description : formatHudText(text.lockedFormat, {hint: difficulty.unlock.hint});
         showUiText(this.world, title.note, note, unlocked ? hud.dimTextRgb : text.lockedRgb);
         showUiText(this.world, title.records, bestRunTextOf(config, progress, difficulty), hud.textRgb);
+    }
+
+    private showStatus(entity: Entity, text: string, rgb: number): void {
+        showUiText(this.world, entity, text, rgb);
+        const shown = text !== NO_STATUS, entityManager = this.world.entityManager;
+        if (entity !== NULL_ENTITY && entityManager.exists(entity) && entityManager.isEnabled(entity) !== shown) commandBufferOf(this.world).setEnabledState(entity, shown);
     }
 }

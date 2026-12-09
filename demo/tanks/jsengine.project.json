@@ -51,7 +51,8 @@
       "TanksProgress",
       "TanksRunRequests",
       "TanksSettingsMenuState",
-      "TanksTitleMenu"
+      "TanksTitleMenu",
+      "TanksCoopSession"
     ]
   },
   "systems": {

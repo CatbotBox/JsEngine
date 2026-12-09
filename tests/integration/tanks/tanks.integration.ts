@@ -1,21 +1,21 @@
-import {App, createSystems, EntityQuery, NetworkRoles} from "../../../src/engine/core";
+import {App, EntityQuery} from "../../../src/engine/core";
 import type {DebugWorld, Entity, World} from "../../../src/engine/core";
 import {Input, Key, NO_MODIFIERS} from "../../../src/engine/input";
-import {ACTION_NOT_HELD, ActionInput, actionInputValue, GhostOwner, InterpolatedGhost, NETWORK_SYSTEMS, NetworkClient, NetworkClientState, networkLinkSettingsOf, NetworkServer, NetworkStats, NO_GHOST_OWNER, PredictedGhost, PredictionTick, writeActionInputValue} from "../../../src/engine/network";
+import {ACTION_NOT_HELD, ActionInput, actionInputValue, GhostOwner, InterpolatedGhost, NetworkClient, NetworkClientState, NetworkStats, NO_GHOST_OWNER, PredictedGhost, PredictionTick, writeActionInputValue} from "../../../src/engine/network";
 import {SceneLoader} from "../../../src/engine/scene";
-import type {SchemaEntry} from "../../../src/engine/scene";
 import {UiInteractable} from "../../../src/engine/ui";
 import {LocalPosition} from "../../../src/engine/translation";
 import {consoleOverride} from "../../../src/engine/debugging";
 import {originalConsole} from "../../../src/engine/debugging/originalConsole";
-import {MemoryNetwork, memoryNetworkUrl} from "../../../src/engine/testing/memoryNetwork";
+import {MemoryNetwork} from "../../../src/engine/testing/memoryNetwork";
 import type {MemoryNetworkConditions} from "../../../src/engine/testing/memoryNetwork";
 import {MemoryPlatform, MemoryTerminal} from "../../../src/engine/testing/memoryPlatform";
 import {AnsiCellPresenter, nodePlatform} from "../../../src/hosts/terminal";
-import {backendTypeNames} from "../../../src/toolchain/generate/reachability";
 import {startCellsDemo, TANKS_PROJECT} from "../../support/demoProjects";
 import {pendingWorkSettled} from "../../support/demoFrameHashScripts";
-import {TanksConfig, TanksPhase, TanksState} from "../../../demo/tanks/generated/config";
+import {ServerMode, TanksConfig, TanksPhase, TanksState} from "../../../demo/tanks/generated/config";
+import {startTanksServer} from "../../support/tanks/tanksServer";
+import type {TanksServer} from "../../support/tanks/tanksServer";
 import {projectInputActionsOf} from "../../../demo/tanks/generated/inputActions";
 import type {StageConfig, TankSpawnPoint} from "../../../demo/tanks/generated/config";
 import {BOT_OWNER, BOT_TEAM, Crate, isAlive, isExpired, NO_PLAYER, Shell, StaticBlock, Tank, TankRound} from "../../../demo/tanks/scripts/components";
@@ -31,10 +31,8 @@ import {TITLE_SCENE_FILE} from "../../../demo/tanks/scripts/flow/runPhases";
 const NETWORK_SEED = 20261208;
 const TICKS_PER_SECOND = 60;
 const TICK_MS = 1000 / TICKS_PER_SECOND;
-const ANY_FREE_PORT = 0;
 const TERMINAL_SIZE = {columns: 100, rows: 30};
 const CONDITIONS: MemoryNetworkConditions = {oneWayLatencyMs: 40, jitterMs: 8, lossFraction: 0, retransmitDelayMs: 0};
-const SERVER_HOST_SCHEMAS: readonly SchemaEntry[] = [{kind: "otherBackendTypes", names: backendTypeNames()}];
 const SETTLE_TICKS = TICKS_PER_SECOND;
 const MAX_WAIT_TICKS = 10 * TICKS_PER_SECOND;
 const FIRST_PLAYER = 1;
@@ -531,12 +529,8 @@ function projectPlatform(): MemoryPlatform {
     return new MemoryPlatform({fileSource: nodePlatform().files});
 }
 
-async function startServer(network: MemoryNetwork): Promise<{world: World, url: string}> {
-    const world = new App({platform: projectPlatform()}).createWorld();
-    createSystems(world, NETWORK_SYSTEMS, NetworkRoles.Server);
-    await TANKS_PROJECT.startProject(world, {directory: TANKS_PROJECT.directory, networkRoles: NetworkRoles.Server, hostSchemas: SERVER_HOST_SCHEMAS});
-    const listener = world.resources.getOrCreate(NetworkServer).listen(network.serverTransport, ANY_FREE_PORT, networkLinkSettingsOf(world), network.now);
-    return {world, url: memoryNetworkUrl(listener.port)};
+function startServer(network: MemoryNetwork): Promise<TanksServer> {
+    return startTanksServer(network, ServerMode.Versus);
 }
 
 async function startPlayer(label: string, network: MemoryNetwork | undefined): Promise<Player> {

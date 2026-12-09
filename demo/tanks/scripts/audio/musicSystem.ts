@@ -8,7 +8,7 @@ import {TanksConfig, TanksPhase, TanksState} from "../../generated/config";
 import type {TanksMusicConfig} from "../../generated/config";
 import {NO_PLAYER, Tank, TankRound} from "../components";
 import {botTeamKillsToWinOf, playerKillsToWinOf} from "../campaign";
-import {isSolo} from "../session";
+import {isVersus, playsCampaign} from "../session";
 import {activeScenePathOf, TITLE_SCENE_FILE} from "../flow/runPhases";
 
 export const MUSIC_BUS = "music";
@@ -86,7 +86,7 @@ export class TanksMusicSystem extends System {
     onUpdate(): void {
         const state = this.world.resources.get(TanksState), music = this.world.resources.get(TanksConfig).music;
         if (this.forgetVoicesAfterPlayStop() || this.world.resources.tryGet(HostCommands)?.player === undefined) return;
-        if (isSolo(this.world)) this.followRun(state, music);
+        if (playsCampaign(this.world)) this.followRun(state, music);
         else this.followOnlineMatch(music);
         this.follow(this._wantedLoop, this._fadeOutMs, music.crossfadeMs);
         this.playStingOnChange(music);
@@ -170,6 +170,7 @@ export class TanksMusicSystem extends System {
             if (tank.playerNumber === NO_PLAYER) this._botKills = Math.max(this._botKills, tank.kills);
             else this._playerKills = Math.max(this._playerKills, tank.kills);
         });
+        if (!isVersus(this.world)) this._playerKills = this.world.resources.get(TanksState).stageKills;
         return this._playerKills >= playerKillsToWinOf(this.world) - killsFromWin || this._botKills >= botTeamKillsToWinOf(this.world) - killsFromWin;
     }
 

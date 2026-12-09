@@ -2,7 +2,7 @@ import type {World} from "@jsengine/engine/core";
 import {SceneLoader} from "@jsengine/engine/scene";
 import {TanksConfig, TanksPhase, TanksState} from "../../generated/config";
 import {freeForAllArenaOf} from "../campaign";
-import {isConnectedClient, isServerHost, isSolo} from "../session";
+import {isConnectedClient, isServerHost, isSolo, isVersus, playsCampaign} from "../session";
 
 export const TITLE_SCENE_FILE = "scenes/title.scene.json";
 
@@ -22,9 +22,13 @@ export function soloPhaseOf(world: World): TanksPhase | undefined {
     return isSolo(world) ? world.resources.tryGet(TanksState)?.phase : undefined;
 }
 
+export function campaignPhaseOf(world: World): TanksPhase | undefined {
+    return playsCampaign(world) ? world.resources.tryGet(TanksState)?.phase : undefined;
+}
+
 export function runsArena(world: World): boolean {
-    if (isServerHost(world)) return activeScenePathOf(world) === freeForAllArenaOf(world.resources.get(TanksConfig)).scene;
-    return soloPhaseOf(world) === TanksPhase.Playing;
+    if (isServerHost(world) && isVersus(world)) return activeScenePathOf(world) === freeForAllArenaOf(world.resources.get(TanksConfig)).scene;
+    return campaignPhaseOf(world) === TanksPhase.Playing;
 }
 
 export function isInPlay(world: World): boolean {

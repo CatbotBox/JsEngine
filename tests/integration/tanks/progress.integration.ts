@@ -18,7 +18,7 @@ import {TerminalScreen} from "../../support/terminalScreen";
 import {projectPlatform, TanksDriver} from "../../support/tanks/tanksDriver";
 import {TankSoundLog} from "../../support/tanks/tankSoundLog";
 import {insertSaveData} from "../../support/tanks/tanksSaves";
-import {TanksConfig, TanksPhase, TanksRunOptions} from "../../../demo/tanks/generated/config";
+import {ServerMode, TanksConfig, TanksPhase, TanksRunOptions} from "../../../demo/tanks/generated/config";
 import type {DifficultyConfig} from "../../../demo/tanks/generated/config";
 import {NO_PLAYER, Tank, TankRound} from "../../../demo/tanks/scripts/components";
 import {TanksMenuAction} from "../../../demo/tanks/scripts/ui/menu/menuComponents";
@@ -483,11 +483,11 @@ async function checkFitsSmallTerminal(): Promise<void> {
     const widest = fullTable().map((entry, index) => ({...entry, score: WIDEST_SCORE - index, kills: WIDEST_KILLS, stage: LAST_STAGE_NUMBER}));
     const store = storeWith([TIPS_SEEN, [UNLOCKS_DOCUMENT, {difficulties: ["HARD", "VETERAN"]}], [HIGH_SCORES_DOCUMENT, {VETERAN: widest}], [RUN_OPTIONS_DOCUMENT, {difficulty: "VETERAN"}]]);
     const game = await startGame(store), title = game.config.hud.title, rows = game.rows(), panel = panelRows(rows);
-    const titleTexts = [title.logoLines[FIRST_ENTRY].trim(), "PLAY", game.difficultyRowText(VETERAN), "RECORDS", "QUIT", game.difficulty(VETERAN).description,
-        game.bestRunText(widest[FIRST_ENTRY]), title.joinHint];
+    const titleTexts = [title.logoLines[FIRST_ENTRY].trim(), "PLAY", game.difficultyRowText(VETERAN), "RECORDS", "CO-OP", "SETTINGS", "QUIT", game.difficulty(VETERAN).description,
+        game.bestRunText(widest[FIRST_ENTRY])];
     const missing = titleTexts.filter(text => !game.text().includes(text));
     expect(panel.top >= 0 && panel.bottom > panel.top && panel.bottom < TERMINAL_SIZE.rows && missing.length === NO_ENTRIES,
-        `the 80x24 title shows its whole panel: logo, the four buttons, the note, hints, best run and join hint (missing: ${missing.join(" | ") || "none"})`);
+        `the 80x24 title shows its whole panel: logo, the six buttons, the note, hints and best run (missing: ${missing.join(" | ") || "none"})`);
     expect(await game.openRecords(() => game.tap(Key.Down), () => game.tap(Key.Enter)), "RECORDS opens");
     const recordRows = game.rows(), recordsPanel = panelRows(recordRows);
     const listed = widest.every((entry, index) => game.rowWith(`${index + FIRST_RANK}.`).includes(String(entry.score)));
@@ -531,6 +531,7 @@ async function checkOnlineWritesNoRecords(): Promise<void> {
     const server = new App({platform: projectPlatform()}).createWorld();
     createSystems(server, NETWORK_SYSTEMS, NetworkRoles.Server);
     await TANKS_PROJECT.startProject(server, {directory: TANKS_PROJECT.directory, networkRoles: NetworkRoles.Server, hostSchemas: SERVER_HOST_SCHEMAS});
+    server.resources.get(TanksConfig).online.serverMode = ServerMode.Versus;
     const listener = server.resources.getOrCreate(NetworkServer).listen(network.serverTransport, ANY_FREE_PORT, networkLinkSettingsOf(server), network.now);
     const store = storeWith([TIPS_SEEN]), client = new App({platform: projectPlatform()}).createDebugWorld();
     const networkClient = client.resources.insert(new NetworkClient(network.clientTransport, network.now));

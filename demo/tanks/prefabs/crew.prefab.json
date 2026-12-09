@@ -1,0 +1,22 @@
+{
+  "format": "jsengine-scene",
+  "version": 3,
+  "entities": [
+    {
+      "id": 1,
+      "name": "crew",
+      "enabled": true,
+      "components": {
+        "Ghost": {
+          "mode": "Interpolated",
+          "importance": 1,
+          "alwaysRelevant": true
+        },
+        "GhostOwner": {
+          "connectionId": 0
+        },
+        "TanksCrew": {}
+      }
+    }
+  ]
+}

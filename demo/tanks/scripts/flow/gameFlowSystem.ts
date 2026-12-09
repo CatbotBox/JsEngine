@@ -1,7 +1,7 @@
 import {BeforeTranslationSystemGroup, commandBufferOf, NetworkRoles, System} from "@jsengine/engine/core";
 import type {SystemCtor} from "@jsengine/engine/core";
-import {GhostOwner, NO_GHOST_OWNER, PredictedSimulationGroup} from "@jsengine/engine/network";
-import {TanksConfig, TanksPhase, TanksRunOptions, TanksState} from "../../generated/config";
+import {GhostOwner, NetworkServer, PredictedSimulationGroup} from "@jsengine/engine/network";
+import {ServerMode, TanksConfig, TanksMode, TanksPhase, TanksRunOptions, TanksState} from "../../generated/config";
 import {BOT_TEAM, Crate, NO_PLAYER, Shell, Tank, TankRound} from "../components";
 import {TanksEffect} from "../look/lookComponents";
 import {ShellContacts} from "../shellContacts";
@@ -9,6 +9,8 @@ import {currentDifficultyOf, currentStageOf, freeForAllArenaOf, stageArenaOf} fr
 import {isServerHost, isSolo} from "../session";
 import {PlayerTankSystem} from "../playerTankSystem";
 import {TankBotSystem} from "../bots/tankBotSystem";
+import {CrewChoices} from "../online/crewChoices";
+import {ModeChoice, TanksCrew} from "../online/onlineComponents";
 import {activeScenePathOf, isPlayPhase, isRunOver, TITLE_SCENE_FILE} from "./runPhases";
 import {loadSceneLoggingFailures, reloadTanksState, runRequestsOf} from "./runTransitions";
 import type {TanksRunRequests} from "./runTransitions";
@@ -17,20 +19,29 @@ import {killPointsOf, quickClearPointsOf, scaledPointsOf} from "./runScoring";
 const NO_KILLS = 0;
 const NO_TIME = 0;
 const NO_POINTS = 0;
+const NO_PLAYERS = 0;
+const ONE_PLAYER = 1;
 const NEXT_STAGE = 1;
-const OWN_ROWS = {read: {tank: Tank, owner: GhostOwner}};
+const FIRST_STAGE = 0;
+const PLAYER_ROWS = {read: {tank: Tank, owner: GhostOwner}};
 const ROUND_ROWS = {read: {round: TankRound}};
 
 export class TanksGameFlowSystem extends System {
     private _tanks = this.createEntityQuery([Tank]);
-    private _ownedTanks = this.createEntityQuery([Tank, GhostOwner]);
+    private _playerTanks = this.createEntityQuery([Tank, GhostOwner]);
     private _shells = this.createEntityQuery([Shell]);
     private _crates = this.createEntityQuery([Crate]);
     private _rounds = this.createEntityQuery([TankRound]);
     private _effects = this.createEntityQuery([TanksEffect]);
+    private readonly _crews = new CrewChoices(this.createEntityQuery([TanksCrew, GhostOwner]));
+    private readonly _countedKills = new Map<number, number>();
     private _sceneLoading = false;
-    private _ownKills = NO_KILLS;
+    private _sceneLoads = 0;
+    private _newKills = NO_KILLS;
     private _winner = NO_PLAYER;
+    private _idle = false;
+    private _modeDecided = false;
+    private _modeWaitMs = NO_TIME;
 
     override networkRoles(): NetworkRoles {
         return NetworkRoles.Server;
@@ -50,16 +61,20 @@ export class TanksGameFlowSystem extends System {
     }
 
     onUpdate(): void {
+        const state = this.world.resources.get(TanksState);
         if (isServerHost(this.world)) {
-            this.hostFreeForAll();
+            this.hostGame(state);
             return;
         }
         if (!isSolo(this.world)) return;
-        const state = this.world.resources.get(TanksState);
         this.followRequests(state, runRequestsOf(this.world));
+        this.runCampaign(state);
+    }
+
+    private runCampaign(state: TanksState): void {
         switch (state.phase) {
             case TanksPhase.Starting:
-                if (this.sceneReady(stageArenaOf(this.world.resources.get(TanksConfig), state.stage).scene)) this.beginStage(state);
+                this.startStageWhenShown(state);
                 return;
             case TanksPhase.Playing:
                 if (!state.paused) this.play(state);
@@ -70,17 +85,25 @@ export class TanksGameFlowSystem extends System {
         }
     }
 
+    private startStageWhenShown(state: TanksState): void {
+        const scene = stageArenaOf(this.world.resources.get(TanksConfig), state.stage).scene;
+        if (this.sceneReady(scene)) this.beginStage(state);
+        else this.showScene(scene);
+    }
+
     private followRequests(state: TanksState, requests: TanksRunRequests): void {
         const start = requests.start, retry = requests.retry, restartStage = requests.restartStage, returnToTitle = requests.returnToTitle;
         requests.start = requests.retry = requests.restartStage = requests.returnToTitle = false;
         if (returnToTitle) this.returnToTitle(state);
-        else if ((start && state.phase === TanksPhase.Title && !this._sceneLoading) || (retry && isRunOver(state.phase))) this.startRun(state);
+        else if ((start && state.phase === TanksPhase.Title && !this._sceneLoading) || (retry && isRunOver(state.phase))) this.startRun(state, this.world.resources.tryGet(TanksRunOptions)?.difficulty ?? state.difficulty);
         else if (restartStage && isPlayPhase(state.phase)) this.restartStage(state);
     }
 
-    private startRun(state: TanksState): void {
+    private startRun(state: TanksState, difficulty: number): void {
+        const mode = state.mode;
         reloadTanksState(this.world, state);
-        state.difficulty = this.world.resources.tryGet(TanksRunOptions)?.difficulty ?? state.difficulty;
+        state.mode = mode;
+        state.difficulty = difficulty;
         this.loadStage(state);
     }
 
@@ -99,6 +122,7 @@ export class TanksGameFlowSystem extends System {
 
     private beginStage(state: TanksState): void {
         state.phase = TanksPhase.Playing;
+        state.teamSize = this.teamSizeNow();
         state.stageKills = NO_KILLS;
         state.stageTimeMs = state.phaseTimeMs = NO_TIME;
         state.clearPoints = state.quickPoints = NO_POINTS;
@@ -106,26 +130,35 @@ export class TanksGameFlowSystem extends System {
         state.stageStartKills = state.kills;
     }
 
+    private teamSizeNow(): number {
+        if (!isServerHost(this.world)) return ONE_PLAYER;
+        const joined = this.world.resources.get(NetworkServer).connections.length;
+        return Math.max(ONE_PLAYER, Math.min(joined, this.world.resources.get(TanksConfig).maxPlayers));
+    }
+
     private play(state: TanksState): void {
         const elapsedMs = this.world.time.deltaTimeMs;
         state.stageTimeMs += elapsedMs;
         state.phaseTimeMs += elapsedMs;
-        this.countOwnKills(state);
+        this.countTeamKills(state);
         const winner = this.roundWinner();
         if (winner === BOT_TEAM) this.endStage(state, TanksPhase.GameOver);
         else if (winner !== NO_PLAYER) this.clearStage(state);
     }
 
-    private countOwnKills(state: TanksState): void {
-        this._ownKills = NO_KILLS;
-        this._ownedTanks.stream(OWN_ROWS).consume(({tank, owner}) => {
-            if (owner.connectionId === NO_GHOST_OWNER && tank.playerNumber !== NO_PLAYER) this._ownKills = tank.kills;
+    private countTeamKills(state: TanksState): void {
+        this._newKills = NO_KILLS;
+        this._playerTanks.stream(PLAYER_ROWS).consume(({tank, owner}) => {
+            if (tank.playerNumber === NO_PLAYER) return;
+            const counted = this._countedKills.get(owner.connectionId) ?? NO_KILLS;
+            if (tank.kills === counted) return;
+            if (tank.kills > counted) this._newKills += tank.kills - counted;
+            this._countedKills.set(owner.connectionId, tank.kills);
         });
-        if (this._ownKills <= state.stageKills) return;
-        const newKills = this._ownKills - state.stageKills;
-        state.kills += newKills;
-        state.score += killPointsOf(this.world.resources.get(TanksConfig).scoring, newKills, currentDifficultyOf(this.world).scoreMultiplier);
-        state.stageKills = this._ownKills;
+        if (this._newKills === NO_KILLS) return;
+        state.kills += this._newKills;
+        state.stageKills += this._newKills;
+        state.score += killPointsOf(this.world.resources.get(TanksConfig).scoring, this._newKills, currentDifficultyOf(this.world).scoreMultiplier);
     }
 
     private roundWinner(): number {
@@ -174,9 +207,66 @@ export class TanksGameFlowSystem extends System {
         this.loadScene(TITLE_SCENE_FILE);
     }
 
-    private hostFreeForAll(): void {
-        const scene = freeForAllArenaOf(this.world.resources.get(TanksConfig)).scene;
-        if (!this.sceneReady(scene) && !this._sceneLoading) this.loadScene(scene);
+    private hostGame(state: TanksState): void {
+        if (this.world.resources.get(NetworkServer).connections.length === NO_PLAYERS) {
+            this.idle(state);
+            return;
+        }
+        this._idle = false;
+        if (!this._modeDecided && !this.decideMode(state)) return;
+        if (state.mode === TanksMode.Versus) {
+            this.showScene(freeForAllArenaOf(this.world.resources.get(TanksConfig)).scene);
+            return;
+        }
+        if (this._crews.takeRetryPress() && isRunOver(state.phase)) this.startRun(state, this.validDifficulty(this._crews.teamChoice().difficulty));
+        this.runCampaign(state);
+    }
+
+    private idle(state: TanksState): void {
+        const config = this.world.resources.get(TanksConfig), versus = config.online.serverMode === ServerMode.Versus;
+        if (!this._idle) {
+            this._idle = true;
+            this._modeDecided = false;
+            this._modeWaitMs = NO_TIME;
+            this.clearField();
+            reloadTanksState(this.world, state);
+            if (versus) this.beginVersus(state);
+        }
+        this.showScene(versus ? freeForAllArenaOf(config).scene : stageArenaOf(config, FIRST_STAGE).scene);
+    }
+
+    private decideMode(state: TanksState): boolean {
+        const config = this.world.resources.get(TanksConfig), choice = this._crews.teamChoice();
+        const stated = choice.modeChoice === ModeChoice.Coop || choice.modeChoice === ModeChoice.Versus;
+        if (!stated && choice.waitingForReports && this._modeWaitMs < config.online.modeChoiceWaitMs) {
+            this._modeWaitMs += this.world.time.deltaTimeMs;
+            return false;
+        }
+        this._modeDecided = true;
+        const versus = choice.modeChoice === ModeChoice.Versus || (choice.modeChoice !== ModeChoice.Coop && config.online.serverMode === ServerMode.Versus);
+        if (!versus) {
+            state.mode = TanksMode.Coop;
+            this.startRun(state, this.validDifficulty(choice.difficulty));
+        } else if (state.mode !== TanksMode.Versus) {
+            this.clearField();
+            reloadTanksState(this.world, state);
+            this.beginVersus(state);
+        }
+        return true;
+    }
+
+    private validDifficulty(difficulty: number): number {
+        const config = this.world.resources.get(TanksConfig);
+        return config.difficulties[difficulty] === undefined ? this.world.resources.get(TanksState).difficulty : difficulty;
+    }
+
+    private beginVersus(state: TanksState): void {
+        state.mode = TanksMode.Versus;
+        state.phase = TanksPhase.Playing;
+    }
+
+    private showScene(path: string): void {
+        if (!this.sceneReady(path) && !this._sceneLoading) this.loadScene(path);
     }
 
     private sceneReady(path: string): boolean {
@@ -184,9 +274,10 @@ export class TanksGameFlowSystem extends System {
     }
 
     private loadScene(path: string): void {
+        const load = ++this._sceneLoads;
         this._sceneLoading = true;
         void loadSceneLoggingFailures(this.world, path).finally(() => {
-            this._sceneLoading = false;
+            if (load === this._sceneLoads) this._sceneLoading = false;
         });
     }
 
@@ -197,5 +288,6 @@ export class TanksGameFlowSystem extends System {
         buffer.destroyQuery(this._crates);
         buffer.destroyQuery(this._rounds);
         buffer.destroyQuery(this._effects);
+        this._countedKills.clear();
     }
 }

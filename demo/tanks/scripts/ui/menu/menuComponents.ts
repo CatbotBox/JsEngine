@@ -5,6 +5,7 @@ export const TanksMenuAction = {
     Play: "play",
     Difficulty: "difficulty",
     Records: "records",
+    Coop: "coop",
     CloseRecords: "closeRecords",
     ResetProgress: "resetProgress",
     ConfirmReset: "confirmReset",

@@ -304,8 +304,8 @@ async function checkFitsSmallTerminal(): Promise<void> {
     log("--- the title and the settings menu fit 80x24");
     const game = await startGame(storeWith({})), config = game.config;
     const titleRows = game.rows(), title = panelRows(titleRows);
-    expect(title.top !== NOT_FOUND && title.bottom !== NOT_FOUND && game.shows("SETTINGS") && game.shows("QUIT") && game.shows(config.hud.title.joinHint),
-        `the 80x24 title shows its whole panel with the SETTINGS row (rows ${title.top}-${title.bottom})`);
+    expect(title.top !== NOT_FOUND && title.bottom !== NOT_FOUND && game.shows("SETTINGS") && game.shows("QUIT") && game.shows("CO-OP"),
+        `the 80x24 title shows its whole panel with the CO-OP and SETTINGS rows (rows ${title.top}-${title.bottom})`);
     await openFromTitle(game);
     const rows = game.rows(), panel = panelRows(rows);
     const labels = [SETTINGS_HEADING, "master volume", "music volume", "sound volume", "screen shake", "pad rumble", "HUD controls", RESET_BUTTON, BACK_BUTTON,

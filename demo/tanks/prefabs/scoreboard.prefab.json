@@ -1,0 +1,19 @@
+{
+  "format": "jsengine-scene",
+  "version": 3,
+  "entities": [
+    {
+      "id": 1,
+      "name": "scoreboard",
+      "enabled": true,
+      "components": {
+        "Ghost": {
+          "mode": "Interpolated",
+          "importance": 1,
+          "alwaysRelevant": true
+        },
+        "TanksScoreboard": {}
+      }
+    }
+  ]
+}

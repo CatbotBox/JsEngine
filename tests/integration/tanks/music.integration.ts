@@ -18,7 +18,7 @@ import {projectPlatform, TanksDriver} from "../../support/tanks/tanksDriver";
 import {TankSoundLog} from "../../support/tanks/tankSoundLog";
 import type {PlayedSound} from "../../support/tanks/tankSoundLog";
 import {insertSaveData} from "../../support/tanks/tanksSaves";
-import {TanksConfig, TanksPhase} from "../../../demo/tanks/generated/config";
+import {ServerMode, TanksConfig, TanksPhase} from "../../../demo/tanks/generated/config";
 import type {TanksMusicConfig} from "../../../demo/tanks/generated/config";
 import {NO_PLAYER, Tank} from "../../../demo/tanks/scripts/components";
 import {TITLE_SCENE_FILE} from "../../../demo/tanks/scripts/flow/runPhases";
@@ -341,6 +341,7 @@ async function checkOnlineMusic(): Promise<void> {
     const server = new App({platform: projectPlatform()}).createWorld();
     createSystems(server, NETWORK_SYSTEMS, NetworkRoles.Server);
     await TANKS_PROJECT.startProject(server, {directory: TANKS_PROJECT.directory, networkRoles: NetworkRoles.Server, hostSchemas: SERVER_HOST_SCHEMAS});
+    server.resources.get(TanksConfig).online.serverMode = ServerMode.Versus;
     const listener = server.resources.getOrCreate(NetworkServer).listen(network.serverTransport, ANY_FREE_PORT, networkLinkSettingsOf(server), network.now);
     const client = new App({platform: projectPlatform()}).createDebugWorld();
     const networkClient = client.resources.insert(new NetworkClient(network.clientTransport, network.now));
