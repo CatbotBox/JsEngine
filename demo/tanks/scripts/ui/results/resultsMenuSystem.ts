@@ -10,13 +10,16 @@ import {currentArenaOf} from "../../campaign";
 import {isRunOver, soloPhaseOf} from "../../flow/runPhases";
 import {runRequestsOf} from "../../flow/runTransitions";
 import {TanksGameFlowSystem} from "../../flow/gameFlowSystem";
-import {TanksMenuAction, TanksMenuHeading, TanksMenuNote} from "../menu/menuComponents";
+import {tanksProgressOf} from "../../progress/progress";
+import {runHighlightText} from "../../progress/progressText";
+import {TanksMenuAction, TanksMenuHeading, TanksMenuHighlight, TanksMenuNote} from "../menu/menuComponents";
 import {MenuNavigator} from "../menu/menuNavigator";
-import {destroyMenuEntities, showMenuText, spawnMenuPrefab} from "../menu/spawnedMenus";
+import {destroyMenuEntities, showMenuEntities, showMenuText, spawnMenuPrefab} from "../menu/spawnedMenus";
 
 const RESULTS_PREFAB_FIELD = "TanksConfig.menu.resultsPrefab";
 const FIRST_STAGE_NUMBER = 1;
 const LINE_SEPARATOR = "\n";
+const NO_HIGHLIGHT = "";
 
 export class TanksResultsMenuSystem extends System {
     private readonly _menu = new MenuNavigator();
@@ -86,5 +89,8 @@ export class TanksResultsMenuSystem extends System {
         const values = {stage: state.stage + FIRST_STAGE_NUMBER, stages: config.stages.length, arena: currentArenaOf(this.world).name, kills: state.kills, score: state.score};
         showMenuText(this.world, entities, TanksMenuHeading, results.heading, results.rgb);
         showMenuText(this.world, entities, TanksMenuNote, formatHudLines(results.lines, values).join(LINE_SEPARATOR), hud.textRgb);
+        const highlight = runHighlightText(config.records, tanksProgressOf(this.world));
+        showMenuText(this.world, entities, TanksMenuHighlight, highlight, config.records.highlightRgb);
+        showMenuEntities(this.world, entities, TanksMenuHighlight, highlight !== NO_HIGHLIGHT);
     }
 }

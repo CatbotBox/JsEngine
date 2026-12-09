@@ -256,7 +256,12 @@
       "columns": "RecordColumns",
       "rankFormat": "string",
       "stageFormat": "string",
-      "emptyText": "string"
+      "emptyText": "string",
+      "newRecordFormat": "string",
+      "unlockedFormat": "string",
+      "highlightRgb": "rgb",
+      "newRecordSound": "TankSound",
+      "newRecordSoundDelayMs": "number"
     },
     "FreeForAllConfig": {
       "arena": "integer",
@@ -889,7 +894,18 @@
       },
       "rankFormat": "{rank}.",
       "stageFormat": "{stage}/{stages}",
-      "emptyText": "no runs yet"
+      "emptyText": "no runs yet",
+      "newRecordFormat": "NEW RECORD   #{rank} on {difficulty}",
+      "unlockedFormat": "{difficulty} UNLOCKED",
+      "highlightRgb": "#ffd040",
+      "newRecordSound": {
+        "clip": {
+          "path": "sounds/newRecord.wav"
+        },
+        "volume": 0.6,
+        "pitchJitterFraction": 0
+      },
+      "newRecordSoundDelayMs": 1200
     },
     "scoring": {
       "pointsPerKill": 100,
