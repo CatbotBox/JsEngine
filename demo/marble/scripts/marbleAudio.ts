@@ -3,6 +3,7 @@ import {AudioOneShot, AudioSource, NO_AUDIO_VOICE} from "@jsengine/engine/audio"
 import type {AudioClip, AudioVoice} from "@jsengine/engine/audio";
 import {Velocity} from "@jsengine/engine/motion";
 import {AfterPhysicsSystemGroup, ContactEvents, Trigger} from "@jsengine/engine/physics";
+import {EFFECTS_BUS} from "./audioBuses";
 import {Marble, Wall} from "./components";
 import {MarbleConfig, MarbleState} from "../generated/config";
 import type {BumpSound, RollSound} from "../generated/config";
@@ -11,7 +12,7 @@ const SILENT = 0;
 const FULL = 1;
 const NO_SESSIONS_ENDED = 0;
 const AUDIBLE_CHANGE = 0.02;
-const LOOPING = {volume: SILENT, loop: true};
+const LOOPING = {volume: SILENT, loop: true, bus: EFFECTS_BUS};
 
 function fractionBetween(value: number, low: number, high: number): number {
     return Math.max(SILENT, Math.min(FULL, (value - low) / (high - low)));
@@ -53,7 +54,7 @@ export class MarbleAudioSystem extends System {
 
     private bump(bump: BumpSound, impact: number, clip: AudioClip | undefined): void {
         const loudness = fractionBetween(impact, bump.minImpactUnitsPerSecond, bump.fullVolumeImpactUnitsPerSecond);
-        if (clip !== undefined && loudness > SILENT) AudioOneShot.play(this.world, clip, {volume: bump.volume * loudness});
+        if (clip !== undefined && loudness > SILENT) AudioOneShot.play(this.world, clip, {volume: bump.volume * loudness, bus: EFFECTS_BUS});
     }
 
     private roll(roll: RollSound, speed: number, clip: AudioClip | undefined): void {

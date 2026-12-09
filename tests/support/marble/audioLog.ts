@@ -3,28 +3,41 @@ import {join, resolve} from "path";
 import type {DebugWorld} from "../../../src/engine/core";
 import {AUDIO_CHANNEL_NAME, readAudioCommand} from "../../../src/engine/audio";
 import {HostCommandReader, HostCommands} from "../../../src/engine/hostCommands";
+import {GAMEPAD_CHANNEL_NAME} from "../../../src/engine/input/gamepadCommands";
+import {readGamepadCommand} from "../../../src/engine/input/gamepadCommandDecoding";
 import {MemoryHostCommandPlayer} from "../../../src/engine/testing/memoryHostCommandPlayer";
 
 const SOUNDS_DIRECTORY = resolve(__dirname, "..", "..", "..", "demo", "marble", "sounds");
+const WAV_EXTENSION = ".wav";
 const NOTHING = 0;
 const UNKNOWN_FILE = "?";
+const NO_GAINS: readonly number[] = [];
 
 export interface Play {
     readonly file: string;
     readonly voice: number;
     readonly gain: number;
     readonly loop: boolean;
+    readonly bus: number;
+}
+
+export interface Rumble {
+    readonly durationMs: number;
+    readonly strongMagnitude: number;
+    readonly weakMagnitude: number;
 }
 
 export class MarbleAudioLog {
     public readonly plays: Play[] = [];
-    public voiceGainChanges = NOTHING;
-    public voiceRateChanges = NOTHING;
-    public lastVoiceGain = NOTHING;
+    public readonly rumbles: Rumble[] = [];
     private readonly player = new MemoryHostCommandPlayer();
     private readonly reader = new HostCommandReader();
     private readonly clipFiles = new Map<number, string>();
-    private readonly soundFiles = readdirSync(SOUNDS_DIRECTORY).map(file => ({file, bytes: new Uint8Array(readFileSync(join(SOUNDS_DIRECTORY, file)))}));
+    private readonly voiceGains = new Map<number, number[]>();
+    private readonly voiceRates = new Map<number, number>();
+    private readonly stoppedVoices = new Set<number>();
+    private readonly soundFiles = readdirSync(SOUNDS_DIRECTORY).filter(file => file.endsWith(WAV_EXTENSION))
+        .map(file => ({file, bytes: new Uint8Array(readFileSync(join(SOUNDS_DIRECTORY, file)))}));
 
     public install(world: DebugWorld): void {
         world.resources.getOrCreate(HostCommands).player = this.player;
@@ -34,14 +47,8 @@ export class MarbleAudioLog {
         for (const batch of this.player.batches) {
             this.reader.reset(batch);
             while (this.reader.next()) {
-                if (this.reader.channel !== AUDIO_CHANNEL_NAME) continue;
-                const command = readAudioCommand(this.reader);
-                if (command.kind === "loadClip") this.clipFiles.set(command.clip, this.fileOf(new Uint8Array(command.bytes)));
-                else if (command.kind === "play") this.plays.push({file: this.clipFiles.get(command.clip) ?? UNKNOWN_FILE, voice: command.voice, gain: command.gain, loop: command.loop});
-                else if (command.kind === "setVoiceGain") {
-                    this.voiceGainChanges++;
-                    this.lastVoiceGain = command.gain;
-                } else if (command.kind === "setVoiceRate") this.voiceRateChanges++;
+                if (this.reader.channel === AUDIO_CHANNEL_NAME) this.readAudio();
+                else if (this.reader.channel === GAMEPAD_CHANNEL_NAME) this.readGamepad();
             }
         }
         this.player.clear();
@@ -49,6 +56,54 @@ export class MarbleAudioLog {
 
     public playsOf(file: string): Play[] {
         return this.plays.filter(play => play.file === file);
+    }
+
+    public latestPlayOf(file: string): Play | undefined {
+        const plays = this.playsOf(file);
+        return plays[plays.length - 1];
+    }
+
+    public gainsOf(voice: number): readonly number[] {
+        return this.voiceGains.get(voice) ?? NO_GAINS;
+    }
+
+    public gainOf(voice: number): number {
+        const gains = this.gainsOf(voice);
+        return gains.length === NOTHING ? Number.NaN : gains[gains.length - 1];
+    }
+
+    public latestGainOf(file: string): number {
+        const play = this.latestPlayOf(file);
+        return play === undefined ? NOTHING : this.gainOf(play.voice);
+    }
+
+    public gainChangesOf(file: string): number {
+        return this.playsOf(file).reduce((changes, play) => changes + this.gainsOf(play.voice).length - 1, NOTHING);
+    }
+
+    public rateChangesOf(file: string): number {
+        return this.playsOf(file).reduce((changes, play) => changes + (this.voiceRates.get(play.voice) ?? NOTHING), NOTHING);
+    }
+
+    public isStopped(voice: number): boolean {
+        return this.stoppedVoices.has(voice);
+    }
+
+    private readAudio(): void {
+        const command = readAudioCommand(this.reader);
+        if (command.kind === "loadClip") this.clipFiles.set(command.clip, this.fileOf(new Uint8Array(command.bytes)));
+        else if (command.kind === "play") {
+            const file = this.clipFiles.get(command.clip) ?? UNKNOWN_FILE;
+            this.plays.push({file, voice: command.voice, gain: command.gain, loop: command.loop, bus: command.bus});
+            this.voiceGains.set(command.voice, [command.gain]);
+        } else if (command.kind === "setVoiceGain") this.voiceGains.get(command.voice)?.push(command.gain);
+        else if (command.kind === "setVoiceRate") this.voiceRates.set(command.voice, (this.voiceRates.get(command.voice) ?? NOTHING) + 1);
+        else if (command.kind === "stop") this.stoppedVoices.add(command.voice);
+    }
+
+    private readGamepad(): void {
+        const command = readGamepadCommand(this.reader);
+        if (command.kind === "rumble") this.rumbles.push({durationMs: command.durationMs, strongMagnitude: command.strongMagnitude, weakMagnitude: command.weakMagnitude});
     }
 
     private fileOf(bytes: Uint8Array): string {

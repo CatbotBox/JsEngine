@@ -9,6 +9,7 @@ import {AngularVelocity, Velocity} from "@jsengine/engine/motion";
 import {AfterPhysicsSystemGroup, ContactEvents} from "@jsengine/engine/physics";
 import {SceneLoader} from "@jsengine/engine/scene";
 import {LocalPosition} from "@jsengine/engine/translation";
+import {EFFECT_OPTIONS} from "./audioBuses";
 import {Checkpoint, Goal, Marble, StartPad} from "./components";
 import {levelIndexOfScene} from "./levels";
 import {recordLevelResult} from "./progress";
@@ -22,7 +23,7 @@ const LEVEL_RAD = 0;
 const NO_SCENE_LOADS = 0;
 
 function playSound(world: World, clip: AudioClip | undefined): void {
-    if (clip !== undefined) AudioOneShot.play(world, clip);
+    if (clip !== undefined) AudioOneShot.play(world, clip, EFFECT_OPTIONS);
 }
 
 function showBanner(state: MarbleState, text: string, config: MarbleConfig): void {

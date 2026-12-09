@@ -68,6 +68,14 @@
       "newBestText": "string",
       "allClearedText": "string",
       "bestTotalText": "string"
+    },
+    "MarbleMusic": {
+      "title": "asset<audioClip>?",
+      "play": "asset<audioClip>?",
+      "crossfadeMs": "number",
+      "duckMs": "number",
+      "pausedVolume": "number",
+      "resultsVolume": "number"
     }
   },
   "schema": {
@@ -96,7 +104,8 @@
     "medalColors": "MedalColors",
     "titleSway": "TitleSway",
     "title": "TitleTable",
-    "results": "ResultTexts"
+    "results": "ResultTexts",
+    "music": "MarbleMusic"
   },
   "fields": {
     "levels": [
@@ -240,6 +249,18 @@
       "newBestText": "New best!",
       "allClearedText": "All levels cleared!",
       "bestTotalText": "Best times total {time} s"
+    },
+    "music": {
+      "title": {
+        "path": "sounds/musicTitle.wav"
+      },
+      "play": {
+        "path": "sounds/musicPlay.wav"
+      },
+      "crossfadeMs": 1500,
+      "duckMs": 300,
+      "pausedVolume": 0.3,
+      "resultsVolume": 0.5
     }
   }
 }
