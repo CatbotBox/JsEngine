@@ -1,0 +1,910 @@
+{
+  "format": "jsengine-scene",
+  "version": 3,
+  "entities": [
+    {
+      "id": 1,
+      "name": "camera",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            0,
+            0,
+            0
+          ]
+        },
+        "Camera": {
+          "nearPlaneDistance": 0.1,
+          "farPlaneDistance": 100
+        },
+        "LocalToWorld": {}
+      }
+    },
+    {
+      "id": 27,
+      "name": "listener",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            0,
+            0,
+            -40
+          ]
+        },
+        "LocalToWorld": {},
+        "AudioListener": {
+          "ignoreZ": false
+        }
+      }
+    },
+    {
+      "id": 2,
+      "name": "wallTop",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            0,
+            -20.5,
+            0
+          ]
+        },
+        "LocalToWorld": {},
+        "RenderBounds": {},
+        "Sprite": {
+          "tint": "#ffffff",
+          "opacity": 1
+        },
+        "AABBCollider": {
+          "halfExtentX": 40,
+          "halfExtentY": 0.5,
+          "halfExtentZ": 0.5
+        },
+        "StaticBlock": {
+          "rgb": "#6a6a80"
+        }
+      }
+    },
+    {
+      "id": 3,
+      "name": "wallBottom",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            0,
+            20.5,
+            0
+          ]
+        },
+        "LocalToWorld": {},
+        "RenderBounds": {},
+        "Sprite": {
+          "tint": "#ffffff",
+          "opacity": 1
+        },
+        "AABBCollider": {
+          "halfExtentX": 40,
+          "halfExtentY": 0.5,
+          "halfExtentZ": 0.5
+        },
+        "StaticBlock": {
+          "rgb": "#6a6a80"
+        }
+      }
+    },
+    {
+      "id": 4,
+      "name": "wallLeft",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            -39.5,
+            0,
+            0
+          ]
+        },
+        "LocalToWorld": {},
+        "RenderBounds": {},
+        "Sprite": {
+          "tint": "#ffffff",
+          "opacity": 1
+        },
+        "AABBCollider": {
+          "halfExtentX": 0.5,
+          "halfExtentY": 20,
+          "halfExtentZ": 0.5
+        },
+        "StaticBlock": {
+          "rgb": "#6a6a80"
+        }
+      }
+    },
+    {
+      "id": 5,
+      "name": "wallRight",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            39.5,
+            0,
+            0
+          ]
+        },
+        "LocalToWorld": {},
+        "RenderBounds": {},
+        "Sprite": {
+          "tint": "#ffffff",
+          "opacity": 1
+        },
+        "AABBCollider": {
+          "halfExtentX": 0.5,
+          "halfExtentY": 20,
+          "halfExtentZ": 0.5
+        },
+        "StaticBlock": {
+          "rgb": "#6a6a80"
+        }
+      }
+    },
+    {
+      "id": 100,
+      "name": "pillarRow1Column1",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            -24,
+            -10,
+            0
+          ]
+        },
+        "LocalToWorld": {},
+        "RenderBounds": {},
+        "Sprite": {
+          "tint": "#ffffff",
+          "opacity": 1
+        },
+        "AABBCollider": {
+          "halfExtentX": 1.5,
+          "halfExtentY": 1.5,
+          "halfExtentZ": 0.5
+        },
+        "StaticBlock": {
+          "rgb": "#6a6a80"
+        }
+      }
+    },
+    {
+      "id": 101,
+      "name": "pillarRow1Column2",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            -12,
+            -10,
+            0
+          ]
+        },
+        "LocalToWorld": {},
+        "RenderBounds": {},
+        "Sprite": {
+          "tint": "#ffffff",
+          "opacity": 1
+        },
+        "AABBCollider": {
+          "halfExtentX": 1.5,
+          "halfExtentY": 1.5,
+          "halfExtentZ": 0.5
+        },
+        "StaticBlock": {
+          "rgb": "#6a6a80"
+        }
+      }
+    },
+    {
+      "id": 102,
+      "name": "pillarRow1Column3",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            0,
+            -10,
+            0
+          ]
+        },
+        "LocalToWorld": {},
+        "RenderBounds": {},
+        "Sprite": {
+          "tint": "#ffffff",
+          "opacity": 1
+        },
+        "AABBCollider": {
+          "halfExtentX": 1.5,
+          "halfExtentY": 1.5,
+          "halfExtentZ": 0.5
+        },
+        "StaticBlock": {
+          "rgb": "#6a6a80"
+        }
+      }
+    },
+    {
+      "id": 103,
+      "name": "pillarRow1Column4",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            12,
+            -10,
+            0
+          ]
+        },
+        "LocalToWorld": {},
+        "RenderBounds": {},
+        "Sprite": {
+          "tint": "#ffffff",
+          "opacity": 1
+        },
+        "AABBCollider": {
+          "halfExtentX": 1.5,
+          "halfExtentY": 1.5,
+          "halfExtentZ": 0.5
+        },
+        "StaticBlock": {
+          "rgb": "#6a6a80"
+        }
+      }
+    },
+    {
+      "id": 104,
+      "name": "pillarRow1Column5",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            24,
+            -10,
+            0
+          ]
+        },
+        "LocalToWorld": {},
+        "RenderBounds": {},
+        "Sprite": {
+          "tint": "#ffffff",
+          "opacity": 1
+        },
+        "AABBCollider": {
+          "halfExtentX": 1.5,
+          "halfExtentY": 1.5,
+          "halfExtentZ": 0.5
+        },
+        "StaticBlock": {
+          "rgb": "#6a6a80"
+        }
+      }
+    },
+    {
+      "id": 105,
+      "name": "pillarRow2Column1",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            -24,
+            0,
+            0
+          ]
+        },
+        "LocalToWorld": {},
+        "RenderBounds": {},
+        "Sprite": {
+          "tint": "#ffffff",
+          "opacity": 1
+        },
+        "AABBCollider": {
+          "halfExtentX": 1.5,
+          "halfExtentY": 1.5,
+          "halfExtentZ": 0.5
+        },
+        "StaticBlock": {
+          "rgb": "#6a6a80"
+        }
+      }
+    },
+    {
+      "id": 106,
+      "name": "pillarRow2Column2",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            -12,
+            0,
+            0
+          ]
+        },
+        "LocalToWorld": {},
+        "RenderBounds": {},
+        "Sprite": {
+          "tint": "#ffffff",
+          "opacity": 1
+        },
+        "AABBCollider": {
+          "halfExtentX": 1.5,
+          "halfExtentY": 1.5,
+          "halfExtentZ": 0.5
+        },
+        "StaticBlock": {
+          "rgb": "#6a6a80"
+        }
+      }
+    },
+    {
+      "id": 107,
+      "name": "pillarRow2Column3",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            0,
+            0,
+            0
+          ]
+        },
+        "LocalToWorld": {},
+        "RenderBounds": {},
+        "Sprite": {
+          "tint": "#ffffff",
+          "opacity": 1
+        },
+        "AABBCollider": {
+          "halfExtentX": 1.5,
+          "halfExtentY": 1.5,
+          "halfExtentZ": 0.5
+        },
+        "StaticBlock": {
+          "rgb": "#6a6a80"
+        }
+      }
+    },
+    {
+      "id": 108,
+      "name": "pillarRow2Column4",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            12,
+            0,
+            0
+          ]
+        },
+        "LocalToWorld": {},
+        "RenderBounds": {},
+        "Sprite": {
+          "tint": "#ffffff",
+          "opacity": 1
+        },
+        "AABBCollider": {
+          "halfExtentX": 1.5,
+          "halfExtentY": 1.5,
+          "halfExtentZ": 0.5
+        },
+        "StaticBlock": {
+          "rgb": "#6a6a80"
+        }
+      }
+    },
+    {
+      "id": 109,
+      "name": "pillarRow2Column5",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            24,
+            0,
+            0
+          ]
+        },
+        "LocalToWorld": {},
+        "RenderBounds": {},
+        "Sprite": {
+          "tint": "#ffffff",
+          "opacity": 1
+        },
+        "AABBCollider": {
+          "halfExtentX": 1.5,
+          "halfExtentY": 1.5,
+          "halfExtentZ": 0.5
+        },
+        "StaticBlock": {
+          "rgb": "#6a6a80"
+        }
+      }
+    },
+    {
+      "id": 110,
+      "name": "pillarRow3Column1",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            -24,
+            10,
+            0
+          ]
+        },
+        "LocalToWorld": {},
+        "RenderBounds": {},
+        "Sprite": {
+          "tint": "#ffffff",
+          "opacity": 1
+        },
+        "AABBCollider": {
+          "halfExtentX": 1.5,
+          "halfExtentY": 1.5,
+          "halfExtentZ": 0.5
+        },
+        "StaticBlock": {
+          "rgb": "#6a6a80"
+        }
+      }
+    },
+    {
+      "id": 111,
+      "name": "pillarRow3Column2",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            -12,
+            10,
+            0
+          ]
+        },
+        "LocalToWorld": {},
+        "RenderBounds": {},
+        "Sprite": {
+          "tint": "#ffffff",
+          "opacity": 1
+        },
+        "AABBCollider": {
+          "halfExtentX": 1.5,
+          "halfExtentY": 1.5,
+          "halfExtentZ": 0.5
+        },
+        "StaticBlock": {
+          "rgb": "#6a6a80"
+        }
+      }
+    },
+    {
+      "id": 112,
+      "name": "pillarRow3Column3",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            0,
+            10,
+            0
+          ]
+        },
+        "LocalToWorld": {},
+        "RenderBounds": {},
+        "Sprite": {
+          "tint": "#ffffff",
+          "opacity": 1
+        },
+        "AABBCollider": {
+          "halfExtentX": 1.5,
+          "halfExtentY": 1.5,
+          "halfExtentZ": 0.5
+        },
+        "StaticBlock": {
+          "rgb": "#6a6a80"
+        }
+      }
+    },
+    {
+      "id": 113,
+      "name": "pillarRow3Column4",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            12,
+            10,
+            0
+          ]
+        },
+        "LocalToWorld": {},
+        "RenderBounds": {},
+        "Sprite": {
+          "tint": "#ffffff",
+          "opacity": 1
+        },
+        "AABBCollider": {
+          "halfExtentX": 1.5,
+          "halfExtentY": 1.5,
+          "halfExtentZ": 0.5
+        },
+        "StaticBlock": {
+          "rgb": "#6a6a80"
+        }
+      }
+    },
+    {
+      "id": 114,
+      "name": "pillarRow3Column5",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            24,
+            10,
+            0
+          ]
+        },
+        "LocalToWorld": {},
+        "RenderBounds": {},
+        "Sprite": {
+          "tint": "#ffffff",
+          "opacity": 1
+        },
+        "AABBCollider": {
+          "halfExtentX": 1.5,
+          "halfExtentY": 1.5,
+          "halfExtentZ": 0.5
+        },
+        "StaticBlock": {
+          "rgb": "#6a6a80"
+        }
+      }
+    },
+    {
+      "id": 11,
+      "name": "floor",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            0,
+            0,
+            5
+          ]
+        },
+        "LocalToWorld": {},
+        "RenderBounds": {},
+        "Sprite": {
+          "tint": "#ffffff",
+          "opacity": 1
+        },
+        "ArenaFloor": {
+          "widthUnits": 78,
+          "heightUnits": 40
+        }
+      }
+    },
+    {
+      "id": 12,
+      "name": "hud",
+      "enabled": true,
+      "components": {
+        "UiOffset": {
+          "x": 0,
+          "y": 0,
+          "anchorX": 0,
+          "anchorY": 0
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "heightMode": "fixed",
+          "width": 80,
+          "height": 23
+        }
+      }
+    },
+    {
+      "id": 13,
+      "name": "topBar",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 12
+        },
+        "UiOffset": {
+          "x": 0,
+          "y": 0,
+          "anchorX": 0,
+          "anchorY": 0
+        },
+        "UiSize": {
+          "widthMode": "fill",
+          "heightMode": "fit",
+          "width": 0,
+          "height": 0
+        },
+        "UiLayout": {
+          "direction": "row",
+          "paddingLeft": 1,
+          "paddingTop": 0,
+          "paddingRight": 1,
+          "paddingBottom": 0,
+          "gap": 2,
+          "justify": "spaceBetween",
+          "align": "start",
+          "clip": false
+        },
+        "UiBox": {}
+      }
+    },
+    {
+      "id": 14,
+      "name": "scores",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 13
+        },
+        "UiLayout": {
+          "direction": "row",
+          "gap": 3
+        }
+      }
+    },
+    {
+      "id": 15,
+      "name": "score1",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 14
+        },
+        "UiText": {
+          "text": "",
+          "alignX": "start"
+        },
+        "ScoreSlot": {
+          "player": 1
+        }
+      }
+    },
+    {
+      "id": 16,
+      "name": "score2",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 14
+        },
+        "UiText": {
+          "text": "",
+          "alignX": "start"
+        },
+        "ScoreSlot": {
+          "player": 2
+        }
+      }
+    },
+    {
+      "id": 17,
+      "name": "score3",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 14
+        },
+        "UiText": {
+          "text": "",
+          "alignX": "start"
+        },
+        "ScoreSlot": {
+          "player": 3
+        }
+      }
+    },
+    {
+      "id": 18,
+      "name": "score4",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 14
+        },
+        "UiText": {
+          "text": "",
+          "alignX": "start"
+        },
+        "ScoreSlot": {
+          "player": 4
+        }
+      }
+    },
+    {
+      "id": 26,
+      "name": "botScore",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 14
+        },
+        "UiText": {
+          "text": "",
+          "alignX": "start"
+        }
+      }
+    },
+    {
+      "id": 19,
+      "name": "goal",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 13
+        },
+        "UiText": {
+          "text": "",
+          "alignX": "start"
+        }
+      }
+    },
+    {
+      "id": 20,
+      "name": "bottomBar",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 12
+        },
+        "UiOffset": {
+          "x": 0,
+          "y": 0,
+          "anchorX": 0,
+          "anchorY": 1
+        },
+        "UiSize": {
+          "widthMode": "fill",
+          "heightMode": "fit",
+          "width": 0,
+          "height": 0
+        },
+        "UiLayout": {
+          "direction": "row",
+          "paddingLeft": 1,
+          "paddingTop": 0,
+          "paddingRight": 1,
+          "paddingBottom": 0,
+          "gap": 2,
+          "justify": "spaceBetween",
+          "align": "start",
+          "clip": false
+        },
+        "UiBox": {}
+      }
+    },
+    {
+      "id": 21,
+      "name": "controls",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 20
+        },
+        "UiText": {
+          "text": "",
+          "alignX": "start"
+        }
+      }
+    },
+    {
+      "id": 22,
+      "name": "status",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 20
+        },
+        "UiText": {
+          "text": "",
+          "alignX": "start"
+        }
+      }
+    },
+    {
+      "id": 23,
+      "name": "respawn",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 12
+        },
+        "UiText": {
+          "text": "",
+          "alignX": "center"
+        },
+        "UiOffset": {
+          "x": 0,
+          "y": 5,
+          "anchorX": 0.5,
+          "anchorY": 0.5
+        },
+        "UiLayout": {
+          "direction": "column",
+          "paddingLeft": 1,
+          "paddingRight": 1
+        },
+        "UiBox": {}
+      }
+    },
+    {
+      "id": 24,
+      "name": "banner",
+      "enabled": true,
+      "components": {
+        "UiOffset": {
+          "x": 0,
+          "y": 0,
+          "anchorX": 0.5,
+          "anchorY": 0.5
+        },
+        "UiScale": {
+          "scale": 1
+        },
+        "UiSortOrder": {
+          "order": 1
+        },
+        "UiLayout": {
+          "direction": "column",
+          "paddingLeft": 3,
+          "paddingTop": 1,
+          "paddingRight": 3,
+          "paddingBottom": 1
+        },
+        "UiBox": {},
+        "UiText": {
+          "text": "",
+          "alignX": "center"
+        }
+      }
+    },
+    {
+      "id": 25,
+      "name": "tanksHud",
+      "enabled": true,
+      "components": {
+        "TanksHud": {
+          "hud": 12,
+          "topBar": 13,
+          "bottomBar": 20,
+          "goal": 19,
+          "controls": 21,
+          "status": 22,
+          "respawn": 23,
+          "banner": 24,
+          "botScore": 26
+        }
+      }
+    }
+  ],
+  "resources": {
+    "SpriteCellPassSettings": {
+      "maxDepthFade": "Infinity",
+      "colorQuantMask": 16579836,
+      "backgroundColor": "#000000",
+      "halfBlockCells": true
+    },
+    "SpritePixelPassSettings": {
+      "maxDepthFade": "Infinity"
+    }
+  }
+}

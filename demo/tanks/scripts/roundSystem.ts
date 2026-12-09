@@ -5,6 +5,7 @@ import {TanksConfig} from "../generated/config";
 import {BOT_TEAM, Crate, NO_PLAYER, NO_RESET, Shell, Tank, TankRound} from "./components";
 import {runsArena, ticksOf} from "./session";
 import {spawnCrates, spawnRound} from "./arenaSpawns";
+import {botTeamKillsToWinOf, currentArenaOf, playerKillsToWinOf} from "./campaign";
 import {ShellHitSystem} from "./shellHitSystem";
 
 const NO_ROUNDS = 0;
@@ -23,6 +24,9 @@ export class RoundSystem extends System {
     private _buffer!: EntityCommandBuffer;
     private _tick = 0;
     private _winner = NO_PLAYER;
+    private _botTeamKills = NO_KILLS;
+    private _playerKillsToWin = 0;
+    private _botTeamKillsToWin = 0;
     private _respawnTick = 0;
 
     override networkRoles(): NetworkRoles {
@@ -48,21 +52,20 @@ export class RoundSystem extends System {
         this._tick = this.world.time.tickCount;
         if (this._rounds.entityCountIncludingDisabled() === NO_ROUNDS) {
             spawnRound(this.world, this._buffer);
-            spawnCrates(this.world, this._buffer);
+            spawnCrates(this.world, this._buffer, currentArenaOf(this.world).cratePoints);
             return;
         }
+        this._playerKillsToWin = playerKillsToWinOf(this.world);
+        this._botTeamKillsToWin = botTeamKillsToWinOf(this.world);
         this._rounds.stream(ROUND_ROWS).consume(({round}) => this.updateRound(round));
     }
 
     private updateRound(round: TankRound): typeof Unchanged | undefined {
         if (round.winnerPlayer === NO_PLAYER) {
-            this._winner = NO_PLAYER;
-            this._tanks.stream(SCORE_ROWS).consume(({tank}) => {
-                if (this._winner === NO_PLAYER && tank.kills >= this._config.killsToWin) this._winner = tank.playerNumber === NO_PLAYER ? BOT_TEAM : tank.playerNumber;
-            });
-            if (this._winner === NO_PLAYER) return Unchanged;
-            round.winnerPlayer = this._winner;
-            round.resetTick = this._tick + ticksOf(this.world, this._config.winBannerMs);
+            const winner = this.winnerOf();
+            if (winner === NO_PLAYER) return Unchanged;
+            round.winnerPlayer = winner;
+            round.resetTick = this._tick + ticksOf(this.world, this._config.freeForAll.winBannerMs);
             return undefined;
         }
         if (this._tick < round.resetTick) return Unchanged;
@@ -72,14 +75,24 @@ export class RoundSystem extends System {
         return undefined;
     }
 
+    private winnerOf(): number {
+        this._winner = NO_PLAYER;
+        this._botTeamKills = NO_KILLS;
+        this._tanks.stream(SCORE_ROWS).consume(({tank}) => {
+            if (tank.playerNumber === NO_PLAYER) this._botTeamKills = Math.max(this._botTeamKills, tank.kills);
+            else if (this._winner === NO_PLAYER && tank.kills >= this._playerKillsToWin) this._winner = tank.playerNumber;
+        });
+        return this._winner === NO_PLAYER && this._botTeamKills >= this._botTeamKillsToWin ? BOT_TEAM : this._winner;
+    }
+
     private resetArena(): void {
-        this._respawnTick = this._tick + ticksOf(this.world, this._config.resetRespawnMs);
+        this._respawnTick = this._tick + ticksOf(this.world, this._config.freeForAll.resetRespawnMs);
         this._tanks.stream(RESET_ROWS).consume(({tank}) => {
             tank.kills = NO_KILLS;
             tank.respawnTick = this._respawnTick;
         });
         this._shells.stream({}, WITH_ENTITIES).consume(({entity}) => this._buffer.destroyEntity(entity));
         this._crates.stream({}, WITH_ENTITIES).consume(({entity}) => this._buffer.destroyEntity(entity));
-        spawnCrates(this.world, this._buffer);
+        spawnCrates(this.world, this._buffer, currentArenaOf(this.world).cratePoints);
     }
 }

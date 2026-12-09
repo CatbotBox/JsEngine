@@ -7,6 +7,7 @@ import {TanksConfig} from "../../generated/config";
 import {NO_PLAYER, Tank} from "../components";
 import {LookSystem} from "../look/lookSystem";
 import {playerTintOf} from "../look/playerTints";
+import {playerKillsToWinOf} from "../campaign";
 import {ScoreSlot, TanksHud} from "./hudComponents";
 import {showUiText, styleUiBox, TextMemo} from "./uiTexts";
 
@@ -58,7 +59,8 @@ export class HudSystem extends System {
         showUiText(this.world, hud.botScore, this._botScoreText.text, config.botTint);
         styleUiBox(this.world, hud.topBar, panel, NO_BORDER, TextColor.DEFAULT);
         styleUiBox(this.world, hud.bottomBar, panel, NO_BORDER, TextColor.DEFAULT);
-        if (this._goalText.isStale(config.killsToWin)) this._goalText.remember(config.killsToWin, formatHudText(look.goalFormat, {kills: config.killsToWin}));
+        const killsToWin = playerKillsToWinOf(this.world);
+        if (this._goalText.isStale(killsToWin)) this._goalText.remember(killsToWin, formatHudText(look.goalFormat, {kills: killsToWin}));
         showUiText(this.world, hud.goal, this._goalText.text, look.dimTextRgb);
     }
 

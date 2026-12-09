@@ -22,7 +22,7 @@ import {generatedCellsPasses, generatedCellsSystems} from "../../../demo/tanks/g
 import {generatedPixelsPasses, generatedPixelsSystems} from "../../../demo/tanks/generated/systems.pixels";
 import {TanksConfig} from "../../../demo/tanks/generated/config";
 import {projectInputActionsOf} from "../../../demo/tanks/generated/inputActions";
-import type {TankSpawnPoint} from "../../../demo/tanks/generated/config";
+import type {StageConfig, TankSpawnPoint} from "../../../demo/tanks/generated/config";
 import {BOT_OWNER, BOT_TEAM, Crate, isAlive, isExpired, NO_PLAYER, Shell, Tank, TankRound} from "../../../demo/tanks/scripts/components";
 import {BotSight, TankBot} from "../../../demo/tanks/scripts/bots/tankBot";
 import {headingToward, signedHeadingOffset} from "../../../demo/tanks/scripts/directions";
@@ -118,6 +118,19 @@ const CROSSING_START_Y = -5;
 const CROSSING_FIRE_Y = -9.5;
 const SHOT_STOP_TOLERANCE_TICKS = 1;
 const NETWORK_WARNINGS = ["GhostReceiveSystem", "GhostSendSystem", "NetworkClientSystem", "NetworkClient:"];
+const FIRST_STAGE = 0;
+
+function firstStageOf(config: TanksConfig): StageConfig {
+    return config.stages[FIRST_STAGE];
+}
+
+function soloSpawnPointsOf(config: TanksConfig): readonly TankSpawnPoint[] {
+    return config.arenas[firstStageOf(config).arena].spawnPoints;
+}
+
+function freeForAllSpawnPointsOf(config: TanksConfig): readonly TankSpawnPoint[] {
+    return config.arenas[config.freeForAll.arena].spawnPoints;
+}
 
 function log(message: string): void {
     process.stdout.write(message + "\n");
@@ -591,7 +604,7 @@ async function checkMatch(): Promise<void> {
     const respawnWaitBytes = await session.largestServerSnapshotBytesOver(IDLE_SAMPLE_TICKS);
     expect(tankOf(server.world, SECOND_PLAYER)?.alive === false && respawnWaitBytes <= IDLE_SNAPSHOT_MAX_BYTES,
         `an idle match sends at most ${IDLE_SNAPSHOT_MAX_BYTES} bytes per snapshot while the destroyed tank waits to respawn (largest ${respawnWaitBytes})`);
-    const respawnPoint = server.world.resources.get(TanksConfig).spawnPoints[SECOND_PLAYER - FIRST_PLAYER], seenXs: number[] = [];
+    const respawnPoint = freeForAllSpawnPointsOf(server.world.resources.get(TanksConfig))[SECOND_PLAYER - FIRST_PLAYER], seenXs: number[] = [];
     const respawned = await session.runUntil(() => {
         const seen = tankOf(first.world, SECOND_PLAYER);
         if (seen !== undefined) seenXs.push(seen.x);
@@ -601,8 +614,8 @@ async function checkMatch(): Promise<void> {
     const slidXs = seenXs.filter(x => x > TARGET_X + SLIDE_MARGIN_UNITS && x < respawnPoint.xUnits - SLIDE_MARGIN_UNITS);
     expect(slidXs.length === NONE, `the other player sees the respawned tank jump to its spawn point without sliding (${slidXs.length} frames between)`);
 
-    const config = server.world.resources.get(TanksConfig), spawnPoint = config.spawnPoints[FIRST_SPAWN_POINT];
-    setKills(server.world, FIRST_PLAYER, config.killsToWin);
+    const config = server.world.resources.get(TanksConfig), spawnPoint = freeForAllSpawnPointsOf(config)[FIRST_SPAWN_POINT];
+    setKills(server.world, FIRST_PLAYER, config.freeForAll.killsToWin);
     const winSeen = await session.runUntil(() => [first, second].every(player => winnerIn(player.world) === FIRST_PLAYER));
     expect(winSeen, "both players see the first player win the round");
     const resetSeen = await session.runUntil(() => first.ownTank()?.alive === false);
@@ -665,10 +678,10 @@ async function checkOffline(): Promise<void> {
     const sounds = new TankSoundLog();
     sounds.install(player.world);
     const config = player.world.resources.get(TanksConfig);
-    const ready = await session.runUntil(() => player.ownTank() !== undefined && tanksIn(player.world).filter(tank => tank.owner === BOT_OWNER).length === config.botPoints.length);
-    expect(ready, `offline play spawns the player's tank and ${config.botPoints.length} bots`);
+    const ready = await session.runUntil(() => player.ownTank() !== undefined && tanksIn(player.world).filter(tank => tank.owner === BOT_OWNER).length === firstStageOf(config).bots.length);
+    expect(ready, `offline play spawns the player's tank and ${firstStageOf(config).bots.length} bots`);
     holdBotsStill(player.world);
-    const target = botTanksIn(player.world)[FIRST_BOT].entity, shotRowY = config.spawnPoints[FIRST_SPAWN_POINT].yUnits;
+    const target = botTanksIn(player.world)[FIRST_BOT].entity, shotRowY = soloSpawnPointsOf(config)[FIRST_SPAWN_POINT].yUnits;
     expect(isProtectedNow(player.world, target) && isProtectedNow(player.world, player.ownTank()!.entity), "freshly spawned tanks start under spawn protection");
     const firstSpawnProtectionOver = await session.runUntil(() => isVulnerableNow(player.world, target));
     placeTankEntity(player.world, target, BOT_TARGET_X, shotRowY, WEST);
@@ -733,18 +746,18 @@ async function checkOffline(): Promise<void> {
 
     await session.runUntil(() => isVulnerableNow(player.world, target));
     placeTankEntity(player.world, target, BOT_TARGET_X, shotRowY, WEST);
-    placeTank(player.world, FIRST_PLAYER, config.spawnPoints[FIRST_SPAWN_POINT].xUnits, config.spawnPoints[FIRST_SPAWN_POINT].yUnits, EAST);
-    setKills(player.world, FIRST_PLAYER, config.killsToWin - ONE_KILL);
+    placeTank(player.world, FIRST_PLAYER, soloSpawnPointsOf(config)[FIRST_SPAWN_POINT].xUnits, soloSpawnPointsOf(config)[FIRST_SPAWN_POINT].yUnits, EAST);
+    setKills(player.world, FIRST_PLAYER, firstStageOf(config).killsToWin - ONE_KILL);
     await session.run(ONE_TICK);
     player.hold([Key.Space]);
     const won = await session.runUntil(() => winnerIn(player.world) === FIRST_PLAYER);
     player.hold(NO_KEYS);
-    expect(won, `the ${config.killsToWin}th kill wins the round`);
+    expect(won, `the ${firstStageOf(config).killsToWin}th kill wins the round`);
     await session.run(ONE_TICK);
     expect(sounds.playsOf("roundWon.wav").length === ONE_ROUND && sounds.playsOf("roundLost.wav").length === NONE, "winning the round plays the win jingle");
     const reset = await session.runUntil(() => winnerIn(player.world) === NO_PLAYER && player.ownTank()?.kills === NO_KILLS && player.ownTank()?.alive === false);
     expect(reset, "the round resets after the win banner and takes the tanks out until they respawn");
-    const resetRespawned = await session.runUntil(() => isAtSpawnPoint(player.ownTank(), config.spawnPoints[FIRST_SPAWN_POINT]));
+    const resetRespawned = await session.runUntil(() => isAtSpawnPoint(player.ownTank(), soloSpawnPointsOf(config)[FIRST_SPAWN_POINT]));
     expect(resetRespawned, "the round reset respawns the player's tank at its spawn point");
     const mostPlays = sounds.mostPlaysOfOneSoundInOneFrame();
     expect(mostPlays <= MAX_PLAYS_OF_ONE_SOUND_PER_FRAME && sounds.unmatchedPlayCount() === NONE, `no sound plays twice in one frame (at most ${mostPlays}) and every played clip is a tanks sound`);
@@ -755,13 +768,13 @@ async function checkOfflineBots(): Promise<void> {
     const session = new Session(undefined, undefined);
     session.players.push(player);
     const config = player.world.resources.get(TanksConfig);
-    await session.runUntil(() => player.ownTank() !== undefined && botTanksIn(player.world).length === config.botPoints.length);
+    await session.runUntil(() => player.ownTank() !== undefined && botTanksIn(player.world).length === firstStageOf(config).bots.length);
     const botShells = new Set<Entity>();
     let farthestBotMove = NONE, playerDeaths = NONE, firstDeathTick = NO_TICK, playerWasAlive = true, botsWon = false;
     for (let tick = 0; tick < BOT_SESSION_TICKS; tick++) {
         await session.run(ONE_TICK);
         for (const shell of shellOwnersIn(player.world)) if (shell.owner === BOT_OWNER) botShells.add(shell.entity);
-        for (const bot of botTanksIn(player.world)) farthestBotMove = Math.max(farthestBotMove, distanceToNearestPoint(bot.x, bot.y, config.botPoints));
+        for (const bot of botTanksIn(player.world)) farthestBotMove = Math.max(farthestBotMove, distanceToNearestPoint(bot.x, bot.y, firstStageOf(config).bots));
         const alive = player.ownTank()?.alive === true;
         if (playerWasAlive && !alive) {
             playerDeaths++;
@@ -782,7 +795,7 @@ async function checkTankCollisions(): Promise<void> {
     const session = new Session(undefined, undefined);
     session.players.push(player);
     const config = player.world.resources.get(TanksConfig);
-    await session.runUntil(() => player.ownTank() !== undefined && botTanksIn(player.world).length === config.botPoints.length);
+    await session.runUntil(() => player.ownTank() !== undefined && botTanksIn(player.world).length === firstStageOf(config).bots.length);
     holdBotsStill(player.world);
     const own = player.ownTank()!.entity, bot = botTanksIn(player.world)[FIRST_BOT].entity;
     placeTank(player.world, FIRST_PLAYER, HEAD_ON_PLAYER_X, DUEL_ROW_Y, EAST);
@@ -801,7 +814,7 @@ async function checkTankCollisions(): Promise<void> {
     expect(overlappingTicks === NONE && botX - ownX === TANK_WIDTH_UNITS && ownX > HEAD_ON_PLAYER_X && botX < HEAD_ON_BOT_X,
         `two tanks driven into each other head-on stop touching and never overlap (${overlappingTicks} overlapping ticks, x ${ownX} and ${botX})`);
 
-    const spawnPoint = config.spawnPoints[FIRST_SPAWN_POINT];
+    const spawnPoint = soloSpawnPointsOf(config)[FIRST_SPAWN_POINT];
     placeTankEntity(player.world, bot, spawnPoint.xUnits, spawnPoint.yUnits, WEST);
     respawnNextTick(player.world, own);
     const respawnedOnBot = await session.runUntil(() => isAtSpawnPoint(player.ownTank(), spawnPoint) && tanksOverlap(player.world, own, bot));
@@ -819,10 +832,10 @@ async function checkBotStyles(): Promise<void> {
     session.players.push(player);
     const config = player.world.resources.get(TanksConfig), styles = config.bot.styles;
     for (const style of styles) style.aimHoldMs = NEVER_AIMS_MS;
-    await session.runUntil(() => player.ownTank() !== undefined && botsIn(player.world).length === config.botPoints.length);
+    await session.runUntil(() => player.ownTank() !== undefined && botsIn(player.world).length === firstStageOf(config).bots.length);
     const own = player.ownTank()!.entity, spawnedBots = botsIn(player.world);
     const tints = spawnedBots.map(bot => tankTintOf(config, NO_PLAYER, bot.style));
-    const stylesMatchPoints = spawnedBots.every(bot => bot.style === config.botPoints.find(point => point.xUnits === bot.x && point.yUnits === bot.y)?.style);
+    const stylesMatchPoints = spawnedBots.every(bot => bot.style === firstStageOf(config).bots.find(point => point.xUnits === bot.x && point.yUnits === bot.y)?.style);
     expect(stylesMatchPoints && new Set(tints).size === styles.length && !tints.includes(playerTintOf(config, FIRST_PLAYER)),
         `each bot carries the style of its spawn point and the styles draw in distinct tints (${tints.map(tint => tint.toString(16)).join(", ")})`);
 
@@ -847,8 +860,8 @@ async function checkBotStyles(): Promise<void> {
 
     const rusher = botOfStyle(player.world, RUSHER).entity, flanker = botOfStyle(player.world, FLANKER).entity;
     stopBotsExcept(player.world, SNIPER);
-    placeTankEntity(player.world, rusher, config.botPoints[FIRST_BOT_POINT].xUnits, config.botPoints[FIRST_BOT_POINT].yUnits, EAST);
-    placeTankEntity(player.world, flanker, config.botPoints[SECOND_BOT_POINT].xUnits, config.botPoints[SECOND_BOT_POINT].yUnits, EAST);
+    placeTankEntity(player.world, rusher, firstStageOf(config).bots[FIRST_BOT_POINT].xUnits, firstStageOf(config).bots[FIRST_BOT_POINT].yUnits, EAST);
+    placeTankEntity(player.world, flanker, firstStageOf(config).bots[SECOND_BOT_POINT].xUnits, firstStageOf(config).bots[SECOND_BOT_POINT].yUnits, EAST);
     placeTank(player.world, FIRST_PLAYER, APPROACH_START_X, DUEL_ROW_Y, EAST);
     placeTankEntity(player.world, botOfStyle(player.world, SNIPER).entity, SNIPER_START_X, DUEL_ROW_Y, WEST);
     await session.run(SETTLE_TICKS);
@@ -871,7 +884,7 @@ async function checkFiringEndsProtection(): Promise<void> {
     const session = new Session(undefined, undefined);
     session.players.push(player);
     const config = player.world.resources.get(TanksConfig);
-    await session.runUntil(() => player.ownTank() !== undefined && botTanksIn(player.world).length === config.botPoints.length);
+    await session.runUntil(() => player.ownTank() !== undefined && botTanksIn(player.world).length === firstStageOf(config).bots.length);
     holdBotsStill(player.world);
     const own = player.ownTank()!.entity, bot = botTanksIn(player.world)[FIRST_BOT].entity;
     respawnNextTick(player.world, own);

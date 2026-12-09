@@ -5,11 +5,12 @@ import {LocalPosition} from "@jsengine/engine/translation";
 import {projectInputActionsOf} from "../../generated/inputActions";
 import type {ProjectInputActions} from "../../generated/inputActions";
 import {TanksConfig} from "../../generated/config";
-import type {BotConfig, BotStyle} from "../../generated/config";
+import type {BotConfig, BotScaling, BotStyle} from "../../generated/config";
 import {ArenaBlocks, ArenaBlocksSystem} from "../arenaBlocks";
 import {isAlive, isProtectedAt, NO_PLAYER, Tank} from "../components";
 import {directionIndexOf, headingToward, signedHeadingOffset, wrappedHeading} from "../directions";
 import {tickSecondsOf, ticksOf} from "../session";
+import {botScalingOf} from "../campaign";
 import {botNoiseOf} from "./botNoise";
 import {BotSight, LEFT_SIDE, NOT_ALIGNED, RIGHT_SIDE, TankBot} from "./tankBot";
 
@@ -39,6 +40,7 @@ export class TankBotSystem extends System {
     private _actions!: ProjectInputActions;
     private _blocks!: ArenaBlocks;
     private _tuning!: BotConfig;
+    private _scaling!: BotScaling;
     private _style!: BotStyle;
     private _tick = 0;
     private _shellRadiusUnits = 0;
@@ -70,11 +72,11 @@ export class TankBotSystem extends System {
     }
 
     onUpdate(): void {
-        const config = this.world.resources.get(TanksConfig), tuning = this._tuning = config.bot;
+        const config = this.world.resources.get(TanksConfig), tuning = this._tuning = config.bot, scaling = this._scaling = botScalingOf(this.world);
         this._tick = this.world.time.tickCount;
         this._shellRadiusUnits = config.shell.radiusUnits;
         this._turnDeadZoneDirections = config.tank.turnDirectionsPerSecond * tuning.turnValue * tickSecondsOf(this.world) * HALF;
-        this._reactionTicks = ticksOf(this.world, tuning.reactionMs);
+        this._reactionTicks = ticksOf(this.world, tuning.reactionMs * scaling.reactionMultiplier);
         this._wanderTicks = ticksOf(this.world, tuning.wanderMs);
         this.gatherVulnerablePlayers();
         this._bots.stream(BOT_ROWS, WITH_ENTITIES).consume(({entity, tank, position, bot, input}) => {
@@ -167,9 +169,10 @@ export class TankBotSystem extends System {
             return false;
         }
         if (bot.alignedSinceTick === NOT_ALIGNED) bot.alignedSinceTick = tick;
-        const style = this._style, world = this.world;
-        if (tick - bot.alignedSinceTick < ticksOf(world, style.aimHoldMs) || tick < bot.nextShotTick || tick < tank.nextFireTick) return false;
-        bot.nextShotTick = tick + ticksOf(world, style.fireIntervalMs) + Math.floor(botNoiseOf(this._tuning.randomSeed, entity, tick) * ticksOf(world, style.fireIntervalJitterMs));
+        const style = this._style, scaling = this._scaling, world = this.world;
+        if (tick - bot.alignedSinceTick < ticksOf(world, style.aimHoldMs * scaling.aimHoldMultiplier) || tick < bot.nextShotTick || tick < tank.nextFireTick) return false;
+        const intervalTicks = ticksOf(world, style.fireIntervalMs * scaling.fireIntervalMultiplier), jitterTicks = ticksOf(world, style.fireIntervalJitterMs * scaling.fireIntervalMultiplier);
+        bot.nextShotTick = tick + intervalTicks + Math.floor(botNoiseOf(this._tuning.randomSeed, entity, tick) * jitterTicks);
         return true;
     }
 
