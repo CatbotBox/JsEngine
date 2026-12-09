@@ -13,6 +13,7 @@ export const EXPIRED = 0;
 export const NO_RESET = 0;
 export const BOT_OWNER = -1;
 export const BOT_TEAM = -1;
+export const FIRST_BOT_STYLE = 0;
 
 const WALL_GREY: Rgb = 0x6a6a80;
 
@@ -27,6 +28,7 @@ export class Tank extends Component {
         .integer("nextFireTick").replicated()
         .integer("respawnTick").replicated()
         .integer("protectedUntilTick").replicated()
+        .integer("botStyle").replicated()
         .category(TANKS_CATEGORY)
         .build();
 
@@ -39,6 +41,7 @@ export class Tank extends Component {
     public nextFireTick: Int = READY_TO_FIRE;
     public respawnTick: Int = ALIVE;
     public protectedUntilTick: Int = UNPROTECTED;
+    public botStyle: Int = FIRST_BOT_STYLE;
 }
 
 export function isAlive(tank: Readonly<Tank>): boolean {

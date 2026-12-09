@@ -1,4 +1,5 @@
 import type {TanksConfig} from "../../generated/config";
+import {NO_PLAYER} from "../components";
 
 const FIRST_PLAYER = 1;
 const NO_TINTS = 0;
@@ -6,4 +7,9 @@ const NO_TINTS = 0;
 export function playerTintOf(config: TanksConfig, playerNumber: number): number {
     const tints = config.playerTints;
     return playerNumber < FIRST_PLAYER || tints.length === NO_TINTS ? config.botTint : tints[(playerNumber - FIRST_PLAYER) % tints.length];
+}
+
+export function tankTintOf(config: TanksConfig, playerNumber: number, botStyle: number): number {
+    if (playerNumber !== NO_PLAYER) return playerTintOf(config, playerNumber);
+    return config.bot.styles[botStyle]?.tint ?? config.botTint;
 }
