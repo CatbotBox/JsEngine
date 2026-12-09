@@ -1,9 +1,9 @@
 import {app, BrowserWindow, crashReporter, dialog, Menu, protocol, screen, session, shell} from "electron";
 import type {Details, GPUFeatureStatus, NativeImage} from "electron";
 import {existsSync, mkdtempSync, readdirSync, readFileSync, rmSync} from "fs";
-import {access, mkdtemp, readFile, rm, writeFile} from "fs/promises";
+import {access, mkdtemp, readdir, readFile, rm, stat, writeFile} from "fs/promises";
 import {tmpdir} from "os";
-import {join} from "path";
+import {isAbsolute, join, relative, sep} from "path";
 import {contentTypeOf, distFileFor, ISOLATION_HEADERS, respondToSaveData} from "../../hosts/desktop";
 import {isDesktopSaveDataPath} from "../../engine/saveData";
 import {DESKTOP_FULLSCREEN_PATH} from "../../engine/hostWindow";
@@ -31,7 +31,7 @@ import {locateBun} from "./projectToolchain";
 import {renderBackendMatches, requestedRenderBackend} from "./smokeBackend";
 import {editorSmokeFlows, recoverEditor} from "./editorSmokeFlows";
 import {runSmokeFlows, selectFlows, smokeFlowsPassed} from "./smokeFlowRunner";
-import type {SmokeFlow, SmokeFlowResult, SmokeHost, SmokeRegion, SmokeViewport} from "./smokeFlows";
+import type {SmokeFile, SmokeFlow, SmokeFlowResult, SmokeHost, SmokeRegion, SmokeViewport} from "./smokeFlows";
 import type {SmokeClock} from "./smokeUi";
 import {nextZoomFactor, storedZoomFactor, WINDOW_ZOOM_PATH, ZOOM_FACTORS, zoomCommandOf, zoomFactorOfText, zoomSettingsText} from "../project/windowZoom";
 import {boundsOfDockWindowFeatures, clampedScreenBounds, DOCK_WINDOW_BACKGROUND, DOCK_WINDOW_URL, isDockWindowName} from "../project/dockWindows";
@@ -96,6 +96,9 @@ const FLOATING_VIEWPORT_SUFFIX = " (floating)";
 const DISABLED_FEATURES_SWITCH = "disable-features";
 const NATIVE_WINDOW_OCCLUSION_FEATURE = "CalculateNativeWinOcclusion";
 const LISTED_RECURSIVELY = {recursive: true, encoding: "utf8"} as const;
+const LISTED_ENTRIES_RECURSIVELY = {recursive: true, withFileTypes: true} as const;
+const HIDDEN_NAME_PREFIX = ".";
+const UNLISTED_FOLDERS: readonly string[] = ["node_modules"];
 const TEXT_ENCODING = "utf8";
 const FULLSCREEN_BY_DEFAULT = true;
 const FIRST_FRAME_TIMEOUT_MS = 30_000;
@@ -337,6 +340,21 @@ function reloadMainWindow(): Promise<void> {
     });
 }
 
+function listedSegment(segment: string): boolean {
+    return !segment.startsWith(HIDDEN_NAME_PREFIX) && !UNLISTED_FOLDERS.includes(segment);
+}
+
+async function smokeFilesIn(folder: string): Promise<SmokeFile[]> {
+    const entries = await readdir(folder, LISTED_ENTRIES_RECURSIVELY);
+    const paths = entries.filter(entry => entry.isFile()).map(entry => relative(folder, join(entry.parentPath, entry.name)));
+    const listed = paths.filter(path => path.split(sep).every(listedSegment)).sort();
+    return await Promise.all(listed.map(async path => ({path: path.split(sep).join("/"), bytes: (await stat(join(folder, path))).size})));
+}
+
+function smokeProjectFolder(projectPath: string): string {
+    return isAbsolute(projectPath) ? projectPath : join(repoRoot ?? process.cwd(), projectPath);
+}
+
 const smokeClock: SmokeClock = {now: () => Date.now(), sleep};
 
 const smokeHost: SmokeHost = {
@@ -351,6 +369,8 @@ const smokeHost: SmokeHost = {
     fileExists: path => access(path).then(() => true, () => false),
     writeFile: (path, text) => writeFile(path, text),
     readTextFile: path => readFile(path, TEXT_ENCODING),
+    filesIn: smokeFilesIn,
+    projectFolder: smokeProjectFolder,
     floatingWindows: () => [...dockWindows].filter(window => !window.isDestroyed()).map(smokeWindowPageOf),
     reloadPage: reloadMainWindow,
     viewports: () => editorViewports(),

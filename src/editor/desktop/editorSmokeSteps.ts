@@ -109,6 +109,29 @@ export const SPRITE_TEMPLATE: TemplateCommand = {command: "entity.createSprite",
 export const ENABLED_NUMBER_FIELD = `${hookSelector(FIELD_INPUT_HOOK, "number")}:not(:disabled)`;
 export const GAME_VIEWPORT = hookSelector(EDITOR_VIEWPORT_HOOK, "game");
 export const PAGE_CLOCK_SCRIPT = "performance.now()";
+const STATUS_SELECTOR = "output.toolbar-status";
+export const STATUS_TEXT_SCRIPT = `document.querySelector(${JSON.stringify(STATUS_SELECTOR)})?.textContent ?? ""`;
+const STATUS_PROBE_PROPERTY = "__smokeStatusTexts";
+const RECORD_STATUS_SCRIPT = `(() => {
+    const status = document.querySelector(${JSON.stringify(STATUS_SELECTOR)});
+    const text = Object.getOwnPropertyDescriptor(Node.prototype, "textContent");
+    window.${STATUS_PROBE_PROPERTY} = [];
+    Object.defineProperty(status, "textContent", {
+        configurable: true,
+        get() { return text.get.call(this); },
+        set(value) { window.${STATUS_PROBE_PROPERTY}.push(String(value)); text.set.call(this, value); },
+    });
+    return true;
+})()`;
+const RECORDED_STATUS_SCRIPT = `(window.${STATUS_PROBE_PROPERTY} ?? [])`;
+
+export async function recordStatusTexts(ui: SmokeUi): Promise<void> {
+    await ui.read<boolean>(RECORD_STATUS_SCRIPT);
+}
+
+export async function recordedStatusTexts(ui: SmokeUi): Promise<string[]> {
+    return await ui.read<string[]>(RECORDED_STATUS_SCRIPT);
+}
 
 export function pauseScript(ms: number): string {
     return `new Promise(resolve => setTimeout(() => resolve(true), ${ms}))`;
