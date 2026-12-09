@@ -68,7 +68,10 @@ const STAGE_CLEAR_STING = "musicStageClear.wav";
 const GAME_OVER_STING = "musicGameOver.wav";
 const NEW_LINE = "\n";
 const NORMAL = "NORMAL";
-const PAUSE_BUTTONS = 4;
+const PAUSE_BUTTONS = 5;
+const PAD = 0;
+const PAD_ID = "scripted pad";
+const STANDARD_MAPPING = true;
 const MENU_BUTTONS = Object.keys(TanksMenuAction).length;
 const NETWORK_WARNINGS = ["GhostReceiveSystem", "GhostSendSystem", "NetworkClientSystem", "NetworkClient:"];
 
@@ -244,6 +247,10 @@ class CoopClient {
         return this.text().split(NEW_LINE)[index] ?? "";
     }
 
+    public connectPad(): void {
+        this.world.resources.getOrCreate(Input).enqueue({type: "gamepadConnected", pad: PAD, id: PAD_ID, standardMapping: STANDARD_MAPPING});
+    }
+
     public tap(key: Key): void {
         const input = this.world.resources.getOrCreate(Input);
         input.enqueue({type: "keyDown", key, repeat: false, ...NO_MODIFIERS});
@@ -380,7 +387,7 @@ async function checkNoFriendlyFire(rig: CoopRig, first: CoopClient): Promise<voi
         "a shell fired straight through a teammate leaves it alive and credits no kill");
 }
 
-async function checkShotAtMovingBot(rig: CoopRig, first: CoopClient, second: CoopClient): Promise<void> {
+async function checkShotAtMovingBot(rig: CoopRig, config: TanksConfig, first: CoopClient, second: CoopClient): Promise<void> {
     log("--- a client shoots a bot driving across its path (lag compensation)");
     const bot = botTanksIn(rig.server.world)[FIRST_ENTRY].entity;
     placeTankEntity(rig.server.world, tankOf(rig.server.world, SECOND_PLAYER)!.entity, TEAMMATE_X, -SHOOTER_Y, EAST);
@@ -390,6 +397,9 @@ async function checkShotAtMovingBot(rig: CoopRig, first: CoopClient, second: Coo
     await rig.run(SETTLE_TICKS);
     pressForward(rig.server.world, bot, FULL_THROTTLE);
     await rig.runUntil(() => tanksIn(first.world).some(tank => tank.owner === BOT_OWNER && tank.x === CROSSING_BOT_X && tank.y <= CROSSING_FIRE_Y));
+    for (const client of [first, second]) client.connectPad();
+    await rig.run(ONE_TICK);
+    const rumblesBefore = [first, second].map(client => client.sounds.gamepadCommandCount());
     const before = first.mispredictions();
     first.hold([Key.Space]);
     const fired = await rig.runUntil(() => countIn(first.world, Shell) > NONE);
@@ -400,6 +410,11 @@ async function checkShotAtMovingBot(rig: CoopRig, first: CoopClient, second: Coo
     await rig.run(SETTLE_TICKS);
     expect(placed && fired && destroyed && credited && tankOf(rig.server.world, FIRST_PLAYER)?.kills === ONE, "the shell destroys the crossing bot on the server and credits the shooter");
     expect(first.mispredictions() === before, `hitting the moving bot costs the shooter no misprediction (${before} -> ${first.mispredictions()})`);
+    const [shooterRumbles, mateRumbles] = [first, second].map((client, index) => client.sounds.gamepadCommandsSince(rumblesBefore[index]));
+    const killRumble = config.feel.killRumble;
+    expect(shooterRumbles.length === ONE && shooterRumbles.every(command => command.kind === "rumble" && command.durationMs === killRumble.durationMs
+        && command.strongMagnitude === killRumble.strongMagnitude && command.weakMagnitude === killRumble.weakMagnitude) && mateRumbles.length === NONE,
+    `online rumble stays with its own events: the shooter's pad rumbles once for its kill, the teammate's not at all (${JSON.stringify(shooterRumbles)}, ${JSON.stringify(mateRumbles)})`);
     const points = rig.serverState.score;
     const shared = await rig.runUntil(() => [first, second].every(client => mirrorsServer(rig, client) && client.row(TOP_ROW).includes(`TEAM 1/`) && client.row(TOP_ROW).includes(`SCORE ${points}`)));
     expect(shared && points > NONE && rig.serverState.kills === ONE, `the kill counts for the team: both players see TEAM 1 and the shared score ${points}`);
@@ -549,7 +564,7 @@ async function checkCoopCampaign(): Promise<void> {
     const config = rig.server.world.resources.get(TanksConfig);
     const [first, second] = await checkJoinAndTeam(rig, config);
     await checkNoFriendlyFire(rig, first);
-    await checkShotAtMovingBot(rig, first, second);
+    await checkShotAtMovingBot(rig, config, first, second);
     await checkStageClear(rig, config, first, second);
     await checkOnlinePause(rig, first);
     const third = await checkMidStageJoin(rig, config);
