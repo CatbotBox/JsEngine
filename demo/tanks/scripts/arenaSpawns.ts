@@ -4,7 +4,7 @@ import {PrefabSpawner, requirePrefab} from "@jsengine/engine/scene";
 import type {PrefabAsset, SpawnedPrefab} from "@jsengine/engine/scene";
 import {LocalPosition} from "@jsengine/engine/translation";
 import {TanksConfig} from "../generated/config";
-import type {TankSpawnPoint} from "../generated/config";
+import type {CratePoint, TankSpawnPoint} from "../generated/config";
 import {Tank} from "./components";
 import {offlineTagsOf, TANKS_CONFIG_FILE, ticksOf} from "./session";
 
@@ -38,10 +38,9 @@ export function spawnTank(world: World, buffer: EntityCommandBuffer, ownerId: nu
     return spawned;
 }
 
-export function spawnCrates(world: World, buffer: EntityCommandBuffer): void {
-    const config = world.resources.get(TanksConfig);
-    const prefab = requirePrefab(config.cratePrefab, CRATE_PREFAB_FIELD, TANKS_CONFIG_FILE);
-    for (const point of config.cratePoints) placed(spawnTagged(world, buffer, prefab), point.xUnits, point.yUnits);
+export function spawnCrates(world: World, buffer: EntityCommandBuffer, points: readonly CratePoint[]): void {
+    const prefab = requirePrefab(world.resources.get(TanksConfig).cratePrefab, CRATE_PREFAB_FIELD, TANKS_CONFIG_FILE);
+    for (const point of points) placed(spawnTagged(world, buffer, prefab), point.xUnits, point.yUnits);
 }
 
 export function spawnRound(world: World, buffer: EntityCommandBuffer): void {

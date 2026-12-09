@@ -3,19 +3,23 @@ import type {EntityCommandBuffer, SystemCtor} from "@jsengine/engine/core";
 import {GhostOwner, NetworkServer, NO_GHOST_OWNER, PredictedSimulationGroup} from "@jsengine/engine/network";
 import type {NetworkServerConnection} from "@jsengine/engine/network";
 import {TanksConfig} from "../generated/config";
-import type {BotSpawnPoint} from "../generated/config";
+import type {ArenaConfig, BotSpawnPoint} from "../generated/config";
 import {BOT_OWNER, NO_PLAYER, Tank} from "./components";
 import {isServerHost, runsArena, ticksOf} from "./session";
 import {spawnTank} from "./arenaSpawns";
+import {currentArenaOf, currentStageOf} from "./campaign";
 import {TankBot} from "./bots/tankBot";
 
-const NO_SPAWN_POINTS_REASON = "TanksConfig.spawnPoints is empty: list one spawn point per player";
 const FIRST_PLAYER = 1;
 const OWNED_ROWS = {read: {tank: Tank, owner: GhostOwner}};
 const WITH_ENTITIES = {includeEntity: true} as const;
 
 function missingBotStyleReason(style: number): string {
-    return `TanksConfig.botPoints names bot style ${style}, but TanksConfig.bot.styles has no such entry`;
+    return `a stage in TanksConfig.stages names bot style ${style}, but TanksConfig.bot.styles has no such entry`;
+}
+
+function noSpawnPointsReason(arena: ArenaConfig): string {
+    return `the arena ${arena.name} in TanksConfig.arenas has no spawn points: list one per player`;
 }
 
 export class PlayerTankSystem extends System {
@@ -73,7 +77,7 @@ export class PlayerTankSystem extends System {
     private spawnOfflinePlayer(): void {
         this.spawnPlayer(NO_GHOST_OWNER, FIRST_PLAYER);
         const wakeTick = this.world.time.tickCount + ticksOf(this.world, this._config.bot.wakeMs);
-        for (const point of this._config.botPoints) this.spawnBot(point, wakeTick);
+        for (const point of currentStageOf(this.world).bots) this.spawnBot(point, wakeTick);
     }
 
     private spawnBot(point: BotSpawnPoint, wakeTick: number): void {
@@ -93,8 +97,8 @@ export class PlayerTankSystem extends System {
     }
 
     private spawnPlayer(ownerId: number, playerNumber: number): void {
-        const points = this._config.spawnPoints;
-        if (points.length === 0) throw new Error(NO_SPAWN_POINTS_REASON);
+        const arena = currentArenaOf(this.world), points = arena.spawnPoints;
+        if (points.length === 0) throw new Error(noSpawnPointsReason(arena));
         spawnTank(this.world, this._buffer, ownerId, playerNumber, points[(playerNumber - FIRST_PLAYER) % points.length]);
         this.claim(ownerId, playerNumber);
     }

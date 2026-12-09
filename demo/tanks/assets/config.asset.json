@@ -169,31 +169,57 @@
       "crateDebris": [
         "BurstConfig"
       ]
+    },
+    "ArenaConfig": {
+      "name": "string",
+      "scene": "string",
+      "spawnPoints": [
+        "TankSpawnPoint"
+      ],
+      "cratePoints": [
+        "CratePoint"
+      ]
+    },
+    "BotScaling": {
+      "reactionMultiplier": "number",
+      "aimHoldMultiplier": "number",
+      "fireIntervalMultiplier": "number"
+    },
+    "StageConfig": {
+      "arena": "integer",
+      "killsToWin": "integer",
+      "botKillsToWin": "integer",
+      "parSeconds": "number",
+      "bots": [
+        "BotSpawnPoint"
+      ],
+      "botScaling": "BotScaling"
+    },
+    "FreeForAllConfig": {
+      "arena": "integer",
+      "killsToWin": "integer",
+      "winBannerMs": "number",
+      "resetRespawnMs": "number"
     }
   },
   "schema": {
-    "killsToWin": "integer",
     "maxPlayers": "integer",
-    "winBannerMs": "number",
-    "resetRespawnMs": "number",
     "viewWidthUnits": "number",
     "viewHeightUnits": "number",
     "tankPrefab": "asset<prefab>?",
     "shellPrefab": "asset<prefab>?",
     "cratePrefab": "asset<prefab>?",
     "roundPrefab": "asset<prefab>?",
+    "freeForAll": "FreeForAllConfig",
+    "arenas": [
+      "ArenaConfig"
+    ],
+    "stages": [
+      "StageConfig"
+    ],
     "tank": "TankConfig",
     "shell": "ShellConfig",
     "crate": "CrateConfig",
-    "spawnPoints": [
-      "TankSpawnPoint"
-    ],
-    "botPoints": [
-      "BotSpawnPoint"
-    ],
-    "cratePoints": [
-      "CratePoint"
-    ],
     "playerTints": [
       "rgb"
     ],
@@ -206,10 +232,7 @@
     "effects": "EffectsConfig"
   },
   "fields": {
-    "killsToWin": 5,
     "maxPlayers": 4,
-    "winBannerMs": 3000,
-    "resetRespawnMs": 1000,
     "viewWidthUnits": 80,
     "viewHeightUnits": 46,
     "tankPrefab": {
@@ -224,6 +247,470 @@
     "roundPrefab": {
       "path": "prefabs/round.prefab.json"
     },
+    "freeForAll": {
+      "arena": 0,
+      "killsToWin": 5,
+      "winBannerMs": 3000,
+      "resetRespawnMs": 1000
+    },
+    "arenas": [
+      {
+        "name": "CROSSROADS",
+        "scene": "scenes/arena.scene.json",
+        "spawnPoints": [
+          {
+            "xUnits": -32,
+            "yUnits": -14,
+            "heading": 0
+          },
+          {
+            "xUnits": 32,
+            "yUnits": 14,
+            "heading": 8
+          },
+          {
+            "xUnits": 32,
+            "yUnits": -14,
+            "heading": 8
+          },
+          {
+            "xUnits": -32,
+            "yUnits": 14,
+            "heading": 0
+          }
+        ],
+        "cratePoints": [
+          {
+            "xUnits": -10,
+            "yUnits": 0
+          },
+          {
+            "xUnits": 10,
+            "yUnits": 0
+          },
+          {
+            "xUnits": 0,
+            "yUnits": -12
+          },
+          {
+            "xUnits": 0,
+            "yUnits": 12
+          },
+          {
+            "xUnits": -28,
+            "yUnits": 0
+          },
+          {
+            "xUnits": 28,
+            "yUnits": 0
+          }
+        ]
+      },
+      {
+        "name": "CORRIDORS",
+        "scene": "scenes/corridors.scene.json",
+        "spawnPoints": [
+          {
+            "xUnits": -33,
+            "yUnits": -14,
+            "heading": 0
+          },
+          {
+            "xUnits": 33,
+            "yUnits": 14,
+            "heading": 8
+          },
+          {
+            "xUnits": 33,
+            "yUnits": -14,
+            "heading": 8
+          },
+          {
+            "xUnits": -33,
+            "yUnits": 14,
+            "heading": 0
+          }
+        ],
+        "cratePoints": [
+          {
+            "xUnits": -24,
+            "yUnits": 0
+          },
+          {
+            "xUnits": -8,
+            "yUnits": 0
+          },
+          {
+            "xUnits": 8,
+            "yUnits": 0
+          },
+          {
+            "xUnits": 24,
+            "yUnits": 0
+          },
+          {
+            "xUnits": 0,
+            "yUnits": -14
+          },
+          {
+            "xUnits": 0,
+            "yUnits": 14
+          }
+        ]
+      },
+      {
+        "name": "FORTRESS",
+        "scene": "scenes/fortress.scene.json",
+        "spawnPoints": [
+          {
+            "xUnits": -34,
+            "yUnits": -16,
+            "heading": 0
+          },
+          {
+            "xUnits": 34,
+            "yUnits": 16,
+            "heading": 8
+          },
+          {
+            "xUnits": 34,
+            "yUnits": -16,
+            "heading": 8
+          },
+          {
+            "xUnits": -34,
+            "yUnits": 16,
+            "heading": 0
+          }
+        ],
+        "cratePoints": [
+          {
+            "xUnits": -8,
+            "yUnits": 0
+          },
+          {
+            "xUnits": 8,
+            "yUnits": 0
+          },
+          {
+            "xUnits": -21,
+            "yUnits": 0
+          },
+          {
+            "xUnits": 21,
+            "yUnits": 0
+          },
+          {
+            "xUnits": 0,
+            "yUnits": -15
+          },
+          {
+            "xUnits": 0,
+            "yUnits": 15
+          }
+        ]
+      },
+      {
+        "name": "PILLARS",
+        "scene": "scenes/pillars.scene.json",
+        "spawnPoints": [
+          {
+            "xUnits": -33,
+            "yUnits": -15,
+            "heading": 0
+          },
+          {
+            "xUnits": 33,
+            "yUnits": 15,
+            "heading": 8
+          },
+          {
+            "xUnits": 33,
+            "yUnits": -15,
+            "heading": 8
+          },
+          {
+            "xUnits": -33,
+            "yUnits": 15,
+            "heading": 0
+          }
+        ],
+        "cratePoints": [
+          {
+            "xUnits": -18,
+            "yUnits": -5
+          },
+          {
+            "xUnits": 18,
+            "yUnits": 5
+          },
+          {
+            "xUnits": -6,
+            "yUnits": 5
+          },
+          {
+            "xUnits": 6,
+            "yUnits": -5
+          },
+          {
+            "xUnits": -18,
+            "yUnits": 15
+          },
+          {
+            "xUnits": 18,
+            "yUnits": -15
+          }
+        ]
+      }
+    ],
+    "stages": [
+      {
+        "arena": 0,
+        "killsToWin": 5,
+        "botKillsToWin": 6,
+        "parSeconds": 60,
+        "bots": [
+          {
+            "xUnits": -14,
+            "yUnits": 17,
+            "heading": 0,
+            "style": 0
+          },
+          {
+            "xUnits": 14,
+            "yUnits": 14,
+            "heading": 0,
+            "style": 1
+          },
+          {
+            "xUnits": 32,
+            "yUnits": -6,
+            "heading": 8,
+            "style": 2
+          }
+        ],
+        "botScaling": {
+          "reactionMultiplier": 1,
+          "aimHoldMultiplier": 1,
+          "fireIntervalMultiplier": 1
+        }
+      },
+      {
+        "arena": 1,
+        "killsToWin": 5,
+        "botKillsToWin": 6,
+        "parSeconds": 70,
+        "bots": [
+          {
+            "xUnits": 33,
+            "yUnits": 14,
+            "heading": 8,
+            "style": 0
+          },
+          {
+            "xUnits": 14,
+            "yUnits": -14,
+            "heading": 8,
+            "style": 0
+          },
+          {
+            "xUnits": 33,
+            "yUnits": -14,
+            "heading": 8,
+            "style": 1
+          },
+          {
+            "xUnits": 33,
+            "yUnits": 0,
+            "heading": 8,
+            "style": 2
+          }
+        ],
+        "botScaling": {
+          "reactionMultiplier": 1,
+          "aimHoldMultiplier": 1,
+          "fireIntervalMultiplier": 1
+        }
+      },
+      {
+        "arena": 2,
+        "killsToWin": 6,
+        "botKillsToWin": 6,
+        "parSeconds": 90,
+        "bots": [
+          {
+            "xUnits": 0,
+            "yUnits": 0,
+            "heading": 8,
+            "style": 2
+          },
+          {
+            "xUnits": 34,
+            "yUnits": -16,
+            "heading": 8,
+            "style": 1
+          },
+          {
+            "xUnits": 34,
+            "yUnits": 16,
+            "heading": 8,
+            "style": 1
+          },
+          {
+            "xUnits": -34,
+            "yUnits": 16,
+            "heading": 0,
+            "style": 0
+          }
+        ],
+        "botScaling": {
+          "reactionMultiplier": 0.9,
+          "aimHoldMultiplier": 0.9,
+          "fireIntervalMultiplier": 0.9
+        }
+      },
+      {
+        "arena": 3,
+        "killsToWin": 6,
+        "botKillsToWin": 7,
+        "parSeconds": 100,
+        "bots": [
+          {
+            "xUnits": 33,
+            "yUnits": 15,
+            "heading": 8,
+            "style": 0
+          },
+          {
+            "xUnits": 33,
+            "yUnits": -15,
+            "heading": 8,
+            "style": 0
+          },
+          {
+            "xUnits": 6,
+            "yUnits": 15,
+            "heading": 8,
+            "style": 1
+          },
+          {
+            "xUnits": 33,
+            "yUnits": 0,
+            "heading": 8,
+            "style": 2
+          },
+          {
+            "xUnits": -33,
+            "yUnits": 15,
+            "heading": 0,
+            "style": 2
+          }
+        ],
+        "botScaling": {
+          "reactionMultiplier": 0.85,
+          "aimHoldMultiplier": 0.85,
+          "fireIntervalMultiplier": 0.85
+        }
+      },
+      {
+        "arena": 1,
+        "killsToWin": 7,
+        "botKillsToWin": 7,
+        "parSeconds": 110,
+        "bots": [
+          {
+            "xUnits": 33,
+            "yUnits": 14,
+            "heading": 8,
+            "style": 0
+          },
+          {
+            "xUnits": 14,
+            "yUnits": -14,
+            "heading": 8,
+            "style": 0
+          },
+          {
+            "xUnits": 33,
+            "yUnits": -14,
+            "heading": 8,
+            "style": 1
+          },
+          {
+            "xUnits": -14,
+            "yUnits": 14,
+            "heading": 0,
+            "style": 1
+          },
+          {
+            "xUnits": 33,
+            "yUnits": 0,
+            "heading": 8,
+            "style": 2
+          },
+          {
+            "xUnits": -33,
+            "yUnits": 14,
+            "heading": 0,
+            "style": 2
+          }
+        ],
+        "botScaling": {
+          "reactionMultiplier": 0.8,
+          "aimHoldMultiplier": 0.8,
+          "fireIntervalMultiplier": 0.8
+        }
+      },
+      {
+        "arena": 2,
+        "killsToWin": 8,
+        "botKillsToWin": 8,
+        "parSeconds": 130,
+        "bots": [
+          {
+            "xUnits": 0,
+            "yUnits": 0,
+            "heading": 8,
+            "style": 2
+          },
+          {
+            "xUnits": 34,
+            "yUnits": -16,
+            "heading": 8,
+            "style": 1
+          },
+          {
+            "xUnits": 34,
+            "yUnits": 16,
+            "heading": 8,
+            "style": 1
+          },
+          {
+            "xUnits": -34,
+            "yUnits": 16,
+            "heading": 0,
+            "style": 0
+          },
+          {
+            "xUnits": 21,
+            "yUnits": -15,
+            "heading": 8,
+            "style": 0
+          },
+          {
+            "xUnits": -21,
+            "yUnits": 15,
+            "heading": 0,
+            "style": 2
+          }
+        ],
+        "botScaling": {
+          "reactionMultiplier": 0.75,
+          "aimHoldMultiplier": 0.75,
+          "fireIntervalMultiplier": 0.75
+        }
+      }
+    ],
     "tank": {
       "moveSpeedUnitsPerSecond": 14,
       "turnDirectionsPerSecond": 10,
@@ -246,74 +733,6 @@
         "#c8863c"
       ]
     },
-    "spawnPoints": [
-      {
-        "xUnits": -32,
-        "yUnits": -14,
-        "heading": 0
-      },
-      {
-        "xUnits": 32,
-        "yUnits": 14,
-        "heading": 8
-      },
-      {
-        "xUnits": 32,
-        "yUnits": -14,
-        "heading": 8
-      },
-      {
-        "xUnits": -32,
-        "yUnits": 14,
-        "heading": 0
-      }
-    ],
-    "botPoints": [
-      {
-        "xUnits": -14,
-        "yUnits": 17,
-        "heading": 0,
-        "style": 0
-      },
-      {
-        "xUnits": 14,
-        "yUnits": 14,
-        "heading": 0,
-        "style": 1
-      },
-      {
-        "xUnits": 32,
-        "yUnits": -6,
-        "heading": 8,
-        "style": 2
-      }
-    ],
-    "cratePoints": [
-      {
-        "xUnits": -10,
-        "yUnits": 0
-      },
-      {
-        "xUnits": 10,
-        "yUnits": 0
-      },
-      {
-        "xUnits": 0,
-        "yUnits": -12
-      },
-      {
-        "xUnits": 0,
-        "yUnits": 12
-      },
-      {
-        "xUnits": -28,
-        "yUnits": 0
-      },
-      {
-        "xUnits": 28,
-        "yUnits": 0
-      }
-    ],
     "playerTints": [
       "#40c0ff",
       "#ff6040",
