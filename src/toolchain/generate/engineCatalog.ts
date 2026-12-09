@@ -406,6 +406,11 @@ const SYSTEM_LIST_RULES: readonly SystemListRule[] = [
         ],
         broughtByClasses: [network.NetworkClient, network.NetworkServer, network.ActionInput, network.GhostOwner],
     },
+    {
+        systems: network.LAG_COMPENSATION_SYSTEMS,
+        broughtBy: [network.LAG_COMPENSATED_SCHEMA_ENTRY],
+        broughtByClasses: [network.LagCompensated],
+    },
 ];
 
 const CODE_EXPORT_RULES: readonly CodeExportRule[] = [

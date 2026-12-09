@@ -7,6 +7,7 @@ import {Ghost, GhostMode} from "./ghost";
 import {GhostOwner} from "./ghostOwner";
 import {GhostTeleport} from "./ghostTeleport";
 import {InterpolatedGhost} from "./interpolatedGhost";
+import {LagCompensated} from "./lagCompensated";
 import {NetworkConnection} from "./networkConnection";
 import {NetworkId} from "./networkId";
 import {NetworkSettings} from "./networkSettings";
@@ -57,6 +58,11 @@ export const GHOST_TELEPORT_SCHEMA_ENTRY: SchemaEntry = {
     kind: "componentSchema",
     build: () => componentSchema(GhostTeleport, "GhostTeleport").integer("count", NON_NEGATIVE_INTEGER).replicated()
         .category(ENGINE_COMPONENT_CATEGORIES.network).build(),
+};
+
+export const LAG_COMPENSATED_SCHEMA_ENTRY: SchemaEntry = {
+    kind: "componentSchema",
+    build: () => componentSchema(LagCompensated, "LagCompensated").category(ENGINE_COMPONENT_CATEGORIES.network).build(),
 };
 
 export const ACTION_INPUT_SCHEMA_ENTRY: SchemaEntry = {

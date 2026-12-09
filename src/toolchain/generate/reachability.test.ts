@@ -265,6 +265,24 @@ export const CONTROLS = TouchControls;
         expect(touchControlsListed({[INPUT_MAP_FILE]: padInputMap, [DATA_ASSET_FILE]: dataAssetOf("GamepadSettings")})).toBe(false);
     });
 
+    const lagCompensationListed = (files: FixtureFiles) => {
+        const shared = sourceOf(generate(files).systems, GENERATED_SYSTEMS_FILE);
+        return [listed(shared, "...NETWORK_SYSTEMS"), listed(shared, "...LAG_COMPENSATION_SYSTEMS")];
+    };
+
+    test("LagCompensated in a ghost prefab, or code naming LagCompensated, brings the lag compensation systems after the network systems", () => {
+        expect(lagCompensationListed({[PREFAB_FILE]: sceneNaming("Ghost", "LagCompensated", "LocalPosition")})).toEqual([true, true]);
+        const code = `import {LagCompensated, NetworkServer} from "@jsengine/engine/network";\nexport const TAGS = [LagCompensated, NetworkServer];\n`;
+        expect(lagCompensationListed({[CODE_FILE]: code})).toEqual([true, true]);
+        const shared = sourceOf(generate({[PREFAB_FILE]: sceneNaming("Ghost", "LagCompensated")}).systems, GENERATED_SYSTEMS_FILE).split("\r\n");
+        expect(shared.indexOf("    ...LAG_COMPENSATION_SYSTEMS,") > shared.indexOf("    ...NETWORK_SYSTEMS,")).toBe(true);
+    });
+
+    test("a networked project that never names LagCompensated gets no lag compensation systems, even when its code looks positions up", () => {
+        const code = `import {LagCompensatedPosition, lagCompensatedPositionOf, NetworkServer} from "@jsengine/engine/network";\nexport const LOOKUP = [LagCompensatedPosition, lagCompensatedPositionOf, NetworkServer];\n`;
+        expect(lagCompensationListed({[PREFAB_FILE]: sceneNaming("Ghost", "GhostOwner", "LocalPosition"), [CODE_FILE]: code})).toEqual([true, false]);
+    });
+
     test("an AudioSource in a scene brings the audio systems, host command playback included", () => {
         const audioListed = listed(sourceOf(generate({[SCENE_FILE]: sceneNaming("LocalPosition", "AudioSource")}).systems, GENERATED_SYSTEMS_FILE), "...AUDIO_SYSTEMS");
         expect([audioListed, AUDIO_SYSTEMS.includes(HostCommandPlaybackGroup)]).toEqual([true, true]);
