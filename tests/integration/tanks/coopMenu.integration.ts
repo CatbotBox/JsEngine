@@ -303,11 +303,18 @@ const TEST_PLATFORM: Platform = {
     },
 };
 
-async function startClient(store: MemorySaveDataStore, hosting: Hosting = NO_HOSTING): Promise<MenuClient> {
+const Networking = {
+    Client: "client",
+    None: "none",
+} as const;
+
+type Networking = typeof Networking[keyof typeof Networking];
+
+async function startClient(store: MemorySaveDataStore, hosting: Hosting = NO_HOSTING, networking: Networking = Networking.Client): Promise<MenuClient> {
     const platform = TEST_PLATFORM;
     const terminal = new MemoryTerminal(SMALL_TERMINAL);
     const world = new App({platform}).createDebugWorld();
-    world.resources.insert(new NetworkClient(new WebSocketClientTransport(WebSocket), platform.now));
+    if (networking === Networking.Client) world.resources.insert(new NetworkClient(new WebSocketClientTransport(WebSocket), platform.now));
     hosting(world);
     const saveData = world.resources.insert(await SaveData.open(store));
     await startCellsDemo(world, new AnsiCellPresenter(terminal), TANKS_PROJECT);
@@ -565,6 +572,27 @@ async function checkHosting(): Promise<void> {
     for (const world of [host.world, friend.world, blocked.world]) world.stop();
 }
 
+function coopButtonDisabled(world: World): boolean {
+    let disabled = false;
+    const query = new EntityQuery(world, [TanksMenuButton, UiInteractable]);
+    query.stream({read: {button: TanksMenuButton, interactable: UiInteractable}}).forEach(({button, interactable}) => {
+        if (button.action === TanksMenuAction.Coop) disabled = interactable.disabled;
+    });
+    query.dispose();
+    return disabled;
+}
+
+async function checkWithoutNetworking(): Promise<void> {
+    log("--- a build without a network client keeps CO-OP out of reach");
+    const client = await startClient(tipsSeenStore(), NO_HOSTING, Networking.None);
+    await client.focusTitleAction(TanksMenuAction.Records);
+    client.tap(Key.Down);
+    await client.step(SETTLE_FRAMES);
+    expect(coopButtonDisabled(client.world) && client.focusedTitleAction() === TanksMenuAction.QuitGame && !client.menuOpen(),
+        "without a network client the CO-OP button is disabled and DOWN from RECORDS skips it");
+    client.world.stop();
+}
+
 async function checkHostingUnavailable(): Promise<void> {
     log("--- under node HOST is disabled with the reason");
     const client = await startClient(tipsSeenStore(), inProcessHosting(ANY_FREE_PORT));
@@ -599,6 +627,7 @@ async function main(): Promise<void> {
         killProcessTree(child);
     }
     client.world.stop();
+    await checkWithoutNetworking();
     if (RUNS_UNDER_BUN) await checkHosting();
     else await checkHostingUnavailable();
     expect(quitRequests === NONE, `no step asked the game to quit (${quitRequests})`);
