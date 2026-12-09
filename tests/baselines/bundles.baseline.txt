@@ -10199,7 +10199,7 @@ demo/audio web gpu worker: 320 modules, 376416 bytes minified
   src/hosts/web/worldWorker.ts
   src/hosts/web/worldWorkerPlatform.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/marble terminal cells main: 497 modules, 583027 bytes minified
+demo/marble terminal cells main: 512 modules, 593933 bytes minified
   demo/marble/generated/config.ts
   demo/marble/generated/game.ts
   demo/marble/generated/inputActions.ts
@@ -10208,19 +10208,24 @@ demo/marble terminal cells main: 497 modules, 583027 bytes minified
   demo/marble/generated/schemas.ts
   demo/marble/generated/systems.cells.ts
   demo/marble/generated/systems.ts
+  demo/marble/scripts/audioBuses.ts
   demo/marble/scripts/checkpointMarkers.ts
   demo/marble/scripts/components.ts
+  demo/marble/scripts/controlHints.ts
+  demo/marble/scripts/fractions.ts
   demo/marble/scripts/levels.ts
   demo/marble/scripts/marbleAudio.ts
   demo/marble/scripts/marbleFlow.ts
   demo/marble/scripts/marbleHud.ts
   demo/marble/scripts/menuComponents.ts
   demo/marble/scripts/menus.ts
+  demo/marble/scripts/music.ts
   demo/marble/scripts/pauseMenu.ts
   demo/marble/scripts/platform.ts
   demo/marble/scripts/progress.ts
   demo/marble/scripts/quit.ts
   demo/marble/scripts/resultsPanel.ts
+  demo/marble/scripts/rumble.ts
   demo/marble/scripts/sceneFlow.ts
   demo/marble/scripts/simulationFreeze.ts
   demo/marble/scripts/tilt.ts
@@ -10319,6 +10324,7 @@ demo/marble terminal cells main: 497 modules, 583027 bytes minified
   src/engine/debugging/table.ts
   src/engine/hostCommands/hostCommandBatch.ts
   src/engine/hostCommands/hostCommandPlaybackGroup.ts
+  src/engine/hostCommands/hostCommandReader.ts
   src/engine/hostCommands/hostCommands.ts
   src/engine/input/actionAxis.ts
   src/engine/input/gamepadActions.ts
@@ -10338,8 +10344,17 @@ demo/marble terminal cells main: 497 modules, 583027 bytes minified
   src/engine/input/inputMap.ts
   src/engine/input/inputSystem.ts
   src/engine/input/key.ts
+  src/engine/input/lastInputDevice.ts
+  src/engine/input/lastInputDeviceSystem.ts
+  src/engine/input/lastInputDeviceSystems.ts
   src/engine/input/pointerButton.ts
   src/engine/input/schemas.ts
+  src/engine/input/touchControlSystems.ts
+  src/engine/input/touchControls.ts
+  src/engine/input/touchControlsCommands.ts
+  src/engine/input/touchControlsGyro.ts
+  src/engine/input/touchControlsSystem.ts
+  src/engine/input/touchControlsVisibility.ts
   src/engine/math/mat4Layout.ts
   src/engine/math/quaternions.ts
   src/engine/math/shortestFloat32.ts
@@ -10703,7 +10718,7 @@ demo/marble web all bootstrap: 5 modules, 1835 bytes minified
   src/hosts/web/devReload.ts
   src/hosts/web/pageQueryParameters.ts
   src/hosts/web/renderBackendBootstrap.ts
-demo/marble web cells page: 39 modules, 47316 bytes minified
+demo/marble web cells page: 50 modules, 65224 bytes minified
   demo/marble/generated/main.web-cells.ts
   src/backends/cells/canvas/canvasCellColors.ts
   src/backends/cells/canvas/canvasCellPresenter.ts
@@ -10722,6 +10737,11 @@ demo/marble web cells page: 39 modules, 47316 bytes minified
   src/engine/input/inputEventValidation.ts
   src/engine/input/key.ts
   src/engine/input/pointerButton.ts
+  src/engine/input/touchControlsCommandDecoding.ts
+  src/engine/input/touchControlsCommands.ts
+  src/engine/input/touchControlsGyro.ts
+  src/engine/input/touchControlsVisibility.ts
+  src/engine/math/units.ts
   src/engine/rendering/packedRgb.ts
   src/engine/rendering/textColor.ts
   src/engine/rendering/textColorPalette.ts
@@ -10738,12 +10758,18 @@ demo/marble web cells page: 39 modules, 47316 bytes minified
   src/hosts/web/gamepadPageFeature.ts
   src/hosts/web/hostCommandRouter.ts
   src/hosts/web/pageQueryParameters.ts
+  src/hosts/web/touchControlsOverlay.ts
+  src/hosts/web/touchControlsPageFeature.ts
+  src/hosts/web/touchControlsStyle.ts
+  src/hosts/web/touchStick.ts
+  src/hosts/web/touchTilt.ts
+  src/hosts/web/touchTiltToggle.ts
   src/hosts/web/webAudioPageFeature.ts
   src/hosts/web/webAudioPlayer.ts
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/marble web cells worker: 488 modules, 576590 bytes minified
+demo/marble web cells worker: 503 modules, 587518 bytes minified
   demo/marble/generated/config.ts
   demo/marble/generated/game.ts
   demo/marble/generated/inputActions.ts
@@ -10752,19 +10778,24 @@ demo/marble web cells worker: 488 modules, 576590 bytes minified
   demo/marble/generated/schemas.ts
   demo/marble/generated/systems.cells.ts
   demo/marble/generated/systems.ts
+  demo/marble/scripts/audioBuses.ts
   demo/marble/scripts/checkpointMarkers.ts
   demo/marble/scripts/components.ts
+  demo/marble/scripts/controlHints.ts
+  demo/marble/scripts/fractions.ts
   demo/marble/scripts/levels.ts
   demo/marble/scripts/marbleAudio.ts
   demo/marble/scripts/marbleFlow.ts
   demo/marble/scripts/marbleHud.ts
   demo/marble/scripts/menuComponents.ts
   demo/marble/scripts/menus.ts
+  demo/marble/scripts/music.ts
   demo/marble/scripts/pauseMenu.ts
   demo/marble/scripts/platform.ts
   demo/marble/scripts/progress.ts
   demo/marble/scripts/quit.ts
   demo/marble/scripts/resultsPanel.ts
+  demo/marble/scripts/rumble.ts
   demo/marble/scripts/sceneFlow.ts
   demo/marble/scripts/simulationFreeze.ts
   demo/marble/scripts/tilt.ts
@@ -10861,6 +10892,7 @@ demo/marble web cells worker: 488 modules, 576590 bytes minified
   src/engine/datatypes/ringQueue.ts
   src/engine/hostCommands/hostCommandBatch.ts
   src/engine/hostCommands/hostCommandPlaybackGroup.ts
+  src/engine/hostCommands/hostCommandReader.ts
   src/engine/hostCommands/hostCommands.ts
   src/engine/input/actionAxis.ts
   src/engine/input/gamepadActions.ts
@@ -10880,8 +10912,17 @@ demo/marble web cells worker: 488 modules, 576590 bytes minified
   src/engine/input/inputMap.ts
   src/engine/input/inputSystem.ts
   src/engine/input/key.ts
+  src/engine/input/lastInputDevice.ts
+  src/engine/input/lastInputDeviceSystem.ts
+  src/engine/input/lastInputDeviceSystems.ts
   src/engine/input/pointerButton.ts
   src/engine/input/schemas.ts
+  src/engine/input/touchControlSystems.ts
+  src/engine/input/touchControls.ts
+  src/engine/input/touchControlsCommands.ts
+  src/engine/input/touchControlsGyro.ts
+  src/engine/input/touchControlsSystem.ts
+  src/engine/input/touchControlsVisibility.ts
   src/engine/math/mat4Layout.ts
   src/engine/math/quaternions.ts
   src/engine/math/shortestFloat32.ts
@@ -11232,7 +11273,7 @@ demo/marble web cells worker: 488 modules, 576590 bytes minified
   src/hosts/web/worldWorker.ts
   src/hosts/web/worldWorkerPlatform.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/marble web pixels page: 38 modules, 39433 bytes minified
+demo/marble web pixels page: 49 modules, 57328 bytes minified
   demo/marble/generated/main.web-pixels.ts
   src/backends/cells/cellFrame.ts
   src/backends/pixels/canvas/canvasPixelPresenter.ts
@@ -11249,6 +11290,11 @@ demo/marble web pixels page: 38 modules, 39433 bytes minified
   src/engine/input/inputEventValidation.ts
   src/engine/input/key.ts
   src/engine/input/pointerButton.ts
+  src/engine/input/touchControlsCommandDecoding.ts
+  src/engine/input/touchControlsCommands.ts
+  src/engine/input/touchControlsGyro.ts
+  src/engine/input/touchControlsVisibility.ts
+  src/engine/math/units.ts
   src/engine/rendering/packedRgb.ts
   src/engine/rendering/pixelScale.ts
   src/engine/rendering/textColor.ts
@@ -11266,12 +11312,18 @@ demo/marble web pixels page: 38 modules, 39433 bytes minified
   src/hosts/web/hostCommandRouter.ts
   src/hosts/web/pageQueryParameters.ts
   src/hosts/web/pixelCanvasDisplay.ts
+  src/hosts/web/touchControlsOverlay.ts
+  src/hosts/web/touchControlsPageFeature.ts
+  src/hosts/web/touchControlsStyle.ts
+  src/hosts/web/touchStick.ts
+  src/hosts/web/touchTilt.ts
+  src/hosts/web/touchTiltToggle.ts
   src/hosts/web/webAudioPageFeature.ts
   src/hosts/web/webAudioPlayer.ts
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/marble web pixels worker: 499 modules, 582417 bytes minified
+demo/marble web pixels worker: 514 modules, 593347 bytes minified
   demo/marble/generated/config.ts
   demo/marble/generated/game.ts
   demo/marble/generated/inputActions.ts
@@ -11280,19 +11332,24 @@ demo/marble web pixels worker: 499 modules, 582417 bytes minified
   demo/marble/generated/schemas.ts
   demo/marble/generated/systems.pixels.ts
   demo/marble/generated/systems.ts
+  demo/marble/scripts/audioBuses.ts
   demo/marble/scripts/checkpointMarkers.ts
   demo/marble/scripts/components.ts
+  demo/marble/scripts/controlHints.ts
+  demo/marble/scripts/fractions.ts
   demo/marble/scripts/levels.ts
   demo/marble/scripts/marbleAudio.ts
   demo/marble/scripts/marbleFlow.ts
   demo/marble/scripts/marbleHud.ts
   demo/marble/scripts/menuComponents.ts
   demo/marble/scripts/menus.ts
+  demo/marble/scripts/music.ts
   demo/marble/scripts/pauseMenu.ts
   demo/marble/scripts/platform.ts
   demo/marble/scripts/progress.ts
   demo/marble/scripts/quit.ts
   demo/marble/scripts/resultsPanel.ts
+  demo/marble/scripts/rumble.ts
   demo/marble/scripts/sceneFlow.ts
   demo/marble/scripts/simulationFreeze.ts
   demo/marble/scripts/tilt.ts
@@ -11392,6 +11449,7 @@ demo/marble web pixels worker: 499 modules, 582417 bytes minified
   src/engine/datatypes/ringQueue.ts
   src/engine/hostCommands/hostCommandBatch.ts
   src/engine/hostCommands/hostCommandPlaybackGroup.ts
+  src/engine/hostCommands/hostCommandReader.ts
   src/engine/hostCommands/hostCommands.ts
   src/engine/input/actionAxis.ts
   src/engine/input/gamepadActions.ts
@@ -11411,8 +11469,17 @@ demo/marble web pixels worker: 499 modules, 582417 bytes minified
   src/engine/input/inputMap.ts
   src/engine/input/inputSystem.ts
   src/engine/input/key.ts
+  src/engine/input/lastInputDevice.ts
+  src/engine/input/lastInputDeviceSystem.ts
+  src/engine/input/lastInputDeviceSystems.ts
   src/engine/input/pointerButton.ts
   src/engine/input/schemas.ts
+  src/engine/input/touchControlSystems.ts
+  src/engine/input/touchControls.ts
+  src/engine/input/touchControlsCommands.ts
+  src/engine/input/touchControlsGyro.ts
+  src/engine/input/touchControlsSystem.ts
+  src/engine/input/touchControlsVisibility.ts
   src/engine/math/mat4Layout.ts
   src/engine/math/quaternions.ts
   src/engine/math/shortestFloat32.ts
@@ -11771,7 +11838,7 @@ demo/marble web pixels worker: 499 modules, 582417 bytes minified
   src/hosts/web/worldWorker.ts
   src/hosts/web/worldWorkerPlatform.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/marble web gpu page: 37 modules, 38941 bytes minified
+demo/marble web gpu page: 48 modules, 56838 bytes minified
   demo/marble/generated/main.web-gpu.ts
   src/backends/cells/cellFrame.ts
   src/backends/pixels/pixelFrame.ts
@@ -11787,6 +11854,11 @@ demo/marble web gpu page: 37 modules, 38941 bytes minified
   src/engine/input/inputEventValidation.ts
   src/engine/input/key.ts
   src/engine/input/pointerButton.ts
+  src/engine/input/touchControlsCommandDecoding.ts
+  src/engine/input/touchControlsCommands.ts
+  src/engine/input/touchControlsGyro.ts
+  src/engine/input/touchControlsVisibility.ts
+  src/engine/math/units.ts
   src/engine/rendering/packedRgb.ts
   src/engine/rendering/pixelScale.ts
   src/engine/rendering/textColor.ts
@@ -11804,12 +11876,18 @@ demo/marble web gpu page: 37 modules, 38941 bytes minified
   src/hosts/web/gpuCanvasDisplay.ts
   src/hosts/web/hostCommandRouter.ts
   src/hosts/web/pageQueryParameters.ts
+  src/hosts/web/touchControlsOverlay.ts
+  src/hosts/web/touchControlsPageFeature.ts
+  src/hosts/web/touchControlsStyle.ts
+  src/hosts/web/touchStick.ts
+  src/hosts/web/touchTilt.ts
+  src/hosts/web/touchTiltToggle.ts
   src/hosts/web/webAudioPageFeature.ts
   src/hosts/web/webAudioPlayer.ts
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/marble web gpu worker: 542 modules, 657072 bytes minified
+demo/marble web gpu worker: 557 modules, 668178 bytes minified
   demo/marble/generated/config.ts
   demo/marble/generated/game.ts
   demo/marble/generated/inputActions.ts
@@ -11818,19 +11896,24 @@ demo/marble web gpu worker: 542 modules, 657072 bytes minified
   demo/marble/generated/schemas.ts
   demo/marble/generated/systems.gpu.ts
   demo/marble/generated/systems.ts
+  demo/marble/scripts/audioBuses.ts
   demo/marble/scripts/checkpointMarkers.ts
   demo/marble/scripts/components.ts
+  demo/marble/scripts/controlHints.ts
+  demo/marble/scripts/fractions.ts
   demo/marble/scripts/levels.ts
   demo/marble/scripts/marbleAudio.ts
   demo/marble/scripts/marbleFlow.ts
   demo/marble/scripts/marbleHud.ts
   demo/marble/scripts/menuComponents.ts
   demo/marble/scripts/menus.ts
+  demo/marble/scripts/music.ts
   demo/marble/scripts/pauseMenu.ts
   demo/marble/scripts/platform.ts
   demo/marble/scripts/progress.ts
   demo/marble/scripts/quit.ts
   demo/marble/scripts/resultsPanel.ts
+  demo/marble/scripts/rumble.ts
   demo/marble/scripts/sceneFlow.ts
   demo/marble/scripts/simulationFreeze.ts
   demo/marble/scripts/tilt.ts
@@ -11977,6 +12060,7 @@ demo/marble web gpu worker: 542 modules, 657072 bytes minified
   src/engine/datatypes/ringQueue.ts
   src/engine/hostCommands/hostCommandBatch.ts
   src/engine/hostCommands/hostCommandPlaybackGroup.ts
+  src/engine/hostCommands/hostCommandReader.ts
   src/engine/hostCommands/hostCommands.ts
   src/engine/input/actionAxis.ts
   src/engine/input/gamepadActions.ts
@@ -11996,8 +12080,17 @@ demo/marble web gpu worker: 542 modules, 657072 bytes minified
   src/engine/input/inputMap.ts
   src/engine/input/inputSystem.ts
   src/engine/input/key.ts
+  src/engine/input/lastInputDevice.ts
+  src/engine/input/lastInputDeviceSystem.ts
+  src/engine/input/lastInputDeviceSystems.ts
   src/engine/input/pointerButton.ts
   src/engine/input/schemas.ts
+  src/engine/input/touchControlSystems.ts
+  src/engine/input/touchControls.ts
+  src/engine/input/touchControlsCommands.ts
+  src/engine/input/touchControlsGyro.ts
+  src/engine/input/touchControlsSystem.ts
+  src/engine/input/touchControlsVisibility.ts
   src/engine/math/mat4Layout.ts
   src/engine/math/quaternions.ts
   src/engine/math/shortestFloat32.ts
