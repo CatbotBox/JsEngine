@@ -1,6 +1,6 @@
 import {App, commandBufferOf, EntityQuery} from "../../../src/engine/core";
 import type {DebugWorld, Entity} from "../../../src/engine/core";
-import {Input, Key, keyForCharacter, NO_MODIFIERS} from "../../../src/engine/input";
+import {Input, InputDevice, Key, keyForCharacter, NO_MODIFIERS} from "../../../src/engine/input";
 import type {Modifiers} from "../../../src/engine/input";
 import {consoleOverride} from "../../../src/engine/debugging";
 import {originalConsole} from "../../../src/engine/debugging/originalConsole";
@@ -26,7 +26,6 @@ import type {TipConfig} from "../../../demo/swarm/generated/config";
 import {fullLogoRow} from "../../support/swarm/screens";
 import {offerAugments} from "../../../demo/swarm/scripts/augments/augmentOffers";
 import {hintValuesFor} from "../../../demo/swarm/scripts/input/controlHints";
-import {SwarmInputDevice} from "../../../demo/swarm/scripts/input/inputDevice";
 import {SWARM_CONFIG_FILE} from "../../../demo/swarm/scripts/session";
 import {LocalPosition} from "../../../src/engine/translation";
 import {FULL_TURN_RAD} from "../../../src/engine/math/units";
@@ -562,7 +561,7 @@ async function checkCorruptSaves(): Promise<void> {
 }
 
 function tipText(config: SwarmConfig, tip: TipConfig): string {
-    return formatHudLines(tip.lines, hintValuesFor(config.hud.hints, SwarmInputDevice.Keys)).join(LINE_SEPARATOR);
+    return formatHudLines(tip.lines, hintValuesFor(config.hud.hints, InputDevice.Keyboard)).join(LINE_SEPARATOR);
 }
 
 function crowdShip(world: DebugWorld, config: SwarmConfig, count: number): void {

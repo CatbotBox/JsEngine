@@ -1,6 +1,6 @@
 import {BeforeTranslationSystemGroup, commandBufferOf, NetworkRoles, NULL_ENTITY, System} from "@jsengine/engine/core";
 import type {Entity, SystemCtor} from "@jsengine/engine/core";
-import {Input} from "@jsengine/engine/input";
+import {Input, lastInputDeviceOf} from "@jsengine/engine/input";
 import {NetworkClient} from "@jsengine/engine/network";
 import {PrefabSpawner, requirePrefab, SceneLoader} from "@jsengine/engine/scene";
 import {projectInputActionsOf} from "../../../generated/inputActions";
@@ -11,7 +11,6 @@ import {TITLE_SCENE_FILE} from "../../flow/runTransitions";
 import {SwarmControlSystem} from "../../flow/controlSystem";
 import {playUiConfirmSound} from "../../audio/cueSounds";
 import {hintValuesFor} from "../../input/controlHints";
-import {lastInputDeviceOf} from "../../input/inputDevice";
 import {SwarmSettingsMenu} from "../settings/settingsComponents";
 import {SwarmSettingsMenuSystem} from "../settings/settingsMenu";
 import {TitleSelectSystem} from "../title/titleSelect";
