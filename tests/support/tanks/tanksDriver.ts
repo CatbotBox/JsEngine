@@ -1,6 +1,6 @@
 import {EntityQuery} from "../../../src/engine/core";
 import type {Component, ComponentCtor, DebugWorld} from "../../../src/engine/core";
-import {GamepadButton, Input, Key, NO_MODIFIERS} from "../../../src/engine/input";
+import {GamepadAxis, GamepadButton, Input, Key, NO_MODIFIERS, TOUCH_CONTROLS_PAD} from "../../../src/engine/input";
 import type {Modifiers} from "../../../src/engine/input";
 import {GhostOwner, NO_GHOST_OWNER, PredictionTick} from "../../../src/engine/network";
 import {SceneLoader} from "../../../src/engine/scene";
@@ -88,9 +88,17 @@ export class TanksDriver {
         this.input.enqueue({type: "gamepadConnected", pad: PAD, id: PAD_ID, standardMapping: STANDARD_MAPPING});
     }
 
-    public tapPad(button: GamepadButton): void {
-        this.input.enqueue({type: "gamepadButton", pad: PAD, button, pressed: PRESSED, value: FULL_PRESS});
-        this.input.enqueue({type: "gamepadButton", pad: PAD, button, pressed: NOT_PRESSED, value: NO_PRESS});
+    public tapPad(button: GamepadButton, pad: number = PAD): void {
+        this.input.enqueue({type: "gamepadButton", pad, button, pressed: PRESSED, value: FULL_PRESS});
+        this.input.enqueue({type: "gamepadButton", pad, button, pressed: NOT_PRESSED, value: NO_PRESS});
+    }
+
+    public tapTouchControl(button: GamepadButton): void {
+        this.tapPad(button, TOUCH_CONTROLS_PAD);
+    }
+
+    public tiltStick(axis: GamepadAxis, value: number): void {
+        this.input.enqueue({type: "gamepadAxis", pad: PAD, axis, value});
     }
 
     public screenText(): string {

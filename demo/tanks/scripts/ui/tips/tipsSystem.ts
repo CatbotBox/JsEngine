@@ -1,12 +1,11 @@
 import {BeforeTranslationSystemGroup, NetworkRoles, System} from "@jsengine/engine/core";
 import type {Entity, SystemCtor} from "@jsengine/engine/core";
-import {Input, InputMap} from "@jsengine/engine/input";
+import {Input} from "@jsengine/engine/input";
 import type {InputEvent} from "@jsengine/engine/input";
-import {formatHudLines} from "@jsengine/engine/ui";
-import type {HudValues} from "@jsengine/engine/ui";
+import {formatHudLines, formatHudText} from "@jsengine/engine/ui";
 import {TanksConfig, TanksPhase, TanksState} from "../../../generated/config";
 import {isSolo} from "../../session";
-import {controlValuesOf} from "../../hud/controlsText";
+import {ControlHintValues} from "../../hud/controlHints";
 import {TanksGameFlowSystem} from "../../flow/gameFlowSystem";
 import {SimulationFreezeSystem} from "../../flow/freezeSystem";
 import {markTipsSeen, tanksProgressOf} from "../../progress/progress";
@@ -18,13 +17,13 @@ const TIPS_PREFAB_FIELD = "TanksConfig.menu.tipsPrefab";
 const FIRST_STAGE = 0;
 const LINE_SEPARATOR = "\n";
 const NO_ENTITIES: readonly Entity[] = [];
-const NO_CONTROL_VALUES: HudValues = {};
 
 function dismisses(event: InputEvent): boolean {
     return (event.type === "keyDown" && !event.repeat) || event.type === "pointerDown" || (event.type === "gamepadButton" && event.pressed);
 }
 
 export class TanksTipsSystem extends System {
+    private readonly _hints = new ControlHintValues();
     private _entities: readonly Entity[] = NO_ENTITIES;
     private _open = false;
     private _unpausePending = false;
@@ -85,9 +84,9 @@ export class TanksTipsSystem extends System {
 
     private showTexts(): void {
         const config = this.world.resources.get(TanksConfig), tips = config.tips, hud = config.hud;
-        const map = this.world.resources.tryGet(InputMap), values = map === undefined ? NO_CONTROL_VALUES : controlValuesOf(map, hud);
+        const values = this._hints.of(this.world);
         showMenuText(this.world, this._entities, TanksMenuHeading, tips.heading, tips.headingRgb);
         showMenuText(this.world, this._entities, TanksMenuNote, formatHudLines(tips.lines, values).join(LINE_SEPARATOR), hud.textRgb);
-        showMenuText(this.world, this._entities, TanksMenuHighlight, tips.dismissHint, hud.dimTextRgb);
+        showMenuText(this.world, this._entities, TanksMenuHighlight, formatHudText(tips.dismissHint, values), hud.dimTextRgb);
     }
 }

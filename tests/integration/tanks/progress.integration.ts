@@ -421,7 +421,8 @@ async function checkFirstRunTips(): Promise<void> {
     log("--- the first run opens with the tips, once");
     const store = new MemorySaveDataStore();
     const game = await startGame(store), driver = game.driver, tips = game.config.tips;
-    expect(await game.startRun() && game.text().includes(tips.heading) && game.text().includes(tips.dismissHint), `the first stage of the first run shows "${tips.heading}"`);
+    const dismissHint = formatHudText(tips.dismissHint, {anyButton: game.config.hud.hints.anyButton.keys});
+    expect(await game.startRun() && game.text().includes(tips.heading) && game.text().includes(dismissHint), `the first stage of the first run shows "${tips.heading}" and "${dismissHint}"`);
     const tick = driver.tick();
     await driver.step(MAX_SCENE_FRAMES);
     expect(driver.state.paused && driver.ownTank() === undefined && driver.tick() === tick, "the stage waits frozen behind the tips, with no tank spawned yet");

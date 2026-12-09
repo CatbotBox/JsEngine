@@ -155,6 +155,22 @@
           "action": "QuitToTitle"
         }
       }
+    },
+    {
+      "id": 9,
+      "name": "resultsHint",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 2
+        },
+        "UiText": {
+          "text": "",
+          "alignX": "center",
+          "foreground": "#7d8794"
+        },
+        "TanksMenuHint": {}
+      }
     }
   ]
 }

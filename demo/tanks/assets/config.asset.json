@@ -108,9 +108,7 @@
       "botsWinText": "string",
       "respawnFormat": "string",
       "controlsFormat": "string",
-      "keyLabels": [
-        "KeyLabel"
-      ],
+      "hints": "TanksControlHints",
       "connectingStatus": "string",
       "playerStatus": "string",
       "spectatorStatus": "string",
@@ -132,13 +130,24 @@
       "stageClearRgb": "rgb",
       "pausedNoteFormat": "string",
       "onlinePauseNote": "string",
+      "pauseHintFormat": "string",
+      "resultsHintFormat": "string",
       "gameOver": "ResultsText",
       "victory": "ResultsText",
       "title": "TitleText"
     },
-    "KeyLabel": {
-      "key": "string",
-      "label": "string"
+    "HintText": {
+      "keys": "string",
+      "pad": "string"
+    },
+    "TanksControlHints": {
+      "move": "HintText",
+      "fire": "HintText",
+      "pause": "HintText",
+      "choose": "HintText",
+      "select": "HintText",
+      "back": "HintText",
+      "anyButton": "HintText"
     },
     "LookConfig": {
       "floorRgb": "rgb",
@@ -926,7 +935,7 @@
         "crates break after a few hits",
         "a blinking tank has just spawned and is immune"
       ],
-      "dismissHint": "press any key to start"
+      "dismissHint": "press {anyButton} to start"
     },
     "scoring": {
       "pointsPerKill": 100,
@@ -1162,32 +1171,36 @@
       "botsWinText": "BOTS WIN",
       "respawnFormat": "respawn in {seconds}",
       "controlsFormat": "{move} move   {fire} fire   {pause} pause",
-      "keyLabels": [
-        {
-          "key": "up",
-          "label": "arrows"
+      "hints": {
+        "move": {
+          "keys": "WASD/arrows",
+          "pad": "L-STICK/D-PAD"
         },
-        {
-          "key": "down",
-          "label": "arrows"
+        "fire": {
+          "keys": "Space",
+          "pad": "SOUTH/RB"
         },
-        {
-          "key": "left",
-          "label": "arrows"
+        "pause": {
+          "keys": "Esc",
+          "pad": "START"
         },
-        {
-          "key": "right",
-          "label": "arrows"
+        "choose": {
+          "keys": "Up/Down",
+          "pad": "D-PAD"
         },
-        {
-          "key": "space",
-          "label": "Space"
+        "select": {
+          "keys": "Enter",
+          "pad": "SOUTH"
         },
-        {
-          "key": "escape",
-          "label": "Esc"
+        "back": {
+          "keys": "Esc",
+          "pad": "EAST"
+        },
+        "anyButton": {
+          "keys": "any key",
+          "pad": "any button"
         }
-      ],
+      },
       "connectingStatus": "connecting...",
       "playerStatus": "online as P{player}",
       "spectatorStatus": "spectating, arena full",
@@ -1211,6 +1224,8 @@
       "stageClearRgb": "#ffd040",
       "pausedNoteFormat": "stage {stage}/{stages}: {arena}",
       "onlinePauseNote": "the online match keeps running",
+      "pauseHintFormat": "{select} select   {back} resume",
+      "resultsHintFormat": "{select} select   {back} title",
       "gameOver": {
         "heading": "G A M E   O V E R",
         "rgb": "#ff6040",
@@ -1238,7 +1253,7 @@
         "logoRgb": "#40c0ff",
         "hintLines": [
           "{move} move   {fire} fire   {pause} pause",
-          "Up/Down choose   Enter select   Esc back"
+          "{choose} choose   {select} select   {back} back"
         ],
         "recordsPlaceholder": "best run: none yet",
         "joinHint": "online: ?join=ws://host:7790",
