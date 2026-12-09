@@ -3,6 +3,7 @@ import type {GamepadButton} from "../../engine/input/gamepadButton";
 import type {InputEventSink} from "../../engine/input/inputEvent";
 import type {TouchControlsCommand, TouchControlsLayout} from "../../engine/input/touchControlsCommandDecoding";
 import {TOUCH_CONTROLS_PAD} from "../../engine/input/touchControlsCommands";
+import {TouchGyroStick} from "../../engine/input/touchControlsGyro";
 import {TouchControlsVisibility} from "../../engine/input/touchControlsVisibility";
 import {HALF} from "../../engine/math/units";
 import type {DomConsumable, DomFocusEvent, DomListenerOptions} from "./domInputEvents";
@@ -17,6 +18,8 @@ import type {
 import {KNOB_DIAMETER_FRACTION, TOUCH_CONTROLS_CLASSES, TOUCH_CONTROLS_STYLE_SHEET} from "./touchControlsStyle";
 import {stickDeflectionInto} from "./touchStick";
 import type {StickDeflection} from "./touchStick";
+import {TiltPermissionState, TouchTiltToggle} from "./touchTiltToggle";
+import type {TiltToggleListener} from "./touchTiltToggle";
 
 export const TOUCH_CONTROLS_PAD_ID = "Touch controls";
 
@@ -40,15 +43,26 @@ const PREVENT_SCROLL = {preventScroll: true} as const;
 const TRANSPARENT = 0;
 const OPAQUE = 1;
 
+class StickOutput {
+    public sentX = CENTERED;
+    public sentY = CENTERED;
+
+    public constructor(public readonly axisX: GamepadAxis, public readonly axisY: GamepadAxis) {
+    }
+
+    public forgetSent(): void {
+        this.sentX = CENTERED;
+        this.sentY = CENTERED;
+    }
+}
+
 class StickControl<E extends TouchOverlayElement> {
     public pointerId = NO_POINTER;
     public centerX = CENTERED;
     public centerY = CENTERED;
     public radius = CENTERED;
-    public sentX = CENTERED;
-    public sentY = CENTERED;
 
-    public constructor(public readonly base: E, public readonly knob: E, public readonly axisX: GamepadAxis, public readonly axisY: GamepadAxis) {
+    public constructor(public readonly base: E, public readonly knob: E, public readonly output: StickOutput) {
     }
 }
 
@@ -78,7 +92,7 @@ function axisChanged(value: number, sent: number): boolean {
     return value === CENTERED ? sent !== CENTERED : Math.abs(value - sent) > AXIS_VALUE_EPSILON_FRACTION;
 }
 
-export class TouchControlsOverlay<E extends TouchOverlayElement> {
+export class TouchControlsOverlay<E extends TouchOverlayElement> implements TiltToggleListener {
     private layout: TouchControlsLayout | undefined = undefined;
     private touchSeen: boolean;
     private root: E | undefined = undefined;
@@ -89,6 +103,13 @@ export class TouchControlsOverlay<E extends TouchOverlayElement> {
     private buttons: ButtonControl<E>[] = [];
     private readonly controlListenerRemovers: (() => void)[] = [];
     private readonly deflection: StickDeflection = {x: CENTERED, y: CENTERED};
+    private readonly leftOutput = new StickOutput(GamepadAxis.LeftX, GamepadAxis.LeftY);
+    private readonly rightOutput = new StickOutput(GamepadAxis.RightX, GamepadAxis.RightY);
+    private readonly tiltPermission = new TiltPermissionState();
+    private tilt: TouchTiltToggle<E> | undefined = undefined;
+    private tiltOutput: StickOutput | undefined = undefined;
+    private tiltSending = false;
+    private readonly lastTilt: StickDeflection = {x: CENTERED, y: CENTERED};
 
     public constructor(private readonly page: TouchOverlayPage<E>, private readonly sink: InputEventSink) {
         this.touchSeen = page.primaryPointerIsCoarse();
@@ -102,7 +123,7 @@ export class TouchControlsOverlay<E extends TouchOverlayElement> {
         const {view, container} = this.page;
         view.addEventListener("pointerdown", this.onPagePointerDown, CAPTURE_PASSIVE);
         view.addEventListener("resize", this.onViewResize);
-        view.addEventListener("orientationchange", this.onViewResize);
+        view.addEventListener("orientationchange", this.onOrientationChange);
         container.addEventListener("focusout", this.onContainerFocusOut, CAPTURE);
     }
 
@@ -112,7 +133,7 @@ export class TouchControlsOverlay<E extends TouchOverlayElement> {
         const {view, container} = this.page;
         view.removeEventListener("pointerdown", this.onPagePointerDown, CAPTURE_PASSIVE);
         view.removeEventListener("resize", this.onViewResize);
-        view.removeEventListener("orientationchange", this.onViewResize);
+        view.removeEventListener("orientationchange", this.onOrientationChange);
         container.removeEventListener("focusout", this.onContainerFocusOut, CAPTURE);
         this.styleSheet?.remove();
         this.styleSheet = undefined;
@@ -132,10 +153,7 @@ export class TouchControlsOverlay<E extends TouchOverlayElement> {
     public applyLayout(layout: TouchControlsLayout): void {
         this.layout = layout;
         if (this.page.primaryPointerIsCoarse()) this.touchSeen = true;
-        if (this.root !== undefined) {
-            this.releaseAll();
-            this.removeControls();
-        }
+        if (this.root !== undefined) this.removeControls();
         this.refresh();
     }
 
@@ -178,7 +196,6 @@ export class TouchControlsOverlay<E extends TouchOverlayElement> {
     }
 
     private hide(): void {
-        this.releaseAll();
         this.removeControls();
         if (!this.connected) return;
         this.connected = false;
@@ -193,8 +210,9 @@ export class TouchControlsOverlay<E extends TouchOverlayElement> {
         this.listen(root, "mousedown", consume, CANCELABLE);
         this.listen(root, "touchstart", consume, CANCELABLE);
         this.listen(root, "contextmenu", consume);
-        if (layout.leftStick) page.append(root, this.buildStick(TOUCH_CONTROLS_CLASSES.leftStick, GamepadAxis.LeftX, GamepadAxis.LeftY));
-        if (layout.rightStick) page.append(root, this.buildStick(TOUCH_CONTROLS_CLASSES.rightStick, GamepadAxis.RightX, GamepadAxis.RightY));
+        if (layout.leftStick) page.append(root, this.buildStick(TOUCH_CONTROLS_CLASSES.leftStick, this.leftOutput));
+        if (layout.rightStick) page.append(root, this.buildStick(TOUCH_CONTROLS_CLASSES.rightStick, this.rightOutput));
+        this.buildTilt(layout, root);
         if (layout.buttons.length > 0) {
             const group = page.createElement();
             group.className = layout.rightStick ? `${TOUCH_CONTROLS_CLASSES.buttons} ${TOUCH_CONTROLS_CLASSES.buttonsAboveStick}` : TOUCH_CONTROLS_CLASSES.buttons;
@@ -206,12 +224,32 @@ export class TouchControlsOverlay<E extends TouchOverlayElement> {
         page.mountOverlay(root);
     }
 
-    private buildStick(sideClass: string, axisX: GamepadAxis, axisY: GamepadAxis): E {
+    private buildTilt(layout: TouchControlsLayout, root: E): void {
+        const output = this.outputOf(layout.gyro.stick);
+        const sensor = this.page.orientationSensor();
+        if (output === undefined || sensor === undefined) return;
+        this.tiltOutput = output;
+        this.tilt = new TouchTiltToggle(this.page, sensor, layout.gyro, this.tiltPermission, this);
+        this.page.append(root, this.tilt.element);
+    }
+
+    private outputOf(stick: TouchGyroStick): StickOutput | undefined {
+        switch (stick) {
+            case TouchGyroStick.Left:
+                return this.leftOutput;
+            case TouchGyroStick.Right:
+                return this.rightOutput;
+            case TouchGyroStick.None:
+                return undefined;
+        }
+    }
+
+    private buildStick(sideClass: string, output: StickOutput): E {
         const base = this.page.createElement(), knob = this.page.createElement();
         base.className = `${TOUCH_CONTROLS_CLASSES.stick} ${sideClass}`;
         knob.className = TOUCH_CONTROLS_CLASSES.knob;
         this.page.append(base, knob);
-        const stick = new StickControl(base, knob, axisX, axisY);
+        const stick = new StickControl(base, knob, output);
         this.sticks.push(stick);
         this.listen(base, "pointerdown", event => this.onStickDown(stick, event));
         this.listen(base, "pointermove", event => this.onStickMove(stick, event));
@@ -242,6 +280,10 @@ export class TouchControlsOverlay<E extends TouchOverlayElement> {
     }
 
     private removeControls(): void {
+        this.tilt?.dispose();
+        this.tilt = undefined;
+        this.releaseAll();
+        this.tiltOutput = undefined;
         for (const remove of this.controlListenerRemovers) remove();
         this.controlListenerRemovers.length = 0;
         this.root?.remove();
@@ -293,25 +335,55 @@ export class TouchControlsOverlay<E extends TouchOverlayElement> {
         const deflection = stickDeflectionInto(event.clientX - stick.centerX, event.clientY - stick.centerY, stick.radius, this.deflection);
         const travel = stick.radius * KNOB_TRAVEL_FRACTION;
         stick.knob.style.setProperty("transform", `translate(${deflection.x * travel}${PIXELS}, ${deflection.y * travel}${PIXELS})`);
-        this.sendStick(stick, deflection.x, deflection.y);
+        this.sendStick(stick.output, deflection.x, deflection.y);
     }
 
     private releaseStick(stick: StickControl<E>): void {
         if (stick.pointerId === NO_POINTER) return;
         stick.pointerId = NO_POINTER;
         stick.knob.style.setProperty("transform", NO_TRANSFORM);
-        this.sendStick(stick, CENTERED, CENTERED);
+        if (this.tiltSending && stick.output === this.tiltOutput) this.sendStick(stick.output, this.lastTilt.x, this.lastTilt.y);
+        else this.sendStick(stick.output, CENTERED, CENTERED);
     }
 
-    private sendStick(stick: StickControl<E>, x: number, y: number): void {
-        if (axisChanged(x, stick.sentX)) {
-            stick.sentX = x;
-            this.sink.enqueue({type: "gamepadAxis", pad: TOUCH_CONTROLS_PAD, axis: stick.axisX, value: x});
+    private sendStick(output: StickOutput, x: number, y: number): void {
+        if (axisChanged(x, output.sentX)) {
+            output.sentX = x;
+            this.sink.enqueue({type: "gamepadAxis", pad: TOUCH_CONTROLS_PAD, axis: output.axisX, value: x});
         }
-        if (axisChanged(y, stick.sentY)) {
-            stick.sentY = y;
-            this.sink.enqueue({type: "gamepadAxis", pad: TOUCH_CONTROLS_PAD, axis: stick.axisY, value: y});
+        if (axisChanged(y, output.sentY)) {
+            output.sentY = y;
+            this.sink.enqueue({type: "gamepadAxis", pad: TOUCH_CONTROLS_PAD, axis: output.axisY, value: y});
         }
+    }
+
+    private heldByFinger(output: StickOutput): boolean {
+        return this.sticks.some(stick => stick.output === output && stick.pointerId !== NO_POINTER);
+    }
+
+    public tiltTouched(): void {
+        this.rememberFocus();
+    }
+
+    public tiltToggled(): void {
+        this.restoreFocus();
+    }
+
+    public tilted(deflection: StickDeflection): void {
+        const output = this.tiltOutput;
+        if (output === undefined) return;
+        this.tiltSending = true;
+        this.lastTilt.x = deflection.x;
+        this.lastTilt.y = deflection.y;
+        if (!this.heldByFinger(output)) this.sendStick(output, deflection.x, deflection.y);
+    }
+
+    public tiltStopped(): void {
+        this.tiltSending = false;
+        this.lastTilt.x = CENTERED;
+        this.lastTilt.y = CENTERED;
+        const output = this.tiltOutput;
+        if (output !== undefined && !this.heldByFinger(output)) this.sendStick(output, CENTERED, CENTERED);
     }
 
     private onButtonDown(control: ButtonControl<E>, event: TouchPointerEvent): void {
@@ -363,13 +435,16 @@ export class TouchControlsOverlay<E extends TouchOverlayElement> {
         if (this.root !== undefined) this.positionRoot(this.root);
     };
 
+    private readonly onOrientationChange = (): void => {
+        this.onViewResize();
+        this.tilt?.recalibrate();
+    };
+
     private readonly onContainerFocusOut = (event: DomFocusEvent): void => {
         const other = event.relatedTarget;
         if (other !== undefined && other !== null && this.page.container.contains(other)) return;
-        for (const stick of this.sticks) {
-            stick.sentX = CENTERED;
-            stick.sentY = CENTERED;
-        }
+        this.leftOutput.forgetSent();
+        this.rightOutput.forgetSent();
         for (const button of this.buttons) button.pressedSent = false;
     };
 }

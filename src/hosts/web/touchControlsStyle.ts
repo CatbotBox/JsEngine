@@ -10,6 +10,9 @@ export const TOUCH_CONTROLS_CLASSES = {
     buttonsAboveStick: "jsengine-touch-buttons-above-stick",
     button: "jsengine-touch-button",
     pressed: "jsengine-touch-pressed",
+    tilt: "jsengine-touch-tilt",
+    tiltOn: "jsengine-touch-tilt-on",
+    tiltUnavailable: "jsengine-touch-tilt-unavailable",
 } as const;
 
 export const KNOB_DIAMETER_FRACTION = 0.44;
@@ -30,6 +33,10 @@ const LABEL_MAX_PX = 13;
 const BUTTONS_PER_ROW = 4;
 const BORDER_PX = 2;
 const PERCENT = 100;
+const TILT_HEIGHT_FRACTION_OF_BUTTON = 0.7;
+const TILT_PADDING_EM = 1.2;
+const UNAVAILABLE_OPACITY = 0.35;
+const PILL_RADIUS_PX = 999;
 
 const STICK_SIZE = "--jsengine-touch-stick-size";
 const BUTTON_SIZE = "--jsengine-touch-button-size";
@@ -115,6 +122,32 @@ export const TOUCH_CONTROLS_STYLE_SHEET = `
     font: 600 ${clampedViewportSize(LABEL_MIN_PX, LABEL_VIEWPORT_PERCENT, LABEL_MAX_PX)} / 1 system-ui, -apple-system, "Segoe UI", sans-serif;
     letter-spacing: 0.02em;
     white-space: nowrap;
+}
+.${TOUCH_CONTROLS_CLASSES.tilt} {
+    position: absolute;
+    left: 50%;
+    bottom: calc(var(${GAP}) + ${SAFE_BOTTOM});
+    transform: translateX(-50%);
+    box-sizing: border-box;
+    display: flex;
+    align-items: center;
+    height: calc(var(${BUTTON_SIZE}) * ${TILT_HEIGHT_FRACTION_OF_BUTTON});
+    padding: 0 ${TILT_PADDING_EM}em;
+    border: ${BORDER_PX}px solid rgba(255, 255, 255, 0.5);
+    border-radius: ${PILL_RADIUS_PX}px;
+    background: rgba(255, 255, 255, 0.12);
+    color: #fff;
+    font: 600 ${clampedViewportSize(LABEL_MIN_PX, LABEL_VIEWPORT_PERCENT, LABEL_MAX_PX)} / 1 system-ui, -apple-system, "Segoe UI", sans-serif;
+    letter-spacing: 0.08em;
+    pointer-events: auto;
+    touch-action: none;
+}
+.${TOUCH_CONTROLS_CLASSES.tilt}.${TOUCH_CONTROLS_CLASSES.tiltOn} {
+    background: rgba(255, 255, 255, 0.45);
+}
+.${TOUCH_CONTROLS_CLASSES.tilt}.${TOUCH_CONTROLS_CLASSES.tiltUnavailable} {
+    opacity: ${UNAVAILABLE_OPACITY};
+    text-decoration: line-through;
 }
 .${TOUCH_CONTROLS_CLASSES.button}.${TOUCH_CONTROLS_CLASSES.pressed} {
     background: rgba(255, 255, 255, 0.45);
