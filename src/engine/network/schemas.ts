@@ -5,6 +5,7 @@ import type {SchemaEntry} from "../scene/schemaEntries";
 import {ActionInput} from "./actionInput";
 import {Ghost, GhostMode} from "./ghost";
 import {GhostOwner} from "./ghostOwner";
+import {GhostTeleport} from "./ghostTeleport";
 import {InterpolatedGhost} from "./interpolatedGhost";
 import {NetworkConnection} from "./networkConnection";
 import {NetworkId} from "./networkId";
@@ -49,6 +50,12 @@ export const NETWORK_ID_SCHEMA_ENTRY: SchemaEntry = {
 export const GHOST_OWNER_SCHEMA_ENTRY: SchemaEntry = {
     kind: "componentSchema",
     build: () => componentSchema(GhostOwner, "GhostOwner").integer("connectionId", NON_NEGATIVE_INTEGER).replicated()
+        .category(ENGINE_COMPONENT_CATEGORIES.network).build(),
+};
+
+export const GHOST_TELEPORT_SCHEMA_ENTRY: SchemaEntry = {
+    kind: "componentSchema",
+    build: () => componentSchema(GhostTeleport, "GhostTeleport").integer("count", NON_NEGATIVE_INTEGER).replicated()
         .category(ENGINE_COMPONENT_CATEGORIES.network).build(),
 };
 

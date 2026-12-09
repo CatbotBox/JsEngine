@@ -1,5 +1,5 @@
 recorded with bun 1.4.4
-demo/2d terminal cells main: 313 modules, 322146 bytes minified
+demo/2d terminal cells main: 313 modules, 322183 bytes minified
   demo/2d/backend/cells/demo2dCellsControlsSystem.ts
   demo/2d/generated/config.ts
   demo/2d/generated/game.ts
@@ -1385,7 +1385,7 @@ demo/2d web gpu worker: 346 modules, 383160 bytes minified
   src/hosts/web/worldWorker.ts
   src/hosts/web/worldWorkerPlatform.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/3d terminal cells main: 416 modules, 496966 bytes minified
+demo/3d terminal cells main: 416 modules, 497003 bytes minified
   demo/3d/backend/cells/demo3dCellsControlsSystem.ts
   demo/3d/generated/config.ts
   demo/3d/generated/game.ts
@@ -2704,7 +2704,7 @@ demo/3d web gpu page: 23 modules, 23980 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/3d web gpu worker: 459 modules, 571225 bytes minified
+demo/3d web gpu worker: 459 modules, 571229 bytes minified
   demo/3d/backend/gpu/demo3dGpuControlsSystem.ts
   demo/3d/backend/gpu/gpuSettingChoices.ts
   demo/3d/backend/gpu/gpuSurfaceShaders.ts
@@ -3164,7 +3164,7 @@ demo/3d web gpu worker: 459 modules, 571225 bytes minified
   src/hosts/web/worldWorker.ts
   src/hosts/web/worldWorkerPlatform.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/swarm terminal cells main: 728 modules, 841889 bytes minified
+demo/swarm terminal cells main: 729 modules, 842435 bytes minified
   demo/swarm/generated/config.ts
   demo/swarm/generated/game.ts
   demo/swarm/generated/inputActions.ts
@@ -3492,6 +3492,7 @@ demo/swarm terminal cells main: 728 modules, 841889 bytes minified
   src/engine/network/ghostRelevancy.ts
   src/engine/network/ghostSamples.ts
   src/engine/network/ghostSendSystem.ts
+  src/engine/network/ghostTeleport.ts
   src/engine/network/inputCommand.ts
   src/engine/network/inputCommandApplySystem.ts
   src/engine/network/inputCommandCodec.ts
@@ -3944,7 +3945,7 @@ demo/swarm web cells page: 44 modules, 49741 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/swarm web cells worker: 715 modules, 831129 bytes minified
+demo/swarm web cells worker: 716 modules, 831645 bytes minified
   demo/swarm/generated/config.ts
   demo/swarm/generated/game.ts
   demo/swarm/generated/inputActions.ts
@@ -4270,6 +4271,7 @@ demo/swarm web cells worker: 715 modules, 831129 bytes minified
   src/engine/network/ghostRelevancy.ts
   src/engine/network/ghostSamples.ts
   src/engine/network/ghostSendSystem.ts
+  src/engine/network/ghostTeleport.ts
   src/engine/network/inputCommand.ts
   src/engine/network/inputCommandApplySystem.ts
   src/engine/network/inputCommandCodec.ts
@@ -4704,7 +4706,7 @@ demo/swarm web pixels page: 43 modules, 41860 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/swarm web pixels worker: 738 modules, 843952 bytes minified
+demo/swarm web pixels worker: 739 modules, 844469 bytes minified
   demo/swarm/backend/pixels/swarmPixelsArenaFitSystem.ts
   demo/swarm/generated/config.ts
   demo/swarm/generated/game.ts
@@ -5037,6 +5039,7 @@ demo/swarm web pixels worker: 738 modules, 843952 bytes minified
   src/engine/network/ghostRelevancy.ts
   src/engine/network/ghostSamples.ts
   src/engine/network/ghostSendSystem.ts
+  src/engine/network/ghostTeleport.ts
   src/engine/network/inputCommand.ts
   src/engine/network/inputCommandApplySystem.ts
   src/engine/network/inputCommandCodec.ts
@@ -5486,7 +5489,7 @@ demo/swarm web gpu page: 42 modules, 41368 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/swarm web gpu worker: 772 modules, 908058 bytes minified
+demo/swarm web gpu worker: 773 modules, 908571 bytes minified
   demo/swarm/backend/gpu/swarmGpuArenaFitSystem.ts
   demo/swarm/generated/config.ts
   demo/swarm/generated/game.ts
@@ -5849,6 +5852,7 @@ demo/swarm web gpu worker: 772 modules, 908058 bytes minified
   src/engine/network/ghostRelevancy.ts
   src/engine/network/ghostSamples.ts
   src/engine/network/ghostSendSystem.ts
+  src/engine/network/ghostTeleport.ts
   src/engine/network/inputCommand.ts
   src/engine/network/inputCommandApplySystem.ts
   src/engine/network/inputCommandCodec.ts
@@ -6259,7 +6263,7 @@ demo/swarm web gpu worker: 772 modules, 908058 bytes minified
   src/hosts/web/worldWorker.ts
   src/hosts/web/worldWorkerPlatform.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/widgets terminal cells main: 611 modules, 629068 bytes minified
+demo/widgets terminal cells main: 611 modules, 629105 bytes minified
   demo/widgets/generated/game.ts
   demo/widgets/generated/inputActions.ts
   demo/widgets/generated/main.terminal.ts
@@ -8824,7 +8828,7 @@ demo/widgets web gpu worker: 650 modules, 685787 bytes minified
   src/hosts/web/worldWorker.ts
   src/hosts/web/worldWorkerPlatform.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/audio terminal cells main: 284 modules, 314115 bytes minified
+demo/audio terminal cells main: 284 modules, 314152 bytes minified
   demo/audio/generated/game.ts
   demo/audio/generated/main.terminal.ts
   demo/audio/generated/schemas.cells.ts
@@ -10094,7 +10098,7 @@ demo/audio web gpu worker: 319 modules, 375723 bytes minified
   src/hosts/web/worldWorker.ts
   src/hosts/web/worldWorkerPlatform.ts
   src/hosts/web/worldWorkerProtocol.ts
-src/editor/app terminal cells main: 1125 modules, 1368171 bytes minified
+src/editor/app terminal cells main: 1125 modules, 1368208 bytes minified
   src/backends/cells/2d/spriteCellPassSettings.ts
   src/backends/cells/2d/spriteCellRasterizer.ts
   src/backends/cells/caretGlyphColor.ts

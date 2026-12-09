@@ -74,6 +74,7 @@ export {
 } from "./ghost";
 export {NetworkViewpoint} from "./networkViewpoint";
 export {GhostOwner, NO_GHOST_OWNER} from "./ghostOwner";
+export {GhostTeleport, NO_TELEPORTS} from "./ghostTeleport";
 export {
     ACTION_HELD,
     ACTION_NOT_HELD,
@@ -133,6 +134,7 @@ export {
     ACTION_INPUT_SCHEMA_ENTRY,
     GHOST_OWNER_SCHEMA_ENTRY,
     GHOST_SCHEMA_ENTRY,
+    GHOST_TELEPORT_SCHEMA_ENTRY,
     INTERPOLATED_GHOST_SCHEMA_ENTRY,
     NETWORK_CONNECTION_SCHEMA_ENTRY,
     NETWORK_ID_SCHEMA_ENTRY,

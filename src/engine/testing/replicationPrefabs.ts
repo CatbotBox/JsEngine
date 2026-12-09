@@ -8,6 +8,7 @@ export const LANTERN_PREFAB_PATH = "prefabs/lantern.prefab.json";
 export const PILOT_PREFAB_PATH = "prefabs/pilot.prefab.json";
 export const SHIP_PREFAB_PATH = "prefabs/ship.prefab.json";
 export const BULLET_PREFAB_PATH = "prefabs/bullet.prefab.json";
+export const HOPPER_PREFAB_PATH = "prefabs/hopper.prefab.json";
 export const BULLET_UNITS_PER_SECOND = 30;
 export const LANTERN_UNLIT_INDEX = 1;
 export const LANTERN_FLAME_INDEX = 2;
@@ -50,6 +51,7 @@ export function replicationProjectFiles(): Record<string, string> {
             Beacon: {level: PREFAB_BEACON_LEVEL, glow: PREFAB_BEACON_GLOW},
         }),
         [ROCK_PREFAB_PATH]: prefabText("Rock", {Ghost: GHOST_FIELDS, LocalPosition: {xyz: ORIGIN}, LocalToWorld: {}}),
+        [HOPPER_PREFAB_PATH]: prefabText("Hopper", {Ghost: GHOST_FIELDS, GhostTeleport: {}, LocalPosition: {xyz: ORIGIN}, LocalToWorld: {}}),
         [LANTERN_PREFAB_PATH]: lanternPrefabText(),
         [PILOT_PREFAB_PATH]: prefabText("Pilot", {
             Ghost: GHOST_FIELDS,

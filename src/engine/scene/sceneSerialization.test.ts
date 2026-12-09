@@ -34,6 +34,7 @@ import {Parent} from "../translation/parent";
 import {ActionInput} from "../network/actionInput";
 import {Ghost} from "../network/ghost";
 import {GhostOwner} from "../network/ghostOwner";
+import {GhostTeleport} from "../network/ghostTeleport";
 import {Children} from "../translation/children";
 import {EulerAngles} from "../translation/eulerAngles";
 import {InterpolatedTransform} from "../translation/interpolatedTransform";
@@ -496,7 +497,7 @@ function buildEveryComponentWorld(world: World, platform: MemoryPlatform): Every
     const uiGrid = Object.assign(new UiGrid(), {cellWidth: 14});
     em.createEntity("menu", [uiColorField, uiVectorField, uiVectorFieldPart,uiScale, uiSortOrder, new UiBlocksGameInput(), uiLayout, uiSize, uiOffset, uiText, uiImage, new UiWorldView(), new UiLines(), uiScroll, uiBox, uiButton, uiToggle, uiSlider, uiDropdown, uiPopup, uiModal, uiTooltip, uiHitTest, uiList, uiListRow, uiListSpacer, uiTreeView, uiDraggable, uiDropTarget, uiMenu, new UiMenuBar(), uiSplit, uiTabs, new UiDock(), uiFoldout, uiFoldoutState, uiFoldoutPart, uiPicker, uiGrid, uiInteractable, uiFocusable, new UiFocusScope(), uiShortcut, uiTextField, new UiTextArea(), uiNumberField]);
 
-    const asleep = em.createEntity("asleep", [new LocalPosition(7, 7, 7), new Ghost(), new GhostOwner(SAVED_GHOST_OWNER), new ActionInput()]);
+    const asleep = em.createEntity("asleep", [new LocalPosition(7, 7, 7), new Ghost(), new GhostOwner(SAVED_GHOST_OWNER), new GhostTeleport(), new ActionInput()]);
     em.setEnabledState(asleep, DISABLED);
     return {root, child, meshHolder, moon, label, sun, asleep};
 }
