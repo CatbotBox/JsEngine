@@ -43,7 +43,7 @@ type Waypoint = readonly [x: number, z: number];
 
 const INTO_THE_LEFT_RAIL: readonly Waypoint[] = [[2, -4.5], [-7, -4.5]];
 const TO_GAP: readonly Waypoint[] = [[3, -4.5], [3, -2], [-1, -2], [-1, GAP_EDGE_Z]];
-const TO_CHECKPOINT: readonly Waypoint[] = [[4.6, 2.5]];
+const TO_CHECKPOINT: readonly Waypoint[] = [[4.6, 2.3]];
 const INTO_HOLE: readonly Waypoint[] = [[4.6, 4.4], [0, 4.2]];
 const ALONG_THE_LEDGE: readonly Waypoint[] = [[4.6, 4.7], [1.5, 5.25], [-1.5, 5.25], [-4.4, 4.7]];
 
