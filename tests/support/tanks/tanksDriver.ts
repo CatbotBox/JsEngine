@@ -29,6 +29,9 @@ const OWNED_BY_BOTS = "bots";
 
 type TankOwners = typeof OWNED_BY_PLAYER | typeof OWNED_BY_BOTS;
 
+function nothingAfterStep(): void {
+}
+
 export interface TankSnapshot {
     readonly player: number;
     readonly x: number;
@@ -49,7 +52,7 @@ export class TanksDriver {
     public readonly config: TanksConfig;
     private held = new Set<Key>();
 
-    public constructor(public readonly world: DebugWorld, private readonly terminal: MemoryTerminal, private readonly screen: TerminalScreen) {
+    public constructor(public readonly world: DebugWorld, private readonly terminal: MemoryTerminal, private readonly screen: TerminalScreen, private readonly afterStep: () => void = nothingAfterStep) {
         this.input = world.resources.getOrCreate(Input);
         this.state = world.resources.get(TanksState);
         this.config = world.resources.get(TanksConfig);
@@ -61,6 +64,7 @@ export class TanksDriver {
             await pendingWorkSettled();
             this.screen.write(this.terminal.text());
             this.terminal.clear();
+            this.afterStep();
         }
     }
 
