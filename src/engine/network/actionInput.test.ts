@@ -2,8 +2,11 @@ import {describe, expect, test} from "../testing/harness";
 import {Component, createSystems, NetworkRoles, System, World} from "../core";
 import type {Entity} from "../core";
 import {actionAxis} from "../input/actionAxis";
+import {GamepadButton} from "../input/gamepadButton";
+import {GAMEPAD_SYSTEMS} from "../input/gamepadSystems";
 import {Input} from "../input/input";
 import type {InputAction} from "../input/input";
+import type {GamepadButtonEvent} from "../input/inputEvent";
 import {inputMapOf} from "../input/inputMapDefinitions";
 import {resolveInputActions} from "../input/inputActionResolution";
 import type {ResolvedInputActions} from "../input/inputActionResolution";
@@ -40,6 +43,13 @@ const DRIVEN_TICKS = 4;
 const HIGH_ACTION = 3 as InputAction;
 const LOW_ACTION = 1 as InputAction;
 const ACTIONS_UP_TO_HIGH_ACTION = 4;
+const TAP_PROBE_TICKS = 3;
+const HELD_PROBE_TICKS = 3;
+const PAD_0 = 0;
+const STANDARD_MAPPING = true;
+const PAD_PRESSED = true;
+const PAD_NOT_PRESSED = false;
+const PAD_ACTIONS = {fire: "fire"} as const;
 
 type Actions = ResolvedInputActions<typeof ACTIONS>;
 
@@ -116,6 +126,19 @@ class OfflineWorld {
     }
 }
 
+function padButton(button: GamepadButton, pressed: boolean): GamepadButtonEvent {
+    return {type: "gamepadButton", pad: PAD_0, button, pressed, value: pressed ? FULL_VALUE : NO_VALUE};
+}
+
+function heldAndValueOver(world: World, input: ActionInput, action: InputAction, ticks: number): [boolean, number][] {
+    const seen: [boolean, number][] = [];
+    for (let tick = 0; tick < ticks; tick++) {
+        world.step();
+        seen.push([actionInputHeld(input, action), actionInputValue(input, action)]);
+    }
+    return seen;
+}
+
 describe("ActionInput offline", () => {
     test("the engine fills ActionInput from Input, so a system reading it moves an entity exactly like one reading Input", () => {
         const offline = new OfflineWorld();
@@ -178,5 +201,38 @@ describe("ActionInput offline", () => {
         expect(input.held.length).toBe(ACTIONS_UP_TO_HIGH_ACTION);
         expect([actionInputHeld(input, LOW_ACTION), actionInputValue(input, LOW_ACTION)]).toEqual([true, QUANTIZED_PAD_STEPS / ACTION_VALUE_STEPS]);
         expect([actionInputHeld(input, HIGH_ACTION), actionInputValue(input, HIGH_ACTION)]).toEqual([false, NO_VALUE]);
+    });
+
+    test("a key pressed and released within one frame reads held at full value for exactly one tick", () => {
+        const offline = new OfflineWorld();
+        const {world, actions} = offline, input = offline.inputOf(offline.local);
+        pressKey(world, Key.Space);
+        releaseKey(world, Key.Space);
+        expect(heldAndValueOver(world, input, actions.boost, TAP_PROBE_TICKS)).toEqual([[true, FULL_VALUE], [false, NO_VALUE], [false, NO_VALUE]]);
+        expect(world.resources.get(Input).actionHeld(actions.boost)).toBe(false);
+    });
+
+    test("a held key reads held every tick until it is released", () => {
+        const offline = new OfflineWorld();
+        const {world, actions} = offline, input = offline.inputOf(offline.local);
+        pressKey(world, Key.Space);
+        expect(heldAndValueOver(world, input, actions.boost, HELD_PROBE_TICKS)).toEqual([[true, FULL_VALUE], [true, FULL_VALUE], [true, FULL_VALUE]]);
+        releaseKey(world, Key.Space);
+        expect(heldAndValueOver(world, input, actions.boost, TAP_PROBE_TICKS)).toEqual([[false, NO_VALUE], [false, NO_VALUE], [false, NO_VALUE]]);
+    });
+
+    test("a pad button pressed and released within one frame reads held at full value for exactly one tick", () => {
+        const world = new World({platform: new MemoryPlatform()});
+        world.resources.insert(inputMapOf({fire: {gamepadButtons: [GamepadButton.South]}}));
+        createSystems(world, [...GAMEPAD_SYSTEMS, ...NETWORK_SYSTEMS], NetworkRoles.ClientAndServer);
+        const actions = resolveInputActions(world, PAD_ACTIONS);
+        const entity = world.entityManager.createEntity("Local", [new ActionInput()]);
+        const input = world.entityManager.getComponent<ActionInput>(entity, ActionInput)!;
+        const sink = world.resources.get(Input);
+        sink.enqueue({type: "gamepadConnected", pad: PAD_0, id: "pad", standardMapping: STANDARD_MAPPING});
+        world.step();
+        sink.enqueue(padButton(GamepadButton.South, PAD_PRESSED));
+        sink.enqueue(padButton(GamepadButton.South, PAD_NOT_PRESSED));
+        expect(heldAndValueOver(world, input, actions.fire, TAP_PROBE_TICKS)).toEqual([[true, FULL_VALUE], [false, NO_VALUE], [false, NO_VALUE]]);
     });
 });

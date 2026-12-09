@@ -27,6 +27,7 @@ interface LocalInputRow {
 
 const LOCAL_INPUT_ROWS = {write: {input: ActionInput}, optional: {owner: GhostOwner}};
 const NO_ACTIONS = 0;
+const FULL_ACTION_VALUE = 1;
 
 export class ActionInputSystem extends System {
     private readonly inputs = this.createEntityQuery([ActionInput]);
@@ -70,8 +71,10 @@ export class ActionInputSystem extends System {
         const held = this.held, values = this.values;
         for (let i = 0; i < count; i++) {
             const action = i as InputAction;
-            held[i] = input.actionHeld(action) ? ACTION_HELD : ACTION_NOT_HELD;
-            values[i] = quantizedActionValue(input.actionValue(action));
+            const heldNow = input.actionHeld(action);
+            const tapped = !heldNow && input.actionPressed(action);
+            held[i] = heldNow || tapped ? ACTION_HELD : ACTION_NOT_HELD;
+            values[i] = quantizedActionValue(tapped ? FULL_ACTION_VALUE : input.actionValue(action));
         }
         this.actionCount = count;
     }
