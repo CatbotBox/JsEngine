@@ -16,11 +16,14 @@
         },
         "LocalRotation": {
           "xyzw": [
-            0.4407677954003868,
+            0.4407677948474884,
             0,
             0,
-            0.8976211620376843
+            0.8976211547851562
           ]
+        },
+        "Parent": {
+          "entity": 21
         },
         "Camera": {
           "nearPlaneDistance": 0.1,
@@ -47,11 +50,14 @@
         },
         "LocalRotation": {
           "xyzw": [
-            0.46452135963892854,
-            -0.21711740038440563,
-            0.11861177641841196,
-            0.8503006452922328
+            0.4645213484764099,
+            -0.21711739897727966,
+            0.11861178278923035,
+            0.850300669670105
           ]
+        },
+        "Parent": {
+          "entity": 21
         },
         "DirectionalLight": {
           "color": "#fff4e0",
@@ -64,6 +70,7 @@
       "id": 3,
       "name": "ambient",
       "enabled": true,
+      "siblingIndex": 1,
       "components": {
         "AmbientLight": {
           "color": "#ffffff",
@@ -75,6 +82,7 @@
       "id": 4,
       "name": "floorFront",
       "enabled": true,
+      "siblingIndex": 2,
       "components": {
         "LocalPosition": {
           "xyz": [
@@ -110,6 +118,7 @@
       "id": 5,
       "name": "floorBack",
       "enabled": true,
+      "siblingIndex": 3,
       "components": {
         "LocalPosition": {
           "xyz": [
@@ -145,6 +154,7 @@
       "id": 6,
       "name": "railNear",
       "enabled": true,
+      "siblingIndex": 4,
       "components": {
         "LocalPosition": {
           "xyz": [
@@ -180,6 +190,7 @@
       "id": 7,
       "name": "railLeftFront",
       "enabled": true,
+      "siblingIndex": 5,
       "components": {
         "LocalPosition": {
           "xyz": [
@@ -215,6 +226,7 @@
       "id": 8,
       "name": "wallFrontA",
       "enabled": true,
+      "siblingIndex": 6,
       "components": {
         "LocalPosition": {
           "xyz": [
@@ -250,6 +262,7 @@
       "id": 9,
       "name": "wallFrontB",
       "enabled": true,
+      "siblingIndex": 7,
       "components": {
         "LocalPosition": {
           "xyz": [
@@ -285,6 +298,7 @@
       "id": 10,
       "name": "railLeftBack",
       "enabled": true,
+      "siblingIndex": 8,
       "components": {
         "LocalPosition": {
           "xyz": [
@@ -320,6 +334,7 @@
       "id": 11,
       "name": "railFar",
       "enabled": true,
+      "siblingIndex": 9,
       "components": {
         "LocalPosition": {
           "xyz": [
@@ -355,6 +370,7 @@
       "id": 12,
       "name": "wallBackA",
       "enabled": true,
+      "siblingIndex": 10,
       "components": {
         "LocalPosition": {
           "xyz": [
@@ -390,6 +406,7 @@
       "id": 13,
       "name": "platform",
       "enabled": true,
+      "siblingIndex": 11,
       "components": {
         "LocalPosition": {
           "xyz": [
@@ -445,6 +462,7 @@
       "id": 14,
       "name": "checkpoint",
       "enabled": true,
+      "siblingIndex": 12,
       "components": {
         "LocalPosition": {
           "xyz": [
@@ -500,6 +518,7 @@
       "id": 16,
       "name": "goal",
       "enabled": true,
+      "siblingIndex": 13,
       "components": {
         "LocalPosition": {
           "xyz": [
@@ -555,6 +574,7 @@
       "id": 18,
       "name": "marble",
       "enabled": true,
+      "siblingIndex": 14,
       "components": {
         "LocalPosition": {
           "xyz": [
@@ -617,6 +637,7 @@
       "id": 19,
       "name": "hud",
       "enabled": true,
+      "siblingIndex": 15,
       "components": {}
     },
     {
@@ -640,6 +661,31 @@
           "anchorY": 0
         },
         "MarbleMessage": {}
+      }
+    },
+    {
+      "id": 21,
+      "name": "tiltPivot",
+      "enabled": true,
+      "siblingIndex": 0,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            0,
+            0,
+            0
+          ]
+        },
+        "LocalRotation": {
+          "xyzw": [
+            0,
+            0,
+            0,
+            1
+          ]
+        },
+        "LocalToWorld": {},
+        "TiltPivot": {}
       }
     }
   ],

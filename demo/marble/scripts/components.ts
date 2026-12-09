@@ -25,3 +25,7 @@ export class MovingPlatform extends Component {
     public maxXUnits = 0;
     public speedUnitsPerSecond = 0;
 }
+
+export class TiltPivot extends Component {
+    public static readonly category = MARBLE_CATEGORY;
+}
