@@ -21,6 +21,7 @@ const ONE_QUIT = 1;
 const NOTHING = 0;
 const SILENT = 0;
 const PAUSED_TEXT = "P A U S E D";
+const ROLL_FILE = "roll.wav";
 const PAUSE_PANEL = "pausePanel";
 const RESULTS_PANEL = "resultsPanel";
 const ROLL_KEYS: readonly Key[] = [Key.W, Key.D];
@@ -48,7 +49,7 @@ function sameSnapshot(first: Snapshot, second: Snapshot): boolean {
 }
 
 function audioIsRolling(session: MarbleSession): boolean {
-    return session.audio.lastVoiceGain > SILENT;
+    return session.audio.latestGainOf(ROLL_FILE) > SILENT;
 }
 
 function pauseAction(driver: MarbleDriver): MarbleMenuAction | undefined {
@@ -89,7 +90,7 @@ async function checkFreeze(): Promise<void> {
     expect(driver.state.paused && sameSnapshot(before, snapshot(driver)), "Esc pauses in the same frame");
     driver.step(PAUSED_FRAMES);
     expect(sameSnapshot(before, snapshot(driver)), "the marble, the platform, the tilt and the clock stay frozen while the menu is open");
-    expect(session.audio.lastVoiceGain === SILENT, `the roll goes silent while paused (${session.audio.lastVoiceGain})`);
+    expect(session.audio.latestGainOf(ROLL_FILE) === SILENT, `the roll goes silent while paused (${session.audio.latestGainOf(ROLL_FILE)})`);
     expect(session.platform.quitCount === NO_QUITS, "Esc during play does not quit");
     const text = session.screen();
     expect(text.includes(PAUSED_TEXT) && ["Resume", "Restart level", "Level select", "Quit game"].every(label => text.includes(label)), "the pause menu lists its buttons");
@@ -159,7 +160,7 @@ async function checkPauseButtons(): Promise<void> {
     expect(await driver.titleLoaded(), "Level select returns to the title");
     expect(driver.focusedButton()?.levelIndex === LANES_LEVEL && !driver.state.paused, "the title focuses the level just left");
     session.driver.step();
-    expect(session.audio.lastVoiceGain === SILENT, "the roll stays silent on the title");
+    expect(session.audio.latestGainOf(ROLL_FILE) === SILENT, "the roll stays silent on the title");
 
     expect(await driver.startLevelFromTitle(LANES_LEVEL), "the lanes start again");
     driver.tapPad(GamepadButton.Start);

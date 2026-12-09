@@ -69,7 +69,7 @@ async function main(): Promise<void> {
     expect(playsSinceLoad("checkpoint.wav") === ONE_PLAY, "reaching the checkpoint chimes once");
     expect(screen().includes(config.checkpointText), "the checkpoint banner shows");
     expect(!Vec.equals(start, driver.state.checkpointUnits) && driver.litMarkerCount() === ONE_LIT_PAD, `the checkpoint marker took over from the start pad (${driver.litMarkerCount()} lit)`);
-    expect(audio.voiceGainChanges > NOTHING && audio.voiceRateChanges > NOTHING, `rolling changes the loop's volume and pitch (${audio.voiceGainChanges} gain, ${audio.voiceRateChanges} rate changes)`);
+    expect(audio.gainChangesOf("roll.wav") > NOTHING && audio.rateChangesOf("roll.wav") > NOTHING, `rolling changes the loop's volume and pitch (${audio.gainChangesOf("roll.wav")} gain, ${audio.rateChangesOf("roll.wav")} rate changes)`);
     expect(driver.state.elapsedMs > NOTHING, `the clock runs once the board tilts (${driver.state.elapsedMs.toFixed(0)} ms)`);
 
     driver.follow(LANES_INTO_HOLE, () => driver.state.falls > NO_FALLS);
