@@ -47,6 +47,7 @@
           "importance": 1,
           "alwaysRelevant": true
         },
+        "LagCompensated": {},
         "GhostOwner": {
           "connectionId": 0
         },
