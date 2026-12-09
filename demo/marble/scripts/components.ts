@@ -4,6 +4,8 @@ const MARBLE_CATEGORY = "Marble";
 
 export class Marble extends Component {
     public static readonly category = MARBLE_CATEGORY;
+
+    public previousSpeedUnitsPerSecond = 0;
 }
 
 export class Checkpoint extends Component {
@@ -18,7 +20,15 @@ export class Goal extends Component {
     public static readonly category = MARBLE_CATEGORY;
 }
 
-export class MarbleMessage extends Component {
+export class Wall extends Component {
+    public static readonly category = MARBLE_CATEGORY;
+}
+
+export class StatusText extends Component {
+    public static readonly category = MARBLE_CATEGORY;
+}
+
+export class BannerText extends Component {
     public static readonly category = MARBLE_CATEGORY;
 }
 
