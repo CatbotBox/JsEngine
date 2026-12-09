@@ -1,0 +1,9 @@
+import {AudioSource, AudioWhenNotLoaded} from "@jsengine/engine/audio";
+import type {AudioClip, AudioClipPlayOptions} from "@jsengine/engine/audio";
+import type {World} from "@jsengine/engine/core";
+
+const SHOP_SOUND_OPTIONS: AudioClipPlayOptions = {whenNotLoaded: AudioWhenNotLoaded.Skip};
+
+export function playShopSound(world: World, clipOrUndefined: AudioClip | undefined): void {
+    if (clipOrUndefined !== undefined) AudioSource.playClip(world, clipOrUndefined, SHOP_SOUND_OPTIONS);
+}

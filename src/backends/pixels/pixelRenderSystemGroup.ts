@@ -87,7 +87,7 @@ export class PixelRenderSystemGroup extends SystemGroup {
         const framebuffer = this.world.resources.getOrCreate(PixelFramebuffer);
         const settings = this.world.resources.tryGet(PixelRenderSettings);
         const backgroundAlpha = presenter.overlaysScene === true ? TRANSPARENT_ALPHA : OPAQUE_ALPHA;
-        framebuffer.beginFrame(size, backgroundColorOf(settings), pixelsPerScreenUnitXOf(settings), backgroundAlpha);
+        framebuffer.beginFrame(size, backgroundColorOf(settings), pixelsPerScreenUnitXOf(settings, size), backgroundAlpha);
 
         const cameraError = this.cameraError();
         if (cameraError === undefined) {
@@ -146,7 +146,7 @@ export class PixelRenderSystemGroup extends SystemGroup {
         resources.insert(state.framebuffer);
         const framebuffer = state.framebuffer;
         const backgroundAlpha = presenter.overlaysScene === true ? TRANSPARENT_ALPHA : OPAQUE_ALPHA;
-        framebuffer.beginFrame(size, backgroundColorOf(settings), pixelsPerScreenUnitXOf(settings), backgroundAlpha);
+        framebuffer.beginFrame(size, backgroundColorOf(settings), pixelsPerScreenUnitXOf(settings, size), backgroundAlpha);
         if (cameraLive) {
             this._targetCameras.lend(this.world, camera!, target);
             this._walkCount++;

@@ -1,0 +1,55 @@
+{
+  "format": "jsengine-asset",
+  "version": 1,
+  "type": "InputMap",
+  "fields": {
+    "actions": [
+      {
+        "name": "quit",
+        "keys": [],
+        "chords": [
+          {
+            "key": "C",
+            "ctrl": true,
+            "alt": false,
+            "shift": false,
+            "meta": false
+          }
+        ],
+        "buttons": []
+      },
+      {
+        "name": "sell",
+        "keys": [
+          "S"
+        ],
+        "chords": [],
+        "buttons": []
+      },
+      {
+        "name": "ask",
+        "keys": [
+          "A"
+        ],
+        "chords": [],
+        "buttons": []
+      },
+      {
+        "name": "refuse",
+        "keys": [
+          "R"
+        ],
+        "chords": [],
+        "buttons": []
+      },
+      {
+        "name": "buy",
+        "keys": [
+          "B"
+        ],
+        "chords": [],
+        "buttons": []
+      }
+    ]
+  }
+}

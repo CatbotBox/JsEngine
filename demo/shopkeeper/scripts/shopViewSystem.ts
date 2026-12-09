@@ -1,0 +1,186 @@
+import {commandBufferOf, ENTITIES_INCLUDING_DISABLED, INCLUDING_DISABLED, NULL_ENTITY, Unchanged} from "@jsengine/engine/core";
+import type {Entity, World} from "@jsengine/engine/core";
+import {Sprite} from "@jsengine/engine/rendering/2d";
+import {NO_ROW_INDEX, UiInteractable, UiList, UiListLabels, UiListRow, UiListSelection, UiNumberField, UiText} from "@jsengine/engine/ui";
+import type {UiListLabelProvider} from "@jsengine/engine/ui";
+import {Customer, ShelfItem, ShopAction, ShopButton, ShopDaySummary, ShopList, ShopListKind, ShopUi} from "./components";
+import {daySummaryOf, itemName, rentDueOn, stockOf} from "./shopRules";
+import {ShopSystem} from "./shopSystem";
+import {ShopConfig, ShopPhase, ShopState} from "../generated/config";
+
+const SHOP_UI = {shopUi: ShopUi};
+const LIST_SIZES = {read: {shopList: ShopList}, write: {list: UiList}};
+const ROW_LABELS = {read: {row: UiListRow}, write: {text: UiText}};
+const SUMMARIES = {read: {summary: ShopDaySummary}};
+const HAGGLING_CUSTOMERS = {read: {customer: Customer}};
+const SHELF_ITEMS = {read: {shelfItem: ShelfItem}, write: {sprite: Sprite}};
+const NEXT_CUSTOMER = 1;
+const NONE = 0;
+const FIRST_SELECTED = 0;
+const SHOWN = 1;
+const HIDDEN = 0;
+const NEWEST_FIRST_OFFSET = 1;
+const PATIENCE_MARK = "*";
+const ANSWER_KEYS = "S sell   A ask   R refuse";
+const NO_ITEM = -1;
+
+class ShopListLabels implements UiListLabelProvider {
+    public constructor(private readonly _world: World) {
+    }
+
+    public labelsRowsOf(list: Entity): boolean {
+        const entityManager = this._world.entityManager;
+        return entityManager.exists(list) && entityManager.hasComponent(list, ShopList);
+    }
+
+    public rowCountOf(kind: ShopListKind): number {
+        return kind === ShopListKind.Ledger ? this._world.resources.get(ShopState).ledger.length : this._world.resources.get(ShopConfig).items.length;
+    }
+
+    public labelOf(list: Entity, index: number): string {
+        const state = this._world.resources.get(ShopState);
+        const kind = this._world.entityManager.getComponent<ShopList>(list, ShopList)?.kind;
+        if (kind === ShopListKind.Ledger) return state.ledger[state.ledger.length - NEWEST_FIRST_OFFSET - index] ?? "";
+        const config = this._world.resources.get(ShopConfig), item = config.items[index];
+        if (item === undefined) return "";
+        return `${item.name}  ${stockOf(state, index)}/${config.shelfCapacity}  buy ${item.cost}g`;
+    }
+}
+
+export class ShopViewSystem extends ShopSystem {
+    private readonly _shopUi = this.createEntityQuery([ShopUi]);
+    private readonly _lists = this.createEntityQuery([ShopList, UiList]);
+    private readonly _rows = this.createEntityQuery([UiListRow, UiText]);
+    private readonly _summaries = this.createEntityQuery([ShopDaySummary]);
+    private readonly _customers = this.createEntityQuery([Customer]);
+    private readonly _shelfItems = this.createEntityQuery([ShelfItem, Sprite]);
+    private _labels!: ShopListLabels;
+    private _shownCustomer: Entity = NULL_ENTITY;
+    private _shownDialogue = "";
+
+    protected onCreate(): void {
+        this.requireResourceForUpdate(ShopConfig);
+        this.requireResourceForUpdate(ShopState);
+        this._labels = new ShopListLabels(this.world);
+        this.world.resources.getOrCreate(UiListLabels).add(this._labels);
+    }
+
+    protected override onDestroy(): void {
+        this.world.resources.tryGet(UiListLabels)?.remove(this._labels);
+    }
+
+    onUpdate(): void {
+        const config = this.world.resources.get(ShopConfig), state = this.world.resources.get(ShopState);
+        const shopUi = this._shopUi.tryGetSingleton(SHOP_UI, INCLUDING_DISABLED)?.shopUi;
+        if (shopUi !== undefined) {
+            this.showStatus(shopUi, config, state);
+            this.showDialogue(shopUi, config, state);
+            this.showStockInfo(shopUi, config, state);
+        }
+        this.labelLists();
+        this.fillShelves(state);
+        this._summaries.stream(SUMMARIES, INCLUDING_DISABLED).consume(({summary}) => this.showDaySummary(summary));
+    }
+
+    private showStatus(shopUi: ShopUi, config: ShopConfig, state: ShopState): void {
+        const shownCustomer = Math.min(state.customersServed + NEXT_CUSTOMER, config.customersPerDay);
+        this.showText(shopUi.status, `Day ${state.day}   Gold ${state.gold}g   Rent tonight ${rentDueOn(config, state.day)}g   Customer ${shownCustomer}/${config.customersPerDay}`);
+        this.showText(shopUi.message, state.message);
+    }
+
+    private showDialogue(shopUi: ShopUi, config: ShopConfig, state: ShopState): void {
+        const haggled = state.phase === ShopPhase.Haggling ? this.hagglingCustomer() : NULL_ENTITY;
+        const showsDialogue = haggled !== NULL_ENTITY;
+        if (shopUi.dialogue !== NULL_ENTITY && this.entityManager.isEnabled(shopUi.dialogue) !== showsDialogue) {
+            commandBufferOf(this.world).setEnabledState(shopUi.dialogue, showsDialogue);
+        }
+        const customer = this.entityManager.getComponent<Customer>(haggled, Customer);
+        if (customer === undefined) {
+            this._shownCustomer = NULL_ENTITY;
+            return;
+        }
+        const inStock = stockOf(state, customer.item) > NONE;
+        const name = itemName(this.world, customer.item);
+        const request = !inStock
+            ? `"A ${name}? None on the shelf? Oh well."`
+            : customer.reply !== "" ? customer.reply : `"I'd like a ${name}. I'll pay ${customer.offer}g."`;
+        const patience = `Patience ${PATIENCE_MARK.repeat(customer.patience)}   ${ANSWER_KEYS}`;
+        const dialogue = `${request}|${patience}|${inStock}|${customer.offer}`;
+        if (haggled === this._shownCustomer && dialogue === this._shownDialogue) return;
+        if (haggled !== this._shownCustomer) {
+            const field = this.entityManager.getComponent<UiNumberField>(shopUi.ask, UiNumberField);
+            if (field !== undefined) {
+                field.value = config.items[customer.item]?.price ?? customer.offer;
+                field.max = config.haggle.highestAsk;
+            }
+        }
+        this._shownCustomer = haggled;
+        this._shownDialogue = dialogue;
+        this.showText(shopUi.request, request);
+        this.showText(shopUi.patience, patience);
+        this.showText(shopUi.sellButton, ` Sell ${customer.offer}g `);
+        this.setDisabled(shopUi.sellButton, !inStock);
+        this.setDisabled(shopUi.askButton, !inStock);
+    }
+
+    private showStockInfo(shopUi: ShopUi, config: ShopConfig, state: ShopState): void {
+        const selected = this.entityManager.getComponent<UiListSelection>(shopUi.stock, UiListSelection)?.selected[FIRST_SELECTED] ?? NO_ITEM;
+        const item = config.items[selected];
+        this.showText(shopUi.stockInfo, item === undefined
+            ? `Pick an item to restock.\nShelves hold ${config.shelfCapacity} of each.`
+            : `${item.name}: buy ${item.cost}g\nList price ${item.price}g, ${stockOf(state, selected)} on the shelf`);
+    }
+
+    private hagglingCustomer(): Entity {
+        let found: Entity = NULL_ENTITY;
+        this._customers.stream(HAGGLING_CUSTOMERS, ENTITIES_INCLUDING_DISABLED).consume(({entity, customer}) => {
+            if (!customer.leaving) found = entity;
+        });
+        return found;
+    }
+
+    private labelLists(): void {
+        this._lists.stream(LIST_SIZES, INCLUDING_DISABLED).consume(({shopList, list}) => {
+            const rowCount = this._labels.rowCountOf(shopList.kind);
+            if (list.rowCount === rowCount) return Unchanged;
+            list.rowCount = rowCount;
+            return undefined;
+        });
+        this._rows.stream(ROW_LABELS, INCLUDING_DISABLED).consume(({row, text}) => {
+            if (row.index === NO_ROW_INDEX || !this._labels.labelsRowsOf(row.list)) return Unchanged;
+            const label = this._labels.labelOf(row.list, row.index);
+            if (text.text === label) return Unchanged;
+            text.text = label;
+            return undefined;
+        });
+    }
+
+    private fillShelves(state: ShopState): void {
+        this._shelfItems.stream(SHELF_ITEMS, INCLUDING_DISABLED).consume(({shelfItem, sprite}) => {
+            const opacity = shelfItem.slot < stockOf(state, shelfItem.item) ? SHOWN : HIDDEN;
+            if (sprite.opacity === opacity) return Unchanged;
+            sprite.opacity = opacity;
+            return undefined;
+        });
+    }
+
+    private showDaySummary(summary: Readonly<Pick<ShopDaySummary, "title" | "text" | "button">>): void {
+        const shown = daySummaryOf(this.world);
+        this.showText(summary.title, shown.title);
+        this.showText(summary.text, shown.text);
+        this.showText(summary.button, shown.buttonLabel);
+        const button = this.entityManager.getComponent<ShopButton>(summary.button, ShopButton);
+        const action = shown.startsOver ? ShopAction.StartOver : ShopAction.NextDay;
+        if (button !== undefined && button.action !== action) button.action = action;
+    }
+
+    private setDisabled(entity: Entity, disabled: boolean): void {
+        const interactable = this.entityManager.getComponent<UiInteractable>(entity, UiInteractable);
+        if (interactable !== undefined && interactable.disabled !== disabled) interactable.disabled = disabled;
+    }
+
+    private showText(entity: Entity, text: string): void {
+        const label = this.entityManager.getComponent<UiText>(entity, UiText);
+        if (label !== undefined && label.text !== text) label.text = text;
+    }
+}
