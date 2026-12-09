@@ -23,7 +23,7 @@ import {generatedPixelsPasses, generatedPixelsSystems} from "../../../demo/tanks
 import {TanksConfig} from "../../../demo/tanks/generated/config";
 import {projectInputActionsOf} from "../../../demo/tanks/generated/inputActions";
 import type {TankSpawnPoint} from "../../../demo/tanks/generated/config";
-import {BOT_OWNER, BOT_TEAM, Crate, isAlive, NO_PLAYER, Shell, Tank, TankRound} from "../../../demo/tanks/scripts/components";
+import {BOT_OWNER, BOT_TEAM, Crate, isAlive, isExpired, NO_PLAYER, Shell, Tank, TankRound} from "../../../demo/tanks/scripts/components";
 import {BotSight, TankBot} from "../../../demo/tanks/scripts/bots/tankBot";
 import {headingToward, signedHeadingOffset} from "../../../demo/tanks/scripts/directions";
 import {playerTintOf, tankTintOf} from "../../../demo/tanks/scripts/look/playerTints";
@@ -110,6 +110,13 @@ const SECOND_BOT_POINT = 1;
 const HALF = 0.5;
 const FIRING_TARGET_X = -15;
 const FIRING_BOT_X = -30;
+const NORTH = 12;
+const CROSSING_SHOOTER_X = -28;
+const CROSSING_ROW_Y = -12;
+const CROSSING_TARGET_X = -6;
+const CROSSING_START_Y = -5;
+const CROSSING_FIRE_Y = -9.5;
+const SHOT_STOP_TOLERANCE_TICKS = 1;
 const NETWORK_WARNINGS = ["GhostReceiveSystem", "GhostSendSystem", "NetworkClientSystem", "NetworkClient:"];
 
 function log(message: string): void {
@@ -301,6 +308,32 @@ function shellXsIn(world: World): number[] {
     return xs;
 }
 
+interface ShellView {
+    readonly x: number;
+    readonly y: number;
+    readonly expired: boolean;
+}
+
+function shellsIn(world: World): ShellView[] {
+    const shells: ShellView[] = [];
+    const query = new EntityQuery(world, [Shell, LocalPosition]);
+    query.stream({read: {shell: Shell, position: LocalPosition}}).forEach(({shell, position}) => shells.push({x: position.x, y: position.y, expired: isExpired(shell)}));
+    query.dispose();
+    return shells;
+}
+
+function shellTouchesTank(shell: ShellView, tank: TankView, shellRadius: number): boolean {
+    const gapX = Math.max(Math.abs(shell.x - tank.x) - TANK_HALF_WIDTH_UNITS, NONE), gapY = Math.max(Math.abs(shell.y - tank.y) - TANK_HALF_WIDTH_UNITS, NONE);
+    return gapX * gapX + gapY * gapY < shellRadius * shellRadius;
+}
+
+interface ShotWatch {
+    maxDrawnX: number;
+    reachedTick: number;
+    stoppedTick: number;
+    targetYWhenStopped: number;
+}
+
 function tankOf(world: World, player: number): TankView | undefined {
     return tanksIn(world).find(tank => tank.player === player);
 }
@@ -408,6 +441,26 @@ class Player {
     }
 }
 
+async function watchShot(session: Session, shooter: Player, targetPlayer: number, shellRadius: number): Promise<ShotWatch> {
+    const watch: ShotWatch = {maxDrawnX: Number.NEGATIVE_INFINITY, reachedTick: NO_TICK, stoppedTick: NO_TICK, targetYWhenStopped: Number.NaN};
+    for (let tick = 0; tick < MAX_WAIT_TICKS && countIn(shooter.world, Shell) > NONE; tick++) {
+        await session.run(ONE_TICK);
+        const target = tankOf(shooter.world, targetPlayer);
+        for (const shell of shellsIn(shooter.world)) {
+            if (!shell.expired) watch.maxDrawnX = Math.max(watch.maxDrawnX, shell.x);
+            if (watch.reachedTick === NO_TICK && target !== undefined && shellTouchesTank(shell, target, shellRadius)) watch.reachedTick = tick;
+            if (watch.stoppedTick !== NO_TICK || !shell.expired) continue;
+            watch.stoppedTick = tick;
+            watch.targetYWhenStopped = target?.y ?? Number.NaN;
+        }
+    }
+    return watch;
+}
+
+function stoppedOnReaching(watch: ShotWatch): boolean {
+    return watch.reachedTick !== NO_TICK && watch.stoppedTick !== NO_TICK && Math.abs(watch.stoppedTick - watch.reachedTick) <= SHOT_STOP_TOLERANCE_TICKS;
+}
+
 class Session {
     public readonly players: Player[] = [];
 
@@ -513,10 +566,16 @@ async function checkMatch(): Promise<void> {
     }));
     expect(placed, "both players see the tanks the server faced each other on one row");
 
+    const shellRadius = server.world.resources.get(TanksConfig).shell.radiusUnits, nearFaceX = TARGET_X - TANK_HALF_WIDTH_UNITS;
+    const mispredictionsBeforeShot = mispredictionsOf(first);
     first.hold([Key.Space]);
     const shellSeen = await session.runUntil(() => countIn(first.world, Shell) > NONE && countIn(second.world, Shell) > NONE);
     first.hold(NO_KEYS);
     expect(shellSeen, "the first player's shell appears on both players");
+    const shot = await watchShot(session, first, SECOND_PLAYER, shellRadius);
+    log(`shot at a standing tank: the shooter's shell reached the target at tick ${shot.reachedTick}, stopped at ${shot.stoppedTick}, drawn up to x ${shot.maxDrawnX}`);
+    expect(shot.maxDrawnX <= nearFaceX + shellRadius, `the shooter never sees its shell past the standing target's near face (x ${shot.maxDrawnX}, face ${nearFaceX})`);
+    expect(stoppedOnReaching(shot), `the shooter sees its shell stop on reaching the standing target (reached tick ${shot.reachedTick}, stopped ${shot.stoppedTick})`);
     await session.runUntil(() => [firstSounds, secondSounds].every(sounds => sounds.playsOf("fire.wav").length > NONE));
     const shotsHeard = [firstSounds, secondSounds].map(sounds => sounds.playsOf("fire.wav").length);
     expect(shotsHeard.every(count => count === ONE_SHOT), `each player hears the shot once, the shooter from its predicted shell (${shotsHeard.join(", ")} plays)`);
@@ -528,6 +587,7 @@ async function checkMatch(): Promise<void> {
     expect(explosionsHeard, "both players hear the tank explode once");
     const killsShown = await session.runUntil(() => [first, second].every(player => tankOf(player.world, FIRST_PLAYER)?.kills === ONE_KILL));
     expect(killsShown, "both players see the first player's kill");
+    expect(mispredictionsOf(first) === mispredictionsBeforeShot, `the shot at the standing tank costs the shooter no misprediction (${mispredictionsBeforeShot} -> ${mispredictionsOf(first)})`);
     const respawnWaitBytes = await session.largestServerSnapshotBytesOver(IDLE_SAMPLE_TICKS);
     expect(tankOf(server.world, SECOND_PLAYER)?.alive === false && respawnWaitBytes <= IDLE_SNAPSHOT_MAX_BYTES,
         `an idle match sends at most ${IDLE_SNAPSHOT_MAX_BYTES} bytes per snapshot while the destroyed tank waits to respawn (largest ${respawnWaitBytes})`);
@@ -556,6 +616,46 @@ async function checkMatch(): Promise<void> {
     second.client!.disconnect();
     const left = await session.runUntil(() => playerTanksIn(server.world).length === ONE_TANK && playerTanksIn(first.world).length === ONE_TANK);
     expect(left, "a player leaving removes its tank on the server and on the other player");
+}
+
+async function checkCrossingShot(): Promise<void> {
+    const network = new MemoryNetwork({seed: NETWORK_SEED, conditions: CONDITIONS});
+    const server = await startServer(network);
+    const session = new Session(network, server.world);
+    const first = await startPlayer("crossing shooter", network), second = await startPlayer("crossing target", network);
+    session.players.push(first, second);
+    first.client!.connect(server.url);
+    const firstJoined = await session.runUntil(() => first.ownTank()?.predicted === true);
+    second.client!.connect(server.url);
+    const joined = firstJoined && await session.runUntil(() => [first, second].every(player => playerTanksIn(player.world).length === TWO_TANKS && player.ownTank()?.predicted === true));
+    expect(joined, "two players join a match for the crossing shot");
+    const shellRadius = server.world.resources.get(TanksConfig).shell.radiusUnits, nearFaceX = CROSSING_TARGET_X - TANK_HALF_WIDTH_UNITS;
+    const crossingTarget = tankOf(server.world, SECOND_PLAYER)!.entity;
+    placeTank(server.world, FIRST_PLAYER, CROSSING_SHOOTER_X, CROSSING_ROW_Y, EAST);
+    placeTank(server.world, SECOND_PLAYER, CROSSING_TARGET_X, CROSSING_START_Y, NORTH);
+    const crossingPlaced = await session.runUntil(() => isVulnerableNow(server.world, crossingTarget) && [first, second].every(player => {
+        const shooter = tankOf(player.world, FIRST_PLAYER), target = tankOf(player.world, SECOND_PLAYER);
+        return shooter?.x === CROSSING_SHOOTER_X && shooter.y === CROSSING_ROW_Y && target?.x === CROSSING_TARGET_X && target.y === CROSSING_START_Y;
+    }));
+    await session.run(SETTLE_TICKS);
+    second.hold([Key.W]);
+    await session.runUntil(() => (tankOf(first.world, SECOND_PLAYER)?.y ?? CROSSING_START_Y) <= CROSSING_FIRE_Y);
+    const mispredictionsBeforeCrossingShot = mispredictionsOf(first);
+    first.hold([Key.Space]);
+    await session.runUntil(() => countIn(first.world, Shell) > NONE);
+    first.hold(NO_KEYS);
+    const crossingShot = await watchShot(session, first, SECOND_PLAYER, shellRadius);
+    second.hold(NO_KEYS);
+    const crossingCredited = await session.runUntil(() => tankOf(first.world, FIRST_PLAYER)?.kills === ONE_KILL);
+    const serverTarget = tankOf(server.world, SECOND_PLAYER);
+    log(`shot across a driving tank: the shooter's shell reached the target at tick ${crossingShot.reachedTick}, stopped at ${crossingShot.stoppedTick}, drawn up to x ${crossingShot.maxDrawnX}; `
+        + `the shooter saw the target at y ${crossingShot.targetYWhenStopped}, the server had it at y ${serverTarget?.y}`);
+    expect(crossingPlaced && serverTarget?.alive === false && serverTarget.entity === crossingTarget && tankOf(server.world, FIRST_PLAYER)?.kills === ONE_KILL && crossingCredited,
+        `a shell into a tank driving across its path destroys it on the server and credits the shooter (${tankOf(server.world, FIRST_PLAYER)?.kills} kills)`);
+    expect(crossingShot.maxDrawnX <= nearFaceX + shellRadius, `the shooter never sees its shell past the driving target's near face (x ${crossingShot.maxDrawnX}, face ${nearFaceX})`);
+    expect(stoppedOnReaching(crossingShot), `the shooter sees its shell stop on reaching the driving target (reached tick ${crossingShot.reachedTick}, stopped ${crossingShot.stoppedTick})`);
+    expect(mispredictionsOf(first) === mispredictionsBeforeCrossingShot, `the shot at the driving tank costs the shooter no misprediction (${mispredictionsBeforeCrossingShot} -> ${mispredictionsOf(first)})`);
+
 }
 
 async function checkOffline(): Promise<void> {
@@ -798,6 +898,7 @@ async function main(): Promise<void> {
     await checkBotStyles();
     await checkTankCollisions();
     await checkFiringEndsProtection();
+    await checkCrossingShot();
     expect(errors.length === 0, `no errors logged${errors.length > 0 ? ": " + errors.join(" | ") : ""}`);
     expect(warnings.length === 0, `no network warnings logged${warnings.length > 0 ? ": " + warnings.join(" | ") : ""}`);
     consoleOverride.removeConsoleEventListener(recorder);
