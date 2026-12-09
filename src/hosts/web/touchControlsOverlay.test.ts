@@ -2,16 +2,18 @@ import {describe, expect, test} from "../../engine/testing/harness";
 import {GamepadAxis} from "../../engine/input/gamepadAxis";
 import {GamepadButton} from "../../engine/input/gamepadButton";
 import type {InputEvent} from "../../engine/input/inputEvent";
-import type {TouchControlsLayout} from "../../engine/input/touchControlsCommandDecoding";
+import type {TouchControlsGyroLayout, TouchControlsLayout} from "../../engine/input/touchControlsCommandDecoding";
+import {DEFAULT_GYRO_DEADZONE_DEGREES, DEFAULT_GYRO_FULL_TILT_DEGREES, TouchGyroDirection, TouchGyroStick} from "../../engine/input/touchControlsGyro";
 import {TOUCH_CONTROLS_PAD} from "../../engine/input/touchControlsCommands";
 import {TouchControlsVisibility} from "../../engine/input/touchControlsVisibility";
 import {HALF} from "../../engine/math/units";
 import type {DomListenerOptions} from "./domInputEvents";
-import type {TouchOverlayElement, TouchOverlayFocusOptions, TouchOverlayPage, TouchOverlayRect} from "./touchControlsDom";
+import type {TouchOrientationSensor, TouchOverlayElement, TouchOverlayFocusOptions, TouchOverlayPage, TouchOverlayRect} from "./touchControlsDom";
 import {installTouchControlsOverlay, TOUCH_CONTROLS_PAD_ID} from "./touchControlsOverlay";
 import type {TouchControlsOverlay} from "./touchControlsOverlay";
 import {TOUCH_CONTROLS_CLASSES, TOUCH_CONTROLS_STYLE_SHEET} from "./touchControlsStyle";
 import {stickDeflectionInto} from "./touchStick";
+import {TILT_LABEL} from "./touchTiltToggle";
 
 const STICK_LEFT_PX = 20;
 const STICK_TOP_PX = 300;
@@ -38,6 +40,14 @@ const EPSILON_DIGITS = 6;
 const FULL_PRESS = 1;
 const NO_PRESS = 0;
 const CAPTURING_PASSIVE: DomListenerOptions = {capture: true, passive: true};
+const UPRIGHT_DEGREES = 0;
+const NO_GYRO: TouchControlsGyroLayout = {
+    stick: TouchGyroStick.None,
+    fullTiltDegrees: DEFAULT_GYRO_FULL_TILT_DEGREES,
+    deadzoneDegrees: DEFAULT_GYRO_DEADZONE_DEGREES,
+    xDirection: TouchGyroDirection.Normal,
+    yDirection: TouchGyroDirection.Normal,
+};
 
 interface Registration {
     readonly type: string;
@@ -139,6 +149,8 @@ class FakePage implements TouchOverlayPage<FakeElement> {
     public readonly mountedOverlays: FakeElement[] = [];
     public readonly styleSheets: FakeElement[] = [];
     public active: unknown = this.canvas;
+    public sensor: TouchOrientationSensor | undefined = undefined;
+    public angleDegrees = UPRIGHT_DEGREES;
 
     public constructor(public coarse: boolean) {
         this.container.descendants.add(this.canvas);
@@ -172,6 +184,14 @@ class FakePage implements TouchOverlayPage<FakeElement> {
 
     public primaryPointerIsCoarse(): boolean {
         return this.coarse;
+    }
+
+    public orientationSensor(): TouchOrientationSensor | undefined {
+        return this.sensor;
+    }
+
+    public screenAngleDegrees(): number {
+        return this.angleDegrees;
     }
 
     public get overlay(): FakeElement | undefined {
@@ -210,7 +230,7 @@ function installed(coarse: boolean = COARSE): Installed {
 }
 
 function layoutOf(overrides: Partial<TouchControlsLayout> = {}): TouchControlsLayout {
-    return {visibility: TouchControlsVisibility.Auto, leftStick: true, rightStick: false, opacity: HALF, buttons: [], ...overrides};
+    return {visibility: TouchControlsVisibility.Auto, leftStick: true, rightStick: false, opacity: HALF, gyro: NO_GYRO, buttons: [], ...overrides};
 }
 
 function descendantsOf(root: FakeElement): FakeElement[] {
@@ -480,5 +500,204 @@ describe("TouchControlsOverlay focus", () => {
         stick.dispatch("pointerdown", new FakePointerEvent(STICK_FINGER, STICK_CENTER_X, STICK_CENTER_Y));
         stick.dispatch("pointerup", new FakePointerEvent(STICK_FINGER, STICK_CENTER_X, STICK_CENTER_Y));
         expect(page.canvas.calls.length).toBe(ONE_FOCUS_CALL);
+    });
+});
+
+const LEFT_GYRO: TouchControlsGyroLayout = {...NO_GYRO, stick: TouchGyroStick.Left};
+const NEUTRAL_BETA = 40;
+const NEUTRAL_GAMMA = -5;
+const TILT_PAST_FULL_DEGREES = 30;
+const HALF_TILT_DEGREES = DEFAULT_GYRO_DEADZONE_DEGREES + (DEFAULT_GYRO_FULL_TILT_DEGREES - DEFAULT_GYRO_DEADZONE_DEGREES) * HALF;
+const GRANTED = "granted";
+const DENIED = "denied";
+
+class FakeSensor implements TouchOrientationSensor {
+    public requests = 0;
+
+    public constructor(private readonly answer: string) {
+    }
+
+    public requestPermission(): Promise<string> {
+        this.requests++;
+        return Promise.resolve(this.answer);
+    }
+}
+
+function settled(): Promise<void> {
+    return new Promise(resolve => setTimeout(resolve, 0));
+}
+
+function tiltInstalled(sensor: TouchOrientationSensor = {}): Installed {
+    const result = installed();
+    result.page.sensor = sensor;
+    result.overlay.applyLayout(layoutOf({gyro: LEFT_GYRO}));
+    return result;
+}
+
+function tiltToggle(page: FakePage): FakeElement {
+    return elementWith(page, TOUCH_CONTROLS_CLASSES.tilt);
+}
+
+function tapTilt(page: FakePage): void {
+    const toggle = tiltToggle(page);
+    toggle.dispatch("pointerdown", new FakePointerEvent(BUTTON_FINGER, 0, 0));
+    toggle.dispatch("pointerup", new FakePointerEvent(BUTTON_FINGER, 0, 0));
+    toggle.dispatch("touchend", new FakePointerEvent(BUTTON_FINGER, 0, 0));
+}
+
+function tiltTo(page: FakePage, betaOffset: number, gammaOffset: number): void {
+    page.view.dispatch("deviceorientation", {beta: NEUTRAL_BETA + betaOffset, gamma: NEUTRAL_GAMMA + gammaOffset});
+}
+
+function orientationListeners(page: FakePage): number {
+    return page.view.registrations.filter(registration => registration.type === "deviceorientation").length;
+}
+
+describe("TouchControlsOverlay tilt", () => {
+    test("the TILT toggle shows only when a stick is chosen for tilt and the page has orientation events", () => {
+        const withoutSensor = installed();
+        withoutSensor.overlay.applyLayout(layoutOf({gyro: LEFT_GYRO}));
+        expect(descendantsOf(withoutSensor.page.overlay!).some(element => element.className === TOUCH_CONTROLS_CLASSES.tilt)).toBe(false);
+        const withoutGyro = installed();
+        withoutGyro.page.sensor = {};
+        withoutGyro.overlay.applyLayout(layoutOf());
+        expect(descendantsOf(withoutGyro.page.overlay!).some(element => element.className === TOUCH_CONTROLS_CLASSES.tilt)).toBe(false);
+        const {page} = tiltInstalled();
+        expect(tiltToggle(page).textContent).toBe(TILT_LABEL);
+    });
+
+    test("tapping turns tilt on without a permission prompt where none exists; the first reading is neutral, later ones drive the stick", () => {
+        const {page, events} = tiltInstalled();
+        tapTilt(page);
+        expect([orientationListeners(page), tiltToggle(page).classList.tokens.has(TOUCH_CONTROLS_CLASSES.tiltOn)]).toEqual([1, true]);
+        tiltTo(page, 0, 0);
+        expect(padEvents(events)).toEqual([]);
+        tiltTo(page, TILT_PAST_FULL_DEGREES, 0);
+        tiltTo(page, HALF_TILT_DEGREES, 0);
+        expect(padEvents(events)).toEqual([axis(GamepadAxis.LeftY, 1), axis(GamepadAxis.LeftY, HALF)]);
+    });
+
+    test("a touch toggles on touchend only, so its pointerup does not toggle a second time; a mouse toggles on pointerup", () => {
+        const {page} = tiltInstalled();
+        const toggle = tiltToggle(page);
+        toggle.dispatch("pointerup", new FakePointerEvent(BUTTON_FINGER, 0, 0, TOUCH));
+        expect(orientationListeners(page)).toBe(0);
+        toggle.dispatch("pointerup", new FakePointerEvent(BUTTON_FINGER, 0, 0, MOUSE));
+        expect(orientationListeners(page)).toBe(1);
+    });
+
+    test("tapping again turns tilt off, centres the stick and stops listening", () => {
+        const {page, events} = tiltInstalled();
+        tapTilt(page);
+        tiltTo(page, 0, 0);
+        tiltTo(page, 0, TILT_PAST_FULL_DEGREES);
+        tapTilt(page);
+        tiltTo(page, 0, -TILT_PAST_FULL_DEGREES);
+        expect(padEvents(events)).toEqual([axis(GamepadAxis.LeftX, 1), axis(GamepadAxis.LeftX, 0)]);
+        expect([orientationListeners(page), tiltToggle(page).classList.tokens.has(TOUCH_CONTROLS_CLASSES.tiltOn)]).toEqual([0, false]);
+    });
+
+    test("a granted permission starts tilt once answered and is not asked again", async () => {
+        const sensor = new FakeSensor(GRANTED);
+        const {page} = tiltInstalled(sensor);
+        tapTilt(page);
+        expect([sensor.requests, orientationListeners(page)]).toEqual([1, 0]);
+        await settled();
+        expect(orientationListeners(page)).toBe(1);
+        tapTilt(page);
+        tapTilt(page);
+        expect([sensor.requests, orientationListeners(page)]).toEqual([1, 1]);
+    });
+
+    test("a denied permission marks the toggle unavailable, stays off and is not asked again, also after a rebuild", async () => {
+        const sensor = new FakeSensor(DENIED);
+        const {page, overlay} = tiltInstalled(sensor);
+        tapTilt(page);
+        await settled();
+        expect([orientationListeners(page), tiltToggle(page).classList.tokens.has(TOUCH_CONTROLS_CLASSES.tiltUnavailable)]).toEqual([0, true]);
+        tapTilt(page);
+        overlay.applyLayout(layoutOf({gyro: LEFT_GYRO}));
+        expect(tiltToggle(page).classList.tokens.has(TOUCH_CONTROLS_CLASSES.tiltUnavailable)).toBe(true);
+        tapTilt(page);
+        await settled();
+        expect([sensor.requests, orientationListeners(page)]).toEqual([1, 0]);
+    });
+
+    test("an answer arriving after the controls were removed starts nothing", async () => {
+        const sensor = new FakeSensor(GRANTED);
+        const {page, overlay} = tiltInstalled(sensor);
+        tapTilt(page);
+        overlay.removeLayout();
+        await settled();
+        expect(orientationListeners(page)).toBe(0);
+    });
+
+    test("a finger on the tilted stick wins; when it lifts, tilt takes the stick back", () => {
+        const {page, events} = tiltInstalled();
+        const stick = placedStick(page, TOUCH_CONTROLS_CLASSES.leftStick);
+        tapTilt(page);
+        tiltTo(page, 0, 0);
+        tiltTo(page, 0, TILT_PAST_FULL_DEGREES);
+        stick.dispatch("pointerdown", new FakePointerEvent(STICK_FINGER, STICK_CENTER_X, STICK_CENTER_Y - FAR_PX));
+        tiltTo(page, TILT_PAST_FULL_DEGREES, 0);
+        expect(padEvents(events)).toEqual([axis(GamepadAxis.LeftX, 1), axis(GamepadAxis.LeftX, 0), axis(GamepadAxis.LeftY, -1)]);
+        stick.dispatch("pointerup", new FakePointerEvent(STICK_FINGER, STICK_CENTER_X, STICK_CENTER_Y - FAR_PX));
+        expect(padEvents(events).slice(3)).toEqual([axis(GamepadAxis.LeftY, 1)]);
+    });
+
+    test("turning tilt off while a finger holds the stick leaves the finger's value; lifting then centres", () => {
+        const {page, events} = tiltInstalled();
+        const stick = placedStick(page, TOUCH_CONTROLS_CLASSES.leftStick);
+        tapTilt(page);
+        tiltTo(page, 0, 0);
+        tiltTo(page, 0, TILT_PAST_FULL_DEGREES);
+        stick.dispatch("pointerdown", new FakePointerEvent(STICK_FINGER, STICK_CENTER_X + FAR_PX, STICK_CENTER_Y));
+        tapTilt(page);
+        expect(padEvents(events)).toEqual([axis(GamepadAxis.LeftX, 1)]);
+        stick.dispatch("pointerup", new FakePointerEvent(STICK_FINGER, STICK_CENTER_X + FAR_PX, STICK_CENTER_Y));
+        expect(padEvents(events)).toEqual([axis(GamepadAxis.LeftX, 1), axis(GamepadAxis.LeftX, 0)]);
+    });
+
+    test("an orientation change recalibrates: the next reading is the new neutral", () => {
+        const {page, events} = tiltInstalled();
+        tapTilt(page);
+        tiltTo(page, 0, 0);
+        page.view.dispatch("orientationchange", {});
+        tiltTo(page, TILT_PAST_FULL_DEGREES, 0);
+        tiltTo(page, TILT_PAST_FULL_DEGREES + HALF_TILT_DEGREES, 0);
+        expect(padEvents(events)).toEqual([axis(GamepadAxis.LeftY, HALF)]);
+    });
+
+    test("after a focus loss the held tilt is sent again on the next reading", () => {
+        const {page, events} = tiltInstalled();
+        tapTilt(page);
+        tiltTo(page, 0, 0);
+        tiltTo(page, 0, TILT_PAST_FULL_DEGREES);
+        page.container.dispatch("focusout", {relatedTarget: null});
+        tiltTo(page, 0, TILT_PAST_FULL_DEGREES);
+        expect(padEvents(events)).toEqual([axis(GamepadAxis.LeftX, 1), axis(GamepadAxis.LeftX, 1)]);
+    });
+
+    test("removing the layout or uninstalling while tilting centres the stick and removes the orientation listener", () => {
+        const removed = tiltInstalled();
+        tapTilt(removed.page);
+        tiltTo(removed.page, 0, 0);
+        tiltTo(removed.page, 0, TILT_PAST_FULL_DEGREES);
+        removed.overlay.removeLayout();
+        expect(orientationListeners(removed.page)).toBe(0);
+        expect(padEvents(removed.events)).toEqual([axis(GamepadAxis.LeftX, 1), axis(GamepadAxis.LeftX, 0)]);
+        const uninstalled = tiltInstalled();
+        tapTilt(uninstalled.page);
+        uninstalled.overlay.uninstall();
+        expect(uninstalled.page.view.registrations).toEqual([]);
+    });
+
+    test("tapping the toggle keeps the game's focus", () => {
+        const {page} = tiltInstalled();
+        const toggle = tiltToggle(page);
+        const down = toggle.dispatch("pointerdown", new FakePointerEvent(BUTTON_FINGER, 0, 0));
+        page.active = page.outside;
+        const end = toggle.dispatch("touchend", new FakePointerEvent(BUTTON_FINGER, 0, 0));
+        expect([down.prevented, end.prevented, page.canvas.calls]).toEqual([true, true, [{preventScroll: true}]]);
     });
 });

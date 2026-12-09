@@ -7,7 +7,19 @@ export const TOUCH_CONTROLS_OPCODES = {
     remove: 2,
 } as const;
 
-export const SHOW_LAYOUT_FIELDS = {visibility: 0, leftStick: 1, rightStick: 2, opacity: 3, buttonCount: 4, firstButton: 5} as const;
+export const SHOW_LAYOUT_FIELDS = {
+    visibility: 0,
+    leftStick: 1,
+    rightStick: 2,
+    opacity: 3,
+    gyroStick: 4,
+    gyroFullTiltDegrees: 5,
+    gyroDeadzoneDegrees: 6,
+    gyroXDirection: 7,
+    gyroYDirection: 8,
+    buttonCount: 9,
+    firstButton: 10,
+} as const;
 export const SHOW_LAYOUT_BUTTON_FIELDS = {button: 0, labelPayload: 1, count: 2} as const;
 
 const FIELD_ON = 1;

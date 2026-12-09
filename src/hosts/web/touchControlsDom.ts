@@ -1,4 +1,5 @@
 import type {DomConsumable, DomFocusEvent, DomListenerOptions} from "./domInputEvents";
+import type {TiltReading} from "./touchTilt";
 
 export interface TouchPointerEvent extends DomConsumable {
     readonly pointerId: number;
@@ -30,6 +31,7 @@ export interface TouchOverlayElementEventMap {
     lostpointercapture: TouchPointerEvent;
     mousedown: DomConsumable;
     touchstart: DomConsumable;
+    touchend: DomConsumable;
     contextmenu: DomConsumable;
 }
 
@@ -64,11 +66,16 @@ export interface TouchOverlayViewEventMap {
     pointerdown: TouchPointerKind;
     resize: unknown;
     orientationchange: unknown;
+    deviceorientation: TiltReading;
 }
 
 export interface TouchOverlayView {
     addEventListener<K extends keyof TouchOverlayViewEventMap>(type: K, listener: (event: TouchOverlayViewEventMap[K]) => void, options?: DomListenerOptions): void;
     removeEventListener<K extends keyof TouchOverlayViewEventMap>(type: K, listener: (event: TouchOverlayViewEventMap[K]) => void, options?: DomListenerOptions): void;
+}
+
+export interface TouchOrientationSensor {
+    requestPermission?(): Promise<string>;
 }
 
 export interface TouchOverlayFocusOptions {
@@ -89,4 +96,6 @@ export interface TouchOverlayPage<E extends TouchOverlayElement> {
     mountStyleSheet(sheet: E): void;
     activeElement(): unknown;
     primaryPointerIsCoarse(): boolean;
+    orientationSensor(): TouchOrientationSensor | undefined;
+    screenAngleDegrees(): number;
 }

@@ -2,12 +2,25 @@ import {TOUCH_CONTROLS_CHANNEL_NAME} from "../../engine/input/touchControlsComma
 import {readTouchControlsCommand} from "../../engine/input/touchControlsCommandDecoding";
 import {hostCommandRouterOf} from "./hostCommandRouter";
 import type {PageHostContext, PageHostFeature} from "./pageHostFeature";
-import type {TouchOverlayPage} from "./touchControlsDom";
+import type {TouchOrientationSensor, TouchOverlayPage} from "./touchControlsDom";
 import {installTouchControlsOverlay} from "./touchControlsOverlay";
 
 const DIV = "div";
 const STYLE = "style";
 const COARSE_POINTER_QUERY = "(pointer: coarse)";
+const UPRIGHT_DEGREES = 0;
+
+interface OrientationWindow {
+    readonly DeviceOrientationEvent?: TouchOrientationSensor;
+    readonly orientation?: number;
+}
+
+function screenAngleOf(view: Window): number {
+    const angle = view.screen?.orientation?.angle;
+    if (typeof angle === "number") return angle;
+    const legacyAngle = (view as unknown as OrientationWindow).orientation;
+    return typeof legacyAngle === "number" ? legacyAngle : UPRIGHT_DEGREES;
+}
 
 function domTouchOverlayPage(container: HTMLElement): TouchOverlayPage<HTMLElement> {
     const page = container.ownerDocument;
@@ -26,6 +39,8 @@ function domTouchOverlayPage(container: HTMLElement): TouchOverlayPage<HTMLEleme
         mountStyleSheet: sheet => page.head.append(sheet),
         activeElement: () => page.activeElement,
         primaryPointerIsCoarse: () => typeof view.matchMedia === "function" && view.matchMedia(COARSE_POINTER_QUERY).matches,
+        orientationSensor: () => (view as unknown as OrientationWindow).DeviceOrientationEvent,
+        screenAngleDegrees: () => screenAngleOf(view),
     };
 }
 
