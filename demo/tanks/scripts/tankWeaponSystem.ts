@@ -56,6 +56,7 @@ export class TankWeaponSystem extends System {
     private updateWeapon(input: ReadonlyActionInput, ownerId: number, x: number, y: number, tank: Tank): typeof Unchanged | undefined {
         if (!isAlive(tank) || this._tick < tank.nextFireTick || !actionInputHeld(input, this._actions.fire)) return Unchanged;
         tank.nextFireTick = this._tick + this._cooldownTicks;
+        tank.protectedUntilTick = Math.min(tank.protectedUntilTick, this._tick);
         this.fire(tank, x, y, ownerId);
         return undefined;
     }
