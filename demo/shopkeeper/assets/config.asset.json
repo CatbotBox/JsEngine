@@ -179,10 +179,10 @@
       "highestAsk": 999
     },
     "rent": {
-      "firstDayGold": 12,
-      "risePerDayGold": 3
+      "firstDayGold": 8,
+      "risePerDayGold": 2
     },
-    "deedGold": 300,
+    "deedGold": 200,
     "ledgerLength": 40,
     "sounds": {
       "doorBell": {
