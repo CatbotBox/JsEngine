@@ -34,6 +34,8 @@ interface HashCase {
 const CASES: readonly HashCase[] = [
     {demo: "swarm", backend: "cells"},
     {demo: "swarm", backend: "pixels"},
+    {demo: "tanks", backend: "cells"},
+    {demo: "tanks", backend: "pixels"},
     {demo: "2d", backend: "cells"},
     {demo: "2d", backend: "pixels"},
     {demo: "3d", backend: "cells"},
