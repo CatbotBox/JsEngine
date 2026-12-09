@@ -117,7 +117,7 @@ export class TanksMusicSystem extends System {
                 this._wantedLoop = music.title;
                 return;
             case TanksPhase.StageClear:
-                this._wantedLoop = this.battleTrack(music);
+                this._wantedLoop = this.heldBattleTrack(music);
                 this._wantedSting = music.stageClearSting;
                 return;
             case TanksPhase.Victory:
@@ -145,15 +145,23 @@ export class TanksMusicSystem extends System {
             this._wantedLoop = music.title;
             return;
         }
-        this._wantedLoop = this.battleTrack(music);
         const winner = this.roundWinner();
-        if (winner === NO_PLAYER) return;
+        if (winner === NO_PLAYER) {
+            this._wantedLoop = this.battleTrack(music);
+            return;
+        }
+        this._wantedLoop = this.heldBattleTrack(music);
         const ownPlayer = this.ownPlayer();
         this._wantedSting = ownPlayer === NO_PLAYER || ownPlayer === winner ? music.stageClearSting : music.gameOverSting;
     }
 
     private battleTrack(music: TanksMusicConfig): AudioClip | undefined {
         return this.nearWin(music.intensityKillsFromWin) && music.battleIntense !== undefined ? music.battleIntense : music.battle;
+    }
+
+    private heldBattleTrack(music: TanksMusicConfig): AudioClip | undefined {
+        const playing = this._wantedLoop;
+        return playing !== undefined && (playing === music.battle || playing === music.battleIntense) ? playing : this.battleTrack(music);
     }
 
     private nearWin(killsFromWin: number): boolean {

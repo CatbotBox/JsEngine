@@ -16,6 +16,21 @@ export interface PlayedSound {
     readonly gain: number;
     readonly pan: number;
     readonly loop: boolean;
+    readonly bus: number;
+}
+
+export interface BusGain {
+    readonly bus: number;
+    readonly gain: number;
+}
+
+interface PlayRecord {
+    readonly clip: number;
+    readonly voice: number;
+    readonly gain: number;
+    readonly pan: number;
+    readonly loop: boolean;
+    readonly bus: number;
 }
 
 function sameBytes(a: Uint8Array, b: Uint8Array): boolean {
@@ -31,9 +46,11 @@ export class TankSoundLog {
         .filter(file => file.endsWith(WAV_SUFFIX))
         .map(file => [file, new Uint8Array(readFileSync(join(SOUNDS_DIRECTORY, file)))]));
     private readonly clipFiles = new Map<number, string>();
-    private readonly plays: PlayedSound[] = [];
+    private readonly plays: PlayRecord[] = [];
     private readonly voiceGains = new Map<number, number[]>();
-    private readonly mostPlaysInOneFrame = new Map<string, number>();
+    private readonly stoppedVoices = new Set<number>();
+    private readonly busGains: BusGain[] = [];
+    private mostPlaysInOneFrame = NO_PLAYS;
 
     public install(world: World): void {
         world.resources.getOrCreate(HostCommands).player = this.player;
@@ -41,27 +58,28 @@ export class TankSoundLog {
 
     public drain(): void {
         for (const batch of this.player.batches) {
-            const playsThisFrame = new Map<string, number>();
+            const playsThisFrame = new Map<number, number>();
             this.reader.reset(batch);
             while (this.reader.next()) {
                 if (this.reader.channel !== AUDIO_CHANNEL_NAME) continue;
                 const command = readAudioCommand(this.reader);
                 if (command.kind === "loadClip") this.clipFiles.set(command.clip, this.fileOf(new Uint8Array(command.bytes)));
                 else if (command.kind === "setVoiceGain") this.voiceGains.set(command.voice, [...this.voiceGains.get(command.voice) ?? [], command.gain]);
+                else if (command.kind === "stop") this.stoppedVoices.add(command.voice);
+                else if (command.kind === "setBusGain") this.busGains.push({bus: command.bus, gain: command.gain});
                 else if (command.kind === "play") {
-                    const file = this.clipFiles.get(command.clip) ?? UNMATCHED_FILE;
-                    this.plays.push({file, voice: command.voice, gain: command.gain, pan: command.pan, loop: command.loop});
-                    playsThisFrame.set(file, (playsThisFrame.get(file) ?? NO_PLAYS) + 1);
+                    this.plays.push({clip: command.clip, voice: command.voice, gain: command.gain, pan: command.pan, loop: command.loop, bus: command.bus});
+                    playsThisFrame.set(command.clip, (playsThisFrame.get(command.clip) ?? NO_PLAYS) + 1);
                 }
             }
-            for (const [file, count] of playsThisFrame) this.mostPlaysInOneFrame.set(file, Math.max(count, this.mostPlaysInOneFrame.get(file) ?? NO_PLAYS));
+            this.mostPlaysInOneFrame = Math.max(this.mostPlaysInOneFrame, ...playsThisFrame.values());
         }
         this.player.clear();
     }
 
     public playsOf(file: string): PlayedSound[] {
         this.drain();
-        return this.plays.filter(play => play.file === file);
+        return this.plays.map(play => ({...play, file: this.clipFiles.get(play.clip) ?? UNMATCHED_FILE})).filter(play => play.file === file);
     }
 
     public gainsSetOn(voice: number): readonly number[] {
@@ -69,9 +87,29 @@ export class TankSoundLog {
         return this.voiceGains.get(voice) ?? [];
     }
 
+    public lastGainOf(play: PlayedSound): number {
+        const gains = this.gainsSetOn(play.voice);
+        return gains.length === NO_PLAYS ? play.gain : gains[gains.length - 1];
+    }
+
+    public isStopped(voice: number): boolean {
+        this.drain();
+        return this.stoppedVoices.has(voice);
+    }
+
+    public busGainCount(): number {
+        this.drain();
+        return this.busGains.length;
+    }
+
+    public busGainsSince(count: number): readonly BusGain[] {
+        this.drain();
+        return this.busGains.slice(count);
+    }
+
     public mostPlaysOfOneSoundInOneFrame(): number {
         this.drain();
-        return Math.max(NO_PLAYS, ...this.mostPlaysInOneFrame.values());
+        return this.mostPlaysInOneFrame;
     }
 
     public unmatchedPlayCount(): number {
