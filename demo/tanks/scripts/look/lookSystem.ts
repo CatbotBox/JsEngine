@@ -1,10 +1,11 @@
 import {BeforeTranslationSystemGroup, NetworkRoles, System, Unchanged} from "@jsengine/engine/core";
 import type {SystemCtor} from "@jsengine/engine/core";
+import {ClientGhosts, InterpolatedGhost, PredictionTick} from "@jsengine/engine/network";
 import {WHITE_RGB} from "@jsengine/engine/rendering";
 import {Sprite} from "@jsengine/engine/rendering/2d";
 import type {SpriteImage} from "@jsengine/engine/rendering/2d";
 import {TanksConfig} from "../../generated/config";
-import {Crate, isAlive, isExpired, Shell, Tank} from "../components";
+import {Crate, isAlive, isExpired, isProtectedAt, Shell, Tank} from "../components";
 import {directionIndexOf} from "../directions";
 import {CrateEventsSystem} from "../fx/crateEventsSystem";
 import {TankEventsSystem} from "../fx/tankEventsSystem";
@@ -20,7 +21,7 @@ const NO_TIME = 0;
 const NO_TINTS = 0;
 const BLINK_PHASES = 2;
 const DIM_PHASE = 0;
-const TANK_ROWS = {read: {tank: Tank, look: TankLook}, write: {sprite: Sprite}};
+const TANK_ROWS = {read: {tank: Tank, look: TankLook}, write: {sprite: Sprite}, optional: {interpolated: InterpolatedGhost}};
 const CRATE_ROWS = {read: {crate: Crate, look: CrateLook}, write: {sprite: Sprite}};
 const SHELL_ROWS = {read: {shell: Shell}, write: {sprite: Sprite}};
 
@@ -40,6 +41,8 @@ export class LookSystem extends System {
     private readonly _crateFlashes = new WeakMap<SpriteImage, SpriteImage>();
     private _images!: TankImages;
     private _config!: TanksConfig;
+    private _predictedTick = 0;
+    private _interpolatedTick = 0;
 
     override networkRoles(): NetworkRoles {
         return NetworkRoles.Client;
@@ -61,17 +64,19 @@ export class LookSystem extends System {
     onUpdate(): void {
         this._config = this.world.resources.get(TanksConfig);
         this._images.use(this._config.look);
-        this._tanks.stream(TANK_ROWS).consume(({tank, look, sprite}) => this.showTank(tank, look, sprite));
+        this._predictedTick = this.world.resources.getOrCreate(PredictionTick).tick;
+        this._interpolatedTick = this.world.resources.tryGet(ClientGhosts)?.clockTick ?? this._predictedTick;
+        this._tanks.stream(TANK_ROWS).consume(({tank, look, sprite, interpolated}) => this.showTank(tank, look, sprite, interpolated === undefined ? this._predictedTick : this._interpolatedTick));
         this._crates.stream(CRATE_ROWS).consume(({crate, look, sprite}) => this.showCrate(crate.hitPoints, look, sprite));
         this._shells.stream(SHELL_ROWS).consume(({shell, sprite}) => shown(sprite, sprite.image, sprite.tint, isExpired(shell) ? HIDDEN : SHOWN));
     }
 
-    private showTank(tank: Readonly<Tank>, look: Readonly<TankLook>, sprite: Sprite): typeof Unchanged | undefined {
+    private showTank(tank: Readonly<Tank>, look: Readonly<TankLook>, sprite: Sprite, shownTick: number): typeof Unchanged | undefined {
         const direction = directionIndexOf(tank.heading), images = this._images;
         if (look.flashRemainingMs > NO_TIME) return shown(sprite, images.flash(direction), WHITE_RGB, SHOWN);
         if (!isAlive(tank)) return shown(sprite, images.wreck(direction), WHITE_RGB, SHOWN);
-        const feel = this._config.feel, blinkPhase = Math.floor(look.blinkRemainingMs / feel.blinkPeriodMs) % BLINK_PHASES;
-        const opacity = look.blinkRemainingMs > NO_TIME && blinkPhase === DIM_PHASE ? feel.blinkOpacity : SHOWN;
+        const feel = this._config.feel, protectionLeftMs = (tank.protectedUntilTick - shownTick) * this.world.loopTiming.tickDeltaMs;
+        const opacity = isProtectedAt(tank, shownTick) && Math.floor(protectionLeftMs / feel.blinkPeriodMs) % BLINK_PHASES === DIM_PHASE ? feel.blinkOpacity : SHOWN;
         return shown(sprite, images.facing(direction, playerTintOf(this._config, tank.playerNumber)), WHITE_RGB, opacity);
     }
 

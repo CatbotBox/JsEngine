@@ -10,7 +10,7 @@ import {TanksConfig} from "../generated/config";
 import {ArenaBlocks, NO_BLOCK} from "./arenaBlocks";
 import {ALIVE, HEADING_STEP_DIRECTIONS, isAlive, NETWORK_POSITION_STEP_UNITS, READY_TO_FIRE, Tank} from "./components";
 import {directionIndexOf, directionXOf, directionYOf, wrappedHeading} from "./directions";
-import {snappedTo, tickSecondsOf} from "./session";
+import {snappedTo, tickSecondsOf, ticksOf} from "./session";
 
 const STILL = 0;
 const DRIVE_ROWS = {read: {input: ActionInput, collider: AABBCollider}, write: {tank: Tank, position: LocalPosition, velocity: Velocity, teleport: GhostTeleport}};
@@ -23,6 +23,7 @@ export class TankDriveSystem extends System {
     private _tickSeconds = 0;
     private _moveUnitsPerTick = 0;
     private _turnDirectionsPerTick = 0;
+    private _protectionTicks = 0;
 
     protected override systemGroup() {
         return PredictedSimulationGroup;
@@ -41,6 +42,7 @@ export class TankDriveSystem extends System {
         this._tickSeconds = tickSecondsOf(this.world);
         this._moveUnitsPerTick = tuning.moveSpeedUnitsPerSecond * this._tickSeconds;
         this._turnDirectionsPerTick = tuning.turnDirectionsPerSecond * this._tickSeconds;
+        this._protectionTicks = ticksOf(this.world, tuning.spawnProtectionMs);
         this._tanks.stream(DRIVE_ROWS).consume(({input, collider, tank, position, velocity, teleport}) => isAlive(tank)
             ? this.drive(input, collider.halfExtentX, collider.halfExtentY, tank, position, velocity)
             : this.waitToRespawn(tank, position, velocity, teleport));
@@ -53,6 +55,7 @@ export class TankDriveSystem extends System {
         position.y = tank.spawnYUnits;
         tank.heading = tank.spawnHeading;
         tank.respawnTick = ALIVE;
+        tank.protectedUntilTick = this._tick + this._protectionTicks;
         tank.nextFireTick = READY_TO_FIRE;
         this.stopped(velocity);
         return undefined;

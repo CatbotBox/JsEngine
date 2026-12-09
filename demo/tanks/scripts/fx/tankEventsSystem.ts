@@ -49,7 +49,6 @@ export class TankEventsSystem extends System {
         this._tanks.stream(TANK_ROWS).consume(({tank, position, look, owner}) => {
             this.observe(tank, position.x, position.y, look, owner?.connectionId ?? NO_GHOST_OWNER);
             look.flashRemainingMs = Math.max(NO_TIME, look.flashRemainingMs - this._elapsedMs);
-            look.blinkRemainingMs = Math.max(NO_TIME, look.blinkRemainingMs - this._elapsedMs);
         });
     }
 
@@ -58,7 +57,6 @@ export class TankEventsSystem extends System {
         if (alive && look.sighting !== TankSighting.Alive) {
             if (look.sighting === TankSighting.Destroyed) this._sounds.playAt(this.world, this._config.sounds.respawn, x, y);
             look.sighting = TankSighting.Alive;
-            look.blinkRemainingMs = feel.spawnBlinkMs + this._elapsedMs;
             look.flashRemainingMs = NO_TIME;
             return;
         }

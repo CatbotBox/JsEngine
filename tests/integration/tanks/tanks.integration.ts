@@ -48,15 +48,19 @@ const ONE_TANK = 1;
 const TWO_TANKS = 2;
 const ONE_ROUND = 1;
 const ONE_KILL = 1;
+const TWO_KILLS = 2;
 const ONE_HIT_POINT = 1;
 const NO_KILLS = 0;
 const ONE_TICK = 1;
 const NONE = 0;
 const FIRST_SPAWN_POINT = 0;
+const FIRST_BOT = 0;
 const LOWEST_X = 0;
 const EAST = 0;
 const WEST = 8;
 const SHOOTER_X = -25;
+const BOT_TARGET_X = -20;
+const TANK_HALF_WIDTH_UNITS = 2.5;
 const TARGET_X = 5;
 const DUEL_ROW_Y = -17.5;
 const PUSHER_X = -35;
@@ -106,12 +110,14 @@ recorder.warn = (...data: unknown[]) => {
 consoleOverride.addConsoleEventListener(recorder);
 
 interface TankView {
+    readonly entity: Entity;
     readonly owner: number;
     readonly player: number;
     readonly x: number;
     readonly y: number;
     readonly kills: number;
     readonly alive: boolean;
+    readonly protectedUntilTick: number;
     readonly predicted: boolean;
     readonly interpolated: boolean;
 }
@@ -119,13 +125,15 @@ interface TankView {
 function tanksIn(world: World): TankView[] {
     const tanks: TankView[] = [];
     const query = new EntityQuery(world, [Tank, GhostOwner, LocalPosition]);
-    query.stream({read: {tank: Tank, owner: GhostOwner, position: LocalPosition}, optional: {predicted: PredictedGhost, interpolated: InterpolatedGhost}}).forEach(({tank, owner, position, predicted, interpolated}) => tanks.push({
+    query.stream({read: {tank: Tank, owner: GhostOwner, position: LocalPosition}, optional: {predicted: PredictedGhost, interpolated: InterpolatedGhost}}, {includeEntity: true}).forEach(({entity, tank, owner, position, predicted, interpolated}) => tanks.push({
+        entity,
         owner: owner.connectionId,
         player: tank.playerNumber,
         x: position.x,
         y: position.y,
         kills: tank.kills,
         alive: isAlive(tank),
+        protectedUntilTick: tank.protectedUntilTick,
         predicted: predicted !== undefined,
         interpolated: interpolated !== undefined,
     }));
@@ -170,6 +178,27 @@ function holdBotsStill(world: World): void {
     for (const bot of bots) world.entityManager.removeComponent(bot, TankBot);
 }
 
+function tankWithEntity(world: World, entity: Entity): TankView | undefined {
+    return tanksIn(world).find(tank => tank.entity === entity);
+}
+
+function isProtectedNow(world: World, entity: Entity): boolean {
+    const tank = tankWithEntity(world, entity);
+    return tank !== undefined && world.resources.getOrCreate(PredictionTick).tick < tank.protectedUntilTick;
+}
+
+function isVulnerableNow(world: World, entity: Entity): boolean {
+    return tankWithEntity(world, entity)?.alive === true && !isProtectedNow(world, entity);
+}
+
+function shellXsIn(world: World): number[] {
+    const xs: number[] = [];
+    const query = new EntityQuery(world, [Shell, LocalPosition]);
+    query.stream({read: {position: LocalPosition}}).forEach(({position}) => xs.push(position.x));
+    query.dispose();
+    return xs;
+}
+
 function tankOf(world: World, player: number): TankView | undefined {
     return tanksIn(world).find(tank => tank.player === player);
 }
@@ -185,6 +214,17 @@ function placeTank(world: World, player: number, x: number, y: number, heading: 
     const query = new EntityQuery(world, [Tank, LocalPosition]);
     query.stream({write: {tank: Tank, position: LocalPosition}}).forEach(({tank, position}) => {
         if (tank.playerNumber !== player) return;
+        position.x = x;
+        position.y = y;
+        tank.heading = heading;
+    });
+    query.dispose();
+}
+
+function placeTankEntity(world: World, entity: Entity, x: number, y: number, heading: number): void {
+    const query = new EntityQuery(world, [Tank, LocalPosition]);
+    query.stream({write: {tank: Tank, position: LocalPosition}}, {includeEntity: true}).forEach(({entity: candidate, tank, position}) => {
+        if (candidate !== entity) return;
         position.x = x;
         position.y = y;
         tank.heading = heading;
@@ -426,11 +466,16 @@ async function checkOffline(): Promise<void> {
     const ready = await session.runUntil(() => player.ownTank() !== undefined && tanksIn(player.world).filter(tank => tank.owner === BOT_OWNER).length === config.botPoints.length);
     expect(ready, `offline play spawns the player's tank and ${config.botPoints.length} bots`);
     holdBotsStill(player.world);
+    const target = botTanksIn(player.world)[FIRST_BOT].entity, shotRowY = config.spawnPoints[FIRST_SPAWN_POINT].yUnits;
+    expect(isProtectedNow(player.world, target) && isProtectedNow(player.world, player.ownTank()!.entity), "freshly spawned tanks start under spawn protection");
+    const firstSpawnProtectionOver = await session.runUntil(() => isVulnerableNow(player.world, target));
+    placeTankEntity(player.world, target, BOT_TARGET_X, shotRowY, WEST);
+    await session.run(ONE_TICK);
 
     player.hold([Key.Space]);
     const botHit = await session.runUntil(() => player.ownTank()?.kills === ONE_KILL);
     player.hold(NO_KEYS);
-    expect(botHit && tanksIn(player.world).some(tank => tank.owner === BOT_OWNER && !tank.alive), "a shell into the bot ahead destroys it and counts a kill");
+    expect(firstSpawnProtectionOver && botHit && tankWithEntity(player.world, target)?.alive === false, "a shell into the bot ahead destroys it and counts a kill once its spawn protection is over");
     await session.run(ONE_TICK);
     const shots = sounds.playsOf("fire.wav"), explosions = sounds.playsOf("tankExplosion.wav");
     expect(shots.length > NONE && shots.every(shot => shot.pan < CENTRE_PAN), `the player's shot plays the fire sound, panned left like the tank (${shots.map(shot => shot.pan.toFixed(2)).join(", ")})`);
@@ -442,6 +487,24 @@ async function checkOffline(): Promise<void> {
     expect(botBack, "the bot respawns");
     await session.run(ONE_TICK);
     expect(sounds.playsOf("respawn.wav").length > NONE, "the respawn plays the respawn sound");
+
+    expect(isProtectedNow(player.world, target), "the respawned bot is under spawn protection");
+    placeTankEntity(player.world, target, BOT_TARGET_X, shotRowY, WEST);
+    await session.run(ONE_TICK);
+    let passedThrough = false;
+    player.hold([Key.Space]);
+    await session.runUntil(() => countIn(player.world, Shell) > NONE);
+    player.hold(NO_KEYS);
+    await session.runUntil(() => {
+        passedThrough ||= shellXsIn(player.world).some(x => x > BOT_TARGET_X + TANK_HALF_WIDTH_UNITS);
+        return !isProtectedNow(player.world, target);
+    });
+    expect(passedThrough && tankWithEntity(player.world, target)?.alive === true && player.ownTank()?.kills === ONE_KILL,
+        "a shell into the just-respawned bot passes through it and the bot survives its spawn protection");
+    player.hold([Key.Space]);
+    const protectedBotHit = await session.runUntil(() => player.ownTank()?.kills === TWO_KILLS);
+    player.hold(NO_KEYS);
+    expect(protectedBotHit && tankWithEntity(player.world, target)?.alive === false, "after its spawn protection the same shot destroys the respawned bot");
 
     placeTank(player.world, FIRST_PLAYER, PUSHER_X, CRATE_ROW_Y, EAST);
     await session.run(ONE_TICK);
@@ -466,6 +529,8 @@ async function checkOffline(): Promise<void> {
         `a shell takes a hit point off the crate it hits and pushes it (${crateHitPoints} -> ${firstCrateHitPointsAt(player.world, CRATE_ROW_Y)} hit points, x ${crateX} -> ${shotCrateX})`);
     expect(sounds.playsOf("crateHit.wav").length > NONE, "the crate hit plays the crate sound");
 
+    await session.runUntil(() => isVulnerableNow(player.world, target));
+    placeTankEntity(player.world, target, BOT_TARGET_X, shotRowY, WEST);
     placeTank(player.world, FIRST_PLAYER, config.spawnPoints[FIRST_SPAWN_POINT].xUnits, config.spawnPoints[FIRST_SPAWN_POINT].yUnits, EAST);
     setKills(player.world, FIRST_PLAYER, config.killsToWin - ONE_KILL);
     await session.run(ONE_TICK);
