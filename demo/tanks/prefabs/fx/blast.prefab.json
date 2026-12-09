@@ -1,0 +1,59 @@
+{
+  "format": "jsengine-scene",
+  "version": 3,
+  "entities": [
+    {
+      "id": 1,
+      "name": "blast",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            0,
+            0,
+            -3
+          ]
+        },
+        "LocalToWorld": {},
+        "RenderBounds": {},
+        "Sprite": {
+          "image": {
+            "rows": [
+              ".-+-.",
+              "-+#+-",
+              "+###+",
+              "-+#+-",
+              ".-+-."
+            ],
+            "palette": [
+              {
+                "char": "#",
+                "rgb": "#ffffff"
+              },
+              {
+                "char": "+",
+                "rgb": "#b0b0b0"
+              },
+              {
+                "char": "-",
+                "rgb": "#707070"
+              }
+            ]
+          },
+          "tint": "#ffffff",
+          "opacity": 1
+        },
+        "Velocity": {
+          "xUnitsPerSecond": 0,
+          "yUnitsPerSecond": 0,
+          "zUnitsPerSecond": 0
+        },
+        "Lifetime": {
+          "durationMs": 200,
+          "remainingMs": 200
+        },
+        "TanksEffect": {}
+      }
+    }
+  ]
+}

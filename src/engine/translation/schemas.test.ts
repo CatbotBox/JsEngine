@@ -6,7 +6,7 @@ const INTERPOLATED_MARK = {interpolate: true};
 const NO_REPLICATION_OPTIONS = {};
 
 describe("transform schemas", () => {
-    test("the engine replicates the ghost owner and the local transform only, every transform part interpolated", () => {
+    test("the engine replicates the ghost owner, the teleport count and the local transform only, every transform part interpolated", () => {
         const registry = new ComponentSchemaRegistry();
         registerEngineComponentSchemas(registry);
         const marked: Record<string, unknown> = {};
@@ -15,6 +15,7 @@ describe("transform schemas", () => {
         }
         expect(marked).toEqual({
             "GhostOwner.connectionId": NO_REPLICATION_OPTIONS,
+            "GhostTeleport.count": NO_REPLICATION_OPTIONS,
             "LocalPosition.xyz": INTERPOLATED_MARK,
             "LocalRotation.xyzw": INTERPOLATED_MARK,
             "LocalScale.xyz": INTERPOLATED_MARK,

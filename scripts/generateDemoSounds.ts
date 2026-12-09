@@ -4,6 +4,7 @@ import {writeSwarmSounds} from "./swarm/sounds";
 import {writeSwarmMusic} from "./swarm/music";
 import {writeMarbleSounds} from "./marble/sounds";
 import {writeShopkeeperSounds} from "./shopkeeper/sounds";
+import {writeTanksSounds} from "./tanks/sounds";
 import {MUSIC_SAMPLE_RATE_HZ} from "./audio/chipSynth";
 
 const BEEP_FILE = "demo/audio/sounds/beep.wav";
@@ -50,3 +51,5 @@ const marbleFiles = writeMarbleSounds(fs);
 console.log(`wrote ${marbleFiles.join(", ")}, 16-bit mono at ${SAMPLE_RATE_HZ} Hz`);
 const shopkeeperFiles = writeShopkeeperSounds(fs);
 console.log(`wrote ${shopkeeperFiles.join(", ")}, 16-bit mono at ${SAMPLE_RATE_HZ} Hz`);
+const tanksFiles = writeTanksSounds(fs);
+console.log(`wrote ${tanksFiles.join(", ")}, 16-bit mono at ${SAMPLE_RATE_HZ} Hz`);

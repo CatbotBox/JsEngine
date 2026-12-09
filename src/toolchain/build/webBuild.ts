@@ -27,7 +27,7 @@ import {
     webWorkerBundle,
     webWorkerMainFile,
 } from "../projectLayout";
-import {checkedProjectFolders, editorAppFolder, siteProjectFolders} from "../projectSites";
+import {editorAppFolder, regeneratedProjectFolders, siteProjectFolders} from "../projectSites";
 import {repoRelative, slashed, SOURCE_ROOT, webDistOf} from "../repoPaths";
 import {featureDefines} from "../targets";
 import type {HostTarget} from "../targets";
@@ -459,7 +459,7 @@ function regenerate(folders: readonly string[]): void {
 }
 
 export function regenerateCheckedProjects(): void {
-    regenerate(checkedProjectFolders());
+    regenerate(regeneratedProjectFolders());
 }
 
 export async function buildWebSite(options: WebBuildOptions): Promise<TargetFeatureReport> {
