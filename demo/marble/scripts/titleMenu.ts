@@ -10,11 +10,12 @@ import {FIRST_LEVEL_INDEX, LEVEL_NUMBER_OFFSET, secondsText} from "./levels";
 import {LevelCell, LevelColumn, LevelDetailText, LevelSelect, MarbleMenuAction, MarbleMenuButton} from "./menuComponents";
 import {chosenMenuButton, enabledMenuButtonOf, MenuButtonFinder, MenuStep, moveMenuFocus} from "./menus";
 import {isLevelUnlocked, levelRecordAt, marbleProgressOf} from "./progress";
-import type {MarbleProgressData} from "./progress";
+import type {MarbleProgressData} from "./saveDocument";
 import {loadMarbleLevel} from "./sceneFlow";
 
 const NO_TEXT = "";
 const NO_LEVEL = -1;
+const SETTINGS_DETAIL = -2;
 const UNNAMED_LEVEL = "";
 const SELECT_ROWS = {write: {select: LevelSelect}};
 const BUTTON_ROWS = {read: {button: MarbleMenuButton}, write: {label: UiText, interactable: UiInteractable}};
@@ -75,7 +76,7 @@ export class MarbleTitleSystem extends System {
 
     onUpdate(): void {
         const state = this.world.resources.get(MarbleState), input = this.world.resources.get(Input), progress = marbleProgressOf(this.world);
-        if (state.phase !== MarblePhase.Title && state.phase !== MarblePhase.Starting) return;
+        if (state.settingsOpen || (state.phase !== MarblePhase.Title && state.phase !== MarblePhase.Starting)) return;
         this._config = this.world.resources.get(MarbleConfig);
         this._progress = progress.data;
         if (state.phase === MarblePhase.Starting) {
@@ -106,6 +107,7 @@ export class MarbleTitleSystem extends System {
     private refreshRows(): void {
         const config = this._config, progress = this._progress;
         this._levelButtons.stream(BUTTON_ROWS).consume(({button, label, interactable}) => {
+            if (button.action !== MarbleMenuAction.StartLevel) return Unchanged;
             const name = config.levels[button.levelIndex]?.name ?? UNNAMED_LEVEL;
             label.text = formatHudText(config.title.rowText, {number: button.levelIndex + LEVEL_NUMBER_OFFSET, name});
             interactable.disabled = !isLevelUnlocked(config, progress, button.levelIndex);
@@ -135,10 +137,13 @@ export class MarbleTitleSystem extends System {
     private showDetail(): void {
         const focused = enabledMenuButtonOf(this.world, this.world.resources.getOrCreate(UiFocus).focused);
         const levelIndex = focused?.action === MarbleMenuAction.StartLevel ? focused.levelIndex : NO_LEVEL;
-        if (levelIndex === this._detailLevel) return;
-        this._detailLevel = levelIndex;
+        const settingsFocused = focused?.action === MarbleMenuAction.OpenSettings;
+        const detailKey = settingsFocused ? SETTINGS_DETAIL : levelIndex;
+        if (detailKey === this._detailLevel) return;
+        this._detailLevel = detailKey;
         const times = this._config.levels[levelIndex]?.medalTimes;
-        this._detail = times === undefined ? NO_TEXT : formatHudText(this._config.title.medalTargetsText, {
+        if (settingsFocused) this._detail = this._config.title.settingsDetailText;
+        else this._detail = times === undefined ? NO_TEXT : formatHudText(this._config.title.medalTargetsText, {
             gold: secondsText(times.goldMs),
             silver: secondsText(times.silverMs),
             bronze: secondsText(times.bronzeMs),

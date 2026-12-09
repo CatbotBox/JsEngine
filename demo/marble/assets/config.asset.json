@@ -57,7 +57,8 @@
       "fallsText": "string",
       "medalTargetsText": "string",
       "recordColor": "textColor",
-      "lockedColor": "textColor"
+      "lockedColor": "textColor",
+      "settingsDetailText": "string"
     },
     "ResultTexts": {
       "runText": "string",
@@ -87,7 +88,8 @@
       "start": "HintText",
       "pause": "HintText",
       "results": "HintText",
-      "title": "HintText"
+      "title": "HintText",
+      "settings": "HintText"
     },
     "RumbleConfig": {
       "durationMs": "number",
@@ -98,6 +100,31 @@
       "minImpactUnitsPerSecond": "number",
       "fullImpactUnitsPerSecond": "number",
       "rumble": "RumbleConfig"
+    },
+    "SettingRange": {
+      "min": "integer",
+      "max": "integer",
+      "step": "integer"
+    },
+    "SettingsTexts": {
+      "percentText": "string",
+      "onText": "string",
+      "offText": "string",
+      "progressResetText": "string"
+    },
+    "SettingRanges": {
+      "musicVolumePercent": "SettingRange",
+      "effectsVolumePercent": "SettingRange",
+      "tiltSensitivityPercent": "SettingRange",
+      "uiSizePercent": "SettingRange"
+    },
+    "UiSizeFit": {
+      "referenceColumns": "number",
+      "referenceRows": "number",
+      "minLayoutColumns": "number",
+      "minLayoutRows": "number",
+      "scaleStep": "number",
+      "minScale": "number"
     }
   },
   "schema": {
@@ -129,7 +156,12 @@
     "results": "ResultTexts",
     "music": "MarbleMusic",
     "bumpRumble": "BumpRumble",
-    "fallRumble": "RumbleConfig"
+    "fallRumble": "RumbleConfig",
+    "settingsPrefab": "asset<prefab>",
+    "resetConfirmPrefab": "asset<prefab>",
+    "settingRanges": "SettingRanges",
+    "settingsTexts": "SettingsTexts",
+    "uiSizeFit": "UiSizeFit"
   },
   "fields": {
     "levels": [
@@ -217,6 +249,11 @@
         "keys": "Arrows / W S: choose   Enter: play   Esc: quit",
         "pad": "D-pad / stick: choose   A: play",
         "touch": "Tap a level to play"
+      },
+      "settings": {
+        "keys": "Arrows: choose and change   Esc: back",
+        "pad": "D-pad: choose and change   B: back",
+        "touch": "Tap a setting or drag a slider"
       }
     },
     "checkpointText": "Checkpoint!",
@@ -288,7 +325,8 @@
       },
       "lockedColor": {
         "palette": 8
-      }
+      },
+      "settingsDetailText": "Volume, tilt, screen and saved progress"
     },
     "results": {
       "runText": "Time {time} s    Falls {falls}",
@@ -325,6 +363,48 @@
       "durationMs": 300,
       "strongMagnitude": 0.8,
       "weakMagnitude": 0.4
+    },
+    "settingsPrefab": {
+      "path": "prefabs/settingsMenu.prefab.json"
+    },
+    "resetConfirmPrefab": {
+      "path": "prefabs/resetConfirm.prefab.json"
+    },
+    "settingRanges": {
+      "musicVolumePercent": {
+        "min": 0,
+        "max": 100,
+        "step": 10
+      },
+      "effectsVolumePercent": {
+        "min": 0,
+        "max": 100,
+        "step": 10
+      },
+      "tiltSensitivityPercent": {
+        "min": 50,
+        "max": 150,
+        "step": 10
+      },
+      "uiSizePercent": {
+        "min": 75,
+        "max": 150,
+        "step": 25
+      }
+    },
+    "settingsTexts": {
+      "percentText": "{percent}%",
+      "onText": "On",
+      "offText": "Off",
+      "progressResetText": "Progress reset"
+    },
+    "uiSizeFit": {
+      "referenceColumns": 100,
+      "referenceRows": 40,
+      "minLayoutColumns": 80,
+      "minLayoutRows": 24,
+      "scaleStep": 0.25,
+      "minScale": 0.5
     }
   }
 }

@@ -1,80 +1,20 @@
 import {Resource} from "@jsengine/engine/core";
 import type {World} from "@jsengine/engine/core";
 import {SaveData} from "@jsengine/engine/saveData";
-import type {SaveDocument} from "@jsengine/engine/saveData";
-import {MarbleMedal, MarbleRecord} from "../generated/config";
+import {MarbleMedal, MarbleRecord, MarbleSettings} from "../generated/config";
 import type {MarbleConfig, MarbleState, MedalTimes} from "../generated/config";
 import {FIRST_LEVEL_INDEX, levelIndexAfter} from "./levels";
+import {MEDALS_BY_RANK, noProgress, PROGRESS_DOCUMENT} from "./saveDocument";
+import type {LevelRecord, MarbleProgressData, SavedSettings} from "./saveDocument";
+import {applySavedSettings} from "./savedSettings";
 
-export interface LevelRecord {
-    readonly bestTimeMs: number;
-    readonly fewestFalls: number;
-    readonly bestMedal: MarbleMedal;
-}
-
-export interface MarbleProgressData {
-    readonly records: Map<string, LevelRecord>;
-    readonly unlocked: Set<string>;
-}
-
-const FIRST_VERSION = 1;
-const PROGRESS_KEY = "progress";
 const NO_MS = 0;
-const NO_FALLS = 0;
-const MEDALS_BY_RANK: readonly MarbleMedal[] = [MarbleMedal.None, MarbleMedal.Bronze, MarbleMedal.Silver, MarbleMedal.Gold];
 const NEXT_RANK = 1;
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-    return typeof value === "object" && value !== null && !Array.isArray(value);
-}
-
-function isTextList(value: unknown): value is string[] {
-    return Array.isArray(value) && value.every(item => typeof item === "string");
-}
-
-function isMedal(value: unknown): value is MarbleMedal {
-    return MEDALS_BY_RANK.includes(value as MarbleMedal);
-}
-
-function isCount(value: unknown): value is number {
-    return typeof value === "number" && Number.isInteger(value) && value >= NO_FALLS;
-}
-
-function isDuration(value: unknown): value is number {
-    return typeof value === "number" && Number.isFinite(value) && value >= NO_MS;
-}
-
-function levelRecordOf(data: unknown): LevelRecord | undefined {
-    if (!isRecord(data) || !isDuration(data.bestTimeMs) || !isCount(data.fewestFalls) || !isMedal(data.bestMedal)) return undefined;
-    return {bestTimeMs: data.bestTimeMs, fewestFalls: data.fewestFalls, bestMedal: data.bestMedal};
-}
-
-function progressDataOf(data: unknown): MarbleProgressData | undefined {
-    if (!isRecord(data) || !isRecord(data.levels) || !isTextList(data.unlocked)) return undefined;
-    const records = new Map<string, LevelRecord>();
-    for (const [levelId, saved] of Object.entries(data.levels)) {
-        const record = levelRecordOf(saved);
-        if (record === undefined) return undefined;
-        records.set(levelId, record);
-    }
-    return {records, unlocked: new Set(data.unlocked)};
-}
-
-export function noProgress(): MarbleProgressData {
-    return {records: new Map(), unlocked: new Set()};
-}
-
-export const PROGRESS_DOCUMENT: SaveDocument<MarbleProgressData> = {
-    key: PROGRESS_KEY,
-    version: FIRST_VERSION,
-    fallback: noProgress,
-    read: (data, storedVersion) => storedVersion === FIRST_VERSION ? progressDataOf(data) : undefined,
-    write: progress => ({levels: Object.fromEntries(progress.records), unlocked: [...progress.unlocked]}),
-};
 
 export class MarbleProgress extends Resource {
     public data: MarbleProgressData = noProgress();
     public revision = 0;
+    public settingsRevision = 0;
 }
 
 function saveDataOf(world: World): SaveData {
@@ -86,7 +26,23 @@ export function marbleProgressOf(world: World): MarbleProgress {
     if (loaded !== undefined) return loaded;
     const progress = world.resources.insert(new MarbleProgress());
     progress.data = saveDataOf(world).load(PROGRESS_DOCUMENT);
+    applySavedSettings(world, progress.data.settings);
     return progress;
+}
+
+export function rememberSettings(world: World, settings: SavedSettings): void {
+    const progress = marbleProgressOf(world);
+    progress.data.settings = settings;
+    progress.settingsRevision++;
+    saveDataOf(world).save(PROGRESS_DOCUMENT, progress.data);
+}
+
+export function resetProgress(world: World): void {
+    const progress = marbleProgressOf(world);
+    progress.data.records.clear();
+    progress.data.unlocked.clear();
+    progress.revision++;
+    saveDataOf(world).save(PROGRESS_DOCUMENT, progress.data);
 }
 
 export function medalRank(medal: MarbleMedal): number {
@@ -163,4 +119,9 @@ export function recordLevelResult(world: World, config: MarbleConfig, state: Mar
     data.records.set(level.id, record);
     progress.revision++;
     saveDataOf(world).save(PROGRESS_DOCUMENT, data);
+}
+
+export function loadedSettingsOf(world: World): MarbleSettings {
+    marbleProgressOf(world);
+    return world.resources.get(MarbleSettings);
 }

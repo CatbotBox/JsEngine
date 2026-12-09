@@ -10,6 +10,7 @@ export const ControlHintKind = {
     Help: "help",
     Pause: "pause",
     Results: "results",
+    Settings: "settings",
     Title: "title",
 } as const;
 

@@ -148,6 +148,27 @@
       }
     },
     {
+      "id": 10,
+      "name": "pauseSettings",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 4
+        },
+        "UiText": {
+          "text": "Settings",
+          "alignX": "center"
+        },
+        "UiButton": {
+          "border": "none"
+        },
+        "MarbleMenuButton": {
+          "action": "OpenSettings",
+          "levelIndex": 0
+        }
+      }
+    },
+    {
       "id": 8,
       "name": "pauseQuitGame",
       "enabled": true,

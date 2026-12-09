@@ -2,7 +2,7 @@ import {GamepadAxis, GamepadButton, Key} from "../../../src/engine/input";
 import {MemorySaveDataStore} from "../../../src/engine/saveData";
 import {MarbleMedal, MarblePhase} from "../../../demo/marble/generated/config";
 import type {MarbleConfig} from "../../../demo/marble/generated/config";
-import {secondsText} from "../../../demo/marble/scripts/levels";
+import {LEVEL_NUMBER_OFFSET, secondsText} from "../../../demo/marble/scripts/levels";
 import {MarbleMenuAction} from "../../../demo/marble/scripts/menuComponents";
 import {playFirstRoll} from "../../support/marble/levelRoutes";
 import {fitsScreen, panelArea, panelPixelShare} from "../../support/marble/panels";
@@ -33,6 +33,8 @@ const PANEL_BOTTOM_RIGHT = "╝";
 const TITLE_PANEL = "titlePanel";
 const RESULTS_PANEL = "resultsPanel";
 const PAUSE_PANEL = "pausePanel";
+const NOTHING_FOCUSED = "nothing";
+const SETTINGS_ENTRY = MarbleMenuAction.OpenSettings;
 
 function seededStore(): MemorySaveDataStore {
     return progressStore([
@@ -43,6 +45,16 @@ function seededStore(): MemorySaveDataStore {
 
 function rowOf(text: string, levelName: string): string {
     return text.split(LINE_BREAK).find(line => line.includes(levelName)) ?? "";
+}
+
+function focusedEntry(session: MarbleSession): string {
+    const button = session.driver.focusedButton();
+    if (button === undefined) return NOTHING_FOCUSED;
+    return button.action === MarbleMenuAction.StartLevel ? levelEntry(button.levelIndex) : button.action;
+}
+
+function levelEntry(levelIndex: number): string {
+    return `level ${levelIndex + LEVEL_NUMBER_OFFSET}`;
 }
 
 function focusedLevel(session: MarbleSession): number | undefined {
@@ -83,11 +95,17 @@ async function checkKeyNavigation(): Promise<void> {
     const session = await startCellsMarble(seededStore());
     const {driver} = session, config = driver.config;
     await driver.titleLoaded();
-    const steps: readonly [Key, number][] = [[Key.Down, FIRST_LEVEL], [Key.Down, LANES_LEVEL], [Key.S, LABYRINTH_LEVEL], [Key.Up, LANES_LEVEL], [Key.W, FIRST_LEVEL], [Key.Up, LABYRINTH_LEVEL]];
+    const steps: readonly [Key, string][] = [
+        [Key.Down, SETTINGS_ENTRY], [Key.Down, levelEntry(FIRST_LEVEL)], [Key.Down, levelEntry(LANES_LEVEL)], [Key.S, levelEntry(LABYRINTH_LEVEL)],
+        [Key.Up, levelEntry(LANES_LEVEL)], [Key.W, levelEntry(FIRST_LEVEL)], [Key.Up, SETTINGS_ENTRY], [Key.Up, levelEntry(LABYRINTH_LEVEL)],
+    ];
     for (const [key, expected] of steps) {
         driver.press(key);
-        expect(focusedLevel(session) === expected, `${key} focuses level ${expected + 1} (${focusedLevel(session)})`);
+        expect(focusedEntry(session) === expected, `${key} focuses ${expected} (${focusedEntry(session)})`);
     }
+    driver.press(Key.Down);
+    driver.step();
+    expect(session.screen().includes(config.title.settingsDetailText), "the detail line describes Settings when it is focused");
     driver.press(Key.Down);
     driver.press(Key.Down);
     driver.step();
@@ -113,7 +131,9 @@ async function checkPadNavigation(): Promise<void> {
     expect(focusedLevel(session) === LABYRINTH_LEVEL, `D-pad down moves it back (${focusedLevel(session)})`);
     driver.tiltStick(GamepadAxis.LeftY, STICK_DOWN);
     driver.tiltStick(GamepadAxis.LeftY, STICK_AT_REST);
-    expect(focusedLevel(session) === FIRST_LEVEL, `the left stick down moves past the locked levels to the first (${focusedLevel(session)})`);
+    expect(focusedEntry(session) === SETTINGS_ENTRY, `the left stick down moves past the locked levels to Settings (${focusedEntry(session)})`);
+    driver.tapPad(GamepadButton.DPadDown);
+    expect(focusedLevel(session) === FIRST_LEVEL, `D-pad down wraps to the first level (${focusedLevel(session)})`);
     driver.tapPad(GamepadButton.South);
     expect(driver.state.phase === MarblePhase.Loading && await driver.levelLoaded() && driver.state.levelIndex === FIRST_LEVEL, "A starts the focused level");
     session.world.stop();

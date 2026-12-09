@@ -1,0 +1,145 @@
+{
+  "format": "jsengine-scene",
+  "version": 3,
+  "entities": [
+    {
+      "id": 1,
+      "name": "resetConfirm",
+      "enabled": true,
+      "components": {
+        "UiSortOrder": {
+          "order": 11
+        },
+        "UiBlocksGameInput": {},
+        "UiLayout": {
+          "direction": "column",
+          "justify": "center",
+          "align": "center"
+        },
+        "ResetConfirm": {}
+      }
+    },
+    {
+      "id": 2,
+      "name": "resetConfirmPanel",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 1
+        },
+        "UiLayout": {
+          "direction": "column",
+          "paddingLeft": 2,
+          "paddingTop": 1,
+          "paddingRight": 2,
+          "paddingBottom": 1,
+          "gap": 1,
+          "align": "stretch"
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 38
+        },
+        "UiBox": {
+          "background": {
+            "palette": 0
+          },
+          "border": "double",
+          "borderColor": {
+            "palette": 9
+          }
+        },
+        "UiFocusScope": {}
+      }
+    },
+    {
+      "id": 3,
+      "name": "resetConfirmQuestion",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 2
+        },
+        "UiText": {
+          "text": "Reset every record and unlock?",
+          "foreground": {
+            "palette": 15
+          },
+          "alignX": "center"
+        }
+      }
+    },
+    {
+      "id": 4,
+      "name": "resetConfirmWarning",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 2
+        },
+        "UiText": {
+          "text": "This cannot be undone.",
+          "foreground": {
+            "palette": 8
+          },
+          "alignX": "center"
+        }
+      }
+    },
+    {
+      "id": 5,
+      "name": "resetConfirmButtons",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 2
+        },
+        "UiLayout": {
+          "direction": "row",
+          "justify": "center",
+          "gap": 4
+        }
+      }
+    },
+    {
+      "id": 6,
+      "name": "resetConfirmReset",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 5
+        },
+        "UiText": {
+          "text": " Reset "
+        },
+        "UiButton": {
+          "border": "none"
+        },
+        "MarbleMenuButton": {
+          "action": "ConfirmReset",
+          "levelIndex": 0
+        }
+      }
+    },
+    {
+      "id": 7,
+      "name": "resetConfirmCancel",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 5
+        },
+        "UiText": {
+          "text": " Cancel "
+        },
+        "UiButton": {
+          "border": "none"
+        },
+        "MarbleMenuButton": {
+          "action": "CancelReset",
+          "levelIndex": 0
+        }
+      }
+    }
+  ]
+}

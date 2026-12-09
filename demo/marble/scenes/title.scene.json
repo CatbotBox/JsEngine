@@ -1306,6 +1306,31 @@
       }
     },
     {
+      "id": 52,
+      "name": "settingsButton",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 16
+        },
+        "UiText": {
+          "text": "Settings",
+          "alignX": "center"
+        },
+        "UiButton": {
+          "border": "none"
+        },
+        "MarbleMenuButton": {
+          "action": "OpenSettings",
+          "levelIndex": 0
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 16
+        }
+      }
+    },
+    {
       "id": 50,
       "name": "levelDetail",
       "enabled": true,

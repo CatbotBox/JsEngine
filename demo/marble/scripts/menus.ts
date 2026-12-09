@@ -1,6 +1,6 @@
 import {commandBufferOf, NULL_ENTITY} from "@jsengine/engine/core";
 import type {Component, ComponentCtor, Entity, EntityQuery, World} from "@jsengine/engine/core";
-import {PointerButton} from "@jsengine/engine/input";
+import {actionStepWithoutKeyDown, PointerButton} from "@jsengine/engine/input";
 import type {Input, InputAction} from "@jsengine/engine/input";
 import {PrefabSpawner} from "@jsengine/engine/scene";
 import type {PrefabAsset} from "@jsengine/engine/scene";
@@ -18,6 +18,8 @@ export const MenuStep = {
 export type MenuStep = typeof MenuStep[keyof typeof MenuStep];
 
 const ANY_LEVEL = -1;
+const NO_STEPS = 0;
+const ONE_STEP = 1;
 
 const NO_CLICKS: readonly UiClickEvent[] = [];
 const NO_ENTITIES: readonly Entity[] = [];
@@ -36,15 +38,28 @@ export function enabledMenuButtonOf(world: World, entity: Entity): MarbleMenuBut
     return entityManager.getComponent<UiInteractable>(entity, UiInteractable)?.disabled === true ? undefined : button;
 }
 
-export function chosenMenuButton(world: World, input: Input, confirm: InputAction): MarbleMenuButton | undefined {
+export function chosenMenuEntity(world: World, input: Input, confirm: InputAction): Entity {
     const clicks = world.resources.tryGet(UiEvents)?.of("click") ?? NO_CLICKS;
     for (let i = 0; i < clicks.length; i++) {
         if (clicks[i].button !== PointerButton.Left) continue;
-        const button = enabledMenuButtonOf(world, clicks[i].target);
-        if (button !== undefined) return button;
+        if (enabledMenuButtonOf(world, clicks[i].target) !== undefined) return clicks[i].target;
     }
-    if (!input.actionPressed(confirm)) return undefined;
-    return enabledMenuButtonOf(world, world.resources.getOrCreate(UiFocus).focused);
+    const focused = world.resources.getOrCreate(UiFocus).focused;
+    return input.actionPressed(confirm) && enabledMenuButtonOf(world, focused) !== undefined ? focused : NULL_ENTITY;
+}
+
+export function chosenMenuButton(world: World, input: Input, confirm: InputAction): MarbleMenuButton | undefined {
+    return enabledMenuButtonOf(world, chosenMenuEntity(world, input, confirm));
+}
+
+export function actionSteps(world: World, input: Input, action: InputAction): number {
+    let steps = actionStepWithoutKeyDown(world, action) ? ONE_STEP : NO_STEPS;
+    if (input.keyboardClaimed) return steps;
+    const events = input.events;
+    for (let i = 0; i < events.length; i++) {
+        if (events[i].type === "keyDown" && input.isActionEvent(events[i], action)) steps++;
+    }
+    return steps;
 }
 
 export function moveMenuFocus(world: World, menuRoot: Entity, step: MenuStep, order: Entity[]): void {

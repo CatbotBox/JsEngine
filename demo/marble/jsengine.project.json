@@ -27,6 +27,10 @@
       "path": "assets/state.asset.json"
     },
     {
+      "type": "MarbleSettings",
+      "path": "assets/settings.asset.json"
+    },
+    {
       "type": "PhysicsSettings",
       "path": "assets/physics.asset.json"
     }

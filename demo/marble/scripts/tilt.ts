@@ -4,7 +4,9 @@ import {asFloat32Array, MS_PER_SECOND, Quaternions, Vec} from "@jsengine/engine/
 import {PhysicsSettings} from "@jsengine/engine/physics";
 import {LocalRotation} from "@jsengine/engine/translation";
 import {TiltPivot} from "./components";
-import {MarbleConfig, MarblePhase, MarbleState} from "../generated/config";
+import {fractionOfPercent} from "./fractions";
+import {loadedSettingsOf} from "./progress";
+import {MarbleConfig, MarblePhase, MarbleSettings, MarbleState} from "../generated/config";
 import type {TitleSway} from "../generated/config";
 import {projectInputActionsOf} from "../generated/inputActions";
 import type {ProjectInputActions} from "../generated/inputActions";
@@ -14,6 +16,8 @@ const NO_YAW_RAD = 0;
 const PITCH_THEN_ROLL = "XYZ";
 const ROTATION_STRIDE = LocalRotation.f32Width;
 const FULL_TURN_RAD = 2 * Math.PI;
+const UPRIGHT = 1;
+const INVERTED = -1;
 
 function swayRad(sway: TitleSway, elapsedMs: number, periodMs: number): number {
     return sway.amplitudeRad * Math.sin(FULL_TURN_RAD * elapsedMs / periodMs);
@@ -36,6 +40,7 @@ export class MarbleTiltSystem extends System {
     protected onCreate(): void {
         this.requireResourceForUpdate(MarbleConfig);
         this.requireResourceForUpdate(MarbleState);
+        this.requireResourceForUpdate(MarbleSettings);
         this._actions = projectInputActionsOf(this.world);
     }
 
@@ -48,8 +53,9 @@ export class MarbleTiltSystem extends System {
             state.tiltForwardRad = approach(state.tiltForwardRad, swayRad(config.titleSway, state.titleSwayMs, config.titleSway.forwardPeriodMs), maxStep);
             state.tiltRightRad = approach(state.tiltRightRad, swayRad(config.titleSway, state.titleSwayMs, config.titleSway.rightPeriodMs), maxStep);
         } else {
-            const steer = state.phase === MarblePhase.Playing ? config.maxTiltRad : LEVEL_RAD;
-            state.tiltForwardRad = approach(state.tiltForwardRad, steer * actionAxis(input, actions.tiltForward, actions.tiltBack), maxStep);
+            const settings = loadedSettingsOf(this.world), forwardSign = settings.invertTiltForward ? INVERTED : UPRIGHT;
+            const steer = state.phase === MarblePhase.Playing ? config.maxTiltRad * fractionOfPercent(settings.tiltSensitivityPercent) : LEVEL_RAD;
+            state.tiltForwardRad = approach(state.tiltForwardRad, forwardSign * steer * actionAxis(input, actions.tiltForward, actions.tiltBack), maxStep);
             state.tiltRightRad = approach(state.tiltRightRad, steer * actionAxis(input, actions.tiltRight, actions.tiltLeft), maxStep);
         }
         this.tiltGravity(state, config.gravityUnitsPerSecondSquared);

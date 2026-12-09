@@ -40,10 +40,14 @@ export class MarblePauseSystem extends System {
 
     onUpdate(): void {
         const state = this.world.resources.get(MarbleState), input = this.world.resources.get(Input);
+        if (!state.settingsOpen) this.followInput(state, input);
+        this._freeze.apply(this.world, state.paused ? Simulation.Frozen : Simulation.Running);
+    }
+
+    private followInput(state: MarbleState, input: Input): void {
         if (this._menu.isOpen) this.runMenu(state, input);
         else if (state.phase === MarblePhase.Playing && input.actionPressed(this._actions.pause)) this.open(state);
         else if (state.paused) state.paused = false;
-        this._freeze.apply(this.world, state.paused ? Simulation.Frozen : Simulation.Running);
     }
 
     private open(state: MarbleState): void {

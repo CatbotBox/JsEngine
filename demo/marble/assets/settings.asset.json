@@ -1,0 +1,21 @@
+{
+  "format": "jsengine-asset",
+  "version": 1,
+  "type": "MarbleSettings",
+  "schema": {
+    "musicVolumePercent": "integer",
+    "effectsVolumePercent": "integer",
+    "tiltSensitivityPercent": "integer",
+    "invertTiltForward": "boolean",
+    "uiSizePercent": "integer",
+    "fullscreen": "boolean"
+  },
+  "fields": {
+    "musicVolumePercent": 50,
+    "effectsVolumePercent": 100,
+    "tiltSensitivityPercent": 100,
+    "invertTiltForward": false,
+    "uiSizePercent": 100,
+    "fullscreen": true
+  }
+}

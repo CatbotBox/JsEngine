@@ -1,0 +1,573 @@
+{
+  "format": "jsengine-scene",
+  "version": 3,
+  "entities": [
+    {
+      "id": 1,
+      "name": "settingsMenu",
+      "enabled": true,
+      "components": {
+        "UiSortOrder": {
+          "order": 10
+        },
+        "UiBlocksGameInput": {},
+        "UiLayout": {
+          "direction": "column",
+          "justify": "center",
+          "align": "center"
+        },
+        "SettingsMenu": {}
+      }
+    },
+    {
+      "id": 2,
+      "name": "settingsPanel",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 1
+        },
+        "UiLayout": {
+          "direction": "column",
+          "paddingLeft": 2,
+          "paddingTop": 1,
+          "paddingRight": 2,
+          "paddingBottom": 1,
+          "gap": 1,
+          "align": "stretch"
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 44
+        },
+        "UiBox": {
+          "background": {
+            "palette": 0
+          },
+          "border": "double",
+          "borderColor": {
+            "palette": 14
+          }
+        },
+        "UiFocusScope": {}
+      }
+    },
+    {
+      "id": 3,
+      "name": "settingsTitle",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 2
+        },
+        "UiText": {
+          "text": "S E T T I N G S",
+          "foreground": {
+            "palette": 14
+          },
+          "alignX": "center"
+        }
+      }
+    },
+    {
+      "id": 4,
+      "name": "settingsRows",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 2
+        },
+        "UiLayout": {
+          "direction": "column",
+          "gap": 0,
+          "align": "stretch"
+        }
+      }
+    },
+    {
+      "id": 5,
+      "name": "musicVolumeRow",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 4
+        },
+        "UiLayout": {
+          "direction": "row",
+          "gap": 2,
+          "align": "center"
+        },
+        "SettingRow": {
+          "setting": "MusicVolume"
+        }
+      }
+    },
+    {
+      "id": 6,
+      "name": "musicVolumeLabel",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 5
+        },
+        "UiText": {
+          "text": "Music volume",
+          "alignX": "start"
+        },
+        "UiButton": {
+          "border": "none"
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 18
+        },
+        "MarbleMenuButton": {
+          "action": "AdjustSetting",
+          "levelIndex": 0
+        }
+      }
+    },
+    {
+      "id": 7,
+      "name": "musicVolumeValue",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 5
+        },
+        "UiText": {
+          "text": ""
+        },
+        "UiButton": {
+          "border": "none"
+        },
+        "UiFocusable": {
+          "tabIndex": -1,
+          "focusOnClick": false
+        },
+        "UiSlider": {},
+        "SettingValue": {}
+      }
+    },
+    {
+      "id": 8,
+      "name": "effectsVolumeRow",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 4
+        },
+        "UiLayout": {
+          "direction": "row",
+          "gap": 2,
+          "align": "center"
+        },
+        "SettingRow": {
+          "setting": "EffectsVolume"
+        }
+      }
+    },
+    {
+      "id": 9,
+      "name": "effectsVolumeLabel",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 8
+        },
+        "UiText": {
+          "text": "Effects volume",
+          "alignX": "start"
+        },
+        "UiButton": {
+          "border": "none"
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 18
+        },
+        "MarbleMenuButton": {
+          "action": "AdjustSetting",
+          "levelIndex": 0
+        }
+      }
+    },
+    {
+      "id": 10,
+      "name": "effectsVolumeValue",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 8
+        },
+        "UiText": {
+          "text": ""
+        },
+        "UiButton": {
+          "border": "none"
+        },
+        "UiFocusable": {
+          "tabIndex": -1,
+          "focusOnClick": false
+        },
+        "UiSlider": {},
+        "SettingValue": {}
+      }
+    },
+    {
+      "id": 11,
+      "name": "tiltSensitivityRow",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 4
+        },
+        "UiLayout": {
+          "direction": "row",
+          "gap": 2,
+          "align": "center"
+        },
+        "SettingRow": {
+          "setting": "TiltSensitivity"
+        }
+      }
+    },
+    {
+      "id": 12,
+      "name": "tiltSensitivityLabel",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 11
+        },
+        "UiText": {
+          "text": "Tilt sensitivity",
+          "alignX": "start"
+        },
+        "UiButton": {
+          "border": "none"
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 18
+        },
+        "MarbleMenuButton": {
+          "action": "AdjustSetting",
+          "levelIndex": 0
+        }
+      }
+    },
+    {
+      "id": 13,
+      "name": "tiltSensitivityValue",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 11
+        },
+        "UiText": {
+          "text": ""
+        },
+        "UiButton": {
+          "border": "none"
+        },
+        "UiFocusable": {
+          "tabIndex": -1,
+          "focusOnClick": false
+        },
+        "UiSlider": {},
+        "SettingValue": {}
+      }
+    },
+    {
+      "id": 14,
+      "name": "invertTiltRow",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 4
+        },
+        "UiLayout": {
+          "direction": "row",
+          "gap": 2,
+          "align": "center"
+        },
+        "SettingRow": {
+          "setting": "InvertTilt"
+        }
+      }
+    },
+    {
+      "id": 15,
+      "name": "invertTiltLabel",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 14
+        },
+        "UiText": {
+          "text": "Invert up/down",
+          "alignX": "start"
+        },
+        "UiButton": {
+          "border": "none"
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 18
+        },
+        "MarbleMenuButton": {
+          "action": "AdjustSetting",
+          "levelIndex": 0
+        }
+      }
+    },
+    {
+      "id": 16,
+      "name": "invertTiltValue",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 14
+        },
+        "UiText": {
+          "text": ""
+        },
+        "UiButton": {
+          "border": "none"
+        },
+        "UiFocusable": {
+          "tabIndex": -1,
+          "focusOnClick": false
+        },
+        "UiToggle": {},
+        "SettingValue": {}
+      }
+    },
+    {
+      "id": 17,
+      "name": "uiSizeRow",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 4
+        },
+        "UiLayout": {
+          "direction": "row",
+          "gap": 2,
+          "align": "center"
+        },
+        "SettingRow": {
+          "setting": "UiSize"
+        }
+      }
+    },
+    {
+      "id": 18,
+      "name": "uiSizeLabel",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 17
+        },
+        "UiText": {
+          "text": "Menu size",
+          "alignX": "start"
+        },
+        "UiButton": {
+          "border": "none"
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 18
+        },
+        "MarbleMenuButton": {
+          "action": "AdjustSetting",
+          "levelIndex": 0
+        }
+      }
+    },
+    {
+      "id": 19,
+      "name": "uiSizeValue",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 17
+        },
+        "UiText": {
+          "text": ""
+        },
+        "UiButton": {
+          "border": "none"
+        },
+        "UiFocusable": {
+          "tabIndex": -1,
+          "focusOnClick": false
+        },
+        "UiSlider": {},
+        "SettingValue": {}
+      }
+    },
+    {
+      "id": 20,
+      "name": "fullscreenRow",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 4
+        },
+        "UiLayout": {
+          "direction": "row",
+          "gap": 2,
+          "align": "center"
+        },
+        "SettingRow": {
+          "setting": "Fullscreen"
+        }
+      }
+    },
+    {
+      "id": 21,
+      "name": "fullscreenLabel",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 20
+        },
+        "UiText": {
+          "text": "Fullscreen",
+          "alignX": "start"
+        },
+        "UiButton": {
+          "border": "none"
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 18
+        },
+        "MarbleMenuButton": {
+          "action": "AdjustSetting",
+          "levelIndex": 0
+        }
+      }
+    },
+    {
+      "id": 22,
+      "name": "fullscreenValue",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 20
+        },
+        "UiText": {
+          "text": ""
+        },
+        "UiButton": {
+          "border": "none"
+        },
+        "UiFocusable": {
+          "tabIndex": -1,
+          "focusOnClick": false
+        },
+        "UiToggle": {},
+        "SettingValue": {}
+      }
+    },
+    {
+      "id": 23,
+      "name": "settingsButtons",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 2
+        },
+        "UiLayout": {
+          "direction": "column",
+          "gap": 0,
+          "align": "stretch"
+        }
+      }
+    },
+    {
+      "id": 24,
+      "name": "settingsNotice",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 23
+        },
+        "UiText": {
+          "text": "",
+          "foreground": {
+            "palette": 11
+          },
+          "alignX": "center"
+        },
+        "SettingsNotice": {}
+      }
+    },
+    {
+      "id": 25,
+      "name": "settingsResetProgress",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 23
+        },
+        "UiText": {
+          "text": "Reset progress",
+          "alignX": "center"
+        },
+        "UiButton": {
+          "border": "none"
+        },
+        "MarbleMenuButton": {
+          "action": "ResetProgress",
+          "levelIndex": 0
+        }
+      }
+    },
+    {
+      "id": 26,
+      "name": "settingsBack",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 23
+        },
+        "UiText": {
+          "text": "Back",
+          "alignX": "center"
+        },
+        "UiButton": {
+          "border": "none"
+        },
+        "MarbleMenuButton": {
+          "action": "CloseSettings",
+          "levelIndex": 0
+        }
+      }
+    },
+    {
+      "id": 27,
+      "name": "settingsHint",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 2
+        },
+        "UiText": {
+          "text": "Arrows: choose and change   Esc: back",
+          "foreground": {
+            "palette": 8
+          },
+          "alignX": "center"
+        },
+        "ControlHint": {
+          "hint": "Settings"
+        }
+      }
+    }
+  ]
+}
