@@ -41,7 +41,7 @@ interface NamedType {
 type JsonObject = {readonly [key: string]: unknown};
 
 const TYPE_ROLES: ReadonlySet<CatalogSchema["role"]> = new Set(["component", "resource"]);
-const NO_CLASS_NAMES: readonly string[] = [];
+const NO_CODE_NAMES: readonly string[] = [];
 const NO_DATA_RULES: readonly DataTypeRule[] = [];
 const SYSTEM_LISTS_WITH_DATA_RULES: readonly CatalogSystemList[] = ENGINE_SYSTEM_LISTS.filter(list => (list.broughtByData ?? NO_DATA_RULES).length > 0);
 
@@ -126,7 +126,7 @@ class ReachabilityAnalysis {
         const isReachable = (schema: CatalogSchema) => names.has(schema.name);
         const isBrought = (list: CatalogSystemList) =>
             list.broughtBy.some(name => names.has(name))
-            || (list.broughtByClasses ?? NO_CLASS_NAMES).some(name => codeNames.has(name))
+            || (list.broughtByCode ?? NO_CODE_NAMES).some(name => codeNames.has(name))
             || this.listsBroughtByData.has(list);
         return {
             engineSchemas: ENGINE_CATALOG.filter(isReachable),

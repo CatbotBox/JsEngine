@@ -12,7 +12,7 @@ export {InputSystem} from "./inputSystem"
 export {Key, keyForCharacter} from "./key"
 export type {CharacterKey} from "./key"
 export {PointerButton, POINTER_BUTTONS} from "./pointerButton"
-export {NO_MODIFIERS} from "./inputEvent"
+export {NO_MODIFIERS, POINTER_KINDS, PointerKind} from "./inputEvent"
 export {isInputEvent} from "./inputEventValidation"
 export type {
     ClipboardCommand,
@@ -31,6 +31,7 @@ export type {
     PointerDownEvent,
     PointerMoveEvent,
     PointerPosition,
+    PointerSource,
     PointerUpEvent,
     TextCompositionEvent,
     TextPastedEvent,
@@ -56,3 +57,6 @@ export {TOUCH_CONTROL_SYSTEMS} from "./touchControlSystems"
 export {TOUCH_CONTROLS_CHANNEL_NAME, TOUCH_CONTROLS_OPCODES, TOUCH_CONTROLS_PAD} from "./touchControlsCommands"
 export {readTouchControlsCommand} from "./touchControlsCommandDecoding"
 export type {TouchControlsCommand, TouchControlsGyroLayout, TouchControlsLayout, TouchControlsLayoutButton} from "./touchControlsCommandDecoding"
+export {InputDevice, LastInputDevice, lastInputDeviceOf} from "./lastInputDevice"
+export {LastInputDeviceSystem} from "./lastInputDeviceSystem"
+export {LAST_INPUT_DEVICE_SYSTEMS} from "./lastInputDeviceSystems"
