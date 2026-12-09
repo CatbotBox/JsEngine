@@ -1,0 +1,27 @@
+{
+  "format": "jsengine-asset",
+  "version": 1,
+  "type": "MarbleState",
+  "schema": {
+    "checkpointUnits": "vec3",
+    "tiltForwardRad": "number",
+    "tiltRightRad": "number",
+    "falls": "integer",
+    "won": "boolean",
+    "elapsedMs": "number",
+    "bannerRemainingMs": "number"
+  },
+  "fields": {
+    "checkpointUnits": [
+      -4.5,
+      0.6,
+      -4.5
+    ],
+    "tiltForwardRad": 0,
+    "tiltRightRad": 0,
+    "falls": 0,
+    "won": false,
+    "elapsedMs": 0,
+    "bannerRemainingMs": 0
+  }
+}
