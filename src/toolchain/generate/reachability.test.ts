@@ -250,6 +250,21 @@ describe("reachable engine system lists", () => {
         expect(gamepadListed({[SCENE_FILE]: sceneWithResourceFields("InputMap", {actions: [KEY_ACTION]})})).toBe(false);
     });
 
+    const touchControlsListed = (files: FixtureFiles) => listed(sourceOf(generate(files).systems, GENERATED_SYSTEMS_FILE), "...TOUCH_CONTROL_SYSTEMS");
+
+    test("a TouchControls data asset or scene resource, or code naming TouchControls, brings the touch control systems", () => {
+        expect(touchControlsListed({[DATA_ASSET_FILE]: dataAssetOf("TouchControls")})).toBe(true);
+        expect(touchControlsListed({[SCENE_FILE]: sceneWithResource("TouchControls")})).toBe(true);
+        expect(touchControlsListed({[CODE_FILE]: `import {TouchControls} from "@jsengine/engine/input";
+export const CONTROLS = TouchControls;
+`})).toBe(true);
+    });
+
+    test("a project binding pads without TouchControls gets no touch control systems", () => {
+        const padInputMap = dataAssetWithFields("InputMap", {actions: [{...KEY_ACTION, gamepadButtons: ["South"]}]});
+        expect(touchControlsListed({[INPUT_MAP_FILE]: padInputMap, [DATA_ASSET_FILE]: dataAssetOf("GamepadSettings")})).toBe(false);
+    });
+
     test("an AudioSource in a scene brings the audio systems, host command playback included", () => {
         const audioListed = listed(sourceOf(generate({[SCENE_FILE]: sceneNaming("LocalPosition", "AudioSource")}).systems, GENERATED_SYSTEMS_FILE), "...AUDIO_SYSTEMS");
         expect([audioListed, AUDIO_SYSTEMS.includes(HostCommandPlaybackGroup)]).toEqual([true, true]);

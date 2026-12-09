@@ -1,0 +1,116 @@
+import {BeforeTranslationSystemGroup} from "../core/beforeTranslationSystemGroup";
+import {GcSystem} from "../core/gcSystem";
+import {System} from "../core/system";
+import type {SystemCtor} from "../core/system";
+import {HostCommands} from "../hostCommands/hostCommands";
+import {GamepadButton} from "./gamepadButton";
+import {InputSystem} from "./inputSystem";
+import {DEFAULT_TOUCH_CONTROLS_OPACITY, TouchControls} from "./touchControls";
+import {fieldOfShown, TOUCH_CONTROLS_CHANNEL_NAME, TOUCH_CONTROLS_OPCODES} from "./touchControlsCommands";
+import {DEFAULT_GYRO_DEADZONE_DEGREES, DEFAULT_GYRO_FULL_TILT_DEGREES, TouchGyroDirection, TouchGyroStick} from "./touchControlsGyro";
+import {TouchControlsVisibility} from "./touchControlsVisibility";
+
+class SentButton {
+    public constructor(public readonly button: GamepadButton, public readonly label: string) {
+    }
+}
+
+class SentTouchControls {
+    public visibility = TouchControlsVisibility.Auto;
+    public leftStick = false;
+    public rightStick = false;
+    public opacity = DEFAULT_TOUCH_CONTROLS_OPACITY;
+    public gyroStick = TouchGyroStick.None;
+    public gyroFullTiltDegrees = DEFAULT_GYRO_FULL_TILT_DEGREES;
+    public gyroDeadzoneDegrees = DEFAULT_GYRO_DEADZONE_DEGREES;
+    public gyroXDirection = TouchGyroDirection.Normal;
+    public gyroYDirection = TouchGyroDirection.Normal;
+    public readonly buttons: SentButton[] = [];
+
+    public matches(controls: TouchControls): boolean {
+        if (controls.visibility !== this.visibility || controls.leftStick !== this.leftStick || controls.rightStick !== this.rightStick
+            || controls.opacity !== this.opacity || controls.buttons.length !== this.buttons.length || !this.gyroMatches(controls)) return false;
+        for (let index = 0; index < this.buttons.length; index++) {
+            const sent = this.buttons[index], current = controls.buttons[index];
+            if (sent.button !== current.button || sent.label !== current.label) return false;
+        }
+        return true;
+    }
+
+    private gyroMatches(controls: TouchControls): boolean {
+        return controls.gyroStick === this.gyroStick && controls.gyroFullTiltDegrees === this.gyroFullTiltDegrees
+            && controls.gyroDeadzoneDegrees === this.gyroDeadzoneDegrees && controls.gyroXDirection === this.gyroXDirection
+            && controls.gyroYDirection === this.gyroYDirection;
+    }
+
+    public copyFrom(controls: TouchControls): void {
+        this.visibility = controls.visibility;
+        this.leftStick = controls.leftStick;
+        this.rightStick = controls.rightStick;
+        this.opacity = controls.opacity;
+        this.gyroStick = controls.gyroStick;
+        this.gyroFullTiltDegrees = controls.gyroFullTiltDegrees;
+        this.gyroDeadzoneDegrees = controls.gyroDeadzoneDegrees;
+        this.gyroXDirection = controls.gyroXDirection;
+        this.gyroYDirection = controls.gyroYDirection;
+        this.buttons.length = 0;
+        for (const button of controls.buttons) this.buttons.push(new SentButton(button.button, button.label));
+    }
+}
+
+export class TouchControlsSystem extends System {
+    private readonly sent = new SentTouchControls();
+    private readonly encoder = new TextEncoder();
+    private layoutSent = false;
+
+    override updateAfter(): readonly SystemCtor<System>[] {
+        return [InputSystem];
+    }
+
+    override updateBefore(): readonly SystemCtor<System>[] {
+        return [BeforeTranslationSystemGroup, GcSystem];
+    }
+
+    public onUpdate(): void {
+        const resources = this.world.resources;
+        const commands = resources.getOrCreate(HostCommands);
+        if (commands.player === undefined) return;
+        const controls = resources.tryGet(TouchControls);
+        if (controls === undefined) {
+            if (this.layoutSent) this.sendRemove(commands);
+            return;
+        }
+        if (this.layoutSent && this.sent.matches(controls)) return;
+        this.sendLayout(commands, controls);
+    }
+
+    private sendRemove(commands: HostCommands): void {
+        this.layoutSent = false;
+        commands.beginRecord(commands.channel(TOUCH_CONTROLS_CHANNEL_NAME), TOUCH_CONTROLS_OPCODES.remove);
+    }
+
+    private sendLayout(commands: HostCommands, controls: TouchControls): void {
+        this.layoutSent = true;
+        this.sent.copyFrom(controls);
+        commands.beginRecord(commands.channel(TOUCH_CONTROLS_CHANNEL_NAME), TOUCH_CONTROLS_OPCODES.showLayout);
+        commands.pushField(controls.visibility);
+        commands.pushField(fieldOfShown(controls.leftStick));
+        commands.pushField(fieldOfShown(controls.rightStick));
+        commands.pushField(controls.opacity);
+        commands.pushField(controls.gyroStick);
+        commands.pushField(controls.gyroFullTiltDegrees);
+        commands.pushField(controls.gyroDeadzoneDegrees);
+        commands.pushField(controls.gyroXDirection);
+        commands.pushField(controls.gyroYDirection);
+        commands.pushField(controls.buttons.length);
+        for (const button of controls.buttons) {
+            commands.pushField(button.button);
+            commands.pushPayload(this.labelBytes(button.label));
+        }
+    }
+
+    private labelBytes(label: string): ArrayBuffer {
+        const encoded = this.encoder.encode(label);
+        return encoded.buffer.slice(encoded.byteOffset, encoded.byteOffset + encoded.byteLength) as ArrayBuffer;
+    }
+}

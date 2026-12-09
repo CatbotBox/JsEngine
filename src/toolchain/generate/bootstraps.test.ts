@@ -26,6 +26,7 @@ const INSIDE_REPO_FIXTURE_PREFIX = join(__dirname, "fixture-");
 const OUTSIDE_REPO_FIXTURE_PREFIX = join(tmpdir(), "jsengine-bootstraps-");
 const OWN_ENTRY = "src/main.ts";
 const PNG_FILE = "art/hero.png";
+const HALF_OPACITY = 0.5;
 const JPEG_FILE = "art/sky.JPG";
 
 type FixtureFiles = Readonly<Record<string, string>>;
@@ -230,6 +231,10 @@ describe("mains generator host features", () => {
     const GAMEPAD_FEATURE_NAME = "GAMEPAD_PAGE_FEATURE";
     const GAMEPAD_ENTRY_POINT = "@jsengine/hosts/web/gamepad";
     const GAMEPAD_IMPORT = `import {${GAMEPAD_FEATURE_NAME}} from "${GAMEPAD_ENTRY_POINT}";`;
+    const TOUCH_CONTROLS_FILE = "assets/touchControls.asset.json";
+    const TOUCH_CONTROLS_FEATURE_NAME = "TOUCH_CONTROLS_PAGE_FEATURE";
+    const TOUCH_CONTROLS_ENTRY_POINT = "@jsengine/hosts/web/touchControls";
+    const TOUCH_MANIFEST = {name: "Touched", resources: [...PAD_MANIFEST.resources, {type: "TouchControls", path: TOUCH_CONTROLS_FILE}]};
     const START_WORLD_PAGE_CALL = "startWorldPage(";
     const NETWORK_INSTALL_NAME = "installNetworkClient";
     const NETWORK_WORKER_IMPORT = `import {${NETWORK_INSTALL_NAME}} from "@jsengine/hosts/web/worker/network";`;
@@ -314,6 +319,26 @@ export const DENSITY_RESOURCE = DevicePixelRatio;
             expect(page.filter(line => line.startsWith(START_WORLD_PAGE_CALL) && line.endsWith(", [GAMEPAD_PAGE_FEATURE]);")).length).toBe(1);
         }
         expect(output.sources.filter(source => !pageFiles.includes(source.file) && source.source.includes(GAMEPAD_FEATURE_NAME)).map(source => source.file)).toEqual([]);
+    });
+
+    function touchControlsFiles(): FixtureFiles {
+        const fields = {visibility: "Auto", leftStick: true, rightStick: false, buttons: [{button: "South", label: "A"}], opacity: HALF_OPACITY};
+        return {...padInputMapFiles(PAD_BUTTONS), [TOUCH_CONTROLS_FILE]: JSON.stringify({format: DATA_ASSET_FORMAT, version: DATA_ASSET_VERSION, type: "TouchControls", fields})};
+    }
+
+    test("a project with TouchControls passes the touch controls feature after the gamepad one to each web page main and to no other main", () => {
+        const {folder, output} = generateFixture(MAINS_GENERATOR, TOUCH_MANIFEST, OUTSIDE_REPO_FIXTURE_PREFIX, touchControlsFiles());
+        const slug = basename(folder).toLowerCase();
+        const pageFiles = RENDER_BACKEND_KINDS.map(webPageMainFile);
+        for (const file of pageFiles) expectLine(linesOf(output, file), `import {${TOUCH_CONTROLS_FEATURE_NAME}} from "${TOUCH_CONTROLS_ENTRY_POINT}";`);
+        expectLine(linesOf(output, webPageMainFile("pixels")), `startWorldPage("${slug}-pixels.worker.js", "Touched", pixelCanvasDisplayFromQuery, [GAMEPAD_PAGE_FEATURE, TOUCH_CONTROLS_PAGE_FEATURE]);`);
+        expect(output.sources.filter(source => !pageFiles.includes(source.file) && source.source.includes(TOUCH_CONTROLS_FEATURE_NAME)).map(source => source.file)).toEqual([]);
+        for (const kind of RENDER_BACKEND_KINDS) expectLine(linesOf(output, webWorkerMainFile(kind)), HOST_COMMANDS_INSTALL);
+    });
+
+    test("a project binding pads without TouchControls gets no touch controls import or feature", () => {
+        const {output} = generateFixture(MAINS_GENERATOR, PAD_MANIFEST, OUTSIDE_REPO_FIXTURE_PREFIX, padInputMapFiles(PAD_BUTTONS));
+        expect(output.sources.filter(source => source.source.includes(TOUCH_CONTROLS_FEATURE_NAME) || source.source.includes(TOUCH_CONTROLS_ENTRY_POINT)).map(source => source.file)).toEqual([]);
     });
 
     test("a project whose InputMap binds no pad gets neither the gamepad import nor the feature", () => {

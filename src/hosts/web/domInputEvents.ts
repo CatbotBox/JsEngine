@@ -44,6 +44,8 @@ export interface DomFocusEvent {
 export interface DomPointerEvent extends DomModifierState, DomConsumable {
     readonly button: number;
     readonly pointerId: number;
+    readonly pointerType?: string;
+    readonly isPrimary?: boolean;
     readonly clientX: number;
     readonly clientY: number;
 }
