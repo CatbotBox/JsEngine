@@ -187,7 +187,7 @@ export {FIRST_GHOST_ID, NO_CHANGE_STAMP, NO_SNAPSHOT, ServerGhosts} from "./serv
 export {CandidateKind, NO_PREFAB_DEFINITION, SnapshotCandidate} from "./snapshotCandidate";
 export {SnapshotCandidates} from "./snapshotCandidates";
 export {GhostSendSystem} from "./ghostSendSystem";
-export {GHOST_SAMPLE_CAPACITY, GhostSamples} from "./ghostSamples";
+export {GHOST_SAMPLE_CAPACITY, GhostSamples, NO_TELEPORT_COMPONENT, teleportComponentIndexOf, teleportedBetweenSamples} from "./ghostSamples";
 export type {SampleBracket} from "./ghostSamples";
 export {ClientGhost, ClientGhostMode, NO_DESPAWN_TICK, NO_SAMPLED_TICK} from "./clientGhost";
 export {

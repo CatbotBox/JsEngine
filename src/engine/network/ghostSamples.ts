@@ -1,6 +1,9 @@
+import {ComponentType} from "../core/componentType";
+import {GhostTeleport} from "./ghostTeleport";
 import type {ReplicationLayout} from "./replicationLayout";
 
 export const GHOST_SAMPLE_CAPACITY = 16;
+export const NO_TELEPORT_COMPONENT = -1;
 
 export interface SampleBracket {
     olderSample: number;
@@ -13,6 +16,17 @@ const NO_BLEND = 0;
 const NO_SAMPLE = -1;
 const LAST = 1;
 const SECOND_TO_LAST = 2;
+const TELEPORT_COUNT_SLOT = 0;
+
+export function teleportComponentIndexOf(layout: ReplicationLayout): number {
+    return layout.componentOf(ComponentType.of(GhostTeleport))?.index ?? NO_TELEPORT_COMPONENT;
+}
+
+export function teleportedBetweenSamples(samples: GhostSamples, teleportComponentIndex: number, bracket: SampleBracket): boolean {
+    if (teleportComponentIndex === NO_TELEPORT_COMPONENT || !samples.carries(teleportComponentIndex)) return false;
+    const slot = samples.componentOffset(teleportComponentIndex) + TELEPORT_COUNT_SLOT, slots = samples.slots;
+    return slots[samples.sampleStart(bracket.olderSample) + slot] !== slots[samples.sampleStart(bracket.newerSample) + slot];
+}
 
 export class GhostSamples {
     public readonly ticks = new Float64Array(GHOST_SAMPLE_CAPACITY);
