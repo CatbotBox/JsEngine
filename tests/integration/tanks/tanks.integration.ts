@@ -108,6 +108,8 @@ const MIN_RETREAT_UNITS = 4;
 const FIRST_BOT_POINT = 0;
 const SECOND_BOT_POINT = 1;
 const HALF = 0.5;
+const FIRING_TARGET_X = -15;
+const FIRING_BOT_X = -30;
 const NETWORK_WARNINGS = ["GhostReceiveSystem", "GhostSendSystem", "NetworkClientSystem", "NetworkClient:"];
 
 function log(message: string): void {
@@ -202,11 +204,11 @@ function holdBotsStill(world: World): void {
     for (const bot of bots) world.entityManager.removeComponent(bot, TankBot);
 }
 
-function throttleTank(world: World, entity: Entity, throttle: number): void {
+function pressForTank(world: World, entity: Entity, action: "forward" | "fire", value: number): void {
     const actions = projectInputActionsOf(world);
     const query = new EntityQuery(world, [Tank, ActionInput]);
     query.stream({write: {input: ActionInput}}, {includeEntity: true}).forEach(({entity: candidate, input}) => {
-        if (candidate === entity) writeActionInputValue(input, actions.forward, throttle);
+        if (candidate === entity) writeActionInputValue(input, actions[action], value);
     });
     query.dispose();
 }
@@ -686,7 +688,7 @@ async function checkTankCollisions(): Promise<void> {
     placeTank(player.world, FIRST_PLAYER, HEAD_ON_PLAYER_X, DUEL_ROW_Y, EAST);
     placeTankEntity(player.world, bot, HEAD_ON_BOT_X, DUEL_ROW_Y, WEST);
     await session.run(ONE_TICK);
-    throttleTank(player.world, bot, FULL_THROTTLE);
+    pressForTank(player.world, bot, "forward", FULL_THROTTLE);
     player.hold([Key.W]);
     let overlappingTicks = NONE;
     for (let tick = 0; tick < HEAD_ON_TICKS; tick++) {
@@ -694,7 +696,7 @@ async function checkTankCollisions(): Promise<void> {
         if (tanksOverlap(player.world, own, bot)) overlappingTicks++;
     }
     player.hold(NO_KEYS);
-    throttleTank(player.world, bot, ACTION_NOT_HELD);
+    pressForTank(player.world, bot, "forward", ACTION_NOT_HELD);
     const ownX = tankWithEntity(player.world, own)!.x, botX = tankWithEntity(player.world, bot)!.x;
     expect(overlappingTicks === NONE && botX - ownX === TANK_WIDTH_UNITS && ownX > HEAD_ON_PLAYER_X && botX < HEAD_ON_BOT_X,
         `two tanks driven into each other head-on stop touching and never overlap (${overlappingTicks} overlapping ticks, x ${ownX} and ${botX})`);
@@ -764,12 +766,38 @@ async function checkBotStyles(): Promise<void> {
         `the sniper reverses away while still facing the player driving up to it (x ${sniperStartX} -> ${sniperEndX})`);
 }
 
+async function checkFiringEndsProtection(): Promise<void> {
+    const player = await startPlayer("player firing under protection", undefined);
+    const session = new Session(undefined, undefined);
+    session.players.push(player);
+    const config = player.world.resources.get(TanksConfig);
+    await session.runUntil(() => player.ownTank() !== undefined && botTanksIn(player.world).length === config.botPoints.length);
+    holdBotsStill(player.world);
+    const own = player.ownTank()!.entity, bot = botTanksIn(player.world)[FIRST_BOT].entity;
+    respawnNextTick(player.world, own);
+    await session.runUntil(() => player.ownTank()?.alive === true && isProtectedNow(player.world, own));
+    const protectionEndTick = player.ownTank()!.protectedUntilTick;
+    placeTank(player.world, FIRST_PLAYER, FIRING_TARGET_X, DUEL_ROW_Y, EAST);
+    placeTankEntity(player.world, bot, FIRING_BOT_X, DUEL_ROW_Y, EAST);
+    player.hold([Key.Space]);
+    const fired = await session.runUntil(() => countIn(player.world, Shell) > NONE);
+    player.hold(NO_KEYS);
+    const protectedAfterFiring = isProtectedNow(player.world, own);
+    pressForTank(player.world, bot, "fire", FULL_THROTTLE);
+    const hit = await session.runUntil(() => player.ownTank()?.alive === false);
+    pressForTank(player.world, bot, "fire", ACTION_NOT_HELD);
+    const hitTick = player.world.resources.getOrCreate(PredictionTick).tick;
+    expect(fired && !protectedAfterFiring && hit && hitTick < protectionEndTick,
+        `a just-spawned tank that fires loses its spawn protection and a shell destroys it right after (hit at tick ${hitTick}, protection would have run to ${protectionEndTick})`);
+}
+
 async function main(): Promise<void> {
     await checkMatch();
     await checkOffline();
     await checkOfflineBots();
     await checkBotStyles();
     await checkTankCollisions();
+    await checkFiringEndsProtection();
     expect(errors.length === 0, `no errors logged${errors.length > 0 ? ": " + errors.join(" | ") : ""}`);
     expect(warnings.length === 0, `no network warnings logged${warnings.length > 0 ? ": " + warnings.join(" | ") : ""}`);
     consoleOverride.removeConsoleEventListener(recorder);
