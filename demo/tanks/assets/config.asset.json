@@ -45,6 +45,7 @@
     "killsToWin": "integer",
     "maxPlayers": "integer",
     "winBannerMs": "number",
+    "resetRespawnMs": "number",
     "viewWidthUnits": "number",
     "viewHeightUnits": "number",
     "tankPrefab": "asset<prefab>?",
@@ -73,6 +74,7 @@
     "killsToWin": 5,
     "maxPlayers": 4,
     "winBannerMs": 3000,
+    "resetRespawnMs": 1000,
     "viewWidthUnits": 84,
     "viewHeightUnits": 50,
     "tankPrefab": {

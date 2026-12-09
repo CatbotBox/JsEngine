@@ -4,9 +4,8 @@ import {PredictedSimulationGroup} from "@jsengine/engine/network";
 import {AABBCollider} from "@jsengine/engine/physics";
 import {Sprite, SpriteImage} from "@jsengine/engine/rendering/2d";
 import {TanksConfig} from "../generated/config";
-import {ALIVE, Crate, NO_PLAYER, Shell, StaticBlock, Tank} from "./components";
+import {Crate, isAlive, isExpired, NO_PLAYER, Shell, StaticBlock, Tank} from "./components";
 import {directionIndexOf} from "./directions";
-import {isSpentShell} from "./shellFlightSystem";
 import {TankImages} from "./tankImages";
 
 const SHOWN = 1;
@@ -53,10 +52,10 @@ export class LookSystem extends System {
     }
 
     onUpdate(): void {
-        const config = this._config = this.world.resources.get(TanksConfig);
-        this._tanks.stream(TANK_ROWS).consume(({tank, sprite}) => shown(sprite, this._images.facing(directionIndexOf(tank.heading)), this.tintOf(tank.playerNumber), tank.respawnRemainingTicks > ALIVE ? HIDDEN : SHOWN));
+        this._config = this.world.resources.get(TanksConfig);
+        this._tanks.stream(TANK_ROWS).consume(({tank, sprite}) => shown(sprite, this._images.facing(directionIndexOf(tank.heading)), this.tintOf(tank.playerNumber), isAlive(tank) ? SHOWN : HIDDEN));
         this._crates.stream(CRATE_ROWS).consume(({crate, sprite}) => shown(sprite, sprite.image, this.crateTintOf(crate.hitPoints), SHOWN));
-        this._shells.stream(SHELL_ROWS).consume(({shell, sprite}) => shown(sprite, sprite.image, sprite.tint, isSpentShell(shell, config.shell.wallBounces) ? HIDDEN : SHOWN));
+        this._shells.stream(SHELL_ROWS).consume(({shell, sprite}) => shown(sprite, sprite.image, sprite.tint, isExpired(shell) ? HIDDEN : SHOWN));
         this._blocks.stream(BLOCK_ROWS).consume(({block, collider, sprite}) => {
             if (sprite.image !== undefined) return Unchanged;
             sprite.image = SpriteImage.solid(collider.halfExtentX * EXTENTS_PER_HALF_EXTENT, collider.halfExtentY * EXTENTS_PER_HALF_EXTENT, block.rgb);
