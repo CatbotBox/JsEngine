@@ -1,6 +1,6 @@
 {
   "name": "Marble maze",
-  "startScene": "scenes/level2.scene.json",
+  "startScene": "scenes/level1.scene.json",
   "resources": [
     {
       "type": "InputMap",

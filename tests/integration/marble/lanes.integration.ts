@@ -14,13 +14,14 @@ import {
     LANES_INTO_THE_LEFT_RAIL,
     LANES_TO_CHECKPOINT,
     LANES_TO_GAP,
+    playFirstRoll,
     rideLanesPlatform,
 } from "../../support/marble/levelRoutes";
 import {expect, finishMarbleTest} from "../../support/marble/report";
 
 const TERMINAL_SIZE = {columns: 120, rows: 40};
 const SETTLE_FRAMES = 30;
-const LANES_LEVEL_INDEX = 0;
+const LANES_LEVEL_INDEX = 1;
 const NO_FALLS = 0;
 const ONE_FALL = 1;
 const ONE_PLAY = 1;
@@ -37,7 +38,11 @@ async function main(): Promise<void> {
     const driver = new MarbleDriver(world, audio), config = driver.config;
     const screen = () => Ansi.strip(terminal.text());
 
-    expect(await driver.levelLoaded() && driver.state.levelIndex === LANES_LEVEL_INDEX, `the start scene begins as the lanes level (level index ${driver.state.levelIndex})`);
+    expect(await driver.levelLoaded() && playFirstRoll(driver) && driver.won, "the first level is won on the way to the lanes");
+    driver.release();
+    driver.tap(Key.Enter);
+    driver.step();
+    expect(await driver.levelLoaded() && driver.state.levelIndex === LANES_LEVEL_INDEX, `Enter after the first goal loads the lanes level (level index ${driver.state.levelIndex})`);
     const start = Vec.alloc3();
     Vec.copy(start, driver.state.checkpointUnits);
     const playsBefore = new Map(["bump.wav", "checkpoint.wav", "fall.wav", "goal.wav"].map(file => [file, audio.playsOf(file).length]));
@@ -45,7 +50,7 @@ async function main(): Promise<void> {
 
     driver.step(SETTLE_FRAMES);
     expect(screen().includes("Time 0.0 s   Falls 0"), "the status line shows a stopped clock and no falls before any tilt");
-    expect(screen().includes("Level 1: Lanes"), "the status line names the level");
+    expect(screen().includes("Level 2: Lanes"), "the status line names the level");
     expect(driver.litMarkerCount() === ONE_LIT_PAD, `only the start pad is lit (${driver.litMarkerCount()} lit)`);
     expect(driver.marbleAt(start), "the marble starts on the level's start pad");
     expect(screen().includes(config.startText), "before any tilt the banner says how to play");
@@ -76,7 +81,7 @@ async function main(): Promise<void> {
     driver.step(SETTLE_FRAMES);
     expect(driver.won && playsSinceLoad("goal.wav") === ONE_PLAY, "the goal wins and plays its jingle once");
     expect(driver.state.elapsedMs === wonAtMs, "the clock stops at the goal");
-    expect(screen().includes("Final goal in") && screen().includes("Enter / A: level 1"), "the win banner of the only level offers level 1 again");
+    expect(screen().includes("Goal in") && screen().includes("Enter / A: next level"), "the win banner shows with the next-level hint");
 
     driver.tap(Key.R);
     driver.step();

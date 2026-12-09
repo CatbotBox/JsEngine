@@ -1,0 +1,170 @@
+import {App, EntityQuery} from "../../../src/engine/core";
+import type {DebugWorld} from "../../../src/engine/core";
+import {Key} from "../../../src/engine/input";
+import {MS_PER_SECOND, Vec} from "../../../src/engine/math";
+import {inflate} from "../../../src/engine/rendering/3d";
+import {SceneLoader} from "../../../src/engine/scene";
+import {MemoryPlatform, MemoryTerminal} from "../../../src/engine/testing/memoryPlatform";
+import {Ansi, AnsiCellPresenter, nodePlatform} from "../../../src/hosts/terminal";
+import {MovingPlatform, PlatformAxis} from "../../../demo/marble/scripts/components";
+import {MarblePhase} from "../../../demo/marble/generated/config";
+import {MARBLE_PROJECT, startCellsDemo} from "../../support/demoProjects";
+import {MarbleAudioLog} from "../../support/marble/audioLog";
+import {MarbleDriver} from "../../support/marble/driver";
+import type {PlatformTravel} from "../../support/marble/driver";
+import {
+    LABYRINTH_INTO_HOLE,
+    playFerries,
+    playFirstRoll,
+    playLabyrinthFromMiddleCheckpoint,
+    playLabyrinthToMiddleCheckpoint,
+    playLanes,
+    playSummitFromPlateau,
+    playSummitToPlateau,
+    SUMMIT_OFF_THE_WALKWAY,
+} from "../../support/marble/levelRoutes";
+import {expect, finishMarbleTest, log} from "../../support/marble/report";
+
+const TERMINAL_SIZE = {columns: 80, rows: 24};
+const SETTLE_FRAMES = 30;
+const FIRST_LEVEL_INDEX = 0;
+const NO_FALLS = 0;
+const ONE_FALL = 1;
+const NOTHING = 0;
+const LEVEL_NUMBER_OFFSET = 1;
+const ONE_LIT_PAD = 1;
+const ONE_AXIS = 1;
+const TIME_DECIMALS = 1;
+const UNNAMED = "";
+const TRAVEL_END_TOLERANCE_UNITS = 0.05;
+const STILL_AXIS_TOLERANCE_UNITS = 1e-4;
+const LABYRINTH_LEVEL_INDEX = 2;
+const FERRIES_LEVEL_INDEX = 3;
+const SUMMIT_LEVEL_INDEX = 4;
+const PLATEAU_FLOOR_UNITS = 0.4;
+const AXIS_INDEX: Record<PlatformAxis, number> = {[PlatformAxis.X]: 0, [PlatformAxis.Y]: 1, [PlatformAxis.Z]: 2};
+
+interface LevelPlay {
+    readonly play: (driver: MarbleDriver) => boolean;
+}
+
+interface PlatformRange {
+    readonly name: string;
+    readonly axis: PlatformAxis;
+    readonly minUnits: number;
+    readonly maxUnits: number;
+}
+
+function platformRanges(world: DebugWorld): PlatformRange[] {
+    const ranges: PlatformRange[] = [];
+    new EntityQuery(world, [MovingPlatform]).stream({read: {platform: MovingPlatform}}, {includeEntity: true}).consume(row => {
+        ranges.push({name: world.entityManager.nameOf(row.entity) ?? UNNAMED, axis: row.platform.axis, minUnits: row.platform.minUnits, maxUnits: row.platform.maxUnits});
+    });
+    return ranges;
+}
+
+function travelsOnlyItsAxis(travel: PlatformTravel, range: PlatformRange): boolean {
+    const along = AXIS_INDEX[range.axis];
+    const reachesEnds = Math.abs(travel.lowest[along] - range.minUnits) <= TRAVEL_END_TOLERANCE_UNITS && Math.abs(travel.highest[along] - range.maxUnits) <= TRAVEL_END_TOLERANCE_UNITS;
+    const othersStill = travel.lowest.every((lowest, axis) => axis === along || Math.abs(travel.highest[axis] - lowest) <= STILL_AXIS_TOLERANCE_UNITS);
+    return reachesEnds && othersStill;
+}
+
+function describeTravel(travel: PlatformTravel | undefined): string {
+    if (travel === undefined) return "never seen";
+    return `${travel.lowest.map(value => value.toFixed(2)).join(",")} .. ${travel.highest.map(value => value.toFixed(2)).join(",")}`;
+}
+
+function playLabyrinthWithAFall(driver: MarbleDriver): boolean {
+    const reached = playLabyrinthToMiddleCheckpoint(driver);
+    const checkpoint = Vec.alloc3();
+    Vec.copy(checkpoint, driver.state.checkpointUnits);
+    driver.follow(LABYRINTH_INTO_HOLE, () => driver.state.falls > NO_FALLS);
+    driver.release();
+    driver.stepUntil(() => driver.state.falls > NO_FALLS);
+    expect(reached && driver.state.falls === ONE_FALL, `rolling into a labyrinth hole after the middle checkpoint counts one fall (${driver.state.falls} falls)`);
+    expect(Vec.equals(checkpoint, driver.state.checkpointUnits) && driver.marbleAt(checkpoint), "the marble respawns on the labyrinth's middle checkpoint");
+    return playLabyrinthFromMiddleCheckpoint(driver);
+}
+
+function playSummitWithAFall(driver: MarbleDriver): boolean {
+    const climbed = playSummitToPlateau(driver);
+    const checkpoint = Vec.alloc3();
+    Vec.copy(checkpoint, driver.state.checkpointUnits);
+    expect(climbed && Vec.y(checkpoint) > PLATEAU_FLOOR_UNITS && driver.marble().y > PLATEAU_FLOOR_UNITS, `the marble climbs the ramp to the plateau checkpoint at full tilt (marble y ${driver.marble().y.toFixed(2)})`);
+    driver.follow(SUMMIT_OFF_THE_WALKWAY, () => driver.state.falls > NO_FALLS);
+    driver.release();
+    driver.stepUntil(() => driver.state.falls > NO_FALLS);
+    expect(driver.state.falls === ONE_FALL, `rolling off the raised walkway counts one fall (${driver.state.falls} falls)`);
+    expect(driver.marbleAt(checkpoint), "the marble respawns on the plateau checkpoint");
+    driver.step(SETTLE_FRAMES);
+    expect(driver.marble().y > PLATEAU_FLOOR_UNITS, `the respawned marble rests on the plateau (y ${driver.marble().y.toFixed(2)})`);
+    return playSummitFromPlateau(driver);
+}
+
+const LEVEL_PLAYS: readonly LevelPlay[] = [
+    {play: playFirstRoll},
+    {play: playLanes},
+    {play: playLabyrinthWithAFall},
+    {play: playFerries},
+    {play: playSummitWithAFall},
+];
+
+async function main(): Promise<void> {
+    const platform = new MemoryPlatform({fileSource: nodePlatform().files, inflate});
+    const world = new App({platform}).createDebugWorld();
+    const terminal = new MemoryTerminal(TERMINAL_SIZE);
+    const audio = new MarbleAudioLog();
+    await startCellsDemo(world, new AnsiCellPresenter(terminal), MARBLE_PROJECT);
+    audio.install(world);
+    const driver = new MarbleDriver(world, audio), config = driver.config;
+    const screen = () => Ansi.strip(terminal.text());
+    const scenes = world.resources.get(SceneLoader);
+    expect(config.levels.length === LEVEL_PLAYS.length, `the config lists ${LEVEL_PLAYS.length} levels (${config.levels.length})`);
+    expect(await driver.levelLoaded(), "the start scene begins as the first level");
+
+    for (let index = 0; index < config.levels.length; index++) {
+        const level = config.levels[index], label = `level ${index + LEVEL_NUMBER_OFFSET} (${level.name})`;
+        driver.step(SETTLE_FRAMES);
+        driver.forgetPlatformTravel();
+        const state = driver.state;
+        expect(state.levelIndex === index && scenes.active()?.path === level.scenePath, `${label} is the active scene (${scenes.active()?.path})`);
+        expect(state.phase === MarblePhase.Playing && state.elapsedMs === NOTHING && state.falls === NO_FALLS, `${label} starts with a stopped clock and no falls`);
+        expect(driver.marbleAt(state.checkpointUnits) && driver.litMarkerCount() === ONE_LIT_PAD, `${label} puts the marble and the lit checkpoint on its start pad`);
+        expect(screen().includes(`Level ${index + LEVEL_NUMBER_OFFSET}: ${level.name}   Time 0.0 s   Falls 0`), `${label} names itself on the status line`);
+        expect(screen().includes(config.startText), `${label} shows the how-to-play banner`);
+
+        const won = LEVEL_PLAYS[index].play(driver);
+        driver.release();
+        expect(won && driver.won, `the bot completes ${label} (${(state.elapsedMs / MS_PER_SECOND).toFixed(TIME_DECIMALS)} s, ${state.falls} falls)`);
+        const wonAtMs = state.elapsedMs;
+        driver.step(SETTLE_FRAMES);
+        expect(state.elapsedMs === wonAtMs && wonAtMs > NOTHING, `${label}'s clock stops at the goal`);
+        const lastLevel = index + LEVEL_NUMBER_OFFSET === config.levels.length;
+        expect(screen().includes(lastLevel ? "Final goal in" : "Goal in"), `${label} shows its win banner`);
+        expect(screen().includes(lastLevel ? "Enter / A: level 1" : "Enter / A: next level"), `${label}'s win banner says what Enter does`);
+
+        if (index === FERRIES_LEVEL_INDEX) {
+            for (const range of platformRanges(world)) {
+                const travel = driver.travels.get(range.name);
+                expect(travel !== undefined && travelsOnlyItsAxis(travel, range), `${range.name} travels only along ${range.axis} between ${range.minUnits} and ${range.maxUnits} (${describeTravel(travel)})`);
+            }
+            expect(new Set(platformRanges(world).map(range => range.axis)).size > ONE_AXIS, "the ferries level moves platforms along more than one axis");
+        }
+        if (index === LABYRINTH_LEVEL_INDEX || index === SUMMIT_LEVEL_INDEX) expect(state.falls === ONE_FALL, `${label} counts its one deliberate fall`);
+
+        driver.tap(Key.Enter);
+        driver.step();
+        expect(driver.state.phase === MarblePhase.Loading, `Enter after ${label}'s goal loads the next level`);
+        expect(await driver.levelLoaded(), `the level after ${label} starts`);
+        log(`     ${label} done`);
+    }
+
+    const wrapped = driver.state;
+    expect(wrapped.levelIndex === FIRST_LEVEL_INDEX && scenes.active()?.path === config.levels[FIRST_LEVEL_INDEX].scenePath, "after the last level, Enter goes back to the first level");
+    expect(wrapped.elapsedMs === NOTHING && wrapped.falls === NO_FALLS && driver.marbleAt(wrapped.checkpointUnits), "the first level starts over with a stopped clock, no falls and the marble on its start pad");
+
+    finishMarbleTest("marble levels");
+}
+
+void main();
