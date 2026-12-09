@@ -1,6 +1,7 @@
 import {RunOutcome} from "./runTypes";
 import type {RunResult} from "./runTypes";
-import {augmentEffects, bossSummaries, countsOf, hitsPerWave, mean, P10, P50, P90, percentile, playedRuns, share, WIN_WAVES_AFTER_PICK} from "./stats";
+import {countsOf, mean, P10, P50, P90, percentile, share} from "../../balance/stats";
+import {augmentEffects, bossSummaries, hitsPerWave, playedRuns, WIN_WAVES_AFTER_PICK} from "./stats";
 
 const NO_DECIMALS = 0;
 const ONE_DECIMAL = 1;

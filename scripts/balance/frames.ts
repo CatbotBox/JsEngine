@@ -1,4 +1,4 @@
-import {MS_PER_SECOND} from "../../../src/engine/math/units";
+import {MS_PER_SECOND} from "../../src/engine/math/units";
 
 const TICKS_PER_SECOND = 60;
 const NEXT_TASK_DELAY_MS = 0;

@@ -14,8 +14,8 @@ import {unlockOption, UnlockedOption} from "../../../demo/swarm/scripts/progress
 import {RunOutcome} from "./runTypes";
 import type {RunJob, RunResult} from "./runTypes";
 import {RunPlayer} from "./runPlayer";
-import {applyOverrides} from "./configOverrides";
-import {FRAME_MS, nextTask} from "./frames";
+import {applyOverrides} from "../../balance/configOverrides";
+import {FRAME_MS, nextTask} from "../../balance/frames";
 
 const SWARM_DIRECTORY = join(__dirname, "..", "..", "..", "demo", "swarm");
 const NO_BACKEND_SYSTEMS = [] as const;
