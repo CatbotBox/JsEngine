@@ -242,6 +242,10 @@
       "scoreMultiplier": "number",
       "unlock": "UnlockCondition"
     },
+    "RecordsConfig": {
+      "tableSize": "integer",
+      "minRecordedScore": "integer"
+    },
     "FreeForAllConfig": {
       "arena": "integer",
       "killsToWin": "integer",
@@ -303,6 +307,7 @@
     "difficulties": [
       "DifficultyConfig"
     ],
+    "records": "RecordsConfig",
     "scoring": "ScoringConfig",
     "flow": "FlowConfig",
     "menu": "MenuConfig",
@@ -853,6 +858,10 @@
         }
       }
     ],
+    "records": {
+      "tableSize": 10,
+      "minRecordedScore": 1
+    },
     "scoring": {
       "pointsPerKill": 100,
       "stageClearPoints": 500,
