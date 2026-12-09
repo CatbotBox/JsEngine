@@ -4,6 +4,7 @@ import {GhostOwner, NO_GHOST_OWNER, PredictedSimulationGroup} from "@jsengine/en
 import {TanksConfig, TanksPhase, TanksState} from "../../generated/config";
 import {BOT_TEAM, Crate, NO_PLAYER, Shell, Tank, TankRound} from "../components";
 import {TanksEffect} from "../look/lookComponents";
+import {ShellContacts} from "../shellContacts";
 import {currentStageOf, freeForAllArenaOf, stageArenaOf} from "../campaign";
 import {isServerHost, isSolo} from "../session";
 import {PlayerTankSystem} from "../playerTankSystem";
@@ -145,7 +146,12 @@ export class TanksGameFlowSystem extends System {
     private endStage(state: TanksState, phase: TanksPhase): void {
         state.phase = phase;
         state.phaseTimeMs = NO_TIME;
+        this.clearShells();
+    }
+
+    private clearShells(): void {
         commandBufferOf(this.world).destroyQuery(this._shells);
+        this.world.resources.tryGet(ShellContacts)?.clear();
     }
 
     private showStageClear(state: TanksState): void {
@@ -185,8 +191,8 @@ export class TanksGameFlowSystem extends System {
 
     private clearField(): void {
         const buffer = commandBufferOf(this.world);
+        this.clearShells();
         buffer.destroyQuery(this._tanks);
-        buffer.destroyQuery(this._shells);
         buffer.destroyQuery(this._crates);
         buffer.destroyQuery(this._rounds);
         buffer.destroyQuery(this._effects);
