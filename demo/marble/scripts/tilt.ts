@@ -1,18 +1,26 @@
 import {BeforeTranslationSystemGroup, System} from "@jsengine/engine/core";
 import {actionAxis, Input} from "@jsengine/engine/input";
-import {MS_PER_SECOND, Vec} from "@jsengine/engine/math";
+import {asFloat32Array, MS_PER_SECOND, Quaternions, Vec} from "@jsengine/engine/math";
 import {PhysicsSettings} from "@jsengine/engine/physics";
+import {LocalRotation} from "@jsengine/engine/translation";
+import {TiltPivot} from "./components";
 import {MarbleConfig, MarbleState} from "../generated/config";
 import {projectInputActionsOf} from "../generated/inputActions";
 import type {ProjectInputActions} from "../generated/inputActions";
 
 const LEVEL_RAD = 0;
+const NO_YAW_RAD = 0;
+const PITCH_THEN_ROLL = "XYZ";
+const ROTATION_STRIDE = LocalRotation.f32Width;
 
 function approach(current: number, target: number, maxStep: number): number {
     return current + Math.max(-maxStep, Math.min(maxStep, target - current));
 }
 
 export class MarbleTiltSystem extends System {
+    private readonly pivots = this.createEntityQuery([TiltPivot, LocalRotation]);
+    private readonly boardToView = Vec.alloc4();
+    private readonly viewAngles = Vec.alloc3();
     private _actions!: ProjectInputActions;
 
     protected override systemGroup() {
@@ -32,10 +40,24 @@ export class MarbleTiltSystem extends System {
         const maxStep = config.tiltRadPerSecond * this.world.time.deltaTimeMs / MS_PER_SECOND;
         state.tiltForwardRad = approach(state.tiltForwardRad, steer * actionAxis(input, actions.tiltForward, actions.tiltBack), maxStep);
         state.tiltRightRad = approach(state.tiltRightRad, steer * actionAxis(input, actions.tiltRight, actions.tiltLeft), maxStep);
-        const gravity = config.gravityUnitsPerSecondSquared;
-        Vec.set3(resources.getOrCreate(PhysicsSettings).gravityUnitsPerSecondSquared,
-            gravity * Math.sin(state.tiltRightRad),
-            -gravity * Math.cos(state.tiltRightRad) * Math.cos(state.tiltForwardRad),
-            gravity * Math.sin(state.tiltForwardRad));
+        this.tiltGravity(state, config.gravityUnitsPerSecondSquared);
+        this.tiltView(state);
+    }
+
+    private tiltGravity(state: MarbleState, gravity: number): void {
+        const right = state.tiltRightRad, forward = state.tiltForwardRad;
+        Vec.set3(this.world.resources.getOrCreate(PhysicsSettings).gravityUnitsPerSecondSquared,
+            gravity * Math.sin(right),
+            -gravity * Math.cos(right) * Math.cos(forward),
+            gravity * Math.cos(right) * Math.sin(forward));
+    }
+
+    private tiltView(state: MarbleState): void {
+        Vec.set3(this.viewAngles, -state.tiltForwardRad, NO_YAW_RAD, state.tiltRightRad);
+        const rotation = Quaternions.eulerToQuatInto(this.boardToView, this.viewAngles, PITCH_THEN_ROLL);
+        this.pivots.stream({write: {rotation: LocalRotation}}).consumeSpans(({start, end, cols}) => {
+            const rotations = cols.rotation!;
+            for (let i = start; i < end; i++) rotations.set(asFloat32Array(rotation), i * ROTATION_STRIDE);
+        });
     }
 }
