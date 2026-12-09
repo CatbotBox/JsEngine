@@ -1,0 +1,43 @@
+{
+  "format": "jsengine-asset",
+  "version": 1,
+  "type": "ShopState",
+  "types": {
+    "ShopPhase": "enum<Waiting=waiting|Arriving=arriving|Haggling=haggling|Leaving=leaving|DayOver=dayOver|Bankrupt=bankrupt>"
+  },
+  "schema": {
+    "phase": "ShopPhase",
+    "day": "integer",
+    "gold": "integer",
+    "stock": [
+      "integer"
+    ],
+    "customersServed": "integer",
+    "salesToday": "integer",
+    "earnedToday": "integer",
+    "spentToday": "integer",
+    "rentPaid": "integer",
+    "message": "string",
+    "ledger": [
+      "string"
+    ]
+  },
+  "fields": {
+    "phase": "Waiting",
+    "day": 1,
+    "gold": 40,
+    "stock": [
+      2,
+      3,
+      1,
+      0
+    ],
+    "customersServed": 0,
+    "salesToday": 0,
+    "earnedToday": 0,
+    "spentToday": 0,
+    "rentPaid": 0,
+    "message": "The shop is open. Haggle well: rent is due at closing.",
+    "ledger": []
+  }
+}

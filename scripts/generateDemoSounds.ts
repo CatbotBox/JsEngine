@@ -3,6 +3,7 @@ import {SAMPLE_RATE_HZ, sampleCountOf, TWO_PI, writeSound} from "./audio/soundSy
 import {writeSwarmSounds} from "./swarm/sounds";
 import {writeSwarmMusic} from "./swarm/music";
 import {writeMarbleSounds} from "./marble/sounds";
+import {writeShopkeeperSounds} from "./shopkeeper/sounds";
 import {MUSIC_SAMPLE_RATE_HZ} from "./audio/chipSynth";
 
 const BEEP_FILE = "demo/audio/sounds/beep.wav";
@@ -47,3 +48,5 @@ const swarmMusicFiles = writeSwarmMusic(fs);
 console.log(`wrote ${swarmMusicFiles.join(", ")}, 8-bit mono loops at ${MUSIC_SAMPLE_RATE_HZ} Hz`);
 const marbleFiles = writeMarbleSounds(fs);
 console.log(`wrote ${marbleFiles.join(", ")}, 16-bit mono at ${SAMPLE_RATE_HZ} Hz`);
+const shopkeeperFiles = writeShopkeeperSounds(fs);
+console.log(`wrote ${shopkeeperFiles.join(", ")}, 16-bit mono at ${SAMPLE_RATE_HZ} Hz`);

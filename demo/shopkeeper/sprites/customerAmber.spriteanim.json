@@ -1,0 +1,31 @@
+{
+  "format": "jsengine-sprite-animation",
+  "version": 1,
+  "source": {
+    "sheet": "sprites/customerAmber.pattern.json",
+    "frameWidth": 7,
+    "frameHeight": 11,
+    "spacing": 1
+  },
+  "clips": [
+    {
+      "name": "walk",
+      "frames": [
+        1,
+        0,
+        2,
+        0
+      ],
+      "frameMs": 140,
+      "loop": "Loop"
+    },
+    {
+      "name": "idle",
+      "frames": [
+        0
+      ],
+      "frameMs": 140,
+      "loop": "Loop"
+    }
+  ]
+}

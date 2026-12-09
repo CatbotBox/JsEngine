@@ -1,0 +1,86 @@
+{
+  "format": "jsengine-scene",
+  "version": 3,
+  "entities": [
+    {
+      "id": 1,
+      "name": "daySummary",
+      "enabled": true,
+      "components": {
+        "UiModal": {
+          "dismissOnEscape": false
+        },
+        "ShopDaySummary": {
+          "title": 3,
+          "text": 4,
+          "button": 5
+        }
+      }
+    },
+    {
+      "id": 2,
+      "name": "daySummaryDialog",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 1
+        },
+        "UiBox": {},
+        "UiLayout": {
+          "direction": "column",
+          "align": "center",
+          "gap": 1
+        }
+      }
+    },
+    {
+      "id": 3,
+      "name": "daySummaryTitle",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 2
+        },
+        "UiText": {
+          "text": "",
+          "foreground": {
+            "palette": 11
+          }
+        }
+      }
+    },
+    {
+      "id": 4,
+      "name": "daySummaryText",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 2
+        },
+        "UiText": {
+          "text": "",
+          "foreground": {
+            "palette": 15
+          }
+        }
+      }
+    },
+    {
+      "id": 5,
+      "name": "daySummaryButton",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 2
+        },
+        "UiText": {
+          "text": " Open the next day "
+        },
+        "UiButton": {},
+        "ShopButton": {
+          "action": "NextDay"
+        }
+      }
+    }
+  ]
+}
