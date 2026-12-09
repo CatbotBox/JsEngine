@@ -85,6 +85,7 @@ export {
     actionInputValue,
     quantizedActionValue,
     sizeActionInput,
+    writeActionInputValue,
 } from "./actionInput";
 export type {ReadonlyActionInput} from "./actionInput";
 export {isInputCommandSchema} from "./inputCommand";

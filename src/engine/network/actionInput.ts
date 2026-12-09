@@ -39,3 +39,20 @@ export function sizeActionInput(input: ActionInput, actionCount: number): void {
     input.held = new Uint8Array(actionCount);
     input.values = new Uint8Array(actionCount);
 }
+
+function growToHold(input: ActionInput, action: InputAction): void {
+    const actionCount = action + 1, held = new Uint8Array(actionCount), values = new Uint8Array(actionCount);
+    held.set(input.held);
+    values.set(input.values);
+    input.held = held;
+    input.values = values;
+}
+
+export function writeActionInputValue(input: ActionInput, action: InputAction, value: number): boolean {
+    if (action >= input.held.length) growToHold(input, action);
+    const quantized = quantizedActionValue(value), held = quantized > NO_VALUE ? ACTION_HELD : ACTION_NOT_HELD;
+    if (input.held[action] === held && input.values[action] === quantized) return false;
+    input.held[action] = held;
+    input.values[action] = quantized;
+    return true;
+}
