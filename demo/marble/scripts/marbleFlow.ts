@@ -7,17 +7,19 @@ import {Vec} from "@jsengine/engine/math";
 import type {ReadonlyVec} from "@jsengine/engine/math";
 import {AngularVelocity, Velocity} from "@jsengine/engine/motion";
 import {AfterPhysicsSystemGroup, ContactEvents} from "@jsengine/engine/physics";
-import {DataAssets, dataAssetPathOf, SceneLoadCancelledError, SceneLoader} from "@jsengine/engine/scene";
+import {SceneLoader} from "@jsengine/engine/scene";
 import {LocalPosition} from "@jsengine/engine/translation";
 import {Checkpoint, Goal, Marble, StartPad} from "./components";
-import {levelIndexAfter, levelIndexOfScene} from "./levels";
+import {levelIndexOfScene} from "./levels";
+import {recordLevelResult} from "./progress";
+import {loadMarbleLevel, reloadMarbleState} from "./sceneFlow";
 import {MarbleConfig, MarblePhase, MarbleState} from "../generated/config";
 import {projectInputActionsOf} from "../generated/inputActions";
 import type {ProjectInputActions} from "../generated/inputActions";
 
 const STOPPED = 0;
 const LEVEL_RAD = 0;
-const STATE_FILE = "assets/state.asset.json";
+const NO_SCENE_LOADS = 0;
 
 function playSound(world: World, clip: AudioClip | undefined): void {
     if (clip !== undefined) AudioOneShot.play(world, clip);
@@ -28,20 +30,12 @@ function showBanner(state: MarbleState, text: string, config: MarbleConfig): voi
     state.bannerRemainingMs = config.bannerMs;
 }
 
-function reloadMarbleState(world: World, state: MarbleState): void {
-    const path = dataAssetPathOf(state);
-    if (path === undefined || world.resources.get(DataAssets).reload(path) === undefined) {
-        throw new Error(`MarbleState has no starting values to reload: load it from ${STATE_FILE} through "resources" in jsengine.project.json`);
-    }
-}
-
 export class MarbleFlowSystem extends System {
     private readonly marbles = this.createEntityQuery([Marble, LocalPosition, Velocity, AngularVelocity]);
     private readonly startPads = this.createEntityQuery([StartPad, LocalPosition]);
     private readonly zones = new ContactEvents(this, [Marble]);
     private readonly startUnits = Vec.alloc3();
     private _actions!: ProjectInputActions;
-    private _sceneLoading = false;
     private _foundStart = false;
 
     protected override systemGroup() {
@@ -57,45 +51,24 @@ export class MarbleFlowSystem extends System {
 
     onUpdate(): void {
         const resources = this.world.resources, input = resources.get(Input), state = resources.get(MarbleState), config = resources.get(MarbleConfig);
-        if (input.actionPressed(this._actions.quit)) {
-            this.world.requestQuit();
-            return;
-        }
         switch (state.phase) {
             case MarblePhase.Loading:
             case MarblePhase.Starting:
-                if (!this._sceneLoading) this.startLevel(state, config);
+                if (state.sceneLoadsPending === NO_SCENE_LOADS) this.startLevel(state, config);
                 return;
             case MarblePhase.Won:
-                if (input.actionPressed(this._actions.next)) this.loadLevel(state, config, levelIndexAfter(config, state.levelIndex));
-                else if (input.actionPressed(this._actions.restart)) this.loadLevel(state, config, state.levelIndex);
-                else this.advanceClocks(state);
+                this.advanceClocks(state);
                 return;
             case MarblePhase.Playing:
+                if (state.paused) return;
                 if (input.actionPressed(this._actions.restart)) {
-                    this.loadLevel(state, config, state.levelIndex);
+                    loadMarbleLevel(this.world, state.levelIndex);
                     return;
                 }
                 this.enterZones(state, config);
                 this.respawnFallen(state, config);
                 this.advanceClocks(state);
         }
-    }
-
-    private loadLevel(state: MarbleState, config: MarbleConfig, levelIndex: number): void {
-        const scenes = this.world.resources.get(SceneLoader);
-        const path = config.levels[levelIndex]?.scenePath ?? scenes.active()?.path;
-        if (path === undefined) throw new Error(`Marble has no scene for level ${levelIndex}: list the levels under "levels" in the MarbleConfig asset`);
-        state.levelIndex = levelIndex;
-        state.phase = MarblePhase.Loading;
-        this._sceneLoading = true;
-        void scenes.load(path)
-            .catch(error => {
-                if (!(error instanceof SceneLoadCancelledError)) console.error(`Marble could not load the level scene ${path}`, error);
-            })
-            .finally(() => {
-                this._sceneLoading = false;
-            });
     }
 
     private startLevel(state: MarbleState, config: MarbleConfig): void {
@@ -127,6 +100,7 @@ export class MarbleFlowSystem extends System {
             const zone: Entity = entered.otherAt(k);
             if (entities.hasComponent(zone, Goal) && state.phase === MarblePhase.Playing) {
                 state.phase = MarblePhase.Won;
+                recordLevelResult(this.world, config, state);
                 playSound(this.world, config.sounds.goal);
             }
             if (state.phase !== MarblePhase.Playing || !entities.hasComponent(zone, Checkpoint)) continue;

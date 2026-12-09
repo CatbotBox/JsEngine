@@ -1,13 +1,16 @@
-import {EntityQuery} from "../../../src/engine/core";
-import type {DebugWorld} from "../../../src/engine/core";
-import {Input, Key, NO_MODIFIERS} from "../../../src/engine/input";
+import {EntityQuery, NULL_ENTITY} from "../../../src/engine/core";
+import type {DebugWorld, Entity} from "../../../src/engine/core";
+import {Input, Key, NO_MODIFIERS, PointerButton} from "../../../src/engine/input";
+import type {GamepadAxis, GamepadButton} from "../../../src/engine/input";
 import {MS_PER_SECOND, Vec} from "../../../src/engine/math";
 import type {ReadonlyVec} from "../../../src/engine/math";
 import {Velocity} from "../../../src/engine/motion";
 import {RenderMesh} from "../../../src/engine/rendering/3d";
 import {LocalPosition} from "../../../src/engine/translation";
-import {UiText} from "../../../src/engine/ui";
+import {SceneLoader} from "../../../src/engine/scene";
+import {NOT_IN_TREE, UiFocus, UiInteractable, UiRect, UiText, UiTreeIndex} from "../../../src/engine/ui";
 import {BannerText, CheckpointMarker, Marble, MovingPlatform} from "../../../demo/marble/scripts/components";
+import {LevelSelect, MarbleMenuAction, MarbleMenuButton} from "../../../demo/marble/scripts/menuComponents";
 import {MarbleConfig, MarblePhase, MarbleState} from "../../../demo/marble/generated/config";
 import type {MarbleAudioLog} from "./audioLog";
 
@@ -24,6 +27,17 @@ const NO_KEYS: readonly Key[] = [];
 const WITH_ENTITIES = {includeEntity: true} as const;
 const UNNAMED = "";
 const NEXT_TASK_DELAY_MS = 0;
+const MENU_SETTLE_FRAMES = 5;
+const ANY_LEVEL = -1;
+const HALF = 0.5;
+const PAD = 0;
+const PAD_ID = "scripted pad";
+const STANDARD_MAPPING = true;
+const PRESSED = true;
+const NOT_PRESSED = false;
+const FULL_PRESS = 1;
+const NO_PRESS = 0;
+const NO_SCENE_LOADS = 0;
 
 function pendingWorkSettled(): Promise<void> {
     return new Promise(done => setTimeout(done, NEXT_TASK_DELAY_MS));
@@ -94,6 +108,95 @@ export class MarbleDriver {
             this.audio.drain();
             this.recordPlatformTravel();
         }
+    }
+
+    public get onTitle(): boolean {
+        const state = this.state;
+        return state.phase === MarblePhase.Title && state.sceneLoadsPending === NO_SCENE_LOADS && this.world.resources.get(SceneLoader).active()?.path === this.config.titleScenePath;
+    }
+
+    public async titleLoaded(): Promise<boolean> {
+        for (let wait = 0; wait < MAX_LOAD_WAITS && !(this.onTitle && this.titleFocusPlaced()); wait++) {
+            await pendingWorkSettled();
+            this.step();
+        }
+        this.step(MENU_SETTLE_FRAMES);
+        return this.onTitle && this.titleFocusPlaced();
+    }
+
+    public async startLevelFromTitle(levelIndex: number): Promise<boolean> {
+        if (!await this.titleLoaded()) return false;
+        this.world.resources.get(UiFocus).focus(this.button(MarbleMenuAction.StartLevel, levelIndex));
+        this.step();
+        this.tap(Key.Enter);
+        this.step();
+        return this.levelLoaded();
+    }
+
+    public button(action: MarbleMenuAction, levelIndex: number = ANY_LEVEL): Entity {
+        let found: Entity = NULL_ENTITY;
+        new EntityQuery(this.world, [MarbleMenuButton]).stream({read: {button: MarbleMenuButton}}, WITH_ENTITIES).consume(row => {
+            if (row.button.action === action && (levelIndex === ANY_LEVEL || row.button.levelIndex === levelIndex)) found = row.entity;
+        });
+        return found;
+    }
+
+    public focusedButton(): MarbleMenuButton | undefined {
+        const focused = this.world.resources.get(UiFocus).focused;
+        if (focused === NULL_ENTITY || !this.world.entityManager.exists(focused)) return undefined;
+        return this.world.entityManager.getComponent<MarbleMenuButton>(focused, MarbleMenuButton);
+    }
+
+    public isDisabled(button: Entity): boolean {
+        return this.world.entityManager.getComponent<UiInteractable>(button, UiInteractable)?.disabled === true;
+    }
+
+    public click(button: Entity): boolean {
+        const entityManager = this.world.entityManager, tree = this.world.resources.get(UiTreeIndex);
+        const rect = button === NULL_ENTITY ? undefined : entityManager.getComponent<UiRect>(button, UiRect);
+        const node = button === NULL_ENTITY ? NOT_IN_TREE : tree.indexOf(button);
+        if (rect === undefined || node === NOT_IN_TREE) return false;
+        const scale = tree.rootScaleOf(node), x = (rect.x + rect.width * HALF) * scale, y = (rect.y + rect.height * HALF) * scale;
+        this.input.enqueue({type: "pointerMove", x, y, ...NO_MODIFIERS});
+        this.input.enqueue({type: "pointerDown", button: PointerButton.Left, x, y, ...NO_MODIFIERS});
+        this.step();
+        this.input.enqueue({type: "pointerUp", button: PointerButton.Left, x, y, ...NO_MODIFIERS});
+        this.step();
+        return true;
+    }
+
+    public connectPad(): void {
+        this.input.enqueue({type: "gamepadConnected", pad: PAD, id: PAD_ID, standardMapping: STANDARD_MAPPING});
+        this.step();
+    }
+
+    public tapPad(button: GamepadButton): void {
+        this.input.enqueue({type: "gamepadButton", pad: PAD, button, pressed: PRESSED, value: FULL_PRESS});
+        this.step();
+        this.input.enqueue({type: "gamepadButton", pad: PAD, button, pressed: NOT_PRESSED, value: NO_PRESS});
+        this.step();
+    }
+
+    public tiltStick(axis: GamepadAxis, value: number): void {
+        this.input.enqueue({type: "gamepadAxis", pad: PAD, axis, value});
+        this.step();
+    }
+
+    public press(key: Key): void {
+        this.tap(key);
+        this.step();
+    }
+
+    public settleMenu(): void {
+        this.step(MENU_SETTLE_FRAMES);
+    }
+
+    private titleFocusPlaced(): boolean {
+        let placed = false;
+        new EntityQuery(this.world, [LevelSelect]).stream({read: {select: LevelSelect}}).consume(row => {
+            placed = row.select.focusPlaced;
+        });
+        return placed;
     }
 
     public async levelLoaded(): Promise<boolean> {
@@ -215,7 +318,7 @@ export class MarbleDriver {
         });
     }
 
-    private hold(keys: readonly Key[]): void {
+    public hold(keys: readonly Key[]): void {
         const next = new Set(keys);
         for (const key of this.held) if (!next.has(key)) this.input.enqueue({type: "keyUp", key, ...NO_MODIFIERS});
         for (const key of next) if (!this.held.has(key)) this.input.enqueue({type: "keyDown", key, repeat: false, ...NO_MODIFIERS});

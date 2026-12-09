@@ -1,6 +1,6 @@
 {
   "name": "Marble maze",
-  "startScene": "scenes/level1.scene.json",
+  "startScene": "scenes/title.scene.json",
   "resources": [
     {
       "type": "InputMap",
@@ -19,6 +19,11 @@
       "path": "assets/physics.asset.json"
     }
   ],
+  "schemas": {
+    "exclude": [
+      "MarbleProgress"
+    ]
+  },
   "systems": {
     "include": [
       "MotionSystem"

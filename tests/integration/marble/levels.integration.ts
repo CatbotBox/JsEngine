@@ -5,9 +5,10 @@ import {MS_PER_SECOND, Vec} from "../../../src/engine/math";
 import {inflate} from "../../../src/engine/rendering/3d";
 import {SceneLoader} from "../../../src/engine/scene";
 import {MemoryPlatform, MemoryTerminal} from "../../../src/engine/testing/memoryPlatform";
-import {Ansi, AnsiCellPresenter, nodePlatform} from "../../../src/hosts/terminal";
+import {AnsiCellPresenter, nodePlatform} from "../../../src/hosts/terminal";
 import {MovingPlatform, PlatformAxis} from "../../../demo/marble/scripts/components";
 import {MarblePhase} from "../../../demo/marble/generated/config";
+import {MarbleMenuAction} from "../../../demo/marble/scripts/menuComponents";
 import {MARBLE_PROJECT, startCellsDemo} from "../../support/demoProjects";
 import {MarbleAudioLog} from "../../support/marble/audioLog";
 import {MarbleDriver} from "../../support/marble/driver";
@@ -23,6 +24,7 @@ import {
     playSummitToPlateau,
     SUMMIT_OFF_THE_WALKWAY,
 } from "../../support/marble/levelRoutes";
+import {MarbleScreen} from "../../support/marble/screen";
 import {expect, finishMarbleTest, log} from "../../support/marble/report";
 
 const TERMINAL_SIZE = {columns: 80, rows: 24};
@@ -42,6 +44,8 @@ const LABYRINTH_LEVEL_INDEX = 2;
 const FERRIES_LEVEL_INDEX = 3;
 const SUMMIT_LEVEL_INDEX = 4;
 const PLATEAU_FLOOR_UNITS = 0.4;
+const NEXT_LEVEL_LABEL = "Next level";
+const LINE_BREAK = "\n";
 const AXIS_INDEX: Record<PlatformAxis, number> = {[PlatformAxis.X]: 0, [PlatformAxis.Y]: 1, [PlatformAxis.Z]: 2};
 
 interface LevelPlay {
@@ -118,10 +122,12 @@ async function main(): Promise<void> {
     await startCellsDemo(world, new AnsiCellPresenter(terminal), MARBLE_PROJECT);
     audio.install(world);
     const driver = new MarbleDriver(world, audio), config = driver.config;
-    const screen = () => Ansi.strip(terminal.text());
+    const marbleScreen = new MarbleScreen(terminal, TERMINAL_SIZE);
+    const screen = () => marbleScreen.text();
     const scenes = world.resources.get(SceneLoader);
     expect(config.levels.length === LEVEL_PLAYS.length, `the config lists ${LEVEL_PLAYS.length} levels (${config.levels.length})`);
-    expect(await driver.levelLoaded(), "the start scene begins as the first level");
+    expect(await driver.titleLoaded(), "the game opens on the title screen");
+    expect(await driver.startLevelFromTitle(FIRST_LEVEL_INDEX), "Enter on the title starts the first level");
 
     for (let index = 0; index < config.levels.length; index++) {
         const level = config.levels[index], label = `level ${index + LEVEL_NUMBER_OFFSET} (${level.name})`;
@@ -141,8 +147,10 @@ async function main(): Promise<void> {
         driver.step(SETTLE_FRAMES);
         expect(state.elapsedMs === wonAtMs && wonAtMs > NOTHING, `${label}'s clock stops at the goal`);
         const lastLevel = index + LEVEL_NUMBER_OFFSET === config.levels.length;
-        expect(screen().includes(lastLevel ? "Final goal in" : "Goal in"), `${label} shows its win banner`);
-        expect(screen().includes(lastLevel ? "Enter / A: level 1" : "Enter / A: next level"), `${label}'s win banner says what Enter does`);
+        expect(screen().includes(`Time ${(wonAtMs / MS_PER_SECOND).toFixed(TIME_DECIMALS)} s`) && screen().includes(config.results.firstClearText), `${label} shows its results with the time and a first clear`);
+        expect(screen().includes(NEXT_LEVEL_LABEL) !== lastLevel, `${label}'s results ${lastLevel ? "have no" : "offer a"} next level`);
+        expect(screen().includes(config.results.allClearedText) === lastLevel, `${label}'s results ${lastLevel ? "say" : "do not say"} every level is cleared`);
+        expect(driver.focusedButton()?.action === (lastLevel ? MarbleMenuAction.LevelSelect : MarbleMenuAction.NextLevel), `${label}'s results focus ${lastLevel ? "level select" : "the next level"}`);
 
         if (index === FERRIES_LEVEL_INDEX) {
             for (const range of platformRanges(world)) {
@@ -155,14 +163,19 @@ async function main(): Promise<void> {
 
         driver.tap(Key.Enter);
         driver.step();
-        expect(driver.state.phase === MarblePhase.Loading, `Enter after ${label}'s goal loads the next level`);
-        expect(await driver.levelLoaded(), `the level after ${label} starts`);
+        if (lastLevel) {
+            expect(await driver.titleLoaded(), `Enter after ${label}'s goal goes back to the level select`);
+        } else {
+            expect(driver.state.phase === MarblePhase.Loading, `Enter after ${label}'s goal loads the next level`);
+            expect(await driver.levelLoaded(), `the level after ${label} starts`);
+        }
         log(`     ${label} done`);
     }
 
-    const wrapped = driver.state;
-    expect(wrapped.levelIndex === FIRST_LEVEL_INDEX && scenes.active()?.path === config.levels[FIRST_LEVEL_INDEX].scenePath, "after the last level, Enter goes back to the first level");
-    expect(wrapped.elapsedMs === NOTHING && wrapped.falls === NO_FALLS && driver.marbleAt(wrapped.checkpointUnits), "the first level starts over with a stopped clock, no falls and the marble on its start pad");
+    const unlocked = config.levels.every((level, index) => !driver.isDisabled(driver.button(MarbleMenuAction.StartLevel, index)));
+    expect(unlocked && config.levels.every(level => screen().includes(level.name)), "after the last level every level on the title is unlocked");
+    const lines = screen().split(LINE_BREAK);
+    expect(config.levels.every(level => lines.some(line => line.includes(level.name) && line.includes(" s "))), "the title lists a best time on every level's row");
 
     finishMarbleTest("marble levels");
 }

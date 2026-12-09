@@ -3,7 +3,7 @@ import {Key} from "../../../src/engine/input";
 import {Vec} from "../../../src/engine/math";
 import {inflate} from "../../../src/engine/rendering/3d";
 import {MemoryPlatform, MemoryTerminal} from "../../../src/engine/testing/memoryPlatform";
-import {Ansi, AnsiCellPresenter, nodePlatform} from "../../../src/hosts/terminal";
+import {AnsiCellPresenter, nodePlatform} from "../../../src/hosts/terminal";
 import {MarblePhase} from "../../../demo/marble/generated/config";
 import {MARBLE_PROJECT, startCellsDemo} from "../../support/demoProjects";
 import {MarbleAudioLog} from "../../support/marble/audioLog";
@@ -17,11 +17,14 @@ import {
     playFirstRoll,
     rideLanesPlatform,
 } from "../../support/marble/levelRoutes";
+import {MarbleScreen} from "../../support/marble/screen";
 import {expect, finishMarbleTest} from "../../support/marble/report";
 
 const TERMINAL_SIZE = {columns: 120, rows: 40};
 const SETTLE_FRAMES = 30;
+const FIRST_LEVEL_INDEX = 0;
 const LANES_LEVEL_INDEX = 1;
+const NEXT_LEVEL_LABEL = "Next level";
 const NO_FALLS = 0;
 const ONE_FALL = 1;
 const ONE_PLAY = 1;
@@ -36,10 +39,12 @@ async function main(): Promise<void> {
     await startCellsDemo(world, new AnsiCellPresenter(terminal), MARBLE_PROJECT);
     audio.install(world);
     const driver = new MarbleDriver(world, audio), config = driver.config;
-    const screen = () => Ansi.strip(terminal.text());
+    const marbleScreen = new MarbleScreen(terminal, TERMINAL_SIZE);
+    const screen = () => marbleScreen.text();
 
-    expect(await driver.levelLoaded() && playFirstRoll(driver) && driver.won, "the first level is won on the way to the lanes");
+    expect(await driver.startLevelFromTitle(FIRST_LEVEL_INDEX) && playFirstRoll(driver) && driver.won, "the first level is won on the way to the lanes");
     driver.release();
+    driver.settleMenu();
     driver.tap(Key.Enter);
     driver.step();
     expect(await driver.levelLoaded() && driver.state.levelIndex === LANES_LEVEL_INDEX, `Enter after the first goal loads the lanes level (level index ${driver.state.levelIndex})`);
@@ -81,7 +86,7 @@ async function main(): Promise<void> {
     driver.step(SETTLE_FRAMES);
     expect(driver.won && playsSinceLoad("goal.wav") === ONE_PLAY, "the goal wins and plays its jingle once");
     expect(driver.state.elapsedMs === wonAtMs, "the clock stops at the goal");
-    expect(screen().includes("Goal in") && screen().includes("Enter / A: next level"), "the win banner shows with the next-level hint");
+    expect(screen().includes(config.levels[LANES_LEVEL_INDEX].name) && screen().includes(NEXT_LEVEL_LABEL) && screen().includes(config.results.firstClearText), "the results panel shows with a next level button");
 
     driver.tap(Key.R);
     driver.step();

@@ -6,7 +6,8 @@
     "MarbleLevel": {
       "id": "string",
       "name": "string",
-      "scenePath": "string"
+      "scenePath": "string",
+      "medalTimes": "MedalTimes"
     },
     "MarbleSounds": {
       "checkpoint": "asset<audioClip>",
@@ -25,6 +26,48 @@
       "volume": "number",
       "minImpactUnitsPerSecond": "number",
       "fullVolumeImpactUnitsPerSecond": "number"
+    },
+    "MedalTimes": {
+      "goldMs": "number",
+      "silverMs": "number",
+      "bronzeMs": "number"
+    },
+    "MedalTexts": {
+      "none": "string",
+      "bronze": "string",
+      "silver": "string",
+      "gold": "string"
+    },
+    "MedalColors": {
+      "none": "textColor",
+      "bronze": "textColor",
+      "silver": "textColor",
+      "gold": "textColor"
+    },
+    "TitleSway": {
+      "amplitudeRad": "number",
+      "forwardPeriodMs": "number",
+      "rightPeriodMs": "number"
+    },
+    "TitleTable": {
+      "rowText": "string",
+      "lockedText": "string",
+      "noRecordText": "string",
+      "timeText": "string",
+      "fallsText": "string",
+      "medalTargetsText": "string",
+      "recordColor": "textColor",
+      "lockedColor": "textColor"
+    },
+    "ResultTexts": {
+      "runText": "string",
+      "medalText": "string",
+      "noMedalText": "string",
+      "nextMedalText": "string",
+      "firstClearText": "string",
+      "newBestText": "string",
+      "allClearedText": "string",
+      "bestTotalText": "string"
     }
   },
   "schema": {
@@ -42,39 +85,70 @@
     "startText": "string",
     "checkpointText": "string",
     "fallText": "string",
-    "wonText": "string",
-    "finalWonText": "string",
     "bannerMs": "number",
     "sounds": "MarbleSounds",
     "roll": "RollSound",
-    "bump": "BumpSound"
+    "bump": "BumpSound",
+    "titleScenePath": "string",
+    "pausePrefab": "asset<prefab>",
+    "resultsPrefab": "asset<prefab>",
+    "medalNames": "MedalTexts",
+    "medalColors": "MedalColors",
+    "titleSway": "TitleSway",
+    "title": "TitleTable",
+    "results": "ResultTexts"
   },
   "fields": {
     "levels": [
       {
         "id": "first-roll",
         "name": "First Roll",
-        "scenePath": "scenes/level1.scene.json"
+        "scenePath": "scenes/level1.scene.json",
+        "medalTimes": {
+          "goldMs": 12000,
+          "silverMs": 16000,
+          "bronzeMs": 25000
+        }
       },
       {
         "id": "lanes",
         "name": "Lanes",
-        "scenePath": "scenes/level2.scene.json"
+        "scenePath": "scenes/level2.scene.json",
+        "medalTimes": {
+          "goldMs": 18000,
+          "silverMs": 23500,
+          "bronzeMs": 35000
+        }
       },
       {
         "id": "labyrinth",
         "name": "Labyrinth",
-        "scenePath": "scenes/level3.scene.json"
+        "scenePath": "scenes/level3.scene.json",
+        "medalTimes": {
+          "goldMs": 19000,
+          "silverMs": 25000,
+          "bronzeMs": 38000
+        }
       },
       {
         "id": "ferries",
         "name": "Ferries",
-        "scenePath": "scenes/level4.scene.json"
+        "scenePath": "scenes/level4.scene.json",
+        "medalTimes": {
+          "goldMs": 19500,
+          "silverMs": 23500,
+          "bronzeMs": 35000
+        }
       },
       {
         "id": "summit",
         "name": "Summit",
-        "scenePath": "scenes/level5.scene.json"
+        "scenePath": "scenes/level5.scene.json",
+        "medalTimes": {
+          "goldMs": 18500,
+          "silverMs": 24500,
+          "bronzeMs": 37000
+        }
       }
     ],
     "maxTiltRad": 0.3,
@@ -88,8 +162,6 @@
     "startText": "Tilt the board to roll the marble to the green pad",
     "checkpointText": "Checkpoint!",
     "fallText": "Fell in! Back to the last checkpoint",
-    "wonText": "Goal in {time} s with {falls} falls!  Enter / A: next level   R / Y: retry",
-    "finalWonText": "Final goal in {time} s with {falls} falls!  Enter / A: level 1   R / Y: retry",
     "bannerMs": 1500,
     "sounds": {
       "checkpoint": {
@@ -118,6 +190,56 @@
       "volume": 0.8,
       "minImpactUnitsPerSecond": 0.4,
       "fullVolumeImpactUnitsPerSecond": 3
+    },
+    "titleScenePath": "scenes/title.scene.json",
+    "pausePrefab": {
+      "path": "prefabs/pauseMenu.prefab.json"
+    },
+    "resultsPrefab": {
+      "path": "prefabs/results.prefab.json"
+    },
+    "medalNames": {
+      "none": "No medal",
+      "bronze": "Bronze",
+      "silver": "Silver",
+      "gold": "Gold"
+    },
+    "medalColors": {
+      "none": {
+        "palette": 8
+      },
+      "bronze": "#cd7f32",
+      "silver": "#c0c8d0",
+      "gold": "#ffd24a"
+    },
+    "titleSway": {
+      "amplitudeRad": 0.12,
+      "forwardPeriodMs": 7000,
+      "rightPeriodMs": 11000
+    },
+    "title": {
+      "rowText": "{number}  {name}",
+      "lockedText": "locked",
+      "noRecordText": "--",
+      "timeText": "{time} s",
+      "fallsText": "{falls}",
+      "medalTargetsText": "Gold {gold} s   Silver {silver} s   Bronze {bronze} s",
+      "recordColor": {
+        "palette": 15
+      },
+      "lockedColor": {
+        "palette": 8
+      }
+    },
+    "results": {
+      "runText": "Time {time} s    Falls {falls}",
+      "medalText": "{medal} medal!",
+      "noMedalText": "No medal",
+      "nextMedalText": "{medal} needs {time} s",
+      "firstClearText": "First clear!",
+      "newBestText": "New best!",
+      "allClearedText": "All levels cleared!",
+      "bestTotalText": "Best times total {time} s"
     }
   }
 }
