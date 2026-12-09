@@ -10199,7 +10199,7 @@ demo/audio web gpu worker: 320 modules, 376416 bytes minified
   src/hosts/web/worldWorker.ts
   src/hosts/web/worldWorkerPlatform.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/marble terminal cells main: 427 modules, 501726 bytes minified
+demo/marble terminal cells main: 497 modules, 583027 bytes minified
   demo/marble/generated/config.ts
   demo/marble/generated/game.ts
   demo/marble/generated/inputActions.ts
@@ -10210,11 +10210,21 @@ demo/marble terminal cells main: 427 modules, 501726 bytes minified
   demo/marble/generated/systems.ts
   demo/marble/scripts/checkpointMarkers.ts
   demo/marble/scripts/components.ts
+  demo/marble/scripts/levels.ts
   demo/marble/scripts/marbleAudio.ts
   demo/marble/scripts/marbleFlow.ts
   demo/marble/scripts/marbleHud.ts
+  demo/marble/scripts/menuComponents.ts
+  demo/marble/scripts/menus.ts
+  demo/marble/scripts/pauseMenu.ts
   demo/marble/scripts/platform.ts
+  demo/marble/scripts/progress.ts
+  demo/marble/scripts/quit.ts
+  demo/marble/scripts/resultsPanel.ts
+  demo/marble/scripts/sceneFlow.ts
+  demo/marble/scripts/simulationFreeze.ts
   demo/marble/scripts/tilt.ts
+  demo/marble/scripts/titleMenu.ts
   src/backends/cells/2d/spriteCellPassSettings.ts
   src/backends/cells/2d/spriteCellRasterizer.ts
   src/backends/cells/3d/cellResolveTarget.ts
@@ -10429,6 +10439,7 @@ demo/marble terminal cells main: 427 modules, 501726 bytes minified
   src/engine/physics/trigger.ts
   src/engine/physics/velocityIntegrationSystem.ts
   src/engine/platform/directoryFileSource.ts
+  src/engine/platform/fileSafeName.ts
   src/engine/platform/framePacing.ts
   src/engine/platform/paths.ts
   src/engine/platform/platform.ts
@@ -10498,6 +10509,12 @@ demo/marble terminal cells main: 427 modules, 501726 bytes minified
   src/engine/rendering/transformInterpolationRestoreSystem.ts
   src/engine/rendering/worldSpaceRenderBounds.ts
   src/engine/rendering/worldSpaceRenderBoundsComputeSystem.ts
+  src/engine/saveData/fileSaveDataStore.ts
+  src/engine/saveData/memorySaveDataStore.ts
+  src/engine/saveData/saveData.ts
+  src/engine/saveData/saveDataKeys.ts
+  src/engine/saveData/saveDocument.ts
+  src/engine/saveData/saveFolderName.ts
   src/engine/scene/assetPreload.ts
   src/engine/scene/assetPreloadPolicySchema.ts
   src/engine/scene/builtInAssets.ts
@@ -10517,10 +10534,13 @@ demo/marble terminal cells main: 427 modules, 501726 bytes minified
   src/engine/scene/hexColor.ts
   src/engine/scene/inputMapSchema.ts
   src/engine/scene/prefabAsset.ts
+  src/engine/scene/prefabAssetType.ts
   src/engine/scene/prefabCompiler.ts
+  src/engine/scene/prefabInstance.ts
   src/engine/scene/prefabSpawnPlan.ts
   src/engine/scene/prefabSpawner.ts
   src/engine/scene/prefabTemplate.ts
+  src/engine/scene/requirePrefab.ts
   src/engine/scene/sceneAssetReferences.ts
   src/engine/scene/sceneAssets.ts
   src/engine/scene/sceneDeserialization.ts
@@ -10552,13 +10572,41 @@ demo/marble terminal cells main: 427 modules, 501726 bytes minified
   src/engine/translation/rootDetacher.ts
   src/engine/translation/schemas.ts
   src/engine/translation/translationSystemGroup.ts
+  src/engine/ui/controls/uiButton.ts
+  src/engine/ui/controls/uiButtonSystem.ts
+  src/engine/ui/controls/uiButtonSystems.ts
+  src/engine/ui/controls/uiButtonTheme.ts
   src/engine/ui/input/uiBlocksGameInput.ts
+  src/engine/ui/input/uiChord.ts
+  src/engine/ui/input/uiClipboard.ts
+  src/engine/ui/input/uiEvents.ts
+  src/engine/ui/input/uiFocus.ts
+  src/engine/ui/input/uiFocusScope.ts
+  src/engine/ui/input/uiFocusSystem.ts
+  src/engine/ui/input/uiFocusability.ts
+  src/engine/ui/input/uiFocusable.ts
+  src/engine/ui/input/uiHitTest.ts
+  src/engine/ui/input/uiInputRoots.ts
+  src/engine/ui/input/uiInputSystemGroup.ts
+  src/engine/ui/input/uiInputSystems.ts
+  src/engine/ui/input/uiInteractable.ts
+  src/engine/ui/input/uiKeyHandlers.ts
+  src/engine/ui/input/uiKeyboardSystem.ts
+  src/engine/ui/input/uiPointerDowns.ts
+  src/engine/ui/input/uiPointerNodes.ts
+  src/engine/ui/input/uiPointerScrollbars.ts
+  src/engine/ui/input/uiPointerShape.ts
+  src/engine/ui/input/uiPointerSystem.ts
+  src/engine/ui/input/uiPointerUnits.ts
+  src/engine/ui/input/uiShortcut.ts
+  src/engine/ui/input/uiTabOrder.ts
   src/engine/ui/layout/flexAxis.ts
   src/engine/ui/layout/flexLayout.ts
   src/engine/ui/layout/flexScrollbars.ts
   src/engine/ui/layout/flexStyle.ts
   src/engine/ui/layout/imageUnits.ts
   src/engine/ui/layout/scrollbarGeometry.ts
+  src/engine/ui/list/uiRowIndex.ts
   src/engine/ui/node/uiAncestorEnabledWatch.ts
   src/engine/ui/node/uiBox.ts
   src/engine/ui/node/uiContentBox.ts
@@ -10566,6 +10614,7 @@ demo/marble terminal cells main: 427 modules, 501726 bytes minified
   src/engine/ui/node/uiDisplaySettings.ts
   src/engine/ui/node/uiDrawList.ts
   src/engine/ui/node/uiDrawListSystem.ts
+  src/engine/ui/node/uiEntityContent.ts
   src/engine/ui/node/uiHost.ts
   src/engine/ui/node/uiImage.ts
   src/engine/ui/node/uiLaidOutScroll.ts
@@ -10582,24 +10631,44 @@ demo/marble terminal cells main: 427 modules, 501726 bytes minified
   src/engine/ui/node/uiScaleSnapping.ts
   src/engine/ui/node/uiSceneRootOrderWatch.ts
   src/engine/ui/node/uiScroll.ts
+  src/engine/ui/node/uiScrollIntoView.ts
+  src/engine/ui/node/uiScrollSystem.ts
   src/engine/ui/node/uiScrollbarDraw.ts
   src/engine/ui/node/uiSize.ts
   src/engine/ui/node/uiSnapping.ts
   src/engine/ui/node/uiSortOrder.ts
   src/engine/ui/node/uiState.ts
+  src/engine/ui/node/uiStyleOverrides.ts
   src/engine/ui/node/uiText.ts
   src/engine/ui/node/uiTextDraw.ts
   src/engine/ui/node/uiTreeIndex.ts
   src/engine/ui/schemas.ts
   src/engine/ui/text/codePoints.ts
+  src/engine/ui/text/glyphOffsets.ts
   src/engine/ui/text/hudText.ts
+  src/engine/ui/text/textBoundaries.ts
   src/engine/ui/text/textColumns.ts
+  src/engine/ui/text/textComposition.ts
+  src/engine/ui/text/textEditHistory.ts
+  src/engine/ui/text/textEditing.ts
   src/engine/ui/text/textFieldGeometry.ts
   src/engine/ui/text/textLength.ts
   src/engine/ui/text/textMetrics.ts
   src/engine/ui/text/wrapTextLines.ts
   src/engine/ui/textField/uiTextField.ts
+  src/engine/ui/textField/uiTextFieldClipboard.ts
+  src/engine/ui/textField/uiTextFieldDraw.ts
+  src/engine/ui/textField/uiTextFieldDrawer.ts
+  src/engine/ui/textField/uiTextFieldEdit.ts
+  src/engine/ui/textField/uiTextFieldEditing.ts
+  src/engine/ui/textField/uiTextFieldHostSystem.ts
+  src/engine/ui/textField/uiTextFieldKeys.ts
+  src/engine/ui/textField/uiTextFieldShown.ts
   src/engine/ui/textField/uiTextFieldState.ts
+  src/engine/ui/textField/uiTextFieldSystem.ts
+  src/engine/ui/uiLook.ts
+  src/engine/ui/uiThemeWatch.ts
+  src/engine/ui/uiWindowColors.ts
   src/engine/util/event.ts
   src/engine/util/tokenUtils.ts
   src/hosts/terminal/ansi/ansiCellEncoder.ts
@@ -10615,6 +10684,7 @@ demo/marble terminal cells main: 427 modules, 501726 bytes minified
   src/hosts/terminal/nodeTerminal.ts
   src/hosts/terminal/nodeWorkers.ts
   src/hosts/terminal/terminalGame.ts
+  src/hosts/terminal/terminalSaveData.ts
   src/hosts/terminal/terminalUiHost.ts
   src/hosts/terminalInput/ansiKeyDecoder.ts
   src/hosts/terminalInput/ansiKeyNames.ts
@@ -10673,7 +10743,7 @@ demo/marble web cells page: 39 modules, 47316 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/marble web cells worker: 416 modules, 493653 bytes minified
+demo/marble web cells worker: 488 modules, 576590 bytes minified
   demo/marble/generated/config.ts
   demo/marble/generated/game.ts
   demo/marble/generated/inputActions.ts
@@ -10684,11 +10754,21 @@ demo/marble web cells worker: 416 modules, 493653 bytes minified
   demo/marble/generated/systems.ts
   demo/marble/scripts/checkpointMarkers.ts
   demo/marble/scripts/components.ts
+  demo/marble/scripts/levels.ts
   demo/marble/scripts/marbleAudio.ts
   demo/marble/scripts/marbleFlow.ts
   demo/marble/scripts/marbleHud.ts
+  demo/marble/scripts/menuComponents.ts
+  demo/marble/scripts/menus.ts
+  demo/marble/scripts/pauseMenu.ts
   demo/marble/scripts/platform.ts
+  demo/marble/scripts/progress.ts
+  demo/marble/scripts/quit.ts
+  demo/marble/scripts/resultsPanel.ts
+  demo/marble/scripts/sceneFlow.ts
+  demo/marble/scripts/simulationFreeze.ts
   demo/marble/scripts/tilt.ts
+  demo/marble/scripts/titleMenu.ts
   src/backends/cells/2d/spriteCellPassSettings.ts
   src/backends/cells/2d/spriteCellRasterizer.ts
   src/backends/cells/3d/cellResolveTarget.ts
@@ -10901,6 +10981,7 @@ demo/marble web cells worker: 416 modules, 493653 bytes minified
   src/engine/physics/trigger.ts
   src/engine/physics/velocityIntegrationSystem.ts
   src/engine/platform/directoryFileSource.ts
+  src/engine/platform/fileSafeName.ts
   src/engine/platform/framePacing.ts
   src/engine/platform/paths.ts
   src/engine/platform/platform.ts
@@ -10972,6 +11053,12 @@ demo/marble web cells worker: 416 modules, 493653 bytes minified
   src/engine/rendering/transformInterpolationRestoreSystem.ts
   src/engine/rendering/worldSpaceRenderBounds.ts
   src/engine/rendering/worldSpaceRenderBoundsComputeSystem.ts
+  src/engine/saveData/desktopSaveDataRoutes.ts
+  src/engine/saveData/memorySaveDataStore.ts
+  src/engine/saveData/saveData.ts
+  src/engine/saveData/saveDataKeys.ts
+  src/engine/saveData/saveDocument.ts
+  src/engine/saveData/saveFolderName.ts
   src/engine/scene/assetPreload.ts
   src/engine/scene/assetPreloadPolicySchema.ts
   src/engine/scene/builtInAssets.ts
@@ -10991,10 +11078,13 @@ demo/marble web cells worker: 416 modules, 493653 bytes minified
   src/engine/scene/hexColor.ts
   src/engine/scene/inputMapSchema.ts
   src/engine/scene/prefabAsset.ts
+  src/engine/scene/prefabAssetType.ts
   src/engine/scene/prefabCompiler.ts
+  src/engine/scene/prefabInstance.ts
   src/engine/scene/prefabSpawnPlan.ts
   src/engine/scene/prefabSpawner.ts
   src/engine/scene/prefabTemplate.ts
+  src/engine/scene/requirePrefab.ts
   src/engine/scene/sceneAssetReferences.ts
   src/engine/scene/sceneAssets.ts
   src/engine/scene/sceneDeserialization.ts
@@ -11026,13 +11116,41 @@ demo/marble web cells worker: 416 modules, 493653 bytes minified
   src/engine/translation/rootDetacher.ts
   src/engine/translation/schemas.ts
   src/engine/translation/translationSystemGroup.ts
+  src/engine/ui/controls/uiButton.ts
+  src/engine/ui/controls/uiButtonSystem.ts
+  src/engine/ui/controls/uiButtonSystems.ts
+  src/engine/ui/controls/uiButtonTheme.ts
   src/engine/ui/input/uiBlocksGameInput.ts
+  src/engine/ui/input/uiChord.ts
+  src/engine/ui/input/uiClipboard.ts
+  src/engine/ui/input/uiEvents.ts
+  src/engine/ui/input/uiFocus.ts
+  src/engine/ui/input/uiFocusScope.ts
+  src/engine/ui/input/uiFocusSystem.ts
+  src/engine/ui/input/uiFocusability.ts
+  src/engine/ui/input/uiFocusable.ts
+  src/engine/ui/input/uiHitTest.ts
+  src/engine/ui/input/uiInputRoots.ts
+  src/engine/ui/input/uiInputSystemGroup.ts
+  src/engine/ui/input/uiInputSystems.ts
+  src/engine/ui/input/uiInteractable.ts
+  src/engine/ui/input/uiKeyHandlers.ts
+  src/engine/ui/input/uiKeyboardSystem.ts
+  src/engine/ui/input/uiPointerDowns.ts
+  src/engine/ui/input/uiPointerNodes.ts
+  src/engine/ui/input/uiPointerScrollbars.ts
+  src/engine/ui/input/uiPointerShape.ts
+  src/engine/ui/input/uiPointerSystem.ts
+  src/engine/ui/input/uiPointerUnits.ts
+  src/engine/ui/input/uiShortcut.ts
+  src/engine/ui/input/uiTabOrder.ts
   src/engine/ui/layout/flexAxis.ts
   src/engine/ui/layout/flexLayout.ts
   src/engine/ui/layout/flexScrollbars.ts
   src/engine/ui/layout/flexStyle.ts
   src/engine/ui/layout/imageUnits.ts
   src/engine/ui/layout/scrollbarGeometry.ts
+  src/engine/ui/list/uiRowIndex.ts
   src/engine/ui/node/uiAncestorEnabledWatch.ts
   src/engine/ui/node/uiBox.ts
   src/engine/ui/node/uiContentBox.ts
@@ -11040,6 +11158,7 @@ demo/marble web cells worker: 416 modules, 493653 bytes minified
   src/engine/ui/node/uiDisplaySettings.ts
   src/engine/ui/node/uiDrawList.ts
   src/engine/ui/node/uiDrawListSystem.ts
+  src/engine/ui/node/uiEntityContent.ts
   src/engine/ui/node/uiHost.ts
   src/engine/ui/node/uiImage.ts
   src/engine/ui/node/uiLaidOutScroll.ts
@@ -11056,30 +11175,52 @@ demo/marble web cells worker: 416 modules, 493653 bytes minified
   src/engine/ui/node/uiScaleSnapping.ts
   src/engine/ui/node/uiSceneRootOrderWatch.ts
   src/engine/ui/node/uiScroll.ts
+  src/engine/ui/node/uiScrollIntoView.ts
+  src/engine/ui/node/uiScrollSystem.ts
   src/engine/ui/node/uiScrollbarDraw.ts
   src/engine/ui/node/uiSize.ts
   src/engine/ui/node/uiSnapping.ts
   src/engine/ui/node/uiSortOrder.ts
   src/engine/ui/node/uiState.ts
+  src/engine/ui/node/uiStyleOverrides.ts
   src/engine/ui/node/uiText.ts
   src/engine/ui/node/uiTextDraw.ts
   src/engine/ui/node/uiTreeIndex.ts
   src/engine/ui/schemas.ts
   src/engine/ui/text/codePoints.ts
+  src/engine/ui/text/glyphOffsets.ts
   src/engine/ui/text/hudText.ts
+  src/engine/ui/text/textBoundaries.ts
   src/engine/ui/text/textColumns.ts
+  src/engine/ui/text/textComposition.ts
+  src/engine/ui/text/textEditHistory.ts
+  src/engine/ui/text/textEditing.ts
   src/engine/ui/text/textFieldGeometry.ts
   src/engine/ui/text/textLength.ts
   src/engine/ui/text/textMetrics.ts
   src/engine/ui/text/wrapTextLines.ts
   src/engine/ui/textField/uiTextField.ts
+  src/engine/ui/textField/uiTextFieldClipboard.ts
+  src/engine/ui/textField/uiTextFieldDraw.ts
+  src/engine/ui/textField/uiTextFieldDrawer.ts
+  src/engine/ui/textField/uiTextFieldEdit.ts
+  src/engine/ui/textField/uiTextFieldEditing.ts
+  src/engine/ui/textField/uiTextFieldHostSystem.ts
+  src/engine/ui/textField/uiTextFieldKeys.ts
+  src/engine/ui/textField/uiTextFieldShown.ts
   src/engine/ui/textField/uiTextFieldState.ts
+  src/engine/ui/textField/uiTextFieldSystem.ts
+  src/engine/ui/uiLook.ts
+  src/engine/ui/uiThemeWatch.ts
+  src/engine/ui/uiWindowColors.ts
   src/engine/util/event.ts
   src/engine/util/tokenUtils.ts
   src/hosts/web/animationFrameScheduler.ts
   src/hosts/web/browserWorkers.ts
   src/hosts/web/canvasGlyphSource.ts
+  src/hosts/web/desktopSaveDataStore.ts
   src/hosts/web/fetchedByteStreams.ts
+  src/hosts/web/indexedDbSaveDataStore.ts
   src/hosts/web/pageHostCommands.ts
   src/hosts/web/pixelFrameBufferPool.ts
   src/hosts/web/preloadedFileSource.ts
@@ -11087,6 +11228,7 @@ demo/marble web cells worker: 416 modules, 493653 bytes minified
   src/hosts/web/projectFilePreload.ts
   src/hosts/web/projectWorker.ts
   src/hosts/web/webProjectAssets.ts
+  src/hosts/web/workerSaveData.ts
   src/hosts/web/worldWorker.ts
   src/hosts/web/worldWorkerPlatform.ts
   src/hosts/web/worldWorkerProtocol.ts
@@ -11129,7 +11271,7 @@ demo/marble web pixels page: 38 modules, 39433 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/marble web pixels worker: 427 modules, 499364 bytes minified
+demo/marble web pixels worker: 499 modules, 582417 bytes minified
   demo/marble/generated/config.ts
   demo/marble/generated/game.ts
   demo/marble/generated/inputActions.ts
@@ -11140,11 +11282,21 @@ demo/marble web pixels worker: 427 modules, 499364 bytes minified
   demo/marble/generated/systems.ts
   demo/marble/scripts/checkpointMarkers.ts
   demo/marble/scripts/components.ts
+  demo/marble/scripts/levels.ts
   demo/marble/scripts/marbleAudio.ts
   demo/marble/scripts/marbleFlow.ts
   demo/marble/scripts/marbleHud.ts
+  demo/marble/scripts/menuComponents.ts
+  demo/marble/scripts/menus.ts
+  demo/marble/scripts/pauseMenu.ts
   demo/marble/scripts/platform.ts
+  demo/marble/scripts/progress.ts
+  demo/marble/scripts/quit.ts
+  demo/marble/scripts/resultsPanel.ts
+  demo/marble/scripts/sceneFlow.ts
+  demo/marble/scripts/simulationFreeze.ts
   demo/marble/scripts/tilt.ts
+  demo/marble/scripts/titleMenu.ts
   src/backends/cells/cellFrame.ts
   src/backends/pixels/2d/spritePixelPassSettings.ts
   src/backends/pixels/2d/spritePixelRasterizer.ts
@@ -11360,6 +11512,7 @@ demo/marble web pixels worker: 427 modules, 499364 bytes minified
   src/engine/physics/trigger.ts
   src/engine/physics/velocityIntegrationSystem.ts
   src/engine/platform/directoryFileSource.ts
+  src/engine/platform/fileSafeName.ts
   src/engine/platform/framePacing.ts
   src/engine/platform/paths.ts
   src/engine/platform/platform.ts
@@ -11434,6 +11587,12 @@ demo/marble web pixels worker: 427 modules, 499364 bytes minified
   src/engine/rendering/transformInterpolationRestoreSystem.ts
   src/engine/rendering/worldSpaceRenderBounds.ts
   src/engine/rendering/worldSpaceRenderBoundsComputeSystem.ts
+  src/engine/saveData/desktopSaveDataRoutes.ts
+  src/engine/saveData/memorySaveDataStore.ts
+  src/engine/saveData/saveData.ts
+  src/engine/saveData/saveDataKeys.ts
+  src/engine/saveData/saveDocument.ts
+  src/engine/saveData/saveFolderName.ts
   src/engine/scene/assetPreload.ts
   src/engine/scene/assetPreloadPolicySchema.ts
   src/engine/scene/builtInAssets.ts
@@ -11453,10 +11612,13 @@ demo/marble web pixels worker: 427 modules, 499364 bytes minified
   src/engine/scene/hexColor.ts
   src/engine/scene/inputMapSchema.ts
   src/engine/scene/prefabAsset.ts
+  src/engine/scene/prefabAssetType.ts
   src/engine/scene/prefabCompiler.ts
+  src/engine/scene/prefabInstance.ts
   src/engine/scene/prefabSpawnPlan.ts
   src/engine/scene/prefabSpawner.ts
   src/engine/scene/prefabTemplate.ts
+  src/engine/scene/requirePrefab.ts
   src/engine/scene/sceneAssetReferences.ts
   src/engine/scene/sceneAssets.ts
   src/engine/scene/sceneDeserialization.ts
@@ -11488,18 +11650,46 @@ demo/marble web pixels worker: 427 modules, 499364 bytes minified
   src/engine/translation/rootDetacher.ts
   src/engine/translation/schemas.ts
   src/engine/translation/translationSystemGroup.ts
+  src/engine/ui/controls/uiButton.ts
+  src/engine/ui/controls/uiButtonSystem.ts
+  src/engine/ui/controls/uiButtonSystems.ts
+  src/engine/ui/controls/uiButtonTheme.ts
   src/engine/ui/font/fontGlyphBlit.ts
   src/engine/ui/font/uiFontTextMetrics.ts
   src/engine/ui/font/uiFontTextPainter.ts
   src/engine/ui/font/uiFontTextSettings.ts
   src/engine/ui/font/uiFontTextSystem.ts
   src/engine/ui/input/uiBlocksGameInput.ts
+  src/engine/ui/input/uiChord.ts
+  src/engine/ui/input/uiClipboard.ts
+  src/engine/ui/input/uiEvents.ts
+  src/engine/ui/input/uiFocus.ts
+  src/engine/ui/input/uiFocusScope.ts
+  src/engine/ui/input/uiFocusSystem.ts
+  src/engine/ui/input/uiFocusability.ts
+  src/engine/ui/input/uiFocusable.ts
+  src/engine/ui/input/uiHitTest.ts
+  src/engine/ui/input/uiInputRoots.ts
+  src/engine/ui/input/uiInputSystemGroup.ts
+  src/engine/ui/input/uiInputSystems.ts
+  src/engine/ui/input/uiInteractable.ts
+  src/engine/ui/input/uiKeyHandlers.ts
+  src/engine/ui/input/uiKeyboardSystem.ts
+  src/engine/ui/input/uiPointerDowns.ts
+  src/engine/ui/input/uiPointerNodes.ts
+  src/engine/ui/input/uiPointerScrollbars.ts
+  src/engine/ui/input/uiPointerShape.ts
+  src/engine/ui/input/uiPointerSystem.ts
+  src/engine/ui/input/uiPointerUnits.ts
+  src/engine/ui/input/uiShortcut.ts
+  src/engine/ui/input/uiTabOrder.ts
   src/engine/ui/layout/flexAxis.ts
   src/engine/ui/layout/flexLayout.ts
   src/engine/ui/layout/flexScrollbars.ts
   src/engine/ui/layout/flexStyle.ts
   src/engine/ui/layout/imageUnits.ts
   src/engine/ui/layout/scrollbarGeometry.ts
+  src/engine/ui/list/uiRowIndex.ts
   src/engine/ui/node/uiAncestorEnabledWatch.ts
   src/engine/ui/node/uiBox.ts
   src/engine/ui/node/uiContentBox.ts
@@ -11507,6 +11697,7 @@ demo/marble web pixels worker: 427 modules, 499364 bytes minified
   src/engine/ui/node/uiDisplaySettings.ts
   src/engine/ui/node/uiDrawList.ts
   src/engine/ui/node/uiDrawListSystem.ts
+  src/engine/ui/node/uiEntityContent.ts
   src/engine/ui/node/uiHost.ts
   src/engine/ui/node/uiImage.ts
   src/engine/ui/node/uiLaidOutScroll.ts
@@ -11523,30 +11714,52 @@ demo/marble web pixels worker: 427 modules, 499364 bytes minified
   src/engine/ui/node/uiScaleSnapping.ts
   src/engine/ui/node/uiSceneRootOrderWatch.ts
   src/engine/ui/node/uiScroll.ts
+  src/engine/ui/node/uiScrollIntoView.ts
+  src/engine/ui/node/uiScrollSystem.ts
   src/engine/ui/node/uiScrollbarDraw.ts
   src/engine/ui/node/uiSize.ts
   src/engine/ui/node/uiSnapping.ts
   src/engine/ui/node/uiSortOrder.ts
   src/engine/ui/node/uiState.ts
+  src/engine/ui/node/uiStyleOverrides.ts
   src/engine/ui/node/uiText.ts
   src/engine/ui/node/uiTextDraw.ts
   src/engine/ui/node/uiTreeIndex.ts
   src/engine/ui/schemas.ts
   src/engine/ui/text/codePoints.ts
+  src/engine/ui/text/glyphOffsets.ts
   src/engine/ui/text/hudText.ts
+  src/engine/ui/text/textBoundaries.ts
   src/engine/ui/text/textColumns.ts
+  src/engine/ui/text/textComposition.ts
+  src/engine/ui/text/textEditHistory.ts
+  src/engine/ui/text/textEditing.ts
   src/engine/ui/text/textFieldGeometry.ts
   src/engine/ui/text/textLength.ts
   src/engine/ui/text/textMetrics.ts
   src/engine/ui/text/wrapTextLines.ts
   src/engine/ui/textField/uiTextField.ts
+  src/engine/ui/textField/uiTextFieldClipboard.ts
+  src/engine/ui/textField/uiTextFieldDraw.ts
+  src/engine/ui/textField/uiTextFieldDrawer.ts
+  src/engine/ui/textField/uiTextFieldEdit.ts
+  src/engine/ui/textField/uiTextFieldEditing.ts
+  src/engine/ui/textField/uiTextFieldHostSystem.ts
+  src/engine/ui/textField/uiTextFieldKeys.ts
+  src/engine/ui/textField/uiTextFieldShown.ts
   src/engine/ui/textField/uiTextFieldState.ts
+  src/engine/ui/textField/uiTextFieldSystem.ts
+  src/engine/ui/uiLook.ts
+  src/engine/ui/uiThemeWatch.ts
+  src/engine/ui/uiWindowColors.ts
   src/engine/util/event.ts
   src/engine/util/tokenUtils.ts
   src/hosts/web/animationFrameScheduler.ts
   src/hosts/web/browserWorkers.ts
   src/hosts/web/canvasGlyphSource.ts
+  src/hosts/web/desktopSaveDataStore.ts
   src/hosts/web/fetchedByteStreams.ts
+  src/hosts/web/indexedDbSaveDataStore.ts
   src/hosts/web/pageHostCommands.ts
   src/hosts/web/pixelFrameBufferPool.ts
   src/hosts/web/preloadedFileSource.ts
@@ -11554,6 +11767,7 @@ demo/marble web pixels worker: 427 modules, 499364 bytes minified
   src/hosts/web/projectFilePreload.ts
   src/hosts/web/projectWorker.ts
   src/hosts/web/webProjectAssets.ts
+  src/hosts/web/workerSaveData.ts
   src/hosts/web/worldWorker.ts
   src/hosts/web/worldWorkerPlatform.ts
   src/hosts/web/worldWorkerProtocol.ts
@@ -11595,7 +11809,7 @@ demo/marble web gpu page: 37 modules, 38941 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/marble web gpu worker: 470 modules, 573939 bytes minified
+demo/marble web gpu worker: 542 modules, 657072 bytes minified
   demo/marble/generated/config.ts
   demo/marble/generated/game.ts
   demo/marble/generated/inputActions.ts
@@ -11606,11 +11820,21 @@ demo/marble web gpu worker: 470 modules, 573939 bytes minified
   demo/marble/generated/systems.ts
   demo/marble/scripts/checkpointMarkers.ts
   demo/marble/scripts/components.ts
+  demo/marble/scripts/levels.ts
   demo/marble/scripts/marbleAudio.ts
   demo/marble/scripts/marbleFlow.ts
   demo/marble/scripts/marbleHud.ts
+  demo/marble/scripts/menuComponents.ts
+  demo/marble/scripts/menus.ts
+  demo/marble/scripts/pauseMenu.ts
   demo/marble/scripts/platform.ts
+  demo/marble/scripts/progress.ts
+  demo/marble/scripts/quit.ts
+  demo/marble/scripts/resultsPanel.ts
+  demo/marble/scripts/sceneFlow.ts
+  demo/marble/scripts/simulationFreeze.ts
   demo/marble/scripts/tilt.ts
+  demo/marble/scripts/titleMenu.ts
   src/backends/cells/cellFrame.ts
   src/backends/gpu/gpuBackend.ts
   src/backends/gpu/gpuCamera.ts
@@ -11873,6 +12097,7 @@ demo/marble web gpu worker: 470 modules, 573939 bytes minified
   src/engine/physics/trigger.ts
   src/engine/physics/velocityIntegrationSystem.ts
   src/engine/platform/directoryFileSource.ts
+  src/engine/platform/fileSafeName.ts
   src/engine/platform/framePacing.ts
   src/engine/platform/paths.ts
   src/engine/platform/platform.ts
@@ -11942,6 +12167,12 @@ demo/marble web gpu worker: 470 modules, 573939 bytes minified
   src/engine/rendering/transformInterpolationRestoreSystem.ts
   src/engine/rendering/worldSpaceRenderBounds.ts
   src/engine/rendering/worldSpaceRenderBoundsComputeSystem.ts
+  src/engine/saveData/desktopSaveDataRoutes.ts
+  src/engine/saveData/memorySaveDataStore.ts
+  src/engine/saveData/saveData.ts
+  src/engine/saveData/saveDataKeys.ts
+  src/engine/saveData/saveDocument.ts
+  src/engine/saveData/saveFolderName.ts
   src/engine/scene/assetPreload.ts
   src/engine/scene/assetPreloadPolicySchema.ts
   src/engine/scene/builtInAssets.ts
@@ -11961,10 +12192,13 @@ demo/marble web gpu worker: 470 modules, 573939 bytes minified
   src/engine/scene/hexColor.ts
   src/engine/scene/inputMapSchema.ts
   src/engine/scene/prefabAsset.ts
+  src/engine/scene/prefabAssetType.ts
   src/engine/scene/prefabCompiler.ts
+  src/engine/scene/prefabInstance.ts
   src/engine/scene/prefabSpawnPlan.ts
   src/engine/scene/prefabSpawner.ts
   src/engine/scene/prefabTemplate.ts
+  src/engine/scene/requirePrefab.ts
   src/engine/scene/sceneAssetReferences.ts
   src/engine/scene/sceneAssets.ts
   src/engine/scene/sceneDeserialization.ts
@@ -11996,18 +12230,46 @@ demo/marble web gpu worker: 470 modules, 573939 bytes minified
   src/engine/translation/rootDetacher.ts
   src/engine/translation/schemas.ts
   src/engine/translation/translationSystemGroup.ts
+  src/engine/ui/controls/uiButton.ts
+  src/engine/ui/controls/uiButtonSystem.ts
+  src/engine/ui/controls/uiButtonSystems.ts
+  src/engine/ui/controls/uiButtonTheme.ts
   src/engine/ui/font/fontGlyphBlit.ts
   src/engine/ui/font/uiFontTextMetrics.ts
   src/engine/ui/font/uiFontTextPainter.ts
   src/engine/ui/font/uiFontTextSettings.ts
   src/engine/ui/font/uiFontTextSystem.ts
   src/engine/ui/input/uiBlocksGameInput.ts
+  src/engine/ui/input/uiChord.ts
+  src/engine/ui/input/uiClipboard.ts
+  src/engine/ui/input/uiEvents.ts
+  src/engine/ui/input/uiFocus.ts
+  src/engine/ui/input/uiFocusScope.ts
+  src/engine/ui/input/uiFocusSystem.ts
+  src/engine/ui/input/uiFocusability.ts
+  src/engine/ui/input/uiFocusable.ts
+  src/engine/ui/input/uiHitTest.ts
+  src/engine/ui/input/uiInputRoots.ts
+  src/engine/ui/input/uiInputSystemGroup.ts
+  src/engine/ui/input/uiInputSystems.ts
+  src/engine/ui/input/uiInteractable.ts
+  src/engine/ui/input/uiKeyHandlers.ts
+  src/engine/ui/input/uiKeyboardSystem.ts
+  src/engine/ui/input/uiPointerDowns.ts
+  src/engine/ui/input/uiPointerNodes.ts
+  src/engine/ui/input/uiPointerScrollbars.ts
+  src/engine/ui/input/uiPointerShape.ts
+  src/engine/ui/input/uiPointerSystem.ts
+  src/engine/ui/input/uiPointerUnits.ts
+  src/engine/ui/input/uiShortcut.ts
+  src/engine/ui/input/uiTabOrder.ts
   src/engine/ui/layout/flexAxis.ts
   src/engine/ui/layout/flexLayout.ts
   src/engine/ui/layout/flexScrollbars.ts
   src/engine/ui/layout/flexStyle.ts
   src/engine/ui/layout/imageUnits.ts
   src/engine/ui/layout/scrollbarGeometry.ts
+  src/engine/ui/list/uiRowIndex.ts
   src/engine/ui/node/uiAncestorEnabledWatch.ts
   src/engine/ui/node/uiBox.ts
   src/engine/ui/node/uiContentBox.ts
@@ -12015,6 +12277,7 @@ demo/marble web gpu worker: 470 modules, 573939 bytes minified
   src/engine/ui/node/uiDisplaySettings.ts
   src/engine/ui/node/uiDrawList.ts
   src/engine/ui/node/uiDrawListSystem.ts
+  src/engine/ui/node/uiEntityContent.ts
   src/engine/ui/node/uiHost.ts
   src/engine/ui/node/uiImage.ts
   src/engine/ui/node/uiLaidOutScroll.ts
@@ -12031,31 +12294,53 @@ demo/marble web gpu worker: 470 modules, 573939 bytes minified
   src/engine/ui/node/uiScaleSnapping.ts
   src/engine/ui/node/uiSceneRootOrderWatch.ts
   src/engine/ui/node/uiScroll.ts
+  src/engine/ui/node/uiScrollIntoView.ts
+  src/engine/ui/node/uiScrollSystem.ts
   src/engine/ui/node/uiScrollbarDraw.ts
   src/engine/ui/node/uiSize.ts
   src/engine/ui/node/uiSnapping.ts
   src/engine/ui/node/uiSortOrder.ts
   src/engine/ui/node/uiState.ts
+  src/engine/ui/node/uiStyleOverrides.ts
   src/engine/ui/node/uiText.ts
   src/engine/ui/node/uiTextDraw.ts
   src/engine/ui/node/uiTreeIndex.ts
   src/engine/ui/schemas.ts
   src/engine/ui/text/codePoints.ts
+  src/engine/ui/text/glyphOffsets.ts
   src/engine/ui/text/hudText.ts
+  src/engine/ui/text/textBoundaries.ts
   src/engine/ui/text/textColumns.ts
+  src/engine/ui/text/textComposition.ts
+  src/engine/ui/text/textEditHistory.ts
+  src/engine/ui/text/textEditing.ts
   src/engine/ui/text/textFieldGeometry.ts
   src/engine/ui/text/textLength.ts
   src/engine/ui/text/textMetrics.ts
   src/engine/ui/text/wrapTextLines.ts
   src/engine/ui/textField/uiTextField.ts
+  src/engine/ui/textField/uiTextFieldClipboard.ts
+  src/engine/ui/textField/uiTextFieldDraw.ts
+  src/engine/ui/textField/uiTextFieldDrawer.ts
+  src/engine/ui/textField/uiTextFieldEdit.ts
+  src/engine/ui/textField/uiTextFieldEditing.ts
+  src/engine/ui/textField/uiTextFieldHostSystem.ts
+  src/engine/ui/textField/uiTextFieldKeys.ts
+  src/engine/ui/textField/uiTextFieldShown.ts
   src/engine/ui/textField/uiTextFieldState.ts
+  src/engine/ui/textField/uiTextFieldSystem.ts
+  src/engine/ui/uiLook.ts
+  src/engine/ui/uiThemeWatch.ts
+  src/engine/ui/uiWindowColors.ts
   src/engine/util/event.ts
   src/engine/util/tokenUtils.ts
   src/hosts/web/animationFrameScheduler.ts
   src/hosts/web/browserWorkers.ts
   src/hosts/web/canvasGlyphSource.ts
+  src/hosts/web/desktopSaveDataStore.ts
   src/hosts/web/fetchedByteStreams.ts
   src/hosts/web/gpuWorldDevice.ts
+  src/hosts/web/indexedDbSaveDataStore.ts
   src/hosts/web/pageHostCommands.ts
   src/hosts/web/pixelFrameBufferPool.ts
   src/hosts/web/preloadedFileSource.ts
@@ -12063,6 +12348,7 @@ demo/marble web gpu worker: 470 modules, 573939 bytes minified
   src/hosts/web/projectFilePreload.ts
   src/hosts/web/projectWorker.ts
   src/hosts/web/webProjectAssets.ts
+  src/hosts/web/workerSaveData.ts
   src/hosts/web/worldWorker.ts
   src/hosts/web/worldWorkerPlatform.ts
   src/hosts/web/worldWorkerProtocol.ts
@@ -18648,3 +18934,4 @@ src/editor/app web gpu worker: 1158 modules, 1412941 bytes minified
   src/hosts/web/worldWorker.ts
   src/hosts/web/worldWorkerPlatform.ts
   src/hosts/web/worldWorkerProtocol.ts
+
