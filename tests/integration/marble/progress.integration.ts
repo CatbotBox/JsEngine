@@ -2,7 +2,8 @@ import {Key} from "../../../src/engine/input";
 import {MemorySaveDataStore, SAVE_DOCUMENT_FORMAT, saveDocumentText} from "../../../src/engine/saveData";
 import {MarbleMedal, MarblePhase, MarbleRecord} from "../../../demo/marble/generated/config";
 import {MarbleMenuAction} from "../../../demo/marble/scripts/menuComponents";
-import {medalFor, PROGRESS_DOCUMENT} from "../../../demo/marble/scripts/progress";
+import {medalFor} from "../../../demo/marble/scripts/progress";
+import {PROGRESS_DOCUMENT} from "../../../demo/marble/scripts/saveDocument";
 import {secondsText} from "../../../demo/marble/scripts/levels";
 import type {MarbleDriver} from "../../support/marble/driver";
 import {FIRST_ROLL_ROUTE} from "../../support/marble/levelRoutes";
@@ -21,8 +22,9 @@ const ADJUST_AT_WAYPOINT = 4;
 const CLOCK_RUNNING_FRAMES = 10;
 const UNREADABLE_TEXT = "this is not a save";
 const OLD_VERSION = 0;
-const FUTURE_VERSION = 2;
+const FUTURE_VERSION = PROGRESS_DOCUMENT.version + 1;
 const LINE_BREAK = "\n";
+const NO_SETTINGS = undefined;
 
 interface SavedProgress {
     readonly levels: Record<string, {readonly bestTimeMs: number; readonly fewestFalls: number; readonly bestMedal: string}>;
@@ -110,7 +112,7 @@ async function checkFallback(label: string, text: string): Promise<void> {
 
 async function checkUnreadableSaves(): Promise<void> {
     log("--- unreadable, old and malformed saves fall back to defaults");
-    const goodShape = PROGRESS_DOCUMENT.write!({records: new Map(), unlocked: new Set([LANES_ID])});
+    const goodShape = PROGRESS_DOCUMENT.write!({records: new Map(), unlocked: new Set([LANES_ID]), settings: NO_SETTINGS});
     await checkFallback("unreadable text", UNREADABLE_TEXT);
     await checkFallback("an old version", JSON.stringify({format: SAVE_DOCUMENT_FORMAT, version: OLD_VERSION, data: goodShape}));
     await checkFallback("a newer version", saveDocumentText(FUTURE_VERSION, goodShape));

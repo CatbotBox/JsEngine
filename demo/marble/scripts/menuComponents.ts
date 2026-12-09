@@ -9,6 +9,12 @@ export const MarbleMenuAction = {
     LevelSelect: "levelSelect",
     QuitGame: "quitGame",
     StartLevel: "startLevel",
+    OpenSettings: "openSettings",
+    AdjustSetting: "adjustSetting",
+    ResetProgress: "resetProgress",
+    CloseSettings: "closeSettings",
+    ConfirmReset: "confirmReset",
+    CancelReset: "cancelReset",
 } as const;
 
 export type MarbleMenuAction = typeof MarbleMenuAction[keyof typeof MarbleMenuAction];

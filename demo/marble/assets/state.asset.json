@@ -21,7 +21,8 @@
     "sceneLoadsPending": "integer",
     "medal": "MarbleMedal",
     "record": "MarbleRecord",
-    "titleSwayMs": "number"
+    "titleSwayMs": "number",
+    "settingsOpen": "boolean"
   },
   "fields": {
     "phase": "Starting",
@@ -41,6 +42,7 @@
     "sceneLoadsPending": 0,
     "medal": "None",
     "record": "None",
-    "titleSwayMs": 0
+    "titleSwayMs": 0,
+    "settingsOpen": false
   }
 }

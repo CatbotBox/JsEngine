@@ -93,7 +93,7 @@ async function checkFreeze(): Promise<void> {
     expect(session.hostCommands.latestGainOf(ROLL_FILE) === SILENT, `the roll goes silent while paused (${session.hostCommands.latestGainOf(ROLL_FILE)})`);
     expect(session.platform.quitCount === NO_QUITS, "Esc during play does not quit");
     const text = session.screen();
-    expect(text.includes(PAUSED_TEXT) && ["Resume", "Restart level", "Level select", "Quit game"].every(label => text.includes(label)), "the pause menu lists its buttons");
+    expect(text.includes(PAUSED_TEXT) && ["Resume", "Restart level", "Level select", "Settings", "Quit game"].every(label => text.includes(label)), "the pause menu lists its buttons");
     expect(text.includes(`Level 2: ${driver.config.levels[LANES_LEVEL].name}   Time ${secondsText(before.elapsedMs)} s`), "the HUD stays with the frozen clock");
     expect(fitsScreen(panelArea(session.world, PAUSE_PANEL), CELLS_SIZE.columns, CELLS_SIZE.rows), "the pause panel fits 80x24");
     driver.press(Key.R);
@@ -101,7 +101,7 @@ async function checkFreeze(): Promise<void> {
     driver.hold(NO_KEYS);
     driver.step();
     expect(pauseAction(driver) === MarbleMenuAction.Resume, `the pause menu focuses Resume (${pauseAction(driver)})`);
-    const downs = [MarbleMenuAction.RestartLevel, MarbleMenuAction.LevelSelect, MarbleMenuAction.QuitGame, MarbleMenuAction.Resume];
+    const downs = [MarbleMenuAction.RestartLevel, MarbleMenuAction.LevelSelect, MarbleMenuAction.OpenSettings, MarbleMenuAction.QuitGame, MarbleMenuAction.Resume];
     for (const expected of downs) {
         driver.press(Key.Down);
         expect(pauseAction(driver) === expected, `Down moves the focus to ${expected} (${pauseAction(driver)})`);

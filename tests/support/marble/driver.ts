@@ -30,6 +30,7 @@ const NEXT_TASK_DELAY_MS = 0;
 const MENU_SETTLE_FRAMES = 5;
 const ANY_LEVEL = -1;
 const HALF = 0.5;
+export const CENTRE_COLUMN = -1;
 const PAD = 0;
 const PAD_ID = "scripted pad";
 const TOUCH_PAD_ID = "touch controls";
@@ -160,6 +161,10 @@ export class MarbleDriver {
         return found;
     }
 
+    public focusedEntity(): Entity {
+        return this.world.resources.get(UiFocus).focused;
+    }
+
     public focusedButton(): MarbleMenuButton | undefined {
         const focused = this.world.resources.get(UiFocus).focused;
         if (focused === NULL_ENTITY || !this.world.entityManager.exists(focused)) return undefined;
@@ -171,11 +176,16 @@ export class MarbleDriver {
     }
 
     public click(button: Entity, pointerKind: PointerKind = PointerKind.Mouse): boolean {
+        return this.clickAt(button, CENTRE_COLUMN, pointerKind);
+    }
+
+    public clickAt(button: Entity, columnOrCentre: number, pointerKind: PointerKind = PointerKind.Mouse): boolean {
         const entityManager = this.world.entityManager, tree = this.world.resources.get(UiTreeIndex);
         const rect = button === NULL_ENTITY ? undefined : entityManager.getComponent<UiRect>(button, UiRect);
         const node = button === NULL_ENTITY ? NOT_IN_TREE : tree.indexOf(button);
         if (rect === undefined || node === NOT_IN_TREE) return false;
-        const scale = tree.rootScaleOf(node), x = (rect.x + rect.width * HALF) * scale, y = (rect.y + rect.height * HALF) * scale;
+        const column = columnOrCentre === CENTRE_COLUMN ? rect.width * HALF : columnOrCentre + HALF;
+        const scale = tree.rootScaleOf(node), x = (rect.x + column) * scale, y = (rect.y + rect.height * HALF) * scale;
         this.input.enqueue({type: "pointerMove", x, y, pointerKind, ...NO_MODIFIERS});
         this.input.enqueue({type: "pointerDown", button: PointerButton.Left, x, y, pointerKind, ...NO_MODIFIERS});
         this.step();
