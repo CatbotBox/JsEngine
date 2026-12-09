@@ -93,6 +93,10 @@ export class TanksDriver {
         this.input.enqueue({type: "gamepadButton", pad, button, pressed: NOT_PRESSED, value: NO_PRESS});
     }
 
+    public holdPad(button: GamepadButton, held: boolean): void {
+        this.input.enqueue({type: "gamepadButton", pad: PAD, button, pressed: held, value: held ? FULL_PRESS : NO_PRESS});
+    }
+
     public tapTouchControl(button: GamepadButton): void {
         this.tapPad(button, TOUCH_CONTROLS_PAD);
     }

@@ -1,6 +1,7 @@
 import {BeforeTranslationSystemGroup, commandBufferOf, NetworkRoles, System} from "@jsengine/engine/core";
 import type {Entity, EntityCommandBuffer, SystemCtor} from "@jsengine/engine/core";
 import {PredictedSimulationGroup} from "@jsengine/engine/network";
+import {AABBCollider} from "@jsengine/engine/physics";
 import {LocalPosition} from "@jsengine/engine/translation";
 import {TanksConfig} from "../../generated/config";
 import type {BurstConfig} from "../../generated/config";
@@ -9,21 +10,27 @@ import {CrateLook} from "../look/lookComponents";
 import {TankSoundPlayer} from "../audio/tankSoundPlayer";
 import {TanksEffects} from "./effects";
 import {SightingLog, UNSEEN_VALUE} from "./sightingLog";
+import {tickSecondsOf} from "../session";
+import {OwnShellImpacts} from "./ownShellImpacts";
+import {ShellEventsSystem} from "./shellEventsSystem";
+import {rumbleEveryPad} from "./rumble";
 
-const CRATE_ROWS = {read: {crate: Crate, position: LocalPosition}, write: {look: CrateLook}};
+const CRATE_ROWS = {read: {crate: Crate, position: LocalPosition, collider: AABBCollider}, write: {look: CrateLook}};
 const WITH_ENTITIES = {includeEntity: true} as const;
 const NOTHING_LOGGED = 0;
 const LAST_HIT_POINT = 1;
 const NO_TIME = 0;
+const NO_REACH = 0;
 
 export class CrateEventsSystem extends System {
-    private _crates = this.createEntityQuery([Crate, CrateLook, LocalPosition]);
+    private _crates = this.createEntityQuery([Crate, CrateLook, LocalPosition, AABBCollider]);
     private readonly _log = new SightingLog();
     private _effects!: TanksEffects;
     private _sounds!: TankSoundPlayer;
     private _config!: TanksConfig;
     private _buffer!: EntityCommandBuffer;
     private _elapsedMs = NO_TIME;
+    private _crateReachUnits = NO_REACH;
 
     override networkRoles(): NetworkRoles {
         return NetworkRoles.Client;
@@ -34,7 +41,7 @@ export class CrateEventsSystem extends System {
     }
 
     override updateAfter(): readonly SystemCtor<System>[] {
-        return [PredictedSimulationGroup];
+        return [PredictedSimulationGroup, ShellEventsSystem];
     }
 
     protected onCreate(): void {
@@ -50,12 +57,18 @@ export class CrateEventsSystem extends System {
         this._buffer = commandBufferOf(this.world);
         this._elapsedMs = this.world.time.deltaTimeMs;
         log.beginSweep();
-        this._crates.stream(CRATE_ROWS, WITH_ENTITIES).consume(({entity, crate, position, look}) => this.observe(entity, crate.hitPoints, position.x, position.y, look));
+        this._crates.stream(CRATE_ROWS, WITH_ENTITIES).consume(({entity, crate, position, collider, look}) => {
+            this._crateReachUnits = Math.max(this._crateReachUnits, collider.halfExtentX, collider.halfExtentY);
+            this.observe(entity, crate.hitPoints, position.x, position.y, look);
+        });
+        const impacts = this.world.resources.getOrCreate(OwnShellImpacts), shell = this._config.shell;
+        const reach = this._crateReachUnits + shell.radiusUnits + shell.speedUnitsPerSecond * tickSecondsOf(this.world);
         for (let index = log.count - 1; index >= 0; index--) {
             if (!log.isGoneAt(index)) continue;
             if (log.values[index] <= LAST_HIT_POINT) {
                 this.burst(this._config.effects.crateDebris, log.xs[index], log.ys[index]);
                 this._sounds.playAt(this.world, this._config.sounds.crateBreak, log.xs[index], log.ys[index]);
+                if (impacts.takeNear(log.xs[index], log.ys[index], reach)) rumbleEveryPad(this.world, this._config.feel.crateBreakRumble);
             }
             log.removeAt(index);
         }

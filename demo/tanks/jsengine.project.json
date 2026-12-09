@@ -43,6 +43,7 @@
     "exclude": [
       "ArenaBlocks",
       "CameraShake",
+      "OwnShellImpacts",
       "ShellContacts",
       "TankImages",
       "TankSoundPlayer",

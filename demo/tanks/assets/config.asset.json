@@ -172,12 +172,22 @@
       "amplitudeUnits": "number",
       "durationMs": "number"
     },
+    "RumbleConfig": {
+      "durationMs": "number",
+      "strongMagnitude": "number",
+      "weakMagnitude": "number"
+    },
     "FeelConfig": {
       "hitFlashMs": "number",
       "crateFlashMs": "number",
       "blinkPeriodMs": "number",
       "blinkOpacity": "number",
-      "ownDeathShake": "ShakeConfig"
+      "ownDeathShake": "ShakeConfig",
+      "rumble": "boolean",
+      "ownDeathRumble": "RumbleConfig",
+      "killRumble": "RumbleConfig",
+      "crateBreakRumble": "RumbleConfig",
+      "crateBreakCreditMs": "number"
     },
     "BurstConfig": {
       "prefab": "asset<prefab>?",
@@ -1290,7 +1300,24 @@
       "ownDeathShake": {
         "amplitudeUnits": 1.5,
         "durationMs": 350
-      }
+      },
+      "rumble": true,
+      "ownDeathRumble": {
+        "durationMs": 400,
+        "strongMagnitude": 1,
+        "weakMagnitude": 0.6
+      },
+      "killRumble": {
+        "durationMs": 120,
+        "strongMagnitude": 0.15,
+        "weakMagnitude": 0.5
+      },
+      "crateBreakRumble": {
+        "durationMs": 60,
+        "strongMagnitude": 0,
+        "weakMagnitude": 0.25
+      },
+      "crateBreakCreditMs": 500
     },
     "effects": {
       "randomSeed": 7,
