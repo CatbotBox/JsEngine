@@ -18,6 +18,7 @@ import {CoopAddressInput} from "./coopAddressInput";
 import {coopViewOf, CoopMenuTexts} from "./coopMenuViews";
 import {focusedWhenShown} from "./coopMenuEvents";
 import {CoopMenuInput} from "./coopMenuInput";
+import {ControlHintValues} from "../../hud/controlHints";
 
 const MENU_PREFAB_FIELD = "TanksConfig.coop.menu.prefab";
 const NO_MENU_ENTITIES: readonly Entity[] = [];
@@ -26,6 +27,7 @@ export class TanksCoopMenuSystem extends System {
     private _input!: CoopMenuInput;
     private readonly _parts = new CoopMenuParts();
     private readonly _address = new CoopAddressInput();
+    private readonly _hints = new ControlHintValues();
     private _open = false;
     private _addressShown = false;
     private _childOrderPending = false;
@@ -111,7 +113,7 @@ export class TanksCoopMenuSystem extends System {
     }
 
     private present(view: TanksCoopView, session: TanksCoopSession): void {
-        const texts = new CoopMenuTexts(this.world, this._parts, this.world.resources.get(TanksConfig).coop.menu);
+        const texts = new CoopMenuTexts(this.world, this._parts, this.world.resources.get(TanksConfig).coop.menu, this._hints.of(this.world));
         texts.showView(view);
         if (view !== this._shownView) {
             this._shownView = view;

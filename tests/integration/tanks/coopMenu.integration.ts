@@ -12,7 +12,7 @@ import {SceneLoader} from "../../../src/engine/scene";
 import type {SchemaEntry} from "../../../src/engine/scene";
 import {MemoryTerminal} from "../../../src/engine/testing/memoryPlatform";
 import type {Platform} from "../../../src/engine/platform";
-import {UiFocus, UiInteractable, UiTextField} from "../../../src/engine/ui";
+import {formatHudText, UiFocus, UiInteractable, UiTextField} from "../../../src/engine/ui";
 import {consoleOverride} from "../../../src/engine/debugging";
 import {originalConsole} from "../../../src/engine/debugging/originalConsole";
 import {AnsiCellPresenter, nodePlatform} from "../../../src/hosts/terminal";
@@ -29,6 +29,7 @@ import type {TanksCoopSession} from "../../../demo/tanks/scripts/ui/coop/coopSes
 import {JOIN_ADDRESSES_DOCUMENT} from "../../../demo/tanks/scripts/progress/saveDocuments";
 import {TITLE_SCENE_FILE} from "../../../demo/tanks/scripts/flow/runPhases";
 import {TanksConfig, TanksMode, TanksPhase, TanksState} from "../../../demo/tanks/generated/config";
+import type {HintText, TanksControlHints} from "../../../demo/tanks/generated/config";
 
 const ROOT = resolve(__dirname, "..", "..", "..");
 const CLI = join(ROOT, "src", "toolchain", "cli.ts");
@@ -55,7 +56,7 @@ const MOST_RECENT = 0;
 const FIRST_CHARACTER = 0;
 const PAD_ADDED_CHARACTERS = 1;
 const TITLE_BUTTONS = Object.keys(TanksMenuAction).length;
-const PAUSE_BUTTONS = 4;
+const PAUSE_BUTTONS = 5;
 const PAD = 0;
 const PAD_ID = "scripted pad";
 const PRESSED = true;
@@ -388,6 +389,15 @@ function portIsFree(port: number): Promise<boolean> {
     });
 }
 
+type HintSide = (hint: HintText) => string;
+
+const KEYS: HintSide = hint => hint.keys;
+const PAD_BUTTONS: HintSide = hint => hint.pad;
+
+function hintLine(hints: TanksControlHints, format: string, side: HintSide): string {
+    return formatHudText(format, Object.fromEntries((Object.entries(hints) as [string, HintText][]).map(([action, hint]) => [action, side(hint)])));
+}
+
 function panelFits(client: MenuClient): boolean {
     const rows = client.rows(), titleRow = rows.findIndex(row => row.includes(PANEL_TITLE));
     if (titleRow === NOT_FOUND) return false;
@@ -409,7 +419,8 @@ async function checkTitleAndValidation(client: MenuClient, config: TanksConfig):
     await client.step(SETTLE_FRAMES);
     expect(openedByMouse && client.text().includes(PANEL_TITLE) && client.text().includes("host address") && client.fieldText() === "",
         "clicking CO-OP opens the co-op screen with the address field focused and empty");
-    expect(panelFits(client) && client.text().includes(config.coop.menu.joinHint), "the co-op screen fits 80x24 with its keyboard hint");
+    const keyHint = hintLine(config.hud.hints, config.coop.menu.joinHintFormat, KEYS);
+    expect(panelFits(client) && client.text().includes(keyHint), `the co-op screen fits 80x24 with its keyboard hint ("${keyHint}")`);
     expect(client.text().includes(" HOST CO-OP ") && client.text().includes(" HOST VERSUS ") && client.hostButtonsDisabled()
         && client.text().includes("HOST is unavailable here: this build cannot run a"),
     "without a local server both HOST buttons are disabled and the screen says why");
@@ -432,6 +443,10 @@ async function checkTitleAndValidation(client: MenuClient, config: TanksConfig):
     client.connectPad();
     client.tapPad(GamepadButton.South);
     const openedByPad = await client.until(() => client.menuOpen() && client.fieldFocused());
+    await client.step(SETTLE_FRAMES);
+    const padHint = hintLine(config.hud.hints, config.coop.menu.joinHintFormat, PAD_BUTTONS), padWords = padHint.split(", ");
+    expect(padWords.every(words => client.text().includes(words)) && !client.text().includes(keyHint) && panelFits(client),
+        `on a pad the hint names the pad buttons ("${padHint}") and the screen still fits 80x24`);
     client.tapPad(GamepadButton.East);
     const closedByPad = await client.until(() => !client.menuOpen());
     expect(openedByPad && closedByPad, "on a pad, SOUTH on CO-OP opens the co-op screen and EAST closes it");
@@ -588,7 +603,7 @@ async function checkWithoutNetworking(): Promise<void> {
     await client.focusTitleAction(TanksMenuAction.Records);
     client.tap(Key.Down);
     await client.step(SETTLE_FRAMES);
-    expect(coopButtonDisabled(client.world) && client.focusedTitleAction() === TanksMenuAction.QuitGame && !client.menuOpen(),
+    expect(coopButtonDisabled(client.world) && client.focusedTitleAction() === TanksMenuAction.Settings && !client.menuOpen(),
         "without a network client the CO-OP button is disabled and DOWN from RECORDS skips it");
     client.world.stop();
 }
