@@ -1,0 +1,136 @@
+{
+  "format": "jsengine-asset",
+  "version": 1,
+  "type": "ShopConfig",
+  "types": {
+    "ShopItem": {
+      "name": "string",
+      "cost": "integer",
+      "price": "integer"
+    },
+    "HaggleConfig": {
+      "lowestOfferFraction": "number",
+      "highestOfferFraction": "number",
+      "highestMarkupFraction": "number",
+      "fewestPatience": "integer",
+      "mostPatience": "integer",
+      "offerRaiseFraction": "number",
+      "highestAsk": "integer"
+    },
+    "RentConfig": {
+      "firstDayGold": "integer",
+      "risePerDayGold": "integer"
+    },
+    "ShopSounds": {
+      "doorBell": "asset<audioClip>?",
+      "sale": "asset<audioClip>?",
+      "haggle": "asset<audioClip>?",
+      "walkOut": "asset<audioClip>?",
+      "restock": "asset<audioClip>?",
+      "dayOver": "asset<audioClip>?",
+      "bankrupt": "asset<audioClip>?"
+    }
+  },
+  "schema": {
+    "items": [
+      "ShopItem"
+    ],
+    "shelfCapacity": "integer",
+    "customersPerDay": "integer",
+    "customerPrefab": "asset<prefab>?",
+    "daySummaryPrefab": "asset<prefab>?",
+    "customerLooks": [
+      "asset<spriteAnimation>"
+    ],
+    "doorXUnits": "number",
+    "counterXUnits": "number",
+    "walkUnitsPerSecond": "number",
+    "haggle": "HaggleConfig",
+    "rent": "RentConfig",
+    "ledgerLength": "integer",
+    "sounds": "ShopSounds"
+  },
+  "fields": {
+    "items": [
+      {
+        "name": "Potion",
+        "cost": 6,
+        "price": 12
+      },
+      {
+        "name": "Bread",
+        "cost": 2,
+        "price": 5
+      },
+      {
+        "name": "Rope",
+        "cost": 4,
+        "price": 9
+      },
+      {
+        "name": "Lantern",
+        "cost": 10,
+        "price": 22
+      }
+    ],
+    "shelfCapacity": 4,
+    "customersPerDay": 6,
+    "customerPrefab": {
+      "path": "prefabs/customer.prefab.json"
+    },
+    "daySummaryPrefab": {
+      "path": "prefabs/daySummary.prefab.json"
+    },
+    "customerLooks": [
+      {
+        "path": "sprites/customerAmber.spriteanim.json"
+      },
+      {
+        "path": "sprites/customerTeal.spriteanim.json"
+      },
+      {
+        "path": "sprites/customerViolet.spriteanim.json"
+      }
+    ],
+    "doorXUnits": -35,
+    "counterXUnits": -17,
+    "walkUnitsPerSecond": 12,
+    "haggle": {
+      "lowestOfferFraction": 0.6,
+      "highestOfferFraction": 0.95,
+      "highestMarkupFraction": 0.6,
+      "fewestPatience": 1,
+      "mostPatience": 3,
+      "offerRaiseFraction": 0.5,
+      "highestAsk": 999
+    },
+    "rent": {
+      "firstDayGold": 12,
+      "risePerDayGold": 3
+    },
+    "ledgerLength": 40,
+    "sounds": {
+      "doorBell": {
+        "path": "sounds/doorBell.wav"
+      },
+      "sale": {
+        "path": "sounds/sale.wav"
+      },
+      "haggle": {
+        "path": "sounds/haggle.wav"
+      },
+      "walkOut": {
+        "path": "sounds/walkOut.wav"
+      },
+      "restock": {
+        "path": "sounds/restock.wav"
+      },
+      "dayOver": {
+        "path": "sounds/dayOver.wav"
+      },
+      "bankrupt": {
+        "path": "sounds/bankrupt.wav"
+      }
+    }
+  }
+}

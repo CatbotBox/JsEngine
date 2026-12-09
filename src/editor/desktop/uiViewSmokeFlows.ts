@@ -1,9 +1,10 @@
 import {DOCK_PANEL_HOOK, HIERARCHY_ENTITY_HOOK, hookSelector, UI_FRAMES_HOOK, UI_OVERLAY_HOOK, UI_PRIMARY_BOX_HOOK, UI_PRIMARY_BOX_SEPARATOR} from "../project/editorUiHooks";
-import {FIRST_SCENE_VIEW, UI_VIEW_ID} from "../project/dockPanelIds";
-import type {SmokeFlow} from "./smokeFlows";
+import {FIRST_SCENE_VIEW, GAME_VIEW_ID, UI_VIEW_ID} from "../project/dockPanelIds";
+import type {DrawnCoverage} from "./capturedViews";
+import type {SmokeFlow, SmokeHost, SmokeRegion} from "./smokeFlows";
 import type {SmokeElementPoint, SmokeUi} from "./smokeUi";
 import type {SmokeModifier} from "./smokeInput";
-import {COMMANDS, ENTITY_ROWS, PROJECT_BUDGET_MS, runFromMenu, SELECTED_ENTITY_ROWS, showDockTab} from "./editorSmokeSteps";
+import {COMMANDS, ENTITY_ROWS, PROJECT_BUDGET_MS, runFromMenu, SELECTED_ENTITY_ROWS, setPlaying, showDockTab} from "./editorSmokeSteps";
 
 interface OverlayBox {
     readonly left: number;
@@ -15,13 +16,24 @@ interface OverlayBox {
 const UI_OVERLAY = hookSelector(UI_OVERLAY_HOOK, UI_VIEW_ID);
 const HIERARCHY_PANEL = hookSelector(DOCK_PANEL_HOOK, "hierarchy");
 const FREE_NODE_CANDIDATES: readonly string[] = ["fpsCounter", "swarmStats"];
+const OUTLINED_BUTTON_CANDIDATES: readonly string[] = ["settingsButton"];
 const NO_FRAMES = 0;
+const NO_PIXELS = 0;
+const NO_AREA = 0;
 const RESUMED_FRAMES = 3;
 const BOX_FRACTIONS = 4;
 const DRAG_FRACTION_X = -0.12;
 const MOVED_FRACTION = 0.02;
 const SAME_FRACTION = 0.005;
 const HALF = 0.5;
+const OUTLINE_BAND_START_X = 0.25;
+const OUTLINE_BAND_END_X = 0.75;
+const OUTLINE_BAND_HEIGHT = 0.25;
+const MIN_OUTLINE_COLUMN_SHARE = 0.9;
+const MAX_OUTLINE_ROW_SHARE = 0.5;
+const MIN_PLAYED_UI_SHARE_OF_GAME = 0.5;
+const PLAYING = true;
+const EDITING = false;
 const TOGGLE: readonly SmokeModifier[] = ["control"];
 
 function overlayAttributeScript(attribute: string): string {
@@ -40,12 +52,32 @@ function boxOf(text: string | null): OverlayBox | undefined {
     return {left, top, right, bottom};
 }
 
-function hasArea(box: OverlayBox): boolean {
-    return box.right > box.left && box.bottom > box.top;
-}
-
 function centreOf(box: OverlayBox): SmokeElementPoint {
     return {x: (box.left + box.right) * HALF, y: (box.top + box.bottom) * HALF};
+}
+
+function hasArea(box: OverlayBox | undefined): box is OverlayBox {
+    return box !== undefined && box.right - box.left > NO_AREA && box.bottom - box.top > NO_AREA;
+}
+
+function topBorderBandOf(box: OverlayBox): SmokeRegion {
+    const width = box.right - box.left;
+    return {
+        left: box.left + width * OUTLINE_BAND_START_X,
+        top: box.top,
+        right: box.left + width * OUTLINE_BAND_END_X,
+        bottom: box.top + (box.bottom - box.top) * OUTLINE_BAND_HEIGHT,
+    };
+}
+
+function isHorizontalLine(coverage: DrawnCoverage | undefined): boolean {
+    return coverage !== undefined && coverage.drawnRows > NO_PIXELS
+        && coverage.drawnColumns >= coverage.widthPx * MIN_OUTLINE_COLUMN_SHARE
+        && coverage.drawnRows <= coverage.heightPx * MAX_OUTLINE_ROW_SHARE;
+}
+
+function coverageText(coverage: DrawnCoverage | undefined): string {
+    return coverage === undefined ? "nothing captured" : `${coverage.drawnColumns}/${coverage.widthPx} columns, ${coverage.drawnRows}/${coverage.heightPx} rows drawn`;
 }
 
 async function uiFrames(ui: SmokeUi): Promise<number> {
@@ -69,31 +101,37 @@ async function waitForSelected(ui: SmokeUi, names: readonly string[], descriptio
     });
 }
 
-async function uiViewFlowSteps(ui: SmokeUi, note: (text: string) => void): Promise<void> {
-    await showDockTab(ui, UI_VIEW_ID);
-    await ui.waitFor("the UI view to present frames", async () => await uiFrames(ui) > NO_FRAMES);
-    const first = await uiFrames(ui);
-    await ui.waitFor("the UI view to keep presenting frames", async () => await uiFrames(ui) >= first + RESUMED_FRAMES);
-    const rows = await ui.texts(ENTITY_ROWS);
-    const name = FREE_NODE_CANDIDATES.find(candidate => rows.includes(candidate));
-    if (name === undefined) {
-        note("no free-placed UI node to edit in this project, so only the UI view's frames were checked");
-        return;
-    }
+async function selectFromHierarchy(ui: SmokeUi, name: string): Promise<void> {
     const handle = await ui.read<string | null>(rowHandleScript(name));
     if (handle === null) ui.fail(`the ${name} row has no entity handle`);
     await ui.click(`${HIERARCHY_PANEL} ${hookSelector(HIERARCHY_ENTITY_HOOK, handle)}`, `the ${name} row`);
     await waitForSelected(ui, [name], `${name} to be selected from the Hierarchy`);
+}
+
+async function deselectInUiView(ui: SmokeUi, name: string, box: OverlayBox): Promise<void> {
+    await ui.clickAt(UI_OVERLAY, centreOf(box), `Ctrl+click on ${name} in the UI view`, TOGGLE);
+    await waitForSelected(ui, [], `Ctrl+click in the UI view to deselect ${name}`);
+    await waitForBox(ui, "the UI view to drop the outline", box => box === undefined);
+}
+
+async function drawnPixelsOf(host: SmokeHost, viewport: string): Promise<number> {
+    return (await host.viewports()).find(each => each.id === viewport)?.drawnPixels ?? NO_PIXELS;
+}
+
+async function editFreeNode(ui: SmokeUi, rows: readonly string[], note: (text: string) => void): Promise<void> {
+    const name = FREE_NODE_CANDIDATES.find(candidate => rows.includes(candidate));
+    if (name === undefined) {
+        note("no free-placed UI node to edit in this project, so no UI node was moved");
+        return;
+    }
+    await selectFromHierarchy(ui, name);
     const start = await waitForBox(ui, `the UI view to outline ${name}`, box => box !== undefined);
-    if (start === undefined) ui.fail(`the UI view outlined no ${name}`);
     if (!hasArea(start)) {
-        note(`${name} has an empty outline in the UI view, so only selecting it from the Hierarchy and the UI view's frames were checked`);
+        note(`${name} has no area while editing, so no UI node was moved`);
         return;
     }
     const centre = centreOf(start);
-    await ui.clickAt(UI_OVERLAY, centre, `Ctrl+click on ${name} in the UI view`, TOGGLE);
-    await waitForSelected(ui, [], `Ctrl+click in the UI view to deselect ${name}`);
-    await waitForBox(ui, "the UI view to drop the outline", box => box === undefined);
+    await deselectInUiView(ui, name, start);
     await ui.clickAt(UI_OVERLAY, centre, `a click on ${name} in the UI view`);
     await waitForSelected(ui, [name], `a click in the UI view to pick ${name}`);
     await waitForBox(ui, `the UI view to outline the picked ${name}`, box => box !== undefined);
@@ -103,12 +141,59 @@ async function uiViewFlowSteps(ui: SmokeUi, note: (text: string) => void): Promi
     await waitForBox(ui, `undo to put ${name} back`, box => box !== undefined && Math.abs(box.left - start.left) < SAME_FRACTION);
 }
 
+async function checkButtonOutline(ui: SmokeUi, host: SmokeHost, name: string): Promise<void> {
+    await selectFromHierarchy(ui, name);
+    const box = await waitForBox(ui, `the UI view to outline ${name}`, hasArea);
+    if (!hasArea(box)) ui.fail(`the UI view outlined no ${name}`);
+    await deselectInUiView(ui, name, box);
+    const band = topBorderBandOf(box);
+    const seen: {coverage: DrawnCoverage | undefined} = {coverage: undefined};
+    try {
+        await ui.waitFor(`the UI view to draw the border of ${name}`, async () => isHorizontalLine(seen.coverage = await host.drawnCoverageIn(UI_OVERLAY, band)));
+    } catch (error) {
+        ui.fail(`${error instanceof Error ? error.message : String(error)} (top band: ${coverageText(seen.coverage)})`);
+    }
+}
+
+async function checkPlayedUi(ui: SmokeUi, host: SmokeHost): Promise<void> {
+    await setPlaying(ui, PLAYING);
+    const playedFrom = await uiFrames(ui);
+    const seen = {ui: NO_PIXELS, game: NO_PIXELS};
+    try {
+        await ui.waitFor("the UI view to draw the played UI like the Game view", async () => {
+            seen.ui = await drawnPixelsOf(host, UI_VIEW_ID);
+            seen.game = await drawnPixelsOf(host, GAME_VIEW_ID);
+            return await uiFrames(ui) >= playedFrom + RESUMED_FRAMES && seen.ui > NO_PIXELS && seen.ui >= seen.game * MIN_PLAYED_UI_SHARE_OF_GAME;
+        });
+    } catch (error) {
+        ui.fail(`${error instanceof Error ? error.message : String(error)} (UI view ${seen.ui} drawn pixels; Game view ${seen.game})`);
+    } finally {
+        await setPlaying(ui, EDITING);
+    }
+}
+
+async function uiViewFlowSteps(ui: SmokeUi, host: SmokeHost, note: (text: string) => void): Promise<void> {
+    await showDockTab(ui, UI_VIEW_ID);
+    await ui.waitFor("the UI view to present frames", async () => await uiFrames(ui) > NO_FRAMES);
+    const first = await uiFrames(ui);
+    await ui.waitFor("the UI view to keep presenting frames", async () => await uiFrames(ui) >= first + RESUMED_FRAMES);
+    const rows = await ui.texts(ENTITY_ROWS);
+    await editFreeNode(ui, rows, note);
+    const button = OUTLINED_BUTTON_CANDIDATES.find(candidate => rows.includes(candidate));
+    if (button === undefined) {
+        note("no outlined button in this project, so neither the border nor the played UI was checked");
+        return;
+    }
+    await checkButtonOutline(ui, host, button);
+    await checkPlayedUi(ui, host);
+}
+
 export const uiViewFlow: SmokeFlow = {
     name: "uiView",
     budgetMs: PROJECT_BUDGET_MS,
-    async run({ui, note}) {
+    async run({ui, host, note}) {
         try {
-            await uiViewFlowSteps(ui, note);
+            await uiViewFlowSteps(ui, host, note);
         } finally {
             await showDockTab(ui, FIRST_SCENE_VIEW).catch(() => undefined);
         }

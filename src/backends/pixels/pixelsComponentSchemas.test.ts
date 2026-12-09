@@ -27,6 +27,8 @@ describe("pixels component schemas", () => {
         const render = new PixelRenderSettings();
         render.backgroundColor = 0x203040;
         render.pixelsPerScreenUnitX = 4;
+        render.fitWidthUnits = 80;
+        render.fitHeightUnits = 48;
         const sprites = new SpritePixelPassSettings();
         sprites.maxDepthFade = 20;
         const meshes = new MeshPixelPassSettings();
@@ -45,7 +47,7 @@ describe("pixels component schemas", () => {
         expect(saved.document.entities).toEqual([]);
         const resources = saved.document.resources!;
         expect(Object.keys(resources).sort()).toEqual(["MeshPixelPassSettings", "PixelRenderSettings", "SpritePixelPassSettings"]);
-        expect(resources.PixelRenderSettings).toEqual({backgroundColor: "#203040", pixelsPerScreenUnitX: 4});
+        expect(resources.PixelRenderSettings).toEqual({backgroundColor: "#203040", pixelsPerScreenUnitX: 4, fitWidthUnits: 80, fitHeightUnits: 48});
         expect(resources.SpritePixelPassSettings).toEqual({maxDepthFade: 20});
         expect(Object.keys(resources.MeshPixelPassSettings).includes("workerCount")).toBe(false);
         expect(Object.keys(resources.MeshPixelPassSettings).includes("framebufferPixelsPerRasterPixel")).toBe(false);

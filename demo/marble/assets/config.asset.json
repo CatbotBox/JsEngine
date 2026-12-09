@@ -1,0 +1,80 @@
+{
+  "format": "jsengine-asset",
+  "version": 1,
+  "type": "MarbleConfig",
+  "types": {
+    "MarbleSounds": {
+      "checkpoint": "asset<audioClip>",
+      "goal": "asset<audioClip>",
+      "fall": "asset<audioClip>",
+      "bump": "asset<audioClip>",
+      "roll": "asset<audioClip>"
+    },
+    "RollSound": {
+      "volume": "number",
+      "fullVolumeSpeedUnitsPerSecond": "number",
+      "slowPitch": "number",
+      "fastPitch": "number"
+    },
+    "BumpSound": {
+      "volume": "number",
+      "minImpactUnitsPerSecond": "number",
+      "fullVolumeImpactUnitsPerSecond": "number"
+    }
+  },
+  "schema": {
+    "maxTiltRad": "number",
+    "tiltRadPerSecond": "number",
+    "gravityUnitsPerSecondSquared": "number",
+    "fallBelowUnits": "number",
+    "checkpointIdleColor": "rgb",
+    "checkpointLitColor": "rgb",
+    "statusText": "string",
+    "checkpointText": "string",
+    "wonText": "string",
+    "bannerMs": "number",
+    "sounds": "MarbleSounds",
+    "roll": "RollSound",
+    "bump": "BumpSound"
+  },
+  "fields": {
+    "maxTiltRad": 0.3,
+    "tiltRadPerSecond": 1.5,
+    "gravityUnitsPerSecondSquared": 9.81,
+    "fallBelowUnits": -3,
+    "checkpointIdleColor": "#2d5f80",
+    "checkpointLitColor": "#5cc8ff",
+    "statusText": "Time {time} s   Falls {falls}",
+    "checkpointText": "Checkpoint!",
+    "wonText": "Goal in {time} s with {falls} falls!  R / Enter / A to play again",
+    "bannerMs": 1500,
+    "sounds": {
+      "checkpoint": {
+        "path": "sounds/checkpoint.wav"
+      },
+      "goal": {
+        "path": "sounds/goal.wav"
+      },
+      "fall": {
+        "path": "sounds/fall.wav"
+      },
+      "bump": {
+        "path": "sounds/bump.wav"
+      },
+      "roll": {
+        "path": "sounds/roll.wav"
+      }
+    },
+    "roll": {
+      "volume": 0.5,
+      "fullVolumeSpeedUnitsPerSecond": 4,
+      "slowPitch": 0.7,
+      "fastPitch": 1.4
+    },
+    "bump": {
+      "volume": 0.8,
+      "minImpactUnitsPerSecond": 0.4,
+      "fullVolumeImpactUnitsPerSecond": 3
+    }
+  }
+}

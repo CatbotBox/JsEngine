@@ -11,7 +11,7 @@ import {Key} from "../input/key";
 import {pressKey, releaseKey} from "../testing/keyPresses";
 import {MemoryPlatform} from "../testing/memoryPlatform";
 import {LocalPosition} from "../translation/localPosition";
-import {ACTION_HELD, ACTION_VALUE_STEPS, ActionInput, actionInputAxis, actionInputHeld, actionInputValue, quantizedActionValue} from "./actionInput";
+import {ACTION_HELD, ACTION_VALUE_STEPS, ActionInput, actionInputAxis, actionInputHeld, actionInputValue, quantizedActionValue, writeActionInputValue} from "./actionInput";
 import {GhostOwner, NO_GHOST_OWNER} from "./ghostOwner";
 import {NETWORK_SYSTEMS} from "./networkSystems";
 
@@ -36,6 +36,10 @@ const FULL_VALUE = 1;
 const BELOW_RANGE = -0.25;
 const ABOVE_RANGE = 2;
 const LAST_STEP = ACTION_VALUE_STEPS;
+const DRIVEN_TICKS = 4;
+const HIGH_ACTION = 3 as InputAction;
+const LOW_ACTION = 1 as InputAction;
+const ACTIONS_UP_TO_HIGH_ACTION = 4;
 
 type Actions = ResolvedInputActions<typeof ACTIONS>;
 
@@ -152,5 +156,27 @@ describe("ActionInput offline", () => {
         expect([actionInputHeld(input, OUT_OF_RANGE_ACTION), actionInputValue(input, OUT_OF_RANGE_ACTION)]).toEqual([false, NO_VALUE]);
         expect([quantizedActionValue(Number.NaN), quantizedActionValue(BELOW_RANGE), quantizedActionValue(PAD_VALUE), quantizedActionValue(ABOVE_RANGE)])
             .toEqual([NO_VALUE, NO_VALUE, QUANTIZED_PAD_STEPS, LAST_STEP]);
+    });
+
+    test("game code drives another owner's ActionInput with writeActionInputValue, the engine leaves it alone and systems reading it act on it", () => {
+        const offline = new OfflineWorld();
+        const {world, actions} = offline, input = offline.inputOf(offline.remote);
+        expect(writeActionInputValue(input, actions.right, FULL_VALUE)).toBe(true);
+        expect(writeActionInputValue(input, actions.right, FULL_VALUE)).toBe(false);
+        for (let tick = 0; tick < DRIVEN_TICKS; tick++) world.step();
+        expect(offline.xOf(offline.remote)).toBe(DRIVEN_TICKS * STEP_UNITS);
+        expect(offline.xOf(offline.local)).toBe(ORIGIN_UNITS);
+        expect([actionInputHeld(input, actions.right), actionInputValue(input, actions.right)]).toEqual([true, FULL_VALUE]);
+        expect(writeActionInputValue(input, actions.right, NO_VALUE)).toBe(true);
+        expect([actionInputHeld(input, actions.right), actionInputValue(input, actions.right)]).toEqual([false, NO_VALUE]);
+    });
+
+    test("writeActionInputValue grows the component to the action, keeps earlier values and holds only a value above 0", () => {
+        const input = new ActionInput();
+        writeActionInputValue(input, LOW_ACTION, PAD_VALUE);
+        writeActionInputValue(input, HIGH_ACTION, BELOW_RANGE);
+        expect(input.held.length).toBe(ACTIONS_UP_TO_HIGH_ACTION);
+        expect([actionInputHeld(input, LOW_ACTION), actionInputValue(input, LOW_ACTION)]).toEqual([true, QUANTIZED_PAD_STEPS / ACTION_VALUE_STEPS]);
+        expect([actionInputHeld(input, HIGH_ACTION), actionInputValue(input, HIGH_ACTION)]).toEqual([false, NO_VALUE]);
     });
 });

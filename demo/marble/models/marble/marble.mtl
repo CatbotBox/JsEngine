@@ -1,0 +1,5 @@
+newmtl Marble
+Kd 1.0 1.0 1.0
+Ks 0.9 0.9 0.9
+Ns 64
+map_Kd marble.png

@@ -1,0 +1,81 @@
+{
+  "format": "jsengine-scene",
+  "version": 3,
+  "entities": [
+    {
+      "id": 1,
+      "name": "crate",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            0,
+            0,
+            0
+          ]
+        },
+        "LocalToWorld": {},
+        "RenderBounds": {},
+        "Sprite": {
+          "image": {
+            "rows": [
+              "hhhm",
+              "hx-m",
+              "h-xm",
+              "mmmm"
+            ],
+            "palette": [
+              {
+                "char": "h",
+                "rgb": "#ececec"
+              },
+              {
+                "char": "m",
+                "rgb": "#9c9c9c"
+              },
+              {
+                "char": "x",
+                "rgb": "#4c4c4c"
+              },
+              {
+                "char": "-",
+                "rgb": "#c4c4c4"
+              }
+            ]
+          },
+          "tint": "#c8863c",
+          "opacity": 1
+        },
+        "AABBCollider": {
+          "halfExtentX": 2,
+          "halfExtentY": 2,
+          "halfExtentZ": 0.5
+        },
+        "PhysicsBody": {
+          "motionType": "Dynamic",
+          "gravityFactor": 0,
+          "linearDampingPerSecond": 4,
+          "angularDampingPerSecond": 0,
+          "mass": 1,
+          "friction": 0,
+          "restitution": 0,
+          "canSleep": true
+        },
+        "Velocity": {
+          "xUnitsPerSecond": 0,
+          "yUnitsPerSecond": 0,
+          "zUnitsPerSecond": 0
+        },
+        "Crate": {
+          "hitPoints": 3
+        },
+        "Ghost": {
+          "mode": "Interpolated",
+          "importance": 1,
+          "alwaysRelevant": true
+        },
+        "CrateLook": {}
+      }
+    }
+  ]
+}

@@ -1,0 +1,22 @@
+{
+  "format": "jsengine-scene",
+  "version": 3,
+  "entities": [
+    {
+      "id": 1,
+      "name": "round",
+      "enabled": true,
+      "components": {
+        "TankRound": {
+          "winnerPlayer": 0,
+          "resetTick": 0
+        },
+        "Ghost": {
+          "mode": "Interpolated",
+          "importance": 1,
+          "alwaysRelevant": true
+        }
+      }
+    }
+  ]
+}

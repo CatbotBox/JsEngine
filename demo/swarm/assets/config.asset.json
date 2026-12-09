@@ -321,6 +321,7 @@
     },
     "LogoLetter": {
       "lines": "textLines",
+      "image": "asset<spriteImage>?",
       "compact": "string"
     },
     "TitleLogo": {
@@ -1690,6 +1691,9 @@
               "        ██",
               "████████  "
             ],
+            "image": {
+              "path": "sprites/logo/s.pattern.json"
+            },
             "compact": "S"
           },
           {
@@ -1700,6 +1704,9 @@
               "████  ████",
               "██      ██"
             ],
+            "image": {
+              "path": "sprites/logo/w.pattern.json"
+            },
             "compact": "W"
           },
           {
@@ -1710,6 +1717,9 @@
               "██      ██",
               "██      ██"
             ],
+            "image": {
+              "path": "sprites/logo/a.pattern.json"
+            },
             "compact": "A"
           },
           {
@@ -1720,6 +1730,9 @@
               "██    ██  ",
               "██      ██"
             ],
+            "image": {
+              "path": "sprites/logo/r.pattern.json"
+            },
             "compact": "R"
           },
           {
@@ -1730,6 +1743,9 @@
               "██      ██",
               "██      ██"
             ],
+            "image": {
+              "path": "sprites/logo/m.pattern.json"
+            },
             "compact": "M"
           }
         ],
