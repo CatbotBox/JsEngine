@@ -94,7 +94,7 @@ export class LookSystem extends System {
 
     private crateTintOf(hitPoints: number): number {
         const tints = this._config.crate.tintsByHitPoints;
-        if (tints.length === NO_TINTS) return this._config.dummyTint;
+        if (tints.length === NO_TINTS) return this._config.botTint;
         return tints[Math.min(tints.length, Math.max(ONE_HIT_POINT, hitPoints)) - ONE_HIT_POINT];
     }
 }

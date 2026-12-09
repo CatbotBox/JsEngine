@@ -1,0 +1,185 @@
+import {BeforeTranslationSystemGroup, NetworkRoles, System, Unchanged} from "@jsengine/engine/core";
+import type {Entity, SystemCtor} from "@jsengine/engine/core";
+import {ActionInput, PredictedSimulationGroup, writeActionInputValue} from "@jsengine/engine/network";
+import {LocalPosition} from "@jsengine/engine/translation";
+import {projectInputActionsOf} from "../../generated/inputActions";
+import type {ProjectInputActions} from "../../generated/inputActions";
+import {TanksConfig} from "../../generated/config";
+import type {BotConfig} from "../../generated/config";
+import {ArenaBlocks, ArenaBlocksSystem} from "../arenaBlocks";
+import {isAlive, NO_PLAYER, Tank} from "../components";
+import {directionIndexOf, headingToward, signedHeadingOffset, wrappedHeading} from "../directions";
+import {tickSecondsOf, ticksOf} from "../session";
+import {botNoiseOf} from "./botNoise";
+import {BotSight, LEFT_SIDE, NOT_ALIGNED, RIGHT_SIDE, TankBot} from "./tankBot";
+
+const RELEASED = 0;
+const PRESSED = 1;
+const HALF = 0.5;
+const COIN_FLIP = 0.5;
+const NO_DISTANCE = Number.POSITIVE_INFINITY;
+const NO_TARGET_INDEX = -1;
+const PLAYER_ROWS = {read: {tank: Tank, position: LocalPosition}};
+const BOT_ROWS = {read: {tank: Tank, position: LocalPosition}, write: {bot: TankBot, input: ActionInput}};
+const WITH_ENTITIES = {includeEntity: true} as const;
+
+interface BotIntent {
+    drive: number;
+    turn: number;
+    fire: number;
+}
+
+export class TankBotSystem extends System {
+    private _bots = this.createEntityQuery([TankBot, Tank, LocalPosition, ActionInput]);
+    private _players = this.createEntityQuery([Tank, LocalPosition]);
+    private readonly _playerXs: number[] = [];
+    private readonly _playerYs: number[] = [];
+    private readonly _intent: BotIntent = {drive: RELEASED, turn: RELEASED, fire: RELEASED};
+    private _actions!: ProjectInputActions;
+    private _blocks!: ArenaBlocks;
+    private _tuning!: BotConfig;
+    private _tick = 0;
+    private _shellRadiusUnits = 0;
+    private _turnDeadZoneDirections = 0;
+    private _reactionTicks = 0;
+    private _aimHoldTicks = 0;
+    private _fireIntervalTicks = 0;
+    private _fireJitterTicks = 0;
+    private _wanderTicks = 0;
+
+    override networkRoles(): NetworkRoles {
+        return NetworkRoles.Server;
+    }
+
+    protected override systemGroup() {
+        return BeforeTranslationSystemGroup;
+    }
+
+    override updateAfter(): readonly SystemCtor<System>[] {
+        return [ArenaBlocksSystem];
+    }
+
+    override updateBefore(): readonly SystemCtor<System>[] {
+        return [PredictedSimulationGroup];
+    }
+
+    protected onCreate(): void {
+        this.requireResourceForUpdate(TanksConfig);
+        this.requireAnyForUpdate(this._bots);
+        this._actions = projectInputActionsOf(this.world);
+        this._blocks = this.world.resources.getOrCreate(ArenaBlocks);
+    }
+
+    onUpdate(): void {
+        const config = this.world.resources.get(TanksConfig), tuning = this._tuning = config.bot;
+        this._tick = this.world.time.tickCount;
+        this._shellRadiusUnits = config.shell.radiusUnits;
+        this._turnDeadZoneDirections = config.tank.turnDirectionsPerSecond * tuning.turnValue * tickSecondsOf(this.world) * HALF;
+        this._reactionTicks = ticksOf(this.world, tuning.reactionMs);
+        this._aimHoldTicks = ticksOf(this.world, tuning.aimHoldMs);
+        this._fireIntervalTicks = ticksOf(this.world, tuning.fireIntervalMs);
+        this._fireJitterTicks = ticksOf(this.world, tuning.fireIntervalJitterMs);
+        this._wanderTicks = ticksOf(this.world, tuning.wanderMs);
+        this.gatherLivePlayers();
+        this._bots.stream(BOT_ROWS, WITH_ENTITIES).consume(({entity, tank, position, bot, input}) => {
+            this.decide(entity, tank, position.x, position.y, bot);
+            return this.press(input) ? undefined : Unchanged;
+        });
+    }
+
+    private gatherLivePlayers(): void {
+        const xs = this._playerXs, ys = this._playerYs;
+        xs.length = ys.length = 0;
+        this._players.stream(PLAYER_ROWS).consume(({tank, position}) => {
+            if (tank.playerNumber === NO_PLAYER || !isAlive(tank)) return;
+            xs.push(position.x);
+            ys.push(position.y);
+        });
+    }
+
+    private decide(entity: Entity, tank: Readonly<Tank>, x: number, y: number, bot: TankBot): void {
+        const intent = this._intent;
+        intent.drive = intent.turn = intent.fire = RELEASED;
+        if (!isAlive(tank)) {
+            bot.sight = BotSight.NoTarget;
+            bot.nextLookTick = this._tick;
+            bot.alignedSinceTick = NOT_ALIGNED;
+            return;
+        }
+        if (this._tick >= bot.nextLookTick) this.look(entity, bot, x, y);
+        if (bot.sight === BotSight.NoTarget) {
+            bot.alignedSinceTick = NOT_ALIGNED;
+            return;
+        }
+        const tuning = this._tuning, dx = bot.aimX - x, dy = bot.aimY - y, bearing = headingToward(dx, dy);
+        const wandering = bot.sight === BotSight.Blocked || this._tick < bot.wanderUntilTick;
+        const wanted = wandering ? wrappedHeading(bearing + bot.wanderSide * tuning.wanderOffsetDirections) : bearing;
+        const offset = signedHeadingOffset(tank.heading, wanted);
+        if (Math.abs(offset) > this._turnDeadZoneDirections) intent.turn = Math.sign(offset) * tuning.turnValue;
+        const closingIn = wandering || Math.hypot(dx, dy) > tuning.engageRangeUnits;
+        if (closingIn && Math.abs(offset) <= tuning.driveFacingDirections) {
+            intent.drive = tuning.driveValue;
+            bot.droveSinceLook = true;
+        }
+        if (wandering) bot.alignedSinceTick = NOT_ALIGNED;
+        else if (this.isReadyToFire(entity, tank, bot, bearing)) intent.fire = PRESSED;
+    }
+
+    private look(entity: Entity, bot: TankBot, x: number, y: number): void {
+        const tuning = this._tuning, tick = this._tick;
+        const stuck = bot.droveSinceLook && Math.hypot(x - bot.lookedFromX, y - bot.lookedFromY) < tuning.stuckDistanceUnits;
+        bot.nextLookTick = tick + this._reactionTicks;
+        bot.droveSinceLook = false;
+        bot.lookedFromX = x;
+        bot.lookedFromY = y;
+        const target = this.nearestPlayerTo(x, y);
+        if (target === NO_TARGET_INDEX) {
+            bot.sight = BotSight.NoTarget;
+            return;
+        }
+        bot.aimX = this._playerXs[target];
+        bot.aimY = this._playerYs[target];
+        const sight = this._blocks.isSegmentClear(x, y, bot.aimX, bot.aimY, this._shellRadiusUnits) ? BotSight.Clear : BotSight.Blocked;
+        if (stuck) {
+            bot.wanderSide = -bot.wanderSide;
+            bot.wanderUntilTick = tick + this._wanderTicks;
+        } else if (sight === BotSight.Blocked && bot.sight !== BotSight.Blocked) {
+            bot.wanderSide = botNoiseOf(tuning.randomSeed, entity, tick) < COIN_FLIP ? LEFT_SIDE : RIGHT_SIDE;
+        }
+        bot.sight = sight;
+    }
+
+    private nearestPlayerTo(x: number, y: number): number {
+        const xs = this._playerXs, ys = this._playerYs;
+        let nearest = NO_TARGET_INDEX, nearestDistance = NO_DISTANCE;
+        for (let i = 0; i < xs.length; i++) {
+            const distance = Math.hypot(xs[i] - x, ys[i] - y);
+            if (distance >= nearestDistance) continue;
+            nearest = i;
+            nearestDistance = distance;
+        }
+        return nearest;
+    }
+
+    private isReadyToFire(entity: Entity, tank: Readonly<Tank>, bot: TankBot, bearing: number): boolean {
+        const tick = this._tick, aimError = Math.abs(signedHeadingOffset(directionIndexOf(tank.heading), bearing));
+        if (aimError > this._tuning.aimToleranceDirections) {
+            bot.alignedSinceTick = NOT_ALIGNED;
+            return false;
+        }
+        if (bot.alignedSinceTick === NOT_ALIGNED) bot.alignedSinceTick = tick;
+        if (tick - bot.alignedSinceTick < this._aimHoldTicks || tick < bot.nextShotTick || tick < tank.nextFireTick) return false;
+        bot.nextShotTick = tick + this._fireIntervalTicks + Math.floor(botNoiseOf(this._tuning.randomSeed, entity, tick) * this._fireJitterTicks);
+        return true;
+    }
+
+    private press(input: ActionInput): boolean {
+        const actions = this._actions, intent = this._intent;
+        let changed = writeActionInputValue(input, actions.forward, intent.drive);
+        changed = writeActionInputValue(input, actions.back, RELEASED) || changed;
+        changed = writeActionInputValue(input, actions.turnRight, Math.max(RELEASED, intent.turn)) || changed;
+        changed = writeActionInputValue(input, actions.turnLeft, Math.max(RELEASED, -intent.turn)) || changed;
+        changed = writeActionInputValue(input, actions.fire, intent.fire) || changed;
+        return changed;
+    }
+}

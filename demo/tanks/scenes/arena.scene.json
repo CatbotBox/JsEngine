@@ -433,6 +433,20 @@
       }
     },
     {
+      "id": 26,
+      "name": "botScore",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 14
+        },
+        "UiText": {
+          "text": "",
+          "alignX": "start"
+        }
+      }
+    },
+    {
       "id": 19,
       "name": "goal",
       "enabled": true,
@@ -578,7 +592,8 @@
           "controls": 21,
           "status": 22,
           "respawn": 23,
-          "banner": 24
+          "banner": 24,
+          "botScore": 26
         }
       }
     }

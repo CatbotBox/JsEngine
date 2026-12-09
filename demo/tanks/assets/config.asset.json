@@ -31,11 +31,29 @@
       "xUnits": "number",
       "yUnits": "number"
     },
+    "BotConfig": {
+      "randomSeed": "integer",
+      "wakeMs": "number",
+      "reactionMs": "number",
+      "aimHoldMs": "number",
+      "fireIntervalMs": "number",
+      "fireIntervalJitterMs": "number",
+      "aimToleranceDirections": "number",
+      "driveFacingDirections": "number",
+      "engageRangeUnits": "number",
+      "wanderOffsetDirections": "number",
+      "wanderMs": "number",
+      "stuckDistanceUnits": "number",
+      "driveValue": "number",
+      "turnValue": "number"
+    },
     "TanksHudConfig": {
       "scoreFormat": "string",
       "localScoreFormat": "string",
+      "botScoreFormat": "string",
       "goalFormat": "string",
       "winFormat": "string",
+      "botsWinText": "string",
       "respawnFormat": "string",
       "controlsFormat": "string",
       "keyLabels": [
@@ -136,7 +154,7 @@
     "spawnPoints": [
       "TankSpawnPoint"
     ],
-    "dummyPoints": [
+    "botPoints": [
       "TankSpawnPoint"
     ],
     "cratePoints": [
@@ -145,7 +163,8 @@
     "playerTints": [
       "rgb"
     ],
-    "dummyTint": "rgb",
+    "botTint": "rgb",
+    "bot": "BotConfig",
     "hud": "TanksHudConfig",
     "look": "LookConfig",
     "feel": "FeelConfig",
@@ -213,7 +232,7 @@
         "heading": 0
       }
     ],
-    "dummyPoints": [
+    "botPoints": [
       {
         "xUnits": -14,
         "yUnits": -14,
@@ -262,12 +281,30 @@
       "#60e060",
       "#ffd040"
     ],
-    "dummyTint": "#a0a0a0",
+    "botTint": "#a0a0a0",
+    "bot": {
+      "randomSeed": 11,
+      "wakeMs": 1500,
+      "reactionMs": 300,
+      "aimHoldMs": 700,
+      "fireIntervalMs": 2400,
+      "fireIntervalJitterMs": 1200,
+      "aimToleranceDirections": 0.5,
+      "driveFacingDirections": 2,
+      "engageRangeUnits": 22,
+      "wanderOffsetDirections": 4,
+      "wanderMs": 1500,
+      "stuckDistanceUnits": 0.5,
+      "driveValue": 0.7,
+      "turnValue": 0.8
+    },
     "hud": {
       "scoreFormat": "P{player} {kills}",
       "localScoreFormat": "[P{player} {kills}]",
+      "botScoreFormat": "BOTS {kills}",
       "goalFormat": "first to {kills}",
       "winFormat": "PLAYER {player} WINS",
+      "botsWinText": "BOTS WIN",
       "respawnFormat": "respawn in {seconds}",
       "controlsFormat": "{move} move   {fire} fire   {quit} quit",
       "keyLabels": [

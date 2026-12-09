@@ -1,7 +1,7 @@
 import {App, createSystems, EntityQuery, NetworkRoles} from "../../../src/engine/core";
-import type {DebugWorld, World} from "../../../src/engine/core";
+import type {DebugWorld, Entity, World} from "../../../src/engine/core";
 import {Input, Key, NO_MODIFIERS} from "../../../src/engine/input";
-import {GhostOwner, InterpolatedGhost, NETWORK_SYSTEMS, NetworkClient, NetworkClientState, networkLinkSettingsOf, NetworkServer, NetworkStats, NO_GHOST_OWNER, PredictedGhost, PredictionTick} from "../../../src/engine/network";
+import {ACTION_NOT_HELD, ActionInput, GhostOwner, InterpolatedGhost, NETWORK_SYSTEMS, NetworkClient, NetworkClientState, networkLinkSettingsOf, NetworkServer, NetworkStats, NO_GHOST_OWNER, PredictedGhost, PredictionTick} from "../../../src/engine/network";
 import type {SchemaEntry} from "../../../src/engine/scene";
 import {LocalPosition} from "../../../src/engine/translation";
 import {consoleOverride} from "../../../src/engine/debugging";
@@ -21,7 +21,8 @@ import {generatedCellsPasses, generatedCellsSystems} from "../../../demo/tanks/g
 import {generatedPixelsPasses, generatedPixelsSystems} from "../../../demo/tanks/generated/systems.pixels";
 import {TanksConfig} from "../../../demo/tanks/generated/config";
 import type {TankSpawnPoint} from "../../../demo/tanks/generated/config";
-import {Crate, DUMMY_OWNER, isAlive, NO_PLAYER, Shell, Tank, TankRound} from "../../../demo/tanks/scripts/components";
+import {BOT_OWNER, BOT_TEAM, Crate, isAlive, NO_PLAYER, Shell, Tank, TankRound} from "../../../demo/tanks/scripts/components";
+import {TankBot} from "../../../demo/tanks/scripts/bots/tankBot";
 import {TanksEffect} from "../../../demo/tanks/scripts/look/lookComponents";
 
 const TANKS_PROJECT: DemoProject = {
@@ -72,6 +73,9 @@ const SNAPSHOT_SECTION_COUNT_BYTES = 5;
 const IDLE_SNAPSHOT_MAX_BYTES = SNAPSHOT_TICK_BYTES + SNAPSHOT_SECTION_COUNT_BYTES;
 const SLIDE_MARGIN_UNITS = 2;
 const EFFECTS_FADE_TICKS = 2 * TICKS_PER_SECOND;
+const BOT_SESSION_TICKS = 20 * TICKS_PER_SECOND;
+const BOT_MIN_MOVE_UNITS = 2;
+const NO_TICK = -1;
 const NETWORK_WARNINGS = ["GhostReceiveSystem", "GhostSendSystem", "NetworkClientSystem", "NetworkClient:"];
 
 function log(message: string): void {
@@ -127,6 +131,39 @@ function tanksIn(world: World): TankView[] {
 
 function playerTanksIn(world: World): TankView[] {
     return tanksIn(world).filter(tank => tank.player !== NO_PLAYER);
+}
+
+function botTanksIn(world: World): TankView[] {
+    return tanksIn(world).filter(tank => tank.owner === BOT_OWNER);
+}
+
+function distanceToNearestPoint(x: number, y: number, points: readonly TankSpawnPoint[]): number {
+    return Math.min(...points.map(point => Math.hypot(x - point.xUnits, y - point.yUnits)));
+}
+
+interface ShellOwnerView {
+    readonly entity: Entity;
+    readonly owner: number;
+}
+
+function shellOwnersIn(world: World): ShellOwnerView[] {
+    const shells: ShellOwnerView[] = [];
+    const query = new EntityQuery(world, [Shell, GhostOwner]);
+    query.stream({read: {owner: GhostOwner}}, {includeEntity: true}).forEach(({entity, owner}) => shells.push({entity, owner: owner.connectionId}));
+    query.dispose();
+    return shells;
+}
+
+function holdBotsStill(world: World): void {
+    const bots: Entity[] = [];
+    const query = new EntityQuery(world, [TankBot, ActionInput]);
+    query.stream({write: {input: ActionInput}}, {includeEntity: true}).forEach(({entity, input}) => {
+        bots.push(entity);
+        input.held.fill(ACTION_NOT_HELD);
+        input.values.fill(ACTION_NOT_HELD);
+    });
+    query.dispose();
+    for (const bot of bots) world.entityManager.removeComponent(bot, TankBot);
 }
 
 function tankOf(world: World, player: number): TankView | undefined {
@@ -296,7 +333,7 @@ async function checkMatch(): Promise<void> {
     expect(playerTanksIn(server.world).length === TWO_TANKS && tankOf(server.world, FIRST_PLAYER)?.owner === first.owner && tankOf(server.world, SECOND_PLAYER)?.owner === second.owner,
         `the server spawned one tank per player (${playerTanksIn(server.world).map(tank => `P${tank.player} owner ${tank.owner}`).join(", ")})`);
     expect([first, second].every(player => tanksIn(player.world).length === TWO_TANKS && countIn(player.world, TankRound) === ONE_ROUND),
-        "the players' offline tanks, dummies and round were removed when they joined");
+        "the players' offline tanks, bots and round were removed when they joined");
     expect(tankOf(first.world, SECOND_PLAYER)?.interpolated === true && tankOf(second.world, FIRST_PLAYER)?.interpolated === true,
         "each player interpolates the other player's tank");
     const serverPredictionTick = server.world.resources.tryGet(PredictionTick)?.tick;
@@ -372,19 +409,20 @@ async function checkOffline(): Promise<void> {
     const session = new Session(undefined, undefined);
     session.players.push(player);
     const config = player.world.resources.get(TanksConfig);
-    const ready = await session.runUntil(() => player.ownTank() !== undefined && tanksIn(player.world).filter(tank => tank.owner === DUMMY_OWNER).length === config.dummyPoints.length);
-    expect(ready, `offline play spawns the player's tank and ${config.dummyPoints.length} dummies`);
+    const ready = await session.runUntil(() => player.ownTank() !== undefined && tanksIn(player.world).filter(tank => tank.owner === BOT_OWNER).length === config.botPoints.length);
+    expect(ready, `offline play spawns the player's tank and ${config.botPoints.length} bots`);
+    holdBotsStill(player.world);
 
     player.hold([Key.Space]);
-    const dummyHit = await session.runUntil(() => player.ownTank()?.kills === ONE_KILL);
+    const botHit = await session.runUntil(() => player.ownTank()?.kills === ONE_KILL);
     player.hold(NO_KEYS);
-    expect(dummyHit && tanksIn(player.world).some(tank => tank.owner === DUMMY_OWNER && !tank.alive), "a shell into the dummy ahead destroys it and counts a kill");
+    expect(botHit && tanksIn(player.world).some(tank => tank.owner === BOT_OWNER && !tank.alive), "a shell into the bot ahead destroys it and counts a kill");
     await session.run(ONE_TICK);
     const effectsAfterKill = countIn(player.world, TanksEffect);
     await session.run(EFFECTS_FADE_TICKS);
     expect(effectsAfterKill > NONE && countIn(player.world, TanksEffect) === NONE, `the kill spawns explosion effects that are gone ${EFFECTS_FADE_TICKS} ticks later (${effectsAfterKill} -> ${countIn(player.world, TanksEffect)})`);
-    const dummyBack = await session.runUntil(() => tanksIn(player.world).every(tank => tank.alive));
-    expect(dummyBack, "the dummy respawns");
+    const botBack = await session.runUntil(() => tanksIn(player.world).every(tank => tank.alive));
+    expect(botBack, "the bot respawns");
 
     placeTank(player.world, FIRST_PLAYER, PUSHER_X, CRATE_ROW_Y, EAST);
     await session.run(ONE_TICK);
@@ -418,9 +456,37 @@ async function checkOffline(): Promise<void> {
     expect(resetRespawned, "the round reset respawns the player's tank at its spawn point");
 }
 
+async function checkOfflineBots(): Promise<void> {
+    const player = await startPlayer("player against bots", undefined);
+    const session = new Session(undefined, undefined);
+    session.players.push(player);
+    const config = player.world.resources.get(TanksConfig);
+    await session.runUntil(() => player.ownTank() !== undefined && botTanksIn(player.world).length === config.botPoints.length);
+    const botShells = new Set<Entity>();
+    let farthestBotMove = NONE, playerDeaths = NONE, firstDeathTick = NO_TICK, playerWasAlive = true, botsWon = false;
+    for (let tick = 0; tick < BOT_SESSION_TICKS; tick++) {
+        await session.run(ONE_TICK);
+        for (const shell of shellOwnersIn(player.world)) if (shell.owner === BOT_OWNER) botShells.add(shell.entity);
+        for (const bot of botTanksIn(player.world)) farthestBotMove = Math.max(farthestBotMove, distanceToNearestPoint(bot.x, bot.y, config.botPoints));
+        const alive = player.ownTank()?.alive === true;
+        if (playerWasAlive && !alive) {
+            playerDeaths++;
+            if (firstDeathTick === NO_TICK) firstDeathTick = tick;
+        }
+        playerWasAlive = alive;
+        botsWon ||= winnerIn(player.world) === BOT_TEAM;
+    }
+    log(`bots over ${BOT_SESSION_TICKS / TICKS_PER_SECOND} s against an idle player: farthest move ${farthestBotMove.toFixed(1)} units, ${botShells.size} shells, `
+        + `${playerDeaths} player deaths (first after ${(firstDeathTick / TICKS_PER_SECOND).toFixed(2)} s), bots won a round: ${botsWon}`);
+    expect(farthestBotMove > BOT_MIN_MOVE_UNITS, `the bots drive (farthest ${farthestBotMove.toFixed(1)} units from a spawn point)`);
+    expect(botShells.size > NONE, `the bots fire (${botShells.size} shells)`);
+    expect(playerDeaths > NONE, `the bots destroy the idle player (${playerDeaths} times)`);
+}
+
 async function main(): Promise<void> {
     await checkMatch();
     await checkOffline();
+    await checkOfflineBots();
     expect(errors.length === 0, `no errors logged${errors.length > 0 ? ": " + errors.join(" | ") : ""}`);
     expect(warnings.length === 0, `no network warnings logged${warnings.length > 0 ? ": " + warnings.join(" | ") : ""}`);
     consoleOverride.removeConsoleEventListener(recorder);

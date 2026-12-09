@@ -2,7 +2,7 @@ import {commandBufferOf, NetworkRoles, System, Unchanged} from "@jsengine/engine
 import type {EntityCommandBuffer, SystemCtor} from "@jsengine/engine/core";
 import {AfterPhysicsSystemGroup} from "@jsengine/engine/physics";
 import {TanksConfig} from "../generated/config";
-import {Crate, NO_PLAYER, NO_RESET, Shell, Tank, TankRound} from "./components";
+import {BOT_TEAM, Crate, NO_PLAYER, NO_RESET, Shell, Tank, TankRound} from "./components";
 import {runsArena, ticksOf} from "./session";
 import {spawnCrates, spawnRound} from "./arenaSpawns";
 import {ShellHitSystem} from "./shellHitSystem";
@@ -58,7 +58,7 @@ export class RoundSystem extends System {
         if (round.winnerPlayer === NO_PLAYER) {
             this._winner = NO_PLAYER;
             this._tanks.stream(SCORE_ROWS).consume(({tank}) => {
-                if (this._winner === NO_PLAYER && tank.playerNumber !== NO_PLAYER && tank.kills >= this._config.killsToWin) this._winner = tank.playerNumber;
+                if (this._winner === NO_PLAYER && tank.kills >= this._config.killsToWin) this._winner = tank.playerNumber === NO_PLAYER ? BOT_TEAM : tank.playerNumber;
             });
             if (this._winner === NO_PLAYER) return Unchanged;
             round.winnerPlayer = this._winner;

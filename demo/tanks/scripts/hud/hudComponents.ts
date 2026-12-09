@@ -14,6 +14,7 @@ export class TanksHud extends Component {
     public status: Entity = NULL_ENTITY;
     public respawn: Entity = NULL_ENTITY;
     public banner: Entity = NULL_ENTITY;
+    public botScore: Entity = NULL_ENTITY;
 }
 
 export class ScoreSlot extends Component {

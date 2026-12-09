@@ -3,9 +3,10 @@ import type {EntityCommandBuffer, SystemCtor} from "@jsengine/engine/core";
 import {GhostOwner, NetworkServer, NO_GHOST_OWNER, PredictedSimulationGroup} from "@jsengine/engine/network";
 import type {NetworkServerConnection} from "@jsengine/engine/network";
 import {TanksConfig} from "../generated/config";
-import {DUMMY_OWNER, NO_PLAYER, Tank} from "./components";
-import {isServerHost, runsArena} from "./session";
+import {BOT_OWNER, NO_PLAYER, Tank} from "./components";
+import {isServerHost, runsArena, ticksOf} from "./session";
 import {spawnTank} from "./arenaSpawns";
+import {TankBot} from "./bots/tankBot";
 
 const NO_SPAWN_POINTS_REASON = "TanksConfig.spawnPoints is empty: list one spawn point per player";
 const FIRST_PLAYER = 1;
@@ -66,7 +67,14 @@ export class PlayerTankSystem extends System {
 
     private spawnOfflinePlayer(): void {
         this.spawnPlayer(NO_GHOST_OWNER, FIRST_PLAYER);
-        for (const point of this._config.dummyPoints) spawnTank(this.world, this._buffer, DUMMY_OWNER, NO_PLAYER, point);
+        const wakeTick = this.world.time.tickCount + ticksOf(this.world, this._config.bot.wakeMs);
+        for (const point of this._config.botPoints) this._buffer.addComponent(spawnTank(this.world, this._buffer, BOT_OWNER, NO_PLAYER, point).root, this.sleepingBot(wakeTick));
+    }
+
+    private sleepingBot(wakeTick: number): TankBot {
+        const bot = new TankBot();
+        bot.nextLookTick = wakeTick;
+        return bot;
     }
 
     private freePlayerNumber(): number {

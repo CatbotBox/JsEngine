@@ -25,7 +25,7 @@ function placed(spawned: SpawnedPrefab, x: number, y: number): SpawnedPrefab {
     return spawned;
 }
 
-export function spawnTank(world: World, buffer: EntityCommandBuffer, ownerId: number, playerNumber: number, point: TankSpawnPoint): void {
+export function spawnTank(world: World, buffer: EntityCommandBuffer, ownerId: number, playerNumber: number, point: TankSpawnPoint): SpawnedPrefab {
     const prefab = requirePrefab(world.resources.get(TanksConfig).tankPrefab, TANK_PREFAB_FIELD, TANKS_CONFIG_FILE);
     const spawned = placed(spawnTagged(world, buffer, prefab), point.xUnits, point.yUnits);
     const tank = spawned.rootComponent(Tank);
@@ -34,6 +34,7 @@ export function spawnTank(world: World, buffer: EntityCommandBuffer, ownerId: nu
     tank.heading = tank.spawnHeading = point.heading;
     tank.playerNumber = playerNumber;
     spawned.rootComponent(GhostOwner).connectionId = ownerId;
+    return spawned;
 }
 
 export function spawnCrates(world: World, buffer: EntityCommandBuffer): void {
