@@ -9,7 +9,8 @@
     "falls": "integer",
     "won": "boolean",
     "elapsedMs": "number",
-    "bannerRemainingMs": "number"
+    "bannerRemainingMs": "number",
+    "bannerText": "string"
   },
   "fields": {
     "checkpointUnits": [
@@ -22,6 +23,7 @@
     "falls": 0,
     "won": false,
     "elapsedMs": 0,
-    "bannerRemainingMs": 0
+    "bannerRemainingMs": 0,
+    "bannerText": ""
   }
 }

@@ -22,6 +22,11 @@ function playSound(world: World, clip: AudioClip | undefined): void {
     if (clip !== undefined) AudioOneShot.play(world, clip);
 }
 
+function showBanner(state: MarbleState, text: string, config: MarbleConfig): void {
+    state.bannerText = text;
+    state.bannerRemainingMs = config.bannerMs;
+}
+
 export class MarbleFlowSystem extends System {
     private readonly marbles = this.createEntityQuery([Marble, LocalPosition, Velocity, AngularVelocity]);
     private readonly zones = new ContactEvents(this, [Marble]);
@@ -73,7 +78,7 @@ export class MarbleFlowSystem extends System {
             const position = entities.getComponent<LocalPosition>(zone, LocalPosition)!.xyz;
             if (Vec.equals(state.checkpointUnits, position)) continue;
             Vec.copy(state.checkpointUnits, position);
-            state.bannerRemainingMs = config.bannerMs;
+            showBanner(state, config.checkpointText, config);
             playSound(this.world, config.sounds.checkpoint);
         }
     }
@@ -85,6 +90,7 @@ export class MarbleFlowSystem extends System {
         });
         if (!fell) return;
         state.falls++;
+        showBanner(state, config.fallText, config);
         playSound(this.world, config.sounds.fall);
         this.placeMarbles(state.checkpointUnits);
     }
