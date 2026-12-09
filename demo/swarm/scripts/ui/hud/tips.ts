@@ -1,5 +1,7 @@
 import {commandBufferOf, NetworkRoles, NULL_ENTITY, System} from "@jsengine/engine/core";
 import type {Entity, SystemCtor} from "@jsengine/engine/core";
+import {lastInputDeviceOf} from "@jsengine/engine/input";
+import type {InputDevice} from "@jsengine/engine/input";
 import {AfterPhysicsSystemGroup} from "@jsengine/engine/physics";
 import {GhostOwner, localGhostOwnerOf, NO_GHOST_OWNER} from "@jsengine/engine/network";
 import {LocalPosition} from "@jsengine/engine/translation";
@@ -14,8 +16,6 @@ import {markTipsSeen, swarmProgressOf} from "../../progress/progress";
 import {SwarmProgressSystem} from "../../progress/progressSystem";
 import {shipLoadoutOf} from "../../augments/shipLoadouts";
 import {hintValuesFor} from "../../input/controlHints";
-import {lastInputDeviceOf} from "../../input/inputDevice";
-import type {SwarmInputDevice} from "../../input/inputDevice";
 
 const SwarmTip = {
     Move: "move",
@@ -56,7 +56,7 @@ export class SwarmTipsSystem extends System {
     private _tip: Entity = NULL_ENTITY;
     private _current: SwarmTip | undefined;
     private _remainingMs = NO_TIME_LEFT_MS;
-    private _shownDevice: SwarmInputDevice | undefined;
+    private _shownDevice: InputDevice | undefined;
     private _sawPlay = false;
     private _localOwner = NO_GHOST_OWNER;
     private _shipX = 0;

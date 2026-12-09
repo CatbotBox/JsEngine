@@ -1,13 +1,13 @@
 import {commandBufferOf, NULL_ENTITY} from "@jsengine/engine/core";
 import type {Entity, World} from "@jsengine/engine/core";
+import {lastInputDeviceOf} from "@jsengine/engine/input";
+import type {InputDevice} from "@jsengine/engine/input";
 import type {TextColor} from "@jsengine/engine/rendering";
 import {SwarmPhase} from "../../../generated/config";
 import type {SwarmState} from "../../../generated/config";
 import {augmentsOwned} from "../../augments/augmentPicks";
 import {swarmProgressOf} from "../../progress/progress";
 import {titleMenuOf} from "../title/titleMenu";
-import {lastInputDeviceOf} from "../../input/inputDevice";
-import type {SwarmInputDevice} from "../../input/inputDevice";
 import {hintValuesFor} from "../../input/controlHints";
 import {withCoopPrompt} from "../coop/coopTitlePrompt";
 import {quitConfirmArmed} from "../../flow/quitConfirm";
@@ -46,7 +46,7 @@ export class HudBanner {
     private _shownBannerShip: string | undefined;
     private _shownBannerDifficulty: string | undefined;
     private _shownChoices = NO_TEXT;
-    private _shownBannerDevice: SwarmInputDevice | undefined;
+    private _shownBannerDevice: InputDevice | undefined;
 
     public bindTo(hud: SwarmHud | undefined): void {
         const banner = hud?.banner ?? NULL_ENTITY, selection = hud?.selection ?? NULL_ENTITY;

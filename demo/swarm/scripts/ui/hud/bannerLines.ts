@@ -1,3 +1,4 @@
+import type {InputDevice} from "@jsengine/engine/input";
 import {formatHudLines, formatHudText} from "@jsengine/engine/ui";
 import type {HudValues} from "@jsengine/engine/ui";
 import type {Int} from "@jsengine/engine/scene";
@@ -5,7 +6,6 @@ import {SwarmConfig, SwarmState} from "../../../generated/config";
 import type {AugmentConfig, BossesConfig, ControlHint, EnemySpawn, GameOverBanner, TitleBanner, WaveBanner} from "../../../generated/config";
 import {picksOf} from "../../augments/augmentPicks";
 import {bossKindAt, bossStatsOf, isBossWave} from "../../bosses/bossWaves";
-import type {SwarmInputDevice} from "../../input/inputDevice";
 import {augmentChoiceKeyFor} from "../../input/controlHints";
 
 const NO_TEXT = "";
@@ -86,7 +86,7 @@ export function gameOverLines(banner: GameOverBanner, augments: readonly Augment
     return lines;
 }
 
-export function augmentChoiceLines(swarmConfig: SwarmConfig, state: SwarmState, ownedPicks: readonly Int[], values: HudValues, device: SwarmInputDevice): string[] {
+export function augmentChoiceLines(swarmConfig: SwarmConfig, state: SwarmState, ownedPicks: readonly Int[], values: HudValues, device: InputDevice): string[] {
     const config = swarmConfig.hud, banner = config.augmentChoice, augments = swarmConfig.augments.list;
     const lines = [...formatHudLines(banner.lines, values), ...bombEarnedLines(config.wave, state, values)];
     state.augmentChoices.forEach((index, choice) => {
