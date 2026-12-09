@@ -1,6 +1,6 @@
 import {AUDIO_SYSTEMS} from "../../engine/audio";
 import {HOST_WINDOW_SYSTEMS} from "../../engine/hostWindow";
-import {GAMEPAD_SYSTEMS} from "../../engine/input";
+import {GAMEPAD_SYSTEMS, TOUCH_CONTROL_SYSTEMS} from "../../engine/input";
 import {LocalGameServer, NETWORK_SYSTEMS} from "../../engine/network";
 import {LaunchParameters} from "../../engine/project";
 import {PROJECT_UI_FONTS} from "../../engine/project/projectUiFont";
@@ -58,6 +58,12 @@ export const HOST_FEATURE_MAINS: readonly HostFeatureMain[] = [
         name: "gamepad",
         systemList: GAMEPAD_SYSTEMS,
         page: {entryPoint: "hosts/web/gamepad", name: "GAMEPAD_PAGE_FEATURE"},
+        worker: {entryPoint: "hosts/web/worker/hostCommands", name: "installPageHostCommands"},
+    },
+    {
+        name: "touchControls",
+        systemList: TOUCH_CONTROL_SYSTEMS,
+        page: {entryPoint: "hosts/web/touchControls", name: "TOUCH_CONTROLS_PAGE_FEATURE"},
         worker: {entryPoint: "hosts/web/worker/hostCommands", name: "installPageHostCommands"},
     },
     {
