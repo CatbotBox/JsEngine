@@ -1,0 +1,486 @@
+{
+  "format": "jsengine-scene",
+  "version": 3,
+  "entities": [
+    {
+      "id": 1,
+      "name": "coopMenu",
+      "enabled": true,
+      "components": {
+        "UiSortOrder": {
+          "order": 10
+        },
+        "UiBlocksGameInput": {},
+        "UiLayout": {
+          "direction": "column",
+          "justify": "center",
+          "align": "center"
+        },
+        "TanksCoopMenu": {}
+      }
+    },
+    {
+      "id": 2,
+      "name": "coopPanel",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 1
+        },
+        "UiLayout": {
+          "direction": "column",
+          "paddingLeft": 2,
+          "paddingTop": 1,
+          "paddingRight": 2,
+          "paddingBottom": 1,
+          "gap": 1,
+          "align": "stretch"
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 56
+        },
+        "UiBox": {
+          "background": "#10141a",
+          "border": "double",
+          "borderColor": "#40c0ff"
+        },
+        "UiFocusScope": {}
+      }
+    },
+    {
+      "id": 3,
+      "name": "coopTitle",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 2
+        },
+        "UiText": {
+          "text": "C O - O P",
+          "foreground": "#40c0ff",
+          "alignX": "center"
+        }
+      }
+    },
+    {
+      "id": 4,
+      "name": "coopJoin",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 2
+        },
+        "UiLayout": {
+          "direction": "column",
+          "gap": 1,
+          "align": "stretch"
+        },
+        "TanksCoopPanel": {
+          "view": "Join"
+        }
+      }
+    },
+    {
+      "id": 5,
+      "name": "coopAddressRow",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 4
+        },
+        "UiLayout": {
+          "direction": "row",
+          "gap": 2,
+          "align": "start"
+        }
+      }
+    },
+    {
+      "id": 6,
+      "name": "coopAddressLabel",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 5
+        },
+        "UiText": {
+          "text": "host address",
+          "foreground": "#d8dee6"
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 12
+        }
+      }
+    },
+    {
+      "id": 7,
+      "name": "coopAddress",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 5
+        },
+        "UiTextField": {
+          "text": "",
+          "placeholder": "192.168.1.20:7790",
+          "maxLength": 64,
+          "selectOnFocus": true,
+          "foreground": "#ffd040",
+          "placeholderColor": "#7d8794",
+          "selectionBackground": "#2f5f86",
+          "caretColor": "#d8dee6"
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 36
+        },
+        "UiBox": {
+          "background": "#1c2430",
+          "focusedBackground": "#2f5f86"
+        },
+        "TanksCoopAddress": {}
+      }
+    },
+    {
+      "id": 8,
+      "name": "coopRecent",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 4
+        },
+        "UiText": {
+          "text": "",
+          "foreground": "#7d8794"
+        },
+        "TanksCoopText": {
+          "role": "Recent"
+        }
+      }
+    },
+    {
+      "id": 9,
+      "name": "coopProblem",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 4
+        },
+        "UiText": {
+          "text": "",
+          "foreground": "#ff6040"
+        },
+        "TanksCoopText": {
+          "role": "Problem"
+        }
+      }
+    },
+    {
+      "id": 10,
+      "name": "coopJoinButtons",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 4
+        },
+        "UiLayout": {
+          "direction": "row",
+          "justify": "center",
+          "gap": 2
+        }
+      }
+    },
+    {
+      "id": 11,
+      "name": "coopJoinButton",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 10
+        },
+        "UiText": {
+          "text": " JOIN "
+        },
+        "UiButton": {},
+        "TanksCoopButton": {
+          "action": "Join"
+        }
+      }
+    },
+    {
+      "id": 12,
+      "name": "coopHostCoopButton",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 10
+        },
+        "UiText": {
+          "text": " HOST CO-OP "
+        },
+        "UiButton": {},
+        "TanksCoopButton": {
+          "action": "HostCoop"
+        }
+      }
+    },
+    {
+      "id": 13,
+      "name": "coopHostVersusButton",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 10
+        },
+        "UiText": {
+          "text": " HOST VERSUS "
+        },
+        "UiButton": {},
+        "TanksCoopButton": {
+          "action": "HostVersus"
+        }
+      }
+    },
+    {
+      "id": 14,
+      "name": "coopBackButton",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 10
+        },
+        "UiText": {
+          "text": " BACK "
+        },
+        "UiButton": {},
+        "TanksCoopButton": {
+          "action": "Back"
+        }
+      }
+    },
+    {
+      "id": 15,
+      "name": "coopHostNote",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 4
+        },
+        "UiText": {
+          "text": "",
+          "foreground": "#7d8794"
+        },
+        "TanksCoopText": {
+          "role": "HostNote"
+        }
+      }
+    },
+    {
+      "id": 16,
+      "name": "coopJoinHint",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 4
+        },
+        "UiText": {
+          "text": "",
+          "foreground": "#40c0ff"
+        },
+        "TanksCoopText": {
+          "role": "JoinHint"
+        }
+      }
+    },
+    {
+      "id": 17,
+      "name": "coopBusy",
+      "enabled": false,
+      "components": {
+        "Parent": {
+          "entity": 2
+        },
+        "UiLayout": {
+          "direction": "column",
+          "gap": 1,
+          "align": "stretch"
+        },
+        "TanksCoopPanel": {
+          "view": "Busy"
+        }
+      }
+    },
+    {
+      "id": 18,
+      "name": "coopBusyText",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 17
+        },
+        "UiText": {
+          "text": "",
+          "foreground": "#d8dee6",
+          "alignX": "center"
+        },
+        "TanksCoopText": {
+          "role": "Busy"
+        }
+      }
+    },
+    {
+      "id": 19,
+      "name": "coopCancelRow",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 17
+        },
+        "UiLayout": {
+          "direction": "row",
+          "justify": "center"
+        }
+      }
+    },
+    {
+      "id": 20,
+      "name": "coopCancelButton",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 19
+        },
+        "UiText": {
+          "text": " CANCEL "
+        },
+        "UiButton": {},
+        "TanksCoopButton": {
+          "action": "Cancel"
+        }
+      }
+    },
+    {
+      "id": 21,
+      "name": "coopBusyHint",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 17
+        },
+        "UiText": {
+          "text": "",
+          "foreground": "#40c0ff",
+          "alignX": "center"
+        },
+        "TanksCoopText": {
+          "role": "BusyHint"
+        }
+      }
+    },
+    {
+      "id": 22,
+      "name": "coopNotice",
+      "enabled": false,
+      "components": {
+        "Parent": {
+          "entity": 2
+        },
+        "UiLayout": {
+          "direction": "column",
+          "gap": 1,
+          "align": "stretch"
+        },
+        "TanksCoopPanel": {
+          "view": "Notice"
+        }
+      }
+    },
+    {
+      "id": 23,
+      "name": "coopNoticeHeading",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 22
+        },
+        "UiText": {
+          "text": "",
+          "foreground": "#ff6040",
+          "alignX": "center"
+        },
+        "TanksCoopText": {
+          "role": "NoticeHeading"
+        }
+      }
+    },
+    {
+      "id": 24,
+      "name": "coopNoticeMessage",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 22
+        },
+        "UiText": {
+          "text": "",
+          "foreground": "#d8dee6",
+          "alignX": "center"
+        },
+        "TanksCoopText": {
+          "role": "NoticeMessage"
+        }
+      }
+    },
+    {
+      "id": 25,
+      "name": "coopOkRow",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 22
+        },
+        "UiLayout": {
+          "direction": "row",
+          "justify": "center"
+        }
+      }
+    },
+    {
+      "id": 26,
+      "name": "coopOkButton",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 25
+        },
+        "UiText": {
+          "text": " OK "
+        },
+        "UiButton": {},
+        "TanksCoopButton": {
+          "action": "Ok"
+        }
+      }
+    },
+    {
+      "id": 27,
+      "name": "coopNoticeHint",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 22
+        },
+        "UiText": {
+          "text": "",
+          "foreground": "#40c0ff",
+          "alignX": "center"
+        },
+        "TanksCoopText": {
+          "role": "NoticeHint"
+        }
+      }
+    }
+  ]
+}

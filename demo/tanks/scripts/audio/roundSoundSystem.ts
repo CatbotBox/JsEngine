@@ -2,7 +2,8 @@ import {BeforeTranslationSystemGroup, NetworkRoles, System} from "@jsengine/engi
 import type {SystemCtor} from "@jsengine/engine/core";
 import {GhostOwner, localGhostOwnerOf, PredictedSimulationGroup} from "@jsengine/engine/network";
 import {TanksConfig} from "../../generated/config";
-import {NO_PLAYER, Tank, TankRound} from "../components";
+import {BOT_TEAM, NO_PLAYER, Tank, TankRound} from "../components";
+import {isVersus} from "../session";
 import {TankSoundPlayer} from "./tankSoundPlayer";
 
 const NOT_OBSERVED = Number.NaN;
@@ -43,8 +44,14 @@ export class RoundSoundSystem extends System {
         const winner = this._winner, firstSighting = Number.isNaN(this._shownWinner), changed = winner !== this._shownWinner;
         this._shownWinner = winner;
         if (firstSighting || !changed || winner === NO_PLAYER) return;
-        const sounds = this.world.resources.get(TanksConfig).sounds, ownPlayer = this.ownPlayer();
-        this._sounds.playEverywhere(this.world, ownPlayer === NO_PLAYER || ownPlayer === winner ? sounds.roundWon : sounds.roundLost);
+        const sounds = this.world.resources.get(TanksConfig).sounds;
+        this._sounds.playEverywhere(this.world, this.wonBySide(winner) ? sounds.roundWon : sounds.roundLost);
+    }
+
+    private wonBySide(winner: number): boolean {
+        if (!isVersus(this.world)) return winner !== BOT_TEAM;
+        const ownPlayer = this.ownPlayer();
+        return ownPlayer === NO_PLAYER || ownPlayer === winner;
     }
 
     private ownPlayer(): number {

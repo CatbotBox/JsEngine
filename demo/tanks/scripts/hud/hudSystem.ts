@@ -9,18 +9,28 @@ import {NO_PLAYER, Tank} from "../components";
 import {LookSystem} from "../look/lookSystem";
 import {playerTintOf} from "../look/playerTints";
 import {botTeamKillsToWinOf, playerKillsToWinOf} from "../campaign";
-import {isSolo} from "../session";
+import {isCoop, isSolo, isVersus} from "../session";
 import {ScoreSlot, TanksHud} from "./hudComponents";
 import {showUiText, styleUiBox, TextMemo} from "./uiTexts";
 
 const NO_TEXT = "";
 const NO_SCORE = -1;
+const NO_TARGET = -1;
 const FIRST_PLAYER = 1;
 const NO_BORDER = "none";
-const FREE_FOR_ALL_KEY = -1;
 const SCORE_ROWS = {read: {tank: Tank, owner: GhostOwner}};
 const SLOT_ROWS = {read: {slot: ScoreSlot}, write: {label: UiText}};
 const LOCAL_SCORE_KEY_OFFSET = 0.5;
+const MODE_KEY_STRIDE = 1000;
+
+const HudMode = {
+    Waiting: 0,
+    Solo: 1,
+    Coop: 2,
+    Versus: 3,
+} as const;
+
+type HudMode = typeof HudMode[keyof typeof HudMode];
 
 export class HudSystem extends System {
     private _huds = this.createEntityQuery([TanksHud]);
@@ -34,7 +44,8 @@ export class HudSystem extends System {
     private _config!: TanksConfig;
     private _localOwner = NO_GHOST_OWNER;
     private _localPlayer = NO_PLAYER;
-    private _soloTarget = FREE_FOR_ALL_KEY;
+    private _mode: HudMode = HudMode.Waiting;
+    private _playerTarget = NO_TARGET;
 
     override networkRoles(): NetworkRoles {
         return NetworkRoles.Client;
@@ -56,30 +67,52 @@ export class HudSystem extends System {
     onUpdate(): void {
         const hud = this._huds.tryGetSingleton({hud: TanksHud}, INCLUDING_DISABLED)?.hud;
         if (hud === undefined) return;
-        const config = this._config = this.world.resources.get(TanksConfig), look = config.hud, panel = TextColor.packedRgb(look.panelRgb), solo = isSolo(this.world);
+        const config = this._config = this.world.resources.get(TanksConfig), look = config.hud, panel = TextColor.packedRgb(look.panelRgb);
+        const mode = this._mode = this.hudModeNow();
         this.gatherScores(config.maxPlayers);
-        this._soloTarget = solo ? playerKillsToWinOf(this.world) : FREE_FOR_ALL_KEY;
+        this._playerTarget = mode === HudMode.Solo || mode === HudMode.Coop ? playerKillsToWinOf(this.world) : NO_TARGET;
         this._slots.stream(SLOT_ROWS).consume(({slot, label}) => this.showScore(slot.player, label));
-        const botTarget = solo ? botTeamKillsToWinOf(this.world) : FREE_FOR_ALL_KEY;
+        const botTarget = mode === HudMode.Solo || mode === HudMode.Coop ? botTeamKillsToWinOf(this.world) : NO_TARGET;
         if (this._botScoreText.isStale(this._botKills, botTarget)) this._botScoreText.remember(this._botKills, this.botScoreText(look, botTarget), botTarget);
         showUiText(this.world, hud.botScore, this._botScoreText.text, config.botTint);
         styleUiBox(this.world, hud.topBar, panel, NO_BORDER, TextColor.DEFAULT);
         styleUiBox(this.world, hud.bottomBar, panel, NO_BORDER, TextColor.DEFAULT);
-        this.showGoal(hud, look, solo);
+        this.showGoal(hud, look);
+    }
+
+    private hudModeNow(): HudMode {
+        if (isSolo(this.world)) return HudMode.Solo;
+        if (isCoop(this.world)) return HudMode.Coop;
+        return isVersus(this.world) ? HudMode.Versus : HudMode.Waiting;
     }
 
     private botScoreText(look: TanksHudConfig, botTarget: number): string {
         if (this._botKills === NO_SCORE) return NO_TEXT;
-        if (botTarget === FREE_FOR_ALL_KEY) return formatHudText(look.botScoreFormat, {kills: this._botKills});
+        if (botTarget === NO_TARGET) return formatHudText(look.botScoreFormat, {kills: this._botKills});
         return formatHudText(look.soloBotScoreFormat, {kills: this._botKills, target: botTarget});
     }
 
-    private showGoal(hud: Readonly<TanksHud>, look: TanksHudConfig, solo: boolean): void {
-        const score = solo ? this.world.resources.get(TanksState).score : NO_SCORE, killsToWin = solo ? FREE_FOR_ALL_KEY : playerKillsToWinOf(this.world);
-        if (this._goalText.isStale(score, killsToWin)) {
-            this._goalText.remember(score, solo ? formatHudText(look.runScoreFormat, {score}) : formatHudText(look.goalFormat, {kills: killsToWin}), killsToWin);
+    private showGoal(hud: Readonly<TanksHud>, look: TanksHudConfig): void {
+        const mode = this._mode, state = this.world.resources.get(TanksState);
+        const score = mode === HudMode.Solo || mode === HudMode.Coop ? state.score : NO_SCORE;
+        const teamKills = mode === HudMode.Coop ? state.stageKills : NO_SCORE;
+        const versusTarget = mode === HudMode.Versus ? playerKillsToWinOf(this.world) : NO_TARGET;
+        const key = score * MODE_KEY_STRIDE + mode, secondKey = (teamKills * MODE_KEY_STRIDE + this._playerTarget) * MODE_KEY_STRIDE + versusTarget;
+        if (this._goalText.isStale(key, secondKey)) this._goalText.remember(key, this.goalText(look, score, teamKills, versusTarget), secondKey);
+        showUiText(this.world, hud.goal, this._goalText.text, mode === HudMode.Versus ? look.dimTextRgb : look.textRgb);
+    }
+
+    private goalText(look: TanksHudConfig, score: number, teamKills: number, versusTarget: number): string {
+        switch (this._mode) {
+            case HudMode.Solo:
+                return formatHudText(look.runScoreFormat, {score});
+            case HudMode.Coop:
+                return formatHudText(this._config.coop.hud.goalFormat, {kills: teamKills, target: this._playerTarget, score});
+            case HudMode.Versus:
+                return formatHudText(look.goalFormat, {kills: versusTarget});
+            case HudMode.Waiting:
+                return NO_TEXT;
         }
-        showUiText(this.world, hud.goal, this._goalText.text, solo ? look.textRgb : look.dimTextRgb);
     }
 
     private gatherScores(maxPlayers: number): void {
@@ -98,7 +131,7 @@ export class HudSystem extends System {
 
     private showScore(player: number, label: UiText): typeof Unchanged | undefined {
         const kills = player >= FIRST_PLAYER && player <= this._kills.length ? this._kills[player - FIRST_PLAYER] : NO_SCORE;
-        const local = player === this._localPlayer, memo = this.scoreMemoOf(player), target = this._soloTarget;
+        const local = player === this._localPlayer, memo = this.scoreMemoOf(player), target = this._playerTarget * MODE_KEY_STRIDE + this._mode;
         const key = local ? kills + LOCAL_SCORE_KEY_OFFSET : kills;
         if (memo.isStale(key, target)) memo.remember(key, this.scoreText(player, kills, local), target);
         const text = memo.text;
@@ -112,8 +145,14 @@ export class HudSystem extends System {
     private scoreText(player: number, kills: number, local: boolean): string {
         const look = this._config.hud;
         if (kills === NO_SCORE) return NO_TEXT;
-        if (this._soloTarget !== FREE_FOR_ALL_KEY) return formatHudText(look.soloScoreFormat, {player, kills, target: this._soloTarget});
-        return formatHudText(local ? look.localScoreFormat : look.scoreFormat, {player, kills});
+        switch (this._mode) {
+            case HudMode.Solo:
+                return formatHudText(look.soloScoreFormat, {player, kills, target: this._playerTarget});
+            case HudMode.Coop:
+                return formatHudText(local ? this._config.coop.hud.localPlayerFormat : this._config.coop.hud.playerFormat, {player, kills});
+            default:
+                return formatHudText(local ? look.localScoreFormat : look.scoreFormat, {player, kills});
+        }
     }
 
     private scoreMemoOf(player: number): TextMemo {

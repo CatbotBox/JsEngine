@@ -6,7 +6,7 @@ import {TanksConfig, TanksPhase, TanksState} from "../../generated/config";
 import {BOT_TEAM, NO_PLAYER, TankRound} from "../components";
 import {playerTintOf} from "../look/playerTints";
 import {currentArenaOf} from "../campaign";
-import {soloPhaseOf} from "../flow/runPhases";
+import {campaignPhaseOf} from "../flow/runPhases";
 import {TanksHud} from "./hudComponents";
 import {HudSystem} from "./hudSystem";
 import {showUiText, styleUiBox} from "./uiTexts";
@@ -75,7 +75,7 @@ export class BannerSystem extends System {
     }
 
     private kindOf(config: TanksConfig): BannerKind {
-        const phase = soloPhaseOf(this.world);
+        const phase = campaignPhaseOf(this.world);
         if (phase === undefined) return this._winner === NO_PLAYER ? BannerKind.None : BannerKind.Winner;
         if (phase === TanksPhase.StageClear) return BannerKind.StageClear;
         const state = this.world.resources.get(TanksState);

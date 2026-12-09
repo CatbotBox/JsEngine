@@ -435,6 +435,24 @@
       }
     },
     {
+      "id": 53,
+      "name": "titleCoop",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 42
+        },
+        "UiText": {
+          "text": "CO-OP",
+          "alignX": "center"
+        },
+        "UiButton": {},
+        "TanksMenuButton": {
+          "action": "Coop"
+        }
+      }
+    },
+    {
       "id": 52,
       "name": "titleSettingsButton",
       "enabled": true,

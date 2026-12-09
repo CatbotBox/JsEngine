@@ -9,6 +9,7 @@ import {TanksGameFlowSystem} from "../../flow/gameFlowSystem";
 import {TanksMenuAction} from "../menu/menuComponents";
 import {MenuNavigator} from "../menu/menuNavigator";
 import {stepTitleDifficulty, titleChoiceUnlocked, titleMenuOf} from "./titleMenu";
+import {coopSessionOf} from "../coop/coopSession";
 import {TanksTitle} from "./titleComponents";
 import {openTanksSettings, tanksSettingsOpen} from "../settings/settingsMenu";
 
@@ -23,6 +24,7 @@ export class TanksTitleMenuSystem extends System {
     private _actions!: ProjectInputActions;
     private _recordsWereOpen = false;
     private _settingsWereOpen = false;
+    private _coopWasOpen = false;
     private _panel: Entity = NULL_ENTITY;
 
     override networkRoles(): NetworkRoles {
@@ -57,6 +59,10 @@ export class TanksTitleMenuSystem extends System {
         this._settingsWereOpen = settingsOpen;
         if (settingsClosed) this._menu.focus(this.world, TanksMenuAction.Settings);
         if (settingsOpen) return;
+        const coopOpen = coopSessionOf(this.world).menuOpen, coopClosed = this._coopWasOpen && !coopOpen;
+        this._coopWasOpen = coopOpen;
+        if (coopClosed) this._menu.focus(this.world, TanksMenuAction.Coop);
+        if (coopOpen) return;
         const input = this.world.resources.get(Input);
         if (input.actionPressed(this._actions.menuBack)) {
             if (this._menu.focusedAction(this.world) === TanksMenuAction.QuitGame) this.world.requestQuit();
@@ -69,6 +75,7 @@ export class TanksTitleMenuSystem extends System {
         if (action === TanksMenuAction.Play && titleChoiceUnlocked(this.world)) runRequestsOf(this.world).start = true;
         else if (action === TanksMenuAction.Records) titleMenuOf(this.world).recordsOpen = true;
         else if (action === TanksMenuAction.Settings && this._panel !== NULL_ENTITY) openTanksSettings(this.world, this._panel);
+        else if (action === TanksMenuAction.Coop) coopSessionOf(this.world).menuOpen = true;
         else if (action === TanksMenuAction.QuitGame) this.world.requestQuit();
     }
 

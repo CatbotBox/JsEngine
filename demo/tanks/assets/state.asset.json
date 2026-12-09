@@ -3,7 +3,8 @@
   "version": 1,
   "type": "TanksState",
   "types": {
-    "TanksPhase": "enum<Title=title|Starting=starting|Playing=playing|StageClear=stageClear|GameOver=gameOver|Victory=victory>"
+    "TanksPhase": "enum<Title=title|Starting=starting|Playing=playing|StageClear=stageClear|GameOver=gameOver|Victory=victory>",
+    "TanksMode": "enum<Solo=solo|Coop=coop|Versus=versus>"
   },
   "schema": {
     "phase": "TanksPhase",
@@ -18,7 +19,9 @@
     "phaseTimeMs": "number",
     "clearPoints": "integer",
     "quickPoints": "integer",
-    "paused": "boolean"
+    "paused": "boolean",
+    "mode": "TanksMode",
+    "teamSize": "integer"
   },
   "fields": {
     "phase": "Title",
@@ -33,6 +36,8 @@
     "phaseTimeMs": 0,
     "clearPoints": 0,
     "quickPoints": 0,
-    "paused": false
+    "paused": false,
+    "mode": "Solo",
+    "teamSize": 1
   }
 }

@@ -1,6 +1,7 @@
 import type {Component, World} from "@jsengine/engine/core";
 import {NetworkClient, NetworkClientState, NetworkServer} from "@jsengine/engine/network";
 import {MS_PER_SECOND} from "@jsengine/engine/math";
+import {TanksMode, TanksState} from "../generated/config";
 import {OfflineEntity} from "./components";
 
 export const TANKS_CONFIG_FILE = "assets/config.asset.json";
@@ -22,6 +23,22 @@ export function isConnectingClient(world: World): boolean {
 
 export function isSolo(world: World): boolean {
     return !isServerHost(world) && !isConnectedClient(world) && !isConnectingClient(world);
+}
+
+function onlineModeOf(world: World): TanksMode | undefined {
+    return isSolo(world) ? undefined : world.resources.tryGet(TanksState)?.mode;
+}
+
+export function isVersus(world: World): boolean {
+    return onlineModeOf(world) === TanksMode.Versus;
+}
+
+export function isCoop(world: World): boolean {
+    return onlineModeOf(world) === TanksMode.Coop;
+}
+
+export function playsCampaign(world: World): boolean {
+    return isSolo(world) || isCoop(world);
 }
 
 export function tickSecondsOf(world: World): number {

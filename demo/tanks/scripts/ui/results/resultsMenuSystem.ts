@@ -7,8 +7,11 @@ import type {ProjectInputActions} from "../../../generated/inputActions";
 import {TanksConfig, TanksPhase, TanksState} from "../../../generated/config";
 import type {ResultsText} from "../../../generated/config";
 import {currentArenaOf} from "../../campaign";
-import {isRunOver, soloPhaseOf} from "../../flow/runPhases";
+import {campaignPhaseOf, isRunOver} from "../../flow/runPhases";
+import {isCoop, isSolo} from "../../session";
+import {leaveCoop, requestTeamRetry} from "../coop/coopSession";
 import {runRequestsOf} from "../../flow/runTransitions";
+import type {TanksRunRequests} from "../../flow/runTransitions";
 import {TanksGameFlowSystem} from "../../flow/gameFlowSystem";
 import {tanksProgressOf} from "../../progress/progress";
 import {runHighlightText} from "../../progress/progressText";
@@ -47,7 +50,7 @@ export class TanksResultsMenuSystem extends System {
     }
 
     onUpdate(): void {
-        const phase = soloPhaseOf(this.world);
+        const phase = campaignPhaseOf(this.world);
         if (phase === undefined || !isRunOver(phase)) {
             this.close();
             return;
@@ -80,9 +83,19 @@ export class TanksResultsMenuSystem extends System {
 
     private activate(action: TanksMenuAction): void {
         const requests = runRequestsOf(this.world);
-        if (action === TanksMenuAction.Retry) requests.retry = true;
-        else if (action === TanksMenuAction.QuitToTitle) requests.returnToTitle = true;
+        if (action === TanksMenuAction.Retry) this.retry(requests);
+        else if (action === TanksMenuAction.QuitToTitle) this.quitToTitle(requests);
         else if (action === TanksMenuAction.QuitGame) this.world.requestQuit();
+    }
+
+    private retry(requests: TanksRunRequests): void {
+        if (isCoop(this.world)) requestTeamRetry(this.world);
+        else requests.retry = true;
+    }
+
+    private quitToTitle(requests: TanksRunRequests): void {
+        if (!isSolo(this.world)) leaveCoop(this.world);
+        requests.returnToTitle = true;
     }
 
     private refreshTexts(victory: boolean): void {

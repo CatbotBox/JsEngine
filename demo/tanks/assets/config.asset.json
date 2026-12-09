@@ -233,6 +233,9 @@
       ],
       "cratePoints": [
         "CratePoint"
+      ],
+      "coopSpawnPoints": [
+        "TankSpawnPoint"
       ]
     },
     "BotScaling": {
@@ -248,7 +251,10 @@
       "bots": [
         "BotSpawnPoint"
       ],
-      "botScaling": "BotScaling"
+      "botScaling": "BotScaling",
+      "coopBots": [
+        "BotSpawnPoint"
+      ]
     },
     "UnlockKind": "enum<Unlocked=unlocked|ClearCampaign=clearCampaign>",
     "UnlockCondition": {
@@ -332,7 +338,6 @@
         "string"
       ],
       "recordsPlaceholder": "string",
-      "joinHint": "string",
       "difficultyFormat": "string",
       "lockedFormat": "string",
       "lockedRgb": "rgb",
@@ -342,6 +347,63 @@
       "bots": [
         "BotSpawnPoint"
       ]
+    },
+    "ServerMode": "enum<Coop=coop|Versus=versus>",
+    "OnlineConfig": {
+      "serverMode": "ServerMode",
+      "modeChoiceWaitMs": "number",
+      "scoreboardPrefab": "asset<prefab>?",
+      "crewPrefab": "asset<prefab>?"
+    },
+    "CoopHudConfig": {
+      "playerFormat": "string",
+      "localPlayerFormat": "string",
+      "goalFormat": "string",
+      "statusFormat": "string",
+      "hostStatusFormat": "string",
+      "joiningStatus": "string",
+      "pauseNote": "string"
+    },
+    "CoopNoticeTexts": {
+      "joinFailedHeading": "string",
+      "hostFailedHeading": "string",
+      "disconnectedHeading": "string",
+      "refused": "string",
+      "timedOut": "string",
+      "closedByHost": "string",
+      "versionMismatch": "string",
+      "failed": "string",
+      "hostEnded": "string",
+      "connectionLost": "string"
+    },
+    "CoopMenuConfig": {
+      "prefab": "asset<prefab>?",
+      "defaultPort": "integer",
+      "recentAddresses": "integer",
+      "padCharacters": "string",
+      "addressSeparator": "string",
+      "recentFormat": "string",
+      "hostNote": "string",
+      "hostUnavailableFormat": "string",
+      "noLocalServerReason": "string",
+      "startingFormat": "string",
+      "connectingFormat": "string",
+      "ownServerAddress": "string",
+      "unknownAddress": "string",
+      "noLanAddress": "string",
+      "textColumns": "integer",
+      "joinHint": "string",
+      "busyHint": "string",
+      "noticeHint": "string",
+      "notices": "CoopNoticeTexts"
+    },
+    "CoopConfig": {
+      "extraBotsPerPlayer": "integer",
+      "killsToWinPerExtraPlayer": "number",
+      "botKillsToWinPerExtraPlayer": "number",
+      "joinProtectionMs": "number",
+      "hud": "CoopHudConfig",
+      "menu": "CoopMenuConfig"
     }
   },
   "schema": {
@@ -353,6 +415,8 @@
     "cratePrefab": "asset<prefab>?",
     "roundPrefab": "asset<prefab>?",
     "freeForAll": "FreeForAllConfig",
+    "online": "OnlineConfig",
+    "coop": "CoopConfig",
     "arenas": [
       "ArenaConfig"
     ],
@@ -406,6 +470,65 @@
       "winBannerMs": 3000,
       "resetRespawnMs": 1000
     },
+    "online": {
+      "serverMode": "Coop",
+      "modeChoiceWaitMs": 2000,
+      "scoreboardPrefab": {
+        "path": "prefabs/scoreboard.prefab.json"
+      },
+      "crewPrefab": {
+        "path": "prefabs/crew.prefab.json"
+      }
+    },
+    "coop": {
+      "extraBotsPerPlayer": 1,
+      "killsToWinPerExtraPlayer": 0.5,
+      "botKillsToWinPerExtraPlayer": 0.5,
+      "joinProtectionMs": 3000,
+      "hud": {
+        "playerFormat": "P{player}",
+        "localPlayerFormat": "[P{player} {kills}]",
+        "goalFormat": "TEAM {kills}/{target}  SCORE {score}",
+        "statusFormat": "co-op as P{player}",
+        "hostStatusFormat": "P{player} hosting {address}",
+        "joiningStatus": "joining the game...",
+        "pauseNote": "the co-op run keeps going"
+      },
+      "menu": {
+        "prefab": {
+          "path": "prefabs/coopMenu.prefab.json"
+        },
+        "defaultPort": 7790,
+        "recentAddresses": 4,
+        "padCharacters": "0123456789.:abcdefghijklmnopqrstuvwxyz-",
+        "addressSeparator": ", ",
+        "recentFormat": "recent: {addresses}",
+        "hostNote": "HOST CO-OP or VERSUS starts a server on port {port} for friends on your network",
+        "hostUnavailableFormat": "HOST is unavailable here: {reason}",
+        "noLocalServerReason": "this build cannot run a server; host from the terminal game under bun, or run the tanks server",
+        "startingFormat": "starting a server on port {port}...",
+        "connectingFormat": "connecting to {address}...",
+        "ownServerAddress": "your server",
+        "unknownAddress": "the server",
+        "noLanAddress": "port {port}, no network found",
+        "textColumns": 50,
+        "joinHint": "ENTER join, TAB next, ESC back",
+        "busyHint": "ESC cancel",
+        "noticeHint": "ENTER ok",
+        "notices": {
+          "joinFailedHeading": "COULD NOT JOIN",
+          "hostFailedHeading": "COULD NOT HOST",
+          "disconnectedHeading": "DISCONNECTED",
+          "refused": "No game server answered at {address}. Check the address, that the host is in their game and that port {port} is open on their firewall.",
+          "timedOut": "{address} did not answer in time.",
+          "closedByHost": "{address} closed the connection.",
+          "versionMismatch": "{address} runs a different version of Tanks. Every player needs the same build.",
+          "failed": "The connection to {address} failed: {detail}",
+          "hostEnded": "The host ended the game.",
+          "connectionLost": "Lost the connection to the host: {detail}"
+        }
+      }
+    },
     "arenas": [
       {
         "name": "CROSSROADS",
@@ -456,6 +579,28 @@
           {
             "xUnits": 28,
             "yUnits": 0
+          }
+        ],
+        "coopSpawnPoints": [
+          {
+            "xUnits": -32,
+            "yUnits": -14,
+            "heading": 0
+          },
+          {
+            "xUnits": -32,
+            "yUnits": 14,
+            "heading": 0
+          },
+          {
+            "xUnits": -24,
+            "yUnits": -15,
+            "heading": 0
+          },
+          {
+            "xUnits": -24,
+            "yUnits": 15,
+            "heading": 0
           }
         ]
       },
@@ -509,6 +654,28 @@
             "xUnits": 0,
             "yUnits": 14
           }
+        ],
+        "coopSpawnPoints": [
+          {
+            "xUnits": -33,
+            "yUnits": -14,
+            "heading": 0
+          },
+          {
+            "xUnits": -33,
+            "yUnits": 0,
+            "heading": 0
+          },
+          {
+            "xUnits": -24,
+            "yUnits": -14,
+            "heading": 0
+          },
+          {
+            "xUnits": -15,
+            "yUnits": -14,
+            "heading": 0
+          }
         ]
       },
       {
@@ -560,6 +727,28 @@
           {
             "xUnits": 0,
             "yUnits": 15
+          }
+        ],
+        "coopSpawnPoints": [
+          {
+            "xUnits": -34,
+            "yUnits": -16,
+            "heading": 0
+          },
+          {
+            "xUnits": -34,
+            "yUnits": 0,
+            "heading": 0
+          },
+          {
+            "xUnits": -34,
+            "yUnits": -7,
+            "heading": 0
+          },
+          {
+            "xUnits": -34,
+            "yUnits": 7,
+            "heading": 0
           }
         ]
       },
@@ -613,6 +802,28 @@
             "xUnits": 18,
             "yUnits": -15
           }
+        ],
+        "coopSpawnPoints": [
+          {
+            "xUnits": -33,
+            "yUnits": -15,
+            "heading": 0
+          },
+          {
+            "xUnits": -33,
+            "yUnits": -5,
+            "heading": 0
+          },
+          {
+            "xUnits": -33,
+            "yUnits": 5,
+            "heading": 0
+          },
+          {
+            "xUnits": -24,
+            "yUnits": -16,
+            "heading": 0
+          }
         ]
       }
     ],
@@ -646,7 +857,27 @@
           "reactionMultiplier": 1,
           "aimHoldMultiplier": 1,
           "fireIntervalMultiplier": 1
-        }
+        },
+        "coopBots": [
+          {
+            "xUnits": 32,
+            "yUnits": 6,
+            "heading": 8,
+            "style": 0
+          },
+          {
+            "xUnits": 14,
+            "yUnits": -14,
+            "heading": 8,
+            "style": 1
+          },
+          {
+            "xUnits": 24,
+            "yUnits": 17,
+            "heading": 8,
+            "style": 2
+          }
+        ]
       },
       {
         "arena": 1,
@@ -683,7 +914,27 @@
           "reactionMultiplier": 1,
           "aimHoldMultiplier": 1,
           "fireIntervalMultiplier": 1
-        }
+        },
+        "coopBots": [
+          {
+            "xUnits": 24,
+            "yUnits": 14,
+            "heading": 8,
+            "style": 0
+          },
+          {
+            "xUnits": 24,
+            "yUnits": -14,
+            "heading": 8,
+            "style": 1
+          },
+          {
+            "xUnits": 15,
+            "yUnits": 0,
+            "heading": 8,
+            "style": 2
+          }
+        ]
       },
       {
         "arena": 2,
@@ -720,7 +971,27 @@
           "reactionMultiplier": 0.9,
           "aimHoldMultiplier": 0.9,
           "fireIntervalMultiplier": 0.9
-        }
+        },
+        "coopBots": [
+          {
+            "xUnits": 21,
+            "yUnits": -15,
+            "heading": 8,
+            "style": 0
+          },
+          {
+            "xUnits": 21,
+            "yUnits": 15,
+            "heading": 8,
+            "style": 1
+          },
+          {
+            "xUnits": 34,
+            "yUnits": 0,
+            "heading": 8,
+            "style": 2
+          }
+        ]
       },
       {
         "arena": 3,
@@ -763,7 +1034,27 @@
           "reactionMultiplier": 0.85,
           "aimHoldMultiplier": 0.85,
           "fireIntervalMultiplier": 0.85
-        }
+        },
+        "coopBots": [
+          {
+            "xUnits": 24,
+            "yUnits": -16,
+            "heading": 8,
+            "style": 0
+          },
+          {
+            "xUnits": 24,
+            "yUnits": 16,
+            "heading": 8,
+            "style": 1
+          },
+          {
+            "xUnits": 33,
+            "yUnits": -7,
+            "heading": 8,
+            "style": 2
+          }
+        ]
       },
       {
         "arena": 1,
@@ -812,7 +1103,27 @@
           "reactionMultiplier": 0.8,
           "aimHoldMultiplier": 0.8,
           "fireIntervalMultiplier": 0.8
-        }
+        },
+        "coopBots": [
+          {
+            "xUnits": 24,
+            "yUnits": 14,
+            "heading": 8,
+            "style": 0
+          },
+          {
+            "xUnits": 24,
+            "yUnits": -14,
+            "heading": 8,
+            "style": 1
+          },
+          {
+            "xUnits": 15,
+            "yUnits": 0,
+            "heading": 8,
+            "style": 2
+          }
+        ]
       },
       {
         "arena": 2,
@@ -861,7 +1172,27 @@
           "reactionMultiplier": 0.75,
           "aimHoldMultiplier": 0.75,
           "fireIntervalMultiplier": 0.75
-        }
+        },
+        "coopBots": [
+          {
+            "xUnits": 34,
+            "yUnits": -8,
+            "heading": 8,
+            "style": 0
+          },
+          {
+            "xUnits": 34,
+            "yUnits": 8,
+            "heading": 8,
+            "style": 1
+          },
+          {
+            "xUnits": 34,
+            "yUnits": 0,
+            "heading": 8,
+            "style": 2
+          }
+        ]
       }
     ],
     "difficulties": [
@@ -1279,7 +1610,6 @@
           "{choose} choose   {select} select   {back} back"
         ],
         "recordsPlaceholder": "best run: none yet",
-        "joinHint": "online: ?join=ws://host:7790",
         "difficultyFormat": "DIFFICULTY < {difficulty} >",
         "lockedFormat": "LOCKED - {hint}",
         "lockedRgb": "#ff6040",

@@ -2,22 +2,20 @@ import {BeforeTranslationSystemGroup, commandBufferOf, NetworkRoles, System} fro
 import type {EntityCommandBuffer, SystemCtor} from "@jsengine/engine/core";
 import {GhostOwner, NetworkServer, NO_GHOST_OWNER, PredictedSimulationGroup} from "@jsengine/engine/network";
 import type {NetworkServerConnection} from "@jsengine/engine/network";
-import {TanksConfig} from "../generated/config";
-import type {ArenaConfig} from "../generated/config";
+import {TanksConfig, TanksState} from "../generated/config";
+import type {TankSpawnPoint} from "../generated/config";
 import {BOT_OWNER, BOT_TEAM, NO_PLAYER, PLAYERS_TEAM, Tank} from "./components";
-import {isServerHost} from "./session";
+import {isCoop, isServerHost, isVersus, playsCampaign} from "./session";
 import {runsArena} from "./flow/runPhases";
 import {spawnTank} from "./arenaSpawns";
-import {currentArenaOf, currentStageOf} from "./campaign";
+import {currentArenaOf, stageLineupOf} from "./campaign";
 import {botWakeTickOf, spawnBotTank} from "./bots/botSpawns";
 
 const FIRST_PLAYER = 1;
+const NO_BOTS = 0;
+const NO_TIME = 0;
 const OWNED_ROWS = {read: {tank: Tank, owner: GhostOwner}};
 const WITH_ENTITIES = {includeEntity: true} as const;
-
-function noSpawnPointsReason(arena: ArenaConfig): string {
-    return `the arena ${arena.name} in TanksConfig.arenas has no spawn points: list one per player`;
-}
 
 export class PlayerTankSystem extends System {
     private _tanks = this.createEntityQuery([Tank, GhostOwner]);
@@ -26,6 +24,8 @@ export class PlayerTankSystem extends System {
     private _connections: readonly NetworkServerConnection[] = [];
     private _buffer!: EntityCommandBuffer;
     private _config!: TanksConfig;
+    private _hosting = false;
+    private _botCount = NO_BOTS;
 
     override networkRoles(): NetworkRoles {
         return NetworkRoles.Server;
@@ -45,18 +45,21 @@ export class PlayerTankSystem extends System {
 
     onUpdate(): void {
         if (!runsArena(this.world)) return;
+        this._hosting = isServerHost(this.world);
         this._config = this.world.resources.get(TanksConfig);
         this._buffer = commandBufferOf(this.world);
-        this._connections = isServerHost(this.world) ? this.world.resources.get(NetworkServer).connections : [];
+        this._connections = this._hosting ? this.world.resources.get(NetworkServer).connections : [];
         this._owners.length = 0;
         this._players.length = 0;
+        this._botCount = NO_BOTS;
         this._tanks.stream(OWNED_ROWS, WITH_ENTITIES).consume(({entity, tank, owner}) => {
-            if (tank.playerNumber === NO_PLAYER) return;
-            if (isServerHost(this.world) && !this._connections.some(connection => connection.id === owner.connectionId)) this._buffer.destroyEntity(entity);
+            if (tank.playerNumber === NO_PLAYER) this._botCount++;
+            else if (this._hosting && !this._connections.some(connection => connection.id === owner.connectionId)) this._buffer.destroyEntity(entity);
             else this.claim(owner.connectionId, tank.playerNumber);
         });
-        if (isServerHost(this.world)) this.spawnJoinedPlayers();
-        else if (!this._owners.includes(NO_GHOST_OWNER)) this.spawnOfflinePlayer();
+        if (this._hosting) this.spawnJoinedPlayers();
+        else if (!this._owners.includes(NO_GHOST_OWNER)) this.spawnPlayer(NO_GHOST_OWNER, FIRST_PLAYER, PLAYERS_TEAM);
+        if (playsCampaign(this.world) && this._botCount === NO_BOTS) this.spawnLineup();
     }
 
     private claim(ownerId: number, playerNumber: number): void {
@@ -65,17 +68,17 @@ export class PlayerTankSystem extends System {
     }
 
     private spawnJoinedPlayers(): void {
+        const versus = isVersus(this.world);
         for (const connection of this._connections) {
             if (this._owners.includes(connection.id) || this._owners.length >= this._config.maxPlayers) continue;
             const playerNumber = this.freePlayerNumber();
-            this.spawnPlayer(connection.id, playerNumber, playerNumber);
+            this.spawnPlayer(connection.id, playerNumber, versus ? playerNumber : PLAYERS_TEAM);
         }
     }
 
-    private spawnOfflinePlayer(): void {
-        this.spawnPlayer(NO_GHOST_OWNER, FIRST_PLAYER, PLAYERS_TEAM);
+    private spawnLineup(): void {
         const wakeTick = botWakeTickOf(this.world);
-        for (const point of currentStageOf(this.world).bots) spawnBotTank(this.world, this._buffer, point, BOT_OWNER, BOT_TEAM, wakeTick);
+        for (const point of stageLineupOf(this.world)) spawnBotTank(this.world, this._buffer, point, BOT_OWNER, BOT_TEAM, wakeTick);
     }
 
     private freePlayerNumber(): number {
@@ -85,9 +88,19 @@ export class PlayerTankSystem extends System {
     }
 
     private spawnPlayer(ownerId: number, playerNumber: number, team: number): void {
-        const arena = currentArenaOf(this.world), points = arena.spawnPoints;
-        if (points.length === 0) throw new Error(noSpawnPointsReason(arena));
-        spawnTank(this.world, this._buffer, {ownerId, playerNumber, team}, points[(playerNumber - FIRST_PLAYER) % points.length], this._config.tank.spawnProtectionMs);
+        const points = this.spawnPoints();
+        spawnTank(this.world, this._buffer, {ownerId, playerNumber, team}, points[(playerNumber - FIRST_PLAYER) % points.length], this.protectionMs());
         this.claim(ownerId, playerNumber);
+    }
+
+    private spawnPoints(): readonly TankSpawnPoint[] {
+        const arena = currentArenaOf(this.world), coop = isCoop(this.world), points = coop ? arena.coopSpawnPoints : arena.spawnPoints;
+        if (points.length === 0) throw new Error(`the arena ${arena.name} in TanksConfig.arenas has no ${coop ? "coopSpawnPoints" : "spawnPoints"}: list one per player`);
+        return points;
+    }
+
+    private protectionMs(): number {
+        const joiningMidStage = isCoop(this.world) && this.world.resources.get(TanksState).phaseTimeMs > NO_TIME;
+        return joiningMidStage ? this._config.coop.joinProtectionMs : this._config.tank.spawnProtectionMs;
     }
 }
