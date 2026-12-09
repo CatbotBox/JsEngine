@@ -69,6 +69,7 @@
       "pitchJitterFraction": "number"
     },
     "TankSoundsConfig": {
+      "volume": "number",
       "randomSeed": "integer",
       "minDistanceUnits": "number",
       "maxDistanceUnits": "number",
@@ -81,6 +82,22 @@
       "roundWon": "TankSound",
       "roundLost": "TankSound",
       "engine": "TankSound"
+    },
+    "TanksMusicConfig": {
+      "title": "asset<audioClip>?",
+      "battle": "asset<audioClip>?",
+      "battleIntense": "asset<audioClip>?",
+      "stageClearSting": "asset<audioClip>?",
+      "gameOverSting": "asset<audioClip>?",
+      "volume": "number",
+      "crossfadeMs": "number",
+      "gameOverFadeMs": "number",
+      "stingVolume": "number",
+      "stingDuckVolume": "number",
+      "stingDuckMs": "number",
+      "pausedVolume": "number",
+      "pauseDuckMs": "number",
+      "intensityKillsFromWin": "integer"
     },
     "TanksHudConfig": {
       "scoreFormat": "string",
@@ -281,7 +298,9 @@
     ],
     "botTint": "rgb",
     "bot": "BotConfig",
+    "masterVolume": "number",
     "sounds": "TankSoundsConfig",
+    "music": "TanksMusicConfig",
     "hud": "TanksHudConfig",
     "look": "LookConfig",
     "feel": "FeelConfig",
@@ -887,7 +906,9 @@
         }
       ]
     },
+    "masterVolume": 1,
     "sounds": {
+      "volume": 1,
       "randomSeed": 5,
       "minDistanceUnits": 70,
       "maxDistanceUnits": 140,
@@ -954,6 +975,32 @@
         "volume": 0.18,
         "pitchJitterFraction": 0
       }
+    },
+    "music": {
+      "title": {
+        "path": "sounds/musicTitle.wav"
+      },
+      "battle": {
+        "path": "sounds/musicBattle.wav"
+      },
+      "battleIntense": {
+        "path": "sounds/musicBattleIntense.wav"
+      },
+      "stageClearSting": {
+        "path": "sounds/musicStageClear.wav"
+      },
+      "gameOverSting": {
+        "path": "sounds/musicGameOver.wav"
+      },
+      "volume": 0.5,
+      "crossfadeMs": 1200,
+      "gameOverFadeMs": 1500,
+      "stingVolume": 1,
+      "stingDuckVolume": 0.3,
+      "stingDuckMs": 150,
+      "pausedVolume": 0.3,
+      "pauseDuckMs": 250,
+      "intensityKillsFromWin": 1
     },
     "hud": {
       "scoreFormat": "P{player} {kills}",
