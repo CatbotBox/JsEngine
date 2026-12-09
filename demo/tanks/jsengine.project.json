@@ -19,6 +19,10 @@
       "path": "assets/state.asset.json"
     },
     {
+      "type": "TanksRunOptions",
+      "path": "assets/runOptions.asset.json"
+    },
+    {
       "type": "UiButtonTheme",
       "path": "assets/uiButtonTheme.asset.json"
     },

@@ -1,18 +1,18 @@
 import {BeforeTranslationSystemGroup, commandBufferOf, NetworkRoles, System} from "@jsengine/engine/core";
 import type {SystemCtor} from "@jsengine/engine/core";
 import {GhostOwner, NO_GHOST_OWNER, PredictedSimulationGroup} from "@jsengine/engine/network";
-import {TanksConfig, TanksPhase, TanksState} from "../../generated/config";
+import {TanksConfig, TanksPhase, TanksRunOptions, TanksState} from "../../generated/config";
 import {BOT_TEAM, Crate, NO_PLAYER, Shell, Tank, TankRound} from "../components";
 import {TanksEffect} from "../look/lookComponents";
 import {ShellContacts} from "../shellContacts";
-import {currentStageOf, freeForAllArenaOf, stageArenaOf} from "../campaign";
+import {currentDifficultyOf, currentStageOf, freeForAllArenaOf, stageArenaOf} from "../campaign";
 import {isServerHost, isSolo} from "../session";
 import {PlayerTankSystem} from "../playerTankSystem";
 import {TankBotSystem} from "../bots/tankBotSystem";
 import {activeScenePathOf, isPlayPhase, isRunOver, TITLE_SCENE_FILE} from "./runPhases";
 import {loadSceneLoggingFailures, reloadTanksState, runRequestsOf} from "./runTransitions";
 import type {TanksRunRequests} from "./runTransitions";
-import {killPointsOf, quickClearPointsOf} from "./runScoring";
+import {killPointsOf, quickClearPointsOf, scaledPointsOf} from "./runScoring";
 
 const NO_KILLS = 0;
 const NO_TIME = 0;
@@ -80,6 +80,7 @@ export class TanksGameFlowSystem extends System {
 
     private startRun(state: TanksState): void {
         reloadTanksState(this.world, state);
+        state.difficulty = this.world.resources.tryGet(TanksRunOptions)?.difficulty ?? state.difficulty;
         this.loadStage(state);
     }
 
@@ -123,7 +124,7 @@ export class TanksGameFlowSystem extends System {
         if (this._ownKills <= state.stageKills) return;
         const newKills = this._ownKills - state.stageKills;
         state.kills += newKills;
-        state.score += killPointsOf(this.world.resources.get(TanksConfig).scoring, newKills);
+        state.score += killPointsOf(this.world.resources.get(TanksConfig).scoring, newKills, currentDifficultyOf(this.world).scoreMultiplier);
         state.stageKills = this._ownKills;
     }
 
@@ -136,9 +137,9 @@ export class TanksGameFlowSystem extends System {
     }
 
     private clearStage(state: TanksState): void {
-        const scoring = this.world.resources.get(TanksConfig).scoring;
-        state.clearPoints = scoring.stageClearPoints;
-        state.quickPoints = quickClearPointsOf(scoring, currentStageOf(this.world), state.stageTimeMs);
+        const scoring = this.world.resources.get(TanksConfig).scoring, scoreMultiplier = currentDifficultyOf(this.world).scoreMultiplier;
+        state.clearPoints = scaledPointsOf(scoring.stageClearPoints, scoreMultiplier);
+        state.quickPoints = quickClearPointsOf(scoring, currentStageOf(this.world), state.stageTimeMs, scoreMultiplier);
         state.score += state.clearPoints + state.quickPoints;
         this.endStage(state, TanksPhase.StageClear);
     }

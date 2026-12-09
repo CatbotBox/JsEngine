@@ -8,6 +8,7 @@
   "schema": {
     "phase": "TanksPhase",
     "stage": "integer",
+    "difficulty": "integer",
     "score": "integer",
     "kills": "integer",
     "stageStartScore": "integer",
@@ -22,6 +23,7 @@
   "fields": {
     "phase": "Title",
     "stage": 0,
+    "difficulty": 0,
     "score": 0,
     "kills": 0,
     "stageStartScore": 0,
