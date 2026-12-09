@@ -1,5 +1,5 @@
 recorded with bun 1.4.4
-demo/2d terminal cells main: 313 modules, 322922 bytes minified
+demo/2d terminal cells main: 314 modules, 323131 bytes minified
   demo/2d/backend/cells/demo2dCellsControlsSystem.ts
   demo/2d/generated/config.ts
   demo/2d/generated/game.ts
@@ -132,6 +132,7 @@ demo/2d terminal cells main: 313 modules, 322922 bytes minified
   src/engine/math/quaternions.ts
   src/engine/math/random.ts
   src/engine/math/randomSource.ts
+  src/engine/math/shortestFloat32.ts
   src/engine/math/trsLayout.ts
   src/engine/math/types/vec.ts
   src/engine/math/units.ts
@@ -354,7 +355,7 @@ demo/2d web cells page: 34 modules, 39139 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/2d web cells worker: 302 modules, 315119 bytes minified
+demo/2d web cells worker: 303 modules, 315282 bytes minified
   demo/2d/backend/cells/demo2dCellsControlsSystem.ts
   demo/2d/generated/config.ts
   demo/2d/generated/game.ts
@@ -485,6 +486,7 @@ demo/2d web cells worker: 302 modules, 315119 bytes minified
   src/engine/math/quaternions.ts
   src/engine/math/random.ts
   src/engine/math/randomSource.ts
+  src/engine/math/shortestFloat32.ts
   src/engine/math/trsLayout.ts
   src/engine/math/types/vec.ts
   src/engine/math/units.ts
@@ -691,7 +693,7 @@ demo/2d web pixels page: 33 modules, 31252 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/2d web pixels worker: 313 modules, 321035 bytes minified
+demo/2d web pixels worker: 314 modules, 321198 bytes minified
   demo/2d/generated/config.ts
   demo/2d/generated/game.ts
   demo/2d/generated/inputActions.ts
@@ -825,6 +827,7 @@ demo/2d web pixels worker: 313 modules, 321035 bytes minified
   src/engine/math/quaternions.ts
   src/engine/math/random.ts
   src/engine/math/randomSource.ts
+  src/engine/math/shortestFloat32.ts
   src/engine/math/trsLayout.ts
   src/engine/math/types/vec.ts
   src/engine/math/units.ts
@@ -1038,7 +1041,7 @@ demo/2d web gpu page: 32 modules, 30762 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/2d web gpu worker: 346 modules, 384281 bytes minified
+demo/2d web gpu worker: 347 modules, 384444 bytes minified
   demo/2d/generated/config.ts
   demo/2d/generated/game.ts
   demo/2d/generated/inputActions.ts
@@ -1202,6 +1205,7 @@ demo/2d web gpu worker: 346 modules, 384281 bytes minified
   src/engine/math/quaternions.ts
   src/engine/math/random.ts
   src/engine/math/randomSource.ts
+  src/engine/math/shortestFloat32.ts
   src/engine/math/trsLayout.ts
   src/engine/math/types/vec.ts
   src/engine/math/units.ts
@@ -1385,7 +1389,7 @@ demo/2d web gpu worker: 346 modules, 384281 bytes minified
   src/hosts/web/worldWorker.ts
   src/hosts/web/worldWorkerPlatform.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/3d terminal cells main: 417 modules, 498922 bytes minified
+demo/3d terminal cells main: 418 modules, 499131 bytes minified
   demo/3d/backend/cells/demo3dCellsControlsSystem.ts
   demo/3d/generated/config.ts
   demo/3d/generated/game.ts
@@ -1505,6 +1509,7 @@ demo/3d terminal cells main: 417 modules, 498922 bytes minified
   src/engine/math/quaternions.ts
   src/engine/math/random.ts
   src/engine/math/randomSource.ts
+  src/engine/math/shortestFloat32.ts
   src/engine/math/trsLayout.ts
   src/engine/math/types/vec.ts
   src/engine/math/types/vecArray.ts
@@ -1835,7 +1840,7 @@ demo/3d web cells page: 25 modules, 32481 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/3d web cells worker: 405 modules, 490751 bytes minified
+demo/3d web cells worker: 406 modules, 490914 bytes minified
   demo/3d/backend/cells/demo3dCellsControlsSystem.ts
   demo/3d/generated/config.ts
   demo/3d/generated/game.ts
@@ -1953,6 +1958,7 @@ demo/3d web cells worker: 405 modules, 490751 bytes minified
   src/engine/math/quaternions.ts
   src/engine/math/random.ts
   src/engine/math/randomSource.ts
+  src/engine/math/shortestFloat32.ts
   src/engine/math/trsLayout.ts
   src/engine/math/types/vec.ts
   src/engine/math/types/vecArray.ts
@@ -2266,7 +2272,7 @@ demo/3d web pixels page: 24 modules, 24603 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/3d web pixels worker: 416 modules, 496242 bytes minified
+demo/3d web pixels worker: 417 modules, 496405 bytes minified
   demo/3d/backend/pixels/demo3dPixelsControlsSystem.ts
   demo/3d/generated/config.ts
   demo/3d/generated/game.ts
@@ -2387,6 +2393,7 @@ demo/3d web pixels worker: 416 modules, 496242 bytes minified
   src/engine/math/quaternions.ts
   src/engine/math/random.ts
   src/engine/math/randomSource.ts
+  src/engine/math/shortestFloat32.ts
   src/engine/math/trsLayout.ts
   src/engine/math/types/vec.ts
   src/engine/math/types/vecArray.ts
@@ -2707,7 +2714,7 @@ demo/3d web gpu page: 23 modules, 24111 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/3d web gpu worker: 460 modules, 573621 bytes minified
+demo/3d web gpu worker: 461 modules, 573786 bytes minified
   demo/3d/backend/gpu/demo3dGpuControlsSystem.ts
   demo/3d/backend/gpu/gpuSettingChoices.ts
   demo/3d/backend/gpu/gpuSurfaceShaders.ts
@@ -2877,6 +2884,7 @@ demo/3d web gpu worker: 460 modules, 573621 bytes minified
   src/engine/math/quaternions.ts
   src/engine/math/random.ts
   src/engine/math/randomSource.ts
+  src/engine/math/shortestFloat32.ts
   src/engine/math/trsLayout.ts
   src/engine/math/types/vec.ts
   src/engine/math/types/vecArray.ts
@@ -3168,7 +3176,7 @@ demo/3d web gpu worker: 460 modules, 573621 bytes minified
   src/hosts/web/worldWorker.ts
   src/hosts/web/worldWorkerPlatform.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/swarm terminal cells main: 736 modules, 846237 bytes minified
+demo/swarm terminal cells main: 737 modules, 846446 bytes minified
   demo/swarm/generated/config.ts
   demo/swarm/generated/game.ts
   demo/swarm/generated/inputActions.ts
@@ -3473,6 +3481,7 @@ demo/swarm terminal cells main: 736 modules, 846237 bytes minified
   src/engine/math/quaternions.ts
   src/engine/math/random.ts
   src/engine/math/randomSource.ts
+  src/engine/math/shortestFloat32.ts
   src/engine/math/trsLayout.ts
   src/engine/math/types/vec.ts
   src/engine/math/units.ts
@@ -3967,7 +3976,7 @@ demo/swarm web cells page: 55 modules, 67779 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/swarm web cells worker: 723 modules, 835482 bytes minified
+demo/swarm web cells worker: 724 modules, 835645 bytes minified
   demo/swarm/generated/config.ts
   demo/swarm/generated/game.ts
   demo/swarm/generated/inputActions.ts
@@ -4270,6 +4279,7 @@ demo/swarm web cells worker: 723 modules, 835482 bytes minified
   src/engine/math/quaternions.ts
   src/engine/math/random.ts
   src/engine/math/randomSource.ts
+  src/engine/math/shortestFloat32.ts
   src/engine/math/trsLayout.ts
   src/engine/math/types/vec.ts
   src/engine/math/units.ts
@@ -4746,7 +4756,7 @@ demo/swarm web pixels page: 54 modules, 59885 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/swarm web pixels worker: 746 modules, 848749 bytes minified
+demo/swarm web pixels worker: 747 modules, 848914 bytes minified
   demo/swarm/backend/pixels/swarmPixelsArenaFitSystem.ts
   demo/swarm/generated/config.ts
   demo/swarm/generated/game.ts
@@ -5056,6 +5066,7 @@ demo/swarm web pixels worker: 746 modules, 848749 bytes minified
   src/engine/math/quaternions.ts
   src/engine/math/random.ts
   src/engine/math/randomSource.ts
+  src/engine/math/shortestFloat32.ts
   src/engine/math/trsLayout.ts
   src/engine/math/types/vec.ts
   src/engine/math/units.ts
@@ -5547,7 +5558,7 @@ demo/swarm web gpu page: 53 modules, 59395 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/swarm web gpu worker: 780 modules, 912851 bytes minified
+demo/swarm web gpu worker: 781 modules, 913016 bytes minified
   demo/swarm/backend/gpu/swarmGpuArenaFitSystem.ts
   demo/swarm/generated/config.ts
   demo/swarm/generated/game.ts
@@ -5887,6 +5898,7 @@ demo/swarm web gpu worker: 780 modules, 912851 bytes minified
   src/engine/math/quaternions.ts
   src/engine/math/random.ts
   src/engine/math/randomSource.ts
+  src/engine/math/shortestFloat32.ts
   src/engine/math/trsLayout.ts
   src/engine/math/types/vec.ts
   src/engine/math/units.ts
@@ -6328,7 +6340,7 @@ demo/swarm web gpu worker: 780 modules, 912851 bytes minified
   src/hosts/web/worldWorker.ts
   src/hosts/web/worldWorkerPlatform.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/widgets terminal cells main: 613 modules, 629886 bytes minified
+demo/widgets terminal cells main: 614 modules, 630097 bytes minified
   demo/widgets/generated/game.ts
   demo/widgets/generated/inputActions.ts
   demo/widgets/generated/main.terminal.ts
@@ -6465,6 +6477,7 @@ demo/widgets terminal cells main: 613 modules, 629886 bytes minified
   src/engine/input/schemas.ts
   src/engine/math/mat4Layout.ts
   src/engine/math/quaternions.ts
+  src/engine/math/shortestFloat32.ts
   src/engine/math/trsLayout.ts
   src/engine/math/types/vec.ts
   src/engine/math/units.ts
@@ -6974,7 +6987,7 @@ demo/widgets web cells page: 25 modules, 32485 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/widgets web cells worker: 601 modules, 621474 bytes minified
+demo/widgets web cells worker: 602 modules, 621639 bytes minified
   demo/widgets/generated/game.ts
   demo/widgets/generated/inputActions.ts
   demo/widgets/generated/main.web-cells.worker.ts
@@ -7109,6 +7122,7 @@ demo/widgets web cells worker: 601 modules, 621474 bytes minified
   src/engine/input/schemas.ts
   src/engine/math/mat4Layout.ts
   src/engine/math/quaternions.ts
+  src/engine/math/shortestFloat32.ts
   src/engine/math/trsLayout.ts
   src/engine/math/types/vec.ts
   src/engine/math/units.ts
@@ -7601,7 +7615,7 @@ demo/widgets web pixels page: 24 modules, 24607 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/widgets web pixels worker: 622 modules, 634141 bytes minified
+demo/widgets web pixels worker: 623 modules, 634306 bytes minified
   demo/widgets/generated/game.ts
   demo/widgets/generated/inputActions.ts
   demo/widgets/generated/main.web-pixels.worker.ts
@@ -7741,6 +7755,7 @@ demo/widgets web pixels worker: 622 modules, 634141 bytes minified
   src/engine/input/schemas.ts
   src/engine/math/mat4Layout.ts
   src/engine/math/quaternions.ts
+  src/engine/math/shortestFloat32.ts
   src/engine/math/trsLayout.ts
   src/engine/math/types/vec.ts
   src/engine/math/units.ts
@@ -8248,7 +8263,7 @@ demo/widgets web gpu page: 23 modules, 24115 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/widgets web gpu worker: 652 modules, 686946 bytes minified
+demo/widgets web gpu worker: 653 modules, 687111 bytes minified
   demo/widgets/generated/game.ts
   demo/widgets/generated/inputActions.ts
   demo/widgets/generated/main.web-gpu.worker.ts
@@ -8414,6 +8429,7 @@ demo/widgets web gpu worker: 652 modules, 686946 bytes minified
   src/engine/input/schemas.ts
   src/engine/math/mat4Layout.ts
   src/engine/math/quaternions.ts
+  src/engine/math/shortestFloat32.ts
   src/engine/math/trsLayout.ts
   src/engine/math/types/vec.ts
   src/engine/math/units.ts
@@ -8901,7 +8917,7 @@ demo/widgets web gpu worker: 652 modules, 686946 bytes minified
   src/hosts/web/worldWorker.ts
   src/hosts/web/worldWorkerPlatform.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/audio terminal cells main: 284 modules, 314159 bytes minified
+demo/audio terminal cells main: 285 modules, 314368 bytes minified
   demo/audio/generated/game.ts
   demo/audio/generated/main.terminal.ts
   demo/audio/generated/schemas.cells.ts
@@ -9009,6 +9025,7 @@ demo/audio terminal cells main: 284 modules, 314159 bytes minified
   src/engine/input/pointerButton.ts
   src/engine/math/mat4Layout.ts
   src/engine/math/quaternions.ts
+  src/engine/math/shortestFloat32.ts
   src/engine/math/trsLayout.ts
   src/engine/math/types/vec.ts
   src/engine/math/units.ts
@@ -9226,7 +9243,7 @@ demo/audio web cells page: 33 modules, 42290 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/audio web cells worker: 273 modules, 306386 bytes minified
+demo/audio web cells worker: 274 modules, 306549 bytes minified
   demo/audio/generated/game.ts
   demo/audio/generated/main.web-cells.worker.ts
   demo/audio/generated/schemas.cells.ts
@@ -9332,6 +9349,7 @@ demo/audio web cells worker: 273 modules, 306386 bytes minified
   src/engine/input/pointerButton.ts
   src/engine/math/mat4Layout.ts
   src/engine/math/quaternions.ts
+  src/engine/math/shortestFloat32.ts
   src/engine/math/trsLayout.ts
   src/engine/math/types/vec.ts
   src/engine/math/units.ts
@@ -9533,7 +9551,7 @@ demo/audio web pixels page: 32 modules, 34406 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/audio web pixels worker: 285 modules, 312639 bytes minified
+demo/audio web pixels worker: 286 modules, 312802 bytes minified
   demo/audio/generated/game.ts
   demo/audio/generated/main.web-pixels.worker.ts
   demo/audio/generated/schemas.pixels.ts
@@ -9643,6 +9661,7 @@ demo/audio web pixels worker: 285 modules, 312639 bytes minified
   src/engine/input/pointerButton.ts
   src/engine/math/mat4Layout.ts
   src/engine/math/quaternions.ts
+  src/engine/math/shortestFloat32.ts
   src/engine/math/trsLayout.ts
   src/engine/math/types/vec.ts
   src/engine/math/units.ts
@@ -9851,7 +9870,7 @@ demo/audio web gpu page: 31 modules, 33914 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/audio web gpu worker: 319 modules, 376114 bytes minified
+demo/audio web gpu worker: 320 modules, 376277 bytes minified
   demo/audio/generated/game.ts
   demo/audio/generated/main.web-gpu.worker.ts
   demo/audio/generated/schemas.gpu.ts
@@ -9991,6 +10010,7 @@ demo/audio web gpu worker: 319 modules, 376114 bytes minified
   src/engine/input/pointerButton.ts
   src/engine/math/mat4Layout.ts
   src/engine/math/quaternions.ts
+  src/engine/math/shortestFloat32.ts
   src/engine/math/trsLayout.ts
   src/engine/math/types/vec.ts
   src/engine/math/units.ts
@@ -10171,7 +10191,7 @@ demo/audio web gpu worker: 319 modules, 376114 bytes minified
   src/hosts/web/worldWorker.ts
   src/hosts/web/worldWorkerPlatform.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/marble terminal cells main: 426 modules, 501102 bytes minified
+demo/marble terminal cells main: 427 modules, 501647 bytes minified
   demo/marble/generated/config.ts
   demo/marble/generated/game.ts
   demo/marble/generated/inputActions.ts
@@ -10304,6 +10324,7 @@ demo/marble terminal cells main: 426 modules, 501102 bytes minified
   src/engine/input/schemas.ts
   src/engine/math/mat4Layout.ts
   src/engine/math/quaternions.ts
+  src/engine/math/shortestFloat32.ts
   src/engine/math/trsLayout.ts
   src/engine/math/types/vec.ts
   src/engine/math/types/vecArray.ts
@@ -10644,7 +10665,7 @@ demo/marble web cells page: 39 modules, 47015 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/marble web cells worker: 415 modules, 493015 bytes minified
+demo/marble web cells worker: 416 modules, 493514 bytes minified
   demo/marble/generated/config.ts
   demo/marble/generated/game.ts
   demo/marble/generated/inputActions.ts
@@ -10775,6 +10796,7 @@ demo/marble web cells worker: 415 modules, 493015 bytes minified
   src/engine/input/schemas.ts
   src/engine/math/mat4Layout.ts
   src/engine/math/quaternions.ts
+  src/engine/math/shortestFloat32.ts
   src/engine/math/trsLayout.ts
   src/engine/math/types/vec.ts
   src/engine/math/types/vecArray.ts
@@ -11099,7 +11121,7 @@ demo/marble web pixels page: 38 modules, 39134 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/marble web pixels worker: 426 modules, 498726 bytes minified
+demo/marble web pixels worker: 427 modules, 499225 bytes minified
   demo/marble/generated/config.ts
   demo/marble/generated/game.ts
   demo/marble/generated/inputActions.ts
@@ -11233,6 +11255,7 @@ demo/marble web pixels worker: 426 modules, 498726 bytes minified
   src/engine/input/schemas.ts
   src/engine/math/mat4Layout.ts
   src/engine/math/quaternions.ts
+  src/engine/math/shortestFloat32.ts
   src/engine/math/trsLayout.ts
   src/engine/math/types/vec.ts
   src/engine/math/types/vecArray.ts
@@ -11564,7 +11587,7 @@ demo/marble web gpu page: 37 modules, 38642 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/marble web gpu worker: 469 modules, 573277 bytes minified
+demo/marble web gpu worker: 470 modules, 573784 bytes minified
   demo/marble/generated/config.ts
   demo/marble/generated/game.ts
   demo/marble/generated/inputActions.ts
@@ -11745,6 +11768,7 @@ demo/marble web gpu worker: 469 modules, 573277 bytes minified
   src/engine/input/schemas.ts
   src/engine/math/mat4Layout.ts
   src/engine/math/quaternions.ts
+  src/engine/math/shortestFloat32.ts
   src/engine/math/trsLayout.ts
   src/engine/math/types/vec.ts
   src/engine/math/types/vecArray.ts
@@ -12034,7 +12058,7 @@ demo/marble web gpu worker: 469 modules, 573277 bytes minified
   src/hosts/web/worldWorker.ts
   src/hosts/web/worldWorkerPlatform.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/shopkeeper terminal cells main: 448 modules, 461566 bytes minified
+demo/shopkeeper terminal cells main: 449 modules, 461775 bytes minified
   demo/shopkeeper/generated/config.ts
   demo/shopkeeper/generated/game.ts
   demo/shopkeeper/generated/inputActions.ts
@@ -12167,6 +12191,7 @@ demo/shopkeeper terminal cells main: 448 modules, 461566 bytes minified
   src/engine/math/quaternions.ts
   src/engine/math/random.ts
   src/engine/math/randomSource.ts
+  src/engine/math/shortestFloat32.ts
   src/engine/math/trsLayout.ts
   src/engine/math/types/vec.ts
   src/engine/math/units.ts
@@ -12523,7 +12548,7 @@ demo/shopkeeper web cells page: 33 modules, 42292 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/shopkeeper web cells worker: 439 modules, 455730 bytes minified
+demo/shopkeeper web cells worker: 440 modules, 455893 bytes minified
   demo/shopkeeper/generated/config.ts
   demo/shopkeeper/generated/game.ts
   demo/shopkeeper/generated/inputActions.ts
@@ -12654,6 +12679,7 @@ demo/shopkeeper web cells worker: 439 modules, 455730 bytes minified
   src/engine/math/quaternions.ts
   src/engine/math/random.ts
   src/engine/math/randomSource.ts
+  src/engine/math/shortestFloat32.ts
   src/engine/math/trsLayout.ts
   src/engine/math/types/vec.ts
   src/engine/math/units.ts
@@ -12996,7 +13022,7 @@ demo/shopkeeper web pixels page: 32 modules, 34408 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/shopkeeper web pixels worker: 452 modules, 462217 bytes minified
+demo/shopkeeper web pixels worker: 453 modules, 462380 bytes minified
   demo/shopkeeper/generated/config.ts
   demo/shopkeeper/generated/game.ts
   demo/shopkeeper/generated/inputActions.ts
@@ -13132,6 +13158,7 @@ demo/shopkeeper web pixels worker: 452 modules, 462217 bytes minified
   src/engine/math/quaternions.ts
   src/engine/math/random.ts
   src/engine/math/randomSource.ts
+  src/engine/math/shortestFloat32.ts
   src/engine/math/trsLayout.ts
   src/engine/math/types/vec.ts
   src/engine/math/units.ts
@@ -13481,7 +13508,7 @@ demo/shopkeeper web gpu page: 31 modules, 33916 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/shopkeeper web gpu worker: 486 modules, 525697 bytes minified
+demo/shopkeeper web gpu worker: 487 modules, 525860 bytes minified
   demo/shopkeeper/generated/config.ts
   demo/shopkeeper/generated/game.ts
   demo/shopkeeper/generated/inputActions.ts
@@ -13647,6 +13674,7 @@ demo/shopkeeper web gpu worker: 486 modules, 525697 bytes minified
   src/engine/math/quaternions.ts
   src/engine/math/random.ts
   src/engine/math/randomSource.ts
+  src/engine/math/shortestFloat32.ts
   src/engine/math/trsLayout.ts
   src/engine/math/types/vec.ts
   src/engine/math/units.ts
@@ -13968,7 +13996,7 @@ demo/shopkeeper web gpu worker: 486 modules, 525697 bytes minified
   src/hosts/web/worldWorker.ts
   src/hosts/web/worldWorkerPlatform.ts
   src/hosts/web/worldWorkerProtocol.ts
-src/editor/app terminal cells main: 1127 modules, 1369011 bytes minified
+src/editor/app terminal cells main: 1128 modules, 1369313 bytes minified
   src/backends/cells/2d/spriteCellPassSettings.ts
   src/backends/cells/2d/spriteCellRasterizer.ts
   src/backends/cells/caretGlyphColor.ts
@@ -14554,6 +14582,7 @@ src/editor/app terminal cells main: 1127 modules, 1369011 bytes minified
   src/engine/input/schemas.ts
   src/engine/math/mat4Layout.ts
   src/engine/math/quaternions.ts
+  src/engine/math/shortestFloat32.ts
   src/engine/math/trsLayout.ts
   src/engine/math/types/vec.ts
   src/engine/math/types/vecArray.ts
@@ -15137,7 +15166,7 @@ src/editor/app web cells page: 34 modules, 39130 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-src/editor/app web cells worker: 1117 modules, 1354194 bytes minified
+src/editor/app web cells worker: 1118 modules, 1354450 bytes minified
   src/backends/cells/2d/spriteCellPassSettings.ts
   src/backends/cells/2d/spriteCellRasterizer.ts
   src/backends/cells/caretGlyphColor.ts
@@ -15721,6 +15750,7 @@ src/editor/app web cells worker: 1117 modules, 1354194 bytes minified
   src/engine/input/schemas.ts
   src/engine/math/mat4Layout.ts
   src/engine/math/quaternions.ts
+  src/engine/math/shortestFloat32.ts
   src/engine/math/trsLayout.ts
   src/engine/math/types/vec.ts
   src/engine/math/types/vecArray.ts
@@ -16291,7 +16321,7 @@ src/editor/app web pixels page: 35 modules, 31600 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-src/editor/app web pixels worker: 1123 modules, 1356166 bytes minified
+src/editor/app web pixels worker: 1124 modules, 1356421 bytes minified
   src/backends/cells/cellFrame.ts
   src/backends/pixels/2d/spritePixelPassSettings.ts
   src/backends/pixels/2d/spritePixelRasterizer.ts
@@ -16880,6 +16910,7 @@ src/editor/app web pixels worker: 1123 modules, 1356166 bytes minified
   src/engine/input/schemas.ts
   src/engine/math/mat4Layout.ts
   src/engine/math/quaternions.ts
+  src/engine/math/shortestFloat32.ts
   src/engine/math/trsLayout.ts
   src/engine/math/types/vec.ts
   src/engine/math/types/vecArray.ts
@@ -17450,7 +17481,7 @@ src/editor/app web gpu page: 34 modules, 31117 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-src/editor/app web gpu worker: 1157 modules, 1412545 bytes minified
+src/editor/app web gpu worker: 1158 modules, 1412798 bytes minified
   src/backends/cells/cellFrame.ts
   src/backends/gpu/gpuBackend.ts
   src/backends/gpu/gpuCamera.ts
@@ -18069,6 +18100,7 @@ src/editor/app web gpu worker: 1157 modules, 1412545 bytes minified
   src/engine/input/schemas.ts
   src/engine/math/mat4Layout.ts
   src/engine/math/quaternions.ts
+  src/engine/math/shortestFloat32.ts
   src/engine/math/trsLayout.ts
   src/engine/math/types/vec.ts
   src/engine/math/types/vecArray.ts
