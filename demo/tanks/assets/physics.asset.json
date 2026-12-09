@@ -1,0 +1,8 @@
+{
+  "format": "jsengine-asset",
+  "version": 1,
+  "type": "PhysicsSettings",
+  "fields": {
+    "ignoreZ": true
+  }
+}
