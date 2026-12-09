@@ -74,6 +74,7 @@
           "importance": 1,
           "alwaysRelevant": true
         },
+        "LagCompensated": {},
         "CrateLook": {}
       }
     }
