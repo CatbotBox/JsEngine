@@ -1,0 +1,43 @@
+import {BeforeTranslationSystemGroup, commandBufferOf, NetworkRoles, System} from "@jsengine/engine/core";
+import type {SystemCtor} from "@jsengine/engine/core";
+import {PredictedSimulationGroup} from "@jsengine/engine/network";
+import {TanksConfig, TanksPhase} from "../../../generated/config";
+import {Tank} from "../../components";
+import {botWakeTickOf, spawnBotTank} from "../../bots/botSpawns";
+import {TankBotSystem} from "../../bots/tankBotSystem";
+import {activeScenePathOf, soloPhaseOf, TITLE_SCENE_FILE} from "../../flow/runPhases";
+import {TanksGameFlowSystem} from "../../flow/gameFlowSystem";
+
+const FIRST_ATTRACT_OWNER = -2;
+const NO_TANKS = 0;
+
+export class TitleAttractSystem extends System {
+    private _tanks = this.createEntityQuery([Tank]);
+
+    override networkRoles(): NetworkRoles {
+        return NetworkRoles.Server;
+    }
+
+    protected override systemGroup() {
+        return BeforeTranslationSystemGroup;
+    }
+
+    override updateAfter(): readonly SystemCtor<System>[] {
+        return [TanksGameFlowSystem];
+    }
+
+    override updateBefore(): readonly SystemCtor<System>[] {
+        return [TankBotSystem, PredictedSimulationGroup];
+    }
+
+    protected onCreate(): void {
+        this.requireResourceForUpdate(TanksConfig);
+    }
+
+    onUpdate(): void {
+        if (soloPhaseOf(this.world) !== TanksPhase.Title || activeScenePathOf(this.world) !== TITLE_SCENE_FILE) return;
+        if (this._tanks.entityCountIncludingDisabled() > NO_TANKS) return;
+        const buffer = commandBufferOf(this.world), wakeTick = botWakeTickOf(this.world);
+        this.world.resources.get(TanksConfig).attract.bots.forEach((point, index) => spawnBotTank(this.world, buffer, point, FIRST_ATTRACT_OWNER - index, wakeTick));
+    }
+}

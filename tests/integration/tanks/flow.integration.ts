@@ -10,9 +10,10 @@ import {TerminalScreen} from "../../support/terminalScreen";
 import {startCellsDemo, TANKS_PROJECT} from "../../support/demoProjects";
 import {projectPlatform, TanksDriver} from "../../support/tanks/tanksDriver";
 import type {TankSnapshot} from "../../support/tanks/tanksDriver";
+import {TankSoundLog} from "../../support/tanks/tankSoundLog";
 import {TanksPhase} from "../../../demo/tanks/generated/config";
 import type {ArenaConfig, BotSpawnPoint, StageConfig} from "../../../demo/tanks/generated/config";
-import {Crate, TankRound} from "../../../demo/tanks/scripts/components";
+import {Crate, Shell, TankRound} from "../../../demo/tanks/scripts/components";
 import {TanksMenuAction} from "../../../demo/tanks/scripts/ui/menu/menuComponents";
 import {TITLE_SCENE_FILE} from "../../../demo/tanks/scripts/flow/runPhases";
 
@@ -35,7 +36,10 @@ const FIRST_LOGO_LINE = 0;
 const PAD_KILLS = 2;
 const NO_POINTS = 0;
 const NO_KILLS = 0;
-const NO_TANKS = 0;
+const NO_SHELLS = 0;
+const NO_PLAYS = 0;
+const ATTRACT_FRAMES = 10 * FRAMES_PER_SECOND;
+const FIRE_SOUND = "fire.wav";
 const ONE_ROUND = 1;
 const ONE_QUIT = 1;
 const NO_QUITS = 0;
@@ -115,18 +119,22 @@ function playing(driver: TanksDriver, stage: number): Promise<boolean> {
 }
 
 async function onTitle(driver: TanksDriver): Promise<boolean> {
-    const back = await driver.runUntil(() => driver.state.phase === TanksPhase.Title && driver.activeScene() === TITLE_SCENE_FILE && driver.tanks().length === NO_TANKS, MAX_SCENE_FRAMES);
+    const back = await driver.runUntil(() => driver.state.phase === TanksPhase.Title && driver.activeScene() === TITLE_SCENE_FILE && driver.ownTank() === undefined, MAX_SCENE_FRAMES);
     await driver.step(SETTLE_FRAMES);
     return back;
 }
 
-async function checkTitle(driver: TanksDriver): Promise<void> {
+async function checkTitle(driver: TanksDriver, sounds: TankSoundLog): Promise<void> {
     await driver.step(SETTLE_FRAMES);
-    const text = driver.screenText(), title = driver.config.hud.title;
-    expect(driver.state.phase === TanksPhase.Title && driver.activeScene() === TITLE_SCENE_FILE && driver.tanks().length === NO_TANKS
+    const text = driver.screenText(), title = driver.config.hud.title, attractBots = driver.config.attract.bots.length;
+    expect(driver.state.phase === TanksPhase.Title && driver.activeScene() === TITLE_SCENE_FILE && driver.ownTank() === undefined
         && text.includes(title.logoLines[FIRST_LOGO_LINE].trim()) && text.includes("PLAY") && text.includes("QUIT") && text.includes(title.recordsPlaceholder)
         && driver.focusedAction() === TanksMenuAction.Play,
-    "the game starts on the title screen: logo, PLAY focused above QUIT, the records line, no tanks");
+    "the game starts on the title screen: logo, PLAY focused above QUIT, the records line, no player tank");
+    const parked = snapshotOf(driver.bots());
+    const fired = await driver.runUntil(() => driver.countOf(Shell) > NO_SHELLS, ATTRACT_FRAMES);
+    expect(driver.bots().length === attractBots && snapshotOf(driver.bots()) !== parked && fired && sounds.playsOf(FIRE_SOUND).length === NO_PLAYS,
+        `${attractBots} attract bots drive and fire at each other behind the title, without sound`);
     driver.tap(Key.Down);
     await driver.step();
     const quitFocused = driver.focusedAction() === TanksMenuAction.QuitGame;
@@ -302,8 +310,10 @@ async function checkCtrlCQuits(): Promise<void> {
 }
 
 async function main(): Promise<void> {
-    const {platform, driver} = await startGame();
-    await checkTitle(driver);
+    const {world, platform, driver} = await startGame();
+    const sounds = new TankSoundLog();
+    sounds.install(world);
+    await checkTitle(driver, sounds);
     await checkPlay(driver);
     await checkPauseFreezes(driver, platform);
     await checkStageClear(driver);
