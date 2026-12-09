@@ -58,7 +58,7 @@ async function main(): Promise<void> {
     expect(screen().includes("Level 2: Lanes"), "the status line names the level");
     expect(driver.litMarkerCount() === ONE_LIT_PAD, `only the start pad is lit (${driver.litMarkerCount()} lit)`);
     expect(driver.marbleAt(start), "the marble starts on the level's start pad");
-    expect(screen().includes(config.startText), "before any tilt the banner says how to play");
+    expect(screen().includes(config.hints.start.keys), "before any tilt the banner says how to play");
     expect(audio.playsOf("roll.wav").some(play => play.loop), "the rolling loop starts as a looping voice");
 
     expect(driver.follow(LANES_INTO_THE_LEFT_RAIL, () => playsSinceLoad("bump.wav") > NOTHING), "rolling hard into the left rail plays a bump");

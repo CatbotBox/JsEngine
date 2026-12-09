@@ -177,11 +177,14 @@
           "entity": 2
         },
         "UiText": {
-          "text": "Esc / P / Start: resume",
+          "text": "Esc / P: resume",
           "foreground": {
             "palette": 8
           },
           "alignX": "center"
+        },
+        "ControlHint": {
+          "hint": "Pause"
         }
       }
     }
