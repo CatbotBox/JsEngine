@@ -21,16 +21,7 @@ const NO_ENTITIES: readonly Entity[] = [];
 const NO_CONTROL_VALUES: HudValues = {};
 
 function dismisses(event: InputEvent): boolean {
-    switch (event.type) {
-        case "keyDown":
-            return !event.repeat;
-        case "pointerDown":
-            return true;
-        case "gamepadButton":
-            return event.pressed;
-        default:
-            return false;
-    }
+    return (event.type === "keyDown" && !event.repeat) || event.type === "pointerDown" || (event.type === "gamepadButton" && event.pressed);
 }
 
 export class TanksTipsSystem extends System {
