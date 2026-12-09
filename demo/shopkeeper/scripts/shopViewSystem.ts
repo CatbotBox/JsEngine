@@ -4,7 +4,7 @@ import {Sprite} from "@jsengine/engine/rendering/2d";
 import {NO_ROW_INDEX, UiInteractable, UiList, UiListLabels, UiListRow, UiListSelection, UiNumberField, UiText} from "@jsengine/engine/ui";
 import type {UiListLabelProvider} from "@jsengine/engine/ui";
 import {Customer, ShelfItem, ShopAction, ShopButton, ShopDaySummary, ShopList, ShopListKind, ShopUi} from "./components";
-import {daySummaryOf, itemName, rentDueOn, stockOf} from "./shopRules";
+import {daySummaryOf, daysText, itemName, kindName, rentDueOn, stockOf} from "./shopRules";
 import {ShopSystem} from "./shopSystem";
 import {ShopConfig, ShopPhase, ShopState} from "../generated/config";
 
@@ -21,6 +21,9 @@ const SHOWN = 1;
 const HIDDEN = 0;
 const NEWEST_FIRST_OFFSET = 1;
 const PATIENCE_MARK = "*";
+const LAST_TRY = 1;
+const NO_RECORD = 0;
+const STATUS_GAP = "  ";
 const ANSWER_KEYS = "S sell   A ask   R refuse";
 const NO_ITEM = -1;
 
@@ -84,7 +87,15 @@ export class ShopViewSystem extends ShopSystem {
 
     private showStatus(shopUi: ShopUi, config: ShopConfig, state: ShopState): void {
         const shownCustomer = Math.min(state.customersServed + NEXT_CUSTOMER, config.customersPerDay);
-        this.showText(shopUi.status, `Day ${state.day}   Gold ${state.gold}g   Rent tonight ${rentDueOn(config, state.day)}g   Customer ${shownCustomer}/${config.customersPerDay}`);
+        const parts = [
+            `Day ${state.day}`,
+            `Gold ${state.gold}g`,
+            `Rent tonight ${rentDueOn(config, state.day)}g`,
+            `Customer ${shownCustomer}/${config.customersPerDay}`,
+            state.phase === ShopPhase.Won ? "Deed owned" : `Deed ${state.gold}/${config.deedGold}g`,
+        ];
+        if (state.bestDays !== NO_RECORD) parts.push(`Best ${daysText(state.bestDays)}`);
+        this.showText(shopUi.status, parts.join(STATUS_GAP));
         this.showText(shopUi.message, state.message);
     }
 
@@ -101,10 +112,13 @@ export class ShopViewSystem extends ShopSystem {
         }
         const inStock = stockOf(state, customer.item) > NONE;
         const name = itemName(this.world, customer.item);
-        const request = !inStock
-            ? `"A ${name}? None on the shelf? Oh well."`
-            : customer.reply !== "" ? customer.reply : `"I'd like a ${name}. I'll pay ${customer.offer}g."`;
-        const patience = `Patience ${PATIENCE_MARK.repeat(customer.patience)}   ${ANSWER_KEYS}`;
+        const speech = !inStock
+            ? `"No ${name} in stock? Oh well."`
+            : customer.reply !== "" ? customer.reply : `"A ${name} for ${customer.offer}g, please."`;
+        const speaker = kindName(this.world, customer.kind);
+        const request = speaker === "" ? speech : `${speaker}: ${speech}`;
+        const lastChance = customer.reply !== "" && customer.patience === LAST_TRY;
+        const patience = `${lastChance ? "Last chance!" : `Patience ${PATIENCE_MARK.repeat(customer.patience)}`}   ${ANSWER_KEYS}`;
         const dialogue = `${request}|${patience}|${inStock}|${customer.offer}`;
         if (haggled === this._shownCustomer && dialogue === this._shownDialogue) return;
         if (haggled !== this._shownCustomer) {

@@ -88,3 +88,32 @@ export function saveShop(world: World): void {
 export function forgetSavedShop(world: World): void {
     world.resources.getOrCreate(SaveData).remove(SHOP_DOCUMENT);
 }
+
+export interface ShopRecord {
+    readonly fewestDaysToDeed: number;
+}
+
+const FIRST_RECORD_VERSION = 1;
+const NO_RECORD: ShopRecord = {fewestDaysToDeed: NOTHING_YET};
+
+function shopRecordOf(data: unknown, storedVersion: number): ShopRecord | undefined {
+    if (storedVersion !== FIRST_RECORD_VERSION || !isRecord(data) || !isCount(data.fewestDaysToDeed)) return undefined;
+    return {fewestDaysToDeed: data.fewestDaysToDeed};
+}
+
+export const SHOP_RECORD_DOCUMENT: SaveDocument<ShopRecord> = {
+    key: "shopRecord",
+    version: FIRST_RECORD_VERSION,
+    fallback: () => NO_RECORD,
+    read: shopRecordOf,
+};
+
+export function restoreShopRecord(world: World): void {
+    const state = world.resources.get(ShopState);
+    state.bestDays = world.resources.getOrCreate(SaveData).load(SHOP_RECORD_DOCUMENT).fewestDaysToDeed;
+    state.newBest = false;
+}
+
+export function saveShopRecord(world: World): void {
+    world.resources.getOrCreate(SaveData).save(SHOP_RECORD_DOCUMENT, {fewestDaysToDeed: world.resources.get(ShopState).bestDays});
+}

@@ -3,6 +3,7 @@ import type {Entity} from "@jsengine/engine/core";
 
 const SHOP_CATEGORY = "Shop";
 const NO_ITEM = -1;
+const NO_KIND = -1;
 
 export const ShopAction = {
     AcceptOffer: "acceptOffer",
@@ -25,6 +26,7 @@ export type ShopListKind = typeof ShopListKind[keyof typeof ShopListKind];
 export class Customer extends Component {
     public static readonly category = SHOP_CATEGORY;
 
+    public kind = NO_KIND;
     public item = NO_ITEM;
     public offer = 0;
     public highestPrice = 0;

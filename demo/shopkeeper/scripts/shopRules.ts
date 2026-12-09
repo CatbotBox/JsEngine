@@ -1,14 +1,20 @@
 import type {World} from "@jsengine/engine/core";
+import type {Random} from "@jsengine/engine/math";
 import {DataAssets, dataAssetPathOf} from "@jsengine/engine/scene";
 import type {Customer} from "./components";
-import {forgetSavedShop, saveShop} from "./shopSave";
+import {forgetSavedShop, restoreShopRecord, saveShop, saveShopRecord} from "./shopSave";
 import {playShopSound} from "./shopSounds";
 import {ShopConfig, ShopPhase, ShopState} from "../generated/config";
+import type {CustomerKind} from "../generated/config";
 
+export const CONFIG_FILE = "assets/config.asset.json";
 const STATE_FILE = "assets/state.asset.json";
 const FIRST_DAY = 1;
 const NONE = 0;
 const ONE = 1;
+const LOWEST_OFFER_GOLD = 1;
+const NO_RECORD = 0;
+const NO_ITEM = -1;
 
 export const AskOutcome = {
     Sold: "sold",
@@ -29,6 +35,10 @@ export function itemName(world: World, item: number): string {
     return world.resources.get(ShopConfig).items[item]?.name ?? "";
 }
 
+export function kindName(world: World, kind: number): string {
+    return world.resources.get(ShopConfig).customerKinds[kind]?.name ?? "";
+}
+
 export function stockOf(state: ShopState, item: number): number {
     return state.stock[item] ?? NONE;
 }
@@ -37,10 +47,58 @@ export function rentDueOn(config: ShopConfig, day: number): number {
     return config.rent.firstDayGold + config.rent.risePerDayGold * (day - FIRST_DAY);
 }
 
+export function signedGold(gold: number): string {
+    return gold < NONE ? `${gold}` : `+${gold}`;
+}
+
+export function profitToday(state: ShopState): number {
+    return state.earnedToday - state.spentToday - state.rentPaid;
+}
+
 export function record(world: World, line: string): void {
     const state = world.resources.get(ShopState), ledgerLength = world.resources.get(ShopConfig).ledgerLength;
     state.message = line;
     state.ledger = [...state.ledger, line].slice(-ledgerLength);
+}
+
+export function wantedItemsOf(config: ShopConfig, kind: CustomerKind): number[] {
+    if (kind.wants.length === NONE) throw new Error(`${CONFIG_FILE}: customer kind "${kind.name}" wants no items`);
+    return kind.wants.map(name => {
+        const item = config.items.findIndex(shopItem => shopItem.name === name);
+        if (item === NO_ITEM) throw new Error(`${CONFIG_FILE}: customer kind "${kind.name}" wants "${name}", which is not in items`);
+        return item;
+    });
+}
+
+export function requireValidCustomerKinds(config: ShopConfig): void {
+    if (config.customerKinds.length === NONE) throw new Error(`${CONFIG_FILE}: customerKinds is empty`);
+    if (!config.customerKinds.some(kind => kind.weight > NONE)) throw new Error(`${CONFIG_FILE}: no customer kind has a weight above 0`);
+    for (const kind of config.customerKinds) wantedItemsOf(config, kind);
+}
+
+function pickedKindOf(config: ShopConfig, random: Random): number {
+    const kinds = config.customerKinds;
+    const totalWeight = kinds.reduce((total, kind) => total + Math.max(NONE, kind.weight), NONE);
+    let remainingWeight = random.next() * totalWeight;
+    for (let kind = 0; kind < kinds.length; kind++) {
+        remainingWeight -= Math.max(NONE, kinds[kind].weight);
+        if (remainingWeight < NONE) return kind;
+    }
+    return kinds.length - ONE;
+}
+
+export function rollCustomer(config: ShopConfig, random: Random, customer: Customer): CustomerKind {
+    customer.kind = pickedKindOf(config, random);
+    const kind = config.customerKinds[customer.kind];
+    const wanted = wantedItemsOf(config, kind);
+    customer.item = wanted[random.indexBelow(wanted.length)];
+    const price = config.items[customer.item].price;
+    customer.highestPrice = Math.max(LOWEST_OFFER_GOLD, Math.round(price * random.between(kind.limitFraction.lowest, kind.limitFraction.highest)));
+    customer.offer = Math.min(customer.highestPrice, Math.max(LOWEST_OFFER_GOLD, Math.round(customer.highestPrice * random.between(kind.openingFraction.lowest, kind.openingFraction.highest))));
+    customer.patience = kind.patience.fewest + random.indexBelow(kind.patience.most - kind.patience.fewest + ONE);
+    customer.reply = "";
+    customer.leaving = false;
+    return kind;
 }
 
 function withStockChanged(stock: readonly number[], item: number, change: number): number[] {
@@ -48,14 +106,19 @@ function withStockChanged(stock: readonly number[], item: number, change: number
 }
 
 export function sellItem(world: World, item: number, priceGold: number): void {
-    const state = world.resources.get(ShopState);
+    const config = world.resources.get(ShopConfig), state = world.resources.get(ShopState);
+    const margin = priceGold - (config.items[item]?.cost ?? NONE);
     state.stock = withStockChanged(state.stock, item, -ONE);
     state.gold += priceGold;
     state.salesToday++;
     state.earnedToday += priceGold;
-    record(world, `Sold ${itemName(world, item)} for ${priceGold}g.`);
-    playShopSound(world, world.resources.get(ShopConfig).sounds.sale);
+    record(world, `Sold ${itemName(world, item)}: ${priceGold}g (${signedGold(margin)}).`);
+    playShopSound(world, config.sounds.sale);
     saveShop(world);
+}
+
+export function isCloseAsk(config: ShopConfig, customer: Customer, askGold: number): boolean {
+    return askGold <= customer.highestPrice * (ONE + config.haggle.closeFraction);
 }
 
 export function askCustomer(world: World, customer: Customer, askGold: number): AskOutcome {
@@ -63,17 +126,18 @@ export function askCustomer(world: World, customer: Customer, askGold: number): 
         sellItem(world, customer.item, askGold);
         return AskOutcome.Sold;
     }
-    const sounds = world.resources.get(ShopConfig).sounds;
+    const config = world.resources.get(ShopConfig);
     customer.patience--;
     if (customer.patience <= NONE) {
         record(world, `Asked ${askGold}g for ${itemName(world, customer.item)}; the customer walked out.`);
-        playShopSound(world, sounds.walkOut);
+        playShopSound(world, config.sounds.walkOut);
         return AskOutcome.WalkedOut;
     }
-    const raise = world.resources.get(ShopConfig).haggle.offerRaiseFraction;
+    const raise = config.haggle.offerRaiseFraction;
     customer.offer = Math.min(customer.highestPrice, Math.max(customer.offer + ONE, Math.round(customer.offer + (customer.highestPrice - customer.offer) * raise)));
-    customer.reply = `"${askGold}g? Too steep. I could do ${customer.offer}g."`;
-    playShopSound(world, sounds.haggle);
+    const verdict = isCloseAsk(config, customer, askGold) ? "Close!" : "Way too steep!";
+    customer.reply = `"${verdict} I'll do ${customer.offer}g."`;
+    playShopSound(world, config.sounds.haggle);
     return AskOutcome.Raised;
 }
 
@@ -103,6 +167,20 @@ export function buyStock(world: World, item: number): void {
     saveShop(world);
 }
 
+function buyDeed(world: World): void {
+    const config = world.resources.get(ShopConfig), state = world.resources.get(ShopState);
+    state.gold -= config.deedGold;
+    state.phase = ShopPhase.Won;
+    state.newBest = state.bestDays === NO_RECORD || state.day < state.bestDays;
+    if (state.newBest) {
+        state.bestDays = state.day;
+        saveShopRecord(world);
+    }
+    record(world, `Bought the deed for ${config.deedGold}g.`);
+    playShopSound(world, config.sounds.dayOver);
+    forgetSavedShop(world);
+}
+
 export function closeDay(world: World): void {
     const config = world.resources.get(ShopConfig), state = world.resources.get(ShopState);
     const rent = rentDueOn(config, state.day);
@@ -115,8 +193,12 @@ export function closeDay(world: World): void {
     }
     state.gold -= rent;
     state.rentPaid = rent;
-    state.phase = ShopPhase.DayOver;
     record(world, `Paid ${rent}g rent.`);
+    if (state.gold >= config.deedGold) {
+        buyDeed(world);
+        return;
+    }
+    state.phase = ShopPhase.DayOver;
     playShopSound(world, config.sounds.dayOver);
     saveShop(world);
 }
@@ -142,22 +224,40 @@ export function startOver(world: World): void {
         throw new Error(`ShopState has no starting values to reload: load it from ${STATE_FILE} through "resources" in jsengine.project.json`);
     }
     forgetSavedShop(world);
+    restoreShopRecord(world);
+}
+
+export function daysText(count: number): string {
+    return count === ONE ? `${count} day` : `${count} days`;
+}
+
+function bestDaysLine(state: ShopState): string {
+    const best = `Best: ${daysText(state.bestDays)}`;
+    return state.newBest ? `${best}   New best!` : best;
 }
 
 export function daySummaryOf(world: World): DaySummary {
-    const state = world.resources.get(ShopState);
+    const config = world.resources.get(ShopConfig), state = world.resources.get(ShopState);
     const takings = `Sales: ${state.salesToday}   Earned: ${state.earnedToday}g   Restocking: ${state.spentToday}g`;
     if (state.phase === ShopPhase.Bankrupt) {
         return {
             title: `Day ${state.day}: bankrupt`,
-            text: `${takings}\nRent due: ${rentDueOn(world.resources.get(ShopConfig), state.day)}g   Gold: ${state.gold}g`,
+            text: `${takings}\nRent due: ${rentDueOn(config, state.day)}g   Gold: ${state.gold}g`,
+            buttonLabel: " Start a new shop ",
+            startsOver: true,
+        };
+    }
+    if (state.phase === ShopPhase.Won) {
+        return {
+            title: `Day ${state.day}: the shop is yours!`,
+            text: `You bought the deed (${config.deedGold}g) in ${daysText(state.day)}.\nGold left: ${state.gold}g   ${bestDaysLine(state)}\n\n${takings}\nRent paid: ${state.rentPaid}g   Profit: ${signedGold(profitToday(state))}g`,
             buttonLabel: " Start a new shop ",
             startsOver: true,
         };
     }
     return {
         title: `Day ${state.day} is over`,
-        text: `${takings}\nRent paid: ${state.rentPaid}g   Gold left: ${state.gold}g`,
+        text: `${takings}\nRent paid: ${state.rentPaid}g   Profit: ${signedGold(profitToday(state))}g   Gold left: ${state.gold}g\nDeed: ${state.gold}/${config.deedGold}g, ${config.deedGold - state.gold}g to go`,
         buttonLabel: " Open the next day ",
         startsOver: false,
     };
