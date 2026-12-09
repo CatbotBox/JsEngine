@@ -17,6 +17,7 @@ import {pendingWorkSettled} from "../../support/demoFrameHashScripts";
 import {startProject as startTanksProject} from "../../../demo/tanks/generated/game";
 import {generatedCellsSchemas} from "../../../demo/tanks/generated/schemas.cells";
 import {generatedPixelsSchemas} from "../../../demo/tanks/generated/schemas.pixels";
+import {generatedSystems} from "../../../demo/tanks/generated/systems";
 import {generatedCellsPasses, generatedCellsSystems} from "../../../demo/tanks/generated/systems.cells";
 import {generatedPixelsPasses, generatedPixelsSystems} from "../../../demo/tanks/generated/systems.pixels";
 import {TanksConfig} from "../../../demo/tanks/generated/config";
@@ -29,6 +30,7 @@ import {TanksEffect} from "../../../demo/tanks/scripts/look/lookComponents";
 const TANKS_PROJECT: DemoProject = {
     directory: "demo/tanks",
     startProject: startTanksProject,
+    sharedSystems: generatedSystems,
     cells: {passes: generatedCellsPasses, systems: generatedCellsSystems, schemas: generatedCellsSchemas},
     pixels: {passes: generatedPixelsPasses, systems: generatedPixelsSystems, schemas: generatedPixelsSchemas},
 };

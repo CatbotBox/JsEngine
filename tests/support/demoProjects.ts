@@ -25,6 +25,7 @@ import {generatedPixelsSchemas as swarmPixelsSchemas} from "../../demo/swarm/gen
 import {generatedCellsPasses as swarmCellsPasses, generatedCellsSystems as swarmCellsSystems} from "../../demo/swarm/generated/systems.cells";
 import {generatedPixelsPasses as swarmPixelsPasses, generatedPixelsSystems as swarmPixelsSystems} from "../../demo/swarm/generated/systems.pixels";
 import {startProject as startMarbleProject} from "../../demo/marble/generated/game";
+import {generatedSystems as marbleSharedSystems} from "../../demo/marble/generated/systems";
 import {generatedCellsSchemas as marbleCellsSchemas} from "../../demo/marble/generated/schemas.cells";
 import {generatedPixelsSchemas as marblePixelsSchemas} from "../../demo/marble/generated/schemas.pixels";
 import {generatedCellsPasses as marbleCellsPasses, generatedCellsSystems as marbleCellsSystems} from "../../demo/marble/generated/systems.cells";
@@ -36,6 +37,7 @@ import {generatedPixelsSchemas as widgetsPixelsSchemas} from "../../demo/widgets
 import {generatedCellsPasses as widgetsCellsPasses, generatedCellsSystems as widgetsCellsSystems} from "../../demo/widgets/generated/systems.cells";
 import {generatedPixelsPasses as widgetsPixelsPasses, generatedPixelsSystems as widgetsPixelsSystems} from "../../demo/widgets/generated/systems.pixels";
 import {startProject as startShopkeeperProject} from "../../demo/shopkeeper/generated/game";
+import {generatedSystems as shopkeeperSharedSystems} from "../../demo/shopkeeper/generated/systems";
 import {generatedCellsSchemas as shopkeeperCellsSchemas} from "../../demo/shopkeeper/generated/schemas.cells";
 import {generatedPixelsSchemas as shopkeeperPixelsSchemas} from "../../demo/shopkeeper/generated/schemas.pixels";
 import {generatedCellsPasses as shopkeeperCellsPasses, generatedCellsSystems as shopkeeperCellsSystems} from "../../demo/shopkeeper/generated/systems.cells";
@@ -84,6 +86,7 @@ export const SWARM_PROJECT: DemoProject = {
 export const MARBLE_PROJECT: DemoProject = {
     directory: "demo/marble",
     startProject: startMarbleProject,
+    sharedSystems: marbleSharedSystems,
     cells: {passes: marbleCellsPasses, systems: marbleCellsSystems, schemas: marbleCellsSchemas},
     pixels: {passes: marblePixelsPasses, systems: marblePixelsSystems, schemas: marblePixelsSchemas},
 };
@@ -99,6 +102,7 @@ export const WIDGETS_PROJECT: DemoProject = {
 export const SHOPKEEPER_PROJECT: DemoProject = {
     directory: "demo/shopkeeper",
     startProject: startShopkeeperProject,
+    sharedSystems: shopkeeperSharedSystems,
     cells: {passes: shopkeeperCellsPasses, systems: shopkeeperCellsSystems, schemas: shopkeeperCellsSchemas},
     pixels: {passes: shopkeeperPixelsPasses, systems: shopkeeperPixelsSystems, schemas: shopkeeperPixelsSchemas},
 };
