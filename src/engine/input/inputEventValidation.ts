@@ -1,12 +1,13 @@
 import {Key} from "./key";
 import {POINTER_BUTTONS} from "./pointerButton";
-import {CHROMIUM_GAMEPAD_AXIS_LIMIT, CHROMIUM_GAMEPAD_BUTTON_LIMIT, GAMEPAD_SLOT_LIMIT} from "./inputEvent";
+import {CHROMIUM_GAMEPAD_AXIS_LIMIT, CHROMIUM_GAMEPAD_BUTTON_LIMIT, GAMEPAD_SLOT_LIMIT, POINTER_KINDS} from "./inputEvent";
 import type {ClipboardCommand, InputEvent, InputEventType} from "./inputEvent";
 
 type EventFields = Readonly<Record<string, unknown>>;
 
 const KEYS: ReadonlySet<unknown> = new Set<unknown>(Object.values(Key));
 const BUTTONS: ReadonlySet<unknown> = new Set<unknown>(POINTER_BUTTONS);
+const KINDS: ReadonlySet<unknown> = new Set<unknown>(POINTER_KINDS);
 const CLIPBOARD_COMMANDS: ReadonlySet<unknown> = new Set<ClipboardCommand>(["cut"]);
 const BUTTON_VALUE_MIN = 0;
 const BUTTON_VALUE_MAX = 1;
@@ -18,7 +19,9 @@ const isFiniteNumber = (value: unknown): boolean => typeof value === "number" &&
 const hasModifiers = (event: EventFields): boolean =>
     isBoolean(event.ctrl) && isBoolean(event.alt) && isBoolean(event.shift) && isBoolean(event.meta);
 const hasPosition = (event: EventFields): boolean => isFiniteNumber(event.x) && isFiniteNumber(event.y);
-const isButtonEvent = (event: EventFields): boolean => BUTTONS.has(event.button) && hasPosition(event) && hasModifiers(event);
+const hasPointerKindOrNone = (event: EventFields): boolean => event.pointerKind === undefined || KINDS.has(event.pointerKind);
+const isPointerEvent = (event: EventFields): boolean => hasPosition(event) && hasModifiers(event) && hasPointerKindOrNone(event);
+const isButtonEvent = (event: EventFields): boolean => BUTTONS.has(event.button) && isPointerEvent(event);
 const isIndexBelow = (value: unknown, limit: number): boolean =>
     typeof value === "number" && Number.isInteger(value) && value >= 0 && value < limit;
 const isNumberWithin = (value: unknown, min: number, max: number): boolean => isFiniteNumber(value) && (value as number) >= min && (value as number) <= max;
@@ -40,7 +43,7 @@ const HAS_FIELDS_OF_TYPE: Readonly<Record<InputEventType, (event: EventFields) =
     text: event => typeof event.text === "string",
     pointerDown: isButtonEvent,
     pointerUp: isButtonEvent,
-    pointerMove: event => hasPosition(event) && hasModifiers(event),
+    pointerMove: isPointerEvent,
     wheel: event => isFiniteNumber(event.delta) && hasPosition(event) && hasModifiers(event),
     focus: event => isBoolean(event.focused),
     windowState: event => isBoolean(event.fullscreen) && isBoolean(event.fullscreenSwitchable),

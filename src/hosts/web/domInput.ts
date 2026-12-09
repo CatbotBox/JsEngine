@@ -1,6 +1,7 @@
 import type {Key} from "../../engine/input/key";
 import {PointerButton} from "../../engine/input/pointerButton";
-import type {InputEventSink, Modifiers, PointerPosition} from "../../engine/input/inputEvent";
+import type {InputEventSink, Modifiers, PointerPosition, PointerSource} from "../../engine/input/inputEvent";
+import {PointerKind} from "../../engine/input/inputEvent";
 import type {CellArea} from "./cellArea";
 import type {
     DomClipboardEvent,
@@ -26,7 +27,9 @@ const CAPTURE: DomListenerOptions = {capture: true};
 const CAPTURE_CANCELABLE: DomListenerOptions = {capture: true, passive: false};
 
 const NO_CODE = "";
-const TOUCH_POINTER_TYPE = "touch";
+const MOUSE_SOURCE: PointerSource = Object.freeze({});
+const TOUCH_SOURCE: PointerSource = Object.freeze({pointerKind: PointerKind.Touch});
+const PEN_SOURCE: PointerSource = Object.freeze({pointerKind: PointerKind.Pen});
 
 const BUTTON_BY_DOM_BUTTON: ReadonlyMap<number, PointerButton> = new Map([
     [PointerButton.Left, PointerButton.Left],
@@ -61,8 +64,13 @@ function wheelNotches(event: DomWheelEvent): number {
     return -event.deltaY / unitsPerNotch;
 }
 
+function pointerSourceOf(event: DomPointerEvent): PointerSource {
+    if (event.pointerType === PointerKind.Touch) return TOUCH_SOURCE;
+    return event.pointerType === PointerKind.Pen ? PEN_SOURCE : MOUSE_SOURCE;
+}
+
 function isExtraTouch(event: DomPointerEvent): boolean {
-    return event.pointerType === TOUCH_POINTER_TYPE && event.isPrimary === false;
+    return event.pointerType === PointerKind.Touch && event.isPrimary === false;
 }
 
 function cellsAlong(offset: number, extent: number, cells: number): number {
@@ -164,7 +172,7 @@ class DomInput {
         if (button === undefined) return;
         this.target.setPointerCapture?.(event.pointerId);
         this.buttonsHeld.add(button);
-        this.options.sink.enqueue({type: "pointerDown", button, ...this.cellPosition(event), ...modifiersOf(event)});
+        this.options.sink.enqueue({type: "pointerDown", button, ...this.cellPosition(event), ...modifiersOf(event), ...pointerSourceOf(event)});
         event.preventDefault();
         event.stopPropagation();
     };
@@ -174,14 +182,14 @@ class DomInput {
         const button = BUTTON_BY_DOM_BUTTON.get(event.button);
         if (button === undefined) return;
         this.buttonsHeld.delete(button);
-        this.options.sink.enqueue({type: "pointerUp", button, ...this.cellPosition(event), ...modifiersOf(event)});
+        this.options.sink.enqueue({type: "pointerUp", button, ...this.cellPosition(event), ...modifiersOf(event), ...pointerSourceOf(event)});
         event.preventDefault();
         event.stopPropagation();
     };
 
     private readonly onPointerMove = (event: DomPointerEvent): void => {
         if (isExtraTouch(event)) return;
-        this.options.sink.enqueue({type: "pointerMove", ...this.cellPosition(event), ...modifiersOf(event)});
+        this.options.sink.enqueue({type: "pointerMove", ...this.cellPosition(event), ...modifiersOf(event), ...pointerSourceOf(event)});
         event.stopPropagation();
     };
 
@@ -189,7 +197,8 @@ class DomInput {
         if (isExtraTouch(event)) return;
         const position = this.cellPosition(event);
         const modifiers = modifiersOf(event);
-        for (const button of this.buttonsHeld) this.options.sink.enqueue({type: "pointerUp", button, ...position, ...modifiers});
+        const source = pointerSourceOf(event);
+        for (const button of this.buttonsHeld) this.options.sink.enqueue({type: "pointerUp", button, ...position, ...modifiers, ...source});
         this.buttonsHeld.clear();
         event.stopPropagation();
     };

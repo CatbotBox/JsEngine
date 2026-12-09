@@ -12,7 +12,9 @@ import {
     requestedRasterWorkersFromQuery,
 } from "./pageQueryParameters";
 import {MemoryFileSource} from "../../engine/testing/memoryPlatform";
+import {NO_MODIFIERS, PointerKind} from "../../engine/input/inputEvent";
 import type {InputEvent} from "../../engine/input/inputEvent";
+import {PointerButton} from "../../engine/input/pointerButton";
 import {
     CELL_SURFACE,
     FakeScope,
@@ -202,6 +204,14 @@ describe("world worker protocol", () => {
         const events: InputEvent[] = [{type: "paste", text: "p"}, {type: "clipboard", command: "cut"}, {type: "composition", text: "かな", caret: 1}];
         expect(isPageToWorldMessage({type: "inputEvents", events})).toBe(true);
         expect(isPageToWorldMessage({type: "inputEvents", events: [{type: "composition", text: "a", caret: 2}]})).toBe(false);
+    });
+
+    test("pointer events may say which kind of pointer sent them, and only a known kind passes", () => {
+        const touchDown: InputEvent = {type: "pointerDown", button: PointerButton.Left, x: 1, y: 2, pointerKind: PointerKind.Touch, ...NO_MODIFIERS};
+        const penMove: InputEvent = {type: "pointerMove", x: 1, y: 2, pointerKind: PointerKind.Pen, ...NO_MODIFIERS};
+        const mouseMove: InputEvent = {type: "pointerMove", x: 1, y: 2, ...NO_MODIFIERS};
+        expect(isPageToWorldMessage({type: "inputEvents", events: [touchDown, penMove, mouseMove]})).toBe(true);
+        expect(isPageToWorldMessage({type: "inputEvents", events: [{...mouseMove, pointerKind: "trackball"}]})).toBe(false);
     });
 
     test("input arrives as engine input events, each one validated; raw terminal bytes are gone", () => {

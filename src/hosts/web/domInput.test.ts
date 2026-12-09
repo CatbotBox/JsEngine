@@ -1,7 +1,7 @@
 import {describe, expect, test} from "../../engine/testing/harness";
 import {Key} from "../../engine/input/key";
 import {PointerButton} from "../../engine/input/pointerButton";
-import {NO_MODIFIERS} from "../../engine/input/inputEvent";
+import {NO_MODIFIERS, PointerKind} from "../../engine/input/inputEvent";
 import type {InputEvent, KeyDownEvent, Modifiers} from "../../engine/input/inputEvent";
 import {installDomInput} from "./domInput";
 import type {CellArea} from "./cellArea";
@@ -29,6 +29,8 @@ const NO_COPY_TEXT = "";
 const TOUCH_POINTER = "touch";
 const PRIMARY_POINTER = true;
 const EXTRA_POINTER = false;
+const PEN_POINTER = "pen";
+const MOUSE_POINTER = "mouse";
 
 interface ModifierInit {
     readonly ctrlKey?: boolean;
@@ -357,6 +359,22 @@ describe("installDomInput pointer", () => {
         element.dispatch("pointerup", touchOf(PRIMARY_POINTER));
         expect(events.map(event => event.type)).toEqual(["pointerDown", "pointerUp"]);
         expect([extraDown.prevented, element.captures]).toEqual([false, [POINTER_ID]]);
+    });
+
+    test("touch and pen pointers say so on their events; a mouse or an unnamed pointer leaves the kind out", () => {
+        const {element, events} = installed();
+        const pointerOf = (pointerType: string | undefined) => Object.assign(new FakePointerEvent(PointerButton.Left, 15, 70), {pointerType});
+        element.dispatch("pointerdown", pointerOf(TOUCH_POINTER));
+        element.dispatch("pointermove", pointerOf(TOUCH_POINTER));
+        element.dispatch("pointerup", pointerOf(TOUCH_POINTER));
+        element.dispatch("pointermove", pointerOf(PEN_POINTER));
+        element.dispatch("pointermove", pointerOf(MOUSE_POINTER));
+        element.dispatch("pointermove", pointerOf(undefined));
+        element.dispatch("pointerdown", pointerOf(TOUCH_POINTER));
+        element.dispatch("pointercancel", pointerOf(TOUCH_POINTER));
+        expect(events.map(event => "pointerKind" in event ? event.pointerKind : undefined)).toEqual([
+            PointerKind.Touch, PointerKind.Touch, PointerKind.Touch, PointerKind.Pen, undefined, undefined, PointerKind.Touch, PointerKind.Touch,
+        ]);
     });
 
     test("a cancelled pointer releases the buttons it held", () => {

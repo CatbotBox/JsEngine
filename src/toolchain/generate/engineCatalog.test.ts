@@ -152,28 +152,33 @@ describe("engine system lists", () => {
             {
                 source: {entryPoint: "engine/input", name: "GAMEPAD_SYSTEMS"},
                 broughtBy: ["GamepadSettings", "GamepadLayouts"],
-                broughtByClasses: ["Gamepads"],
+                broughtByCode: ["Gamepads"],
                 broughtByData: [{typeName: "InputMap", matches: inputMapFieldsBindGamepad}],
             },
             {
                 source: {entryPoint: "engine/input", name: "TOUCH_CONTROL_SYSTEMS"},
                 broughtBy: ["TouchControls"],
-                broughtByClasses: ["TouchControls"],
+                broughtByCode: ["TouchControls"],
+            },
+            {
+                source: {entryPoint: "engine/input", name: "LAST_INPUT_DEVICE_SYSTEMS"},
+                broughtBy: [],
+                broughtByCode: ["LastInputDevice", "lastInputDeviceOf"],
             },
             {
                 source: {entryPoint: "engine/hostWindow", name: "HOST_WINDOW_SYSTEMS"},
                 broughtBy: [],
-                broughtByClasses: ["HostWindow"],
+                broughtByCode: ["HostWindow"],
             },
             {
                 source: {entryPoint: "engine/network", name: "NETWORK_SYSTEMS"},
                 broughtBy: ["NetworkConnection", "NetworkSettings", "Ghost", "GhostOwner", "ActionInput"],
-                broughtByClasses: ["NetworkClient", "NetworkServer", "ActionInput", "GhostOwner"],
+                broughtByCode: ["NetworkClient", "NetworkServer", "ActionInput", "GhostOwner"],
             },
             {
                 source: {entryPoint: "engine/network", name: "LAG_COMPENSATION_SYSTEMS"},
                 broughtBy: ["LagCompensated"],
-                broughtByClasses: ["LagCompensated"],
+                broughtByCode: ["LagCompensated"],
             },
         ]);
         const gamepadRules = ENGINE_SYSTEM_LISTS.find(list => list.source.name === "GAMEPAD_SYSTEMS")?.broughtByData ?? [];

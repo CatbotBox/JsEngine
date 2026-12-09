@@ -87,7 +87,7 @@ export interface DataTypeRule {
 export interface CatalogSystemList {
     readonly source: SourceExport;
     readonly broughtBy: readonly string[];
-    readonly broughtByClasses?: readonly string[];
+    readonly broughtByCode?: readonly string[];
     readonly broughtByData?: readonly DataTypeRule[];
 }
 
@@ -101,10 +101,12 @@ interface SourceModule {
     readonly exports: object;
 }
 
+type CodeExport = AnyCtor | ((...args: never[]) => unknown);
+
 interface SystemListRule {
     readonly systems: readonly SystemCtor<System>[];
     readonly broughtBy: readonly SchemaEntry[];
-    readonly broughtByClasses?: readonly AnyCtor[];
+    readonly broughtByCode?: readonly CodeExport[];
     readonly broughtByData?: readonly DataTypeRule[];
 }
 
@@ -382,18 +384,23 @@ const SYSTEM_LIST_RULES: readonly SystemListRule[] = [
     {
         systems: input.GAMEPAD_SYSTEMS,
         broughtBy: [input.GAMEPAD_SETTINGS_SCHEMA_ENTRY, input.GAMEPAD_LAYOUTS_SCHEMA_ENTRY],
-        broughtByClasses: [input.Gamepads],
+        broughtByCode: [input.Gamepads],
         broughtByData: [{typeName: input.INPUT_MAP_RESOURCE_NAME, matches: input.inputMapFieldsBindGamepad}],
     },
     {
         systems: input.TOUCH_CONTROL_SYSTEMS,
         broughtBy: [input.TOUCH_CONTROLS_SCHEMA_ENTRY],
-        broughtByClasses: [input.TouchControls],
+        broughtByCode: [input.TouchControls],
+    },
+    {
+        systems: input.LAST_INPUT_DEVICE_SYSTEMS,
+        broughtBy: [],
+        broughtByCode: [input.LastInputDevice, input.lastInputDeviceOf],
     },
     {
         systems: hostWindow.HOST_WINDOW_SYSTEMS,
         broughtBy: [],
-        broughtByClasses: [hostWindow.HostWindow],
+        broughtByCode: [hostWindow.HostWindow],
     },
     {
         systems: network.NETWORK_SYSTEMS,
@@ -404,12 +411,12 @@ const SYSTEM_LIST_RULES: readonly SystemListRule[] = [
             network.GHOST_OWNER_SCHEMA_ENTRY,
             network.ACTION_INPUT_SCHEMA_ENTRY,
         ],
-        broughtByClasses: [network.NetworkClient, network.NetworkServer, network.ActionInput, network.GhostOwner],
+        broughtByCode: [network.NetworkClient, network.NetworkServer, network.ActionInput, network.GhostOwner],
     },
     {
         systems: network.LAG_COMPENSATION_SYSTEMS,
         broughtBy: [network.LAG_COMPENSATED_SCHEMA_ENTRY],
-        broughtByClasses: [network.LagCompensated],
+        broughtByCode: [network.LagCompensated],
     },
 ];
 
@@ -541,18 +548,18 @@ function engineSchemaNameOf(entry: SchemaEntry, listLabel: string): string {
     return schema.name;
 }
 
-function engineClassNameOf(ctor: AnyCtor, listLabel: string): string {
-    sourceExportOf(ENGINE_SCHEMA_MODULES, ctor, `the class ${ctor.name}, which brings ${listLabel}`);
-    return ctor.name;
+function engineCodeNameOf(code: CodeExport, listLabel: string): string {
+    sourceExportOf(ENGINE_SCHEMA_MODULES, code, `${code.name}, which brings ${listLabel}`);
+    return code.name;
 }
 
 function catalogSystemList(rule: SystemListRule): CatalogSystemList {
     const label = `the system list of ${rule.systems.map(system => system.name).join(", ")}`;
     const list: CatalogSystemList = {source: sourceExportOf(SYSTEM_LIST_MODULES, rule.systems, label), broughtBy: rule.broughtBy.map(entry => engineSchemaNameOf(entry, label))};
-    const classes = rule.broughtByClasses ?? [];
+    const codeExports = rule.broughtByCode ?? [];
     const dataRules = rule.broughtByData ?? [];
-    const withClasses = classes.length === 0 ? list : {...list, broughtByClasses: classes.map(ctor => engineClassNameOf(ctor, label))};
-    return dataRules.length === 0 ? withClasses : {...withClasses, broughtByData: dataRules};
+    const withCode = codeExports.length === 0 ? list : {...list, broughtByCode: codeExports.map(code => engineCodeNameOf(code, label))};
+    return dataRules.length === 0 ? withCode : {...withCode, broughtByData: dataRules};
 }
 
 const catalogSystemListsBySystems = new Map<readonly SystemCtor<System>[], CatalogSystemList>();

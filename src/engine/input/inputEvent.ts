@@ -15,11 +15,25 @@ export const GAMEPAD_SLOT_LIMIT = 16;
 export const CHROMIUM_GAMEPAD_BUTTON_LIMIT = 128;
 export const CHROMIUM_GAMEPAD_AXIS_LIMIT = 16;
 
+export const PointerKind = {
+    Mouse: "mouse",
+    Touch: "touch",
+    Pen: "pen",
+} as const;
+
+export type PointerKind = typeof PointerKind[keyof typeof PointerKind];
+
+export const POINTER_KINDS: readonly PointerKind[] = Object.values(PointerKind);
+
 export const NO_MODIFIERS: Modifiers = Object.freeze({ctrl: false, alt: false, shift: false, meta: false});
 
 export interface PointerPosition {
     readonly x: number;
     readonly y: number;
+}
+
+export interface PointerSource {
+    readonly pointerKind?: PointerKind;
 }
 
 export interface KeyDownEvent extends Modifiers {
@@ -38,17 +52,17 @@ export interface TextTypedEvent {
     readonly text: string;
 }
 
-export interface PointerDownEvent extends Modifiers, PointerPosition {
+export interface PointerDownEvent extends Modifiers, PointerPosition, PointerSource {
     readonly type: "pointerDown";
     readonly button: PointerButton;
 }
 
-export interface PointerUpEvent extends Modifiers, PointerPosition {
+export interface PointerUpEvent extends Modifiers, PointerPosition, PointerSource {
     readonly type: "pointerUp";
     readonly button: PointerButton;
 }
 
-export interface PointerMoveEvent extends Modifiers, PointerPosition {
+export interface PointerMoveEvent extends Modifiers, PointerPosition, PointerSource {
     readonly type: "pointerMove";
 }
 

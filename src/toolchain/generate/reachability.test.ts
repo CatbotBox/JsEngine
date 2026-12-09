@@ -283,6 +283,20 @@ export const CONTROLS = TouchControls;
         expect(lagCompensationListed({[PREFAB_FILE]: sceneNaming("Ghost", "GhostOwner", "LocalPosition"), [CODE_FILE]: code})).toEqual([true, false]);
     });
 
+    const lastInputDeviceListed = (files: FixtureFiles) => listed(sourceOf(generate(files).systems, GENERATED_SYSTEMS_FILE), "...LAST_INPUT_DEVICE_SYSTEMS");
+
+    test("code naming LastInputDevice or calling lastInputDeviceOf brings the last input device system", () => {
+        expect(lastInputDeviceListed({[CODE_FILE]: `import {LastInputDevice} from "@jsengine/engine/input";\nexport const DEVICE = LastInputDevice;\n`})).toBe(true);
+        const call = `import {InputDevice, lastInputDeviceOf} from "@jsengine/engine/input";\nimport type {World} from "@jsengine/engine/core";\nexport function onPad(world: World): boolean {\n    return lastInputDeviceOf(world) === InputDevice.Gamepad;\n}\n`;
+        expect(lastInputDeviceListed({[CODE_FILE]: call})).toBe(true);
+    });
+
+    test("a project binding pads and touch controls without naming the last input device gets no last input device system", () => {
+        const padInputMap = dataAssetWithFields("InputMap", {actions: [{...KEY_ACTION, gamepadButtons: ["South"]}]});
+        const code = `import {InputDevice} from "@jsengine/engine/input";\nexport const DEVICES = InputDevice;\n`;
+        expect(lastInputDeviceListed({[INPUT_MAP_FILE]: padInputMap, [DATA_ASSET_FILE]: dataAssetOf("TouchControls"), [CODE_FILE]: code})).toBe(false);
+    });
+
     test("an AudioSource in a scene brings the audio systems, host command playback included", () => {
         const audioListed = listed(sourceOf(generate({[SCENE_FILE]: sceneNaming("LocalPosition", "AudioSource")}).systems, GENERATED_SYSTEMS_FILE), "...AUDIO_SYSTEMS");
         expect([audioListed, AUDIO_SYSTEMS.includes(HostCommandPlaybackGroup)]).toEqual([true, true]);
