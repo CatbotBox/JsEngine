@@ -70,6 +70,11 @@ describe("game target command (shared by both editors)", () => {
         expect([item(entries, "Web", "WebGPU").state().checked, item(entries, "Web", "Pixels").state().checked]).toEqual([true, false]);
     });
 
+    test("each entry carries the index of its target among the command's choices", () => {
+        const {entries} = menu();
+        expect([item(entries, "Terminal").choiceIndex, item(entries, "Web", "Pixels").choiceIndex, item(entries, "Window", "WebGPU").choiceIndex]).toEqual([0, 2, 5]);
+    });
+
     test("choosing an entry hands its target over", () => {
         const {entries, chosen} = menu();
         item(entries, "Terminal").run();

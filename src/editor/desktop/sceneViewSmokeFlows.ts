@@ -34,6 +34,7 @@ import {
     ROTATED_TEMPLATE,
     runFromMenu,
     setPlaying,
+    showDockTab,
     SPRITE_TEMPLATE,
     toolbarCommand,
     TRUE_TEXT,
@@ -120,7 +121,7 @@ async function addSecondSceneView(ui: SmokeUi): Promise<void> {
     ui.expect(stack !== null, "the second Scene view's tab is in no stack");
     await ui.drag(dockTab(SECOND_SCENE_VIEW), hookSelector(DOCK_STACK_HOOK, stack!), "dragging the second Scene view's tab to the right edge of its stack", SPLIT_DROP_POINT);
     await ui.waitFor("the two Scene views to split their stack", async () => !await inSameStack(ui, FIRST_SCENE_VIEW, SECOND_SCENE_VIEW));
-    await ui.waitForVisible(dockPanel(FIRST_SCENE_VIEW), "the first Scene view beside the second");
+    await showDockTab(ui, FIRST_SCENE_VIEW);
     await ui.waitForVisible(dockPanel(SECOND_SCENE_VIEW), "the second Scene view beside the first");
 }
 

@@ -1,5 +1,5 @@
 import {DOCK_PANEL_HOOK, HIERARCHY_ENTITY_HOOK, hookSelector, UI_FRAMES_HOOK, UI_OVERLAY_HOOK, UI_PRIMARY_BOX_HOOK, UI_PRIMARY_BOX_SEPARATOR} from "../project/editorUiHooks";
-import {GAME_VIEW_ID, UI_VIEW_ID} from "../project/dockPanelIds";
+import {FIRST_SCENE_VIEW, GAME_VIEW_ID, UI_VIEW_ID} from "../project/dockPanelIds";
 import type {DrawnCoverage} from "./capturedViews";
 import type {SmokeFlow, SmokeHost, SmokeRegion} from "./smokeFlows";
 import type {SmokeElementPoint, SmokeUi} from "./smokeUi";
@@ -191,5 +191,11 @@ async function uiViewFlowSteps(ui: SmokeUi, host: SmokeHost, note: (text: string
 export const uiViewFlow: SmokeFlow = {
     name: "uiView",
     budgetMs: PROJECT_BUDGET_MS,
-    run: ({ui, host, note}) => uiViewFlowSteps(ui, host, note),
+    async run({ui, host, note}) {
+        try {
+            await uiViewFlowSteps(ui, host, note);
+        } finally {
+            await showDockTab(ui, FIRST_SCENE_VIEW).catch(() => undefined);
+        }
+    },
 };

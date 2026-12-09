@@ -23,9 +23,12 @@ import {
     modal,
     PROJECT_BUDGET_MS,
     PROJECT_OPEN_TIMEOUT_MS,
+    recordedStatusTexts,
+    recordStatusTexts,
     runFromMenu,
     SELECT_ALL_CHORD,
     showDockTab,
+    STATUS_TEXT_SCRIPT,
     TRUE_TEXT,
 } from "./editorSmokeSteps";
 
@@ -46,21 +49,6 @@ const CONFIG_RULES_FILE = "smokeRules.ts";
 const CONFIG_RULES_SCRIPT = `import type {${CONFIG_ASSET_TYPE}} from "./generated/config";\n\nexport function smokeSpeed(config: ${CONFIG_ASSET_TYPE}): number {\n    return config.${CONFIG_ASSET_KEY};\n}\n`;
 const REMOVED_KEY_DIAGNOSTIC = `${CONFIG_RULES_FILE}:4:19 Property '${CONFIG_ASSET_KEY}' does not exist on type '${CONFIG_ASSET_TYPE}'.`;
 const TYPE_ERRORS_STATUS_PREFIX = "The game code has type errors";
-const STATUS_SELECTOR = "output.toolbar-status";
-const STATUS_TEXT_SCRIPT = `document.querySelector(${JSON.stringify(STATUS_SELECTOR)})?.textContent ?? ""`;
-const STATUS_PROBE_PROPERTY = "__smokeStatusTexts";
-const RECORD_STATUS_SCRIPT = `(() => {
-    const status = document.querySelector(${JSON.stringify(STATUS_SELECTOR)});
-    const text = Object.getOwnPropertyDescriptor(Node.prototype, "textContent");
-    window.${STATUS_PROBE_PROPERTY} = [];
-    Object.defineProperty(status, "textContent", {
-        configurable: true,
-        get() { return text.get.call(this); },
-        set(value) { window.${STATUS_PROBE_PROPERTY}.push(String(value)); text.set.call(this, value); },
-    });
-    return true;
-})()`;
-const RECORDED_STATUS_SCRIPT = `(window.${STATUS_PROBE_PROPERTY} ?? [])`;
 const CONSOLE_ERRORS = `${dockPanel("console")} ${hookSelector(CONSOLE_ENTRY_HOOK, "error")}`;
 
 async function answerChainedTextPrompt(ui: SmokeUi, text: string, nextTitle: string): Promise<void> {
@@ -131,10 +119,10 @@ export function configAssetFlows(created: () => SmokeProject, projectFlowName: s
             await host.writeFile(join(folder, CONFIG_RULES_FILE), CONFIG_RULES_SCRIPT);
             await showDockTab(ui, "assets");
             await ui.click(`${dockPanel("assets")} ${hookSelector(DATA_ASSET_HOOK, CONFIG_ASSET_PATH)}`, `${CONFIG_ASSET_PATH} in the Data Assets panel`);
-            await ui.read<boolean>(RECORD_STATUS_SCRIPT);
+            await recordStatusTexts(ui);
             await ui.click(schemaAction("removeKey", `schema.${CONFIG_ASSET_KEY}`), `the Remove button of schema.${CONFIG_ASSET_KEY}`);
             await ui.waitForNone(schemaAction("removeKey", `schema.${CONFIG_ASSET_KEY}`), `the removed ${CONFIG_ASSET_KEY} row`);
-            const noticed = async (): Promise<boolean> => (await ui.read<string[]>(RECORDED_STATUS_SCRIPT)).some(text => text.startsWith(TYPE_ERRORS_STATUS_PREFIX) && text.includes(REMOVED_KEY_DIAGNOSTIC));
+            const noticed = async (): Promise<boolean> => (await recordedStatusTexts(ui)).some(text => text.startsWith(TYPE_ERRORS_STATUS_PREFIX) && text.includes(REMOVED_KEY_DIAGNOSTIC));
             await ui.waitFor(`the type errors notice naming ${REMOVED_KEY_DIAGNOSTIC}`, noticed, PROJECT_OPEN_TIMEOUT_MS);
             await showDockTab(ui, "console");
             await ui.waitFor(`a console error ${REMOVED_KEY_DIAGNOSTIC}`, async () => (await ui.texts(CONSOLE_ERRORS)).some(text => text.includes(REMOVED_KEY_DIAGNOSTIC)), PROJECT_OPEN_TIMEOUT_MS);
