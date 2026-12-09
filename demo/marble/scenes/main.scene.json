@@ -641,9 +641,13 @@
           "zUnitsPerSecond": 0
         },
         "MovingPlatform": {
-          "minXUnits": -4,
-          "maxXUnits": 4,
-          "speedUnitsPerSecond": 1.2
+          "axis": "X",
+          "minUnits": -4,
+          "maxUnits": 4,
+          "speedUnitsPerSecond": 1.2,
+          "pauseAtEndsMs": 0,
+          "pauseRemainingMs": 0,
+          "headingToMax": true
         }
       }
     },
