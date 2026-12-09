@@ -81,6 +81,31 @@
       }
     },
     {
+      "id": 8,
+      "name": "resultsHighlight",
+      "enabled": false,
+      "components": {
+        "Parent": {
+          "entity": 2
+        },
+        "UiLayout": {
+          "direction": "column",
+          "paddingLeft": 1,
+          "paddingRight": 1
+        },
+        "UiBox": {
+          "border": "double",
+          "borderColor": "#ffd040"
+        },
+        "UiText": {
+          "text": "",
+          "alignX": "center",
+          "foreground": "#ffd040"
+        },
+        "TanksMenuHighlight": {}
+      }
+    },
+    {
       "id": 5,
       "name": "resultsMenuButtons",
       "enabled": true,

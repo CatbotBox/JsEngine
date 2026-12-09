@@ -14,6 +14,8 @@ const C5_HZ = 523.25;
 const E5_HZ = 659.25;
 const G5_HZ = 783.99;
 const C6_HZ = 1046.5;
+const E6_HZ = 1318.51;
+const G6_HZ = 1567.98;
 
 const FIRE_SECONDS = 0.2;
 const FIRE_BOOM_START_HZ = 160;
@@ -76,6 +78,10 @@ const ROUND_WON_ENVELOPE: NoteEnvelope = {attackSeconds: 0.004, releaseSeconds: 
 const ROUND_LOST_NOTES_HZ: readonly number[] = [G4_HZ, E_FLAT_4_HZ, C4_HZ];
 const ROUND_LOST_NOTE_SECONDS: readonly number[] = [0.15, 0.15, 0.35];
 const ROUND_LOST_ENVELOPE: NoteEnvelope = {attackSeconds: 0.008, releaseSeconds: 0.1};
+
+const NEW_RECORD_NOTES_HZ: readonly number[] = [G5_HZ, C6_HZ, E6_HZ, G6_HZ, E6_HZ, G6_HZ];
+const NEW_RECORD_NOTE_SECONDS: readonly number[] = [0.07, 0.07, 0.07, 0.12, 0.07, 0.3];
+const NEW_RECORD_ENVELOPE: NoteEnvelope = {attackSeconds: 0.003, releaseSeconds: 0.05};
 
 const ENGINE_SECONDS = 0.5;
 const ENGINE_FUNDAMENTAL_HZ = 48;
@@ -147,6 +153,7 @@ export function writeTanksSounds(fs: typeof FileSystem): readonly string[] {
         ["respawn.wav", respawnSamples()],
         ["roundWon.wav", phraseSamples(ROUND_WON_NOTES_HZ, ROUND_WON_NOTE_SECONDS, ROUND_WON_ENVELOPE)],
         ["roundLost.wav", phraseSamples(ROUND_LOST_NOTES_HZ, ROUND_LOST_NOTE_SECONDS, ROUND_LOST_ENVELOPE)],
+        ["newRecord.wav", phraseSamples(NEW_RECORD_NOTES_HZ, NEW_RECORD_NOTE_SECONDS, NEW_RECORD_ENVELOPE)],
         ["engine.wav", engineLoopSamples()],
     ];
     return sounds.map(([file, samples]) => {

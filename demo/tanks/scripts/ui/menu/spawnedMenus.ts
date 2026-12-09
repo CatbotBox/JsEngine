@@ -22,6 +22,14 @@ export function destroyMenuEntities(world: World, entities: readonly Entity[]): 
     }
 }
 
+export function showMenuEntities(world: World, entities: readonly Entity[], marker: ComponentCtor<Component>, shown: boolean): void {
+    const buffer = commandBufferOf(world), entityManager = world.entityManager;
+    for (const entity of entities) {
+        if (!entityManager.exists(entity) || entityManager.getComponent(entity, marker) === undefined) continue;
+        if (entityManager.isEnabled(entity) !== shown) buffer.setEnabledState(entity, shown);
+    }
+}
+
 export function showMenuText(world: World, entities: readonly Entity[], marker: ComponentCtor<Component>, text: string, rgb: number): void {
     const entityManager = world.entityManager, foreground = TextColor.packedRgb(rgb);
     for (const entity of entities) {

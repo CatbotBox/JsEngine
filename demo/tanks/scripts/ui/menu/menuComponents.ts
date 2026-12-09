@@ -35,3 +35,7 @@ export class TanksMenuHeading extends Component {
 export class TanksMenuNote extends Component {
     public static readonly category = TANKS_CATEGORY;
 }
+
+export class TanksMenuHighlight extends Component {
+    public static readonly category = TANKS_CATEGORY;
+}
