@@ -5,6 +5,8 @@ import {Velocity} from "@jsengine/engine/motion";
 import {AfterPhysicsSystemGroup, ContactEvents, Trigger} from "@jsengine/engine/physics";
 import {EFFECTS_BUS} from "./audioBuses";
 import {Marble, Wall} from "./components";
+import {fractionBetween} from "./fractions";
+import {rumbleOnBump} from "./rumble";
 import {MarbleConfig, MarbleState} from "../generated/config";
 import type {BumpSound, RollSound} from "../generated/config";
 
@@ -13,10 +15,6 @@ const FULL = 1;
 const NO_SESSIONS_ENDED = 0;
 const AUDIBLE_CHANGE = 0.02;
 const LOOPING = {volume: SILENT, loop: true, bus: EFFECTS_BUS};
-
-function fractionBetween(value: number, low: number, high: number): number {
-    return Math.max(SILENT, Math.min(FULL, (value - low) / (high - low)));
-}
 
 export class MarbleAudioSystem extends System {
     private readonly marbles = this.createEntityQuery([Marble, Velocity]);
@@ -48,7 +46,10 @@ export class MarbleAudioSystem extends System {
             speed = Math.max(speed, now);
             row.marble.previousSpeedUnitsPerSecond = now;
         });
-        if (bumped) this.bump(config.bump, impact, config.sounds.bump);
+        if (bumped) {
+            this.bump(config.bump, impact, config.sounds.bump);
+            rumbleOnBump(this.world, impact);
+        }
         this.roll(config.roll, grounded ? speed : SILENT, config.sounds.roll);
     }
 

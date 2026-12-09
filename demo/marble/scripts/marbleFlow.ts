@@ -13,6 +13,7 @@ import {EFFECT_OPTIONS} from "./audioBuses";
 import {Checkpoint, Goal, Marble, StartPad} from "./components";
 import {levelIndexOfScene} from "./levels";
 import {recordLevelResult} from "./progress";
+import {rumbleOnFall} from "./rumble";
 import {loadMarbleLevel, reloadMarbleState} from "./sceneFlow";
 import {MarbleConfig, MarblePhase, MarbleState} from "../generated/config";
 import {projectInputActionsOf} from "../generated/inputActions";
@@ -123,6 +124,7 @@ export class MarbleFlowSystem extends System {
         state.falls++;
         showBanner(state, config.fallText, config);
         playSound(this.world, config.sounds.fall);
+        rumbleOnFall(this.world);
         this.placeMarbles(state.checkpointUnits);
     }
 

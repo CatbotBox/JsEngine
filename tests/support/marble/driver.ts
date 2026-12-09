@@ -1,7 +1,7 @@
 import {EntityQuery, NULL_ENTITY} from "../../../src/engine/core";
 import type {DebugWorld, Entity} from "../../../src/engine/core";
-import {Input, Key, NO_MODIFIERS, PointerButton, PointerKind, TOUCH_CONTROLS_PAD} from "../../../src/engine/input";
-import type {GamepadAxis, GamepadButton} from "../../../src/engine/input";
+import {GamepadAxis, Input, Key, NO_MODIFIERS, PointerButton, PointerKind, TOUCH_CONTROLS_PAD} from "../../../src/engine/input";
+import type {GamepadButton} from "../../../src/engine/input";
 import {MS_PER_SECOND, Vec} from "../../../src/engine/math";
 import type {ReadonlyVec} from "../../../src/engine/math";
 import {Velocity} from "../../../src/engine/motion";
@@ -39,6 +39,21 @@ const NOT_PRESSED = false;
 const FULL_PRESS = 1;
 const NO_PRESS = 0;
 const NO_SCENE_LOADS = 0;
+const STICK_FULL_PUSH = 0.5;
+const STICK_LIMIT = 1;
+const STICK_AT_REST = 0;
+const BELOW_ANY_LEVEL_UNITS = -100;
+
+export const SteerInput = {
+    Keys: "keys",
+    PadStick: "padStick",
+} as const;
+
+export type SteerInput = typeof SteerInput[keyof typeof SteerInput];
+
+function stickValueOf(push: number): number {
+    return Math.max(-STICK_LIMIT, Math.min(STICK_LIMIT, push / STICK_FULL_PUSH));
+}
 
 function pendingWorkSettled(): Promise<void> {
     return new Promise(done => setTimeout(done, NEXT_TASK_DELAY_MS));
@@ -84,6 +99,9 @@ export class MarbleDriver {
     private readonly marbles: EntityQuery<[typeof Marble, typeof LocalPosition, typeof Velocity]>;
     private readonly platforms: EntityQuery<[typeof MovingPlatform, typeof LocalPosition, typeof Velocity]>;
     private held = new Set<Key>();
+    private stickX = STICK_AT_REST;
+    private stickY = STICK_AT_REST;
+    public steerInput: SteerInput = SteerInput.Keys;
 
     public constructor(private readonly world: DebugWorld, private readonly hostCommands: MarbleHostCommandLog) {
         this.input = world.resources.getOrCreate(Input);
@@ -177,8 +195,16 @@ export class MarbleDriver {
     }
 
     public tapPad(button: GamepadButton, pad: number = PAD): void {
+        this.pressPad(button, pad);
+        this.releasePad(button, pad);
+    }
+
+    public pressPad(button: GamepadButton, pad: number = PAD): void {
         this.input.enqueue({type: "gamepadButton", pad, button, pressed: PRESSED, value: FULL_PRESS});
         this.step();
+    }
+
+    public releasePad(button: GamepadButton, pad: number = PAD): void {
         this.input.enqueue({type: "gamepadButton", pad, button, pressed: NOT_PRESSED, value: NO_PRESS});
         this.step();
     }
@@ -258,6 +284,29 @@ export class MarbleDriver {
 
     public release(): void {
         this.hold(NO_KEYS);
+        this.holdStick(STICK_AT_REST, STICK_AT_REST);
+    }
+
+    public holdStick(x: number, y: number): void {
+        if (x !== this.stickX) this.input.enqueue({type: "gamepadAxis", pad: PAD, axis: GamepadAxis.LeftX, value: x});
+        if (y !== this.stickY) this.input.enqueue({type: "gamepadAxis", pad: PAD, axis: GamepadAxis.LeftY, value: y});
+        this.stickX = x;
+        this.stickY = y;
+    }
+
+    private holdSteerKeys(pushX: number, pushZ: number): void {
+        const keys: Key[] = [];
+        if (pushX > STEER_DEAD_ZONE) keys.push(Key.D);
+        else if (pushX < -STEER_DEAD_ZONE) keys.push(Key.A);
+        if (pushZ > STEER_DEAD_ZONE) keys.push(Key.W);
+        else if (pushZ < -STEER_DEAD_ZONE) keys.push(Key.S);
+        this.hold(keys);
+    }
+
+    public dropMarble(): void {
+        this.marbles.stream({write: {position: LocalPosition}}).consume(row => {
+            row.position.y = BELOW_ANY_LEVEL_UNITS;
+        });
     }
 
     public follow(route: readonly Waypoint[], stop: () => boolean = NO_STOP): boolean {
@@ -282,12 +331,8 @@ export class MarbleDriver {
             const marble = this.marble(), ground = groundVelocity();
             const pushX = STEER_GAIN * (targetX() - marble.x) - STEER_DAMPING * (marble.vx - ground.vx);
             const pushZ = STEER_GAIN * (targetZ() - marble.z) - STEER_DAMPING * (marble.vz - ground.vz);
-            const keys: Key[] = [];
-            if (pushX > STEER_DEAD_ZONE) keys.push(Key.D);
-            else if (pushX < -STEER_DEAD_ZONE) keys.push(Key.A);
-            if (pushZ > STEER_DEAD_ZONE) keys.push(Key.W);
-            else if (pushZ < -STEER_DEAD_ZONE) keys.push(Key.S);
-            this.hold(keys);
+            if (this.steerInput === SteerInput.PadStick) this.holdStick(stickValueOf(pushX), -stickValueOf(pushZ));
+            else this.holdSteerKeys(pushX, pushZ);
             this.step();
         }
         return done();

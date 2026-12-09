@@ -88,6 +88,16 @@
       "pause": "HintText",
       "results": "HintText",
       "title": "HintText"
+    },
+    "RumbleConfig": {
+      "durationMs": "number",
+      "strongMagnitude": "number",
+      "weakMagnitude": "number"
+    },
+    "BumpRumble": {
+      "minImpactUnitsPerSecond": "number",
+      "fullImpactUnitsPerSecond": "number",
+      "rumble": "RumbleConfig"
     }
   },
   "schema": {
@@ -117,7 +127,9 @@
     "titleSway": "TitleSway",
     "title": "TitleTable",
     "results": "ResultTexts",
-    "music": "MarbleMusic"
+    "music": "MarbleMusic",
+    "bumpRumble": "BumpRumble",
+    "fallRumble": "RumbleConfig"
   },
   "fields": {
     "levels": [
@@ -299,6 +311,20 @@
       "duckMs": 300,
       "pausedVolume": 0.3,
       "resultsVolume": 0.5
+    },
+    "bumpRumble": {
+      "minImpactUnitsPerSecond": 1.5,
+      "fullImpactUnitsPerSecond": 4,
+      "rumble": {
+        "durationMs": 120,
+        "strongMagnitude": 0.5,
+        "weakMagnitude": 0.9
+      }
+    },
+    "fallRumble": {
+      "durationMs": 300,
+      "strongMagnitude": 0.8,
+      "weakMagnitude": 0.4
     }
   }
 }

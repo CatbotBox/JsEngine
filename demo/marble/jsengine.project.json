@@ -7,6 +7,10 @@
       "path": "assets/input.asset.json"
     },
     {
+      "type": "GamepadSettings",
+      "path": "assets/gamepad.asset.json"
+    },
+    {
       "type": "TouchControls",
       "path": "assets/touchControls.asset.json"
     },

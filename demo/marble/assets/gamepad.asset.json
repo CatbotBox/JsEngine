@@ -1,0 +1,12 @@
+{
+  "format": "jsengine-asset",
+  "version": 1,
+  "type": "GamepadSettings",
+  "fields": {
+    "stickDeadzone": 0.1,
+    "triggerDeadzone": 0.1,
+    "stickRepeatDelayMs": 400,
+    "stickRepeatIntervalMs": 80,
+    "pollIntervalMs": 4
+  }
+}
