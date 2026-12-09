@@ -25,20 +25,24 @@ export function styleUiBox(world: World, entity: Entity, background: TextColor, 
 const NO_KEY = Number.NaN;
 const NO_TEXT = "";
 
+const NO_SECOND_KEY = 0;
+
 export class TextMemo {
     private _key = NO_KEY;
+    private _secondKey = NO_SECOND_KEY;
     private _text = NO_TEXT;
 
     public get text(): string {
         return this._text;
     }
 
-    public isStale(key: number): boolean {
-        return key !== this._key;
+    public isStale(key: number, secondKey: number = NO_SECOND_KEY): boolean {
+        return key !== this._key || secondKey !== this._secondKey;
     }
 
-    public remember(key: number, text: string): string {
+    public remember(key: number, text: string, secondKey: number = NO_SECOND_KEY): string {
         this._key = key;
+        this._secondKey = secondKey;
         this._text = text;
         return text;
     }

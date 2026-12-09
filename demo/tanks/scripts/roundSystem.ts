@@ -3,7 +3,8 @@ import type {EntityCommandBuffer, SystemCtor} from "@jsengine/engine/core";
 import {AfterPhysicsSystemGroup} from "@jsengine/engine/physics";
 import {TanksConfig} from "../generated/config";
 import {BOT_TEAM, Crate, NO_PLAYER, NO_RESET, Shell, Tank, TankRound} from "./components";
-import {runsArena, ticksOf} from "./session";
+import {isServerHost, ticksOf} from "./session";
+import {runsArena} from "./flow/runPhases";
 import {spawnCrates, spawnRound} from "./arenaSpawns";
 import {botTeamKillsToWinOf, currentArenaOf, playerKillsToWinOf} from "./campaign";
 import {ShellHitSystem} from "./shellHitSystem";
@@ -65,10 +66,10 @@ export class RoundSystem extends System {
             const winner = this.winnerOf();
             if (winner === NO_PLAYER) return Unchanged;
             round.winnerPlayer = winner;
-            round.resetTick = this._tick + ticksOf(this.world, this._config.freeForAll.winBannerMs);
+            if (isServerHost(this.world)) round.resetTick = this._tick + ticksOf(this.world, this._config.freeForAll.winBannerMs);
             return undefined;
         }
-        if (this._tick < round.resetTick) return Unchanged;
+        if (round.resetTick === NO_RESET || this._tick < round.resetTick) return Unchanged;
         round.winnerPlayer = NO_PLAYER;
         round.resetTick = NO_RESET;
         this.resetArena();

@@ -1,0 +1,36 @@
+{
+  "format": "jsengine-asset",
+  "version": 1,
+  "type": "TanksState",
+  "types": {
+    "TanksPhase": "enum<Title=title|Starting=starting|Playing=playing|StageClear=stageClear|GameOver=gameOver|Victory=victory>"
+  },
+  "schema": {
+    "phase": "TanksPhase",
+    "stage": "integer",
+    "score": "integer",
+    "kills": "integer",
+    "stageStartScore": "integer",
+    "stageStartKills": "integer",
+    "stageKills": "integer",
+    "stageTimeMs": "number",
+    "phaseTimeMs": "number",
+    "clearPoints": "integer",
+    "quickPoints": "integer",
+    "paused": "boolean"
+  },
+  "fields": {
+    "phase": "Title",
+    "stage": 0,
+    "score": 0,
+    "kills": 0,
+    "stageStartScore": 0,
+    "stageStartKills": 0,
+    "stageKills": 0,
+    "stageTimeMs": 0,
+    "phaseTimeMs": 0,
+    "clearPoints": 0,
+    "quickPoints": 0,
+    "paused": false
+  }
+}

@@ -94,14 +94,30 @@
       "keyLabels": [
         "KeyLabel"
       ],
-      "offlineStatus": "string",
       "connectingStatus": "string",
       "playerStatus": "string",
       "spectatorStatus": "string",
       "panelRgb": "rgb",
       "textRgb": "rgb",
       "dimTextRgb": "rgb",
-      "bannerScale": "number"
+      "bannerScale": "number",
+      "stageFormat": "string",
+      "runScoreFormat": "string",
+      "soloScoreFormat": "string",
+      "soloBotScoreFormat": "string",
+      "soloStatusFormat": "string",
+      "stageIntroLines": [
+        "string"
+      ],
+      "stageClearLines": [
+        "string"
+      ],
+      "stageClearRgb": "rgb",
+      "pausedNoteFormat": "string",
+      "onlinePauseNote": "string",
+      "gameOver": "ResultsText",
+      "victory": "ResultsText",
+      "title": "TitleText"
     },
     "KeyLabel": {
       "key": "string",
@@ -200,6 +216,37 @@
       "killsToWin": "integer",
       "winBannerMs": "number",
       "resetRespawnMs": "number"
+    },
+    "ScoringConfig": {
+      "pointsPerKill": "integer",
+      "stageClearPoints": "integer",
+      "quickClearPointsPerSecond": "integer"
+    },
+    "FlowConfig": {
+      "stageIntroMs": "number",
+      "stageClearMs": "number"
+    },
+    "MenuConfig": {
+      "pausePrefab": "asset<prefab>?",
+      "resultsPrefab": "asset<prefab>?"
+    },
+    "ResultsText": {
+      "heading": "string",
+      "rgb": "rgb",
+      "lines": [
+        "string"
+      ]
+    },
+    "TitleText": {
+      "logoLines": [
+        "string"
+      ],
+      "logoRgb": "rgb",
+      "hintLines": [
+        "string"
+      ],
+      "recordsPlaceholder": "string",
+      "joinHint": "string"
     }
   },
   "schema": {
@@ -217,6 +264,9 @@
     "stages": [
       "StageConfig"
     ],
+    "scoring": "ScoringConfig",
+    "flow": "FlowConfig",
+    "menu": "MenuConfig",
     "tank": "TankConfig",
     "shell": "ShellConfig",
     "crate": "CrateConfig",
@@ -711,6 +761,23 @@
         }
       }
     ],
+    "scoring": {
+      "pointsPerKill": 100,
+      "stageClearPoints": 500,
+      "quickClearPointsPerSecond": 10
+    },
+    "flow": {
+      "stageIntroMs": 2000,
+      "stageClearMs": 3000
+    },
+    "menu": {
+      "pausePrefab": {
+        "path": "prefabs/pauseMenu.prefab.json"
+      },
+      "resultsPrefab": {
+        "path": "prefabs/resultsMenu.prefab.json"
+      }
+    },
     "tank": {
       "moveSpeedUnitsPerSecond": 14,
       "turnDirectionsPerSecond": 10,
@@ -862,7 +929,7 @@
       "winFormat": "PLAYER {player} WINS",
       "botsWinText": "BOTS WIN",
       "respawnFormat": "respawn in {seconds}",
-      "controlsFormat": "{move} move   {fire} fire   {quit} quit",
+      "controlsFormat": "{move} move   {fire} fire   {pause} pause",
       "keyLabels": [
         {
           "key": "up",
@@ -889,14 +956,61 @@
           "label": "Esc"
         }
       ],
-      "offlineStatus": "solo   join: ?join=ws://host:7790",
       "connectingStatus": "connecting...",
       "playerStatus": "online as P{player}",
       "spectatorStatus": "spectating, arena full",
       "panelRgb": "#10141a",
       "textRgb": "#d8dee6",
       "dimTextRgb": "#7d8794",
-      "bannerScale": 2
+      "bannerScale": 2,
+      "stageFormat": "STAGE {stage}/{stages}",
+      "runScoreFormat": "SCORE {score}",
+      "soloScoreFormat": "[P{player} {kills}/{target}]",
+      "soloBotScoreFormat": "BOTS {kills}/{target}",
+      "soloStatusFormat": "arena: {arena}",
+      "stageIntroLines": [
+        "STAGE {stage}",
+        "{arena}"
+      ],
+      "stageClearLines": [
+        "STAGE {stage} CLEAR",
+        "+{clearPoints} clear  +{quickPoints} speed"
+      ],
+      "stageClearRgb": "#ffd040",
+      "pausedNoteFormat": "stage {stage}/{stages}: {arena}",
+      "onlinePauseNote": "the online match keeps running",
+      "gameOver": {
+        "heading": "G A M E   O V E R",
+        "rgb": "#ff6040",
+        "lines": [
+          "reached stage {stage}/{stages}: {arena}",
+          "kills {kills}   score {score}"
+        ]
+      },
+      "victory": {
+        "heading": "V I C T O R Y",
+        "rgb": "#ffd040",
+        "lines": [
+          "all {stages} stages cleared",
+          "kills {kills}   score {score}"
+        ]
+      },
+      "title": {
+        "logoLines": [
+          "█████   ███   █   █  █   █   ████",
+          "  █    █   █  ██  █  █  █   █    ",
+          "  █    █████  █ █ █  ███     ███ ",
+          "  █    █   █  █  ██  █  █       █",
+          "  █    █   █  █   █  █   █  ████ "
+        ],
+        "logoRgb": "#40c0ff",
+        "hintLines": [
+          "{move} move   {fire} fire   {pause} pause",
+          "Up/Down choose   Enter select   Esc back"
+        ],
+        "recordsPlaceholder": "best run: none yet",
+        "joinHint": "online: ?join=ws://host:7790"
+      }
     },
     "look": {
       "floorRgb": "#1a1f26",

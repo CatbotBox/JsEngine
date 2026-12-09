@@ -42,6 +42,12 @@ import {generatedCellsSchemas as shopkeeperCellsSchemas} from "../../demo/shopke
 import {generatedPixelsSchemas as shopkeeperPixelsSchemas} from "../../demo/shopkeeper/generated/schemas.pixels";
 import {generatedCellsPasses as shopkeeperCellsPasses, generatedCellsSystems as shopkeeperCellsSystems} from "../../demo/shopkeeper/generated/systems.cells";
 import {generatedPixelsPasses as shopkeeperPixelsPasses, generatedPixelsSystems as shopkeeperPixelsSystems} from "../../demo/shopkeeper/generated/systems.pixels";
+import {startProject as startTanksProject} from "../../demo/tanks/generated/game";
+import {generatedSystems as tanksSharedSystems} from "../../demo/tanks/generated/systems";
+import {generatedCellsSchemas as tanksCellsSchemas} from "../../demo/tanks/generated/schemas.cells";
+import {generatedPixelsSchemas as tanksPixelsSchemas} from "../../demo/tanks/generated/schemas.pixels";
+import {generatedCellsPasses as tanksCellsPasses, generatedCellsSystems as tanksCellsSystems} from "../../demo/tanks/generated/systems.cells";
+import {generatedPixelsPasses as tanksPixelsPasses, generatedPixelsSystems as tanksPixelsSystems} from "../../demo/tanks/generated/systems.pixels";
 
 export interface DemoBackendHost {
     readonly passes: readonly RenderPassCtor[];
@@ -105,6 +111,14 @@ export const SHOPKEEPER_PROJECT: DemoProject = {
     sharedSystems: shopkeeperSharedSystems,
     cells: {passes: shopkeeperCellsPasses, systems: shopkeeperCellsSystems, schemas: shopkeeperCellsSchemas},
     pixels: {passes: shopkeeperPixelsPasses, systems: shopkeeperPixelsSystems, schemas: shopkeeperPixelsSchemas},
+};
+
+export const TANKS_PROJECT: DemoProject = {
+    directory: "demo/tanks",
+    startProject: startTanksProject,
+    sharedSystems: tanksSharedSystems,
+    cells: {passes: tanksCellsPasses, systems: tanksCellsSystems, schemas: tanksCellsSchemas},
+    pixels: {passes: tanksPixelsPasses, systems: tanksPixelsSystems, schemas: tanksPixelsSchemas},
 };
 
 function startDemo(world: World, project: DemoProject, backend: DemoBackendHost, host: DemoHost): Promise<StartedGame> {

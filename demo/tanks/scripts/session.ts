@@ -24,10 +24,6 @@ export function isSolo(world: World): boolean {
     return !isServerHost(world) && !isConnectedClient(world) && !isConnectingClient(world);
 }
 
-export function runsArena(world: World): boolean {
-    return isServerHost(world) || isSolo(world);
-}
-
 export function tickSecondsOf(world: World): number {
     return world.loopTiming.tickDeltaMs / MS_PER_SECOND;
 }

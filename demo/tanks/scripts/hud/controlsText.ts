@@ -1,5 +1,6 @@
 import type {InputMap, InputMapAction, Key} from "@jsengine/engine/input";
 import {formatHudText} from "@jsengine/engine/ui";
+import type {HudValues} from "@jsengine/engine/ui";
 import type {KeyLabel, TanksHudConfig} from "../../generated/config";
 import {projectInputActionNames} from "../../generated/inputActions";
 
@@ -37,11 +38,15 @@ function actionsNamed(map: InputMap, names: readonly string[]): InputMapAction[]
     return map.actions.filter(action => names.includes(action.name));
 }
 
-export function controlsTextOf(map: InputMap, hud: TanksHudConfig): string {
+export function controlValuesOf(map: InputMap, hud: TanksHudConfig): HudValues {
     const labels = hud.keyLabels;
-    return formatHudText(hud.controlsFormat, {
+    return {
         move: keysLabel(MOVE_ACTION_NAMES.map(name => actionsNamed(map, [name])).flat(), labels),
         fire: keysLabel(actionsNamed(map, [projectInputActionNames.fire]), labels),
-        quit: keysLabel(actionsNamed(map, [projectInputActionNames.quit]), labels),
-    });
+        pause: keysLabel(actionsNamed(map, [projectInputActionNames.pause]), labels),
+    };
+}
+
+export function controlsTextOf(map: InputMap, hud: TanksHudConfig): string {
+    return formatHudText(hud.controlsFormat, controlValuesOf(map, hud));
 }

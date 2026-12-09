@@ -1,0 +1,90 @@
+import {BeforeTranslationSystemGroup, NetworkRoles, System} from "@jsengine/engine/core";
+import type {SystemCtor} from "@jsengine/engine/core";
+import {Input} from "@jsengine/engine/input";
+import {formatHudLines} from "@jsengine/engine/ui";
+import {projectInputActionsOf} from "../../../generated/inputActions";
+import type {ProjectInputActions} from "../../../generated/inputActions";
+import {TanksConfig, TanksPhase, TanksState} from "../../../generated/config";
+import type {ResultsText} from "../../../generated/config";
+import {currentArenaOf} from "../../campaign";
+import {isRunOver, soloPhaseOf} from "../../flow/runPhases";
+import {runRequestsOf} from "../../flow/runTransitions";
+import {TanksGameFlowSystem} from "../../flow/gameFlowSystem";
+import {TanksMenuAction, TanksMenuHeading, TanksMenuNote} from "../menu/menuComponents";
+import {MenuNavigator} from "../menu/menuNavigator";
+import {destroyMenuEntities, showMenuText, spawnMenuPrefab} from "../menu/spawnedMenus";
+
+const RESULTS_PREFAB_FIELD = "TanksConfig.menu.resultsPrefab";
+const FIRST_STAGE_NUMBER = 1;
+const LINE_SEPARATOR = "\n";
+
+export class TanksResultsMenuSystem extends System {
+    private readonly _menu = new MenuNavigator();
+    private _actions!: ProjectInputActions;
+    private _shownPhase: TanksPhase | undefined;
+
+    override networkRoles(): NetworkRoles {
+        return NetworkRoles.Client;
+    }
+
+    protected override systemGroup() {
+        return BeforeTranslationSystemGroup;
+    }
+
+    override updateBefore(): readonly SystemCtor<System>[] {
+        return [TanksGameFlowSystem];
+    }
+
+    protected onCreate(): void {
+        this.requireResourceForUpdate(TanksState);
+        this.requireResourceForUpdate(TanksConfig);
+        this._actions = projectInputActionsOf(this.world);
+    }
+
+    onUpdate(): void {
+        const phase = soloPhaseOf(this.world);
+        if (phase === undefined || !isRunOver(phase)) {
+            this.close();
+            return;
+        }
+        if (phase !== this._shownPhase) this.open(phase);
+        this.refreshTexts(phase === TanksPhase.Victory);
+        const input = this.world.resources.get(Input);
+        if (input.actionPressed(this._actions.menuBack)) {
+            if (this._menu.focusedAction(this.world) === TanksMenuAction.QuitToTitle) this.activate(TanksMenuAction.QuitToTitle);
+            else this._menu.focus(this.world, TanksMenuAction.QuitToTitle);
+            return;
+        }
+        const action = this._menu.chosenAction(this.world, input, this._actions);
+        if (action !== undefined) this.activate(action);
+    }
+
+    private open(phase: TanksPhase): void {
+        this.close();
+        const spawned = spawnMenuPrefab(this.world, this.world.resources.get(TanksConfig).menu.resultsPrefab, RESULTS_PREFAB_FIELD);
+        this._menu.bind(spawned.root, spawned.entities, TanksMenuAction.Retry);
+        this._shownPhase = phase;
+    }
+
+    private close(): void {
+        if (this._shownPhase === undefined) return;
+        destroyMenuEntities(this.world, this._menu.spawnedEntities);
+        this._menu.unbind();
+        this._shownPhase = undefined;
+    }
+
+    private activate(action: TanksMenuAction): void {
+        const requests = runRequestsOf(this.world);
+        if (action === TanksMenuAction.Retry) requests.retry = true;
+        else if (action === TanksMenuAction.QuitToTitle) requests.returnToTitle = true;
+        else if (action === TanksMenuAction.QuitGame) this.world.requestQuit();
+    }
+
+    private refreshTexts(victory: boolean): void {
+        const config = this.world.resources.get(TanksConfig), state = this.world.resources.get(TanksState), hud = config.hud;
+        const results: ResultsText = victory ? hud.victory : hud.gameOver, entities = this._menu.spawnedEntities;
+        const values = {stage: state.stage + FIRST_STAGE_NUMBER, stages: config.stages.length, arena: currentArenaOf(this.world).name, kills: state.kills, score: state.score};
+        showMenuText(this.world, entities, TanksMenuHeading, results.heading, results.rgb);
+        showMenuText(this.world, entities, TanksMenuNote, formatHudLines(results.lines, values).join(LINE_SEPARATOR), hud.textRgb);
+    }
+}

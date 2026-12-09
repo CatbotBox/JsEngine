@@ -95,9 +95,7 @@
       },
       {
         "name": "quit",
-        "keys": [
-          "Escape"
-        ],
+        "keys": [],
         "chords": [
           {
             "key": "C",
@@ -109,6 +107,78 @@
         ],
         "buttons": [],
         "gamepadButtons": [],
+        "gamepadAxes": []
+      },
+      {
+        "name": "pause",
+        "keys": [
+          "Escape"
+        ],
+        "chords": [],
+        "buttons": [],
+        "gamepadButtons": [
+          "Start"
+        ],
+        "gamepadAxes": []
+      },
+      {
+        "name": "navigateUp",
+        "keys": [
+          "Up",
+          "W"
+        ],
+        "chords": [],
+        "buttons": [],
+        "gamepadButtons": [
+          "DPadUp"
+        ],
+        "gamepadAxes": [
+          {
+            "axis": "LeftY",
+            "direction": "Negative",
+            "threshold": 0.5
+          }
+        ]
+      },
+      {
+        "name": "navigateDown",
+        "keys": [
+          "Down",
+          "S"
+        ],
+        "chords": [],
+        "buttons": [],
+        "gamepadButtons": [
+          "DPadDown"
+        ],
+        "gamepadAxes": [
+          {
+            "axis": "LeftY",
+            "direction": "Positive",
+            "threshold": 0.5
+          }
+        ]
+      },
+      {
+        "name": "menuConfirm",
+        "keys": [],
+        "chords": [],
+        "buttons": [],
+        "gamepadButtons": [
+          "South"
+        ],
+        "gamepadAxes": []
+      },
+      {
+        "name": "menuBack",
+        "keys": [
+          "Escape"
+        ],
+        "chords": [],
+        "buttons": [],
+        "gamepadButtons": [
+          "East"
+        ],
         "gamepadAxes": []
       }
     ]
