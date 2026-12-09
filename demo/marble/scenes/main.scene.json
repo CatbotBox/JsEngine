@@ -813,9 +813,9 @@
         },
         "RenderMesh": {
           "mesh": {
-            "path": "models/sphere.obj"
+            "path": "models/marble/marble.obj"
           },
-          "color": "#e8e8f0",
+          "color": "#ffffff",
           "faceCulling": "BackFaces"
         },
         "SphereCollider": {
