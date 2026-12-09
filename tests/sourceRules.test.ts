@@ -563,6 +563,8 @@ const LONG_FILE_REASONS: Readonly<Record<string, string>> = {
     "src/hosts/web/messagePortServerTransport.ts": "MessagePort server side: transport, listener, per-port endpoint and connection classes that only work together",
     "src/hosts/web/pixelCanvasDisplay.ts": "pixel canvas display class plus its query-string factories",
     "src/hosts/web/preloadedFileSource.ts": "preloading file source class: eager, lazy and on-demand loads with progress over fetched files",
+    "src/hosts/web/touchControlsOverlay.ts": "touch overlay class: visibility, DOM build, per-pointer stick and button tracking and focus restore",
+    "src/hosts/web/touchControlsStyle.ts": "touch overlay class names and its injected style sheet, every size a named constant",
     "src/hosts/web/webAudioPlayer.ts": "Web Audio player class: command dispatch, clip decoding, voices and bus gain",
     "src/hosts/web/worldWorkerPage.ts": "page side of the world worker: worker and UI host interfaces plus the connect function",
     "src/hosts/web/worldWorkerPlatform.ts": "worker side page connection: presenters, surfaces, UI host, input and messaging in one class",

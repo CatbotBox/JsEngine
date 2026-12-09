@@ -341,15 +341,18 @@ describe("editor snapshots", () => {
         const harnessed = editorWorld(() => undefined, {register: registerScoreboard});
         const resources = (await ask(harnessed, {op: "describeSchemas"})).resources;
         expect(resources.map(resource => resource.typeName)).toEqual([
-            "PhysicsSettings", "GamepadSettings", "GamepadLayouts", "UiDisplaySettings", "FrameLoopSettings", "MeshRenderSettings", "ActiveScene", "InputMap", "AudioMixer", "NetworkSettings", "Scoreboard",
+            "PhysicsSettings", "GamepadSettings", "GamepadLayouts", "TouchControls", "UiDisplaySettings", "FrameLoopSettings", "MeshRenderSettings", "ActiveScene", "InputMap", "AudioMixer", "NetworkSettings", "Scoreboard",
         ]);
         expect(resources.find(resource => resource.typeName === "InputMap")?.fields.map(field => [field.key, field.kind])).toEqual([["actions", "list"]]);
         expect(resources.find(resource => resource.typeName === "GamepadLayouts")?.fields.map(field => [field.key, field.kind])).toEqual([["layouts", "list"]]);
+        expect(resources.find(resource => resource.typeName === "TouchControls")?.fields.map(field => [field.key, field.kind])).toEqual([
+            ["visibility", "enum"], ["leftStick", "boolean"], ["rightStick", "boolean"], ["buttons", "list"], ["opacity", "number"],
+        ]);
         expect(resources.find(resource => resource.typeName === "AudioMixer")?.fields.map(field => [field.key, field.kind])).toEqual([["volume", "number"], ["muted", "boolean"], ["buses", "list"]]);
         expect(resources.find(resource => resource.typeName === "FrameLoopSettings")?.fields.map(field => [field.key, field.kind])).toEqual([
             ["simulationTickRate", "number"], ["renderRate", "number"], ["matchDisplay", "boolean"], ["cpuRenderRateLimit", "number"], ["maxCatchUpTicks", "integer"],
         ]);
-        const fieldListed = new Set(["InputMap", "GamepadLayouts", "AudioMixer", "NetworkSettings", "FrameLoopSettings"]);
+        const fieldListed = new Set(["InputMap", "GamepadLayouts", "TouchControls", "AudioMixer", "NetworkSettings", "FrameLoopSettings"]);
         expect(resources.filter(resource => !fieldListed.has(resource.typeName))).toEqual([
             {typeName: "PhysicsSettings", category: "Physics", fields: [
                 {key: "ignoreZ", kind: "boolean"}, {key: "gravityUnitsPerSecondSquared", kind: "vec3"}, {key: "solverSubsteps", kind: "integer", options: {min: 1}},

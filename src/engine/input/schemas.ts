@@ -7,6 +7,8 @@ import type {SchemaEntry} from "../scene/schemaEntries";
 import {GamepadLayout, GamepadLayoutAxis, GamepadLayoutButton, GamepadLayouts} from "./gamepadLayouts";
 import {GamepadSettings, MIN_GAMEPAD_POLL_INTERVAL_MS} from "./gamepadSettings";
 import {CHROMIUM_GAMEPAD_AXIS_LIMIT, CHROMIUM_GAMEPAD_BUTTON_LIMIT} from "./inputEvent";
+import {TouchControls, TouchControlsButton} from "./touchControls";
+import {touchControlsVisibilitySchemaMembers} from "./touchControlsVisibility";
 
 const FRACTION: NumberFieldBuildOptions = {min: 0, max: 1};
 const SHORTEST_STICK_REPEAT_INTERVAL_MS = 1;
@@ -21,6 +23,9 @@ const GAMEPAD_LAYOUT_BUTTON_TYPE_NAME = "GamepadLayoutButton";
 const GAMEPAD_LAYOUT_AXIS_TYPE_NAME = "GamepadLayoutAxis";
 const GAMEPAD_LAYOUT_BUTTON_KEY: keyof GamepadLayoutButton & string = "button";
 const GAMEPAD_LAYOUT_AXIS_KEY: keyof GamepadLayoutAxis & string = "axis";
+const TOUCH_CONTROLS_RESOURCE_NAME = "TouchControls";
+const TOUCH_CONTROLS_BUTTON_TYPE_NAME = "TouchControlsButton";
+const TOUCH_CONTROLS_BUTTON_KEY: keyof TouchControlsButton & string = "button";
 
 export const INPUT_MAP_SCHEMA_ENTRY: SchemaEntry = {kind: "resourceSchema", build: () => INPUT_MAP_SCHEMA};
 
@@ -57,3 +62,17 @@ function gamepadLayoutsSchema(): ResourceSchema<GamepadLayouts> {
 }
 
 export const GAMEPAD_LAYOUTS_SCHEMA_ENTRY: SchemaEntry = {kind: "resourceSchema", build: gamepadLayoutsSchema};
+
+function touchControlsSchema(): ResourceSchema<TouchControls> {
+    const button: StructFieldType = {
+        kind: "struct",
+        typeName: TOUCH_CONTROLS_BUTTON_TYPE_NAME,
+        fields: [{key: TOUCH_CONTROLS_BUTTON_KEY, ...GAMEPAD_BUTTON_FIELD_TYPE}, ...structFields<TouchControlsButton>().string("label").build()],
+        create: () => new TouchControlsButton(),
+    };
+    return resourceSchema(TouchControls, TOUCH_CONTROLS_RESOURCE_NAME).enum("visibility", touchControlsVisibilitySchemaMembers())
+        .boolean("leftStick").boolean("rightStick").list("buttons", button).number("opacity", FRACTION)
+        .category(ENGINE_COMPONENT_CATEGORIES.settings).build();
+}
+
+export const TOUCH_CONTROLS_SCHEMA_ENTRY: SchemaEntry = {kind: "resourceSchema", build: touchControlsSchema};
