@@ -72,6 +72,7 @@ export class TankWeaponSystem extends System {
         shell.stepXUnits = snappedTo(directionX * this._shellUnitsPerTick, NETWORK_POSITION_STEP_UNITS);
         shell.stepYUnits = snappedTo(directionY * this._shellUnitsPerTick, NETWORK_POSITION_STEP_UNITS);
         shell.expiryTick = this._tick + this._lifetimeTicks;
+        shell.team = tank.team;
         spawned.rootComponent(GhostOwner).connectionId = ownerId;
     }
 }

@@ -25,15 +25,23 @@ function placed(spawned: SpawnedPrefab, x: number, y: number): SpawnedPrefab {
     return spawned;
 }
 
-export function spawnTank(world: World, buffer: EntityCommandBuffer, ownerId: number, playerNumber: number, point: TankSpawnPoint): SpawnedPrefab {
+export interface TankCrew {
+    readonly ownerId: number;
+    readonly playerNumber: number;
+    readonly team: number;
+}
+
+export function spawnTank(world: World, buffer: EntityCommandBuffer, crew: TankCrew, point: TankSpawnPoint, protectionMs: number): SpawnedPrefab {
     const config = world.resources.get(TanksConfig), prefab = requirePrefab(config.tankPrefab, TANK_PREFAB_FIELD, TANKS_CONFIG_FILE);
     const spawned = placed(spawnTagged(world, buffer, prefab), point.xUnits, point.yUnits);
     const tank = spawned.rootComponent(Tank);
     tank.spawnXUnits = point.xUnits;
     tank.spawnYUnits = point.yUnits;
     tank.heading = tank.spawnHeading = point.heading;
-    tank.playerNumber = playerNumber;
-    tank.protectedUntilTick = world.time.tickCount + ticksOf(world, config.tank.spawnProtectionMs);
+    tank.playerNumber = crew.playerNumber;
+    tank.team = crew.team;
+    tank.protectedUntilTick = world.time.tickCount + ticksOf(world, protectionMs);
+    const ownerId = crew.ownerId;
     spawned.rootComponent(GhostOwner).connectionId = ownerId;
     return spawned;
 }

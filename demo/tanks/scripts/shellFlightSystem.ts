@@ -1,6 +1,6 @@
 import {System, Unchanged} from "@jsengine/engine/core";
 import type {Entity, SystemCtor} from "@jsengine/engine/core";
-import {GhostOwner, InterpolatedGhost, LagCompensatedPosition, lagCompensatedPositionOf, NO_GHOST_OWNER, PredictedSimulationGroup, PredictionTick} from "@jsengine/engine/network";
+import {GhostOwner, InterpolatedGhost, LagCompensatedPosition, lagCompensatedPositionOf, PredictedSimulationGroup, PredictionTick} from "@jsengine/engine/network";
 import {AABBCollider} from "@jsengine/engine/physics";
 import {LocalPosition} from "@jsengine/engine/translation";
 import {TanksConfig} from "../generated/config";
@@ -19,9 +19,9 @@ const NO_LENGTH = 0;
 const NO_DIRECTION = 0;
 const TANK_TARGET = true;
 const CRATE_TARGET = false;
-const UNOWNED_TARGET = NO_GHOST_OWNER;
+const TEAMLESS_TARGET = Number.NaN;
 const FLIGHT_ROWS = {read: {owner: GhostOwner}, write: {shell: Shell, position: LocalPosition}};
-const TANK_TARGET_ROWS = {read: {tank: Tank, owner: GhostOwner, collider: AABBCollider}};
+const TANK_TARGET_ROWS = {read: {tank: Tank, collider: AABBCollider}};
 const CRATE_TARGET_ROWS = {read: {crate: Crate, collider: AABBCollider}};
 const CREDIT_ROWS = {read: {owner: GhostOwner}, write: {tank: Tank}};
 const WITH_ENTITIES = {includeEntity: true} as const;
@@ -44,7 +44,7 @@ export class ShellFlightSystem extends System {
     private _creditedTanks = this.createEntityQuery([Tank, GhostOwner], [InterpolatedGhost]);
     private readonly _targets: Entity[] = [];
     private readonly _targetIsTank: boolean[] = [];
-    private readonly _targetOwners: number[] = [];
+    private readonly _targetTeams: number[] = [];
     private readonly _targetHitsLeft: number[] = [];
     private readonly _targetHalfXs: number[] = [];
     private readonly _targetHalfYs: number[] = [];
@@ -83,19 +83,19 @@ export class ShellFlightSystem extends System {
     }
 
     private gatherTargets(): void {
-        this._targets.length = this._targetIsTank.length = this._targetOwners.length = this._targetHitsLeft.length = this._targetHalfXs.length = this._targetHalfYs.length = 0;
-        this._tanks.stream(TANK_TARGET_ROWS, WITH_ENTITIES).consume(({entity, tank, owner, collider}) => {
-            if (isAlive(tank) && !isProtectedAt(tank, this._tick)) this.addTarget(entity, TANK_TARGET, owner.connectionId, ONE_HIT, collider);
+        this._targets.length = this._targetIsTank.length = this._targetTeams.length = this._targetHitsLeft.length = this._targetHalfXs.length = this._targetHalfYs.length = 0;
+        this._tanks.stream(TANK_TARGET_ROWS, WITH_ENTITIES).consume(({entity, tank, collider}) => {
+            if (isAlive(tank) && !isProtectedAt(tank, this._tick)) this.addTarget(entity, TANK_TARGET, tank.team, ONE_HIT, collider);
         });
         this._crates.stream(CRATE_TARGET_ROWS, WITH_ENTITIES).consume(({entity, crate, collider}) => {
-            if (crate.hitPoints > NO_HITS_LEFT) this.addTarget(entity, CRATE_TARGET, UNOWNED_TARGET, crate.hitPoints, collider);
+            if (crate.hitPoints > NO_HITS_LEFT) this.addTarget(entity, CRATE_TARGET, TEAMLESS_TARGET, crate.hitPoints, collider);
         });
     }
 
-    private addTarget(entity: Entity, isTank: boolean, ownerId: number, hitsLeft: number, collider: Readonly<AABBCollider>): void {
+    private addTarget(entity: Entity, isTank: boolean, team: number, hitsLeft: number, collider: Readonly<AABBCollider>): void {
         this._targets.push(entity);
         this._targetIsTank.push(isTank);
-        this._targetOwners.push(ownerId);
+        this._targetTeams.push(team);
         this._targetHitsLeft.push(hitsLeft);
         this._targetHalfXs.push(collider.halfExtentX);
         this._targetHalfYs.push(collider.halfExtentY);
@@ -128,7 +128,7 @@ export class ShellFlightSystem extends System {
     }
 
     private hitTouchedTarget(ownerId: number, shell: Shell, x: number, y: number): void {
-        const target = this.nearestTouchedTarget(ownerId, x, y);
+        const target = this.nearestTouchedTarget(ownerId, shell.team, x, y);
         if (target === NO_TARGET) return;
         shell.expiryTick = EXPIRED;
         this._targetHitsLeft[target]--;
@@ -139,11 +139,11 @@ export class ShellFlightSystem extends System {
             length > NO_LENGTH ? shell.stepYUnits / length : NO_DIRECTION);
     }
 
-    private nearestTouchedTarget(ownerId: number, x: number, y: number): number {
+    private nearestTouchedTarget(ownerId: number, team: number, x: number, y: number): number {
         const seen = this._seen, radius = this._radiusUnits;
         let nearest = NO_TARGET, nearestDistanceSquared = Number.POSITIVE_INFINITY;
         for (let target = 0; target < this._targets.length; target++) {
-            if (this._targetHitsLeft[target] === NO_HITS_LEFT || (this._targetIsTank[target] && this._targetOwners[target] === ownerId)) continue;
+            if (this._targetHitsLeft[target] === NO_HITS_LEFT || (this._targetIsTank[target] && this._targetTeams[target] === team)) continue;
             if (!lagCompensatedPositionOf(this.world, ownerId, this._targets[target], seen)) continue;
             const dx = x - seen.x, dy = y - seen.y;
             if (!circleTouchesBox(dx, dy, this._targetHalfXs[target], this._targetHalfYs[target], radius)) continue;
