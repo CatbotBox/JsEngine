@@ -10,7 +10,7 @@ import {MovingPlatform, PlatformAxis} from "../../../demo/marble/scripts/compone
 import {MarblePhase} from "../../../demo/marble/generated/config";
 import {MarbleMenuAction} from "../../../demo/marble/scripts/menuComponents";
 import {MARBLE_PROJECT, startCellsDemo} from "../../support/demoProjects";
-import {MarbleAudioLog} from "../../support/marble/audioLog";
+import {MarbleHostCommandLog} from "../../support/marble/hostCommandLog";
 import {MarbleDriver} from "../../support/marble/driver";
 import type {PlatformTravel} from "../../support/marble/driver";
 import {
@@ -118,10 +118,10 @@ async function main(): Promise<void> {
     const platform = new MemoryPlatform({fileSource: nodePlatform().files, inflate});
     const world = new App({platform}).createDebugWorld();
     const terminal = new MemoryTerminal(TERMINAL_SIZE);
-    const audio = new MarbleAudioLog();
+    const hostCommands = new MarbleHostCommandLog();
     await startCellsDemo(world, new AnsiCellPresenter(terminal), MARBLE_PROJECT);
-    audio.install(world);
-    const driver = new MarbleDriver(world, audio), config = driver.config;
+    hostCommands.install(world);
+    const driver = new MarbleDriver(world, hostCommands), config = driver.config;
     const marbleScreen = new MarbleScreen(terminal, TERMINAL_SIZE);
     const screen = () => marbleScreen.text();
     const scenes = world.resources.get(SceneLoader);

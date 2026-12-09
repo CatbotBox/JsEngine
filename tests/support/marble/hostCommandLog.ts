@@ -3,8 +3,11 @@ import {join, resolve} from "path";
 import type {DebugWorld} from "../../../src/engine/core";
 import {AUDIO_CHANNEL_NAME, readAudioCommand} from "../../../src/engine/audio";
 import {HostCommandReader, HostCommands} from "../../../src/engine/hostCommands";
+import {TOUCH_CONTROLS_CHANNEL_NAME} from "../../../src/engine/input";
 import {GAMEPAD_CHANNEL_NAME} from "../../../src/engine/input/gamepadCommands";
 import {readGamepadCommand} from "../../../src/engine/input/gamepadCommandDecoding";
+import {readTouchControlsCommand} from "../../../src/engine/input/touchControlsCommandDecoding";
+import type {TouchControlsLayout} from "../../../src/engine/input/touchControlsCommandDecoding";
 import {MemoryHostCommandPlayer} from "../../../src/engine/testing/memoryHostCommandPlayer";
 
 const SOUNDS_DIRECTORY = resolve(__dirname, "..", "..", "..", "demo", "marble", "sounds");
@@ -27,9 +30,10 @@ export interface Rumble {
     readonly weakMagnitude: number;
 }
 
-export class MarbleAudioLog {
+export class MarbleHostCommandLog {
     public readonly plays: Play[] = [];
     public readonly rumbles: Rumble[] = [];
+    public readonly touchLayouts: TouchControlsLayout[] = [];
     private readonly player = new MemoryHostCommandPlayer();
     private readonly reader = new HostCommandReader();
     private readonly clipFiles = new Map<number, string>();
@@ -49,6 +53,7 @@ export class MarbleAudioLog {
             while (this.reader.next()) {
                 if (this.reader.channel === AUDIO_CHANNEL_NAME) this.readAudio();
                 else if (this.reader.channel === GAMEPAD_CHANNEL_NAME) this.readGamepad();
+                else if (this.reader.channel === TOUCH_CONTROLS_CHANNEL_NAME) this.readTouchControls();
             }
         }
         this.player.clear();
@@ -104,6 +109,11 @@ export class MarbleAudioLog {
     private readGamepad(): void {
         const command = readGamepadCommand(this.reader);
         if (command.kind === "rumble") this.rumbles.push({durationMs: command.durationMs, strongMagnitude: command.strongMagnitude, weakMagnitude: command.weakMagnitude});
+    }
+
+    private readTouchControls(): void {
+        const command = readTouchControlsCommand(this.reader);
+        if (command.kind === "showLayout") this.touchLayouts.push(command.layout);
     }
 
     private fileOf(bytes: Uint8Array): string {
