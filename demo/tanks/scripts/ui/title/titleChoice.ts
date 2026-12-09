@@ -1,6 +1,8 @@
 import {Resource} from "@jsengine/engine/core";
 import type {World} from "@jsengine/engine/core";
-import {TanksRunOptions} from "../../../generated/config";
+import {TanksConfig, TanksRunOptions} from "../../../generated/config";
+import {saveRunOptions, tanksProgressOf} from "../../progress/progress";
+import {isDifficultyUnlocked} from "../../progress/unlocks";
 
 const NO_CHOICE = -1;
 const FIRST_DIFFICULTY = 0;
@@ -18,4 +20,17 @@ export function titleChoiceOf(world: World): TanksTitleChoice {
 export function forgetTitleChoice(world: World): void {
     const choice = world.resources.tryGet(TanksTitleChoice);
     if (choice !== undefined) choice.difficulty = NO_CHOICE;
+}
+
+export function titleChoiceUnlocked(world: World): boolean {
+    return isDifficultyUnlocked(world.resources.get(TanksConfig), tanksProgressOf(world).unlocks, titleChoiceOf(world).difficulty);
+}
+
+export function stepTitleDifficulty(world: World, step: number): void {
+    const config = world.resources.get(TanksConfig), choice = titleChoiceOf(world), count = config.difficulties.length;
+    choice.difficulty = (((choice.difficulty + step) % count) + count) % count;
+    const options = world.resources.tryGet(TanksRunOptions);
+    if (options === undefined || options.difficulty === choice.difficulty || !titleChoiceUnlocked(world)) return;
+    options.difficulty = choice.difficulty;
+    saveRunOptions(world);
 }

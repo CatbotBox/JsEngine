@@ -281,7 +281,11 @@
         "string"
       ],
       "recordsPlaceholder": "string",
-      "joinHint": "string"
+      "joinHint": "string",
+      "difficultyFormat": "string",
+      "lockedFormat": "string",
+      "lockedRgb": "rgb",
+      "bestRunFormat": "string"
     },
     "AttractConfig": {
       "bots": [
@@ -1166,7 +1170,11 @@
           "Up/Down choose   Enter select   Esc back"
         ],
         "recordsPlaceholder": "best run: none yet",
-        "joinHint": "online: ?join=ws://host:7790"
+        "joinHint": "online: ?join=ws://host:7790",
+        "difficultyFormat": "DIFFICULTY < {difficulty} >",
+        "lockedFormat": "LOCKED - {hint}",
+        "lockedRgb": "#ff6040",
+        "bestRunFormat": "best run: {score}   stage {stage}/{stages}"
       }
     },
     "look": {

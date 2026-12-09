@@ -369,12 +369,12 @@
         },
         "UiLayout": {
           "direction": "column",
-          "gap": 1,
+          "gap": 0,
           "align": "stretch"
         },
         "UiSize": {
           "widthMode": "fixed",
-          "width": 16
+          "width": 24
         },
         "UiFocusScope": {},
         "TanksMenu": {}
@@ -399,6 +399,24 @@
       }
     },
     {
+      "id": 49,
+      "name": "titleDifficulty",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 42
+        },
+        "UiText": {
+          "text": "",
+          "alignX": "center"
+        },
+        "UiButton": {},
+        "TanksMenuButton": {
+          "action": "Difficulty"
+        }
+      }
+    },
+    {
       "id": 44,
       "name": "titleQuit",
       "enabled": true,
@@ -413,6 +431,20 @@
         "UiButton": {},
         "TanksMenuButton": {
           "action": "QuitGame"
+        }
+      }
+    },
+    {
+      "id": 51,
+      "name": "titleNote",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 40
+        },
+        "UiText": {
+          "text": "",
+          "alignX": "center"
         }
       }
     },
@@ -468,7 +500,9 @@
           "menu": 42,
           "hints": 45,
           "records": 46,
-          "status": 47
+          "status": 47,
+          "difficulty": 49,
+          "note": 51
         }
       }
     }
