@@ -17,6 +17,10 @@
     {
       "type": "NetworkSettings",
       "path": "assets/network.asset.json"
+    },
+    {
+      "type": "AudioMixer",
+      "path": "assets/audio.asset.json"
     }
   ],
   "schemas": {
@@ -24,6 +28,7 @@
       "ArenaBlocks",
       "CameraShake",
       "TankImages",
+      "TankSoundPlayer",
       "TanksEffects"
     ]
   },

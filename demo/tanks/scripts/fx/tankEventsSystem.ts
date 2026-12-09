@@ -6,6 +6,7 @@ import {TanksConfig} from "../../generated/config";
 import {isAlive, NO_PLAYER, Tank} from "../components";
 import {TankLook, TankSighting} from "../look/lookComponents";
 import {CameraShake} from "./cameraShake";
+import {TankSoundPlayer} from "../audio/tankSoundPlayer";
 import {TanksEffects} from "./effects";
 
 const NO_TIME = 0;
@@ -16,6 +17,7 @@ export class TankEventsSystem extends System {
     private _config!: TanksConfig;
     private _buffer!: EntityCommandBuffer;
     private _effects!: TanksEffects;
+    private _sounds!: TankSoundPlayer;
     private _localOwner = NO_GHOST_OWNER;
     private _elapsedMs = NO_TIME;
 
@@ -35,6 +37,7 @@ export class TankEventsSystem extends System {
         this.requireResourceForUpdate(TanksConfig);
         this.requireAnyForUpdate(this._tanks);
         this._effects = this.world.resources.getOrCreate(TanksEffects);
+        this._sounds = this.world.resources.getOrCreate(TankSoundPlayer);
         this.world.resources.getOrCreate(CameraShake);
     }
 
@@ -53,6 +56,7 @@ export class TankEventsSystem extends System {
     private observe(tank: Readonly<Tank>, x: number, y: number, look: TankLook, ownerId: number): void {
         const alive = isAlive(tank), feel = this._config.feel;
         if (alive && look.sighting !== TankSighting.Alive) {
+            if (look.sighting === TankSighting.Destroyed) this._sounds.playAt(this.world, this._config.sounds.respawn, x, y);
             look.sighting = TankSighting.Alive;
             look.blinkRemainingMs = feel.spawnBlinkMs + this._elapsedMs;
             look.flashRemainingMs = NO_TIME;
@@ -65,6 +69,7 @@ export class TankEventsSystem extends System {
         look.flashRemainingMs = feel.hitFlashMs + this._elapsedMs;
         const effects = this._config.effects;
         this._effects.spawnBursts(this.world, this._buffer, effects.randomSeed, effects.tankExplosion, x, y);
+        this._sounds.playAt(this.world, this._config.sounds.tankExplosion, x, y);
         if (ownerId === this._localOwner && tank.playerNumber !== NO_PLAYER) this.world.resources.get(CameraShake).start(feel.ownDeathShake);
     }
 }

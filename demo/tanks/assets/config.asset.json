@@ -47,6 +47,25 @@
       "driveValue": "number",
       "turnValue": "number"
     },
+    "TankSound": {
+      "clip": "asset<audioClip>?",
+      "volume": "number",
+      "pitchJitterFraction": "number"
+    },
+    "TankSoundsConfig": {
+      "randomSeed": "integer",
+      "minDistanceUnits": "number",
+      "maxDistanceUnits": "number",
+      "fire": "TankSound",
+      "shellBounce": "TankSound",
+      "crateHit": "TankSound",
+      "crateBreak": "TankSound",
+      "tankExplosion": "TankSound",
+      "respawn": "TankSound",
+      "roundWon": "TankSound",
+      "roundLost": "TankSound",
+      "engine": "TankSound"
+    },
     "TanksHudConfig": {
       "scoreFormat": "string",
       "localScoreFormat": "string",
@@ -165,6 +184,7 @@
     ],
     "botTint": "rgb",
     "bot": "BotConfig",
+    "sounds": "TankSoundsConfig",
     "hud": "TanksHudConfig",
     "look": "LookConfig",
     "feel": "FeelConfig",
@@ -297,6 +317,74 @@
       "stuckDistanceUnits": 0.5,
       "driveValue": 0.7,
       "turnValue": 0.8
+    },
+    "sounds": {
+      "randomSeed": 5,
+      "minDistanceUnits": 70,
+      "maxDistanceUnits": 140,
+      "fire": {
+        "clip": {
+          "path": "sounds/fire.wav"
+        },
+        "volume": 0.7,
+        "pitchJitterFraction": 0.06
+      },
+      "shellBounce": {
+        "clip": {
+          "path": "sounds/shellBounce.wav"
+        },
+        "volume": 0.35,
+        "pitchJitterFraction": 0.1
+      },
+      "crateHit": {
+        "clip": {
+          "path": "sounds/crateHit.wav"
+        },
+        "volume": 0.5,
+        "pitchJitterFraction": 0.08
+      },
+      "crateBreak": {
+        "clip": {
+          "path": "sounds/crateBreak.wav"
+        },
+        "volume": 0.6,
+        "pitchJitterFraction": 0.05
+      },
+      "tankExplosion": {
+        "clip": {
+          "path": "sounds/tankExplosion.wav"
+        },
+        "volume": 0.9,
+        "pitchJitterFraction": 0.05
+      },
+      "respawn": {
+        "clip": {
+          "path": "sounds/respawn.wav"
+        },
+        "volume": 0.35,
+        "pitchJitterFraction": 0
+      },
+      "roundWon": {
+        "clip": {
+          "path": "sounds/roundWon.wav"
+        },
+        "volume": 0.6,
+        "pitchJitterFraction": 0
+      },
+      "roundLost": {
+        "clip": {
+          "path": "sounds/roundLost.wav"
+        },
+        "volume": 0.6,
+        "pitchJitterFraction": 0
+      },
+      "engine": {
+        "clip": {
+          "path": "sounds/engine.wav"
+        },
+        "volume": 0.18,
+        "pitchJitterFraction": 0
+      }
     },
     "hud": {
       "scoreFormat": "P{player} {kills}",
