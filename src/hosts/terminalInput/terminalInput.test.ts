@@ -7,6 +7,7 @@ import type {TerminalInputOptions} from "./terminalInput";
 
 const SHORT_RELEASE_DELAY_MS = 5;
 const LONGER_THAN_RELEASE_DELAY_MS = 30;
+const LONGER_THAN_TRAILING_ESCAPE_WAIT_MS = 600;
 const MOUSE_OFF = false;
 const REPEATED = true;
 const ENABLE_KEY_REPORTING = "\x1b[>27u\x1b[?9001h\x1b[?1004h\x1b[?2004h\x1b[?u";
@@ -163,6 +164,21 @@ describe("TerminalInput keys", () => {
             terminal.feed("w");
             expect(sink.keyDowns()[2].repeat).toBe(false);
             expect(input.keyProtocol).toBe("legacy");
+        } finally {
+            input.stop();
+        }
+    });
+
+    test("a lone Escape byte arrives as a plain Escape once nothing follows it; Escape twice is Alt+Escape", async () => {
+        const terminal = new MemoryTerminal();
+        const {input, sink} = terminalInput({terminal, mouse: MOUSE_OFF});
+        input.start();
+        try {
+            terminal.feed("\x1b");
+            await sleep(LONGER_THAN_TRAILING_ESCAPE_WAIT_MS);
+            terminal.feed("\x1b\x1b");
+            await sleep(LONGER_THAN_TRAILING_ESCAPE_WAIT_MS);
+            expect(sink.keyDowns()).toEqual([keyDown(Key.Escape), keyDown(Key.Escape, {alt: true})]);
         } finally {
             input.stop();
         }
