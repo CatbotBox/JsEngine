@@ -1,0 +1,135 @@
+import {BeforeTranslationSystemGroup, commandBufferOf, INCLUDING_DISABLED, NetworkRoles, NULL_ENTITY, System, Unchanged} from "@jsengine/engine/core";
+import type {Entity, SystemCtor} from "@jsengine/engine/core";
+import {Input} from "@jsengine/engine/input";
+import {formatHudText, UiText} from "@jsengine/engine/ui";
+import {projectInputActionsOf} from "../../../generated/inputActions";
+import type {ProjectInputActions} from "../../../generated/inputActions";
+import {TanksConfig, TanksPhase, TanksState} from "../../../generated/config";
+import {difficultyAt} from "../../campaign";
+import {highScoreTableOf} from "../../progress/highScores";
+import type {HighScoreEntry} from "../../progress/highScores";
+import {tanksProgressOf} from "../../progress/progress";
+import {isDifficultyUnlocked} from "../../progress/unlocks";
+import {TanksMenuAction, TanksMenuNote} from "../menu/menuComponents";
+import {MenuNavigator} from "../menu/menuNavigator";
+import {destroyMenuEntities, showMenuText, spawnMenuPrefab} from "../menu/spawnedMenus";
+import {TanksTitle} from "../title/titleComponents";
+import {stepTitleDifficulty, titleMenuOf} from "../title/titleMenu";
+import {TanksTitleMenuSystem} from "../title/titleMenuSystem";
+import {TanksRecordsColumn, TanksRecordsDifficulty} from "./recordsComponents";
+import {recordsColumnText} from "./recordsText";
+import {ResetConfirm} from "./resetConfirm";
+
+const RECORDS_PREFAB_FIELD = "TanksConfig.menu.recordsPrefab";
+const NO_REVISION = -1;
+const NO_CHOICE = -1;
+const NO_NOTE = "";
+const NEXT_DIFFICULTY = 1;
+const PREVIOUS_DIFFICULTY = -1;
+const SAME_DIFFICULTY = 0;
+const SHOWN = true;
+const HIDDEN = false;
+const NO_ENTRIES: readonly HighScoreEntry[] = [];
+const COLUMN_ROWS = {read: {column: TanksRecordsColumn}, write: {label: UiText}};
+
+export class TanksRecordsMenuSystem extends System {
+    private _titles = this.createEntityQuery([TanksTitle]);
+    private _columns = this.createEntityQuery([TanksRecordsColumn, UiText]);
+    private readonly _menu = new MenuNavigator();
+    private readonly _resetConfirm = new ResetConfirm();
+    private _actions!: ProjectInputActions;
+    private _open = false;
+    private _hiddenPanel: Entity = NULL_ENTITY;
+    private _shownRevision = NO_REVISION;
+    private _shownChoice = NO_CHOICE;
+    private _table: readonly HighScoreEntry[] = NO_ENTRIES;
+    private _stages = 0;
+    private _config!: TanksConfig;
+
+    override networkRoles(): NetworkRoles {
+        return NetworkRoles.Client;
+    }
+
+    protected override systemGroup() {
+        return BeforeTranslationSystemGroup;
+    }
+
+    override updateAfter(): readonly SystemCtor<System>[] {
+        return [TanksTitleMenuSystem];
+    }
+
+    protected onCreate(): void {
+        this.requireResourceForUpdate(TanksState);
+        this.requireResourceForUpdate(TanksConfig);
+        this._actions = projectInputActionsOf(this.world);
+    }
+
+    onUpdate(): void {
+        const menu = titleMenuOf(this.world), title = this._titles.tryGetSingleton({title: TanksTitle}, INCLUDING_DISABLED)?.title;
+        if (!menu.recordsOpen || title === undefined || this.world.resources.get(TanksState).phase !== TanksPhase.Title) {
+            menu.recordsOpen = false;
+            this.close();
+            return;
+        }
+        if (!this._open) {
+            this.open(title.panel);
+            return;
+        }
+        const input = this.world.resources.get(Input);
+        if (this._resetConfirm.isOpen(this.world)) this._resetConfirm.run(this.world, input, this._actions);
+        else this.runRecords(input);
+        if (this._open) this.refresh();
+    }
+
+    private open(panel: Entity): void {
+        const spawned = spawnMenuPrefab(this.world, this.world.resources.get(TanksConfig).menu.recordsPrefab, RECORDS_PREFAB_FIELD);
+        this._menu.bind(spawned.root, spawned.entities, TanksMenuAction.CloseRecords);
+        this._open = true;
+        this._shownRevision = NO_REVISION;
+        this._hiddenPanel = panel;
+        if (panel !== NULL_ENTITY && this.world.entityManager.exists(panel)) commandBufferOf(this.world).setEnabledState(panel, HIDDEN);
+    }
+
+    private close(): void {
+        if (!this._open) return;
+        this._resetConfirm.forget(this.world);
+        destroyMenuEntities(this.world, this._menu.spawnedEntities);
+        this._menu.unbind();
+        if (this.world.entityManager.exists(this._hiddenPanel)) commandBufferOf(this.world).setEnabledState(this._hiddenPanel, SHOWN);
+        this._hiddenPanel = NULL_ENTITY;
+        this._open = false;
+    }
+
+    private runRecords(input: Input): void {
+        this._resetConfirm.forget(this.world);
+        const action = this._menu.chosenAction(this.world, input, this._actions);
+        if (input.actionPressed(this._actions.menuBack) || action === TanksMenuAction.CloseRecords) {
+            titleMenuOf(this.world).recordsOpen = false;
+            this.close();
+            return;
+        }
+        if (action === TanksMenuAction.ResetProgress) this._resetConfirm.open(this.world);
+        const step = input.actionPressed(this._actions.navigateLeft) ? PREVIOUS_DIFFICULTY : input.actionPressed(this._actions.navigateRight) ? NEXT_DIFFICULTY : SAME_DIFFICULTY;
+        if (step !== SAME_DIFFICULTY) stepTitleDifficulty(this.world, step);
+    }
+
+    private refresh(): void {
+        const progress = tanksProgressOf(this.world), choice = titleMenuOf(this.world).difficulty;
+        if (!this.world.entityManager.exists(this._menu.root) || (progress.revision === this._shownRevision && choice === this._shownChoice)) return;
+        this._shownRevision = progress.revision;
+        this._shownChoice = choice;
+        const config = this._config = this.world.resources.get(TanksConfig), hud = config.hud, entities = this._menu.spawnedEntities;
+        const difficulty = difficultyAt(config, choice), unlocked = isDifficultyUnlocked(config, progress.unlocks, choice);
+        this._table = highScoreTableOf(progress.highScores, difficulty.name);
+        this._stages = config.stages.length;
+        showMenuText(this.world, entities, TanksRecordsDifficulty, formatHudText(config.records.difficultyFormat, {difficulty: difficulty.name}), unlocked ? hud.textRgb : hud.title.lockedRgb);
+        const note = !unlocked ? formatHudText(hud.title.lockedFormat, {hint: difficulty.unlock.hint}) : this._table.length === 0 ? config.records.emptyText : NO_NOTE;
+        showMenuText(this.world, entities, TanksMenuNote, note, unlocked ? hud.dimTextRgb : hud.title.lockedRgb);
+        this._columns.stream(COLUMN_ROWS).consume(({column, label}) => {
+            const text = recordsColumnText(this._config.records, column.field, this._table, this._stages);
+            if (label.text === text) return Unchanged;
+            label.text = text;
+            return undefined;
+        });
+    }
+}

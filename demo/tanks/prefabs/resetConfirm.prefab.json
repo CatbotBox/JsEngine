@@ -1,0 +1,102 @@
+{
+  "format": "jsengine-scene",
+  "version": 3,
+  "entities": [
+    {
+      "id": 1,
+      "name": "resetConfirm",
+      "enabled": true,
+      "components": {
+        "UiModal": {
+          "background": "#10141a",
+          "border": "double",
+          "borderColor": "#ff6040",
+          "paddingX": 2,
+          "paddingY": 1,
+          "gap": 1
+        },
+        "TanksMenu": {}
+      }
+    },
+    {
+      "id": 2,
+      "name": "resetConfirmDialog",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 1
+        },
+        "UiBox": {},
+        "UiLayout": {
+          "direction": "column",
+          "align": "stretch"
+        }
+      }
+    },
+    {
+      "id": 3,
+      "name": "resetConfirmQuestion",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 2
+        },
+        "UiText": {
+          "text": "Erase every record and unlock?",
+          "alignX": "center",
+          "foreground": "#d8dee6"
+        }
+      }
+    },
+    {
+      "id": 4,
+      "name": "resetConfirmButtons",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 2
+        },
+        "UiLayout": {
+          "direction": "column",
+          "align": "stretch"
+        }
+      }
+    },
+    {
+      "id": 5,
+      "name": "resetConfirmReset",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 4
+        },
+        "UiText": {
+          "text": "RESET",
+          "alignX": "center"
+        },
+        "UiButton": {},
+        "TanksMenuButton": {
+          "action": "ConfirmReset"
+        }
+      }
+    },
+    {
+      "id": 6,
+      "name": "resetConfirmCancel",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 4
+        },
+        "UiText": {
+          "text": "CANCEL",
+          "alignX": "center"
+        },
+        "UiButton": {},
+        "TanksMenuButton": {
+          "action": "CancelReset"
+        }
+      }
+    }
+  ]
+}

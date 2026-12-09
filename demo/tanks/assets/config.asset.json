@@ -242,9 +242,21 @@
       "scoreMultiplier": "number",
       "unlock": "UnlockCondition"
     },
+    "RecordColumns": {
+      "rank": "string",
+      "score": "string",
+      "stage": "string",
+      "kills": "string",
+      "date": "string"
+    },
     "RecordsConfig": {
       "tableSize": "integer",
-      "minRecordedScore": "integer"
+      "minRecordedScore": "integer",
+      "difficultyFormat": "string",
+      "columns": "RecordColumns",
+      "rankFormat": "string",
+      "stageFormat": "string",
+      "emptyText": "string"
     },
     "FreeForAllConfig": {
       "arena": "integer",
@@ -263,7 +275,9 @@
     },
     "MenuConfig": {
       "pausePrefab": "asset<prefab>?",
-      "resultsPrefab": "asset<prefab>?"
+      "resultsPrefab": "asset<prefab>?",
+      "recordsPrefab": "asset<prefab>?",
+      "resetConfirmPrefab": "asset<prefab>?"
     },
     "ResultsText": {
       "heading": "string",
@@ -864,7 +878,18 @@
     ],
     "records": {
       "tableSize": 10,
-      "minRecordedScore": 1
+      "minRecordedScore": 1,
+      "difficultyFormat": "< {difficulty} >",
+      "columns": {
+        "rank": "#",
+        "score": "SCORE",
+        "stage": "STAGE",
+        "kills": "KILLS",
+        "date": "DATE"
+      },
+      "rankFormat": "{rank}.",
+      "stageFormat": "{stage}/{stages}",
+      "emptyText": "no runs yet"
     },
     "scoring": {
       "pointsPerKill": 100,
@@ -881,6 +906,12 @@
       },
       "resultsPrefab": {
         "path": "prefabs/resultsMenu.prefab.json"
+      },
+      "recordsPrefab": {
+        "path": "prefabs/recordsMenu.prefab.json"
+      },
+      "resetConfirmPrefab": {
+        "path": "prefabs/resetConfirm.prefab.json"
       }
     },
     "attract": {

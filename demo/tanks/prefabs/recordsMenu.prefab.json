@@ -1,0 +1,254 @@
+{
+  "format": "jsengine-scene",
+  "version": 3,
+  "entities": [
+    {
+      "id": 1,
+      "name": "recordsMenu",
+      "enabled": true,
+      "components": {
+        "UiSortOrder": {
+          "order": 9
+        },
+        "UiBlocksGameInput": {},
+        "UiLayout": {
+          "direction": "column",
+          "justify": "center",
+          "align": "center"
+        },
+        "TanksMenu": {}
+      }
+    },
+    {
+      "id": 2,
+      "name": "recordsPanel",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 1
+        },
+        "UiLayout": {
+          "direction": "column",
+          "paddingLeft": 3,
+          "paddingTop": 1,
+          "paddingRight": 3,
+          "paddingBottom": 1,
+          "gap": 1,
+          "align": "center"
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 49
+        },
+        "UiBox": {
+          "background": "#10141a",
+          "border": "double",
+          "borderColor": "#40c0ff"
+        },
+        "UiFocusScope": {}
+      }
+    },
+    {
+      "id": 3,
+      "name": "recordsHeading",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 2
+        },
+        "UiText": {
+          "text": "R E C O R D S",
+          "alignX": "center",
+          "foreground": "#40c0ff"
+        }
+      }
+    },
+    {
+      "id": 4,
+      "name": "recordsDifficulty",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 2
+        },
+        "UiText": {
+          "text": "",
+          "alignX": "center",
+          "foreground": "#d8dee6"
+        },
+        "TanksRecordsDifficulty": {}
+      }
+    },
+    {
+      "id": 5,
+      "name": "recordsTable",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 2
+        },
+        "UiLayout": {
+          "direction": "row",
+          "gap": 3
+        }
+      }
+    },
+    {
+      "id": 6,
+      "name": "recordsRank",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 5
+        },
+        "UiText": {
+          "text": "",
+          "alignX": "end",
+          "foreground": "#d8dee6"
+        },
+        "TanksRecordsColumn": {
+          "field": "Rank"
+        }
+      }
+    },
+    {
+      "id": 7,
+      "name": "recordsScore",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 5
+        },
+        "UiText": {
+          "text": "",
+          "alignX": "end",
+          "foreground": "#d8dee6"
+        },
+        "TanksRecordsColumn": {
+          "field": "Score"
+        }
+      }
+    },
+    {
+      "id": 8,
+      "name": "recordsStage",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 5
+        },
+        "UiText": {
+          "text": "",
+          "alignX": "end",
+          "foreground": "#d8dee6"
+        },
+        "TanksRecordsColumn": {
+          "field": "Stage"
+        }
+      }
+    },
+    {
+      "id": 9,
+      "name": "recordsKills",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 5
+        },
+        "UiText": {
+          "text": "",
+          "alignX": "end",
+          "foreground": "#d8dee6"
+        },
+        "TanksRecordsColumn": {
+          "field": "Kills"
+        }
+      }
+    },
+    {
+      "id": 10,
+      "name": "recordsDate",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 5
+        },
+        "UiText": {
+          "text": "",
+          "alignX": "start",
+          "foreground": "#d8dee6"
+        },
+        "TanksRecordsColumn": {
+          "field": "Date"
+        }
+      }
+    },
+    {
+      "id": 11,
+      "name": "recordsNote",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 2
+        },
+        "UiText": {
+          "text": "",
+          "alignX": "center",
+          "foreground": "#7d8794"
+        },
+        "TanksMenuNote": {}
+      }
+    },
+    {
+      "id": 12,
+      "name": "recordsButtons",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 2
+        },
+        "UiLayout": {
+          "direction": "row",
+          "justify": "center",
+          "gap": 4
+        }
+      }
+    },
+    {
+      "id": 13,
+      "name": "recordsBack",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 12
+        },
+        "UiText": {
+          "text": " BACK ",
+          "alignX": "center"
+        },
+        "UiButton": {},
+        "TanksMenuButton": {
+          "action": "CloseRecords"
+        }
+      }
+    },
+    {
+      "id": 14,
+      "name": "recordsReset",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 12
+        },
+        "UiText": {
+          "text": " RESET PROGRESS ",
+          "alignX": "center"
+        },
+        "UiButton": {},
+        "TanksMenuButton": {
+          "action": "ResetProgress"
+        }
+      }
+    }
+  ]
+}
