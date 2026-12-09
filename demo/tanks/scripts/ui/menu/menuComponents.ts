@@ -14,6 +14,10 @@ export const TanksMenuAction = {
     Retry: "retry",
     QuitToTitle: "quitToTitle",
     QuitGame: "quitGame",
+    Settings: "settings",
+    Setting: "setting",
+    ResetSettings: "resetSettings",
+    CloseSettings: "closeSettings",
 } as const;
 
 export type TanksMenuAction = typeof TanksMenuAction[keyof typeof TanksMenuAction];

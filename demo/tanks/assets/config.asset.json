@@ -108,6 +108,7 @@
       "botsWinText": "string",
       "respawnFormat": "string",
       "controlsFormat": "string",
+      "showControls": "boolean",
       "hints": "TanksControlHints",
       "connectingStatus": "string",
       "playerStatus": "string",
@@ -132,6 +133,7 @@
       "onlinePauseNote": "string",
       "pauseHintFormat": "string",
       "resultsHintFormat": "string",
+      "settingsHintFormat": "string",
       "gameOver": "ResultsText",
       "victory": "ResultsText",
       "title": "TitleText"
@@ -147,6 +149,7 @@
       "choose": "HintText",
       "select": "HintText",
       "back": "HintText",
+      "adjust": "HintText",
       "anyButton": "HintText"
     },
     "LookConfig": {
@@ -310,7 +313,8 @@
       "resultsPrefab": "asset<prefab>?",
       "recordsPrefab": "asset<prefab>?",
       "resetConfirmPrefab": "asset<prefab>?",
-      "tipsPrefab": "asset<prefab>?"
+      "tipsPrefab": "asset<prefab>?",
+      "settingsPrefab": "asset<prefab>?"
     },
     "ResultsText": {
       "heading": "string",
@@ -971,6 +975,9 @@
       },
       "tipsPrefab": {
         "path": "prefabs/tips.prefab.json"
+      },
+      "settingsPrefab": {
+        "path": "prefabs/settingsMenu.prefab.json"
       }
     },
     "attract": {
@@ -1181,6 +1188,7 @@
       "botsWinText": "BOTS WIN",
       "respawnFormat": "respawn in {seconds}",
       "controlsFormat": "{move} move   {fire} fire   {pause} pause",
+      "showControls": true,
       "hints": {
         "move": {
           "keys": "WASD/arrows",
@@ -1205,6 +1213,10 @@
         "back": {
           "keys": "Esc",
           "pad": "EAST"
+        },
+        "adjust": {
+          "keys": "Left/Right",
+          "pad": "D-PAD L/R"
         },
         "anyButton": {
           "keys": "any key",
@@ -1236,6 +1248,7 @@
       "onlinePauseNote": "the online match keeps running",
       "pauseHintFormat": "{select} select   {back} resume",
       "resultsHintFormat": "{select} select   {back} title",
+      "settingsHintFormat": "{choose} choose  {adjust} adjust  {back} back",
       "gameOver": {
         "heading": "G A M E   O V E R",
         "rgb": "#ff6040",

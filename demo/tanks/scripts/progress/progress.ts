@@ -5,7 +5,7 @@ import {TanksConfig, TanksRunOptions} from "../../generated/config";
 import {addHighScore, emptyHighScoreTables, NOT_RANKED} from "./highScores";
 import type {HighScoreEntry, HighScoreTables} from "./highScores";
 import {HIGH_SCORES_DOCUMENT, noUnlocks, RUN_OPTIONS_DOCUMENT, TIPS_DOCUMENT, UNLOCKS_DOCUMENT} from "./saveDocuments";
-import type {TanksUnlocks} from "./saveDocuments";
+import type {SavedSettings, TanksUnlocks} from "./saveDocuments";
 import {firstUnlockedDifficulty, isDifficultyUnlocked} from "./unlocks";
 
 export interface NewRecord {
@@ -17,6 +17,7 @@ export class TanksProgress extends Resource {
     public unlocks: TanksUnlocks = noUnlocks();
     public highScores: HighScoreTables = emptyHighScoreTables();
     public seenTips = false;
+    public settings: SavedSettings = new Map();
     public newRecord: NewRecord | undefined = undefined;
     public readonly unlockedThisRun: string[] = [];
     public revision = 0;

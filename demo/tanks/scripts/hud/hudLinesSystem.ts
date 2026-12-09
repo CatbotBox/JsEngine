@@ -72,6 +72,7 @@ export class HudLinesSystem extends System {
     }
 
     private controlsText(look: TanksHudConfig): string {
+        if (!look.showControls) return NO_TEXT;
         const hints = this._hints.of(this.world);
         if (hints !== this._controlsHints) this._controlsText = formatHudText(look.controlsFormat, hints);
         this._controlsHints = hints;
