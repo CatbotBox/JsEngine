@@ -1,5 +1,6 @@
 import type {Entity} from "../../engine/core";
 import {Quaternions} from "../../engine/math/quaternions";
+import {shortestFloat32} from "../../engine/math/shortestFloat32";
 import {asFloat32Array, Vec3, Vec4} from "../../engine/math/types/vec";
 import {isSceneJsonObject} from "../../engine/scene/sceneDocument";
 import type {NumberFieldOptions, SceneJsonValue} from "../../engine/scene";
@@ -51,7 +52,6 @@ export const EULER_DISPLAY_DECIMALS = 3;
 export const NO_ENTITY_OPTION_VALUE = "";
 export const NULL_STRING_PLACEHOLDER = "(none)";
 
-const FLOAT32_MAX_SIGNIFICANT_DIGITS = 9;
 const DEFAULT_TEXT_COLOR_WIRE = "default";
 const HEX_COLOR_PREFIX = "#";
 const HEX_COLOR_TEXT = /^#?([0-9a-fA-F]{6})$/;
@@ -104,12 +104,7 @@ export function numberText(value: EditorFieldValue): string {
 
 // Stored values are float32: show the shortest decimal that rounds back to the same float32, not its float64 expansion.
 export function float32Text(value: number): string {
-    if (!Number.isFinite(value) || Math.fround(value) !== value) return String(value);
-    for (let digits = 1; digits < FLOAT32_MAX_SIGNIFICANT_DIGITS; digits++) {
-        const shorter = Number(value.toPrecision(digits));
-        if (Math.fround(shorter) === value) return String(shorter);
-    }
-    return String(value);
+    return String(shortestFloat32(value));
 }
 
 function float32ComponentText(value: SceneJsonValue): string {
@@ -171,7 +166,7 @@ export function eulerDegreesOfQuaternion(value: EditorFieldValue): EulerDegrees 
 export function quaternionOfEulerDegrees(degrees: EulerDegrees): SceneJsonValue {
     const [x, y, z] = degrees;
     const quaternion = Quaternions.eulerToQuatInto(Vec4.alloc(), Vec3.alloc(x, y, z), ZYX_ORDER, IN_DEGREES);
-    return Array.from(asFloat32Array(quaternion), wireNumber);
+    return Array.from(asFloat32Array(quaternion), component => wireNumber(shortestFloat32(component)));
 }
 
 export function eulerDegreeText(degrees: number): string {

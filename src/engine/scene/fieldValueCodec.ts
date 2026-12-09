@@ -1,5 +1,6 @@
 import type {Entity} from "../core";
 import {NULL_ENTITY} from "../core/entity";
+import {shortestFloat32} from "../math/shortestFloat32";
 import {Vec2, Vec3, Vec4} from "../math/types/vec";
 import {TextColor} from "../rendering/textColor";
 import {PACKED_RGB_MASK} from "../rendering/packedRgb";
@@ -94,7 +95,7 @@ function isNumberArrayLike(value: unknown, length: number): value is ArrayLike<n
 function encodeVector(value: unknown, length: number, path: string): SceneJsonValue {
     if (!isNumberArrayLike(value, length)) throw fieldValueError(path, `${length} numbers`, value);
     const encoded: SceneJsonValue[] = [];
-    for (let i = 0; i < length; i++) encoded.push(encodeNumber(value[i], `${path}[${i}]`));
+    for (let i = 0; i < length; i++) encoded.push(encodeNumber(shortestFloat32(value[i]), `${path}[${i}]`));
     return encoded;
 }
 

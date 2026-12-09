@@ -167,9 +167,17 @@ describe("field value codec", () => {
         expect(() => encode(field.vec3, Vec4.alloc())).toThrow(`${PATH}: expected 3 numbers`);
     });
 
+    test("vector elements save as the shortest decimal of their float32, which loads back to the same float32", () => {
+        const position = Vec3.alloc(-1.1, 0.4, 3.3);
+        const encoded = encode(field.vec3, position);
+        expect(encoded).toEqual([-1.1, 0.4, 3.3]);
+        expect(floats(decode(field.vec3, encoded))).toEqual(floats(position));
+    });
+
     test("rotation keeps the quaternion exactly, normalized or not", () => {
         const q = Vec4.alloc(0, 0, 0.6, 0.8);
-        expect(encode(field.rotation, q)).toEqual([0, 0, Vec.z(q), Vec.w(q)]);
+        expect(encode(field.rotation, q)).toEqual([0, 0, 0.6, 0.8]);
+        expect(floats(decode(field.rotation, encode(field.rotation, q)))).toEqual([0, 0, Vec.z(q), Vec.w(q)]);
         expect(floats(decode(field.rotation, [0, 0, 2, 0]))).toEqual([0, 0, 2, 0]);
         expect(() => decode(field.rotation, [0, 0, 1])).toThrow(`${PATH}: expected an array of 4 numbers`);
     });
