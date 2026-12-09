@@ -131,6 +131,24 @@
       }
     },
     {
+      "id": 11,
+      "name": "pauseSettings",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 5
+        },
+        "UiText": {
+          "text": "SETTINGS",
+          "alignX": "center"
+        },
+        "UiButton": {},
+        "TanksMenuButton": {
+          "action": "Settings"
+        }
+      }
+    },
+    {
       "id": 8,
       "name": "pauseQuitToTitle",
       "enabled": true,

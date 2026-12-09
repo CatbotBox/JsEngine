@@ -16,6 +16,7 @@ import {TanksMenuAction, TanksMenuButton, TanksMenuHint, TanksMenuNote} from "..
 import {MenuNavigator} from "../menu/menuNavigator";
 import {destroyMenuEntities, showMenuText, spawnMenuPrefab} from "../menu/spawnedMenus";
 import {ControlHintValues} from "../../hud/controlHints";
+import {openTanksSettings, tanksSettingsOpen} from "../settings/settingsMenu";
 
 const PAUSE_PREFAB_FIELD = "TanksConfig.menu.pausePrefab";
 const FIRST_STAGE_NUMBER = 1;
@@ -28,6 +29,7 @@ export class TanksPauseMenuSystem extends System {
     private _actions!: ProjectInputActions;
     private _open = false;
     private _restartAllowed = true;
+    private _settingsWereOpen = false;
 
     override networkRoles(): NetworkRoles {
         return NetworkRoles.Client;
@@ -61,7 +63,15 @@ export class TanksPauseMenuSystem extends System {
     }
 
     private runMenu(state: TanksState, input: Input): void {
-        if (!isInPlay(this.world) || input.actionPressed(this._actions.pause) || input.actionPressed(this._actions.menuBack)) {
+        if (!isInPlay(this.world)) {
+            this.resume(state);
+            return;
+        }
+        const settingsOpen = tanksSettingsOpen(this.world), settingsClosed = this._settingsWereOpen && !settingsOpen;
+        this._settingsWereOpen = settingsOpen;
+        if (settingsOpen) return;
+        if (settingsClosed) this._menu.focus(this.world, TanksMenuAction.Settings);
+        if (input.actionPressed(this._actions.pause) || input.actionPressed(this._actions.menuBack)) {
             this.resume(state);
             return;
         }
@@ -88,6 +98,9 @@ export class TanksPauseMenuSystem extends System {
                 return;
             case TanksMenuAction.QuitGame:
                 this.world.requestQuit();
+                return;
+            case TanksMenuAction.Settings:
+                openTanksSettings(this.world, this._menu.root);
                 return;
         }
     }

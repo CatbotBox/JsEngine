@@ -10,6 +10,7 @@ import {TanksMenuAction} from "../menu/menuComponents";
 import {MenuNavigator} from "../menu/menuNavigator";
 import {stepTitleDifficulty, titleChoiceUnlocked, titleMenuOf} from "./titleMenu";
 import {TanksTitle} from "./titleComponents";
+import {openTanksSettings, tanksSettingsOpen} from "../settings/settingsMenu";
 
 const NO_ENTITIES: readonly Entity[] = [];
 const NEXT_DIFFICULTY = 1;
@@ -21,6 +22,8 @@ export class TanksTitleMenuSystem extends System {
     private readonly _menu = new MenuNavigator();
     private _actions!: ProjectInputActions;
     private _recordsWereOpen = false;
+    private _settingsWereOpen = false;
+    private _panel: Entity = NULL_ENTITY;
 
     override networkRoles(): NetworkRoles {
         return NetworkRoles.Client;
@@ -41,13 +44,19 @@ export class TanksTitleMenuSystem extends System {
     }
 
     onUpdate(): void {
-        const menuRoot = this._titles.tryGetSingleton({title: TanksTitle}, INCLUDING_DISABLED)?.title.menu ?? NULL_ENTITY;
+        const title = this._titles.tryGetSingleton({title: TanksTitle}, INCLUDING_DISABLED)?.title;
+        const menuRoot = title?.menu ?? NULL_ENTITY;
+        this._panel = title?.panel ?? NULL_ENTITY;
         if (menuRoot !== this._menu.root) this._menu.bind(menuRoot, NO_ENTITIES, TanksMenuAction.Play);
         if (this.world.resources.get(TanksState).phase !== TanksPhase.Title) return;
         const recordsOpen = titleMenuOf(this.world).recordsOpen, recordsClosed = this._recordsWereOpen && !recordsOpen;
         this._recordsWereOpen = recordsOpen;
         if (recordsClosed) this._menu.focus(this.world, TanksMenuAction.Records);
         if (recordsOpen) return;
+        const settingsOpen = tanksSettingsOpen(this.world), settingsClosed = this._settingsWereOpen && !settingsOpen;
+        this._settingsWereOpen = settingsOpen;
+        if (settingsClosed) this._menu.focus(this.world, TanksMenuAction.Settings);
+        if (settingsOpen) return;
         const input = this.world.resources.get(Input);
         if (input.actionPressed(this._actions.menuBack)) {
             if (this._menu.focusedAction(this.world) === TanksMenuAction.QuitGame) this.world.requestQuit();
@@ -59,6 +68,7 @@ export class TanksTitleMenuSystem extends System {
         if (step !== SAME_DIFFICULTY) stepTitleDifficulty(this.world, step);
         if (action === TanksMenuAction.Play && titleChoiceUnlocked(this.world)) runRequestsOf(this.world).start = true;
         else if (action === TanksMenuAction.Records) titleMenuOf(this.world).recordsOpen = true;
+        else if (action === TanksMenuAction.Settings && this._panel !== NULL_ENTITY) openTanksSettings(this.world, this._panel);
         else if (action === TanksMenuAction.QuitGame) this.world.requestQuit();
     }
 

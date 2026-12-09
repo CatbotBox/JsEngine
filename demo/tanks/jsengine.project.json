@@ -50,6 +50,7 @@
       "TanksEffects",
       "TanksProgress",
       "TanksRunRequests",
+      "TanksSettingsMenuState",
       "TanksTitleMenu"
     ]
   },

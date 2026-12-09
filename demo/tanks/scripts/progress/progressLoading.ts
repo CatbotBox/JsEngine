@@ -2,9 +2,10 @@ import type {World} from "@jsengine/engine/core";
 import {DataAssets, dataAssetPathOf} from "@jsengine/engine/scene";
 import {TanksConfig, TanksRunOptions} from "../../generated/config";
 import {forgetTitleCursor} from "../ui/title/titleMenu";
+import {applySavedSettings} from "../ui/settings/savedSettings";
 import {emptyHighScoreTables, trimHighScoreTables} from "./highScores";
 import {keepRunOptionsUnlocked, saveDataOf, tanksProgressOf} from "./progress";
-import {HIGH_SCORES_DOCUMENT, noUnlocks, RUN_OPTIONS_DOCUMENT, TIPS_DOCUMENT, UNLOCKS_DOCUMENT} from "./saveDocuments";
+import {HIGH_SCORES_DOCUMENT, noUnlocks, RUN_OPTIONS_DOCUMENT, SETTINGS_DOCUMENT, TIPS_DOCUMENT, UNLOCKS_DOCUMENT} from "./saveDocuments";
 import {checkUnlockConditions} from "./unlocks";
 
 const NOT_LISTED = -1;
@@ -24,6 +25,8 @@ export function loadTanksProgress(world: World): void {
     progress.unlocks = saveData.load(UNLOCKS_DOCUMENT);
     progress.highScores = trimHighScoreTables(saveData.load(HIGH_SCORES_DOCUMENT), config.records.tableSize);
     progress.seenTips = saveData.load(TIPS_DOCUMENT).seen;
+    progress.settings = saveData.load(SETTINGS_DOCUMENT);
+    applySavedSettings(world);
     const options = world.resources.tryGet(TanksRunOptions);
     if (options !== undefined) applySavedRunOptions(world, config, options);
     forgetTitleCursor(world);

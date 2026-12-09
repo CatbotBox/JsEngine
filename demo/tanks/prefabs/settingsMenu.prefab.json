@@ -1,0 +1,530 @@
+{
+  "format": "jsengine-scene",
+  "version": 3,
+  "entities": [
+    {
+      "id": 1,
+      "name": "settingsMenu",
+      "enabled": true,
+      "components": {
+        "UiSortOrder": {
+          "order": 10
+        },
+        "UiBlocksGameInput": {},
+        "UiLayout": {
+          "direction": "column",
+          "justify": "center",
+          "align": "center"
+        },
+        "TanksMenu": {}
+      }
+    },
+    {
+      "id": 2,
+      "name": "settingsPanel",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 1
+        },
+        "UiLayout": {
+          "direction": "column",
+          "paddingLeft": 2,
+          "paddingTop": 1,
+          "paddingRight": 2,
+          "paddingBottom": 1,
+          "gap": 1,
+          "align": "stretch"
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 50
+        },
+        "UiBox": {
+          "background": "#10141a",
+          "border": "double",
+          "borderColor": "#40c0ff"
+        },
+        "UiFocusScope": {}
+      }
+    },
+    {
+      "id": 3,
+      "name": "settingsTitle",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 2
+        },
+        "UiText": {
+          "text": "S E T T I N G S",
+          "alignX": "center",
+          "foreground": "#40c0ff"
+        }
+      }
+    },
+    {
+      "id": 4,
+      "name": "settingsRows",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 2
+        },
+        "UiLayout": {
+          "direction": "column",
+          "align": "stretch"
+        }
+      }
+    },
+    {
+      "id": 10,
+      "name": "setting.masterVolume",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 4
+        },
+        "UiLayout": {
+          "direction": "row",
+          "gap": 2,
+          "align": "start"
+        },
+        "TanksSetting": {
+          "field": "masterVolume",
+          "kind": "Number",
+          "step": 0.05,
+          "min": 0,
+          "max": 1,
+          "decimals": 2
+        }
+      }
+    },
+    {
+      "id": 11,
+      "name": "masterVolume.label",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 10
+        },
+        "UiText": {
+          "text": "master volume"
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 16
+        },
+        "UiButton": {},
+        "TanksMenuButton": {
+          "action": "Setting"
+        }
+      }
+    },
+    {
+      "id": 12,
+      "name": "masterVolume.value",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 10
+        },
+        "UiText": {
+          "text": ""
+        },
+        "UiButton": {},
+        "UiSlider": {},
+        "UiFocusable": {
+          "tabIndex": -1,
+          "focusOnClick": false
+        },
+        "TanksSettingValue": {}
+      }
+    },
+    {
+      "id": 13,
+      "name": "setting.music.volume",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 4
+        },
+        "UiLayout": {
+          "direction": "row",
+          "gap": 2,
+          "align": "start"
+        },
+        "TanksSetting": {
+          "field": "music.volume",
+          "kind": "Number",
+          "step": 0.05,
+          "min": 0,
+          "max": 1,
+          "decimals": 2
+        }
+      }
+    },
+    {
+      "id": 14,
+      "name": "musicVolume.label",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 13
+        },
+        "UiText": {
+          "text": "music volume"
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 16
+        },
+        "UiButton": {},
+        "TanksMenuButton": {
+          "action": "Setting"
+        }
+      }
+    },
+    {
+      "id": 15,
+      "name": "musicVolume.value",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 13
+        },
+        "UiText": {
+          "text": ""
+        },
+        "UiButton": {},
+        "UiSlider": {},
+        "UiFocusable": {
+          "tabIndex": -1,
+          "focusOnClick": false
+        },
+        "TanksSettingValue": {}
+      }
+    },
+    {
+      "id": 16,
+      "name": "setting.sounds.volume",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 4
+        },
+        "UiLayout": {
+          "direction": "row",
+          "gap": 2,
+          "align": "start"
+        },
+        "TanksSetting": {
+          "field": "sounds.volume",
+          "kind": "Number",
+          "step": 0.05,
+          "min": 0,
+          "max": 1,
+          "decimals": 2
+        }
+      }
+    },
+    {
+      "id": 17,
+      "name": "soundsVolume.label",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 16
+        },
+        "UiText": {
+          "text": "sound volume"
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 16
+        },
+        "UiButton": {},
+        "TanksMenuButton": {
+          "action": "Setting"
+        }
+      }
+    },
+    {
+      "id": 18,
+      "name": "soundsVolume.value",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 16
+        },
+        "UiText": {
+          "text": ""
+        },
+        "UiButton": {},
+        "UiSlider": {},
+        "UiFocusable": {
+          "tabIndex": -1,
+          "focusOnClick": false
+        },
+        "TanksSettingValue": {}
+      }
+    },
+    {
+      "id": 19,
+      "name": "setting.feel.ownDeathShake.amplitudeUnits",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 4
+        },
+        "UiLayout": {
+          "direction": "row",
+          "gap": 2,
+          "align": "start"
+        },
+        "TanksSetting": {
+          "field": "feel.ownDeathShake.amplitudeUnits",
+          "kind": "Number",
+          "step": 0.25,
+          "min": 0,
+          "max": 3,
+          "decimals": 2
+        }
+      }
+    },
+    {
+      "id": 20,
+      "name": "screenShake.label",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 19
+        },
+        "UiText": {
+          "text": "screen shake"
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 16
+        },
+        "UiButton": {},
+        "TanksMenuButton": {
+          "action": "Setting"
+        }
+      }
+    },
+    {
+      "id": 21,
+      "name": "screenShake.value",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 19
+        },
+        "UiText": {
+          "text": ""
+        },
+        "UiButton": {},
+        "UiSlider": {},
+        "UiFocusable": {
+          "tabIndex": -1,
+          "focusOnClick": false
+        },
+        "TanksSettingValue": {}
+      }
+    },
+    {
+      "id": 22,
+      "name": "setting.feel.rumble",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 4
+        },
+        "UiLayout": {
+          "direction": "row",
+          "gap": 2,
+          "align": "start"
+        },
+        "TanksSetting": {
+          "field": "feel.rumble",
+          "kind": "Flag",
+          "step": 0,
+          "min": 0,
+          "max": 0,
+          "decimals": 0
+        }
+      }
+    },
+    {
+      "id": 23,
+      "name": "rumble.label",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 22
+        },
+        "UiText": {
+          "text": "pad rumble"
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 16
+        },
+        "UiButton": {},
+        "TanksMenuButton": {
+          "action": "Setting"
+        }
+      }
+    },
+    {
+      "id": 24,
+      "name": "rumble.value",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 22
+        },
+        "UiText": {
+          "text": ""
+        },
+        "UiButton": {},
+        "UiToggle": {},
+        "UiFocusable": {
+          "tabIndex": -1,
+          "focusOnClick": false
+        },
+        "TanksSettingValue": {}
+      }
+    },
+    {
+      "id": 25,
+      "name": "setting.hud.showControls",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 4
+        },
+        "UiLayout": {
+          "direction": "row",
+          "gap": 2,
+          "align": "start"
+        },
+        "TanksSetting": {
+          "field": "hud.showControls",
+          "kind": "Flag",
+          "step": 0,
+          "min": 0,
+          "max": 0,
+          "decimals": 0
+        }
+      }
+    },
+    {
+      "id": 26,
+      "name": "showControls.label",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 25
+        },
+        "UiText": {
+          "text": "HUD controls"
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 16
+        },
+        "UiButton": {},
+        "TanksMenuButton": {
+          "action": "Setting"
+        }
+      }
+    },
+    {
+      "id": 27,
+      "name": "showControls.value",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 25
+        },
+        "UiText": {
+          "text": ""
+        },
+        "UiButton": {},
+        "UiToggle": {},
+        "UiFocusable": {
+          "tabIndex": -1,
+          "focusOnClick": false
+        },
+        "TanksSettingValue": {}
+      }
+    },
+    {
+      "id": 5,
+      "name": "settingsFooter",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 2
+        },
+        "UiLayout": {
+          "direction": "row",
+          "justify": "center",
+          "gap": 3
+        }
+      }
+    },
+    {
+      "id": 6,
+      "name": "settingsReset",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 5
+        },
+        "UiText": {
+          "text": " RESET TO DEFAULTS "
+        },
+        "UiButton": {},
+        "TanksMenuButton": {
+          "action": "ResetSettings"
+        }
+      }
+    },
+    {
+      "id": 7,
+      "name": "settingsBack",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 5
+        },
+        "UiText": {
+          "text": " BACK "
+        },
+        "UiButton": {},
+        "TanksMenuButton": {
+          "action": "CloseSettings"
+        }
+      }
+    },
+    {
+      "id": 8,
+      "name": "settingsHint",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 2
+        },
+        "UiText": {
+          "text": "",
+          "alignX": "center",
+          "foreground": "#7d8794"
+        },
+        "TanksMenuHint": {}
+      }
+    }
+  ]
+}
