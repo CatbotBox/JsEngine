@@ -11,7 +11,7 @@
           "xyz": [
             0,
             0,
-            1
+            -1
           ]
         },
         "LocalToWorld": {},
@@ -19,13 +19,18 @@
         "Sprite": {
           "image": {
             "rows": [
-              "##",
-              "##"
+              ".o.",
+              "oOo",
+              ".o."
             ],
             "palette": [
               {
-                "char": "#",
-                "rgb": "#ffffa0"
+                "char": "O",
+                "rgb": "#fffbe0"
+              },
+              {
+                "char": "o",
+                "rgb": "#ffa830"
               }
             ]
           },

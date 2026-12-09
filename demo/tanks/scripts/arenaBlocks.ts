@@ -20,6 +20,10 @@ export class ArenaBlocks extends Resource {
     private _bounds = new Float64Array(INITIAL_BLOCK_CAPACITY * BLOCK_FLOATS);
     private _count = 0;
 
+    public get count(): number {
+        return this._count;
+    }
+
     public clear(): void {
         this._count = 0;
     }

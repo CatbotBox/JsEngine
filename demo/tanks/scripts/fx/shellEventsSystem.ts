@@ -1,0 +1,65 @@
+import {BeforeTranslationSystemGroup, commandBufferOf, NetworkRoles, System} from "@jsengine/engine/core";
+import type {Entity, EntityCommandBuffer, SystemCtor} from "@jsengine/engine/core";
+import {PredictedSimulationGroup} from "@jsengine/engine/network";
+import {LocalPosition} from "@jsengine/engine/translation";
+import {TanksConfig} from "../../generated/config";
+import type {BurstConfig, EffectsConfig} from "../../generated/config";
+import {isExpired, Shell} from "../components";
+import {TanksEffects} from "./effects";
+import {SightingLog, UNSEEN_VALUE} from "./sightingLog";
+
+const SHELL_ROWS = {read: {shell: Shell, position: LocalPosition}};
+const WITH_ENTITIES = {includeEntity: true} as const;
+const NOTHING_LOGGED = 0;
+
+export class ShellEventsSystem extends System {
+    private _shells = this.createEntityQuery([Shell, LocalPosition]);
+    private readonly _log = new SightingLog();
+    private _effects!: TanksEffects;
+    private _config!: EffectsConfig;
+    private _buffer!: EntityCommandBuffer;
+
+    override networkRoles(): NetworkRoles {
+        return NetworkRoles.Client;
+    }
+
+    protected override systemGroup() {
+        return BeforeTranslationSystemGroup;
+    }
+
+    override updateAfter(): readonly SystemCtor<System>[] {
+        return [PredictedSimulationGroup];
+    }
+
+    protected onCreate(): void {
+        this.requireResourceForUpdate(TanksConfig);
+        this._effects = this.world.resources.getOrCreate(TanksEffects);
+    }
+
+    onUpdate(): void {
+        const log = this._log;
+        if (log.count === NOTHING_LOGGED && !this._shells.hasEntity()) return;
+        this._config = this.world.resources.get(TanksConfig).effects;
+        this._buffer = commandBufferOf(this.world);
+        log.beginSweep();
+        this._shells.stream(SHELL_ROWS, WITH_ENTITIES).consume(({entity, shell, position}) => this.observe(entity, shell, position.x, position.y));
+        for (let index = log.count - 1; index >= 0; index--) {
+            if (!log.isGoneAt(index)) continue;
+            if (!log.isMarkedAt(index)) this.burst(this._config.shellBurst, log.xs[index], log.ys[index]);
+            log.removeAt(index);
+        }
+    }
+
+    private observe(entity: Entity, shell: Readonly<Shell>, x: number, y: number): void {
+        const log = this._log, shownWallHits = log.sight(entity, x, y, shell.wallHits);
+        if (shownWallHits === UNSEEN_VALUE) this.burst(this._config.muzzleFlash, x, y);
+        else if (shell.wallHits > shownWallHits && !isExpired(shell)) this.burst(this._config.wallSparks, x, y);
+        if (!isExpired(shell) || log.isMarked(entity)) return;
+        log.mark(entity);
+        this.burst(this._config.shellBurst, x, y);
+    }
+
+    private burst(bursts: readonly BurstConfig[], x: number, y: number): void {
+        this._effects.spawnBursts(this.world, this._buffer, this._config.randomSeed, bursts, x, y);
+    }
+}

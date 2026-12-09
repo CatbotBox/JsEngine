@@ -1,5 +1,4 @@
-import {Component, NULL_ENTITY} from "@jsengine/engine/core";
-import type {Entity} from "@jsengine/engine/core";
+import {Component} from "@jsengine/engine/core";
 import {componentSchema} from "@jsengine/engine/scene";
 import type {Int, Rgb} from "@jsengine/engine/scene";
 
@@ -89,12 +88,4 @@ export class StaticBlock extends Component {
 
 export class OfflineEntity extends Component {
     public static readonly category = TANKS_CATEGORY;
-}
-
-export class TanksHud extends Component {
-    public static readonly category = TANKS_CATEGORY;
-
-    public scores: Entity = NULL_ENTITY;
-    public banner: Entity = NULL_ENTITY;
-    public hint: Entity = NULL_ENTITY;
 }

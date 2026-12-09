@@ -1,0 +1,94 @@
+import {BeforeTranslationSystemGroup, INCLUDING_DISABLED, NetworkRoles, System} from "@jsengine/engine/core";
+import type {SystemCtor} from "@jsengine/engine/core";
+import {InputMap} from "@jsengine/engine/input";
+import {GhostOwner, localGhostOwnerOf, PredictionTick} from "@jsengine/engine/network";
+import {MS_PER_SECOND} from "@jsengine/engine/math";
+import {TextColor} from "@jsengine/engine/rendering";
+import {formatHudText} from "@jsengine/engine/ui";
+import {TanksConfig} from "../../generated/config";
+import type {TanksHudConfig} from "../../generated/config";
+import {ALIVE, NO_PLAYER, Tank} from "../components";
+import {playerTintOf} from "../look/playerTints";
+import {isConnectedClient, isConnectingClient} from "../session";
+import {controlsTextOf} from "./controlsText";
+import {TanksHud} from "./hudComponents";
+import {HudSystem} from "./hudSystem";
+import {showUiText, styleUiBox, TextMemo} from "./uiTexts";
+
+const NO_TEXT = "";
+const NO_BORDER = "none";
+const NO_COUNTDOWN = 0;
+const OFFLINE_KEY = -1;
+const CONNECTING_KEY = -2;
+const OWN_ROWS = {read: {tank: Tank, owner: GhostOwner}};
+
+export class HudLinesSystem extends System {
+    private _huds = this.createEntityQuery([TanksHud]);
+    private _tanks = this.createEntityQuery([Tank, GhostOwner]);
+    private readonly _status = new TextMemo();
+    private readonly _respawn = new TextMemo();
+    private _controlsMap: InputMap | undefined;
+    private _controlsText = NO_TEXT;
+    private _ownPlayer = NO_PLAYER;
+    private _ownRespawnTick = ALIVE;
+
+    override networkRoles(): NetworkRoles {
+        return NetworkRoles.Client;
+    }
+
+    protected override systemGroup() {
+        return BeforeTranslationSystemGroup;
+    }
+
+    override updateAfter(): readonly SystemCtor<System>[] {
+        return [HudSystem];
+    }
+
+    protected onCreate(): void {
+        this.requireResourceForUpdate(TanksConfig);
+        this.requireAnyForUpdate(this._huds);
+    }
+
+    onUpdate(): void {
+        const hud = this._huds.tryGetSingleton({hud: TanksHud}, INCLUDING_DISABLED)?.hud;
+        if (hud === undefined) return;
+        const config = this.world.resources.get(TanksConfig), look = config.hud, localOwner = localGhostOwnerOf(this.world);
+        this._ownPlayer = NO_PLAYER;
+        this._ownRespawnTick = ALIVE;
+        this._tanks.stream(OWN_ROWS).consume(({tank, owner}) => {
+            if (owner.connectionId !== localOwner || tank.playerNumber === NO_PLAYER) return;
+            this._ownPlayer = tank.playerNumber;
+            this._ownRespawnTick = tank.respawnTick;
+        });
+        const ownTint = playerTintOf(config, this._ownPlayer);
+        showUiText(this.world, hud.controls, this.controlsText(look), look.dimTextRgb);
+        showUiText(this.world, hud.status, this.statusText(look), this._ownPlayer === NO_PLAYER ? look.dimTextRgb : ownTint);
+        const respawn = this.respawnText(look);
+        showUiText(this.world, hud.respawn, respawn, ownTint);
+        styleUiBox(this.world, hud.respawn, respawn === NO_TEXT ? TextColor.DEFAULT : TextColor.packedRgb(look.panelRgb), NO_BORDER, TextColor.DEFAULT);
+    }
+
+    private controlsText(look: TanksHudConfig): string {
+        const map = this.world.resources.tryGet(InputMap);
+        if (map === undefined) return NO_TEXT;
+        if (map !== this._controlsMap) this._controlsText = controlsTextOf(map, look);
+        this._controlsMap = map;
+        return this._controlsText;
+    }
+
+    private statusText(look: TanksHudConfig): string {
+        const connecting = isConnectingClient(this.world), online = isConnectedClient(this.world);
+        const key = connecting ? CONNECTING_KEY : online ? this._ownPlayer : OFFLINE_KEY, memo = this._status;
+        if (!memo.isStale(key)) return memo.text;
+        if (connecting) return memo.remember(key, look.connectingStatus);
+        if (!online) return memo.remember(key, look.offlineStatus);
+        return memo.remember(key, this._ownPlayer === NO_PLAYER ? look.spectatorStatus : formatHudText(look.playerStatus, {player: this._ownPlayer}));
+    }
+
+    private respawnText(look: TanksHudConfig): string {
+        const ticksLeft = this._ownRespawnTick === ALIVE ? NO_COUNTDOWN : this._ownRespawnTick - this.world.resources.getOrCreate(PredictionTick).tick;
+        const seconds = Math.max(NO_COUNTDOWN, Math.ceil(ticksLeft * this.world.loopTiming.tickDeltaMs / MS_PER_SECOND)), memo = this._respawn;
+        if (!memo.isStale(seconds)) return memo.text;
+        return memo.remember(seconds, seconds === NO_COUNTDOWN ? NO_TEXT : formatHudText(look.respawnFormat, {seconds}));
+    }
+}

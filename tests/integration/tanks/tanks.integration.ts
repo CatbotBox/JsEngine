@@ -22,6 +22,7 @@ import {generatedPixelsPasses, generatedPixelsSystems} from "../../../demo/tanks
 import {TanksConfig} from "../../../demo/tanks/generated/config";
 import type {TankSpawnPoint} from "../../../demo/tanks/generated/config";
 import {Crate, DUMMY_OWNER, isAlive, NO_PLAYER, Shell, Tank, TankRound} from "../../../demo/tanks/scripts/components";
+import {TanksEffect} from "../../../demo/tanks/scripts/look/lookComponents";
 
 const TANKS_PROJECT: DemoProject = {
     directory: "demo/tanks",
@@ -70,6 +71,7 @@ const SNAPSHOT_TICK_BYTES = 4;
 const SNAPSHOT_SECTION_COUNT_BYTES = 5;
 const IDLE_SNAPSHOT_MAX_BYTES = SNAPSHOT_TICK_BYTES + SNAPSHOT_SECTION_COUNT_BYTES;
 const SLIDE_MARGIN_UNITS = 2;
+const EFFECTS_FADE_TICKS = 2 * TICKS_PER_SECOND;
 const NETWORK_WARNINGS = ["GhostReceiveSystem", "GhostSendSystem", "NetworkClientSystem", "NetworkClient:"];
 
 function log(message: string): void {
@@ -131,7 +133,7 @@ function tankOf(world: World, player: number): TankView | undefined {
     return tanksIn(world).find(tank => tank.player === player);
 }
 
-function countIn(world: World, type: typeof Shell | typeof Crate | typeof TankRound): number {
+function countIn(world: World, type: typeof Shell | typeof Crate | typeof TankRound | typeof TanksEffect): number {
     const query = new EntityQuery(world, [type]);
     const count = query.entityCountIncludingDisabled();
     query.dispose();
@@ -377,6 +379,10 @@ async function checkOffline(): Promise<void> {
     const dummyHit = await session.runUntil(() => player.ownTank()?.kills === ONE_KILL);
     player.hold(NO_KEYS);
     expect(dummyHit && tanksIn(player.world).some(tank => tank.owner === DUMMY_OWNER && !tank.alive), "a shell into the dummy ahead destroys it and counts a kill");
+    await session.run(ONE_TICK);
+    const effectsAfterKill = countIn(player.world, TanksEffect);
+    await session.run(EFFECTS_FADE_TICKS);
+    expect(effectsAfterKill > NONE && countIn(player.world, TanksEffect) === NONE, `the kill spawns explosion effects that are gone ${EFFECTS_FADE_TICKS} ticks later (${effectsAfterKill} -> ${countIn(player.world, TanksEffect)})`);
     const dummyBack = await session.runUntil(() => tanksIn(player.world).every(tank => tank.alive));
     expect(dummyBack, "the dummy respawns");
 
