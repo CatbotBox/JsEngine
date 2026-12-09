@@ -11,7 +11,7 @@ import {AnsiCellPresenter, nodePlatform} from "../../src/hosts/terminal";
 import {TerminalScreen} from "../support/terminalScreen";
 import {SHOPKEEPER_PROJECT, startCellsDemo} from "../support/demoProjects";
 import {Customer, ShelfItem, ShopDaySummary, ShopUi} from "../../demo/shopkeeper/scripts/components";
-import {SHOP_DOCUMENT} from "../../demo/shopkeeper/scripts/shopSave";
+import {SHOP_DOCUMENT, SHOP_RECORD_DOCUMENT} from "../../demo/shopkeeper/scripts/shopSave";
 import {ShopConfig, ShopPhase, ShopState} from "../../demo/shopkeeper/generated/config";
 
 const SEED = 20261209;
@@ -20,6 +20,7 @@ const SIZE = {columns: 80, rows: 24};
 const MAX_WAIT_FRAMES = 1200;
 const KEY_FRAMES = 2;
 const POTION = 0;
+const BREAD = 1;
 const LANTERN = 3;
 const LOW_OFFER_GOLD = 5;
 const HIGHEST_PRICE_GOLD = 14;
@@ -28,10 +29,18 @@ const ONE_TRY = 1;
 const STEEP_ASK_GOLD = 20;
 const RAISED_OFFER_GOLD = 10;
 const FAIR_ASK_GOLD = 13;
+const FAIR_SALE_MARGIN_GOLD = 7;
 const OUTRAGEOUS_ASK_GOLD = 999;
+const BARGAIN_HUNTER = 0;
+const BARGAIN_OFFER_GOLD = 6;
+const BARGAIN_LIMIT_GOLD = 10;
+const BELOW_LIST_ASK_GOLD = 11;
+const THREE_TRIES = 3;
 const STARTING_GOLD = 40;
-const FIRST_RENT_GOLD = 12;
+const FIRST_RENT_GOLD = 8;
 const NO_GOLD = 0;
+const EMPTY_SHELF = 0;
+const FIRST_DAY = 1;
 const SHOWN = 1;
 
 function log(message: string) {
@@ -140,14 +149,28 @@ async function main(): Promise<void> {
     const config = shop.world.resources.get(ShopConfig);
 
     expect(shop.waitFor(ShopPhase.Haggling), "the first customer walks to the counter");
-    expect(shop.screen.text().includes("Rent tonight 12g") && shop.screen.text().includes("Patience"), "the HUD shows the rent and the dialogue opens at 80x24");
+    expect(shop.screen.text().includes(`Rent tonight ${FIRST_RENT_GOLD}g`) && shop.screen.text().includes(`Deed ${STARTING_GOLD}/${config.deedGold}g`) && shop.screen.text().includes("Patience"), "the HUD shows the rent and the deed progress and the dialogue opens at 80x24");
+    expect(shop.screen.text().includes(`${config.customerKinds[shop.customer()!.kind].name}: "`), "the dialogue names the customer's kind");
 
     const haggled = setCustomer(shop, POTION, LOW_OFFER_GOLD, HIGHEST_PRICE_GOLD, TWO_TRIES);
     ask(shop, STEEP_ASK_GOLD);
     expect(shop.state().phase === ShopPhase.Haggling && haggled.patience === ONE_TRY && haggled.offer === RAISED_OFFER_GOLD, "a steep ask costs patience and the customer raises the offer halfway to their limit");
-    expect(shop.screen.text().includes(`could do ${RAISED_OFFER_GOLD}g`), "the raised offer is spoken in the dialogue");
+    expect(shop.screen.text().includes(`"Way too steep! I'll do ${RAISED_OFFER_GOLD}g."`), "an ask far over the limit gets the steep reply with the raised offer");
+    expect(shop.screen.text().includes("Last chance!"), "the dialogue warns when one try is left");
     ask(shop, FAIR_ASK_GOLD);
     expect(shop.state().gold === STARTING_GOLD + FAIR_ASK_GOLD && shop.state().stock[POTION] === 1, "an ask within the limit sells at the asked price");
+    expect(shop.state().ledger.at(-1) === `Sold Potion: ${FAIR_ASK_GOLD}g (+${FAIR_SALE_MARGIN_GOLD}).`, "the sale line shows the margin over the item's cost");
+
+    expect(shop.waitFor(ShopPhase.Haggling), "a bargain hunter arrives");
+    const bargainHunter = setCustomer(shop, POTION, BARGAIN_OFFER_GOLD, BARGAIN_LIMIT_GOLD, THREE_TRIES);
+    bargainHunter.kind = BARGAIN_HUNTER;
+    shop.step(KEY_FRAMES);
+    expect(shop.screen.text().includes(`${config.customerKinds[BARGAIN_HUNTER].name}: "A Potion for ${BARGAIN_OFFER_GOLD}g, please."`), "the opening line names the kind, the item and the offer");
+    ask(shop, BELOW_LIST_ASK_GOLD);
+    expect(shop.state().phase === ShopPhase.Haggling && shop.state().stock[POTION] === 1 && BELOW_LIST_ASK_GOLD < config.items[POTION].price, "a low-limit customer refuses an ask below the list price");
+    expect(shop.screen.text().includes(`"Close! I'll do ${bargainHunter.offer}g."`) && shop.screen.text().includes("Patience **"), "an ask just over the limit gets the close reply and keeps the patience count");
+    ask(shop, BARGAIN_LIMIT_GOLD);
+    expect(shop.state().stock[POTION] === EMPTY_SHELF && shop.state().ledger.at(-1)!.startsWith(`Sold Potion: ${BARGAIN_LIMIT_GOLD}g`), "the bargain hunter buys at their limit");
 
     expect(shop.waitFor(ShopPhase.Haggling), "the next customer arrives");
     setCustomer(shop, LANTERN, LOW_OFFER_GOLD, HIGHEST_PRICE_GOLD, TWO_TRIES);
@@ -159,7 +182,7 @@ async function main(): Promise<void> {
 
     expect(shop.waitFor(ShopPhase.Haggling), "a third customer arrives");
     const goldBeforeWalkOut = shop.state().gold;
-    setCustomer(shop, POTION, LOW_OFFER_GOLD, HIGHEST_PRICE_GOLD, ONE_TRY);
+    setCustomer(shop, BREAD, LOW_OFFER_GOLD, HIGHEST_PRICE_GOLD, ONE_TRY);
     ask(shop, OUTRAGEOUS_ASK_GOLD);
     expect(shop.state().phase === ShopPhase.Leaving && shop.state().gold === goldBeforeWalkOut, "running out of patience walks the customer out without a sale");
 
@@ -171,6 +194,7 @@ async function main(): Promise<void> {
     refuseUntil(shop, ShopPhase.DayOver);
     const goldAfterRent = shop.state().gold;
     expect(shop.state().rentPaid === FIRST_RENT_GOLD && shop.screen.text().includes("Day 1 is over"), "closing pays the rent and shows the day summary");
+    expect(shop.screen.text().includes("Profit: ") && shop.screen.text().includes(`Deed: ${goldAfterRent}/${config.deedGold}g`), "the day summary shows the profit and the deed progress");
     await shop.world.resources.get(SaveData).flush();
     shop.world.stop();
 
@@ -187,7 +211,27 @@ async function main(): Promise<void> {
     expect(reopened.screen.text().includes("bankrupt") && !store.texts.has(SHOP_DOCUMENT.key), "missing the rent bankrupts the shop and forgets the save");
     reopened.tap(Key.Enter);
     expect(reopened.state().day === 1 && reopened.state().gold === STARTING_GOLD && new EntityQuery(reopened.world, [ShopDaySummary]).entityCountIncludingDisabled() === 0, "starting over reloads the starting state");
+
+    reopened.state().gold = config.deedGold + FIRST_RENT_GOLD;
+    refuseUntil(reopened, ShopPhase.Won);
+    await reopened.world.resources.get(SaveData).flush();
+    expect(reopened.state().phase === ShopPhase.Won && reopened.state().gold === NO_GOLD && !store.texts.has(SHOP_DOCUMENT.key), "reaching the deed's price after rent buys the deed, wins the run and forgets the shop save");
+    expect(reopened.screen.text().includes("the shop is yours") && reopened.screen.text().includes("in 1 day.") && reopened.screen.text().includes("New best!"), "the win summary shows the days taken and a new best");
+    expect(reopened.state().bestDays === FIRST_DAY && store.texts.has(SHOP_RECORD_DOCUMENT.key), "the best days are saved as a record");
+    reopened.tap(Key.Enter);
+    expect(reopened.state().day === 1 && reopened.state().phase !== ShopPhase.Won && reopened.state().bestDays === FIRST_DAY, "starting over after the win keeps the record");
+    expect(reopened.screen.text().includes("Best 1 day"), "the HUD shows the record");
     reopened.world.stop();
+
+    const afterWin = await openShop(store);
+    afterWin.step(KEY_FRAMES);
+    expect(afterWin.state().bestDays === FIRST_DAY && afterWin.state().day === 1, "a reopened world restores the record and starts a fresh shop");
+    afterWin.state().gold = NO_GOLD;
+    refuseUntil(afterWin, ShopPhase.Bankrupt);
+    afterWin.tap(Key.Enter);
+    await afterWin.world.resources.get(SaveData).flush();
+    expect(afterWin.state().bestDays === FIRST_DAY && store.texts.has(SHOP_RECORD_DOCUMENT.key), "the record survives a bankruptcy");
+    afterWin.world.stop();
 
     if (failures > 0) {
         log(`${failures} shopkeeper check(s) failed`);
