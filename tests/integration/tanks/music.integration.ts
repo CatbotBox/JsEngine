@@ -21,6 +21,8 @@ import {TanksConfig, TanksPhase} from "../../../demo/tanks/generated/config";
 import type {TanksMusicConfig} from "../../../demo/tanks/generated/config";
 import {NO_PLAYER, Tank} from "../../../demo/tanks/scripts/components";
 import {TITLE_SCENE_FILE} from "../../../demo/tanks/scripts/flow/runPhases";
+import {MUSIC_BUS} from "../../../demo/tanks/scripts/audio/musicSystem";
+import {EFFECTS_BUS} from "../../../demo/tanks/scripts/audio/tankSoundPlayer";
 
 const FRAMES_PER_SECOND = 60;
 const FRAME_MS = 1000 / FRAMES_PER_SECOND;
@@ -159,8 +161,9 @@ async function checkTitleMusic(run: MusicRun): Promise<PlayedSound | undefined> 
 async function checkBusVolumes(run: MusicRun, musicBus: number): Promise<number | undefined> {
     const config = run.driver.config, mixer = run.world.resources.get(AudioMixer);
     const busVolume = (name: string) => mixer.buses.find(bus => bus.name === name)?.volume;
-    expect(mixer.volume === config.masterVolume && busVolume("music") === config.music.volume && busVolume("sfx") === config.sounds.volume,
-        `the mixer starts at the configured volumes (master ${mixer.volume}, music ${busVolume("music")}, sfx ${busVolume("sfx")})`);
+    expect(mixer.volume === config.masterVolume && busVolume(MUSIC_BUS) === config.music.volume && busVolume(EFFECTS_BUS) === config.sounds.volume,
+        `the mixer starts at the configured volumes (master ${mixer.volume}, music ${busVolume(MUSIC_BUS)}, sfx ${busVolume(EFFECTS_BUS)})`);
+    const masterVolume = config.masterVolume, musicVolume = config.music.volume, effectsVolume = config.sounds.volume;
     const sentBefore = run.sounds.busGainCount();
     config.masterVolume = CHANGED_MASTER_VOLUME;
     config.music.volume = CHANGED_MUSIC_VOLUME;
@@ -172,9 +175,9 @@ async function checkBusVolumes(run: MusicRun, musicBus: number): Promise<number 
         && effects !== undefined && closeTo(effects.gain, CHANGED_EFFECTS_VOLUME),
     `changing the master, music and sound volumes in config sends each bus its new gain (${JSON.stringify(sent)})`);
     const restoredBefore = run.sounds.busGainCount();
-    config.masterVolume = mixer.volume = FULL_VOLUME;
-    config.music.volume = HALF;
-    config.sounds.volume = FULL_VOLUME;
+    config.masterVolume = masterVolume;
+    config.music.volume = musicVolume;
+    config.sounds.volume = effectsVolume;
     await run.driver.step();
     expect(run.sounds.busGainsSince(restoredBefore).length > NO_PLAYS, "restoring the volumes sends the buses their gains again");
     return effects?.bus;
