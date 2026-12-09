@@ -9,8 +9,7 @@ import {projectSlug} from "./projectLayout";
 import {REPO_ROOT, repoRelative} from "./repoPaths";
 
 const PROJECT_PATH_SEPARATOR = "/";
-const GALLERY_PROJECT_PATHS: readonly string[] = ["demo/widgets", "demo/audio", "demo/marble", "demo/shopkeeper"];
-const REGENERATED_ONLY_PROJECT_PATHS: readonly string[] = ["demo/tanks"];
+const GALLERY_PROJECT_PATHS: readonly string[] = ["demo/widgets", "demo/audio", "demo/marble", "demo/shopkeeper", "demo/tanks"];
 const EDITOR_APP_PROJECT_PATH = "src/editor/app";
 const SITE_FOLDER_SEPARATOR = "/";
 
@@ -38,8 +37,8 @@ export function sampleProjectFolders(): string[] {
     return sampleProjectPaths().map(repoFolderOf);
 }
 
-export function regeneratedProjectFolders(): string[] {
-    return [...checkedProjectPaths(), ...REGENERATED_ONLY_PROJECT_PATHS].map(repoFolderOf);
+export function checkedProjectFolders(): string[] {
+    return checkedProjectPaths().map(repoFolderOf);
 }
 
 export function siteProjectFolders(project: string | undefined): string[] {
