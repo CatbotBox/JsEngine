@@ -163,7 +163,6 @@ const LONG_FILE_REASONS: Readonly<Record<string, string>> = {
     "scripts/swarm/balance/cliOptions.ts": "balance CLI: defaults, flag parsing, seed, ship, difficulty, policy and skill lists into run jobs",
     "scripts/swarm/balance/perception.ts": "one perception class reading ship, arena, enemies, dashers, bosses and shots into the bot's threat field",
     "scripts/swarm/balance/runPlayer.ts": "one run driver: per-frame bot or augment choice, hit and boss recording, and the run result",
-    "scripts/swarm/balance/stats.ts": "balance statistics: percentiles, counts, boss summaries, hits per wave and stratified augment effects",
     "scripts/swarm/balance/steering.ts": "one steering class: nearby threats, desired direction with walls and boss strafe, candidate scoring",
     "scripts/marble/music.ts": "script: instruments, drum bars, melodies and arrangements of the two marble music loops",
     "scripts/swarm/music.ts": "script: instruments, drum bars, melodies and arrangements of the three swarm music loops plus their renderer",

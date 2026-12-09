@@ -3,8 +3,9 @@ import {MS_PER_SECOND} from "../../src/engine/math/units";
 import {parseCli} from "./balance/cliOptions";
 import {configReport, runLine, summaryTable} from "./balance/report";
 import {AugmentPolicyKind} from "./balance/runTypes";
-import type {RunResult} from "./balance/runTypes";
-import {runJobs, serveJobs, WORKER_FLAG} from "./balance/workers";
+import type {RunJob, RunResult} from "./balance/runTypes";
+import {playRun} from "./balance/run";
+import {runJobs, serveJobs, WORKER_FLAG} from "../balance/workers";
 
 const USAGE = `bun scripts/swarm/balance.ts [options]
   --seeds 100 | 1-200 | 3,7    seeds to play (a single number n means 1..n), default 100
@@ -29,7 +30,7 @@ function byLabelAndSeed(a: RunResult, b: RunResult): number {
 async function main(): Promise<void> {
     const argv = process.argv.slice(2);
     if (argv.includes(WORKER_FLAG)) {
-        await serveJobs();
+        await serveJobs(playRun);
         return;
     }
     if (argv.includes(HELP_FLAG)) {
@@ -38,7 +39,7 @@ async function main(): Promise<void> {
     }
     const options = parseCli(argv), started = performance.now();
     let done = 0;
-    const results = await runJobs(process.argv[1], options.jobs, options.workers, () => {
+    const results = await runJobs<RunJob, RunResult>(process.argv[1], options.jobs, options.workers, () => {
         done++;
         if (done % PROGRESS_EVERY === 0 || done === options.jobs.length) process.stderr.write(`${done}/${options.jobs.length} runs\r`);
     });

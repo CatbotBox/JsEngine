@@ -15,7 +15,7 @@ import {SwarmPerception} from "./perception";
 import {AugmentAction, chooseAugment} from "./augmentPolicy";
 import {BossOutcome, RunOutcome} from "./runTypes";
 import type {AugmentOffer, RunJob, RunResult, ShipHit} from "./runTypes";
-import {FRAME_MS, nextTask} from "./frames";
+import {FRAME_MS, nextTask} from "../../balance/frames";
 
 const CHOICE_KEYS: readonly Key[] = [Key.Num1, Key.Num2, Key.Num3];
 const YIELD_EVERY_FRAMES = 600;

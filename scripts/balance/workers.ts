@@ -1,19 +1,17 @@
 import {spawn} from "child_process";
 import type {ChildProcessWithoutNullStreams} from "child_process";
 import {createInterface} from "readline";
-import type {RunJob, RunResult} from "./runTypes";
-import {playRun} from "./run";
 
 export const WORKER_FLAG = "--worker";
 
 const RESULT_PREFIX = "RESULT ";
 const LINE_BREAK = "\n";
 
-export async function serveJobs(): Promise<void> {
+export async function serveJobs<Job, Result>(play: (job: Job) => Promise<Result>): Promise<void> {
     const lines = createInterface({input: process.stdin});
     for await (const line of lines) {
         if (line.trim() === "") continue;
-        const result = await playRun(JSON.parse(line) as RunJob);
+        const result = await play(JSON.parse(line) as Job);
         process.stdout.write(RESULT_PREFIX + JSON.stringify(result) + LINE_BREAK);
     }
 }
@@ -22,8 +20,8 @@ function startWorker(script: string): ChildProcessWithoutNullStreams {
     return spawn(process.execPath, [script, WORKER_FLAG], {stdio: ["pipe", "pipe", "pipe"]});
 }
 
-export function runJobs(script: string, jobs: readonly RunJob[], workerCount: number, onResult: (result: RunResult) => void): Promise<RunResult[]> {
-    const results: RunResult[] = [];
+export function runJobs<Job, Result>(script: string, jobs: readonly Job[], workerCount: number, onResult: (result: Result) => void): Promise<Result[]> {
+    const results: Result[] = [];
     let next = 0;
     const work = (worker: ChildProcessWithoutNullStreams) => new Promise<void>((done, fail) => {
         const sendNext = () => {
@@ -38,7 +36,7 @@ export function runJobs(script: string, jobs: readonly RunJob[], workerCount: nu
                 process.stderr.write(line + LINE_BREAK);
                 return;
             }
-            const result = JSON.parse(line.slice(RESULT_PREFIX.length)) as RunResult;
+            const result = JSON.parse(line.slice(RESULT_PREFIX.length)) as Result;
             results.push(result);
             onResult(result);
             sendNext();

@@ -3,7 +3,7 @@ import {join} from "path";
 import {availableParallelism} from "os";
 import {SKILL_LEVELS, skillAt} from "./botRandom";
 import {AugmentPolicyKind} from "./runTypes";
-import {parseOverrides} from "./configOverrides";
+import {parseOverrides} from "../../balance/configOverrides";
 import type {AugmentPolicy, RunJob} from "./runTypes";
 
 export interface ConfigNames {
