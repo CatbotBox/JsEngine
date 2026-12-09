@@ -32,12 +32,24 @@ export class BannerText extends Component {
     public static readonly category = MARBLE_CATEGORY;
 }
 
+export const PlatformAxis = {
+    X: "x",
+    Y: "y",
+    Z: "z",
+} as const;
+
+export type PlatformAxis = typeof PlatformAxis[keyof typeof PlatformAxis];
+
 export class MovingPlatform extends Component {
     public static readonly category = MARBLE_CATEGORY;
 
-    public minXUnits = 0;
-    public maxXUnits = 0;
+    public axis: PlatformAxis = PlatformAxis.X;
+    public minUnits = 0;
+    public maxUnits = 0;
     public speedUnitsPerSecond = 0;
+    public pauseAtEndsMs = 0;
+    public pauseRemainingMs = 0;
+    public headingToMax = true;
 }
 
 export class TiltPivot extends Component {
