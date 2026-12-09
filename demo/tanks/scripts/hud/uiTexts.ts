@@ -1,8 +1,8 @@
 import {NULL_ENTITY} from "@jsengine/engine/core";
 import type {Entity, World} from "@jsengine/engine/core";
 import {TextColor} from "@jsengine/engine/rendering";
-import {UiBox, UiText} from "@jsengine/engine/ui";
-import type {UiBorderStyle} from "@jsengine/engine/ui";
+import {formatHudLines, formatHudText, UiBox, UiText} from "@jsengine/engine/ui";
+import type {HudValues, UiBorderStyle} from "@jsengine/engine/ui";
 
 export function showUiText(world: World, entity: Entity, text: string, rgb: number): void {
     if (entity === NULL_ENTITY) return;
@@ -26,6 +26,7 @@ const NO_KEY = Number.NaN;
 const NO_TEXT = "";
 
 const NO_SECOND_KEY = 0;
+const LINE_SEPARATOR = "\n";
 
 export class TextMemo {
     private _key = NO_KEY;
@@ -45,5 +46,33 @@ export class TextMemo {
         this._secondKey = secondKey;
         this._text = text;
         return text;
+    }
+
+    public forget(): void {
+        this._key = NO_KEY;
+        this._secondKey = NO_SECOND_KEY;
+        this._text = NO_TEXT;
+    }
+}
+
+export class HudTextMemo {
+    private _template: string | readonly string[] | undefined;
+    private _values: HudValues | undefined;
+    private _text = NO_TEXT;
+
+    public formatted(format: string, values: HudValues): string {
+        if (format !== this._template || values !== this._values) this.remember(format, values, formatHudText(format, values));
+        return this._text;
+    }
+
+    public formattedLines(lines: readonly string[], values: HudValues): string {
+        if (lines !== this._template || values !== this._values) this.remember(lines, values, formatHudLines(lines, values).join(LINE_SEPARATOR));
+        return this._text;
+    }
+
+    private remember(template: string | readonly string[], values: HudValues, text: string): void {
+        this._template = template;
+        this._values = values;
+        this._text = text;
     }
 }

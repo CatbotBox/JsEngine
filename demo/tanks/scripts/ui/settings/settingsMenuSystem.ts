@@ -2,12 +2,13 @@ import {BeforeTranslationSystemGroup, commandBufferOf, NetworkRoles, NULL_ENTITY
 import type {Entity, SystemCtor} from "@jsengine/engine/core";
 import {Input} from "@jsengine/engine/input";
 import {DataAssets, dataAssetPathOf} from "@jsengine/engine/scene";
-import {formatHudText, UiFocus} from "@jsengine/engine/ui";
+import {UiFocus} from "@jsengine/engine/ui";
 import {projectInputActionsOf} from "../../../generated/inputActions";
 import type {ProjectInputActions} from "../../../generated/inputActions";
 import {TanksConfig} from "../../../generated/config";
 import {TANKS_CONFIG_FILE} from "../../session";
 import {ControlHintValues} from "../../hud/controlHints";
+import {HudTextMemo} from "../../hud/uiTexts";
 import {TanksMenuAction, TanksMenuHint} from "../menu/menuComponents";
 import {MenuNavigator} from "../menu/menuNavigator";
 import {destroyMenuEntities, showMenuText, spawnMenuPrefab} from "../menu/spawnedMenus";
@@ -28,6 +29,7 @@ const HIDDEN = false;
 export class TanksSettingsMenuSystem extends System {
     private readonly _menu = new MenuNavigator();
     private readonly _hints = new ControlHintValues();
+    private readonly _hintText = new HudTextMemo();
     private _actions!: ProjectInputActions;
     private _widgets!: SettingWidgets;
     private _open = false;
@@ -78,7 +80,7 @@ export class TanksSettingsMenuSystem extends System {
         if (step !== NO_STEP) this._widgets.adjust(this.focused(), step);
         this._widgets.refresh();
         const hud = this.world.resources.get(TanksConfig).hud;
-        showMenuText(this.world, this._menu.spawnedEntities, TanksMenuHint, formatHudText(hud.settingsHintFormat, this._hints.of(this.world)), hud.dimTextRgb);
+        showMenuText(this.world, this._menu.spawnedEntities, TanksMenuHint, this._hintText.formatted(hud.settingsHintFormat, this._hints.of(this.world)), hud.dimTextRgb);
     }
 
     private open(returnPanel: Entity): void {

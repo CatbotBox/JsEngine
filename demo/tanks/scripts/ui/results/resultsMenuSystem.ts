@@ -1,7 +1,7 @@
 import {BeforeTranslationSystemGroup, NetworkRoles, System} from "@jsengine/engine/core";
 import type {SystemCtor} from "@jsengine/engine/core";
 import {Input} from "@jsengine/engine/input";
-import {formatHudLines, formatHudText} from "@jsengine/engine/ui";
+import {formatHudLines} from "@jsengine/engine/ui";
 import {projectInputActionsOf} from "../../../generated/inputActions";
 import type {ProjectInputActions} from "../../../generated/inputActions";
 import {TanksConfig, TanksPhase, TanksState} from "../../../generated/config";
@@ -19,6 +19,7 @@ import {TanksMenuAction, TanksMenuHeading, TanksMenuHighlight, TanksMenuHint, Ta
 import {MenuNavigator} from "../menu/menuNavigator";
 import {destroyMenuEntities, showMenuEntities, showMenuText, spawnMenuPrefab} from "../menu/spawnedMenus";
 import {ControlHintValues} from "../../hud/controlHints";
+import {HudTextMemo, TextMemo} from "../../hud/uiTexts";
 
 const RESULTS_PREFAB_FIELD = "TanksConfig.menu.resultsPrefab";
 const FIRST_STAGE_NUMBER = 1;
@@ -28,6 +29,9 @@ const NO_HIGHLIGHT = "";
 export class TanksResultsMenuSystem extends System {
     private readonly _menu = new MenuNavigator();
     private readonly _hints = new ControlHintValues();
+    private readonly _noteText = new TextMemo();
+    private readonly _hintText = new HudTextMemo();
+    private readonly _highlightText = new TextMemo();
     private _actions!: ProjectInputActions;
     private _shownPhase: TanksPhase | undefined;
 
@@ -71,6 +75,8 @@ export class TanksResultsMenuSystem extends System {
         this.close();
         const spawned = spawnMenuPrefab(this.world, this.world.resources.get(TanksConfig).menu.resultsPrefab, RESULTS_PREFAB_FIELD);
         this._menu.bind(spawned.root, spawned.entities, TanksMenuAction.Retry);
+        this._noteText.forget();
+        this._highlightText.forget();
         this._shownPhase = phase;
     }
 
@@ -101,11 +107,16 @@ export class TanksResultsMenuSystem extends System {
     private refreshTexts(victory: boolean): void {
         const config = this.world.resources.get(TanksConfig), state = this.world.resources.get(TanksState), hud = config.hud;
         const results: ResultsText = victory ? hud.victory : hud.gameOver, entities = this._menu.spawnedEntities;
-        const values = {stage: state.stage + FIRST_STAGE_NUMBER, stages: config.stages.length, arena: currentArenaOf(this.world).name, kills: state.kills, score: state.score};
+        if (this._noteText.isStale(state.score, state.kills)) {
+            const values = {stage: state.stage + FIRST_STAGE_NUMBER, stages: config.stages.length, arena: currentArenaOf(this.world).name, kills: state.kills, score: state.score};
+            this._noteText.remember(state.score, formatHudLines(results.lines, values).join(LINE_SEPARATOR), state.kills);
+        }
         showMenuText(this.world, entities, TanksMenuHeading, results.heading, results.rgb);
-        showMenuText(this.world, entities, TanksMenuNote, formatHudLines(results.lines, values).join(LINE_SEPARATOR), hud.textRgb);
-        showMenuText(this.world, entities, TanksMenuHint, formatHudText(hud.resultsHintFormat, this._hints.of(this.world)), hud.dimTextRgb);
-        const highlight = runHighlightText(config.records, tanksProgressOf(this.world));
+        showMenuText(this.world, entities, TanksMenuNote, this._noteText.text, hud.textRgb);
+        showMenuText(this.world, entities, TanksMenuHint, this._hintText.formatted(hud.resultsHintFormat, this._hints.of(this.world)), hud.dimTextRgb);
+        const progress = tanksProgressOf(this.world);
+        if (this._highlightText.isStale(progress.revision)) this._highlightText.remember(progress.revision, runHighlightText(config.records, progress));
+        const highlight = this._highlightText.text;
         showMenuText(this.world, entities, TanksMenuHighlight, highlight, config.records.highlightRgb);
         showMenuEntities(this.world, entities, TanksMenuHighlight, highlight !== NO_HIGHLIGHT);
     }

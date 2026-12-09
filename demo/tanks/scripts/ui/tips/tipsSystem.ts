@@ -2,10 +2,10 @@ import {BeforeTranslationSystemGroup, NetworkRoles, System} from "@jsengine/engi
 import type {Entity, SystemCtor} from "@jsengine/engine/core";
 import {Input} from "@jsengine/engine/input";
 import type {InputEvent} from "@jsengine/engine/input";
-import {formatHudLines, formatHudText} from "@jsengine/engine/ui";
 import {TanksConfig, TanksPhase, TanksState} from "../../../generated/config";
 import {isSolo} from "../../session";
 import {ControlHintValues} from "../../hud/controlHints";
+import {HudTextMemo} from "../../hud/uiTexts";
 import {TanksGameFlowSystem} from "../../flow/gameFlowSystem";
 import {SimulationFreezeSystem} from "../../flow/freezeSystem";
 import {markTipsSeen, tanksProgressOf} from "../../progress/progress";
@@ -15,7 +15,6 @@ import {destroyMenuEntities, showMenuText, spawnMenuPrefab} from "../menu/spawne
 
 const TIPS_PREFAB_FIELD = "TanksConfig.menu.tipsPrefab";
 const FIRST_STAGE = 0;
-const LINE_SEPARATOR = "\n";
 const NO_ENTITIES: readonly Entity[] = [];
 
 function dismisses(event: InputEvent): boolean {
@@ -24,6 +23,8 @@ function dismisses(event: InputEvent): boolean {
 
 export class TanksTipsSystem extends System {
     private readonly _hints = new ControlHintValues();
+    private readonly _noteText = new HudTextMemo();
+    private readonly _dismissText = new HudTextMemo();
     private _entities: readonly Entity[] = NO_ENTITIES;
     private _open = false;
     private _unpausePending = false;
@@ -86,7 +87,7 @@ export class TanksTipsSystem extends System {
         const config = this.world.resources.get(TanksConfig), tips = config.tips, hud = config.hud;
         const values = this._hints.of(this.world);
         showMenuText(this.world, this._entities, TanksMenuHeading, tips.heading, tips.headingRgb);
-        showMenuText(this.world, this._entities, TanksMenuNote, formatHudLines(tips.lines, values).join(LINE_SEPARATOR), hud.textRgb);
-        showMenuText(this.world, this._entities, TanksMenuHighlight, formatHudText(tips.dismissHint, values), hud.dimTextRgb);
+        showMenuText(this.world, this._entities, TanksMenuNote, this._noteText.formattedLines(tips.lines, values), hud.textRgb);
+        showMenuText(this.world, this._entities, TanksMenuHighlight, this._dismissText.formatted(tips.dismissHint, values), hud.dimTextRgb);
     }
 }
