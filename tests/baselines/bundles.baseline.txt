@@ -10094,7 +10094,7 @@ demo/audio web gpu worker: 319 modules, 375723 bytes minified
   src/hosts/web/worldWorker.ts
   src/hosts/web/worldWorkerPlatform.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/marble terminal cells main: 406 modules, 475436 bytes minified
+demo/marble terminal cells main: 425 modules, 499775 bytes minified
   demo/marble/generated/config.ts
   demo/marble/generated/game.ts
   demo/marble/generated/inputActions.ts
@@ -10103,8 +10103,11 @@ demo/marble terminal cells main: 406 modules, 475436 bytes minified
   demo/marble/generated/schemas.ts
   demo/marble/generated/systems.cells.ts
   demo/marble/generated/systems.ts
+  demo/marble/scripts/checkpointMarkers.ts
   demo/marble/scripts/components.ts
+  demo/marble/scripts/marbleAudio.ts
   demo/marble/scripts/marbleFlow.ts
+  demo/marble/scripts/marbleHud.ts
   demo/marble/scripts/platform.ts
   demo/marble/scripts/tilt.ts
   src/backends/cells/2d/spriteCellPassSettings.ts
@@ -10137,6 +10140,20 @@ demo/marble terminal cells main: 406 modules, 475436 bytes minified
   src/engine/assets/image/zlibFormat.ts
   src/engine/assets/meshCache.ts
   src/engine/assets/mtlParser.ts
+  src/engine/audio/audioClip.ts
+  src/engine/audio/audioClipSidecar.ts
+  src/engine/audio/audioCommands.ts
+  src/engine/audio/audioDefaults.ts
+  src/engine/audio/audioListener.ts
+  src/engine/audio/audioMixer.ts
+  src/engine/audio/audioOneShot.ts
+  src/engine/audio/audioPlayback.ts
+  src/engine/audio/audioSource.ts
+  src/engine/audio/audioSystem.ts
+  src/engine/audio/audioSystems.ts
+  src/engine/audio/audioWhenNotLoaded.ts
+  src/engine/audio/schemas.ts
+  src/engine/audio/spatialAudio.ts
   src/engine/core/activeRenderers.ts
   src/engine/core/app.ts
   src/engine/core/beforeTranslationSystemGroup.ts
@@ -10161,6 +10178,7 @@ demo/marble terminal cells main: 406 modules, 475436 bytes minified
   src/engine/core/frameRunner.ts
   src/engine/core/gcSystem.ts
   src/engine/core/ownership.ts
+  src/engine/core/playSessions.ts
   src/engine/core/presentationBarriers.ts
   src/engine/core/presentationSystemGroup.ts
   src/engine/core/presenterBacklogs.ts
@@ -10374,6 +10392,7 @@ demo/marble terminal cells main: 406 modules, 475436 bytes minified
   src/engine/rendering/worldSpaceRenderBounds.ts
   src/engine/rendering/worldSpaceRenderBoundsComputeSystem.ts
   src/engine/scene/assetPreload.ts
+  src/engine/scene/assetPreloadPolicySchema.ts
   src/engine/scene/builtInAssets.ts
   src/engine/scene/componentCategories.ts
   src/engine/scene/componentSchemaBuilder.ts
@@ -10507,13 +10526,15 @@ demo/marble web all bootstrap: 5 modules, 1835 bytes minified
   src/hosts/web/devReload.ts
   src/hosts/web/pageQueryParameters.ts
   src/hosts/web/renderBackendBootstrap.ts
-demo/marble web cells page: 34 modules, 39007 bytes minified
+demo/marble web cells page: 39 modules, 46881 bytes minified
   demo/marble/generated/main.web-cells.ts
   src/backends/cells/canvas/canvasCellColors.ts
   src/backends/cells/canvas/canvasCellPresenter.ts
   src/backends/cells/canvas/canvasGlyphAtlas.ts
   src/backends/cells/cellFrame.ts
   src/backends/pixels/pixelFrame.ts
+  src/engine/audio/audioCommands.ts
+  src/engine/audio/audioDefaults.ts
   src/engine/hostCommands/hostCommandBatch.ts
   src/engine/hostCommands/hostCommandReader.ts
   src/engine/hostWindow/desktopWindowRoutes.ts
@@ -10528,6 +10549,7 @@ demo/marble web cells page: 34 modules, 39007 bytes minified
   src/engine/rendering/textColor.ts
   src/engine/rendering/textColorPalette.ts
   src/engine/ui/input/uiPointerShape.ts
+  src/hosts/web/audioCommandValidation.ts
   src/hosts/web/canvasDisplayShell.ts
   src/hosts/web/cellCanvasDisplay.ts
   src/hosts/web/devReload.ts
@@ -10539,10 +10561,12 @@ demo/marble web cells page: 34 modules, 39007 bytes minified
   src/hosts/web/gamepadPageFeature.ts
   src/hosts/web/hostCommandRouter.ts
   src/hosts/web/pageQueryParameters.ts
+  src/hosts/web/webAudioPageFeature.ts
+  src/hosts/web/webAudioPlayer.ts
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/marble web cells worker: 395 modules, 467320 bytes minified
+demo/marble web cells worker: 414 modules, 491659 bytes minified
   demo/marble/generated/config.ts
   demo/marble/generated/game.ts
   demo/marble/generated/inputActions.ts
@@ -10551,8 +10575,11 @@ demo/marble web cells worker: 395 modules, 467320 bytes minified
   demo/marble/generated/schemas.ts
   demo/marble/generated/systems.cells.ts
   demo/marble/generated/systems.ts
+  demo/marble/scripts/checkpointMarkers.ts
   demo/marble/scripts/components.ts
+  demo/marble/scripts/marbleAudio.ts
   demo/marble/scripts/marbleFlow.ts
+  demo/marble/scripts/marbleHud.ts
   demo/marble/scripts/platform.ts
   demo/marble/scripts/tilt.ts
   src/backends/cells/2d/spriteCellPassSettings.ts
@@ -10586,6 +10613,20 @@ demo/marble web cells worker: 395 modules, 467320 bytes minified
   src/engine/assets/image/zlibFormat.ts
   src/engine/assets/meshCache.ts
   src/engine/assets/mtlParser.ts
+  src/engine/audio/audioClip.ts
+  src/engine/audio/audioClipSidecar.ts
+  src/engine/audio/audioCommands.ts
+  src/engine/audio/audioDefaults.ts
+  src/engine/audio/audioListener.ts
+  src/engine/audio/audioMixer.ts
+  src/engine/audio/audioOneShot.ts
+  src/engine/audio/audioPlayback.ts
+  src/engine/audio/audioSource.ts
+  src/engine/audio/audioSystem.ts
+  src/engine/audio/audioSystems.ts
+  src/engine/audio/audioWhenNotLoaded.ts
+  src/engine/audio/schemas.ts
+  src/engine/audio/spatialAudio.ts
   src/engine/core/activeRenderers.ts
   src/engine/core/app.ts
   src/engine/core/beforeTranslationSystemGroup.ts
@@ -10610,6 +10651,7 @@ demo/marble web cells worker: 395 modules, 467320 bytes minified
   src/engine/core/frameRunner.ts
   src/engine/core/gcSystem.ts
   src/engine/core/ownership.ts
+  src/engine/core/playSessions.ts
   src/engine/core/presentationBarriers.ts
   src/engine/core/presentationSystemGroup.ts
   src/engine/core/presenterBacklogs.ts
@@ -10822,6 +10864,7 @@ demo/marble web cells worker: 395 modules, 467320 bytes minified
   src/engine/rendering/worldSpaceRenderBounds.ts
   src/engine/rendering/worldSpaceRenderBoundsComputeSystem.ts
   src/engine/scene/assetPreload.ts
+  src/engine/scene/assetPreloadPolicySchema.ts
   src/engine/scene/builtInAssets.ts
   src/engine/scene/componentCategories.ts
   src/engine/scene/componentSchemaBuilder.ts
@@ -10938,11 +10981,13 @@ demo/marble web cells worker: 395 modules, 467320 bytes minified
   src/hosts/web/worldWorker.ts
   src/hosts/web/worldWorkerPlatform.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/marble web pixels page: 33 modules, 31120 bytes minified
+demo/marble web pixels page: 38 modules, 39001 bytes minified
   demo/marble/generated/main.web-pixels.ts
   src/backends/cells/cellFrame.ts
   src/backends/pixels/canvas/canvasPixelPresenter.ts
   src/backends/pixels/pixelFrame.ts
+  src/engine/audio/audioCommands.ts
+  src/engine/audio/audioDefaults.ts
   src/engine/hostCommands/hostCommandBatch.ts
   src/engine/hostCommands/hostCommandReader.ts
   src/engine/hostWindow/desktopWindowRoutes.ts
@@ -10957,6 +11002,7 @@ demo/marble web pixels page: 33 modules, 31120 bytes minified
   src/engine/rendering/pixelScale.ts
   src/engine/rendering/textColor.ts
   src/engine/ui/input/uiPointerShape.ts
+  src/hosts/web/audioCommandValidation.ts
   src/hosts/web/canvasDisplayShell.ts
   src/hosts/web/devReload.ts
   src/hosts/web/domInput.ts
@@ -10969,10 +11015,12 @@ demo/marble web pixels page: 33 modules, 31120 bytes minified
   src/hosts/web/hostCommandRouter.ts
   src/hosts/web/pageQueryParameters.ts
   src/hosts/web/pixelCanvasDisplay.ts
+  src/hosts/web/webAudioPageFeature.ts
+  src/hosts/web/webAudioPlayer.ts
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/marble web pixels worker: 406 modules, 472626 bytes minified
+demo/marble web pixels worker: 425 modules, 496965 bytes minified
   demo/marble/generated/config.ts
   demo/marble/generated/game.ts
   demo/marble/generated/inputActions.ts
@@ -10981,8 +11029,11 @@ demo/marble web pixels worker: 406 modules, 472626 bytes minified
   demo/marble/generated/schemas.ts
   demo/marble/generated/systems.pixels.ts
   demo/marble/generated/systems.ts
+  demo/marble/scripts/checkpointMarkers.ts
   demo/marble/scripts/components.ts
+  demo/marble/scripts/marbleAudio.ts
   demo/marble/scripts/marbleFlow.ts
+  demo/marble/scripts/marbleHud.ts
   demo/marble/scripts/platform.ts
   demo/marble/scripts/tilt.ts
   src/backends/cells/cellFrame.ts
@@ -11019,6 +11070,20 @@ demo/marble web pixels worker: 406 modules, 472626 bytes minified
   src/engine/assets/image/zlibFormat.ts
   src/engine/assets/meshCache.ts
   src/engine/assets/mtlParser.ts
+  src/engine/audio/audioClip.ts
+  src/engine/audio/audioClipSidecar.ts
+  src/engine/audio/audioCommands.ts
+  src/engine/audio/audioDefaults.ts
+  src/engine/audio/audioListener.ts
+  src/engine/audio/audioMixer.ts
+  src/engine/audio/audioOneShot.ts
+  src/engine/audio/audioPlayback.ts
+  src/engine/audio/audioSource.ts
+  src/engine/audio/audioSystem.ts
+  src/engine/audio/audioSystems.ts
+  src/engine/audio/audioWhenNotLoaded.ts
+  src/engine/audio/schemas.ts
+  src/engine/audio/spatialAudio.ts
   src/engine/core/activeRenderers.ts
   src/engine/core/app.ts
   src/engine/core/beforeTranslationSystemGroup.ts
@@ -11043,6 +11108,7 @@ demo/marble web pixels worker: 406 modules, 472626 bytes minified
   src/engine/core/frameRunner.ts
   src/engine/core/gcSystem.ts
   src/engine/core/ownership.ts
+  src/engine/core/playSessions.ts
   src/engine/core/presentationBarriers.ts
   src/engine/core/presentationSystemGroup.ts
   src/engine/core/presenterBacklogs.ts
@@ -11258,6 +11324,7 @@ demo/marble web pixels worker: 406 modules, 472626 bytes minified
   src/engine/rendering/worldSpaceRenderBounds.ts
   src/engine/rendering/worldSpaceRenderBoundsComputeSystem.ts
   src/engine/scene/assetPreload.ts
+  src/engine/scene/assetPreloadPolicySchema.ts
   src/engine/scene/builtInAssets.ts
   src/engine/scene/componentCategories.ts
   src/engine/scene/componentSchemaBuilder.ts
@@ -11379,10 +11446,12 @@ demo/marble web pixels worker: 406 modules, 472626 bytes minified
   src/hosts/web/worldWorker.ts
   src/hosts/web/worldWorkerPlatform.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/marble web gpu page: 32 modules, 30630 bytes minified
+demo/marble web gpu page: 37 modules, 38509 bytes minified
   demo/marble/generated/main.web-gpu.ts
   src/backends/cells/cellFrame.ts
   src/backends/pixels/pixelFrame.ts
+  src/engine/audio/audioCommands.ts
+  src/engine/audio/audioDefaults.ts
   src/engine/hostCommands/hostCommandBatch.ts
   src/engine/hostCommands/hostCommandReader.ts
   src/engine/hostWindow/desktopWindowRoutes.ts
@@ -11397,6 +11466,7 @@ demo/marble web gpu page: 32 modules, 30630 bytes minified
   src/engine/rendering/pixelScale.ts
   src/engine/rendering/textColor.ts
   src/engine/ui/input/uiPointerShape.ts
+  src/hosts/web/audioCommandValidation.ts
   src/hosts/web/canvasDisplayShell.ts
   src/hosts/web/devReload.ts
   src/hosts/web/domInput.ts
@@ -11409,10 +11479,12 @@ demo/marble web gpu page: 32 modules, 30630 bytes minified
   src/hosts/web/gpuCanvasDisplay.ts
   src/hosts/web/hostCommandRouter.ts
   src/hosts/web/pageQueryParameters.ts
+  src/hosts/web/webAudioPageFeature.ts
+  src/hosts/web/webAudioPlayer.ts
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/marble web gpu worker: 449 modules, 546866 bytes minified
+demo/marble web gpu worker: 468 modules, 571474 bytes minified
   demo/marble/generated/config.ts
   demo/marble/generated/game.ts
   demo/marble/generated/inputActions.ts
@@ -11421,8 +11493,11 @@ demo/marble web gpu worker: 449 modules, 546866 bytes minified
   demo/marble/generated/schemas.ts
   demo/marble/generated/systems.gpu.ts
   demo/marble/generated/systems.ts
+  demo/marble/scripts/checkpointMarkers.ts
   demo/marble/scripts/components.ts
+  demo/marble/scripts/marbleAudio.ts
   demo/marble/scripts/marbleFlow.ts
+  demo/marble/scripts/marbleHud.ts
   demo/marble/scripts/platform.ts
   demo/marble/scripts/tilt.ts
   src/backends/cells/cellFrame.ts
@@ -11506,6 +11581,20 @@ demo/marble web gpu worker: 449 modules, 546866 bytes minified
   src/engine/assets/image/zlibFormat.ts
   src/engine/assets/meshCache.ts
   src/engine/assets/mtlParser.ts
+  src/engine/audio/audioClip.ts
+  src/engine/audio/audioClipSidecar.ts
+  src/engine/audio/audioCommands.ts
+  src/engine/audio/audioDefaults.ts
+  src/engine/audio/audioListener.ts
+  src/engine/audio/audioMixer.ts
+  src/engine/audio/audioOneShot.ts
+  src/engine/audio/audioPlayback.ts
+  src/engine/audio/audioSource.ts
+  src/engine/audio/audioSystem.ts
+  src/engine/audio/audioSystems.ts
+  src/engine/audio/audioWhenNotLoaded.ts
+  src/engine/audio/schemas.ts
+  src/engine/audio/spatialAudio.ts
   src/engine/core/activeRenderers.ts
   src/engine/core/app.ts
   src/engine/core/beforeTranslationSystemGroup.ts
@@ -11530,6 +11619,7 @@ demo/marble web gpu worker: 449 modules, 546866 bytes minified
   src/engine/core/frameRunner.ts
   src/engine/core/gcSystem.ts
   src/engine/core/ownership.ts
+  src/engine/core/playSessions.ts
   src/engine/core/presentationBarriers.ts
   src/engine/core/presentationSystemGroup.ts
   src/engine/core/presenterBacklogs.ts
@@ -11740,6 +11830,7 @@ demo/marble web gpu worker: 449 modules, 546866 bytes minified
   src/engine/rendering/worldSpaceRenderBounds.ts
   src/engine/rendering/worldSpaceRenderBoundsComputeSystem.ts
   src/engine/scene/assetPreload.ts
+  src/engine/scene/assetPreloadPolicySchema.ts
   src/engine/scene/builtInAssets.ts
   src/engine/scene/componentCategories.ts
   src/engine/scene/componentSchemaBuilder.ts
