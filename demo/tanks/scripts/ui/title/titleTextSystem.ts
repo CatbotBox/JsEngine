@@ -1,13 +1,13 @@
 import {BeforeTranslationSystemGroup, INCLUDING_DISABLED, NetworkRoles, NULL_ENTITY, System} from "@jsengine/engine/core";
 import type {Entity, SystemCtor, World} from "@jsengine/engine/core";
-import {InputMap} from "@jsengine/engine/input";
 import {TextColor} from "@jsengine/engine/rendering";
 import {formatHudLines, formatHudText, UiButton} from "@jsengine/engine/ui";
+import type {HudValues} from "@jsengine/engine/ui";
 import {TanksConfig} from "../../../generated/config";
 import type {DifficultyConfig} from "../../../generated/config";
 import {difficultyAt} from "../../campaign";
 import {isConnectingClient} from "../../session";
-import {controlValuesOf} from "../../hud/controlsText";
+import {ControlHintValues} from "../../hud/controlHints";
 import {showUiText} from "../../hud/uiTexts";
 import {highScoreTableOf} from "../../progress/highScores";
 import {tanksProgressOf} from "../../progress/progress";
@@ -37,7 +37,8 @@ function paintButton(world: World, entity: Entity, foreground: TextColor): void 
 export class TanksTitleTextSystem extends System {
     private _titles = this.createEntityQuery([TanksTitle]);
     private _shownTitle: Readonly<TanksTitle> | undefined;
-    private _shownMap: InputMap | undefined;
+    private readonly _hints = new ControlHintValues();
+    private _shownHints: HudValues | undefined;
     private _shownConnecting: boolean | undefined;
     private _shownRevision = NO_REVISION;
     private _shownChoice = NO_CHOICE;
@@ -61,18 +62,19 @@ export class TanksTitleTextSystem extends System {
 
     onUpdate(): void {
         const title = this._titles.tryGetSingleton({title: TanksTitle}, INCLUDING_DISABLED)?.title;
-        const map = this.world.resources.tryGet(InputMap), connecting = isConnectingClient(this.world);
+        const connecting = isConnectingClient(this.world);
         const progress = tanksProgressOf(this.world), choice = titleMenuOf(this.world).difficulty;
-        if (title === undefined || map === undefined) return;
-        if (title === this._shownTitle && map === this._shownMap && connecting === this._shownConnecting && progress.revision === this._shownRevision && choice === this._shownChoice) return;
+        if (title === undefined) return;
+        const hints = this._hints.of(this.world);
+        if (title === this._shownTitle && hints === this._shownHints && connecting === this._shownConnecting && progress.revision === this._shownRevision && choice === this._shownChoice) return;
         this._shownTitle = title;
-        this._shownMap = map;
+        this._shownHints = hints;
         this._shownConnecting = connecting;
         this._shownRevision = progress.revision;
         this._shownChoice = choice;
         const config = this.world.resources.get(TanksConfig), hud = config.hud, text = hud.title;
         showUiText(this.world, title.logo, text.logoLines.join(LINE_SEPARATOR), text.logoRgb);
-        showUiText(this.world, title.hints, formatHudLines(text.hintLines, controlValuesOf(map, hud)).join(LINE_SEPARATOR), hud.dimTextRgb);
+        showUiText(this.world, title.hints, formatHudLines(text.hintLines, hints).join(LINE_SEPARATOR), hud.dimTextRgb);
         showUiText(this.world, title.status, connecting ? hud.connectingStatus : text.joinHint, hud.dimTextRgb);
         const difficulty = difficultyAt(config, choice), unlocked = isDifficultyUnlocked(config, progress.unlocks, choice);
         showUiText(this.world, title.difficulty, formatHudText(text.difficultyFormat, {difficulty: difficulty.name}), hud.textRgb);

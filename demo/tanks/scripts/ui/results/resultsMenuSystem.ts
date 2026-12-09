@@ -1,7 +1,7 @@
 import {BeforeTranslationSystemGroup, NetworkRoles, System} from "@jsengine/engine/core";
 import type {SystemCtor} from "@jsengine/engine/core";
 import {Input} from "@jsengine/engine/input";
-import {formatHudLines} from "@jsengine/engine/ui";
+import {formatHudLines, formatHudText} from "@jsengine/engine/ui";
 import {projectInputActionsOf} from "../../../generated/inputActions";
 import type {ProjectInputActions} from "../../../generated/inputActions";
 import {TanksConfig, TanksPhase, TanksState} from "../../../generated/config";
@@ -12,9 +12,10 @@ import {runRequestsOf} from "../../flow/runTransitions";
 import {TanksGameFlowSystem} from "../../flow/gameFlowSystem";
 import {tanksProgressOf} from "../../progress/progress";
 import {runHighlightText} from "../../progress/progressText";
-import {TanksMenuAction, TanksMenuHeading, TanksMenuHighlight, TanksMenuNote} from "../menu/menuComponents";
+import {TanksMenuAction, TanksMenuHeading, TanksMenuHighlight, TanksMenuHint, TanksMenuNote} from "../menu/menuComponents";
 import {MenuNavigator} from "../menu/menuNavigator";
 import {destroyMenuEntities, showMenuEntities, showMenuText, spawnMenuPrefab} from "../menu/spawnedMenus";
+import {ControlHintValues} from "../../hud/controlHints";
 
 const RESULTS_PREFAB_FIELD = "TanksConfig.menu.resultsPrefab";
 const FIRST_STAGE_NUMBER = 1;
@@ -23,6 +24,7 @@ const NO_HIGHLIGHT = "";
 
 export class TanksResultsMenuSystem extends System {
     private readonly _menu = new MenuNavigator();
+    private readonly _hints = new ControlHintValues();
     private _actions!: ProjectInputActions;
     private _shownPhase: TanksPhase | undefined;
 
@@ -89,6 +91,7 @@ export class TanksResultsMenuSystem extends System {
         const values = {stage: state.stage + FIRST_STAGE_NUMBER, stages: config.stages.length, arena: currentArenaOf(this.world).name, kills: state.kills, score: state.score};
         showMenuText(this.world, entities, TanksMenuHeading, results.heading, results.rgb);
         showMenuText(this.world, entities, TanksMenuNote, formatHudLines(results.lines, values).join(LINE_SEPARATOR), hud.textRgb);
+        showMenuText(this.world, entities, TanksMenuHint, formatHudText(hud.resultsHintFormat, this._hints.of(this.world)), hud.dimTextRgb);
         const highlight = runHighlightText(config.records, tanksProgressOf(this.world));
         showMenuText(this.world, entities, TanksMenuHighlight, highlight, config.records.highlightRgb);
         showMenuEntities(this.world, entities, TanksMenuHighlight, highlight !== NO_HIGHLIGHT);

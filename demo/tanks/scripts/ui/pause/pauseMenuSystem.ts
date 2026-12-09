@@ -12,9 +12,10 @@ import {isInPlay} from "../../flow/runPhases";
 import {runRequestsOf} from "../../flow/runTransitions";
 import {TanksGameFlowSystem} from "../../flow/gameFlowSystem";
 import {SimulationFreezeSystem} from "../../flow/freezeSystem";
-import {TanksMenuAction, TanksMenuButton, TanksMenuNote} from "../menu/menuComponents";
+import {TanksMenuAction, TanksMenuButton, TanksMenuHint, TanksMenuNote} from "../menu/menuComponents";
 import {MenuNavigator} from "../menu/menuNavigator";
 import {destroyMenuEntities, showMenuText, spawnMenuPrefab} from "../menu/spawnedMenus";
+import {ControlHintValues} from "../../hud/controlHints";
 
 const PAUSE_PREFAB_FIELD = "TanksConfig.menu.pausePrefab";
 const FIRST_STAGE_NUMBER = 1;
@@ -23,6 +24,7 @@ const RESTART_BUTTON_ROWS = {read: {button: TanksMenuButton}, write: {interactab
 export class TanksPauseMenuSystem extends System {
     private _buttons = this.createEntityQuery([TanksMenuButton, UiInteractable]);
     private readonly _menu = new MenuNavigator();
+    private readonly _hints = new ControlHintValues();
     private _actions!: ProjectInputActions;
     private _open = false;
     private _restartAllowed = true;
@@ -107,6 +109,7 @@ export class TanksPauseMenuSystem extends System {
             ? formatHudText(hud.pausedNoteFormat, {stage: state.stage + FIRST_STAGE_NUMBER, stages: config.stages.length, arena: currentArenaOf(this.world).name})
             : hud.onlinePauseNote;
         showMenuText(this.world, this._menu.spawnedEntities, TanksMenuNote, note, hud.dimTextRgb);
+        showMenuText(this.world, this._menu.spawnedEntities, TanksMenuHint, formatHudText(hud.pauseHintFormat, this._hints.of(this.world)), hud.dimTextRgb);
     }
 
     private refreshRestart(): void {

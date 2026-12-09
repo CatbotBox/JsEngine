@@ -1,17 +1,17 @@
 import {BeforeTranslationSystemGroup, INCLUDING_DISABLED, NetworkRoles, System} from "@jsengine/engine/core";
 import type {SystemCtor} from "@jsengine/engine/core";
-import {InputMap} from "@jsengine/engine/input";
 import {GhostOwner, localGhostOwnerOf, PredictionTick} from "@jsengine/engine/network";
 import {MS_PER_SECOND} from "@jsengine/engine/math";
 import {TextColor} from "@jsengine/engine/rendering";
 import {formatHudText} from "@jsengine/engine/ui";
+import type {HudValues} from "@jsengine/engine/ui";
 import {TanksConfig} from "../../generated/config";
 import type {TanksHudConfig} from "../../generated/config";
 import {ALIVE, NO_PLAYER, Tank} from "../components";
 import {playerTintOf} from "../look/playerTints";
 import {isConnectedClient, isConnectingClient} from "../session";
 import {currentArenaOf, currentStageOf} from "../campaign";
-import {controlsTextOf} from "./controlsText";
+import {ControlHintValues} from "./controlHints";
 import {TanksHud} from "./hudComponents";
 import {HudSystem} from "./hudSystem";
 import {showUiText, styleUiBox, TextMemo} from "./uiTexts";
@@ -29,7 +29,8 @@ export class HudLinesSystem extends System {
     private _tanks = this.createEntityQuery([Tank, GhostOwner]);
     private readonly _status = new TextMemo();
     private readonly _respawn = new TextMemo();
-    private _controlsMap: InputMap | undefined;
+    private readonly _hints = new ControlHintValues();
+    private _controlsHints: HudValues | undefined;
     private _controlsText = NO_TEXT;
     private _ownPlayer = NO_PLAYER;
     private _ownRespawnTick = ALIVE;
@@ -71,10 +72,9 @@ export class HudLinesSystem extends System {
     }
 
     private controlsText(look: TanksHudConfig): string {
-        const map = this.world.resources.tryGet(InputMap);
-        if (map === undefined) return NO_TEXT;
-        if (map !== this._controlsMap) this._controlsText = controlsTextOf(map, look);
-        this._controlsMap = map;
+        const hints = this._hints.of(this.world);
+        if (hints !== this._controlsHints) this._controlsText = formatHudText(look.controlsFormat, hints);
+        this._controlsHints = hints;
         return this._controlsText;
     }
 
