@@ -16,6 +16,7 @@ import {TanksMenuAction, TanksMenuButton, TanksMenuHint, TanksMenuNote} from "..
 import {MenuNavigator} from "../menu/menuNavigator";
 import {destroyMenuEntities, showMenuText, spawnMenuPrefab} from "../menu/spawnedMenus";
 import {ControlHintValues} from "../../hud/controlHints";
+import {HudTextMemo, TextMemo} from "../../hud/uiTexts";
 import {openTanksSettings, tanksSettingsOpen} from "../settings/settingsMenu";
 
 const PAUSE_PREFAB_FIELD = "TanksConfig.menu.pausePrefab";
@@ -27,6 +28,8 @@ export class TanksPauseMenuSystem extends System {
     private _buttons = this.createEntityQuery([TanksMenuButton, UiInteractable]);
     private readonly _menu = new MenuNavigator();
     private readonly _hints = new ControlHintValues();
+    private readonly _noteText = new TextMemo();
+    private readonly _hintText = new HudTextMemo();
     private _actions!: ProjectInputActions;
     private _open = false;
     private _restartAllowed = true;
@@ -59,6 +62,7 @@ export class TanksPauseMenuSystem extends System {
     private open(state: TanksState): void {
         const spawned = spawnMenuPrefab(this.world, this.world.resources.get(TanksConfig).menu.pausePrefab, PAUSE_PREFAB_FIELD);
         this._menu.bind(spawned.root, spawned.entities, TanksMenuAction.Resume);
+        this._noteText.forget();
         this._open = true;
         state.paused = isSolo(this.world);
     }
@@ -118,11 +122,14 @@ export class TanksPauseMenuSystem extends System {
     }
 
     private refreshNote(state: TanksState): void {
-        const config = this.world.resources.get(TanksConfig), hud = config.hud;
-        const stageNote = formatHudText(hud.pausedNoteFormat, {stage: state.stage + FIRST_STAGE_NUMBER, stages: config.stages.length, arena: currentArenaOf(this.world).name});
-        const note = !playsCampaign(this.world) ? hud.onlinePauseNote : isCoop(this.world) ? stageNote + LINE_SEPARATOR + config.coop.hud.pauseNote : stageNote;
+        const config = this.world.resources.get(TanksConfig), hud = config.hud, campaign = playsCampaign(this.world), stage = state.stage + FIRST_STAGE_NUMBER, stages = config.stages.length;
+        if (campaign && this._noteText.isStale(stage, stages)) {
+            const stageNote = formatHudText(hud.pausedNoteFormat, {stage, stages, arena: currentArenaOf(this.world).name});
+            this._noteText.remember(stage, isCoop(this.world) ? stageNote + LINE_SEPARATOR + config.coop.hud.pauseNote : stageNote, stages);
+        }
+        const note = campaign ? this._noteText.text : hud.onlinePauseNote;
         showMenuText(this.world, this._menu.spawnedEntities, TanksMenuNote, note, hud.dimTextRgb);
-        showMenuText(this.world, this._menu.spawnedEntities, TanksMenuHint, formatHudText(hud.pauseHintFormat, this._hints.of(this.world)), hud.dimTextRgb);
+        showMenuText(this.world, this._menu.spawnedEntities, TanksMenuHint, this._hintText.formatted(hud.pauseHintFormat, this._hints.of(this.world)), hud.dimTextRgb);
     }
 
     private refreshRestart(): void {
