@@ -577,6 +577,10 @@
         "LevelSelect": {
           "shownProgressRevision": -1,
           "focusPlaced": false
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 56
         }
       }
     },
@@ -1357,7 +1361,7 @@
           "entity": 16
         },
         "UiText": {
-          "text": "Arrows / W S: choose   Enter: play   Esc: quit",
+          "text": "Arrows: choose   Enter: select   Esc: quit",
           "foreground": {
             "palette": 8
           },

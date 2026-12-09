@@ -236,18 +236,18 @@
         "touch": "Drag the stick or TILT the phone: roll the marble to the green pad"
       },
       "pause": {
-        "keys": "Esc / P: resume",
-        "pad": "Start / B: resume",
-        "touch": "PAUSE: resume"
+        "keys": "Enter: select   Esc: resume",
+        "pad": "A: select   B: resume",
+        "touch": "Tap a button   PAUSE: resume"
       },
       "results": {
-        "keys": "Up / Down, Enter   R: retry",
-        "pad": "D-pad, A   Y: retry",
+        "keys": "Enter: select   R: retry",
+        "pad": "A: select   Y: retry",
         "touch": "Tap a button"
       },
       "title": {
-        "keys": "Arrows / W S: choose   Enter: play   Esc: quit",
-        "pad": "D-pad / stick: choose   A: play",
+        "keys": "Arrows: choose   Enter: select   Esc: quit",
+        "pad": "D-pad: choose   A: select",
         "touch": "Tap a level to play"
       },
       "settings": {
@@ -329,7 +329,7 @@
       "settingsDetailText": "Volume, tilt, screen and saved progress"
     },
     "results": {
-      "runText": "Time {time} s    Falls {falls}",
+      "runText": "Time {time} s   Falls {falls}",
       "medalText": "{medal} medal!",
       "noMedalText": "No medal",
       "nextMedalText": "{medal} needs {time} s",

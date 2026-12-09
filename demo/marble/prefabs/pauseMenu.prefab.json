@@ -38,7 +38,7 @@
         },
         "UiSize": {
           "widthMode": "fixed",
-          "width": 30
+          "width": 34
         },
         "UiBox": {
           "background": {
@@ -198,7 +198,7 @@
           "entity": 2
         },
         "UiText": {
-          "text": "Esc / P: resume",
+          "text": "Enter: select   Esc: resume",
           "foreground": {
             "palette": 8
           },

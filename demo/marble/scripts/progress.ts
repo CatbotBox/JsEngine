@@ -85,6 +85,10 @@ export function bestTimesTotalMs(config: MarbleConfig, progress: MarbleProgressD
     return totalMs;
 }
 
+export function everyLevelCleared(config: MarbleConfig, progress: MarbleProgressData): boolean {
+    return config.levels.every(level => progress.records.has(level.id));
+}
+
 function unlockLevelAfter(config: MarbleConfig, progress: MarbleProgressData, levelIndex: number): boolean {
     const next = config.levels[levelIndexAfter(levelIndex)];
     if (next === undefined || progress.unlocked.has(next.id)) return false;

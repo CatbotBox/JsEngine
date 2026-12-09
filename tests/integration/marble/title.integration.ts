@@ -104,12 +104,10 @@ async function checkKeyNavigation(): Promise<void> {
         expect(focusedEntry(session) === expected, `${key} focuses ${expected} (${focusedEntry(session)})`);
     }
     driver.press(Key.Down);
-    driver.step();
     expect(session.screen().includes(config.title.settingsDetailText), "the detail line describes Settings when it is focused");
     driver.press(Key.Down);
     driver.press(Key.Down);
-    driver.step();
-    expect(session.screen().includes(medalTargetsOf(config, LANES_LEVEL)), "the detail line follows the focus");
+    expect(session.screen().includes(medalTargetsOf(config, LANES_LEVEL)), "the detail line follows the focus in the same frame");
     expect(driver.click(driver.button(MarbleMenuAction.StartLevel, FERRIES_LEVEL)), "the locked ferries row can be clicked");
     driver.step(LOCKED_CLICK_FRAMES);
     expect(driver.onTitle && focusedLevel(session) !== FERRIES_LEVEL, `clicking a locked level does not start or focus it (${driver.state.phase})`);

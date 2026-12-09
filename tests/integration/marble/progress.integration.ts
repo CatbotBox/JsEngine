@@ -6,9 +6,9 @@ import {medalFor} from "../../../demo/marble/scripts/progress";
 import {PROGRESS_DOCUMENT} from "../../../demo/marble/scripts/saveDocument";
 import {secondsText} from "../../../demo/marble/scripts/levels";
 import type {MarbleDriver} from "../../support/marble/driver";
-import {FIRST_ROLL_ROUTE} from "../../support/marble/levelRoutes";
+import {FIRST_ROLL_ROUTE, playSummitFromPlateau, playSummitToPlateau} from "../../support/marble/levelRoutes";
 import {expect, finishMarbleTest, log} from "../../support/marble/report";
-import {startCellsMarble} from "../../support/marble/session";
+import {progressStore, startCellsMarble} from "../../support/marble/session";
 import type {MarbleSession} from "../../support/marble/session";
 
 const FIRST_LEVEL = 0;
@@ -25,6 +25,9 @@ const OLD_VERSION = 0;
 const FUTURE_VERSION = PROGRESS_DOCUMENT.version + 1;
 const LINE_BREAK = "\n";
 const NO_SETTINGS = undefined;
+const SUMMIT_LEVEL = 4;
+const UNLOCKED_TO_SUMMIT: readonly string[] = ["lanes", "labyrinth", "ferries", "summit"];
+const BEST_TOTAL_PREFIX = "Best times total";
 
 interface SavedProgress {
     readonly levels: Record<string, {readonly bestTimeMs: number; readonly fewestFalls: number; readonly bestMedal: string}>;
@@ -119,8 +122,22 @@ async function checkUnreadableSaves(): Promise<void> {
     await checkFallback("a malformed record", saveDocumentText(PROGRESS_DOCUMENT.version, {levels: {[FIRST_ROLL_ID]: {bestTimeMs: "fast"}}, unlocked: [LANES_ID]}));
 }
 
+async function checkLastLevelWithGaps(): Promise<void> {
+    log("--- winning the last level with other levels unplayed claims no full clear");
+    const session = await startCellsMarble(progressStore([], UNLOCKED_TO_SUMMIT));
+    const {driver} = session, config = driver.config;
+    expect(await driver.startLevelFromTitle(SUMMIT_LEVEL), "the summit starts from the title");
+    expect(playSummitToPlateau(driver) && playSummitFromPlateau(driver) && driver.won, "the bot wins the summit");
+    driver.release();
+    driver.settleMenu();
+    const text = session.screen();
+    expect(text.includes(config.results.firstClearText) && !text.includes(config.results.allClearedText) && !text.includes(BEST_TOTAL_PREFIX), "the results show the clear without an all-cleared line or a best times total");
+    session.world.stop();
+}
+
 async function main(): Promise<void> {
     await checkRecords();
+    await checkLastLevelWithGaps();
     await checkUnreadableSaves();
     finishMarbleTest("marble progress");
 }

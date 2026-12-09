@@ -2,6 +2,7 @@ import {GamepadAxis, GamepadButton, Key, TOUCH_CONTROLS_PAD} from "../../../src/
 import type {HintText} from "../../../demo/marble/generated/config";
 import type {MarbleDriver} from "../../support/marble/driver";
 import {playFirstRoll} from "../../support/marble/levelRoutes";
+import {panelArea} from "../../support/marble/panels";
 import {expect, finishMarbleTest, log} from "../../support/marble/report";
 import {CELLS_SIZE, progressStore, startCellsMarble} from "../../support/marble/session";
 import type {MarbleSession} from "../../support/marble/session";
@@ -14,6 +15,7 @@ const STICK_AT_REST = 0;
 const LINE_BREAK = "\n";
 const UNUSED_PAD_BUTTON = GamepadButton.RightStick;
 const DEVICES = ["keys", "pad", "touch"] as const;
+const TITLE_PANEL = "titlePanel";
 
 type HintDevice = typeof DEVICES[number];
 
@@ -36,6 +38,7 @@ async function checkTitleHints(session: MarbleSession): Promise<void> {
     expect(Object.values(hints).every(fitsWidth), "every hint has keys, pad and touch text on one line that fits 80 columns");
     expect(await driver.titleLoaded(), "the game opens on the title");
     expect(showsOnly(session, hints.title, "keys"), `the title starts with the key hint ("${hints.title.keys}")`);
+    const keysWidth = panelArea(session.world, TITLE_PANEL).width;
     driver.connectPad();
     driver.tiltStick(GamepadAxis.LeftY, STICK_DRIFT);
     driver.tiltStick(GamepadAxis.LeftY, STICK_AT_REST);
@@ -43,8 +46,10 @@ async function checkTitleHints(session: MarbleSession): Promise<void> {
     expect(showsOnly(session, hints.title, "keys"), "connecting a pad and a stick drift under the deadzone keep the key hint");
     driver.tapPad(GamepadButton.DPadDown);
     expect(showsOnly(session, hints.title, "pad"), `a D-pad press switches the title to the pad hint ("${hints.title.pad}")`);
+    expect(panelArea(session.world, TITLE_PANEL).width === keysWidth, `the title panel keeps its width with the pad hint (${panelArea(session.world, TITLE_PANEL).width} vs ${keysWidth})`);
     touchEmptySpot(driver);
     expect(showsOnly(session, hints.title, "touch"), `a touch switches the title to the touch hint ("${hints.title.touch}")`);
+    expect(panelArea(session.world, TITLE_PANEL).width === keysWidth, "the title panel keeps its width with the touch hint");
     driver.press(Key.Up);
     expect(showsOnly(session, hints.title, "keys"), "a key press switches the title back to the key hint");
 }
