@@ -1,7 +1,7 @@
 import {App, createSystems, EntityQuery, NetworkRoles} from "../../../src/engine/core";
 import type {DebugWorld, Entity, World} from "../../../src/engine/core";
 import {Input, Key, NO_MODIFIERS} from "../../../src/engine/input";
-import {ACTION_NOT_HELD, ActionInput, GhostOwner, InterpolatedGhost, NETWORK_SYSTEMS, NetworkClient, NetworkClientState, networkLinkSettingsOf, NetworkServer, NetworkStats, NO_GHOST_OWNER, PredictedGhost, PredictionTick} from "../../../src/engine/network";
+import {ACTION_NOT_HELD, ActionInput, GhostOwner, InterpolatedGhost, NETWORK_SYSTEMS, NetworkClient, NetworkClientState, networkLinkSettingsOf, NetworkServer, NetworkStats, NO_GHOST_OWNER, PredictedGhost, PredictionTick, writeActionInputValue} from "../../../src/engine/network";
 import type {SchemaEntry} from "../../../src/engine/scene";
 import {LocalPosition} from "../../../src/engine/translation";
 import {consoleOverride} from "../../../src/engine/debugging";
@@ -21,6 +21,7 @@ import {generatedSystems} from "../../../demo/tanks/generated/systems";
 import {generatedCellsPasses, generatedCellsSystems} from "../../../demo/tanks/generated/systems.cells";
 import {generatedPixelsPasses, generatedPixelsSystems} from "../../../demo/tanks/generated/systems.pixels";
 import {TanksConfig} from "../../../demo/tanks/generated/config";
+import {projectInputActionsOf} from "../../../demo/tanks/generated/inputActions";
 import type {TankSpawnPoint} from "../../../demo/tanks/generated/config";
 import {BOT_OWNER, BOT_TEAM, Crate, isAlive, NO_PLAYER, Shell, Tank, TankRound} from "../../../demo/tanks/scripts/components";
 import {TankBot} from "../../../demo/tanks/scripts/bots/tankBot";
@@ -86,6 +87,12 @@ const NO_TICK = -1;
 const CENTRE_PAN = 0;
 const ONE_SHOT = 1;
 const MAX_PLAYS_OF_ONE_SOUND_PER_FRAME = 1;
+const TANK_WIDTH_UNITS = 2 * TANK_HALF_WIDTH_UNITS;
+const HEAD_ON_PLAYER_X = -20;
+const HEAD_ON_BOT_X = 0;
+const HEAD_ON_TICKS = 2 * TICKS_PER_SECOND;
+const DRIVE_AWAY_TICKS = TICKS_PER_SECOND / 2;
+const FULL_THROTTLE = 1;
 const NETWORK_WARNINGS = ["GhostReceiveSystem", "GhostSendSystem", "NetworkClientSystem", "NetworkClient:"];
 
 function log(message: string): void {
@@ -178,6 +185,28 @@ function holdBotsStill(world: World): void {
     });
     query.dispose();
     for (const bot of bots) world.entityManager.removeComponent(bot, TankBot);
+}
+
+function throttleTank(world: World, entity: Entity, throttle: number): void {
+    const actions = projectInputActionsOf(world);
+    const query = new EntityQuery(world, [Tank, ActionInput]);
+    query.stream({write: {input: ActionInput}}, {includeEntity: true}).forEach(({entity: candidate, input}) => {
+        if (candidate === entity) writeActionInputValue(input, actions.forward, throttle);
+    });
+    query.dispose();
+}
+
+function respawnNextTick(world: World, entity: Entity): void {
+    const query = new EntityQuery(world, [Tank]);
+    query.stream({write: {tank: Tank}}, {includeEntity: true}).forEach(({entity: candidate, tank}) => {
+        if (candidate === entity) tank.respawnTick = world.resources.getOrCreate(PredictionTick).tick + ONE_TICK;
+    });
+    query.dispose();
+}
+
+function tanksOverlap(world: World, first: Entity, second: Entity): boolean {
+    const a = tankWithEntity(world, first), b = tankWithEntity(world, second);
+    return a !== undefined && b !== undefined && Math.abs(a.x - b.x) < TANK_WIDTH_UNITS && Math.abs(a.y - b.y) < TANK_WIDTH_UNITS;
 }
 
 function tankWithEntity(world: World, entity: Entity): TankView | undefined {
@@ -577,10 +606,47 @@ async function checkOfflineBots(): Promise<void> {
     expect(playerDeaths > NONE, `the bots destroy the idle player (${playerDeaths} times)`);
 }
 
+async function checkTankCollisions(): Promise<void> {
+    const player = await startPlayer("colliding player", undefined);
+    const session = new Session(undefined, undefined);
+    session.players.push(player);
+    const config = player.world.resources.get(TanksConfig);
+    await session.runUntil(() => player.ownTank() !== undefined && botTanksIn(player.world).length === config.botPoints.length);
+    holdBotsStill(player.world);
+    const own = player.ownTank()!.entity, bot = botTanksIn(player.world)[FIRST_BOT].entity;
+    placeTank(player.world, FIRST_PLAYER, HEAD_ON_PLAYER_X, DUEL_ROW_Y, EAST);
+    placeTankEntity(player.world, bot, HEAD_ON_BOT_X, DUEL_ROW_Y, WEST);
+    await session.run(ONE_TICK);
+    throttleTank(player.world, bot, FULL_THROTTLE);
+    player.hold([Key.W]);
+    let overlappingTicks = NONE;
+    for (let tick = 0; tick < HEAD_ON_TICKS; tick++) {
+        await session.run(ONE_TICK);
+        if (tanksOverlap(player.world, own, bot)) overlappingTicks++;
+    }
+    player.hold(NO_KEYS);
+    throttleTank(player.world, bot, ACTION_NOT_HELD);
+    const ownX = tankWithEntity(player.world, own)!.x, botX = tankWithEntity(player.world, bot)!.x;
+    expect(overlappingTicks === NONE && botX - ownX === TANK_WIDTH_UNITS && ownX > HEAD_ON_PLAYER_X && botX < HEAD_ON_BOT_X,
+        `two tanks driven into each other head-on stop touching and never overlap (${overlappingTicks} overlapping ticks, x ${ownX} and ${botX})`);
+
+    const spawnPoint = config.spawnPoints[FIRST_SPAWN_POINT];
+    placeTankEntity(player.world, bot, spawnPoint.xUnits, spawnPoint.yUnits, WEST);
+    respawnNextTick(player.world, own);
+    const respawnedOnBot = await session.runUntil(() => isAtSpawnPoint(player.ownTank(), spawnPoint) && tanksOverlap(player.world, own, bot));
+    player.hold([Key.W]);
+    await session.run(DRIVE_AWAY_TICKS);
+    player.hold(NO_KEYS);
+    const drivenAwayX = tankWithEntity(player.world, own)!.x;
+    expect(respawnedOnBot && !tanksOverlap(player.world, own, bot) && drivenAwayX > spawnPoint.xUnits,
+        `a tank respawned onto another drives away from it (x ${spawnPoint.xUnits} -> ${drivenAwayX})`);
+}
+
 async function main(): Promise<void> {
     await checkMatch();
     await checkOffline();
     await checkOfflineBots();
+    await checkTankCollisions();
     expect(errors.length === 0, `no errors logged${errors.length > 0 ? ": " + errors.join(" | ") : ""}`);
     expect(warnings.length === 0, `no network warnings logged${warnings.length > 0 ? ": " + warnings.join(" | ") : ""}`);
     consoleOverride.removeConsoleEventListener(recorder);

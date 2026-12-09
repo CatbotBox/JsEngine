@@ -1,4 +1,5 @@
 import {System, Unchanged} from "@jsengine/engine/core";
+import type {Entity} from "@jsengine/engine/core";
 import {ActionInput, actionInputAxis, GhostTeleport, InterpolatedGhost, PredictedSimulationGroup, PredictionTick} from "@jsengine/engine/network";
 import type {ReadonlyActionInput} from "@jsengine/engine/network";
 import {Velocity} from "@jsengine/engine/motion";
@@ -13,10 +14,20 @@ import {directionIndexOf, directionXOf, directionYOf, wrappedHeading} from "./di
 import {snappedTo, tickSecondsOf, ticksOf} from "./session";
 
 const STILL = 0;
+const NOT_GATHERED = -1;
 const DRIVE_ROWS = {read: {input: ActionInput, collider: AABBCollider}, write: {tank: Tank, position: LocalPosition, velocity: Velocity, teleport: GhostTeleport}};
+const OBSTACLE_ROWS = {read: {tank: Tank, position: LocalPosition, collider: AABBCollider}};
+const WITH_ENTITIES = {includeEntity: true} as const;
 
 export class TankDriveSystem extends System {
     private _tanks = this.createEntityQuery([Tank, ActionInput, AABBCollider, LocalPosition, Velocity, GhostTeleport], [InterpolatedGhost]);
+    private _obstacles = this.createEntityQuery([Tank, LocalPosition, AABBCollider]);
+    private readonly _obstacleEntities: Entity[] = [];
+    private readonly _obstacleXs: number[] = [];
+    private readonly _obstacleYs: number[] = [];
+    private readonly _obstacleHalfXs: number[] = [];
+    private readonly _obstacleHalfYs: number[] = [];
+    private readonly _obstacleAlive: boolean[] = [];
     private _actions!: ProjectInputActions;
     private _blocks!: ArenaBlocks;
     private _tick = 0;
@@ -24,6 +35,9 @@ export class TankDriveSystem extends System {
     private _moveUnitsPerTick = 0;
     private _turnDirectionsPerTick = 0;
     private _protectionTicks = 0;
+    private _driven = NOT_GATHERED;
+    private _fromX = 0;
+    private _fromY = 0;
 
     protected override systemGroup() {
         return PredictedSimulationGroup;
@@ -43,9 +57,38 @@ export class TankDriveSystem extends System {
         this._moveUnitsPerTick = tuning.moveSpeedUnitsPerSecond * this._tickSeconds;
         this._turnDirectionsPerTick = tuning.turnDirectionsPerSecond * this._tickSeconds;
         this._protectionTicks = ticksOf(this.world, tuning.spawnProtectionMs);
-        this._tanks.stream(DRIVE_ROWS).consume(({input, collider, tank, position, velocity, teleport}) => isAlive(tank)
-            ? this.drive(input, collider.halfExtentX, collider.halfExtentY, tank, position, velocity)
-            : this.waitToRespawn(tank, position, velocity, teleport));
+        this.gatherObstacles();
+        this._tanks.stream(DRIVE_ROWS, WITH_ENTITIES).consume(({entity, input, collider, tank, position, velocity, teleport}) => {
+            this._driven = this._obstacleEntities.indexOf(entity);
+            return isAlive(tank)
+                ? this.drive(input, collider.halfExtentX, collider.halfExtentY, tank, position, velocity)
+                : this.waitToRespawn(tank, position, velocity, teleport);
+        });
+    }
+
+    private gatherObstacles(): void {
+        const entities = this._obstacleEntities, alive = this._obstacleAlive, halfXs = this._obstacleHalfXs, halfYs = this._obstacleHalfYs;
+        entities.length = alive.length = halfXs.length = halfYs.length = this._obstacleXs.length = this._obstacleYs.length = 0;
+        this._obstacles.stream(OBSTACLE_ROWS, WITH_ENTITIES).consume(({entity, tank, position, collider}) => {
+            this.recordSeenPosition(entities.length, position);
+            entities.push(entity);
+            alive.push(isAlive(tank));
+            halfXs.push(collider.halfExtentX);
+            halfYs.push(collider.halfExtentY);
+        });
+    }
+
+    private recordSeenPosition(obstacle: number, position: Readonly<Pick<LocalPosition, "x" | "y">>): void {
+        this._obstacleXs[obstacle] = position.x;
+        this._obstacleYs[obstacle] = position.y;
+    }
+
+    private recordDrivenTank(x: number, y: number): void {
+        const driven = this._driven;
+        if (driven === NOT_GATHERED) return;
+        this._obstacleXs[driven] = x;
+        this._obstacleYs[driven] = y;
+        this._obstacleAlive[driven] = true;
     }
 
     private waitToRespawn(tank: Tank, position: LocalPosition, velocity: Velocity, teleport: GhostTeleport): typeof Unchanged | undefined {
@@ -57,6 +100,7 @@ export class TankDriveSystem extends System {
         tank.respawnTick = ALIVE;
         tank.protectedUntilTick = this._tick + this._protectionTicks;
         tank.nextFireTick = READY_TO_FIRE;
+        this.recordDrivenTank(position.x, position.y);
         this.stopped(velocity);
         return undefined;
     }
@@ -77,27 +121,51 @@ export class TankDriveSystem extends System {
         tank.heading = heading;
         const direction = directionIndexOf(heading), dx = snappedTo(directionXOf(direction) * distance, NETWORK_POSITION_STEP_UNITS);
         const dy = snappedTo(directionYOf(direction) * distance, NETWORK_POSITION_STEP_UNITS);
-        const fromX = position.x, fromY = position.y;
+        const fromX = this._fromX = position.x, fromY = this._fromY = position.y;
         const x = this.resolvedX(fromX + dx, fromY, dx, halfX, halfY);
         const y = this.resolvedY(x, fromY + dy, dy, halfX, halfY);
         position.x = x;
         position.y = y;
+        this.recordDrivenTank(x, y);
         velocity.xUnitsPerSecond = (x - fromX) / this._tickSeconds;
         velocity.yUnitsPerSecond = (y - fromY) / this._tickSeconds;
         return undefined;
     }
 
     private resolvedX(x: number, y: number, dx: number, halfX: number, halfY: number): number {
-        const blocks = this._blocks;
-        const block = dx === STILL ? NO_BLOCK : blocks.blockOverlapping(x, y, halfX, halfY);
-        if (block === NO_BLOCK) return x;
-        return dx > STILL ? blocks.minXAt(block) - halfX : blocks.maxXAt(block) + halfX;
+        if (dx === STILL) return x;
+        const blocks = this._blocks, block = blocks.blockOverlapping(x, y, halfX, halfY);
+        const wallX = block === NO_BLOCK ? x : dx > STILL ? blocks.minXAt(block) - halfX : blocks.maxXAt(block) + halfX;
+        let resolved = wallX;
+        for (let other = 0; other < this._obstacleEntities.length; other++) {
+            if (!this.isBlockedBy(other, wallX, y, halfX, halfY)) continue;
+            const otherX = this._obstacleXs[other], otherHalfX = this._obstacleHalfXs[other];
+            resolved = dx > STILL ? Math.min(resolved, otherX - otherHalfX - halfX) : Math.max(resolved, otherX + otherHalfX + halfX);
+        }
+        return resolved;
     }
 
     private resolvedY(x: number, y: number, dy: number, halfX: number, halfY: number): number {
-        const blocks = this._blocks;
-        const block = dy === STILL ? NO_BLOCK : blocks.blockOverlapping(x, y, halfX, halfY);
-        if (block === NO_BLOCK) return y;
-        return dy > STILL ? blocks.minYAt(block) - halfY : blocks.maxYAt(block) + halfY;
+        if (dy === STILL) return y;
+        const blocks = this._blocks, block = blocks.blockOverlapping(x, y, halfX, halfY);
+        const wallY = block === NO_BLOCK ? y : dy > STILL ? blocks.minYAt(block) - halfY : blocks.maxYAt(block) + halfY;
+        let resolved = wallY;
+        for (let other = 0; other < this._obstacleEntities.length; other++) {
+            if (!this.isBlockedBy(other, x, wallY, halfX, halfY)) continue;
+            const otherY = this._obstacleYs[other], otherHalfY = this._obstacleHalfYs[other];
+            resolved = dy > STILL ? Math.min(resolved, otherY - otherHalfY - halfY) : Math.max(resolved, otherY + otherHalfY + halfY);
+        }
+        return resolved;
+    }
+
+    private isBlockedBy(other: number, x: number, y: number, halfX: number, halfY: number): boolean {
+        if (other === this._driven || !this._obstacleAlive[other]) return false;
+        return this.overlaps(other, x, y, halfX, halfY) && !this.overlaps(other, this._fromX, this._fromY, halfX, halfY);
+    }
+
+    private overlaps(other: number, x: number, y: number, halfX: number, halfY: number): boolean {
+        const otherX = this._obstacleXs[other], otherY = this._obstacleYs[other];
+        const reachX = halfX + this._obstacleHalfXs[other], reachY = halfY + this._obstacleHalfYs[other];
+        return Math.abs(x - otherX) < reachX && Math.abs(y - otherY) < reachY;
     }
 }
