@@ -1,0 +1,136 @@
+import type * as FileSystem from "fs";
+import {exponentialDecay, exponentialSweepHz, normalizeToPeak, SAMPLE_RATE_HZ, sampleCountOf, secondsAt, sineWave, triangleWave, writeSound} from "../audio/soundSynth";
+import {OnePoleLowPass, SeededNoise} from "../audio/synthNoise";
+
+const SOUNDS_DIRECTORY = "demo/shopkeeper/sounds";
+const NOISE_SEED = 20261209;
+
+const C4_HZ = 261.63;
+const E_FLAT_4_HZ = 311.13;
+const G4_HZ = 392.0;
+const C5_HZ = 523.25;
+const E5_HZ = 659.25;
+const G5_HZ = 783.99;
+const C6_HZ = 1046.5;
+const E6_HZ = 1318.51;
+const B6_HZ = 1975.53;
+const E7_HZ = 2637.02;
+
+const BELL_PARTIAL_RATIO = 2.76;
+const BELL_PARTIAL_GAIN = 0.35;
+const BELL_PARTIAL_DECAY_FRACTION = 0.4;
+
+interface Strike {
+    readonly startSeconds: number;
+    readonly frequencyHz: number;
+    readonly decaySeconds: number;
+    readonly gain: number;
+}
+
+interface Glide {
+    readonly seconds: number;
+    readonly startHz: number;
+    readonly endHz: number;
+}
+
+const DOOR_BELL_SECONDS = 1.1;
+const DOOR_BELL_STRIKES: readonly Strike[] = [
+    {startSeconds: 0, frequencyHz: E6_HZ, decaySeconds: 0.35, gain: 1},
+    {startSeconds: 0.16, frequencyHz: C6_HZ, decaySeconds: 0.45, gain: 0.9},
+];
+
+const SALE_SECONDS = 0.5;
+const SALE_STRIKES: readonly Strike[] = [
+    {startSeconds: 0, frequencyHz: B6_HZ, decaySeconds: 0.06, gain: 0.8},
+    {startSeconds: 0.07, frequencyHz: E7_HZ, decaySeconds: 0.08, gain: 1},
+    {startSeconds: 0.13, frequencyHz: B6_HZ, decaySeconds: 0.12, gain: 0.6},
+];
+
+const DAY_OVER_SECONDS = 1.4;
+const DAY_OVER_NOTE_GAP_SECONDS = 0.14;
+const DAY_OVER_NOTES_HZ: readonly number[] = [C5_HZ, E5_HZ, G5_HZ, C6_HZ];
+const DAY_OVER_DECAY_SECONDS = 0.5;
+
+const HAGGLE_GLIDE: Glide = {seconds: 0.14, startHz: 300, endHz: 440};
+const WALK_OUT_GLIDE: Glide = {seconds: 0.22, startHz: 330, endHz: 190};
+const GLIDE_DECAY_SECONDS = 0.12;
+
+const BANKRUPT_NOTE_SECONDS = 0.28;
+const BANKRUPT_NOTES_HZ: readonly number[] = [G4_HZ, E_FLAT_4_HZ, C4_HZ];
+const BANKRUPT_LAST_NOTE_HOLD = 2;
+const BANKRUPT_DECAY_SECONDS = 0.3;
+
+const RESTOCK_SECONDS = 0.25;
+const RESTOCK_THUD_HZ = 140;
+const RESTOCK_THUD_DECAY_SECONDS = 0.05;
+const RESTOCK_CLICK_DECAY_SECONDS = 0.012;
+const RESTOCK_CLICK_SMOOTHING = 0.5;
+const RESTOCK_CLICK_GAIN = 0.6;
+
+function struck(seconds: number, strikes: readonly Strike[]): Float32Array {
+    const samples = new Float32Array(sampleCountOf(seconds));
+    for (const strike of strikes) {
+        const start = sampleCountOf(strike.startSeconds);
+        for (let i = start; i < samples.length; i++) {
+            const t = secondsAt(i - start);
+            const partial = BELL_PARTIAL_GAIN * exponentialDecay(t, strike.decaySeconds * BELL_PARTIAL_DECAY_FRACTION) * sineWave(strike.frequencyHz * BELL_PARTIAL_RATIO * t);
+            samples[i] += strike.gain * (exponentialDecay(t, strike.decaySeconds) * sineWave(strike.frequencyHz * t) + partial);
+        }
+    }
+    return normalizeToPeak(samples);
+}
+
+function glided(glide: Glide): Float32Array {
+    const samples = new Float32Array(sampleCountOf(glide.seconds));
+    let phaseCycles = 0;
+    for (let i = 0; i < samples.length; i++) {
+        phaseCycles += exponentialSweepHz(glide.startHz, glide.endHz, i / samples.length) / SAMPLE_RATE_HZ;
+        samples[i] = exponentialDecay(secondsAt(i), GLIDE_DECAY_SECONDS) * triangleWave(phaseCycles);
+    }
+    return normalizeToPeak(samples);
+}
+
+function dayOverSamples(): Float32Array {
+    return struck(DAY_OVER_SECONDS, DAY_OVER_NOTES_HZ.map((frequencyHz, index) => ({startSeconds: index * DAY_OVER_NOTE_GAP_SECONDS, frequencyHz, decaySeconds: DAY_OVER_DECAY_SECONDS, gain: 1})));
+}
+
+function bankruptSamples(): Float32Array {
+    const noteSamples = sampleCountOf(BANKRUPT_NOTE_SECONDS);
+    const samples = new Float32Array(noteSamples * (BANKRUPT_NOTES_HZ.length - 1 + BANKRUPT_LAST_NOTE_HOLD));
+    BANKRUPT_NOTES_HZ.forEach((frequencyHz, index) => {
+        const start = index * noteSamples;
+        for (let i = start; i < samples.length; i++) {
+            const t = secondsAt(i - start);
+            samples[i] += exponentialDecay(t, BANKRUPT_DECAY_SECONDS) * triangleWave(frequencyHz * t);
+        }
+    });
+    return normalizeToPeak(samples);
+}
+
+function restockSamples(): Float32Array {
+    const noise = new SeededNoise(NOISE_SEED), lowPass = new OnePoleLowPass(RESTOCK_CLICK_SMOOTHING);
+    const samples = new Float32Array(sampleCountOf(RESTOCK_SECONDS));
+    for (let i = 0; i < samples.length; i++) {
+        const t = secondsAt(i);
+        const click = RESTOCK_CLICK_GAIN * exponentialDecay(t, RESTOCK_CLICK_DECAY_SECONDS) * lowPass.filter(noise.next());
+        samples[i] = exponentialDecay(t, RESTOCK_THUD_DECAY_SECONDS) * sineWave(RESTOCK_THUD_HZ * t) + click;
+    }
+    return normalizeToPeak(samples);
+}
+
+export function writeShopkeeperSounds(fs: typeof FileSystem): readonly string[] {
+    const sounds: readonly [string, Float32Array][] = [
+        ["doorBell.wav", struck(DOOR_BELL_SECONDS, DOOR_BELL_STRIKES)],
+        ["sale.wav", struck(SALE_SECONDS, SALE_STRIKES)],
+        ["haggle.wav", glided(HAGGLE_GLIDE)],
+        ["walkOut.wav", glided(WALK_OUT_GLIDE)],
+        ["restock.wav", restockSamples()],
+        ["dayOver.wav", dayOverSamples()],
+        ["bankrupt.wav", bankruptSamples()],
+    ];
+    return sounds.map(([name, samples]) => {
+        const path = `${SOUNDS_DIRECTORY}/${name}`;
+        writeSound(fs, path, samples);
+        return path;
+    });
+}
