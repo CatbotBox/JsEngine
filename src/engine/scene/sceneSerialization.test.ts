@@ -62,6 +62,7 @@ import {HemisphereLight} from "../rendering/3d/lighting/hemisphereLight";
 import {Lifetime} from "../motion/lifetime";
 import {AngularVelocity} from "../motion/angularVelocity";
 import {Velocity} from "../motion/velocity";
+import {MovedByGameCode} from "../motion/externallyMoved";
 import {SpriteAnimator} from "../animation/spriteAnimator";
 import {TextSpriteAnimator} from "../animation/textSpriteAnimator";
 import {AABBCollider} from "../physics/aabbCollider";
@@ -305,7 +306,7 @@ function buildEveryComponentWorld(world: World, platform: MemoryPlatform): Every
     animator.playing = false;
     animator.timeMs = 40;
     const moon = em.createEntity("moon", [
-        new LocalPosition(0, 1, 0), new LocalToWorld(), new Parent(meshHolder), new Sprite(SpriteImage.fromFile(SPRITE_PATH, platform)), velocity, lifetime, spin, animator,
+        new LocalPosition(0, 1, 0), new LocalToWorld(), new Parent(meshHolder), new Sprite(SpriteImage.fromFile(SPRITE_PATH, platform)), velocity, lifetime, spin, animator, new MovedByGameCode(),
     ]);
 
     const text = new TextSprite();
