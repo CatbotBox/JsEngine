@@ -15,7 +15,8 @@ import {MemoryHostCommandPlayer} from "../../src/engine/testing/memoryHostComman
 import {MemoryPlatform, MemoryTerminal} from "../../src/engine/testing/memoryPlatform";
 import {LocalPosition} from "../../src/engine/translation";
 import {Ansi, AnsiCellPresenter, nodePlatform} from "../../src/hosts/terminal";
-import {CheckpointMarker, Marble, MovingPlatform} from "../../demo/marble/scripts/components";
+import {UiText} from "../../src/engine/ui";
+import {BannerText, CheckpointMarker, Marble, MovingPlatform} from "../../demo/marble/scripts/components";
 import {MarbleConfig, MarbleState} from "../../demo/marble/generated/config";
 import {MARBLE_PROJECT, startCellsDemo} from "../support/demoProjects";
 
@@ -212,6 +213,14 @@ function litMarkerPositions(world: DebugWorld): string[] {
     return lit;
 }
 
+function bannerShown(world: DebugWorld): string {
+    let shown = "";
+    new EntityQuery(world, [BannerText, UiText]).stream({read: {label: UiText}}).consume(row => {
+        shown = row.label.text;
+    });
+    return shown;
+}
+
 function at(marble: {x: number; z: number}, point: ReadonlyVec<3>): boolean {
     return Math.abs(marble.x - Vec.x(point)) < POSITION_TOLERANCE && Math.abs(marble.z - Vec.z(point)) < POSITION_TOLERANCE;
 }
@@ -232,9 +241,11 @@ async function main(): Promise<void> {
     driver.step(SETTLE_FRAMES);
     expect(screen().includes("Time 0.0 s   Falls 0"), "the status line shows a stopped clock and no falls before any tilt");
     expect(litMarkerPositions(world).length === ONE_PLAY, `only the start pad is lit (${litMarkerPositions(world).join(" | ")})`);
+    expect(screen().includes(config.startText), "before any tilt the banner says how to play");
     expect(audio.playsOf("roll.wav").some(play => play.loop), "the rolling loop starts as a looping voice");
 
     expect(driver.follow(INTO_THE_LEFT_RAIL, () => audio.playsOf("bump.wav").length > NOTHING), "rolling hard into the left rail plays a bump");
+    expect(bannerShown(world) === "", `the how-to-play banner goes once the board tilts ("${bannerShown(world)}")`);
     expect(audio.playsOf("bump.wav").every(play => play.gain > NOTHING && play.gain <= config.bump.volume), `bumps stay within the configured volume (${audio.playsOf("bump.wav").map(play => play.gain.toFixed(2)).join(", ")})`);
     expect(driver.follow(TO_GAP) && driver.rideThePlatform() && driver.follow(TO_CHECKPOINT, () => audio.playsOf("checkpoint.wav").length > NOTHING), "the marble rolls through the first lanes, rides the platform and reaches the checkpoint");
     driver.step();
@@ -249,6 +260,7 @@ async function main(): Promise<void> {
     driver.stepUntil(() => driver.state.falls > NO_FALLS);
     expect(driver.state.falls === ONE_FALL && audio.playsOf("fall.wav").length === ONE_PLAY, `rolling into the hole counts one fall and plays the fall sound (${driver.state.falls} falls)`);
     expect(at(driver.marble(), driver.state.checkpointUnits), "the fallen marble respawns on the checkpoint");
+    expect(bannerShown(world) === config.fallText, `the fall banner shows ("${bannerShown(world)}")`);
     expect(audio.playsOf("checkpoint.wav").length === ONE_PLAY, "respawning on the checkpoint does not chime again");
 
     expect(driver.follow(ALONG_THE_LEDGE, () => driver.state.won), "the ledge along the far rail leads past the hole to the goal");
