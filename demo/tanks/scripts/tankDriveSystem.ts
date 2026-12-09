@@ -1,5 +1,5 @@
 import {System, Unchanged} from "@jsengine/engine/core";
-import {ActionInput, actionInputAxis, InterpolatedGhost, PredictedSimulationGroup, PredictionTick} from "@jsengine/engine/network";
+import {ActionInput, actionInputAxis, GhostTeleport, InterpolatedGhost, PredictedSimulationGroup, PredictionTick} from "@jsengine/engine/network";
 import type {ReadonlyActionInput} from "@jsengine/engine/network";
 import {Velocity} from "@jsengine/engine/motion";
 import {AABBCollider} from "@jsengine/engine/physics";
@@ -13,10 +13,10 @@ import {directionIndexOf, directionXOf, directionYOf, wrappedHeading} from "./di
 import {snappedTo, tickSecondsOf} from "./session";
 
 const STILL = 0;
-const DRIVE_ROWS = {read: {input: ActionInput, collider: AABBCollider}, write: {tank: Tank, position: LocalPosition, velocity: Velocity}};
+const DRIVE_ROWS = {read: {input: ActionInput, collider: AABBCollider}, write: {tank: Tank, position: LocalPosition, velocity: Velocity, teleport: GhostTeleport}};
 
 export class TankDriveSystem extends System {
-    private _tanks = this.createEntityQuery([Tank, ActionInput, AABBCollider, LocalPosition, Velocity], [InterpolatedGhost]);
+    private _tanks = this.createEntityQuery([Tank, ActionInput, AABBCollider, LocalPosition, Velocity, GhostTeleport], [InterpolatedGhost]);
     private _actions!: ProjectInputActions;
     private _blocks!: ArenaBlocks;
     private _tick = 0;
@@ -41,13 +41,14 @@ export class TankDriveSystem extends System {
         this._tickSeconds = tickSecondsOf(this.world);
         this._moveUnitsPerTick = tuning.moveSpeedUnitsPerSecond * this._tickSeconds;
         this._turnDirectionsPerTick = tuning.turnDirectionsPerSecond * this._tickSeconds;
-        this._tanks.stream(DRIVE_ROWS).consume(({input, collider, tank, position, velocity}) => isAlive(tank)
+        this._tanks.stream(DRIVE_ROWS).consume(({input, collider, tank, position, velocity, teleport}) => isAlive(tank)
             ? this.drive(input, collider.halfExtentX, collider.halfExtentY, tank, position, velocity)
-            : this.waitToRespawn(tank, position, velocity));
+            : this.waitToRespawn(tank, position, velocity, teleport));
     }
 
-    private waitToRespawn(tank: Tank, position: LocalPosition, velocity: Velocity): typeof Unchanged | undefined {
+    private waitToRespawn(tank: Tank, position: LocalPosition, velocity: Velocity, teleport: GhostTeleport): typeof Unchanged | undefined {
         if (this._tick < tank.respawnTick) return this.stopped(velocity);
+        teleport.count++;
         position.x = tank.spawnXUnits;
         position.y = tank.spawnYUnits;
         tank.heading = tank.spawnHeading;
@@ -71,8 +72,7 @@ export class TankDriveSystem extends System {
         const distance = actionInputAxis(input, actions.forward, actions.back) * this._moveUnitsPerTick;
         if (heading === tank.heading && distance === STILL) return this.stopped(velocity);
         tank.heading = heading;
-        const direction = directionIndexOf(heading);
-        const dx = snappedTo(directionXOf(direction) * distance, NETWORK_POSITION_STEP_UNITS);
+        const direction = directionIndexOf(heading), dx = snappedTo(directionXOf(direction) * distance, NETWORK_POSITION_STEP_UNITS);
         const dy = snappedTo(directionYOf(direction) * distance, NETWORK_POSITION_STEP_UNITS);
         const fromX = position.x, fromY = position.y;
         const x = this.resolvedX(fromX + dx, fromY, dx, halfX, halfY);

@@ -69,6 +69,7 @@ const NO_BYTES = 0;
 const SNAPSHOT_TICK_BYTES = 4;
 const SNAPSHOT_SECTION_COUNT_BYTES = 5;
 const IDLE_SNAPSHOT_MAX_BYTES = SNAPSHOT_TICK_BYTES + SNAPSHOT_SECTION_COUNT_BYTES;
+const SLIDE_MARGIN_UNITS = 2;
 const NETWORK_WARNINGS = ["GhostReceiveSystem", "GhostSendSystem", "NetworkClientSystem", "NetworkClient:"];
 
 function log(message: string): void {
@@ -337,8 +338,15 @@ async function checkMatch(): Promise<void> {
     const respawnWaitBytes = await session.largestServerSnapshotBytesOver(IDLE_SAMPLE_TICKS);
     expect(tankOf(server.world, SECOND_PLAYER)?.alive === false && respawnWaitBytes <= IDLE_SNAPSHOT_MAX_BYTES,
         `an idle match sends at most ${IDLE_SNAPSHOT_MAX_BYTES} bytes per snapshot while the destroyed tank waits to respawn (largest ${respawnWaitBytes})`);
-    const respawned = await session.runUntil(() => second.ownTank()?.alive === true && tankOf(server.world, SECOND_PLAYER)?.alive === true);
+    const respawnPoint = server.world.resources.get(TanksConfig).spawnPoints[SECOND_PLAYER - FIRST_PLAYER], seenXs: number[] = [];
+    const respawned = await session.runUntil(() => {
+        const seen = tankOf(first.world, SECOND_PLAYER);
+        if (seen !== undefined) seenXs.push(seen.x);
+        return second.ownTank()?.alive === true && tankOf(server.world, SECOND_PLAYER)?.alive === true && seen?.x === respawnPoint.xUnits;
+    });
     expect(respawned, "the destroyed tank respawns on the server and on its player");
+    const slidXs = seenXs.filter(x => x > TARGET_X + SLIDE_MARGIN_UNITS && x < respawnPoint.xUnits - SLIDE_MARGIN_UNITS);
+    expect(slidXs.length === NONE, `the other player sees the respawned tank jump to its spawn point without sliding (${slidXs.length} frames between)`);
 
     const config = server.world.resources.get(TanksConfig), spawnPoint = config.spawnPoints[FIRST_SPAWN_POINT];
     setKills(server.world, FIRST_PLAYER, config.killsToWin);
