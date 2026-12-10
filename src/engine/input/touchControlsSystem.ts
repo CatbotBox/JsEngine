@@ -4,10 +4,13 @@ import {System} from "../core/system";
 import type {SystemCtor} from "../core/system";
 import {HostCommands} from "../hostCommands/hostCommands";
 import {GamepadButton} from "./gamepadButton";
+import {GamepadSettings} from "./gamepadSettings";
+import {Input} from "./input";
 import {InputSystem} from "./inputSystem";
 import {DEFAULT_TOUCH_CONTROLS_OPACITY, TouchControls} from "./touchControls";
 import {fieldOfShown, TOUCH_CONTROLS_CHANNEL_NAME, TOUCH_CONTROLS_OPCODES} from "./touchControlsCommands";
 import {DEFAULT_GYRO_DEADZONE_DEGREES, DEFAULT_GYRO_FULL_TILT_DEGREES, TouchGyroDirection, TouchGyroStick} from "./touchControlsGyro";
+import {TouchControlsInputWatch} from "./touchControlsInputWatch";
 import {FIT_RESERVED_TO_CONTROLS, TouchControlsPlacement} from "./touchControlsPlacement";
 import {TouchControlsVisibility} from "./touchControlsVisibility";
 
@@ -70,6 +73,8 @@ class SentTouchControls {
 export class TouchControlsSystem extends System {
     private readonly sent = new SentTouchControls();
     private readonly encoder = new TextEncoder();
+    private readonly inputWatch = new TouchControlsInputWatch();
+    private readonly defaultGamepadSettings = new GamepadSettings();
     private layoutSent = false;
 
     override updateAfter(): readonly SystemCtor<System>[] {
@@ -89,8 +94,21 @@ export class TouchControlsSystem extends System {
             if (this.layoutSent) this.sendRemove(commands);
             return;
         }
-        if (this.layoutSent && this.sent.matches(controls)) return;
-        this.sendLayout(commands, controls);
+        if (!this.layoutSent || !this.sent.matches(controls)) this.sendLayout(commands, controls);
+        if (this.watchedSwitchFromTouch() && controls.visibility === TouchControlsVisibility.Auto) this.sendSwitchedFromTouch(commands);
+    }
+
+    private watchedSwitchFromTouch(): boolean {
+        const resources = this.world.resources;
+        const input = resources.tryGet(Input);
+        if (input === undefined) return false;
+        const settings = resources.tryGet(GamepadSettings) ?? this.defaultGamepadSettings;
+        for (const event of input.events) this.inputWatch.watch(event, settings);
+        return this.inputWatch.takeSwitchedFromTouch();
+    }
+
+    private sendSwitchedFromTouch(commands: HostCommands): void {
+        commands.beginRecord(commands.channel(TOUCH_CONTROLS_CHANNEL_NAME), TOUCH_CONTROLS_OPCODES.switchedFromTouch);
     }
 
     private sendRemove(commands: HostCommands): void {

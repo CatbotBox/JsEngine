@@ -35,7 +35,8 @@ export interface TouchControlsLayout {
 
 export type TouchControlsCommand =
     | {readonly kind: "showLayout"; readonly layout: TouchControlsLayout}
-    | {readonly kind: "remove"};
+    | {readonly kind: "remove"}
+    | {readonly kind: "switchedFromTouch"};
 
 const FIRST_BUTTON = 0;
 
@@ -91,6 +92,8 @@ export function readTouchControlsCommand(reader: HostCommandReader): TouchContro
             return {kind: "showLayout", layout: readLayout(reader)};
         case TOUCH_CONTROLS_OPCODES.remove:
             return {kind: "remove"};
+        case TOUCH_CONTROLS_OPCODES.switchedFromTouch:
+            return {kind: "switchedFromTouch"};
         default:
             throw new Error(`readTouchControlsCommand: ${reader.opcode} is not a touch controls opcode`);
     }

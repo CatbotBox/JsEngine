@@ -2714,7 +2714,7 @@ demo/3d web gpu page: 23 modules, 24409 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/3d web gpu worker: 461 modules, 573947 bytes minified
+demo/3d web gpu worker: 461 modules, 573951 bytes minified
   demo/3d/backend/gpu/demo3dGpuControlsSystem.ts
   demo/3d/backend/gpu/gpuSettingChoices.ts
   demo/3d/backend/gpu/gpuSurfaceShaders.ts
@@ -3176,7 +3176,7 @@ demo/3d web gpu worker: 461 modules, 573947 bytes minified
   src/hosts/web/worldWorker.ts
   src/hosts/web/worldWorkerPlatform.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/swarm terminal cells main: 740 modules, 847956 bytes minified
+demo/swarm terminal cells main: 741 modules, 848929 bytes minified
   demo/swarm/generated/config.ts
   demo/swarm/generated/game.ts
   demo/swarm/generated/inputActions.ts
@@ -3477,6 +3477,7 @@ demo/swarm terminal cells main: 740 modules, 847956 bytes minified
   src/engine/input/touchControls.ts
   src/engine/input/touchControlsCommands.ts
   src/engine/input/touchControlsGyro.ts
+  src/engine/input/touchControlsInputWatch.ts
   src/engine/input/touchControlsPlacement.ts
   src/engine/input/touchControlsSystem.ts
   src/engine/input/touchControlsVisibility.ts
@@ -3923,7 +3924,7 @@ demo/swarm web all bootstrap: 5 modules, 1832 bytes minified
   src/hosts/web/devReload.ts
   src/hosts/web/pageQueryParameters.ts
   src/hosts/web/renderBackendBootstrap.ts
-demo/swarm web cells page: 58 modules, 71098 bytes minified
+demo/swarm web cells page: 58 modules, 71338 bytes minified
   demo/swarm/generated/main.web-cells.ts
   src/backends/cells/canvas/canvasCellColors.ts
   src/backends/cells/canvas/canvasCellPresenter.ts
@@ -3982,7 +3983,7 @@ demo/swarm web cells page: 58 modules, 71098 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/swarm web cells worker: 727 modules, 837234 bytes minified
+demo/swarm web cells worker: 728 modules, 838207 bytes minified
   demo/swarm/generated/config.ts
   demo/swarm/generated/game.ts
   demo/swarm/generated/inputActions.ts
@@ -4281,6 +4282,7 @@ demo/swarm web cells worker: 727 modules, 837234 bytes minified
   src/engine/input/touchControls.ts
   src/engine/input/touchControlsCommands.ts
   src/engine/input/touchControlsGyro.ts
+  src/engine/input/touchControlsInputWatch.ts
   src/engine/input/touchControlsPlacement.ts
   src/engine/input/touchControlsSystem.ts
   src/engine/input/touchControlsVisibility.ts
@@ -4710,7 +4712,7 @@ demo/swarm web cells worker: 727 modules, 837234 bytes minified
   src/hosts/web/worldWorker.ts
   src/hosts/web/worldWorkerPlatform.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/swarm web pixels page: 57 modules, 63204 bytes minified
+demo/swarm web pixels page: 57 modules, 63444 bytes minified
   demo/swarm/generated/main.web-pixels.ts
   src/backends/cells/cellFrame.ts
   src/backends/pixels/canvas/canvasPixelPresenter.ts
@@ -4768,7 +4770,7 @@ demo/swarm web pixels page: 57 modules, 63204 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/swarm web pixels worker: 750 modules, 850507 bytes minified
+demo/swarm web pixels worker: 751 modules, 851480 bytes minified
   demo/swarm/backend/pixels/swarmPixelsArenaFitSystem.ts
   demo/swarm/generated/config.ts
   demo/swarm/generated/game.ts
@@ -5074,6 +5076,7 @@ demo/swarm web pixels worker: 750 modules, 850507 bytes minified
   src/engine/input/touchControls.ts
   src/engine/input/touchControlsCommands.ts
   src/engine/input/touchControlsGyro.ts
+  src/engine/input/touchControlsInputWatch.ts
   src/engine/input/touchControlsPlacement.ts
   src/engine/input/touchControlsSystem.ts
   src/engine/input/touchControlsVisibility.ts
@@ -5519,7 +5522,7 @@ demo/swarm web pixels worker: 750 modules, 850507 bytes minified
   src/hosts/web/worldWorker.ts
   src/hosts/web/worldWorkerPlatform.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/swarm web gpu page: 56 modules, 62714 bytes minified
+demo/swarm web gpu page: 56 modules, 62954 bytes minified
   demo/swarm/generated/main.web-gpu.ts
   src/backends/cells/cellFrame.ts
   src/backends/pixels/pixelFrame.ts
@@ -5576,7 +5579,7 @@ demo/swarm web gpu page: 56 modules, 62714 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/swarm web gpu worker: 784 modules, 914635 bytes minified
+demo/swarm web gpu worker: 785 modules, 915610 bytes minified
   demo/swarm/backend/gpu/swarmGpuArenaFitSystem.ts
   demo/swarm/generated/config.ts
   demo/swarm/generated/game.ts
@@ -5912,6 +5915,7 @@ demo/swarm web gpu worker: 784 modules, 914635 bytes minified
   src/engine/input/touchControls.ts
   src/engine/input/touchControlsCommands.ts
   src/engine/input/touchControlsGyro.ts
+  src/engine/input/touchControlsInputWatch.ts
   src/engine/input/touchControlsPlacement.ts
   src/engine/input/touchControlsSystem.ts
   src/engine/input/touchControlsVisibility.ts
@@ -6361,7 +6365,7 @@ demo/swarm web gpu worker: 784 modules, 914635 bytes minified
   src/hosts/web/worldWorker.ts
   src/hosts/web/worldWorkerPlatform.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/widgets terminal cells main: 614 modules, 630177 bytes minified
+demo/widgets terminal cells main: 614 modules, 630181 bytes minified
   demo/widgets/generated/game.ts
   demo/widgets/generated/inputActions.ts
   demo/widgets/generated/main.terminal.ts
@@ -7008,7 +7012,7 @@ demo/widgets web cells page: 25 modules, 32785 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/widgets web cells worker: 602 modules, 621800 bytes minified
+demo/widgets web cells worker: 602 modules, 621804 bytes minified
   demo/widgets/generated/game.ts
   demo/widgets/generated/inputActions.ts
   demo/widgets/generated/main.web-cells.worker.ts
@@ -7636,7 +7640,7 @@ demo/widgets web pixels page: 24 modules, 24905 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/widgets web pixels worker: 623 modules, 634467 bytes minified
+demo/widgets web pixels worker: 623 modules, 634471 bytes minified
   demo/widgets/generated/game.ts
   demo/widgets/generated/inputActions.ts
   demo/widgets/generated/main.web-pixels.worker.ts
@@ -8284,7 +8288,7 @@ demo/widgets web gpu page: 23 modules, 24413 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/widgets web gpu worker: 653 modules, 687272 bytes minified
+demo/widgets web gpu worker: 653 modules, 687276 bytes minified
   demo/widgets/generated/game.ts
   demo/widgets/generated/inputActions.ts
   demo/widgets/generated/main.web-gpu.worker.ts
@@ -10212,7 +10216,7 @@ demo/audio web gpu worker: 320 modules, 376416 bytes minified
   src/hosts/web/worldWorker.ts
   src/hosts/web/worldWorkerPlatform.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/marble terminal cells main: 546 modules, 623466 bytes minified
+demo/marble terminal cells main: 547 modules, 624441 bytes minified
   demo/marble/generated/config.ts
   demo/marble/generated/game.ts
   demo/marble/generated/inputActions.ts
@@ -10382,6 +10386,7 @@ demo/marble terminal cells main: 546 modules, 623466 bytes minified
   src/engine/input/touchControls.ts
   src/engine/input/touchControlsCommands.ts
   src/engine/input/touchControlsGyro.ts
+  src/engine/input/touchControlsInputWatch.ts
   src/engine/input/touchControlsPlacement.ts
   src/engine/input/touchControlsSystem.ts
   src/engine/input/touchControlsVisibility.ts
@@ -10765,7 +10770,7 @@ demo/marble web all bootstrap: 5 modules, 1835 bytes minified
   src/hosts/web/devReload.ts
   src/hosts/web/pageQueryParameters.ts
   src/hosts/web/renderBackendBootstrap.ts
-demo/marble web cells page: 58 modules, 71105 bytes minified
+demo/marble web cells page: 58 modules, 71345 bytes minified
   demo/marble/generated/main.web-cells.ts
   src/backends/cells/canvas/canvasCellColors.ts
   src/backends/cells/canvas/canvasCellPresenter.ts
@@ -10824,7 +10829,7 @@ demo/marble web cells page: 58 modules, 71105 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/marble web cells worker: 537 modules, 617022 bytes minified
+demo/marble web cells worker: 538 modules, 617997 bytes minified
   demo/marble/generated/config.ts
   demo/marble/generated/game.ts
   demo/marble/generated/inputActions.ts
@@ -10992,6 +10997,7 @@ demo/marble web cells worker: 537 modules, 617022 bytes minified
   src/engine/input/touchControls.ts
   src/engine/input/touchControlsCommands.ts
   src/engine/input/touchControlsGyro.ts
+  src/engine/input/touchControlsInputWatch.ts
   src/engine/input/touchControlsPlacement.ts
   src/engine/input/touchControlsSystem.ts
   src/engine/input/touchControlsVisibility.ts
@@ -11362,7 +11368,7 @@ demo/marble web cells worker: 537 modules, 617022 bytes minified
   src/hosts/web/worldWorker.ts
   src/hosts/web/worldWorkerPlatform.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/marble web pixels page: 57 modules, 63211 bytes minified
+demo/marble web pixels page: 57 modules, 63451 bytes minified
   demo/marble/generated/main.web-pixels.ts
   src/backends/cells/cellFrame.ts
   src/backends/pixels/canvas/canvasPixelPresenter.ts
@@ -11420,7 +11426,7 @@ demo/marble web pixels page: 57 modules, 63211 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/marble web pixels worker: 557 modules, 628905 bytes minified
+demo/marble web pixels worker: 558 modules, 629880 bytes minified
   demo/marble/generated/config.ts
   demo/marble/generated/game.ts
   demo/marble/generated/inputActions.ts
@@ -11592,6 +11598,7 @@ demo/marble web pixels worker: 557 modules, 628905 bytes minified
   src/engine/input/touchControls.ts
   src/engine/input/touchControlsCommands.ts
   src/engine/input/touchControlsGyro.ts
+  src/engine/input/touchControlsInputWatch.ts
   src/engine/input/touchControlsPlacement.ts
   src/engine/input/touchControlsSystem.ts
   src/engine/input/touchControlsVisibility.ts
@@ -11978,7 +11985,7 @@ demo/marble web pixels worker: 557 modules, 628905 bytes minified
   src/hosts/web/worldWorker.ts
   src/hosts/web/worldWorkerPlatform.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/marble web gpu page: 56 modules, 62721 bytes minified
+demo/marble web gpu page: 56 modules, 62961 bytes minified
   demo/marble/generated/main.web-gpu.ts
   src/backends/cells/cellFrame.ts
   src/backends/pixels/pixelFrame.ts
@@ -12035,7 +12042,7 @@ demo/marble web gpu page: 56 modules, 62721 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/marble web gpu worker: 600 modules, 703667 bytes minified
+demo/marble web gpu worker: 601 modules, 704638 bytes minified
   demo/marble/generated/config.ts
   demo/marble/generated/game.ts
   demo/marble/generated/inputActions.ts
@@ -12254,6 +12261,7 @@ demo/marble web gpu worker: 600 modules, 703667 bytes minified
   src/engine/input/touchControls.ts
   src/engine/input/touchControlsCommands.ts
   src/engine/input/touchControlsGyro.ts
+  src/engine/input/touchControlsInputWatch.ts
   src/engine/input/touchControlsPlacement.ts
   src/engine/input/touchControlsSystem.ts
   src/engine/input/touchControlsVisibility.ts
@@ -14574,7 +14582,7 @@ demo/shopkeeper web gpu worker: 487 modules, 525999 bytes minified
   src/hosts/web/worldWorker.ts
   src/hosts/web/worldWorkerPlatform.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/tanks terminal cells main: 703 modules, 828633 bytes minified
+demo/tanks terminal cells main: 704 modules, 829591 bytes minified
   demo/tanks/generated/config.ts
   demo/tanks/generated/game.ts
   demo/tanks/generated/inputActions.ts
@@ -14834,6 +14842,7 @@ demo/tanks terminal cells main: 703 modules, 828633 bytes minified
   src/engine/input/touchControls.ts
   src/engine/input/touchControlsCommands.ts
   src/engine/input/touchControlsGyro.ts
+  src/engine/input/touchControlsInputWatch.ts
   src/engine/input/touchControlsPlacement.ts
   src/engine/input/touchControlsSystem.ts
   src/engine/input/touchControlsVisibility.ts
@@ -15284,7 +15293,7 @@ demo/tanks web all bootstrap: 5 modules, 1747 bytes minified
   src/hosts/web/devReload.ts
   src/hosts/web/pageQueryParameters.ts
   src/hosts/web/renderBackendBootstrap.ts
-demo/tanks web cells page: 53 modules, 68233 bytes minified
+demo/tanks web cells page: 53 modules, 68473 bytes minified
   demo/tanks/generated/main.web-cells.ts
   src/backends/cells/canvas/canvasCellColors.ts
   src/backends/cells/canvas/canvasCellPresenter.ts
@@ -15338,7 +15347,7 @@ demo/tanks web cells page: 53 modules, 68233 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/tanks web cells worker: 690 modules, 817959 bytes minified
+demo/tanks web cells worker: 691 modules, 818934 bytes minified
   demo/tanks/generated/config.ts
   demo/tanks/generated/game.ts
   demo/tanks/generated/inputActions.ts
@@ -15596,6 +15605,7 @@ demo/tanks web cells worker: 690 modules, 817959 bytes minified
   src/engine/input/touchControls.ts
   src/engine/input/touchControlsCommands.ts
   src/engine/input/touchControlsGyro.ts
+  src/engine/input/touchControlsInputWatch.ts
   src/engine/input/touchControlsPlacement.ts
   src/engine/input/touchControlsSystem.ts
   src/engine/input/touchControlsVisibility.ts
@@ -16029,7 +16039,7 @@ demo/tanks web cells worker: 690 modules, 817959 bytes minified
   src/hosts/web/worldWorker.ts
   src/hosts/web/worldWorkerPlatform.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/tanks web pixels page: 52 modules, 60339 bytes minified
+demo/tanks web pixels page: 52 modules, 60579 bytes minified
   demo/tanks/generated/main.web-pixels.ts
   src/backends/cells/cellFrame.ts
   src/backends/pixels/canvas/canvasPixelPresenter.ts
@@ -16082,7 +16092,7 @@ demo/tanks web pixels page: 52 modules, 60339 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/tanks web pixels worker: 714 modules, 831091 bytes minified
+demo/tanks web pixels worker: 715 modules, 832066 bytes minified
   demo/tanks/backend/pixels/tanksPixelsFitSystem.ts
   demo/tanks/generated/config.ts
   demo/tanks/generated/game.ts
@@ -16348,6 +16358,7 @@ demo/tanks web pixels worker: 714 modules, 831091 bytes minified
   src/engine/input/touchControls.ts
   src/engine/input/touchControlsCommands.ts
   src/engine/input/touchControlsGyro.ts
+  src/engine/input/touchControlsInputWatch.ts
   src/engine/input/touchControlsPlacement.ts
   src/engine/input/touchControlsSystem.ts
   src/engine/input/touchControlsVisibility.ts
@@ -16797,7 +16808,7 @@ demo/tanks web pixels worker: 714 modules, 831091 bytes minified
   src/hosts/web/worldWorker.ts
   src/hosts/web/worldWorkerPlatform.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/tanks web gpu page: 51 modules, 59849 bytes minified
+demo/tanks web gpu page: 51 modules, 60089 bytes minified
   demo/tanks/generated/main.web-gpu.ts
   src/backends/cells/cellFrame.ts
   src/backends/pixels/pixelFrame.ts
@@ -16849,7 +16860,7 @@ demo/tanks web gpu page: 51 modules, 59849 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/tanks web gpu worker: 748 modules, 895235 bytes minified
+demo/tanks web gpu worker: 749 modules, 896210 bytes minified
   demo/tanks/backend/gpu/tanksGpuFitSystem.ts
   demo/tanks/generated/config.ts
   demo/tanks/generated/game.ts
@@ -17145,6 +17156,7 @@ demo/tanks web gpu worker: 748 modules, 895235 bytes minified
   src/engine/input/touchControls.ts
   src/engine/input/touchControlsCommands.ts
   src/engine/input/touchControlsGyro.ts
+  src/engine/input/touchControlsInputWatch.ts
   src/engine/input/touchControlsPlacement.ts
   src/engine/input/touchControlsSystem.ts
   src/engine/input/touchControlsVisibility.ts
@@ -17598,7 +17610,7 @@ demo/tanks web gpu worker: 748 modules, 895235 bytes minified
   src/hosts/web/worldWorker.ts
   src/hosts/web/worldWorkerPlatform.ts
   src/hosts/web/worldWorkerProtocol.ts
-src/editor/app terminal cells main: 1128 modules, 1369385 bytes minified
+src/editor/app terminal cells main: 1128 modules, 1369389 bytes minified
   src/backends/cells/2d/spriteCellPassSettings.ts
   src/backends/cells/2d/spriteCellRasterizer.ts
   src/backends/cells/caretGlyphColor.ts
@@ -18768,7 +18780,7 @@ src/editor/app web cells page: 34 modules, 39429 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-src/editor/app web cells worker: 1118 modules, 1354607 bytes minified
+src/editor/app web cells worker: 1118 modules, 1354613 bytes minified
   src/backends/cells/2d/spriteCellPassSettings.ts
   src/backends/cells/2d/spriteCellRasterizer.ts
   src/backends/cells/caretGlyphColor.ts
@@ -19923,7 +19935,7 @@ src/editor/app web pixels page: 35 modules, 31898 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-src/editor/app web pixels worker: 1124 modules, 1356577 bytes minified
+src/editor/app web pixels worker: 1124 modules, 1356583 bytes minified
   src/backends/cells/cellFrame.ts
   src/backends/pixels/2d/spritePixelPassSettings.ts
   src/backends/pixels/2d/spritePixelRasterizer.ts

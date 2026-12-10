@@ -48,6 +48,12 @@ const PREVENT_SCROLL = {preventScroll: true} as const;
 const TRANSPARENT = 0;
 const OPAQUE = 1;
 
+enum AutoTouchState {
+    NotTouched,
+    Touched,
+    OtherInputSinceTouch,
+}
+
 class StickOutput {
     public sentX = CENTERED;
     public sentY = CENTERED;
@@ -99,7 +105,7 @@ function axisChanged(value: number, sent: number): boolean {
 
 export class TouchControlsOverlay<E extends TouchOverlayElement> implements TiltToggleListener {
     private layout: TouchControlsLayout | undefined = undefined;
-    private touchSeen: boolean;
+    private autoTouch: AutoTouchState;
     private root: E | undefined = undefined;
     private styleSheet: E | undefined = undefined;
     private connected = false;
@@ -118,7 +124,7 @@ export class TouchControlsOverlay<E extends TouchOverlayElement> implements Tilt
     private reserved: ReservedTouchArea = NO_RESERVED_AREA;
 
     public constructor(private readonly page: TouchOverlayPage<E>, private readonly sink: InputEventSink) {
-        this.touchSeen = page.primaryPointerIsCoarse();
+        this.autoTouch = page.primaryPointerIsCoarse() ? AutoTouchState.Touched : AutoTouchState.NotTouched;
     }
 
     public get shown(): boolean {
@@ -153,18 +159,27 @@ export class TouchControlsOverlay<E extends TouchOverlayElement> implements Tilt
             case "remove":
                 this.removeLayout();
                 return;
+            case "switchedFromTouch":
+                this.hideUntilTouch();
+                return;
         }
     }
 
     public applyLayout(layout: TouchControlsLayout): void {
         this.layout = layout;
-        if (this.page.primaryPointerIsCoarse()) this.touchSeen = true;
+        if (this.autoTouch === AutoTouchState.NotTouched && this.page.primaryPointerIsCoarse()) this.autoTouch = AutoTouchState.Touched;
         if (this.root !== undefined) this.removeControls();
         this.refresh();
     }
 
     public removeLayout(): void {
         this.layout = undefined;
+        this.refresh();
+    }
+
+    public hideUntilTouch(): void {
+        if (this.autoTouch !== AutoTouchState.Touched) return;
+        this.autoTouch = AutoTouchState.OtherInputSinceTouch;
         this.refresh();
     }
 
@@ -177,7 +192,7 @@ export class TouchControlsOverlay<E extends TouchOverlayElement> implements Tilt
             case TouchControlsVisibility.Never:
                 return false;
             case TouchControlsVisibility.Auto:
-                return this.touchSeen;
+                return this.autoTouch === AutoTouchState.Touched;
         }
     }
 
@@ -463,8 +478,8 @@ export class TouchControlsOverlay<E extends TouchOverlayElement> implements Tilt
     }
 
     private readonly onPagePointerDown = (event: TouchPointerKind): void => {
-        if (event.pointerType !== TOUCH_POINTER_TYPE || this.touchSeen) return;
-        this.touchSeen = true;
+        if (event.pointerType !== TOUCH_POINTER_TYPE || this.autoTouch === AutoTouchState.Touched) return;
+        this.autoTouch = AutoTouchState.Touched;
         this.refresh();
     };
 
