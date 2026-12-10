@@ -1473,6 +1473,426 @@
     },
     {
       "id": 57,
+      "name": "level6Row",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 20
+        },
+        "UiLayout": {
+          "direction": "row",
+          "gap": 2,
+          "align": "center"
+        }
+      }
+    },
+    {
+      "id": 58,
+      "name": "level6Button",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 57
+        },
+        "UiText": {
+          "text": "6  Bumper Alley",
+          "alignX": "start"
+        },
+        "UiButton": {
+          "border": "none"
+        },
+        "MarbleMenuButton": {
+          "action": "StartLevel",
+          "levelIndex": 5
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 17
+        }
+      }
+    },
+    {
+      "id": 59,
+      "name": "level6Time",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 57
+        },
+        "UiText": {
+          "text": "",
+          "foreground": {
+            "palette": 15
+          },
+          "alignX": "end"
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 8
+        },
+        "LevelCell": {
+          "levelIndex": 5,
+          "column": "BestTime"
+        }
+      }
+    },
+    {
+      "id": 60,
+      "name": "level6Falls",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 57
+        },
+        "UiText": {
+          "text": "",
+          "foreground": {
+            "palette": 15
+          },
+          "alignX": "end"
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 5
+        },
+        "LevelCell": {
+          "levelIndex": 5,
+          "column": "FewestFalls"
+        }
+      }
+    },
+    {
+      "id": 61,
+      "name": "level6Gems",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 57
+        },
+        "UiText": {
+          "text": "",
+          "foreground": {
+            "palette": 15
+          },
+          "alignX": "end"
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 4
+        },
+        "LevelCell": {
+          "levelIndex": 5,
+          "column": "Gems"
+        }
+      }
+    },
+    {
+      "id": 62,
+      "name": "level6Medal",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 57
+        },
+        "UiText": {
+          "text": "",
+          "foreground": {
+            "palette": 15
+          },
+          "alignX": "start"
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 8
+        },
+        "LevelCell": {
+          "levelIndex": 5,
+          "column": "BestMedal"
+        }
+      }
+    },
+    {
+      "id": 63,
+      "name": "level7Row",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 20
+        },
+        "UiLayout": {
+          "direction": "row",
+          "gap": 2,
+          "align": "center"
+        }
+      }
+    },
+    {
+      "id": 64,
+      "name": "level7Button",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 63
+        },
+        "UiText": {
+          "text": "7  Slipstream",
+          "alignX": "start"
+        },
+        "UiButton": {
+          "border": "none"
+        },
+        "MarbleMenuButton": {
+          "action": "StartLevel",
+          "levelIndex": 6
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 17
+        }
+      }
+    },
+    {
+      "id": 65,
+      "name": "level7Time",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 63
+        },
+        "UiText": {
+          "text": "",
+          "foreground": {
+            "palette": 15
+          },
+          "alignX": "end"
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 8
+        },
+        "LevelCell": {
+          "levelIndex": 6,
+          "column": "BestTime"
+        }
+      }
+    },
+    {
+      "id": 66,
+      "name": "level7Falls",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 63
+        },
+        "UiText": {
+          "text": "",
+          "foreground": {
+            "palette": 15
+          },
+          "alignX": "end"
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 5
+        },
+        "LevelCell": {
+          "levelIndex": 6,
+          "column": "FewestFalls"
+        }
+      }
+    },
+    {
+      "id": 67,
+      "name": "level7Gems",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 63
+        },
+        "UiText": {
+          "text": "",
+          "foreground": {
+            "palette": 15
+          },
+          "alignX": "end"
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 4
+        },
+        "LevelCell": {
+          "levelIndex": 6,
+          "column": "Gems"
+        }
+      }
+    },
+    {
+      "id": 68,
+      "name": "level7Medal",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 63
+        },
+        "UiText": {
+          "text": "",
+          "foreground": {
+            "palette": 15
+          },
+          "alignX": "start"
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 8
+        },
+        "LevelCell": {
+          "levelIndex": 6,
+          "column": "BestMedal"
+        }
+      }
+    },
+    {
+      "id": 69,
+      "name": "level8Row",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 20
+        },
+        "UiLayout": {
+          "direction": "row",
+          "gap": 2,
+          "align": "center"
+        }
+      }
+    },
+    {
+      "id": 70,
+      "name": "level8Button",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 69
+        },
+        "UiText": {
+          "text": "8  Grand Tour",
+          "alignX": "start"
+        },
+        "UiButton": {
+          "border": "none"
+        },
+        "MarbleMenuButton": {
+          "action": "StartLevel",
+          "levelIndex": 7
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 17
+        }
+      }
+    },
+    {
+      "id": 71,
+      "name": "level8Time",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 69
+        },
+        "UiText": {
+          "text": "",
+          "foreground": {
+            "palette": 15
+          },
+          "alignX": "end"
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 8
+        },
+        "LevelCell": {
+          "levelIndex": 7,
+          "column": "BestTime"
+        }
+      }
+    },
+    {
+      "id": 72,
+      "name": "level8Falls",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 69
+        },
+        "UiText": {
+          "text": "",
+          "foreground": {
+            "palette": 15
+          },
+          "alignX": "end"
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 5
+        },
+        "LevelCell": {
+          "levelIndex": 7,
+          "column": "FewestFalls"
+        }
+      }
+    },
+    {
+      "id": 73,
+      "name": "level8Gems",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 69
+        },
+        "UiText": {
+          "text": "",
+          "foreground": {
+            "palette": 15
+          },
+          "alignX": "end"
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 4
+        },
+        "LevelCell": {
+          "levelIndex": 7,
+          "column": "Gems"
+        }
+      }
+    },
+    {
+      "id": 74,
+      "name": "level8Medal",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 69
+        },
+        "UiText": {
+          "text": "",
+          "foreground": {
+            "palette": 15
+          },
+          "alignX": "start"
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 8
+        },
+        "LevelCell": {
+          "levelIndex": 7,
+          "column": "BestMedal"
+        }
+      }
+    },
+    {
+      "id": 75,
       "name": "gemTotal",
       "enabled": true,
       "components": {
@@ -1494,7 +1914,7 @@
       }
     },
     {
-      "id": 58,
+      "id": 76,
       "name": "settingsButton",
       "enabled": true,
       "components": {
@@ -1519,7 +1939,7 @@
       }
     },
     {
-      "id": 59,
+      "id": 77,
       "name": "levelDetail",
       "enabled": true,
       "components": {
@@ -1537,7 +1957,7 @@
       }
     },
     {
-      "id": 60,
+      "id": 78,
       "name": "titleHint",
       "enabled": true,
       "components": {

@@ -329,6 +329,39 @@
           "silverMs": 24500,
           "bronzeMs": 37000
         }
+      },
+      {
+        "id": "bumper-alley",
+        "name": "Bumper Alley",
+        "scenePath": "scenes/level6.scene.json",
+        "gemCount": 3,
+        "medalTimes": {
+          "goldMs": 21500,
+          "silverMs": 28500,
+          "bronzeMs": 43000
+        }
+      },
+      {
+        "id": "slipstream",
+        "name": "Slipstream",
+        "scenePath": "scenes/level7.scene.json",
+        "gemCount": 3,
+        "medalTimes": {
+          "goldMs": 14500,
+          "silverMs": 17500,
+          "bronzeMs": 26500
+        }
+      },
+      {
+        "id": "grand-tour",
+        "name": "Grand Tour",
+        "scenePath": "scenes/level8.scene.json",
+        "gemCount": 3,
+        "medalTimes": {
+          "goldMs": 21000,
+          "silverMs": 26000,
+          "bronzeMs": 39000
+        }
       }
     ],
     "maxTiltRad": 0.3,
