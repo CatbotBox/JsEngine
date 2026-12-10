@@ -20,6 +20,11 @@ export const MarbleMenuAction = {
     PreviousPage: "previousPage",
     NextPage: "nextPage",
     ClosePanel: "closePanel",
+    StartMarathon: "startMarathon",
+    ContinueMarathon: "continueMarathon",
+    RestartMarathon: "restartMarathon",
+    ConfirmAbandon: "confirmAbandon",
+    CancelAbandon: "cancelAbandon",
 } as const;
 
 export type MarbleMenuAction = typeof MarbleMenuAction[keyof typeof MarbleMenuAction];
@@ -68,6 +73,22 @@ export const StatsLine = {
 } as const;
 
 export type StatsLine = typeof StatsLine[keyof typeof StatsLine];
+
+export const MarathonLine = {
+    LevelDone: "levelDone",
+    LevelRun: "levelRun",
+    LevelRecord: "levelRecord",
+    Total: "total",
+    BestSplit: "bestSplit",
+    Next: "next",
+    Finished: "finished",
+    Gems: "gems",
+    Medal: "medal",
+    NextMedal: "nextMedal",
+    Record: "record",
+} as const;
+
+export type MarathonLine = typeof MarathonLine[keyof typeof MarathonLine];
 
 export class MarbleMenuButton extends Component {
     public static readonly category = MARBLE_CATEGORY;
@@ -129,4 +150,14 @@ export class StatsValue extends Component {
     public static readonly category = MARBLE_CATEGORY;
 
     public line: StatsLine = StatsLine.PlayTime;
+}
+
+export class MarathonText extends Component {
+    public static readonly category = MARBLE_CATEGORY;
+
+    public line: MarathonLine = MarathonLine.LevelDone;
+}
+
+export class MarathonStatusText extends Component {
+    public static readonly category = MARBLE_CATEGORY;
 }

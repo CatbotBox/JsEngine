@@ -12,7 +12,7 @@ export function racingGhost(world: World, state: MarbleState): boolean {
     return state.ghostTimeMs > NO_GHOST_MS && loadedSettingsOf(world).showGhost;
 }
 
-function splitText(config: MarbleConfig, splitMs: number): string {
+export function splitText(config: MarbleConfig, splitMs: number): string {
     const race = config.ghostRace;
     return formatHudText(splitMs <= NO_GHOST_MS ? race.aheadText : race.behindText, {time: secondsText(Math.abs(splitMs))});
 }

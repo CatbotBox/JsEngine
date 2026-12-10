@@ -71,7 +71,8 @@
       "gemTotalText": "string",
       "allGemsColor": "textColor",
       "recordsDetailText": "string",
-      "statsDetailText": "string"
+      "statsDetailText": "string",
+      "buttonColor": "textColor"
     },
     "ResultTexts": {
       "runText": "string",
@@ -109,7 +110,8 @@
       "title": "HintText",
       "settings": "HintText",
       "records": "HintText",
-      "panel": "HintText"
+      "panel": "HintText",
+      "interstitial": "HintText"
     },
     "RumbleConfig": {
       "durationMs": "number",
@@ -264,6 +266,29 @@
     "MarbleStatsPanel": {
       "prefab": "asset<prefab>",
       "texts": "StatsTexts"
+    },
+    "MarathonTexts": {
+      "hudText": "string",
+      "levelDoneText": "string",
+      "levelRunText": "string",
+      "totalText": "string",
+      "bestSplitText": "string",
+      "nextLevelText": "string",
+      "finishedText": "string",
+      "gemsText": "string",
+      "restartLabel": "string",
+      "lockedDetailText": "string",
+      "detailText": "string",
+      "bestDetailText": "string",
+      "firstFinishText": "string"
+    },
+    "MarathonMode": {
+      "medalTimes": "MedalTimes",
+      "interstitialMs": "number",
+      "interstitialPrefab": "asset<prefab>",
+      "resultsPrefab": "asset<prefab>",
+      "abandonConfirmPrefab": "asset<prefab>",
+      "texts": "MarathonTexts"
     }
   },
   "schema": {
@@ -313,7 +338,8 @@
     "bannerColor": "textColor",
     "ghostRace": "GhostRace",
     "records": "MarbleRecords",
-    "stats": "MarbleStatsPanel"
+    "stats": "MarbleStatsPanel",
+    "marathon": "MarathonMode"
   },
   "fields": {
     "levels": [
@@ -454,6 +480,11 @@
         "keys": "Enter / Esc: back",
         "pad": "A / B: back",
         "touch": "Tap Back"
+      },
+      "interstitial": {
+        "keys": "Enter: continue now",
+        "pad": "A: continue now",
+        "touch": "Tap Continue"
       }
     },
     "checkpointText": "Checkpoint!",
@@ -551,8 +582,9 @@
       "gemsText": "{gems}/{total}",
       "gemTotalText": "Gems {gems}/{total}",
       "allGemsColor": "#ff4fd8",
-      "recordsDetailText": "The top runs of every level",
-      "statsDetailText": "Play time, falls, medals and gems"
+      "recordsDetailText": "The top runs of every level and the marathon",
+      "statsDetailText": "Play time, falls, medals and gems",
+      "buttonColor": "default"
     },
     "results": {
       "runText": "Time {time} s   Falls {falls}",
@@ -824,6 +856,38 @@
         "countText": "{count}",
         "outOfText": "{count}/{total}",
         "medalsText": "Gold {gold}   Silver {silver}   Bronze {bronze}"
+      }
+    },
+    "marathon": {
+      "medalTimes": {
+        "goldMs": 150000,
+        "silverMs": 195000,
+        "bronzeMs": 290000
+      },
+      "interstitialMs": 4000,
+      "interstitialPrefab": {
+        "path": "prefabs/marathonInterstitial.prefab.json"
+      },
+      "resultsPrefab": {
+        "path": "prefabs/marathonResults.prefab.json"
+      },
+      "abandonConfirmPrefab": {
+        "path": "prefabs/abandonConfirm.prefab.json"
+      },
+      "texts": {
+        "hudText": "Marathon {level}/{count}   Total {time} s   Falls {falls}",
+        "levelDoneText": "Level {number} done: {name}",
+        "levelRunText": "Level time {time} s   Falls {falls}",
+        "totalText": "Total {time} s   Falls {falls}",
+        "bestSplitText": "Best marathon here {time} s   {split}",
+        "nextLevelText": "Next: {name} in {seconds} s",
+        "finishedText": "Marathon complete!",
+        "gemsText": "Gems {gems}/{total}",
+        "restartLabel": "Restart marathon",
+        "lockedDetailText": "Clear every level to unlock ({cleared}/{count} cleared)",
+        "detailText": "All {count} levels back to back on one clock",
+        "bestDetailText": "All {count} levels on one clock   Best {time} s",
+        "firstFinishText": "First marathon!"
       }
     }
   }

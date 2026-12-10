@@ -1930,6 +1930,31 @@
       }
     },
     {
+      "id": 82,
+      "name": "marathonButton",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 79
+        },
+        "UiText": {
+          "text": "Marathon",
+          "alignX": "center"
+        },
+        "UiButton": {
+          "border": "none"
+        },
+        "MarbleMenuButton": {
+          "action": "StartMarathon",
+          "levelIndex": 0
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 11
+        }
+      }
+    },
+    {
       "id": 80,
       "name": "recordsButton",
       "enabled": true,

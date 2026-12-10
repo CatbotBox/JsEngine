@@ -8,12 +8,11 @@ import type {ProjectInputActions} from "../generated/inputActions";
 import {gemTotalOf} from "./gems";
 import {LEVEL_NUMBER_OFFSET, secondsText} from "./levels";
 import {MarbleMenuAction, MarbleMenuButton, RecordCell, RecordColumn, RecordsHeading} from "./menuComponents";
-import {actionSteps, chosenMenuButton, MenuButtonFinder} from "./menus";
+import {actionSteps, backPressed, chosenMenuButton, MenuButtonFinder} from "./menus";
 import {MenuSound, playMenuSound} from "./menuSounds";
 import {gemCountTotal, marbleProgressOf} from "./progress";
 import {UNKNOWN_RUN} from "./rankedRuns";
 import type {RankedRun} from "./rankedRuns";
-import {backPressed} from "./resetConfirm";
 import {TitlePanelControl} from "./titlePanels";
 import {MarbleTitleSystem} from "./titleMenu";
 

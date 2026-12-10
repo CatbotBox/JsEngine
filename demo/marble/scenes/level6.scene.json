@@ -1881,6 +1881,33 @@
         },
         "BannerText": {}
       }
+    },
+    {
+      "id": 48,
+      "name": "marathonStatus",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 44
+        },
+        "UiOffset": {
+          "x": 1,
+          "y": 1,
+          "anchorX": 0,
+          "anchorY": 0
+        },
+        "UiText": {
+          "text": "",
+          "foreground": {
+            "palette": 10
+          },
+          "background": "default",
+          "wrap": "none",
+          "overflow": "clip",
+          "alignX": "start"
+        },
+        "MarathonStatusText": {}
+      }
     }
   ],
   "resources": {

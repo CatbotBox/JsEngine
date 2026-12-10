@@ -7,6 +7,7 @@ import type {PrefabAsset} from "@jsengine/engine/scene";
 import {Children, Parent} from "@jsengine/engine/translation";
 import {NOT_IN_TREE, UiEvents, UiFocus, UiInteractable, UiRect, UiTreeIndex} from "@jsengine/engine/ui";
 import type {UiClickEvent} from "@jsengine/engine/ui";
+import type {ProjectInputActions} from "../generated/inputActions";
 import {MarbleMenuButton} from "./menuComponents";
 import type {MarbleMenuAction} from "./menuComponents";
 import {MenuSound, playMenuSound} from "./menuSounds";
@@ -62,6 +63,10 @@ export function actionSteps(world: World, input: Input, action: InputAction): nu
         if (events[i].type === "keyDown" && input.isActionEvent(events[i], action)) steps++;
     }
     return steps;
+}
+
+export function backPressed(input: Input, actions: ProjectInputActions): boolean {
+    return input.actionPressed(actions.pause) || input.actionPressed(actions.menuBack) || input.actionPressed(actions.quitFromTitle);
 }
 
 export function moveMenuFocus(world: World, menuRoot: Entity, step: MenuStep, order: Entity[]): boolean {

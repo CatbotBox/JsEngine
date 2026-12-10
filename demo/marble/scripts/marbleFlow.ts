@@ -12,6 +12,7 @@ import {LocalPosition} from "@jsengine/engine/translation";
 import {EFFECT_OPTIONS} from "./audioBuses";
 import {Checkpoint, Goal, Marble, StartPad} from "./components";
 import {levelIndexOfScene} from "./levels";
+import {finishMarathonLevel, marathonRunning, startMarathon} from "./marathon";
 import {recordLevelResult} from "./progress";
 import {showCheckpointSplit, showFinishSplit} from "./ghostSplits";
 import {rumbleOnFall} from "./rumble";
@@ -71,13 +72,18 @@ export class MarbleFlowSystem extends System {
             case MarblePhase.Playing:
                 if (state.paused) return;
                 if (input.actionPressed(this._actions.restart)) {
-                    loadMarbleLevel(this.world, state.levelIndex);
+                    this.restart(state);
                     return;
                 }
                 this.enterZones(state, config);
                 this.respawnFallen(state, config);
                 this.advanceClocks(state);
         }
+    }
+
+    private restart(state: MarbleState): void {
+        if (marathonRunning(this.world)) startMarathon(this.world);
+        else loadMarbleLevel(this.world, state.levelIndex);
     }
 
     private startLevel(state: MarbleState, config: MarbleConfig): void {
@@ -111,6 +117,7 @@ export class MarbleFlowSystem extends System {
                 state.phase = MarblePhase.Won;
                 state.celebrationRemainingMs = config.goalCelebration.resultsDelayMs;
                 recordLevelResult(this.world, config, state);
+                finishMarathonLevel(this.world, config, state);
                 showFinishSplit(this.world, state, config);
                 playSound(this.world, config.sounds.goal);
                 spawnSparkles(this.world, config.goalCelebration.burst, this.originOf(zone));
