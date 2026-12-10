@@ -35,6 +35,10 @@
       "path": "assets/settings.asset.json"
     },
     {
+      "type": "MarbleAttractRuns",
+      "path": "assets/attractRuns.asset.json"
+    },
+    {
       "type": "UiScreenFit",
       "path": "assets/uiScreenFit.asset.json"
     },

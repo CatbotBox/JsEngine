@@ -12,6 +12,7 @@ import {levelSetCount, levelSetOf, NO_LEVEL, wrappedSet} from "./levelSets";
 import {GemTotalText, LevelCell, LevelDetailText, LevelSelect, LevelSetHeading, LevelSlot, MarbleMenuAction, MarbleMenuButton, NO_SET_CHOSEN} from "./menuComponents";
 import {chosenMenuButton, enabledMenuButtonOf, MenuButtonFinder, MenuStep, navigateMenu, pressedLockedMenuButton} from "./menus";
 import {MenuSound, playMenuSound} from "./menuSounds";
+import {attractPlaybackOf} from "./attractPlayback";
 import {startMarathon} from "./marathon";
 import {clearedLevelCount, everyLevelCleared, isLevelUnlocked, marbleProgressOf} from "./progress";
 import {FIRST_PLACE} from "./rankedRuns";
@@ -82,6 +83,8 @@ export class MarbleTitleSystem extends System {
             state.phase = MarblePhase.Title;
             state.levelIndex = highestUnlockedLevel(this._config, progress.data);
         }
+        const attract = attractPlaybackOf(this.world);
+        if (attract.playing || attract.waking) return;
         if (input.actionPressed(this._actions.quitFromTitle)) {
             this.world.requestQuit();
             return;

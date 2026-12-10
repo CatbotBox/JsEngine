@@ -327,6 +327,18 @@
     "LevelSet": {
       "name": "string",
       "levelCount": "integer"
+    },
+    "TitleAttract": {
+      "prefab": "asset<prefab>",
+      "startAfterMs": "number",
+      "holdAtGoalMs": "number",
+      "runNames": [
+        "string"
+      ],
+      "tiltWindowMs": "number",
+      "tiltPerGravity": "number",
+      "wakeStickDeadzone": "number",
+      "panelAnchorY": "number"
     }
   },
   "schema": {
@@ -384,7 +396,8 @@
     "surfaces": "FloorSurfaces",
     "switches": "Switches",
     "gates": "Gates",
-    "sweepers": "Sweepers"
+    "sweepers": "Sweepers",
+    "attract": "TitleAttract"
   },
   "fields": {
     "levels": [
@@ -1035,6 +1048,21 @@
       "slowRadiansPerSecond": 0.7,
       "fastRadiansPerSecond": 1.1,
       "hitVolume": 0.7
+    },
+    "attract": {
+      "prefab": {
+        "path": "prefabs/attractMarble.prefab.json"
+      },
+      "startAfterMs": 8000,
+      "holdAtGoalMs": 1500,
+      "runNames": [
+        "firstRollRace",
+        "firstRollGems"
+      ],
+      "tiltWindowMs": 250,
+      "tiltPerGravity": 1.4,
+      "wakeStickDeadzone": 0.3,
+      "panelAnchorY": 0.04
     }
   }
 }

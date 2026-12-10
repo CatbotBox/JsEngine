@@ -648,7 +648,8 @@
           "direction": "column",
           "gap": 0,
           "align": "start"
-        }
+        },
+        "HiddenDuringAttract": {}
       }
     },
     {
@@ -2057,7 +2058,8 @@
           "gap": 2,
           "align": "center",
           "justify": "center"
-        }
+        },
+        "HiddenDuringAttract": {}
       }
     },
     {
@@ -2175,7 +2177,8 @@
           },
           "alignX": "center"
         },
-        "LevelDetailText": {}
+        "LevelDetailText": {},
+        "HiddenDuringAttract": {}
       }
     },
     {
@@ -2195,7 +2198,26 @@
         },
         "ControlHint": {
           "hint": "Title"
-        }
+        },
+        "HiddenDuringAttract": {}
+      }
+    },
+    {
+      "id": 83,
+      "name": "attractHint",
+      "enabled": false,
+      "components": {
+        "Parent": {
+          "entity": 16
+        },
+        "UiText": {
+          "text": "Press any key",
+          "foreground": {
+            "palette": 7
+          },
+          "alignX": "center"
+        },
+        "ShownDuringAttract": {}
       }
     }
   ],
