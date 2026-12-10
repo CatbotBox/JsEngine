@@ -28,5 +28,8 @@ export class TankBot extends Component {
     public wanderUntilTick: Int = 0;
     public alignedSinceTick: Int = NOT_ALIGNED;
     public nextShotTick: Int = 0;
+    public followsPath = false;
+    public pathX = 0;
+    public pathY = 0;
     public style: Int = FIRST_BOT_STYLE;
 }

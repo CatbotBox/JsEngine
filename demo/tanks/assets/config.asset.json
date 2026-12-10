@@ -59,6 +59,9 @@
       "wanderMs": "number",
       "stuckDistanceUnits": "number",
       "turnValue": "number",
+      "pathCellUnits": "number",
+      "pathLookaheadCells": "integer",
+      "regroupRadiusUnits": "number",
       "styles": [
         "BotStyle"
       ]
@@ -1382,11 +1385,14 @@
       "wakeMs": 1500,
       "reactionMs": 300,
       "aimToleranceDirections": 0.5,
-      "driveFacingDirections": 2,
+      "driveFacingDirections": 1,
       "wanderOffsetDirections": 4,
       "wanderMs": 1500,
       "stuckDistanceUnits": 0.5,
       "turnValue": 0.8,
+      "pathCellUnits": 2,
+      "pathLookaheadCells": 6,
+      "regroupRadiusUnits": 6,
       "styles": [
         {
           "name": "rusher",
