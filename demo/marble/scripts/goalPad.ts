@@ -6,6 +6,7 @@ import {AfterPhysicsSystemGroup} from "@jsengine/engine/physics";
 import {BLACK_RGB} from "@jsengine/engine/rendering";
 import {RenderMesh} from "@jsengine/engine/rendering/3d";
 import {GoalPad} from "./components";
+import {fullEffectsShown} from "./effectsLevel";
 import {MarbleFlowSystem} from "./marbleFlow";
 import {MarbleConfig, MarblePhase, MarbleState} from "../generated/config";
 import type {GoalCelebration} from "../generated/config";
@@ -13,8 +14,8 @@ import type {GoalCelebration} from "../generated/config";
 const CELEBRATION_OVER_MS = 0;
 const PAD_ROWS = {write: {mesh: RenderMesh}};
 
-function padColorOf(celebration: GoalCelebration, state: MarbleState): number {
-    if (state.phase !== MarblePhase.Won || state.celebrationRemainingMs <= CELEBRATION_OVER_MS) return celebration.padColor;
+function padColorOf(celebration: GoalCelebration, state: MarbleState, pulsing: boolean): number {
+    if (!pulsing || state.phase !== MarblePhase.Won || state.celebrationRemainingMs <= CELEBRATION_OVER_MS) return celebration.padColor;
     const sinceGoalMs = celebration.resultsDelayMs - state.celebrationRemainingMs;
     const glow = HALF - HALF * Math.cos(FULL_TURN_RAD * sinceGoalMs / celebration.pulsePeriodMs);
     return lerpPackedRgb(celebration.padColor, celebration.pulseColor, glow);
@@ -39,7 +40,7 @@ export class GoalPadSystem extends System {
     }
 
     onUpdate(): void {
-        this._color = padColorOf(this.world.resources.get(MarbleConfig).goalCelebration, this.world.resources.get(MarbleState));
+        this._color = padColorOf(this.world.resources.get(MarbleConfig).goalCelebration, this.world.resources.get(MarbleState), fullEffectsShown(this.world));
         this.pads.stream(PAD_ROWS).consume(this.paint);
     }
 

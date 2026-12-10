@@ -5,6 +5,7 @@ import {RenderMesh} from "@jsengine/engine/rendering/3d";
 import {PrefabSpawner, requirePrefab} from "@jsengine/engine/scene";
 import {LocalPosition, LocalRotation, LocalScale} from "@jsengine/engine/translation";
 import {Sparkle} from "./components";
+import {sparkleCountOf} from "./effectsLevel";
 import {MARBLE_CONFIG_FILE} from "./sceneFlow";
 import {MarbleConfig, MarblePhase, MarbleState, SparkleShape} from "../generated/config";
 import type {SparkleBurst} from "../generated/config";
@@ -25,16 +26,16 @@ export interface BurstOrigin {
     readonly zUnits: number;
 }
 
-function headingRad(burst: SparkleBurst, index: number, randomTurn: number): number {
-    return burst.shape === SparkleShape.Ring ? FULL_TURN_RAD * index / burst.count : FULL_TURN_RAD * randomTurn;
+function headingRad(burst: SparkleBurst, index: number, count: number, randomTurn: number): number {
+    return burst.shape === SparkleShape.Ring ? FULL_TURN_RAD * index / count : FULL_TURN_RAD * randomTurn;
 }
 
 export function spawnSparkles(world: World, burst: SparkleBurst, origin: BurstOrigin): void {
     const settings = world.resources.get(MarbleConfig).sparkles, random = seededRandomOf(world, settings.seed);
     const prefab = requirePrefab(settings.prefab, SPARKLE_PREFAB_FIELD, MARBLE_CONFIG_FILE);
-    const spawner = world.resources.get(PrefabSpawner), buffer = commandBufferOf(world), colors = burst.colors;
-    for (let i = 0; i < burst.count; i++) {
-        const heading = headingRad(burst, i, random.next()), speed = random.between(burst.minSpeedUnitsPerSecond, burst.maxSpeedUnitsPerSecond);
+    const spawner = world.resources.get(PrefabSpawner), buffer = commandBufferOf(world), colors = burst.colors, count = sparkleCountOf(world, burst);
+    for (let i = 0; i < count; i++) {
+        const heading = headingRad(burst, i, count, random.next()), speed = random.between(burst.minSpeedUnitsPerSecond, burst.maxSpeedUnitsPerSecond);
         const lifetimeMs = random.between(burst.minLifetimeMs, burst.maxLifetimeMs), size = random.between(burst.minSizeUnits, burst.maxSizeUnits);
         const spawned = spawner.spawn(buffer, prefab), sparkle = spawned.rootComponent(Sparkle);
         sparkle.xUnitsPerSecond = Math.cos(heading) * speed;

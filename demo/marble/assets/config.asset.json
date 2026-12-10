@@ -140,13 +140,19 @@
       "percentText": "string",
       "onText": "string",
       "offText": "string",
-      "progressResetText": "string"
+      "progressResetText": "string",
+      "fullEffectsText": "string",
+      "reducedEffectsText": "string"
     },
     "SettingRanges": {
       "musicVolumePercent": "SettingRange",
       "effectsVolumePercent": "SettingRange",
       "tiltSensitivityPercent": "SettingRange",
-      "uiSizePercent": "SettingRange"
+      "uiSizePercent": "SettingRange",
+      "screenShakePercent": "SettingRange"
+    },
+    "ReducedEffects": {
+      "sparkleFraction": "number"
     },
     "BlobShadow": {
       "prefab": "asset<prefab>",
@@ -379,6 +385,7 @@
     "resetConfirmPrefab": "asset<prefab>",
     "settingRanges": "SettingRanges",
     "settingsTexts": "SettingsTexts",
+    "reducedEffects": "ReducedEffects",
     "shadow": "BlobShadow",
     "sparkles": "Sparkles",
     "goalCelebration": "GoalCelebration",
@@ -708,7 +715,7 @@
       "lockedColor": {
         "palette": 8
       },
-      "settingsDetailText": "Volume, tilt, screen and saved progress",
+      "settingsDetailText": "Volume, tilt, effects, screen and saved progress",
       "gemsText": "{gems}/{total}",
       "gemTotalText": "Gems {gems}/{total}",
       "allGemsColor": "#ff4fd8",
@@ -791,13 +798,23 @@
         "min": 75,
         "max": 150,
         "step": 25
+      },
+      "screenShakePercent": {
+        "min": 0,
+        "max": 100,
+        "step": 10
       }
     },
     "settingsTexts": {
       "percentText": "{percent}%",
       "onText": "On",
       "offText": "Off",
-      "progressResetText": "Progress reset"
+      "progressResetText": "Progress reset",
+      "fullEffectsText": "Full",
+      "reducedEffectsText": "Reduced"
+    },
+    "reducedEffects": {
+      "sparkleFraction": 0.25
     },
     "shadow": {
       "prefab": {

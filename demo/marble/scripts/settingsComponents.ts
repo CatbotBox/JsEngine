@@ -9,6 +9,8 @@ export const MarbleSetting = {
     UiSize: "uiSize",
     Fullscreen: "fullscreen",
     Ghost: "ghost",
+    ScreenShake: "screenShake",
+    Effects: "effects",
 } as const;
 
 export type MarbleSetting = typeof MarbleSetting[keyof typeof MarbleSetting];

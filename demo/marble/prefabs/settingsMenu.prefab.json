@@ -410,6 +410,136 @@
       }
     },
     {
+      "id": 31,
+      "name": "screenShakeRow",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 4
+        },
+        "UiLayout": {
+          "direction": "row",
+          "gap": 2,
+          "align": "center"
+        },
+        "SettingRow": {
+          "setting": "ScreenShake"
+        }
+      }
+    },
+    {
+      "id": 32,
+      "name": "screenShakeLabel",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 31
+        },
+        "UiText": {
+          "text": "Screen shake",
+          "alignX": "start"
+        },
+        "UiButton": {
+          "border": "none"
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 18
+        },
+        "MarbleMenuButton": {
+          "action": "AdjustSetting",
+          "levelIndex": 0
+        }
+      }
+    },
+    {
+      "id": 33,
+      "name": "screenShakeValue",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 31
+        },
+        "UiText": {
+          "text": ""
+        },
+        "UiButton": {
+          "border": "none"
+        },
+        "UiFocusable": {
+          "tabIndex": -1,
+          "focusOnClick": false
+        },
+        "UiSlider": {},
+        "SettingValue": {}
+      }
+    },
+    {
+      "id": 34,
+      "name": "effectsRow",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 4
+        },
+        "UiLayout": {
+          "direction": "row",
+          "gap": 2,
+          "align": "center"
+        },
+        "SettingRow": {
+          "setting": "Effects"
+        }
+      }
+    },
+    {
+      "id": 35,
+      "name": "effectsLabel",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 34
+        },
+        "UiText": {
+          "text": "Effects",
+          "alignX": "start"
+        },
+        "UiButton": {
+          "border": "none"
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 18
+        },
+        "MarbleMenuButton": {
+          "action": "AdjustSetting",
+          "levelIndex": 0
+        }
+      }
+    },
+    {
+      "id": 36,
+      "name": "effectsValue",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 34
+        },
+        "UiText": {
+          "text": ""
+        },
+        "UiButton": {
+          "border": "none"
+        },
+        "UiFocusable": {
+          "tabIndex": -1,
+          "focusOnClick": false
+        },
+        "UiToggle": {},
+        "SettingValue": {}
+      }
+    },
+    {
       "id": 17,
       "name": "uiSizeRow",
       "enabled": true,

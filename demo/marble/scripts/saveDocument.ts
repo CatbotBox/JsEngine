@@ -21,6 +21,8 @@ export interface SavedSettings {
     readonly uiSizePercent: number;
     readonly fullscreen: boolean;
     readonly showGhost: boolean | undefined;
+    readonly screenShakePercent: number | undefined;
+    readonly fullEffects: boolean | undefined;
 }
 
 export interface MarbleStats {
@@ -117,12 +119,21 @@ function levelRecordOf(data: unknown, storedVersion: number): LevelRecord | unde
     return {bestTimeMs: data.bestTimeMs, fewestFalls: data.fewestFalls, bestMedal: data.bestMedal, mostGems, topRuns};
 }
 
+function flagOrUndefined(value: unknown): boolean | undefined {
+    return typeof value === "boolean" ? value : undefined;
+}
+
 function savedSettingsOf(data: unknown): SavedSettings | undefined {
     if (!isRecord(data)) return undefined;
-    const {musicVolumePercent, effectsVolumePercent, tiltSensitivityPercent, invertTiltForward, uiSizePercent, fullscreen, showGhost} = data;
+    const {musicVolumePercent, effectsVolumePercent, tiltSensitivityPercent, invertTiltForward, uiSizePercent, fullscreen, showGhost, screenShakePercent, fullEffects} = data;
     if (!isCount(musicVolumePercent) || !isCount(effectsVolumePercent) || !isCount(tiltSensitivityPercent) || !isCount(uiSizePercent)) return undefined;
     if (typeof invertTiltForward !== "boolean" || typeof fullscreen !== "boolean") return undefined;
-    return {musicVolumePercent, effectsVolumePercent, tiltSensitivityPercent, invertTiltForward, uiSizePercent, fullscreen, showGhost: typeof showGhost === "boolean" ? showGhost : undefined};
+    return {
+        musicVolumePercent, effectsVolumePercent, tiltSensitivityPercent, invertTiltForward, uiSizePercent, fullscreen,
+        showGhost: flagOrUndefined(showGhost),
+        screenShakePercent: isCount(screenShakePercent) ? screenShakePercent : undefined,
+        fullEffects: flagOrUndefined(fullEffects),
+    };
 }
 
 function savedGhostsOf(data: unknown, storedVersion: number): Map<string, GhostTrack> {

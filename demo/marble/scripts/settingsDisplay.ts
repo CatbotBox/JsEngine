@@ -22,6 +22,11 @@ interface ValueRow {
     readonly label: UiText;
 }
 
+function flagTextOf(texts: SettingsTexts, setting: MarbleSetting, on: boolean): string {
+    if (setting === MarbleSetting.Effects) return on ? texts.fullEffectsText : texts.reducedEffectsText;
+    return on ? texts.onText : texts.offText;
+}
+
 export function settingRowOf(entityManager: EntityManager, entity: Entity): SettingRow | undefined {
     const own = entityManager.getComponent<SettingRow>(entity, SettingRow);
     if (own !== undefined) return own;
@@ -91,7 +96,7 @@ export class SettingsDisplay {
         const on = flagSettingOf(this._settings, setting);
         if (toggle === undefined || on === undefined) return Unchanged;
         toggle.on = on;
-        return this.showText(row.label, on ? this._texts.onText : this._texts.offText);
+        return this.showText(row.label, flagTextOf(this._texts, setting, on));
     };
 
     private showText(label: UiText, text: string): typeof Unchanged | undefined {

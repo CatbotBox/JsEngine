@@ -8,6 +8,7 @@ import {RenderMesh} from "@jsengine/engine/rendering/3d";
 import {LocalPosition} from "@jsengine/engine/translation";
 import {EFFECTS_BUS} from "./audioBuses";
 import {Bumper, Marble} from "./components";
+import {fullEffectsShown} from "./effectsLevel";
 import {MarbleAudioSystem} from "./marbleAudio";
 import {startShake} from "./viewShake";
 import {MarbleConfig, MarbleState} from "../generated/config";
@@ -59,7 +60,7 @@ export class BumperSystem extends System {
         this._bumperX = position.x;
         this._bumperZ = position.z;
         this.marbles.stream(MARBLE_ROWS).consume(this.kick);
-        bumper.flashRemainingMs = this._tuning.flashMs;
+        if (fullEffectsShown(this.world)) bumper.flashRemainingMs = this._tuning.flashMs;
         const clip = this.world.resources.get(MarbleConfig).sounds.bumper;
         if (clip !== undefined) AudioOneShot.play(this.world, clip, {volume: this._tuning.volume, bus: EFFECTS_BUS});
         startShake(this.world, this._tuning.shake);

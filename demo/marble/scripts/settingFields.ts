@@ -6,19 +6,21 @@ import {percentWithin, settingsSnapshotOf} from "./savedSettings";
 import {MarbleSetting} from "./settingsComponents";
 
 type PercentField = keyof SettingRanges;
-type FlagField = "invertTiltForward" | "fullscreen" | "showGhost";
+type FlagField = "invertTiltForward" | "fullscreen" | "showGhost" | "fullEffects";
 
 const PERCENT_FIELDS: Partial<Readonly<Record<MarbleSetting, PercentField>>> = {
     [MarbleSetting.MusicVolume]: "musicVolumePercent",
     [MarbleSetting.EffectsVolume]: "effectsVolumePercent",
     [MarbleSetting.TiltSensitivity]: "tiltSensitivityPercent",
     [MarbleSetting.UiSize]: "uiSizePercent",
+    [MarbleSetting.ScreenShake]: "screenShakePercent",
 };
 
 const FLAG_FIELDS: Partial<Readonly<Record<MarbleSetting, FlagField>>> = {
     [MarbleSetting.InvertTilt]: "invertTiltForward",
     [MarbleSetting.Fullscreen]: "fullscreen",
     [MarbleSetting.Ghost]: "showGhost",
+    [MarbleSetting.Effects]: "fullEffects",
 };
 
 export function isFlagSetting(setting: MarbleSetting): boolean {

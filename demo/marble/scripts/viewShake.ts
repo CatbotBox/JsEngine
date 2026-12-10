@@ -1,4 +1,5 @@
 import type {World} from "@jsengine/engine/core";
+import {screenShakeFraction} from "./effectsLevel";
 import {fractionBetween} from "./fractions";
 import {MarbleConfig, MarbleState} from "../generated/config";
 import type {ShakeKick} from "../generated/config";
@@ -11,7 +12,7 @@ export function shakeAmplitudeNowRad(state: MarbleState): number {
 }
 
 export function startShake(world: World, kick: ShakeKick, strength: number = FULL_STRENGTH): void {
-    const state = world.resources.get(MarbleState), amplitude = kick.amplitudeRad * strength * world.resources.get(MarbleConfig).viewShake.scale;
+    const state = world.resources.get(MarbleState), amplitude = kick.amplitudeRad * strength * world.resources.get(MarbleConfig).viewShake.scale * screenShakeFraction(world);
     if (state.paused || kick.durationMs <= NO_SHAKE || amplitude <= shakeAmplitudeNowRad(state)) return;
     state.shakeAmplitudeRad = amplitude;
     state.shakeDurationMs = kick.durationMs;
