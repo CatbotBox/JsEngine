@@ -1,0 +1,17 @@
+{
+  "format": "jsengine-asset",
+  "version": 1,
+  "type": "UiSliderTheme",
+  "fields": {
+    "trackColumns": 11,
+    "fillColor": {
+      "palette": 14
+    },
+    "trackColor": {
+      "palette": 8
+    },
+    "thumbColor": {
+      "palette": 15
+    }
+  }
+}
