@@ -140,7 +140,7 @@ const LONG_FILE_REASONS: Readonly<Record<string, string>> = {
     "demo/swarm/scripts/ui/title/attract.ts": "one title system: spawns the attract formation and flies it in wings with a bob per rank",
     "demo/swarm/scripts/waves/waveSystem.ts": "one server wave system: intermissions, perimeter spawning by enemy share, boss waves with escorts and wave clears",
     "demo/tanks/scripts/arenaBlocks.ts": "one wall bounds resource with flat per-block bounds, a layout key, overlap lookup and a slab segment test, plus the system that fills it from the scene",
-    "demo/tanks/scripts/audio/musicSystem.ts": "one client music system: track per run phase or online match, the intense track near a win, stings, crossfades and pause and sting ducking",
+    "demo/tanks/scripts/audio/musicSystem.ts": "one client system driving the music player: track per run phase or online match, the intense track near a win, stings and pause and sting ducking",
     "demo/tanks/scripts/bots/botPaths.ts": "one bot path resource: the free-cell grid from the arena walls, cached distance fields per target cell and a look-ahead waypoint down the field",
     "demo/tanks/scripts/bots/tankBotSystem.ts": "one bot system: vulnerable targets, sight checks, paths around walls with wandering when stuck, regrouping, turn and drive by style, and aimed shots after an aim hold",
     "demo/tanks/scripts/components.ts": "the replicated tank, shell, crate and round components with their alive, protected and expired helpers, plus the wall and offline markers",

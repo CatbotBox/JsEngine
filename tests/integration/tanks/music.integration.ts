@@ -22,7 +22,7 @@ import {ServerMode, TanksConfig, TanksPhase} from "../../../demo/tanks/generated
 import type {TanksMusicConfig} from "../../../demo/tanks/generated/config";
 import {NO_PLAYER, Tank} from "../../../demo/tanks/scripts/components";
 import {TITLE_SCENE_FILE} from "../../../demo/tanks/scripts/flow/runPhases";
-import {MUSIC_BUS} from "../../../demo/tanks/scripts/audio/musicSystem";
+import {MUSIC_BUS_NAME} from "../../../src/engine/audio/music";
 import {EFFECTS_BUS} from "../../../demo/tanks/scripts/audio/tankSoundPlayer";
 
 const FRAMES_PER_SECOND = 60;
@@ -163,8 +163,8 @@ async function checkTitleMusic(run: MusicRun): Promise<PlayedSound | undefined> 
 async function checkBusVolumes(run: MusicRun, musicBus: number): Promise<number | undefined> {
     const config = run.driver.config, mixer = run.world.resources.get(AudioMixer);
     const busVolume = (name: string) => mixer.buses.find(bus => bus.name === name)?.volume;
-    expect(mixer.volume === config.masterVolume && busVolume(MUSIC_BUS) === config.music.volume && busVolume(EFFECTS_BUS) === config.sounds.volume,
-        `the mixer starts at the configured volumes (master ${mixer.volume}, music ${busVolume(MUSIC_BUS)}, sfx ${busVolume(EFFECTS_BUS)})`);
+    expect(mixer.volume === config.masterVolume && busVolume(MUSIC_BUS_NAME) === config.music.volume && busVolume(EFFECTS_BUS) === config.sounds.volume,
+        `the mixer starts at the configured volumes (master ${mixer.volume}, music ${busVolume(MUSIC_BUS_NAME)}, sfx ${busVolume(EFFECTS_BUS)})`);
     const masterVolume = config.masterVolume, musicVolume = config.music.volume, effectsVolume = config.sounds.volume;
     const sentBefore = run.sounds.busGainCount();
     config.masterVolume = CHANGED_MASTER_VOLUME;
