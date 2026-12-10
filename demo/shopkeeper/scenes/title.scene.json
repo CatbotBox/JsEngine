@@ -1,0 +1,1153 @@
+{
+  "format": "jsengine-scene",
+  "version": 3,
+  "resources": {
+    "SpriteCellPassSettings": {
+      "maxDepthFade": "Infinity",
+      "halfBlockCells": true
+    },
+    "SpritePixelPassSettings": {
+      "maxDepthFade": "Infinity"
+    },
+    "PixelRenderSettings": {
+      "backgroundColor": "#3a2c24",
+      "pixelsPerScreenUnitX": 8,
+      "fitWidthUnits": 80,
+      "fitHeightUnits": 48
+    }
+  },
+  "entities": [
+    {
+      "id": 1,
+      "name": "camera",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            0,
+            0,
+            0
+          ]
+        },
+        "LocalToWorld": {},
+        "RenderBounds": {},
+        "Camera": {
+          "nearPlaneDistance": 0.1,
+          "farPlaneDistance": 100
+        }
+      }
+    },
+    {
+      "id": 2,
+      "name": "wall",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            0,
+            -11,
+            9
+          ]
+        },
+        "LocalToWorld": {},
+        "RenderBounds": {},
+        "Sprite": {
+          "image": {
+            "rows": [
+              "mmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmm",
+              "mmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmmm",
+              "wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww",
+              "wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww",
+              "wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww",
+              "wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww",
+              "wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww",
+              "wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww",
+              "wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww",
+              "wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww",
+              "wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww",
+              "wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww",
+              "wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww",
+              "wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww",
+              "wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww",
+              "wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww",
+              "wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww",
+              "wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww",
+              "wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww",
+              "wwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwwww",
+              "tttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttt",
+              "pppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppp",
+              "pppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppp",
+              "pppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppp",
+              "pppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppp",
+              "pppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppppp"
+            ],
+            "palette": [
+              {
+                "char": "m",
+                "rgb": "#2a1e18"
+              },
+              {
+                "char": "w",
+                "rgb": "#3a2c24"
+              },
+              {
+                "char": "t",
+                "rgb": "#6a4c34"
+              },
+              {
+                "char": "p",
+                "rgb": "#4a3626"
+              }
+            ]
+          },
+          "tint": "#ffffff",
+          "opacity": 1
+        }
+      }
+    },
+    {
+      "id": 3,
+      "name": "floor",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            0,
+            17,
+            9
+          ]
+        },
+        "LocalToWorld": {},
+        "RenderBounds": {},
+        "Sprite": {
+          "image": {
+            "rows": [
+              "aabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabb",
+              "bbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaa",
+              "aabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabb",
+              "bbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaa",
+              "aabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabb",
+              "bbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaa",
+              "aabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabb",
+              "bbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaa",
+              "aabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabb",
+              "bbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaa",
+              "aabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabb",
+              "bbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaa",
+              "aabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabb",
+              "bbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaa",
+              "aabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabb",
+              "bbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaa",
+              "aabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabb",
+              "bbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaa",
+              "aabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabb",
+              "bbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaa",
+              "aabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabb",
+              "bbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaa",
+              "aabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabb",
+              "bbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaa",
+              "aabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabb",
+              "bbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaa",
+              "aabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabb",
+              "bbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaa",
+              "aabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabb",
+              "bbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaabbaa"
+            ],
+            "palette": [
+              {
+                "char": "a",
+                "rgb": "#6b4a30"
+              },
+              {
+                "char": "b",
+                "rgb": "#5e412a"
+              }
+            ]
+          },
+          "tint": "#ffffff",
+          "opacity": 1
+        }
+      }
+    },
+    {
+      "id": 4,
+      "name": "door",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            -35,
+            -6,
+            8
+          ]
+        },
+        "LocalToWorld": {},
+        "RenderBounds": {},
+        "Sprite": {
+          "image": {
+            "rows": [
+              "ffffffffff",
+              "fddddddddf",
+              "fddddddddf",
+              "fddddddddf",
+              "fddddddddf",
+              "fddddddddf",
+              "fddddddddf",
+              "fddddddddf",
+              "fdddddddyf",
+              "fddddddddf",
+              "fddddddddf",
+              "fddddddddf",
+              "fddddddddf",
+              "fddddddddf",
+              "fddddddddf",
+              "fddddddddf"
+            ],
+            "palette": [
+              {
+                "char": "f",
+                "rgb": "#2a1a10"
+              },
+              {
+                "char": "d",
+                "rgb": "#8a5a30"
+              },
+              {
+                "char": "y",
+                "rgb": "#e0c040"
+              }
+            ]
+          },
+          "tint": "#ffffff",
+          "opacity": 1
+        }
+      }
+    },
+    {
+      "id": 5,
+      "name": "shelf -17",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            -17,
+            -13,
+            7
+          ]
+        },
+        "LocalToWorld": {},
+        "RenderBounds": {},
+        "Sprite": {
+          "image": {
+            "rows": [
+              "p               p",
+              "p               p",
+              "p               p",
+              "sssssssssssssssss",
+              "p               p",
+              "p               p",
+              "p               p",
+              "sssssssssssssssss"
+            ],
+            "palette": [
+              {
+                "char": "s",
+                "rgb": "#a07040"
+              },
+              {
+                "char": "p",
+                "rgb": "#704828"
+              }
+            ]
+          },
+          "tint": "#ffffff",
+          "opacity": 1
+        }
+      }
+    },
+    {
+      "id": 6,
+      "name": "item 0 slot 0",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            -23,
+            -15,
+            6
+          ]
+        },
+        "LocalToWorld": {},
+        "RenderBounds": {},
+        "Sprite": {
+          "image": {
+            "rows": [
+              " k ",
+              "rrr",
+              "rrr"
+            ],
+            "palette": [
+              {
+                "char": "k",
+                "rgb": "#c0a080"
+              },
+              {
+                "char": "r",
+                "rgb": "#d04070"
+              }
+            ]
+          },
+          "tint": "#ffffff",
+          "opacity": 1
+        }
+      }
+    },
+    {
+      "id": 7,
+      "name": "item 0 slot 1",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            -19,
+            -15,
+            6
+          ]
+        },
+        "LocalToWorld": {},
+        "RenderBounds": {},
+        "Sprite": {
+          "image": {
+            "rows": [
+              " k ",
+              "rrr",
+              "rrr"
+            ],
+            "palette": [
+              {
+                "char": "k",
+                "rgb": "#c0a080"
+              },
+              {
+                "char": "r",
+                "rgb": "#d04070"
+              }
+            ]
+          },
+          "tint": "#ffffff",
+          "opacity": 1
+        }
+      }
+    },
+    {
+      "id": 8,
+      "name": "item 0 slot 2",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            -15,
+            -15,
+            6
+          ]
+        },
+        "LocalToWorld": {},
+        "RenderBounds": {},
+        "Sprite": {
+          "image": {
+            "rows": [
+              " k ",
+              "rrr",
+              "rrr"
+            ],
+            "palette": [
+              {
+                "char": "k",
+                "rgb": "#c0a080"
+              },
+              {
+                "char": "r",
+                "rgb": "#d04070"
+              }
+            ]
+          },
+          "tint": "#ffffff",
+          "opacity": 1
+        }
+      }
+    },
+    {
+      "id": 9,
+      "name": "item 0 slot 3",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            -11,
+            -15,
+            6
+          ]
+        },
+        "LocalToWorld": {},
+        "RenderBounds": {},
+        "Sprite": {
+          "image": {
+            "rows": [
+              " k ",
+              "rrr",
+              "rrr"
+            ],
+            "palette": [
+              {
+                "char": "k",
+                "rgb": "#c0a080"
+              },
+              {
+                "char": "r",
+                "rgb": "#d04070"
+              }
+            ]
+          },
+          "tint": "#ffffff",
+          "opacity": 1
+        }
+      }
+    },
+    {
+      "id": 10,
+      "name": "item 1 slot 0",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            -23,
+            -11,
+            6
+          ]
+        },
+        "LocalToWorld": {},
+        "RenderBounds": {},
+        "Sprite": {
+          "image": {
+            "rows": [
+              "   ",
+              "bbb",
+              "BBB"
+            ],
+            "palette": [
+              {
+                "char": "b",
+                "rgb": "#e0b060"
+              },
+              {
+                "char": "B",
+                "rgb": "#b07830"
+              }
+            ]
+          },
+          "tint": "#ffffff",
+          "opacity": 1
+        }
+      }
+    },
+    {
+      "id": 11,
+      "name": "item 1 slot 1",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            -19,
+            -11,
+            6
+          ]
+        },
+        "LocalToWorld": {},
+        "RenderBounds": {},
+        "Sprite": {
+          "image": {
+            "rows": [
+              "   ",
+              "bbb",
+              "BBB"
+            ],
+            "palette": [
+              {
+                "char": "b",
+                "rgb": "#e0b060"
+              },
+              {
+                "char": "B",
+                "rgb": "#b07830"
+              }
+            ]
+          },
+          "tint": "#ffffff",
+          "opacity": 1
+        }
+      }
+    },
+    {
+      "id": 12,
+      "name": "item 1 slot 2",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            -15,
+            -11,
+            6
+          ]
+        },
+        "LocalToWorld": {},
+        "RenderBounds": {},
+        "Sprite": {
+          "image": {
+            "rows": [
+              "   ",
+              "bbb",
+              "BBB"
+            ],
+            "palette": [
+              {
+                "char": "b",
+                "rgb": "#e0b060"
+              },
+              {
+                "char": "B",
+                "rgb": "#b07830"
+              }
+            ]
+          },
+          "tint": "#ffffff",
+          "opacity": 1
+        }
+      }
+    },
+    {
+      "id": 13,
+      "name": "item 1 slot 3",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            -11,
+            -11,
+            6
+          ]
+        },
+        "LocalToWorld": {},
+        "RenderBounds": {},
+        "Sprite": {
+          "image": {
+            "rows": [
+              "   ",
+              "bbb",
+              "BBB"
+            ],
+            "palette": [
+              {
+                "char": "b",
+                "rgb": "#e0b060"
+              },
+              {
+                "char": "B",
+                "rgb": "#b07830"
+              }
+            ]
+          },
+          "tint": "#ffffff",
+          "opacity": 1
+        }
+      }
+    },
+    {
+      "id": 14,
+      "name": "shelf 2",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            2,
+            -13,
+            7
+          ]
+        },
+        "LocalToWorld": {},
+        "RenderBounds": {},
+        "Sprite": {
+          "image": {
+            "rows": [
+              "p               p",
+              "p               p",
+              "p               p",
+              "sssssssssssssssss",
+              "p               p",
+              "p               p",
+              "p               p",
+              "sssssssssssssssss"
+            ],
+            "palette": [
+              {
+                "char": "s",
+                "rgb": "#a07040"
+              },
+              {
+                "char": "p",
+                "rgb": "#704828"
+              }
+            ]
+          },
+          "tint": "#ffffff",
+          "opacity": 1
+        }
+      }
+    },
+    {
+      "id": 15,
+      "name": "item 2 slot 0",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            -4,
+            -15,
+            6
+          ]
+        },
+        "LocalToWorld": {},
+        "RenderBounds": {},
+        "Sprite": {
+          "image": {
+            "rows": [
+              "ooo",
+              "o o",
+              "ooo"
+            ],
+            "palette": [
+              {
+                "char": "o",
+                "rgb": "#c8a878"
+              }
+            ]
+          },
+          "tint": "#ffffff",
+          "opacity": 1
+        }
+      }
+    },
+    {
+      "id": 16,
+      "name": "item 2 slot 1",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            0,
+            -15,
+            6
+          ]
+        },
+        "LocalToWorld": {},
+        "RenderBounds": {},
+        "Sprite": {
+          "image": {
+            "rows": [
+              "ooo",
+              "o o",
+              "ooo"
+            ],
+            "palette": [
+              {
+                "char": "o",
+                "rgb": "#c8a878"
+              }
+            ]
+          },
+          "tint": "#ffffff",
+          "opacity": 1
+        }
+      }
+    },
+    {
+      "id": 17,
+      "name": "item 2 slot 2",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            4,
+            -15,
+            6
+          ]
+        },
+        "LocalToWorld": {},
+        "RenderBounds": {},
+        "Sprite": {
+          "image": {
+            "rows": [
+              "ooo",
+              "o o",
+              "ooo"
+            ],
+            "palette": [
+              {
+                "char": "o",
+                "rgb": "#c8a878"
+              }
+            ]
+          },
+          "tint": "#ffffff",
+          "opacity": 1
+        }
+      }
+    },
+    {
+      "id": 18,
+      "name": "item 2 slot 3",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            8,
+            -15,
+            6
+          ]
+        },
+        "LocalToWorld": {},
+        "RenderBounds": {},
+        "Sprite": {
+          "image": {
+            "rows": [
+              "ooo",
+              "o o",
+              "ooo"
+            ],
+            "palette": [
+              {
+                "char": "o",
+                "rgb": "#c8a878"
+              }
+            ]
+          },
+          "tint": "#ffffff",
+          "opacity": 1
+        }
+      }
+    },
+    {
+      "id": 19,
+      "name": "item 3 slot 0",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            -4,
+            -11,
+            6
+          ]
+        },
+        "LocalToWorld": {},
+        "RenderBounds": {},
+        "Sprite": {
+          "image": {
+            "rows": [
+              " k ",
+              "kyk",
+              "kyk"
+            ],
+            "palette": [
+              {
+                "char": "k",
+                "rgb": "#404040"
+              },
+              {
+                "char": "y",
+                "rgb": "#f0d040"
+              }
+            ]
+          },
+          "tint": "#ffffff",
+          "opacity": 1
+        }
+      }
+    },
+    {
+      "id": 20,
+      "name": "item 3 slot 1",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            0,
+            -11,
+            6
+          ]
+        },
+        "LocalToWorld": {},
+        "RenderBounds": {},
+        "Sprite": {
+          "image": {
+            "rows": [
+              " k ",
+              "kyk",
+              "kyk"
+            ],
+            "palette": [
+              {
+                "char": "k",
+                "rgb": "#404040"
+              },
+              {
+                "char": "y",
+                "rgb": "#f0d040"
+              }
+            ]
+          },
+          "tint": "#ffffff",
+          "opacity": 1
+        }
+      }
+    },
+    {
+      "id": 21,
+      "name": "item 3 slot 2",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            4,
+            -11,
+            6
+          ]
+        },
+        "LocalToWorld": {},
+        "RenderBounds": {},
+        "Sprite": {
+          "image": {
+            "rows": [
+              " k ",
+              "kyk",
+              "kyk"
+            ],
+            "palette": [
+              {
+                "char": "k",
+                "rgb": "#404040"
+              },
+              {
+                "char": "y",
+                "rgb": "#f0d040"
+              }
+            ]
+          },
+          "tint": "#ffffff",
+          "opacity": 1
+        }
+      }
+    },
+    {
+      "id": 22,
+      "name": "item 3 slot 3",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            8,
+            -11,
+            6
+          ]
+        },
+        "LocalToWorld": {},
+        "RenderBounds": {},
+        "Sprite": {
+          "image": {
+            "rows": [
+              " k ",
+              "kyk",
+              "kyk"
+            ],
+            "palette": [
+              {
+                "char": "k",
+                "rgb": "#404040"
+              },
+              {
+                "char": "y",
+                "rgb": "#f0d040"
+              }
+            ]
+          },
+          "tint": "#ffffff",
+          "opacity": 1
+        }
+      }
+    },
+    {
+      "id": 23,
+      "name": "shopkeeper",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            -5,
+            -3.5,
+            4
+          ]
+        },
+        "LocalToWorld": {},
+        "RenderBounds": {},
+        "Sprite": {
+          "image": {
+            "path": "sprites/shopkeeper.pattern.json"
+          },
+          "tint": "#ffffff",
+          "opacity": 1
+        }
+      }
+    },
+    {
+      "id": 24,
+      "name": "counter",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            -5,
+            0,
+            1
+          ]
+        },
+        "LocalToWorld": {},
+        "RenderBounds": {},
+        "Sprite": {
+          "image": {
+            "rows": [
+              "cccccccccccccc",
+              "kkkkkkkkkkkkkk",
+              "kkkkkkkkkkkkkk",
+              "kkkkkkkkkkkkkk",
+              "KKKKKKKKKKKKKK",
+              "kkkkkkkkkkkkkk",
+              "kkkkkkkkkkkkkk",
+              "kkkkkkkkkkkkkk"
+            ],
+            "palette": [
+              {
+                "char": "c",
+                "rgb": "#c08850"
+              },
+              {
+                "char": "k",
+                "rgb": "#8a5a34"
+              },
+              {
+                "char": "K",
+                "rgb": "#7a4e2c"
+              }
+            ]
+          },
+          "tint": "#ffffff",
+          "opacity": 1
+        }
+      }
+    },
+    {
+      "id": 30,
+      "name": "titleHeader",
+      "enabled": true,
+      "components": {
+        "UiOffset": {
+          "x": 0,
+          "y": 1,
+          "anchorX": 0.5,
+          "anchorY": 0
+        },
+        "UiLayout": {
+          "direction": "column",
+          "align": "center"
+        }
+      }
+    },
+    {
+      "id": 31,
+      "name": "titleName",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 30
+        },
+        "UiText": {
+          "text": "S H O P K E E P E R",
+          "foreground": "#f0c060"
+        }
+      }
+    },
+    {
+      "id": 32,
+      "name": "titlePitch",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 30
+        },
+        "UiText": {
+          "text": "Haggle, restock and pay the rent until the shop is yours.",
+          "foreground": {
+            "palette": 15
+          }
+        }
+      }
+    },
+    {
+      "id": 40,
+      "name": "titleMenu",
+      "enabled": true,
+      "components": {
+        "UiOffset": {
+          "x": 0,
+          "y": 0,
+          "anchorX": 0.5,
+          "anchorY": 1
+        },
+        "UiBox": {
+          "border": "double",
+          "borderColor": "#c8963c",
+          "background": "#1e1612"
+        },
+        "UiLayout": {
+          "direction": "column",
+          "align": "center",
+          "gap": 1,
+          "paddingLeft": 3,
+          "paddingRight": 3
+        },
+        "UiFocusScope": {},
+        "ShopTitle": {
+          "menu": 42,
+          "record": 41,
+          "continueButton": 43,
+          "quitButton": 45
+        }
+      }
+    },
+    {
+      "id": 41,
+      "name": "titleRecord",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 40
+        },
+        "UiText": {
+          "text": "",
+          "foreground": "#f0c060"
+        }
+      }
+    },
+    {
+      "id": 42,
+      "name": "titleButtons",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 40
+        },
+        "UiLayout": {
+          "direction": "column",
+          "align": "stretch"
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 20
+        }
+      }
+    },
+    {
+      "id": 43,
+      "name": "titleContinue",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 42
+        },
+        "UiText": {
+          "text": "Continue",
+          "alignX": "center"
+        },
+        "UiButton": {
+          "background": "#3a2c24",
+          "hoveredBackground": "#5a4232",
+          "pressedBackground": "#a06a30",
+          "focusedBackground": "#8a5a2a",
+          "border": "none"
+        },
+        "ShopMenuButton": {
+          "action": "Continue"
+        }
+      }
+    },
+    {
+      "id": 44,
+      "name": "titleNewShop",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 42
+        },
+        "UiText": {
+          "text": "New shop",
+          "alignX": "center"
+        },
+        "UiButton": {
+          "background": "#3a2c24",
+          "hoveredBackground": "#5a4232",
+          "pressedBackground": "#a06a30",
+          "focusedBackground": "#8a5a2a",
+          "border": "none"
+        },
+        "ShopMenuButton": {
+          "action": "NewShop"
+        }
+      }
+    },
+    {
+      "id": 45,
+      "name": "titleQuit",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 42
+        },
+        "UiText": {
+          "text": "Quit",
+          "alignX": "center"
+        },
+        "UiButton": {
+          "background": "#3a2c24",
+          "hoveredBackground": "#5a4232",
+          "pressedBackground": "#a06a30",
+          "focusedBackground": "#8a5a2a",
+          "border": "none"
+        },
+        "ShopMenuButton": {
+          "action": "Quit"
+        }
+      }
+    },
+    {
+      "id": 46,
+      "name": "titleHint",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 40
+        },
+        "UiText": {
+          "text": "Up/Down: choose   Enter: select   Esc: quit",
+          "foreground": "#9a8a78"
+        }
+      }
+    }
+  ]
+}

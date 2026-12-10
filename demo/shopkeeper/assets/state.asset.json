@@ -3,7 +3,7 @@
   "version": 1,
   "type": "ShopState",
   "types": {
-    "ShopPhase": "enum<Waiting=waiting|Arriving=arriving|Haggling=haggling|Leaving=leaving|DayOver=dayOver|Bankrupt=bankrupt|Won=won>"
+    "ShopPhase": "enum<Title=title|Waiting=waiting|Arriving=arriving|Haggling=haggling|Leaving=leaving|DayOver=dayOver|Bankrupt=bankrupt|Won=won>"
   },
   "schema": {
     "phase": "ShopPhase",
@@ -25,7 +25,7 @@
     "newBest": "boolean"
   },
   "fields": {
-    "phase": "Waiting",
+    "phase": "Title",
     "day": 1,
     "gold": 40,
     "stock": [

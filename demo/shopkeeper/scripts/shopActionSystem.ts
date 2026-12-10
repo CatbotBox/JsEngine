@@ -2,9 +2,11 @@ import {SpriteAnimator} from "@jsengine/engine/animation";
 import {INCLUDING_DISABLED} from "@jsengine/engine/core";
 import type {Entity} from "@jsengine/engine/core";
 import {Input, PointerButton} from "@jsengine/engine/input";
-import {clampedNumber, closeUiModal, modalContaining, UiEvents, UiInteractable, UiListSelection, UiNumberField, WITHOUT_CANCEL} from "@jsengine/engine/ui";
+import {clampedNumber, closeUiModal, modalContaining, UiEvents, UiFocus, UiInteractable, UiListSelection, UiNumberField, WITHOUT_CANCEL} from "@jsengine/engine/ui";
 import {Customer, ShopAction, ShopButton, ShopDaySummary, ShopUi} from "./components";
-import {askCustomer, AskOutcome, buyStock, openNextDay, refuseCustomer, sellItem, startOver} from "./shopRules";
+import {menuStepOf, NO_MENU_STEP} from "./menuInput";
+import {shopRunRequestsOf} from "./runRequests";
+import {askCustomer, AskOutcome, buyStock, openNextDay, refuseCustomer, sellItem, startNewShop} from "./shopRules";
 import {ShopSystem} from "./shopSystem";
 import {ShopConfig, ShopPhase, ShopState} from "../generated/config";
 import {projectInputActionsOf} from "../generated/inputActions";
@@ -21,6 +23,7 @@ const LOWER = -1;
 const HIGHER = 1;
 const FIRST_ITEM = 0;
 const LAST_OFFSET = 1;
+const SUMMARY_BUTTON_COUNT = 2;
 
 export class ShopActionSystem extends ShopSystem {
     private readonly _shopUi = this.createEntityQuery([ShopUi]);
@@ -39,24 +42,34 @@ export class ShopActionSystem extends ShopSystem {
             this.world.requestQuit();
             return;
         }
-        const shopUi = this._shopUi.tryGetSingleton(SHOP_UI, INCLUDING_DISABLED)?.shopUi;
-        if (shopUi !== undefined) {
-            if (input.actionPressed(actions.sell)) this.press(shopUi.sellButton);
-            if (input.actionPressed(actions.ask)) this.press(shopUi.askButton);
-            if (input.actionPressed(actions.refuse)) this.press(shopUi.refuseButton);
-            if (input.actionPressed(actions.buy)) this.press(shopUi.buyButton);
-            if (input.actionPressed(actions.askLess)) this.press(shopUi.askLessButton);
-            if (input.actionPressed(actions.askMore)) this.press(shopUi.askMoreButton);
-            if (input.actionPressed(actions.previousItem)) this.pickItem(shopUi, LOWER);
-            if (input.actionPressed(actions.nextItem)) this.pickItem(shopUi, HIGHER);
-        }
         const summary = this._summaries.tryGetSingleton(DAY_SUMMARY, INCLUDING_DISABLED)?.summary;
-        if (summary !== undefined && input.actionPressed(actions.confirm)) this.press(summary.button);
+        const shopUi = this._shopUi.tryGetSingleton(SHOP_UI, INCLUDING_DISABLED)?.shopUi;
+        if (summary !== undefined) this.runSummary(input, summary);
+        else if (shopUi !== undefined) this.runShopKeys(input, shopUi);
         const events = this.world.resources.getOrCreate(UiEvents);
         const clicks = events.of("click");
         for (let i = 0; i < clicks.length; i++) {
             if (clicks[i].button === PointerButton.Left) this.press(clicks[i].target);
         }
+    }
+
+    private runShopKeys(input: Input, shopUi: ShopUi): void {
+        const actions = this._actions;
+        if (input.actionPressed(actions.sell)) this.press(shopUi.sellButton);
+        if (input.actionPressed(actions.ask)) this.press(shopUi.askButton);
+        if (input.actionPressed(actions.refuse)) this.press(shopUi.refuseButton);
+        if (input.actionPressed(actions.buy)) this.press(shopUi.buyButton);
+        if (input.actionPressed(actions.askLess)) this.press(shopUi.askLessButton);
+        if (input.actionPressed(actions.askMore)) this.press(shopUi.askMoreButton);
+        if (input.actionPressed(actions.previousItem)) this.pickItem(shopUi, LOWER);
+        if (input.actionPressed(actions.nextItem)) this.pickItem(shopUi, HIGHER);
+    }
+
+    private runSummary(input: Input, summary: ShopDaySummary): void {
+        const actions = this._actions, focus = this.world.resources.getOrCreate(UiFocus);
+        const steps = menuStepOf(this.world, actions.navigateLeft, actions.navigateRight) + menuStepOf(this.world, actions.navigateUp, actions.navigateDown);
+        if (steps % SUMMARY_BUTTON_COUNT !== NO_MENU_STEP) focus.focus(focus.focused === summary.button ? summary.backButton : summary.button);
+        if (input.actionPressed(actions.confirm)) this.press(focus.focused === summary.backButton ? summary.backButton : summary.button);
     }
 
     private press(button: Entity): void {
@@ -93,7 +106,11 @@ export class ShopActionSystem extends ShopSystem {
                 break;
             case ShopAction.StartOver:
                 closeUiModal(this.world, modalContaining(this.world, button), WITHOUT_CANCEL);
-                startOver(this.world);
+                startNewShop(this.world);
+                break;
+            case ShopAction.BackToTitle:
+                closeUiModal(this.world, modalContaining(this.world, button), WITHOUT_CANCEL);
+                shopRunRequestsOf(this.world).returnToTitle = true;
                 break;
         }
     }

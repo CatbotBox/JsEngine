@@ -124,6 +124,90 @@
           "Start"
         ],
         "gamepadAxes": []
+      },
+      {
+        "name": "back",
+        "keys": [
+          "Escape"
+        ],
+        "chords": [],
+        "buttons": [],
+        "gamepadButtons": [
+          "East"
+        ],
+        "gamepadAxes": []
+      },
+      {
+        "name": "navigateUp",
+        "keys": [
+          "Up"
+        ],
+        "chords": [],
+        "buttons": [],
+        "gamepadButtons": [
+          "DPadUp"
+        ],
+        "gamepadAxes": [
+          {
+            "axis": "LeftY",
+            "direction": "Negative",
+            "threshold": 0.5
+          }
+        ]
+      },
+      {
+        "name": "navigateDown",
+        "keys": [
+          "Down"
+        ],
+        "chords": [],
+        "buttons": [],
+        "gamepadButtons": [
+          "DPadDown"
+        ],
+        "gamepadAxes": [
+          {
+            "axis": "LeftY",
+            "direction": "Positive",
+            "threshold": 0.5
+          }
+        ]
+      },
+      {
+        "name": "navigateLeft",
+        "keys": [
+          "Left"
+        ],
+        "chords": [],
+        "buttons": [],
+        "gamepadButtons": [
+          "DPadLeft"
+        ],
+        "gamepadAxes": [
+          {
+            "axis": "LeftX",
+            "direction": "Negative",
+            "threshold": 0.5
+          }
+        ]
+      },
+      {
+        "name": "navigateRight",
+        "keys": [
+          "Right"
+        ],
+        "chords": [],
+        "buttons": [],
+        "gamepadButtons": [
+          "DPadRight"
+        ],
+        "gamepadAxes": [
+          {
+            "axis": "LeftX",
+            "direction": "Positive",
+            "threshold": 0.5
+          }
+        ]
       }
     ]
   }

@@ -14,6 +14,7 @@ export const ShopAction = {
     BuyStock: "buyStock",
     NextDay: "nextDay",
     StartOver: "startOver",
+    BackToTitle: "backToTitle",
 } as const;
 
 export type ShopAction = typeof ShopAction[keyof typeof ShopAction];
@@ -24,6 +25,14 @@ export const ShopListKind = {
 } as const;
 
 export type ShopListKind = typeof ShopListKind[keyof typeof ShopListKind];
+
+export const ShopMenuAction = {
+    Continue: "continue",
+    NewShop: "newShop",
+    Quit: "quit",
+} as const;
+
+export type ShopMenuAction = typeof ShopMenuAction[keyof typeof ShopMenuAction];
 
 export class Customer extends Component {
     public static readonly category = SHOP_CATEGORY;
@@ -81,8 +90,24 @@ export class ShopDaySummary extends Component {
     public title: Entity = NULL_ENTITY;
     public text: Entity = NULL_ENTITY;
     public button: Entity = NULL_ENTITY;
+    public backButton: Entity = NULL_ENTITY;
 }
 
 export class ShopSalePopup extends Component {
     public static readonly category = SHOP_CATEGORY;
+}
+
+export class ShopMenuButton extends Component {
+    public static readonly category = SHOP_CATEGORY;
+
+    public action: ShopMenuAction = ShopMenuAction.NewShop;
+}
+
+export class ShopTitle extends Component {
+    public static readonly category = SHOP_CATEGORY;
+
+    public menu: Entity = NULL_ENTITY;
+    public record: Entity = NULL_ENTITY;
+    public continueButton: Entity = NULL_ENTITY;
+    public quitButton: Entity = NULL_ENTITY;
 }

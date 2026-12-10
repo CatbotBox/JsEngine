@@ -6,7 +6,7 @@ import {PrefabSpawner, requirePrefab} from "@jsengine/engine/scene";
 import {LocalPosition} from "@jsengine/engine/translation";
 import {Customer, ShopDaySummary} from "./components";
 import {ShopSystem} from "./shopSystem";
-import {restoreSavedShop, restoreShopRecord, saveShop} from "./shopSave";
+import {saveShop} from "./shopSave";
 import {closeDay, CONFIG_FILE, requireValidCustomerKinds, rollCustomer} from "./shopRules";
 import {playShopSound} from "./shopSounds";
 import {ShopConfig, ShopPhase, ShopState} from "../generated/config";
@@ -29,8 +29,6 @@ export class ShopCustomerSystem extends ShopSystem {
         this.requireResourceForUpdate(ShopConfig);
         this.requireResourceForUpdate(ShopState);
         requireValidCustomerKinds(this.world.resources.get(ShopConfig));
-        restoreSavedShop(this.world);
-        restoreShopRecord(this.world);
     }
 
     onUpdate(): void {
