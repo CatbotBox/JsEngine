@@ -291,6 +291,7 @@ function buildEveryComponentWorld(world: World, platform: MemoryPlatform): Every
 
     const renderMesh = new RenderMesh(Mesh.fromFile(MESH_PATH, platform), 0x00FF7F);
     renderMesh.faceCulling = FaceCulling.None;
+    renderMesh.castsShadows = false;
     const meshHolder = em.createEntity("meshHolder", [renderMesh, new LocalPosition(0, 0, 5), new LocalToWorld(), new InterpolatedTransform(INTERPOLATION_OFF), new BoxCollider(0.5, 1, 1.5), new Trigger()]);
     const velocity = new Velocity();
     velocity.xUnitsPerSecond = 1.5;
@@ -668,6 +669,18 @@ describe("scene serialization", () => {
         expect(Object.keys(child)).toEqual(["LocalPosition", "Parent", "Sprite", "LocalToWorld", "RenderBounds"]);
     });
 
+    test("a RenderMesh saved before castsShadows existed loads casting shadows and saves the field back", () => {
+        const platform = memoryPlatform();
+        const registry = engineRegistry();
+        const document = parseSceneDocument({format: SCENE_DOCUMENT_FORMAT, version: SCENE_DOCUMENT_VERSION, entities: [
+            {id: 1, name: "model", enabled: ENABLED, components: {RenderMesh: {mesh: {path: MESH_PATH}, color: "#ffffff", faceCulling: "BackFaces"}}},
+        ]});
+        const world = newWorld(platform);
+        const loaded = deserializeInto(world, registry, document, {assets: platformSceneAssetLoader(platform)});
+        expect(world.entityManager.getComponent<RenderMesh>(loaded.entities[0], RenderMesh)!.castsShadows).toBe(true);
+        expect(componentsNamed(serializeWorld(world, registry).document, "model").RenderMesh.castsShadows).toBe(true);
+    });
+
     test("sprite images are saved inline unless they came from a file; meshes are saved by path", () => {
         const platform = memoryPlatform();
         const registry = engineRegistry();
@@ -677,7 +690,7 @@ describe("scene serialization", () => {
         const inline = componentsNamed(saved.document, "child").Sprite;
         expect(inline).toEqual({image: {width: INLINE_SIZE, height: INLINE_SIZE, rgbaBase64: "/wAA/wD/AIAAAP8ACQgH/w=="}, tint: "#123456", opacity: 0.5});
         expect(componentsNamed(saved.document, "moon").Sprite.image).toEqual({path: SPRITE_PATH});
-        expect(componentsNamed(saved.document, "meshHolder").RenderMesh).toEqual({mesh: {path: MESH_PATH}, color: "#00ff7f", faceCulling: "None"});
+        expect(componentsNamed(saved.document, "meshHolder").RenderMesh).toEqual({mesh: {path: MESH_PATH}, color: "#00ff7f", faceCulling: "None", castsShadows: false});
         expect(componentsNamed(saved.document, "root").TweenPositionCurve).toEqual({curve: {path: CURVE_PATH}});
         expect(componentsNamed(saved.document, "root").TweenScaleCurve).toEqual({curve: {keys: SETTLE_CURVE_KEYS}});
         expect(sceneAssetPaths(saved.document, registry)).toEqual([{kind: "easeCurve", path: CURVE_PATH}, {kind: "mesh", path: MESH_PATH}, {kind: "spriteImage", path: SPRITE_PATH}, {kind: "audioClip", path: SOUND_PATH}]);
@@ -688,7 +701,9 @@ describe("scene serialization", () => {
         const image = em.getComponent<Sprite>(loaded.entities[recordIndexNamed(saved.document, "child")], Sprite)!.image!;
         expect(image.sourcePath).toBeUndefined();
         expect(Array.from(image.rgba)).toEqual(Array.from(INLINE_RGBA));
-        const mesh = em.getComponent<RenderMesh>(loaded.entities[recordIndexNamed(saved.document, "meshHolder")], RenderMesh)!.mesh!;
+        const loadedRenderMesh = em.getComponent<RenderMesh>(loaded.entities[recordIndexNamed(saved.document, "meshHolder")], RenderMesh)!;
+        expect(loadedRenderMesh.castsShadows).toBe(false);
+        const mesh = loadedRenderMesh.mesh!;
         expect(mesh.sourcePath).toBe(MESH_PATH);
         expect(mesh.triangleCount).toBe(1);
         expect(em.getComponent<Sprite>(loaded.entities[recordIndexNamed(saved.document, "moon")], Sprite)!.image!.sourcePath).toBe(SPRITE_PATH);

@@ -35,7 +35,7 @@ export class GpuRowLevels {
         this._cursor = 0;
     }
 
-    public claim({start, end}: BoundedMeshSpan): number {
+    public claim({start, end}: MeshSpan): number {
         const firstLevel = this._cursor;
         this._cursor = firstLevel + end - start;
         if (this._cursor > this._levels.length) {

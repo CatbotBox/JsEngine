@@ -9,6 +9,7 @@ export class RenderMesh extends Component {
     static readonly requires = [RenderBounds];
 
     public faceCulling: FaceCulling = FaceCulling.BackFaces;
+    public castsShadows = true;
 
     public constructor(private _mesh?: Mesh, private _color: number = WHITE_RGB) {
         super();
