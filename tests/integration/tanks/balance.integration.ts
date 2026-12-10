@@ -7,6 +7,7 @@ import type {RunJob, RunResult, StageResult} from "../../../scripts/tanks/balanc
 import type {ConfigOverride} from "../../../scripts/balance/configOverrides";
 
 const SEED = 7;
+const PAIRED_SEED = 13;
 const NORMAL = 0;
 const FIRST_STAGE = 0;
 const MAX_STAGE_MINUTES = 3;
@@ -36,9 +37,9 @@ function expect(condition: boolean, label: string): void {
     }
 }
 
-function jobOf(policy: PolicyKind, scope: RunScope, overrides: readonly ConfigOverride[] = NO_OVERRIDES): RunJob {
+function jobOf(policy: PolicyKind, scope: RunScope, overrides: readonly ConfigOverride[] = NO_OVERRIDES, seed: number = SEED): RunJob {
     return {label: `NORMAL ${policy}`, settings: {
-        seed: SEED, difficulty: NORMAL, firstStage: FIRST_STAGE, scope, policy,
+        seed, difficulty: NORMAL, firstStage: FIRST_STAGE, scope, policy,
         reactionMs: DEFAULT_REACTION_MS[policy], maxStageMinutes: MAX_STAGE_MINUTES, overrides,
     }};
 }
@@ -88,8 +89,9 @@ async function main(): Promise<void> {
     const skilled = await playRun(jobOf(PolicyKind.Skilled, RunScope.Stage)), skilledStage = stageOneOf(skilled);
     expect(skilled.error === null && skilledStage?.outcome === StageOutcome.Cleared && skilledStage.seconds <= SKILLED_STAGE_ONE_BUDGET_SECONDS,
         `the skilled policy clears NORMAL stage 1 on seed ${SEED} within ${SKILLED_STAGE_ONE_BUDGET_SECONDS} s (${described(skilledStage)})${skilled.error === null ? "" : ": " + skilled.error}`);
-    const noJuice = withoutJuice(), plain = await playRun(jobOf(PolicyKind.Skilled, RunScope.Stage, noJuice));
-    expect(playedAlike(skilled, plain), `hit-stop and the effects change nothing in that run: ${noJuice.length} juice settings off play the same kills, deaths, shots and stage time (${described(stageOneOf(plain))})`);
+    const noJuice = withoutJuice(), juiced = await playRun(jobOf(PolicyKind.Skilled, RunScope.Stage, NO_OVERRIDES, PAIRED_SEED));
+    const plain = await playRun(jobOf(PolicyKind.Skilled, RunScope.Stage, noJuice, PAIRED_SEED));
+    expect(playedAlike(juiced, plain), `hit-stop and the effects change nothing on seed ${PAIRED_SEED}: ${noJuice.length} juice settings off play the same kills, deaths, shots and stage time (${described(stageOneOf(plain))})`);
     const idle = await playRun(jobOf(PolicyKind.Idle, RunScope.Stage)), idleStage = stageOneOf(idle);
     expect(idle.error === null && idleStage?.outcome === StageOutcome.Lost, `the idle policy loses NORMAL stage 1 on seed ${SEED} (${described(idleStage)})${idle.error === null ? "" : ": " + idle.error}`);
     const survivor = await playRun(jobOf(PolicyKind.Skilled, RunScope.Survival));

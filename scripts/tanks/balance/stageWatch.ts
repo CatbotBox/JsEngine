@@ -43,7 +43,7 @@ export class StageWatch {
     }
 
     public observe(perception: TankPerception): void {
-        const own = perception.own, tick = perception.simulatedTick, frame = perception.current();
+        const own = perception.own, tick = perception.tick, frame = perception.current();
         if (own.alive && !this.ownAlive) {
             this.ownAliveSinceTick = tick;
             this.ownSpawnX = own.x;
