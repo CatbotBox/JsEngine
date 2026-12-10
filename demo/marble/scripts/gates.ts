@@ -4,11 +4,12 @@ import {MS_PER_SECOND} from "@jsengine/engine/math";
 import {Velocity} from "@jsengine/engine/motion";
 import {BLACK_RGB} from "@jsengine/engine/rendering";
 import {RenderMesh} from "@jsengine/engine/rendering/3d";
+import type {Mesh} from "@jsengine/engine/rendering/3d";
 import {LocalPosition} from "@jsengine/engine/translation";
 import {EFFECTS_BUS} from "./audioBuses";
 import {FloorSwitch, SwitchGate} from "./pieceComponents";
 import {MarbleConfig, MarbleState} from "../generated/config";
-import type {Gates} from "../generated/config";
+import type {Gates, SwitchChannel} from "../generated/config";
 
 const NO_CHANNELS = 0;
 const CHANNEL_BIT = 1;
@@ -19,9 +20,13 @@ const SETTLED_UNITS = 1e-4;
 const SWITCH_ROWS = {read: {floorSwitch: FloorSwitch}};
 const GATE_ROWS = {read: {position: LocalPosition}, write: {gate: SwitchGate, velocity: Velocity, mesh: RenderMesh}};
 
-export function channelColorOf(config: MarbleConfig, channel: number): number {
-    const colors = config.switches.channelColors;
-    return colors[channel % colors.length] ?? BLACK_RGB;
+export function switchChannelOf(config: MarbleConfig, channel: number): SwitchChannel | undefined {
+    const channels = config.switches.channels;
+    return channels[channel % channels.length];
+}
+
+export function channelMeshOr(meshOrUndefined: Mesh | undefined, current: Mesh | undefined): Mesh | undefined {
+    return meshOrUndefined ?? current;
 }
 
 export class SwitchGateSystem extends System {
@@ -66,11 +71,12 @@ export class SwitchGateSystem extends System {
         const targetY = open ? gate.closedYUnits - tuning.sinkUnits : gate.closedYUnits;
         const offsetUnits = targetY - position.y, settled = Math.abs(offsetUnits) < SETTLED_UNITS || this._stepSeconds <= NO_STEP_SECONDS;
         const speed = settled ? STILL : Math.max(-tuning.speedUnitsPerSecond, Math.min(tuning.speedUnitsPerSecond, offsetUnits / this._stepSeconds));
-        const color = channelColorOf(this._config, gate.channel);
-        if (gate.open === open && velocity.yUnitsPerSecond === speed && mesh.color === color) return Unchanged;
+        const channel = switchChannelOf(this._config, gate.channel), color = channel?.color ?? BLACK_RGB, look = channelMeshOr(channel?.gateMesh, mesh.mesh);
+        if (gate.open === open && velocity.yUnitsPerSecond === speed && mesh.color === color && mesh.mesh === look) return Unchanged;
         gate.open = open;
         velocity.yUnitsPerSecond = speed;
         mesh.color = color;
+        mesh.mesh = look;
         return undefined;
     };
 }

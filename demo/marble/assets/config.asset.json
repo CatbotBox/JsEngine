@@ -311,9 +311,14 @@
       "ice": "SurfaceTuning",
       "sand": "SurfaceTuning"
     },
+    "SwitchChannel": {
+      "color": "rgb",
+      "buttonMesh": "asset<mesh>",
+      "gateMesh": "asset<mesh>"
+    },
     "Switches": {
-      "channelColors": [
-        "rgb"
+      "channels": [
+        "SwitchChannel"
       ],
       "pressedColor": "rgb",
       "warningMs": "number",
@@ -567,9 +572,9 @@
         "touch": "Tilt: stick or TILT the phone   Restart: RESTART   Pause: PAUSE"
       },
       "start": {
-        "keys": "WASD or the arrows tilt the board: roll the marble to the green pad",
-        "pad": "The left stick tilts the board: roll the marble to the green pad",
-        "touch": "Drag the stick or TILT the phone: roll the marble to the green pad"
+        "keys": "WASD or the arrows tilt the board: roll the marble to the checkered flag",
+        "pad": "The left stick tilts the board: roll the marble to the checkered flag",
+        "touch": "Drag the stick or TILT the phone: roll the marble to the checkered flag"
       },
       "pause": {
         "keys": "Enter: select   Esc: resume",
@@ -1052,9 +1057,25 @@
       }
     },
     "switches": {
-      "channelColors": [
-        "#9d6bff",
-        "#ff8a2a"
+      "channels": [
+        {
+          "color": "#9d6bff",
+          "buttonMesh": {
+            "path": "models/switchButton/barsButton.obj"
+          },
+          "gateMesh": {
+            "path": "models/gate/gate.obj"
+          }
+        },
+        {
+          "color": "#ff8a2a",
+          "buttonMesh": {
+            "path": "models/switchButton/checksButton.obj"
+          },
+          "gateMesh": {
+            "path": "models/gate/checksGate.obj"
+          }
+        }
       ],
       "pressedColor": "#26303c",
       "warningMs": 1500,

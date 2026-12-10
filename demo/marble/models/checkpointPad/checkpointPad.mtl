@@ -1,0 +1,5 @@
+newmtl Plate
+Kd 0.6 0.6 0.6
+newmtl Mark
+Kd 1 1 1
+Ke 0.35 0.35 0.35

@@ -42,13 +42,13 @@
         "LocalScale": {
           "xyz": [
             1,
-            0.01,
+            1,
             0.8
           ]
         },
         "RenderMesh": {
           "mesh": {
-            "path": "models/cube.obj"
+            "path": "models/goalPad/goalPad.obj"
           },
           "color": "#4cc76b",
           "faceCulling": "BackFaces",

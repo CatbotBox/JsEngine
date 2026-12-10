@@ -1,0 +1,10 @@
+newmtl GoalDark
+Kd 0.45 0.45 0.45
+newmtl GoalLight
+Kd 1 1 1
+Ke 0.25 0.25 0.25
+newmtl FlagPole
+Kd 0.35 0.35 0.35
+newmtl FlagCloth
+Kd 1 1 1
+Ke 0.3 0.3 0.3

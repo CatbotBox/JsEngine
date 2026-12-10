@@ -87,7 +87,7 @@
         },
         "RenderMesh": {
           "mesh": {
-            "path": "models/cube.obj"
+            "path": "models/switchButton/barsButton.obj"
           },
           "color": "#9d6bff",
           "faceCulling": "BackFaces",
