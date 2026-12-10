@@ -76,6 +76,9 @@ const BOTTOM_ROW = TERMINAL_SIZE.rows - 2;
 const LINE_BREAK = "\n";
 const TOP_LEFT_CORNER = "╔";
 const BOTTOM_LEFT_CORNER = "╚";
+const PANEL_SIDE = "║";
+const BACK_BUTTON = " BACK ";
+const RESET_PROGRESS_BUTTON = " RESET PROGRESS ";
 const RECORDS_HEADING = "R E C O R D S";
 const PAUSE_HEADING = "P A U S E D";
 const BATTLE_INTENSE = "musicBattleIntense.wav";
@@ -500,13 +503,23 @@ async function checkRecordsPersist(store: MemorySaveDataStore, score: number): P
     await game.driver.step(SETTLE_FRAMES);
     const row = game.rowWith(`${FIRST_RANK}.`), rows = game.rows(), panel = panelRows(rows);
     expect(coopShown && game.text().includes(formatHudText(records.survivalDifficultyFormat, {difficulty: normal})) && game.text().includes(records.columns.wave)
-        && row.includes(String(score)) && row.includes(` ${wave} `) && game.text().includes(records.soloTableButton),
+        && row.includes(String(score)) && row.includes(` ${wave} `) && game.text().includes(records.coopSurvivalTableButton),
     `the table switch steps from CO-OP to SURVIVAL, which lists the run with its wave ("${row.trim()}")`);
-    expect(panel.top >= NONE && panel.bottom > panel.top && panel.bottom < TERMINAL_SIZE.rows && rows.every(each => each.length <= TERMINAL_SIZE.columns) && game.text().includes("RESET PROGRESS"),
-        "the survival records fit 80x24 with all three buttons");
+    expect(recordsFit(game, records.coopSurvivalTableButton), "the survival records fit 80x24 with all three buttons inside the border");
+    await game.tap(Key.Enter);
+    await game.driver.step(SETTLE_FRAMES);
+    expect(game.text().includes(formatHudText(records.coopSurvivalDifficultyFormat, {difficulty: normal})) && game.text().includes(records.columns.wave) && game.text().includes(records.emptyText)
+        && recordsFit(game, records.soloTableButton), "CO-OP SURVIVAL comes next: an empty table by wave, fitting 80x24 with all three buttons inside the border");
     await game.tap(Key.Enter);
     expect(game.text().includes(formatHudText(records.difficultyFormat, {difficulty: normal})) && !game.text().includes("SURVIVAL  <"), "and on to SOLO again");
     game.stop();
+}
+
+function recordsFit(game: SurvivalGame, tableButton: string): boolean {
+    const rows = game.rows(), panel = panelRows(rows), buttons = game.rowWith(RESET_PROGRESS_BUTTON);
+    const left = buttons.indexOf(PANEL_SIDE), right = buttons.lastIndexOf(PANEL_SIDE);
+    const inside = [BACK_BUTTON, tableButton, RESET_PROGRESS_BUTTON].every(label => buttons.indexOf(label) > left && buttons.indexOf(label) + label.length <= right);
+    return panel.top >= NONE && panel.bottom > panel.top && panel.bottom < TERMINAL_SIZE.rows && rows.every(each => each.length <= TERMINAL_SIZE.columns) && inside;
 }
 
 class OnlineClient {
@@ -656,6 +669,11 @@ async function checkOnlineSurvival(): Promise<void> {
     expect(over && state.lives === NONE, `the team's last life ends the run with "${heading}" on both screens`);
     await rig.run(SETTLE_FRAMES);
     expect(players.every(client => [...client.world.resources.get(TanksProgress).survivalHighScores.values()].every(table => table.length === NONE)), "co-op survival writes no solo survival records");
+    const reachedWave = SECOND_WAVE + FIRST_WAVE_NUMBER;
+    expect(players.every(client => {
+        const entry = highScoreTableOf(client.world.resources.get(TanksProgress).coopSurvivalHighScores, config.difficulties[client.state.difficulty].name)[FIRST_ENTRY];
+        return entry !== undefined && entry.score === state.score && entry.stage === reachedWave;
+    }), `each player keeps the team's run in its co-op survival table: ${state.score} points, wave ${reachedWave}`);
     friend.tap(Key.Enter);
     const retried = await rig.runUntil(() => state.phase === TanksPhase.Playing && state.survival && state.wave === FIRST_WAVE && state.lives === survival.startLives
         && players.every(client => client.state.phase === TanksPhase.Playing && client.state.survival && client.state.wave === FIRST_WAVE));

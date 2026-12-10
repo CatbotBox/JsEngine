@@ -5,7 +5,7 @@ import type {SaveDocument} from "@jsengine/engine/saveData";
 import {TanksConfig, TanksRunOptions} from "../../generated/config";
 import {addHighScore, emptyHighScoreTables, NOT_RANKED} from "./highScores";
 import type {HighScoreEntry, HighScoreTables} from "./highScores";
-import {COOP_HIGH_SCORES_DOCUMENT, HIGH_SCORES_DOCUMENT, noUnlocks, RUN_OPTIONS_DOCUMENT, SURVIVAL_HIGH_SCORES_DOCUMENT, TIPS_DOCUMENT, UNLOCKS_DOCUMENT} from "./saveDocuments";
+import {COOP_HIGH_SCORES_DOCUMENT, COOP_SURVIVAL_HIGH_SCORES_DOCUMENT, HIGH_SCORES_DOCUMENT, noUnlocks, RUN_OPTIONS_DOCUMENT, SURVIVAL_HIGH_SCORES_DOCUMENT, TIPS_DOCUMENT, UNLOCKS_DOCUMENT} from "./saveDocuments";
 import type {SavedSettings, TanksUnlocks} from "./saveDocuments";
 import {firstUnlockedDifficulty, isDifficultyUnlocked} from "./unlocks";
 
@@ -13,11 +13,12 @@ export const RecordTable = {
     Solo: "solo",
     Coop: "coop",
     Survival: "survival",
+    CoopSurvival: "coopSurvival",
 } as const;
 
 export type RecordTable = typeof RecordTable[keyof typeof RecordTable];
 
-export const RECORD_TABLES: readonly RecordTable[] = [RecordTable.Solo, RecordTable.Coop, RecordTable.Survival];
+export const RECORD_TABLES: readonly RecordTable[] = [RecordTable.Solo, RecordTable.Coop, RecordTable.Survival, RecordTable.CoopSurvival];
 
 const NEXT_TABLE = 1;
 
@@ -32,6 +33,7 @@ export class TanksProgress extends Resource {
     public highScores: HighScoreTables = emptyHighScoreTables();
     public coopHighScores: HighScoreTables = emptyHighScoreTables();
     public survivalHighScores: HighScoreTables = emptyHighScoreTables();
+    public coopSurvivalHighScores: HighScoreTables = emptyHighScoreTables();
     public seenTips = false;
     public settings: SavedSettings = new Map();
     public newRecord: NewRecord | undefined = undefined;
@@ -65,6 +67,8 @@ export function highScoresOf(progress: TanksProgress, table: RecordTable): HighS
             return progress.coopHighScores;
         case RecordTable.Survival:
             return progress.survivalHighScores;
+        case RecordTable.CoopSurvival:
+            return progress.coopSurvivalHighScores;
     }
 }
 
@@ -76,7 +80,13 @@ function highScoresDocumentOf(table: RecordTable): SaveDocument<HighScoreTables>
             return COOP_HIGH_SCORES_DOCUMENT;
         case RecordTable.Survival:
             return SURVIVAL_HIGH_SCORES_DOCUMENT;
+        case RecordTable.CoopSurvival:
+            return COOP_SURVIVAL_HIGH_SCORES_DOCUMENT;
     }
+}
+
+export function isSurvivalTable(table: RecordTable): boolean {
+    return table === RecordTable.Survival || table === RecordTable.CoopSurvival;
 }
 
 export function nextRecordTable(table: RecordTable): RecordTable {

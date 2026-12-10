@@ -52,10 +52,9 @@ export class TanksProgressSystem extends System {
         this._sawPlay = false;
         const config = this.world.resources.get(TanksConfig), difficulty = difficultyAt(config, state.difficulty).name, coop = isCoop(this.world);
         if (state.survival) {
-            if (coop) return;
             const reachedWave = waveNumberOf(state.wave);
-            this.unlockWhere(config, condition => survivalConditionMet(condition, difficulty, reachedWave));
-            this.record(state, config, difficulty, RecordTable.Survival, reachedWave);
+            if (!coop) this.unlockWhere(config, condition => survivalConditionMet(condition, difficulty, reachedWave));
+            this.record(state, config, difficulty, coop ? RecordTable.CoopSurvival : RecordTable.Survival, reachedWave);
             return;
         }
         if (state.phase === TanksPhase.Victory && !coop) this.unlockWhere(config, condition => unlockConditionMet(condition, difficulty));

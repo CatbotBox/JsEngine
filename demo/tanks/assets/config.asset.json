@@ -326,7 +326,10 @@
       "newCoopRecordFormat": "string",
       "survivalDifficultyFormat": "string",
       "survivalTableButton": "string",
-      "newSurvivalRecordFormat": "string"
+      "newSurvivalRecordFormat": "string",
+      "coopSurvivalDifficultyFormat": "string",
+      "coopSurvivalTableButton": "string",
+      "newCoopSurvivalRecordFormat": "string"
     },
     "TipsConfig": {
       "heading": "string",
@@ -1855,7 +1858,10 @@
       "newCoopRecordFormat": "CO-OP RECORD  #{rank} on {difficulty}",
       "survivalDifficultyFormat": "SURVIVAL  < {difficulty} >",
       "survivalTableButton": " SURVIVAL ",
-      "newSurvivalRecordFormat": "SURVIVAL RECORD #{rank} {difficulty}"
+      "newSurvivalRecordFormat": "SURVIVAL RECORD #{rank} {difficulty}",
+      "coopSurvivalDifficultyFormat": "CO-OP SURVIVAL  < {difficulty} >",
+      "coopSurvivalTableButton": " CO-OP SURVIVAL ",
+      "newCoopSurvivalRecordFormat": "CO-OP SURVIVAL #{rank} {difficulty}"
     },
     "tips": {
       "heading": "H O W   T O   P L A Y",

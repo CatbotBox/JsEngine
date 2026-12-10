@@ -100,6 +100,14 @@ export const SURVIVAL_HIGH_SCORES_DOCUMENT: SaveDocument<HighScoreTables> = {
     write: highScoreTablesData,
 };
 
+export const COOP_SURVIVAL_HIGH_SCORES_DOCUMENT: SaveDocument<HighScoreTables> = {
+    key: "coopSurvivalHighScores",
+    version: FIRST_VERSION,
+    fallback: emptyHighScoreTables,
+    read: inFirstVersion(highScoreTablesOf),
+    write: highScoreTablesData,
+};
+
 export const RUN_OPTIONS_DOCUMENT: SaveDocument<SavedRunOptions> = {
     key: "runOptions",
     version: FIRST_VERSION,
