@@ -3,6 +3,7 @@ import type {TankPerception} from "./perception";
 import type {SeenBox, SeenTank} from "./seen";
 
 const SPAWN_DEATH_MS = 4000;
+const SPAWN_AREA_UNITS = 10;
 const STUCK_WINDOW_FRAMES = 120;
 const STUCK_DISTANCE_UNITS = 2;
 const MOSTLY_SEEKING_FRACTION = 0.5;
@@ -30,6 +31,8 @@ export class StageWatch {
     public botKills = NO_KILLS;
     private ownAlive = false;
     private ownAliveSinceTick = 0;
+    private ownSpawnX = 0;
+    private ownSpawnY = 0;
     private readonly spawnDeathTicks: number;
     private readonly bots = new Map<number, BotWindow>();
     private ownShells = new Set<number>();
@@ -43,10 +46,12 @@ export class StageWatch {
         const own = perception.own, tick = perception.tick, frame = perception.current();
         if (own.alive && !this.ownAlive) {
             this.ownAliveSinceTick = tick;
+            this.ownSpawnX = own.x;
+            this.ownSpawnY = own.y;
             if (this.spawnedOnCrate(own, perception)) this.blockedSpawns++;
         } else if (!own.alive && this.ownAlive) {
             this.deaths++;
-            if (tick - this.ownAliveSinceTick < this.spawnDeathTicks) this.spawnDeaths++;
+            if (tick - this.ownAliveSinceTick < this.spawnDeathTicks && Math.hypot(own.x - this.ownSpawnX, own.y - this.ownSpawnY) < SPAWN_AREA_UNITS) this.spawnDeaths++;
         }
         this.ownAlive = own.alive;
         for (const bot of frame.bots) this.watchBot(bot, perception);
