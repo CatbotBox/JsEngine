@@ -10216,7 +10216,7 @@ demo/audio web gpu worker: 320 modules, 376497 bytes minified
   src/hosts/web/worldWorker.ts
   src/hosts/web/worldWorkerPlatform.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/marble terminal cells main: 594 modules, 717413 bytes minified
+demo/marble terminal cells main: 599 modules, 735478 bytes minified
   demo/marble/generated/config.ts
   demo/marble/generated/game.ts
   demo/marble/generated/inputActions.ts
@@ -10225,14 +10225,17 @@ demo/marble terminal cells main: 594 modules, 717413 bytes minified
   demo/marble/generated/schemas.ts
   demo/marble/generated/systems.cells.ts
   demo/marble/generated/systems.ts
+  demo/marble/scripts/attractPlayback.ts
   demo/marble/scripts/audioBuses.ts
   demo/marble/scripts/boostPads.ts
   demo/marble/scripts/bumpers.ts
+  demo/marble/scripts/calendarDate.ts
   demo/marble/scripts/checkpointMarkers.ts
   demo/marble/scripts/components.ts
   demo/marble/scripts/confirmDialog.ts
   demo/marble/scripts/controlHints.ts
   demo/marble/scripts/coveringPanel.ts
+  demo/marble/scripts/effectsLevel.ts
   demo/marble/scripts/fractions.ts
   demo/marble/scripts/fullscreen.ts
   demo/marble/scripts/gates.ts
@@ -10282,6 +10285,8 @@ demo/marble terminal cells main: 594 modules, 717413 bytes minified
   demo/marble/scripts/switchLooks.ts
   demo/marble/scripts/switches.ts
   demo/marble/scripts/tilt.ts
+  demo/marble/scripts/tips.ts
+  demo/marble/scripts/titleAttract.ts
   demo/marble/scripts/titleLevelSets.ts
   demo/marble/scripts/titleMenu.ts
   demo/marble/scripts/titlePanels.ts
@@ -10876,7 +10881,7 @@ demo/marble web cells page: 58 modules, 71345 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/marble web cells worker: 585 modules, 711033 bytes minified
+demo/marble web cells worker: 590 modules, 729076 bytes minified
   demo/marble/generated/config.ts
   demo/marble/generated/game.ts
   demo/marble/generated/inputActions.ts
@@ -10885,14 +10890,17 @@ demo/marble web cells worker: 585 modules, 711033 bytes minified
   demo/marble/generated/schemas.ts
   demo/marble/generated/systems.cells.ts
   demo/marble/generated/systems.ts
+  demo/marble/scripts/attractPlayback.ts
   demo/marble/scripts/audioBuses.ts
   demo/marble/scripts/boostPads.ts
   demo/marble/scripts/bumpers.ts
+  demo/marble/scripts/calendarDate.ts
   demo/marble/scripts/checkpointMarkers.ts
   demo/marble/scripts/components.ts
   demo/marble/scripts/confirmDialog.ts
   demo/marble/scripts/controlHints.ts
   demo/marble/scripts/coveringPanel.ts
+  demo/marble/scripts/effectsLevel.ts
   demo/marble/scripts/fractions.ts
   demo/marble/scripts/fullscreen.ts
   demo/marble/scripts/gates.ts
@@ -10942,6 +10950,8 @@ demo/marble web cells worker: 585 modules, 711033 bytes minified
   demo/marble/scripts/switchLooks.ts
   demo/marble/scripts/switches.ts
   demo/marble/scripts/tilt.ts
+  demo/marble/scripts/tips.ts
+  demo/marble/scripts/titleAttract.ts
   demo/marble/scripts/titleLevelSets.ts
   demo/marble/scripts/titleMenu.ts
   demo/marble/scripts/titlePanels.ts
@@ -11520,7 +11530,7 @@ demo/marble web pixels page: 57 modules, 63451 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/marble web pixels worker: 605 modules, 722846 bytes minified
+demo/marble web pixels worker: 610 modules, 740966 bytes minified
   demo/marble/generated/config.ts
   demo/marble/generated/game.ts
   demo/marble/generated/inputActions.ts
@@ -11529,14 +11539,17 @@ demo/marble web pixels worker: 605 modules, 722846 bytes minified
   demo/marble/generated/schemas.ts
   demo/marble/generated/systems.pixels.ts
   demo/marble/generated/systems.ts
+  demo/marble/scripts/attractPlayback.ts
   demo/marble/scripts/audioBuses.ts
   demo/marble/scripts/boostPads.ts
   demo/marble/scripts/bumpers.ts
+  demo/marble/scripts/calendarDate.ts
   demo/marble/scripts/checkpointMarkers.ts
   demo/marble/scripts/components.ts
   demo/marble/scripts/confirmDialog.ts
   demo/marble/scripts/controlHints.ts
   demo/marble/scripts/coveringPanel.ts
+  demo/marble/scripts/effectsLevel.ts
   demo/marble/scripts/fractions.ts
   demo/marble/scripts/fullscreen.ts
   demo/marble/scripts/gates.ts
@@ -11586,6 +11599,8 @@ demo/marble web pixels worker: 605 modules, 722846 bytes minified
   demo/marble/scripts/switchLooks.ts
   demo/marble/scripts/switches.ts
   demo/marble/scripts/tilt.ts
+  demo/marble/scripts/tips.ts
+  demo/marble/scripts/titleAttract.ts
   demo/marble/scripts/titleLevelSets.ts
   demo/marble/scripts/titleMenu.ts
   demo/marble/scripts/titlePanels.ts
@@ -12183,7 +12198,7 @@ demo/marble web gpu page: 56 modules, 62961 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/marble web gpu worker: 648 modules, 797846 bytes minified
+demo/marble web gpu worker: 653 modules, 815987 bytes minified
   demo/marble/generated/config.ts
   demo/marble/generated/game.ts
   demo/marble/generated/inputActions.ts
@@ -12192,14 +12207,17 @@ demo/marble web gpu worker: 648 modules, 797846 bytes minified
   demo/marble/generated/schemas.ts
   demo/marble/generated/systems.gpu.ts
   demo/marble/generated/systems.ts
+  demo/marble/scripts/attractPlayback.ts
   demo/marble/scripts/audioBuses.ts
   demo/marble/scripts/boostPads.ts
   demo/marble/scripts/bumpers.ts
+  demo/marble/scripts/calendarDate.ts
   demo/marble/scripts/checkpointMarkers.ts
   demo/marble/scripts/components.ts
   demo/marble/scripts/confirmDialog.ts
   demo/marble/scripts/controlHints.ts
   demo/marble/scripts/coveringPanel.ts
+  demo/marble/scripts/effectsLevel.ts
   demo/marble/scripts/fractions.ts
   demo/marble/scripts/fullscreen.ts
   demo/marble/scripts/gates.ts
@@ -12249,6 +12267,8 @@ demo/marble web gpu worker: 648 modules, 797846 bytes minified
   demo/marble/scripts/switchLooks.ts
   demo/marble/scripts/switches.ts
   demo/marble/scripts/tilt.ts
+  demo/marble/scripts/tips.ts
+  demo/marble/scripts/titleAttract.ts
   demo/marble/scripts/titleLevelSets.ts
   demo/marble/scripts/titleMenu.ts
   demo/marble/scripts/titlePanels.ts
@@ -22776,6 +22796,7 @@ src/editor/app web gpu worker: 1158 modules, 1413022 bytes minified
   src/hosts/web/worldWorker.ts
   src/hosts/web/worldWorkerPlatform.ts
   src/hosts/web/worldWorkerProtocol.ts
+
 
 
 
