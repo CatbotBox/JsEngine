@@ -1762,7 +1762,8 @@
       "lines": [
         "{move} drive and turn   {fire} fire",
         "shells bank off walls: shoot round cover",
-        "crates break after a few hits",
+        "crates break after a few hits and may drop power-ups",
+        "heavy tanks are slow but take several hits",
         "a blinking tank has just spawned and is immune"
       ],
       "dismissHint": "press {anyButton} to start"
