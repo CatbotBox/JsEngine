@@ -1,6 +1,7 @@
 import {NULL_ENTITY} from "@jsengine/engine/core";
 import type {Entity, World} from "@jsengine/engine/core";
 import {PointerButton} from "@jsengine/engine/input";
+import {Children, Parent} from "@jsengine/engine/translation";
 import {NOT_IN_TREE, UiEvents, UiFocus, UiInteractable, UiTreeIndex} from "@jsengine/engine/ui";
 import type {UiClickEvent} from "@jsengine/engine/ui";
 import {ShopMenuButton} from "./components";
@@ -10,6 +11,8 @@ const NO_CLICKS: readonly UiClickEvent[] = [];
 const NOT_FOUND = -1;
 const FIRST_BUTTON = 0;
 const NO_STEPS = 0;
+const FIRST_CHILD_RANK = 0;
+const NEXT_CHILD_RANK = 1;
 
 function wrapped(index: number, count: number): number {
     return ((index % count) + count) % count;
@@ -23,14 +26,18 @@ export function enabledMenuActionOf(world: World, entity: Entity): ShopMenuActio
     return entityManager.getComponent<UiInteractable>(entity, UiInteractable)?.disabled === true ? undefined : button.action;
 }
 
-export function chosenMenuAction(world: World, confirmPressed: boolean): ShopMenuAction | undefined {
+export function clickedMenuAction(world: World): ShopMenuAction | undefined {
     const clicks = world.resources.tryGet(UiEvents)?.of("click") ?? NO_CLICKS;
     for (let i = 0; i < clicks.length; i++) {
         if (clicks[i].button !== PointerButton.Left) continue;
         const action = enabledMenuActionOf(world, clicks[i].target);
         if (action !== undefined) return action;
     }
-    return confirmPressed ? enabledMenuActionOf(world, world.resources.getOrCreate(UiFocus).focused) : undefined;
+    return undefined;
+}
+
+export function focusedMenuAction(world: World): ShopMenuAction | undefined {
+    return enabledMenuActionOf(world, world.resources.getOrCreate(UiFocus).focused);
 }
 
 function enabledButtonsWithin(world: World, menuRoot: Entity, order: Entity[]): void {
@@ -56,5 +63,20 @@ export function focusFirstMenuButton(world: World, menuRoot: Entity, order: Enti
     enabledButtonsWithin(world, menuRoot, order);
     if (order.length === 0) return false;
     world.resources.getOrCreate(UiFocus).focus(order[FIRST_BUTTON]);
+    return true;
+}
+
+export function orderMenuChildren(world: World, menuEntities: readonly Entity[]): boolean {
+    const entityManager = world.entityManager, ranks = new Map<Entity, number>();
+    for (const entity of menuEntities) {
+        if (!entityManager.exists(entity)) return false;
+        const parent = entityManager.getComponent<Parent>(entity, Parent)?.entity;
+        if (parent === undefined) continue;
+        const children = entityManager.getComponent<Children>(parent, Children);
+        if (children === undefined) return false;
+        const rank = ranks.get(parent) ?? FIRST_CHILD_RANK;
+        if (children.indexOf(entity) !== rank) children.insertChild(entity, rank);
+        ranks.set(parent, rank + NEXT_CHILD_RANK);
+    }
     return true;
 }

@@ -30,9 +30,21 @@ export const ShopMenuAction = {
     Continue: "continue",
     NewShop: "newShop",
     Quit: "quit",
+    Pause: "pause",
+    Resume: "resume",
+    MusicVolume: "musicVolume",
+    SoundVolume: "soundVolume",
+    BackToTitle: "backToTitle",
 } as const;
 
 export type ShopMenuAction = typeof ShopMenuAction[keyof typeof ShopMenuAction];
+
+export const ShopVolume = {
+    Music: "music",
+    Sound: "sound",
+} as const;
+
+export type ShopVolume = typeof ShopVolume[keyof typeof ShopVolume];
 
 export class Customer extends Component {
     public static readonly category = SHOP_CATEGORY;
@@ -110,4 +122,14 @@ export class ShopTitle extends Component {
     public record: Entity = NULL_ENTITY;
     public continueButton: Entity = NULL_ENTITY;
     public quitButton: Entity = NULL_ENTITY;
+}
+
+export class ShopPauseMenu extends Component {
+    public static readonly category = SHOP_CATEGORY;
+}
+
+export class ShopVolumeSlider extends Component {
+    public static readonly category = SHOP_CATEGORY;
+
+    public volume: ShopVolume = ShopVolume.Music;
 }

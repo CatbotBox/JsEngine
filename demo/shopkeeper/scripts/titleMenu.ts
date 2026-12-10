@@ -3,7 +3,7 @@ import type {Entity} from "@jsengine/engine/core";
 import {Input} from "@jsengine/engine/input";
 import {UiFocus, UiText} from "@jsengine/engine/ui";
 import {ShopMenuAction, ShopTitle} from "./components";
-import {chosenMenuAction, focusFirstMenuButton, moveMenuFocus} from "./menuButtons";
+import {clickedMenuAction, focusedMenuAction, focusFirstMenuButton, moveMenuFocus} from "./menuButtons";
 import {menuStepOf, NO_MENU_STEP} from "./menuInput";
 import {ShopOpening, shopRunRequestsOf} from "./runRequests";
 import {daysText} from "./shopRules";
@@ -38,7 +38,7 @@ export class ShopTitleSystem extends ShopSystem {
         }
         if (this._focusPending && focusFirstMenuButton(this.world, title.menu, this._buttonOrder)) this._focusPending = false;
         const input = this.world.resources.get(Input), actions = this._actions;
-        const action = chosenMenuAction(this.world, input.actionPressed(actions.confirm));
+        const action = clickedMenuAction(this.world) ?? (input.actionPressed(actions.confirm) ? focusedMenuAction(this.world) : undefined);
         if (action !== undefined) {
             this.activate(action);
             return;

@@ -120,7 +120,18 @@
         "chords": [],
         "buttons": [],
         "gamepadButtons": [
-          "South",
+          "South"
+        ],
+        "gamepadAxes": []
+      },
+      {
+        "name": "pause",
+        "keys": [
+          "Escape"
+        ],
+        "chords": [],
+        "buttons": [],
+        "gamepadButtons": [
           "Start"
         ],
         "gamepadAxes": []

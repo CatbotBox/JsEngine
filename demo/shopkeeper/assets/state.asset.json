@@ -22,7 +22,8 @@
       "string"
     ],
     "bestDays": "integer",
-    "newBest": "boolean"
+    "newBest": "boolean",
+    "paused": "boolean"
   },
   "fields": {
     "phase": "Title",
@@ -42,6 +43,7 @@
     "message": "The shop is open. Haggle well: rent is due at closing.",
     "ledger": [],
     "bestDays": 0,
-    "newBest": false
+    "newBest": false,
+    "paused": false
   }
 }
