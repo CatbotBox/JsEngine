@@ -20,6 +20,7 @@ class MusicLayer {
     public gain = SILENT;
     public targetGain = FULL_VOLUME;
     public sentGain = SILENT;
+    public duckWhileFadingOutOrUndefined: number | undefined = undefined;
 
     public constructor(public readonly clip: AudioClip, public readonly voice: AudioVoice, public fadeMs: number, public volume: number) {
     }
@@ -85,6 +86,8 @@ export class MusicPlayerSystem extends System {
         let playing = false;
         for (const layer of this._layers) {
             const isWanted = layer.clip === wanted;
+            if (isWanted) layer.duckWhileFadingOutOrUndefined = undefined;
+            else if (layer.duckWhileFadingOutOrUndefined === undefined) layer.duckWhileFadingOutOrUndefined = this._duckVolume;
             layer.targetGain = isWanted ? FULL_VOLUME : SILENT;
             layer.fadeMs = isWanted ? player.fadeInMs : player.fadeOutMs;
             if (!isWanted) continue;
@@ -116,7 +119,7 @@ export class MusicPlayerSystem extends System {
                 layers.pop();
                 continue;
             }
-            const gain = layer.gain * layer.volume * this._duckVolume;
+            const gain = layer.gain * layer.volume * (layer.duckWhileFadingOutOrUndefined ?? this._duckVolume);
             if (gain === layer.sentGain) continue;
             AudioSource.setClipVolume(this.world, layer.voice, gain);
             layer.sentGain = gain;

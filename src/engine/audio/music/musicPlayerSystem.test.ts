@@ -79,6 +79,10 @@ function gain(voice: number, value: number): AudioCommand {
     return {kind: "setVoiceGain", voice, gain: value};
 }
 
+function firstVoiceGains(commands: readonly AudioCommand[]): AudioCommand[] {
+    return commands.filter(command => command.kind === "setVoiceGain" && command.voice === FIRST_VOICE);
+}
+
 function playingTitle(): MusicWorld {
     const audio = musicWorld(WITH_HOST_PLAYER);
     audio.music.track = clipNamed("title");
@@ -121,6 +125,27 @@ describe("MusicPlayerSystem", () => {
         audio.music.duckVolume = FULL;
         expect(step(audio)).toEqual([gain(FIRST_VOICE, DUCKED_HALFWAY)]);
         expect(step(audio)).toEqual([gain(FIRST_VOICE, FULL)]);
+    });
+
+    test("a track fading out keeps the duck it had when its fade began while the new track follows the live duck", () => {
+        const audio = playingTitle();
+        audio.music.duckVolume = QUARTER;
+        step(audio, FADE_MS);
+        audio.music.track = clipNamed("battle");
+        audio.music.duckVolume = FULL;
+        expect(step(audio)).toEqual([play(SECOND_VOICE, BATTLE_CLIP), gain(SECOND_VOICE, DUCKED_HALFWAY * HALF), gain(FIRST_VOICE, QUARTER * HALF)]);
+        expect(step(audio)).toEqual([gain(SECOND_VOICE, FULL), {kind: "stop", voice: FIRST_VOICE}]);
+    });
+
+    test("a track wanted again while fading out follows the live duck again", () => {
+        const audio = playingTitle(), title = audio.music.track;
+        audio.music.duckVolume = QUARTER;
+        step(audio, FADE_MS);
+        audio.music.track = clipNamed("battle");
+        audio.music.duckVolume = FULL;
+        expect(firstVoiceGains(step(audio))).toEqual([gain(FIRST_VOICE, QUARTER * HALF)]);
+        audio.music.track = title;
+        expect(firstVoiceGains(step(audio))).toEqual([gain(FIRST_VOICE, FULL)]);
     });
 
     test("the track volume scales the playing track", () => {
