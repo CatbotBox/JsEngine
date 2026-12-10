@@ -10,7 +10,6 @@ export const ALIVE = 0;
 export const UNPROTECTED = 0;
 export const READY_TO_FIRE = 0;
 export const EXPIRED = 0;
-export const NO_RESET = 0;
 export const BOT_OWNER = -1;
 export const BOT_TEAM = -1;
 export const PLAYERS_TEAM = 0;
@@ -125,12 +124,10 @@ export class Pickup extends Component {
 export class TankRound extends Component {
     public static readonly schema = componentSchema(TankRound, "TankRound")
         .integer("winnerPlayer").replicated()
-        .integer("resetTick").replicated()
         .category(TANKS_CATEGORY)
         .build();
 
     public winnerPlayer: Int = NO_PLAYER;
-    public resetTick: Int = NO_RESET;
 }
 
 export class StaticBlock extends Component {

@@ -1,0 +1,187 @@
+{
+  "format": "jsengine-scene",
+  "version": 3,
+  "entities": [
+    {
+      "id": 1,
+      "name": "versusResults",
+      "enabled": true,
+      "components": {
+        "UiSortOrder": {
+          "order": 9
+        },
+        "UiBlocksGameInput": {},
+        "UiLayout": {
+          "direction": "column",
+          "justify": "center",
+          "align": "center"
+        },
+        "TanksMenu": {}
+      }
+    },
+    {
+      "id": 2,
+      "name": "versusResultsPanel",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 1
+        },
+        "UiLayout": {
+          "direction": "column",
+          "paddingLeft": 2,
+          "paddingTop": 1,
+          "paddingRight": 2,
+          "paddingBottom": 1,
+          "gap": 1,
+          "align": "stretch"
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 44
+        },
+        "UiBox": {
+          "background": "#10141a",
+          "border": "double",
+          "borderColor": "#ffd040"
+        }
+      }
+    },
+    {
+      "id": 3,
+      "name": "versusResultsHeading",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 2
+        },
+        "UiText": {
+          "text": "",
+          "alignX": "center",
+          "foreground": "#ffd040"
+        },
+        "TanksMenuHeading": {}
+      }
+    },
+    {
+      "id": 5,
+      "name": "versusResultsRanking",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 2
+        },
+        "UiLayout": {
+          "direction": "column",
+          "align": "stretch"
+        }
+      }
+    },
+    {
+      "id": 6,
+      "name": "versusResultsRankHeader",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 5
+        },
+        "UiText": {
+          "text": "",
+          "alignX": "center",
+          "foreground": "#7d8794"
+        },
+        "VersusRankRow": {
+          "rank": 0
+        }
+      }
+    },
+    {
+      "id": 7,
+      "name": "versusResultsRank1",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 5
+        },
+        "UiText": {
+          "text": "",
+          "alignX": "center",
+          "foreground": "#d8dee6"
+        },
+        "VersusRankRow": {
+          "rank": 1
+        }
+      }
+    },
+    {
+      "id": 8,
+      "name": "versusResultsRank2",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 5
+        },
+        "UiText": {
+          "text": "",
+          "alignX": "center",
+          "foreground": "#d8dee6"
+        },
+        "VersusRankRow": {
+          "rank": 2
+        }
+      }
+    },
+    {
+      "id": 9,
+      "name": "versusResultsRank3",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 5
+        },
+        "UiText": {
+          "text": "",
+          "alignX": "center",
+          "foreground": "#d8dee6"
+        },
+        "VersusRankRow": {
+          "rank": 3
+        }
+      }
+    },
+    {
+      "id": 10,
+      "name": "versusResultsRank4",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 5
+        },
+        "UiText": {
+          "text": "",
+          "alignX": "center",
+          "foreground": "#d8dee6"
+        },
+        "VersusRankRow": {
+          "rank": 4
+        }
+      }
+    },
+    {
+      "id": 11,
+      "name": "versusResultsNote",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 2
+        },
+        "UiText": {
+          "text": "",
+          "alignX": "center",
+          "foreground": "#7d8794"
+        },
+        "TanksMenuNote": {}
+      }
+    }
+  ]
+}

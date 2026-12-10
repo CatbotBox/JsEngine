@@ -72,6 +72,9 @@ export class HudSystem extends System {
         if (hud === undefined) return;
         const config = this._config = this.world.resources.get(TanksConfig), look = config.hud, panel = TextColor.packedRgb(look.panelRgb);
         const mode = this._mode = this.hudModeNow();
+        styleUiBox(this.world, hud.topBar, panel, NO_BORDER, TextColor.DEFAULT);
+        styleUiBox(this.world, hud.bottomBar, panel, NO_BORDER, TextColor.DEFAULT);
+        if (mode === HudMode.Versus) return;
         this.gatherScores(config.maxPlayers);
         this._playerTarget = mode === HudMode.Solo || mode === HudMode.Coop ? playerKillsToWinOf(this.world) : NO_TARGET;
         this._slots.stream(SLOT_ROWS).consume(({slot, label}) => this.showScore(slot.player, label));
@@ -79,8 +82,6 @@ export class HudSystem extends System {
         const botKey = mode === HudMode.Survival ? this.botsLeft() : this._botKills, botSecondKey = botTarget * MODE_KEY_STRIDE + mode;
         if (this._botScoreText.isStale(botKey, botSecondKey)) this._botScoreText.remember(botKey, this.botScoreText(look, botTarget), botSecondKey);
         showUiText(this.world, hud.botScore, this._botScoreText.text, config.botTint);
-        styleUiBox(this.world, hud.topBar, panel, NO_BORDER, TextColor.DEFAULT);
-        styleUiBox(this.world, hud.bottomBar, panel, NO_BORDER, TextColor.DEFAULT);
         this.showGoal(hud, look);
     }
 
@@ -107,14 +108,13 @@ export class HudSystem extends System {
         const mode = this._mode, state = this.world.resources.get(TanksState);
         const score = mode === HudMode.Solo || mode === HudMode.Coop || mode === HudMode.Survival ? state.score : NO_SCORE;
         const teamKills = mode === HudMode.Coop ? state.stageKills : NO_SCORE;
-        const versusTarget = mode === HudMode.Versus ? playerKillsToWinOf(this.world) : NO_TARGET;
         const lives = mode === HudMode.Survival ? state.lives : NO_SCORE;
-        const key = score * MODE_KEY_STRIDE + mode, secondKey = ((teamKills * MODE_KEY_STRIDE + this._playerTarget) * MODE_KEY_STRIDE + versusTarget) * MODE_KEY_STRIDE + lives;
-        if (this._goalText.isStale(key, secondKey)) this._goalText.remember(key, this.goalText(look, score, teamKills, versusTarget, lives), secondKey);
-        showUiText(this.world, hud.goal, this._goalText.text, mode === HudMode.Versus ? look.dimTextRgb : look.textRgb);
+        const key = score * MODE_KEY_STRIDE + mode, secondKey = (teamKills * MODE_KEY_STRIDE + this._playerTarget) * MODE_KEY_STRIDE + lives;
+        if (this._goalText.isStale(key, secondKey)) this._goalText.remember(key, this.goalText(look, score, teamKills, lives), secondKey);
+        showUiText(this.world, hud.goal, this._goalText.text, look.textRgb);
     }
 
-    private goalText(look: TanksHudConfig, score: number, teamKills: number, versusTarget: number, lives: number): string {
+    private goalText(look: TanksHudConfig, score: number, teamKills: number, lives: number): string {
         switch (this._mode) {
             case HudMode.Survival:
                 return formatHudText(this._config.survival.hud.goalFormat, {lives, score});
@@ -123,7 +123,6 @@ export class HudSystem extends System {
             case HudMode.Coop:
                 return formatHudText(this._config.coop.hud.goalFormat, {kills: teamKills, target: this._playerTarget, score});
             case HudMode.Versus:
-                return formatHudText(look.goalFormat, {kills: versusTarget});
             case HudMode.Waiting:
                 return NO_TEXT;
         }

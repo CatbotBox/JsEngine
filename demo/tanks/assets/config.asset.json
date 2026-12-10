@@ -107,9 +107,6 @@
       "scoreFormat": "string",
       "localScoreFormat": "string",
       "botScoreFormat": "string",
-      "goalFormat": "string",
-      "winFormat": "string",
-      "botsWinText": "string",
       "respawnFormat": "string",
       "controlsFormat": "string",
       "showControls": "boolean",
@@ -339,11 +336,53 @@
       ],
       "dismissHint": "string"
     },
+    "FreeForAllHudConfig": {
+      "playerName": "string",
+      "botName": "string",
+      "playerLongName": "string",
+      "botLongName": "string",
+      "scoreFormat": "string",
+      "localScoreFormat": "string",
+      "leaderFormat": "string",
+      "localLeaderFormat": "string",
+      "goalFormat": "string",
+      "killFeedFormat": "string",
+      "countdownLines": [
+        "string"
+      ],
+      "roundWinFormat": "string",
+      "matchOverHeading": "string",
+      "matchWinFormat": "string",
+      "headingRgb": "rgb",
+      "rankHeader": "string",
+      "rankRowFormat": "string",
+      "accuracyFormat": "string",
+      "noShotsText": "string",
+      "nextRoundFormat": "string",
+      "rematchFormat": "string"
+    },
     "FreeForAllConfig": {
-      "arena": "integer",
+      "arenas": [
+        "integer"
+      ],
       "killsToWin": "integer",
-      "winBannerMs": "number",
-      "resetRespawnMs": "number"
+      "rounds": "integer",
+      "roundWinsToWin": "integer",
+      "resultsMs": "number",
+      "countdownMs": "number",
+      "minParticipants": "integer",
+      "botStyles": [
+        "integer"
+      ],
+      "killFeedMs": "number",
+      "killFeedLines": "integer",
+      "matchPrefab": "asset<prefab>?",
+      "standingPrefab": "asset<prefab>?",
+      "killPrefab": "asset<prefab>?",
+      "resultsPrefab": "asset<prefab>?",
+      "matchOverPrefab": "asset<prefab>?",
+      "killFeedPrefab": "asset<prefab>?",
+      "hud": "FreeForAllHudConfig"
     },
     "ScoringConfig": {
       "pointsPerKill": "integer",
@@ -663,10 +702,72 @@
       "path": "prefabs/round.prefab.json"
     },
     "freeForAll": {
-      "arena": 0,
+      "arenas": [
+        0,
+        1,
+        3,
+        4,
+        5,
+        2
+      ],
       "killsToWin": 5,
-      "winBannerMs": 3000,
-      "resetRespawnMs": 1000
+      "rounds": 5,
+      "roundWinsToWin": 3,
+      "resultsMs": 3500,
+      "countdownMs": 3000,
+      "minParticipants": 2,
+      "botStyles": [
+        0,
+        1,
+        2
+      ],
+      "killFeedMs": 4000,
+      "killFeedLines": 3,
+      "matchPrefab": {
+        "path": "prefabs/versus/match.prefab.json"
+      },
+      "standingPrefab": {
+        "path": "prefabs/versus/standing.prefab.json"
+      },
+      "killPrefab": {
+        "path": "prefabs/versus/kill.prefab.json"
+      },
+      "resultsPrefab": {
+        "path": "prefabs/versus/results.prefab.json"
+      },
+      "matchOverPrefab": {
+        "path": "prefabs/versus/matchOver.prefab.json"
+      },
+      "killFeedPrefab": {
+        "path": "prefabs/versus/killFeed.prefab.json"
+      },
+      "hud": {
+        "playerName": "P{slot}",
+        "botName": "B{slot}",
+        "playerLongName": "PLAYER {slot}",
+        "botLongName": "BOT {slot}",
+        "scoreFormat": "{name} {kills}",
+        "localScoreFormat": "[{name} {kills}]",
+        "leaderFormat": "*{name} {kills}",
+        "localLeaderFormat": "[*{name} {kills}]",
+        "goalFormat": "R{round}/{rounds} first to {kills}",
+        "killFeedFormat": "{killer} > {victim}",
+        "countdownLines": [
+          "ROUND {round}/{rounds}",
+          "{arena}",
+          "{seconds}"
+        ],
+        "roundWinFormat": "{winner} WINS ROUND {round}",
+        "matchOverHeading": "M A T C H   O V E R",
+        "matchWinFormat": "{winner} WINS THE MATCH",
+        "headingRgb": "#ffd040",
+        "rankHeader": "#  NAME      WINS KILLS DEATHS  ACC",
+        "rankRowFormat": "{rank}  {name}{wins}{kills}{deaths}{accuracy}",
+        "accuracyFormat": "{percent}%",
+        "noShotsText": "--",
+        "nextRoundFormat": "next: ROUND {round}/{rounds}  {arena}",
+        "rematchFormat": "rematch: {ready}/{voters} ready"
+      }
     },
     "online": {
       "serverMode": "Coop",
@@ -2018,9 +2119,6 @@
       "scoreFormat": "P{player} {kills}",
       "localScoreFormat": "[P{player} {kills}]",
       "botScoreFormat": "BOTS {kills}",
-      "goalFormat": "first to {kills}",
-      "winFormat": "PLAYER {player} WINS",
-      "botsWinText": "BOTS WIN",
       "respawnFormat": "respawn in {seconds}",
       "controlsFormat": "{move} move   {fire} fire   {pause} pause",
       "showControls": true,

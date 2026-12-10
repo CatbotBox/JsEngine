@@ -3,6 +3,7 @@ import {TanksConfig, TanksState} from "../generated/config";
 import type {ArenaConfig, BotScaling, BotSpawnPoint, DifficultyConfig, StageConfig} from "../generated/config";
 import {isVersus, playsSurvival, TANKS_CONFIG_FILE} from "./session";
 import {FIRST_WAVE, survivalArenaAt, waveBotCountOf, waveBotScalingOf, waveFieldBotsOf, waveKillMultiplierOf} from "./survival/survivalWaves";
+import {versusRoundOf} from "./versus/versusState";
 
 const FIRST_STAGE = 0;
 const FIRST_DIFFICULTY = 0;
@@ -46,8 +47,15 @@ export function runArenaOf(config: TanksConfig, state: Readonly<TanksState>): Ar
     return state.survival ? waveArenaOf(config, state.wave) : stageArenaOf(config, state.stage);
 }
 
-export function freeForAllArenaOf(config: TanksConfig): ArenaConfig {
-    return arenaAt(config, config.freeForAll.arena);
+export function versusArenaIndexAt(config: TanksConfig, round: number): number {
+    const arenas = config.freeForAll.arenas;
+    if (arenas.length === 0) throw new Error(`TanksConfig.freeForAll.arenas is empty: list the arenas versus rounds rotate through in ${TANKS_CONFIG_FILE}`);
+    return arenas[round % arenas.length];
+}
+
+export function versusArenaOf(world: World): ArenaConfig {
+    const config = world.resources.get(TanksConfig);
+    return arenaAt(config, versusArenaIndexAt(config, versusRoundOf(world)));
 }
 
 export function currentStageIndexOf(world: World): number {
@@ -68,7 +76,7 @@ export function currentDifficultyOf(world: World): DifficultyConfig {
 
 export function currentArenaIndexOf(world: World): number {
     const config = world.resources.get(TanksConfig);
-    if (isVersus(world)) return config.freeForAll.arena;
+    if (isVersus(world)) return versusArenaIndexAt(config, versusRoundOf(world));
     if (playsSurvival(world)) return survivalArenaAt(config.survival, currentWaveOf(world)).arena;
     return currentStageOf(world).arena;
 }

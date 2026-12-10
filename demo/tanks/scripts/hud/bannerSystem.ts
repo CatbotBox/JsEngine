@@ -1,14 +1,16 @@
 import {BeforeTranslationSystemGroup, INCLUDING_DISABLED, NetworkRoles, System} from "@jsengine/engine/core";
 import type {SystemCtor} from "@jsengine/engine/core";
+import {PredictionTick} from "@jsengine/engine/network";
+import {MS_PER_SECOND} from "@jsengine/engine/math";
 import {TextColor} from "@jsengine/engine/rendering";
-import {formatHudLines, formatHudText, UiScale} from "@jsengine/engine/ui";
+import {formatHudLines, UiScale} from "@jsengine/engine/ui";
 import {TanksConfig, TanksPhase, TanksState} from "../../generated/config";
-import {BOT_TEAM, NO_PLAYER, TankRound} from "../components";
 import {playerTintOf} from "../look/playerTints";
-import {currentArenaOf} from "../campaign";
+import {arenaAt, currentArenaOf, versusArenaIndexAt} from "../campaign";
 import {campaignPhaseOf} from "../flow/runPhases";
-import {playsSurvival} from "../session";
+import {isVersus, playsSurvival} from "../session";
 import {waveNumberOf} from "../survival/survivalWaves";
+import {VersusMatch, VersusPhase} from "../versus/versusComponents";
 import {TanksHud} from "./hudComponents";
 import {HudSystem} from "./hudSystem";
 import {showUiText, styleUiBox} from "./uiTexts";
@@ -18,15 +20,17 @@ const BANNER_BORDER = "double";
 const NO_BORDER = "none";
 const FIRST_PLAYER = 1;
 const FIRST_STAGE_NUMBER = 1;
+const FIRST_ROUND_NUMBER = 1;
+const LAST_COUNTDOWN_SECOND = 1;
 const NO_STAGE = -1;
+const NO_SECONDS = -1;
 const NO_GAINED_LIVES = 0;
 const UNTINTED_RGB = 0;
 const LINE_SEPARATOR = "\n";
-const ROUND_ROWS = {read: {round: TankRound}};
 
 const BannerKind = {
     None: 0,
-    Winner: 1,
+    Countdown: 1,
     StageIntro: 2,
     StageClear: 3,
 } as const;
@@ -35,13 +39,14 @@ type BannerKind = typeof BannerKind[keyof typeof BannerKind];
 
 export class BannerSystem extends System {
     private _huds = this.createEntityQuery([TanksHud]);
-    private _rounds = this.createEntityQuery([TankRound]);
-    private _winner = NO_PLAYER;
+    private _matches = this.createEntityQuery([VersusMatch]);
     private _shownKind: BannerKind = BannerKind.None;
-    private _shownWinner = NO_PLAYER;
     private _shownStage = NO_STAGE;
     private _shownWave = NO_STAGE;
     private _shownSurvival = false;
+    private _shownSeconds = NO_SECONDS;
+    private _countdownRound = NO_STAGE;
+    private _countdownSeconds = NO_SECONDS;
     private _text = NO_TEXT;
     private _rgb = UNTINTED_RGB;
 
@@ -66,16 +71,13 @@ export class BannerSystem extends System {
         const hud = this._huds.tryGetSingleton({hud: TanksHud}, INCLUDING_DISABLED)?.hud;
         if (hud === undefined) return;
         const config = this.world.resources.get(TanksConfig), look = config.hud;
-        this._winner = NO_PLAYER;
-        this._rounds.stream(ROUND_ROWS).consume(({round}) => {
-            this._winner = round.winnerPlayer;
-        });
         const kind = this.kindOf(config), state = this.world.resources.tryGet(TanksState), stage = state?.stage ?? NO_STAGE, wave = state?.wave ?? NO_STAGE;
-        const survival = playsSurvival(this.world);
-        if (kind !== this._shownKind || this._winner !== this._shownWinner || stage !== this._shownStage || wave !== this._shownWave || survival !== this._shownSurvival) {
+        const survival = playsSurvival(this.world), seconds = kind === BannerKind.Countdown ? this._countdownSeconds : NO_SECONDS;
+        if (kind !== this._shownKind || stage !== this._shownStage || wave !== this._shownWave || survival !== this._shownSurvival || seconds !== this._shownSeconds) {
             this._shownStage = stage;
             this._shownWave = wave;
             this._shownSurvival = survival;
+            this._shownSeconds = seconds;
             if (survival) this.composeWave(config, kind, wave);
             else this.compose(config, kind, stage);
         }
@@ -88,15 +90,24 @@ export class BannerSystem extends System {
 
     private kindOf(config: TanksConfig): BannerKind {
         const phase = campaignPhaseOf(this.world);
-        if (phase === undefined) return this._winner === NO_PLAYER ? BannerKind.None : BannerKind.Winner;
+        if (phase === undefined) return this.versusCountdownShown() ? BannerKind.Countdown : BannerKind.None;
         if (phase === TanksPhase.StageClear) return BannerKind.StageClear;
         const state = this.world.resources.get(TanksState);
         return phase === TanksPhase.Playing && state.phaseTimeMs < config.flow.stageIntroMs ? BannerKind.StageIntro : BannerKind.None;
     }
 
+    private versusCountdownShown(): boolean {
+        if (!isVersus(this.world)) return false;
+        const match = this._matches.tryGetSingleton({match: VersusMatch})?.match;
+        if (match === undefined || match.phase !== VersusPhase.Countdown) return false;
+        const ticksLeft = match.phaseEndTick - this.world.resources.getOrCreate(PredictionTick).tick;
+        this._countdownRound = match.round;
+        this._countdownSeconds = Math.max(LAST_COUNTDOWN_SECOND, Math.ceil(ticksLeft * this.world.loopTiming.tickDeltaMs / MS_PER_SECOND));
+        return true;
+    }
+
     private composeWave(config: TanksConfig, kind: BannerKind, wave: number): void {
         this._shownKind = kind;
-        this._shownWinner = this._winner;
         const text = config.survival.hud, values = {wave: waveNumberOf(wave), arena: currentArenaOf(this.world).name};
         if (kind === BannerKind.StageIntro) {
             this._rgb = playerTintOf(config, FIRST_PLAYER);
@@ -115,17 +126,20 @@ export class BannerSystem extends System {
 
     private compose(config: TanksConfig, kind: BannerKind, stage: number): void {
         this._shownKind = kind;
-        this._shownWinner = this._winner;
         this._shownStage = stage;
         const look = config.hud;
         switch (kind) {
             case BannerKind.None:
                 this._text = NO_TEXT;
                 return;
-            case BannerKind.Winner:
-                this._rgb = playerTintOf(config, this._winner);
-                this._text = this._winner === BOT_TEAM ? look.botsWinText : formatHudText(look.winFormat, {player: this._winner});
+            case BannerKind.Countdown: {
+                const freeForAll = config.freeForAll, arena = arenaAt(config, versusArenaIndexAt(config, this._countdownRound));
+                this._rgb = freeForAll.hud.headingRgb;
+                this._text = formatHudLines(freeForAll.hud.countdownLines, {
+                    round: this._countdownRound + FIRST_ROUND_NUMBER, rounds: freeForAll.rounds, arena: arena.name, seconds: this._countdownSeconds,
+                }).join(LINE_SEPARATOR);
                 return;
+            }
             case BannerKind.StageIntro:
                 this._rgb = playerTintOf(config, FIRST_PLAYER);
                 this._text = formatHudLines(look.stageIntroLines, {stage: stage + FIRST_STAGE_NUMBER, arena: currentArenaOf(this.world).name}).join(LINE_SEPARATOR);

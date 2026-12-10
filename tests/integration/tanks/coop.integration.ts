@@ -593,7 +593,7 @@ async function checkVersus(): Promise<void> {
     session.hostMode = ModeChoice.Versus;
     host.client.connect(rig.server.url);
     const friend = await rig.join("versus friend");
-    const arena = config.arenas[config.freeForAll.arena];
+    const arena = config.arenas[config.freeForAll.arenas[0]];
     const joined = await rig.runUntil(() => [host, friend].every(client => client.client.state === NetworkClientState.Connected && client.state.mode === TanksMode.Versus
         && playerTanksIn(client.world).length === TWO_PLAYERS && client.ownTank()?.predicted === true));
     expect(joined && rig.serverState.mode === TanksMode.Versus && botTanksIn(rig.server.world).length === NONE

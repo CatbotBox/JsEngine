@@ -44,7 +44,7 @@ export class PlayerTankSystem extends System {
     }
 
     onUpdate(): void {
-        if (!runsArena(this.world)) return;
+        if (!runsArena(this.world) || isVersus(this.world)) return;
         this._hosting = isServerHost(this.world);
         this._config = this.world.resources.get(TanksConfig);
         this._buffer = commandBufferOf(this.world);
@@ -68,11 +68,9 @@ export class PlayerTankSystem extends System {
     }
 
     private spawnJoinedPlayers(): void {
-        const versus = isVersus(this.world);
         for (const connection of this._connections) {
             if (this._owners.includes(connection.id) || this._owners.length >= this._config.maxPlayers) continue;
-            const playerNumber = this.freePlayerNumber();
-            this.spawnPlayer(connection.id, playerNumber, versus ? playerNumber : PLAYERS_TEAM);
+            this.spawnPlayer(connection.id, this.freePlayerNumber(), PLAYERS_TEAM);
         }
     }
 
