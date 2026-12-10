@@ -27,6 +27,7 @@ export class TankLook extends Component {
     public markX = UNSEEN_POSITION;
     public markY = UNSEEN_POSITION;
     public treadTravelUnits = 0;
+    public recoilRemainingMs = 0;
 }
 
 export class ArenaFloor extends Component {

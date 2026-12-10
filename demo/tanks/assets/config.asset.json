@@ -198,7 +198,8 @@
       "ownDeathRumble": "RumbleConfig",
       "killRumble": "RumbleConfig",
       "crateBreakRumble": "RumbleConfig",
-      "crateBreakCreditMs": "number"
+      "crateBreakCreditMs": "number",
+      "recoil": "RecoilConfig"
     },
     "BurstConfig": {
       "prefab": "asset<prefab>?",
@@ -232,7 +233,10 @@
       "crateDebris": [
         "BurstConfig"
       ],
-      "treadMarks": "TreadMarksConfig"
+      "treadMarks": "TreadMarksConfig",
+      "muzzleSmoke": [
+        "BurstConfig"
+      ]
     },
     "ArenaConfig": {
       "name": "string",
@@ -479,6 +483,11 @@
       "treadOffsetUnits": "number",
       "backOffsetUnits": "number",
       "maxStepUnits": "number"
+    },
+    "RecoilConfig": {
+      "durationMs": "number",
+      "barrelPixels": "integer",
+      "shotMatchUnits": "number"
     }
   },
   "schema": {
@@ -2050,7 +2059,12 @@
         "strongMagnitude": 0,
         "weakMagnitude": 0.25
       },
-      "crateBreakCreditMs": 500
+      "crateBreakCreditMs": 500,
+      "recoil": {
+        "durationMs": 140,
+        "barrelPixels": 2,
+        "shotMatchUnits": 3
+      }
     },
     "effects": {
       "randomSeed": 7,
@@ -2216,7 +2230,24 @@
         "treadOffsetUnits": 2,
         "backOffsetUnits": 2,
         "maxStepUnits": 4
-      }
+      },
+      "muzzleSmoke": [
+        {
+          "prefab": {
+            "path": "prefabs/fx/smoke.prefab.json"
+          },
+          "count": 2,
+          "minSpeedUnitsPerSecond": 1,
+          "maxSpeedUnitsPerSecond": 4,
+          "minLifetimeMs": 300,
+          "maxLifetimeMs": 550,
+          "tints": [
+            "#9aa0a8",
+            "#7c828a"
+          ],
+          "endRgb": "#3a3e44"
+        }
+      ]
     },
     "tankKinds": [
       {

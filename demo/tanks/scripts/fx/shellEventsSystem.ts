@@ -9,6 +9,7 @@ import {TankSoundPlayer} from "../audio/tankSoundPlayer";
 import {TanksEffects} from "./effects";
 import {SightingLog, UNSEEN_VALUE} from "./sightingLog";
 import {OwnShellImpacts} from "./ownShellImpacts";
+import {ShotsFired} from "./shotsFired";
 
 const SHELL_ROWS = {read: {shell: Shell, position: LocalPosition}, optional: {owner: GhostOwner}};
 const WITH_ENTITIES = {includeEntity: true} as const;
@@ -24,6 +25,7 @@ export class ShellEventsSystem extends System {
     private _kinds: readonly TankKind[] = [];
     private _buffer!: EntityCommandBuffer;
     private _impacts!: OwnShellImpacts;
+    private _shots!: ShotsFired;
     private readonly _ownShells = new Set<Entity>();
     private _localOwner = NO_GHOST_OWNER;
 
@@ -44,10 +46,12 @@ export class ShellEventsSystem extends System {
         this._effects = this.world.resources.getOrCreate(TanksEffects);
         this._sounds = this.world.resources.getOrCreate(TankSoundPlayer);
         this._impacts = this.world.resources.getOrCreate(OwnShellImpacts);
+        this._shots = this.world.resources.getOrCreate(ShotsFired);
     }
 
     onUpdate(): void {
         const log = this._log, config = this.world.resources.get(TanksConfig);
+        this._shots.clear();
         this._impacts.age(this.world.time.deltaTimeMs, config.feel.crateBreakCreditMs);
         if (log.count === NOTHING_LOGGED && !this._shells.hasEntity()) return;
         this._localOwner = localGhostOwnerOf(this.world);
@@ -70,6 +74,8 @@ export class ShellEventsSystem extends System {
         if (shownWallHits === UNSEEN_VALUE) {
             if (ownerId === this._localOwner) this._ownShells.add(entity);
             this.burst(this._config.muzzleFlash, x, y);
+            this.burst(this._config.muzzleSmoke, x, y);
+            this._shots.record(x, y);
             this._sounds.playAt(this.world, this.fireSoundOf(shell.kind), x, y);
         } else if (shell.wallHits > shownWallHits && !isExpired(shell)) {
             this.burst(this._config.wallSparks, x, y);
