@@ -13,7 +13,9 @@ const E5_HZ = 659.25;
 const G5_HZ = 783.99;
 const C6_HZ = 1046.5;
 const E6_HZ = 1318.51;
+const G6_HZ = 1567.98;
 const B6_HZ = 1975.53;
+const C7_HZ = 2093.0;
 const E7_HZ = 2637.02;
 
 const BELL_PARTIAL_RATIO = 2.76;
@@ -50,6 +52,20 @@ const DAY_OVER_SECONDS = 1.4;
 const DAY_OVER_NOTE_GAP_SECONDS = 0.14;
 const DAY_OVER_NOTES_HZ: readonly number[] = [C5_HZ, E5_HZ, G5_HZ, C6_HZ];
 const DAY_OVER_DECAY_SECONDS = 0.5;
+
+const DEED_SECONDS = 2.2;
+const DEED_RUN_GAP_SECONDS = 0.09;
+const DEED_RUN_NOTES_HZ: readonly number[] = [C5_HZ, E5_HZ, G5_HZ];
+const DEED_RUN_DECAY_SECONDS = 0.18;
+const DEED_CHORD_START_SECONDS = 0.3;
+const DEED_CHORD_NOTES_HZ: readonly number[] = [C6_HZ, E6_HZ, G6_HZ];
+const DEED_CHORD_DECAY_SECONDS = 0.8;
+const DEED_CHORD_NOTE_GAIN = 0.7;
+const DEED_SPARKLE_START_SECONDS = 0.55;
+const DEED_SPARKLE_GAP_SECONDS = 0.07;
+const DEED_SPARKLE_NOTES_HZ: readonly number[] = [G6_HZ, C7_HZ, E7_HZ];
+const DEED_SPARKLE_DECAY_SECONDS = 0.12;
+const DEED_SPARKLE_GAIN = 0.35;
 
 const HAGGLE_GLIDE: Glide = {seconds: 0.14, startHz: 300, endHz: 440};
 const WALK_OUT_GLIDE: Glide = {seconds: 0.22, startHz: 330, endHz: 190};
@@ -94,6 +110,13 @@ function dayOverSamples(): Float32Array {
     return struck(DAY_OVER_SECONDS, DAY_OVER_NOTES_HZ.map((frequencyHz, index) => ({startSeconds: index * DAY_OVER_NOTE_GAP_SECONDS, frequencyHz, decaySeconds: DAY_OVER_DECAY_SECONDS, gain: 1})));
 }
 
+function deedSamples(): Float32Array {
+    const run = DEED_RUN_NOTES_HZ.map((frequencyHz, index) => ({startSeconds: index * DEED_RUN_GAP_SECONDS, frequencyHz, decaySeconds: DEED_RUN_DECAY_SECONDS, gain: 1}));
+    const chord = DEED_CHORD_NOTES_HZ.map(frequencyHz => ({startSeconds: DEED_CHORD_START_SECONDS, frequencyHz, decaySeconds: DEED_CHORD_DECAY_SECONDS, gain: DEED_CHORD_NOTE_GAIN}));
+    const sparkle = DEED_SPARKLE_NOTES_HZ.map((frequencyHz, index) => ({startSeconds: DEED_SPARKLE_START_SECONDS + index * DEED_SPARKLE_GAP_SECONDS, frequencyHz, decaySeconds: DEED_SPARKLE_DECAY_SECONDS, gain: DEED_SPARKLE_GAIN}));
+    return struck(DEED_SECONDS, [...run, ...chord, ...sparkle]);
+}
+
 function bankruptSamples(): Float32Array {
     const noteSamples = sampleCountOf(BANKRUPT_NOTE_SECONDS);
     const samples = new Float32Array(noteSamples * (BANKRUPT_NOTES_HZ.length - 1 + BANKRUPT_LAST_NOTE_HOLD));
@@ -127,6 +150,7 @@ export function writeShopkeeperSounds(fs: typeof FileSystem): readonly string[] 
         ["restock.wav", restockSamples()],
         ["dayOver.wav", dayOverSamples()],
         ["bankrupt.wav", bankruptSamples()],
+        ["deed.wav", deedSamples()],
     ];
     return sounds.map(([name, samples]) => {
         const path = `${SOUNDS_DIRECTORY}/${name}`;

@@ -1,7 +1,8 @@
 import type {World} from "@jsengine/engine/core";
 import type {Random} from "@jsengine/engine/math";
-import {DataAssets, dataAssetPathOf} from "@jsengine/engine/scene";
+import {DataAssets, dataAssetPathOf, requirePrefab} from "@jsengine/engine/scene";
 import type {Customer} from "./components";
+import {showSalePopup} from "./salePopup";
 import {forgetSavedShop, restoreShopRecord, saveShop, saveShopRecord} from "./shopSave";
 import {playShopSound} from "./shopSounds";
 import {ShopConfig, ShopPhase, ShopState} from "../generated/config";
@@ -15,6 +16,7 @@ const ONE = 1;
 const LOWEST_OFFER_GOLD = 1;
 const NO_RECORD = 0;
 const NO_ITEM = -1;
+const SALE_POPUP_PREFAB_FIELD = "salePopupPrefab";
 
 export const AskOutcome = {
     Sold: "sold",
@@ -114,6 +116,7 @@ export function sellItem(world: World, item: number, priceGold: number): void {
     state.earnedToday += priceGold;
     record(world, `Sold ${itemName(world, item)}: ${priceGold}g (${signedGold(margin)}).`);
     playShopSound(world, config.sounds.sale);
+    showSalePopup(world, requirePrefab(config.salePopupPrefab, SALE_POPUP_PREFAB_FIELD, CONFIG_FILE), `${signedGold(priceGold)}g`);
     saveShop(world);
 }
 
@@ -177,7 +180,7 @@ function buyDeed(world: World): void {
         saveShopRecord(world);
     }
     record(world, `Bought the deed for ${config.deedGold}g.`);
-    playShopSound(world, config.sounds.dayOver);
+    playShopSound(world, config.sounds.deed);
     forgetSavedShop(world);
 }
 

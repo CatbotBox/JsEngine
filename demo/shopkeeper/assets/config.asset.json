@@ -30,11 +30,16 @@
     "HaggleConfig": {
       "offerRaiseFraction": "number",
       "closeFraction": "number",
-      "highestAsk": "integer"
+      "highestAsk": "integer",
+      "askStepGold": "integer"
     },
     "RentConfig": {
       "firstDayGold": "integer",
       "risePerDayGold": "integer"
+    },
+    "SalePopupConfig": {
+      "durationMs": "number",
+      "riseUnits": "number"
     },
     "ShopSounds": {
       "doorBell": "asset<audioClip>?",
@@ -43,7 +48,8 @@
       "walkOut": "asset<audioClip>?",
       "restock": "asset<audioClip>?",
       "dayOver": "asset<audioClip>?",
-      "bankrupt": "asset<audioClip>?"
+      "bankrupt": "asset<audioClip>?",
+      "deed": "asset<audioClip>?"
     }
   },
   "schema": {
@@ -54,12 +60,14 @@
     "customersPerDay": "integer",
     "customerPrefab": "asset<prefab>?",
     "daySummaryPrefab": "asset<prefab>?",
+    "salePopupPrefab": "asset<prefab>?",
     "customerKinds": [
       "CustomerKind"
     ],
     "doorXUnits": "number",
     "counterXUnits": "number",
     "walkUnitsPerSecond": "number",
+    "salePopup": "SalePopupConfig",
     "haggle": "HaggleConfig",
     "rent": "RentConfig",
     "deedGold": "integer",
@@ -96,6 +104,9 @@
     },
     "daySummaryPrefab": {
       "path": "prefabs/daySummary.prefab.json"
+    },
+    "salePopupPrefab": {
+      "path": "prefabs/salePopup.prefab.json"
     },
     "customerKinds": [
       {
@@ -173,10 +184,15 @@
     "doorXUnits": -35,
     "counterXUnits": -17,
     "walkUnitsPerSecond": 12,
+    "salePopup": {
+      "durationMs": 800,
+      "riseUnits": 3
+    },
     "haggle": {
       "offerRaiseFraction": 0.5,
       "closeFraction": 0.15,
-      "highestAsk": 999
+      "highestAsk": 999,
+      "askStepGold": 1
     },
     "rent": {
       "firstDayGold": 8,
@@ -205,6 +221,9 @@
       },
       "bankrupt": {
         "path": "sounds/bankrupt.wav"
+      },
+      "deed": {
+        "path": "sounds/deed.wav"
       }
     }
   }

@@ -24,7 +24,7 @@ const PATIENCE_MARK = "*";
 const LAST_TRY = 1;
 const NO_RECORD = 0;
 const STATUS_GAP = "  ";
-const ANSWER_KEYS = "S sell   A ask   R refuse";
+const ANSWER_KEYS = "S sell  A ask (-/+)  R refuse";
 const NO_ITEM = -1;
 
 class ShopListLabels implements UiListLabelProvider {
@@ -132,9 +132,11 @@ export class ShopViewSystem extends ShopSystem {
         this._shownDialogue = dialogue;
         this.showText(shopUi.request, request);
         this.showText(shopUi.patience, patience);
-        this.showText(shopUi.sellButton, ` Sell ${customer.offer}g `);
+        this.showText(shopUi.sellButton, `Sell ${customer.offer}g`);
         this.setDisabled(shopUi.sellButton, !inStock);
         this.setDisabled(shopUi.askButton, !inStock);
+        this.setDisabled(shopUi.askLessButton, !inStock);
+        this.setDisabled(shopUi.askMoreButton, !inStock);
     }
 
     private showStockInfo(shopUi: ShopUi, config: ShopConfig, state: ShopState): void {

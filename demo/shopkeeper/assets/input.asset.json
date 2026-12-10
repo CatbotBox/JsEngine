@@ -16,7 +16,9 @@
             "meta": false
           }
         ],
-        "buttons": []
+        "buttons": [],
+        "gamepadButtons": [],
+        "gamepadAxes": []
       },
       {
         "name": "sell",
@@ -24,7 +26,11 @@
           "S"
         ],
         "chords": [],
-        "buttons": []
+        "buttons": [],
+        "gamepadButtons": [
+          "South"
+        ],
+        "gamepadAxes": []
       },
       {
         "name": "ask",
@@ -32,7 +38,11 @@
           "A"
         ],
         "chords": [],
-        "buttons": []
+        "buttons": [],
+        "gamepadButtons": [
+          "West"
+        ],
+        "gamepadAxes": []
       },
       {
         "name": "refuse",
@@ -40,7 +50,11 @@
           "R"
         ],
         "chords": [],
-        "buttons": []
+        "buttons": [],
+        "gamepadButtons": [
+          "East"
+        ],
+        "gamepadAxes": []
       },
       {
         "name": "buy",
@@ -48,7 +62,68 @@
           "B"
         ],
         "chords": [],
-        "buttons": []
+        "buttons": [],
+        "gamepadButtons": [
+          "North"
+        ],
+        "gamepadAxes": []
+      },
+      {
+        "name": "askLess",
+        "keys": [
+          "Minus",
+          "Left"
+        ],
+        "chords": [],
+        "buttons": [],
+        "gamepadButtons": [
+          "DPadLeft"
+        ],
+        "gamepadAxes": []
+      },
+      {
+        "name": "askMore",
+        "keys": [
+          "Equal",
+          "Right"
+        ],
+        "chords": [],
+        "buttons": [],
+        "gamepadButtons": [
+          "DPadRight"
+        ],
+        "gamepadAxes": []
+      },
+      {
+        "name": "previousItem",
+        "keys": [],
+        "chords": [],
+        "buttons": [],
+        "gamepadButtons": [
+          "DPadUp"
+        ],
+        "gamepadAxes": []
+      },
+      {
+        "name": "nextItem",
+        "keys": [],
+        "chords": [],
+        "buttons": [],
+        "gamepadButtons": [
+          "DPadDown"
+        ],
+        "gamepadAxes": []
+      },
+      {
+        "name": "confirm",
+        "keys": [],
+        "chords": [],
+        "buttons": [],
+        "gamepadButtons": [
+          "South",
+          "Start"
+        ],
+        "gamepadAxes": []
       }
     ]
   }
