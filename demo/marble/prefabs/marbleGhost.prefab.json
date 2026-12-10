@@ -1,0 +1,45 @@
+{
+  "format": "jsengine-scene",
+  "version": 3,
+  "entities": [
+    {
+      "id": 1,
+      "name": "marbleGhost",
+      "enabled": false,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            0,
+            0,
+            0
+          ]
+        },
+        "LocalRotation": {
+          "xyzw": [
+            0,
+            0,
+            0,
+            1
+          ]
+        },
+        "LocalScale": {
+          "xyz": [
+            0.4,
+            0.4,
+            0.4
+          ]
+        },
+        "RenderMesh": {
+          "mesh": {
+            "path": "models/marble/marble.obj"
+          },
+          "color": "#ffffff",
+          "faceCulling": "BackFaces"
+        },
+        "MarbleGhost": {},
+        "LocalToWorld": {},
+        "RenderBounds": {}
+      }
+    }
+  ]
+}

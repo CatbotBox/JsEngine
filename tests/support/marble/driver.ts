@@ -365,9 +365,9 @@ export class MarbleDriver {
 
     public litMarkerCount(): number {
         let lit = 0;
-        const litColor = this.config.checkpointLitColor;
+        const idleColor = this.config.checkpointIdleColor;
         new EntityQuery(this.world, [CheckpointMarker, RenderMesh]).stream({read: {mesh: RenderMesh}}).consume(row => {
-            if (row.mesh.color === litColor) lit++;
+            if (row.mesh.color !== idleColor) lit++;
         });
         return lit;
     }

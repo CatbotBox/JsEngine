@@ -11,6 +11,7 @@ import {LocalPosition, LocalRotation, LocalScale, LocalToWorld} from "@jsengine/
 import {Marble, MarbleShadow} from "./components";
 import {fractionBetween} from "./fractions";
 import {MarbleFlowSystem} from "./marbleFlow";
+import {dropInOffsetUnits, MarbleLookSystem} from "./marbleLook";
 import {MARBLE_CONFIG_FILE} from "./sceneFlow";
 import {MarbleConfig, MarbleState} from "../generated/config";
 import type {BlobShadow} from "../generated/config";
@@ -51,7 +52,7 @@ export class MarbleShadowSystem extends System {
     }
 
     override updateAfter(): readonly SystemCtor<System>[] {
-        return [MarbleFlowSystem];
+        return [MarbleFlowSystem, MarbleLookSystem];
     }
 
     override updateBefore(): readonly SystemCtor<System>[] {
@@ -64,13 +65,14 @@ export class MarbleShadowSystem extends System {
     }
 
     onUpdate(): void {
-        if (this.world.resources.get(MarbleState).paused) return;
-        const config = this.world.resources.get(MarbleConfig).shadow;
+        const state = this.world.resources.get(MarbleState);
+        if (state.paused) return;
+        const marbleConfig = this.world.resources.get(MarbleConfig), config = marbleConfig.shadow;
         if (!this.world.entityManager.exists(this.shadow)) {
             this.spawnShadow(config);
             return;
         }
-        this.show(this.findMarble() && this.drawsOnThisBackend(config) && this.placeShadow(config));
+        this.show(this.findMarble(dropInOffsetUnits(state, marbleConfig.respawnDrop)) && this.drawsOnThisBackend(config) && this.placeShadow(config));
     }
 
     private spawnShadow(config: BlobShadow): void {
@@ -83,12 +85,12 @@ export class MarbleShadowSystem extends System {
         return config.drawOnGpu || activeRenderBackend(this.world) !== GPU_BACKEND;
     }
 
-    private findMarble(): boolean {
+    private findMarble(dropOffsetUnits: number): boolean {
         this.marble = NULL_ENTITY;
         this.marbles.stream({read: {position: LocalPosition, scale: LocalScale, collider: SphereCollider}}, WITH_ENTITIES).consume(row => {
             if (this.marble !== NULL_ENTITY) return;
             this.marble = row.entity;
-            Vec.copy(this.marbleUnits, row.position.xyz);
+            Vec.set3(this.marbleUnits, row.position.x, row.position.y + dropOffsetUnits, row.position.z);
             this.marbleRadiusUnits = row.collider.radiusUnits * Math.max(row.scale.x, row.scale.y, row.scale.z);
         });
         return this.marble !== NULL_ENTITY;
