@@ -5,7 +5,7 @@ import {COLUMN_METRICS, formatHudText, UiInteractable, UiText, wrapTextLines} fr
 import type {HudValues} from "@jsengine/engine/ui";
 import type {CoopMenuConfig} from "../../../generated/config";
 import {TanksCoopAction, TanksCoopTextRole, TanksCoopView} from "./coopComponents";
-import {canHost, TanksCoopStage} from "./coopSession";
+import {canHost, hostsSurvival, TanksCoopStage} from "./coopSession";
 import type {TanksCoopSession} from "./coopSession";
 import type {CoopMenuParts} from "./coopMenuParts";
 import {shownCoopAddress} from "./coopFailures";
@@ -59,6 +59,9 @@ export class CoopMenuTexts {
             const interactable = entityManager.getComponent<UiInteractable>(this.parts.button(action), UiInteractable);
             if (interactable !== undefined && interactable.disabled !== disabled) interactable.disabled = disabled;
         }
+        const label = entityManager.getComponent<UiText>(this.parts.button(TanksCoopAction.HostCoop), UiText);
+        const text = hostsSurvival(this.world) ? this.menu.hostSurvivalButton : this.menu.hostCoopButton;
+        if (label !== undefined && label.text !== text) label.text = text;
     }
 
     public showJoin(join: CoopJoinTexts): void {

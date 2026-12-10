@@ -1,6 +1,7 @@
 import {Resource} from "@jsengine/engine/core";
 import type {World} from "@jsengine/engine/core";
 import {LocalGameServer, LocalGameServerState, NetworkClient, NetworkClientState} from "@jsengine/engine/network";
+import {TanksRun, TanksRunOptions} from "../../../generated/config";
 import {ModeChoice} from "../../online/onlineComponents";
 import type {JoinTarget} from "./joinAddress";
 
@@ -20,7 +21,7 @@ export const TanksCoopRole = {
 
 export type TanksCoopRole = typeof TanksCoopRole[keyof typeof TanksCoopRole];
 
-export type HostedMode = typeof ModeChoice.Coop | typeof ModeChoice.Versus;
+export type HostedMode = typeof ModeChoice.Coop | typeof ModeChoice.Versus | typeof ModeChoice.Survival;
 
 export interface TanksCoopNotice {
     readonly heading: string;
@@ -52,6 +53,10 @@ export function coopSessionOf(world: World): TanksCoopSession {
 export function canHost(world: World): boolean {
     const local = world.resources.tryGet(LocalGameServer);
     return local !== undefined && local.unavailableReason === undefined;
+}
+
+export function hostsSurvival(world: World): boolean {
+    return world.resources.tryGet(TanksRunOptions)?.run === TanksRun.Survival;
 }
 
 export function isHosting(world: World): boolean {

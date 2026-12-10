@@ -388,7 +388,7 @@
         "BotSpawnPoint"
       ]
     },
-    "ServerMode": "enum<Coop=coop|Versus=versus>",
+    "ServerMode": "enum<Coop=coop|Versus=versus|Survival=survival>",
     "OnlineConfig": {
       "serverMode": "ServerMode",
       "modeChoiceWaitMs": "number",
@@ -435,7 +435,9 @@
       "joinHintFormat": "string",
       "busyHintFormat": "string",
       "noticeHintFormat": "string",
-      "notices": "CoopNoticeTexts"
+      "notices": "CoopNoticeTexts",
+      "hostCoopButton": "string",
+      "hostSurvivalButton": "string"
     },
     "CoopConfig": {
       "extraBotsPerPlayer": "integer",
@@ -722,7 +724,9 @@
           "failed": "The connection to {address} failed: {detail}",
           "hostEnded": "The host ended the game.",
           "connectionLost": "Lost the connection to the host: {detail}"
-        }
+        },
+        "hostCoopButton": " HOST CO-OP ",
+        "hostSurvivalButton": " HOST SURVIVAL "
       }
     },
     "arenas": [

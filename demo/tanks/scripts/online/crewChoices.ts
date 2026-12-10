@@ -14,7 +14,7 @@ const CHOICE_ROWS = {read: {crew: TanksCrew, owner: GhostOwner}};
 const RETRY_ROWS = {write: {crew: TanksCrew}};
 
 function statesMode(modeChoice: number): boolean {
-    return modeChoice === ModeChoice.Coop || modeChoice === ModeChoice.Versus;
+    return modeChoice === ModeChoice.Coop || modeChoice === ModeChoice.Versus || modeChoice === ModeChoice.Survival;
 }
 
 export class CrewChoices {

@@ -36,7 +36,7 @@ export class ScoreboardMirrorSystem extends System {
         const scoreboard = this._scoreboards.tryGetSingleton({scoreboard: TanksScoreboard})?.scoreboard;
         if (scoreboard === undefined) return;
         const state = this.world.resources.get(TanksState);
-        const phaseChanged = scoreboard.phase !== state.phase || scoreboard.stage !== state.stage;
+        const phaseChanged = scoreboard.phase !== state.phase || scoreboard.stage !== state.stage || scoreboard.wave !== state.wave;
         state.mode = scoreboard.mode;
         state.phase = scoreboard.phase;
         state.stage = scoreboard.stage;
@@ -47,6 +47,11 @@ export class ScoreboardMirrorSystem extends System {
         state.teamSize = scoreboard.teamSize;
         state.clearPoints = scoreboard.clearPoints;
         state.quickPoints = scoreboard.quickPoints;
+        state.survival = scoreboard.survival;
+        state.wave = scoreboard.wave;
+        state.lives = scoreboard.lives;
+        state.waveBots = scoreboard.waveBots;
+        state.gainedLives = scoreboard.gainedLives;
         state.phaseTimeMs = phaseChanged ? NO_TIME : state.phaseTimeMs + this.world.time.deltaTimeMs;
     }
 }
