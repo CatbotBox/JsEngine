@@ -118,7 +118,8 @@
       "settings": "HintText",
       "records": "HintText",
       "panel": "HintText",
-      "interstitial": "HintText"
+      "interstitial": "HintText",
+      "attract": "HintText"
     },
     "RumbleConfig": {
       "durationMs": "number",
@@ -597,6 +598,11 @@
         "keys": "Enter: continue now",
         "pad": "A: continue now",
         "touch": "Tap Continue"
+      },
+      "attract": {
+        "keys": "Press any key",
+        "pad": "Press any button",
+        "touch": "Tap the screen"
       }
     },
     "checkpointText": "Checkpoint!",
