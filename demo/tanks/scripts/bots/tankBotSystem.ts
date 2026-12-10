@@ -53,6 +53,7 @@ export class TankBotSystem extends System {
     private _shellRadiusUnits = 0;
     private _turnDeadZoneDirections = 0;
     private _reactionTicks = 0;
+    private _stuckDistanceUnits = 0;
     private _wanderTicks = 0;
     private _fighting = false;
 
@@ -86,6 +87,7 @@ export class TankBotSystem extends System {
         this._shellRadiusUnits = config.shell.radiusUnits;
         this._turnDeadZoneDirections = config.tank.turnDirectionsPerSecond * tuning.turnValue * tickSecondsOf(this.world) * HALF;
         this._reactionTicks = ticksOf(this.world, tuning.reactionMs * scaling.reactionMultiplier);
+        this._stuckDistanceUnits = tuning.stuckDistanceUnits * this._reactionTicks / ticksOf(this.world, tuning.reactionMs);
         this._wanderTicks = ticksOf(this.world, tuning.wanderMs);
         this._fighting = !isCoop(this.world) || this.world.resources.get(TanksState).phase === TanksPhase.Playing;
         this.gatherVulnerableTargets();
@@ -145,7 +147,7 @@ export class TankBotSystem extends System {
 
     private look(entity: Entity, tank: Readonly<Tank>, bot: TankBot, x: number, y: number, halfUnits: number): void {
         const tuning = this._tuning, tick = this._tick;
-        const stuck = bot.droveSinceLook && Math.hypot(x - bot.lookedFromX, y - bot.lookedFromY) < tuning.stuckDistanceUnits;
+        const stuck = bot.droveSinceLook && Math.hypot(x - bot.lookedFromX, y - bot.lookedFromY) < this._stuckDistanceUnits;
         bot.nextLookTick = tick + this._reactionTicks;
         bot.droveSinceLook = false;
         bot.lookedFromX = x;
