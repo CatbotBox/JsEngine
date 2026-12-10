@@ -15,6 +15,10 @@ export class HeldTicks extends Resource {
     }
 }
 
+export function heldTicksOf(world: World): number {
+    return world.resources.tryGet(HeldTicks)?.count ?? NO_TICKS;
+}
+
 export function simulatedTickOf(world: World): number {
-    return world.time.tickCount - (world.resources.tryGet(HeldTicks)?.count ?? NO_TICKS);
+    return world.time.tickCount - heldTicksOf(world);
 }
