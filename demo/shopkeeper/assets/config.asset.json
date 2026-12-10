@@ -55,7 +55,9 @@
       "title": "asset<audioClip>?",
       "shop": "asset<audioClip>?",
       "fadeInMs": "number",
-      "fadeOutMs": "number"
+      "fadeOutMs": "number",
+      "pausedVolume": "number",
+      "duckFadeMs": "number"
     }
   },
   "schema": {
@@ -67,6 +69,7 @@
     "customerPrefab": "asset<prefab>?",
     "daySummaryPrefab": "asset<prefab>?",
     "salePopupPrefab": "asset<prefab>?",
+    "pauseMenuPrefab": "asset<prefab>?",
     "customerKinds": [
       "CustomerKind"
     ],
@@ -114,6 +117,9 @@
     },
     "salePopupPrefab": {
       "path": "prefabs/salePopup.prefab.json"
+    },
+    "pauseMenuPrefab": {
+      "path": "prefabs/pauseMenu.prefab.json"
     },
     "customerKinds": [
       {
@@ -241,7 +247,9 @@
         "path": "sounds/musicShop.wav"
       },
       "fadeInMs": 1500,
-      "fadeOutMs": 1000
+      "fadeOutMs": 1000,
+      "pausedVolume": 0.35,
+      "duckFadeMs": 300
     }
   }
 }

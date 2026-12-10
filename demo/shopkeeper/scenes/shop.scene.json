@@ -1493,6 +1493,39 @@
           "kind": "Ledger"
         }
       }
+    },
+    {
+      "id": 48,
+      "name": "pauseButton",
+      "enabled": true,
+      "components": {
+        "UiOffset": {
+          "x": -1,
+          "y": 1,
+          "anchorX": 1,
+          "anchorY": 0
+        },
+        "UiText": {
+          "text": "Pause"
+        },
+        "UiButton": {
+          "background": "#5a4232",
+          "hoveredBackground": "#8a5a2a",
+          "pressedBackground": "#a06a30",
+          "border": "none",
+          "paddingY": 0
+        },
+        "UiFocusable": {
+          "tabIndex": -1,
+          "focusOnClick": false
+        },
+        "UiTooltip": {
+          "text": "Pause the shop (Esc or Start)"
+        },
+        "ShopMenuButton": {
+          "action": "Pause"
+        }
+      }
     }
   ]
 }

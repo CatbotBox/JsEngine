@@ -42,6 +42,7 @@ export class ShopActionSystem extends ShopSystem {
             this.world.requestQuit();
             return;
         }
+        if (this.world.resources.get(ShopState).paused) return;
         const summary = this._summaries.tryGetSingleton(DAY_SUMMARY, INCLUDING_DISABLED)?.summary;
         const shopUi = this._shopUi.tryGetSingleton(SHOP_UI, INCLUDING_DISABLED)?.shopUi;
         if (summary !== undefined) this.runSummary(input, summary);

@@ -3,6 +3,7 @@ import type {Entity, System, SystemCtor, World} from "@jsengine/engine/core";
 import {SceneLoadCancelledError, SceneLoader} from "@jsengine/engine/scene";
 import {closeUiModal, WITHOUT_CANCEL} from "@jsengine/engine/ui";
 import {Customer, ShopDaySummary, ShopSalePopup} from "./components";
+import {ShopPauseSystem} from "./pauseMenu";
 import {ShopOpening, shopRunRequestsOf} from "./runRequests";
 import type {ShopRunRequests} from "./runRequests";
 import {ShopActionSystem} from "./shopActionSystem";
@@ -34,7 +35,7 @@ export class ShopFlowSystem extends ShopSystem {
     private _pendingOpening: ShopOpening = ShopOpening.None;
 
     override updateAfter(): readonly SystemCtor<System>[] {
-        return [...super.updateAfter(), ShopTitleSystem, ShopActionSystem];
+        return [...super.updateAfter(), ShopTitleSystem, ShopPauseSystem, ShopActionSystem];
     }
 
     protected onCreate(): void {

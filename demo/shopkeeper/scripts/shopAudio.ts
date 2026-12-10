@@ -3,6 +3,8 @@ import {ShopSystem} from "./shopSystem";
 import {applySavedVolumes} from "./volumes";
 import {ShopConfig, ShopPhase, ShopState} from "../generated/config";
 
+const FULL_VOLUME = 1;
+
 export class ShopAudioSystem extends ShopSystem {
     protected onCreate(): void {
         this.requireResourceForUpdate(ShopConfig);
@@ -17,5 +19,7 @@ export class ShopAudioSystem extends ShopSystem {
         if (player.track !== track) player.track = track;
         player.fadeInMs = music.fadeInMs;
         player.fadeOutMs = music.fadeOutMs;
+        player.duckFadeMs = music.duckFadeMs;
+        player.duckVolume = state.paused ? music.pausedVolume : FULL_VOLUME;
     }
 }

@@ -1,0 +1,309 @@
+{
+  "format": "jsengine-scene",
+  "version": 3,
+  "entities": [
+    {
+      "id": 1,
+      "name": "pauseMenu",
+      "enabled": true,
+      "components": {
+        "UiSortOrder": {
+          "order": 9
+        },
+        "UiBlocksGameInput": {},
+        "UiHitTest": {
+          "mode": "always"
+        },
+        "UiSize": {
+          "widthMode": "fill",
+          "width": 1,
+          "heightMode": "fill",
+          "height": 1
+        },
+        "UiLayout": {
+          "direction": "column",
+          "justify": "center",
+          "align": "center"
+        },
+        "ShopPauseMenu": {}
+      }
+    },
+    {
+      "id": 2,
+      "name": "pausePanel",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 1
+        },
+        "UiLayout": {
+          "direction": "column",
+          "paddingLeft": 2,
+          "paddingRight": 2,
+          "gap": 1,
+          "align": "stretch"
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 44
+        },
+        "UiBox": {
+          "border": "double",
+          "borderColor": "#c8963c",
+          "background": "#1e1612"
+        },
+        "UiFocusScope": {}
+      }
+    },
+    {
+      "id": 3,
+      "name": "pauseTitle",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 2
+        },
+        "UiText": {
+          "text": "Paused",
+          "alignX": "center",
+          "foreground": "#f0c060"
+        }
+      }
+    },
+    {
+      "id": 5,
+      "name": "pauseButtons",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 2
+        },
+        "UiLayout": {
+          "direction": "column",
+          "align": "stretch"
+        }
+      }
+    },
+    {
+      "id": 6,
+      "name": "pauseResume",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 5
+        },
+        "UiText": {
+          "text": "Resume",
+          "alignX": "center"
+        },
+        "UiButton": {
+          "background": "#3a2c24",
+          "hoveredBackground": "#5a4232",
+          "pressedBackground": "#a06a30",
+          "focusedBackground": "#8a5a2a",
+          "border": "none"
+        },
+        "ShopMenuButton": {
+          "action": "Resume"
+        }
+      }
+    },
+    {
+      "id": 7,
+      "name": "musicRow",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 5
+        },
+        "UiLayout": {
+          "direction": "row",
+          "gap": 2,
+          "align": "center"
+        }
+      }
+    },
+    {
+      "id": 8,
+      "name": "musicLabel",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 7
+        },
+        "UiText": {
+          "text": "Music volume",
+          "alignX": "center"
+        },
+        "UiButton": {
+          "background": "#3a2c24",
+          "hoveredBackground": "#5a4232",
+          "pressedBackground": "#a06a30",
+          "focusedBackground": "#8a5a2a",
+          "border": "none"
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 16
+        },
+        "ShopMenuButton": {
+          "action": "MusicVolume"
+        }
+      }
+    },
+    {
+      "id": 9,
+      "name": "musicValue",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 7
+        },
+        "UiText": {
+          "text": ""
+        },
+        "UiButton": {
+          "background": "#1e1612",
+          "hoveredBackground": "#2a1e18",
+          "pressedBackground": "#2a1e18",
+          "border": "none"
+        },
+        "UiSlider": {
+          "value": 1,
+          "min": 0,
+          "max": 1,
+          "step": 0.1,
+          "decimals": 1,
+          "fillColor": "#c8963c",
+          "trackColor": "#5a4232",
+          "thumbColor": "#f0c060"
+        },
+        "UiFocusable": {
+          "tabIndex": -1,
+          "focusOnClick": false
+        },
+        "ShopVolumeSlider": {
+          "volume": "Music"
+        }
+      }
+    },
+    {
+      "id": 10,
+      "name": "soundRow",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 5
+        },
+        "UiLayout": {
+          "direction": "row",
+          "gap": 2,
+          "align": "center"
+        }
+      }
+    },
+    {
+      "id": 11,
+      "name": "soundLabel",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 10
+        },
+        "UiText": {
+          "text": "Sound volume",
+          "alignX": "center"
+        },
+        "UiButton": {
+          "background": "#3a2c24",
+          "hoveredBackground": "#5a4232",
+          "pressedBackground": "#a06a30",
+          "focusedBackground": "#8a5a2a",
+          "border": "none"
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 16
+        },
+        "ShopMenuButton": {
+          "action": "SoundVolume"
+        }
+      }
+    },
+    {
+      "id": 12,
+      "name": "soundValue",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 10
+        },
+        "UiText": {
+          "text": ""
+        },
+        "UiButton": {
+          "background": "#1e1612",
+          "hoveredBackground": "#2a1e18",
+          "pressedBackground": "#2a1e18",
+          "border": "none"
+        },
+        "UiSlider": {
+          "value": 1,
+          "min": 0,
+          "max": 1,
+          "step": 0.1,
+          "decimals": 1,
+          "fillColor": "#c8963c",
+          "trackColor": "#5a4232",
+          "thumbColor": "#f0c060"
+        },
+        "UiFocusable": {
+          "tabIndex": -1,
+          "focusOnClick": false
+        },
+        "ShopVolumeSlider": {
+          "volume": "Sound"
+        }
+      }
+    },
+    {
+      "id": 13,
+      "name": "pauseBackToTitle",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 5
+        },
+        "UiText": {
+          "text": "Back to title",
+          "alignX": "center"
+        },
+        "UiButton": {
+          "background": "#3a2c24",
+          "hoveredBackground": "#5a4232",
+          "pressedBackground": "#a06a30",
+          "focusedBackground": "#8a5a2a",
+          "border": "none"
+        },
+        "ShopMenuButton": {
+          "action": "BackToTitle"
+        }
+      }
+    },
+    {
+      "id": 4,
+      "name": "pauseHint",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 2
+        },
+        "UiText": {
+          "text": "Up/Down: choose   Left/Right: volume\nEnter: select   Esc: resume",
+          "alignX": "center",
+          "foreground": "#9a8a78"
+        }
+      }
+    }
+  ]
+}
