@@ -971,7 +971,7 @@
           },
           {
             "xUnits": 8,
-            "yUnits": 16,
+            "yUnits": 14,
             "heading": 8,
             "style": 0
           }
@@ -1160,7 +1160,7 @@
           },
           {
             "xUnits": -8,
-            "yUnits": 16,
+            "yUnits": 14,
             "heading": 0,
             "style": 0
           },
@@ -1172,7 +1172,7 @@
           },
           {
             "xUnits": 14,
-            "yUnits": 16,
+            "yUnits": 14,
             "heading": 8,
             "style": 2
           }
