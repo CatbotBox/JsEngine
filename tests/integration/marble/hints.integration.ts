@@ -67,6 +67,7 @@ async function checkPlayHints(session: MarbleSession): Promise<void> {
     driver.press(Key.Escape);
     driver.settleMenu();
     expect(driver.state.paused && showsOnly(session, hints.pause, "keys"), `Esc pauses and the pause footer names keys ("${hints.pause.keys}")`);
+    expect(!session.screen().includes(hints.help.keys), "the HUD help line hides while paused");
     driver.tapPad(UNUSED_PAD_BUTTON);
     expect(showsOnly(session, hints.pause, "pad"), `a pad button switches the pause footer to the pad ("${hints.pause.pad}")`);
     driver.tapPad(GamepadButton.Start);
@@ -86,6 +87,7 @@ function checkResultsHints(session: MarbleSession): void {
     driver.release();
     driver.awaitResults();
     expect(showsOnly(session, hints.results, "keys"), `the results footer names keys ("${hints.results.keys}")`);
+    expect(!session.screen().includes(hints.help.keys), "the HUD help line hides on the results");
     driver.tapPad(UNUSED_PAD_BUTTON);
     expect(showsOnly(session, hints.results, "pad"), `a pad button switches the results footer to the pad ("${hints.results.pad}")`);
     touchEmptySpot(driver);

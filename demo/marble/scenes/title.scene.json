@@ -2211,11 +2211,14 @@
           "entity": 16
         },
         "UiText": {
-          "text": "Press any key",
+          "text": "",
           "foreground": {
             "palette": 7
           },
           "alignX": "center"
+        },
+        "ControlHint": {
+          "hint": "Attract"
         },
         "ShownDuringAttract": {}
       }

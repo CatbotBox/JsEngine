@@ -3,7 +3,7 @@ import {InputDevice, lastInputDeviceOf} from "@jsengine/engine/input";
 import {AfterPhysicsSystemGroup} from "@jsengine/engine/physics";
 import {UiText} from "@jsengine/engine/ui";
 import {MARBLE_CATEGORY} from "./components";
-import {MarbleConfig} from "../generated/config";
+import {MarbleConfig, MarblePhase, MarbleState} from "../generated/config";
 import type {ControlHints, HintText} from "../generated/config";
 
 export const ControlHintKind = {
@@ -15,6 +15,7 @@ export const ControlHintKind = {
     Records: "records",
     Panel: "panel",
     Interstitial: "interstitial",
+    Attract: "attract",
 } as const;
 
 export type ControlHintKind = typeof ControlHintKind[keyof typeof ControlHintKind];
@@ -26,6 +27,7 @@ export class ControlHint extends Component {
 }
 
 const HINT_ROWS = {read: {hint: ControlHint}, write: {label: UiText}};
+const NO_HINT = "";
 const WITH_DISABLED = {includeDisabled: true} as const;
 
 export function hintTextFor(hint: HintText, device: InputDevice): string {
@@ -43,6 +45,7 @@ export class MarbleControlHintSystem extends System {
     private readonly _labels = this.createEntityQuery([ControlHint, UiText]);
     private _hints!: ControlHints;
     private _device: InputDevice = InputDevice.Keyboard;
+    private _playLive = false;
 
     protected override systemGroup() {
         return AfterPhysicsSystemGroup;
@@ -56,11 +59,13 @@ export class MarbleControlHintSystem extends System {
     onUpdate(): void {
         this._hints = this.world.resources.get(MarbleConfig).hints;
         this._device = lastInputDeviceOf(this.world);
+        const state = this.world.resources.tryGet(MarbleState);
+        this._playLive = state !== undefined && state.phase === MarblePhase.Playing && !state.paused;
         this._labels.stream(HINT_ROWS, WITH_DISABLED).consume(this.showHint);
     }
 
     private readonly showHint = ({hint, label}: {hint: Readonly<Pick<ControlHint, "hint">>; label: UiText}): typeof Unchanged | undefined => {
-        const text = hintTextFor(this._hints[hint.hint], this._device);
+        const text = hint.hint === ControlHintKind.Help && !this._playLive ? NO_HINT : hintTextFor(this._hints[hint.hint], this._device);
         if (label.text === text) return Unchanged;
         label.text = text;
         return undefined;

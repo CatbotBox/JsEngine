@@ -45,7 +45,7 @@
           },
           "border": "double",
           "borderColor": {
-            "palette": 13
+            "palette": 14
           }
         },
         "UiFocusScope": {}

@@ -31,7 +31,6 @@ const NO_QUITS = 0;
 const WAKE_FRAMES = 2;
 const ROTATION_COMPONENTS = 4;
 const TITLE_PANEL = "titlePanel";
-const ATTRACT_TEXT = "Press any key";
 const NO_SPLITS = {};
 const WITH_HIDDEN = {includeDisabled: true, includeEntity: true} as const;
 
@@ -85,8 +84,9 @@ async function checkReplay(): Promise<void> {
     expect(!attract.playing && !attractMarbleOf(world).shown, "nothing replays before the idle time");
     driver.step(EXTRA_FRAMES + EXTRA_FRAMES);
     expect(attract.playing && attract.runIndex === FIRST_RUN && attractMarbleOf(world).shown, "the first recorded run starts once the title is idle");
+    const wakeHint = driver.config.hints.attract.keys;
     let text = session.screen();
-    expect(text.includes(ATTRACT_TEXT) && !text.includes(driver.config.levels[FIRST_LEVEL].name), "the title panel folds to its heading and a wake hint");
+    expect(text.includes(wakeHint) && !text.includes(driver.config.levels[FIRST_LEVEL].name), "the title panel folds to its heading and a wake hint");
     expect(fitsScreen(panelArea(world, TITLE_PANEL), CELLS_SIZE.columns, CELLS_SIZE.rows), "the folded panel lies inside 80x24");
     const expected = Vec.alloc3();
     let previous = attractMarbleOf(world), travelled = 0, rolled = 0, matched = true, shadowNear = true;
@@ -119,7 +119,7 @@ async function checkReplay(): Promise<void> {
     driver.step(WAKE_FRAMES);
     text = session.screen();
     expect(!attract.playing && !attractMarbleOf(world).shown && session.platform.quitCount === NO_QUITS, "Esc during the replay wakes the title without quitting");
-    expect(text.includes(driver.config.levels[FIRST_LEVEL].name) && !text.includes(ATTRACT_TEXT), "the whole title panel comes back");
+    expect(text.includes(driver.config.levels[FIRST_LEVEL].name) && !text.includes(wakeHint), "the whole title panel comes back");
     const focused = driver.focusedButton();
     expect(focused?.action === MarbleMenuAction.StartLevel && focused.levelIndex === FIRST_LEVEL, "the level focused before the replay is focused again");
     driver.step(framesUntilAttract(session));
