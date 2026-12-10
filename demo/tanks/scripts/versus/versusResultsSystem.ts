@@ -2,6 +2,7 @@ import {BeforeTranslationSystemGroup, commandBufferOf, ENTITIES_INCLUDING_DISABL
 import type {Entity} from "@jsengine/engine/core";
 import {Input} from "@jsengine/engine/input";
 import {TextColor} from "@jsengine/engine/rendering";
+import type {PrefabAsset, SceneEntityRecord} from "@jsengine/engine/scene";
 import {formatHudText, UiText} from "@jsengine/engine/ui";
 import {projectInputActionsOf} from "../../generated/inputActions";
 import type {ProjectInputActions} from "../../generated/inputActions";
@@ -37,10 +38,17 @@ const KEY_PRIME = 31;
 const KEY_MODULUS = 2147483647;
 const NO_TEXT = "";
 const PLAYER_PARTICIPANT = false;
+const SHOWN = true;
+const RANK_ROW_COMPONENT = "VersusRankRow";
 const RANK_ROWS = {read: {row: VersusRankRow}, write: {label: UiText}};
 
 function mixedKey(key: number, value: number): number {
     return (key * KEY_PRIME + value) % KEY_MODULUS;
+}
+
+function rankOfRecord(record: Readonly<SceneEntityRecord>): number | undefined {
+    const rank = record.components[RANK_ROW_COMPONENT]?.rank;
+    return typeof rank === "number" ? rank : undefined;
 }
 
 export class VersusResultsSystem extends System {
@@ -59,7 +67,6 @@ export class VersusResultsSystem extends System {
     private _config!: TanksConfig;
     private _shownPhase: VersusPhase | undefined;
     private _childOrderPending = false;
-    private _rowsToggled = false;
 
     override networkRoles(): NetworkRoles {
         return NetworkRoles.Client;
@@ -82,22 +89,31 @@ export class VersusResultsSystem extends System {
             return;
         }
         this._config = this.world.resources.get(TanksConfig);
+        this._records.gather(this._standings);
         if (phase !== this._shownPhase) this.open(phase);
         if (this._childOrderPending && orderMenuChildren(this.world, this._menu.spawnedEntities)) this._childOrderPending = false;
-        this._records.gather(this._standings);
         this.refreshTexts(match, phase);
         if (phase === VersusPhase.MatchOver) this.followMenu();
     }
 
     private open(phase: VersusPhase): void {
         this.close();
-        const freeForAll = this._config.freeForAll, matchOver = phase === VersusPhase.MatchOver;
-        const spawned = spawnMenuPrefab(this.world, matchOver ? freeForAll.matchOverPrefab : freeForAll.resultsPrefab, matchOver ? MATCH_OVER_PREFAB_FIELD : RESULTS_PREFAB_FIELD);
+        const freeForAll = this._config.freeForAll, matchOver = phase === VersusPhase.MatchOver, prefab = matchOver ? freeForAll.matchOverPrefab : freeForAll.resultsPrefab;
+        const spawned = spawnMenuPrefab(this.world, prefab, matchOver ? MATCH_OVER_PREFAB_FIELD : RESULTS_PREFAB_FIELD);
+        if (prefab !== undefined) this.showFilledRows(prefab, spawned.entities);
         this._menu.bind(spawned.root, spawned.entities, TanksMenuAction.Retry);
         this._rowTexts.forget();
         this._noteText.forget();
         this._shownPhase = phase;
         this._childOrderPending = true;
+    }
+
+    private showFilledRows(prefab: PrefabAsset, entities: readonly Entity[]): void {
+        const buffer = commandBufferOf(this.world), filled = this._records.count;
+        prefab.document.entities.forEach((record, index) => {
+            const rank = rankOfRecord(record);
+            if (rank !== undefined && rank !== HEADER_RANK && rank <= filled) buffer.setEnabledState(entities[index], SHOWN);
+        });
     }
 
     private close(): void {
@@ -164,9 +180,7 @@ export class VersusResultsSystem extends System {
             for (let i = 0; i < this._ranked.length; i++) this._rowStrings.push(this.rowText(hud, i + FIRST_RANK, this._ranked[i]));
             this._rowTexts.remember(key, NO_TEXT, this._records.count);
         }
-        const relayout = this._rowsToggled;
-        this._rowsToggled = false;
-        this._rows.stream(RANK_ROWS, ENTITIES_INCLUDING_DISABLED).consume(({entity, row, label}) => this.showRow(hud, entity, row.rank, label, relayout));
+        this._rows.stream(RANK_ROWS, ENTITIES_INCLUDING_DISABLED).consume(({entity, row, label}) => this.showRow(hud, entity, row.rank, label));
     }
 
     private rankingKey(): number {
@@ -179,16 +193,14 @@ export class VersusResultsSystem extends System {
         return key;
     }
 
-    private showRow(hud: FreeForAllHudConfig, entity: Entity, rank: number, label: UiText, relayout: boolean): typeof Unchanged | undefined {
+    private showRow(hud: FreeForAllHudConfig, entity: Entity, rank: number, label: UiText): typeof Unchanged | undefined {
         const standing = rank === HEADER_RANK ? undefined : this._ranked[rank - FIRST_RANK];
-        const shown = rank === HEADER_RANK || standing !== undefined, entities = this.world.entityManager;
-        if (entities.isEnabled(entity) !== shown) {
-            commandBufferOf(this.world).setEnabledState(entity, shown);
-            this._rowsToggled = true;
-        }
+        const shown = rank === HEADER_RANK || standing !== undefined;
+        if (this.world.entityManager.isEnabled(entity) !== shown) commandBufferOf(this.world).setEnabledState(entity, shown);
+        if (!shown) return Unchanged;
         const text = rank === HEADER_RANK ? hud.rankHeader : this._rowStrings[rank - FIRST_RANK] ?? NO_TEXT;
-        const foreground = TextColor.packedRgb(rank === HEADER_RANK ? this._config.hud.dimTextRgb : standing === undefined ? this._config.hud.textRgb : participantTintOf(this._config, standing));
-        if (label.text === text && label.foreground === foreground && !relayout) return Unchanged;
+        const foreground = TextColor.packedRgb(standing === undefined ? this._config.hud.dimTextRgb : participantTintOf(this._config, standing));
+        if (label.text === text && label.foreground === foreground) return Unchanged;
         label.text = text;
         label.foreground = foreground;
         return undefined;
