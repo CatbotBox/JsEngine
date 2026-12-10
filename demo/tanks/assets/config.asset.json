@@ -176,7 +176,8 @@
       "wreckEmberRgb": "rgb",
       "scorchRgb": "rgb",
       "scorchOpacity": "number",
-      "treadLinkRgb": "rgb"
+      "treadLinkRgb": "rgb",
+      "treadLinkUnits": "number"
     },
     "ShakeConfig": {
       "amplitudeUnits": "number",
@@ -230,7 +231,8 @@
       ],
       "crateDebris": [
         "BurstConfig"
-      ]
+      ],
+      "treadMarks": "TreadMarksConfig"
     },
     "ArenaConfig": {
       "name": "string",
@@ -463,6 +465,20 @@
       "kinds": [
         "PowerUpKind"
       ]
+    },
+    "DecalConfig": {
+      "prefab": "asset<prefab>?",
+      "maxDecals": "integer",
+      "rgb": "rgb",
+      "opacity": "number",
+      "fadeMs": "number"
+    },
+    "TreadMarksConfig": {
+      "decal": "DecalConfig",
+      "spacingUnits": "number",
+      "treadOffsetUnits": "number",
+      "backOffsetUnits": "number",
+      "maxStepUnits": "number"
     }
   },
   "schema": {
@@ -2006,7 +2022,8 @@
       "wreckEmberRgb": "#c0521c",
       "scorchRgb": "#0c0b0a",
       "scorchOpacity": 0.6,
-      "treadLinkRgb": "#4c535b"
+      "treadLinkRgb": "#4c535b",
+      "treadLinkUnits": 1
     },
     "feel": {
       "hitFlashMs": 120,
@@ -2184,7 +2201,22 @@
           ],
           "endRgb": "#5a3a18"
         }
-      ]
+      ],
+      "treadMarks": {
+        "decal": {
+          "prefab": {
+            "path": "prefabs/fx/treadMark.prefab.json"
+          },
+          "maxDecals": 240,
+          "rgb": "#0d1014",
+          "opacity": 0.8,
+          "fadeMs": 4000
+        },
+        "spacingUnits": 1,
+        "treadOffsetUnits": 2,
+        "backOffsetUnits": 2,
+        "maxStepUnits": 4
+      }
     },
     "tankKinds": [
       {

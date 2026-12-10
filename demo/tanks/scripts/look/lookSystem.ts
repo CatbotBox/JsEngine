@@ -9,8 +9,9 @@ import {Crate, isAlive, isExpired, isProtectedAt, Shell, Tank} from "../componen
 import {directionIndexOf} from "../directions";
 import {CrateEventsSystem} from "../fx/crateEventsSystem";
 import {TankEventsSystem} from "../fx/tankEventsSystem";
+import {TankJuiceSystem} from "../fx/tankJuiceSystem";
 import {CrateLook, TankLook} from "./lookComponents";
-import {TankImages} from "./tankImages";
+import {TankImages, TREAD_PHASES} from "./tankImages";
 import {silhouetteOf} from "./pixelCanvas";
 import {tankTintOf} from "./playerTints";
 import {outlinedOf} from "./imageOutline";
@@ -23,6 +24,7 @@ const ONE_HIT_POINT = 1;
 const NO_DAMAGE = 0;
 const NO_TIME = 0;
 const NO_TINTS = 0;
+const NO_RECOIL = 0;
 const BLINK_PHASES = 2;
 const DIM_PHASE = 0;
 const TANK_ROWS = {read: {tank: Tank, look: TankLook}, write: {sprite: Sprite}, optional: {interpolated: InterpolatedGhost}};
@@ -58,7 +60,7 @@ export class LookSystem extends System {
     }
 
     override updateAfter(): readonly SystemCtor<System>[] {
-        return [TankEventsSystem, CrateEventsSystem];
+        return [TankEventsSystem, CrateEventsSystem, TankJuiceSystem];
     }
 
     protected onCreate(): void {
@@ -83,7 +85,8 @@ export class LookSystem extends System {
         const feel = config.feel, protectionLeftMs = (tank.protectedUntilTick - shownTick) * this.world.loopTiming.tickDeltaMs;
         const opacity = isProtectedAt(tank, shownTick) && Math.floor(protectionLeftMs / feel.blinkPeriodMs) % BLINK_PHASES === DIM_PHASE ? feel.blinkOpacity : SHOWN;
         const damage = Math.max(NO_DAMAGE, kind.hitPoints - tank.hitPoints);
-        const image = images.facing(kind.shape, direction, tankTintOf(config, tank.playerNumber, tank.botStyle), damage);
+        const treadPhase = Math.floor(look.treadTravelUnits / config.look.treadLinkUnits) % TREAD_PHASES;
+        const image = images.facing(kind.shape, direction, tankTintOf(config, tank.playerNumber, tank.botStyle), damage, NO_RECOIL, treadPhase);
         const powerUp = activePowerUpOf(config, tank, shownTick);
         return shown(sprite, powerUp === undefined ? image : this.outlineOf(image, powerUp.tint), WHITE_RGB, opacity);
     }

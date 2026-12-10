@@ -12,6 +12,8 @@ export const TankSighting = {
 
 export type TankSighting = typeof TankSighting[keyof typeof TankSighting];
 
+export const UNSEEN_POSITION = Number.NaN;
+
 export class TankLook extends Component {
     public static readonly category = TANKS_CATEGORY;
 
@@ -20,6 +22,11 @@ export class TankLook extends Component {
     public shownHitPoints: Int = UNSEEN_STATUS;
     public shownPowerUpUntilTick: Int = UNSEEN_STATUS;
     public showedPowerUp = false;
+    public seenX = UNSEEN_POSITION;
+    public seenY = UNSEEN_POSITION;
+    public markX = UNSEEN_POSITION;
+    public markY = UNSEEN_POSITION;
+    public treadTravelUnits = 0;
 }
 
 export class ArenaFloor extends Component {

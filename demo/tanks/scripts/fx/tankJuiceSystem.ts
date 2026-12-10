@@ -1,0 +1,77 @@
+import {BeforeTranslationSystemGroup, commandBufferOf, NetworkRoles, System} from "@jsengine/engine/core";
+import type {EntityCommandBuffer, SystemCtor} from "@jsengine/engine/core";
+import {LocalPosition} from "@jsengine/engine/translation";
+import {TanksConfig} from "../../generated/config";
+import {isAlive, Tank} from "../components";
+import {directionIndexOf, directionXOf, directionYOf} from "../directions";
+import {TankLook, UNSEEN_POSITION} from "../look/lookComponents";
+import {DecalKind, Decals} from "./decals";
+import type {DecalPool} from "./decals";
+import {ShellEventsSystem} from "./shellEventsSystem";
+import {TankEventsSystem} from "./tankEventsSystem";
+
+const TANK_ROWS = {read: {tank: Tank, position: LocalPosition}, write: {look: TankLook}};
+const LEFT = -1;
+const RIGHT = 1;
+const NO_MOVEMENT = 0;
+
+export class TankJuiceSystem extends System {
+    private _tanks = this.createEntityQuery([Tank, TankLook, LocalPosition]);
+    private _config!: TanksConfig;
+    private _buffer!: EntityCommandBuffer;
+    private _treadMarks!: DecalPool;
+
+    override networkRoles(): NetworkRoles {
+        return NetworkRoles.Client;
+    }
+
+    protected override systemGroup() {
+        return BeforeTranslationSystemGroup;
+    }
+
+    override updateAfter(): readonly SystemCtor<System>[] {
+        return [TankEventsSystem, ShellEventsSystem];
+    }
+
+    protected onCreate(): void {
+        this.requireResourceForUpdate(TanksConfig);
+        this.requireAnyForUpdate(this._tanks);
+        this._treadMarks = this.world.resources.getOrCreate(Decals).of(DecalKind.TreadMark);
+    }
+
+    onUpdate(): void {
+        this._config = this.world.resources.get(TanksConfig);
+        this._buffer = commandBufferOf(this.world);
+        this._tanks.stream(TANK_ROWS).consume(({tank, position, look}) => this.followTreads(tank, position.x, position.y, look));
+    }
+
+    private followTreads(tank: Readonly<Tank>, x: number, y: number, look: TankLook): void {
+        const seen = !Number.isNaN(look.seenX), movedUnits = seen ? Math.hypot(x - look.seenX, y - look.seenY) : NO_MOVEMENT;
+        const treads = this._config.effects.treadMarks;
+        look.seenX = x;
+        look.seenY = y;
+        if (!isAlive(tank)) {
+            look.seenX = look.seenY = UNSEEN_POSITION;
+            return;
+        }
+        if (!seen || movedUnits > treads.maxStepUnits) {
+            look.markX = x;
+            look.markY = y;
+            return;
+        }
+        look.treadTravelUnits += movedUnits;
+        if (Math.hypot(x - look.markX, y - look.markY) < treads.spacingUnits) return;
+        look.markX = x;
+        look.markY = y;
+        const direction = directionIndexOf(tank.heading), forwardX = directionXOf(direction), forwardY = directionYOf(direction);
+        this.markTread(x, y, forwardX, forwardY, LEFT);
+        this.markTread(x, y, forwardX, forwardY, RIGHT);
+    }
+
+    private markTread(x: number, y: number, forwardX: number, forwardY: number, side: number): void {
+        const treads = this._config.effects.treadMarks, sideUnits = side * treads.treadOffsetUnits;
+        const markX = x - forwardY * sideUnits - forwardX * treads.backOffsetUnits;
+        const markY = y + forwardX * sideUnits - forwardY * treads.backOffsetUnits;
+        this._treadMarks.place(this.world, this._buffer, treads.decal, markX, markY);
+    }
+}
