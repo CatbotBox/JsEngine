@@ -64,6 +64,9 @@ const NEW_LINE = "\n";
 const NO_KEYS: readonly Key[] = [];
 const BOTS_FOR_ONE_PLAYER = 2;
 const RANKING_TO_NOTE_ROWS = 2;
+const FIRST_RANK_ROW = "1  P1";
+const SECOND_RANK_ROW = "2  P2";
+const NEXT_ROUND_NOTE = "next: ROUND 2/3";
 const FILLED_PARTICIPANTS = 3;
 const FULL_ARENA = 4;
 const WIDE_KILLS_TO_WIN = 99;
@@ -425,19 +428,30 @@ async function checkFarthestSpawn(rig: VersusRig, first: VersusClient, second: V
     expect(respawned && second.mispredictions() === before, `the victim predicts its respawn there without a misprediction (${before} -> ${second.mispredictions()})`);
 }
 
+async function firstTickShowing(rig: VersusRig, client: VersusClient, line: string): Promise<string> {
+    await rig.runUntil(() => client.text().includes(line));
+    return client.text();
+}
+
+function rankedWithoutGaps(text: string, lineAfterRanking: string): boolean {
+    const firstRow = text.indexOf(FIRST_RANK_ROW), secondRow = text.indexOf(SECOND_RANK_ROW), nextLine = text.indexOf(lineAfterRanking);
+    return firstRow >= NONE && secondRow > firstRow && nextLine > secondRow && text.slice(secondRow, nextLine).split(NEW_LINE).length - ONE === RANKING_TO_NOTE_ROWS;
+}
+
 async function checkRoundWin(rig: VersusRig, first: VersusClient, second: VersusClient): Promise<void> {
     log("--- a round win shows the ranking, then the next round starts on the next arena");
     const server = rig.server.world, hud = rig.config.freeForAll.hud;
     setKills(server, FIRST_PLAYER, rig.config.freeForAll.killsToWin);
     const heading = formatHudText(hud.roundWinFormat, {winner: "PLAYER 1", round: FIRST_ROUND + ONE});
+    const text = await firstTickShowing(rig, first, heading), ranked = text.includes("100%") && rankedWithoutGaps(text, NEXT_ROUND_NOTE);
+    expect(ranked, "on the first tick the panel shows, the ranking puts P1 (a win, two kills, 100% accuracy) above P2 and has no rows for absent participants");
+    if (!ranked) log(text);
     const shown = await rig.runUntil(() => [first, second].every(client => winnerIn(client.world) === FIRST_PLAYER && client.text().includes(heading) && client.text().includes(hud.rankHeader)));
     expect(shown && serverPhase(rig.server) === VersusPhase.Results, `both players see "${heading}" over the ranking`);
     await rig.run(SETTLE_TICKS);
-    const text = first.text(), firstRow = text.indexOf("1  P1"), secondRow = text.indexOf("2  P2"), noteRow = text.indexOf("next: ROUND 2/3");
-    const rowsBetween = text.slice(secondRow, noteRow).split(NEW_LINE).length - ONE;
-    const ranked = firstRow >= NONE && secondRow > firstRow && text.includes("100%") && rowsBetween === RANKING_TO_NOTE_ROWS;
-    expect(ranked, "the ranking puts P1 (a win, two kills, 100% accuracy) above P2 and has no rows for absent participants");
-    if (!ranked) log(text);
+    const settled = rankedWithoutGaps(first.text(), NEXT_ROUND_NOTE);
+    expect(settled, "and the ranking stays the same afterwards");
+    if (!settled) log(first.text());
     expect(standingOf(server, FIRST_PLAYER)?.wins === ONE && standingOf(server, SECOND_PLAYER)?.wins === NONE, "the round win is counted for P1");
     const stung = await rig.runUntil(() => first.sounds.playsOf(STAGE_CLEAR_STING).length === ONE && second.sounds.playsOf(GAME_OVER_STING).length === ONE);
     expect(stung && first.sounds.playsOf(ROUND_WON).length === ONE && second.sounds.playsOf(ROUND_LOST).length === ONE
@@ -459,6 +473,10 @@ async function checkMatchOverAndRematch(rig: VersusRig, first: VersusClient, sec
     log("--- the match point win ends the match; both voting REMATCH starts a new one");
     const server = rig.server.world, hud = rig.config.freeForAll.hud;
     setKills(server, FIRST_PLAYER, rig.config.freeForAll.killsToWin);
+    const firstSight = await firstTickShowing(rig, first, hud.matchOverHeading), noVotes = formatHudText(hud.rematchFormat, {ready: NONE, voters: TWO});
+    const overRanked = rankedWithoutGaps(firstSight, noVotes);
+    expect(overRanked, "on the first tick MATCH OVER shows, its ranking lists both players with no blank rows");
+    if (!overRanked) log(firstSight);
     const winner = formatHudText(hud.matchWinFormat, {winner: "PLAYER 1"});
     const over = await rig.runUntil(() => [first, second].every(client => client.text().includes(hud.matchOverHeading) && client.text().includes(winner)
         && menuShows(client.world, TanksMenuAction.Retry) && menuShows(client.world, TanksMenuAction.QuitToTitle)));

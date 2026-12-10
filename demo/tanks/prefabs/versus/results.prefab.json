@@ -98,7 +98,7 @@
     {
       "id": 7,
       "name": "versusResultsRank1",
-      "enabled": true,
+      "enabled": false,
       "components": {
         "Parent": {
           "entity": 5
@@ -116,7 +116,7 @@
     {
       "id": 8,
       "name": "versusResultsRank2",
-      "enabled": true,
+      "enabled": false,
       "components": {
         "Parent": {
           "entity": 5
@@ -134,7 +134,7 @@
     {
       "id": 9,
       "name": "versusResultsRank3",
-      "enabled": true,
+      "enabled": false,
       "components": {
         "Parent": {
           "entity": 5
@@ -152,7 +152,7 @@
     {
       "id": 10,
       "name": "versusResultsRank4",
-      "enabled": true,
+      "enabled": false,
       "components": {
         "Parent": {
           "entity": 5
