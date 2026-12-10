@@ -39,6 +39,7 @@ export interface MarbleProgressData {
     settings: SavedSettings | undefined;
     marathonRuns: MarathonRun[];
     stats: MarbleStats;
+    readonly seenTips: Set<string>;
 }
 
 export const RECORDS_ONLY_VERSION = 1;
@@ -50,6 +51,7 @@ const PROGRESS_KEY = "progress";
 const NO_MS = 0;
 const NO_COUNT = 0;
 const NO_SAVED_SETTINGS = null;
+const NO_TIPS: readonly string[] = [];
 export const MEDALS_BY_RANK: readonly MarbleMedal[] = [MarbleMedal.None, MarbleMedal.Bronze, MarbleMedal.Silver, MarbleMedal.Gold];
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -180,7 +182,7 @@ function progressDataOf(data: unknown, storedVersion: number): MarbleProgressDat
     const marathonRuns = savedMarathonRunsOf(data.marathon, storedVersion), stats = savedStatsOf(data.stats, storedVersion);
     if (marathonRuns === undefined || stats === undefined) return undefined;
     const settings = storedVersion >= WITH_SETTINGS_VERSION ? savedSettingsOf(data.settings) : undefined;
-    return {records, unlocked: new Set(data.unlocked), ghosts: savedGhostsOf(data.ghosts, storedVersion), settings, marathonRuns, stats};
+    return {records, unlocked: new Set(data.unlocked), ghosts: savedGhostsOf(data.ghosts, storedVersion), settings, marathonRuns, stats, seenTips: new Set(isTextList(data.seenTips) ? data.seenTips : NO_TIPS)};
 }
 
 function isReadableVersion(storedVersion: number): boolean {
@@ -188,7 +190,7 @@ function isReadableVersion(storedVersion: number): boolean {
 }
 
 export function noProgress(): MarbleProgressData {
-    return {records: new Map(), unlocked: new Set(), ghosts: new Map(), settings: undefined, marathonRuns: [], stats: noStats()};
+    return {records: new Map(), unlocked: new Set(), ghosts: new Map(), settings: undefined, marathonRuns: [], stats: noStats(), seenTips: new Set()};
 }
 
 export const PROGRESS_DOCUMENT: SaveDocument<MarbleProgressData> = {
@@ -203,5 +205,6 @@ export const PROGRESS_DOCUMENT: SaveDocument<MarbleProgressData> = {
         ghosts: savedGhostsFrom(progress.ghosts),
         marathon: {topRuns: progress.marathonRuns},
         stats: progress.stats,
+        seenTips: [...progress.seenTips],
     }),
 };

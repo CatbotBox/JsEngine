@@ -142,7 +142,8 @@
       "offText": "string",
       "progressResetText": "string",
       "fullEffectsText": "string",
-      "reducedEffectsText": "string"
+      "reducedEffectsText": "string",
+      "tipsResetText": "string"
     },
     "SettingRanges": {
       "musicVolumePercent": "SettingRange",
@@ -351,6 +352,30 @@
       "tiltPerGravity": "number",
       "wakeStickDeadzone": "number",
       "panelAnchorY": "number"
+    },
+    "TipTexts": {
+      "movingPlatform": "string",
+      "checkpoint": "string",
+      "gem": "string",
+      "bumper": "string",
+      "boostPad": "string",
+      "ice": "string",
+      "sand": "string",
+      "switch": "string",
+      "timedSwitch": "string",
+      "sweeper": "string",
+      "ramp": "string"
+    },
+    "TipControls": {
+      "restart": "HintText"
+    },
+    "MarbleTips": {
+      "prefab": "asset<prefab>",
+      "bannerText": "string",
+      "shownMs": "number",
+      "nearUnits": "number",
+      "controls": "TipControls",
+      "texts": "TipTexts"
     }
   },
   "schema": {
@@ -410,7 +435,8 @@
     "switches": "Switches",
     "gates": "Gates",
     "sweepers": "Sweepers",
-    "attract": "TitleAttract"
+    "attract": "TitleAttract",
+    "tips": "MarbleTips"
   },
   "fields": {
     "levels": [
@@ -816,7 +842,8 @@
       "offText": "Off",
       "progressResetText": "Progress reset",
       "fullEffectsText": "Full",
-      "reducedEffectsText": "Reduced"
+      "reducedEffectsText": "Reduced",
+      "tipsResetText": "Tips will show again"
     },
     "reducedEffects": {
       "sparkleFraction": 0.25
@@ -1107,6 +1134,34 @@
       "tiltPerGravity": 1.4,
       "wakeStickDeadzone": 0.3,
       "panelAnchorY": 0.04
+    },
+    "tips": {
+      "prefab": {
+        "path": "prefabs/tipBanner.prefab.json"
+      },
+      "bannerText": " TIP  {tip} ",
+      "shownMs": 4000,
+      "nearUnits": 1.2,
+      "controls": {
+        "restart": {
+          "keys": "R",
+          "pad": "Y",
+          "touch": "RESTART"
+        }
+      },
+      "texts": {
+        "movingPlatform": "Moving platform: wait for it to come close, then ride it across",
+        "checkpoint": "Checkpoint: falls bring you back here, {restart} starts the level over",
+        "gem": "Gem: three on every level, collect them all for the full set",
+        "bumper": "Bumper: it kicks the marble away, harder the faster you hit it",
+        "boostPad": "Boost pad: it pushes the marble along its arrow",
+        "ice": "Ice: the marble keeps sliding, steer early",
+        "sand": "Sand: the marble slows right down, tilt harder to get through",
+        "switch": "Switch: roll over it to open the gate with the same pattern",
+        "timedSwitch": "Timed switch: its gate shuts again when the countdown runs out",
+        "sweeper": "Sweeper arm: let it pass, then roll through behind it",
+        "ramp": "Ramp: roll up it with some speed and keep tilting uphill"
+      }
     }
   }
 }

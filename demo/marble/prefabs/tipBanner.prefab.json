@@ -1,0 +1,35 @@
+{
+  "format": "jsengine-scene",
+  "version": 3,
+  "entities": [
+    {
+      "id": 1,
+      "name": "tipBanner",
+      "enabled": true,
+      "components": {
+        "UiSortOrder": {
+          "order": 5
+        },
+        "UiOffset": {
+          "x": 0,
+          "y": -1,
+          "anchorX": 0.5,
+          "anchorY": 1
+        },
+        "UiText": {
+          "text": "",
+          "foreground": {
+            "palette": 14
+          },
+          "background": {
+            "palette": 0
+          },
+          "wrap": "none",
+          "overflow": "clip",
+          "alignX": "center"
+        },
+        "TipBanner": {}
+      }
+    }
+  ]
+}

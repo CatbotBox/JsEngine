@@ -703,6 +703,27 @@
       }
     },
     {
+      "id": 37,
+      "name": "settingsShowTips",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 23
+        },
+        "UiText": {
+          "text": "Show tips again",
+          "alignX": "center"
+        },
+        "UiButton": {
+          "border": "none"
+        },
+        "MarbleMenuButton": {
+          "action": "ShowTipsAgain",
+          "levelIndex": 0
+        }
+      }
+    },
+    {
       "id": 25,
       "name": "settingsResetProgress",
       "enabled": true,

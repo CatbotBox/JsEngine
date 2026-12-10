@@ -12,7 +12,7 @@ import {ConfirmAnswer, ConfirmDialog, RESET_CHOICES} from "./confirmDialog";
 import {actionSteps, backPressed, chosenMenuEntity, enabledMenuButtonOf, MenuButtonFinder, MenuStep, moveMenuFocus, navigateMenu} from "./menus";
 import {MenuSound, playMenuSound} from "./menuSounds";
 import {MarblePauseSystem} from "./pauseMenu";
-import {resetProgress} from "./progress";
+import {forgetSeenTips, resetProgress} from "./progress";
 import {MarbleResultsSystem} from "./resultsPanel";
 import {MARBLE_CONFIG_FILE} from "./sceneFlow";
 import {SettingValue} from "./settingsComponents";
@@ -99,6 +99,7 @@ export class MarbleSettingsMenuSystem extends System {
         const chosen = enabledMenuButtonOf(this.world, chosenMenuEntity(this.world, input, actions.menuConfirm))?.action;
         if (chosen === MarbleMenuAction.AdjustSetting) this.flip();
         else if (chosen === MarbleMenuAction.ResetProgress) this.openConfirm();
+        else if (chosen === MarbleMenuAction.ShowTipsAgain) this.showTipsAgain();
         else if (chosen === MarbleMenuAction.CloseSettings) this.closeWithSound(state);
         else if (input.actionPressed(actions.navigateDown)) navigateMenu(this.world, this._menu.root, MenuStep.Next, this._focusOrder);
         else if (input.actionPressed(actions.navigateUp)) navigateMenu(this.world, this._menu.root, MenuStep.Previous, this._focusOrder);
@@ -108,6 +109,12 @@ export class MarbleSettingsMenuSystem extends System {
 
     private flip(): void {
         if (flipFocusedSetting(this.world)) playMenuSound(this.world, MenuSound.Confirm);
+    }
+
+    private showTipsAgain(): void {
+        playMenuSound(this.world, MenuSound.Confirm);
+        forgetSeenTips(this.world);
+        showNotice(this.world, this._menu.entities, this.world.resources.get(MarbleConfig).settingsTexts.tipsResetText);
     }
 
     private openConfirm(): void {

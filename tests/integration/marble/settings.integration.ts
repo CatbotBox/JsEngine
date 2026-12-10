@@ -141,7 +141,7 @@ async function checkKeysOnTitle(store: MemorySaveDataStore): Promise<void> {
     const text = session.screen();
     expect(text.includes(SETTINGS_TITLE) && !text.includes("M A R B L E"), "the settings panel replaces the title panel");
     expect(fitsScreen(panelArea(session.world, SETTINGS_PANEL), CELLS_SIZE.columns, CELLS_SIZE.rows), "the settings panel fits 80x24");
-    expect(["Music volume", "Effects volume", "Tilt sensitivity", "Invert up/down", "Ghost", "Screen shake", "Effects", "Reset progress", "Back"].every(label => text.includes(label)), "the panel lists every cells setting");
+    expect(["Music volume", "Effects volume", "Tilt sensitivity", "Invert up/down", "Ghost", "Screen shake", "Effects", "Show tips again", "Reset progress", "Back"].every(label => text.includes(label)), "the panel lists every cells setting");
     expect(!shown(session.world, "uiSizeRow") && !shown(session.world, "fullscreenRow") && !text.includes("Menu size") && !text.includes("Fullscreen"), "menu size and fullscreen are hidden on cells");
     expect(focusedSetting(session) === MarbleSetting.MusicVolume, `the panel focuses the music volume (${focusedSetting(session)})`);
     const musicBus = musicBusOf(session);
@@ -180,7 +180,9 @@ async function checkKeysOnTitle(store: MemorySaveDataStore): Promise<void> {
     driver.press(Key.Down);
     expect(focusedSetting(session) === MarbleSetting.Effects && settings.fullEffects && session.screen().includes(configOf(session).settingsTexts.fullEffectsText), "Down reaches the effects row, full by default");
     driver.press(Key.Down);
-    expect(driver.focusedButton()?.action === MarbleMenuAction.ResetProgress, "Down after the last row reaches Reset progress");
+    expect(driver.focusedButton()?.action === MarbleMenuAction.ShowTipsAgain, "Down after the last row reaches Show tips again");
+    driver.press(Key.Down);
+    expect(driver.focusedButton()?.action === MarbleMenuAction.ResetProgress, "Down again reaches Reset progress");
     driver.press(Key.Down);
     driver.press(Key.Down);
     expect(focusedSetting(session) === MarbleSetting.MusicVolume, "Down past Back wraps to the music volume");

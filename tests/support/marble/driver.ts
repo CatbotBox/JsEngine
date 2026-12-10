@@ -108,6 +108,7 @@ interface GroundVelocity {
 }
 
 const NO_STOP = () => false;
+const NO_OBSERVER = () => undefined;
 const NO_MARBLE: MarbleSample = {x: Number.NaN, y: Number.NaN, z: Number.NaN, vx: Number.NaN, vz: Number.NaN};
 const NO_PLATFORM: PlatformSample = {x: Number.NaN, y: Number.NaN, z: Number.NaN, vx: Number.NaN, vz: Number.NaN};
 const STILL_GROUND: GroundVelocity = {vx: 0, vz: 0};
@@ -123,6 +124,8 @@ export class MarbleDriver {
     private stickX = STICK_AT_REST;
     private stickY = STICK_AT_REST;
     public steerInput: SteerInput = SteerInput.Keys;
+    private stepObserver: () => void = NO_OBSERVER;
+    private stepTimesMs: number[] | undefined;
 
     public constructor(private readonly world: DebugWorld, private readonly hostCommands: MarbleHostCommandLog) {
         this.input = world.resources.getOrCreate(Input);
@@ -144,10 +147,31 @@ export class MarbleDriver {
 
     public step(frames: number = 1): void {
         for (let frame = 0; frame < frames; frame++) {
+            const started = performance.now();
             this.world.step(FRAME_MS);
+            this.stepTimesMs?.push(performance.now() - started);
             this.hostCommands.drain();
             this.recordPlatformTravel();
+            this.stepObserver();
         }
+    }
+
+    public observeSteps(observer: () => void): void {
+        this.stepObserver = observer;
+    }
+
+    public stopObservingSteps(): void {
+        this.stepObserver = NO_OBSERVER;
+    }
+
+    public startTimingSteps(): void {
+        this.stepTimesMs = [];
+    }
+
+    public takeStepTimesMs(): number[] {
+        const times = this.stepTimesMs ?? [];
+        this.stepTimesMs = undefined;
+        return times;
     }
 
     public get onTitle(): boolean {

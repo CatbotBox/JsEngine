@@ -108,3 +108,7 @@ export class AttractMarble extends Component {
 
     public radiusUnits = 1;
 }
+
+export class TipBanner extends Component {
+    public static readonly category = MARBLE_CATEGORY;
+}

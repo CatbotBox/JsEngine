@@ -60,6 +60,23 @@ export function resetProgress(world: World): void {
     saveDataOf(world).save(PROGRESS_DOCUMENT, progress.data);
 }
 
+export function tipSeen(world: World, tip: string): boolean {
+    return marbleProgressOf(world).data.seenTips.has(tip);
+}
+
+export function markTipSeen(world: World, tip: string): void {
+    const progress = marbleProgressOf(world);
+    if (progress.data.seenTips.has(tip)) return;
+    progress.data.seenTips.add(tip);
+    saveDataOf(world).save(PROGRESS_DOCUMENT, progress.data);
+}
+
+export function forgetSeenTips(world: World): void {
+    const progress = marbleProgressOf(world);
+    progress.data.seenTips.clear();
+    saveDataOf(world).save(PROGRESS_DOCUMENT, progress.data);
+}
+
 export function medalRank(medal: MarbleMedal): number {
     return MEDALS_BY_RANK.indexOf(medal);
 }
