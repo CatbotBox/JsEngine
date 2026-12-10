@@ -166,6 +166,16 @@
       "pulseColor": "rgb",
       "pulsePeriodMs": "number",
       "marbleBrakePerSecond": "number"
+    },
+    "ShakeKick": {
+      "amplitudeRad": "number",
+      "durationMs": "number"
+    },
+    "ViewShake": {
+      "scale": "number",
+      "bump": "ShakeKick",
+      "minImpactUnitsPerSecond": "number",
+      "fullImpactUnitsPerSecond": "number"
     }
   },
   "schema": {
@@ -205,7 +215,8 @@
     "uiSizeFit": "UiSizeFit",
     "shadow": "BlobShadow",
     "sparkles": "Sparkles",
-    "goalCelebration": "GoalCelebration"
+    "goalCelebration": "GoalCelebration",
+    "viewShake": "ViewShake"
   },
   "fields": {
     "levels": [
@@ -496,6 +507,15 @@
       "pulseColor": "#a8f7bc",
       "pulsePeriodMs": 360,
       "marbleBrakePerSecond": 4
+    },
+    "viewShake": {
+      "scale": 1,
+      "bump": {
+        "amplitudeRad": 0.03,
+        "durationMs": 240
+      },
+      "minImpactUnitsPerSecond": 1.2,
+      "fullImpactUnitsPerSecond": 4
     }
   }
 }

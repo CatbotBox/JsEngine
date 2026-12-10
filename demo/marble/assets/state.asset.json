@@ -23,7 +23,10 @@
     "record": "MarbleRecord",
     "titleSwayMs": "number",
     "settingsOpen": "boolean",
-    "celebrationRemainingMs": "number"
+    "celebrationRemainingMs": "number",
+    "shakeAmplitudeRad": "number",
+    "shakeDurationMs": "number",
+    "shakeRemainingMs": "number"
   },
   "fields": {
     "phase": "Starting",
@@ -45,6 +48,9 @@
     "record": "None",
     "titleSwayMs": 0,
     "settingsOpen": false,
-    "celebrationRemainingMs": 0
+    "celebrationRemainingMs": 0,
+    "shakeAmplitudeRad": 0,
+    "shakeDurationMs": 0,
+    "shakeRemainingMs": 0
   }
 }

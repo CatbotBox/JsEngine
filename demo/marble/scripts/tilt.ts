@@ -6,6 +6,7 @@ import {LocalRotation} from "@jsengine/engine/translation";
 import {TiltPivot} from "./components";
 import {fractionOfPercent} from "./fractions";
 import {loadedSettingsOf} from "./progress";
+import {settleShake, shakeAmplitudeNowRad} from "./viewShake";
 import {MarbleConfig, MarblePhase, MarbleSettings, MarbleState} from "../generated/config";
 import type {TitleSway} from "../generated/config";
 import {projectInputActionsOf} from "../generated/inputActions";
@@ -18,6 +19,10 @@ const ROTATION_STRIDE = LocalRotation.f32Width;
 const FULL_TURN_RAD = 2 * Math.PI;
 const UPRIGHT = 1;
 const INVERTED = -1;
+const GOLDEN_ANGLE_RAD = Math.PI * (3 - Math.sqrt(5));
+const NO_SHAKE_RAD = 0;
+const FIRST_SHAKE_STEP = 0;
+const NEXT_SHAKE_STEP = 1;
 
 function swayRad(sway: TitleSway, elapsedMs: number, periodMs: number): number {
     return sway.amplitudeRad * Math.sin(FULL_TURN_RAD * elapsedMs / periodMs);
@@ -31,6 +36,7 @@ export class MarbleTiltSystem extends System {
     private readonly pivots = this.createEntityQuery([TiltPivot, LocalRotation]);
     private readonly boardToView = Vec.alloc4();
     private readonly viewAngles = Vec.alloc3();
+    private shakeStep = FIRST_SHAKE_STEP;
     private _actions!: ProjectInputActions;
 
     protected override systemGroup() {
@@ -59,7 +65,8 @@ export class MarbleTiltSystem extends System {
             state.tiltRightRad = approach(state.tiltRightRad, steer * actionAxis(input, actions.tiltRight, actions.tiltLeft), maxStep);
         }
         this.tiltGravity(state, config.gravityUnitsPerSecondSquared);
-        this.tiltView(state);
+        settleShake(state, deltaMs);
+        this.tiltView(state, shakeAmplitudeNowRad(state));
     }
 
     private tiltGravity(state: MarbleState, gravity: number): void {
@@ -70,8 +77,10 @@ export class MarbleTiltSystem extends System {
             gravity * Math.cos(right) * Math.sin(forward));
     }
 
-    private tiltView(state: MarbleState): void {
-        Vec.set3(this.viewAngles, -state.tiltForwardRad, NO_YAW_RAD, state.tiltRightRad);
+    private tiltView(state: MarbleState, shakeRad: number): void {
+        this.shakeStep = shakeRad > NO_SHAKE_RAD ? this.shakeStep + NEXT_SHAKE_STEP : FIRST_SHAKE_STEP;
+        const shakeAngle = this.shakeStep * GOLDEN_ANGLE_RAD;
+        Vec.set3(this.viewAngles, shakeRad * Math.cos(shakeAngle) - state.tiltForwardRad, NO_YAW_RAD, state.tiltRightRad + shakeRad * Math.sin(shakeAngle));
         const rotation = Quaternions.eulerToQuatInto(this.boardToView, this.viewAngles, PITCH_THEN_ROLL);
         this.pivots.stream({write: {rotation: LocalRotation}}).consumeSpans(({start, end, cols}) => {
             const rotations = cols.rotation!;

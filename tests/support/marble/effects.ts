@@ -3,7 +3,7 @@ import type {DebugWorld} from "../../../src/engine/core";
 import {RenderMesh} from "../../../src/engine/rendering/3d";
 import {LocalPosition, LocalRotation, LocalScale} from "../../../src/engine/translation";
 import {CHANNEL_MASK, GREEN_SHIFT, RED_SHIFT} from "../../../src/engine/rendering";
-import {GoalPad, MarbleShadow, Sparkle} from "../../../demo/marble/scripts/components";
+import {GoalPad, MarbleShadow, Sparkle, TiltPivot} from "../../../demo/marble/scripts/components";
 
 const WITH_HIDDEN = {includeDisabled: true, includeEntity: true} as const;
 const LEVEL_ROTATION_W = 1;
@@ -65,4 +65,12 @@ export function goalPadColor(world: DebugWorld): number {
         color = row.mesh.color;
     });
     return color;
+}
+
+export function pivotRotation(world: DebugWorld): readonly number[] {
+    let rotation: readonly number[] = [];
+    new EntityQuery(world, [TiltPivot, LocalRotation]).stream({read: {rotation: LocalRotation}}).consume(row => {
+        rotation = [row.rotation.x, row.rotation.y, row.rotation.z, row.rotation.w];
+    });
+    return rotation;
 }
