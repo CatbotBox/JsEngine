@@ -143,7 +143,8 @@
     },
     "HintText": {
       "keys": "string",
-      "pad": "string"
+      "pad": "string",
+      "touch": "string"
     },
     "TanksControlHints": {
       "move": "HintText",
@@ -1538,39 +1539,48 @@
       "hints": {
         "move": {
           "keys": "WASD/arrows",
-          "pad": "L-STICK/D-PAD"
+          "pad": "L-STICK/D-PAD",
+          "touch": "STICK"
         },
         "fire": {
           "keys": "Space",
-          "pad": "SOUTH/RB"
+          "pad": "SOUTH/RB",
+          "touch": "FIRE"
         },
         "pause": {
           "keys": "Esc",
-          "pad": "START"
+          "pad": "START",
+          "touch": "PAUSE"
         },
         "choose": {
           "keys": "Up/Down",
-          "pad": "D-PAD"
+          "pad": "D-PAD",
+          "touch": "tap"
         },
         "select": {
           "keys": "Enter",
-          "pad": "SOUTH"
+          "pad": "SOUTH",
+          "touch": "tap"
         },
         "back": {
           "keys": "Esc",
-          "pad": "EAST"
+          "pad": "EAST",
+          "touch": "tap"
         },
         "adjust": {
           "keys": "Left/Right",
-          "pad": "D-PAD L/R"
+          "pad": "D-PAD L/R",
+          "touch": "tap or drag"
         },
         "anyButton": {
           "keys": "any key",
-          "pad": "any button"
+          "pad": "any button",
+          "touch": "anywhere"
         },
         "coopOptions": {
           "keys": "Tab next",
-          "pad": "NORTH host co-op, WEST host versus, D-PAD edit, LB/RB recent"
+          "pad": "NORTH host co-op, WEST host versus, D-PAD edit, LB/RB recent",
+          "touch": "tap HOST CO-OP or HOST VERSUS"
         }
       },
       "connectingStatus": "connecting...",

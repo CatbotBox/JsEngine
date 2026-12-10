@@ -1,5 +1,5 @@
 import {App} from "../../../src/engine/core";
-import {GamepadAxis, GamepadButton, Key} from "../../../src/engine/input";
+import {GamepadAxis, GamepadButton, Key, TouchControls} from "../../../src/engine/input";
 import {DEFAULT_STICK_DEADZONE_FRACTION} from "../../../src/engine/input/gamepadSettings";
 import {MemorySaveDataStore} from "../../../src/engine/saveData";
 import {formatHudLines, formatHudText} from "../../../src/engine/ui";
@@ -33,6 +33,7 @@ const LINE_SEPARATOR = "\n";
 const SHOWN_LINE_SEPARATOR = " | ";
 const UNBOUND_PAD_BUTTON = GamepadButton.RightStick;
 const UNBOUND_TOUCH_BUTTON = GamepadButton.North;
+const PAUSE_LABEL = "PAUSE";
 const UNBOUND_KEY = Key.Z;
 
 function log(message: string): void {
@@ -58,6 +59,8 @@ type HintSide = (hint: HintText) => string;
 
 const KEYS: HintSide = hint => hint.keys;
 const PAD: HintSide = hint => hint.pad;
+const TOUCH: HintSide = hint => hint.touch;
+const SIDES: readonly HintSide[] = [KEYS, PAD, TOUCH];
 
 function hintValues(hints: TanksControlHints, side: HintSide): HudValues {
     return Object.fromEntries((Object.entries(hints) as [string, HintText][]).map(([action, hint]) => [action, side(hint)]));
@@ -80,8 +83,9 @@ class HintsGame {
     }
 
     public titleShows(side: HintSide): boolean {
-        const other = side === KEYS ? PAD : KEYS;
-        return this.titleHintLines(side).every(line => this.shows(line)) && !this.titleHintLines(other).some(line => this.shows(line));
+        const lines = this.titleHintLines(side);
+        const otherLines = SIDES.filter(other => other !== side).flatMap(other => this.titleHintLines(other)).filter(line => !lines.includes(line));
+        return lines.every(line => this.shows(line)) && !otherLines.some(line => this.shows(line));
     }
 
     public formatted(format: string, side: HintSide): string {
@@ -129,7 +133,7 @@ async function checkTitleFollowsDevice(): Promise<void> {
     expect(game.titleShows(PAD), `a stick pushed past the deadzone (${STICK_PAST_DEADZONE}) switches to pad hints`);
     await game.press(() => driver.tap(UNBOUND_KEY));
     await game.press(() => driver.tapTouchControl(UNBOUND_TOUCH_BUTTON));
-    expect(game.titleShows(PAD), "a touch control shows the pad hints too");
+    expect(game.titleShows(TOUCH), `a touch control switches the title to touch hints ("${game.titleHintLines(TOUCH).join(SHOWN_LINE_SEPARATOR)}")`);
     driver.world.stop();
 }
 
@@ -158,6 +162,29 @@ async function checkPlayFollowsDevice(): Promise<void> {
     driver.world.stop();
 }
 
+async function checkTouchPause(): Promise<void> {
+    log("--- the touch PAUSE button pauses and resumes, and FIRE confirms the pause menu");
+    const game = await startGame(tipsSeenStore()), driver = game.driver, hud = driver.config.hud;
+    const pauseButton = driver.world.resources.get(TouchControls).buttons.find(button => button.button === GamepadButton.Start);
+    expect(pauseButton?.label === PAUSE_LABEL, `the touch controls carry Start labelled ${PAUSE_LABEL} (${JSON.stringify(pauseButton)})`);
+    driver.tap(Key.Enter);
+    const started = await driver.runUntil(() => driver.state.phase === TanksPhase.Playing && driver.ownTank() !== undefined, MAX_SCENE_FRAMES);
+    driver.connectTouchControls();
+    await game.press(() => driver.tapTouchControl(UNBOUND_TOUCH_BUTTON));
+    const touchControls = game.formatted(hud.controlsFormat, TOUCH);
+    expect(started && game.shows(touchControls), `a touch turns the HUD controls row to touch ("${touchControls}")`);
+    await game.press(() => driver.tapTouchControl(GamepadButton.Start));
+    const touchPause = game.formatted(hud.pauseHintFormat, TOUCH);
+    expect(driver.state.paused && driver.menuShows(TanksMenuAction.Resume) && game.shows(touchPause), `the touch PAUSE button opens the pause menu and its hint names touch ("${touchPause}")`);
+    await game.press(() => driver.tapTouchControl(GamepadButton.Start));
+    expect(!driver.state.paused && !driver.menuShows(TanksMenuAction.Resume), "the touch PAUSE button again resumes");
+    await game.press(() => driver.tapTouchControl(GamepadButton.Start));
+    const pausedAgain = driver.state.paused && driver.focusedAction() === TanksMenuAction.Resume;
+    await game.press(() => driver.tapTouchControl(GamepadButton.South));
+    expect(pausedAgain && !driver.state.paused && !driver.menuShows(TanksMenuAction.Resume), "the touch FIRE button confirms the focused RESUME");
+    driver.world.stop();
+}
+
 async function checkTipsFollowDevice(): Promise<void> {
     log("--- the first-run tips name the device in use");
     const game = await startGame(new MemorySaveDataStore()), driver = game.driver, tips = driver.config.tips;
@@ -176,6 +203,7 @@ async function checkTipsFollowDevice(): Promise<void> {
 async function main(): Promise<void> {
     await checkTitleFollowsDevice();
     await checkPlayFollowsDevice();
+    await checkTouchPause();
     await checkTipsFollowDevice();
     expect(errors.length === 0, `no errors logged${errors.length > 0 ? ": " + errors.join(" | ") : ""}`);
     consoleOverride.removeConsoleEventListener(recorder);

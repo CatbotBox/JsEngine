@@ -18,6 +18,7 @@ import type {TanksMenuAction} from "../../../demo/tanks/scripts/ui/menu/menuComp
 const FRAME_MS = 1000 / 60;
 const PAD = 0;
 const PAD_ID = "scripted pad";
+const TOUCH_PAD_ID = "touch controls";
 const STANDARD_MAPPING = true;
 const PRESSED = true;
 const NOT_PRESSED = false;
@@ -99,6 +100,10 @@ export class TanksDriver {
 
     public holdPad(button: GamepadButton, held: boolean): void {
         this.input.enqueue({type: "gamepadButton", pad: PAD, button, pressed: held, value: held ? FULL_PRESS : NO_PRESS});
+    }
+
+    public connectTouchControls(): void {
+        this.input.enqueue({type: "gamepadConnected", pad: TOUCH_CONTROLS_PAD, id: TOUCH_PAD_ID, standardMapping: STANDARD_MAPPING});
     }
 
     public tapTouchControl(button: GamepadButton): void {

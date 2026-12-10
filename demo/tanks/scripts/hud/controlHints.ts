@@ -5,7 +5,14 @@ import {TanksConfig} from "../../generated/config";
 import type {HintText, TanksControlHints} from "../../generated/config";
 
 export function hintTextFor(hint: HintText, device: InputDevice): string {
-    return device === InputDevice.Keyboard ? hint.keys : hint.pad;
+    switch (device) {
+        case InputDevice.Gamepad:
+            return hint.pad;
+        case InputDevice.Touch:
+            return hint.touch;
+        default:
+            return hint.keys;
+    }
 }
 
 function hintValuesFor(hints: TanksControlHints, device: InputDevice): HudValues {
