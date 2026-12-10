@@ -8,8 +8,8 @@ import {Children, Parent} from "@jsengine/engine/translation";
 import {NOT_IN_TREE, UiEvents, UiFocus, UiInteractable, UiRect, UiTreeIndex} from "@jsengine/engine/ui";
 import type {UiClickEvent} from "@jsengine/engine/ui";
 import type {ProjectInputActions} from "../generated/inputActions";
-import {MarbleMenuButton} from "./menuComponents";
-import type {MarbleMenuAction} from "./menuComponents";
+import {NO_LEVEL} from "./levelSets";
+import {MarbleMenuAction, MarbleMenuButton} from "./menuComponents";
 import {MenuSound, playMenuSound} from "./menuSounds";
 
 export const MenuStep = {
@@ -90,11 +90,16 @@ export function navigateMenu(world: World, menuRoot: Entity, step: MenuStep, ord
     if (moveMenuFocus(world, menuRoot, step, order)) playMenuSound(world, MenuSound.Move);
 }
 
+function isBlankLevelSlot(button: MarbleMenuButton): boolean {
+    return button.action === MarbleMenuAction.StartLevel && button.levelIndex === NO_LEVEL;
+}
+
 function lockedMenuButtonAt(world: World, tree: UiTreeIndex, x: number, y: number): boolean {
     const entityManager = world.entityManager;
     for (let node = FIRST_NODE; node < tree.count; node++) {
         const entity = tree.entities[node];
-        if (!entityManager.hasComponent(entity, MarbleMenuButton) || entityManager.getComponent<UiInteractable>(entity, UiInteractable)?.disabled !== true) continue;
+        const button = entityManager.getComponent<MarbleMenuButton>(entity, MarbleMenuButton);
+        if (button === undefined || isBlankLevelSlot(button) || entityManager.getComponent<UiInteractable>(entity, UiInteractable)?.disabled !== true) continue;
         const rect = entityManager.getComponent<UiRect>(entity, UiRect), scale = tree.rootScaleOf(node);
         if (rect === undefined) continue;
         const left = rect.x * scale, top = rect.y * scale;
