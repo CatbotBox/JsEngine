@@ -9,6 +9,10 @@ const SPARKLE_DIRECTORY = `${MODELS_DIRECTORY}/sparkle`;
 const SPARKLE_OBJ_FILE = `${SPARKLE_DIRECTORY}/sparkle.obj`;
 const SPARKLE_MTL_FILE = `${SPARKLE_DIRECTORY}/sparkle.mtl`;
 const SPARKLE_MTL_NAME = "sparkle.mtl";
+const GHOST_DIRECTORY = `${MODELS_DIRECTORY}/raceGhost`;
+const GHOST_OBJ_FILE = `${GHOST_DIRECTORY}/raceGhost.obj`;
+const GHOST_MTL_FILE = `${GHOST_DIRECTORY}/raceGhost.mtl`;
+const GHOST_MTL_NAME = "raceGhost.mtl";
 
 const SEGMENTS = 20;
 const CORE_RADIUS_FRACTION = 0.6;
@@ -17,6 +21,10 @@ const CORE_SHADE = 0.8;
 const RIM_SHADE = 1;
 const SPARKLE_SHADE = 1;
 const SPARKLE_GLOW = 0.35;
+const GHOST_SEGMENTS = 18;
+const GHOST_RINGS = 12;
+const GHOST_SHADE = 1;
+const GHOST_GLOW = 0.25;
 const DECIMALS = 6;
 const TWO_PI = 2 * Math.PI;
 const CENTRE_INDEX = 1;
@@ -81,6 +89,33 @@ function octahedronObj(): string {
     return lines.join("\n") + "\n";
 }
 
+function ghostSphereObj(): string {
+    const lines = [`mtllib ${GHOST_MTL_NAME}`, "o RaceGhost"];
+    for (let ring = 0; ring <= GHOST_RINGS; ring++) {
+        const polar = Math.PI * ring / GHOST_RINGS;
+        for (let segment = 0; segment <= GHOST_SEGMENTS; segment++) {
+            const azimuth = TWO_PI * segment / GHOST_SEGMENTS;
+            const x = Math.sin(polar) * Math.cos(azimuth), y = Math.cos(polar), z = Math.sin(polar) * Math.sin(azimuth);
+            lines.push(`v ${format(x)} ${format(y)} ${format(z)}`, `vn ${format(x)} ${format(y)} ${format(z)}`);
+        }
+    }
+    lines.push("usemtl RaceGhost", "s 1");
+    const rowVertices = GHOST_SEGMENTS + 1;
+    const vertex = (ring: number, segment: number): string => {
+        const index = ring * rowVertices + segment + OBJ_FIRST_INDEX;
+        return `${index}//${index}`;
+    };
+    for (let ring = 0; ring < GHOST_RINGS; ring++) {
+        for (let segment = 0; segment < GHOST_SEGMENTS; segment++) {
+            const topLeft = vertex(ring, segment), topRight = vertex(ring, segment + 1);
+            const bottomLeft = vertex(ring + 1, segment), bottomRight = vertex(ring + 1, segment + 1);
+            if (ring > 0) lines.push(`f ${topLeft} ${topRight} ${bottomLeft}`);
+            if (ring < GHOST_RINGS - 1) lines.push(`f ${topRight} ${bottomRight} ${bottomLeft}`);
+        }
+    }
+    return lines.join("\n") + "\n";
+}
+
 function material(name: string, shade: number): string {
     return `newmtl ${name}\nKd ${shade} ${shade} ${shade}\n`;
 }
@@ -96,4 +131,7 @@ fs.writeFileSync(SHADOW_MTL_FILE, material("ShadowCore", CORE_SHADE) + material(
 fs.mkdirSync(SPARKLE_DIRECTORY, {recursive: true});
 fs.writeFileSync(SPARKLE_OBJ_FILE, octahedronObj());
 fs.writeFileSync(SPARKLE_MTL_FILE, glowingMaterial("Sparkle", SPARKLE_SHADE, SPARKLE_GLOW));
-console.log(`wrote ${SHADOW_OBJ_FILE} (${SEGMENTS}-segment disc with a darker core), ${SPARKLE_OBJ_FILE} (glowing octahedron) and their materials`);
+fs.mkdirSync(GHOST_DIRECTORY, {recursive: true});
+fs.writeFileSync(GHOST_OBJ_FILE, ghostSphereObj());
+fs.writeFileSync(GHOST_MTL_FILE, glowingMaterial("RaceGhost", GHOST_SHADE, GHOST_GLOW));
+console.log(`wrote ${SHADOW_OBJ_FILE} (${SEGMENTS}-segment disc with a darker core), ${SPARKLE_OBJ_FILE} (glowing octahedron), ${GHOST_OBJ_FILE} (plain ${GHOST_SEGMENTS}x${GHOST_RINGS} sphere) and their materials`);
