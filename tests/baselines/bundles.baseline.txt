@@ -10216,7 +10216,7 @@ demo/audio web gpu worker: 320 modules, 376416 bytes minified
   src/hosts/web/worldWorker.ts
   src/hosts/web/worldWorkerPlatform.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/marble terminal cells main: 547 modules, 624441 bytes minified
+demo/marble terminal cells main: 572 modules, 677477 bytes minified
   demo/marble/generated/config.ts
   demo/marble/generated/game.ts
   demo/marble/generated/inputActions.ts
@@ -10226,22 +10226,35 @@ demo/marble terminal cells main: 547 modules, 624441 bytes minified
   demo/marble/generated/systems.cells.ts
   demo/marble/generated/systems.ts
   demo/marble/scripts/audioBuses.ts
+  demo/marble/scripts/boostPads.ts
+  demo/marble/scripts/bumpers.ts
   demo/marble/scripts/checkpointMarkers.ts
   demo/marble/scripts/components.ts
   demo/marble/scripts/controlHints.ts
   demo/marble/scripts/fractions.ts
   demo/marble/scripts/fullscreen.ts
+  demo/marble/scripts/gems.ts
+  demo/marble/scripts/ghostRecorder.ts
+  demo/marble/scripts/ghostRun.ts
+  demo/marble/scripts/ghostSplits.ts
+  demo/marble/scripts/ghostTrack.ts
+  demo/marble/scripts/goalPad.ts
+  demo/marble/scripts/levelCells.ts
   demo/marble/scripts/levels.ts
   demo/marble/scripts/marbleAudio.ts
   demo/marble/scripts/marbleFlow.ts
   demo/marble/scripts/marbleHud.ts
+  demo/marble/scripts/marbleLook.ts
+  demo/marble/scripts/marbleShadow.ts
   demo/marble/scripts/menuComponents.ts
+  demo/marble/scripts/menuSounds.ts
   demo/marble/scripts/menus.ts
   demo/marble/scripts/music.ts
   demo/marble/scripts/pauseMenu.ts
   demo/marble/scripts/platform.ts
   demo/marble/scripts/progress.ts
   demo/marble/scripts/quit.ts
+  demo/marble/scripts/raceGhost.ts
   demo/marble/scripts/resetConfirm.ts
   demo/marble/scripts/resultsPanel.ts
   demo/marble/scripts/rumble.ts
@@ -10254,9 +10267,11 @@ demo/marble terminal cells main: 547 modules, 624441 bytes minified
   demo/marble/scripts/settingsInput.ts
   demo/marble/scripts/settingsMenu.ts
   demo/marble/scripts/simulationFreeze.ts
+  demo/marble/scripts/sparkles.ts
   demo/marble/scripts/tilt.ts
   demo/marble/scripts/titleMenu.ts
   demo/marble/scripts/uiSize.ts
+  demo/marble/scripts/viewShake.ts
   demo/marble/scripts/volumes.ts
   src/backends/cells/2d/spriteCellPassSettings.ts
   src/backends/cells/2d/spriteCellRasterizer.ts
@@ -10279,6 +10294,8 @@ demo/marble terminal cells main: 547 modules, 624441 bytes minified
   src/backends/cells/screenBuffer.ts
   src/backends/cells/uiCellImages.ts
   src/backends/cells/uiCellPassSystem.ts
+  src/engine/animation/easing.ts
+  src/engine/animation/tweenRgb.ts
   src/engine/assets/image/decodedImage.ts
   src/engine/assets/image/inflate.ts
   src/engine/assets/image/jpeg.ts
@@ -10392,6 +10409,8 @@ demo/marble terminal cells main: 547 modules, 624441 bytes minified
   src/engine/input/touchControlsVisibility.ts
   src/engine/math/mat4Layout.ts
   src/engine/math/quaternions.ts
+  src/engine/math/random.ts
+  src/engine/math/randomSource.ts
   src/engine/math/shortestFloat32.ts
   src/engine/math/trsLayout.ts
   src/engine/math/types/vec.ts
@@ -10415,12 +10434,14 @@ demo/marble terminal cells main: 547 modules, 624441 bytes minified
   src/engine/physics/bvh/bvhNodes.ts
   src/engine/physics/bvh/bvhTraversal.ts
   src/engine/physics/bvh/clusteredBvh.ts
+  src/engine/physics/bvh/distanceSort.ts
   src/engine/physics/bvh/leafEdits.ts
   src/engine/physics/bvh/morton.ts
   src/engine/physics/bvh/pairList.ts
   src/engine/physics/bvh/plocBuilder.ts
   src/engine/physics/bvh/radixSort.ts
   src/engine/physics/bvh/refitOrder.ts
+  src/engine/physics/bvh/segmentTraversal.ts
   src/engine/physics/bvh/siblingSearch.ts
   src/engine/physics/colliderGatherSystem.ts
   src/engine/physics/colliderOwners.ts
@@ -10444,6 +10465,7 @@ demo/marble terminal cells main: 547 modules, 624441 bytes minified
   src/engine/physics/ownerSnapshot.ts
   src/engine/physics/partTree.ts
   src/engine/physics/physicsBody.ts
+  src/engine/physics/physicsCasts.ts
   src/engine/physics/physicsSettings.ts
   src/engine/physics/physicsSystemGroup.ts
   src/engine/physics/physicsSystems.ts
@@ -10461,6 +10483,8 @@ demo/marble terminal cells main: 547 modules, 624441 bytes minified
   src/engine/physics/shapes/boxOverlap.ts
   src/engine/physics/shapes/dropZ.ts
   src/engine/physics/shapes/matrixColumns.ts
+  src/engine/physics/shapes/rayCasts.ts
+  src/engine/physics/shapes/rayContacts.ts
   src/engine/physics/shapes/sphere.ts
   src/engine/physics/sleeping.ts
   src/engine/physics/solver/bodyDeltas.ts
@@ -10567,6 +10591,7 @@ demo/marble terminal cells main: 547 modules, 624441 bytes minified
   src/engine/saveData/saveFolderName.ts
   src/engine/scene/assetPreload.ts
   src/engine/scene/assetPreloadPolicySchema.ts
+  src/engine/scene/base64.ts
   src/engine/scene/builtInAssets.ts
   src/engine/scene/componentCategories.ts
   src/engine/scene/componentSchemaBuilder.ts
@@ -10829,7 +10854,7 @@ demo/marble web cells page: 58 modules, 71345 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/marble web cells worker: 538 modules, 617997 bytes minified
+demo/marble web cells worker: 563 modules, 671033 bytes minified
   demo/marble/generated/config.ts
   demo/marble/generated/game.ts
   demo/marble/generated/inputActions.ts
@@ -10839,22 +10864,35 @@ demo/marble web cells worker: 538 modules, 617997 bytes minified
   demo/marble/generated/systems.cells.ts
   demo/marble/generated/systems.ts
   demo/marble/scripts/audioBuses.ts
+  demo/marble/scripts/boostPads.ts
+  demo/marble/scripts/bumpers.ts
   demo/marble/scripts/checkpointMarkers.ts
   demo/marble/scripts/components.ts
   demo/marble/scripts/controlHints.ts
   demo/marble/scripts/fractions.ts
   demo/marble/scripts/fullscreen.ts
+  demo/marble/scripts/gems.ts
+  demo/marble/scripts/ghostRecorder.ts
+  demo/marble/scripts/ghostRun.ts
+  demo/marble/scripts/ghostSplits.ts
+  demo/marble/scripts/ghostTrack.ts
+  demo/marble/scripts/goalPad.ts
+  demo/marble/scripts/levelCells.ts
   demo/marble/scripts/levels.ts
   demo/marble/scripts/marbleAudio.ts
   demo/marble/scripts/marbleFlow.ts
   demo/marble/scripts/marbleHud.ts
+  demo/marble/scripts/marbleLook.ts
+  demo/marble/scripts/marbleShadow.ts
   demo/marble/scripts/menuComponents.ts
+  demo/marble/scripts/menuSounds.ts
   demo/marble/scripts/menus.ts
   demo/marble/scripts/music.ts
   demo/marble/scripts/pauseMenu.ts
   demo/marble/scripts/platform.ts
   demo/marble/scripts/progress.ts
   demo/marble/scripts/quit.ts
+  demo/marble/scripts/raceGhost.ts
   demo/marble/scripts/resetConfirm.ts
   demo/marble/scripts/resultsPanel.ts
   demo/marble/scripts/rumble.ts
@@ -10867,9 +10905,11 @@ demo/marble web cells worker: 538 modules, 617997 bytes minified
   demo/marble/scripts/settingsInput.ts
   demo/marble/scripts/settingsMenu.ts
   demo/marble/scripts/simulationFreeze.ts
+  demo/marble/scripts/sparkles.ts
   demo/marble/scripts/tilt.ts
   demo/marble/scripts/titleMenu.ts
   demo/marble/scripts/uiSize.ts
+  demo/marble/scripts/viewShake.ts
   demo/marble/scripts/volumes.ts
   src/backends/cells/2d/spriteCellPassSettings.ts
   src/backends/cells/2d/spriteCellRasterizer.ts
@@ -10893,6 +10933,8 @@ demo/marble web cells worker: 538 modules, 617997 bytes minified
   src/backends/cells/uiCellImages.ts
   src/backends/cells/uiCellPassSystem.ts
   src/backends/pixels/pixelFrame.ts
+  src/engine/animation/easing.ts
+  src/engine/animation/tweenRgb.ts
   src/engine/assets/image/decodedImage.ts
   src/engine/assets/image/inflate.ts
   src/engine/assets/image/jpeg.ts
@@ -11003,6 +11045,8 @@ demo/marble web cells worker: 538 modules, 617997 bytes minified
   src/engine/input/touchControlsVisibility.ts
   src/engine/math/mat4Layout.ts
   src/engine/math/quaternions.ts
+  src/engine/math/random.ts
+  src/engine/math/randomSource.ts
   src/engine/math/shortestFloat32.ts
   src/engine/math/trsLayout.ts
   src/engine/math/types/vec.ts
@@ -11026,12 +11070,14 @@ demo/marble web cells worker: 538 modules, 617997 bytes minified
   src/engine/physics/bvh/bvhNodes.ts
   src/engine/physics/bvh/bvhTraversal.ts
   src/engine/physics/bvh/clusteredBvh.ts
+  src/engine/physics/bvh/distanceSort.ts
   src/engine/physics/bvh/leafEdits.ts
   src/engine/physics/bvh/morton.ts
   src/engine/physics/bvh/pairList.ts
   src/engine/physics/bvh/plocBuilder.ts
   src/engine/physics/bvh/radixSort.ts
   src/engine/physics/bvh/refitOrder.ts
+  src/engine/physics/bvh/segmentTraversal.ts
   src/engine/physics/bvh/siblingSearch.ts
   src/engine/physics/colliderGatherSystem.ts
   src/engine/physics/colliderOwners.ts
@@ -11055,6 +11101,7 @@ demo/marble web cells worker: 538 modules, 617997 bytes minified
   src/engine/physics/ownerSnapshot.ts
   src/engine/physics/partTree.ts
   src/engine/physics/physicsBody.ts
+  src/engine/physics/physicsCasts.ts
   src/engine/physics/physicsSettings.ts
   src/engine/physics/physicsSystemGroup.ts
   src/engine/physics/physicsSystems.ts
@@ -11072,6 +11119,8 @@ demo/marble web cells worker: 538 modules, 617997 bytes minified
   src/engine/physics/shapes/boxOverlap.ts
   src/engine/physics/shapes/dropZ.ts
   src/engine/physics/shapes/matrixColumns.ts
+  src/engine/physics/shapes/rayCasts.ts
+  src/engine/physics/shapes/rayContacts.ts
   src/engine/physics/shapes/sphere.ts
   src/engine/physics/sleeping.ts
   src/engine/physics/solver/bodyDeltas.ts
@@ -11180,6 +11229,7 @@ demo/marble web cells worker: 538 modules, 617997 bytes minified
   src/engine/saveData/saveFolderName.ts
   src/engine/scene/assetPreload.ts
   src/engine/scene/assetPreloadPolicySchema.ts
+  src/engine/scene/base64.ts
   src/engine/scene/builtInAssets.ts
   src/engine/scene/componentCategories.ts
   src/engine/scene/componentSchemaBuilder.ts
@@ -11426,7 +11476,7 @@ demo/marble web pixels page: 57 modules, 63451 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/marble web pixels worker: 558 modules, 629880 bytes minified
+demo/marble web pixels worker: 583 modules, 682900 bytes minified
   demo/marble/generated/config.ts
   demo/marble/generated/game.ts
   demo/marble/generated/inputActions.ts
@@ -11436,22 +11486,35 @@ demo/marble web pixels worker: 558 modules, 629880 bytes minified
   demo/marble/generated/systems.pixels.ts
   demo/marble/generated/systems.ts
   demo/marble/scripts/audioBuses.ts
+  demo/marble/scripts/boostPads.ts
+  demo/marble/scripts/bumpers.ts
   demo/marble/scripts/checkpointMarkers.ts
   demo/marble/scripts/components.ts
   demo/marble/scripts/controlHints.ts
   demo/marble/scripts/fractions.ts
   demo/marble/scripts/fullscreen.ts
+  demo/marble/scripts/gems.ts
+  demo/marble/scripts/ghostRecorder.ts
+  demo/marble/scripts/ghostRun.ts
+  demo/marble/scripts/ghostSplits.ts
+  demo/marble/scripts/ghostTrack.ts
+  demo/marble/scripts/goalPad.ts
+  demo/marble/scripts/levelCells.ts
   demo/marble/scripts/levels.ts
   demo/marble/scripts/marbleAudio.ts
   demo/marble/scripts/marbleFlow.ts
   demo/marble/scripts/marbleHud.ts
+  demo/marble/scripts/marbleLook.ts
+  demo/marble/scripts/marbleShadow.ts
   demo/marble/scripts/menuComponents.ts
+  demo/marble/scripts/menuSounds.ts
   demo/marble/scripts/menus.ts
   demo/marble/scripts/music.ts
   demo/marble/scripts/pauseMenu.ts
   demo/marble/scripts/platform.ts
   demo/marble/scripts/progress.ts
   demo/marble/scripts/quit.ts
+  demo/marble/scripts/raceGhost.ts
   demo/marble/scripts/resetConfirm.ts
   demo/marble/scripts/resultsPanel.ts
   demo/marble/scripts/rumble.ts
@@ -11464,9 +11527,11 @@ demo/marble web pixels worker: 558 modules, 629880 bytes minified
   demo/marble/scripts/settingsInput.ts
   demo/marble/scripts/settingsMenu.ts
   demo/marble/scripts/simulationFreeze.ts
+  demo/marble/scripts/sparkles.ts
   demo/marble/scripts/tilt.ts
   demo/marble/scripts/titleMenu.ts
   demo/marble/scripts/uiSize.ts
+  demo/marble/scripts/viewShake.ts
   demo/marble/scripts/volumes.ts
   src/backends/cells/cellFrame.ts
   src/backends/pixels/2d/spritePixelPassSettings.ts
@@ -11494,6 +11559,8 @@ demo/marble web pixels worker: 558 modules, 629880 bytes minified
   src/backends/pixels/uiPixelImages.ts
   src/backends/pixels/uiPixelPassSystem.ts
   src/backends/pixels/uiPixelScaleSnappingSystem.ts
+  src/engine/animation/easing.ts
+  src/engine/animation/tweenRgb.ts
   src/engine/assets/image/decodedImage.ts
   src/engine/assets/image/inflate.ts
   src/engine/assets/image/jpeg.ts
@@ -11604,6 +11671,8 @@ demo/marble web pixels worker: 558 modules, 629880 bytes minified
   src/engine/input/touchControlsVisibility.ts
   src/engine/math/mat4Layout.ts
   src/engine/math/quaternions.ts
+  src/engine/math/random.ts
+  src/engine/math/randomSource.ts
   src/engine/math/shortestFloat32.ts
   src/engine/math/trsLayout.ts
   src/engine/math/types/vec.ts
@@ -11627,12 +11696,14 @@ demo/marble web pixels worker: 558 modules, 629880 bytes minified
   src/engine/physics/bvh/bvhNodes.ts
   src/engine/physics/bvh/bvhTraversal.ts
   src/engine/physics/bvh/clusteredBvh.ts
+  src/engine/physics/bvh/distanceSort.ts
   src/engine/physics/bvh/leafEdits.ts
   src/engine/physics/bvh/morton.ts
   src/engine/physics/bvh/pairList.ts
   src/engine/physics/bvh/plocBuilder.ts
   src/engine/physics/bvh/radixSort.ts
   src/engine/physics/bvh/refitOrder.ts
+  src/engine/physics/bvh/segmentTraversal.ts
   src/engine/physics/bvh/siblingSearch.ts
   src/engine/physics/colliderGatherSystem.ts
   src/engine/physics/colliderOwners.ts
@@ -11656,6 +11727,7 @@ demo/marble web pixels worker: 558 modules, 629880 bytes minified
   src/engine/physics/ownerSnapshot.ts
   src/engine/physics/partTree.ts
   src/engine/physics/physicsBody.ts
+  src/engine/physics/physicsCasts.ts
   src/engine/physics/physicsSettings.ts
   src/engine/physics/physicsSystemGroup.ts
   src/engine/physics/physicsSystems.ts
@@ -11673,6 +11745,8 @@ demo/marble web pixels worker: 558 modules, 629880 bytes minified
   src/engine/physics/shapes/boxOverlap.ts
   src/engine/physics/shapes/dropZ.ts
   src/engine/physics/shapes/matrixColumns.ts
+  src/engine/physics/shapes/rayCasts.ts
+  src/engine/physics/shapes/rayContacts.ts
   src/engine/physics/shapes/sphere.ts
   src/engine/physics/sleeping.ts
   src/engine/physics/solver/bodyDeltas.ts
@@ -11784,6 +11858,7 @@ demo/marble web pixels worker: 558 modules, 629880 bytes minified
   src/engine/saveData/saveFolderName.ts
   src/engine/scene/assetPreload.ts
   src/engine/scene/assetPreloadPolicySchema.ts
+  src/engine/scene/base64.ts
   src/engine/scene/builtInAssets.ts
   src/engine/scene/componentCategories.ts
   src/engine/scene/componentSchemaBuilder.ts
@@ -12042,7 +12117,7 @@ demo/marble web gpu page: 56 modules, 62961 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/marble web gpu worker: 601 modules, 704638 bytes minified
+demo/marble web gpu worker: 626 modules, 757412 bytes minified
   demo/marble/generated/config.ts
   demo/marble/generated/game.ts
   demo/marble/generated/inputActions.ts
@@ -12052,22 +12127,35 @@ demo/marble web gpu worker: 601 modules, 704638 bytes minified
   demo/marble/generated/systems.gpu.ts
   demo/marble/generated/systems.ts
   demo/marble/scripts/audioBuses.ts
+  demo/marble/scripts/boostPads.ts
+  demo/marble/scripts/bumpers.ts
   demo/marble/scripts/checkpointMarkers.ts
   demo/marble/scripts/components.ts
   demo/marble/scripts/controlHints.ts
   demo/marble/scripts/fractions.ts
   demo/marble/scripts/fullscreen.ts
+  demo/marble/scripts/gems.ts
+  demo/marble/scripts/ghostRecorder.ts
+  demo/marble/scripts/ghostRun.ts
+  demo/marble/scripts/ghostSplits.ts
+  demo/marble/scripts/ghostTrack.ts
+  demo/marble/scripts/goalPad.ts
+  demo/marble/scripts/levelCells.ts
   demo/marble/scripts/levels.ts
   demo/marble/scripts/marbleAudio.ts
   demo/marble/scripts/marbleFlow.ts
   demo/marble/scripts/marbleHud.ts
+  demo/marble/scripts/marbleLook.ts
+  demo/marble/scripts/marbleShadow.ts
   demo/marble/scripts/menuComponents.ts
+  demo/marble/scripts/menuSounds.ts
   demo/marble/scripts/menus.ts
   demo/marble/scripts/music.ts
   demo/marble/scripts/pauseMenu.ts
   demo/marble/scripts/platform.ts
   demo/marble/scripts/progress.ts
   demo/marble/scripts/quit.ts
+  demo/marble/scripts/raceGhost.ts
   demo/marble/scripts/resetConfirm.ts
   demo/marble/scripts/resultsPanel.ts
   demo/marble/scripts/rumble.ts
@@ -12080,9 +12168,11 @@ demo/marble web gpu worker: 601 modules, 704638 bytes minified
   demo/marble/scripts/settingsInput.ts
   demo/marble/scripts/settingsMenu.ts
   demo/marble/scripts/simulationFreeze.ts
+  demo/marble/scripts/sparkles.ts
   demo/marble/scripts/tilt.ts
   demo/marble/scripts/titleMenu.ts
   demo/marble/scripts/uiSize.ts
+  demo/marble/scripts/viewShake.ts
   demo/marble/scripts/volumes.ts
   src/backends/cells/cellFrame.ts
   src/backends/gpu/gpuBackend.ts
@@ -12157,6 +12247,8 @@ demo/marble web gpu worker: 601 modules, 704638 bytes minified
   src/backends/pixels/uiPixelImages.ts
   src/backends/pixels/uiPixelPassSystem.ts
   src/backends/pixels/uiPixelScaleSnappingSystem.ts
+  src/engine/animation/easing.ts
+  src/engine/animation/tweenRgb.ts
   src/engine/assets/image/decodedImage.ts
   src/engine/assets/image/inflate.ts
   src/engine/assets/image/jpeg.ts
@@ -12267,6 +12359,8 @@ demo/marble web gpu worker: 601 modules, 704638 bytes minified
   src/engine/input/touchControlsVisibility.ts
   src/engine/math/mat4Layout.ts
   src/engine/math/quaternions.ts
+  src/engine/math/random.ts
+  src/engine/math/randomSource.ts
   src/engine/math/shortestFloat32.ts
   src/engine/math/trsLayout.ts
   src/engine/math/types/vec.ts
@@ -12290,12 +12384,14 @@ demo/marble web gpu worker: 601 modules, 704638 bytes minified
   src/engine/physics/bvh/bvhNodes.ts
   src/engine/physics/bvh/bvhTraversal.ts
   src/engine/physics/bvh/clusteredBvh.ts
+  src/engine/physics/bvh/distanceSort.ts
   src/engine/physics/bvh/leafEdits.ts
   src/engine/physics/bvh/morton.ts
   src/engine/physics/bvh/pairList.ts
   src/engine/physics/bvh/plocBuilder.ts
   src/engine/physics/bvh/radixSort.ts
   src/engine/physics/bvh/refitOrder.ts
+  src/engine/physics/bvh/segmentTraversal.ts
   src/engine/physics/bvh/siblingSearch.ts
   src/engine/physics/colliderGatherSystem.ts
   src/engine/physics/colliderOwners.ts
@@ -12319,6 +12415,7 @@ demo/marble web gpu worker: 601 modules, 704638 bytes minified
   src/engine/physics/ownerSnapshot.ts
   src/engine/physics/partTree.ts
   src/engine/physics/physicsBody.ts
+  src/engine/physics/physicsCasts.ts
   src/engine/physics/physicsSettings.ts
   src/engine/physics/physicsSystemGroup.ts
   src/engine/physics/physicsSystems.ts
@@ -12336,6 +12433,8 @@ demo/marble web gpu worker: 601 modules, 704638 bytes minified
   src/engine/physics/shapes/boxOverlap.ts
   src/engine/physics/shapes/dropZ.ts
   src/engine/physics/shapes/matrixColumns.ts
+  src/engine/physics/shapes/rayCasts.ts
+  src/engine/physics/shapes/rayContacts.ts
   src/engine/physics/shapes/sphere.ts
   src/engine/physics/sleeping.ts
   src/engine/physics/solver/bodyDeltas.ts
@@ -12442,6 +12541,7 @@ demo/marble web gpu worker: 601 modules, 704638 bytes minified
   src/engine/saveData/saveFolderName.ts
   src/engine/scene/assetPreload.ts
   src/engine/scene/assetPreloadPolicySchema.ts
+  src/engine/scene/base64.ts
   src/engine/scene/builtInAssets.ts
   src/engine/scene/componentCategories.ts
   src/engine/scene/componentSchemaBuilder.ts
@@ -22310,3 +22410,4 @@ src/editor/app web gpu worker: 1158 modules, 1412941 bytes minified
   src/hosts/web/worldWorker.ts
   src/hosts/web/worldWorkerPlatform.ts
   src/hosts/web/worldWorkerProtocol.ts
+
