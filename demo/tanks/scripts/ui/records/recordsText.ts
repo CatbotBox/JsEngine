@@ -1,7 +1,7 @@
 import {formatHudText} from "@jsengine/engine/ui";
 import type {RecordColumns, RecordsConfig} from "../../../generated/config";
 import type {HighScoreEntry} from "../../progress/highScores";
-import {RecordTable} from "../../progress/progress";
+import {isSurvivalTable, RecordTable} from "../../progress/progress";
 import {TanksRecordsField} from "./recordsComponents";
 
 const FIRST_RANK = 1;
@@ -16,6 +16,8 @@ export function difficultyFormatOf(records: RecordsConfig, table: RecordTable): 
             return records.coopDifficultyFormat;
         case RecordTable.Survival:
             return records.survivalDifficultyFormat;
+        case RecordTable.CoopSurvival:
+            return records.coopSurvivalDifficultyFormat;
     }
 }
 
@@ -27,6 +29,8 @@ export function tableButtonOf(records: RecordsConfig, table: RecordTable): strin
             return records.coopTableButton;
         case RecordTable.Survival:
             return records.survivalTableButton;
+        case RecordTable.CoopSurvival:
+            return records.coopSurvivalTableButton;
     }
 }
 
@@ -37,7 +41,7 @@ function labelOf(columns: RecordColumns, field: TanksRecordsField, table: Record
         case TanksRecordsField.Score:
             return columns.score;
         case TanksRecordsField.Stage:
-            return table === RecordTable.Survival ? columns.wave : columns.stage;
+            return isSurvivalTable(table) ? columns.wave : columns.stage;
         case TanksRecordsField.Kills:
             return columns.kills;
         case TanksRecordsField.Date:
@@ -52,7 +56,7 @@ function valueOf(records: RecordsConfig, field: TanksRecordsField, entry: HighSc
         case TanksRecordsField.Score:
             return String(entry.score);
         case TanksRecordsField.Stage:
-            return table === RecordTable.Survival ? String(entry.stage) : formatHudText(records.stageFormat, {stage: entry.stage, stages});
+            return isSurvivalTable(table) ? String(entry.stage) : formatHudText(records.stageFormat, {stage: entry.stage, stages});
         case TanksRecordsField.Kills:
             return String(entry.kills);
         case TanksRecordsField.Date:

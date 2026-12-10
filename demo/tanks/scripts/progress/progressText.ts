@@ -23,5 +23,7 @@ function newRecordFormatOf(records: RecordsConfig, table: RecordTable): string {
             return records.newCoopRecordFormat;
         case RecordTable.Survival:
             return records.newSurvivalRecordFormat;
+        case RecordTable.CoopSurvival:
+            return records.newCoopSurvivalRecordFormat;
     }
 }

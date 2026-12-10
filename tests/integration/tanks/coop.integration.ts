@@ -541,7 +541,7 @@ async function focusAction(rig: CoopRig, client: CoopClient, action: TanksMenuAc
 }
 
 async function checkCoopRecordsView(rig: CoopRig, client: CoopClient): Promise<void> {
-    log("--- RECORDS switches between the solo, co-op and survival tables");
+    log("--- RECORDS switches between the solo, co-op, survival and co-op survival tables");
     const best = coopTableOf(client)[FIRST_ENTRY];
     await focusAction(rig, client, TanksMenuAction.Records);
     client.tap(Key.Enter);
@@ -552,8 +552,11 @@ async function checkCoopRecordsView(rig: CoopRig, client: CoopClient): Promise<v
     const switched = await rig.runUntil(() => client.text().includes(`CO-OP  < ${NORMAL} >`) && client.text().includes(String(best)) && client.text().includes(" SURVIVAL "));
     expect(switched, `the CO-OP switch shows the co-op table with the team's best score ${best}`);
     client.tap(Key.Enter);
-    const survival = await rig.runUntil(() => client.text().includes(`SURVIVAL  < ${NORMAL} >`) && client.text().includes("no runs yet") && client.text().includes(" SOLO "));
+    const survival = await rig.runUntil(() => client.text().includes(`SURVIVAL  < ${NORMAL} >`) && client.text().includes("no runs yet") && client.text().includes(" CO-OP SURVIVAL "));
     expect(survival, "SURVIVAL shows the empty survival table");
+    client.tap(Key.Enter);
+    const coopSurvival = await rig.runUntil(() => client.text().includes(`CO-OP SURVIVAL  < ${NORMAL} >`) && client.text().includes("no runs yet") && client.text().includes(" SOLO "));
+    expect(coopSurvival, "CO-OP SURVIVAL shows the empty co-op survival table");
     client.tap(Key.Enter);
     const back = await rig.runUntil(() => client.text().includes(`< ${NORMAL} >`) && !client.text().includes("CO-OP  <") && !client.text().includes("SURVIVAL  <") && client.text().includes("no runs yet"));
     expect(back, "SOLO switches back to the solo table");
