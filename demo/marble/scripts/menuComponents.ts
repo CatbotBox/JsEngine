@@ -15,6 +15,11 @@ export const MarbleMenuAction = {
     CloseSettings: "closeSettings",
     ConfirmReset: "confirmReset",
     CancelReset: "cancelReset",
+    OpenRecords: "openRecords",
+    OpenStats: "openStats",
+    PreviousPage: "previousPage",
+    NextPage: "nextPage",
+    ClosePanel: "closePanel",
 } as const;
 
 export type MarbleMenuAction = typeof MarbleMenuAction[keyof typeof MarbleMenuAction];
@@ -42,6 +47,27 @@ export const LevelColumn = {
 } as const;
 
 export type LevelColumn = typeof LevelColumn[keyof typeof LevelColumn];
+
+export const RecordColumn = {
+    Time: "time",
+    Falls: "falls",
+    Gems: "gems",
+    Run: "run",
+} as const;
+
+export type RecordColumn = typeof RecordColumn[keyof typeof RecordColumn];
+
+export const StatsLine = {
+    PlayTime: "playTime",
+    Falls: "falls",
+    LevelsCleared: "levelsCleared",
+    Medals: "medals",
+    Gems: "gems",
+    Marathons: "marathons",
+    Runs: "runs",
+} as const;
+
+export type StatsLine = typeof StatsLine[keyof typeof StatsLine];
 
 export class MarbleMenuButton extends Component {
     public static readonly category = MARBLE_CATEGORY;
@@ -86,4 +112,21 @@ export class GemTotalText extends Component {
 
 export class LevelDetailText extends Component {
     public static readonly category = MARBLE_CATEGORY;
+}
+
+export class RecordsHeading extends Component {
+    public static readonly category = MARBLE_CATEGORY;
+}
+
+export class RecordCell extends Component {
+    public static readonly category = MARBLE_CATEGORY;
+
+    public place: Int = 0;
+    public column: RecordColumn = RecordColumn.Time;
+}
+
+export class StatsValue extends Component {
+    public static readonly category = MARBLE_CATEGORY;
+
+    public line: StatsLine = StatsLine.PlayTime;
 }

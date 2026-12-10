@@ -38,6 +38,8 @@ const RESULTS_PANEL = "resultsPanel";
 const PAUSE_PANEL = "pausePanel";
 const NOTHING_FOCUSED = "nothing";
 const SETTINGS_ENTRY = MarbleMenuAction.OpenSettings;
+const TITLE_BUTTONS: readonly MarbleMenuAction[] = [MarbleMenuAction.OpenRecords, MarbleMenuAction.OpenStats, SETTINGS_ENTRY];
+const FIRST_TITLE_BUTTON = TITLE_BUTTONS[0];
 
 function seededStore(): MemorySaveDataStore {
     return progressStore([
@@ -103,15 +105,25 @@ async function checkKeyNavigation(): Promise<void> {
     const {driver} = session, config = driver.config;
     await driver.titleLoaded();
     const steps: readonly [Key, string][] = [
-        [Key.Down, SETTINGS_ENTRY], [Key.Down, levelEntry(FIRST_LEVEL)], [Key.Down, levelEntry(LANES_LEVEL)], [Key.S, levelEntry(LABYRINTH_LEVEL)],
-        [Key.Up, levelEntry(LANES_LEVEL)], [Key.W, levelEntry(FIRST_LEVEL)], [Key.Up, SETTINGS_ENTRY], [Key.Up, levelEntry(LABYRINTH_LEVEL)],
+        ...TITLE_BUTTONS.map((action): [Key, string] => [Key.Down, action]),
+        [Key.Down, levelEntry(FIRST_LEVEL)], [Key.Down, levelEntry(LANES_LEVEL)], [Key.S, levelEntry(LABYRINTH_LEVEL)],
+        [Key.Up, levelEntry(LANES_LEVEL)], [Key.W, levelEntry(FIRST_LEVEL)],
+        ...[...TITLE_BUTTONS].reverse().map((action): [Key, string] => [Key.Up, action]),
+        [Key.Up, levelEntry(LABYRINTH_LEVEL)],
     ];
     for (const [key, expected] of steps) {
         driver.press(key);
         expect(focusedEntry(session) === expected, `${key} focuses ${expected} (${focusedEntry(session)})`);
     }
-    driver.press(Key.Down);
-    expect(session.screen().includes(config.title.settingsDetailText), "the detail line describes Settings when it is focused");
+    const detailTexts: readonly [MarbleMenuAction, string][] = [
+        [MarbleMenuAction.OpenRecords, config.title.recordsDetailText],
+        [MarbleMenuAction.OpenStats, config.title.statsDetailText],
+        [SETTINGS_ENTRY, config.title.settingsDetailText],
+    ];
+    for (const [action, detail] of detailTexts) {
+        while (driver.focusedButton()?.action !== action) driver.press(Key.Down);
+        expect(session.screen().includes(detail), `the detail line describes ${action} when it is focused`);
+    }
     driver.press(Key.Down);
     driver.press(Key.Down);
     expect(session.screen().includes(medalTargetsOf(config, LANES_LEVEL)), "the detail line follows the focus in the same frame");
@@ -136,8 +148,8 @@ async function checkPadNavigation(): Promise<void> {
     expect(focusedLevel(session) === LABYRINTH_LEVEL, `D-pad down moves it back (${focusedLevel(session)})`);
     driver.tiltStick(GamepadAxis.LeftY, STICK_DOWN);
     driver.tiltStick(GamepadAxis.LeftY, STICK_AT_REST);
-    expect(focusedEntry(session) === SETTINGS_ENTRY, `the left stick down moves past the locked levels to Settings (${focusedEntry(session)})`);
-    driver.tapPad(GamepadButton.DPadDown);
+    expect(focusedEntry(session) === FIRST_TITLE_BUTTON, `the left stick down moves past the locked levels to ${FIRST_TITLE_BUTTON} (${focusedEntry(session)})`);
+    TITLE_BUTTONS.forEach(() => driver.tapPad(GamepadButton.DPadDown));
     expect(focusedLevel(session) === FIRST_LEVEL, `D-pad down wraps to the first level (${focusedLevel(session)})`);
     driver.tapPad(GamepadButton.South);
     expect(driver.state.phase === MarblePhase.Loading && await driver.levelLoaded() && driver.state.levelIndex === FIRST_LEVEL, "A starts the focused level");

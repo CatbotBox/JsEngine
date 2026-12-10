@@ -1,13 +1,14 @@
-import {BeforeTranslationSystemGroup, commandBufferOf, NULL_ENTITY, System} from "@jsengine/engine/core";
+import {BeforeTranslationSystemGroup, System} from "@jsengine/engine/core";
 import type {Entity, SystemCtor} from "@jsengine/engine/core";
 import {Input} from "@jsengine/engine/input";
 import {requirePrefab} from "@jsengine/engine/scene";
-import {NO_PARENT_INDEX, NOT_IN_TREE, UiFocus, UiText, UiTreeIndex} from "@jsengine/engine/ui";
+import {UiFocus, UiText} from "@jsengine/engine/ui";
 import {MarbleConfig, MarbleSettings, MarbleState} from "../generated/config";
 import {projectInputActionsOf} from "../generated/inputActions";
 import type {ProjectInputActions} from "../generated/inputActions";
 import {MarbleMenuAction, MarbleMenuButton} from "./menuComponents";
-import {actionSteps, chosenMenuEntity, enabledMenuButtonOf, MenuButtonFinder, MenuStep, moveMenuFocus, navigateMenu, SpawnedMenu} from "./menus";
+import {CoveringPanel} from "./coveringPanel";
+import {actionSteps, chosenMenuEntity, enabledMenuButtonOf, MenuButtonFinder, MenuStep, moveMenuFocus, navigateMenu} from "./menus";
 import {MenuSound, playMenuSound} from "./menuSounds";
 import {MarblePauseSystem} from "./pauseMenu";
 import {resetProgress} from "./progress";
@@ -21,19 +22,16 @@ import {MarbleTitleSystem} from "./titleMenu";
 
 const SETTINGS_PREFAB_FIELD = "MarbleConfig.settingsPrefab";
 const NO_STEPS = 0;
-const HIDDEN = false;
-const SHOWN = true;
 
 export class MarbleSettingsMenuSystem extends System {
     private readonly _buttons = this.createEntityQuery([MarbleMenuButton]);
     private readonly _finder = new MenuButtonFinder(this._buttons);
     private readonly _confirm = new ResetConfirmDialog(this._finder);
     private readonly _display = new SettingsDisplay(this.createEntityQuery([SettingValue, UiText]));
-    private readonly _menu = new SpawnedMenu();
+    private readonly _panel = new CoveringPanel();
+    private readonly _menu = this._panel.menu;
     private readonly _focusOrder: Entity[] = [];
     private _actions!: ProjectInputActions;
-    private _coveredPanel: Entity = NULL_ENTITY;
-    private _returnFocus: Entity = NULL_ENTITY;
     private _rowsPending = false;
     private _focusPending = false;
 
@@ -68,10 +66,7 @@ export class MarbleSettingsMenuSystem extends System {
     }
 
     private open(state: MarbleState, chosen: Entity): void {
-        this._returnFocus = chosen;
-        this._coveredPanel = this.treeRootOf(chosen);
-        if (this._coveredPanel !== NULL_ENTITY) commandBufferOf(this.world).setEnabledState(this._coveredPanel, HIDDEN);
-        this._menu.open(this.world, requirePrefab(this.world.resources.get(MarbleConfig).settingsPrefab, SETTINGS_PREFAB_FIELD, MARBLE_CONFIG_FILE));
+        this._panel.open(this.world, requirePrefab(this.world.resources.get(MarbleConfig).settingsPrefab, SETTINGS_PREFAB_FIELD, MARBLE_CONFIG_FILE), chosen);
         this._rowsPending = true;
         this._focusPending = true;
         this._display.forget();
@@ -86,14 +81,9 @@ export class MarbleSettingsMenuSystem extends System {
     }
 
     private close(state: MarbleState): void {
-        const entityManager = this.world.entityManager;
         this._confirm.close(this.world);
-        this._menu.close(this.world);
+        this._panel.close(this.world);
         state.settingsOpen = false;
-        if (entityManager.exists(this._coveredPanel)) commandBufferOf(this.world).setEnabledState(this._coveredPanel, SHOWN);
-        if (entityManager.exists(this._returnFocus)) this.world.resources.getOrCreate(UiFocus).focus(this._returnFocus);
-        this._coveredPanel = NULL_ENTITY;
-        this._returnFocus = NULL_ENTITY;
         this._focusPending = false;
     }
 
@@ -152,13 +142,5 @@ export class MarbleSettingsMenuSystem extends System {
         const focus = this.world.resources.getOrCreate(UiFocus);
         if (!this._menu.entities.includes(focus.focused)) moveMenuFocus(this.world, this._menu.root, MenuStep.Next, this._focusOrder);
         return this._menu.entities.includes(focus.focused);
-    }
-
-    private treeRootOf(entity: Entity): Entity {
-        const tree = this.world.resources.tryGet(UiTreeIndex);
-        let node = tree?.indexOf(entity) ?? NOT_IN_TREE;
-        if (tree === undefined || node === NOT_IN_TREE) return NULL_ENTITY;
-        while (tree.parentIndex[node] !== NO_PARENT_INDEX) node = tree.parentIndex[node];
-        return tree.entities[node];
     }
 }
