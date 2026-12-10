@@ -8,15 +8,15 @@ import {runRequestsOf} from "../../flow/runTransitions";
 import {TanksGameFlowSystem} from "../../flow/gameFlowSystem";
 import {TanksMenuAction} from "../menu/menuComponents";
 import {MenuNavigator} from "../menu/menuNavigator";
-import {stepTitleDifficulty, titleChoiceUnlocked, titleMenuOf} from "./titleMenu";
+import {stepTitleDifficulty, stepTitleRun, titleChoiceUnlocked, titleMenuOf} from "./titleMenu";
 import {coopSessionOf} from "../coop/coopSession";
 import {TanksTitle} from "./titleComponents";
 import {openTanksSettings, tanksSettingsOpen} from "../settings/settingsMenu";
 
 const NO_ENTITIES: readonly Entity[] = [];
-const NEXT_DIFFICULTY = 1;
-const PREVIOUS_DIFFICULTY = -1;
-const SAME_DIFFICULTY = 0;
+const NEXT_CHOICE = 1;
+const PREVIOUS_CHOICE = -1;
+const SAME_CHOICE = 0;
 
 export class TanksTitleMenuSystem extends System {
     private _titles = this.createEntityQuery([TanksTitle]);
@@ -70,8 +70,9 @@ export class TanksTitleMenuSystem extends System {
             return;
         }
         const action = this._menu.chosenAction(this.world, input, this._actions);
-        const step = this.difficultyStepOf(input, action);
-        if (step !== SAME_DIFFICULTY) stepTitleDifficulty(this.world, step);
+        const step = this.rowStepOf(input, action, TanksMenuAction.Difficulty), runStep = this.rowStepOf(input, action, TanksMenuAction.Mode);
+        if (step !== SAME_CHOICE) stepTitleDifficulty(this.world, step);
+        if (runStep !== SAME_CHOICE) stepTitleRun(this.world, runStep);
         if (action === TanksMenuAction.Play && titleChoiceUnlocked(this.world)) runRequestsOf(this.world).start = true;
         else if (action === TanksMenuAction.Records) titleMenuOf(this.world).recordsOpen = true;
         else if (action === TanksMenuAction.Settings && this._panel !== NULL_ENTITY) openTanksSettings(this.world, this._panel);
@@ -79,11 +80,11 @@ export class TanksTitleMenuSystem extends System {
         else if (action === TanksMenuAction.QuitGame) this.world.requestQuit();
     }
 
-    private difficultyStepOf(input: Input, action: TanksMenuAction | undefined): number {
-        if (action === TanksMenuAction.Difficulty) return NEXT_DIFFICULTY;
-        if (this._menu.focusedAction(this.world) !== TanksMenuAction.Difficulty) return SAME_DIFFICULTY;
-        if (input.actionPressed(this._actions.navigateLeft)) return PREVIOUS_DIFFICULTY;
-        if (input.actionPressed(this._actions.navigateRight)) return NEXT_DIFFICULTY;
-        return SAME_DIFFICULTY;
+    private rowStepOf(input: Input, action: TanksMenuAction | undefined, row: TanksMenuAction): number {
+        if (action === row) return NEXT_CHOICE;
+        if (this._menu.focusedAction(this.world) !== row) return SAME_CHOICE;
+        if (input.actionPressed(this._actions.navigateLeft)) return PREVIOUS_CHOICE;
+        if (input.actionPressed(this._actions.navigateRight)) return NEXT_CHOICE;
+        return SAME_CHOICE;
     }
 }

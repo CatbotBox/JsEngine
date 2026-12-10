@@ -12,7 +12,7 @@ import {powerUpKindAt} from "../powerUps/powerUps";
 import {playerTintOf} from "../look/playerTints";
 import {isConnectedClient, isConnectingClient, isCoop, isVersus} from "../session";
 import {hostedJoinAddressOf} from "../ui/coop/hostAddresses";
-import {currentArenaOf, currentStageOf} from "../campaign";
+import {currentArenaIndexOf, currentArenaOf} from "../campaign";
 import {ControlHintValues} from "./controlHints";
 import {TanksHud} from "./hudComponents";
 import {HudSystem} from "./hudSystem";
@@ -117,7 +117,7 @@ export class HudLinesSystem extends System {
     private statusText(look: TanksHudConfig): string {
         const connecting = isConnectingClient(this.world), online = isConnectedClient(this.world), status = this.onlineStatus();
         const key = connecting ? CONNECTING_KEY : online ? status * STATUS_KIND_STRIDE + this._knownPlayer : OFFLINE_KEY, memo = this._status;
-        const arena = connecting || online ? NO_ARENA : currentStageOf(this.world).arena;
+        const arena = connecting || online ? NO_ARENA : currentArenaIndexOf(this.world);
         if (!memo.isStale(key, arena)) return memo.text;
         if (connecting) return memo.remember(key, look.connectingStatus, arena);
         if (!online) return memo.remember(key, formatHudText(look.soloStatusFormat, {arena: currentArenaOf(this.world).name}), arena);

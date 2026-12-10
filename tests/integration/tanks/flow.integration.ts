@@ -139,10 +139,15 @@ async function checkTitle(driver: TanksDriver, sounds: TankSoundLog): Promise<vo
         `${attractBots} attract bots drive and fire at each other behind the title, without sound`);
     driver.tap(Key.Down);
     await driver.step();
+    const modeFocused = driver.focusedAction() === TanksMenuAction.Mode;
+    driver.tap(Key.Down);
+    await driver.step();
     const difficultyFocused = driver.focusedAction() === TanksMenuAction.Difficulty;
     driver.tap(Key.Up);
     await driver.step();
-    expect(difficultyFocused && driver.focusedAction() === TanksMenuAction.Play, "Down and Up move the title focus between PLAY and the DIFFICULTY row below it");
+    driver.tap(Key.Up);
+    await driver.step();
+    expect(modeFocused && difficultyFocused && driver.focusedAction() === TanksMenuAction.Play, "Down and Up move the title focus between PLAY and the MODE and DIFFICULTY rows below it");
 }
 
 async function checkPlay(driver: TanksDriver): Promise<void> {
@@ -239,13 +244,13 @@ async function checkPadOnly(driver: TanksDriver): Promise<void> {
     driver.connectPad();
     driver.tapPad(GamepadButton.DPadDown);
     await driver.step();
-    const difficultyFocused = driver.focusedAction() === TanksMenuAction.Difficulty;
+    const modeFocused = driver.focusedAction() === TanksMenuAction.Mode;
     driver.tapPad(GamepadButton.DPadUp);
     await driver.step();
     const playFocused = driver.focusedAction() === TanksMenuAction.Play;
     driver.tapPad(GamepadButton.South);
     const started = await playing(driver, FIRST_STAGE);
-    expect(difficultyFocused && playFocused && started, "the d-pad moves the title focus and South on PLAY starts the run");
+    expect(modeFocused && playFocused && started, "the d-pad moves the title focus and South on PLAY starts the run");
     driver.setPlayerKills(PAD_KILLS);
     await driver.step(SETTLE_FRAMES);
     const scoredBeforeRestart = state.score === PAD_KILLS * points;

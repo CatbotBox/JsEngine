@@ -41,6 +41,10 @@ export function playsCampaign(world: World): boolean {
     return isSolo(world) || isCoop(world);
 }
 
+export function playsSurvival(world: World): boolean {
+    return playsCampaign(world) && world.resources.tryGet(TanksState)?.survival === true;
+}
+
 export function tickSecondsOf(world: World): number {
     return world.loopTiming.tickDeltaMs / MS_PER_SECOND;
 }

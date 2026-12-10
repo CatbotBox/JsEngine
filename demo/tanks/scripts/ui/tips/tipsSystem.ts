@@ -9,6 +9,7 @@ import {HudTextMemo} from "../../hud/uiTexts";
 import {TanksGameFlowSystem} from "../../flow/gameFlowSystem";
 import {SimulationFreezeSystem} from "../../flow/freezeSystem";
 import {markTipsSeen, tanksProgressOf} from "../../progress/progress";
+import {FIRST_WAVE} from "../../survival/survivalWaves";
 import {TanksPauseMenuSystem} from "../pause/pauseMenuSystem";
 import {TanksMenuHeading, TanksMenuHighlight, TanksMenuNote} from "../menu/menuComponents";
 import {destroyMenuEntities, showMenuText, spawnMenuPrefab} from "../menu/spawnedMenus";
@@ -62,7 +63,7 @@ export class TanksTipsSystem extends System {
             else this.showTexts();
             return;
         }
-        if (playing && state.stage === FIRST_STAGE && !state.paused && !tanksProgressOf(this.world).seenTips) this.open(state);
+        if (playing && state.stage === FIRST_STAGE && state.wave === FIRST_WAVE && !state.paused && !tanksProgressOf(this.world).seenTips) this.open(state);
     }
 
     private open(state: TanksState): void {

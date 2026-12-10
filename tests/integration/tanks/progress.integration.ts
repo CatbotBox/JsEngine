@@ -307,8 +307,7 @@ async function checkLockedDifficulty(): Promise<void> {
         `Right shows HARD with "${game.lockedText(HARD)}" and keeps NORMAL as the run option`);
     await game.tap(Key.Enter);
     expect(game.text().includes(game.difficultyRowText(VETERAN)) && game.text().includes(game.lockedText(VETERAN)), "Enter on the row steps on to VETERAN, also locked");
-    await game.tap(Key.Up);
-    expect(game.driver.focusedAction() === TanksMenuAction.Play, "Up returns to PLAY");
+    expect(await game.focus(TanksMenuAction.Play, () => game.tap(Key.Up)), "Up returns to PLAY");
     await game.tap(Key.Enter);
     await game.driver.step(MAX_SCENE_FRAMES);
     expect(game.driver.state.phase === TanksPhase.Title && game.driver.activeScene() === TITLE_SCENE_FILE, "PLAY does not start a locked difficulty");
@@ -483,11 +482,12 @@ async function checkFitsSmallTerminal(): Promise<void> {
     const widest = fullTable().map((entry, index) => ({...entry, score: WIDEST_SCORE - index, kills: WIDEST_KILLS, stage: LAST_STAGE_NUMBER}));
     const store = storeWith([TIPS_SEEN, [UNLOCKS_DOCUMENT, {difficulties: ["HARD", "VETERAN"]}], [HIGH_SCORES_DOCUMENT, {VETERAN: widest}], [RUN_OPTIONS_DOCUMENT, {difficulty: "VETERAN"}]]);
     const game = await startGame(store), title = game.config.hud.title, rows = game.rows(), panel = panelRows(rows);
-    const titleTexts = [title.logoLines[FIRST_ENTRY].trim(), "PLAY", game.difficultyRowText(VETERAN), "RECORDS", "CO-OP", "SETTINGS", "QUIT", game.difficulty(VETERAN).description,
+    const modeRow = formatHudText(game.config.survival.hud.modeFormat, {mode: game.config.survival.hud.campaignName});
+    const titleTexts = [title.logoLines[FIRST_ENTRY].trim(), "PLAY", modeRow, game.difficultyRowText(VETERAN), "RECORDS", "CO-OP", "SETTINGS", "QUIT", game.difficulty(VETERAN).description,
         game.bestRunText(widest[FIRST_ENTRY])];
     const missing = titleTexts.filter(text => !game.text().includes(text));
     expect(panel.top >= 0 && panel.bottom > panel.top && panel.bottom < TERMINAL_SIZE.rows && missing.length === NO_ENTRIES,
-        `the 80x24 title shows its whole panel: logo, the six buttons, the note, hints and best run (missing: ${missing.join(" | ") || "none"})`);
+        `the 80x24 title shows its whole panel: logo, the seven buttons, the note, hints and best run (missing: ${missing.join(" | ") || "none"})`);
     expect(await game.openRecords(() => game.tap(Key.Down), () => game.tap(Key.Enter)), "RECORDS opens");
     const recordRows = game.rows(), recordsPanel = panelRows(recordRows);
     const listed = widest.every((entry, index) => game.rowWith(`${index + FIRST_RANK}.`).includes(String(entry.score)));

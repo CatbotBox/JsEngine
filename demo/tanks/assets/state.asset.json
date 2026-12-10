@@ -21,7 +21,13 @@
     "quickPoints": "integer",
     "paused": "boolean",
     "mode": "TanksMode",
-    "teamSize": "integer"
+    "teamSize": "integer",
+    "survival": "boolean",
+    "wave": "integer",
+    "lives": "integer",
+    "waveBots": "integer",
+    "waveDeployed": "integer",
+    "gainedLives": "integer"
   },
   "fields": {
     "phase": "Title",
@@ -38,6 +44,12 @@
     "quickPoints": 0,
     "paused": false,
     "mode": "Solo",
-    "teamSize": 1
+    "teamSize": 1,
+    "survival": false,
+    "wave": 0,
+    "lives": 0,
+    "waveBots": 0,
+    "waveDeployed": 0,
+    "gainedLives": 0
   }
 }

@@ -7,6 +7,8 @@ import {BOT_TEAM, NO_PLAYER, TankRound} from "../components";
 import {playerTintOf} from "../look/playerTints";
 import {currentArenaOf} from "../campaign";
 import {campaignPhaseOf} from "../flow/runPhases";
+import {playsSurvival} from "../session";
+import {waveNumberOf} from "../survival/survivalWaves";
 import {TanksHud} from "./hudComponents";
 import {HudSystem} from "./hudSystem";
 import {showUiText, styleUiBox} from "./uiTexts";
@@ -17,6 +19,7 @@ const NO_BORDER = "none";
 const FIRST_PLAYER = 1;
 const FIRST_STAGE_NUMBER = 1;
 const NO_STAGE = -1;
+const NO_GAINED_LIVES = 0;
 const UNTINTED_RGB = 0;
 const LINE_SEPARATOR = "\n";
 const ROUND_ROWS = {read: {round: TankRound}};
@@ -37,6 +40,8 @@ export class BannerSystem extends System {
     private _shownKind: BannerKind = BannerKind.None;
     private _shownWinner = NO_PLAYER;
     private _shownStage = NO_STAGE;
+    private _shownWave = NO_STAGE;
+    private _shownSurvival = false;
     private _text = NO_TEXT;
     private _rgb = UNTINTED_RGB;
 
@@ -65,8 +70,15 @@ export class BannerSystem extends System {
         this._rounds.stream(ROUND_ROWS).consume(({round}) => {
             this._winner = round.winnerPlayer;
         });
-        const kind = this.kindOf(config), stage = this.world.resources.tryGet(TanksState)?.stage ?? NO_STAGE;
-        if (kind !== this._shownKind || this._winner !== this._shownWinner || stage !== this._shownStage) this.compose(config, kind, stage);
+        const kind = this.kindOf(config), state = this.world.resources.tryGet(TanksState), stage = state?.stage ?? NO_STAGE, wave = state?.wave ?? NO_STAGE;
+        const survival = playsSurvival(this.world);
+        if (kind !== this._shownKind || this._winner !== this._shownWinner || stage !== this._shownStage || wave !== this._shownWave || survival !== this._shownSurvival) {
+            this._shownStage = stage;
+            this._shownWave = wave;
+            this._shownSurvival = survival;
+            if (survival) this.composeWave(config, kind, wave);
+            else this.compose(config, kind, stage);
+        }
         const shown = kind !== BannerKind.None;
         showUiText(this.world, hud.banner, this._text, this._rgb);
         styleUiBox(this.world, hud.banner, shown ? TextColor.packedRgb(look.panelRgb) : TextColor.DEFAULT, shown ? BANNER_BORDER : NO_BORDER, TextColor.packedRgb(this._rgb));
@@ -80,6 +92,25 @@ export class BannerSystem extends System {
         if (phase === TanksPhase.StageClear) return BannerKind.StageClear;
         const state = this.world.resources.get(TanksState);
         return phase === TanksPhase.Playing && state.phaseTimeMs < config.flow.stageIntroMs ? BannerKind.StageIntro : BannerKind.None;
+    }
+
+    private composeWave(config: TanksConfig, kind: BannerKind, wave: number): void {
+        this._shownKind = kind;
+        this._shownWinner = this._winner;
+        const text = config.survival.hud, values = {wave: waveNumberOf(wave), arena: currentArenaOf(this.world).name};
+        if (kind === BannerKind.StageIntro) {
+            this._rgb = playerTintOf(config, FIRST_PLAYER);
+            this._text = formatHudLines(text.introLines, values).join(LINE_SEPARATOR);
+            return;
+        }
+        if (kind !== BannerKind.StageClear) {
+            this._text = NO_TEXT;
+            return;
+        }
+        const state = this.world.resources.get(TanksState), lines = formatHudLines(text.clearLines, {...values, clearPoints: state.clearPoints});
+        if (state.gainedLives > NO_GAINED_LIVES) lines.push(text.extraLifeLine);
+        this._rgb = config.hud.stageClearRgb;
+        this._text = lines.join(LINE_SEPARATOR);
     }
 
     private compose(config: TanksConfig, kind: BannerKind, stage: number): void {

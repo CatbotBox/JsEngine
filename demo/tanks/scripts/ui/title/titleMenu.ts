@@ -1,11 +1,12 @@
 import {Resource} from "@jsengine/engine/core";
 import type {World} from "@jsengine/engine/core";
-import {TanksConfig, TanksRunOptions} from "../../../generated/config";
+import {TanksConfig, TanksRun, TanksRunOptions} from "../../../generated/config";
 import {RecordTable, saveRunOptions, tanksProgressOf} from "../../progress/progress";
 import {isDifficultyUnlocked} from "../../progress/unlocks";
 
 const NO_CHOICE = -1;
 const FIRST_DIFFICULTY = 0;
+const RUN_KINDS: readonly TanksRun[] = Object.values(TanksRun);
 
 export class TanksTitleMenu extends Resource {
     public difficulty = NO_CHOICE;
@@ -26,6 +27,14 @@ export function forgetTitleCursor(world: World): void {
 
 export function titleChoiceUnlocked(world: World): boolean {
     return isDifficultyUnlocked(world.resources.get(TanksConfig), tanksProgressOf(world).unlocks, titleMenuOf(world).difficulty);
+}
+
+export function stepTitleRun(world: World, step: number): void {
+    const options = world.resources.tryGet(TanksRunOptions);
+    if (options === undefined) return;
+    const count = RUN_KINDS.length, index = RUN_KINDS.indexOf(options.run);
+    options.run = RUN_KINDS[(((index + step) % count) + count) % count];
+    saveRunOptions(world);
 }
 
 export function stepTitleDifficulty(world: World, step: number): void {

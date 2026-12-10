@@ -6,7 +6,8 @@ import {projectInputActionsOf} from "../../../generated/inputActions";
 import type {ProjectInputActions} from "../../../generated/inputActions";
 import {TanksConfig, TanksState} from "../../../generated/config";
 import {currentArenaOf} from "../../campaign";
-import {isCoop, isSolo, playsCampaign} from "../../session";
+import {isCoop, isSolo, playsCampaign, playsSurvival} from "../../session";
+import {waveNumberOf} from "../../survival/survivalWaves";
 import {leaveCoop} from "../coop/coopSession";
 import {isInPlay} from "../../flow/runPhases";
 import {runRequestsOf} from "../../flow/runTransitions";
@@ -122,18 +123,34 @@ export class TanksPauseMenuSystem extends System {
     }
 
     private refreshNote(state: TanksState): void {
-        const config = this.world.resources.get(TanksConfig), hud = config.hud, campaign = playsCampaign(this.world), stage = state.stage + FIRST_STAGE_NUMBER, stages = config.stages.length;
-        if (campaign && this._noteText.isStale(stage, stages)) {
-            const stageNote = formatHudText(hud.pausedNoteFormat, {stage, stages, arena: currentArenaOf(this.world).name});
-            this._noteText.remember(stage, isCoop(this.world) ? stageNote + LINE_SEPARATOR + config.coop.hud.pauseNote : stageNote, stages);
-        }
+        const config = this.world.resources.get(TanksConfig), hud = config.hud, campaign = playsCampaign(this.world);
+        if (playsSurvival(this.world)) this.rememberWaveNote(config, state);
+        else if (campaign) this.rememberStageNote(config, state);
         const note = campaign ? this._noteText.text : hud.onlinePauseNote;
         showMenuText(this.world, this._menu.spawnedEntities, TanksMenuNote, note, hud.dimTextRgb);
         showMenuText(this.world, this._menu.spawnedEntities, TanksMenuHint, this._hintText.formatted(hud.pauseHintFormat, this._hints.of(this.world)), hud.dimTextRgb);
     }
 
+    private rememberStageNote(config: TanksConfig, state: TanksState): void {
+        const stage = state.stage + FIRST_STAGE_NUMBER, stages = config.stages.length;
+        if (!this._noteText.isStale(stage, stages)) return;
+        const stageNote = formatHudText(config.hud.pausedNoteFormat, {stage, stages, arena: currentArenaOf(this.world).name});
+        this._noteText.remember(stage, this.withCoopNote(config, stageNote), stages);
+    }
+
+    private rememberWaveNote(config: TanksConfig, state: TanksState): void {
+        const wave = waveNumberOf(state.wave), lives = state.lives;
+        if (!this._noteText.isStale(wave, lives)) return;
+        const waveNote = formatHudText(config.survival.hud.pausedNoteFormat, {wave, lives, arena: currentArenaOf(this.world).name});
+        this._noteText.remember(wave, this.withCoopNote(config, waveNote), lives);
+    }
+
+    private withCoopNote(config: TanksConfig, note: string): string {
+        return isCoop(this.world) ? note + LINE_SEPARATOR + config.coop.hud.pauseNote : note;
+    }
+
     private refreshRestart(): void {
-        this._restartAllowed = isSolo(this.world);
+        this._restartAllowed = isSolo(this.world) && !playsSurvival(this.world);
         this._buttons.stream(RESTART_BUTTON_ROWS).consume(({button, interactable}) => {
             const disabled = button.action === TanksMenuAction.RestartStage && !this._restartAllowed;
             if (interactable.disabled === disabled) return Unchanged;

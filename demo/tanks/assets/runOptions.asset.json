@@ -2,10 +2,15 @@
   "format": "jsengine-asset",
   "version": 1,
   "type": "TanksRunOptions",
+  "types": {
+    "TanksRun": "enum<Campaign=campaign|Survival=survival>"
+  },
   "schema": {
-    "difficulty": "integer"
+    "difficulty": "integer",
+    "run": "TanksRun"
   },
   "fields": {
-    "difficulty": 0
+    "difficulty": 0,
+    "run": "Campaign"
   }
 }

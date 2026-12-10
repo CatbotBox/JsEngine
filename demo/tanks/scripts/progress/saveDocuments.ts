@@ -8,6 +8,7 @@ export interface TanksUnlocks {
 
 export interface SavedRunOptions {
     readonly difficulty: string;
+    readonly run: string;
 }
 
 export interface SavedTips {
@@ -22,7 +23,8 @@ export interface SavedJoinAddresses {
 }
 
 const FIRST_VERSION = 1;
-const NO_RUN_OPTIONS: SavedRunOptions = {difficulty: ""};
+const NO_RUN = "";
+const NO_RUN_OPTIONS: SavedRunOptions = {difficulty: "", run: NO_RUN};
 const NO_TIPS_SEEN: SavedTips = {seen: false};
 const NO_JOIN_ADDRESSES: SavedJoinAddresses = {last: "", recent: []};
 
@@ -49,7 +51,7 @@ function unlocksOf(data: unknown): TanksUnlocks | undefined {
 
 function runOptionsOf(data: unknown): SavedRunOptions | undefined {
     if (!isRecord(data) || typeof data.difficulty !== "string") return undefined;
-    return {difficulty: data.difficulty};
+    return {difficulty: data.difficulty, run: typeof data.run === "string" ? data.run : NO_RUN};
 }
 
 function tipsOf(data: unknown): SavedTips | undefined {
@@ -84,6 +86,14 @@ export const HIGH_SCORES_DOCUMENT: SaveDocument<HighScoreTables> = {
 
 export const COOP_HIGH_SCORES_DOCUMENT: SaveDocument<HighScoreTables> = {
     key: "coopHighScores",
+    version: FIRST_VERSION,
+    fallback: emptyHighScoreTables,
+    read: inFirstVersion(highScoreTablesOf),
+    write: highScoreTablesData,
+};
+
+export const SURVIVAL_HIGH_SCORES_DOCUMENT: SaveDocument<HighScoreTables> = {
+    key: "survivalHighScores",
     version: FIRST_VERSION,
     fallback: emptyHighScoreTables,
     read: inFirstVersion(highScoreTablesOf),

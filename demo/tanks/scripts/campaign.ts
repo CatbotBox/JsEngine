@@ -1,7 +1,8 @@
 import type {World} from "@jsengine/engine/core";
 import {TanksConfig, TanksState} from "../generated/config";
 import type {ArenaConfig, BotScaling, BotSpawnPoint, DifficultyConfig, StageConfig} from "../generated/config";
-import {isVersus, TANKS_CONFIG_FILE} from "./session";
+import {isVersus, playsSurvival, TANKS_CONFIG_FILE} from "./session";
+import {FIRST_WAVE, survivalArenaAt, waveBotCountOf, waveBotScalingOf, waveFieldBotsOf, waveKillMultiplierOf} from "./survival/survivalWaves";
 
 const FIRST_STAGE = 0;
 const FIRST_DIFFICULTY = 0;
@@ -37,12 +38,24 @@ export function stageArenaOf(config: TanksConfig, index: number): ArenaConfig {
     return arenaAt(config, stageAt(config, index).arena);
 }
 
+export function waveArenaOf(config: TanksConfig, wave: number): ArenaConfig {
+    return arenaAt(config, survivalArenaAt(config.survival, wave).arena);
+}
+
+export function runArenaOf(config: TanksConfig, state: Readonly<TanksState>): ArenaConfig {
+    return state.survival ? waveArenaOf(config, state.wave) : stageArenaOf(config, state.stage);
+}
+
 export function freeForAllArenaOf(config: TanksConfig): ArenaConfig {
     return arenaAt(config, config.freeForAll.arena);
 }
 
 export function currentStageIndexOf(world: World): number {
     return world.resources.tryGet(TanksState)?.stage ?? FIRST_STAGE;
+}
+
+export function currentWaveOf(world: World): number {
+    return world.resources.tryGet(TanksState)?.wave ?? FIRST_WAVE;
 }
 
 export function currentStageOf(world: World): StageConfig {
@@ -53,27 +66,54 @@ export function currentDifficultyOf(world: World): DifficultyConfig {
     return difficultyAt(world.resources.get(TanksConfig), world.resources.tryGet(TanksState)?.difficulty ?? FIRST_DIFFICULTY);
 }
 
-export function currentArenaOf(world: World): ArenaConfig {
+export function currentArenaIndexOf(world: World): number {
     const config = world.resources.get(TanksConfig);
-    return isVersus(world) ? freeForAllArenaOf(config) : stageArenaOf(config, currentStageIndexOf(world));
+    if (isVersus(world)) return config.freeForAll.arena;
+    if (playsSurvival(world)) return survivalArenaAt(config.survival, currentWaveOf(world)).arena;
+    return currentStageOf(world).arena;
+}
+
+export function currentArenaOf(world: World): ArenaConfig {
+    return arenaAt(world.resources.get(TanksConfig), currentArenaIndexOf(world));
 }
 
 function extraPlayersOf(world: World): number {
     return Math.max(NO_EXTRA_PLAYERS, (world.resources.tryGet(TanksState)?.teamSize ?? ONE_PLAYER) - ONE_PLAYER);
 }
 
+function teamMultiplierOf(perExtraPlayer: number, extraPlayers: number): number {
+    return UNSCALED_MULTIPLIER + perExtraPlayer * extraPlayers;
+}
+
 function teamScaled(target: number, perExtraPlayer: number, extraPlayers: number): number {
-    return Math.max(MIN_KILL_TARGET, Math.round(target * (UNSCALED_MULTIPLIER + perExtraPlayer * extraPlayers)));
+    return Math.max(MIN_KILL_TARGET, Math.round(target * teamMultiplierOf(perExtraPlayer, extraPlayers)));
+}
+
+export function waveBotsOf(world: World): number {
+    const config = world.resources.get(TanksConfig);
+    return waveBotCountOf(config.survival, currentWaveOf(world), teamMultiplierOf(config.coop.killsToWinPerExtraPlayer, extraPlayersOf(world)));
+}
+
+export function waveFieldBotsAt(world: World, botPoints: number): number {
+    const config = world.resources.get(TanksConfig);
+    return waveFieldBotsOf(config.survival, currentWaveOf(world), extraPlayersOf(world) * config.coop.extraBotsPerPlayer, botPoints);
+}
+
+export function killScoreMultiplierOf(world: World): number {
+    const scoreMultiplier = currentDifficultyOf(world).scoreMultiplier;
+    if (!playsSurvival(world)) return scoreMultiplier;
+    return scoreMultiplier * waveKillMultiplierOf(world.resources.get(TanksConfig).survival, currentWaveOf(world));
 }
 
 export function playerKillsToWinOf(world: World): number {
     const config = world.resources.get(TanksConfig);
     if (isVersus(world)) return config.freeForAll.killsToWin;
+    if (playsSurvival(world)) return world.resources.get(TanksState).waveBots;
     return teamScaled(currentStageOf(world).killsToWin, config.coop.killsToWinPerExtraPlayer, extraPlayersOf(world));
 }
 
 export function botTeamKillsToWinOf(world: World): number {
-    if (isVersus(world)) return NO_BOT_TEAM_TARGET;
+    if (isVersus(world) || playsSurvival(world)) return NO_BOT_TEAM_TARGET;
     const perExtraPlayer = world.resources.get(TanksConfig).coop.botKillsToWinPerExtraPlayer;
     return teamScaled(currentStageOf(world).botKillsToWin * currentDifficultyOf(world).botKillsMultiplier, perExtraPlayer, extraPlayersOf(world));
 }
@@ -89,7 +129,9 @@ export function botScalingOf(world: World, scaling: BotScaling): BotScaling {
         scaling.reactionMultiplier = scaling.aimHoldMultiplier = scaling.fireIntervalMultiplier = UNSCALED_MULTIPLIER;
         return scaling;
     }
-    const stage = currentStageOf(world).botScaling, difficulty = currentDifficultyOf(world).botScaling;
+    const difficulty = currentDifficultyOf(world).botScaling;
+    if (playsSurvival(world)) return waveBotScalingOf(world.resources.get(TanksConfig).survival, currentWaveOf(world), difficulty, scaling);
+    const stage = currentStageOf(world).botScaling;
     scaling.reactionMultiplier = stage.reactionMultiplier * difficulty.reactionMultiplier;
     scaling.aimHoldMultiplier = stage.aimHoldMultiplier * difficulty.aimHoldMultiplier;
     scaling.fireIntervalMultiplier = stage.fireIntervalMultiplier * difficulty.fireIntervalMultiplier;

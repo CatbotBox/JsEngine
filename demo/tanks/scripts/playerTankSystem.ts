@@ -5,7 +5,7 @@ import type {NetworkServerConnection} from "@jsengine/engine/network";
 import {TanksConfig, TanksState} from "../generated/config";
 import type {TankSpawnPoint} from "../generated/config";
 import {BOT_OWNER, BOT_TEAM, NO_PLAYER, PLAYERS_TEAM, STANDARD_KIND, Tank} from "./components";
-import {isCoop, isServerHost, isVersus, playsCampaign} from "./session";
+import {isCoop, isServerHost, isVersus, playsCampaign, playsSurvival} from "./session";
 import {runsArena} from "./flow/runPhases";
 import {spawnTank} from "./arenaSpawns";
 import {currentArenaOf, stageLineupOf} from "./campaign";
@@ -59,7 +59,7 @@ export class PlayerTankSystem extends System {
         });
         if (this._hosting) this.spawnJoinedPlayers();
         else if (!this._owners.includes(NO_GHOST_OWNER)) this.spawnPlayer(NO_GHOST_OWNER, FIRST_PLAYER, PLAYERS_TEAM);
-        if (playsCampaign(this.world) && this._botCount === NO_BOTS) this.spawnLineup();
+        if (playsCampaign(this.world) && !playsSurvival(this.world) && this._botCount === NO_BOTS) this.spawnLineup();
     }
 
     private claim(ownerId: number, playerNumber: number): void {

@@ -9,9 +9,19 @@ const LINE_SEPARATOR = "\n";
 export function runHighlightText(records: RecordsConfig, progress: TanksProgress): string {
     const lines: string[] = [], newRecord = progress.newRecord;
     if (newRecord !== undefined) {
-        const format = newRecord.table === RecordTable.Coop ? records.newCoopRecordFormat : records.newRecordFormat;
-        lines.push(formatHudText(format, {rank: newRecord.rank + FIRST_RANK, difficulty: newRecord.difficulty}));
+        lines.push(formatHudText(newRecordFormatOf(records, newRecord.table), {rank: newRecord.rank + FIRST_RANK, difficulty: newRecord.difficulty}));
     }
     for (const difficulty of progress.unlockedThisRun) lines.push(formatHudText(records.unlockedFormat, {difficulty}));
     return lines.join(LINE_SEPARATOR);
+}
+
+function newRecordFormatOf(records: RecordsConfig, table: RecordTable): string {
+    switch (table) {
+        case RecordTable.Solo:
+            return records.newRecordFormat;
+        case RecordTable.Coop:
+            return records.newCoopRecordFormat;
+        case RecordTable.Survival:
+            return records.newSurvivalRecordFormat;
+    }
 }
