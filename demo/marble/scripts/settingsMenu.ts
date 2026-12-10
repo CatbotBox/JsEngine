@@ -7,7 +7,8 @@ import {MarbleConfig, MarbleSettings, MarbleState} from "../generated/config";
 import {projectInputActionsOf} from "../generated/inputActions";
 import type {ProjectInputActions} from "../generated/inputActions";
 import {MarbleMenuAction, MarbleMenuButton} from "./menuComponents";
-import {actionSteps, chosenMenuEntity, enabledMenuButtonOf, MenuButtonFinder, MenuStep, moveMenuFocus, SpawnedMenu} from "./menus";
+import {actionSteps, chosenMenuEntity, enabledMenuButtonOf, MenuButtonFinder, MenuStep, moveMenuFocus, navigateMenu, SpawnedMenu} from "./menus";
+import {MenuSound, playMenuSound} from "./menuSounds";
 import {MarblePauseSystem} from "./pauseMenu";
 import {resetProgress} from "./progress";
 import {backPressed, ResetAnswer, ResetConfirmDialog} from "./resetConfirm";
@@ -15,7 +16,7 @@ import {MarbleResultsSystem} from "./resultsPanel";
 import {MARBLE_CONFIG_FILE} from "./sceneFlow";
 import {SettingValue} from "./settingsComponents";
 import {hideUnavailableRows, NO_NOTICE, SettingsDisplay, showNotice} from "./settingsDisplay";
-import {adjustFocusedSetting, applySettingChanges, flipFocusedSetting} from "./settingsInput";
+import {adjustFocusedSetting, applySettingChanges, flipFocusedSetting, SettingAdjustment} from "./settingsInput";
 import {MarbleTitleSystem} from "./titleMenu";
 
 const SETTINGS_PREFAB_FIELD = "MarbleConfig.settingsPrefab";
@@ -75,6 +76,7 @@ export class MarbleSettingsMenuSystem extends System {
         this._focusPending = true;
         this._display.forget();
         state.settingsOpen = true;
+        playMenuSound(this.world, MenuSound.Confirm);
     }
 
     private prepareRows(): void {
@@ -99,23 +101,45 @@ export class MarbleSettingsMenuSystem extends System {
         const actions = this._actions;
         if (this._focusPending && this.focusFirstRow()) this._focusPending = false;
         if (backPressed(input, actions)) {
+            playMenuSound(this.world, MenuSound.Back);
             this.close(state);
             return;
         }
-        applySettingChanges(this.world);
+        if (applySettingChanges(this.world)) playMenuSound(this.world, MenuSound.Move);
         const chosen = enabledMenuButtonOf(this.world, chosenMenuEntity(this.world, input, actions.menuConfirm))?.action;
-        if (chosen === MarbleMenuAction.AdjustSetting) flipFocusedSetting(this.world);
-        else if (chosen === MarbleMenuAction.ResetProgress) this._confirm.open(this.world);
-        else if (chosen === MarbleMenuAction.CloseSettings) this.close(state);
-        else if (input.actionPressed(actions.navigateDown)) moveMenuFocus(this.world, this._menu.root, MenuStep.Next, this._focusOrder);
-        else if (input.actionPressed(actions.navigateUp)) moveMenuFocus(this.world, this._menu.root, MenuStep.Previous, this._focusOrder);
+        if (chosen === MarbleMenuAction.AdjustSetting) this.flip();
+        else if (chosen === MarbleMenuAction.ResetProgress) this.openConfirm();
+        else if (chosen === MarbleMenuAction.CloseSettings) this.closeWithSound(state);
+        else if (input.actionPressed(actions.navigateDown)) navigateMenu(this.world, this._menu.root, MenuStep.Next, this._focusOrder);
+        else if (input.actionPressed(actions.navigateUp)) navigateMenu(this.world, this._menu.root, MenuStep.Previous, this._focusOrder);
         const steps = actionSteps(this.world, input, actions.navigateRight) - actionSteps(this.world, input, actions.navigateLeft);
-        if (chosen === undefined && steps !== NO_STEPS) adjustFocusedSetting(this.world, steps);
+        if (chosen === undefined && steps !== NO_STEPS) this.adjust(steps);
+    }
+
+    private flip(): void {
+        if (flipFocusedSetting(this.world)) playMenuSound(this.world, MenuSound.Confirm);
+    }
+
+    private openConfirm(): void {
+        playMenuSound(this.world, MenuSound.Confirm);
+        this._confirm.open(this.world);
+    }
+
+    private closeWithSound(state: MarbleState): void {
+        playMenuSound(this.world, MenuSound.Back);
+        this.close(state);
+    }
+
+    private adjust(steps: number): void {
+        const adjustment = adjustFocusedSetting(this.world, steps);
+        if (adjustment === SettingAdjustment.Changed) playMenuSound(this.world, MenuSound.Move);
+        else if (adjustment === SettingAdjustment.AtLimit) playMenuSound(this.world, MenuSound.Denied);
     }
 
     private answerConfirm(input: Input): void {
         const answer = this._confirm.answer(this.world, input, this._actions);
         if (answer === ResetAnswer.Pending) return;
+        playMenuSound(this.world, answer === ResetAnswer.Reset ? MenuSound.Confirm : MenuSound.Back);
         if (answer === ResetAnswer.Reset) {
             resetProgress(this.world);
             showNotice(this.world, this._menu.entities, this.world.resources.get(MarbleConfig).settingsTexts.progressResetText);

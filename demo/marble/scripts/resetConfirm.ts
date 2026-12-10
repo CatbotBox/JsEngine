@@ -4,7 +4,7 @@ import {requirePrefab} from "@jsengine/engine/scene";
 import {MarbleConfig} from "../generated/config";
 import type {ProjectInputActions} from "../generated/inputActions";
 import {MarbleMenuAction} from "./menuComponents";
-import {actionSteps, chosenMenuEntity, enabledMenuButtonOf, MenuButtonFinder, MenuStep, moveMenuFocus, SpawnedMenu} from "./menus";
+import {actionSteps, chosenMenuEntity, enabledMenuButtonOf, MenuButtonFinder, MenuStep, navigateMenu, SpawnedMenu} from "./menus";
 import {MARBLE_CONFIG_FILE} from "./sceneFlow";
 
 export const ResetAnswer = {
@@ -51,8 +51,8 @@ export class ResetConfirmDialog {
         if (chosen === MarbleMenuAction.ConfirmReset) return ResetAnswer.Reset;
         if (chosen === MarbleMenuAction.CancelReset || backPressed(input, actions)) return ResetAnswer.Cancel;
         const root = this._menu.root;
-        if (input.actionPressed(actions.navigateDown) || actionSteps(world, input, actions.navigateRight) > NO_STEPS) moveMenuFocus(world, root, MenuStep.Next, this._focusOrder);
-        else if (input.actionPressed(actions.navigateUp) || actionSteps(world, input, actions.navigateLeft) > NO_STEPS) moveMenuFocus(world, root, MenuStep.Previous, this._focusOrder);
+        if (input.actionPressed(actions.navigateDown) || actionSteps(world, input, actions.navigateRight) > NO_STEPS) navigateMenu(world, root, MenuStep.Next, this._focusOrder);
+        else if (input.actionPressed(actions.navigateUp) || actionSteps(world, input, actions.navigateLeft) > NO_STEPS) navigateMenu(world, root, MenuStep.Previous, this._focusOrder);
         return ResetAnswer.Pending;
     }
 }

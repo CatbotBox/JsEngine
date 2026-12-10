@@ -5,10 +5,11 @@ import type {Input, InputAction} from "@jsengine/engine/input";
 import {PrefabSpawner} from "@jsengine/engine/scene";
 import type {PrefabAsset} from "@jsengine/engine/scene";
 import {Children, Parent} from "@jsengine/engine/translation";
-import {NOT_IN_TREE, UiEvents, UiFocus, UiInteractable, UiTreeIndex} from "@jsengine/engine/ui";
+import {NOT_IN_TREE, UiEvents, UiFocus, UiInteractable, UiRect, UiTreeIndex} from "@jsengine/engine/ui";
 import type {UiClickEvent} from "@jsengine/engine/ui";
 import {MarbleMenuButton} from "./menuComponents";
 import type {MarbleMenuAction} from "./menuComponents";
+import {MenuSound, playMenuSound} from "./menuSounds";
 
 export const MenuStep = {
     Next: 1,
@@ -25,6 +26,7 @@ const NO_CLICKS: readonly UiClickEvent[] = [];
 const NO_ENTITIES: readonly Entity[] = [];
 const NOT_FOUND = -1;
 const FIRST_BUTTON = 0;
+const FIRST_NODE = 0;
 const FIRST_CHILD_RANK = 0;
 const NEXT_CHILD_RANK = 1;
 const BUTTON_ROWS = {read: {button: MarbleMenuButton}};
@@ -62,19 +64,48 @@ export function actionSteps(world: World, input: Input, action: InputAction): nu
     return steps;
 }
 
-export function moveMenuFocus(world: World, menuRoot: Entity, step: MenuStep, order: Entity[]): void {
+export function moveMenuFocus(world: World, menuRoot: Entity, step: MenuStep, order: Entity[]): boolean {
     const tree = world.resources.tryGet(UiTreeIndex);
     const menuNode = tree?.indexOf(menuRoot) ?? NOT_IN_TREE;
-    if (tree === undefined || menuNode === NOT_IN_TREE) return;
+    if (tree === undefined || menuNode === NOT_IN_TREE) return false;
     order.length = 0;
     for (let node = menuNode; node < tree.subtreeEnd[menuNode]; node++) {
         if (enabledMenuButtonOf(world, tree.entities[node]) !== undefined) order.push(tree.entities[node]);
     }
-    if (order.length === 0) return;
+    if (order.length === 0) return false;
     const focus = world.resources.getOrCreate(UiFocus);
     const current = order.indexOf(focus.focused);
     const next = current === NOT_FOUND ? (step === MenuStep.Next ? FIRST_BUTTON : order.length - 1) : (current + step + order.length) % order.length;
+    if (order[next] === focus.focused) return false;
     focus.focus(order[next]);
+    return true;
+}
+
+export function navigateMenu(world: World, menuRoot: Entity, step: MenuStep, order: Entity[]): void {
+    if (moveMenuFocus(world, menuRoot, step, order)) playMenuSound(world, MenuSound.Move);
+}
+
+function lockedMenuButtonAt(world: World, tree: UiTreeIndex, x: number, y: number): boolean {
+    const entityManager = world.entityManager;
+    for (let node = FIRST_NODE; node < tree.count; node++) {
+        const entity = tree.entities[node];
+        if (!entityManager.hasComponent(entity, MarbleMenuButton) || entityManager.getComponent<UiInteractable>(entity, UiInteractable)?.disabled !== true) continue;
+        const rect = entityManager.getComponent<UiRect>(entity, UiRect), scale = tree.rootScaleOf(node);
+        if (rect === undefined) continue;
+        const left = rect.x * scale, top = rect.y * scale;
+        if (x >= left && x < left + rect.width * scale && y >= top && y < top + rect.height * scale) return true;
+    }
+    return false;
+}
+
+export function pressedLockedMenuButton(world: World, input: Input): boolean {
+    const tree = world.resources.tryGet(UiTreeIndex), events = input.events;
+    if (tree === undefined) return false;
+    for (let i = 0; i < events.length; i++) {
+        const event = events[i];
+        if (event.type === "pointerDown" && event.button === PointerButton.Left && lockedMenuButtonAt(world, tree, event.x, event.y)) return true;
+    }
+    return false;
 }
 
 export class MenuButtonFinder<IncSpec extends readonly ComponentCtor<Component>[]> {

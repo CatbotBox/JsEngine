@@ -43,28 +43,30 @@ function remember(world: World, settings: MarbleSettings): void {
     rememberSettings(world, settingsSnapshotOf(settings));
 }
 
-export function writePercentSetting(world: World, setting: MarbleSetting, percent: number): void {
+export function writePercentSetting(world: World, setting: MarbleSetting, percent: number): boolean {
     const field = PERCENT_FIELDS[setting], range = settingRangeOf(world, setting), settings = loadedSettingsOf(world);
-    if (field === undefined || range === undefined) return;
+    if (field === undefined || range === undefined) return false;
     const within = percentWithin(range, percent);
-    if (settings[field] === within) return;
+    if (settings[field] === within) return false;
     settings[field] = within;
     remember(world, settings);
+    return true;
 }
 
-export function stepPercentSetting(world: World, setting: MarbleSetting, steps: number): void {
+export function stepPercentSetting(world: World, setting: MarbleSetting, steps: number): boolean {
     const range = settingRangeOf(world, setting), current = percentSettingOf(loadedSettingsOf(world), setting);
-    if (range !== undefined && current !== undefined) writePercentSetting(world, setting, current + steps * range.step);
+    return range !== undefined && current !== undefined && writePercentSetting(world, setting, current + steps * range.step);
 }
 
-export function writeFlagSetting(world: World, setting: MarbleSetting, on: boolean): void {
+export function writeFlagSetting(world: World, setting: MarbleSetting, on: boolean): boolean {
     const field = FLAG_FIELDS[setting], settings = loadedSettingsOf(world);
-    if (field === undefined || settings[field] === on) return;
+    if (field === undefined || settings[field] === on) return false;
     settings[field] = on;
     remember(world, settings);
+    return true;
 }
 
-export function flipFlagSetting(world: World, setting: MarbleSetting): void {
+export function flipFlagSetting(world: World, setting: MarbleSetting): boolean {
     const current = flagSettingOf(loadedSettingsOf(world), setting);
-    if (current !== undefined) writeFlagSetting(world, setting, !current);
+    return current !== undefined && writeFlagSetting(world, setting, !current);
 }
