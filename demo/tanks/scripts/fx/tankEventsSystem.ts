@@ -1,6 +1,8 @@
 import {BeforeTranslationSystemGroup, commandBufferOf, NetworkRoles, NULL_ENTITY, System} from "@jsengine/engine/core";
 import type {Entity, EntityCommandBuffer, SystemCtor} from "@jsengine/engine/core";
 import {GhostOwner, localGhostOwnerOf, NO_GHOST_OWNER, PredictedSimulationGroup} from "@jsengine/engine/network";
+import {MS_PER_SECOND} from "@jsengine/engine/math";
+import {Camera, ScreenSize, WorldViewRect, worldViewRectInto} from "@jsengine/engine/rendering";
 import {LocalPosition} from "@jsengine/engine/translation";
 import {TanksConfig} from "../../generated/config";
 import {isAlive, NO_PLAYER, Tank} from "../components";
@@ -8,6 +10,10 @@ import {currentDifficultyOf} from "../campaign";
 import {killPointsOf} from "../flow/runScoring";
 import {playsCampaign, isSolo} from "../session";
 import {TankLook, TankSighting} from "../look/lookComponents";
+import {tankTintOf} from "../look/playerTints";
+import {DecalKind, Decals} from "./decals";
+import type {DecalPool} from "./decals";
+import {spawnShimmer} from "./spawnShimmer";
 import {CameraShake} from "./cameraShake";
 import {TankSoundPlayer} from "../audio/tankSoundPlayer";
 import {TanksEffects} from "./effects";
@@ -27,11 +33,14 @@ const TANK_ROWS = {read: {tank: Tank, position: LocalPosition}, write: {look: Ta
 export class TankEventsSystem extends System {
     private _tanks = this.createEntityQuery([Tank, TankLook, LocalPosition]);
     private _livePopups = this.createEntityQuery([KillPopup]);
+    private _cameras = this.createEntityQuery([Camera, ScreenSize, LocalPosition]);
+    private readonly _view = new WorldViewRect();
     private _config!: TanksConfig;
     private _buffer!: EntityCommandBuffer;
     private _effects!: TanksEffects;
     private _sounds!: TankSoundPlayer;
     private _popups!: KillPopups;
+    private _scorches!: DecalPool;
     private _localOwner = NO_GHOST_OWNER;
     private _elapsedMs = NO_TIME;
     private _ownTank: Entity = NULL_ENTITY;
@@ -59,6 +68,7 @@ export class TankEventsSystem extends System {
         this._effects = this.world.resources.getOrCreate(TanksEffects);
         this._sounds = this.world.resources.getOrCreate(TankSoundPlayer);
         this._popups = this.world.resources.getOrCreate(KillPopups);
+        this._scorches = this.world.resources.getOrCreate(Decals).of(DecalKind.Scorch);
         this.world.resources.getOrCreate(CameraShake);
     }
 
@@ -85,6 +95,7 @@ export class TankEventsSystem extends System {
             if (look.sighting === TankSighting.Destroyed) this._sounds.playAt(this.world, this._config.sounds.respawn, x, y);
             look.sighting = TankSighting.Alive;
             look.flashRemainingMs = NO_TIME;
+            spawnShimmer(this.world, this._buffer, this._config.effects.spawnShimmer, x, y, tankTintOf(this._config, tank.playerNumber, tank.botStyle));
             return;
         }
         if (alive || look.sighting === TankSighting.Destroyed) return;
@@ -94,6 +105,7 @@ export class TankEventsSystem extends System {
         look.flashRemainingMs = feel.hitFlashMs + this._elapsedMs;
         const effects = this._config.effects;
         this._effects.spawnBursts(this.world, this._buffer, effects.randomSeed, effects.tankExplosion, x, y);
+        this._scorches.place(this.world, this._buffer, effects.scorch, x, y);
         this._sounds.playAt(this.world, this._config.sounds.tankExplosion, x, y);
         if (tank.playerNumber === NO_PLAYER) this._popups.recordVictim(x, y);
         if (ownerId !== this._localOwner || tank.playerNumber === NO_PLAYER) {
@@ -131,8 +143,15 @@ export class TankEventsSystem extends System {
         const config = this._config.feel.killPopup;
         if (this._popups.pendingKills > NO_KILLS && playsCampaign(this.world)) {
             const points = killPointsOf(this._config.scoring, ONE_KILL, currentDifficultyOf(this.world).scoreMultiplier);
-            this._popups.present(this.world, this._buffer, config, points, this._livePopups.entityCountIncludingDisabled());
+            this._popups.present(this.world, this._buffer, config, points, this._livePopups.entityCountIncludingDisabled(), this.topmostPopupYUnits());
         }
         this._popups.age(this._elapsedMs, config.matchWindowMs);
+    }
+
+    private topmostPopupYUnits(): number {
+        const camera = this._cameras.tryGetSingleton({screenSize: ScreenSize, position: LocalPosition});
+        if (camera === undefined) return Number.NEGATIVE_INFINITY;
+        const config = this._config.feel.killPopup, view = worldViewRectInto(this._view, camera.position.x, camera.position.y, camera.screenSize.x, camera.screenSize.y);
+        return view.yMin + config.topMarginUnits + config.riseUnitsPerSecond * config.durationMs / MS_PER_SECOND;
     }
 }

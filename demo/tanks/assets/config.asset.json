@@ -204,7 +204,8 @@
       "shakeScale": "number",
       "nearbyExplosionShake": "ShakeConfig",
       "nearbyExplosionRangeUnits": "number",
-      "killPopup": "KillPopupConfig"
+      "killPopup": "KillPopupConfig",
+      "crateWobble": "WobbleConfig"
     },
     "BurstConfig": {
       "prefab": "asset<prefab>?",
@@ -241,7 +242,11 @@
       "treadMarks": "TreadMarksConfig",
       "muzzleSmoke": [
         "BurstConfig"
-      ]
+      ],
+      "spawnShimmer": "ShimmerConfig",
+      "shellTrail": "DecalConfig",
+      "scorch": "DecalConfig",
+      "wreckSmoke": "WreckSmokeConfig"
     },
     "ArenaConfig": {
       "name": "string",
@@ -502,7 +507,28 @@
       "riseUnitsPerSecond": "number",
       "durationMs": "number",
       "offsetYUnits": "number",
-      "matchWindowMs": "number"
+      "matchWindowMs": "number",
+      "topMarginUnits": "number"
+    },
+    "ShimmerConfig": {
+      "prefab": "asset<prefab>?",
+      "durationMs": "number",
+      "startRadiusPixels": "number",
+      "endRadiusPixels": "number",
+      "opacity": "number"
+    },
+    "WobbleConfig": {
+      "durationMs": "number",
+      "stepMs": "number",
+      "offsetPixels": "integer"
+    },
+    "WreckSmokeConfig": {
+      "firstDelayMs": "number",
+      "intervalMs": "number",
+      "riseUnitsPerSecond": "number",
+      "bursts": [
+        "BurstConfig"
+      ]
     }
   },
   "schema": {
@@ -2099,7 +2125,13 @@
         "riseUnitsPerSecond": 6,
         "durationMs": 800,
         "offsetYUnits": -5,
-        "matchWindowMs": 250
+        "matchWindowMs": 250,
+        "topMarginUnits": 3
+      },
+      "crateWobble": {
+        "durationMs": 180,
+        "stepMs": 45,
+        "offsetPixels": 1
       }
     },
     "effects": {
@@ -2283,7 +2315,57 @@
           ],
           "endRgb": "#3a3e44"
         }
-      ]
+      ],
+      "spawnShimmer": {
+        "prefab": {
+          "path": "prefabs/fx/spawnRing.prefab.json"
+        },
+        "durationMs": 420,
+        "startRadiusPixels": 2,
+        "endRadiusPixels": 6,
+        "opacity": 0.85
+      },
+      "shellTrail": {
+        "prefab": {
+          "path": "prefabs/fx/shellTrail.prefab.json"
+        },
+        "maxDecals": 96,
+        "rgb": "#ffb050",
+        "opacity": 0.45,
+        "fadeMs": 160
+      },
+      "scorch": {
+        "prefab": {
+          "path": "prefabs/fx/scorch.prefab.json"
+        },
+        "maxDecals": 24,
+        "rgb": "#0b0a09",
+        "opacity": 0.35,
+        "fadeMs": 0
+      },
+      "wreckSmoke": {
+        "firstDelayMs": 250,
+        "intervalMs": 260,
+        "riseUnitsPerSecond": 5,
+        "bursts": [
+          {
+            "prefab": {
+              "path": "prefabs/fx/smoke.prefab.json"
+            },
+            "count": 1,
+            "minSpeedUnitsPerSecond": 0.5,
+            "maxSpeedUnitsPerSecond": 2,
+            "minLifetimeMs": 700,
+            "maxLifetimeMs": 1100,
+            "tints": [
+              "#5a5650",
+              "#6a655e",
+              "#48443f"
+            ],
+            "endRgb": "#22201d"
+          }
+        ]
+      }
     },
     "tankKinds": [
       {

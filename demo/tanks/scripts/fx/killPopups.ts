@@ -42,10 +42,10 @@ export class KillPopups extends Resource {
         this._killsAgeMs = NEW_AGE_MS;
     }
 
-    public present(world: World, buffer: EntityCommandBuffer, config: KillPopupConfig, points: number, liveCount: number): void {
+    public present(world: World, buffer: EntityCommandBuffer, config: KillPopupConfig, points: number, liveCount: number, topmostYUnits: number): void {
         let live = liveCount;
         while (this._pendingKills > NO_KILLS && this.victimXs.length > NO_VICTIMS) {
-            if (live < config.maxLive) this.spawn(world, buffer, config, points, this.victimXs[OLDEST], this.victimYs[OLDEST]);
+            if (live < config.maxLive) this.spawn(world, buffer, config, points, this.victimXs[OLDEST], Math.max(topmostYUnits, this.victimYs[OLDEST] + config.offsetYUnits));
             live++;
             this._pendingKills--;
             this.victimXs.shift();
@@ -73,7 +73,7 @@ export class KillPopups extends Resource {
         text.foreground = config.color;
         const position = spawned.rootComponent(LocalPosition);
         position.x = x;
-        position.y = y + config.offsetYUnits;
+        position.y = y;
         spawned.rootComponent(Velocity).yUnitsPerSecond = -config.riseUnitsPerSecond;
         const lifetime = spawned.rootComponent(Lifetime);
         lifetime.durationMs = lifetime.remainingMs = config.durationMs;

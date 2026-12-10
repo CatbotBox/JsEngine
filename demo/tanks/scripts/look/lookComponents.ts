@@ -28,6 +28,7 @@ export class TankLook extends Component {
     public markY = UNSEEN_POSITION;
     public treadTravelUnits = 0;
     public recoilRemainingMs = 0;
+    public smokeRemainingMs = 0;
 }
 
 export class ArenaFloor extends Component {
@@ -45,4 +46,5 @@ export class CrateLook extends Component {
     public static readonly category = TANKS_CATEGORY;
 
     public flashRemainingMs = 0;
+    public wobbleRemainingMs = 0;
 }
