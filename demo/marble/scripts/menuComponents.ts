@@ -12,6 +12,7 @@ export const MarbleMenuAction = {
     OpenSettings: "openSettings",
     AdjustSetting: "adjustSetting",
     ResetProgress: "resetProgress",
+    ShowTipsAgain: "showTipsAgain",
     CloseSettings: "closeSettings",
     ConfirmReset: "confirmReset",
     CancelReset: "cancelReset",

@@ -378,9 +378,11 @@
         "PrefabInstance": {
           "sourcePath": "prefabs/floor.prefab.json",
           "overrides": [
-            "/LocalScale.xyz"
+            "/LocalScale.xyz",
+            "/Ramp"
           ]
         },
+        "Ramp": {},
         "LocalToWorld": {},
         "RenderBounds": {},
         "LocalRotation": {

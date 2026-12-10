@@ -60,3 +60,7 @@ export class SweeperArm extends Component {
     public pace: SweeperPace = SweeperPace.Slow;
     public direction: TurnDirection = TurnDirection.Counterclockwise;
 }
+
+export class Ramp extends Component {
+    public static readonly category = MARBLE_CATEGORY;
+}
