@@ -35,6 +35,8 @@ export const ShopMenuAction = {
     MusicVolume: "musicVolume",
     SoundVolume: "soundVolume",
     BackToTitle: "backToTitle",
+    PreviousDifficulty: "previousDifficulty",
+    NextDifficulty: "nextDifficulty",
 } as const;
 
 export type ShopMenuAction = typeof ShopMenuAction[keyof typeof ShopMenuAction];
@@ -135,6 +137,8 @@ export class ShopTitle extends Component {
     public static readonly category = SHOP_CATEGORY;
 
     public menu: Entity = NULL_ENTITY;
+    public difficulty: Entity = NULL_ENTITY;
+    public difficultyTerms: Entity = NULL_ENTITY;
     public record: Entity = NULL_ENTITY;
     public continueButton: Entity = NULL_ENTITY;
     public quitButton: Entity = NULL_ENTITY;

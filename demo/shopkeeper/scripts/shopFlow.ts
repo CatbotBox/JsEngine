@@ -11,7 +11,7 @@ import {continueSavedShop, reloadShopState, startNewShop} from "./shopRules";
 import {hasSavedShop} from "./shopSave";
 import {ShopSystem} from "./shopSystem";
 import {ShopTitleSystem} from "./titleMenu";
-import {ShopPhase, ShopState} from "../generated/config";
+import {ShopPhase, ShopRunOptions, ShopState} from "../generated/config";
 
 export const TITLE_SCENE_FILE = "scenes/title.scene.json";
 export const SHOP_SCENE_FILE = "scenes/shop.scene.json";
@@ -71,7 +71,7 @@ export class ShopFlowSystem extends ShopSystem {
 
     private open(opening: ShopOpening): void {
         if (opening === ShopOpening.Continue && hasSavedShop(this.world)) continueSavedShop(this.world);
-        else startNewShop(this.world);
+        else startNewShop(this.world, this.world.resources.get(ShopRunOptions).difficulty);
     }
 
     private returnToTitle(): void {

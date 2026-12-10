@@ -6,7 +6,8 @@ import {NO_ROW_INDEX, UiInteractable, UiList, UiListLabels, UiListRow, UiListSel
 import type {UiListLabelProvider} from "@jsengine/engine/ui";
 import {Customer, ShelfItem, ShopAction, ShopButton, ShopDaySummary, ShopList, ShopListKind, ShopUi} from "./components";
 import {hintTextFor} from "./controlHints";
-import {daySummaryOf, daysText, itemName, kindName, rentDueOn, stockOf} from "./shopRules";
+import {difficultyOf} from "./runOptions";
+import {daySummaryOf, daysText, itemName, kindName, NO_RECORD, rentDueOn, stockOf} from "./shopRules";
 import {ShopSystem} from "./shopSystem";
 import {ShopConfig, ShopPhase, ShopState} from "../generated/config";
 
@@ -24,7 +25,6 @@ const HIDDEN = 0;
 const NEWEST_FIRST_OFFSET = 1;
 const PATIENCE_MARK = "*";
 const LAST_TRY = 1;
-const NO_RECORD = 0;
 const STATUS_GAP = "  ";
 const NO_ITEM = -1;
 
@@ -77,7 +77,7 @@ export class ShopViewSystem extends ShopSystem {
         const config = this.world.resources.get(ShopConfig), state = this.world.resources.get(ShopState);
         const shopUi = this._shopUi.tryGetSingleton(SHOP_UI, INCLUDING_DISABLED)?.shopUi;
         if (shopUi !== undefined) {
-            this.showStatus(shopUi, config, state);
+            this.showStatus(shopUi, state);
             this.showDialogue(shopUi, config, state);
             this.showStockInfo(shopUi, config, state);
         }
@@ -86,14 +86,16 @@ export class ShopViewSystem extends ShopSystem {
         this._summaries.stream(SUMMARIES, INCLUDING_DISABLED).consume(({summary}) => this.showDaySummary(summary));
     }
 
-    private showStatus(shopUi: ShopUi, config: ShopConfig, state: ShopState): void {
-        const shownCustomer = Math.min(state.customersServed + NEXT_CUSTOMER, config.customersPerDay);
+    private showStatus(shopUi: ShopUi, state: ShopState): void {
+        const difficulty = difficultyOf(this.world);
+        const shownCustomer = Math.min(state.customersServed + NEXT_CUSTOMER, difficulty.customersPerDay);
         const parts = [
+            difficulty.name,
             `Day ${state.day}`,
             `Gold ${state.gold}g`,
-            `Rent tonight ${rentDueOn(config, state.day)}g`,
-            `Customer ${shownCustomer}/${config.customersPerDay}`,
-            state.phase === ShopPhase.Won ? "Deed owned" : `Deed ${state.gold}/${config.deedGold}g`,
+            `Rent ${rentDueOn(difficulty, state.day)}g`,
+            `Customer ${shownCustomer}/${difficulty.customersPerDay}`,
+            state.phase === ShopPhase.Won ? "Deed owned" : `Deed ${state.gold}/${difficulty.deedGold}g`,
         ];
         if (state.bestDays !== NO_RECORD) parts.push(`Best ${daysText(state.bestDays)}`);
         this.showText(shopUi.status, parts.join(STATUS_GAP));

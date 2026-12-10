@@ -8,7 +8,9 @@ import {Customer, ShopDaySummary} from "./components";
 import {orderMenuChildren} from "./menuButtons";
 import {ShopSystem} from "./shopSystem";
 import {saveShop} from "./shopSave";
-import {closeDay, CONFIG_FILE, requireValidCustomerKinds, rollCustomer} from "./shopRules";
+import {CONFIG_FILE} from "./configFile";
+import {difficultyOf, requireValidDifficulties} from "./runOptions";
+import {closeDay, requireValidCustomerKinds, rollCustomer} from "./shopRules";
 import {playShopSound} from "./shopSounds";
 import {ShopConfig, ShopPhase, ShopState} from "../generated/config";
 
@@ -32,6 +34,7 @@ export class ShopCustomerSystem extends ShopSystem {
         this.requireResourceForUpdate(ShopConfig);
         this.requireResourceForUpdate(ShopState);
         requireValidCustomerKinds(this.world.resources.get(ShopConfig));
+        requireValidDifficulties(this.world.resources.get(ShopConfig));
     }
 
     onUpdate(): void {
@@ -82,7 +85,7 @@ export class ShopCustomerSystem extends ShopSystem {
     private finishCustomer(customer: Entity, state: ShopState): void {
         commandBufferOf(this.world).destroyEntity(customer);
         state.customersServed++;
-        if (state.customersServed < this.world.resources.get(ShopConfig).customersPerDay) {
+        if (state.customersServed < difficultyOf(this.world).customersPerDay) {
             state.phase = ShopPhase.Waiting;
             saveShop(this.world);
             return;
