@@ -12,7 +12,7 @@ import {TankEventsSystem} from "../fx/tankEventsSystem";
 import {TankJuiceSystem} from "../fx/tankJuiceSystem";
 import {CrateLook, TankLook} from "./lookComponents";
 import {TankImages, TREAD_PHASES} from "./tankImages";
-import {silhouetteOf} from "./pixelCanvas";
+import {CrateImages} from "./crateImages";
 import {tankTintOf} from "./playerTints";
 import {outlinedOf} from "./imageOutline";
 import {tankKindAt} from "../tankKinds";
@@ -27,6 +27,9 @@ const NO_TINTS = 0;
 const NO_RECOIL = 0;
 const BLINK_PHASES = 2;
 const DIM_PHASE = 0;
+const NO_OFFSET = 0;
+const WOBBLE_SIDES = 2;
+const FIRST_WOBBLE_SIDE = 0;
 const TANK_ROWS = {read: {tank: Tank, look: TankLook}, write: {sprite: Sprite}, optional: {interpolated: InterpolatedGhost}};
 const CRATE_ROWS = {read: {crate: Crate, look: CrateLook}, write: {sprite: Sprite}};
 const SHELL_ROWS = {read: {shell: Shell}, write: {sprite: Sprite}};
@@ -43,8 +46,7 @@ export class LookSystem extends System {
     private _tanks = this.createEntityQuery([Tank, TankLook, Sprite]);
     private _crates = this.createEntityQuery([Crate, CrateLook, Sprite]);
     private _shells = this.createEntityQuery([Shell, Sprite]);
-    private readonly _crateImages = new WeakMap<SpriteImage, SpriteImage>();
-    private readonly _crateFlashes = new WeakMap<SpriteImage, SpriteImage>();
+    private readonly _crateImages = new CrateImages();
     private readonly _outlines = new WeakMap<SpriteImage, Map<number, SpriteImage>>();
     private _images!: TankImages;
     private _config!: TanksConfig;
@@ -114,18 +116,16 @@ export class LookSystem extends System {
     private showCrate(hitPoints: number, look: Readonly<CrateLook>, sprite: Sprite): typeof Unchanged | undefined {
         const current = sprite.image;
         if (current === undefined) return Unchanged;
-        const rest = this._crateImages.get(current) ?? current;
-        if (look.flashRemainingMs > NO_TIME) return shown(sprite, this.flashOf(rest), WHITE_RGB, SHOWN);
-        return shown(sprite, rest, this.crateTintOf(hitPoints), SHOWN);
+        const images = this._crateImages, rest = images.restOf(current), flashing = look.flashRemainingMs > NO_TIME;
+        const face = flashing ? images.flashOf(rest) : rest, offset = this.wobbleOffsetOf(look);
+        return shown(sprite, offset === NO_OFFSET ? face : images.shiftedOf(face, offset), flashing ? WHITE_RGB : this.crateTintOf(hitPoints), SHOWN);
     }
 
-    private flashOf(rest: SpriteImage): SpriteImage {
-        let flash = this._crateFlashes.get(rest);
-        if (flash !== undefined) return flash;
-        flash = silhouetteOf(rest, WHITE_RGB);
-        this._crateFlashes.set(rest, flash);
-        this._crateImages.set(flash, rest);
-        return flash;
+    private wobbleOffsetOf(look: Readonly<CrateLook>): number {
+        const wobble = this._config.feel.crateWobble;
+        if (look.wobbleRemainingMs <= NO_TIME || wobble.stepMs <= NO_TIME) return NO_OFFSET;
+        const step = Math.floor((wobble.durationMs - look.wobbleRemainingMs) / wobble.stepMs);
+        return step % WOBBLE_SIDES === FIRST_WOBBLE_SIDE ? wobble.offsetPixels : -wobble.offsetPixels;
     }
 
     private crateTintOf(hitPoints: number): number {

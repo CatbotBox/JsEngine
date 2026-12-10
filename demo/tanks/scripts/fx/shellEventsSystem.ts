@@ -10,6 +10,9 @@ import {TanksEffects} from "./effects";
 import {SightingLog, UNSEEN_VALUE} from "./sightingLog";
 import {OwnShellImpacts} from "./ownShellImpacts";
 import {ShotsFired} from "./shotsFired";
+import {DecalKind, Decals} from "./decals";
+import type {DecalPool} from "./decals";
+import {isSoloSimulationHeld} from "./effectClock";
 
 const SHELL_ROWS = {read: {shell: Shell, position: LocalPosition}, optional: {owner: GhostOwner}};
 const WITH_ENTITIES = {includeEntity: true} as const;
@@ -26,6 +29,8 @@ export class ShellEventsSystem extends System {
     private _buffer!: EntityCommandBuffer;
     private _impacts!: OwnShellImpacts;
     private _shots!: ShotsFired;
+    private _trails!: DecalPool;
+    private _trailing = false;
     private readonly _ownShells = new Set<Entity>();
     private _localOwner = NO_GHOST_OWNER;
 
@@ -47,6 +52,7 @@ export class ShellEventsSystem extends System {
         this._sounds = this.world.resources.getOrCreate(TankSoundPlayer);
         this._impacts = this.world.resources.getOrCreate(OwnShellImpacts);
         this._shots = this.world.resources.getOrCreate(ShotsFired);
+        this._trails = this.world.resources.getOrCreate(Decals).of(DecalKind.ShellTrail);
     }
 
     onUpdate(): void {
@@ -59,6 +65,7 @@ export class ShellEventsSystem extends System {
         this._soundsConfig = config.sounds;
         this._kinds = config.tankKinds;
         this._buffer = commandBufferOf(this.world);
+        this._trailing = !isSoloSimulationHeld(this.world);
         log.beginSweep();
         this._shells.stream(SHELL_ROWS, WITH_ENTITIES).consume(({entity, shell, position, owner}) => this.observe(entity, shell, position.x, position.y, owner?.connectionId ?? NO_GHOST_OWNER));
         for (let index = log.count - 1; index >= 0; index--) {
@@ -80,6 +87,8 @@ export class ShellEventsSystem extends System {
         } else if (shell.wallHits > shownWallHits && !isExpired(shell)) {
             this.burst(this._config.wallSparks, x, y);
             this._sounds.playAt(this.world, this._soundsConfig.shellBounce, x, y);
+        } else if (this._trailing && !isExpired(shell)) {
+            this._trails.place(this.world, this._buffer, this._config.shellTrail, x, y);
         }
         if (!isExpired(shell) || log.isMarked(entity)) return;
         log.mark(entity);

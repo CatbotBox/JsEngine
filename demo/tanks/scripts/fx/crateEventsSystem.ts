@@ -14,6 +14,7 @@ import {tickSecondsOf} from "../session";
 import {OwnShellImpacts} from "./ownShellImpacts";
 import {ShellEventsSystem} from "./shellEventsSystem";
 import {rumbleEveryPad} from "./rumble";
+import {effectStepMs} from "./effectClock";
 
 const CRATE_ROWS = {read: {crate: Crate, position: LocalPosition, collider: AABBCollider}, write: {look: CrateLook}};
 const WITH_ENTITIES = {includeEntity: true} as const;
@@ -30,6 +31,7 @@ export class CrateEventsSystem extends System {
     private _config!: TanksConfig;
     private _buffer!: EntityCommandBuffer;
     private _elapsedMs = NO_TIME;
+    private _effectStepMs = NO_TIME;
     private _crateReachUnits = NO_REACH;
 
     override networkRoles(): NetworkRoles {
@@ -56,6 +58,7 @@ export class CrateEventsSystem extends System {
         this._config = this.world.resources.get(TanksConfig);
         this._buffer = commandBufferOf(this.world);
         this._elapsedMs = this.world.time.deltaTimeMs;
+        this._effectStepMs = effectStepMs(this.world);
         log.beginSweep();
         this._crates.stream(CRATE_ROWS, WITH_ENTITIES).consume(({entity, crate, position, collider, look}) => {
             this._crateReachUnits = Math.max(this._crateReachUnits, collider.halfExtentX, collider.halfExtentY);
@@ -77,8 +80,10 @@ export class CrateEventsSystem extends System {
     private observe(entity: Entity, hitPoints: number, x: number, y: number, look: CrateLook): void {
         const shownHitPoints = this._log.sight(entity, x, y, hitPoints);
         look.flashRemainingMs = Math.max(NO_TIME, look.flashRemainingMs - this._elapsedMs);
+        look.wobbleRemainingMs = Math.max(NO_TIME, look.wobbleRemainingMs - this._effectStepMs);
         if (shownHitPoints === UNSEEN_VALUE || hitPoints >= shownHitPoints) return;
         look.flashRemainingMs = this._config.feel.crateFlashMs;
+        look.wobbleRemainingMs = this._config.feel.crateWobble.durationMs;
         this.burst(this._config.effects.crateHit, x, y);
         this._sounds.playAt(this.world, this._config.sounds.crateHit, x, y);
     }

@@ -4,7 +4,8 @@ import {LocalPosition} from "@jsengine/engine/translation";
 import {TanksConfig} from "../../generated/config";
 import {isAlive, Tank} from "../components";
 import {directionIndexOf, directionXOf, directionYOf} from "../directions";
-import {TankLook, UNSEEN_POSITION} from "../look/lookComponents";
+import {TankLook, TankSighting, UNSEEN_POSITION} from "../look/lookComponents";
+import {TanksEffects} from "./effects";
 import {DecalKind, Decals} from "./decals";
 import type {DecalPool} from "./decals";
 import {effectStepMs} from "./effectClock";
@@ -54,7 +55,21 @@ export class TankJuiceSystem extends System {
         this._tanks.stream(TANK_ROWS).consume(({tank, position, look}) => {
             this.followTreads(tank, position.x, position.y, look);
             this.kickOnShot(tank, position.x, position.y, look);
+            this.smokeWreck(tank, position.x, position.y, look);
         });
+    }
+
+    private smokeWreck(tank: Readonly<Tank>, x: number, y: number, look: TankLook): void {
+        const smoke = this._config.effects.wreckSmoke;
+        if (isAlive(tank) || look.sighting !== TankSighting.Destroyed) {
+            look.smokeRemainingMs = smoke.firstDelayMs;
+            return;
+        }
+        look.smokeRemainingMs -= this._stepMs;
+        if (look.smokeRemainingMs > NO_TIME) return;
+        look.smokeRemainingMs += Math.max(smoke.intervalMs, this._stepMs);
+        const effects = this._config.effects;
+        this.world.resources.get(TanksEffects).spawnBursts(this.world, this._buffer, effects.randomSeed, smoke.bursts, x, y, smoke.riseUnitsPerSecond);
     }
 
     private followTreads(tank: Readonly<Tank>, x: number, y: number, look: TankLook): void {

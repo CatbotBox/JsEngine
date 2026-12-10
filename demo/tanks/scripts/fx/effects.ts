@@ -12,16 +12,17 @@ import {TANKS_CONFIG_FILE} from "../session";
 const BURST_PREFAB_FIELD = "TanksConfig.effects.*[].prefab";
 const FADED_OPACITY = 0;
 const NO_TINTS = 0;
+const NO_RISE = 0;
 
 export class TanksEffects extends Resource {
     private readonly _random = new Random();
 
-    public spawnBursts(world: World, buffer: EntityCommandBuffer, seed: number, bursts: readonly BurstConfig[], x: number, y: number): void {
+    public spawnBursts(world: World, buffer: EntityCommandBuffer, seed: number, bursts: readonly BurstConfig[], x: number, y: number, riseUnitsPerSecond: number = NO_RISE): void {
         this._random.reseedIfChanged(seed);
-        for (const burst of bursts) this.spawnBurst(world, buffer, burst, x, y);
+        for (const burst of bursts) this.spawnBurst(world, buffer, burst, x, y, riseUnitsPerSecond);
     }
 
-    private spawnBurst(world: World, buffer: EntityCommandBuffer, burst: BurstConfig, x: number, y: number): void {
+    private spawnBurst(world: World, buffer: EntityCommandBuffer, burst: BurstConfig, x: number, y: number, riseUnitsPerSecond: number): void {
         const random = this._random, spawner = world.resources.get(PrefabSpawner), prefab = requirePrefab(burst.prefab, BURST_PREFAB_FIELD, TANKS_CONFIG_FILE);
         for (let i = 0; i < burst.count; i++) {
             const angle = random.next() * FULL_TURN_RAD;
@@ -33,7 +34,7 @@ export class TanksEffects extends Resource {
             position.y = y;
             const velocity = spawned.rootComponent(Velocity);
             velocity.xUnitsPerSecond = Math.cos(angle) * speed;
-            velocity.yUnitsPerSecond = Math.sin(angle) * speed;
+            velocity.yUnitsPerSecond = Math.sin(angle) * speed - riseUnitsPerSecond;
             const lifetime = spawned.rootComponent(Lifetime);
             lifetime.durationMs = lifetime.remainingMs = lifetimeMs;
             if (burst.tints.length > NO_TINTS) spawned.rootComponent(Sprite).tint = burst.tints[random.indexBelow(burst.tints.length)];
