@@ -3,7 +3,7 @@ import type {DebugWorld} from "../../../src/engine/core";
 import {RenderMesh} from "../../../src/engine/rendering/3d";
 import {LocalPosition, LocalRotation, LocalScale} from "../../../src/engine/translation";
 import {CHANNEL_MASK, GREEN_SHIFT, RED_SHIFT} from "../../../src/engine/rendering";
-import {CheckpointMarker, GoalPad, Marble, MarbleGhost, MarbleShadow, Sparkle, TiltPivot} from "../../../demo/marble/scripts/components";
+import {Bumper, CheckpointMarker, Gem, GoalPad, Marble, MarbleGhost, MarbleShadow, Sparkle, TiltPivot} from "../../../demo/marble/scripts/components";
 
 const WITH_HIDDEN = {includeDisabled: true, includeEntity: true} as const;
 const LEVEL_ROTATION_W = 1;
@@ -113,4 +113,20 @@ export function markerColorsOf(world: DebugWorld): number[] {
         colors.push(row.mesh.color);
     });
     return colors;
+}
+
+export function gemCount(world: DebugWorld): number {
+    let count = 0;
+    new EntityQuery(world, [Gem]).stream({read: {gem: Gem}}, WITH_HIDDEN).consume(() => {
+        count++;
+    });
+    return count;
+}
+
+export function bumperColorOf(world: DebugWorld, name: string): number {
+    let color = Number.NaN;
+    new EntityQuery(world, [Bumper, RenderMesh]).stream({read: {mesh: RenderMesh}}, WITH_HIDDEN).consume(row => {
+        if (world.entityManager.nameOf(row.entity) === name) color = row.mesh.color;
+    });
+    return color;
 }

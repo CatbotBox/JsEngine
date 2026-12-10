@@ -18,6 +18,9 @@ const SUMMIT_LEVEL = 4;
 const FIRST_ROLL_BEST_MS = 14000;
 const LANES_BEST_MS = 30000;
 const LANES_FEWEST_FALLS = 2;
+const FIRST_ROLL_GEMS = 3;
+const LANES_GEMS = 1;
+const NO_GEMS = 0;
 const NO_FALLS = 0;
 const NO_QUITS = 0;
 const ONE_QUIT = 1;
@@ -38,8 +41,8 @@ const SETTINGS_ENTRY = MarbleMenuAction.OpenSettings;
 
 function seededStore(): MemorySaveDataStore {
     return progressStore([
-        record("first-roll", FIRST_ROLL_BEST_MS, NO_FALLS, MarbleMedal.Silver),
-        record("lanes", LANES_BEST_MS, LANES_FEWEST_FALLS, MarbleMedal.Bronze),
+        record("first-roll", FIRST_ROLL_BEST_MS, NO_FALLS, MarbleMedal.Silver, FIRST_ROLL_GEMS),
+        record("lanes", LANES_BEST_MS, LANES_FEWEST_FALLS, MarbleMedal.Bronze, LANES_GEMS),
     ], ["lanes", "labyrinth"]);
 }
 
@@ -80,6 +83,10 @@ async function checkTitleScreen(): Promise<void> {
     const firstRow = rowOf(text, config.levels[FIRST_LEVEL].name), lanesRow = rowOf(text, config.levels[LANES_LEVEL].name);
     expect(firstRow.includes(`${secondsText(FIRST_ROLL_BEST_MS)} s`) && firstRow.includes(config.medalNames.silver), `the first level's row shows its best time and medal ("${firstRow.trim()}")`);
     expect(lanesRow.includes(`${secondsText(LANES_BEST_MS)} s`) && lanesRow.includes(`${LANES_FEWEST_FALLS}`) && lanesRow.includes(config.medalNames.bronze), `the lanes row shows best time, fewest falls and medal ("${lanesRow.trim()}")`);
+    const gemTotal = config.levels.reduce((total, level) => total + level.gemCount, NO_GEMS);
+    expect(firstRow.includes(`${FIRST_ROLL_GEMS}/${config.levels[FIRST_LEVEL].gemCount}`) && lanesRow.includes(`${LANES_GEMS}/${config.levels[LANES_LEVEL].gemCount}`), "the rows show the most gems found on each level");
+    expect(text.includes(`Gems ${FIRST_ROLL_GEMS + LANES_GEMS}/${gemTotal}`), `the title totals the gems over every level (${gemTotal})`);
+    expect(config.levels.every(level => lines.some(line => line.includes(level.name))), `all ${config.levels.length} level rows fit in 80x24`);
     expect(rowOf(text, config.levels[LABYRINTH_LEVEL].name).includes(config.title.noRecordText), "an unlocked level without a record shows no record yet");
     for (const levelIndex of [FERRIES_LEVEL, SUMMIT_LEVEL]) {
         const name = config.levels[levelIndex].name;

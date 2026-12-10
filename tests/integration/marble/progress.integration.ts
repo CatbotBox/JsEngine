@@ -1,12 +1,12 @@
 import {Key} from "../../../src/engine/input";
 import {MemorySaveDataStore, SAVE_DOCUMENT_FORMAT, saveDocumentText} from "../../../src/engine/saveData";
-import {MarbleMedal, MarblePhase, MarbleRecord} from "../../../demo/marble/generated/config";
+import {MarbleMedal, MarblePhase, MarbleRecord, MarbleSettings} from "../../../demo/marble/generated/config";
 import {MarbleMenuAction} from "../../../demo/marble/scripts/menuComponents";
-import {medalFor} from "../../../demo/marble/scripts/progress";
-import {PROGRESS_DOCUMENT} from "../../../demo/marble/scripts/saveDocument";
+import {marbleProgressOf, medalFor} from "../../../demo/marble/scripts/progress";
+import {PROGRESS_DOCUMENT, RECORDS_ONLY_VERSION, WITH_SETTINGS_VERSION} from "../../../demo/marble/scripts/saveDocument";
 import {secondsText} from "../../../demo/marble/scripts/levels";
 import type {MarbleDriver} from "../../support/marble/driver";
-import {FIRST_ROLL_ROUTE, playSummitFromPlateau, playSummitToPlateau} from "../../support/marble/levelRoutes";
+import {FIRST_ROLL_ROUTE, playGrandTour} from "../../support/marble/levelRoutes";
 import {expect, finishMarbleTest, log} from "../../support/marble/report";
 import {progressStore, startCellsMarble} from "../../support/marble/session";
 import type {MarbleSession} from "../../support/marble/session";
@@ -25,12 +25,17 @@ const OLD_VERSION = 0;
 const FUTURE_VERSION = PROGRESS_DOCUMENT.version + 1;
 const LINE_BREAK = "\n";
 const NO_SETTINGS = undefined;
-const SUMMIT_LEVEL = 4;
-const UNLOCKED_TO_SUMMIT: readonly string[] = ["lanes", "labyrinth", "ferries", "summit"];
+const GRAND_TOUR_LEVEL = 7;
+const UNLOCKED_TO_GRAND_TOUR: readonly string[] = ["lanes", "labyrinth", "ferries", "summit", "bumper-alley", "slipstream", "grand-tour"];
+const LANES_BEST_MS = 21000;
+const LANES_FEWEST_FALLS = 2;
+const NO_GEMS = 0;
+const SAVED_MUSIC_PERCENT = 30;
+const FULL_PERCENT = 100;
 const BEST_TOTAL_PREFIX = "Best times total";
 
 interface SavedProgress {
-    readonly levels: Record<string, {readonly bestTimeMs: number; readonly fewestFalls: number; readonly bestMedal: string}>;
+    readonly levels: Record<string, {readonly bestTimeMs: number; readonly fewestFalls: number; readonly bestMedal: string; readonly mostGems?: number}>;
     readonly unlocked: readonly string[];
 }
 
@@ -124,10 +129,10 @@ async function checkUnreadableSaves(): Promise<void> {
 
 async function checkLastLevelWithGaps(): Promise<void> {
     log("--- winning the last level with other levels unplayed claims no full clear");
-    const session = await startCellsMarble(progressStore([], UNLOCKED_TO_SUMMIT));
+    const session = await startCellsMarble(progressStore([], UNLOCKED_TO_GRAND_TOUR));
     const {driver} = session, config = driver.config;
-    expect(await driver.startLevelFromTitle(SUMMIT_LEVEL), "the summit starts from the title");
-    expect(playSummitToPlateau(driver) && playSummitFromPlateau(driver) && driver.won, "the bot wins the summit");
+    expect(await driver.startLevelFromTitle(GRAND_TOUR_LEVEL), "the grand tour starts from the title");
+    expect(playGrandTour(driver) && driver.won, "the bot wins the grand tour");
     driver.release();
     driver.awaitResults();
     const text = session.screen();
@@ -135,10 +140,52 @@ async function checkLastLevelWithGaps(): Promise<void> {
     session.world.stop();
 }
 
+interface OldSave {
+    readonly version: number;
+    readonly label: string;
+    readonly withSettings: boolean;
+}
+
+const OLD_SAVES: readonly OldSave[] = [
+    {version: RECORDS_ONLY_VERSION, label: "a records-only save", withSettings: false},
+    {version: WITH_SETTINGS_VERSION, label: "a save with settings", withSettings: true},
+];
+
+function oldSaveText(save: OldSave): string {
+    const levels = {[LANES_ID]: {bestTimeMs: LANES_BEST_MS, fewestFalls: LANES_FEWEST_FALLS, bestMedal: MarbleMedal.Bronze}};
+    const settings = {musicVolumePercent: SAVED_MUSIC_PERCENT, effectsVolumePercent: FULL_PERCENT, tiltSensitivityPercent: FULL_PERCENT, invertTiltForward: false, uiSizePercent: FULL_PERCENT, fullscreen: false};
+    return saveDocumentText(save.version, save.withSettings ? {levels, unlocked: [LANES_ID], settings} : {levels, unlocked: [LANES_ID]});
+}
+
+async function checkOldSave(save: OldSave): Promise<void> {
+    const store = new MemorySaveDataStore([[PROGRESS_DOCUMENT.key, oldSaveText(save)]]);
+    const session = await startCellsMarble(store), {driver} = session;
+    expect(await driver.titleLoaded(), `${save.label}: the title opens`);
+    const lanes = marbleProgressOf(session.world).data.records.get(LANES_ID);
+    expect(lanes?.bestTimeMs === LANES_BEST_MS && lanes.fewestFalls === LANES_FEWEST_FALLS && lanes.bestMedal === MarbleMedal.Bronze, `${save.label}: the record survives the upgrade (${JSON.stringify(lanes)})`);
+    expect(lanes?.mostGems === NO_GEMS, `${save.label}: the upgraded record has no gems yet`);
+    const lanesRow = rowOf(session.screen(), driver.config.levels[LANES_LEVEL].name);
+    expect(lanesRow.includes(`${secondsText(LANES_BEST_MS)} s`) && lanesRow.includes(`${NO_GEMS}/${driver.config.levels[LANES_LEVEL].gemCount}`), `${save.label}: the title shows the old time with no gems ("${lanesRow.trim()}")`);
+    const musicPercent = session.world.resources.get(MarbleSettings).musicVolumePercent;
+    expect(!save.withSettings || musicPercent === SAVED_MUSIC_PERCENT, `${save.label}: saved settings still apply (${musicPercent}%)`);
+    expect(await driver.startLevelFromTitle(FIRST_LEVEL) && playFirstRollAdjusting(driver, () => undefined), `${save.label}: the first level is won after the upgrade`);
+    const saved = await savedProgress(session, store);
+    const text = store.texts.get(PROGRESS_DOCUMENT.key) ?? "";
+    expect((JSON.parse(text) as {version: number}).version === PROGRESS_DOCUMENT.version, `${save.label}: the next save writes version ${PROGRESS_DOCUMENT.version}`);
+    expect(saved?.levels[LANES_ID]?.bestTimeMs === LANES_BEST_MS && saved.levels[LANES_ID]?.mostGems === NO_GEMS, `${save.label}: the rewritten save keeps the old record with no gems`);
+    session.world.stop();
+}
+
+async function checkOldSaves(): Promise<void> {
+    log("--- saves from before gems upgrade with their records intact and no gems");
+    for (const save of OLD_SAVES) await checkOldSave(save);
+}
+
 async function main(): Promise<void> {
     await checkRecords();
     await checkLastLevelWithGaps();
     await checkUnreadableSaves();
+    await checkOldSaves();
     finishMarbleTest("marble progress");
 }
 

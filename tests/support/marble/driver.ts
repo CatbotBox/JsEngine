@@ -93,6 +93,7 @@ const NO_STOP = () => false;
 const NO_MARBLE: MarbleSample = {x: Number.NaN, y: Number.NaN, z: Number.NaN, vx: Number.NaN, vz: Number.NaN};
 const NO_PLATFORM: PlatformSample = {x: Number.NaN, y: Number.NaN, z: Number.NaN, vx: Number.NaN, vz: Number.NaN};
 const STILL_GROUND: GroundVelocity = {vx: 0, vz: 0};
+const ON_PLATFORM_CENTRE: Waypoint = [0, 0];
 const STANDING_STILL = () => STILL_GROUND;
 
 export class MarbleDriver {
@@ -347,7 +348,11 @@ export class MarbleDriver {
     }
 
     public rideUntil(platformName: string, done: () => boolean): boolean {
-        return this.steerAlongUntil(() => this.platform(platformName).x, () => this.platform(platformName).z, () => this.platform(platformName), done);
+        return this.rideOffsetUntil(platformName, ON_PLATFORM_CENTRE, done);
+    }
+
+    public rideOffsetUntil(platformName: string, [offsetX, offsetZ]: Waypoint, done: () => boolean): boolean {
+        return this.steerAlongUntil(() => this.platform(platformName).x + offsetX, () => this.platform(platformName).z + offsetZ, () => this.platform(platformName), done);
     }
 
     private steerAlongUntil(targetX: () => number, targetZ: () => number, groundVelocity: () => GroundVelocity, done: () => boolean): boolean {
