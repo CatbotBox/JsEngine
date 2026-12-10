@@ -7,6 +7,7 @@ import {EFFECTS_BUS} from "./audioBuses";
 import {Marble, Wall} from "./components";
 import {fractionBetween} from "./fractions";
 import {rumbleOnBump} from "./rumble";
+import {shakeOnBump} from "./viewShake";
 import {MarbleConfig, MarbleState} from "../generated/config";
 import type {BumpSound, RollSound} from "../generated/config";
 
@@ -49,6 +50,7 @@ export class MarbleAudioSystem extends System {
         if (bumped) {
             this.bump(config.bump, impact, config.sounds.bump);
             rumbleOnBump(this.world, impact);
+            shakeOnBump(this.world, impact);
         }
         this.roll(config.roll, grounded ? speed : SILENT, config.sounds.roll);
     }
