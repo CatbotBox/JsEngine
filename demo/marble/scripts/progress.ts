@@ -1,10 +1,10 @@
 import {Resource} from "@jsengine/engine/core";
 import type {World} from "@jsengine/engine/core";
 import {SaveData} from "@jsengine/engine/saveData";
-import {MarbleMedal, MarblePhase, MarbleRecord, MarbleSettings} from "../generated/config";
-import type {MarbleConfig, MarbleMarathon, MarbleState, MedalTimes} from "../generated/config";
+import {MarbleConfig, MarbleMedal, MarblePhase, MarbleRecord, MarbleSettings} from "../generated/config";
+import type {MarbleMarathon, MarbleState, MedalTimes} from "../generated/config";
 import {raceGhostRunOf} from "./ghostRun";
-import {FIRST_LEVEL_INDEX, levelIndexAfter} from "./levels";
+import {FIRST_LEVEL_INDEX, levelIndexAfter, levelIndexBefore} from "./levels";
 import {insertRankedRun} from "./rankedRuns";
 import type {RankedRun} from "./rankedRuns";
 import {MEDALS_BY_RANK, noProgress, noStats, PROGRESS_DOCUMENT} from "./saveDocument";
@@ -27,11 +27,16 @@ function saveDataOf(world: World): SaveData {
     return world.resources.getOrCreate(SaveData);
 }
 
+function keepMarathonRunsOver(data: MarbleProgressData, levelCount: number): void {
+    data.marathonRuns = data.marathonRuns.filter(run => run.splitsMs.length === levelCount);
+}
+
 export function marbleProgressOf(world: World): MarbleProgress {
     const loaded = world.resources.tryGet(MarbleProgress);
     if (loaded !== undefined) return loaded;
     const progress = world.resources.insert(new MarbleProgress());
     progress.data = saveDataOf(world).load(PROGRESS_DOCUMENT);
+    keepMarathonRunsOver(progress.data, world.resources.get(MarbleConfig).levels.length);
     applySavedSettings(world, progress.data.settings);
     return progress;
 }
@@ -79,8 +84,9 @@ function betterMedal(first: MarbleMedal, second: MarbleMedal): MarbleMedal {
 
 export function isLevelUnlocked(config: MarbleConfig, progress: MarbleProgressData, levelIndex: number): boolean {
     if (levelIndex === FIRST_LEVEL_INDEX) return true;
-    const level = config.levels[levelIndex];
-    return level !== undefined && progress.unlocked.has(level.id);
+    const level = config.levels[levelIndex], previous = config.levels[levelIndexBefore(levelIndex)];
+    if (level === undefined) return false;
+    return progress.unlocked.has(level.id) || (previous !== undefined && progress.records.has(previous.id));
 }
 
 export function levelRecordAt(config: MarbleConfig, progress: MarbleProgressData, levelIndex: number): LevelRecord | undefined {
