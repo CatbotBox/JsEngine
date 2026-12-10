@@ -2,7 +2,7 @@ import {EntityQuery} from "../../../src/engine/core";
 import type {DebugWorld, Entity} from "../../../src/engine/core";
 import {GamepadButton, Input, Key} from "../../../src/engine/input";
 import {MemorySaveDataStore, SAVE_DOCUMENT_FORMAT} from "../../../src/engine/saveData";
-import {NOT_IN_TREE, UiDisplaySettings, UiRect, UiSlider, UiTreeIndex} from "../../../src/engine/ui";
+import {NOT_IN_TREE, UiDisplaySettings, UiRect, UiScreenFit, UiSlider, UiTreeIndex} from "../../../src/engine/ui";
 import {MarbleMedal, MarbleSettings} from "../../../demo/marble/generated/config";
 import type {MarbleConfig} from "../../../demo/marble/generated/config";
 import {MarbleMenuAction} from "../../../demo/marble/scripts/menuComponents";
@@ -35,6 +35,7 @@ const GAIN_TOLERANCE = 1e-9;
 const ANGLE_TOLERANCE_RAD = 1e-6;
 const UNSCALED = 1;
 const LARGER_UI_SCALE = 1.25;
+const LARGEST_UI_SIZE_MULTIPLIER = 1.5;
 const SMALLER_UI_SCALE = 0.75;
 const SLIDER_FIRST_TRACK_COLUMN = 1;
 const NOTHING_FOCUSED = "nothing";
@@ -97,6 +98,10 @@ function near(value: number, expected: number, tolerance: number): boolean {
 
 function rootScales(session: MarbleSession): number[] {
     return [...session.world.resources.get(UiTreeIndex).rootScales];
+}
+
+function fittedScaleOf(session: MarbleSession): number {
+    return session.world.resources.get(UiScreenFit).fittedScale;
 }
 
 function allScaled(session: MarbleSession, scale: number): boolean {
@@ -278,7 +283,7 @@ function configOf(session: MarbleSession): MarbleConfig {
 async function checkUiSizeAndFullscreen(): Promise<void> {
     log("--- menu size and fullscreen on a window");
     const session = await startPixelsMarble(progressStore([], [])), {driver, world} = session, settings = settingsOf(session);
-    expect(await driver.titleLoaded() && allScaled(session, UNSCALED), `the UI starts unscaled at ${PIXEL_SCREEN.columns}x${PIXEL_SCREEN.rows} (${rootScales(session).join(", ")})`);
+    expect(await driver.titleLoaded() && allScaled(session, UNSCALED) && fittedScaleOf(session) === UNSCALED, `the UI starts unscaled at ${PIXEL_SCREEN.columns}x${PIXEL_SCREEN.rows} (${rootScales(session).join(", ")})`);
     expect(await openSettingsFromTitle(session), "the settings open on pixels");
     expect(shown(world, "uiSizeRow") && !shown(world, "fullscreenRow"), "pixels show menu size, and fullscreen stays hidden without a switchable window");
     expect(session.hostCommands.fullscreenRequests.length === 0, "no fullscreen request goes to a host that never reported a window");
@@ -288,7 +293,8 @@ async function checkUiSizeAndFullscreen(): Promise<void> {
     expect(settings.uiSizePercent === LARGER_UI_PERCENT && allScaled(session, LARGER_UI_SCALE), `Right enlarges every UI root (${rootScales(session).join(", ")})`);
     driver.press(Key.Right);
     driver.step();
-    expect(allScaled(session, LARGER_UI_SCALE), `the size stops where 80x24 still fits (${rootScales(session).join(", ")})`);
+    expect(allScaled(session, LARGER_UI_SCALE) && fittedScaleOf(session) === LARGER_UI_SCALE && world.resources.get(UiDisplaySettings).scale === LARGEST_UI_SIZE_MULTIPLIER,
+        `the size stops where 80x24 still fits (${rootScales(session).join(", ")}, fitted ${fittedScaleOf(session)})`);
     driver.press(Key.Left);
     driver.press(Key.Left);
     driver.press(Key.Left);

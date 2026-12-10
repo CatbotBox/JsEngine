@@ -31,6 +31,10 @@
       "path": "assets/settings.asset.json"
     },
     {
+      "type": "UiScreenFit",
+      "path": "assets/uiScreenFit.asset.json"
+    },
+    {
       "type": "PhysicsSettings",
       "path": "assets/physics.asset.json"
     }
