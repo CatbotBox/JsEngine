@@ -80,29 +80,30 @@ What the sweeps showed:
   stages give a novice more lives than their skilled numbers need.
 - Kills come every 1.5-2.5 s for a skilled player and 2-3 s for a novice, so 22-36 kills per stage give 40-75 s.
 
-The second pass came after BUNKERS and TRENCHES joined as stages 7 and 8 with heavy tanks and power-up drops. Its 99
-sweep (60 seeds of every stage, skilled on all three difficulties and novice on NORMAL) fed a search over each stage's
-bot kill target and the two difficulty multipliers, scored against a HARD ramp of about 98% falling to about 60% per
-stage and a VETERAN ramp of about 90% to 35%, with no stage clearing more often than the one before it on HARD, NORMAL
-skilled campaigns staying above 90% and a novice still clearing stages 1-2. The chosen numbers were then played for
-real; every cell matched the derived rate.
+The second pass came after BUNKERS and TRENCHES joined as stages 7 and 8 with heavy tanks and power-up drops, and was
+redone once the effects and hand-drawn sprites landed, which moved stages 5 and 8. Its 99 sweep (60 seeds of every
+stage, skilled on all three difficulties and novice on NORMAL) fed a search over each stage's bot kill target and the
+VETERAN multiplier, scored against a HARD ramp of about 98% falling to about 60% per stage and a VETERAN ramp of about
+90% to 35%, with no stage clearing more often than the one before it on HARD, NORMAL skilled campaigns above 88% and a
+novice still clearing stages 1-2. Playing the chosen numbers for real matched the derived rates cell for cell (checked
+on every difficulty before the effects work and on HARD after it).
 
 ## The numbers
 
 | Stage | Arena | Kills to win | Bot kills to win | Par | Bot scaling | Lineup |
 | --- | --- | --- | --- | --- | --- | --- |
-| 1 | CROSSROADS | 22 | 10 (was 9) | 45 s | 2.2 | rusher, flanker, sniper |
+| 1 | CROSSROADS | 22 | 11 (was 9) | 45 s | 2.2 | rusher, flanker, sniper |
 | 2 | CORRIDORS | 26 | 10 (9) | 50 s | 1.4 | 2 rushers, flanker, sniper |
 | 3 | FORTRESS | 28 | 8 (7) | 55 s | 1.1 | 2 snipers, flanker, rusher |
 | 4 | PILLARS | 30 | 10 (8) | 60 s | 0.9 | 2 rushers, flanker, 2 snipers |
-| 5 | CORRIDORS | 32 | 10 (9) | 65 s | 0.8 | 2 rushers, flanker, 3 snipers |
-| 6 | FORTRESS | 36 | 14 (10) | 75 s | 0.65 | 2 snipers, 2 flankers, 2 rushers |
+| 5 | CORRIDORS | 32 | 14 (9) | 65 s | 0.8 | 2 rushers, flanker, 3 snipers |
+| 6 | FORTRESS | 36 | 13 (10) | 75 s | 0.65 | 2 snipers, 2 flankers, 2 rushers |
 | 7 | BUNKERS | 38 | 16 (10) | 80 s | 0.6 | 2 rushers, flanker, sniper, heavy |
-| 8 | TRENCHES | 36 | 9 (9) | 110 s | 0.5 | 2 heavies, rusher, flanker, sniper |
+| 8 | TRENCHES | 36 | 11 (9) | 110 s | 0.5 | 2 heavies, rusher, flanker, sniper |
 
 Difficulties: HARD scales bot reaction, aim hold and fire interval by 0.8 and the bots' kill target by 0.5; VETERAN by
 0.6 and 0.48 (was 0.45). Score multipliers are unchanged. The kill target rounds half up, so HARD allows
-5/5/4/5/5/7/8/5 deaths per stage and VETERAN 5/5/4/5/5/7/8/4.
+6/5/4/5/7/7/8/6 deaths per stage and VETERAN 5/5/4/5/7/6/8/5.
 
 Fixes found in the first pass, all in the bots and the stage lineups: bots follow a path field around walls, regroup at
 their spawn while no target is open, only drive once they face within one direction of where they want to go, scale
@@ -112,37 +113,37 @@ lane of the player's spawn or where crates collect.
 ## Results
 
 60 seeds per cell; each cell is clear rate, median seconds to clear and mean deaths. The campaign column is the
-product of the stage clear rates. Before is the eight-stage game as stages 7 and 8 arrived, measured with the same
-harness; its novice row is derived from the 99 sweep. (The first pass's six-stage tables are in this file's history.)
+product of the stage clear rates. Both tables are the current game, effects included: Before with the bot kill targets
+stages 7 and 8 arrived with, After with this pass's. Both come from the same 99 sweep. (The first pass's six-stage
+tables are in this file's history.)
 
 | Before | Stage 1 | Stage 2 | Stage 3 | Stage 4 | Stage 5 | Stage 6 | Stage 7 | Stage 8 | Campaign |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| NORMAL novice | 100% 48 s 4.5 | 87% 56 s 7.3 | 18% 73 s 6.8 | 23% 61 s 7.6 | 0% - 9.0 | 52% 71 s 8.9 | 0% - 10.0 | 0% - 9.0 | 0% |
-| NORMAL skilled | 100% 47 s 1.9 | 100% 45 s 1.5 | 100% 49 s 1.6 | 100% 46 s 1.7 | 98% 53 s 2.5 | 100% 63 s 3.8 | 100% 76 s 4.9 | 100% 109 s 4.7 | 98% |
-| HARD skilled | 98% 43 s 2.0 | 98% 46 s 1.8 | 95% 50 s 1.7 | 78% 48 s 2.6 | 85% 52 s 2.9 | 48% 58 s 4.0 | 15% 69 s 4.8 | 57% 94 s 3.9 | 2.5% |
-| VETERAN skilled | 77% 44 s 2.5 | 65% 50 s 2.9 | 72% 57 s 1.8 | 45% 48 s 3.3 | 42% 50 s 3.2 | 15% 58 s 4.7 | 5% 59 s 4.9 | 20% 99 s 3.7 | 0.0% |
+| NORMAL novice | 100% 49 s 4.8 | 90% 55 s 7.3 | 13% 73 s 6.8 | 17% 60 s 7.7 | 0% - 9.0 | 60% 73 s 8.8 | 0% - 10.0 | 0% - 8.8 | 0% |
+| NORMAL skilled | 100% 45 s 1.9 | 100% 47 s 1.5 | 100% 50 s 1.4 | 100% 48 s 1.9 | 95% 54 s 2.7 | 100% 60 s 3.3 | 97% 78 s 4.3 | 98% 114 s 5.2 | 90% |
+| HARD skilled | 95% 43 s 2.2 | 100% 45 s 1.7 | 98% 50 s 1.7 | 85% 47 s 2.5 | 63% 54 s 3.5 | 48% 57 s 4.1 | 25% 74 s 4.6 | 32% 107 s 4.4 | 1.9% |
+| VETERAN skilled | 78% 46 s 2.6 | 63% 49 s 2.8 | 63% 59 s 2.0 | 62% 50 s 3.0 | 32% 50 s 3.4 | 25% 59 s 4.6 | 8% 67 s 4.9 | 12% 103 s 3.9 | 0.0% |
 
 | After | Stage 1 | Stage 2 | Stage 3 | Stage 4 | Stage 5 | Stage 6 | Stage 7 | Stage 8 | Campaign |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| NORMAL novice | 100% 48 s 4.5 | 100% 56 s 7.3 | 35% 72 s 7.4 | 47% 66 s 8.8 | 0% - 10.0 | 97% 76 s 9.3 | 20% 105 s 15.6 | 0% - 9.0 | 0% |
-| NORMAL skilled | 100% 47 s 1.9 | 100% 45 s 1.5 | 100% 49 s 1.6 | 100% 46 s 1.7 | 98% 53 s 2.5 | 100% 63 s 3.8 | 100% 76 s 4.9 | 100% 109 s 4.7 | 98% |
-| HARD skilled | 98% 43 s 2.0 | 98% 46 s 1.8 | 95% 50 s 1.7 | 95% 49 s 2.6 | 85% 52 s 2.9 | 82% 60 s 4.5 | 72% 75 s 6.2 | 57% 94 s 3.9 | 25% |
-| VETERAN skilled | 92% 45 s 2.6 | 88% 51 s 3.0 | 93% 58 s 1.8 | 83% 51 s 3.5 | 53% 51 s 3.7 | 55% 65 s 5.8 | 35% 74 s 7.3 | 20% 99 s 3.7 | 1.3% |
+| NORMAL novice | 100% 49 s 4.8 | 100% 55 s 7.3 | 32% 75 s 7.5 | 33% 64 s 9.2 | 0% - 14.0 | 95% 75 s 9.1 | 22% 106 s 15.4 | 3% 120 s 10.6 | 0% |
+| NORMAL skilled | 100% 45 s 1.9 | 100% 47 s 1.5 | 100% 50 s 1.4 | 100% 48 s 1.9 | 95% 54 s 2.9 | 100% 60 s 3.3 | 98% 79 s 4.3 | 98% 114 s 5.2 | 92% |
+| HARD skilled | 100% 44 s 2.2 | 100% 45 s 1.7 | 98% 50 s 1.7 | 97% 48 s 2.5 | 82% 56 s 3.9 | 80% 62 s 4.7 | 78% 77 s 5.9 | 63% 107 s 4.8 | 31% |
+| VETERAN skilled | 95% 46 s 2.6 | 90% 51 s 2.9 | 83% 59 s 2.1 | 83% 52 s 3.1 | 65% 56 s 4.8 | 50% 62 s 5.1 | 35% 76 s 7.2 | 30% 102 s 4.5 | 2.0% |
 
-The two closing stages had pulled the HARD campaign from 25% to 2.5%, with stage 7 (15%) far harder than stage 8 (57%)
-on HARD and VETERAN alike. Now every HARD stage clears no more often than the one before it, stage 8 is the hardest, and
-HARD campaigns are back at a quarter. Idle loses every stage it finishes: 8 of 60 idle runs on stage 7 and 1 on stage
-6 time out instead.
+The two closing stages had pulled the HARD campaign from a quarter to about 2%, with stage 7 (25%) harder than stage 8
+(32%) on HARD and VETERAN alike. Now each stage on HARD and VETERAN clears no more often than the one before it, stage
+8 is the hardest, HARD campaigns clear about a third of the time and VETERAN 2%. Idle loses every stage it finishes: 8 of 60 idle runs on stage 7 and 1 on stage 6 time out instead.
 
 Known gaps:
 
-- A novice clears stage 6 almost always (97%): the fortress with six bots is gentler on it than the corridors, and
-  stage 6 now allows 14 deaths for HARD's sake. It never gets there (stage 5 is 0%), so stage 6 is tuned for the
-  skilled player.
-- On HARD a skilled player finds stages 1-3 nearly free; the ramp starts at stage 4.
-- VETERAN is not monotone where FORTRESS sits: stage 3 clears more often than stage 2 (93% against 88%), and stages 5
-  and 6 are level.
-- Bots get stuck most on TRENCHES (about 50 bot-seconds per run), which also has the longest clears (about 95-110 s).
+- A novice clears stage 6 almost always (95%): the fortress with six bots is gentler on it than the corridors, and
+  stage 6 allows 13 deaths for HARD's sake. It never gets there (stage 5 is 0%), so stage 6 is tuned for the skilled
+  player.
+- On HARD a skilled player finds stages 1-4 nearly free; the ramp starts at stage 5.
+- The skilled policy runs out the five minutes on CORRIDORS more since the effects work: stage 5 caps at 95% on NORMAL
+  and 90% on HARD whatever the bot kill target, and NORMAL skilled campaigns at about 92%.
+- Bots get stuck most on TRENCHES (about 70 bot-seconds per run), which also has the longest clears (about 105-115 s).
 - An idle player tucked away on BUNKERS or FORTRESS sometimes outlasts the bots (9 timeouts in 480 idle runs).
 
 ## Survival
@@ -181,25 +182,25 @@ with `--reuse-workers` (waves reached p10/p50/p90, mean):
 The 60-seed runs then showed bots deploying into crates that shells had pushed onto spawn points (88 in 120 NORMAL
 runs) and 13 waves running past five minutes; spawn points now skip crates, which took both down (0 and 5).
 
-Results, 60 seeds with a process per run:
+Results on the current game (effects included), 60 seeds with a process per run:
 
 | SURVIVAL | Waves reached p10/p50/p90 | Mean | Reached wave 10 | Median score | Median play time |
 | --- | --- | --- | --- | --- | --- |
-| NORMAL idle | 1/1/1 | 1.0 | 0% | 0 | - |
-| NORMAL novice | 3/3/5 | 3.7 | 0% | 2700 | 41 s |
-| NORMAL skilled | 7/11/13 | 10.6 | 63% | 72400 | 213 s |
-| HARD skilled | 6/9/12 | 9.0 | 37% | 61350 | 172 s |
-| VETERAN skilled | 5/8/10 | 7.7 | 13% | 56400 | 141 s |
+| NORMAL idle | 1/1/1 | 1.0 | 0% | 0 | 22 s |
+| NORMAL novice | 2/3/6 | 3.9 | 0% | 3300 | 43 s |
+| NORMAL skilled | 8/11/14 | 11.0 | 75% | 76800 | 263 s |
+| HARD skilled | 7/9/12 | 9.6 | 47% | 69450 | 218 s |
+| VETERAN skilled | 6/8/11 | 8.3 | 25% | 61200 | 152 s |
 
 A novice's run usually ends on wave 3, FORTRESS, where snipers join; a skilled run on waves 11-12, the second BUNKERS
-and TRENCHES. Reaching wave 10 unlocks the next difficulty, so the survival route to HARD (63% of skilled NORMAL runs)
-is harder than clearing the NORMAL campaign (98%) and the route to VETERAN (37% of skilled HARD runs) a little easier
-than clearing the HARD campaign (25%).
+and TRENCHES. Reaching wave 10 unlocks the next difficulty, so the survival route to HARD (75% of skilled NORMAL runs)
+is a little harder than clearing the NORMAL campaign (92%) and the route to VETERAN (47% of skilled HARD runs) a little
+easier than clearing the HARD campaign (31%).
 
 Known gaps:
 
-- HARD and VETERAN differ less in survival than in the campaign (mean waves 9.0 and 7.7): every difficulty starts with
+- HARD and VETERAN differ less in survival than in the campaign (mean waves 9.6 and 8.3): every difficulty starts with
   the same 3 lives, so only the bot scaling separates them.
-- 4 of 60 skilled NORMAL runs and 8 of 60 on HARD and VETERAN end in a wave that runs past five minutes: the last bot
-  sits where the skilled policy finds no shot. A person hunts it down, but the policy's numbers for those runs stop
-  early.
+- 13 of 60 skilled NORMAL runs and 8 of 60 on HARD and VETERAN end in a wave that runs past five minutes (4 on NORMAL
+  before the effects work): the last bot sits where the skilled policy finds no shot. A person hunts it down, but the
+  policy's numbers for those runs stop early.
