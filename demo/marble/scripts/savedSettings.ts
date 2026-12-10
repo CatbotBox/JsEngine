@@ -17,6 +17,8 @@ export function settingsSnapshotOf(settings: MarbleSettings): SavedSettings {
         uiSizePercent: settings.uiSizePercent,
         fullscreen: settings.fullscreen,
         showGhost: settings.showGhost,
+        screenShakePercent: settings.screenShakePercent,
+        fullEffects: settings.fullEffects,
     };
 }
 
@@ -31,4 +33,6 @@ export function applySavedSettings(world: World, savedOrUndefined: SavedSettings
     settings.invertTiltForward = savedOrUndefined.invertTiltForward;
     settings.fullscreen = savedOrUndefined.fullscreen;
     if (savedOrUndefined.showGhost !== undefined) settings.showGhost = savedOrUndefined.showGhost;
+    if (savedOrUndefined.screenShakePercent !== undefined) settings.screenShakePercent = percentWithin(ranges.screenShakePercent, savedOrUndefined.screenShakePercent);
+    if (savedOrUndefined.fullEffects !== undefined) settings.fullEffects = savedOrUndefined.fullEffects;
 }
