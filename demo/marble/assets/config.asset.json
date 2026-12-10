@@ -800,7 +800,7 @@
       "restRadiusUnits": 0.5,
       "highRadiusUnits": 0.25,
       "fadeHeightUnits": 3,
-      "contactShade": 0.55,
+      "contactShade": 0.75,
       "liftUnits": 0.03,
       "castUnits": 6,
       "sunSlant": 0.5,
