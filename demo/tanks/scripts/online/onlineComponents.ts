@@ -9,6 +9,7 @@ export const ModeChoice = {
     Any: 0,
     Coop: 1,
     Versus: 2,
+    Survival: 3,
 } as const;
 
 export type ModeChoice = typeof ModeChoice[keyof typeof ModeChoice];
@@ -45,6 +46,11 @@ export class TanksScoreboard extends Component {
         .integer("teamSize").replicated()
         .integer("clearPoints").replicated()
         .integer("quickPoints").replicated()
+        .boolean("survival").replicated()
+        .integer("wave").replicated()
+        .integer("lives").replicated()
+        .integer("waveBots").replicated()
+        .integer("gainedLives").replicated()
         .category(TANKS_CATEGORY)
         .build();
 
@@ -58,4 +64,9 @@ export class TanksScoreboard extends Component {
     public teamSize: Int = ONE_PLAYER;
     public clearPoints: Int = 0;
     public quickPoints: Int = 0;
+    public survival = false;
+    public wave: Int = 0;
+    public lives: Int = 0;
+    public waveBots: Int = 0;
+    public gainedLives: Int = 0;
 }

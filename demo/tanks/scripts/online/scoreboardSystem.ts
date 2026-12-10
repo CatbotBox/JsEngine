@@ -15,7 +15,8 @@ const SCOREBOARD_ROWS = {write: {scoreboard: TanksScoreboard}};
 function showsState(scoreboard: Readonly<TanksScoreboard>, state: Readonly<TanksState>): boolean {
     return scoreboard.mode === state.mode && scoreboard.phase === state.phase && scoreboard.stage === state.stage && scoreboard.difficulty === state.difficulty
         && scoreboard.score === state.score && scoreboard.kills === state.kills && scoreboard.stageKills === state.stageKills && scoreboard.teamSize === state.teamSize
-        && scoreboard.clearPoints === state.clearPoints && scoreboard.quickPoints === state.quickPoints;
+        && scoreboard.clearPoints === state.clearPoints && scoreboard.quickPoints === state.quickPoints && scoreboard.survival === state.survival && scoreboard.wave === state.wave
+        && scoreboard.lives === state.lives && scoreboard.waveBots === state.waveBots && scoreboard.gainedLives === state.gainedLives;
 }
 
 export class ScoreboardSystem extends System {
@@ -61,6 +62,11 @@ export class ScoreboardSystem extends System {
             scoreboard.teamSize = state.teamSize;
             scoreboard.clearPoints = state.clearPoints;
             scoreboard.quickPoints = state.quickPoints;
+            scoreboard.survival = state.survival;
+            scoreboard.wave = state.wave;
+            scoreboard.lives = state.lives;
+            scoreboard.waveBots = state.waveBots;
+            scoreboard.gainedLives = state.gainedLives;
             return undefined;
         });
     }

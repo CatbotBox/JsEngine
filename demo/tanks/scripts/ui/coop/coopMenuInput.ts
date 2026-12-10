@@ -4,7 +4,7 @@ import type {ProjectInputActions} from "../../../generated/inputActions";
 import {TanksConfig} from "../../../generated/config";
 import {ModeChoice} from "../../online/onlineComponents";
 import {TanksCoopAction, TanksCoopView} from "./coopComponents";
-import {hostCoop, joinCoop, leaveCoop} from "./coopSession";
+import {hostCoop, hostsSurvival, joinCoop, leaveCoop} from "./coopSession";
 import type {TanksCoopSession} from "./coopSession";
 import type {CoopMenuParts} from "./coopMenuParts";
 import type {CoopAddressInput} from "./coopAddressInput";
@@ -48,7 +48,7 @@ export class CoopMenuInput {
             return KEEPS_MENU;
         }
         if (clicked === TanksCoopAction.HostCoop || input.actionPressed(actions.hostCoop)) {
-            hostCoop(this.world, ModeChoice.Coop);
+            hostCoop(this.world, hostsSurvival(this.world) ? ModeChoice.Survival : ModeChoice.Coop);
             return KEEPS_MENU;
         }
         if (clicked === TanksCoopAction.HostVersus || input.actionPressed(actions.hostVersus)) {

@@ -29,10 +29,19 @@ const NO_DEATHS = 0;
 const NO_LIVES = 0;
 const NO_GAINED_LIVES = 0;
 const NO_DEPLOYED_BOTS = 0;
-const CAMPAIGN_RUN = false;
 const PLAYER_ROWS = {read: {tank: Tank, owner: GhostOwner}};
 const ROUND_ROWS = {read: {round: TankRound}};
 
+function modeChoiceOf(serverMode: ServerMode): number {
+    switch (serverMode) {
+        case ServerMode.Coop:
+            return ModeChoice.Coop;
+        case ServerMode.Versus:
+            return ModeChoice.Versus;
+        case ServerMode.Survival:
+            return ModeChoice.Survival;
+    }
+}
 
 export class TanksGameFlowSystem extends System {
     private _tanks = this.createEntityQuery([Tank]);
@@ -294,16 +303,16 @@ export class TanksGameFlowSystem extends System {
 
     private decideMode(state: TanksState): boolean {
         const config = this.world.resources.get(TanksConfig), choice = this._crews.teamChoice();
-        const stated = choice.modeChoice === ModeChoice.Coop || choice.modeChoice === ModeChoice.Versus;
+        const stated = choice.modeChoice === ModeChoice.Coop || choice.modeChoice === ModeChoice.Versus || choice.modeChoice === ModeChoice.Survival;
         if (!stated && choice.waitingForReports && this._modeWaitMs < config.online.modeChoiceWaitMs) {
             this._modeWaitMs += this.world.time.deltaTimeMs;
             return false;
         }
         this._modeDecided = true;
-        const versus = choice.modeChoice === ModeChoice.Versus || (choice.modeChoice !== ModeChoice.Coop && config.online.serverMode === ServerMode.Versus);
-        if (!versus) {
+        const chosen = stated ? choice.modeChoice : modeChoiceOf(config.online.serverMode);
+        if (chosen !== ModeChoice.Versus) {
             state.mode = TanksMode.Coop;
-            this.startRun(state, this.validDifficulty(choice.difficulty), CAMPAIGN_RUN);
+            this.startRun(state, this.validDifficulty(choice.difficulty), chosen === ModeChoice.Survival);
         } else if (state.mode !== TanksMode.Versus) {
             this.clearField();
             reloadTanksState(this.world, state);
