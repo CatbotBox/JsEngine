@@ -27,6 +27,8 @@ const STOPPED = 0;
 const LEVEL_RAD = 0;
 const NO_SCENE_LOADS = 0;
 const UNNAMED_CHECKPOINT = "";
+const POSITION_ROWS = {read: {position: LocalPosition}};
+const BRAKE_ROWS = {write: {velocity: Velocity, spin: AngularVelocity}};
 
 function playSound(world: World, clip: AudioClip | undefined): void {
     if (clip !== undefined) AudioOneShot.play(world, clip, EFFECT_OPTIONS);
@@ -46,6 +48,9 @@ export class MarbleFlowSystem extends System {
     private readonly burstOrigin = {xUnits: STOPPED, yUnits: STOPPED, zUnits: STOPPED};
     private _actions!: ProjectInputActions;
     private _foundStart = false;
+    private _fell = false;
+    private _fallBelowUnits = STOPPED;
+    private _kept = STOPPED;
 
     protected override systemGroup() {
         return AfterPhysicsSystemGroup;
@@ -136,11 +141,10 @@ export class MarbleFlowSystem extends System {
 
     private respawnFallen(state: MarbleState, config: MarbleConfig): void {
         if (state.phase !== MarblePhase.Playing) return;
-        let fell = false;
-        this.marbles.stream({read: {position: LocalPosition}}).consume(row => {
-            if (row.position.y < config.fallBelowUnits) fell = true;
-        });
-        if (!fell) return;
+        this._fell = false;
+        this._fallBelowUnits = config.fallBelowUnits;
+        this.marbles.stream(POSITION_ROWS).consume(this.checkFall);
+        if (!this._fell) return;
         state.falls++;
         showBanner(state, config.fallText, config);
         playSound(this.world, config.sounds.fall);
@@ -148,6 +152,10 @@ export class MarbleFlowSystem extends System {
         this.placeMarbles(state.checkpointUnits);
         state.dropInRemainingMs = config.respawnDrop.dropMs;
     }
+
+    private readonly checkFall = ({position}: {position: Readonly<Pick<LocalPosition, "y">>}): void => {
+        if (position.y < this._fallBelowUnits) this._fell = true;
+    };
 
     private advanceClocks(state: MarbleState): void {
         const deltaMs = this.world.time.deltaTimeMs;
@@ -167,15 +175,18 @@ export class MarbleFlowSystem extends System {
     }
 
     private brakeMarbles(brakePerSecond: number): void {
-        const kept = Math.exp(-brakePerSecond * this.world.time.deltaTimeMs / MS_PER_SECOND);
-        this.marbles.stream({write: {velocity: Velocity, spin: AngularVelocity}}).consume(row => {
-            row.velocity.xUnitsPerSecond *= kept;
-            row.velocity.zUnitsPerSecond *= kept;
-            row.spin.xRadiansPerSecond *= kept;
-            row.spin.yRadiansPerSecond *= kept;
-            row.spin.zRadiansPerSecond *= kept;
-        });
+        this._kept = Math.exp(-brakePerSecond * this.world.time.deltaTimeMs / MS_PER_SECOND);
+        this.marbles.stream(BRAKE_ROWS).consume(this.brake);
     }
+
+    private readonly brake = ({velocity, spin}: {velocity: Velocity; spin: AngularVelocity}): void => {
+        const kept = this._kept;
+        velocity.xUnitsPerSecond *= kept;
+        velocity.zUnitsPerSecond *= kept;
+        spin.xRadiansPerSecond *= kept;
+        spin.yRadiansPerSecond *= kept;
+        spin.zRadiansPerSecond *= kept;
+    };
 
     private placeMarbles(at: ReadonlyVec<3>): void {
         this.marbles.stream({write: {position: LocalPosition, velocity: Velocity, spin: AngularVelocity, marble: Marble}}).consume(row => {

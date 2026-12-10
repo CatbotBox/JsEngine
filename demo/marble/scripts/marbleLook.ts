@@ -2,6 +2,7 @@ import {commandBufferOf, NULL_ENTITY, System, Unchanged} from "@jsengine/engine/
 import type {Entity, SystemCtor} from "@jsengine/engine/core";
 import {ease, Ease, lerpPackedRgb} from "@jsengine/engine/animation";
 import {Vec} from "@jsengine/engine/math";
+import type {ReadonlyVec} from "@jsengine/engine/math";
 import {AfterPhysicsSystemGroup, TranslationAfterPhysicsSystem} from "@jsengine/engine/physics";
 import {RenderMesh} from "@jsengine/engine/rendering/3d";
 import type {Mesh} from "@jsengine/engine/rendering/3d";
@@ -14,7 +15,7 @@ import {MARBLE_CONFIG_FILE} from "./sceneFlow";
 import {spawnSparkles} from "./sparkles";
 import {startShake} from "./viewShake";
 import {MarbleConfig, MarbleState} from "../generated/config";
-import type {RespawnDrop} from "../generated/config";
+import type {FallFade, RespawnDrop} from "../generated/config";
 
 const GHOST_PREFAB_FIELD = "MarbleConfig.respawnDrop.ghostPrefab";
 const LANDED_MS = 0;
@@ -24,6 +25,14 @@ const NO_COLOR = -1;
 const HIDDEN = false;
 const WITH_DISABLED = {includeDisabled: true} as const;
 const WITH_ENTITIES = {includeEntity: true} as const;
+const MARBLE_ROWS = {read: {position: LocalPosition, rotation: LocalRotation}, write: {mesh: RenderMesh}};
+
+interface MarbleRow {
+    readonly entity: Entity;
+    readonly position: {readonly xyz: ReadonlyVec<3>; readonly y: number};
+    readonly rotation: {readonly xyzw: ReadonlyVec<4>};
+    readonly mesh: RenderMesh;
+}
 
 export function dropInOffsetUnits(state: MarbleState, drop: RespawnDrop): number {
     if (state.dropInRemainingMs <= LANDED_MS) return NO_DROP_UNITS;
@@ -41,6 +50,8 @@ export class MarbleLookSystem extends System {
     private hiddenMarble: Entity = NULL_ENTITY;
     private hiddenMesh: Mesh | undefined;
     private restColor = NO_COLOR;
+    private fade!: FallFade;
+    private dropping = false;
 
     protected override systemGroup() {
         return AfterPhysicsSystemGroup;
@@ -91,17 +102,10 @@ export class MarbleLookSystem extends System {
     }
 
     private lookAtMarbles(config: MarbleConfig, dropOffsetUnits: number): void {
-        const fade = config.fallFade, dropping = dropOffsetUnits > NO_DROP_UNITS;
-        this.marbles.stream({read: {position: LocalPosition, rotation: LocalRotation}, write: {mesh: RenderMesh}}, WITH_ENTITIES).consume(row => {
-            if (this.restColor === NO_COLOR) this.restColor = row.mesh.color;
-            Vec.copy(this.marbleUnits, row.position.xyz);
-            Vec.copy(this.marbleRotation, row.rotation.xyzw);
-            const depth = fractionBetween(fade.startBelowUnits - row.position.y, NO_DROP_UNITS, fade.fadeDepthUnits);
-            const color = lerpPackedRgb(this.restColor, fade.color, depth), recolored = color !== row.mesh.color;
-            if (recolored) row.mesh.color = color;
-            const swapped = dropping ? this.hideMarble(row.entity, row.mesh) : this.revealMarble(row.entity, row.mesh);
-            if (!recolored && !swapped) return Unchanged;
-        });
+        const dropping = dropOffsetUnits > NO_DROP_UNITS;
+        this.fade = config.fallFade;
+        this.dropping = dropping;
+        this.marbles.stream(MARBLE_ROWS, WITH_ENTITIES).consume(this.lookAtMarble);
         if (!dropping) return;
         this.ghosts.stream({write: {position: LocalPosition, rotation: LocalRotation}}, WITH_DISABLED).consume(row => {
             row.position.x = Vec.x(this.marbleUnits);
@@ -110,6 +114,18 @@ export class MarbleLookSystem extends System {
             row.rotation.xyzw = this.marbleRotation;
         });
     }
+
+    private readonly lookAtMarble = (row: MarbleRow): typeof Unchanged | undefined => {
+        const fade = this.fade;
+        if (this.restColor === NO_COLOR) this.restColor = row.mesh.color;
+        Vec.copy(this.marbleUnits, row.position.xyz);
+        Vec.copy(this.marbleRotation, row.rotation.xyzw);
+        const depth = fractionBetween(fade.startBelowUnits - row.position.y, NO_DROP_UNITS, fade.fadeDepthUnits);
+        const color = lerpPackedRgb(this.restColor, fade.color, depth), recolored = color !== row.mesh.color;
+        if (recolored) row.mesh.color = color;
+        const swapped = this.dropping ? this.hideMarble(row.entity, row.mesh) : this.revealMarble(row.entity, row.mesh);
+        return recolored || swapped ? undefined : Unchanged;
+    };
 
     private hideMarble(marble: Entity, mesh: RenderMesh): boolean {
         if (mesh.mesh === undefined) return false;

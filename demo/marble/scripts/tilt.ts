@@ -1,4 +1,5 @@
 import {BeforeTranslationSystemGroup, System} from "@jsengine/engine/core";
+import type {ColumnSpan} from "@jsengine/engine/core";
 import {actionAxis, Input} from "@jsengine/engine/input";
 import {asFloat32Array, MS_PER_SECOND, Quaternions, Vec} from "@jsengine/engine/math";
 import {PhysicsSettings} from "@jsengine/engine/physics";
@@ -24,6 +25,9 @@ const GOLDEN_ANGLE_RAD = Math.PI * (3 - Math.sqrt(5));
 const NO_SHAKE_RAD = 0;
 const FIRST_SHAKE_STEP = 0;
 const NEXT_SHAKE_STEP = 1;
+const PIVOT_ROWS = {write: {rotation: LocalRotation}};
+
+type PivotSpan = ColumnSpan<"rotation">;
 
 function swayRad(sway: TitleSway, elapsedMs: number, periodMs: number): number {
     return sway.amplitudeRad * Math.sin(FULL_TURN_RAD * elapsedMs / periodMs);
@@ -86,10 +90,12 @@ export class MarbleTiltSystem extends System {
         this.shakeStep = shakeRad > NO_SHAKE_RAD ? this.shakeStep + NEXT_SHAKE_STEP : FIRST_SHAKE_STEP;
         const shakeAngle = this.shakeStep * GOLDEN_ANGLE_RAD;
         Vec.set3(this.viewAngles, shakeRad * Math.cos(shakeAngle) - state.tiltForwardRad, NO_YAW_RAD, state.tiltRightRad + shakeRad * Math.sin(shakeAngle));
-        const rotation = Quaternions.eulerToQuatInto(this.boardToView, this.viewAngles, PITCH_THEN_ROLL);
-        this.pivots.stream({write: {rotation: LocalRotation}}).consumeSpans(({start, end, cols}) => {
-            const rotations = cols.rotation!;
-            for (let i = start; i < end; i++) rotations.set(asFloat32Array(rotation), i * ROTATION_STRIDE);
-        });
+        Quaternions.eulerToQuatInto(this.boardToView, this.viewAngles, PITCH_THEN_ROLL);
+        this.pivots.stream(PIVOT_ROWS).consumeSpans(this.turnPivots);
     }
+
+    private readonly turnPivots = ({start, end, cols}: PivotSpan): void => {
+        const rotations = cols.rotation!, rotation = asFloat32Array(this.boardToView);
+        for (let i = start; i < end; i++) rotations.set(rotation, i * ROTATION_STRIDE);
+    };
 }
