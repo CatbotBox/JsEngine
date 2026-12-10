@@ -1,16 +1,20 @@
 import {App, EntityQuery} from "../../src/engine/core";
 import type {Component, DebugWorld, Entity} from "../../src/engine/core";
-import {Key} from "../../src/engine/input";
+import {readFileSync} from "fs";
+import {AUDIO_CHANNEL_NAME, readAudioCommand} from "../../src/engine/audio";
+import {HostCommandReader, HostCommands} from "../../src/engine/hostCommands";
+import {GamepadButton, Input, Key, NO_MODIFIERS, PointerButton} from "../../src/engine/input";
 import {Random} from "../../src/engine/math";
 import {Sprite} from "../../src/engine/rendering/2d";
 import {MemorySaveDataStore, SaveData} from "../../src/engine/saveData";
 import {pressKey, releaseKey} from "../../src/engine/testing/keyPresses";
+import {MemoryHostCommandPlayer} from "../../src/engine/testing/memoryHostCommandPlayer";
 import {MemoryPlatform, MemoryTerminal} from "../../src/engine/testing/memoryPlatform";
-import {UiInteractable, UiListSelection, UiNumberField} from "../../src/engine/ui";
+import {UiInteractable, UiListSelection, UiNumberField, UiOffset, UiRect, UiText} from "../../src/engine/ui";
 import {AnsiCellPresenter, nodePlatform} from "../../src/hosts/terminal";
 import {TerminalScreen} from "../support/terminalScreen";
 import {SHOPKEEPER_PROJECT, startCellsDemo} from "../support/demoProjects";
-import {Customer, ShelfItem, ShopDaySummary, ShopUi} from "../../demo/shopkeeper/scripts/components";
+import {Customer, ShelfItem, ShopDaySummary, ShopSalePopup, ShopUi} from "../../demo/shopkeeper/scripts/components";
 import {SHOP_DOCUMENT, SHOP_RECORD_DOCUMENT} from "../../demo/shopkeeper/scripts/shopSave";
 import {ShopConfig, ShopPhase, ShopState} from "../../demo/shopkeeper/generated/config";
 
@@ -42,6 +46,19 @@ const NO_GOLD = 0;
 const EMPTY_SHELF = 0;
 const FIRST_DAY = 1;
 const SHOWN = 1;
+const PAD = 0;
+const PAD_ID = "scripted pad";
+const STANDARD_MAPPING = true;
+const PRESSED = true;
+const RELEASED = false;
+const FULL_PRESS = 1;
+const NO_PRESS = 0;
+const HALF = 0.5;
+const MIDDLE_ASK_GOLD = 10;
+const TWO_STEPS = 2;
+const PAD_SALE_OFFER_GOLD = 4;
+const PAST_LAST_ITEM_PRESSES = LANTERN + 2;
+const DEED_SOUND_FILE = "demo/shopkeeper/sounds/deed.wav";
 
 function log(message: string) {
     process.stdout.write(message + "\n");
@@ -63,6 +80,8 @@ interface Shop {
     state(): ShopState;
     shopUi(): ShopUi;
     tap(key: Key): void;
+    tapPad(button: GamepadButton): void;
+    click(button: Entity): void;
     waitFor(phase: ShopPhase): boolean;
     customer(): Customer | undefined;
 }
@@ -75,6 +94,8 @@ async function openShop(store: MemorySaveDataStore): Promise<Shop> {
     world.resources.insert(await SaveData.open(store));
     world.resources.insert(new Random(SEED));
     await startCellsDemo(world, new AnsiCellPresenter(terminal), SHOPKEEPER_PROJECT);
+    const input = world.resources.getOrCreate(Input);
+    input.enqueue({type: "gamepadConnected", pad: PAD, id: PAD_ID, standardMapping: STANDARD_MAPPING});
     const customers = new EntityQuery(world, [Customer]);
     const shopUis = new EntityQuery(world, [ShopUi]);
     const step = (frames = 1) => {
@@ -92,6 +113,21 @@ async function openShop(store: MemorySaveDataStore): Promise<Shop> {
             pressKey(world, key);
             step(KEY_FRAMES);
             releaseKey(world, key);
+            step(KEY_FRAMES);
+        },
+        tapPad: button => {
+            input.enqueue({type: "gamepadButton", pad: PAD, button, pressed: PRESSED, value: FULL_PRESS});
+            step(KEY_FRAMES);
+            input.enqueue({type: "gamepadButton", pad: PAD, button, pressed: RELEASED, value: NO_PRESS});
+            step(KEY_FRAMES);
+        },
+        click: button => {
+            const rect = world.entityManager.getComponent<UiRect>(button, UiRect)!;
+            const x = rect.x + rect.width * HALF, y = rect.y + rect.height * HALF;
+            input.enqueue({type: "pointerMove", x, y, ...NO_MODIFIERS});
+            input.enqueue({type: "pointerDown", button: PointerButton.Left, x, y, ...NO_MODIFIERS});
+            step(KEY_FRAMES);
+            input.enqueue({type: "pointerUp", button: PointerButton.Left, x, y, ...NO_MODIFIERS});
             step(KEY_FRAMES);
         },
         waitFor: phase => {
@@ -138,6 +174,43 @@ function shownLanternSlots(shop: Shop): number {
     return shown;
 }
 
+interface SalePopupView {
+    readonly text: string;
+    readonly y: number;
+}
+
+function salePopups(shop: Shop): SalePopupView[] {
+    const popups: SalePopupView[] = [];
+    new EntityQuery(shop.world, [ShopSalePopup, UiText, UiOffset]).stream({read: {text: UiText, offset: UiOffset}}).forEach(({text, offset}) => {
+        popups.push({text: text.text, y: offset.y});
+    });
+    return popups;
+}
+
+function framesFor(durationMs: number): number {
+    return Math.ceil(durationMs / FRAME_MS);
+}
+
+function sameBytes(left: Uint8Array, right: Uint8Array): boolean {
+    return left.length === right.length && left.every((byte, i) => byte === right[i]);
+}
+
+function playsOf(player: MemoryHostCommandPlayer, soundFile: string): number {
+    const sound = new Uint8Array(readFileSync(soundFile));
+    const reader = new HostCommandReader(), soundClips = new Set<number>();
+    let plays = 0;
+    for (const batch of player.batches) {
+        reader.reset(batch);
+        while (reader.next()) {
+            if (reader.channel !== AUDIO_CHANNEL_NAME) continue;
+            const command = readAudioCommand(reader);
+            if (command.kind === "loadClip" && sameBytes(new Uint8Array(command.bytes), sound)) soundClips.add(command.clip);
+            else if (command.kind === "play" && soundClips.has(command.clip)) plays++;
+        }
+    }
+    return plays;
+}
+
 function refuseUntil(shop: Shop, phase: ShopPhase): void {
     while (shop.state().phase !== phase && shop.waitFor(ShopPhase.Haggling)) shop.tap(Key.R);
     shop.waitFor(phase);
@@ -151,14 +224,46 @@ async function main(): Promise<void> {
     expect(shop.waitFor(ShopPhase.Haggling), "the first customer walks to the counter");
     expect(shop.screen.text().includes(`Rent tonight ${FIRST_RENT_GOLD}g`) && shop.screen.text().includes(`Deed ${STARTING_GOLD}/${config.deedGold}g`) && shop.screen.text().includes("Patience"), "the HUD shows the rent and the deed progress and the dialogue opens at 80x24");
     expect(shop.screen.text().includes(`${config.customerKinds[shop.customer()!.kind].name}: "`), "the dialogue names the customer's kind");
+    expect(shop.screen.text().includes("S sell  A ask (-/+)  R refuse") && shop.screen.text().includes("│ - │") && shop.screen.text().includes("│ + │") && shop.screen.text().includes("│ No │"), "the dialogue shows the step buttons and the key hints at 80x24");
+
+    const askField = component(shop, shop.shopUi().ask, UiNumberField);
+    const stepGold = config.haggle.askStepGold;
+    askField.value = MIDDLE_ASK_GOLD;
+    shop.click(shop.shopUi().askMoreButton);
+    const afterMoreButton = askField.value;
+    shop.click(shop.shopUi().askLessButton);
+    shop.click(shop.shopUi().askLessButton);
+    expect(afterMoreButton === MIDDLE_ASK_GOLD + stepGold && askField.value === MIDDLE_ASK_GOLD - stepGold, "the + and - buttons step the ask by the configured gold");
+    askField.value = MIDDLE_ASK_GOLD;
+    shop.tap(Key.Equal);
+    shop.tap(Key.Right);
+    const afterMoreKeys = askField.value;
+    shop.tap(Key.Minus);
+    shop.tap(Key.Left);
+    shop.tap(Key.Left);
+    expect(afterMoreKeys === MIDDLE_ASK_GOLD + TWO_STEPS * stepGold && askField.value === MIDDLE_ASK_GOLD - stepGold, "= and Right raise the ask, - and Left lower it");
+    askField.value = MIDDLE_ASK_GOLD;
+    shop.tapPad(GamepadButton.DPadRight);
+    const afterPadRight = askField.value;
+    shop.tapPad(GamepadButton.DPadLeft);
+    shop.tapPad(GamepadButton.DPadLeft);
+    expect(afterPadRight === MIDDLE_ASK_GOLD + stepGold && askField.value === MIDDLE_ASK_GOLD - stepGold, "the pad's D-pad steps the ask");
+    askField.value = config.haggle.highestAsk;
+    shop.tap(Key.Equal);
+    const atHighest = askField.value;
+    askField.value = askField.min;
+    shop.tap(Key.Minus);
+    shop.click(shop.shopUi().askLessButton);
+    expect(atHighest === config.haggle.highestAsk && askField.value === askField.min, "stepping stops at the field's limits");
 
     const haggled = setCustomer(shop, POTION, LOW_OFFER_GOLD, HIGHEST_PRICE_GOLD, TWO_TRIES);
     ask(shop, STEEP_ASK_GOLD);
     expect(shop.state().phase === ShopPhase.Haggling && haggled.patience === ONE_TRY && haggled.offer === RAISED_OFFER_GOLD, "a steep ask costs patience and the customer raises the offer halfway to their limit");
     expect(shop.screen.text().includes(`"Way too steep! I'll do ${RAISED_OFFER_GOLD}g."`), "an ask far over the limit gets the steep reply with the raised offer");
     expect(shop.screen.text().includes("Last chance!"), "the dialogue warns when one try is left");
-    ask(shop, FAIR_ASK_GOLD);
-    expect(shop.state().gold === STARTING_GOLD + FAIR_ASK_GOLD && shop.state().stock[POTION] === 1, "an ask within the limit sells at the asked price");
+    askField.value = FAIR_ASK_GOLD;
+    shop.tapPad(GamepadButton.West);
+    expect(shop.state().gold === STARTING_GOLD + FAIR_ASK_GOLD && shop.state().stock[POTION] === 1, "an ask within the limit, asked with the pad, sells at the asked price");
     expect(shop.state().ledger.at(-1) === `Sold Potion: ${FAIR_ASK_GOLD}g (+${FAIR_SALE_MARGIN_GOLD}).`, "the sale line shows the margin over the item's cost");
 
     expect(shop.waitFor(ShopPhase.Haggling), "a bargain hunter arrives");
@@ -174,11 +279,12 @@ async function main(): Promise<void> {
 
     expect(shop.waitFor(ShopPhase.Haggling), "the next customer arrives");
     setCustomer(shop, LANTERN, LOW_OFFER_GOLD, HIGHEST_PRICE_GOLD, TWO_TRIES);
-    expect(component(shop, shop.shopUi().sellButton, UiInteractable).disabled, "selling is disabled when the shelf is empty");
+    expect(component(shop, shop.shopUi().sellButton, UiInteractable).disabled && component(shop, shop.shopUi().askMoreButton, UiInteractable).disabled, "selling and stepping the ask are disabled when the shelf is empty");
     shop.tap(Key.S);
-    expect(shop.state().phase === ShopPhase.Haggling, "the sell key does nothing for an item that is not in stock");
-    shop.tap(Key.R);
-    expect(shop.state().ledger.at(-1) === "Missed a sale: no Lantern on the shelf.", "sending the customer away logs the missed sale");
+    shop.tapPad(GamepadButton.South);
+    expect(shop.state().phase === ShopPhase.Haggling, "the sell key and pad button do nothing for an item that is not in stock");
+    shop.tapPad(GamepadButton.East);
+    expect(shop.state().ledger.at(-1) === "Missed a sale: no Lantern on the shelf.", "refusing with the pad sends the customer away and logs the missed sale");
 
     expect(shop.waitFor(ShopPhase.Haggling), "a third customer arrives");
     const goldBeforeWalkOut = shop.state().gold;
@@ -186,10 +292,25 @@ async function main(): Promise<void> {
     ask(shop, OUTRAGEOUS_ASK_GOLD);
     expect(shop.state().phase === ShopPhase.Leaving && shop.state().gold === goldBeforeWalkOut, "running out of patience walks the customer out without a sale");
 
-    component(shop, shop.shopUi().stock, UiListSelection).selected = [LANTERN];
-    for (let bought = 0; bought <= config.shelfCapacity; bought++) shop.tap(Key.B);
+    for (let press = 0; press < PAST_LAST_ITEM_PRESSES; press++) shop.tapPad(GamepadButton.DPadDown);
+    expect(component(shop, shop.shopUi().stock, UiListSelection).selected[0] === LANTERN, "the pad's D-pad picks stock items and stops at the last one");
+    shop.tapPad(GamepadButton.North);
+    for (let bought = 0; bought < config.shelfCapacity; bought++) shop.tap(Key.B);
     expect(shop.state().stock[LANTERN] === config.shelfCapacity && shop.state().message.includes("shelf is full"), "restocking stops at the shelf capacity");
     expect(shownLanternSlots(shop) === config.shelfCapacity, "the shelf shows one icon per item in stock");
+
+    expect(shop.waitFor(ShopPhase.Haggling), "a customer arrives for a pad sale");
+    const goldBeforePadSale = shop.state().gold;
+    setCustomer(shop, BREAD, PAD_SALE_OFFER_GOLD, HIGHEST_PRICE_GOLD, TWO_TRIES);
+    shop.tapPad(GamepadButton.South);
+    expect(shop.state().gold === goldBeforePadSale + PAD_SALE_OFFER_GOLD && shop.state().phase === ShopPhase.Leaving, "the pad's sell button sells at the customer's offer");
+    const popupAtSale = salePopups(shop);
+    expect(popupAtSale.length === 1 && popupAtSale[0].text === `+${PAD_SALE_OFFER_GOLD}g`, `the sale pops up the gold it brought in (${popupAtSale.map(popup => popup.text).join(", ")})`);
+    shop.step(framesFor(config.salePopup.durationMs * HALF));
+    const popupMidway = salePopups(shop);
+    expect(popupMidway.length === 1 && popupMidway[0].y < popupAtSale[0].y, "the popup floats up");
+    shop.step(framesFor(config.salePopup.durationMs * HALF) + KEY_FRAMES);
+    expect(salePopups(shop).length === 0, "the popup is gone after its duration");
 
     refuseUntil(shop, ShopPhase.DayOver);
     const goldAfterRent = shop.state().gold;
@@ -199,6 +320,8 @@ async function main(): Promise<void> {
     shop.world.stop();
 
     const reopened = await openShop(store);
+    const reopenedAudio = new MemoryHostCommandPlayer();
+    reopened.world.resources.getOrCreate(HostCommands).player = reopenedAudio;
     reopened.step(KEY_FRAMES);
     expect(reopened.state().phase === ShopPhase.DayOver && reopened.state().gold === goldAfterRent && reopened.state().stock[LANTERN] === config.shelfCapacity, "a closed day is restored from the save with its gold and stock");
     expect(reopened.screen.text().includes("Day 1 is over"), "the restored closed day shows its summary again");
@@ -209,8 +332,8 @@ async function main(): Promise<void> {
     refuseUntil(reopened, ShopPhase.Bankrupt);
     await reopened.world.resources.get(SaveData).flush();
     expect(reopened.screen.text().includes("bankrupt") && !store.texts.has(SHOP_DOCUMENT.key), "missing the rent bankrupts the shop and forgets the save");
-    reopened.tap(Key.Enter);
-    expect(reopened.state().day === 1 && reopened.state().gold === STARTING_GOLD && new EntityQuery(reopened.world, [ShopDaySummary]).entityCountIncludingDisabled() === 0, "starting over reloads the starting state");
+    reopened.tapPad(GamepadButton.Start);
+    expect(reopened.state().day === 1 && reopened.state().gold === STARTING_GOLD && new EntityQuery(reopened.world, [ShopDaySummary]).entityCountIncludingDisabled() === 0, "the pad's Start confirms the summary, and starting over reloads the starting state");
 
     reopened.state().gold = config.deedGold + FIRST_RENT_GOLD;
     refuseUntil(reopened, ShopPhase.Won);
@@ -218,8 +341,9 @@ async function main(): Promise<void> {
     expect(reopened.state().phase === ShopPhase.Won && reopened.state().gold === NO_GOLD && !store.texts.has(SHOP_DOCUMENT.key), "reaching the deed's price after rent buys the deed, wins the run and forgets the shop save");
     expect(reopened.screen.text().includes("the shop is yours") && reopened.screen.text().includes("in 1 day.") && reopened.screen.text().includes("New best!"), "the win summary shows the days taken and a new best");
     expect(reopened.state().bestDays === FIRST_DAY && store.texts.has(SHOP_RECORD_DOCUMENT.key), "the best days are saved as a record");
-    reopened.tap(Key.Enter);
-    expect(reopened.state().day === 1 && reopened.state().phase !== ShopPhase.Won && reopened.state().bestDays === FIRST_DAY, "starting over after the win keeps the record");
+    expect(playsOf(reopenedAudio, DEED_SOUND_FILE) === 1, "buying the deed plays the deed sound");
+    reopened.tapPad(GamepadButton.South);
+    expect(reopened.state().day === 1 && reopened.state().phase !== ShopPhase.Won && reopened.state().bestDays === FIRST_DAY, "the pad's South confirms the win summary, and starting over keeps the record");
     expect(reopened.screen.text().includes("Best 1 day"), "the HUD shows the record");
     reopened.world.stop();
 
