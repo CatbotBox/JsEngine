@@ -1,0 +1,12 @@
+{
+  "format": "jsengine-asset",
+  "version": 1,
+  "type": "UiScreenFit",
+  "fields": {
+    "referenceColumns": 100,
+    "referenceRows": 40,
+    "scaleStep": 0.25,
+    "minLayoutColumns": 80,
+    "minLayoutRows": 24
+  }
+}

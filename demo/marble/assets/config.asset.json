@@ -131,14 +131,6 @@
       "tiltSensitivityPercent": "SettingRange",
       "uiSizePercent": "SettingRange"
     },
-    "UiSizeFit": {
-      "referenceColumns": "number",
-      "referenceRows": "number",
-      "minLayoutColumns": "number",
-      "minLayoutRows": "number",
-      "scaleStep": "number",
-      "minScale": "number"
-    },
     "BlobShadow": {
       "prefab": "asset<prefab>",
       "restRadiusUnits": "number",
@@ -276,7 +268,6 @@
     "resetConfirmPrefab": "asset<prefab>",
     "settingRanges": "SettingRanges",
     "settingsTexts": "SettingsTexts",
-    "uiSizeFit": "UiSizeFit",
     "shadow": "BlobShadow",
     "sparkles": "Sparkles",
     "goalCelebration": "GoalCelebration",
@@ -588,14 +579,6 @@
       "onText": "On",
       "offText": "Off",
       "progressResetText": "Progress reset"
-    },
-    "uiSizeFit": {
-      "referenceColumns": 100,
-      "referenceRows": 40,
-      "minLayoutColumns": 80,
-      "minLayoutRows": 24,
-      "scaleStep": 0.25,
-      "minScale": 0.5
     },
     "shadow": {
       "prefab": {
