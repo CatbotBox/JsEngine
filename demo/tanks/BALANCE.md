@@ -2,8 +2,8 @@
 
 Tanks' numbers live in `assets/config.asset.json`: `stages` (kills to win, bot kills to win, par time, bot lineup, bot
 scaling), `difficulties` (bot scaling, a multiplier on the bots' kill target, score multiplier), `bot` (shared bot
-tuning and the three styles) and `tank`/`shell`. They are tuned against headless player policies, not playtests: read
-every number below as "what the policy does".
+tuning and the bot styles), `tankKinds` (the heavy tank), `powerUps` and `tank`/`shell`. They are tuned against
+headless player policies, not playtests: read every number below as "what the policy does".
 
 ## Running the harness
 
@@ -25,7 +25,7 @@ bun scripts/tanks/balance.ts --help
   allocated per process, so every run gets its own process and waits for each scene load before stepping.
   `--reuse-workers` keeps processes for many runs, which is several times faster but makes a seed's result depend on
   the runs before it; use it to iterate and the default for numbers you keep.
-- 60 seeds of every stage, difficulty and policy (3240 runs) take about 13 minutes, 2-3 with `--reuse-workers`.
+- 60 seeds of all eight stages on the three difficulties (1440 skilled runs) take about 9 minutes on 11 workers.
 
 ### The policies
 
@@ -75,21 +75,31 @@ What the sweeps showed:
   stages give a novice more lives than their skilled numbers need.
 - Kills come every 1.5-2.5 s for a skilled player and 2-3 s for a novice, so 22-36 kills per stage give 40-75 s.
 
+The second pass came after BUNKERS and TRENCHES joined as stages 7 and 8 with heavy tanks and power-up drops. Its 99
+sweep (60 seeds of every stage, skilled on all three difficulties and novice on NORMAL) fed a search over each stage's
+bot kill target and the two difficulty multipliers, scored against a HARD ramp of about 98% falling to about 60% per
+stage and a VETERAN ramp of about 90% to 35%, with no stage clearing more often than the one before it on HARD, NORMAL
+skilled campaigns staying above 90% and a novice still clearing stages 1-2. The chosen numbers were then played for
+real; every cell matched the derived rate.
+
 ## The numbers
 
 | Stage | Arena | Kills to win | Bot kills to win | Par | Bot scaling | Lineup |
 | --- | --- | --- | --- | --- | --- | --- |
-| 1 | CROSSROADS | 22 (was 5) | 9 (was 6) | 45 s | 2.2 (was 1) | rusher, flanker, sniper |
-| 2 | CORRIDORS | 26 (5) | 9 (6) | 50 s | 1.4 (1) | 2 rushers, flanker, sniper |
-| 3 | FORTRESS | 28 (6) | 7 (6) | 55 s | 1.1 (0.9) | 2 snipers, flanker, rusher |
-| 4 | PILLARS | 30 (6) | 8 (7) | 60 s | 0.9 (0.85) | 2 rushers, flanker, 2 snipers |
-| 5 | CORRIDORS | 32 (7) | 9 (7) | 65 s | 0.8 (0.8) | 2 rushers, flanker, 3 snipers |
-| 6 | FORTRESS | 36 (8) | 10 (8) | 75 s | 0.65 (0.75) | 2 snipers, 2 flankers, 2 rushers |
+| 1 | CROSSROADS | 22 | 10 (was 9) | 45 s | 2.2 | rusher, flanker, sniper |
+| 2 | CORRIDORS | 26 | 10 (9) | 50 s | 1.4 | 2 rushers, flanker, sniper |
+| 3 | FORTRESS | 28 | 8 (7) | 55 s | 1.1 | 2 snipers, flanker, rusher |
+| 4 | PILLARS | 30 | 10 (8) | 60 s | 0.9 | 2 rushers, flanker, 2 snipers |
+| 5 | CORRIDORS | 32 | 10 (9) | 65 s | 0.8 | 2 rushers, flanker, 3 snipers |
+| 6 | FORTRESS | 36 | 14 (10) | 75 s | 0.65 | 2 snipers, 2 flankers, 2 rushers |
+| 7 | BUNKERS | 38 | 16 (10) | 80 s | 0.6 | 2 rushers, flanker, sniper, heavy |
+| 8 | TRENCHES | 36 | 9 (9) | 110 s | 0.5 | 2 heavies, rusher, flanker, sniper |
 
-Difficulties: HARD scales bot reaction, aim hold and fire interval by 0.8 (was 0.7/0.7/0.75) and the bots' kill target by
-0.5 (was 0.75); VETERAN by 0.6 (was 0.5/0.55/0.6) and 0.45 (was 0.5). Score multipliers are unchanged.
+Difficulties: HARD scales bot reaction, aim hold and fire interval by 0.8 and the bots' kill target by 0.5; VETERAN by
+0.6 and 0.48 (was 0.45). Score multipliers are unchanged. The kill target rounds half up, so HARD allows
+5/5/4/5/5/7/8/5 deaths per stage and VETERAN 5/5/4/5/5/7/8/4.
 
-Fixes found while balancing, all in the bots and the stage lineups: bots follow a path field around walls, regroup at
+Fixes found in the first pass, all in the bots and the stage lineups: bots follow a path field around walls, regroup at
 their spawn while no target is open, only drive once they face within one direction of where they want to go, scale
 their stuck check with their look interval, and aim at the direction they will fire along; no bot spawns in a clear
 lane of the player's spawn or where crates collect.
@@ -97,29 +107,35 @@ lane of the player's spawn or where crates collect.
 ## Results
 
 60 seeds per cell; each cell is clear rate, median seconds to clear and mean deaths. The campaign column is the
-product of the stage clear rates. Before is the game before this pass, measured with the same harness.
+product of the stage clear rates. Before is the eight-stage game as stages 7 and 8 arrived, measured with the same
+harness; its novice row is derived from the 99 sweep. (The first pass's six-stage tables are in this file's history.)
 
-| Before | Stage 1 | Stage 2 | Stage 3 | Stage 4 | Stage 5 | Stage 6 | Campaign |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-| NORMAL novice | 100% 14 s 1.3 | 100% 14 s 3.3 | 100% 20 s 1.2 | 98% 18 s 1.5 | 83% 23 s 3.8 | 73% 23 s 4.2 | 60% |
-| NORMAL skilled | 100% 16 s 0.9 | 100% 14 s 1.1 | 100% 15 s 0.2 | 98% 16 s 0.4 | 100% 14 s 0.8 | 98% 16 s 1.2 | 97% |
-| HARD skilled | 100% 16 s 1.2 | 98% 14 s 1.6 | 98% 15 s 0.4 | 100% 17 s 0.7 | 100% 16 s 1.1 | 98% 17 s 1.4 | 95% |
-| VETERAN skilled | 93% 17 s 1.2 | 97% 14 s 0.9 | 100% 15 s 0.3 | 100% 17 s 0.6 | 98% 18 s 1.1 | 100% 17 s 0.8 | 89% |
+| Before | Stage 1 | Stage 2 | Stage 3 | Stage 4 | Stage 5 | Stage 6 | Stage 7 | Stage 8 | Campaign |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| NORMAL novice | 100% 48 s 4.5 | 87% 56 s 7.3 | 18% 73 s 6.8 | 23% 61 s 7.6 | 0% - 9.0 | 52% 71 s 8.9 | 0% - 10.0 | 0% - 9.0 | 0% |
+| NORMAL skilled | 100% 47 s 1.9 | 100% 45 s 1.5 | 100% 49 s 1.6 | 100% 46 s 1.7 | 98% 53 s 2.5 | 100% 63 s 3.8 | 100% 76 s 4.9 | 100% 109 s 4.7 | 98% |
+| HARD skilled | 98% 43 s 2.0 | 98% 46 s 1.8 | 95% 50 s 1.7 | 78% 48 s 2.6 | 85% 52 s 2.9 | 48% 58 s 4.0 | 15% 69 s 4.8 | 57% 94 s 3.9 | 2.5% |
+| VETERAN skilled | 77% 44 s 2.5 | 65% 50 s 2.9 | 72% 57 s 1.8 | 45% 48 s 3.3 | 42% 50 s 3.2 | 15% 58 s 4.7 | 5% 59 s 4.9 | 20% 99 s 3.7 | 0.0% |
 
-| After | Stage 1 | Stage 2 | Stage 3 | Stage 4 | Stage 5 | Stage 6 | Campaign |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-| NORMAL novice | 100% 49 s 4.8 | 82% 57 s 7.6 | 20% 69 s 6.8 | 17% 64 s 7.7 | 0% - 9.0 | 52% 68 s 8.8 | 0% |
-| NORMAL skilled | 100% 45 s 1.6 | 100% 48 s 1.6 | 100% 49 s 1.4 | 100% 45 s 1.7 | 97% 54 s 2.5 | 100% 62 s 3.3 | 97% |
-| HARD skilled | 97% 43 s 2.2 | 97% 46 s 1.9 | 95% 51 s 1.7 | 87% 47 s 2.3 | 68% 50 s 3.1 | 48% 58 s 4.2 | 25% |
-| VETERAN skilled | 82% 44 s 2.5 | 75% 49 s 2.6 | 75% 57 s 1.7 | 53% 49 s 3.1 | 33% 51 s 3.5 | 17% 63 s 4.7 | 1.4% |
+| After | Stage 1 | Stage 2 | Stage 3 | Stage 4 | Stage 5 | Stage 6 | Stage 7 | Stage 8 | Campaign |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| NORMAL novice | 100% 48 s 4.5 | 100% 56 s 7.3 | 35% 72 s 7.4 | 47% 66 s 8.8 | 0% - 10.0 | 97% 76 s 9.3 | 20% 105 s 15.6 | 0% - 9.0 | 0% |
+| NORMAL skilled | 100% 47 s 1.9 | 100% 45 s 1.5 | 100% 49 s 1.6 | 100% 46 s 1.7 | 98% 53 s 2.5 | 100% 63 s 3.8 | 100% 76 s 4.9 | 100% 109 s 4.7 | 98% |
+| HARD skilled | 98% 43 s 2.0 | 98% 46 s 1.8 | 95% 50 s 1.7 | 95% 49 s 2.6 | 85% 52 s 2.9 | 82% 60 s 4.5 | 72% 75 s 6.2 | 57% 94 s 3.9 | 25% |
+| VETERAN skilled | 92% 45 s 2.6 | 88% 51 s 3.0 | 93% 58 s 1.8 | 83% 51 s 3.5 | 53% 51 s 3.7 | 55% 65 s 5.8 | 35% 74 s 7.3 | 20% 99 s 3.7 | 1.3% |
 
-Idle loses every stage before and after. A novice no longer clears anything on HARD or VETERAN (31% and 8% campaigns
-before). Spawn deaths fell from 18 to 3 per 100 deaths, bot stuck time from 19 to 14 bot-seconds per minute of play,
-and timeouts from 10 to 5 in 3240 runs.
+The two closing stages had pulled the HARD campaign from 25% to 2.5%, with stage 7 (15%) far harder than stage 8 (57%)
+on HARD and VETERAN alike. Now every HARD stage clears no more often than the one before it, stage 8 is the hardest, and
+HARD campaigns are back at a quarter. Idle loses every stage it finishes: 8 of 60 idle runs on stage 7 and 1 on stage
+6 time out instead.
 
 Known gaps:
 
-- A novice clears stage 6 more often than stages 3-5: the fortress with six bots is gentler on it than the corridors.
-  It almost never gets there (0% campaigns), so stage 6 is tuned for the skilled player.
+- A novice clears stage 6 almost always (97%): the fortress with six bots is gentler on it than the corridors, and
+  stage 6 now allows 14 deaths for HARD's sake. It never gets there (stage 5 is 0%), so stage 6 is tuned for the
+  skilled player.
 - On HARD a skilled player finds stages 1-3 nearly free; the ramp starts at stage 4.
-- An idle player tucked into the fortress corner sometimes outlasts the bots (5 timeouts, all idle).
+- VETERAN is not monotone where FORTRESS sits: stage 3 clears more often than stage 2 (93% against 88%), and stages 5
+  and 6 are level.
+- Bots get stuck most on TRENCHES (about 50 bot-seconds per run), which also has the longest clears (about 95-110 s).
+- An idle player tucked away on BUNKERS or FORTRESS sometimes outlasts the bots (9 timeouts in 480 idle runs).

@@ -1179,7 +1179,7 @@
       {
         "arena": 0,
         "killsToWin": 22,
-        "botKillsToWin": 9,
+        "botKillsToWin": 10,
         "parSeconds": 45,
         "bots": [
           {
@@ -1230,7 +1230,7 @@
       {
         "arena": 1,
         "killsToWin": 26,
-        "botKillsToWin": 9,
+        "botKillsToWin": 10,
         "parSeconds": 50,
         "bots": [
           {
@@ -1287,7 +1287,7 @@
       {
         "arena": 2,
         "killsToWin": 28,
-        "botKillsToWin": 7,
+        "botKillsToWin": 8,
         "parSeconds": 55,
         "bots": [
           {
@@ -1344,7 +1344,7 @@
       {
         "arena": 3,
         "killsToWin": 30,
-        "botKillsToWin": 8,
+        "botKillsToWin": 10,
         "parSeconds": 60,
         "bots": [
           {
@@ -1407,7 +1407,7 @@
       {
         "arena": 1,
         "killsToWin": 32,
-        "botKillsToWin": 9,
+        "botKillsToWin": 10,
         "parSeconds": 65,
         "bots": [
           {
@@ -1476,7 +1476,7 @@
       {
         "arena": 2,
         "killsToWin": 36,
-        "botKillsToWin": 10,
+        "botKillsToWin": 14,
         "parSeconds": 75,
         "bots": [
           {
@@ -1545,7 +1545,7 @@
       {
         "arena": 4,
         "killsToWin": 38,
-        "botKillsToWin": 10,
+        "botKillsToWin": 16,
         "parSeconds": 80,
         "bots": [
           {
@@ -1712,7 +1712,7 @@
           "aimHoldMultiplier": 0.6,
           "fireIntervalMultiplier": 0.6
         },
-        "botKillsMultiplier": 0.45,
+        "botKillsMultiplier": 0.48,
         "scoreMultiplier": 2,
         "unlock": {
           "kind": "ClearCampaign",
