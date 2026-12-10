@@ -1,5 +1,7 @@
+import {lerpPackedRgb} from "../../../src/engine/animation";
 import {EntityQuery} from "../../../src/engine/core";
 import {Velocity} from "../../../src/engine/motion";
+import {BLACK_RGB} from "../../../src/engine/rendering";
 import {LocalPosition} from "../../../src/engine/translation";
 import {Marble} from "../../../demo/marble/scripts/components";
 import {loadMarbleLevel} from "../../../demo/marble/scripts/sceneFlow";
@@ -63,6 +65,8 @@ async function checkFloorShadow(): Promise<void> {
     expect(shadowCount(session.world) === ONE_SHADOW, `one blob shadow exists (${shadowCount(session.world)})`);
     expect(resting.shown && onSurface(resting, FLOOR_TOP_UNITS, config.liftUnits), `the shadow lies on the floor under the resting marble (y ${resting.y.toFixed(3)})`);
     expect(horizontalGap(driver, resting) < config.restRadiusUnits, `the shadow sits under the marble (${horizontalGap(driver, resting).toFixed(2)} units off)`);
+    const padShadow = lerpPackedRgb(BLACK_RGB, driver.config.checkpointLitColor, config.contactShade);
+    expect(resting.color === padShadow, `on the start pad the shadow darkens the pad colour, not the floor under it (#${resting.color.toString(16)})`);
     expect(Math.abs(resting.radiusUnits - config.restRadiusUnits) < RADIUS_TOLERANCE_UNITS && resting.level, `a resting marble casts a full-size level shadow (radius ${resting.radiusUnits.toFixed(2)})`);
     liftMarble(session, LIFT_UNITS);
     driver.step();

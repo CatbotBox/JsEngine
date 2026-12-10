@@ -1,14 +1,14 @@
 import {commandBufferOf, NULL_ENTITY, System} from "@jsengine/engine/core";
-import type {Entity, SystemCtor} from "@jsengine/engine/core";
+import type {ColumnSpan, Entity, SystemCtor} from "@jsengine/engine/core";
 import {lerpPackedRgb} from "@jsengine/engine/animation";
-import {asFloat32Array, MAT4_ELEMENT, Quaternions, Vec} from "@jsengine/engine/math";
+import {asFloat32Array, MAT4_ELEMENT, MAT4_FLOATS_SHIFT, Quaternions, Vec} from "@jsengine/engine/math";
 import type {ReadonlyVec} from "@jsengine/engine/math";
 import {AfterPhysicsSystemGroup, PhysicsCasts, SphereCollider, TranslationAfterPhysicsSystem, Trigger} from "@jsengine/engine/physics";
 import {activeRenderBackend, BLACK_RGB} from "@jsengine/engine/rendering";
 import {DirectionalLight, RenderMesh} from "@jsengine/engine/rendering/3d";
 import {PrefabSpawner, requirePrefab} from "@jsengine/engine/scene";
 import {LocalPosition, LocalRotation, LocalScale, LocalToWorld} from "@jsengine/engine/translation";
-import {Marble, MarbleShadow} from "./components";
+import {CheckpointMarker, GoalPad, Marble, MarbleShadow} from "./components";
 import {fractionBetween} from "./fractions";
 import {MarbleFlowSystem} from "./marbleFlow";
 import {dropInOffsetUnits, MarbleLookSystem} from "./marbleLook";
@@ -32,16 +32,34 @@ const WITH_ENTITIES = {includeEntity: true} as const;
 const STILL = 0;
 const DOWNWARD = -1;
 const DOWN: ReadonlyVec<3> = Vec.alloc3(STILL, DOWNWARD, STILL);
+const OVERLAY_ROWS = {read: {localToWorld: LocalToWorld, mesh: RenderMesh}};
+const CUBE_HALF_EXTENT = 1;
+const OVERLAY_CONTACT_UNITS = 0.1;
+
+type OverlaySpan = ColumnSpan<"localToWorld" | "mesh">;
+
+function axisCoordinate(matrices: Float32Array, axisStart: number, offsetX: number, offsetY: number, offsetZ: number): number {
+    const axisX = matrices[axisStart], axisY = matrices[axisStart + MAT4_ELEMENT.m10], axisZ = matrices[axisStart + MAT4_ELEMENT.m20];
+    return (offsetX * axisX + offsetY * axisY + offsetZ * axisZ) / (axisX * axisX + axisY * axisY + axisZ * axisZ);
+}
+
+function axisLengthOf(matrices: Float32Array, axisStart: number): number {
+    return Math.hypot(matrices[axisStart], matrices[axisStart + MAT4_ELEMENT.m10], matrices[axisStart + MAT4_ELEMENT.m20]);
+}
 
 export class MarbleShadowSystem extends System {
     private readonly marbles = this.createEntityQuery([Marble, LocalPosition, LocalScale, SphereCollider]);
     private readonly shadows = this.createEntityQuery([MarbleShadow, LocalPosition, LocalRotation, LocalScale, RenderMesh]);
     private readonly suns = this.createEntityQuery([DirectionalLight, LocalToWorld]);
+    private readonly checkpointMarkers = this.createEntityQuery([CheckpointMarker, LocalToWorld, RenderMesh]);
+    private readonly goalPads = this.createEntityQuery([GoalPad, LocalToWorld, RenderMesh]);
     private readonly ground = new PhysicsCasts(this, {targetsWithout: [Trigger, Marble]});
     private readonly marbleUnits = Vec.alloc3();
     private readonly sunDirection = Vec.alloc3();
     private readonly tiltAxis = Vec.alloc3();
     private readonly surfaceTilt = Vec.alloc4();
+    private readonly groundPoint = Vec.alloc3();
+    private surfaceColor = BLACK_RGB;
     private marble: Entity = NULL_ENTITY;
     private marbleRadiusUnits = GROUNDED_UNITS;
     private shadow: Entity = NULL_ENTITY;
@@ -110,7 +128,7 @@ export class MarbleShadowSystem extends System {
         const hit = this.ground.hit, height = Math.max(GROUNDED_UNITS, hit.distanceUnits - this.marbleRadiusUnits);
         const highness = fractionBetween(height, GROUNDED_UNITS, config.fadeHeightUnits);
         if (highness >= FULL_SHADE) return false;
-        const surfaceColor = this.world.entityManager.getComponent<RenderMesh>(hit.entity, RenderMesh)?.color ?? config.surfaceColor;
+        const surfaceColor = this.surfaceColorAt(hit.point, this.world.entityManager.getComponent<RenderMesh>(hit.entity, RenderMesh)?.color ?? config.surfaceColor);
         const shade = config.contactShade + (FULL_SHADE - config.contactShade) * highness;
         const color = lerpPackedRgb(BLACK_RGB, surfaceColor, shade);
         const radius = config.restRadiusUnits + (config.highRadiusUnits - config.restRadiusUnits) * highness;
@@ -129,6 +147,27 @@ export class MarbleShadowSystem extends System {
         });
         return true;
     }
+
+    private surfaceColorAt(point: ReadonlyVec<3>, groundColor: number): number {
+        Vec.copy(this.groundPoint, point);
+        this.surfaceColor = groundColor;
+        this.checkpointMarkers.stream(OVERLAY_ROWS).consumeSpans(this.takeOverlayColor);
+        this.goalPads.stream(OVERLAY_ROWS).consumeSpans(this.takeOverlayColor);
+        return this.surfaceColor;
+    }
+
+    private readonly takeOverlayColor = ({start, end, cols, stores}: OverlaySpan): void => {
+        const matrices = cols.localToWorld!, meshes = stores.mesh!, point = this.groundPoint;
+        for (let i = start; i < end; i++) {
+            const m = i << MAT4_FLOATS_SHIFT;
+            const offsetX = Vec.x(point) - matrices[m + MAT4_ELEMENT.m03], offsetY = Vec.y(point) - matrices[m + MAT4_ELEMENT.m13], offsetZ = Vec.z(point) - matrices[m + MAT4_ELEMENT.m23];
+            const across = axisCoordinate(matrices, m + MAT4_ELEMENT.m00, offsetX, offsetY, offsetZ);
+            const along = axisCoordinate(matrices, m + MAT4_ELEMENT.m02, offsetX, offsetY, offsetZ);
+            const aboveUnits = axisCoordinate(matrices, m + MAT4_ELEMENT.m01, offsetX, offsetY, offsetZ) * axisLengthOf(matrices, m + MAT4_ELEMENT.m01);
+            if (Math.abs(across) > CUBE_HALF_EXTENT || Math.abs(along) > CUBE_HALF_EXTENT || Math.abs(aboveUnits) > OVERLAY_CONTACT_UNITS) continue;
+            this.surfaceColor = (meshes.get(i) as RenderMesh).color;
+        }
+    };
 
     private tiltOnto(normal: ReadonlyVec<3>): void {
         Vec.set3(this.tiltAxis, Vec.z(normal), ACROSS_SLOPE, -Vec.x(normal));
