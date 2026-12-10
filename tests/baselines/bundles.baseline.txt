@@ -14792,7 +14792,7 @@ demo/shopkeeper web gpu worker: 506 modules, 546817 bytes minified
   src/hosts/web/worldWorker.ts
   src/hosts/web/worldWorkerPlatform.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/tanks terminal cells main: 718 modules, 854576 bytes minified
+demo/tanks terminal cells main: 720 modules, 870253 bytes minified
   demo/tanks/generated/config.ts
   demo/tanks/generated/game.ts
   demo/tanks/generated/inputActions.ts
@@ -14888,6 +14888,8 @@ demo/tanks terminal cells main: 718 modules, 854576 bytes minified
   demo/tanks/scripts/shellContacts.ts
   demo/tanks/scripts/shellFlightSystem.ts
   demo/tanks/scripts/shellHitSystem.ts
+  demo/tanks/scripts/survival/survivalWaveSystem.ts
+  demo/tanks/scripts/survival/survivalWaves.ts
   demo/tanks/scripts/tankDriveSystem.ts
   demo/tanks/scripts/tankKinds.ts
   demo/tanks/scripts/tankWeaponSystem.ts
@@ -15571,7 +15573,7 @@ demo/tanks web cells page: 53 modules, 68473 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/tanks web cells worker: 705 modules, 843828 bytes minified
+demo/tanks web cells worker: 707 modules, 859520 bytes minified
   demo/tanks/generated/config.ts
   demo/tanks/generated/game.ts
   demo/tanks/generated/inputActions.ts
@@ -15667,6 +15669,8 @@ demo/tanks web cells worker: 705 modules, 843828 bytes minified
   demo/tanks/scripts/shellContacts.ts
   demo/tanks/scripts/shellFlightSystem.ts
   demo/tanks/scripts/shellHitSystem.ts
+  demo/tanks/scripts/survival/survivalWaveSystem.ts
+  demo/tanks/scripts/survival/survivalWaves.ts
   demo/tanks/scripts/tankDriveSystem.ts
   demo/tanks/scripts/tankKinds.ts
   demo/tanks/scripts/tankWeaponSystem.ts
@@ -16330,7 +16334,7 @@ demo/tanks web pixels page: 52 modules, 60579 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/tanks web pixels worker: 729 modules, 857066 bytes minified
+demo/tanks web pixels worker: 731 modules, 872736 bytes minified
   demo/tanks/backend/pixels/tanksPixelsFitSystem.ts
   demo/tanks/generated/config.ts
   demo/tanks/generated/game.ts
@@ -16427,6 +16431,8 @@ demo/tanks web pixels worker: 729 modules, 857066 bytes minified
   demo/tanks/scripts/shellContacts.ts
   demo/tanks/scripts/shellFlightSystem.ts
   demo/tanks/scripts/shellHitSystem.ts
+  demo/tanks/scripts/survival/survivalWaveSystem.ts
+  demo/tanks/scripts/survival/survivalWaves.ts
   demo/tanks/scripts/tankDriveSystem.ts
   demo/tanks/scripts/tankKinds.ts
   demo/tanks/scripts/tankWeaponSystem.ts
@@ -17112,7 +17118,7 @@ demo/tanks web gpu page: 51 modules, 60089 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/tanks web gpu worker: 763 modules, 921228 bytes minified
+demo/tanks web gpu worker: 765 modules, 936907 bytes minified
   demo/tanks/backend/gpu/tanksGpuFitSystem.ts
   demo/tanks/generated/config.ts
   demo/tanks/generated/game.ts
@@ -17209,6 +17215,8 @@ demo/tanks web gpu worker: 763 modules, 921228 bytes minified
   demo/tanks/scripts/shellContacts.ts
   demo/tanks/scripts/shellFlightSystem.ts
   demo/tanks/scripts/shellHitSystem.ts
+  demo/tanks/scripts/survival/survivalWaveSystem.ts
+  demo/tanks/scripts/survival/survivalWaves.ts
   demo/tanks/scripts/tankDriveSystem.ts
   demo/tanks/scripts/tankKinds.ts
   demo/tanks/scripts/tankWeaponSystem.ts
