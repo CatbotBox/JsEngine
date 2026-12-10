@@ -5,6 +5,7 @@ import {ACTION_NOT_HELD, ActionInput, NetworkClient} from "../../../src/engine/n
 import {AABBCollider} from "../../../src/engine/physics";
 import {MemorySaveDataStore, SaveData, saveDocumentText} from "../../../src/engine/saveData";
 import type {SaveDocument} from "../../../src/engine/saveData";
+import {TextSprite} from "../../../src/engine/rendering";
 import {PrefabSpawner, SceneLoader} from "../../../src/engine/scene";
 import {formatHudLines, formatHudText, UiInteractable} from "../../../src/engine/ui";
 import {consoleOverride} from "../../../src/engine/debugging";
@@ -26,6 +27,7 @@ import {ArenaBlocks, NO_BLOCK} from "../../../demo/tanks/scripts/arenaBlocks";
 import {Crate, isAlive, NO_PLAYER, Tank} from "../../../demo/tanks/scripts/components";
 import {TankBot} from "../../../demo/tanks/scripts/bots/tankBot";
 import {ModeChoice} from "../../../demo/tanks/scripts/online/onlineComponents";
+import {KillPopup} from "../../../demo/tanks/scripts/fx/killPopups";
 import {coopSessionOf, TanksCoopRole, TanksCoopStage} from "../../../demo/tanks/scripts/ui/coop/coopSession";
 import {TanksMenuAction, TanksMenuButton} from "../../../demo/tanks/scripts/ui/menu/menuComponents";
 import {runRequestsOf} from "../../../demo/tanks/scripts/flow/runTransitions";
@@ -147,6 +149,14 @@ function destroyTank(world: World, entity: Entity, respawnTick: number): void {
         tank.respawnTick = respawnTick;
     });
     query.dispose();
+}
+
+function popupTextsIn(world: World): string[] {
+    const texts: string[] = [];
+    const query = new EntityQuery(world, [KillPopup, TextSprite]);
+    query.stream({read: {text: TextSprite}}).forEach(({text}) => texts.push(...text.image));
+    query.dispose();
+    return texts;
 }
 
 function panelRows(rows: readonly string[]): {top: number, bottom: number} {
@@ -358,8 +368,10 @@ async function checkWaveClear(game: SurvivalGame): Promise<void> {
     expect(driver.screenRow(TOP_ROW).includes(formatHudText(survival.hud.waveFormat, {wave: SECOND_WAVE + FIRST_WAVE_NUMBER})), "the HUD shows WAVE 2");
     const before = state.score;
     await game.killBot(botsIn(game.world).find(bot => bot.alive)!.entity);
-    const multiplier = waveKillMultiplierOf(survival, SECOND_WAVE);
-    expect(state.score - before === game.config.scoring.pointsPerKill * multiplier, `a wave 2 kill is worth ${multiplier}x (${state.score - before} points)`);
+    await driver.step(EXTRA_FRAMES);
+    const multiplier = waveKillMultiplierOf(survival, SECOND_WAVE), popup = formatHudText(game.config.feel.killPopup.format, {points: state.score - before});
+    expect(state.score - before === game.config.scoring.pointsPerKill * multiplier && popupTextsIn(game.world).includes(popup),
+        `a wave 2 kill is worth ${multiplier}x and its popup says so (${state.score - before} points, popups ${popupTextsIn(game.world).join(" | ")})`);
 }
 
 async function checkLivesLostAndGained(game: SurvivalGame): Promise<void> {

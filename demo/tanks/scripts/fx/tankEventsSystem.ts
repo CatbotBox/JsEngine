@@ -6,7 +6,7 @@ import {Camera, ScreenSize, WorldViewRect, worldViewRectInto} from "@jsengine/en
 import {LocalPosition} from "@jsengine/engine/translation";
 import {TanksConfig} from "../../generated/config";
 import {isAlive, NO_PLAYER, Tank} from "../components";
-import {currentDifficultyOf} from "../campaign";
+import {killScoreMultiplierOf} from "../campaign";
 import {killPointsOf} from "../flow/runScoring";
 import {playsCampaign, isSolo} from "../session";
 import {TankLook, TankSighting} from "../look/lookComponents";
@@ -142,7 +142,7 @@ export class TankEventsSystem extends System {
     private presentKillPopups(): void {
         const config = this._config.feel.killPopup;
         if (this._popups.pendingKills > NO_KILLS && playsCampaign(this.world)) {
-            const points = killPointsOf(this._config.scoring, ONE_KILL, currentDifficultyOf(this.world).scoreMultiplier);
+            const points = killPointsOf(this._config.scoring, ONE_KILL, killScoreMultiplierOf(this.world));
             this._popups.present(this.world, this._buffer, config, points, this._livePopups.entityCountIncludingDisabled(), this.topmostPopupYUnits());
         }
         this._popups.age(this._elapsedMs, config.matchWindowMs);
