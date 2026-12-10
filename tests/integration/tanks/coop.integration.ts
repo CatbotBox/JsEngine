@@ -5,7 +5,7 @@ import {ACTION_NOT_HELD, ActionInput, GhostOwner, NetworkClient, NetworkClientSt
 import {MemorySaveDataStore, SaveData} from "../../../src/engine/saveData";
 import {SceneLoader} from "../../../src/engine/scene";
 import {LocalPosition} from "../../../src/engine/translation";
-import {UiFocus, UiInteractable} from "../../../src/engine/ui";
+import {formatHudText, UiFocus, UiInteractable} from "../../../src/engine/ui";
 import {consoleOverride} from "../../../src/engine/debugging";
 import {originalConsole} from "../../../src/engine/debugging/originalConsole";
 import {MemoryNetwork} from "../../../src/engine/testing/memoryNetwork";
@@ -19,6 +19,7 @@ import {projectPlatform} from "../../support/tanks/tanksDriver";
 import {TankSoundLog} from "../../support/tanks/tankSoundLog";
 import {insertSaveData, tipsSeenStore} from "../../support/tanks/tanksSaves";
 import {startTanksServer} from "../../support/tanks/tanksServer";
+import {coopScoreSlots, showsInOrder} from "../../support/tanks/hudRows";
 import type {TanksServer} from "../../support/tanks/tanksServer";
 import {ServerMode, TanksConfig, TanksMode, TanksPhase, TanksState} from "../../../demo/tanks/generated/config";
 import {projectInputActionsOf} from "../../../demo/tanks/generated/inputActions";
@@ -30,6 +31,7 @@ import {coopSessionOf, TanksCoopRole, TanksCoopStage} from "../../../demo/tanks/
 import {TanksMenuAction, TanksMenuButton} from "../../../demo/tanks/scripts/ui/menu/menuComponents";
 import {TanksCoopAction, TanksCoopButton} from "../../../demo/tanks/scripts/ui/coop/coopComponents";
 import {TITLE_SCENE_FILE} from "../../../demo/tanks/scripts/flow/runPhases";
+import {botTeamKillsToWinOf, playerKillsToWinOf} from "../../../demo/tanks/scripts/campaign";
 import {TanksProgress} from "../../../demo/tanks/scripts/progress/progress";
 import {highScoreTableOf} from "../../../demo/tanks/scripts/progress/highScores";
 import {COOP_HIGH_SCORES_DOCUMENT, HIGH_SCORES_DOCUMENT} from "../../../demo/tanks/scripts/progress/saveDocuments";
@@ -46,6 +48,10 @@ const NONE = 0;
 const ONE = 1;
 const TWO_PLAYERS = 2;
 const THREE_PLAYERS = 3;
+const FOUR_PLAYERS = 4;
+const WIDE_STAGE_TARGET_KILLS = 399;
+const WIDE_PLAYER_KILLS = 249;
+const WIDE_SCORE = 9_999_999;
 const FIRST_PLAYER = 1;
 const SECOND_PLAYER = 2;
 const THIRD_PLAYER = 3;
@@ -583,6 +589,36 @@ async function checkCoopCampaign(): Promise<void> {
     for (const client of rig.clients) client.world.stop();
 }
 
+function setFirstStageTargets(world: World, kills: number): void {
+    const stage = world.resources.get(TanksConfig).stages[FIRST_STAGE];
+    stage.killsToWin = stage.botKillsToWin = kills;
+}
+
+async function checkFourPlayerHud(): Promise<void> {
+    log("--- four players' co-op HUD top row fits 80 columns with large scores");
+    const network = new MemoryNetwork({seed: NETWORK_SEED, conditions: CONDITIONS});
+    const rig = new CoopRig(network, await startTanksServer(network, ServerMode.Coop)), server = rig.server.world, state = rig.serverState;
+    const players: CoopClient[] = [];
+    for (let player = FIRST_PLAYER; player <= FOUR_PLAYERS; player++) players.push(await rig.join(`player ${player}`));
+    const joined = await rig.runUntil(() => players.every(client => playingCoop(client, FIRST_STAGE) && playerTanksIn(client.world).length === FOUR_PLAYERS));
+    holdBotsStill(server);
+    state.teamSize = FOUR_PLAYERS;
+    for (const world of [server, ...players.map(client => client.world)]) setFirstStageTargets(world, WIDE_STAGE_TARGET_KILLS);
+    for (const tank of playerTanksIn(server)) setKills(server, tank.entity, WIDE_PLAYER_KILLS);
+    await rig.runUntil(() => state.stageKills === FOUR_PLAYERS * WIDE_PLAYER_KILLS);
+    const config = server.resources.get(TanksConfig), teamTarget = playerKillsToWinOf(server), botTarget = botTeamKillsToWinOf(server);
+    setKills(server, botTanksIn(server)[FIRST_ENTRY].entity, botTarget - ONE);
+    state.score = WIDE_SCORE;
+    const stage = formatHudText(config.hud.stageFormat, {stage: FIRST_STAGE + ONE, stages: config.stages.length});
+    const bots = formatHudText(config.hud.soloBotScoreFormat, {kills: botTarget - ONE, target: botTarget});
+    const goal = formatHudText(config.coop.hud.goalFormat, {kills: state.stageKills, target: teamTarget, score: WIDE_SCORE});
+    const partsOf = (client: CoopClient) => [stage, ...coopScoreSlots(config, FOUR_PLAYERS, client.ownTank()?.player ?? NO_PLAYER, WIDE_PLAYER_KILLS), bots, goal];
+    const shown = await rig.runUntil(() => players.every(client => showsInOrder(client.row(TOP_ROW), partsOf(client))));
+    expect(joined && shown, `every player's 80-column top row shows the stage, four score slots, the bots' ${botTarget - ONE}/${botTarget} and the team's goal: "${players[FIRST_ENTRY].row(TOP_ROW).trim()}"`);
+    for (const client of rig.clients) client.world.stop();
+    server.stop();
+}
+
 async function checkVersus(): Promise<void> {
     log("--- the host's VERSUS choice runs the free-for-all");
     const network = new MemoryNetwork({seed: NETWORK_SEED, conditions: CONDITIONS});
@@ -620,6 +656,7 @@ async function checkVersus(): Promise<void> {
 async function main(): Promise<void> {
     await checkCoopCampaign();
     await checkVersus();
+    await checkFourPlayerHud();
     expect(errors.length === 0, `no errors logged${errors.length > 0 ? ": " + errors.join(" | ") : ""}`);
     expect(warnings.length === 0, `no network warnings logged${warnings.length > 0 ? ": " + warnings.join(" | ") : ""}`);
     consoleOverride.removeConsoleEventListener(recorder);

@@ -1,7 +1,7 @@
 import {App, EntityQuery} from "../../../src/engine/core";
 import type {DebugWorld, Entity, World} from "../../../src/engine/core";
 import {Input, Key, NO_MODIFIERS} from "../../../src/engine/input";
-import {ACTION_NOT_HELD, ActionInput, NetworkClient} from "../../../src/engine/network";
+import {ACTION_NOT_HELD, ActionInput, GhostOwner, NetworkClient} from "../../../src/engine/network";
 import {AABBCollider} from "../../../src/engine/physics";
 import {MemorySaveDataStore, SaveData, saveDocumentText} from "../../../src/engine/saveData";
 import type {SaveDocument} from "../../../src/engine/saveData";
@@ -21,6 +21,7 @@ import {projectPlatform, TanksDriver} from "../../support/tanks/tanksDriver";
 import {insertSaveData} from "../../support/tanks/tanksSaves";
 import {TankSoundLog} from "../../support/tanks/tankSoundLog";
 import {startTanksServer} from "../../support/tanks/tanksServer";
+import {coopScoreSlots, showsInOrder} from "../../support/tanks/hudRows";
 import {ServerMode, TanksConfig, TanksMode, TanksPhase, TanksRun, TanksRunOptions, TanksState} from "../../../demo/tanks/generated/config";
 import type {ArenaConfig, SurvivalConfig} from "../../../demo/tanks/generated/config";
 import {ArenaBlocks, NO_BLOCK} from "../../../demo/tanks/scripts/arenaBlocks";
@@ -56,6 +57,13 @@ const HOSTS_SURVIVAL = true;
 const JOINS_ONLY = false;
 const TWO_PLAYERS = 2;
 const SECOND_PLAYER = 2;
+const FOUR_PLAYERS = 4;
+const WIDE_PLAYER_KILLS = 999;
+const WIDE_BOTS_LEFT = 99;
+const WIDE_WAVE_NUMBER = 99;
+const WIDE_LIVES = 99;
+const WIDE_SCORE = 9_999_999;
+const UNREACHED_WAVE_BOTS = 1_000_000;
 const NORMAL = 0;
 const HARD = 1;
 const FIRST_WAVE = 0;
@@ -681,6 +689,41 @@ async function checkOnlineSurvival(): Promise<void> {
     rig.stop();
 }
 
+function ownPlayerOf(client: OnlineClient): number {
+    let player = NO_PLAYER;
+    const query = new EntityQuery(client.world, [Tank, GhostOwner]);
+    query.stream({read: {tank: Tank, owner: GhostOwner}}).forEach(({tank, owner}) => {
+        if (owner.connectionId === client.client.connectionId && tank.playerNumber !== NO_PLAYER) player = tank.playerNumber;
+    });
+    query.dispose();
+    return player;
+}
+
+async function checkFourPlayerHud(): Promise<void> {
+    log("--- four players' co-op survival HUD top row fits 80 columns with large scores");
+    const network = new MemoryNetwork({seed: NETWORK_SEED, conditions: NETWORK_CONDITIONS});
+    const server = await startTanksServer(network, ServerMode.Coop), rig = new OnlineRig(network, server.world, server.url), state = rig.serverState;
+    const players = [await rig.join(HOSTS_SURVIVAL)];
+    while (players.length < FOUR_PLAYERS) players.push(await rig.join(JOINS_ONLY));
+    const started = await rig.runUntil(() => state.survival && state.phase === TanksPhase.Playing
+        && players.every(client => client.state.survival && client.state.phase === TanksPhase.Playing && ownPlayerOf(client) !== NO_PLAYER));
+    state.teamSize = FOUR_PLAYERS;
+    state.waveBots = state.waveDeployed = UNREACHED_WAVE_BOTS;
+    for (const tank of tanksIn(server.world).filter(each => each.player !== NO_PLAYER)) setTankKills(server.world, tank.entity, WIDE_PLAYER_KILLS);
+    await rig.runUntil(() => state.stageKills === FOUR_PLAYERS * WIDE_PLAYER_KILLS);
+    state.waveBots = state.waveDeployed = state.stageKills + WIDE_BOTS_LEFT;
+    state.wave = WIDE_WAVE_NUMBER - FIRST_WAVE_NUMBER;
+    state.lives = WIDE_LIVES;
+    state.score = WIDE_SCORE;
+    const config = server.world.resources.get(TanksConfig), hud = config.survival.hud;
+    const stage = formatHudText(hud.waveFormat, {wave: WIDE_WAVE_NUMBER}), bots = formatHudText(hud.botsLeftFormat, {bots: WIDE_BOTS_LEFT});
+    const goal = formatHudText(hud.goalFormat, {lives: WIDE_LIVES, score: WIDE_SCORE});
+    const partsOf = (client: OnlineClient) => [stage, ...coopScoreSlots(config, FOUR_PLAYERS, ownPlayerOf(client), WIDE_PLAYER_KILLS), bots, goal];
+    const shown = await rig.runUntil(() => players.every(client => showsInOrder(client.topRow(), partsOf(client))));
+    expect(started && shown, `every player's 80-column top row shows the wave, four score slots, the bots left and the team's lives and score: "${players[FIRST_ENTRY].topRow().trim()}"`);
+    rig.stop();
+}
+
 async function main(): Promise<void> {
     const store = storeWith([TIPS_SEEN]);
     const game = await startGame(store);
@@ -698,6 +741,7 @@ async function main(): Promise<void> {
     game.stop();
     await checkRecordsPersist(store, score);
     await checkOnlineSurvival();
+    await checkFourPlayerHud();
     expect(errors.length === 0, `no errors logged${errors.length > 0 ? ": " + errors.join(" | ") : ""}`);
     consoleOverride.removeConsoleEventListener(recorder);
     if (failures > 0) {
