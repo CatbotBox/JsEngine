@@ -9,6 +9,7 @@ export interface SeenTank {
     halfX: number;
     halfY: number;
     driving: boolean;
+    sightBlocked: boolean;
     kills: number;
 }
 

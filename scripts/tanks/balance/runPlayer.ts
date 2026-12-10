@@ -18,10 +18,12 @@ import type {RunJob, RunResult, StageResult} from "./runTypes";
 
 const POLICY_SEED_SALT = 0x7a2c;
 const HISTORY_SPARE_FRAMES = 30;
+const HISTORY_REACTION_FACTOR = 1.5;
 const YIELD_EVERY_FRAMES = 600;
 const BETWEEN_STAGES_SECONDS = 15;
 const FRAMES_PER_SECOND = MS_PER_SECOND / FRAME_MS;
 const NO_STAGE = -1;
+const HALF = 0.5;
 
 function nothingAfterStep(): void {
 }
@@ -51,11 +53,12 @@ export class RunPlayer {
     public constructor(private readonly world: World, private readonly job: RunJob) {
         this.state = world.resources.get(TanksState);
         const reactionFrames = Math.round(job.settings.reactionMs / FRAME_MS);
-        this.perception = new TankPerception(world, reactionFrames + HISTORY_SPARE_FRAMES);
+        this.perception = new TankPerception(world, Math.ceil(reactionFrames * HISTORY_REACTION_FACTOR) + HISTORY_SPARE_FRAMES);
         this.input = new PlayerInput(world.resources.getOrCreate(Input));
+        const config = world.resources.get(TanksConfig);
         this.context = {
-            perception: this.perception, model: new TankModel(world.resources.get(TanksConfig), FRAME_MS),
-            random: new Mulberry32Random(job.settings.seed ^ POLICY_SEED_SALT), reactionFrames,
+            perception: this.perception, model: new TankModel(config, FRAME_MS), random: new Mulberry32Random(job.settings.seed ^ POLICY_SEED_SALT), reactionFrames,
+            arenaHalfWidthUnits: config.viewWidthUnits * HALF, arenaHalfHeightUnits: config.viewHeightUnits * HALF,
         };
     }
 

@@ -6,6 +6,7 @@ import type {SeenTank} from "../seen";
 import {laneTo, isOnLaneOf} from "./shotLanes";
 import type {Lane} from "./shotLanes";
 import {RELEASED, TURN_LEFT, TURN_RIGHT} from "./playerPolicy";
+import type {PathField} from "./pathField";
 
 export const TurnMode = {
     Hold: "hold",
@@ -38,6 +39,7 @@ export interface PlanSituation {
     readonly aimDirection: number;
     readonly bots: readonly SeenTank[];
     readonly shellPaths: readonly ShellPath[];
+    readonly huntField: PathField | undefined;
 }
 
 const SHELL_WATCH_EXTRA_TICKS = 12;
@@ -49,6 +51,8 @@ const AIM_MARGIN_UNITS = 0.5;
 const AIM_MISS_WEIGHT = 1;
 const TURN_WEIGHT = 1.5;
 const BLOCKED_FIRE_PENALTY = 8;
+const HUNT_WEIGHT = 0.3;
+const NO_HUNT = 0;
 const CLOSE_RANGE_UNITS = 12;
 const FAR_RANGE_UNITS = 32;
 const RANGE_WEIGHT = 0.4;
@@ -136,10 +140,15 @@ export class PlanScorer {
         const targetX = target.x + target.vx * ahead, targetY = target.y + target.vy * ahead, lane = laneTo(pose.x, pose.y, targetX, targetY, this.lane);
         const tolerance = target.halfX + this.hitToleranceUnits;
         let score = -AIM_MISS_WEIGHT * Math.max(NO_MISS, lane.missUnits - tolerance) - TURN_WEIGHT * Math.abs(signedHeadingOffset(pose.heading, lane.direction));
-        if (!this.shotObstacles.lineClear(pose.x, pose.y, targetX, targetY, this.model.shellRadius)) score -= BLOCKED_FIRE_PENALTY;
+        if (!this.shotObstacles.lineClear(pose.x, pose.y, targetX, targetY, this.model.shellRadius)) score -= BLOCKED_FIRE_PENALTY + this.huntPenalty(situation.huntField);
         if (lane.distanceUnits < CLOSE_RANGE_UNITS) score -= RANGE_WEIGHT * (CLOSE_RANGE_UNITS - lane.distanceUnits);
         else if (lane.distanceUnits > FAR_RANGE_UNITS) score -= RANGE_WEIGHT * (lane.distanceUnits - FAR_RANGE_UNITS);
         return score;
+    }
+
+    private huntPenalty(field: PathField | undefined): number {
+        const units = field === undefined ? Number.POSITIVE_INFINITY : field.unitsFrom(this.pose.x, this.pose.y);
+        return Number.isFinite(units) ? HUNT_WEIGHT * units : NO_HUNT;
     }
 
     private dangerScore(situation: PlanSituation): number {

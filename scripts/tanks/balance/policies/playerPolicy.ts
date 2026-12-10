@@ -10,6 +10,11 @@ export const BACKWARD = -1;
 export const TURN_RIGHT = 1;
 export const TURN_LEFT = -1;
 
+const REACTION_JITTER_FRACTION = 0.3;
+const JITTER_SIDES = 2;
+const UNIT = 1;
+const NO_FRAMES = 0;
+
 export interface PlayerCommand {
     turn: number;
     drive: number;
@@ -21,6 +26,8 @@ export interface PolicyContext {
     readonly model: TankModel;
     readonly random: Mulberry32Random;
     readonly reactionFrames: number;
+    readonly arenaHalfWidthUnits: number;
+    readonly arenaHalfHeightUnits: number;
 }
 
 export interface PlayerPolicy {
@@ -39,6 +46,20 @@ export const IDLE_POLICY: PlayerPolicy = {
         command.fire = false;
     },
 };
+
+export class ReactionDelay {
+    public frames = 0;
+
+    public constructor(private readonly context: PolicyContext) {
+        this.roll();
+    }
+
+    public roll(): number {
+        const spread = REACTION_JITTER_FRACTION * (JITTER_SIDES * this.context.random.next() - UNIT);
+        this.frames = Math.max(NO_FRAMES, Math.round(this.context.reactionFrames * (UNIT + spread)));
+        return this.frames;
+    }
+}
 
 export function release(command: PlayerCommand): void {
     command.turn = command.drive = RELEASED;

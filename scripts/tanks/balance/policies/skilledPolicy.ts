@@ -3,9 +3,10 @@ import {Obstacles} from "../obstacles";
 import {ShellTrack} from "../shellTrack";
 import type {MovingBox} from "../tankModel";
 import type {SeenTank, Velocity2} from "../seen";
-import {BACKWARD, FORWARD, isVulnerableAt, movingBoxOf, release, RELEASED} from "./playerPolicy";
+import {BACKWARD, FORWARD, isVulnerableAt, movingBoxOf, ReactionDelay, release, RELEASED} from "./playerPolicy";
 import type {PlayerCommand, PlayerPolicy, PolicyContext} from "./playerPolicy";
 import {laneTo, shotHitsAny} from "./shotLanes";
+import {PathField} from "./pathField";
 import type {Lane} from "./shotLanes";
 import {PlanScorer, SHELL_WATCH_TICKS, turnOf, TurnMode} from "./skilledPlan";
 import type {PlanCandidate, PlanSituation, ShellPath} from "./skilledPlan";
@@ -41,12 +42,15 @@ export class SkilledPolicy implements PlayerPolicy {
     private aimDirection = 0;
     private targetEntity = NO_TARGET;
     private framesSinceDecision = DECISION_FRAMES;
+    private pathField: PathField | undefined;
+    private readonly reaction: ReactionDelay;
 
     public constructor(private readonly context: PolicyContext) {
         const blocks = context.perception.blocks;
         this.driveObstacles = new Obstacles(blocks);
         this.shotObstacles = new Obstacles(blocks);
         this.scorer = new PlanScorer(context.model, this.driveObstacles, this.shotObstacles);
+        this.reaction = new ReactionDelay(context);
     }
 
     public decide(command: PlayerCommand): void {
@@ -71,12 +75,13 @@ export class SkilledPolicy implements PlayerPolicy {
 
     private replan(): void {
         this.framesSinceDecision = 0;
+        this.reaction.roll();
         const perception = this.context.perception, own = perception.own, tick = perception.tick;
         this.seeBots();
         this.shotObstacles.boxes.length = 0;
         this.shotObstacles.boxes.push(...perception.crates);
         this.driveObstacles.boxes.length = 0;
-        this.driveObstacles.boxes.push(...perception.crates, ...this.botBoxes.filter((_, index) => this.bots[index].alive));
+        this.driveObstacles.boxes.push(...this.botBoxes.filter((_, index) => this.bots[index].alive));
         this.targets.length = 0;
         this.bots.forEach((bot, index) => {
             if (isVulnerableAt(bot, tick)) this.targets.push(this.botBoxes[index]);
@@ -91,6 +96,7 @@ export class SkilledPolicy implements PlayerPolicy {
         const situation: PlanSituation = {
             own, halfX: own.halfX, halfY: own.halfY, protectedTicks: Math.max(NO_TICKS, own.protectedUntilTick - tick), reloadTicks: Math.max(NO_TICKS, own.nextFireTick - tick),
             target: targetBox, targetEntity: this.targetEntity, aimDirection: this.aimDirection, bots: this.bots, shellPaths: this.watchShells(),
+            huntField: this.huntFieldTo(targetBox),
         };
         let best = this.plan, bestScore = Number.NEGATIVE_INFINITY;
         for (const candidate of CANDIDATES) {
@@ -102,8 +108,16 @@ export class SkilledPolicy implements PlayerPolicy {
         this.plan = best;
     }
 
+    private huntFieldTo(target: MovingBox | undefined): PathField | undefined {
+        const own = this.context.perception.own;
+        if (target === undefined || this.shotObstacles.lineClear(own.x, own.y, target.x, target.y, this.context.model.shellRadius)) return undefined;
+        this.pathField ??= new PathField(this.context.perception.blocks, this.context.arenaHalfWidthUnits, this.context.arenaHalfHeightUnits, own.halfX);
+        this.pathField.spreadFrom(target.x, target.y);
+        return this.pathField;
+    }
+
     private seeBots(): void {
-        const perception = this.context.perception, delay = this.context.reactionFrames;
+        const perception = this.context.perception, delay = this.reaction.frames;
         this.bots.length = this.botBoxes.length = 0;
         for (const seen of perception.seen(delay).bots) {
             const velocity = perception.velocityOf(seen, delay, VELOCITY_WINDOW_FRAMES, this.velocity);
@@ -130,7 +144,7 @@ export class SkilledPolicy implements PlayerPolicy {
     }
 
     private watchShells(): ShellPath[] {
-        const perception = this.context.perception, model = this.context.model, delay = this.context.reactionFrames, track = this.track, paths: ShellPath[] = [];
+        const perception = this.context.perception, model = this.context.model, delay = this.reaction.frames, track = this.track, paths: ShellPath[] = [];
         for (const shell of perception.seen(delay).shells) {
             if (shell.team === PLAYERS_TEAM) continue;
             if (this.shellPaths.length <= paths.length) this.shellPaths.push(newShellPath());
