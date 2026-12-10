@@ -57,8 +57,10 @@ const ALREADY_EXISTS = "EEXIST";
 const PROCESS_EXISTS_SIGNAL = 0;
 const NO_SUCH_PROCESS = "ESRCH";
 const UTF8 = "utf8";
-const REPLACE_ATTEMPTS = 20;
-const REPLACE_RETRY_MS = 25;
+const REPLACE_ATTEMPTS = 16;
+const FIRST_REPLACE_RETRY_MS = 25;
+const MAX_REPLACE_RETRY_MS = 250;
+const RETRY_BACKOFF_FACTOR = 2;
 const NONE: LiveWorldLookup = {kind: "none"};
 
 function errorCodeOf(error: unknown): string | undefined {
@@ -137,6 +139,7 @@ const sleep = (ms: number) => new Promise(done => setTimeout(done, ms));
 
 export async function replaceLiveWorldRecord(statePath: string, record: LiveWorldRecord): Promise<void> {
     const temporary = writtenTemporaryRecord(statePath, record);
+    let retryMs = FIRST_REPLACE_RETRY_MS;
     for (let attempt = 1; ; attempt++) {
         try {
             renameSync(temporary, statePath);
@@ -146,7 +149,8 @@ export async function replaceLiveWorldRecord(statePath: string, record: LiveWorl
                 rmSync(temporary, {force: true});
                 throw error;
             }
-            await sleep(REPLACE_RETRY_MS);
+            await sleep(retryMs);
+            retryMs = Math.min(MAX_REPLACE_RETRY_MS, retryMs * RETRY_BACKOFF_FACTOR);
         }
     }
 }
