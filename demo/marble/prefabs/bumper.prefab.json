@@ -1,0 +1,52 @@
+{
+  "format": "jsengine-scene",
+  "version": 3,
+  "entities": [
+    {
+      "id": 1,
+      "name": "bumper",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            0,
+            0.4,
+            0
+          ]
+        },
+        "LocalScale": {
+          "xyz": [
+            0.45,
+            0.4,
+            0.45
+          ]
+        },
+        "RenderMesh": {
+          "mesh": {
+            "path": "models/bumper/bumper.obj"
+          },
+          "color": "#e0503c",
+          "faceCulling": "BackFaces"
+        },
+        "SphereCollider": {
+          "radiusUnits": 1
+        },
+        "PhysicsBody": {
+          "motionType": "Static",
+          "gravityFactor": 0,
+          "linearDampingPerSecond": 0,
+          "angularDampingPerSecond": 0,
+          "mass": 1,
+          "friction": 0.2,
+          "restitution": 0.5,
+          "canSleep": false
+        },
+        "Bumper": {
+          "flashRemainingMs": 0
+        },
+        "LocalToWorld": {},
+        "RenderBounds": {}
+      }
+    }
+  ]
+}

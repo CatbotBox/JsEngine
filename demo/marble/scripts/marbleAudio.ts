@@ -4,7 +4,7 @@ import type {AudioClip, AudioVoice} from "@jsengine/engine/audio";
 import {Velocity} from "@jsengine/engine/motion";
 import {AfterPhysicsSystemGroup, ContactEvents, Trigger} from "@jsengine/engine/physics";
 import {EFFECTS_BUS} from "./audioBuses";
-import {Marble, Wall} from "./components";
+import {Bumper, Marble, Wall} from "./components";
 import {fractionBetween} from "./fractions";
 import {rumbleOnBump} from "./rumble";
 import {shakeOnBump} from "./viewShake";
@@ -19,7 +19,7 @@ const LOOPING = {volume: SILENT, loop: true, bus: EFFECTS_BUS};
 
 export class MarbleAudioSystem extends System {
     private readonly marbles = this.createEntityQuery([Marble, Velocity]);
-    private readonly supports = new ContactEvents(this, [Marble], {othersWithout: [Wall, Trigger]});
+    private readonly supports = new ContactEvents(this, [Marble], {othersWithout: [Wall, Trigger, Bumper]});
     private readonly walls = new ContactEvents(this, [Marble], {others: [Wall]});
     private rollVoice: AudioVoice = NO_AUDIO_VOICE;
     private rollVolume = SILENT;

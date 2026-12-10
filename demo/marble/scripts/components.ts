@@ -78,6 +78,16 @@ export class Gem extends Component {
     public collected = false;
 }
 
+export class Bumper extends Component {
+    public static readonly category = MARBLE_CATEGORY;
+
+    public flashRemainingMs = 0;
+}
+
+export class BoostPad extends Component {
+    public static readonly category = MARBLE_CATEGORY;
+}
+
 export class Sparkle extends Component {
     public static readonly category = MARBLE_CATEGORY;
 

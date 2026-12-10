@@ -20,7 +20,9 @@
       "menuConfirm": "asset<audioClip>",
       "menuBack": "asset<audioClip>",
       "menuDenied": "asset<audioClip>",
-      "gem": "asset<audioClip>"
+      "gem": "asset<audioClip>",
+      "bumper": "asset<audioClip>",
+      "boost": "asset<audioClip>"
     },
     "RollSound": {
       "volume": "number",
@@ -208,6 +210,21 @@
     "GemPickup": {
       "volume": "number",
       "burst": "SparkleBurst"
+    },
+    "Bumpers": {
+      "color": "rgb",
+      "flashColor": "rgb",
+      "flashMs": "number",
+      "kickScale": "number",
+      "kickUnitsPerSecond": "number",
+      "maxSpeedUnitsPerSecond": "number",
+      "volume": "number",
+      "shake": "ShakeKick"
+    },
+    "BoostPads": {
+      "accelerationUnitsPerSecondSquared": "number",
+      "maxSpeedUnitsPerSecond": "number",
+      "volume": "number"
     }
   },
   "schema": {
@@ -252,7 +269,9 @@
     "checkpointFlash": "PadFlash",
     "fallFade": "FallFade",
     "respawnDrop": "RespawnDrop",
-    "gems": "GemPickup"
+    "gems": "GemPickup",
+    "bumpers": "Bumpers",
+    "boostPads": "BoostPads"
   },
   "fields": {
     "levels": [
@@ -385,6 +404,12 @@
       },
       "gem": {
         "path": "sounds/gem.wav"
+      },
+      "bumper": {
+        "path": "sounds/bumper.wav"
+      },
+      "boost": {
+        "path": "sounds/boost.wav"
       }
     },
     "roll": {
@@ -650,6 +675,24 @@
         "minSizeUnits": 0.18,
         "maxSizeUnits": 0.3
       }
+    },
+    "bumpers": {
+      "color": "#e0503c",
+      "flashColor": "#fff2b0",
+      "flashMs": 300,
+      "kickScale": 1.4,
+      "kickUnitsPerSecond": 3,
+      "maxSpeedUnitsPerSecond": 7,
+      "volume": 0.8,
+      "shake": {
+        "amplitudeRad": 0.015,
+        "durationMs": 150
+      }
+    },
+    "boostPads": {
+      "accelerationUnitsPerSecondSquared": 30,
+      "maxSpeedUnitsPerSecond": 6.5,
+      "volume": 0.7
     }
   }
 }

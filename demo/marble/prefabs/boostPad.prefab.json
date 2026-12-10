@@ -1,0 +1,51 @@
+{
+  "format": "jsengine-scene",
+  "version": 3,
+  "entities": [
+    {
+      "id": 1,
+      "name": "boostPad",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            0,
+            0.01,
+            0
+          ]
+        },
+        "LocalRotation": {
+          "xyzw": [
+            0,
+            0,
+            0,
+            1
+          ]
+        },
+        "LocalScale": {
+          "xyz": [
+            0.8,
+            1,
+            1
+          ]
+        },
+        "RenderMesh": {
+          "mesh": {
+            "path": "models/boostPad/boostPad.obj"
+          },
+          "color": "#ffd23c",
+          "faceCulling": "BackFaces"
+        },
+        "BoxCollider": {
+          "halfExtentX": 1,
+          "halfExtentY": 0.5,
+          "halfExtentZ": 1
+        },
+        "Trigger": {},
+        "BoostPad": {},
+        "LocalToWorld": {},
+        "RenderBounds": {}
+      }
+    }
+  ]
+}
