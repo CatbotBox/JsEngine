@@ -4,6 +4,7 @@ import {Input} from "@jsengine/engine/input";
 import {requirePrefab} from "@jsengine/engine/scene";
 import {formatHudText, UiText} from "@jsengine/engine/ui";
 import {MarbleConfig, MarbleMedal, MarblePhase, MarbleRecord, MarbleState} from "../generated/config";
+import type {MedalTimes} from "../generated/config";
 import {projectInputActionsOf} from "../generated/inputActions";
 import type {ProjectInputActions} from "../generated/inputActions";
 import {isLastLevel, LEVEL_NUMBER_OFFSET, levelIndexAfter, secondsText} from "./levels";
@@ -11,6 +12,7 @@ import {MarbleMenuAction, MarbleMenuButton, ResultLine, ResultText} from "./menu
 import {chosenMenuButton, MenuButtonFinder, MenuStep, navigateMenu, SpawnedMenu} from "./menus";
 import {MenuSound, playMenuSound} from "./menuSounds";
 import {MarblePauseSystem} from "./pauseMenu";
+import {marathonRunning} from "./marathon";
 import {bestTimesTotalMs, everyLevelCleared, marbleProgressOf, medalAbove, medalTimeMs} from "./progress";
 import {gemTotalOf} from "./gems";
 import {FIRST_PLACE} from "./rankedRuns";
@@ -28,7 +30,7 @@ const SHOWN = true;
 const LINE_ROWS = {read: {line: ResultText}, write: {label: UiText}};
 const WITH_DISABLED = {includeDisabled: true} as const;
 
-function recordTextOf(config: MarbleConfig, record: MarbleRecord): string {
+export function recordTextOf(config: MarbleConfig, record: MarbleRecord): string {
     if (record === MarbleRecord.FirstClear) return config.results.firstClearText;
     return record === MarbleRecord.NewBest ? config.results.newBestText : NO_TEXT;
 }
@@ -37,7 +39,7 @@ export function rankTextOf(config: MarbleConfig, rank: number): string {
     return rank > FIRST_PLACE ? config.results.rankTexts[rank - SECOND_PLACE] ?? NO_TEXT : NO_TEXT;
 }
 
-function medalTextOf(config: MarbleConfig, medal: MarbleMedal): string {
+export function medalTextOf(config: MarbleConfig, medal: MarbleMedal): string {
     return medal === MarbleMedal.None ? config.results.noMedalText : formatHudText(config.results.medalText, {medal: config.medalNames[medal]});
 }
 
@@ -47,10 +49,10 @@ function gemsTextOf(config: MarbleConfig, state: MarbleState): string {
     return formatHudText(state.gems >= total ? config.results.allGemsText : config.results.gemsText, {gems: state.gems, total});
 }
 
-function nextMedalTextOf(config: MarbleConfig, state: MarbleState): string {
-    const above = medalAbove(state.medal), level = config.levels[state.levelIndex];
-    if (above === undefined || level === undefined) return NO_TEXT;
-    return formatHudText(config.results.nextMedalText, {medal: config.medalNames[above], time: secondsText(medalTimeMs(level.medalTimes, above))});
+export function nextMedalTextOf(config: MarbleConfig, timesOrNone: MedalTimes | undefined, medal: MarbleMedal): string {
+    const above = medalAbove(medal);
+    if (above === undefined || timesOrNone === undefined) return NO_TEXT;
+    return formatHudText(config.results.nextMedalText, {medal: config.medalNames[above], time: secondsText(medalTimeMs(timesOrNone, above))});
 }
 
 export class MarbleResultsSystem extends System {
@@ -80,7 +82,7 @@ export class MarbleResultsSystem extends System {
 
     onUpdate(): void {
         const state = this.world.resources.get(MarbleState), config = this.world.resources.get(MarbleConfig);
-        if (state.phase !== MarblePhase.Won) {
+        if (state.phase !== MarblePhase.Won || marathonRunning(this.world)) {
             if (this._menu.isOpen) this.close();
             return;
         }
@@ -134,7 +136,7 @@ export class MarbleResultsSystem extends System {
         texts.set(ResultLine.Gems, gemsTextOf(config, state));
         texts.set(ResultLine.Ghost, ghostResultText(this.world, state, config) ?? NO_TEXT);
         texts.set(ResultLine.Medal, medalTextOf(config, state.medal));
-        texts.set(ResultLine.NextMedal, nextMedalTextOf(config, state));
+        texts.set(ResultLine.NextMedal, nextMedalTextOf(config, config.levels[state.levelIndex]?.medalTimes, state.medal));
         texts.set(ResultLine.Record, recordTextOf(config, state.record));
         texts.set(ResultLine.Rank, rankTextOf(config, state.rank));
         texts.set(ResultLine.Cleared, finished ? config.results.allClearedText : NO_TEXT);

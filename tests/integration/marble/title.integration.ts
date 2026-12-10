@@ -1,4 +1,5 @@
 import {GamepadAxis, GamepadButton, Key} from "../../../src/engine/input";
+import {formatHudText} from "../../../src/engine/ui";
 import {MemorySaveDataStore} from "../../../src/engine/saveData";
 import {MarbleMedal, MarblePhase} from "../../../demo/marble/generated/config";
 import type {MarbleConfig} from "../../../demo/marble/generated/config";
@@ -20,6 +21,7 @@ const LANES_BEST_MS = 30000;
 const LANES_FEWEST_FALLS = 2;
 const FIRST_ROLL_GEMS = 3;
 const LANES_GEMS = 1;
+const SEEDED_CLEARS = 2;
 const NO_GEMS = 0;
 const NO_FALLS = 0;
 const NO_QUITS = 0;
@@ -38,7 +40,7 @@ const RESULTS_PANEL = "resultsPanel";
 const PAUSE_PANEL = "pausePanel";
 const NOTHING_FOCUSED = "nothing";
 const SETTINGS_ENTRY = MarbleMenuAction.OpenSettings;
-const TITLE_BUTTONS: readonly MarbleMenuAction[] = [MarbleMenuAction.OpenRecords, MarbleMenuAction.OpenStats, SETTINGS_ENTRY];
+const TITLE_BUTTONS: readonly MarbleMenuAction[] = [MarbleMenuAction.StartMarathon, MarbleMenuAction.OpenRecords, MarbleMenuAction.OpenStats, SETTINGS_ENTRY];
 const FIRST_TITLE_BUTTON = TITLE_BUTTONS[0];
 
 function seededStore(): MemorySaveDataStore {
@@ -116,6 +118,7 @@ async function checkKeyNavigation(): Promise<void> {
         expect(focusedEntry(session) === expected, `${key} focuses ${expected} (${focusedEntry(session)})`);
     }
     const detailTexts: readonly [MarbleMenuAction, string][] = [
+        [MarbleMenuAction.StartMarathon, formatHudText(config.marathon.texts.lockedDetailText, {cleared: SEEDED_CLEARS, count: config.levels.length})],
         [MarbleMenuAction.OpenRecords, config.title.recordsDetailText],
         [MarbleMenuAction.OpenStats, config.title.statsDetailText],
         [SETTINGS_ENTRY, config.title.settingsDetailText],

@@ -2,7 +2,7 @@ import {Resource} from "@jsengine/engine/core";
 import type {World} from "@jsengine/engine/core";
 import {SaveData} from "@jsengine/engine/saveData";
 import {MarbleMedal, MarblePhase, MarbleRecord, MarbleSettings} from "../generated/config";
-import type {MarbleConfig, MarbleState, MedalTimes} from "../generated/config";
+import type {MarbleConfig, MarbleMarathon, MarbleState, MedalTimes} from "../generated/config";
 import {raceGhostRunOf} from "./ghostRun";
 import {FIRST_LEVEL_INDEX, levelIndexAfter} from "./levels";
 import {insertRankedRun} from "./rankedRuns";
@@ -179,6 +179,16 @@ export function recordLevelResult(world: World, config: MarbleConfig, state: Mar
     data.records.set(level.id, record);
     progress.revision++;
     saveDataOf(world).save(PROGRESS_DOCUMENT, data);
+}
+
+export function recordMarathonResult(world: World, config: MarbleConfig, marathon: MarbleMarathon): number {
+    const progress = marbleProgressOf(world), data = progress.data;
+    data.stats.marathonsFinished++;
+    const run = {timeMs: marathon.finishedMs, falls: marathon.finishedFalls, gems: marathon.finishedGems, run: data.stats.marathonsFinished, splitsMs: [...marathon.splitsMs]};
+    const rank = insertRankedRun(data.marathonRuns, run, config.records.topRunCount);
+    progress.revision++;
+    saveDataOf(world).save(PROGRESS_DOCUMENT, data);
+    return rank;
 }
 
 export function recordUnfinishedAttempt(world: World, state: MarbleState): void {

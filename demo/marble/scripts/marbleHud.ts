@@ -11,7 +11,9 @@ import {hintTextFor} from "./controlHints";
 import {gemTotalOf} from "./gems";
 import {LEVEL_NUMBER_OFFSET, secondsText} from "./levels";
 import {MarbleFlowSystem} from "./marbleFlow";
-import {BannerTone, MarbleConfig, MarblePhase, MarbleState} from "../generated/config";
+import {runningFalls, runningTotalMs} from "./marathon";
+import {MarathonStatusText} from "./menuComponents";
+import {BannerTone, MarbleConfig, MarbleMarathon, MarblePhase, MarbleState} from "../generated/config";
 
 const NO_BANNER = "";
 const NO_TIME_MS = 0;
@@ -49,6 +51,16 @@ function bannerOf(state: MarbleState, config: MarbleConfig, device: InputDevice)
     return state.elapsedMs === NO_TIME_MS ? hintTextFor(config.hints.start, device) : NO_BANNER;
 }
 
+function marathonStatusOf(marathonOrNone: MarbleMarathon | undefined, state: MarbleState, config: MarbleConfig): string {
+    if (marathonOrNone === undefined || !marathonOrNone.active || (state.phase !== MarblePhase.Playing && state.phase !== MarblePhase.Won)) return NO_BANNER;
+    return formatHudText(config.marathon.texts.hudText, {
+        level: state.levelIndex + LEVEL_NUMBER_OFFSET,
+        count: config.levels.length,
+        time: secondsText(runningTotalMs(marathonOrNone, state)),
+        falls: runningFalls(marathonOrNone, state),
+    });
+}
+
 function levelLabelOf(state: MarbleState, config: MarbleConfig): string {
     const name = config.levels[state.levelIndex]?.name ?? UNNAMED_LEVEL;
     return formatHudText(config.levelText, {number: state.levelIndex + LEVEL_NUMBER_OFFSET, name});
@@ -57,6 +69,7 @@ function levelLabelOf(state: MarbleState, config: MarbleConfig): string {
 export class MarbleHudSystem extends System {
     private readonly statuses = this.createEntityQuery([StatusText, UiText]);
     private readonly banners = this.createEntityQuery([BannerText, UiText]);
+    private readonly marathonStatuses = this.createEntityQuery([MarathonStatusText, UiText]);
 
     protected override systemGroup() {
         return AfterPhysicsSystemGroup;
@@ -76,5 +89,6 @@ export class MarbleHudSystem extends System {
         const values: HudValues = {level: levelLabelOf(state, config), time: secondsText(state.elapsedMs), falls: state.falls, gems: state.gems, total: gemTotalOf(config, state.levelIndex)};
         showText(this.statuses, formatHudText(config.statusText, values));
         showBanner(this.banners, bannerOf(state, config, lastInputDeviceOf(this.world)), bannerColorOf(state, config));
+        showText(this.marathonStatuses, marathonStatusOf(this.world.resources.tryGet(MarbleMarathon), state, config));
     }
 }

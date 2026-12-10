@@ -1,7 +1,7 @@
 import {BeforeTranslationSystemGroup, NULL_ENTITY, System, Unchanged} from "@jsengine/engine/core";
 import type {Entity} from "@jsengine/engine/core";
 import {Input} from "@jsengine/engine/input";
-import {formatHudText, UiFocus, UiInteractable, UiText} from "@jsengine/engine/ui";
+import {formatHudText, UiButton, UiFocus, UiInteractable, UiText} from "@jsengine/engine/ui";
 import {MarbleConfig, MarblePhase, MarbleState, TitlePanel} from "../generated/config";
 import {projectInputActionsOf} from "../generated/inputActions";
 import type {ProjectInputActions} from "../generated/inputActions";
@@ -10,7 +10,9 @@ import {cellColorOf, cellTextOf, gemTotalTextOf} from "./levelCells";
 import {GemTotalText, LevelCell, LevelDetailText, LevelSelect, MarbleMenuAction, MarbleMenuButton} from "./menuComponents";
 import {chosenMenuButton, enabledMenuButtonOf, MenuButtonFinder, MenuStep, navigateMenu, pressedLockedMenuButton} from "./menus";
 import {MenuSound, playMenuSound} from "./menuSounds";
-import {isLevelUnlocked, marbleProgressOf} from "./progress";
+import {startMarathon} from "./marathon";
+import {clearedLevelCount, everyLevelCleared, isLevelUnlocked, marbleProgressOf} from "./progress";
+import {FIRST_PLACE} from "./rankedRuns";
 import type {MarbleProgressData} from "./saveDocument";
 import {loadMarbleLevel} from "./sceneFlow";
 
@@ -19,9 +21,11 @@ const NO_LEVEL = -1;
 const SETTINGS_DETAIL = -2;
 const RECORDS_DETAIL = -3;
 const STATS_DETAIL = -4;
+const MARATHON_DETAIL = -5;
 const UNNAMED_LEVEL = "";
 const SELECT_ROWS = {write: {select: LevelSelect}};
 const BUTTON_ROWS = {read: {button: MarbleMenuButton}, write: {label: UiText, interactable: UiInteractable}};
+const STYLED_BUTTON_ROWS = {read: {button: MarbleMenuButton}, write: {style: UiButton}};
 const CELL_ROWS = {read: {cell: LevelCell}, write: {label: UiText}};
 const DETAIL_ROWS = {write: {label: UiText}};
 const WITH_ENTITIES = {includeEntity: true} as const;
@@ -38,6 +42,7 @@ export class MarbleTitleSystem extends System {
     private readonly _selects = this.createEntityQuery([LevelSelect]);
     private readonly _menuButtons = this.createEntityQuery([MarbleMenuButton]);
     private readonly _levelButtons = this.createEntityQuery([MarbleMenuButton, UiText, UiInteractable]);
+    private readonly _styledButtons = this.createEntityQuery([MarbleMenuButton, UiButton]);
     private readonly _cells = this.createEntityQuery([LevelCell, UiText]);
     private readonly _details = this.createEntityQuery([LevelDetailText, UiText]);
     private readonly _gemTotals = this.createEntityQuery([GemTotalText, UiText]);
@@ -94,6 +99,11 @@ export class MarbleTitleSystem extends System {
 
     private refreshRows(): void {
         const config = this._config, progress = this._progress;
+        const marathonColor = everyLevelCleared(config, progress) ? config.title.buttonColor : config.title.lockedColor;
+        this._styledButtons.stream(STYLED_BUTTON_ROWS).consume(({button, style}) => {
+            if (button.action !== MarbleMenuAction.StartMarathon) return Unchanged;
+            style.foreground = marathonColor;
+        });
         this._levelButtons.stream(BUTTON_ROWS).consume(({button, label, interactable}) => {
             if (button.action !== MarbleMenuAction.StartLevel) return Unchanged;
             const name = config.levels[button.levelIndex]?.name ?? UNNAMED_LEVEL;
@@ -120,6 +130,7 @@ export class MarbleTitleSystem extends System {
         const chosen = chosenMenuButton(this.world, input, actions.menuConfirm);
         if (chosen !== undefined) {
             if (chosen.action === MarbleMenuAction.StartLevel && isLevelUnlocked(this._config, this._progress, chosen.levelIndex)) this.startLevel(chosen.levelIndex);
+            else if (chosen.action === MarbleMenuAction.StartMarathon) this.startMarathonIfUnlocked();
             return;
         }
         if (pressedLockedMenuButton(this.world, input)) playMenuSound(this.world, MenuSound.Denied);
@@ -130,6 +141,22 @@ export class MarbleTitleSystem extends System {
     private startLevel(levelIndex: number): void {
         playMenuSound(this.world, MenuSound.Confirm);
         loadMarbleLevel(this.world, levelIndex);
+    }
+
+    private startMarathonIfUnlocked(): void {
+        if (!everyLevelCleared(this._config, this._progress)) {
+            playMenuSound(this.world, MenuSound.Denied);
+            return;
+        }
+        playMenuSound(this.world, MenuSound.Confirm);
+        startMarathon(this.world);
+    }
+
+    private marathonDetailText(): string {
+        const config = this._config, progress = this._progress, texts = config.marathon.texts, count = config.levels.length;
+        if (!everyLevelCleared(config, progress)) return formatHudText(texts.lockedDetailText, {cleared: clearedLevelCount(config, progress), count});
+        const best = progress.marathonRuns[FIRST_PLACE];
+        return best === undefined ? formatHudText(texts.detailText, {count}) : formatHudText(texts.bestDetailText, {count, time: secondsText(best.timeMs)});
     }
 
     private showDetail(state: MarbleState, levelIndexBeforeFocus: number): void {
@@ -152,6 +179,8 @@ export class MarbleTitleSystem extends System {
                 return RECORDS_DETAIL;
             case MarbleMenuAction.OpenStats:
                 return STATS_DETAIL;
+            case MarbleMenuAction.StartMarathon:
+                return MARATHON_DETAIL;
             default:
                 return levelIndex;
         }
@@ -166,6 +195,8 @@ export class MarbleTitleSystem extends System {
                 return title.recordsDetailText;
             case STATS_DETAIL:
                 return title.statsDetailText;
+            case MARATHON_DETAIL:
+                return this.marathonDetailText();
         }
         const times = this._config.levels[levelIndex]?.medalTimes;
         if (times === undefined) return NO_TEXT;

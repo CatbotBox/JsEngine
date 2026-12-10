@@ -8,11 +8,11 @@ import {projectInputActionsOf} from "../generated/inputActions";
 import type {ProjectInputActions} from "../generated/inputActions";
 import {MarbleMenuAction, MarbleMenuButton} from "./menuComponents";
 import {CoveringPanel} from "./coveringPanel";
-import {actionSteps, chosenMenuEntity, enabledMenuButtonOf, MenuButtonFinder, MenuStep, moveMenuFocus, navigateMenu} from "./menus";
+import {ConfirmAnswer, ConfirmDialog, RESET_CHOICES} from "./confirmDialog";
+import {actionSteps, backPressed, chosenMenuEntity, enabledMenuButtonOf, MenuButtonFinder, MenuStep, moveMenuFocus, navigateMenu} from "./menus";
 import {MenuSound, playMenuSound} from "./menuSounds";
 import {MarblePauseSystem} from "./pauseMenu";
 import {resetProgress} from "./progress";
-import {backPressed, ResetAnswer, ResetConfirmDialog} from "./resetConfirm";
 import {MarbleResultsSystem} from "./resultsPanel";
 import {MARBLE_CONFIG_FILE} from "./sceneFlow";
 import {SettingValue} from "./settingsComponents";
@@ -26,7 +26,7 @@ const NO_STEPS = 0;
 export class MarbleSettingsMenuSystem extends System {
     private readonly _buttons = this.createEntityQuery([MarbleMenuButton]);
     private readonly _finder = new MenuButtonFinder(this._buttons);
-    private readonly _confirm = new ResetConfirmDialog(this._finder);
+    private readonly _confirm = new ConfirmDialog(this._finder, RESET_CHOICES);
     private readonly _display = new SettingsDisplay(this.createEntityQuery([SettingValue, UiText]));
     private readonly _panel = new CoveringPanel();
     private readonly _menu = this._panel.menu;
@@ -128,9 +128,9 @@ export class MarbleSettingsMenuSystem extends System {
 
     private answerConfirm(input: Input): void {
         const answer = this._confirm.answer(this.world, input, this._actions);
-        if (answer === ResetAnswer.Pending) return;
-        playMenuSound(this.world, answer === ResetAnswer.Reset ? MenuSound.Confirm : MenuSound.Back);
-        if (answer === ResetAnswer.Reset) {
+        if (answer === ConfirmAnswer.Pending) return;
+        playMenuSound(this.world, answer === ConfirmAnswer.Confirmed ? MenuSound.Confirm : MenuSound.Back);
+        if (answer === ConfirmAnswer.Confirmed) {
             resetProgress(this.world);
             showNotice(this.world, this._menu.entities, this.world.resources.get(MarbleConfig).settingsTexts.progressResetText);
         }

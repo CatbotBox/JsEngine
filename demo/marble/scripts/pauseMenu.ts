@@ -1,11 +1,14 @@
-import {BeforeTranslationSystemGroup, System} from "@jsengine/engine/core";
+import {BeforeTranslationSystemGroup, System, Unchanged} from "@jsengine/engine/core";
 import type {Entity, SystemCtor} from "@jsengine/engine/core";
 import {Input} from "@jsengine/engine/input";
 import {AngularMotionSystem} from "@jsengine/engine/motion";
 import {requirePrefab} from "@jsengine/engine/scene";
+import {UiText} from "@jsengine/engine/ui";
 import {MarbleConfig, MarblePhase, MarbleState} from "../generated/config";
 import {projectInputActionsOf} from "../generated/inputActions";
 import type {ProjectInputActions} from "../generated/inputActions";
+import {ABANDON_CHOICES, ConfirmAnswer, ConfirmDialog} from "./confirmDialog";
+import {marathonRunning, startMarathon} from "./marathon";
 import {MarbleMenuAction, MarbleMenuButton} from "./menuComponents";
 import {chosenMenuButton, MenuButtonFinder, MenuStep, navigateMenu, SpawnedMenu} from "./menus";
 import {MenuSound, playMenuSound} from "./menuSounds";
@@ -16,14 +19,19 @@ import {Simulation, SimulationFreeze} from "./simulationFreeze";
 import {MarbleTiltSystem} from "./tilt";
 
 const PAUSE_PREFAB_FIELD = "MarbleConfig.pausePrefab";
+const BUTTON_LABEL_ROWS = {read: {button: MarbleMenuButton}, write: {label: UiText}};
 
 export class MarblePauseSystem extends System {
     private readonly _buttons = this.createEntityQuery([MarbleMenuButton]);
+    private readonly _labels = this.createEntityQuery([MarbleMenuButton, UiText]);
     private readonly _finder = new MenuButtonFinder(this._buttons);
+    private readonly _abandon = new ConfirmDialog(this._finder, ABANDON_CHOICES);
     private readonly _menu = new SpawnedMenu();
     private readonly _freeze = new SimulationFreeze();
     private readonly _focusOrder: Entity[] = [];
     private _focusPending = false;
+    private _labelsPending = false;
+    private _restartLabel = "";
     private _actions!: ProjectInputActions;
 
     protected override systemGroup() {
@@ -56,11 +64,13 @@ export class MarblePauseSystem extends System {
         const prefab = requirePrefab(this.world.resources.get(MarbleConfig).pausePrefab, PAUSE_PREFAB_FIELD, MARBLE_CONFIG_FILE);
         this._menu.open(this.world, prefab);
         this._focusPending = true;
+        this._labelsPending = marathonRunning(this.world);
         state.paused = true;
         playMenuSound(this.world, MenuSound.Confirm);
     }
 
     private close(state: MarbleState): void {
+        this._abandon.close(this.world);
         this._menu.close(this.world);
         this._focusPending = false;
         state.paused = false;
@@ -77,11 +87,16 @@ export class MarblePauseSystem extends System {
             this.close(state);
             return;
         }
+        if (this._abandon.isOpen) {
+            this.answerAbandon(state, input);
+            return;
+        }
         if (input.actionPressed(actions.pause) || input.actionPressed(actions.menuBack)) {
             this.resume(state);
             return;
         }
         if (!this._menu.settle(this.world)) return;
+        if (this._labelsPending) this.relabelForMarathon();
         if (this._focusPending && this._finder.focus(this.world, MarbleMenuAction.Resume)) this._focusPending = false;
         const chosen = chosenMenuButton(this.world, input, actions.menuConfirm);
         if (chosen !== undefined) this.activate(chosen.action, state);
@@ -97,10 +112,15 @@ export class MarblePauseSystem extends System {
             case MarbleMenuAction.RestartLevel:
                 playMenuSound(this.world, MenuSound.Confirm);
                 this.close(state);
-                loadMarbleLevel(this.world, state.levelIndex);
+                if (marathonRunning(this.world)) startMarathon(this.world);
+                else loadMarbleLevel(this.world, state.levelIndex);
                 return;
             case MarbleMenuAction.LevelSelect:
                 playMenuSound(this.world, MenuSound.Confirm);
+                if (marathonRunning(this.world)) {
+                    this._abandon.open(this.world);
+                    return;
+                }
                 this.close(state);
                 loadMarbleTitle(this.world);
                 return;
@@ -111,4 +131,30 @@ export class MarblePauseSystem extends System {
                 return;
         }
     }
+
+    private answerAbandon(state: MarbleState, input: Input): void {
+        const answer = this._abandon.answer(this.world, input, this._actions);
+        if (answer === ConfirmAnswer.Pending) return;
+        this._abandon.close(this.world);
+        if (answer === ConfirmAnswer.Cancelled) {
+            playMenuSound(this.world, MenuSound.Back);
+            this._finder.focus(this.world, MarbleMenuAction.LevelSelect);
+            return;
+        }
+        playMenuSound(this.world, MenuSound.Confirm);
+        this.close(state);
+        loadMarbleTitle(this.world);
+    }
+
+    private relabelForMarathon(): void {
+        this._labelsPending = false;
+        this._restartLabel = this.world.resources.get(MarbleConfig).marathon.texts.restartLabel;
+        this._labels.stream(BUTTON_LABEL_ROWS).consume(this.relabelRestart);
+    }
+
+    private readonly relabelRestart = ({button, label}: {button: Readonly<Pick<MarbleMenuButton, "action">>; label: UiText}): typeof Unchanged | undefined => {
+        if (button.action !== MarbleMenuAction.RestartLevel) return Unchanged;
+        label.text = this._restartLabel;
+        return undefined;
+    };
 }

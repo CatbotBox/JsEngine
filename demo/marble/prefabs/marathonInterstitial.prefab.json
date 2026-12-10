@@ -1,0 +1,246 @@
+{
+  "format": "jsengine-scene",
+  "version": 3,
+  "entities": [
+    {
+      "id": 1,
+      "name": "marathonInterstitial",
+      "enabled": true,
+      "components": {
+        "UiSortOrder": {
+          "order": 9
+        },
+        "UiBlocksGameInput": {},
+        "UiLayout": {
+          "direction": "column",
+          "justify": "center",
+          "align": "center"
+        }
+      }
+    },
+    {
+      "id": 2,
+      "name": "marathonInterstitialPanel",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 1
+        },
+        "UiLayout": {
+          "direction": "column",
+          "paddingLeft": 2,
+          "paddingTop": 1,
+          "paddingRight": 2,
+          "paddingBottom": 1,
+          "gap": 1,
+          "align": "stretch"
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 44
+        },
+        "UiBox": {
+          "background": {
+            "palette": 0
+          },
+          "border": "double",
+          "borderColor": {
+            "palette": 10
+          }
+        },
+        "UiFocusScope": {}
+      }
+    },
+    {
+      "id": 3,
+      "name": "marathonLevelDone",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 2
+        },
+        "UiText": {
+          "text": "",
+          "foreground": {
+            "palette": 14
+          },
+          "alignX": "center"
+        },
+        "MarathonText": {
+          "line": "LevelDone"
+        }
+      }
+    },
+    {
+      "id": 4,
+      "name": "marathonLevelLines",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 2
+        },
+        "UiLayout": {
+          "direction": "column",
+          "gap": 0,
+          "align": "stretch"
+        }
+      }
+    },
+    {
+      "id": 5,
+      "name": "marathonLevelRun",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 4
+        },
+        "UiText": {
+          "text": "",
+          "foreground": {
+            "palette": 15
+          },
+          "alignX": "center"
+        },
+        "MarathonText": {
+          "line": "LevelRun"
+        }
+      }
+    },
+    {
+      "id": 6,
+      "name": "marathonLevelRecord",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 4
+        },
+        "UiText": {
+          "text": "",
+          "foreground": {
+            "palette": 11
+          },
+          "alignX": "center"
+        },
+        "MarathonText": {
+          "line": "LevelRecord"
+        }
+      }
+    },
+    {
+      "id": 7,
+      "name": "marathonTotalLines",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 2
+        },
+        "UiLayout": {
+          "direction": "column",
+          "gap": 0,
+          "align": "stretch"
+        }
+      }
+    },
+    {
+      "id": 8,
+      "name": "marathonTotal",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 7
+        },
+        "UiText": {
+          "text": "",
+          "foreground": {
+            "palette": 15
+          },
+          "alignX": "center"
+        },
+        "MarathonText": {
+          "line": "Total"
+        }
+      }
+    },
+    {
+      "id": 9,
+      "name": "marathonBestSplit",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 7
+        },
+        "UiText": {
+          "text": "",
+          "foreground": {
+            "palette": 13
+          },
+          "alignX": "center"
+        },
+        "MarathonText": {
+          "line": "BestSplit"
+        }
+      }
+    },
+    {
+      "id": 10,
+      "name": "marathonNext",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 2
+        },
+        "UiText": {
+          "text": "",
+          "foreground": {
+            "palette": 7
+          },
+          "alignX": "center"
+        },
+        "MarathonText": {
+          "line": "Next"
+        }
+      }
+    },
+    {
+      "id": 11,
+      "name": "marathonContinue",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 2
+        },
+        "UiText": {
+          "text": "Continue",
+          "alignX": "center"
+        },
+        "UiButton": {
+          "border": "none"
+        },
+        "MarbleMenuButton": {
+          "action": "ContinueMarathon",
+          "levelIndex": 0
+        }
+      }
+    },
+    {
+      "id": 12,
+      "name": "marathonInterstitialHint",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 2
+        },
+        "UiText": {
+          "text": "Enter: continue now",
+          "foreground": {
+            "palette": 8
+          },
+          "alignX": "center"
+        },
+        "ControlHint": {
+          "hint": "Interstitial"
+        }
+      }
+    }
+  ]
+}

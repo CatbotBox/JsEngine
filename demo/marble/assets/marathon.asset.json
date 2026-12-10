@@ -1,0 +1,27 @@
+{
+  "format": "jsengine-asset",
+  "version": 1,
+  "type": "MarbleMarathon",
+  "schema": {
+    "active": "boolean",
+    "levelsDone": "integer",
+    "finishedMs": "number",
+    "finishedFalls": "integer",
+    "finishedGems": "integer",
+    "splitsMs": [
+      "number"
+    ],
+    "interstitialRemainingMs": "number",
+    "rank": "integer"
+  },
+  "fields": {
+    "active": false,
+    "levelsDone": 0,
+    "finishedMs": 0,
+    "finishedFalls": 0,
+    "finishedGems": 0,
+    "splitsMs": [],
+    "interstitialRemainingMs": 0,
+    "rank": -1
+  }
+}
