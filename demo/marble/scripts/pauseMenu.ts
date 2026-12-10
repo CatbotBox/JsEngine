@@ -10,6 +10,7 @@ import {MarbleMenuAction, MarbleMenuButton} from "./menuComponents";
 import {chosenMenuButton, MenuButtonFinder, MenuStep, navigateMenu, SpawnedMenu} from "./menus";
 import {MenuSound, playMenuSound} from "./menuSounds";
 import {MovingPlatformSystem} from "./platform";
+import {recordUnfinishedAttempt} from "./progress";
 import {loadMarbleLevel, loadMarbleTitle, MARBLE_CONFIG_FILE} from "./sceneFlow";
 import {Simulation, SimulationFreeze} from "./simulationFreeze";
 import {MarbleTiltSystem} from "./tilt";
@@ -105,6 +106,7 @@ export class MarblePauseSystem extends System {
                 return;
             case MarbleMenuAction.QuitGame:
                 playMenuSound(this.world, MenuSound.Confirm);
+                recordUnfinishedAttempt(this.world, state);
                 this.world.requestQuit();
                 return;
         }

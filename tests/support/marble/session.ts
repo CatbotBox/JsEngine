@@ -9,7 +9,8 @@ import {copyPixelFrame} from "../../../src/backends/pixels/pixelFrame";
 import type {PixelFrame} from "../../../src/backends/pixels/pixelFrame";
 import type {PixelPresenter} from "../../../src/backends/pixels/pixelPresenter";
 import {MarbleMedal} from "../../../demo/marble/generated/config";
-import {PROGRESS_DOCUMENT} from "../../../demo/marble/scripts/saveDocument";
+import {UNKNOWN_RUN} from "../../../demo/marble/scripts/rankedRuns";
+import {noProgress, PROGRESS_DOCUMENT} from "../../../demo/marble/scripts/saveDocument";
 import type {LevelRecord, SavedSettings} from "../../../demo/marble/scripts/saveDocument";
 import {MARBLE_PROJECT, startCellsDemo, startPixelsDemo} from "../demoProjects";
 import {MarbleHostCommandLog} from "./hostCommandLog";
@@ -43,13 +44,13 @@ const NO_GEMS = 0;
 const DEFAULT_SETTINGS: SavedSettings | undefined = undefined;
 
 export function progressStore(levels: readonly SavedLevel[], unlocked: readonly string[], settingsOrDefaults: SavedSettings | undefined = DEFAULT_SETTINGS): MemorySaveDataStore {
-    const records = new Map(levels.map(level => [level.id, {bestTimeMs: level.bestTimeMs, fewestFalls: level.fewestFalls, bestMedal: level.bestMedal, mostGems: level.mostGems}]));
-    const data = {records, unlocked: new Set(unlocked), ghosts: new Map(), settings: settingsOrDefaults};
+    const records = new Map(levels.map(level => [level.id, {bestTimeMs: level.bestTimeMs, fewestFalls: level.fewestFalls, bestMedal: level.bestMedal, mostGems: level.mostGems, topRuns: level.topRuns}]));
+    const data = {...noProgress(), records, unlocked: new Set(unlocked), settings: settingsOrDefaults};
     return new MemorySaveDataStore([[PROGRESS_DOCUMENT.key, saveDocumentText(PROGRESS_DOCUMENT.version, PROGRESS_DOCUMENT.write!(data))]]);
 }
 
 export function record(id: string, bestTimeMs: number, fewestFalls: number, bestMedal: MarbleMedal = MarbleMedal.None, mostGems: number = NO_GEMS): SavedLevel {
-    return {id, bestTimeMs, fewestFalls, bestMedal, mostGems};
+    return {id, bestTimeMs, fewestFalls, bestMedal, mostGems, topRuns: [{timeMs: bestTimeMs, falls: fewestFalls, gems: mostGems, run: UNKNOWN_RUN}]};
 }
 
 function newWorld(): {world: DebugWorld; platform: MemoryPlatform} {
