@@ -15,12 +15,16 @@ result so the balance cannot regress silently.
 bun scripts/tanks/balance.ts                                    # NORMAL, every stage, novice and skilled, 40 seeds
 bun scripts/tanks/balance.ts --seeds 60 --difficulty all --policy all
 bun scripts/tanks/balance.ts --stage 3-4 --campaign             # play on from stage 3 until the run ends
+bun scripts/tanks/balance.ts --survival --seeds 60 --policy all # survival from wave 1 until the lives run out
 bun scripts/tanks/balance.ts --set "stages.0.killsToWin=24;difficulties.HARD.botKillsMultiplier=0.6"
 bun scripts/tanks/balance.ts --reuse-workers                    # faster while iterating, see below
 bun scripts/tanks/balance.ts --help
 ```
 
-- `--set` overrides numeric config fields for that invocation only (list entries by index or by `name`).
+- `--set` overrides numeric config fields for that invocation only (list entries by index or by `name`), survival's
+  included: `--set "survival.fieldBots.base=3;survival.extraLifeEveryWaves=4"`.
+- `--survival` reports one row per wave (the runs that reached it) and the waves reached (p10/p50/p90 and mean); a
+  wave that runs past `--max-minutes` ends the run as a timeout.
 - A run is deterministic per seed. Bots mix the tick and their entity handle into their noise and entity handles are
   allocated per process, so every run gets its own process and waits for each scene load before stepping.
   `--reuse-workers` keeps processes for many runs, which is several times faster but makes a seed's result depend on
@@ -57,6 +61,7 @@ rates, which `--campaign` runs confirm, since every stage starts fresh.
 - HARD: hard for a skilled player (about a quarter of campaigns cleared).
 - VETERAN: very hard (a few percent).
 - Each stage harder than the last; a stage clear takes roughly 45-120 s.
+- SURVIVAL on NORMAL: a skilled player reaches about wave 8-12, a novice about wave 3-5, idle dies on wave 1.
 
 ## Method
 
@@ -139,3 +144,62 @@ Known gaps:
   and 6 are level.
 - Bots get stuck most on TRENCHES (about 50 bot-seconds per run), which also has the longest clears (about 95-110 s).
 - An idle player tucked away on BUNKERS or FORTRESS sometimes outlasts the bots (9 timeouts in 480 idle runs).
+
+## Survival
+
+`survival` in the config: an arena rotation (one wave each: CROSSROADS, CORRIDORS, FORTRESS, PILLARS, BUNKERS,
+TRENCHES, then round again) with six bot spawn points per arena, all clear of walls and crates for a heavy tank; a
+lives pool; and curves in the base/perWave/max style of swarm's waves, where wave n uses `base + perWave * (n - 1)`
+capped at `max`. A wave is over when all its bots are destroyed; a destroyed bot's wreck stays for the respawn delay
+and then makes room for the next bot of the wave at a free spawn point (10 units from any tank, off any crate).
+
+| Setting | Value | Wave 1 | Wave 5 | Wave 10 |
+| --- | --- | --- | --- | --- |
+| botCount | 4 + 1 per wave, max 16 | 4 | 8 | 13 |
+| fieldBots (at once) | 3 + 0.34 per wave, max 6 | 3 | 4 | 6 |
+| botSharpness | 0.5 + 0.08 per wave, max 1.6 | 0.5 | 0.82 | 1.22 |
+| killMultiplier | 1 + 1 per wave, max 20 | 1 | 5 | 10 |
+| waveClearPoints | 300 + 100 per wave, max 3000 | 300 | 700 | 1200 |
+
+Bot reaction, aim hold and fire interval are the difficulty's scaling divided by the sharpness: twice as slow as the
+stage bots on wave 1, about unscaled by wave 7 and 0.625 from wave 15. Styles join by wave with a share curve each:
+rushers from wave 1, flankers from 2, snipers from 3 and heavies from 5 (0.2 + 0.05 per wave, max 0.6); a wave's
+lineup splits its bot count by the shares and interleaves the styles. The player starts with 3 lives and gains one on
+clearing every third wave; the intermission is 3 s. Co-op scales the bot count like the campaign's kill targets and
+adds a field bot per extra player.
+
+Method: the curves were first set by hand so a wave takes 10-35 s for the skilled policy, then compared on 40 seeds
+with `--reuse-workers` (waves reached p10/p50/p90, mean):
+
+| Variant | novice | skilled |
+| --- | --- | --- |
+| fieldBots 2 + 0.4 per wave | 3/5/5, 4.5 | 7/9/13, 10.1 |
+| fieldBots 3 + 0.34 per wave (chosen) | 3/3/6, 4.1 | 7/11/13, 10.5 |
+| the same, a life every 4 waves | 2/3/6, 3.8 | 7/11/12, 9.8 |
+| the same, sharpness 0.6 + 0.06 per wave | 2/3/5, 3.1 | 7/11/13, 10.2 |
+
+The 60-seed runs then showed bots deploying into crates that shells had pushed onto spawn points (88 in 120 NORMAL
+runs) and 13 waves running past five minutes; spawn points now skip crates, which took both down (0 and 5).
+
+Results, 60 seeds with a process per run:
+
+| SURVIVAL | Waves reached p10/p50/p90 | Mean | Reached wave 10 | Median score | Median play time |
+| --- | --- | --- | --- | --- | --- |
+| NORMAL idle | 1/1/1 | 1.0 | 0% | 0 | - |
+| NORMAL novice | 3/3/5 | 3.7 | 0% | 2700 | 41 s |
+| NORMAL skilled | 7/11/13 | 10.6 | 63% | 72400 | 213 s |
+| HARD skilled | 6/9/12 | 9.0 | 37% | 61350 | 172 s |
+| VETERAN skilled | 5/8/10 | 7.7 | 13% | 56400 | 141 s |
+
+A novice's run usually ends on wave 3, FORTRESS, where snipers join; a skilled run on waves 11-12, the second BUNKERS
+and TRENCHES. Reaching wave 10 unlocks the next difficulty, so the survival route to HARD (63% of skilled NORMAL runs)
+is harder than clearing the NORMAL campaign (98%) and the route to VETERAN (37% of skilled HARD runs) a little easier
+than clearing the HARD campaign (25%).
+
+Known gaps:
+
+- HARD and VETERAN differ less in survival than in the campaign (mean waves 9.0 and 7.7): every difficulty starts with
+  the same 3 lives, so only the bot scaling separates them.
+- 4 of 60 skilled NORMAL runs and 8 of 60 on HARD and VETERAN end in a wave that runs past five minutes: the last bot
+  sits where the skilled policy finds no shot. A person hunts it down, but the policy's numbers for those runs stop
+  early.

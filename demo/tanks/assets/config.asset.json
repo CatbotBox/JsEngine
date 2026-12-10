@@ -2840,8 +2840,8 @@
         "max": 16
       },
       "fieldBots": {
-        "base": 2,
-        "perWave": 0.4,
+        "base": 3,
+        "perWave": 0.34,
         "max": 6
       },
       "botSharpness": {
