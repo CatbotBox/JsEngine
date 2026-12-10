@@ -8,8 +8,7 @@
       "enabled": true,
       "components": {
         "TankRound": {
-          "winnerPlayer": 0,
-          "resetTick": 0
+          "winnerPlayer": 0
         },
         "Ghost": {
           "mode": "Interpolated",

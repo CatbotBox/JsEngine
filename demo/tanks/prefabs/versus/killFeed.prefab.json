@@ -1,0 +1,77 @@
+{
+  "format": "jsengine-scene",
+  "version": 3,
+  "entities": [
+    {
+      "id": 1,
+      "name": "killFeed",
+      "enabled": true,
+      "components": {
+        "UiOffset": {
+          "x": -1,
+          "y": 1,
+          "anchorX": 1,
+          "anchorY": 0
+        },
+        "UiLayout": {
+          "direction": "column",
+          "align": "end"
+        },
+        "UiSortOrder": {
+          "order": 1
+        }
+      }
+    },
+    {
+      "id": 2,
+      "name": "killFeedLine1",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 1
+        },
+        "UiText": {
+          "text": "",
+          "alignX": "end"
+        },
+        "VersusFeedLine": {
+          "line": 0
+        }
+      }
+    },
+    {
+      "id": 3,
+      "name": "killFeedLine2",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 1
+        },
+        "UiText": {
+          "text": "",
+          "alignX": "end"
+        },
+        "VersusFeedLine": {
+          "line": 1
+        }
+      }
+    },
+    {
+      "id": 4,
+      "name": "killFeedLine3",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 1
+        },
+        "UiText": {
+          "text": "",
+          "alignX": "end"
+        },
+        "VersusFeedLine": {
+          "line": 2
+        }
+      }
+    }
+  ]
+}

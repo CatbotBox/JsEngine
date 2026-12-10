@@ -13,6 +13,7 @@ import {playerTintOf} from "../look/playerTints";
 import {isConnectedClient, isConnectingClient, isCoop, isVersus} from "../session";
 import {hostedJoinAddressOf} from "../ui/coop/hostAddresses";
 import {currentArenaIndexOf, currentArenaOf} from "../campaign";
+import {VersusStanding} from "../versus/versusComponents";
 import {ControlHintValues} from "./controlHints";
 import {TanksHud} from "./hudComponents";
 import {HudSystem} from "./hudSystem";
@@ -36,10 +37,12 @@ const OnlineStatus = {
 
 type OnlineStatus = typeof OnlineStatus[keyof typeof OnlineStatus];
 const OWN_ROWS = {read: {tank: Tank, owner: GhostOwner}};
+const STANDING_ROWS = {read: {standing: VersusStanding}};
 
 export class HudLinesSystem extends System {
     private _huds = this.createEntityQuery([TanksHud]);
     private _tanks = this.createEntityQuery([Tank, GhostOwner]);
+    private _standings = this.createEntityQuery([VersusStanding]);
     private readonly _status = new TextMemo();
     private readonly _respawn = new TextMemo();
     private readonly _powerUp = new TextMemo();
@@ -85,6 +88,7 @@ export class HudLinesSystem extends System {
         });
         if (this._ownPlayer !== NO_PLAYER) this._knownPlayer = this._ownPlayer;
         else if (!isConnectedClient(this.world)) this._knownPlayer = NO_PLAYER;
+        else if (isVersus(this.world)) this.knowVersusSlotOf(localOwner);
         const ownTint = playerTintOf(config, this._ownPlayer), powerUp = this.powerUpText(config);
         if (powerUp === NO_TEXT) showUiText(this.world, hud.controls, this.controlsText(look), look.dimTextRgb);
         else showUiText(this.world, hud.controls, powerUp, powerUpKindAt(config, this._ownPowerUp).tint);
@@ -92,6 +96,12 @@ export class HudLinesSystem extends System {
         const respawn = this.respawnText(look);
         showUiText(this.world, hud.respawn, respawn, ownTint);
         styleUiBox(this.world, hud.respawn, respawn === NO_TEXT ? TextColor.DEFAULT : TextColor.packedRgb(look.panelRgb), NO_BORDER, TextColor.DEFAULT);
+    }
+
+    private knowVersusSlotOf(localOwner: number): void {
+        this._standings.stream(STANDING_ROWS).consume(({standing}) => {
+            if (!standing.bot && standing.ownerId === localOwner) this._knownPlayer = standing.slot;
+        });
     }
 
     private powerUpText(config: TanksConfig): string {

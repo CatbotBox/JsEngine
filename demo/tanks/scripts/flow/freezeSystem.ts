@@ -3,7 +3,7 @@ import type {SystemCtor} from "@jsengine/engine/core";
 import {LifetimeSystem, MotionSystem} from "@jsengine/engine/motion";
 import {PredictedSimulationGroup} from "@jsengine/engine/network";
 import {TanksPhase, TanksState} from "../../generated/config";
-import {Pickup, Shell, Tank, TankRound} from "../components";
+import {Pickup, Shell, Tank} from "../components";
 import {TankBot} from "../bots/tankBot";
 import {TankBotSystem} from "../bots/tankBotSystem";
 import {PlayerTankSystem} from "../playerTankSystem";
@@ -16,7 +16,6 @@ const NO_TICK = 0;
 const TANK_ROWS = {write: {tank: Tank}};
 const SHELL_ROWS = {write: {shell: Shell}};
 const PICKUP_ROWS = {write: {pickup: Pickup}};
-const ROUND_ROWS = {write: {round: TankRound}};
 const BOT_ROWS = {write: {bot: TankBot}};
 
 function shifted(tick: number, ticks: number): number {
@@ -32,7 +31,6 @@ export class SimulationFreezeSystem extends System {
     private _tanks = this.createEntityQuery([Tank]);
     private _shells = this.createEntityQuery([Shell]);
     private _pickups = this.createEntityQuery([Pickup]);
-    private _rounds = this.createEntityQuery([TankRound]);
     private _bots = this.createEntityQuery([TankBot]);
     private readonly _freeze = new SimulationFreeze();
     private _frozenAtTick = NO_TICK;
@@ -78,9 +76,6 @@ export class SimulationFreezeSystem extends System {
         });
         this._pickups.stream(PICKUP_ROWS).consume(({pickup}) => {
             pickup.expiryTick = shifted(pickup.expiryTick, this._shiftTicks);
-        });
-        this._rounds.stream(ROUND_ROWS).consume(({round}) => {
-            round.resetTick = shifted(round.resetTick, this._shiftTicks);
         });
         this._bots.stream(BOT_ROWS).consume(({bot}) => {
             bot.nextLookTick = shifted(bot.nextLookTick, this._shiftTicks);

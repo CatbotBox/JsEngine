@@ -54,7 +54,9 @@
       "TanksRunRequests",
       "TanksSettingsMenuState",
       "TanksTitleMenu",
-      "TanksCoopSession"
+      "TanksCoopSession",
+      "TanksVersus",
+      "VersusTankHits"
     ]
   },
   "systems": {

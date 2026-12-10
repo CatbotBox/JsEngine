@@ -109,6 +109,7 @@ const SHOT_STOP_TOLERANCE_TICKS = 1;
 const NETWORK_WARNINGS = ["GhostReceiveSystem", "GhostSendSystem", "NetworkClientSystem", "NetworkClient:"];
 const FIRST_STAGE = 0;
 const SECOND_STAGE = 1;
+const SECOND_ROUND = 1;
 const TITLE_SETTLE_TICKS = 5;
 const PLAY_AREA_HALF_WIDTH_UNITS = 39;
 const PLAY_AREA_HALF_HEIGHT_UNITS = 20;
@@ -122,7 +123,7 @@ function soloSpawnPointsOf(config: TanksConfig): readonly TankSpawnPoint[] {
 }
 
 function freeForAllSpawnPointsOf(config: TanksConfig): readonly TankSpawnPoint[] {
-    return config.arenas[config.freeForAll.arena].spawnPoints;
+    return config.arenas[config.freeForAll.arenas[0]].spawnPoints;
 }
 
 function log(message: string): void {
@@ -657,16 +658,16 @@ async function checkMatch(): Promise<void> {
     const slidXs = seenXs.filter(x => x > TARGET_X + SLIDE_MARGIN_UNITS && x < respawnPoint.xUnits - SLIDE_MARGIN_UNITS);
     expect(slidXs.length === NONE, `the other player sees the respawned tank jump to its spawn point without sliding (${slidXs.length} frames between)`);
 
-    const config = server.world.resources.get(TanksConfig), spawnPoint = freeForAllSpawnPointsOf(config)[FIRST_SPAWN_POINT];
+    const config = server.world.resources.get(TanksConfig), nextArena = config.arenas[config.freeForAll.arenas[SECOND_ROUND]], spawnPoint = nextArena.spawnPoints[FIRST_SPAWN_POINT];
     setKills(server.world, FIRST_PLAYER, config.freeForAll.killsToWin);
     const winSeen = await session.runUntil(() => [first, second].every(player => winnerIn(player.world) === FIRST_PLAYER));
     expect(winSeen, "both players see the first player win the round");
-    const resetSeen = await session.runUntil(() => first.ownTank()?.alive === false);
-    const mispredictionsBeforeRespawn = mispredictionsOf(first);
-    const resetRespawned = await session.runUntil(() => isAtSpawnPoint(first.ownTank(), spawnPoint) && isAtSpawnPoint(tankOf(server.world, FIRST_PLAYER), spawnPoint));
+    const mispredictionsBeforeNextRound = mispredictionsOf(first);
+    const nextRound = await session.runUntil(() => first.world.resources.get(SceneLoader).active()?.path === nextArena.scene
+        && isAtSpawnPoint(first.ownTank(), spawnPoint) && isAtSpawnPoint(tankOf(server.world, FIRST_PLAYER), spawnPoint));
     await session.run(SETTLE_TICKS);
-    expect(resetSeen && resetRespawned && first.ownTank()?.kills === NO_KILLS, "the round reset respawns the first player's tank at its spawn point with no kills");
-    expect(mispredictionsOf(first) === mispredictionsBeforeRespawn, `the first player predicts the reset respawn without a misprediction (${mispredictionsBeforeRespawn} -> ${mispredictionsOf(first)})`);
+    expect(nextRound && first.ownTank()?.kills === NO_KILLS, `the next round starts on ${nextArena.name} with the first player's tank at its spawn point and no kills`);
+    expect(mispredictionsOf(first) === mispredictionsBeforeNextRound, `the first player predicts the next round's spawn without a misprediction (${mispredictionsBeforeNextRound} -> ${mispredictionsOf(first)})`);
     log(`first player prediction: ${mispredictionsOf(first)} mispredictions`);
 
     first.tap(Key.Escape);

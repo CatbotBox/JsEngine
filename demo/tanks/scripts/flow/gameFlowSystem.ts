@@ -5,7 +5,7 @@ import {ServerMode, TanksConfig, TanksMode, TanksPhase, TanksRun, TanksRunOption
 import {BOT_TEAM, Crate, isAlive, NO_PLAYER, Pickup, Shell, Tank, TankRound} from "../components";
 import {TanksEffect} from "../look/lookComponents";
 import {ShellContacts} from "../shellContacts";
-import {currentDifficultyOf, currentStageOf, freeForAllArenaOf, killScoreMultiplierOf, runArenaOf, stageArenaOf, waveBotsOf} from "../campaign";
+import {currentDifficultyOf, currentStageOf, killScoreMultiplierOf, runArenaOf, stageArenaOf, versusArenaOf, waveBotsOf} from "../campaign";
 import {livesGainedAfter, waveClearPointsOf} from "../survival/survivalWaves";
 import {isServerHost, isSolo} from "../session";
 import {PlayerTankSystem} from "../playerTankSystem";
@@ -281,7 +281,7 @@ export class TanksGameFlowSystem extends System {
         this._idle = false;
         if (!this._modeDecided && !this.decideMode(state)) return;
         if (state.mode === TanksMode.Versus) {
-            this.showScene(freeForAllArenaOf(this.world.resources.get(TanksConfig)).scene);
+            this.showScene(versusArenaOf(this.world).scene);
             return;
         }
         if (this._crews.takeRetryPress() && isRunOver(state.phase)) this.startRun(state, this.validDifficulty(this._crews.teamChoice().difficulty), state.survival);
@@ -298,7 +298,7 @@ export class TanksGameFlowSystem extends System {
             reloadTanksState(this.world, state);
             if (versus) this.beginVersus(state);
         }
-        this.showScene(versus ? freeForAllArenaOf(config).scene : stageArenaOf(config, FIRST_STAGE).scene);
+        this.showScene(versus ? versusArenaOf(this.world).scene : stageArenaOf(config, FIRST_STAGE).scene);
     }
 
     private decideMode(state: TanksState): boolean {

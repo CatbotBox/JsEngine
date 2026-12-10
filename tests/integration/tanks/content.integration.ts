@@ -40,6 +40,7 @@ const SETTLE_FRAMES = 5;
 const SETTLE_TICKS = TICKS_PER_SECOND;
 const MAX_FRAMES = 10 * TICKS_PER_SECOND;
 const NONE = 0;
+const NO_BOTS = 0;
 const ONE = 1;
 const SIDES = 2;
 const FIRST = 0;
@@ -680,6 +681,7 @@ async function checkOnlineRapid(): Promise<void> {
     log("--- online: a client drives over RAPID, fires faster and mispredicts nothing");
     const network = new MemoryNetwork({seed: NETWORK_SEED, conditions: CONDITIONS});
     const server = await startTanksServer(network, ServerMode.Versus);
+    server.world.resources.get(TanksConfig).freeForAll.minParticipants = NO_BOTS;
     const world = new App({platform: projectPlatform()}).createDebugWorld();
     const client = world.resources.insert(new NetworkClient(network.clientTransport, network.now));
     await insertSaveData(world);

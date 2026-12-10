@@ -14880,7 +14880,7 @@ demo/shopkeeper web gpu worker: 528 modules, 569870 bytes minified
   src/hosts/web/worldWorker.ts
   src/hosts/web/worldWorkerPlatform.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/tanks terminal cells main: 720 modules, 870253 bytes minified
+demo/tanks terminal cells main: 730 modules, 896932 bytes minified
   demo/tanks/generated/config.ts
   demo/tanks/generated/game.ts
   demo/tanks/generated/inputActions.ts
@@ -15018,6 +15018,16 @@ demo/tanks terminal cells main: 720 modules, 870253 bytes minified
   demo/tanks/scripts/ui/title/titleMenu.ts
   demo/tanks/scripts/ui/title/titleMenuSystem.ts
   demo/tanks/scripts/ui/title/titleTextSystem.ts
+  demo/tanks/scripts/versus/spawnChoice.ts
+  demo/tanks/scripts/versus/versusComponents.ts
+  demo/tanks/scripts/versus/versusContactsSystem.ts
+  demo/tanks/scripts/versus/versusHudSystem.ts
+  demo/tanks/scripts/versus/versusMatchSystem.ts
+  demo/tanks/scripts/versus/versusRanking.ts
+  demo/tanks/scripts/versus/versusRespawnSystem.ts
+  demo/tanks/scripts/versus/versusResultsSystem.ts
+  demo/tanks/scripts/versus/versusRosterSystem.ts
+  demo/tanks/scripts/versus/versusState.ts
   src/backends/cells/2d/cellsSpritePasses.ts
   src/backends/cells/2d/cellsWorldTextPasses.ts
   src/backends/cells/2d/schemas.ts
@@ -15661,7 +15671,7 @@ demo/tanks web cells page: 53 modules, 68473 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/tanks web cells worker: 707 modules, 859520 bytes minified
+demo/tanks web cells worker: 717 modules, 886178 bytes minified
   demo/tanks/generated/config.ts
   demo/tanks/generated/game.ts
   demo/tanks/generated/inputActions.ts
@@ -15799,6 +15809,16 @@ demo/tanks web cells worker: 707 modules, 859520 bytes minified
   demo/tanks/scripts/ui/title/titleMenu.ts
   demo/tanks/scripts/ui/title/titleMenuSystem.ts
   demo/tanks/scripts/ui/title/titleTextSystem.ts
+  demo/tanks/scripts/versus/spawnChoice.ts
+  demo/tanks/scripts/versus/versusComponents.ts
+  demo/tanks/scripts/versus/versusContactsSystem.ts
+  demo/tanks/scripts/versus/versusHudSystem.ts
+  demo/tanks/scripts/versus/versusMatchSystem.ts
+  demo/tanks/scripts/versus/versusRanking.ts
+  demo/tanks/scripts/versus/versusRespawnSystem.ts
+  demo/tanks/scripts/versus/versusResultsSystem.ts
+  demo/tanks/scripts/versus/versusRosterSystem.ts
+  demo/tanks/scripts/versus/versusState.ts
   src/backends/cells/2d/cellsSpritePasses.ts
   src/backends/cells/2d/cellsWorldTextPasses.ts
   src/backends/cells/2d/schemas.ts
@@ -16422,7 +16442,7 @@ demo/tanks web pixels page: 52 modules, 60579 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/tanks web pixels worker: 731 modules, 872736 bytes minified
+demo/tanks web pixels worker: 741 modules, 899408 bytes minified
   demo/tanks/backend/pixels/tanksPixelsFitSystem.ts
   demo/tanks/generated/config.ts
   demo/tanks/generated/game.ts
@@ -16561,6 +16581,16 @@ demo/tanks web pixels worker: 731 modules, 872736 bytes minified
   demo/tanks/scripts/ui/title/titleMenu.ts
   demo/tanks/scripts/ui/title/titleMenuSystem.ts
   demo/tanks/scripts/ui/title/titleTextSystem.ts
+  demo/tanks/scripts/versus/spawnChoice.ts
+  demo/tanks/scripts/versus/versusComponents.ts
+  demo/tanks/scripts/versus/versusContactsSystem.ts
+  demo/tanks/scripts/versus/versusHudSystem.ts
+  demo/tanks/scripts/versus/versusMatchSystem.ts
+  demo/tanks/scripts/versus/versusRanking.ts
+  demo/tanks/scripts/versus/versusRespawnSystem.ts
+  demo/tanks/scripts/versus/versusResultsSystem.ts
+  demo/tanks/scripts/versus/versusRosterSystem.ts
+  demo/tanks/scripts/versus/versusState.ts
   demo/tanks/scripts/viewFit.ts
   src/backends/cells/cellFrame.ts
   src/backends/pixels/2d/pixelsSpritePasses.ts
@@ -17206,7 +17236,7 @@ demo/tanks web gpu page: 51 modules, 60089 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/tanks web gpu worker: 765 modules, 936907 bytes minified
+demo/tanks web gpu worker: 775 modules, 963598 bytes minified
   demo/tanks/backend/gpu/tanksGpuFitSystem.ts
   demo/tanks/generated/config.ts
   demo/tanks/generated/game.ts
@@ -17345,6 +17375,16 @@ demo/tanks web gpu worker: 765 modules, 936907 bytes minified
   demo/tanks/scripts/ui/title/titleMenu.ts
   demo/tanks/scripts/ui/title/titleMenuSystem.ts
   demo/tanks/scripts/ui/title/titleTextSystem.ts
+  demo/tanks/scripts/versus/spawnChoice.ts
+  demo/tanks/scripts/versus/versusComponents.ts
+  demo/tanks/scripts/versus/versusContactsSystem.ts
+  demo/tanks/scripts/versus/versusHudSystem.ts
+  demo/tanks/scripts/versus/versusMatchSystem.ts
+  demo/tanks/scripts/versus/versusRanking.ts
+  demo/tanks/scripts/versus/versusRespawnSystem.ts
+  demo/tanks/scripts/versus/versusResultsSystem.ts
+  demo/tanks/scripts/versus/versusRosterSystem.ts
+  demo/tanks/scripts/versus/versusState.ts
   demo/tanks/scripts/viewFit.ts
   src/backends/cells/cellFrame.ts
   src/backends/gpu/2d/gpuSpriteAtlas.ts

@@ -150,7 +150,7 @@ export class ShellFlightSystem extends System {
         const length = Math.hypot(shell.stepXUnits, shell.stepYUnits);
         this._contactsOrNone?.record(this._targets[target],
             length > NO_LENGTH ? shell.stepXUnits / length : NO_DIRECTION,
-            length > NO_LENGTH ? shell.stepYUnits / length : NO_DIRECTION);
+            length > NO_LENGTH ? shell.stepYUnits / length : NO_DIRECTION, shell.team);
     }
 
     private nearestTouchedTarget(ownerId: number, team: number, x: number, y: number): number {
