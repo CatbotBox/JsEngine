@@ -27,6 +27,7 @@ export const ResultLine = {
     Medal: "medal",
     NextMedal: "nextMedal",
     Record: "record",
+    Rank: "rank",
     Cleared: "cleared",
     BestTotal: "bestTotal",
 } as const;

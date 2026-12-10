@@ -2,12 +2,15 @@ import type {SaveDocument} from "@jsengine/engine/saveData";
 import {MarbleMedal} from "../generated/config";
 import {ghostTrackOf, savedGhostTrackOf} from "./ghostTrack";
 import type {GhostTrack} from "./ghostTrack";
+import {byTime, UNKNOWN_RUN} from "./rankedRuns";
+import type {MarathonRun, RankedRun} from "./rankedRuns";
 
 export interface LevelRecord {
     readonly bestTimeMs: number;
     readonly fewestFalls: number;
     readonly bestMedal: MarbleMedal;
     readonly mostGems: number;
+    readonly topRuns: readonly RankedRun[];
 }
 
 export interface SavedSettings {
@@ -20,17 +23,27 @@ export interface SavedSettings {
     readonly showGhost: boolean | undefined;
 }
 
+export interface MarbleStats {
+    playTimeMs: number;
+    falls: number;
+    marathonsFinished: number;
+    runCount: number;
+}
+
 export interface MarbleProgressData {
     readonly records: Map<string, LevelRecord>;
     readonly unlocked: Set<string>;
     readonly ghosts: Map<string, GhostTrack>;
     settings: SavedSettings | undefined;
+    marathonRuns: MarathonRun[];
+    stats: MarbleStats;
 }
 
 export const RECORDS_ONLY_VERSION = 1;
 export const WITH_SETTINGS_VERSION = 2;
 export const WITH_GEMS_VERSION = 3;
-const WITH_GHOSTS_VERSION = 4;
+export const WITH_GHOSTS_VERSION = 4;
+const WITH_TOP_RUNS_VERSION = 5;
 const PROGRESS_KEY = "progress";
 const NO_MS = 0;
 const NO_COUNT = 0;
@@ -57,16 +70,51 @@ function isDuration(value: unknown): value is number {
     return typeof value === "number" && Number.isFinite(value) && value >= NO_MS;
 }
 
+function isDurationList(value: unknown): value is number[] {
+    return Array.isArray(value) && value.every(isDuration);
+}
+
 function savedGemsOf(data: Record<string, unknown>, storedVersion: number): number | undefined {
     if (storedVersion < WITH_GEMS_VERSION) return NO_COUNT;
     return isCount(data.mostGems) ? data.mostGems : undefined;
+}
+
+function rankedRunOf(data: unknown): RankedRun | undefined {
+    if (!isRecord(data)) return undefined;
+    const {timeMs, falls, gems, run} = data;
+    if (!isDuration(timeMs) || !isCount(falls) || !isCount(gems) || !isCount(run)) return undefined;
+    return {timeMs, falls, gems, run};
+}
+
+function marathonRunOf(data: unknown): MarathonRun | undefined {
+    const run = rankedRunOf(data);
+    if (run === undefined || !isRecord(data) || !isDurationList(data.splitsMs)) return undefined;
+    return {...run, splitsMs: data.splitsMs};
+}
+
+function runListOf<Run extends RankedRun>(data: unknown, runOf: (saved: unknown) => Run | undefined): Run[] | undefined {
+    if (!Array.isArray(data)) return undefined;
+    const runs: Run[] = [];
+    for (const saved of data) {
+        const run = runOf(saved);
+        if (run === undefined) return undefined;
+        runs.push(run);
+    }
+    return runs.sort(byTime);
+}
+
+function topRunsOf(data: Record<string, unknown>, storedVersion: number, best: RankedRun): readonly RankedRun[] | undefined {
+    if (storedVersion < WITH_TOP_RUNS_VERSION) return [best];
+    return runListOf(data.topRuns, rankedRunOf);
 }
 
 function levelRecordOf(data: unknown, storedVersion: number): LevelRecord | undefined {
     if (!isRecord(data) || !isDuration(data.bestTimeMs) || !isCount(data.fewestFalls) || !isMedal(data.bestMedal)) return undefined;
     const mostGems = savedGemsOf(data, storedVersion);
     if (mostGems === undefined) return undefined;
-    return {bestTimeMs: data.bestTimeMs, fewestFalls: data.fewestFalls, bestMedal: data.bestMedal, mostGems};
+    const topRuns = topRunsOf(data, storedVersion, {timeMs: data.bestTimeMs, falls: data.fewestFalls, gems: mostGems, run: UNKNOWN_RUN});
+    if (topRuns === undefined) return undefined;
+    return {bestTimeMs: data.bestTimeMs, fewestFalls: data.fewestFalls, bestMedal: data.bestMedal, mostGems, topRuns};
 }
 
 function savedSettingsOf(data: unknown): SavedSettings | undefined {
@@ -93,6 +141,23 @@ function savedGhostsFrom(ghosts: ReadonlyMap<string, GhostTrack>): Record<string
     return saved;
 }
 
+export function noStats(): MarbleStats {
+    return {playTimeMs: NO_MS, falls: NO_COUNT, marathonsFinished: NO_COUNT, runCount: NO_COUNT};
+}
+
+function savedStatsOf(data: unknown, storedVersion: number): MarbleStats | undefined {
+    if (storedVersion < WITH_TOP_RUNS_VERSION) return noStats();
+    if (!isRecord(data)) return undefined;
+    const {playTimeMs, falls, marathonsFinished, runCount} = data;
+    if (!isDuration(playTimeMs) || !isCount(falls) || !isCount(marathonsFinished) || !isCount(runCount)) return undefined;
+    return {playTimeMs, falls, marathonsFinished, runCount};
+}
+
+function savedMarathonRunsOf(data: unknown, storedVersion: number): MarathonRun[] | undefined {
+    if (storedVersion < WITH_TOP_RUNS_VERSION) return [];
+    return isRecord(data) ? runListOf(data.topRuns, marathonRunOf) : undefined;
+}
+
 function progressDataOf(data: unknown, storedVersion: number): MarbleProgressData | undefined {
     if (!isRecord(data) || !isRecord(data.levels) || !isTextList(data.unlocked)) return undefined;
     const records = new Map<string, LevelRecord>();
@@ -101,22 +166,31 @@ function progressDataOf(data: unknown, storedVersion: number): MarbleProgressDat
         if (record === undefined) return undefined;
         records.set(levelId, record);
     }
+    const marathonRuns = savedMarathonRunsOf(data.marathon, storedVersion), stats = savedStatsOf(data.stats, storedVersion);
+    if (marathonRuns === undefined || stats === undefined) return undefined;
     const settings = storedVersion >= WITH_SETTINGS_VERSION ? savedSettingsOf(data.settings) : undefined;
-    return {records, unlocked: new Set(data.unlocked), ghosts: savedGhostsOf(data.ghosts, storedVersion), settings};
+    return {records, unlocked: new Set(data.unlocked), ghosts: savedGhostsOf(data.ghosts, storedVersion), settings, marathonRuns, stats};
 }
 
 function isReadableVersion(storedVersion: number): boolean {
-    return storedVersion >= RECORDS_ONLY_VERSION && storedVersion <= WITH_GHOSTS_VERSION;
+    return storedVersion >= RECORDS_ONLY_VERSION && storedVersion <= WITH_TOP_RUNS_VERSION;
 }
 
 export function noProgress(): MarbleProgressData {
-    return {records: new Map(), unlocked: new Set(), ghosts: new Map(), settings: undefined};
+    return {records: new Map(), unlocked: new Set(), ghosts: new Map(), settings: undefined, marathonRuns: [], stats: noStats()};
 }
 
 export const PROGRESS_DOCUMENT: SaveDocument<MarbleProgressData> = {
     key: PROGRESS_KEY,
-    version: WITH_GHOSTS_VERSION,
+    version: WITH_TOP_RUNS_VERSION,
     fallback: noProgress,
     read: (data, storedVersion) => isReadableVersion(storedVersion) ? progressDataOf(data, storedVersion) : undefined,
-    write: progress => ({levels: Object.fromEntries(progress.records), unlocked: [...progress.unlocked], settings: progress.settings ?? NO_SAVED_SETTINGS, ghosts: savedGhostsFrom(progress.ghosts)}),
+    write: progress => ({
+        levels: Object.fromEntries(progress.records),
+        unlocked: [...progress.unlocked],
+        settings: progress.settings ?? NO_SAVED_SETTINGS,
+        ghosts: savedGhostsFrom(progress.ghosts),
+        marathon: {topRuns: progress.marathonRuns},
+        stats: progress.stats,
+    }),
 };

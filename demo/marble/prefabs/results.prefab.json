@@ -223,6 +223,26 @@
       }
     },
     {
+      "id": 19,
+      "name": "resultRank",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 7
+        },
+        "UiText": {
+          "text": "",
+          "foreground": {
+            "palette": 11
+          },
+          "alignX": "center"
+        },
+        "ResultText": {
+          "line": "Rank"
+        }
+      }
+    },
+    {
       "id": 11,
       "name": "resultCleared",
       "enabled": true,

@@ -1,6 +1,7 @@
 import type {World} from "@jsengine/engine/core";
 import {DataAssets, dataAssetPathOf, SceneLoadCancelledError, SceneLoader} from "@jsengine/engine/scene";
 import {MarbleConfig, MarblePhase, MarbleState} from "../generated/config";
+import {recordUnfinishedAttempt} from "./progress";
 
 const STATE_FILE = "assets/state.asset.json";
 export const MARBLE_CONFIG_FILE = "assets/config.asset.json";
@@ -27,6 +28,7 @@ export function loadMarbleLevel(world: World, levelIndex: number): void {
     const state = world.resources.get(MarbleState), config = world.resources.get(MarbleConfig);
     const path = config.levels[levelIndex]?.scenePath;
     if (path === undefined) throw new Error(`Marble has no scene for level ${levelIndex}: list the levels under "levels" in ${MARBLE_CONFIG_FILE}`);
+    recordUnfinishedAttempt(world, state);
     state.levelIndex = levelIndex;
     state.phase = MarblePhase.Loading;
     state.paused = false;
@@ -35,6 +37,7 @@ export function loadMarbleLevel(world: World, levelIndex: number): void {
 
 export function loadMarbleTitle(world: World): void {
     const state = world.resources.get(MarbleState), config = world.resources.get(MarbleConfig);
+    recordUnfinishedAttempt(world, state);
     state.phase = MarblePhase.Title;
     state.paused = false;
     loadScene(world, state, config.titleScenePath);

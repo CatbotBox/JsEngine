@@ -81,7 +81,10 @@
       "allClearedText": "string",
       "bestTotalText": "string",
       "gemsText": "string",
-      "allGemsText": "string"
+      "allGemsText": "string",
+      "rankTexts": [
+        "string"
+      ]
     },
     "MarbleMusic": {
       "title": "asset<audioClip>?",
@@ -232,6 +235,9 @@
       "beatenText": "string",
       "notBeatenText": "string",
       "tiedText": "string"
+    },
+    "MarbleRecords": {
+      "topRunCount": "integer"
     }
   },
   "schema": {
@@ -279,7 +285,8 @@
     "bumpers": "Bumpers",
     "boostPads": "BoostPads",
     "bannerColor": "textColor",
-    "ghostRace": "GhostRace"
+    "ghostRace": "GhostRace",
+    "records": "MarbleRecords"
   },
   "fields": {
     "levels": [
@@ -518,7 +525,13 @@
       "allClearedText": "All levels cleared!",
       "bestTotalText": "Best times total {time} s",
       "gemsText": "Gems {gems}/{total}",
-      "allGemsText": "Gems {gems}/{total}   All gems!"
+      "allGemsText": "Gems {gems}/{total}   All gems!",
+      "rankTexts": [
+        "2nd best!",
+        "3rd best!",
+        "4th best!",
+        "5th best!"
+      ]
     },
     "music": {
       "title": {
@@ -746,6 +759,9 @@
       "beatenText": "Ghost {time} s: beaten by {margin} s",
       "notBeatenText": "Ghost {time} s: {margin} s ahead",
       "tiedText": "Ghost {time} s: tied"
+    },
+    "records": {
+      "topRunCount": 5
     }
   }
 }

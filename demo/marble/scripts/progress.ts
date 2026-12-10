@@ -1,16 +1,19 @@
 import {Resource} from "@jsengine/engine/core";
 import type {World} from "@jsengine/engine/core";
 import {SaveData} from "@jsengine/engine/saveData";
-import {MarbleMedal, MarbleRecord, MarbleSettings} from "../generated/config";
+import {MarbleMedal, MarblePhase, MarbleRecord, MarbleSettings} from "../generated/config";
 import type {MarbleConfig, MarbleState, MedalTimes} from "../generated/config";
 import {raceGhostRunOf} from "./ghostRun";
 import {FIRST_LEVEL_INDEX, levelIndexAfter} from "./levels";
-import {MEDALS_BY_RANK, noProgress, PROGRESS_DOCUMENT} from "./saveDocument";
+import {insertRankedRun} from "./rankedRuns";
+import type {RankedRun} from "./rankedRuns";
+import {MEDALS_BY_RANK, noProgress, noStats, PROGRESS_DOCUMENT} from "./saveDocument";
 import type {LevelRecord, MarbleProgressData, SavedSettings} from "./saveDocument";
 import {applySavedSettings} from "./savedSettings";
 
 const NO_MS = 0;
 const NO_GEMS = 0;
+const NO_FALLS = 0;
 const NEXT_RANK = 1;
 
 export class MarbleProgress extends Resource {
@@ -44,6 +47,8 @@ export function resetProgress(world: World): void {
     progress.data.records.clear();
     progress.data.unlocked.clear();
     progress.data.ghosts.clear();
+    progress.data.marathonRuns = [];
+    progress.data.stats = noStats();
     progress.revision++;
     saveDataOf(world).save(PROGRESS_DOCUMENT, progress.data);
 }
@@ -111,14 +116,15 @@ function unlockLevelAfter(config: MarbleConfig, progress: MarbleProgressData, le
     return true;
 }
 
-function recordOf(previousOrUndefined: LevelRecord | undefined, state: MarbleState): LevelRecord {
+function recordOf(previousOrUndefined: LevelRecord | undefined, state: MarbleState, topRuns: readonly RankedRun[]): LevelRecord {
     const {elapsedMs, falls, medal, gems} = state;
-    if (previousOrUndefined === undefined) return {bestTimeMs: elapsedMs, fewestFalls: falls, bestMedal: medal, mostGems: gems};
+    if (previousOrUndefined === undefined) return {bestTimeMs: elapsedMs, fewestFalls: falls, bestMedal: medal, mostGems: gems, topRuns};
     return {
         bestTimeMs: Math.min(previousOrUndefined.bestTimeMs, elapsedMs),
         fewestFalls: Math.min(previousOrUndefined.fewestFalls, falls),
         bestMedal: betterMedal(previousOrUndefined.bestMedal, medal),
         mostGems: Math.max(previousOrUndefined.mostGems, gems),
+        topRuns,
     };
 }
 
@@ -132,21 +138,38 @@ function improves(record: LevelRecord, previous: LevelRecord): boolean {
     return record.bestTimeMs < previous.bestTimeMs || record.fewestFalls < previous.fewestFalls || record.bestMedal !== previous.bestMedal || record.mostGems > previous.mostGems;
 }
 
+function countAttempt(data: MarbleProgressData, state: MarbleState): void {
+    data.stats.playTimeMs += state.elapsedMs;
+    data.stats.falls += state.falls;
+}
+
 export function recordLevelResult(world: World, config: MarbleConfig, state: MarbleState): void {
     const level = config.levels[state.levelIndex];
     if (level === undefined) return;
     const progress = marbleProgressOf(world), data = progress.data;
     const previous = data.records.get(level.id);
+    countAttempt(data, state);
+    data.stats.runCount++;
+    const run = data.stats.runCount;
+    const topRuns = [...previous?.topRuns ?? []];
+    state.rank = insertRankedRun(topRuns, {timeMs: state.elapsedMs, falls: state.falls, gems: state.gems, run}, config.records.topRunCount);
     state.medal = medalFor(level.medalTimes, state.elapsedMs);
-    const record = recordOf(previous, state);
+    const record = recordOf(previous, state, topRuns);
     if (previous === undefined) state.record = MarbleRecord.FirstClear;
     else state.record = improves(record, previous) ? MarbleRecord.NewBest : MarbleRecord.None;
-    const unlocked = unlockLevelAfter(config, data, state.levelIndex);
-    if (state.record === MarbleRecord.None && !unlocked) return;
+    unlockLevelAfter(config, data, state.levelIndex);
     if (previous === undefined || state.elapsedMs < previous.bestTimeMs) keepGhost(world, data, level.id, state.elapsedMs);
     data.records.set(level.id, record);
     progress.revision++;
     saveDataOf(world).save(PROGRESS_DOCUMENT, data);
+}
+
+export function recordUnfinishedAttempt(world: World, state: MarbleState): void {
+    if (state.phase !== MarblePhase.Playing || (state.elapsedMs === NO_MS && state.falls === NO_FALLS)) return;
+    const progress = marbleProgressOf(world);
+    countAttempt(progress.data, state);
+    progress.revision++;
+    saveDataOf(world).save(PROGRESS_DOCUMENT, progress.data);
 }
 
 export function loadedSettingsOf(world: World): MarbleSettings {

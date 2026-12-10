@@ -32,7 +32,8 @@
     "dropInRemainingMs": "number",
     "gems": "integer",
     "bannerTone": "BannerTone",
-    "ghostTimeMs": "number"
+    "ghostTimeMs": "number",
+    "rank": "integer"
   },
   "fields": {
     "phase": "Starting",
@@ -62,6 +63,7 @@
     "dropInRemainingMs": 0,
     "gems": 0,
     "bannerTone": "Plain",
-    "ghostTimeMs": 0
+    "ghostTimeMs": 0,
+    "rank": -1
   }
 }

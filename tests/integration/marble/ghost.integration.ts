@@ -164,7 +164,7 @@ async function checkRaces(): Promise<void> {
     const first = await savedTrack(session, store);
     expect(first !== undefined && first.durationMs === firstMs && first.sampleIntervalMs === race.sampleIntervalMs, `the first clear saves a ghost of ${secondsText(firstMs)} s (${first?.durationMs})`);
     const saved = await savedDocument(session, store);
-    expect(saved?.version === PROGRESS_DOCUMENT.version && PROGRESS_DOCUMENT.version === WITH_GEMS_VERSION + 1, `the save is version ${saved?.version}`);
+    expect(saved?.version === PROGRESS_DOCUMENT.version && PROGRESS_DOCUMENT.version > WITH_GEMS_VERSION, `the save is version ${saved?.version}`);
 
     log("--- a slower run shows the ghost along the first path and keeps it");
     expect(await retry(driver), "R retries the level");

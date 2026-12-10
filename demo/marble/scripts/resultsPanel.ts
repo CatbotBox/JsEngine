@@ -13,6 +13,7 @@ import {MenuSound, playMenuSound} from "./menuSounds";
 import {MarblePauseSystem} from "./pauseMenu";
 import {bestTimesTotalMs, everyLevelCleared, marbleProgressOf, medalAbove, medalTimeMs} from "./progress";
 import {gemTotalOf} from "./gems";
+import {FIRST_PLACE} from "./rankedRuns";
 import {ghostResultText} from "./ghostSplits";
 import {loadMarbleLevel, loadMarbleTitle, MARBLE_CONFIG_FILE} from "./sceneFlow";
 
@@ -21,6 +22,7 @@ const NO_TEXT = "";
 const CELEBRATION_OVER_MS = 0;
 const UNNAMED_LEVEL = "";
 const NO_GEMS = 0;
+const SECOND_PLACE = 1;
 const HIDDEN = false;
 const SHOWN = true;
 const LINE_ROWS = {read: {line: ResultText}, write: {label: UiText}};
@@ -29,6 +31,10 @@ const WITH_DISABLED = {includeDisabled: true} as const;
 function recordTextOf(config: MarbleConfig, record: MarbleRecord): string {
     if (record === MarbleRecord.FirstClear) return config.results.firstClearText;
     return record === MarbleRecord.NewBest ? config.results.newBestText : NO_TEXT;
+}
+
+export function rankTextOf(config: MarbleConfig, rank: number): string {
+    return rank > FIRST_PLACE ? config.results.rankTexts[rank - SECOND_PLACE] ?? NO_TEXT : NO_TEXT;
 }
 
 function medalTextOf(config: MarbleConfig, medal: MarbleMedal): string {
@@ -130,6 +136,7 @@ export class MarbleResultsSystem extends System {
         texts.set(ResultLine.Medal, medalTextOf(config, state.medal));
         texts.set(ResultLine.NextMedal, nextMedalTextOf(config, state));
         texts.set(ResultLine.Record, recordTextOf(config, state.record));
+        texts.set(ResultLine.Rank, rankTextOf(config, state.rank));
         texts.set(ResultLine.Cleared, finished ? config.results.allClearedText : NO_TEXT);
         texts.set(ResultLine.BestTotal, finished ? formatHudText(config.results.bestTotalText, {time: secondsText(bestTimesTotalMs(config, progress))}) : NO_TEXT);
         const medalColor = config.medalColors[state.medal];
