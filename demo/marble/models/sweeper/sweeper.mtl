@@ -1,0 +1,4 @@
+newmtl SweeperStripe
+Kd 1 1 1
+newmtl SweeperBand
+Kd 0.22 0.22 0.22
