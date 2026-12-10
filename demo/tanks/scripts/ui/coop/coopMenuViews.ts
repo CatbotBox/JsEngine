@@ -32,12 +32,16 @@ function setShown(world: World, entity: Entity, shown: boolean): void {
     commandBufferOf(world).setEnabledState(entity, shown);
 }
 
+function hostButtonTextOf(world: World, menu: CoopMenuConfig): string {
+    return hostsSurvival(world) ? menu.hostSurvivalButton : menu.hostCoopButton;
+}
+
 function hostNoteOf(world: World, menu: CoopMenuConfig): string {
     const local = world.resources.tryGet(LocalGameServer);
     if (local === undefined) return formatHudText(menu.hostUnavailableFormat, {reason: menu.noLocalServerReason});
     const reason = local.unavailableReason;
     if (reason !== undefined) return formatHudText(menu.hostUnavailableFormat, {reason});
-    return formatHudText(menu.hostNote, {port: local.defaultPort});
+    return formatHudText(menu.hostNote, {host: hostButtonTextOf(world, menu).trim(), port: local.defaultPort});
 }
 
 function busyTextOf(menu: CoopMenuConfig, session: TanksCoopSession): string {
@@ -60,7 +64,7 @@ export class CoopMenuTexts {
             if (interactable !== undefined && interactable.disabled !== disabled) interactable.disabled = disabled;
         }
         const label = entityManager.getComponent<UiText>(this.parts.button(TanksCoopAction.HostCoop), UiText);
-        const text = hostsSurvival(this.world) ? this.menu.hostSurvivalButton : this.menu.hostCoopButton;
+        const text = hostButtonTextOf(this.world, this.menu);
         if (label !== undefined && label.text !== text) label.text = text;
     }
 

@@ -28,7 +28,7 @@ import {coopSessionOf, TanksCoopStage} from "../../../demo/tanks/scripts/ui/coop
 import type {TanksCoopSession} from "../../../demo/tanks/scripts/ui/coop/coopSession";
 import {JOIN_ADDRESSES_DOCUMENT} from "../../../demo/tanks/scripts/progress/saveDocuments";
 import {TITLE_SCENE_FILE} from "../../../demo/tanks/scripts/flow/runPhases";
-import {TanksConfig, TanksMode, TanksPhase, TanksState} from "../../../demo/tanks/generated/config";
+import {TanksConfig, TanksMode, TanksPhase, TanksRun, TanksRunOptions, TanksState} from "../../../demo/tanks/generated/config";
 import type {HintText, TanksControlHints} from "../../../demo/tanks/generated/config";
 
 const ROOT = resolve(__dirname, "..", "..", "..");
@@ -540,7 +540,7 @@ async function checkHosting(): Promise<void> {
     const host = await startClient(tipsSeenStore(), inProcessHosting(ANY_FREE_PORT));
     await host.openMenu();
     await host.step(SETTLE_FRAMES);
-    expect(!host.hostButtonsDisabled() && host.text().includes("starts a server on port 0"), "with a local server the co-op screen offers HOST CO-OP and HOST VERSUS and says what they do");
+    expect(!host.hostButtonsDisabled() && host.text().includes("HOST CO-OP or VERSUS starts a server on port 0"), "with a local server the co-op screen offers HOST CO-OP and HOST VERSUS and says what they do");
     host.connectPad();
     host.tapPad(GamepadButton.North);
     const hosted = await host.until(() => host.playingOnline(TanksMode.Coop));
@@ -585,6 +585,18 @@ async function checkHosting(): Promise<void> {
         "hosting on a port in use explains it and stays on the title");
     await closed(busy);
     for (const world of [host.world, friend.world, blocked.world]) world.stop();
+}
+
+async function checkSurvivalHostNote(): Promise<void> {
+    log("--- with SURVIVAL chosen on the title the co-op screen hosts survival and its note says so");
+    const client = await startClient(tipsSeenStore(), inProcessHosting(ANY_FREE_PORT));
+    client.world.resources.get(TanksRunOptions).run = TanksRun.Survival;
+    await client.openMenu();
+    await client.step(SETTLE_FRAMES);
+    const text = client.text();
+    expect(text.includes(" HOST SURVIVAL ") && text.includes("HOST SURVIVAL or VERSUS starts a server on port 0") && !text.includes("HOST CO-OP") && panelFits(client),
+        "the host button reads HOST SURVIVAL and the note names HOST SURVIVAL, not HOST CO-OP");
+    client.world.stop();
 }
 
 function coopButtonDisabled(world: World): boolean {
@@ -643,8 +655,10 @@ async function main(): Promise<void> {
     }
     client.world.stop();
     await checkWithoutNetworking();
-    if (RUNS_UNDER_BUN) await checkHosting();
-    else await checkHostingUnavailable();
+    if (RUNS_UNDER_BUN) {
+        await checkHosting();
+        await checkSurvivalHostNote();
+    } else await checkHostingUnavailable();
     expect(quitRequests === NONE, `no step asked the game to quit (${quitRequests})`);
     expect(errors.length === 0, `no errors logged${errors.length > 0 ? ": " + errors.join(" | ") : ""}`);
     consoleOverride.removeConsoleEventListener(recorder);
