@@ -310,7 +310,6 @@
         "rgb"
       ],
       "pressedColor": "rgb",
-      "pressedDepthUnits": "number",
       "warningMs": "number",
       "blinkPeriodMs": "number",
       "volume": "number",
@@ -1024,7 +1023,6 @@
         "#ff8a2a"
       ],
       "pressedColor": "#26303c",
-      "pressedDepthUnits": 0.05,
       "warningMs": 1500,
       "blinkPeriodMs": 250,
       "volume": 0.8,
