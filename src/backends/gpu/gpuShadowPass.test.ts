@@ -16,6 +16,7 @@ import {DirectionalLight} from "../../engine/rendering/3d/lighting/directionalLi
 import {PointLight} from "../../engine/rendering/3d/lighting/pointLight";
 import {SpotLight} from "../../engine/rendering/3d/lighting/spotLight";
 import {RectAreaLight} from "../../engine/rendering/3d/lighting/rectAreaLight";
+import {WorldSpaceRenderBounds} from "../../engine/rendering/worldSpaceRenderBounds";
 import {LocalPosition, LocalRotation, LocalToWorld} from "../../engine/translation";
 import {MemoryPixelPresenter} from "../pixels/memoryPixelPresenter";
 import {PixelPresenterResource} from "../pixels/pixelPresenterResource";
@@ -92,6 +93,8 @@ const NEGATIVE_Z_FACE = 5;
 const BUDGET_OF_TWO = 2;
 const ONE_CUBE = 1;
 const CASTS = true;
+const DOES_NOT_CAST = false;
+const SCENE_PASS_LABEL = "scene";
 const SPOT_OUTER_CONE = 0.5;
 const DIGITS = 6;
 const SHADOW_TEXTURE_LABELS = [NO_SHADOW_MAP_LABEL, DIRECTIONAL_SHADOW_MAPS_LABEL, SPOT_SHADOW_MAPS_LABEL, POINT_SHADOW_MAPS_LABEL];
@@ -185,8 +188,12 @@ function addShadowSettings(world: World, overrides: Partial<GpuShadowSettings> =
     return world.resources.insert(Object.assign(new GpuShadowSettings(), {mapSize: MAP_SIZE, spotMapSize: SPOT_MAP_SIZE, pointMapSize: POINT_MAP_SIZE, slopeBias: SLOPE_BIAS}, overrides));
 }
 
-function addQuadAt(world: World, mesh: Mesh, x: number, z: number): void {
-    world.entityManager.createEntity("quad", [new RenderMesh(mesh), new LocalToWorld(), new LocalPosition(x, 0, z)]);
+function addQuadAt(world: World, mesh: Mesh, x: number, z: number): Entity {
+    return world.entityManager.createEntity("quad", [new RenderMesh(mesh), new LocalToWorld(), new LocalPosition(x, 0, z)]);
+}
+
+function renderMeshOf(world: World, entity: Entity): RenderMesh {
+    return world.entityManager.getComponent<RenderMesh>(entity, RenderMesh)!;
 }
 
 const nextTask = () => new Promise<void>(done => setTimeout(done, 0));
@@ -524,6 +531,58 @@ describe("GpuMeshPassSystem shadows", () => {
         addQuadAt(rig.world, mesh, FAR_TO_THE_SIDE_X, IN_FRONT_Z);
         await step(rig, SETTLE_STEPS);
         expect(instancesDrawn(lastPass(rig.device, SHADOW_PASS_LABEL)!)).toBe(1);
+    });
+
+    test("a mesh that opts out of casting is left out of the shadow map but still drawn in the scene, and casts again once it opts back in", async () => {
+        const rig = shadowRig();
+        const {world, device} = rig;
+        addSun(world);
+        addShadowSettings(world);
+        const mesh = quad();
+        const casting = addQuadAt(world, mesh, 0, IN_FRONT_Z);
+        const optedOut = addQuadAt(world, mesh, 0, IN_FRONT_Z);
+        expect(renderMeshOf(world, casting).castsShadows).toBe(CASTS);
+        renderMeshOf(world, optedOut).castsShadows = DOES_NOT_CAST;
+        await step(rig, SETTLE_STEPS);
+        expect(rig.errors).toEqual([]);
+        expect(instancesDrawn(lastPass(device, SCENE_PASS_LABEL)!)).toBe(2);
+        expect(instancesDrawn(lastPass(device, SHADOW_PASS_LABEL)!)).toBe(1);
+        renderMeshOf(world, optedOut).castsShadows = CASTS;
+        await step(rig, SETTLE_STEPS);
+        expect(instancesDrawn(lastPass(device, SHADOW_PASS_LABEL)!)).toBe(2);
+        expect(rig.errors).toEqual([]);
+    });
+
+    test("with every mesh opted out the sun keeps no map, while the scene still draws them", async () => {
+        const rig = shadowRig();
+        const {world, device} = rig;
+        addSun(world);
+        addShadowSettings(world);
+        const quadEntity = addQuadAt(world, quad(), 0, IN_FRONT_Z);
+        renderMeshOf(world, quadEntity).castsShadows = DOES_NOT_CAST;
+        await step(rig, SETTLE_STEPS);
+        expect(rig.errors).toEqual([]);
+        expect(passesLabelled(device, SHADOW_PASS_LABEL)).toEqual([]);
+        expect(lightShadowSlots(device, 1)).toEqual([NO_SHADOW_MAP_SLOT]);
+        expect(instancesDrawn(lastPass(device, SCENE_PASS_LABEL)!)).toBe(1);
+    });
+
+    test("an opted-out mesh without world-space bounds is left out of every map too", async () => {
+        const rig = shadowRig();
+        const {world, device} = rig;
+        addSun(world);
+        addLamp(world);
+        addShadowSettings(world);
+        const mesh = quad();
+        const casting = addQuadAt(world, mesh, 0, IN_FRONT_Z);
+        const optedOut = addQuadAt(world, mesh, 0, IN_FRONT_Z);
+        for (const entity of [casting, optedOut]) world.entityManager.removeComponent(entity, WorldSpaceRenderBounds);
+        renderMeshOf(world, optedOut).castsShadows = DOES_NOT_CAST;
+        await step(rig, SETTLE_STEPS);
+        expect(rig.errors).toEqual([]);
+        expect(world.entityManager.hasComponent(optedOut, WorldSpaceRenderBounds)).toBe(false);
+        expect(instancesDrawn(lastPass(device, SCENE_PASS_LABEL)!)).toBe(2);
+        expect(lastShadowSubmission(device).map(instancesDrawn)).toEqual([1, ...new Array(CUBE_FACES).fill(1)]);
     });
 
     test("casters pick a LOD level from their footprint in the shadow map, or the base level with LOD off", async () => {

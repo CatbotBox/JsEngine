@@ -18,7 +18,7 @@ export const RENDER_MESH_SCHEMA_ENTRY: SchemaEntry = {
         BackFaces: FaceCulling.BackFaces,
         FrontFaces: FaceCulling.FrontFaces,
         None: FaceCulling.None,
-    }).category(ENGINE_COMPONENT_CATEGORIES.rendering3d).build(),
+    }).boolean("castsShadows").category(ENGINE_COMPONENT_CATEGORIES.rendering3d).build(),
 };
 
 export const MESH_RENDER_SETTINGS_SCHEMA_ENTRY: SchemaEntry = {

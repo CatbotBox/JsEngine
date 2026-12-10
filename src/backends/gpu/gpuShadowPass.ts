@@ -11,7 +11,7 @@ import {assignLightShadowMap, FLOAT_BYTES} from "./gpuLightPacking";
 import type {GpuLightPacking} from "./gpuLightPacking";
 import {GpuInstanceBatcher, INSTANCE_FLOATS} from "./gpuInstanceBatcher";
 import type {GpuMeshCache} from "./gpuMeshCache";
-import {BASE_LOD_LEVEL, CULLED, GpuRowLevels, NO_ROW_LEVEL_OFFSET, visitMeshRuns} from "./gpuMeshRuns";
+import {BASE_LOD_LEVEL, CULLED, GpuRowLevels, visitMeshRuns} from "./gpuMeshRuns";
 import type {BoundedMeshSpan, MeshRunVisitor, MeshSpan, MeshSpanSource} from "./gpuMeshRuns";
 import {BASIS_FLOATS, writeLightBasis} from "./gpuLightBasis";
 import {largestAxisScaleOf} from "./gpuMatrixMath";
@@ -502,9 +502,16 @@ export class GpuShadowPass {
         this.batcher.addRows(mesh, CASTER_CULLING, this.batchKey, matrices, startRow, endRow, color, params);
     };
 
-    private readonly countUnboundedSpan = (span: MeshSpan): void => visitMeshRuns(span, undefined, NO_ROW_LEVEL_OFFSET, this.countUnboundedRun);
+    private readonly countUnboundedSpan = (span: MeshSpan): void => {
+        const firstLevel = this.rowLevels.claim(span);
+        this.selectUnboundedCasterLevels(span, firstLevel);
+        visitMeshRuns(span, this.rowLevels.levels, firstLevel, this.countUnboundedRun);
+    };
 
-    private readonly fillUnboundedSpan = (span: MeshSpan): void => visitMeshRuns(span, undefined, NO_ROW_LEVEL_OFFSET, this.fillRun);
+    private readonly fillUnboundedSpan = (span: MeshSpan): void => {
+        const firstLevel = this.rowLevels.claim(span);
+        visitMeshRuns(span, this.rowLevels.levels, firstLevel, this.fillRun);
+    };
 
     private readonly countBoundedSpan = (span: BoundedMeshSpan): void => {
         const firstLevel = this.rowLevels.claim(span);
@@ -524,8 +531,9 @@ export class GpuShadowPass {
         const caster = this.view.caster!;
         const input = this.input;
         for (let row = start, out = firstLevel, b = start * AABB_STRIDE; row < end; row++, out++, b += AABB_STRIDE) {
-            const mesh = (renderMeshes.get(row) as RenderMesh).mesh;
-            const casts = mesh !== undefined && caster.acceptsCaster(
+            const renderMesh = renderMeshes.get(row) as RenderMesh;
+            const mesh = renderMesh.mesh;
+            const casts = mesh !== undefined && renderMesh.castsShadows && caster.acceptsCaster(
                 bounds[b + AABB_MIN_X], bounds[b + AABB_MIN_Y], bounds[b + AABB_MIN_Z],
                 bounds[b + AABB_MAX_X], bounds[b + AABB_MAX_Y], bounds[b + AABB_MAX_Z],
             );
@@ -536,6 +544,14 @@ export class GpuShadowPass {
             } else {
                 levels[out] = BASE_LOD_LEVEL;
             }
+        }
+    }
+
+    private selectUnboundedCasterLevels({start, end, stores}: MeshSpan, firstLevel: number): void {
+        const renderMeshes = stores.renderMesh!;
+        const levels = this.rowLevels.levels;
+        for (let row = start, out = firstLevel; row < end; row++, out++) {
+            levels[out] = (renderMeshes.get(row) as RenderMesh).castsShadows ? BASE_LOD_LEVEL : CULLED;
         }
     }
 
