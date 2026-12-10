@@ -121,3 +121,28 @@ export function restoreShopRecord(world: World): void {
 export function saveShopRecord(world: World): void {
     world.resources.getOrCreate(SaveData).save(SHOP_RECORD_DOCUMENT, {fewestDaysToDeed: world.resources.get(ShopState).bestDays});
 }
+
+export interface SavedVolumes {
+    readonly musicVolume: number;
+    readonly soundVolume: number;
+}
+
+const FIRST_VOLUMES_VERSION = 1;
+const SILENT = 0;
+const FULL_VOLUME = 1;
+
+function isVolume(value: unknown): value is number {
+    return typeof value === "number" && value >= SILENT && value <= FULL_VOLUME;
+}
+
+function savedVolumesOf(data: unknown, storedVersion: number): SavedVolumes | undefined {
+    if (storedVersion !== FIRST_VOLUMES_VERSION || !isRecord(data) || !isVolume(data.musicVolume) || !isVolume(data.soundVolume)) return undefined;
+    return {musicVolume: data.musicVolume, soundVolume: data.soundVolume};
+}
+
+export const VOLUMES_DOCUMENT: SaveDocument<SavedVolumes | undefined> = {
+    key: "volumes",
+    version: FIRST_VOLUMES_VERSION,
+    fallback: () => undefined,
+    read: savedVolumesOf,
+};
