@@ -1034,7 +1034,7 @@
     {
       "id": 41,
       "name": "titleRecord",
-      "enabled": true,
+      "enabled": false,
       "components": {
         "Parent": {
           "entity": 40
@@ -1066,7 +1066,7 @@
     {
       "id": 43,
       "name": "titleContinue",
-      "enabled": true,
+      "enabled": false,
       "components": {
         "Parent": {
           "entity": 42
