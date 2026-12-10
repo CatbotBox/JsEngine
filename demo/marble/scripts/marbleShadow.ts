@@ -1,0 +1,147 @@
+import {commandBufferOf, NULL_ENTITY, System} from "@jsengine/engine/core";
+import type {Entity, SystemCtor} from "@jsengine/engine/core";
+import {lerpPackedRgb} from "@jsengine/engine/animation";
+import {asFloat32Array, MAT4_ELEMENT, Quaternions, Vec} from "@jsengine/engine/math";
+import type {ReadonlyVec} from "@jsengine/engine/math";
+import {AfterPhysicsSystemGroup, PhysicsCasts, SphereCollider, TranslationAfterPhysicsSystem, Trigger} from "@jsengine/engine/physics";
+import {activeRenderBackend, BLACK_RGB} from "@jsengine/engine/rendering";
+import {DirectionalLight, RenderMesh} from "@jsengine/engine/rendering/3d";
+import {PrefabSpawner, requirePrefab} from "@jsengine/engine/scene";
+import {LocalPosition, LocalRotation, LocalScale, LocalToWorld} from "@jsengine/engine/translation";
+import {Marble, MarbleShadow} from "./components";
+import {fractionBetween} from "./fractions";
+import {MarbleFlowSystem} from "./marbleFlow";
+import {MARBLE_CONFIG_FILE} from "./sceneFlow";
+import {MarbleConfig, MarbleState} from "../generated/config";
+import type {BlobShadow} from "../generated/config";
+
+const SHADOW_PREFAB_FIELD = "MarbleConfig.shadow.prefab";
+const GPU_BACKEND = "gpu";
+const GROUNDED_UNITS = 0;
+const FULL_SHADE = 1;
+const FLAT_THICKNESS = 1;
+const UPRIGHT_COSINE = 1;
+const LEVEL_AXIS_LENGTH = 1e-6;
+const NO_TILT_RAD = 0;
+const ACROSS_SLOPE = 0;
+const LOWEST_SUN_DROP = 0.2;
+const HIDDEN = false;
+const WITH_DISABLED = {includeDisabled: true} as const;
+const WITH_ENTITIES = {includeEntity: true} as const;
+const STILL = 0;
+const DOWNWARD = -1;
+const DOWN: ReadonlyVec<3> = Vec.alloc3(STILL, DOWNWARD, STILL);
+
+export class MarbleShadowSystem extends System {
+    private readonly marbles = this.createEntityQuery([Marble, LocalPosition, LocalScale, SphereCollider]);
+    private readonly shadows = this.createEntityQuery([MarbleShadow, LocalPosition, LocalRotation, LocalScale, RenderMesh]);
+    private readonly suns = this.createEntityQuery([DirectionalLight, LocalToWorld]);
+    private readonly ground = new PhysicsCasts(this, {targetsWithout: [Trigger, Marble]});
+    private readonly marbleUnits = Vec.alloc3();
+    private readonly sunDirection = Vec.alloc3();
+    private readonly tiltAxis = Vec.alloc3();
+    private readonly surfaceTilt = Vec.alloc4();
+    private marble: Entity = NULL_ENTITY;
+    private marbleRadiusUnits = GROUNDED_UNITS;
+    private shadow: Entity = NULL_ENTITY;
+    private shown = HIDDEN;
+
+    protected override systemGroup() {
+        return AfterPhysicsSystemGroup;
+    }
+
+    override updateAfter(): readonly SystemCtor<System>[] {
+        return [MarbleFlowSystem];
+    }
+
+    override updateBefore(): readonly SystemCtor<System>[] {
+        return [TranslationAfterPhysicsSystem];
+    }
+
+    protected onCreate(): void {
+        this.requireResourceForUpdate(MarbleConfig);
+        this.requireResourceForUpdate(MarbleState);
+    }
+
+    onUpdate(): void {
+        if (this.world.resources.get(MarbleState).paused) return;
+        const config = this.world.resources.get(MarbleConfig).shadow;
+        if (!this.world.entityManager.exists(this.shadow)) {
+            this.spawnShadow(config);
+            return;
+        }
+        this.show(this.findMarble() && this.drawsOnThisBackend(config) && this.placeShadow(config));
+    }
+
+    private spawnShadow(config: BlobShadow): void {
+        const prefab = requirePrefab(config.prefab, SHADOW_PREFAB_FIELD, MARBLE_CONFIG_FILE);
+        this.shadow = this.world.resources.get(PrefabSpawner).spawn(commandBufferOf(this.world), prefab).root;
+        this.shown = HIDDEN;
+    }
+
+    private drawsOnThisBackend(config: BlobShadow): boolean {
+        return config.drawOnGpu || activeRenderBackend(this.world) !== GPU_BACKEND;
+    }
+
+    private findMarble(): boolean {
+        this.marble = NULL_ENTITY;
+        this.marbles.stream({read: {position: LocalPosition, scale: LocalScale, collider: SphereCollider}}, WITH_ENTITIES).consume(row => {
+            if (this.marble !== NULL_ENTITY) return;
+            this.marble = row.entity;
+            Vec.copy(this.marbleUnits, row.position.xyz);
+            this.marbleRadiusUnits = row.collider.radiusUnits * Math.max(row.scale.x, row.scale.y, row.scale.z);
+        });
+        return this.marble !== NULL_ENTITY;
+    }
+
+    private findSunDirection(): void {
+        Vec.copy(this.sunDirection, DOWN);
+        this.suns.stream({read: {localToWorld: LocalToWorld}}).consume(row => {
+            const m = asFloat32Array(row.localToWorld.matrix);
+            if (m[MAT4_ELEMENT.m12] > -LOWEST_SUN_DROP) return;
+            Vec.set3(this.sunDirection, m[MAT4_ELEMENT.m02], m[MAT4_ELEMENT.m12], m[MAT4_ELEMENT.m22]);
+        });
+    }
+
+    private placeShadow(config: BlobShadow): boolean {
+        if (!this.ground.raycast(this.marbleUnits, DOWN, config.castUnits, this.marble)) return false;
+        const hit = this.ground.hit, height = Math.max(GROUNDED_UNITS, hit.distanceUnits - this.marbleRadiusUnits);
+        const highness = fractionBetween(height, GROUNDED_UNITS, config.fadeHeightUnits);
+        if (highness >= FULL_SHADE) return false;
+        const surfaceColor = this.world.entityManager.getComponent<RenderMesh>(hit.entity, RenderMesh)?.color ?? config.surfaceColor;
+        const shade = config.contactShade + (FULL_SHADE - config.contactShade) * highness;
+        const color = lerpPackedRgb(BLACK_RGB, surfaceColor, shade);
+        const radius = config.restRadiusUnits + (config.highRadiusUnits - config.restRadiusUnits) * highness;
+        this.findSunDirection();
+        this.tiltOnto(hit.normal);
+        const sun = this.sunDirection, alongSun = hit.distanceUnits * config.sunSlant / -Vec.y(sun);
+        const point = hit.point, normal = hit.normal, lift = config.liftUnits;
+        this.shadows.stream({write: {position: LocalPosition, rotation: LocalRotation, scale: LocalScale, mesh: RenderMesh}}, WITH_DISABLED).consume(row => {
+            row.position.x = Vec.x(point) + Vec.x(normal) * lift + Vec.x(sun) * alongSun;
+            row.position.y = Vec.y(point) + Vec.y(normal) * lift;
+            row.position.z = Vec.z(point) + Vec.z(normal) * lift + Vec.z(sun) * alongSun;
+            row.rotation.xyzw = this.surfaceTilt;
+            row.scale.x = row.scale.z = radius;
+            row.scale.y = FLAT_THICKNESS;
+            row.mesh.color = color;
+        });
+        return true;
+    }
+
+    private tiltOnto(normal: ReadonlyVec<3>): void {
+        Vec.set3(this.tiltAxis, Vec.z(normal), ACROSS_SLOPE, -Vec.x(normal));
+        const axisLength = Math.hypot(Vec.x(this.tiltAxis), Vec.z(this.tiltAxis));
+        if (axisLength < LEVEL_AXIS_LENGTH) {
+            Quaternions.qFromAxisAngleInto(this.surfaceTilt, DOWN, NO_TILT_RAD);
+            return;
+        }
+        Vec.set3(this.tiltAxis, Vec.x(this.tiltAxis) / axisLength, ACROSS_SLOPE, Vec.z(this.tiltAxis) / axisLength);
+        Quaternions.qFromAxisAngleInto(this.surfaceTilt, this.tiltAxis, Math.acos(Math.min(UPRIGHT_COSINE, Vec.y(normal))));
+    }
+
+    private show(visible: boolean): void {
+        if (visible === this.shown) return;
+        this.shown = visible;
+        commandBufferOf(this.world).setEnabledState(this.shadow, visible);
+    }
+}

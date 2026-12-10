@@ -125,6 +125,18 @@
       "minLayoutRows": "number",
       "scaleStep": "number",
       "minScale": "number"
+    },
+    "BlobShadow": {
+      "prefab": "asset<prefab>",
+      "restRadiusUnits": "number",
+      "highRadiusUnits": "number",
+      "fadeHeightUnits": "number",
+      "contactShade": "number",
+      "liftUnits": "number",
+      "castUnits": "number",
+      "sunSlant": "number",
+      "surfaceColor": "rgb",
+      "drawOnGpu": "boolean"
     }
   },
   "schema": {
@@ -161,7 +173,8 @@
     "resetConfirmPrefab": "asset<prefab>",
     "settingRanges": "SettingRanges",
     "settingsTexts": "SettingsTexts",
-    "uiSizeFit": "UiSizeFit"
+    "uiSizeFit": "UiSizeFit",
+    "shadow": "BlobShadow"
   },
   "fields": {
     "levels": [
@@ -405,6 +418,20 @@
       "minLayoutRows": 24,
       "scaleStep": 0.25,
       "minScale": 0.5
+    },
+    "shadow": {
+      "prefab": {
+        "path": "prefabs/marbleShadow.prefab.json"
+      },
+      "restRadiusUnits": 0.65,
+      "highRadiusUnits": 0.3,
+      "fadeHeightUnits": 3,
+      "contactShade": 0.6,
+      "liftUnits": 0.03,
+      "castUnits": 6,
+      "sunSlant": 1,
+      "surfaceColor": "#3f5f80",
+      "drawOnGpu": false
     }
   }
 }

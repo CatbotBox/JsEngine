@@ -91,9 +91,12 @@ export function playFerries(driver: MarbleDriver): boolean {
         && driver.follow(FERRIES_OVER_THE_BRIDGE, () => driver.won);
 }
 
+export function playSummitToRamp(driver: MarbleDriver): boolean {
+    return driver.follow(SUMMIT_TO_PLATFORM) && crossOnPlatform(driver, SUMMIT_PLATFORM, driver.marble().z, SUMMIT_LANDING_Z, SUMMIT_ACROSS_GAP_Z);
+}
+
 export function playSummitToPlateau(driver: MarbleDriver): boolean {
-    return driver.follow(SUMMIT_TO_PLATFORM) && crossOnPlatform(driver, SUMMIT_PLATFORM, driver.marble().z, SUMMIT_LANDING_Z, SUMMIT_ACROSS_GAP_Z)
-        && driver.follow(SUMMIT_UP_THE_RAMP);
+    return playSummitToRamp(driver) && driver.follow(SUMMIT_UP_THE_RAMP);
 }
 
 export function playSummitFromPlateau(driver: MarbleDriver): boolean {
