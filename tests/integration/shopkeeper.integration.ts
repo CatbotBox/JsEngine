@@ -8,7 +8,7 @@ import {HostCommandReader, HostCommands} from "../../src/engine/hostCommands";
 import {GamepadButton, Input, Key, NO_MODIFIERS, PointerButton, PointerKind} from "../../src/engine/input";
 import {Random} from "../../src/engine/math";
 import {Sprite} from "../../src/engine/rendering/2d";
-import {MemorySaveDataStore, SaveData} from "../../src/engine/saveData";
+import {MemorySaveDataStore, SaveData, saveDocumentText, savedEnvelopeOf} from "../../src/engine/saveData";
 import {SceneLoader} from "../../src/engine/scene";
 import {pressKey, releaseKey} from "../../src/engine/testing/keyPresses";
 import {MemoryHostCommandPlayer} from "../../src/engine/testing/memoryHostCommandPlayer";
@@ -18,12 +18,12 @@ import {UiFocus, UiInteractable, UiListSelection, UiNumberField, UiOffset, UiRec
 import {AnsiCellPresenter, nodePlatform} from "../../src/hosts/terminal";
 import {TerminalScreen} from "../support/terminalScreen";
 import {SHOPKEEPER_PROJECT, startCellsDemo} from "../support/demoProjects";
-import {Customer, ShelfItem, ShopDaySummary, ShopMenuAction, ShopMenuButton, ShopPauseMenu, ShopSalePopup, ShopUi, ShopVolume, ShopVolumeSlider} from "../../demo/shopkeeper/scripts/components";
+import {Customer, ShelfItem, ShopDaySummary, ShopMenuAction, ShopMenuButton, ShopPauseMenu, ShopSalePopup, ShopTitle, ShopUi, ShopVolume, ShopVolumeSlider} from "../../demo/shopkeeper/scripts/components";
 import {SHOP_SCENE_FILE, TITLE_SCENE_FILE} from "../../demo/shopkeeper/scripts/shopFlow";
-import {SHOP_DOCUMENT, SHOP_RECORD_DOCUMENT, VOLUMES_DOCUMENT} from "../../demo/shopkeeper/scripts/shopSave";
+import {RUN_OPTIONS_DOCUMENT, SHOP_DOCUMENT, SHOP_RECORD_DOCUMENT, SHOP_RECORDS_DOCUMENT, VOLUMES_DOCUMENT} from "../../demo/shopkeeper/scripts/shopSave";
 import {EFFECTS_BUS} from "../../demo/shopkeeper/scripts/shopSounds";
 import {ShopConfig, ShopPhase, ShopState} from "../../demo/shopkeeper/generated/config";
-import type {HintText} from "../../demo/shopkeeper/generated/config";
+import type {Difficulty, HintText} from "../../demo/shopkeeper/generated/config";
 
 const SEED = 20261209;
 const FRAME_MS = 1000 / 60;
@@ -78,8 +78,30 @@ const RAISED_MUSIC_VOLUME = 0.3;
 const LOWERED_SOUND_VOLUME = 0.9;
 const NO_CUSTOMER_X = Number.NaN;
 const EMPTY_FLOOR_X = 30;
-const EMPTY_FLOOR_Y = 12;
+const EMPTY_FLOOR_Y = 10;
 const LINE_BREAK = "\n";
+const EASY_NAME = "Easy";
+const NORMAL_NAME = "Normal";
+const HARD_NAME = "Hard";
+const NOT_LISTED = -1;
+const ORIGINAL_RENT_RISE_GOLD = 2;
+const ORIGINAL_DEED_GOLD = 200;
+const ORIGINAL_CUSTOMERS_PER_DAY = 6;
+const SPARE_GOLD = 10;
+const FIRST_RANK = 0;
+const SECOND_RANK = 1;
+const SECOND_RANK_NUMBER = 2;
+const EASY_WINS = 2;
+const OLDER_RECORD_VERSION = 1;
+const OLDER_RECORD_DAYS = 7;
+const OLDER_SHOP_VERSION = 2;
+const OLDER_SAVE_DAY = 3;
+const OLDER_SAVE_GOLD = 55;
+const OLDER_SAVE_STOCK = [1, 2, 3, 0];
+const OLDER_SAVE_CUSTOMERS = 2;
+const OLDER_SAVE_SALES = 1;
+const OLDER_SAVE_EARNED_GOLD = 5;
+const OLDER_SAVE_LEDGER = ["Sold Bread: 5g (+3)."];
 
 function log(message: string) {
     process.stdout.write(message + "\n");
@@ -325,15 +347,15 @@ async function checkTitleAndNewShop(shop: Shop, store: MemorySaveDataStore, conf
     const afterDown = shop.focusedMenuAction();
     shop.tap(Key.Down);
     const afterWrap = shop.focusedMenuAction();
-    const keysHint = shop.screen.text().includes(config.hints.title.keys);
+    const keysHint = showsEveryLine(shop, config.hints.title.keys);
     shop.tapPad(GamepadButton.DPadUp);
     expect(afterDown === ShopMenuAction.Quit && afterWrap === ShopMenuAction.NewShop && shop.focusedMenuAction() === ShopMenuAction.Quit, "Down and the D-pad move between the title buttons and wrap");
-    expect(keysHint && shop.screen.text().includes(config.hints.title.pad), "the title hint names keys after a key press and pad buttons after a pad press");
+    expect(keysHint && showsEveryLine(shop, config.hints.title.pad), "the title hint names keys after a key press and pad buttons after a pad press");
     shop.tap(Key.Up);
     shop.tap(Key.Escape);
     expect(shop.focusedMenuAction() === ShopMenuAction.Quit && shop.platform.quitCount === 0, "Esc on the title moves to Quit without quitting");
     shop.touchAt(EMPTY_FLOOR_X, EMPTY_FLOOR_Y);
-    expect(shop.screen.text().includes(config.hints.title.touch), "a touch on the title switches its hint to tap wording");
+    expect(showsEveryLine(shop, config.hints.title.touch), "a touch on the title switches its hint to tap wording");
     shop.click(shop.menuButton(ShopMenuAction.NewShop));
     expect(await shop.enterScene(SHOP_SCENE_FILE) && shop.state().day === FIRST_DAY && shop.state().gold === STARTING_GOLD && shop.state().phase !== ShopPhase.Title,
         "clicking New shop opens day 1 of a fresh shop");
@@ -397,6 +419,147 @@ async function checkBackToTitleFromPause(shop: Shop, config: ShopConfig): Promis
         "Continue reopens the saved shop");
 }
 
+function difficultyIndex(config: ShopConfig, name: string): number {
+    const index = config.difficulties.findIndex(difficulty => difficulty.name === name);
+    if (index === NOT_LISTED) throw new Error(`no ${name} difficulty in the config`);
+    return index;
+}
+
+function difficultyNamed(config: ShopConfig, name: string): Difficulty {
+    return config.difficulties[difficultyIndex(config, name)];
+}
+
+function rentOn(difficulty: Difficulty, day: number): number {
+    return difficulty.rent.firstDayGold + difficulty.rent.risePerDayGold * (day - FIRST_DAY);
+}
+
+function shownDifficulty(shop: Shop): string {
+    const title = new EntityQuery(shop.world, [ShopTitle]).getSingleton({title: ShopTitle}).title;
+    return component(shop, title.difficulty, UiText).text;
+}
+
+function tapOn(shop: Shop, button: Entity): void {
+    const rect = component(shop, button, UiRect);
+    shop.touchAt(rect.x + rect.width * HALF, rect.y + rect.height * HALF);
+}
+
+function storedData(store: MemorySaveDataStore, key: string): unknown {
+    const text = store.texts.get(key);
+    return text === undefined ? undefined : savedEnvelopeOf(text)?.data;
+}
+
+function storedVersion(store: MemorySaveDataStore, key: string): number | undefined {
+    const text = store.texts.get(key);
+    return text === undefined ? undefined : savedEnvelopeOf(text)?.version;
+}
+
+function storedRecords(store: MemorySaveDataStore): Record<string, {days: number; goldLeft: number}[]> {
+    return (storedData(store, SHOP_RECORDS_DOCUMENT.key) ?? {}) as Record<string, {days: number; goldLeft: number}[]>;
+}
+
+function winToday(shop: Shop, difficulty: Difficulty, goldLeft: number): void {
+    shop.state().gold = difficulty.deedGold + rentOn(difficulty, shop.state().day) + goldLeft;
+    refuseUntil(shop, ShopPhase.Won);
+}
+
+async function backToTitleFromPause(shop: Shop): Promise<boolean> {
+    shop.tap(Key.Escape);
+    shop.tap(Key.Up);
+    shop.tap(Key.Enter);
+    return shop.enterScene(TITLE_SCENE_FILE);
+}
+
+async function checkDifficultyChoice(): Promise<void> {
+    const store = new MemorySaveDataStore();
+    const picker = await openGame(store);
+    const config = picker.world.resources.get(ShopConfig);
+    const easy = difficultyNamed(config, EASY_NAME), normal = difficultyNamed(config, NORMAL_NAME), hard = difficultyNamed(config, HARD_NAME);
+    picker.step(SETTLE_FRAMES);
+    expect(shownDifficulty(picker) === NORMAL_NAME && picker.screen.text().includes(`Start ${normal.startingGold}g`) && picker.screen.text().includes(`Deed ${normal.deedGold}g`),
+        "the title starts on Normal and shows its terms");
+    picker.tap(Key.Right);
+    const afterRight = shownDifficulty(picker), hardTerms = picker.screen.text().includes(`Deed ${hard.deedGold}g`);
+    picker.tapPad(GamepadButton.DPadRight);
+    const afterPad = shownDifficulty(picker);
+    picker.click(picker.menuButton(ShopMenuAction.NextDifficulty));
+    const afterClick = shownDifficulty(picker);
+    tapOn(picker, picker.menuButton(ShopMenuAction.PreviousDifficulty));
+    expect(afterRight === HARD_NAME && hardTerms && afterPad === EASY_NAME && afterClick === NORMAL_NAME && shownDifficulty(picker) === EASY_NAME,
+        `Right, the D-pad, a click on > and a tap on < step the difficulty and wrap (${afterRight}, ${afterPad}, ${afterClick}, ${shownDifficulty(picker)})`);
+    picker.click(picker.menuButton(ShopMenuAction.NewShop));
+    expect(await picker.enterScene(SHOP_SCENE_FILE) && picker.state().difficulty === difficultyIndex(config, EASY_NAME) && picker.state().gold === easy.startingGold,
+        "New shop starts with the chosen difficulty's starting gold");
+    picker.step(SETTLE_FRAMES);
+    expect(picker.screen.text().includes(`${EASY_NAME}  Day 1`) && picker.screen.text().includes(`Rent ${easy.rent.firstDayGold}g`) && picker.screen.text().includes(`Deed ${easy.startingGold}/${easy.deedGold}g`),
+        "the HUD shows the difficulty, its rent and its deed price at 80x24");
+    await picker.world.resources.get(SaveData).flush();
+    expect(storedVersion(store, SHOP_DOCUMENT.key) === SHOP_DOCUMENT.version && (storedData(store, SHOP_DOCUMENT.key) as {difficulty?: string}).difficulty === EASY_NAME
+        && (storedData(store, RUN_OPTIONS_DOCUMENT.key) as {difficulty?: string}).difficulty === EASY_NAME, "the shop save and the run options name the difficulty");
+
+    expect(await backToTitleFromPause(picker) && picker.screen.text().includes(`Continue (${EASY_NAME})`), "the title names the saved shop's difficulty on Continue");
+    picker.tap(Key.Right);
+    picker.tap(Key.Right);
+    const chosenBeforeContinue = shownDifficulty(picker);
+    picker.tap(Key.Enter);
+    expect(chosenBeforeContinue === HARD_NAME && await picker.enterScene(SHOP_SCENE_FILE) && picker.state().difficulty === difficultyIndex(config, EASY_NAME) && picker.state().gold === easy.startingGold,
+        "Continue keeps the saved shop's difficulty whatever the title has chosen");
+
+    winToday(picker, easy, SPARE_GOLD);
+    const firstWin = picker.screen.text();
+    expect(firstWin.includes(`the shop is yours! (${EASY_NAME})`) && firstWin.includes(`Rank #1 on ${EASY_NAME}`) && firstWin.includes("New best!"), "the first Easy win ranks first and is a new best");
+    picker.tapPad(GamepadButton.South);
+    expect(picker.state().difficulty === difficultyIndex(config, EASY_NAME) && picker.state().gold === easy.startingGold && picker.state().bestDays === FIRST_DAY,
+        "starting over after a win keeps the difficulty and its best");
+    winToday(picker, easy, NO_GOLD);
+    const secondWin = picker.screen.text();
+    expect(secondWin.includes(`Rank #${SECOND_RANK_NUMBER} on ${EASY_NAME}`) && !secondWin.includes("New best!") && secondWin.includes("Best: 1 day"),
+        "an equally fast win with less gold left ranks second, under the best");
+    await picker.world.resources.get(SaveData).flush();
+    const records = storedRecords(store);
+    expect(Object.keys(records).join() === EASY_NAME && records[EASY_NAME].length === EASY_WINS && records[EASY_NAME][FIRST_RANK].goldLeft === SPARE_GOLD && records[EASY_NAME][SECOND_RANK].goldLeft === NO_GOLD,
+        "the records are kept per difficulty, fewest days first and more gold left as the tiebreak");
+
+    picker.tapPad(GamepadButton.DPadRight);
+    picker.tapPad(GamepadButton.South);
+    expect(await picker.enterScene(TITLE_SCENE_FILE) && shownDifficulty(picker) === HARD_NAME && picker.screen.text().includes("No deed bought yet"), "the title shows no best for a difficulty never won");
+    picker.tap(Key.Right);
+    expect(shownDifficulty(picker) === EASY_NAME && picker.screen.text().includes("Best: the deed in 1 day"), "the title shows the selected difficulty's best");
+    await picker.world.resources.get(SaveData).flush();
+    picker.world.stop();
+
+    const reopened = await openGame(store);
+    reopened.step(SETTLE_FRAMES);
+    expect(shownDifficulty(reopened) === EASY_NAME, "a reopened world remembers the chosen difficulty");
+    reopened.world.stop();
+}
+
+async function checkOlderSaves(): Promise<void> {
+    const store = new MemorySaveDataStore([
+        [SHOP_RECORD_DOCUMENT.key, saveDocumentText(OLDER_RECORD_VERSION, {fewestDaysToDeed: OLDER_RECORD_DAYS})],
+        [SHOP_DOCUMENT.key, saveDocumentText(OLDER_SHOP_VERSION, {
+            day: OLDER_SAVE_DAY, gold: OLDER_SAVE_GOLD, stock: OLDER_SAVE_STOCK, customersServed: OLDER_SAVE_CUSTOMERS,
+            salesToday: OLDER_SAVE_SALES, earnedToday: OLDER_SAVE_EARNED_GOLD, spentToday: NO_GOLD, rentPaid: NO_GOLD, ledger: OLDER_SAVE_LEDGER,
+        })],
+    ]);
+    const older = await openGame(store);
+    const config = older.world.resources.get(ShopConfig), normal = difficultyNamed(config, NORMAL_NAME);
+    older.step(SETTLE_FRAMES);
+    expect(shownDifficulty(older) === NORMAL_NAME && older.screen.text().includes(`Best: the deed in ${OLDER_RECORD_DAYS} days`) && older.screen.text().includes(`Continue (${NORMAL_NAME})`),
+        "an older single record shows as Normal's best and an older shop save offers to continue as Normal");
+    await older.world.resources.get(SaveData).flush();
+    const records = storedRecords(store);
+    expect(!store.texts.has(SHOP_RECORD_DOCUMENT.key) && Object.keys(records).join() === NORMAL_NAME && records[NORMAL_NAME][FIRST_RANK].days === OLDER_RECORD_DAYS && records[NORMAL_NAME][FIRST_RANK].goldLeft === NO_GOLD,
+        "the older record moves into Normal's list and its document is removed");
+    older.tap(Key.Enter);
+    expect(await older.enterScene(SHOP_SCENE_FILE) && older.state().difficulty === difficultyIndex(config, NORMAL_NAME) && older.state().day === OLDER_SAVE_DAY && older.state().gold === OLDER_SAVE_GOLD
+        && older.state().customersServed === OLDER_SAVE_CUSTOMERS && older.state().ledger.join() === OLDER_SAVE_LEDGER.join() && older.state().bestDays === OLDER_RECORD_DAYS,
+        "an older shop save continues as Normal with its day, gold, customers and ledger");
+    older.step(SETTLE_FRAMES);
+    expect(older.screen.text().includes(`${NORMAL_NAME}  Day ${OLDER_SAVE_DAY}`) && older.screen.text().includes(`Rent ${rentOn(normal, OLDER_SAVE_DAY)}g`) && older.screen.text().includes(`Best ${OLDER_RECORD_DAYS} days`),
+        "the HUD shows Normal's rent for the restored day and the migrated best");
+    older.world.stop();
+}
+
 function showsEveryLine(shop: Shop, text: string): boolean {
     const screen = shop.screen.text();
     return text.split(LINE_BREAK).every(line => screen.includes(line));
@@ -440,7 +603,9 @@ function checkPausedShopIgnoresInput(shop: Shop): void {
 async function main(): Promise<void> {
     const store = new MemorySaveDataStore();
     const shop = await openGame(store);
-    const config = shop.world.resources.get(ShopConfig);
+    const config = shop.world.resources.get(ShopConfig), normal = difficultyNamed(config, NORMAL_NAME);
+    expect(normal.startingGold === STARTING_GOLD && normal.rent.firstDayGold === FIRST_RENT_GOLD && normal.rent.risePerDayGold === ORIGINAL_RENT_RISE_GOLD
+        && normal.deedGold === ORIGINAL_DEED_GOLD && normal.customersPerDay === ORIGINAL_CUSTOMERS_PER_DAY, "Normal keeps the original tuning");
 
     checkHintLines(config);
     await checkTitleAndNewShop(shop, store, config);
@@ -450,7 +615,7 @@ async function main(): Promise<void> {
 
     expect(shop.waitFor(ShopPhase.Haggling), "the first customer walks to the counter");
     checkPausedShopIgnoresInput(shop);
-    expect(shop.screen.text().includes(`Rent tonight ${FIRST_RENT_GOLD}g`) && shop.screen.text().includes(`Deed ${STARTING_GOLD}/${config.deedGold}g`) && shop.screen.text().includes("Patience"), "the HUD shows the rent and the deed progress and the dialogue opens at 80x24");
+    expect(shop.screen.text().includes(`${NORMAL_NAME}  Day 1`) && shop.screen.text().includes(`Rent ${FIRST_RENT_GOLD}g`) && shop.screen.text().includes(`Deed ${STARTING_GOLD}/${normal.deedGold}g`) && shop.screen.text().includes("Patience"), "the HUD shows the difficulty, the rent and the deed progress and the dialogue opens at 80x24");
     expect(shop.screen.text().includes(`${config.customerKinds[shop.customer()!.kind].name}: "`), "the dialogue names the customer's kind");
     checkHaggleHints(shop, config);
     expect(shop.screen.text().includes("S sell  A ask (-/+)  R refuse") && shop.screen.text().includes("│ - │") && shop.screen.text().includes("│ + │") && shop.screen.text().includes("│ No │") && shop.screen.text().includes("Pause"), "the dialogue shows the step buttons and the key hints, and the HUD a Pause button, at 80x24");
@@ -544,7 +709,7 @@ async function main(): Promise<void> {
     refuseUntil(shop, ShopPhase.DayOver);
     const goldAfterRent = shop.state().gold;
     expect(shop.state().rentPaid === FIRST_RENT_GOLD && shop.screen.text().includes("Day 1 is over"), "closing pays the rent and shows the day summary");
-    expect(shop.screen.text().includes("Profit: ") && shop.screen.text().includes(`Deed: ${goldAfterRent}/${config.deedGold}g`) && shop.screen.text().includes("Back to title"), "the day summary shows the profit, the deed progress and Back to title");
+    expect(shop.screen.text().includes("Profit: ") && shop.screen.text().includes(`Deed: ${goldAfterRent}/${normal.deedGold}g`) && shop.screen.text().includes("Back to title"), "the day summary shows the profit, the deed progress and Back to title");
     const summaryKeysHint = showsEveryLine(shop, config.hints.daySummary.keys);
     shop.tapPad(GamepadButton.LeftBumper);
     expect(summaryKeysHint && showsEveryLine(shop, config.hints.daySummary.pad), "the day summary hint follows the last device");
@@ -574,12 +739,12 @@ async function main(): Promise<void> {
     reopened.tapPad(GamepadButton.South);
     expect(reopened.state().day === 1 && reopened.state().gold === STARTING_GOLD && new EntityQuery(reopened.world, [ShopDaySummary]).entityCountIncludingDisabled() === 0, "the pad's South confirms the summary, and starting over reloads the starting state");
 
-    reopened.state().gold = config.deedGold + FIRST_RENT_GOLD;
+    reopened.state().gold = normal.deedGold + FIRST_RENT_GOLD;
     refuseUntil(reopened, ShopPhase.Won);
     await reopened.world.resources.get(SaveData).flush();
     expect(reopened.state().phase === ShopPhase.Won && reopened.state().gold === NO_GOLD && !store.texts.has(SHOP_DOCUMENT.key), "reaching the deed's price after rent buys the deed, wins the run and forgets the shop save");
     expect(reopened.screen.text().includes("the shop is yours") && reopened.screen.text().includes("in 1 day.") && reopened.screen.text().includes("New best!"), "the win summary shows the days taken and a new best");
-    expect(reopened.state().bestDays === FIRST_DAY && store.texts.has(SHOP_RECORD_DOCUMENT.key), "the best days are saved as a record");
+    expect(reopened.state().bestDays === FIRST_DAY && store.texts.has(SHOP_RECORDS_DOCUMENT.key), "the best days are saved as a record");
     expect(playsOf(reopenedAudio, DEED_SOUND_FILE) === 1, "buying the deed plays the deed sound");
     reopened.tapPad(GamepadButton.South);
     expect(reopened.state().day === 1 && reopened.state().phase !== ShopPhase.Won && reopened.state().bestDays === FIRST_DAY, "the pad's South confirms the win summary, and starting over keeps the record");
@@ -602,11 +767,15 @@ async function main(): Promise<void> {
     afterWin.tapPad(GamepadButton.South);
     expect(await afterWin.enterScene(TITLE_SCENE_FILE) && afterWin.state().phase === ShopPhase.Title, "the D-pad and South on the bankrupt summary go back to the title");
     await afterWin.world.resources.get(SaveData).flush();
-    expect(afterWin.screen.text().includes("Best: the deed in 1 day") && !afterWin.screen.text().includes("Continue") && store.texts.has(SHOP_RECORD_DOCUMENT.key),
+    expect(afterWin.screen.text().includes("Best: the deed in 1 day") && !afterWin.screen.text().includes("Continue") && store.texts.has(SHOP_RECORDS_DOCUMENT.key),
         "after a bankruptcy the title keeps the record and has no shop to continue");
     afterWin.tap(Key.Escape);
     afterWin.tap(Key.Escape);
     expect(afterWin.platform.quitCount === 1, "a second Esc on the title quits");
+    afterWin.world.stop();
+
+    await checkDifficultyChoice();
+    await checkOlderSaves();
 
     if (failures > 0) {
         log(`${failures} shopkeeper check(s) failed`);
