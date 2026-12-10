@@ -1,28 +1,38 @@
 import {App, EntityQuery} from "../../src/engine/core";
 import type {Component, DebugWorld, Entity} from "../../src/engine/core";
 import {readFileSync} from "fs";
-import {AUDIO_CHANNEL_NAME, readAudioCommand} from "../../src/engine/audio";
+import {AUDIO_CHANNEL_NAME, AudioMixer, readAudioCommand} from "../../src/engine/audio";
+import type {AudioClip, AudioCommand} from "../../src/engine/audio";
+import {MUSIC_BUS_NAME, MusicPlayer} from "../../src/engine/audio/music";
 import {HostCommandReader, HostCommands} from "../../src/engine/hostCommands";
 import {GamepadButton, Input, Key, NO_MODIFIERS, PointerButton} from "../../src/engine/input";
 import {Random} from "../../src/engine/math";
 import {Sprite} from "../../src/engine/rendering/2d";
 import {MemorySaveDataStore, SaveData} from "../../src/engine/saveData";
+import {SceneLoader} from "../../src/engine/scene";
 import {pressKey, releaseKey} from "../../src/engine/testing/keyPresses";
 import {MemoryHostCommandPlayer} from "../../src/engine/testing/memoryHostCommandPlayer";
 import {MemoryPlatform, MemoryTerminal} from "../../src/engine/testing/memoryPlatform";
-import {UiInteractable, UiListSelection, UiNumberField, UiOffset, UiRect, UiText} from "../../src/engine/ui";
+import {LocalPosition} from "../../src/engine/translation";
+import {UiFocus, UiInteractable, UiListSelection, UiNumberField, UiOffset, UiRect, UiText} from "../../src/engine/ui";
 import {AnsiCellPresenter, nodePlatform} from "../../src/hosts/terminal";
 import {TerminalScreen} from "../support/terminalScreen";
 import {SHOPKEEPER_PROJECT, startCellsDemo} from "../support/demoProjects";
-import {Customer, ShelfItem, ShopDaySummary, ShopSalePopup, ShopUi} from "../../demo/shopkeeper/scripts/components";
-import {SHOP_DOCUMENT, SHOP_RECORD_DOCUMENT} from "../../demo/shopkeeper/scripts/shopSave";
+import {Customer, ShelfItem, ShopDaySummary, ShopMenuAction, ShopMenuButton, ShopPauseMenu, ShopSalePopup, ShopUi, ShopVolume, ShopVolumeSlider} from "../../demo/shopkeeper/scripts/components";
+import {SHOP_SCENE_FILE, TITLE_SCENE_FILE} from "../../demo/shopkeeper/scripts/shopFlow";
+import {SHOP_DOCUMENT, SHOP_RECORD_DOCUMENT, VOLUMES_DOCUMENT} from "../../demo/shopkeeper/scripts/shopSave";
+import {EFFECTS_BUS} from "../../demo/shopkeeper/scripts/shopSounds";
 import {ShopConfig, ShopPhase, ShopState} from "../../demo/shopkeeper/generated/config";
 
 const SEED = 20261209;
 const FRAME_MS = 1000 / 60;
 const SIZE = {columns: 80, rows: 24};
 const MAX_WAIT_FRAMES = 1200;
+const MAX_SCENE_FRAMES = 60;
+const NEXT_TASK_DELAY_MS = 0;
 const KEY_FRAMES = 2;
+const SETTLE_FRAMES = 5;
+const PAUSE_FRAMES = 30;
 const POTION = 0;
 const BREAD = 1;
 const LANTERN = 3;
@@ -59,6 +69,13 @@ const TWO_STEPS = 2;
 const PAD_SALE_OFFER_GOLD = 4;
 const PAST_LAST_ITEM_PRESSES = LANTERN + 2;
 const DEED_SOUND_FILE = "demo/shopkeeper/sounds/deed.wav";
+const SLIDER_TRACK_START_UNITS = 1.5;
+const SILENT = 0;
+const FULL_VOLUME = 1;
+const MUSIC_STEPS_UP = 3;
+const RAISED_MUSIC_VOLUME = 0.3;
+const LOWERED_SOUND_VOLUME = 0.9;
+const NO_CUSTOMER_X = Number.NaN;
 
 function log(message: string) {
     process.stdout.write(message + "\n");
@@ -73,8 +90,13 @@ function expect(condition: boolean, label: string) {
     }
 }
 
+function pendingWorkSettled(): Promise<void> {
+    return new Promise(done => setTimeout(done, NEXT_TASK_DELAY_MS));
+}
+
 interface Shop {
     readonly world: DebugWorld;
+    readonly platform: MemoryPlatform;
     readonly screen: TerminalScreen;
     step(frames?: number): void;
     state(): ShopState;
@@ -82,11 +104,19 @@ interface Shop {
     tap(key: Key): void;
     tapPad(button: GamepadButton): void;
     click(button: Entity): void;
+    clickAt(x: number, y: number): void;
     waitFor(phase: ShopPhase): boolean;
+    enterScene(path: string): Promise<boolean>;
     customer(): Customer | undefined;
+    customerX(): number;
+    menuButton(action: ShopMenuAction): Entity;
+    focusedMenuAction(): ShopMenuAction | undefined;
+    musicTrack(): AudioClip | undefined;
+    busVolume(name: string): number | undefined;
+    paused(): boolean;
 }
 
-async function openShop(store: MemorySaveDataStore): Promise<Shop> {
+async function openGame(store: MemorySaveDataStore, audio?: MemoryHostCommandPlayer): Promise<Shop> {
     const platform = new MemoryPlatform({fileSource: nodePlatform().files});
     const terminal = new MemoryTerminal(SIZE);
     const screen = new TerminalScreen(SIZE.columns, SIZE.rows);
@@ -94,10 +124,13 @@ async function openShop(store: MemorySaveDataStore): Promise<Shop> {
     world.resources.insert(await SaveData.open(store));
     world.resources.insert(new Random(SEED));
     await startCellsDemo(world, new AnsiCellPresenter(terminal), SHOPKEEPER_PROJECT);
+    if (audio !== undefined) world.resources.getOrCreate(HostCommands).player = audio;
     const input = world.resources.getOrCreate(Input);
     input.enqueue({type: "gamepadConnected", pad: PAD, id: PAD_ID, standardMapping: STANDARD_MAPPING});
     const customers = new EntityQuery(world, [Customer]);
+    const walkers = new EntityQuery(world, [Customer, LocalPosition]);
     const shopUis = new EntityQuery(world, [ShopUi]);
+    const menuButtons = new EntityQuery(world, [ShopMenuButton]);
     const step = (frames = 1) => {
         for (let frame = 0; frame < frames; frame++) {
             const before = terminal.length;
@@ -106,8 +139,16 @@ async function openShop(store: MemorySaveDataStore): Promise<Shop> {
         }
     };
     const state = () => world.resources.get(ShopState);
+    const scenePath = () => world.resources.get(SceneLoader).active()?.path;
+    const clickAt = (x: number, y: number) => {
+        input.enqueue({type: "pointerMove", x, y, ...NO_MODIFIERS});
+        input.enqueue({type: "pointerDown", button: PointerButton.Left, x, y, ...NO_MODIFIERS});
+        step(KEY_FRAMES);
+        input.enqueue({type: "pointerUp", button: PointerButton.Left, x, y, ...NO_MODIFIERS});
+        step(KEY_FRAMES);
+    };
     return {
-        world, screen, step, state,
+        world, platform, screen, step, state, clickAt,
         shopUi: () => shopUis.getSingleton({shopUi: ShopUi}).shopUi,
         tap: key => {
             pressKey(world, key);
@@ -123,17 +164,20 @@ async function openShop(store: MemorySaveDataStore): Promise<Shop> {
         },
         click: button => {
             const rect = world.entityManager.getComponent<UiRect>(button, UiRect)!;
-            const x = rect.x + rect.width * HALF, y = rect.y + rect.height * HALF;
-            input.enqueue({type: "pointerMove", x, y, ...NO_MODIFIERS});
-            input.enqueue({type: "pointerDown", button: PointerButton.Left, x, y, ...NO_MODIFIERS});
-            step(KEY_FRAMES);
-            input.enqueue({type: "pointerUp", button: PointerButton.Left, x, y, ...NO_MODIFIERS});
-            step(KEY_FRAMES);
+            clickAt(rect.x + rect.width * HALF, rect.y + rect.height * HALF);
         },
         waitFor: phase => {
             for (let frame = 0; frame < MAX_WAIT_FRAMES && state().phase !== phase; frame++) step();
             step(KEY_FRAMES);
             return state().phase === phase;
+        },
+        enterScene: async path => {
+            for (let frame = 0; frame < MAX_SCENE_FRAMES && scenePath() !== path; frame++) {
+                await pendingWorkSettled();
+                step();
+            }
+            step(SETTLE_FRAMES);
+            return scenePath() === path;
         },
         customer: () => {
             let found: Customer | undefined;
@@ -142,6 +186,28 @@ async function openShop(store: MemorySaveDataStore): Promise<Shop> {
             });
             return found;
         },
+        customerX: () => {
+            let x = NO_CUSTOMER_X;
+            walkers.stream({read: {position: LocalPosition}}).forEach(({position}) => {
+                x = position.x;
+            });
+            return x;
+        },
+        menuButton: action => {
+            let found: Entity | undefined;
+            menuButtons.stream({read: {button: ShopMenuButton}}, {includeEntity: true}).forEach(({entity, button}) => {
+                if (button.action === action) found = entity;
+            });
+            if (found === undefined) throw new Error(`no ${action} menu button`);
+            return found;
+        },
+        focusedMenuAction: () => {
+            const focused = world.resources.get(UiFocus).focused;
+            return world.entityManager.exists(focused) ? world.entityManager.getComponent<ShopMenuButton>(focused, ShopMenuButton)?.action : undefined;
+        },
+        musicTrack: () => world.resources.get(MusicPlayer).track,
+        busVolume: name => world.resources.get(AudioMixer).buses.find(bus => bus.name === name)?.volume,
+        paused: () => state().paused && new EntityQuery(world, [ShopPauseMenu]).entityCountIncludingDisabled() > 0,
     };
 }
 
@@ -174,6 +240,17 @@ function shownLanternSlots(shop: Shop): number {
     return shown;
 }
 
+function volumeSlider(shop: Shop, volume: ShopVolume): Entity {
+    let found: Entity | undefined;
+    new EntityQuery(shop.world, [ShopVolumeSlider]).stream({read: {slider: ShopVolumeSlider}}, {includeEntity: true}).forEach(({entity, slider}) => {
+        if (slider.volume === volume) found = entity;
+    });
+    if (found === undefined) throw new Error(`no ${volume} volume slider`);
+    return found;
+}
+
+type BusGainCommand = Extract<AudioCommand, {readonly kind: "setBusGain"}>;
+
 interface SalePopupView {
     readonly text: string;
     readonly y: number;
@@ -195,18 +272,24 @@ function sameBytes(left: Uint8Array, right: Uint8Array): boolean {
     return left.length === right.length && left.every((byte, i) => byte === right[i]);
 }
 
-function playsOf(player: MemoryHostCommandPlayer, soundFile: string): number {
-    const sound = new Uint8Array(readFileSync(soundFile));
-    const reader = new HostCommandReader(), soundClips = new Set<number>();
-    let plays = 0;
+function audioCommandsOf(player: MemoryHostCommandPlayer): AudioCommand[] {
+    const reader = new HostCommandReader(), commands: AudioCommand[] = [];
     for (const batch of player.batches) {
         reader.reset(batch);
         while (reader.next()) {
-            if (reader.channel !== AUDIO_CHANNEL_NAME) continue;
-            const command = readAudioCommand(reader);
-            if (command.kind === "loadClip" && sameBytes(new Uint8Array(command.bytes), sound)) soundClips.add(command.clip);
-            else if (command.kind === "play" && soundClips.has(command.clip)) plays++;
+            if (reader.channel === AUDIO_CHANNEL_NAME) commands.push(readAudioCommand(reader));
         }
+    }
+    return commands;
+}
+
+function playsOf(player: MemoryHostCommandPlayer, soundFile: string): number {
+    const sound = new Uint8Array(readFileSync(soundFile));
+    const soundClips = new Set<number>();
+    let plays = 0;
+    for (const command of audioCommandsOf(player)) {
+        if (command.kind === "loadClip" && sameBytes(new Uint8Array(command.bytes), sound)) soundClips.add(command.clip);
+        else if (command.kind === "play" && soundClips.has(command.clip)) plays++;
     }
     return plays;
 }
@@ -216,15 +299,113 @@ function refuseUntil(shop: Shop, phase: ShopPhase): void {
     shop.waitFor(phase);
 }
 
+function customerCount(shop: Shop): number {
+    return new EntityQuery(shop.world, [Customer]).entityCountIncludingDisabled();
+}
+
+async function checkTitleAndNewShop(shop: Shop, store: MemorySaveDataStore, config: ShopConfig): Promise<void> {
+    shop.step(SETTLE_FRAMES);
+    const title = shop.screen.text();
+    expect(title.includes("S H O P K E E P E R") && title.includes("Haggle, restock and pay the rent until the shop is yours.") && title.includes("New shop") && title.includes("Quit"),
+        "the title shows the name, the pitch and the menu at 80x24");
+    expect(!title.includes("Continue") && !title.includes("Best:"), "without a saved shop or a record the title offers no Continue and shows no best");
+    expect(shop.focusedMenuAction() === ShopMenuAction.NewShop && shop.musicTrack() === config.music.title, "New shop has the focus and the title tune plays");
+    shop.tap(Key.Down);
+    const afterDown = shop.focusedMenuAction();
+    shop.tap(Key.Down);
+    const afterWrap = shop.focusedMenuAction();
+    shop.tapPad(GamepadButton.DPadUp);
+    expect(afterDown === ShopMenuAction.Quit && afterWrap === ShopMenuAction.NewShop && shop.focusedMenuAction() === ShopMenuAction.Quit, "Down and the D-pad move between the title buttons and wrap");
+    shop.tap(Key.Up);
+    shop.tap(Key.Escape);
+    expect(shop.focusedMenuAction() === ShopMenuAction.Quit && shop.platform.quitCount === 0, "Esc on the title moves to Quit without quitting");
+    shop.click(shop.menuButton(ShopMenuAction.NewShop));
+    expect(await shop.enterScene(SHOP_SCENE_FILE) && shop.state().day === FIRST_DAY && shop.state().gold === STARTING_GOLD && shop.state().phase !== ShopPhase.Title,
+        "clicking New shop opens day 1 of a fresh shop");
+    await shop.world.resources.get(SaveData).flush();
+    expect(store.texts.has(SHOP_DOCUMENT.key) && shop.musicTrack() === config.music.shop, "a new shop is saved at once and the shop tune takes over");
+}
+
+function checkPause(shop: Shop, config: ShopConfig): void {
+    expect(shop.waitFor(ShopPhase.Arriving), "the first customer comes through the door");
+    shop.step(PAUSE_FRAMES);
+    shop.tap(Key.Escape);
+    const pausedX = shop.customerX();
+    shop.step(PAUSE_FRAMES);
+    expect(shop.paused() && shop.screen.text().includes("Paused") && shop.customerX() === pausedX && shop.focusedMenuAction() === ShopMenuAction.Resume,
+        "Esc pauses: the menu opens on Resume and the arriving customer stands still");
+    expect(shop.world.resources.get(MusicPlayer).duckVolume === config.music.pausedVolume, "pausing ducks the music");
+    shop.tap(Key.Enter);
+    shop.step(PAUSE_FRAMES);
+    expect(!shop.state().paused && !shop.screen.text().includes("Paused") && shop.customerX() > pausedX && shop.world.resources.get(MusicPlayer).duckVolume === FULL_VOLUME,
+        "Enter on Resume closes the menu, lifts the duck and the customer walks on");
+    shop.tapPad(GamepadButton.Start);
+    const padPaused = shop.paused();
+    shop.tapPad(GamepadButton.Start);
+    expect(padPaused && !shop.state().paused, "pad Start pauses and resumes");
+    shop.click(shop.menuButton(ShopMenuAction.Pause));
+    const clickPaused = shop.paused();
+    shop.click(shop.menuButton(ShopMenuAction.Resume));
+    expect(clickPaused && !shop.state().paused, "the HUD Pause button and the Resume button work with the pointer");
+}
+
+async function checkVolumes(shop: Shop, store: MemorySaveDataStore): Promise<void> {
+    shop.tap(Key.Escape);
+    shop.tap(Key.Down);
+    const slider = component(shop, volumeSlider(shop, ShopVolume.Music), UiRect);
+    shop.clickAt(slider.x + SLIDER_TRACK_START_UNITS, slider.y + slider.height * HALF);
+    const clickedVolume = shop.busVolume(MUSIC_BUS_NAME);
+    for (let press = 0; press < MUSIC_STEPS_UP; press++) shop.tap(Key.Right);
+    shop.tapPad(GamepadButton.DPadDown);
+    shop.tapPad(GamepadButton.DPadLeft);
+    expect(clickedVolume === SILENT && shop.busVolume(MUSIC_BUS_NAME) === RAISED_MUSIC_VOLUME && shop.busVolume(EFFECTS_BUS) === LOWERED_SOUND_VOLUME,
+        `a click on the music slider, Right on the music row and the D-pad on the sound row set the bus volumes (${clickedVolume}, ${shop.busVolume(MUSIC_BUS_NAME)}, ${shop.busVolume(EFFECTS_BUS)})`);
+    expect(shop.screen.text().includes("30%") && shop.screen.text().includes("90%"), "the sliders show the volumes");
+    await shop.world.resources.get(SaveData).flush();
+    expect(store.texts.has(VOLUMES_DOCUMENT.key), "volume changes are saved");
+    shop.tap(Key.Escape);
+}
+
+async function checkBackToTitleFromPause(shop: Shop, config: ShopConfig): Promise<void> {
+    shop.tap(Key.Escape);
+    shop.tap(Key.Up);
+    const chosen = shop.focusedMenuAction();
+    shop.tap(Key.Enter);
+    expect(chosen === ShopMenuAction.BackToTitle && await shop.enterScene(TITLE_SCENE_FILE) && shop.state().phase === ShopPhase.Title && !shop.state().paused && customerCount(shop) === 0,
+        "Up from Resume reaches Back to title, which clears the shop and loads the title");
+    expect(shop.screen.text().includes("Continue") && shop.focusedMenuAction() === ShopMenuAction.Continue && shop.musicTrack() === config.music.title,
+        "the title offers Continue first and the title tune returns");
+    shop.tap(Key.Enter);
+    expect(await shop.enterScene(SHOP_SCENE_FILE) && shop.state().day === FIRST_DAY && shop.state().gold === STARTING_GOLD && shop.state().phase !== ShopPhase.Title && shop.musicTrack() === config.music.shop,
+        "Continue reopens the saved shop");
+}
+
+function checkPausedShopIgnoresInput(shop: Shop): void {
+    const goldBefore = shop.state().gold;
+    shop.tap(Key.Escape);
+    shop.click(shop.shopUi().sellButton);
+    shop.tap(Key.S);
+    shop.tapPad(GamepadButton.South);
+    expect(shop.paused() && shop.state().phase === ShopPhase.Haggling && shop.state().gold === goldBefore, "while paused the shop's buttons, keys and pad do nothing");
+    shop.tap(Key.Escape);
+    expect(!shop.state().paused && shop.state().phase === ShopPhase.Haggling, "Esc resumes the haggle");
+}
+
 async function main(): Promise<void> {
     const store = new MemorySaveDataStore();
-    const shop = await openShop(store);
+    const shop = await openGame(store);
     const config = shop.world.resources.get(ShopConfig);
 
+    await checkTitleAndNewShop(shop, store, config);
+    checkPause(shop, config);
+    await checkVolumes(shop, store);
+    await checkBackToTitleFromPause(shop, config);
+
     expect(shop.waitFor(ShopPhase.Haggling), "the first customer walks to the counter");
+    checkPausedShopIgnoresInput(shop);
     expect(shop.screen.text().includes(`Rent tonight ${FIRST_RENT_GOLD}g`) && shop.screen.text().includes(`Deed ${STARTING_GOLD}/${config.deedGold}g`) && shop.screen.text().includes("Patience"), "the HUD shows the rent and the deed progress and the dialogue opens at 80x24");
     expect(shop.screen.text().includes(`${config.customerKinds[shop.customer()!.kind].name}: "`), "the dialogue names the customer's kind");
-    expect(shop.screen.text().includes("S sell  A ask (-/+)  R refuse") && shop.screen.text().includes("│ - │") && shop.screen.text().includes("│ + │") && shop.screen.text().includes("│ No │"), "the dialogue shows the step buttons and the key hints at 80x24");
+    expect(shop.screen.text().includes("S sell  A ask (-/+)  R refuse") && shop.screen.text().includes("│ - │") && shop.screen.text().includes("│ + │") && shop.screen.text().includes("│ No │") && shop.screen.text().includes("Pause"), "the dialogue shows the step buttons and the key hints, and the HUD a Pause button, at 80x24");
 
     const askField = component(shop, shop.shopUi().ask, UiNumberField);
     const stepGold = config.haggle.askStepGold;
@@ -315,15 +496,20 @@ async function main(): Promise<void> {
     refuseUntil(shop, ShopPhase.DayOver);
     const goldAfterRent = shop.state().gold;
     expect(shop.state().rentPaid === FIRST_RENT_GOLD && shop.screen.text().includes("Day 1 is over"), "closing pays the rent and shows the day summary");
-    expect(shop.screen.text().includes("Profit: ") && shop.screen.text().includes(`Deed: ${goldAfterRent}/${config.deedGold}g`), "the day summary shows the profit and the deed progress");
+    expect(shop.screen.text().includes("Profit: ") && shop.screen.text().includes(`Deed: ${goldAfterRent}/${config.deedGold}g`) && shop.screen.text().includes("Back to title"), "the day summary shows the profit, the deed progress and Back to title");
+    shop.tap(Key.Right);
+    shop.tap(Key.Enter);
+    expect(await shop.enterScene(TITLE_SCENE_FILE) && shop.state().phase === ShopPhase.Title && shop.screen.text().includes("Continue"), "Right and Enter on the day summary go back to the title, which offers Continue");
     await shop.world.resources.get(SaveData).flush();
     shop.world.stop();
 
-    const reopened = await openShop(store);
     const reopenedAudio = new MemoryHostCommandPlayer();
-    reopened.world.resources.getOrCreate(HostCommands).player = reopenedAudio;
-    reopened.step(KEY_FRAMES);
-    expect(reopened.state().phase === ShopPhase.DayOver && reopened.state().gold === goldAfterRent && reopened.state().stock[LANTERN] === config.shelfCapacity, "a closed day is restored from the save with its gold and stock");
+    const reopened = await openGame(store, reopenedAudio);
+    reopened.step(SETTLE_FRAMES);
+    expect(reopened.busVolume(MUSIC_BUS_NAME) === RAISED_MUSIC_VOLUME && reopened.busVolume(EFFECTS_BUS) === LOWERED_SOUND_VOLUME, "a reopened world applies the saved volumes to the mixer buses");
+    reopened.tapPad(GamepadButton.South);
+    expect(await reopened.enterScene(SHOP_SCENE_FILE) && reopened.state().phase === ShopPhase.DayOver && reopened.state().gold === goldAfterRent && reopened.state().stock[LANTERN] === config.shelfCapacity,
+        "Continue with the pad restores the closed day with its gold and stock");
     expect(reopened.screen.text().includes("Day 1 is over"), "the restored closed day shows its summary again");
     reopened.tap(Key.Enter);
     expect(reopened.state().day === 2 && reopened.state().phase !== ShopPhase.DayOver, "Enter on the summary opens the next day");
@@ -333,7 +519,9 @@ async function main(): Promise<void> {
     await reopened.world.resources.get(SaveData).flush();
     expect(reopened.screen.text().includes("bankrupt") && !store.texts.has(SHOP_DOCUMENT.key), "missing the rent bankrupts the shop and forgets the save");
     reopened.tapPad(GamepadButton.Start);
-    expect(reopened.state().day === 1 && reopened.state().gold === STARTING_GOLD && new EntityQuery(reopened.world, [ShopDaySummary]).entityCountIncludingDisabled() === 0, "the pad's Start confirms the summary, and starting over reloads the starting state");
+    expect(reopened.state().phase === ShopPhase.Bankrupt && !reopened.state().paused, "pad Start neither confirms a summary nor pauses over it");
+    reopened.tapPad(GamepadButton.South);
+    expect(reopened.state().day === 1 && reopened.state().gold === STARTING_GOLD && new EntityQuery(reopened.world, [ShopDaySummary]).entityCountIncludingDisabled() === 0, "the pad's South confirms the summary, and starting over reloads the starting state");
 
     reopened.state().gold = config.deedGold + FIRST_RENT_GOLD;
     refuseUntil(reopened, ShopPhase.Won);
@@ -345,17 +533,29 @@ async function main(): Promise<void> {
     reopened.tapPad(GamepadButton.South);
     expect(reopened.state().day === 1 && reopened.state().phase !== ShopPhase.Won && reopened.state().bestDays === FIRST_DAY, "the pad's South confirms the win summary, and starting over keeps the record");
     expect(reopened.screen.text().includes("Best 1 day"), "the HUD shows the record");
+    const audio = audioCommandsOf(reopenedAudio);
+    const musicBus = audio.find((command): command is BusGainCommand => command.kind === "setBusGain" && command.gain === RAISED_MUSIC_VOLUME);
+    expect(musicBus !== undefined && audio.some(command => command.kind === "play" && command.loop && command.bus === musicBus.bus),
+        "the audio command stream decodes, sends the saved music volume to its bus and loops the music on that bus");
+    await reopened.world.resources.get(SaveData).flush();
     reopened.world.stop();
 
-    const afterWin = await openShop(store);
-    afterWin.step(KEY_FRAMES);
-    expect(afterWin.state().bestDays === FIRST_DAY && afterWin.state().day === 1, "a reopened world restores the record and starts a fresh shop");
+    const afterWin = await openGame(store);
+    afterWin.step(SETTLE_FRAMES);
+    expect(afterWin.screen.text().includes("Best: the deed in 1 day") && afterWin.focusedMenuAction() === ShopMenuAction.Continue, "the title shows the best record and offers to continue the new shop");
+    afterWin.tap(Key.Enter);
+    expect(await afterWin.enterScene(SHOP_SCENE_FILE) && afterWin.state().bestDays === FIRST_DAY && afterWin.state().day === 1, "a reopened world restores the record and continues the fresh shop");
     afterWin.state().gold = NO_GOLD;
     refuseUntil(afterWin, ShopPhase.Bankrupt);
-    afterWin.tap(Key.Enter);
+    afterWin.tapPad(GamepadButton.DPadRight);
+    afterWin.tapPad(GamepadButton.South);
+    expect(await afterWin.enterScene(TITLE_SCENE_FILE) && afterWin.state().phase === ShopPhase.Title, "the D-pad and South on the bankrupt summary go back to the title");
     await afterWin.world.resources.get(SaveData).flush();
-    expect(afterWin.state().bestDays === FIRST_DAY && store.texts.has(SHOP_RECORD_DOCUMENT.key), "the record survives a bankruptcy");
-    afterWin.world.stop();
+    expect(afterWin.screen.text().includes("Best: the deed in 1 day") && !afterWin.screen.text().includes("Continue") && store.texts.has(SHOP_RECORD_DOCUMENT.key),
+        "after a bankruptcy the title keeps the record and has no shop to continue");
+    afterWin.tap(Key.Escape);
+    afterWin.tap(Key.Escape);
+    expect(afterWin.platform.quitCount === 1, "a second Esc on the title quits");
 
     if (failures > 0) {
         log(`${failures} shopkeeper check(s) failed`);
