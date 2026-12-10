@@ -254,6 +254,11 @@ const SYSTEM_LIST_RULES: readonly SystemListRule[] = [
         broughtBy: [ui.UI_SCROLL_SCHEMA_ENTRY, ui.UI_DROPDOWN_SCHEMA_ENTRY, ui.UI_LIST_SCHEMA_ENTRY, ui.UI_TREE_VIEW_SCHEMA_ENTRY, ui.UI_TABS_SCHEMA_ENTRY, ui.UI_DOCK_SCHEMA_ENTRY, ui.UI_PICKER_SCHEMA_ENTRY, uiGrid.UI_GRID_SCHEMA_ENTRY],
     },
     {
+        systems: ui.UI_SCREEN_FIT_SYSTEMS,
+        broughtBy: [ui.UI_SCREEN_FIT_SCHEMA_ENTRY],
+        broughtByCode: [ui.UiScreenFit],
+    },
+    {
         systems: ui.UI_BUTTON_SYSTEMS,
         broughtBy: [ui.UI_BUTTON_SCHEMA_ENTRY, ui.UI_TOGGLE_SCHEMA_ENTRY, ui.UI_SLIDER_SCHEMA_ENTRY, ui.UI_DROPDOWN_SCHEMA_ENTRY, ui.UI_COLOR_FIELD_SCHEMA_ENTRY],
     },

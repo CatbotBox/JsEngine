@@ -15,7 +15,7 @@ import {UiImage} from "./uiImage";
 import {storeLaidOutScroll} from "./uiLaidOutScroll";
 import {UiLayout} from "./uiLayout";
 import {UiLayoutHooks} from "./uiLayoutHooks";
-import type {UiScrollLayoutHook} from "./uiLayoutHooks";
+import type {UiDisplayScaleHook, UiScrollLayoutHook} from "./uiLayoutHooks";
 import {UiOffset} from "./uiOffset";
 import {
     UI_RECT_CLIP_BOTTOM,
@@ -137,10 +137,10 @@ export class UiLayoutSystem extends System {
     onUpdate() {
         const camera = this._cameras.tryGetSingleton({screenSize: ScreenSize});
         const snapping = this.world.resources.getOrCreate(UiScaleSnapping);
-        const displayScale = this.displayScale();
         if (camera === undefined) return;
         const screenWidth = camera.screenSize.x, screenHeight = camera.screenSize.y;
         const hooks = this.world.resources.tryGet(UiLayoutHooks);
+        const displayScale = this.displayScale(hooks?.displayScale, screenWidth, screenHeight);
         const scrollHook = hooks?.scroll;
         if (scrollHook !== this._scrollHook) this.installScrollHook(scrollHook);
         if (this._flexLayout.installTextMetrics(hooks?.text ?? COLUMN_METRICS)) this._laidOutNodeCount = NEVER_LAID_OUT;
@@ -167,8 +167,9 @@ export class UiLayoutSystem extends System {
         this._laidOutNodeCount = NEVER_LAID_OUT;
     }
 
-    private displayScale(): number {
-        return this.world.resources.tryGet(UiDisplaySettings)?.scale ?? DEFAULT_UI_SCALE;
+    private displayScale(hookOrNone: UiDisplayScaleHook | undefined, screenWidth: number, screenHeight: number): number {
+        const requested = this.world.resources.tryGet(UiDisplaySettings)?.scale ?? DEFAULT_UI_SCALE;
+        return hookOrNone === undefined ? requested : hookOrNone.displayScaleFor(requested, screenWidth, screenHeight);
     }
 
     private layoutInputsChanged(snapping: UiScaleSnapping, displayScale: number, screenWidth: number, screenHeight: number): boolean {
