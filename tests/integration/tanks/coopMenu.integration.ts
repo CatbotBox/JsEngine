@@ -492,7 +492,7 @@ async function checkJoinAndLeave(client: MenuClient, port: number): Promise<void
     const address = `${LOOPBACK}:${port}`;
     await client.openMenu();
     await client.typeAndJoin(` ws://${address} `);
-    const joined = await client.until(() => client.playingOnline(TanksMode.Coop) && client.text().includes("STAGE 1/6") && client.text().includes("co-op as P"));
+    const joined = await client.until(() => client.playingOnline(TanksMode.Coop) && client.text().includes(`STAGE 1/${client.world.resources.get(TanksConfig).stages.length}`) && client.text().includes("co-op as P"));
     expect(joined && client.state.stage === NONE,
         `joining "ws://${address}" from the co-op screen closes it and plays the dedicated server's co-op campaign (${client.client.state}, ${client.session.stage})`);
     await client.saveData.flush();
