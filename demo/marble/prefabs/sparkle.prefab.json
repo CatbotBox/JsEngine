@@ -1,0 +1,52 @@
+{
+  "format": "jsengine-scene",
+  "version": 3,
+  "entities": [
+    {
+      "id": 1,
+      "name": "sparkle",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            0,
+            0,
+            0
+          ]
+        },
+        "LocalRotation": {
+          "xyzw": [
+            0,
+            0,
+            0,
+            1
+          ]
+        },
+        "LocalScale": {
+          "xyz": [
+            0.2,
+            0.2,
+            0.2
+          ]
+        },
+        "RenderMesh": {
+          "mesh": {
+            "path": "models/sparkle/sparkle.obj"
+          },
+          "color": "#ffffff",
+          "faceCulling": "BackFaces"
+        },
+        "Sparkle": {
+          "xUnitsPerSecond": 0,
+          "yUnitsPerSecond": 0,
+          "zUnitsPerSecond": 0,
+          "sizeUnits": 0.2,
+          "lifetimeMs": 800,
+          "remainingMs": 800
+        },
+        "LocalToWorld": {},
+        "RenderBounds": {}
+      }
+    }
+  ]
+}

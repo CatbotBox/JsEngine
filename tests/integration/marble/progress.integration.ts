@@ -46,7 +46,7 @@ function playFirstRollAdjusting(driver: MarbleDriver, adjust: () => void): boole
     adjust();
     driver.follow(FIRST_ROLL_ROUTE.slice(ADJUST_AT_WAYPOINT), () => driver.won);
     driver.release();
-    driver.settleMenu();
+    driver.awaitResults();
     return driver.won;
 }
 
@@ -129,7 +129,7 @@ async function checkLastLevelWithGaps(): Promise<void> {
     expect(await driver.startLevelFromTitle(SUMMIT_LEVEL), "the summit starts from the title");
     expect(playSummitToPlateau(driver) && playSummitFromPlateau(driver) && driver.won, "the bot wins the summit");
     driver.release();
-    driver.settleMenu();
+    driver.awaitResults();
     const text = session.screen();
     expect(text.includes(config.results.firstClearText) && !text.includes(config.results.allClearedText) && !text.includes(BEST_TOTAL_PREFIX), "the results show the clear without an all-cleared line or a best times total");
     session.world.stop();

@@ -170,7 +170,7 @@ async function checkPixels(): Promise<void> {
     expect(await driver.titleLoaded() && drawn(TITLE_PANEL), "the title panel fits the window and is drawn");
     expect(await driver.startLevelFromTitle(FIRST_LEVEL) && playFirstRoll(driver), "the first level is played on pixels");
     driver.release();
-    driver.settleMenu();
+    driver.awaitResults();
     expect(drawn(RESULTS_PANEL), "the results panel fits the window and is drawn");
     driver.press(Key.Enter);
     expect(await driver.levelLoaded(), "Next level starts the lanes on pixels");

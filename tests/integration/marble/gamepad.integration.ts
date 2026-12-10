@@ -56,7 +56,7 @@ async function checkPadPlaythrough(session: MarbleSession): Promise<void> {
     driver.steerInput = SteerInput.PadStick;
     expect(playFirstRoll(driver) && driver.won, `the stick rolls the marble to the first goal (${driver.state.elapsedMs.toFixed(0)} ms, ${driver.state.falls} falls)`);
     driver.release();
-    driver.settleMenu();
+    driver.awaitResults();
     expect(lastInputDeviceOf(session.world) === InputDevice.Gamepad && driver.focusedButton()?.action === MarbleMenuAction.NextLevel, "the results focus Next level and the pad stays the last device");
     driver.tapPad(GamepadButton.South);
     expect(await driver.levelLoaded() && driver.state.levelIndex === LANES_LEVEL, "A on Next level starts the lanes");
@@ -68,7 +68,7 @@ async function checkPadPlaythrough(session: MarbleSession): Promise<void> {
     expect(!driver.state.paused, "B resumes");
     expect(playLanes(driver) && driver.won, `the stick rides the lanes platform to the goal (${driver.state.elapsedMs.toFixed(0)} ms, ${driver.state.falls} falls)`);
     driver.release();
-    driver.settleMenu();
+    driver.awaitResults();
 }
 
 async function checkProportionalTilt(session: MarbleSession): Promise<void> {

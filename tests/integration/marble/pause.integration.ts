@@ -180,7 +180,7 @@ async function checkResultsButtons(): Promise<void> {
     const {driver} = session;
     expect(await driver.startLevelFromTitle(FIRST_LEVEL) && playFirstRoll(driver), "the first level is won");
     driver.release();
-    driver.settleMenu();
+    driver.awaitResults();
     expect(fitsScreen(panelArea(session.world, RESULTS_PANEL), CELLS_SIZE.columns, CELLS_SIZE.rows), "the results panel fits 80x24");
     expect(pauseAction(driver) === MarbleMenuAction.NextLevel, "the results focus Next level");
     driver.press(Key.Escape);
@@ -194,7 +194,7 @@ async function checkResultsButtons(): Promise<void> {
     expect(await driver.levelLoaded() && driver.state.levelIndex === FIRST_LEVEL && driver.state.elapsedMs === NOTHING, "Enter on Retry plays the level again");
     expect(playFirstRoll(driver), "the level is won again");
     driver.release();
-    driver.settleMenu();
+    driver.awaitResults();
     driver.connectPad();
     driver.tapPad(GamepadButton.DPadUp);
     expect(pauseAction(driver) === MarbleMenuAction.LevelSelect, "D-pad up wraps to Level select");

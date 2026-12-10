@@ -913,6 +913,7 @@
           "color": "#4cc76b",
           "faceCulling": "BackFaces"
         },
+        "GoalPad": {},
         "LocalToWorld": {},
         "RenderBounds": {}
       }

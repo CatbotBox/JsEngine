@@ -2,6 +2,7 @@ import type {System, SystemCtor, World} from "@jsengine/engine/core";
 import {AngularMotionSystem} from "@jsengine/engine/motion";
 import {PhysicsSystemGroup} from "@jsengine/engine/physics";
 import {MovingPlatformSystem} from "./platform";
+import {SparkleSystem} from "./sparkles";
 import {MarbleTiltSystem} from "./tilt";
 
 export const Simulation = {
@@ -12,7 +13,7 @@ export const Simulation = {
 export type Simulation = typeof Simulation[keyof typeof Simulation];
 
 function frozenSystems(): readonly SystemCtor<System>[] {
-    return [PhysicsSystemGroup, AngularMotionSystem, MovingPlatformSystem, MarbleTiltSystem];
+    return [PhysicsSystemGroup, AngularMotionSystem, MovingPlatformSystem, MarbleTiltSystem, SparkleSystem];
 }
 
 export class SimulationFreeze {

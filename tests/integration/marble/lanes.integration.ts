@@ -44,7 +44,7 @@ async function main(): Promise<void> {
 
     expect(await driver.startLevelFromTitle(FIRST_LEVEL_INDEX) && playFirstRoll(driver) && driver.won, "the first level is won on the way to the lanes");
     driver.release();
-    driver.settleMenu();
+    driver.awaitResults();
     driver.tap(Key.Enter);
     driver.step();
     expect(await driver.levelLoaded() && driver.state.levelIndex === LANES_LEVEL_INDEX, `Enter after the first goal loads the lanes level (level index ${driver.state.levelIndex})`);
@@ -83,7 +83,7 @@ async function main(): Promise<void> {
     expect(driver.follow(LANES_ALONG_THE_LEDGE, () => driver.won), "the ledge along the far rail leads past the hole to the goal");
     driver.release();
     const wonAtMs = driver.state.elapsedMs;
-    driver.step(SETTLE_FRAMES);
+    driver.awaitResults();
     expect(driver.won && playsSinceLoad("goal.wav") === ONE_PLAY, "the goal wins and plays its jingle once");
     expect(driver.state.elapsedMs === wonAtMs, "the clock stops at the goal");
     expect(screen().includes(config.levels[LANES_LEVEL_INDEX].name) && screen().includes(NEXT_LEVEL_LABEL) && screen().includes(config.results.firstClearText), "the results panel shows with a next level button");

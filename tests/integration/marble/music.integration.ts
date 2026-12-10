@@ -96,6 +96,7 @@ async function checkResultsAndLevelSelect(driver: MarbleDriver, hostCommands: Ma
     driver.release();
     stepMs(driver, music.duckMs);
     expect(hostCommands.playsOf(GOAL_SOUND).length === ONE_PLAY && closeTo(hostCommands.gainOf(play.voice), music.resultsVolume), `the results lower the play track to ${music.resultsVolume} under the goal jingle (${hostCommands.gainOf(play.voice)})`);
+    driver.awaitResults();
     const playGainsBeforeFade = hostCommands.gainsOf(play.voice).length;
     driver.click(driver.button(MarbleMenuAction.LevelSelect));
     expect(await driver.titleLoaded(), "Level select on the results returns to the title");

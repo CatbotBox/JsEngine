@@ -3,7 +3,7 @@ import type {DebugWorld} from "../../../src/engine/core";
 import {RenderMesh} from "../../../src/engine/rendering/3d";
 import {LocalPosition, LocalRotation, LocalScale} from "../../../src/engine/translation";
 import {CHANNEL_MASK, GREEN_SHIFT, RED_SHIFT} from "../../../src/engine/rendering";
-import {MarbleShadow} from "../../../demo/marble/scripts/components";
+import {GoalPad, MarbleShadow, Sparkle} from "../../../demo/marble/scripts/components";
 
 const WITH_HIDDEN = {includeDisabled: true, includeEntity: true} as const;
 const LEVEL_ROTATION_W = 1;
@@ -49,4 +49,20 @@ export function shadowCount(world: DebugWorld): number {
 
 export function brightnessOf(rgb: number): number {
     return ((rgb >> RED_SHIFT) & CHANNEL_MASK) + ((rgb >> GREEN_SHIFT) & CHANNEL_MASK) + (rgb & CHANNEL_MASK);
+}
+
+export function sparkleCount(world: DebugWorld): number {
+    let count = 0;
+    new EntityQuery(world, [Sparkle]).stream({read: {sparkle: Sparkle}}, WITH_HIDDEN).consume(() => {
+        count++;
+    });
+    return count;
+}
+
+export function goalPadColor(world: DebugWorld): number {
+    let color = Number.NaN;
+    new EntityQuery(world, [GoalPad, RenderMesh]).stream({read: {mesh: RenderMesh}}).consume(row => {
+        color = row.mesh.color;
+    });
+    return color;
 }
