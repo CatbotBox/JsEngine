@@ -3,7 +3,7 @@ import type {SystemCtor} from "@jsengine/engine/core";
 import {LifetimeSystem, MotionSystem} from "@jsengine/engine/motion";
 import {PredictedSimulationGroup} from "@jsengine/engine/network";
 import {TanksPhase, TanksState} from "../../generated/config";
-import {Shell, Tank, TankRound} from "../components";
+import {Pickup, Shell, Tank, TankRound} from "../components";
 import {TankBot} from "../bots/tankBot";
 import {TankBotSystem} from "../bots/tankBotSystem";
 import {PlayerTankSystem} from "../playerTankSystem";
@@ -14,6 +14,7 @@ import {FreezeLevel, SimulationFreeze} from "./simulationFreeze";
 const NO_TICK = 0;
 const TANK_ROWS = {write: {tank: Tank}};
 const SHELL_ROWS = {write: {shell: Shell}};
+const PICKUP_ROWS = {write: {pickup: Pickup}};
 const ROUND_ROWS = {write: {round: TankRound}};
 const BOT_ROWS = {write: {bot: TankBot}};
 
@@ -29,6 +30,7 @@ function freezeLevelOf(state: TanksState): FreezeLevel {
 export class SimulationFreezeSystem extends System {
     private _tanks = this.createEntityQuery([Tank]);
     private _shells = this.createEntityQuery([Shell]);
+    private _pickups = this.createEntityQuery([Pickup]);
     private _rounds = this.createEntityQuery([TankRound]);
     private _bots = this.createEntityQuery([TankBot]);
     private readonly _freeze = new SimulationFreeze();
@@ -66,9 +68,13 @@ export class SimulationFreezeSystem extends System {
             tank.nextFireTick = shifted(tank.nextFireTick, this._shiftTicks);
             tank.respawnTick = shifted(tank.respawnTick, this._shiftTicks);
             tank.protectedUntilTick = shifted(tank.protectedUntilTick, this._shiftTicks);
+            tank.powerUpUntilTick = shifted(tank.powerUpUntilTick, this._shiftTicks);
         });
         this._shells.stream(SHELL_ROWS).consume(({shell}) => {
             shell.expiryTick = shifted(shell.expiryTick, this._shiftTicks);
+        });
+        this._pickups.stream(PICKUP_ROWS).consume(({pickup}) => {
+            pickup.expiryTick = shifted(pickup.expiryTick, this._shiftTicks);
         });
         this._rounds.stream(ROUND_ROWS).consume(({round}) => {
             round.resetTick = shifted(round.resetTick, this._shiftTicks);

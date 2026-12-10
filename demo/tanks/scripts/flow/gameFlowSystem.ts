@@ -2,7 +2,7 @@ import {BeforeTranslationSystemGroup, commandBufferOf, NetworkRoles, System} fro
 import type {SystemCtor} from "@jsengine/engine/core";
 import {GhostOwner, NetworkServer, PredictedSimulationGroup} from "@jsengine/engine/network";
 import {ServerMode, TanksConfig, TanksMode, TanksPhase, TanksRunOptions, TanksState} from "../../generated/config";
-import {BOT_TEAM, Crate, NO_PLAYER, Shell, Tank, TankRound} from "../components";
+import {BOT_TEAM, Crate, NO_PLAYER, Pickup, Shell, Tank, TankRound} from "../components";
 import {TanksEffect} from "../look/lookComponents";
 import {ShellContacts} from "../shellContacts";
 import {currentDifficultyOf, currentStageOf, freeForAllArenaOf, stageArenaOf} from "../campaign";
@@ -31,6 +31,7 @@ export class TanksGameFlowSystem extends System {
     private _playerTanks = this.createEntityQuery([Tank, GhostOwner]);
     private _shells = this.createEntityQuery([Shell]);
     private _crates = this.createEntityQuery([Crate]);
+    private _pickups = this.createEntityQuery([Pickup]);
     private _rounds = this.createEntityQuery([TankRound]);
     private _effects = this.createEntityQuery([TanksEffect]);
     private readonly _crews = new CrewChoices(this.createEntityQuery([TanksCrew, GhostOwner]));
@@ -286,6 +287,7 @@ export class TanksGameFlowSystem extends System {
         this.clearShells();
         buffer.destroyQuery(this._tanks);
         buffer.destroyQuery(this._crates);
+        buffer.destroyQuery(this._pickups);
         buffer.destroyQuery(this._rounds);
         buffer.destroyQuery(this._effects);
         this._countedKills.clear();

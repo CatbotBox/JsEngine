@@ -1,0 +1,62 @@
+{
+  "format": "jsengine-scene",
+  "version": 3,
+  "entities": [
+    {
+      "id": 1,
+      "name": "heavyTank",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            0,
+            0,
+            0
+          ]
+        },
+        "LocalToWorld": {},
+        "RenderBounds": {},
+        "Sprite": {
+          "tint": "#ffffff",
+          "opacity": 1
+        },
+        "AABBCollider": {
+          "halfExtentX": 3,
+          "halfExtentY": 3,
+          "halfExtentZ": 0.5
+        },
+        "PhysicsBody": {
+          "motionType": "Kinematic",
+          "gravityFactor": 0,
+          "linearDampingPerSecond": 0,
+          "angularDampingPerSecond": 0,
+          "mass": 1,
+          "friction": 0,
+          "restitution": 0,
+          "canSleep": true
+        },
+        "Velocity": {
+          "xUnitsPerSecond": 0,
+          "yUnitsPerSecond": 0,
+          "zUnitsPerSecond": 0
+        },
+        "MovedByGameCode": {},
+        "Tank": {},
+        "Ghost": {
+          "mode": "OwnerPredicted",
+          "importance": 1,
+          "alwaysRelevant": true
+        },
+        "LagCompensated": {},
+        "GhostOwner": {
+          "connectionId": 0
+        },
+        "GhostTeleport": {
+          "count": 0
+        },
+        "ActionInput": {},
+        "TankLook": {}
+      }
+    }
+  ]
+}

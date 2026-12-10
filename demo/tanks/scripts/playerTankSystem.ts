@@ -4,7 +4,7 @@ import {GhostOwner, NetworkServer, NO_GHOST_OWNER, PredictedSimulationGroup} fro
 import type {NetworkServerConnection} from "@jsengine/engine/network";
 import {TanksConfig, TanksState} from "../generated/config";
 import type {TankSpawnPoint} from "../generated/config";
-import {BOT_OWNER, BOT_TEAM, NO_PLAYER, PLAYERS_TEAM, Tank} from "./components";
+import {BOT_OWNER, BOT_TEAM, NO_PLAYER, PLAYERS_TEAM, STANDARD_KIND, Tank} from "./components";
 import {isCoop, isServerHost, isVersus, playsCampaign} from "./session";
 import {runsArena} from "./flow/runPhases";
 import {spawnTank} from "./arenaSpawns";
@@ -89,7 +89,7 @@ export class PlayerTankSystem extends System {
 
     private spawnPlayer(ownerId: number, playerNumber: number, team: number): void {
         const points = this.spawnPoints();
-        spawnTank(this.world, this._buffer, {ownerId, playerNumber, team}, points[(playerNumber - FIRST_PLAYER) % points.length], this.protectionMs());
+        spawnTank(this.world, this._buffer, {ownerId, playerNumber, team, kind: STANDARD_KIND}, points[(playerNumber - FIRST_PLAYER) % points.length], this.protectionMs());
         this.claim(ownerId, playerNumber);
     }
 

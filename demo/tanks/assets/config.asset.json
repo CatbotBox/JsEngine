@@ -41,7 +41,8 @@
       "aimHoldMs": "number",
       "fireIntervalMs": "number",
       "fireIntervalJitterMs": "number",
-      "driveValue": "number"
+      "driveValue": "number",
+      "kind": "integer"
     },
     "BotSpawnPoint": {
       "xUnits": "number",
@@ -413,6 +414,54 @@
       "joinProtectionMs": "number",
       "hud": "CoopHudConfig",
       "menu": "CoopMenuConfig"
+    },
+    "TankShapeKind": "enum<Standard=standard|Heavy=heavy>",
+    "TankKind": {
+      "name": "string",
+      "prefab": "asset<prefab>?",
+      "shape": "TankShapeKind",
+      "hitPoints": "integer",
+      "moveSpeedMultiplier": "number",
+      "turnSpeedMultiplier": "number",
+      "fireCooldownMultiplier": "number",
+      "barrelLengthMultiplier": "number",
+      "shellPrefab": "asset<prefab>?",
+      "shellSpeedMultiplier": "number",
+      "shellRadiusMultiplier": "number",
+      "extraWallBounces": "integer",
+      "fireSound": "TankSound",
+      "hitSound": "TankSound"
+    },
+    "PowerUpKind": {
+      "name": "string",
+      "prefab": "asset<prefab>?",
+      "tint": "rgb",
+      "dropWeight": "number",
+      "durationMs": "number",
+      "fireCooldownMultiplier": "number",
+      "moveSpeedMultiplier": "number",
+      "extraWallBounces": "integer",
+      "spreadShells": "integer",
+      "spreadDirections": "number",
+      "shield": "boolean"
+    },
+    "PowerUpsConfig": {
+      "randomSeed": "integer",
+      "dropChance": "number",
+      "lifetimeMs": "number",
+      "expireBlinkMs": "number",
+      "blinkPeriodMs": "number",
+      "pickupHalfExtentUnits": "number",
+      "botFetchRangeUnits": "number",
+      "hudFormat": "string",
+      "hudBarCells": "integer",
+      "hudBarFull": "string",
+      "hudBarEmpty": "string",
+      "pickupSound": "TankSound",
+      "expireSound": "TankSound",
+      "kinds": [
+        "PowerUpKind"
+      ]
     }
   },
   "schema": {
@@ -455,7 +504,11 @@
     "hud": "TanksHudConfig",
     "look": "LookConfig",
     "feel": "FeelConfig",
-    "effects": "EffectsConfig"
+    "effects": "EffectsConfig",
+    "tankKinds": [
+      "TankKind"
+    ],
+    "powerUps": "PowerUpsConfig"
   },
   "fields": {
     "maxPlayers": 4,
@@ -1404,7 +1457,8 @@
           "aimHoldMs": 400,
           "fireIntervalMs": 1600,
           "fireIntervalJitterMs": 800,
-          "driveValue": 0.85
+          "driveValue": 0.85,
+          "kind": 0
         },
         {
           "name": "flanker",
@@ -1415,7 +1469,8 @@
           "aimHoldMs": 700,
           "fireIntervalMs": 2400,
           "fireIntervalJitterMs": 1200,
-          "driveValue": 0.75
+          "driveValue": 0.75,
+          "kind": 0
         },
         {
           "name": "sniper",
@@ -1426,7 +1481,20 @@
           "aimHoldMs": 1000,
           "fireIntervalMs": 2800,
           "fireIntervalJitterMs": 1000,
-          "driveValue": 0.6
+          "driveValue": 0.6,
+          "kind": 0
+        },
+        {
+          "name": "heavy",
+          "tint": "#9aa848",
+          "engageRangeUnits": 18,
+          "retreatRangeUnits": 0,
+          "flankDirections": 0,
+          "aimHoldMs": 800,
+          "fireIntervalMs": 2600,
+          "fireIntervalJitterMs": 900,
+          "driveValue": 0.8,
+          "kind": 1
         }
       ]
     },
@@ -1839,6 +1907,168 @@
             "#ffffff"
           ],
           "endRgb": "#5a3a18"
+        }
+      ]
+    },
+    "tankKinds": [
+      {
+        "name": "standard",
+        "prefab": null,
+        "shape": "Standard",
+        "hitPoints": 1,
+        "moveSpeedMultiplier": 1,
+        "turnSpeedMultiplier": 1,
+        "fireCooldownMultiplier": 1,
+        "barrelLengthMultiplier": 1,
+        "shellPrefab": null,
+        "shellSpeedMultiplier": 1,
+        "shellRadiusMultiplier": 1,
+        "extraWallBounces": 0,
+        "fireSound": {
+          "clip": null,
+          "volume": 0,
+          "pitchJitterFraction": 0
+        },
+        "hitSound": {
+          "clip": null,
+          "volume": 0,
+          "pitchJitterFraction": 0
+        }
+      },
+      {
+        "name": "heavy",
+        "prefab": {
+          "path": "prefabs/heavyTank.prefab.json"
+        },
+        "shape": "Heavy",
+        "hitPoints": 3,
+        "moveSpeedMultiplier": 0.6,
+        "turnSpeedMultiplier": 0.7,
+        "fireCooldownMultiplier": 1.6,
+        "barrelLengthMultiplier": 1.25,
+        "shellPrefab": {
+          "path": "prefabs/heavyShell.prefab.json"
+        },
+        "shellSpeedMultiplier": 0.7,
+        "shellRadiusMultiplier": 1.6,
+        "extraWallBounces": 2,
+        "fireSound": {
+          "clip": {
+            "path": "sounds/heavyFire.wav"
+          },
+          "volume": 0.85,
+          "pitchJitterFraction": 0.04
+        },
+        "hitSound": {
+          "clip": {
+            "path": "sounds/armorHit.wav"
+          },
+          "volume": 0.7,
+          "pitchJitterFraction": 0.08
+        }
+      }
+    ],
+    "powerUps": {
+      "randomSeed": 13,
+      "dropChance": 0.35,
+      "lifetimeMs": 12000,
+      "expireBlinkMs": 3000,
+      "blinkPeriodMs": 200,
+      "pickupHalfExtentUnits": 1.5,
+      "botFetchRangeUnits": 14,
+      "hudFormat": "{name} {bar} {seconds}s",
+      "hudBarCells": 6,
+      "hudBarFull": "█",
+      "hudBarEmpty": "░",
+      "pickupSound": {
+        "clip": {
+          "path": "sounds/powerUpPickup.wav"
+        },
+        "volume": 0.6,
+        "pitchJitterFraction": 0
+      },
+      "expireSound": {
+        "clip": {
+          "path": "sounds/powerUpExpire.wav"
+        },
+        "volume": 0.5,
+        "pitchJitterFraction": 0
+      },
+      "kinds": [
+        {
+          "name": "RAPID",
+          "prefab": {
+            "path": "prefabs/pickups/rapid.prefab.json"
+          },
+          "tint": "#ffd040",
+          "dropWeight": 1,
+          "durationMs": 8000,
+          "fireCooldownMultiplier": 0.4,
+          "moveSpeedMultiplier": 1,
+          "extraWallBounces": 0,
+          "spreadShells": 0,
+          "spreadDirections": 0,
+          "shield": false
+        },
+        {
+          "name": "BOUNCE",
+          "prefab": {
+            "path": "prefabs/pickups/bounce.prefab.json"
+          },
+          "tint": "#60e060",
+          "dropWeight": 1,
+          "durationMs": 10000,
+          "fireCooldownMultiplier": 1,
+          "moveSpeedMultiplier": 1,
+          "extraWallBounces": 2,
+          "spreadShells": 0,
+          "spreadDirections": 0,
+          "shield": false
+        },
+        {
+          "name": "SHIELD",
+          "prefab": {
+            "path": "prefabs/pickups/shield.prefab.json"
+          },
+          "tint": "#40e0ff",
+          "dropWeight": 1,
+          "durationMs": 12000,
+          "fireCooldownMultiplier": 1,
+          "moveSpeedMultiplier": 1,
+          "extraWallBounces": 0,
+          "spreadShells": 0,
+          "spreadDirections": 0,
+          "shield": true
+        },
+        {
+          "name": "SPEED",
+          "prefab": {
+            "path": "prefabs/pickups/speed.prefab.json"
+          },
+          "tint": "#ff8030",
+          "dropWeight": 1,
+          "durationMs": 8000,
+          "fireCooldownMultiplier": 1,
+          "moveSpeedMultiplier": 1.5,
+          "extraWallBounces": 0,
+          "spreadShells": 0,
+          "spreadDirections": 0,
+          "shield": false
+        },
+        {
+          "name": "SPREAD",
+          "prefab": {
+            "path": "prefabs/pickups/spread.prefab.json"
+          },
+          "tint": "#ff60e0",
+          "dropWeight": 1,
+          "durationMs": 8000,
+          "fireCooldownMultiplier": 1,
+          "moveSpeedMultiplier": 1,
+          "extraWallBounces": 0,
+          "spreadShells": 1,
+          "spreadDirections": 1,
+          "shield": false
         }
       ]
     }

@@ -1,0 +1,57 @@
+{
+  "format": "jsengine-scene",
+  "version": 3,
+  "entities": [
+    {
+      "id": 1,
+      "name": "speedPickup",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            0,
+            0,
+            1
+          ]
+        },
+        "LocalToWorld": {},
+        "RenderBounds": {},
+        "Sprite": {
+          "image": {
+            "rows": [
+              ".fffff.",
+              "fkkkgkf",
+              "fgggggf",
+              "fgggggf",
+              "fkkkgkf",
+              ".fffff."
+            ],
+            "palette": [
+              {
+                "char": "f",
+                "rgb": "#ff8030"
+              },
+              {
+                "char": "k",
+                "rgb": "#4a1c06"
+              },
+              {
+                "char": "g",
+                "rgb": "#ffe0c8"
+              }
+            ]
+          },
+          "tint": "#ffffff",
+          "opacity": 1
+        },
+        "Pickup": {},
+        "Ghost": {
+          "mode": "Interpolated",
+          "importance": 1,
+          "alwaysRelevant": true
+        },
+        "LagCompensated": {}
+      }
+    }
+  ]
+}
