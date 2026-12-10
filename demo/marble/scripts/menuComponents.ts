@@ -174,3 +174,11 @@ export class MarathonText extends Component {
 export class MarathonStatusText extends Component {
     public static readonly category = MARBLE_CATEGORY;
 }
+
+export class HiddenDuringAttract extends Component {
+    public static readonly category = MARBLE_CATEGORY;
+}
+
+export class ShownDuringAttract extends Component {
+    public static readonly category = MARBLE_CATEGORY;
+}

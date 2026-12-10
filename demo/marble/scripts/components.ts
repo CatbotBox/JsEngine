@@ -102,3 +102,9 @@ export class Sparkle extends Component {
     public lifetimeMs = 0;
     public remainingMs = 0;
 }
+
+export class AttractMarble extends Component {
+    public static readonly category = MARBLE_CATEGORY;
+
+    public radiusUnits = 1;
+}

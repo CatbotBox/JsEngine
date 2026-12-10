@@ -6,6 +6,7 @@ import {LocalRotation} from "@jsengine/engine/translation";
 import {TiltPivot} from "./components";
 import {fractionOfPercent} from "./fractions";
 import {loadedSettingsOf} from "./progress";
+import {attractPlaybackOf} from "./attractPlayback";
 import {settleShake, shakeAmplitudeNowRad} from "./viewShake";
 import {MarbleConfig, MarblePhase, MarbleSettings, MarbleState} from "../generated/config";
 import type {TitleSway} from "../generated/config";
@@ -54,7 +55,11 @@ export class MarbleTiltSystem extends System {
         const resources = this.world.resources, config = resources.get(MarbleConfig), state = resources.get(MarbleState);
         const input = resources.get(Input), actions = this._actions;
         const deltaMs = this.world.time.deltaTimeMs, maxStep = config.tiltRadPerSecond * deltaMs / MS_PER_SECOND;
-        if (state.phase === MarblePhase.Title) {
+        const attract = attractPlaybackOf(this.world);
+        if (state.phase === MarblePhase.Title && attract.playing) {
+            state.tiltForwardRad = approach(state.tiltForwardRad, attract.tiltForwardRad, maxStep);
+            state.tiltRightRad = approach(state.tiltRightRad, attract.tiltRightRad, maxStep);
+        } else if (state.phase === MarblePhase.Title) {
             state.titleSwayMs += deltaMs;
             state.tiltForwardRad = approach(state.tiltForwardRad, swayRad(config.titleSway, state.titleSwayMs, config.titleSway.forwardPeriodMs), maxStep);
             state.tiltRightRad = approach(state.tiltRightRad, swayRad(config.titleSway, state.titleSwayMs, config.titleSway.rightPeriodMs), maxStep);

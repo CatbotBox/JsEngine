@@ -8,7 +8,7 @@ import {activeRenderBackend, BLACK_RGB} from "@jsengine/engine/rendering";
 import {DirectionalLight, RenderMesh} from "@jsengine/engine/rendering/3d";
 import {PrefabSpawner, requirePrefab} from "@jsengine/engine/scene";
 import {LocalPosition, LocalRotation, LocalScale, LocalToWorld} from "@jsengine/engine/translation";
-import {CheckpointMarker, GoalPad, Marble, MarbleShadow} from "./components";
+import {AttractMarble, CheckpointMarker, GoalPad, Marble, MarbleShadow} from "./components";
 import {fractionBetween} from "./fractions";
 import {MarbleFlowSystem} from "./marbleFlow";
 import {dropInOffsetUnits, MarbleLookSystem} from "./marbleLook";
@@ -49,6 +49,7 @@ function axisLengthOf(matrices: Float32Array, axisStart: number): number {
 
 export class MarbleShadowSystem extends System {
     private readonly marbles = this.createEntityQuery([Marble, LocalPosition, LocalScale, SphereCollider]);
+    private readonly attractMarbles = this.createEntityQuery([AttractMarble, LocalPosition, LocalScale]);
     private readonly shadows = this.createEntityQuery([MarbleShadow, LocalPosition, LocalRotation, LocalScale, RenderMesh]);
     private readonly suns = this.createEntityQuery([DirectionalLight, LocalToWorld]);
     private readonly checkpointMarkers = this.createEntityQuery([CheckpointMarker, LocalToWorld, RenderMesh]);
@@ -110,6 +111,12 @@ export class MarbleShadowSystem extends System {
             this.marble = row.entity;
             Vec.set3(this.marbleUnits, row.position.x, row.position.y + dropOffsetUnits, row.position.z);
             this.marbleRadiusUnits = row.collider.radiusUnits * Math.max(row.scale.x, row.scale.y, row.scale.z);
+        });
+        if (this.marble === NULL_ENTITY) this.attractMarbles.stream({read: {attract: AttractMarble, position: LocalPosition, scale: LocalScale}}, WITH_ENTITIES).consume(row => {
+            if (this.marble !== NULL_ENTITY) return;
+            this.marble = row.entity;
+            Vec.copy(this.marbleUnits, row.position.xyz);
+            this.marbleRadiusUnits = row.attract.radiusUnits * Math.max(row.scale.x, row.scale.y, row.scale.z);
         });
         return this.marble !== NULL_ENTITY;
     }
