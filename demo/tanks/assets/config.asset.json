@@ -175,7 +175,8 @@
       "wreckTreadRgb": "rgb",
       "wreckEmberRgb": "rgb",
       "scorchRgb": "rgb",
-      "scorchOpacity": "number"
+      "scorchOpacity": "number",
+      "treadLinkRgb": "rgb"
     },
     "ShakeConfig": {
       "amplitudeUnits": "number",
@@ -2004,7 +2005,8 @@
       "wreckTreadRgb": "#25221f",
       "wreckEmberRgb": "#c0521c",
       "scorchRgb": "#0c0b0a",
-      "scorchOpacity": 0.6
+      "scorchOpacity": 0.6,
+      "treadLinkRgb": "#4c535b"
     },
     "feel": {
       "hitFlashMs": 120,
