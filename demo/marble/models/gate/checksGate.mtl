@@ -1,0 +1,5 @@
+newmtl GateLight
+Kd 1 1 1
+Ke 0.15 0.15 0.15
+newmtl GateDark
+Kd 0.4 0.4 0.4

@@ -1,9 +1,10 @@
 import {System, Unchanged} from "@jsengine/engine/core";
 import type {SystemCtor} from "@jsengine/engine/core";
 import {AfterPhysicsSystemGroup} from "@jsengine/engine/physics";
+import {BLACK_RGB} from "@jsengine/engine/rendering";
 import {RenderMesh} from "@jsengine/engine/rendering/3d";
 import {LocalScale, Parent} from "@jsengine/engine/translation";
-import {channelColorOf} from "./gates";
+import {channelMeshOr, switchChannelOf} from "./gates";
 import {FloorSwitch, LATCHING_SWITCH_MS, SwitchButton} from "./pieceComponents";
 import {FloorSwitchSystem} from "./switches";
 import {MarbleConfig} from "../generated/config";
@@ -35,7 +36,7 @@ export class SwitchLookSystem extends System {
     }
 
     private colorOf(floorSwitch: FloorSwitch): number {
-        const tuning = this._config.switches, lit = channelColorOf(this._config, floorSwitch.channel);
+        const tuning = this._config.switches, lit = switchChannelOf(this._config, floorSwitch.channel)?.color ?? BLACK_RGB;
         if (!floorSwitch.pressed) return lit;
         if (floorSwitch.openMs === LATCHING_SWITCH_MS) return tuning.pressedColor;
         const blinkOff = floorSwitch.remainingMs < tuning.warningMs && Math.floor(floorSwitch.remainingMs / tuning.blinkPeriodMs) % EVEN === ODD;
@@ -47,9 +48,11 @@ export class SwitchLookSystem extends System {
         if (floorSwitch === undefined) return Unchanged;
         const timing = floorSwitch.pressed && floorSwitch.openMs > LATCHING_SWITCH_MS;
         const half = timing ? button.halfUnits * floorSwitch.remainingMs / floorSwitch.openMs : button.halfUnits, color = this.colorOf(floorSwitch);
-        if (scale.x === half && scale.z === half && mesh.color === color) return Unchanged;
+        const look = channelMeshOr(switchChannelOf(this._config, floorSwitch.channel)?.buttonMesh, mesh.mesh);
+        if (scale.x === half && scale.z === half && mesh.color === color && mesh.mesh === look) return Unchanged;
         scale.x = scale.z = half;
         mesh.color = color;
+        mesh.mesh = look;
         return undefined;
     };
 }
