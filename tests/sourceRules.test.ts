@@ -114,7 +114,6 @@ const LONG_FILE_REASONS: Readonly<Record<string, string>> = {
     "demo/3d/scripts/modelCatalog.ts": "model catalog class with download tracking plus asset file lookup helpers and types",
     "demo/3d/scripts/modelControls.ts": "one controls system: rotate, scale, select, download, spawn queue and grid layout of models",
     "demo/audio/scripts/audioDemo.ts": "one demo system driving hum, beep, bus volume and readout, plus column specs and helpers",
-    "demo/marble/scripts/music.ts": "one music system: track per phase, crossfades, pause and results ducking, and fading layers that keep their duck",
     "demo/swarm/scripts/arena/starfield.ts": "one starfield system: spawns every star layer once under the anchor and drifts each star by its layer speed",
     "demo/swarm/scripts/audio/audioCues.ts": "one client cue system: augment offer and pick cues, the last-life heartbeat and the delayed new high score chime",
     "demo/swarm/scripts/audio/music.ts": "one client music system: track per phase, crossfades, game over fade, pause ducking and the music volume setting",
