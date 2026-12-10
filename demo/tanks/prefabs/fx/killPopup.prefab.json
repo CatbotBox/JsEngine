@@ -1,0 +1,43 @@
+{
+  "format": "jsengine-scene",
+  "version": 3,
+  "entities": [
+    {
+      "id": 1,
+      "name": "killPopup",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            0,
+            0,
+            -4
+          ]
+        },
+        "TextSprite": {
+          "image": [
+            ""
+          ],
+          "transparentChar": " ",
+          "foreground": {
+            "palette": 11
+          },
+          "background": "default"
+        },
+        "LocalToWorld": {},
+        "RenderBounds": {},
+        "Velocity": {
+          "xUnitsPerSecond": 0,
+          "yUnitsPerSecond": -6,
+          "zUnitsPerSecond": 0
+        },
+        "Lifetime": {
+          "durationMs": 800,
+          "remainingMs": 800
+        },
+        "KillPopup": {},
+        "TanksEffect": {}
+      }
+    }
+  ]
+}
