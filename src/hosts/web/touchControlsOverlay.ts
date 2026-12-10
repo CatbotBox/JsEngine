@@ -4,6 +4,7 @@ import type {InputEventSink} from "../../engine/input/inputEvent";
 import type {TouchControlsCommand, TouchControlsLayout} from "../../engine/input/touchControlsCommandDecoding";
 import {TOUCH_CONTROLS_PAD} from "../../engine/input/touchControlsCommands";
 import {TouchGyroStick} from "../../engine/input/touchControlsGyro";
+import {TouchControlsPlacement} from "../../engine/input/touchControlsPlacement";
 import {TouchControlsVisibility} from "../../engine/input/touchControlsVisibility";
 import {HALF} from "../../engine/math/units";
 import type {DomConsumable, DomFocusEvent, DomListenerOptions} from "./domInputEvents";
@@ -12,10 +13,14 @@ import type {
     TouchOverlayElementEventMap,
     TouchOverlayFocusable,
     TouchOverlayPage,
+    TouchOverlayRect,
     TouchPointerEvent,
     TouchPointerKind,
 } from "./touchControlsDom";
-import {KNOB_DIAMETER_FRACTION, TOUCH_CONTROLS_CLASSES, TOUCH_CONTROLS_STYLE_SHEET} from "./touchControlsStyle";
+import {NO_RESERVED_AREA, reservedTouchAreaOf, reservesColumns, sameReservedArea} from "./touchControlsReservedArea";
+import type {ReservedTouchArea} from "./touchControlsReservedArea";
+import {touchControlSizesOf} from "./touchControlsSizes";
+import {KNOB_DIAMETER_FRACTION, TOUCH_CONTROLS_CLASSES, TOUCH_CONTROLS_SIZE_PROPERTIES, TOUCH_CONTROLS_STYLE_SHEET} from "./touchControlsStyle";
 import {stickDeflectionInto} from "./touchStick";
 import type {StickDeflection} from "./touchStick";
 import {TiltPermissionState, TouchTiltToggle} from "./touchTiltToggle";
@@ -110,6 +115,7 @@ export class TouchControlsOverlay<E extends TouchOverlayElement> implements Tilt
     private tiltOutput: StickOutput | undefined = undefined;
     private tiltSending = false;
     private readonly lastTilt: StickDeflection = {x: CENTERED, y: CENTERED};
+    private reserved: ReservedTouchArea = NO_RESERVED_AREA;
 
     public constructor(private readonly page: TouchOverlayPage<E>, private readonly sink: InputEventSink) {
         this.touchSeen = page.primaryPointerIsCoarse();
@@ -197,6 +203,7 @@ export class TouchControlsOverlay<E extends TouchOverlayElement> implements Tilt
 
     private hide(): void {
         this.removeControls();
+        this.reserve(NO_RESERVED_AREA);
         if (!this.connected) return;
         this.connected = false;
         this.sink.enqueue({type: "gamepadDisconnected", pad: TOUCH_CONTROLS_PAD});
@@ -220,7 +227,7 @@ export class TouchControlsOverlay<E extends TouchOverlayElement> implements Tilt
             page.append(root, group);
         }
         this.root = root;
-        this.positionRoot(root);
+        this.positionRoot(root, layout);
         page.mountOverlay(root);
     }
 
@@ -292,12 +299,42 @@ export class TouchControlsOverlay<E extends TouchOverlayElement> implements Tilt
         this.buttons = [];
     }
 
-    private positionRoot(root: E): void {
-        const rect = this.page.container.getBoundingClientRect();
-        root.style.setProperty("left", `${rect.left}${PIXELS}`);
-        root.style.setProperty("top", `${rect.top}${PIXELS}`);
-        root.style.setProperty("width", `${rect.width}${PIXELS}`);
-        root.style.setProperty("height", `${rect.height}${PIXELS}`);
+    private positionRoot(root: E, layout: TouchControlsLayout): void {
+        const full = this.fullArea();
+        root.style.setProperty("left", `${full.left}${PIXELS}`);
+        root.style.setProperty("top", `${full.top}${PIXELS}`);
+        root.style.setProperty("width", `${full.width}${PIXELS}`);
+        root.style.setProperty("height", `${full.height}${PIXELS}`);
+        if (layout.placement === TouchControlsPlacement.Beside) this.placeBeside(root, layout, full);
+        else this.reserve(NO_RESERVED_AREA);
+    }
+
+    private fullArea(): TouchOverlayRect {
+        const rect = this.page.container.getBoundingClientRect(), reserved = this.reserved;
+        return {
+            left: rect.left - reserved.leftPx,
+            top: rect.top,
+            width: rect.width + reserved.leftPx + reserved.rightPx,
+            height: rect.height + reserved.bottomPx,
+        };
+    }
+
+    private placeBeside(root: E, layout: TouchControlsLayout, full: TouchOverlayRect): void {
+        const viewport = this.page.viewportSize();
+        const sizes = touchControlSizesOf(viewport.widthPx, viewport.heightPx);
+        const area = reservedTouchAreaOf(layout, full.width, full.height, sizes);
+        root.style.setProperty(TOUCH_CONTROLS_SIZE_PROPERTIES.stick, `${sizes.stickPx}${PIXELS}`);
+        root.style.setProperty(TOUCH_CONTROLS_SIZE_PROPERTIES.button, `${sizes.buttonPx}${PIXELS}`);
+        root.style.setProperty(TOUCH_CONTROLS_SIZE_PROPERTIES.gap, `${sizes.gapPx}${PIXELS}`);
+        root.style.setProperty(TOUCH_CONTROLS_SIZE_PROPERTIES.column, `${area.leftPx}${PIXELS}`);
+        root.classList.toggle(TOUCH_CONTROLS_CLASSES.columns, reservesColumns(area));
+        this.reserve(area);
+    }
+
+    private reserve(area: ReservedTouchArea): void {
+        if (sameReservedArea(area, this.reserved)) return;
+        this.reserved = area;
+        this.page.reserveAroundContainer(area);
     }
 
     private releaseAll(): void {
@@ -432,7 +469,7 @@ export class TouchControlsOverlay<E extends TouchOverlayElement> implements Tilt
     };
 
     private readonly onViewResize = (): void => {
-        if (this.root !== undefined) this.positionRoot(this.root);
+        if (this.root !== undefined && this.layout !== undefined) this.positionRoot(this.root, this.layout);
     };
 
     private readonly onOrientationChange = (): void => {

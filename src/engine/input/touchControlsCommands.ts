@@ -17,8 +17,10 @@ export const SHOW_LAYOUT_FIELDS = {
     gyroDeadzoneDegrees: 6,
     gyroXDirection: 7,
     gyroYDirection: 8,
-    buttonCount: 9,
-    firstButton: 10,
+    placement: 9,
+    reservedCssPx: 10,
+    buttonCount: 11,
+    firstButton: 12,
 } as const;
 export const SHOW_LAYOUT_BUTTON_FIELDS = {button: 0, labelPayload: 1, count: 2} as const;
 
