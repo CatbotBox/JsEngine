@@ -838,9 +838,9 @@
     "stages": [
       {
         "arena": 0,
-        "killsToWin": 5,
-        "botKillsToWin": 6,
-        "parSeconds": 60,
+        "killsToWin": 22,
+        "botKillsToWin": 9,
+        "parSeconds": 45,
         "bots": [
           {
             "xUnits": -14,
@@ -858,13 +858,13 @@
             "xUnits": 32,
             "yUnits": -6,
             "heading": 8,
-            "style": 2
+            "style": 0
           }
         ],
         "botScaling": {
-          "reactionMultiplier": 1,
-          "aimHoldMultiplier": 1,
-          "fireIntervalMultiplier": 1
+          "reactionMultiplier": 2.2,
+          "aimHoldMultiplier": 2.2,
+          "fireIntervalMultiplier": 2.2
         },
         "coopBots": [
           {
@@ -889,9 +889,9 @@
       },
       {
         "arena": 1,
-        "killsToWin": 5,
-        "botKillsToWin": 6,
-        "parSeconds": 70,
+        "killsToWin": 26,
+        "botKillsToWin": 9,
+        "parSeconds": 50,
         "bots": [
           {
             "xUnits": 33,
@@ -919,9 +919,9 @@
           }
         ],
         "botScaling": {
-          "reactionMultiplier": 1,
-          "aimHoldMultiplier": 1,
-          "fireIntervalMultiplier": 1
+          "reactionMultiplier": 1.4,
+          "aimHoldMultiplier": 1.4,
+          "fireIntervalMultiplier": 1.4
         },
         "coopBots": [
           {
@@ -946,9 +946,9 @@
       },
       {
         "arena": 2,
-        "killsToWin": 6,
-        "botKillsToWin": 6,
-        "parSeconds": 90,
+        "killsToWin": 28,
+        "botKillsToWin": 7,
+        "parSeconds": 55,
         "bots": [
           {
             "xUnits": 0,
@@ -966,7 +966,7 @@
             "xUnits": 34,
             "yUnits": 16,
             "heading": 8,
-            "style": 1
+            "style": 2
           },
           {
             "xUnits": 8,
@@ -976,9 +976,9 @@
           }
         ],
         "botScaling": {
-          "reactionMultiplier": 0.9,
-          "aimHoldMultiplier": 0.9,
-          "fireIntervalMultiplier": 0.9
+          "reactionMultiplier": 1.1,
+          "aimHoldMultiplier": 1.1,
+          "fireIntervalMultiplier": 1.1
         },
         "coopBots": [
           {
@@ -1003,9 +1003,9 @@
       },
       {
         "arena": 3,
-        "killsToWin": 6,
-        "botKillsToWin": 7,
-        "parSeconds": 100,
+        "killsToWin": 30,
+        "botKillsToWin": 8,
+        "parSeconds": 60,
         "bots": [
           {
             "xUnits": 33,
@@ -1039,9 +1039,9 @@
           }
         ],
         "botScaling": {
-          "reactionMultiplier": 0.85,
-          "aimHoldMultiplier": 0.85,
-          "fireIntervalMultiplier": 0.85
+          "reactionMultiplier": 0.9,
+          "aimHoldMultiplier": 0.9,
+          "fireIntervalMultiplier": 0.9
         },
         "coopBots": [
           {
@@ -1066,9 +1066,9 @@
       },
       {
         "arena": 1,
-        "killsToWin": 7,
-        "botKillsToWin": 7,
-        "parSeconds": 110,
+        "killsToWin": 32,
+        "botKillsToWin": 9,
+        "parSeconds": 65,
         "bots": [
           {
             "xUnits": 33,
@@ -1089,10 +1089,10 @@
             "style": 1
           },
           {
-            "xUnits": -14,
-            "yUnits": 14,
+            "xUnits": -24,
+            "yUnits": 16,
             "heading": 0,
-            "style": 1
+            "style": 2
           },
           {
             "xUnits": 36,
@@ -1101,8 +1101,8 @@
             "style": 2
           },
           {
-            "xUnits": -2,
-            "yUnits": 2,
+            "xUnits": 20,
+            "yUnits": 17,
             "heading": 8,
             "style": 2
           }
@@ -1135,9 +1135,9 @@
       },
       {
         "arena": 2,
-        "killsToWin": 8,
-        "botKillsToWin": 8,
-        "parSeconds": 130,
+        "killsToWin": 36,
+        "botKillsToWin": 10,
+        "parSeconds": 75,
         "bots": [
           {
             "xUnits": 0,
@@ -1177,9 +1177,9 @@
           }
         ],
         "botScaling": {
-          "reactionMultiplier": 0.75,
-          "aimHoldMultiplier": 0.75,
-          "fireIntervalMultiplier": 0.75
+          "reactionMultiplier": 0.65,
+          "aimHoldMultiplier": 0.65,
+          "fireIntervalMultiplier": 0.65
         },
         "coopBots": [
           {
@@ -1224,11 +1224,11 @@
         "name": "HARD",
         "description": "sharper bots, fewer deaths allowed",
         "botScaling": {
-          "reactionMultiplier": 0.7,
-          "aimHoldMultiplier": 0.7,
-          "fireIntervalMultiplier": 0.75
+          "reactionMultiplier": 0.8,
+          "aimHoldMultiplier": 0.8,
+          "fireIntervalMultiplier": 0.8
         },
-        "botKillsMultiplier": 0.75,
+        "botKillsMultiplier": 0.5,
         "scoreMultiplier": 1.5,
         "unlock": {
           "kind": "ClearCampaign",
@@ -1240,11 +1240,11 @@
         "name": "VETERAN",
         "description": "ruthless bots, hardly a death to spare",
         "botScaling": {
-          "reactionMultiplier": 0.5,
-          "aimHoldMultiplier": 0.55,
+          "reactionMultiplier": 0.6,
+          "aimHoldMultiplier": 0.6,
           "fireIntervalMultiplier": 0.6
         },
-        "botKillsMultiplier": 0.5,
+        "botKillsMultiplier": 0.45,
         "scoreMultiplier": 2,
         "unlock": {
           "kind": "ClearCampaign",
