@@ -33,6 +33,7 @@ const TWO_RUNS = 2;
 const FIRST_LEVEL = 0;
 const LANES_LEVEL = 1;
 const GRAND_TOUR_LEVEL = 7;
+const NO_SKIPPED_LEVEL = -1;
 const ROLL_FRAMES = 60;
 const AUTO_ADVANCE_SLACK_FRAMES = 30;
 const DENIED_FILE = "menuDenied.wav";
@@ -55,8 +56,8 @@ function levelIds(config: MarbleConfig): string[] {
     return config.levels.map(level => level.id);
 }
 
-function slowRecords(config: MarbleConfig, skipped: number = -1): ReturnType<typeof record>[] {
-    return config.levels.filter((_, index) => index !== skipped).map(level => record(level.id, SLOW_LEVEL_MS, NO_FALLS, MarbleMedal.None, NO_GEMS));
+function slowRecords(config: MarbleConfig, skippedLevelOrNone: number = NO_SKIPPED_LEVEL): ReturnType<typeof record>[] {
+    return config.levels.filter((_, index) => index !== skippedLevelOrNone).map(level => record(level.id, SLOW_LEVEL_MS, NO_FALLS, MarbleMedal.None, NO_GEMS));
 }
 
 function seededMarathonStore(config: MarbleConfig): MemorySaveDataStore {
