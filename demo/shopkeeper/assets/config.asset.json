@@ -280,7 +280,7 @@
       "restock": {
         "keys": "Click: pick an item\nB: buy one",
         "pad": "D-PAD U/D: pick an item\nNORTH: buy one",
-        "touch": "Tap an item, then Buy 1"
+        "touch": "Tap an item to pick it\nTap Buy 1 to buy one"
       },
       "daySummary": {
         "keys": "Left/Right: choose   Enter: select",
@@ -295,7 +295,7 @@
       "pause": {
         "keys": "Up/Down: choose   Left/Right: volume\nEnter: select   Esc: resume",
         "pad": "D-PAD U/D: choose   D-PAD L/R: volume\nSOUTH: select   START: resume",
-        "touch": "Tap a button or drag a slider"
+        "touch": "Tap a button to choose\nDrag a slider to set the volume"
       },
       "sellTip": {
         "keys": "Sell at the price the customer offered (S)",
