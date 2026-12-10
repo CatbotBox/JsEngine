@@ -3,7 +3,7 @@ import type {DebugWorld} from "../../../src/engine/core";
 import {RenderMesh} from "../../../src/engine/rendering/3d";
 import {LocalPosition, LocalRotation, LocalScale} from "../../../src/engine/translation";
 import {CHANNEL_MASK, GREEN_SHIFT, RED_SHIFT} from "../../../src/engine/rendering";
-import {Bumper, CheckpointMarker, Gem, GoalPad, Marble, MarbleGhost, MarbleShadow, Sparkle, TiltPivot} from "../../../demo/marble/scripts/components";
+import {Bumper, CheckpointMarker, Gem, GoalPad, Marble, MarbleGhost, MarbleShadow, RaceGhost, Sparkle, TiltPivot} from "../../../demo/marble/scripts/components";
 
 const WITH_HIDDEN = {includeDisabled: true, includeEntity: true} as const;
 const LEVEL_ROTATION_W = 1;
@@ -87,6 +87,14 @@ const NO_GHOST: GhostSample = {shown: false, x: Number.NaN, y: Number.NaN, z: Nu
 export function ghostOf(world: DebugWorld): GhostSample {
     let found = NO_GHOST;
     new EntityQuery(world, [MarbleGhost, LocalPosition]).stream({read: {position: LocalPosition}}, WITH_HIDDEN).consume(row => {
+        found = {shown: world.entityManager.isEnabled(row.entity), x: row.position.x, y: row.position.y, z: row.position.z};
+    });
+    return found;
+}
+
+export function raceGhostOf(world: DebugWorld): GhostSample {
+    let found = NO_GHOST;
+    new EntityQuery(world, [RaceGhost, LocalPosition]).stream({read: {position: LocalPosition}}, WITH_HIDDEN).consume(row => {
         found = {shown: world.entityManager.isEnabled(row.entity), x: row.position.x, y: row.position.y, z: row.position.z};
     });
     return found;
