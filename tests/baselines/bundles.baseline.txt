@@ -14880,7 +14880,7 @@ demo/shopkeeper web gpu worker: 528 modules, 569870 bytes minified
   src/hosts/web/worldWorker.ts
   src/hosts/web/worldWorkerPlatform.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/tanks terminal cells main: 730 modules, 896932 bytes minified
+demo/tanks terminal cells main: 734 modules, 900907 bytes minified
   demo/tanks/generated/config.ts
   demo/tanks/generated/game.ts
   demo/tanks/generated/inputActions.ts
@@ -14907,6 +14907,7 @@ demo/tanks terminal cells main: 730 modules, 896932 bytes minified
   demo/tanks/scripts/flow/connectionLossSystem.ts
   demo/tanks/scripts/flow/freezeSystem.ts
   demo/tanks/scripts/flow/gameFlowSystem.ts
+  demo/tanks/scripts/flow/heldTicks.ts
   demo/tanks/scripts/flow/runPhases.ts
   demo/tanks/scripts/flow/runScoring.ts
   demo/tanks/scripts/flow/runTransitions.ts
@@ -15082,6 +15083,9 @@ demo/tanks terminal cells main: 730 modules, 896932 bytes minified
   src/engine/audio/audioSystem.ts
   src/engine/audio/audioSystems.ts
   src/engine/audio/audioWhenNotLoaded.ts
+  src/engine/audio/music/musicPlayer.ts
+  src/engine/audio/music/musicPlayerSystem.ts
+  src/engine/audio/music/musicPlayerSystems.ts
   src/engine/audio/schemas.ts
   src/engine/audio/spatialAudio.ts
   src/engine/core/activeRenderers.ts
@@ -15671,7 +15675,7 @@ demo/tanks web cells page: 53 modules, 68473 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/tanks web cells worker: 717 modules, 886178 bytes minified
+demo/tanks web cells worker: 721 modules, 890133 bytes minified
   demo/tanks/generated/config.ts
   demo/tanks/generated/game.ts
   demo/tanks/generated/inputActions.ts
@@ -15698,6 +15702,7 @@ demo/tanks web cells worker: 717 modules, 886178 bytes minified
   demo/tanks/scripts/flow/connectionLossSystem.ts
   demo/tanks/scripts/flow/freezeSystem.ts
   demo/tanks/scripts/flow/gameFlowSystem.ts
+  demo/tanks/scripts/flow/heldTicks.ts
   demo/tanks/scripts/flow/runPhases.ts
   demo/tanks/scripts/flow/runScoring.ts
   demo/tanks/scripts/flow/runTransitions.ts
@@ -15874,6 +15879,9 @@ demo/tanks web cells worker: 717 modules, 886178 bytes minified
   src/engine/audio/audioSystem.ts
   src/engine/audio/audioSystems.ts
   src/engine/audio/audioWhenNotLoaded.ts
+  src/engine/audio/music/musicPlayer.ts
+  src/engine/audio/music/musicPlayerSystem.ts
+  src/engine/audio/music/musicPlayerSystems.ts
   src/engine/audio/schemas.ts
   src/engine/audio/spatialAudio.ts
   src/engine/core/activeRenderers.ts
@@ -16442,7 +16450,7 @@ demo/tanks web pixels page: 52 modules, 60579 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/tanks web pixels worker: 741 modules, 899408 bytes minified
+demo/tanks web pixels worker: 745 modules, 903381 bytes minified
   demo/tanks/backend/pixels/tanksPixelsFitSystem.ts
   demo/tanks/generated/config.ts
   demo/tanks/generated/game.ts
@@ -16470,6 +16478,7 @@ demo/tanks web pixels worker: 741 modules, 899408 bytes minified
   demo/tanks/scripts/flow/connectionLossSystem.ts
   demo/tanks/scripts/flow/freezeSystem.ts
   demo/tanks/scripts/flow/gameFlowSystem.ts
+  demo/tanks/scripts/flow/heldTicks.ts
   demo/tanks/scripts/flow/runPhases.ts
   demo/tanks/scripts/flow/runScoring.ts
   demo/tanks/scripts/flow/runTransitions.ts
@@ -16653,6 +16662,9 @@ demo/tanks web pixels worker: 741 modules, 899408 bytes minified
   src/engine/audio/audioSystem.ts
   src/engine/audio/audioSystems.ts
   src/engine/audio/audioWhenNotLoaded.ts
+  src/engine/audio/music/musicPlayer.ts
+  src/engine/audio/music/musicPlayerSystem.ts
+  src/engine/audio/music/musicPlayerSystems.ts
   src/engine/audio/schemas.ts
   src/engine/audio/spatialAudio.ts
   src/engine/core/activeRenderers.ts
@@ -17236,7 +17248,7 @@ demo/tanks web gpu page: 51 modules, 60089 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/tanks web gpu worker: 775 modules, 963598 bytes minified
+demo/tanks web gpu worker: 779 modules, 967585 bytes minified
   demo/tanks/backend/gpu/tanksGpuFitSystem.ts
   demo/tanks/generated/config.ts
   demo/tanks/generated/game.ts
@@ -17264,6 +17276,7 @@ demo/tanks web gpu worker: 775 modules, 963598 bytes minified
   demo/tanks/scripts/flow/connectionLossSystem.ts
   demo/tanks/scripts/flow/freezeSystem.ts
   demo/tanks/scripts/flow/gameFlowSystem.ts
+  demo/tanks/scripts/flow/heldTicks.ts
   demo/tanks/scripts/flow/runPhases.ts
   demo/tanks/scripts/flow/runScoring.ts
   demo/tanks/scripts/flow/runTransitions.ts
@@ -17477,6 +17490,9 @@ demo/tanks web gpu worker: 775 modules, 963598 bytes minified
   src/engine/audio/audioSystem.ts
   src/engine/audio/audioSystems.ts
   src/engine/audio/audioWhenNotLoaded.ts
+  src/engine/audio/music/musicPlayer.ts
+  src/engine/audio/music/musicPlayerSystem.ts
+  src/engine/audio/music/musicPlayerSystems.ts
   src/engine/audio/schemas.ts
   src/engine/audio/spatialAudio.ts
   src/engine/core/activeRenderers.ts
