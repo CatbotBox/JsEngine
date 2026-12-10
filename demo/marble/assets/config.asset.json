@@ -137,6 +137,35 @@
       "sunSlant": "number",
       "surfaceColor": "rgb",
       "drawOnGpu": "boolean"
+    },
+    "SparkleShape": "enum<Fountain=fountain|Ring=ring>",
+    "SparkleBurst": {
+      "count": "integer",
+      "shape": "SparkleShape",
+      "colors": [
+        "rgb"
+      ],
+      "minSpeedUnitsPerSecond": "number",
+      "maxSpeedUnitsPerSecond": "number",
+      "minUpSpeedUnitsPerSecond": "number",
+      "maxUpSpeedUnitsPerSecond": "number",
+      "minLifetimeMs": "number",
+      "maxLifetimeMs": "number",
+      "minSizeUnits": "number",
+      "maxSizeUnits": "number"
+    },
+    "Sparkles": {
+      "prefab": "asset<prefab>",
+      "gravityUnitsPerSecondSquared": "number",
+      "seed": "integer"
+    },
+    "GoalCelebration": {
+      "burst": "SparkleBurst",
+      "resultsDelayMs": "number",
+      "padColor": "rgb",
+      "pulseColor": "rgb",
+      "pulsePeriodMs": "number",
+      "marbleBrakePerSecond": "number"
     }
   },
   "schema": {
@@ -174,7 +203,9 @@
     "settingRanges": "SettingRanges",
     "settingsTexts": "SettingsTexts",
     "uiSizeFit": "UiSizeFit",
-    "shadow": "BlobShadow"
+    "shadow": "BlobShadow",
+    "sparkles": "Sparkles",
+    "goalCelebration": "GoalCelebration"
   },
   "fields": {
     "levels": [
@@ -432,6 +463,39 @@
       "sunSlant": 1,
       "surfaceColor": "#3f5f80",
       "drawOnGpu": false
+    },
+    "sparkles": {
+      "prefab": {
+        "path": "prefabs/sparkle.prefab.json"
+      },
+      "gravityUnitsPerSecondSquared": 9,
+      "seed": 20261210
+    },
+    "goalCelebration": {
+      "burst": {
+        "count": 36,
+        "shape": "Fountain",
+        "colors": [
+          "#ffd24a",
+          "#ff8a3c",
+          "#ff5ca8",
+          "#7ce8ff",
+          "#ffffff"
+        ],
+        "minSpeedUnitsPerSecond": 2.2,
+        "maxSpeedUnitsPerSecond": 5.2,
+        "minUpSpeedUnitsPerSecond": 2,
+        "maxUpSpeedUnitsPerSecond": 4.5,
+        "minLifetimeMs": 650,
+        "maxLifetimeMs": 1050,
+        "minSizeUnits": 0.24,
+        "maxSizeUnits": 0.4
+      },
+      "resultsDelayMs": 1100,
+      "padColor": "#4cc76b",
+      "pulseColor": "#a8f7bc",
+      "pulsePeriodMs": 360,
+      "marbleBrakePerSecond": 4
     }
   }
 }

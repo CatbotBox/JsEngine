@@ -52,7 +52,7 @@ async function checkTouchPlay(session: MarbleSession): Promise<void> {
     expect(driver.click(driver.button(MarbleMenuAction.Resume), PointerKind.Touch) && !driver.state.paused, "tapping Resume resumes");
     expect(playFirstRoll(driver) && driver.won, "the level is won");
     driver.release();
-    driver.settleMenu();
+    driver.awaitResults();
     expect(driver.click(driver.button(MarbleMenuAction.NextLevel), PointerKind.Touch) && await driver.levelLoaded() && driver.state.levelIndex === LANES_LEVEL, "tapping Next level on the results starts the next level");
     driver.tapPad(GamepadButton.Start, TOUCH_CONTROLS_PAD);
     driver.settleMenu();

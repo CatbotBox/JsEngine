@@ -84,7 +84,7 @@ function checkResultsHints(session: MarbleSession): void {
     const {driver} = session, hints = driver.config.hints;
     expect(playFirstRoll(driver) && driver.won, "the first level is won with keys");
     driver.release();
-    driver.settleMenu();
+    driver.awaitResults();
     expect(showsOnly(session, hints.results, "keys"), `the results footer names keys ("${hints.results.keys}")`);
     driver.tapPad(UNUSED_PAD_BUTTON);
     expect(showsOnly(session, hints.results, "pad"), `a pad button switches the results footer to the pad ("${hints.results.pad}")`);

@@ -144,7 +144,7 @@ async function main(): Promise<void> {
         driver.release();
         expect(won && driver.won, `the bot completes ${label} (${(state.elapsedMs / MS_PER_SECOND).toFixed(TIME_DECIMALS)} s, ${state.falls} falls)`);
         const wonAtMs = state.elapsedMs;
-        driver.step(SETTLE_FRAMES);
+        driver.awaitResults();
         expect(state.elapsedMs === wonAtMs && wonAtMs > NOTHING, `${label}'s clock stops at the goal`);
         const lastLevel = index + LEVEL_NUMBER_OFFSET === config.levels.length;
         expect(screen().includes(`Time ${(wonAtMs / MS_PER_SECOND).toFixed(TIME_DECIMALS)} s`) && screen().includes(config.results.firstClearText), `${label} shows its results with the time and a first clear`);

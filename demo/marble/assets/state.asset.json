@@ -22,7 +22,8 @@
     "medal": "MarbleMedal",
     "record": "MarbleRecord",
     "titleSwayMs": "number",
-    "settingsOpen": "boolean"
+    "settingsOpen": "boolean",
+    "celebrationRemainingMs": "number"
   },
   "fields": {
     "phase": "Starting",
@@ -43,6 +44,7 @@
     "medal": "None",
     "record": "None",
     "titleSwayMs": 0,
-    "settingsOpen": false
+    "settingsOpen": false,
+    "celebrationRemainingMs": 0
   }
 }

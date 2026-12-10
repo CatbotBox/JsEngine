@@ -15,6 +15,7 @@ import {loadMarbleLevel, loadMarbleTitle, MARBLE_CONFIG_FILE} from "./sceneFlow"
 
 const RESULTS_PREFAB_FIELD = "MarbleConfig.resultsPrefab";
 const NO_TEXT = "";
+const CELEBRATION_OVER_MS = 0;
 const UNNAMED_LEVEL = "";
 const HIDDEN = false;
 const SHOWN = true;
@@ -68,7 +69,7 @@ export class MarbleResultsSystem extends System {
             return;
         }
         if (!this._menu.isOpen) {
-            this.open(config);
+            if (state.celebrationRemainingMs <= CELEBRATION_OVER_MS) this.open(config);
             return;
         }
         if (!this._menu.settle(this.world)) return;

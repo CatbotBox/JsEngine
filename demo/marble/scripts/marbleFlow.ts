@@ -3,7 +3,7 @@ import type {Entity, World} from "@jsengine/engine/core";
 import {AudioOneShot} from "@jsengine/engine/audio";
 import type {AudioClip} from "@jsengine/engine/audio";
 import {Input} from "@jsengine/engine/input";
-import {Vec} from "@jsengine/engine/math";
+import {MS_PER_SECOND, Vec} from "@jsengine/engine/math";
 import type {ReadonlyVec} from "@jsengine/engine/math";
 import {AngularVelocity, Velocity} from "@jsengine/engine/motion";
 import {AfterPhysicsSystemGroup, ContactEvents} from "@jsengine/engine/physics";
@@ -14,6 +14,8 @@ import {Checkpoint, Goal, Marble, StartPad} from "./components";
 import {levelIndexOfScene} from "./levels";
 import {recordLevelResult} from "./progress";
 import {rumbleOnFall} from "./rumble";
+import {spawnSparkles} from "./sparkles";
+import type {BurstOrigin} from "./sparkles";
 import {loadMarbleLevel, reloadMarbleState} from "./sceneFlow";
 import {MarbleConfig, MarblePhase, MarbleState} from "../generated/config";
 import {projectInputActionsOf} from "../generated/inputActions";
@@ -37,6 +39,7 @@ export class MarbleFlowSystem extends System {
     private readonly startPads = this.createEntityQuery([StartPad, LocalPosition]);
     private readonly zones = new ContactEvents(this, [Marble]);
     private readonly startUnits = Vec.alloc3();
+    private readonly burstOrigin = {xUnits: STOPPED, yUnits: STOPPED, zUnits: STOPPED};
     private _actions!: ProjectInputActions;
     private _foundStart = false;
 
@@ -59,6 +62,7 @@ export class MarbleFlowSystem extends System {
                 if (state.sceneLoadsPending === NO_SCENE_LOADS) this.startLevel(state, config);
                 return;
             case MarblePhase.Won:
+                this.brakeMarbles(config.goalCelebration.marbleBrakePerSecond);
                 this.advanceClocks(state);
                 return;
             case MarblePhase.Playing:
@@ -102,8 +106,10 @@ export class MarbleFlowSystem extends System {
             const zone: Entity = entered.otherAt(k);
             if (entities.hasComponent(zone, Goal) && state.phase === MarblePhase.Playing) {
                 state.phase = MarblePhase.Won;
+                state.celebrationRemainingMs = config.goalCelebration.resultsDelayMs;
                 recordLevelResult(this.world, config, state);
                 playSound(this.world, config.sounds.goal);
+                spawnSparkles(this.world, config.goalCelebration.burst, this.originOf(zone));
             }
             if (state.phase !== MarblePhase.Playing || !entities.hasComponent(zone, Checkpoint)) continue;
             const position = entities.getComponent<LocalPosition>(zone, LocalPosition)!.xyz;
@@ -131,8 +137,28 @@ export class MarbleFlowSystem extends System {
     private advanceClocks(state: MarbleState): void {
         const deltaMs = this.world.time.deltaTimeMs;
         state.bannerRemainingMs = Math.max(STOPPED, state.bannerRemainingMs - deltaMs);
+        if (state.phase === MarblePhase.Won) state.celebrationRemainingMs = Math.max(STOPPED, state.celebrationRemainingMs - deltaMs);
         const tilting = state.tiltForwardRad !== LEVEL_RAD || state.tiltRightRad !== LEVEL_RAD;
         if (state.phase === MarblePhase.Playing && (state.elapsedMs > STOPPED || tilting)) state.elapsedMs += deltaMs;
+    }
+
+    private originOf(zone: Entity): BurstOrigin {
+        const position = this.world.entityManager.getComponent<LocalPosition>(zone, LocalPosition);
+        this.burstOrigin.xUnits = position?.x ?? STOPPED;
+        this.burstOrigin.yUnits = position?.y ?? STOPPED;
+        this.burstOrigin.zUnits = position?.z ?? STOPPED;
+        return this.burstOrigin;
+    }
+
+    private brakeMarbles(brakePerSecond: number): void {
+        const kept = Math.exp(-brakePerSecond * this.world.time.deltaTimeMs / MS_PER_SECOND);
+        this.marbles.stream({write: {velocity: Velocity, spin: AngularVelocity}}).consume(row => {
+            row.velocity.xUnitsPerSecond *= kept;
+            row.velocity.zUnitsPerSecond *= kept;
+            row.spin.xRadiansPerSecond *= kept;
+            row.spin.yRadiansPerSecond *= kept;
+            row.spin.zRadiansPerSecond *= kept;
+        });
     }
 
     private placeMarbles(at: ReadonlyVec<3>): void {

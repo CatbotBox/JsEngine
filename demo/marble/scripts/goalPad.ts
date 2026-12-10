@@ -1,0 +1,51 @@
+import {System, Unchanged} from "@jsengine/engine/core";
+import type {SystemCtor} from "@jsengine/engine/core";
+import {lerpPackedRgb} from "@jsengine/engine/animation";
+import {FULL_TURN_RAD, HALF} from "@jsengine/engine/math";
+import {AfterPhysicsSystemGroup} from "@jsengine/engine/physics";
+import {BLACK_RGB} from "@jsengine/engine/rendering";
+import {RenderMesh} from "@jsengine/engine/rendering/3d";
+import {GoalPad} from "./components";
+import {MarbleFlowSystem} from "./marbleFlow";
+import {MarbleConfig, MarblePhase, MarbleState} from "../generated/config";
+import type {GoalCelebration} from "../generated/config";
+
+const CELEBRATION_OVER_MS = 0;
+const PAD_ROWS = {write: {mesh: RenderMesh}};
+
+function padColorOf(celebration: GoalCelebration, state: MarbleState): number {
+    if (state.phase !== MarblePhase.Won || state.celebrationRemainingMs <= CELEBRATION_OVER_MS) return celebration.padColor;
+    const sinceGoalMs = celebration.resultsDelayMs - state.celebrationRemainingMs;
+    const glow = HALF - HALF * Math.cos(FULL_TURN_RAD * sinceGoalMs / celebration.pulsePeriodMs);
+    return lerpPackedRgb(celebration.padColor, celebration.pulseColor, glow);
+}
+
+export class GoalPadSystem extends System {
+    private readonly pads = this.createEntityQuery([GoalPad, RenderMesh]);
+    private _color = BLACK_RGB;
+
+    protected override systemGroup() {
+        return AfterPhysicsSystemGroup;
+    }
+
+    override updateAfter(): readonly SystemCtor<System>[] {
+        return [MarbleFlowSystem];
+    }
+
+    protected onCreate(): void {
+        this.requireResourceForUpdate(MarbleConfig);
+        this.requireResourceForUpdate(MarbleState);
+        this.requireAnyForUpdate(this.pads);
+    }
+
+    onUpdate(): void {
+        this._color = padColorOf(this.world.resources.get(MarbleConfig).goalCelebration, this.world.resources.get(MarbleState));
+        this.pads.stream(PAD_ROWS).consume(this.paint);
+    }
+
+    private readonly paint = ({mesh}: {mesh: RenderMesh}): typeof Unchanged | undefined => {
+        if (mesh.color === this._color) return Unchanged;
+        mesh.color = this._color;
+        return undefined;
+    };
+}

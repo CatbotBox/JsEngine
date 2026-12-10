@@ -44,6 +44,7 @@ const STICK_FULL_PUSH = 0.5;
 const STICK_LIMIT = 1;
 const STICK_AT_REST = 0;
 const BELOW_ANY_LEVEL_UNITS = -100;
+const CELEBRATION_OVER_MS = 0;
 
 export const SteerInput = {
     Keys: "keys",
@@ -246,6 +247,12 @@ export class MarbleDriver {
 
     public settleMenu(): void {
         this.step(MENU_SETTLE_FRAMES);
+    }
+
+    public awaitResults(): boolean {
+        const shown = this.stepUntil(() => this.state.phase !== MarblePhase.Won || this.state.celebrationRemainingMs <= CELEBRATION_OVER_MS);
+        this.settleMenu();
+        return shown;
     }
 
     private titleFocusPlaced(): boolean {
