@@ -17,7 +17,6 @@ bun scripts/tanks/balance.ts --seeds 60 --difficulty all --policy all
 bun scripts/tanks/balance.ts --stage 3-4 --campaign             # play on from stage 3 until the run ends
 bun scripts/tanks/balance.ts --survival --seeds 60 --policy all # survival from wave 1 until the lives run out
 bun scripts/tanks/balance.ts --set "stages.0.killsToWin=24;difficulties.HARD.botKillsMultiplier=0.6"
-bun scripts/tanks/balance.ts --reuse-workers                    # faster while iterating, see below
 bun scripts/tanks/balance.ts --help
 ```
 
@@ -25,11 +24,12 @@ bun scripts/tanks/balance.ts --help
   included: `--set "survival.fieldBots.base=3;survival.extraLifeEveryWaves=4"`.
 - `--survival` reports one row per wave (the runs that reached it) and the waves reached (p10/p50/p90 and mean); a
   wave that runs past `--max-minutes` ends the run as a timeout.
-- A run is deterministic per seed. Bots mix the tick and their entity handle into their noise and entity handles are
-  allocated per process, so every run gets its own process and waits for each scene load before stepping.
-  `--reuse-workers` keeps processes for many runs, which is several times faster but makes a seed's result depend on
-  the runs before it; use it to iterate and the default for numbers you keep.
-- 60 seeds of all eight stages on the three difficulties (1440 skilled runs) take about 9 minutes on 11 workers.
+- A run is deterministic per seed, whatever ran before it in the process: bots and crates draw their noise from their
+  spawn key and the simulated tick, and runs wait for each scene load before stepping. Worker processes are reused.
+- Hit-stop and pause hold the simulation without changing it, and the policies only look and act on simulated ticks,
+  so the juice changes no result: the balance test replays a stage and a survival run with every effect off and
+  expects the same numbers.
+- 60 seeds of all eight stages on the three difficulties (1440 skilled runs) take about 4 minutes on 10 workers.
 
 ### The policies
 
@@ -113,9 +113,10 @@ lane of the player's spawn or where crates collect.
 ## Results
 
 60 seeds per cell; each cell is clear rate, median seconds to clear and mean deaths. The campaign column is the
-product of the stage clear rates. Both tables are the current game, effects included: Before with the bot kill targets
-stages 7 and 8 arrived with, After with this pass's. Both come from the same 99 sweep. (The first pass's six-stage
-tables are in this file's history.)
+product of the stage clear rates. Before has the bot kill targets stages 7 and 8 arrived with, After this pass's; both
+come from the same 99 sweep. Now is the After targets played again once bot noise moved from entity handles to spawn
+keys and hit-stop stopped reaching the bots, the stage clock and the policies, so the same seeds roll differently.
+(The first pass's six-stage tables are in this file's history.)
 
 | Before | Stage 1 | Stage 2 | Stage 3 | Stage 4 | Stage 5 | Stage 6 | Stage 7 | Stage 8 | Campaign |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -131,20 +132,33 @@ tables are in this file's history.)
 | HARD skilled | 100% 44 s 2.2 | 100% 45 s 1.7 | 98% 50 s 1.7 | 97% 48 s 2.5 | 82% 56 s 3.9 | 80% 62 s 4.7 | 78% 77 s 5.9 | 63% 107 s 4.8 | 31% |
 | VETERAN skilled | 95% 46 s 2.6 | 90% 51 s 2.9 | 83% 59 s 2.1 | 83% 52 s 3.1 | 65% 56 s 4.8 | 50% 62 s 5.1 | 35% 76 s 7.2 | 30% 102 s 4.5 | 2.0% |
 
+| Now | Stage 1 | Stage 2 | Stage 3 | Stage 4 | Stage 5 | Stage 6 | Stage 7 | Stage 8 | Campaign |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| NORMAL novice | 100% 48 s 4.7 | 98% 58 s 7.6 | 35% 73 s 7.5 | 43% 68 s 9.0 | 0% - 14.0 | 98% 74 s 9.4 | 27% 107 s 15.6 | 2% 203 s 11.0 | 0% |
+| NORMAL skilled | 100% 45 s 1.8 | 100% 45 s 1.4 | 100% 48 s 1.5 | 100% 46 s 1.8 | 98% 53 s 2.4 | 100% 59 s 3.0 | 100% 78 s 4.8 | 98% 106 s 4.4 | 97% |
+| HARD skilled | 98% 44 s 2.0 | 100% 45 s 1.5 | 93% 51 s 1.9 | 92% 49 s 2.7 | 83% 52 s 3.5 | 75% 62 s 5.0 | 70% 77 s 6.3 | 63% 101 s 4.7 | 23% |
+| VETERAN skilled | 93% 45 s 2.6 | 85% 51 s 2.9 | 87% 57 s 2.1 | 77% 51 s 3.5 | 58% 57 s 5.2 | 33% 60 s 5.4 | 43% 75 s 7.1 | 27% 93 s 4.3 | 1.2% |
+
 The two closing stages had pulled the HARD campaign from a quarter to about 2%, with stage 7 (25%) harder than stage 8
-(32%) on HARD and VETERAN alike. Now each stage on HARD and VETERAN clears no more often than the one before it, stage
-8 is the hardest, HARD campaigns clear about a third of the time and VETERAN 2%. Idle loses every stage it finishes: 8 of 60 idle runs on stage 7 and 1 on stage 6 time out instead.
+(32%) on HARD and VETERAN alike. After the refit each stage on HARD and VETERAN cleared no more often than the one
+before it, stage 8 was the hardest, HARD campaigns cleared about a third of the time and VETERAN 2%. Played again (Now),
+the ramp holds within a few points of a 60-seed sample except VETERAN stage 6 (33%), which now clears less often than
+stage 7 (43%); HARD campaigns clear about a quarter of the time, VETERAN about 1% and NORMAL skilled 97%. The targets
+were not refit for it. Idle loses every stage it finishes: 7 of 60 idle runs on stage 7 and 3 on stage 3 time out
+instead.
 
 Known gaps:
 
-- A novice clears stage 6 almost always (95%): the fortress with six bots is gentler on it than the corridors, and
+- A novice clears stage 6 almost always (98%): the fortress with six bots is gentler on it than the corridors, and
   stage 6 allows 13 deaths for HARD's sake. It never gets there (stage 5 is 0%), so stage 6 is tuned for the skilled
   player.
 - On HARD a skilled player finds stages 1-4 nearly free; the ramp starts at stage 5.
-- The skilled policy runs out the five minutes on CORRIDORS more since the effects work: stage 5 caps at 95% on NORMAL
-  and 90% on HARD whatever the bot kill target, and NORMAL skilled campaigns at about 92%.
-- Bots get stuck most on TRENCHES (about 70 bot-seconds per run), which also has the longest clears (about 105-115 s).
-- An idle player tucked away on BUNKERS or FORTRESS sometimes outlasts the bots (9 timeouts in 480 idle runs).
+- With the bot kill target at 99, CORRIDORS (stage 5) caps at 98% for a skilled player on NORMAL, 90% on HARD and 80% on
+  VETERAN, where it dies 5 and 10 times per run within 4 s of respawning.
+- Bots get stuck most on TRENCHES (about 55, 65 and 65 bot-seconds per run on NORMAL, HARD and VETERAN over 240 seeds
+  with the target at 99, as before the effects work; 60 seeds swing this by 10 or more), which also has the longest
+  clears (about 95-110 s).
+- An idle player tucked away on BUNKERS or FORTRESS sometimes outlasts the bots (10 timeouts in 480 idle runs).
 
 ## Survival
 
@@ -170,7 +184,7 @@ clearing every third wave; the intermission is 3 s. Co-op scales the bot count l
 adds a field bot per extra player.
 
 Method: the curves were first set by hand so a wave takes 10-35 s for the skilled policy, then compared on 40 seeds
-with `--reuse-workers` (waves reached p10/p50/p90, mean):
+in reused worker processes, when that still changed what a seed rolled (waves reached p10/p50/p90, mean):
 
 | Variant | novice | skilled |
 | --- | --- | --- |
@@ -182,25 +196,28 @@ with `--reuse-workers` (waves reached p10/p50/p90, mean):
 The 60-seed runs then showed bots deploying into crates that shells had pushed onto spawn points (88 in 120 NORMAL
 runs) and 13 waves running past five minutes; spawn points now skip crates, which took both down (0 and 5).
 
-Results on the current game (effects included), 60 seeds with a process per run:
+Results on the current game, 60 seeds:
 
 | SURVIVAL | Waves reached p10/p50/p90 | Mean | Reached wave 10 | Median score | Median play time |
 | --- | --- | --- | --- | --- | --- |
 | NORMAL idle | 1/1/1 | 1.0 | 0% | 0 | 22 s |
-| NORMAL novice | 2/3/6 | 3.9 | 0% | 3300 | 43 s |
-| NORMAL skilled | 8/11/14 | 11.0 | 75% | 76800 | 263 s |
-| HARD skilled | 7/9/12 | 9.6 | 47% | 69450 | 218 s |
-| VETERAN skilled | 6/8/11 | 8.3 | 25% | 61200 | 152 s |
+| NORMAL novice | 3/3/5 | 3.9 | 0% | 2700 | 40 s |
+| NORMAL skilled | 8/11/13 | 10.6 | 67% | 73500 | 228 s |
+| HARD skilled | 5/8/13 | 9.0 | 35% | 50700 | 159 s |
+| VETERAN skilled | 5/8/11 | 8.1 | 22% | 64400 | 146 s |
 
 A novice's run usually ends on wave 3, FORTRESS, where snipers join; a skilled run on waves 11-12, the second BUNKERS
-and TRENCHES. Reaching wave 10 unlocks the next difficulty, so the survival route to HARD (75% of skilled NORMAL runs)
-is a little harder than clearing the NORMAL campaign (92%) and the route to VETERAN (47% of skilled HARD runs) a little
-easier than clearing the HARD campaign (31%).
+and TRENCHES. Reaching wave 10 unlocks the next difficulty, so the survival route to HARD (67% of skilled NORMAL runs)
+is harder than clearing the NORMAL campaign (97%) and the route to VETERAN (35% of skilled HARD runs) a little easier
+than clearing the HARD campaign (23%).
 
 Known gaps:
 
-- HARD and VETERAN differ less in survival than in the campaign (mean waves 9.6 and 8.3): every difficulty starts with
+- HARD and VETERAN differ less in survival than in the campaign (mean waves 9.0 and 8.1): every difficulty starts with
   the same 3 lives, so only the bot scaling separates them.
-- 13 of 60 skilled NORMAL runs and 8 of 60 on HARD and VETERAN end in a wave that runs past five minutes (4 on NORMAL
-  before the effects work): the last bot sits where the skilled policy finds no shot. A person hunts it down, but the
-  policy's numbers for those runs stop early.
+- 9 of 60 skilled NORMAL runs and 6 of 60 on HARD and on VETERAN end in a wave that runs past five minutes (125 of 600
+  NORMAL runs, 21%): the last bot sits where the skilled policy finds no shot (in the runs looked at, a bot holding at
+  its engage range with its 16-direction lane beside the player), and neither moves. A person hunts it down, but the
+  policy's numbers for those runs stop early. The 4 of 60 measured before the effects work was a lucky draw: that
+  build gave 25 timeouts in the next 120 seeds. Hit-stop had added about 8 points on top (25% of 600 runs against 17%
+  without it), until the policy stopped acting on held frames.
