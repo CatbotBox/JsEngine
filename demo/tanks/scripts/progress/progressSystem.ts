@@ -1,6 +1,8 @@
 import {BeforeTranslationSystemGroup, NetworkRoles, System} from "@jsengine/engine/core";
 import type {SystemCtor} from "@jsengine/engine/core";
 import {TanksConfig, TanksPhase, TanksState} from "../../generated/config";
+import type {UnlockCondition} from "../../generated/config";
+import {waveNumberOf} from "../survival/survivalWaves";
 import {difficultyAt} from "../campaign";
 import {isCoop, playsCampaign} from "../session";
 import {isPlayPhase, isRunOver} from "../flow/runPhases";
@@ -8,7 +10,7 @@ import {TanksGameFlowSystem} from "../flow/gameFlowSystem";
 import {todayText} from "./calendarDate";
 import {recordHighScore, RecordTable, tanksProgressOf, unlockDifficulty} from "./progress";
 import {loadTanksProgress} from "./progressLoading";
-import {isDifficultyUnlocked, unlockConditionMet} from "./unlocks";
+import {isDifficultyUnlocked, survivalConditionMet, unlockConditionMet} from "./unlocks";
 
 const FIRST_STAGE_NUMBER = 1;
 
@@ -49,21 +51,28 @@ export class TanksProgressSystem extends System {
         if (!isRunOver(state.phase) || !this._sawPlay) return;
         this._sawPlay = false;
         const config = this.world.resources.get(TanksConfig), difficulty = difficultyAt(config, state.difficulty).name, coop = isCoop(this.world);
-        if (state.phase === TanksPhase.Victory && !coop) this.unlockCleared(config, difficulty);
-        this.record(state, config, difficulty, coop ? RecordTable.Coop : RecordTable.Solo);
+        if (state.survival) {
+            if (coop) return;
+            const reachedWave = waveNumberOf(state.wave);
+            this.unlockWhere(config, condition => survivalConditionMet(condition, difficulty, reachedWave));
+            this.record(state, config, difficulty, RecordTable.Survival, reachedWave);
+            return;
+        }
+        if (state.phase === TanksPhase.Victory && !coop) this.unlockWhere(config, condition => unlockConditionMet(condition, difficulty));
+        this.record(state, config, difficulty, coop ? RecordTable.Coop : RecordTable.Solo, state.stage + FIRST_STAGE_NUMBER);
     }
 
-    private unlockCleared(config: TanksConfig, cleared: string): void {
+    private unlockWhere(config: TanksConfig, met: (condition: Readonly<UnlockCondition>) => boolean): void {
         const unlocks = tanksProgressOf(this.world).unlocks, difficulties = config.difficulties;
         for (let index = 0; index < difficulties.length; index++) {
-            if (!isDifficultyUnlocked(config, unlocks, index) && unlockConditionMet(difficulties[index].unlock, cleared)) unlockDifficulty(this.world, difficulties[index].name);
+            if (!isDifficultyUnlocked(config, unlocks, index) && met(difficulties[index].unlock)) unlockDifficulty(this.world, difficulties[index].name);
         }
     }
 
-    private record(state: TanksState, config: TanksConfig, difficulty: string, table: RecordTable): void {
+    private record(state: TanksState, config: TanksConfig, difficulty: string, table: RecordTable, reached: number): void {
         const records = config.records;
         if (state.score < records.minRecordedScore) return;
-        const entry = {score: state.score, stage: state.stage + FIRST_STAGE_NUMBER, kills: state.kills, date: todayText()};
+        const entry = {score: state.score, stage: reached, kills: state.kills, date: todayText()};
         recordHighScore(this.world, table, difficulty, entry, records.tableSize);
     }
 }

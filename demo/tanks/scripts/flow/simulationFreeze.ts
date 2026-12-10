@@ -8,6 +8,7 @@ import {PlayerTankSystem} from "../playerTankSystem";
 import {RoundSystem} from "../roundSystem";
 import {ShellHitSystem} from "../shellHitSystem";
 import {PickupSystem} from "../powerUps/pickupSystem";
+import {SurvivalWaveSystem} from "../survival/survivalWaveSystem";
 
 export const FreezeLevel = {
     None: 0,
@@ -18,7 +19,7 @@ export const FreezeLevel = {
 export type FreezeLevel = typeof FreezeLevel[keyof typeof FreezeLevel];
 
 function gameplaySystems(): readonly SystemCtor<System>[] {
-    return [PredictedSimulationGroup, TankBotSystem, PlayerTankSystem, RoundSystem, ShellHitSystem, PickupSystem];
+    return [PredictedSimulationGroup, TankBotSystem, PlayerTankSystem, SurvivalWaveSystem, RoundSystem, ShellHitSystem, PickupSystem];
 }
 
 function motionSystems(): readonly SystemCtor<System>[] {

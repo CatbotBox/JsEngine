@@ -1,19 +1,23 @@
 import {Resource} from "@jsengine/engine/core";
 import type {World} from "@jsengine/engine/core";
 import {SaveData} from "@jsengine/engine/saveData";
+import type {SaveDocument} from "@jsengine/engine/saveData";
 import {TanksConfig, TanksRunOptions} from "../../generated/config";
 import {addHighScore, emptyHighScoreTables, NOT_RANKED} from "./highScores";
 import type {HighScoreEntry, HighScoreTables} from "./highScores";
-import {COOP_HIGH_SCORES_DOCUMENT, HIGH_SCORES_DOCUMENT, noUnlocks, RUN_OPTIONS_DOCUMENT, TIPS_DOCUMENT, UNLOCKS_DOCUMENT} from "./saveDocuments";
+import {COOP_HIGH_SCORES_DOCUMENT, HIGH_SCORES_DOCUMENT, noUnlocks, RUN_OPTIONS_DOCUMENT, SURVIVAL_HIGH_SCORES_DOCUMENT, TIPS_DOCUMENT, UNLOCKS_DOCUMENT} from "./saveDocuments";
 import type {SavedSettings, TanksUnlocks} from "./saveDocuments";
 import {firstUnlockedDifficulty, isDifficultyUnlocked} from "./unlocks";
 
 export const RecordTable = {
     Solo: "solo",
     Coop: "coop",
+    Survival: "survival",
 } as const;
 
 export type RecordTable = typeof RecordTable[keyof typeof RecordTable];
+
+export const RECORD_TABLES: readonly RecordTable[] = [RecordTable.Solo, RecordTable.Coop, RecordTable.Survival];
 
 export interface NewRecord {
     readonly table: RecordTable;
@@ -25,6 +29,7 @@ export class TanksProgress extends Resource {
     public unlocks: TanksUnlocks = noUnlocks();
     public highScores: HighScoreTables = emptyHighScoreTables();
     public coopHighScores: HighScoreTables = emptyHighScoreTables();
+    public survivalHighScores: HighScoreTables = emptyHighScoreTables();
     public seenTips = false;
     public settings: SavedSettings = new Map();
     public newRecord: NewRecord | undefined = undefined;
@@ -51,7 +56,29 @@ export function unlockDifficulty(world: World, name: string): boolean {
 }
 
 export function highScoresOf(progress: TanksProgress, table: RecordTable): HighScoreTables {
-    return table === RecordTable.Coop ? progress.coopHighScores : progress.highScores;
+    switch (table) {
+        case RecordTable.Solo:
+            return progress.highScores;
+        case RecordTable.Coop:
+            return progress.coopHighScores;
+        case RecordTable.Survival:
+            return progress.survivalHighScores;
+    }
+}
+
+function highScoresDocumentOf(table: RecordTable): SaveDocument<HighScoreTables> {
+    switch (table) {
+        case RecordTable.Solo:
+            return HIGH_SCORES_DOCUMENT;
+        case RecordTable.Coop:
+            return COOP_HIGH_SCORES_DOCUMENT;
+        case RecordTable.Survival:
+            return SURVIVAL_HIGH_SCORES_DOCUMENT;
+    }
+}
+
+export function nextRecordTable(table: RecordTable): RecordTable {
+    return RECORD_TABLES[(RECORD_TABLES.indexOf(table) + 1) % RECORD_TABLES.length];
 }
 
 export function recordHighScore(world: World, table: RecordTable, difficulty: string, entry: HighScoreEntry, tableSize: number): number {
@@ -60,7 +87,7 @@ export function recordHighScore(world: World, table: RecordTable, difficulty: st
     if (rank === NOT_RANKED) return rank;
     progress.newRecord = {table, difficulty, rank};
     progress.revision++;
-    saveDataOf(world).save(table === RecordTable.Coop ? COOP_HIGH_SCORES_DOCUMENT : HIGH_SCORES_DOCUMENT, tables);
+    saveDataOf(world).save(highScoresDocumentOf(table), tables);
     return rank;
 }
 
@@ -74,7 +101,7 @@ export function markTipsSeen(world: World): void {
 export function saveRunOptions(world: World): void {
     const config = world.resources.get(TanksConfig), options = world.resources.get(TanksRunOptions);
     const difficulty = config.difficulties[options.difficulty];
-    if (difficulty !== undefined) saveDataOf(world).save(RUN_OPTIONS_DOCUMENT, {difficulty: difficulty.name});
+    if (difficulty !== undefined) saveDataOf(world).save(RUN_OPTIONS_DOCUMENT, {difficulty: difficulty.name, run: options.run});
 }
 
 export function keepRunOptionsUnlocked(world: World): void {

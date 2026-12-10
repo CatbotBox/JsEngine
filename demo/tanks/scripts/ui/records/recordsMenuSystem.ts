@@ -8,7 +8,7 @@ import {TanksConfig, TanksPhase, TanksState} from "../../../generated/config";
 import {difficultyAt} from "../../campaign";
 import {highScoreTableOf} from "../../progress/highScores";
 import type {HighScoreEntry} from "../../progress/highScores";
-import {highScoresOf, RecordTable, tanksProgressOf} from "../../progress/progress";
+import {highScoresOf, nextRecordTable, RecordTable, tanksProgressOf} from "../../progress/progress";
 import {isDifficultyUnlocked} from "../../progress/unlocks";
 import {TanksMenuAction, TanksMenuButton, TanksMenuNote} from "../menu/menuComponents";
 import {MenuNavigator} from "../menu/menuNavigator";
@@ -17,7 +17,7 @@ import {TanksTitle} from "../title/titleComponents";
 import {stepTitleDifficulty, titleMenuOf} from "../title/titleMenu";
 import {TanksTitleMenuSystem} from "../title/titleMenuSystem";
 import {TanksRecordsColumn, TanksRecordsDifficulty} from "./recordsComponents";
-import {recordsColumnText} from "./recordsText";
+import {difficultyFormatOf, recordsColumnText, tableButtonOf} from "./recordsText";
 import {ResetConfirm} from "./resetConfirm";
 
 const RECORDS_PREFAB_FIELD = "TanksConfig.menu.recordsPrefab";
@@ -47,6 +47,7 @@ export class TanksRecordsMenuSystem extends System {
     private _shownTable: RecordTable | undefined;
     private _tableButtonText = NO_NOTE;
     private _table: readonly HighScoreEntry[] = NO_ENTRIES;
+    private _tableKind: RecordTable = RecordTable.Solo;
     private _stages = 0;
     private _config!: TanksConfig;
 
@@ -120,7 +121,7 @@ export class TanksRecordsMenuSystem extends System {
 
     private switchTable(): void {
         const menu = titleMenuOf(this.world);
-        menu.recordTable = menu.recordTable === RecordTable.Solo ? RecordTable.Coop : RecordTable.Solo;
+        menu.recordTable = nextRecordTable(menu.recordTable);
     }
 
     private refresh(): void {
@@ -131,11 +132,12 @@ export class TanksRecordsMenuSystem extends System {
         this._shownTable = table;
         const config = this._config = this.world.resources.get(TanksConfig), hud = config.hud, entities = this._menu.spawnedEntities;
         const difficulty = difficultyAt(config, choice), unlocked = isDifficultyUnlocked(config, progress.unlocks, choice);
-        const coop = table === RecordTable.Coop, records = config.records;
+        const records = config.records;
         this._table = highScoreTableOf(highScoresOf(progress, table), difficulty.name);
+        this._tableKind = table;
         this._stages = config.stages.length;
-        showMenuText(this.world, entities, TanksRecordsDifficulty, formatHudText(coop ? records.coopDifficultyFormat : records.difficultyFormat, {difficulty: difficulty.name}), unlocked ? hud.textRgb : hud.title.lockedRgb);
-        this._tableButtonText = coop ? records.soloTableButton : records.coopTableButton;
+        showMenuText(this.world, entities, TanksRecordsDifficulty, formatHudText(difficultyFormatOf(records, table), {difficulty: difficulty.name}), unlocked ? hud.textRgb : hud.title.lockedRgb);
+        this._tableButtonText = tableButtonOf(records, nextRecordTable(table));
         this._buttons.stream(BUTTON_ROWS).consume(({button, label}) => {
             if (button.action !== TanksMenuAction.RecordsTable || label.text === this._tableButtonText) return Unchanged;
             label.text = this._tableButtonText;
@@ -144,7 +146,7 @@ export class TanksRecordsMenuSystem extends System {
         const note = !unlocked ? formatHudText(hud.title.lockedFormat, {hint: difficulty.unlock.hint}) : this._table.length === 0 ? config.records.emptyText : NO_NOTE;
         showMenuText(this.world, entities, TanksMenuNote, note, unlocked ? hud.dimTextRgb : hud.title.lockedRgb);
         this._columns.stream(COLUMN_ROWS).consume(({column, label}) => {
-            const text = recordsColumnText(this._config.records, column.field, this._table, this._stages);
+            const text = recordsColumnText(this._config.records, column.field, this._table, this._stages, this._tableKind);
             if (label.text === text) return Unchanged;
             label.text = text;
             return undefined;

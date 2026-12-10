@@ -8,7 +8,8 @@ import {TanksConfig, TanksPhase, TanksState} from "../../../generated/config";
 import type {ResultsText} from "../../../generated/config";
 import {currentArenaOf} from "../../campaign";
 import {campaignPhaseOf, isRunOver} from "../../flow/runPhases";
-import {isCoop, isSolo} from "../../session";
+import {isCoop, isSolo, playsSurvival} from "../../session";
+import {waveNumberOf} from "../../survival/survivalWaves";
 import {leaveCoop, requestTeamRetry} from "../coop/coopSession";
 import {runRequestsOf} from "../../flow/runTransitions";
 import type {TanksRunRequests} from "../../flow/runTransitions";
@@ -106,9 +107,13 @@ export class TanksResultsMenuSystem extends System {
 
     private refreshTexts(victory: boolean): void {
         const config = this.world.resources.get(TanksConfig), state = this.world.resources.get(TanksState), hud = config.hud;
-        const results: ResultsText = victory ? hud.victory : hud.gameOver, entities = this._menu.spawnedEntities;
+        const survival = playsSurvival(this.world), entities = this._menu.spawnedEntities;
+        const results: ResultsText = survival ? config.survival.hud.gameOver : victory ? hud.victory : hud.gameOver;
         if (this._noteText.isStale(state.score, state.kills)) {
-            const values = {stage: state.stage + FIRST_STAGE_NUMBER, stages: config.stages.length, arena: currentArenaOf(this.world).name, kills: state.kills, score: state.score};
+            const values = {
+                stage: state.stage + FIRST_STAGE_NUMBER, stages: config.stages.length, wave: waveNumberOf(state.wave), arena: currentArenaOf(this.world).name,
+                kills: state.kills, score: state.score,
+            };
             this._noteText.remember(state.score, formatHudLines(results.lines, values).join(LINE_SEPARATOR), state.kills);
         }
         showMenuText(this.world, entities, TanksMenuHeading, results.heading, results.rgb);

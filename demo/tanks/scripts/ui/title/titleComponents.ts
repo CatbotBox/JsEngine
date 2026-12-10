@@ -8,6 +8,7 @@ export class TanksTitle extends Component {
     public panel: Entity = NULL_ENTITY;
     public logo: Entity = NULL_ENTITY;
     public menu: Entity = NULL_ENTITY;
+    public mode: Entity = NULL_ENTITY;
     public difficulty: Entity = NULL_ENTITY;
     public note: Entity = NULL_ENTITY;
     public hints: Entity = NULL_ENTITY;

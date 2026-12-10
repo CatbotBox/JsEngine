@@ -5,6 +5,7 @@ import type {TanksUnlocks} from "./saveDocuments";
 
 const ANY_DIFFICULTY = "";
 const NOT_FOUND = -1;
+const NO_WAVE = 0;
 
 export function startsUnlocked(condition: Readonly<UnlockCondition>): boolean {
     return condition.kind === UnlockKind.Unlocked;
@@ -17,6 +18,11 @@ export function unlockConditionMet(condition: Readonly<UnlockCondition>, cleared
         case UnlockKind.ClearCampaign:
             return condition.difficulty === ANY_DIFFICULTY || condition.difficulty === clearedDifficulty;
     }
+}
+
+export function survivalConditionMet(condition: Readonly<UnlockCondition>, survivedDifficulty: string, reachedWave: number): boolean {
+    if (condition.kind !== UnlockKind.ClearCampaign || condition.reachWave <= NO_WAVE || reachedWave < condition.reachWave) return false;
+    return condition.difficulty === ANY_DIFFICULTY || condition.difficulty === survivedDifficulty;
 }
 
 export function isDifficultyUnlocked(config: TanksConfig, unlocks: TanksUnlocks, index: number): boolean {

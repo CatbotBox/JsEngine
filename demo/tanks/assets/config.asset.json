@@ -291,7 +291,8 @@
     "UnlockCondition": {
       "kind": "UnlockKind",
       "difficulty": "string",
-      "hint": "string"
+      "hint": "string",
+      "reachWave": "integer"
     },
     "DifficultyConfig": {
       "name": "string",
@@ -306,7 +307,8 @@
       "score": "string",
       "stage": "string",
       "kills": "string",
-      "date": "string"
+      "date": "string",
+      "wave": "string"
     },
     "RecordsConfig": {
       "tableSize": "integer",
@@ -324,7 +326,10 @@
       "coopDifficultyFormat": "string",
       "soloTableButton": "string",
       "coopTableButton": "string",
-      "newCoopRecordFormat": "string"
+      "newCoopRecordFormat": "string",
+      "survivalDifficultyFormat": "string",
+      "survivalTableButton": "string",
+      "newSurvivalRecordFormat": "string"
     },
     "TipsConfig": {
       "heading": "string",
@@ -537,6 +542,59 @@
       "bursts": [
         "BurstConfig"
       ]
+    },
+    "WaveCurve": {
+      "base": "number",
+      "perWave": "number",
+      "max": "number"
+    },
+    "SurvivalArena": {
+      "arena": "integer",
+      "botPoints": [
+        "TankSpawnPoint"
+      ]
+    },
+    "SurvivalStyle": {
+      "style": "integer",
+      "firstWave": "integer",
+      "share": "WaveCurve"
+    },
+    "SurvivalHudConfig": {
+      "modeFormat": "string",
+      "campaignName": "string",
+      "survivalName": "string",
+      "bestRunFormat": "string",
+      "waveFormat": "string",
+      "botsLeftFormat": "string",
+      "goalFormat": "string",
+      "introLines": [
+        "string"
+      ],
+      "clearLines": [
+        "string"
+      ],
+      "extraLifeLine": "string",
+      "pausedNoteFormat": "string",
+      "gameOver": "ResultsText"
+    },
+    "SurvivalConfig": {
+      "arenas": [
+        "SurvivalArena"
+      ],
+      "wavesPerArena": "integer",
+      "startLives": "integer",
+      "extraLifeEveryWaves": "integer",
+      "intermissionMs": "number",
+      "spawnClearanceUnits": "number",
+      "botCount": "WaveCurve",
+      "fieldBots": "WaveCurve",
+      "botSharpness": "WaveCurve",
+      "killMultiplier": "WaveCurve",
+      "waveClearPoints": "WaveCurve",
+      "styles": [
+        "SurvivalStyle"
+      ],
+      "hud": "SurvivalHudConfig"
     }
   },
   "schema": {
@@ -583,7 +641,8 @@
     "tankKinds": [
       "TankKind"
     ],
-    "powerUps": "PowerUpsConfig"
+    "powerUps": "PowerUpsConfig",
+    "survival": "SurvivalConfig"
   },
   "fields": {
     "maxPlayers": 4,
@@ -1620,7 +1679,8 @@
         "unlock": {
           "kind": "Unlocked",
           "difficulty": "",
-          "hint": ""
+          "hint": "",
+          "reachWave": 0
         }
       },
       {
@@ -1636,7 +1696,8 @@
         "unlock": {
           "kind": "ClearCampaign",
           "difficulty": "NORMAL",
-          "hint": "clear the campaign on NORMAL"
+          "hint": "clear the campaign or reach wave 10 on NORMAL",
+          "reachWave": 10
         }
       },
       {
@@ -1652,7 +1713,8 @@
         "unlock": {
           "kind": "ClearCampaign",
           "difficulty": "HARD",
-          "hint": "clear the campaign on HARD"
+          "hint": "clear the campaign or reach wave 10 on HARD",
+          "reachWave": 10
         }
       }
     ],
@@ -1665,7 +1727,8 @@
         "score": "SCORE",
         "stage": "STAGE",
         "kills": "KILLS",
-        "date": "DATE"
+        "date": "DATE",
+        "wave": "WAVE"
       },
       "rankFormat": "{rank}.",
       "stageFormat": "{stage}/{stages}",
@@ -1684,7 +1747,10 @@
       "coopDifficultyFormat": "CO-OP  < {difficulty} >",
       "soloTableButton": " SOLO ",
       "coopTableButton": " CO-OP ",
-      "newCoopRecordFormat": "CO-OP RECORD  #{rank} on {difficulty}"
+      "newCoopRecordFormat": "CO-OP RECORD  #{rank} on {difficulty}",
+      "survivalDifficultyFormat": "SURVIVAL  < {difficulty} >",
+      "survivalTableButton": " SURVIVAL ",
+      "newSurvivalRecordFormat": "SURVIVAL RECORD #{rank} {difficulty}"
     },
     "tips": {
       "heading": "H O W   T O   P L A Y",
@@ -2544,6 +2610,315 @@
           "shield": false
         }
       ]
+    },
+    "survival": {
+      "arenas": [
+        {
+          "arena": 0,
+          "botPoints": [
+            {
+              "xUnits": 32,
+              "yUnits": -6,
+              "heading": 8
+            },
+            {
+              "xUnits": 14,
+              "yUnits": 14,
+              "heading": 8
+            },
+            {
+              "xUnits": 14,
+              "yUnits": -14,
+              "heading": 8
+            },
+            {
+              "xUnits": 32,
+              "yUnits": 6,
+              "heading": 8
+            },
+            {
+              "xUnits": 24,
+              "yUnits": 16,
+              "heading": 8
+            },
+            {
+              "xUnits": -14,
+              "yUnits": 16,
+              "heading": 0
+            }
+          ]
+        },
+        {
+          "arena": 1,
+          "botPoints": [
+            {
+              "xUnits": 33,
+              "yUnits": 14,
+              "heading": 8
+            },
+            {
+              "xUnits": 30,
+              "yUnits": -3,
+              "heading": 8
+            },
+            {
+              "xUnits": 10,
+              "yUnits": 14,
+              "heading": 8
+            },
+            {
+              "xUnits": 35,
+              "yUnits": 3,
+              "heading": 8
+            },
+            {
+              "xUnits": 15,
+              "yUnits": 0,
+              "heading": 8
+            },
+            {
+              "xUnits": -6,
+              "yUnits": 14,
+              "heading": 0
+            }
+          ]
+        },
+        {
+          "arena": 2,
+          "botPoints": [
+            {
+              "xUnits": 34,
+              "yUnits": -6,
+              "heading": 8
+            },
+            {
+              "xUnits": 34,
+              "yUnits": 16,
+              "heading": 8
+            },
+            {
+              "xUnits": 8,
+              "yUnits": 14,
+              "heading": 8
+            },
+            {
+              "xUnits": 26,
+              "yUnits": -6,
+              "heading": 8
+            },
+            {
+              "xUnits": 34,
+              "yUnits": 0,
+              "heading": 8
+            },
+            {
+              "xUnits": 0,
+              "yUnits": 0,
+              "heading": 8
+            }
+          ]
+        },
+        {
+          "arena": 3,
+          "botPoints": [
+            {
+              "xUnits": 33,
+              "yUnits": 15,
+              "heading": 8
+            },
+            {
+              "xUnits": 34,
+              "yUnits": -9,
+              "heading": 8
+            },
+            {
+              "xUnits": 33,
+              "yUnits": 0,
+              "heading": 8
+            },
+            {
+              "xUnits": 6,
+              "yUnits": 15,
+              "heading": 8
+            },
+            {
+              "xUnits": 24,
+              "yUnits": 16,
+              "heading": 8
+            },
+            {
+              "xUnits": -12,
+              "yUnits": 16,
+              "heading": 0
+            }
+          ]
+        },
+        {
+          "arena": 4,
+          "botPoints": [
+            {
+              "xUnits": 33,
+              "yUnits": -6,
+              "heading": 8
+            },
+            {
+              "xUnits": 33,
+              "yUnits": 14,
+              "heading": 8
+            },
+            {
+              "xUnits": 30,
+              "yUnits": 0,
+              "heading": 8
+            },
+            {
+              "xUnits": 18,
+              "yUnits": -5,
+              "heading": 8
+            },
+            {
+              "xUnits": 12,
+              "yUnits": 16,
+              "heading": 8
+            },
+            {
+              "xUnits": 22,
+              "yUnits": 16,
+              "heading": 8
+            }
+          ]
+        },
+        {
+          "arena": 5,
+          "botPoints": [
+            {
+              "xUnits": 28,
+              "yUnits": 3,
+              "heading": 8
+            },
+            {
+              "xUnits": 22,
+              "yUnits": 14,
+              "heading": 8
+            },
+            {
+              "xUnits": 34,
+              "yUnits": -6,
+              "heading": 8
+            },
+            {
+              "xUnits": 7,
+              "yUnits": 0,
+              "heading": 8
+            },
+            {
+              "xUnits": 33,
+              "yUnits": 14,
+              "heading": 8
+            },
+            {
+              "xUnits": 8,
+              "yUnits": -7,
+              "heading": 8
+            }
+          ]
+        }
+      ],
+      "wavesPerArena": 1,
+      "startLives": 3,
+      "extraLifeEveryWaves": 3,
+      "intermissionMs": 3000,
+      "spawnClearanceUnits": 10,
+      "botCount": {
+        "base": 4,
+        "perWave": 1,
+        "max": 16
+      },
+      "fieldBots": {
+        "base": 2,
+        "perWave": 0.4,
+        "max": 6
+      },
+      "botSharpness": {
+        "base": 0.5,
+        "perWave": 0.08,
+        "max": 1.6
+      },
+      "killMultiplier": {
+        "base": 1,
+        "perWave": 1,
+        "max": 20
+      },
+      "waveClearPoints": {
+        "base": 300,
+        "perWave": 100,
+        "max": 3000
+      },
+      "styles": [
+        {
+          "style": 0,
+          "firstWave": 1,
+          "share": {
+            "base": 1,
+            "perWave": 0,
+            "max": 1
+          }
+        },
+        {
+          "style": 1,
+          "firstWave": 2,
+          "share": {
+            "base": 0.6,
+            "perWave": 0.1,
+            "max": 1
+          }
+        },
+        {
+          "style": 2,
+          "firstWave": 3,
+          "share": {
+            "base": 0.4,
+            "perWave": 0.1,
+            "max": 1
+          }
+        },
+        {
+          "style": 3,
+          "firstWave": 5,
+          "share": {
+            "base": 0.2,
+            "perWave": 0.05,
+            "max": 0.6
+          }
+        }
+      ],
+      "hud": {
+        "modeFormat": "MODE < {mode} >",
+        "campaignName": "CAMPAIGN",
+        "survivalName": "SURVIVAL",
+        "bestRunFormat": "best survival: {score}   wave {wave}",
+        "waveFormat": "WAVE {wave}",
+        "botsLeftFormat": "BOTS LEFT {bots}",
+        "goalFormat": "LIVES {lives}  SCORE {score}",
+        "introLines": [
+          "WAVE {wave}",
+          "{arena}"
+        ],
+        "clearLines": [
+          "WAVE {wave} CLEAR",
+          "+{clearPoints} bonus"
+        ],
+        "extraLifeLine": "+1 LIFE",
+        "pausedNoteFormat": "wave {wave}: {arena}   lives {lives}",
+        "gameOver": {
+          "heading": "G A M E   O V E R",
+          "rgb": "#ff6040",
+          "lines": [
+            "reached wave {wave}: {arena}",
+            "kills {kills}   score {score}"
+          ]
+        }
+      }
     }
   }
 }
