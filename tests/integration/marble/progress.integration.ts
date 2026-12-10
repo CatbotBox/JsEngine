@@ -112,7 +112,8 @@ async function checkFallback(label: string, text: string): Promise<void> {
     const session = await startCellsMarble(new MemorySaveDataStore([[PROGRESS_DOCUMENT.key, text]]));
     const {driver} = session;
     expect(await driver.titleLoaded(), `${label}: the title opens`);
-    const locked = driver.config.levels.every((level, index) => index === FIRST_LEVEL || driver.isDisabled(driver.button(MarbleMenuAction.StartLevel, index)));
+    const locked = driver.config.levels.every((level, index) => index === FIRST_LEVEL || driver.levelLockedOnTitle(index));
+    driver.showLevelRow(FIRST_LEVEL);
     expect(locked && rowOf(session.screen(), driver.config.levels[FIRST_LEVEL].name).includes(driver.config.title.noRecordText), `${label}: the progress falls back to a fresh start`);
     expect(await driver.startLevelFromTitle(FIRST_LEVEL) && driver.state.phase === MarblePhase.Playing, `${label}: the first level still starts`);
     session.world.stop();

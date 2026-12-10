@@ -13,6 +13,7 @@ import {
     playGrandTour,
     playGrandTourForGems,
 } from "../../support/marble/levelRoutes";
+import {playSwitchback, playSwitchbackForGems, playWindmills, playWindmillsForGems} from "../../support/marble/world2Routes";
 import type {Waypoint} from "../../support/marble/driver";
 import {expect, finishMarbleTest, log} from "../../support/marble/report";
 import {progressStore, startCellsMarble} from "../../support/marble/session";
@@ -21,12 +22,14 @@ import type {MarbleSession} from "../../support/marble/session";
 const FIRST_LEVEL = 0;
 const BUMPER_ALLEY_LEVEL = 5;
 const GRAND_TOUR_LEVEL = 7;
+const SWITCHBACK_LEVEL = 8;
+const WINDMILLS_LEVEL = 10;
 const NO_GEMS = 0;
 const ONE_GEM = 1;
 const ONE_FALL = 1;
 const ONE_PLAY = 1;
 const LINE_BREAK = "\n";
-const UNLOCKED_LEVELS: readonly string[] = ["lanes", "labyrinth", "ferries", "summit", "bumper-alley", "slipstream", "grand-tour"];
+const UNLOCKED_LEVELS: readonly string[] = ["lanes", "labyrinth", "ferries", "summit", "bumper-alley", "slipstream", "grand-tour", "switchback", "thin-ice", "windmills", "clockwork"];
 const FIRST_ROLL_CORNER_GEM: Waypoint = [4.7, -4.8];
 const FIRST_ROLL_TO_CORNER: readonly Waypoint[] = [[4.2, -4.0]];
 const GEM_SOUND = "gem.wav";
@@ -41,6 +44,8 @@ const GEM_LEVELS: readonly GemLevel[] = [
     {levelIndex: FIRST_LEVEL, playForGems: playFirstRollForGems, playWithoutGems: playFirstRoll},
     {levelIndex: BUMPER_ALLEY_LEVEL, playForGems: playBumperAlleyForGems, playWithoutGems: playBumperAlley},
     {levelIndex: GRAND_TOUR_LEVEL, playForGems: playGrandTourForGems, playWithoutGems: playGrandTour},
+    {levelIndex: SWITCHBACK_LEVEL, playForGems: playSwitchbackForGems, playWithoutGems: playSwitchback},
+    {levelIndex: WINDMILLS_LEVEL, playForGems: playWindmillsForGems, playWithoutGems: playWindmills},
 ];
 
 interface SavedLevel {

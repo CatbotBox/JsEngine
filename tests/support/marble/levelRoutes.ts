@@ -228,16 +228,3 @@ export function playGrandTourForGems(driver: MarbleDriver): boolean {
         && collectGemAt(driver, GRAND_TOUR_WEST_CORNER_GEM) && rideBoost(driver, {...GRAND_TOUR_ALONG_THE_CENTRE_EDGE, landed: () => driver.state.gems === GRAND_TOUR_GEMS})
         && driver.steerUntil(() => goalX, () => goalZ, () => driver.won);
 }
-
-export type LevelPlay = (driver: MarbleDriver) => boolean;
-
-export const PLAYS_BY_LEVEL: readonly LevelPlay[] = [
-    playFirstRoll,
-    playLanes,
-    driver => playLabyrinthToMiddleCheckpoint(driver) && playLabyrinthFromMiddleCheckpoint(driver),
-    playFerries,
-    driver => playSummitToPlateau(driver) && playSummitFromPlateau(driver),
-    playBumperAlley,
-    playSlipstream,
-    playGrandTour,
-];

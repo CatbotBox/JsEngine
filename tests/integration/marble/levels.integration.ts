@@ -1,4 +1,4 @@
-import {App, EntityQuery} from "../../../src/engine/core";
+import {App, EntityQuery, NULL_ENTITY} from "../../../src/engine/core";
 import type {DebugWorld} from "../../../src/engine/core";
 import {Key} from "../../../src/engine/input";
 import {MS_PER_SECOND, Vec} from "../../../src/engine/math";
@@ -27,6 +27,7 @@ import {
     playSummitToPlateau,
     SUMMIT_OFF_THE_WALKWAY,
 } from "../../support/marble/levelRoutes";
+import {playClockwork, playSwitchback, playThinIce, playWindmills} from "../../support/marble/world2Routes";
 import {MarbleScreen} from "../../support/marble/screen";
 import {expect, finishMarbleTest, log} from "../../support/marble/report";
 
@@ -126,6 +127,10 @@ const LEVEL_PLAYS: readonly LevelPlay[] = [
     {play: playBumperAlley},
     {play: playSlipstream},
     {play: playGrandTour},
+    {play: playSwitchback},
+    {play: playThinIce},
+    {play: playWindmills},
+    {play: playClockwork},
 ];
 
 async function main(): Promise<void> {
@@ -187,10 +192,18 @@ async function main(): Promise<void> {
         log(`     ${label} done`);
     }
 
-    const unlocked = config.levels.every((level, index) => !driver.isDisabled(driver.button(MarbleMenuAction.StartLevel, index)));
-    expect(unlocked && config.levels.every(level => screen().includes(level.name)), "after the last level every level on the title is unlocked");
-    const lines = screen().split(LINE_BREAK);
-    expect(config.levels.every(level => lines.some(line => line.includes(level.name) && line.includes(" s "))), "the title lists a best time on every level's row");
+    const openRows = new Set<number>(), timedRows = new Set<number>();
+    config.levelSets.forEach(() => {
+        const lines = screen().split(LINE_BREAK);
+        config.levels.forEach((level, index) => {
+            const button = driver.button(MarbleMenuAction.StartLevel, index);
+            if (button !== NULL_ENTITY && !driver.isDisabled(button) && screen().includes(level.name)) openRows.add(index);
+            if (lines.some(line => line.includes(level.name) && line.includes(" s "))) timedRows.add(index);
+        });
+        driver.press(Key.Right);
+    });
+    expect(openRows.size === config.levels.length, `after the last level every level on the title's pages is unlocked (${openRows.size})`);
+    expect(timedRows.size === config.levels.length, `the title lists a best time on every level's row (${timedRows.size})`);
 
     finishMarbleTest("marble levels");
 }

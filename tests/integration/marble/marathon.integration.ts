@@ -13,7 +13,7 @@ import type {LevelRecord} from "../../../demo/marble/scripts/saveDocument";
 import type {MarathonRun} from "../../../demo/marble/scripts/rankedRuns";
 import {FRAME_MS} from "../../support/marble/driver";
 import type {MarbleDriver} from "../../support/marble/driver";
-import {playGrandTour, PLAYS_BY_LEVEL} from "../../support/marble/levelRoutes";
+import {PLAYS_BY_LEVEL} from "../../support/marble/levelPlays";
 import {fitsScreen, panelArea} from "../../support/marble/panels";
 import {expect, finishMarbleTest, log} from "../../support/marble/report";
 import {CELLS_SIZE, progressStore, record, startCellsMarble} from "../../support/marble/session";
@@ -32,7 +32,6 @@ const SECOND_PLACE = 1;
 const TWO_RUNS = 2;
 const FIRST_LEVEL = 0;
 const LANES_LEVEL = 1;
-const GRAND_TOUR_LEVEL = 7;
 const NO_SKIPPED_LEVEL = -1;
 const ROLL_FRAMES = 60;
 const AUTO_ADVANCE_SLACK_FRAMES = 30;
@@ -103,7 +102,8 @@ async function checkLock(): Promise<void> {
     const probe = await startCellsMarble(new MemorySaveDataStore());
     const config = probe.driver.config;
     probe.world.stop();
-    const store = progressStore(slowRecords(config, GRAND_TOUR_LEVEL), levelIds(config).slice(LANES_LEVEL));
+    const lastLevel = config.levels.length - LEVEL_NUMBER_OFFSET;
+    const store = progressStore(slowRecords(config, lastLevel), levelIds(config).slice(LANES_LEVEL));
     const session = await startCellsMarble(store), {driver} = session, texts = config.marathon.texts, count = config.levels.length;
     expect(await driver.titleLoaded(), "the title opens with one level left to clear");
     focus(session, MarbleMenuAction.StartMarathon);
@@ -113,7 +113,7 @@ async function checkLock(): Promise<void> {
     driver.press(Key.Enter);
     driver.settleMenu();
     expect(driver.onTitle && !marathonOf(session.world).active && session.hostCommands.playsOf(DENIED_FILE).length > deniedBefore, "Enter on the locked marathon is refused with the denied sound");
-    expect(await driver.startLevelFromTitle(GRAND_TOUR_LEVEL) && playGrandTour(driver), "the bot clears the last level");
+    expect(await driver.startLevelFromTitle(lastLevel) && PLAYS_BY_LEVEL[lastLevel](driver), "the bot clears the last level");
     driver.release();
     driver.awaitResults();
     driver.press(Key.Enter);
@@ -144,7 +144,7 @@ function advanceByTimer(session: MarbleSession): boolean {
 }
 
 async function checkFullMarathon(): Promise<void> {
-    log("--- the bot plays all eight levels back to back on one clock");
+    log("--- the bot plays every level back to back on one clock");
     const probe = await startCellsMarble(new MemorySaveDataStore());
     const config = probe.driver.config;
     probe.world.stop();
@@ -170,7 +170,7 @@ async function checkFullMarathon(): Promise<void> {
         expect(Math.abs(runningTotalMs(marathon, driver.state) - finishedMs) <= FRAME_MS && runningFalls(marathon, driver.state) === finishedFalls,
             `${label}: the running total ${secondsText(runningTotalMs(marathon, driver.state))} s equals the sum of the level clocks ${secondsText(finishedMs)} s`);
         driver.awaitResults();
-        if (index === GRAND_TOUR_LEVEL) break;
+        if (index + LEVEL_NUMBER_OFFSET === config.levels.length) break;
         checkInterstitial(session, index, driver.state.elapsedMs, finishedMs, finishedFalls);
         if (index === FIRST_LEVEL) expect(advanceByTimer(session), "the first interstitial moves on by itself after its delay");
         else driver.press(Key.Enter);

@@ -4,13 +4,14 @@ import {GamepadAxis, Input, Key, NO_MODIFIERS, PointerButton, PointerKind, TOUCH
 import type {GamepadButton} from "../../../src/engine/input";
 import {MS_PER_SECOND, Vec} from "../../../src/engine/math";
 import type {ReadonlyVec} from "../../../src/engine/math";
-import {Velocity} from "../../../src/engine/motion";
+import {AngularVelocity, Velocity} from "../../../src/engine/motion";
 import {RenderMesh} from "../../../src/engine/rendering/3d";
-import {LocalPosition} from "../../../src/engine/translation";
+import {LocalPosition, LocalRotation} from "../../../src/engine/translation";
 import {SceneLoader} from "../../../src/engine/scene";
 import {NOT_IN_TREE, UiFocus, UiInteractable, UiRect, UiText, UiTreeIndex} from "../../../src/engine/ui";
 import {BannerText, CheckpointMarker, Marble, MovingPlatform} from "../../../demo/marble/scripts/components";
-import {LevelSelect, MarbleMenuAction, MarbleMenuButton} from "../../../demo/marble/scripts/menuComponents";
+import {LevelSelect, LevelSetHeading, MarbleMenuAction, MarbleMenuButton} from "../../../demo/marble/scripts/menuComponents";
+import {SweeperArm} from "../../../demo/marble/scripts/pieceComponents";
 import {MarbleConfig, MarblePhase, MarbleState} from "../../../demo/marble/generated/config";
 import type {MarbleHostCommandLog} from "./hostCommandLog";
 
@@ -30,6 +31,10 @@ const NEXT_TASK_DELAY_MS = 0;
 const MENU_SETTLE_FRAMES = 5;
 const ANY_LEVEL = -1;
 const HALF = 0.5;
+const HALF_ANGLES_PER_TURN_ANGLE = 2;
+const FIRST_PAGE = 0;
+const RESTING_HEIGHT_UNITS = 0.4;
+const STILL = 0;
 export const CENTRE_COLUMN = -1;
 const PAD = 0;
 const PAD_ID = "scripted pad";
@@ -155,7 +160,7 @@ export class MarbleDriver {
     }
 
     public async startLevelFromTitle(levelIndex: number): Promise<boolean> {
-        if (!await this.titleLoaded()) return false;
+        if (!await this.titleLoaded() || !this.showLevelRow(levelIndex)) return false;
         this.world.resources.get(UiFocus).focus(this.button(MarbleMenuAction.StartLevel, levelIndex));
         this.step();
         this.tap(Key.Enter);
@@ -163,10 +168,27 @@ export class MarbleDriver {
         return this.levelLoaded();
     }
 
+    public showLevelRow(levelIndex: number): boolean {
+        for (let page = FIRST_PAGE; page < this.config.levelSets.length && this.button(MarbleMenuAction.StartLevel, levelIndex) === NULL_ENTITY; page++) this.press(Key.Right);
+        return this.button(MarbleMenuAction.StartLevel, levelIndex) !== NULL_ENTITY;
+    }
+
+    public levelLockedOnTitle(levelIndex: number): boolean {
+        return this.showLevelRow(levelIndex) && this.isDisabled(this.button(MarbleMenuAction.StartLevel, levelIndex));
+    }
+
     public button(action: MarbleMenuAction, levelIndex: number = ANY_LEVEL): Entity {
         let found: Entity = NULL_ENTITY;
         new EntityQuery(this.world, [MarbleMenuButton]).stream({read: {button: MarbleMenuButton}}, WITH_ENTITIES).consume(row => {
             if (row.button.action === action && (levelIndex === ANY_LEVEL || row.button.levelIndex === levelIndex)) found = row.entity;
+        });
+        return found;
+    }
+
+    public levelSetHeading(): Entity {
+        let found: Entity = NULL_ENTITY;
+        new EntityQuery(this.world, [LevelSetHeading]).stream({read: {heading: LevelSetHeading}}, WITH_ENTITIES).consume(row => {
+            found = row.entity;
         });
         return found;
     }
@@ -294,6 +316,15 @@ export class MarbleDriver {
         return found;
     }
 
+    public sweeperAngleRad(name: string): number {
+        let angle = Number.NaN;
+        new EntityQuery(this.world, [SweeperArm, LocalRotation]).stream({read: {rotation: LocalRotation}}, WITH_ENTITIES).consume(row => {
+            if (this.world.entityManager.nameOf(row.entity) !== name) return;
+            angle = HALF_ANGLES_PER_TURN_ANGLE * Math.atan2(Vec.y(row.rotation.xyzw), Vec.w(row.rotation.xyzw));
+        });
+        return angle;
+    }
+
     public forgetPlatformTravel(): void {
         this.travels.clear();
     }
@@ -327,6 +358,18 @@ export class MarbleDriver {
         if (pushZ > STEER_DEAD_ZONE) keys.push(Key.W);
         else if (pushZ < -STEER_DEAD_ZONE) keys.push(Key.S);
         this.hold(keys);
+    }
+
+    public placeMarble([x, z]: Waypoint, [vx, vz]: Waypoint): void {
+        new EntityQuery(this.world, [Marble, LocalPosition, Velocity, AngularVelocity]).stream({write: {position: LocalPosition, velocity: Velocity, spin: AngularVelocity}}).consume(row => {
+            row.position.x = x;
+            row.position.y = RESTING_HEIGHT_UNITS;
+            row.position.z = z;
+            row.velocity.xUnitsPerSecond = vx;
+            row.velocity.yUnitsPerSecond = STILL;
+            row.velocity.zUnitsPerSecond = vz;
+            row.spin.xRadiansPerSecond = row.spin.yRadiansPerSecond = row.spin.zRadiansPerSecond = STILL;
+        });
     }
 
     public dropMarble(): void {

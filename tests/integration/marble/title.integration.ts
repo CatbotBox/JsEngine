@@ -4,6 +4,7 @@ import {MemorySaveDataStore} from "../../../src/engine/saveData";
 import {MarbleMedal, MarblePhase} from "../../../demo/marble/generated/config";
 import type {MarbleConfig} from "../../../demo/marble/generated/config";
 import {LEVEL_NUMBER_OFFSET, secondsText} from "../../../demo/marble/scripts/levels";
+import {levelInSetSlot, NO_LEVEL} from "../../../demo/marble/scripts/levelSets";
 import {MarbleMenuAction} from "../../../demo/marble/scripts/menuComponents";
 import {playFirstRoll} from "../../support/marble/levelRoutes";
 import {fitsScreen, panelArea, panelPixelShare} from "../../support/marble/panels";
@@ -42,6 +43,22 @@ const NOTHING_FOCUSED = "nothing";
 const SETTINGS_ENTRY = MarbleMenuAction.OpenSettings;
 const TITLE_BUTTONS: readonly MarbleMenuAction[] = [MarbleMenuAction.StartMarathon, MarbleMenuAction.OpenRecords, MarbleMenuAction.OpenStats, SETTINGS_ENTRY];
 const FIRST_TITLE_BUTTON = TITLE_BUTTONS[0];
+const FIRST_WORLD = 0;
+const SECOND_WORLD = 1;
+const FIRST_SLOT = 0;
+const CLEARED_LEVEL_MS = 30000;
+const FIRST_WORLD_LEVEL_IDS: readonly string[] = ["first-roll", "lanes", "labyrinth", "ferries", "summit", "bumper-alley", "slipstream", "grand-tour"];
+
+function levelsOfWorld(config: MarbleConfig, worldIndex: number): number[] {
+    const levels: number[] = [];
+    for (let slot = FIRST_SLOT; levelInSetSlot(config, worldIndex, slot) !== NO_LEVEL; slot++) levels.push(levelInSetSlot(config, worldIndex, slot));
+    return levels;
+}
+
+function levelLocked(session: MarbleSession, levelIndex: number): boolean {
+    const {driver} = session;
+    return driver.isDisabled(driver.button(MarbleMenuAction.StartLevel, levelIndex));
+}
 
 function seededStore(): MemorySaveDataStore {
     return progressStore([
@@ -90,7 +107,8 @@ async function checkTitleScreen(): Promise<void> {
     const gemTotal = config.levels.reduce((total, level) => total + level.gemCount, NO_GEMS);
     expect(firstRow.includes(`${FIRST_ROLL_GEMS}/${config.levels[FIRST_LEVEL].gemCount}`) && lanesRow.includes(`${LANES_GEMS}/${config.levels[LANES_LEVEL].gemCount}`), "the rows show the most gems found on each level");
     expect(text.includes(`Gems ${FIRST_ROLL_GEMS + LANES_GEMS}/${gemTotal}`), `the title totals the gems over every level (${gemTotal})`);
-    expect(config.levels.every(level => lines.some(line => line.includes(level.name))), `all ${config.levels.length} level rows fit in 80x24`);
+    const firstWorld = levelsOfWorld(config, FIRST_WORLD);
+    expect(firstWorld.every(index => lines.some(line => line.includes(config.levels[index].name))) && text.includes(formatHudText(config.title.setHeadingText, {name: config.levelSets[FIRST_WORLD].name})), `the ${firstWorld.length} rows of ${config.levelSets[FIRST_WORLD].name} fit in 80x24 under its heading`);
     expect(rowOf(text, config.levels[LABYRINTH_LEVEL].name).includes(config.title.noRecordText), "an unlocked level without a record shows no record yet");
     for (const levelIndex of [FERRIES_LEVEL, SUMMIT_LEVEL]) {
         const name = config.levels[levelIndex].name;
@@ -174,11 +192,61 @@ async function checkFreshStartAndQuit(): Promise<void> {
     const session = await startCellsMarble(new MemorySaveDataStore());
     const {driver} = session, config = driver.config;
     await driver.titleLoaded();
-    const unlocked = config.levels.map((level, index) => !driver.isDisabled(driver.button(MarbleMenuAction.StartLevel, index)));
-    expect(unlocked[FIRST_LEVEL] && unlocked.slice(FIRST_LEVEL + 1).every(open => !open), `only the first level is unlocked (${unlocked.join(",")})`);
+    const firstWorldOpen = levelsOfWorld(config, FIRST_WORLD).map(index => !levelLocked(session, index));
+    expect(firstWorldOpen[FIRST_LEVEL] && firstWorldOpen.slice(FIRST_LEVEL + 1).every(open => !open), `only the first level of the first world is unlocked (${firstWorldOpen.join(",")})`);
     expect(focusedLevel(session) === FIRST_LEVEL, "the first level is focused");
+    driver.press(Key.Right);
+    const secondWorld = levelsOfWorld(config, SECOND_WORLD), lastOfFirstWorld = config.levels[secondWorld[FIRST_SLOT] - LEVEL_NUMBER_OFFSET].name;
+    expect(secondWorld.every(index => levelLocked(session, index)), "every level of the second world is locked");
+    expect(focusedLevel(session) === undefined && session.screen().includes(formatHudText(config.title.setLockedText, {level: lastOfFirstWorld, set: config.levelSets[SECOND_WORLD].name})), "a locked world focuses no level and names the level that opens it");
+    driver.press(Key.Left);
+    expect(focusedLevel(session) === FIRST_LEVEL, "Left back on the first world focuses the first level again");
     driver.press(Key.Escape);
     expect(session.platform.quitCount === ONE_QUIT, `Esc on the title quits (${session.platform.quitCount})`);
+}
+
+function firstWorldClearedStore(): MemorySaveDataStore {
+    const levels = FIRST_WORLD_LEVEL_IDS.map(id => record(id, CLEARED_LEVEL_MS, NO_FALLS));
+    return progressStore(levels, FIRST_WORLD_LEVEL_IDS.slice(FIRST_LEVEL + LEVEL_NUMBER_OFFSET));
+}
+
+function worldShown(session: MarbleSession, worldIndex: number): boolean {
+    const config = session.driver.config;
+    return session.screen().includes(formatHudText(config.title.setHeadingText, {name: config.levelSets[worldIndex].name}));
+}
+
+async function checkWorldPages(): Promise<void> {
+    log("--- the title pages between the worlds with keys, the pad and a tap on the heading");
+    const session = await startCellsMarble(firstWorldClearedStore());
+    const {driver} = session, config = driver.config;
+    expect(await driver.titleLoaded(), "the title opens");
+    const [firstOfSecondWorld] = levelsOfWorld(config, SECOND_WORLD), firstWorld = levelsOfWorld(config, FIRST_WORLD), lastOfFirstWorld = firstWorld[firstWorld.length - LEVEL_NUMBER_OFFSET];
+    expect(worldShown(session, SECOND_WORLD) && focusedLevel(session) === firstOfSecondWorld, `a save from before the second world opens on it with its first level unlocked and focused (${focusedLevel(session)})`);
+    const seen = new Set<string>();
+    const noteRows = () => config.levels.forEach(level => {
+        if (session.screen().includes(level.name)) seen.add(level.name);
+    });
+    noteRows();
+    driver.press(Key.Left);
+    expect(worldShown(session, FIRST_WORLD) && focusedLevel(session) === lastOfFirstWorld, `Left shows the first world and focuses its highest unlocked level (${focusedLevel(session)})`);
+    noteRows();
+    expect(seen.size === config.levels.length, `paging at 80x24 shows every one of the ${config.levels.length} level rows (${seen.size}: ${[...seen].join(",")})`);
+    driver.press(Key.Right);
+    expect(worldShown(session, SECOND_WORLD) && focusedLevel(session) === firstOfSecondWorld, "Right goes back to the second world and its unlocked level");
+    driver.connectPad();
+    driver.tapPad(GamepadButton.DPadLeft);
+    expect(worldShown(session, FIRST_WORLD), "D-pad left pages to the first world");
+    driver.tapPad(GamepadButton.DPadRight);
+    expect(worldShown(session, SECOND_WORLD), "D-pad right pages to the second world");
+    expect(driver.click(driver.levelSetHeading()) && worldShown(session, FIRST_WORLD), "a tap on the world heading pages to the other world");
+    expect(driver.click(driver.levelSetHeading()) && worldShown(session, SECOND_WORLD), "another tap pages back");
+    driver.press(Key.Down);
+    expect(focusedEntry(session) === FIRST_TITLE_BUTTON, `Down skips the locked levels of the second world (${focusedEntry(session)})`);
+    driver.press(Key.Up);
+    expect(focusedLevel(session) === firstOfSecondWorld, "Up returns to the unlocked level");
+    driver.press(Key.Enter);
+    expect(await driver.levelLoaded() && driver.state.levelIndex === firstOfSecondWorld, "Enter starts the first level of the second world");
+    session.world.stop();
 }
 
 async function checkPixels(): Promise<void> {
@@ -209,6 +277,7 @@ async function main(): Promise<void> {
     await checkPadNavigation();
     await checkPointerStart();
     await checkFreshStartAndQuit();
+    await checkWorldPages();
     await checkPixels();
     finishMarbleTest("marble title");
 }
