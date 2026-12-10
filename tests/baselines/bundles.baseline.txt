@@ -10216,7 +10216,7 @@ demo/audio web gpu worker: 320 modules, 376416 bytes minified
   src/hosts/web/worldWorker.ts
   src/hosts/web/worldWorkerPlatform.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/marble terminal cells main: 572 modules, 677477 bytes minified
+demo/marble terminal cells main: 576 modules, 678776 bytes minified
   demo/marble/generated/config.ts
   demo/marble/generated/game.ts
   demo/marble/generated/inputActions.ts
@@ -10722,6 +10722,10 @@ demo/marble terminal cells main: 572 modules, 677477 bytes minified
   src/engine/ui/node/uiScale.ts
   src/engine/ui/node/uiScaleSnapping.ts
   src/engine/ui/node/uiSceneRootOrderWatch.ts
+  src/engine/ui/node/uiScreenFit.ts
+  src/engine/ui/node/uiScreenFitSchema.ts
+  src/engine/ui/node/uiScreenFitSystem.ts
+  src/engine/ui/node/uiScreenFitSystems.ts
   src/engine/ui/node/uiScroll.ts
   src/engine/ui/node/uiScrollIntoView.ts
   src/engine/ui/node/uiScrollSystem.ts
@@ -10854,7 +10858,7 @@ demo/marble web cells page: 58 modules, 71345 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/marble web cells worker: 563 modules, 671033 bytes minified
+demo/marble web cells worker: 567 modules, 672354 bytes minified
   demo/marble/generated/config.ts
   demo/marble/generated/game.ts
   demo/marble/generated/inputActions.ts
@@ -11360,6 +11364,10 @@ demo/marble web cells worker: 563 modules, 671033 bytes minified
   src/engine/ui/node/uiScale.ts
   src/engine/ui/node/uiScaleSnapping.ts
   src/engine/ui/node/uiSceneRootOrderWatch.ts
+  src/engine/ui/node/uiScreenFit.ts
+  src/engine/ui/node/uiScreenFitSchema.ts
+  src/engine/ui/node/uiScreenFitSystem.ts
+  src/engine/ui/node/uiScreenFitSystems.ts
   src/engine/ui/node/uiScroll.ts
   src/engine/ui/node/uiScrollIntoView.ts
   src/engine/ui/node/uiScrollSystem.ts
@@ -11476,7 +11484,7 @@ demo/marble web pixels page: 57 modules, 63451 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/marble web pixels worker: 583 modules, 682900 bytes minified
+demo/marble web pixels worker: 587 modules, 684199 bytes minified
   demo/marble/generated/config.ts
   demo/marble/generated/game.ts
   demo/marble/generated/inputActions.ts
@@ -12002,6 +12010,10 @@ demo/marble web pixels worker: 583 modules, 682900 bytes minified
   src/engine/ui/node/uiScale.ts
   src/engine/ui/node/uiScaleSnapping.ts
   src/engine/ui/node/uiSceneRootOrderWatch.ts
+  src/engine/ui/node/uiScreenFit.ts
+  src/engine/ui/node/uiScreenFitSchema.ts
+  src/engine/ui/node/uiScreenFitSystem.ts
+  src/engine/ui/node/uiScreenFitSystems.ts
   src/engine/ui/node/uiScroll.ts
   src/engine/ui/node/uiScrollIntoView.ts
   src/engine/ui/node/uiScrollSystem.ts
@@ -12117,7 +12129,7 @@ demo/marble web gpu page: 56 modules, 62961 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/marble web gpu worker: 626 modules, 757412 bytes minified
+demo/marble web gpu worker: 630 modules, 758725 bytes minified
   demo/marble/generated/config.ts
   demo/marble/generated/game.ts
   demo/marble/generated/inputActions.ts
@@ -12685,6 +12697,10 @@ demo/marble web gpu worker: 626 modules, 757412 bytes minified
   src/engine/ui/node/uiScale.ts
   src/engine/ui/node/uiScaleSnapping.ts
   src/engine/ui/node/uiSceneRootOrderWatch.ts
+  src/engine/ui/node/uiScreenFit.ts
+  src/engine/ui/node/uiScreenFitSchema.ts
+  src/engine/ui/node/uiScreenFitSystem.ts
+  src/engine/ui/node/uiScreenFitSystems.ts
   src/engine/ui/node/uiScroll.ts
   src/engine/ui/node/uiScrollIntoView.ts
   src/engine/ui/node/uiScrollSystem.ts
