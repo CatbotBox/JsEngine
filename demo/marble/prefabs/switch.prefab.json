@@ -1,0 +1,104 @@
+{
+  "format": "jsengine-scene",
+  "version": 3,
+  "entities": [
+    {
+      "id": 1,
+      "name": "switch",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            0,
+            0.3,
+            0
+          ]
+        },
+        "BoxCollider": {
+          "halfExtentX": 0.55,
+          "halfExtentY": 0.3,
+          "halfExtentZ": 0.55
+        },
+        "Trigger": {},
+        "FloorSwitch": {
+          "channel": 0,
+          "openMs": 0,
+          "pressed": false,
+          "remainingMs": 0
+        },
+        "LocalToWorld": {}
+      }
+    },
+    {
+      "id": 2,
+      "name": "switchBase",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 1
+        },
+        "LocalPosition": {
+          "xyz": [
+            0,
+            -0.29,
+            0
+          ]
+        },
+        "LocalScale": {
+          "xyz": [
+            0.6,
+            0.01,
+            0.6
+          ]
+        },
+        "RenderMesh": {
+          "mesh": {
+            "path": "models/cube.obj"
+          },
+          "color": "#26303c",
+          "faceCulling": "BackFaces",
+          "castsShadows": false
+        },
+        "LocalToWorld": {},
+        "RenderBounds": {}
+      }
+    },
+    {
+      "id": 3,
+      "name": "switchButton",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 1
+        },
+        "LocalPosition": {
+          "xyz": [
+            0,
+            -0.24,
+            0
+          ]
+        },
+        "LocalScale": {
+          "xyz": [
+            0.42,
+            0.04,
+            0.42
+          ]
+        },
+        "RenderMesh": {
+          "mesh": {
+            "path": "models/cube.obj"
+          },
+          "color": "#9d6bff",
+          "faceCulling": "BackFaces",
+          "castsShadows": false
+        },
+        "SwitchButton": {
+          "halfUnits": 0.42
+        },
+        "LocalToWorld": {},
+        "RenderBounds": {}
+      }
+    }
+  ]
+}

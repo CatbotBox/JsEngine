@@ -22,7 +22,11 @@
       "menuDenied": "asset<audioClip>",
       "gem": "asset<audioClip>",
       "bumper": "asset<audioClip>",
-      "boost": "asset<audioClip>"
+      "boost": "asset<audioClip>",
+      "switchOn": "asset<audioClip>",
+      "switchTick": "asset<audioClip>",
+      "gateClose": "asset<audioClip>",
+      "sweeperHit": "asset<audioClip>"
     },
     "RollSound": {
       "volume": "number",
@@ -289,6 +293,35 @@
       "resultsPrefab": "asset<prefab>",
       "abandonConfirmPrefab": "asset<prefab>",
       "texts": "MarathonTexts"
+    },
+    "SurfaceTuning": {
+      "extraDampingPerSecond": "number",
+      "steerFraction": "number"
+    },
+    "FloorSurfaces": {
+      "ice": "SurfaceTuning",
+      "sand": "SurfaceTuning"
+    },
+    "Switches": {
+      "channelColors": [
+        "rgb"
+      ],
+      "pressedColor": "rgb",
+      "pressedDepthUnits": "number",
+      "warningMs": "number",
+      "blinkPeriodMs": "number",
+      "volume": "number",
+      "tickVolume": "number"
+    },
+    "Gates": {
+      "sinkUnits": "number",
+      "speedUnitsPerSecond": "number",
+      "closeVolume": "number"
+    },
+    "Sweepers": {
+      "slowRadiansPerSecond": "number",
+      "fastRadiansPerSecond": "number",
+      "hitVolume": "number"
     }
   },
   "schema": {
@@ -339,7 +372,11 @@
     "ghostRace": "GhostRace",
     "records": "MarbleRecords",
     "stats": "MarbleStatsPanel",
-    "marathon": "MarathonMode"
+    "marathon": "MarathonMode",
+    "surfaces": "FloorSurfaces",
+    "switches": "Switches",
+    "gates": "Gates",
+    "sweepers": "Sweepers"
   },
   "fields": {
     "levels": [
@@ -526,6 +563,18 @@
       },
       "boost": {
         "path": "sounds/boost.wav"
+      },
+      "switchOn": {
+        "path": "sounds/switchOn.wav"
+      },
+      "switchTick": {
+        "path": "sounds/switchTick.wav"
+      },
+      "gateClose": {
+        "path": "sounds/gateClose.wav"
+      },
+      "sweeperHit": {
+        "path": "sounds/sweeperHit.wav"
       }
     },
     "roll": {
@@ -889,6 +938,38 @@
         "bestDetailText": "All {count} levels on one clock   Best {time} s",
         "firstFinishText": "First marathon!"
       }
+    },
+    "surfaces": {
+      "ice": {
+        "extraDampingPerSecond": 0,
+        "steerFraction": 0.45
+      },
+      "sand": {
+        "extraDampingPerSecond": 2.2,
+        "steerFraction": 1
+      }
+    },
+    "switches": {
+      "channelColors": [
+        "#9d6bff",
+        "#ff8a2a"
+      ],
+      "pressedColor": "#26303c",
+      "pressedDepthUnits": 0.05,
+      "warningMs": 1500,
+      "blinkPeriodMs": 250,
+      "volume": 0.8,
+      "tickVolume": 0.5
+    },
+    "gates": {
+      "sinkUnits": 0.85,
+      "speedUnitsPerSecond": 3,
+      "closeVolume": 0.7
+    },
+    "sweepers": {
+      "slowRadiansPerSecond": 0.7,
+      "fastRadiansPerSecond": 1.1,
+      "hitVolume": 0.7
     }
   }
 }
