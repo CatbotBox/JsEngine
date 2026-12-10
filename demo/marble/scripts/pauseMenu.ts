@@ -7,7 +7,8 @@ import {MarbleConfig, MarblePhase, MarbleState} from "../generated/config";
 import {projectInputActionsOf} from "../generated/inputActions";
 import type {ProjectInputActions} from "../generated/inputActions";
 import {MarbleMenuAction, MarbleMenuButton} from "./menuComponents";
-import {chosenMenuButton, MenuButtonFinder, MenuStep, moveMenuFocus, SpawnedMenu} from "./menus";
+import {chosenMenuButton, MenuButtonFinder, MenuStep, navigateMenu, SpawnedMenu} from "./menus";
+import {MenuSound, playMenuSound} from "./menuSounds";
 import {MovingPlatformSystem} from "./platform";
 import {loadMarbleLevel, loadMarbleTitle, MARBLE_CONFIG_FILE} from "./sceneFlow";
 import {Simulation, SimulationFreeze} from "./simulationFreeze";
@@ -55,6 +56,7 @@ export class MarblePauseSystem extends System {
         this._menu.open(this.world, prefab);
         this._focusPending = true;
         state.paused = true;
+        playMenuSound(this.world, MenuSound.Confirm);
     }
 
     private close(state: MarbleState): void {
@@ -63,34 +65,46 @@ export class MarblePauseSystem extends System {
         state.paused = false;
     }
 
+    private resume(state: MarbleState): void {
+        playMenuSound(this.world, MenuSound.Back);
+        this.close(state);
+    }
+
     private runMenu(state: MarbleState, input: Input): void {
         const actions = this._actions;
-        if (state.phase !== MarblePhase.Playing || !state.paused || input.actionPressed(actions.pause) || input.actionPressed(actions.menuBack)) {
+        if (state.phase !== MarblePhase.Playing || !state.paused) {
             this.close(state);
+            return;
+        }
+        if (input.actionPressed(actions.pause) || input.actionPressed(actions.menuBack)) {
+            this.resume(state);
             return;
         }
         if (!this._menu.settle(this.world)) return;
         if (this._focusPending && this._finder.focus(this.world, MarbleMenuAction.Resume)) this._focusPending = false;
         const chosen = chosenMenuButton(this.world, input, actions.menuConfirm);
         if (chosen !== undefined) this.activate(chosen.action, state);
-        else if (input.actionPressed(actions.navigateDown)) moveMenuFocus(this.world, this._menu.root, MenuStep.Next, this._focusOrder);
-        else if (input.actionPressed(actions.navigateUp)) moveMenuFocus(this.world, this._menu.root, MenuStep.Previous, this._focusOrder);
+        else if (input.actionPressed(actions.navigateDown)) navigateMenu(this.world, this._menu.root, MenuStep.Next, this._focusOrder);
+        else if (input.actionPressed(actions.navigateUp)) navigateMenu(this.world, this._menu.root, MenuStep.Previous, this._focusOrder);
     }
 
     private activate(action: MarbleMenuAction, state: MarbleState): void {
         switch (action) {
             case MarbleMenuAction.Resume:
-                this.close(state);
+                this.resume(state);
                 return;
             case MarbleMenuAction.RestartLevel:
+                playMenuSound(this.world, MenuSound.Confirm);
                 this.close(state);
                 loadMarbleLevel(this.world, state.levelIndex);
                 return;
             case MarbleMenuAction.LevelSelect:
+                playMenuSound(this.world, MenuSound.Confirm);
                 this.close(state);
                 loadMarbleTitle(this.world);
                 return;
             case MarbleMenuAction.QuitGame:
+                playMenuSound(this.world, MenuSound.Confirm);
                 this.world.requestQuit();
                 return;
         }

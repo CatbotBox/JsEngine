@@ -14,7 +14,11 @@
       "goal": "asset<audioClip>",
       "fall": "asset<audioClip>",
       "bump": "asset<audioClip>",
-      "roll": "asset<audioClip>"
+      "roll": "asset<audioClip>",
+      "menuMove": "asset<audioClip>",
+      "menuConfirm": "asset<audioClip>",
+      "menuBack": "asset<audioClip>",
+      "menuDenied": "asset<audioClip>"
     },
     "RollSound": {
       "volume": "number",
@@ -349,6 +353,18 @@
       },
       "roll": {
         "path": "sounds/roll.wav"
+      },
+      "menuMove": {
+        "path": "sounds/menuMove.wav"
+      },
+      "menuConfirm": {
+        "path": "sounds/menuConfirm.wav"
+      },
+      "menuBack": {
+        "path": "sounds/menuBack.wav"
+      },
+      "menuDenied": {
+        "path": "sounds/menuDenied.wav"
       }
     },
     "roll": {

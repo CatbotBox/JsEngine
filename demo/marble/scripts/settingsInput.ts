@@ -11,31 +11,41 @@ import {settingRowOf} from "./settingsDisplay";
 
 const NO_CHANGES: readonly UiChangeEvent[] = [];
 
+export const SettingAdjustment = {
+    NoSetting: "noSetting",
+    Changed: "changed",
+    AtLimit: "atLimit",
+} as const;
+
+export type SettingAdjustment = typeof SettingAdjustment[keyof typeof SettingAdjustment];
+
 function focusedSetting(world: World): MarbleSetting | undefined {
     const focused = world.resources.getOrCreate(UiFocus).focused;
     const button: Entity = enabledMenuButtonOf(world, focused)?.action === MarbleMenuAction.AdjustSetting ? focused : NULL_ENTITY;
     return settingRowOf(world.entityManager, button)?.setting;
 }
 
-export function adjustFocusedSetting(world: World, steps: number): void {
+export function adjustFocusedSetting(world: World, steps: number): SettingAdjustment {
     const setting = focusedSetting(world);
-    if (setting === undefined) return;
-    if (isFlagSetting(setting)) flipFlagSetting(world, setting);
-    else stepPercentSetting(world, setting, steps);
+    if (setting === undefined) return SettingAdjustment.NoSetting;
+    const changed = isFlagSetting(setting) ? flipFlagSetting(world, setting) : stepPercentSetting(world, setting, steps);
+    return changed ? SettingAdjustment.Changed : SettingAdjustment.AtLimit;
 }
 
-export function flipFocusedSetting(world: World): void {
+export function flipFocusedSetting(world: World): boolean {
     const setting = focusedSetting(world);
-    if (setting !== undefined && isFlagSetting(setting)) flipFlagSetting(world, setting);
+    return setting !== undefined && isFlagSetting(setting) && flipFlagSetting(world, setting);
 }
 
-export function applySettingChanges(world: World): void {
+export function applySettingChanges(world: World): boolean {
     const changes = world.resources.tryGet(UiEvents)?.of("change") ?? NO_CHANGES, entityManager = world.entityManager;
+    let changed = false;
     for (let i = 0; i < changes.length; i++) {
         const target = changes[i].target, setting = settingRowOf(entityManager, target)?.setting;
         if (setting === undefined || !entityManager.hasComponent(target, SettingValue)) continue;
         const slider = entityManager.getComponent<UiSlider>(target, UiSlider), toggle = entityManager.getComponent<UiToggle>(target, UiToggle);
-        if (slider !== undefined) writePercentSetting(world, setting, slider.value);
-        else if (toggle !== undefined) writeFlagSetting(world, setting, toggle.on);
+        if (slider !== undefined) changed = writePercentSetting(world, setting, slider.value) || changed;
+        else if (toggle !== undefined) changed = writeFlagSetting(world, setting, toggle.on) || changed;
     }
+    return changed;
 }

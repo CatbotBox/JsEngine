@@ -8,7 +8,8 @@ import {projectInputActionsOf} from "../generated/inputActions";
 import type {ProjectInputActions} from "../generated/inputActions";
 import {isLastLevel, LEVEL_NUMBER_OFFSET, levelIndexAfter, secondsText} from "./levels";
 import {MarbleMenuAction, MarbleMenuButton, ResultLine, ResultText} from "./menuComponents";
-import {chosenMenuButton, MenuButtonFinder, MenuStep, moveMenuFocus, SpawnedMenu} from "./menus";
+import {chosenMenuButton, MenuButtonFinder, MenuStep, navigateMenu, SpawnedMenu} from "./menus";
+import {MenuSound, playMenuSound} from "./menuSounds";
 import {MarblePauseSystem} from "./pauseMenu";
 import {bestTimesTotalMs, everyLevelCleared, marbleProgressOf, medalAbove, medalTimeMs} from "./progress";
 import {loadMarbleLevel, loadMarbleTitle, MARBLE_CONFIG_FILE} from "./sceneFlow";
@@ -137,11 +138,12 @@ export class MarbleResultsSystem extends System {
         }
         const chosen = chosenMenuButton(this.world, input, actions.menuConfirm);
         if (chosen !== undefined) this.activate(chosen.action, state);
-        else if (input.actionPressed(actions.navigateDown)) moveMenuFocus(this.world, this._menu.root, MenuStep.Next, this._focusOrder);
-        else if (input.actionPressed(actions.navigateUp)) moveMenuFocus(this.world, this._menu.root, MenuStep.Previous, this._focusOrder);
+        else if (input.actionPressed(actions.navigateDown)) navigateMenu(this.world, this._menu.root, MenuStep.Next, this._focusOrder);
+        else if (input.actionPressed(actions.navigateUp)) navigateMenu(this.world, this._menu.root, MenuStep.Previous, this._focusOrder);
     }
 
     private activate(action: MarbleMenuAction, state: MarbleState): void {
+        playMenuSound(this.world, MenuSound.Confirm);
         switch (action) {
             case MarbleMenuAction.NextLevel:
                 this.close();

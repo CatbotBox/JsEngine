@@ -8,7 +8,8 @@ import {projectInputActionsOf} from "../generated/inputActions";
 import type {ProjectInputActions} from "../generated/inputActions";
 import {FIRST_LEVEL_INDEX, LEVEL_NUMBER_OFFSET, secondsText} from "./levels";
 import {LevelCell, LevelColumn, LevelDetailText, LevelSelect, MarbleMenuAction, MarbleMenuButton} from "./menuComponents";
-import {chosenMenuButton, enabledMenuButtonOf, MenuButtonFinder, MenuStep, moveMenuFocus} from "./menus";
+import {chosenMenuButton, enabledMenuButtonOf, MenuButtonFinder, MenuStep, navigateMenu, pressedLockedMenuButton} from "./menus";
+import {MenuSound, playMenuSound} from "./menuSounds";
 import {isLevelUnlocked, levelRecordAt, marbleProgressOf} from "./progress";
 import type {MarbleProgressData} from "./saveDocument";
 import {loadMarbleLevel} from "./sceneFlow";
@@ -127,11 +128,17 @@ export class MarbleTitleSystem extends System {
         const actions = this._actions;
         const chosen = chosenMenuButton(this.world, input, actions.menuConfirm);
         if (chosen !== undefined) {
-            if (chosen.action === MarbleMenuAction.StartLevel && isLevelUnlocked(this._config, this._progress, chosen.levelIndex)) loadMarbleLevel(this.world, chosen.levelIndex);
+            if (chosen.action === MarbleMenuAction.StartLevel && isLevelUnlocked(this._config, this._progress, chosen.levelIndex)) this.startLevel(chosen.levelIndex);
             return;
         }
-        if (input.actionPressed(actions.navigateDown)) moveMenuFocus(this.world, this._selectEntity, MenuStep.Next, this._focusOrder);
-        else if (input.actionPressed(actions.navigateUp)) moveMenuFocus(this.world, this._selectEntity, MenuStep.Previous, this._focusOrder);
+        if (pressedLockedMenuButton(this.world, input)) playMenuSound(this.world, MenuSound.Denied);
+        if (input.actionPressed(actions.navigateDown)) navigateMenu(this.world, this._selectEntity, MenuStep.Next, this._focusOrder);
+        else if (input.actionPressed(actions.navigateUp)) navigateMenu(this.world, this._selectEntity, MenuStep.Previous, this._focusOrder);
+    }
+
+    private startLevel(levelIndex: number): void {
+        playMenuSound(this.world, MenuSound.Confirm);
+        loadMarbleLevel(this.world, levelIndex);
     }
 
     private showDetail(levelIndexBeforeFocus: number): void {
