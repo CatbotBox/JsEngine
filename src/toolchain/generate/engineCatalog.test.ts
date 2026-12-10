@@ -140,7 +140,16 @@ describe("engine system lists", () => {
             {source: {entryPoint: "engine/ui", name: "UI_PICKER_SYSTEMS"}, broughtBy: ["UiPicker"]},
             {source: {entryPoint: "engine/animation", name: "SPRITE_ANIMATION_SYSTEMS"}, broughtBy: ["SpriteAnimator"]},
             {source: {entryPoint: "engine/animation", name: "TEXT_SPRITE_ANIMATION_SYSTEMS"}, broughtBy: ["TextSpriteAnimator"]},
-            {source: {entryPoint: "engine/audio", name: "AUDIO_SYSTEMS"}, broughtBy: ["AudioSource", "AudioOneShot", "AudioListener", "AudioMixer"]},
+            {
+                source: {entryPoint: "engine/audio", name: "AUDIO_SYSTEMS"},
+                broughtBy: ["AudioSource", "AudioOneShot", "AudioListener", "AudioMixer"],
+                broughtByCode: ["MusicPlayer"],
+            },
+            {
+                source: {entryPoint: "engine/audio/music", name: "MUSIC_PLAYER_SYSTEMS"},
+                broughtBy: [],
+                broughtByCode: ["MusicPlayer"],
+            },
             {source: {entryPoint: "engine/animation", name: "TWEEN_POSITION_SYSTEMS"}, broughtBy: ["TweenPosition"]},
             {source: {entryPoint: "engine/animation", name: "TWEEN_SCALE_SYSTEMS"}, broughtBy: ["TweenScale"]},
             {source: {entryPoint: "engine/animation", name: "TWEEN_ROTATION_SYSTEMS"}, broughtBy: ["TweenRotation"]},
