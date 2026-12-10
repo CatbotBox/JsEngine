@@ -467,6 +467,50 @@
           "silverMs": 26000,
           "bronzeMs": 39000
         }
+      },
+      {
+        "id": "switchback",
+        "name": "Switchback",
+        "scenePath": "scenes/level9.scene.json",
+        "gemCount": 3,
+        "medalTimes": {
+          "goldMs": 16000,
+          "silverMs": 21000,
+          "bronzeMs": 32000
+        }
+      },
+      {
+        "id": "thin-ice",
+        "name": "Thin Ice",
+        "scenePath": "scenes/level10.scene.json",
+        "gemCount": 3,
+        "medalTimes": {
+          "goldMs": 20000,
+          "silverMs": 26500,
+          "bronzeMs": 40000
+        }
+      },
+      {
+        "id": "windmills",
+        "name": "Windmills",
+        "scenePath": "scenes/level11.scene.json",
+        "gemCount": 3,
+        "medalTimes": {
+          "goldMs": 16000,
+          "silverMs": 20000,
+          "bronzeMs": 30500
+        }
+      },
+      {
+        "id": "clockwork",
+        "name": "Clockwork",
+        "scenePath": "scenes/level12.scene.json",
+        "gemCount": 3,
+        "medalTimes": {
+          "goldMs": 19500,
+          "silverMs": 25000,
+          "bronzeMs": 38000
+        }
       }
     ],
     "maxTiltRad": 0.3,
@@ -909,9 +953,9 @@
     },
     "marathon": {
       "medalTimes": {
-        "goldMs": 150000,
-        "silverMs": 195000,
-        "bronzeMs": 290000
+        "goldMs": 225000,
+        "silverMs": 295000,
+        "bronzeMs": 435000
       },
       "interstitialMs": 4000,
       "interstitialPrefab": {
