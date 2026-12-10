@@ -23,6 +23,7 @@ import {SHOP_SCENE_FILE, TITLE_SCENE_FILE} from "../../demo/shopkeeper/scripts/s
 import {SHOP_DOCUMENT, SHOP_RECORD_DOCUMENT, VOLUMES_DOCUMENT} from "../../demo/shopkeeper/scripts/shopSave";
 import {EFFECTS_BUS} from "../../demo/shopkeeper/scripts/shopSounds";
 import {ShopConfig, ShopPhase, ShopState} from "../../demo/shopkeeper/generated/config";
+import type {HintText} from "../../demo/shopkeeper/generated/config";
 
 const SEED = 20261209;
 const FRAME_MS = 1000 / 60;
@@ -401,6 +402,17 @@ function showsEveryLine(shop: Shop, text: string): boolean {
     return text.split(LINE_BREAK).every(line => screen.includes(line));
 }
 
+function lineCountOf(text: string): number {
+    return text.split(LINE_BREAK).length;
+}
+
+function checkHintLines(config: ShopConfig): void {
+    const uneven = (Object.entries(config.hints) as [string, HintText][])
+        .filter(([, hint]) => lineCountOf(hint.pad) !== lineCountOf(hint.keys) || lineCountOf(hint.touch) !== lineCountOf(hint.keys))
+        .map(([name]) => name);
+    expect(uneven.length === 0, `every hint has as many lines for keys, pad and touch, so a device switch never moves the layout (${uneven.join(", ")})`);
+}
+
 function checkHaggleHints(shop: Shop, config: ShopConfig): void {
     const hints = config.hints, sellTooltip = () => component(shop, shop.shopUi().sellButton, UiTooltip).text;
     shop.tapPad(GamepadButton.LeftBumper);
@@ -430,6 +442,7 @@ async function main(): Promise<void> {
     const shop = await openGame(store);
     const config = shop.world.resources.get(ShopConfig);
 
+    checkHintLines(config);
     await checkTitleAndNewShop(shop, store, config);
     checkPause(shop, config);
     await checkVolumes(shop, store);
