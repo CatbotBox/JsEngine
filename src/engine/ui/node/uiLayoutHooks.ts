@@ -10,9 +10,14 @@ export interface UiScrollLayoutHook {
     requireScrollAxis(entityManager: EntityManager, entity: Entity, scroll: Readonly<FlexScrollStyle>): void;
 }
 
+export interface UiDisplayScaleHook {
+    displayScaleFor(requestedScale: number, screenColumns: number, screenRows: number): number;
+}
+
 export class UiLayoutHooks extends Resource {
     public scroll: UiScrollLayoutHook | undefined;
     public text: UiTextMetrics | undefined;
+    public displayScale: UiDisplayScaleHook | undefined;
 }
 
 export function uiTextMetricsOf(world: World): UiTextMetrics {

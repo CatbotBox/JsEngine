@@ -341,7 +341,7 @@ describe("editor snapshots", () => {
         const harnessed = editorWorld(() => undefined, {register: registerScoreboard});
         const resources = (await ask(harnessed, {op: "describeSchemas"})).resources;
         expect(resources.map(resource => resource.typeName)).toEqual([
-            "PhysicsSettings", "GamepadSettings", "GamepadLayouts", "TouchControls", "UiDisplaySettings", "FrameLoopSettings", "MeshRenderSettings", "ActiveScene", "InputMap", "AudioMixer", "NetworkSettings", "Scoreboard",
+            "PhysicsSettings", "GamepadSettings", "GamepadLayouts", "TouchControls", "UiDisplaySettings", "UiScreenFit", "FrameLoopSettings", "MeshRenderSettings", "ActiveScene", "InputMap", "AudioMixer", "NetworkSettings", "Scoreboard",
         ]);
         expect(resources.find(resource => resource.typeName === "InputMap")?.fields.map(field => [field.key, field.kind])).toEqual([["actions", "list"]]);
         expect(resources.find(resource => resource.typeName === "GamepadLayouts")?.fields.map(field => [field.key, field.kind])).toEqual([["layouts", "list"]]);
@@ -370,6 +370,10 @@ describe("editor snapshots", () => {
                 {key: "pollIntervalMs", kind: "number", options: {min: 4}},
             ]},
             {typeName: "UiDisplaySettings", category: "UI", fields: [{key: "scale", kind: "number"}, {key: "glyphSource", kind: "enum", enumNames: ["pixelFont", "host"]}]},
+            {typeName: "UiScreenFit", category: "UI", fields: [
+                {key: "referenceColumns", kind: "number", options: {min: 1}}, {key: "referenceRows", kind: "number", options: {min: 1}}, {key: "scaleStep", kind: "number", options: {min: 0.05}},
+                {key: "minLayoutColumns", kind: "number", options: {min: 1}}, {key: "minLayoutRows", kind: "number", options: {min: 1}},
+            ]},
             {typeName: "MeshRenderSettings", category: "Settings", fields: [{key: "textures", kind: "boolean"}, {key: "lod", kind: "boolean"}, {key: "lodBias", kind: "number"}]},
             {typeName: "ActiveScene", category: "Scene", fields:[{key: "sceneId", kind: "integer"}, {key: "path", kind: "string", nullable: true}]},
             {typeName: "Scoreboard", fields: [{key: "wave", kind: "integer"}]},

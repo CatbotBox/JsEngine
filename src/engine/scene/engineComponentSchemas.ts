@@ -165,6 +165,7 @@ import {UI_GRID_SCHEMA_ENTRY} from "../ui/grid/uiGridSchema";
 import {UI_LINES_SCHEMA_ENTRY} from "../ui/lines/uiLinesSchema";
 import {UI_TEXT_AREA_SCHEMA_ENTRY, UI_TEXT_AREA_STATE_SCHEMA_ENTRY} from "../ui/textArea/uiTextAreaSchema";
 import {UI_TOAST_SCHEMA_ENTRY, UI_TOAST_STACK_SCHEMA_ENTRY} from "../ui/notice/uiToastSchema";
+import {UI_SCREEN_FIT_SCHEMA_ENTRY} from "../ui/node/uiScreenFitSchema";
 import type {ComponentSchemaRegistry} from "./componentSchemaRegistry";
 import {registerSchemaEntries} from "./schemaEntries";
 import type {SchemaEntry} from "./schemaEntries";
@@ -291,6 +292,7 @@ export const ENGINE_SCHEMAS: readonly SchemaEntry[] = [
     UI_TOAST_STACK_SCHEMA_ENTRY,
     UI_SHORTCUT_SCHEMA_ENTRY,
     UI_DISPLAY_SETTINGS_SCHEMA_ENTRY,
+    UI_SCREEN_FIT_SCHEMA_ENTRY,
     PREFAB_INSTANCE_SCHEMA_ENTRY,
     SCENE_INSTANCE_SCHEMA_ENTRY,
     LOCAL_TO_WORLD_SCHEMA_ENTRY,
