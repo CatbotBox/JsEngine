@@ -5,7 +5,7 @@ import {AUDIO_CHANNEL_NAME, AudioMixer, readAudioCommand} from "../../src/engine
 import type {AudioClip, AudioCommand} from "../../src/engine/audio";
 import {MUSIC_BUS_NAME, MusicPlayer} from "../../src/engine/audio/music";
 import {HostCommandReader, HostCommands} from "../../src/engine/hostCommands";
-import {GamepadButton, Input, Key, NO_MODIFIERS, PointerButton} from "../../src/engine/input";
+import {GamepadButton, Input, Key, NO_MODIFIERS, PointerButton, PointerKind} from "../../src/engine/input";
 import {Random} from "../../src/engine/math";
 import {Sprite} from "../../src/engine/rendering/2d";
 import {MemorySaveDataStore, SaveData} from "../../src/engine/saveData";
@@ -14,7 +14,7 @@ import {pressKey, releaseKey} from "../../src/engine/testing/keyPresses";
 import {MemoryHostCommandPlayer} from "../../src/engine/testing/memoryHostCommandPlayer";
 import {MemoryPlatform, MemoryTerminal} from "../../src/engine/testing/memoryPlatform";
 import {LocalPosition} from "../../src/engine/translation";
-import {UiFocus, UiInteractable, UiListSelection, UiNumberField, UiOffset, UiRect, UiText} from "../../src/engine/ui";
+import {UiFocus, UiInteractable, UiListSelection, UiNumberField, UiOffset, UiRect, UiText, UiTooltip} from "../../src/engine/ui";
 import {AnsiCellPresenter, nodePlatform} from "../../src/hosts/terminal";
 import {TerminalScreen} from "../support/terminalScreen";
 import {SHOPKEEPER_PROJECT, startCellsDemo} from "../support/demoProjects";
@@ -76,6 +76,9 @@ const MUSIC_STEPS_UP = 3;
 const RAISED_MUSIC_VOLUME = 0.3;
 const LOWERED_SOUND_VOLUME = 0.9;
 const NO_CUSTOMER_X = Number.NaN;
+const EMPTY_FLOOR_X = 30;
+const EMPTY_FLOOR_Y = 12;
+const LINE_BREAK = "\n";
 
 function log(message: string) {
     process.stdout.write(message + "\n");
@@ -105,6 +108,7 @@ interface Shop {
     tapPad(button: GamepadButton): void;
     click(button: Entity): void;
     clickAt(x: number, y: number): void;
+    touchAt(x: number, y: number): void;
     waitFor(phase: ShopPhase): boolean;
     enterScene(path: string): Promise<boolean>;
     customer(): Customer | undefined;
@@ -147,8 +151,14 @@ async function openGame(store: MemorySaveDataStore, audio?: MemoryHostCommandPla
         input.enqueue({type: "pointerUp", button: PointerButton.Left, x, y, ...NO_MODIFIERS});
         step(KEY_FRAMES);
     };
+    const touchAt = (x: number, y: number) => {
+        input.enqueue({type: "pointerDown", button: PointerButton.Left, x, y, pointerKind: PointerKind.Touch, ...NO_MODIFIERS});
+        step(KEY_FRAMES);
+        input.enqueue({type: "pointerUp", button: PointerButton.Left, x, y, pointerKind: PointerKind.Touch, ...NO_MODIFIERS});
+        step(KEY_FRAMES);
+    };
     return {
-        world, platform, screen, step, state, clickAt,
+        world, platform, screen, step, state, clickAt, touchAt,
         shopUi: () => shopUis.getSingleton({shopUi: ShopUi}).shopUi,
         tap: key => {
             pressKey(world, key);
@@ -314,11 +324,15 @@ async function checkTitleAndNewShop(shop: Shop, store: MemorySaveDataStore, conf
     const afterDown = shop.focusedMenuAction();
     shop.tap(Key.Down);
     const afterWrap = shop.focusedMenuAction();
+    const keysHint = shop.screen.text().includes(config.hints.title.keys);
     shop.tapPad(GamepadButton.DPadUp);
     expect(afterDown === ShopMenuAction.Quit && afterWrap === ShopMenuAction.NewShop && shop.focusedMenuAction() === ShopMenuAction.Quit, "Down and the D-pad move between the title buttons and wrap");
+    expect(keysHint && shop.screen.text().includes(config.hints.title.pad), "the title hint names keys after a key press and pad buttons after a pad press");
     shop.tap(Key.Up);
     shop.tap(Key.Escape);
     expect(shop.focusedMenuAction() === ShopMenuAction.Quit && shop.platform.quitCount === 0, "Esc on the title moves to Quit without quitting");
+    shop.touchAt(EMPTY_FLOOR_X, EMPTY_FLOOR_Y);
+    expect(shop.screen.text().includes(config.hints.title.touch), "a touch on the title switches its hint to tap wording");
     shop.click(shop.menuButton(ShopMenuAction.NewShop));
     expect(await shop.enterScene(SHOP_SCENE_FILE) && shop.state().day === FIRST_DAY && shop.state().gold === STARTING_GOLD && shop.state().phase !== ShopPhase.Title,
         "clicking New shop opens day 1 of a fresh shop");
@@ -341,8 +355,10 @@ function checkPause(shop: Shop, config: ShopConfig): void {
         "Enter on Resume closes the menu, lifts the duck and the customer walks on");
     shop.tapPad(GamepadButton.Start);
     const padPaused = shop.paused();
+    const padHint = showsEveryLine(shop, config.hints.pause.pad);
     shop.tapPad(GamepadButton.Start);
     expect(padPaused && !shop.state().paused, "pad Start pauses and resumes");
+    expect(padHint, "the pause menu opened with the pad names pad buttons");
     shop.click(shop.menuButton(ShopMenuAction.Pause));
     const clickPaused = shop.paused();
     shop.click(shop.menuButton(ShopMenuAction.Resume));
@@ -380,6 +396,24 @@ async function checkBackToTitleFromPause(shop: Shop, config: ShopConfig): Promis
         "Continue reopens the saved shop");
 }
 
+function showsEveryLine(shop: Shop, text: string): boolean {
+    const screen = shop.screen.text();
+    return text.split(LINE_BREAK).every(line => screen.includes(line));
+}
+
+function checkHaggleHints(shop: Shop, config: ShopConfig): void {
+    const hints = config.hints, sellTooltip = () => component(shop, shop.shopUi().sellButton, UiTooltip).text;
+    shop.tapPad(GamepadButton.LeftBumper);
+    expect(showsEveryLine(shop, hints.answers.pad) && showsEveryLine(shop, hints.restock.pad) && sellTooltip() === hints.sellTip.pad && !shop.screen.text().includes(hints.answers.keys),
+        "after a pad press the answer line, the restock hint and the tooltips name pad buttons at 80x24");
+    shop.touchAt(EMPTY_FLOOR_X, EMPTY_FLOOR_Y);
+    expect(showsEveryLine(shop, hints.answers.touch) && showsEveryLine(shop, hints.restock.touch) && sellTooltip() === hints.sellTip.touch,
+        "after a touch the hints use tap wording");
+    shop.tap(Key.Z);
+    expect(showsEveryLine(shop, hints.answers.keys) && showsEveryLine(shop, hints.restock.keys) && sellTooltip() === hints.sellTip.keys,
+        "a key press brings the key hints back");
+}
+
 function checkPausedShopIgnoresInput(shop: Shop): void {
     const goldBefore = shop.state().gold;
     shop.tap(Key.Escape);
@@ -405,6 +439,7 @@ async function main(): Promise<void> {
     checkPausedShopIgnoresInput(shop);
     expect(shop.screen.text().includes(`Rent tonight ${FIRST_RENT_GOLD}g`) && shop.screen.text().includes(`Deed ${STARTING_GOLD}/${config.deedGold}g`) && shop.screen.text().includes("Patience"), "the HUD shows the rent and the deed progress and the dialogue opens at 80x24");
     expect(shop.screen.text().includes(`${config.customerKinds[shop.customer()!.kind].name}: "`), "the dialogue names the customer's kind");
+    checkHaggleHints(shop, config);
     expect(shop.screen.text().includes("S sell  A ask (-/+)  R refuse") && shop.screen.text().includes("│ - │") && shop.screen.text().includes("│ + │") && shop.screen.text().includes("│ No │") && shop.screen.text().includes("Pause"), "the dialogue shows the step buttons and the key hints, and the HUD a Pause button, at 80x24");
 
     const askField = component(shop, shop.shopUi().ask, UiNumberField);
@@ -497,6 +532,9 @@ async function main(): Promise<void> {
     const goldAfterRent = shop.state().gold;
     expect(shop.state().rentPaid === FIRST_RENT_GOLD && shop.screen.text().includes("Day 1 is over"), "closing pays the rent and shows the day summary");
     expect(shop.screen.text().includes("Profit: ") && shop.screen.text().includes(`Deed: ${goldAfterRent}/${config.deedGold}g`) && shop.screen.text().includes("Back to title"), "the day summary shows the profit, the deed progress and Back to title");
+    const summaryKeysHint = showsEveryLine(shop, config.hints.daySummary.keys);
+    shop.tapPad(GamepadButton.LeftBumper);
+    expect(summaryKeysHint && showsEveryLine(shop, config.hints.daySummary.pad), "the day summary hint follows the last device");
     shop.tap(Key.Right);
     shop.tap(Key.Enter);
     expect(await shop.enterScene(TITLE_SCENE_FILE) && shop.state().phase === ShopPhase.Title && shop.screen.text().includes("Continue"), "Right and Enter on the day summary go back to the title, which offers Continue");
