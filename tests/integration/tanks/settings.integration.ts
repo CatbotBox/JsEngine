@@ -42,6 +42,8 @@ const MASTER_FIELD = "masterVolume";
 const MUSIC_FIELD = "music.volume";
 const SOUNDS_FIELD = "sounds.volume";
 const SHAKE_FIELD = "feel.shakeScale";
+const OLD_SHAKE_FIELD = "feel.ownDeathShake.amplitudeUnits";
+const OLD_SHAKE_UNITS = 2.25;
 const RUMBLE_FIELD = "feel.rumble";
 const CONTROLS_FIELD = "hud.showControls";
 const LOWERED_MASTER = 0.9;
@@ -260,6 +262,18 @@ async function checkInvalidEntriesDropped(): Promise<void> {
     game.stop();
 }
 
+async function checkOldShakeSettingMigrated(): Promise<void> {
+    log("--- a screen shake saved before the shake scale becomes the matching shake scale");
+    const warningsBefore = warnings.length;
+    const game = await startGame(storeWith({[OLD_SHAKE_FIELD]: OLD_SHAKE_UNITS}));
+    const config = game.config, shippedUnits = config.feel.ownDeathShake.amplitudeUnits, expected = OLD_SHAKE_UNITS / shippedUnits, saved = await game.saved();
+    const ignored = warnings.slice(warningsBefore).filter(text => text.includes(IGNORED_WARNING));
+    expect(closeTo(config.feel.shakeScale, expected) && closeTo(config.feel.ownDeathShake.amplitudeUnits * config.feel.shakeScale, OLD_SHAKE_UNITS) && ignored.length === 0,
+        `the old own-death shake of ${OLD_SHAKE_UNITS} units becomes a shake scale of ${config.feel.shakeScale}, the same shake on death, with no warning`);
+    expect(closeTo(saved.get(SHAKE_FIELD), expected) && !saved.has(OLD_SHAKE_FIELD), `the settings document now holds ${SHAKE_FIELD} instead (${JSON.stringify([...saved])})`);
+    game.stop();
+}
+
 async function checkPausePadOnly(): Promise<void> {
     log("--- SETTINGS in the pause menu with the pad alone");
     const game = await startGame(storeWith({})), driver = game.driver, config = game.config;
@@ -319,6 +333,7 @@ async function checkFitsSmallTerminal(): Promise<void> {
 async function main(): Promise<void> {
     await checkTitleKeyboardAndPersistence();
     await checkInvalidEntriesDropped();
+    await checkOldShakeSettingMigrated();
     await checkPausePadOnly();
     await checkFitsSmallTerminal();
     expect(errors.length === 0, `no errors logged${errors.length > 0 ? ": " + errors.join(" | ") : ""}`);
