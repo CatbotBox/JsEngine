@@ -13,6 +13,7 @@ import {MenuSound, playMenuSound} from "./menuSounds";
 import {MarblePauseSystem} from "./pauseMenu";
 import {bestTimesTotalMs, everyLevelCleared, marbleProgressOf, medalAbove, medalTimeMs} from "./progress";
 import {gemTotalOf} from "./gems";
+import {ghostResultText} from "./ghostSplits";
 import {loadMarbleLevel, loadMarbleTitle, MARBLE_CONFIG_FILE} from "./sceneFlow";
 
 const RESULTS_PREFAB_FIELD = "MarbleConfig.resultsPrefab";
@@ -125,6 +126,7 @@ export class MarbleResultsSystem extends System {
         texts.set(ResultLine.Level, formatHudText(config.levelText, {number: state.levelIndex + LEVEL_NUMBER_OFFSET, name}));
         texts.set(ResultLine.Run, formatHudText(config.results.runText, {time: secondsText(state.elapsedMs), falls: state.falls}));
         texts.set(ResultLine.Gems, gemsTextOf(config, state));
+        texts.set(ResultLine.Ghost, ghostResultText(this.world, state, config) ?? NO_TEXT);
         texts.set(ResultLine.Medal, medalTextOf(config, state.medal));
         texts.set(ResultLine.NextMedal, nextMedalTextOf(config, state));
         texts.set(ResultLine.Record, recordTextOf(config, state.record));

@@ -37,7 +37,8 @@
   ],
   "schemas": {
     "exclude": [
-      "MarbleProgress"
+      "MarbleProgress",
+      "RaceGhostRun"
     ]
   },
   "systems": {

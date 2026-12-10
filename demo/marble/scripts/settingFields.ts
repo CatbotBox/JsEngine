@@ -6,7 +6,7 @@ import {percentWithin, settingsSnapshotOf} from "./savedSettings";
 import {MarbleSetting} from "./settingsComponents";
 
 type PercentField = keyof SettingRanges;
-type FlagField = "invertTiltForward" | "fullscreen";
+type FlagField = "invertTiltForward" | "fullscreen" | "showGhost";
 
 const PERCENT_FIELDS: Partial<Readonly<Record<MarbleSetting, PercentField>>> = {
     [MarbleSetting.MusicVolume]: "musicVolumePercent",
@@ -18,6 +18,7 @@ const PERCENT_FIELDS: Partial<Readonly<Record<MarbleSetting, PercentField>>> = {
 const FLAG_FIELDS: Partial<Readonly<Record<MarbleSetting, FlagField>>> = {
     [MarbleSetting.InvertTilt]: "invertTiltForward",
     [MarbleSetting.Fullscreen]: "fullscreen",
+    [MarbleSetting.Ghost]: "showGhost",
 };
 
 export function isFlagSetting(setting: MarbleSetting): boolean {

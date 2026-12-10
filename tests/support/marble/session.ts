@@ -44,7 +44,7 @@ const DEFAULT_SETTINGS: SavedSettings | undefined = undefined;
 
 export function progressStore(levels: readonly SavedLevel[], unlocked: readonly string[], settingsOrDefaults: SavedSettings | undefined = DEFAULT_SETTINGS): MemorySaveDataStore {
     const records = new Map(levels.map(level => [level.id, {bestTimeMs: level.bestTimeMs, fewestFalls: level.fewestFalls, bestMedal: level.bestMedal, mostGems: level.mostGems}]));
-    const data = {records, unlocked: new Set(unlocked), settings: settingsOrDefaults};
+    const data = {records, unlocked: new Set(unlocked), ghosts: new Map(), settings: settingsOrDefaults};
     return new MemorySaveDataStore([[PROGRESS_DOCUMENT.key, saveDocumentText(PROGRESS_DOCUMENT.version, PROGRESS_DOCUMENT.write!(data))]]);
 }
 

@@ -1,5 +1,7 @@
 import type {SaveDocument} from "@jsengine/engine/saveData";
 import {MarbleMedal} from "../generated/config";
+import {ghostTrackOf, savedGhostTrackOf} from "./ghostTrack";
+import type {GhostTrack} from "./ghostTrack";
 
 export interface LevelRecord {
     readonly bestTimeMs: number;
@@ -15,17 +17,20 @@ export interface SavedSettings {
     readonly invertTiltForward: boolean;
     readonly uiSizePercent: number;
     readonly fullscreen: boolean;
+    readonly showGhost: boolean | undefined;
 }
 
 export interface MarbleProgressData {
     readonly records: Map<string, LevelRecord>;
     readonly unlocked: Set<string>;
+    readonly ghosts: Map<string, GhostTrack>;
     settings: SavedSettings | undefined;
 }
 
 export const RECORDS_ONLY_VERSION = 1;
 export const WITH_SETTINGS_VERSION = 2;
-const WITH_GEMS_VERSION = 3;
+export const WITH_GEMS_VERSION = 3;
+const WITH_GHOSTS_VERSION = 4;
 const PROGRESS_KEY = "progress";
 const NO_MS = 0;
 const NO_COUNT = 0;
@@ -66,10 +71,26 @@ function levelRecordOf(data: unknown, storedVersion: number): LevelRecord | unde
 
 function savedSettingsOf(data: unknown): SavedSettings | undefined {
     if (!isRecord(data)) return undefined;
-    const {musicVolumePercent, effectsVolumePercent, tiltSensitivityPercent, invertTiltForward, uiSizePercent, fullscreen} = data;
+    const {musicVolumePercent, effectsVolumePercent, tiltSensitivityPercent, invertTiltForward, uiSizePercent, fullscreen, showGhost} = data;
     if (!isCount(musicVolumePercent) || !isCount(effectsVolumePercent) || !isCount(tiltSensitivityPercent) || !isCount(uiSizePercent)) return undefined;
     if (typeof invertTiltForward !== "boolean" || typeof fullscreen !== "boolean") return undefined;
-    return {musicVolumePercent, effectsVolumePercent, tiltSensitivityPercent, invertTiltForward, uiSizePercent, fullscreen};
+    return {musicVolumePercent, effectsVolumePercent, tiltSensitivityPercent, invertTiltForward, uiSizePercent, fullscreen, showGhost: typeof showGhost === "boolean" ? showGhost : undefined};
+}
+
+function savedGhostsOf(data: unknown, storedVersion: number): Map<string, GhostTrack> {
+    const ghosts = new Map<string, GhostTrack>();
+    if (storedVersion < WITH_GHOSTS_VERSION || !isRecord(data)) return ghosts;
+    for (const [levelId, saved] of Object.entries(data)) {
+        const track = ghostTrackOf(saved);
+        if (track !== undefined) ghosts.set(levelId, track);
+    }
+    return ghosts;
+}
+
+function savedGhostsFrom(ghosts: ReadonlyMap<string, GhostTrack>): Record<string, unknown> {
+    const saved: Record<string, unknown> = {};
+    for (const [levelId, track] of ghosts) saved[levelId] = savedGhostTrackOf(track);
+    return saved;
 }
 
 function progressDataOf(data: unknown, storedVersion: number): MarbleProgressData | undefined {
@@ -81,21 +102,21 @@ function progressDataOf(data: unknown, storedVersion: number): MarbleProgressDat
         records.set(levelId, record);
     }
     const settings = storedVersion >= WITH_SETTINGS_VERSION ? savedSettingsOf(data.settings) : undefined;
-    return {records, unlocked: new Set(data.unlocked), settings};
+    return {records, unlocked: new Set(data.unlocked), ghosts: savedGhostsOf(data.ghosts, storedVersion), settings};
 }
 
 function isReadableVersion(storedVersion: number): boolean {
-    return storedVersion >= RECORDS_ONLY_VERSION && storedVersion <= WITH_GEMS_VERSION;
+    return storedVersion >= RECORDS_ONLY_VERSION && storedVersion <= WITH_GHOSTS_VERSION;
 }
 
 export function noProgress(): MarbleProgressData {
-    return {records: new Map(), unlocked: new Set(), settings: undefined};
+    return {records: new Map(), unlocked: new Set(), ghosts: new Map(), settings: undefined};
 }
 
 export const PROGRESS_DOCUMENT: SaveDocument<MarbleProgressData> = {
     key: PROGRESS_KEY,
-    version: WITH_GEMS_VERSION,
+    version: WITH_GHOSTS_VERSION,
     fallback: noProgress,
     read: (data, storedVersion) => isReadableVersion(storedVersion) ? progressDataOf(data, storedVersion) : undefined,
-    write: progress => ({levels: Object.fromEntries(progress.records), unlocked: [...progress.unlocked], settings: progress.settings ?? NO_SAVED_SETTINGS}),
+    write: progress => ({levels: Object.fromEntries(progress.records), unlocked: [...progress.unlocked], settings: progress.settings ?? NO_SAVED_SETTINGS, ghosts: savedGhostsFrom(progress.ghosts)}),
 };

@@ -225,6 +225,21 @@
       "accelerationUnitsPerSecondSquared": "number",
       "maxSpeedUnitsPerSecond": "number",
       "volume": "number"
+    },
+    "GhostRace": {
+      "prefab": "asset<prefab>",
+      "sampleIntervalMs": "number",
+      "positionStepUnits": "number",
+      "maxDurationMs": "number",
+      "checkpointSplitText": "string",
+      "finishSplitText": "string",
+      "aheadText": "string",
+      "behindText": "string",
+      "aheadColor": "textColor",
+      "behindColor": "textColor",
+      "beatenText": "string",
+      "notBeatenText": "string",
+      "tiedText": "string"
     }
   },
   "schema": {
@@ -271,7 +286,9 @@
     "respawnDrop": "RespawnDrop",
     "gems": "GemPickup",
     "bumpers": "Bumpers",
-    "boostPads": "BoostPads"
+    "boostPads": "BoostPads",
+    "bannerColor": "textColor",
+    "ghostRace": "GhostRace"
   },
   "fields": {
     "levels": [
@@ -726,6 +743,26 @@
       "accelerationUnitsPerSecondSquared": 30,
       "maxSpeedUnitsPerSecond": 6.5,
       "volume": 0.7
+    },
+    "bannerColor": {
+      "palette": 11
+    },
+    "ghostRace": {
+      "prefab": {
+        "path": "prefabs/raceGhost.prefab.json"
+      },
+      "sampleIntervalMs": 50,
+      "positionStepUnits": 0.001,
+      "maxDurationMs": 120000,
+      "checkpointSplitText": "{banner}   Ghost {split}",
+      "finishSplitText": "Goal!   Ghost {split}",
+      "aheadText": "-{time} s",
+      "behindText": "+{time} s",
+      "aheadColor": "#5ee07a",
+      "behindColor": "#ff6a5c",
+      "beatenText": "Ghost {time} s: beaten by {margin} s",
+      "notBeatenText": "Ghost {time} s: {margin} s ahead",
+      "tiedText": "Ghost {time} s: tied"
     }
   }
 }
