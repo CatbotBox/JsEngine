@@ -6,7 +6,7 @@ import {inflate} from "../../../src/engine/rendering/3d";
 import {SceneLoader} from "../../../src/engine/scene";
 import {MemoryPlatform, MemoryTerminal} from "../../../src/engine/testing/memoryPlatform";
 import {AnsiCellPresenter, nodePlatform} from "../../../src/hosts/terminal";
-import {MovingPlatform, PlatformAxis} from "../../../demo/marble/scripts/components";
+import {Gem, MovingPlatform, PlatformAxis} from "../../../demo/marble/scripts/components";
 import {MarblePhase} from "../../../demo/marble/generated/config";
 import {MarbleMenuAction} from "../../../demo/marble/scripts/menuComponents";
 import {MARBLE_PROJECT, startCellsDemo} from "../../support/demoProjects";
@@ -15,11 +15,14 @@ import {MarbleDriver} from "../../support/marble/driver";
 import type {PlatformTravel} from "../../support/marble/driver";
 import {
     LABYRINTH_INTO_HOLE,
+    playBumperAlley,
     playFerries,
     playFirstRoll,
+    playGrandTour,
     playLabyrinthFromMiddleCheckpoint,
     playLabyrinthToMiddleCheckpoint,
     playLanes,
+    playSlipstream,
     playSummitFromPlateau,
     playSummitToPlateau,
     SUMMIT_OFF_THE_WALKWAY,
@@ -57,6 +60,14 @@ interface PlatformRange {
     readonly axis: PlatformAxis;
     readonly minUnits: number;
     readonly maxUnits: number;
+}
+
+function gemsInScene(world: DebugWorld): number {
+    let gems = NOTHING;
+    new EntityQuery(world, [Gem]).stream({read: {gem: Gem}}).consume(() => {
+        gems++;
+    });
+    return gems;
 }
 
 function platformRanges(world: DebugWorld): PlatformRange[] {
@@ -112,6 +123,9 @@ const LEVEL_PLAYS: readonly LevelPlay[] = [
     {play: playLabyrinthWithAFall},
     {play: playFerries},
     {play: playSummitWithAFall},
+    {play: playBumperAlley},
+    {play: playSlipstream},
+    {play: playGrandTour},
 ];
 
 async function main(): Promise<void> {
@@ -137,8 +151,9 @@ async function main(): Promise<void> {
         expect(state.levelIndex === index && scenes.active()?.path === level.scenePath, `${label} is the active scene (${scenes.active()?.path})`);
         expect(state.phase === MarblePhase.Playing && state.elapsedMs === NOTHING && state.falls === NO_FALLS, `${label} starts with a stopped clock and no falls`);
         expect(driver.marbleAt(state.checkpointUnits) && driver.litMarkerCount() === ONE_LIT_PAD, `${label} puts the marble and the lit checkpoint on its start pad`);
-        expect(screen().includes(`Level ${index + LEVEL_NUMBER_OFFSET}: ${level.name}   Time 0.0 s   Falls 0`), `${label} names itself on the status line`);
+        expect(screen().includes(`Level ${index + LEVEL_NUMBER_OFFSET}: ${level.name}   Time 0.0 s   Falls 0   Gems 0/${level.gemCount}`), `${label} names itself on the status line`);
         expect(screen().includes(config.hints.start.keys), `${label} shows the how-to-play banner`);
+        expect(gemsInScene(world) === level.gemCount, `${label} holds its ${level.gemCount} gems (${gemsInScene(world)})`);
 
         const won = LEVEL_PLAYS[index].play(driver);
         driver.release();
