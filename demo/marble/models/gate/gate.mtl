@@ -1,0 +1,5 @@
+newmtl GateBar
+Kd 1 1 1
+Ke 0.15 0.15 0.15
+newmtl GateGap
+Kd 0.55 0.55 0.55
