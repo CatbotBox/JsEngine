@@ -7,19 +7,26 @@ import {directionIndexOf, directionXOf, directionYOf} from "../directions";
 import {TankLook, UNSEEN_POSITION} from "../look/lookComponents";
 import {DecalKind, Decals} from "./decals";
 import type {DecalPool} from "./decals";
+import {effectStepMs} from "./effectClock";
+import {tankKindAt} from "../tankKinds";
 import {ShellEventsSystem} from "./shellEventsSystem";
+import {ShotsFired} from "./shotsFired";
 import {TankEventsSystem} from "./tankEventsSystem";
 
 const TANK_ROWS = {read: {tank: Tank, position: LocalPosition}, write: {look: TankLook}};
 const LEFT = -1;
 const RIGHT = 1;
 const NO_MOVEMENT = 0;
+const NO_TIME = 0;
+const NO_SHOTS = 0;
 
 export class TankJuiceSystem extends System {
     private _tanks = this.createEntityQuery([Tank, TankLook, LocalPosition]);
     private _config!: TanksConfig;
     private _buffer!: EntityCommandBuffer;
     private _treadMarks!: DecalPool;
+    private _shots!: ShotsFired;
+    private _stepMs = NO_TIME;
 
     override networkRoles(): NetworkRoles {
         return NetworkRoles.Client;
@@ -37,12 +44,17 @@ export class TankJuiceSystem extends System {
         this.requireResourceForUpdate(TanksConfig);
         this.requireAnyForUpdate(this._tanks);
         this._treadMarks = this.world.resources.getOrCreate(Decals).of(DecalKind.TreadMark);
+        this._shots = this.world.resources.getOrCreate(ShotsFired);
     }
 
     onUpdate(): void {
         this._config = this.world.resources.get(TanksConfig);
         this._buffer = commandBufferOf(this.world);
-        this._tanks.stream(TANK_ROWS).consume(({tank, position, look}) => this.followTreads(tank, position.x, position.y, look));
+        this._stepMs = effectStepMs(this.world);
+        this._tanks.stream(TANK_ROWS).consume(({tank, position, look}) => {
+            this.followTreads(tank, position.x, position.y, look);
+            this.kickOnShot(tank, position.x, position.y, look);
+        });
     }
 
     private followTreads(tank: Readonly<Tank>, x: number, y: number, look: TankLook): void {
@@ -73,5 +85,18 @@ export class TankJuiceSystem extends System {
         const markX = x - forwardY * sideUnits - forwardX * treads.backOffsetUnits;
         const markY = y + forwardX * sideUnits - forwardY * treads.backOffsetUnits;
         this._treadMarks.place(this.world, this._buffer, treads.decal, markX, markY);
+    }
+
+    private kickOnShot(tank: Readonly<Tank>, x: number, y: number, look: TankLook): void {
+        look.recoilRemainingMs = Math.max(NO_TIME, look.recoilRemainingMs - this._stepMs);
+        const shots = this._shots;
+        if (shots.count === NO_SHOTS || !isAlive(tank)) return;
+        const direction = directionIndexOf(tank.heading), barrelUnits = this._config.tank.barrelLengthUnits * tankKindAt(this._config, tank.kind).barrelLengthMultiplier, recoil = this._config.feel.recoil;
+        const muzzleX = x + directionXOf(direction) * barrelUnits, muzzleY = y + directionYOf(direction) * barrelUnits;
+        for (let shot = 0; shot < shots.count; shot++) {
+            if (Math.hypot(shots.xs[shot] - muzzleX, shots.ys[shot] - muzzleY) > recoil.shotMatchUnits) continue;
+            look.recoilRemainingMs = recoil.durationMs;
+            return;
+        }
     }
 }

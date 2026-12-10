@@ -86,7 +86,7 @@ export class LookSystem extends System {
         const opacity = isProtectedAt(tank, shownTick) && Math.floor(protectionLeftMs / feel.blinkPeriodMs) % BLINK_PHASES === DIM_PHASE ? feel.blinkOpacity : SHOWN;
         const damage = Math.max(NO_DAMAGE, kind.hitPoints - tank.hitPoints);
         const treadPhase = Math.floor(look.treadTravelUnits / config.look.treadLinkUnits) % TREAD_PHASES;
-        const image = images.facing(kind.shape, direction, tankTintOf(config, tank.playerNumber, tank.botStyle), damage, NO_RECOIL, treadPhase);
+        const image = images.facing(kind.shape, direction, tankTintOf(config, tank.playerNumber, tank.botStyle), damage, this.retractedBarrelPixels(look), treadPhase);
         const powerUp = activePowerUpOf(config, tank, shownTick);
         return shown(sprite, powerUp === undefined ? image : this.outlineOf(image, powerUp.tint), WHITE_RGB, opacity);
     }
@@ -103,6 +103,12 @@ export class LookSystem extends System {
             byRgb.set(rgb, outlined);
         }
         return outlined;
+    }
+
+    private retractedBarrelPixels(look: Readonly<TankLook>): number {
+        const recoil = this._config.feel.recoil;
+        if (look.recoilRemainingMs <= NO_TIME || recoil.durationMs <= NO_TIME) return NO_RECOIL;
+        return Math.ceil(recoil.barrelPixels * look.recoilRemainingMs / recoil.durationMs);
     }
 
     private showCrate(hitPoints: number, look: Readonly<CrateLook>, sprite: Sprite): typeof Unchanged | undefined {
