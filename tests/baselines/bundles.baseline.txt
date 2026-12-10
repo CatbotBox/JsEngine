@@ -14574,7 +14574,7 @@ demo/shopkeeper web gpu worker: 487 modules, 525999 bytes minified
   src/hosts/web/worldWorker.ts
   src/hosts/web/worldWorkerPlatform.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/tanks terminal cells main: 694 modules, 811990 bytes minified
+demo/tanks terminal cells main: 703 modules, 828633 bytes minified
   demo/tanks/generated/config.ts
   demo/tanks/generated/game.ts
   demo/tanks/generated/inputActions.ts
@@ -14591,7 +14591,6 @@ demo/tanks terminal cells main: 694 modules, 811990 bytes minified
   demo/tanks/scripts/audio/roundSoundSystem.ts
   demo/tanks/scripts/audio/tankSoundPlayer.ts
   demo/tanks/scripts/audio/volumeSystem.ts
-  demo/tanks/scripts/bots/botNoise.ts
   demo/tanks/scripts/bots/botPaths.ts
   demo/tanks/scripts/bots/botSpawns.ts
   demo/tanks/scripts/bots/tankBot.ts
@@ -14614,6 +14613,7 @@ demo/tanks terminal cells main: 694 modules, 811990 bytes minified
   demo/tanks/scripts/fx/shellEventsSystem.ts
   demo/tanks/scripts/fx/sightingLog.ts
   demo/tanks/scripts/fx/tankEventsSystem.ts
+  demo/tanks/scripts/fx/tankStatusEventsSystem.ts
   demo/tanks/scripts/hud/bannerSystem.ts
   demo/tanks/scripts/hud/controlHints.ts
   demo/tanks/scripts/hud/hudComponents.ts
@@ -14624,8 +14624,10 @@ demo/tanks terminal cells main: 694 modules, 811990 bytes minified
   demo/tanks/scripts/hud/uiTexts.ts
   demo/tanks/scripts/look/arenaImages.ts
   demo/tanks/scripts/look/arenaLookSystem.ts
+  demo/tanks/scripts/look/imageOutline.ts
   demo/tanks/scripts/look/lookComponents.ts
   demo/tanks/scripts/look/lookSystem.ts
+  demo/tanks/scripts/look/pickupLookSystem.ts
   demo/tanks/scripts/look/pixelCanvas.ts
   demo/tanks/scripts/look/playerTints.ts
   demo/tanks/scripts/look/tankImages.ts
@@ -14638,6 +14640,11 @@ demo/tanks terminal cells main: 694 modules, 811990 bytes minified
   demo/tanks/scripts/online/scoreboardMirrorSystem.ts
   demo/tanks/scripts/online/scoreboardSystem.ts
   demo/tanks/scripts/playerTankSystem.ts
+  demo/tanks/scripts/powerUps/pickupCollectSystem.ts
+  demo/tanks/scripts/powerUps/pickupContacts.ts
+  demo/tanks/scripts/powerUps/pickupDrops.ts
+  demo/tanks/scripts/powerUps/pickupSystem.ts
+  demo/tanks/scripts/powerUps/powerUps.ts
   demo/tanks/scripts/progress/calendarDate.ts
   demo/tanks/scripts/progress/highScores.ts
   demo/tanks/scripts/progress/progress.ts
@@ -14648,11 +14655,13 @@ demo/tanks terminal cells main: 694 modules, 811990 bytes minified
   demo/tanks/scripts/progress/unlocks.ts
   demo/tanks/scripts/quitSystem.ts
   demo/tanks/scripts/roundSystem.ts
+  demo/tanks/scripts/seededNoise.ts
   demo/tanks/scripts/session.ts
   demo/tanks/scripts/shellContacts.ts
   demo/tanks/scripts/shellFlightSystem.ts
   demo/tanks/scripts/shellHitSystem.ts
   demo/tanks/scripts/tankDriveSystem.ts
+  demo/tanks/scripts/tankKinds.ts
   demo/tanks/scripts/tankWeaponSystem.ts
   demo/tanks/scripts/ui/coop/addressPicker.ts
   demo/tanks/scripts/ui/coop/coopAddressInput.ts
@@ -15329,7 +15338,7 @@ demo/tanks web cells page: 53 modules, 68233 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/tanks web cells worker: 681 modules, 801319 bytes minified
+demo/tanks web cells worker: 690 modules, 817959 bytes minified
   demo/tanks/generated/config.ts
   demo/tanks/generated/game.ts
   demo/tanks/generated/inputActions.ts
@@ -15346,7 +15355,6 @@ demo/tanks web cells worker: 681 modules, 801319 bytes minified
   demo/tanks/scripts/audio/roundSoundSystem.ts
   demo/tanks/scripts/audio/tankSoundPlayer.ts
   demo/tanks/scripts/audio/volumeSystem.ts
-  demo/tanks/scripts/bots/botNoise.ts
   demo/tanks/scripts/bots/botPaths.ts
   demo/tanks/scripts/bots/botSpawns.ts
   demo/tanks/scripts/bots/tankBot.ts
@@ -15369,6 +15377,7 @@ demo/tanks web cells worker: 681 modules, 801319 bytes minified
   demo/tanks/scripts/fx/shellEventsSystem.ts
   demo/tanks/scripts/fx/sightingLog.ts
   demo/tanks/scripts/fx/tankEventsSystem.ts
+  demo/tanks/scripts/fx/tankStatusEventsSystem.ts
   demo/tanks/scripts/hud/bannerSystem.ts
   demo/tanks/scripts/hud/controlHints.ts
   demo/tanks/scripts/hud/hudComponents.ts
@@ -15379,8 +15388,10 @@ demo/tanks web cells worker: 681 modules, 801319 bytes minified
   demo/tanks/scripts/hud/uiTexts.ts
   demo/tanks/scripts/look/arenaImages.ts
   demo/tanks/scripts/look/arenaLookSystem.ts
+  demo/tanks/scripts/look/imageOutline.ts
   demo/tanks/scripts/look/lookComponents.ts
   demo/tanks/scripts/look/lookSystem.ts
+  demo/tanks/scripts/look/pickupLookSystem.ts
   demo/tanks/scripts/look/pixelCanvas.ts
   demo/tanks/scripts/look/playerTints.ts
   demo/tanks/scripts/look/tankImages.ts
@@ -15393,6 +15404,11 @@ demo/tanks web cells worker: 681 modules, 801319 bytes minified
   demo/tanks/scripts/online/scoreboardMirrorSystem.ts
   demo/tanks/scripts/online/scoreboardSystem.ts
   demo/tanks/scripts/playerTankSystem.ts
+  demo/tanks/scripts/powerUps/pickupCollectSystem.ts
+  demo/tanks/scripts/powerUps/pickupContacts.ts
+  demo/tanks/scripts/powerUps/pickupDrops.ts
+  demo/tanks/scripts/powerUps/pickupSystem.ts
+  demo/tanks/scripts/powerUps/powerUps.ts
   demo/tanks/scripts/progress/calendarDate.ts
   demo/tanks/scripts/progress/highScores.ts
   demo/tanks/scripts/progress/progress.ts
@@ -15403,11 +15419,13 @@ demo/tanks web cells worker: 681 modules, 801319 bytes minified
   demo/tanks/scripts/progress/unlocks.ts
   demo/tanks/scripts/quitSystem.ts
   demo/tanks/scripts/roundSystem.ts
+  demo/tanks/scripts/seededNoise.ts
   demo/tanks/scripts/session.ts
   demo/tanks/scripts/shellContacts.ts
   demo/tanks/scripts/shellFlightSystem.ts
   demo/tanks/scripts/shellHitSystem.ts
   demo/tanks/scripts/tankDriveSystem.ts
+  demo/tanks/scripts/tankKinds.ts
   demo/tanks/scripts/tankWeaponSystem.ts
   demo/tanks/scripts/ui/coop/addressPicker.ts
   demo/tanks/scripts/ui/coop/coopAddressInput.ts
@@ -16064,7 +16082,7 @@ demo/tanks web pixels page: 52 modules, 60339 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/tanks web pixels worker: 705 modules, 814437 bytes minified
+demo/tanks web pixels worker: 714 modules, 831091 bytes minified
   demo/tanks/backend/pixels/tanksPixelsFitSystem.ts
   demo/tanks/generated/config.ts
   demo/tanks/generated/game.ts
@@ -16082,7 +16100,6 @@ demo/tanks web pixels worker: 705 modules, 814437 bytes minified
   demo/tanks/scripts/audio/roundSoundSystem.ts
   demo/tanks/scripts/audio/tankSoundPlayer.ts
   demo/tanks/scripts/audio/volumeSystem.ts
-  demo/tanks/scripts/bots/botNoise.ts
   demo/tanks/scripts/bots/botPaths.ts
   demo/tanks/scripts/bots/botSpawns.ts
   demo/tanks/scripts/bots/tankBot.ts
@@ -16105,6 +16122,7 @@ demo/tanks web pixels worker: 705 modules, 814437 bytes minified
   demo/tanks/scripts/fx/shellEventsSystem.ts
   demo/tanks/scripts/fx/sightingLog.ts
   demo/tanks/scripts/fx/tankEventsSystem.ts
+  demo/tanks/scripts/fx/tankStatusEventsSystem.ts
   demo/tanks/scripts/hud/bannerSystem.ts
   demo/tanks/scripts/hud/controlHints.ts
   demo/tanks/scripts/hud/hudComponents.ts
@@ -16115,8 +16133,10 @@ demo/tanks web pixels worker: 705 modules, 814437 bytes minified
   demo/tanks/scripts/hud/uiTexts.ts
   demo/tanks/scripts/look/arenaImages.ts
   demo/tanks/scripts/look/arenaLookSystem.ts
+  demo/tanks/scripts/look/imageOutline.ts
   demo/tanks/scripts/look/lookComponents.ts
   demo/tanks/scripts/look/lookSystem.ts
+  demo/tanks/scripts/look/pickupLookSystem.ts
   demo/tanks/scripts/look/pixelCanvas.ts
   demo/tanks/scripts/look/playerTints.ts
   demo/tanks/scripts/look/tankImages.ts
@@ -16129,6 +16149,11 @@ demo/tanks web pixels worker: 705 modules, 814437 bytes minified
   demo/tanks/scripts/online/scoreboardMirrorSystem.ts
   demo/tanks/scripts/online/scoreboardSystem.ts
   demo/tanks/scripts/playerTankSystem.ts
+  demo/tanks/scripts/powerUps/pickupCollectSystem.ts
+  demo/tanks/scripts/powerUps/pickupContacts.ts
+  demo/tanks/scripts/powerUps/pickupDrops.ts
+  demo/tanks/scripts/powerUps/pickupSystem.ts
+  demo/tanks/scripts/powerUps/powerUps.ts
   demo/tanks/scripts/progress/calendarDate.ts
   demo/tanks/scripts/progress/highScores.ts
   demo/tanks/scripts/progress/progress.ts
@@ -16139,11 +16164,13 @@ demo/tanks web pixels worker: 705 modules, 814437 bytes minified
   demo/tanks/scripts/progress/unlocks.ts
   demo/tanks/scripts/quitSystem.ts
   demo/tanks/scripts/roundSystem.ts
+  demo/tanks/scripts/seededNoise.ts
   demo/tanks/scripts/session.ts
   demo/tanks/scripts/shellContacts.ts
   demo/tanks/scripts/shellFlightSystem.ts
   demo/tanks/scripts/shellHitSystem.ts
   demo/tanks/scripts/tankDriveSystem.ts
+  demo/tanks/scripts/tankKinds.ts
   demo/tanks/scripts/tankWeaponSystem.ts
   demo/tanks/scripts/ui/coop/addressPicker.ts
   demo/tanks/scripts/ui/coop/coopAddressInput.ts
@@ -16822,7 +16849,7 @@ demo/tanks web gpu page: 51 modules, 59849 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/tanks web gpu worker: 739 modules, 878567 bytes minified
+demo/tanks web gpu worker: 748 modules, 895235 bytes minified
   demo/tanks/backend/gpu/tanksGpuFitSystem.ts
   demo/tanks/generated/config.ts
   demo/tanks/generated/game.ts
@@ -16840,7 +16867,6 @@ demo/tanks web gpu worker: 739 modules, 878567 bytes minified
   demo/tanks/scripts/audio/roundSoundSystem.ts
   demo/tanks/scripts/audio/tankSoundPlayer.ts
   demo/tanks/scripts/audio/volumeSystem.ts
-  demo/tanks/scripts/bots/botNoise.ts
   demo/tanks/scripts/bots/botPaths.ts
   demo/tanks/scripts/bots/botSpawns.ts
   demo/tanks/scripts/bots/tankBot.ts
@@ -16863,6 +16889,7 @@ demo/tanks web gpu worker: 739 modules, 878567 bytes minified
   demo/tanks/scripts/fx/shellEventsSystem.ts
   demo/tanks/scripts/fx/sightingLog.ts
   demo/tanks/scripts/fx/tankEventsSystem.ts
+  demo/tanks/scripts/fx/tankStatusEventsSystem.ts
   demo/tanks/scripts/hud/bannerSystem.ts
   demo/tanks/scripts/hud/controlHints.ts
   demo/tanks/scripts/hud/hudComponents.ts
@@ -16873,8 +16900,10 @@ demo/tanks web gpu worker: 739 modules, 878567 bytes minified
   demo/tanks/scripts/hud/uiTexts.ts
   demo/tanks/scripts/look/arenaImages.ts
   demo/tanks/scripts/look/arenaLookSystem.ts
+  demo/tanks/scripts/look/imageOutline.ts
   demo/tanks/scripts/look/lookComponents.ts
   demo/tanks/scripts/look/lookSystem.ts
+  demo/tanks/scripts/look/pickupLookSystem.ts
   demo/tanks/scripts/look/pixelCanvas.ts
   demo/tanks/scripts/look/playerTints.ts
   demo/tanks/scripts/look/tankImages.ts
@@ -16887,6 +16916,11 @@ demo/tanks web gpu worker: 739 modules, 878567 bytes minified
   demo/tanks/scripts/online/scoreboardMirrorSystem.ts
   demo/tanks/scripts/online/scoreboardSystem.ts
   demo/tanks/scripts/playerTankSystem.ts
+  demo/tanks/scripts/powerUps/pickupCollectSystem.ts
+  demo/tanks/scripts/powerUps/pickupContacts.ts
+  demo/tanks/scripts/powerUps/pickupDrops.ts
+  demo/tanks/scripts/powerUps/pickupSystem.ts
+  demo/tanks/scripts/powerUps/powerUps.ts
   demo/tanks/scripts/progress/calendarDate.ts
   demo/tanks/scripts/progress/highScores.ts
   demo/tanks/scripts/progress/progress.ts
@@ -16897,11 +16931,13 @@ demo/tanks web gpu worker: 739 modules, 878567 bytes minified
   demo/tanks/scripts/progress/unlocks.ts
   demo/tanks/scripts/quitSystem.ts
   demo/tanks/scripts/roundSystem.ts
+  demo/tanks/scripts/seededNoise.ts
   demo/tanks/scripts/session.ts
   demo/tanks/scripts/shellContacts.ts
   demo/tanks/scripts/shellFlightSystem.ts
   demo/tanks/scripts/shellHitSystem.ts
   demo/tanks/scripts/tankDriveSystem.ts
+  demo/tanks/scripts/tankKinds.ts
   demo/tanks/scripts/tankWeaponSystem.ts
   demo/tanks/scripts/ui/coop/addressPicker.ts
   demo/tanks/scripts/ui/coop/coopAddressInput.ts
