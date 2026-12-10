@@ -802,7 +802,7 @@
         "padCharacters": "0123456789.:abcdefghijklmnopqrstuvwxyz-",
         "addressSeparator": ", ",
         "recentFormat": "recent: {addresses}",
-        "hostNote": "HOST CO-OP or VERSUS starts a server on port {port} for friends on your network",
+        "hostNote": "{host} or VERSUS starts a server on port {port} for friends on your network",
         "hostUnavailableFormat": "HOST is unavailable here: {reason}",
         "noLocalServerReason": "this build cannot run a server; host from the terminal game under bun, or run the tanks server",
         "startingFormat": "starting a server on port {port}...",
