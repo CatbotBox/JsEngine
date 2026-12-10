@@ -1,6 +1,7 @@
 import {commandBufferOf, NULL_ENTITY, System} from "@jsengine/engine/core";
 import type {Entity, SystemCtor} from "@jsengine/engine/core";
 import {Vec} from "@jsengine/engine/math";
+import type {ReadonlyVec} from "@jsengine/engine/math";
 import {AfterPhysicsSystemGroup, TranslationAfterPhysicsSystem} from "@jsengine/engine/physics";
 import {PrefabSpawner, requirePrefab} from "@jsengine/engine/scene";
 import {LocalPosition} from "@jsengine/engine/translation";
@@ -19,6 +20,8 @@ const NO_GHOST_MS = 0;
 const CLOCK_STOPPED_MS = 0;
 const HIDDEN = false;
 const WITH_DISABLED = {includeDisabled: true} as const;
+const POSITION_ROWS = {read: {position: LocalPosition}};
+const GHOST_ROWS = {write: {position: LocalPosition}};
 
 export class RaceGhostSystem extends System {
     private readonly marbles = this.createEntityQuery([Marble, LocalPosition]);
@@ -76,11 +79,17 @@ export class RaceGhostSystem extends System {
     }
 
     private recordMarble(run: RaceGhostRun, state: MarbleState): void {
-        this.marbles.stream({read: {position: LocalPosition}}).consume(row => {
-            Vec.copy(this.marbleUnits, row.position.xyz);
-        });
+        this.marbles.stream(POSITION_ROWS).consume(this.takeMarble);
         run.recorder.record(state.elapsedMs, this.marbleUnits);
     }
+
+    private readonly takeMarble = ({position}: {position: {readonly xyz: ReadonlyVec<3>}}): void => {
+        Vec.copy(this.marbleUnits, position.xyz);
+    };
+
+    private readonly placeOnTrack = ({position}: {position: LocalPosition}): void => {
+        position.xyz = this.ghostUnits;
+    };
 
     private spawnGhost(config: MarbleConfig): void {
         const prefab = requirePrefab(config.ghostRace.prefab, GHOST_PREFAB_FIELD, MARBLE_CONFIG_FILE);
@@ -92,9 +101,7 @@ export class RaceGhostSystem extends System {
         const track = run.racedOrUndefined;
         if (track === undefined) return;
         placeOnTrack(track, elapsedMs, this.ghostUnits);
-        this.ghosts.stream({write: {position: LocalPosition}}, WITH_DISABLED).consume(row => {
-            row.position.xyz = this.ghostUnits;
-        });
+        this.ghosts.stream(GHOST_ROWS, WITH_DISABLED).consume(this.placeOnTrack);
     }
 
     private show(visible: boolean): void {

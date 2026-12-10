@@ -36,7 +36,33 @@ const OVERLAY_ROWS = {read: {localToWorld: LocalToWorld, mesh: RenderMesh}};
 const CUBE_HALF_EXTENT = 1;
 const OVERLAY_CONTACT_UNITS = 0.1;
 
+const MARBLE_ROWS = {read: {position: LocalPosition, scale: LocalScale, collider: SphereCollider}};
+const ATTRACT_ROWS = {read: {attract: AttractMarble, position: LocalPosition, scale: LocalScale}};
+const SUN_ROWS = {read: {localToWorld: LocalToWorld}};
+const SHADOW_ROWS = {write: {position: LocalPosition, rotation: LocalRotation, scale: LocalScale, mesh: RenderMesh}};
+
 type OverlaySpan = ColumnSpan<"localToWorld" | "mesh">;
+
+interface MarbleRow {
+    readonly entity: Entity;
+    readonly position: Readonly<Pick<LocalPosition, "x" | "y" | "z">>;
+    readonly scale: Readonly<Pick<LocalScale, "x" | "y" | "z">>;
+    readonly collider: Readonly<Pick<SphereCollider, "radiusUnits">>;
+}
+
+interface AttractRow {
+    readonly entity: Entity;
+    readonly attract: Readonly<Pick<AttractMarble, "radiusUnits">>;
+    readonly position: {readonly xyz: ReadonlyVec<3>};
+    readonly scale: Readonly<Pick<LocalScale, "x" | "y" | "z">>;
+}
+
+interface ShadowRow {
+    readonly position: LocalPosition;
+    readonly rotation: LocalRotation;
+    readonly scale: LocalScale;
+    readonly mesh: RenderMesh;
+}
 
 function axisCoordinate(matrices: Float32Array, axisStart: number, offsetX: number, offsetY: number, offsetZ: number): number {
     const axisX = matrices[axisStart], axisY = matrices[axisStart + MAT4_ELEMENT.m10], axisZ = matrices[axisStart + MAT4_ELEMENT.m20];
@@ -60,6 +86,10 @@ export class MarbleShadowSystem extends System {
     private readonly tiltAxis = Vec.alloc3();
     private readonly surfaceTilt = Vec.alloc4();
     private readonly groundPoint = Vec.alloc3();
+    private readonly shadowUnits = Vec.alloc3();
+    private shadowColor = BLACK_RGB;
+    private shadowRadiusUnits = GROUNDED_UNITS;
+    private dropOffsetUnits = GROUNDED_UNITS;
     private surfaceColor = BLACK_RGB;
     private marble: Entity = NULL_ENTITY;
     private marbleRadiusUnits = GROUNDED_UNITS;
@@ -106,29 +136,36 @@ export class MarbleShadowSystem extends System {
 
     private findMarble(dropOffsetUnits: number): boolean {
         this.marble = NULL_ENTITY;
-        this.marbles.stream({read: {position: LocalPosition, scale: LocalScale, collider: SphereCollider}}, WITH_ENTITIES).consume(row => {
-            if (this.marble !== NULL_ENTITY) return;
-            this.marble = row.entity;
-            Vec.set3(this.marbleUnits, row.position.x, row.position.y + dropOffsetUnits, row.position.z);
-            this.marbleRadiusUnits = row.collider.radiusUnits * Math.max(row.scale.x, row.scale.y, row.scale.z);
-        });
-        if (this.marble === NULL_ENTITY) this.attractMarbles.stream({read: {attract: AttractMarble, position: LocalPosition, scale: LocalScale}}, WITH_ENTITIES).consume(row => {
-            if (this.marble !== NULL_ENTITY) return;
-            this.marble = row.entity;
-            Vec.copy(this.marbleUnits, row.position.xyz);
-            this.marbleRadiusUnits = row.attract.radiusUnits * Math.max(row.scale.x, row.scale.y, row.scale.z);
-        });
+        this.dropOffsetUnits = dropOffsetUnits;
+        this.marbles.stream(MARBLE_ROWS, WITH_ENTITIES).consume(this.takeMarble);
+        if (this.marble === NULL_ENTITY) this.attractMarbles.stream(ATTRACT_ROWS, WITH_ENTITIES).consume(this.takeAttractMarble);
         return this.marble !== NULL_ENTITY;
     }
 
+    private readonly takeMarble = (row: MarbleRow): void => {
+        if (this.marble !== NULL_ENTITY) return;
+        this.marble = row.entity;
+        Vec.set3(this.marbleUnits, row.position.x, row.position.y + this.dropOffsetUnits, row.position.z);
+        this.marbleRadiusUnits = row.collider.radiusUnits * Math.max(row.scale.x, row.scale.y, row.scale.z);
+    };
+
+    private readonly takeAttractMarble = (row: AttractRow): void => {
+        if (this.marble !== NULL_ENTITY) return;
+        this.marble = row.entity;
+        Vec.copy(this.marbleUnits, row.position.xyz);
+        this.marbleRadiusUnits = row.attract.radiusUnits * Math.max(row.scale.x, row.scale.y, row.scale.z);
+    };
+
     private findSunDirection(): void {
         Vec.copy(this.sunDirection, DOWN);
-        this.suns.stream({read: {localToWorld: LocalToWorld}}).consume(row => {
-            const m = asFloat32Array(row.localToWorld.matrix);
-            if (m[MAT4_ELEMENT.m12] > -LOWEST_SUN_DROP) return;
-            Vec.set3(this.sunDirection, m[MAT4_ELEMENT.m02], m[MAT4_ELEMENT.m12], m[MAT4_ELEMENT.m22]);
-        });
+        this.suns.stream(SUN_ROWS).consume(this.takeSun);
     }
+
+    private readonly takeSun = ({localToWorld}: {localToWorld: {readonly matrix: ReadonlyVec<16>}}): void => {
+        const m = asFloat32Array(localToWorld.matrix);
+        if (m[MAT4_ELEMENT.m12] > -LOWEST_SUN_DROP) return;
+        Vec.set3(this.sunDirection, m[MAT4_ELEMENT.m02], m[MAT4_ELEMENT.m12], m[MAT4_ELEMENT.m22]);
+    };
 
     private placeShadow(config: BlobShadow): boolean {
         if (!this.ground.raycast(this.marbleUnits, DOWN, config.castUnits, this.marble)) return false;
@@ -137,23 +174,27 @@ export class MarbleShadowSystem extends System {
         if (highness >= FULL_SHADE) return false;
         const surfaceColor = this.surfaceColorAt(hit.point, this.world.entityManager.getComponent<RenderMesh>(hit.entity, RenderMesh)?.color ?? config.surfaceColor);
         const shade = config.contactShade + (FULL_SHADE - config.contactShade) * highness;
-        const color = lerpPackedRgb(BLACK_RGB, surfaceColor, shade);
-        const radius = config.restRadiusUnits + (config.highRadiusUnits - config.restRadiusUnits) * highness;
+        this.shadowColor = lerpPackedRgb(BLACK_RGB, surfaceColor, shade);
+        this.shadowRadiusUnits = config.restRadiusUnits + (config.highRadiusUnits - config.restRadiusUnits) * highness;
         this.findSunDirection();
         this.tiltOnto(hit.normal);
         const sun = this.sunDirection, alongSun = hit.distanceUnits * config.sunSlant / -Vec.y(sun);
         const point = hit.point, normal = hit.normal, lift = config.liftUnits;
-        this.shadows.stream({write: {position: LocalPosition, rotation: LocalRotation, scale: LocalScale, mesh: RenderMesh}}, WITH_DISABLED).consume(row => {
-            row.position.x = Vec.x(point) + Vec.x(normal) * lift + Vec.x(sun) * alongSun;
-            row.position.y = Vec.y(point) + Vec.y(normal) * lift;
-            row.position.z = Vec.z(point) + Vec.z(normal) * lift + Vec.z(sun) * alongSun;
-            row.rotation.xyzw = this.surfaceTilt;
-            row.scale.x = row.scale.z = radius;
-            row.scale.y = FLAT_THICKNESS;
-            row.mesh.color = color;
-        });
+        Vec.set3(this.shadowUnits,
+            Vec.x(point) + Vec.x(normal) * lift + Vec.x(sun) * alongSun,
+            Vec.y(point) + Vec.y(normal) * lift,
+            Vec.z(point) + Vec.z(normal) * lift + Vec.z(sun) * alongSun);
+        this.shadows.stream(SHADOW_ROWS, WITH_DISABLED).consume(this.placeBlob);
         return true;
     }
+
+    private readonly placeBlob = ({position, rotation, scale, mesh}: ShadowRow): void => {
+        position.xyz = this.shadowUnits;
+        rotation.xyzw = this.surfaceTilt;
+        scale.x = scale.z = this.shadowRadiusUnits;
+        scale.y = FLAT_THICKNESS;
+        mesh.color = this.shadowColor;
+    };
 
     private surfaceColorAt(point: ReadonlyVec<3>, groundColor: number): number {
         Vec.copy(this.groundPoint, point);

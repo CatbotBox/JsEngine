@@ -5,6 +5,13 @@ import {MovingPlatform, PlatformAxis} from "./components";
 
 const NO_PAUSE_MS = 0;
 const STOPPED = 0;
+const PLATFORM_ROWS = {read: {position: LocalPosition}, write: {platform: MovingPlatform, velocity: Velocity}};
+
+interface PlatformRow {
+    readonly position: Readonly<Pick<LocalPosition, "x" | "y" | "z">>;
+    readonly platform: MovingPlatform;
+    readonly velocity: Velocity;
+}
 
 function positionAlong(position: Readonly<Pick<LocalPosition, "x" | "y" | "z">>, axis: PlatformAxis): number {
     if (axis === PlatformAxis.X) return position.x;
@@ -33,6 +40,7 @@ function reachedEndOf(platform: MovingPlatform, at: number): boolean {
 
 export class MovingPlatformSystem extends System {
     private readonly platforms = this.createEntityQuery([MovingPlatform, LocalPosition, Velocity]);
+    private _deltaMs = NO_PAUSE_MS;
 
     protected override systemGroup() {
         return BeforeTranslationSystemGroup;
@@ -43,18 +51,21 @@ export class MovingPlatformSystem extends System {
     }
 
     onUpdate(): void {
-        const deltaMs = this.world.time.deltaTimeMs;
-        this.platforms.stream({read: {position: LocalPosition}, write: {platform: MovingPlatform, velocity: Velocity}}).consume(row => {
-            const platform = row.platform, axis = platform.axis;
-            if (platform.pauseRemainingMs > NO_PAUSE_MS) {
-                platform.pauseRemainingMs = Math.max(NO_PAUSE_MS, platform.pauseRemainingMs - deltaMs);
-            } else if (reachedEndOf(platform, positionAlong(row.position, axis))) {
-                platform.headingToMax = !platform.headingToMax;
-                platform.pauseRemainingMs = platform.pauseAtEndsMs;
-            } else if (velocityAlong(row.velocity, axis) === travelVelocityOf(platform)) {
-                return Unchanged;
-            }
-            setVelocityAlong(row.velocity, axis, travelVelocityOf(platform));
-        });
+        this._deltaMs = this.world.time.deltaTimeMs;
+        this.platforms.stream(PLATFORM_ROWS).consume(this.travel);
     }
+
+    private readonly travel = (row: PlatformRow): typeof Unchanged | undefined => {
+        const platform = row.platform, axis = platform.axis;
+        if (platform.pauseRemainingMs > NO_PAUSE_MS) {
+            platform.pauseRemainingMs = Math.max(NO_PAUSE_MS, platform.pauseRemainingMs - this._deltaMs);
+        } else if (reachedEndOf(platform, positionAlong(row.position, axis))) {
+            platform.headingToMax = !platform.headingToMax;
+            platform.pauseRemainingMs = platform.pauseAtEndsMs;
+        } else if (velocityAlong(row.velocity, axis) === travelVelocityOf(platform)) {
+            return Unchanged;
+        }
+        setVelocityAlong(row.velocity, axis, travelVelocityOf(platform));
+        return undefined;
+    };
 }

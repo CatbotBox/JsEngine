@@ -16,6 +16,7 @@ const FULL = 1;
 const NO_SESSIONS_ENDED = 0;
 const AUDIBLE_CHANGE = 0.02;
 const LOOPING = {volume: SILENT, loop: true, bus: EFFECTS_BUS};
+const MARBLE_ROWS = {read: {velocity: Velocity}, write: {marble: Marble}};
 
 export class MarbleAudioSystem extends System {
     private readonly marbles = this.createEntityQuery([Marble, Velocity]);
@@ -25,6 +26,8 @@ export class MarbleAudioSystem extends System {
     private rollVolume = SILENT;
     private rollPitch = FULL;
     private sessionsEnded = NO_SESSIONS_ENDED;
+    private _speed = SILENT;
+    private _impact = SILENT;
 
     protected override systemGroup() {
         return AfterPhysicsSystemGroup;
@@ -40,20 +43,23 @@ export class MarbleAudioSystem extends System {
         this.forgetVoiceAfterPlayStop();
         const rolling = this.supports.update(), bumped = this.walls.update().entered.count > 0;
         const grounded = rolling.entered.count + rolling.stayed.count > 0 && !this.world.resources.get(MarbleState).paused;
-        let speed = SILENT, impact = SILENT;
-        this.marbles.stream({read: {velocity: Velocity}, write: {marble: Marble}}).consume(row => {
-            const v = row.velocity, now = Math.hypot(v.xUnitsPerSecond, v.yUnitsPerSecond, v.zUnitsPerSecond);
-            impact = Math.max(impact, row.marble.previousSpeedUnitsPerSecond - now);
-            speed = Math.max(speed, now);
-            row.marble.previousSpeedUnitsPerSecond = now;
-        });
+        this._speed = SILENT;
+        this._impact = SILENT;
+        this.marbles.stream(MARBLE_ROWS).consume(this.measure);
         if (bumped) {
-            this.bump(config.bump, impact, config.sounds.bump);
-            rumbleOnBump(this.world, impact);
-            shakeOnBump(this.world, impact);
+            this.bump(config.bump, this._impact, config.sounds.bump);
+            rumbleOnBump(this.world, this._impact);
+            shakeOnBump(this.world, this._impact);
         }
-        this.roll(config.roll, grounded ? speed : SILENT, config.sounds.roll);
+        this.roll(config.roll, grounded ? this._speed : SILENT, config.sounds.roll);
     }
+
+    private readonly measure = ({velocity, marble}: {velocity: Readonly<Velocity>; marble: Marble}): void => {
+        const now = Math.hypot(velocity.xUnitsPerSecond, velocity.yUnitsPerSecond, velocity.zUnitsPerSecond);
+        this._impact = Math.max(this._impact, marble.previousSpeedUnitsPerSecond - now);
+        this._speed = Math.max(this._speed, now);
+        marble.previousSpeedUnitsPerSecond = now;
+    };
 
     private bump(bump: BumpSound, impact: number, clip: AudioClip | undefined): void {
         const loudness = fractionBetween(impact, bump.minImpactUnitsPerSecond, bump.fullVolumeImpactUnitsPerSecond);

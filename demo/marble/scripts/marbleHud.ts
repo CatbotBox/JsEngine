@@ -3,9 +3,8 @@ import type {Component, ComponentCtor, EntityQuery, SystemCtor} from "@jsengine/
 import {lastInputDeviceOf} from "@jsengine/engine/input";
 import type {InputDevice} from "@jsengine/engine/input";
 import {AfterPhysicsSystemGroup} from "@jsengine/engine/physics";
-import type {TextColor} from "@jsengine/engine/rendering";
+import {TextColor} from "@jsengine/engine/rendering";
 import {formatHudText, UiText} from "@jsengine/engine/ui";
-import type {HudValues} from "@jsengine/engine/ui";
 import {BannerText, StatusText} from "./components";
 import {hintTextFor} from "./controlHints";
 import {gemTotalOf} from "./gems";
@@ -19,21 +18,25 @@ const NO_BANNER = "";
 const NO_TIME_MS = 0;
 const UNNAMED_LEVEL = "";
 const CELEBRATION_OVER_MS = 0;
+const NO_COUNT = 0;
+const NO_TEXT = "";
+const NO_LEVEL = -1;
+const LABEL_ROWS = {write: {label: UiText}};
 
-function showText<IncSpec extends readonly ComponentCtor<Component>[]>(query: EntityQuery<IncSpec>, text: string): void {
-    query.stream({write: {label: UiText}}).consume(row => {
-        if (row.label.text === text) return Unchanged;
-        row.label.text = text;
-    });
-}
+type StatusValues = {
+    level: string;
+    time: string;
+    falls: number;
+    gems: number;
+    total: number;
+};
 
-function showBanner<IncSpec extends readonly ComponentCtor<Component>[]>(query: EntityQuery<IncSpec>, text: string, color: TextColor): void {
-    query.stream({write: {label: UiText}}).consume(row => {
-        if (row.label.text === text && row.label.foreground === color) return Unchanged;
-        row.label.text = text;
-        row.label.foreground = color;
-    });
-}
+type MarathonValues = {
+    level: number;
+    count: number;
+    time: string;
+    falls: number;
+};
 
 function finishSplitShown(state: MarbleState): boolean {
     return state.phase === MarblePhase.Won && state.celebrationRemainingMs > CELEBRATION_OVER_MS && state.bannerTone !== BannerTone.Plain;
@@ -51,14 +54,8 @@ function bannerOf(state: MarbleState, config: MarbleConfig, device: InputDevice)
     return state.elapsedMs === NO_TIME_MS ? hintTextFor(config.hints.start, device) : NO_BANNER;
 }
 
-function marathonStatusOf(marathonOrNone: MarbleMarathon | undefined, state: MarbleState, config: MarbleConfig): string {
-    if (marathonOrNone === undefined || !marathonOrNone.active || (state.phase !== MarblePhase.Playing && state.phase !== MarblePhase.Won)) return NO_BANNER;
-    return formatHudText(config.marathon.texts.hudText, {
-        level: state.levelIndex + LEVEL_NUMBER_OFFSET,
-        count: config.levels.length,
-        time: secondsText(runningTotalMs(marathonOrNone, state)),
-        falls: runningFalls(marathonOrNone, state),
-    });
+function marathonShownIn(marathonOrNone: MarbleMarathon | undefined, state: MarbleState): marathonOrNone is MarbleMarathon {
+    return marathonOrNone !== undefined && marathonOrNone.active && (state.phase === MarblePhase.Playing || state.phase === MarblePhase.Won);
 }
 
 function levelLabelOf(state: MarbleState, config: MarbleConfig): string {
@@ -66,10 +63,23 @@ function levelLabelOf(state: MarbleState, config: MarbleConfig): string {
     return formatHudText(config.levelText, {number: state.levelIndex + LEVEL_NUMBER_OFFSET, name});
 }
 
+interface LabelRow {
+    readonly label: UiText;
+}
+
 export class MarbleHudSystem extends System {
     private readonly statuses = this.createEntityQuery([StatusText, UiText]);
     private readonly banners = this.createEntityQuery([BannerText, UiText]);
     private readonly marathonStatuses = this.createEntityQuery([MarathonStatusText, UiText]);
+    private readonly statusValues: StatusValues = {level: UNNAMED_LEVEL, time: NO_TEXT, falls: NO_COUNT, gems: NO_COUNT, total: NO_COUNT};
+    private readonly marathonValues: MarathonValues = {level: NO_COUNT, count: NO_COUNT, time: NO_TEXT, falls: NO_COUNT};
+    private _statusFormat = NO_TEXT;
+    private _statusLevelIndex = NO_LEVEL;
+    private _statusText = NO_TEXT;
+    private _marathonFormat = NO_TEXT;
+    private _marathonText = NO_TEXT;
+    private _text = NO_TEXT;
+    private _color: TextColor = TextColor.DEFAULT;
 
     protected override systemGroup() {
         return AfterPhysicsSystemGroup;
@@ -86,9 +96,55 @@ export class MarbleHudSystem extends System {
 
     onUpdate(): void {
         const config = this.world.resources.get(MarbleConfig), state = this.world.resources.get(MarbleState);
-        const values: HudValues = {level: levelLabelOf(state, config), time: secondsText(state.elapsedMs), falls: state.falls, gems: state.gems, total: gemTotalOf(config, state.levelIndex)};
-        showText(this.statuses, formatHudText(config.statusText, values));
-        showBanner(this.banners, bannerOf(state, config, lastInputDeviceOf(this.world)), bannerColorOf(state, config));
-        showText(this.marathonStatuses, marathonStatusOf(this.world.resources.tryGet(MarbleMarathon), state, config));
+        this.write(this.statuses, this.statusTextOf(state, config), TextColor.DEFAULT, this.writeText);
+        this.write(this.banners, bannerOf(state, config, lastInputDeviceOf(this.world)), bannerColorOf(state, config), this.writeBanner);
+        this.write(this.marathonStatuses, this.marathonTextOf(this.world.resources.tryGet(MarbleMarathon), state, config), TextColor.DEFAULT, this.writeText);
     }
+
+    private statusTextOf(state: MarbleState, config: MarbleConfig): string {
+        const values = this.statusValues, time = secondsText(state.elapsedMs), total = gemTotalOf(config, state.levelIndex);
+        if (this._statusFormat === config.statusText && this._statusLevelIndex === state.levelIndex && values.time === time && values.falls === state.falls && values.gems === state.gems && values.total === total) return this._statusText;
+        this._statusFormat = config.statusText;
+        this._statusLevelIndex = state.levelIndex;
+        values.level = levelLabelOf(state, config);
+        values.time = time;
+        values.falls = state.falls;
+        values.gems = state.gems;
+        values.total = total;
+        this._statusText = formatHudText(config.statusText, values);
+        return this._statusText;
+    }
+
+    private marathonTextOf(marathonOrNone: MarbleMarathon | undefined, state: MarbleState, config: MarbleConfig): string {
+        if (!marathonShownIn(marathonOrNone, state)) return NO_BANNER;
+        const values = this.marathonValues, format = config.marathon.texts.hudText, level = state.levelIndex + LEVEL_NUMBER_OFFSET;
+        const time = secondsText(runningTotalMs(marathonOrNone, state)), falls = runningFalls(marathonOrNone, state), count = config.levels.length;
+        if (this._marathonFormat === format && values.level === level && values.count === count && values.time === time && values.falls === falls) return this._marathonText;
+        this._marathonFormat = format;
+        values.level = level;
+        values.count = count;
+        values.time = time;
+        values.falls = falls;
+        this._marathonText = formatHudText(format, values);
+        return this._marathonText;
+    }
+
+    private write<IncSpec extends readonly ComponentCtor<Component>[]>(query: EntityQuery<IncSpec>, text: string, color: TextColor, writer: (row: LabelRow) => typeof Unchanged | undefined): void {
+        this._text = text;
+        this._color = color;
+        query.stream(LABEL_ROWS).consume(writer);
+    }
+
+    private readonly writeText = ({label}: LabelRow): typeof Unchanged | undefined => {
+        if (label.text === this._text) return Unchanged;
+        label.text = this._text;
+        return undefined;
+    };
+
+    private readonly writeBanner = ({label}: LabelRow): typeof Unchanged | undefined => {
+        if (label.text === this._text && label.foreground === this._color) return Unchanged;
+        label.text = this._text;
+        label.foreground = this._color;
+        return undefined;
+    };
 }
