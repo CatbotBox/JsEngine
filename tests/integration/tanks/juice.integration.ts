@@ -27,6 +27,7 @@ import {TankBot} from "../../../demo/tanks/scripts/bots/tankBot";
 import {TankLook, TanksEffect} from "../../../demo/tanks/scripts/look/lookComponents";
 import {TankImages, TREAD_PHASES} from "../../../demo/tanks/scripts/look/tankImages";
 import {tankTintOf} from "../../../demo/tanks/scripts/look/playerTints";
+import {tankKindAt} from "../../../demo/tanks/scripts/tankKinds";
 import {Decal, DecalKind, DecalPool} from "../../../demo/tanks/scripts/fx/decals";
 import {CameraShake} from "../../../demo/tanks/scripts/fx/cameraShake";
 import {HitStop} from "../../../demo/tanks/scripts/fx/hitStop";
@@ -228,12 +229,12 @@ async function checkRecoil(driver: TanksDriver): Promise<void> {
     driver.hold([]);
     await driver.step(ONE_TICK);
     const kicked = ownTankRow(world), direction = directionIndexOf(kicked.tank.heading), tint = tankTintOf(config, kicked.tank.playerNumber, kicked.tank.botStyle);
-    const images = world.resources.get(TankImages), phase = Math.floor(kicked.look.treadTravelUnits / config.look.treadLinkUnits) % TREAD_PHASES;
-    expect(fired && kicked.look.recoilRemainingMs > NONE && kicked.sprite.image === images.facing(direction, tint, recoil.barrelPixels, phase),
+    const images = world.resources.get(TankImages), phase = Math.floor(kicked.look.treadTravelUnits / config.look.treadLinkUnits) % TREAD_PHASES, shape = tankKindAt(config, kicked.tank.kind).shape;
+    expect(fired && kicked.look.recoilRemainingMs > NONE && kicked.sprite.image === images.facing(shape, direction, tint, NONE, recoil.barrelPixels, phase),
         `firing kicks the barrel back ${recoil.barrelPixels} pixels (${kicked.look.recoilRemainingMs.toFixed(0)} ms left)`);
     await driver.step(Math.ceil(recoil.durationMs / FRAME_MS) + ONE_TICK);
     const settled = ownTankRow(world);
-    expect(settled.look.recoilRemainingMs === NONE && settled.sprite.image === images.facing(direction, tint, NONE, phase), "the barrel returns once the recoil is over");
+    expect(settled.look.recoilRemainingMs === NONE && settled.sprite.image === images.facing(shape, direction, tint, NONE, NONE, phase), "the barrel returns once the recoil is over");
     await driver.runUntil(() => countOf(world, Shell) === NONE, MAX_WAIT_FRAMES);
 }
 
