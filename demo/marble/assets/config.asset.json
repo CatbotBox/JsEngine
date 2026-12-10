@@ -176,6 +176,23 @@
       "bump": "ShakeKick",
       "minImpactUnitsPerSecond": "number",
       "fullImpactUnitsPerSecond": "number"
+    },
+    "PadFlash": {
+      "flashColor": "rgb",
+      "flashMs": "number",
+      "burst": "SparkleBurst"
+    },
+    "FallFade": {
+      "startBelowUnits": "number",
+      "fadeDepthUnits": "number",
+      "color": "rgb"
+    },
+    "RespawnDrop": {
+      "ghostPrefab": "asset<prefab>",
+      "heightUnits": "number",
+      "dropMs": "number",
+      "landingBurst": "SparkleBurst",
+      "landingShake": "ShakeKick"
     }
   },
   "schema": {
@@ -216,7 +233,10 @@
     "shadow": "BlobShadow",
     "sparkles": "Sparkles",
     "goalCelebration": "GoalCelebration",
-    "viewShake": "ViewShake"
+    "viewShake": "ViewShake",
+    "checkpointFlash": "PadFlash",
+    "fallFade": "FallFade",
+    "respawnDrop": "RespawnDrop"
   },
   "fields": {
     "levels": [
@@ -516,6 +536,59 @@
       },
       "minImpactUnitsPerSecond": 1.2,
       "fullImpactUnitsPerSecond": 4
+    },
+    "checkpointFlash": {
+      "flashColor": "#e6fbff",
+      "flashMs": 450,
+      "burst": {
+        "count": 12,
+        "shape": "Fountain",
+        "colors": [
+          "#7ce8ff",
+          "#e6fbff",
+          "#40b8e0"
+        ],
+        "minSpeedUnitsPerSecond": 1.2,
+        "maxSpeedUnitsPerSecond": 2.8,
+        "minUpSpeedUnitsPerSecond": 1.5,
+        "maxUpSpeedUnitsPerSecond": 3,
+        "minLifetimeMs": 350,
+        "maxLifetimeMs": 600,
+        "minSizeUnits": 0.18,
+        "maxSizeUnits": 0.28
+      }
+    },
+    "fallFade": {
+      "startBelowUnits": -0.1,
+      "fadeDepthUnits": 2.4,
+      "color": "#101820"
+    },
+    "respawnDrop": {
+      "ghostPrefab": {
+        "path": "prefabs/marbleGhost.prefab.json"
+      },
+      "heightUnits": 2.5,
+      "dropMs": 320,
+      "landingBurst": {
+        "count": 16,
+        "shape": "Ring",
+        "colors": [
+          "#7ce8ff",
+          "#e6fbff"
+        ],
+        "minSpeedUnitsPerSecond": 4.2,
+        "maxSpeedUnitsPerSecond": 5,
+        "minUpSpeedUnitsPerSecond": 0.4,
+        "maxUpSpeedUnitsPerSecond": 0.8,
+        "minLifetimeMs": 360,
+        "maxLifetimeMs": 440,
+        "minSizeUnits": 0.2,
+        "maxSizeUnits": 0.28
+      },
+      "landingShake": {
+        "amplitudeRad": 0.015,
+        "durationMs": 200
+      }
     }
   }
 }

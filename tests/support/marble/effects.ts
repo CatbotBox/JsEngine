@@ -3,7 +3,7 @@ import type {DebugWorld} from "../../../src/engine/core";
 import {RenderMesh} from "../../../src/engine/rendering/3d";
 import {LocalPosition, LocalRotation, LocalScale} from "../../../src/engine/translation";
 import {CHANNEL_MASK, GREEN_SHIFT, RED_SHIFT} from "../../../src/engine/rendering";
-import {GoalPad, MarbleShadow, Sparkle, TiltPivot} from "../../../demo/marble/scripts/components";
+import {CheckpointMarker, GoalPad, Marble, MarbleGhost, MarbleShadow, Sparkle, TiltPivot} from "../../../demo/marble/scripts/components";
 
 const WITH_HIDDEN = {includeDisabled: true, includeEntity: true} as const;
 const LEVEL_ROTATION_W = 1;
@@ -73,4 +73,44 @@ export function pivotRotation(world: DebugWorld): readonly number[] {
         rotation = [row.rotation.x, row.rotation.y, row.rotation.z, row.rotation.w];
     });
     return rotation;
+}
+
+export interface GhostSample {
+    readonly shown: boolean;
+    readonly x: number;
+    readonly y: number;
+    readonly z: number;
+}
+
+const NO_GHOST: GhostSample = {shown: false, x: Number.NaN, y: Number.NaN, z: Number.NaN};
+
+export function ghostOf(world: DebugWorld): GhostSample {
+    let found = NO_GHOST;
+    new EntityQuery(world, [MarbleGhost, LocalPosition]).stream({read: {position: LocalPosition}}, WITH_HIDDEN).consume(row => {
+        found = {shown: world.entityManager.isEnabled(row.entity), x: row.position.x, y: row.position.y, z: row.position.z};
+    });
+    return found;
+}
+
+export interface MarbleLookSample {
+    readonly meshShown: boolean;
+    readonly color: number;
+}
+
+const NO_MARBLE_LOOK: MarbleLookSample = {meshShown: false, color: Number.NaN};
+
+export function marbleLookOf(world: DebugWorld): MarbleLookSample {
+    let found = NO_MARBLE_LOOK;
+    new EntityQuery(world, [Marble, RenderMesh]).stream({read: {mesh: RenderMesh}}).consume(row => {
+        found = {meshShown: row.mesh.mesh !== undefined, color: row.mesh.color};
+    });
+    return found;
+}
+
+export function markerColorsOf(world: DebugWorld): number[] {
+    const colors: number[] = [];
+    new EntityQuery(world, [CheckpointMarker, RenderMesh]).stream({read: {mesh: RenderMesh}}).consume(row => {
+        colors.push(row.mesh.color);
+    });
+    return colors;
 }

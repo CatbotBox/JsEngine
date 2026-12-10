@@ -117,6 +117,8 @@ export class MarbleFlowSystem extends System {
             Vec.copy(state.checkpointUnits, position);
             showBanner(state, config.checkpointText, config);
             playSound(this.world, config.sounds.checkpoint);
+            state.padFlashRemainingMs = config.checkpointFlash.flashMs;
+            spawnSparkles(this.world, config.checkpointFlash.burst, this.originOf(zone));
         }
     }
 
@@ -132,11 +134,13 @@ export class MarbleFlowSystem extends System {
         playSound(this.world, config.sounds.fall);
         rumbleOnFall(this.world);
         this.placeMarbles(state.checkpointUnits);
+        state.dropInRemainingMs = config.respawnDrop.dropMs;
     }
 
     private advanceClocks(state: MarbleState): void {
         const deltaMs = this.world.time.deltaTimeMs;
         state.bannerRemainingMs = Math.max(STOPPED, state.bannerRemainingMs - deltaMs);
+        state.padFlashRemainingMs = Math.max(STOPPED, state.padFlashRemainingMs - deltaMs);
         if (state.phase === MarblePhase.Won) state.celebrationRemainingMs = Math.max(STOPPED, state.celebrationRemainingMs - deltaMs);
         const tilting = state.tiltForwardRad !== LEVEL_RAD || state.tiltRightRad !== LEVEL_RAD;
         if (state.phase === MarblePhase.Playing && (state.elapsedMs > STOPPED || tilting)) state.elapsedMs += deltaMs;
