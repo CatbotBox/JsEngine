@@ -145,9 +145,12 @@ function rideBoostToGoal(driver: MarbleDriver, lineUp: readonly Waypoint[], aim:
     return rideBoost(driver, {lineUp, aim, landed: () => driver.won});
 }
 
-export const SLIPSTREAM_TO_EAST: BoostRide = {lineUp: [[-2.0, -5.0], [4.8, -5.0], [4.8, -4.6]], aim: [4.8, 1.4], landed: marble => marble.z > 0.5};
-const SLIPSTREAM_TO_WEST: BoostRide = {lineUp: [[4.6, 1.4], [4.7, -0.1]], aim: [-1.5, -0.1], landed: marble => marble.x < -0.5};
-const SLIPSTREAM_TO_NORTH: BoostRide = {lineUp: [[-4.4, -0.4]], aim: [-4.4, 5.0], landed: marble => marble.z > 4.3};
+const SLIPSTREAM_EAST_ISLAND_REACHED_Z = 0.5;
+const SLIPSTREAM_WEST_ISLAND_REACHED_X = -0.5;
+const SLIPSTREAM_NORTH_ISLAND_REACHED_Z = 4.3;
+export const SLIPSTREAM_TO_EAST: BoostRide = {lineUp: [[-2.0, -5.0], [4.8, -5.0], [4.8, -4.6]], aim: [4.8, 1.4], landed: marble => marble.z > SLIPSTREAM_EAST_ISLAND_REACHED_Z};
+const SLIPSTREAM_TO_WEST: BoostRide = {lineUp: [[4.6, 1.4], [4.7, -0.1]], aim: [-1.5, -0.1], landed: marble => marble.x < SLIPSTREAM_WEST_ISLAND_REACHED_X};
+const SLIPSTREAM_TO_NORTH: BoostRide = {lineUp: [[-4.4, -0.4]], aim: [-4.4, 5.0], landed: marble => marble.z > SLIPSTREAM_NORTH_ISLAND_REACHED_Z};
 const SLIPSTREAM_TO_GOAL_LINE_UP: readonly Waypoint[] = [[-3.0, 4.8]];
 const SLIPSTREAM_GOAL: Waypoint = [4.4, 4.4];
 
@@ -160,7 +163,7 @@ const SLIPSTREAM_GAP_CORNER_GEM: Waypoint = [-5.0, -3.4];
 const SLIPSTREAM_EAST_CORNER_GEM: Waypoint = [2.9, 1.8];
 const SLIPSTREAM_TO_WEST_PAST_THE_CORNER: BoostRide = {...SLIPSTREAM_TO_WEST, lineUp: [[4.6, 1.4], [3.6, 1.6]]};
 const SLIPSTREAM_TO_WEST_FROM_THE_CORNER: BoostRide = {...SLIPSTREAM_TO_WEST, lineUp: [[4.7, 1.0], [4.7, -0.1]]};
-const SLIPSTREAM_OVER_THE_GAP_GEM: BoostRide = {lineUp: [[-3.75, -0.4]], aim: [-3.75, 5.0], landed: marble => marble.z > 4.3};
+const SLIPSTREAM_OVER_THE_GAP_GEM: BoostRide = {lineUp: [[-3.75, -0.4]], aim: [-3.75, 5.0], landed: marble => marble.z > SLIPSTREAM_NORTH_ISLAND_REACHED_Z};
 
 export function playSlipstreamForGems(driver: MarbleDriver): boolean {
     return collectGemAt(driver, SLIPSTREAM_GAP_CORNER_GEM) && rideBoost(driver, SLIPSTREAM_TO_EAST) && driver.follow(SLIPSTREAM_TO_WEST_PAST_THE_CORNER.lineUp)
@@ -180,7 +183,9 @@ export function playBumperAlleyForGems(driver: MarbleDriver): boolean {
 }
 
 const GRAND_TOUR_SOUTH_LANE: readonly Waypoint[] = [[-3.6, -3.8], [-1.8, -3.9], [-0.9, -4.6]];
-const GRAND_TOUR_TO_SOUTH_EAST: BoostRide = {lineUp: [[-0.5, -4.85]], aim: [5.0, -4.6], landed: marble => marble.x > 4.2};
+const GRAND_TOUR_SOUTH_EAST_REACHED_X = 4.2;
+const GRAND_TOUR_NORTH_REACHED_X = 1.0;
+const GRAND_TOUR_TO_SOUTH_EAST: BoostRide = {lineUp: [[-0.5, -4.85]], aim: [5.0, -4.6], landed: marble => marble.x > GRAND_TOUR_SOUTH_EAST_REACHED_X};
 const GRAND_TOUR_FERRY = "ferry";
 const GRAND_TOUR_FERRY_DOCKED_Z = -0.2;
 const GRAND_TOUR_FERRY_LANDED_Z = 0.8;
@@ -190,7 +195,7 @@ const GRAND_TOUR_FERRY_OFF_Z = 2.0;
 const GRAND_TOUR_FERRY_AWAY_Z = 0.3;
 const GRAND_TOUR_FERRY_CENTRE: Waypoint = [0, 0];
 const GRAND_TOUR_FERRY_WEST_EDGE: Waypoint = [-0.55, 0];
-const GRAND_TOUR_TO_NORTH: BoostRide = {lineUp: [[5.2, 3.4]], aim: [-4.0, 5.0], landed: marble => marble.x < 1.0};
+const GRAND_TOUR_TO_NORTH: BoostRide = {lineUp: [[5.2, 3.4]], aim: [-4.0, 5.0], landed: marble => marble.x < GRAND_TOUR_NORTH_REACHED_X};
 const GRAND_TOUR_DOWN_THE_WEST: readonly Waypoint[] = [[-4.0, 4.6], [-4.0, 1.2], [-5.1, 0.8]];
 const GRAND_TOUR_TO_GOAL_LINE_UP: readonly Waypoint[] = [[-5.1, -0.6]];
 const GRAND_TOUR_GOAL: Waypoint = [2.0, -0.6];
