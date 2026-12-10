@@ -19,6 +19,7 @@ const SEGMENT_END = 1;
 const NEVER = Number.POSITIVE_INFINITY;
 const NEVER_INSIDE = Number.NEGATIVE_INFINITY;
 const STILL = 0;
+const LAYOUT_KEY_WEIGHT_OFFSET = 1;
 const BLOCK_ROWS = {read: {position: LocalPosition, collider: AABBCollider}};
 
 export class ArenaBlocks extends Resource {
@@ -45,6 +46,12 @@ export class ArenaBlocks extends Resource {
         this._bounds[at + MAX_X] = centerX + halfX;
         this._bounds[at + MAX_Y] = centerY + halfY;
         this._count++;
+    }
+
+    public layoutKey(): number {
+        let key = this._count;
+        for (let at = 0; at < this._count * BLOCK_FLOATS; at++) key += this._bounds[at] * (at + LAYOUT_KEY_WEIGHT_OFFSET);
+        return key;
     }
 
     public minXAt(block: number): number {

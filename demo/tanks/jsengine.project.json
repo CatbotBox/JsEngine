@@ -42,6 +42,7 @@
   "schemas": {
     "exclude": [
       "ArenaBlocks",
+      "BotPaths",
       "CameraShake",
       "OwnShellImpacts",
       "ShellContacts",

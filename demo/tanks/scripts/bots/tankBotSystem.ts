@@ -1,6 +1,7 @@
 import {BeforeTranslationSystemGroup, NetworkRoles, System, Unchanged} from "@jsengine/engine/core";
 import type {Entity, SystemCtor} from "@jsengine/engine/core";
 import {ActionInput, PredictedSimulationGroup, writeActionInputValue} from "@jsengine/engine/network";
+import {AABBCollider} from "@jsengine/engine/physics";
 import {LocalPosition} from "@jsengine/engine/translation";
 import {projectInputActionsOf} from "../../generated/inputActions";
 import type {ProjectInputActions} from "../../generated/inputActions";
@@ -13,6 +14,8 @@ import {isCoop, tickSecondsOf, ticksOf} from "../session";
 import {botScalingOf} from "../campaign";
 import {botNoiseOf} from "./botNoise";
 import {BotSight, LEFT_SIDE, NOT_ALIGNED, RIGHT_SIDE, TankBot} from "./tankBot";
+import {BotPaths} from "./botPaths";
+import type {Waypoint} from "./botPaths";
 
 const RELEASED = 0;
 const PRESSED = 1;
@@ -22,7 +25,7 @@ const NO_DISTANCE = Number.POSITIVE_INFINITY;
 const NO_TARGET_INDEX = -1;
 const NO_FLANK = 0;
 const TARGET_ROWS = {read: {tank: Tank, position: LocalPosition}};
-const BOT_ROWS = {read: {tank: Tank, position: LocalPosition}, write: {bot: TankBot, input: ActionInput}};
+const BOT_ROWS = {read: {tank: Tank, position: LocalPosition, collider: AABBCollider}, write: {bot: TankBot, input: ActionInput}};
 const WITH_ENTITIES = {includeEntity: true} as const;
 
 interface BotIntent {
@@ -32,7 +35,7 @@ interface BotIntent {
 }
 
 export class TankBotSystem extends System {
-    private _bots = this.createEntityQuery([TankBot, Tank, LocalPosition, ActionInput]);
+    private _bots = this.createEntityQuery([TankBot, Tank, LocalPosition, AABBCollider, ActionInput]);
     private _targets = this.createEntityQuery([Tank, LocalPosition]);
     private readonly _targetXs: number[] = [];
     private readonly _targetYs: number[] = [];
@@ -40,6 +43,9 @@ export class TankBotSystem extends System {
     private readonly _intent: BotIntent = {drive: RELEASED, turn: RELEASED, fire: RELEASED};
     private _actions!: ProjectInputActions;
     private _blocks!: ArenaBlocks;
+    private _paths!: BotPaths;
+    private readonly _waypoint: Waypoint = {x: 0, y: 0};
+    private _config!: TanksConfig;
     private _tuning!: BotConfig;
     private readonly _scaling = new BotScaling();
     private _style!: BotStyle;
@@ -71,10 +77,11 @@ export class TankBotSystem extends System {
         this.requireAnyForUpdate(this._bots);
         this._actions = projectInputActionsOf(this.world);
         this._blocks = this.world.resources.getOrCreate(ArenaBlocks);
+        this._paths = this.world.resources.getOrCreate(BotPaths);
     }
 
     onUpdate(): void {
-        const config = this.world.resources.get(TanksConfig), tuning = this._tuning = config.bot, scaling = botScalingOf(this.world, this._scaling);
+        const config = this._config = this.world.resources.get(TanksConfig), tuning = this._tuning = config.bot, scaling = botScalingOf(this.world, this._scaling);
         this._tick = this.world.time.tickCount;
         this._shellRadiusUnits = config.shell.radiusUnits;
         this._turnDeadZoneDirections = config.tank.turnDirectionsPerSecond * tuning.turnValue * tickSecondsOf(this.world) * HALF;
@@ -82,8 +89,8 @@ export class TankBotSystem extends System {
         this._wanderTicks = ticksOf(this.world, tuning.wanderMs);
         this._fighting = !isCoop(this.world) || this.world.resources.get(TanksState).phase === TanksPhase.Playing;
         this.gatherVulnerableTargets();
-        this._bots.stream(BOT_ROWS, WITH_ENTITIES).consume(({entity, tank, position, bot, input}) => {
-            this.decide(entity, tank, position.x, position.y, bot);
+        this._bots.stream(BOT_ROWS, WITH_ENTITIES).consume(({entity, tank, position, collider, bot, input}) => {
+            this.decide(entity, tank, position.x, position.y, collider.halfExtentX, bot);
             return this.press(input) ? undefined : Unchanged;
         });
     }
@@ -99,7 +106,7 @@ export class TankBotSystem extends System {
         });
     }
 
-    private decide(entity: Entity, tank: Readonly<Tank>, x: number, y: number, bot: TankBot): void {
+    private decide(entity: Entity, tank: Readonly<Tank>, x: number, y: number, halfUnits: number, bot: TankBot): void {
         const intent = this._intent;
         intent.drive = intent.turn = intent.fire = RELEASED;
         if (!isAlive(tank) || !this._fighting) {
@@ -108,38 +115,46 @@ export class TankBotSystem extends System {
             bot.alignedSinceTick = NOT_ALIGNED;
             return;
         }
-        if (this._tick >= bot.nextLookTick) this.look(entity, tank.team, bot, x, y);
+        if (this._tick >= bot.nextLookTick) this.look(entity, tank, bot, x, y, halfUnits);
+        const tuning = this._tuning, style = this._style = tuning.styles[bot.style];
         if (bot.sight === BotSight.NoTarget) {
             bot.alignedSinceTick = NOT_ALIGNED;
+            if (bot.followsPath) this.steer(bot, tank.heading, headingToward(bot.pathX - x, bot.pathY - y), style.driveValue);
             return;
         }
-        const tuning = this._tuning, style = this._style = tuning.styles[bot.style];
         const dx = bot.aimX - x, dy = bot.aimY - y, bearing = headingToward(dx, dy), distance = Math.hypot(dx, dy);
-        const wandering = bot.sight === BotSight.Blocked || this._tick < bot.wanderUntilTick;
-        const closingIn = wandering || distance > style.engageRangeUnits;
-        const retreating = !wandering && distance < style.retreatRangeUnits;
-        const flank = closingIn ? style.flankDirections : NO_FLANK;
-        const wanted = wrappedHeading(bearing + bot.wanderSide * (wandering ? tuning.wanderOffsetDirections : flank));
-        const offset = signedHeadingOffset(tank.heading, wanted);
-        if (Math.abs(offset) > this._turnDeadZoneDirections) intent.turn = Math.sign(offset) * tuning.turnValue;
-        if ((closingIn || retreating) && Math.abs(offset) <= tuning.driveFacingDirections) {
-            intent.drive = retreating ? -style.driveValue : style.driveValue;
-            bot.droveSinceLook = true;
-        }
-        if (wandering) bot.alignedSinceTick = NOT_ALIGNED;
+        const unsticking = this._tick < bot.wanderUntilTick, pathing = bot.followsPath && !unsticking;
+        const wandering = unsticking || (bot.sight === BotSight.Blocked && !pathing);
+        const closingIn = wandering || pathing || distance > style.engageRangeUnits;
+        const retreating = !wandering && !pathing && distance < style.retreatRangeUnits;
+        const flank = closingIn && !pathing ? style.flankDirections : NO_FLANK;
+        const towardTarget = pathing ? headingToward(bot.pathX - x, bot.pathY - y) : bearing;
+        const wanted = wrappedHeading(towardTarget + bot.wanderSide * (wandering ? tuning.wanderOffsetDirections : flank));
+        this.steer(bot, tank.heading, wanted, retreating ? -style.driveValue : closingIn ? style.driveValue : RELEASED);
+        if (wandering || bot.sight === BotSight.Blocked) bot.alignedSinceTick = NOT_ALIGNED;
         else if (this.isReadyToFire(entity, tank, bot, bearing)) intent.fire = PRESSED;
     }
 
-    private look(entity: Entity, team: number, bot: TankBot, x: number, y: number): void {
+    private steer(bot: TankBot, heading: number, wanted: number, drive: number): void {
+        const intent = this._intent, offset = signedHeadingOffset(heading, wanted);
+        if (Math.abs(offset) > this._turnDeadZoneDirections) intent.turn = Math.sign(offset) * this._tuning.turnValue;
+        if (drive === RELEASED || Math.abs(offset) > this._tuning.driveFacingDirections) return;
+        intent.drive = drive;
+        bot.droveSinceLook = true;
+    }
+
+    private look(entity: Entity, tank: Readonly<Tank>, bot: TankBot, x: number, y: number, halfUnits: number): void {
         const tuning = this._tuning, tick = this._tick;
         const stuck = bot.droveSinceLook && Math.hypot(x - bot.lookedFromX, y - bot.lookedFromY) < tuning.stuckDistanceUnits;
         bot.nextLookTick = tick + this._reactionTicks;
         bot.droveSinceLook = false;
         bot.lookedFromX = x;
         bot.lookedFromY = y;
-        const target = this.nearestTargetTo(x, y, team);
+        const target = this.nearestTargetTo(x, y, tank.team);
         if (target === NO_TARGET_INDEX) {
             bot.sight = BotSight.NoTarget;
+            const away = Math.hypot(tank.spawnXUnits - x, tank.spawnYUnits - y) > tuning.regroupRadiusUnits;
+            this.followPath(bot, away && this.pathWaypoint(x, y, tank.spawnXUnits, tank.spawnYUnits, halfUnits));
             return;
         }
         bot.aimX = this._targetXs[target];
@@ -152,6 +167,26 @@ export class TankBotSystem extends System {
             bot.wanderSide = botNoiseOf(tuning.randomSeed, entity, tick) < COIN_FLIP ? LEFT_SIDE : RIGHT_SIDE;
         }
         bot.sight = sight;
+        this.followPath(bot, this.needsPath(bot, x, y, halfUnits) && this.pathWaypoint(x, y, bot.aimX, bot.aimY, halfUnits));
+    }
+
+    private followPath(bot: TankBot, found: boolean): void {
+        bot.followsPath = found;
+        if (!found) return;
+        bot.pathX = this._waypoint.x;
+        bot.pathY = this._waypoint.y;
+    }
+
+    private needsPath(bot: TankBot, x: number, y: number, halfUnits: number): boolean {
+        if (bot.sight === BotSight.Blocked) return true;
+        const style = this._tuning.styles[bot.style];
+        return Math.hypot(bot.aimX - x, bot.aimY - y) > style.engageRangeUnits && !this._blocks.isSegmentClear(x, y, bot.aimX, bot.aimY, halfUnits);
+    }
+
+    private pathWaypoint(x: number, y: number, targetX: number, targetY: number, halfUnits: number): boolean {
+        const config = this._config, tuning = this._tuning;
+        this._paths.prepare(this._blocks, config.viewWidthUnits, config.viewHeightUnits, tuning.pathCellUnits, halfUnits);
+        return this._paths.waypointToward(this._blocks, x, y, targetX, targetY, tuning.pathLookaheadCells, this._waypoint);
     }
 
     private nearestTargetTo(x: number, y: number, team: number): number {
