@@ -177,7 +177,15 @@
       "scorchRgb": "rgb",
       "scorchOpacity": "number",
       "treadLinkRgb": "rgb",
-      "treadLinkUnits": "number"
+      "treadLinkUnits": "number",
+      "floorTileVariation": "number",
+      "floorCracks": "integer",
+      "floorCrackRgb": "rgb",
+      "floorCrackMinPixels": "number",
+      "floorCrackMaxPixels": "number",
+      "wallHighlightFactor": "number",
+      "wallFaceShadeFraction": "number",
+      "wallBrickLightFactor": "number"
     },
     "ShakeConfig": {
       "amplitudeUnits": "number",
@@ -2073,7 +2081,15 @@
       "scorchRgb": "#0c0b0a",
       "scorchOpacity": 0.6,
       "treadLinkRgb": "#4c535b",
-      "treadLinkUnits": 1
+      "treadLinkUnits": 1,
+      "floorTileVariation": 0.06,
+      "floorCracks": 12,
+      "floorCrackRgb": "#151a20",
+      "floorCrackMinPixels": 3,
+      "floorCrackMaxPixels": 7,
+      "wallHighlightFactor": 1.7,
+      "wallFaceShadeFraction": 0.07,
+      "wallBrickLightFactor": 1.15
     },
     "feel": {
       "hitFlashMs": 120,
