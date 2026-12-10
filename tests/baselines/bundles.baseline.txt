@@ -14582,7 +14582,7 @@ demo/shopkeeper web gpu worker: 487 modules, 525999 bytes minified
   src/hosts/web/worldWorker.ts
   src/hosts/web/worldWorkerPlatform.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/tanks terminal cells main: 704 modules, 829591 bytes minified
+demo/tanks terminal cells main: 718 modules, 854464 bytes minified
   demo/tanks/generated/config.ts
   demo/tanks/generated/game.ts
   demo/tanks/generated/inputActions.ts
@@ -14615,12 +14615,21 @@ demo/tanks terminal cells main: 704 modules, 829591 bytes minified
   demo/tanks/scripts/flow/simulationFreeze.ts
   demo/tanks/scripts/fx/cameraShake.ts
   demo/tanks/scripts/fx/crateEventsSystem.ts
+  demo/tanks/scripts/fx/decalSystem.ts
+  demo/tanks/scripts/fx/decals.ts
+  demo/tanks/scripts/fx/effectClock.ts
   demo/tanks/scripts/fx/effects.ts
+  demo/tanks/scripts/fx/hitStop.ts
+  demo/tanks/scripts/fx/killPopups.ts
   demo/tanks/scripts/fx/ownShellImpacts.ts
   demo/tanks/scripts/fx/rumble.ts
   demo/tanks/scripts/fx/shellEventsSystem.ts
+  demo/tanks/scripts/fx/shotsFired.ts
   demo/tanks/scripts/fx/sightingLog.ts
+  demo/tanks/scripts/fx/spawnShimmer.ts
+  demo/tanks/scripts/fx/spawnShimmerSystem.ts
   demo/tanks/scripts/fx/tankEventsSystem.ts
+  demo/tanks/scripts/fx/tankJuiceSystem.ts
   demo/tanks/scripts/fx/tankStatusEventsSystem.ts
   demo/tanks/scripts/hud/bannerSystem.ts
   demo/tanks/scripts/hud/controlHints.ts
@@ -14632,6 +14641,7 @@ demo/tanks terminal cells main: 704 modules, 829591 bytes minified
   demo/tanks/scripts/hud/uiTexts.ts
   demo/tanks/scripts/look/arenaImages.ts
   demo/tanks/scripts/look/arenaLookSystem.ts
+  demo/tanks/scripts/look/crateImages.ts
   demo/tanks/scripts/look/imageOutline.ts
   demo/tanks/scripts/look/lookComponents.ts
   demo/tanks/scripts/look/lookSystem.ts
@@ -14709,10 +14719,12 @@ demo/tanks terminal cells main: 704 modules, 829591 bytes minified
   demo/tanks/scripts/ui/title/titleMenuSystem.ts
   demo/tanks/scripts/ui/title/titleTextSystem.ts
   src/backends/cells/2d/cellsSpritePasses.ts
+  src/backends/cells/2d/cellsWorldTextPasses.ts
   src/backends/cells/2d/schemas.ts
   src/backends/cells/2d/spriteCellPassSettings.ts
   src/backends/cells/2d/spriteCellPassSystem.ts
   src/backends/cells/2d/spriteCellRasterizer.ts
+  src/backends/cells/2d/textSpriteCellPassSystem.ts
   src/backends/cells/caretGlyphColor.ts
   src/backends/cells/cellCameraSizingSystem.ts
   src/backends/cells/cellFrame.ts
@@ -15057,6 +15069,8 @@ demo/tanks terminal cells main: 704 modules, 829591 bytes minified
   src/engine/rendering/textCellRow.ts
   src/engine/rendering/textColor.ts
   src/engine/rendering/textColorPalette.ts
+  src/engine/rendering/textSprite.ts
+  src/engine/rendering/textSpriteBoundsSystem.ts
   src/engine/rendering/transformInterpolationBlendSystem.ts
   src/engine/rendering/transformInterpolationCaptureSystem.ts
   src/engine/rendering/transformInterpolationRestoreSystem.ts
@@ -15347,7 +15361,7 @@ demo/tanks web cells page: 53 modules, 68473 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/tanks web cells worker: 691 modules, 818934 bytes minified
+demo/tanks web cells worker: 705 modules, 843745 bytes minified
   demo/tanks/generated/config.ts
   demo/tanks/generated/game.ts
   demo/tanks/generated/inputActions.ts
@@ -15380,12 +15394,21 @@ demo/tanks web cells worker: 691 modules, 818934 bytes minified
   demo/tanks/scripts/flow/simulationFreeze.ts
   demo/tanks/scripts/fx/cameraShake.ts
   demo/tanks/scripts/fx/crateEventsSystem.ts
+  demo/tanks/scripts/fx/decalSystem.ts
+  demo/tanks/scripts/fx/decals.ts
+  demo/tanks/scripts/fx/effectClock.ts
   demo/tanks/scripts/fx/effects.ts
+  demo/tanks/scripts/fx/hitStop.ts
+  demo/tanks/scripts/fx/killPopups.ts
   demo/tanks/scripts/fx/ownShellImpacts.ts
   demo/tanks/scripts/fx/rumble.ts
   demo/tanks/scripts/fx/shellEventsSystem.ts
+  demo/tanks/scripts/fx/shotsFired.ts
   demo/tanks/scripts/fx/sightingLog.ts
+  demo/tanks/scripts/fx/spawnShimmer.ts
+  demo/tanks/scripts/fx/spawnShimmerSystem.ts
   demo/tanks/scripts/fx/tankEventsSystem.ts
+  demo/tanks/scripts/fx/tankJuiceSystem.ts
   demo/tanks/scripts/fx/tankStatusEventsSystem.ts
   demo/tanks/scripts/hud/bannerSystem.ts
   demo/tanks/scripts/hud/controlHints.ts
@@ -15397,6 +15420,7 @@ demo/tanks web cells worker: 691 modules, 818934 bytes minified
   demo/tanks/scripts/hud/uiTexts.ts
   demo/tanks/scripts/look/arenaImages.ts
   demo/tanks/scripts/look/arenaLookSystem.ts
+  demo/tanks/scripts/look/crateImages.ts
   demo/tanks/scripts/look/imageOutline.ts
   demo/tanks/scripts/look/lookComponents.ts
   demo/tanks/scripts/look/lookSystem.ts
@@ -15474,10 +15498,12 @@ demo/tanks web cells worker: 691 modules, 818934 bytes minified
   demo/tanks/scripts/ui/title/titleMenuSystem.ts
   demo/tanks/scripts/ui/title/titleTextSystem.ts
   src/backends/cells/2d/cellsSpritePasses.ts
+  src/backends/cells/2d/cellsWorldTextPasses.ts
   src/backends/cells/2d/schemas.ts
   src/backends/cells/2d/spriteCellPassSettings.ts
   src/backends/cells/2d/spriteCellPassSystem.ts
   src/backends/cells/2d/spriteCellRasterizer.ts
+  src/backends/cells/2d/textSpriteCellPassSystem.ts
   src/backends/cells/caretGlyphColor.ts
   src/backends/cells/cellCameraSizingSystem.ts
   src/backends/cells/cellFrame.ts
@@ -15822,6 +15848,8 @@ demo/tanks web cells worker: 691 modules, 818934 bytes minified
   src/engine/rendering/textCellRow.ts
   src/engine/rendering/textColor.ts
   src/engine/rendering/textColorPalette.ts
+  src/engine/rendering/textSprite.ts
+  src/engine/rendering/textSpriteBoundsSystem.ts
   src/engine/rendering/transformInterpolationBlendSystem.ts
   src/engine/rendering/transformInterpolationCaptureSystem.ts
   src/engine/rendering/transformInterpolationRestoreSystem.ts
@@ -16092,7 +16120,7 @@ demo/tanks web pixels page: 52 modules, 60579 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/tanks web pixels worker: 715 modules, 832066 bytes minified
+demo/tanks web pixels worker: 729 modules, 856985 bytes minified
   demo/tanks/backend/pixels/tanksPixelsFitSystem.ts
   demo/tanks/generated/config.ts
   demo/tanks/generated/game.ts
@@ -16126,12 +16154,21 @@ demo/tanks web pixels worker: 715 modules, 832066 bytes minified
   demo/tanks/scripts/flow/simulationFreeze.ts
   demo/tanks/scripts/fx/cameraShake.ts
   demo/tanks/scripts/fx/crateEventsSystem.ts
+  demo/tanks/scripts/fx/decalSystem.ts
+  demo/tanks/scripts/fx/decals.ts
+  demo/tanks/scripts/fx/effectClock.ts
   demo/tanks/scripts/fx/effects.ts
+  demo/tanks/scripts/fx/hitStop.ts
+  demo/tanks/scripts/fx/killPopups.ts
   demo/tanks/scripts/fx/ownShellImpacts.ts
   demo/tanks/scripts/fx/rumble.ts
   demo/tanks/scripts/fx/shellEventsSystem.ts
+  demo/tanks/scripts/fx/shotsFired.ts
   demo/tanks/scripts/fx/sightingLog.ts
+  demo/tanks/scripts/fx/spawnShimmer.ts
+  demo/tanks/scripts/fx/spawnShimmerSystem.ts
   demo/tanks/scripts/fx/tankEventsSystem.ts
+  demo/tanks/scripts/fx/tankJuiceSystem.ts
   demo/tanks/scripts/fx/tankStatusEventsSystem.ts
   demo/tanks/scripts/hud/bannerSystem.ts
   demo/tanks/scripts/hud/controlHints.ts
@@ -16143,6 +16180,7 @@ demo/tanks web pixels worker: 715 modules, 832066 bytes minified
   demo/tanks/scripts/hud/uiTexts.ts
   demo/tanks/scripts/look/arenaImages.ts
   demo/tanks/scripts/look/arenaLookSystem.ts
+  demo/tanks/scripts/look/crateImages.ts
   demo/tanks/scripts/look/imageOutline.ts
   demo/tanks/scripts/look/lookComponents.ts
   demo/tanks/scripts/look/lookSystem.ts
@@ -16240,7 +16278,9 @@ demo/tanks web pixels worker: 715 modules, 832066 bytes minified
   src/backends/pixels/pixelsBackend.ts
   src/backends/pixels/pixelsUiPasses.ts
   src/backends/pixels/pixelsUiTogglePasses.ts
+  src/backends/pixels/pixelsWorldTextPasses.ts
   src/backends/pixels/schemas.ts
+  src/backends/pixels/textSpritePixelPassSystem.ts
   src/backends/pixels/uiPixelImages.ts
   src/backends/pixels/uiPixelPassSystem.ts
   src/backends/pixels/uiPixelScaleSnappingSystem.ts
@@ -16578,6 +16618,8 @@ demo/tanks web pixels worker: 715 modules, 832066 bytes minified
   src/engine/rendering/textCellRow.ts
   src/engine/rendering/textColor.ts
   src/engine/rendering/textColorPalette.ts
+  src/engine/rendering/textSprite.ts
+  src/engine/rendering/textSpriteBoundsSystem.ts
   src/engine/rendering/transformInterpolationBlendSystem.ts
   src/engine/rendering/transformInterpolationCaptureSystem.ts
   src/engine/rendering/transformInterpolationRestoreSystem.ts
@@ -16860,7 +16902,7 @@ demo/tanks web gpu page: 51 modules, 60089 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/tanks web gpu worker: 749 modules, 896210 bytes minified
+demo/tanks web gpu worker: 763 modules, 921145 bytes minified
   demo/tanks/backend/gpu/tanksGpuFitSystem.ts
   demo/tanks/generated/config.ts
   demo/tanks/generated/game.ts
@@ -16894,12 +16936,21 @@ demo/tanks web gpu worker: 749 modules, 896210 bytes minified
   demo/tanks/scripts/flow/simulationFreeze.ts
   demo/tanks/scripts/fx/cameraShake.ts
   demo/tanks/scripts/fx/crateEventsSystem.ts
+  demo/tanks/scripts/fx/decalSystem.ts
+  demo/tanks/scripts/fx/decals.ts
+  demo/tanks/scripts/fx/effectClock.ts
   demo/tanks/scripts/fx/effects.ts
+  demo/tanks/scripts/fx/hitStop.ts
+  demo/tanks/scripts/fx/killPopups.ts
   demo/tanks/scripts/fx/ownShellImpacts.ts
   demo/tanks/scripts/fx/rumble.ts
   demo/tanks/scripts/fx/shellEventsSystem.ts
+  demo/tanks/scripts/fx/shotsFired.ts
   demo/tanks/scripts/fx/sightingLog.ts
+  demo/tanks/scripts/fx/spawnShimmer.ts
+  demo/tanks/scripts/fx/spawnShimmerSystem.ts
   demo/tanks/scripts/fx/tankEventsSystem.ts
+  demo/tanks/scripts/fx/tankJuiceSystem.ts
   demo/tanks/scripts/fx/tankStatusEventsSystem.ts
   demo/tanks/scripts/hud/bannerSystem.ts
   demo/tanks/scripts/hud/controlHints.ts
@@ -16911,6 +16962,7 @@ demo/tanks web gpu worker: 749 modules, 896210 bytes minified
   demo/tanks/scripts/hud/uiTexts.ts
   demo/tanks/scripts/look/arenaImages.ts
   demo/tanks/scripts/look/arenaLookSystem.ts
+  demo/tanks/scripts/look/crateImages.ts
   demo/tanks/scripts/look/imageOutline.ts
   demo/tanks/scripts/look/lookComponents.ts
   demo/tanks/scripts/look/lookSystem.ts
@@ -17038,7 +17090,9 @@ demo/tanks web gpu worker: 749 modules, 896210 bytes minified
   src/backends/pixels/pixelTextRasterizer.ts
   src/backends/pixels/pixelsUiPasses.ts
   src/backends/pixels/pixelsUiTogglePasses.ts
+  src/backends/pixels/pixelsWorldTextPasses.ts
   src/backends/pixels/schemas.ts
+  src/backends/pixels/textSpritePixelPassSystem.ts
   src/backends/pixels/uiPixelImages.ts
   src/backends/pixels/uiPixelPassSystem.ts
   src/backends/pixels/uiPixelScaleSnappingSystem.ts
@@ -17379,6 +17433,8 @@ demo/tanks web gpu worker: 749 modules, 896210 bytes minified
   src/engine/rendering/textCellRow.ts
   src/engine/rendering/textColor.ts
   src/engine/rendering/textColorPalette.ts
+  src/engine/rendering/textSprite.ts
+  src/engine/rendering/textSpriteBoundsSystem.ts
   src/engine/rendering/transformInterpolationBlendSystem.ts
   src/engine/rendering/transformInterpolationCaptureSystem.ts
   src/engine/rendering/transformInterpolationRestoreSystem.ts
