@@ -1,0 +1,5 @@
+newmtl PadPlate
+Kd 0.3 0.3 0.3
+newmtl PadArrow
+Kd 1 1 1
+Ke 0.45 0.45 0.45

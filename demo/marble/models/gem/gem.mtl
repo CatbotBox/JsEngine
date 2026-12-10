@@ -1,0 +1,6 @@
+newmtl GemBright
+Kd 1 1 1
+Ke 0.6 0.6 0.6
+newmtl GemDim
+Kd 0.7 0.7 0.7
+Ke 0.6 0.6 0.6

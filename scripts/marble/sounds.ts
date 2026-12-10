@@ -14,6 +14,7 @@ import {
 } from "../audio/soundSynth";
 import type {NoteEnvelope} from "../audio/soundSynth";
 import {SeededNoise} from "../audio/synthNoise";
+import {boostSamples, bumperSamples, gemSamples} from "./pieceSounds";
 
 const SOUNDS_DIRECTORY = "demo/marble/sounds";
 const NOISE_SEED = 20261209;
@@ -136,6 +137,9 @@ export function writeMarbleSounds(fs: typeof FileSystem): readonly string[] {
         ["menuConfirm.wav", phraseSamples(MENU_CONFIRM_NOTES_HZ, MENU_CONFIRM_NOTE_SECONDS, MENU_CONFIRM_ENVELOPE)],
         ["menuBack.wav", phraseSamples(MENU_BACK_NOTES_HZ, MENU_BACK_NOTE_SECONDS, MENU_BACK_ENVELOPE)],
         ["menuDenied.wav", phraseSamples(MENU_DENIED_NOTES_HZ, MENU_DENIED_NOTE_SECONDS, MENU_DENIED_ENVELOPE)],
+        ["gem.wav", gemSamples()],
+        ["bumper.wav", bumperSamples(noise)],
+        ["boost.wav", boostSamples(noise)],
     ];
     return sounds.map(([file, samples]) => {
         const path = `${SOUNDS_DIRECTORY}/${file}`;
