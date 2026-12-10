@@ -10,9 +10,11 @@ import {PlayerTankSystem} from "../playerTankSystem";
 import {isSolo} from "../session";
 import {TanksGameFlowSystem} from "./gameFlowSystem";
 import {FreezeLevel, SimulationFreeze} from "./simulationFreeze";
+import {HeldTicks} from "./heldTicks";
 import {HitStop} from "../fx/hitStop";
 
 const NO_TICK = 0;
+const ONE_TICK = 1;
 const TANK_ROWS = {write: {tank: Tank}};
 const SHELL_ROWS = {write: {shell: Shell}};
 const PICKUP_ROWS = {write: {pickup: Pickup}};
@@ -57,6 +59,7 @@ export class SimulationFreezeSystem extends System {
         if (!solo) hitStop.cancel();
         const level = hitStop.advanceFrame() ? FreezeLevel.Everything : solo ? freezeLevelOf(this.world.resources.get(TanksState)) : FreezeLevel.None;
         const wasEverything = this._freeze.level === FreezeLevel.Everything, tick = this.world.time.tickCount;
+        if (level !== FreezeLevel.None) this.world.resources.getOrCreate(HeldTicks).hold(ONE_TICK);
         if (level === this._freeze.level) return;
         if (level === FreezeLevel.Everything) this._frozenAtTick = tick;
         else if (wasEverything) this.shiftDeadlines(tick - this._frozenAtTick);

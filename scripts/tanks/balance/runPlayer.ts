@@ -75,10 +75,12 @@ export class RunPlayer {
                     this.record(StageOutcome.TimedOut);
                     break;
                 }
-                this.perception.observe();
-                this.watch.observe(this.perception);
-                this.policy.decide(this.command);
-                this.input.apply(this.command);
+                if (this.perception.simulationAdvanced()) {
+                    this.perception.observe();
+                    this.watch.observe(this.perception);
+                    this.policy.decide(this.command);
+                    this.input.apply(this.command);
+                }
             } else this.input.release();
             this.world.step(FRAME_MS);
             afterStep(frame);

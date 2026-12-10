@@ -36,7 +36,7 @@ export interface Velocity2 {
 }
 
 export interface SeenFrame {
-    tick: number;
+    simulatedTick: number;
     readonly bots: SeenTank[];
     readonly shells: SeenShell[];
 }

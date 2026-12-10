@@ -13,6 +13,7 @@ import {directionIndexOf, headingToward, signedHeadingOffset, wrappedHeading} fr
 import {isCoop, tickSecondsOf, ticksOf} from "../session";
 import {botScalingOf} from "../campaign";
 import {seededNoiseOf} from "../seededNoise";
+import {simulatedTickOf} from "../flow/heldTicks";
 import {BotSight, LEFT_SIDE, NOT_ALIGNED, RIGHT_SIDE, TankBot} from "./tankBot";
 import {BotPaths} from "./botPaths";
 import type {Waypoint} from "./botPaths";
@@ -53,6 +54,7 @@ export class TankBotSystem extends System {
     private readonly _scaling = new BotScaling();
     private _style!: BotStyle;
     private _tick = 0;
+    private _noiseTick = 0;
     private _shellRadiusUnits = 0;
     private _turnDeadZoneDirections = 0;
     private _reactionTicks = 0;
@@ -88,6 +90,7 @@ export class TankBotSystem extends System {
     onUpdate(): void {
         const config = this._config = this.world.resources.get(TanksConfig), tuning = this._tuning = config.bot, scaling = botScalingOf(this.world, this._scaling);
         this._tick = this.world.time.tickCount;
+        this._noiseTick = simulatedTickOf(this.world);
         this._shellRadiusUnits = config.shell.radiusUnits;
         this._turnDeadZoneDirections = config.tank.turnDirectionsPerSecond * tuning.turnValue * tickSecondsOf(this.world) * HALF;
         this._reactionTicks = ticksOf(this.world, tuning.reactionMs * scaling.reactionMultiplier);
@@ -188,7 +191,7 @@ export class TankBotSystem extends System {
             bot.wanderSide = -bot.wanderSide;
             bot.wanderUntilTick = tick + this._wanderTicks;
         } else if (sight === BotSight.Blocked && bot.sight !== BotSight.Blocked) {
-            bot.wanderSide = seededNoiseOf(tuning.randomSeed, bot.noiseKey, tick) < COIN_FLIP ? LEFT_SIDE : RIGHT_SIDE;
+            bot.wanderSide = seededNoiseOf(tuning.randomSeed, bot.noiseKey, this._noiseTick) < COIN_FLIP ? LEFT_SIDE : RIGHT_SIDE;
         }
         bot.sight = sight;
         this.followPath(bot, this.needsPath(bot, x, y, halfUnits) && this.pathWaypoint(x, y, bot.aimX, bot.aimY, halfUnits));
@@ -253,7 +256,7 @@ export class TankBotSystem extends System {
         const style = this._style, scaling = this._scaling, world = this.world;
         if (tick - bot.alignedSinceTick < ticksOf(world, style.aimHoldMs * scaling.aimHoldMultiplier) || tick < bot.nextShotTick || tick < tank.nextFireTick) return false;
         const intervalTicks = ticksOf(world, style.fireIntervalMs * scaling.fireIntervalMultiplier), jitterTicks = ticksOf(world, style.fireIntervalJitterMs * scaling.fireIntervalMultiplier);
-        bot.nextShotTick = tick + intervalTicks + Math.floor(seededNoiseOf(this._tuning.randomSeed, bot.noiseKey, tick) * jitterTicks);
+        bot.nextShotTick = tick + intervalTicks + Math.floor(seededNoiseOf(this._tuning.randomSeed, bot.noiseKey, this._noiseTick) * jitterTicks);
         return true;
     }
 
