@@ -7,7 +7,8 @@ import {formatHudText} from "@jsengine/engine/ui";
 import type {HudValues} from "@jsengine/engine/ui";
 import {TanksConfig} from "../../generated/config";
 import type {TanksHudConfig} from "../../generated/config";
-import {ALIVE, NO_PLAYER, Tank} from "../components";
+import {ALIVE, isAlive, NO_PLAYER, NO_POWER_UP, POWER_UP_OVER, Tank} from "../components";
+import {powerUpKindAt} from "../powerUps/powerUps";
 import {playerTintOf} from "../look/playerTints";
 import {isConnectedClient, isConnectingClient, isCoop, isVersus} from "../session";
 import {hostedJoinAddressOf} from "../ui/coop/hostAddresses";
@@ -24,6 +25,7 @@ const OFFLINE_KEY = -1;
 const CONNECTING_KEY = -2;
 const NO_ARENA = -1;
 const STATUS_KIND_STRIDE = 100;
+const POWER_UP_KIND_STRIDE = 1000;
 
 const OnlineStatus = {
     Joining: 1,
@@ -40,12 +42,15 @@ export class HudLinesSystem extends System {
     private _tanks = this.createEntityQuery([Tank, GhostOwner]);
     private readonly _status = new TextMemo();
     private readonly _respawn = new TextMemo();
+    private readonly _powerUp = new TextMemo();
     private readonly _hints = new ControlHintValues();
     private _controlsHints: HudValues | undefined;
     private _controlsText = NO_TEXT;
     private _ownPlayer = NO_PLAYER;
     private _knownPlayer = NO_PLAYER;
     private _ownRespawnTick = ALIVE;
+    private _ownPowerUp = NO_POWER_UP;
+    private _ownPowerUpUntilTick = POWER_UP_OVER;
 
     override networkRoles(): NetworkRoles {
         return NetworkRoles.Client;
@@ -70,19 +75,35 @@ export class HudLinesSystem extends System {
         const config = this.world.resources.get(TanksConfig), look = config.hud, localOwner = localGhostOwnerOf(this.world);
         this._ownPlayer = NO_PLAYER;
         this._ownRespawnTick = ALIVE;
+        this._ownPowerUpUntilTick = POWER_UP_OVER;
         this._tanks.stream(OWN_ROWS).consume(({tank, owner}) => {
             if (owner.connectionId !== localOwner || tank.playerNumber === NO_PLAYER) return;
             this._ownPlayer = tank.playerNumber;
             this._ownRespawnTick = tank.respawnTick;
+            this._ownPowerUp = tank.powerUp;
+            this._ownPowerUpUntilTick = isAlive(tank) ? tank.powerUpUntilTick : POWER_UP_OVER;
         });
         if (this._ownPlayer !== NO_PLAYER) this._knownPlayer = this._ownPlayer;
         else if (!isConnectedClient(this.world)) this._knownPlayer = NO_PLAYER;
-        const ownTint = playerTintOf(config, this._ownPlayer);
-        showUiText(this.world, hud.controls, this.controlsText(look), look.dimTextRgb);
+        const ownTint = playerTintOf(config, this._ownPlayer), powerUp = this.powerUpText(config);
+        if (powerUp === NO_TEXT) showUiText(this.world, hud.controls, this.controlsText(look), look.dimTextRgb);
+        else showUiText(this.world, hud.controls, powerUp, powerUpKindAt(config, this._ownPowerUp).tint);
         showUiText(this.world, hud.status, this.statusText(look), this._knownPlayer === NO_PLAYER ? look.dimTextRgb : playerTintOf(config, this._knownPlayer));
         const respawn = this.respawnText(look);
         showUiText(this.world, hud.respawn, respawn, ownTint);
         styleUiBox(this.world, hud.respawn, respawn === NO_TEXT ? TextColor.DEFAULT : TextColor.packedRgb(look.panelRgb), NO_BORDER, TextColor.DEFAULT);
+    }
+
+    private powerUpText(config: TanksConfig): string {
+        const ticksLeft = this._ownPowerUpUntilTick - this.world.resources.getOrCreate(PredictionTick).tick;
+        if (ticksLeft <= NO_COUNTDOWN) return NO_TEXT;
+        const powerUps = config.powerUps, kind = powerUpKindAt(config, this._ownPowerUp), msLeft = ticksLeft * this.world.loopTiming.tickDeltaMs;
+        const seconds = Math.ceil(msLeft / MS_PER_SECOND), cells = powerUps.hudBarCells;
+        const filled = Math.max(NO_COUNTDOWN, Math.min(cells, Math.ceil(cells * msLeft / kind.durationMs))), memo = this._powerUp;
+        const key = this._ownPowerUp * POWER_UP_KIND_STRIDE + seconds;
+        if (!memo.isStale(key, filled)) return memo.text;
+        const bar = powerUps.hudBarFull.repeat(filled) + powerUps.hudBarEmpty.repeat(cells - filled);
+        return memo.remember(key, formatHudText(powerUps.hudFormat, {name: kind.name, bar, seconds}), filled);
     }
 
     private controlsText(look: TanksHudConfig): string {
