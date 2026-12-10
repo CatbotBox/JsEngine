@@ -1182,6 +1182,9 @@
         },
         "ShopButton": {
           "action": "AcceptOffer"
+        },
+        "ShopHintTooltip": {
+          "hint": "SellTip"
         }
       }
     },
@@ -1216,6 +1219,9 @@
         },
         "ShopButton": {
           "action": "AskLess"
+        },
+        "ShopHintTooltip": {
+          "hint": "AskLessTip"
         }
       }
     },
@@ -1271,6 +1277,9 @@
         },
         "ShopButton": {
           "action": "AskMore"
+        },
+        "ShopHintTooltip": {
+          "hint": "AskMoreTip"
         }
       }
     },
@@ -1291,6 +1300,9 @@
         },
         "ShopButton": {
           "action": "CounterOffer"
+        },
+        "ShopHintTooltip": {
+          "hint": "AskTip"
         }
       }
     },
@@ -1311,6 +1323,9 @@
         },
         "ShopButton": {
           "action": "Refuse"
+        },
+        "ShopHintTooltip": {
+          "hint": "RefuseTip"
         }
       }
     },
@@ -1446,6 +1461,32 @@
         },
         "ShopButton": {
           "action": "BuyStock"
+        },
+        "ShopHintTooltip": {
+          "hint": "BuyTip"
+        }
+      }
+    },
+    {
+      "id": 49,
+      "name": "restockHint",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 38
+        },
+        "UiText": {
+          "text": "",
+          "foreground": {
+            "palette": 8
+          }
+        },
+        "UiLayout": {
+          "paddingLeft": 1,
+          "paddingRight": 1
+        },
+        "ShopHintText": {
+          "hint": "Restock"
         }
       }
     },
@@ -1524,6 +1565,9 @@
         },
         "ShopMenuButton": {
           "action": "Pause"
+        },
+        "ShopHintTooltip": {
+          "hint": "PauseTip"
         }
       }
     }

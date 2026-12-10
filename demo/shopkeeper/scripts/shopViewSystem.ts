@@ -1,9 +1,11 @@
 import {commandBufferOf, ENTITIES_INCLUDING_DISABLED, INCLUDING_DISABLED, NULL_ENTITY, Unchanged} from "@jsengine/engine/core";
 import type {Entity, World} from "@jsengine/engine/core";
+import {lastInputDeviceOf} from "@jsengine/engine/input";
 import {Sprite} from "@jsengine/engine/rendering/2d";
 import {NO_ROW_INDEX, UiInteractable, UiList, UiListLabels, UiListRow, UiListSelection, UiNumberField, UiText} from "@jsengine/engine/ui";
 import type {UiListLabelProvider} from "@jsengine/engine/ui";
 import {Customer, ShelfItem, ShopAction, ShopButton, ShopDaySummary, ShopList, ShopListKind, ShopUi} from "./components";
+import {hintTextFor} from "./controlHints";
 import {daySummaryOf, daysText, itemName, kindName, rentDueOn, stockOf} from "./shopRules";
 import {ShopSystem} from "./shopSystem";
 import {ShopConfig, ShopPhase, ShopState} from "../generated/config";
@@ -24,7 +26,6 @@ const PATIENCE_MARK = "*";
 const LAST_TRY = 1;
 const NO_RECORD = 0;
 const STATUS_GAP = "  ";
-const ANSWER_KEYS = "S sell  A ask (-/+)  R refuse";
 const NO_ITEM = -1;
 
 class ShopListLabels implements UiListLabelProvider {
@@ -118,7 +119,8 @@ export class ShopViewSystem extends ShopSystem {
         const speaker = kindName(this.world, customer.kind);
         const request = speaker === "" ? speech : `${speaker}: ${speech}`;
         const lastChance = customer.reply !== "" && customer.patience === LAST_TRY;
-        const patience = `${lastChance ? "Last chance!" : `Patience ${PATIENCE_MARK.repeat(customer.patience)}`}   ${ANSWER_KEYS}`;
+        const answers = hintTextFor(config.hints.answers, lastInputDeviceOf(this.world));
+        const patience = `${lastChance ? "Last chance!" : `Patience ${PATIENCE_MARK.repeat(customer.patience)}`}   ${answers}`;
         const dialogue = `${request}|${patience}|${inStock}|${customer.offer}`;
         if (haggled === this._shownCustomer && dialogue === this._shownDialogue) return;
         if (haggled !== this._shownCustomer) {

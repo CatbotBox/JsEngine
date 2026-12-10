@@ -302,6 +302,9 @@
           "text": "Up/Down: choose   Left/Right: volume\nEnter: select   Esc: resume",
           "alignX": "center",
           "foreground": "#9a8a78"
+        },
+        "ShopHintText": {
+          "hint": "Pause"
         }
       }
     }

@@ -1146,6 +1146,9 @@
         "UiText": {
           "text": "Up/Down: choose   Enter: select   Esc: quit",
           "foreground": "#9a8a78"
+        },
+        "ShopHintText": {
+          "hint": "Title"
         }
       }
     }
