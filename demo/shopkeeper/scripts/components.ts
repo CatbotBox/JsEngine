@@ -8,6 +8,8 @@ const NO_KIND = -1;
 export const ShopAction = {
     AcceptOffer: "acceptOffer",
     CounterOffer: "counterOffer",
+    AskLess: "askLess",
+    AskMore: "askMore",
     Refuse: "refuse",
     BuyStock: "buyStock",
     NextDay: "nextDay",
@@ -63,6 +65,8 @@ export class ShopUi extends Component {
     public request: Entity = NULL_ENTITY;
     public patience: Entity = NULL_ENTITY;
     public ask: Entity = NULL_ENTITY;
+    public askLessButton: Entity = NULL_ENTITY;
+    public askMoreButton: Entity = NULL_ENTITY;
     public sellButton: Entity = NULL_ENTITY;
     public askButton: Entity = NULL_ENTITY;
     public refuseButton: Entity = NULL_ENTITY;
@@ -77,4 +81,8 @@ export class ShopDaySummary extends Component {
     public title: Entity = NULL_ENTITY;
     public text: Entity = NULL_ENTITY;
     public button: Entity = NULL_ENTITY;
+}
+
+export class ShopSalePopup extends Component {
+    public static readonly category = SHOP_CATEGORY;
 }

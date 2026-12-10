@@ -2,24 +2,30 @@ import {SpriteAnimator} from "@jsengine/engine/animation";
 import {INCLUDING_DISABLED} from "@jsengine/engine/core";
 import type {Entity} from "@jsengine/engine/core";
 import {Input, PointerButton} from "@jsengine/engine/input";
-import {closeUiModal, modalContaining, UiEvents, UiInteractable, UiListSelection, UiNumberField, WITHOUT_CANCEL} from "@jsengine/engine/ui";
-import {Customer, ShopAction, ShopButton, ShopUi} from "./components";
+import {clampedNumber, closeUiModal, modalContaining, UiEvents, UiInteractable, UiListSelection, UiNumberField, WITHOUT_CANCEL} from "@jsengine/engine/ui";
+import {Customer, ShopAction, ShopButton, ShopDaySummary, ShopUi} from "./components";
 import {askCustomer, AskOutcome, buyStock, openNextDay, refuseCustomer, sellItem, startOver} from "./shopRules";
 import {ShopSystem} from "./shopSystem";
-import {ShopPhase, ShopState} from "../generated/config";
+import {ShopConfig, ShopPhase, ShopState} from "../generated/config";
 import {projectInputActionsOf} from "../generated/inputActions";
 import type {ProjectInputActions} from "../generated/inputActions";
 
 const WALK_CLIP = "walk";
 const FIRST_SELECTED = 0;
 const SHOP_UI = {shopUi: ShopUi};
+const DAY_SUMMARY = {summary: ShopDaySummary};
 const WAITING_CUSTOMERS = {write: {customer: Customer, animator: SpriteAnimator}};
 const STAYS = false;
 const LEAVES = true;
+const LOWER = -1;
+const HIGHER = 1;
+const FIRST_ITEM = 0;
+const LAST_OFFSET = 1;
 
 export class ShopActionSystem extends ShopSystem {
     private readonly _shopUi = this.createEntityQuery([ShopUi]);
     private readonly _customers = this.createEntityQuery([Customer, SpriteAnimator]);
+    private readonly _summaries = this.createEntityQuery([ShopDaySummary]);
     private _actions!: ProjectInputActions;
 
     protected onCreate(): void {
@@ -39,7 +45,13 @@ export class ShopActionSystem extends ShopSystem {
             if (input.actionPressed(actions.ask)) this.press(shopUi.askButton);
             if (input.actionPressed(actions.refuse)) this.press(shopUi.refuseButton);
             if (input.actionPressed(actions.buy)) this.press(shopUi.buyButton);
+            if (input.actionPressed(actions.askLess)) this.press(shopUi.askLessButton);
+            if (input.actionPressed(actions.askMore)) this.press(shopUi.askMoreButton);
+            if (input.actionPressed(actions.previousItem)) this.pickItem(shopUi, LOWER);
+            if (input.actionPressed(actions.nextItem)) this.pickItem(shopUi, HIGHER);
         }
+        const summary = this._summaries.tryGetSingleton(DAY_SUMMARY, INCLUDING_DISABLED)?.summary;
+        if (summary !== undefined && input.actionPressed(actions.confirm)) this.press(summary.button);
         const events = this.world.resources.getOrCreate(UiEvents);
         const clicks = events.of("click");
         for (let i = 0; i < clicks.length; i++) {
@@ -59,6 +71,12 @@ export class ShopActionSystem extends ShopSystem {
                 break;
             case ShopAction.CounterOffer:
                 this.answerCustomer(customer => askCustomer(this.world, customer, this.askedGold(customer)) !== AskOutcome.Raised);
+                break;
+            case ShopAction.AskLess:
+                this.stepAsk(LOWER);
+                break;
+            case ShopAction.AskMore:
+                this.stepAsk(HIGHER);
                 break;
             case ShopAction.Refuse:
                 this.answerCustomer(customer => {
@@ -95,6 +113,26 @@ export class ShopActionSystem extends ShopSystem {
 
     private askedGold(customer: Customer): number {
         return this.entityManager.getComponent<UiNumberField>(this.shopUi().ask, UiNumberField)?.value ?? customer.offer;
+    }
+
+    private stepAsk(direction: number): void {
+        if (this.world.resources.get(ShopState).phase !== ShopPhase.Haggling) return;
+        const field = this.entityManager.getComponent<UiNumberField>(this.shopUi().ask, UiNumberField);
+        if (field === undefined) return;
+        const stepGold = this.world.resources.get(ShopConfig).haggle.askStepGold;
+        const value = clampedNumber(field.value + direction * stepGold, field);
+        if (field.value !== value) field.value = value;
+    }
+
+    private pickItem(shopUi: ShopUi, direction: number): void {
+        const selection = this.entityManager.getComponent<UiListSelection>(shopUi.stock, UiListSelection);
+        if (selection === undefined) return;
+        const lastItem = this.world.resources.get(ShopConfig).items.length - LAST_OFFSET;
+        const current = selection.selected[FIRST_SELECTED];
+        const item = current === undefined ? FIRST_ITEM : Math.min(lastItem, Math.max(FIRST_ITEM, current + direction));
+        selection.selected = [item];
+        selection.anchor = item;
+        selection.cursor = item;
     }
 
     private buySelected(): void {

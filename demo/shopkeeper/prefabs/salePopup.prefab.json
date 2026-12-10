@@ -1,0 +1,26 @@
+{
+  "format": "jsengine-scene",
+  "version": 3,
+  "entities": [
+    {
+      "id": 1,
+      "name": "salePopup",
+      "enabled": true,
+      "components": {
+        "UiOffset": {
+          "x": -17,
+          "y": -3.5,
+          "anchorX": 0.5,
+          "anchorY": 0.5
+        },
+        "UiText": {
+          "text": "",
+          "foreground": {
+            "palette": 11
+          }
+        },
+        "ShopSalePopup": {}
+      }
+    }
+  ]
+}

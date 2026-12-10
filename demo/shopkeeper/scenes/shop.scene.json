@@ -1028,6 +1028,8 @@
           "request": 30,
           "patience": 31,
           "ask": 34,
+          "askLessButton": 46,
+          "askMoreButton": 47,
           "sellButton": 33,
           "askButton": 35,
           "refuseButton": 36,
@@ -1172,7 +1174,7 @@
           "entity": 32
         },
         "UiText": {
-          "text": " Sell "
+          "text": "Sell"
         },
         "UiButton": {},
         "UiTooltip": {
@@ -1184,12 +1186,46 @@
       }
     },
     {
+      "id": 45,
+      "name": "askStepper",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 32
+        },
+        "UiLayout": {
+          "direction": "row",
+          "align": "center"
+        }
+      }
+    },
+    {
+      "id": 46,
+      "name": "askLess",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 45
+        },
+        "UiText": {
+          "text": "-"
+        },
+        "UiButton": {},
+        "UiTooltip": {
+          "text": "Ask less (- or Left)"
+        },
+        "ShopButton": {
+          "action": "AskLess"
+        }
+      }
+    },
+    {
       "id": 34,
       "name": "ask",
       "enabled": true,
       "components": {
         "Parent": {
-          "entity": 32
+          "entity": 45
         },
         "UiNumberField": {
           "value": 1,
@@ -1200,7 +1236,10 @@
         },
         "UiSize": {
           "widthMode": "fixed",
-          "width": 6
+          "width": 5
+        },
+        "UiLayout": {
+          "paddingLeft": 1
         },
         "UiBox": {
           "background": {
@@ -1216,6 +1255,26 @@
       }
     },
     {
+      "id": 47,
+      "name": "askMore",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 45
+        },
+        "UiText": {
+          "text": "+"
+        },
+        "UiButton": {},
+        "UiTooltip": {
+          "text": "Ask more (+ or Right)"
+        },
+        "ShopButton": {
+          "action": "AskMore"
+        }
+      }
+    },
+    {
       "id": 35,
       "name": "askButton",
       "enabled": true,
@@ -1224,7 +1283,7 @@
           "entity": 32
         },
         "UiText": {
-          "text": " Ask "
+          "text": "Ask"
         },
         "UiButton": {},
         "UiTooltip": {
@@ -1244,7 +1303,7 @@
           "entity": 32
         },
         "UiText": {
-          "text": " Refuse "
+          "text": "No"
         },
         "UiButton": {},
         "UiTooltip": {
