@@ -23,6 +23,7 @@ import {ServerMode, TanksConfig, TanksMode, TanksState} from "../../../demo/tank
 import type {ArenaConfig, TankSpawnPoint} from "../../../demo/tanks/generated/config";
 import {isAlive, NO_PLAYER, Shell, Tank, TankRound} from "../../../demo/tanks/scripts/components";
 import {TankBot} from "../../../demo/tanks/scripts/bots/tankBot";
+import {noiseKeyOf} from "../../../demo/tanks/scripts/seededNoise";
 import {TanksMenuAction, TanksMenuButton} from "../../../demo/tanks/scripts/ui/menu/menuComponents";
 import {VersusKill, VersusMatch, VersusPhase, VersusStanding} from "../../../demo/tanks/scripts/versus/versusComponents";
 import {TanksVersus} from "../../../demo/tanks/scripts/versus/versusState";
@@ -514,6 +515,14 @@ async function checkMatch(): Promise<void> {
     rig.stop();
 }
 
+function botNoiseKeysIn(world: World): {slot: number; key: number}[] {
+    const keys: {slot: number; key: number}[] = [];
+    const query = new EntityQuery(world, [TankBot, Tank]);
+    query.stream({read: {bot: TankBot, tank: Tank}}).forEach(({bot, tank}) => keys.push({slot: tank.team, key: bot.noiseKey}));
+    query.dispose();
+    return keys;
+}
+
 async function checkBots(): Promise<void> {
     log("--- bots fill empty slots and leave as players join");
     const fill = (config: TanksConfig): void => {
@@ -525,6 +534,8 @@ async function checkBots(): Promise<void> {
     const bots = botTanksIn(server);
     expect(filled && bots.every(bot => bot.owner < NONE) && new Set(bots.map(bot => bot.owner)).size === BOTS_FOR_ONE_PLAYER && bots.map(bot => bot.team).join() === `${SECOND_PLAYER},${THIRD_SLOT}`,
         `a lone player gets two bots, each its own side with its own owner (${bots.map(bot => `team ${bot.team} owner ${bot.owner}`).join(", ")})`);
+    const round = matchIn(server)?.round ?? FIRST_ROUND, keys = botNoiseKeysIn(server);
+    expect(keys.length === BOTS_FOR_ONE_PLAYER && keys.every(({slot, key}) => key === noiseKeyOf(round, slot)), "each bot rolls its noise from the round and its slot, not from its entity handle");
     const row = await rig.runUntil(() => ["[P1 0]", "B2 0", "B3 0"].every(entry => first.row(TOP_ROW).includes(entry)));
     expect(row, `the HUD lists the player and both bots: "${first.row(TOP_ROW).trim()}"`);
     const second = await rig.joined("joining player", fill);
