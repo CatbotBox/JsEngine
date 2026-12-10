@@ -113,6 +113,23 @@
           "action": "BackToTitle"
         }
       }
+    },
+    {
+      "id": 8,
+      "name": "daySummaryHint",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 2
+        },
+        "UiText": {
+          "text": "",
+          "foreground": "#9a8a78"
+        },
+        "ShopHintText": {
+          "hint": "DaySummary"
+        }
+      }
     }
   ]
 }

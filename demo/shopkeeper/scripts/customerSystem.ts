@@ -5,6 +5,7 @@ import {MS_PER_SECOND, Random} from "@jsengine/engine/math";
 import {PrefabSpawner, requirePrefab} from "@jsengine/engine/scene";
 import {LocalPosition} from "@jsengine/engine/translation";
 import {Customer, ShopDaySummary} from "./components";
+import {orderMenuChildren} from "./menuButtons";
 import {ShopSystem} from "./shopSystem";
 import {saveShop} from "./shopSave";
 import {closeDay, CONFIG_FILE, requireValidCustomerKinds, rollCustomer} from "./shopRules";
@@ -18,12 +19,14 @@ const IDLE_CLIP = "idle";
 const NONE = 0;
 const SUMMARY_PHASES: readonly ShopPhase[] = [ShopPhase.DayOver, ShopPhase.Bankrupt, ShopPhase.Won];
 const WALKING_CUSTOMERS = {read: {customer: Customer}, write: {position: LocalPosition, animator: SpriteAnimator}};
+const NO_SUMMARY_ENTITIES: readonly Entity[] = [];
 
 export class ShopCustomerSystem extends ShopSystem {
     private readonly _customers = this.createEntityQuery([Customer, LocalPosition, SpriteAnimator]);
     private readonly _summaries = this.createEntityQuery([ShopDaySummary]);
     private readonly _arrived: Entity[] = [];
     private readonly _departed: Entity[] = [];
+    private _unorderedSummary: readonly Entity[] = NO_SUMMARY_ENTITIES;
 
     protected onCreate(): void {
         this.requireResourceForUpdate(ShopConfig);
@@ -38,6 +41,12 @@ export class ShopCustomerSystem extends ShopSystem {
         if (this._arrived.length !== NONE) state.phase = ShopPhase.Haggling;
         for (const customer of this._departed) this.finishCustomer(customer, state);
         if (SUMMARY_PHASES.includes(state.phase) && this._summaries.entityCountIncludingDisabled() === NONE) this.showDaySummary();
+        this.orderSummaryChildren(state);
+    }
+
+    private orderSummaryChildren(state: ShopState): void {
+        if (this._unorderedSummary.length === NONE) return;
+        if (!SUMMARY_PHASES.includes(state.phase) || orderMenuChildren(this.world, this._unorderedSummary)) this._unorderedSummary = NO_SUMMARY_ENTITIES;
     }
 
     private spawnCustomer(state: ShopState): void {
@@ -84,6 +93,6 @@ export class ShopCustomerSystem extends ShopSystem {
     private showDaySummary(): void {
         const config = this.world.resources.get(ShopConfig);
         const summary = requirePrefab(config.daySummaryPrefab, DAY_SUMMARY_PREFAB_FIELD, CONFIG_FILE);
-        this.world.resources.get(PrefabSpawner).spawn(commandBufferOf(this.world), summary);
+        this._unorderedSummary = this.world.resources.get(PrefabSpawner).spawn(commandBufferOf(this.world), summary).entities;
     }
 }

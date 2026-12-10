@@ -58,6 +58,25 @@
       "fadeOutMs": "number",
       "pausedVolume": "number",
       "duckFadeMs": "number"
+    },
+    "HintText": {
+      "keys": "string",
+      "pad": "string",
+      "touch": "string"
+    },
+    "ShopHints": {
+      "answers": "HintText",
+      "restock": "HintText",
+      "daySummary": "HintText",
+      "title": "HintText",
+      "pause": "HintText",
+      "sellTip": "HintText",
+      "askLessTip": "HintText",
+      "askMoreTip": "HintText",
+      "askTip": "HintText",
+      "refuseTip": "HintText",
+      "buyTip": "HintText",
+      "pauseTip": "HintText"
     }
   },
   "schema": {
@@ -82,7 +101,8 @@
     "deedGold": "integer",
     "ledgerLength": "integer",
     "sounds": "ShopSounds",
-    "music": "MusicConfig"
+    "music": "MusicConfig",
+    "hints": "ShopHints"
   },
   "fields": {
     "items": [
@@ -250,6 +270,68 @@
       "fadeOutMs": 1000,
       "pausedVolume": 0.35,
       "duckFadeMs": 300
+    },
+    "hints": {
+      "answers": {
+        "keys": "S sell  A ask (-/+)  R refuse",
+        "pad": "SOUTH sell  WEST ask  EAST no",
+        "touch": "Tap Sell, Ask or No"
+      },
+      "restock": {
+        "keys": "Click: pick an item\nB: buy one",
+        "pad": "D-PAD U/D: pick an item\nNORTH: buy one",
+        "touch": "Tap an item, then Buy 1"
+      },
+      "daySummary": {
+        "keys": "Left/Right: choose   Enter: select",
+        "pad": "D-PAD: choose   SOUTH: select",
+        "touch": "Tap a button"
+      },
+      "title": {
+        "keys": "Up/Down: choose   Enter: select   Esc: quit",
+        "pad": "D-PAD: choose   SOUTH: select   EAST: quit",
+        "touch": "Tap a button"
+      },
+      "pause": {
+        "keys": "Up/Down: choose   Left/Right: volume\nEnter: select   Esc: resume",
+        "pad": "D-PAD U/D: choose   D-PAD L/R: volume\nSOUTH: select   START: resume",
+        "touch": "Tap a button or drag a slider"
+      },
+      "sellTip": {
+        "keys": "Sell at the price the customer offered (S)",
+        "pad": "Sell at the price the customer offered (SOUTH)",
+        "touch": "Sell at the price the customer offered"
+      },
+      "askLessTip": {
+        "keys": "Ask less (- or Left)",
+        "pad": "Ask less (D-PAD LEFT)",
+        "touch": "Ask less"
+      },
+      "askMoreTip": {
+        "keys": "Ask more (+ or Right)",
+        "pad": "Ask more (D-PAD RIGHT)",
+        "touch": "Ask more"
+      },
+      "askTip": {
+        "keys": "Ask for the price in the field (A). Too high costs patience",
+        "pad": "Ask for the price in the field (WEST). Too high costs patience",
+        "touch": "Ask for the price in the field. Too high costs patience"
+      },
+      "refuseTip": {
+        "keys": "Send the customer away (R)",
+        "pad": "Send the customer away (EAST)",
+        "touch": "Send the customer away"
+      },
+      "buyTip": {
+        "keys": "Buy one of the selected item from the supplier (B)",
+        "pad": "Buy one of the selected item from the supplier (NORTH)",
+        "touch": "Buy one of the selected item from the supplier"
+      },
+      "pauseTip": {
+        "keys": "Pause the shop (Esc)",
+        "pad": "Pause the shop (START)",
+        "touch": "Pause the shop"
+      }
     }
   }
 }

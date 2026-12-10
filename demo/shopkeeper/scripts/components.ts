@@ -46,6 +46,22 @@ export const ShopVolume = {
 
 export type ShopVolume = typeof ShopVolume[keyof typeof ShopVolume];
 
+export const ShopHintKind = {
+    Restock: "restock",
+    DaySummary: "daySummary",
+    Title: "title",
+    Pause: "pause",
+    SellTip: "sellTip",
+    AskLessTip: "askLessTip",
+    AskMoreTip: "askMoreTip",
+    AskTip: "askTip",
+    RefuseTip: "refuseTip",
+    BuyTip: "buyTip",
+    PauseTip: "pauseTip",
+} as const;
+
+export type ShopHintKind = typeof ShopHintKind[keyof typeof ShopHintKind];
+
 export class Customer extends Component {
     public static readonly category = SHOP_CATEGORY;
 
@@ -132,4 +148,16 @@ export class ShopVolumeSlider extends Component {
     public static readonly category = SHOP_CATEGORY;
 
     public volume: ShopVolume = ShopVolume.Music;
+}
+
+export class ShopHintText extends Component {
+    public static readonly category = SHOP_CATEGORY;
+
+    public hint: ShopHintKind = ShopHintKind.Title;
+}
+
+export class ShopHintTooltip extends Component {
+    public static readonly category = SHOP_CATEGORY;
+
+    public hint: ShopHintKind = ShopHintKind.SellTip;
 }
