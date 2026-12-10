@@ -34,7 +34,8 @@
             "path": "models/raceGhost/raceGhost.obj"
           },
           "color": "#b08ce8",
-          "faceCulling": "BackFaces"
+          "faceCulling": "BackFaces",
+          "castsShadows": false
         },
         "RaceGhost": {},
         "LocalToWorld": {},

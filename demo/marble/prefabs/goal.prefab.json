@@ -51,7 +51,8 @@
             "path": "models/cube.obj"
           },
           "color": "#4cc76b",
-          "faceCulling": "BackFaces"
+          "faceCulling": "BackFaces",
+          "castsShadows": false
         },
         "GoalPad": {},
         "LocalToWorld": {},

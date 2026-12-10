@@ -34,7 +34,8 @@
             "path": "models/marble/marble.obj"
           },
           "color": "#ffffff",
-          "faceCulling": "BackFaces"
+          "faceCulling": "BackFaces",
+          "castsShadows": false
         },
         "MarbleGhost": {},
         "LocalToWorld": {},

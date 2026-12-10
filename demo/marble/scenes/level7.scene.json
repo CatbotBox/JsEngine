@@ -841,7 +841,8 @@
             "path": "models/cube.obj"
           },
           "color": "#2a6e6c",
-          "faceCulling": "BackFaces"
+          "faceCulling": "BackFaces",
+          "castsShadows": false
         },
         "LocalToWorld": {},
         "RenderBounds": {},
@@ -901,7 +902,8 @@
             "path": "models/cube.obj"
           },
           "color": "#2a6e6c",
-          "faceCulling": "BackFaces"
+          "faceCulling": "BackFaces",
+          "castsShadows": false
         },
         "LocalToWorld": {},
         "RenderBounds": {},
@@ -961,7 +963,8 @@
             "path": "models/cube.obj"
           },
           "color": "#2a6e6c",
-          "faceCulling": "BackFaces"
+          "faceCulling": "BackFaces",
+          "castsShadows": false
         },
         "LocalToWorld": {},
         "RenderBounds": {},
@@ -1021,7 +1024,8 @@
             "path": "models/cube.obj"
           },
           "color": "#4cc76b",
-          "faceCulling": "BackFaces"
+          "faceCulling": "BackFaces",
+          "castsShadows": false
         },
         "GoalPad": {},
         "LocalToWorld": {},

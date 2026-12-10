@@ -34,7 +34,8 @@
             "path": "models/shadow/shadow.obj"
           },
           "color": "#1c2a3a",
-          "faceCulling": "BackFaces"
+          "faceCulling": "BackFaces",
+          "castsShadows": false
         },
         "MarbleShadow": {},
         "LocalToWorld": {},

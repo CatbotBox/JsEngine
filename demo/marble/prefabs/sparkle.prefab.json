@@ -34,7 +34,8 @@
             "path": "models/sparkle/sparkle.obj"
           },
           "color": "#ffffff",
-          "faceCulling": "BackFaces"
+          "faceCulling": "BackFaces",
+          "castsShadows": false
         },
         "Sparkle": {
           "xUnitsPerSecond": 0,
