@@ -11,7 +11,6 @@ import {MarbleMenuAction, MarbleMenuButton, RecordCell, RecordColumn, RecordsHea
 import {actionSteps, backPressed, chosenMenuButton, MenuButtonFinder} from "./menus";
 import {MenuSound, playMenuSound} from "./menuSounds";
 import {gemCountTotal, marbleProgressOf} from "./progress";
-import {UNKNOWN_RUN} from "./rankedRuns";
 import type {RankedRun} from "./rankedRuns";
 import {TitlePanelControl} from "./titlePanels";
 import {MarbleTitleSystem} from "./titleMenu";
@@ -129,8 +128,8 @@ export class MarbleRecordsSystem extends System {
                 return formatHudText(texts.fallsText, {falls: run.falls});
             case RecordColumn.Gems:
                 return formatHudText(texts.gemsText, {gems: run.gems, total: this._gemTotal});
-            case RecordColumn.Run:
-                return run.run === UNKNOWN_RUN ? texts.emptyText : formatHudText(texts.runText, {run: run.run});
+            case RecordColumn.Date:
+                return run.date ?? texts.emptyText;
         }
     }
 

@@ -3,6 +3,7 @@ export interface RankedRun {
     readonly falls: number;
     readonly gems: number;
     readonly run: number;
+    readonly date?: string;
 }
 
 export interface MarathonRun extends RankedRun {

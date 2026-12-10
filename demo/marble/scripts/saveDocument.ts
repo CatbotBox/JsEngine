@@ -81,9 +81,9 @@ function savedGemsOf(data: Record<string, unknown>, storedVersion: number): numb
 
 function rankedRunOf(data: unknown): RankedRun | undefined {
     if (!isRecord(data)) return undefined;
-    const {timeMs, falls, gems, run} = data;
+    const {timeMs, falls, gems, run, date} = data;
     if (!isDuration(timeMs) || !isCount(falls) || !isCount(gems) || !isCount(run)) return undefined;
-    return {timeMs, falls, gems, run};
+    return typeof date === "string" ? {timeMs, falls, gems, run, date} : {timeMs, falls, gems, run};
 }
 
 function marathonRunOf(data: unknown): MarathonRun | undefined {

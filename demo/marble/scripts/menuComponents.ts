@@ -57,7 +57,7 @@ export const RecordColumn = {
     Time: "time",
     Falls: "falls",
     Gems: "gems",
-    Run: "run",
+    Date: "date",
 } as const;
 
 export type RecordColumn = typeof RecordColumn[keyof typeof RecordColumn];

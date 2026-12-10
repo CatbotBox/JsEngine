@@ -3,6 +3,7 @@ import type {World} from "@jsengine/engine/core";
 import {SaveData} from "@jsengine/engine/saveData";
 import {MarbleConfig, MarbleMedal, MarblePhase, MarbleRecord, MarbleSettings} from "../generated/config";
 import type {MarbleMarathon, MarbleState, MedalTimes} from "../generated/config";
+import {todayTextOf} from "./calendarDate";
 import {raceGhostRunOf} from "./ghostRun";
 import {FIRST_LEVEL_INDEX, levelIndexAfter, levelIndexBefore} from "./levels";
 import {insertRankedRun} from "./rankedRuns";
@@ -175,7 +176,7 @@ export function recordLevelResult(world: World, config: MarbleConfig, state: Mar
     data.stats.runCount++;
     const run = data.stats.runCount;
     const topRuns = [...previous?.topRuns ?? []];
-    state.rank = insertRankedRun(topRuns, {timeMs: state.elapsedMs, falls: state.falls, gems: state.gems, run}, config.records.topRunCount);
+    state.rank = insertRankedRun(topRuns, {timeMs: state.elapsedMs, falls: state.falls, gems: state.gems, run, date: todayTextOf(world)}, config.records.topRunCount);
     state.medal = medalFor(level.medalTimes, state.elapsedMs);
     const record = recordOf(previous, state, topRuns);
     if (previous === undefined) state.record = MarbleRecord.FirstClear;
@@ -190,7 +191,7 @@ export function recordLevelResult(world: World, config: MarbleConfig, state: Mar
 export function recordMarathonResult(world: World, config: MarbleConfig, marathon: MarbleMarathon): number {
     const progress = marbleProgressOf(world), data = progress.data;
     data.stats.marathonsFinished++;
-    const run = {timeMs: marathon.finishedMs, falls: marathon.finishedFalls, gems: marathon.finishedGems, run: data.stats.marathonsFinished, splitsMs: [...marathon.splitsMs]};
+    const run = {timeMs: marathon.finishedMs, falls: marathon.finishedFalls, gems: marathon.finishedGems, run: data.stats.marathonsFinished, date: todayTextOf(world), splitsMs: [...marathon.splitsMs]};
     const rank = insertRankedRun(data.marathonRuns, run, config.records.topRunCount);
     progress.revision++;
     saveDataOf(world).save(PROGRESS_DOCUMENT, data);
