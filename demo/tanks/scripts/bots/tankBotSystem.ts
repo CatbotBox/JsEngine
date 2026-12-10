@@ -130,7 +130,7 @@ export class TankBotSystem extends System {
         const closingIn = wandering || pathing || distance > style.engageRangeUnits;
         const retreating = !wandering && !pathing && distance < style.retreatRangeUnits;
         const flank = closingIn && !pathing ? style.flankDirections : NO_FLANK;
-        const towardTarget = pathing ? headingToward(bot.pathX - x, bot.pathY - y) : bearing;
+        const towardTarget = pathing ? headingToward(bot.pathX - x, bot.pathY - y) : directionIndexOf(bearing);
         const wanted = wrappedHeading(towardTarget + bot.wanderSide * (wandering ? tuning.wanderOffsetDirections : flank));
         this.steer(bot, tank.heading, wanted, retreating ? -style.driveValue : closingIn ? style.driveValue : RELEASED);
         if (wandering || bot.sight === BotSight.Blocked) bot.alignedSinceTick = NOT_ALIGNED;
