@@ -15,6 +15,7 @@ import {waveFieldBotsAt} from "../campaign";
 import {botWakeTickOf, spawnBotTank} from "../bots/botSpawns";
 import {TankBotSystem} from "../bots/tankBotSystem";
 import {tankKindAt} from "../tankKinds";
+import {noiseKeyOf} from "../seededNoise";
 import {survivalArenaAt, waveLineupOf} from "./survivalWaves";
 
 const NO_WAVE = -1;
@@ -108,7 +109,7 @@ export class SurvivalWaveSystem extends System {
         while (state.waveDeployed < state.waveBots && this._botsOnField < fieldBots) {
             const style = lineup[state.waveDeployed], point = this.freePoint(points, state.waveDeployed, this.halfExtentOfStyle(style));
             if (point === undefined) return;
-            spawnBotTank(this.world, this._buffer, {xUnits: point.xUnits, yUnits: point.yUnits, heading: point.heading, style}, BOT_OWNER, BOT_TEAM, wakeTick);
+            spawnBotTank(this.world, this._buffer, {xUnits: point.xUnits, yUnits: point.yUnits, heading: point.heading, style}, BOT_OWNER, BOT_TEAM, wakeTick, noiseKeyOf(state.wave, state.waveDeployed));
             this._occupiedXs.push(point.xUnits);
             this._occupiedYs.push(point.yUnits);
             state.waveDeployed++;

@@ -14,7 +14,7 @@ export function botWakeTickOf(world: World): number {
     return world.time.tickCount + ticksOf(world, world.resources.get(TanksConfig).bot.wakeMs);
 }
 
-export function spawnBotTank(world: World, buffer: EntityCommandBuffer, point: BotSpawnPoint, ownerId: number, team: number, wakeTick: number): void {
+export function spawnBotTank(world: World, buffer: EntityCommandBuffer, point: BotSpawnPoint, ownerId: number, team: number, wakeTick: number, noiseKey: number): void {
     const config = world.resources.get(TanksConfig);
     const style = config.bot.styles[point.style];
     if (style === undefined) throw new Error(missingBotStyleReason(point.style));
@@ -23,5 +23,6 @@ export function spawnBotTank(world: World, buffer: EntityCommandBuffer, point: B
     const bot = new TankBot();
     bot.nextLookTick = wakeTick;
     bot.style = point.style;
+    bot.noiseKey = noiseKey;
     buffer.addComponent(spawned.root, bot);
 }

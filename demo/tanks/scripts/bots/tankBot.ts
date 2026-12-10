@@ -33,4 +33,5 @@ export class TankBot extends Component {
     public pathX = 0;
     public pathY = 0;
     public style: Int = FIRST_BOT_STYLE;
+    public noiseKey: Int = 0;
 }

@@ -1,4 +1,4 @@
-import type {Entity, EntityCommandBuffer, World} from "@jsengine/engine/core";
+import type {EntityCommandBuffer, World} from "@jsengine/engine/core";
 import {requirePrefab} from "@jsengine/engine/scene";
 import {TanksConfig} from "../../generated/config";
 import type {PowerUpKind, PowerUpsConfig} from "../../generated/config";
@@ -32,9 +32,9 @@ function weightedKindOf(kinds: readonly PowerUpKind[], roll: number): number {
     return chosen;
 }
 
-export function pickupDropOf(powerUps: PowerUpsConfig, crate: Entity, tick: number): number {
-    if (seededNoiseOf(powerUps.randomSeed, crate, tick) >= powerUps.dropChance) return NO_DROP;
-    return weightedKindOf(powerUps.kinds, seededNoiseOf(powerUps.randomSeed + KIND_ROLL_SEED_OFFSET, crate, tick));
+export function pickupDropOf(powerUps: PowerUpsConfig, crateNoiseKey: number, tick: number): number {
+    if (seededNoiseOf(powerUps.randomSeed, crateNoiseKey, tick) >= powerUps.dropChance) return NO_DROP;
+    return weightedKindOf(powerUps.kinds, seededNoiseOf(powerUps.randomSeed + KIND_ROLL_SEED_OFFSET, crateNoiseKey, tick));
 }
 
 export function dropPickup(world: World, buffer: EntityCommandBuffer, kind: number, serial: number, x: number, y: number): void {

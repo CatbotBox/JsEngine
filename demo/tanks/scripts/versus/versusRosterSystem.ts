@@ -11,8 +11,9 @@ import {isServerHost, isVersus, TANKS_CONFIG_FILE} from "../session";
 import {runsArena} from "../flow/runPhases";
 import {TanksGameFlowSystem} from "../flow/gameFlowSystem";
 import {spawnTank} from "../arenaSpawns";
-import {currentArenaOf} from "../campaign";
+import {currentArenaOf, noiseGroupOf} from "../campaign";
 import {botWakeTickOf, spawnBotTank} from "../bots/botSpawns";
+import {noiseKeyOf} from "../seededNoise";
 import {PlayerTankSystem} from "../playerTankSystem";
 import {TankBotSystem} from "../bots/tankBotSystem";
 import {NO_SLOT, VersusPhase, VersusStanding} from "./versusComponents";
@@ -238,7 +239,7 @@ export class VersusRosterSystem extends System {
 
     private spawnSlotTank(slot: RosterSlot, slotNumber: number, point: TankSpawnPoint): void {
         if (slot.bot) {
-            spawnBotTank(this.world, this._buffer, {xUnits: point.xUnits, yUnits: point.yUnits, heading: point.heading, style: slot.botStyle}, slot.ownerId, slotNumber, botWakeTickOf(this.world));
+            spawnBotTank(this.world, this._buffer, {xUnits: point.xUnits, yUnits: point.yUnits, heading: point.heading, style: slot.botStyle}, slot.ownerId, slotNumber, botWakeTickOf(this.world), noiseKeyOf(noiseGroupOf(this.world), slotNumber));
             return;
         }
         spawnTank(this.world, this._buffer, {ownerId: slot.ownerId, playerNumber: slotNumber, team: slotNumber, kind: STANDARD_KIND}, point, this._config.tank.spawnProtectionMs);

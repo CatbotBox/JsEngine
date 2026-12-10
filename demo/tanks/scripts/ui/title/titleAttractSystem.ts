@@ -7,8 +7,10 @@ import {botWakeTickOf, spawnBotTank} from "../../bots/botSpawns";
 import {TankBotSystem} from "../../bots/tankBotSystem";
 import {activeScenePathOf, soloPhaseOf, TITLE_SCENE_FILE} from "../../flow/runPhases";
 import {TanksGameFlowSystem} from "../../flow/gameFlowSystem";
+import {noiseKeyOf} from "../../seededNoise";
 
 const FIRST_ATTRACT_OWNER = -2;
+const ATTRACT_NOISE_GROUP = -1;
 const NO_TANKS = 0;
 
 export class TitleAttractSystem extends System {
@@ -40,7 +42,7 @@ export class TitleAttractSystem extends System {
         const buffer = commandBufferOf(this.world), wakeTick = botWakeTickOf(this.world);
         this.world.resources.get(TanksConfig).attract.bots.forEach((point, index) => {
             const owner = FIRST_ATTRACT_OWNER - index;
-            spawnBotTank(this.world, buffer, point, owner, owner, wakeTick);
+            spawnBotTank(this.world, buffer, point, owner, owner, wakeTick, noiseKeyOf(ATTRACT_NOISE_GROUP, index));
         });
     }
 }
