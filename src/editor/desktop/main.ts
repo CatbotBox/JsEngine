@@ -95,6 +95,7 @@ const RENDERER_CONSOLE_LINES = 50;
 const FLOATING_VIEWPORT_SUFFIX = " (floating)";
 const DISABLED_FEATURES_SWITCH = "disable-features";
 const NATIVE_WINDOW_OCCLUSION_FEATURE = "CalculateNativeWinOcclusion";
+const MUTE_AUDIO_SWITCH = "mute-audio";
 const LISTED_RECURSIVELY = {recursive: true, encoding: "utf8"} as const;
 const LISTED_ENTRIES_RECURSIVELY = {recursive: true, withFileTypes: true} as const;
 const HIDDEN_NAME_PREFIX = ".";
@@ -233,6 +234,7 @@ for (const chromiumSwitch of webGpuSwitchesFor(process.platform)) app.commandLin
 
 if (smoke) {
     app.commandLine.appendSwitch(DISABLED_FEATURES_SWITCH, NATIVE_WINDOW_OCCLUSION_FEATURE);
+    app.commandLine.appendSwitch(MUTE_AUDIO_SWITCH);
     app.setPath("userData", isolatedSmokeProfile());
     app.setPath("crashDumps", smokeCrashDumps);
     crashReporter.start({uploadToServer: false});
