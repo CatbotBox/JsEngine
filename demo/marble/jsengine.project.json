@@ -43,6 +43,10 @@
       "path": "assets/uiScreenFit.asset.json"
     },
     {
+      "type": "UiSliderTheme",
+      "path": "assets/uiSliderTheme.asset.json"
+    },
+    {
       "type": "PhysicsSettings",
       "path": "assets/physics.asset.json"
     }
