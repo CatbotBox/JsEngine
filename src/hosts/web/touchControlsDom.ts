@@ -1,4 +1,5 @@
 import type {DomConsumable, DomFocusEvent, DomListenerOptions} from "./domInputEvents";
+import type {ReservedTouchArea} from "./touchControlsReservedArea";
 import type {TiltReading} from "./touchTilt";
 
 export interface TouchPointerEvent extends DomConsumable {
@@ -13,6 +14,11 @@ export interface TouchOverlayRect {
     readonly top: number;
     readonly width: number;
     readonly height: number;
+}
+
+export interface TouchOverlaySize {
+    readonly widthPx: number;
+    readonly heightPx: number;
 }
 
 export interface TouchOverlayStyle {
@@ -98,4 +104,6 @@ export interface TouchOverlayPage<E extends TouchOverlayElement> {
     primaryPointerIsCoarse(): boolean;
     orientationSensor(): TouchOrientationSensor | undefined;
     screenAngleDegrees(): number;
+    viewportSize(): TouchOverlaySize;
+    reserveAroundContainer(area: ReservedTouchArea): void;
 }

@@ -4,6 +4,8 @@ import type {GamepadButton} from "./gamepadButton";
 import {SHOW_LAYOUT_BUTTON_FIELDS, SHOW_LAYOUT_FIELDS, shownOfField, TOUCH_CONTROLS_CHANNEL_NAME, TOUCH_CONTROLS_OPCODES} from "./touchControlsCommands";
 import {isTouchGyroDirection, isTouchGyroStick} from "./touchControlsGyro";
 import type {TouchGyroDirection, TouchGyroStick} from "./touchControlsGyro";
+import {isTouchControlsPlacement} from "./touchControlsPlacement";
+import type {TouchControlsPlacement} from "./touchControlsPlacement";
 import {isTouchControlsVisibility} from "./touchControlsVisibility";
 import type {TouchControlsVisibility} from "./touchControlsVisibility";
 
@@ -26,6 +28,8 @@ export interface TouchControlsLayout {
     readonly rightStick: boolean;
     readonly opacity: number;
     readonly gyro: TouchControlsGyroLayout;
+    readonly placement: TouchControlsPlacement;
+    readonly reservedCssPx: number;
     readonly buttons: readonly TouchControlsLayoutButton[];
 }
 
@@ -62,6 +66,8 @@ function readGyro(reader: HostCommandReader): TouchControlsGyroLayout {
 function readLayout(reader: HostCommandReader): TouchControlsLayout {
     const visibility = reader.field(SHOW_LAYOUT_FIELDS.visibility);
     if (!isTouchControlsVisibility(visibility)) throw new Error(`readTouchControlsCommand: ${visibility} is not a touch controls visibility`);
+    const placement = reader.field(SHOW_LAYOUT_FIELDS.placement);
+    if (!isTouchControlsPlacement(placement)) throw new Error(`readTouchControlsCommand: ${placement} is not a touch controls placement`);
     const buttonCount = reader.field(SHOW_LAYOUT_FIELDS.buttonCount);
     const decoder = new TextDecoder();
     const buttons: TouchControlsLayoutButton[] = [];
@@ -72,6 +78,8 @@ function readLayout(reader: HostCommandReader): TouchControlsLayout {
         rightStick: shownOfField(reader.field(SHOW_LAYOUT_FIELDS.rightStick)),
         opacity: reader.field(SHOW_LAYOUT_FIELDS.opacity),
         gyro: readGyro(reader),
+        placement,
+        reservedCssPx: reader.field(SHOW_LAYOUT_FIELDS.reservedCssPx),
         buttons,
     };
 }

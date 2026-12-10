@@ -4,14 +4,18 @@ import {GamepadButton} from "../../engine/input/gamepadButton";
 import type {InputEvent} from "../../engine/input/inputEvent";
 import type {TouchControlsGyroLayout, TouchControlsLayout} from "../../engine/input/touchControlsCommandDecoding";
 import {DEFAULT_GYRO_DEADZONE_DEGREES, DEFAULT_GYRO_FULL_TILT_DEGREES, TouchGyroDirection, TouchGyroStick} from "../../engine/input/touchControlsGyro";
+import {FIT_RESERVED_TO_CONTROLS, TouchControlsPlacement} from "../../engine/input/touchControlsPlacement";
 import {TOUCH_CONTROLS_PAD} from "../../engine/input/touchControlsCommands";
 import {TouchControlsVisibility} from "../../engine/input/touchControlsVisibility";
 import {HALF} from "../../engine/math/units";
 import type {DomListenerOptions} from "./domInputEvents";
-import type {TouchOrientationSensor, TouchOverlayElement, TouchOverlayFocusOptions, TouchOverlayPage, TouchOverlayRect} from "./touchControlsDom";
+import type {TouchOrientationSensor, TouchOverlayElement, TouchOverlayFocusOptions, TouchOverlayPage, TouchOverlayRect, TouchOverlaySize} from "./touchControlsDom";
 import {installTouchControlsOverlay, TOUCH_CONTROLS_PAD_ID} from "./touchControlsOverlay";
 import type {TouchControlsOverlay} from "./touchControlsOverlay";
-import {TOUCH_CONTROLS_CLASSES, TOUCH_CONTROLS_STYLE_SHEET} from "./touchControlsStyle";
+import {NO_RESERVED_AREA} from "./touchControlsReservedArea";
+import type {ReservedTouchArea} from "./touchControlsReservedArea";
+import {touchControlSizesOf} from "./touchControlsSizes";
+import {TOUCH_CONTROLS_CLASSES, TOUCH_CONTROLS_SIZE_PROPERTIES, TOUCH_CONTROLS_STYLE_SHEET} from "./touchControlsStyle";
 import {stickDeflectionInto} from "./touchStick";
 import {TILT_LABEL} from "./touchTiltToggle";
 
@@ -41,6 +45,12 @@ const FULL_PRESS = 1;
 const NO_PRESS = 0;
 const CAPTURING_PASSIVE: DomListenerOptions = {capture: true, passive: true};
 const UPRIGHT_DEGREES = 0;
+const LANDSCAPE_RECT: TouchOverlayRect = {left: 0, top: 0, width: 800, height: 400};
+const LANDSCAPE_VIEWPORT: TouchOverlaySize = {widthPx: 800, heightPx: 400};
+const PORTRAIT_VIEWPORT: TouchOverlaySize = {widthPx: 400, heightPx: 800};
+const LANDSCAPE_COLUMN_PX = 140;
+const PORTRAIT_BAND_PX = 140;
+const FIRE_AND_PAUSE = [{button: GamepadButton.South, label: "FIRE"}, {button: GamepadButton.Start, label: "PAUSE"}];
 const NO_GYRO: TouchControlsGyroLayout = {
     stick: TouchGyroStick.None,
     fullTiltDegrees: DEFAULT_GYRO_FULL_TILT_DEGREES,
@@ -142,6 +152,8 @@ class FakeContainer extends FakeListeners {
 }
 
 class FakePage implements TouchOverlayPage<FakeElement> {
+    public readonly reservations: ReservedTouchArea[] = [];
+    public viewport: TouchOverlaySize = {widthPx: CONTAINER_RECT.width, heightPx: CONTAINER_RECT.height + CONTAINER_RECT.top};
     public readonly container = new FakeContainer();
     public readonly view = new FakeListeners();
     public readonly canvas = new FakeFocusable(this);
@@ -194,6 +206,21 @@ class FakePage implements TouchOverlayPage<FakeElement> {
         return this.angleDegrees;
     }
 
+    public viewportSize(): TouchOverlaySize {
+        return this.viewport;
+    }
+
+    public reserveAroundContainer(area: ReservedTouchArea): void {
+        const previous = this.reservations.at(-1) ?? NO_RESERVED_AREA, rect = this.container.rect;
+        this.container.rect = {
+            left: rect.left - previous.leftPx + area.leftPx,
+            top: rect.top,
+            width: rect.width + previous.leftPx + previous.rightPx - area.leftPx - area.rightPx,
+            height: rect.height + previous.bottomPx - area.bottomPx,
+        };
+        this.reservations.push(area);
+    }
+
     public get overlay(): FakeElement | undefined {
         const last = this.mountedOverlays.at(-1);
         return last === undefined || last.removed ? undefined : last;
@@ -230,7 +257,17 @@ function installed(coarse: boolean = COARSE): Installed {
 }
 
 function layoutOf(overrides: Partial<TouchControlsLayout> = {}): TouchControlsLayout {
-    return {visibility: TouchControlsVisibility.Auto, leftStick: true, rightStick: false, opacity: HALF, gyro: NO_GYRO, buttons: [], ...overrides};
+    return {
+        visibility: TouchControlsVisibility.Auto,
+        leftStick: true,
+        rightStick: false,
+        opacity: HALF,
+        gyro: NO_GYRO,
+        placement: TouchControlsPlacement.Overlay,
+        reservedCssPx: FIT_RESERVED_TO_CONTROLS,
+        buttons: [],
+        ...overrides,
+    };
 }
 
 function descendantsOf(root: FakeElement): FakeElement[] {
@@ -362,6 +399,92 @@ describe("TouchControlsOverlay visibility", () => {
         expect(elementWith(page, TOUCH_CONTROLS_CLASSES.buttons).className).toBe(TOUCH_CONTROLS_CLASSES.buttons);
         overlay.applyLayout(layoutOf({buttons, rightStick: true}));
         expect(elementWith(page, TOUCH_CONTROLS_CLASSES.buttons).className).toBe(`${TOUCH_CONTROLS_CLASSES.buttons} ${TOUCH_CONTROLS_CLASSES.buttonsAboveStick}`);
+    });
+});
+
+describe("TouchControlsOverlay beside the view", () => {
+    function besideOnLandscape(): Installed {
+        const result = installed(COARSE);
+        result.page.container.rect = LANDSCAPE_RECT;
+        result.page.viewport = LANDSCAPE_VIEWPORT;
+        result.overlay.applyLayout(layoutOf({placement: TouchControlsPlacement.Beside, buttons: FIRE_AND_PAUSE}));
+        return result;
+    }
+
+    function rootBox(page: FakePage): (string | undefined)[] {
+        const style = page.overlay!.style.properties;
+        return [style.get("left"), style.get("top"), style.get("width"), style.get("height")];
+    }
+
+    test("on a landscape container a column each side holds the controls: the container shrinks, the overlay covers the whole area", () => {
+        const {page} = besideOnLandscape();
+        expect(page.reservations).toEqual([{leftPx: LANDSCAPE_COLUMN_PX, rightPx: LANDSCAPE_COLUMN_PX, bottomPx: 0}]);
+        expect(page.container.rect).toEqual({left: LANDSCAPE_COLUMN_PX, top: 0, width: LANDSCAPE_RECT.width - 2 * LANDSCAPE_COLUMN_PX, height: LANDSCAPE_RECT.height});
+        expect(rootBox(page)).toEqual(["0px", "0px", "800px", "400px"]);
+        expect(page.overlay!.classList.tokens.has(TOUCH_CONTROLS_CLASSES.columns)).toBe(true);
+    });
+
+    test("the controls are sized in px from the viewport, so the stylesheet and the reserved area agree", () => {
+        const {page} = besideOnLandscape();
+        const sizes = touchControlSizesOf(LANDSCAPE_VIEWPORT.widthPx, LANDSCAPE_VIEWPORT.heightPx);
+        const style = page.overlay!.style.properties;
+        expect([
+            style.get(TOUCH_CONTROLS_SIZE_PROPERTIES.stick), style.get(TOUCH_CONTROLS_SIZE_PROPERTIES.button),
+            style.get(TOUCH_CONTROLS_SIZE_PROPERTIES.gap), style.get(TOUCH_CONTROLS_SIZE_PROPERTIES.column),
+        ]).toEqual([`${sizes.stickPx}px`, `${sizes.buttonPx}px`, `${sizes.gapPx}px`, `${LANDSCAPE_COLUMN_PX}px`]);
+    });
+
+    test("turning to portrait moves the controls to a band below, and back to columns on turning again", () => {
+        const {page} = besideOnLandscape();
+        page.container.rect = {left: LANDSCAPE_COLUMN_PX, top: 0, width: PORTRAIT_VIEWPORT.widthPx - 2 * LANDSCAPE_COLUMN_PX, height: PORTRAIT_VIEWPORT.heightPx};
+        page.viewport = PORTRAIT_VIEWPORT;
+        page.view.dispatch("orientationchange", {});
+        expect(page.reservations.at(-1)).toEqual({leftPx: 0, rightPx: 0, bottomPx: PORTRAIT_BAND_PX});
+        expect(page.container.rect).toEqual({left: 0, top: 0, width: PORTRAIT_VIEWPORT.widthPx, height: PORTRAIT_VIEWPORT.heightPx - PORTRAIT_BAND_PX});
+        expect(rootBox(page)).toEqual(["0px", "0px", "400px", "800px"]);
+        expect(page.overlay!.classList.tokens.has(TOUCH_CONTROLS_CLASSES.columns)).toBe(false);
+        page.container.rect = {left: 0, top: 0, width: LANDSCAPE_VIEWPORT.widthPx, height: LANDSCAPE_VIEWPORT.heightPx - PORTRAIT_BAND_PX};
+        page.viewport = LANDSCAPE_VIEWPORT;
+        page.view.dispatch("resize", {});
+        expect(page.reservations.at(-1)).toEqual({leftPx: LANDSCAPE_COLUMN_PX, rightPx: LANDSCAPE_COLUMN_PX, bottomPx: 0});
+        expect(rootBox(page)).toEqual(["0px", "0px", "800px", "400px"]);
+    });
+
+    test("a resize that keeps the area, or a new layout, leaves the container alone", () => {
+        const {page, overlay} = besideOnLandscape();
+        page.view.dispatch("resize", {});
+        overlay.applyLayout(layoutOf({placement: TouchControlsPlacement.Beside, buttons: FIRE_AND_PAUSE, opacity: QUARTER_OPACITY}));
+        expect(page.reservations.length).toBe(1);
+    });
+
+    test("hiding the controls, or switching to Overlay, gives the container its whole area back", () => {
+        const hidden = besideOnLandscape();
+        hidden.overlay.applyLayout(layoutOf({placement: TouchControlsPlacement.Beside, visibility: TouchControlsVisibility.Never}));
+        expect([hidden.page.reservations.at(-1), hidden.page.container.rect]).toEqual([NO_RESERVED_AREA, LANDSCAPE_RECT]);
+        const removed = besideOnLandscape();
+        removed.overlay.removeLayout();
+        expect([removed.page.reservations.at(-1), removed.page.container.rect]).toEqual([NO_RESERVED_AREA, LANDSCAPE_RECT]);
+        const overlaid = besideOnLandscape();
+        overlaid.overlay.applyLayout(layoutOf({buttons: FIRE_AND_PAUSE}));
+        expect([overlaid.page.reservations.at(-1), overlaid.page.container.rect, rootBox(overlaid.page)]).toEqual([NO_RESERVED_AREA, LANDSCAPE_RECT, ["0px", "0px", "800px", "400px"]]);
+    });
+
+    test("Overlay never touches the container and sets no px sizes", () => {
+        const {page, overlay} = installed(COARSE);
+        overlay.applyLayout(layoutOf());
+        page.view.dispatch("resize", {});
+        expect(page.reservations).toEqual([]);
+        expect(page.overlay!.style.properties.has(TOUCH_CONTROLS_SIZE_PROPERTIES.column)).toBe(false);
+    });
+
+    test("Auto on a fine pointer keeps the whole area until the first touch shows the controls", () => {
+        const {page, overlay} = installed(FINE);
+        page.container.rect = LANDSCAPE_RECT;
+        page.viewport = LANDSCAPE_VIEWPORT;
+        overlay.applyLayout(layoutOf({placement: TouchControlsPlacement.Beside}));
+        expect(page.reservations).toEqual([]);
+        page.view.dispatch("pointerdown", {pointerType: TOUCH});
+        expect(page.reservations.length).toBe(1);
     });
 });
 

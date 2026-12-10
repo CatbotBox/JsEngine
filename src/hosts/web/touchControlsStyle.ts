@@ -1,7 +1,20 @@
 import {HALF} from "../../engine/math/units";
+import {
+    BUTTON_MAX_PX,
+    BUTTON_MIN_PX,
+    BUTTON_VIEWPORT_PERCENT,
+    GAP_MAX_PX,
+    GAP_MIN_PX,
+    GAP_VIEWPORT_PERCENT,
+    OVERLAY_BUTTONS_PER_ROW,
+    STICK_MAX_PX,
+    STICK_MIN_PX,
+    STICK_VIEWPORT_PERCENT,
+} from "./touchControlsSizes";
 
 export const TOUCH_CONTROLS_CLASSES = {
     root: "jsengine-touch-controls",
+    columns: "jsengine-touch-columns",
     stick: "jsengine-touch-stick",
     leftStick: "jsengine-touch-stick-left",
     rightStick: "jsengine-touch-stick-right",
@@ -18,19 +31,9 @@ export const TOUCH_CONTROLS_CLASSES = {
 export const KNOB_DIAMETER_FRACTION = 0.44;
 
 const OVERLAY_Z_INDEX = 5;
-const STICK_MIN_PX = 96;
-const STICK_VIEWPORT_PERCENT = 30;
-const STICK_MAX_PX = 160;
-const BUTTON_MIN_PX = 44;
-const BUTTON_VIEWPORT_PERCENT = 13;
-const BUTTON_MAX_PX = 64;
-const GAP_MIN_PX = 8;
-const GAP_VIEWPORT_PERCENT = 2.5;
-const GAP_MAX_PX = 16;
 const LABEL_MIN_PX = 9;
 const LABEL_VIEWPORT_PERCENT = 2.6;
 const LABEL_MAX_PX = 13;
-const BUTTONS_PER_ROW = 4;
 const BORDER_PX = 2;
 const PERCENT = 100;
 const TILT_HEIGHT_FRACTION_OF_BUTTON = 0.7;
@@ -38,9 +41,17 @@ const TILT_PADDING_EM = 1.2;
 const UNAVAILABLE_OPACITY = 0.35;
 const PILL_RADIUS_PX = 999;
 
-const STICK_SIZE = "--jsengine-touch-stick-size";
-const BUTTON_SIZE = "--jsengine-touch-button-size";
-const GAP = "--jsengine-touch-gap";
+export const TOUCH_CONTROLS_SIZE_PROPERTIES = {
+    stick: "--jsengine-touch-stick-size",
+    button: "--jsengine-touch-button-size",
+    gap: "--jsengine-touch-gap",
+    column: "--jsengine-touch-column",
+} as const;
+
+const STICK_SIZE = TOUCH_CONTROLS_SIZE_PROPERTIES.stick;
+const BUTTON_SIZE = TOUCH_CONTROLS_SIZE_PROPERTIES.button;
+const GAP = TOUCH_CONTROLS_SIZE_PROPERTIES.gap;
+const COLUMN = TOUCH_CONTROLS_SIZE_PROPERTIES.column;
 const SAFE_LEFT = "env(safe-area-inset-left, 0px)";
 const SAFE_RIGHT = "env(safe-area-inset-right, 0px)";
 const SAFE_BOTTOM = "env(safe-area-inset-bottom, 0px)";
@@ -105,7 +116,7 @@ export const TOUCH_CONTROLS_STYLE_SHEET = `
     flex-direction: row-reverse;
     flex-wrap: wrap-reverse;
     gap: var(${GAP});
-    max-width: calc(${BUTTONS_PER_ROW} * var(${BUTTON_SIZE}) + ${BUTTONS_PER_ROW - 1} * var(${GAP}));
+    max-width: calc(${OVERLAY_BUTTONS_PER_ROW} * var(${BUTTON_SIZE}) + ${OVERLAY_BUTTONS_PER_ROW - 1} * var(${GAP}));
     pointer-events: none;
 }
 .${TOUCH_CONTROLS_CLASSES.buttonsAboveStick} {
@@ -151,5 +162,22 @@ export const TOUCH_CONTROLS_STYLE_SHEET = `
 }
 .${TOUCH_CONTROLS_CLASSES.button}.${TOUCH_CONTROLS_CLASSES.pressed} {
     background: rgba(255, 255, 255, 0.45);
+}
+.${TOUCH_CONTROLS_CLASSES.columns} .${TOUCH_CONTROLS_CLASSES.leftStick} {
+    left: calc((var(${COLUMN}) - var(${STICK_SIZE})) / 2);
+}
+.${TOUCH_CONTROLS_CLASSES.columns} .${TOUCH_CONTROLS_CLASSES.rightStick} {
+    right: calc((var(${COLUMN}) - var(${STICK_SIZE})) / 2);
+}
+.${TOUCH_CONTROLS_CLASSES.columns} .${TOUCH_CONTROLS_CLASSES.buttons} {
+    right: 0;
+    width: var(${COLUMN});
+    max-width: none;
+    justify-content: center;
+}
+.${TOUCH_CONTROLS_CLASSES.columns} .${TOUCH_CONTROLS_CLASSES.tilt} {
+    left: calc(var(${COLUMN}) / 2);
+    top: var(${GAP});
+    bottom: auto;
 }
 `;

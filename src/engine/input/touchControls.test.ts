@@ -12,9 +12,10 @@ import {GAMEPAD_SLOT_LIMIT} from "./inputEvent";
 import {TouchControls, TouchControlsButton} from "./touchControls";
 import {readTouchControlsCommand} from "./touchControlsCommandDecoding";
 import type {TouchControlsCommand} from "./touchControlsCommandDecoding";
-import {TOUCH_CONTROLS_CHANNEL_NAME, TOUCH_CONTROLS_OPCODES, TOUCH_CONTROLS_PAD} from "./touchControlsCommands";
+import {SHOW_LAYOUT_FIELDS, TOUCH_CONTROLS_CHANNEL_NAME, TOUCH_CONTROLS_OPCODES, TOUCH_CONTROLS_PAD} from "./touchControlsCommands";
 import {TOUCH_CONTROL_SYSTEMS} from "./touchControlSystems";
 import {TouchControlsSystem} from "./touchControlsSystem";
+import {FIT_RESERVED_TO_CONTROLS, TouchControlsPlacement} from "./touchControlsPlacement";
 import {TouchControlsVisibility} from "./touchControlsVisibility";
 import {DEFAULT_GYRO_DEADZONE_DEGREES, DEFAULT_GYRO_FULL_TILT_DEGREES, TouchGyroDirection, TouchGyroStick} from "./touchControlsGyro";
 import type {TouchControlsGyroLayout} from "./touchControlsCommandDecoding";
@@ -33,6 +34,10 @@ const UNKNOWN_OPCODE = 99;
 const STEEP_FULL_TILT_DEGREES = 15;
 const WIDE_DEADZONE_DEGREES = 6;
 const TOUCH_CONTROLS_PATH = "assets/touchControls.asset.json";
+const RESERVED_CSS_PX = 120;
+const UNKNOWN_PLACEMENT = 7;
+const FIRST_ENUM_MEMBER = 0;
+const NO_BUTTONS = 0;
 const DEFAULT_GYRO: TouchControlsGyroLayout = {
     stick: TouchGyroStick.None,
     fullTiltDegrees: DEFAULT_GYRO_FULL_TILT_DEGREES,
@@ -112,6 +117,8 @@ describe("TouchControlsSystem", () => {
                 rightStick: true,
                 opacity: THREE_QUARTERS,
                 gyro: DEFAULT_GYRO,
+                placement: TouchControlsPlacement.Overlay,
+                reservedCssPx: FIT_RESERVED_TO_CONTROLS,
                 buttons: [{button: GamepadButton.South, label: ACCENTED_LABEL}, {button: GamepadButton.Start, label: ""}],
             },
         }]);
@@ -158,6 +165,17 @@ describe("TouchControlsSystem", () => {
         expect(gyros).toEqual([sent, {...sent, yDirection: TouchGyroDirection.Inverted}]);
     });
 
+    test("placement and reserved size round-trip through the layout command, and changing one sends the layout again", () => {
+        const {world, player} = touchWorld();
+        const controls = world.resources.getOrCreate(TouchControls);
+        controls.placement = TouchControlsPlacement.Beside;
+        world.step();
+        controls.reservedCssPx = RESERVED_CSS_PX;
+        stepFrames(world, QUIET_FRAMES);
+        const placements = decodedCommands(player).map(command => command.kind === "showLayout" ? [command.layout.placement, command.layout.reservedCssPx] : undefined);
+        expect(placements).toEqual([[TouchControlsPlacement.Beside, FIT_RESERVED_TO_CONTROLS], [TouchControlsPlacement.Beside, RESERVED_CSS_PX]]);
+    });
+
     test("removing the resource sends one remove, and adding it back sends the layout again", () => {
         const {world, player} = touchWorld();
         world.resources.getOrCreate(TouchControls);
@@ -195,6 +213,7 @@ describe("TouchControls data asset", () => {
         expect([controls.gyroStick, controls.gyroFullTiltDegrees, controls.gyroDeadzoneDegrees, controls.gyroXDirection, controls.gyroYDirection]).toEqual([
             DEFAULT_GYRO.stick, DEFAULT_GYRO.fullTiltDegrees, DEFAULT_GYRO.deadzoneDegrees, DEFAULT_GYRO.xDirection, DEFAULT_GYRO.yDirection,
         ]);
+        expect([controls.placement, controls.reservedCssPx]).toEqual([TouchControlsPlacement.Overlay, FIT_RESERVED_TO_CONTROLS]);
         expect(assets.schemaChangesOf(TOUCH_CONTROLS_PATH)).toEqual([]);
     });
 });
@@ -213,6 +232,19 @@ describe("readTouchControlsCommand", () => {
 
     test("reads a remove", () => {
         expect(readTouchControlsCommand(readerOf(TOUCH_CONTROLS_CHANNEL_NAME, TOUCH_CONTROLS_OPCODES.remove))).toEqual({kind: "remove"});
+    });
+
+    test("rejects a layout with an unknown placement", () => {
+        const commands = new HostCommands(), player = new MemoryHostCommandPlayer();
+        commands.player = player;
+        commands.beginRecord(commands.channel(TOUCH_CONTROLS_CHANNEL_NAME), TOUCH_CONTROLS_OPCODES.showLayout);
+        for (let field = 0; field < SHOW_LAYOUT_FIELDS.buttonCount; field++) commands.pushField(field === SHOW_LAYOUT_FIELDS.placement ? UNKNOWN_PLACEMENT : FIRST_ENUM_MEMBER);
+        commands.pushField(NO_BUTTONS);
+        commands.playBack();
+        const reader = new HostCommandReader();
+        reader.reset(player.batches[0]);
+        reader.next();
+        expect(() => readTouchControlsCommand(reader)).toThrow("placement");
     });
 
     test("rejects a record of another channel or an unknown opcode", () => {
