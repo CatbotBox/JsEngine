@@ -31,9 +31,14 @@ const HudMode = {
     Coop: 2,
     Versus: 3,
     Survival: 4,
+    CoopSurvival: 5,
 } as const;
 
 type HudMode = typeof HudMode[keyof typeof HudMode];
+
+function isSurvivalMode(mode: HudMode): boolean {
+    return mode === HudMode.Survival || mode === HudMode.CoopSurvival;
+}
 
 export class HudSystem extends System {
     private _huds = this.createEntityQuery([TanksHud]);
@@ -79,14 +84,14 @@ export class HudSystem extends System {
         this._playerTarget = mode === HudMode.Solo || mode === HudMode.Coop ? playerKillsToWinOf(this.world) : NO_TARGET;
         this._slots.stream(SLOT_ROWS).consume(({slot, label}) => this.showScore(slot.player, label));
         const botTarget = mode === HudMode.Solo || mode === HudMode.Coop ? botTeamKillsToWinOf(this.world) : NO_TARGET;
-        const botKey = mode === HudMode.Survival ? this.botsLeft() : this._botKills, botSecondKey = botTarget * MODE_KEY_STRIDE + mode;
+        const botKey = isSurvivalMode(mode) ? this.botsLeft() : this._botKills, botSecondKey = botTarget * MODE_KEY_STRIDE + mode;
         if (this._botScoreText.isStale(botKey, botSecondKey)) this._botScoreText.remember(botKey, this.botScoreText(look, botTarget), botSecondKey);
         showUiText(this.world, hud.botScore, this._botScoreText.text, config.botTint);
         this.showGoal(hud, look);
     }
 
     private hudModeNow(): HudMode {
-        if (playsSurvival(this.world)) return HudMode.Survival;
+        if (playsSurvival(this.world)) return isCoop(this.world) ? HudMode.CoopSurvival : HudMode.Survival;
         if (isSolo(this.world)) return HudMode.Solo;
         if (isCoop(this.world)) return HudMode.Coop;
         return isVersus(this.world) ? HudMode.Versus : HudMode.Waiting;
@@ -98,7 +103,7 @@ export class HudSystem extends System {
     }
 
     private botScoreText(look: TanksHudConfig, botTarget: number): string {
-        if (this._mode === HudMode.Survival) return formatHudText(this._config.survival.hud.botsLeftFormat, {bots: this.botsLeft()});
+        if (isSurvivalMode(this._mode)) return formatHudText(this._config.survival.hud.botsLeftFormat, {bots: this.botsLeft()});
         if (this._botKills === NO_SCORE) return NO_TEXT;
         if (botTarget === NO_TARGET) return formatHudText(look.botScoreFormat, {kills: this._botKills});
         return formatHudText(look.soloBotScoreFormat, {kills: this._botKills, target: botTarget});
@@ -106,9 +111,9 @@ export class HudSystem extends System {
 
     private showGoal(hud: Readonly<TanksHud>, look: TanksHudConfig): void {
         const mode = this._mode, state = this.world.resources.get(TanksState);
-        const score = mode === HudMode.Solo || mode === HudMode.Coop || mode === HudMode.Survival ? state.score : NO_SCORE;
+        const score = mode === HudMode.Solo || mode === HudMode.Coop || isSurvivalMode(mode) ? state.score : NO_SCORE;
         const teamKills = mode === HudMode.Coop ? state.stageKills : NO_SCORE;
-        const lives = mode === HudMode.Survival ? state.lives : NO_SCORE;
+        const lives = isSurvivalMode(mode) ? state.lives : NO_SCORE;
         const key = score * MODE_KEY_STRIDE + mode, secondKey = (teamKills * MODE_KEY_STRIDE + this._playerTarget) * MODE_KEY_STRIDE + lives;
         if (this._goalText.isStale(key, secondKey)) this._goalText.remember(key, this.goalText(look, score, teamKills, lives), secondKey);
         showUiText(this.world, hud.goal, this._goalText.text, look.textRgb);
@@ -117,6 +122,7 @@ export class HudSystem extends System {
     private goalText(look: TanksHudConfig, score: number, teamKills: number, lives: number): string {
         switch (this._mode) {
             case HudMode.Survival:
+            case HudMode.CoopSurvival:
                 return formatHudText(this._config.survival.hud.goalFormat, {lives, score});
             case HudMode.Solo:
                 return formatHudText(look.runScoreFormat, {score});
@@ -162,6 +168,7 @@ export class HudSystem extends System {
             case HudMode.Solo:
                 return formatHudText(look.soloScoreFormat, {player, kills, target: this._playerTarget});
             case HudMode.Coop:
+            case HudMode.CoopSurvival:
                 return formatHudText(local ? this._config.coop.hud.localPlayerFormat : this._config.coop.hud.playerFormat, {player, kills});
             default:
                 return formatHudText(local ? look.localScoreFormat : look.scoreFormat, {player, kills});
