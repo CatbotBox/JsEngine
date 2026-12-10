@@ -1,7 +1,7 @@
 import {commandBufferOf, NULL_ENTITY} from "@jsengine/engine/core";
 import type {Entity} from "@jsengine/engine/core";
 import {Input} from "@jsengine/engine/input";
-import {UiFocus, UiText} from "@jsengine/engine/ui";
+import {NOT_IN_TREE, UiFocus, UiText, UiTreeIndex} from "@jsengine/engine/ui";
 import {ShopMenuAction, ShopTitle} from "./components";
 import {clickedMenuAction, focusedMenuAction, focusFirstMenuButton, moveMenuFocus} from "./menuButtons";
 import {menuStepOf, NO_MENU_STEP} from "./menuInput";
@@ -22,6 +22,7 @@ export class ShopTitleSystem extends ShopSystem {
     private _actions!: ProjectInputActions;
     private _shownMenu: Entity = NULL_ENTITY;
     private _focusPending = false;
+    private _continueShown = false;
 
     protected onCreate(): void {
         this.requireResourceForUpdate(ShopState);
@@ -36,7 +37,7 @@ export class ShopTitleSystem extends ShopSystem {
             this.show(title);
             return;
         }
-        if (this._focusPending && focusFirstMenuButton(this.world, title.menu, this._buttonOrder)) this._focusPending = false;
+        if (this._focusPending && this.laidOutAsShown(title) && focusFirstMenuButton(this.world, title.menu, this._buttonOrder)) this._focusPending = false;
         const input = this.world.resources.get(Input), actions = this._actions;
         const action = clickedMenuAction(this.world) ?? (input.actionPressed(actions.confirm) ? focusedMenuAction(this.world) : undefined);
         if (action !== undefined) {
@@ -60,7 +61,13 @@ export class ShopTitleSystem extends ShopSystem {
         const record = entityManager.getComponent<UiText>(title.record, UiText);
         if (record !== undefined) record.text = `Best: the deed in ${daysText(bestDays)}`;
         if (entityManager.exists(title.record)) buffer.setEnabledState(title.record, bestDays !== NO_RECORD);
-        if (entityManager.exists(title.continueButton)) buffer.setEnabledState(title.continueButton, hasSavedShop(this.world));
+        this._continueShown = entityManager.exists(title.continueButton) && hasSavedShop(this.world);
+        if (entityManager.exists(title.continueButton)) buffer.setEnabledState(title.continueButton, this._continueShown);
+    }
+
+    private laidOutAsShown(title: ShopTitle): boolean {
+        const tree = this.world.resources.tryGet(UiTreeIndex);
+        return tree !== undefined && (tree.indexOf(title.continueButton) !== NOT_IN_TREE) === this._continueShown;
     }
 
     private activate(action: ShopMenuAction): void {
