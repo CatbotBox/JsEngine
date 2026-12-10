@@ -8,6 +8,7 @@ export const MarbleSetting = {
     InvertTilt: "invertTilt",
     UiSize: "uiSize",
     Fullscreen: "fullscreen",
+    Ghost: "ghost",
 } as const;
 
 export type MarbleSetting = typeof MarbleSetting[keyof typeof MarbleSetting];

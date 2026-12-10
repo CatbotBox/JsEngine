@@ -3,6 +3,7 @@ import type {World} from "@jsengine/engine/core";
 import {SaveData} from "@jsengine/engine/saveData";
 import {MarbleMedal, MarbleRecord, MarbleSettings} from "../generated/config";
 import type {MarbleConfig, MarbleState, MedalTimes} from "../generated/config";
+import {raceGhostRunOf} from "./ghostRun";
 import {FIRST_LEVEL_INDEX, levelIndexAfter} from "./levels";
 import {MEDALS_BY_RANK, noProgress, PROGRESS_DOCUMENT} from "./saveDocument";
 import type {LevelRecord, MarbleProgressData, SavedSettings} from "./saveDocument";
@@ -42,6 +43,7 @@ export function resetProgress(world: World): void {
     const progress = marbleProgressOf(world);
     progress.data.records.clear();
     progress.data.unlocked.clear();
+    progress.data.ghosts.clear();
     progress.revision++;
     saveDataOf(world).save(PROGRESS_DOCUMENT, progress.data);
 }
@@ -120,6 +122,12 @@ function recordOf(previousOrUndefined: LevelRecord | undefined, state: MarbleSta
     };
 }
 
+function keepGhost(world: World, progress: MarbleProgressData, levelId: string, durationMs: number): void {
+    const track = raceGhostRunOf(world).recorder.trackOf(durationMs);
+    if (track === undefined) progress.ghosts.delete(levelId);
+    else progress.ghosts.set(levelId, track);
+}
+
 function improves(record: LevelRecord, previous: LevelRecord): boolean {
     return record.bestTimeMs < previous.bestTimeMs || record.fewestFalls < previous.fewestFalls || record.bestMedal !== previous.bestMedal || record.mostGems > previous.mostGems;
 }
@@ -135,6 +143,7 @@ export function recordLevelResult(world: World, config: MarbleConfig, state: Mar
     else state.record = improves(record, previous) ? MarbleRecord.NewBest : MarbleRecord.None;
     const unlocked = unlockLevelAfter(config, data, state.levelIndex);
     if (state.record === MarbleRecord.None && !unlocked) return;
+    if (previous === undefined || state.elapsedMs < previous.bestTimeMs) keepGhost(world, data, level.id, state.elapsedMs);
     data.records.set(level.id, record);
     progress.revision++;
     saveDataOf(world).save(PROGRESS_DOCUMENT, data);

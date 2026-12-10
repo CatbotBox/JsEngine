@@ -3,6 +3,7 @@ import type {Component, ComponentCtor, EntityQuery, SystemCtor} from "@jsengine/
 import {lastInputDeviceOf} from "@jsengine/engine/input";
 import type {InputDevice} from "@jsengine/engine/input";
 import {AfterPhysicsSystemGroup} from "@jsengine/engine/physics";
+import type {TextColor} from "@jsengine/engine/rendering";
 import {formatHudText, UiText} from "@jsengine/engine/ui";
 import type {HudValues} from "@jsengine/engine/ui";
 import {BannerText, StatusText} from "./components";
@@ -10,11 +11,12 @@ import {hintTextFor} from "./controlHints";
 import {gemTotalOf} from "./gems";
 import {LEVEL_NUMBER_OFFSET, secondsText} from "./levels";
 import {MarbleFlowSystem} from "./marbleFlow";
-import {MarbleConfig, MarblePhase, MarbleState} from "../generated/config";
+import {BannerTone, MarbleConfig, MarblePhase, MarbleState} from "../generated/config";
 
 const NO_BANNER = "";
 const NO_TIME_MS = 0;
 const UNNAMED_LEVEL = "";
+const CELEBRATION_OVER_MS = 0;
 
 function showText<IncSpec extends readonly ComponentCtor<Component>[]>(query: EntityQuery<IncSpec>, text: string): void {
     query.stream({write: {label: UiText}}).consume(row => {
@@ -23,7 +25,25 @@ function showText<IncSpec extends readonly ComponentCtor<Component>[]>(query: En
     });
 }
 
+function showBanner<IncSpec extends readonly ComponentCtor<Component>[]>(query: EntityQuery<IncSpec>, text: string, color: TextColor): void {
+    query.stream({write: {label: UiText}}).consume(row => {
+        if (row.label.text === text && row.label.foreground === color) return Unchanged;
+        row.label.text = text;
+        row.label.foreground = color;
+    });
+}
+
+function finishSplitShown(state: MarbleState): boolean {
+    return state.phase === MarblePhase.Won && state.celebrationRemainingMs > CELEBRATION_OVER_MS && state.bannerTone !== BannerTone.Plain;
+}
+
+function bannerColorOf(state: MarbleState, config: MarbleConfig): TextColor {
+    if (state.bannerTone === BannerTone.Ahead) return config.ghostRace.aheadColor;
+    return state.bannerTone === BannerTone.Behind ? config.ghostRace.behindColor : config.bannerColor;
+}
+
 function bannerOf(state: MarbleState, config: MarbleConfig, device: InputDevice): string {
+    if (finishSplitShown(state)) return state.bannerRemainingMs > NO_TIME_MS ? state.bannerText : NO_BANNER;
     if (state.phase !== MarblePhase.Playing || state.paused) return NO_BANNER;
     if (state.bannerRemainingMs > NO_TIME_MS) return state.bannerText;
     return state.elapsedMs === NO_TIME_MS ? hintTextFor(config.hints.start, device) : NO_BANNER;
@@ -55,6 +75,6 @@ export class MarbleHudSystem extends System {
         const config = this.world.resources.get(MarbleConfig), state = this.world.resources.get(MarbleState);
         const values: HudValues = {level: levelLabelOf(state, config), time: secondsText(state.elapsedMs), falls: state.falls, gems: state.gems, total: gemTotalOf(config, state.levelIndex)};
         showText(this.statuses, formatHudText(config.statusText, values));
-        showText(this.banners, bannerOf(state, config, lastInputDeviceOf(this.world)));
+        showBanner(this.banners, bannerOf(state, config, lastInputDeviceOf(this.world)), bannerColorOf(state, config));
     }
 }

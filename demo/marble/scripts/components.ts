@@ -68,6 +68,10 @@ export class MarbleGhost extends Component {
     public static readonly category = MARBLE_CATEGORY;
 }
 
+export class RaceGhost extends Component {
+    public static readonly category = MARBLE_CATEGORY;
+}
+
 export class GoalPad extends Component {
     public static readonly category = MARBLE_CATEGORY;
 }

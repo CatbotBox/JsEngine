@@ -1,0 +1,45 @@
+{
+  "format": "jsengine-scene",
+  "version": 3,
+  "entities": [
+    {
+      "id": 1,
+      "name": "raceGhost",
+      "enabled": false,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            0,
+            0,
+            0
+          ]
+        },
+        "LocalRotation": {
+          "xyzw": [
+            0,
+            0,
+            0,
+            1
+          ]
+        },
+        "LocalScale": {
+          "xyz": [
+            0.4,
+            0.4,
+            0.4
+          ]
+        },
+        "RenderMesh": {
+          "mesh": {
+            "path": "models/raceGhost/raceGhost.obj"
+          },
+          "color": "#b08ce8",
+          "faceCulling": "BackFaces"
+        },
+        "RaceGhost": {},
+        "LocalToWorld": {},
+        "RenderBounds": {}
+      }
+    }
+  ]
+}

@@ -128,6 +128,26 @@
       }
     },
     {
+      "id": 18,
+      "name": "resultGhost",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 4
+        },
+        "UiText": {
+          "text": "",
+          "foreground": {
+            "palette": 13
+          },
+          "alignX": "center"
+        },
+        "ResultText": {
+          "line": "Ghost"
+        }
+      }
+    },
+    {
       "id": 7,
       "name": "resultAwards",
       "enabled": true,

@@ -13,17 +13,19 @@ import {EFFECT_OPTIONS} from "./audioBuses";
 import {Checkpoint, Goal, Marble, StartPad} from "./components";
 import {levelIndexOfScene} from "./levels";
 import {recordLevelResult} from "./progress";
+import {showCheckpointSplit, showFinishSplit} from "./ghostSplits";
 import {rumbleOnFall} from "./rumble";
 import {spawnSparkles} from "./sparkles";
 import type {BurstOrigin} from "./sparkles";
 import {loadMarbleLevel, reloadMarbleState} from "./sceneFlow";
-import {MarbleConfig, MarblePhase, MarbleState} from "../generated/config";
+import {BannerTone, MarbleConfig, MarblePhase, MarbleState} from "../generated/config";
 import {projectInputActionsOf} from "../generated/inputActions";
 import type {ProjectInputActions} from "../generated/inputActions";
 
 const STOPPED = 0;
 const LEVEL_RAD = 0;
 const NO_SCENE_LOADS = 0;
+const UNNAMED_CHECKPOINT = "";
 
 function playSound(world: World, clip: AudioClip | undefined): void {
     if (clip !== undefined) AudioOneShot.play(world, clip, EFFECT_OPTIONS);
@@ -31,6 +33,7 @@ function playSound(world: World, clip: AudioClip | undefined): void {
 
 function showBanner(state: MarbleState, text: string, config: MarbleConfig): void {
     state.bannerText = text;
+    state.bannerTone = BannerTone.Plain;
     state.bannerRemainingMs = config.bannerMs;
 }
 
@@ -108,6 +111,7 @@ export class MarbleFlowSystem extends System {
                 state.phase = MarblePhase.Won;
                 state.celebrationRemainingMs = config.goalCelebration.resultsDelayMs;
                 recordLevelResult(this.world, config, state);
+                showFinishSplit(this.world, state, config);
                 playSound(this.world, config.sounds.goal);
                 spawnSparkles(this.world, config.goalCelebration.burst, this.originOf(zone));
             }
@@ -116,6 +120,7 @@ export class MarbleFlowSystem extends System {
             if (Vec.equals(state.checkpointUnits, position)) continue;
             Vec.copy(state.checkpointUnits, position);
             showBanner(state, config.checkpointText, config);
+            showCheckpointSplit(this.world, state, config, entities.nameOf(zone) ?? UNNAMED_CHECKPOINT);
             playSound(this.world, config.sounds.checkpoint);
             state.padFlashRemainingMs = config.checkpointFlash.flashMs;
             spawnSparkles(this.world, config.checkpointFlash.burst, this.originOf(zone));

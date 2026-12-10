@@ -345,6 +345,71 @@
       }
     },
     {
+      "id": 28,
+      "name": "ghostRow",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 4
+        },
+        "UiLayout": {
+          "direction": "row",
+          "gap": 2,
+          "align": "center"
+        },
+        "SettingRow": {
+          "setting": "Ghost"
+        }
+      }
+    },
+    {
+      "id": 29,
+      "name": "ghostLabel",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 28
+        },
+        "UiText": {
+          "text": "Ghost",
+          "alignX": "start"
+        },
+        "UiButton": {
+          "border": "none"
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 18
+        },
+        "MarbleMenuButton": {
+          "action": "AdjustSetting",
+          "levelIndex": 0
+        }
+      }
+    },
+    {
+      "id": 30,
+      "name": "ghostValue",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 28
+        },
+        "UiText": {
+          "text": ""
+        },
+        "UiButton": {
+          "border": "none"
+        },
+        "UiFocusable": {
+          "tabIndex": -1,
+          "focusOnClick": false
+        },
+        "UiToggle": {},
+        "SettingValue": {}
+      }
+    },
+    {
       "id": 17,
       "name": "uiSizeRow",
       "enabled": true,

@@ -16,6 +16,7 @@ export function settingsSnapshotOf(settings: MarbleSettings): SavedSettings {
         invertTiltForward: settings.invertTiltForward,
         uiSizePercent: settings.uiSizePercent,
         fullscreen: settings.fullscreen,
+        showGhost: settings.showGhost,
     };
 }
 
@@ -29,4 +30,5 @@ export function applySavedSettings(world: World, savedOrUndefined: SavedSettings
     settings.uiSizePercent = percentWithin(ranges.uiSizePercent, savedOrUndefined.uiSizePercent);
     settings.invertTiltForward = savedOrUndefined.invertTiltForward;
     settings.fullscreen = savedOrUndefined.fullscreen;
+    if (savedOrUndefined.showGhost !== undefined) settings.showGhost = savedOrUndefined.showGhost;
 }

@@ -120,7 +120,7 @@ async function checkFallback(label: string, text: string): Promise<void> {
 
 async function checkUnreadableSaves(): Promise<void> {
     log("--- unreadable, old and malformed saves fall back to defaults");
-    const goodShape = PROGRESS_DOCUMENT.write!({records: new Map(), unlocked: new Set([LANES_ID]), settings: NO_SETTINGS});
+    const goodShape = PROGRESS_DOCUMENT.write!({records: new Map(), unlocked: new Set([LANES_ID]), ghosts: new Map(), settings: NO_SETTINGS});
     await checkFallback("unreadable text", UNREADABLE_TEXT);
     await checkFallback("an old version", JSON.stringify({format: SAVE_DOCUMENT_FORMAT, version: OLD_VERSION, data: goodShape}));
     await checkFallback("a newer version", saveDocumentText(FUTURE_VERSION, goodShape));

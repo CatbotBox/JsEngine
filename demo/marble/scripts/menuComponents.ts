@@ -23,6 +23,7 @@ export const ResultLine = {
     Level: "level",
     Run: "run",
     Gems: "gems",
+    Ghost: "ghost",
     Medal: "medal",
     NextMedal: "nextMedal",
     Record: "record",

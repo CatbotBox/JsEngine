@@ -8,7 +8,8 @@
     "tiltSensitivityPercent": "integer",
     "invertTiltForward": "boolean",
     "uiSizePercent": "integer",
-    "fullscreen": "boolean"
+    "fullscreen": "boolean",
+    "showGhost": "boolean"
   },
   "fields": {
     "musicVolumePercent": 50,
@@ -16,6 +17,7 @@
     "tiltSensitivityPercent": 100,
     "invertTiltForward": false,
     "uiSizePercent": 100,
-    "fullscreen": true
+    "fullscreen": true,
+    "showGhost": true
   }
 }
