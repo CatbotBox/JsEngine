@@ -22,7 +22,7 @@ const MAX_LOAD_WAITS = 20;
 const STEER_GAIN = 1.2;
 const STEER_DAMPING = 1;
 const STEER_DEAD_ZONE = 0.2;
-const REACHED_UNITS = 0.5;
+export const REACHED_UNITS = 0.5;
 const POSITION_TOLERANCE = 0.05;
 const NO_KEYS: readonly Key[] = [];
 const WITH_ENTITIES = {includeEntity: true} as const;
@@ -60,6 +60,19 @@ export type SteerInput = typeof SteerInput[keyof typeof SteerInput];
 
 function stickValueOf(push: number): number {
     return Math.max(-STICK_LIMIT, Math.min(STICK_LIMIT, push / STICK_FULL_PUSH));
+}
+
+export function steeringPush(targetUnits: number, marbleUnits: number, marbleUnitsPerSecond: number): number {
+    return STEER_GAIN * (targetUnits - marbleUnits) - STEER_DAMPING * marbleUnitsPerSecond;
+}
+
+export function steeringKeys(pushX: number, pushZ: number): Key[] {
+    const keys: Key[] = [];
+    if (pushX > STEER_DEAD_ZONE) keys.push(Key.D);
+    else if (pushX < -STEER_DEAD_ZONE) keys.push(Key.A);
+    if (pushZ > STEER_DEAD_ZONE) keys.push(Key.W);
+    else if (pushZ < -STEER_DEAD_ZONE) keys.push(Key.S);
+    return keys;
 }
 
 function pendingWorkSettled(): Promise<void> {
@@ -351,15 +364,6 @@ export class MarbleDriver {
         this.stickY = y;
     }
 
-    private holdSteerKeys(pushX: number, pushZ: number): void {
-        const keys: Key[] = [];
-        if (pushX > STEER_DEAD_ZONE) keys.push(Key.D);
-        else if (pushX < -STEER_DEAD_ZONE) keys.push(Key.A);
-        if (pushZ > STEER_DEAD_ZONE) keys.push(Key.W);
-        else if (pushZ < -STEER_DEAD_ZONE) keys.push(Key.S);
-        this.hold(keys);
-    }
-
     public placeMarble([x, z]: Waypoint, [vx, vz]: Waypoint): void {
         new EntityQuery(this.world, [Marble, LocalPosition, Velocity, AngularVelocity]).stream({write: {position: LocalPosition, velocity: Velocity, spin: AngularVelocity}}).consume(row => {
             row.position.x = x;
@@ -402,10 +406,10 @@ export class MarbleDriver {
         for (let frame = 0; frame < MAX_LEG_FRAMES; frame++) {
             if (done()) return true;
             const marble = this.marble(), ground = groundVelocity();
-            const pushX = STEER_GAIN * (targetX() - marble.x) - STEER_DAMPING * (marble.vx - ground.vx);
-            const pushZ = STEER_GAIN * (targetZ() - marble.z) - STEER_DAMPING * (marble.vz - ground.vz);
+            const pushX = steeringPush(targetX(), marble.x, marble.vx - ground.vx);
+            const pushZ = steeringPush(targetZ(), marble.z, marble.vz - ground.vz);
             if (this.steerInput === SteerInput.PadStick) this.holdStick(stickValueOf(pushX), -stickValueOf(pushZ));
-            else this.holdSteerKeys(pushX, pushZ);
+            else this.hold(steeringKeys(pushX, pushZ));
             this.step();
         }
         return done();

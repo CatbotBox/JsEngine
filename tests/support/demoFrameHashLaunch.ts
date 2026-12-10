@@ -5,12 +5,13 @@ import {joinPath, normalizePath} from "../../src/engine/platform";
 import type {FileSource, FileStat} from "../../src/engine/platform";
 import {SWARM_CONFIG_FILE} from "../../demo/swarm/scripts/session";
 import {DEMO_3D_CONFIG_FILE} from "../../demo/3d/scripts/modelCatalog";
-import {DEMO_2D_PROJECT, DEMO_3D_PROJECT, startCellsDemo, startPixelsDemo, SWARM_PROJECT, TANKS_PROJECT, WIDGETS_PROJECT} from "./demoProjects";
+import {FixedCalendarDate} from "../../demo/marble/scripts/calendarDate";
+import {DEMO_2D_PROJECT, DEMO_3D_PROJECT, MARBLE_PROJECT, startCellsDemo, startPixelsDemo, SWARM_PROJECT, TANKS_PROJECT, WIDGETS_PROJECT} from "./demoProjects";
 import type {DemoProject} from "./demoProjects";
 import {markSwarmTipsSeen} from "./swarm/progress";
 import {insertSaveData} from "./tanks/tanksSaves";
 
-export type HashedDemo = "swarm" | "tanks" | "2d" | "3d" | "widgets";
+export type HashedDemo = "swarm" | "tanks" | "2d" | "3d" | "widgets" | "marble";
 export type HashedBackend = "cells" | "pixels";
 
 export type HashedOutput =
@@ -25,6 +26,7 @@ export interface DemoFrameHashLaunch {
 
 export const SWARM_FRAME_HASH_SEED = 20261116;
 export const DEMO_3D_FRAME_HASH_SEED = 20261128;
+export const MARBLE_FRAME_HASH_DATE = "2026-11-16";
 export const DEMO_3D_FRAME_HASH_MODEL_PREFABS: readonly string[] = ["prefabs/cube.prefab.json", "prefabs/blender_monkey.prefab.json"];
 
 interface ModelEntryJson {
@@ -43,7 +45,7 @@ export type TextOverlay = (text: string) => string;
 
 const DEMO_3D_CONFIG_SITE_PATH = normalizePath(joinPath(DEMO_3D_PROJECT.directory, DEMO_3D_CONFIG_FILE));
 const SWARM_CONFIG_SITE_PATH = normalizePath(joinPath(SWARM_PROJECT.directory, SWARM_CONFIG_FILE));
-const HASHED_PROJECTS: Readonly<Record<HashedDemo, DemoProject>> = {swarm: SWARM_PROJECT, tanks: TANKS_PROJECT, "2d": DEMO_2D_PROJECT, "3d": DEMO_3D_PROJECT, widgets: WIDGETS_PROJECT};
+const HASHED_PROJECTS: Readonly<Record<HashedDemo, DemoProject>> = {swarm: SWARM_PROJECT, tanks: TANKS_PROJECT, "2d": DEMO_2D_PROJECT, "3d": DEMO_3D_PROJECT, widgets: WIDGETS_PROJECT, marble: MARBLE_PROJECT};
 
 function frameHashDemo3dConfigText(text: string): string {
     const document = JSON.parse(text) as Demo3dConfigDocumentJson;
@@ -105,6 +107,7 @@ export function demoFrameHashFiles(demo: HashedDemo, files: FileSource): FileSou
         case "tanks":
         case "2d":
         case "widgets":
+        case "marble":
             return files;
         case "3d":
             return new OverlaidFileSource(files, new Map([[DEMO_3D_CONFIG_SITE_PATH, frameHashDemo3dConfigText]]));
@@ -115,6 +118,7 @@ export async function startDemoForFrameHashes(launch: DemoFrameHashLaunch): Prom
     const project = HASHED_PROJECTS[launch.demo];
     const output = launch.output;
     if (launch.demo === "tanks") await insertSaveData(launch.world);
+    if (launch.demo === "marble") launch.world.resources.insert(new FixedCalendarDate()).text = MARBLE_FRAME_HASH_DATE;
     if (output.backend === "cells") await startCellsDemo(launch.world, output.presenter, project);
     else await startPixelsDemo(launch.world, output.presenter, project);
     if (launch.demo === "swarm") markSwarmTipsSeen(launch.world);
