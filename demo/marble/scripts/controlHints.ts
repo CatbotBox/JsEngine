@@ -12,6 +12,8 @@ export const ControlHintKind = {
     Results: "results",
     Settings: "settings",
     Title: "title",
+    Records: "records",
+    Panel: "panel",
 } as const;
 
 export type ControlHintKind = typeof ControlHintKind[keyof typeof ControlHintKind];

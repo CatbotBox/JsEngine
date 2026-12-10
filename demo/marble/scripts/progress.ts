@@ -14,6 +14,7 @@ import {applySavedSettings} from "./savedSettings";
 const NO_MS = 0;
 const NO_GEMS = 0;
 const NO_FALLS = 0;
+const NO_LEVELS = 0;
 const NEXT_RANK = 1;
 
 export class MarbleProgress extends Resource {
@@ -103,6 +104,22 @@ export function gemCountTotal(config: MarbleConfig): number {
     let total = NO_GEMS;
     for (const level of config.levels) total += level.gemCount;
     return total;
+}
+
+export function clearedLevelCount(config: MarbleConfig, progress: MarbleProgressData): number {
+    let cleared = NO_LEVELS;
+    for (const level of config.levels) {
+        if (progress.records.has(level.id)) cleared++;
+    }
+    return cleared;
+}
+
+export function levelsWithMedal(config: MarbleConfig, progress: MarbleProgressData, medal: MarbleMedal): number {
+    let count = NO_LEVELS;
+    for (const level of config.levels) {
+        if (progress.records.get(level.id)?.bestMedal === medal) count++;
+    }
+    return count;
 }
 
 export function everyLevelCleared(config: MarbleConfig, progress: MarbleProgressData): boolean {

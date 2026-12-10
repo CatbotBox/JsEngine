@@ -69,7 +69,9 @@
       "settingsDetailText": "string",
       "gemsText": "string",
       "gemTotalText": "string",
-      "allGemsColor": "textColor"
+      "allGemsColor": "textColor",
+      "recordsDetailText": "string",
+      "statsDetailText": "string"
     },
     "ResultTexts": {
       "runText": "string",
@@ -105,7 +107,9 @@
       "pause": "HintText",
       "results": "HintText",
       "title": "HintText",
-      "settings": "HintText"
+      "settings": "HintText",
+      "records": "HintText",
+      "panel": "HintText"
     },
     "RumbleConfig": {
       "durationMs": "number",
@@ -237,7 +241,29 @@
       "tiedText": "string"
     },
     "MarbleRecords": {
-      "topRunCount": "integer"
+      "prefab": "asset<prefab>",
+      "topRunCount": "integer",
+      "texts": "RecordsTexts"
+    },
+    "RecordsTexts": {
+      "levelPageText": "string",
+      "marathonPageText": "string",
+      "timeText": "string",
+      "fallsText": "string",
+      "gemsText": "string",
+      "runText": "string",
+      "emptyText": "string"
+    },
+    "StatsTexts": {
+      "minutesText": "string",
+      "hoursText": "string",
+      "countText": "string",
+      "outOfText": "string",
+      "medalsText": "string"
+    },
+    "MarbleStatsPanel": {
+      "prefab": "asset<prefab>",
+      "texts": "StatsTexts"
     }
   },
   "schema": {
@@ -286,7 +312,8 @@
     "boostPads": "BoostPads",
     "bannerColor": "textColor",
     "ghostRace": "GhostRace",
-    "records": "MarbleRecords"
+    "records": "MarbleRecords",
+    "stats": "MarbleStatsPanel"
   },
   "fields": {
     "levels": [
@@ -417,6 +444,16 @@
         "keys": "Arrows: choose and change   Esc: back",
         "pad": "D-pad: choose and change   B: back",
         "touch": "Tap a setting or drag a slider"
+      },
+      "records": {
+        "keys": "Left/Right: level   Esc: back",
+        "pad": "D-pad: level   B: back",
+        "touch": "Tap Previous or Next"
+      },
+      "panel": {
+        "keys": "Enter / Esc: back",
+        "pad": "A / B: back",
+        "touch": "Tap Back"
       }
     },
     "checkpointText": "Checkpoint!",
@@ -513,7 +550,9 @@
       "settingsDetailText": "Volume, tilt, screen and saved progress",
       "gemsText": "{gems}/{total}",
       "gemTotalText": "Gems {gems}/{total}",
-      "allGemsColor": "#ff4fd8"
+      "allGemsColor": "#ff4fd8",
+      "recordsDetailText": "The top runs of every level",
+      "statsDetailText": "Play time, falls, medals and gems"
     },
     "results": {
       "runText": "Time {time} s   Falls {falls}",
@@ -761,7 +800,31 @@
       "tiedText": "Ghost {time} s: tied"
     },
     "records": {
-      "topRunCount": 5
+      "prefab": {
+        "path": "prefabs/recordsPanel.prefab.json"
+      },
+      "topRunCount": 5,
+      "texts": {
+        "levelPageText": "Level {number}: {name}",
+        "marathonPageText": "Marathon: all {count} levels",
+        "timeText": "{time} s",
+        "fallsText": "{falls}",
+        "gemsText": "{gems}/{total}",
+        "runText": "#{run}",
+        "emptyText": "--"
+      }
+    },
+    "stats": {
+      "prefab": {
+        "path": "prefabs/statsPanel.prefab.json"
+      },
+      "texts": {
+        "minutesText": "{minutes} min {seconds} s",
+        "hoursText": "{hours} h {minutes} min",
+        "countText": "{count}",
+        "outOfText": "{count}/{total}",
+        "medalsText": "Gold {gold}   Silver {silver}   Bronze {bronze}"
+      }
     }
   }
 }

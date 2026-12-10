@@ -242,8 +242,8 @@ async function checkPadAndPointer(): Promise<void> {
     const store = progressStore([], []), session = await startCellsMarble(store), {driver} = session, settings = settingsOf(session);
     await driver.titleLoaded();
     driver.connectPad();
-    driver.tapPad(GamepadButton.DPadDown);
-    expect(driver.focusedButton()?.action === MarbleMenuAction.OpenSettings, "D-pad down reaches Settings");
+    driver.tapPad(GamepadButton.DPadUp);
+    expect(driver.focusedButton()?.action === MarbleMenuAction.OpenSettings, "D-pad up wraps to Settings");
     driver.tapPad(GamepadButton.South);
     driver.settleMenu();
     expect(settingsOpen(session), "A opens the settings");

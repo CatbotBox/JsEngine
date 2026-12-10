@@ -1,0 +1,1004 @@
+{
+  "format": "jsengine-scene",
+  "version": 3,
+  "entities": [
+    {
+      "id": 1,
+      "name": "recordsMenu",
+      "enabled": true,
+      "components": {
+        "UiSortOrder": {
+          "order": 10
+        },
+        "UiBlocksGameInput": {},
+        "UiLayout": {
+          "direction": "column",
+          "justify": "center",
+          "align": "center"
+        }
+      }
+    },
+    {
+      "id": 2,
+      "name": "recordsPanel",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 1
+        },
+        "UiLayout": {
+          "direction": "column",
+          "paddingLeft": 2,
+          "paddingTop": 1,
+          "paddingRight": 2,
+          "paddingBottom": 1,
+          "gap": 1,
+          "align": "stretch"
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 44
+        },
+        "UiBox": {
+          "background": {
+            "palette": 0
+          },
+          "border": "double",
+          "borderColor": {
+            "palette": 14
+          }
+        },
+        "UiFocusScope": {}
+      }
+    },
+    {
+      "id": 3,
+      "name": "recordsTitle",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 2
+        },
+        "UiText": {
+          "text": "R E C O R D S",
+          "foreground": {
+            "palette": 14
+          },
+          "alignX": "center"
+        }
+      }
+    },
+    {
+      "id": 4,
+      "name": "recordsHeading",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 2
+        },
+        "UiText": {
+          "text": "",
+          "foreground": {
+            "palette": 11
+          },
+          "alignX": "center"
+        },
+        "RecordsHeading": {}
+      }
+    },
+    {
+      "id": 5,
+      "name": "recordsTable",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 2
+        },
+        "UiLayout": {
+          "direction": "column",
+          "gap": 0,
+          "align": "center"
+        }
+      }
+    },
+    {
+      "id": 6,
+      "name": "recordsHeader",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 5
+        },
+        "UiLayout": {
+          "direction": "row",
+          "gap": 2,
+          "align": "center"
+        }
+      }
+    },
+    {
+      "id": 7,
+      "name": "recordsHeaderPlace",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 6
+        },
+        "UiText": {
+          "text": "",
+          "foreground": {
+            "palette": 8
+          },
+          "alignX": "end"
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 4
+        }
+      }
+    },
+    {
+      "id": 8,
+      "name": "recordsHeaderTime",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 6
+        },
+        "UiText": {
+          "text": "TIME",
+          "foreground": {
+            "palette": 8
+          },
+          "alignX": "end"
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 9
+        }
+      }
+    },
+    {
+      "id": 9,
+      "name": "recordsHeaderFalls",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 6
+        },
+        "UiText": {
+          "text": "FALLS",
+          "foreground": {
+            "palette": 8
+          },
+          "alignX": "end"
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 6
+        }
+      }
+    },
+    {
+      "id": 10,
+      "name": "recordsHeaderGems",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 6
+        },
+        "UiText": {
+          "text": "GEMS",
+          "foreground": {
+            "palette": 8
+          },
+          "alignX": "end"
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 6
+        }
+      }
+    },
+    {
+      "id": 11,
+      "name": "recordsHeaderRun",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 6
+        },
+        "UiText": {
+          "text": "RUN",
+          "foreground": {
+            "palette": 8
+          },
+          "alignX": "end"
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 6
+        }
+      }
+    },
+    {
+      "id": 12,
+      "name": "recordsPlace1Row",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 5
+        },
+        "UiLayout": {
+          "direction": "row",
+          "gap": 2,
+          "align": "center"
+        }
+      }
+    },
+    {
+      "id": 13,
+      "name": "recordsPlace1",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 12
+        },
+        "UiText": {
+          "text": "1.",
+          "foreground": {
+            "palette": 7
+          },
+          "alignX": "end"
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 4
+        }
+      }
+    },
+    {
+      "id": 14,
+      "name": "recordsPlace1Time",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 12
+        },
+        "UiText": {
+          "text": "",
+          "foreground": {
+            "palette": 15
+          },
+          "alignX": "end"
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 9
+        },
+        "RecordCell": {
+          "place": 0,
+          "column": "Time"
+        }
+      }
+    },
+    {
+      "id": 15,
+      "name": "recordsPlace1Falls",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 12
+        },
+        "UiText": {
+          "text": "",
+          "foreground": {
+            "palette": 15
+          },
+          "alignX": "end"
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 6
+        },
+        "RecordCell": {
+          "place": 0,
+          "column": "Falls"
+        }
+      }
+    },
+    {
+      "id": 16,
+      "name": "recordsPlace1Gems",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 12
+        },
+        "UiText": {
+          "text": "",
+          "foreground": {
+            "palette": 15
+          },
+          "alignX": "end"
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 6
+        },
+        "RecordCell": {
+          "place": 0,
+          "column": "Gems"
+        }
+      }
+    },
+    {
+      "id": 17,
+      "name": "recordsPlace1Run",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 12
+        },
+        "UiText": {
+          "text": "",
+          "foreground": {
+            "palette": 15
+          },
+          "alignX": "end"
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 6
+        },
+        "RecordCell": {
+          "place": 0,
+          "column": "Run"
+        }
+      }
+    },
+    {
+      "id": 18,
+      "name": "recordsPlace2Row",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 5
+        },
+        "UiLayout": {
+          "direction": "row",
+          "gap": 2,
+          "align": "center"
+        }
+      }
+    },
+    {
+      "id": 19,
+      "name": "recordsPlace2",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 18
+        },
+        "UiText": {
+          "text": "2.",
+          "foreground": {
+            "palette": 7
+          },
+          "alignX": "end"
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 4
+        }
+      }
+    },
+    {
+      "id": 20,
+      "name": "recordsPlace2Time",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 18
+        },
+        "UiText": {
+          "text": "",
+          "foreground": {
+            "palette": 15
+          },
+          "alignX": "end"
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 9
+        },
+        "RecordCell": {
+          "place": 1,
+          "column": "Time"
+        }
+      }
+    },
+    {
+      "id": 21,
+      "name": "recordsPlace2Falls",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 18
+        },
+        "UiText": {
+          "text": "",
+          "foreground": {
+            "palette": 15
+          },
+          "alignX": "end"
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 6
+        },
+        "RecordCell": {
+          "place": 1,
+          "column": "Falls"
+        }
+      }
+    },
+    {
+      "id": 22,
+      "name": "recordsPlace2Gems",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 18
+        },
+        "UiText": {
+          "text": "",
+          "foreground": {
+            "palette": 15
+          },
+          "alignX": "end"
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 6
+        },
+        "RecordCell": {
+          "place": 1,
+          "column": "Gems"
+        }
+      }
+    },
+    {
+      "id": 23,
+      "name": "recordsPlace2Run",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 18
+        },
+        "UiText": {
+          "text": "",
+          "foreground": {
+            "palette": 15
+          },
+          "alignX": "end"
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 6
+        },
+        "RecordCell": {
+          "place": 1,
+          "column": "Run"
+        }
+      }
+    },
+    {
+      "id": 24,
+      "name": "recordsPlace3Row",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 5
+        },
+        "UiLayout": {
+          "direction": "row",
+          "gap": 2,
+          "align": "center"
+        }
+      }
+    },
+    {
+      "id": 25,
+      "name": "recordsPlace3",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 24
+        },
+        "UiText": {
+          "text": "3.",
+          "foreground": {
+            "palette": 7
+          },
+          "alignX": "end"
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 4
+        }
+      }
+    },
+    {
+      "id": 26,
+      "name": "recordsPlace3Time",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 24
+        },
+        "UiText": {
+          "text": "",
+          "foreground": {
+            "palette": 15
+          },
+          "alignX": "end"
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 9
+        },
+        "RecordCell": {
+          "place": 2,
+          "column": "Time"
+        }
+      }
+    },
+    {
+      "id": 27,
+      "name": "recordsPlace3Falls",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 24
+        },
+        "UiText": {
+          "text": "",
+          "foreground": {
+            "palette": 15
+          },
+          "alignX": "end"
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 6
+        },
+        "RecordCell": {
+          "place": 2,
+          "column": "Falls"
+        }
+      }
+    },
+    {
+      "id": 28,
+      "name": "recordsPlace3Gems",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 24
+        },
+        "UiText": {
+          "text": "",
+          "foreground": {
+            "palette": 15
+          },
+          "alignX": "end"
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 6
+        },
+        "RecordCell": {
+          "place": 2,
+          "column": "Gems"
+        }
+      }
+    },
+    {
+      "id": 29,
+      "name": "recordsPlace3Run",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 24
+        },
+        "UiText": {
+          "text": "",
+          "foreground": {
+            "palette": 15
+          },
+          "alignX": "end"
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 6
+        },
+        "RecordCell": {
+          "place": 2,
+          "column": "Run"
+        }
+      }
+    },
+    {
+      "id": 30,
+      "name": "recordsPlace4Row",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 5
+        },
+        "UiLayout": {
+          "direction": "row",
+          "gap": 2,
+          "align": "center"
+        }
+      }
+    },
+    {
+      "id": 31,
+      "name": "recordsPlace4",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 30
+        },
+        "UiText": {
+          "text": "4.",
+          "foreground": {
+            "palette": 7
+          },
+          "alignX": "end"
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 4
+        }
+      }
+    },
+    {
+      "id": 32,
+      "name": "recordsPlace4Time",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 30
+        },
+        "UiText": {
+          "text": "",
+          "foreground": {
+            "palette": 15
+          },
+          "alignX": "end"
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 9
+        },
+        "RecordCell": {
+          "place": 3,
+          "column": "Time"
+        }
+      }
+    },
+    {
+      "id": 33,
+      "name": "recordsPlace4Falls",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 30
+        },
+        "UiText": {
+          "text": "",
+          "foreground": {
+            "palette": 15
+          },
+          "alignX": "end"
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 6
+        },
+        "RecordCell": {
+          "place": 3,
+          "column": "Falls"
+        }
+      }
+    },
+    {
+      "id": 34,
+      "name": "recordsPlace4Gems",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 30
+        },
+        "UiText": {
+          "text": "",
+          "foreground": {
+            "palette": 15
+          },
+          "alignX": "end"
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 6
+        },
+        "RecordCell": {
+          "place": 3,
+          "column": "Gems"
+        }
+      }
+    },
+    {
+      "id": 35,
+      "name": "recordsPlace4Run",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 30
+        },
+        "UiText": {
+          "text": "",
+          "foreground": {
+            "palette": 15
+          },
+          "alignX": "end"
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 6
+        },
+        "RecordCell": {
+          "place": 3,
+          "column": "Run"
+        }
+      }
+    },
+    {
+      "id": 36,
+      "name": "recordsPlace5Row",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 5
+        },
+        "UiLayout": {
+          "direction": "row",
+          "gap": 2,
+          "align": "center"
+        }
+      }
+    },
+    {
+      "id": 37,
+      "name": "recordsPlace5",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 36
+        },
+        "UiText": {
+          "text": "5.",
+          "foreground": {
+            "palette": 7
+          },
+          "alignX": "end"
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 4
+        }
+      }
+    },
+    {
+      "id": 38,
+      "name": "recordsPlace5Time",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 36
+        },
+        "UiText": {
+          "text": "",
+          "foreground": {
+            "palette": 15
+          },
+          "alignX": "end"
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 9
+        },
+        "RecordCell": {
+          "place": 4,
+          "column": "Time"
+        }
+      }
+    },
+    {
+      "id": 39,
+      "name": "recordsPlace5Falls",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 36
+        },
+        "UiText": {
+          "text": "",
+          "foreground": {
+            "palette": 15
+          },
+          "alignX": "end"
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 6
+        },
+        "RecordCell": {
+          "place": 4,
+          "column": "Falls"
+        }
+      }
+    },
+    {
+      "id": 40,
+      "name": "recordsPlace5Gems",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 36
+        },
+        "UiText": {
+          "text": "",
+          "foreground": {
+            "palette": 15
+          },
+          "alignX": "end"
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 6
+        },
+        "RecordCell": {
+          "place": 4,
+          "column": "Gems"
+        }
+      }
+    },
+    {
+      "id": 41,
+      "name": "recordsPlace5Run",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 36
+        },
+        "UiText": {
+          "text": "",
+          "foreground": {
+            "palette": 15
+          },
+          "alignX": "end"
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 6
+        },
+        "RecordCell": {
+          "place": 4,
+          "column": "Run"
+        }
+      }
+    },
+    {
+      "id": 42,
+      "name": "recordsButtons",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 2
+        },
+        "UiLayout": {
+          "direction": "row",
+          "gap": 3,
+          "align": "center",
+          "justify": "center"
+        }
+      }
+    },
+    {
+      "id": 43,
+      "name": "recordsPrevious",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 42
+        },
+        "UiText": {
+          "text": "< Previous",
+          "alignX": "center"
+        },
+        "UiButton": {
+          "border": "none"
+        },
+        "MarbleMenuButton": {
+          "action": "PreviousPage",
+          "levelIndex": 0
+        }
+      }
+    },
+    {
+      "id": 44,
+      "name": "recordsBack",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 42
+        },
+        "UiText": {
+          "text": "Back",
+          "alignX": "center"
+        },
+        "UiButton": {
+          "border": "none"
+        },
+        "MarbleMenuButton": {
+          "action": "ClosePanel",
+          "levelIndex": 0
+        }
+      }
+    },
+    {
+      "id": 45,
+      "name": "recordsNext",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 42
+        },
+        "UiText": {
+          "text": "Next >",
+          "alignX": "center"
+        },
+        "UiButton": {
+          "border": "none"
+        },
+        "MarbleMenuButton": {
+          "action": "NextPage",
+          "levelIndex": 0
+        }
+      }
+    },
+    {
+      "id": 46,
+      "name": "recordsHint",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 2
+        },
+        "UiText": {
+          "text": "Left/Right: level   Esc: back",
+          "foreground": {
+            "palette": 8
+          },
+          "alignX": "center"
+        },
+        "ControlHint": {
+          "hint": "Records"
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,520 @@
+{
+  "format": "jsengine-scene",
+  "version": 3,
+  "entities": [
+    {
+      "id": 1,
+      "name": "statsMenu",
+      "enabled": true,
+      "components": {
+        "UiSortOrder": {
+          "order": 10
+        },
+        "UiBlocksGameInput": {},
+        "UiLayout": {
+          "direction": "column",
+          "justify": "center",
+          "align": "center"
+        }
+      }
+    },
+    {
+      "id": 2,
+      "name": "statsPanel",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 1
+        },
+        "UiLayout": {
+          "direction": "column",
+          "paddingLeft": 2,
+          "paddingTop": 1,
+          "paddingRight": 2,
+          "paddingBottom": 1,
+          "gap": 1,
+          "align": "stretch"
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 52
+        },
+        "UiBox": {
+          "background": {
+            "palette": 0
+          },
+          "border": "double",
+          "borderColor": {
+            "palette": 13
+          }
+        },
+        "UiFocusScope": {}
+      }
+    },
+    {
+      "id": 3,
+      "name": "statsTitle",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 2
+        },
+        "UiText": {
+          "text": "S T A T S",
+          "foreground": {
+            "palette": 14
+          },
+          "alignX": "center"
+        }
+      }
+    },
+    {
+      "id": 4,
+      "name": "statsRows",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 2
+        },
+        "UiLayout": {
+          "direction": "column",
+          "gap": 0,
+          "align": "stretch"
+        }
+      }
+    },
+    {
+      "id": 5,
+      "name": "playTimeRow",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 4
+        },
+        "UiLayout": {
+          "direction": "row",
+          "gap": 2,
+          "align": "center"
+        }
+      }
+    },
+    {
+      "id": 6,
+      "name": "playTimeLabel",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 5
+        },
+        "UiText": {
+          "text": "Play time",
+          "foreground": {
+            "palette": 7
+          },
+          "alignX": "start"
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 16
+        }
+      }
+    },
+    {
+      "id": 7,
+      "name": "playTimeValue",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 5
+        },
+        "UiText": {
+          "text": "",
+          "foreground": {
+            "palette": 15
+          },
+          "alignX": "start"
+        },
+        "StatsValue": {
+          "line": "PlayTime"
+        }
+      }
+    },
+    {
+      "id": 8,
+      "name": "fallsRow",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 4
+        },
+        "UiLayout": {
+          "direction": "row",
+          "gap": 2,
+          "align": "center"
+        }
+      }
+    },
+    {
+      "id": 9,
+      "name": "fallsLabel",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 8
+        },
+        "UiText": {
+          "text": "Falls",
+          "foreground": {
+            "palette": 7
+          },
+          "alignX": "start"
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 16
+        }
+      }
+    },
+    {
+      "id": 10,
+      "name": "fallsValue",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 8
+        },
+        "UiText": {
+          "text": "",
+          "foreground": {
+            "palette": 15
+          },
+          "alignX": "start"
+        },
+        "StatsValue": {
+          "line": "Falls"
+        }
+      }
+    },
+    {
+      "id": 11,
+      "name": "levelsClearedRow",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 4
+        },
+        "UiLayout": {
+          "direction": "row",
+          "gap": 2,
+          "align": "center"
+        }
+      }
+    },
+    {
+      "id": 12,
+      "name": "levelsClearedLabel",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 11
+        },
+        "UiText": {
+          "text": "Levels cleared",
+          "foreground": {
+            "palette": 7
+          },
+          "alignX": "start"
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 16
+        }
+      }
+    },
+    {
+      "id": 13,
+      "name": "levelsClearedValue",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 11
+        },
+        "UiText": {
+          "text": "",
+          "foreground": {
+            "palette": 15
+          },
+          "alignX": "start"
+        },
+        "StatsValue": {
+          "line": "LevelsCleared"
+        }
+      }
+    },
+    {
+      "id": 14,
+      "name": "medalsRow",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 4
+        },
+        "UiLayout": {
+          "direction": "row",
+          "gap": 2,
+          "align": "center"
+        }
+      }
+    },
+    {
+      "id": 15,
+      "name": "medalsLabel",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 14
+        },
+        "UiText": {
+          "text": "Medals",
+          "foreground": {
+            "palette": 7
+          },
+          "alignX": "start"
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 16
+        }
+      }
+    },
+    {
+      "id": 16,
+      "name": "medalsValue",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 14
+        },
+        "UiText": {
+          "text": "",
+          "foreground": {
+            "palette": 15
+          },
+          "alignX": "start"
+        },
+        "StatsValue": {
+          "line": "Medals"
+        }
+      }
+    },
+    {
+      "id": 17,
+      "name": "gemsRow",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 4
+        },
+        "UiLayout": {
+          "direction": "row",
+          "gap": 2,
+          "align": "center"
+        }
+      }
+    },
+    {
+      "id": 18,
+      "name": "gemsLabel",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 17
+        },
+        "UiText": {
+          "text": "Gems found",
+          "foreground": {
+            "palette": 7
+          },
+          "alignX": "start"
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 16
+        }
+      }
+    },
+    {
+      "id": 19,
+      "name": "gemsValue",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 17
+        },
+        "UiText": {
+          "text": "",
+          "foreground": {
+            "palette": 15
+          },
+          "alignX": "start"
+        },
+        "StatsValue": {
+          "line": "Gems"
+        }
+      }
+    },
+    {
+      "id": 20,
+      "name": "marathonsRow",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 4
+        },
+        "UiLayout": {
+          "direction": "row",
+          "gap": 2,
+          "align": "center"
+        }
+      }
+    },
+    {
+      "id": 21,
+      "name": "marathonsLabel",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 20
+        },
+        "UiText": {
+          "text": "Marathons",
+          "foreground": {
+            "palette": 7
+          },
+          "alignX": "start"
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 16
+        }
+      }
+    },
+    {
+      "id": 22,
+      "name": "marathonsValue",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 20
+        },
+        "UiText": {
+          "text": "",
+          "foreground": {
+            "palette": 15
+          },
+          "alignX": "start"
+        },
+        "StatsValue": {
+          "line": "Marathons"
+        }
+      }
+    },
+    {
+      "id": 23,
+      "name": "runsRow",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 4
+        },
+        "UiLayout": {
+          "direction": "row",
+          "gap": 2,
+          "align": "center"
+        }
+      }
+    },
+    {
+      "id": 24,
+      "name": "runsLabel",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 23
+        },
+        "UiText": {
+          "text": "Runs finished",
+          "foreground": {
+            "palette": 7
+          },
+          "alignX": "start"
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 16
+        }
+      }
+    },
+    {
+      "id": 25,
+      "name": "runsValue",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 23
+        },
+        "UiText": {
+          "text": "",
+          "foreground": {
+            "palette": 15
+          },
+          "alignX": "start"
+        },
+        "StatsValue": {
+          "line": "Runs"
+        }
+      }
+    },
+    {
+      "id": 26,
+      "name": "statsBack",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 2
+        },
+        "UiText": {
+          "text": "Back",
+          "alignX": "center"
+        },
+        "UiButton": {
+          "border": "none"
+        },
+        "MarbleMenuButton": {
+          "action": "ClosePanel",
+          "levelIndex": 0
+        }
+      }
+    },
+    {
+      "id": 27,
+      "name": "statsHint",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 2
+        },
+        "UiText": {
+          "text": "Enter / Esc: back",
+          "foreground": {
+            "palette": 8
+          },
+          "alignX": "center"
+        },
+        "ControlHint": {
+          "hint": "Panel"
+        }
+      }
+    }
+  ]
+}

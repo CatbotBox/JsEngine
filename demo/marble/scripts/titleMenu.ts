@@ -2,7 +2,7 @@ import {BeforeTranslationSystemGroup, NULL_ENTITY, System, Unchanged} from "@jse
 import type {Entity} from "@jsengine/engine/core";
 import {Input} from "@jsengine/engine/input";
 import {formatHudText, UiFocus, UiInteractable, UiText} from "@jsengine/engine/ui";
-import {MarbleConfig, MarblePhase, MarbleState} from "../generated/config";
+import {MarbleConfig, MarblePhase, MarbleState, TitlePanel} from "../generated/config";
 import {projectInputActionsOf} from "../generated/inputActions";
 import type {ProjectInputActions} from "../generated/inputActions";
 import {FIRST_LEVEL_INDEX, LEVEL_NUMBER_OFFSET, secondsText} from "./levels";
@@ -17,6 +17,8 @@ import {loadMarbleLevel} from "./sceneFlow";
 const NO_TEXT = "";
 const NO_LEVEL = -1;
 const SETTINGS_DETAIL = -2;
+const RECORDS_DETAIL = -3;
+const STATS_DETAIL = -4;
 const UNNAMED_LEVEL = "";
 const SELECT_ROWS = {write: {select: LevelSelect}};
 const BUTTON_ROWS = {read: {button: MarbleMenuButton}, write: {label: UiText, interactable: UiInteractable}};
@@ -62,7 +64,7 @@ export class MarbleTitleSystem extends System {
 
     onUpdate(): void {
         const state = this.world.resources.get(MarbleState), input = this.world.resources.get(Input), progress = marbleProgressOf(this.world);
-        if (state.settingsOpen || (state.phase !== MarblePhase.Title && state.phase !== MarblePhase.Starting)) return;
+        if (state.settingsOpen || state.titlePanel !== TitlePanel.None || (state.phase !== MarblePhase.Title && state.phase !== MarblePhase.Starting)) return;
         this._config = this.world.resources.get(MarbleConfig);
         this._progress = progress.data;
         if (state.phase === MarblePhase.Starting) {
@@ -81,7 +83,7 @@ export class MarbleTitleSystem extends System {
         }
         if (!select.focusPlaced) select.focusPlaced = this._finder.focus(this.world, MarbleMenuAction.StartLevel, this.focusTarget(state));
         this.runMenu(input);
-        this.showDetail(select.focusPlaced ? NO_LEVEL : this.focusTarget(state));
+        this.showDetail(state, select.focusPlaced ? NO_LEVEL : this.focusTarget(state));
     }
 
     private findSelect(): LevelSelect | undefined {
@@ -130,21 +132,44 @@ export class MarbleTitleSystem extends System {
         loadMarbleLevel(this.world, levelIndex);
     }
 
-    private showDetail(levelIndexBeforeFocus: number): void {
+    private showDetail(state: MarbleState, levelIndexBeforeFocus: number): void {
         const focused = enabledMenuButtonOf(this.world, this.world.resources.getOrCreate(UiFocus).focused);
-        const levelIndex = focused?.action === MarbleMenuAction.StartLevel ? focused.levelIndex : levelIndexBeforeFocus;
-        const settingsFocused = focused?.action === MarbleMenuAction.OpenSettings;
-        const detailKey = settingsFocused ? SETTINGS_DETAIL : levelIndex;
+        const levelFocused = focused?.action === MarbleMenuAction.StartLevel;
+        if (levelFocused) state.levelIndex = focused.levelIndex;
+        const levelIndex = levelFocused ? focused.levelIndex : levelIndexBeforeFocus;
+        const detailKey = this.detailKeyOf(focused?.action, levelIndex);
         if (detailKey === this._detailLevel) return;
         this._detailLevel = detailKey;
-        const times = this._config.levels[levelIndex]?.medalTimes;
-        if (settingsFocused) this._detail = this._config.title.settingsDetailText;
-        else this._detail = times === undefined ? NO_TEXT : formatHudText(this._config.title.medalTargetsText, {
-            gold: secondsText(times.goldMs),
-            silver: secondsText(times.silverMs),
-            bronze: secondsText(times.bronzeMs),
-        });
+        this._detail = this.detailTextOf(detailKey, levelIndex);
         this._details.stream(DETAIL_ROWS).consume(this.showDetailText);
+    }
+
+    private detailKeyOf(focusedActionOrNone: MarbleMenuAction | undefined, levelIndex: number): number {
+        switch (focusedActionOrNone) {
+            case MarbleMenuAction.OpenSettings:
+                return SETTINGS_DETAIL;
+            case MarbleMenuAction.OpenRecords:
+                return RECORDS_DETAIL;
+            case MarbleMenuAction.OpenStats:
+                return STATS_DETAIL;
+            default:
+                return levelIndex;
+        }
+    }
+
+    private detailTextOf(detailKey: number, levelIndex: number): string {
+        const title = this._config.title;
+        switch (detailKey) {
+            case SETTINGS_DETAIL:
+                return title.settingsDetailText;
+            case RECORDS_DETAIL:
+                return title.recordsDetailText;
+            case STATS_DETAIL:
+                return title.statsDetailText;
+        }
+        const times = this._config.levels[levelIndex]?.medalTimes;
+        if (times === undefined) return NO_TEXT;
+        return formatHudText(title.medalTargetsText, {gold: secondsText(times.goldMs), silver: secondsText(times.silverMs), bronze: secondsText(times.bronzeMs)});
     }
 
     private readonly takeSelect = ({entity, select}: {entity: Entity; select: LevelSelect}): typeof Unchanged => {

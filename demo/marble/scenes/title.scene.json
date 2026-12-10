@@ -1914,12 +1914,78 @@
       }
     },
     {
+      "id": 79,
+      "name": "titleButtons",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 16
+        },
+        "UiLayout": {
+          "direction": "row",
+          "gap": 2,
+          "align": "center",
+          "justify": "center"
+        }
+      }
+    },
+    {
+      "id": 80,
+      "name": "recordsButton",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 79
+        },
+        "UiText": {
+          "text": "Records",
+          "alignX": "center"
+        },
+        "UiButton": {
+          "border": "none"
+        },
+        "MarbleMenuButton": {
+          "action": "OpenRecords",
+          "levelIndex": 0
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 11
+        }
+      }
+    },
+    {
+      "id": 81,
+      "name": "statsButton",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 79
+        },
+        "UiText": {
+          "text": "Stats",
+          "alignX": "center"
+        },
+        "UiButton": {
+          "border": "none"
+        },
+        "MarbleMenuButton": {
+          "action": "OpenStats",
+          "levelIndex": 0
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 11
+        }
+      }
+    },
+    {
       "id": 76,
       "name": "settingsButton",
       "enabled": true,
       "components": {
         "Parent": {
-          "entity": 16
+          "entity": 79
         },
         "UiText": {
           "text": "Settings",
@@ -1934,7 +2000,7 @@
         },
         "UiSize": {
           "widthMode": "fixed",
-          "width": 16
+          "width": 11
         }
       }
     },
