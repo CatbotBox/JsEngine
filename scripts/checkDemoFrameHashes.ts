@@ -42,6 +42,8 @@ const CASES: readonly HashCase[] = [
     {demo: "3d", backend: "pixels"},
     {demo: "widgets", backend: "cells"},
     {demo: "widgets", backend: "pixels"},
+    {demo: "marble", backend: "cells"},
+    {demo: "marble", backend: "pixels"},
 ];
 
 interface SegmentResult {
@@ -170,7 +172,7 @@ async function runCase(hashCase: HashCase, runtime: DeterministicRuntime, errors
             segments.begin(phase.segment);
             phase.atStart?.(keys, world);
             for (let tick = 0; tick < phase.ticks; tick++) {
-                phase.eachTick?.(tick, keys);
+                phase.eachTick?.(tick, keys, world);
                 world.step(FRAME_MS);
                 platform.advance(FRAME_MS);
                 runtime.advance(FRAME_MS);

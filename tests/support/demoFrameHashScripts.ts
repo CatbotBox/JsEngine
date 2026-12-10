@@ -13,6 +13,12 @@ import {SWARM_CONFIG_FILE} from "../../demo/swarm/scripts/session";
 import {SwarmConfig, SwarmState} from "../../demo/swarm/generated/config";
 import {TanksConfig, TanksState} from "../../demo/tanks/generated/config";
 import {NO_PLAYER, Tank, UNPROTECTED} from "../../demo/tanks/scripts/components";
+import {MarblePhase, MarbleState} from "../../demo/marble/generated/config";
+import {Marble} from "../../demo/marble/scripts/components";
+import {Velocity} from "../../src/engine/motion";
+import {REACHED_UNITS, steeringKeys, steeringPush} from "./marble/driver";
+import type {Waypoint} from "./marble/driver";
+import {FIRST_ROLL_ROUTE} from "./marble/levelRoutes";
 
 export const SHIFT: Modifiers = {...NO_MODIFIERS, shift: true};
 export const CTRL: Modifiers = {...NO_MODIFIERS, ctrl: true};
@@ -80,7 +86,7 @@ export interface ScriptPhase {
     readonly segment: string;
     readonly ticks: number;
     readonly atStart?: (keys: ScriptedInput, world: World) => void;
-    readonly eachTick?: (tick: number, keys: ScriptedInput) => void;
+    readonly eachTick?: (tick: number, keys: ScriptedInput, world: World) => void;
     readonly yieldsToPendingWork?: boolean;
 }
 
@@ -845,10 +851,67 @@ const WIDGETS_SCRIPT: readonly ScriptPhase[] = [
     pointerRelease("tabDragCancel", stackCentre(WIDGETS_INSPECTOR_PANEL), WIDGETS_DOCK_SETTLE_TICKS),
 ];
 
+const MARBLE_TITLE_TICKS = 30;
+const MARBLE_ATTRACT_TICKS = 660;
+const MARBLE_WAKE_TICKS = 10;
+const MARBLE_START_TICKS = 60;
+const MARBLE_ROLL_TICKS = 300;
+const MARBLE_PAUSE_TICKS = 30;
+const MARBLE_RESUME_TICKS = 10;
+const MARBLE_GOAL_TICKS = 840;
+const FIRST_WAYPOINT = 0;
+const NEXT_WAYPOINT = 1;
+
+class RoutePilot {
+    private waypoint = FIRST_WAYPOINT;
+    private marbles: EntityQuery<[typeof Marble, typeof LocalPosition, typeof Velocity]> | undefined;
+
+    public constructor(private readonly route: readonly Waypoint[]) {
+    }
+
+    public reset(world: World): void {
+        this.marbles?.dispose();
+        this.marbles = new EntityQuery(world, [Marble, LocalPosition, Velocity]);
+        this.waypoint = FIRST_WAYPOINT;
+    }
+
+    public steer(world: World, keys: ScriptedInput): void {
+        if (this.marbles === undefined || world.resources.get(MarbleState).phase !== MarblePhase.Playing) {
+            keys.hold(NO_KEYS);
+            return;
+        }
+        let held: readonly Key[] = NO_KEYS;
+        this.marbles.stream({read: {position: LocalPosition, velocity: Velocity}}).consume(({position, velocity}) => {
+            const [x, z] = this.route[this.waypoint];
+            if (Math.hypot(x - position.x, z - position.z) < REACHED_UNITS && this.waypoint < this.route.length - NEXT_WAYPOINT) this.waypoint++;
+            const [targetX, targetZ] = this.route[this.waypoint];
+            held = steeringKeys(steeringPush(targetX, position.x, velocity.xUnitsPerSecond), steeringPush(targetZ, position.z, velocity.zUnitsPerSecond));
+        });
+        keys.hold(held);
+    }
+}
+
+const FIRST_ROLL_PILOT = new RoutePilot(FIRST_ROLL_ROUTE);
+
+const MARBLE_SCRIPT: readonly ScriptPhase[] = [
+    {segment: "title", ticks: MARBLE_TITLE_TICKS, yieldsToPendingWork: true},
+    {segment: "attract", ticks: MARBLE_ATTRACT_TICKS},
+    tapping("wake", Key.Down, MARBLE_WAKE_TICKS),
+    {...tapping("start", Key.Enter, MARBLE_START_TICKS), yieldsToPendingWork: true},
+    {segment: "roll", ticks: MARBLE_ROLL_TICKS, atStart: (_keys, world) => FIRST_ROLL_PILOT.reset(world), eachTick: (_tick, keys, world) => FIRST_ROLL_PILOT.steer(world, keys)},
+    {segment: "pause", ticks: SINGLE_TICK, atStart: keys => keys.hold(NO_KEYS)},
+    tapping("pause", Key.Escape, MARBLE_PAUSE_TICKS),
+    tapping("pause", Key.Down),
+    tapping("pause", Key.Up),
+    tapping("pause", Key.Escape, MARBLE_RESUME_TICKS),
+    {segment: "goal", ticks: MARBLE_GOAL_TICKS, eachTick: (_tick, keys, world) => FIRST_ROLL_PILOT.steer(world, keys)},
+];
+
 export const DEMO_FRAME_HASH_SCRIPTS: Readonly<Record<HashedDemo, readonly ScriptPhase[]>> = {
     "swarm": SWARM_SCRIPT,
     "tanks": TANKS_SCRIPT,
     "2d": DEMO_2D_SCRIPT,
     "3d": DEMO_3D_SCRIPT,
     "widgets": WIDGETS_SCRIPT,
+    "marble": MARBLE_SCRIPT,
 };

@@ -49,7 +49,7 @@ async function dumpCase(dumpCase: DumpCase, runtime: DeterministicRuntime): Prom
         for (const phase of DEMO_FRAME_HASH_SCRIPTS[dumpCase.demo]) {
             phase.atStart?.(keys, world);
             for (let tick = 0; tick < phase.ticks; tick++) {
-                phase.eachTick?.(tick, keys);
+                phase.eachTick?.(tick, keys, world);
                 world.step(FRAME_MS);
                 platform.advance(FRAME_MS);
                 runtime.advance(FRAME_MS);
