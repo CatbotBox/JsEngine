@@ -307,6 +307,21 @@ export const CONTROLS = TouchControls;
         expect(listed(sourceOf(generate({[CODE_FILE]: code}).systems, GENERATED_SYSTEMS_FILE), "...AUDIO_SYSTEMS")).toBe(true);
     });
 
+    const musicPlayerListed = (files: FixtureFiles) => {
+        const shared = sourceOf(generate(files).systems, GENERATED_SYSTEMS_FILE);
+        return [listed(shared, "...MUSIC_PLAYER_SYSTEMS"), listed(shared, "...AUDIO_SYSTEMS")];
+    };
+
+    test("code naming MusicPlayer brings the music player and the audio systems", () => {
+        const code = `import type {AudioClip} from "@jsengine/engine/audio";\nimport {MusicPlayer} from "@jsengine/engine/audio/music";\nimport type {World} from "@jsengine/engine/core";\nexport function playTrack(world: World, clip: AudioClip): void {\n    world.resources.getOrCreate(MusicPlayer).track = clip;\n}\n`;
+        expect(musicPlayerListed({[CODE_FILE]: code})).toEqual([true, true]);
+    });
+
+    test("a project playing sounds without naming MusicPlayer gets no music player system", () => {
+        const code = `import {AudioClip, AudioSource} from "@jsengine/engine/audio";\nimport type {World} from "@jsengine/engine/core";\nexport function pop(world: World, clip: AudioClip): void {\n    AudioSource.playClip(world, clip);\n}\n`;
+        expect(musicPlayerListed({[SCENE_FILE]: sceneNaming("LocalPosition", "AudioSource"), [CODE_FILE]: code})).toEqual([false, true]);
+    });
+
     test("a project naming no audio component gets no audio systems", () => {
         const shared = sourceOf(generate({[SCENE_FILE]: sceneNaming("Camera", "Sprite", "SphereCollider")}).systems, GENERATED_SYSTEMS_FILE);
         expect([shared.includes("AUDIO_SYSTEMS"), shared.includes("HostCommand")]).toEqual([false, false]);

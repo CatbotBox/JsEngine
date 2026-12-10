@@ -17,6 +17,7 @@ import * as assets from "../../engine/assets";
 import {BUILTIN_IMAGE_DECODERS} from "../../engine/assets/image/builtinDecoders";
 import type {ImageDecoderEntry} from "../../engine/assets/image/decodedImage";
 import * as audio from "../../engine/audio";
+import * as audioMusic from "../../engine/audio/music";
 import * as cameraControllers2d from "../../engine/cameraControllers/2d";
 import * as cameraControllers3d from "../../engine/cameraControllers/3d";
 import * as core from "../../engine/core";
@@ -121,6 +122,7 @@ const ENGINE_SCHEMA_MODULES: readonly SourceModule[] = [
     {entryPoint: "engine/cameraControllers/3d", exports: cameraControllers3d},
     {entryPoint: "engine/core", exports: core},
     {entryPoint: "engine/audio", exports: audio},
+    {entryPoint: "engine/audio/music", exports: audioMusic},
     {entryPoint: "engine/input", exports: input},
     {entryPoint: "engine/hostWindow", exports: hostWindow},
     {entryPoint: "engine/math", exports: math},
@@ -174,6 +176,7 @@ const SYSTEM_LIST_MODULES: readonly SourceModule[] = [
     {entryPoint: "engine/cameraControllers/3d", exports: cameraControllers3d},
     {entryPoint: "engine/physics", exports: physics},
     {entryPoint: "engine/audio", exports: audio},
+    {entryPoint: "engine/audio/music", exports: audioMusic},
     {entryPoint: "engine/motion", exports: motion},
     {entryPoint: "engine/ui", exports: ui},
     {entryPoint: "engine/ui/grid", exports: uiGrid},
@@ -348,6 +351,12 @@ const SYSTEM_LIST_RULES: readonly SystemListRule[] = [
             audio.AUDIO_LISTENER_SCHEMA_ENTRY,
             audio.AUDIO_MIXER_SCHEMA_ENTRY,
         ],
+        broughtByCode: [audioMusic.MusicPlayer],
+    },
+    {
+        systems: audioMusic.MUSIC_PLAYER_SYSTEMS,
+        broughtBy: [],
+        broughtByCode: [audioMusic.MusicPlayer],
     },
     {
         systems: animation.TWEEN_POSITION_SYSTEMS,
