@@ -9,6 +9,7 @@ import {ShellContacts} from "./shellContacts";
 import {ticksOf} from "./session";
 import {isShieldedAt} from "./powerUps/powerUps";
 import {dropPickup, NO_DROP, pickupDropOf} from "./powerUps/pickupDrops";
+import {simulatedTickOf} from "./flow/heldTicks";
 
 const DESTROYED_HIT_POINTS = 0;
 const NO_HITS = 0;
@@ -35,6 +36,7 @@ export class ShellHitSystem extends System {
     private _buffer!: EntityCommandBuffer;
     private _config!: TanksConfig;
     private _tick = 0;
+    private _noiseTick = 0;
     private _respawnTick = 0;
     private _lastPickupSerial = NO_PICKUP;
 
@@ -56,6 +58,7 @@ export class ShellHitSystem extends System {
         this._config = this.world.resources.get(TanksConfig);
         this._buffer = commandBufferOf(this.world);
         this._tick = this.world.time.tickCount;
+        this._noiseTick = simulatedTickOf(this.world);
         this._respawnTick = this._tick + ticksOf(this.world, this._config.tank.respawnDelayMs);
         this._hitTanks.length = this._hitCrates.length = this._pushXs.length = this._pushYs.length = 0;
         const contacts = this._contacts;
@@ -107,7 +110,7 @@ export class ShellHitSystem extends System {
 
     private breakCrate(entity: Entity, noiseKey: number, x: number, y: number): void {
         this._buffer.destroyEntity(entity);
-        const kind = pickupDropOf(this._config.powerUps, noiseKey, this._tick);
+        const kind = pickupDropOf(this._config.powerUps, noiseKey, this._noiseTick);
         if (kind !== NO_DROP) dropPickup(this.world, this._buffer, kind, ++this._lastPickupSerial, x, y);
     }
 }

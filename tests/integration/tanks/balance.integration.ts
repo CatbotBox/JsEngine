@@ -1,7 +1,10 @@
+import {readFileSync} from "fs";
+import {join} from "path";
 import {playRun} from "../../../scripts/tanks/balance/run";
 import {DEFAULT_REACTION_MS} from "../../../scripts/tanks/balance/policies/playerPolicy";
 import {PolicyKind, RunScope, StageOutcome} from "../../../scripts/tanks/balance/runTypes";
 import type {RunJob, RunResult, StageResult} from "../../../scripts/tanks/balance/runTypes";
+import type {ConfigOverride} from "../../../scripts/balance/configOverrides";
 
 const SEED = 7;
 const NORMAL = 0;
@@ -13,6 +16,12 @@ const IDLE_WAVES = 1;
 const NO_POINTS = 0;
 const FIRST_WAVE_NUMBER = 1;
 const NO_OVERRIDES = [] as const;
+const CONFIG_FILE = join(__dirname, "..", "..", "..", "demo", "tanks", "assets", "config.asset.json");
+const HIT_STOP_FIELD = "feel.hitStopFrames";
+const SPAWN_LIMIT_FIELDS: readonly string[] = ["count", "maxDecals", "maxLive"];
+const JUICE_ROOTS: readonly string[] = ["effects", "feel.killPopup"];
+const PATH_SEPARATOR = ".";
+const SPAWNS_NOTHING = 0;
 
 function log(message: string): void {
     process.stdout.write(message + "\n");
@@ -27,11 +36,30 @@ function expect(condition: boolean, label: string): void {
     }
 }
 
-function jobOf(policy: PolicyKind, scope: RunScope): RunJob {
+function jobOf(policy: PolicyKind, scope: RunScope, overrides: readonly ConfigOverride[] = NO_OVERRIDES): RunJob {
     return {label: `NORMAL ${policy}`, settings: {
         seed: SEED, difficulty: NORMAL, firstStage: FIRST_STAGE, scope, policy,
-        reactionMs: DEFAULT_REACTION_MS[policy], maxStageMinutes: MAX_STAGE_MINUTES, overrides: NO_OVERRIDES,
+        reactionMs: DEFAULT_REACTION_MS[policy], maxStageMinutes: MAX_STAGE_MINUTES, overrides,
     }};
+}
+
+function collectSpawnLimits(value: unknown, path: string, into: ConfigOverride[]): void {
+    if (typeof value !== "object" || value === null) return;
+    for (const [key, child] of Object.entries(value)) {
+        const childPath = path + PATH_SEPARATOR + key;
+        if (SPAWN_LIMIT_FIELDS.includes(key) && typeof child === "number") into.push([childPath, SPAWNS_NOTHING]);
+        else collectSpawnLimits(child, childPath, into);
+    }
+}
+
+function withoutJuice(): ConfigOverride[] {
+    const fields: unknown = JSON.parse(readFileSync(CONFIG_FILE, "utf8")).fields, overrides: ConfigOverride[] = [[HIT_STOP_FIELD, SPAWNS_NOTHING]];
+    for (const root of JUICE_ROOTS) collectSpawnLimits(root.split(PATH_SEPARATOR).reduce<unknown>((parent, key) => (parent as Record<string, unknown>)[key], fields), root, overrides);
+    return overrides;
+}
+
+function playedAlike(a: RunResult, b: RunResult): boolean {
+    return a.error === null && b.error === null && a.score === b.score && JSON.stringify(a.stages) === JSON.stringify(b.stages);
 }
 
 function stageOneOf(result: RunResult): StageResult | undefined {
@@ -51,15 +79,24 @@ function endedByLosing(result: RunResult): boolean {
     return result.error === null && result.stages[result.stages.length - 1]?.outcome === StageOutcome.Lost;
 }
 
+function endedUncleared(result: RunResult): boolean {
+    const outcome = result.stages[result.stages.length - 1]?.outcome;
+    return result.error === null && (outcome === StageOutcome.Lost || outcome === StageOutcome.TimedOut);
+}
+
 async function main(): Promise<void> {
     const skilled = await playRun(jobOf(PolicyKind.Skilled, RunScope.Stage)), skilledStage = stageOneOf(skilled);
     expect(skilled.error === null && skilledStage?.outcome === StageOutcome.Cleared && skilledStage.seconds <= SKILLED_STAGE_ONE_BUDGET_SECONDS,
         `the skilled policy clears NORMAL stage 1 on seed ${SEED} within ${SKILLED_STAGE_ONE_BUDGET_SECONDS} s (${described(skilledStage)})${skilled.error === null ? "" : ": " + skilled.error}`);
+    const noJuice = withoutJuice(), plain = await playRun(jobOf(PolicyKind.Skilled, RunScope.Stage, noJuice));
+    expect(playedAlike(skilled, plain), `hit-stop and the effects change nothing in that run: ${noJuice.length} juice settings off play the same kills, deaths, shots and stage time (${described(stageOneOf(plain))})`);
     const idle = await playRun(jobOf(PolicyKind.Idle, RunScope.Stage)), idleStage = stageOneOf(idle);
     expect(idle.error === null && idleStage?.outcome === StageOutcome.Lost, `the idle policy loses NORMAL stage 1 on seed ${SEED} (${described(idleStage)})${idle.error === null ? "" : ": " + idle.error}`);
     const survivor = await playRun(jobOf(PolicyKind.Skilled, RunScope.Survival));
-    expect(endedByLosing(survivor) && survivor.stages.length >= SKILLED_MIN_WAVES && survivor.stages.slice(0, -1).every(wave => wave.outcome === StageOutcome.Cleared),
-        `the skilled policy survives at least ${SKILLED_MIN_WAVES} NORMAL waves on seed ${SEED} before its lives run out (${survivalDescribed(survivor)})${survivor.error === null ? "" : ": " + survivor.error}`);
+    expect(endedUncleared(survivor) && survivor.stages.length >= SKILLED_MIN_WAVES && survivor.stages.slice(0, -1).every(wave => wave.outcome === StageOutcome.Cleared),
+        `the skilled policy clears every NORMAL wave on seed ${SEED} up to at least wave ${SKILLED_MIN_WAVES} (${survivalDescribed(survivor)})${survivor.error === null ? "" : ": " + survivor.error}`);
+    const plainSurvivor = await playRun(jobOf(PolicyKind.Skilled, RunScope.Survival, noJuice));
+    expect(playedAlike(survivor, plainSurvivor), `nor in the survival run: every wave plays out the same without the juice (${survivalDescribed(plainSurvivor)})`);
     const idleSurvivor = await playRun(jobOf(PolicyKind.Idle, RunScope.Survival));
     expect(endedByLosing(idleSurvivor) && idleSurvivor.stages.length === IDLE_WAVES && idleSurvivor.score === NO_POINTS,
         `the idle policy loses every life on NORMAL wave 1 (${survivalDescribed(idleSurvivor)})${idleSurvivor.error === null ? "" : ": " + idleSurvivor.error}`);

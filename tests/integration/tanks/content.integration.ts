@@ -26,6 +26,7 @@ import {BOT_OWNER, BOT_TEAM, Crate, isAlive, NO_PLAYER, Pickup, POWER_UP_OVER, S
 import {TankBot} from "../../../demo/tanks/scripts/bots/tankBot";
 import {botWakeTickOf, spawnBotTank} from "../../../demo/tanks/scripts/bots/botSpawns";
 import {dropPickup, NO_DROP, pickupDropOf} from "../../../demo/tanks/scripts/powerUps/pickupDrops";
+import {HeldTicks} from "../../../demo/tanks/scripts/flow/heldTicks";
 import {TankImages} from "../../../demo/tanks/scripts/look/tankImages";
 import {tankTintOf} from "../../../demo/tanks/scripts/look/playerTints";
 import {directionIndexOf} from "../../../demo/tanks/scripts/directions";
@@ -266,6 +267,10 @@ function crateOnOneHitPointNear(world: World, x: number, y: number): CrateView |
     return found;
 }
 
+function heldTicksIn(world: World): number {
+    return world.resources.tryGet(HeldTicks)?.count ?? NONE;
+}
+
 function powerUpIndexOf(config: TanksConfig, name: string): number {
     return config.powerUps.kinds.findIndex(kind => kind.name === name);
 }
@@ -345,7 +350,7 @@ async function checkCrateDrops(game: SoloGame): Promise<void> {
     const lifetimeTicks = ticksFor(powerUps.lifetimeMs), brokeAtTick = pickup === undefined ? NONE : pickup.expiryTick - lifetimeTicks;
     expect(crate !== undefined && dropped.length === ONE && Math.hypot(pickup.x - crate.x, pickup.y - crate.y) < PICKUP_POSITION_TOLERANCE_UNITS,
         `with a drop chance of ${ALWAYS_DROPS} the broken crate leaves one pickup where it stood (${dropped.length} pickups)`);
-    expect(crate !== undefined && pickup !== undefined && pickup.kind === pickupDropOf(powerUps, crate.noiseKey, brokeAtTick),
+    expect(crate !== undefined && pickup !== undefined && pickup.kind === pickupDropOf(powerUps, crate.noiseKey, brokeAtTick - heldTicksIn(world)),
         `the pickup's kind is the seeded roll for that crate and tick (${powerUps.kinds[pickup?.kind ?? FIRST]?.name})`);
     let blinked = false;
     const expired = await driver.runUntil(() => {

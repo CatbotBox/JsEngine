@@ -8,6 +8,7 @@ import type {ProjectInputActions} from "../../../demo/tanks/generated/inputActio
 import {ArenaBlocks} from "../../../demo/tanks/scripts/arenaBlocks";
 import {Crate, isAlive, isExpired, NO_PLAYER, Shell, Tank} from "../../../demo/tanks/scripts/components";
 import {BotSight, TankBot} from "../../../demo/tanks/scripts/bots/tankBot";
+import {simulatedTickOf} from "../../../demo/tanks/scripts/flow/heldTicks";
 import type {SeenBox, SeenFrame, SeenTank, Velocity2} from "./seen";
 
 const TANK_ROWS = {read: {tank: Tank, position: LocalPosition, collider: AABBCollider, input: ActionInput}, optional: {bot: TankBot}};
@@ -18,9 +19,11 @@ const NO_TANK: SeenTank = {entity: -1, x: 0, y: 0, heading: 0, alive: false, pro
 const NO_HIT_POINTS = 0;
 const STILL = 0;
 const MAX_PLAUSIBLE_UNITS_PER_TICK = 1;
+const NOT_OBSERVED = Number.NaN;
+const UNSEEN_TICK = 0;
 
 function emptyFrame(): SeenFrame {
-    return {tick: 0, bots: [], shells: []};
+    return {simulatedTick: UNSEEN_TICK, bots: [], shells: []};
 }
 
 export class TankPerception {
@@ -28,6 +31,7 @@ export class TankPerception {
     public readonly crates: SeenBox[] = [];
     public readonly blocks: ArenaBlocks;
     public tick = 0;
+    public simulatedTick = NOT_OBSERVED;
     private readonly frames: SeenFrame[];
     private newest = 0;
     private readonly tanks: EntityQuery;
@@ -44,11 +48,16 @@ export class TankPerception {
         this.frames = Array.from({length: historyFrames}, emptyFrame);
     }
 
+    public simulationAdvanced(): boolean {
+        return simulatedTickOf(this.world) !== this.simulatedTick;
+    }
+
     public observe(): void {
         this.tick = this.world.resources.getOrCreate(PredictionTick).tick;
+        this.simulatedTick = simulatedTickOf(this.world);
         this.newest = (this.newest + 1) % this.frames.length;
         const frame = this.frames[this.newest], actions = this.actions;
-        frame.tick = this.tick;
+        frame.simulatedTick = this.simulatedTick;
         frame.bots.length = frame.shells.length = this.crates.length = 0;
         this.own = {...NO_TANK};
         this.tanks.stream(TANK_ROWS, WITH_ENTITIES).consume(({entity, tank, position, collider, input, bot}) => {
@@ -72,7 +81,7 @@ export class TankPerception {
     public forget(): void {
         for (const frame of this.frames) {
             frame.bots.length = frame.shells.length = 0;
-            frame.tick = this.tick;
+            frame.simulatedTick = this.simulatedTick;
         }
     }
 
@@ -86,7 +95,7 @@ export class TankPerception {
     }
 
     public velocityOf(bot: Readonly<SeenTank>, delayFrames: number, windowFrames: number, into: Velocity2): Velocity2 {
-        const now = this.seen(delayFrames), before = this.seen(delayFrames + windowFrames), ticks = now.tick - before.tick;
+        const now = this.seen(delayFrames), before = this.seen(delayFrames + windowFrames), ticks = now.simulatedTick - before.simulatedTick;
         const old = before.bots.find(other => other.entity === bot.entity);
         into.vx = into.vy = STILL;
         if (old === undefined || ticks <= STILL || !old.alive || !bot.alive) return into;

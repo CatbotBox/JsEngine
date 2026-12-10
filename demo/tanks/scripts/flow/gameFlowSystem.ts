@@ -16,6 +16,7 @@ import {activeScenePathOf, isPlayPhase, isRunOver, TITLE_SCENE_FILE} from "./run
 import {loadSceneLoggingFailures, reloadTanksState, runRequestsOf} from "./runTransitions";
 import type {TanksRunRequests} from "./runTransitions";
 import {killPointsOf, quickClearPointsOf, scaledPointsOf} from "./runScoring";
+import {HitStop} from "../fx/hitStop";
 
 const NO_KILLS = 0;
 const NO_TIME = 0;
@@ -167,7 +168,7 @@ export class TanksGameFlowSystem extends System {
     }
 
     private play(state: TanksState): void {
-        const elapsedMs = this.world.time.deltaTimeMs;
+        const elapsedMs = this.world.resources.tryGet(HitStop)?.willHoldThisFrame === true ? NO_TIME : this.world.time.deltaTimeMs;
         state.stageTimeMs += elapsedMs;
         state.phaseTimeMs += elapsedMs;
         this.countTeamKills(state);

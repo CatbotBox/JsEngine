@@ -14,6 +14,10 @@ export class HitStop extends Resource {
         return this._holdingThisFrame;
     }
 
+    public get willHoldThisFrame(): boolean {
+        return this._framesLeft > NO_FRAMES;
+    }
+
     public start(frames: number): void {
         this._framesLeft = Math.max(this._framesLeft, frames);
     }
