@@ -1,6 +1,6 @@
 {
   "name": "Shopkeeper",
-  "startScene": "scenes/shop.scene.json",
+  "startScene": "scenes/title.scene.json",
   "resources": [
     {
       "type": "InputMap",
@@ -15,6 +15,11 @@
       "path": "assets/state.asset.json"
     }
   ],
+  "schemas": {
+    "exclude": [
+      "ShopRunRequests"
+    ]
+  },
   "targets": {
     "web": {
       "backend": "pixels"

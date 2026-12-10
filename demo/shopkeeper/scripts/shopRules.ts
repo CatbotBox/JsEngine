@@ -3,7 +3,7 @@ import type {Random} from "@jsengine/engine/math";
 import {DataAssets, dataAssetPathOf, requirePrefab} from "@jsengine/engine/scene";
 import type {Customer} from "./components";
 import {showSalePopup} from "./salePopup";
-import {forgetSavedShop, restoreShopRecord, saveShop, saveShopRecord} from "./shopSave";
+import {forgetSavedShop, restoreSavedShop, restoreShopRecord, saveShop, saveShopRecord} from "./shopSave";
 import {playShopSound} from "./shopSounds";
 import {ShopConfig, ShopPhase, ShopState} from "../generated/config";
 import type {CustomerKind} from "../generated/config";
@@ -221,13 +221,24 @@ export function openNextDay(world: World): void {
     saveShop(world);
 }
 
-export function startOver(world: World): void {
+export function reloadShopState(world: World): void {
     const path = dataAssetPathOf(world.resources.get(ShopState));
     if (path === undefined || world.resources.get(DataAssets).reload(path) === undefined) {
         throw new Error(`ShopState has no starting values to reload: load it from ${STATE_FILE} through "resources" in jsengine.project.json`);
     }
-    forgetSavedShop(world);
+}
+
+export function startNewShop(world: World): void {
+    reloadShopState(world);
     restoreShopRecord(world);
+    world.resources.get(ShopState).phase = ShopPhase.Waiting;
+    saveShop(world);
+}
+
+export function continueSavedShop(world: World): void {
+    reloadShopState(world);
+    restoreShopRecord(world);
+    restoreSavedShop(world);
 }
 
 export function daysText(count: number): string {

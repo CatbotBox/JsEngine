@@ -52,6 +52,10 @@ export const SHOP_DOCUMENT: SaveDocument<SavedShop | undefined> = {
     read: savedShopOf,
 };
 
+export function hasSavedShop(world: World): boolean {
+    return world.resources.getOrCreate(SaveData).load(SHOP_DOCUMENT) !== undefined;
+}
+
 export function restoreSavedShop(world: World): void {
     const saved = world.resources.getOrCreate(SaveData).load(SHOP_DOCUMENT);
     if (saved === undefined) return;

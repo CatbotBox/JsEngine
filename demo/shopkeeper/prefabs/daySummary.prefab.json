@@ -13,7 +13,8 @@
         "ShopDaySummary": {
           "title": 3,
           "text": 4,
-          "button": 5
+          "button": 5,
+          "backButton": 7
         }
       }
     },
@@ -66,12 +67,26 @@
       }
     },
     {
+      "id": 6,
+      "name": "daySummaryButtons",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 2
+        },
+        "UiLayout": {
+          "direction": "row",
+          "gap": 2
+        }
+      }
+    },
+    {
       "id": 5,
       "name": "daySummaryButton",
       "enabled": true,
       "components": {
         "Parent": {
-          "entity": 2
+          "entity": 6
         },
         "UiText": {
           "text": " Open the next day "
@@ -79,6 +94,23 @@
         "UiButton": {},
         "ShopButton": {
           "action": "NextDay"
+        }
+      }
+    },
+    {
+      "id": 7,
+      "name": "daySummaryBack",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 6
+        },
+        "UiText": {
+          "text": " Back to title "
+        },
+        "UiButton": {},
+        "ShopButton": {
+          "action": "BackToTitle"
         }
       }
     }
