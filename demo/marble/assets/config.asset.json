@@ -260,7 +260,6 @@
       "timeText": "string",
       "fallsText": "string",
       "gemsText": "string",
-      "runText": "string",
       "emptyText": "string"
     },
     "StatsTexts": {
@@ -959,7 +958,6 @@
         "timeText": "{time} s",
         "fallsText": "{falls}",
         "gemsText": "{gems}/{total}",
-        "runText": "#{run}",
         "emptyText": "--"
       }
     },

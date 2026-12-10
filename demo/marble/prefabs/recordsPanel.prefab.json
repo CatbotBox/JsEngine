@@ -37,7 +37,7 @@
         },
         "UiSize": {
           "widthMode": "fixed",
-          "width": 44
+          "width": 50
         },
         "UiBox": {
           "background": {
@@ -202,14 +202,14 @@
     },
     {
       "id": 11,
-      "name": "recordsHeaderRun",
+      "name": "recordsHeaderDate",
       "enabled": true,
       "components": {
         "Parent": {
           "entity": 6
         },
         "UiText": {
-          "text": "RUN",
+          "text": "DATE",
           "foreground": {
             "palette": 8
           },
@@ -217,7 +217,7 @@
         },
         "UiSize": {
           "widthMode": "fixed",
-          "width": 6
+          "width": 10
         }
       }
     },
@@ -334,7 +334,7 @@
     },
     {
       "id": 17,
-      "name": "recordsPlace1Run",
+      "name": "recordsPlace1Date",
       "enabled": true,
       "components": {
         "Parent": {
@@ -349,11 +349,11 @@
         },
         "UiSize": {
           "widthMode": "fixed",
-          "width": 6
+          "width": 10
         },
         "RecordCell": {
           "place": 0,
-          "column": "Run"
+          "column": "Date"
         }
       }
     },
@@ -470,7 +470,7 @@
     },
     {
       "id": 23,
-      "name": "recordsPlace2Run",
+      "name": "recordsPlace2Date",
       "enabled": true,
       "components": {
         "Parent": {
@@ -485,11 +485,11 @@
         },
         "UiSize": {
           "widthMode": "fixed",
-          "width": 6
+          "width": 10
         },
         "RecordCell": {
           "place": 1,
-          "column": "Run"
+          "column": "Date"
         }
       }
     },
@@ -606,7 +606,7 @@
     },
     {
       "id": 29,
-      "name": "recordsPlace3Run",
+      "name": "recordsPlace3Date",
       "enabled": true,
       "components": {
         "Parent": {
@@ -621,11 +621,11 @@
         },
         "UiSize": {
           "widthMode": "fixed",
-          "width": 6
+          "width": 10
         },
         "RecordCell": {
           "place": 2,
-          "column": "Run"
+          "column": "Date"
         }
       }
     },
@@ -742,7 +742,7 @@
     },
     {
       "id": 35,
-      "name": "recordsPlace4Run",
+      "name": "recordsPlace4Date",
       "enabled": true,
       "components": {
         "Parent": {
@@ -757,11 +757,11 @@
         },
         "UiSize": {
           "widthMode": "fixed",
-          "width": 6
+          "width": 10
         },
         "RecordCell": {
           "place": 3,
-          "column": "Run"
+          "column": "Date"
         }
       }
     },
@@ -878,7 +878,7 @@
     },
     {
       "id": 41,
-      "name": "recordsPlace5Run",
+      "name": "recordsPlace5Date",
       "enabled": true,
       "components": {
         "Parent": {
@@ -893,11 +893,11 @@
         },
         "UiSize": {
           "widthMode": "fixed",
-          "width": 6
+          "width": 10
         },
         "RecordCell": {
           "place": 4,
-          "column": "Run"
+          "column": "Date"
         }
       }
     },

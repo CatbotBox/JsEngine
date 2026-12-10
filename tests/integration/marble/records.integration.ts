@@ -4,6 +4,7 @@ import {MemorySaveDataStore, saveDocumentText} from "../../../src/engine/saveDat
 import {formatHudText, UiFocus} from "../../../src/engine/ui";
 import {MarbleMedal, MarbleRecord, MarbleSettings, TitlePanel} from "../../../demo/marble/generated/config";
 import type {MarbleConfig} from "../../../demo/marble/generated/config";
+import {FixedCalendarDate} from "../../../demo/marble/scripts/calendarDate";
 import {savedGhostTrackOf} from "../../../demo/marble/scripts/ghostTrack";
 import {LEVEL_NUMBER_OFFSET, secondsText} from "../../../demo/marble/scripts/levels";
 import {MarbleMenuAction} from "../../../demo/marble/scripts/menuComponents";
@@ -33,7 +34,9 @@ const NO_COUNT = 0;
 const ONE_LEVEL = 1;
 const NO_MS = 0;
 const PLAY_TIME_TOLERANCE_MS = 1;
-const UNKNOWN_RUN_TEXT = "--";
+const UNKNOWN_DATE_TEXT = "--";
+const FIXED_DATE = "2026-12-10";
+const DATE_SHAPE = /\d{4}-\d{2}-\d{2}/;
 const SECONDS_PER_MINUTE = 60;
 const OLD_BEST_MS = 23400;
 const OLD_FALLS = 2;
@@ -108,6 +111,7 @@ async function checkTopRuns(): Promise<void> {
     log("--- each level keeps its five best runs in order, and the results name a run's place");
     const store = new MemorySaveDataStore();
     const session = await startCellsMarble(store), {driver} = session, config = driver.config, keptRuns = config.records.topRunCount;
+    session.world.resources.insert(new FixedCalendarDate()).text = FIXED_DATE;
     expect(await driver.startLevelFromTitle(FIRST_LEVEL), "the first level starts from the title");
     const kept: number[] = [], timesMs: number[] = [];
     for (let run = 0; run < EXTRA_MS_BY_RUN.length; run++) {
@@ -131,6 +135,7 @@ async function checkTopRuns(): Promise<void> {
     expect(topRuns.length === keptRuns && topRuns.every((run, place) => run.timeMs === kept[place]), `the save keeps the ${keptRuns} fastest of ${timesMs.length} runs in order (${topRuns.map(run => secondsText(run.timeMs)).join(", ")})`);
     expect(!topRuns.some(run => run.timeMs === Math.max(...timesMs)), "the slowest runs fall off the list");
     expect(topRuns.every(run => run.run >= LEVEL_NUMBER_OFFSET && run.run <= timesMs.length && run.falls === NO_FALLS), `each run is numbered by the run counter (${topRuns.map(run => run.run).join(", ")})`);
+    expect(topRuns.every(run => run.date === FIXED_DATE), `each run saves the day it was played (${topRuns.map(run => run.date).join(", ")})`);
     expect(saved?.data.levels[FIRST_ROLL_ID]?.bestTimeMs === kept[NO_COUNT], "the best time is the first of the top runs");
     const playTimeMs = timesMs.reduce((sum, timeMs) => sum + timeMs, NO_MS);
     expect(saved?.data.stats.runCount === timesMs.length && Math.abs(saved.data.stats.playTimeMs - playTimeMs) < PLAY_TIME_TOLERANCE_MS, `the stats count ${timesMs.length} runs and ${secondsText(playTimeMs)} s of play (${saved?.data.stats.runCount}, ${saved?.data.stats.playTimeMs})`);
@@ -146,9 +151,9 @@ async function checkTopRuns(): Promise<void> {
     expect(text.includes(heading), `the panel opens on the focused level ("${heading}")`);
     const rowsInOrder = topRuns.every((run, place) => {
         const row = lineWith(text, `${place + LEVEL_NUMBER_OFFSET}.  `);
-        return row.includes(`${secondsText(run.timeMs)} s`) && row.includes(`#${run.run}`) && row.includes(`${NO_GEMS}/${config.levels[FIRST_LEVEL].gemCount}`);
+        return row.includes(`${secondsText(run.timeMs)} s`) && row.includes(FIXED_DATE) && row.includes(`${NO_GEMS}/${config.levels[FIRST_LEVEL].gemCount}`);
     });
-    expect(rowsInOrder, "the panel lists the five runs with time, gems and run number");
+    expect(rowsInOrder, `the panel lists the five runs with time, gems and date ("${lineWith(text, "1.  ").trim()}")`);
     driver.press(Key.Right);
     text = session.screen();
     expect(text.includes(config.levels[LANES_LEVEL].name) && lineWith(text, "1.  ").includes(config.records.texts.emptyText), "Right shows the next level, still without runs");
@@ -220,7 +225,7 @@ async function checkMigration(): Promise<void> {
     focus(session, MarbleMenuAction.StartLevel, LANES_LEVEL);
     choose(session, MarbleMenuAction.OpenRecords);
     const row = lineWith(session.screen(), "1.  ");
-    expect(row.includes(`${secondsText(OLD_BEST_MS)} s`) && row.includes(UNKNOWN_RUN_TEXT) && !row.includes("#"), `the records panel shows the old run without a run number ("${row.trim()}")`);
+    expect(row.includes(`${secondsText(OLD_BEST_MS)} s`) && row.includes(UNKNOWN_DATE_TEXT) && !DATE_SHAPE.test(row), `the records panel shows the old run without a date ("${row.trim()}")`);
     driver.press(Key.Escape);
     driver.settleMenu();
     choose(session, MarbleMenuAction.OpenSettings);
