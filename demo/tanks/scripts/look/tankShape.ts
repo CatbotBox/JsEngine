@@ -1,6 +1,5 @@
+import {TankShapeKind} from "../../generated/config";
 import {directionXOf, directionYOf} from "../directions";
-
-export const TANK_IMAGE_PIXELS = 9;
 
 export const TankPart = {
     None: 0,
@@ -13,33 +12,72 @@ export const TankPart = {
 
 export type TankPart = typeof TankPart[keyof typeof TankPart];
 
-const CENTRE_UNITS = TANK_IMAGE_PIXELS / 2;
+export interface TankShape {
+    readonly imagePixels: number;
+    readonly halfLengthUnits: number;
+    readonly halfWidthUnits: number;
+    readonly treadInnerUnits: number;
+    readonly hullHalfLengthUnits: number;
+    readonly noseStartUnits: number;
+    readonly turretRadiusUnits: number;
+    readonly barrelStartUnits: number;
+    readonly barrelEndUnits: number;
+    readonly barrelHalfWidthUnits: number;
+}
+
+const STANDARD_TANK_SHAPE: TankShape = {
+    imagePixels: 9,
+    halfLengthUnits: 2.5,
+    halfWidthUnits: 2.5,
+    treadInnerUnits: 1.4,
+    hullHalfLengthUnits: 2.2,
+    noseStartUnits: 1.2,
+    turretRadiusUnits: 1.45,
+    barrelStartUnits: 0.5,
+    barrelEndUnits: 4.5,
+    barrelHalfWidthUnits: 0.5,
+};
+
+const HEAVY_TANK_SHAPE: TankShape = {
+    imagePixels: 11,
+    halfLengthUnits: 3,
+    halfWidthUnits: 3,
+    treadInnerUnits: 1.9,
+    hullHalfLengthUnits: 2.7,
+    noseStartUnits: 1.6,
+    turretRadiusUnits: 1.9,
+    barrelStartUnits: 0.6,
+    barrelEndUnits: 5.5,
+    barrelHalfWidthUnits: 0.75,
+};
+
+const SHAPES: Readonly<Record<TankShapeKind, TankShape>> = {
+    [TankShapeKind.Standard]: STANDARD_TANK_SHAPE,
+    [TankShapeKind.Heavy]: HEAVY_TANK_SHAPE,
+};
+
 const SAMPLES_PER_AXIS = 4;
 const SAMPLES = SAMPLES_PER_AXIS * SAMPLES_PER_AXIS;
 const PART_COUNT = 6;
-const HALF_LENGTH_UNITS = 2.5;
-const HALF_WIDTH_UNITS = 2.5;
-const TREAD_INNER_UNITS = 1.4;
-const HULL_HALF_LENGTH_UNITS = 2.2;
-const NOSE_START_UNITS = 1.2;
-const TURRET_RADIUS_UNITS = 1.45;
-const BARREL_START_UNITS = 0.5;
-const BARREL_END_UNITS = 4.5;
-const BARREL_HALF_WIDTH_UNITS = 0.5;
 const BARREL_MIN_SAMPLES = 5;
 const TURRET_MIN_SAMPLES = 6;
 const EMPTY_MIN_SAMPLES = 9;
 const SAMPLE_CENTRE_FRACTION = 0.5;
 const NO_SAMPLES = 0;
+const HALVES = 2;
 
-function partAt(forward: number, side: number): TankPart {
-    const across = Math.abs(side);
-    if (forward >= BARREL_START_UNITS && forward <= BARREL_END_UNITS && across <= BARREL_HALF_WIDTH_UNITS) return TankPart.Barrel;
-    if (forward * forward + side * side <= TURRET_RADIUS_UNITS * TURRET_RADIUS_UNITS) return TankPart.Turret;
-    if (Math.abs(forward) > HALF_LENGTH_UNITS || across > HALF_WIDTH_UNITS) return TankPart.None;
-    if (across >= TREAD_INNER_UNITS) return TankPart.Tread;
-    if (Math.abs(forward) > HULL_HALF_LENGTH_UNITS) return TankPart.None;
-    return forward >= NOSE_START_UNITS ? TankPart.Nose : TankPart.Hull;
+export function tankShapeOf(kind: TankShapeKind): TankShape {
+    return SHAPES[kind];
+}
+
+function partAt(shape: TankShape, forward: number, side: number): TankPart {
+    const across = Math.abs(side), turretRadius = shape.turretRadiusUnits;
+    if (forward >= shape.barrelStartUnits && forward <= shape.barrelEndUnits && across <= shape.barrelHalfWidthUnits) return TankPart.Barrel;
+    if (forward * forward + side * side <= turretRadius * turretRadius) return TankPart.Turret;
+    if (Math.abs(forward) > shape.halfLengthUnits || across > shape.halfWidthUnits) return TankPart.None;
+    if (across >= shape.treadInnerUnits) return TankPart.Tread;
+    if (Math.abs(forward) > shape.hullHalfLengthUnits) return TankPart.None;
+    return forward >= shape.noseStartUnits ? TankPart.Nose : TankPart.Hull;
 }
 
 function majorityOf(counts: Int32Array): TankPart {
@@ -51,15 +89,16 @@ function majorityOf(counts: Int32Array): TankPart {
     return best;
 }
 
-export function tankPartsFacing(direction: number): TankPart[] {
+export function tankPartsFacing(shape: TankShape, direction: number): TankPart[] {
     const cos = directionXOf(direction), sin = directionYOf(direction), parts: TankPart[] = [], counts = new Int32Array(PART_COUNT);
-    for (let y = 0; y < TANK_IMAGE_PIXELS; y++) {
-        for (let x = 0; x < TANK_IMAGE_PIXELS; x++) {
+    const pixels = shape.imagePixels, centreUnits = pixels / HALVES;
+    for (let y = 0; y < pixels; y++) {
+        for (let x = 0; x < pixels; x++) {
             counts.fill(NO_SAMPLES);
             for (let sample = 0; sample < SAMPLES; sample++) {
-                const dx = x + ((sample % SAMPLES_PER_AXIS) + SAMPLE_CENTRE_FRACTION) / SAMPLES_PER_AXIS - CENTRE_UNITS;
-                const dy = y + (Math.floor(sample / SAMPLES_PER_AXIS) + SAMPLE_CENTRE_FRACTION) / SAMPLES_PER_AXIS - CENTRE_UNITS;
-                counts[partAt(dx * cos + dy * sin, dy * cos - dx * sin)]++;
+                const dx = x + ((sample % SAMPLES_PER_AXIS) + SAMPLE_CENTRE_FRACTION) / SAMPLES_PER_AXIS - centreUnits;
+                const dy = y + (Math.floor(sample / SAMPLES_PER_AXIS) + SAMPLE_CENTRE_FRACTION) / SAMPLES_PER_AXIS - centreUnits;
+                counts[partAt(shape, dx * cos + dy * sin, dy * cos - dx * sin)]++;
             }
             parts.push(majorityOf(counts));
         }

@@ -3,7 +3,7 @@ import type {Entity, EntityCommandBuffer, SystemCtor} from "@jsengine/engine/cor
 import {GhostOwner, localGhostOwnerOf, NO_GHOST_OWNER, PredictedSimulationGroup} from "@jsengine/engine/network";
 import {LocalPosition} from "@jsengine/engine/translation";
 import {TanksConfig} from "../../generated/config";
-import type {BurstConfig, EffectsConfig, TankSoundsConfig} from "../../generated/config";
+import type {BurstConfig, EffectsConfig, TankKind, TankSound, TankSoundsConfig} from "../../generated/config";
 import {isExpired, Shell} from "../components";
 import {TankSoundPlayer} from "../audio/tankSoundPlayer";
 import {TanksEffects} from "./effects";
@@ -21,6 +21,7 @@ export class ShellEventsSystem extends System {
     private _sounds!: TankSoundPlayer;
     private _config!: EffectsConfig;
     private _soundsConfig!: TankSoundsConfig;
+    private _kinds: readonly TankKind[] = [];
     private _buffer!: EntityCommandBuffer;
     private _impacts!: OwnShellImpacts;
     private readonly _ownShells = new Set<Entity>();
@@ -52,6 +53,7 @@ export class ShellEventsSystem extends System {
         this._localOwner = localGhostOwnerOf(this.world);
         this._config = config.effects;
         this._soundsConfig = config.sounds;
+        this._kinds = config.tankKinds;
         this._buffer = commandBufferOf(this.world);
         log.beginSweep();
         this._shells.stream(SHELL_ROWS, WITH_ENTITIES).consume(({entity, shell, position, owner}) => this.observe(entity, shell, position.x, position.y, owner?.connectionId ?? NO_GHOST_OWNER));
@@ -68,7 +70,7 @@ export class ShellEventsSystem extends System {
         if (shownWallHits === UNSEEN_VALUE) {
             if (ownerId === this._localOwner) this._ownShells.add(entity);
             this.burst(this._config.muzzleFlash, x, y);
-            this._sounds.playAt(this.world, this._soundsConfig.fire, x, y);
+            this._sounds.playAt(this.world, this.fireSoundOf(shell.kind), x, y);
         } else if (shell.wallHits > shownWallHits && !isExpired(shell)) {
             this.burst(this._config.wallSparks, x, y);
             this._sounds.playAt(this.world, this._soundsConfig.shellBounce, x, y);
@@ -77,6 +79,11 @@ export class ShellEventsSystem extends System {
         log.mark(entity);
         this.burst(this._config.shellBurst, x, y);
         this.recordOwnImpact(entity, x, y);
+    }
+
+    private fireSoundOf(kind: number): TankSound {
+        const kindSound = this._kinds[kind]?.fireSound;
+        return kindSound?.clip === undefined ? this._soundsConfig.fire : kindSound;
     }
 
     private recordOwnImpact(entity: Entity, x: number, y: number): void {
