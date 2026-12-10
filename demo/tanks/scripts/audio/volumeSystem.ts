@@ -1,12 +1,12 @@
 import {AudioMixer} from "@jsengine/engine/audio";
+import {MUSIC_BUS_NAME} from "@jsengine/engine/audio/music";
 import {BeforeTranslationSystemGroup, NetworkRoles, System} from "@jsengine/engine/core";
 import {TanksConfig} from "../../generated/config";
-import {MUSIC_BUS} from "./musicSystem";
 import {EFFECTS_BUS} from "./tankSoundPlayer";
 
 function busVolumeOrUndefined(config: TanksConfig, busName: string): number | undefined {
     switch (busName) {
-        case MUSIC_BUS:
+        case MUSIC_BUS_NAME:
             return config.music.volume;
         case EFFECTS_BUS:
             return config.sounds.volume;
