@@ -1,6 +1,6 @@
 import {directionIndexOf, headingToward, signedHeadingOffset} from "../../../../demo/tanks/scripts/directions";
 import type {SeenTank} from "../seen";
-import {BACKWARD, FORWARD, release, RELEASED, TURN_LEFT, TURN_RIGHT} from "./playerPolicy";
+import {BACKWARD, FORWARD, ReactionDelay, release, RELEASED, TURN_LEFT, TURN_RIGHT} from "./playerPolicy";
 import type {PlayerCommand, PlayerPolicy, PolicyContext} from "./playerPolicy";
 
 const TURN_DEAD_ZONE_DIRECTIONS = 0.75;
@@ -15,6 +15,7 @@ const MOSTLY_DRIVING_FRACTION = 0.5;
 const UNSTICK_FRAMES = 50;
 const COIN_FLIP = 0.5;
 const NO_DISTANCE = Number.POSITIVE_INFINITY;
+const REACTION_ROLL_FRAMES = 30;
 
 export class NovicePolicy implements PlayerPolicy {
     private frame = 0;
@@ -23,8 +24,10 @@ export class NovicePolicy implements PlayerPolicy {
     private checkX = 0;
     private checkY = 0;
     private droveFrames = 0;
+    private readonly reaction: ReactionDelay;
 
     public constructor(private readonly context: PolicyContext) {
+        this.reaction = new ReactionDelay(context);
     }
 
     public decide(command: PlayerCommand): void {
@@ -42,7 +45,8 @@ export class NovicePolicy implements PlayerPolicy {
             command.fire = false;
             return;
         }
-        const target = this.nearestBot(perception.seen(this.context.reactionFrames).bots, own);
+        if (this.frame % REACTION_ROLL_FRAMES === 0) this.reaction.roll();
+        const target = this.nearestBot(perception.seen(this.reaction.frames).bots, own);
         if (target === undefined) {
             release(command);
             return;

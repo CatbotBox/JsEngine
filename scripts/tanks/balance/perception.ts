@@ -7,13 +7,14 @@ import {projectInputActionsOf} from "../../../demo/tanks/generated/inputActions"
 import type {ProjectInputActions} from "../../../demo/tanks/generated/inputActions";
 import {ArenaBlocks} from "../../../demo/tanks/scripts/arenaBlocks";
 import {Crate, isAlive, isExpired, NO_PLAYER, Shell, Tank} from "../../../demo/tanks/scripts/components";
+import {BotSight, TankBot} from "../../../demo/tanks/scripts/bots/tankBot";
 import type {SeenBox, SeenFrame, SeenTank, Velocity2} from "./seen";
 
-const TANK_ROWS = {read: {tank: Tank, position: LocalPosition, collider: AABBCollider, input: ActionInput}};
+const TANK_ROWS = {read: {tank: Tank, position: LocalPosition, collider: AABBCollider, input: ActionInput}, optional: {bot: TankBot}};
 const SHELL_ROWS = {read: {shell: Shell, position: LocalPosition}};
 const CRATE_ROWS = {read: {crate: Crate, position: LocalPosition, collider: AABBCollider}};
 const WITH_ENTITIES = {includeEntity: true} as const;
-const NO_TANK: SeenTank = {entity: -1, x: 0, y: 0, heading: 0, alive: false, protectedUntilTick: 0, nextFireTick: 0, halfX: 0, halfY: 0, driving: false, kills: 0};
+const NO_TANK: SeenTank = {entity: -1, x: 0, y: 0, heading: 0, alive: false, protectedUntilTick: 0, nextFireTick: 0, halfX: 0, halfY: 0, driving: false, sightBlocked: false, kills: 0};
 const NO_HIT_POINTS = 0;
 const STILL = 0;
 const MAX_PLAUSIBLE_UNITS_PER_TICK = 1;
@@ -50,11 +51,12 @@ export class TankPerception {
         frame.tick = this.tick;
         frame.bots.length = frame.shells.length = this.crates.length = 0;
         this.own = {...NO_TANK};
-        this.tanks.stream(TANK_ROWS, WITH_ENTITIES).consume(({entity, tank, position, collider, input}) => {
+        this.tanks.stream(TANK_ROWS, WITH_ENTITIES).consume(({entity, tank, position, collider, input, bot}) => {
             const seen: SeenTank = {
                 entity, x: position.x, y: position.y, heading: tank.heading, alive: isAlive(tank), protectedUntilTick: tank.protectedUntilTick, nextFireTick: tank.nextFireTick,
                 halfX: collider.halfExtentX, halfY: collider.halfExtentY,
-                driving: actionInputValue(input, actions.forward) > STILL || actionInputValue(input, actions.back) > STILL, kills: tank.kills,
+                driving: actionInputValue(input, actions.forward) > STILL || actionInputValue(input, actions.back) > STILL,
+                sightBlocked: bot?.sight === BotSight.Blocked, kills: tank.kills,
             };
             if (tank.playerNumber === NO_PLAYER) frame.bots.push(seen);
             else this.own = seen;

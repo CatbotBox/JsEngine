@@ -15,6 +15,8 @@ const USAGE = `bun scripts/tanks/balance.ts [options]
   --reaction-ms N              override the policy's reaction delay
   --set "stages.0.killsToWin=6;bot.styles.rusher.aimHoldMs=500"
                                override numeric config fields for this run only (list entries by index or name)
+  --reuse-workers              keep each worker process for many runs: several times faster, but a seed's
+                               result then depends on the runs before it in that process
   --max-minutes 5  --workers N  --quiet  --json <file>`;
 const HELP_FLAG = "--help";
 const LINE_BREAK = "\n";
@@ -22,7 +24,6 @@ const PROGRESS_EVERY = 10;
 const JSON_INDENT = 0;
 const ONE_DECIMAL = 1;
 const NO_STAGE = 0;
-const ONE_RUN_PER_PROCESS = 1;
 
 function byLabelAndSeed(a: RunResult, b: RunResult): number {
     return a.label.localeCompare(b.label) || a.seed - b.seed || (a.stages[0]?.stage ?? NO_STAGE) - (b.stages[0]?.stage ?? NO_STAGE);
@@ -43,7 +44,7 @@ async function main(): Promise<void> {
     const results = await runJobs<RunJob, RunResult>(process.argv[1], options.jobs, options.workers, () => {
         done++;
         if (done % PROGRESS_EVERY === 0 || done === options.jobs.length) process.stderr.write(`${done}/${options.jobs.length} runs\r`);
-    }, ONE_RUN_PER_PROCESS);
+    }, options.runsPerProcess);
     process.stderr.write(LINE_BREAK);
     results.sort(byLabelAndSeed);
     if (!options.quiet) console.log(results.map(runLine).join(LINE_BREAK) + LINE_BREAK);
