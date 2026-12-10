@@ -34,7 +34,8 @@
             "path": "models/boostPad/boostPad.obj"
           },
           "color": "#ffd23c",
-          "faceCulling": "BackFaces"
+          "faceCulling": "BackFaces",
+          "castsShadows": false
         },
         "BoxCollider": {
           "halfExtentX": 1,
