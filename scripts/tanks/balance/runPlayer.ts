@@ -24,6 +24,7 @@ const BETWEEN_STAGES_SECONDS = 15;
 const FRAMES_PER_SECOND = MS_PER_SECOND / FRAME_MS;
 const NO_STAGE = -1;
 const HALF = 0.5;
+const MAX_SURVIVAL_WAVES = 40;
 
 function nothingAfterStep(): void {
 }
@@ -64,11 +65,12 @@ export class RunPlayer {
 
     public async play(afterStep: (frame: number) => void = nothingAfterStep): Promise<RunResult> {
         const settings = this.job.settings, state = this.state, maxStageMs = settings.maxStageMinutes * SECONDS_PER_MINUTE * MS_PER_SECOND;
-        const maxFrames = (maxStageMs / FRAME_MS + BETWEEN_STAGES_SECONDS * FRAMES_PER_SECOND) * this.world.resources.get(TanksConfig).stages.length;
+        const stages = settings.scope === RunScope.Survival ? MAX_SURVIVAL_WAVES : this.world.resources.get(TanksConfig).stages.length;
+        const maxFrames = (maxStageMs / FRAME_MS + BETWEEN_STAGES_SECONDS * FRAMES_PER_SECOND) * stages;
         for (let frame = 0; frame < maxFrames; frame++) {
             const playing = state.phase === TanksPhase.Playing && !state.paused;
             if (playing) {
-                if (state.stage !== this.stage) this.beginStage();
+                if (this.progressIndex() !== this.stage) this.beginStage();
                 if (state.stageTimeMs > maxStageMs) {
                     this.record(StageOutcome.TimedOut);
                     break;
@@ -96,8 +98,12 @@ export class RunPlayer {
         return {label: this.job.label, seed: settings.seed, stages: this.stages, score: state.score, error: null};
     }
 
+    private progressIndex(): number {
+        return this.state.survival ? this.state.wave : this.state.stage;
+    }
+
     private beginStage(): void {
-        this.stage = this.state.stage;
+        this.stage = this.progressIndex();
         this.watch = new StageWatch(FRAME_MS);
         this.perception.forget();
         this.policy = policyFor(this.job.settings.policy, this.context);
@@ -108,7 +114,7 @@ export class RunPlayer {
         this.perception.observe();
         watch.observe(this.perception);
         this.stages.push({
-            stage: state.stage, outcome, seconds: state.stageTimeMs / MS_PER_SECOND, kills: state.stageKills, botKills: watch.botKills, deaths: watch.deaths,
+            stage: this.progressIndex(), outcome, seconds: state.stageTimeMs / MS_PER_SECOND, kills: state.stageKills, botKills: watch.botKills, deaths: watch.deaths,
             spawnDeaths: watch.spawnDeaths, shotsFired: watch.shotsFired, points: state.score - state.stageStartScore,
             botStuckSeconds: watch.botStuckFrames * FRAME_MS / MS_PER_SECOND, blockedSpawns: watch.blockedSpawns,
         });
