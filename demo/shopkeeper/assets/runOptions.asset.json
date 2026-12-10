@@ -1,0 +1,11 @@
+{
+  "format": "jsengine-asset",
+  "version": 1,
+  "type": "ShopRunOptions",
+  "schema": {
+    "difficulty": "integer"
+  },
+  "fields": {
+    "difficulty": 1
+  }
+}

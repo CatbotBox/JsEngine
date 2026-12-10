@@ -5,29 +5,44 @@ import {NOT_IN_TREE, UiFocus, UiText, UiTreeIndex} from "@jsengine/engine/ui";
 import {ShopMenuAction, ShopTitle} from "./components";
 import {clickedMenuAction, focusedMenuAction, focusFirstMenuButton, moveMenuFocus} from "./menuButtons";
 import {menuStepOf, NO_MENU_STEP} from "./menuInput";
+import {cycledDifficulty, difficultyAt} from "./runOptions";
 import {ShopOpening, shopRunRequestsOf} from "./runRequests";
-import {daysText} from "./shopRules";
-import {hasSavedShop, restoreShopRecord} from "./shopSave";
+import {emptyShopRecordBook} from "./shopRecords";
+import type {ShopRecordBook} from "./shopRecords";
+import {bestDaysIn, daysText, NO_RECORD} from "./shopRules";
+import {applySavedRunOptions, loadShopRecords, savedShopDifficulty, saveRunOptions} from "./shopSave";
 import {ShopSystem} from "./shopSystem";
-import {ShopState} from "../generated/config";
+import {ShopConfig, ShopRunOptions, ShopState} from "../generated/config";
+import type {Difficulty} from "../generated/config";
 import {projectInputActionsOf} from "../generated/inputActions";
 import type {ProjectInputActions} from "../generated/inputActions";
 
 const TITLE_ROWS = {title: ShopTitle};
-const NO_RECORD = 0;
+const PREVIOUS_DIFFICULTY = -1;
+const NEXT_DIFFICULTY = 1;
+const NO_RECORD_TEXT = "No deed bought yet";
+
+function termsOf(difficulty: Difficulty): string {
+    const rent = difficulty.rent;
+    return `Start ${difficulty.startingGold}g   Rent ${rent.firstDayGold}g, +${rent.risePerDayGold}g a day   Deed ${difficulty.deedGold}g`;
+}
 
 export class ShopTitleSystem extends ShopSystem {
     private readonly _titles = this.createEntityQuery([ShopTitle]);
     private readonly _buttonOrder: Entity[] = [];
     private _actions!: ProjectInputActions;
+    private _records: ShopRecordBook = emptyShopRecordBook();
     private _shownMenu: Entity = NULL_ENTITY;
     private _focusPending = false;
     private _continueShown = false;
 
     protected onCreate(): void {
+        this.requireResourceForUpdate(ShopConfig);
         this.requireResourceForUpdate(ShopState);
+        this.requireResourceForUpdate(ShopRunOptions);
         this.requireAnyForUpdate(this._titles);
         this._actions = projectInputActionsOf(this.world);
+        applySavedRunOptions(this.world);
     }
 
     onUpdate(): void {
@@ -41,7 +56,7 @@ export class ShopTitleSystem extends ShopSystem {
         const input = this.world.resources.get(Input), actions = this._actions;
         const action = clickedMenuAction(this.world) ?? (input.actionPressed(actions.confirm) ? focusedMenuAction(this.world) : undefined);
         if (action !== undefined) {
-            this.activate(action);
+            this.activate(action, title);
             return;
         }
         if (input.actionPressed(actions.back)) {
@@ -50,19 +65,39 @@ export class ShopTitleSystem extends ShopSystem {
         }
         const steps = menuStepOf(this.world, actions.navigateUp, actions.navigateDown);
         if (steps !== NO_MENU_STEP) moveMenuFocus(this.world, title.menu, steps, this._buttonOrder);
+        const difficultySteps = menuStepOf(this.world, actions.navigateLeft, actions.navigateRight);
+        if (difficultySteps !== NO_MENU_STEP) this.stepDifficulty(title, difficultySteps);
     }
 
     private show(title: ShopTitle): void {
         this._shownMenu = title.menu;
         this._focusPending = true;
-        restoreShopRecord(this.world);
-        const bestDays = this.world.resources.get(ShopState).bestDays;
-        const buffer = commandBufferOf(this.world), entityManager = this.entityManager;
-        const record = entityManager.getComponent<UiText>(title.record, UiText);
-        if (record !== undefined) record.text = `Best: the deed in ${daysText(bestDays)}`;
-        if (entityManager.exists(title.record)) buffer.setEnabledState(title.record, bestDays !== NO_RECORD);
-        this._continueShown = entityManager.exists(title.continueButton) && hasSavedShop(this.world);
-        if (entityManager.exists(title.continueButton)) buffer.setEnabledState(title.continueButton, this._continueShown);
+        this._records = loadShopRecords(this.world);
+        this.showDifficulty(title);
+        const savedDifficulty = savedShopDifficulty(this.world), entityManager = this.entityManager;
+        this._continueShown = entityManager.exists(title.continueButton) && savedDifficulty !== undefined;
+        if (savedDifficulty !== undefined) this.showText(title.continueButton, `Continue (${difficultyAt(this.world.resources.get(ShopConfig), savedDifficulty).name})`);
+        if (entityManager.exists(title.continueButton)) commandBufferOf(this.world).setEnabledState(title.continueButton, this._continueShown);
+    }
+
+    private showDifficulty(title: ShopTitle): void {
+        const difficulty = difficultyAt(this.world.resources.get(ShopConfig), this.world.resources.get(ShopRunOptions).difficulty);
+        const bestDays = bestDaysIn(this._records, difficulty);
+        this.showText(title.difficulty, difficulty.name);
+        this.showText(title.difficultyTerms, termsOf(difficulty));
+        this.showText(title.record, bestDays === NO_RECORD ? NO_RECORD_TEXT : `Best: the deed in ${daysText(bestDays)}`);
+    }
+
+    private stepDifficulty(title: ShopTitle, steps: number): void {
+        const options = this.world.resources.get(ShopRunOptions);
+        options.difficulty = cycledDifficulty(this.world.resources.get(ShopConfig), options.difficulty, steps);
+        saveRunOptions(this.world);
+        this.showDifficulty(title);
+    }
+
+    private showText(entity: Entity, text: string): void {
+        const label = this.entityManager.getComponent<UiText>(entity, UiText);
+        if (label !== undefined && label.text !== text) label.text = text;
     }
 
     private laidOutAsShown(title: ShopTitle): boolean {
@@ -70,7 +105,7 @@ export class ShopTitleSystem extends ShopSystem {
         return tree !== undefined && (tree.indexOf(title.continueButton) !== NOT_IN_TREE) === this._continueShown;
     }
 
-    private activate(action: ShopMenuAction): void {
+    private activate(action: ShopMenuAction, title: ShopTitle): void {
         switch (action) {
             case ShopMenuAction.Continue:
                 shopRunRequestsOf(this.world).opening = ShopOpening.Continue;
@@ -80,6 +115,12 @@ export class ShopTitleSystem extends ShopSystem {
                 return;
             case ShopMenuAction.Quit:
                 this.world.requestQuit();
+                return;
+            case ShopMenuAction.PreviousDifficulty:
+                this.stepDifficulty(title, PREVIOUS_DIFFICULTY);
+                return;
+            case ShopMenuAction.NextDifficulty:
+                this.stepDifficulty(title, NEXT_DIFFICULTY);
                 return;
         }
     }

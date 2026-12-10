@@ -37,6 +37,13 @@
       "firstDayGold": "integer",
       "risePerDayGold": "integer"
     },
+    "Difficulty": {
+      "name": "string",
+      "startingGold": "integer",
+      "rent": "RentConfig",
+      "deedGold": "integer",
+      "customersPerDay": "integer"
+    },
     "SalePopupConfig": {
       "durationMs": "number",
       "riseUnits": "number"
@@ -84,7 +91,6 @@
       "ShopItem"
     ],
     "shelfCapacity": "integer",
-    "customersPerDay": "integer",
     "customerPrefab": "asset<prefab>?",
     "daySummaryPrefab": "asset<prefab>?",
     "salePopupPrefab": "asset<prefab>?",
@@ -97,8 +103,11 @@
     "walkUnitsPerSecond": "number",
     "salePopup": "SalePopupConfig",
     "haggle": "HaggleConfig",
-    "rent": "RentConfig",
-    "deedGold": "integer",
+    "difficulties": [
+      "Difficulty"
+    ],
+    "olderSaveDifficulty": "string",
+    "recordsPerDifficulty": "integer",
     "ledgerLength": "integer",
     "sounds": "ShopSounds",
     "music": "MusicConfig",
@@ -128,7 +137,6 @@
       }
     ],
     "shelfCapacity": 4,
-    "customersPerDay": 6,
     "customerPrefab": {
       "path": "prefabs/customer.prefab.json"
     },
@@ -227,11 +235,40 @@
       "highestAsk": 999,
       "askStepGold": 1
     },
-    "rent": {
-      "firstDayGold": 8,
-      "risePerDayGold": 2
-    },
-    "deedGold": 200,
+    "difficulties": [
+      {
+        "name": "Easy",
+        "startingGold": 50,
+        "rent": {
+          "firstDayGold": 6,
+          "risePerDayGold": 1
+        },
+        "deedGold": 180,
+        "customersPerDay": 6
+      },
+      {
+        "name": "Normal",
+        "startingGold": 40,
+        "rent": {
+          "firstDayGold": 8,
+          "risePerDayGold": 2
+        },
+        "deedGold": 200,
+        "customersPerDay": 6
+      },
+      {
+        "name": "Hard",
+        "startingGold": 35,
+        "rent": {
+          "firstDayGold": 8,
+          "risePerDayGold": 2
+        },
+        "deedGold": 250,
+        "customersPerDay": 6
+      }
+    ],
+    "olderSaveDifficulty": "Normal",
+    "recordsPerDifficulty": 5,
     "ledgerLength": 40,
     "sounds": {
       "doorBell": {
@@ -288,9 +325,9 @@
         "touch": "Tap a button"
       },
       "title": {
-        "keys": "Up/Down: choose   Enter: select   Esc: quit",
-        "pad": "D-PAD: choose   SOUTH: select   EAST: quit",
-        "touch": "Tap a button"
+        "keys": "Up/Down: choose   Left/Right: difficulty\nEnter: select   Esc: quit",
+        "pad": "D-PAD U/D: choose   D-PAD L/R: difficulty\nSOUTH: select   EAST: quit",
+        "touch": "Tap < or > to change the difficulty\nTap a button to choose"
       },
       "pause": {
         "keys": "Up/Down: choose   Left/Right: volume\nEnter: select   Esc: resume",

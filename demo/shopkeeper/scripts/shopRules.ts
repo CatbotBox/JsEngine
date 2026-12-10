@@ -2,21 +2,26 @@ import type {World} from "@jsengine/engine/core";
 import type {Random} from "@jsengine/engine/math";
 import {DataAssets, dataAssetPathOf, requirePrefab} from "@jsengine/engine/scene";
 import type {Customer} from "./components";
+import {CONFIG_FILE} from "./configFile";
+import {difficultyAt, difficultyOf} from "./runOptions";
 import {showSalePopup} from "./salePopup";
-import {forgetSavedShop, restoreSavedShop, restoreShopRecord, saveShop, saveShopRecord} from "./shopSave";
+import {addShopRecord, FIRST_RANK, NOT_RANKED, recordTableOf} from "./shopRecords";
+import type {ShopRecordBook} from "./shopRecords";
+import {forgetSavedShop, loadShopRecords, restoreSavedShop, saveShop, saveShopRecords} from "./shopSave";
 import {playShopSound} from "./shopSounds";
 import {ShopConfig, ShopPhase, ShopState} from "../generated/config";
-import type {CustomerKind} from "../generated/config";
+import type {CustomerKind, Difficulty} from "../generated/config";
 
-export const CONFIG_FILE = "assets/config.asset.json";
 const STATE_FILE = "assets/state.asset.json";
 const FIRST_DAY = 1;
 const NONE = 0;
 const ONE = 1;
 const LOWEST_OFFER_GOLD = 1;
-const NO_RECORD = 0;
 const NO_ITEM = -1;
 const SALE_POPUP_PREFAB_FIELD = "salePopupPrefab";
+const RANK_NUMBER_OFFSET = 1;
+
+export const NO_RECORD = 0;
 
 export const AskOutcome = {
     Sold: "sold",
@@ -45,8 +50,8 @@ export function stockOf(state: ShopState, item: number): number {
     return state.stock[item] ?? NONE;
 }
 
-export function rentDueOn(config: ShopConfig, day: number): number {
-    return config.rent.firstDayGold + config.rent.risePerDayGold * (day - FIRST_DAY);
+export function rentDueOn(difficulty: Difficulty, day: number): number {
+    return difficulty.rent.firstDayGold + difficulty.rent.risePerDayGold * (day - FIRST_DAY);
 }
 
 export function signedGold(gold: number): string {
@@ -170,23 +175,30 @@ export function buyStock(world: World, item: number): void {
     saveShop(world);
 }
 
+export function bestDaysIn(book: ShopRecordBook, difficulty: Difficulty): number {
+    return recordTableOf(book, difficulty.name)[FIRST_RANK]?.days ?? NO_RECORD;
+}
+
+function rankWin(world: World, difficulty: Difficulty): void {
+    const config = world.resources.get(ShopConfig), state = world.resources.get(ShopState), book = loadShopRecords(world);
+    state.recordRank = addShopRecord(book, difficulty.name, {days: state.day, goldLeft: state.gold}, config.recordsPerDifficulty);
+    if (state.recordRank !== NOT_RANKED) saveShopRecords(world, book);
+    state.bestDays = bestDaysIn(book, difficulty);
+}
+
 function buyDeed(world: World): void {
-    const config = world.resources.get(ShopConfig), state = world.resources.get(ShopState);
-    state.gold -= config.deedGold;
+    const config = world.resources.get(ShopConfig), state = world.resources.get(ShopState), difficulty = difficultyOf(world);
+    state.gold -= difficulty.deedGold;
     state.phase = ShopPhase.Won;
-    state.newBest = state.bestDays === NO_RECORD || state.day < state.bestDays;
-    if (state.newBest) {
-        state.bestDays = state.day;
-        saveShopRecord(world);
-    }
-    record(world, `Bought the deed for ${config.deedGold}g.`);
+    rankWin(world, difficulty);
+    record(world, `Bought the deed for ${difficulty.deedGold}g.`);
     playShopSound(world, config.sounds.deed);
     forgetSavedShop(world);
 }
 
 export function closeDay(world: World): void {
-    const config = world.resources.get(ShopConfig), state = world.resources.get(ShopState);
-    const rent = rentDueOn(config, state.day);
+    const config = world.resources.get(ShopConfig), state = world.resources.get(ShopState), difficulty = difficultyOf(world);
+    const rent = rentDueOn(difficulty, state.day);
     if (state.gold < rent) {
         state.phase = ShopPhase.Bankrupt;
         state.message = `Rent was ${rent}g and you had ${state.gold}g. The shop closes.`;
@@ -197,7 +209,7 @@ export function closeDay(world: World): void {
     state.gold -= rent;
     state.rentPaid = rent;
     record(world, `Paid ${rent}g rent.`);
-    if (state.gold >= config.deedGold) {
+    if (state.gold >= difficulty.deedGold) {
         buyDeed(world);
         return;
     }
@@ -217,7 +229,7 @@ export function openNextDay(world: World): void {
     state.rentPaid = NONE;
     state.ledger = [];
     state.phase = ShopPhase.Waiting;
-    state.message = `Day ${state.day}: rent tonight is ${rentDueOn(world.resources.get(ShopConfig), state.day)}g.`;
+    state.message = `Day ${state.day}: rent tonight is ${rentDueOn(difficultyOf(world), state.day)}g.`;
     saveShop(world);
 }
 
@@ -228,50 +240,64 @@ export function reloadShopState(world: World): void {
     }
 }
 
-export function startNewShop(world: World): void {
+function restoreBestDays(world: World): void {
+    const state = world.resources.get(ShopState);
+    state.bestDays = bestDaysIn(loadShopRecords(world), difficultyOf(world));
+    state.recordRank = NOT_RANKED;
+}
+
+export function startNewShop(world: World, difficulty: number): void {
     reloadShopState(world);
-    restoreShopRecord(world);
-    world.resources.get(ShopState).phase = ShopPhase.Waiting;
+    const state = world.resources.get(ShopState);
+    state.gold = difficultyAt(world.resources.get(ShopConfig), difficulty).startingGold;
+    state.difficulty = difficulty;
+    restoreBestDays(world);
+    state.phase = ShopPhase.Waiting;
     saveShop(world);
 }
 
 export function continueSavedShop(world: World): void {
     reloadShopState(world);
-    restoreShopRecord(world);
     restoreSavedShop(world);
+    restoreBestDays(world);
 }
 
 export function daysText(count: number): string {
     return count === ONE ? `${count} day` : `${count} days`;
 }
 
-function bestDaysLine(state: ShopState): string {
-    const best = `Best: ${daysText(state.bestDays)}`;
-    return state.newBest ? `${best}   New best!` : best;
+function bestDaysPart(state: ShopState): string {
+    return state.bestDays === NO_RECORD ? "" : `   Best: ${daysText(state.bestDays)}`;
+}
+
+function rankLine(state: ShopState, difficulty: Difficulty, tableSize: number): string {
+    if (state.recordRank === NOT_RANKED) return `Not in the ${difficulty.name} top ${tableSize}${bestDaysPart(state)}`;
+    const rank = `Rank #${state.recordRank + RANK_NUMBER_OFFSET} on ${difficulty.name}`;
+    return state.recordRank === FIRST_RANK ? `${rank}   New best!` : `${rank}${bestDaysPart(state)}`;
 }
 
 export function daySummaryOf(world: World): DaySummary {
-    const config = world.resources.get(ShopConfig), state = world.resources.get(ShopState);
+    const config = world.resources.get(ShopConfig), state = world.resources.get(ShopState), difficulty = difficultyOf(world);
     const takings = `Sales: ${state.salesToday}   Earned: ${state.earnedToday}g   Restocking: ${state.spentToday}g`;
     if (state.phase === ShopPhase.Bankrupt) {
         return {
-            title: `Day ${state.day}: bankrupt`,
-            text: `${takings}\nRent due: ${rentDueOn(config, state.day)}g   Gold: ${state.gold}g`,
+            title: `Day ${state.day}: bankrupt (${difficulty.name})`,
+            text: `${takings}\nRent due: ${rentDueOn(difficulty, state.day)}g   Gold: ${state.gold}g`,
             buttonLabel: " Start a new shop ",
             startsOver: true,
         };
     }
     if (state.phase === ShopPhase.Won) {
         return {
-            title: `Day ${state.day}: the shop is yours!`,
-            text: `You bought the deed (${config.deedGold}g) in ${daysText(state.day)}.\nGold left: ${state.gold}g   ${bestDaysLine(state)}\n\n${takings}\nRent paid: ${state.rentPaid}g   Profit: ${signedGold(profitToday(state))}g`,
+            title: `Day ${state.day}: the shop is yours! (${difficulty.name})`,
+            text: `You bought the deed (${difficulty.deedGold}g) in ${daysText(state.day)}.\nGold left: ${state.gold}g   ${rankLine(state, difficulty, config.recordsPerDifficulty)}\n\n${takings}\nRent paid: ${state.rentPaid}g   Profit: ${signedGold(profitToday(state))}g`,
             buttonLabel: " Start a new shop ",
             startsOver: true,
         };
     }
     return {
-        title: `Day ${state.day} is over`,
-        text: `${takings}\nRent paid: ${state.rentPaid}g   Profit: ${signedGold(profitToday(state))}g   Gold left: ${state.gold}g\nDeed: ${state.gold}/${config.deedGold}g, ${config.deedGold - state.gold}g to go`,
+        title: `Day ${state.day} is over (${difficulty.name})`,
+        text: `${takings}\nRent paid: ${state.rentPaid}g   Profit: ${signedGold(profitToday(state))}g   Gold left: ${state.gold}g\nDeed: ${state.gold}/${difficulty.deedGold}g, ${difficulty.deedGold - state.gold}g to go`,
         buttonLabel: " Open the next day ",
         startsOver: false,
     };

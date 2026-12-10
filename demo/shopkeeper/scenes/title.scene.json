@@ -1025,6 +1025,8 @@
         "UiFocusScope": {},
         "ShopTitle": {
           "menu": 42,
+          "difficulty": 50,
+          "difficultyTerms": 52,
           "record": 41,
           "continueButton": 43,
           "quitButton": 45
@@ -1032,12 +1034,128 @@
       }
     },
     {
-      "id": 41,
-      "name": "titleRecord",
-      "enabled": false,
+      "id": 47,
+      "name": "titleDifficultyPanel",
+      "enabled": true,
       "components": {
         "Parent": {
           "entity": 40
+        },
+        "UiLayout": {
+          "direction": "column",
+          "align": "center"
+        }
+      }
+    },
+    {
+      "id": 48,
+      "name": "titleDifficultyRow",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 47
+        },
+        "UiLayout": {
+          "direction": "row",
+          "align": "center",
+          "gap": 1
+        }
+      }
+    },
+    {
+      "id": 49,
+      "name": "titlePreviousDifficulty",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 48
+        },
+        "UiText": {
+          "text": " < "
+        },
+        "UiButton": {
+          "background": "#3a2c24",
+          "hoveredBackground": "#5a4232",
+          "pressedBackground": "#a06a30",
+          "border": "none",
+          "paddingY": 0
+        },
+        "UiFocusable": {
+          "tabIndex": -1,
+          "focusOnClick": false
+        },
+        "ShopMenuButton": {
+          "action": "PreviousDifficulty"
+        }
+      }
+    },
+    {
+      "id": 50,
+      "name": "titleDifficultyName",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 48
+        },
+        "UiText": {
+          "text": "",
+          "alignX": "center",
+          "foreground": "#f0c060"
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 8
+        }
+      }
+    },
+    {
+      "id": 51,
+      "name": "titleNextDifficulty",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 48
+        },
+        "UiText": {
+          "text": " > "
+        },
+        "UiButton": {
+          "background": "#3a2c24",
+          "hoveredBackground": "#5a4232",
+          "pressedBackground": "#a06a30",
+          "border": "none",
+          "paddingY": 0
+        },
+        "UiFocusable": {
+          "tabIndex": -1,
+          "focusOnClick": false
+        },
+        "ShopMenuButton": {
+          "action": "NextDifficulty"
+        }
+      }
+    },
+    {
+      "id": 52,
+      "name": "titleDifficultyTerms",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 47
+        },
+        "UiText": {
+          "text": "",
+          "foreground": "#c8b49a"
+        }
+      }
+    },
+    {
+      "id": 41,
+      "name": "titleRecord",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 47
         },
         "UiText": {
           "text": "",
@@ -1145,6 +1263,7 @@
         },
         "UiText": {
           "text": "Up/Down: choose   Enter: select   Esc: quit",
+          "alignX": "center",
           "foreground": "#9a8a78"
         },
         "ShopHintText": {

@@ -7,6 +7,7 @@
   },
   "schema": {
     "phase": "ShopPhase",
+    "difficulty": "integer",
     "day": "integer",
     "gold": "integer",
     "stock": [
@@ -22,13 +23,14 @@
       "string"
     ],
     "bestDays": "integer",
-    "newBest": "boolean",
+    "recordRank": "integer",
     "paused": "boolean"
   },
   "fields": {
     "phase": "Title",
+    "difficulty": 0,
     "day": 1,
-    "gold": 40,
+    "gold": 0,
     "stock": [
       2,
       3,
@@ -43,7 +45,7 @@
     "message": "The shop is open. Haggle well: rent is due at closing.",
     "ledger": [],
     "bestDays": 0,
-    "newBest": false,
+    "recordRank": -1,
     "paused": false
   }
 }

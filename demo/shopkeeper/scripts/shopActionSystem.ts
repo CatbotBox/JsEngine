@@ -107,7 +107,7 @@ export class ShopActionSystem extends ShopSystem {
                 break;
             case ShopAction.StartOver:
                 closeUiModal(this.world, modalContaining(this.world, button), WITHOUT_CANCEL);
-                startNewShop(this.world);
+                startNewShop(this.world, this.world.resources.get(ShopState).difficulty);
                 break;
             case ShopAction.BackToTitle:
                 closeUiModal(this.world, modalContaining(this.world, button), WITHOUT_CANCEL);

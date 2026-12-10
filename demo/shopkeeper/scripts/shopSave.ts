@@ -1,9 +1,13 @@
 import type {World} from "@jsengine/engine/core";
 import {SaveData} from "@jsengine/engine/saveData";
 import type {SaveDocument} from "@jsengine/engine/saveData";
-import {ShopConfig, ShopPhase, ShopState} from "../generated/config";
+import {difficultyAt, difficultyNamed, NOT_LISTED, savedDifficultyOf} from "./runOptions";
+import {addShopRecord, emptyShopRecordBook, shopRecordBookData, shopRecordBookOf} from "./shopRecords";
+import type {ShopRecordBook} from "./shopRecords";
+import {ShopConfig, ShopPhase, ShopRunOptions, ShopState} from "../generated/config";
 
 export interface SavedShop {
+    readonly difficulty: string;
     readonly day: number;
     readonly gold: number;
     readonly stock: readonly number[];
@@ -17,8 +21,10 @@ export interface SavedShop {
 
 const DAY_AND_STOCK_VERSION = 1;
 const WHOLE_DAY_VERSION = 2;
+const DIFFICULTY_VERSION = 3;
 const NOTHING_YET = 0;
 const NO_LEDGER: readonly string[] = [];
+const UNNAMED_DIFFICULTY = "";
 
 function isRecord(value: unknown): value is Record<string, unknown> {
     return typeof value === "object" && value !== null && !Array.isArray(value);
@@ -37,17 +43,19 @@ function savedShopOf(data: unknown, storedVersion: number): SavedShop | undefine
     const {day, gold, stock} = data;
     if (!isCount(day) || !isCount(gold) || !Array.isArray(stock) || !stock.every(isCount)) return undefined;
     if (storedVersion === DAY_AND_STOCK_VERSION) {
-        return {day, gold, stock, customersServed: NOTHING_YET, salesToday: NOTHING_YET, earnedToday: NOTHING_YET, spentToday: NOTHING_YET, rentPaid: NOTHING_YET, ledger: NO_LEDGER};
+        return {difficulty: UNNAMED_DIFFICULTY, day, gold, stock, customersServed: NOTHING_YET, salesToday: NOTHING_YET, earnedToday: NOTHING_YET, spentToday: NOTHING_YET, rentPaid: NOTHING_YET, ledger: NO_LEDGER};
     }
-    if (storedVersion !== WHOLE_DAY_VERSION) return undefined;
+    if (storedVersion !== WHOLE_DAY_VERSION && storedVersion !== DIFFICULTY_VERSION) return undefined;
     const {customersServed, salesToday, earnedToday, spentToday, rentPaid, ledger} = data;
     if (!isCount(customersServed) || !isCount(salesToday) || !isCount(earnedToday) || !isCount(spentToday) || !isCount(rentPaid) || !isLedger(ledger)) return undefined;
-    return {day, gold, stock, customersServed, salesToday, earnedToday, spentToday, rentPaid, ledger};
+    const difficulty = storedVersion === DIFFICULTY_VERSION ? data.difficulty : UNNAMED_DIFFICULTY;
+    if (typeof difficulty !== "string") return undefined;
+    return {difficulty, day, gold, stock, customersServed, salesToday, earnedToday, spentToday, rentPaid, ledger};
 }
 
 export const SHOP_DOCUMENT: SaveDocument<SavedShop | undefined> = {
     key: "shop",
-    version: WHOLE_DAY_VERSION,
+    version: DIFFICULTY_VERSION,
     fallback: () => undefined,
     read: savedShopOf,
 };
@@ -56,10 +64,16 @@ export function hasSavedShop(world: World): boolean {
     return world.resources.getOrCreate(SaveData).load(SHOP_DOCUMENT) !== undefined;
 }
 
+export function savedShopDifficulty(world: World): number | undefined {
+    const saved = world.resources.getOrCreate(SaveData).load(SHOP_DOCUMENT);
+    return saved === undefined ? undefined : savedDifficultyOf(world.resources.get(ShopConfig), saved.difficulty);
+}
+
 export function restoreSavedShop(world: World): void {
     const saved = world.resources.getOrCreate(SaveData).load(SHOP_DOCUMENT);
     if (saved === undefined) return;
-    const state = world.resources.get(ShopState);
+    const config = world.resources.get(ShopConfig), state = world.resources.get(ShopState);
+    state.difficulty = savedDifficultyOf(config, saved.difficulty);
     state.day = saved.day;
     state.gold = saved.gold;
     state.stock = state.stock.map((count, item) => saved.stock[item] ?? count);
@@ -69,7 +83,7 @@ export function restoreSavedShop(world: World): void {
     state.spentToday = saved.spentToday;
     state.rentPaid = saved.rentPaid;
     state.ledger = [...saved.ledger];
-    const dayOver = saved.customersServed >= world.resources.get(ShopConfig).customersPerDay;
+    const dayOver = saved.customersServed >= difficultyAt(config, state.difficulty).customersPerDay;
     state.phase = dayOver ? ShopPhase.DayOver : ShopPhase.Waiting;
     state.message = dayOver ? `Welcome back. Day ${saved.day} is over.` : `Welcome back to day ${saved.day}.`;
 }
@@ -77,6 +91,7 @@ export function restoreSavedShop(world: World): void {
 export function saveShop(world: World): void {
     const state = world.resources.get(ShopState);
     world.resources.getOrCreate(SaveData).save(SHOP_DOCUMENT, {
+        difficulty: difficultyAt(world.resources.get(ShopConfig), state.difficulty).name,
         day: state.day,
         gold: state.gold,
         stock: [...state.stock],
@@ -98,28 +113,77 @@ export interface ShopRecord {
 }
 
 const FIRST_RECORD_VERSION = 1;
-const NO_RECORD: ShopRecord = {fewestDaysToDeed: NOTHING_YET};
 
 function shopRecordOf(data: unknown, storedVersion: number): ShopRecord | undefined {
     if (storedVersion !== FIRST_RECORD_VERSION || !isRecord(data) || !isCount(data.fewestDaysToDeed)) return undefined;
     return {fewestDaysToDeed: data.fewestDaysToDeed};
 }
 
-export const SHOP_RECORD_DOCUMENT: SaveDocument<ShopRecord> = {
+export const SHOP_RECORD_DOCUMENT: SaveDocument<ShopRecord | undefined> = {
     key: "shopRecord",
     version: FIRST_RECORD_VERSION,
-    fallback: () => NO_RECORD,
+    fallback: () => undefined,
     read: shopRecordOf,
 };
 
-export function restoreShopRecord(world: World): void {
-    const state = world.resources.get(ShopState);
-    state.bestDays = world.resources.getOrCreate(SaveData).load(SHOP_RECORD_DOCUMENT).fewestDaysToDeed;
-    state.newBest = false;
+const FIRST_RECORDS_VERSION = 1;
+
+function shopRecordsOf(data: unknown, storedVersion: number): ShopRecordBook | undefined {
+    return storedVersion === FIRST_RECORDS_VERSION ? shopRecordBookOf(data) : undefined;
 }
 
-export function saveShopRecord(world: World): void {
-    world.resources.getOrCreate(SaveData).save(SHOP_RECORD_DOCUMENT, {fewestDaysToDeed: world.resources.get(ShopState).bestDays});
+export const SHOP_RECORDS_DOCUMENT: SaveDocument<ShopRecordBook> = {
+    key: "shopRecords",
+    version: FIRST_RECORDS_VERSION,
+    fallback: emptyShopRecordBook,
+    read: shopRecordsOf,
+    write: shopRecordBookData,
+};
+
+export function loadShopRecords(world: World): ShopRecordBook {
+    const saveData = world.resources.getOrCreate(SaveData), book = saveData.load(SHOP_RECORDS_DOCUMENT);
+    const older = saveData.load(SHOP_RECORD_DOCUMENT);
+    if (older === undefined) return book;
+    const config = world.resources.get(ShopConfig);
+    if (older.fewestDaysToDeed !== NOTHING_YET) addShopRecord(book, config.olderSaveDifficulty, {days: older.fewestDaysToDeed, goldLeft: NOTHING_YET}, config.recordsPerDifficulty);
+    saveData.save(SHOP_RECORDS_DOCUMENT, book);
+    saveData.remove(SHOP_RECORD_DOCUMENT);
+    return book;
+}
+
+export function saveShopRecords(world: World, book: ShopRecordBook): void {
+    world.resources.getOrCreate(SaveData).save(SHOP_RECORDS_DOCUMENT, book);
+}
+
+export interface SavedRunOptions {
+    readonly difficulty: string;
+}
+
+const FIRST_RUN_OPTIONS_VERSION = 1;
+const NO_RUN_OPTIONS: SavedRunOptions = {difficulty: UNNAMED_DIFFICULTY};
+
+function runOptionsOf(data: unknown, storedVersion: number): SavedRunOptions | undefined {
+    if (storedVersion !== FIRST_RUN_OPTIONS_VERSION || !isRecord(data) || typeof data.difficulty !== "string") return undefined;
+    return {difficulty: data.difficulty};
+}
+
+export const RUN_OPTIONS_DOCUMENT: SaveDocument<SavedRunOptions> = {
+    key: "runOptions",
+    version: FIRST_RUN_OPTIONS_VERSION,
+    fallback: () => NO_RUN_OPTIONS,
+    read: runOptionsOf,
+};
+
+export function applySavedRunOptions(world: World): void {
+    const config = world.resources.tryGet(ShopConfig), options = world.resources.tryGet(ShopRunOptions);
+    if (config === undefined || options === undefined) return;
+    const difficulty = difficultyNamed(config, world.resources.getOrCreate(SaveData).load(RUN_OPTIONS_DOCUMENT).difficulty);
+    if (difficulty !== NOT_LISTED) options.difficulty = difficulty;
+}
+
+export function saveRunOptions(world: World): void {
+    const config = world.resources.get(ShopConfig), options = world.resources.get(ShopRunOptions);
+    world.resources.getOrCreate(SaveData).save(RUN_OPTIONS_DOCUMENT, {difficulty: difficultyAt(config, options.difficulty).name});
 }
 
 export interface SavedVolumes {
