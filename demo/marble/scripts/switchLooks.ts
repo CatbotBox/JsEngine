@@ -9,7 +9,7 @@ import {FloorSwitchSystem} from "./switches";
 import {MarbleConfig} from "../generated/config";
 
 const EVEN = 2;
-const WHOLE = 1;
+const ODD = 1;
 const BUTTON_ROWS = {read: {parent: Parent, button: SwitchButton}, write: {scale: LocalScale, mesh: RenderMesh}};
 
 export class SwitchLookSystem extends System {
@@ -38,7 +38,7 @@ export class SwitchLookSystem extends System {
         const tuning = this._config.switches, lit = channelColorOf(this._config, floorSwitch.channel);
         if (!floorSwitch.pressed) return lit;
         if (floorSwitch.openMs === LATCHING_SWITCH_MS) return tuning.pressedColor;
-        const blinkOff = floorSwitch.remainingMs < tuning.warningMs && Math.floor(floorSwitch.remainingMs / tuning.blinkPeriodMs) % EVEN === WHOLE;
+        const blinkOff = floorSwitch.remainingMs < tuning.warningMs && Math.floor(floorSwitch.remainingMs / tuning.blinkPeriodMs) % EVEN === ODD;
         return blinkOff ? tuning.pressedColor : lit;
     }
 
