@@ -19,6 +19,8 @@ export type RecordTable = typeof RecordTable[keyof typeof RecordTable];
 
 export const RECORD_TABLES: readonly RecordTable[] = [RecordTable.Solo, RecordTable.Coop, RecordTable.Survival];
 
+const NEXT_TABLE = 1;
+
 export interface NewRecord {
     readonly table: RecordTable;
     readonly difficulty: string;
@@ -78,7 +80,7 @@ function highScoresDocumentOf(table: RecordTable): SaveDocument<HighScoreTables>
 }
 
 export function nextRecordTable(table: RecordTable): RecordTable {
-    return RECORD_TABLES[(RECORD_TABLES.indexOf(table) + 1) % RECORD_TABLES.length];
+    return RECORD_TABLES[(RECORD_TABLES.indexOf(table) + NEXT_TABLE) % RECORD_TABLES.length];
 }
 
 export function recordHighScore(world: World, table: RecordTable, difficulty: string, entry: HighScoreEntry, tableSize: number): number {
