@@ -102,10 +102,12 @@ export function isExpired(shell: Readonly<Shell>): boolean {
 export class Crate extends Component {
     public static readonly schema = componentSchema(Crate, "Crate")
         .integer("hitPoints").replicated()
+        .integer("noiseKey")
         .category(TANKS_CATEGORY)
         .build();
 
     public hitPoints: Int = 0;
+    public noiseKey: Int = 0;
 }
 
 export class Pickup extends Component {

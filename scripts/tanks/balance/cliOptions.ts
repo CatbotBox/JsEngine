@@ -11,7 +11,6 @@ export interface CliOptions {
     readonly labels: readonly string[];
     readonly stageCount: number;
     readonly workers: number;
-    readonly runsPerProcess: number;
     readonly quiet: boolean;
     readonly jsonPath: string | undefined;
 }
@@ -25,8 +24,6 @@ const SPARE_CORES = 1;
 const FIRST_SEED = 1;
 const FIRST_STAGE_NUMBER = 1;
 const PRESENT = "";
-const ONE_RUN_PER_PROCESS = 1;
-const UNLIMITED_RUNS_PER_PROCESS = Number.POSITIVE_INFINITY;
 const DEFAULTS: Readonly<Record<string, string>> = {
     "seeds": "40", "stage": ALL, "difficulty": "NORMAL", "policy": "novice,skilled", "set": "", "max-minutes": "5",
     "workers": String(Math.max(1, availableParallelism() - SPARE_CORES)),
@@ -115,6 +112,5 @@ export function parseCli(argv: readonly string[]): CliOptions {
             }
         }
     }
-    const runsPerProcess = values.has("reuse-workers") ? UNLIMITED_RUNS_PER_PROCESS : ONE_RUN_PER_PROCESS;
-    return {jobs, labels, stageCount: names.stageCount, workers: Number(value("workers")), runsPerProcess, quiet: values.has("quiet"), jsonPath: values.get("json") || undefined};
+    return {jobs, labels, stageCount: names.stageCount, workers: Number(value("workers")), quiet: values.has("quiet"), jsonPath: values.get("json") || undefined};
 }

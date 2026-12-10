@@ -8,8 +8,9 @@ import {BOT_OWNER, BOT_TEAM, NO_PLAYER, PLAYERS_TEAM, STANDARD_KIND, Tank} from 
 import {isCoop, isServerHost, isVersus, playsCampaign, playsSurvival} from "./session";
 import {runsArena} from "./flow/runPhases";
 import {spawnTank} from "./arenaSpawns";
-import {currentArenaOf, stageLineupOf} from "./campaign";
+import {currentArenaOf, noiseGroupOf, stageLineupOf} from "./campaign";
 import {botWakeTickOf, spawnBotTank} from "./bots/botSpawns";
+import {noiseKeyOf} from "./seededNoise";
 
 const FIRST_PLAYER = 1;
 const NO_BOTS = 0;
@@ -75,8 +76,8 @@ export class PlayerTankSystem extends System {
     }
 
     private spawnLineup(): void {
-        const wakeTick = botWakeTickOf(this.world);
-        for (const point of stageLineupOf(this.world)) spawnBotTank(this.world, this._buffer, point, BOT_OWNER, BOT_TEAM, wakeTick);
+        const wakeTick = botWakeTickOf(this.world), group = noiseGroupOf(this.world);
+        stageLineupOf(this.world).forEach((point, ordinal) => spawnBotTank(this.world, this._buffer, point, BOT_OWNER, BOT_TEAM, wakeTick, noiseKeyOf(group, ordinal)));
     }
 
     private freePlayerNumber(): number {

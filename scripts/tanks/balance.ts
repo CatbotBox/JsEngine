@@ -17,8 +17,6 @@ const USAGE = `bun scripts/tanks/balance.ts [options]
   --reaction-ms N              override the policy's reaction delay
   --set "stages.0.killsToWin=6;bot.styles.rusher.aimHoldMs=500"
                                override numeric config fields for this run only (list entries by index or name)
-  --reuse-workers              keep each worker process for many runs: several times faster, but a seed's
-                               result then depends on the runs before it in that process
   --max-minutes 5  --workers N  --quiet  --json <file>`;
 const HELP_FLAG = "--help";
 const LINE_BREAK = "\n";
@@ -46,7 +44,7 @@ async function main(): Promise<void> {
     const results = await runJobs<RunJob, RunResult>(process.argv[1], options.jobs, options.workers, () => {
         done++;
         if (done % PROGRESS_EVERY === 0 || done === options.jobs.length) process.stderr.write(`${done}/${options.jobs.length} runs\r`);
-    }, options.runsPerProcess);
+    });
     process.stderr.write(LINE_BREAK);
     results.sort(byLabelAndSeed);
     if (!options.quiet) console.log(results.map(runLine).join(LINE_BREAK) + LINE_BREAK);

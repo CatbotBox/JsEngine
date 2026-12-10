@@ -64,7 +64,8 @@ const SHORT_POWER_UP_MS = 1500;
 const LONG_POWER_UP_MS = 6000;
 const FIRST_TEST_SERIAL = 1000;
 const DROP_SAMPLES = 4000;
-const FIRST_SAMPLE_CRATE = 1;
+const FIRST_SAMPLE_CRATE_KEY = 1;
+const TEST_BOT_NOISE_KEY = 0;
 const SAMPLE_TICK_STRIDE = 7;
 const DROP_CHANCE_TOLERANCE = 0.03;
 const PERCENT = 100;
@@ -248,6 +249,7 @@ function shellsIn(world: World): ShellView[] {
 
 interface CrateView {
     readonly entity: Entity;
+    readonly noiseKey: number;
     readonly x: number;
     readonly y: number;
 }
@@ -258,7 +260,7 @@ function crateOnOneHitPointNear(world: World, x: number, y: number): CrateView |
     query.stream({read: {position: LocalPosition}, write: {crate: Crate}}, {includeEntity: true}).forEach(({entity, position, crate}) => {
         if (found !== undefined || Math.hypot(position.x - x, position.y - y) > CRATE_SEARCH_UNITS) return;
         crate.hitPoints = ONE;
-        found = {entity, x: position.x, y: position.y};
+        found = {entity, noiseKey: crate.noiseKey, x: position.x, y: position.y};
     });
     query.dispose();
     return found;
@@ -309,10 +311,10 @@ function checkDropChanceIsSeeded(config: TanksConfig): void {
     const powerUps = config.powerUps, reseeded: PowerUpsConfig = {...powerUps, randomSeed: powerUps.randomSeed + ONE};
     let drops = NONE, repeatable = true, differences = NONE;
     const kindsSeen = new Set<number>();
-    for (let crate = FIRST_SAMPLE_CRATE; crate < FIRST_SAMPLE_CRATE + DROP_SAMPLES; crate++) {
-        const entity = crate as Entity, tick = crate * SAMPLE_TICK_STRIDE, kind = pickupDropOf(powerUps, entity, tick);
-        repeatable &&= pickupDropOf(powerUps, entity, tick) === kind;
-        if (pickupDropOf(reseeded, entity, tick) !== kind) differences++;
+    for (let crateKey = FIRST_SAMPLE_CRATE_KEY; crateKey < FIRST_SAMPLE_CRATE_KEY + DROP_SAMPLES; crateKey++) {
+        const tick = crateKey * SAMPLE_TICK_STRIDE, kind = pickupDropOf(powerUps, crateKey, tick);
+        repeatable &&= pickupDropOf(powerUps, crateKey, tick) === kind;
+        if (pickupDropOf(reseeded, crateKey, tick) !== kind) differences++;
         if (kind === NO_DROP) continue;
         drops++;
         kindsSeen.add(kind);
@@ -343,7 +345,7 @@ async function checkCrateDrops(game: SoloGame): Promise<void> {
     const lifetimeTicks = ticksFor(powerUps.lifetimeMs), brokeAtTick = pickup === undefined ? NONE : pickup.expiryTick - lifetimeTicks;
     expect(crate !== undefined && dropped.length === ONE && Math.hypot(pickup.x - crate.x, pickup.y - crate.y) < PICKUP_POSITION_TOLERANCE_UNITS,
         `with a drop chance of ${ALWAYS_DROPS} the broken crate leaves one pickup where it stood (${dropped.length} pickups)`);
-    expect(crate !== undefined && pickup !== undefined && pickup.kind === pickupDropOf(powerUps, crate.entity, brokeAtTick),
+    expect(crate !== undefined && pickup !== undefined && pickup.kind === pickupDropOf(powerUps, crate.noiseKey, brokeAtTick),
         `the pickup's kind is the seeded roll for that crate and tick (${powerUps.kinds[pickup?.kind ?? FIRST]?.name})`);
     let blinked = false;
     const expired = await driver.runUntil(() => {
@@ -530,7 +532,7 @@ async function checkHeavyTank(game: SoloGame): Promise<void> {
     log("--- the heavy tank takes several hits and shows its damage");
     const {world, driver, sounds, config} = game, style = heavyStyleOf(config), kindIndex = config.bot.styles[style].kind, kind = config.tankKinds[kindIndex];
     const own = ownTankIn(world)!.entity, ownKills = ownTankIn(world)!.kills;
-    spawnBotTank(world, commandBufferOf(world), {xUnits: TARGET_X, yUnits: LANE_Y, heading: WEST, style}, BOT_OWNER, BOT_TEAM, botWakeTickOf(world));
+    spawnBotTank(world, commandBufferOf(world), {xUnits: TARGET_X, yUnits: LANE_Y, heading: WEST, style}, BOT_OWNER, BOT_TEAM, botWakeTickOf(world), TEST_BOT_NOISE_KEY);
     await driver.step();
     holdBotsStill(world);
     const heavy = tanksIn(world).find(tank => tank.botStyle === style)!;

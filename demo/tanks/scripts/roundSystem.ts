@@ -6,7 +6,7 @@ import {BOT_TEAM, NO_PLAYER, Tank, TankRound} from "./components";
 import {isVersus} from "./session";
 import {runsArena} from "./flow/runPhases";
 import {spawnCrates, spawnRound} from "./arenaSpawns";
-import {botTeamKillsToWinOf, currentArenaOf, playerKillsToWinOf} from "./campaign";
+import {botTeamKillsToWinOf, currentArenaOf, noiseGroupOf, playerKillsToWinOf} from "./campaign";
 import {ShellHitSystem} from "./shellHitSystem";
 
 const NO_ROUNDS = 0;
@@ -45,7 +45,7 @@ export class RoundSystem extends System {
         if (this._rounds.entityCountIncludingDisabled() === NO_ROUNDS) {
             const buffer = commandBufferOf(this.world);
             spawnRound(this.world, buffer);
-            spawnCrates(this.world, buffer, currentArenaOf(this.world).cratePoints);
+            spawnCrates(this.world, buffer, currentArenaOf(this.world).cratePoints, noiseGroupOf(this.world));
             return;
         }
         this._versus = isVersus(this.world);

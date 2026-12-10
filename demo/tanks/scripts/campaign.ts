@@ -66,6 +66,11 @@ export function currentWaveOf(world: World): number {
     return world.resources.tryGet(TanksState)?.wave ?? FIRST_WAVE;
 }
 
+export function noiseGroupOf(world: World): number {
+    if (isVersus(world)) return versusRoundOf(world);
+    return playsSurvival(world) ? currentWaveOf(world) : currentStageIndexOf(world);
+}
+
 export function currentStageOf(world: World): StageConfig {
     return stageAt(world.resources.get(TanksConfig), currentStageIndexOf(world));
 }

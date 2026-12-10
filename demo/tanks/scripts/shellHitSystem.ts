@@ -101,13 +101,13 @@ export class ShellHitSystem extends System {
         }
         if (hits === NO_HITS) return Unchanged;
         crate.hitPoints -= hits;
-        if (crate.hitPoints <= DESTROYED_HIT_POINTS) this.breakCrate(entity, x, y);
+        if (crate.hitPoints <= DESTROYED_HIT_POINTS) this.breakCrate(entity, crate.noiseKey, x, y);
         return undefined;
     }
 
-    private breakCrate(entity: Entity, x: number, y: number): void {
+    private breakCrate(entity: Entity, noiseKey: number, x: number, y: number): void {
         this._buffer.destroyEntity(entity);
-        const kind = pickupDropOf(this._config.powerUps, entity, this._tick);
+        const kind = pickupDropOf(this._config.powerUps, noiseKey, this._tick);
         if (kind !== NO_DROP) dropPickup(this.world, this._buffer, kind, ++this._lastPickupSerial, x, y);
     }
 }
