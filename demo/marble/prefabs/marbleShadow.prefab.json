@@ -1,0 +1,45 @@
+{
+  "format": "jsengine-scene",
+  "version": 3,
+  "entities": [
+    {
+      "id": 1,
+      "name": "marbleShadow",
+      "enabled": false,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            0,
+            0,
+            0
+          ]
+        },
+        "LocalRotation": {
+          "xyzw": [
+            0,
+            0,
+            0,
+            1
+          ]
+        },
+        "LocalScale": {
+          "xyz": [
+            0.5,
+            1,
+            0.5
+          ]
+        },
+        "RenderMesh": {
+          "mesh": {
+            "path": "models/shadow/shadow.obj"
+          },
+          "color": "#1c2a3a",
+          "faceCulling": "BackFaces"
+        },
+        "MarbleShadow": {},
+        "LocalToWorld": {},
+        "RenderBounds": {}
+      }
+    }
+  ]
+}

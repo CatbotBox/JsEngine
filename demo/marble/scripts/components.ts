@@ -59,3 +59,7 @@ export class MovingPlatform extends Component {
 export class TiltPivot extends Component {
     public static readonly category = MARBLE_CATEGORY;
 }
+
+export class MarbleShadow extends Component {
+    public static readonly category = MARBLE_CATEGORY;
+}

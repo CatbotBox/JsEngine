@@ -1,0 +1,4 @@
+newmtl ShadowCore
+Kd 0.8 0.8 0.8
+newmtl ShadowRim
+Kd 1 1 1
