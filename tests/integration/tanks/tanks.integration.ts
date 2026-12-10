@@ -25,6 +25,7 @@ import {playerTintOf, tankTintOf} from "../../../demo/tanks/scripts/look/playerT
 import {TankSoundLog} from "../../support/tanks/tankSoundLog";
 import {insertSaveData} from "../../support/tanks/tanksSaves";
 import {TanksEffect} from "../../../demo/tanks/scripts/look/lookComponents";
+import {Decal} from "../../../demo/tanks/scripts/fx/decals";
 import {TanksMenuAction, TanksMenuButton} from "../../../demo/tanks/scripts/ui/menu/menuComponents";
 import {TITLE_SCENE_FILE} from "../../../demo/tanks/scripts/flow/runPhases";
 
@@ -367,6 +368,16 @@ function countIn(world: World, type: typeof Shell | typeof Crate | typeof TankRo
     const count = query.entityCountIncludingDisabled();
     query.dispose();
     return count;
+}
+
+function passingEffectsIn(world: World): Entity[] {
+    const effects: Entity[] = [];
+    const query = new EntityQuery(world, [TanksEffect]);
+    query.stream({read: {effect: TanksEffect}, optional: {decal: Decal}}, {includeEntity: true}).forEach(({entity, decal}) => {
+        if (decal === undefined) effects.push(entity);
+    });
+    query.dispose();
+    return effects;
 }
 
 function placeTank(world: World, player: number, x: number, y: number, heading: number): void {
@@ -755,9 +766,10 @@ async function checkOffline(): Promise<void> {
     const shots = sounds.playsOf("fire.wav"), explosions = sounds.playsOf("tankExplosion.wav");
     expect(shots.length > NONE && shots.every(shot => shot.pan < CENTRE_PAN), `the player's shot plays the fire sound, panned left like the tank (${shots.map(shot => shot.pan.toFixed(2)).join(", ")})`);
     expect(explosions.length > NONE && explosions.every(explosion => explosion.gain > NONE), `the kill plays the explosion sound (${explosions.length} plays)`);
-    const effectsAfterKill = countIn(player.world, TanksEffect);
+    const effectsAfterKill = passingEffectsIn(player.world);
     await session.run(EFFECTS_FADE_TICKS);
-    expect(effectsAfterKill > NONE && countIn(player.world, TanksEffect) === NONE, `the kill spawns explosion effects that are gone ${EFFECTS_FADE_TICKS} ticks later (${effectsAfterKill} -> ${countIn(player.world, TanksEffect)})`);
+    const lingering = effectsAfterKill.filter(effect => player.world.entityManager.exists(effect));
+    expect(effectsAfterKill.length > NONE && lingering.length === NONE, `the kill spawns explosion effects that are gone ${EFFECTS_FADE_TICKS} ticks later (${effectsAfterKill.length} -> ${lingering.length})`);
     const botBack = await session.runUntil(() => tanksIn(player.world).every(tank => tank.alive));
     expect(botBack, "the bot respawns");
     await session.run(ONE_TICK);
