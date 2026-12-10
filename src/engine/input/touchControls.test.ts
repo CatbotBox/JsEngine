@@ -8,7 +8,10 @@ import {HostCommandPlaybackGroup} from "../hostCommands/hostCommandPlaybackGroup
 import {HostCommands} from "../hostCommands/hostCommands";
 import {GamepadButton} from "./gamepadButton";
 import {GamepadInputSystem} from "./gamepadInputSystem";
-import {GAMEPAD_SLOT_LIMIT} from "./inputEvent";
+import {GAMEPAD_SLOT_LIMIT, NO_MODIFIERS} from "./inputEvent";
+import type {InputEvent} from "./inputEvent";
+import {Input} from "./input";
+import {Key} from "./key";
 import {TouchControls, TouchControlsButton} from "./touchControls";
 import {readTouchControlsCommand} from "./touchControlsCommandDecoding";
 import type {TouchControlsCommand} from "./touchControlsCommandDecoding";
@@ -38,6 +41,10 @@ const RESERVED_CSS_PX = 120;
 const UNKNOWN_PLACEMENT = 7;
 const FIRST_ENUM_MEMBER = 0;
 const NO_BUTTONS = 0;
+const NOT_REPEATED = false;
+const STANDARD_MAPPING = true;
+const TOUCH_PAD_CONNECTED: InputEvent = {type: "gamepadConnected", pad: TOUCH_CONTROLS_PAD, id: "Touch controls", standardMapping: STANDARD_MAPPING};
+const KEY_DOWN: InputEvent = {type: "keyDown", key: Key.Z, repeat: NOT_REPEATED, ...NO_MODIFIERS};
 const DEFAULT_GYRO: TouchControlsGyroLayout = {
     stick: TouchGyroStick.None,
     fullTiltDegrees: DEFAULT_GYRO_FULL_TILT_DEGREES,
@@ -77,6 +84,12 @@ function decodedCommands(player: MemoryHostCommandPlayer): TouchControlsCommand[
 
 function stepFrames(world: World, frames: number): void {
     for (let frame = 0; frame < frames; frame++) world.step();
+}
+
+function stepWith(world: World, ...events: InputEvent[]): void {
+    const input = world.resources.getOrCreate(Input);
+    for (const event of events) input.enqueue(event);
+    world.step();
 }
 
 describe("TouchControls", () => {
@@ -187,6 +200,28 @@ describe("TouchControlsSystem", () => {
         expect(decodedCommands(player).map(command => command.kind)).toEqual(["showLayout", "remove", "showLayout"]);
     });
 
+    test("Auto: a key after the touch pad connects sends one switch from touch, after the layout", () => {
+        const {world, player} = touchWorld();
+        world.resources.getOrCreate(TouchControls);
+        world.step();
+        stepWith(world, TOUCH_PAD_CONNECTED);
+        stepWith(world, KEY_DOWN);
+        stepWith(world, KEY_DOWN);
+        stepFrames(world, QUIET_FRAMES);
+        expect(decodedCommands(player).map(command => command.kind)).toEqual(["showLayout", "switchedFromTouch"]);
+    });
+
+    test("Always and Never never send a switch from touch", () => {
+        for (const visibility of [TouchControlsVisibility.Always, TouchControlsVisibility.Never]) {
+            const {world, player} = touchWorld();
+            world.resources.getOrCreate(TouchControls).visibility = visibility;
+            world.step();
+            stepWith(world, TOUCH_PAD_CONNECTED);
+            stepWith(world, KEY_DOWN);
+            expect(decodedCommands(player).map(command => command.kind)).toEqual(["showLayout"]);
+        }
+    });
+
     test("with no host command player (the terminal) it records nothing, so no channel warning is printed", () => {
         const world = new World({platform: new MemoryPlatform()});
         createSystems(world, TOUCH_CONTROL_SYSTEMS);
@@ -232,6 +267,10 @@ describe("readTouchControlsCommand", () => {
 
     test("reads a remove", () => {
         expect(readTouchControlsCommand(readerOf(TOUCH_CONTROLS_CHANNEL_NAME, TOUCH_CONTROLS_OPCODES.remove))).toEqual({kind: "remove"});
+    });
+
+    test("reads a switch from touch", () => {
+        expect(readTouchControlsCommand(readerOf(TOUCH_CONTROLS_CHANNEL_NAME, TOUCH_CONTROLS_OPCODES.switchedFromTouch))).toEqual({kind: "switchedFromTouch"});
     });
 
     test("rejects a layout with an unknown placement", () => {

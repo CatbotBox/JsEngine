@@ -1,11 +1,23 @@
 import {describe, expect, test} from "../../engine/testing/harness";
+import {MemoryPlatform} from "../../engine/testing/memoryPlatform";
+import {createSystems} from "../../engine/core/createSystems";
+import {World} from "../../engine/core/world";
+import {HostCommandReader} from "../../engine/hostCommands/hostCommandReader";
+import {HostCommands} from "../../engine/hostCommands/hostCommands";
+import {Input} from "../../engine/input/input";
+import {NO_MODIFIERS, PointerKind} from "../../engine/input/inputEvent";
+import {Key} from "../../engine/input/key";
+import {PointerButton} from "../../engine/input/pointerButton";
+import {TouchControls, TouchControlsButton} from "../../engine/input/touchControls";
+import {readTouchControlsCommand} from "../../engine/input/touchControlsCommandDecoding";
+import {TOUCH_CONTROL_SYSTEMS} from "../../engine/input/touchControlSystems";
 import {GamepadAxis} from "../../engine/input/gamepadAxis";
 import {GamepadButton} from "../../engine/input/gamepadButton";
 import type {InputEvent} from "../../engine/input/inputEvent";
 import type {TouchControlsGyroLayout, TouchControlsLayout} from "../../engine/input/touchControlsCommandDecoding";
 import {DEFAULT_GYRO_DEADZONE_DEGREES, DEFAULT_GYRO_FULL_TILT_DEGREES, TouchGyroDirection, TouchGyroStick} from "../../engine/input/touchControlsGyro";
 import {FIT_RESERVED_TO_CONTROLS, TouchControlsPlacement} from "../../engine/input/touchControlsPlacement";
-import {TOUCH_CONTROLS_PAD} from "../../engine/input/touchControlsCommands";
+import {TOUCH_CONTROLS_CHANNEL_NAME, TOUCH_CONTROLS_PAD} from "../../engine/input/touchControlsCommands";
 import {TouchControlsVisibility} from "../../engine/input/touchControlsVisibility";
 import {HALF} from "../../engine/math/units";
 import type {DomListenerOptions} from "./domInputEvents";
@@ -50,6 +62,9 @@ const LANDSCAPE_VIEWPORT: TouchOverlaySize = {widthPx: 800, heightPx: 400};
 const PORTRAIT_VIEWPORT: TouchOverlaySize = {widthPx: 400, heightPx: 800};
 const LANDSCAPE_COLUMN_PX = 140;
 const PORTRAIT_BAND_PX = 140;
+const REAL_PAD = 0;
+const NOT_REPEATED = false;
+const LANDSCAPE_COLUMNS: ReservedTouchArea = {leftPx: LANDSCAPE_COLUMN_PX, rightPx: LANDSCAPE_COLUMN_PX, bottomPx: 0};
 const FIRE_AND_PAUSE = [{button: GamepadButton.South, label: "FIRE"}, {button: GamepadButton.Start, label: "PAUSE"}];
 const NO_GYRO: TouchControlsGyroLayout = {
     stick: TouchGyroStick.None,
@@ -304,6 +319,60 @@ function button(buttonIndex: GamepadButton, pressed: boolean): InputEvent {
     return {type: "gamepadButton", pad: TOUCH_CONTROLS_PAD, button: buttonIndex, pressed, value: pressed ? FULL_PRESS : NO_PRESS};
 }
 
+interface LinkedToEngine extends Installed {
+    readonly world: World;
+    readonly controls: TouchControls;
+}
+
+function linkedToEngine(coarse: boolean, rect: TouchOverlayRect = CONTAINER_RECT, viewportOrUndefined?: TouchOverlaySize): LinkedToEngine {
+    const page = new FakePage(coarse);
+    page.container.rect = rect;
+    if (viewportOrUndefined !== undefined) page.viewport = viewportOrUndefined;
+    const world = new World({platform: new MemoryPlatform()});
+    createSystems(world, TOUCH_CONTROL_SYSTEMS);
+    const input = world.resources.getOrCreate(Input);
+    const events: InputEvent[] = [];
+    const overlay = installTouchControlsOverlay(page, {
+        enqueue: event => {
+            events.push(event);
+            input.enqueue(event);
+        },
+    });
+    const reader = new HostCommandReader();
+    world.resources.getOrCreate(HostCommands).player = {
+        play: batch => {
+            reader.reset(batch);
+            while (reader.next()) if (reader.channel === TOUCH_CONTROLS_CHANNEL_NAME) overlay.play(readTouchControlsCommand(reader));
+        },
+    };
+    const controls = world.resources.getOrCreate(TouchControls);
+    return {page, events, overlay, world, controls};
+}
+
+function stepWith(world: World, ...events: InputEvent[]): void {
+    const input = world.resources.get(Input);
+    for (const event of events) input.enqueue(event);
+    world.step();
+}
+
+function keyPress(): InputEvent[] {
+    return [{type: "keyDown", key: Key.Z, repeat: NOT_REPEATED, ...NO_MODIFIERS}, {type: "keyUp", key: Key.Z, ...NO_MODIFIERS}];
+}
+
+function realPadPress(): InputEvent[] {
+    return [
+        {type: "gamepadButton", pad: REAL_PAD, button: GamepadButton.South, pressed: PRESSED, value: FULL_PRESS},
+        {type: "gamepadButton", pad: REAL_PAD, button: GamepadButton.South, pressed: RELEASED, value: NO_PRESS},
+    ];
+}
+
+function touchButton(button: GamepadButton, label: string): TouchControlsButton {
+    const entry = new TouchControlsButton();
+    entry.button = button;
+    entry.label = label;
+    return entry;
+}
+
 const CONNECTED: InputEvent = {type: "gamepadConnected", pad: TOUCH_CONTROLS_PAD, id: TOUCH_CONTROLS_PAD_ID, standardMapping: true};
 const DISCONNECTED: InputEvent = {type: "gamepadDisconnected", pad: TOUCH_CONTROLS_PAD};
 const PRESSED = true;
@@ -399,6 +468,85 @@ describe("TouchControlsOverlay visibility", () => {
         expect(elementWith(page, TOUCH_CONTROLS_CLASSES.buttons).className).toBe(TOUCH_CONTROLS_CLASSES.buttons);
         overlay.applyLayout(layoutOf({buttons, rightStick: true}));
         expect(elementWith(page, TOUCH_CONTROLS_CLASSES.buttons).className).toBe(`${TOUCH_CONTROLS_CLASSES.buttons} ${TOUCH_CONTROLS_CLASSES.buttonsAboveStick}`);
+    });
+});
+
+describe("TouchControlsOverlay Auto after another input", () => {
+    test("a key press hides the shown controls, and the next touch on the page shows them again", () => {
+        const {page, events, world} = linkedToEngine(COARSE);
+        stepWith(world);
+        expect(page.overlay).toBeDefined();
+        stepWith(world, ...keyPress());
+        expect(page.overlay).toBeUndefined();
+        page.view.dispatch("pointerdown", {pointerType: TOUCH});
+        expect(page.overlay).toBeDefined();
+        expect(events).toEqual([CONNECTED, DISCONNECTED, CONNECTED]);
+    });
+
+    test("a real pad press hides them too, and a touch brings them back", () => {
+        const {page, world} = linkedToEngine(COARSE);
+        stepWith(world);
+        stepWith(world, ...realPadPress());
+        expect(page.overlay).toBeUndefined();
+        page.view.dispatch("pointerdown", {pointerType: TOUCH});
+        stepWith(world);
+        expect(page.overlay).toBeDefined();
+        stepWith(world, ...realPadPress());
+        expect(page.overlay).toBeUndefined();
+    });
+
+    test("the touch pad's own stick and buttons, a nudged mouse and a mouse press on the page keep them shown", () => {
+        const {page, world, controls} = linkedToEngine(COARSE);
+        controls.buttons = [touchButton(GamepadButton.South, "A")];
+        stepWith(world);
+        const stick = placedStick(page, TOUCH_CONTROLS_CLASSES.leftStick);
+        stick.dispatch("pointerdown", new FakePointerEvent(STICK_FINGER, STICK_CENTER_X + FAR_PX, STICK_CENTER_Y));
+        stepWith(world);
+        stick.dispatch("pointerup", new FakePointerEvent(STICK_FINGER, STICK_CENTER_X + FAR_PX, STICK_CENTER_Y));
+        buttonLabelled(page, "A").dispatch("pointerdown", new FakePointerEvent(BUTTON_FINGER, STICK_CENTER_X, STICK_CENTER_Y));
+        stepWith(world);
+        page.view.dispatch("pointerdown", {pointerType: MOUSE});
+        stepWith(world, {type: "pointerDown", button: PointerButton.Left, x: STICK_LEFT_PX, y: STICK_TOP_PX, pointerKind: PointerKind.Mouse, ...NO_MODIFIERS});
+        stepWith(world, {type: "pointerMove", x: STICK_LEFT_PX, y: STICK_TOP_PX, pointerKind: PointerKind.Mouse, ...NO_MODIFIERS});
+        expect(page.overlay).toBeDefined();
+        stepWith(world, {type: "pointerMove", x: STICK_LEFT_PX + FAR_PX, y: STICK_TOP_PX, pointerKind: PointerKind.Mouse, ...NO_MODIFIERS});
+        expect(page.overlay).toBeUndefined();
+    });
+
+    test("Always ignores other input, and a fine pointer waits for its first touch as before", () => {
+        const always = linkedToEngine(FINE);
+        always.controls.visibility = TouchControlsVisibility.Always;
+        stepWith(always.world);
+        stepWith(always.world, ...keyPress());
+        expect(always.page.overlay).toBeDefined();
+        const fine = installed(FINE);
+        fine.overlay.applyLayout(layoutOf());
+        fine.overlay.play({kind: "switchedFromTouch"});
+        expect(fine.page.overlay).toBeUndefined();
+        fine.page.view.dispatch("pointerdown", {pointerType: TOUCH});
+        expect(fine.page.overlay).toBeDefined();
+    });
+
+    test("a new layout after a switch keeps the controls hidden on a coarse pointer until a touch", () => {
+        const {page, overlay} = installed(COARSE);
+        overlay.applyLayout(layoutOf());
+        overlay.play({kind: "switchedFromTouch"});
+        overlay.applyLayout(layoutOf({rightStick: true}));
+        expect(page.overlay).toBeUndefined();
+        page.view.dispatch("pointerdown", {pointerType: TOUCH});
+        expect(page.overlay).toBeDefined();
+    });
+
+    test("Beside gives the view its whole area back while hidden, and reserves the columns again on the next touch", () => {
+        const {page, world, controls} = linkedToEngine(COARSE, LANDSCAPE_RECT, LANDSCAPE_VIEWPORT);
+        controls.placement = TouchControlsPlacement.Beside;
+        stepWith(world);
+        const narrowed = LANDSCAPE_RECT.width - 2 * LANDSCAPE_COLUMN_PX;
+        expect([page.reservations.at(-1), page.container.rect.width]).toEqual([LANDSCAPE_COLUMNS, narrowed]);
+        stepWith(world, ...keyPress());
+        expect([page.reservations.at(-1), page.container.rect]).toEqual([NO_RESERVED_AREA, LANDSCAPE_RECT]);
+        page.view.dispatch("pointerdown", {pointerType: TOUCH});
+        expect([page.reservations.at(-1), page.container.rect.width]).toEqual([LANDSCAPE_COLUMNS, narrowed]);
     });
 });
 

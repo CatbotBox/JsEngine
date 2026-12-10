@@ -5,6 +5,7 @@ export const TOUCH_CONTROLS_CHANNEL_NAME = "touchControls";
 export const TOUCH_CONTROLS_OPCODES = {
     showLayout: 1,
     remove: 2,
+    switchedFromTouch: 3,
 } as const;
 
 export const SHOW_LAYOUT_FIELDS = {
