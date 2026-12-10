@@ -19,6 +19,7 @@ const HASH_X_PRIME = 73856093;
 const HASH_Y_PRIME = 19349663;
 const HASH_MIX_PRIME = 0x9e3779b1;
 const HASH_SHIFT = 15;
+const AS_UNSIGNED = 0;
 const LAYOUT_SEED_START = 0x811c9dc5;
 const LAYOUT_STEPS_PER_UNIT = 2;
 const CRACK_DIRECTIONS_X = [1, 1, 0, -1, -1, -1, 0, 1];
@@ -34,7 +35,7 @@ function wrapped(value: number, period: number): number {
 function unitHash(x: number, y: number, seed: number): number {
     let hash = Math.imul(x, HASH_X_PRIME) ^ Math.imul(y, HASH_Y_PRIME) ^ seed;
     hash = Math.imul(hash ^ (hash >>> HASH_SHIFT), HASH_MIX_PRIME);
-    return ((hash ^ (hash >>> HASH_SHIFT)) >>> 0) / UNIT_HASH_RANGE;
+    return ((hash ^ (hash >>> HASH_SHIFT)) >>> AS_UNSIGNED) / UNIT_HASH_RANGE;
 }
 
 function layoutSeedOf(blocks: ArenaBlocks): number {
@@ -43,7 +44,7 @@ function layoutSeedOf(blocks: ArenaBlocks): number {
         const corners = [blocks.minXAt(block), blocks.minYAt(block), blocks.maxXAt(block), blocks.maxYAt(block)];
         for (const corner of corners) seed = Math.imul(seed ^ Math.round(corner * LAYOUT_STEPS_PER_UNIT), HASH_MIX_PRIME);
     }
-    return seed >>> 0;
+    return seed >>> AS_UNSIGNED;
 }
 
 function faceShade(y: number, height: number, look: LookConfig): number {
