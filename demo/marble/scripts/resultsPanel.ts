@@ -12,12 +12,14 @@ import {chosenMenuButton, MenuButtonFinder, MenuStep, navigateMenu, SpawnedMenu}
 import {MenuSound, playMenuSound} from "./menuSounds";
 import {MarblePauseSystem} from "./pauseMenu";
 import {bestTimesTotalMs, everyLevelCleared, marbleProgressOf, medalAbove, medalTimeMs} from "./progress";
+import {gemTotalOf} from "./gems";
 import {loadMarbleLevel, loadMarbleTitle, MARBLE_CONFIG_FILE} from "./sceneFlow";
 
 const RESULTS_PREFAB_FIELD = "MarbleConfig.resultsPrefab";
 const NO_TEXT = "";
 const CELEBRATION_OVER_MS = 0;
 const UNNAMED_LEVEL = "";
+const NO_GEMS = 0;
 const HIDDEN = false;
 const SHOWN = true;
 const LINE_ROWS = {read: {line: ResultText}, write: {label: UiText}};
@@ -30,6 +32,12 @@ function recordTextOf(config: MarbleConfig, record: MarbleRecord): string {
 
 function medalTextOf(config: MarbleConfig, medal: MarbleMedal): string {
     return medal === MarbleMedal.None ? config.results.noMedalText : formatHudText(config.results.medalText, {medal: config.medalNames[medal]});
+}
+
+function gemsTextOf(config: MarbleConfig, state: MarbleState): string {
+    const total = gemTotalOf(config, state.levelIndex);
+    if (total === NO_GEMS) return NO_TEXT;
+    return formatHudText(state.gems >= total ? config.results.allGemsText : config.results.gemsText, {gems: state.gems, total});
 }
 
 function nextMedalTextOf(config: MarbleConfig, state: MarbleState): string {
@@ -116,6 +124,7 @@ export class MarbleResultsSystem extends System {
         const name = config.levels[state.levelIndex]?.name ?? UNNAMED_LEVEL;
         texts.set(ResultLine.Level, formatHudText(config.levelText, {number: state.levelIndex + LEVEL_NUMBER_OFFSET, name}));
         texts.set(ResultLine.Run, formatHudText(config.results.runText, {time: secondsText(state.elapsedMs), falls: state.falls}));
+        texts.set(ResultLine.Gems, gemsTextOf(config, state));
         texts.set(ResultLine.Medal, medalTextOf(config, state.medal));
         texts.set(ResultLine.NextMedal, nextMedalTextOf(config, state));
         texts.set(ResultLine.Record, recordTextOf(config, state.record));

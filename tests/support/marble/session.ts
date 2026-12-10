@@ -39,16 +39,17 @@ export interface SavedLevel extends LevelRecord {
 
 const NO_FRAME: PixelFrame | undefined = undefined;
 const NO_SCREEN_TEXT = "";
+const NO_GEMS = 0;
 const DEFAULT_SETTINGS: SavedSettings | undefined = undefined;
 
 export function progressStore(levels: readonly SavedLevel[], unlocked: readonly string[], settingsOrDefaults: SavedSettings | undefined = DEFAULT_SETTINGS): MemorySaveDataStore {
-    const records = new Map(levels.map(level => [level.id, {bestTimeMs: level.bestTimeMs, fewestFalls: level.fewestFalls, bestMedal: level.bestMedal}]));
+    const records = new Map(levels.map(level => [level.id, {bestTimeMs: level.bestTimeMs, fewestFalls: level.fewestFalls, bestMedal: level.bestMedal, mostGems: level.mostGems}]));
     const data = {records, unlocked: new Set(unlocked), settings: settingsOrDefaults};
     return new MemorySaveDataStore([[PROGRESS_DOCUMENT.key, saveDocumentText(PROGRESS_DOCUMENT.version, PROGRESS_DOCUMENT.write!(data))]]);
 }
 
-export function record(id: string, bestTimeMs: number, fewestFalls: number, bestMedal: MarbleMedal = MarbleMedal.None): SavedLevel {
-    return {id, bestTimeMs, fewestFalls, bestMedal};
+export function record(id: string, bestTimeMs: number, fewestFalls: number, bestMedal: MarbleMedal = MarbleMedal.None, mostGems: number = NO_GEMS): SavedLevel {
+    return {id, bestTimeMs, fewestFalls, bestMedal, mostGems};
 }
 
 function newWorld(): {world: DebugWorld; platform: MemoryPlatform} {

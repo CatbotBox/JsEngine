@@ -5,6 +5,7 @@ export interface LevelRecord {
     readonly bestTimeMs: number;
     readonly fewestFalls: number;
     readonly bestMedal: MarbleMedal;
+    readonly mostGems: number;
 }
 
 export interface SavedSettings {
@@ -23,7 +24,8 @@ export interface MarbleProgressData {
 }
 
 export const RECORDS_ONLY_VERSION = 1;
-const WITH_SETTINGS_VERSION = 2;
+export const WITH_SETTINGS_VERSION = 2;
+const WITH_GEMS_VERSION = 3;
 const PROGRESS_KEY = "progress";
 const NO_MS = 0;
 const NO_COUNT = 0;
@@ -50,9 +52,16 @@ function isDuration(value: unknown): value is number {
     return typeof value === "number" && Number.isFinite(value) && value >= NO_MS;
 }
 
-function levelRecordOf(data: unknown): LevelRecord | undefined {
+function savedGemsOf(data: Record<string, unknown>, storedVersion: number): number | undefined {
+    if (storedVersion < WITH_GEMS_VERSION) return NO_COUNT;
+    return isCount(data.mostGems) ? data.mostGems : undefined;
+}
+
+function levelRecordOf(data: unknown, storedVersion: number): LevelRecord | undefined {
     if (!isRecord(data) || !isDuration(data.bestTimeMs) || !isCount(data.fewestFalls) || !isMedal(data.bestMedal)) return undefined;
-    return {bestTimeMs: data.bestTimeMs, fewestFalls: data.fewestFalls, bestMedal: data.bestMedal};
+    const mostGems = savedGemsOf(data, storedVersion);
+    if (mostGems === undefined) return undefined;
+    return {bestTimeMs: data.bestTimeMs, fewestFalls: data.fewestFalls, bestMedal: data.bestMedal, mostGems};
 }
 
 function savedSettingsOf(data: unknown): SavedSettings | undefined {
@@ -67,16 +76,16 @@ function progressDataOf(data: unknown, storedVersion: number): MarbleProgressDat
     if (!isRecord(data) || !isRecord(data.levels) || !isTextList(data.unlocked)) return undefined;
     const records = new Map<string, LevelRecord>();
     for (const [levelId, saved] of Object.entries(data.levels)) {
-        const record = levelRecordOf(saved);
+        const record = levelRecordOf(saved, storedVersion);
         if (record === undefined) return undefined;
         records.set(levelId, record);
     }
-    const settings = storedVersion === WITH_SETTINGS_VERSION ? savedSettingsOf(data.settings) : undefined;
+    const settings = storedVersion >= WITH_SETTINGS_VERSION ? savedSettingsOf(data.settings) : undefined;
     return {records, unlocked: new Set(data.unlocked), settings};
 }
 
 function isReadableVersion(storedVersion: number): boolean {
-    return storedVersion === RECORDS_ONLY_VERSION || storedVersion === WITH_SETTINGS_VERSION;
+    return storedVersion >= RECORDS_ONLY_VERSION && storedVersion <= WITH_GEMS_VERSION;
 }
 
 export function noProgress(): MarbleProgressData {
@@ -85,7 +94,7 @@ export function noProgress(): MarbleProgressData {
 
 export const PROGRESS_DOCUMENT: SaveDocument<MarbleProgressData> = {
     key: PROGRESS_KEY,
-    version: WITH_SETTINGS_VERSION,
+    version: WITH_GEMS_VERSION,
     fallback: noProgress,
     read: (data, storedVersion) => isReadableVersion(storedVersion) ? progressDataOf(data, storedVersion) : undefined,
     write: progress => ({levels: Object.fromEntries(progress.records), unlocked: [...progress.unlocked], settings: progress.settings ?? NO_SAVED_SETTINGS}),

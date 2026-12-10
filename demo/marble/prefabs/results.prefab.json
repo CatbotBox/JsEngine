@@ -74,11 +74,26 @@
     },
     {
       "id": 4,
-      "name": "resultRun",
+      "name": "resultRunLines",
       "enabled": true,
       "components": {
         "Parent": {
           "entity": 2
+        },
+        "UiLayout": {
+          "direction": "column",
+          "gap": 0,
+          "align": "stretch"
+        }
+      }
+    },
+    {
+      "id": 5,
+      "name": "resultRun",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 4
         },
         "UiText": {
           "text": "",
@@ -93,7 +108,27 @@
       }
     },
     {
-      "id": 5,
+      "id": 6,
+      "name": "resultGems",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 4
+        },
+        "UiText": {
+          "text": "",
+          "foreground": {
+            "palette": 13
+          },
+          "alignX": "center"
+        },
+        "ResultText": {
+          "line": "Gems"
+        }
+      }
+    },
+    {
+      "id": 7,
       "name": "resultAwards",
       "enabled": true,
       "components": {
@@ -108,12 +143,12 @@
       }
     },
     {
-      "id": 6,
+      "id": 8,
       "name": "resultMedal",
       "enabled": true,
       "components": {
         "Parent": {
-          "entity": 5
+          "entity": 7
         },
         "UiText": {
           "text": "",
@@ -128,12 +163,12 @@
       }
     },
     {
-      "id": 7,
+      "id": 9,
       "name": "resultNextMedal",
       "enabled": true,
       "components": {
         "Parent": {
-          "entity": 5
+          "entity": 7
         },
         "UiText": {
           "text": "",
@@ -148,12 +183,12 @@
       }
     },
     {
-      "id": 8,
+      "id": 10,
       "name": "resultRecord",
       "enabled": true,
       "components": {
         "Parent": {
-          "entity": 5
+          "entity": 7
         },
         "UiText": {
           "text": "",
@@ -168,12 +203,12 @@
       }
     },
     {
-      "id": 9,
+      "id": 11,
       "name": "resultCleared",
       "enabled": true,
       "components": {
         "Parent": {
-          "entity": 5
+          "entity": 7
         },
         "UiText": {
           "text": "",
@@ -188,12 +223,12 @@
       }
     },
     {
-      "id": 10,
+      "id": 12,
       "name": "resultBestTotal",
       "enabled": true,
       "components": {
         "Parent": {
-          "entity": 5
+          "entity": 7
         },
         "UiText": {
           "text": "",
@@ -208,7 +243,7 @@
       }
     },
     {
-      "id": 11,
+      "id": 13,
       "name": "resultButtons",
       "enabled": true,
       "components": {
@@ -223,12 +258,12 @@
       }
     },
     {
-      "id": 12,
+      "id": 14,
       "name": "resultNextLevel",
       "enabled": true,
       "components": {
         "Parent": {
-          "entity": 11
+          "entity": 13
         },
         "UiText": {
           "text": "Next level",
@@ -244,12 +279,12 @@
       }
     },
     {
-      "id": 13,
+      "id": 15,
       "name": "resultRetry",
       "enabled": true,
       "components": {
         "Parent": {
-          "entity": 11
+          "entity": 13
         },
         "UiText": {
           "text": "Retry",
@@ -265,12 +300,12 @@
       }
     },
     {
-      "id": 14,
+      "id": 16,
       "name": "resultLevelSelect",
       "enabled": true,
       "components": {
         "Parent": {
-          "entity": 11
+          "entity": 13
         },
         "UiText": {
           "text": "Level select",
@@ -286,7 +321,7 @@
       }
     },
     {
-      "id": 15,
+      "id": 17,
       "name": "resultHint",
       "enabled": true,
       "components": {

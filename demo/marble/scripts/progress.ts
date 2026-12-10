@@ -9,6 +9,7 @@ import type {LevelRecord, MarbleProgressData, SavedSettings} from "./saveDocumen
 import {applySavedSettings} from "./savedSettings";
 
 const NO_MS = 0;
+const NO_GEMS = 0;
 const NEXT_RANK = 1;
 
 export class MarbleProgress extends Resource {
@@ -85,6 +86,18 @@ export function bestTimesTotalMs(config: MarbleConfig, progress: MarbleProgressD
     return totalMs;
 }
 
+export function mostGemsTotal(config: MarbleConfig, progress: MarbleProgressData): number {
+    let total = NO_GEMS;
+    for (const level of config.levels) total += progress.records.get(level.id)?.mostGems ?? NO_GEMS;
+    return total;
+}
+
+export function gemCountTotal(config: MarbleConfig): number {
+    let total = NO_GEMS;
+    for (const level of config.levels) total += level.gemCount;
+    return total;
+}
+
 export function everyLevelCleared(config: MarbleConfig, progress: MarbleProgressData): boolean {
     return config.levels.every(level => progress.records.has(level.id));
 }
@@ -96,17 +109,19 @@ function unlockLevelAfter(config: MarbleConfig, progress: MarbleProgressData, le
     return true;
 }
 
-function recordOf(previousOrUndefined: LevelRecord | undefined, elapsedMs: number, falls: number, medal: MarbleMedal): LevelRecord {
-    if (previousOrUndefined === undefined) return {bestTimeMs: elapsedMs, fewestFalls: falls, bestMedal: medal};
+function recordOf(previousOrUndefined: LevelRecord | undefined, state: MarbleState): LevelRecord {
+    const {elapsedMs, falls, medal, gems} = state;
+    if (previousOrUndefined === undefined) return {bestTimeMs: elapsedMs, fewestFalls: falls, bestMedal: medal, mostGems: gems};
     return {
         bestTimeMs: Math.min(previousOrUndefined.bestTimeMs, elapsedMs),
         fewestFalls: Math.min(previousOrUndefined.fewestFalls, falls),
         bestMedal: betterMedal(previousOrUndefined.bestMedal, medal),
+        mostGems: Math.max(previousOrUndefined.mostGems, gems),
     };
 }
 
 function improves(record: LevelRecord, previous: LevelRecord): boolean {
-    return record.bestTimeMs < previous.bestTimeMs || record.fewestFalls < previous.fewestFalls || record.bestMedal !== previous.bestMedal;
+    return record.bestTimeMs < previous.bestTimeMs || record.fewestFalls < previous.fewestFalls || record.bestMedal !== previous.bestMedal || record.mostGems > previous.mostGems;
 }
 
 export function recordLevelResult(world: World, config: MarbleConfig, state: MarbleState): void {
@@ -115,7 +130,7 @@ export function recordLevelResult(world: World, config: MarbleConfig, state: Mar
     const progress = marbleProgressOf(world), data = progress.data;
     const previous = data.records.get(level.id);
     state.medal = medalFor(level.medalTimes, state.elapsedMs);
-    const record = recordOf(previous, state.elapsedMs, state.falls, state.medal);
+    const record = recordOf(previous, state);
     if (previous === undefined) state.record = MarbleRecord.FirstClear;
     else state.record = improves(record, previous) ? MarbleRecord.NewBest : MarbleRecord.None;
     const unlocked = unlockLevelAfter(config, data, state.levelIndex);

@@ -72,6 +72,12 @@ export class GoalPad extends Component {
     public static readonly category = MARBLE_CATEGORY;
 }
 
+export class Gem extends Component {
+    public static readonly category = MARBLE_CATEGORY;
+
+    public collected = false;
+}
+
 export class Sparkle extends Component {
     public static readonly category = MARBLE_CATEGORY;
 

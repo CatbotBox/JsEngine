@@ -587,11 +587,26 @@
     },
     {
       "id": 17,
-      "name": "titleName",
+      "name": "titleHeading",
       "enabled": true,
       "components": {
         "Parent": {
           "entity": 16
+        },
+        "UiLayout": {
+          "direction": "column",
+          "gap": 0,
+          "align": "stretch"
+        }
+      }
+    },
+    {
+      "id": 18,
+      "name": "titleName",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 17
         },
         "UiText": {
           "text": "M A R B L E   M A Z E",
@@ -603,12 +618,12 @@
       }
     },
     {
-      "id": 18,
+      "id": 19,
       "name": "titleTagline",
       "enabled": true,
       "components": {
         "Parent": {
-          "entity": 16
+          "entity": 17
         },
         "UiText": {
           "text": "Tilt the board. Roll the marble home.",
@@ -620,7 +635,7 @@
       }
     },
     {
-      "id": 19,
+      "id": 20,
       "name": "levelTable",
       "enabled": true,
       "components": {
@@ -635,12 +650,12 @@
       }
     },
     {
-      "id": 20,
+      "id": 21,
       "name": "levelHeader",
       "enabled": true,
       "components": {
         "Parent": {
-          "entity": 19
+          "entity": 20
         },
         "UiLayout": {
           "direction": "row",
@@ -649,12 +664,12 @@
       }
     },
     {
-      "id": 21,
+      "id": 22,
       "name": "headerLevel",
       "enabled": true,
       "components": {
         "Parent": {
-          "entity": 20
+          "entity": 21
         },
         "UiText": {
           "text": "LEVEL",
@@ -665,7 +680,7 @@
         },
         "UiSize": {
           "widthMode": "fixed",
-          "width": 16
+          "width": 17
         },
         "UiLayout": {
           "paddingLeft": 1
@@ -673,12 +688,12 @@
       }
     },
     {
-      "id": 22,
+      "id": 23,
       "name": "headerTime",
       "enabled": true,
       "components": {
         "Parent": {
-          "entity": 20
+          "entity": 21
         },
         "UiText": {
           "text": "BEST",
@@ -694,12 +709,12 @@
       }
     },
     {
-      "id": 23,
+      "id": 24,
       "name": "headerFalls",
       "enabled": true,
       "components": {
         "Parent": {
-          "entity": 20
+          "entity": 21
         },
         "UiText": {
           "text": "FALLS",
@@ -715,12 +730,33 @@
       }
     },
     {
-      "id": 24,
+      "id": 25,
+      "name": "headerGems",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 21
+        },
+        "UiText": {
+          "text": "GEMS",
+          "foreground": {
+            "palette": 8
+          },
+          "alignX": "end"
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 4
+        }
+      }
+    },
+    {
+      "id": 26,
       "name": "headerMedal",
       "enabled": true,
       "components": {
         "Parent": {
-          "entity": 20
+          "entity": 21
         },
         "UiText": {
           "text": "MEDAL",
@@ -736,12 +772,12 @@
       }
     },
     {
-      "id": 25,
+      "id": 27,
       "name": "level1Row",
       "enabled": true,
       "components": {
         "Parent": {
-          "entity": 19
+          "entity": 20
         },
         "UiLayout": {
           "direction": "row",
@@ -751,12 +787,12 @@
       }
     },
     {
-      "id": 26,
+      "id": 28,
       "name": "level1Button",
       "enabled": true,
       "components": {
         "Parent": {
-          "entity": 25
+          "entity": 27
         },
         "UiText": {
           "text": "1  First Roll",
@@ -771,17 +807,17 @@
         },
         "UiSize": {
           "widthMode": "fixed",
-          "width": 16
+          "width": 17
         }
       }
     },
     {
-      "id": 27,
+      "id": 29,
       "name": "level1Time",
       "enabled": true,
       "components": {
         "Parent": {
-          "entity": 25
+          "entity": 27
         },
         "UiText": {
           "text": "",
@@ -801,12 +837,12 @@
       }
     },
     {
-      "id": 28,
+      "id": 30,
       "name": "level1Falls",
       "enabled": true,
       "components": {
         "Parent": {
-          "entity": 25
+          "entity": 27
         },
         "UiText": {
           "text": "",
@@ -826,12 +862,37 @@
       }
     },
     {
-      "id": 29,
+      "id": 31,
+      "name": "level1Gems",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 27
+        },
+        "UiText": {
+          "text": "",
+          "foreground": {
+            "palette": 15
+          },
+          "alignX": "end"
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 4
+        },
+        "LevelCell": {
+          "levelIndex": 0,
+          "column": "Gems"
+        }
+      }
+    },
+    {
+      "id": 32,
       "name": "level1Medal",
       "enabled": true,
       "components": {
         "Parent": {
-          "entity": 25
+          "entity": 27
         },
         "UiText": {
           "text": "",
@@ -851,12 +912,12 @@
       }
     },
     {
-      "id": 30,
+      "id": 33,
       "name": "level2Row",
       "enabled": true,
       "components": {
         "Parent": {
-          "entity": 19
+          "entity": 20
         },
         "UiLayout": {
           "direction": "row",
@@ -866,12 +927,12 @@
       }
     },
     {
-      "id": 31,
+      "id": 34,
       "name": "level2Button",
       "enabled": true,
       "components": {
         "Parent": {
-          "entity": 30
+          "entity": 33
         },
         "UiText": {
           "text": "2  Lanes",
@@ -886,17 +947,17 @@
         },
         "UiSize": {
           "widthMode": "fixed",
-          "width": 16
+          "width": 17
         }
       }
     },
     {
-      "id": 32,
+      "id": 35,
       "name": "level2Time",
       "enabled": true,
       "components": {
         "Parent": {
-          "entity": 30
+          "entity": 33
         },
         "UiText": {
           "text": "",
@@ -916,12 +977,12 @@
       }
     },
     {
-      "id": 33,
+      "id": 36,
       "name": "level2Falls",
       "enabled": true,
       "components": {
         "Parent": {
-          "entity": 30
+          "entity": 33
         },
         "UiText": {
           "text": "",
@@ -941,12 +1002,37 @@
       }
     },
     {
-      "id": 34,
+      "id": 37,
+      "name": "level2Gems",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 33
+        },
+        "UiText": {
+          "text": "",
+          "foreground": {
+            "palette": 15
+          },
+          "alignX": "end"
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 4
+        },
+        "LevelCell": {
+          "levelIndex": 1,
+          "column": "Gems"
+        }
+      }
+    },
+    {
+      "id": 38,
       "name": "level2Medal",
       "enabled": true,
       "components": {
         "Parent": {
-          "entity": 30
+          "entity": 33
         },
         "UiText": {
           "text": "",
@@ -966,12 +1052,12 @@
       }
     },
     {
-      "id": 35,
+      "id": 39,
       "name": "level3Row",
       "enabled": true,
       "components": {
         "Parent": {
-          "entity": 19
+          "entity": 20
         },
         "UiLayout": {
           "direction": "row",
@@ -981,12 +1067,12 @@
       }
     },
     {
-      "id": 36,
+      "id": 40,
       "name": "level3Button",
       "enabled": true,
       "components": {
         "Parent": {
-          "entity": 35
+          "entity": 39
         },
         "UiText": {
           "text": "3  Labyrinth",
@@ -1001,17 +1087,17 @@
         },
         "UiSize": {
           "widthMode": "fixed",
-          "width": 16
+          "width": 17
         }
       }
     },
     {
-      "id": 37,
+      "id": 41,
       "name": "level3Time",
       "enabled": true,
       "components": {
         "Parent": {
-          "entity": 35
+          "entity": 39
         },
         "UiText": {
           "text": "",
@@ -1031,12 +1117,12 @@
       }
     },
     {
-      "id": 38,
+      "id": 42,
       "name": "level3Falls",
       "enabled": true,
       "components": {
         "Parent": {
-          "entity": 35
+          "entity": 39
         },
         "UiText": {
           "text": "",
@@ -1056,12 +1142,37 @@
       }
     },
     {
-      "id": 39,
+      "id": 43,
+      "name": "level3Gems",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 39
+        },
+        "UiText": {
+          "text": "",
+          "foreground": {
+            "palette": 15
+          },
+          "alignX": "end"
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 4
+        },
+        "LevelCell": {
+          "levelIndex": 2,
+          "column": "Gems"
+        }
+      }
+    },
+    {
+      "id": 44,
       "name": "level3Medal",
       "enabled": true,
       "components": {
         "Parent": {
-          "entity": 35
+          "entity": 39
         },
         "UiText": {
           "text": "",
@@ -1081,12 +1192,12 @@
       }
     },
     {
-      "id": 40,
+      "id": 45,
       "name": "level4Row",
       "enabled": true,
       "components": {
         "Parent": {
-          "entity": 19
+          "entity": 20
         },
         "UiLayout": {
           "direction": "row",
@@ -1096,12 +1207,12 @@
       }
     },
     {
-      "id": 41,
+      "id": 46,
       "name": "level4Button",
       "enabled": true,
       "components": {
         "Parent": {
-          "entity": 40
+          "entity": 45
         },
         "UiText": {
           "text": "4  Ferries",
@@ -1116,17 +1227,17 @@
         },
         "UiSize": {
           "widthMode": "fixed",
-          "width": 16
+          "width": 17
         }
       }
     },
     {
-      "id": 42,
+      "id": 47,
       "name": "level4Time",
       "enabled": true,
       "components": {
         "Parent": {
-          "entity": 40
+          "entity": 45
         },
         "UiText": {
           "text": "",
@@ -1146,12 +1257,12 @@
       }
     },
     {
-      "id": 43,
+      "id": 48,
       "name": "level4Falls",
       "enabled": true,
       "components": {
         "Parent": {
-          "entity": 40
+          "entity": 45
         },
         "UiText": {
           "text": "",
@@ -1171,12 +1282,37 @@
       }
     },
     {
-      "id": 44,
+      "id": 49,
+      "name": "level4Gems",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 45
+        },
+        "UiText": {
+          "text": "",
+          "foreground": {
+            "palette": 15
+          },
+          "alignX": "end"
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 4
+        },
+        "LevelCell": {
+          "levelIndex": 3,
+          "column": "Gems"
+        }
+      }
+    },
+    {
+      "id": 50,
       "name": "level4Medal",
       "enabled": true,
       "components": {
         "Parent": {
-          "entity": 40
+          "entity": 45
         },
         "UiText": {
           "text": "",
@@ -1196,12 +1332,12 @@
       }
     },
     {
-      "id": 45,
+      "id": 51,
       "name": "level5Row",
       "enabled": true,
       "components": {
         "Parent": {
-          "entity": 19
+          "entity": 20
         },
         "UiLayout": {
           "direction": "row",
@@ -1211,12 +1347,12 @@
       }
     },
     {
-      "id": 46,
+      "id": 52,
       "name": "level5Button",
       "enabled": true,
       "components": {
         "Parent": {
-          "entity": 45
+          "entity": 51
         },
         "UiText": {
           "text": "5  Summit",
@@ -1231,17 +1367,17 @@
         },
         "UiSize": {
           "widthMode": "fixed",
-          "width": 16
+          "width": 17
         }
       }
     },
     {
-      "id": 47,
+      "id": 53,
       "name": "level5Time",
       "enabled": true,
       "components": {
         "Parent": {
-          "entity": 45
+          "entity": 51
         },
         "UiText": {
           "text": "",
@@ -1261,12 +1397,12 @@
       }
     },
     {
-      "id": 48,
+      "id": 54,
       "name": "level5Falls",
       "enabled": true,
       "components": {
         "Parent": {
-          "entity": 45
+          "entity": 51
         },
         "UiText": {
           "text": "",
@@ -1286,12 +1422,37 @@
       }
     },
     {
-      "id": 49,
+      "id": 55,
+      "name": "level5Gems",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 51
+        },
+        "UiText": {
+          "text": "",
+          "foreground": {
+            "palette": 15
+          },
+          "alignX": "end"
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 4
+        },
+        "LevelCell": {
+          "levelIndex": 4,
+          "column": "Gems"
+        }
+      }
+    },
+    {
+      "id": 56,
       "name": "level5Medal",
       "enabled": true,
       "components": {
         "Parent": {
-          "entity": 45
+          "entity": 51
         },
         "UiText": {
           "text": "",
@@ -1311,7 +1472,29 @@
       }
     },
     {
-      "id": 52,
+      "id": 57,
+      "name": "gemTotal",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 20
+        },
+        "UiText": {
+          "text": "",
+          "foreground": {
+            "palette": 13
+          },
+          "alignX": "center"
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 50
+        },
+        "GemTotalText": {}
+      }
+    },
+    {
+      "id": 58,
       "name": "settingsButton",
       "enabled": true,
       "components": {
@@ -1336,7 +1519,7 @@
       }
     },
     {
-      "id": 50,
+      "id": 59,
       "name": "levelDetail",
       "enabled": true,
       "components": {
@@ -1354,7 +1537,7 @@
       }
     },
     {
-      "id": 51,
+      "id": 60,
       "name": "titleHint",
       "enabled": true,
       "components": {

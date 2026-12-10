@@ -1,16 +1,16 @@
 import {BeforeTranslationSystemGroup, NULL_ENTITY, System, Unchanged} from "@jsengine/engine/core";
 import type {Entity} from "@jsengine/engine/core";
 import {Input} from "@jsengine/engine/input";
-import type {TextColor} from "@jsengine/engine/rendering";
 import {formatHudText, UiFocus, UiInteractable, UiText} from "@jsengine/engine/ui";
-import {MarbleConfig, MarbleMedal, MarblePhase, MarbleState} from "../generated/config";
+import {MarbleConfig, MarblePhase, MarbleState} from "../generated/config";
 import {projectInputActionsOf} from "../generated/inputActions";
 import type {ProjectInputActions} from "../generated/inputActions";
 import {FIRST_LEVEL_INDEX, LEVEL_NUMBER_OFFSET, secondsText} from "./levels";
-import {LevelCell, LevelColumn, LevelDetailText, LevelSelect, MarbleMenuAction, MarbleMenuButton} from "./menuComponents";
+import {cellColorOf, cellTextOf, gemTotalTextOf} from "./levelCells";
+import {GemTotalText, LevelCell, LevelDetailText, LevelSelect, MarbleMenuAction, MarbleMenuButton} from "./menuComponents";
 import {chosenMenuButton, enabledMenuButtonOf, MenuButtonFinder, MenuStep, navigateMenu, pressedLockedMenuButton} from "./menus";
 import {MenuSound, playMenuSound} from "./menuSounds";
-import {isLevelUnlocked, levelRecordAt, marbleProgressOf} from "./progress";
+import {isLevelUnlocked, marbleProgressOf} from "./progress";
 import type {MarbleProgressData} from "./saveDocument";
 import {loadMarbleLevel} from "./sceneFlow";
 
@@ -32,28 +32,13 @@ function highestUnlockedLevel(config: MarbleConfig, progress: MarbleProgressData
     return highest;
 }
 
-function cellTextOf(config: MarbleConfig, progress: MarbleProgressData, cell: Readonly<Pick<LevelCell, "levelIndex" | "column">>): string {
-    const texts = config.title;
-    if (!isLevelUnlocked(config, progress, cell.levelIndex)) return cell.column === LevelColumn.BestTime ? texts.lockedText : NO_TEXT;
-    const record = levelRecordAt(config, progress, cell.levelIndex);
-    if (record === undefined) return texts.noRecordText;
-    if (cell.column === LevelColumn.BestTime) return formatHudText(texts.timeText, {time: secondsText(record.bestTimeMs)});
-    if (cell.column === LevelColumn.FewestFalls) return formatHudText(texts.fallsText, {falls: record.fewestFalls});
-    return config.medalNames[record.bestMedal];
-}
-
-function cellColorOf(config: MarbleConfig, progress: MarbleProgressData, cell: Readonly<Pick<LevelCell, "levelIndex" | "column">>): TextColor {
-    if (!isLevelUnlocked(config, progress, cell.levelIndex)) return config.title.lockedColor;
-    if (cell.column !== LevelColumn.BestMedal) return config.title.recordColor;
-    return config.medalColors[levelRecordAt(config, progress, cell.levelIndex)?.bestMedal ?? MarbleMedal.None];
-}
-
 export class MarbleTitleSystem extends System {
     private readonly _selects = this.createEntityQuery([LevelSelect]);
     private readonly _menuButtons = this.createEntityQuery([MarbleMenuButton]);
     private readonly _levelButtons = this.createEntityQuery([MarbleMenuButton, UiText, UiInteractable]);
     private readonly _cells = this.createEntityQuery([LevelCell, UiText]);
     private readonly _details = this.createEntityQuery([LevelDetailText, UiText]);
+    private readonly _gemTotals = this.createEntityQuery([GemTotalText, UiText]);
     private readonly _finder = new MenuButtonFinder(this._menuButtons);
     private readonly _focusOrder: Entity[] = [];
     private _actions!: ProjectInputActions;
@@ -116,6 +101,10 @@ export class MarbleTitleSystem extends System {
         this._cells.stream(CELL_ROWS).consume(({cell, label}) => {
             label.text = cellTextOf(config, progress, cell);
             label.foreground = cellColorOf(config, progress, cell);
+        });
+        const gemTotal = gemTotalTextOf(config, progress);
+        this._gemTotals.stream(DETAIL_ROWS).consume(({label}) => {
+            label.text = gemTotal;
         });
         this._detailLevel = NO_LEVEL;
     }
