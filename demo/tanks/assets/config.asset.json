@@ -199,7 +199,12 @@
       "killRumble": "RumbleConfig",
       "crateBreakRumble": "RumbleConfig",
       "crateBreakCreditMs": "number",
-      "recoil": "RecoilConfig"
+      "recoil": "RecoilConfig",
+      "hitStopFrames": "integer",
+      "shakeScale": "number",
+      "nearbyExplosionShake": "ShakeConfig",
+      "nearbyExplosionRangeUnits": "number",
+      "killPopup": "KillPopupConfig"
     },
     "BurstConfig": {
       "prefab": "asset<prefab>?",
@@ -488,6 +493,16 @@
       "durationMs": "number",
       "barrelPixels": "integer",
       "shotMatchUnits": "number"
+    },
+    "KillPopupConfig": {
+      "prefab": "asset<prefab>?",
+      "maxLive": "integer",
+      "format": "string",
+      "color": "textColor",
+      "riseUnitsPerSecond": "number",
+      "durationMs": "number",
+      "offsetYUnits": "number",
+      "matchWindowMs": "number"
     }
   },
   "schema": {
@@ -2064,6 +2079,27 @@
         "durationMs": 140,
         "barrelPixels": 2,
         "shotMatchUnits": 3
+      },
+      "hitStopFrames": 2,
+      "shakeScale": 1,
+      "nearbyExplosionShake": {
+        "amplitudeUnits": 0.75,
+        "durationMs": 200
+      },
+      "nearbyExplosionRangeUnits": 24,
+      "killPopup": {
+        "prefab": {
+          "path": "prefabs/fx/killPopup.prefab.json"
+        },
+        "maxLive": 4,
+        "format": "+{points}",
+        "color": {
+          "palette": 11
+        },
+        "riseUnitsPerSecond": 6,
+        "durationMs": 800,
+        "offsetYUnits": -5,
+        "matchWindowMs": 250
       }
     },
     "effects": {

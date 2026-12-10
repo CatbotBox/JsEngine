@@ -283,11 +283,11 @@
           "align": "start"
         },
         "TanksSetting": {
-          "field": "feel.ownDeathShake.amplitudeUnits",
+          "field": "feel.shakeScale",
           "kind": "Number",
           "step": 0.25,
           "min": 0,
-          "max": 3,
+          "max": 2,
           "decimals": 2
         }
       }

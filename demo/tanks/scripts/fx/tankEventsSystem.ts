@@ -4,27 +4,42 @@ import {GhostOwner, localGhostOwnerOf, NO_GHOST_OWNER, PredictedSimulationGroup}
 import {LocalPosition} from "@jsengine/engine/translation";
 import {TanksConfig} from "../../generated/config";
 import {isAlive, NO_PLAYER, Tank} from "../components";
+import {currentDifficultyOf} from "../campaign";
+import {killPointsOf} from "../flow/runScoring";
+import {playsCampaign, isSolo} from "../session";
 import {TankLook, TankSighting} from "../look/lookComponents";
 import {CameraShake} from "./cameraShake";
 import {TankSoundPlayer} from "../audio/tankSoundPlayer";
 import {TanksEffects} from "./effects";
+import {HitStop} from "./hitStop";
+import {KillPopup, KillPopups} from "./killPopups";
 import {rumbleEveryPad} from "./rumble";
 
 const NO_TIME = 0;
 const NO_KILLS = 0;
+const ONE_KILL = 1;
+const NO_BLASTS = 0;
+const NO_POSITION = Number.NaN;
+const WHOLE = 1;
 const WITH_ENTITIES = {includeEntity: true} as const;
 const TANK_ROWS = {read: {tank: Tank, position: LocalPosition}, write: {look: TankLook}, optional: {owner: GhostOwner}};
 
 export class TankEventsSystem extends System {
     private _tanks = this.createEntityQuery([Tank, TankLook, LocalPosition]);
+    private _livePopups = this.createEntityQuery([KillPopup]);
     private _config!: TanksConfig;
     private _buffer!: EntityCommandBuffer;
     private _effects!: TanksEffects;
     private _sounds!: TankSoundPlayer;
+    private _popups!: KillPopups;
     private _localOwner = NO_GHOST_OWNER;
     private _elapsedMs = NO_TIME;
     private _ownTank: Entity = NULL_ENTITY;
     private _ownKills = NO_KILLS;
+    private _ownX = NO_POSITION;
+    private _ownY = NO_POSITION;
+    private readonly _blastXs: number[] = [];
+    private readonly _blastYs: number[] = [];
 
     override networkRoles(): NetworkRoles {
         return NetworkRoles.Client;
@@ -43,6 +58,7 @@ export class TankEventsSystem extends System {
         this.requireAnyForUpdate(this._tanks);
         this._effects = this.world.resources.getOrCreate(TanksEffects);
         this._sounds = this.world.resources.getOrCreate(TankSoundPlayer);
+        this._popups = this.world.resources.getOrCreate(KillPopups);
         this.world.resources.getOrCreate(CameraShake);
     }
 
@@ -51,12 +67,16 @@ export class TankEventsSystem extends System {
         this._buffer = commandBufferOf(this.world);
         this._localOwner = localGhostOwnerOf(this.world);
         this._elapsedMs = this.world.time.deltaTimeMs;
+        this._ownX = this._ownY = NO_POSITION;
+        this._blastXs.length = this._blastYs.length = NO_BLASTS;
         this._tanks.stream(TANK_ROWS, WITH_ENTITIES).consume(({entity, tank, position, look, owner}) => {
             const ownerId = owner?.connectionId ?? NO_GHOST_OWNER;
-            if (ownerId === this._localOwner && tank.playerNumber !== NO_PLAYER) this.observeOwnKills(entity, tank.kills);
+            if (ownerId === this._localOwner && tank.playerNumber !== NO_PLAYER) this.observeOwnTank(entity, tank.kills, position.x, position.y);
             this.observe(tank, position.x, position.y, look, ownerId);
             look.flashRemainingMs = Math.max(NO_TIME, look.flashRemainingMs - this._elapsedMs);
         });
+        this.shakeForNearbyBlasts();
+        this.presentKillPopups();
     }
 
     private observe(tank: Readonly<Tank>, x: number, y: number, look: TankLook, ownerId: number): void {
@@ -75,15 +95,44 @@ export class TankEventsSystem extends System {
         const effects = this._config.effects;
         this._effects.spawnBursts(this.world, this._buffer, effects.randomSeed, effects.tankExplosion, x, y);
         this._sounds.playAt(this.world, this._config.sounds.tankExplosion, x, y);
-        if (ownerId !== this._localOwner || tank.playerNumber === NO_PLAYER) return;
-        this.world.resources.get(CameraShake).start(feel.ownDeathShake);
+        if (tank.playerNumber === NO_PLAYER) this._popups.recordVictim(x, y);
+        if (ownerId !== this._localOwner || tank.playerNumber === NO_PLAYER) {
+            this._blastXs.push(x);
+            this._blastYs.push(y);
+            return;
+        }
+        this.world.resources.get(CameraShake).start(feel.ownDeathShake, feel.shakeScale);
         rumbleEveryPad(this.world, feel.ownDeathRumble);
     }
 
-    private observeOwnKills(entity: Entity, kills: number): void {
-        const scored = entity === this._ownTank && kills > this._ownKills;
+    private observeOwnTank(entity: Entity, kills: number, x: number, y: number): void {
+        const newKills = entity === this._ownTank && kills > this._ownKills ? kills - this._ownKills : NO_KILLS;
         if (entity !== this._ownTank || kills > this._ownKills || kills === NO_KILLS) this._ownKills = kills;
         this._ownTank = entity;
-        if (scored) rumbleEveryPad(this.world, this._config.feel.killRumble);
+        this._ownX = x;
+        this._ownY = y;
+        if (newKills === NO_KILLS) return;
+        const feel = this._config.feel;
+        rumbleEveryPad(this.world, feel.killRumble);
+        this._popups.recordKills(newKills);
+        if (isSolo(this.world)) this.world.resources.getOrCreate(HitStop).start(feel.hitStopFrames);
+    }
+
+    private shakeForNearbyBlasts(): void {
+        if (this._blastXs.length === NO_BLASTS || Number.isNaN(this._ownX)) return;
+        const feel = this._config.feel, range = feel.nearbyExplosionRangeUnits, shake = this.world.resources.get(CameraShake);
+        for (let blast = 0; blast < this._blastXs.length; blast++) {
+            const distance = Math.hypot(this._blastXs[blast] - this._ownX, this._blastYs[blast] - this._ownY);
+            if (distance < range) shake.start(feel.nearbyExplosionShake, feel.shakeScale * (WHOLE - distance / range));
+        }
+    }
+
+    private presentKillPopups(): void {
+        const config = this._config.feel.killPopup;
+        if (this._popups.pendingKills > NO_KILLS && playsCampaign(this.world)) {
+            const points = killPointsOf(this._config.scoring, ONE_KILL, currentDifficultyOf(this.world).scoreMultiplier);
+            this._popups.present(this.world, this._buffer, config, points, this._livePopups.entityCountIncludingDisabled());
+        }
+        this._popups.age(this._elapsedMs, config.matchWindowMs);
     }
 }

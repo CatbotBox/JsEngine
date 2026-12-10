@@ -15,9 +15,10 @@ export class CameraShake extends Resource {
     public durationMs = NO_SHAKE;
     public remainingMs = NO_SHAKE;
 
-    public start(kick: ShakeConfig): void {
-        if (kick.durationMs <= NO_SHAKE || kick.amplitudeUnits < this.amplitudeNow()) return;
-        this.amplitudeUnits = kick.amplitudeUnits;
+    public start(kick: ShakeConfig, scale: number): void {
+        const amplitudeUnits = kick.amplitudeUnits * scale;
+        if (kick.durationMs <= NO_SHAKE || amplitudeUnits <= NO_SHAKE || amplitudeUnits < this.amplitudeNow()) return;
+        this.amplitudeUnits = amplitudeUnits;
         this.durationMs = this.remainingMs = kick.durationMs;
     }
 
