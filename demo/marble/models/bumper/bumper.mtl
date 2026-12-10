@@ -1,0 +1,7 @@
+newmtl BumperSide
+Kd 0.7 0.7 0.7
+newmtl BumperRim
+Kd 0.85 0.85 0.85
+newmtl BumperCap
+Kd 1 1 1
+Ke 0.3 0.3 0.3
