@@ -10,6 +10,7 @@ export const BotSight = {
     NoTarget: 0,
     Clear: 1,
     Blocked: 2,
+    Pickup: 3,
 } as const;
 
 export type BotSight = typeof BotSight[keyof typeof BotSight];

@@ -16,6 +16,7 @@ const G5_HZ = 783.99;
 const C6_HZ = 1046.5;
 const E6_HZ = 1318.51;
 const G6_HZ = 1567.98;
+const C7_HZ = 2093.0;
 
 const FIRE_SECONDS = 0.2;
 const FIRE_BOOM_START_HZ = 160;
@@ -83,6 +84,38 @@ const NEW_RECORD_NOTES_HZ: readonly number[] = [G5_HZ, C6_HZ, E6_HZ, G6_HZ, E6_H
 const NEW_RECORD_NOTE_SECONDS: readonly number[] = [0.07, 0.07, 0.07, 0.12, 0.07, 0.3];
 const NEW_RECORD_ENVELOPE: NoteEnvelope = {attackSeconds: 0.003, releaseSeconds: 0.05};
 
+const POWER_UP_PICKUP_NOTES_HZ: readonly number[] = [C6_HZ, E6_HZ, G6_HZ, C7_HZ];
+const POWER_UP_PICKUP_NOTE_SECONDS: readonly number[] = [0.045, 0.045, 0.045, 0.14];
+const POWER_UP_PICKUP_ENVELOPE: NoteEnvelope = {attackSeconds: 0.002, releaseSeconds: 0.03};
+
+const POWER_UP_EXPIRE_NOTES_HZ: readonly number[] = [G5_HZ, E5_HZ, C5_HZ];
+const POWER_UP_EXPIRE_NOTE_SECONDS: readonly number[] = [0.07, 0.07, 0.18];
+const POWER_UP_EXPIRE_ENVELOPE: NoteEnvelope = {attackSeconds: 0.004, releaseSeconds: 0.06};
+
+const HEAVY_FIRE_SECONDS = 0.34;
+const HEAVY_FIRE_BOOM_START_HZ = 110;
+const HEAVY_FIRE_BOOM_END_HZ = 36;
+const HEAVY_FIRE_BOOM_GAIN = 1;
+const HEAVY_FIRE_BOOM_DECAY_SECONDS = 0.11;
+const HEAVY_FIRE_NOISE_SMOOTHING = 0.2;
+const HEAVY_FIRE_NOISE_GAIN = 1.8;
+const HEAVY_FIRE_NOISE_DECAY_SECONDS = 0.05;
+const HEAVY_FIRE_ENVELOPE: NoteEnvelope = {attackSeconds: 0.002, releaseSeconds: 0.09};
+
+const ARMOR_HIT_SECONDS = 0.18;
+const ARMOR_HIT_RING_START_HZ = 1400;
+const ARMOR_HIT_RING_END_HZ = 900;
+const ARMOR_HIT_RING_GAIN = 0.8;
+const ARMOR_HIT_RING_DECAY_SECONDS = 0.06;
+const ARMOR_HIT_BODY_START_HZ = 620;
+const ARMOR_HIT_BODY_END_HZ = 470;
+const ARMOR_HIT_BODY_GAIN = 0.6;
+const ARMOR_HIT_BODY_DECAY_SECONDS = 0.04;
+const ARMOR_HIT_NOISE_SMOOTHING = 0.5;
+const ARMOR_HIT_NOISE_GAIN = 0.7;
+const ARMOR_HIT_NOISE_DECAY_SECONDS = 0.012;
+const ARMOR_HIT_ENVELOPE: NoteEnvelope = {attackSeconds: 0.001, releaseSeconds: 0.05};
+
 const ENGINE_SECONDS = 0.5;
 const ENGINE_FUNDAMENTAL_HZ = 48;
 const ENGINE_OVERTONE_RATIO = 2;
@@ -132,6 +165,21 @@ function respawnSamples(): Float32Array {
     return shaped(samples, RESPAWN_ENVELOPE);
 }
 
+function heavyFireSamples(noise: SeededNoise): Float32Array {
+    const samples = new Float32Array(sampleCountOf(HEAVY_FIRE_SECONDS));
+    sweptTone(samples, HEAVY_FIRE_BOOM_START_HZ, HEAVY_FIRE_BOOM_END_HZ, HEAVY_FIRE_BOOM_GAIN, HEAVY_FIRE_BOOM_DECAY_SECONDS, sineWave);
+    decayingNoise(samples, noise, HEAVY_FIRE_NOISE_SMOOTHING, HEAVY_FIRE_NOISE_GAIN, HEAVY_FIRE_NOISE_DECAY_SECONDS);
+    return shaped(samples, HEAVY_FIRE_ENVELOPE);
+}
+
+function armorHitSamples(noise: SeededNoise): Float32Array {
+    const samples = new Float32Array(sampleCountOf(ARMOR_HIT_SECONDS));
+    sweptTone(samples, ARMOR_HIT_RING_START_HZ, ARMOR_HIT_RING_END_HZ, ARMOR_HIT_RING_GAIN, ARMOR_HIT_RING_DECAY_SECONDS, triangleWave);
+    sweptTone(samples, ARMOR_HIT_BODY_START_HZ, ARMOR_HIT_BODY_END_HZ, ARMOR_HIT_BODY_GAIN, ARMOR_HIT_BODY_DECAY_SECONDS, sineWave);
+    decayingNoise(samples, noise, ARMOR_HIT_NOISE_SMOOTHING, ARMOR_HIT_NOISE_GAIN, ARMOR_HIT_NOISE_DECAY_SECONDS);
+    return shaped(samples, ARMOR_HIT_ENVELOPE);
+}
+
 function engineLoopSamples(): Float32Array {
     const samples = new Float32Array(sampleCountOf(ENGINE_SECONDS));
     for (let i = 0; i < samples.length; i++) {
@@ -155,6 +203,10 @@ export function writeTanksSounds(fs: typeof FileSystem): readonly string[] {
         ["roundLost.wav", phraseSamples(ROUND_LOST_NOTES_HZ, ROUND_LOST_NOTE_SECONDS, ROUND_LOST_ENVELOPE)],
         ["newRecord.wav", phraseSamples(NEW_RECORD_NOTES_HZ, NEW_RECORD_NOTE_SECONDS, NEW_RECORD_ENVELOPE)],
         ["engine.wav", engineLoopSamples()],
+        ["powerUpPickup.wav", phraseSamples(POWER_UP_PICKUP_NOTES_HZ, POWER_UP_PICKUP_NOTE_SECONDS, POWER_UP_PICKUP_ENVELOPE)],
+        ["powerUpExpire.wav", phraseSamples(POWER_UP_EXPIRE_NOTES_HZ, POWER_UP_EXPIRE_NOTE_SECONDS, POWER_UP_EXPIRE_ENVELOPE)],
+        ["heavyFire.wav", heavyFireSamples(noise)],
+        ["armorHit.wav", armorHitSamples(noise)],
     ];
     return sounds.map(([file, samples]) => {
         const path = `${SOUNDS_DIRECTORY}/${file}`;

@@ -896,10 +896,10 @@ async function checkBotStyles(): Promise<void> {
     for (const style of styles) style.aimHoldMs = NEVER_AIMS_MS;
     await session.runUntil(() => player.ownTank() !== undefined && botsIn(player.world).length === firstStageOf(config).bots.length);
     const own = player.ownTank()!.entity, spawnedBots = botsIn(player.world);
-    const tints = spawnedBots.map(bot => tankTintOf(config, NO_PLAYER, bot.style));
+    const tints = spawnedBots.map(bot => tankTintOf(config, NO_PLAYER, bot.style)), styleTints = styles.map((_, style) => tankTintOf(config, NO_PLAYER, style));
     const stylesMatchPoints = spawnedBots.every(bot => bot.style === firstStageOf(config).bots.find(point => point.xUnits === bot.x && point.yUnits === bot.y)?.style);
-    expect(stylesMatchPoints && new Set(tints).size === styles.length && !tints.includes(playerTintOf(config, FIRST_PLAYER)),
-        `each bot carries the style of its spawn point and the styles draw in distinct tints (${tints.map(tint => tint.toString(16)).join(", ")})`);
+    expect(stylesMatchPoints && new Set(tints).size === new Set(spawnedBots.map(bot => bot.style)).size && new Set(styleTints).size === styles.length && !styleTints.includes(playerTintOf(config, FIRST_PLAYER)),
+        `each bot carries the style of its spawn point and every style draws in its own tint (${styleTints.map(tint => tint.toString(16)).join(", ")})`);
 
     removeInteriorWalls(player.world);
     await session.runUntil(() => isVulnerableNow(player.world, own));

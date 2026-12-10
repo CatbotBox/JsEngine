@@ -45,6 +45,7 @@
       "BotPaths",
       "CameraShake",
       "OwnShellImpacts",
+      "PickupContacts",
       "ShellContacts",
       "TankImages",
       "TankSoundPlayer",

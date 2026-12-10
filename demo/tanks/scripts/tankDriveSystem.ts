@@ -9,9 +9,11 @@ import {projectInputActionsOf} from "../generated/inputActions";
 import type {ProjectInputActions} from "../generated/inputActions";
 import {TanksConfig} from "../generated/config";
 import {ArenaBlocks, NO_BLOCK} from "./arenaBlocks";
-import {ALIVE, HEADING_STEP_DIRECTIONS, isAlive, NETWORK_POSITION_STEP_UNITS, READY_TO_FIRE, Tank} from "./components";
+import {ALIVE, HEADING_STEP_DIRECTIONS, isAlive, NETWORK_POSITION_STEP_UNITS, POWER_UP_OVER, READY_TO_FIRE, Tank} from "./components";
 import {directionIndexOf, directionXOf, directionYOf, wrappedHeading} from "./directions";
 import {snappedTo, tickSecondsOf, ticksOf} from "./session";
+import {tankKindAt} from "./tankKinds";
+import {activePowerUpOf, moveSpeedMultiplierOf} from "./powerUps/powerUps";
 
 const STILL = 0;
 const NOT_GATHERED = -1;
@@ -32,6 +34,7 @@ export class TankDriveSystem extends System {
     private readonly _seen = new LagCompensatedPosition();
     private _actions!: ProjectInputActions;
     private _blocks!: ArenaBlocks;
+    private _config!: TanksConfig;
     private _tick = 0;
     private _tickSeconds = 0;
     private _moveUnitsPerTick = 0;
@@ -53,7 +56,7 @@ export class TankDriveSystem extends System {
     }
 
     onUpdate(): void {
-        const tuning = this.world.resources.get(TanksConfig).tank;
+        const config = this._config = this.world.resources.get(TanksConfig), tuning = config.tank;
         this._tick = this.world.resources.get(PredictionTick).tick;
         this._tickSeconds = tickSecondsOf(this.world);
         this._moveUnitsPerTick = tuning.moveSpeedUnitsPerSecond * this._tickSeconds;
@@ -103,6 +106,8 @@ export class TankDriveSystem extends System {
         tank.respawnTick = ALIVE;
         tank.protectedUntilTick = this._tick + this._protectionTicks;
         tank.nextFireTick = READY_TO_FIRE;
+        tank.hitPoints = tankKindAt(this._config, tank.kind).hitPoints;
+        tank.powerUpUntilTick = POWER_UP_OVER;
         this.markDrivenTankAlive();
         this.stopped(velocity);
         return undefined;
@@ -116,10 +121,11 @@ export class TankDriveSystem extends System {
     }
 
     private drive(input: ReadonlyActionInput, halfX: number, halfY: number, tank: Tank, position: LocalPosition, velocity: Velocity): typeof Unchanged | undefined {
-        const actions = this._actions;
-        const turn = actionInputAxis(input, actions.turnRight, actions.turnLeft);
+        const actions = this._actions, kind = tankKindAt(this._config, tank.kind);
+        const speedMultiplier = kind.moveSpeedMultiplier * moveSpeedMultiplierOf(activePowerUpOf(this._config, tank, this._tick));
+        const turn = actionInputAxis(input, actions.turnRight, actions.turnLeft) * kind.turnSpeedMultiplier;
         const heading = wrappedHeading(snappedTo(tank.heading + turn * this._turnDirectionsPerTick, HEADING_STEP_DIRECTIONS));
-        const distance = actionInputAxis(input, actions.forward, actions.back) * this._moveUnitsPerTick;
+        const distance = actionInputAxis(input, actions.forward, actions.back) * this._moveUnitsPerTick * speedMultiplier;
         if (heading === tank.heading && distance === STILL) return this.stopped(velocity);
         tank.heading = heading;
         const direction = directionIndexOf(heading), dx = snappedTo(directionXOf(direction) * distance, NETWORK_POSITION_STEP_UNITS);

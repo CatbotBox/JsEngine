@@ -2,7 +2,7 @@ import {commandBufferOf, NetworkRoles, System, Unchanged} from "@jsengine/engine
 import type {EntityCommandBuffer, SystemCtor} from "@jsengine/engine/core";
 import {AfterPhysicsSystemGroup} from "@jsengine/engine/physics";
 import {TanksConfig, TanksState} from "../generated/config";
-import {BOT_TEAM, Crate, NO_PLAYER, NO_RESET, Shell, Tank, TankRound} from "./components";
+import {BOT_TEAM, Crate, NO_PLAYER, NO_RESET, Pickup, Shell, Tank, TankRound} from "./components";
 import {isVersus, ticksOf} from "./session";
 import {runsArena} from "./flow/runPhases";
 import {spawnCrates, spawnRound} from "./arenaSpawns";
@@ -22,6 +22,7 @@ export class RoundSystem extends System {
     private _tanks = this.createEntityQuery([Tank]);
     private _shells = this.createEntityQuery([Shell]);
     private _crates = this.createEntityQuery([Crate]);
+    private _pickups = this.createEntityQuery([Pickup]);
     private _config!: TanksConfig;
     private _buffer!: EntityCommandBuffer;
     private _tick = 0;
@@ -98,6 +99,7 @@ export class RoundSystem extends System {
         });
         this._shells.stream({}, WITH_ENTITIES).consume(({entity}) => this._buffer.destroyEntity(entity));
         this._crates.stream({}, WITH_ENTITIES).consume(({entity}) => this._buffer.destroyEntity(entity));
+        this._buffer.destroyQuery(this._pickups);
         spawnCrates(this.world, this._buffer, currentArenaOf(this.world).cratePoints);
     }
 }

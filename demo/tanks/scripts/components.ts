@@ -15,8 +15,14 @@ export const BOT_OWNER = -1;
 export const BOT_TEAM = -1;
 export const PLAYERS_TEAM = 0;
 export const FIRST_BOT_STYLE = 0;
+export const STANDARD_KIND = 0;
+export const DESTROYED = 0;
+export const NO_POWER_UP = 0;
+export const POWER_UP_OVER = 0;
+export const NO_PICKUP = 0;
 
 const WALL_GREY: Rgb = 0x6a6a80;
+const ONE_HIT_POINT = 1;
 
 export class Tank extends Component {
     public static readonly schema = componentSchema(Tank, "Tank")
@@ -31,6 +37,11 @@ export class Tank extends Component {
         .integer("protectedUntilTick").replicated()
         .integer("botStyle").replicated()
         .integer("team").replicated()
+        .integer("kind").replicated()
+        .integer("hitPoints").replicated()
+        .integer("powerUp").replicated()
+        .integer("powerUpUntilTick").replicated()
+        .integer("lastPickupSerial").replicated()
         .category(TANKS_CATEGORY)
         .build();
 
@@ -45,6 +56,11 @@ export class Tank extends Component {
     public protectedUntilTick: Int = UNPROTECTED;
     public botStyle: Int = FIRST_BOT_STYLE;
     public team: Int = PLAYERS_TEAM;
+    public kind: Int = STANDARD_KIND;
+    public hitPoints: Int = ONE_HIT_POINT;
+    public powerUp: Int = NO_POWER_UP;
+    public powerUpUntilTick: Int = POWER_UP_OVER;
+    public lastPickupSerial: Int = NO_PICKUP;
 }
 
 export function isAlive(tank: Readonly<Tank>): boolean {
@@ -55,6 +71,10 @@ export function isProtectedAt(tank: Readonly<Tank>, tick: number): boolean {
     return tick < tank.protectedUntilTick;
 }
 
+export function hasPowerUpAt(tank: Readonly<Tank>, tick: number): boolean {
+    return isAlive(tank) && tick < tank.powerUpUntilTick;
+}
+
 export class Shell extends Component {
     public static readonly schema = componentSchema(Shell, "Shell")
         .number("stepXUnits").replicated({quantizeStep: NETWORK_POSITION_STEP_UNITS})
@@ -62,6 +82,8 @@ export class Shell extends Component {
         .integer("wallHits").replicated()
         .integer("expiryTick").replicated()
         .integer("team").replicated()
+        .integer("kind").replicated()
+        .integer("wallBounces").replicated()
         .category(TANKS_CATEGORY)
         .build();
 
@@ -70,6 +92,8 @@ export class Shell extends Component {
     public wallHits: Int = 0;
     public expiryTick: Int = EXPIRED;
     public team: Int = PLAYERS_TEAM;
+    public kind: Int = STANDARD_KIND;
+    public wallBounces: Int = 0;
 }
 
 export function isExpired(shell: Readonly<Shell>): boolean {
@@ -83,6 +107,19 @@ export class Crate extends Component {
         .build();
 
     public hitPoints: Int = 0;
+}
+
+export class Pickup extends Component {
+    public static readonly schema = componentSchema(Pickup, "Pickup")
+        .integer("kind").replicated()
+        .integer("serial").replicated()
+        .integer("expiryTick").replicated()
+        .category(TANKS_CATEGORY)
+        .build();
+
+    public kind: Int = NO_POWER_UP;
+    public serial: Int = NO_PICKUP;
+    public expiryTick: Int = EXPIRED;
 }
 
 export class TankRound extends Component {

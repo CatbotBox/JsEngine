@@ -8,11 +8,11 @@ import type {ProjectInputActions} from "../../generated/inputActions";
 import {BotScaling, TanksConfig, TanksPhase, TanksState} from "../../generated/config";
 import type {BotConfig, BotStyle} from "../../generated/config";
 import {ArenaBlocks, ArenaBlocksSystem} from "../arenaBlocks";
-import {isAlive, isProtectedAt, Tank} from "../components";
+import {isAlive, isProtectedAt, Pickup, Tank} from "../components";
 import {directionIndexOf, headingToward, signedHeadingOffset, wrappedHeading} from "../directions";
 import {isCoop, tickSecondsOf, ticksOf} from "../session";
 import {botScalingOf} from "../campaign";
-import {botNoiseOf} from "./botNoise";
+import {seededNoiseOf} from "../seededNoise";
 import {BotSight, LEFT_SIDE, NOT_ALIGNED, RIGHT_SIDE, TankBot} from "./tankBot";
 import {BotPaths} from "./botPaths";
 import type {Waypoint} from "./botPaths";
@@ -25,6 +25,7 @@ const NO_DISTANCE = Number.POSITIVE_INFINITY;
 const NO_TARGET_INDEX = -1;
 const NO_FLANK = 0;
 const TARGET_ROWS = {read: {tank: Tank, position: LocalPosition}};
+const PICKUP_ROWS = {read: {pickup: Pickup, position: LocalPosition}};
 const BOT_ROWS = {read: {tank: Tank, position: LocalPosition, collider: AABBCollider}, write: {bot: TankBot, input: ActionInput}};
 const WITH_ENTITIES = {includeEntity: true} as const;
 
@@ -37,9 +38,12 @@ interface BotIntent {
 export class TankBotSystem extends System {
     private _bots = this.createEntityQuery([TankBot, Tank, LocalPosition, AABBCollider, ActionInput]);
     private _targets = this.createEntityQuery([Tank, LocalPosition]);
+    private _pickups = this.createEntityQuery([Pickup, LocalPosition]);
     private readonly _targetXs: number[] = [];
     private readonly _targetYs: number[] = [];
     private readonly _targetTeams: number[] = [];
+    private readonly _pickupXs: number[] = [];
+    private readonly _pickupYs: number[] = [];
     private readonly _intent: BotIntent = {drive: RELEASED, turn: RELEASED, fire: RELEASED};
     private _actions!: ProjectInputActions;
     private _blocks!: ArenaBlocks;
@@ -55,6 +59,7 @@ export class TankBotSystem extends System {
     private _reactionTicks = 0;
     private _stuckDistanceUnits = 0;
     private _wanderTicks = 0;
+    private _fetchRangeUnits = 0;
     private _fighting = false;
 
     override networkRoles(): NetworkRoles {
@@ -89,8 +94,10 @@ export class TankBotSystem extends System {
         this._reactionTicks = ticksOf(this.world, tuning.reactionMs * scaling.reactionMultiplier);
         this._stuckDistanceUnits = tuning.stuckDistanceUnits * this._reactionTicks / ticksOf(this.world, tuning.reactionMs);
         this._wanderTicks = ticksOf(this.world, tuning.wanderMs);
+        this._fetchRangeUnits = config.powerUps.botFetchRangeUnits;
         this._fighting = !isCoop(this.world) || this.world.resources.get(TanksState).phase === TanksPhase.Playing;
         this.gatherVulnerableTargets();
+        this.gatherLivePickups();
         this._bots.stream(BOT_ROWS, WITH_ENTITIES).consume(({entity, tank, position, collider, bot, input}) => {
             this.decide(entity, tank, position.x, position.y, collider.halfExtentX, bot);
             return this.press(input) ? undefined : Unchanged;
@@ -108,6 +115,16 @@ export class TankBotSystem extends System {
         });
     }
 
+    private gatherLivePickups(): void {
+        const xs = this._pickupXs, ys = this._pickupYs;
+        xs.length = ys.length = 0;
+        this._pickups.stream(PICKUP_ROWS).consume(({pickup, position}) => {
+            if (this._tick >= pickup.expiryTick) return;
+            xs.push(position.x);
+            ys.push(position.y);
+        });
+    }
+
     private decide(entity: Entity, tank: Readonly<Tank>, x: number, y: number, halfUnits: number, bot: TankBot): void {
         const intent = this._intent;
         intent.drive = intent.turn = intent.fire = RELEASED;
@@ -119,6 +136,11 @@ export class TankBotSystem extends System {
         }
         if (this._tick >= bot.nextLookTick) this.look(entity, tank, bot, x, y, halfUnits);
         const tuning = this._tuning, style = this._style = tuning.styles[bot.style];
+        if (bot.sight === BotSight.Pickup) {
+            bot.alignedSinceTick = NOT_ALIGNED;
+            this.steer(bot, tank.heading, headingToward(bot.aimX - x, bot.aimY - y), style.driveValue);
+            return;
+        }
         if (bot.sight === BotSight.NoTarget) {
             bot.alignedSinceTick = NOT_ALIGNED;
             if (bot.followsPath) this.steer(bot, tank.heading, headingToward(bot.pathX - x, bot.pathY - y), style.driveValue);
@@ -152,6 +174,7 @@ export class TankBotSystem extends System {
         bot.droveSinceLook = false;
         bot.lookedFromX = x;
         bot.lookedFromY = y;
+        if (!stuck && this.spotPickup(bot, x, y)) return;
         const target = this.nearestTargetTo(x, y, tank.team);
         if (target === NO_TARGET_INDEX) {
             bot.sight = BotSight.NoTarget;
@@ -166,10 +189,27 @@ export class TankBotSystem extends System {
             bot.wanderSide = -bot.wanderSide;
             bot.wanderUntilTick = tick + this._wanderTicks;
         } else if (sight === BotSight.Blocked && bot.sight !== BotSight.Blocked) {
-            bot.wanderSide = botNoiseOf(tuning.randomSeed, entity, tick) < COIN_FLIP ? LEFT_SIDE : RIGHT_SIDE;
+            bot.wanderSide = seededNoiseOf(tuning.randomSeed, entity, tick) < COIN_FLIP ? LEFT_SIDE : RIGHT_SIDE;
         }
         bot.sight = sight;
         this.followPath(bot, this.needsPath(bot, x, y, halfUnits) && this.pathWaypoint(x, y, bot.aimX, bot.aimY, halfUnits));
+    }
+
+    private spotPickup(bot: TankBot, x: number, y: number): boolean {
+        const xs = this._pickupXs, ys = this._pickupYs;
+        let nearest = NO_TARGET_INDEX, nearestDistance = this._fetchRangeUnits;
+        for (let i = 0; i < xs.length; i++) {
+            const distance = Math.hypot(xs[i] - x, ys[i] - y);
+            if (distance >= nearestDistance || !this._blocks.isSegmentClear(x, y, xs[i], ys[i], this._shellRadiusUnits)) continue;
+            nearest = i;
+            nearestDistance = distance;
+        }
+        if (nearest === NO_TARGET_INDEX) return false;
+        bot.aimX = xs[nearest];
+        bot.aimY = ys[nearest];
+        bot.sight = BotSight.Pickup;
+        bot.followsPath = false;
+        return true;
     }
 
     private followPath(bot: TankBot, found: boolean): void {
@@ -214,7 +254,7 @@ export class TankBotSystem extends System {
         const style = this._style, scaling = this._scaling, world = this.world;
         if (tick - bot.alignedSinceTick < ticksOf(world, style.aimHoldMs * scaling.aimHoldMultiplier) || tick < bot.nextShotTick || tick < tank.nextFireTick) return false;
         const intervalTicks = ticksOf(world, style.fireIntervalMs * scaling.fireIntervalMultiplier), jitterTicks = ticksOf(world, style.fireIntervalJitterMs * scaling.fireIntervalMultiplier);
-        bot.nextShotTick = tick + intervalTicks + Math.floor(botNoiseOf(this._tuning.randomSeed, entity, tick) * jitterTicks);
+        bot.nextShotTick = tick + intervalTicks + Math.floor(seededNoiseOf(this._tuning.randomSeed, entity, tick) * jitterTicks);
         return true;
     }
 

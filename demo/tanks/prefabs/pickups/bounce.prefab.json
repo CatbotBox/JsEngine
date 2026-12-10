@@ -1,0 +1,57 @@
+{
+  "format": "jsengine-scene",
+  "version": 3,
+  "entities": [
+    {
+      "id": 1,
+      "name": "bouncePickup",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            0,
+            0,
+            1
+          ]
+        },
+        "LocalToWorld": {},
+        "RenderBounds": {},
+        "Sprite": {
+          "image": {
+            "rows": [
+              ".fffff.",
+              "fgkkkgf",
+              "fgkkkgf",
+              "fkgkgkf",
+              "fkkgkkf",
+              ".fffff."
+            ],
+            "palette": [
+              {
+                "char": "f",
+                "rgb": "#60e060"
+              },
+              {
+                "char": "k",
+                "rgb": "#123c12"
+              },
+              {
+                "char": "g",
+                "rgb": "#d8ffd8"
+              }
+            ]
+          },
+          "tint": "#ffffff",
+          "opacity": 1
+        },
+        "Pickup": {},
+        "Ghost": {
+          "mode": "Interpolated",
+          "importance": 1,
+          "alwaysRelevant": true
+        },
+        "LagCompensated": {}
+      }
+    }
+  ]
+}

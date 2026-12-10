@@ -7,6 +7,7 @@ import {TanksConfig} from "../generated/config";
 import type {CratePoint, TankSpawnPoint} from "../generated/config";
 import {Tank} from "./components";
 import {offlineTagsOf, TANKS_CONFIG_FILE, ticksOf} from "./session";
+import {equipKind, tankKindAt} from "./tankKinds";
 
 const TANK_PREFAB_FIELD = "TanksConfig.tankPrefab";
 const CRATE_PREFAB_FIELD = "TanksConfig.cratePrefab";
@@ -29,10 +30,12 @@ export interface TankCrew {
     readonly ownerId: number;
     readonly playerNumber: number;
     readonly team: number;
+    readonly kind: number;
 }
 
 export function spawnTank(world: World, buffer: EntityCommandBuffer, crew: TankCrew, point: TankSpawnPoint, protectionMs: number): SpawnedPrefab {
-    const config = world.resources.get(TanksConfig), prefab = requirePrefab(config.tankPrefab, TANK_PREFAB_FIELD, TANKS_CONFIG_FILE);
+    const config = world.resources.get(TanksConfig);
+    const prefab = tankKindAt(config, crew.kind).prefab ?? requirePrefab(config.tankPrefab, TANK_PREFAB_FIELD, TANKS_CONFIG_FILE);
     const spawned = placed(spawnTagged(world, buffer, prefab), point.xUnits, point.yUnits);
     const tank = spawned.rootComponent(Tank);
     tank.spawnXUnits = point.xUnits;
@@ -41,6 +44,7 @@ export function spawnTank(world: World, buffer: EntityCommandBuffer, crew: TankC
     tank.playerNumber = crew.playerNumber;
     tank.team = crew.team;
     tank.protectedUntilTick = world.time.tickCount + ticksOf(world, protectionMs);
+    equipKind(config, tank, crew.kind);
     const ownerId = crew.ownerId;
     spawned.rootComponent(GhostOwner).connectionId = ownerId;
     return spawned;
@@ -53,4 +57,8 @@ export function spawnCrates(world: World, buffer: EntityCommandBuffer, points: r
 
 export function spawnRound(world: World, buffer: EntityCommandBuffer): void {
     spawnTagged(world, buffer, requirePrefab(world.resources.get(TanksConfig).roundPrefab, ROUND_PREFAB_FIELD, TANKS_CONFIG_FILE));
+}
+
+export function spawnArenaPrefab(world: World, buffer: EntityCommandBuffer, prefab: PrefabAsset, x: number, y: number): SpawnedPrefab {
+    return placed(spawnTagged(world, buffer, prefab), x, y);
 }

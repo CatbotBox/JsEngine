@@ -1,0 +1,58 @@
+{
+  "format": "jsengine-scene",
+  "version": 3,
+  "entities": [
+    {
+      "id": 1,
+      "name": "heavyShell",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            0,
+            0,
+            -1
+          ]
+        },
+        "LocalToWorld": {},
+        "RenderBounds": {},
+        "Sprite": {
+          "image": {
+            "rows": [
+              ".oOo.",
+              "oOWOo",
+              "OWWWO",
+              "oOWOo",
+              ".oOo."
+            ],
+            "palette": [
+              {
+                "char": "W",
+                "rgb": "#ffffff"
+              },
+              {
+                "char": "O",
+                "rgb": "#ffd8a0"
+              },
+              {
+                "char": "o",
+                "rgb": "#ff7820"
+              }
+            ]
+          },
+          "tint": "#ffffff",
+          "opacity": 1
+        },
+        "Shell": {},
+        "Ghost": {
+          "mode": "OwnerPredicted",
+          "importance": 1,
+          "alwaysRelevant": true
+        },
+        "GhostOwner": {
+          "connectionId": 0
+        }
+      }
+    }
+  ]
+}

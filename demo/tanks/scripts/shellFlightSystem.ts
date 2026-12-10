@@ -9,11 +9,14 @@ import {Crate, EXPIRED, isAlive, isExpired, isProtectedAt, Shell, Tank} from "./
 import {isConnectedClient} from "./session";
 import {ShellContacts} from "./shellContacts";
 import {TankWeaponSystem} from "./tankWeaponSystem";
+import {isShieldedAt} from "./powerUps/powerUps";
 
 const NO_TARGET = -1;
 const NO_CREDITS = 0;
 const NO_HITS_LEFT = 0;
 const ONE_HIT = 1;
+const SHIELD_HIT = 1;
+const NO_SHIELD_HIT = 0;
 const NO_GAP = 0;
 const NO_LENGTH = 0;
 const NO_DIRECTION = 0;
@@ -49,12 +52,13 @@ export class ShellFlightSystem extends System {
     private readonly _targetHalfXs: number[] = [];
     private readonly _targetHalfYs: number[] = [];
     private readonly _creditedOwners: number[] = [];
+    private readonly _radiusUnitsByKind: number[] = [];
     private readonly _seen = new LagCompensatedPosition();
     private _blocks!: ArenaBlocks;
+    private _config!: TanksConfig;
     private _contactsOrNone: ShellContacts | undefined;
     private _tick = 0;
     private _radiusUnits = 0;
-    private _wallBounces = 0;
 
     protected override systemGroup() {
         return PredictedSimulationGroup;
@@ -71,10 +75,9 @@ export class ShellFlightSystem extends System {
     }
 
     onUpdate(): void {
-        const resources = this.world.resources, tuning = resources.get(TanksConfig).shell, prediction = resources.get(PredictionTick);
+        const resources = this.world.resources, config = this._config = resources.get(TanksConfig), prediction = resources.get(PredictionTick);
         this._tick = prediction.tick;
-        this._radiusUnits = tuning.radiusUnits;
-        this._wallBounces = tuning.wallBounces;
+        this.measureShellKinds(config);
         this._contactsOrNone = prediction.isResimulating || isConnectedClient(this.world) ? undefined : resources.tryGet(ShellContacts);
         this._creditedOwners.length = 0;
         this.gatherTargets();
@@ -82,14 +85,24 @@ export class ShellFlightSystem extends System {
         if (this._creditedOwners.length > NO_CREDITS) this._creditedTanks.stream(CREDIT_ROWS).consume(({owner, tank}) => this.credit(owner.connectionId, tank));
     }
 
+    private measureShellKinds(config: TanksConfig): void {
+        const kinds = config.tankKinds, radii = this._radiusUnitsByKind;
+        radii.length = kinds.length;
+        for (let kind = 0; kind < kinds.length; kind++) radii[kind] = config.shell.radiusUnits * kinds[kind].shellRadiusMultiplier;
+    }
+
     private gatherTargets(): void {
         this._targets.length = this._targetIsTank.length = this._targetTeams.length = this._targetHitsLeft.length = this._targetHalfXs.length = this._targetHalfYs.length = 0;
         this._tanks.stream(TANK_TARGET_ROWS, WITH_ENTITIES).consume(({entity, tank, collider}) => {
-            if (isAlive(tank) && !isProtectedAt(tank, this._tick)) this.addTarget(entity, TANK_TARGET, tank.team, ONE_HIT, collider);
+            if (isAlive(tank) && !isProtectedAt(tank, this._tick)) this.addTarget(entity, TANK_TARGET, tank.team, this.hitsToDestroy(tank), collider);
         });
         this._crates.stream(CRATE_TARGET_ROWS, WITH_ENTITIES).consume(({entity, crate, collider}) => {
             if (crate.hitPoints > NO_HITS_LEFT) this.addTarget(entity, CRATE_TARGET, TEAMLESS_TARGET, crate.hitPoints, collider);
         });
+    }
+
+    private hitsToDestroy(tank: Readonly<Tank>): number {
+        return Math.max(ONE_HIT, tank.hitPoints) + (isShieldedAt(this._config, tank, this._tick) ? SHIELD_HIT : NO_SHIELD_HIT);
     }
 
     private addTarget(entity: Entity, isTank: boolean, team: number, hitsLeft: number, collider: Readonly<AABBCollider>): void {
@@ -107,6 +120,7 @@ export class ShellFlightSystem extends System {
             shell.expiryTick = EXPIRED;
             return undefined;
         }
+        this._radiusUnits = this._radiusUnitsByKind[shell.kind] ?? this._config.shell.radiusUnits;
         this.step(shell, position);
         if (!isExpired(shell)) this.hitTouchedTarget(ownerId, shell, position.x, position.y);
         return undefined;
@@ -124,7 +138,7 @@ export class ShellFlightSystem extends System {
         if (blockedInX || !blockedInY) shell.stepXUnits = -shell.stepXUnits;
         if (blockedInY || !blockedInX) shell.stepYUnits = -shell.stepYUnits;
         shell.wallHits++;
-        if (shell.wallHits > this._wallBounces) shell.expiryTick = EXPIRED;
+        if (shell.wallHits > shell.wallBounces) shell.expiryTick = EXPIRED;
     }
 
     private hitTouchedTarget(ownerId: number, shell: Shell, x: number, y: number): void {
@@ -132,7 +146,7 @@ export class ShellFlightSystem extends System {
         if (target === NO_TARGET) return;
         shell.expiryTick = EXPIRED;
         this._targetHitsLeft[target]--;
-        if (this._targetIsTank[target]) this._creditedOwners.push(ownerId);
+        if (this._targetIsTank[target] && this._targetHitsLeft[target] === NO_HITS_LEFT) this._creditedOwners.push(ownerId);
         const length = Math.hypot(shell.stepXUnits, shell.stepYUnits);
         this._contactsOrNone?.record(this._targets[target],
             length > NO_LENGTH ? shell.stepXUnits / length : NO_DIRECTION,

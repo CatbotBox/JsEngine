@@ -7,7 +7,7 @@ const SECOND_MIX_MULTIPLIER = 0x846CA68B;
 const THIRD_MIX_SHIFT = 16;
 const UINT32_RANGE = 2 ** 32;
 
-export function botNoiseOf(seed: number, entity: number, tick: number): number {
+export function seededNoiseOf(seed: number, entity: number, tick: number): number {
     let mixed = seed ^ Math.imul(entity, ENTITY_MULTIPLIER) ^ Math.imul(tick, TICK_MULTIPLIER);
     mixed = Math.imul(mixed ^ (mixed >>> FIRST_MIX_SHIFT), FIRST_MIX_MULTIPLIER);
     mixed = Math.imul(mixed ^ (mixed >>> SECOND_MIX_SHIFT), SECOND_MIX_MULTIPLIER);
