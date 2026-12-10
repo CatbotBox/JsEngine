@@ -674,7 +674,7 @@
           "entity": 21
         },
         "UiText": {
-          "text": "LEVEL",
+          "text": "< World 1 >",
           "foreground": {
             "palette": 8
           },
@@ -686,7 +686,16 @@
         },
         "UiLayout": {
           "paddingLeft": 1
-        }
+        },
+        "UiInteractable": {
+          "click": true,
+          "press": false,
+          "wheel": false,
+          "drag": false,
+          "keys": false,
+          "disabled": false
+        },
+        "LevelSetHeading": {}
       }
     },
     {
@@ -810,6 +819,9 @@
         "UiSize": {
           "widthMode": "fixed",
           "width": 17
+        },
+        "LevelSlot": {
+          "slot": 0
         }
       }
     },
@@ -835,6 +847,9 @@
         "LevelCell": {
           "levelIndex": 0,
           "column": "BestTime"
+        },
+        "LevelSlot": {
+          "slot": 0
         }
       }
     },
@@ -860,6 +875,9 @@
         "LevelCell": {
           "levelIndex": 0,
           "column": "FewestFalls"
+        },
+        "LevelSlot": {
+          "slot": 0
         }
       }
     },
@@ -885,6 +903,9 @@
         "LevelCell": {
           "levelIndex": 0,
           "column": "Gems"
+        },
+        "LevelSlot": {
+          "slot": 0
         }
       }
     },
@@ -910,6 +931,9 @@
         "LevelCell": {
           "levelIndex": 0,
           "column": "BestMedal"
+        },
+        "LevelSlot": {
+          "slot": 0
         }
       }
     },
@@ -950,6 +974,9 @@
         "UiSize": {
           "widthMode": "fixed",
           "width": 17
+        },
+        "LevelSlot": {
+          "slot": 1
         }
       }
     },
@@ -975,6 +1002,9 @@
         "LevelCell": {
           "levelIndex": 1,
           "column": "BestTime"
+        },
+        "LevelSlot": {
+          "slot": 1
         }
       }
     },
@@ -1000,6 +1030,9 @@
         "LevelCell": {
           "levelIndex": 1,
           "column": "FewestFalls"
+        },
+        "LevelSlot": {
+          "slot": 1
         }
       }
     },
@@ -1025,6 +1058,9 @@
         "LevelCell": {
           "levelIndex": 1,
           "column": "Gems"
+        },
+        "LevelSlot": {
+          "slot": 1
         }
       }
     },
@@ -1050,6 +1086,9 @@
         "LevelCell": {
           "levelIndex": 1,
           "column": "BestMedal"
+        },
+        "LevelSlot": {
+          "slot": 1
         }
       }
     },
@@ -1090,6 +1129,9 @@
         "UiSize": {
           "widthMode": "fixed",
           "width": 17
+        },
+        "LevelSlot": {
+          "slot": 2
         }
       }
     },
@@ -1115,6 +1157,9 @@
         "LevelCell": {
           "levelIndex": 2,
           "column": "BestTime"
+        },
+        "LevelSlot": {
+          "slot": 2
         }
       }
     },
@@ -1140,6 +1185,9 @@
         "LevelCell": {
           "levelIndex": 2,
           "column": "FewestFalls"
+        },
+        "LevelSlot": {
+          "slot": 2
         }
       }
     },
@@ -1165,6 +1213,9 @@
         "LevelCell": {
           "levelIndex": 2,
           "column": "Gems"
+        },
+        "LevelSlot": {
+          "slot": 2
         }
       }
     },
@@ -1190,6 +1241,9 @@
         "LevelCell": {
           "levelIndex": 2,
           "column": "BestMedal"
+        },
+        "LevelSlot": {
+          "slot": 2
         }
       }
     },
@@ -1230,6 +1284,9 @@
         "UiSize": {
           "widthMode": "fixed",
           "width": 17
+        },
+        "LevelSlot": {
+          "slot": 3
         }
       }
     },
@@ -1255,6 +1312,9 @@
         "LevelCell": {
           "levelIndex": 3,
           "column": "BestTime"
+        },
+        "LevelSlot": {
+          "slot": 3
         }
       }
     },
@@ -1280,6 +1340,9 @@
         "LevelCell": {
           "levelIndex": 3,
           "column": "FewestFalls"
+        },
+        "LevelSlot": {
+          "slot": 3
         }
       }
     },
@@ -1305,6 +1368,9 @@
         "LevelCell": {
           "levelIndex": 3,
           "column": "Gems"
+        },
+        "LevelSlot": {
+          "slot": 3
         }
       }
     },
@@ -1330,6 +1396,9 @@
         "LevelCell": {
           "levelIndex": 3,
           "column": "BestMedal"
+        },
+        "LevelSlot": {
+          "slot": 3
         }
       }
     },
@@ -1370,6 +1439,9 @@
         "UiSize": {
           "widthMode": "fixed",
           "width": 17
+        },
+        "LevelSlot": {
+          "slot": 4
         }
       }
     },
@@ -1395,6 +1467,9 @@
         "LevelCell": {
           "levelIndex": 4,
           "column": "BestTime"
+        },
+        "LevelSlot": {
+          "slot": 4
         }
       }
     },
@@ -1420,6 +1495,9 @@
         "LevelCell": {
           "levelIndex": 4,
           "column": "FewestFalls"
+        },
+        "LevelSlot": {
+          "slot": 4
         }
       }
     },
@@ -1445,6 +1523,9 @@
         "LevelCell": {
           "levelIndex": 4,
           "column": "Gems"
+        },
+        "LevelSlot": {
+          "slot": 4
         }
       }
     },
@@ -1470,6 +1551,9 @@
         "LevelCell": {
           "levelIndex": 4,
           "column": "BestMedal"
+        },
+        "LevelSlot": {
+          "slot": 4
         }
       }
     },
@@ -1510,6 +1594,9 @@
         "UiSize": {
           "widthMode": "fixed",
           "width": 17
+        },
+        "LevelSlot": {
+          "slot": 5
         }
       }
     },
@@ -1535,6 +1622,9 @@
         "LevelCell": {
           "levelIndex": 5,
           "column": "BestTime"
+        },
+        "LevelSlot": {
+          "slot": 5
         }
       }
     },
@@ -1560,6 +1650,9 @@
         "LevelCell": {
           "levelIndex": 5,
           "column": "FewestFalls"
+        },
+        "LevelSlot": {
+          "slot": 5
         }
       }
     },
@@ -1585,6 +1678,9 @@
         "LevelCell": {
           "levelIndex": 5,
           "column": "Gems"
+        },
+        "LevelSlot": {
+          "slot": 5
         }
       }
     },
@@ -1610,6 +1706,9 @@
         "LevelCell": {
           "levelIndex": 5,
           "column": "BestMedal"
+        },
+        "LevelSlot": {
+          "slot": 5
         }
       }
     },
@@ -1650,6 +1749,9 @@
         "UiSize": {
           "widthMode": "fixed",
           "width": 17
+        },
+        "LevelSlot": {
+          "slot": 6
         }
       }
     },
@@ -1675,6 +1777,9 @@
         "LevelCell": {
           "levelIndex": 6,
           "column": "BestTime"
+        },
+        "LevelSlot": {
+          "slot": 6
         }
       }
     },
@@ -1700,6 +1805,9 @@
         "LevelCell": {
           "levelIndex": 6,
           "column": "FewestFalls"
+        },
+        "LevelSlot": {
+          "slot": 6
         }
       }
     },
@@ -1725,6 +1833,9 @@
         "LevelCell": {
           "levelIndex": 6,
           "column": "Gems"
+        },
+        "LevelSlot": {
+          "slot": 6
         }
       }
     },
@@ -1750,6 +1861,9 @@
         "LevelCell": {
           "levelIndex": 6,
           "column": "BestMedal"
+        },
+        "LevelSlot": {
+          "slot": 6
         }
       }
     },
@@ -1790,6 +1904,9 @@
         "UiSize": {
           "widthMode": "fixed",
           "width": 17
+        },
+        "LevelSlot": {
+          "slot": 7
         }
       }
     },
@@ -1815,6 +1932,9 @@
         "LevelCell": {
           "levelIndex": 7,
           "column": "BestTime"
+        },
+        "LevelSlot": {
+          "slot": 7
         }
       }
     },
@@ -1840,6 +1960,9 @@
         "LevelCell": {
           "levelIndex": 7,
           "column": "FewestFalls"
+        },
+        "LevelSlot": {
+          "slot": 7
         }
       }
     },
@@ -1865,6 +1988,9 @@
         "LevelCell": {
           "levelIndex": 7,
           "column": "Gems"
+        },
+        "LevelSlot": {
+          "slot": 7
         }
       }
     },
@@ -1890,6 +2016,9 @@
         "LevelCell": {
           "levelIndex": 7,
           "column": "BestMedal"
+        },
+        "LevelSlot": {
+          "slot": 7
         }
       }
     },

@@ -1,13 +1,15 @@
 import {BeforeTranslationSystemGroup, NULL_ENTITY, System, Unchanged} from "@jsengine/engine/core";
 import type {Entity} from "@jsengine/engine/core";
 import {Input} from "@jsengine/engine/input";
+import {TextColor} from "@jsengine/engine/rendering";
 import {formatHudText, UiButton, UiFocus, UiInteractable, UiText} from "@jsengine/engine/ui";
 import {MarbleConfig, MarblePhase, MarbleState, TitlePanel} from "../generated/config";
 import {projectInputActionsOf} from "../generated/inputActions";
 import type {ProjectInputActions} from "../generated/inputActions";
-import {FIRST_LEVEL_INDEX, LEVEL_NUMBER_OFFSET, secondsText} from "./levels";
+import {FIRST_LEVEL_INDEX, levelNumberText, secondsText} from "./levels";
 import {cellColorOf, cellTextOf, gemTotalTextOf} from "./levelCells";
-import {GemTotalText, LevelCell, LevelDetailText, LevelSelect, MarbleMenuAction, MarbleMenuButton} from "./menuComponents";
+import {levelSetCount, levelSetOf, NO_LEVEL, wrappedSet} from "./levelSets";
+import {GemTotalText, LevelCell, LevelDetailText, LevelSelect, LevelSetHeading, LevelSlot, MarbleMenuAction, MarbleMenuButton, NO_SET_CHOSEN} from "./menuComponents";
 import {chosenMenuButton, enabledMenuButtonOf, MenuButtonFinder, MenuStep, navigateMenu, pressedLockedMenuButton} from "./menus";
 import {MenuSound, playMenuSound} from "./menuSounds";
 import {startMarathon} from "./marathon";
@@ -15,16 +17,19 @@ import {clearedLevelCount, everyLevelCleared, isLevelUnlocked, marbleProgressOf}
 import {FIRST_PLACE} from "./rankedRuns";
 import type {MarbleProgressData} from "./saveDocument";
 import {loadMarbleLevel} from "./sceneFlow";
+import {setHasUnlockedLevel, setLockedTextOf, TitleLevelSets} from "./titleLevelSets";
 
 const NO_TEXT = "";
-const NO_LEVEL = -1;
 const SETTINGS_DETAIL = -2;
 const RECORDS_DETAIL = -3;
 const STATS_DETAIL = -4;
 const MARATHON_DETAIL = -5;
+const SET_LOCKED_DETAIL = -6;
+const NO_STEPS = 0;
+const ONE_SET = 1;
 const UNNAMED_LEVEL = "";
 const SELECT_ROWS = {write: {select: LevelSelect}};
-const BUTTON_ROWS = {read: {button: MarbleMenuButton}, write: {label: UiText, interactable: UiInteractable}};
+const BUTTON_ROWS = {read: {button: MarbleMenuButton}, write: {label: UiText, interactable: UiInteractable, style: UiButton}};
 const STYLED_BUTTON_ROWS = {read: {button: MarbleMenuButton}, write: {style: UiButton}};
 const CELL_ROWS = {read: {cell: LevelCell}, write: {label: UiText}};
 const DETAIL_ROWS = {write: {label: UiText}};
@@ -41,12 +46,13 @@ function highestUnlockedLevel(config: MarbleConfig, progress: MarbleProgressData
 export class MarbleTitleSystem extends System {
     private readonly _selects = this.createEntityQuery([LevelSelect]);
     private readonly _menuButtons = this.createEntityQuery([MarbleMenuButton]);
-    private readonly _levelButtons = this.createEntityQuery([MarbleMenuButton, UiText, UiInteractable]);
+    private readonly _levelButtons = this.createEntityQuery([MarbleMenuButton, UiText, UiInteractable, UiButton]);
     private readonly _styledButtons = this.createEntityQuery([MarbleMenuButton, UiButton]);
     private readonly _cells = this.createEntityQuery([LevelCell, UiText]);
     private readonly _details = this.createEntityQuery([LevelDetailText, UiText]);
     private readonly _gemTotals = this.createEntityQuery([GemTotalText, UiText]);
     private readonly _finder = new MenuButtonFinder(this._menuButtons);
+    private readonly _sets = new TitleLevelSets(this.createEntityQuery([LevelSlot, MarbleMenuButton]), this.createEntityQuery([LevelSlot, LevelCell]), this.createEntityQuery([LevelSetHeading, UiText]));
     private readonly _focusOrder: Entity[] = [];
     private _actions!: ProjectInputActions;
     private _select: LevelSelect | undefined;
@@ -82,13 +88,16 @@ export class MarbleTitleSystem extends System {
         }
         const select = this.findSelect();
         if (select === undefined) return;
-        if (select.shownProgressRevision !== progress.revision) {
+        if (select.setIndex === NO_SET_CHOSEN) select.setIndex = levelSetOf(this._config, this.focusTarget(state));
+        if (select.shownProgressRevision !== progress.revision || select.shownSetIndex !== select.setIndex) {
+            this._sets.show(this._config, select.setIndex);
             this.refreshRows();
             select.shownProgressRevision = progress.revision;
+            select.shownSetIndex = select.setIndex;
         }
         if (!select.focusPlaced) select.focusPlaced = this._finder.focus(this.world, MarbleMenuAction.StartLevel, this.focusTarget(state));
-        this.runMenu(input);
-        this.showDetail(state, select.focusPlaced ? NO_LEVEL : this.focusTarget(state));
+        this.runMenu(input, select, state);
+        this.showDetail(state, select.focusPlaced ? NO_LEVEL : this.focusTarget(state), select.setIndex);
     }
 
     private findSelect(): LevelSelect | undefined {
@@ -104,11 +113,12 @@ export class MarbleTitleSystem extends System {
             if (button.action !== MarbleMenuAction.StartMarathon) return Unchanged;
             style.foreground = marathonColor;
         });
-        this._levelButtons.stream(BUTTON_ROWS).consume(({button, label, interactable}) => {
+        this._levelButtons.stream(BUTTON_ROWS).consume(({button, label, interactable, style}) => {
             if (button.action !== MarbleMenuAction.StartLevel) return Unchanged;
-            const name = config.levels[button.levelIndex]?.name ?? UNNAMED_LEVEL;
-            label.text = formatHudText(config.title.rowText, {number: button.levelIndex + LEVEL_NUMBER_OFFSET, name});
+            const level = config.levels[button.levelIndex];
+            label.text = level === undefined ? UNNAMED_LEVEL : formatHudText(config.title.rowText, {number: levelNumberText(config, button.levelIndex), name: level.name});
             interactable.disabled = !isLevelUnlocked(config, progress, button.levelIndex);
+            style.disabledBackground = level === undefined ? config.title.blankRowColor : TextColor.DEFAULT;
         });
         this._cells.stream(CELL_ROWS).consume(({cell, label}) => {
             label.text = cellTextOf(config, progress, cell);
@@ -125,7 +135,7 @@ export class MarbleTitleSystem extends System {
         return isLevelUnlocked(this._config, this._progress, state.levelIndex) ? state.levelIndex : highestUnlockedLevel(this._config, this._progress);
     }
 
-    private runMenu(input: Input): void {
+    private runMenu(input: Input, select: LevelSelect, state: MarbleState): void {
         const actions = this._actions;
         const chosen = chosenMenuButton(this.world, input, actions.menuConfirm);
         if (chosen !== undefined) {
@@ -133,9 +143,35 @@ export class MarbleTitleSystem extends System {
             else if (chosen.action === MarbleMenuAction.StartMarathon) this.startMarathonIfUnlocked();
             return;
         }
+        const setSteps = this._sets.stepsRequested(this.world, input, actions);
+        if (setSteps !== NO_STEPS && levelSetCount(this._config) > ONE_SET) {
+            this.turnSet(select, state, setSteps);
+            return;
+        }
         if (pressedLockedMenuButton(this.world, input)) playMenuSound(this.world, MenuSound.Denied);
         if (input.actionPressed(actions.navigateDown)) navigateMenu(this.world, this._selectEntity, MenuStep.Next, this._focusOrder);
         else if (input.actionPressed(actions.navigateUp)) navigateMenu(this.world, this._selectEntity, MenuStep.Previous, this._focusOrder);
+    }
+
+    private turnSet(select: LevelSelect, state: MarbleState, steps: number): void {
+        playMenuSound(this.world, MenuSound.Move);
+        select.setIndex = wrappedSet(this._config, select.setIndex + steps);
+        select.shownSetIndex = select.setIndex;
+        this._sets.show(this._config, select.setIndex);
+        this.refreshRows();
+        const focus = this.world.resources.getOrCreate(UiFocus), focused = enabledMenuButtonOf(this.world, focus.focused);
+        if (focused !== undefined && focused.action !== MarbleMenuAction.StartLevel) return;
+        const target = this.levelToFocusIn(select.setIndex, state.levelIndex);
+        if (target === NO_LEVEL || !this._finder.focus(this.world, MarbleMenuAction.StartLevel, target)) focus.blur();
+    }
+
+    private levelToFocusIn(setIndex: number, preferredLevel: number): number {
+        if (levelSetOf(this._config, preferredLevel) === setIndex && isLevelUnlocked(this._config, this._progress, preferredLevel)) return preferredLevel;
+        let found = NO_LEVEL;
+        for (let index = FIRST_LEVEL_INDEX; index < this._config.levels.length; index++) {
+            if (levelSetOf(this._config, index) === setIndex && isLevelUnlocked(this._config, this._progress, index)) found = index;
+        }
+        return found;
     }
 
     private startLevel(levelIndex: number): void {
@@ -159,15 +195,16 @@ export class MarbleTitleSystem extends System {
         return best === undefined ? formatHudText(texts.detailText, {count}) : formatHudText(texts.bestDetailText, {count, time: secondsText(best.timeMs)});
     }
 
-    private showDetail(state: MarbleState, levelIndexBeforeFocus: number): void {
+    private showDetail(state: MarbleState, levelIndexBeforeFocus: number, setIndex: number): void {
         const focused = enabledMenuButtonOf(this.world, this.world.resources.getOrCreate(UiFocus).focused);
         const levelFocused = focused?.action === MarbleMenuAction.StartLevel;
         if (levelFocused) state.levelIndex = focused.levelIndex;
         const levelIndex = levelFocused ? focused.levelIndex : levelIndexBeforeFocus;
-        const detailKey = this.detailKeyOf(focused?.action, levelIndex);
+        const setLocked = focused === undefined && !setHasUnlockedLevel(this._config, this._progress, setIndex);
+        const detailKey = setLocked ? SET_LOCKED_DETAIL : this.detailKeyOf(focused?.action, levelIndex);
         if (detailKey === this._detailLevel) return;
         this._detailLevel = detailKey;
-        this._detail = this.detailTextOf(detailKey, levelIndex);
+        this._detail = setLocked ? setLockedTextOf(this._config, setIndex) : this.detailTextOf(detailKey, levelIndex);
         this._details.stream(DETAIL_ROWS).consume(this.showDetailText);
     }
 

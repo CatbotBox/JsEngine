@@ -112,12 +112,25 @@ export class ResultText extends Component {
 }
 
 export const NO_PROGRESS_SHOWN = -1;
+export const NO_SET_CHOSEN = -1;
 
 export class LevelSelect extends Component {
     public static readonly category = MARBLE_CATEGORY;
 
     public shownProgressRevision: Int = NO_PROGRESS_SHOWN;
     public focusPlaced = false;
+    public setIndex: Int = NO_SET_CHOSEN;
+    public shownSetIndex: Int = NO_SET_CHOSEN;
+}
+
+export class LevelSlot extends Component {
+    public static readonly category = MARBLE_CATEGORY;
+
+    public slot: Int = 0;
+}
+
+export class LevelSetHeading extends Component {
+    public static readonly category = MARBLE_CATEGORY;
 }
 
 export class LevelCell extends Component {

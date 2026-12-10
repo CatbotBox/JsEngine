@@ -76,7 +76,10 @@
       "allGemsColor": "textColor",
       "recordsDetailText": "string",
       "statsDetailText": "string",
-      "buttonColor": "textColor"
+      "buttonColor": "textColor",
+      "setHeadingText": "string",
+      "setLockedText": "string",
+      "blankRowColor": "textColor"
     },
     "ResultTexts": {
       "runText": "string",
@@ -322,11 +325,18 @@
       "slowRadiansPerSecond": "number",
       "fastRadiansPerSecond": "number",
       "hitVolume": "number"
+    },
+    "LevelSet": {
+      "name": "string",
+      "levelCount": "integer"
     }
   },
   "schema": {
     "levels": [
       "MarbleLevel"
+    ],
+    "levelSets": [
+      "LevelSet"
     ],
     "maxTiltRad": "number",
     "tiltRadPerSecond": "number",
@@ -513,6 +523,16 @@
         }
       }
     ],
+    "levelSets": [
+      {
+        "name": "World 1",
+        "levelCount": 8
+      },
+      {
+        "name": "World 2",
+        "levelCount": 4
+      }
+    ],
     "maxTiltRad": 0.3,
     "tiltRadPerSecond": 1.5,
     "gravityUnitsPerSecondSquared": 9.81,
@@ -545,7 +565,7 @@
       "title": {
         "keys": "Arrows: choose   Enter: select   Esc: quit",
         "pad": "D-pad: choose   A: select",
-        "touch": "Tap a level to play"
+        "touch": "Tap a level to play   Tap the world name for more"
       },
       "settings": {
         "keys": "Arrows: choose and change   Esc: back",
@@ -659,7 +679,7 @@
       "rightPeriodMs": 11000
     },
     "title": {
-      "rowText": "{number}  {name}",
+      "rowText": "{number} {name}",
       "lockedText": "locked",
       "noRecordText": "--",
       "timeText": "{time} s",
@@ -677,7 +697,12 @@
       "allGemsColor": "#ff4fd8",
       "recordsDetailText": "The top runs of every level and the marathon",
       "statsDetailText": "Play time, falls, medals and gems",
-      "buttonColor": "default"
+      "buttonColor": "default",
+      "setHeadingText": "< {name} >",
+      "setLockedText": "Clear {level} to open {set}",
+      "blankRowColor": {
+        "palette": 0
+      }
     },
     "results": {
       "runText": "Time {time} s   Falls {falls}",

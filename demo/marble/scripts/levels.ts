@@ -24,6 +24,10 @@ export function levelIndexOfScene(config: MarbleConfig, scenePathOrUndefined: st
     return found < FIRST_LEVEL_INDEX ? fallbackIndex : found;
 }
 
+export function levelNumberText(config: MarbleConfig, levelIndex: number): string {
+    return String(levelIndex + LEVEL_NUMBER_OFFSET).padStart(String(config.levels.length).length);
+}
+
 export function secondsText(ms: number): string {
     return (ms / MS_PER_SECOND).toFixed(SECONDS_DECIMALS);
 }

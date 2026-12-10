@@ -29,6 +29,7 @@ function recordTextOf(config: MarbleConfig, record: LevelRecord, cell: CellPlace
 
 export function cellTextOf(config: MarbleConfig, progress: MarbleProgressData, cell: CellPlace): string {
     const texts = config.title;
+    if (config.levels[cell.levelIndex] === undefined) return NO_TEXT;
     if (!isLevelUnlocked(config, progress, cell.levelIndex)) return cell.column === LevelColumn.BestTime ? texts.lockedText : NO_TEXT;
     const record = levelRecordAt(config, progress, cell.levelIndex);
     return record === undefined ? texts.noRecordText : recordTextOf(config, record, cell);
