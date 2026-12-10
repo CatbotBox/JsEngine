@@ -7,6 +7,7 @@ import {formatHudText, UiText} from "@jsengine/engine/ui";
 import type {HudValues} from "@jsengine/engine/ui";
 import {BannerText, StatusText} from "./components";
 import {hintTextFor} from "./controlHints";
+import {gemTotalOf} from "./gems";
 import {LEVEL_NUMBER_OFFSET, secondsText} from "./levels";
 import {MarbleFlowSystem} from "./marbleFlow";
 import {MarbleConfig, MarblePhase, MarbleState} from "../generated/config";
@@ -52,7 +53,7 @@ export class MarbleHudSystem extends System {
 
     onUpdate(): void {
         const config = this.world.resources.get(MarbleConfig), state = this.world.resources.get(MarbleState);
-        const values: HudValues = {level: levelLabelOf(state, config), time: secondsText(state.elapsedMs), falls: state.falls};
+        const values: HudValues = {level: levelLabelOf(state, config), time: secondsText(state.elapsedMs), falls: state.falls, gems: state.gems, total: gemTotalOf(config, state.levelIndex)};
         showText(this.statuses, formatHudText(config.statusText, values));
         showText(this.banners, bannerOf(state, config, lastInputDeviceOf(this.world)));
     }

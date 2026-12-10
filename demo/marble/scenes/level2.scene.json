@@ -920,6 +920,168 @@
     },
     {
       "id": 25,
+      "name": "gemWestEnd",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            -4.8,
+            0.6,
+            -1.5
+          ]
+        },
+        "LocalRotation": {
+          "xyzw": [
+            0,
+            0,
+            0,
+            1
+          ]
+        },
+        "LocalScale": {
+          "xyz": [
+            0.36,
+            0.36,
+            0.36
+          ]
+        },
+        "RenderMesh": {
+          "mesh": {
+            "path": "models/gem/gem.obj"
+          },
+          "color": "#ff4fd8",
+          "faceCulling": "BackFaces"
+        },
+        "SphereCollider": {
+          "radiusUnits": 1
+        },
+        "Trigger": {},
+        "AngularVelocity": {
+          "xRadiansPerSecond": 0,
+          "yRadiansPerSecond": 2.4,
+          "zRadiansPerSecond": 0
+        },
+        "Gem": {
+          "collected": false
+        },
+        "LocalToWorld": {},
+        "RenderBounds": {},
+        "PrefabInstance": {
+          "sourcePath": "prefabs/gem.prefab.json",
+          "overrides": []
+        }
+      }
+    },
+    {
+      "id": 26,
+      "name": "gemFerryEnd",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            4,
+            0.6,
+            0.5
+          ]
+        },
+        "LocalRotation": {
+          "xyzw": [
+            0,
+            0,
+            0,
+            1
+          ]
+        },
+        "LocalScale": {
+          "xyz": [
+            0.36,
+            0.36,
+            0.36
+          ]
+        },
+        "RenderMesh": {
+          "mesh": {
+            "path": "models/gem/gem.obj"
+          },
+          "color": "#ff4fd8",
+          "faceCulling": "BackFaces"
+        },
+        "SphereCollider": {
+          "radiusUnits": 1
+        },
+        "Trigger": {},
+        "AngularVelocity": {
+          "xRadiansPerSecond": 0,
+          "yRadiansPerSecond": 2.4,
+          "zRadiansPerSecond": 0
+        },
+        "Gem": {
+          "collected": false
+        },
+        "LocalToWorld": {},
+        "RenderBounds": {},
+        "PrefabInstance": {
+          "sourcePath": "prefabs/gem.prefab.json",
+          "overrides": []
+        }
+      }
+    },
+    {
+      "id": 27,
+      "name": "gemOverTheHole",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            0,
+            0.6,
+            4.45
+          ]
+        },
+        "LocalRotation": {
+          "xyzw": [
+            0,
+            0,
+            0,
+            1
+          ]
+        },
+        "LocalScale": {
+          "xyz": [
+            0.36,
+            0.36,
+            0.36
+          ]
+        },
+        "RenderMesh": {
+          "mesh": {
+            "path": "models/gem/gem.obj"
+          },
+          "color": "#ff4fd8",
+          "faceCulling": "BackFaces"
+        },
+        "SphereCollider": {
+          "radiusUnits": 1
+        },
+        "Trigger": {},
+        "AngularVelocity": {
+          "xRadiansPerSecond": 0,
+          "yRadiansPerSecond": 2.4,
+          "zRadiansPerSecond": 0
+        },
+        "Gem": {
+          "collected": false
+        },
+        "LocalToWorld": {},
+        "RenderBounds": {},
+        "PrefabInstance": {
+          "sourcePath": "prefabs/gem.prefab.json",
+          "overrides": []
+        }
+      }
+    },
+    {
+      "id": 28,
       "name": "marble",
       "enabled": true,
       "components": {
@@ -987,7 +1149,7 @@
       }
     },
     {
-      "id": 26,
+      "id": 29,
       "name": "hud",
       "enabled": true,
       "components": {
@@ -998,12 +1160,12 @@
       }
     },
     {
-      "id": 27,
+      "id": 30,
       "name": "status",
       "enabled": true,
       "components": {
         "Parent": {
-          "entity": 26
+          "entity": 29
         },
         "UiOffset": {
           "x": 1,
@@ -1025,12 +1187,12 @@
       }
     },
     {
-      "id": 28,
+      "id": 31,
       "name": "help",
       "enabled": true,
       "components": {
         "Parent": {
-          "entity": 26
+          "entity": 29
         },
         "UiOffset": {
           "x": 1,
@@ -1054,12 +1216,12 @@
       }
     },
     {
-      "id": 29,
+      "id": 32,
       "name": "banner",
       "enabled": true,
       "components": {
         "Parent": {
-          "entity": 26
+          "entity": 29
         },
         "UiOffset": {
           "x": 0,

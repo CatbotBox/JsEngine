@@ -22,6 +22,7 @@ export type MarbleMenuAction = typeof MarbleMenuAction[keyof typeof MarbleMenuAc
 export const ResultLine = {
     Level: "level",
     Run: "run",
+    Gems: "gems",
     Medal: "medal",
     NextMedal: "nextMedal",
     Record: "record",
@@ -34,6 +35,7 @@ export type ResultLine = typeof ResultLine[keyof typeof ResultLine];
 export const LevelColumn = {
     BestTime: "bestTime",
     FewestFalls: "fewestFalls",
+    Gems: "gems",
     BestMedal: "bestMedal",
 } as const;
 
@@ -74,6 +76,10 @@ export class LevelCell extends Component {
 
     public levelIndex: Int = 0;
     public column: LevelColumn = LevelColumn.BestTime;
+}
+
+export class GemTotalText extends Component {
+    public static readonly category = MARBLE_CATEGORY;
 }
 
 export class LevelDetailText extends Component {

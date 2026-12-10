@@ -7,7 +7,8 @@
       "id": "string",
       "name": "string",
       "scenePath": "string",
-      "medalTimes": "MedalTimes"
+      "medalTimes": "MedalTimes",
+      "gemCount": "integer"
     },
     "MarbleSounds": {
       "checkpoint": "asset<audioClip>",
@@ -18,7 +19,8 @@
       "menuMove": "asset<audioClip>",
       "menuConfirm": "asset<audioClip>",
       "menuBack": "asset<audioClip>",
-      "menuDenied": "asset<audioClip>"
+      "menuDenied": "asset<audioClip>",
+      "gem": "asset<audioClip>"
     },
     "RollSound": {
       "volume": "number",
@@ -62,7 +64,10 @@
       "medalTargetsText": "string",
       "recordColor": "textColor",
       "lockedColor": "textColor",
-      "settingsDetailText": "string"
+      "settingsDetailText": "string",
+      "gemsText": "string",
+      "gemTotalText": "string",
+      "allGemsColor": "textColor"
     },
     "ResultTexts": {
       "runText": "string",
@@ -72,7 +77,9 @@
       "firstClearText": "string",
       "newBestText": "string",
       "allClearedText": "string",
-      "bestTotalText": "string"
+      "bestTotalText": "string",
+      "gemsText": "string",
+      "allGemsText": "string"
     },
     "MarbleMusic": {
       "title": "asset<audioClip>?",
@@ -197,6 +204,10 @@
       "dropMs": "number",
       "landingBurst": "SparkleBurst",
       "landingShake": "ShakeKick"
+    },
+    "GemPickup": {
+      "volume": "number",
+      "burst": "SparkleBurst"
     }
   },
   "schema": {
@@ -240,7 +251,8 @@
     "viewShake": "ViewShake",
     "checkpointFlash": "PadFlash",
     "fallFade": "FallFade",
-    "respawnDrop": "RespawnDrop"
+    "respawnDrop": "RespawnDrop",
+    "gems": "GemPickup"
   },
   "fields": {
     "levels": [
@@ -248,6 +260,7 @@
         "id": "first-roll",
         "name": "First Roll",
         "scenePath": "scenes/level1.scene.json",
+        "gemCount": 3,
         "medalTimes": {
           "goldMs": 12000,
           "silverMs": 16000,
@@ -258,6 +271,7 @@
         "id": "lanes",
         "name": "Lanes",
         "scenePath": "scenes/level2.scene.json",
+        "gemCount": 3,
         "medalTimes": {
           "goldMs": 18000,
           "silverMs": 23500,
@@ -268,6 +282,7 @@
         "id": "labyrinth",
         "name": "Labyrinth",
         "scenePath": "scenes/level3.scene.json",
+        "gemCount": 3,
         "medalTimes": {
           "goldMs": 19000,
           "silverMs": 25000,
@@ -278,6 +293,7 @@
         "id": "ferries",
         "name": "Ferries",
         "scenePath": "scenes/level4.scene.json",
+        "gemCount": 3,
         "medalTimes": {
           "goldMs": 19500,
           "silverMs": 23500,
@@ -288,6 +304,7 @@
         "id": "summit",
         "name": "Summit",
         "scenePath": "scenes/level5.scene.json",
+        "gemCount": 3,
         "medalTimes": {
           "goldMs": 18500,
           "silverMs": 24500,
@@ -302,7 +319,7 @@
     "checkpointIdleColor": "#2a6e6c",
     "checkpointLitColor": "#40b8e0",
     "levelText": "Level {number}: {name}",
-    "statusText": "{level}   Time {time} s   Falls {falls}",
+    "statusText": "{level}   Time {time} s   Falls {falls}   Gems {gems}/{total}",
     "hints": {
       "help": {
         "keys": "Tilt: WASD / arrows   Restart: R   Pause: Esc / P",
@@ -365,6 +382,9 @@
       },
       "menuDenied": {
         "path": "sounds/menuDenied.wav"
+      },
+      "gem": {
+        "path": "sounds/gem.wav"
       }
     },
     "roll": {
@@ -417,7 +437,10 @@
       "lockedColor": {
         "palette": 8
       },
-      "settingsDetailText": "Volume, tilt, screen and saved progress"
+      "settingsDetailText": "Volume, tilt, screen and saved progress",
+      "gemsText": "{gems}/{total}",
+      "gemTotalText": "Gems {gems}/{total}",
+      "allGemsColor": "#ff4fd8"
     },
     "results": {
       "runText": "Time {time} s   Falls {falls}",
@@ -427,7 +450,9 @@
       "firstClearText": "First clear!",
       "newBestText": "New best!",
       "allClearedText": "All levels cleared!",
-      "bestTotalText": "Best times total {time} s"
+      "bestTotalText": "Best times total {time} s",
+      "gemsText": "Gems {gems}/{total}",
+      "allGemsText": "Gems {gems}/{total}   All gems!"
     },
     "music": {
       "title": {
@@ -604,6 +629,26 @@
       "landingShake": {
         "amplitudeRad": 0.015,
         "durationMs": 200
+      }
+    },
+    "gems": {
+      "volume": 0.8,
+      "burst": {
+        "count": 14,
+        "shape": "Fountain",
+        "colors": [
+          "#ff8ae8",
+          "#ff4fd8",
+          "#ffffff"
+        ],
+        "minSpeedUnitsPerSecond": 1.2,
+        "maxSpeedUnitsPerSecond": 2.6,
+        "minUpSpeedUnitsPerSecond": 2,
+        "maxUpSpeedUnitsPerSecond": 3.4,
+        "minLifetimeMs": 350,
+        "maxLifetimeMs": 650,
+        "minSizeUnits": 0.18,
+        "maxSizeUnits": 0.3
       }
     }
   }
