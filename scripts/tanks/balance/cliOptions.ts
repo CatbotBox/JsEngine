@@ -92,10 +92,15 @@ function policiesOf(text: string): PolicyKind[] {
     });
 }
 
+function scopeOf(values: ReadonlyMap<string, string>): RunScope {
+    if (values.has("survival")) return RunScope.Survival;
+    return values.has("campaign") ? RunScope.Campaign : RunScope.Stage;
+}
+
 export function parseCli(argv: readonly string[]): CliOptions {
     const values = flagValues(argv), names = configNames(), value = (name: string) => values.get(name)!;
-    const scope = values.has("campaign") ? RunScope.Campaign : RunScope.Stage, overrides = parseOverrides(value("set"));
-    const stages = stagesOf(value("stage"), names.stageCount), firstStages = scope === RunScope.Campaign ? [Math.min(...stages)] : stages;
+    const scope = scopeOf(values), overrides = parseOverrides(value("set"));
+    const stages = stagesOf(value("stage"), names.stageCount), firstStages = scope === RunScope.Stage ? stages : [Math.min(...stages)];
     const seeds = seedsOf(value("seeds")), jobs: RunJob[] = [], labels: string[] = [];
     const overrideLabel = overrides.length === 0 ? "" : ` [${value("set")}]`;
     for (const difficulty of difficultiesOf(value("difficulty"), names.difficulties)) {

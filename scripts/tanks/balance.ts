@@ -2,14 +2,16 @@ import {writeFileSync} from "fs";
 import {MS_PER_SECOND} from "../../src/engine/math/units";
 import {runJobs, serveJobs, WORKER_FLAG} from "../balance/workers";
 import {parseCli} from "./balance/cliOptions";
-import {configReport, runLine, summaryTable} from "./balance/report";
+import {configReport, runLine, summaryTable, survivalReport, survivalSummaryTable} from "./balance/report";
 import {playRun} from "./balance/run";
+import {RunScope} from "./balance/runTypes";
 import type {RunJob, RunResult} from "./balance/runTypes";
 
 const USAGE = `bun scripts/tanks/balance.ts [options]
   --seeds 40 | 1-200 | 3,7     seeds to play (a single number n means 1..n), default 40
   --stage all | 1 | 2-4        stages to play, 1-based, comma separated or a range
   --campaign                   play each run from the first listed stage to the end instead of one stage per run
+  --survival                   play survival runs from wave 1 until the lives run out (--max-minutes caps each wave)
   --difficulty NORMAL | all    difficulty names, comma separated
   --policy novice,skilled      idle, novice, skilled or all, comma separated
   --reaction-ms N              override the policy's reaction delay
@@ -49,7 +51,10 @@ async function main(): Promise<void> {
     results.sort(byLabelAndSeed);
     if (!options.quiet) console.log(results.map(runLine).join(LINE_BREAK) + LINE_BREAK);
     const groups = options.labels.map(label => [label, results.filter(result => result.label === label)] as const);
-    if (scope !== undefined) {
+    if (scope === RunScope.Survival) {
+        for (const [label, group] of groups) console.log(survivalReport(label, group) + LINE_BREAK);
+        if (groups.length > 1) console.log(survivalSummaryTable(groups) + LINE_BREAK);
+    } else if (scope !== undefined) {
         for (const [label, group] of groups) console.log(configReport(label, group, options.stageCount, scope) + LINE_BREAK);
         if (groups.length > 1) console.log(summaryTable(groups, options.stageCount, scope) + LINE_BREAK);
     }

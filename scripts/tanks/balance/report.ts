@@ -1,4 +1,4 @@
-import {mean, P50, percentile} from "../../balance/stats";
+import {mean, P10, P50, P90, percentile} from "../../balance/stats";
 import {RunScope} from "./runTypes";
 import type {RunResult} from "./runTypes";
 import {campaignClearPercent, playedResults, stageSummaryOf, stagesClearedOf} from "./stats";
@@ -11,6 +11,7 @@ const CELL = 8;
 const WIDE_CELL = 14;
 const COLUMN_GAP = 2;
 const FIRST_STAGE_NUMBER = 1;
+const NO_WAVES = 0;
 const LINE_BREAK = "\n";
 
 function fixed(value: number, decimals: number): string {
@@ -32,8 +33,37 @@ function stagesOf(results: readonly RunResult[], stageCount: number): StageSumma
     return Array.from({length: stageCount}, (_, stage) => stageSummaryOf(stage, results)).filter(summary => summary.played > 0);
 }
 
-const STAGE_HEADER = ["stage", "played", "clear%", "lost%", "timeout"].map(text => cell(text)).join("") + cell("clear s p10/50/90", WIDE_CELL + COLUMN_GAP)
-    + ["deaths", "spawnD", "kills", "botK", "acc%", "points", "stuckS", "blocked"].map(text => cell(text)).join("");
+function tableHeaderOf(unit: string): string {
+    return [unit, "played", "clear%", "lost%", "timeout"].map(text => cell(text)).join("") + cell("clear s p10/50/90", WIDE_CELL + COLUMN_GAP)
+        + ["deaths", "spawnD", "kills", "botK", "acc%", "points", "stuckS", "blocked"].map(text => cell(text)).join("");
+}
+
+const SURVIVAL_HEADER = tableHeaderOf("wave");
+
+function wavesReachedOf(result: RunResult): number {
+    return result.stages.length;
+}
+
+function survivalLine(played: readonly RunResult[]): string {
+    const reached = played.map(wavesReachedOf), scores = played.map(result => result.score);
+    return `waves reached p10/p50/p90 ${fixed(percentile(reached, P10), NO_DECIMALS)}/${fixed(percentile(reached, P50), NO_DECIMALS)}/${fixed(percentile(reached, P90), NO_DECIMALS)}`
+        + ` mean ${fixed(mean(reached), ONE_DECIMAL)}, score p50 ${fixed(percentile(scores, P50), NO_DECIMALS)}`;
+}
+
+export function survivalReport(label: string, results: readonly RunResult[]): string {
+    const played = playedResults(results), waves = Math.max(NO_WAVES, ...played.map(wavesReachedOf));
+    const lines = [`== ${label}: ${results.length} survival runs (${results.length - played.length} failed)`, SURVIVAL_HEADER, ...stagesOf(played, waves).map(stageRow)];
+    lines.push(`survival: ${survivalLine(played)}`);
+    return lines.join(LINE_BREAK);
+}
+
+export function survivalSummaryTable(groups: readonly (readonly [string, readonly RunResult[]])[]): string {
+    const labelColumn = Math.max(...groups.map(([label]) => label.length)) + COLUMN_GAP;
+    const rows = groups.map(([label, results]) => label.padEnd(labelColumn) + survivalLine(playedResults(results)));
+    return ["== survival summary", ...rows].join(LINE_BREAK);
+}
+
+const STAGE_HEADER = tableHeaderOf("stage");
 
 function stageRow(summary: StageSummary): string {
     const seconds = `${fixed(summary.clearSecondsP10, NO_DECIMALS)}/${fixed(summary.clearSecondsP50, NO_DECIMALS)}/${fixed(summary.clearSecondsP90, NO_DECIMALS)}`;

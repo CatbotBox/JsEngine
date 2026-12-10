@@ -19,6 +19,7 @@ export type StageOutcome = typeof StageOutcome[keyof typeof StageOutcome];
 export const RunScope = {
     Stage: "stage",
     Campaign: "campaign",
+    Survival: "survival",
 } as const;
 
 export type RunScope = typeof RunScope[keyof typeof RunScope];
