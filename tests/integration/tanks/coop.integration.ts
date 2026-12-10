@@ -365,7 +365,7 @@ async function checkJoinAndTeam(rig: CoopRig, config: TanksConfig): Promise<Coop
     }), "the players start on the arena's co-op spawn points, on one team");
     const killsToWin = Math.round(stage.killsToWin * (1 + config.coop.killsToWinPerExtraPlayer)), botKillsToWin = Math.round(stage.botKillsToWin * (1 + config.coop.botKillsToWinPerExtraPlayer));
     const hudShown = await rig.runUntil(() => [first, second].every(client => client.row(TOP_ROW).includes(`TEAM 0/${killsToWin}`) && client.row(TOP_ROW).includes(`BOTS 0/${botKillsToWin}`)
-        && client.row(TOP_ROW).includes("STAGE 1/6") && client.row(TOP_ROW).includes("SCORE 0")));
+        && client.row(TOP_ROW).includes(`STAGE 1/${config.stages.length}`) && client.row(TOP_ROW).includes("SCORE 0")));
     expect(hudShown, `both 80x24 HUDs show the stage, the team's ${killsToWin}-kill target, the bots' ${botKillsToWin} and the shared score: "${first.row(TOP_ROW).trim()}"`);
     expect(first.row(BOTTOM_ROW).includes(`co-op as P${FIRST_PLAYER}`) && second.row(BOTTOM_ROW).includes(`co-op as P${SECOND_PLAYER}`), `the bottom rows name each player: "${second.row(BOTTOM_ROW).trim()}"`);
     return [first, second];

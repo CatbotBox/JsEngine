@@ -887,6 +887,154 @@
             "heading": 0
           }
         ]
+      },
+      {
+        "name": "BUNKERS",
+        "scene": "scenes/bunkers.scene.json",
+        "spawnPoints": [
+          {
+            "xUnits": -33,
+            "yUnits": -14,
+            "heading": 0
+          },
+          {
+            "xUnits": 33,
+            "yUnits": 14,
+            "heading": 8
+          },
+          {
+            "xUnits": 33,
+            "yUnits": -14,
+            "heading": 8
+          },
+          {
+            "xUnits": -33,
+            "yUnits": 14,
+            "heading": 0
+          }
+        ],
+        "cratePoints": [
+          {
+            "xUnits": -17,
+            "yUnits": 0
+          },
+          {
+            "xUnits": 17,
+            "yUnits": 0
+          },
+          {
+            "xUnits": -7,
+            "yUnits": 0
+          },
+          {
+            "xUnits": 7,
+            "yUnits": 0
+          },
+          {
+            "xUnits": 0,
+            "yUnits": -13
+          },
+          {
+            "xUnits": 0,
+            "yUnits": 13
+          }
+        ],
+        "coopSpawnPoints": [
+          {
+            "xUnits": -33,
+            "yUnits": -14,
+            "heading": 0
+          },
+          {
+            "xUnits": -33,
+            "yUnits": 14,
+            "heading": 0
+          },
+          {
+            "xUnits": -33,
+            "yUnits": -5,
+            "heading": 0
+          },
+          {
+            "xUnits": -33,
+            "yUnits": 5,
+            "heading": 0
+          }
+        ]
+      },
+      {
+        "name": "TRENCHES",
+        "scene": "scenes/trenches.scene.json",
+        "spawnPoints": [
+          {
+            "xUnits": -33,
+            "yUnits": -14,
+            "heading": 0
+          },
+          {
+            "xUnits": 33,
+            "yUnits": 14,
+            "heading": 8
+          },
+          {
+            "xUnits": 33,
+            "yUnits": -14,
+            "heading": 8
+          },
+          {
+            "xUnits": -33,
+            "yUnits": 14,
+            "heading": 0
+          }
+        ],
+        "cratePoints": [
+          {
+            "xUnits": -7,
+            "yUnits": -12
+          },
+          {
+            "xUnits": 7,
+            "yUnits": 12
+          },
+          {
+            "xUnits": -21,
+            "yUnits": 10
+          },
+          {
+            "xUnits": 21,
+            "yUnits": -10
+          },
+          {
+            "xUnits": -7,
+            "yUnits": 12
+          },
+          {
+            "xUnits": 7,
+            "yUnits": -12
+          }
+        ],
+        "coopSpawnPoints": [
+          {
+            "xUnits": -33,
+            "yUnits": -14,
+            "heading": 0
+          },
+          {
+            "xUnits": -33,
+            "yUnits": 14,
+            "heading": 0
+          },
+          {
+            "xUnits": -33,
+            "yUnits": -5,
+            "heading": 0
+          },
+          {
+            "xUnits": -33,
+            "yUnits": 5,
+            "heading": 0
+          }
+        ]
       }
     ],
     "stages": [
@@ -1251,6 +1399,132 @@
           {
             "xUnits": 34,
             "yUnits": 0,
+            "heading": 8,
+            "style": 2
+          }
+        ]
+      },
+      {
+        "arena": 4,
+        "killsToWin": 38,
+        "botKillsToWin": 10,
+        "parSeconds": 80,
+        "bots": [
+          {
+            "xUnits": 33,
+            "yUnits": -6,
+            "heading": 8,
+            "style": 0
+          },
+          {
+            "xUnits": 33,
+            "yUnits": 14,
+            "heading": 8,
+            "style": 1
+          },
+          {
+            "xUnits": 30,
+            "yUnits": 0,
+            "heading": 8,
+            "style": 3
+          },
+          {
+            "xUnits": 18,
+            "yUnits": -5,
+            "heading": 8,
+            "style": 2
+          },
+          {
+            "xUnits": 12,
+            "yUnits": 16,
+            "heading": 8,
+            "style": 0
+          }
+        ],
+        "botScaling": {
+          "reactionMultiplier": 0.6,
+          "aimHoldMultiplier": 0.6,
+          "fireIntervalMultiplier": 0.6
+        },
+        "coopBots": [
+          {
+            "xUnits": 22,
+            "yUnits": 16,
+            "heading": 8,
+            "style": 0
+          },
+          {
+            "xUnits": 35,
+            "yUnits": 8,
+            "heading": 8,
+            "style": 1
+          },
+          {
+            "xUnits": 6,
+            "yUnits": 17,
+            "heading": 8,
+            "style": 2
+          }
+        ]
+      },
+      {
+        "arena": 5,
+        "killsToWin": 36,
+        "botKillsToWin": 9,
+        "parSeconds": 110,
+        "bots": [
+          {
+            "xUnits": 28,
+            "yUnits": 3,
+            "heading": 8,
+            "style": 3
+          },
+          {
+            "xUnits": 22,
+            "yUnits": 14,
+            "heading": 8,
+            "style": 3
+          },
+          {
+            "xUnits": 34,
+            "yUnits": -6,
+            "heading": 8,
+            "style": 0
+          },
+          {
+            "xUnits": 7,
+            "yUnits": 0,
+            "heading": 8,
+            "style": 1
+          },
+          {
+            "xUnits": 33,
+            "yUnits": 14,
+            "heading": 8,
+            "style": 2
+          }
+        ],
+        "botScaling": {
+          "reactionMultiplier": 0.5,
+          "aimHoldMultiplier": 0.5,
+          "fireIntervalMultiplier": 0.5
+        },
+        "coopBots": [
+          {
+            "xUnits": 36,
+            "yUnits": 8,
+            "heading": 8,
+            "style": 0
+          },
+          {
+            "xUnits": 8,
+            "yUnits": -7,
+            "heading": 8,
+            "style": 1
+          },
+          {
+            "xUnits": 20,
+            "yUnits": 4,
             "heading": 8,
             "style": 2
           }
