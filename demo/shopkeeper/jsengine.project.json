@@ -13,6 +13,10 @@
     {
       "type": "ShopState",
       "path": "assets/state.asset.json"
+    },
+    {
+      "type": "AudioMixer",
+      "path": "assets/audio.asset.json"
     }
   ],
   "schemas": {

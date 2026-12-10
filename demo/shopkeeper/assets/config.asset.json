@@ -50,6 +50,12 @@
       "dayOver": "asset<audioClip>?",
       "bankrupt": "asset<audioClip>?",
       "deed": "asset<audioClip>?"
+    },
+    "MusicConfig": {
+      "title": "asset<audioClip>?",
+      "shop": "asset<audioClip>?",
+      "fadeInMs": "number",
+      "fadeOutMs": "number"
     }
   },
   "schema": {
@@ -72,7 +78,8 @@
     "rent": "RentConfig",
     "deedGold": "integer",
     "ledgerLength": "integer",
-    "sounds": "ShopSounds"
+    "sounds": "ShopSounds",
+    "music": "MusicConfig"
   },
   "fields": {
     "items": [
@@ -225,6 +232,16 @@
       "deed": {
         "path": "sounds/deed.wav"
       }
+    },
+    "music": {
+      "title": {
+        "path": "sounds/musicTitle.wav"
+      },
+      "shop": {
+        "path": "sounds/musicShop.wav"
+      },
+      "fadeInMs": 1500,
+      "fadeOutMs": 1000
     }
   }
 }
