@@ -14,6 +14,10 @@ export function levelIndexAfter(levelIndex: number): number {
     return levelIndex + NEXT_LEVEL_STEP;
 }
 
+export function levelIndexBefore(levelIndex: number): number {
+    return levelIndex - NEXT_LEVEL_STEP;
+}
+
 export function levelIndexOfScene(config: MarbleConfig, scenePathOrUndefined: string | undefined, fallbackIndex: number): number {
     if (config.levels[fallbackIndex]?.scenePath === scenePathOrUndefined) return fallbackIndex;
     const found = config.levels.findIndex(level => level.scenePath === scenePathOrUndefined);
