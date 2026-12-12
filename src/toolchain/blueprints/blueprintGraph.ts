@@ -1,10 +1,13 @@
 import {BLUEPRINT_PIN_SEPARATOR} from "../../engine/blueprints/blueprintDocument";
 import type {BlueprintNode} from "../../engine/blueprints/blueprintDocument";
+import {isAssetPath, isBlueprintAssetType} from "../../engine/blueprints/blueprintValues";
+import type {BlueprintAssetType} from "../../engine/blueprints/blueprintValues";
 import {describeJson} from "../../engine/scene/sceneDocument";
 import {closeMatchHint} from "../projectData/closeMatchHint";
 import type {BlueprintNodeDefinition, EventNodeDefinition, NodeSettings} from "./blueprintNodeDefinition";
 import {BLUEPRINT_NODES} from "./blueprintNodes";
-import {linkAccepts, literalFits} from "./blueprintPins";
+import {identifierFrom, upperFirst} from "./blueprintNames";
+import {linkAccepts, literalFits, PENDING_ENTITY} from "./blueprintPins";
 import type {BlueprintPin, BlueprintPinType, PinDirection} from "./blueprintPins";
 import type {BlueprintProblems} from "./blueprintProblems";
 import type {BlueprintScope} from "./blueprintScope";
@@ -26,14 +29,25 @@ export interface PinEnd {
     readonly pin: string;
 }
 
+export interface LiteralAssetField {
+    readonly nodeId: string;
+    readonly key: string;
+    readonly type: BlueprintAssetType;
+    readonly path: string;
+}
+
 export interface BlueprintGraph {
     readonly nodes: ReadonlyMap<string, ResolvedNode>;
     readonly events: readonly ResolvedEvent[];
     readonly execTargets: ReadonlyMap<string, PinEnd>;
     readonly dataSources: ReadonlyMap<string, PinEnd>;
+    readonly readOutputs: ReadonlySet<string>;
+    readonly literalAssets: ReadonlyMap<string, LiteralAssetField>;
 }
 
 type VisitState = "visiting" | "visited";
+
+const NO_PATHS: ReadonlySet<string> = new Set<string>();
 
 export function pinKey(nodeId: string, pin: string): string {
     return `${nodeId}${BLUEPRINT_PIN_SEPARATOR}${pin}`;
@@ -45,6 +59,7 @@ function pinEndOf(text: string): PinEnd {
 }
 
 function describePinType(type: BlueprintPinType): string {
+    if (type === PENDING_ENTITY) return "pending entity";
     return type === "exec" ? "execution" : type;
 }
 
@@ -64,6 +79,7 @@ class GraphResolver {
     private readonly dataSources = new Map<string, PinEnd>();
     private readonly linkedInputs = new Set<string>();
     private readonly successors = new Map<string, string[]>();
+    private readonly literalAssets = new Map<string, LiteralAssetField>();
 
     public constructor(private readonly scope: BlueprintScope, private readonly problems: BlueprintProblems) {
         this.documentNodeIds = new Set(scope.document.nodes.map(node => node.id));
@@ -72,9 +88,19 @@ class GraphResolver {
     public resolve(): BlueprintGraph {
         for (const node of this.scope.document.nodes) this.setUp(node);
         this.scope.document.links.forEach(([from, to], index) => this.link(index, pinEndOf(from), pinEndOf(to)));
-        for (const resolved of this.nodes.values()) this.checkInputs(resolved);
+        for (const resolved of this.nodes.values()) {
+            this.checkInputs(resolved);
+            this.collectLiteralAssets(resolved);
+        }
         this.checkCycles();
-        return {nodes: this.nodes, events: [...this.nodes.values()].filter(isEvent), execTargets: this.execTargets, dataSources: this.dataSources};
+        return {
+            nodes: this.nodes,
+            events: [...this.nodes.values()].filter(isEvent),
+            execTargets: this.execTargets,
+            dataSources: this.dataSources,
+            readOutputs: new Set([...this.dataSources.values()].map(end => pinKey(end.nodeId, end.pin))),
+            literalAssets: this.literalAssets,
+        };
     }
 
     private setUp(node: BlueprintNode): void {
@@ -120,7 +146,10 @@ class GraphResolver {
         const output = this.pinOf(source, from, "out"), input = this.pinOf(target, to, "in");
         if (output === undefined || input === undefined) return;
         if (!linkAccepts(output.type, input.type)) {
-            this.problems.node(to.nodeId, pinKey(to.nodeId, to.pin), `takes ${describePinType(input.type)}, and ${pinKey(from.nodeId, from.pin)} gives ${describePinType(output.type)}`);
+            const given = output.type === PENDING_ENTITY
+                ? "a pending entity, which exists only after the next command buffer playback; only structural nodes take it"
+                : describePinType(output.type);
+            this.problems.node(to.nodeId, pinKey(to.nodeId, to.pin), `takes ${describePinType(input.type)}, and ${pinKey(from.nodeId, from.pin)} gives ${given}`);
             return;
         }
         if (output.type === "exec") this.linkExec(from, to);
@@ -165,9 +194,24 @@ class GraphResolver {
     private checkInputs(resolved: ResolvedNode): void {
         const {node} = resolved;
         for (const pin of resolved.pins.values()) {
-            const isRequiredData = pin.direction === "in" && pin.type !== "exec" && pin.fallback === undefined;
+            const isRequiredData = pin.direction === "in" && pin.type !== "exec" && pin.fallback === undefined && pin.optional !== true;
             if (!isRequiredData || this.linkedInputs.has(pinKey(node.id, pin.name)) || Object.hasOwn(node.values, pin.name)) continue;
             this.problems.node(node.id, pinKey(node.id, pin.name), `needs a link or a value in values.${pin.name}`);
+        }
+    }
+
+    private collectLiteralAssets(resolved: ResolvedNode): void {
+        const {node} = resolved;
+        for (const pin of resolved.pins.values()) {
+            const key = pinKey(node.id, pin.name), path = node.values[pin.name];
+            if (pin.direction !== "in" || !isBlueprintAssetType(pin.type) || this.linkedInputs.has(key) || !isAssetPath(path)) continue;
+            const known = this.scope.catalog.assets.get(pin.type) ?? NO_PATHS;
+            if (!known.has(path)) {
+                this.problems.node(node.id, `values.${pin.name}`, `no ${pin.type} file is named ${path}${closeMatchHint(path, known)}`);
+                continue;
+            }
+            const fieldKey = this.scope.claimOwnFieldKey(identifierFrom(`${node.id}${upperFirst(pin.name)}`));
+            this.literalAssets.set(key, {nodeId: node.id, key: fieldKey, type: pin.type, path});
         }
     }
 

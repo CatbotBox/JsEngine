@@ -1,5 +1,5 @@
-import type {BlueprintDocument} from "../../engine/blueprints/blueprintDocument";
-import {Component} from "../../engine/core/component";
+import type {BlueprintDocument, BlueprintVariable} from "../../engine/blueprints/blueprintDocument";
+import {isBlueprintAssetType} from "../../engine/blueprints/blueprintValues";
 import {generatedFileHeader} from "../generate/generatedHeader";
 import {generatedText} from "../generate/generatedModule";
 import {closeMatchHint} from "../projectData/closeMatchHint";
@@ -13,7 +13,7 @@ import {BlueprintModule, STARTED_TAG_SUFFIX, SYSTEM_SUFFIX} from "./blueprintMod
 import {isIdentifier} from "./blueprintNames";
 import {BlueprintProblems} from "./blueprintProblems";
 import type {BlueprintProblem} from "./blueprintProblems";
-import {BlueprintScope} from "./blueprintScope";
+import {BlueprintScope, RESERVED_VARIABLE_NAMES} from "./blueprintScope";
 import {SystemEmitter} from "./blueprintSystem";
 
 export const BLUEPRINTS_GENERATOR_NAME = "blueprints";
@@ -29,10 +29,9 @@ export interface CompiledBlueprint {
 type OrderSetting = "after" | "before";
 
 const COMPONENT_NAME_PATTERN = /^[A-Z][A-Za-z0-9_]*$/;
-const PROTOTYPE_KEY = "__proto__";
-const RESERVED_VARIABLE_NAMES: ReadonlySet<string> = new Set([...Object.getOwnPropertyNames(Component.prototype), PROTOTYPE_KEY]);
 const ORDER_SETTINGS: readonly OrderSetting[] = ["after", "before"];
 const NO_SOURCE = "";
+const NO_PATHS: ReadonlySet<string> = new Set<string>();
 const GRAPH_SYSTEM_GROUP = BEFORE_TRANSLATION_GROUP.name;
 
 class GraphChecks {
@@ -92,7 +91,14 @@ class GraphChecks {
             const subject = `variables[${index}].name`;
             if (!isIdentifier(variable.name)) this.problems.graph(subject, `${variable.name} must be an identifier: letters, digits, _ and $, not starting with a digit`);
             else if (RESERVED_VARIABLE_NAMES.has(variable.name)) this.problems.graph(subject, `${variable.name} is a member every component has`);
+            this.checkDefaultAsset(variable, `variables[${index}].default`);
         });
+    }
+
+    private checkDefaultAsset({type, default: path}: BlueprintVariable, subject: string): void {
+        if (!isBlueprintAssetType(type) || typeof path !== "string") return;
+        const known = this.catalog.assets.get(type) ?? NO_PATHS;
+        if (!known.has(path)) this.problems.graph(subject, `no ${type} file is named ${path}${closeMatchHint(path, known)}`);
     }
 
     private checkSettings(): void {
@@ -113,11 +119,11 @@ class GraphChecks {
     }
 }
 
-function moduleLines(scope: BlueprintScope, graph: BlueprintGraph): SourceLine[] {
+function moduleLines(scope: BlueprintScope, graph: BlueprintGraph, problems: BlueprintProblems): SourceLine[] {
     const module = new BlueprintModule(scope);
-    const system = new SystemEmitter(module, scope, graph).emit();
+    const system = new SystemEmitter(module, scope, graph, problems).emit();
     const body = new BlueprintLines();
-    body.append(plainLines(module.componentLines()));
+    body.append(plainLines(module.componentLines([...graph.literalAssets.values()])));
     if (system?.startedTag === true) body.append(plainLines(["", ...module.tagLines()]));
     const constants = [...module.constantLines(), ...(system?.constants ?? [])];
     if (constants.length > 0) body.append(plainLines(["", ...constants]));
@@ -133,6 +139,7 @@ export function compileBlueprint(document: BlueprintDocument, catalog: Blueprint
     new GraphChecks(scope, problems).check();
     const graph = resolveBlueprintGraph(scope, problems);
     if (problems.any) return {source: NO_SOURCE, nodeMap: [], problems: problems.list};
-    const lines = moduleLines(scope, graph);
+    const lines = moduleLines(scope, graph, problems);
+    if (problems.any) return {source: NO_SOURCE, nodeMap: [], problems: problems.list};
     return {source: generatedText(lines.map(line => line.text)), nodeMap: nodeMapOf(lines), problems: []};
 }

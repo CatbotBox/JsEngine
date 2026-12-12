@@ -39,6 +39,11 @@ const CASES: readonly CompileCase[] = [
         {text: "commandBufferOf(this.world).addComponent(row.entity, new StarterStarted());", nodeId: "begin"},
     ]},
     {name: "data", mapped: []},
+    {name: "entities", mapped: [
+        {text: "const localScale = this._localScaleLookup.tryGetComponentForWrite(row.tracker.target);", nodeId: "push"},
+        {text: "if (velocity !== undefined) velocity.xUnitsPerSecond += 1;", nodeId: "nudge"},
+        {text: "if (this._spriteLookup.tryGetComponent(row.tracker.target, READ_ONLY) !== undefined) {", nodeId: "whenSprite"},
+    ]},
     {name: "fields", mapped: [
         {text: "row.velocity.xUnitsPerSecond = this._physicsSettingsResource.contactHertz;", nodeId: "setSpeed"},
         {text: "console.log(row.sprite?.opacity ?? 0);", nodeId: "printOpacity"},
@@ -50,6 +55,13 @@ const CASES: readonly CompileCase[] = [
     ]},
     {name: "math", mapped: [
         {text: "console.log((-(row.calculator.left + row.calculator.right)) * (row.calculator.left - (-2)));", nodeId: "printNested"},
+    ]},
+    {name: "spawning", mapped: [
+        {text: "Vec.copy(spawned.rootComponent(LocalPosition).xyz, row.localPosition.xyz);", nodeId: "spawnShot"},
+        {text: "commandBufferOf(this.world).setComponent(spawned.root, new Parent(row.entity));", nodeId: "parentShot"},
+        {text: "commandBufferOf(this.world).addComponent(spawned.root, new Velocity());", nodeId: "tagShot"},
+        {text: "commandBufferOf(this.world).setEnabledState(row.entity, DISABLED);", nodeId: "hide"},
+        {text: "commandBufferOf(this.world).destroyEntity(row.entity);", nodeId: "remove"},
     ]},
     {name: "tick", mapped: [
         {text: "Vec.addInto(row.localPosition.xyz, row.localPosition.xyz, VEC3_VALUE);", nodeId: "nudge"},

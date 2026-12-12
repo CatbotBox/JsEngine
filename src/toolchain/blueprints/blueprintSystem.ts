@@ -1,14 +1,14 @@
 import {isBlueprintValue} from "../../engine/blueprints/blueprintValues";
-import type {BlueprintValueType} from "../../engine/blueprints/blueprintValues";
+import {FieldAccess} from "./blueprintAccess";
 import {
     BEFORE_TRANSLATION_GROUP,
     COMMAND_BUFFER_OF,
+    COMPONENT_LOOKUP,
     ENTITIES_INCLUDING_DISABLED,
     ENTITY_TYPE,
     INCLUDING_DISABLED,
     INPUT_RESOURCE,
     NETWORK_ROLES,
-    READONLY_VEC_TYPE,
     RESOLVE_INPUT_ACTIONS,
     RESOLVED_INPUT_ACTIONS_TYPE,
     SYSTEM_CLASS,
@@ -18,17 +18,15 @@ import {
     VEC3,
 } from "./blueprintEngineNames";
 import {pinKey} from "./blueprintGraph";
-import type {BlueprintGraph, ResolvedEvent, ResolvedNode} from "./blueprintGraph";
+import type {BlueprintGraph, PinEnd, ResolvedEvent, ResolvedNode} from "./blueprintGraph";
 import {BlueprintLines} from "./blueprintLines";
 import type {SourceLine} from "./blueprintLines";
 import {vectorText} from "./blueprintModule";
 import type {BlueprintModule} from "./blueprintModule";
-import {BlueprintNames, identifierFrom, lowerFirst, optionalPropertyAccess, propertyAccess, propertyKey} from "./blueprintNames";
+import {BlueprintNames, identifierFrom, propertyAccess, propertyKey} from "./blueprintNames";
 import {atomic, compound} from "./blueprintNodeDefinition";
 import type {
     BlueprintExpression,
-    BlueprintFieldOwner,
-    BlueprintFieldReference,
     DataContext,
     EventContext,
     ExpressionContext,
@@ -37,9 +35,10 @@ import type {
     StatementContext,
 } from "./blueprintNodeDefinition";
 import {ENTITY_ROW_KEY, PassEmitter, ROW_PARAMETER} from "./blueprintPass";
-import type {RowEntry, RowMode} from "./blueprintPass";
-import {EXEC_THEN, literalTypeOf} from "./blueprintPins";
+import type {RowMode} from "./blueprintPass";
+import {EXEC_THEN, literalTypeOf, PENDING_ENTITY} from "./blueprintPins";
 import type {BlueprintPinType} from "./blueprintPins";
+import type {BlueprintProblems} from "./blueprintProblems";
 import type {BlueprintScope} from "./blueprintScope";
 import {NO_STEPS_CONSTANT, NO_STEPS_VALUE} from "./nodes/input";
 
@@ -48,7 +47,6 @@ const UNSTARTED_MEMBER = "_unstarted";
 const ACTIONS_MEMBER = "_actions";
 const BEGIN_CALLBACK = "_beginRow";
 const UPDATE_CALLBACK = "_updateRow";
-const RESOURCE_MEMBER_SUFFIX = "Resource";
 const MEMBER_PREFIX = "_";
 const INPUT_LOCAL = "input";
 const WROTE_LOCAL = "wrote";
@@ -61,21 +59,13 @@ const DEFAULT_ROLES = "ClientAndServer";
 const LIST_SEPARATOR = ", ";
 const CONDITION_SEPARATOR = " && ";
 const ROW_MODES: readonly RowMode[] = ["read", "write", "optional"];
-const VEC2_LENGTH = 2;
-const VEC3_LENGTH = 3;
-const VECTOR_LENGTHS: Readonly<Record<"vec2" | "vec3", number>> = {vec2: VEC2_LENGTH, vec3: VEC3_LENGTH};
-const SCALAR_FALLBACKS: Readonly<Record<"number" | "integer" | "boolean" | "string", string>> = {number: "0", integer: "0", boolean: "false", string: "\"\""};
+const UNRESOLVED_OUTPUT = "undefined";
 
 interface FrameState {
     readonly member: string;
     readonly kind: FrameStateKind;
     readonly initializer: string;
     readonly nodeId: string;
-}
-
-interface ResourceUse {
-    readonly member: string;
-    readonly className: string;
 }
 
 interface PassNames {
@@ -98,13 +88,20 @@ export class SystemEmitter {
     private readonly members = new BlueprintNames([OWNERS_MEMBER, UNSTARTED_MEMBER, ACTIONS_MEMBER, BEGIN_CALLBACK, UPDATE_CALLBACK]);
     private readonly begin = new PassEmitter("begin");
     private readonly update = new PassEmitter("update");
-    private readonly resources = new Map<string, ResourceUse>();
+    private readonly access: FieldAccess;
     private readonly frameStates: FrameState[] = [];
     private readonly actions: string[] = [];
+    private readonly reportedReads = new Set<string>();
     private inputUsed = false;
     private readonly moduleContext: ModuleContext;
 
-    public constructor(private readonly module: BlueprintModule, private readonly scope: BlueprintScope, private readonly graph: BlueprintGraph) {
+    public constructor(
+        private readonly module: BlueprintModule,
+        private readonly scope: BlueprintScope,
+        private readonly graph: BlueprintGraph,
+        private readonly problems: BlueprintProblems,
+    ) {
+        this.access = new FieldAccess(module, this.members);
         this.moduleContext = {
             value: source => module.value(source),
             type: source => module.type(source),
@@ -129,7 +126,7 @@ export class SystemEmitter {
         switch (trigger.kind) {
             case "always":
                 pass.runsEveryFrame = true;
-                body();
+                pass.inScope(body);
                 return;
             case "flag":
                 pass.idleConditions.push(`!${trigger.state}`);
@@ -184,9 +181,18 @@ export class SystemEmitter {
         return {
             ...this.moduleContext,
             settings: resolved.settings,
+            world: THIS_WORLD,
             input: pin => this.inputExpression(pass, resolved, pin),
             operand: pin => parenthesized(this.inputExpression(pass, resolved, pin)),
-            readField: field => this.readField(pass, field),
+            readField: field => this.access.readField(pass, field),
+            selfEntity: () => {
+                pass.usesEntity = true;
+                return `${ROW_PARAMETER}.${ENTITY_ROW_KEY}`;
+            },
+            readEntityField: (field, entity) => this.access.readEntityField(field, entity),
+            lookup: owner => this.access.lookup(owner),
+            componentClass: owner => this.access.classOf(owner),
+            readOnly: () => this.access.readOnly(),
         };
     }
 
@@ -202,18 +208,25 @@ export class SystemEmitter {
         const id = resolved.node.id;
         return {
             ...this.dataContext(pass, resolved),
+            nodeId: id,
+            sourcePath: this.scope.path,
             line: text => pass.lines.line(text, id),
             indented: body => this.nested(pass, body),
             exec: pin => this.chain(pass, id, pin),
             isLinked: pin => this.graph.execTargets.has(pinKey(id, pin)),
-            writeTarget: field => this.writeTarget(pass, field),
+            isGiven: pin => this.graph.dataSources.has(pinKey(id, pin)) || Object.hasOwn(resolved.node.values, pin),
+            isRead: pin => this.graph.readOutputs.has(pinKey(id, pin)),
+            writeTarget: field => this.access.writeTarget(pass, field),
             wrote: () => this.wrote(pass, id),
+            local: nameHint => this.module.names.claim(nameHint),
+            give: (pin, expression) => pass.give(pinKey(id, pin), expression),
+            commandBuffer: () => `${this.module.value(COMMAND_BUFFER_OF)}(${THIS_WORLD})`,
         };
     }
 
     private nested(pass: PassEmitter, body: () => void): void {
         const wroteBefore = pass.wroteKnown;
-        pass.lines.indented(body);
+        pass.lines.indented(() => pass.inScope(body));
         pass.wroteKnown = wroteBefore;
     }
 
@@ -224,22 +237,39 @@ export class SystemEmitter {
     }
 
     private inputExpression(pass: PassEmitter, resolved: ResolvedNode, pin: string): BlueprintExpression {
-        const source = this.graph.dataSources.get(pinKey(resolved.node.id, pin));
+        const input = pinKey(resolved.node.id, pin);
+        const source = this.graph.dataSources.get(input);
         if (source !== undefined) {
             const producer = this.graph.nodes.get(source.nodeId)!;
             const definition = producer.definition;
+            if (definition.kind === "statement") return this.statementOutput(pass, {nodeId: resolved.node.id, pin}, source);
             if (definition.kind !== "expression") throw new Error(`${source.nodeId} gives data but is not an expression node`);
             return definition.emit(this.expressionContext(pass, producer, source.pin));
         }
+        const literalAsset = this.graph.literalAssets.get(input);
+        if (literalAsset !== undefined) return this.access.readField(pass, {owner: this.scope.ownOwner, key: literalAsset.key, type: literalAsset.type});
         const declared = resolved.pins.get(pin);
         if (declared === undefined) throw new Error(`${resolved.node.type} has no pin named ${pin}`);
         const value = Object.hasOwn(resolved.node.values, pin) ? resolved.node.values[pin] : declared.fallback;
         return this.literal(declared.type, value);
     }
 
+    private statementOutput(pass: PassEmitter, input: PinEnd, output: PinEnd): BlueprintExpression {
+        const outputKey = pinKey(output.nodeId, output.pin), inputKey = pinKey(input.nodeId, input.pin);
+        const given = pass.given(outputKey);
+        if (given !== undefined) return given;
+        if (!this.reportedReads.has(inputKey)) {
+            this.reportedReads.add(inputKey);
+            this.problems.node(input.nodeId, inputKey, `reads ${outputKey}, which ${output.nodeId} gives only to nodes that run after it on the same execution path`);
+        }
+        return atomic(UNRESOLVED_OUTPUT);
+    }
+
     private literal(type: BlueprintPinType, value: unknown): BlueprintExpression {
         const literalType = type === "any" ? literalTypeOf(value) : type;
-        if (literalType === undefined || literalType === "exec" || !isBlueprintValue(literalType, value)) throw new Error(`${JSON.stringify(value)} is not a ${type} literal`);
+        if (literalType === undefined || literalType === "exec" || literalType === PENDING_ENTITY || !isBlueprintValue(literalType, value)) {
+            throw new Error(`${JSON.stringify(value)} is not a ${type} literal`);
+        }
         switch (literalType) {
             case "vec2":
                 return atomic(this.module.constant("VEC2_VALUE", vectorText(this.module.value(VEC2), value as readonly number[])));
@@ -253,84 +283,25 @@ export class SystemEmitter {
         }
     }
 
-    private readField(pass: PassEmitter, field: BlueprintFieldReference): BlueprintExpression {
-        if (field.owner.role === "resource") return atomic(propertyAccess(`this.${this.resource(field.owner)}`, field.key));
-        const entry = pass.row(field.owner);
-        entry.readFields.set(field.key, field.type);
-        const row = `${ROW_PARAMETER}.${entry.key}`;
-        if (entry.mode !== "optional") return atomic(propertyAccess(row, field.key));
-        return compound(`${optionalPropertyAccess(row, field.key)} ?? ${this.fallbackOf(field.type)}`);
-    }
-
-    private writeTarget(pass: PassEmitter, field: BlueprintFieldReference): string {
-        if (!field.owner.present) throw new Error(`${field.owner.name} is not required, so its fields cannot be set`);
-        const entry = pass.row(field.owner);
-        entry.mode = "write";
-        pass.writes = true;
-        return propertyAccess(`${ROW_PARAMETER}.${entry.key}`, field.key);
-    }
-
-    private fallbackOf(type: BlueprintValueType): string {
-        switch (type) {
-            case "vec2":
-                return this.module.constant("ZERO_VEC2", vectorText(this.module.value(VEC2), []));
-            case "vec3":
-                return this.module.constant("ZERO_VEC3", vectorText(this.module.value(VEC3), []));
-            default:
-                return SCALAR_FALLBACKS[type];
-        }
-    }
-
-    private resource(owner: BlueprintFieldOwner): string {
-        const known = this.resources.get(owner.name);
-        if (known !== undefined) return known.member;
-        const member = this.members.claim(`${MEMBER_PREFIX}${identifierFrom(lowerFirst(owner.name))}${RESOURCE_MEMBER_SUFFIX}`);
-        this.resources.set(owner.name, {member, className: this.module.value(owner.source!)});
-        return member;
-    }
-
     private noSteps(): string {
         return this.module.constant(NO_STEPS_CONSTANT, NO_STEPS_VALUE);
-    }
-
-    private classOf(owner: BlueprintFieldOwner): string {
-        return owner.source === undefined ? this.module.componentName : this.module.value(owner.source);
     }
 
     private rowSpecText(pass: PassEmitter): string {
         const groups = ROW_MODES.flatMap(mode => {
             const entries = pass.entriesIn(mode);
-            return entries.length === 0 ? [] : [`${mode}: {${entries.map(entry => `${entry.key}: ${this.classOf(entry.owner)}`).join(LIST_SEPARATOR)}}`];
+            return entries.length === 0 ? [] : [`${mode}: {${entries.map(entry => `${entry.key}: ${this.access.classOf(entry.owner)}`).join(LIST_SEPARATOR)}}`];
         });
         return `{${groups.join(LIST_SEPARATOR)}}`;
     }
 
-    private fieldTypeText(type: BlueprintValueType): string {
-        switch (type) {
-            case "number":
-            case "integer":
-                return "number";
-            case "vec2":
-            case "vec3":
-                return `${this.module.type(READONLY_VEC_TYPE)}<${VECTOR_LENGTHS[type]}>`;
-            default:
-                return type;
-        }
-    }
-
-    private rowTypeOf(entry: RowEntry): string {
-        if (entry.mode === "write") return this.classOf(entry.owner);
-        const fields = [...entry.readFields].map(([key, type]) => `readonly ${propertyKey(key)}: ${this.fieldTypeText(type)}`).join("; ");
-        return entry.mode === "optional" ? `{${fields}} | undefined` : `{${fields}}`;
-    }
-
     private streamsRows(pass: PassEmitter): boolean {
-        return pass === this.begin || pass.rows.size > 0;
+        return pass.rowsHaveEntity || pass.rows.size > 0;
     }
 
     private rowTypeLines(pass: PassEmitter, name: string): string[] {
-        const members = [...pass.rows.values()].map(entry => `readonly ${entry.key}: ${this.rowTypeOf(entry)};`);
-        if (pass.pass === "begin") members.push(`readonly ${ENTITY_ROW_KEY}: ${this.module.type(ENTITY_TYPE)};`);
+        const members = [...pass.rows.values()].map(entry => `readonly ${entry.key}: ${this.access.rowTypeOf(entry)};`);
+        if (pass.rowsHaveEntity) members.push(`readonly ${ENTITY_ROW_KEY}: ${this.module.type(ENTITY_TYPE)};`);
         const lines = new BlueprintLines();
         lines.line(`interface ${name} {`);
         lines.indented(() => members.forEach(member => lines.line(member)));
@@ -348,7 +319,8 @@ export class SystemEmitter {
             constants.push(`const ${actionTable} = {${entries}} as const;`);
         }
         const includeDisabled = this.scope.document.component.includeDisabled;
-        const withEntity = this.begin.hasEvents && !includeDisabled ? module.names.claim(WITH_ENTITY_HINT) : undefined;
+        const needsEntity = this.begin.hasEvents || (this.update.hasEvents && this.update.usesEntity);
+        const withEntity = needsEntity && !includeDisabled ? module.names.claim(WITH_ENTITY_HINT) : undefined;
         if (withEntity !== undefined) constants.push(`const ${withEntity} = {includeEntity: true} as const;`);
         const names = new Map<PassEmitter, PassNames>();
         for (const pass of [this.begin, this.update].filter(each => each.hasEvents && this.streamsRows(each))) {
@@ -359,11 +331,11 @@ export class SystemEmitter {
             rowTypes.push(...this.rowTypeLines(pass, passNames.rowType));
             names.set(pass, passNames);
         }
-        const beginOptions = this.begin.hasEvents && includeDisabled ? module.value(ENTITIES_INCLUDING_DISABLED) : withEntity;
-        return {startedTag: this.begin.hasEvents, constants, rowTypes, system: this.systemLines(actionTable, beginOptions, names)};
+        const entityOptions = needsEntity && includeDisabled ? module.value(ENTITIES_INCLUDING_DISABLED) : withEntity;
+        return {startedTag: this.begin.hasEvents, constants, rowTypes, system: this.systemLines(actionTable, entityOptions, names)};
     }
 
-    private systemLines(actionTable: string | undefined, beginOptions: string | undefined, names: ReadonlyMap<PassEmitter, PassNames>): SourceLine[] {
+    private systemLines(actionTable: string | undefined, entityOptions: string | undefined, names: ReadonlyMap<PassEmitter, PassNames>): SourceLine[] {
         const module = this.module, settings = this.scope.document.settings;
         const system = module.value(SYSTEM_CLASS);
         const out = new BlueprintLines();
@@ -384,7 +356,7 @@ export class SystemEmitter {
                 out.line("}");
             }
             this.createLines(out, actionTable);
-            this.updateLines(out, beginOptions, names);
+            this.updateLines(out, entityOptions, names);
             this.callbackLines(out, this.begin, BEGIN_CALLBACK, names);
             this.callbackLines(out, this.update, UPDATE_CALLBACK, names);
         });
@@ -396,8 +368,9 @@ export class SystemEmitter {
         const own = this.module.componentName;
         if (this.update.hasEvents) out.line(`private readonly ${OWNERS_MEMBER} = this.createEntityQuery([${own}]);`);
         if (this.begin.hasEvents) out.line(`private readonly ${UNSTARTED_MEMBER} = this.createEntityQuery([${own}], [${this.module.tagName}]);`);
+        for (const lookup of this.access.lookups.values()) out.line(`private readonly ${lookup.member} = new ${this.module.value(COMPONENT_LOOKUP)}(this, ${lookup.className});`);
         if (actionTable !== undefined) out.line(`private ${ACTIONS_MEMBER}!: ${this.module.type(RESOLVED_INPUT_ACTIONS_TYPE)}<typeof ${actionTable}>;`);
-        for (const resource of this.resources.values()) out.line(`private ${resource.member}!: ${resource.className};`);
+        for (const resource of this.access.resources.values()) out.line(`private ${resource.member}!: ${resource.className};`);
         for (const state of this.frameStates) out.line(`private ${state.member} = ${state.kind === "flag" ? "false" : this.noSteps()};`, state.nodeId);
     }
 
@@ -413,7 +386,7 @@ export class SystemEmitter {
     private createLines(out: BlueprintLines, actionTable: string | undefined): void {
         const lines: string[] = [];
         if (!this.scope.document.component.includeDisabled) lines.push(`this.requireAnyForUpdate(this.${this.update.hasEvents ? OWNERS_MEMBER : UNSTARTED_MEMBER});`);
-        for (const resource of this.resources.values()) lines.push(`this.requireResourceForUpdate(${resource.className});`);
+        for (const resource of this.access.resources.values()) lines.push(`this.requireResourceForUpdate(${resource.className});`);
         if (actionTable !== undefined) lines.push(`this.${ACTIONS_MEMBER} = ${this.module.value(RESOLVE_INPUT_ACTIONS)}(${THIS_WORLD}, ${actionTable});`);
         if (lines.length === 0) return;
         out.line("");
@@ -422,15 +395,15 @@ export class SystemEmitter {
         out.line("}");
     }
 
-    private updateLines(out: BlueprintLines, beginOptions: string | undefined, names: ReadonlyMap<PassEmitter, PassNames>): void {
+    private updateLines(out: BlueprintLines, entityOptions: string | undefined, names: ReadonlyMap<PassEmitter, PassNames>): void {
         const includeDisabled = this.scope.document.component.includeDisabled;
         out.line("");
         out.line("onUpdate(): void {");
         out.indented(() => {
             if (this.inputUsed) out.line(`const ${INPUT_LOCAL} = ${THIS_WORLD}.resources.get(${this.module.value(INPUT_RESOURCE)});`);
-            for (const resource of this.resources.values()) out.line(`this.${resource.member} = ${THIS_WORLD}.resources.get(${resource.className});`);
+            for (const resource of this.access.resources.values()) out.line(`this.${resource.member} = ${THIS_WORLD}.resources.get(${resource.className});`);
             const begin = names.get(this.begin);
-            if (begin !== undefined) out.line(`this.${UNSTARTED_MEMBER}.stream(${begin.rows}, ${beginOptions}).consume(this.${BEGIN_CALLBACK});`);
+            if (begin !== undefined) out.line(`this.${UNSTARTED_MEMBER}.stream(${begin.rows}, ${entityOptions}).consume(this.${BEGIN_CALLBACK});`);
             for (const state of this.frameStates) out.line(`this.${state.member} = ${state.initializer};`, state.nodeId);
             if (!this.update.hasEvents) return;
             if (!this.update.runsEveryFrame) out.line(`if (${this.update.idleConditions.join(CONDITION_SEPARATOR)}) return;`);
@@ -441,7 +414,7 @@ export class SystemEmitter {
                 out.line(`for (let remaining = this.${OWNERS_MEMBER}.${count}(); remaining > ${none}; remaining--) this.${UPDATE_CALLBACK}();`);
                 return;
             }
-            const options = includeDisabled ? `${LIST_SEPARATOR}${this.module.value(INCLUDING_DISABLED)}` : "";
+            const options = this.update.usesEntity ? `${LIST_SEPARATOR}${entityOptions}` : includeDisabled ? `${LIST_SEPARATOR}${this.module.value(INCLUDING_DISABLED)}` : "";
             out.line(`this.${OWNERS_MEMBER}.stream(${update.rows}${options}).consume(this.${UPDATE_CALLBACK});`);
         });
         out.line("}");

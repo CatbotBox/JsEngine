@@ -8,9 +8,16 @@ import {engineBlueprintCatalog} from "./engineBlueprintCatalog";
 type GraphNode = readonly [id: string, type: string, values?: Readonly<Record<string, unknown>>];
 type GraphLink = readonly [from: string, to: string];
 
+interface GraphVariable {
+    readonly name: string;
+    readonly type: string;
+    readonly default: unknown;
+}
+
 interface GraphOverrides {
     readonly requires?: readonly string[];
     readonly after?: readonly string[];
+    readonly variables?: readonly GraphVariable[];
 }
 
 interface ExpectedProblem {
@@ -21,6 +28,9 @@ interface ExpectedProblem {
 
 const PATH = "blueprints/mover.blueprint.json";
 const INPUT_ACTIONS = ["jump", "moveUp"];
+const SHOT_PATH = "prefabs/shot.prefab.json";
+const ASSET_PATHS = [SHOT_PATH];
+const DEFAULT_VARIABLES: readonly GraphVariable[] = [{name: "speed", type: "number", default: 2}, {name: "label", type: "string", default: "mover"}];
 const NODE_SPACING = 240;
 const NO_SOURCE = "";
 
@@ -29,13 +39,13 @@ function graph(nodes: readonly GraphNode[], links: readonly GraphLink[], overrid
         format: BLUEPRINT_FILE_FORMAT,
         version: BLUEPRINT_FILE_VERSION,
         component: {name: "Mover", category: "Movers", requires: overrides.requires ?? ["LocalPosition"], includeDisabled: true},
-        variables: [{name: "speed", type: "number", default: 2}, {name: "label", type: "string", default: "mover"}],
+        variables: overrides.variables ?? DEFAULT_VARIABLES,
         settings: {after: overrides.after ?? [], before: [], roles: "ClientAndServer", predicted: false},
         nodes: nodes.map(([id, type, values = {}], index) => ({id, type, at: [index * NODE_SPACING, 0], values})),
         links,
         functions: [],
     }, PATH);
-    return compileBlueprint(document, engineBlueprintCatalog(INPUT_ACTIONS), PATH);
+    return compileBlueprint(document, engineBlueprintCatalog(INPUT_ACTIONS, ASSET_PATHS), PATH);
 }
 
 function expectProblems(compiled: CompiledBlueprint, expected: readonly ExpectedProblem[]): void {
@@ -124,6 +134,52 @@ describe("compileBlueprint problems", () => {
     test("a resource read through field.get points at resource.get", () => {
         const compiled = graph([["tick", "event.tick"], ["hertz", "field.get", {field: "PhysicsSettings.contactHertz"}], ["say", "debug.print"]], [["tick.then", "say.in"], ["hertz.value", "say.value"]]);
         expectProblems(compiled, [{nodeId: "hertz", subject: "PhysicsSettings.contactHertz", message: /PhysicsSettings is a resource; read it with resource\.get/}]);
+    });
+
+    test("a pending entity linked to anything but a structural node names the reading node", () => {
+        const compiled = graph([
+            ["tick", "event.tick"],
+            ["spawn", "structure.spawnPrefab", {prefab: SHOT_PATH}],
+            ["nudge", "entity.setField", {field: "LocalPosition.xyz", value: [1, 0, 0]}],
+            ["say", "debug.print"],
+        ], [["tick.then", "spawn.in"], ["spawn.then", "nudge.in"], ["spawn.spawned", "nudge.entity"], ["nudge.then", "say.in"], ["spawn.spawned", "say.value"]]);
+        expectProblems(compiled, [
+            {nodeId: "nudge", subject: "nudge.entity", message: /takes entity, and spawn\.spawned gives a pending entity, which exists only after the next command buffer playback/},
+            {nodeId: "say", subject: "say.value", message: /takes any, and spawn\.spawned gives a pending entity/},
+        ]);
+    });
+
+    test("a spawned entity read off the spawning node's execution path names the reading node", () => {
+        const compiled = graph([
+            ["tick", "event.tick"],
+            ["choose", "flow.branch", {condition: true}],
+            ["spawn", "structure.spawnPrefab", {prefab: SHOT_PATH}],
+            ["remove", "structure.destroy"],
+        ], [["tick.then", "choose.in"], ["choose.true", "spawn.in"], ["choose.false", "remove.in"], ["spawn.spawned", "remove.entity"]]);
+        expectProblems(compiled, [{nodeId: "remove", subject: "remove.entity", message: /reads spawn\.spawned, which spawn gives only to nodes that run after it on the same execution path/}]);
+    });
+
+    test("an unknown component names the node and a close match, and a resource is refused", () => {
+        const compiled = graph([
+            ["tick", "event.tick"],
+            ["self", "entity.self"],
+            ["tag", "structure.addComponent", {component: "Velocty"}],
+            ["untag", "structure.removeComponent", {component: "PhysicsSettings"}],
+        ], [["tick.then", "tag.in"], ["self.entity", "tag.entity"], ["tag.then", "untag.in"], ["self.entity", "untag.entity"]]);
+        expectProblems(compiled, [
+            {nodeId: "tag", subject: "Velocty", message: /no component is named Velocty.*Velocity/},
+            {nodeId: "untag", subject: "PhysicsSettings", message: /PhysicsSettings is a resource; structure\.removeComponent works on components/},
+        ]);
+    });
+
+    test("an unknown prefab path names the node or the variable and a close match", () => {
+        const compiled = graph([["tick", "event.tick"], ["spawn", "structure.spawnPrefab", {prefab: "prefabs/shoot.prefab.json"}]], [["tick.then", "spawn.in"]], {
+            variables: [{name: "shot", type: "prefab", default: "prefabs/shots.prefab.json"}],
+        });
+        expectProblems(compiled, [
+            {subject: "variables[0].default", message: /no prefab file is named prefabs\/shots\.prefab\.json.*prefabs\/shot\.prefab\.json/},
+            {nodeId: "spawn", subject: "values.prefab", message: /no prefab file is named prefabs\/shoot\.prefab\.json.*prefabs\/shot\.prefab\.json/},
+        ]);
     });
 
     test("graph-level problems name the key at fault and no node", () => {
