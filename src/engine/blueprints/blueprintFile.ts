@@ -1,3 +1,4 @@
+import {BLUEPRINT_FILE_SUFFIX} from "../project/projectManifest";
 import {migrateDocumentJson} from "../scene/documentMigrations";
 import type {DocumentMigrations} from "../scene/documentMigrations";
 import {describeJson, isSceneJsonObject} from "../scene/sceneDocument";
@@ -8,11 +9,14 @@ import type {BlueprintValue} from "./blueprintValues";
 
 export const BLUEPRINT_FILE_FORMAT = "jsengine-blueprint";
 export const BLUEPRINT_FILE_VERSION = 1;
-export const BLUEPRINT_FILE_SUFFIX = ".blueprint.json";
+export {BLUEPRINT_FILE_SUFFIX};
 export const BLUEPRINT_FILE_MIGRATIONS: DocumentMigrations = {currentVersion: BLUEPRINT_FILE_VERSION, steps: []};
 
-const FILE_TEXT_INDENT_SPACES = 2;
+const FILE_TEXT_INDENT = "  ";
 const FILE_TEXT_END = "\n";
+const ITEM_BREAK = ",\n";
+const INLINE_ITEM_SEPARATOR = ", ";
+const EMPTY_OBJECT_TEXT = "{}";
 
 export function isBlueprintFile(path: string): boolean {
     return path.toLowerCase().endsWith(BLUEPRINT_FILE_SUFFIX);
@@ -70,6 +74,26 @@ export function blueprintFileJson(document: BlueprintDocument): SceneJsonObject 
     };
 }
 
+function isScalarJson(value: SceneJsonValue): value is null | boolean | number | string {
+    return value === null || typeof value !== "object";
+}
+
+function jsonText(value: SceneJsonValue, indent: string): string {
+    if (isScalarJson(value)) return JSON.stringify(value);
+    const inner = indent + FILE_TEXT_INDENT;
+    if (Array.isArray(value)) {
+        if (value.every(isScalarJson)) return `[${value.map(item => JSON.stringify(item)).join(INLINE_ITEM_SEPARATOR)}]`;
+        return `[\n${value.map(item => inner + jsonText(item, inner)).join(ITEM_BREAK)}\n${indent}]`;
+    }
+    const entries = Object.entries(value);
+    if (entries.length === 0) return EMPTY_OBJECT_TEXT;
+    return `{\n${entries.map(([key, item]) => `${inner}${JSON.stringify(key)}: ${jsonText(item, inner)}`).join(ITEM_BREAK)}\n${indent}}`;
+}
+
+export function blueprintJsonText(json: SceneJsonObject): string {
+    return jsonText(json, "") + FILE_TEXT_END;
+}
+
 export function blueprintFileText(document: BlueprintDocument): string {
-    return JSON.stringify(blueprintFileJson(document), null, FILE_TEXT_INDENT_SPACES) + FILE_TEXT_END;
+    return blueprintJsonText(blueprintFileJson(document));
 }

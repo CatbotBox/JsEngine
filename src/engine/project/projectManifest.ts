@@ -10,6 +10,7 @@ import type {ProjectUiFont} from "./projectUiFont";
 export const PROJECT_MANIFEST_FILE = "jsengine.project.json";
 export const PROJECT_ENTRY_EXTENSIONS: readonly string[] = [".ts", ".tsx", ".js", ".mjs"];
 export const SCENE_FILE_SUFFIX = ".scene.json";
+export const BLUEPRINT_FILE_SUFFIX = ".blueprint.json";
 export const SCHEMAS_MANIFEST_KEY = "schemas";
 export const SYSTEMS_MANIFEST_KEY = "systems";
 export const KEEP_MANIFEST_KEY = "keep";

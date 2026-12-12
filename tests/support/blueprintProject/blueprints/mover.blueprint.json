@@ -4,9 +4,7 @@
   "component": {
     "name": "Mover",
     "category": "Blueprint Fixture",
-    "requires": [
-      "LocalPosition"
-    ],
+    "requires": ["LocalPosition"],
     "includeDisabled": true
   },
   "variables": [
@@ -31,19 +29,13 @@
     {
       "id": "begin",
       "type": "event.begin",
-      "at": [
-        0,
-        0
-      ],
+      "at": [0, 0],
       "values": {}
     },
     {
       "id": "announce",
       "type": "debug.print",
-      "at": [
-        240,
-        0
-      ],
+      "at": [240, 0],
       "values": {
         "value": "mover began"
       }
@@ -51,35 +43,22 @@
     {
       "id": "lift",
       "type": "field.add",
-      "at": [
-        480,
-        0
-      ],
+      "at": [480, 0],
       "values": {
         "field": "LocalPosition.xyz",
-        "value": [
-          0,
-          0,
-          100
-        ]
+        "value": [0, 0, 100]
       }
     },
     {
       "id": "tick",
       "type": "event.tick",
-      "at": [
-        0,
-        200
-      ],
+      "at": [0, 200],
       "values": {}
     },
     {
       "id": "isMoving",
       "type": "variable.get",
-      "at": [
-        0,
-        320
-      ],
+      "at": [0, 320],
       "values": {
         "variable": "moving"
       }
@@ -87,35 +66,22 @@
     {
       "id": "whenMoving",
       "type": "flow.branch",
-      "at": [
-        240,
-        200
-      ],
+      "at": [240, 200],
       "values": {}
     },
     {
       "id": "advance",
       "type": "field.add",
-      "at": [
-        480,
-        200
-      ],
+      "at": [480, 200],
       "values": {
         "field": "LocalPosition.xyz",
-        "value": [
-          1,
-          0,
-          0
-        ]
+        "value": [1, 0, 0]
       }
     },
     {
       "id": "travelled",
       "type": "variable.get",
-      "at": [
-        480,
-        320
-      ],
+      "at": [480, 320],
       "values": {
         "variable": "travelled"
       }
@@ -123,10 +89,7 @@
     {
       "id": "travelPerTick",
       "type": "resource.get",
-      "at": [
-        480,
-        440
-      ],
+      "at": [480, 440],
       "values": {
         "field": "BlueprintConfig.travelUnitsPerTick"
       }
@@ -134,19 +97,13 @@
     {
       "id": "sum",
       "type": "math.add",
-      "at": [
-        720,
-        320
-      ],
+      "at": [720, 320],
       "values": {}
     },
     {
       "id": "record",
       "type": "variable.set",
-      "at": [
-        960,
-        200
-      ],
+      "at": [960, 200],
       "values": {
         "variable": "travelled"
       }
@@ -154,10 +111,7 @@
     {
       "id": "moveUp",
       "type": "input.actionStep",
-      "at": [
-        0,
-        600
-      ],
+      "at": [0, 600],
       "values": {
         "action": "moveUp"
       }
@@ -165,61 +119,24 @@
     {
       "id": "climb",
       "type": "field.add",
-      "at": [
-        240,
-        600
-      ],
+      "at": [240, 600],
       "values": {
         "field": "LocalPosition.xyz",
-        "value": [
-          0,
-          -1,
-          0
-        ]
+        "value": [0, -1, 0]
       }
     }
   ],
   "links": [
-    [
-      "begin.then",
-      "announce.in"
-    ],
-    [
-      "announce.then",
-      "lift.in"
-    ],
-    [
-      "tick.then",
-      "whenMoving.in"
-    ],
-    [
-      "isMoving.value",
-      "whenMoving.condition"
-    ],
-    [
-      "whenMoving.true",
-      "advance.in"
-    ],
-    [
-      "advance.then",
-      "record.in"
-    ],
-    [
-      "travelled.value",
-      "sum.a"
-    ],
-    [
-      "travelPerTick.value",
-      "sum.b"
-    ],
-    [
-      "sum.result",
-      "record.value"
-    ],
-    [
-      "moveUp.then",
-      "climb.in"
-    ]
+    ["begin.then", "announce.in"],
+    ["announce.then", "lift.in"],
+    ["tick.then", "whenMoving.in"],
+    ["isMoving.value", "whenMoving.condition"],
+    ["whenMoving.true", "advance.in"],
+    ["advance.then", "record.in"],
+    ["travelled.value", "sum.a"],
+    ["travelPerTick.value", "sum.b"],
+    ["sum.result", "record.value"],
+    ["moveUp.then", "climb.in"]
   ],
   "functions": []
 }

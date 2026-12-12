@@ -69,6 +69,65 @@ describe("blueprint files", () => {
         expect(Object.keys(blueprintFileJson(document))).toEqual(["format", "version", "component", "variables", "settings", "nodes", "links", "functions"]);
     });
 
+    test("a blueprint file puts each list of plain values, such as a node position or a link, on one line", () => {
+        const document = parseBlueprintFile(blueprintText(MOVER), BLUEPRINT_PATH);
+        expect(blueprintFileText(document)).toBe([
+            "{",
+            `  "format": "${BLUEPRINT_FILE_FORMAT}",`,
+            `  "version": ${BLUEPRINT_FILE_VERSION},`,
+            "  \"component\": {",
+            "    \"name\": \"Mover\",",
+            "    \"category\": \"Movers\",",
+            "    \"requires\": [\"LocalPosition\"],",
+            "    \"includeDisabled\": true",
+            "  },",
+            "  \"variables\": [",
+            "    {",
+            "      \"name\": \"speed\",",
+            "      \"type\": \"number\",",
+            "      \"default\": 2",
+            "    },",
+            "    {",
+            "      \"name\": \"offset\",",
+            "      \"type\": \"vec3\",",
+            "      \"default\": [0, 1, 0]",
+            "    }",
+            "  ],",
+            "  \"settings\": {",
+            "    \"after\": [\"InputSystem\"],",
+            "    \"before\": [],",
+            "    \"roles\": \"Client\",",
+            "    \"predicted\": false",
+            "  },",
+            "  \"nodes\": [",
+            "    {",
+            "      \"id\": \"n1\",",
+            "      \"type\": \"input.actionStep\",",
+            "      \"at\": [40, 80],",
+            "      \"values\": {",
+            "        \"action\": \"moveUp\"",
+            "      }",
+            "    },",
+            "    {",
+            "      \"id\": \"n2\",",
+            "      \"type\": \"field.add\",",
+            "      \"at\": [320, 80],",
+            "      \"values\": {",
+            "        \"field\": \"LocalPosition.xyz\",",
+            "        \"value\": [0, -1, 0]",
+            "      }",
+            "    }",
+            "  ],",
+            "  \"links\": [",
+            "    [\"n1.then\", \"n2.in\"]",
+            "  ],",
+            "  \"functions\": []",
+            "}",
+            "",
+        ].join("\n"));
+        expect(blueprintFileText({...document, nodes: [{...document.nodes[0], values: {}}]}).includes(`"values": {}`)).toBe(true);
+    });
+
     test("isBlueprintFile matches the suffix in any case", () => {
         expect([isBlueprintFile(BLUEPRINT_PATH), isBlueprintFile("blueprints/MOVER.BLUEPRINT.JSON"), isBlueprintFile("blueprints/mover.json"), isBlueprintFile("mover.curve.json")])
             .toEqual([true, true, false, false]);

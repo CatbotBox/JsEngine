@@ -31,19 +31,12 @@
     {
       "name": "aim",
       "type": "vec2",
-      "default": [
-        0,
-        1
-      ]
+      "default": [0, 1]
     },
     {
       "name": "home",
       "type": "vec3",
-      "default": [
-        1,
-        2,
-        3
-      ]
+      "default": [1, 2, 3]
     }
   ],
   "settings": {
@@ -56,19 +49,13 @@
     {
       "id": "tick",
       "type": "event.tick",
-      "at": [
-        0,
-        0
-      ],
+      "at": [0, 0],
       "values": {}
     },
     {
       "id": "setAmount",
       "type": "variable.set",
-      "at": [
-        240,
-        0
-      ],
+      "at": [240, 0],
       "values": {
         "variable": "amount",
         "value": 2
@@ -77,10 +64,7 @@
     {
       "id": "setLives",
       "type": "variable.set",
-      "at": [
-        480,
-        0
-      ],
+      "at": [480, 0],
       "values": {
         "variable": "lives",
         "value": 5
@@ -89,10 +73,7 @@
     {
       "id": "setAlive",
       "type": "variable.set",
-      "at": [
-        720,
-        0
-      ],
+      "at": [720, 0],
       "values": {
         "variable": "alive",
         "value": false
@@ -101,10 +82,7 @@
     {
       "id": "setLabel",
       "type": "variable.set",
-      "at": [
-        960,
-        0
-      ],
+      "at": [960, 0],
       "values": {
         "variable": "label",
         "value": "kept \"safe\""
@@ -113,25 +91,16 @@
     {
       "id": "setAim",
       "type": "variable.set",
-      "at": [
-        1200,
-        0
-      ],
+      "at": [1200, 0],
       "values": {
         "variable": "aim",
-        "value": [
-          1,
-          0
-        ]
+        "value": [1, 0]
       }
     },
     {
       "id": "home",
       "type": "variable.get",
-      "at": [
-        1200,
-        160
-      ],
+      "at": [1200, 160],
       "values": {
         "variable": "home"
       }
@@ -139,62 +108,28 @@
     {
       "id": "printHome",
       "type": "debug.print",
-      "at": [
-        1440,
-        0
-      ],
+      "at": [1440, 0],
       "values": {}
     },
     {
       "id": "setHome",
       "type": "variable.set",
-      "at": [
-        1680,
-        0
-      ],
+      "at": [1680, 0],
       "values": {
         "variable": "home",
-        "value": [
-          4,
-          5,
-          6
-        ]
+        "value": [4, 5, 6]
       }
     }
   ],
   "links": [
-    [
-      "tick.then",
-      "setAmount.in"
-    ],
-    [
-      "setAmount.then",
-      "setLives.in"
-    ],
-    [
-      "setLives.then",
-      "setAlive.in"
-    ],
-    [
-      "setAlive.then",
-      "setLabel.in"
-    ],
-    [
-      "setLabel.then",
-      "setAim.in"
-    ],
-    [
-      "setAim.then",
-      "printHome.in"
-    ],
-    [
-      "home.value",
-      "printHome.value"
-    ],
-    [
-      "printHome.then",
-      "setHome.in"
-    ]
+    ["tick.then", "setAmount.in"],
+    ["setAmount.then", "setLives.in"],
+    ["setLives.then", "setAlive.in"],
+    ["setAlive.then", "setLabel.in"],
+    ["setLabel.then", "setAim.in"],
+    ["setAim.then", "printHome.in"],
+    ["home.value", "printHome.value"],
+    ["printHome.then", "setHome.in"]
   ],
   "functions": []
 }

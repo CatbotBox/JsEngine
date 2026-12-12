@@ -4,20 +4,14 @@
   "component": {
     "name": "Starter",
     "category": "Blueprint Cases",
-    "requires": [
-      "LocalScale"
-    ],
+    "requires": ["LocalScale"],
     "includeDisabled": false
   },
   "variables": [
     {
       "name": "startScale",
       "type": "vec3",
-      "default": [
-        2,
-        2,
-        2
-      ]
+      "default": [2, 2, 2]
     }
   ],
   "settings": {
@@ -30,19 +24,13 @@
     {
       "id": "begin",
       "type": "event.begin",
-      "at": [
-        0,
-        0
-      ],
+      "at": [0, 0],
       "values": {}
     },
     {
       "id": "startScale",
       "type": "variable.get",
-      "at": [
-        0,
-        160
-      ],
+      "at": [0, 160],
       "values": {
         "variable": "startScale"
       }
@@ -50,10 +38,7 @@
     {
       "id": "grow",
       "type": "field.set",
-      "at": [
-        240,
-        0
-      ],
+      "at": [240, 0],
       "values": {
         "field": "LocalScale.xyz"
       }
@@ -61,28 +46,16 @@
     {
       "id": "announce",
       "type": "debug.print",
-      "at": [
-        480,
-        0
-      ],
+      "at": [480, 0],
       "values": {
         "value": "started"
       }
     }
   ],
   "links": [
-    [
-      "begin.then",
-      "grow.in"
-    ],
-    [
-      "startScale.value",
-      "grow.value"
-    ],
-    [
-      "grow.then",
-      "announce.in"
-    ]
+    ["begin.then", "grow.in"],
+    ["startScale.value", "grow.value"],
+    ["grow.then", "announce.in"]
   ],
   "functions": []
 }
