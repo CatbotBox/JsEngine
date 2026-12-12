@@ -1,10 +1,17 @@
+import {AUDIO_CLIP_ASSET_TYPE_NAME} from "../../engine/audio/audioClip";
+import {EASE_CURVE_ASSET_TYPE_NAME} from "../../engine/animation/easeCurveAssetType";
+import type {BlueprintAssetType} from "../../engine/blueprints/blueprintValues";
+import {PREFAB_ASSET_TYPE_NAME} from "../../engine/scene/fieldSchema";
 import {ENGINE_IMPORT_PREFIX} from "../projectLayout";
 import type {BlueprintImport} from "./blueprintCatalog";
 
+const ENGINE_ANIMATION = `${ENGINE_IMPORT_PREFIX}engine/animation`;
+const ENGINE_AUDIO = `${ENGINE_IMPORT_PREFIX}engine/audio`;
 const ENGINE_CORE = `${ENGINE_IMPORT_PREFIX}engine/core`;
 const ENGINE_INPUT = `${ENGINE_IMPORT_PREFIX}engine/input`;
 const ENGINE_MATH = `${ENGINE_IMPORT_PREFIX}engine/math`;
 const ENGINE_SCENE = `${ENGINE_IMPORT_PREFIX}engine/scene`;
+const ENGINE_TRANSLATION = `${ENGINE_IMPORT_PREFIX}engine/translation`;
 
 function engineName(module: string, name: string): BlueprintImport {
     return {module, name};
@@ -21,6 +28,8 @@ export const COMMAND_BUFFER_OF = engineName(ENGINE_CORE, "commandBufferOf");
 export const NETWORK_ROLES = engineName(ENGINE_CORE, "NetworkRoles");
 export const WORLD_TYPE = engineName(ENGINE_CORE, "World");
 export const ENTITY_TYPE = engineName(ENGINE_CORE, "Entity");
+export const NULL_ENTITY = engineName(ENGINE_CORE, "NULL_ENTITY");
+export const COMPONENT_LOOKUP = engineName(ENGINE_CORE, "ComponentLookup");
 export const INPUT_RESOURCE = engineName(ENGINE_INPUT, "Input");
 export const INPUT_ACTION_TYPE = engineName(ENGINE_INPUT, "InputAction");
 export const RESOLVED_INPUT_ACTIONS_TYPE = engineName(ENGINE_INPUT, "ResolvedInputActions");
@@ -31,6 +40,15 @@ export const VEC2 = engineName(ENGINE_MATH, "Vec2");
 export const VEC3 = engineName(ENGINE_MATH, "Vec3");
 export const READONLY_VEC_TYPE = engineName(ENGINE_MATH, "ReadonlyVec");
 export const COMPONENT_SCHEMA = engineName(ENGINE_SCENE, "componentSchema");
+export const PREFAB_SPAWNER = engineName(ENGINE_SCENE, "PrefabSpawner");
+export const REQUIRE_PREFAB = engineName(ENGINE_SCENE, "requirePrefab");
+export const LOCAL_POSITION = engineName(ENGINE_TRANSLATION, "LocalPosition");
+export const PARENT = engineName(ENGINE_TRANSLATION, "Parent");
+export const ASSET_VALUE_TYPES: Readonly<Record<BlueprintAssetType, BlueprintImport>> = {
+    [PREFAB_ASSET_TYPE_NAME]: engineName(ENGINE_SCENE, "PrefabAsset"),
+    [AUDIO_CLIP_ASSET_TYPE_NAME]: engineName(ENGINE_AUDIO, "AudioClip"),
+    [EASE_CURVE_ASSET_TYPE_NAME]: engineName(ENGINE_ANIMATION, "EaseCurve"),
+};
 
 export function engineEntryPointModule(entryPoint: string): string {
     return `${ENGINE_IMPORT_PREFIX}${entryPoint}`;

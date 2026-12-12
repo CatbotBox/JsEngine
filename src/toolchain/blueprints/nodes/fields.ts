@@ -2,7 +2,7 @@ import type {BlueprintValueType} from "../../../engine/blueprints/blueprintValue
 import {VEC} from "../blueprintEngineNames";
 import {dataInput, dataOutput, EXEC_THEN, execInput, execOutput} from "../blueprintPins";
 import type {BlueprintPin} from "../blueprintPins";
-import type {BlueprintFieldReference, ExpressionNodeDefinition, FieldUse, StatementContext, StatementNodeDefinition} from "../blueprintNodeDefinition";
+import type {BlueprintFieldReference, ExpressionNodeDefinition, FieldUse, ModuleContext, StatementContext, StatementNodeDefinition} from "../blueprintNodeDefinition";
 
 const FIELDS_CATEGORY = "Fields";
 const FIELD_SETTING = "field";
@@ -13,18 +13,24 @@ function isVector(type: BlueprintValueType): boolean {
     return type === "vec2" || type === "vec3";
 }
 
+export function assignmentText(context: ModuleContext, type: BlueprintValueType, target: string, value: string): string {
+    return isVector(type) ? `${context.value(VEC)}.copy(${target}, ${value});` : `${target} = ${value};`;
+}
+
+export function additionText(context: ModuleContext, type: BlueprintValueType, target: string, value: string): string {
+    return isVector(type) ? `${context.value(VEC)}.addInto(${target}, ${target}, ${value});` : `${target} += ${value};`;
+}
+
 export function emitSet(context: StatementContext, field: BlueprintFieldReference): void {
     const target = context.writeTarget(field);
-    const value = context.input(VALUE_PIN).text;
-    context.line(isVector(field.type) ? `${context.value(VEC)}.copy(${target}, ${value});` : `${target} = ${value};`);
+    context.line(assignmentText(context, field.type, target, context.input(VALUE_PIN).text));
     context.wrote();
     context.exec(EXEC_THEN);
 }
 
 function emitAdd(context: StatementContext, field: BlueprintFieldReference): void {
     const target = context.writeTarget(field);
-    const value = context.input(VALUE_PIN).text;
-    context.line(isVector(field.type) ? `${context.value(VEC)}.addInto(${target}, ${target}, ${value});` : `${target} += ${value};`);
+    context.line(additionText(context, field.type, target, context.input(VALUE_PIN).text));
     context.wrote();
     context.exec(EXEC_THEN);
 }

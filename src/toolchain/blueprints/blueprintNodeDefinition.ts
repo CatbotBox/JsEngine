@@ -3,7 +3,7 @@ import type {BlueprintImport, BlueprintTypeRole} from "./blueprintCatalog";
 import type {BlueprintPin} from "./blueprintPins";
 
 export type BlueprintPass = "begin" | "update";
-export type FieldUse = "read" | "write" | "add" | "resource";
+export type FieldUse = "read" | "write" | "add" | "resource" | "entityRead" | "entityWrite" | "entityAdd";
 export type FrameStateKind = "flag" | "count";
 
 export interface BlueprintFieldOwner {
@@ -33,6 +33,7 @@ export interface CountRange {
 export interface NodeSetup {
     field(setting: string, use: FieldUse): BlueprintFieldReference | undefined;
     variable(setting: string): BlueprintFieldReference | undefined;
+    component(setting: string): BlueprintFieldOwner | undefined;
     action(setting: string): string | undefined;
     count(setting: string, range: CountRange): number | undefined;
 }
@@ -40,6 +41,7 @@ export interface NodeSetup {
 export interface NodeSettings {
     field(setting: string): BlueprintFieldReference;
     variable(setting: string): BlueprintFieldReference;
+    component(setting: string): BlueprintFieldOwner;
     action(setting: string): string;
     count(setting: string): number;
 }
@@ -53,9 +55,15 @@ export interface ModuleContext {
 
 export interface DataContext extends ModuleContext {
     readonly settings: NodeSettings;
+    readonly world: string;
     input(pin: string): BlueprintExpression;
     operand(pin: string): string;
     readField(field: BlueprintFieldReference): BlueprintExpression;
+    selfEntity(): string;
+    readEntityField(field: BlueprintFieldReference, entity: string): BlueprintExpression;
+    lookup(owner: BlueprintFieldOwner): string;
+    componentClass(owner: BlueprintFieldOwner): string;
+    readOnly(): string;
 }
 
 export interface ExpressionContext extends DataContext {
@@ -64,12 +72,19 @@ export interface ExpressionContext extends DataContext {
 }
 
 export interface StatementContext extends DataContext {
+    readonly nodeId: string;
+    readonly sourcePath: string;
     line(text: string): void;
     indented(body: () => void): void;
     exec(pin: string): void;
     isLinked(pin: string): boolean;
+    isGiven(pin: string): boolean;
+    isRead(pin: string): boolean;
     writeTarget(field: BlueprintFieldReference): string;
     wrote(): void;
+    local(nameHint: string): string;
+    give(pin: string, expression: BlueprintExpression): void;
+    commandBuffer(): string;
 }
 
 export interface EventContext extends ModuleContext {

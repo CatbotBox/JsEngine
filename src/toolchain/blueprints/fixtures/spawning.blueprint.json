@@ -1,0 +1,147 @@
+{
+  "format": "jsengine-blueprint",
+  "version": 1,
+  "component": {
+    "name": "Spawner",
+    "category": "Blueprint Cases",
+    "requires": ["LocalPosition"],
+    "includeDisabled": false
+  },
+  "variables": [
+    {
+      "name": "shot",
+      "type": "prefab",
+      "default": "prefabs/shot.prefab.json"
+    },
+    {
+      "name": "hit",
+      "type": "audioClip",
+      "default": null
+    },
+    {
+      "name": "fade",
+      "type": "easeCurve",
+      "default": "curves/ease.curve.json"
+    }
+  ],
+  "settings": {
+    "after": [],
+    "before": [],
+    "roles": "ClientAndServer",
+    "predicted": false
+  },
+  "nodes": [
+    {
+      "id": "pressed",
+      "type": "input.actionPressed",
+      "at": [0, 0],
+      "values": {
+        "action": "jump"
+      }
+    },
+    {
+      "id": "shotPrefab",
+      "type": "variable.get",
+      "at": [0, 160],
+      "values": {
+        "variable": "shot"
+      }
+    },
+    {
+      "id": "here",
+      "type": "field.get",
+      "at": [0, 320],
+      "values": {
+        "field": "LocalPosition.xyz"
+      }
+    },
+    {
+      "id": "spawnShot",
+      "type": "structure.spawnPrefab",
+      "at": [240, 0],
+      "values": {}
+    },
+    {
+      "id": "self",
+      "type": "entity.self",
+      "at": [240, 320],
+      "values": {}
+    },
+    {
+      "id": "parentShot",
+      "type": "structure.setParent",
+      "at": [480, 0],
+      "values": {}
+    },
+    {
+      "id": "tagShot",
+      "type": "structure.addComponent",
+      "at": [720, 0],
+      "values": {
+        "component": "Velocity"
+      }
+    },
+    {
+      "id": "spawnLiteral",
+      "type": "structure.spawnPrefab",
+      "at": [960, 0],
+      "values": {
+        "prefab": "prefabs/shot.prefab.json"
+      }
+    },
+    {
+      "id": "released",
+      "type": "input.actionReleased",
+      "at": [0, 480],
+      "values": {
+        "action": "jump"
+      }
+    },
+    {
+      "id": "untag",
+      "type": "structure.removeComponent",
+      "at": [240, 480],
+      "values": {
+        "component": "Velocity"
+      }
+    },
+    {
+      "id": "hide",
+      "type": "structure.disable",
+      "at": [480, 480],
+      "values": {}
+    },
+    {
+      "id": "show",
+      "type": "structure.enable",
+      "at": [720, 480],
+      "values": {}
+    },
+    {
+      "id": "remove",
+      "type": "structure.destroy",
+      "at": [960, 480],
+      "values": {}
+    }
+  ],
+  "links": [
+    ["pressed.then", "spawnShot.in"],
+    ["shotPrefab.value", "spawnShot.prefab"],
+    ["here.value", "spawnShot.position"],
+    ["spawnShot.then", "parentShot.in"],
+    ["spawnShot.spawned", "parentShot.entity"],
+    ["self.entity", "parentShot.parent"],
+    ["parentShot.then", "tagShot.in"],
+    ["spawnShot.spawned", "tagShot.entity"],
+    ["tagShot.then", "spawnLiteral.in"],
+    ["released.then", "untag.in"],
+    ["self.entity", "untag.entity"],
+    ["untag.then", "hide.in"],
+    ["self.entity", "hide.entity"],
+    ["hide.then", "show.in"],
+    ["self.entity", "show.entity"],
+    ["show.then", "remove.in"],
+    ["self.entity", "remove.entity"]
+  ],
+  "functions": []
+}

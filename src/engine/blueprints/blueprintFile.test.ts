@@ -69,6 +69,23 @@ describe("blueprint files", () => {
         expect(Object.keys(blueprintFileJson(document))).toEqual(["format", "version", "component", "variables", "settings", "nodes", "links", "functions"]);
     });
 
+    test("entity and asset variables default to null, take a path for assets, and read back from a file", () => {
+        const variables = [
+            {name: "target", type: "entity"},
+            {name: "shot", type: "prefab", default: "prefabs/shot.prefab.json"},
+            {name: "hit", type: "audioClip", default: null},
+            {name: "fade", type: "easeCurve"},
+        ];
+        const document = parseBlueprintFile(blueprintText({...MOVER, variables}), BLUEPRINT_PATH);
+        expect(document.variables).toEqual([
+            {name: "target", type: "entity", default: null},
+            {name: "shot", type: "prefab", default: "prefabs/shot.prefab.json"},
+            {name: "hit", type: "audioClip", default: null},
+            {name: "fade", type: "easeCurve", default: null},
+        ]);
+        expect(parseBlueprintFile(blueprintFileText(document), BLUEPRINT_PATH)).toEqual(document);
+    });
+
     test("a blueprint file puts each list of plain values, such as a node position or a link, on one line", () => {
         const document = parseBlueprintFile(blueprintText(MOVER), BLUEPRINT_PATH);
         expect(blueprintFileText(document)).toBe([
@@ -155,7 +172,9 @@ describe("blueprint files", () => {
         expect(failure({component: {name: "Mover", requires: "LocalPosition"}})).toThrow(`${LABEL}: component.requires must be a list of names, got "LocalPosition"`);
         expect(failure({component: {name: "Mover", includeDisabled: 1}})).toThrow(`${LABEL}: component.includeDisabled must be true or false, got 1`);
         expect(failure({...MOVER, variables: [{name: "speed", type: "float"}]}))
-            .toThrow(`${LABEL}: variables[0].type must be one of number, integer, boolean, string, vec2, vec3, got "float"`);
+            .toThrow(`${LABEL}: variables[0].type must be one of number, integer, boolean, string, vec2, vec3, entity, prefab, audioClip, easeCurve, got "float"`);
+        expect(failure({...MOVER, variables: [{name: "target", type: "entity", default: 3}]})).toThrow(`${LABEL}: variables[0].default must be null; each instance names its entity, got 3`);
+        expect(failure({...MOVER, variables: [{name: "shot", type: "prefab", default: ""}]})).toThrow(`${LABEL}: variables[0].default must be a prefab file path relative to the project, or null, got ""`);
         expect(failure({...MOVER, variables: [{name: "offset", type: "vec2", default: [1, 2, 3]}]})).toThrow(`${LABEL}: variables[0].default must be [x, y] as finite numbers, got [1,2,3]`);
         expect(failure({...MOVER, variables: [{name: "count", type: "integer", default: 1.5}]})).toThrow(`${LABEL}: variables[0].default must be a whole number, got 1.5`);
         expect(failure({...MOVER, variables: [MOVER.variables[0], MOVER.variables[0]]})).toThrow(`${LABEL}: variables[1].name must be a variable name no other variable uses, got "speed"`);

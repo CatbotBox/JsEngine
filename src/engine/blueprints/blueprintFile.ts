@@ -49,7 +49,7 @@ export function parseBlueprintFile(source: unknown, path?: string): BlueprintDoc
 }
 
 function valueJson(value: BlueprintValue): SceneJsonValue {
-    return typeof value === "object" ? [...value] : value;
+    return value !== null && typeof value === "object" ? [...value] : value;
 }
 
 function variableJson(variable: BlueprintVariable): SceneJsonObject {

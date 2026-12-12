@@ -1,4 +1,5 @@
 import type {BlueprintNode} from "../../engine/blueprints/blueprintDocument";
+import {BLUEPRINT_ASSET_TYPES} from "../../engine/blueprints/blueprintValues";
 import type {BlueprintValueType} from "../../engine/blueprints/blueprintValues";
 import {describeJson} from "../../engine/scene/sceneDocument";
 import {INPUT_MAP_RESOURCE_NAME} from "../../engine/input/inputMap";
@@ -11,7 +12,9 @@ import type {BlueprintScope} from "./blueprintScope";
 
 const FIELD_SEPARATOR = ".";
 const ADDABLE_TYPES: readonly BlueprintValueType[] = ["number", "integer", "vec2", "vec3"];
-const HANDLED_TYPES = "number, integer, boolean, string, vec2 and vec3";
+const ADDING_USES: readonly FieldUse[] = ["add", "entityAdd"];
+const OWN_ROW_WRITES: readonly FieldUse[] = ["write", "add"];
+const HANDLED_TYPES = `number, integer, boolean, string, vec2, vec3 and entity fields, and ${BLUEPRINT_ASSET_TYPES.join(", ")} assets`;
 
 function settingPath(setting: string): string {
     return `values.${setting}`;
@@ -23,12 +26,14 @@ function missingSetting(kind: string, setting: string): never {
 
 export class NodeSettingsResolver implements NodeSetup {
     private readonly fields = new Map<string, BlueprintFieldReference>();
+    private readonly components = new Map<string, BlueprintFieldOwner>();
     private readonly actions = new Map<string, string>();
     private readonly counts = new Map<string, number>();
 
     public readonly settings: NodeSettings = {
         field: setting => this.fields.get(setting) ?? missingSetting("field", setting),
         variable: setting => this.fields.get(setting) ?? missingSetting("variable", setting),
+        component: setting => this.components.get(setting) ?? missingSetting("component", setting),
         action: setting => this.actions.get(setting) ?? missingSetting("action", setting),
         count: setting => this.counts.get(setting) ?? missingSetting("count", setting),
     };
@@ -77,6 +82,25 @@ export class NodeSettingsResolver implements NodeSetup {
         return this.resolved(setting, name, this.scope.ownOwner, field, "read");
     }
 
+    public component(setting: string): BlueprintFieldOwner | undefined {
+        const name = this.node.values[setting];
+        if (typeof name !== "string" || name.length === 0) {
+            this.problem(settingPath(setting), `names a component, got ${describeJson(name)}`);
+            return undefined;
+        }
+        const type = this.scope.type(name);
+        if (type === undefined) {
+            this.problem(name, `no component is named ${name}${closeMatchHint(name, this.scope.componentNames())}`);
+            return undefined;
+        }
+        if (type.owner.role !== "component") {
+            this.problem(name, `${name} is a resource; ${this.node.type} works on components`);
+            return undefined;
+        }
+        this.components.set(setting, type.owner);
+        return type.owner;
+    }
+
     public action(setting: string): string | undefined {
         const name = this.node.values[setting];
         const actions = this.scope.catalog.inputActions;
@@ -115,7 +139,7 @@ export class NodeSettingsResolver implements NodeSetup {
             this.problem(subject, `${owner.name} is a resource; read it with resource.get`);
             return false;
         }
-        if ((use === "write" || use === "add") && !owner.present) {
+        if (OWN_ROW_WRITES.includes(use) && !owner.present) {
             this.problem(subject, `${owner.name} is not in component.requires, so an owner may lack it; require it to set its fields`);
             return false;
         }
@@ -127,8 +151,8 @@ export class NodeSettingsResolver implements NodeSetup {
             this.problem(subject, `${owner.name}.${field.key} is a ${field.kind} field; blueprints handle ${HANDLED_TYPES} fields`);
             return undefined;
         }
-        if (use === "add" && !ADDABLE_TYPES.includes(field.type)) {
-            this.problem(subject, `field.add adds to ${ADDABLE_TYPES.join(", ")} fields, and ${owner.name}.${field.key} is ${field.type}`);
+        if (ADDING_USES.includes(use) && !ADDABLE_TYPES.includes(field.type)) {
+            this.problem(subject, `${this.node.type} adds to ${ADDABLE_TYPES.join(", ")} fields, and ${owner.name}.${field.key} is ${field.type}`);
             return undefined;
         }
         const reference: BlueprintFieldReference = {owner, key: field.key, type: field.type};

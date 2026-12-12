@@ -1,4 +1,5 @@
-import type {BlueprintValueType} from "../../engine/blueprints/blueprintValues";
+import {isBlueprintAssetType} from "../../engine/blueprints/blueprintValues";
+import type {BlueprintAssetType, BlueprintValueType} from "../../engine/blueprints/blueprintValues";
 
 export type BlueprintTypeRole = "component" | "resource";
 
@@ -31,17 +32,28 @@ export interface BlueprintCatalog {
     readonly types: ReadonlyMap<string, BlueprintCatalogType>;
     readonly systems: ReadonlyMap<string, BlueprintCatalogSystem>;
     readonly inputActions: ReadonlySet<string>;
+    readonly assets: ReadonlyMap<BlueprintAssetType, ReadonlySet<string>>;
 }
 
 export interface SchemaFieldShape {
     readonly key: string;
     readonly kind: string;
     readonly nullable?: boolean;
+    readonly assetType?: string;
 }
 
 const NULLABLE_KIND_PREFIX = "nullable ";
+const ASSET_KIND = "asset";
+const ENTITY_KIND = "entity";
+
+function kindOf(field: SchemaFieldShape): string {
+    if (field.kind === ASSET_KIND && field.assetType !== undefined) return `${field.assetType} ${ASSET_KIND}`;
+    return field.nullable === true ? `${NULLABLE_KIND_PREFIX}${field.kind}` : field.kind;
+}
 
 function valueTypeOf(field: SchemaFieldShape): BlueprintValueType | undefined {
+    if (field.kind === ENTITY_KIND) return ENTITY_KIND;
+    if (field.kind === ASSET_KIND) return field.assetType !== undefined && isBlueprintAssetType(field.assetType) ? field.assetType : undefined;
     if (field.nullable === true) return undefined;
     switch (field.kind) {
         case "number":
@@ -59,7 +71,7 @@ function valueTypeOf(field: SchemaFieldShape): BlueprintValueType | undefined {
 export function blueprintFieldsOf(fields: readonly SchemaFieldShape[]): ReadonlyMap<string, BlueprintCatalogField> {
     return new Map(fields.map(field => [field.key, {
         key: field.key,
-        kind: field.nullable === true ? `${NULLABLE_KIND_PREFIX}${field.kind}` : field.kind,
+        kind: kindOf(field),
         type: valueTypeOf(field),
     }]));
 }

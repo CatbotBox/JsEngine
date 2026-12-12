@@ -5,6 +5,7 @@ import {projectActionNames} from "../generate/inputActions";
 import {SOURCE_EXTENSION_PATTERN} from "../generate/projectSources";
 import type {ExportReference, ProjectSources} from "../generate/projectSources";
 import {projectSchemaAnalysis} from "../generate/schemas";
+import {blueprintAssetPathsUnder} from "./blueprintAssets";
 import {blueprintFieldsOf} from "./blueprintCatalog";
 import type {BlueprintCatalog, BlueprintCatalogField, BlueprintCatalogSystem, BlueprintCatalogType, BlueprintImport} from "./blueprintCatalog";
 import {BEFORE_TRANSLATION_GROUP} from "./blueprintEngineNames";
@@ -96,5 +97,6 @@ export function projectBlueprintCatalog(sources: ProjectSources, graphs: readonl
         types: firstOfEach(types.map(type => [type.name, type] as const)),
         systems: firstOfEach(systems),
         inputActions: new Set(projectActionNames(sources).names),
+        assets: blueprintAssetPathsUnder(sources.folder),
     };
 }

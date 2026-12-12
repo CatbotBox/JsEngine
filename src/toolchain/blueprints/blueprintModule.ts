@@ -1,8 +1,10 @@
-import type {BlueprintDocument, BlueprintVariable} from "../../engine/blueprints/blueprintDocument";
+import {isBlueprintAssetType} from "../../engine/blueprints/blueprintValues";
 import type {BlueprintValue, BlueprintValueType} from "../../engine/blueprints/blueprintValues";
+import {PREFAB_ASSET_TYPE_NAME} from "../../engine/scene/fieldSchema";
 import {GENERATED_INDENT} from "../generate/generatedModule";
 import type {BlueprintImport} from "./blueprintCatalog";
-import {COMPONENT_CLASS, COMPONENT_SCHEMA, VEC2, VEC3} from "./blueprintEngineNames";
+import {ASSET_VALUE_TYPES, COMPONENT_CLASS, COMPONENT_SCHEMA, NULL_ENTITY, VEC2, VEC3} from "./blueprintEngineNames";
+import type {LiteralAssetField} from "./blueprintGraph";
 import {BlueprintImports} from "./blueprintImports";
 import {BlueprintNames} from "./blueprintNames";
 import type {ModuleContext} from "./blueprintNodeDefinition";
@@ -14,18 +16,30 @@ export const LOCAL_NAMES: readonly string[] = ["row", "wrote", "remaining", "inp
 
 const VALUE_SEPARATOR = ", ";
 const VECTOR_FACTORY = "alloc";
+const ASSET_SCHEMA_METHOD = "asset";
+const NO_ASSET = "undefined";
 
 interface NamedText {
     readonly name: string;
     readonly lines: readonly string[];
 }
 
+interface OwnField {
+    readonly key: string;
+    readonly type: BlueprintValueType;
+    readonly value: BlueprintValue;
+}
+
 export function vectorText(constructorName: string, values: readonly number[]): string {
     return `${constructorName}.${VECTOR_FACTORY}(${values.map(String).join(VALUE_SEPARATOR)})`;
 }
 
-function schemaMethod(type: BlueprintValueType): string {
-    return type;
+function schemaCall(field: OwnField): string {
+    const key = JSON.stringify(field.key);
+    if (!isBlueprintAssetType(field.type)) return `.${field.type}(${key})`;
+    const options = typeof field.value === "string" ? `${VALUE_SEPARATOR}{defaultPath: ${JSON.stringify(field.value)}}` : "";
+    if (field.type === PREFAB_ASSET_TYPE_NAME) return `.${PREFAB_ASSET_TYPE_NAME}(${key}${options})`;
+    return `.${ASSET_SCHEMA_METHOD}(${key}${VALUE_SEPARATOR}${JSON.stringify(field.type)}${options})`;
 }
 
 export class BlueprintModule implements ModuleContext {
@@ -93,16 +107,20 @@ export class BlueprintModule implements ModuleContext {
         return [...this.functions.values()].map(each => each.lines);
     }
 
-    public componentLines(): string[] {
+    public componentLines(literalAssets: readonly LiteralAssetField[]): string[] {
         const {document} = this.scope;
         const component = this.value(COMPONENT_CLASS), schema = this.value(COMPONENT_SCHEMA);
         const requires = document.component.requires.map(name => this.value(this.scope.catalog.types.get(name)!.source));
-        const fields = document.variables.map(variable => `${GENERATED_INDENT}public ${variable.name} = ${this.initializerOf(variable)};`);
+        const ownFields: OwnField[] = [
+            ...document.variables.map(variable => ({key: variable.name, type: variable.type, value: variable.default})),
+            ...literalAssets.map(literal => ({key: literal.key, type: literal.type, value: literal.path})),
+        ];
+        const fields = ownFields.map(field => `${GENERATED_INDENT}public ${this.declarationOf(field)};`);
         return [
             `export class ${this.componentName} extends ${component} {`,
             ...(requires.length === 0 ? [] : [`${GENERATED_INDENT}public static readonly requires = [${requires.join(VALUE_SEPARATOR)}];`]),
             `${GENERATED_INDENT}public static readonly schema = ${schema}(${this.componentName}, ${JSON.stringify(this.componentName)})`,
-            ...document.variables.map(variable => `${GENERATED_INDENT}${GENERATED_INDENT}.${schemaMethod(variable.type)}(${JSON.stringify(variable.name)})`),
+            ...ownFields.map(field => `${GENERATED_INDENT}${GENERATED_INDENT}${schemaCall(field)}`),
             `${GENERATED_INDENT}${GENERATED_INDENT}.category(${JSON.stringify(document.component.category)})`,
             `${GENERATED_INDENT}${GENERATED_INDENT}.build();`,
             ...(fields.length === 0 ? [] : ["", ...fields]),
@@ -119,8 +137,9 @@ export class BlueprintModule implements ModuleContext {
         ];
     }
 
-    private initializerOf(variable: BlueprintVariable): string {
-        return this.valueText(variable.type, variable.default);
+    private declarationOf(field: OwnField): string {
+        if (isBlueprintAssetType(field.type)) return `${field.key}: ${this.type(ASSET_VALUE_TYPES[field.type])} | undefined = ${NO_ASSET}`;
+        return `${field.key} = ${this.valueText(field.type, field.value)}`;
     }
 
     public valueText(type: BlueprintValueType, value: BlueprintValue): string {
@@ -131,8 +150,10 @@ export class BlueprintModule implements ModuleContext {
                 return vectorText(this.value(VEC3), value as readonly number[]);
             case "string":
                 return JSON.stringify(value);
+            case "entity":
+                return this.value(NULL_ENTITY);
             default:
-                return String(value);
+                return isBlueprintAssetType(type) ? NO_ASSET : String(value);
         }
     }
 

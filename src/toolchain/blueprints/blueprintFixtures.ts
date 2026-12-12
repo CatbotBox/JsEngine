@@ -12,6 +12,7 @@ const EXPECTED_FOLDER = join(FIXTURES_FOLDER, "generated");
 const FIXTURE_PROJECT_FOLDER = "src/toolchain/blueprints/fixtures";
 const EXPECTED_EXTENSION = ".ts";
 const INPUT_ACTIONS = ["jump", "moveUp"];
+const ASSET_PATHS = ["prefabs/shot.prefab.json", "audio/hit.wav", "curves/ease.curve.json"];
 const LF = "\n";
 
 export const BLUEPRINT_FIXTURES_UPDATE_COMMAND = "bun run generate:blueprint-fixtures";
@@ -38,7 +39,7 @@ export function blueprintFixtureText(name: string): string {
 
 export function compileBlueprintFixture(name: string): CompiledBlueprint {
     const path = `${FIXTURE_PROJECT_FOLDER}/${name}${BLUEPRINT_FILE_SUFFIX}`;
-    return compileBlueprint(parseBlueprintFile(blueprintFixtureText(name), path), engineBlueprintCatalog(INPUT_ACTIONS), path);
+    return compileBlueprint(parseBlueprintFile(blueprintFixtureText(name), path), engineBlueprintCatalog(INPUT_ACTIONS, ASSET_PATHS), path);
 }
 
 export function expectedBlueprintFixtureSource(name: string): string {
