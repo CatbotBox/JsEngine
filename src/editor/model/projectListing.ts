@@ -21,6 +21,7 @@ export const PROJECT_ITEM_BADGES: Readonly<Record<ProjectItemRef["kind"], string
     textAnimation: "TANM",
     audio: "SND",
     curve: "CRV",
+    blueprint: "BLPR",
     code: "CODE",
     other: "FILE",
 };

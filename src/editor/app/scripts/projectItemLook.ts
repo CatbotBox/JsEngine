@@ -27,6 +27,7 @@ export const BADGE_BACKGROUNDS: Readonly<Record<ProjectItemKind, TextColor>> = {
     textAnimation: TextColor.packedRgb(0x5a2d4a),
     audio: TextColor.packedRgb(0x2a3445),
     curve: TextColor.packedRgb(0x1f3f6b),
+    blueprint: TextColor.packedRgb(0x6b4a1f),
     code: TextColor.packedRgb(0x6b4a1f),
     other: TextColor.packedRgb(0x2a3445),
 };

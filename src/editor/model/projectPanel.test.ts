@@ -2,6 +2,7 @@ import {afterEach, describe, expect, test} from "../../engine/testing/harness";
 import type {Entity} from "../../engine/core";
 import {PLAIN_CLICK} from "../../engine/ui/selection/listSelection";
 import {acceptsFolderDrop, assetDragPayload, movedPathsFor} from "./projectDrops";
+import {projectFileKind} from "./projectFiles";
 import {projectKeyAction} from "./projectKeys";
 import {PROJECT_ITEM_BADGES, projectCrumbs} from "./projectListing";
 import {projectPanelFixture} from "./projectPanelTestHarness";
@@ -20,6 +21,9 @@ const EMPTY_FOLDERS = ["audio"];
 const ENTITY = 4 as Entity;
 const EXTEND: typeof PLAIN_CLICK = {toggle: false, extend: true};
 const DELETE_CONFIRMED = true;
+const BLUEPRINT_PATH = "blueprints/mover.blueprint.json";
+const SCRIPT_PATH = "scripts/mover.ts";
+const IMAGE_PATH = "art/hero.png";
 
 const fixtures: ProjectPanelFixture[] = [];
 
@@ -75,6 +79,14 @@ describe("ProjectPanel listing", () => {
         fixture.panel.clickItem("README.md", EXTEND);
         expect(fixture.panel.selectedPaths).toEqual(["art", "audio", "scenes", "README.md"]);
         expect(fixture.workspace.inspectedFile?.path).toBe("README.md");
+    });
+
+    test("activating a blueprint opens it in the external editor like a script, and activating an image opens nothing", async () => {
+        const fixture = await opened();
+        const openedExternally: string[] = [];
+        Object.assign(fixture.files, {openExternally: async (path: string) => void openedExternally.push(path)});
+        for (const path of [BLUEPRINT_PATH, SCRIPT_PATH, IMAGE_PATH]) fixture.panel.activate(path, projectFileKind(path));
+        expect(openedExternally).toEqual([BLUEPRINT_PATH, SCRIPT_PATH]);
     });
 });
 
