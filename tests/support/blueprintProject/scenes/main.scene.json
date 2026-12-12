@@ -44,6 +44,23 @@
           "travelled": 0
         }
       }
+    },
+    {
+      "id": 3,
+      "name": "Spawner",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            0,
+            0,
+            0
+          ]
+        },
+        "Spawner": {
+          "target": 2
+        }
+      }
     }
   ]
 }

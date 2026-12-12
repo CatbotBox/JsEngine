@@ -13,6 +13,26 @@
         "buttons": [],
         "gamepadButtons": [],
         "gamepadAxes": []
+      },
+      {
+        "name": "fire",
+        "keys": [
+          "Space"
+        ],
+        "chords": [],
+        "buttons": [],
+        "gamepadButtons": [],
+        "gamepadAxes": []
+      },
+      {
+        "name": "clear",
+        "keys": [
+          "Down"
+        ],
+        "chords": [],
+        "buttons": [],
+        "gamepadButtons": [],
+        "gamepadAxes": []
       }
     ]
   }
