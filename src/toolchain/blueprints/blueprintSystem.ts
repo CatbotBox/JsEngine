@@ -30,9 +30,10 @@ import type {
     DataContext,
     EventContext,
     ExpressionContext,
+    EventLoop,
     FrameStateKind,
-    ModuleContext,
     StatementContext,
+    SystemContext,
 } from "./blueprintNodeDefinition";
 import {ENTITY_ROW_KEY, PassEmitter, ROW_PARAMETER} from "./blueprintPass";
 import type {RowMode} from "./blueprintPass";
@@ -60,10 +61,24 @@ const LIST_SEPARATOR = ", ";
 const CONDITION_SEPARATOR = " && ";
 const ROW_MODES: readonly RowMode[] = ["read", "write", "optional"];
 const UNRESOLVED_OUTPUT = "undefined";
+const KEY_SEPARATOR = "\0";
 
 interface FrameState {
     readonly member: string;
     readonly kind: FrameStateKind;
+    readonly initializer: string;
+    readonly nodeId: string;
+}
+
+interface FrameValue {
+    readonly member: string;
+    readonly type: string;
+    readonly initializer: string;
+    readonly nodeId: string;
+}
+
+interface SystemMember {
+    readonly member: string;
     readonly initializer: string;
     readonly nodeId: string;
 }
@@ -90,10 +105,11 @@ export class SystemEmitter {
     private readonly update = new PassEmitter("update");
     private readonly access: FieldAccess;
     private readonly frameStates: FrameState[] = [];
+    private readonly frameValues = new Map<string, FrameValue>();
+    private readonly systemMembers = new Map<string, SystemMember>();
     private readonly actions: string[] = [];
     private readonly reportedReads = new Set<string>();
     private inputUsed = false;
-    private readonly moduleContext: ModuleContext;
 
     public constructor(
         private readonly module: BlueprintModule,
@@ -102,12 +118,28 @@ export class SystemEmitter {
         private readonly problems: BlueprintProblems,
     ) {
         this.access = new FieldAccess(module, this.members);
-        this.moduleContext = {
+    }
+
+    private systemContext(nodeId: string): SystemContext {
+        const module = this.module;
+        return {
             value: source => module.value(source),
             type: source => module.type(source),
             constant: (nameHint, text) => module.constant(nameHint, text),
             moduleFunction: (nameHint, lines) => module.moduleFunction(nameHint, lines),
+            world: THIS_WORLD,
+            systemMember: (nameHint, initializer) => this.systemMember(nodeId, nameHint, initializer),
+            ownComponent: () => module.componentName,
         };
+    }
+
+    private systemMember(nodeId: string, nameHint: string, initializer: string): string {
+        const key = `${nameHint}${KEY_SEPARATOR}${initializer}`;
+        const known = this.systemMembers.get(key);
+        if (known !== undefined) return `this.${known.member}`;
+        const member = this.members.claim(`${MEMBER_PREFIX}${identifierFrom(nameHint)}`);
+        this.systemMembers.set(key, {member, initializer, nodeId});
+        return `this.${member}`;
     }
 
     public emit(): SystemLines | undefined {
@@ -138,7 +170,17 @@ export class SystemEmitter {
                 this.block(pass, id, `for (let remaining = ${trigger.state}; remaining > ${none}; remaining--) {`, body);
                 return;
             }
+            case "each":
+                pass.idleConditions.push(trigger.idle);
+                this.block(pass, id, trigger.head, () => this.eventLoopBody(pass, id, trigger, body));
+                return;
         }
+    }
+
+    private eventLoopBody(pass: PassEmitter, nodeId: string, loop: EventLoop, body: () => void): void {
+        pass.lines.line(`if (${loop.skip}) continue;`, nodeId);
+        for (const output of loop.gives) pass.give(pinKey(nodeId, output.pin), output.expression);
+        body();
     }
 
     private block(pass: PassEmitter, nodeId: string, head: string, body: () => void): void {
@@ -157,10 +199,10 @@ export class SystemEmitter {
     }
 
     private eventContext(event: ResolvedEvent): EventContext {
+        const pass = event.definition.pass === "begin" ? this.begin : this.update;
         return {
-            ...this.moduleContext,
+            ...this.systemContext(event.node.id),
             settings: event.settings,
-            world: THIS_WORLD,
             input: () => {
                 this.inputUsed = true;
                 return INPUT_LOCAL;
@@ -174,14 +216,28 @@ export class SystemEmitter {
                 this.frameStates.push({member, kind, initializer, nodeId: event.node.id});
                 return `this.${member}`;
             },
+            frameValue: (nameHint, type, initializer) => this.frameValue(event.node.id, nameHint, type, initializer),
+            rowEntity: () => {
+                pass.usesEntity = true;
+                return `${ROW_PARAMETER}.${ENTITY_ROW_KEY}`;
+            },
+            local: nameHint => this.module.names.claim(nameHint),
         };
+    }
+
+    private frameValue(nodeId: string, nameHint: string, type: string, initializer: string): string {
+        const key = `${nameHint}${KEY_SEPARATOR}${initializer}`;
+        const known = this.frameValues.get(key);
+        if (known !== undefined) return `this.${known.member}`;
+        const member = this.members.claim(`${MEMBER_PREFIX}${identifierFrom(nameHint)}`);
+        this.frameValues.set(key, {member, type, initializer, nodeId});
+        return `this.${member}`;
     }
 
     private dataContext(pass: PassEmitter, resolved: ResolvedNode): DataContext {
         return {
-            ...this.moduleContext,
+            ...this.systemContext(resolved.node.id),
             settings: resolved.settings,
-            world: THIS_WORLD,
             input: pin => this.inputExpression(pass, resolved, pin),
             operand: pin => parenthesized(this.inputExpression(pass, resolved, pin)),
             readField: field => this.access.readField(pass, field),
@@ -243,8 +299,7 @@ export class SystemEmitter {
         if (source !== undefined) {
             const producer = this.graph.nodes.get(source.nodeId)!;
             const definition = producer.definition;
-            if (definition.kind === "statement") return this.statementOutput(pass, {nodeId: resolved.node.id, pin}, source);
-            if (definition.kind !== "expression") throw new Error(`${source.nodeId} gives data but is not an expression node`);
+            if (definition.kind !== "expression") return this.statementOutput(pass, {nodeId: resolved.node.id, pin}, source);
             return definition.emit(this.expressionContext(pass, producer, source.pin));
         }
         const literalAsset = this.graph.literalAssets.get(input);
@@ -370,9 +425,11 @@ export class SystemEmitter {
         if (this.update.hasEvents) out.line(`private readonly ${OWNERS_MEMBER} = this.createEntityQuery([${own}]);`);
         if (this.begin.hasEvents) out.line(`private readonly ${UNSTARTED_MEMBER} = this.createEntityQuery([${own}], [${this.module.tagName}]);`);
         for (const lookup of this.access.lookups.values()) out.line(`private readonly ${lookup.member} = new ${this.module.value(COMPONENT_LOOKUP)}(this, ${lookup.className});`);
+        for (const member of this.systemMembers.values()) out.line(`private readonly ${member.member} = ${member.initializer};`, member.nodeId);
         if (actionTable !== undefined) out.line(`private ${ACTIONS_MEMBER}!: ${this.module.type(RESOLVED_INPUT_ACTIONS_TYPE)}<typeof ${actionTable}>;`);
         for (const resource of this.access.resources.values()) out.line(`private ${resource.member}!: ${resource.className};`);
         for (const state of this.frameStates) out.line(`private ${state.member} = ${state.kind === "flag" ? "false" : this.noSteps()};`, state.nodeId);
+        for (const value of this.frameValues.values()) out.line(`private ${value.member}!: ${value.type};`, value.nodeId);
     }
 
     private orderLines(out: BlueprintLines, method: string, systems: readonly string[], system: string): void {
@@ -406,6 +463,7 @@ export class SystemEmitter {
             const begin = names.get(this.begin);
             if (begin !== undefined) out.line(`this.${UNSTARTED_MEMBER}.stream(${begin.rows}, ${entityOptions}).consume(this.${BEGIN_CALLBACK});`);
             for (const state of this.frameStates) out.line(`this.${state.member} = ${state.initializer};`, state.nodeId);
+            for (const value of this.frameValues.values()) out.line(`this.${value.member} = ${value.initializer};`, value.nodeId);
             if (!this.update.hasEvents) return;
             if (!this.update.runsEveryFrame) out.line(`if (${this.update.idleConditions.join(CONDITION_SEPARATOR)}) return;`);
             const update = names.get(this.update);

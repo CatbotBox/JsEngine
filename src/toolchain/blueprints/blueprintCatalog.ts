@@ -36,6 +36,7 @@ export interface BlueprintCatalog {
     readonly systems: ReadonlyMap<string, BlueprintCatalogSystem>;
     readonly inputActions: ReadonlySet<string>;
     readonly assets: ReadonlyMap<BlueprintAssetType, ReadonlySet<string>>;
+    readonly scenes: ReadonlySet<string>;
 }
 
 export interface SchemaFieldShape {

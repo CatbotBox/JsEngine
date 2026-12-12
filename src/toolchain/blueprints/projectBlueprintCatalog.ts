@@ -5,7 +5,7 @@ import {projectActionNames} from "../generate/inputActions";
 import {SOURCE_EXTENSION_PATTERN} from "../generate/projectSources";
 import type {ExportReference, ProjectSources} from "../generate/projectSources";
 import {projectSchemaAnalysis} from "../generate/schemas";
-import {blueprintAssetPathsUnder} from "./blueprintAssets";
+import {blueprintAssetPaths, blueprintFilePathsUnder, scenePaths} from "./blueprintAssets";
 import {blueprintFieldsOf, variableFieldOf} from "./blueprintCatalog";
 import type {BlueprintCatalog, BlueprintCatalogField, BlueprintCatalogSystem, BlueprintCatalogType, BlueprintImport} from "./blueprintCatalog";
 import {BEFORE_TRANSLATION_GROUP} from "./blueprintEngineNames";
@@ -96,10 +96,12 @@ export function projectBlueprintCatalog(sources: ProjectSources, graphs: readonl
     const snapshot = sources.snapshot();
     const types = [...engineBlueprintTypes(), ...projectTypes(snapshot, importingFile), ...graphs.flatMap(graph => graphTypes(sources, importingFile, graph))];
     const systems = [...engineBlueprintSystems(), ...projectSystems(snapshot, importingFile), ...graphs.flatMap(graph => graphSystems(sources, importingFile, graph))];
+    const files = blueprintFilePathsUnder(sources.folder);
     return {
         types: firstOfEach(types.map(type => [type.name, type] as const)),
         systems: firstOfEach(systems),
         inputActions: new Set(projectActionNames(sources).names),
-        assets: blueprintAssetPathsUnder(sources.folder),
+        assets: blueprintAssetPaths(files),
+        scenes: scenePaths(files),
     };
 }
