@@ -2,7 +2,7 @@ import {ENGINE_SCHEMAS} from "../../engine/scene/engineComponentSchemas";
 import type {SchemaEntry} from "../../engine/scene/schemaEntries";
 import {ENGINE_SYSTEM_CLASSES, engineSchemaModuleExportOf, engineSystemGroupOf} from "../generate/engineCatalog";
 import type {SourceExport} from "../generate/engineCatalog";
-import {blueprintAssetPaths} from "./blueprintAssets";
+import {blueprintAssetPaths, scenePaths} from "./blueprintAssets";
 import {blueprintFieldsOf} from "./blueprintCatalog";
 import type {BlueprintCatalog, BlueprintCatalogSystem, BlueprintCatalogType, BlueprintImport} from "./blueprintCatalog";
 import {engineEntryPointModule} from "./blueprintEngineNames";
@@ -48,5 +48,6 @@ export function engineBlueprintCatalog(inputActions: Iterable<string>, assetPath
         systems: engineBlueprintSystems(),
         inputActions: new Set(inputActions),
         assets: blueprintAssetPaths(assetPaths),
+        scenes: scenePaths(assetPaths),
     };
 }

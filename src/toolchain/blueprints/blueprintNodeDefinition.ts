@@ -46,6 +46,7 @@ export interface NodeSetup {
     component(setting: string): BlueprintFieldOwner | undefined;
     createdComponent(setting: string): CreatedComponent | undefined;
     action(setting: string): string | undefined;
+    scene(setting: string): string | undefined;
     count(setting: string, range: CountRange): number | undefined;
 }
 
@@ -55,6 +56,7 @@ export interface NodeSettings {
     component(setting: string): BlueprintFieldOwner;
     createdComponent(setting: string): CreatedComponent;
     action(setting: string): string;
+    scene(setting: string): string;
     count(setting: string): number;
 }
 
@@ -65,9 +67,14 @@ export interface ModuleContext {
     moduleFunction(nameHint: string, lines: (name: string) => readonly string[]): string;
 }
 
-export interface DataContext extends ModuleContext {
-    readonly settings: NodeSettings;
+export interface SystemContext extends ModuleContext {
     readonly world: string;
+    systemMember(nameHint: string, initializer: string): string;
+    ownComponent(): string;
+}
+
+export interface DataContext extends SystemContext {
+    readonly settings: NodeSettings;
     input(pin: string): BlueprintExpression;
     operand(pin: string): string;
     readField(field: BlueprintFieldReference): BlueprintExpression;
@@ -100,18 +107,33 @@ export interface StatementContext extends DataContext {
     ownAssetFields(): readonly BlueprintFieldReference[];
 }
 
-export interface EventContext extends ModuleContext {
+export interface EventContext extends SystemContext {
     readonly settings: NodeSettings;
-    readonly world: string;
     input(): string;
     actionReference(action: string): string;
     frameState(nameHint: string, kind: FrameStateKind, initializer: string): string;
+    frameValue(nameHint: string, type: string, initializer: string): string;
+    rowEntity(): string;
+    local(nameHint: string): string;
+}
+
+export interface EventOutput {
+    readonly pin: string;
+    readonly expression: BlueprintExpression;
+}
+
+export interface EventLoop {
+    readonly idle: string;
+    readonly head: string;
+    readonly skip: string;
+    readonly gives: readonly EventOutput[];
 }
 
 export type EventTrigger =
     | {readonly kind: "always"}
     | {readonly kind: "flag"; readonly state: string}
-    | {readonly kind: "count"; readonly state: string};
+    | {readonly kind: "count"; readonly state: string}
+    | ({readonly kind: "each"} & EventLoop);
 
 interface NodeDefinitionBase {
     readonly type: string;

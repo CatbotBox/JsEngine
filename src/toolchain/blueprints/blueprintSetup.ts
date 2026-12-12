@@ -31,6 +31,7 @@ export class NodeSettingsResolver implements NodeSetup {
     private readonly components = new Map<string, BlueprintFieldOwner>();
     private readonly createdComponents = new Map<string, CreatedComponent>();
     private readonly actions = new Map<string, string>();
+    private readonly scenes = new Map<string, string>();
     private readonly counts = new Map<string, number>();
 
     public readonly settings: NodeSettings = {
@@ -39,6 +40,7 @@ export class NodeSettingsResolver implements NodeSetup {
         component: setting => this.components.get(setting) ?? missingSetting("component", setting),
         createdComponent: setting => this.createdComponents.get(setting) ?? missingSetting("component", setting),
         action: setting => this.actions.get(setting) ?? missingSetting("action", setting),
+        scene: setting => this.scenes.get(setting) ?? missingSetting("scene", setting),
         count: setting => this.counts.get(setting) ?? missingSetting("count", setting),
     };
 
@@ -151,6 +153,21 @@ export class NodeSettingsResolver implements NodeSetup {
         }
         this.actions.set(setting, name);
         return name;
+    }
+
+    public scene(setting: string): string | undefined {
+        const path = this.node.values[setting];
+        const scenes = this.scope.catalog.scenes;
+        if (typeof path !== "string" || path.length === 0) {
+            this.problem(settingPath(setting), `names a scene file, got ${describeJson(path)}`);
+            return undefined;
+        }
+        if (!scenes.has(path)) {
+            this.problem(settingPath(setting), `no scene file is named ${path}${closeMatchHint(path, scenes)}`);
+            return undefined;
+        }
+        this.scenes.set(setting, path);
+        return path;
     }
 
     public count(setting: string, range: CountRange): number | undefined {

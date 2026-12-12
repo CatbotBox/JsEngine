@@ -2,6 +2,7 @@ import {AUDIO_CLIP_ASSET_TYPE, AUDIO_CLIP_ASSET_TYPE_NAME} from "../../engine/au
 import {EASE_CURVE_ASSET_TYPE, EASE_CURVE_ASSET_TYPE_NAME} from "../../engine/animation/easeCurveAssetType";
 import {BLUEPRINT_ASSET_TYPES} from "../../engine/blueprints/blueprintValues";
 import type {BlueprintAssetType} from "../../engine/blueprints/blueprintValues";
+import {SCENE_FILE_SUFFIX} from "../../engine/project/projectManifest";
 import {PREFAB_ASSET_TYPE_NAME} from "../../engine/scene/fieldSchema";
 import {PREFAB_ASSET_TYPE} from "../../engine/scene/prefabAssetType";
 import {documentPathsUnder} from "../projectDocuments";
@@ -26,6 +27,14 @@ export function blueprintAssetPaths(paths: Iterable<string>): ReadonlyMap<Bluepr
     return byType;
 }
 
-export function blueprintAssetPathsUnder(folder: string): ReadonlyMap<BlueprintAssetType, ReadonlySet<string>> {
-    return blueprintAssetPaths(documentPathsUnder(folder, path => assetTypeOfFile(path) !== undefined));
+export function scenePaths(paths: Iterable<string>): ReadonlySet<string> {
+    return new Set([...paths].filter(isScenePath));
+}
+
+function isScenePath(path: string): boolean {
+    return path.toLowerCase().endsWith(SCENE_FILE_SUFFIX);
+}
+
+export function blueprintFilePathsUnder(folder: string): readonly string[] {
+    return documentPathsUnder(folder, path => assetTypeOfFile(path) !== undefined || isScenePath(path));
 }
