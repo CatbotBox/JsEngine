@@ -61,6 +61,71 @@
           "target": 2
         }
       }
+    },
+    {
+      "id": 4,
+      "name": "Bumper",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            0,
+            -20,
+            0
+          ]
+        },
+        "SphereCollider": {
+          "radiusUnits": 1
+        },
+        "Bumper": {}
+      }
+    },
+    {
+      "id": 5,
+      "name": "Ball",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            10,
+            -20,
+            0
+          ]
+        },
+        "SphereCollider": {
+          "radiusUnits": 1
+        }
+      }
+    },
+    {
+      "id": 6,
+      "name": "Panel",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            0,
+            0,
+            0
+          ]
+        },
+        "Panel": {}
+      }
+    },
+    {
+      "id": 7,
+      "name": "OtherPanel",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            0,
+            0,
+            0
+          ]
+        },
+        "Panel": {}
+      }
     }
   ]
 }

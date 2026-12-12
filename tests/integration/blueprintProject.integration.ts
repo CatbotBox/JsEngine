@@ -1,15 +1,20 @@
 import {cpSync, mkdirSync, mkdtempSync, rmSync} from "fs";
 import {join, resolve} from "path";
+import {AUDIO_CHANNEL_NAME, readAudioCommand} from "../../src/engine/audio";
 import {App, BeforeTranslationSystemGroup, EntityQuery, System} from "../../src/engine/core";
 import type {Component, ComponentCtor, Entity, SystemCtor, World} from "../../src/engine/core";
 import {consoleOverride} from "../../src/engine/debugging";
 import {originalConsole} from "../../src/engine/debugging/originalConsole";
+import {HostCommandReader, HostCommands} from "../../src/engine/hostCommands";
 import {Input, Key, NO_MODIFIERS} from "../../src/engine/input";
 import type {StartProject} from "../../src/engine/project/startGameTypes";
 import {PrefabAsset} from "../../src/engine/scene";
+import {MemoryHostCommandPlayer} from "../../src/engine/testing/memoryHostCommandPlayer";
 import {MemoryPlatform} from "../../src/engine/testing/memoryPlatform";
 import {ManualFrameScheduler} from "../../src/engine/testing/manualFrameScheduler";
 import {LocalPosition} from "../../src/engine/translation";
+import {UiEvents} from "../../src/engine/ui";
+import type {UiEventType} from "../../src/engine/ui";
 import {nodePlatform} from "../../src/hosts/terminal";
 import {BLUEPRINTS_GENERATOR_NAME} from "../../src/toolchain/blueprints/compileBlueprint";
 import {checkGeneratedFiles, writeGeneratedFiles} from "../../src/toolchain/generate/generatedFiles";
@@ -24,7 +29,9 @@ const FIXTURE_PREFIX = "blueprintProject-fixture-";
 const MOVER_MODULE = `${GENERATED_BLUEPRINTS_FOLDER}/mover.ts`;
 const SHOT_MODULE = `${GENERATED_BLUEPRINTS_FOLDER}/shot.ts`;
 const SPAWNER_MODULE = `${GENERATED_BLUEPRINTS_FOLDER}/spawner.ts`;
-const BLUEPRINT_MODULES = [MOVER_MODULE, SHOT_MODULE, SPAWNER_MODULE];
+const BUMPER_MODULE = `${GENERATED_BLUEPRINTS_FOLDER}/bumper.ts`;
+const PANEL_MODULE = `${GENERATED_BLUEPRINTS_FOLDER}/panel.ts`;
+const BLUEPRINT_MODULES = [BUMPER_MODULE, MOVER_MODULE, PANEL_MODULE, SHOT_MODULE, SPAWNER_MODULE];
 const SHOT_PREFAB = "prefabs/shot.prefab.json";
 const BEGIN_MESSAGE = "mover began";
 const OWNER_COUNT = 2;
@@ -42,6 +49,20 @@ const ONE_SHOT = 1;
 const SPAWN_HEIGHT = 50;
 const MARKED_TRAVEL = 42;
 const LATEST_ENTRY = -1;
+const BALL_APART_X = 10;
+const BALL_TOUCHING_X = 1.5;
+const CONTACT_FRAMES = 3;
+const NO_EVENTS = 0;
+const ONE_EVENT = 1;
+const RISE_HEIGHT = 5;
+const TWEEN_SETTLE_FRAMES = 12;
+const POINTER_X = 0;
+const POINTER_Y = 0;
+const BUMPER_NAME = "Bumper";
+const BALL_NAME = "Ball";
+const PANEL_NAME = "Panel";
+const OTHER_PANEL_NAME = "OtherPanel";
+const PLAY_COMMAND = "play";
 
 interface Mover extends Component {
     moving: boolean;
@@ -69,6 +90,32 @@ interface Shot extends Component {
 interface ShotModule {
     readonly Shot: ComponentCtor<Shot>;
     readonly ShotSystem: SystemCtor<System>;
+}
+
+interface Bumper extends Component {
+    entered: number;
+    stayed: number;
+    exited: number;
+    lastOther: Entity;
+}
+
+interface BumperModule {
+    readonly Bumper: ComponentCtor<Bumper>;
+}
+
+interface Panel extends Component {
+    clicks: number;
+    changes: number;
+}
+
+interface PanelModule {
+    readonly Panel: ComponentCtor<Panel>;
+    readonly PanelSystem: SystemCtor<System>;
+}
+
+interface QueuedUiEvent {
+    readonly type: UiEventType;
+    readonly target: Entity;
 }
 
 interface GameModule {
@@ -184,6 +231,50 @@ function recordShotsBeforePlayback(world: World, spawnerSystem: SystemCtor<Syste
     return counts;
 }
 
+function entityNamed(world: World, name: string): Entity | undefined {
+    let found: Entity | undefined;
+    new EntityQuery(world, [LocalPosition]).stream({}, {includeEntity: true}).forEach(row => {
+        if (world.entityManager.nameOf(row.entity) === name) found = row.entity;
+    });
+    return found;
+}
+
+function componentOf<T extends Component>(world: World, entity: Entity | undefined, type: ComponentCtor<T>): T | undefined {
+    return entity === undefined ? undefined : world.entityManager.getComponent<T>(entity, type);
+}
+
+function queueUiEventsBefore(world: World, panelSystem: SystemCtor<System>): QueuedUiEvent[] {
+    const queued: QueuedUiEvent[] = [];
+    class UiEventProbe extends System {
+        protected override systemGroup() {
+            return BeforeTranslationSystemGroup;
+        }
+
+        public override updateBefore(): readonly SystemCtor<System>[] {
+            return [panelSystem];
+        }
+
+        onUpdate(): void {
+            const events = this.world.resources.getOrCreate(UiEvents);
+            for (const {type, target} of queued.splice(0)) events.emit(type, target, target, POINTER_X, POINTER_Y);
+        }
+    }
+    world.getOrCreateSystem(UiEventProbe);
+    return queued;
+}
+
+function playedAudioKinds(player: MemoryHostCommandPlayer): string[] {
+    const reader = new HostCommandReader(), kinds: string[] = [];
+    for (const batch of player.batches) {
+        reader.reset(batch);
+        while (reader.next()) {
+            if (reader.channel === AUDIO_CHANNEL_NAME) kinds.push(readAudioCommand(reader).kind);
+        }
+    }
+    player.clear();
+    return kinds;
+}
+
 function pressKey(world: World, key: Key): void {
     world.resources.get(Input).enqueue({type: "keyDown", key, repeat: NOT_REPEATED, ...NO_MODIFIERS});
 }
@@ -245,9 +336,10 @@ function stepSpawner(world: World, loop: FixtureLoop, folder: string): void {
     const mark = world.changeStamps.advance();
     pressKey(world, Key.Space);
     loop.frames(ONE_FRAME);
+    expect(shotsBeforePlayback.at(LATEST_ENTRY) === NO_SHOTS, `the shot is not there before the command buffer plays back (${shotsBeforePlayback.join(", ")})`);
+    loop.frames(ONE_FRAME);
     const spawned = shotPositions(world, Shot);
     const [firstShot] = spawned;
-    expect(shotsBeforePlayback.at(LATEST_ENTRY) === NO_SHOTS, `the shot is not there before the command buffer plays back (${shotsBeforePlayback.join(", ")})`);
     expect(spawned.length === ONE_SHOT && firstShot?.y === SPAWN_HEIGHT, `fire spawned one shot at the given position after playback (${JSON.stringify(spawned)})`);
     const echoes = shotEchoPaths(world, Shot);
     expect(echoes.length === ONE_SHOT && echoes[0] === SHOT_PREFAB, `the Shot the Spawner added got its echo variable's default prefab (${echoes.join(", ")})`);
@@ -258,9 +350,48 @@ function stepSpawner(world: World, loop: FixtureLoop, folder: string): void {
 
     pressKey(world, Key.Down);
     loop.frames(ONE_FRAME);
-    const cleared = shotPositions(world, Shot);
     expect(shotsBeforePlayback.at(LATEST_ENTRY) === ONE_SHOT, `the shot is still there before its destroy plays back (${shotsBeforePlayback.join(", ")})`);
+    loop.frames(ONE_FRAME);
+    const cleared = shotPositions(world, Shot);
     expect(cleared.length === NO_SHOTS, `clear destroyed the shot after playback (${JSON.stringify(cleared)})`);
+}
+
+function stepContacts(world: World, loop: FixtureLoop, folder: string): void {
+    const {Bumper} = require(join(folder, BUMPER_MODULE)) as BumperModule;
+    const bumper = componentOf(world, entityNamed(world, BUMPER_NAME), Bumper), ball = entityNamed(world, BALL_NAME);
+    const ballPosition = componentOf(world, ball, LocalPosition);
+    const counts = () => JSON.stringify({entered: bumper?.entered, stayed: bumper?.stayed, exited: bumper?.exited});
+    expect(bumper?.entered === NO_EVENTS && bumper.stayed === NO_EVENTS && bumper.exited === NO_EVENTS, `apart, the Bumper saw no contact (${counts()})`);
+    if (ballPosition !== undefined) ballPosition.x = BALL_TOUCHING_X;
+    loop.frames(CONTACT_FRAMES);
+    expect(bumper?.entered === ONE_EVENT && bumper.lastOther === ball, `touching, Contact Entered fired once and gave the ball as the other entity (${counts()})`);
+    const stayedWhileTouching = bumper?.stayed ?? NO_EVENTS;
+    expect(stayedWhileTouching > NO_EVENTS && bumper?.exited === NO_EVENTS, `while touching, Contact Stayed fired and Contact Exited did not (${counts()})`);
+    if (ballPosition !== undefined) ballPosition.x = BALL_APART_X;
+    loop.frames(CONTACT_FRAMES);
+    expect(bumper?.exited === ONE_EVENT && bumper.entered === ONE_EVENT, `apart again, Contact Exited fired once (${counts()})`);
+}
+
+function stepUiEvents(world: World, loop: FixtureLoop, folder: string, player: MemoryHostCommandPlayer): void {
+    const {Panel, PanelSystem} = require(join(folder, PANEL_MODULE)) as PanelModule;
+    const panelEntity = entityNamed(world, PANEL_NAME), otherEntity = entityNamed(world, OTHER_PANEL_NAME);
+    const panel = componentOf(world, panelEntity, Panel), other = componentOf(world, otherEntity, Panel);
+    const queued = queueUiEventsBefore(world, PanelSystem);
+    loop.frames(ONE_FRAME);
+    player.clear();
+    if (panelEntity !== undefined) queued.push({type: "click", target: panelEntity});
+    loop.frames(ONE_FRAME);
+    const counts = () => JSON.stringify({clicks: [panel?.clicks, other?.clicks], changes: [panel?.changes, other?.changes]});
+    expect(panel?.clicks === ONE_EVENT && other?.clicks === NO_EVENTS, `UI Click fired on the clicked panel only (${counts()})`);
+    const kinds = playedAudioKinds(player);
+    expect(kinds.includes(PLAY_COMMAND), `the click played the panel's sound through the host commands (${kinds.join(", ")})`);
+    loop.frames(TWEEN_SETTLE_FRAMES);
+    const risen = componentOf(world, panelEntity, LocalPosition)?.y, unmoved = componentOf(world, otherEntity, LocalPosition)?.y;
+    expect(risen === RISE_HEIGHT && unmoved === NO_TRAVEL, `the click's tween moved the clicked panel to its target (${risen}, other ${unmoved})`);
+    expect(panel?.clicks === ONE_EVENT, `a click fires UI Click in its own frame only (${counts()})`);
+    if (otherEntity !== undefined) queued.push({type: "change", target: otherEntity});
+    loop.frames(ONE_FRAME);
+    expect(other?.changes === ONE_EVENT && panel?.changes === NO_EVENTS && other.clicks === NO_EVENTS, `UI Change fired on the changed panel and UI Click did not (${counts()})`);
 }
 
 async function stepFixture(folder: string): Promise<void> {
@@ -268,11 +399,15 @@ async function stepFixture(folder: string): Promise<void> {
     const scheduler = new ManualFrameScheduler();
     const platform = new MemoryPlatform({fileSource: nodePlatform().files, frameScheduler: scheduler});
     const world = new App({platform}).createWorld();
+    const player = new MemoryHostCommandPlayer();
+    world.resources.getOrCreate(HostCommands).player = player;
     await startProject(world, {directory: folder});
     world.startLoop();
     const loop = new FixtureLoop(world, platform, scheduler);
     stepMovers(world, loop, folder);
     stepSpawner(world, loop, folder);
+    stepContacts(world, loop, folder);
+    stepUiEvents(world, loop, folder, player);
     world.stop();
 }
 
