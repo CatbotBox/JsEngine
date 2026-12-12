@@ -94,6 +94,7 @@ const LINE_BREAK = /\r?\n/;
 const TRAILING_LINE_BREAK = /\r?\n$/;
 const LENGTH_RULE_ROOTS = [SRC, DEMO, path.join(ROOT, "scripts"), path.join(ROOT, "bench")];
 const GENERATED_FOLDER = "generated";
+const WGSL_MODULE_SUFFIX = ".wgsl.generated.ts";
 const MAX_SOURCE_LINES = 100;
 const SOURCE_SCAN_TIMEOUT_MS = 60_000;
 const LONG_FILE_REASONS: Readonly<Record<string, string>> = {
@@ -184,7 +185,6 @@ const LONG_FILE_REASONS: Readonly<Record<string, string>> = {
     "src/backends/cells/uiCellPassSystem.ts": "one UI cell pass system: box glyph table, fill, border, text and caret drawing",
     "src/backends/gpu/2d/gpuSpriteAtlas.ts": "sprite atlas with its entry and shelf-packed page classes: placement, upload, eviction and rebuild",
     "src/backends/gpu/2d/gpuSpritePassSystem.ts": "one sprite pass system: culling, snapping, instance upload, page runs and pipeline share state",
-    "src/backends/gpu/2d/shaders/spriteShader.ts": "sprite binding, layout and instance attribute constants plus the sprite WGSL source string",
     "src/backends/gpu/gpuFrame.ts": "one frame class managing canvas, scene targets, HDR targets, scene pass and submission",
     "src/backends/gpu/gpuHdrTargets.ts": "one HDR target class: scene and bloom level textures with their bind groups, plus helpers",
     "src/backends/gpu/gpuInstanceBatcher.ts": "one instance batcher class: count, layout and lookup of per-mesh instance batches",
@@ -201,8 +201,8 @@ const LONG_FILE_REASONS: Readonly<Record<string, string>> = {
     "src/backends/gpu/gpuShadowPass.ts": "one shadow pass class: map planning, slot claiming, caster batching, LOD, upload and encode",
     "src/backends/gpu/gpuTextureCache.ts": "one texture cache class with mip upload and white fallback texture",
     "src/backends/gpu/index.ts": "barrel re-exporting the gpu backend public API, export lists only",
-    "src/backends/gpu/shaders/basicLitShader.ts": "binding and layout constants plus a 600-line WGSL lit shader source string",
-    "src/backends/gpu/shaders/postProcessShader.ts": "tone mapping and bloom constants plus the post-process WGSL source string",
+    "src/backends/gpu/shaders/basicLitShader.ts": "binding and layout constants plus the values filling the lit surface prelude's WGSL placeholders",
+    "src/backends/gpu/shaders/postProcessShader.ts": "tone mapping and bloom constants plus the values filling the post-process WGSL placeholders",
     "src/backends/gpu/testing/fakeGpuDevice.ts": "test double: fake buffer, texture, shader, render pass, encoder, queue and device classes",
     "src/backends/pixels/2d/spritePixelPassSystem.ts": "one sprite pass system plus its stats bookkeeping, mostly imports and setup",
     "src/backends/pixels/pixelCameraSizingSystem.ts": "one sizing system with per-target size tracking and cleanup",
@@ -831,7 +831,7 @@ function lineCount(file: string): number {
 }
 
 function isLengthRuleSource(file: string): boolean {
-    return !file.endsWith(TEST_SUFFIX) && !fromRoot(file).split("/").includes(GENERATED_FOLDER);
+    return !file.endsWith(TEST_SUFFIX) && !file.endsWith(WGSL_MODULE_SUFFIX) && !fromRoot(file).split("/").includes(GENERATED_FOLDER);
 }
 
 interface LongSourceFile {
