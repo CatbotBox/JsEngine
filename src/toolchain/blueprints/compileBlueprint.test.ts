@@ -40,7 +40,7 @@ const CASES: readonly CompileCase[] = [
     ]},
     {name: "data", mapped: []},
     {name: "entities", mapped: [
-        {text: "const localScale = this._localScaleLookup.tryGetComponentForWrite(row.tracker.target);", nodeId: "push"},
+        {text: "const localScale = tryGetComponentForWrite(this._localScaleLookup, row.tracker.target);", nodeId: "push"},
         {text: "if (velocity !== undefined) velocity.xUnitsPerSecond += 1;", nodeId: "nudge"},
         {text: "if (this._spriteLookup.tryGetComponent(row.tracker.target, READ_ONLY) !== undefined) {", nodeId: "whenSprite"},
     ]},
