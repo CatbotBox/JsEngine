@@ -19,6 +19,7 @@
     "check": "bun scripts/runChecks.ts",
     "check:release": "bun scripts/runChecks.ts --release",
     "generate:projects": "bun scripts/generateProjects.ts",
+    "generate:wgsl": "bun scripts/generateWgslModules.ts",
     "typecheck": "tsc && tsc -p tsconfig.editorModel.json && tsc -p tsconfig.editorModelTests.json",
     "test": "bun test",
     "test:node": "node -r ts-node/register/transpile-only scripts/runNodeUnitTests.js",

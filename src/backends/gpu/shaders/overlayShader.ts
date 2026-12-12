@@ -1,5 +1,7 @@
 import {GPU_SHADER_STAGE} from "../gpuTypes";
 import type {GpuShader} from "../gpuTypes";
+import {OVERLAY_WGSL_TEMPLATE} from "./overlay.wgsl.generated";
+import {fillWgslPlaceholders} from "./wgsl";
 
 export const OVERLAY_BIND_GROUP = 0;
 export const OVERLAY_SAMPLER_BINDING = 0;
@@ -14,29 +16,11 @@ export const OVERLAY_BIND_GROUP_LAYOUT: GPUBindGroupLayoutDescriptor = {
     ],
 };
 
-const OVERLAY_WGSL = `
-@group(${OVERLAY_BIND_GROUP}) @binding(${OVERLAY_SAMPLER_BINDING}) var overlaySampler: sampler;
-@group(${OVERLAY_BIND_GROUP}) @binding(${OVERLAY_TEXTURE_BINDING}) var overlayTexture: texture_2d<f32>;
-
-struct OverlayVertex {
-    @builtin(position) clip: vec4f,
-    @location(0) uv: vec2f,
-}
-
-@vertex
-fn vertexMain(@builtin(vertex_index) index: u32) -> OverlayVertex {
-    let corner = vec2f(f32((index << 1u) & 2u), f32(index & 2u));
-    var output: OverlayVertex;
-    output.clip = vec4f(corner * 2.0 - 1.0, 0.0, 1.0);
-    output.uv = vec2f(corner.x, 1.0 - corner.y);
-    return output;
-}
-
-@fragment
-fn fragmentMain(input: OverlayVertex) -> @location(0) vec4f {
-    return textureSample(overlayTexture, overlaySampler, input.uv);
-}
-`;
+const OVERLAY_WGSL = fillWgslPlaceholders(OVERLAY_WGSL_TEMPLATE, {
+    OVERLAY_BIND_GROUP: String(OVERLAY_BIND_GROUP),
+    OVERLAY_SAMPLER_BINDING: String(OVERLAY_SAMPLER_BINDING),
+    OVERLAY_TEXTURE_BINDING: String(OVERLAY_TEXTURE_BINDING),
+});
 
 export const OVERLAY: GpuShader = {
     name: "overlay",
