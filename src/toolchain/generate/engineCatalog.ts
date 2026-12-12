@@ -198,6 +198,7 @@ const SYSTEM_LIST_RULES: readonly SystemListRule[] = [
             physics.CAPSULE_COLLIDER_SCHEMA_ENTRY,
             physics.PHYSICS_BODY_SCHEMA_ENTRY,
         ],
+        broughtByCode: [physics.ContactEvents, physics.PhysicsCasts],
     },
     {
         systems: physics.CAPSULE_COLLIDER_SYSTEMS,
@@ -249,6 +250,7 @@ const SYSTEM_LIST_RULES: readonly SystemListRule[] = [
             uiTextArea.UI_TEXT_AREA_SCHEMA_ENTRY,
             ui.UI_BLOCKS_GAME_INPUT_SCHEMA_ENTRY,
         ],
+        broughtByCode: [ui.UiEvents],
     },
     {
         systems: ui.UI_SCROLL_LAYOUT_SYSTEMS,
