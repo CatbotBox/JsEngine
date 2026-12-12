@@ -34,9 +34,20 @@ const CASES: readonly CompileCase[] = [
         {text: "console.log(\"jump released\");", nodeId: "releasedLog"},
         {text: "for (let remaining = this._moveUpSteps; remaining > NO_STEPS; remaining--) {", nodeId: "upStep"},
     ]},
+    {name: "audio", mapped: [
+        {text: "if (clip !== undefined) AudioOneShot.play(this.world, clip, {volume: 0.5});", nodeId: "chime"},
+        {text: "this.world.resources.getOrCreate(MusicPlayer).track = (row.jukebox.song as AudioClip | undefined);", nodeId: "startSong"},
+        {text: "this.world.resources.getOrCreate(MusicPlayer).track = undefined;", nodeId: "silence"},
+    ]},
     {name: "begin", mapped: [
         {text: "Vec.copy(row.localScale.xyz, row.starter.startScale);", nodeId: "grow"},
         {text: "commandBufferOf(this.world).addComponent(row.entity, new StarterStarted());", nodeId: "begin"},
+    ]},
+    {name: "contacts", mapped: [
+        {text: "private readonly _contacts = new ContactEvents(this, [Bumper]);", nodeId: "entered"},
+        {text: "this._stayedContacts = this._contacts.update().stayed;", nodeId: "stayed"},
+        {text: "if (this._exitedContacts.subjectAt(contact_3) !== row.entity) continue;", nodeId: "exited"},
+        {text: "console.log(this._enteredContacts.otherAt(contact));", nodeId: "touched"},
     ]},
     {name: "data", mapped: []},
     {name: "entities", mapped: [
@@ -56,6 +67,15 @@ const CASES: readonly CompileCase[] = [
     {name: "math", mapped: [
         {text: "console.log((-(row.calculator.left + row.calculator.right)) * (row.calculator.left - (-2)));", nodeId: "printNested"},
     ]},
+    {name: "raycast", mapped: [
+        {text: "if (this._probeCasts.raycast(row.localPosition.xyz, VEC3_VALUE, 10, row.entity)) {", nodeId: "probe"},
+        {text: "const hit = this._probeCasts.hit;", nodeId: "probe"},
+        {text: "Vec.copy(row.localPosition.xyz, hit.point);", nodeId: "stick"},
+    ]},
+    {name: "scene", mapped: [
+        {text: "loadScene(this.world, \"scenes/next.scene.json\");", nodeId: "next"},
+        {text: "this.world.requestQuit();", nodeId: "leave"},
+    ]},
     {name: "spawning", mapped: [
         {text: "Vec.copy(spawned.rootComponent(LocalPosition).xyz, row.localPosition.xyz);", nodeId: "spawnShot"},
         {text: "commandBufferOf(this.world).setComponent(spawned.root, new Parent(row.entity));", nodeId: "parentShot"},
@@ -68,6 +88,16 @@ const CASES: readonly CompileCase[] = [
     {name: "tick", mapped: [
         {text: "Vec.addInto(row.localPosition.xyz, row.localPosition.xyz, VEC3_VALUE);", nodeId: "nudge"},
         {text: "console.log(row.localPosition.xyz);", nodeId: "report"},
+    ]},
+    {name: "tweens", mapped: [
+        {text: "TweenRotation.start(commandBufferOf(this.world), row.entity, Quaternions.eulerToQuatInto(ROTATION_TARGET, VEC3_VALUE_2, EULER_ORDER, IN_DEGREES), 500);", nodeId: "turn"},
+        {text: "TweenScale.start(commandBufferOf(this.world), row.entity, VEC3_VALUE_3, 1000, {curve: (row.animator.growCurve as EaseCurve | undefined)});", nodeId: "grow"},
+        {text: "TweenUiOffset.start(commandBufferOf(this.world), row.entity, VEC2_VALUE, 1000);", nodeId: "slide"},
+    ]},
+    {name: "ui", mapped: [
+        {text: "this._changeEvents = this.world.resources.getOrCreate(UiEvents).of(\"change\");", nodeId: "changed"},
+        {text: "if (uiEvent.target !== row.entity) continue;", nodeId: "clicked"},
+        {text: "row.panel.level = row.uiSlider.value;", nodeId: "store"},
     ]},
     {name: "variables", mapped: [
         {text: "row.keeper.label = \"kept \\\"safe\\\"\";", nodeId: "setLabel"},

@@ -1,0 +1,112 @@
+{
+  "format": "jsengine-blueprint",
+  "version": 1,
+  "component": {
+    "name": "Animator",
+    "category": "Blueprint Cases",
+    "requires": ["LocalPosition"],
+    "includeDisabled": false
+  },
+  "variables": [
+    {
+      "name": "easing",
+      "type": "easeCurve",
+      "default": null
+    }
+  ],
+  "settings": {
+    "after": [],
+    "before": [],
+    "roles": "ClientAndServer",
+    "predicted": false
+  },
+  "nodes": [
+    {
+      "id": "begin",
+      "type": "event.begin",
+      "at": [0, 0],
+      "values": {}
+    },
+    {
+      "id": "self",
+      "type": "entity.self",
+      "at": [240, 0],
+      "values": {}
+    },
+    {
+      "id": "move",
+      "type": "tween.position",
+      "at": [480, 0],
+      "values": {
+        "to": [0, 2, 0]
+      }
+    },
+    {
+      "id": "turn",
+      "type": "tween.rotation",
+      "at": [720, 0],
+      "values": {
+        "to": [0, 0, 90],
+        "duration": 500
+      }
+    },
+    {
+      "id": "grow",
+      "type": "tween.scale",
+      "at": [960, 0],
+      "values": {
+        "to": [2, 2, 2],
+        "curve": "curves/ease.curve.json"
+      }
+    },
+    {
+      "id": "tint",
+      "type": "tween.spriteTint",
+      "at": [1200, 0],
+      "values": {
+        "to": 16711680
+      }
+    },
+    {
+      "id": "fade",
+      "type": "tween.spriteOpacity",
+      "at": [0, 160],
+      "values": {
+        "to": 0.5,
+        "duration": 250
+      }
+    },
+    {
+      "id": "slide",
+      "type": "tween.uiOffset",
+      "at": [240, 160],
+      "values": {
+        "to": [8, 0]
+      }
+    },
+    {
+      "id": "easing",
+      "type": "variable.get",
+      "at": [480, 160],
+      "values": {
+        "variable": "easing"
+      }
+    }
+  ],
+  "links": [
+    ["begin.then", "move.in"],
+    ["self.entity", "move.entity"],
+    ["move.then", "turn.in"],
+    ["self.entity", "turn.entity"],
+    ["turn.then", "grow.in"],
+    ["self.entity", "grow.entity"],
+    ["grow.then", "tint.in"],
+    ["self.entity", "tint.entity"],
+    ["tint.then", "fade.in"],
+    ["self.entity", "fade.entity"],
+    ["easing.value", "fade.curve"],
+    ["fade.then", "slide.in"],
+    ["self.entity", "slide.entity"]
+  ],
+  "functions": []
+}
