@@ -158,10 +158,6 @@ export class DataAssets extends Resource {
         return asset;
     }
 
-    public serialize(asset: Resource): string {
-        return serializeDataAsset(this.registry, asset);
-    }
-
     private recordSchemaChanges(path: string, changes: readonly SchemaChange[]): void {
         if (changes.length === 0) {
             this.changesByPath.delete(path);
