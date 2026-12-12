@@ -203,6 +203,7 @@ export type {DataAssetSource, SceneAssetKind, SceneAssetLoader} from "./sceneAss
 export type {AssetPreload} from "./assetPreload";
 export type {SceneAssetReference} from "./sceneAssetReferences";
 export {serializeEntities, serializeWorld} from "./sceneSerialization";
+export {encodeSavedFields, savedFieldJson} from "./savedFields";
 export {deserializeInto, instantiateDocument} from "./sceneDeserialization";
 export {PARENT_COMPONENT_NAME, PARENT_ENTITY_KEY} from "./sceneDocumentPaths";
 export {isSceneEntity, sceneEntitiesInCreationOrder} from "./sceneEntityRows";

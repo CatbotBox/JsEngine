@@ -1,12 +1,12 @@
-import type {Component, Entity, Resource, World} from "../core";
+import type {Entity, World} from "../core";
 import {ComponentType} from "../core/componentType";
 import type {AnyCT} from "../util/tokenUtils";
 import {Parent} from "../translation/parent";
 import type {SpriteImage} from "../rendering/2d/spriteImage";
 import type {ComponentSchema} from "./fieldSchema";
 import type {ComponentSchemaRegistry} from "./componentSchemaRegistry";
-import {encodeFieldValue} from "./fieldValueCodec";
 import type {FieldEncodeContext} from "./fieldValueCodec";
+import {encodeSavedFields} from "./savedFields";
 import {FIRST_SCENE_ENTITY_ID, SCENE_DOCUMENT_FORMAT, SCENE_DOCUMENT_VERSION} from "./sceneDocument";
 import type {SceneDocument, SceneEntityRecord, SceneFieldValues} from "./sceneDocument";
 import {componentPath, PARENT_COMPONENT_NAME, PARENT_ENTITY_KEY, resourcePath} from "./sceneDocumentPaths";
@@ -39,10 +39,6 @@ interface SerializedRows {
     readonly skipped: SkippedTypeCounter;
     readonly danglingEntityRefs: string[];
     readonly unsavedAssets: string[];
-}
-
-function fieldsOf(target: Component | Resource): Record<string, unknown> {
-    return target as unknown as Record<string, unknown>;
 }
 
 function savesHierarchy(registry: ComponentSchemaRegistry): boolean {
@@ -121,13 +117,9 @@ function serializeRows(world: World, registry: ComponentSchemaRegistry, rows: re
 
         const components: {[componentName: string]: SceneFieldValues} = {};
         for (const {schema, type} of saved) {
-            const values: SceneFieldValues = {};
-            if (schema.persistence === "fields") {
-                const component = fieldsOf(row.archetype.getColumn(type)!.get(row.row));
-                const path = componentPath(index, schema.name);
-                for (const field of schema.fields) values[field.key] = encodeFieldValue(field, component[field.key], context, `${path}.${field.key}`);
-            }
-            components[schema.name] = values;
+            components[schema.name] = schema.persistence === "fields"
+                ? encodeSavedFields(schema.fields, row.archetype.getColumn(type)!.get(row.row), context, componentPath(index, schema.name))
+                : {};
         }
         const id = sceneIdByEntity.get(row.entity)!;
         const name = world.entityManager.nameOf(row.entity) ?? null;
@@ -144,10 +136,7 @@ function serializeResources(world: World, registry: ComponentSchemaRegistry, con
     for (const schema of registry.resourceSchemas) {
         const resource = world.resources.tryGet(schema.ctor);
         if (resource === undefined) continue;
-        const values: SceneFieldValues = {};
-        const current = fieldsOf(resource);
-        for (const field of schema.fields) values[field.key] = encodeFieldValue(field, current[field.key], context, `${resourcePath(schema.name)}.${field.key}`);
-        (resources ??= {})[schema.name] = values;
+        (resources ??= {})[schema.name] = encodeSavedFields(schema.fields, resource, context, resourcePath(schema.name));
     }
     return resources;
 }

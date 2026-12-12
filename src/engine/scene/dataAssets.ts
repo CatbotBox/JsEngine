@@ -12,6 +12,7 @@ import {hasEntityFields} from "./fieldSchema";
 import type {ResourceSchema} from "./fieldSchema";
 import {authoredOrDefaultJson} from "./fieldDefaults";
 import {decodeFieldValue, encodeFieldValue} from "./fieldValueCodec";
+import {encodeSavedFields} from "./savedFields";
 import {assignFieldValue} from "./fieldAssignment";
 import type {FieldDecodeContext, FieldEncodeContext} from "./fieldValueCodec";
 import {platformSceneAssetLoader} from "./sceneAssets";
@@ -69,14 +70,18 @@ function dataAssetSchemaOf(registry: ComponentSchemaRegistry, asset: Resource, l
     return schema;
 }
 
-function encodeFields(registry: ComponentSchemaRegistry, schema: ResourceSchema, asset: Resource): SceneFieldValues {
-    const context: FieldEncodeContext = {
+function encodeContextOf(registry: ComponentSchemaRegistry): FieldEncodeContext {
+    return {
         sceneIdOf: () => undefined,
         reportDanglingEntity: ignore,
         reportUnsavedAsset: ignore,
         inlineSpriteImageEncodings: new Map<SpriteImage, string>(),
         fieldTypes: registry,
     };
+}
+
+function encodeFields(registry: ComponentSchemaRegistry, schema: ResourceSchema, asset: Resource): SceneFieldValues {
+    const context = encodeContextOf(registry);
     const values = fieldsOf(asset);
     const fields: SceneFieldValues = {};
     for (const field of schema.fields) fields[field.key] = encodeFieldValue(field, values[field.key], context, `${schema.name}.${field.key}`);
@@ -89,7 +94,7 @@ export function encodeDataAssetFields(registry: ComponentSchemaRegistry, asset: 
 
 export function serializeDataAsset(registry: ComponentSchemaRegistry, asset: Resource): string {
     const schema = dataAssetSchemaOf(registry, asset, "serializeDataAsset");
-    return dataAssetDocumentText(newDataAssetDocument(schema.name, encodeFields(registry, schema, asset)));
+    return dataAssetDocumentText(newDataAssetDocument(schema.name, encodeSavedFields(schema.fields, asset, encodeContextOf(registry), schema.name)));
 }
 
 export class DataAssets extends Resource {
