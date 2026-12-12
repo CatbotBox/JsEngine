@@ -1,0 +1,81 @@
+{
+  "format": "jsengine-blueprint",
+  "version": 1,
+  "component": {
+    "name": "Ticker",
+    "category": "Blueprint Cases",
+    "requires": [
+      "LocalPosition"
+    ],
+    "includeDisabled": false
+  },
+  "variables": [],
+  "settings": {
+    "after": [],
+    "before": [],
+    "roles": "ClientAndServer",
+    "predicted": false
+  },
+  "nodes": [
+    {
+      "id": "tick",
+      "type": "event.tick",
+      "at": [
+        0,
+        0
+      ],
+      "values": {}
+    },
+    {
+      "id": "nudge",
+      "type": "field.add",
+      "at": [
+        240,
+        0
+      ],
+      "values": {
+        "field": "LocalPosition.xyz",
+        "value": [
+          1,
+          0,
+          0
+        ]
+      }
+    },
+    {
+      "id": "position",
+      "type": "field.get",
+      "at": [
+        240,
+        160
+      ],
+      "values": {
+        "field": "LocalPosition.xyz"
+      }
+    },
+    {
+      "id": "report",
+      "type": "debug.print",
+      "at": [
+        480,
+        0
+      ],
+      "values": {}
+    }
+  ],
+  "links": [
+    [
+      "tick.then",
+      "nudge.in"
+    ],
+    [
+      "nudge.then",
+      "report.in"
+    ],
+    [
+      "position.value",
+      "report.value"
+    ]
+  ],
+  "functions": []
+}

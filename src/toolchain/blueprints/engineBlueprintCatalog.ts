@@ -1,0 +1,45 @@
+import {ENGINE_SCHEMAS} from "../../engine/scene/engineComponentSchemas";
+import type {SchemaEntry} from "../../engine/scene/schemaEntries";
+import {ENGINE_SYSTEM_CLASSES, engineSchemaModuleExportOf} from "../generate/engineCatalog";
+import type {SourceExport} from "../generate/engineCatalog";
+import {blueprintFieldsOf} from "./blueprintCatalog";
+import type {BlueprintCatalog, BlueprintCatalogSystem, BlueprintCatalogType, BlueprintImport} from "./blueprintCatalog";
+import {engineEntryPointModule} from "./blueprintEngineNames";
+
+let engineTypes: readonly BlueprintCatalogType[] | undefined;
+let engineSystems: ReadonlyMap<string, BlueprintCatalogSystem> | undefined;
+
+function importOf(source: SourceExport): BlueprintImport {
+    return {module: engineEntryPointModule(source.entryPoint), name: source.name};
+}
+
+function engineTypesOf(entry: SchemaEntry): BlueprintCatalogType[] {
+    if (entry.kind !== "componentSchema" && entry.kind !== "resourceSchema") return [];
+    const schema = entry.build();
+    const source = engineSchemaModuleExportOf(schema.ctor);
+    if (source === undefined) return [];
+    return [{
+        name: schema.name,
+        role: entry.kind === "componentSchema" ? "component" : "resource",
+        source: importOf(source),
+        fields: blueprintFieldsOf(schema.fields),
+    }];
+}
+
+export function engineBlueprintTypes(): readonly BlueprintCatalogType[] {
+    engineTypes ??= ENGINE_SCHEMAS.flatMap(engineTypesOf);
+    return engineTypes;
+}
+
+export function engineBlueprintSystems(): ReadonlyMap<string, BlueprintCatalogSystem> {
+    engineSystems ??= new Map([...ENGINE_SYSTEM_CLASSES].map(([name, source]) => [name, {source: importOf(source)}]));
+    return engineSystems;
+}
+
+export function engineBlueprintCatalog(inputActions: Iterable<string>): BlueprintCatalog {
+    return {
+        types: new Map(engineBlueprintTypes().map(type => [type.name, type])),
+        systems: engineBlueprintSystems(),
+        inputActions: new Set(inputActions),
+    };
+}
