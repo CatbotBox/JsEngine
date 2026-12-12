@@ -3,7 +3,9 @@ import {GPU_SHADER_STAGE} from "../gpuTypes";
 import {FLOAT_BYTES, VEC4_FLOATS} from "../gpuLightPacking";
 import {MESH_POSITION_OFFSET, MESH_VERTEX_FLOATS} from "../gpuMeshPacking";
 import {INSTANCE_FLOATS, INSTANCE_MATRIX_OFFSET} from "../gpuInstanceBatcher";
-import {INSTANCE_MATRIX_COLUMNS, INSTANCE_MATRIX_FIRST_LOCATION, POSITION_LOCATION} from "./basicLitShader";
+import {INSTANCE_MATRIX_COLUMNS, INSTANCE_MATRIX_FIRST_LOCATION, MODEL_PLACEHOLDER, POSITION_LOCATION} from "./basicLitShader";
+import {SHADOW_CASTER_WGSL_TEMPLATE} from "./shadowCaster.wgsl.generated";
+import {fillWgslPlaceholders, numberedLocationValues} from "./wgsl";
 
 const UNIFORM_BUFFER_OFFSET_ALIGNMENT_BYTES = 256;
 
@@ -40,24 +42,10 @@ export const SHADOW_CASTER_VERTEX_BUFFERS: readonly GPUVertexBufferLayout[] = [
     },
 ];
 
-export const SHADOW_CASTER_WGSL = `
-struct ShadowCaster {
-    worldToLightClip: mat4x4f,
-}
-
-@group(${SHADOW_CASTER_BIND_GROUP}) @binding(${SHADOW_CASTER_UNIFORMS_BINDING}) var<uniform> shadowCaster: ShadowCaster;
-
-struct CasterVertex {
-    @location(${POSITION_LOCATION}) position: vec3f,
-    @location(${INSTANCE_MATRIX_FIRST_LOCATION}) model0: vec4f,
-    @location(${INSTANCE_MATRIX_FIRST_LOCATION + 1}) model1: vec4f,
-    @location(${INSTANCE_MATRIX_FIRST_LOCATION + 2}) model2: vec4f,
-    @location(${INSTANCE_MATRIX_FIRST_LOCATION + 3}) model3: vec4f,
-}
-
-@vertex
-fn ${SHADOW_CASTER_VERTEX_ENTRY_POINT}(input: CasterVertex) -> @builtin(position) vec4f {
-    let model = mat4x4f(input.model0, input.model1, input.model2, input.model3);
-    return shadowCaster.worldToLightClip * (model * vec4f(input.position, 1.0));
-}
-`;
+export const SHADOW_CASTER_WGSL = fillWgslPlaceholders(SHADOW_CASTER_WGSL_TEMPLATE, {
+    SHADOW_CASTER_BIND_GROUP: String(SHADOW_CASTER_BIND_GROUP),
+    SHADOW_CASTER_UNIFORMS_BINDING: String(SHADOW_CASTER_UNIFORMS_BINDING),
+    POSITION_LOCATION: String(POSITION_LOCATION),
+    ...numberedLocationValues(MODEL_PLACEHOLDER, INSTANCE_MATRIX_FIRST_LOCATION, INSTANCE_MATRIX_COLUMNS),
+    SHADOW_CASTER_VERTEX_ENTRY_POINT,
+});

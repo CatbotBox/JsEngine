@@ -16,6 +16,7 @@ interface CheckStep {
 }
 
 const STEPS: readonly CheckStep[] = [
+    {label: "generate wgsl modules", script: "generate:wgsl", runtime: "bun"},
     {label: "generate projects", script: "generate:projects", runtime: "bun"},
     {label: "typecheck", script: "typecheck", runtime: "any"},
     {label: "unit tests (bun)", script: "test", runtime: "bun"},
