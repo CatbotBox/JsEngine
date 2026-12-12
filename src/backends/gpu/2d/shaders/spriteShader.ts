@@ -1,7 +1,9 @@
 import {GPU_SHADER_STAGE} from "../../gpuTypes";
 import type {GpuShader} from "../../gpuTypes";
 import {FLOAT_BYTES} from "../../gpuLightPacking";
+import {fillWgslPlaceholders} from "../../shaders/wgsl";
 import {SPRITE_ATLAS_OFFSET, SPRITE_COLOR_OFFSET, SPRITE_DEPTH_OFFSET, SPRITE_INSTANCE_FLOATS, SPRITE_RECT_OFFSET} from "../gpuSpriteInstances";
+import {SPRITE_WGSL_TEMPLATE} from "./sprite.wgsl.generated";
 
 export const SPRITE_FRAME_BIND_GROUP = 0;
 export const SPRITE_PAGE_BIND_GROUP = 1;
@@ -43,65 +45,18 @@ export const SPRITE_VERTEX_BUFFERS: readonly GPUVertexBufferLayout[] = [{
     ],
 }];
 
-export const SPRITE_WGSL = `
-const DEPTH_EXTENT: f32 = f32(${SPRITE_DEPTH_EXTENT});
-
-struct SpriteFrame {
-    framebufferSize: vec2f,
-    renderScale: vec2f,
-}
-
-@group(${SPRITE_FRAME_BIND_GROUP}) @binding(${SPRITE_FRAME_UNIFORMS_BINDING}) var<uniform> spriteFrame: SpriteFrame;
-@group(${SPRITE_PAGE_BIND_GROUP}) @binding(${SPRITE_PAGE_TEXTURE_BINDING}) var atlasPage: texture_2d<f32>;
-
-struct SpriteInstance {
-    @location(${SPRITE_RECT_LOCATION}) rect: vec4f,
-    @location(${SPRITE_ATLAS_LOCATION}) atlas: vec4u,
-    @location(${SPRITE_COLOR_LOCATION}) color: vec4f,
-    @location(${SPRITE_DEPTH_LOCATION}) depth: f32,
-}
-
-struct SpriteVertex {
-    @builtin(position) clip: vec4f,
-    @location(0) @interpolate(flat) rect: vec4f,
-    @location(1) @interpolate(flat) atlas: vec4u,
-    @location(2) @interpolate(flat) color: vec4f,
-}
-
-@vertex
-fn vertexMain(@builtin(vertex_index) index: u32, instance: SpriteInstance) -> SpriteVertex {
-    var corners = array<vec2f, ${SPRITE_QUAD_VERTICES}>(
-        vec2f(0.0, 0.0), vec2f(1.0, 0.0), vec2f(0.0, 1.0),
-        vec2f(0.0, 1.0), vec2f(1.0, 0.0), vec2f(1.0, 1.0),
-    );
-    let framebufferPx = instance.rect.xy + corners[index] * instance.rect.zw;
-    let ndc = framebufferPx / spriteFrame.framebufferSize * 2.0 - 1.0;
-    let depth = (clamp(instance.depth, -DEPTH_EXTENT, DEPTH_EXTENT) + DEPTH_EXTENT) / (2.0 * DEPTH_EXTENT);
-    var output: SpriteVertex;
-    output.clip = vec4f(ndc.x, -ndc.y, depth, 1.0);
-    output.rect = instance.rect;
-    output.atlas = instance.atlas;
-    output.color = instance.color;
-    return output;
-}
-
-@fragment
-fn fragmentMain(input: SpriteVertex) -> @location(0) vec4f {
-    let framebufferPx = vec2i(floor(input.clip.xy / spriteFrame.renderScale));
-    let rectSize = vec2i(input.rect.zw);
-    let local = framebufferPx - vec2i(input.rect.xy);
-    if (any(local < vec2i(0)) || any(local >= rectSize)) {
-        discard;
-    }
-    let texel = vec2u(local) * input.atlas.zw / vec2u(rectSize);
-    let sampled = textureLoad(atlasPage, input.atlas.xy + texel, 0);
-    let alpha = sampled.a * input.color.a;
-    if (alpha <= 0.0) {
-        discard;
-    }
-    return vec4f(sampled.rgb * input.color.rgb, alpha);
-}
-`;
+export const SPRITE_WGSL = fillWgslPlaceholders(SPRITE_WGSL_TEMPLATE, {
+    SPRITE_DEPTH_EXTENT: String(SPRITE_DEPTH_EXTENT),
+    SPRITE_FRAME_BIND_GROUP: String(SPRITE_FRAME_BIND_GROUP),
+    SPRITE_FRAME_UNIFORMS_BINDING: String(SPRITE_FRAME_UNIFORMS_BINDING),
+    SPRITE_PAGE_BIND_GROUP: String(SPRITE_PAGE_BIND_GROUP),
+    SPRITE_PAGE_TEXTURE_BINDING: String(SPRITE_PAGE_TEXTURE_BINDING),
+    SPRITE_RECT_LOCATION: String(SPRITE_RECT_LOCATION),
+    SPRITE_ATLAS_LOCATION: String(SPRITE_ATLAS_LOCATION),
+    SPRITE_COLOR_LOCATION: String(SPRITE_COLOR_LOCATION),
+    SPRITE_DEPTH_LOCATION: String(SPRITE_DEPTH_LOCATION),
+    SPRITE_QUAD_VERTICES: String(SPRITE_QUAD_VERTICES),
+});
 
 export const SPRITE: GpuShader = {
     name: "sprite",

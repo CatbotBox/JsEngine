@@ -8,6 +8,7 @@ import {SPRITE_PATTERN_FILE_SUFFIX} from "../../engine/rendering/2d/spritePatter
 import {AUDIO_CLIP_SIDECAR_SUFFIX} from "../../engine/audio/audioClipSidecar";
 import {isWebProjectDataFile} from "../build/webDistFiles";
 import {isInside} from "../generate/projectSources";
+import {WGSL_MODULE_SUFFIX} from "../generate/wgslModules";
 import {GENERATED_FOLDER} from "../projectLayout";
 import {CLI_ENTRY, REPO_ROOT, repoRelative, slashed} from "../repoPaths";
 import {classifyDevChanges, devPageEventOf, servedProjectFolders} from "./devChanges";
@@ -44,6 +45,7 @@ function isIgnoredChange(filename: string): boolean {
     if (IGNORED_CHANGE_MARKERS.some(marker => lower.includes(marker))) return true;
     const folders = lower.split(PATH_SEPARATOR).slice(0, -1);
     if (folders.some(folder => IGNORED_CHANGE_FOLDERS.includes(folder))) return true;
+    if (lower.endsWith(WGSL_MODULE_SUFFIX)) return true;
     return !REBUILT_EXTENSIONS.some(extension => lower.endsWith(extension)) && !isWebProjectDataFile(lower);
 }
 
