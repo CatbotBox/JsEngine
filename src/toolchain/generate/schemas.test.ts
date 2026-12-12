@@ -799,8 +799,20 @@ describe("generateProjectSchemas asset types of own static schemas", () => {
         expect(source.includes("MESH_ASSET_TYPE_ENTRY")).toBe(false);
     });
 
-    test("an own static schema with an asset field brings every engine asset type", () => {
+    test("an own static schema with a prefab field brings the prefab asset type and no other", () => {
         const source = generateFixture(ownSchemaFixture(`.integer("count").prefab("prefab")`)).source;
-        expect(source.includes("MESH_ASSET_TYPE_ENTRY")).toBe(true);
+        expect(source.includes("PREFAB_ASSET_TYPE_ENTRY")).toBe(true);
+        expect(source.includes("MESH_ASSET_TYPE_ENTRY") || source.includes("AUDIO_CLIP_ASSET_TYPE_ENTRY")).toBe(false);
+    });
+
+    test("an own static schema naming its asset type with a literal brings only that asset type", () => {
+        const source = generateFixture(ownSchemaFixture(`.integer("count").asset("prefab", "audioClip")`)).source;
+        expect(source.includes("AUDIO_CLIP_ASSET_TYPE_ENTRY")).toBe(true);
+        expect(source.includes("MESH_ASSET_TYPE_ENTRY")).toBe(false);
+    });
+
+    test("an own static schema whose asset type is not a literal brings every engine asset type", () => {
+        const source = generateFixture(ownSchemaFixture(`.integer("count").asset("prefab", String("audioClip"))`)).source;
+        expect(source.includes("MESH_ASSET_TYPE_ENTRY") && source.includes("AUDIO_CLIP_ASSET_TYPE_ENTRY")).toBe(true);
     });
 });
