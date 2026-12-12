@@ -10,6 +10,7 @@ import {
     assetReferencesOfFields,
     assignFieldValue,
     decodeFieldValue,
+    defaultAssetFields,
     EditorOnly,
     inferComponentSchema,
     isEntityField,
@@ -109,7 +110,7 @@ export function markComponentChanged(world: World, entity: Entity, type: AnyCT):
 
 export function assetReferencesOf(registry: ComponentSchemaRegistry, typeName: string, values: SceneJsonObject): SceneAssetReference[] {
     const schema = registry.byName(typeName);
-    return schema === undefined ? [] : assetReferencesOfFields(schema.fields, values);
+    return schema === undefined ? [] : assetReferencesOfFields(schema.fields, {...defaultAssetFields(schema.fields), ...values});
 }
 
 export function assetReferencesOfEdits(registry: ComponentSchemaRegistry, edits: readonly EditorFieldEdit[]): SceneAssetReference[] {

@@ -9,6 +9,7 @@ import {
     defaultAssetFields,
     encodeDataAssetFields,
     isEntityField,
+    withDefaultAssets,
 } from "../../engine/scene";
 import type {
     ComponentSchemaRegistry,
@@ -99,7 +100,7 @@ function encodedResourceField(world: World, registry: ComponentSchemaRegistry, p
 
 export function defaultResourceFields(registry: ComponentSchemaRegistry, typeName: string): SceneJsonObject {
     const schema = requireResourceSchema(registry, typeName);
-    return {...encodeDataAssetFields(registry, schema.create()), ...defaultAssetFields(schema.fields)};
+    return withDefaultAssets(schema.fields, encodeDataAssetFields(registry, schema.create()));
 }
 
 export function resourceDetails(world: World, registry: ComponentSchemaRegistry, typeName: string): EditorResourceDetails {
@@ -111,7 +112,7 @@ export function resourceDetails(world: World, registry: ComponentSchemaRegistry,
 
 export function resourceAssetReferences(registry: ComponentSchemaRegistry, typeName: string, fields: SceneJsonObject): SceneAssetReference[] {
     const schema = registry.resourceByName(typeName);
-    return schema === undefined ? [] : assetReferencesOfFields(schema.fields, fields);
+    return schema === undefined ? [] : assetReferencesOfFields(schema.fields, {...defaultAssetFields(schema.fields), ...fields});
 }
 
 export function editedResourceAssetReferences(registry: ComponentSchemaRegistry, typeName: string, editedFields: SceneJsonObject): SceneAssetReference[] {
