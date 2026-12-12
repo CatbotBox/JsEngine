@@ -34,4 +34,15 @@ export class ComponentLookup<T extends Component, CT extends ComponentType<T> = 
         if (readonly) return component;
         return persistentTrackComponent(entity, component);
     }
+
+    public tryGetComponentForWrite(entity: Entity): ComponentOf<CT> | undefined {
+        const archetype = getOwner(this._worldSource.world, entity);
+        if (!archetype) return undefined;
+        const componentStore = archetype.getColumn(this._token);
+        if (!componentStore) return undefined;
+        const row = archetype.getIndexOfEntity(entity);
+        if (row === undefined) return undefined;
+        componentStore.markBlockAt(row, archetype.changeStamps.current);
+        return componentStore.get(row);
+    }
 }
