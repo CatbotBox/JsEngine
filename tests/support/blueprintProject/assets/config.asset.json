@@ -1,0 +1,11 @@
+{
+  "format": "jsengine-asset",
+  "version": 1,
+  "type": "BlueprintConfig",
+  "schema": {
+    "travelUnitsPerTick": "number"
+  },
+  "fields": {
+    "travelUnitsPerTick": 2
+  }
+}
