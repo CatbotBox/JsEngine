@@ -64,7 +64,7 @@ export function defaultAssetJsonOf(type: FieldType): SceneJsonObject | undefined
 }
 
 export function authoredOrDefaultJson(type: FieldType, json: SceneJsonValue | undefined): SceneJsonValue | undefined {
-    return json === undefined ? defaultAssetJsonOf(type) : json;
+    return json !== undefined || !("defaultPath" in type) || type.defaultPath === undefined ? json : {path: type.defaultPath};
 }
 
 function defaultJsonOf(type: FieldType): SceneJsonValue | undefined {

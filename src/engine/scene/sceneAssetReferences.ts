@@ -10,7 +10,6 @@ import type {SceneDocument, SceneFieldValues, SceneJsonValue} from "./sceneDocum
 export const LOAD_ON_DEMAND_FIELD_KEY = "loadOnDemand";
 
 type AssetPreloadPolicyName = keyof typeof AssetPreloadPolicy;
-type AbsentFieldReading = "defaulted" | "skipped";
 
 const BOOLEAN_FIELD_KIND = "boolean";
 const ENUM_FIELD_KIND = "enum";
@@ -19,8 +18,6 @@ const ALWAYS_PRELOAD_POLICY_NAME: AssetPreloadPolicyName = "Always";
 const NEVER_PRELOAD_POLICY_NAME: AssetPreloadPolicyName = "Never";
 const PRELOADED = true;
 const NOT_PRELOADED = false;
-const ABSENT_FIELDS_DEFAULTED: AbsentFieldReading = "defaulted";
-const ABSENT_FIELDS_SKIPPED: AbsentFieldReading = "skipped";
 export const PRELOAD_FROM_ASSET_TYPE: boolean | undefined = undefined;
 
 export interface SceneAssetReference {
@@ -65,17 +62,9 @@ class AssetReferenceCollector {
         return [...this.byKey.values()];
     }
 
-    public collectFields(
-        fields: readonly FieldSchema[],
-        values: SceneFieldValues,
-        loadOnDemand: boolean = LOADED_UP_FRONT,
-        absentFields: AbsentFieldReading = ABSENT_FIELDS_DEFAULTED,
-    ): void {
+    public collectFields(fields: readonly FieldSchema[], values: SceneFieldValues, loadOnDemand: boolean = LOADED_UP_FRONT): void {
         const fieldsLoadOnDemand = loadOnDemand || marksLoadOnDemand(fields, values);
-        for (const field of fields) {
-            const json = absentFields === ABSENT_FIELDS_DEFAULTED ? authoredOrDefaultJson(field, values[field.key]) : values[field.key];
-            this.collect(field, json, fieldsLoadOnDemand, fields, values);
-        }
+        for (const field of fields) this.collect(field, authoredOrDefaultJson(field, values[field.key]), fieldsLoadOnDemand, fields, values);
     }
 
     private collect(type: FieldType, json: SceneJsonValue | undefined, loadOnDemand: boolean, siblingFields: readonly FieldSchema[], siblings: SceneFieldValues): void {
@@ -118,7 +107,7 @@ export function assetReferencesOfFields(fields: readonly FieldSchema[], values: 
 
 export function assetReferencesOfEditedFields(fields: readonly FieldSchema[], editedValues: SceneFieldValues): SceneAssetReference[] {
     const collector = new AssetReferenceCollector();
-    collector.collectFields(fields, editedValues, LOADED_UP_FRONT, ABSENT_FIELDS_SKIPPED);
+    collector.collectFields(fields.filter(field => editedValues[field.key] !== undefined), editedValues);
     return collector.references;
 }
 
