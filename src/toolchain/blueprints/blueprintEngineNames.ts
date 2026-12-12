@@ -30,6 +30,7 @@ export const WORLD_TYPE = engineName(ENGINE_CORE, "World");
 export const ENTITY_TYPE = engineName(ENGINE_CORE, "Entity");
 export const NULL_ENTITY = engineName(ENGINE_CORE, "NULL_ENTITY");
 export const COMPONENT_LOOKUP = engineName(ENGINE_CORE, "ComponentLookup");
+export const TRY_GET_COMPONENT_FOR_WRITE = engineName(ENGINE_CORE, "tryGetComponentForWrite");
 export const INPUT_RESOURCE = engineName(ENGINE_INPUT, "Input");
 export const INPUT_ACTION_TYPE = engineName(ENGINE_INPUT, "InputAction");
 export const RESOLVED_INPUT_ACTIONS_TYPE = engineName(ENGINE_INPUT, "ResolvedInputActions");

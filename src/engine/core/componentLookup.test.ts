@@ -6,6 +6,7 @@ import type {EntityManager} from "./entityManager";
 import {EntityQuery} from "./entityQuery";
 import {BLOCK_SIZE} from "./componentStore";
 import {ComponentLookup} from "./componentLookup";
+import {tryGetComponentForWrite} from "./componentForWrite";
 import {WorldSource} from "./worldSource";
 import {Position, Velocity} from "./coreTestFixtures";
 import {types} from "util";
@@ -46,14 +47,14 @@ const entitiesChangedSince = (stamp: number): Entity[] => {
     return seen;
 };
 
-describe("ComponentLookup.tryGetComponentForWrite", () => {
+describe("tryGetComponentForWrite", () => {
     test("stamps the written row's block so a filtered reader wakes for it", () => {
         const entities = spawn(BLOCK_SIZE * BLOCKS_SPAWNED);
         const mark = world.changeStamps.advance();
         expect(entitiesChangedSince(mark)).toEqual([]);
 
         const target = entities[BLOCK_SIZE];
-        positions.tryGetComponentForWrite(target)!.x = WRITTEN_X;
+        tryGetComponentForWrite(positions, target)!.x = WRITTEN_X;
 
         const changed = entitiesChangedSince(mark);
         expect(changed.includes(target)).toBe(true);
@@ -63,7 +64,7 @@ describe("ComponentLookup.tryGetComponentForWrite", () => {
 
     test("returns the stored component itself, not a tracking proxy", () => {
         const [entity] = spawn(1);
-        const component = positions.tryGetComponentForWrite(entity)!;
+        const component = tryGetComponentForWrite(positions, entity)!;
         expect(types.isProxy(component)).toBe(false);
         expect(component).toBe(positions.tryGetComponent(entity, READ_ONLY)!);
     });
@@ -73,7 +74,7 @@ describe("ComponentLookup.tryGetComponentForWrite", () => {
         em.destroyEntity(destroyed);
         const bare = em.createEntity();
         em.addComponent(bare, new Velocity());
-        expect(positions.tryGetComponentForWrite(destroyed)).toBeUndefined();
-        expect(positions.tryGetComponentForWrite(bare)).toBeUndefined();
+        expect(tryGetComponentForWrite(positions, destroyed)).toBeUndefined();
+        expect(tryGetComponentForWrite(positions, bare)).toBeUndefined();
     });
 });

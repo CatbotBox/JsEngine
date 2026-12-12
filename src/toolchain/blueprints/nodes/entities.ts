@@ -1,4 +1,5 @@
 import type {BlueprintValueType} from "../../../engine/blueprints/blueprintValues";
+import {TRY_GET_COMPONENT_FOR_WRITE} from "../blueprintEngineNames";
 import {identifierFrom, lowerFirst, propertyAccess} from "../blueprintNames";
 import {atomic, compound, NO_SETTINGS} from "../blueprintNodeDefinition";
 import type {BlueprintFieldReference, ExpressionNodeDefinition, FieldUse, ModuleContext, StatementContext, StatementNodeDefinition} from "../blueprintNodeDefinition";
@@ -15,7 +16,7 @@ const FIELD_SETTINGS: readonly string[] = [FIELD_SETTING];
 
 function emitEntityWrite(context: StatementContext, field: BlueprintFieldReference, assignment: FieldAssignment): void {
     const target = context.local(identifierFrom(lowerFirst(field.owner.name)));
-    context.line(`const ${target} = ${context.lookup(field.owner)}.tryGetComponentForWrite(${context.input(ENTITY_PIN).text});`);
+    context.line(`const ${target} = ${context.value(TRY_GET_COMPONENT_FOR_WRITE)}(${context.lookup(field.owner)}, ${context.input(ENTITY_PIN).text});`);
     context.line(`if (${target} !== undefined) ${assignment(context, field.type, propertyAccess(target, field.key), context.input(VALUE_PIN).text)}`);
     context.exec(EXEC_THEN);
 }
