@@ -1,0 +1,126 @@
+{
+  "format": "jsengine-blueprint",
+  "version": 1,
+  "component": {
+    "name": "Controls",
+    "category": "Blueprint Cases",
+    "requires": [],
+    "includeDisabled": true
+  },
+  "variables": [],
+  "settings": {
+    "after": [],
+    "before": [],
+    "roles": "ClientAndServer",
+    "predicted": false
+  },
+  "nodes": [
+    {
+      "id": "jumpPressed",
+      "type": "input.actionPressed",
+      "at": [
+        0,
+        0
+      ],
+      "values": {
+        "action": "jump"
+      }
+    },
+    {
+      "id": "pressedLog",
+      "type": "debug.print",
+      "at": [
+        240,
+        0
+      ],
+      "values": {
+        "value": "jump pressed"
+      }
+    },
+    {
+      "id": "jumpReleased",
+      "type": "input.actionReleased",
+      "at": [
+        0,
+        120
+      ],
+      "values": {
+        "action": "jump"
+      }
+    },
+    {
+      "id": "releasedLog",
+      "type": "debug.print",
+      "at": [
+        240,
+        120
+      ],
+      "values": {
+        "value": "jump released"
+      }
+    },
+    {
+      "id": "upHeld",
+      "type": "input.actionHeld",
+      "at": [
+        0,
+        240
+      ],
+      "values": {
+        "action": "moveUp"
+      }
+    },
+    {
+      "id": "heldLog",
+      "type": "debug.print",
+      "at": [
+        240,
+        240
+      ],
+      "values": {
+        "value": "holding up"
+      }
+    },
+    {
+      "id": "upStep",
+      "type": "input.actionStep",
+      "at": [
+        0,
+        360
+      ],
+      "values": {
+        "action": "moveUp"
+      }
+    },
+    {
+      "id": "stepLog",
+      "type": "debug.print",
+      "at": [
+        240,
+        360
+      ],
+      "values": {
+        "value": "stepped up"
+      }
+    }
+  ],
+  "links": [
+    [
+      "jumpPressed.then",
+      "pressedLog.in"
+    ],
+    [
+      "jumpReleased.then",
+      "releasedLog.in"
+    ],
+    [
+      "upHeld.then",
+      "heldLog.in"
+    ],
+    [
+      "upStep.then",
+      "stepLog.in"
+    ]
+  ],
+  "functions": []
+}

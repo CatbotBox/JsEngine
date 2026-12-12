@@ -1,0 +1,75 @@
+import type {BlueprintValueType} from "../../../engine/blueprints/blueprintValues";
+import {VEC} from "../blueprintEngineNames";
+import {dataInput, dataOutput, EXEC_THEN, execInput, execOutput} from "../blueprintPins";
+import type {BlueprintPin} from "../blueprintPins";
+import type {BlueprintFieldReference, ExpressionNodeDefinition, FieldUse, StatementContext, StatementNodeDefinition} from "../blueprintNodeDefinition";
+
+const FIELDS_CATEGORY = "Fields";
+const FIELD_SETTING = "field";
+const FIELD_SETTINGS: readonly string[] = [FIELD_SETTING];
+export const VALUE_PIN = "value";
+
+function isVector(type: BlueprintValueType): boolean {
+    return type === "vec2" || type === "vec3";
+}
+
+export function emitSet(context: StatementContext, field: BlueprintFieldReference): void {
+    const target = context.writeTarget(field);
+    const value = context.input(VALUE_PIN).text;
+    context.line(isVector(field.type) ? `${context.value(VEC)}.copy(${target}, ${value});` : `${target} = ${value};`);
+    context.wrote();
+    context.exec(EXEC_THEN);
+}
+
+function emitAdd(context: StatementContext, field: BlueprintFieldReference): void {
+    const target = context.writeTarget(field);
+    const value = context.input(VALUE_PIN).text;
+    context.line(isVector(field.type) ? `${context.value(VEC)}.addInto(${target}, ${target}, ${value});` : `${target} += ${value};`);
+    context.wrote();
+    context.exec(EXEC_THEN);
+}
+
+export function writePins(field: BlueprintFieldReference | undefined): readonly BlueprintPin[] | undefined {
+    return field === undefined ? undefined : [execInput(), dataInput(VALUE_PIN, field.type), execOutput()];
+}
+
+export function readPins(field: BlueprintFieldReference | undefined): readonly BlueprintPin[] | undefined {
+    return field === undefined ? undefined : [dataOutput(VALUE_PIN, field.type)];
+}
+
+function readNode(type: string, title: string, use: FieldUse): ExpressionNodeDefinition {
+    return {
+        type,
+        title,
+        category: FIELDS_CATEGORY,
+        kind: "expression",
+        settings: FIELD_SETTINGS,
+        pins: setup => readPins(setup.field(FIELD_SETTING, use)),
+        emit: context => context.readField(context.settings.field(FIELD_SETTING)),
+    };
+}
+
+export const FIELD_GET_NODE = readNode("field.get", "Get Field", "read");
+export const RESOURCE_GET_NODE = readNode("resource.get", "Get Resource Field", "resource");
+
+export const FIELD_SET_NODE: StatementNodeDefinition = {
+    type: "field.set",
+    title: "Set Field",
+    category: FIELDS_CATEGORY,
+    kind: "statement",
+    settings: FIELD_SETTINGS,
+    pins: setup => writePins(setup.field(FIELD_SETTING, "write")),
+    emit: context => emitSet(context, context.settings.field(FIELD_SETTING)),
+};
+
+export const FIELD_ADD_NODE: StatementNodeDefinition = {
+    type: "field.add",
+    title: "Add To Field",
+    category: FIELDS_CATEGORY,
+    kind: "statement",
+    settings: FIELD_SETTINGS,
+    pins: setup => writePins(setup.field(FIELD_SETTING, "add")),
+    emit: context => emitAdd(context, context.settings.field(FIELD_SETTING)),
+};
+
+export const FIELD_NODES: readonly (ExpressionNodeDefinition | StatementNodeDefinition)[] = [FIELD_GET_NODE, FIELD_SET_NODE, FIELD_ADD_NODE, RESOURCE_GET_NODE];

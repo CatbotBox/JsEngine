@@ -1,0 +1,142 @@
+import type {BlueprintNode} from "../../engine/blueprints/blueprintDocument";
+import type {BlueprintValueType} from "../../engine/blueprints/blueprintValues";
+import {describeJson} from "../../engine/scene/sceneDocument";
+import {INPUT_MAP_RESOURCE_NAME} from "../../engine/input/inputMap";
+import {PROJECT_MANIFEST_FILE} from "../../engine/project/projectManifest";
+import {closeMatchHint} from "../projectData/closeMatchHint";
+import type {BlueprintCatalogField} from "./blueprintCatalog";
+import type {BlueprintFieldOwner, BlueprintFieldReference, CountRange, FieldUse, NodeSettings, NodeSetup} from "./blueprintNodeDefinition";
+import type {BlueprintProblems} from "./blueprintProblems";
+import type {BlueprintScope} from "./blueprintScope";
+
+const FIELD_SEPARATOR = ".";
+const ADDABLE_TYPES: readonly BlueprintValueType[] = ["number", "integer", "vec2", "vec3"];
+const HANDLED_TYPES = "number, integer, boolean, string, vec2 and vec3";
+
+function settingPath(setting: string): string {
+    return `values.${setting}`;
+}
+
+function missingSetting(kind: string, setting: string): never {
+    throw new Error(`the ${kind} setting ${settingPath(setting)} was not resolved before emit`);
+}
+
+export class NodeSettingsResolver implements NodeSetup {
+    private readonly fields = new Map<string, BlueprintFieldReference>();
+    private readonly actions = new Map<string, string>();
+    private readonly counts = new Map<string, number>();
+
+    public readonly settings: NodeSettings = {
+        field: setting => this.fields.get(setting) ?? missingSetting("field", setting),
+        variable: setting => this.fields.get(setting) ?? missingSetting("variable", setting),
+        action: setting => this.actions.get(setting) ?? missingSetting("action", setting),
+        count: setting => this.counts.get(setting) ?? missingSetting("count", setting),
+    };
+
+    public constructor(private readonly node: BlueprintNode, private readonly scope: BlueprintScope, private readonly problems: BlueprintProblems) {
+    }
+
+    public field(setting: string, use: FieldUse): BlueprintFieldReference | undefined {
+        const text = this.node.values[setting];
+        const [typeName, ...keyParts] = typeof text === "string" ? text.split(FIELD_SEPARATOR) : [];
+        const key = keyParts.join(FIELD_SEPARATOR);
+        if (typeof text !== "string" || typeName === "" || key === "") {
+            this.problem(settingPath(setting), `names a field as "Type.key", got ${describeJson(text)}`);
+            return undefined;
+        }
+        const type = this.scope.type(typeName);
+        if (type === undefined) {
+            this.problem(text, `no component or resource is named ${typeName}${closeMatchHint(typeName, this.scope.typeNames())}`);
+            return undefined;
+        }
+        const fields = type.kind === "own" ? type.fields : type.type.fields;
+        if (!this.ownerFits(text, type.owner, use)) return undefined;
+        if (fields === undefined) {
+            this.problem(text, `${typeName} declares its own schema, so blueprints cannot see its fields yet`);
+            return undefined;
+        }
+        const field = fields.get(key);
+        if (field === undefined) {
+            this.problem(text, `${typeName} has no field ${key}${closeMatchHint(key, fields.keys())}`);
+            return undefined;
+        }
+        return this.resolved(setting, text, type.owner, field, use);
+    }
+
+    public variable(setting: string): BlueprintFieldReference | undefined {
+        const name = this.node.values[setting];
+        if (typeof name !== "string" || name.length === 0) {
+            this.problem(settingPath(setting), `names one of the graph's variables, got ${describeJson(name)}`);
+            return undefined;
+        }
+        const field = this.scope.variables.get(name);
+        if (field === undefined) {
+            this.problem(name, `no variable is named ${name}${closeMatchHint(name, this.scope.variables.keys())}`);
+            return undefined;
+        }
+        return this.resolved(setting, name, this.scope.ownOwner, field, "read");
+    }
+
+    public action(setting: string): string | undefined {
+        const name = this.node.values[setting];
+        const actions = this.scope.catalog.inputActions;
+        if (typeof name !== "string" || name.length === 0) {
+            this.problem(settingPath(setting), `names an input action, got ${describeJson(name)}`);
+            return undefined;
+        }
+        if (actions.size === 0) {
+            this.problem(name, `the project has no input actions; bind an ${INPUT_MAP_RESOURCE_NAME} asset under "resources" in ${PROJECT_MANIFEST_FILE} and name the action there`);
+            return undefined;
+        }
+        if (!actions.has(name)) {
+            this.problem(name, `no input action is named ${name}${closeMatchHint(name, actions)}`);
+            return undefined;
+        }
+        this.actions.set(setting, name);
+        return name;
+    }
+
+    public count(setting: string, range: CountRange): number | undefined {
+        const value = Object.hasOwn(this.node.values, setting) ? this.node.values[setting] : range.fallback;
+        if (typeof value !== "number" || !Number.isSafeInteger(value) || value < range.min || value > range.max) {
+            this.problem(settingPath(setting), `must be a whole number from ${range.min} to ${range.max}, got ${describeJson(value)}`);
+            return undefined;
+        }
+        this.counts.set(setting, value);
+        return value;
+    }
+
+    private ownerFits(subject: string, owner: BlueprintFieldOwner, use: FieldUse): boolean {
+        if (use === "resource" && owner.role !== "resource") {
+            this.problem(subject, `${owner.name} is a component; resource.get reads resources and field.get reads the owner's components`);
+            return false;
+        }
+        if (use !== "resource" && owner.role === "resource") {
+            this.problem(subject, `${owner.name} is a resource; read it with resource.get`);
+            return false;
+        }
+        if ((use === "write" || use === "add") && !owner.present) {
+            this.problem(subject, `${owner.name} is not in component.requires, so an owner may lack it; require it to set its fields`);
+            return false;
+        }
+        return true;
+    }
+
+    private resolved(setting: string, subject: string, owner: BlueprintFieldOwner, field: BlueprintCatalogField, use: FieldUse): BlueprintFieldReference | undefined {
+        if (field.type === undefined) {
+            this.problem(subject, `${owner.name}.${field.key} is a ${field.kind} field; blueprints handle ${HANDLED_TYPES} fields`);
+            return undefined;
+        }
+        if (use === "add" && !ADDABLE_TYPES.includes(field.type)) {
+            this.problem(subject, `field.add adds to ${ADDABLE_TYPES.join(", ")} fields, and ${owner.name}.${field.key} is ${field.type}`);
+            return undefined;
+        }
+        const reference: BlueprintFieldReference = {owner, key: field.key, type: field.type};
+        this.fields.set(setting, reference);
+        return reference;
+    }
+
+    private problem(subject: string, message: string): void {
+        this.problems.node(this.node.id, subject, message);
+    }
+}

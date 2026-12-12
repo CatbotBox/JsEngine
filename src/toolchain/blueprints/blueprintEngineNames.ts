@@ -1,0 +1,37 @@
+import {ENGINE_IMPORT_PREFIX} from "../projectLayout";
+import type {BlueprintImport} from "./blueprintCatalog";
+
+const ENGINE_CORE = `${ENGINE_IMPORT_PREFIX}engine/core`;
+const ENGINE_INPUT = `${ENGINE_IMPORT_PREFIX}engine/input`;
+const ENGINE_MATH = `${ENGINE_IMPORT_PREFIX}engine/math`;
+const ENGINE_SCENE = `${ENGINE_IMPORT_PREFIX}engine/scene`;
+
+function engineName(module: string, name: string): BlueprintImport {
+    return {module, name};
+}
+
+export const COMPONENT_CLASS = engineName(ENGINE_CORE, "Component");
+export const SYSTEM_CLASS = engineName(ENGINE_CORE, "System");
+export const SYSTEM_CTOR_TYPE = engineName(ENGINE_CORE, "SystemCtor");
+export const BEFORE_TRANSLATION_GROUP = engineName(ENGINE_CORE, "BeforeTranslationSystemGroup");
+export const UNCHANGED = engineName(ENGINE_CORE, "Unchanged");
+export const INCLUDING_DISABLED = engineName(ENGINE_CORE, "INCLUDING_DISABLED");
+export const ENTITIES_INCLUDING_DISABLED = engineName(ENGINE_CORE, "ENTITIES_INCLUDING_DISABLED");
+export const COMMAND_BUFFER_OF = engineName(ENGINE_CORE, "commandBufferOf");
+export const NETWORK_ROLES = engineName(ENGINE_CORE, "NetworkRoles");
+export const WORLD_TYPE = engineName(ENGINE_CORE, "World");
+export const ENTITY_TYPE = engineName(ENGINE_CORE, "Entity");
+export const INPUT_RESOURCE = engineName(ENGINE_INPUT, "Input");
+export const INPUT_ACTION_TYPE = engineName(ENGINE_INPUT, "InputAction");
+export const RESOLVED_INPUT_ACTIONS_TYPE = engineName(ENGINE_INPUT, "ResolvedInputActions");
+export const RESOLVE_INPUT_ACTIONS = engineName(ENGINE_INPUT, "resolveInputActions");
+export const ACTION_STEP_WITHOUT_KEY_DOWN = engineName(ENGINE_INPUT, "actionStepWithoutKeyDown");
+export const VEC = engineName(ENGINE_MATH, "Vec");
+export const VEC2 = engineName(ENGINE_MATH, "Vec2");
+export const VEC3 = engineName(ENGINE_MATH, "Vec3");
+export const READONLY_VEC_TYPE = engineName(ENGINE_MATH, "ReadonlyVec");
+export const COMPONENT_SCHEMA = engineName(ENGINE_SCENE, "componentSchema");
+
+export function engineEntryPointModule(entryPoint: string): string {
+    return `${ENGINE_IMPORT_PREFIX}${entryPoint}`;
+}

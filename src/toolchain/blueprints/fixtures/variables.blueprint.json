@@ -1,0 +1,200 @@
+{
+  "format": "jsengine-blueprint",
+  "version": 1,
+  "component": {
+    "name": "Keeper",
+    "category": "Blueprint Cases",
+    "requires": [],
+    "includeDisabled": true
+  },
+  "variables": [
+    {
+      "name": "amount",
+      "type": "number",
+      "default": 1.5
+    },
+    {
+      "name": "lives",
+      "type": "integer",
+      "default": 3
+    },
+    {
+      "name": "alive",
+      "type": "boolean",
+      "default": true
+    },
+    {
+      "name": "label",
+      "type": "string",
+      "default": "keeper"
+    },
+    {
+      "name": "aim",
+      "type": "vec2",
+      "default": [
+        0,
+        1
+      ]
+    },
+    {
+      "name": "home",
+      "type": "vec3",
+      "default": [
+        1,
+        2,
+        3
+      ]
+    }
+  ],
+  "settings": {
+    "after": [],
+    "before": [],
+    "roles": "ClientAndServer",
+    "predicted": false
+  },
+  "nodes": [
+    {
+      "id": "tick",
+      "type": "event.tick",
+      "at": [
+        0,
+        0
+      ],
+      "values": {}
+    },
+    {
+      "id": "setAmount",
+      "type": "variable.set",
+      "at": [
+        240,
+        0
+      ],
+      "values": {
+        "variable": "amount",
+        "value": 2
+      }
+    },
+    {
+      "id": "setLives",
+      "type": "variable.set",
+      "at": [
+        480,
+        0
+      ],
+      "values": {
+        "variable": "lives",
+        "value": 5
+      }
+    },
+    {
+      "id": "setAlive",
+      "type": "variable.set",
+      "at": [
+        720,
+        0
+      ],
+      "values": {
+        "variable": "alive",
+        "value": false
+      }
+    },
+    {
+      "id": "setLabel",
+      "type": "variable.set",
+      "at": [
+        960,
+        0
+      ],
+      "values": {
+        "variable": "label",
+        "value": "kept \"safe\""
+      }
+    },
+    {
+      "id": "setAim",
+      "type": "variable.set",
+      "at": [
+        1200,
+        0
+      ],
+      "values": {
+        "variable": "aim",
+        "value": [
+          1,
+          0
+        ]
+      }
+    },
+    {
+      "id": "home",
+      "type": "variable.get",
+      "at": [
+        1200,
+        160
+      ],
+      "values": {
+        "variable": "home"
+      }
+    },
+    {
+      "id": "printHome",
+      "type": "debug.print",
+      "at": [
+        1440,
+        0
+      ],
+      "values": {}
+    },
+    {
+      "id": "setHome",
+      "type": "variable.set",
+      "at": [
+        1680,
+        0
+      ],
+      "values": {
+        "variable": "home",
+        "value": [
+          4,
+          5,
+          6
+        ]
+      }
+    }
+  ],
+  "links": [
+    [
+      "tick.then",
+      "setAmount.in"
+    ],
+    [
+      "setAmount.then",
+      "setLives.in"
+    ],
+    [
+      "setLives.then",
+      "setAlive.in"
+    ],
+    [
+      "setAlive.then",
+      "setLabel.in"
+    ],
+    [
+      "setLabel.then",
+      "setAim.in"
+    ],
+    [
+      "setAim.then",
+      "printHome.in"
+    ],
+    [
+      "home.value",
+      "printHome.value"
+    ],
+    [
+      "printHome.then",
+      "setHome.in"
+    ]
+  ],
+  "functions": []
+}

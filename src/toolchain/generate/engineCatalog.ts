@@ -455,12 +455,22 @@ const BACKEND_PASS_LISTS: Readonly<Record<RenderBackendKind, readonly (readonly 
     gpu: GPU_PASS_LISTS,
 };
 
-function sourceExportOf(modules: readonly SourceModule[], value: unknown, label: string): SourceExport {
+function foundSourceExport(modules: readonly SourceModule[], value: unknown): SourceExport | undefined {
     for (const module of modules) {
         const name = Object.keys(module.exports).find(key => (module.exports as Readonly<Record<string, unknown>>)[key] === value);
         if (name !== undefined) return {entryPoint: module.entryPoint, name};
     }
-    throw new Error(`no engine entry point exports ${label}; export it from its area's barrel and list that barrel in engineCatalog.ts`);
+    return undefined;
+}
+
+function sourceExportOf(modules: readonly SourceModule[], value: unknown, label: string): SourceExport {
+    const found = foundSourceExport(modules, value);
+    if (found === undefined) throw new Error(`no engine entry point exports ${label}; export it from its area's barrel and list that barrel in engineCatalog.ts`);
+    return found;
+}
+
+export function engineSchemaModuleExportOf(value: unknown): SourceExport | undefined {
+    return foundSourceExport(ENGINE_SCHEMA_MODULES, value);
 }
 
 function namedSourceExport(modules: readonly SourceModule[], name: string): SourceExport {
