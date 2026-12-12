@@ -29,19 +29,13 @@
     {
       "id": "tick",
       "type": "event.tick",
-      "at": [
-        0,
-        0
-      ],
+      "at": [0, 0],
       "values": {}
     },
     {
       "id": "left",
       "type": "variable.get",
-      "at": [
-        0,
-        160
-      ],
+      "at": [0, 160],
       "values": {
         "variable": "left"
       }
@@ -49,10 +43,7 @@
     {
       "id": "right",
       "type": "variable.get",
-      "at": [
-        0,
-        280
-      ],
+      "at": [0, 280],
       "values": {
         "variable": "right"
       }
@@ -60,19 +51,13 @@
     {
       "id": "sum",
       "type": "math.add",
-      "at": [
-        240,
-        160
-      ],
+      "at": [240, 160],
       "values": {}
     },
     {
       "id": "difference",
       "type": "math.subtract",
-      "at": [
-        240,
-        280
-      ],
+      "at": [240, 280],
       "values": {
         "b": -2
       }
@@ -80,91 +65,61 @@
     {
       "id": "product",
       "type": "math.multiply",
-      "at": [
-        240,
-        400
-      ],
+      "at": [240, 400],
       "values": {}
     },
     {
       "id": "quotient",
       "type": "math.divide",
-      "at": [
-        240,
-        520
-      ],
+      "at": [240, 520],
       "values": {}
     },
     {
       "id": "negated",
       "type": "math.negate",
-      "at": [
-        240,
-        640
-      ],
+      "at": [240, 640],
       "values": {}
     },
     {
       "id": "nested",
       "type": "math.multiply",
-      "at": [
-        480,
-        640
-      ],
+      "at": [480, 640],
       "values": {}
     },
     {
       "id": "equal",
       "type": "math.equal",
-      "at": [
-        240,
-        760
-      ],
+      "at": [240, 760],
       "values": {}
     },
     {
       "id": "notEqual",
       "type": "math.notEqual",
-      "at": [
-        240,
-        880
-      ],
+      "at": [240, 880],
       "values": {}
     },
     {
       "id": "less",
       "type": "math.less",
-      "at": [
-        240,
-        1000
-      ],
+      "at": [240, 1000],
       "values": {}
     },
     {
       "id": "lessOrEqual",
       "type": "math.lessOrEqual",
-      "at": [
-        240,
-        1120
-      ],
+      "at": [240, 1120],
       "values": {}
     },
     {
       "id": "greater",
       "type": "math.greater",
-      "at": [
-        240,
-        1240
-      ],
+      "at": [240, 1240],
       "values": {}
     },
     {
       "id": "greaterOrEqual",
       "type": "math.greaterOrEqual",
-      "at": [
-        240,
-        1360
-      ],
+      "at": [240, 1360],
       "values": {
         "b": 4.5
       }
@@ -172,272 +127,113 @@
     {
       "id": "printSum",
       "type": "debug.print",
-      "at": [
-        720,
-        0
-      ],
+      "at": [720, 0],
       "values": {}
     },
     {
       "id": "printDifference",
       "type": "debug.print",
-      "at": [
-        960,
-        0
-      ],
+      "at": [960, 0],
       "values": {}
     },
     {
       "id": "printProduct",
       "type": "debug.print",
-      "at": [
-        1200,
-        0
-      ],
+      "at": [1200, 0],
       "values": {}
     },
     {
       "id": "printQuotient",
       "type": "debug.print",
-      "at": [
-        1440,
-        0
-      ],
+      "at": [1440, 0],
       "values": {}
     },
     {
       "id": "printNested",
       "type": "debug.print",
-      "at": [
-        1680,
-        0
-      ],
+      "at": [1680, 0],
       "values": {}
     },
     {
       "id": "printEqual",
       "type": "debug.print",
-      "at": [
-        1920,
-        0
-      ],
+      "at": [1920, 0],
       "values": {}
     },
     {
       "id": "printNotEqual",
       "type": "debug.print",
-      "at": [
-        2160,
-        0
-      ],
+      "at": [2160, 0],
       "values": {}
     },
     {
       "id": "printLess",
       "type": "debug.print",
-      "at": [
-        2400,
-        0
-      ],
+      "at": [2400, 0],
       "values": {}
     },
     {
       "id": "printLessOrEqual",
       "type": "debug.print",
-      "at": [
-        2640,
-        0
-      ],
+      "at": [2640, 0],
       "values": {}
     },
     {
       "id": "printGreater",
       "type": "debug.print",
-      "at": [
-        2880,
-        0
-      ],
+      "at": [2880, 0],
       "values": {}
     },
     {
       "id": "printGreaterOrEqual",
       "type": "debug.print",
-      "at": [
-        3120,
-        0
-      ],
+      "at": [3120, 0],
       "values": {}
     }
   ],
   "links": [
-    [
-      "tick.then",
-      "printSum.in"
-    ],
-    [
-      "printSum.then",
-      "printDifference.in"
-    ],
-    [
-      "printDifference.then",
-      "printProduct.in"
-    ],
-    [
-      "printProduct.then",
-      "printQuotient.in"
-    ],
-    [
-      "printQuotient.then",
-      "printNested.in"
-    ],
-    [
-      "printNested.then",
-      "printEqual.in"
-    ],
-    [
-      "printEqual.then",
-      "printNotEqual.in"
-    ],
-    [
-      "printNotEqual.then",
-      "printLess.in"
-    ],
-    [
-      "printLess.then",
-      "printLessOrEqual.in"
-    ],
-    [
-      "printLessOrEqual.then",
-      "printGreater.in"
-    ],
-    [
-      "printGreater.then",
-      "printGreaterOrEqual.in"
-    ],
-    [
-      "left.value",
-      "sum.a"
-    ],
-    [
-      "right.value",
-      "sum.b"
-    ],
-    [
-      "sum.result",
-      "printSum.value"
-    ],
-    [
-      "left.value",
-      "difference.a"
-    ],
-    [
-      "difference.result",
-      "printDifference.value"
-    ],
-    [
-      "left.value",
-      "product.a"
-    ],
-    [
-      "right.value",
-      "product.b"
-    ],
-    [
-      "product.result",
-      "printProduct.value"
-    ],
-    [
-      "left.value",
-      "quotient.a"
-    ],
-    [
-      "quotient.result",
-      "printQuotient.value"
-    ],
-    [
-      "sum.result",
-      "negated.value"
-    ],
-    [
-      "negated.result",
-      "nested.a"
-    ],
-    [
-      "difference.result",
-      "nested.b"
-    ],
-    [
-      "nested.result",
-      "printNested.value"
-    ],
-    [
-      "left.value",
-      "equal.a"
-    ],
-    [
-      "right.value",
-      "equal.b"
-    ],
-    [
-      "equal.result",
-      "printEqual.value"
-    ],
-    [
-      "left.value",
-      "notEqual.a"
-    ],
-    [
-      "right.value",
-      "notEqual.b"
-    ],
-    [
-      "notEqual.result",
-      "printNotEqual.value"
-    ],
-    [
-      "left.value",
-      "less.a"
-    ],
-    [
-      "right.value",
-      "less.b"
-    ],
-    [
-      "less.result",
-      "printLess.value"
-    ],
-    [
-      "left.value",
-      "lessOrEqual.a"
-    ],
-    [
-      "right.value",
-      "lessOrEqual.b"
-    ],
-    [
-      "lessOrEqual.result",
-      "printLessOrEqual.value"
-    ],
-    [
-      "left.value",
-      "greater.a"
-    ],
-    [
-      "right.value",
-      "greater.b"
-    ],
-    [
-      "greater.result",
-      "printGreater.value"
-    ],
-    [
-      "left.value",
-      "greaterOrEqual.a"
-    ],
-    [
-      "greaterOrEqual.result",
-      "printGreaterOrEqual.value"
-    ]
+    ["tick.then", "printSum.in"],
+    ["printSum.then", "printDifference.in"],
+    ["printDifference.then", "printProduct.in"],
+    ["printProduct.then", "printQuotient.in"],
+    ["printQuotient.then", "printNested.in"],
+    ["printNested.then", "printEqual.in"],
+    ["printEqual.then", "printNotEqual.in"],
+    ["printNotEqual.then", "printLess.in"],
+    ["printLess.then", "printLessOrEqual.in"],
+    ["printLessOrEqual.then", "printGreater.in"],
+    ["printGreater.then", "printGreaterOrEqual.in"],
+    ["left.value", "sum.a"],
+    ["right.value", "sum.b"],
+    ["sum.result", "printSum.value"],
+    ["left.value", "difference.a"],
+    ["difference.result", "printDifference.value"],
+    ["left.value", "product.a"],
+    ["right.value", "product.b"],
+    ["product.result", "printProduct.value"],
+    ["left.value", "quotient.a"],
+    ["quotient.result", "printQuotient.value"],
+    ["sum.result", "negated.value"],
+    ["negated.result", "nested.a"],
+    ["difference.result", "nested.b"],
+    ["nested.result", "printNested.value"],
+    ["left.value", "equal.a"],
+    ["right.value", "equal.b"],
+    ["equal.result", "printEqual.value"],
+    ["left.value", "notEqual.a"],
+    ["right.value", "notEqual.b"],
+    ["notEqual.result", "printNotEqual.value"],
+    ["left.value", "less.a"],
+    ["right.value", "less.b"],
+    ["less.result", "printLess.value"],
+    ["left.value", "lessOrEqual.a"],
+    ["right.value", "lessOrEqual.b"],
+    ["lessOrEqual.result", "printLessOrEqual.value"],
+    ["left.value", "greater.a"],
+    ["right.value", "greater.b"],
+    ["greater.result", "printGreater.value"],
+    ["left.value", "greaterOrEqual.a"],
+    ["greaterOrEqual.result", "printGreaterOrEqual.value"]
   ],
   "functions": []
 }

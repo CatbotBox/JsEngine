@@ -29,19 +29,13 @@
     {
       "id": "tick",
       "type": "event.tick",
-      "at": [
-        0,
-        0
-      ],
+      "at": [0, 0],
       "values": {}
     },
     {
       "id": "steps",
       "type": "flow.sequence",
-      "at": [
-        240,
-        0
-      ],
+      "at": [240, 0],
       "values": {
         "count": 3
       }
@@ -49,10 +43,7 @@
     {
       "id": "first",
       "type": "debug.print",
-      "at": [
-        480,
-        0
-      ],
+      "at": [480, 0],
       "values": {
         "value": "first"
       }
@@ -60,10 +51,7 @@
     {
       "id": "count",
       "type": "variable.get",
-      "at": [
-        240,
-        200
-      ],
+      "at": [240, 200],
       "values": {
         "variable": "count"
       }
@@ -71,10 +59,7 @@
     {
       "id": "limit",
       "type": "variable.get",
-      "at": [
-        240,
-        320
-      ],
+      "at": [240, 320],
       "values": {
         "variable": "limit"
       }
@@ -82,28 +67,19 @@
     {
       "id": "over",
       "type": "math.greater",
-      "at": [
-        480,
-        240
-      ],
+      "at": [480, 240],
       "values": {}
     },
     {
       "id": "whenOver",
       "type": "flow.branch",
-      "at": [
-        720,
-        120
-      ],
+      "at": [720, 120],
       "values": {}
     },
     {
       "id": "overLog",
       "type": "debug.print",
-      "at": [
-        960,
-        80
-      ],
+      "at": [960, 80],
       "values": {
         "value": "over"
       }
@@ -111,10 +87,7 @@
     {
       "id": "increment",
       "type": "math.add",
-      "at": [
-        720,
-        320
-      ],
+      "at": [720, 320],
       "values": {
         "b": 1
       }
@@ -122,10 +95,7 @@
     {
       "id": "store",
       "type": "variable.set",
-      "at": [
-        960,
-        200
-      ],
+      "at": [960, 200],
       "values": {
         "variable": "count"
       }
@@ -133,77 +103,32 @@
     {
       "id": "unlessOver",
       "type": "flow.branch",
-      "at": [
-        720,
-        480
-      ],
+      "at": [720, 480],
       "values": {}
     },
     {
       "id": "underLog",
       "type": "debug.print",
-      "at": [
-        960,
-        480
-      ],
+      "at": [960, 480],
       "values": {
         "value": "under"
       }
     }
   ],
   "links": [
-    [
-      "tick.then",
-      "steps.in"
-    ],
-    [
-      "steps.then0",
-      "first.in"
-    ],
-    [
-      "steps.then1",
-      "whenOver.in"
-    ],
-    [
-      "steps.then2",
-      "unlessOver.in"
-    ],
-    [
-      "count.value",
-      "over.a"
-    ],
-    [
-      "limit.value",
-      "over.b"
-    ],
-    [
-      "over.result",
-      "whenOver.condition"
-    ],
-    [
-      "over.result",
-      "unlessOver.condition"
-    ],
-    [
-      "whenOver.true",
-      "overLog.in"
-    ],
-    [
-      "whenOver.false",
-      "store.in"
-    ],
-    [
-      "count.value",
-      "increment.a"
-    ],
-    [
-      "increment.result",
-      "store.value"
-    ],
-    [
-      "unlessOver.false",
-      "underLog.in"
-    ]
+    ["tick.then", "steps.in"],
+    ["steps.then0", "first.in"],
+    ["steps.then1", "whenOver.in"],
+    ["steps.then2", "unlessOver.in"],
+    ["count.value", "over.a"],
+    ["limit.value", "over.b"],
+    ["over.result", "whenOver.condition"],
+    ["over.result", "unlessOver.condition"],
+    ["whenOver.true", "overLog.in"],
+    ["whenOver.false", "store.in"],
+    ["count.value", "increment.a"],
+    ["increment.result", "store.value"],
+    ["unlessOver.false", "underLog.in"]
   ],
   "functions": []
 }

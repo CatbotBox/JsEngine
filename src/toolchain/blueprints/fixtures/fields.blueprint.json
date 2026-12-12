@@ -4,20 +4,13 @@
   "component": {
     "name": "Inspector",
     "category": "Blueprint Cases",
-    "requires": [
-      "LocalPosition",
-      "Velocity"
-    ],
+    "requires": ["LocalPosition", "Velocity"],
     "includeDisabled": true
   },
   "variables": [],
   "settings": {
-    "after": [
-      "MotionSystem"
-    ],
-    "before": [
-      "LifetimeSystem"
-    ],
+    "after": ["MotionSystem"],
+    "before": ["LifetimeSystem"],
     "roles": "Client",
     "predicted": false
   },
@@ -25,19 +18,13 @@
     {
       "id": "tick",
       "type": "event.tick",
-      "at": [
-        0,
-        0
-      ],
+      "at": [0, 0],
       "values": {}
     },
     {
       "id": "hertz",
       "type": "resource.get",
-      "at": [
-        0,
-        160
-      ],
+      "at": [0, 160],
       "values": {
         "field": "PhysicsSettings.contactHertz"
       }
@@ -45,10 +32,7 @@
     {
       "id": "setSpeed",
       "type": "field.set",
-      "at": [
-        240,
-        0
-      ],
+      "at": [240, 0],
       "values": {
         "field": "Velocity.xUnitsPerSecond"
       }
@@ -56,10 +40,7 @@
     {
       "id": "scale",
       "type": "field.get",
-      "at": [
-        240,
-        160
-      ],
+      "at": [240, 160],
       "values": {
         "field": "LocalScale.xyz"
       }
@@ -67,10 +48,7 @@
     {
       "id": "shift",
       "type": "field.add",
-      "at": [
-        480,
-        0
-      ],
+      "at": [480, 0],
       "values": {
         "field": "LocalPosition.xyz"
       }
@@ -78,10 +56,7 @@
     {
       "id": "climb",
       "type": "field.add",
-      "at": [
-        720,
-        0
-      ],
+      "at": [720, 0],
       "values": {
         "field": "Velocity.yUnitsPerSecond",
         "value": 0.5
@@ -90,10 +65,7 @@
     {
       "id": "opacity",
       "type": "field.get",
-      "at": [
-        720,
-        160
-      ],
+      "at": [720, 160],
       "values": {
         "field": "Sprite.opacity"
       }
@@ -101,19 +73,13 @@
     {
       "id": "printOpacity",
       "type": "debug.print",
-      "at": [
-        960,
-        0
-      ],
+      "at": [960, 0],
       "values": {}
     },
     {
       "id": "interpolated",
       "type": "field.get",
-      "at": [
-        960,
-        160
-      ],
+      "at": [960, 160],
       "values": {
         "field": "InterpolatedTransform.enabled"
       }
@@ -121,19 +87,13 @@
     {
       "id": "printInterpolated",
       "type": "debug.print",
-      "at": [
-        1200,
-        0
-      ],
+      "at": [1200, 0],
       "values": {}
     },
     {
       "id": "substeps",
       "type": "resource.get",
-      "at": [
-        1200,
-        160
-      ],
+      "at": [1200, 160],
       "values": {
         "field": "PhysicsSettings.solverSubsteps"
       }
@@ -141,19 +101,13 @@
     {
       "id": "printSubsteps",
       "type": "debug.print",
-      "at": [
-        1440,
-        0
-      ],
+      "at": [1440, 0],
       "values": {}
     },
     {
       "id": "gravity",
       "type": "resource.get",
-      "at": [
-        1440,
-        160
-      ],
+      "at": [1440, 160],
       "values": {
         "field": "PhysicsSettings.gravityUnitsPerSecondSquared"
       }
@@ -161,68 +115,26 @@
     {
       "id": "place",
       "type": "field.set",
-      "at": [
-        1680,
-        0
-      ],
+      "at": [1680, 0],
       "values": {
         "field": "LocalPosition.xyz"
       }
     }
   ],
   "links": [
-    [
-      "tick.then",
-      "setSpeed.in"
-    ],
-    [
-      "hertz.value",
-      "setSpeed.value"
-    ],
-    [
-      "setSpeed.then",
-      "shift.in"
-    ],
-    [
-      "scale.value",
-      "shift.value"
-    ],
-    [
-      "shift.then",
-      "climb.in"
-    ],
-    [
-      "climb.then",
-      "printOpacity.in"
-    ],
-    [
-      "opacity.value",
-      "printOpacity.value"
-    ],
-    [
-      "printOpacity.then",
-      "printInterpolated.in"
-    ],
-    [
-      "interpolated.value",
-      "printInterpolated.value"
-    ],
-    [
-      "printInterpolated.then",
-      "printSubsteps.in"
-    ],
-    [
-      "substeps.value",
-      "printSubsteps.value"
-    ],
-    [
-      "printSubsteps.then",
-      "place.in"
-    ],
-    [
-      "gravity.value",
-      "place.value"
-    ]
+    ["tick.then", "setSpeed.in"],
+    ["hertz.value", "setSpeed.value"],
+    ["setSpeed.then", "shift.in"],
+    ["scale.value", "shift.value"],
+    ["shift.then", "climb.in"],
+    ["climb.then", "printOpacity.in"],
+    ["opacity.value", "printOpacity.value"],
+    ["printOpacity.then", "printInterpolated.in"],
+    ["interpolated.value", "printInterpolated.value"],
+    ["printInterpolated.then", "printSubsteps.in"],
+    ["substeps.value", "printSubsteps.value"],
+    ["printSubsteps.then", "place.in"],
+    ["gravity.value", "place.value"]
   ],
   "functions": []
 }
