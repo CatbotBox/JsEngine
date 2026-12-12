@@ -34,6 +34,9 @@ const UNSTAMPED_MODULE = `${GENERATED_BLUEPRINTS_FOLDER}/handWritten.ts`;
 const NODE_SPACING = 240;
 const WEB_PIXELS: EditorSimulation = {target: "web", backend: "pixels"};
 const SPINNER_REQUIRES = ["LocalPosition", "Health"];
+const TURNS_VARIABLE = {name: "turns", type: "number", default: 0};
+const SHOT_VARIABLE = {name: "shot", type: "prefab", default: null};
+const ENGINE_ASSET_TYPE_ENTRIES = ["AUDIO_CLIP_ASSET_TYPE_ENTRY", "MESH_ASSET_TYPE_ENTRY", "PREFAB_ASSET_TYPE_ENTRY", "SPRITE_IMAGE_ASSET_TYPE_ENTRY"];
 const ORDER_SCRIPT = "scripts/order.ts";
 const ORDER_SOURCE = [
     "import {BeforeTranslationSystemGroup as Early, System, SystemGroup} from \"@jsengine/engine/core\";",
@@ -84,7 +87,7 @@ function blueprintText(name: string, nodes: readonly GraphNode[], links: readonl
         format: BLUEPRINT_FILE_FORMAT,
         version: BLUEPRINT_FILE_VERSION,
         component: {name, category: "Spinners", requires, includeDisabled: true},
-        variables: [{name: "turns", type: "number", default: 0}],
+        variables: [TURNS_VARIABLE],
         settings: {after, before: [], roles: "ClientAndServer", predicted: false},
         nodes: nodes.map(([id, type, values = {}], index) => ({id, type, at: [index * NODE_SPACING, 0], values})),
         links,
@@ -99,6 +102,10 @@ function spinnerText(field: string, requires: readonly string[] = SPINNER_REQUIR
         ["points", "field.get", {field: "Health.points"}],
         ["store", "variable.set", {variable: "turns"}],
     ], [["tick.then", "nudge.in"], ["nudge.then", "store.in"], ["points.value", "store.value"]], requires);
+}
+
+function withVariables(text: string, variables: readonly object[]): string {
+    return JSON.stringify({...JSON.parse(text), variables});
 }
 
 function blueprintFilesOf(generated: GeneratedFiles): string[] {
@@ -226,6 +233,15 @@ describe("blueprints generator", () => {
         write(folder, SPINNER_BLUEPRINT, blueprintText("Spinner", nodes, [["tick.then", "attach.in"], ["self.entity", "attach.entity"]]));
         const error = generationError(() => checkGeneratedFiles(folder));
         expect(error?.details).toEqual([`${SPINNER_BLUEPRINT} node attach: Tether: Tether needs constructor arguments, so structure.addComponent cannot create it`]);
+    }, GENERATOR_TEST_TIMEOUT_MS);
+
+    test("a graph whose only asset variable is a prefab brings the prefab asset type and no other engine asset type", () => {
+        const folder = projectFolder();
+        write(folder, SPINNER_BLUEPRINT, withVariables(spinnerText("LocalPosition.xyz"), [TURNS_VARIABLE, SHOT_VARIABLE]));
+        writeGeneratedFiles(folder);
+        const schemas = readFileSync(join(folder, GENERATED_SCHEMAS_FILE), "utf8");
+        expect(readFileSync(join(folder, SPINNER_MODULE), "utf8").includes(`.prefab("shot")`)).toBe(true);
+        expect(ENGINE_ASSET_TYPE_ENTRIES.filter(entry => schemas.includes(entry))).toEqual(["PREFAB_ASSET_TYPE_ENTRY"]);
     }, GENERATOR_TEST_TIMEOUT_MS);
 
     test("a blueprint file that does not decode fails generation naming the file", () => {

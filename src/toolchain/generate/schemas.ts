@@ -3,7 +3,7 @@ import {PROJECT_MANIFEST_FILE, SCHEMAS_MANIFEST_KEY} from "../../engine/project/
 import {RENDER_BACKEND_KINDS} from "../../engine/rendering/renderBackend";
 import type {RenderBackendKind} from "../../engine/rendering/renderBackend";
 import {ENGINE_SCHEMAS} from "../../engine/scene/engineComponentSchemas";
-import {STATIC_SCHEMA_KEY} from "../../engine/scene/fieldSchema";
+import {MESH_ASSET_TYPE_NAME, PREFAB_ASSET_TYPE_NAME, SPRITE_IMAGE_ASSET_TYPE_NAME, STATIC_SCHEMA_KEY} from "../../engine/scene/fieldSchema";
 import {CliError} from "../cliArguments";
 import {
     GENERATED_CONFIG_FILE,
@@ -53,6 +53,15 @@ const ASSET_FREE_BUILDER_METHODS: ReadonlySet<string> = new Set([
     "vec2", "vec3", "rotation", "rgb", "textColor", "enum", "entity",
     "presenceOnly", "implied", "category", "create", "replicated", "build",
 ]);
+const NAMED_ASSET_BUILDER_METHODS: ReadonlyMap<string, string> = new Map([
+    ["mesh", MESH_ASSET_TYPE_NAME],
+    ["spriteImage", SPRITE_IMAGE_ASSET_TYPE_NAME],
+    ["prefab", PREFAB_ASSET_TYPE_NAME],
+]);
+const ASSET_BUILDER_METHOD = "asset";
+const ASSET_TYPE_ARGUMENT_INDEX = 1;
+const ANY_ASSET_KIND = "any";
+const NO_ASSET_KINDS: readonly string[] = [];
 
 const UNSUPPORTED = "unsupported";
 const SKIPPED = "skipped";
@@ -61,6 +70,7 @@ type SchemaRole = "component" | "resource";
 type FieldTypingKind = "fieldAlias" | "fieldType";
 type EnumValue = string | number;
 type Unmapped = typeof UNSUPPORTED | typeof SKIPPED;
+type BuiltAssetKinds = readonly string[] | typeof ANY_ASSET_KIND;
 
 interface EnumMember {
     readonly name: string;
@@ -90,7 +100,7 @@ interface SchemaClass {
     readonly relativeFile: string;
     readonly symbol: ts.Symbol;
     readonly hasOwnSchema: boolean;
-    readonly ownSchemaMayNameAssets: boolean;
+    readonly ownSchemaAssetKinds: BuiltAssetKinds;
     readonly category?: string;
 }
 
@@ -294,9 +304,9 @@ class SchemaGenerator {
             }
             const ownSchema = symbol.exports?.get(STATIC_SCHEMA_KEY as ts.__String);
             const hasOwnSchema = ownSchema !== undefined;
-            const ownSchemaMayNameAssets = ownSchema !== undefined && !buildsOnlyAssetFreeFields(ownSchema);
+            const ownSchemaAssetKinds = ownSchema === undefined ? NO_ASSET_KINDS : assetKindsBuiltBy(ownSchema);
             const category = hasOwnSchema ? undefined : this.staticCategoryOf(symbol, role, className, relativeFile);
-            found.push({role, className, relativeFile, symbol, reference, hasOwnSchema, ownSchemaMayNameAssets, ...(category === undefined ? {} : {category})});
+            found.push({role, className, relativeFile, symbol, reference, hasOwnSchema, ownSchemaAssetKinds, ...(category === undefined ? {} : {category})});
         }
         return found.sort((a, b) => compareText(a.className, b.className));
     }
@@ -693,16 +703,28 @@ function requireConfigTypesUnclaimed(schemaClasses: readonly SchemaClass[]): voi
     }
 }
 
-function buildsOnlyAssetFreeFields(schema: ts.Symbol): boolean {
+function assetKindsOfStep(method: string, call: ts.CallExpression): BuiltAssetKinds {
+    if (ASSET_FREE_BUILDER_METHODS.has(method)) return NO_ASSET_KINDS;
+    const named = NAMED_ASSET_BUILDER_METHODS.get(method);
+    if (named !== undefined) return [named];
+    const assetType = method === ASSET_BUILDER_METHOD ? call.arguments[ASSET_TYPE_ARGUMENT_INDEX] : undefined;
+    return assetType !== undefined && ts.isStringLiteralLike(assetType) ? [assetType.text] : ANY_ASSET_KIND;
+}
+
+function assetKindsBuiltBy(schema: ts.Symbol): BuiltAssetKinds {
     const declaration = schema.valueDeclaration;
     let step = declaration !== undefined && ts.isPropertyDeclaration(declaration) ? declaration.initializer : undefined;
+    const kinds: string[] = [];
     while (step !== undefined && ts.isCallExpression(step)) {
         const callee = step.expression;
-        if (ts.isIdentifier(callee)) return SCHEMA_BUILDER_FUNCTIONS.has(callee.text);
-        if (!ts.isPropertyAccessExpression(callee) || !ASSET_FREE_BUILDER_METHODS.has(callee.name.text)) return false;
+        if (ts.isIdentifier(callee)) return SCHEMA_BUILDER_FUNCTIONS.has(callee.text) ? kinds : ANY_ASSET_KIND;
+        if (!ts.isPropertyAccessExpression(callee)) return ANY_ASSET_KIND;
+        const stepKinds = assetKindsOfStep(callee.name.text, step);
+        if (stepKinds === ANY_ASSET_KIND) return ANY_ASSET_KIND;
+        kinds.push(...stepKinds);
         step = callee.expression;
     }
-    return false;
+    return ANY_ASSET_KIND;
 }
 
 function collectAssetKinds(type: GeneratedType, kinds: Set<string>): void {
@@ -713,11 +735,15 @@ function collectAssetKinds(type: GeneratedType, kinds: Set<string>): void {
 
 function summaryOf(schemas: readonly GeneratedSchema[]): ProjectSchemaSummary {
     const assetKinds = new Set<string>();
-    for (const schema of schemas) for (const field of schema.fields) collectAssetKinds(field, assetKinds);
+    for (const schema of schemas) {
+        for (const field of schema.fields) collectAssetKinds(field, assetKinds);
+        const built = schema.schemaClass.ownSchemaAssetKinds;
+        if (built !== ANY_ASSET_KIND) for (const kind of built) assetKinds.add(kind);
+    }
     return {
         typeNames: schemas.map(schema => schema.schemaClass.className),
         assetKinds: [...assetKinds],
-        mayNameAnyAssetKind: schemas.some(schema => schema.schemaClass.ownSchemaMayNameAssets),
+        mayNameAnyAssetKind: schemas.some(schema => schema.schemaClass.ownSchemaAssetKinds === ANY_ASSET_KIND),
     };
 }
 
