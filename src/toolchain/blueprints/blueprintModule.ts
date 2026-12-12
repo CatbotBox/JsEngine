@@ -4,7 +4,6 @@ import {PREFAB_ASSET_TYPE_NAME} from "../../engine/scene/fieldSchema";
 import {GENERATED_INDENT} from "../generate/generatedModule";
 import type {BlueprintImport} from "./blueprintCatalog";
 import {ASSET_VALUE_TYPES, COMPONENT_CLASS, COMPONENT_SCHEMA, NULL_ENTITY, VEC2, VEC3} from "./blueprintEngineNames";
-import type {LiteralAssetField} from "./blueprintGraph";
 import {BlueprintImports} from "./blueprintImports";
 import {BlueprintNames} from "./blueprintNames";
 import type {ModuleContext} from "./blueprintNodeDefinition";
@@ -107,13 +106,13 @@ export class BlueprintModule implements ModuleContext {
         return [...this.functions.values()].map(each => each.lines);
     }
 
-    public componentLines(literalAssets: readonly LiteralAssetField[]): string[] {
+    public componentLines(): string[] {
         const {document} = this.scope;
         const component = this.value(COMPONENT_CLASS), schema = this.value(COMPONENT_SCHEMA);
         const requires = document.component.requires.map(name => this.value(this.scope.catalog.types.get(name)!.source));
         const ownFields: OwnField[] = [
             ...document.variables.map(variable => ({key: variable.name, type: variable.type, value: variable.default})),
-            ...literalAssets.map(literal => ({key: literal.key, type: literal.type, value: literal.path})),
+            ...this.scope.ownAssetFields.map(field => ({key: field.key, type: field.type, value: field.path})),
         ];
         const fields = ownFields.map(field => `${GENERATED_INDENT}public ${this.declarationOf(field)};`);
         return [

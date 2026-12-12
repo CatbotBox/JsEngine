@@ -1,10 +1,9 @@
 import {BLUEPRINT_PIN_SEPARATOR} from "../../engine/blueprints/blueprintDocument";
 import type {BlueprintNode} from "../../engine/blueprints/blueprintDocument";
 import {isAssetPath, isBlueprintAssetType} from "../../engine/blueprints/blueprintValues";
-import type {BlueprintAssetType} from "../../engine/blueprints/blueprintValues";
 import {describeJson} from "../../engine/scene/sceneDocument";
 import {closeMatchHint} from "../projectData/closeMatchHint";
-import type {BlueprintNodeDefinition, EventNodeDefinition, NodeSettings} from "./blueprintNodeDefinition";
+import type {BlueprintFieldReference, BlueprintNodeDefinition, EventNodeDefinition, NodeSettings} from "./blueprintNodeDefinition";
 import {BLUEPRINT_NODES} from "./blueprintNodes";
 import {identifierFrom, upperFirst} from "./blueprintNames";
 import {linkAccepts, literalFits, PENDING_ENTITY} from "./blueprintPins";
@@ -29,20 +28,13 @@ export interface PinEnd {
     readonly pin: string;
 }
 
-export interface LiteralAssetField {
-    readonly nodeId: string;
-    readonly key: string;
-    readonly type: BlueprintAssetType;
-    readonly path: string;
-}
-
 export interface BlueprintGraph {
     readonly nodes: ReadonlyMap<string, ResolvedNode>;
     readonly events: readonly ResolvedEvent[];
     readonly execTargets: ReadonlyMap<string, PinEnd>;
     readonly dataSources: ReadonlyMap<string, PinEnd>;
     readonly readOutputs: ReadonlySet<string>;
-    readonly literalAssets: ReadonlyMap<string, LiteralAssetField>;
+    readonly literalAssets: ReadonlyMap<string, BlueprintFieldReference>;
 }
 
 type VisitState = "visiting" | "visited";
@@ -79,7 +71,7 @@ class GraphResolver {
     private readonly dataSources = new Map<string, PinEnd>();
     private readonly linkedInputs = new Set<string>();
     private readonly successors = new Map<string, string[]>();
-    private readonly literalAssets = new Map<string, LiteralAssetField>();
+    private readonly literalAssets = new Map<string, BlueprintFieldReference>();
 
     public constructor(private readonly scope: BlueprintScope, private readonly problems: BlueprintProblems) {
         this.documentNodeIds = new Set(scope.document.nodes.map(node => node.id));
@@ -210,8 +202,7 @@ class GraphResolver {
                 this.problems.node(node.id, `values.${pin.name}`, `no ${pin.type} file is named ${path}${closeMatchHint(path, known)}`);
                 continue;
             }
-            const fieldKey = this.scope.claimOwnFieldKey(identifierFrom(`${node.id}${upperFirst(pin.name)}`));
-            this.literalAssets.set(key, {nodeId: node.id, key: fieldKey, type: pin.type, path});
+            this.literalAssets.set(key, this.scope.declareOwnAssetField(identifierFrom(`${node.id}${upperFirst(pin.name)}`), pin.type, path));
         }
     }
 

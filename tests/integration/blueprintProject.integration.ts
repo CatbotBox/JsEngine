@@ -62,8 +62,12 @@ interface SpawnerModule {
     readonly SpawnerSystem: SystemCtor<System>;
 }
 
+interface Shot extends Component {
+    echo: unknown;
+}
+
 interface ShotModule {
-    readonly Shot: ComponentCtor<Component>;
+    readonly Shot: ComponentCtor<Shot>;
     readonly ShotSystem: SystemCtor<System>;
 }
 
@@ -149,6 +153,14 @@ function spawnerShots(world: World, spawner: ComponentCtor<Spawner>): unknown[] 
         shots.push(row.spawner.shot);
     });
     return shots;
+}
+
+function shotEchoPaths(world: World, shot: ComponentCtor<Shot>): string[] {
+    const paths: string[] = [];
+    new EntityQuery(world, [shot]).stream({read: {shot}}).forEach(row => {
+        paths.push(row.shot.echo instanceof PrefabAsset ? row.shot.echo.sourcePath : String(row.shot.echo));
+    });
+    return paths;
 }
 
 function recordShotsBeforePlayback(world: World, spawnerSystem: SystemCtor<System>, shotSystem: SystemCtor<System>, shot: ComponentCtor<Component>): number[] {
@@ -237,6 +249,8 @@ function stepSpawner(world: World, loop: FixtureLoop, folder: string): void {
     const [firstShot] = spawned;
     expect(shotsBeforePlayback.at(LATEST_ENTRY) === NO_SHOTS, `the shot is not there before the command buffer plays back (${shotsBeforePlayback.join(", ")})`);
     expect(spawned.length === ONE_SHOT && firstShot?.y === SPAWN_HEIGHT, `fire spawned one shot at the given position after playback (${JSON.stringify(spawned)})`);
+    const echoes = shotEchoPaths(world, Shot);
+    expect(echoes.length === ONE_SHOT && echoes[0] === SHOT_PREFAB, `the Shot the Spawner added got its echo variable's default prefab (${echoes.join(", ")})`);
     const marked = moverStates(world, Mover).find(state => !state.moving);
     expect(marked?.travelled === MARKED_TRAVEL, `the Spawner set the idle target's travelled through its entity variable (${describe(moverStates(world, Mover))})`);
     const changed = moverChangedSince(world, Mover, mark);

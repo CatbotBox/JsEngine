@@ -6,7 +6,7 @@ import {SOURCE_EXTENSION_PATTERN} from "../generate/projectSources";
 import type {ExportReference, ProjectSources} from "../generate/projectSources";
 import {projectSchemaAnalysis} from "../generate/schemas";
 import {blueprintAssetPathsUnder} from "./blueprintAssets";
-import {blueprintFieldsOf} from "./blueprintCatalog";
+import {blueprintFieldsOf, variableFieldOf} from "./blueprintCatalog";
 import type {BlueprintCatalog, BlueprintCatalogField, BlueprintCatalogSystem, BlueprintCatalogType, BlueprintImport} from "./blueprintCatalog";
 import {BEFORE_TRANSLATION_GROUP} from "./blueprintEngineNames";
 import {STARTED_TAG_SUFFIX, SYSTEM_SUFFIX} from "./blueprintModule";
@@ -67,7 +67,7 @@ function graphModule(sources: ProjectSources, importingFile: string, graph: Blue
 function graphTypes(sources: ProjectSources, importingFile: string, graph: BlueprintGraphFile): BlueprintCatalogType[] {
     const {component, variables} = graph.document;
     const module = graphModule(sources, importingFile, graph);
-    const fields = new Map(variables.map(variable => [variable.name, {key: variable.name, kind: variable.type, type: variable.type}]));
+    const fields = new Map(variables.map(variable => [variable.name, variableFieldOf(variable)]));
     const type: BlueprintCatalogType = {name: component.name, role: "component", source: {module, name: component.name}, fields, blueprintPath: graph.path};
     if (!eventTypesLinked(graph.document).has(BEGIN_NODE.type)) return [type];
     const tagName = `${component.name}${STARTED_TAG_SUFFIX}`;

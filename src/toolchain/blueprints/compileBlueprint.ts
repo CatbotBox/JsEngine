@@ -123,7 +123,7 @@ function moduleLines(scope: BlueprintScope, graph: BlueprintGraph, problems: Blu
     const module = new BlueprintModule(scope);
     const system = new SystemEmitter(module, scope, graph, problems).emit();
     const body = new BlueprintLines();
-    body.append(plainLines(module.componentLines([...graph.literalAssets.values()])));
+    body.append(plainLines(module.componentLines()));
     if (system?.startedTag === true) body.append(plainLines(["", ...module.tagLines()]));
     const constants = [...module.constantLines(), ...(system?.constants ?? [])];
     if (constants.length > 0) body.append(plainLines(["", ...constants]));

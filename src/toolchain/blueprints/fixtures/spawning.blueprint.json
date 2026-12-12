@@ -82,6 +82,14 @@
       }
     },
     {
+      "id": "copySpawner",
+      "type": "structure.addComponent",
+      "at": [960, 160],
+      "values": {
+        "component": "Spawner"
+      }
+    },
+    {
       "id": "spawnLiteral",
       "type": "structure.spawnPrefab",
       "at": [960, 0],
@@ -133,7 +141,9 @@
     ["self.entity", "parentShot.parent"],
     ["parentShot.then", "tagShot.in"],
     ["spawnShot.spawned", "tagShot.entity"],
-    ["tagShot.then", "spawnLiteral.in"],
+    ["tagShot.then", "copySpawner.in"],
+    ["spawnShot.spawned", "copySpawner.entity"],
+    ["copySpawner.then", "spawnLiteral.in"],
     ["released.then", "untag.in"],
     ["self.entity", "untag.entity"],
     ["untag.then", "hide.in"],

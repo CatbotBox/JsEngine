@@ -1,5 +1,6 @@
 import {PREFAB_ASSET_TYPE_NAME} from "../../../engine/scene/fieldSchema";
 import {LOCAL_POSITION, PARENT, PREFAB_SPAWNER, REQUIRE_PREFAB, VEC} from "../blueprintEngineNames";
+import {propertyAccess} from "../blueprintNames";
 import {atomic, NO_SETTINGS} from "../blueprintNodeDefinition";
 import type {StatementContext, StatementNodeDefinition} from "../blueprintNodeDefinition";
 import {dataInput, dataOutput, EXEC_THEN, execInput, execOutput, optionalInput, PENDING_ENTITY} from "../blueprintPins";
@@ -12,6 +13,7 @@ const PREFAB_PIN = "prefab";
 const POSITION_PIN = "position";
 const SPAWNED_PIN = "spawned";
 const SPAWNED_HINT = "spawned";
+const ADDED_HINT = "added";
 const COMPONENT_SETTING = "component";
 const COMPONENT_SETTINGS: readonly string[] = [COMPONENT_SETTING];
 const ENABLED_HINT = "ENABLED";
@@ -52,6 +54,22 @@ function componentNode(type: string, title: string, command: (entity: string, co
     };
 }
 
+function emitAddComponent(context: StatementContext): void {
+    const created = context.settings.createdComponent(COMPONENT_SETTING);
+    const construction = `new ${context.componentClass(created.owner)}()`;
+    const isOwnComponent = created.owner.source === undefined;
+    const copied = isOwnComponent ? context.ownAssetFields().map(field => ({key: field.key, source: field})) : [];
+    const defaults = [...created.defaults, ...copied];
+    if (defaults.length === 0) {
+        emitCommand(context, entity => `addComponent(${entity}, ${construction})`);
+        return;
+    }
+    const added = context.local(ADDED_HINT);
+    context.line(`const ${added} = ${construction};`);
+    for (const fieldDefault of defaults) context.line(`${propertyAccess(added, fieldDefault.key)} = ${context.readField(fieldDefault.source).text};`);
+    emitCommand(context, entity => `addComponent(${entity}, ${added})`);
+}
+
 function emitSpawn(context: StatementContext): void {
     const label = JSON.stringify(`${context.nodeId}.${PREFAB_PIN}`), file = JSON.stringify(context.sourcePath);
     const prefab = `${context.value(REQUIRE_PREFAB)}(${context.input(PREFAB_PIN).text}, ${label}, ${file})`;
@@ -82,7 +100,15 @@ export const SPAWN_PREFAB_NODE: StatementNodeDefinition = {
 export const DESTROY_NODE = commandNode("structure.destroy", "Destroy Entity", (_, entity) => `destroyEntity(${entity})`);
 export const ENABLE_NODE = commandNode("structure.enable", "Enable Entity", (context, entity) => `setEnabledState(${entity}, ${context.constant(ENABLED_HINT, ENABLED_VALUE)})`);
 export const DISABLE_NODE = commandNode("structure.disable", "Disable Entity", (context, entity) => `setEnabledState(${entity}, ${context.constant(DISABLED_HINT, DISABLED_VALUE)})`);
-export const ADD_COMPONENT_NODE = componentNode("structure.addComponent", "Add Component", (entity, componentClass) => `addComponent(${entity}, new ${componentClass}())`);
+export const ADD_COMPONENT_NODE: StatementNodeDefinition = {
+    type: "structure.addComponent",
+    title: "Add Component",
+    category: STRUCTURE_CATEGORY,
+    kind: "statement",
+    settings: COMPONENT_SETTINGS,
+    pins: setup => setup.createdComponent(COMPONENT_SETTING) === undefined ? undefined : entityWritePins(),
+    emit: emitAddComponent,
+};
 export const REMOVE_COMPONENT_NODE = componentNode("structure.removeComponent", "Remove Component", (entity, componentClass) => `removeComponent(${entity}, ${componentClass})`);
 
 export const SET_PARENT_NODE: StatementNodeDefinition = {
