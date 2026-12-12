@@ -86,6 +86,7 @@ const EDITOR_APP_FOLDER = "app";
 const EDITOR_APP_ROOT = path.join(SRC, "editor", EDITOR_APP_FOLDER);
 const EDITOR_PROTOCOL_FILES = ["editorProtocol.ts", "editorProtocolGuards.ts", "editorProtocol.test.ts"];
 const EDITOR_SOURCES = "src/editor/";
+const ENGINE_BLUEPRINT_SOURCES = "src/engine/blueprints/";
 const GENERATED_MAIN_PREFIX = "main.";
 const GENERATED_EDITOR_MAIN_PREFIX = "main.editor-";
 const SIDE_EFFECT_FREE_ROOTS = [path.join(SRC, "engine"), path.join(SRC, "backends")];
@@ -366,6 +367,7 @@ const LONG_FILE_REASONS: Readonly<Record<string, string>> = {
     "src/engine/assets/meshCache.ts": "binary mesh cache file format: header layout, encode and decode",
     "src/engine/audio/audioPlayback.ts": "one resource class holding bus gains, voice computation, clip fetching and command recording",
     "src/engine/audio/audioSystem.ts": "one system syncing listeners, sources and one-shots to voices with slot bookkeeping",
+    "src/engine/blueprints/blueprintDecoding.ts": "one blueprint document decoder class: component, variables, settings, nodes and links, each error naming its key",
     "src/engine/cameraControllers/3d/flyCameraSystem.ts": "one fly camera system: key and pointer handling, move, look and zoom",
     "src/engine/core/app.ts": "App class owning worlds and the multi-step quit sequence",
     "src/engine/core/componentStore.ts": "one SoA column class: component objects, their Float32 row block and per-block change stamps",
@@ -917,6 +919,12 @@ describe("source rules", () => {
         expect(reached.includes(ENGINE_WORLD_SOURCE)).toBe(true);
         expect(reached.includes(ENGINE_START_GAME_SOURCE)).toBe(true);
         expect(reached.filter(file => file.startsWith(EDITOR_SOURCES))).toEqual([]);
+    }, SOURCE_SCAN_TIMEOUT_MS);
+
+    test("no game entry reaches src/engine/blueprints, which only the toolchain and the editor read", () => {
+        const reached = importClosure(gameEntries()).map(fromRoot);
+        expect(reached.includes(ENGINE_WORLD_SOURCE)).toBe(true);
+        expect(reached.filter(file => file.startsWith(ENGINE_BLUEPRINT_SOURCES))).toEqual([]);
     }, SOURCE_SCAN_TIMEOUT_MS);
 
     test("demo files, generated ones included, import src/ only through the engine packages' exports", () => {
