@@ -7,6 +7,8 @@ import {
     dataAssetPathProblem,
     dataAssetText,
     describeFieldChanges,
+    fieldsToSave,
+    fieldsToWrite,
     groupDataAssetsByType,
     hasFieldChanges,
     holdsEntityFields,
@@ -28,6 +30,19 @@ const TUNING: EditorResourceDescription = {
 const FOCUS: EditorResourceDescription = {typeName: "Focus", fields: [{key: "targets", kind: "list", element: {kind: "entity", nullable: true}, elementDefault: null}]};
 const TUNING_DEFAULTS = {speed: 1, spread: {min: 0, max: 1}, waves: []};
 const PATH = "assets/tuning.asset.json";
+const ARMORY_PATH = "assets/armory.asset.json";
+const SHOT = {path: "prefabs/shot.prefab.json"};
+const OTHER_SHOT = {path: "prefabs/other.prefab.json"};
+const ARMORY: EditorResourceDescription = {
+    typeName: "Armory",
+    fields: [
+        {key: "shot", kind: "asset", assetType: "prefab", defaultPath: SHOT.path},
+        {key: "spare", kind: "struct", typeName: "Spare", fields: [{key: "shot", kind: "asset", assetType: "prefab", defaultPath: SHOT.path}]},
+        {key: "spares", kind: "list", element: {kind: "struct", fields: [{key: "shot", kind: "asset", assetType: "prefab", defaultPath: SHOT.path}]}, elementDefault: {shot: SHOT}},
+        {key: "held", kind: "asset", assetType: "prefab"},
+    ],
+};
+const ARMORY_DEFAULTS = {shot: SHOT, spare: {shot: SHOT}, spares: [], held: null};
 
 const TUNING_TYPES = {Range: {min: "number", max: "number"}};
 const TUNING_SCHEMA = {speed: "number", spread: "Range", waves: [{count: "integer"}]};
@@ -105,6 +120,15 @@ describe("data asset drafts", () => {
         expect(dataAssetPathProblem(`./${PATH}`, existing)).toBe(`${PATH} already exists`);
         expect(dataAssetPathProblem("../outside.asset.json", existing)).toBe("Give a path inside the project folder, such as assets/tuning.asset.json");
         expect(dataAssetPathProblem("assets/tuning.json", existing)).toBe("A data asset file name ends with .asset.json");
+    });
+
+    test("an absent asset field with a default path is no schema change, and saving writes a field holding its default as absent", () => {
+        expect(dataAssetFieldChanges(ARMORY.fields, {spare: {}, spares: [{}], held: null})).toEqual({addedKeys: [], removedKeys: []});
+        const draft = openDataAssetDraft(ARMORY_PATH, fileText("Armory", {spare: {}, spares: [{shot: OTHER_SHOT}, {shot: null}], held: SHOT}), ARMORY, ARMORY_DEFAULTS);
+        expect(draft.changes).toEqual({addedKeys: [], removedKeys: []});
+        const fields = fieldsToSave(withDraftField(draft, "spare", {shot: SHOT}), ARMORY, ARMORY_DEFAULTS);
+        expect(fieldsToWrite(draft, ARMORY, fields)).toEqual({spare: {}, spares: [{shot: OTHER_SHOT}, {shot: null}], held: SHOT});
+        expect(fieldsToWrite(draft, ARMORY, {...fields, shot: null})).toEqual({shot: null, spare: {}, spares: [{shot: OTHER_SHOT}, {shot: null}], held: SHOT});
     });
 
     test("listings group by type name, with unreadable files last", () => {

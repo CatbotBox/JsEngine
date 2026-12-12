@@ -38,14 +38,23 @@ function byName(a: string, b: string): number {
     return a.localeCompare(b, undefined, {sensitivity: "base", numeric: true});
 }
 
+function hasDefaultAsset(type: EditorFieldTypeDescription): boolean {
+    return type.kind === "asset" && type.defaultPath !== undefined;
+}
+
+function holdsDefaultAsset(type: EditorFieldTypeDescription, value: SceneJsonValue): boolean {
+    return type.kind === "asset" && type.defaultPath !== undefined && isSceneJsonObject(value) && value.path === type.defaultPath;
+}
+
 function collectChanges(fields: readonly EditorFieldDescription[], values: SceneJsonObject, prefix: string, added: string[], removed: string[]): void {
     for (const key of Object.keys(values)) {
         if (!fields.some(field => field.key === key)) removed.push(prefix + key);
     }
     for (const field of fields) {
         const value = values[field.key];
-        if (value === undefined) added.push(prefix + field.key);
-        else collectNestedChanges(field, value, `${prefix}${field.key}`, added, removed);
+        if (value === undefined) {
+            if (!hasDefaultAsset(field)) added.push(prefix + field.key);
+        } else collectNestedChanges(field, value, `${prefix}${field.key}`, added, removed);
     }
 }
 
@@ -99,6 +108,24 @@ export function knownFields(description: EditorResourceDescription, values: Scen
 
 export function fieldsToSave(draft: DataAssetDraft, description: EditorResourceDescription, defaults: SceneJsonObject): SceneJsonObject {
     return draft.schema === undefined ? knownFields(description, draft.fields, defaults) : draft.fields;
+}
+
+function valueToWrite(type: EditorFieldTypeDescription, value: SceneJsonValue): SceneJsonValue {
+    if (type.kind === "list" && Array.isArray(value)) return value.map(item => valueToWrite(type.element, item));
+    return type.kind === "struct" && isSceneJsonObject(value) ? withoutDefaultAssets(type.fields, value) : value;
+}
+
+function withoutDefaultAssets(fields: readonly EditorFieldDescription[], values: SceneJsonObject): SceneJsonObject {
+    const written: SceneJsonObject = {};
+    for (const field of fields) {
+        const value = values[field.key];
+        if (value !== undefined && !holdsDefaultAsset(field, value)) written[field.key] = valueToWrite(field, value);
+    }
+    return written;
+}
+
+export function fieldsToWrite(draft: DataAssetDraft, description: EditorResourceDescription, fields: SceneJsonObject): SceneJsonObject {
+    return draft.schema === undefined ? withoutDefaultAssets(description.fields, fields) : fields;
 }
 
 export function openDataAssetDraft(path: string, text: string, description: EditorResourceDescription | undefined, defaults: SceneJsonObject): DataAssetDraft {

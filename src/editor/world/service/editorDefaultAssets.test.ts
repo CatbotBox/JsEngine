@@ -95,6 +95,14 @@ describe("default asset paths in the editor", () => {
         expect(fieldsOf(await ask(harnessed, {op: "getEntity", entity: created}), "Launcher")).toEqual({shot: null});
     });
 
+    test("schema descriptions name an asset field's default path, and only when it has one", async () => {
+        const {harnessed} = launcherWorld();
+        const {components} = await ask(harnessed, {op: "describeSchemas"});
+        const shotOf = (typeName: string) => components.find(component => component.typeName === typeName)?.fields.find(field => field.key === "shot");
+        expect(shotOf("Launcher")).toEqual({key: "shot", kind: "asset", assetType: "prefab", defaultPath: SHOT_PATH});
+        expect(shotOf("Holder")).toEqual({key: "shot", kind: "asset", assetType: "prefab"});
+    });
+
     test("a new component, list element and resource give struct members their default asset, preloaded, while null stays empty", async () => {
         const {harnessed, target} = launcherWorld();
         const added = await ask(harnessed, {op: "addComponent", entity: target, typeName: "Rack"});
