@@ -1,11 +1,12 @@
 import {cpSync, mkdirSync, mkdtempSync, rmSync} from "fs";
 import {join, resolve} from "path";
-import {App, EntityQuery} from "../../src/engine/core";
-import type {Component, ComponentCtor, World} from "../../src/engine/core";
+import {App, BeforeTranslationSystemGroup, EntityQuery, System} from "../../src/engine/core";
+import type {Component, ComponentCtor, Entity, SystemCtor, World} from "../../src/engine/core";
 import {consoleOverride} from "../../src/engine/debugging";
 import {originalConsole} from "../../src/engine/debugging/originalConsole";
 import {Input, Key, NO_MODIFIERS} from "../../src/engine/input";
 import type {StartProject} from "../../src/engine/project/startGameTypes";
+import {PrefabAsset} from "../../src/engine/scene";
 import {MemoryPlatform} from "../../src/engine/testing/memoryPlatform";
 import {ManualFrameScheduler} from "../../src/engine/testing/manualFrameScheduler";
 import {LocalPosition} from "../../src/engine/translation";
@@ -21,6 +22,10 @@ const FIXTURE_PROJECT = join(ROOT, "tests", "support", "blueprintProject");
 const FIXTURE_PARENT = join(ROOT, "dist");
 const FIXTURE_PREFIX = "blueprintProject-fixture-";
 const MOVER_MODULE = `${GENERATED_BLUEPRINTS_FOLDER}/mover.ts`;
+const SHOT_MODULE = `${GENERATED_BLUEPRINTS_FOLDER}/shot.ts`;
+const SPAWNER_MODULE = `${GENERATED_BLUEPRINTS_FOLDER}/spawner.ts`;
+const BLUEPRINT_MODULES = [MOVER_MODULE, SHOT_MODULE, SPAWNER_MODULE];
+const SHOT_PREFAB = "prefabs/shot.prefab.json";
 const BEGIN_MESSAGE = "mover began";
 const OWNER_COUNT = 2;
 const WARM_UP_FRAMES = 3;
@@ -32,6 +37,11 @@ const TRAVEL_UNITS_PER_TICK = 2;
 const CLIMB_UNITS = -1;
 const IDLE_START_X = 10;
 const NOT_REPEATED = false;
+const NO_SHOTS = 0;
+const ONE_SHOT = 1;
+const SPAWN_HEIGHT = 50;
+const MARKED_TRAVEL = 42;
+const LATEST_ENTRY = -1;
 
 interface Mover extends Component {
     moving: boolean;
@@ -40,6 +50,21 @@ interface Mover extends Component {
 
 interface MoverModule {
     readonly Mover: ComponentCtor<Mover>;
+}
+
+interface Spawner extends Component {
+    shot: unknown;
+    target: Entity;
+}
+
+interface SpawnerModule {
+    readonly Spawner: ComponentCtor<Spawner>;
+    readonly SpawnerSystem: SystemCtor<System>;
+}
+
+interface ShotModule {
+    readonly Shot: ComponentCtor<Component>;
+    readonly ShotSystem: SystemCtor<System>;
 }
 
 interface GameModule {
@@ -104,6 +129,53 @@ function moverChangedSince(world: World, mover: ComponentCtor<Mover>, stamp: num
     return moving;
 }
 
+interface ShotPosition {
+    readonly x: number;
+    readonly y: number;
+    readonly z: number;
+}
+
+function shotPositions(world: World, shot: ComponentCtor<Component>): ShotPosition[] {
+    const positions: ShotPosition[] = [];
+    new EntityQuery(world, [shot, LocalPosition]).stream({read: {position: LocalPosition}}).forEach(({position}) => {
+        positions.push({x: position.x, y: position.y, z: position.z});
+    });
+    return positions;
+}
+
+function spawnerShots(world: World, spawner: ComponentCtor<Spawner>): unknown[] {
+    const shots: unknown[] = [];
+    new EntityQuery(world, [spawner]).stream({read: {spawner}}).forEach(row => {
+        shots.push(row.spawner.shot);
+    });
+    return shots;
+}
+
+function recordShotsBeforePlayback(world: World, spawnerSystem: SystemCtor<System>, shotSystem: SystemCtor<System>, shot: ComponentCtor<Component>): number[] {
+    const counts: number[] = [];
+    class ShotCountProbe extends System {
+        private readonly _shots = this.createEntityQuery([shot]);
+
+        protected override systemGroup() {
+            return BeforeTranslationSystemGroup;
+        }
+
+        public override updateAfter(): readonly SystemCtor<System>[] {
+            return [spawnerSystem, shotSystem];
+        }
+
+        onUpdate(): void {
+            counts.push(this._shots.enabledEntityCount());
+        }
+    }
+    world.getOrCreateSystem(ShotCountProbe);
+    return counts;
+}
+
+function pressKey(world: World, key: Key): void {
+    world.resources.get(Input).enqueue({type: "keyDown", key, repeat: NOT_REPEATED, ...NO_MODIFIERS});
+}
+
 function describe(states: readonly MoverState[]): string {
     return JSON.stringify(states);
 }
@@ -111,7 +183,9 @@ function describe(states: readonly MoverState[]): string {
 function generateFixture(folder: string): void {
     const generated = writeGeneratedFiles(folder, ONE_SHOT_PROGRAM_HOST, projectTypeDiagnostics);
     const blueprintFiles = generated.files.filter(file => file.generator.name === BLUEPRINTS_GENERATOR_NAME).map(file => file.path);
-    expect(blueprintFiles.length === 1 && blueprintFiles[0] === join(folder, MOVER_MODULE), `generate writes one blueprint module (${blueprintFiles.join(", ")})`);
+    const expectedFiles = BLUEPRINT_MODULES.map(module => join(folder, module));
+    const writesEachGraph = blueprintFiles.length === expectedFiles.length && expectedFiles.every(file => blueprintFiles.includes(file));
+    expect(writesEachGraph, `generate writes one blueprint module per graph (${blueprintFiles.join(", ")})`);
     expect(generated.warnings.length === 0, `the fixture generates without warnings (${generated.warnings.join(" | ")})`);
     const diagnostics = generated.typeDiagnostics ?? [];
     expect(diagnostics.length === 0, `the generated blueprint module typechecks${diagnostics.length > 0 ? ": " + diagnostics.join(" | ") : ""}`);
@@ -119,16 +193,8 @@ function generateFixture(folder: string): void {
     expect(outdated.length === 0, `the written fixture passes --check (${outdated.join(", ")})`);
 }
 
-async function stepFixture(folder: string): Promise<void> {
-    const {startProject} = require(join(folder, GENERATED_GAME_FILE)) as GameModule;
+function stepMovers(world: World, loop: FixtureLoop, folder: string): void {
     const {Mover} = require(join(folder, MOVER_MODULE)) as MoverModule;
-    const scheduler = new ManualFrameScheduler();
-    const platform = new MemoryPlatform({fileSource: nodePlatform().files, frameScheduler: scheduler});
-    const world = new App({platform}).createWorld();
-    await startProject(world, {directory: folder});
-    world.startLoop();
-    const loop = new FixtureLoop(world, platform, scheduler);
-
     loop.frames(WARM_UP_FRAMES);
     const warmedUp = moverStates(world, Mover);
     const moving = warmedUp.find(state => state.moving);
@@ -145,7 +211,7 @@ async function stepFixture(folder: string): Promise<void> {
     const changed = moverChangedSince(world, Mover, mark);
     expect(changed.length === 1 && changed[0] === true, `a frame with no Set left the idle row unstamped (changed rows moving: ${JSON.stringify(changed)})`);
 
-    world.resources.get(Input).enqueue({type: "keyDown", key: Key.Up, repeat: NOT_REPEATED, ...NO_MODIFIERS});
+    pressKey(world, Key.Up);
     loop.frames(ONE_FRAME);
     const stepped = moverStates(world, Mover);
     expect(stepped.every(state => state.y === CLIMB_UNITS), `the moveUp step climbed each entity once (${describe(stepped)})`);
@@ -153,6 +219,46 @@ async function stepFixture(folder: string): Promise<void> {
     const held = moverStates(world, Mover);
     expect(held.every(state => state.y === CLIMB_UNITS), `holding moveUp takes no further step (${describe(held)})`);
     expect(beginMessages === OWNER_COUNT, `Begin did not run again (${beginMessages})`);
+}
+
+function stepSpawner(world: World, loop: FixtureLoop, folder: string): void {
+    const {Mover} = require(join(folder, MOVER_MODULE)) as MoverModule;
+    const {Spawner, SpawnerSystem} = require(join(folder, SPAWNER_MODULE)) as SpawnerModule;
+    const {Shot, ShotSystem} = require(join(folder, SHOT_MODULE)) as ShotModule;
+    const [loadedShot] = spawnerShots(world, Spawner);
+    const loadedPath = loadedShot instanceof PrefabAsset ? loadedShot.sourcePath : String(loadedShot);
+    expect(loadedShot instanceof PrefabAsset && loadedShot.sourcePath === SHOT_PREFAB, `the scene's Spawner left shot out and got the default prefab (${loadedPath})`);
+    const shotsBeforePlayback = recordShotsBeforePlayback(world, SpawnerSystem, ShotSystem, Shot);
+
+    const mark = world.changeStamps.advance();
+    pressKey(world, Key.Space);
+    loop.frames(ONE_FRAME);
+    const spawned = shotPositions(world, Shot);
+    const [firstShot] = spawned;
+    expect(shotsBeforePlayback.at(LATEST_ENTRY) === NO_SHOTS, `the shot is not there before the command buffer plays back (${shotsBeforePlayback.join(", ")})`);
+    expect(spawned.length === ONE_SHOT && firstShot?.y === SPAWN_HEIGHT, `fire spawned one shot at the given position after playback (${JSON.stringify(spawned)})`);
+    const marked = moverStates(world, Mover).find(state => !state.moving);
+    expect(marked?.travelled === MARKED_TRAVEL, `the Spawner set the idle target's travelled through its entity variable (${describe(moverStates(world, Mover))})`);
+    const changed = moverChangedSince(world, Mover, mark);
+    expect(changed.includes(false), `the cross-entity Set stamped the idle row for a filterLastUpdated reader (changed rows moving: ${JSON.stringify(changed)})`);
+
+    pressKey(world, Key.Down);
+    loop.frames(ONE_FRAME);
+    const cleared = shotPositions(world, Shot);
+    expect(shotsBeforePlayback.at(LATEST_ENTRY) === ONE_SHOT, `the shot is still there before its destroy plays back (${shotsBeforePlayback.join(", ")})`);
+    expect(cleared.length === NO_SHOTS, `clear destroyed the shot after playback (${JSON.stringify(cleared)})`);
+}
+
+async function stepFixture(folder: string): Promise<void> {
+    const {startProject} = require(join(folder, GENERATED_GAME_FILE)) as GameModule;
+    const scheduler = new ManualFrameScheduler();
+    const platform = new MemoryPlatform({fileSource: nodePlatform().files, frameScheduler: scheduler});
+    const world = new App({platform}).createWorld();
+    await startProject(world, {directory: folder});
+    world.startLoop();
+    const loop = new FixtureLoop(world, platform, scheduler);
+    stepMovers(world, loop, folder);
+    stepSpawner(world, loop, folder);
     world.stop();
 }
 

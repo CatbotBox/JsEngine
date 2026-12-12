@@ -1,0 +1,78 @@
+{
+  "format": "jsengine-blueprint",
+  "version": 1,
+  "component": {
+    "name": "Spawner",
+    "category": "Blueprint Fixture",
+    "requires": ["LocalPosition"],
+    "includeDisabled": false
+  },
+  "variables": [
+    {
+      "name": "shot",
+      "type": "prefab",
+      "default": "prefabs/shot.prefab.json"
+    },
+    {
+      "name": "target",
+      "type": "entity",
+      "default": null
+    }
+  ],
+  "settings": {
+    "after": [],
+    "before": [],
+    "roles": "ClientAndServer",
+    "predicted": false
+  },
+  "nodes": [
+    {
+      "id": "fire",
+      "type": "input.actionPressed",
+      "at": [0, 0],
+      "values": {
+        "action": "fire"
+      }
+    },
+    {
+      "id": "shotPrefab",
+      "type": "variable.get",
+      "at": [0, 160],
+      "values": {
+        "variable": "shot"
+      }
+    },
+    {
+      "id": "spawnShot",
+      "type": "structure.spawnPrefab",
+      "at": [240, 0],
+      "values": {
+        "position": [0, 50, 0]
+      }
+    },
+    {
+      "id": "target",
+      "type": "variable.get",
+      "at": [240, 160],
+      "values": {
+        "variable": "target"
+      }
+    },
+    {
+      "id": "markTarget",
+      "type": "entity.setField",
+      "at": [480, 0],
+      "values": {
+        "field": "Mover.travelled",
+        "value": 42
+      }
+    }
+  ],
+  "links": [
+    ["fire.then", "spawnShot.in"],
+    ["shotPrefab.value", "spawnShot.prefab"],
+    ["spawnShot.then", "markTarget.in"],
+    ["target.value", "markTarget.entity"]
+  ],
+  "functions": []
+}
