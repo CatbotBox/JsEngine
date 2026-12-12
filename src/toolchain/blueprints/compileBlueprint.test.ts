@@ -1,12 +1,18 @@
-import {readFileSync} from "fs";
-import {join} from "path";
 import {describe, expect, test} from "../../engine/testing/harness";
-import {parseBlueprintFile} from "../../engine/blueprints/blueprintFile";
+import {blueprintFileText, parseBlueprintFile} from "../../engine/blueprints/blueprintFile";
 import {GENERATED_LINE_BREAK} from "../generate/generatedModule";
+import {
+    BLUEPRINT_FIXTURES_UPDATE_COMMAND,
+    blueprintFixtureNames,
+    blueprintFixtureText,
+    compileBlueprintFixture,
+    expectedBlueprintFixturePath,
+    expectedBlueprintFixtureSource,
+    withLineFeeds,
+} from "./blueprintFixtures";
 import {nodeAtLine} from "./blueprintLines";
-import {BLUEPRINTS_GENERATED_HEADER, compileBlueprint} from "./compileBlueprint";
+import {BLUEPRINTS_GENERATED_HEADER} from "./compileBlueprint";
 import type {CompiledBlueprint} from "./compileBlueprint";
-import {engineBlueprintCatalog} from "./engineBlueprintCatalog";
 
 interface MappedLine {
     readonly text: string;
@@ -18,11 +24,6 @@ interface CompileCase {
     readonly mapped: readonly MappedLine[];
 }
 
-const FIXTURES = join(__dirname, "fixtures");
-const EXPECTED_FOLDER = join(FIXTURES, "generated");
-const FIXTURE_FOLDER = "src/toolchain/blueprints/fixtures";
-const INPUT_ACTIONS = ["jump", "moveUp"];
-const CRLF = /\r\n/g;
 const LF = "\n";
 const FIRST_LINE = 1;
 
@@ -58,17 +59,12 @@ const CASES: readonly CompileCase[] = [
         {text: "row.keeper.label = \"kept \\\"safe\\\"\";", nodeId: "setLabel"},
         {text: "Vec.copy(row.keeper.aim, VEC2_VALUE);", nodeId: "setAim"},
     ]},
+    {name: "vectors", mapped: [
+        {text: "Vec.copy(row.localPosition.xyz, Vec.set3(MADE_VEC3, Vec.x(row.localPosition.xyz) + 1, Vec.y(row.localPosition.xyz), 0));", nodeId: "move"},
+        {text: "Vec.copy(row.walker.aim, makeVec2(MADE_VEC2, Vec.y(row.walker.aim), Vec.x(row.walker.aim)));", nodeId: "setAim"},
+        {text: "console.log(Vec.y(VEC2_VALUE));", nodeId: "reportCorner"},
+    ]},
 ];
-
-function withLineFeeds(text: string): string {
-    return text.replace(CRLF, LF);
-}
-
-function compileCase(name: string): CompiledBlueprint {
-    const path = `${FIXTURE_FOLDER}/${name}.blueprint.json`;
-    const document = parseBlueprintFile(readFileSync(join(FIXTURES, `${name}.blueprint.json`), "utf8"), path);
-    return compileBlueprint(document, engineBlueprintCatalog(INPUT_ACTIONS), path);
-}
 
 function nodeOfLine(compiled: CompiledBlueprint, text: string): string | undefined {
     const index = withLineFeeds(compiled.source).split(LF).findIndex(line => line.trim() === text);
@@ -76,31 +72,42 @@ function nodeOfLine(compiled: CompiledBlueprint, text: string): string | undefin
 }
 
 describe("compileBlueprint", () => {
+    test("every fixture has a case", () => {
+        expect(CASES.map(({name}) => name)).toEqual(blueprintFixtureNames());
+    });
+
     for (const {name, mapped} of CASES) {
         test(`${name}: compiles to the checked-in source`, () => {
-            const compiled = compileCase(name);
+            const compiled = compileBlueprintFixture(name);
             expect(compiled.problems).toEqual([]);
-            expect(withLineFeeds(compiled.source)).toBe(withLineFeeds(readFileSync(join(EXPECTED_FOLDER, `${name}.ts`), "utf8")));
+            const source = withLineFeeds(compiled.source), expected = expectedBlueprintFixtureSource(name);
+            if (source !== expected) console.error(`${expectedBlueprintFixturePath(name)} differs from the compiled source; if the change is intended, run ${BLUEPRINT_FIXTURES_UPDATE_COMMAND}`);
+            expect(source).toBe(expected);
+        });
+
+        test(`${name}: the fixture is written in the blueprint file encoding`, () => {
+            const text = blueprintFixtureText(name);
+            expect(blueprintFileText(parseBlueprintFile(text))).toBe(text);
         });
 
         if (mapped.length > 0) {
             test(`${name}: the node map points generated lines at their nodes`, () => {
-                const compiled = compileCase(name);
+                const compiled = compileBlueprintFixture(name);
                 expect(mapped.map(({text}) => nodeOfLine(compiled, text))).toEqual(mapped.map(({nodeId}) => nodeId));
             });
         }
     }
 
     test("the output is CRLF text that starts with the blueprints header", () => {
-        const {source} = compileCase("tick");
+        const {source} = compileBlueprintFixture("tick");
         expect(source.startsWith(BLUEPRINTS_GENERATED_HEADER)).toBe(true);
         expect(source.endsWith(GENERATED_LINE_BREAK)).toBe(true);
         expect(source.split(GENERATED_LINE_BREAK).some(line => line.includes(LF))).toBe(false);
     });
 
     test("compiling twice gives the same text and node map", () => {
-        const first = compileCase("flow");
-        const second = compileCase("flow");
+        const first = compileBlueprintFixture("flow");
+        const second = compileBlueprintFixture("flow");
         expect(second.source).toBe(first.source);
         expect(second.nodeMap).toEqual(first.nodeMap);
     });

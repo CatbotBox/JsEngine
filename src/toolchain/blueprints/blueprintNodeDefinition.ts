@@ -51,14 +51,19 @@ export interface ModuleContext {
     moduleFunction(nameHint: string, lines: (name: string) => readonly string[]): string;
 }
 
-export interface ExpressionContext extends ModuleContext {
+export interface DataContext extends ModuleContext {
     readonly settings: NodeSettings;
     input(pin: string): BlueprintExpression;
     operand(pin: string): string;
     readField(field: BlueprintFieldReference): BlueprintExpression;
 }
 
-export interface StatementContext extends ExpressionContext {
+export interface ExpressionContext extends DataContext {
+    readonly output: string;
+    scratch(nameHint: string, text: string): string;
+}
+
+export interface StatementContext extends DataContext {
     line(text: string): void;
     indented(body: () => void): void;
     exec(pin: string): void;

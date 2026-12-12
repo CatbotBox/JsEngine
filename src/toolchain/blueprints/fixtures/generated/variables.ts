@@ -46,16 +46,11 @@ export class KeeperSystem extends System {
         row.keeper.amount = 2;
         wrote = true;
         row.keeper.lives = 5;
-        wrote = true;
         row.keeper.alive = false;
-        wrote = true;
         row.keeper.label = "kept \"safe\"";
-        wrote = true;
         Vec.copy(row.keeper.aim, VEC2_VALUE);
-        wrote = true;
         console.log(row.keeper.home);
         Vec.copy(row.keeper.home, VEC3_VALUE);
-        wrote = true;
         return wrote ? undefined : Unchanged;
     };
 }

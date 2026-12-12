@@ -1,0 +1,60 @@
+import {readdirSync, readFileSync, writeFileSync} from "fs";
+import {join} from "path";
+import {BLUEPRINT_FILE_SUFFIX, blueprintFileText, isBlueprintFile, parseBlueprintFile} from "../../engine/blueprints/blueprintFile";
+import {GENERATED_LINE_BREAK} from "../generate/generatedModule";
+import {describeBlueprintProblem} from "./blueprintProblems";
+import {compileBlueprint} from "./compileBlueprint";
+import type {CompiledBlueprint} from "./compileBlueprint";
+import {engineBlueprintCatalog} from "./engineBlueprintCatalog";
+
+const FIXTURES_FOLDER = join(__dirname, "fixtures");
+const EXPECTED_FOLDER = join(FIXTURES_FOLDER, "generated");
+const FIXTURE_PROJECT_FOLDER = "src/toolchain/blueprints/fixtures";
+const EXPECTED_EXTENSION = ".ts";
+const INPUT_ACTIONS = ["jump", "moveUp"];
+const LF = "\n";
+
+export const BLUEPRINT_FIXTURES_UPDATE_COMMAND = "bun run generate:blueprint-fixtures";
+
+function fixtureFile(name: string): string {
+    return join(FIXTURES_FOLDER, `${name}${BLUEPRINT_FILE_SUFFIX}`);
+}
+
+function expectedFile(name: string): string {
+    return join(EXPECTED_FOLDER, `${name}${EXPECTED_EXTENSION}`);
+}
+
+export function withLineFeeds(text: string): string {
+    return text.split(GENERATED_LINE_BREAK).join(LF);
+}
+
+export function blueprintFixtureNames(): string[] {
+    return readdirSync(FIXTURES_FOLDER).filter(isBlueprintFile).map(file => file.slice(0, -BLUEPRINT_FILE_SUFFIX.length)).sort();
+}
+
+export function blueprintFixtureText(name: string): string {
+    return withLineFeeds(readFileSync(fixtureFile(name), "utf8"));
+}
+
+export function compileBlueprintFixture(name: string): CompiledBlueprint {
+    const path = `${FIXTURE_PROJECT_FOLDER}/${name}${BLUEPRINT_FILE_SUFFIX}`;
+    return compileBlueprint(parseBlueprintFile(blueprintFixtureText(name), path), engineBlueprintCatalog(INPUT_ACTIONS), path);
+}
+
+export function expectedBlueprintFixtureSource(name: string): string {
+    return withLineFeeds(readFileSync(expectedFile(name), "utf8"));
+}
+
+export function expectedBlueprintFixturePath(name: string): string {
+    return `${FIXTURE_PROJECT_FOLDER}/generated/${name}${EXPECTED_EXTENSION}`;
+}
+
+export function writeBlueprintFixtures(): string[] {
+    return blueprintFixtureNames().map(name => {
+        writeFileSync(fixtureFile(name), blueprintFileText(parseBlueprintFile(blueprintFixtureText(name), fixtureFile(name))));
+        const compiled = compileBlueprintFixture(name);
+        if (compiled.problems.length > 0) throw new Error(compiled.problems.map(describeBlueprintProblem).join(LF));
+        writeFileSync(expectedFile(name), withLineFeeds(compiled.source));
+        return expectedBlueprintFixturePath(name);
+    });
+}

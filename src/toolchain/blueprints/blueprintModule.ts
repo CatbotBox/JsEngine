@@ -35,6 +35,8 @@ export class BlueprintModule implements ModuleContext {
     public readonly systemName: string;
     private readonly imports = new BlueprintImports(this.names);
     private readonly constants = new Map<string, NamedText>();
+    private readonly nodeConstants = new Map<string, NamedText>();
+    private readonly constantsInOrder: NamedText[] = [];
     private readonly functions = new Map<string, NamedText>();
 
     public constructor(private readonly scope: BlueprintScope) {
@@ -54,11 +56,20 @@ export class BlueprintModule implements ModuleContext {
     }
 
     public constant(nameHint: string, text: string): string {
-        const key = `${nameHint}\0${text}`;
-        const known = this.constants.get(key);
-        if (known !== undefined) return known.name;
+        return this.claimedConstant(this.constants, `${nameHint}\0${text}`, nameHint, text);
+    }
+
+    public nodeConstant(nodeId: string, nameHint: string, text: string): string {
+        return this.claimedConstant(this.nodeConstants, `${nodeId}\0${nameHint}`, nameHint, text);
+    }
+
+    private claimedConstant(known: Map<string, NamedText>, key: string, nameHint: string, text: string): string {
+        const existing = known.get(key);
+        if (existing !== undefined) return existing.name;
         const name = this.names.claim(nameHint);
-        this.constants.set(key, {name, lines: [`const ${name} = ${text};`]});
+        const constant = {name, lines: [`const ${name} = ${text};`]};
+        known.set(key, constant);
+        this.constantsInOrder.push(constant);
         return name;
     }
 
@@ -75,7 +86,7 @@ export class BlueprintModule implements ModuleContext {
     }
 
     public constantLines(): string[] {
-        return [...this.constants.values()].flatMap(constant => constant.lines);
+        return this.constantsInOrder.flatMap(constant => constant.lines);
     }
 
     public functionBlocks(): (readonly string[])[] {
@@ -103,7 +114,7 @@ export class BlueprintModule implements ModuleContext {
         const component = this.value(COMPONENT_CLASS), schema = this.value(COMPONENT_SCHEMA);
         return [
             `export class ${this.tagName} extends ${component} {`,
-            `${GENERATED_INDENT}public static readonly schema = ${schema}(${this.tagName}, ${JSON.stringify(this.tagName)}).implied().build();`,
+            `${GENERATED_INDENT}public static readonly schema = ${schema}(${this.tagName}, ${JSON.stringify(this.tagName)}).presenceOnly().build();`,
             "}",
         ];
     }
