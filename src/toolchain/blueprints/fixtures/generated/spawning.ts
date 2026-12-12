@@ -18,6 +18,8 @@ export class Spawner extends Component {
         .prefab("shot", {defaultPath: "prefabs/shot.prefab.json"})
         .asset("hit", "audioClip")
         .asset("fade", "easeCurve", {defaultPath: "curves/ease.curve.json"})
+        .prefab("copySpawnerShot", {defaultPath: "prefabs/shot.prefab.json"})
+        .asset("copySpawnerFade", "easeCurve", {defaultPath: "curves/ease.curve.json"})
         .prefab("spawnLiteralPrefab", {defaultPath: "prefabs/shot.prefab.json"})
         .category("Blueprint Cases")
         .build();
@@ -25,6 +27,8 @@ export class Spawner extends Component {
     public shot: PrefabAsset | undefined = undefined;
     public hit: AudioClip | undefined = undefined;
     public fade: EaseCurve | undefined = undefined;
+    public copySpawnerShot: PrefabAsset | undefined = undefined;
+    public copySpawnerFade: EaseCurve | undefined = undefined;
     public spawnLiteralPrefab: PrefabAsset | undefined = undefined;
 }
 
@@ -35,7 +39,7 @@ const WITH_ENTITY = {includeEntity: true} as const;
 const UPDATE_ROWS = {read: {spawner: Spawner, localPosition: LocalPosition}};
 
 interface UpdateRow {
-    readonly spawner: {readonly shot: unknown; readonly spawnLiteralPrefab: unknown};
+    readonly spawner: {readonly shot: unknown; readonly copySpawnerShot: unknown; readonly copySpawnerFade: unknown; readonly spawnLiteralPrefab: unknown};
     readonly localPosition: {readonly xyz: ReadonlyVec<3>};
     readonly entity: Entity;
 }
@@ -69,6 +73,13 @@ export class SpawnerSystem extends System {
             Vec.copy(spawned.rootComponent(LocalPosition).xyz, row.localPosition.xyz);
             commandBufferOf(this.world).setComponent(spawned.root, new Parent(row.entity));
             commandBufferOf(this.world).addComponent(spawned.root, new Velocity());
+            const added = new Spawner();
+            added.shot = (row.spawner.copySpawnerShot as PrefabAsset | undefined);
+            added.fade = (row.spawner.copySpawnerFade as EaseCurve | undefined);
+            added.copySpawnerShot = (row.spawner.copySpawnerShot as PrefabAsset | undefined);
+            added.copySpawnerFade = (row.spawner.copySpawnerFade as EaseCurve | undefined);
+            added.spawnLiteralPrefab = (row.spawner.spawnLiteralPrefab as PrefabAsset | undefined);
+            commandBufferOf(this.world).addComponent(spawned.root, added);
             this.world.resources.get(PrefabSpawner).spawn(commandBufferOf(this.world), requirePrefab((row.spawner.spawnLiteralPrefab as PrefabAsset | undefined), "spawnLiteral.prefab", "src/toolchain/blueprints/fixtures/spawning.blueprint.json"));
         }
         if (this._jumpReleased) {

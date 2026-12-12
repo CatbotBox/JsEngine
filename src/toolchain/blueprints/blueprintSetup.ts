@@ -1,20 +1,22 @@
 import type {BlueprintNode} from "../../engine/blueprints/blueprintDocument";
-import {BLUEPRINT_ASSET_TYPES} from "../../engine/blueprints/blueprintValues";
+import {BLUEPRINT_ASSET_TYPES, isBlueprintAssetType} from "../../engine/blueprints/blueprintValues";
 import type {BlueprintValueType} from "../../engine/blueprints/blueprintValues";
 import {describeJson} from "../../engine/scene/sceneDocument";
 import {INPUT_MAP_RESOURCE_NAME} from "../../engine/input/inputMap";
 import {PROJECT_MANIFEST_FILE} from "../../engine/project/projectManifest";
 import {closeMatchHint} from "../projectData/closeMatchHint";
 import type {BlueprintCatalogField} from "./blueprintCatalog";
-import type {BlueprintFieldOwner, BlueprintFieldReference, CountRange, FieldUse, NodeSettings, NodeSetup} from "./blueprintNodeDefinition";
+import {identifierFrom, upperFirst} from "./blueprintNames";
+import type {BlueprintFieldOwner, BlueprintFieldReference, ComponentDefault, CountRange, CreatedComponent, FieldUse, NodeSettings, NodeSetup} from "./blueprintNodeDefinition";
 import type {BlueprintProblems} from "./blueprintProblems";
-import type {BlueprintScope} from "./blueprintScope";
+import type {BlueprintScope, ScopeType} from "./blueprintScope";
 
 const FIELD_SEPARATOR = ".";
 const ADDABLE_TYPES: readonly BlueprintValueType[] = ["number", "integer", "vec2", "vec3"];
 const ADDING_USES: readonly FieldUse[] = ["add", "entityAdd"];
 const OWN_ROW_WRITES: readonly FieldUse[] = ["write", "add"];
 const HANDLED_TYPES = `number, integer, boolean, string, vec2, vec3 and entity fields, and ${BLUEPRINT_ASSET_TYPES.join(", ")} assets`;
+const NO_FIELDS: ReadonlyMap<string, BlueprintCatalogField> = new Map<string, BlueprintCatalogField>();
 
 function settingPath(setting: string): string {
     return `values.${setting}`;
@@ -27,6 +29,7 @@ function missingSetting(kind: string, setting: string): never {
 export class NodeSettingsResolver implements NodeSetup {
     private readonly fields = new Map<string, BlueprintFieldReference>();
     private readonly components = new Map<string, BlueprintFieldOwner>();
+    private readonly createdComponents = new Map<string, CreatedComponent>();
     private readonly actions = new Map<string, string>();
     private readonly counts = new Map<string, number>();
 
@@ -34,6 +37,7 @@ export class NodeSettingsResolver implements NodeSetup {
         field: setting => this.fields.get(setting) ?? missingSetting("field", setting),
         variable: setting => this.fields.get(setting) ?? missingSetting("variable", setting),
         component: setting => this.components.get(setting) ?? missingSetting("component", setting),
+        createdComponent: setting => this.createdComponents.get(setting) ?? missingSetting("component", setting),
         action: setting => this.actions.get(setting) ?? missingSetting("action", setting),
         count: setting => this.counts.get(setting) ?? missingSetting("count", setting),
     };
@@ -83,6 +87,32 @@ export class NodeSettingsResolver implements NodeSetup {
     }
 
     public component(setting: string): BlueprintFieldOwner | undefined {
+        const type = this.componentType(setting);
+        if (type === undefined) return undefined;
+        this.components.set(setting, type.owner);
+        return type.owner;
+    }
+
+    public createdComponent(setting: string): CreatedComponent | undefined {
+        const type = this.componentType(setting);
+        if (type === undefined) return undefined;
+        const {owner} = type;
+        const defaults: ComponentDefault[] = [];
+        for (const field of (type.kind === "own" ? type.fields : type.type.fields ?? NO_FIELDS).values()) {
+            if (field.defaultPath === undefined) continue;
+            if (field.type === undefined || !isBlueprintAssetType(field.type)) {
+                this.problem(owner.name, `${owner.name}.${field.key} defaults to a ${field.kind}, which blueprints cannot hold, so ${this.node.type} cannot give it its default`);
+                return undefined;
+            }
+            const source = this.scope.declareOwnAssetField(identifierFrom(`${this.node.id}${upperFirst(field.key)}`), field.type, field.defaultPath);
+            defaults.push({key: field.key, source});
+        }
+        const created: CreatedComponent = {owner, defaults};
+        this.createdComponents.set(setting, created);
+        return created;
+    }
+
+    private componentType(setting: string): ScopeType | undefined {
         const name = this.node.values[setting];
         if (typeof name !== "string" || name.length === 0) {
             this.problem(settingPath(setting), `names a component, got ${describeJson(name)}`);
@@ -97,8 +127,7 @@ export class NodeSettingsResolver implements NodeSetup {
             this.problem(name, `${name} is a resource; ${this.node.type} works on components`);
             return undefined;
         }
-        this.components.set(setting, type.owner);
-        return type.owner;
+        return type;
     }
 
     public action(setting: string): string | undefined {

@@ -1,4 +1,5 @@
-import {isBlueprintAssetType} from "../../engine/blueprints/blueprintValues";
+import type {BlueprintVariable} from "../../engine/blueprints/blueprintDocument";
+import {isAssetPath, isBlueprintAssetType} from "../../engine/blueprints/blueprintValues";
 import type {BlueprintAssetType, BlueprintValueType} from "../../engine/blueprints/blueprintValues";
 
 export type BlueprintTypeRole = "component" | "resource";
@@ -12,6 +13,7 @@ export interface BlueprintCatalogField {
     readonly key: string;
     readonly kind: string;
     readonly type: BlueprintValueType | undefined;
+    readonly defaultPath?: string;
 }
 
 export interface BlueprintCatalogType {
@@ -40,6 +42,7 @@ export interface SchemaFieldShape {
     readonly kind: string;
     readonly nullable?: boolean;
     readonly assetType?: string;
+    readonly defaultPath?: string;
 }
 
 const NULLABLE_KIND_PREFIX = "nullable ";
@@ -69,9 +72,13 @@ function valueTypeOf(field: SchemaFieldShape): BlueprintValueType | undefined {
 }
 
 export function blueprintFieldsOf(fields: readonly SchemaFieldShape[]): ReadonlyMap<string, BlueprintCatalogField> {
-    return new Map(fields.map(field => [field.key, {
-        key: field.key,
-        kind: kindOf(field),
-        type: valueTypeOf(field),
-    }]));
+    return new Map(fields.map(field => {
+        const shape = {key: field.key, kind: kindOf(field), type: valueTypeOf(field)};
+        return [field.key, field.defaultPath === undefined ? shape : {...shape, defaultPath: field.defaultPath}];
+    }));
+}
+
+export function variableFieldOf(variable: BlueprintVariable): BlueprintCatalogField {
+    const shape = {key: variable.name, kind: variable.type, type: variable.type};
+    return isBlueprintAssetType(variable.type) && isAssetPath(variable.default) ? {...shape, defaultPath: variable.default} : shape;
 }

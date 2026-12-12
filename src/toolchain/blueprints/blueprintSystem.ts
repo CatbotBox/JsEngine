@@ -221,6 +221,7 @@ export class SystemEmitter {
             local: nameHint => this.module.names.claim(nameHint),
             give: (pin, expression) => pass.give(pinKey(id, pin), expression),
             commandBuffer: () => `${this.module.value(COMMAND_BUFFER_OF)}(${THIS_WORLD})`,
+            ownAssetFields: () => this.scope.ownAssetFields.map(field => ({owner: this.scope.ownOwner, key: field.key, type: field.type})),
         };
     }
 
@@ -247,7 +248,7 @@ export class SystemEmitter {
             return definition.emit(this.expressionContext(pass, producer, source.pin));
         }
         const literalAsset = this.graph.literalAssets.get(input);
-        if (literalAsset !== undefined) return this.access.readField(pass, {owner: this.scope.ownOwner, key: literalAsset.key, type: literalAsset.type});
+        if (literalAsset !== undefined) return this.access.readField(pass, literalAsset);
         const declared = resolved.pins.get(pin);
         if (declared === undefined) throw new Error(`${resolved.node.type} has no pin named ${pin}`);
         const value = Object.hasOwn(resolved.node.values, pin) ? resolved.node.values[pin] : declared.fallback;

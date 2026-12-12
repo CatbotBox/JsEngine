@@ -66,13 +66,23 @@
         "field": "Mover.travelled",
         "value": 42
       }
+    },
+    {
+      "id": "addShot",
+      "type": "structure.addComponent",
+      "at": [720, 0],
+      "values": {
+        "component": "Shot"
+      }
     }
   ],
   "links": [
     ["fire.then", "spawnShot.in"],
     ["shotPrefab.value", "spawnShot.prefab"],
     ["spawnShot.then", "markTarget.in"],
-    ["target.value", "markTarget.entity"]
+    ["target.value", "markTarget.entity"],
+    ["markTarget.then", "addShot.in"],
+    ["spawnShot.spawned", "addShot.entity"]
   ],
   "functions": []
 }

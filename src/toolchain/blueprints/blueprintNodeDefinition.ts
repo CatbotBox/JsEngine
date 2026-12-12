@@ -19,6 +19,16 @@ export interface BlueprintFieldReference {
     readonly type: BlueprintValueType;
 }
 
+export interface ComponentDefault {
+    readonly key: string;
+    readonly source: BlueprintFieldReference;
+}
+
+export interface CreatedComponent {
+    readonly owner: BlueprintFieldOwner;
+    readonly defaults: readonly ComponentDefault[];
+}
+
 export interface BlueprintExpression {
     readonly text: string;
     readonly atomic: boolean;
@@ -34,6 +44,7 @@ export interface NodeSetup {
     field(setting: string, use: FieldUse): BlueprintFieldReference | undefined;
     variable(setting: string): BlueprintFieldReference | undefined;
     component(setting: string): BlueprintFieldOwner | undefined;
+    createdComponent(setting: string): CreatedComponent | undefined;
     action(setting: string): string | undefined;
     count(setting: string, range: CountRange): number | undefined;
 }
@@ -42,6 +53,7 @@ export interface NodeSettings {
     field(setting: string): BlueprintFieldReference;
     variable(setting: string): BlueprintFieldReference;
     component(setting: string): BlueprintFieldOwner;
+    createdComponent(setting: string): CreatedComponent;
     action(setting: string): string;
     count(setting: string): number;
 }
@@ -85,6 +97,7 @@ export interface StatementContext extends DataContext {
     local(nameHint: string): string;
     give(pin: string, expression: BlueprintExpression): void;
     commandBuffer(): string;
+    ownAssetFields(): readonly BlueprintFieldReference[];
 }
 
 export interface EventContext extends ModuleContext {

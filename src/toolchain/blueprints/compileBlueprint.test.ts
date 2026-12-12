@@ -60,6 +60,8 @@ const CASES: readonly CompileCase[] = [
         {text: "Vec.copy(spawned.rootComponent(LocalPosition).xyz, row.localPosition.xyz);", nodeId: "spawnShot"},
         {text: "commandBufferOf(this.world).setComponent(spawned.root, new Parent(row.entity));", nodeId: "parentShot"},
         {text: "commandBufferOf(this.world).addComponent(spawned.root, new Velocity());", nodeId: "tagShot"},
+        {text: "added.shot = (row.spawner.copySpawnerShot as PrefabAsset | undefined);", nodeId: "copySpawner"},
+        {text: "commandBufferOf(this.world).addComponent(spawned.root, added);", nodeId: "copySpawner"},
         {text: "commandBufferOf(this.world).setEnabledState(row.entity, DISABLED);", nodeId: "hide"},
         {text: "commandBufferOf(this.world).destroyEntity(row.entity);", nodeId: "remove"},
     ]},
