@@ -1,10 +1,12 @@
 import type {Resource, World} from "../../engine/core";
 import {NULL_ENTITY} from "../../engine/core/entity";
 import {
+    assetReferencesOfEditedFields,
     assetReferencesOfFields,
     dataAssetPathOf,
     assignFieldValue,
     decodeFieldValue,
+    defaultAssetFields,
     encodeDataAssetFields,
     isEntityField,
 } from "../../engine/scene";
@@ -96,7 +98,8 @@ function encodedResourceField(world: World, registry: ComponentSchemaRegistry, p
 }
 
 export function defaultResourceFields(registry: ComponentSchemaRegistry, typeName: string): SceneJsonObject {
-    return encodeDataAssetFields(registry, requireResourceSchema(registry, typeName).create());
+    const schema = requireResourceSchema(registry, typeName);
+    return {...encodeDataAssetFields(registry, schema.create()), ...defaultAssetFields(schema.fields)};
 }
 
 export function resourceDetails(world: World, registry: ComponentSchemaRegistry, typeName: string): EditorResourceDetails {
@@ -109,6 +112,11 @@ export function resourceDetails(world: World, registry: ComponentSchemaRegistry,
 export function resourceAssetReferences(registry: ComponentSchemaRegistry, typeName: string, fields: SceneJsonObject): SceneAssetReference[] {
     const schema = registry.resourceByName(typeName);
     return schema === undefined ? [] : assetReferencesOfFields(schema.fields, fields);
+}
+
+export function editedResourceAssetReferences(registry: ComponentSchemaRegistry, typeName: string, editedFields: SceneJsonObject): SceneAssetReference[] {
+    const schema = registry.resourceByName(typeName);
+    return schema === undefined ? [] : assetReferencesOfEditedFields(schema.fields, editedFields);
 }
 
 function decodedResourceField(world: World, registry: ComponentSchemaRegistry, assets: SceneAssetLoader, schema: ResourceSchema, key: string, encoded: SceneJsonValue): DecodedResourceField {
@@ -133,7 +141,7 @@ export function dataAssetPathOfResource(world: World, registry: ComponentSchemaR
 export function addResource(world: World, registry: ComponentSchemaRegistry, assets: SceneAssetLoader, typeName: string, fields: SceneJsonObject): EditorResourceDetails {
     const schema = requireResourceSchema(registry, typeName);
     if (world.resources.tryGet(schema.ctor) !== undefined) throw new Error(`The world already holds a ${typeName} resource`);
-    const decoded = Object.entries(fields).map(([key, value]) => decodedResourceField(world, registry, assets, schema, key, value));
+    const decoded = Object.entries({...defaultAssetFields(schema.fields), ...fields}).map(([key, value]) => decodedResourceField(world, registry, assets, schema, key, value));
     const resource = schema.create();
     for (const {field, value} of decoded) assignFieldValue(resource, field, value);
     world.resources.insert(resource);
