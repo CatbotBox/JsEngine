@@ -20,6 +20,7 @@ export class PassEmitter {
     public readonly rows = new Map<string, RowEntry>();
     public readonly events: string[] = [];
     public writes = false;
+    public wroteKnown = false;
     public runsEveryFrame = false;
     public readonly idleConditions: string[] = [];
     private readonly keys = new BlueprintNames([ENTITY_ROW_KEY]);

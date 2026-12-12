@@ -17,7 +17,7 @@ export class Starter extends Component {
 }
 
 export class StarterStarted extends Component {
-    public static readonly schema = componentSchema(StarterStarted, "StarterStarted").implied().build();
+    public static readonly schema = componentSchema(StarterStarted, "StarterStarted").presenceOnly().build();
 }
 
 const WITH_ENTITY = {includeEntity: true} as const;

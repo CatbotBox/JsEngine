@@ -29,6 +29,7 @@ import type {
     BlueprintExpression,
     BlueprintFieldOwner,
     BlueprintFieldReference,
+    DataContext,
     EventContext,
     ExpressionContext,
     FrameStateKind,
@@ -54,6 +55,8 @@ const WROTE_LOCAL = "wrote";
 const THIS_WORLD = "this.world";
 const ACTION_NAMES_HINT = "ACTION_NAMES";
 const WITH_ENTITY_HINT = "WITH_ENTITY";
+const NO_OWNERS_HINT = "NO_OWNERS";
+const NO_OWNERS_VALUE = "0";
 const DEFAULT_ROLES = "ClientAndServer";
 const LIST_SEPARATOR = ", ";
 const CONDITION_SEPARATOR = " && ";
@@ -143,7 +146,7 @@ export class SystemEmitter {
 
     private block(pass: PassEmitter, nodeId: string, head: string, body: () => void): void {
         pass.lines.line(head, nodeId);
-        pass.lines.indented(body);
+        this.nested(pass, body);
         pass.lines.line("}", nodeId);
     }
 
@@ -177,7 +180,7 @@ export class SystemEmitter {
         };
     }
 
-    private expressionContext(pass: PassEmitter, resolved: ResolvedNode): ExpressionContext {
+    private dataContext(pass: PassEmitter, resolved: ResolvedNode): DataContext {
         return {
             ...this.moduleContext,
             settings: resolved.settings,
@@ -187,17 +190,37 @@ export class SystemEmitter {
         };
     }
 
+    private expressionContext(pass: PassEmitter, resolved: ResolvedNode, output: string): ExpressionContext {
+        return {
+            ...this.dataContext(pass, resolved),
+            output,
+            scratch: (nameHint, text) => this.module.nodeConstant(resolved.node.id, nameHint, text),
+        };
+    }
+
     private statementContext(pass: PassEmitter, resolved: ResolvedNode): StatementContext {
         const id = resolved.node.id;
         return {
-            ...this.expressionContext(pass, resolved),
+            ...this.dataContext(pass, resolved),
             line: text => pass.lines.line(text, id),
-            indented: body => pass.lines.indented(body),
+            indented: body => this.nested(pass, body),
             exec: pin => this.chain(pass, id, pin),
             isLinked: pin => this.graph.execTargets.has(pinKey(id, pin)),
             writeTarget: field => this.writeTarget(pass, field),
-            wrote: () => pass.lines.line(`${WROTE_LOCAL} = true;`, id),
+            wrote: () => this.wrote(pass, id),
         };
+    }
+
+    private nested(pass: PassEmitter, body: () => void): void {
+        const wroteBefore = pass.wroteKnown;
+        pass.lines.indented(body);
+        pass.wroteKnown = wroteBefore;
+    }
+
+    private wrote(pass: PassEmitter, nodeId: string): void {
+        if (pass.wroteKnown) return;
+        pass.lines.line(`${WROTE_LOCAL} = true;`, nodeId);
+        pass.wroteKnown = true;
     }
 
     private inputExpression(pass: PassEmitter, resolved: ResolvedNode, pin: string): BlueprintExpression {
@@ -206,7 +229,7 @@ export class SystemEmitter {
             const producer = this.graph.nodes.get(source.nodeId)!;
             const definition = producer.definition;
             if (definition.kind !== "expression") throw new Error(`${source.nodeId} gives data but is not an expression node`);
-            return definition.emit(this.expressionContext(pass, producer));
+            return definition.emit(this.expressionContext(pass, producer, source.pin));
         }
         const declared = resolved.pins.get(pin);
         if (declared === undefined) throw new Error(`${resolved.node.type} has no pin named ${pin}`);
@@ -301,14 +324,14 @@ export class SystemEmitter {
         return entry.mode === "optional" ? `{${fields}} | undefined` : `{${fields}}`;
     }
 
+    private streamsRows(pass: PassEmitter): boolean {
+        return pass === this.begin || pass.rows.size > 0;
+    }
+
     private rowTypeLines(pass: PassEmitter, name: string): string[] {
         const members = [...pass.rows.values()].map(entry => `readonly ${entry.key}: ${this.rowTypeOf(entry)};`);
         if (pass.pass === "begin") members.push(`readonly ${ENTITY_ROW_KEY}: ${this.module.type(ENTITY_TYPE)};`);
         const lines = new BlueprintLines();
-        if (members.length === 0) {
-            lines.line(`interface ${name} {}`);
-            return lines.lines.map(line => line.text);
-        }
         lines.line(`interface ${name} {`);
         lines.indented(() => members.forEach(member => lines.line(member)));
         lines.line("}");
@@ -328,7 +351,7 @@ export class SystemEmitter {
         const withEntity = this.begin.hasEvents && !includeDisabled ? module.names.claim(WITH_ENTITY_HINT) : undefined;
         if (withEntity !== undefined) constants.push(`const ${withEntity} = {includeEntity: true} as const;`);
         const names = new Map<PassEmitter, PassNames>();
-        for (const pass of [this.begin, this.update].filter(each => each.hasEvents)) {
+        for (const pass of [this.begin, this.update].filter(each => each.hasEvents && this.streamsRows(each))) {
             const isBegin = pass === this.begin;
             const passNames = {rows: module.names.claim(isBegin ? "BEGIN_ROWS" : "UPDATE_ROWS"), rowType: module.names.claim(isBegin ? "BeginRow" : "UpdateRow")};
             constants.push(`const ${passNames.rows} = ${this.rowSpecText(pass)};`);
@@ -409,9 +432,15 @@ export class SystemEmitter {
             const begin = names.get(this.begin);
             if (begin !== undefined) out.line(`this.${UNSTARTED_MEMBER}.stream(${begin.rows}, ${beginOptions}).consume(this.${BEGIN_CALLBACK});`);
             for (const state of this.frameStates) out.line(`this.${state.member} = ${state.initializer};`, state.nodeId);
-            const update = names.get(this.update);
-            if (update === undefined) return;
+            if (!this.update.hasEvents) return;
             if (!this.update.runsEveryFrame) out.line(`if (${this.update.idleConditions.join(CONDITION_SEPARATOR)}) return;`);
+            const update = names.get(this.update);
+            if (update === undefined) {
+                const count = includeDisabled ? "entityCountIncludingDisabled" : "enabledEntityCount";
+                const none = this.module.constant(NO_OWNERS_HINT, NO_OWNERS_VALUE);
+                out.line(`for (let remaining = this.${OWNERS_MEMBER}.${count}(); remaining > ${none}; remaining--) this.${UPDATE_CALLBACK}();`);
+                return;
+            }
             const options = includeDisabled ? `${LIST_SEPARATOR}${this.module.value(INCLUDING_DISABLED)}` : "";
             out.line(`this.${OWNERS_MEMBER}.stream(${update.rows}${options}).consume(this.${UPDATE_CALLBACK});`);
         });
@@ -419,11 +448,12 @@ export class SystemEmitter {
     }
 
     private callbackLines(out: BlueprintLines, pass: PassEmitter, callback: string, names: ReadonlyMap<PassEmitter, PassNames>): void {
+        if (!pass.hasEvents) return;
         const passNames = names.get(pass);
-        if (passNames === undefined) return;
+        const parameter = passNames === undefined ? "" : `${ROW_PARAMETER}: ${passNames.rowType}`;
         const returns = pass.writes ? `typeof ${this.module.value(UNCHANGED)} | undefined` : "void";
         out.line("");
-        out.line(`private readonly ${callback} = (${ROW_PARAMETER}: ${passNames.rowType}): ${returns} => {`);
+        out.line(`private readonly ${callback} = (${parameter}): ${returns} => {`);
         out.indented(() => {
             if (pass.writes) out.line(`let ${WROTE_LOCAL} = false;`);
             out.append(pass.lines.lines);

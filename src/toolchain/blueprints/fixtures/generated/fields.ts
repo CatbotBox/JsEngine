@@ -61,14 +61,11 @@ export class InspectorSystem extends System {
         row.velocity.xUnitsPerSecond = this._physicsSettingsResource.contactHertz;
         wrote = true;
         Vec.addInto(row.localPosition.xyz, row.localPosition.xyz, row.localScale?.xyz ?? ZERO_VEC3);
-        wrote = true;
         row.velocity.yUnitsPerSecond += 0.5;
-        wrote = true;
         console.log(row.sprite?.opacity ?? 0);
         console.log(row.interpolatedTransform?.enabled ?? false);
         console.log(this._physicsSettingsResource.solverSubsteps);
         Vec.copy(row.localPosition.xyz, this._physicsSettingsResource.gravityUnitsPerSecondSquared);
-        wrote = true;
         return wrote ? undefined : Unchanged;
     };
 }

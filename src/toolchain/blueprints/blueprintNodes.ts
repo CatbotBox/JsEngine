@@ -6,12 +6,14 @@ import {FLOW_NODES} from "./nodes/flow";
 import {INPUT_NODES} from "./nodes/input";
 import {MATH_NODES} from "./nodes/math";
 import {VARIABLE_NODES} from "./nodes/variables";
+import {VECTOR_NODES} from "./nodes/vectors";
 
 export const BLUEPRINT_NODES: ReadonlyMap<string, BlueprintNodeDefinition> = new Map([
     ...EVENT_NODES,
     ...INPUT_NODES,
     ...FLOW_NODES,
     ...MATH_NODES,
+    ...VECTOR_NODES,
     ...FIELD_NODES,
     ...VARIABLE_NODES,
     ...DEBUG_NODES,
