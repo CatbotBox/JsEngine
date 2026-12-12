@@ -1,9 +1,10 @@
-import {existsSync, mkdirSync, readFileSync, rmSync, writeFileSync} from "fs";
+import {existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync} from "fs";
 import {dirname, join} from "path";
 import {REPO_ROOT} from "../repoPaths";
+import {BLUEPRINTS_GENERATOR} from "../blueprints/blueprintsGenerator";
 import {generatedFileStamp} from "./generatedHeader";
 import type {GeneratedSource, ProjectGenerator} from "./generatedHeader";
-import {ONE_SHOT_PROGRAM_HOST, ProjectSources} from "./projectSources";
+import {compareText, ONE_SHOT_PROGRAM_HOST, ProjectSources, SOURCE_EXTENSION_PATTERN} from "./projectSources";
 import type {ProjectProgramHost} from "./projectSources";
 import {CONFIG_GENERATOR} from "./configClasses";
 import {GAME_GENERATOR} from "./gameModule";
@@ -12,7 +13,7 @@ import {MAINS_GENERATOR} from "./mains";
 import {SCHEMAS_GENERATOR} from "./schemas";
 import {SYSTEMS_GENERATOR} from "./systems";
 
-export const PROJECT_GENERATORS: readonly ProjectGenerator[] = [CONFIG_GENERATOR, SCHEMAS_GENERATOR, SYSTEMS_GENERATOR, GAME_GENERATOR, MAINS_GENERATOR, INPUT_ACTIONS_GENERATOR];
+export const PROJECT_GENERATORS: readonly ProjectGenerator[] = [CONFIG_GENERATOR, BLUEPRINTS_GENERATOR, SCHEMAS_GENERATOR, SYSTEMS_GENERATOR, GAME_GENERATOR, MAINS_GENERATOR, INPUT_ACTIONS_GENERATOR];
 export const PROJECT_GENERATED_FILES: readonly string[] = PROJECT_GENERATORS.flatMap(generator => generator.files);
 
 export type GeneratedFileState = "upToDate" | "missing" | "stale" | "otherVersion" | "unused";
@@ -65,9 +66,18 @@ function unusedGeneratedFile(projectFolder: string, generator: ProjectGenerator,
     return {generator, path, source: UNUSED_FILE_SOURCE, state: "unused"};
 }
 
+function filesInOutputFolder(projectFolder: string, generator: ProjectGenerator): string[] {
+    const folder = generator.outputFolder;
+    if (folder === undefined || !existsSync(join(projectFolder, folder))) return [];
+    return readdirSync(join(projectFolder, folder), {withFileTypes: true})
+        .filter(entry => entry.isFile() && SOURCE_EXTENSION_PATTERN.test(entry.name))
+        .map(entry => `${folder}/${entry.name}`)
+        .sort(compareText);
+}
+
 function unusedGeneratedFiles(projectFolder: string, generator: ProjectGenerator, emitted: readonly GeneratedSource[]): GeneratedFile[] {
     const emittedFiles = new Set(emitted.map(generated => generated.file));
-    return generator.files
+    return [...generator.files, ...filesInOutputFolder(projectFolder, generator)]
         .filter(file => !emittedFiles.has(file))
         .flatMap(file => unusedGeneratedFile(projectFolder, generator, file) ?? []);
 }

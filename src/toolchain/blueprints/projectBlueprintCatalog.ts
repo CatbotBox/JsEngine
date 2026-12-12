@@ -1,0 +1,95 @@
+import {join} from "path";
+import {BLUEPRINT_PIN_SEPARATOR} from "../../engine/blueprints/blueprintDocument";
+import type {BlueprintDocument} from "../../engine/blueprints/blueprintDocument";
+import {projectActionNames} from "../generate/inputActions";
+import {SOURCE_EXTENSION_PATTERN} from "../generate/projectSources";
+import type {ExportReference, ProjectSources} from "../generate/projectSources";
+import {projectSchemaAnalysis} from "../generate/schemas";
+import {blueprintFieldsOf} from "./blueprintCatalog";
+import type {BlueprintCatalog, BlueprintCatalogField, BlueprintCatalogSystem, BlueprintCatalogType, BlueprintImport} from "./blueprintCatalog";
+import {STARTED_TAG_SUFFIX, SYSTEM_SUFFIX} from "./blueprintModule";
+import {BLUEPRINT_NODES} from "./blueprintNodes";
+import {EXEC_THEN} from "./blueprintPins";
+import {engineBlueprintSystems, engineBlueprintTypes} from "./engineBlueprintCatalog";
+import {BEGIN_NODE} from "./nodes/events";
+
+export interface BlueprintGraphFile {
+    readonly path: string;
+    readonly file: string;
+    readonly document: BlueprintDocument;
+}
+
+const ENGINE_SYSTEM_CLASS = "System";
+const FIRST_ANCESTOR = 1;
+const NO_FIELDS: ReadonlyMap<string, BlueprintCatalogField> = new Map<string, BlueprintCatalogField>();
+
+function moduleOf(sources: ProjectSources, importingFile: string, fileName: string): string {
+    return sources.importSpecifier(importingFile, fileName.replace(SOURCE_EXTENSION_PATTERN, ""));
+}
+
+function projectImport(sources: ProjectSources, importingFile: string, reference: ExportReference): BlueprintImport {
+    return {module: moduleOf(sources, importingFile, reference.fileName), name: reference.exportName};
+}
+
+function eventTypesLinked(document: BlueprintDocument): Set<string> {
+    const linked = new Set(document.links.map(([from]) => from));
+    return new Set(document.nodes
+        .filter(node => BLUEPRINT_NODES.get(node.type)?.kind === "event" && linked.has(`${node.id}${BLUEPRINT_PIN_SEPARATOR}${EXEC_THEN}`))
+        .map(node => node.type));
+}
+
+function projectTypes(snapshot: ProjectSources, importingFile: string): BlueprintCatalogType[] {
+    return projectSchemaAnalysis(snapshot).schemas.map(({schemaClass, fields}) => ({
+        name: schemaClass.className,
+        role: schemaClass.role,
+        source: projectImport(snapshot, importingFile, schemaClass.reference),
+        fields: schemaClass.hasOwnSchema ? undefined : blueprintFieldsOf(fields),
+    }));
+}
+
+function projectSystems(snapshot: ProjectSources, importingFile: string): [string, BlueprintCatalogSystem][] {
+    return snapshot.files.flatMap(file => snapshot.exportedClassesIn(file))
+        .filter(exported => !exported.isAbstract && !exported.isDefaultExport)
+        .filter(exported => snapshot.classChain(exported.symbol).slice(FIRST_ANCESTOR).some(ancestor => snapshot.isEngineClass(ancestor, ENGINE_SYSTEM_CLASS)))
+        .map(exported => [exported.className, {source: projectImport(snapshot, importingFile, exported.reference)}]);
+}
+
+function graphModule(sources: ProjectSources, importingFile: string, graph: BlueprintGraphFile): string {
+    return moduleOf(sources, importingFile, join(sources.folder, graph.file));
+}
+
+function graphTypes(sources: ProjectSources, importingFile: string, graph: BlueprintGraphFile): BlueprintCatalogType[] {
+    const {component, variables} = graph.document;
+    const module = graphModule(sources, importingFile, graph);
+    const fields = new Map(variables.map(variable => [variable.name, {key: variable.name, kind: variable.type, type: variable.type}]));
+    const type: BlueprintCatalogType = {name: component.name, role: "component", source: {module, name: component.name}, fields, blueprintPath: graph.path};
+    if (!eventTypesLinked(graph.document).has(BEGIN_NODE.type)) return [type];
+    const tagName = `${component.name}${STARTED_TAG_SUFFIX}`;
+    return [type, {name: tagName, role: "component", source: {module, name: tagName}, fields: NO_FIELDS, blueprintPath: graph.path}];
+}
+
+function graphSystems(sources: ProjectSources, importingFile: string, graph: BlueprintGraphFile): [string, BlueprintCatalogSystem][] {
+    if (eventTypesLinked(graph.document).size === 0) return [];
+    const name = `${graph.document.component.name}${SYSTEM_SUFFIX}`;
+    return [[name, {source: {module: graphModule(sources, importingFile, graph), name}, blueprintPath: graph.path}]];
+}
+
+function firstOfEach<V>(entries: Iterable<readonly [string, V]>): Map<string, V> {
+    const map = new Map<string, V>();
+    for (const [name, value] of entries) if (!map.has(name)) map.set(name, value);
+    return map;
+}
+
+export function projectBlueprintCatalog(sources: ProjectSources, graphs: readonly BlueprintGraphFile[]): BlueprintCatalog {
+    const [first] = graphs;
+    if (first === undefined) throw new Error("a blueprint catalog needs at least one graph to import from");
+    const importingFile = first.file;
+    const snapshot = sources.snapshot();
+    const types = [...engineBlueprintTypes(), ...projectTypes(snapshot, importingFile), ...graphs.flatMap(graph => graphTypes(sources, importingFile, graph))];
+    const systems = [...engineBlueprintSystems(), ...projectSystems(snapshot, importingFile), ...graphs.flatMap(graph => graphSystems(sources, importingFile, graph))];
+    return {
+        types: firstOfEach(types.map(type => [type.name, type] as const)),
+        systems: firstOfEach(systems),
+        inputActions: new Set(projectActionNames(sources).names),
+    };
+}
