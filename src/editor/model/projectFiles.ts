@@ -5,9 +5,9 @@ import {EASE_CURVE_FILE_SUFFIX} from "../../engine/animation/easeCurveFile";
 import {SPRITE_PATTERN_FILE_SUFFIX} from "../../engine/rendering/2d/spritePatternFile";
 import {DATA_ASSET_FILE_SUFFIX} from "../../engine/scene/dataAssetDocument";
 import type {ProjectEntry} from "../project/projectFileSystem";
-import {PROJECT_ENTRY_EXTENSIONS} from "../../engine/project/projectManifest";
+import {BLUEPRINT_FILE_SUFFIX, PROJECT_ENTRY_EXTENSIONS} from "../../engine/project/projectManifest";
 
-export type ProjectFileKind = "scene" | "prefab" | "dataAsset" | "mesh" | "image" | "pattern" | "spriteAnimation" | "textAnimation" | "audio" | "curve" | "code" | "other";
+export type ProjectFileKind = "scene" | "prefab" | "dataAsset" | "mesh" | "image" | "pattern" | "spriteAnimation" | "textAnimation" | "audio" | "curve" | "blueprint" | "code" | "other";
 
 export interface ProjectFolder {
     readonly path: string;
@@ -31,6 +31,7 @@ export const PROJECT_FILE_KIND_TITLES: Readonly<Record<ProjectFileKind, string>>
     textAnimation: "Text Animation",
     audio: "Audio Clip",
     curve: "Ease Curve",
+    blueprint: "Blueprint",
     code: "Code",
     other: "File",
 };
@@ -54,6 +55,7 @@ const COMPOUND_EXTENSIONS: readonly string[] = [
     SPRITE_ANIMATION_FILE_SUFFIX,
     TEXT_ANIMATION_FILE_SUFFIX,
     EASE_CURVE_FILE_SUFFIX,
+    BLUEPRINT_FILE_SUFFIX,
 ];
 
 export function normalizeProjectPath(path: string): string {
@@ -69,6 +71,7 @@ export function projectFileKind(path: string): ProjectFileKind {
     if (lower.endsWith(SPRITE_ANIMATION_FILE_SUFFIX)) return "spriteAnimation";
     if (lower.endsWith(TEXT_ANIMATION_FILE_SUFFIX)) return "textAnimation";
     if (lower.endsWith(EASE_CURVE_FILE_SUFFIX)) return "curve";
+    if (lower.endsWith(BLUEPRINT_FILE_SUFFIX)) return "blueprint";
     if (MESH_EXTENSIONS.some(extension => lower.endsWith(extension))) return "mesh";
     if (IMAGE_EXTENSIONS.some(extension => lower.endsWith(extension))) return "image";
     if (AUDIO_CLIP_FILE_SUFFIXES.some(suffix => lower.endsWith(suffix))) return "audio";
@@ -211,9 +214,14 @@ export function sceneAndPrefabPaths(entries: readonly ProjectEntry[]): string[] 
 }
 
 const EDITOR_DOCUMENT_KINDS: ReadonlySet<ProjectFileKind> = new Set(["scene", "prefab", "dataAsset"]);
+const EXTERNALLY_EDITED_KINDS: ReadonlySet<ProjectFileKind> = new Set(["code", "blueprint"]);
 
 export function opensInEditor(kind: ProjectFileKind): boolean {
     return EDITOR_DOCUMENT_KINDS.has(kind);
+}
+
+export function opensExternally(kind: ProjectFileKind): boolean {
+    return EXTERNALLY_EDITED_KINDS.has(kind);
 }
 
 export type ProjectItemKind = ProjectFileKind | "folder";

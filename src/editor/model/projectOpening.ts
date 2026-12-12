@@ -1,7 +1,7 @@
 import type {Entity} from "../../engine/core";
 import {parentLookupOf, topmostKeys} from "../../engine/ui/tree/hierarchyDrop";
 import {importAsepriteAnimation} from "./asepriteImport";
-import {opensInEditor} from "./projectFiles";
+import {opensExternally, opensInEditor} from "./projectFiles";
 import type {ProjectFileKind, ProjectItemKind} from "./projectFiles";
 import type {ProjectPanelState} from "./projectPanelState";
 
@@ -18,7 +18,7 @@ export function openProjectFile(panel: ProjectPanelState, path: string, kind: Pr
 
 export function activateProjectItem(panel: ProjectPanelState, path: string, kind: ProjectItemKind): void {
     if (kind === "folder") panel.openFolder(path);
-    else if (opensInEditor(kind) || kind === "code") openProjectFile(panel, path, kind);
+    else if (opensInEditor(kind) || opensExternally(kind)) openProjectFile(panel, path, kind);
 }
 
 export async function openProjectFileExternally(panel: ProjectPanelState, path: string): Promise<void> {
