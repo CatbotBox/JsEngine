@@ -7,7 +7,7 @@ import type {MigratedDocument} from "../projectMigration";
 import {PROJECT_OPTION} from "../targets";
 import type {CommandResult} from "./command";
 
-const UP_TO_DATE_TEXT = "every scene, prefab, data asset, sprite pattern, sprite animation and text animation is at the current version, "
+const UP_TO_DATE_TEXT = "every scene, prefab, data asset, sprite pattern, sprite animation, text animation and blueprint is at the current version, "
     + "and no scene or prefab has a component that is now a resource";
 
 const OPTIONS = {

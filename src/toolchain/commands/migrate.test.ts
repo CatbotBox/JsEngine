@@ -5,6 +5,7 @@ import {afterEach, beforeEach, describe, expect, test} from "../../engine/testin
 import {SPRITE_ANIMATION_FILE_FORMAT, SPRITE_ANIMATION_FILE_VERSION} from "../../engine/animation/spriteAnimationFile";
 import {TEXT_ANIMATION_FILE_FORMAT, TEXT_ANIMATION_FILE_VERSION} from "../../engine/animation/textAnimationFile";
 import {EASE_CURVE_FILE_FORMAT, EASE_CURVE_FILE_VERSION} from "../../engine/animation/easeCurveFile";
+import {BLUEPRINT_FILE_FORMAT, BLUEPRINT_FILE_VERSION} from "../../engine/blueprints/blueprintFile";
 import {PROJECT_MANIFEST_FILE} from "../../engine/project/projectManifest";
 import {SPRITE_PATTERN_FILE_FORMAT, SPRITE_PATTERN_FILE_VERSION} from "../../engine/rendering/2d/spritePatternFile";
 import {DATA_ASSET_FORMAT, DATA_ASSET_VERSION, SCENE_DOCUMENT_FORMAT, SCENE_DOCUMENT_VERSION} from "../../engine/scene";
@@ -31,6 +32,8 @@ const FRAME_MS = 100;
 const CURVE_PATH = "curves/hop.curve.json";
 const GPU_MESH_PASS_SETTINGS = "GpuMeshPassSettings";
 const MISNAMED_CURVE_PATH = "curves/other.curve.json";
+const BLUEPRINT_PATH = "blueprints/mover.blueprint.json";
+const MISNAMED_BLUEPRINT_PATH = "blueprints/other.blueprint.json";
 
 let root = "";
 
@@ -100,6 +103,7 @@ const TEXT_ANIMATION_TEXT = formatted({
 }, LF, LF);
 
 const CURVE_TEXT = formatted({format: EASE_CURVE_FILE_FORMAT, version: EASE_CURVE_FILE_VERSION, keys: [{time: 0, value: 0, inTangent: 1, outTangent: 1}]}, LF, LF);
+const BLUEPRINT_TEXT = formatted({format: BLUEPRINT_FILE_FORMAT, version: BLUEPRINT_FILE_VERSION, component: {name: "Mover"}, nodes: [{id: "tick", type: "event.tick"}]}, CRLF, LF);
 
 describe("jsengine migrate", () => {
     beforeEach(() => {
@@ -191,6 +195,21 @@ describe("jsengine migrate", () => {
         expect(failure.details).toEqual([
             `Ease curve "${CURVE_PATH}": version ${EASE_CURVE_FILE_VERSION + 1} is newer than the supported version ${EASE_CURVE_FILE_VERSION}`,
             `Ease curve "${MISNAMED_CURVE_PATH}": format must be "${EASE_CURVE_FILE_FORMAT}", got "${DATA_ASSET_FORMAT}"`,
+        ]);
+    });
+
+    test("blueprint files are checked too: a current one is left alone, one it cannot read fails the run naming the file", async () => {
+        writeProjectFile(BLUEPRINT_PATH, BLUEPRINT_TEXT);
+        expect(await migrateCommand(["--project", root])).toBe(EXIT_SUCCESS);
+        expect(readProjectFile(BLUEPRINT_PATH)).toBe(BLUEPRINT_TEXT);
+        expect(await migrateCommand(["--project", root, "--check"])).toBe(EXIT_SUCCESS);
+        writeProjectFile(BLUEPRINT_PATH, formatted({format: BLUEPRINT_FILE_FORMAT, version: BLUEPRINT_FILE_VERSION + 1}, LF, LF));
+        writeProjectFile(MISNAMED_BLUEPRINT_PATH, formatted({format: DATA_ASSET_FORMAT, version: DATA_ASSET_VERSION}, LF, LF));
+        const failure = await failureOf(["--project", root, "--check"]);
+        expect(failure.exitCode).toBe(EXIT_FAILURE);
+        expect(failure.details).toEqual([
+            `Blueprint "${BLUEPRINT_PATH}": version ${BLUEPRINT_FILE_VERSION + 1} is newer than the supported version ${BLUEPRINT_FILE_VERSION}`,
+            `Blueprint "${MISNAMED_BLUEPRINT_PATH}": format must be "${BLUEPRINT_FILE_FORMAT}", got "${DATA_ASSET_FORMAT}"`,
         ]);
     });
 

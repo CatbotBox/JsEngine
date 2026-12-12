@@ -6,6 +6,7 @@ import {SCENE_FILE_SUFFIX} from "../engine/project/projectManifest";
 import {isEaseCurveFile} from "../engine/animation/easeCurveFile";
 import {isSpritePatternFile} from "../engine/rendering/2d/spritePatternFile";
 import {isAudioClipSidecarFile} from "../engine/audio/audioClipSidecar";
+import {isBlueprintFile} from "../engine/blueprints/blueprintFile";
 import {DATA_ASSET_FILE_SUFFIX, PREFAB_FILE_SUFFIX} from "../engine/scene";
 import {compareText} from "./generate/projectSources";
 import {GENERATED_FOLDER} from "./projectLayout";
@@ -23,7 +24,7 @@ export function isProjectDocument(path: string): boolean {
 }
 
 export function isVersionedProjectFile(path: string): boolean {
-    return isProjectDocument(path) || isSpritePatternFile(path) || isSpriteAnimationFile(path) || isTextAnimationFile(path) || isAudioClipSidecarFile(path) || isEaseCurveFile(path);
+    return isProjectDocument(path) || isSpritePatternFile(path) || isSpriteAnimationFile(path) || isTextAnimationFile(path) || isAudioClipSidecarFile(path) || isEaseCurveFile(path) || isBlueprintFile(path);
 }
 
 export function documentPathsUnder(folder: string, matches: (path: string) => boolean = isProjectDocument, directory: string = folder): string[] {
