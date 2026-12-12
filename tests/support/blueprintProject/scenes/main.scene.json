@@ -1,0 +1,49 @@
+{
+  "format": "jsengine-scene",
+  "version": 3,
+  "entities": [
+    {
+      "id": 1,
+      "name": "Moving",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            0,
+            0,
+            0
+          ]
+        },
+        "Mover": {
+          "moving": true,
+          "travelled": 0
+        }
+      }
+    },
+    {
+      "id": 2,
+      "name": "Idle",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            10,
+            0,
+            0
+          ]
+        },
+        "LocalScale": {
+          "xyz": [
+            1,
+            1,
+            1
+          ]
+        },
+        "Mover": {
+          "moving": false,
+          "travelled": 0
+        }
+      }
+    }
+  ]
+}

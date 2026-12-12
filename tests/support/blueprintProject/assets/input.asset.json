@@ -1,0 +1,19 @@
+{
+  "format": "jsengine-asset",
+  "version": 1,
+  "type": "InputMap",
+  "fields": {
+    "actions": [
+      {
+        "name": "moveUp",
+        "keys": [
+          "Up"
+        ],
+        "chords": [],
+        "buttons": [],
+        "gamepadButtons": [],
+        "gamepadAxes": []
+      }
+    ]
+  }
+}
