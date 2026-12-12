@@ -2,7 +2,7 @@ import {afterEach, describe, expect, test} from "../../../engine/testing/harness
 import {Component, Resource} from "../../../engine/core";
 import type {Entity} from "../../../engine/core";
 import {LocalPosition} from "../../../engine/translation/localPosition";
-import {componentSchema, FIRST_SCENE_ENTITY_ID, resourceSchema, SCENE_DOCUMENT_FORMAT, SCENE_DOCUMENT_VERSION} from "../../../engine/scene";
+import {componentSchema, FIRST_SCENE_ENTITY_ID, resourceSchema, SCENE_DOCUMENT_FORMAT, SCENE_DOCUMENT_VERSION, structFields} from "../../../engine/scene";
 import type {PrefabAsset, SceneEntityRecord} from "../../../engine/scene";
 import {ask, disposeEditorWorlds, editorWorld, fieldsOf} from "./editorServiceTestHarness";
 import type {Harnessed} from "./editorServiceTestHarness";
@@ -22,6 +22,29 @@ class Holder extends Component {
     public static readonly schema = componentSchema(Holder, "Holder").prefab("shot").build();
 
     public shot: PrefabAsset | undefined = undefined;
+}
+
+class Spare {
+    public shot: PrefabAsset | undefined = undefined;
+}
+
+const SPARE_FIELDS = structFields<Spare>().prefab("shot", {defaultPath: SHOT_PATH}).build();
+const SPARE_OPTIONS = {typeName: "Spare", create: () => new Spare()};
+
+class Rack extends Component {
+    public static readonly schema = componentSchema(Rack, "Rack")
+        .struct("spare", SPARE_FIELDS, SPARE_OPTIONS)
+        .list("spares", {kind: "struct", fields: SPARE_FIELDS, ...SPARE_OPTIONS})
+        .build();
+
+    public spare = new Spare();
+    public spares: Spare[] = [];
+}
+
+class Depot extends Resource {
+    public static readonly schema = resourceSchema(Depot, "Depot").struct("spare", SPARE_FIELDS, SPARE_OPTIONS).build();
+
+    public spare = new Spare();
 }
 
 class Arsenal extends Resource {
@@ -54,7 +77,9 @@ function launcherWorld(): {readonly harnessed: Harnessed, readonly target: Entit
     }, {files: {[SHOT_PATH]: shotText()}, register: registry => {
         registry.registerComponentClass(Launcher);
         registry.registerComponentClass(Holder);
+        registry.registerComponentClass(Rack);
         registry.registerResourceClass(Arsenal);
+        registry.registerResourceClass(Depot);
     }});
     return {harnessed, target};
 }
@@ -68,6 +93,23 @@ describe("default asset paths in the editor", () => {
 
         const created = (await ask(harnessed, {op: "createEntity", name: "empty", components: {Launcher: {shot: null}}})).entity;
         expect(fieldsOf(await ask(harnessed, {op: "getEntity", entity: created}), "Launcher")).toEqual({shot: null});
+    });
+
+    test("a new component, list element and resource give struct members their default asset, preloaded, while null stays empty", async () => {
+        const {harnessed, target} = launcherWorld();
+        const added = await ask(harnessed, {op: "addComponent", entity: target, typeName: "Rack"});
+        expect(fieldsOf(added, "Rack")).toEqual({spare: {shot: SHOT_REFERENCE}, spares: []});
+        expect(harnessed.preloaded).toEqual([[SHOT_PATH]]);
+
+        const created = (await ask(harnessed, {op: "createEntity", name: "bare", components: {Rack: {spare: {shot: null}}}})).entity;
+        expect(fieldsOf(await ask(harnessed, {op: "getEntity", entity: created}), "Rack")).toEqual({spare: {shot: null}, spares: []});
+
+        const rack = (await ask(harnessed, {op: "describeSchemas"})).components.find(component => component.typeName === "Rack");
+        const spares = rack?.fields.find(field => field.key === "spares");
+        expect(spares?.kind === "list" ? spares.elementDefault : undefined).toEqual({shot: SHOT_REFERENCE});
+
+        expect(await ask(harnessed, {op: "defaultResourceFields", typeName: "Depot"})).toEqual({fields: {spare: {shot: SHOT_REFERENCE}}});
+        expect((await ask(harnessed, {op: "addResource", typeName: "Depot"})).fields).toEqual({spare: {shot: SHOT_REFERENCE}});
     });
 
     test("a scene saves back to the same text: a defaulted field stays absent, and null or a path stays as written with or without a default", async () => {

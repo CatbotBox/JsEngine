@@ -1,5 +1,5 @@
 import type {World} from "../../engine/core";
-import {categoryOf, defaultAssetJsonOf, defaultFieldValue, encodeFieldValue, inferComponentSchema} from "../../engine/scene";
+import {categoryOf, defaultAssetJsonOf, defaultFieldValue, encodeFieldValue, inferComponentSchema, isSceneJsonObject, withDefaultAssets} from "../../engine/scene";
 import type {ComponentSchema, ComponentSchemaRegistry, FieldEncodeContext, FieldSchema, FieldType, SceneJsonValue, StructFieldType} from "../../engine/scene";
 import type {
     DescribeSchemasResult,
@@ -28,7 +28,8 @@ export function encodedDefaultValue(registry: ComponentSchemaRegistry, type: Fie
     const defaultAsset = defaultAssetJsonOf(type);
     if (defaultAsset !== undefined) return defaultAsset;
     try {
-        return encodeFieldValue(type, defaultFieldValue(type, registry, path), defaultValueEncoding(registry), path);
+        const encoded = encodeFieldValue(type, defaultFieldValue(type, registry, path), defaultValueEncoding(registry), path);
+        return type.kind === "struct" && isSceneJsonObject(encoded) ? withDefaultAssets(type.fields, encoded) : encoded;
     } catch {
         return UNENCODABLE_DEFAULT;
     }

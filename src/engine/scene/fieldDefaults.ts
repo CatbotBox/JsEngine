@@ -3,6 +3,7 @@ import {Vec2, Vec3, Vec4} from "../math/types/vec";
 import {PACKED_RGB_MASK} from "../rendering/packedRgb";
 import {TextColor} from "../rendering/textColor";
 import type {FieldSchema, FieldType, FieldTypeDefinition, FieldTypeResolver, StructFieldType} from "./fieldSchema";
+import {isSceneJsonObject} from "./sceneDocument";
 import type {SceneJsonObject, SceneJsonValue} from "./sceneDocument";
 
 const DEFAULT_NUMBER = 0;
@@ -66,11 +67,27 @@ export function authoredOrDefaultJson(type: FieldType, json: SceneJsonValue | un
     return json === undefined ? defaultAssetJsonOf(type) : json;
 }
 
+function defaultJsonOf(type: FieldType): SceneJsonValue | undefined {
+    if (type.kind !== "struct") return defaultAssetJsonOf(type);
+    return type.nullable !== true && type.fields.some(member => defaultJsonOf(member) !== undefined) ? {} : undefined;
+}
+
 export function defaultAssetFields(fields: readonly FieldSchema[]): SceneJsonObject {
     const defaults: SceneJsonObject = {};
     for (const field of fields) {
-        const json = defaultAssetJsonOf(field);
+        const json = defaultJsonOf(field);
         if (json !== undefined) defaults[field.key] = json;
     }
     return defaults;
+}
+
+export function withDefaultAssets(fields: readonly FieldSchema[], encoded: SceneJsonObject): SceneJsonObject {
+    const filled: SceneJsonObject = {...encoded};
+    for (const field of fields) {
+        const json = encoded[field.key];
+        const defaultAsset = defaultAssetJsonOf(field);
+        if (defaultAsset !== undefined && (json === undefined || json === null)) filled[field.key] = defaultAsset;
+        else if (field.kind === "struct" && isSceneJsonObject(json)) filled[field.key] = withDefaultAssets(field.fields, json);
+    }
+    return filled;
 }
