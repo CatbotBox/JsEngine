@@ -1,11 +1,11 @@
 import {describe, expect, test} from "../testing/harness";
 import {MemoryPlatform} from "../testing/memoryPlatform";
 import {Component, Resource, World} from "../core";
-import type {Entity} from "../core";
+import type {ComponentCtor, Entity} from "../core";
 import {componentSchema, resourceSchema, structFields} from "./componentSchemaBuilder";
 import {ComponentSchemaRegistry} from "./componentSchemaRegistry";
 import {DATA_ASSET_FORMAT, DATA_ASSET_VERSION} from "./dataAssetDocument";
-import {dataAssetsOf} from "./dataAssets";
+import {dataAssetsOf, serializeDataAsset} from "./dataAssets";
 import {registerEngineComponentSchemas} from "./engineComponentSchemas";
 import {PrefabAsset} from "./prefabAsset";
 import {prefabSpawnerOf} from "./prefabSpawner";
@@ -15,6 +15,7 @@ import {FIRST_SCENE_ENTITY_ID, parseSceneDocument, SCENE_DOCUMENT_FORMAT, SCENE_
 import type {SceneFieldValues} from "./sceneDocument";
 import {sceneEntitiesInCreationOrder} from "./sceneEntityRows";
 import {SceneManager} from "./sceneManager";
+import {serializeWorld} from "./sceneSerialization";
 
 const SHOT_PATH = "prefabs/shot.prefab.json";
 const OTHER_SHOT_PATH = "prefabs/other.prefab.json";
@@ -44,6 +45,16 @@ class Arsenal extends Resource {
     public shot: PrefabAsset | undefined = undefined;
 }
 
+class MovedLauncher extends Component {
+    public static readonly schema = componentSchema(MovedLauncher, "Launcher")
+        .prefab("shot", {defaultPath: OTHER_SHOT_PATH})
+        .struct("spare", structFields<Spare>().prefab("shot", {defaultPath: OTHER_SHOT_PATH}).build(), {typeName: "Spare", create: () => new Spare()})
+        .build();
+
+    public shot: PrefabAsset | undefined = undefined;
+    public spare = new Spare();
+}
+
 class EmptyDefault extends Component {
     public static readonly schema = componentSchema(EmptyDefault, "EmptyDefault").prefab("shot", {defaultPath: EMPTY_DEFAULT_PATH}).build();
 
@@ -62,10 +73,10 @@ function shotText(): string {
     return JSON.stringify({format: SCENE_DOCUMENT_FORMAT, version: SCENE_DOCUMENT_VERSION, entities: [{id: FIRST_SCENE_ENTITY_ID, name: "shot", enabled: true, components: {}}]});
 }
 
-function registry(): ComponentSchemaRegistry {
+function registry(launcher: ComponentCtor<Component> = Launcher): ComponentSchemaRegistry {
     const result = new ComponentSchemaRegistry();
     registerEngineComponentSchemas(result);
-    result.registerComponentClass(Launcher);
+    result.registerComponentClass(launcher);
     result.registerResourceClass(Arsenal);
     return result;
 }
@@ -74,18 +85,34 @@ function worldWith(files: Readonly<Record<string, string>>): World {
     return new World({platform: new MemoryPlatform({files: {[SHOT_PATH]: shotText(), [OTHER_SHOT_PATH]: shotText(), ...files}})});
 }
 
-function launcherOf(world: World): Launcher {
+function launcherOf(world: World, launcherType: ComponentCtor<Component> = Launcher): Launcher {
     const entity: Entity | undefined = sceneEntitiesInCreationOrder(world).find(candidate => world.entityManager.nameOf(candidate) === LAUNCHER_NAME);
-    return world.entityManager.getComponent<Launcher>(entity!, Launcher)!;
+    return world.entityManager.getComponent(entity!, launcherType) as Launcher;
 }
 
-async function loadedLauncher(launcher: SceneFieldValues): Promise<{readonly launcher: Launcher, readonly preloaded: string[][]}> {
-    const world = worldWith({[SCENE_PATH]: documentText(launcher)});
+interface LoadedLauncher {
+    readonly world: World;
+    readonly launcher: Launcher;
+    readonly preloaded: string[][];
+}
+
+async function loadedSceneText(text: string, launcherType: ComponentCtor<Component> = Launcher): Promise<LoadedLauncher> {
+    const world = worldWith({[SCENE_PATH]: text});
     const preloaded: string[][] = [];
-    await new SceneManager(world, registry(), {preload: async paths => {
+    await new SceneManager(world, registry(launcherType), {preload: async paths => {
         preloaded.push([...paths]);
     }}).load(SCENE_PATH);
-    return {launcher: launcherOf(world), preloaded};
+    return {world, launcher: launcherOf(world, launcherType), preloaded};
+}
+
+async function loadedLauncher(launcher: SceneFieldValues): Promise<LoadedLauncher> {
+    return loadedSceneText(documentText(launcher));
+}
+
+async function savedLauncherFields(launcher: SceneFieldValues): Promise<SceneFieldValues> {
+    const {world} = await loadedLauncher(launcher);
+    const saved = serializeWorld(world, registry()).document;
+    return saved.entities.find(record => record.name === LAUNCHER_NAME)!.components.Launcher;
 }
 
 describe("default asset paths on schema fields", () => {
@@ -125,6 +152,29 @@ describe("default asset paths on schema fields", () => {
         expect(assetReferencesOfFields(fields, {shot: null})).toEqual([]);
         expect(assetReferencesOfEditedFields(fields, {})).toEqual([]);
         expect(assetReferencesOfEditedFields(fields, {shot: {path: OTHER_SHOT_PATH}})).toEqual([{kind: "prefab", path: OTHER_SHOT_PATH}]);
+    });
+
+    test("saving writes a field that holds its default as absent and every other value as it is, at the top level and inside a struct", async () => {
+        expect(await savedLauncherFields({spare: {}})).toEqual({spare: {}});
+        expect(await savedLauncherFields({shot: {path: SHOT_PATH}, spare: {shot: {path: SHOT_PATH}}})).toEqual({spare: {}});
+        expect(await savedLauncherFields({shot: null, spare: {shot: {path: OTHER_SHOT_PATH}}})).toEqual({shot: null, spare: {shot: {path: OTHER_SHOT_PATH}}});
+    });
+
+    test("a saved scene follows a changed default, while a saved null stays empty", async () => {
+        const {world} = await loadedLauncher({spare: {shot: null}});
+        const saved = JSON.stringify(serializeWorld(world, registry()).document);
+        const {launcher} = await loadedSceneText(saved, MovedLauncher);
+        expect(launcher.shot?.sourcePath).toBe(OTHER_SHOT_PATH);
+        expect(launcher.spare.shot).toBeUndefined();
+    });
+
+    test("a saved data asset leaves out a field that holds its default", () => {
+        const world = worldWith({[ARSENAL_PATH]: JSON.stringify({format: DATA_ASSET_FORMAT, version: DATA_ASSET_VERSION, type: "Arsenal", fields: {}})});
+        const assets = registry();
+        const arsenal = dataAssetsOf(world, assets).load(ARSENAL_PATH, Arsenal);
+        expect(JSON.parse(serializeDataAsset(assets, arsenal)).fields).toEqual({});
+        arsenal.shot = undefined;
+        expect(JSON.parse(serializeDataAsset(assets, arsenal)).fields).toEqual({shot: null});
     });
 
     test("an empty default path is refused when the schema is registered", () => {
