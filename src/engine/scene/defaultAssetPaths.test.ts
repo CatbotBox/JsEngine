@@ -177,7 +177,14 @@ describe("default asset paths on schema fields", () => {
         expect(JSON.parse(serializeDataAsset(assets, arsenal)).fields).toEqual({shot: null});
     });
 
-    test("an empty default path is refused when the schema is registered", () => {
-        expect(() => new ComponentSchemaRegistry().registerComponentClass(EmptyDefault)).toThrow("has an empty defaultPath");
+    test("an empty default path fails the load of an instance that leaves the field out, naming the field", async () => {
+        const text = JSON.stringify({format: SCENE_DOCUMENT_FORMAT, version: SCENE_DOCUMENT_VERSION, entities: [{id: FIRST_SCENE_ENTITY_ID, name: LAUNCHER_NAME, enabled: true, components: {EmptyDefault: {}}}]});
+        let failure = "";
+        try {
+            await loadedSceneText(text, EmptyDefault);
+        } catch (error) {
+            failure = String(error);
+        }
+        expect(failure).toBe(`Error: Scene field entities[0].components.EmptyDefault.shot.path: expected a non-empty file path, got ""`);
     });
 });

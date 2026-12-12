@@ -87,7 +87,6 @@ const NO_INTEGER_OPTIONS: IntegerFieldBuildOptions = {};
 const NO_STRING_OPTIONS: StringFieldBuildOptions = {};
 const NO_STRUCT_OPTIONS: StructFieldBuildOptions = {};
 const NO_REPLICATION_OPTIONS: ReplicatedFieldOptions = {};
-const NO_ASSET_OPTIONS: AssetDefaultOptions = {};
 const NULLABLE = true;
 const NOT_NULLABLE = false;
 
@@ -210,25 +209,19 @@ export abstract class FieldListBuilder<T extends object> {
         return this.field(key, structFieldType(NULLABLE, fields, options));
     }
 
-    public asset(key: WritableKeys<T> & string, assetType: string, options: AssetFieldBuildOptions<T> = NO_ASSET_OPTIONS): this {
-        const {preloadField, defaultPath} = options;
-        return this.field(key, {
-            kind: "asset",
-            assetType,
-            ...(preloadField === undefined ? {} : {preloadField}),
-            ...(defaultPath === undefined ? {} : {defaultPath}),
-        });
+    public asset(key: WritableKeys<T> & string, assetType: string, options?: AssetFieldBuildOptions<T>): this {
+        return this.field(key, {kind: "asset", assetType, ...options});
     }
 
-    public mesh(key: FieldKey<T, Mesh | undefined>, options: AssetDefaultOptions = NO_ASSET_OPTIONS): this {
+    public mesh(key: FieldKey<T, Mesh | undefined>, options?: AssetDefaultOptions): this {
         return this.asset(key, MESH_ASSET_TYPE_NAME, options);
     }
 
-    public spriteImage(key: FieldKey<T, SpriteImage | undefined>, options: AssetDefaultOptions = NO_ASSET_OPTIONS): this {
+    public spriteImage(key: FieldKey<T, SpriteImage | undefined>, options?: AssetDefaultOptions): this {
         return this.asset(key, SPRITE_IMAGE_ASSET_TYPE_NAME, options);
     }
 
-    public prefab(key: FieldKey<T, PrefabAsset | undefined>, options: AssetDefaultOptions = NO_ASSET_OPTIONS): this {
+    public prefab(key: FieldKey<T, PrefabAsset | undefined>, options?: AssetDefaultOptions): this {
         return this.asset(key, PREFAB_ASSET_TYPE_NAME, options);
     }
 
