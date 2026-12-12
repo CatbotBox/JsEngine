@@ -1,7 +1,7 @@
 import {DATA_ASSET_FILE_SUFFIX} from "../../engine/scene/dataAssetDocument";
 import type {SceneJsonObject, SceneJsonValue} from "../../engine/scene";
 import {dataAssetTypeOf, filesWithSuffixes} from "./assetChoices";
-import {dataAssetText, fieldsToSave, isDraftDirty, openDataAssetDraft, savedDraft, withDraftField} from "./dataAssetDrafts";
+import {dataAssetText, fieldsToSave, fieldsToWrite, isDraftDirty, openDataAssetDraft, savedDraft, withDraftField} from "./dataAssetDrafts";
 import type {DataAssetDraft, DataAssetListing} from "./dataAssetDrafts";
 import type {EditorWorkspace} from "./editorWorkspace";
 import {errorText} from "./errorText";
@@ -131,7 +131,7 @@ export class DataAssetsPanel {
         }
         try {
             const fields = fieldsToSave(draft, description, await this.defaultsOf(draft.type));
-            if (!(await this.writeResolvingConflict(path, dataAssetText(draft, fields)))) return;
+            if (!(await this.writeResolvingConflict(path, dataAssetText(draft, fieldsToWrite(draft, description, fields))))) return;
             this.drafts.set(path, savedDraft(this.drafts.get(path) ?? draft, fields));
             this.changedOnDisk.delete(path);
             workspace.notice("info", `Saved the data asset ${path}`);

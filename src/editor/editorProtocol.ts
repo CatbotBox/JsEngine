@@ -445,6 +445,7 @@ export interface EnumFieldDescription {
 export interface AssetFieldDescription {
     readonly kind: "asset";
     readonly assetType: string;
+    readonly defaultPath?: string;
     readonly editableStruct?: StructFieldDescription;
 }
 
