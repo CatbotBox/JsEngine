@@ -95,6 +95,10 @@ widgets/cells tabClose ticks=4 frames=4 sha1=e80c4775d5e381c2751dd7ab86008b8d87c
 widgets/cells tabReopen ticks=19 frames=19 sha1=32439257495fe8ae0bb5a102048bbb0da0210a2b
 widgets/cells tabDock ticks=9 frames=8 sha1=3fe83970c8c064cebbd9df2f7636e934d9285726
 widgets/cells tabDragCancel ticks=12 frames=10 sha1=ec84bde8d6ce904fa3078940e9b159109ea2502f
+widgets/cells blueprintsOpen ticks=4 frames=4 sha1=25e3029f19461bd485189d96d7c9f39af923b6ab
+widgets/cells blueprintsSlide ticks=24 frames=24 sha1=081536b2c3f963594b26aedb97378e2c6942451c
+widgets/cells blueprintsSlideBack ticks=24 frames=23 sha1=0bbccfd3e8b8058edbfed2de6d26631c6878d911
+widgets/cells blueprintsSlider ticks=3 frames=3 sha1=06b3951c2e3ef724d4834971de2105bbb7bc0b0b
 widgets/pixels dockInitial ticks=8 frames=7 sha1=e079457cbf7f7487ffd50291c0b99c2de3d37cfa
 widgets/pixels keys ticks=24 frames=24 sha1=5211e82a4e511799abc1ee5cdad680b757baedd4
 widgets/pixels jumps ticks=9 frames=9 sha1=a7eafc8117877a1ae4be03cab27ab0db7db26c9b
@@ -128,6 +132,10 @@ widgets/pixels tabClose ticks=4 frames=4 sha1=a2d49839c46ff173e3176f1be9c778a621
 widgets/pixels tabReopen ticks=19 frames=19 sha1=7ed1dbaae6c1e40815b5d9568b0c4659f89eca8d
 widgets/pixels tabDock ticks=9 frames=9 sha1=98f1e2c75455e5755394ca34b0807020e1e8554b
 widgets/pixels tabDragCancel ticks=12 frames=12 sha1=7205c0ae23be7f4325b951f5338c9d14b8a3b937
+widgets/pixels blueprintsOpen ticks=4 frames=4 sha1=5478c4b65d9c22b0bceb718ce591391d2b987c82
+widgets/pixels blueprintsSlide ticks=24 frames=24 sha1=5d3a08e717a2f4f3e02bb43ffb97791a7b70b44d
+widgets/pixels blueprintsSlideBack ticks=24 frames=24 sha1=9bff03d7d8b570cc985fa30c3c222f72d80a868c
+widgets/pixels blueprintsSlider ticks=3 frames=3 sha1=66bb6c680319dff1e339bfdbde6b36f4926de96e
 marble/cells title ticks=30 frames=30 sha1=ca99b8e5a101b572537b364e570101131fb44a48
 marble/cells attract ticks=660 frames=660 sha1=1c6590b410ca5afce517e86135239bd4b927c3dd
 marble/cells wake ticks=10 frames=10 sha1=5617ac601169dc41be93378085ef1aba02423014
