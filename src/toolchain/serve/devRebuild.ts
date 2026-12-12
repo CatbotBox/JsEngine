@@ -6,6 +6,7 @@ import {TEXT_ANIMATION_FILE_SUFFIX} from "../../engine/animation/textAnimationFi
 import {EASE_CURVE_FILE_SUFFIX} from "../../engine/animation/easeCurveFile";
 import {SPRITE_PATTERN_FILE_SUFFIX} from "../../engine/rendering/2d/spritePatternFile";
 import {AUDIO_CLIP_SIDECAR_SUFFIX} from "../../engine/audio/audioClipSidecar";
+import {BLUEPRINT_FILE_SUFFIX} from "../../engine/blueprints/blueprintFile";
 import {isWebProjectDataFile} from "../build/webDistFiles";
 import {isInside} from "../generate/projectSources";
 import {GENERATED_FOLDER} from "../projectLayout";
@@ -18,7 +19,7 @@ const REBUILD_DEBOUNCE_MS = 300;
 const IGNORED_CHANGE_MARKERS: readonly string[] = [".jsengine", "node_modules"];
 const IGNORED_CHANGE_FOLDERS: readonly string[] = [GENERATED_FOLDER];
 const PATH_SEPARATOR = "/";
-const REBUILT_EXTENSIONS: readonly string[] = [".ts", ".tsx", ".js", ".mjs", ".html", ".css", ".obj", ".mtl", ".png", ".jpg", ".jpeg", ".ppm", SPRITE_PATTERN_FILE_SUFFIX, SPRITE_ANIMATION_FILE_SUFFIX, TEXT_ANIMATION_FILE_SUFFIX, ".wav", ".mp3", ".ogg", ".opus", AUDIO_CLIP_SIDECAR_SUFFIX, EASE_CURVE_FILE_SUFFIX];
+const REBUILT_EXTENSIONS: readonly string[] = [".ts", ".tsx", ".js", ".mjs", ".html", ".css", ".obj", ".mtl", ".png", ".jpg", ".jpeg", ".ppm", SPRITE_PATTERN_FILE_SUFFIX, SPRITE_ANIMATION_FILE_SUFFIX, TEXT_ANIMATION_FILE_SUFFIX, ".wav", ".mp3", ".ogg", ".opus", AUDIO_CLIP_SIDECAR_SUFFIX, EASE_CURVE_FILE_SUFFIX, BLUEPRINT_FILE_SUFFIX];
 const WATCH_RECURSIVE = {recursive: true} as const;
 const WEB_BUILD_ARGUMENTS: readonly string[] = ["build", "--target", "web"];
 const PROD_FLAG = "--prod";
@@ -39,7 +40,7 @@ export function watchedLabel(directory: string): string {
     return isInside(REPO_ROOT, directory) ? repoRelative(directory) : slashed(directory);
 }
 
-function isIgnoredChange(filename: string): boolean {
+export function isIgnoredChange(filename: string): boolean {
     const lower = slashed(filename).toLowerCase();
     if (IGNORED_CHANGE_MARKERS.some(marker => lower.includes(marker))) return true;
     const folders = lower.split(PATH_SEPARATOR).slice(0, -1);
