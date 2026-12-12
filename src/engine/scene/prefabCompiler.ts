@@ -5,6 +5,7 @@ import type {SpriteImage} from "../rendering/2d/spriteImage";
 import type {ComponentSchemaRegistry} from "./componentSchemaRegistry";
 import {hasEntityFields} from "./fieldSchema";
 import type {ComponentSchema} from "./fieldSchema";
+import {authoredOrDefaultJson} from "./fieldDefaults";
 import {decodeFieldValue} from "./fieldValueCodec";
 import type {FieldDecodeContext} from "./fieldValueCodec";
 import type {PrefabAsset} from "./prefabAsset";
@@ -113,7 +114,7 @@ export class PrefabCompiler implements PrefabFieldScope {
         for (const key of unknownKeys) this.droppedKeys.push(`${schema.name}.${key}`);
         const authored: AuthoredField[] = [];
         for (const field of schema.fields) {
-            const fieldJson = json[field.key];
+            const fieldJson = authoredOrDefaultJson(field, json[field.key]);
             if (fieldJson === undefined) continue;
             const path = `${label}.${field.key}`;
             authored.push({field, json: fieldJson, decoded: decodeFieldValue(field, fieldJson, this.context, path), path});

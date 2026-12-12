@@ -34,7 +34,7 @@ export type {
 export {categoryOf, DEFAULT_COMPONENT_CATEGORY, fieldAlias, hasEntityFields, isEntityField, refersToEntities} from "./fieldSchema";
 export {BUILT_IN_ASSET_SCHEME, BUILT_IN_MESH_PATHS, builtInAssetPath, isBuiltInAssetPath, UNIT_CUBE_MESH_PATH} from "./builtInAssets";
 export type {Int, Quat, Rgb, TextLines} from "./fieldTypeAliases";
-export {createStructValue, defaultFieldValue} from "./fieldDefaults";
+export {authoredOrDefaultJson, createStructValue, defaultAssetFields, defaultAssetJsonOf, defaultFieldValue} from "./fieldDefaults";
 export {
     ComponentSchemaBuilder,
     componentSchema,
@@ -198,7 +198,7 @@ export type {DocumentMigration, DocumentMigrations} from "./documentMigrations";
 export type {SceneDocument, SceneEntityRecord, SceneFieldValues, SceneJsonObject, SceneJsonValue} from "./sceneDocument";
 export {platformSceneAssetLoader} from "./sceneAssets";
 export {assetReferencePreloads, preloadAssetReferences} from "./assetPreload";
-export {assetReferencesOfFields, LOAD_ON_DEMAND_FIELD_KEY, sceneAssetPaths} from "./sceneAssetReferences";
+export {assetReferencesOfEditedFields, assetReferencesOfFields, LOAD_ON_DEMAND_FIELD_KEY, sceneAssetPaths} from "./sceneAssetReferences";
 export type {DataAssetSource, SceneAssetKind, SceneAssetLoader} from "./sceneAssets";
 export type {AssetPreload} from "./assetPreload";
 export type {SceneAssetReference} from "./sceneAssetReferences";

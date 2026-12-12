@@ -10,6 +10,7 @@ import {dataAssetDocumentText, newDataAssetDocument, parseDataAssetDocument, rem
 import type {DataAssetDocument} from "./dataAssetDocument";
 import {hasEntityFields} from "./fieldSchema";
 import type {ResourceSchema} from "./fieldSchema";
+import {authoredOrDefaultJson} from "./fieldDefaults";
 import {decodeFieldValue, encodeFieldValue} from "./fieldValueCodec";
 import {assignFieldValue} from "./fieldAssignment";
 import type {FieldDecodeContext, FieldEncodeContext} from "./fieldValueCodec";
@@ -204,9 +205,10 @@ export class DataAssets extends Resource {
             collector.add(schema.name, addedKeys, unknownKeys);
             context.reportSchemaChange = (typeName, nestedAddedKeys, nestedRemovedKeys) => collector.add(typeName, nestedAddedKeys, nestedRemovedKeys);
         }
-        const decoded = schema.fields
-            .filter(field => document.fields[field.key] !== undefined)
-            .map(field => ({key: field.key, value: decodeFieldValue(field, document.fields[field.key], context, `${path} ${schema.name}.${field.key}`)}));
+        const decoded = schema.fields.flatMap(field => {
+            const json = authoredOrDefaultJson(field, document.fields[field.key]);
+            return json === undefined ? [] : [{key: field.key, value: decodeFieldValue(field, json, context, `${path} ${schema.name}.${field.key}`)}];
+        });
         const asset = schema.create();
         const values = fieldsOf(asset);
         for (const {key, value} of decoded) values[key] = value;
