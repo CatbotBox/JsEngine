@@ -5,6 +5,7 @@ import {getOwner} from "../../engine/core/ownership";
 import {Parent} from "../../engine/translation/parent";
 import {
     assignFieldValue,
+    authoredOrDefaultJson,
     decodeFieldValue,
     encodeFieldValue,
     instantiateDocument,
@@ -386,7 +387,7 @@ export class PrefabLibrary {
         if (existing === undefined) {
             const component = schema.create();
             for (const field of schema.fields) {
-                const json = values[field.key];
+                const json = authoredOrDefaultJson(field, values[field.key]);
                 if (json !== undefined) assignFieldValue(component, field, decodeFieldValue(field, json, decode, `${path}/${schema.name}.${field.key}`));
             }
             const missesEntity = schema.fields.some(field => isEntityField(field) && !field.nullable && fieldsOf(component)[field.key] === NULL_ENTITY);
@@ -394,7 +395,7 @@ export class PrefabLibrary {
             return;
         }
         for (const field of schema.fields) {
-            const json = values[field.key];
+            const json = authoredOrDefaultJson(field, values[field.key]);
             if (json === undefined || kept.has(fieldOverridePath(path, schema.name, field.key))) continue;
             const fieldPath = `${path}/${schema.name}.${field.key}`;
             const current = fieldsOf(existing)[field.key];

@@ -122,6 +122,7 @@ import {
     describeAssetTypes,
     listSettings,
     removeResource,
+    editedResourceAssetReferences,
     resourceAssetReferences,
     resourceDetails,
     withoutDataAssetResources,
@@ -435,7 +436,7 @@ export class EditorWorldService {
             case "getField":
                 return {value: fullFieldValueOf(world, registry, request.entity, request.typeName, request.key)};
             case "setField":
-                await this.preloadForEdit(assetReferencesOf(registry, request.typeName, {[request.key]: request.value}));
+                await this.preloadForEdit(assetReferencesOfEdits(registry, [request]));
                 return this.edit([request.entity], () => ({value: assignField(world, registry, this.assets, request)}));
             case "setFields":
                 await this.preloadForEdit(assetReferencesOfEdits(registry, request.edits));
@@ -687,7 +688,7 @@ export class EditorWorldService {
 
     private async setResourceField(request: SetResourceFieldRequest): Promise<SetFieldResult> {
         if (this.recordsSceneEdits()) this.requireNotFromDataAsset(request.typeName);
-        await this.preloadForEdit(resourceAssetReferences(this.registry, request.typeName, {[request.key]: request.value}));
+        await this.preloadForEdit(editedResourceAssetReferences(this.registry, request.typeName, {[request.key]: request.value}));
         const value = assignResourceField(this.world, this.registry, this.assets, request);
         this.resourceEdited(request.typeName);
         return {value};

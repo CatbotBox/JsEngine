@@ -5,7 +5,7 @@ import type {AnyCT} from "../../engine/util/tokenUtils";
 import {Parent, ParentTransform} from "../../engine/translation/parent";
 import {LocalPosition} from "../../engine/translation/localPosition";
 import {LocalToWorld} from "../../engine/translation/localToWorld";
-import {assignFieldValue, decodeFieldValue, inferComponentSchema, isEntityField} from "../../engine/scene";
+import {assignFieldValue, authoredOrDefaultJson, decodeFieldValue, inferComponentSchema, isEntityField} from "../../engine/scene";
 import type {ComponentSchema, ComponentSchemaRegistry, SceneAssetLoader, SceneJsonObject} from "../../engine/scene";
 import type {EditorComponentValues} from "../editorProtocol";
 import {parentOf, requireSceneEntity} from "./entityInspection";
@@ -36,7 +36,7 @@ function decodeValuesOnto(
     if (unknownKeys.length > 0) throw new Error(`${typeName} has no field${unknownKeys.length === 1 ? "" : "s"} ${quotedKeys(unknownKeys)}`);
     const context = editorDecodeContext(world, registry, assets);
     for (const field of schema.fields) {
-        const json = values[field.key];
+        const json = authoredOrDefaultJson(field, values[field.key]);
         if (json === undefined) continue;
         const value = decodeFieldValue(field, json, context, `${typeName}.${field.key}`);
         assignFieldValue(component, field, value);
