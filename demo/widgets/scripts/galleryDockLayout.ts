@@ -9,6 +9,7 @@ export const FIELDS_PANEL = "fields";
 export const GRID_PANEL = "grid";
 export const LINES_PANEL = "lines";
 export const TEXT_AREA_PANEL = "textArea";
+export const BLUEPRINTS_PANEL = "blueprints";
 export const GALLERY_PANELS: readonly string[] = [HIERARCHY_PANEL, ROWS_PANEL, INSPECTOR_PANEL, CONSOLE_PANEL];
 
 const ROWS_SHARE = 0.3;
@@ -30,6 +31,7 @@ const PANEL_HOMES: ReadonlyMap<string, readonly DockHome[]> = new Map<string, re
     [GRID_PANEL, [{withPanel: ROWS_PANEL}, {rootEdge: "left"}]],
     [LINES_PANEL, [{withPanel: ROWS_PANEL}, {rootEdge: "left"}]],
     [TEXT_AREA_PANEL, [{withPanel: INSPECTOR_PANEL}, {rootEdge: "right", share: INSPECTOR_SHARE}]],
+    [BLUEPRINTS_PANEL, [{withPanel: INSPECTOR_PANEL}, {rootEdge: "right", share: INSPECTOR_SHARE}]],
 ]);
 
 export function galleryDockLayout(): DockLayout {
