@@ -41,12 +41,15 @@ function eventTypesLinked(document: BlueprintDocument): Set<string> {
 }
 
 function projectTypes(snapshot: ProjectSources, importingFile: string): BlueprintCatalogType[] {
-    return projectSchemaAnalysis(snapshot).schemas.map(({schemaClass, fields}) => ({
-        name: schemaClass.className,
-        role: schemaClass.role,
-        source: projectImport(snapshot, importingFile, schemaClass.reference),
-        fields: schemaClass.hasOwnSchema ? undefined : blueprintFieldsOf(fields),
-    }));
+    return projectSchemaAnalysis(snapshot).schemas.map(({schemaClass, fields}): BlueprintCatalogType => {
+        const type: BlueprintCatalogType = {
+            name: schemaClass.className,
+            role: schemaClass.role,
+            source: projectImport(snapshot, importingFile, schemaClass.reference),
+            fields: schemaClass.hasOwnSchema ? undefined : blueprintFieldsOf(fields),
+        };
+        return snapshot.constructsWithoutArguments(schemaClass.symbol) ? type : {...type, needsConstructorArguments: true};
+    });
 }
 
 function projectSystems(snapshot: ProjectSources, importingFile: string): [string, BlueprintCatalogSystem][] {

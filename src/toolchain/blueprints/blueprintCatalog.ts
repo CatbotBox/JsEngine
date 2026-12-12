@@ -21,6 +21,7 @@ export interface BlueprintCatalogType {
     readonly role: BlueprintTypeRole;
     readonly source: BlueprintImport;
     readonly fields: ReadonlyMap<string, BlueprintCatalogField> | undefined;
+    readonly needsConstructorArguments?: boolean;
     readonly blueprintPath?: string;
 }
 

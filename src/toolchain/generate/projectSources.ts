@@ -116,6 +116,17 @@ function manifestOf(projectFolder: string): ProjectManifest | undefined {
     return hasProjectManifest(projectFolder) ? readProjectManifest(projectFolder) : undefined;
 }
 
+function isOptionalParameter(checker: ts.TypeChecker, parameter: ts.Symbol): boolean {
+    const declaration = parameter.valueDeclaration;
+    if (declaration === undefined || !ts.isParameter(declaration)) return false;
+    return declaration.dotDotDotToken !== undefined || checker.isOptionalParameter(declaration);
+}
+
+export function classConstructsWithoutArguments(checker: ts.TypeChecker, classSymbol: ts.Symbol): boolean {
+    const constructors = checker.getSignaturesOfType(checker.getTypeOfSymbol(classSymbol), ts.SignatureKind.Construct);
+    return constructors.some(signature => signature.getParameters().every(parameter => isOptionalParameter(checker, parameter)));
+}
+
 export class ProjectSources {
     private readonly engineDirectory: string;
     private readonly backendsDirectory: string;
@@ -258,14 +269,7 @@ export class ProjectSources {
     }
 
     public constructsWithoutArguments(classSymbol: ts.Symbol): boolean {
-        const constructors = this.checker.getSignaturesOfType(this.checker.getTypeOfSymbol(classSymbol), ts.SignatureKind.Construct);
-        return constructors.some(signature => signature.getParameters().every(parameter => this.isOptionalParameter(parameter)));
-    }
-
-    private isOptionalParameter(parameter: ts.Symbol): boolean {
-        const declaration = parameter.valueDeclaration;
-        if (declaration === undefined || !ts.isParameter(declaration)) return false;
-        return declaration.dotDotDotToken !== undefined || this.checker.isOptionalParameter(declaration);
+        return classConstructsWithoutArguments(this.checker, classSymbol);
     }
 
     public exportedClassesIn(file: string): ExportedClass[] {

@@ -97,6 +97,10 @@ export class NodeSettingsResolver implements NodeSetup {
         const type = this.componentType(setting);
         if (type === undefined) return undefined;
         const {owner} = type;
+        if (type.kind === "catalog" && type.type.needsConstructorArguments === true) {
+            this.problem(owner.name, `${owner.name} needs constructor arguments, so ${this.node.type} cannot create it`);
+            return undefined;
+        }
         const defaults: ComponentDefault[] = [];
         for (const field of (type.kind === "own" ? type.fields : type.type.fields ?? NO_FIELDS).values()) {
             if (field.defaultPath === undefined) continue;
