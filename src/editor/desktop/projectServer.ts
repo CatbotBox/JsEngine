@@ -4,6 +4,7 @@ import type {FSWatcher} from "fs";
 import {copyFile, mkdir, readFile, readdir, realpath, rename, rm, stat, writeFile} from "fs/promises";
 import {homedir, userInfo} from "os";
 import {basename, dirname, isAbsolute, join, relative, resolve, sep} from "path";
+import {isBlueprintFile} from "../../engine/blueprints/blueprintFile";
 import {errorFramesOf} from "../../engine/debugging/errorStack";
 import {isProjectDataDocument, PROJECT_ENTRY_EXTENSIONS, PROJECT_MANIFEST_FILE, validateProjectManifest} from "../../engine/project/projectManifest";
 import type {ProjectManifestValidation} from "../../engine/project/projectManifest";
@@ -246,7 +247,7 @@ function isCodeFile(path: string): boolean {
 }
 
 function isBuildInput(path: string): boolean {
-    return isCodeFile(path) || slashed(path) === PROJECT_MANIFEST_FILE;
+    return isCodeFile(path) || isBlueprintFile(path) || slashed(path) === PROJECT_MANIFEST_FILE;
 }
 
 async function pathExists(path: string): Promise<boolean> {

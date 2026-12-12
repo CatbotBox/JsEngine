@@ -699,6 +699,33 @@ describe("project server toolchain server", () => {
         });
     });
 
+    describe("saving a blueprint", () => {
+        const BLUEPRINT_FILE = "blueprints/mover.blueprint.json";
+        const BLUEPRINT_MODULE = "generated/blueprints/mover.ts";
+        const SAVE_NOTICE_MS = 5_000;
+        const SETTLE_AFTER_BUILD_MS = 1_000;
+
+        test("rebuilds the game, and the module that build writes for it rebuilds nothing more", async () => {
+            const bundle = writeBundle();
+            let builds = 0;
+            const started = serverWithToolchainServer((request, fake) => {
+                builds++;
+                fs.mkdirSync(path.join(folder, path.dirname(BLUEPRINT_MODULE)), {recursive: true});
+                fs.writeFileSync(path.join(folder, BLUEPRINT_MODULE), `export const BUILD = ${builds};\n`);
+                replyTo(request, fake, {...builtReport(bundle) as object, generatedFiles: [BLUEPRINT_MODULE]});
+            });
+            const project = await createProject("Blueprint");
+            expect("workerUrl" in await buildProject(project.id)).toBe(true);
+            await request(`${project.id}/events`);
+            fs.mkdirSync(path.join(folder, path.dirname(BLUEPRINT_FILE)), {recursive: true});
+            fs.writeFileSync(path.join(folder, BLUEPRINT_FILE), "{}");
+
+            expect(await becomesTrue(() => started[0].requests.length === 2, SAVE_NOTICE_MS)).toBe(true);
+            await new Promise(resolveWait => setTimeout(resolveWait, SETTLE_AFTER_BUILD_MS));
+            expect(started[0].requests.map(each => each.op)).toEqual(["build-editor", "build-editor"]);
+        });
+    });
+
     test("a toolchain server that cannot start fails the generate with the reason, like a failed spawn", async () => {
         serverWithToolchainServer((_request, fake) => fake.events.ended(`spawn ${BUN_STUB} ENOENT`));
         const project = await createProject("Unstartable");
