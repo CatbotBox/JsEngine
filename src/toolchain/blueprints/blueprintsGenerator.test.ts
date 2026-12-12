@@ -6,14 +6,16 @@ import {BLUEPRINT_FILE_FORMAT, BLUEPRINT_FILE_VERSION} from "../../engine/bluepr
 import {PROJECT_MANIFEST_FILE} from "../../engine/project/projectManifest";
 import {CliError} from "../cliArguments";
 import {linkEnginePackages} from "../enginePackageLinks";
-import {checkGeneratedFiles, writeGeneratedFiles} from "../generate/generatedFiles";
+import {buildEditorWorker} from "../build/editorBuild";
+import {checkGeneratedFiles, generatedFilePaths, PROJECT_GENERATED_FILES, writeGeneratedFiles} from "../generate/generatedFiles";
 import type {GeneratedFiles} from "../generate/generatedFiles";
 import {IncrementalGenerator} from "../generate/incrementalGenerator";
 import {ONE_SHOT_PROGRAM_HOST, ProjectSources} from "../generate/projectSources";
 import type {ProjectProgramHost} from "../generate/projectSources";
 import {projectTypeDiagnostics} from "../generate/projectTypeDiagnostics";
-import {GENERATED_BLUEPRINTS_FOLDER, GENERATED_SCHEMAS_FILE, GENERATED_SYSTEMS_FILE} from "../projectLayout";
+import {GENERATED_BLUEPRINTS_FOLDER, GENERATED_FOLDER, GENERATED_SCHEMAS_FILE, GENERATED_SYSTEMS_FILE} from "../projectLayout";
 import {REPO_ROOT} from "../repoPaths";
+import type {EditorSimulation} from "../targets";
 import {BLUEPRINT_PROBLEMS_ERROR, BLUEPRINTS_GENERATOR} from "./blueprintsGenerator";
 import {BLUEPRINTS_GENERATED_HEADER} from "./compileBlueprint";
 
@@ -28,7 +30,37 @@ const SPINNER_BLUEPRINT = "blueprints/spinner.blueprint.json";
 const SPINNER_MODULE = `${GENERATED_BLUEPRINTS_FOLDER}/spinner.ts`;
 const UNSTAMPED_MODULE = `${GENERATED_BLUEPRINTS_FOLDER}/handWritten.ts`;
 const NODE_SPACING = 240;
+const WEB_PIXELS: EditorSimulation = {target: "web", backend: "pixels"};
 const SPINNER_REQUIRES = ["LocalPosition", "Health"];
+const ORDER_SCRIPT = "scripts/order.ts";
+const ORDER_SOURCE = [
+    "import {BeforeTranslationSystemGroup as Early, System, SystemGroup} from \"@jsengine/engine/core\";",
+    "",
+    "export class LateGroup extends SystemGroup {}",
+    "",
+    "export class AlongsideSystem extends System {",
+    "    protected override systemGroup() {",
+    "        return Early;",
+    "    }",
+    "",
+    "    onUpdate(): void {}",
+    "}",
+    "",
+    "export class LateSystem extends System {",
+    "    protected override systemGroup() {",
+    "        return LateGroup;",
+    "    }",
+    "",
+    "    onUpdate(): void {}",
+    "}",
+    "",
+    "export class LaterSystem extends LateSystem {}",
+    "",
+    "export class RootSystem extends System {",
+    "    onUpdate(): void {}",
+    "}",
+    "",
+].join("\n");
 const folders: string[] = [];
 
 function write(folder: string, path: string, text: string): void {
@@ -45,13 +77,13 @@ function projectFolder(): string {
     return folder;
 }
 
-function blueprintText(name: string, nodes: readonly GraphNode[], links: readonly GraphLink[], requires: readonly string[] = SPINNER_REQUIRES): string {
+function blueprintText(name: string, nodes: readonly GraphNode[], links: readonly GraphLink[], requires: readonly string[] = SPINNER_REQUIRES, after: readonly string[] = []): string {
     return JSON.stringify({
         format: BLUEPRINT_FILE_FORMAT,
         version: BLUEPRINT_FILE_VERSION,
         component: {name, category: "Spinners", requires, includeDisabled: true},
         variables: [{name: "turns", type: "number", default: 0}],
-        settings: {after: [], before: [], roles: "ClientAndServer", predicted: false},
+        settings: {after, before: [], roles: "ClientAndServer", predicted: false},
         nodes: nodes.map(([id, type, values = {}], index) => ({id, type, at: [index * NODE_SPACING, 0], values})),
         links,
         functions: [],
@@ -149,6 +181,40 @@ describe("blueprints generator", () => {
         expect(error?.message).toBe(BLUEPRINT_PROBLEMS_ERROR);
         expect(error?.details).toEqual([`${SPINNER_BLUEPRINT} node nudge: LocalPosition.xyzw: LocalPosition has no field xyzw; did you mean xyz?`]);
         expect(existsSync(join(folder, SPINNER_MODULE))).toBe(false);
+    }, GENERATOR_TEST_TIMEOUT_MS);
+
+    test("the editor build reports each graph problem on its own line after the summary", async () => {
+        const folder = projectFolder();
+        write(folder, SPINNER_BLUEPRINT, spinnerText("LocalPosition.xyzw"));
+        const report = await buildEditorWorker(folder, WEB_PIXELS);
+        expect(report.ok).toBe(false);
+        expect(report.ok ? [] : report.errors).toEqual([
+            `Could not generate the files in ${GENERATED_FOLDER}/: ${BLUEPRINT_PROBLEMS_ERROR}`,
+            `${SPINNER_BLUEPRINT} node nudge: LocalPosition.xyzw: LocalPosition has no field xyzw; did you mean xyz?`,
+        ]);
+        expect(report.generatedFiles).toEqual(PROJECT_GENERATED_FILES);
+    }, GENERATOR_TEST_TIMEOUT_MS);
+
+    test("the generated file list holds each blueprint module next to the fixed generated files", () => {
+        const folder = projectFolder();
+        write(folder, SPINNER_BLUEPRINT, spinnerText("LocalPosition.xyz"));
+        const paths = generatedFilePaths(folder, writeGeneratedFiles(folder));
+        expect(paths.slice(0, PROJECT_GENERATED_FILES.length)).toEqual([...PROJECT_GENERATED_FILES]);
+        expect(paths.slice(PROJECT_GENERATED_FILES.length)).toEqual([SPINNER_MODULE]);
+    }, GENERATOR_TEST_TIMEOUT_MS);
+
+    test("an order setting naming a project system in another group fails generation naming the system and its group", () => {
+        const folder = projectFolder();
+        write(folder, ORDER_SCRIPT, ORDER_SOURCE);
+        const ordered = ["AlongsideSystem", "LateSystem", "LaterSystem", "RootSystem", "MotionSystem"];
+        write(folder, SPINNER_BLUEPRINT, blueprintText("Spinner", [["tick", "event.tick"], ["say", "debug.print", {value: "tick"}]], [["tick.then", "say.in"]], SPINNER_REQUIRES, ordered));
+        const error = generationError(() => checkGeneratedFiles(folder));
+        const sameGroup = "but the graph's system runs in BeforeTranslationSystemGroup; order settings can only name systems in the same group";
+        expect(error?.details).toEqual([
+            `${SPINNER_BLUEPRINT}: settings.after[1]: LateSystem runs in LateGroup, ${sameGroup}`,
+            `${SPINNER_BLUEPRINT}: settings.after[2]: LaterSystem runs in LateGroup, ${sameGroup}`,
+            `${SPINNER_BLUEPRINT}: settings.after[3]: RootSystem runs in RootSystemGroup, ${sameGroup}`,
+        ]);
     }, GENERATOR_TEST_TIMEOUT_MS);
 
     test("a blueprint file that does not decode fails generation naming the file", () => {

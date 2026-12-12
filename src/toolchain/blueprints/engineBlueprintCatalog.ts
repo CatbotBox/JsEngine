@@ -1,6 +1,6 @@
 import {ENGINE_SCHEMAS} from "../../engine/scene/engineComponentSchemas";
 import type {SchemaEntry} from "../../engine/scene/schemaEntries";
-import {ENGINE_SYSTEM_CLASSES, engineSchemaModuleExportOf} from "../generate/engineCatalog";
+import {ENGINE_SYSTEM_CLASSES, engineSchemaModuleExportOf, engineSystemGroupOf} from "../generate/engineCatalog";
 import type {SourceExport} from "../generate/engineCatalog";
 import {blueprintFieldsOf} from "./blueprintCatalog";
 import type {BlueprintCatalog, BlueprintCatalogSystem, BlueprintCatalogType, BlueprintImport} from "./blueprintCatalog";
@@ -32,7 +32,7 @@ export function engineBlueprintTypes(): readonly BlueprintCatalogType[] {
 }
 
 export function engineBlueprintSystems(): ReadonlyMap<string, BlueprintCatalogSystem> {
-    engineSystems ??= new Map([...ENGINE_SYSTEM_CLASSES].map(([name, source]) => [name, {source: importOf(source)}]));
+    engineSystems ??= new Map([...ENGINE_SYSTEM_CLASSES].map(([name, source]) => [name, {source: importOf(source), groupOrUnknown: engineSystemGroupOf(name)}]));
     return engineSystems;
 }
 

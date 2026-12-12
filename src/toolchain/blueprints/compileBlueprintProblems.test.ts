@@ -133,4 +133,12 @@ describe("compileBlueprint problems", () => {
             {subject: "settings.after[0]", message: /no system is named MotionSytem.*MotionSystem/},
         ]);
     });
+
+    test("an order setting naming a system in another group names the system and its group", () => {
+        const compiled = graph([], [], {after: ["MotionSystem", "InputSystem", "BeforeTranslationSystemGroup"]});
+        expectProblems(compiled, [
+            {subject: "settings.after[1]", message: /^InputSystem runs in RootSystemGroup, but the graph's system runs in BeforeTranslationSystemGroup/},
+            {subject: "settings.after[2]", message: /^BeforeTranslationSystemGroup runs in RootSystemGroup/},
+        ]);
+    });
 });

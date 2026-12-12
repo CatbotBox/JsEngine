@@ -7,10 +7,12 @@ import type {ExportReference, ProjectSources} from "../generate/projectSources";
 import {projectSchemaAnalysis} from "../generate/schemas";
 import {blueprintFieldsOf} from "./blueprintCatalog";
 import type {BlueprintCatalog, BlueprintCatalogField, BlueprintCatalogSystem, BlueprintCatalogType, BlueprintImport} from "./blueprintCatalog";
+import {BEFORE_TRANSLATION_GROUP} from "./blueprintEngineNames";
 import {STARTED_TAG_SUFFIX, SYSTEM_SUFFIX} from "./blueprintModule";
 import {BLUEPRINT_NODES} from "./blueprintNodes";
 import {EXEC_THEN} from "./blueprintPins";
 import {engineBlueprintSystems, engineBlueprintTypes} from "./engineBlueprintCatalog";
+import {ENGINE_SYSTEM_CLASS, systemGroupOrUnknown} from "./projectSystemGroups";
 import {BEGIN_NODE} from "./nodes/events";
 
 export interface BlueprintGraphFile {
@@ -19,7 +21,6 @@ export interface BlueprintGraphFile {
     readonly document: BlueprintDocument;
 }
 
-const ENGINE_SYSTEM_CLASS = "System";
 const FIRST_ANCESTOR = 1;
 const NO_FIELDS: ReadonlyMap<string, BlueprintCatalogField> = new Map<string, BlueprintCatalogField>();
 
@@ -50,8 +51,12 @@ function projectTypes(snapshot: ProjectSources, importingFile: string): Blueprin
 function projectSystems(snapshot: ProjectSources, importingFile: string): [string, BlueprintCatalogSystem][] {
     return snapshot.files.flatMap(file => snapshot.exportedClassesIn(file))
         .filter(exported => !exported.isAbstract && !exported.isDefaultExport)
-        .filter(exported => snapshot.classChain(exported.symbol).slice(FIRST_ANCESTOR).some(ancestor => snapshot.isEngineClass(ancestor, ENGINE_SYSTEM_CLASS)))
-        .map(exported => [exported.className, {source: projectImport(snapshot, importingFile, exported.reference)}]);
+        .flatMap((exported): [string, BlueprintCatalogSystem][] => {
+            const chain = snapshot.classChain(exported.symbol);
+            if (!chain.slice(FIRST_ANCESTOR).some(ancestor => snapshot.isEngineClass(ancestor, ENGINE_SYSTEM_CLASS))) return [];
+            const system: BlueprintCatalogSystem = {source: projectImport(snapshot, importingFile, exported.reference), groupOrUnknown: systemGroupOrUnknown(snapshot, chain)};
+            return [[exported.className, system]];
+        });
 }
 
 function graphModule(sources: ProjectSources, importingFile: string, graph: BlueprintGraphFile): string {
@@ -71,7 +76,7 @@ function graphTypes(sources: ProjectSources, importingFile: string, graph: Bluep
 function graphSystems(sources: ProjectSources, importingFile: string, graph: BlueprintGraphFile): [string, BlueprintCatalogSystem][] {
     if (eventTypesLinked(graph.document).size === 0) return [];
     const name = `${graph.document.component.name}${SYSTEM_SUFFIX}`;
-    return [[name, {source: {module: graphModule(sources, importingFile, graph), name}, blueprintPath: graph.path}]];
+    return [[name, {source: {module: graphModule(sources, importingFile, graph), name}, groupOrUnknown: BEFORE_TRANSLATION_GROUP.name, blueprintPath: graph.path}]];
 }
 
 function firstOfEach<V>(entries: Iterable<readonly [string, V]>): Map<string, V> {

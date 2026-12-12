@@ -21,6 +21,7 @@ import * as audioMusic from "../../engine/audio/music";
 import * as cameraControllers2d from "../../engine/cameraControllers/2d";
 import * as cameraControllers3d from "../../engine/cameraControllers/3d";
 import * as core from "../../engine/core";
+import {RootSystemGroup} from "../../engine/core/rootSystemGroup";
 import type {System, SystemCtor} from "../../engine/core/system";
 import * as hostWindow from "../../engine/hostWindow";
 import * as input from "../../engine/input";
@@ -634,6 +635,27 @@ function engineSystemClasses(): ReadonlyMap<string, SourceExport> {
 }
 
 export const ENGINE_SYSTEM_CLASSES: ReadonlyMap<string, SourceExport> = engineSystemClasses();
+
+interface SystemGroupSource {
+    systemGroup(): {readonly name: string} | undefined;
+}
+
+let engineSystemGroups: ReadonlyMap<string, string> | undefined;
+
+function isSystemClass(value: unknown): value is typeof core.System {
+    return value === core.System || (typeof value === "function" && value.prototype instanceof core.System);
+}
+
+function systemGroupNameOf(systemClass: typeof core.System): string {
+    return ((systemClass.prototype as unknown as SystemGroupSource).systemGroup() ?? RootSystemGroup).name;
+}
+
+export function engineSystemGroupOf(className: string): string | undefined {
+    engineSystemGroups ??= new Map(ENGINE_SYSTEM_CLASS_MODULES.flatMap(module => Object.entries(module.exports)
+        .filter((entry): entry is [string, typeof core.System] => isSystemClass(entry[1]))
+        .map(([name, value]) => [name, systemGroupNameOf(value)] as const)));
+    return engineSystemGroups.get(className);
+}
 
 const CODE_EXPORT_LABEL = "a code export that brings a schema";
 
