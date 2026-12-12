@@ -12,7 +12,7 @@ const EXPECTED_FOLDER = join(FIXTURES_FOLDER, "generated");
 const FIXTURE_PROJECT_FOLDER = "src/toolchain/blueprints/fixtures";
 const EXPECTED_EXTENSION = ".ts";
 const INPUT_ACTIONS = ["jump", "moveUp"];
-const ASSET_PATHS = ["prefabs/shot.prefab.json", "audio/hit.wav", "curves/ease.curve.json"];
+const ASSET_PATHS = ["prefabs/shot.prefab.json", "audio/hit.wav", "curves/ease.curve.json", "scenes/next.scene.json"];
 const LF = "\n";
 
 export const BLUEPRINT_FIXTURES_UPDATE_COMMAND = "bun run generate:blueprint-fixtures";

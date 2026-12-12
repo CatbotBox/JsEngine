@@ -7,11 +7,14 @@ import type {BlueprintImport} from "./blueprintCatalog";
 
 const ENGINE_ANIMATION = `${ENGINE_IMPORT_PREFIX}engine/animation`;
 const ENGINE_AUDIO = `${ENGINE_IMPORT_PREFIX}engine/audio`;
+const ENGINE_AUDIO_MUSIC = `${ENGINE_IMPORT_PREFIX}engine/audio/music`;
 const ENGINE_CORE = `${ENGINE_IMPORT_PREFIX}engine/core`;
 const ENGINE_INPUT = `${ENGINE_IMPORT_PREFIX}engine/input`;
 const ENGINE_MATH = `${ENGINE_IMPORT_PREFIX}engine/math`;
+const ENGINE_PHYSICS = `${ENGINE_IMPORT_PREFIX}engine/physics`;
 const ENGINE_SCENE = `${ENGINE_IMPORT_PREFIX}engine/scene`;
 const ENGINE_TRANSLATION = `${ENGINE_IMPORT_PREFIX}engine/translation`;
+const ENGINE_UI = `${ENGINE_IMPORT_PREFIX}engine/ui`;
 
 function engineName(module: string, name: string): BlueprintImport {
     return {module, name};
@@ -40,6 +43,23 @@ export const VEC = engineName(ENGINE_MATH, "Vec");
 export const VEC2 = engineName(ENGINE_MATH, "Vec2");
 export const VEC3 = engineName(ENGINE_MATH, "Vec3");
 export const READONLY_VEC_TYPE = engineName(ENGINE_MATH, "ReadonlyVec");
+export const VEC4 = engineName(ENGINE_MATH, "Vec4");
+export const QUATERNIONS = engineName(ENGINE_MATH, "Quaternions");
+export const CONTACT_EVENTS = engineName(ENGINE_PHYSICS, "ContactEvents");
+export const READONLY_CONTACT_LIST_TYPE = engineName(ENGINE_PHYSICS, "ReadonlyContactList");
+export const PHYSICS_CASTS = engineName(ENGINE_PHYSICS, "PhysicsCasts");
+export const TWEEN_POSITION = engineName(ENGINE_ANIMATION, "TweenPosition");
+export const TWEEN_ROTATION = engineName(ENGINE_ANIMATION, "TweenRotation");
+export const TWEEN_SCALE = engineName(ENGINE_ANIMATION, "TweenScale");
+export const TWEEN_SPRITE_TINT = engineName(ENGINE_ANIMATION, "TweenSpriteTint");
+export const TWEEN_SPRITE_OPACITY = engineName(ENGINE_ANIMATION, "TweenSpriteOpacity");
+export const TWEEN_UI_OFFSET = engineName(ENGINE_ANIMATION, "TweenUiOffset");
+export const AUDIO_ONE_SHOT = engineName(ENGINE_AUDIO, "AudioOneShot");
+export const MUSIC_PLAYER = engineName(ENGINE_AUDIO_MUSIC, "MusicPlayer");
+export const SCENE_LOADER = engineName(ENGINE_SCENE, "SceneLoader");
+export const SCENE_LOAD_CANCELLED_ERROR = engineName(ENGINE_SCENE, "SceneLoadCancelledError");
+export const UI_EVENTS = engineName(ENGINE_UI, "UiEvents");
+export const UI_EVENT_TYPE = engineName(ENGINE_UI, "UiEvent");
 export const COMPONENT_SCHEMA = engineName(ENGINE_SCENE, "componentSchema");
 export const PREFAB_SPAWNER = engineName(ENGINE_SCENE, "PrefabSpawner");
 export const REQUIRE_PREFAB = engineName(ENGINE_SCENE, "requirePrefab");

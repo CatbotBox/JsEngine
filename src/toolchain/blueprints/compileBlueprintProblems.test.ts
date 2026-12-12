@@ -29,7 +29,8 @@ interface ExpectedProblem {
 const PATH = "blueprints/mover.blueprint.json";
 const INPUT_ACTIONS = ["jump", "moveUp"];
 const SHOT_PATH = "prefabs/shot.prefab.json";
-const ASSET_PATHS = [SHOT_PATH];
+const LEVEL_SCENE_PATH = "scenes/level.scene.json";
+const ASSET_PATHS = [SHOT_PATH, LEVEL_SCENE_PATH];
 const DEFAULT_VARIABLES: readonly GraphVariable[] = [{name: "speed", type: "number", default: 2}, {name: "label", type: "string", default: "mover"}];
 const NODE_SPACING = 240;
 const NO_SOURCE = "";
@@ -190,6 +191,19 @@ describe("compileBlueprint problems", () => {
         expectProblems(compiled, [
             {subject: "variables[0].default", message: /no prefab file is named prefabs\/shots\.prefab\.json.*prefabs\/shot\.prefab\.json/},
             {nodeId: "spawn", subject: "values.prefab", message: /no prefab file is named prefabs\/shoot\.prefab\.json.*prefabs\/shot\.prefab\.json/},
+        ]);
+    });
+
+    test("a scene load naming an unknown scene file names the node and a close match, and one naming none says it needs a scene file", () => {
+        const compiled = graph([
+            ["pressed", "input.actionPressed", {action: "jump"}],
+            ["load", "scene.load", {scene: "scenes/levl.scene.json"}],
+            ["held", "input.actionHeld", {action: "jump"}],
+            ["reload", "scene.load"],
+        ], [["pressed.then", "load.in"], ["held.then", "reload.in"]]);
+        expectProblems(compiled, [
+            {nodeId: "load", subject: "values.scene", message: /no scene file is named scenes\/levl\.scene\.json.*scenes\/level\.scene\.json/},
+            {nodeId: "reload", subject: "values.scene", message: /names a scene file, got nothing/},
         ]);
     });
 
