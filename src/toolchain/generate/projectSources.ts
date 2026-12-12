@@ -169,6 +169,12 @@ export class ProjectSources {
         this.generatedSources.set(overlayKey(file), generated.source);
     }
 
+    public snapshot(): ProjectSources {
+        const copy = new ProjectSources(this.folder, this.repoRoot, this.sourceFiles, this.programHost);
+        for (const [key, source] of this.generatedSources) copy.generatedSources.set(key, source);
+        return copy;
+    }
+
     private buildProgram(): ts.Program {
         const program = this.programHost.createProgram(this.sourceFiles, projectCompilerOptions(), this.generatedSources);
         const otherEngine = foreignEngineRoot(program, this.folder, this.engineDirectory);

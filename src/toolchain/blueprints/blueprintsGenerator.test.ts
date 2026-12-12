@@ -1,0 +1,170 @@
+import {existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync} from "fs";
+import {tmpdir} from "os";
+import {dirname, join} from "path";
+import {afterEach, describe, expect, test} from "../../engine/testing/harness";
+import {BLUEPRINT_FILE_FORMAT, BLUEPRINT_FILE_VERSION} from "../../engine/blueprints/blueprintFile";
+import {PROJECT_MANIFEST_FILE} from "../../engine/project/projectManifest";
+import {CliError} from "../cliArguments";
+import {linkEnginePackages} from "../enginePackageLinks";
+import {checkGeneratedFiles, writeGeneratedFiles} from "../generate/generatedFiles";
+import type {GeneratedFiles} from "../generate/generatedFiles";
+import {IncrementalGenerator} from "../generate/incrementalGenerator";
+import {ONE_SHOT_PROGRAM_HOST, ProjectSources} from "../generate/projectSources";
+import type {ProjectProgramHost} from "../generate/projectSources";
+import {projectTypeDiagnostics} from "../generate/projectTypeDiagnostics";
+import {GENERATED_BLUEPRINTS_FOLDER, GENERATED_SCHEMAS_FILE, GENERATED_SYSTEMS_FILE} from "../projectLayout";
+import {REPO_ROOT} from "../repoPaths";
+import {BLUEPRINT_PROBLEMS_ERROR, BLUEPRINTS_GENERATOR} from "./blueprintsGenerator";
+import {BLUEPRINTS_GENERATED_HEADER} from "./compileBlueprint";
+
+type GraphNode = readonly [id: string, type: string, values?: Readonly<Record<string, unknown>>];
+type GraphLink = readonly [from: string, to: string];
+
+const GENERATOR_TEST_TIMEOUT_MS = 60_000;
+const FIXTURE_PREFIX = join(tmpdir(), "jsengine-blueprints-");
+const HEALTH_SCRIPT = "scripts/health.ts";
+const HEALTH_SOURCE = `import {Component} from "@jsengine/engine/core";\n\nexport class Health extends Component {\n    public points = 3;\n}\n`;
+const SPINNER_BLUEPRINT = "blueprints/spinner.blueprint.json";
+const SPINNER_MODULE = `${GENERATED_BLUEPRINTS_FOLDER}/spinner.ts`;
+const UNSTAMPED_MODULE = `${GENERATED_BLUEPRINTS_FOLDER}/handWritten.ts`;
+const NODE_SPACING = 240;
+const SPINNER_REQUIRES = ["LocalPosition", "Health"];
+const folders: string[] = [];
+
+function write(folder: string, path: string, text: string): void {
+    mkdirSync(dirname(join(folder, path)), {recursive: true});
+    writeFileSync(join(folder, path), text);
+}
+
+function projectFolder(): string {
+    const folder = mkdtempSync(FIXTURE_PREFIX);
+    folders.push(folder);
+    linkEnginePackages(folder);
+    write(folder, PROJECT_MANIFEST_FILE, JSON.stringify({name: "Blueprints"}));
+    write(folder, HEALTH_SCRIPT, HEALTH_SOURCE);
+    return folder;
+}
+
+function blueprintText(name: string, nodes: readonly GraphNode[], links: readonly GraphLink[], requires: readonly string[] = SPINNER_REQUIRES): string {
+    return JSON.stringify({
+        format: BLUEPRINT_FILE_FORMAT,
+        version: BLUEPRINT_FILE_VERSION,
+        component: {name, category: "Spinners", requires, includeDisabled: true},
+        variables: [{name: "turns", type: "number", default: 0}],
+        settings: {after: [], before: [], roles: "ClientAndServer", predicted: false},
+        nodes: nodes.map(([id, type, values = {}], index) => ({id, type, at: [index * NODE_SPACING, 0], values})),
+        links,
+        functions: [],
+    });
+}
+
+function spinnerText(field: string, requires: readonly string[] = SPINNER_REQUIRES): string {
+    return blueprintText("Spinner", [
+        ["tick", "event.tick"],
+        ["nudge", "field.add", {field, value: [1, 0, 0]}],
+        ["points", "field.get", {field: "Health.points"}],
+        ["store", "variable.set", {variable: "turns"}],
+    ], [["tick.then", "nudge.in"], ["nudge.then", "store.in"], ["points.value", "store.value"]], requires);
+}
+
+function blueprintFilesOf(generated: GeneratedFiles): string[] {
+    return generated.files.filter(file => file.generator === BLUEPRINTS_GENERATOR).map(file => `${file.state} ${file.path.slice(file.path.indexOf(GENERATED_BLUEPRINTS_FOLDER))}`);
+}
+
+function generationError(generate: () => unknown): CliError | undefined {
+    try {
+        generate();
+    } catch (error) {
+        if (error instanceof CliError) return error;
+        throw error;
+    }
+    return undefined;
+}
+
+afterEach(() => {
+    for (const folder of folders.splice(0)) rmSync(folder, {recursive: true, force: true});
+});
+
+describe("blueprints generator", () => {
+    test("a project with no blueprint files gets no blueprint sources and builds no program for them", () => {
+        const folder = projectFolder();
+        let programs = 0;
+        const countingHost: ProjectProgramHost = {
+            createProgram: (...args) => {
+                programs++;
+                return ONE_SHOT_PROGRAM_HOST.createProgram(...args);
+            },
+            extractFromFile: ONE_SHOT_PROGRAM_HOST.extractFromFile,
+        };
+        expect(BLUEPRINTS_GENERATOR.generate(ProjectSources.read(folder, REPO_ROOT, countingHost))).toEqual({sources: [], warnings: []});
+        expect(programs).toBe(0);
+    });
+
+    test("a project with no blueprint files writes no blueprint module and stays current", () => {
+        const folder = projectFolder();
+        expect(blueprintFilesOf(writeGeneratedFiles(folder))).toEqual([]);
+        expect(existsSync(join(folder, GENERATED_BLUEPRINTS_FOLDER))).toBe(false);
+        const checked = checkGeneratedFiles(folder);
+        expect(checked.files.filter(file => file.state !== "upToDate").map(file => file.path)).toEqual([]);
+        expect(blueprintFilesOf(checked)).toEqual([]);
+    }, GENERATOR_TEST_TIMEOUT_MS);
+
+    test("a blueprint generates a module the schemas and systems pick up, and removing it removes the module", () => {
+        const folder = projectFolder();
+        write(folder, SPINNER_BLUEPRINT, spinnerText("LocalPosition.xyz"));
+        const written = writeGeneratedFiles(folder, ONE_SHOT_PROGRAM_HOST, projectTypeDiagnostics);
+        expect(blueprintFilesOf(written)).toEqual([`missing ${SPINNER_MODULE}`]);
+        expect(written.typeDiagnostics).toEqual([]);
+        const module = readFileSync(join(folder, SPINNER_MODULE), "utf8");
+        expect(module.startsWith(BLUEPRINTS_GENERATED_HEADER)).toBe(true);
+        expect(module.includes(`import {Health} from "../../scripts/health";`)).toBe(true);
+        expect(readFileSync(join(folder, GENERATED_SCHEMAS_FILE), "utf8").includes("Spinner")).toBe(true);
+        expect(readFileSync(join(folder, GENERATED_SYSTEMS_FILE), "utf8").includes("SpinnerSystem")).toBe(true);
+        expect(checkGeneratedFiles(folder).files.filter(file => file.state !== "upToDate").map(file => file.path)).toEqual([]);
+
+        write(folder, UNSTAMPED_MODULE, "export const handWritten = true;\n");
+        rmSync(join(folder, SPINNER_BLUEPRINT));
+        expect(blueprintFilesOf(checkGeneratedFiles(folder))).toEqual([`unused ${SPINNER_MODULE}`]);
+        writeGeneratedFiles(folder);
+        expect(existsSync(join(folder, SPINNER_MODULE))).toBe(false);
+        expect(existsSync(join(folder, UNSTAMPED_MODULE))).toBe(true);
+        expect(readFileSync(join(folder, GENERATED_SYSTEMS_FILE), "utf8").includes("SpinnerSystem")).toBe(false);
+    }, GENERATOR_TEST_TIMEOUT_MS);
+
+    test("the warm generator regenerates a blueprint project round after round and follows a graph edit", () => {
+        const folder = projectFolder();
+        write(folder, SPINNER_BLUEPRINT, spinnerText("LocalPosition.xyz"));
+        const generator = new IncrementalGenerator();
+        expect(blueprintFilesOf(generator.writeGeneratedFiles([folder])[0])).toEqual([`missing ${SPINNER_MODULE}`]);
+        expect(blueprintFilesOf(generator.writeGeneratedFiles([folder])[0])).toEqual([`upToDate ${SPINNER_MODULE}`]);
+        write(folder, SPINNER_BLUEPRINT, spinnerText("LocalScale.xyz", [...SPINNER_REQUIRES, "LocalScale"]));
+        expect(blueprintFilesOf(generator.writeGeneratedFiles([folder])[0])).toEqual([`stale ${SPINNER_MODULE}`]);
+        expect(readFileSync(join(folder, SPINNER_MODULE), "utf8").includes("row.localScale.xyz")).toBe(true);
+    }, GENERATOR_TEST_TIMEOUT_MS);
+
+    test("graph problems fail generation with details naming the file and the node", () => {
+        const folder = projectFolder();
+        write(folder, SPINNER_BLUEPRINT, spinnerText("LocalPosition.xyzw"));
+        const error = generationError(() => writeGeneratedFiles(folder));
+        expect(error?.message).toBe(BLUEPRINT_PROBLEMS_ERROR);
+        expect(error?.details).toEqual([`${SPINNER_BLUEPRINT} node nudge: LocalPosition.xyzw: LocalPosition has no field xyzw; did you mean xyz?`]);
+        expect(existsSync(join(folder, SPINNER_MODULE))).toBe(false);
+    }, GENERATOR_TEST_TIMEOUT_MS);
+
+    test("a blueprint file that does not decode fails generation naming the file", () => {
+        const folder = projectFolder();
+        write(folder, SPINNER_BLUEPRINT, "{\"format\": \"jsengine-blueprint\"");
+        const error = generationError(() => checkGeneratedFiles(folder));
+        expect(error?.message).toBe(BLUEPRINT_PROBLEMS_ERROR);
+        expect(error?.details.length).toBe(1);
+        expect(error?.details[0].includes(SPINNER_BLUEPRINT)).toBe(true);
+    });
+
+    test("two blueprint files that would write the same module are refused", () => {
+        const folder = projectFolder();
+        write(folder, SPINNER_BLUEPRINT, spinnerText("LocalPosition.xyz"));
+        write(folder, "more/Spinner.blueprint.json", blueprintText("OtherSpinner", [], []));
+        const error = generationError(() => checkGeneratedFiles(folder));
+        expect(error?.details).toEqual([`more/Spinner.blueprint.json: would write ${GENERATED_BLUEPRINTS_FOLDER}/Spinner.ts, as ${SPINNER_BLUEPRINT} does; rename one of them`]);
+    });
+});
