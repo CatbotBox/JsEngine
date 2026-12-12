@@ -4,6 +4,7 @@ import {CliError, EXIT_FAILURE, EXIT_USAGE, usageError} from "./cliArguments";
 import {KEEP_RUNNING} from "./commands/command";
 import type {Command, CommandResult} from "./commands/command";
 import {helpCommand} from "./commands/help";
+import {reportWgslModuleChanges, writeWgslModules} from "./generate/wgslModules";
 
 const COMMANDS: Readonly<Record<string, Command>> = {
     run: async args => (await import("./commands/run")).runCommand(args),
@@ -22,6 +23,7 @@ const COMMANDS: Readonly<Record<string, Command>> = {
     help: helpCommand,
 };
 
+const BUILDING_COMMANDS: readonly string[] = ["run", "build", "package", "serve", "edit"];
 const HELP_FLAGS: readonly string[] = ["--help", "-h"];
 const ERROR_PREFIX = "jsengine: ";
 const DETAIL_INDENT = "  ";
@@ -42,6 +44,7 @@ export async function runCli(argv: readonly string[]): Promise<CommandResult> {
         if (name === undefined || HELP_FLAGS.includes(name)) return await helpCommand();
         const command = COMMANDS[name];
         if (command === undefined) throw usageError(`unknown command "${name}"; use one of ${Object.keys(COMMANDS).join(", ")}`);
+        if (BUILDING_COMMANDS.includes(name)) reportWgslModuleChanges(writeWgslModules());
         return await command(args);
     } catch (error) {
         return printError(error);

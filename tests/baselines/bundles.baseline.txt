@@ -1,5 +1,5 @@
 recorded with bun 1.4.4
-demo/2d terminal cells main: 314 modules, 323296 bytes minified
+demo/2d terminal cells main: 314 modules, 323279 bytes minified
   demo/2d/backend/cells/demo2dCellsControlsSystem.ts
   demo/2d/generated/config.ts
   demo/2d/generated/game.ts
@@ -1041,7 +1041,7 @@ demo/2d web gpu page: 32 modules, 31060 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/2d web gpu worker: 347 modules, 384664 bytes minified
+demo/2d web gpu worker: 354 modules, 391473 bytes minified
   demo/2d/generated/config.ts
   demo/2d/generated/game.ts
   demo/2d/generated/inputActions.ts
@@ -1062,6 +1062,7 @@ demo/2d web gpu worker: 347 modules, 384664 bytes minified
   src/backends/gpu/2d/gpuSpriteInstances.ts
   src/backends/gpu/2d/gpuSpritePassSystem.ts
   src/backends/gpu/2d/gpuSpritePasses.ts
+  src/backends/gpu/2d/shaders/sprite.wgsl.generated.ts
   src/backends/gpu/2d/shaders/spriteShader.ts
   src/backends/gpu/gpuBackend.ts
   src/backends/gpu/gpuCamera.ts
@@ -1085,11 +1086,17 @@ demo/2d web gpu worker: 347 modules, 384664 bytes minified
   src/backends/gpu/gpuTextureCache.ts
   src/backends/gpu/gpuTypes.ts
   src/backends/gpu/shaders/basicLitShader.ts
+  src/backends/gpu/shaders/colorSpace.wgsl.generated.ts
   src/backends/gpu/shaders/colorSpaceShader.ts
+  src/backends/gpu/shaders/litSurface.wgsl.generated.ts
+  src/backends/gpu/shaders/overlay.wgsl.generated.ts
   src/backends/gpu/shaders/overlayShader.ts
+  src/backends/gpu/shaders/postProcess.wgsl.generated.ts
   src/backends/gpu/shaders/postProcessLayout.ts
   src/backends/gpu/shaders/postProcessShader.ts
+  src/backends/gpu/shaders/shadowCaster.wgsl.generated.ts
   src/backends/gpu/shaders/shadowCasterShader.ts
+  src/backends/gpu/shaders/surfacePrelude.wgsl.generated.ts
   src/backends/gpu/shaders/wgsl.ts
   src/backends/pixels/2d/schemas.ts
   src/backends/pixels/2d/spritePixelPassSettings.ts
@@ -1389,7 +1396,7 @@ demo/2d web gpu worker: 347 modules, 384664 bytes minified
   src/hosts/web/worldWorker.ts
   src/hosts/web/worldWorkerPlatform.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/3d terminal cells main: 418 modules, 499336 bytes minified
+demo/3d terminal cells main: 418 modules, 499319 bytes minified
   demo/3d/backend/cells/demo3dCellsControlsSystem.ts
   demo/3d/generated/config.ts
   demo/3d/generated/game.ts
@@ -2714,7 +2721,7 @@ demo/3d web gpu page: 23 modules, 24409 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/3d web gpu worker: 461 modules, 574388 bytes minified
+demo/3d web gpu worker: 467 modules, 580648 bytes minified
   demo/3d/backend/gpu/demo3dGpuControlsSystem.ts
   demo/3d/backend/gpu/gpuSettingChoices.ts
   demo/3d/backend/gpu/gpuSurfaceShaders.ts
@@ -2784,11 +2791,17 @@ demo/3d web gpu worker: 461 modules, 574388 bytes minified
   src/backends/gpu/gpuTypes.ts
   src/backends/gpu/schemas.ts
   src/backends/gpu/shaders/basicLitShader.ts
+  src/backends/gpu/shaders/colorSpace.wgsl.generated.ts
   src/backends/gpu/shaders/colorSpaceShader.ts
+  src/backends/gpu/shaders/litSurface.wgsl.generated.ts
+  src/backends/gpu/shaders/overlay.wgsl.generated.ts
   src/backends/gpu/shaders/overlayShader.ts
+  src/backends/gpu/shaders/postProcess.wgsl.generated.ts
   src/backends/gpu/shaders/postProcessLayout.ts
   src/backends/gpu/shaders/postProcessShader.ts
+  src/backends/gpu/shaders/shadowCaster.wgsl.generated.ts
   src/backends/gpu/shaders/shadowCasterShader.ts
+  src/backends/gpu/shaders/surfacePrelude.wgsl.generated.ts
   src/backends/gpu/shaders/wgsl.ts
   src/backends/pixels/2d/spritePixelPassSettings.ts
   src/backends/pixels/2d/spritePixelRasterizer.ts
@@ -3176,7 +3189,7 @@ demo/3d web gpu worker: 461 modules, 574388 bytes minified
   src/hosts/web/worldWorker.ts
   src/hosts/web/worldWorkerPlatform.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/swarm terminal cells main: 741 modules, 849030 bytes minified
+demo/swarm terminal cells main: 741 modules, 849013 bytes minified
   demo/swarm/generated/config.ts
   demo/swarm/generated/game.ts
   demo/swarm/generated/inputActions.ts
@@ -5579,7 +5592,7 @@ demo/swarm web gpu page: 56 modules, 62954 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/swarm web gpu worker: 785 modules, 915693 bytes minified
+demo/swarm web gpu worker: 792 modules, 922530 bytes minified
   demo/swarm/backend/gpu/swarmGpuArenaFitSystem.ts
   demo/swarm/generated/config.ts
   demo/swarm/generated/game.ts
@@ -5749,6 +5762,7 @@ demo/swarm web gpu worker: 785 modules, 915693 bytes minified
   src/backends/gpu/2d/gpuSpriteInstances.ts
   src/backends/gpu/2d/gpuSpritePassSystem.ts
   src/backends/gpu/2d/gpuSpritePasses.ts
+  src/backends/gpu/2d/shaders/sprite.wgsl.generated.ts
   src/backends/gpu/2d/shaders/spriteShader.ts
   src/backends/gpu/gpuBackend.ts
   src/backends/gpu/gpuCamera.ts
@@ -5772,11 +5786,17 @@ demo/swarm web gpu worker: 785 modules, 915693 bytes minified
   src/backends/gpu/gpuTextureCache.ts
   src/backends/gpu/gpuTypes.ts
   src/backends/gpu/shaders/basicLitShader.ts
+  src/backends/gpu/shaders/colorSpace.wgsl.generated.ts
   src/backends/gpu/shaders/colorSpaceShader.ts
+  src/backends/gpu/shaders/litSurface.wgsl.generated.ts
+  src/backends/gpu/shaders/overlay.wgsl.generated.ts
   src/backends/gpu/shaders/overlayShader.ts
+  src/backends/gpu/shaders/postProcess.wgsl.generated.ts
   src/backends/gpu/shaders/postProcessLayout.ts
   src/backends/gpu/shaders/postProcessShader.ts
+  src/backends/gpu/shaders/shadowCaster.wgsl.generated.ts
   src/backends/gpu/shaders/shadowCasterShader.ts
+  src/backends/gpu/shaders/surfacePrelude.wgsl.generated.ts
   src/backends/gpu/shaders/wgsl.ts
   src/backends/pixels/2d/schemas.ts
   src/backends/pixels/2d/spritePixelPassSettings.ts
@@ -6365,7 +6385,7 @@ demo/swarm web gpu worker: 785 modules, 915693 bytes minified
   src/hosts/web/worldWorker.ts
   src/hosts/web/worldWorkerPlatform.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/widgets terminal cells main: 614 modules, 630288 bytes minified
+demo/widgets terminal cells main: 614 modules, 630271 bytes minified
   demo/widgets/generated/game.ts
   demo/widgets/generated/inputActions.ts
   demo/widgets/generated/main.terminal.ts
@@ -8288,7 +8308,7 @@ demo/widgets web gpu page: 23 modules, 24413 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/widgets web gpu worker: 653 modules, 687359 bytes minified
+demo/widgets web gpu worker: 659 modules, 693619 bytes minified
   demo/widgets/generated/game.ts
   demo/widgets/generated/inputActions.ts
   demo/widgets/generated/main.web-gpu.worker.ts
@@ -8341,11 +8361,17 @@ demo/widgets web gpu worker: 653 modules, 687359 bytes minified
   src/backends/gpu/gpuTextureCache.ts
   src/backends/gpu/gpuTypes.ts
   src/backends/gpu/shaders/basicLitShader.ts
+  src/backends/gpu/shaders/colorSpace.wgsl.generated.ts
   src/backends/gpu/shaders/colorSpaceShader.ts
+  src/backends/gpu/shaders/litSurface.wgsl.generated.ts
+  src/backends/gpu/shaders/overlay.wgsl.generated.ts
   src/backends/gpu/shaders/overlayShader.ts
+  src/backends/gpu/shaders/postProcess.wgsl.generated.ts
   src/backends/gpu/shaders/postProcessLayout.ts
   src/backends/gpu/shaders/postProcessShader.ts
+  src/backends/gpu/shaders/shadowCaster.wgsl.generated.ts
   src/backends/gpu/shaders/shadowCasterShader.ts
+  src/backends/gpu/shaders/surfacePrelude.wgsl.generated.ts
   src/backends/gpu/shaders/wgsl.ts
   src/backends/pixels/2d/spritePixelPassSettings.ts
   src/backends/pixels/2d/spritePixelRasterizer.ts
@@ -8942,7 +8968,7 @@ demo/widgets web gpu worker: 653 modules, 687359 bytes minified
   src/hosts/web/worldWorker.ts
   src/hosts/web/worldWorkerPlatform.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/audio terminal cells main: 285 modules, 314533 bytes minified
+demo/audio terminal cells main: 285 modules, 314516 bytes minified
   demo/audio/generated/game.ts
   demo/audio/generated/main.terminal.ts
   demo/audio/generated/schemas.cells.ts
@@ -9895,7 +9921,7 @@ demo/audio web gpu page: 31 modules, 34214 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/audio web gpu worker: 320 modules, 376497 bytes minified
+demo/audio web gpu worker: 327 modules, 383306 bytes minified
   demo/audio/generated/game.ts
   demo/audio/generated/main.web-gpu.worker.ts
   demo/audio/generated/schemas.gpu.ts
@@ -9909,6 +9935,7 @@ demo/audio web gpu worker: 320 modules, 376497 bytes minified
   src/backends/gpu/2d/gpuSpriteInstances.ts
   src/backends/gpu/2d/gpuSpritePassSystem.ts
   src/backends/gpu/2d/gpuSpritePasses.ts
+  src/backends/gpu/2d/shaders/sprite.wgsl.generated.ts
   src/backends/gpu/2d/shaders/spriteShader.ts
   src/backends/gpu/gpuBackend.ts
   src/backends/gpu/gpuCamera.ts
@@ -9932,11 +9959,17 @@ demo/audio web gpu worker: 320 modules, 376497 bytes minified
   src/backends/gpu/gpuTextureCache.ts
   src/backends/gpu/gpuTypes.ts
   src/backends/gpu/shaders/basicLitShader.ts
+  src/backends/gpu/shaders/colorSpace.wgsl.generated.ts
   src/backends/gpu/shaders/colorSpaceShader.ts
+  src/backends/gpu/shaders/litSurface.wgsl.generated.ts
+  src/backends/gpu/shaders/overlay.wgsl.generated.ts
   src/backends/gpu/shaders/overlayShader.ts
+  src/backends/gpu/shaders/postProcess.wgsl.generated.ts
   src/backends/gpu/shaders/postProcessLayout.ts
   src/backends/gpu/shaders/postProcessShader.ts
+  src/backends/gpu/shaders/shadowCaster.wgsl.generated.ts
   src/backends/gpu/shaders/shadowCasterShader.ts
+  src/backends/gpu/shaders/surfacePrelude.wgsl.generated.ts
   src/backends/gpu/shaders/wgsl.ts
   src/backends/pixels/2d/schemas.ts
   src/backends/pixels/2d/spritePixelPassSettings.ts
@@ -10216,7 +10249,7 @@ demo/audio web gpu worker: 320 modules, 376497 bytes minified
   src/hosts/web/worldWorker.ts
   src/hosts/web/worldWorkerPlatform.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/marble terminal cells main: 599 modules, 735478 bytes minified
+demo/marble terminal cells main: 599 modules, 735465 bytes minified
   demo/marble/generated/config.ts
   demo/marble/generated/game.ts
   demo/marble/generated/inputActions.ts
@@ -12198,7 +12231,7 @@ demo/marble web gpu page: 56 modules, 62961 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/marble web gpu worker: 653 modules, 815987 bytes minified
+demo/marble web gpu worker: 659 modules, 822247 bytes minified
   demo/marble/generated/config.ts
   demo/marble/generated/game.ts
   demo/marble/generated/inputActions.ts
@@ -12323,11 +12356,17 @@ demo/marble web gpu worker: 653 modules, 815987 bytes minified
   src/backends/gpu/gpuTypes.ts
   src/backends/gpu/schemas.ts
   src/backends/gpu/shaders/basicLitShader.ts
+  src/backends/gpu/shaders/colorSpace.wgsl.generated.ts
   src/backends/gpu/shaders/colorSpaceShader.ts
+  src/backends/gpu/shaders/litSurface.wgsl.generated.ts
+  src/backends/gpu/shaders/overlay.wgsl.generated.ts
   src/backends/gpu/shaders/overlayShader.ts
+  src/backends/gpu/shaders/postProcess.wgsl.generated.ts
   src/backends/gpu/shaders/postProcessLayout.ts
   src/backends/gpu/shaders/postProcessShader.ts
+  src/backends/gpu/shaders/shadowCaster.wgsl.generated.ts
   src/backends/gpu/shaders/shadowCasterShader.ts
+  src/backends/gpu/shaders/surfacePrelude.wgsl.generated.ts
   src/backends/gpu/shaders/wgsl.ts
   src/backends/pixels/2d/spritePixelPassSettings.ts
   src/backends/pixels/2d/spritePixelRasterizer.ts
@@ -12852,7 +12891,7 @@ demo/marble web gpu worker: 653 modules, 815987 bytes minified
   src/hosts/web/worldWorker.ts
   src/hosts/web/worldWorkerPlatform.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/shopkeeper terminal cells main: 498 modules, 517315 bytes minified
+demo/shopkeeper terminal cells main: 498 modules, 517298 bytes minified
   demo/shopkeeper/generated/config.ts
   demo/shopkeeper/generated/game.ts
   demo/shopkeeper/generated/inputActions.ts
@@ -14467,7 +14506,7 @@ demo/shopkeeper web gpu page: 37 modules, 38944 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/shopkeeper web gpu worker: 536 modules, 581822 bytes minified
+demo/shopkeeper web gpu worker: 543 modules, 588657 bytes minified
   demo/shopkeeper/generated/config.ts
   demo/shopkeeper/generated/game.ts
   demo/shopkeeper/generated/inputActions.ts
@@ -14503,6 +14542,7 @@ demo/shopkeeper web gpu worker: 536 modules, 581822 bytes minified
   src/backends/gpu/2d/gpuSpriteInstances.ts
   src/backends/gpu/2d/gpuSpritePassSystem.ts
   src/backends/gpu/2d/gpuSpritePasses.ts
+  src/backends/gpu/2d/shaders/sprite.wgsl.generated.ts
   src/backends/gpu/2d/shaders/spriteShader.ts
   src/backends/gpu/gpuBackend.ts
   src/backends/gpu/gpuCamera.ts
@@ -14526,11 +14566,17 @@ demo/shopkeeper web gpu worker: 536 modules, 581822 bytes minified
   src/backends/gpu/gpuTextureCache.ts
   src/backends/gpu/gpuTypes.ts
   src/backends/gpu/shaders/basicLitShader.ts
+  src/backends/gpu/shaders/colorSpace.wgsl.generated.ts
   src/backends/gpu/shaders/colorSpaceShader.ts
+  src/backends/gpu/shaders/litSurface.wgsl.generated.ts
+  src/backends/gpu/shaders/overlay.wgsl.generated.ts
   src/backends/gpu/shaders/overlayShader.ts
+  src/backends/gpu/shaders/postProcess.wgsl.generated.ts
   src/backends/gpu/shaders/postProcessLayout.ts
   src/backends/gpu/shaders/postProcessShader.ts
+  src/backends/gpu/shaders/shadowCaster.wgsl.generated.ts
   src/backends/gpu/shaders/shadowCasterShader.ts
+  src/backends/gpu/shaders/surfacePrelude.wgsl.generated.ts
   src/backends/gpu/shaders/wgsl.ts
   src/backends/pixels/2d/schemas.ts
   src/backends/pixels/2d/spritePixelPassSettings.ts
@@ -15004,7 +15050,7 @@ demo/shopkeeper web gpu worker: 536 modules, 581822 bytes minified
   src/hosts/web/worldWorker.ts
   src/hosts/web/worldWorkerPlatform.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/tanks terminal cells main: 734 modules, 900907 bytes minified
+demo/tanks terminal cells main: 734 modules, 901146 bytes minified
   demo/tanks/generated/config.ts
   demo/tanks/generated/game.ts
   demo/tanks/generated/inputActions.ts
@@ -15799,7 +15845,7 @@ demo/tanks web cells page: 53 modules, 68473 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/tanks web cells worker: 721 modules, 890133 bytes minified
+demo/tanks web cells worker: 721 modules, 890384 bytes minified
   demo/tanks/generated/config.ts
   demo/tanks/generated/game.ts
   demo/tanks/generated/inputActions.ts
@@ -16574,7 +16620,7 @@ demo/tanks web pixels page: 52 modules, 60579 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/tanks web pixels worker: 745 modules, 903381 bytes minified
+demo/tanks web pixels worker: 745 modules, 903632 bytes minified
   demo/tanks/backend/pixels/tanksPixelsFitSystem.ts
   demo/tanks/generated/config.ts
   demo/tanks/generated/game.ts
@@ -17372,7 +17418,7 @@ demo/tanks web gpu page: 51 modules, 60089 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/tanks web gpu worker: 779 modules, 967585 bytes minified
+demo/tanks web gpu worker: 786 modules, 974670 bytes minified
   demo/tanks/backend/gpu/tanksGpuFitSystem.ts
   demo/tanks/generated/config.ts
   demo/tanks/generated/game.ts
@@ -17528,6 +17574,7 @@ demo/tanks web gpu worker: 779 modules, 967585 bytes minified
   src/backends/gpu/2d/gpuSpriteInstances.ts
   src/backends/gpu/2d/gpuSpritePassSystem.ts
   src/backends/gpu/2d/gpuSpritePasses.ts
+  src/backends/gpu/2d/shaders/sprite.wgsl.generated.ts
   src/backends/gpu/2d/shaders/spriteShader.ts
   src/backends/gpu/gpuBackend.ts
   src/backends/gpu/gpuCamera.ts
@@ -17551,11 +17598,17 @@ demo/tanks web gpu worker: 779 modules, 967585 bytes minified
   src/backends/gpu/gpuTextureCache.ts
   src/backends/gpu/gpuTypes.ts
   src/backends/gpu/shaders/basicLitShader.ts
+  src/backends/gpu/shaders/colorSpace.wgsl.generated.ts
   src/backends/gpu/shaders/colorSpaceShader.ts
+  src/backends/gpu/shaders/litSurface.wgsl.generated.ts
+  src/backends/gpu/shaders/overlay.wgsl.generated.ts
   src/backends/gpu/shaders/overlayShader.ts
+  src/backends/gpu/shaders/postProcess.wgsl.generated.ts
   src/backends/gpu/shaders/postProcessLayout.ts
   src/backends/gpu/shaders/postProcessShader.ts
+  src/backends/gpu/shaders/shadowCaster.wgsl.generated.ts
   src/backends/gpu/shaders/shadowCasterShader.ts
+  src/backends/gpu/shaders/surfacePrelude.wgsl.generated.ts
   src/backends/gpu/shaders/wgsl.ts
   src/backends/pixels/2d/schemas.ts
   src/backends/pixels/2d/spritePixelPassSettings.ts
@@ -18152,7 +18205,7 @@ demo/tanks web gpu worker: 779 modules, 967585 bytes minified
   src/hosts/web/worldWorker.ts
   src/hosts/web/worldWorkerPlatform.ts
   src/hosts/web/worldWorkerProtocol.ts
-src/editor/app terminal cells main: 1128 modules, 1369492 bytes minified
+src/editor/app terminal cells main: 1128 modules, 1369474 bytes minified
   src/backends/cells/2d/spriteCellPassSettings.ts
   src/backends/cells/2d/spriteCellRasterizer.ts
   src/backends/cells/caretGlyphColor.ts
@@ -21637,7 +21690,7 @@ src/editor/app web gpu page: 34 modules, 31415 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-src/editor/app web gpu worker: 1158 modules, 1413022 bytes minified
+src/editor/app web gpu worker: 1165 modules, 1419507 bytes minified
   src/backends/cells/cellFrame.ts
   src/backends/gpu/gpuBackend.ts
   src/backends/gpu/gpuCamera.ts
@@ -21664,12 +21717,19 @@ src/editor/app web gpu worker: 1158 modules, 1413022 bytes minified
   src/backends/gpu/gpuWorldViewFrame.ts
   src/backends/gpu/gpuWorldViewTargets.ts
   src/backends/gpu/shaders/basicLitShader.ts
+  src/backends/gpu/shaders/colorSpace.wgsl.generated.ts
   src/backends/gpu/shaders/colorSpaceShader.ts
+  src/backends/gpu/shaders/litSurface.wgsl.generated.ts
+  src/backends/gpu/shaders/overlay.wgsl.generated.ts
   src/backends/gpu/shaders/overlayShader.ts
+  src/backends/gpu/shaders/postProcess.wgsl.generated.ts
   src/backends/gpu/shaders/postProcessLayout.ts
   src/backends/gpu/shaders/postProcessShader.ts
+  src/backends/gpu/shaders/shadowCaster.wgsl.generated.ts
   src/backends/gpu/shaders/shadowCasterShader.ts
+  src/backends/gpu/shaders/surfacePrelude.wgsl.generated.ts
   src/backends/gpu/shaders/wgsl.ts
+  src/backends/gpu/shaders/worldView.wgsl.generated.ts
   src/backends/gpu/shaders/worldViewShader.ts
   src/backends/gpu/uiWorldViewGpuPainter.ts
   src/backends/gpu/uiWorldViewGpuPassSystem.ts
@@ -22796,12 +22856,3 @@ src/editor/app web gpu worker: 1158 modules, 1413022 bytes minified
   src/hosts/web/worldWorker.ts
   src/hosts/web/worldWorkerPlatform.ts
   src/hosts/web/worldWorkerProtocol.ts
-
-
-
-
-
-
-
-
-
