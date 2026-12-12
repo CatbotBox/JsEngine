@@ -6,7 +6,7 @@ import type {ProjectManifest} from "../../engine/project/projectManifest";
 import {EDITOR_EXTENSIONS_BUNDLE_FILE} from "../../editor/project/projectServerApi";
 import type {ProjectWorkerBuildReport} from "../../editor/desktop";
 import {CliError} from "../cliArguments";
-import {PROJECT_GENERATED_FILES, writeGeneratedFiles} from "../generate/generatedFiles";
+import {generatedFilePaths, PROJECT_GENERATED_FILES, writeGeneratedFiles} from "../generate/generatedFiles";
 import type {ProjectGeneration} from "../generate/generatedFiles";
 import {DEFAULT_ENTRY_FILE, editorWorkerMainFile, GENERATED_FOLDER} from "../projectLayout";
 import {projectFolderOf, readProjectManifest} from "../project";
@@ -72,13 +72,12 @@ export function projectBuildDirectory(folder: string): string {
 
 export async function buildEditorWorker(projectFolder: string, simulation: EditorSimulation, generate: ProjectGeneration = writeGeneratedFiles): Promise<ProjectWorkerBuildReport> {
     const folder = resolve(projectFolder);
-    const generatedFiles = PROJECT_GENERATED_FILES;
     let manifest: ProjectManifest;
     try {
         manifest = readProjectManifest(folder);
     } catch (error) {
         const details = error instanceof CliError ? error.details : [];
-        return {ok: false, errors: details.length > 0 ? details : [describeError(error)], generatedFiles};
+        return {ok: false, errors: details.length > 0 ? details : [describeError(error)], generatedFiles: PROJECT_GENERATED_FILES};
     }
     const directory = projectBuildDirectory(folder);
     mkdirSync(directory, {recursive: true});
@@ -86,12 +85,15 @@ export async function buildEditorWorker(projectFolder: string, simulation: Edito
     const bundlePath = join(directory, editorWorkerBundleFile(simulation));
     let warnings: readonly string[];
     let typeDiagnostics: {readonly typeDiagnostics?: readonly string[]};
+    let generatedFiles: readonly string[];
     try {
         const generated = generate(folder);
         warnings = generated.warnings;
         typeDiagnostics = generated.typeDiagnostics === undefined ? {} : {typeDiagnostics: generated.typeDiagnostics};
+        generatedFiles = generatedFilePaths(folder, generated);
     } catch (error) {
-        return {ok: false, errors: [`Could not generate the files in ${GENERATED_FOLDER}/: ${describeError(error)}`], generatedFiles};
+        const details = error instanceof CliError ? error.details : [];
+        return {ok: false, errors: [`Could not generate the files in ${GENERATED_FOLDER}/: ${describeError(error)}`, ...details], generatedFiles: PROJECT_GENERATED_FILES};
     }
     const worker = await bundle(editorMain, bundlePath, featureDefines(simulation.target));
     if (!worker.ok) return {ok: false, errors: describeBuildErrors(worker.errors, {folder, entry: manifest.entry ?? DEFAULT_ENTRY_FILE, editorMain}), generatedFiles};

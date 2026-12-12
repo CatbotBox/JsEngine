@@ -4,6 +4,7 @@ import {generatedFileHeader} from "../generate/generatedHeader";
 import {generatedText} from "../generate/generatedModule";
 import {closeMatchHint} from "../projectData/closeMatchHint";
 import type {BlueprintCatalog} from "./blueprintCatalog";
+import {BEFORE_TRANSLATION_GROUP} from "./blueprintEngineNames";
 import {resolveBlueprintGraph} from "./blueprintGraph";
 import type {BlueprintGraph} from "./blueprintGraph";
 import {BlueprintLines, nodeMapOf, plainLines} from "./blueprintLines";
@@ -32,6 +33,7 @@ const PROTOTYPE_KEY = "__proto__";
 const RESERVED_VARIABLE_NAMES: ReadonlySet<string> = new Set([...Object.getOwnPropertyNames(Component.prototype), PROTOTYPE_KEY]);
 const ORDER_SETTINGS: readonly OrderSetting[] = ["after", "before"];
 const NO_SOURCE = "";
+const GRAPH_SYSTEM_GROUP = BEFORE_TRANSLATION_GROUP.name;
 
 class GraphChecks {
     private readonly document: BlueprintDocument;
@@ -99,8 +101,12 @@ class GraphChecks {
         for (const setting of ORDER_SETTINGS) {
             settings[setting].forEach((systemName, index) => {
                 const subject = `settings.${setting}[${index}]`;
+                const system = this.catalog.systems.get(systemName);
                 if (systemName === ownSystem) this.problems.graph(subject, `${systemName} is the graph's own system`);
-                else if (!this.catalog.systems.has(systemName)) this.problems.graph(subject, `no system is named ${systemName}${closeMatchHint(systemName, this.catalog.systems.keys())}`);
+                else if (system === undefined) this.problems.graph(subject, `no system is named ${systemName}${closeMatchHint(systemName, this.catalog.systems.keys())}`);
+                else if (system.groupOrUnknown !== undefined && system.groupOrUnknown !== GRAPH_SYSTEM_GROUP) {
+                    this.problems.graph(subject, `${systemName} runs in ${system.groupOrUnknown}, but the graph's system runs in ${GRAPH_SYSTEM_GROUP}; order settings can only name systems in the same group`);
+                }
             });
         }
         if (settings.predicted) this.problems.graph("settings.predicted", "predicted graphs are not supported yet");

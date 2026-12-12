@@ -1,10 +1,10 @@
 import {existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync} from "fs";
-import {dirname, join} from "path";
+import {dirname, join, relative} from "path";
 import {REPO_ROOT} from "../repoPaths";
 import {BLUEPRINTS_GENERATOR} from "../blueprints/blueprintsGenerator";
 import {generatedFileStamp} from "./generatedHeader";
 import type {GeneratedSource, ProjectGenerator} from "./generatedHeader";
-import {compareText, ONE_SHOT_PROGRAM_HOST, ProjectSources, SOURCE_EXTENSION_PATTERN} from "./projectSources";
+import {compareText, ONE_SHOT_PROGRAM_HOST, ProjectSources, SOURCE_EXTENSION_PATTERN, toPosix} from "./projectSources";
 import type {ProjectProgramHost} from "./projectSources";
 import {CONFIG_GENERATOR} from "./configClasses";
 import {GAME_GENERATOR} from "./gameModule";
@@ -107,6 +107,10 @@ export function writeGeneratedFiles(projectFolder: string, programHost: ProjectP
         writeFileSync(file.path, file.source);
     }
     return generated;
+}
+
+export function generatedFilePaths(projectFolder: string, generated: GeneratedFiles): string[] {
+    return [...new Set([...PROJECT_GENERATED_FILES, ...generated.files.map(file => toPosix(relative(projectFolder, file.path)))])];
 }
 
 export function describeGeneratedFileState(file: GeneratedFile): string {

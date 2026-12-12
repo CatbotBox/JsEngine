@@ -3,7 +3,7 @@ import * as ts from "typescript";
 import {describe, expect, test} from "../../engine/testing/harness";
 import {inputMapFieldsBindGamepad} from "../../engine/input/inputMapFieldsBindGamepad";
 import {ENTRY_POINT_BARREL_FILE, entryPointSegments} from "../publicEntryPoints";
-import {ENGINE_CATALOG, ENGINE_CODE_EXPORTS, ENGINE_SYSTEM_CLASSES, ENGINE_SYSTEM_LISTS, engineSystemListsContaining} from "./engineCatalog";
+import {ENGINE_CATALOG, ENGINE_CODE_EXPORTS, ENGINE_SYSTEM_CLASSES, ENGINE_SYSTEM_LISTS, engineSystemGroupOf, engineSystemListsContaining} from "./engineCatalog";
 import {compareText, projectCompilerOptions} from "./projectSources";
 
 const SOURCE_FOLDER = resolve(__dirname, "..", "..");
@@ -230,4 +230,11 @@ describe("engine systems a project can include by name", () => {
         expect([...ENGINE_SYSTEM_CLASSES.keys()].sort(compareText)).toEqual(exported.concrete);
         expect(exported.abstract).toEqual(["PresentationSystemGroup", "RerunSystem", "SystemGroup"]);
     }, TYPE_CHECKING_TEST_TIMEOUT_MS);
+
+    test("names the group each engine system runs in, with the root group for systems that name none", () => {
+        expect(["MotionSystem", "InputSystem", "System", "RerunSystem", "BeforeTranslationSystemGroup"].map(engineSystemGroupOf))
+            .toEqual(["BeforeTranslationSystemGroup", "RootSystemGroup", "RootSystemGroup", "RootSystemGroup", "RootSystemGroup"]);
+        expect([...ENGINE_SYSTEM_CLASSES.keys()].filter(name => engineSystemGroupOf(name) === undefined)).toEqual([]);
+        expect(engineSystemGroupOf("NoSuchSystem")).toBeUndefined();
+    });
 });

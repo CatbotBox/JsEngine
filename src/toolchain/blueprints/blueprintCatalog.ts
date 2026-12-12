@@ -23,6 +23,7 @@ export interface BlueprintCatalogType {
 
 export interface BlueprintCatalogSystem {
     readonly source: BlueprintImport;
+    readonly groupOrUnknown: string | undefined;
     readonly blueprintPath?: string;
 }
 
