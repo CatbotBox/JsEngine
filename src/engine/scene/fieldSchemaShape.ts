@@ -56,6 +56,7 @@ function validateTypeShape(type: FieldType, label: string, path: string): void {
             return;
         case "asset":
             if (!isNonEmptyString(type.assetType)) throw new Error(`${label}: asset field "${path}" needs a non-empty assetType`);
+            if (type.defaultPath !== undefined && !isNonEmptyString(type.defaultPath)) throw new Error(`${label}: asset field "${path}" has an empty defaultPath`);
             return;
         case "custom":
             if (!isNonEmptyString(type.typeName)) throw new Error(`${label}: custom field "${path}" needs a non-empty typeName`);

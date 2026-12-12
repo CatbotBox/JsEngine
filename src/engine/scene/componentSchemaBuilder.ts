@@ -73,7 +73,11 @@ export interface StructFieldBuildOptions {
     readonly create?: () => object;
 }
 
-export interface AssetFieldBuildOptions<T> {
+export interface AssetDefaultOptions {
+    readonly defaultPath?: string;
+}
+
+export interface AssetFieldBuildOptions<T> extends AssetDefaultOptions {
     readonly preloadField?: FieldKey<T, AssetPreloadPolicy>;
 }
 
@@ -83,6 +87,7 @@ const NO_INTEGER_OPTIONS: IntegerFieldBuildOptions = {};
 const NO_STRING_OPTIONS: StringFieldBuildOptions = {};
 const NO_STRUCT_OPTIONS: StructFieldBuildOptions = {};
 const NO_REPLICATION_OPTIONS: ReplicatedFieldOptions = {};
+const NO_ASSET_OPTIONS: AssetDefaultOptions = {};
 const NULLABLE = true;
 const NOT_NULLABLE = false;
 
@@ -205,21 +210,26 @@ export abstract class FieldListBuilder<T extends object> {
         return this.field(key, structFieldType(NULLABLE, fields, options));
     }
 
-    public asset(key: WritableKeys<T> & string, assetType: string, options?: AssetFieldBuildOptions<T>): this {
-        const preloadField = options?.preloadField;
-        return this.field(key, preloadField === undefined ? {kind: "asset", assetType} : {kind: "asset", assetType, preloadField});
+    public asset(key: WritableKeys<T> & string, assetType: string, options: AssetFieldBuildOptions<T> = NO_ASSET_OPTIONS): this {
+        const {preloadField, defaultPath} = options;
+        return this.field(key, {
+            kind: "asset",
+            assetType,
+            ...(preloadField === undefined ? {} : {preloadField}),
+            ...(defaultPath === undefined ? {} : {defaultPath}),
+        });
     }
 
-    public mesh(key: FieldKey<T, Mesh | undefined>): this {
-        return this.asset(key, MESH_ASSET_TYPE_NAME);
+    public mesh(key: FieldKey<T, Mesh | undefined>, options: AssetDefaultOptions = NO_ASSET_OPTIONS): this {
+        return this.asset(key, MESH_ASSET_TYPE_NAME, options);
     }
 
-    public spriteImage(key: FieldKey<T, SpriteImage | undefined>): this {
-        return this.asset(key, SPRITE_IMAGE_ASSET_TYPE_NAME);
+    public spriteImage(key: FieldKey<T, SpriteImage | undefined>, options: AssetDefaultOptions = NO_ASSET_OPTIONS): this {
+        return this.asset(key, SPRITE_IMAGE_ASSET_TYPE_NAME, options);
     }
 
-    public prefab(key: FieldKey<T, PrefabAsset | undefined>): this {
-        return this.asset(key, PREFAB_ASSET_TYPE_NAME);
+    public prefab(key: FieldKey<T, PrefabAsset | undefined>, options: AssetDefaultOptions = NO_ASSET_OPTIONS): this {
+        return this.asset(key, PREFAB_ASSET_TYPE_NAME, options);
     }
 
     public dataAsset<R extends Resource>(key: FieldKey<T, R | undefined>, type: ResourceCtor<R>, typeName: string = dataAssetTypeNameOf(type)): this {

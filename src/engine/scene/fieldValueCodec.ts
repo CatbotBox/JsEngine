@@ -6,7 +6,7 @@ import {TextColor} from "../rendering/textColor";
 import {PACKED_RGB_MASK} from "../rendering/packedRgb";
 import type {SpriteImage} from "../rendering/2d/spriteImage";
 import type {AssetType} from "./assetTypes";
-import {createStructValue, customFieldTypeOf} from "./fieldDefaults";
+import {authoredOrDefaultJson, createStructValue, customFieldTypeOf} from "./fieldDefaults";
 import type {AssetFieldType, FieldType, FieldTypeResolver, StructFieldType} from "./fieldSchema";
 import {fieldValueError} from "./fieldValueError";
 import type {SceneAssetLoader} from "./sceneAssets";
@@ -240,7 +240,7 @@ function decodeStruct(field: StructFieldType, json: SceneJsonValue, context: Fie
     }
     const target = createStructValue(field, context.fieldTypes, path) as Record<string, unknown>;
     for (const member of field.fields) {
-        const memberJson = json[member.key];
+        const memberJson = authoredOrDefaultJson(member, json[member.key]);
         if (memberJson !== undefined) target[member.key] = decodeFieldValue(member, memberJson, context, `${path}.${member.key}`);
     }
     return target;
