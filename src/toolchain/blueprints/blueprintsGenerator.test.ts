@@ -26,6 +26,8 @@ const GENERATOR_TEST_TIMEOUT_MS = 60_000;
 const FIXTURE_PREFIX = join(tmpdir(), "jsengine-blueprints-");
 const HEALTH_SCRIPT = "scripts/health.ts";
 const HEALTH_SOURCE = `import {Component} from "@jsengine/engine/core";\n\nexport class Health extends Component {\n    public points = 3;\n}\n`;
+const TETHER_SCRIPT = "scripts/tether.ts";
+const TETHER_SOURCE = `import {Component} from "@jsengine/engine/core";\n\nexport class Tether extends Component {\n    public constructor(public length: number) {\n        super();\n    }\n}\n`;
 const SPINNER_BLUEPRINT = "blueprints/spinner.blueprint.json";
 const SPINNER_MODULE = `${GENERATED_BLUEPRINTS_FOLDER}/spinner.ts`;
 const UNSTAMPED_MODULE = `${GENERATED_BLUEPRINTS_FOLDER}/handWritten.ts`;
@@ -215,6 +217,15 @@ describe("blueprints generator", () => {
             `${SPINNER_BLUEPRINT}: settings.after[2]: LaterSystem runs in LateGroup, ${sameGroup}`,
             `${SPINNER_BLUEPRINT}: settings.after[3]: RootSystem runs in RootSystemGroup, ${sameGroup}`,
         ]);
+    }, GENERATOR_TEST_TIMEOUT_MS);
+
+    test("adding a project component whose constructor needs arguments fails generation naming the node", () => {
+        const folder = projectFolder();
+        write(folder, TETHER_SCRIPT, TETHER_SOURCE);
+        const nodes: readonly GraphNode[] = [["tick", "event.tick"], ["self", "entity.self"], ["attach", "structure.addComponent", {component: "Tether"}]];
+        write(folder, SPINNER_BLUEPRINT, blueprintText("Spinner", nodes, [["tick.then", "attach.in"], ["self.entity", "attach.entity"]]));
+        const error = generationError(() => checkGeneratedFiles(folder));
+        expect(error?.details).toEqual([`${SPINNER_BLUEPRINT} node attach: Tether: Tether needs constructor arguments, so structure.addComponent cannot create it`]);
     }, GENERATOR_TEST_TIMEOUT_MS);
 
     test("a blueprint file that does not decode fails generation naming the file", () => {

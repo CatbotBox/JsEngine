@@ -9,6 +9,8 @@ import {engineEntryPointModule} from "./blueprintEngineNames";
 
 const NO_ASSET_PATHS: readonly string[] = [];
 
+export const ENGINE_TYPES_NEEDING_CONSTRUCTOR_ARGUMENTS: ReadonlySet<string> = new Set(["Parent"]);
+
 let engineTypes: readonly BlueprintCatalogType[] | undefined;
 let engineSystems: ReadonlyMap<string, BlueprintCatalogSystem> | undefined;
 
@@ -21,12 +23,13 @@ function engineTypesOf(entry: SchemaEntry): BlueprintCatalogType[] {
     const schema = entry.build();
     const source = engineSchemaModuleExportOf(schema.ctor);
     if (source === undefined) return [];
-    return [{
+    const type: BlueprintCatalogType = {
         name: schema.name,
         role: entry.kind === "componentSchema" ? "component" : "resource",
         source: importOf(source),
         fields: blueprintFieldsOf(schema.fields),
-    }];
+    };
+    return [ENGINE_TYPES_NEEDING_CONSTRUCTOR_ARGUMENTS.has(source.name) ? {...type, needsConstructorArguments: true} : type];
 }
 
 export function engineBlueprintTypes(): readonly BlueprintCatalogType[] {

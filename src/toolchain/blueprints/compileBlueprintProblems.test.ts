@@ -172,6 +172,17 @@ describe("compileBlueprint problems", () => {
         ]);
     });
 
+    test("adding a component whose constructor takes arguments names the node and the component", () => {
+        const compiled = graph([
+            ["tick", "event.tick"],
+            ["self", "entity.self"],
+            ["attach", "structure.addComponent", {component: "Parent"}],
+        ], [["tick.then", "attach.in"], ["self.entity", "attach.entity"]]);
+        expectProblems(compiled, [
+            {nodeId: "attach", subject: "Parent", message: /^Parent needs constructor arguments, so structure\.addComponent cannot create it$/},
+        ]);
+    });
+
     test("an unknown prefab path names the node or the variable and a close match", () => {
         const compiled = graph([["tick", "event.tick"], ["spawn", "structure.spawnPrefab", {prefab: "prefabs/shoot.prefab.json"}]], [["tick.then", "spawn.in"]], {
             variables: [{name: "shot", type: "prefab", default: "prefabs/shots.prefab.json"}],
