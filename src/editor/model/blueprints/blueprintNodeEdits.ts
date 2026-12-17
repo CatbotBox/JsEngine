@@ -1,6 +1,7 @@
 import type {BlueprintNodePosition} from "../../../engine/blueprints/blueprintDocument";
+import {isSceneJsonObject} from "../../../engine/scene/sceneDocument";
 import type {SceneJsonObject, SceneJsonValue} from "../../../engine/scene/sceneDocument";
-import {freshNodeId, linksOf, nodeIdOf, nodeIdsOf, nodesOf, nodeValuesOf, pinEndOf, roundedPosition, withLinks, withNodes} from "./blueprintGraphJson";
+import {freshNodeId, linksOf, nodeIdOf, nodesOf, nodeValuesOf, pinEndOf, roundedPosition, withLinks, withNodes} from "./blueprintGraphJson";
 import type {BlueprintState} from "./blueprintGraphJson";
 
 export interface NewBlueprintNode {
@@ -14,8 +15,13 @@ export interface AddedBlueprintNodes {
     readonly ids: readonly string[];
 }
 
+export function takenNodeIdsOf(state: BlueprintState): Set<string> {
+    const functions = Array.isArray(state.functions) ? state.functions.filter(isSceneJsonObject) : [];
+    return new Set([...nodesOf(state), ...functions.flatMap(nodesOf)].map(nodeIdOf));
+}
+
 export function withAddedNodes(state: BlueprintState, added: readonly NewBlueprintNode[]): AddedBlueprintNodes {
-    const taken = new Set(nodeIdsOf(state));
+    const taken = takenNodeIdsOf(state);
     const ids: string[] = [];
     const nodes = added.map((node): SceneJsonObject => {
         const id = freshNodeId(node.type, taken);

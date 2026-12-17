@@ -3,8 +3,9 @@ import type {BlueprintLink} from "../../../engine/blueprints/blueprintDocument";
 import {isSceneJsonObject} from "../../../engine/scene/sceneDocument";
 import type {SceneJsonObject} from "../../../engine/scene/sceneDocument";
 import type {BlueprintPoint} from "./blueprintGeometry";
-import {freshNodeId, linksOf, nodeIdOf, nodeIdsOf, nodePositionOf, nodesOf, nodeTypeOf, pinEndOf, pinReference, roundedPosition, withLinks, withNodes} from "./blueprintGraphJson";
+import {freshNodeId, linksOf, nodeIdOf, nodePositionOf, nodesOf, nodeTypeOf, pinEndOf, pinReference, roundedPosition, withLinks, withNodes} from "./blueprintGraphJson";
 import type {BlueprintState} from "./blueprintGraphJson";
+import {takenNodeIdsOf} from "./blueprintNodeEdits";
 import type {AddedBlueprintNodes} from "./blueprintNodeEdits";
 
 export interface BlueprintClipboard {
@@ -61,7 +62,7 @@ export function clipboardCorner(clipboard: BlueprintClipboard): BlueprintPoint {
 }
 
 export function withPastedNodes(state: BlueprintState, clipboard: BlueprintClipboard, corner: BlueprintPoint): AddedBlueprintNodes {
-    const taken = new Set(nodeIdsOf(state));
+    const taken = takenNodeIdsOf(state);
     const renamed = new Map<string, string>();
     const from = clipboardCorner(clipboard);
     const pasted = clipboard.nodes.map((node): SceneJsonObject => {
