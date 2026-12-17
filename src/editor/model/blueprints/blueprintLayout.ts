@@ -3,6 +3,8 @@ import type {BlueprintReport, BlueprintReportNode, BlueprintReportPin, Blueprint
 import type {BlueprintPoint, BlueprintRect} from "./blueprintGeometry";
 import {pinEndOf} from "./blueprintGraphJson";
 import type {BlueprintPinEnd} from "./blueprintGraphJson";
+import {nodeWidthOf} from "./blueprintNodeWidths";
+import type {BlueprintTextMeasure} from "./blueprintNodeWidths";
 
 export interface BlueprintPinLayout {
     readonly end: BlueprintPinEnd;
@@ -34,7 +36,6 @@ export interface BlueprintGraphLayout {
     readonly wires: readonly BlueprintWire[];
 }
 
-export const NODE_WIDTH = 200;
 export const NODE_HEADER_HEIGHT = 24;
 export const PIN_ROW_HEIGHT = 20;
 export const NODE_FOOTER_HEIGHT = 8;
@@ -44,23 +45,24 @@ const ROW_MIDDLE = 0.5;
 const HEADER_MIDDLE = 0.5;
 const NO_CATEGORY = "";
 
-function pinAnchor(node: BlueprintNode, direction: BlueprintReportPinDirection, row: number): BlueprintPoint {
+function pinAnchor(node: BlueprintNode, width: number, direction: BlueprintReportPinDirection, row: number): BlueprintPoint {
     const [x, y] = node.at;
-    return {x: direction === "in" ? x : x + NODE_WIDTH, y: y + NODE_HEADER_HEIGHT + (row + ROW_MIDDLE) * PIN_ROW_HEIGHT};
+    return {x: direction === "in" ? x : x + width, y: y + NODE_HEADER_HEIGHT + (row + ROW_MIDDLE) * PIN_ROW_HEIGHT};
 }
 
-export function nodeLayoutOf(node: BlueprintNode, reportedOrUndefined: BlueprintReportNode | undefined): BlueprintNodeLayout {
-    const pins = reportedOrUndefined?.pins ?? [];
+export function nodeLayoutOf(node: BlueprintNode, reportedOrUndefined: BlueprintReportNode | undefined, measure: BlueprintTextMeasure): BlueprintNodeLayout {
+    const pins = reportedOrUndefined?.pins ?? [], title = reportedOrUndefined?.title ?? node.type;
+    const width = nodeWidthOf(title, pins, measure);
     const placed = (direction: BlueprintReportPinDirection): BlueprintPinLayout[] => pins.filter(pin => pin.direction === direction)
-        .map((pin, row) => ({end: {nodeId: node.id, pin: pin.name}, pin, row, anchor: pinAnchor(node, direction, row)}));
+        .map((pin, row) => ({end: {nodeId: node.id, pin: pin.name}, pin, row, anchor: pinAnchor(node, width, direction, row)}));
     const inputs = placed("in"), outputs = placed("out");
     const rows = reportedOrUndefined === undefined ? PROVISIONAL_BODY_ROWS : Math.max(inputs.length, outputs.length);
     return {
         id: node.id,
         type: node.type,
-        title: reportedOrUndefined?.title ?? node.type,
+        title,
         category: reportedOrUndefined?.category ?? NO_CATEGORY,
-        rect: {x: node.at[0], y: node.at[1], width: NODE_WIDTH, height: NODE_HEADER_HEIGHT + rows * PIN_ROW_HEIGHT + NODE_FOOTER_HEIGHT},
+        rect: {x: node.at[0], y: node.at[1], width, height: NODE_HEADER_HEIGHT + rows * PIN_ROW_HEIGHT + NODE_FOOTER_HEIGHT},
         pins: [...inputs, ...outputs],
         reported: reportedOrUndefined !== undefined,
     };
@@ -84,9 +86,9 @@ function wireOf(link: BlueprintLink, byId: ReadonlyMap<string, BlueprintNodeLayo
     return [{link, from: endAnchor(source, from.pin, "out"), to: endAnchor(target, to.pin, "in"), type: pinLayoutOf(source, from.pin, "out")?.pin.type}];
 }
 
-export function blueprintLayoutOf(document: BlueprintDocument, reportOrUndefined: BlueprintReport | undefined): BlueprintGraphLayout {
+export function blueprintLayoutOf(document: BlueprintDocument, reportOrUndefined: BlueprintReport | undefined, measure: BlueprintTextMeasure): BlueprintGraphLayout {
     const reported = new Map((reportOrUndefined?.nodes ?? []).map(node => [node.id, node]));
-    const nodes = document.nodes.map(node => nodeLayoutOf(node, reported.get(node.id)));
+    const nodes = document.nodes.map(node => nodeLayoutOf(node, reported.get(node.id), measure));
     const byId = new Map(nodes.map(node => [node.id, node]));
     return {nodes, byId, wires: document.links.flatMap(link => wireOf(link, byId))};
 }

@@ -7,6 +7,7 @@ import {askForFileConflictChoice, conflictOf, versionToOverwrite, writeExpecting
 import {readVersionedText} from "../loadedFileVersions";
 import type {LoadedFileVersions} from "../loadedFileVersions";
 import type {BlueprintState} from "./blueprintGraphJson";
+import type {BlueprintTextMeasure} from "./blueprintNodeWidths";
 import type {BlueprintReporter, BlueprintScheduler} from "./blueprintReportFeed";
 
 export interface BlueprintEditorHost {
@@ -16,6 +17,8 @@ export interface BlueprintEditorHost {
     readonly scheduler: BlueprintScheduler;
 
     files(): ProjectFileSystem;
+
+    textMeasure(): BlueprintTextMeasure;
 
     notice(level: EditorNoticeLevel, text: string): void;
 }

@@ -1,5 +1,5 @@
 import type {TextColor} from "@jsengine/engine/rendering";
-import type {BlueprintCanvasScale, BlueprintHitReach} from "../../model/blueprints";
+import type {BlueprintCanvasScale, BlueprintHitReach, BlueprintTextMeasure} from "../../model/blueprints";
 
 export type BlueprintNodeKind = "event" | "statement" | "expression" | "unknown";
 
@@ -41,6 +41,7 @@ export interface EditorAppBlueprintWires {
 
 export interface EditorAppBlueprintLook {
     readonly scale: BlueprintCanvasScale;
+    readonly measure: BlueprintTextMeasure;
     readonly placementStep: number;
     readonly reach: BlueprintHitReach;
     readonly clickSlop: number;

@@ -65,8 +65,10 @@ export {freshNodeId, pinEndOf, pinReference, sameEnd} from "./blueprintGraphJson
 export type {BlueprintEdit, BlueprintPinEnd, BlueprintState} from "./blueprintGraphJson";
 export {hitAt, nodeAt, nodesInRect, pinAt, wireAt} from "./blueprintHits";
 export type {BlueprintHit, BlueprintHitReach} from "./blueprintHits";
-export {blueprintLayoutOf, NODE_FOOTER_HEIGHT, NODE_HEADER_HEIGHT, NODE_WIDTH, nodeLayoutOf, PIN_ROW_HEIGHT, pinLayoutOf, PROVISIONAL_BODY_ROWS} from "./blueprintLayout";
+export {blueprintLayoutOf, NODE_FOOTER_HEIGHT, NODE_HEADER_HEIGHT, nodeLayoutOf, PIN_ROW_HEIGHT, pinLayoutOf, PROVISIONAL_BODY_ROWS} from "./blueprintLayout";
 export type {BlueprintGraphLayout, BlueprintNodeLayout, BlueprintPinLayout, BlueprintWire} from "./blueprintLayout";
+export {MAX_NODE_WIDTH, MIN_NODE_WIDTH, nodeWidthOf} from "./blueprintNodeWidths";
+export type {BlueprintTextMeasure} from "./blueprintNodeWidths";
 export {sameLink} from "./blueprintLinkEdits";
 export type {BlueprintConnection, BlueprintLinkKind} from "./blueprintLinkEdits";
 export type {NewBlueprintNode} from "./blueprintNodeEdits";

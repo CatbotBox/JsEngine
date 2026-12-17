@@ -2,6 +2,7 @@ import {blueprintJsonText, migrateBlueprintJson} from "../../../engine/blueprint
 import type {BlueprintPaletteEntry, BlueprintReport, BlueprintReportPin} from "../../project/blueprintReportApi";
 import {nodeIdOf, nodesOf, nodeTypeOf} from "./blueprintGraphJson";
 import type {BlueprintState} from "./blueprintGraphJson";
+import type {BlueprintTextMeasure} from "./blueprintNodeWidths";
 
 export const GRAPH_PATH = "blueprints/mover.blueprint.json";
 
@@ -14,6 +15,8 @@ export const TEST_PINS: Readonly<Record<string, readonly BlueprintReportPin[]>> 
     "entity.flag": [{name: "value", direction: "out", type: "boolean"}],
     "variable.get": [{name: "value", direction: "out", type: "number"}],
 };
+
+export const TEST_TEXT_MEASURE: BlueprintTextMeasure = {graphUnitsPerCharacter: 10, titleMarginCharacters: 2, pinLabelsMarginCharacters: 6};
 
 export const TEST_PALETTE_KEY = "test-palette";
 

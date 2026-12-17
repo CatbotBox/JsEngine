@@ -4,10 +4,12 @@ import type {BlueprintReport} from "../../project/blueprintReportApi";
 import type {BlueprintState} from "./blueprintGraphJson";
 import {blueprintLayoutOf} from "./blueprintLayout";
 import type {BlueprintGraphLayout} from "./blueprintLayout";
+import type {BlueprintTextMeasure} from "./blueprintNodeWidths";
 
 interface LayoutMemo {
     readonly document: BlueprintDocument;
     readonly report: BlueprintReport | undefined;
+    readonly measure: BlueprintTextMeasure;
     readonly layout: BlueprintGraphLayout;
 }
 
@@ -37,11 +39,11 @@ export class BlueprintStateMemos {
         return document;
     }
 
-    public layoutOf(document: BlueprintDocument, reportOrUndefined: BlueprintReport | undefined): BlueprintGraphLayout {
+    public layoutOf(document: BlueprintDocument, reportOrUndefined: BlueprintReport | undefined, measure: BlueprintTextMeasure): BlueprintGraphLayout {
         const memo = this.layoutMemo;
-        if (memo !== undefined && memo.document === document && memo.report === reportOrUndefined) return memo.layout;
-        const layout = blueprintLayoutOf(document, reportOrUndefined);
-        this.layoutMemo = {document, report: reportOrUndefined, layout};
+        if (memo !== undefined && memo.document === document && memo.report === reportOrUndefined && memo.measure === measure) return memo.layout;
+        const layout = blueprintLayoutOf(document, reportOrUndefined, measure);
+        this.layoutMemo = {document, report: reportOrUndefined, measure, layout};
         return layout;
     }
 }
