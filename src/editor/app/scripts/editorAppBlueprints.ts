@@ -1,0 +1,134 @@
+import {BlueprintCanvasController, blueprintEditorHostOf, BlueprintEditors, BlueprintView} from "../../model/blueprints";
+import type {BlueprintCanvasHost, BlueprintCommandSource, BlueprintEditor, BlueprintPaletteRequest, BlueprintReportRequest, BlueprintSize} from "../../model/blueprints";
+import type {BlueprintReport} from "../../model/blueprints";
+import type {EditorSession} from "../../model/editorSession";
+import type {EditorWorkspace} from "../../model/editorWorkspace";
+import {errorText} from "../../model/errorText";
+import type {ProjectServerServices} from "../../model/projectServerServices";
+import type {UndoStack} from "../../model/undoStack";
+import type {EditorAppBlueprintLook} from "./blueprintLook";
+import {CELLS_BLUEPRINT_LOOK} from "./cellsBlueprintLook";
+
+export interface PendingBlueprintPalette {
+    readonly editor: BlueprintEditor;
+    readonly request: BlueprintPaletteRequest;
+}
+
+export const NO_BLUEPRINT_REPORTS_TEXT = "Blueprint reports need the project server";
+
+const NO_VIEW_SIZE: BlueprintSize = {width: 0, height: 0};
+
+export class EditorAppBlueprints implements BlueprintCommandSource {
+    public shown = false;
+    public focused = false;
+    public viewSize: BlueprintSize = NO_VIEW_SIZE;
+    public look: EditorAppBlueprintLook = CELLS_BLUEPRINT_LOOK;
+    public palette: PendingBlueprintPalette | undefined;
+    private bound: BlueprintEditors | undefined;
+    private workspace: EditorWorkspace | undefined;
+    private session: EditorSession | undefined;
+    private readonly canvases = new Map<BlueprintEditor, BlueprintCanvasController>();
+
+    public constructor(private readonly servicesOrNone: () => ProjectServerServices | undefined) {
+    }
+
+    public get active(): BlueprintEditor | undefined {
+        return this.shown ? this.bound?.active : undefined;
+    }
+
+    public editors(): BlueprintEditors | undefined {
+        return this.bound;
+    }
+
+    public canvas(): BlueprintCanvasController | undefined {
+        const editor = this.active;
+        return editor === undefined ? undefined : this.canvasOf(editor);
+    }
+
+    public focusedUndo(): UndoStack | undefined {
+        return this.focused ? this.active?.undo : undefined;
+    }
+
+    public bind(workspaceOrNone: EditorWorkspace | undefined): void {
+        if (workspaceOrNone !== this.workspace) {
+            this.release();
+            this.workspace = workspaceOrNone;
+            this.session = workspaceOrNone?.session;
+            this.bound = workspaceOrNone === undefined ? undefined : new BlueprintEditors(blueprintEditorHostOf(workspaceOrNone, request => this.report(request)));
+            return;
+        }
+        if (workspaceOrNone === undefined || workspaceOrNone.session === this.session) return;
+        this.session = workspaceOrNone.session;
+        this.bound?.rebind();
+    }
+
+    public open(path: string): void {
+        const editors = this.bound;
+        if (editors === undefined) return;
+        this.shown = true;
+        editors.open(path).catch(error => this.workspace?.notice("error", `${path} did not open: ${errorText(error)}`));
+    }
+
+    public showScene(): void {
+        this.shown = false;
+        this.focused = false;
+        this.palette = undefined;
+    }
+
+    public showBlueprint(path: string): void {
+        const editors = this.bound;
+        if (editors?.editorOf(path) === undefined) return;
+        editors.activate(path);
+        this.shown = true;
+    }
+
+    public async close(path: string): Promise<void> {
+        const editors = this.bound;
+        if (editors === undefined || !(await editors.close(path))) return;
+        if (editors.active === undefined) this.showScene();
+        for (const editor of [...this.canvases.keys()]) if (editors.editorOf(editor.path) !== editor) this.canvases.delete(editor);
+    }
+
+    public useLook(look: EditorAppBlueprintLook): void {
+        if (look === this.look) return;
+        this.look = look;
+        for (const canvas of this.canvases.values()) canvas.view.setScale(look.scale);
+    }
+
+    public dispose(): void {
+        this.release();
+        this.workspace = undefined;
+        this.session = undefined;
+    }
+
+    private canvasOf(editor: BlueprintEditor): BlueprintCanvasController {
+        const existing = this.canvases.get(editor);
+        if (existing !== undefined) return existing;
+        const blueprints = this;
+        const host: BlueprintCanvasHost = {
+            get reach() {
+                return blueprints.look.reach;
+            },
+            get clickSlop() {
+                return blueprints.look.clickSlop;
+            },
+            viewSize: () => this.viewSize,
+            openPalette: request => this.palette = {editor, request},
+        };
+        const canvas = new BlueprintCanvasController(editor, new BlueprintView(this.look.scale), host);
+        this.canvases.set(editor, canvas);
+        return canvas;
+    }
+
+    private report(request: BlueprintReportRequest): Promise<BlueprintReport> {
+        const services = this.servicesOrNone();
+        return services === undefined ? Promise.reject(new Error(NO_BLUEPRINT_REPORTS_TEXT)) : services.blueprintReport(request);
+    }
+
+    private release(): void {
+        this.bound?.dispose();
+        this.bound = undefined;
+        this.canvases.clear();
+        this.showScene();
+    }
+}

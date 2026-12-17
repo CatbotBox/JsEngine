@@ -21,6 +21,7 @@ import type {ProjectWorldSession} from "../../model/projectWorldSession";
 import {ProjectWorldWorkspace} from "../../model/projectWorldWorkspace";
 import type {StackMapper} from "../../model/stackMapper";
 import {StoredGameViewAspect} from "../../model/storedGameViewAspect";
+import {EditorAppBlueprints} from "./editorAppBlueprints";
 import {EditorAppCommands} from "./editorAppCommands";
 import {EditorAppDialogs} from "./editorAppDialogs";
 import {EditorAppNotices} from "./editorAppNotices";
@@ -60,6 +61,7 @@ export class EditorAppProject extends Resource implements ProjectPlayWorld {
         createPreviewAudioContext: noPreviewAudioContext,
         consoleLog: this.console.log,
     });
+    public readonly blueprints: EditorAppBlueprints = new EditorAppBlueprints(() => this.session?.services);
     public readonly commands: EditorAppCommands = new EditorAppCommands({
         workspaceOrNone: () => this.workspace,
         projectOrNone: () => this.projectPanel,
@@ -71,6 +73,7 @@ export class EditorAppProject extends Resource implements ProjectPlayWorld {
         gameViewAspect: this.gameViewAspect,
         gameTarget: gameTargetOptionsOf(this),
         sceneViews: this.sceneViews,
+        blueprints: this.blueprints,
     }, this.ui);
     public readonly palette: CommandPaletteChoices = new CommandPaletteChoices(this.commands.registry);
     public session: EditorAppProjectSession | undefined = undefined;
@@ -137,6 +140,7 @@ export class EditorAppProject extends Resource implements ProjectPlayWorld {
     }
 
     public close(): void {
+        this.blueprints.dispose();
         this.sceneViews.dispose();
         this.uiView.dispose();
         this.session?.dispose();

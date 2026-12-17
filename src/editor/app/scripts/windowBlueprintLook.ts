@@ -1,0 +1,62 @@
+import {TextColor} from "@jsengine/engine/rendering";
+import type {EditorAppBlueprintLook} from "./blueprintLook";
+import {EDITOR_CSS_COLORS as css} from "./editorCssColors";
+import {EDITOR_CSS_ROW_PX} from "./editorCssFont";
+import {cssPxAcross, EDITOR_CSS_UNIT_PX} from "./editorCssLengths";
+
+const EXACT_PLACEMENT = 0;
+const PIN_REACH_UNITS = 1.2;
+const WIRE_REACH_UNITS = 0.5;
+const CLICK_SLOP_UNITS = 0.5;
+const GRID_STEP_PX = 16;
+const GRID_STEPS_PER_MAJOR = 8;
+const NODE_PADDING_PX = 6;
+const EXEC_WIRE_PX = 3;
+const DATA_WIRE_PX = 2;
+const SELECTED_WIRE_PX = 4;
+const OUTLINE_GAP_UNITS = 0;
+const OUTLINE_PX = 2;
+const BRIGHT_TEXT = TextColor.packedRgb(0xf0f4fa);
+
+export const WINDOW_BLUEPRINT_LOOK: EditorAppBlueprintLook = {
+    scale: {x: 1 / EDITOR_CSS_UNIT_PX, y: 1 / EDITOR_CSS_ROW_PX},
+    placementStep: EXACT_PLACEMENT,
+    reach: {pin: PIN_REACH_UNITS, wire: WIRE_REACH_UNITS},
+    clickSlop: CLICK_SLOP_UNITS,
+    background: css.background,
+    gridOrNone: {minor: TextColor.packedRgb(0x0c111a), major: TextColor.packedRgb(0x151d29), stepGraphUnits: GRID_STEP_PX, stepsPerMajor: GRID_STEPS_PER_MAJOR},
+    body: css.panelRaised,
+    bodyOutlineOrNone: css.border,
+    text: css.text,
+    literal: css.muted,
+    headers: {
+        event: TextColor.packedRgb(0x7d2b2b),
+        statement: TextColor.packedRgb(0x1f4a75),
+        expression: TextColor.packedRgb(0x2b5a39),
+        unknown: TextColor.packedRgb(0x3a4250),
+    },
+    headerText: BRIGHT_TEXT,
+    paddingX: cssPxAcross(NODE_PADDING_PX),
+    wires: {
+        exec: BRIGHT_TEXT,
+        byType: {
+            number: TextColor.packedRgb(0x8fd16a),
+            integer: TextColor.packedRgb(0x3fc7b5),
+            boolean: TextColor.packedRgb(0xe05a5a),
+            string: TextColor.packedRgb(0xe07ae6),
+            vec2: TextColor.packedRgb(0xf2d45c),
+            vec3: TextColor.packedRgb(0xf2b33d),
+            entity: TextColor.packedRgb(0x5aa8ff),
+            pendingEntity: TextColor.packedRgb(0x8c96ff),
+        },
+        asset: TextColor.packedRgb(0xff9d4d),
+        other: css.muted,
+        execThickness: EXEC_WIRE_PX,
+        dataThickness: DATA_WIRE_PX,
+        selectedThickness: SELECTED_WIRE_PX,
+    },
+    selection: TextColor.packedRgb(0xffb347),
+    problem: css.danger,
+    outlinesOrNone: {gap: OUTLINE_GAP_UNITS, thickness: OUTLINE_PX},
+    glyphs: {exec: "▶", openExec: "▷", data: "●", openData: "○"},
+};
