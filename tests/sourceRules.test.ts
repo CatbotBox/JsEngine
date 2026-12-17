@@ -256,6 +256,7 @@ const LONG_FILE_REASONS: Readonly<Record<string, string>> = {
     "src/editor/launch/startScreen.ts": "start screen class: recent projects list and action buttons",
     "src/editor/launch/terminalInputEncoder.ts": "xterm input encoding: escape tables for keys, modifiers and SGR mouse, plus the encoder class",
     "src/editor/model/audioClipPreview.ts": "one class for playing audio clip previews through Web Audio",
+    "src/editor/model/blueprintDebugSession.ts": "one blueprint debug session class: per-graph watch, debug entity and breakpoints sent in order and again after a restart, and its trace queries",
     "src/editor/model/blueprints/blueprintCanvasController.ts": "one blueprint canvas controller class: clicks, node moves, marquees, pans, pending wires with detach and palette drops",
     "src/editor/model/blueprints/blueprintEditor.ts": "one open blueprint class: versioned load and save, reload when clean, changed-on-disk warning and its background work",
     "src/editor/model/blueprints/blueprintEditors.ts": "one class for the open blueprints: open or focus, close asking to save, active path, save all and disk change routing",
