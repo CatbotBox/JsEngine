@@ -13,6 +13,7 @@ export function openProjectFile(panel: ProjectPanelState, path: string, kind: Pr
     const workspace = panel.workspace;
     if (kind === "scene" || kind === "prefab") void workspace.scenes.open(path);
     else if (kind === "dataAsset") workspace.openDataAsset(path);
+    else if (kind === "blueprint" && panel.services.openBlueprint !== undefined) panel.services.openBlueprint(path);
     else void openProjectFileExternally(panel, path);
 }
 
