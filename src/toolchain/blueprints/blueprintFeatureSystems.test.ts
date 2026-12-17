@@ -11,11 +11,19 @@ import {GENERATED_SYSTEMS_FILE} from "../projectLayout";
 type GraphNode = readonly [id: string, type: string, values?: Readonly<Record<string, unknown>>];
 type GraphLink = readonly [from: string, to: string];
 
+interface GraphFunction {
+    readonly name: string;
+    readonly nodes: readonly GraphNode[];
+    readonly links: readonly GraphLink[];
+}
+
 interface FeatureCase {
     readonly feature: string;
     readonly nodes: readonly GraphNode[];
     readonly links: readonly GraphLink[];
     readonly brings: readonly string[];
+    readonly functions?: readonly GraphFunction[];
+    readonly scripts?: Readonly<Record<string, string>>;
 }
 
 const GENERATOR_TEST_TIMEOUT_MS = 60_000;
@@ -28,6 +36,8 @@ const SPREAD_LIST = /\.\.\.([A-Z0-9_]+)/g;
 const CLIP_VARIABLE = {name: "clip", type: "audioClip", default: null};
 const TICK: GraphNode = ["tick", "event.tick"];
 const SELF: GraphNode = ["self", "entity.self"];
+const SAY_SCRIPT = "scripts/say.ts";
+const SAY_SOURCE = "export function say(text: string): void {\n    console.log(text);\n}\n";
 const folders: string[] = [];
 
 function write(folder: string, path: string, text: string): void {
@@ -35,26 +45,31 @@ function write(folder: string, path: string, text: string): void {
     writeFileSync(join(folder, path), text);
 }
 
-function blueprintText(nodes: readonly GraphNode[], links: readonly GraphLink[]): string {
+function nodesOf(nodes: readonly GraphNode[]): object[] {
+    return nodes.map(([id, type, values = {}], index) => ({id, type, at: [index * NODE_SPACING, 0], values}));
+}
+
+function blueprintText(nodes: readonly GraphNode[], links: readonly GraphLink[], functions: readonly GraphFunction[] = []): string {
     return JSON.stringify({
         format: BLUEPRINT_FILE_FORMAT,
         version: BLUEPRINT_FILE_VERSION,
         component: {name: "Feature", category: "Features", requires: [], includeDisabled: false},
         variables: [CLIP_VARIABLE],
         settings: {after: [], before: [], roles: "ClientAndServer", predicted: false},
-        nodes: nodes.map(([id, type, values = {}], index) => ({id, type, at: [index * NODE_SPACING, 0], values})),
+        nodes: nodesOf(nodes),
         links,
-        functions: [],
+        functions: functions.map(each => ({...each, nodes: nodesOf(each.nodes)})),
     });
 }
 
-function generatedSystemLists(nodes: readonly GraphNode[], links: readonly GraphLink[]): string[] {
+function generatedSystemLists(nodes: readonly GraphNode[], links: readonly GraphLink[], functions: readonly GraphFunction[] = [], scripts: Readonly<Record<string, string>> = {}): string[] {
     const folder = mkdtempSync(FIXTURE_PREFIX);
     folders.push(folder);
     linkEnginePackages(folder);
     write(folder, PROJECT_MANIFEST_FILE, JSON.stringify({name: "Features"}));
     write(folder, SCENE_FILE, SCENE_TEXT);
-    write(folder, BLUEPRINT_FILE, blueprintText(nodes, links));
+    for (const [path, text] of Object.entries(scripts)) write(folder, path, text);
+    write(folder, BLUEPRINT_FILE, blueprintText(nodes, links, functions));
     writeGeneratedFiles(folder);
     return [...readFileSync(join(folder, GENERATED_SYSTEMS_FILE), "utf8").matchAll(SPREAD_LIST)].map(match => match[1]);
 }
@@ -90,6 +105,20 @@ const CASES: readonly FeatureCase[] = [
     {feature: "scene.load", nodes: [TICK, ["next", "scene.load", {scene: SCENE_FILE}]], links: [["tick.then", "next.in"]], brings: []},
     {feature: "app.quit", nodes: [TICK, ["leave", "app.quit"]], links: [["tick.then", "leave.in"]], brings: []},
     {feature: "ui.click", nodes: [["clicked", "ui.click"], ["say", "debug.print", {value: "clicked"}]], links: [["clicked.then", "say.in"]], brings: ["UI_INPUT_SYSTEMS"]},
+    {
+        feature: "event.custom",
+        nodes: [TICK, SELF, ["raise", "event.raise", {event: "Feature.rang"}], ["rang", "event.custom", {event: "rang"}], ["say", "debug.print", {value: "rang"}]],
+        links: [["tick.then", "raise.in"], ["self.entity", "raise.entity"], ["rang.then", "say.in"]],
+        brings: [],
+    },
+    {
+        feature: "function.call",
+        nodes: [TICK, ["call", "function.call", {function: "shout"}]],
+        links: [["tick.then", "call.in"]],
+        functions: [{name: "shout", nodes: [["entry", "function.entry"], ["say", "debug.print", {value: "shout"}]], links: [["entry.then", "say.in"]]}],
+        brings: [],
+    },
+    {feature: "script.call", nodes: [TICK, ["call", "script.call", {function: "scripts/say#say", text: "hi"}]], links: [["tick.then", "call.in"]], scripts: {[SAY_SCRIPT]: SAY_SOURCE}, brings: []},
 ];
 
 let baseline: readonly string[] | undefined;
@@ -104,10 +133,10 @@ afterEach(() => {
 });
 
 describe("blueprint feature systems", () => {
-    for (const {feature, nodes, links, brings} of CASES) {
+    for (const {feature, nodes, links, brings, functions, scripts} of CASES) {
         test(`a project whose only use of ${feature} is one blueprint node gets ${brings.length === 0 ? "no system list" : brings.join(" and ")} and nothing else`, () => {
             const known = new Set(baselineSystemLists());
-            const lists = generatedSystemLists(nodes, links);
+            const lists = generatedSystemLists(nodes, links, functions, scripts);
             expect(lists.filter(list => !known.has(list))).toEqual([...brings]);
             expect([...known].filter(list => !lists.includes(list))).toEqual([]);
         }, GENERATOR_TEST_TIMEOUT_MS);
