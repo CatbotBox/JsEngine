@@ -1,8 +1,8 @@
+import type {BlueprintParameter} from "../../../engine/blueprints/blueprintDocument";
 import {isBlueprintValue, isBlueprintValueType} from "../../../engine/blueprints/blueprintValues";
 import type {BlueprintValueType} from "../../../engine/blueprints/blueprintValues";
 import {isSceneJsonObject} from "../../../engine/scene/sceneDocument";
 import type {SceneJsonObject, SceneJsonValue} from "../../../engine/scene/sceneDocument";
-import type {BlueprintParameter} from "../../../engine/blueprints/blueprintDocument";
 import type {BlueprintState} from "./blueprintGraphJson";
 import {withoutPin, withPinValuesKept, withRenamedPin} from "./blueprintPinEdits";
 

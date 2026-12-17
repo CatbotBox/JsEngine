@@ -20,6 +20,7 @@ import {EditorAppBlueprintLinesSystem} from "./blueprintCanvasLines";
 import {EditorAppBlueprintNodesSystem} from "./blueprintCanvasNodes";
 import {EditorAppBlueprintDetails} from "./blueprintComponents";
 import {EditorAppBlueprintDetailsSystem} from "./blueprintDetails";
+import {EditorAppBlueprintGraphSystem} from "./blueprintGraphSelect";
 import {EditorAppBlueprintPaletteSystem} from "./blueprintPalettePicker";
 import {EditorAppBlueprintStatusSystem} from "./blueprintStatusLine";
 import {EditorAppBlueprintViewSystem} from "./blueprintViewPanel";
@@ -37,7 +38,7 @@ const SCREEN_HEIGHT = 48;
 const SCHEMAS: readonly SchemaEntry[] = [...SCENE_PANEL_SCHEMAS, ...markerSchemas([...Object.values(inspectorComponents), ...Object.values(systemsComponents), EditorAppBlueprintDetails])];
 const BLUEPRINT_SYSTEMS = [
     EditorAppSceneTabsSystem, EditorAppBlueprintViewSystem, EditorAppBlueprintInputSystem, EditorAppBlueprintNodesSystem, EditorAppBlueprintLinesSystem,
-    EditorAppBlueprintPaletteSystem, EditorAppBlueprintStatusSystem, EditorAppBlueprintDetailsSystem,
+    EditorAppBlueprintPaletteSystem, EditorAppBlueprintStatusSystem, EditorAppBlueprintDetailsSystem, EditorAppBlueprintGraphSystem,
 ];
 const NOT_USED = (): Promise<never> => Promise.reject(new Error("not used"));
 

@@ -1,24 +1,19 @@
 import {isSceneJsonObject} from "../../../engine/scene/sceneDocument";
 import type {SceneJsonObject} from "../../../engine/scene/sceneDocument";
-import type {BlueprintPaletteEntry} from "../../project/blueprintReportApi";
 import {nodeIdOf, nodeTypeOf, nodeValuesOf} from "./blueprintGraphJson";
 import type {BlueprintState} from "./blueprintGraphJson";
 import {identifierProblem, parametersIn} from "./blueprintParameterEdits";
 import type {BlueprintParameterList} from "./blueprintParameterEdits";
 import {allNodesOf, withNodesChanged} from "./blueprintPinEdits";
-import {EXEC_PIN_TYPE} from "./blueprintPinRules";
 
 export const CUSTOM_EVENT_TYPE = "event.custom";
 export const RAISE_EVENT_TYPE = "event.raise";
 export const EVENT_SETTING = "event";
 export const PARAMETERS_SETTING = "parameters";
-export const CUSTOM_EVENT_TITLE = "Custom Event";
-export const CUSTOM_EVENT_CATEGORY = "Events";
 
 const FRESH_EVENT_BASE = "event";
 const FRESH_PARAMETER_BASE = "parameter";
 const FIRST_FRESH_NUMBER = 1;
-const EXEC_THEN = "then";
 const RAISED_SEPARATOR = ".";
 const NO_COMPONENT = "";
 
@@ -89,15 +84,5 @@ export function eventParameterList(nodeId: string): BlueprintParameterList {
             const node = eventOf(state), name = node === undefined ? undefined : customEventNameOf(node);
             return new Set(name === undefined ? [] : [nodeId, ...raisesOf(state, name).map(nodeIdOf)]);
         },
-    };
-}
-
-export function customEventPaletteEntry(state: BlueprintState): BlueprintPaletteEntry {
-    return {
-        title: CUSTOM_EVENT_TITLE,
-        category: CUSTOM_EVENT_CATEGORY,
-        type: CUSTOM_EVENT_TYPE,
-        values: {[EVENT_SETTING]: freshEventName(state), [PARAMETERS_SETTING]: []},
-        pins: [{name: EXEC_THEN, direction: "out", type: EXEC_PIN_TYPE}],
     };
 }

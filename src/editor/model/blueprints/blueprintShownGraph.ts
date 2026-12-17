@@ -3,14 +3,15 @@ import type {SceneJsonObject, SceneJsonValue} from "../../../engine/scene/sceneD
 import {nodeIdOf, nodesOf} from "./blueprintGraphJson";
 import type {BlueprintState} from "./blueprintGraphJson";
 
-export type BlueprintGraphName = string | null;
+export const EVENT_GRAPH = null;
+
+export type BlueprintGraphName = string | typeof EVENT_GRAPH;
 
 export interface BlueprintSnapshot {
     readonly state: BlueprintState;
     readonly graph: BlueprintGraphName;
 }
 
-export const EVENT_GRAPH: BlueprintGraphName = null;
 export const EVENT_GRAPH_TITLE = "Event Graph";
 export const NO_FUNCTION_INDEX = -1;
 

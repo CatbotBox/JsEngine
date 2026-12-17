@@ -3,8 +3,8 @@ import {freshNodeId, nodeIdOf, nodesOf, nodeTypeOf, nodeValuesOf, pinReference} 
 import type {BlueprintState} from "./blueprintGraphJson";
 import {identifierProblem, parametersIn} from "./blueprintParameterEdits";
 import type {BlueprintParameterList} from "./blueprintParameterEdits";
-import {allNodesOf, withNodesChanged} from "./blueprintPinEdits";
 import {takenNodeIdsOf} from "./blueprintNodeEdits";
+import {allNodesOf, withNodesChanged} from "./blueprintPinEdits";
 import {functionsOf} from "./blueprintShownGraph";
 
 export type BlueprintFunctionSide = "inputs" | "outputs";

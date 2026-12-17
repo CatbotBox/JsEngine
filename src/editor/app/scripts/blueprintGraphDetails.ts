@@ -1,6 +1,6 @@
 import type {Entity} from "@jsengine/engine/core";
 import type {EditorFieldDescription} from "../../editorProtocol";
-import {addVariable, BLUEPRINT_VALUE_TYPES, removeVariable, variableNameProblem} from "../../model/blueprints";
+import {addFunction, addVariable, BLUEPRINT_VALUE_TYPES, removeVariable, variableNameProblem} from "../../model/blueprints";
 import type {BlueprintDocument, BlueprintEditor, BlueprintValueType, BlueprintVariable} from "../../model/blueprints";
 import {detailsButton, detailsLine, detailsText} from "./blueprintDetailsBuild";
 import type {BlueprintDetailsBuild} from "./blueprintDetailsBuild";
@@ -11,6 +11,8 @@ export const BLUEPRINT_VARIABLES_HEADING = "Variables";
 export const ADD_VARIABLE_TEXT = "Add Variable";
 export const REMOVE_VARIABLE_TEXT = "Remove";
 export const NO_VARIABLES_TEXT = "No variables";
+export const BLUEPRINT_FUNCTIONS_HEADING = "Functions";
+export const ADD_FUNCTION_TEXT = "Add Function";
 
 const NEW_VARIABLE_PREFIX = "variable";
 const NEW_VARIABLE_TYPE: BlueprintValueType = "number";
@@ -78,5 +80,7 @@ export function buildGraphDetails(build: BlueprintDetailsBuild, root: Entity, do
         const name = freshVariableName(editor);
         if (name !== undefined) addVariable(editor, name, NEW_VARIABLE_TYPE);
     }));
+    parts.push(detailsLine(build, root, "functionsHeading", BLUEPRINT_FUNCTIONS_HEADING, look.note));
+    parts.push(detailsButton(build, root, "addFunction", ADD_FUNCTION_TEXT, () => addFunction(editor)));
     return parts;
 }

@@ -4,6 +4,7 @@ import {RenderingSystemGroup} from "@jsengine/engine/rendering";
 import {childEntitiesOf, parentEntityOf} from "@jsengine/engine/scene";
 import {TranslationSystemGroup} from "@jsengine/engine/translation";
 import {NOT_IN_TREE, UiRect, UiTreeIndex} from "@jsengine/engine/ui";
+import {showGraphHolding} from "../../model/blueprints";
 import type {EditorWorkspace} from "../../model/editorWorkspace";
 import {EditorAppBlueprintCanvas, EditorAppBlueprintDetails, EditorAppBlueprintView} from "./blueprintComponents";
 import {placeBlueprintView} from "./blueprintViewPlacing";
@@ -43,7 +44,7 @@ export class EditorAppBlueprintViewSystem extends System {
         this.returnToSceneWhenItChanges(blueprints, project.workspace);
         const active = blueprints.active, shown = active !== undefined;
         const hitNode = blueprints.debug.follow(active, project.play.mode, project.workspace);
-        if (hitNode !== undefined && active !== undefined) blueprints.framing = {editor: active, nodeIds: [hitNode]};
+        if (hitNode !== undefined && active !== undefined && showGraphHolding(active, hitNode)) blueprints.framing = {editor: active, nodeIds: [hitNode]};
         for (const view of entitiesIncludingDisabled(this._views)) {
             showIf(this.world, view, shown);
             for (const sibling of this.sceneSiblingsOf(view)) showIf(this.world, sibling, !shown);

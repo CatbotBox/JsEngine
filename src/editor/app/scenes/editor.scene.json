@@ -1652,6 +1652,28 @@
       }
     },
     {
+      "id": 136,
+      "name": "blueprintGraphs",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 129
+        },
+        "UiLayout": {
+          "direction": "row",
+          "gap": 1,
+          "paddingLeft": 1,
+          "paddingRight": 1,
+          "align": "center"
+        },
+        "UiSize": {
+          "widthMode": "fill",
+          "width": 1
+        },
+        "EditorAppBlueprintGraphs": {}
+      }
+    },
+    {
       "id": 130,
       "name": "blueprintCanvas",
       "enabled": true,

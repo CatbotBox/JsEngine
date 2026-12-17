@@ -1,8 +1,9 @@
 import {describe, expect, test} from "../../../engine/testing/harness";
 import type {SceneJsonObject} from "../../../engine/scene/sceneDocument";
-import {customEventPaletteEntry, eventNameProblem, eventParameterList, freshEventName, withRenamedEvent} from "./blueprintCustomEventEdits";
+import {eventNameProblem, eventParameterList, freshEventName, withRenamedEvent} from "./blueprintCustomEventEdits";
 import {linksOf, nodesOf, nodeValuesOf} from "./blueprintGraphJson";
 import type {BlueprintState} from "./blueprintGraphJson";
+import {customEventPaletteEntry} from "./blueprintPaletteDrop";
 import {withAddedParameter, withoutParameter, withRenamedParameter, withRetypedParameter} from "./blueprintParameterEdits";
 import {allNodesOf} from "./blueprintPinEdits";
 import {interopState} from "./blueprintTestGraph";
