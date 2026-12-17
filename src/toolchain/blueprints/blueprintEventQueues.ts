@@ -1,4 +1,4 @@
-import type {BlueprintParameter} from "../../engine/blueprints/blueprintDocument";
+import type {BlueprintComponent, BlueprintParameter} from "../../engine/blueprints/blueprintDocument";
 import {GENERATED_INDENT} from "../generate/generatedModule";
 import type {CustomEvent} from "./blueprintCustomEvents";
 import {ENTITY_TYPE, RESOURCE_CLASS, VEC, WORLD_TYPE} from "./blueprintEngineNames";
@@ -17,6 +17,7 @@ const CALLS_SUFFIX = "Calls";
 const EVENTS_SUFFIX = "Events";
 const QUEUE_CLASS_HINT = "CallQueue";
 const LIST_SEPARATOR = ", ";
+const ANY_SEPARATOR = " || ";
 
 function isVector(parameter: BlueprintParameter): boolean {
     return parameter.type === "vec2" || parameter.type === "vec3";
@@ -27,7 +28,7 @@ export class EventQueueLines {
     private queueClass: string | undefined;
     private eventsClass: string | undefined;
 
-    public constructor(private readonly module: BlueprintModule, private readonly events: ReadonlyMap<string, CustomEvent>) {
+    public constructor(private readonly module: BlueprintModule, private readonly events: ReadonlyMap<string, CustomEvent>, private readonly component: BlueprintComponent) {
     }
 
     public calls(event: CustomEvent, world: string): CustomEventCalls {
@@ -48,7 +49,14 @@ export class EventQueueLines {
         const head = `public static ${raiseMethodName(event.name)}(${parameters.join(LIST_SEPARATOR)}): void {`;
         if (this.eventsClass === undefined || !this.callTypes.has(event.name)) return [`${head}}`];
         const fields = [ENTITY_PARAMETER, ...event.parameters.map(parameter => isVector(parameter) ? `${parameter.name}: ${this.module.value(VEC)}.clone(${parameter.name})` : parameter.name)];
-        return [head, `${GENERATED_INDENT}${WORLD_PARAMETER}.resources.getOrCreate(${this.eventsClass}).${event.name}.push({${fields.join(LIST_SEPARATOR)}});`, "}"];
+        return [head, `${GENERATED_INDENT}${this.unownedReturn()}`, `${GENERATED_INDENT}${WORLD_PARAMETER}.resources.getOrCreate(${this.eventsClass}).${event.name}.push({${fields.join(LIST_SEPARATOR)}});`, "}"];
+    }
+
+    private unownedReturn(): string {
+        const entities = `${WORLD_PARAMETER}.entityManager`;
+        const owned = [`${entities}.exists(${ENTITY_PARAMETER})`, `${entities}.hasComponent(${ENTITY_PARAMETER}, ${this.module.componentName})`];
+        if (!this.component.includeDisabled) owned.push(`${entities}.isEnabled(${ENTITY_PARAMETER})`);
+        return `if (${owned.map(check => `!${check}`).join(ANY_SEPARATOR)}) return;`;
     }
 
     public blocks(): (readonly string[])[] {

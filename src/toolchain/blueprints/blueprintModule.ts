@@ -73,7 +73,7 @@ export class BlueprintModule implements ModuleContext {
         for (const graphFunction of scope.document.functions) this.exactName(graphFunction.name);
         for (const local of LOCAL_NAMES) this.names.claim(local);
         for (const parameter of parameterNamesOf(scope)) if (!this.names.isTaken(parameter)) this.names.claim(parameter);
-        this.eventQueues = new EventQueueLines(this, scope.customEvents);
+        this.eventQueues = new EventQueueLines(this, scope.customEvents, scope.document.component);
     }
 
     public customEventCalls(event: CustomEvent, world: string): CustomEventCalls {

@@ -21,10 +21,12 @@ export class Scorer extends Component {
     public lastCount = 0;
 
     public static raiseScored(world: World, entity: Entity, points: number): void {
+        if (!world.entityManager.exists(entity) || !world.entityManager.hasComponent(entity, Scorer) || !world.entityManager.isEnabled(entity)) return;
         world.resources.getOrCreate(ScorerEvents).scored.push({entity, points});
     }
 
     public static raiseCounted(world: World, entity: Entity, count: number): void {
+        if (!world.entityManager.exists(entity) || !world.entityManager.hasComponent(entity, Scorer) || !world.entityManager.isEnabled(entity)) return;
         world.resources.getOrCreate(ScorerEvents).counted.push({entity, count});
     }
 }
