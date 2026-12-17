@@ -8,8 +8,6 @@ export type BreakpointsMode = "armed" | "ignored";
 
 export const NO_TRACED_TICK = 0;
 
-const NO_BREAKPOINTS: ReadonlySet<string> = new Set();
-
 export class BlueprintTraceGraph {
     public path: string | undefined = undefined;
     public system: System | undefined = undefined;
@@ -17,7 +15,7 @@ export class BlueprintTraceGraph {
     public readonly rowCallbacks = new WeakMap<object, unknown>();
     private watched = false;
     private debugEntity: Entity | null = null;
-    private breakpoints: ReadonlySet<string> = NO_BREAKPOINTS;
+    private breakpoints: ReadonlySet<string> = new Set();
     private breakpointsMode: BreakpointsMode = "ignored";
     private tick = NO_TRACED_TICK;
     private entity: Entity | null = null;
@@ -45,7 +43,7 @@ export class BlueprintTraceGraph {
     public unwatch(): void {
         this.watched = false;
         this.debugEntity = null;
-        this.breakpoints = NO_BREAKPOINTS;
+        this.breakpoints = new Set();
         this.clearTick();
     }
 
