@@ -16,10 +16,12 @@ export class Alarm extends Component {
     public rings = 0;
 
     public static raiseQuiet(world: World, entity: Entity): void {
+        if (!world.entityManager.exists(entity) || !world.entityManager.hasComponent(entity, Alarm) || !world.entityManager.isEnabled(entity)) return;
         world.resources.getOrCreate(AlarmEvents).quiet.push({entity});
     }
 
     public static raiseRang(world: World, entity: Entity, loudness: number, source: Entity, at: ReadonlyVec<3>): void {
+        if (!world.entityManager.exists(entity) || !world.entityManager.hasComponent(entity, Alarm) || !world.entityManager.isEnabled(entity)) return;
         world.resources.getOrCreate(AlarmEvents).rang.push({entity, loudness, source, at: Vec.clone(at)});
     }
 
