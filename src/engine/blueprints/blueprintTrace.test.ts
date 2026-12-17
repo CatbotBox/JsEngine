@@ -1,6 +1,6 @@
 import {makeEntityHandle} from "../core/entity";
 import {describe, expect, test} from "../testing/harness";
-import {tracedRows, traceNode, traceValue} from "./blueprintTraceCalls";
+import {BLUEPRINT_TRACE_CONSTANT, BLUEPRINT_TRACE_DEFINE, tracedRows, traceNode, traceValue} from "./blueprintTraceCalls";
 import {BlueprintTraceGraph} from "./blueprintTraceGraph";
 import {plainTraceValue} from "./blueprintTraceValues";
 
@@ -77,6 +77,12 @@ describe("BlueprintTraceGraph", () => {
         expect(tracedRows(undefined, callback)).toBe(callback);
         expect(tracedRows(trace, callback)).toBe(tracedRows(trace, callback));
         expect(tracedRows(trace, callback)({entity: FIRST, speed: 4})).toBe(4);
+    });
+});
+
+describe("the trace build constant", () => {
+    test("is defined through globalThis, so unbundled code reads it as unset instead of failing", () => {
+        expect(BLUEPRINT_TRACE_DEFINE).toBe(`globalThis.${BLUEPRINT_TRACE_CONSTANT}`);
     });
 });
 
