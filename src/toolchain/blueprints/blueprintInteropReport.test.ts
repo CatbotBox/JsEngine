@@ -1,24 +1,26 @@
 import {describe, expect, test} from "../../engine/testing/harness";
 import {parseBlueprintFile} from "../../engine/blueprints/blueprintFile";
-import type {BlueprintReport} from "../../editor/project/blueprintReportApi";
+import type {BlueprintReportResponse} from "../../editor/project/blueprintReportApi";
 import {blueprintFixtureCatalog, blueprintFixtureText} from "./blueprintFixtures";
 import {blueprintReportOf} from "./blueprintReport";
 
-function report(name: string): BlueprintReport {
-    return blueprintReportOf(blueprintFixtureText(name), `blueprints/${name}.blueprint.json`, blueprintFixtureCatalog());
+const NO_KNOWN_PALETTE_KEY = undefined;
+
+function report(name: string): BlueprintReportResponse {
+    return blueprintReportOf(blueprintFixtureText(name), `blueprints/${name}.blueprint.json`, blueprintFixtureCatalog(), NO_KNOWN_PALETTE_KEY);
 }
 
-function pinsOf(reported: BlueprintReport, id: string): string[] {
+function pinsOf(reported: BlueprintReportResponse, id: string): string[] {
     return reported.nodes.find(node => node.id === id)?.pins.map(pin => `${pin.direction} ${pin.name} ${pin.type}${pin.optional === true ? " optional" : ""}`) ?? [];
 }
 
-function labelOf(reported: BlueprintReport, id: string): string | undefined {
+function labelOf(reported: BlueprintReportResponse, id: string): string | undefined {
     const node = reported.nodes.find(each => each.id === id);
     return node === undefined ? undefined : `${node.category}: ${node.title}`;
 }
 
-function paletteOf(reported: BlueprintReport, type: string): string[] {
-    return reported.palette.filter(entry => entry.type === type).map(entry => `${entry.category}: ${entry.title} ${JSON.stringify(entry.values)}`);
+function paletteOf(reported: BlueprintReportResponse, type: string): string[] {
+    return (reported.palette ?? []).filter(entry => entry.type === type).map(entry => `${entry.category}: ${entry.title} ${JSON.stringify(entry.values)}`);
 }
 
 describe("blueprint report for functions and custom events", () => {
@@ -73,5 +75,24 @@ describe("blueprint report for functions and custom events", () => {
         expect(labelOf(reported, "rang")).toBe("Events: Custom Event rang");
         expect(pinsOf(reported, "rang")).toEqual(["out then exec", "out loudness number", "out source entity", "out at vec3"]);
         expect(pinsOf(reported, "raiseRang")).toEqual(["in in exec", "in entity entity", "in loudness number", "in source entity", "in at vec3", "out then exec"]);
+    });
+
+    test("the palette key changes when a graph function's signature or a custom event's parameters change", () => {
+        const catalog = blueprintFixtureCatalog();
+        const path = "blueprints/functions.blueprint.json";
+        const text = blueprintFixtureText("functions");
+        const json = JSON.parse(text);
+        const renamed = {...json, functions: json.functions.map((each: {name: string}, index: number) => index === 0 ? {...each, name: `${each.name}Renamed`} : each)};
+        const sent = blueprintReportOf(text, path, catalog, NO_KNOWN_PALETTE_KEY);
+        const changed = blueprintReportOf(JSON.stringify(renamed), path, catalog, sent.paletteKey);
+        expect(changed.paletteKey).not.toBe(sent.paletteKey);
+        expect(changed.palette).toBeDefined();
+        const eventsText = blueprintFixtureText("customEvents");
+        const events = JSON.parse(eventsText);
+        const widened = {...events, nodes: events.nodes.map((node: {type: string; values: {parameters?: unknown[]}}) => node.type === "event.custom" ? {...node, values: {...node.values, parameters: [...node.values.parameters ?? [], {name: "extra", type: "number"}]}} : node)};
+        const eventsPath = "blueprints/customEvents.blueprint.json";
+        const before = blueprintReportOf(eventsText, eventsPath, catalog, NO_KNOWN_PALETTE_KEY);
+        const after = blueprintReportOf(JSON.stringify(widened), eventsPath, catalog, before.paletteKey);
+        expect(after.paletteKey).not.toBe(before.paletteKey);
     });
 });
