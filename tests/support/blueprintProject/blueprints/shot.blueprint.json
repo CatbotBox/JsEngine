@@ -8,7 +8,11 @@
     "includeDisabled": false
   },
   "variables": [
-    {"name": "echo", "type": "prefab", "default": "prefabs/shot.prefab.json"}
+    {
+      "name": "echo",
+      "type": "prefab",
+      "default": "prefabs/shot.prefab.json"
+    }
   ],
   "settings": {
     "after": [],

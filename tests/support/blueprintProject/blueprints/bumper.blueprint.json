@@ -4,9 +4,7 @@
   "component": {
     "name": "Bumper",
     "category": "Blueprint Fixture",
-    "requires": [
-      "LocalPosition"
-    ],
+    "requires": ["LocalPosition"],
     "includeDisabled": false
   },
   "variables": [
@@ -41,19 +39,13 @@
     {
       "id": "entered",
       "type": "physics.contactEntered",
-      "at": [
-        0,
-        0
-      ],
+      "at": [0, 0],
       "values": {}
     },
     {
       "id": "countEntered",
       "type": "field.add",
-      "at": [
-        240,
-        0
-      ],
+      "at": [240, 0],
       "values": {
         "field": "Bumper.entered",
         "value": 1
@@ -62,10 +54,7 @@
     {
       "id": "remember",
       "type": "variable.set",
-      "at": [
-        480,
-        0
-      ],
+      "at": [480, 0],
       "values": {
         "variable": "lastOther"
       }
@@ -73,19 +62,13 @@
     {
       "id": "stayed",
       "type": "physics.contactStayed",
-      "at": [
-        720,
-        0
-      ],
+      "at": [720, 0],
       "values": {}
     },
     {
       "id": "countStayed",
       "type": "field.add",
-      "at": [
-        0,
-        160
-      ],
+      "at": [0, 160],
       "values": {
         "field": "Bumper.stayed",
         "value": 1
@@ -94,19 +77,13 @@
     {
       "id": "exited",
       "type": "physics.contactExited",
-      "at": [
-        240,
-        160
-      ],
+      "at": [240, 160],
       "values": {}
     },
     {
       "id": "countExited",
       "type": "field.add",
-      "at": [
-        480,
-        160
-      ],
+      "at": [480, 160],
       "values": {
         "field": "Bumper.exited",
         "value": 1
@@ -114,26 +91,11 @@
     }
   ],
   "links": [
-    [
-      "entered.then",
-      "countEntered.in"
-    ],
-    [
-      "countEntered.then",
-      "remember.in"
-    ],
-    [
-      "entered.other",
-      "remember.value"
-    ],
-    [
-      "stayed.then",
-      "countStayed.in"
-    ],
-    [
-      "exited.then",
-      "countExited.in"
-    ]
+    ["entered.then", "countEntered.in"],
+    ["countEntered.then", "remember.in"],
+    ["entered.other", "remember.value"],
+    ["stayed.then", "countStayed.in"],
+    ["exited.then", "countExited.in"]
   ],
   "functions": []
 }
