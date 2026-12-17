@@ -58,13 +58,13 @@
     {
       "id": "axes",
       "type": "vec3.break",
-      "at": [260, 900],
+      "at": [340, 900],
       "values": {}
     },
     {
       "id": "stepX",
       "type": "resource.get",
-      "at": [0, 1020],
+      "at": [0, 1040],
       "values": {
         "field": "Demo2dConfig.playerStepXUnits"
       }
@@ -72,7 +72,7 @@
     {
       "id": "stepY",
       "type": "resource.get",
-      "at": [0, 1120],
+      "at": [0, 1140],
       "values": {
         "field": "Demo2dConfig.playerStepYUnits"
       }
