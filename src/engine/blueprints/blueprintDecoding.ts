@@ -5,9 +5,11 @@ import {BLUEPRINT_PIN_SEPARATOR, blueprintRolesList, DEFAULT_BLUEPRINT_ROLES, is
 import type {
     BlueprintComponent,
     BlueprintDocument,
+    BlueprintFunction,
     BlueprintLink,
     BlueprintNode,
     BlueprintNodePosition,
+    BlueprintParameter,
     BlueprintRoles,
     BlueprintSettings,
     BlueprintVariable,
@@ -22,11 +24,17 @@ const ORIGIN: BlueprintNodePosition = [0, 0];
 const POSITION_LENGTH = 2;
 const LINK_LENGTH = 2;
 const PIN_REFERENCE_PARTS = 2;
+const NODE_ID_EXPECTATION = "a node id no other node uses";
 
 type Decode<T> = (value: unknown, keyPath: string) => T;
 
 interface ListItem {
     readonly json: SceneJsonObject;
+    readonly keyPath: string;
+}
+
+interface NodeIdPlace {
+    readonly id: string;
     readonly keyPath: string;
 }
 
@@ -49,11 +57,50 @@ class BlueprintDecoder {
         const variables = this.optional(json, "", "variables", [], (value, keyPath) => this.list(value, keyPath, item => this.variable(item)));
         this.requireUnique(variables.map(variable => variable.name), "variables", "name", "a variable name no other variable uses");
         const settings = this.optional(json, "", "settings", this.settings({json: {}, keyPath: "settings"}), (value, keyPath) => this.settings({json: this.object(value, keyPath), keyPath}));
-        const nodes = this.optional(json, "", "nodes", [], (value, keyPath) => this.list(value, keyPath, item => this.node(item)));
-        this.requireUnique(nodes.map(node => node.id), "nodes", "id", "a node id no other node uses");
+        const nodes = this.nodes(json, "");
         const links = this.optional(json, "", "links", [], (value, keyPath) => this.links(value, keyPath));
-        const functions = this.optional(json, "", "functions", [], (value, keyPath) => this.array(value, keyPath, "a list"));
+        const functions = this.optional(json, "", "functions", [], (value, keyPath) => this.list(value, keyPath, item => this.graphFunction(item)));
+        this.requireUnique(functions.map(each => each.name), "functions", "name", "a function name no other function uses");
+        this.requireUniqueNodeIds([
+            ...nodes.map((node, index) => ({id: node.id, keyPath: `nodes[${index}].id`})),
+            ...functions.flatMap((each, at) => each.nodes.map((node, index) => ({id: node.id, keyPath: `functions[${at}].nodes[${index}].id`}))),
+        ]);
         return {component, variables, settings, nodes, links, functions};
+    }
+
+    private nodes(json: SceneJsonObject, parent: string): BlueprintNode[] {
+        return this.optional(json, parent, "nodes", [], (value, keyPath) => this.list(value, keyPath, item => this.node(item)));
+    }
+
+    private graphFunction({json, keyPath}: ListItem): BlueprintFunction {
+        const inputs = this.parameters(json, keyPath, "inputs", "an input name no other input uses");
+        const outputs = this.parameters(json, keyPath, "outputs", "an output name no other output uses");
+        return {
+            name: this.nonEmptyString(json.name, keyPathOf(keyPath, "name")),
+            exported: this.optional(json, keyPath, "exported", false, (value, path) => this.boolean(value, path)),
+            inputs,
+            outputs,
+            nodes: this.nodes(json, keyPath),
+            links: this.optional(json, keyPath, "links", [], (value, path) => this.links(value, path)),
+        };
+    }
+
+    private parameters(json: SceneJsonObject, parent: string, key: string, expectation: string): BlueprintParameter[] {
+        const parameters = this.optional(json, parent, key, [], (value, keyPath) => this.list(value, keyPath, item => this.parameter(item)));
+        this.requireUnique(parameters.map(parameter => parameter.name), keyPathOf(parent, key), "name", expectation);
+        return parameters;
+    }
+
+    private parameter({json, keyPath}: ListItem): BlueprintParameter {
+        return {name: this.nonEmptyString(json.name, keyPathOf(keyPath, "name")), type: this.valueType(json.type, keyPathOf(keyPath, "type"))};
+    }
+
+    private requireUniqueNodeIds(places: readonly NodeIdPlace[]): void {
+        const seen = new Set<string>();
+        for (const place of places) {
+            if (seen.has(place.id)) throw this.errorOf(place.keyPath, NODE_ID_EXPECTATION, place.id);
+            seen.add(place.id);
+        }
     }
 
     private component(json: SceneJsonObject, keyPath: string): BlueprintComponent {
