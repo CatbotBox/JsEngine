@@ -357,6 +357,18 @@ export interface GetNetworkStatsRequest {
     readonly op: "getNetworkStats";
 }
 
+export interface SetBlueprintDebugRequest {
+    readonly op: "setBlueprintDebug";
+    readonly graph: string;
+    readonly entity: Entity | null;
+    readonly breakpoints: readonly string[];
+}
+
+export interface ClearBlueprintDebugRequest {
+    readonly op: "clearBlueprintDebug";
+    readonly graph: string;
+}
+
 export type EditorRequest =
     | DescribeSchemasRequest
     | ListEntitiesRequest
@@ -409,7 +421,9 @@ export type EditorRequest =
     | StartTweenPreviewRequest
     | StopTweenPreviewRequest
     | StartNetworkServerRequest
-    | GetNetworkStatsRequest;
+    | GetNetworkStatsRequest
+    | SetBlueprintDebugRequest
+    | ClearBlueprintDebugRequest;
 
 export type EditorOp = EditorRequest["op"];
 
@@ -871,6 +885,10 @@ export interface NetworkStatsResult {
     readonly stats: EditorNetworkStats | null;
 }
 
+export interface BlueprintDebugState {
+    readonly graphs: readonly string[];
+}
+
 export interface EditorResultByOp {
     readonly describeSchemas: DescribeSchemasResult;
     readonly listEntities: ListEntitiesResult;
@@ -924,11 +942,19 @@ export interface EditorResultByOp {
     readonly stopTweenPreview: TweenPreviewState;
     readonly startNetworkServer: NetworkServerState;
     readonly getNetworkStats: NetworkStatsResult;
+    readonly setBlueprintDebug: BlueprintDebugState;
+    readonly clearBlueprintDebug: BlueprintDebugState;
 }
 
 export type EditorResultOf<R extends EditorRequest> = EditorResultByOp[R["op"]];
 
 export type EditorResult = EditorResultByOp[EditorOp];
+
+export interface EditorBlueprintSource {
+    readonly graph: string;
+    readonly path: string;
+    readonly nodeId: string | null;
+}
 
 export interface EditorConsoleEvent {
     readonly kind: "console";
@@ -936,6 +962,7 @@ export interface EditorConsoleEvent {
     readonly text: string;
     readonly timeMs: number;
     readonly stack?: string;
+    readonly blueprint?: EditorBlueprintSource;
 }
 
 export interface EditorWorldStoppedEvent {
@@ -959,7 +986,30 @@ export interface EditorTweenPreviewChangedEvent extends TweenPreviewState {
     readonly kind: "tweenPreviewChanged";
 }
 
-export type EditorEvent = EditorConsoleEvent | EditorWorldStoppedEvent | EditorModeChangedEvent | EditorGameCameraChangedEvent | EditorTweenPreviewChangedEvent;
+export type EditorBlueprintTraceValue = number | boolean | string | null | readonly number[];
+
+export interface EditorBlueprintNodeTrace {
+    readonly id: string;
+    readonly runs: number;
+    readonly values: {readonly [pin: string]: EditorBlueprintTraceValue};
+}
+
+export interface EditorBlueprintTraceEvent {
+    readonly kind: "blueprintTrace";
+    readonly graph: string;
+    readonly tick: number;
+    readonly entity: Entity | null;
+    readonly nodes: readonly EditorBlueprintNodeTrace[];
+    readonly hitBreakpoint?: string;
+}
+
+export type EditorEvent =
+    | EditorConsoleEvent
+    | EditorWorldStoppedEvent
+    | EditorModeChangedEvent
+    | EditorGameCameraChangedEvent
+    | EditorTweenPreviewChangedEvent
+    | EditorBlueprintTraceEvent;
 
 export interface EditorRequestMessage {
     readonly type: typeof EDITOR_MESSAGE_TYPE;
