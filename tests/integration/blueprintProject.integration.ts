@@ -31,7 +31,9 @@ const SHOT_MODULE = `${GENERATED_BLUEPRINTS_FOLDER}/shot.ts`;
 const SPAWNER_MODULE = `${GENERATED_BLUEPRINTS_FOLDER}/spawner.ts`;
 const BUMPER_MODULE = `${GENERATED_BLUEPRINTS_FOLDER}/bumper.ts`;
 const PANEL_MODULE = `${GENERATED_BLUEPRINTS_FOLDER}/panel.ts`;
-const BLUEPRINT_MODULES = [BUMPER_MODULE, MOVER_MODULE, PANEL_MODULE, SHOT_MODULE, SPAWNER_MODULE];
+const SCORER_MODULE = `${GENERATED_BLUEPRINTS_FOLDER}/scorer.ts`;
+const SCOREBOARD_SCRIPT = "scripts/scoreboard.ts";
+const BLUEPRINT_MODULES = [BUMPER_MODULE, MOVER_MODULE, PANEL_MODULE, SCORER_MODULE, SHOT_MODULE, SPAWNER_MODULE];
 const SHOT_PREFAB = "prefabs/shot.prefab.json";
 const BEGIN_MESSAGE = "mover began";
 const OWNER_COUNT = 2;
@@ -63,6 +65,15 @@ const BALL_NAME = "Ball";
 const PANEL_NAME = "Panel";
 const OTHER_PANEL_NAME = "OtherPanel";
 const PLAY_COMMAND = "play";
+const SCORER_NAME = "Scorer";
+const IDLE_NAME = "Idle";
+const NO_POINTS = 0;
+const NO_HITS = 0;
+const ONE_HIT = 1;
+const RAISED_POINTS = 3;
+const AWARDED_POINTS = 2;
+const POINTS_MULTIPLIER = 2;
+const STRAY_POINTS = 50;
 
 interface Mover extends Component {
     moving: boolean;
@@ -111,6 +122,26 @@ interface Panel extends Component {
 interface PanelModule {
     readonly Panel: ComponentCtor<Panel>;
     readonly PanelSystem: SystemCtor<System>;
+}
+
+interface Scorer extends Component {
+    total: number;
+    hits: number;
+    lastCount: number;
+}
+
+interface ScorerModule {
+    readonly Scorer: ComponentCtor<Scorer> & {raiseScored(world: World, entity: Entity, points: number): void};
+}
+
+interface Scoreboard extends Component {
+    awarded: number;
+    raised: number;
+    reported: number;
+}
+
+interface ScoreboardModule {
+    readonly Scoreboard: ComponentCtor<Scoreboard>;
 }
 
 interface QueuedUiEvent {
@@ -394,6 +425,30 @@ function stepUiEvents(world: World, loop: FixtureLoop, folder: string, player: M
     expect(other?.changes === ONE_EVENT && panel?.changes === NO_EVENTS && other.clicks === NO_EVENTS, `UI Change fired on the changed panel and UI Click did not (${counts()})`);
 }
 
+function stepScoring(world: World, loop: FixtureLoop, folder: string): void {
+    const {Scorer} = require(join(folder, SCORER_MODULE)) as ScorerModule;
+    const {Scoreboard} = require(join(folder, SCOREBOARD_SCRIPT)) as ScoreboardModule;
+    const entity = entityNamed(world, SCORER_NAME);
+    const scorer = componentOf(world, entity, Scorer), board = componentOf(world, entity, Scoreboard);
+    const state = () => JSON.stringify({total: scorer?.total, hits: scorer?.hits, lastCount: scorer?.lastCount, reported: board?.reported});
+    expect(scorer?.total === NO_POINTS && scorer.hits === NO_HITS, `the Scorer starts with no points and no hits (${state()})`);
+    if (board !== undefined) board.raised = RAISED_POINTS;
+    loop.frames(ONE_FRAME);
+    const raisedTotal = RAISED_POINTS * POINTS_MULTIPLIER;
+    expect(scorer?.total === raisedTotal && scorer.hits === ONE_HIT, `an event raised by a hand-written system ran the graph in the same tick, through its function and the project function (${state()})`);
+    expect(scorer?.lastCount === NO_HITS, `the event the graph raised on its owner has not run in the tick it was raised (${state()})`);
+    loop.frames(ONE_FRAME);
+    expect(scorer?.lastCount === ONE_HIT && scorer.hits === ONE_HIT, `the event the graph raised ran on the next tick with its parameter, and scored did not run again (${state()})`);
+    if (board !== undefined) board.awarded = AWARDED_POINTS;
+    loop.frames(ONE_FRAME);
+    const awardedTotal = raisedTotal + AWARDED_POINTS * POINTS_MULTIPLIER;
+    expect(scorer?.total === awardedTotal && board?.reported === awardedTotal && scorer.hits === ONE_HIT, `a hand-written system called the exported graph function, which returned the new total (${state()})`);
+    const idle = entityNamed(world, IDLE_NAME);
+    if (idle !== undefined) Scorer.raiseScored(world, idle, STRAY_POINTS);
+    loop.frames(ONE_FRAME);
+    expect(scorer?.total === awardedTotal && scorer.hits === ONE_HIT, `an event raised on an entity without the component runs nothing (${state()})`);
+}
+
 async function stepFixture(folder: string): Promise<void> {
     const {startProject} = require(join(folder, GENERATED_GAME_FILE)) as GameModule;
     const scheduler = new ManualFrameScheduler();
@@ -408,6 +463,7 @@ async function stepFixture(folder: string): Promise<void> {
     stepSpawner(world, loop, folder);
     stepContacts(world, loop, folder);
     stepUiEvents(world, loop, folder, player);
+    stepScoring(world, loop, folder);
     world.stop();
 }
 
