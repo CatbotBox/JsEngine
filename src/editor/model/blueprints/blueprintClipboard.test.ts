@@ -32,4 +32,10 @@ describe("the blueprint clipboard", () => {
         expect(nodesOf(pasted.state).slice(4).map(node => [node.id, node.at, node.values])).toEqual([["print1", [1240, 500], {}], ["add1", [1000, 660], {a: 2}]]);
         expect(linksOf(pasted.state).at(-1)).toEqual(["add1.value", "print1.value"]);
     });
+
+    test("pasted nodes skip ids that the graph's functions already use", () => {
+        const state = {...sampleState(), functions: [{name: "sum", exported: false, inputs: [], outputs: [], nodes: [{id: "add1", type: "math.add", at: [0, 0], values: {}}], links: []}]};
+        const clipboard = parseBlueprintClipboard(clipboardTextOf(state, new Set(["add"]))!)!;
+        expect(withPastedNodes(state, clipboard, {x: 0, y: 0}).ids).toEqual(["add2"]);
+    });
 });

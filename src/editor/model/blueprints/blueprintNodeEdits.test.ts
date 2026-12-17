@@ -12,6 +12,11 @@ describe("blueprint node edits", () => {
         expect([state.editorNote, nodesOf(before).length]).toEqual(["kept", 4]);
     });
 
+    test("added nodes skip ids that the graph's functions already use", () => {
+        const withFunction = {...sampleState(), functions: [{name: "shout", exported: false, inputs: [], outputs: [], nodes: [{id: "print1", type: "debug.print", at: [0, 0], values: {}}], links: []}]};
+        expect(withAddedNodes(withFunction, [{type: "debug.print", at: [0, 0], values: {}}]).ids).toEqual(["print2"]);
+    });
+
     test("removing nodes removes every link that touches them", () => {
         const state = withoutNodes(sampleState(), new Set(["print"]));
         expect([nodesOf(state).map(node => node.id), linksOf(state)]).toEqual([["tick", "add", "amount"], []]);
