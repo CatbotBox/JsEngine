@@ -39,6 +39,7 @@ export type ProjectGeneration = (projectFolder: string) => GeneratedFiles;
 const UNUSED_FILE_SOURCE = "";
 const ANY_LINE_BREAK = /\r\n|\r|\n/g;
 const LINE_FEED = "\n";
+const NOT_A_PROJECT_GENERATOR = -1;
 
 export function sameTextAcrossLineBreaks(first: string, second: string): boolean {
     return first === second || first.replace(ANY_LINE_BREAK, LINE_FEED) === second.replace(ANY_LINE_BREAK, LINE_FEED);
@@ -80,6 +81,17 @@ function unusedGeneratedFiles(projectFolder: string, generator: ProjectGenerator
     return [...generator.files, ...filesInOutputFolder(projectFolder, generator)]
         .filter(file => !emittedFiles.has(file))
         .flatMap(file => unusedGeneratedFile(projectFolder, generator, file) ?? []);
+}
+
+export function projectSourcesBefore(target: ProjectGenerator, projectFolder: string, programHost: ProjectProgramHost): ProjectSources {
+    const position = PROJECT_GENERATORS.indexOf(target);
+    if (position === NOT_A_PROJECT_GENERATOR) throw new Error(`${target.name} is not one of the project generators`);
+    const sources = ProjectSources.read(projectFolder, REPO_ROOT, programHost);
+    for (const generator of PROJECT_GENERATORS.slice(0, position)) {
+        if (generator.emitsProjectSources !== true) continue;
+        for (const generated of generator.generate(sources).sources) sources.includeGeneratedSource(generated);
+    }
+    return sources;
 }
 
 export function checkGeneratedFiles(projectFolder: string, programHost: ProjectProgramHost = ONE_SHOT_PROGRAM_HOST, inspectTypes?: SourcesInspection): GeneratedFiles {
