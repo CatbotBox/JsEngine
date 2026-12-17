@@ -26,7 +26,7 @@
     {
       "id": "downStep",
       "type": "input.actionStep",
-      "at": [0, 160],
+      "at": [0, 220],
       "values": {
         "action": "movePlayerDown"
       }
@@ -34,7 +34,7 @@
     {
       "id": "leftStep",
       "type": "input.actionStep",
-      "at": [0, 320],
+      "at": [0, 440],
       "values": {
         "action": "movePlayerLeft"
       }
@@ -42,7 +42,7 @@
     {
       "id": "rightStep",
       "type": "input.actionStep",
-      "at": [0, 480],
+      "at": [0, 660],
       "values": {
         "action": "movePlayerRight"
       }
@@ -50,7 +50,7 @@
     {
       "id": "position",
       "type": "field.get",
-      "at": [0, 680],
+      "at": [0, 900],
       "values": {
         "field": "LocalPosition.xyz"
       }
@@ -58,13 +58,13 @@
     {
       "id": "axes",
       "type": "vec3.break",
-      "at": [200, 680],
+      "at": [260, 900],
       "values": {}
     },
     {
       "id": "stepX",
       "type": "resource.get",
-      "at": [0, 840],
+      "at": [0, 1020],
       "values": {
         "field": "Demo2dConfig.playerStepXUnits"
       }
@@ -72,7 +72,7 @@
     {
       "id": "stepY",
       "type": "resource.get",
-      "at": [0, 960],
+      "at": [0, 1120],
       "values": {
         "field": "Demo2dConfig.playerStepYUnits"
       }
@@ -80,19 +80,19 @@
     {
       "id": "upY",
       "type": "math.subtract",
-      "at": [400, 0],
+      "at": [520, 60],
       "values": {}
     },
     {
       "id": "upPosition",
       "type": "vec3.make",
-      "at": [600, 0],
+      "at": [780, 60],
       "values": {}
     },
     {
       "id": "moveUp",
       "type": "field.set",
-      "at": [800, 0],
+      "at": [1040, 0],
       "values": {
         "field": "LocalPosition.xyz"
       }
@@ -100,19 +100,19 @@
     {
       "id": "downY",
       "type": "math.add",
-      "at": [400, 160],
+      "at": [520, 280],
       "values": {}
     },
     {
       "id": "downPosition",
       "type": "vec3.make",
-      "at": [600, 160],
+      "at": [780, 280],
       "values": {}
     },
     {
       "id": "moveDown",
       "type": "field.set",
-      "at": [800, 160],
+      "at": [1040, 220],
       "values": {
         "field": "LocalPosition.xyz"
       }
@@ -120,19 +120,19 @@
     {
       "id": "leftX",
       "type": "math.subtract",
-      "at": [400, 320],
+      "at": [520, 500],
       "values": {}
     },
     {
       "id": "leftPosition",
       "type": "vec3.make",
-      "at": [600, 320],
+      "at": [780, 500],
       "values": {}
     },
     {
       "id": "moveLeft",
       "type": "field.set",
-      "at": [800, 320],
+      "at": [1040, 440],
       "values": {
         "field": "LocalPosition.xyz"
       }
@@ -140,19 +140,19 @@
     {
       "id": "rightX",
       "type": "math.add",
-      "at": [400, 480],
+      "at": [520, 720],
       "values": {}
     },
     {
       "id": "rightPosition",
       "type": "vec3.make",
-      "at": [600, 480],
+      "at": [780, 720],
       "values": {}
     },
     {
       "id": "moveRight",
       "type": "field.set",
-      "at": [800, 480],
+      "at": [1040, 660],
       "values": {
         "field": "LocalPosition.xyz"
       }
