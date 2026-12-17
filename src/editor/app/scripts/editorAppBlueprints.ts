@@ -140,6 +140,7 @@ export class EditorAppBlueprints implements BlueprintCommandSource {
                 return blueprints.look.clickSlop;
             },
             viewSize: () => this.placement.size,
+            nowMs: () => performance.now(),
             openPalette: request => this.palette = {editor, request},
         };
         const canvas = new BlueprintCanvasController(editor, new BlueprintView(this.look.scale), host);

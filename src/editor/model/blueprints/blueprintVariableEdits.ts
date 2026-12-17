@@ -1,12 +1,12 @@
 import {defaultBlueprintValue, isBlueprintValue, isBlueprintValueType} from "../../../engine/blueprints/blueprintValues";
 import type {BlueprintValue, BlueprintValueType} from "../../../engine/blueprints/blueprintValues";
 import type {SceneJsonObject, SceneJsonValue} from "../../../engine/scene/sceneDocument";
-import {nodesOf, nodeValuesOf, variablesOf, withNodes, withVariables} from "./blueprintGraphJson";
+import {nodeValuesOf, variablesOf, withVariables} from "./blueprintGraphJson";
 import type {BlueprintState} from "./blueprintGraphJson";
+import {identifierProblem} from "./blueprintParameterEdits";
+import {withNodesChanged} from "./blueprintPinEdits";
 
 export const VARIABLE_SETTING = "variable";
-
-const IDENTIFIER_PATTERN = /^[A-Za-z_$][A-Za-z0-9_$]*$/;
 
 function valueJson(value: BlueprintValue): SceneJsonValue {
     return value !== null && typeof value === "object" ? [...value] : value;
@@ -22,7 +22,8 @@ export function variableTypeOf(state: BlueprintState, name: string): BlueprintVa
 }
 
 export function variableNameProblem(state: BlueprintState, name: string, renamedFromOrUndefined?: string): string | undefined {
-    if (!IDENTIFIER_PATTERN.test(name)) return `${JSON.stringify(name)} must be an identifier: letters, digits, _ and $, not starting with a digit`;
+    const problem = identifierProblem(name);
+    if (problem !== undefined) return problem;
     if (name !== renamedFromOrUndefined && variableNamed(state, name) !== undefined) return `A variable named ${name} already exists`;
     return undefined;
 }
@@ -39,10 +40,10 @@ export function withVariable(state: BlueprintState, name: string, type: Blueprin
 export function withRenamedVariable(state: BlueprintState, from: string, to: string): BlueprintState {
     if (from === to || variableNamed(state, from) === undefined || variableNameProblem(state, to, from) !== undefined) return state;
     const renamed = withVariableChanged(state, from, variable => ({...variable, name: to}));
-    return withNodes(renamed, nodesOf(renamed).map(node => {
+    return withNodesChanged(renamed, node => {
         const values = nodeValuesOf(node);
         return values[VARIABLE_SETTING] === from ? {...node, values: {...values, [VARIABLE_SETTING]: to}} : node;
-    }));
+    });
 }
 
 export function withRetypedVariable(state: BlueprintState, name: string, type: BlueprintValueType): BlueprintState {

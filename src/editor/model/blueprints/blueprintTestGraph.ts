@@ -1,8 +1,9 @@
 import {blueprintJsonText, migrateBlueprintJson} from "../../../engine/blueprints/blueprintFile";
 import type {BlueprintPaletteEntry, BlueprintReport, BlueprintReportPin} from "../../project/blueprintReportApi";
-import {nodeIdOf, nodesOf, nodeTypeOf} from "./blueprintGraphJson";
+import {linksOf, nodeIdOf, nodesOf, nodeTypeOf} from "./blueprintGraphJson";
 import type {BlueprintState} from "./blueprintGraphJson";
 import type {BlueprintTextMeasure} from "./blueprintNodeWidths";
+import {allNodesOf} from "./blueprintPinEdits";
 
 export const GRAPH_PATH = "blueprints/mover.blueprint.json";
 
@@ -14,7 +15,14 @@ export const TEST_PINS: Readonly<Record<string, readonly BlueprintReportPin[]>> 
     "entity.self": [{name: "entity", direction: "out", type: "entity"}],
     "entity.flag": [{name: "value", direction: "out", type: "boolean"}],
     "variable.get": [{name: "value", direction: "out", type: "number"}],
+    "function.entry": [{name: "then", direction: "out", type: "exec"}, {name: "points", direction: "out", type: "number"}],
+    "function.return": [{name: "in", direction: "in", type: "exec"}, {name: "total", direction: "in", type: "number"}],
+    "function.call": [{name: "in", direction: "in", type: "exec"}, {name: "points", direction: "in", type: "number"}, {name: "then", direction: "out", type: "exec"}],
+    "event.custom": [{name: "then", direction: "out", type: "exec"}, {name: "points", direction: "out", type: "number"}],
+    "event.raise": [{name: "in", direction: "in", type: "exec"}, {name: "points", direction: "in", type: "number"}, {name: "then", direction: "out", type: "exec"}],
 };
+
+export const TEST_FUNCTION = "addPoints";
 
 export const TEST_TEXT_MEASURE: BlueprintTextMeasure = {graphUnitsPerCharacter: 10, titleMarginCharacters: 2, pinLabelsMarginCharacters: 6};
 
@@ -52,8 +60,38 @@ export function sampleText(): string {
     return blueprintJsonText(sampleState());
 }
 
+export function interopState(): BlueprintState {
+    const sample = sampleState();
+    return {
+        ...sample,
+        nodes: [
+            ...nodesOf(sample),
+            {id: "callAdd", type: "function.call", at: [480, 0], values: {function: TEST_FUNCTION, points: 3}},
+            {id: "scored", type: "event.custom", at: [0, 480], values: {event: "scored", parameters: [{name: "points", type: "number"}]}},
+            {id: "raise", type: "event.raise", at: [240, 480], values: {event: "Mover.scored", points: 1}},
+        ],
+        links: [...linksOf(sample).map(([from, to]) => [from, to]), ["print.then", "callAdd.in"], ["scored.then", "raise.in"], ["scored.points", "raise.points"]],
+        functions: [{
+            name: TEST_FUNCTION,
+            exported: false,
+            inputs: [{name: "points", type: "number"}],
+            outputs: [{name: "total", type: "number"}],
+            nodes: [
+                {id: "addEntry", type: "function.entry", at: [0, 800], values: {}},
+                {id: "double", type: "math.add", at: [240, 800], values: {b: 2}},
+                {id: "added", type: "function.return", at: [480, 800], values: {total: 0}},
+            ],
+            links: [["addEntry.then", "added.in"], ["addEntry.points", "double.a"]],
+        }],
+    };
+}
+
+export function interopText(): string {
+    return blueprintJsonText(interopState());
+}
+
 export function reportFor(state: BlueprintState): BlueprintReport {
-    const nodes = nodesOf(state).map(node => {
+    const nodes = allNodesOf(state).map(node => {
         const type = nodeTypeOf(node);
         return {id: nodeIdOf(node), title: type, category: "Test", pins: TEST_PINS[type] ?? []};
     });

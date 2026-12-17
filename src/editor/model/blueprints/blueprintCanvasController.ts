@@ -3,6 +3,7 @@ import type {SceneViewModifiers} from "../sceneViewGestures";
 import {beyondSlop, marqueeSelection, movedPositions, pinTargetOf, startPositions} from "./blueprintCanvasGestures";
 import type {BlueprintClickMode, BlueprintGesture} from "./blueprintCanvasGestures";
 import type {BlueprintEditor} from "./blueprintEditor";
+import {openCalledFunction} from "./blueprintFunctionActions";
 import {rectBetween} from "./blueprintGeometry";
 import type {BlueprintPoint, BlueprintPolyline, BlueprintRect, BlueprintSize} from "./blueprintGeometry";
 import {connect, disconnect} from "./blueprintGraphActions";
@@ -30,6 +31,8 @@ export interface BlueprintCanvasHost {
 
     viewSize(): BlueprintSize;
 
+    nowMs(): number;
+
     openPalette(request: BlueprintPaletteRequest): void;
 }
 
@@ -42,6 +45,11 @@ type WireDrop = {readonly kind: "pin", readonly check: BlueprintConnectionCheck}
 type WireGesture = Extract<BlueprintGesture, {kind: "wire"}>;
 type PressGesture = Extract<BlueprintGesture, {kind: "press"}>;
 
+interface NodeClick {
+    readonly nodeId: string;
+    readonly atMs: number;
+}
+
 export const MOVE_NODES_LABEL = "Move Nodes";
 
 const MOVE_PREFIX = "blueprint.move:";
@@ -50,6 +58,7 @@ const CANCEL_KEY = "Escape";
 const DELETE_KEYS: ReadonlySet<string> = new Set(["Delete", "Backspace"]);
 const DROPPED_ELSEWHERE: WireDrop = {kind: "elsewhere"};
 const DROPPED_ON_EMPTY: WireDrop = {kind: "empty"};
+const DOUBLE_CLICK_INTERVAL_MS = 500;
 
 let nextGesture = 1;
 
@@ -57,6 +66,7 @@ export class BlueprintCanvasController {
     private gesture: BlueprintGesture | undefined;
     private pointer: BlueprintPoint | undefined;
     private shownStatus: string | undefined;
+    private lastClick: NodeClick | undefined;
 
     public constructor(public readonly editor: BlueprintEditor, public readonly view: BlueprintView, private readonly host: BlueprintCanvasHost) {
     }
@@ -225,5 +235,13 @@ export class BlueprintCanvasController {
         else if (hit.kind === "node" && press.wasSelected) this.editor.select(nodeSelection([hit.node.id]));
         else if (hit.kind === "wire") this.editor.select(linkSelection(hit.wire.link));
         else if (hit.kind === "empty" && press.mode === "replace") this.editor.select(NO_BLUEPRINT_SELECTION);
+        if (hit.kind === "node" && press.mode === "replace") this.clickedNode(hit.node.id);
+    }
+
+    private clickedNode(nodeId: string): void {
+        const now = this.host.nowMs(), last = this.lastClick;
+        const repeated = last !== undefined && last.nodeId === nodeId && now - last.atMs <= DOUBLE_CLICK_INTERVAL_MS;
+        this.lastClick = repeated ? undefined : {nodeId, atMs: now};
+        if (repeated) openCalledFunction(this.editor, nodeId);
     }
 }

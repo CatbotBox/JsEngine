@@ -1,5 +1,5 @@
 export {BLUEPRINT_PIN_SEPARATOR} from "../../../engine/blueprints/blueprintDocument";
-export type {BlueprintDocument, BlueprintLink, BlueprintNode, BlueprintNodePosition, BlueprintVariable} from "../../../engine/blueprints/blueprintDocument";
+export type {BlueprintDocument, BlueprintFunction, BlueprintLink, BlueprintNode, BlueprintNodePosition, BlueprintParameter, BlueprintVariable} from "../../../engine/blueprints/blueprintDocument";
 export {BLUEPRINT_FILE_SUFFIX, isBlueprintFile} from "../../../engine/blueprints/blueprintFile";
 export {BLUEPRINT_ASSET_TYPES, BLUEPRINT_VALUE_TYPES, blueprintValueExpectation, defaultBlueprintValue, isBlueprintAssetType, isBlueprintValue, isBlueprintValueType} from "../../../engine/blueprints/blueprintValues";
 export type {BlueprintValue, BlueprintValueType} from "../../../engine/blueprints/blueprintValues";
@@ -32,10 +32,35 @@ export {
     registerBlueprintCommands,
 } from "./blueprintCommands";
 export type {BlueprintCommands, BlueprintCommandSource} from "./blueprintCommands";
+export {CUSTOM_EVENT_TYPE, customEventNameOf, EVENT_SETTING, eventNameProblem, eventParameterList, PARAMETERS_SETTING} from "./blueprintCustomEventEdits";
 export {BlueprintEditor} from "./blueprintEditor";
 export {blueprintEditorHostOf, TIMER_SCHEDULER} from "./blueprintEditorHost";
 export {BlueprintEditors, UNSAVED_BLUEPRINT_TITLE} from "./blueprintEditors";
 export type {BlueprintEditorHost} from "./blueprintFileAccess";
+export {
+    ADD_FUNCTION_LABEL,
+    ADD_PARAMETER_LABEL,
+    addFunction,
+    addParameter,
+    EXPORT_FUNCTION_LABEL,
+    openCalledFunction,
+    REMOVE_FUNCTION_LABEL,
+    REMOVE_PARAMETER_LABEL,
+    removeFunction,
+    removeParameter,
+    RENAME_EVENT_LABEL,
+    RENAME_FUNCTION_LABEL,
+    RENAME_PARAMETER_LABEL,
+    renameEvent,
+    renameFunction,
+    renameParameter,
+    RETYPE_PARAMETER_LABEL,
+    retypeParameter,
+    setFunctionExported,
+    showGraphHolding,
+} from "./blueprintFunctionActions";
+export {calledFunctionOf, FUNCTION_CALL_TYPE, FUNCTION_SETTING, FUNCTION_SIDES, functionNameProblem, functionParameterList} from "./blueprintFunctionEdits";
+export type {BlueprintFunctionSide} from "./blueprintFunctionEdits";
 export {boundsOf, rectBetween, rectContains, rectsIntersect} from "./blueprintGeometry";
 export type {BlueprintCanvasScale, BlueprintPoint, BlueprintPolyline, BlueprintRect, BlueprintSize} from "./blueprintGeometry";
 export {
@@ -73,7 +98,9 @@ export {sameLink} from "./blueprintLinkEdits";
 export type {BlueprintConnection, BlueprintLinkKind} from "./blueprintLinkEdits";
 export type {NewBlueprintNode} from "./blueprintNodeEdits";
 export {paletteChoices, paletteSearchText, pinFits} from "./blueprintPalette";
-export {addPaletteNode} from "./blueprintPaletteDrop";
+export {addPaletteNode, graphPaletteOf} from "./blueprintPaletteDrop";
+export {decodedParametersIn, freshParameterName, parameterNameProblem} from "./blueprintParameterEdits";
+export type {BlueprintParameterList} from "./blueprintParameterEdits";
 export {ANY_PIN_TYPE, checkConnection, describePinType, EXEC_PIN_TYPE, linkAccepts, PENDING_ENTITY_PIN_TYPE} from "./blueprintPinRules";
 export type {BlueprintConnectionCheck, BlueprintPinTarget} from "./blueprintPinRules";
 export {graphProblems, nodeIdOfGeneratedLine, problemsByNode} from "./blueprintProblems";
@@ -82,6 +109,8 @@ export type {BlueprintReporter, BlueprintScheduler} from "./blueprintReportFeed"
 export {isLinkSelected, isNodeSelected, linkSelection, NO_BLUEPRINT_SELECTION, nodeSelection, toggledNode} from "./blueprintSelection";
 export type {BlueprintSelection} from "./blueprintSelection";
 export {copySelection, DELETE_LINK_LABEL, DELETE_NODES_LABEL, deleteSelection, DUPLICATE_LABEL, duplicateSelection, hasSelection, PASTE_LABEL, pasteText, selectAll} from "./blueprintSelectionActions";
+export {EVENT_GRAPH, EVENT_GRAPH_TITLE, functionNamesOf, graphHolding} from "./blueprintShownGraph";
+export type {BlueprintGraphName, BlueprintSnapshot} from "./blueprintShownGraph";
 export {MAX_TRACE_TEXT_CHARACTERS, NO_ENTITY_TRACE_TEXT, TRACE_TEXT_ELLIPSIS, traceNumberText, traceValueText} from "./blueprintTraceText";
 export {VARIABLE_SETTING, variableNameProblem, variableTypeOf} from "./blueprintVariableEdits";
 export {BlueprintView} from "./blueprintView";
