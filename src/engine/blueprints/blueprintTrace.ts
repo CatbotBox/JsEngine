@@ -42,10 +42,6 @@ export class BlueprintTrace extends Resource {
         for (const traced of this.graphs.values()) if (traced.isWatched) traced.beginTick(tick, breakpointsMode);
     }
 
-    public clearTicks(): void {
-        for (const traced of this.graphs.values()) traced.clearTick();
-    }
-
     public hitBreakpoint(): BlueprintTraceGraph | undefined {
         for (const traced of this.graphs.values()) if (traced.hitBreakpoint !== undefined) return traced;
         return undefined;

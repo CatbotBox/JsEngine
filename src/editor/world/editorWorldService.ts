@@ -107,6 +107,8 @@ import type {SceneViewPresenter} from "./editorViews";
 import {isUiViewId} from "../project/dockPanelIds";
 import type {FramedViewId, SceneViewId} from "../project/dockPanelIds";
 import {PrefabLibrary} from "./prefabEditing";
+import {BlueprintDebugging} from "./blueprintDebugging";
+import {BlueprintFailures} from "./blueprintFailures";
 import {ConsoleForwarder} from "./consoleForwarding";
 import {EditorErrorReporter, errorText} from "./editorErrorReporter";
 import {editorWorldSnapshot, exportWorldSnapshot, importedEditSnapshot, requireOneRecordIdPerRecord, snapInterpolatedTransforms} from "./editorSnapshots";
@@ -167,6 +169,7 @@ const HOST_WHILE_EDITING_TEXT = "Cannot host a network session while editing; it
 const RESET_UNLISTED_RESOURCES: UnlistedResources = "reset";
 const UNNUMBERED_RANK = 0;
 const ONE_STEP = 1;
+const NEXT_TICK = 1;
 
 function adoptedCount(entities: readonly Entity[], recordIds: readonly number[]): number {
     return Math.min(entities.length, recordIds.length);
@@ -215,7 +218,8 @@ export class EditorWorldService {
     private readonly views: EditorViews;
     private readonly prefabs: PrefabLibrary;
     private readonly consoleForwarder: ConsoleForwarder;
-    private readonly errorReporter = new EditorErrorReporter();
+    private readonly errorReporter: EditorErrorReporter;
+    private readonly blueprints: BlueprintDebugging;
     private readonly queryAccess: QueryAccessRecorder;
     private readonly onWorldStopped = (event: WorldStoppedEvent) => this.worldStopped(event.error);
     private readonly onDataAssetSchemaChanged = (report: DataAssetSchemaChanges) => warnDataAssetSchemaChanges(report);
@@ -235,7 +239,10 @@ export class EditorWorldService {
         this.assets = this.scenes.assets;
         this.views = new EditorViews(world);
         this.prefabs = new PrefabLibrary(world, registry, this.assets);
-        this.consoleForwarder = new ConsoleForwarder(event => this.postEvent(event));
+        this.blueprints = new BlueprintDebugging(world, event => this.postEvent(event));
+        const blueprintFailures = new BlueprintFailures(system => this.blueprints.sourceOf(system));
+        this.errorReporter = new EditorErrorReporter(blueprintFailures);
+        this.consoleForwarder = new ConsoleForwarder(event => this.postEvent(event), blueprintFailures);
         this.firstFrameListener = options.onFirstFrame;
         this.queryAccess = new QueryAccessRecorder(world);
     }
@@ -309,6 +316,7 @@ export class EditorWorldService {
         this.world.onStopped.add(this.onWorldStopped);
         this.setSystemErrorHandler(this.errorReporter);
         this.consoleForwarder.attach();
+        this.blueprints.attach();
         this.reportDataAssetSchemaChanges();
         this.views.apply();
         this.startLoop();
@@ -323,6 +331,7 @@ export class EditorWorldService {
         this.setSystemErrorHandler(WORLD_STOPS_ON_SYSTEM_ERRORS);
         this.world.resources.tryGet(DataAssets)?.onSchemaChanged.remove(this.onDataAssetSchemaChanged);
         this.consoleForwarder.detach();
+        this.blueprints.detach();
         this.queryAccess.detach();
         this.views.dispose();
         this.world.pause();
@@ -579,6 +588,10 @@ export class EditorWorldService {
                 return this.startNetworkServer();
             case "getNetworkStats":
                 return {stats: editorNetworkStatsOf(world)};
+            case "setBlueprintDebug":
+                return this.blueprints.watch(request);
+            case "clearBlueprintDebug":
+                return this.blueprints.unwatch(request.graph);
         }
     }
 
@@ -1002,6 +1015,7 @@ export class EditorWorldService {
         this.world.resources.getOrCreate(PlaySessions).end();
         this._mode = "edit";
         this.tickCounter.ticks = 0;
+        this.blueprints.stopped();
         const snapshot = this.snapshot;
         this.snapshot = undefined;
         if (snapshot !== undefined) {
@@ -1036,6 +1050,7 @@ export class EditorWorldService {
         this.gate.resume();
         this.stepping = true;
         try {
+            this.blueprints.beginTick(this.gameplayTicks + NEXT_TICK, "ignored");
             this.world.step();
         } catch (error) {
             throw adoptStackFrames(new Error(`The step failed: ${errorText(error)}`), errorFramesOf(error));
@@ -1109,6 +1124,7 @@ export class EditorWorldService {
             this.errorReporter.frameFailed(this._mode, error);
             if (this.attached && this.stoppedError === undefined) this.startLoop();
         }
+        if (this.attached) this.blueprints.flush();
         this.reportFirstFrame();
     }
 
@@ -1123,7 +1139,10 @@ export class EditorWorldService {
         const startedMs = performance.now();
         this.views.apply();
         this.applyGameplayGate();
+        const playing = this._mode === "play";
+        if (playing) this.blueprints.beginTick(this.gameplayTicks + NEXT_TICK, "armed");
         this.world.stepSimulation(tickDeltaMs);
+        if (playing && this._mode === "play" && this.blueprints.hitBreakpoint) this.changeMode(() => this.pause());
         this.endFinishedTweenPreview();
         this.reportGameCameraChange();
         this.tickCount++;

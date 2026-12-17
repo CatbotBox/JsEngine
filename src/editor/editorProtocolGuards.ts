@@ -239,16 +239,38 @@ export function isEditorRequest(value: unknown): value is EditorRequest {
             return isString(value.path);
         case "setResourceField":
             return isString(value.typeName) && isString(value.key) && value.value !== undefined;
+        case "setBlueprintDebug":
+            return isString(value.graph) && isNullableEntityHandle(value.entity) && isStringList(value.breakpoints);
+        case "clearBlueprintDebug":
+            return isString(value.graph);
         default:
             return false;
     }
+}
+
+function isBlueprintSource(value: unknown): boolean {
+    return isRecord(value) && isString(value.graph) && isString(value.path) && (value.nodeId === null || isString(value.nodeId));
+}
+
+function isBlueprintTraceValue(value: unknown): boolean {
+    return value === null || isString(value) || isBoolean(value) || typeof value === "number" || (Array.isArray(value) && value.every(each => typeof each === "number"));
+}
+
+function isBlueprintNodeTrace(value: unknown): boolean {
+    return isRecord(value) && isString(value.id) && isWholeNumber(value.runs) && isRecord(value.values) && Object.values(value.values).every(isBlueprintTraceValue);
+}
+
+function isBlueprintTrace(value: MessageFields): boolean {
+    const nodes = value.nodes;
+    return isString(value.graph) && isWholeNumber(value.tick) && isNullableEntityHandle(value.entity)
+        && Array.isArray(nodes) && nodes.every(isBlueprintNodeTrace) && isAbsentOr(value.hitBreakpoint, isString);
 }
 
 export function isEditorEvent(value: unknown): value is EditorEvent {
     if (!isRecord(value)) return false;
     switch (value.kind) {
         case "console":
-            return isConsoleLevel(value.level) && isString(value.text) && isFiniteNumber(value.timeMs) && isAbsentOr(value.stack, isString);
+            return isConsoleLevel(value.level) && isString(value.text) && isFiniteNumber(value.timeMs) && isAbsentOr(value.stack, isString) && isAbsentOr(value.blueprint, isBlueprintSource);
         case "worldStopped":
             return isString(value.error) && isAbsentOr(value.stack, isString);
         case "modeChanged":
@@ -257,6 +279,8 @@ export function isEditorEvent(value: unknown): value is EditorEvent {
             return isBoolean(value.present);
         case "tweenPreviewChanged":
             return isBoolean(value.previewing);
+        case "blueprintTrace":
+            return isBlueprintTrace(value);
         default:
             return false;
     }
