@@ -87,6 +87,7 @@ const EDITOR_APP_ROOT = path.join(SRC, "editor", EDITOR_APP_FOLDER);
 const EDITOR_PROTOCOL_FILES = ["editorProtocol.ts", "editorProtocolGuards.ts", "editorProtocol.test.ts"];
 const EDITOR_SOURCES = "src/editor/";
 const ENGINE_BLUEPRINT_SOURCES = "src/engine/blueprints/";
+const BLUEPRINT_TRACE_RUNTIME = /^src\/engine\/blueprints\/(index|blueprintTrace\w*)\.ts$/;
 const GENERATED_MAIN_PREFIX = "main.";
 const GENERATED_EDITOR_MAIN_PREFIX = "main.editor-";
 const SIDE_EFFECT_FREE_ROOTS = [path.join(SRC, "engine"), path.join(SRC, "backends")];
@@ -936,10 +937,10 @@ describe("source rules", () => {
         expect(reached.filter(file => file.startsWith(EDITOR_SOURCES))).toEqual([]);
     }, SOURCE_SCAN_TIMEOUT_MS);
 
-    test("no game entry reaches src/engine/blueprints, which only the toolchain and the editor read", () => {
+    test("no game entry reaches src/engine/blueprints other than the trace runtime its generated systems call in editor builds", () => {
         const reached = importClosure(gameEntries()).map(fromRoot);
         expect(reached.includes(ENGINE_WORLD_SOURCE)).toBe(true);
-        expect(reached.filter(file => file.startsWith(ENGINE_BLUEPRINT_SOURCES))).toEqual([]);
+        expect(reached.filter(file => file.startsWith(ENGINE_BLUEPRINT_SOURCES) && !BLUEPRINT_TRACE_RUNTIME.test(file))).toEqual([]);
     }, SOURCE_SCAN_TIMEOUT_MS);
 
     test("demo files, generated ones included, import src/ only through the engine packages' exports", () => {

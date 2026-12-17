@@ -12,6 +12,7 @@
     "./assets": "./assets/index.ts",
     "./audio": "./audio/index.ts",
     "./audio/music": "./audio/music/index.ts",
+    "./blueprints": "./blueprints/index.ts",
     "./cameraControllers/2d": "./cameraControllers/2d/index.ts",
     "./cameraControllers/3d": "./cameraControllers/3d/index.ts",
     "./core": "./core/index.ts",
