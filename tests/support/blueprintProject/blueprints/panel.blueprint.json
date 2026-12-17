@@ -44,13 +44,13 @@
     {
       "id": "self",
       "type": "entity.self",
-      "at": [480, 0],
+      "at": [560, 0],
       "values": {}
     },
     {
       "id": "rise",
       "type": "tween.position",
-      "at": [720, 0],
+      "at": [800, 0],
       "values": {
         "to": [0, 5, 0],
         "duration": 100

@@ -79,7 +79,7 @@
     {
       "id": "raiseCounted",
       "type": "event.raise",
-      "at": [720, 0],
+      "at": [800, 0],
       "values": {
         "event": "Scorer.counted"
       }
@@ -167,7 +167,7 @@
         {
           "id": "added",
           "type": "function.return",
-          "at": [720, 800],
+          "at": [800, 800],
           "values": {}
         }
       ],
