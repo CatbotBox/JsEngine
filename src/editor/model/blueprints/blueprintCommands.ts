@@ -4,7 +4,7 @@ import type {BlueprintEditors} from "./blueprintEditors";
 import {copySelection, deleteSelection, duplicateSelection, hasSelection, selectAll} from "./blueprintSelectionActions";
 
 export interface BlueprintCommandSource {
-    readonly editors: BlueprintEditors;
+    editors(): BlueprintEditors | undefined;
 
     canvas(): BlueprintCanvasController | undefined;
 }
@@ -45,12 +45,13 @@ export function registerBlueprintCommands(registry: CommandRegistry, source: Blu
         remove: onCanvas("blueprint.delete", "Delete", canvas => void deleteSelection(canvas.editor), canvas => hasSelection(canvas.editor) ? undefined : NOTHING_SELECTED_IN_GRAPH_REASON),
         duplicate: onCanvas("blueprint.duplicate", "Duplicate", canvas => void duplicateSelection(canvas.editor), nodesSelected),
         copy: onCanvas("blueprint.copy", "Copy", canvas => {
-            source.editors.clipboard = copySelection(canvas.editor) ?? source.editors.clipboard;
+            const editors = source.editors();
+            if (editors !== undefined) editors.clipboard = copySelection(canvas.editor) ?? editors.clipboard;
         }, nodesSelected),
         paste: onCanvas("blueprint.paste", "Paste", canvas => {
-            const text = source.editors.clipboard;
+            const text = source.editors()?.clipboard;
             if (text !== undefined) canvas.paste(text);
-        }, () => source.editors.clipboard === undefined ? NOTHING_COPIED_REASON : undefined),
+        }, () => source.editors()?.clipboard === undefined ? NOTHING_COPIED_REASON : undefined),
         selectAll: onCanvas("blueprint.selectAll", "Select All", canvas => selectAll(canvas.editor), canvas => (canvas.editor.document?.nodes.length ?? 0) === 0 ? NO_NODES_REASON : undefined),
         frame: onCanvas("blueprint.frame", "Frame", canvas => canvas.frame(), canvas => (canvas.editor.document?.nodes.length ?? 0) === 0 ? NO_NODES_REASON : undefined),
         save: registry.add({
@@ -58,11 +59,11 @@ export function registerBlueprintCommands(registry: CommandRegistry, source: Blu
             category: BLUEPRINT_CATEGORY,
             label: "Save Blueprint",
             disabledReason: () => {
-                const editor = source.editors.active;
+                const editor = source.editors()?.active;
                 if (editor === undefined) return NO_BLUEPRINT_OPEN_REASON;
                 return editor.dirty ? undefined : NO_UNSAVED_CHANGES_REASON;
             },
-            run: () => void source.editors.active?.save(),
+            run: () => void source.editors()?.active?.save(),
         }),
     };
 }

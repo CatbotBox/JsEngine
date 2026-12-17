@@ -1,0 +1,61 @@
+import {TextColor} from "@jsengine/engine/rendering";
+import type {EditorAppBlueprintLook} from "./blueprintLook";
+
+const GRAPH_UNITS_PER_COLUMN = 10;
+const GRAPH_UNITS_PER_ROW = 20;
+const WHOLE_CELLS = 1;
+const PIN_REACH_CELLS = 1.5;
+const WIRE_REACH_CELLS = 1;
+const CLICK_SLOP_CELLS = 1;
+const NO_PADDING = 0;
+const ONE_CELL_LINE = 1;
+const BODY_PALETTE_INDEX = 236;
+const EVENT_PALETTE_INDEX = 88;
+const STATEMENT_PALETTE_INDEX = 24;
+const EXPRESSION_PALETTE_INDEX = 22;
+const UNKNOWN_PALETTE_INDEX = 239;
+const SELECTION_PALETTE_INDEX = 130;
+const ASSET_PALETTE_INDEX = 208;
+
+export const CELLS_BLUEPRINT_LOOK: EditorAppBlueprintLook = {
+    scale: {x: 1 / GRAPH_UNITS_PER_COLUMN, y: 1 / GRAPH_UNITS_PER_ROW},
+    placementStep: WHOLE_CELLS,
+    reach: {pin: PIN_REACH_CELLS, wire: WIRE_REACH_CELLS},
+    clickSlop: CLICK_SLOP_CELLS,
+    background: TextColor.DEFAULT,
+    gridOrNone: undefined,
+    body: TextColor.palette(BODY_PALETTE_INDEX),
+    bodyOutlineOrNone: undefined,
+    text: TextColor.DEFAULT,
+    literal: TextColor.BRIGHT_BLACK,
+    headers: {
+        event: TextColor.palette(EVENT_PALETTE_INDEX),
+        statement: TextColor.palette(STATEMENT_PALETTE_INDEX),
+        expression: TextColor.palette(EXPRESSION_PALETTE_INDEX),
+        unknown: TextColor.palette(UNKNOWN_PALETTE_INDEX),
+    },
+    headerText: TextColor.BRIGHT_WHITE,
+    paddingX: NO_PADDING,
+    wires: {
+        exec: TextColor.BRIGHT_WHITE,
+        byType: {
+            number: TextColor.BRIGHT_GREEN,
+            integer: TextColor.CYAN,
+            boolean: TextColor.BRIGHT_RED,
+            string: TextColor.MAGENTA,
+            vec2: TextColor.YELLOW,
+            vec3: TextColor.BRIGHT_YELLOW,
+            entity: TextColor.BRIGHT_BLUE,
+            pendingEntity: TextColor.BLUE,
+        },
+        asset: TextColor.palette(ASSET_PALETTE_INDEX),
+        other: TextColor.WHITE,
+        execThickness: ONE_CELL_LINE,
+        dataThickness: ONE_CELL_LINE,
+        selectedThickness: ONE_CELL_LINE,
+    },
+    selection: TextColor.palette(SELECTION_PALETTE_INDEX),
+    problem: TextColor.RED,
+    outlinesOrNone: undefined,
+    glyphs: {exec: "▶", openExec: "▷", data: "●", openData: "○"},
+};

@@ -6,13 +6,14 @@ import type {EditorAppProject} from "./editorAppProject";
 const KEEP_OPEN = false;
 
 function unsavedDocumentsOf(project: EditorAppProject): UnsavedDocuments {
-    const workspace = project.workspace, dataAssets = project.dataAssets;
+    const workspace = project.workspace, dataAssets = project.dataAssets, blueprints = project.blueprints.editors();
     return {
         get dirty(): boolean {
-            return workspace?.scenes.dirty === true || dataAssets?.dirty === true;
+            return workspace?.scenes.dirty === true || dataAssets?.dirty === true || blueprints?.anyDirty === true;
         },
         save: async () => {
             if (dataAssets?.dirty === true) await dataAssets.save();
+            await blueprints?.saveAll();
             await workspace?.scenes.saveAll();
         },
     };

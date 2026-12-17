@@ -3,6 +3,7 @@ import {App, createSystems, World} from "@jsengine/engine/core";
 import type {Entity} from "@jsengine/engine/core";
 import {UiDock, UiEvents, UiLayout, UiMenuBar} from "@jsengine/engine/ui";
 import type {UiMenuItem} from "@jsengine/engine/ui";
+import {NO_BLUEPRINT_CANVAS_REASON, NO_BLUEPRINT_OPEN_REASON} from "../../model/blueprints";
 import {editorSessionOf} from "../../model/editorSession";
 import {FakeEditorWorld} from "../../model/fakeEditorWorld";
 import {FakeProjectWorldSession} from "../../model/fakeProjectWorldSession";
@@ -21,6 +22,7 @@ const PROJECT = {name: "Fixture", startScene: null};
 const NO_ENTRIES: readonly ProjectEntry[] = [];
 const FILES = {rootLabel: "fixture", list: () => Promise.resolve(NO_ENTRIES)} as unknown as ProjectFileSystem;
 const SEPARATOR_LABEL = "-";
+const BLUEPRINT_MENU = 4;
 
 interface ItemLook {
     readonly shortcut: string | undefined;
@@ -68,7 +70,7 @@ describe("EditorAppMenuBarSystem (the DOM editor's menu bar, built from the shar
 
     test("the menus follow the DOM editor's layout with shortcut texts, and unavailable commands are disabled with their reasons", () => {
         const menus = world.entityManager.getComponent<UiMenuBar>(bar, UiMenuBar)!.menus;
-        expect(menus.map(menu => menu.label)).toEqual(["File", "Edit", "Assets", "Entity", "Window", "Help"]);
+        expect(menus.map(menu => menu.label)).toEqual(["File", "Edit", "Assets", "Entity", "Blueprint", "Window", "Help"]);
         expect(menus[1].items.map(item => item.kind === "separator" ? SEPARATOR_LABEL : item.label)).toEqual([
             "Undo", "Redo", "Undo History", "-", "Cut", "Copy", "Paste", "Duplicate", "Rename", "Delete", "-", "Select All", "Frame Selected", "-", "Play", "Pause", "Step", "Preview Tweens", "-", "Preferences…",
         ]);
@@ -79,6 +81,11 @@ describe("EditorAppMenuBarSystem (the DOM editor's menu bar, built from the shar
         expect(look("File", "Quit")).toEqual({shortcut: "Ctrl+Q", disabled: true, reason: NO_APP_TO_QUIT_REASON});
         expect(look("Help", "Keyboard Shortcuts")).toEqual({shortcut: undefined, disabled: false, reason: undefined});
         expect(look("Help", "Command Palette…")).toEqual({shortcut: "Ctrl+Shift+P", disabled: false, reason: undefined});
+        expect(menus[BLUEPRINT_MENU].items.map(item => item.kind === "separator" ? SEPARATOR_LABEL : item.label)).toEqual([
+            "Add Node…", "-", "Copy", "Paste", "Duplicate", "Delete", "-", "Select All", "Frame", "-", "Save Blueprint",
+        ]);
+        expect(look("Blueprint", "Add Node…")).toEqual({shortcut: undefined, disabled: true, reason: NO_BLUEPRINT_CANVAS_REASON});
+        expect(look("Blueprint", "Save Blueprint")).toEqual({shortcut: undefined, disabled: true, reason: NO_BLUEPRINT_OPEN_REASON});
     });
 
     test("choosing Entity > Create Empty runs the command against the project's world", async () => {

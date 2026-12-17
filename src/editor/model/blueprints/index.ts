@@ -1,7 +1,7 @@
 export {BLUEPRINT_PIN_SEPARATOR} from "../../../engine/blueprints/blueprintDocument";
 export type {BlueprintDocument, BlueprintLink, BlueprintNode, BlueprintNodePosition, BlueprintVariable} from "../../../engine/blueprints/blueprintDocument";
 export {BLUEPRINT_FILE_SUFFIX, isBlueprintFile} from "../../../engine/blueprints/blueprintFile";
-export {BLUEPRINT_VALUE_TYPES, blueprintValueExpectation, defaultBlueprintValue, isBlueprintValue, isBlueprintValueType} from "../../../engine/blueprints/blueprintValues";
+export {BLUEPRINT_ASSET_TYPES, BLUEPRINT_VALUE_TYPES, blueprintValueExpectation, defaultBlueprintValue, isBlueprintAssetType, isBlueprintValue, isBlueprintValueType} from "../../../engine/blueprints/blueprintValues";
 export type {BlueprintValue, BlueprintValueType} from "../../../engine/blueprints/blueprintValues";
 export type {
     BlueprintPaletteEntry,

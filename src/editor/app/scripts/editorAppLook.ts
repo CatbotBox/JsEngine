@@ -5,6 +5,7 @@ import type {UiAlign, UiTreeRowBadge} from "@jsengine/engine/ui";
 import type {UiToastLook} from "@jsengine/engine/ui/notice";
 import type {EditorConsoleLevel} from "../../editorProtocol";
 import type {EditorNoticeLevel} from "../../model/editorSession";
+import type {EditorAppBlueprintLook} from "./blueprintLook";
 import {CELLS_APP_LOOK} from "./cellsAppLook";
 import type {EditorAppSpacings} from "./lookSpacing";
 import {WINDOW_APP_LOOK} from "./windowAppLook";
@@ -134,6 +135,7 @@ export interface EditorAppLook {
     readonly folderBadgeOrNone: UiTreeRowBadge | undefined;
     readonly startSceneSuffix: string;
     readonly floatingPanelStep: number;
+    readonly blueprint: EditorAppBlueprintLook;
     hierarchyCountText(entityCount: number): string;
 }
 

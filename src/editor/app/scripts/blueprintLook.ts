@@ -1,0 +1,54 @@
+import type {TextColor} from "@jsengine/engine/rendering";
+import type {BlueprintCanvasScale, BlueprintHitReach} from "../../model/blueprints";
+
+export type BlueprintNodeKind = "event" | "statement" | "expression" | "unknown";
+
+export interface EditorAppBlueprintGlyphs {
+    readonly exec: string;
+    readonly openExec: string;
+    readonly data: string;
+    readonly openData: string;
+}
+
+export interface EditorAppBlueprintGrid {
+    readonly minor: TextColor;
+    readonly major: TextColor;
+    readonly stepGraphUnits: number;
+    readonly stepsPerMajor: number;
+}
+
+export interface EditorAppBlueprintOutlines {
+    readonly gap: number;
+    readonly thickness: number;
+}
+
+export interface EditorAppBlueprintWires {
+    readonly exec: TextColor;
+    readonly byType: Readonly<Record<string, TextColor>>;
+    readonly asset: TextColor;
+    readonly other: TextColor;
+    readonly execThickness: number;
+    readonly dataThickness: number;
+    readonly selectedThickness: number;
+}
+
+export interface EditorAppBlueprintLook {
+    readonly scale: BlueprintCanvasScale;
+    readonly placementStep: number;
+    readonly reach: BlueprintHitReach;
+    readonly clickSlop: number;
+    readonly background: TextColor;
+    readonly gridOrNone: EditorAppBlueprintGrid | undefined;
+    readonly body: TextColor;
+    readonly bodyOutlineOrNone: TextColor | undefined;
+    readonly text: TextColor;
+    readonly literal: TextColor;
+    readonly headers: Readonly<Record<BlueprintNodeKind, TextColor>>;
+    readonly headerText: TextColor;
+    readonly paddingX: number;
+    readonly wires: EditorAppBlueprintWires;
+    readonly selection: TextColor;
+    readonly problem: TextColor;
+    readonly outlinesOrNone: EditorAppBlueprintOutlines | undefined;
+    readonly glyphs: EditorAppBlueprintGlyphs;
+}

@@ -7,6 +7,7 @@ import {EDITOR_CSS_PX, WINDOW_SHAPES} from "./editorCssShapes";
 import {cssPxAcross} from "./editorCssLengths";
 import {WINDOW_SPACING as spacing} from "./editorCssSpacing";
 import {hierarchyCaptionText} from "./hierarchyCountText";
+import {WINDOW_BLUEPRINT_LOOK} from "./windowBlueprintLook";
 import {WINDOW_CONSOLE_FILTERS} from "./windowConsoleLook";
 import {BADGE_BACKGROUNDS, BADGE_FOREGROUND} from "./projectItemLook";
 
@@ -150,5 +151,6 @@ export const WINDOW_APP_LOOK: EditorAppLook = {
     folderBadgeOrNone: {text: PROJECT_ITEM_BADGES.folder, foreground: BADGE_FOREGROUND, background: BADGE_BACKGROUNDS.folder},
     startSceneSuffix: NO_START_SUFFIX,
     floatingPanelStep: cssPxAcross(EDITOR_CSS_PX.hairline),
+    blueprint: WINDOW_BLUEPRINT_LOOK,
     hierarchyCountText: hierarchyCaptionText,
 };

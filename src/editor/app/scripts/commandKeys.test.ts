@@ -10,6 +10,7 @@ import {MemoryEditorStorage} from "../../model/memoryEditorStorage";
 import {StoredGameViewAspect} from "../../model/storedGameViewAspect";
 import {commandKeyOf, EditorAppCommandKeys} from "./commandKeys";
 import {EditorAppGameView, EditorAppHierarchy} from "./components";
+import {EditorAppBlueprints} from "./editorAppBlueprints";
 import {EditorAppCommands} from "./editorAppCommands";
 import {EditorAppDialogs} from "./editorAppDialogs";
 import {EditorAppProject} from "./editorAppProject";
@@ -48,7 +49,7 @@ function fixture() {
             return Promise.resolve();
         },
     } as unknown as EditorAppSceneViews;
-    const commands = new EditorAppCommands({workspaceOrNone: () => workspace, projectOrNone: () => NO_PROJECT_PANEL, dataAssetsOrNone: () => undefined, play: () => IDLE_PLAY, buildUnavailableReason: () => undefined, closeProject: () => undefined, closeProjectProblem: () => undefined, gameViewAspect: new StoredGameViewAspect(() => new MemoryEditorStorage()), gameTarget: gameTargetOptionsOf(new EditorAppProject()), sceneViews}, new EditorAppUi(() => {
+    const commands = new EditorAppCommands({workspaceOrNone: () => workspace, projectOrNone: () => NO_PROJECT_PANEL, dataAssetsOrNone: () => undefined, play: () => IDLE_PLAY, buildUnavailableReason: () => undefined, closeProject: () => undefined, closeProjectProblem: () => undefined, gameViewAspect: new StoredGameViewAspect(() => new MemoryEditorStorage()), gameTarget: gameTargetOptionsOf(new EditorAppProject()), sceneViews, blueprints: new EditorAppBlueprints(() => undefined)}, new EditorAppUi(() => {
         throw new Error("the command keys test opens no palette");
     }, new EditorAppDialogs(), sceneViews));
     const keys = new EditorAppCommandKeys(world, commands, () => workspace);
