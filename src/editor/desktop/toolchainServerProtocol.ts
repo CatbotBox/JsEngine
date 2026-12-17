@@ -6,6 +6,7 @@ import type {SimulatedTarget} from "../project/editorSettings";
 export const TOOLCHAIN_SERVER_COMMAND = "toolchain-server";
 export const BUILD_EDITOR_OP = "build-editor";
 export const GENERATE_OP = "generate";
+export const BLUEPRINT_REPORT_OP = "blueprint-report";
 
 export interface BuildEditorOperation {
     readonly op: typeof BUILD_EDITOR_OP;
@@ -19,7 +20,14 @@ export interface GenerateOperation {
     readonly project: string;
 }
 
-export type ToolchainOperation = BuildEditorOperation | GenerateOperation;
+export interface BlueprintReportOperation {
+    readonly op: typeof BLUEPRINT_REPORT_OP;
+    readonly project: string;
+    readonly path: string;
+    readonly text: string;
+}
+
+export type ToolchainOperation = BuildEditorOperation | GenerateOperation | BlueprintReportOperation;
 
 export type ToolchainRequest = ToolchainOperation & {readonly id: number};
 
@@ -81,8 +89,14 @@ export function parseToolchainRequest(line: string): ParsedToolchainRequest {
             if (typeof backend !== "string" || !isRenderBackendKind(backend)) return {ok: false, id, problem: `"backend" must be one of ${RENDER_BACKEND_KINDS.join(", ")}; got ${JSON.stringify(backend)}`};
             return {ok: true, request: {id, op: BUILD_EDITOR_OP, project, simulate, backend}};
         }
+        case BLUEPRINT_REPORT_OP: {
+            const {path, text} = value;
+            if (typeof path !== "string" || path.length === 0) return {ok: false, id, problem: `"path" must name a blueprint file in the project; got ${JSON.stringify(path)}`};
+            if (typeof text !== "string") return {ok: false, id, problem: `"text" must be the blueprint's text; got ${JSON.stringify(text)}`};
+            return {ok: true, request: {id, op: BLUEPRINT_REPORT_OP, project, path, text}};
+        }
         default:
-            return {ok: false, id, problem: `"op" must be ${BUILD_EDITOR_OP} or ${GENERATE_OP}; got ${JSON.stringify(value.op)}`};
+            return {ok: false, id, problem: `"op" must be ${BUILD_EDITOR_OP}, ${GENERATE_OP} or ${BLUEPRINT_REPORT_OP}; got ${JSON.stringify(value.op)}`};
     }
 }
 

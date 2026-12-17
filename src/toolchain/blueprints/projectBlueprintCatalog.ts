@@ -92,7 +92,10 @@ function firstOfEach<V>(entries: Iterable<readonly [string, V]>): Map<string, V>
 export function projectBlueprintCatalog(sources: ProjectSources, graphs: readonly BlueprintGraphFile[]): BlueprintCatalog {
     const [first] = graphs;
     if (first === undefined) throw new Error("a blueprint catalog needs at least one graph to import from");
-    const importingFile = first.file;
+    return projectBlueprintCatalogImportedInto(first.file, sources, graphs);
+}
+
+export function projectBlueprintCatalogImportedInto(importingFile: string, sources: ProjectSources, graphs: readonly BlueprintGraphFile[]): BlueprintCatalog {
     const snapshot = sources.snapshot();
     const types = [...engineBlueprintTypes(), ...projectTypes(snapshot, importingFile), ...graphs.flatMap(graph => graphTypes(sources, importingFile, graph))];
     const systems = [...engineBlueprintSystems(), ...projectSystems(snapshot, importingFile), ...graphs.flatMap(graph => graphSystems(sources, importingFile, graph))];

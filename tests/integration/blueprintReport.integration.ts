@@ -1,0 +1,98 @@
+import {cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync} from "fs";
+import {join, resolve} from "path";
+import {blueprintFileText, parseBlueprintFile} from "../../src/engine/blueprints/blueprintFile";
+import type {BlueprintReport} from "../../src/editor/project/blueprintReportApi";
+import {WarmToolchain} from "../../src/toolchain/serve/warmToolchain";
+import {GENERATED_FOLDER} from "../../src/toolchain/projectLayout";
+
+const ROOT = resolve(__dirname, "..", "..");
+const FIXTURE_PROJECT = join(ROOT, "tests", "support", "blueprintProject");
+const FIXTURE_PARENT = join(ROOT, "dist");
+const FIXTURE_PREFIX = "blueprintReport-fixture-";
+const MOVER_PATH = "blueprints/mover.blueprint.json";
+const SHOT_PATH = "blueprints/shot.blueprint.json";
+const UNSAVED_PATH = "blueprints/unsaved.blueprint.json";
+const ADDED_VARIABLE = "heading";
+const FIXTURE_GRAPHS = ["bumper", "mover", "panel", "shot", "spawner"];
+const MS_DECIMALS = 1;
+
+function log(message: string): void {
+    process.stdout.write(message + "\n");
+}
+
+let failures = 0;
+function expect(condition: boolean, label: string): void {
+    if (condition) log(`ok   ${label}`);
+    else {
+        failures++;
+        log(`FAIL ${label}`);
+    }
+}
+
+function hasEntry(report: BlueprintReport, title: string): boolean {
+    return report.palette.some(entry => entry.title === title);
+}
+
+function timed<T>(label: string, work: () => T): T {
+    const started = performance.now();
+    const result = work();
+    log(`time ${label}: ${(performance.now() - started).toFixed(MS_DECIMALS)} ms`);
+    return result;
+}
+
+function graphPath(name: string): string {
+    return `blueprints/${name}.blueprint.json`;
+}
+
+function checkFixture(folder: string): void {
+    const toolchain = new WarmToolchain();
+    const report = (path: string, text: string): BlueprintReport => toolchain.blueprintReport({op: "blueprint-report", project: folder, path, text});
+    const moverText = readFileSync(join(folder, MOVER_PATH), "utf8");
+    const cold = timed("first report, building the catalog", () => report(MOVER_PATH, moverText));
+    const warm = timed("second report, from the cached catalog", () => report(MOVER_PATH, moverText));
+    expect(JSON.stringify(cold) === JSON.stringify(warm), "a second report of the same text answers the same report");
+    for (const name of FIXTURE_GRAPHS) {
+        const path = graphPath(name);
+        const text = readFileSync(join(folder, path), "utf8");
+        const reported = timed(`report of ${path}`, () => report(path, text));
+        const nodeCount = parseBlueprintFile(text, path).nodes.length;
+        expect(reported.problems.length === 0 && reported.nodes.length === nodeCount && reported.nodeMap.length > 0, `${path} reports no problems, each of its ${nodeCount} nodes and a node map (${JSON.stringify(reported.problems)})`);
+        expect(reported.generatedFile === `${GENERATED_FOLDER}/blueprints/${name}.ts`, `${path} reports its generated file`);
+    }
+    expect(hasEntry(cold, "Action Step moveUp") && hasEntry(cold, "Action Pressed fire"), "the palette offers the project's input actions");
+    expect(hasEntry(cold, "Get Resource Field BlueprintConfig.travelUnitsPerTick"), "the palette offers the config resource's fields");
+    expect(hasEntry(cold, "Has Component Shot") && hasEntry(cold, "Get Variable travelled"), "the palette offers the other graphs' components and the graph's own variables");
+    expect(cold.nodes.every(node => node.pins.length > 0), "every mover node has its pins");
+    expect(!existsSync(join(folder, GENERATED_FOLDER)), "reports write no generated files");
+
+    const unsaved = report(UNSAVED_PATH, moverText.replace("\"Mover\"", "\"Drifter\""));
+    expect(unsaved.problems.length === 0 && hasEntry(unsaved, "Get Field Drifter.moving"), "a graph that is not saved yet reports under its own unsaved component name");
+
+    const shot = parseBlueprintFile(readFileSync(join(folder, SHOT_PATH), "utf8"), SHOT_PATH);
+    const variable = {name: ADDED_VARIABLE, type: "number", default: 0} as const;
+    writeFileSync(join(folder, SHOT_PATH), blueprintFileText({...shot, variables: [...shot.variables, variable]}));
+    const changed = timed("report after another graph changed on disk", () => report(MOVER_PATH, moverText));
+    expect(hasEntry(changed, `Get Entity Field Shot.${ADDED_VARIABLE}`) && !hasEntry(cold, `Get Entity Field Shot.${ADDED_VARIABLE}`), "a graph saved on disk refreshes the cached catalog");
+
+    const broken = report(MOVER_PATH, "{");
+    expect(broken.problems.length === 1 && broken.palette.length === 0, "text that does not parse reports one problem");
+}
+
+function main(): void {
+    mkdirSync(FIXTURE_PARENT, {recursive: true});
+    const folder = mkdtempSync(join(FIXTURE_PARENT, FIXTURE_PREFIX));
+    try {
+        cpSync(FIXTURE_PROJECT, folder, {recursive: true});
+        checkFixture(folder);
+    } finally {
+        rmSync(folder, {recursive: true, force: true});
+    }
+    if (failures > 0) {
+        console.error(`${failures} blueprint report failures`);
+        process.exit(1);
+    }
+    log("blueprint report integration test OK");
+    process.exit(0);
+}
+
+main();

@@ -21,7 +21,7 @@ export function blueprintGeneratedFile(path: string): string {
     return `${GENERATED_BLUEPRINTS_FOLDER}/${name.slice(0, name.length - BLUEPRINT_FILE_SUFFIX.length)}${GENERATED_SOURCE_EXTENSION}`;
 }
 
-function readGraph(folder: string, path: string, details: string[]): BlueprintGraphFile[] {
+export function readBlueprintGraph(folder: string, path: string, details: string[]): BlueprintGraphFile[] {
     try {
         return [{path, file: blueprintGeneratedFile(path), document: parseBlueprintFile(readFileSync(join(folder, path), "utf8"), path)}];
     } catch (error) {
@@ -44,7 +44,7 @@ function blueprintsOf(sources: ProjectSources): GeneratorOutput {
     const paths = documentPathsUnder(sources.folder, isBlueprintFile);
     if (paths.length === 0) return NO_BLUEPRINTS;
     const details: string[] = [];
-    const graphs = paths.flatMap(path => readGraph(sources.folder, path, details));
+    const graphs = paths.flatMap(path => readBlueprintGraph(sources.folder, path, details));
     checkOutputNames(graphs, details);
     if (details.length > 0) throw new CliError(BLUEPRINT_PROBLEMS_ERROR, details);
     const catalog = projectBlueprintCatalog(sources, graphs);
