@@ -57,7 +57,7 @@ export class EditorAppBlueprintNodesSystem extends System {
             this.clear();
             return;
         }
-        const boxes = nodeBoxesOf(layout, canvas.view, look.placementStep), factsOf = nodeFactsOf(canvas.editor, document, layout);
+        const boxes = nodeBoxesOf(layout, canvas.view, look.placementStep), factsOf = nodeFactsOf(canvas.editor, document, layout, blueprints.debug.shownOf(canvas.editor));
         const tree = new UiTreeBuilder(this.world, TREE_NAME);
         let changed = false;
         for (const node of layout.nodes) changed = this.show(tree, layer, node, boxes.get(node.id)!, factsOf(node.id), look) || changed;

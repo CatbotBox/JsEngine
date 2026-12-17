@@ -1,17 +1,26 @@
-import {BlueprintCanvasController, blueprintEditorHostOf, BlueprintEditors, BlueprintView} from "../../model/blueprints";
+import type {BlueprintDebugReport} from "../../model/blueprintDebugSession";
+import type {BlueprintDebugWatch} from "../../model/blueprintDebugWatch";
+import {BlueprintCanvasController, blueprintEditorHostOf, BlueprintEditors, BlueprintView, nodeSelection} from "../../model/blueprints";
 import type {BlueprintCanvasHost, BlueprintCommandSource, BlueprintEditor, BlueprintPaletteRequest, BlueprintReportRequest, BlueprintReportResponse} from "../../model/blueprints";
 import type {EditorSession} from "../../model/editorSession";
 import type {EditorWorkspace} from "../../model/editorWorkspace";
 import {errorText} from "../../model/errorText";
+import type {ProjectPlayWorld} from "../../model/projectPlayWorld";
 import type {ProjectServerServices} from "../../model/projectServerServices";
 import type {UndoStack} from "../../model/undoStack";
 import {BlueprintCanvasPlacement} from "./blueprintCanvasPlacement";
+import {EditorAppBlueprintDebug} from "./blueprintDebugging";
 import type {EditorAppBlueprintLook} from "./blueprintLook";
 import {CELLS_BLUEPRINT_LOOK} from "./cellsBlueprintLook";
 
 export interface PendingBlueprintPalette {
     readonly editor: BlueprintEditor;
     readonly request: BlueprintPaletteRequest;
+}
+
+export interface PendingBlueprintFrame {
+    readonly editor: BlueprintEditor;
+    readonly nodeIds: readonly string[];
 }
 
 export const NO_BLUEPRINT_REPORTS_TEXT = "Blueprint reports need the project server";
@@ -21,14 +30,17 @@ export class EditorAppBlueprints implements BlueprintCommandSource {
     public focused = false;
     public look: EditorAppBlueprintLook = CELLS_BLUEPRINT_LOOK;
     public palette: PendingBlueprintPalette | undefined;
+    public framing: PendingBlueprintFrame | undefined;
     public readonly placement = new BlueprintCanvasPlacement();
     public readonly placed = new WeakSet<BlueprintCanvasController>();
+    public readonly debug: EditorAppBlueprintDebug;
     private bound: BlueprintEditors | undefined;
     private workspace: EditorWorkspace | undefined;
     private session: EditorSession | undefined;
     private readonly canvases = new Map<BlueprintEditor, BlueprintCanvasController>();
 
-    public constructor(private readonly servicesOrNone: () => ProjectServerServices | undefined) {
+    public constructor(private readonly servicesOrNone: () => ProjectServerServices | undefined, debugWorld: ProjectPlayWorld, debugReport: BlueprintDebugReport) {
+        this.debug = new EditorAppBlueprintDebug(debugWorld, debugReport);
     }
 
     public get active(): BlueprintEditor | undefined {
@@ -37,6 +49,10 @@ export class EditorAppBlueprints implements BlueprintCommandSource {
 
     public editors(): BlueprintEditors | undefined {
         return this.bound;
+    }
+
+    public debugWatch(): BlueprintDebugWatch {
+        return this.debug.watch;
     }
 
     public canvas(): BlueprintCanvasController | undefined {
@@ -66,6 +82,17 @@ export class EditorAppBlueprints implements BlueprintCommandSource {
         if (editors === undefined) return;
         this.shown = true;
         editors.open(path).catch(error => this.workspace?.notice("error", `${path} did not open: ${errorText(error)}`));
+    }
+
+    public reveal(path: string, nodeIdOrNull: string | null): void {
+        const editors = this.bound;
+        if (editors === undefined) return;
+        this.shown = true;
+        editors.open(path).then(editor => {
+            if (nodeIdOrNull === null || editor.document?.nodes.some(node => node.id === nodeIdOrNull) !== true) return;
+            editor.select(nodeSelection([nodeIdOrNull]));
+            this.framing = {editor, nodeIds: [nodeIdOrNull]};
+        }, error => this.workspace?.notice("error", `${path} did not open: ${errorText(error)}`));
     }
 
     public showScene(): void {
@@ -129,6 +156,8 @@ export class EditorAppBlueprints implements BlueprintCommandSource {
         this.bound?.dispose();
         this.bound = undefined;
         this.canvases.clear();
+        this.framing = undefined;
+        this.debug.clear();
         this.showScene();
     }
 }

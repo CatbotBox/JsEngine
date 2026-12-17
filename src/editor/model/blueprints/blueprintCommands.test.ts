@@ -1,7 +1,10 @@
 import {describe, expect, test} from "../../../engine/testing/harness";
+import {BlueprintDebugSession} from "../blueprintDebugSession";
+import {BlueprintDebugWatch} from "../blueprintDebugWatch";
 import {CommandRegistry} from "../commandRegistry";
 import {registerEditCommands} from "../editCommands";
 import type {EditorWorkspace} from "../editorWorkspace";
+import {FakeProjectWorldSession} from "../fakeProjectWorldSession";
 import {WorkspaceCommandScope} from "../workspaceCommandScope";
 import {BlueprintCanvasController} from "./blueprintCanvasController";
 import {
@@ -19,7 +22,8 @@ import {blueprintFixture} from "./blueprintTestHarness";
 import {BlueprintView} from "./blueprintView";
 
 const NO_HOOK = {plannedReason: "not here"};
-const BLUEPRINT_COMMAND_IDS = ["blueprint.addNode", "blueprint.delete", "blueprint.duplicate", "blueprint.copy", "blueprint.paste", "blueprint.selectAll", "blueprint.frame", "blueprint.save"];
+const BLUEPRINT_COMMAND_IDS = ["blueprint.addNode", "blueprint.delete", "blueprint.duplicate", "blueprint.copy", "blueprint.paste", "blueprint.selectAll", "blueprint.frame", "blueprint.toggleBreakpoint", "blueprint.save"];
+const PROJECT_WORLD_BACKEND = "pixels";
 
 async function commandFixture() {
     const fixture = await blueprintFixture();
@@ -30,13 +34,14 @@ async function commandFixture() {
     const editors = new BlueprintEditors(fixture.host);
     let canvas: BlueprintCanvasController | undefined;
     let palettes = 0;
-    const commands = registerBlueprintCommands(registry, {editors: () => editors, canvas: () => canvas});
+    const watch = new BlueprintDebugWatch(new BlueprintDebugSession(new FakeProjectWorldSession(PROJECT_WORLD_BACKEND), () => undefined));
+    const commands = registerBlueprintCommands(registry, {editors: () => editors, canvas: () => canvas, debugWatch: () => watch});
     const focus = async (): Promise<BlueprintCanvasController> => {
         const editor = await editors.open(GRAPH_PATH);
         canvas = new BlueprintCanvasController(editor, new BlueprintView({x: 1, y: 1}), {reach: {pin: 6, wire: 4}, clickSlop: 3, viewSize: () => ({width: 800, height: 600}), openPalette: () => palettes++});
         return canvas;
     };
-    return {...fixture, registry, editors, commands, focus, palettes: () => palettes};
+    return {...fixture, registry, editors, commands, focus, watch, palettes: () => palettes};
 }
 
 describe("blueprint commands", () => {
@@ -51,6 +56,17 @@ describe("blueprint commands", () => {
         await focus();
         expect([registry.get("blueprint.copy")!.stateAlone().reason, registry.get("blueprint.paste")!.stateAlone().reason, registry.get("blueprint.save")!.stateAlone().reason])
             .toEqual([NO_NODES_SELECTED_REASON, NOTHING_COPIED_REASON, NO_UNSAVED_CHANGES_REASON]);
+        expect(registry.get("blueprint.toggleBreakpoint")!.stateAlone().reason).toBe(NO_NODES_SELECTED_REASON);
+    });
+
+    test("Toggle Breakpoint puts a breakpoint on the selected nodes of the focused graph for this editor session, and takes them off again", async () => {
+        const {registry, focus, watch} = await commandFixture();
+        const canvas = await focus();
+        canvas.editor.select(nodeSelection(["add", "print"]));
+        expect(registry.get("blueprint.toggleBreakpoint")!.runAlone()).toBe(true);
+        expect(watch.breakpointsOf(GRAPH_PATH)).toEqual(["add", "print"]);
+        registry.get("blueprint.toggleBreakpoint")!.runAlone();
+        expect(watch.breakpointsOf(GRAPH_PATH)).toEqual([]);
     });
 
     test("they act on the focused graph: copy, paste, duplicate, delete, select all, add node, frame and save", async () => {

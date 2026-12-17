@@ -25,6 +25,7 @@ const SHORTCUTS: readonly (readonly [string, BlueprintKeyAction])[] = [
     ["Ctrl+S", commands => commands.save.runAlone()],
     ["F", commands => commands.frame.runAlone()],
     ["Space", commands => commands.addNode.runAlone()],
+    ["F9", commands => commands.toggleBreakpoint.runAlone()],
 ];
 
 const ACTIONS: ReadonlyMap<string, BlueprintKeyAction> = new Map(SHORTCUTS.map(([shortcut, action]) => [chordKey(parseShortcut(shortcut)), action]));

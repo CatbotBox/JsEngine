@@ -4,10 +4,9 @@ import {RenderingSystemGroup} from "@jsengine/engine/rendering";
 import {childEntitiesOf, parentEntityOf} from "@jsengine/engine/scene";
 import {TranslationSystemGroup} from "@jsengine/engine/translation";
 import {NOT_IN_TREE, UiRect, UiTreeIndex} from "@jsengine/engine/ui";
-import {boundsOf} from "../../model/blueprints";
 import type {EditorWorkspace} from "../../model/editorWorkspace";
 import {EditorAppBlueprintCanvas, EditorAppBlueprintDetails, EditorAppBlueprintView} from "./blueprintComponents";
-import {snapOriginToCells} from "./blueprintNodeBoxes";
+import {placeBlueprintView} from "./blueprintViewPlacing";
 import {EditorAppSceneView} from "./components";
 import {editorAppLookOf} from "./editorAppLook";
 import type {EditorAppBlueprints} from "./editorAppBlueprints";
@@ -17,9 +16,6 @@ import {entitiesIncludingDisabled, showIf} from "./shownEntities";
 
 const CANVAS_COMPONENTS = {read: {rect: UiRect}};
 const WITH_ENTITY = {includeEntity: true as const};
-const FIRST_VIEW_MARGIN_UNITS = 2;
-const EMPTY_GRAPH_CORNER = 0;
-const NO_WIDTH = 0;
 
 export class EditorAppBlueprintViewSystem extends System {
     private readonly _views = this.createEntityQuery([EditorAppBlueprintView]);
@@ -45,14 +41,16 @@ export class EditorAppBlueprintViewSystem extends System {
         blueprints.bind(project.workspace);
         blueprints.useLook(editorAppLookOf(this.world).blueprint);
         this.returnToSceneWhenItChanges(blueprints, project.workspace);
-        const shown = blueprints.active !== undefined;
+        const active = blueprints.active, shown = active !== undefined;
+        const hitNode = blueprints.debug.follow(active, project.play.mode, project.workspace);
+        if (hitNode !== undefined && active !== undefined) blueprints.framing = {editor: active, nodeIds: [hitNode]};
         for (const view of entitiesIncludingDisabled(this._views)) {
             showIf(this.world, view, shown);
             for (const sibling of this.sceneSiblingsOf(view)) showIf(this.world, sibling, !shown);
         }
         for (const details of entitiesIncludingDisabled(this._details)) showIf(this.world, details, shown);
         this.measure(blueprints);
-        if (shown) this.placeView(blueprints);
+        if (shown) placeBlueprintView(blueprints);
     }
 
     private returnToSceneWhenItChanges(blueprints: EditorAppBlueprints, workspaceOrNone: EditorWorkspace | undefined): void {
@@ -80,20 +78,5 @@ export class EditorAppBlueprintViewSystem extends System {
             measured = entity;
         });
         if (measured === NULL_ENTITY) blueprints.placement.forget();
-    }
-
-    private placeView(blueprints: EditorAppBlueprints): void {
-        const canvas = blueprints.canvas();
-        if (canvas === undefined) return;
-        const look = blueprints.look;
-        if (!blueprints.placed.has(canvas)) {
-            const layout = canvas.editor.layout;
-            if (layout === undefined || !(blueprints.placement.size.width > NO_WIDTH)) return;
-            const bounds = boundsOf(layout.nodes.map(node => node.rect));
-            const scale = canvas.view.scale;
-            canvas.view.setOrigin({x: (bounds?.x ?? EMPTY_GRAPH_CORNER) - FIRST_VIEW_MARGIN_UNITS / scale.x, y: (bounds?.y ?? EMPTY_GRAPH_CORNER) - FIRST_VIEW_MARGIN_UNITS / scale.y});
-            blueprints.placed.add(canvas);
-        }
-        snapOriginToCells(canvas.view, look.placementStep);
     }
 }

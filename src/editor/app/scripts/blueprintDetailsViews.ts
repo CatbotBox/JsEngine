@@ -1,5 +1,7 @@
 import type {Entity} from "@jsengine/engine/core";
+import type {BlueprintDebugWatch} from "../../model/blueprintDebugWatch";
 import type {BlueprintCanvasController} from "../../model/blueprints";
+import {buildBreakpointButton, buildTraceTarget} from "./blueprintDebugDetails";
 import {detailsText} from "./blueprintDetailsBuild";
 import type {BlueprintDetailsBuild} from "./blueprintDetailsBuild";
 import {buildGraphDetails, graphDetailsKey} from "./blueprintGraphDetails";
@@ -20,7 +22,7 @@ function messageView(key: string, text: string): BlueprintDetailsView {
     return {key, build: (build, root) => [detailsText(build, root, "message", text, build.look.note)]};
 }
 
-export function detailsViewOf(canvas: BlueprintCanvasController): BlueprintDetailsView {
+export function detailsViewOf(canvas: BlueprintCanvasController, watch: BlueprintDebugWatch): BlueprintDetailsView {
     const editor = canvas.editor, document = editor.document, layout = editor.layout, selection = editor.selection;
     const prefix = editor.path + KEY_SEPARATOR;
     if (document === undefined || layout === undefined) return messageView(prefix + editor.problem, editor.problem ?? BLUEPRINT_LOADING_TEXT);
@@ -28,7 +30,10 @@ export function detailsViewOf(canvas: BlueprintCanvasController): BlueprintDetai
     if (selection.nodes.length > 1) return messageView(prefix + selection.nodes.length, `${selection.nodes.length} nodes are selected`);
     const node = selection.nodes.length === 1 ? layout.byId.get(selection.nodes[0]) : undefined;
     const stored = node === undefined ? undefined : document.nodes.find(candidate => candidate.id === node.id);
-    if (node === undefined || stored === undefined) return {key: prefix + graphDetailsKey(document), build: (build, root) => buildGraphDetails(build, root, document)};
+    if (node === undefined || stored === undefined) {
+        return {key: prefix + graphDetailsKey(document), build: (build, root) => [...buildGraphDetails(build, root, document), ...buildTraceTarget(build, root, watch)]};
+    }
     const linkedInputs = new Set(document.links.map(link => link[1])), problems = nodeProblemTexts(editor.report, node.id);
-    return {key: prefix + nodeDetailsKey(node, stored, linkedInputs, problems), build: (build, root) => buildNodeDetails(build, root, node, stored, linkedInputs, problems)};
+    const key = prefix + nodeDetailsKey(node, stored, linkedInputs, problems) + KEY_SEPARATOR + watch.hasBreakpoint(editor.path, node.id);
+    return {key, build: (build, root) => [...buildNodeDetails(build, root, node, stored, linkedInputs, problems), buildBreakpointButton(build, root, watch, node.id)]};
 }

@@ -1,3 +1,4 @@
+import type {BlueprintDebugWatch} from "../blueprintDebugWatch";
 import type {Command, CommandRegistry} from "../commandRegistry";
 import type {BlueprintCanvasController} from "./blueprintCanvasController";
 import type {BlueprintEditors} from "./blueprintEditors";
@@ -7,6 +8,8 @@ export interface BlueprintCommandSource {
     editors(): BlueprintEditors | undefined;
 
     canvas(): BlueprintCanvasController | undefined;
+
+    debugWatch(): BlueprintDebugWatch;
 }
 
 export interface BlueprintCommands {
@@ -17,6 +20,7 @@ export interface BlueprintCommands {
     readonly paste: Command<void>;
     readonly selectAll: Command<void>;
     readonly frame: Command<void>;
+    readonly toggleBreakpoint: Command<void>;
     readonly save: Command<void>;
 }
 
@@ -54,6 +58,7 @@ export function registerBlueprintCommands(registry: CommandRegistry, source: Blu
         }, () => source.editors()?.clipboard === undefined ? NOTHING_COPIED_REASON : undefined),
         selectAll: onCanvas("blueprint.selectAll", "Select All", canvas => selectAll(canvas.editor), canvas => (canvas.editor.document?.nodes.length ?? 0) === 0 ? NO_NODES_REASON : undefined),
         frame: onCanvas("blueprint.frame", "Frame", canvas => canvas.frame(), canvas => (canvas.editor.document?.nodes.length ?? 0) === 0 ? NO_NODES_REASON : undefined),
+        toggleBreakpoint: onCanvas("blueprint.toggleBreakpoint", "Toggle Breakpoint", canvas => void source.debugWatch().toggleBreakpoints(canvas.editor.path, canvas.editor.selection.nodes), nodesSelected),
         save: registry.add({
             id: "blueprint.save",
             category: BLUEPRINT_CATEGORY,

@@ -19,6 +19,12 @@ const EXPRESSION_PALETTE_INDEX = 22;
 const UNKNOWN_PALETTE_INDEX = 239;
 const SELECTION_PALETTE_INDEX = 130;
 const ASSET_PALETTE_INDEX = 208;
+const RAN_PALETTE_INDEX = 29;
+const HIT_PALETTE_INDEX = 129;
+const BREAKPOINT_PALETTE_INDEX = 203;
+const VALUE_PALETTE_INDEX = 223;
+const UNLIT_WIRE_PALETTE_INDEX = 240;
+const NO_EXTRA_THICKNESS = 0;
 
 export const CELLS_BLUEPRINT_LOOK: EditorAppBlueprintLook = {
     scale: {x: 1 / GRAPH_UNITS_PER_COLUMN, y: 1 / GRAPH_UNITS_PER_ROW},
@@ -64,4 +70,14 @@ export const CELLS_BLUEPRINT_LOOK: EditorAppBlueprintLook = {
     outlinesOrNone: undefined,
     glyphsOrNone: {exec: "▶", openExec: "▷", data: "●", openData: "○"},
     markersOrNone: undefined,
+    debug: {
+        ran: TextColor.palette(RAN_PALETTE_INDEX),
+        hit: TextColor.palette(HIT_PALETTE_INDEX),
+        breakpoint: TextColor.palette(BREAKPOINT_PALETTE_INDEX),
+        value: TextColor.palette(VALUE_PALETTE_INDEX),
+        unlitWire: TextColor.palette(UNLIT_WIRE_PALETTE_INDEX),
+        litWireExtraThickness: NO_EXTRA_THICKNESS,
+        breakpointGlyphOrNone: "● ",
+        breakpointMarkerOrNone: undefined,
+    },
 };

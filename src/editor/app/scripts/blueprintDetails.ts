@@ -59,7 +59,7 @@ export class EditorAppBlueprintDetailsSystem extends System {
             if (this._key !== NOTHING_BUILT) this.clear();
             return;
         }
-        const view = detailsViewOf(canvas);
+        const view = detailsViewOf(canvas, project.blueprints.debug.watch);
         if (view.key === this._key) {
             for (const refresh of this._refreshers) refresh();
             return;
