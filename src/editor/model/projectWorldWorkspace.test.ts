@@ -15,6 +15,7 @@ const NO_ENTRIES: readonly ProjectEntry[] = [];
 const FILES = {rootLabel: "fixture", list: () => Promise.resolve(NO_ENTRIES)} as unknown as ProjectFileSystem;
 const NO_REMAP: EntityRemap = new Map();
 const PLAY_TICKS = 3;
+const FAILED_NODE = {graph: "Mover", path: "blueprints/mover.blueprint.json", nodeId: "advance"};
 const WAIT_LIMIT_MS = 2000;
 const POLL_MS = 1;
 
@@ -108,7 +109,7 @@ describe("ProjectWorldWorkspace (the editor app's one workspace over the project
         expect(host.workspace).toBeUndefined();
     });
 
-    test("world events reach the workspace through the relay, and its notices land in the console log it was given", async () => {
+    test("world events reach the workspace through the relay, and its notices and the world's console events with their blueprint source land in the console log it was given", async () => {
         const consoleLog = new ConsoleLog();
         const host = hostOver(consoleLog);
         host.receive({kind: "modeChanged", mode: "play", gameplayTicks: PLAY_TICKS});
@@ -116,9 +117,10 @@ describe("ProjectWorldWorkspace (the editor app's one workspace over the project
         const workspace = host.workspace!;
         expect(workspace.mode).toBe("edit");
         host.receive({kind: "modeChanged", mode: "play", gameplayTicks: PLAY_TICKS});
-        host.receive({kind: "console", level: "warn", text: "from the world", timeMs: 1});
+        host.receive({kind: "console", level: "warn", text: "from the world", timeMs: 1, blueprint: FAILED_NODE});
         workspace.notice("info", "from the workspace");
         expect([workspace.mode, workspace.gameplayTicks]).toEqual(["play", PLAY_TICKS]);
         expect(consoleLog.entries.map(entry => `${entry.level}: ${entry.text}`)).toEqual(["warn: from the world", "info: from the workspace"]);
+        expect(consoleLog.entries.map(entry => entry.blueprint)).toEqual([FAILED_NODE, undefined]);
     });
 });
