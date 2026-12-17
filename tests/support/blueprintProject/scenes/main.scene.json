@@ -126,6 +126,22 @@
         },
         "Panel": {}
       }
+    },
+    {
+      "id": 8,
+      "name": "Scorer",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            0,
+            40,
+            0
+          ]
+        },
+        "Scorer": {},
+        "Scoreboard": {}
+      }
     }
   ]
 }

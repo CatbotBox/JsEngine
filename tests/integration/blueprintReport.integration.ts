@@ -13,8 +13,10 @@ const MOVER_PATH = "blueprints/mover.blueprint.json";
 const SHOT_PATH = "blueprints/shot.blueprint.json";
 const UNSAVED_PATH = "blueprints/unsaved.blueprint.json";
 const ADDED_VARIABLE = "heading";
-const FIXTURE_GRAPHS = ["bumper", "mover", "panel", "shot", "spawner"];
+const SCORER_PATH = "blueprints/scorer.blueprint.json";
+const FIXTURE_GRAPHS = ["bumper", "mover", "panel", "scorer", "shot", "spawner"];
 const MS_DECIMALS = 1;
+const NO_NODES = 0;
 
 function log(message: string): void {
     process.stdout.write(message + "\n");
@@ -59,7 +61,8 @@ function checkFixture(folder: string): void {
         const path = graphPath(name);
         const text = readFileSync(join(folder, path), "utf8");
         const reported = timed(`report of ${path}`, () => report(path, text));
-        const nodeCount = parseBlueprintFile(text, path).nodes.length;
+        const document = parseBlueprintFile(text, path);
+        const nodeCount = document.nodes.length + document.functions.reduce((count, each) => count + each.nodes.length, NO_NODES);
         expect(reported.problems.length === 0 && reported.nodes.length === nodeCount && reported.nodeMap.length > 0, `${path} reports no problems, each of its ${nodeCount} nodes and a node map (${JSON.stringify(reported.problems)})`);
         expect(reported.generatedFile === `${GENERATED_FOLDER}/blueprints/${name}.ts`, `${path} reports its generated file`);
     }
@@ -67,6 +70,9 @@ function checkFixture(folder: string): void {
     expect(hasEntry(cold, "Get Resource Field BlueprintConfig.travelUnitsPerTick"), "the palette offers the config resource's fields");
     expect(hasEntry(cold, "Has Component Shot") && hasEntry(cold, "Get Variable travelled"), "the palette offers the other graphs' components and the graph's own variables");
     expect(cold.nodes.every(node => node.pins.length > 0), "every mover node has its pins");
+    expect(hasEntry(cold, "Call doubled") && hasEntry(cold, "Raise Scorer.scored") && !hasEntry(cold, "Call addPoints"), "the palette offers the project's functions and other graphs' events, and keeps graph functions to their graph");
+    const scorer = report(SCORER_PATH, readFileSync(join(folder, SCORER_PATH), "utf8"));
+    expect(hasEntry(scorer, "Call addPoints") && hasEntry(scorer, "Raise Scorer.counted"), "the palette offers a graph its own functions and events");
     expect(!existsSync(join(folder, GENERATED_FOLDER)), "reports write no generated files");
 
     const unsaved = report(UNSAVED_PATH, moverText.replace("\"Mover\"", "\"Drifter\""));
@@ -86,7 +92,7 @@ function main(): void {
     mkdirSync(FIXTURE_PARENT, {recursive: true});
     const folder = mkdtempSync(join(FIXTURE_PARENT, FIXTURE_PREFIX));
     try {
-        cpSync(FIXTURE_PROJECT, folder, {recursive: true});
+        cpSync(FIXTURE_PROJECT, folder, {recursive: true, filter: source => source !== join(FIXTURE_PROJECT, GENERATED_FOLDER)});
         checkFixture(folder);
     } finally {
         rmSync(folder, {recursive: true, force: true});
