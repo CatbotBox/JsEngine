@@ -1,0 +1,81 @@
+import type {BlueprintNode, BlueprintNodePosition} from "../../engine/blueprints/blueprintDocument";
+import type {SceneJsonObject} from "../../engine/scene/sceneDocument";
+import type {BlueprintPaletteEntry} from "../../editor/project/blueprintReportApi";
+import {compareText} from "../generate/projectSources";
+import type {BlueprintNodeDefinition} from "./blueprintNodeDefinition";
+import {BLUEPRINT_NODES} from "./blueprintNodes";
+import {BlueprintProblems} from "./blueprintProblems";
+import type {BlueprintScope} from "./blueprintScope";
+import {NodeSettingsResolver} from "./blueprintSetup";
+import {settingKindsOf} from "./blueprintSettingKinds";
+import type {SettingKind} from "./blueprintSettingKinds";
+
+const PALETTE_NODE_ID = "palette";
+const PALETTE_NODE_AT: BlueprintNodePosition = [0, 0];
+const FIELD_SEPARATOR = ".";
+const TITLE_SEPARATOR = " ";
+const NO_VALUES: SceneJsonObject = {};
+
+export function blueprintNodeTitle(definition: BlueprintNodeDefinition, values: SceneJsonObject): string {
+    const named = definition.settings.map(setting => values[setting]).filter(value => typeof value === "string");
+    return [definition.title, ...named].join(TITLE_SEPARATOR);
+}
+
+function visibleTypeNames(scope: BlueprintScope): string[] {
+    return scope.typeNames().filter(name => name === scope.ownName || scope.catalog.types.get(name)?.blueprintPath !== scope.path);
+}
+
+function fieldNames(scope: BlueprintScope): string[] {
+    return visibleTypeNames(scope).flatMap(name => {
+        const type = scope.type(name);
+        const fields = type === undefined ? undefined : type.kind === "own" ? type.fields : type.type.fields;
+        return [...fields?.keys() ?? []].map(key => `${name}${FIELD_SEPARATOR}${key}`);
+    });
+}
+
+function candidatesOf(kind: SettingKind, scope: BlueprintScope): readonly string[] {
+    switch (kind) {
+        case "field":
+            return fieldNames(scope);
+        case "variable":
+            return [...scope.variables.keys()];
+        case "component": {
+            const visible = new Set(visibleTypeNames(scope));
+            return scope.componentNames().filter(name => visible.has(name));
+        }
+        case "action":
+            return [...scope.catalog.inputActions];
+        case "scene":
+            return [...scope.catalog.scenes];
+        case "count":
+            return [];
+    }
+}
+
+function resolves(definition: BlueprintNodeDefinition, values: SceneJsonObject, scope: BlueprintScope): boolean {
+    const problems = new BlueprintProblems(scope.path);
+    const node: BlueprintNode = {id: PALETTE_NODE_ID, type: definition.type, at: PALETTE_NODE_AT, values};
+    return definition.pins(new NodeSettingsResolver(node, scope, problems)) !== undefined && !problems.any;
+}
+
+function valuesOf(definition: BlueprintNodeDefinition, scope: BlueprintScope): SceneJsonObject[] {
+    const [setting] = definition.settings;
+    const kind = setting === undefined ? undefined : settingKindsOf(definition).get(setting);
+    if (setting === undefined || kind === "count") return [NO_VALUES];
+    if (kind === undefined) return [];
+    return candidatesOf(kind, scope).map(candidate => ({[setting]: candidate}));
+}
+
+function entriesOf(definition: BlueprintNodeDefinition, scope: BlueprintScope): BlueprintPaletteEntry[] {
+    return valuesOf(definition, scope)
+        .filter(values => resolves(definition, values, scope))
+        .map(values => ({title: blueprintNodeTitle(definition, values), category: definition.category, type: definition.type, values}));
+}
+
+function byCategoryThenTitle(a: BlueprintPaletteEntry, b: BlueprintPaletteEntry): number {
+    return compareText(a.category, b.category) || compareText(a.title, b.title);
+}
+
+export function blueprintPaletteOf(scope: BlueprintScope): BlueprintPaletteEntry[] {
+    return [...BLUEPRINT_NODES.values()].flatMap(definition => entriesOf(definition, scope)).sort(byCategoryThenTitle);
+}
