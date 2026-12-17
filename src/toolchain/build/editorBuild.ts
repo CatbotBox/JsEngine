@@ -11,7 +11,7 @@ import type {ProjectGeneration} from "../generate/generatedFiles";
 import {DEFAULT_ENTRY_FILE, editorWorkerMainFile, GENERATED_FOLDER} from "../projectLayout";
 import {projectFolderOf, readProjectManifest} from "../project";
 import {EDITOR_PROJECTS_DIST} from "../repoPaths";
-import {featureDefines} from "../targets";
+import {editorWorkerDefines} from "../targets";
 import type {EditorSimulation} from "../targets";
 import {absoluteBuildPath, buildError, describeBuildErrors, describeExtensionError, projectDisplayPath} from "./editorBuildErrors";
 import type {EditorBuildError} from "./editorBuildErrors";
@@ -95,7 +95,7 @@ export async function buildEditorWorker(projectFolder: string, simulation: Edito
         const details = error instanceof CliError ? error.details : [];
         return {ok: false, errors: [`Could not generate the files in ${GENERATED_FOLDER}/: ${describeError(error)}`, ...details], generatedFiles: PROJECT_GENERATED_FILES};
     }
-    const worker = await bundle(editorMain, bundlePath, featureDefines(simulation.target));
+    const worker = await bundle(editorMain, bundlePath, editorWorkerDefines(simulation.target));
     if (!worker.ok) return {ok: false, errors: describeBuildErrors(worker.errors, {folder, entry: manifest.entry ?? DEFAULT_ENTRY_FILE, editorMain}), generatedFiles};
     if (manifest.editorExtensions === undefined) return {ok: true, bundlePath, inputs: worker.inputs, warnings, ...typeDiagnostics, generatedFiles};
     const extensionsPath = join(directory, EDITOR_EXTENSIONS_BUNDLE_FILE);

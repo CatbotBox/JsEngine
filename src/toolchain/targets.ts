@@ -1,3 +1,4 @@
+import {BLUEPRINT_TRACE_DEFINE} from "../engine/blueprints/blueprintTraceCalls";
 import {PLATFORM_FEATURE_CONSTANTS, PLATFORM_FEATURES} from "../engine/platform/platform";
 import type {PlatformFeature} from "../engine/platform/platform";
 import {PROJECT_TARGETS, SERVER_TARGET, TARGET_DEFAULT_BACKENDS, TARGET_RENDER_BACKENDS} from "../engine/project/projectTargets";
@@ -13,6 +14,8 @@ export type HostTarget = "web" | "window";
 export type EditTarget = HostTarget | "terminal";
 
 export const DEFAULT_TARGET: Target = "web";
+const BLUEPRINT_TRACE_IN_GAMES = false;
+const BLUEPRINT_TRACE_IN_EDITOR = true;
 export const RUN_TARGETS: readonly RunTarget[] = [...PROJECT_TARGETS, SERVER_TARGET];
 export const BUILD_TARGETS: readonly Target[] = ["web", "window", "terminal", "editor"];
 export const HOST_TARGETS: readonly HostTarget[] = ["web", "window"];
@@ -57,7 +60,12 @@ export function featureConstantValues(target: RunTarget): ReadonlyMap<string, bo
 }
 
 export function featureDefines(target: RunTarget): Record<string, string> {
-    return Object.fromEntries([...featureConstantValues(target)].map(([name, value]) => [name, JSON.stringify(value)]));
+    const features = Object.fromEntries([...featureConstantValues(target)].map(([name, value]) => [name, JSON.stringify(value)]));
+    return {...features, [BLUEPRINT_TRACE_DEFINE]: JSON.stringify(BLUEPRINT_TRACE_IN_GAMES)};
+}
+
+export function editorWorkerDefines(target: RunTarget): Record<string, string> {
+    return {...featureDefines(target), [BLUEPRINT_TRACE_DEFINE]: JSON.stringify(BLUEPRINT_TRACE_IN_EDITOR)};
 }
 
 export function targetOf<T extends Target | RunTarget>(value: string | undefined, allowed: readonly T[]): T {
