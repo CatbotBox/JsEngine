@@ -1,0 +1,94 @@
+import type {BlueprintValue} from "../../engine/blueprints/blueprintValues";
+import type {SceneJsonObject} from "../../engine/scene/sceneDocument";
+
+export const PROJECT_BLUEPRINT_REPORT_ROUTE = "blueprint-report";
+
+export type BlueprintReportPinDirection = "in" | "out";
+
+export interface BlueprintReportRequest {
+    readonly path: string;
+    readonly text: string;
+}
+
+export interface BlueprintReportPin {
+    readonly name: string;
+    readonly direction: BlueprintReportPinDirection;
+    readonly type: string;
+    readonly fallback?: BlueprintValue;
+    readonly optional?: boolean;
+}
+
+export interface BlueprintReportNode {
+    readonly id: string;
+    readonly title: string;
+    readonly category: string;
+    readonly pins: readonly BlueprintReportPin[];
+}
+
+export interface BlueprintPaletteEntry {
+    readonly title: string;
+    readonly category: string;
+    readonly type: string;
+    readonly values: SceneJsonObject;
+}
+
+export interface BlueprintReportProblem {
+    readonly nodeId?: string;
+    readonly subject: string;
+    readonly message: string;
+}
+
+export interface BlueprintReportLines {
+    readonly nodeId: string;
+    readonly firstLine: number;
+    readonly lastLine: number;
+}
+
+export interface BlueprintReport {
+    readonly palette: readonly BlueprintPaletteEntry[];
+    readonly nodes: readonly BlueprintReportNode[];
+    readonly problems: readonly BlueprintReportProblem[];
+    readonly generatedFile: string;
+    readonly nodeMap: readonly BlueprintReportLines[];
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+    return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function isListOf(value: unknown, isItem: (item: unknown) => boolean): boolean {
+    return Array.isArray(value) && value.every(isItem);
+}
+
+function isPin(value: unknown): boolean {
+    return isRecord(value) && typeof value.name === "string" && (value.direction === "in" || value.direction === "out") && typeof value.type === "string";
+}
+
+function isNode(value: unknown): boolean {
+    return isRecord(value) && typeof value.id === "string" && typeof value.title === "string" && typeof value.category === "string" && isListOf(value.pins, isPin);
+}
+
+function isPaletteEntry(value: unknown): boolean {
+    return isRecord(value) && typeof value.title === "string" && typeof value.category === "string" && typeof value.type === "string" && isRecord(value.values);
+}
+
+function isProblem(value: unknown): boolean {
+    return isRecord(value) && typeof value.subject === "string" && typeof value.message === "string" && (value.nodeId === undefined || typeof value.nodeId === "string");
+}
+
+function isLines(value: unknown): boolean {
+    return isRecord(value) && typeof value.nodeId === "string" && typeof value.firstLine === "number" && typeof value.lastLine === "number";
+}
+
+export function isBlueprintReportRequest(value: unknown): value is BlueprintReportRequest {
+    return isRecord(value) && typeof value.path === "string" && typeof value.text === "string";
+}
+
+export function isBlueprintReport(value: unknown): value is BlueprintReport {
+    return isRecord(value)
+        && isListOf(value.palette, isPaletteEntry)
+        && isListOf(value.nodes, isNode)
+        && isListOf(value.problems, isProblem)
+        && typeof value.generatedFile === "string"
+        && isListOf(value.nodeMap, isLines);
+}
