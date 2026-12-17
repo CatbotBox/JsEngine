@@ -8,6 +8,7 @@ const PIN_REACH_CELLS = 1.5;
 const WIRE_REACH_CELLS = 1;
 const CLICK_SLOP_CELLS = 1;
 const NO_PADDING = 0;
+const PIN_GAP_CELLS = 1;
 const ONE_CELL_LINE = 1;
 const BODY_PALETTE_INDEX = 236;
 const EVENT_PALETTE_INDEX = 88;
@@ -36,6 +37,7 @@ export const CELLS_BLUEPRINT_LOOK: EditorAppBlueprintLook = {
     },
     headerText: TextColor.BRIGHT_WHITE,
     paddingX: NO_PADDING,
+    pinGap: PIN_GAP_CELLS,
     wires: {
         exec: TextColor.BRIGHT_WHITE,
         byType: {
@@ -57,5 +59,6 @@ export const CELLS_BLUEPRINT_LOOK: EditorAppBlueprintLook = {
     selection: TextColor.palette(SELECTION_PALETTE_INDEX),
     problem: TextColor.RED,
     outlinesOrNone: undefined,
-    glyphs: {exec: "▶", openExec: "▷", data: "●", openData: "○"},
+    glyphsOrNone: {exec: "▶", openExec: "▷", data: "●", openData: "○"},
+    markersOrNone: undefined,
 };

@@ -1632,6 +1632,146 @@
       }
     },
     {
+      "id": 129,
+      "name": "blueprintView",
+      "enabled": false,
+      "components": {
+        "Parent": {
+          "entity": 6
+        },
+        "UiLayout": {
+          "direction": "column"
+        },
+        "UiSize": {
+          "widthMode": "fill",
+          "width": 1,
+          "heightMode": "fill",
+          "height": 1
+        },
+        "EditorAppBlueprintView": {}
+      }
+    },
+    {
+      "id": 130,
+      "name": "blueprintCanvas",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 129
+        },
+        "UiLayout": {
+          "direction": "column",
+          "clip": true
+        },
+        "UiSize": {
+          "widthMode": "fill",
+          "width": 1,
+          "heightMode": "fill",
+          "height": 1
+        },
+        "UiBox": {},
+        "UiLines": {},
+        "UiInteractable": {
+          "click": false,
+          "wheel": true
+        },
+        "UiFocusable": {},
+        "EditorAppBlueprintCanvas": {}
+      }
+    },
+    {
+      "id": 131,
+      "name": "blueprintNodes",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 130
+        },
+        "UiLayout": {
+          "direction": "column"
+        },
+        "UiSize": {
+          "widthMode": "fill",
+          "width": 1,
+          "heightMode": "fill",
+          "height": 1
+        },
+        "EditorAppBlueprintNodes": {}
+      }
+    },
+    {
+      "id": 132,
+      "name": "blueprintOverlay",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 130
+        },
+        "UiOffset": {},
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 1,
+          "heightMode": "fixed",
+          "height": 1
+        },
+        "UiLines": {},
+        "UiHitTest": {
+          "mode": "never"
+        },
+        "EditorAppBlueprintOverlay": {}
+      }
+    },
+    {
+      "id": 133,
+      "name": "blueprintPalette",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 130
+        },
+        "UiOffset": {},
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 1,
+          "heightMode": "fixed",
+          "height": 1
+        },
+        "UiPicker": {
+          "placeholder": "Search nodes"
+        },
+        "UiHitTest": {
+          "mode": "never"
+        },
+        "EditorAppBlueprintPalette": {}
+      }
+    },
+    {
+      "id": 134,
+      "name": "blueprintStatus",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 129
+        },
+        "UiText": {
+          "overflow": "ellipsis"
+        },
+        "UiSize": {
+          "widthMode": "fill",
+          "width": 1
+        },
+        "UiLayout": {
+          "paddingLeft": 1,
+          "paddingRight": 1
+        },
+        "UiTooltip": {},
+        "EditorAppBlueprintStatus": {},
+        "EditorAppLookRole": {
+          "role": "note"
+        }
+      }
+    },
+    {
       "id": 77,
       "name": "historyRows",
       "enabled": true,
@@ -2940,6 +3080,31 @@
           "verticalScrollEnabled": true
         },
         "EditorAppSystemInspector": {}
+      }
+    },
+    {
+      "id": 135,
+      "name": "blueprintDetails",
+      "enabled": false,
+      "components": {
+        "Parent": {
+          "entity": 14
+        },
+        "UiLayout": {
+          "direction": "column",
+          "paddingLeft": 1,
+          "paddingRight": 1
+        },
+        "UiSize": {
+          "widthMode": "fill",
+          "width": 1,
+          "heightMode": "fill",
+          "height": 1
+        },
+        "UiScroll": {
+          "verticalScrollEnabled": true
+        },
+        "EditorAppBlueprintDetails": {}
       }
     },
     {

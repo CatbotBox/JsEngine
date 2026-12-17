@@ -2,7 +2,7 @@ import {TextColor} from "@jsengine/engine/rendering";
 import type {EditorAppBlueprintLook} from "./blueprintLook";
 import {EDITOR_CSS_COLORS as css} from "./editorCssColors";
 import {EDITOR_CSS_ROW_PX} from "./editorCssFont";
-import {cssPxAcross, EDITOR_CSS_UNIT_PX} from "./editorCssLengths";
+import {cssPxAcross, cssPxDown, EDITOR_CSS_UNIT_PX} from "./editorCssLengths";
 
 const EXACT_PLACEMENT = 0;
 const PIN_REACH_UNITS = 1.2;
@@ -10,12 +10,15 @@ const WIRE_REACH_UNITS = 0.5;
 const CLICK_SLOP_UNITS = 0.5;
 const GRID_STEP_PX = 16;
 const GRID_STEPS_PER_MAJOR = 8;
-const NODE_PADDING_PX = 6;
+const NODE_PADDING_PX = 12;
+const PIN_GAP_PX = 4;
 const EXEC_WIRE_PX = 3;
 const DATA_WIRE_PX = 2;
 const SELECTED_WIRE_PX = 4;
 const OUTLINE_GAP_UNITS = 0;
 const OUTLINE_PX = 2;
+const PIN_MARKER_RADIUS_PX = 5;
+const MARKER_OUTLINE_PX = 2;
 const BRIGHT_TEXT = TextColor.packedRgb(0xf0f4fa);
 
 export const WINDOW_BLUEPRINT_LOOK: EditorAppBlueprintLook = {
@@ -37,6 +40,7 @@ export const WINDOW_BLUEPRINT_LOOK: EditorAppBlueprintLook = {
     },
     headerText: BRIGHT_TEXT,
     paddingX: cssPxAcross(NODE_PADDING_PX),
+    pinGap: cssPxAcross(PIN_GAP_PX),
     wires: {
         exec: BRIGHT_TEXT,
         byType: {
@@ -58,5 +62,6 @@ export const WINDOW_BLUEPRINT_LOOK: EditorAppBlueprintLook = {
     selection: TextColor.packedRgb(0xffb347),
     problem: css.danger,
     outlinesOrNone: {gap: OUTLINE_GAP_UNITS, thickness: OUTLINE_PX},
-    glyphs: {exec: "▶", openExec: "▷", data: "●", openData: "○"},
+    glyphsOrNone: undefined,
+    markersOrNone: {radiusX: cssPxAcross(PIN_MARKER_RADIUS_PX), radiusY: cssPxDown(PIN_MARKER_RADIUS_PX), outlinePx: MARKER_OUTLINE_PX, filledPx: PIN_MARKER_RADIUS_PX},
 };

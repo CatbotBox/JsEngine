@@ -1,0 +1,57 @@
+import {System, Unchanged} from "@jsengine/engine/core";
+import type {SystemCtor} from "@jsengine/engine/core";
+import {RenderingSystemGroup} from "@jsengine/engine/rendering";
+import {TranslationSystemGroup} from "@jsengine/engine/translation";
+import {UiText, UiTooltip} from "@jsengine/engine/ui";
+import {graphProblems} from "../../model/blueprints";
+import type {BlueprintCanvasController} from "../../model/blueprints";
+import {EditorAppBlueprintInputSystem} from "./blueprintCanvasInput";
+import {EditorAppBlueprintStatus} from "./blueprintComponents";
+import {problemText} from "./blueprintShownNodes";
+import {EditorAppProject} from "./editorAppProject";
+
+export const BLUEPRINT_STATUS_HINT = "Right click or Space adds a node, drag from a pin to connect, middle or right drag pans";
+export const BLUEPRINT_REPORT_FAILED_PREFIX = "Report failed: ";
+export const BLUEPRINT_CHANGED_ON_DISK_TEXT = "Changed on disk since it was opened";
+
+const STATUS_COMPONENTS = {write: {text: UiText, tooltip: UiTooltip}};
+const STATUS_SEPARATOR = " · ";
+const NOTHING_SHOWN = "";
+
+export function blueprintStatusOf(canvas: BlueprintCanvasController): string {
+    const editor = canvas.editor, report = editor.report, layout = editor.layout;
+    const parts: string[] = [];
+    if (canvas.status !== undefined) parts.push(canvas.status);
+    if (editor.problem !== undefined) parts.push(editor.problem);
+    if (editor.reportError !== undefined) parts.push(BLUEPRINT_REPORT_FAILED_PREFIX + editor.reportError);
+    if (report !== undefined && layout !== undefined) parts.push(...graphProblems(report, new Set(layout.byId.keys())).map(problemText));
+    if (editor.changedOnDisk) parts.push(BLUEPRINT_CHANGED_ON_DISK_TEXT);
+    return parts.length === 0 ? BLUEPRINT_STATUS_HINT : parts.join(STATUS_SEPARATOR);
+}
+
+export class EditorAppBlueprintStatusSystem extends System {
+    private readonly _lines = this.createEntityQuery([EditorAppBlueprintStatus, UiText, UiTooltip]);
+
+    override updateAfter(): readonly SystemCtor<System>[] {
+        return [TranslationSystemGroup, EditorAppBlueprintInputSystem];
+    }
+
+    override updateBefore(): readonly SystemCtor<System>[] {
+        return [RenderingSystemGroup];
+    }
+
+    protected onCreate(): void {
+        this.requireAnyForUpdate(this._lines);
+    }
+
+    onUpdate(): void {
+        const canvas = this.world.resources.getOrCreate(EditorAppProject).blueprints.canvas();
+        const shown = canvas === undefined ? NOTHING_SHOWN : blueprintStatusOf(canvas);
+        this._lines.stream(STATUS_COMPONENTS).consume(({text, tooltip}) => {
+            if (text.text === shown) return Unchanged;
+            text.text = shown;
+            tooltip.text = shown;
+            return undefined;
+        });
+    }
+}

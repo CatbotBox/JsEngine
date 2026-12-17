@@ -19,6 +19,8 @@ export interface FieldRowsSource {
     valuesOf(key: string): readonly EditorFieldValue[];
 
     commitOf(field: EditorFieldDescription): FieldValueCommit;
+
+    endGesture?(coalesceKey: string): void;
 }
 
 const NO_ENTITIES: readonly Entity[] = [];
@@ -60,7 +62,7 @@ export class FieldFormBuilder {
             },
         };
         form.bind(source.typeName, field.key, new InspectorFieldBinding(`${source.typeName}.${field.key}`, drawerFor(context, values), values, source.commitOf(field), {
-            endGesture: coalesceKey => workspace.endGesture(coalesceKey),
+            endGesture: coalesceKey => source.endGesture === undefined ? workspace.endGesture(coalesceKey) : source.endGesture(coalesceKey),
             reportInvalid: message => workspace.notice("warn", message),
         }));
         this.buffer.addComponents(row, [new Children(...items)]);
