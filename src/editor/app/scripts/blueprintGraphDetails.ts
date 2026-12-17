@@ -1,21 +1,16 @@
 import type {Entity} from "@jsengine/engine/core";
 import type {EditorFieldDescription} from "../../editorProtocol";
-import {
-    addVariable, BLUEPRINT_VALUE_TYPES, isBlueprintValue, isBlueprintValueType, removeVariable, renameVariable, retypeVariable, setVariableDefault, variableNameProblem,
-} from "../../model/blueprints";
+import {addVariable, BLUEPRINT_VALUE_TYPES, removeVariable, variableNameProblem} from "../../model/blueprints";
 import type {BlueprintDocument, BlueprintEditor, BlueprintValueType, BlueprintVariable} from "../../model/blueprints";
-import type {FieldValueCommit} from "../../model/fieldValueEdits";
 import {detailsButton, detailsLine, detailsText} from "./blueprintDetailsBuild";
 import type {BlueprintDetailsBuild} from "./blueprintDetailsBuild";
-import {literalFieldOf, shownLiteralOf, storedLiteralOf} from "./blueprintLiteralFields";
+import {literalFieldOf, shownLiteralOf} from "./blueprintLiteralFields";
+import {VARIABLE_DEFAULT_KEY, VARIABLE_NAME_KEY, VARIABLE_TYPE_KEY, variableAt, variableCommit} from "./blueprintVariableCommits";
 
 export const BLUEPRINT_VARIABLES_HEADING = "Variables";
 export const ADD_VARIABLE_TEXT = "Add Variable";
 export const REMOVE_VARIABLE_TEXT = "Remove";
 export const NO_VARIABLES_TEXT = "No variables";
-export const VARIABLE_NAME_KEY = "name";
-export const VARIABLE_TYPE_KEY = "type";
-export const VARIABLE_DEFAULT_KEY = "default";
 
 const NEW_VARIABLE_PREFIX = "variable";
 const NEW_VARIABLE_TYPE: BlueprintValueType = "number";
@@ -30,7 +25,7 @@ const NAME_FIELD: EditorFieldDescription = {key: VARIABLE_NAME_KEY, kind: "strin
 const TYPE_FIELD: EditorFieldDescription = {key: VARIABLE_TYPE_KEY, kind: "enum", enumNames: BLUEPRINT_VALUE_TYPES};
 
 export function graphDetailsKey(document: BlueprintDocument): string {
-    return JSON.stringify([document.component, document.settings, document.variables.map(variable => [variable.name, variable.type])]);
+    return JSON.stringify([document.component, document.settings, document.variables.map(variable => variable.type)]);
 }
 
 export function freshVariableName(editor: BlueprintEditor): string | undefined {
@@ -46,35 +41,24 @@ function listed(items: readonly string[]): string {
     return items.length === 0 ? NOTHING_LISTED : items.join(LIST_SEPARATOR);
 }
 
-function variableCommit(build: BlueprintDetailsBuild, variable: BlueprintVariable, key: string): FieldValueCommit {
-    const editor = build.canvas.editor, name = variable.name;
-    return async (_before, after, coalesceKey) => {
-        const value = after[0];
-        if (key === VARIABLE_TYPE_KEY) return typeof value === "string" && isBlueprintValueType(value) && retypeVariable(editor, name, value) ? [value] : undefined;
-        if (key === VARIABLE_DEFAULT_KEY) {
-            const stored = storedLiteralOf(variable.type, value);
-            return stored !== undefined && isBlueprintValue(variable.type, stored) && setVariableDefault(editor, name, stored, coalesceKey) ? [shownLiteralOf(variable.type, stored)] : undefined;
-        }
-        if (typeof value !== "string" || value === name) return undefined;
-        const problem = editor.state === undefined ? undefined : variableNameProblem(editor.state, value, name);
-        if (problem !== undefined) build.workspace.notice("warn", problem);
-        return problem === undefined && renameVariable(editor, name, value) ? [value] : undefined;
-    };
-}
-
 function buildVariable(build: BlueprintDetailsBuild, root: Entity, variable: BlueprintVariable, index: number): Entity[] {
     const editor = build.canvas.editor, typeName = `blueprint.variable.${index}`;
     const defaultField = literalFieldOf(VARIABLE_DEFAULT_KEY, variable.type);
-    const currentDefault = () => shownLiteralOf(variable.type, editor.document?.variables.find(candidate => candidate.name === variable.name)?.default ?? variable.default);
+    const currentDefault = () => shownLiteralOf(variable.type, variableAt(editor, index)?.default ?? variable.default);
     const rows = build.builder.rows(root, typeName, {
         typeName,
         fields: defaultField === undefined ? [NAME_FIELD, TYPE_FIELD] : [NAME_FIELD, TYPE_FIELD, defaultField],
         valuesOf: key => [key === VARIABLE_NAME_KEY ? variable.name : key === VARIABLE_TYPE_KEY ? variable.type : currentDefault()],
-        commitOf: field => variableCommit(build, variable, field.key),
+        commitOf: field => variableCommit(build, index, field.key),
         endGesture: coalesceKey => editor.endGesture(coalesceKey),
     });
+    build.refreshers.push(() => build.form.show(typeName, VARIABLE_NAME_KEY, [variableAt(editor, index)?.name ?? variable.name]));
     if (defaultField !== undefined) build.refreshers.push(() => build.form.show(typeName, VARIABLE_DEFAULT_KEY, [currentDefault()]));
-    return [...rows, detailsButton(build, root, `${typeName}.remove`, REMOVE_VARIABLE_TEXT, () => void removeVariable(editor, variable.name))];
+    const remove = (): void => {
+        const current = variableAt(editor, index);
+        if (current !== undefined) removeVariable(editor, current.name);
+    };
+    return [...rows, detailsButton(build, root, `${typeName}.remove`, REMOVE_VARIABLE_TEXT, remove)];
 }
 
 export function buildGraphDetails(build: BlueprintDetailsBuild, root: Entity, document: BlueprintDocument): Entity[] {

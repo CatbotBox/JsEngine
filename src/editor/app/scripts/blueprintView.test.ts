@@ -35,6 +35,9 @@ const HEADER_PART = 0;
 const TITLE_PART = 0;
 const FIRST_WIDGET = 0;
 const SCENE_TAB = 0;
+const ADDED_VARIABLE = "variable1";
+const ADDED_VARIABLE_FIELDS = "blueprint.variable.1";
+const RENAMED_VARIABLE = "speed";
 
 for (const backend of BACKENDS) {
     describe(`the blueprint graph view in the ${backend} look`, () => {
@@ -174,15 +177,40 @@ for (const backend of BACKENDS) {
             expect(app.canvas.editor.document!.nodes.some(node => node.type === "math.round")).toBe(true);
         });
 
+        function fieldWidget(typeName: string, key: string): Entity {
+            const forms = [...app.world.resources.getOrCreate(EditorAppFieldForms).forms];
+            const binding = forms.map(form => form.bindingOf(typeName, key)).find(found => found !== undefined);
+            if (binding === undefined) throw new Error(`the Inspector shows no ${typeName}.${key}`);
+            return binding.drawer.widgets[FIRST_WIDGET];
+        }
+
+        function shownField(typeName: string, key: string): boolean {
+            return [...app.world.resources.getOrCreate(EditorAppFieldForms).forms].some(form => form.bindingOf(typeName, key) !== undefined);
+        }
+
         test("selecting a node shows its unlinked inputs in the Inspector, and editing one sets that input's value", async () => {
             await opened();
             await click(headerPoint("add"));
-            const forms = [...app.world.resources.getOrCreate(EditorAppFieldForms).forms];
-            const binding = forms.map(form => form.bindingOf("blueprint.node.add", "b")).find(found => found !== undefined);
-            expect(forms.some(form => form.bindingOf("blueprint.node.add", "value") !== undefined)).toBe(false);
-            await app.typeAndSubmit(binding!.drawer.widgets[FIRST_WIDGET], LITERAL_TEXT);
+            expect([shownField("blueprint.node.add", "a"), shownField("blueprint.node.add", "b"), shownField("blueprint.node.add", "value")]).toEqual([true, true, false]);
+            await app.typeAndSubmit(fieldWidget("blueprint.node.add", "b"), LITERAL_TEXT);
             await app.settled();
             expect(app.canvas.editor.document!.nodes.find(node => node.id === "add")!.values).toEqual({a: 2, b: LITERAL_VALUE});
+        });
+
+        test("with nothing selected the Inspector lists the graph's variables, and Add Variable, a default, a new name and Remove edit them", async () => {
+            await opened();
+            const variables = (): readonly (readonly unknown[])[] => app.canvas.editor.document!.variables.map(variable => [variable.name, variable.type, variable.default]);
+            await app.click(named("addVariable"));
+            await app.settled();
+            expect(variables()).toEqual([["amount", "number", 1], [ADDED_VARIABLE, "number", 0]]);
+            await app.typeAndSubmit(fieldWidget(ADDED_VARIABLE_FIELDS, "default"), LITERAL_TEXT);
+            await app.settled();
+            await app.typeAndSubmit(fieldWidget(ADDED_VARIABLE_FIELDS, "name"), RENAMED_VARIABLE);
+            await app.settled();
+            expect(variables()).toEqual([["amount", "number", 1], [RENAMED_VARIABLE, "number", LITERAL_VALUE]]);
+            await app.click(named(`${ADDED_VARIABLE_FIELDS}.remove`));
+            await app.settled();
+            expect(variables()).toEqual([["amount", "number", 1]]);
         });
 
         test("Ctrl+S on the canvas writes the graph as canonical text and drops the tab's unsaved marker", async () => {
