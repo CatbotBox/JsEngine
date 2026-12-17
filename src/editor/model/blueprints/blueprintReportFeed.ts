@@ -1,0 +1,93 @@
+import type {BlueprintReport, BlueprintReportRequest} from "../../project/blueprintReportApi";
+import {errorText} from "../errorText";
+
+export type BlueprintReporter = (request: BlueprintReportRequest) => Promise<BlueprintReport>;
+
+export interface BlueprintScheduler {
+    schedule(delayMs: number, work: () => void): () => void;
+}
+
+interface ReportWaiter {
+    readonly afterRequest: number;
+    readonly callback: (report: BlueprintReport) => void;
+}
+
+export const BLUEPRINT_REPORT_DELAY_MS = 300;
+
+const NOTHING_SCHEDULED = (): void => undefined;
+
+export class BlueprintReportFeed {
+    private readonly inFlight = new Set<Promise<void>>();
+    private waiters: readonly ReportWaiter[] = [];
+    private latest = 0;
+    private cancelScheduled = NOTHING_SCHEDULED;
+    private scheduled = false;
+    private shown: BlueprintReport | undefined;
+    private failure: string | undefined;
+
+    public constructor(private readonly reporter: BlueprintReporter, private readonly scheduler: BlueprintScheduler, private readonly requestOf: () => BlueprintReportRequest | undefined, private readonly arrived: () => void) {
+    }
+
+    public get report(): BlueprintReport | undefined {
+        return this.shown;
+    }
+
+    public get error(): string | undefined {
+        return this.failure;
+    }
+
+    public get waiting(): boolean {
+        return this.scheduled || this.inFlight.size > 0;
+    }
+
+    public afterNextReport(callback: (report: BlueprintReport) => void): void {
+        this.waiters = [...this.waiters, {afterRequest: this.latest, callback}];
+    }
+
+    public requestSoon(): void {
+        this.unschedule();
+        this.scheduled = true;
+        this.cancelScheduled = this.scheduler.schedule(BLUEPRINT_REPORT_DELAY_MS, () => this.requestNow());
+    }
+
+    public requestNow(): void {
+        this.unschedule();
+        const request = this.requestOf();
+        if (request === undefined) return;
+        const number = ++this.latest;
+        const work = Promise.resolve().then(() => this.reporter(request)).then(report => {
+            if (number !== this.latest) return;
+            this.shown = report;
+            this.failure = undefined;
+            const due = this.waiters.filter(waiter => waiter.afterRequest < number);
+            this.waiters = this.waiters.filter(waiter => !due.includes(waiter));
+            for (const waiter of due) waiter.callback(report);
+            this.arrived();
+        }, (error: unknown) => {
+            if (number !== this.latest) return;
+            this.failure = errorText(error);
+            this.arrived();
+        });
+        this.inFlight.add(work);
+        const finished = (): void => {
+            this.inFlight.delete(work);
+        };
+        work.then(finished, finished);
+    }
+
+    public async whenSettled(): Promise<void> {
+        while (this.inFlight.size > 0) await Promise.allSettled([...this.inFlight]);
+    }
+
+    public dispose(): void {
+        this.unschedule();
+        this.waiters = [];
+        this.latest++;
+    }
+
+    private unschedule(): void {
+        this.cancelScheduled();
+        this.cancelScheduled = NOTHING_SCHEDULED;
+        this.scheduled = false;
+    }
+}
