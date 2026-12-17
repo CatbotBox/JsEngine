@@ -38,7 +38,7 @@ async function commandFixture() {
     const commands = registerBlueprintCommands(registry, {editors: () => editors, canvas: () => canvas, debugWatch: () => watch});
     const focus = async (): Promise<BlueprintCanvasController> => {
         const editor = await editors.open(GRAPH_PATH);
-        canvas = new BlueprintCanvasController(editor, new BlueprintView({x: 1, y: 1}), {reach: {pin: 6, wire: 4}, clickSlop: 3, viewSize: () => ({width: 800, height: 600}), openPalette: () => palettes++});
+        canvas = new BlueprintCanvasController(editor, new BlueprintView({x: 1, y: 1}), {reach: {pin: 6, wire: 4}, clickSlop: 3, viewSize: () => ({width: 800, height: 600}), nowMs: () => 0, openPalette: () => palettes++});
         return canvas;
     };
     return {...fixture, registry, editors, commands, focus, watch, palettes: () => palettes};

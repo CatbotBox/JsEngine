@@ -25,7 +25,8 @@ async function canvasFixture() {
     await editor.load();
     await editor.whenSettled();
     const palettes: BlueprintPaletteRequest[] = [];
-    const host = {reach: {pin: 6, wire: 4}, clickSlop: 3, viewSize: () => ({width: 800, height: 600}), openPalette: (request: BlueprintPaletteRequest) => void palettes.push(request)};
+    const clock = {nowMs: 0};
+    const host = {reach: {pin: 6, wire: 4}, clickSlop: 3, viewSize: () => ({width: 800, height: 600}), nowMs: () => clock.nowMs, openPalette: (request: BlueprintPaletteRequest) => void palettes.push(request)};
     const canvas = new BlueprintCanvasController(editor, new BlueprintView(PIXEL_SCALE), host);
     const drag = (from: BlueprintPoint, to: BlueprintPoint, button: PointerButton = PointerButton.Left, modifiers = PLAIN): void => {
         canvas.pointerDown(from, button, modifiers);
@@ -33,7 +34,7 @@ async function canvasFixture() {
         canvas.pointerUp(to);
     };
     const click = (at: BlueprintPoint, modifiers = PLAIN): void => drag(at, at, PointerButton.Left, modifiers);
-    return {...fixture, editor, canvas, palettes, drag, click};
+    return {...fixture, editor, canvas, palettes, drag, click, clock};
 }
 
 describe("the blueprint canvas controller", () => {

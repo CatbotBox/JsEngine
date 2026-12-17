@@ -3,10 +3,10 @@ import type {EditorRequest, EditorResultOf} from "../../editorProtocol";
 import type {ProjectFileOperations} from "../fileUndo";
 import {EntityRefs} from "../undoStack";
 import type {EditorRequester, MergeableCommand, UndoCommand, UndoContext} from "../undoStack";
-import type {BlueprintState} from "./blueprintGraphJson";
+import type {BlueprintSnapshot} from "./blueprintShownGraph";
 
 export interface BlueprintStateTarget {
-    restore(state: BlueprintState): void;
+    restore(snapshot: BlueprintSnapshot): void;
 }
 
 const DETACHED_TEXT = "A blueprint's undo history touches only its own graph, never the world or project files";
@@ -52,7 +52,7 @@ export function detachedUndoContext(): UndoContext {
 }
 
 export class BlueprintStateCommand implements MergeableCommand {
-    public constructor(public readonly label: string, private readonly target: BlueprintStateTarget, public readonly before: BlueprintState, public readonly after: BlueprintState) {
+    public constructor(public readonly label: string, private readonly target: BlueprintStateTarget, public readonly before: BlueprintSnapshot, public readonly after: BlueprintSnapshot) {
     }
 
     public undo(): Promise<void> {

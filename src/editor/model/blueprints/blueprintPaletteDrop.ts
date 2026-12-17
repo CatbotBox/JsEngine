@@ -1,4 +1,5 @@
 import type {BlueprintPaletteEntry} from "../../project/blueprintReportApi";
+import {CUSTOM_EVENT_CATEGORY, customEventPaletteEntry} from "./blueprintCustomEventEdits";
 import {addNodes, connect} from "./blueprintGraphActions";
 import type {BlueprintGraphEditing} from "./blueprintGraphEditing";
 import type {BlueprintPoint} from "./blueprintGeometry";
@@ -6,10 +7,21 @@ import {linksOf, nodeIdsOf} from "./blueprintGraphJson";
 import {nodeWidthOf} from "./blueprintNodeWidths";
 import {firstConnection} from "./blueprintPalette";
 import type {BlueprintPinTarget} from "./blueprintPinRules";
+import {EVENT_GRAPH} from "./blueprintShownGraph";
 
 const DROP_COALESCE_PREFIX = "blueprint.paletteDrop:";
 
+const NO_ENTRIES: readonly BlueprintPaletteEntry[] = [];
+const NOT_FOUND = -1;
+
 let nextDrop = 1;
+
+export function graphPaletteOf(editor: BlueprintGraphEditing): readonly BlueprintPaletteEntry[] {
+    const palette = editor.report?.palette ?? NO_ENTRIES, state = editor.fileState;
+    if (state === undefined || editor.graph !== EVENT_GRAPH) return palette;
+    const events = palette.findIndex(entry => entry.category === CUSTOM_EVENT_CATEGORY), at = events === NOT_FOUND ? palette.length : events;
+    return [...palette.slice(0, at), customEventPaletteEntry(state), ...palette.slice(at)];
+}
 
 function nodeCornerFor(editor: BlueprintGraphEditing, entry: BlueprintPaletteEntry, at: BlueprintPoint, targetOrUndefined: BlueprintPinTarget | undefined): BlueprintPoint {
     return targetOrUndefined?.pin.direction === "in" ? {x: at.x - nodeWidthOf(entry.title, entry.pins, editor.textMeasure), y: at.y} : at;

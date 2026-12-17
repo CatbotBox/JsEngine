@@ -9,6 +9,8 @@ import type {BlueprintTextMeasure} from "./blueprintNodeWidths";
 import {BlueprintReportFeed} from "./blueprintReportFeed";
 import {NO_BLUEPRINT_SELECTION, prunedSelection} from "./blueprintSelection";
 import type {BlueprintSelection} from "./blueprintSelection";
+import {EVENT_GRAPH, existingGraph, swappedWithEventGraph} from "./blueprintShownGraph";
+import type {BlueprintGraphName, BlueprintSnapshot} from "./blueprintShownGraph";
 import {BlueprintStateCommand, detachedUndoContext} from "./blueprintStateCommand";
 import type {BlueprintStateTarget} from "./blueprintStateCommand";
 import {BlueprintStateMemos} from "./blueprintStateMemos";
@@ -21,17 +23,33 @@ export class BlueprintGraphEditing implements BlueprintStateTarget {
     protected disposed = false;
     private readonly listeners = new Set<() => void>();
     private shownSelection = NO_BLUEPRINT_SELECTION;
+    private shownGraph: BlueprintGraphName = EVENT_GRAPH;
+    private projection: BlueprintSnapshot & {readonly file: BlueprintState} | undefined;
 
     public constructor(public readonly path: string, protected readonly host: BlueprintEditorHost) {
         this.memos = new BlueprintStateMemos(path);
         this.feed = new BlueprintReportFeed(host.reporter, host.scheduler, () => this.reportRequest(), () => this.changed());
     }
 
-    public get state(): BlueprintState | undefined {
+    public get graph(): BlueprintGraphName {
+        return this.shownGraph;
+    }
+
+    public get fileState(): BlueprintState | undefined {
         return this.shownState;
     }
 
+    public get state(): BlueprintState | undefined {
+        const file = this.shownState;
+        return file === undefined ? undefined : this.projected(file, this.shownGraph);
+    }
+
     public get document(): BlueprintDocument | undefined {
+        const state = this.state;
+        return state === undefined ? undefined : this.memos.documentOf(state);
+    }
+
+    public get fileDocument(): BlueprintDocument | undefined {
         return this.shownState === undefined ? undefined : this.memos.documentOf(this.shownState);
     }
 
@@ -65,12 +83,28 @@ export class BlueprintGraphEditing implements BlueprintStateTarget {
     }
 
     public select(selection: BlueprintSelection): void {
-        const state = this.shownState;
+        const state = this.state;
         this.shownSelection = state === undefined ? NO_BLUEPRINT_SELECTION : prunedSelection(selection, state);
         this.changed();
     }
 
+    public showGraph(graph: BlueprintGraphName): void {
+        const file = this.shownState, shown = file === undefined ? EVENT_GRAPH : existingGraph(file, graph);
+        if (shown === this.shownGraph) return;
+        this.shownGraph = shown;
+        this.shownSelection = NO_BLUEPRINT_SELECTION;
+        this.changed();
+    }
+
     public apply(label: string, edit: BlueprintEdit, coalesceKeyOrUndefined?: string): boolean {
+        const graph = this.shownGraph;
+        return this.applyToFile(label, file => {
+            const shown = this.projected(file, graph), edited = edit(shown);
+            return edited === shown ? file : swappedWithEventGraph(edited, graph);
+        }, graph, coalesceKeyOrUndefined);
+    }
+
+    public applyToFile(label: string, edit: BlueprintEdit, graphAfter: BlueprintGraphName, coalesceKeyOrUndefined?: string): boolean {
         const before = this.shownState;
         if (before === undefined || this.disposed) return false;
         let after: BlueprintState;
@@ -82,8 +116,9 @@ export class BlueprintGraphEditing implements BlueprintStateTarget {
             return false;
         }
         if (after === before || this.memos.textOf(after) === this.memos.textOf(before)) return false;
-        this.undo.push(new BlueprintStateCommand(label, this, before, after), coalesceKeyOrUndefined);
-        this.restore(after);
+        const undone = {state: before, graph: this.shownGraph}, done = {state: after, graph: existingGraph(after, graphAfter)};
+        this.undo.push(new BlueprintStateCommand(label, this, undone, done), coalesceKeyOrUndefined);
+        this.restore(done);
         return true;
     }
 
@@ -91,9 +126,11 @@ export class BlueprintGraphEditing implements BlueprintStateTarget {
         this.undo.closeCoalescing(coalesceKey);
     }
 
-    public restore(state: BlueprintState): void {
+    public restore(snapshot: BlueprintSnapshot): void {
         if (this.disposed) return;
-        this.adopt(state);
+        if (snapshot.graph !== this.shownGraph) this.shownSelection = NO_BLUEPRINT_SELECTION;
+        this.shownGraph = existingGraph(snapshot.state, snapshot.graph);
+        this.adopt(snapshot.state);
         this.feed.requestSoon();
     }
 
@@ -115,8 +152,17 @@ export class BlueprintGraphEditing implements BlueprintStateTarget {
 
     protected adopt(state: BlueprintState): void {
         this.shownState = state;
-        this.shownSelection = prunedSelection(this.shownSelection, state);
+        this.shownGraph = existingGraph(state, this.shownGraph);
+        this.shownSelection = prunedSelection(this.shownSelection, this.projected(state, this.shownGraph));
         this.changed();
+    }
+
+    private projected(file: BlueprintState, graph: BlueprintGraphName): BlueprintState {
+        const kept = this.projection;
+        if (kept !== undefined && kept.file === file && kept.graph === graph) return kept.state;
+        const state = swappedWithEventGraph(file, graph);
+        this.projection = {file, graph, state};
+        return state;
     }
 
     protected changed(): void {
