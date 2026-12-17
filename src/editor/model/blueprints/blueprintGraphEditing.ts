@@ -5,6 +5,7 @@ import {UndoStack} from "../undoStack";
 import type {BlueprintEditorHost} from "./blueprintFileAccess";
 import type {BlueprintEdit, BlueprintState} from "./blueprintGraphJson";
 import type {BlueprintGraphLayout} from "./blueprintLayout";
+import type {BlueprintTextMeasure} from "./blueprintNodeWidths";
 import {BlueprintReportFeed} from "./blueprintReportFeed";
 import {NO_BLUEPRINT_SELECTION, prunedSelection} from "./blueprintSelection";
 import type {BlueprintSelection} from "./blueprintSelection";
@@ -36,7 +37,11 @@ export class BlueprintGraphEditing implements BlueprintStateTarget {
 
     public get layout(): BlueprintGraphLayout | undefined {
         const document = this.document;
-        return document === undefined ? undefined : this.memos.layoutOf(document, this.feed.report);
+        return document === undefined ? undefined : this.memos.layoutOf(document, this.feed.report, this.host.textMeasure());
+    }
+
+    public get textMeasure(): BlueprintTextMeasure {
+        return this.host.textMeasure();
     }
 
     public get text(): string | undefined {

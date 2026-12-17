@@ -5,6 +5,8 @@ import {EDITOR_CSS_ROW_PX} from "./editorCssFont";
 import {cssPxAcross, cssPxDown, EDITOR_CSS_UNIT_PX} from "./editorCssLengths";
 
 const EXACT_PLACEMENT = 0;
+const TITLE_MARGIN_CHARACTERS = 3;
+const PIN_LABELS_MARGIN_CHARACTERS = 6;
 const PIN_REACH_UNITS = 1.2;
 const WIRE_REACH_UNITS = 0.5;
 const CLICK_SLOP_UNITS = 0.5;
@@ -23,6 +25,7 @@ const BRIGHT_TEXT = TextColor.packedRgb(0xf0f4fa);
 
 export const WINDOW_BLUEPRINT_LOOK: EditorAppBlueprintLook = {
     scale: {x: 1 / EDITOR_CSS_UNIT_PX, y: 1 / EDITOR_CSS_ROW_PX},
+    measure: {graphUnitsPerCharacter: EDITOR_CSS_UNIT_PX, titleMarginCharacters: TITLE_MARGIN_CHARACTERS, pinLabelsMarginCharacters: PIN_LABELS_MARGIN_CHARACTERS},
     placementStep: EXACT_PLACEMENT,
     reach: {pin: PIN_REACH_UNITS, wire: WIRE_REACH_UNITS},
     clickSlop: CLICK_SLOP_UNITS,

@@ -7,7 +7,7 @@ import {MemoryProjectTree} from "../memoryProjectTree";
 import type {BlueprintEditorHost} from "./blueprintFileAccess";
 import {BlueprintReportFeed} from "./blueprintReportFeed";
 import type {BlueprintScheduler} from "./blueprintReportFeed";
-import {GRAPH_PATH, reportFor, sampleText} from "./blueprintTestGraph";
+import {GRAPH_PATH, reportFor, sampleText, TEST_TEXT_MEASURE} from "./blueprintTestGraph";
 
 export class ManualScheduler implements BlueprintScheduler {
     public readonly delays: number[] = [];
@@ -76,6 +76,7 @@ export async function blueprintFixture(): Promise<BlueprintFixture> {
         reporter: reporter.report,
         scheduler,
         files: () => files,
+        textMeasure: () => TEST_TEXT_MEASURE,
         notice: (level: EditorNoticeLevel, text: string) => notices.push(`${level}: ${text}`),
     };
     return {files, prompts, scheduler, reporter, notices, host};

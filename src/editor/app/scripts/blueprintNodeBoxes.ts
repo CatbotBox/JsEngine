@@ -1,4 +1,4 @@
-import {NODE_FOOTER_HEIGHT, NODE_HEADER_HEIGHT, NODE_WIDTH, PIN_ROW_HEIGHT, pinEndOf, pinLayoutOf, WIRE_DRAW_SAMPLES, wirePoints} from "../../model/blueprints";
+import {NODE_FOOTER_HEIGHT, NODE_HEADER_HEIGHT, PIN_ROW_HEIGHT, pinEndOf, pinLayoutOf, WIRE_DRAW_SAMPLES, wirePoints} from "../../model/blueprints";
 import type {BlueprintGraphLayout, BlueprintNodeLayout, BlueprintPoint, BlueprintPolyline, BlueprintReportPinDirection, BlueprintView} from "../../model/blueprints";
 
 export interface BlueprintNodeBox {
@@ -42,7 +42,7 @@ export function nodeBoxOf(node: BlueprintNodeLayout, view: BlueprintView, step: 
     const footer = snapped(NODE_FOOTER_HEIGHT * scale.y, step);
     const firstPin = corner.y + (NODE_HEADER_HEIGHT + PIN_ROW_HEIGHT * ROW_MIDDLE) * scale.y;
     const top = step > EXACT_PLACEMENT ? Math.floor(firstPin / step) * step - header : corner.y;
-    return {left: snapped(corner.x, step), top, width: snapped(NODE_WIDTH * scale.x, step), height: header + rowCountOf(node) * row + footer, header, row};
+    return {left: snapped(corner.x, step), top, width: snapped(node.rect.width * scale.x, step), height: header + rowCountOf(node) * row + footer, header, row};
 }
 
 export function nodeBoxesOf(layout: BlueprintGraphLayout, view: BlueprintView, step: number): BlueprintNodeBoxes {

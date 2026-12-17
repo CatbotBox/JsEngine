@@ -4,6 +4,8 @@ import type {EditorAppBlueprintLook} from "./blueprintLook";
 const GRAPH_UNITS_PER_COLUMN = 10;
 const GRAPH_UNITS_PER_ROW = 20;
 const WHOLE_CELLS = 1;
+const TITLE_MARGIN_CELLS = 2;
+const PIN_LABELS_MARGIN_CELLS = 8;
 const PIN_REACH_CELLS = 1.5;
 const WIRE_REACH_CELLS = 1;
 const CLICK_SLOP_CELLS = 1;
@@ -20,6 +22,7 @@ const ASSET_PALETTE_INDEX = 208;
 
 export const CELLS_BLUEPRINT_LOOK: EditorAppBlueprintLook = {
     scale: {x: 1 / GRAPH_UNITS_PER_COLUMN, y: 1 / GRAPH_UNITS_PER_ROW},
+    measure: {graphUnitsPerCharacter: GRAPH_UNITS_PER_COLUMN, titleMarginCharacters: TITLE_MARGIN_CELLS, pinLabelsMarginCharacters: PIN_LABELS_MARGIN_CELLS},
     placementStep: WHOLE_CELLS,
     reach: {pin: PIN_REACH_CELLS, wire: WIRE_REACH_CELLS},
     clickSlop: CLICK_SLOP_CELLS,

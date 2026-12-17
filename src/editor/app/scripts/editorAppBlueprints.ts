@@ -53,7 +53,7 @@ export class EditorAppBlueprints implements BlueprintCommandSource {
             this.release();
             this.workspace = workspaceOrNone;
             this.session = workspaceOrNone?.session;
-            this.bound = workspaceOrNone === undefined ? undefined : new BlueprintEditors(blueprintEditorHostOf(workspaceOrNone, request => this.report(request)));
+            this.bound = workspaceOrNone === undefined ? undefined : new BlueprintEditors(blueprintEditorHostOf(workspaceOrNone, request => this.report(request), () => this.look.measure));
             return;
         }
         if (workspaceOrNone === undefined || workspaceOrNone.session === this.session) return;
