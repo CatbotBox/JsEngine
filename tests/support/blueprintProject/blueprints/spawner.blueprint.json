@@ -70,7 +70,7 @@
     {
       "id": "addShot",
       "type": "structure.addComponent",
-      "at": [720, 0],
+      "at": [880, 0],
       "values": {
         "component": "Shot"
       }
