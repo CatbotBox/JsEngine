@@ -232,7 +232,7 @@ const LONG_FILE_REASONS: Readonly<Record<string, string>> = {
     "src/editor/desktop/projectShare.ts": "one class in front of the project server for other machines: pairing codes, bearer tokens and the local or remote split",
     "src/editor/desktop/projectSettingsSmokeFlows.ts": "two smoke flows driving project settings: multiplayer play clients and the build window",
     "src/editor/desktop/projectSmokeFlows.ts": "seven smoke flows sharing one created project (new, create menu, console stacks, animation, settings, open)",
-    "src/editor/desktop/projectToolchain.ts": "bun lookup and toolchain runs for a project: generate, editor build, target report and packaging with report guards",
+    "src/editor/desktop/projectToolchain.ts": "bun lookup and toolchain runs for a project: generate, blueprint report, editor build, target report and packaging with report guards",
     "src/editor/desktop/sceneEditingSmokeFlows.ts": "six scene editing smoke flows: pivot, snap, entity templates, sprite pattern, local/global and scene tabs",
     "src/editor/desktop/sceneViewSmokeFlows.ts": "two scene view smoke flows: multiple scene views and scene overlay frames, with camera and overlay probes",
     "src/editor/desktop/smokeUi.ts": "SmokeUi driver class plus the DOM query scripts only it evaluates",

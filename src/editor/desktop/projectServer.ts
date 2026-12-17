@@ -4,13 +4,15 @@ import type {FSWatcher} from "fs";
 import {copyFile, mkdir, readFile, readdir, realpath, rename, rm, stat, writeFile} from "fs/promises";
 import {homedir, userInfo} from "os";
 import {basename, dirname, isAbsolute, join, relative, resolve, sep} from "path";
-import {isBlueprintFile} from "../../engine/blueprints/blueprintFile";
+import {BLUEPRINT_FILE_SUFFIX, isBlueprintFile} from "../../engine/blueprints/blueprintFile";
 import {errorFramesOf} from "../../engine/debugging/errorStack";
 import {isProjectDataDocument, PROJECT_ENTRY_EXTENSIONS, PROJECT_MANIFEST_FILE, validateProjectManifest} from "../../engine/project/projectManifest";
 import type {ProjectManifestValidation} from "../../engine/project/projectManifest";
 import {isProjectTarget, PROJECT_TARGETS} from "../../engine/project/projectTargets";
 import type {ProjectTarget} from "../../engine/project/projectTargets";
 import {createProjectFiles} from "../project/projectTemplate";
+import {isBlueprintReportRequest, PROJECT_BLUEPRINT_REPORT_ROUTE} from "../project/blueprintReportApi";
+import type {BlueprintReport} from "../project/blueprintReportApi";
 import {projectFileExtension, projectRelativePath} from "../../engine/project/projectPaths";
 import {
     DEFAULT_GAME_TARGET,
@@ -87,6 +89,7 @@ import {
     linesOf,
     packageProjectWindow,
     PROJECT_ARGUMENT,
+    reportBlueprint,
     spawnToolchainCommand,
 } from "./projectToolchain";
 import type {BunLocation, ToolchainRunner} from "./projectToolchain";
@@ -133,6 +136,7 @@ const HTTP_METHOD_NOT_ALLOWED = 405;
 const HTTP_CONFLICT = 409;
 const HTTP_PAYLOAD_TOO_LARGE = 413;
 const HTTP_INTERNAL_ERROR = 500;
+const HTTP_SERVICE_UNAVAILABLE = 503;
 const PROJECT_ID_BYTES = 12;
 const SESSION_MEMBER_KEY_BYTES = 16;
 const UNKNOWN_SESSION_MEMBER = "unknown collaboration session member; join the session again";
@@ -164,6 +168,7 @@ const TRAILING_LINE_BREAK = "\n";
 const PROJECT_ROOT_PATH = "";
 const SHOW_IN_FOLDER_UNAVAILABLE = "this host cannot show files in their folder; that needs the desktop app";
 const NO_SHARED_PROJECT = "this server shares no project; open one instead";
+const BLUEPRINT_REPORT_BODY = `the request body must be {"path": "<project-relative ${BLUEPRINT_FILE_SUFFIX} path>", "text": "<the graph's text>"}`;
 const NOT_BUILT_YET = "this project has not been built yet; the owner's editor builds it when it opens the project";
 const SHARED_GLOBAL_ROUTES: ReadonlySet<string> = new Set(["capabilities", PROJECT_SHARED_ROUTE]);
 const BUILD_ROUTES: ReadonlySet<string> = new Set(["build", PROJECT_GENERATE_ROUTE, PROJECT_TARGET_REPORT_ROUTE, PROJECT_PACKAGE_ROUTE]);
@@ -543,6 +548,9 @@ export class ProjectServer {
             case PROJECT_GENERATE_ROUTE:
                 requireMethod(request, "POST");
                 return json(await this.generate(project));
+            case PROJECT_BLUEPRINT_REPORT_ROUTE:
+                requireMethod(request, "POST");
+                return json(await this.blueprintReport(project, await jsonBody(request)));
             case PROJECT_TARGET_REPORT_ROUTE:
                 requireMethod(request, "POST");
                 return json(await this.targetReport(project, requestedTarget(await jsonBody(request))));
@@ -893,6 +901,17 @@ export class ProjectServer {
         const unavailable = this.buildUnavailableReason();
         if (unavailable !== undefined || repoRoot === undefined || !("path" in bun) || toolchain === undefined) return {ok: false, errors: [unavailable ?? "generating is unavailable"]};
         return await generateProjectFiles({repoRoot, bunPath: bun.path, folder: project.folder}, toolchain);
+    }
+
+    private async blueprintReport(project: OpenProject, body: {readonly [key: string]: unknown}): Promise<BlueprintReport> {
+        if (!isBlueprintReportRequest(body)) throw new HttpError(HTTP_BAD_REQUEST, BLUEPRINT_REPORT_BODY);
+        await this.confinedPath(project, body.path);
+        const path = projectRelativePath(body.path);
+        if (path === undefined || !isBlueprintFile(path)) throw new HttpError(HTTP_BAD_REQUEST, `${JSON.stringify(body.path)} is not a ${BLUEPRINT_FILE_SUFFIX} file in the project`);
+        const toolchain = this.toolchainServer;
+        const unavailable = this.buildUnavailableReason();
+        if (unavailable !== undefined || toolchain === undefined) throw new HttpError(HTTP_SERVICE_UNAVAILABLE, unavailable ?? "blueprint reports are unavailable");
+        return await reportBlueprint(project.folder, {path, text: body.text}, toolchain);
     }
 
     private onSiteChain<T>(work: () => Promise<T>): Promise<T> {
