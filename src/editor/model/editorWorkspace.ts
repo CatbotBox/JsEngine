@@ -9,6 +9,7 @@ import {parentLookupOf, planMoves, siblingIndexIn, siblingListsOf, subtreeInList
 import type {DropTarget, HierarchyLink} from "../../engine/ui/tree/hierarchyDrop";
 import type {
     EditorAssetTypeDescription,
+    EditorBlueprintSource,
     EditorComponentDescription,
     EditorComponentDetails,
     EditorConsoleLevel,
@@ -406,8 +407,8 @@ export class EditorWorkspace implements UndoContext {
         for (const listener of this.listeners.get(topic) ?? []) listener();
     }
 
-    public log(level: EditorConsoleLevel, text: string, timeMs: number = Date.now(), stack?: string): void {
-        const append = this.consoleLog.add(level, text, timeMs, stack);
+    public log(level: EditorConsoleLevel, text: string, timeMs: number = Date.now(), stack?: string, blueprintOrNone?: EditorBlueprintSource): void {
+        const append = this.consoleLog.add(level, text, timeMs, stack, blueprintOrNone);
         for (const listener of this.consoleListeners) listener(append);
     }
 
@@ -1425,7 +1426,7 @@ export class EditorWorkspace implements UndoContext {
     private receive(event: EditorEvent): void {
         switch (event.kind) {
             case "console":
-                this.log(event.level, event.text, event.timeMs, event.stack);
+                this.log(event.level, event.text, event.timeMs, event.stack, event.blueprint);
                 return;
             case "worldStopped":
                 this.worldStoppedError = event.error;

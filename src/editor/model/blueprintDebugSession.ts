@@ -47,6 +47,10 @@ export class BlueprintDebugSession {
         return this.traces.ranThisTick(graph, nodeId);
     }
 
+    public settled(): Promise<void> {
+        return this.queue;
+    }
+
     public onChange(listener: () => void): () => void {
         this.listeners.add(listener);
         return () => {

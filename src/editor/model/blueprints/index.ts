@@ -82,6 +82,7 @@ export type {BlueprintReporter, BlueprintScheduler} from "./blueprintReportFeed"
 export {isLinkSelected, isNodeSelected, linkSelection, NO_BLUEPRINT_SELECTION, nodeSelection, toggledNode} from "./blueprintSelection";
 export type {BlueprintSelection} from "./blueprintSelection";
 export {copySelection, DELETE_LINK_LABEL, DELETE_NODES_LABEL, deleteSelection, DUPLICATE_LABEL, duplicateSelection, hasSelection, PASTE_LABEL, pasteText, selectAll} from "./blueprintSelectionActions";
+export {MAX_TRACE_TEXT_CHARACTERS, NO_ENTITY_TRACE_TEXT, TRACE_TEXT_ELLIPSIS, traceNumberText, traceValueText} from "./blueprintTraceText";
 export {VARIABLE_SETTING, variableNameProblem, variableTypeOf} from "./blueprintVariableEdits";
 export {BlueprintView} from "./blueprintView";
 export {MIN_WIRE_TANGENT_GRAPH_UNITS, WIRE_DRAW_SAMPLES, wirePoints} from "./blueprintWires";
