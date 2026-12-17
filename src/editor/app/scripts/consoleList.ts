@@ -10,7 +10,7 @@ import {EditorAppConsoleHeaderSystem} from "./consoleHeader";
 import {consoleListLines, expandedStacks, remappedLineIndices} from "./consoleLines";
 import type {ConsoleListLine} from "./consoleLines";
 import {EditorAppConsolePanel} from "./consolePanelState";
-import {toggleRequestedStacks} from "./consoleStackToggles";
+import {actOnConsoleRows} from "./consoleRowActions";
 import {EditorAppProject} from "./editorAppProject";
 
 const NO_ENTRY_ID = 0;
@@ -48,10 +48,10 @@ export class EditorAppConsoleListSystem extends System {
     onUpdate(): void {
         const resources = this.world.resources;
         const panel = resources.getOrCreate(EditorAppConsolePanel);
-        const events = resources.tryGet(UiEvents);
-        if (events !== undefined) toggleRequestedStacks(this.entityManager, events, panel);
+        const events = resources.tryGet(UiEvents), project = resources.getOrCreate(EditorAppProject);
+        if (events !== undefined) actOnConsoleRows(this.entityManager, events, panel, source => project.blueprints.reveal(source.path, source.nodeId));
         const previous = panel.lines;
-        const rebuilt = this.rebuildLines(resources.getOrCreate(EditorAppProject), panel);
+        const rebuilt = this.rebuildLines(project, panel);
         const lines = panel.lines;
         this._lists.stream(LIST_COMPONENTS, EVERY_LIST).consume(({entity, scroll, rect, list, state}) => {
             if (rebuilt) {

@@ -46,10 +46,10 @@ export class EditorAppBlueprintLinesSystem extends System {
         this._canvasLines.clear();
         this._overlayLines.clear();
         if (canvas !== undefined && layout !== undefined) {
-            const boxes = nodeBoxesOf(layout, canvas.view, look.placementStep);
+            const boxes = nodeBoxesOf(layout, canvas.view, look.placementStep), debug = blueprints.debug.shownOf(canvas.editor);
             drawGrid(this._canvasLines, canvas.view, size, look);
-            drawWires(this._canvasLines, layout, boxes, canvas, look);
-            drawOverlay(this._overlayLines, layout, boxes, canvas, look);
+            drawWires(this._canvasLines, layout, boxes, canvas, look, debug);
+            drawOverlay(this._overlayLines, layout, boxes, canvas, look, debug);
         }
         this._canvases.stream(CANVAS_COMPONENTS).consume(({lines}) => shownLines(lines, this._canvasLines) ? undefined : Unchanged);
         this._overlays.stream(OVERLAY_COMPONENTS).consume(({lines, size: overlaySize}) => {

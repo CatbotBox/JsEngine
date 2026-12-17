@@ -8,10 +8,13 @@ import type {RenderBackendKind} from "@jsengine/engine/rendering";
 import {Children} from "@jsengine/engine/translation";
 import {UiBox, UiOffset, UiPicker, UiPickerState, UiRect, UiTabs, UiTabsState, UiText, UiTooltip} from "@jsengine/engine/ui";
 import {UI_LINE_FLOATS, UI_LINE_X0, UI_LINE_Y0, UiLines} from "@jsengine/engine/ui/lines";
+import type {EditorBlueprintNodeTrace, EditorBlueprintTraceEvent, EditorMode, SetBlueprintDebugRequest} from "../../editorProtocol";
 import type {BlueprintPoint, BlueprintReportPinDirection} from "../../model/blueprints";
 import {savedTextOf} from "../../model/blueprints/blueprintFileAccess";
 import {GRAPH_PATH, sampleText, TEST_PALETTE} from "../../model/blueprints/blueprintTestGraph";
 import {TAB_DIRTY_MARKER} from "../../model/sceneTabs";
+import {ADD_BREAKPOINT_TEXT, REMOVE_BREAKPOINT_TEXT, TRACE_TARGET_KEY} from "./blueprintDebugDetails";
+import {PAUSED_AT_PREFIX, TRACING_PREFIX} from "./blueprintDebugging";
 import {nodeBoxesOf, pinEndAnchor} from "./blueprintNodeBoxes";
 import type {BlueprintNodeBoxes} from "./blueprintNodeBoxes";
 import {BlueprintViewTestWorld} from "./blueprintViewTestHarness";
@@ -32,7 +35,19 @@ const NODE_PROBLEM = {nodeId: "print", subject: "print", message: "value needs a
 const GRAPH_PROBLEM = {subject: "Mover", message: "runs on nothing"};
 const COMMAND = {ctrl: true};
 const HEADER_PART = 0;
-const TITLE_PART = 0;
+const TITLE_NAME = "blueprintNode.title";
+const BREAKPOINT_GLYPH_NAME = "blueprintNode.breakpoint";
+const VALUE_NAME = "blueprintNode.value";
+const BREAKPOINT_BUTTON = "breakpoint";
+const GRAPH_NAME = "Mover";
+const TRACE_TICK = 12;
+const TRACED_ENTITY = 7;
+const TRACED_SUM = 3.14159;
+const TRACED_SUM_TEXT = "3.142";
+const FAR_AWAY = {x: -5000, y: -5000};
+const TRACE_TYPE_NAME = "blueprint.debug";
+const SELECTED_QUERY = "Selected";
+const NO_MARGIN = 0;
 const FIRST_WIDGET = 0;
 const SCENE_TAB = 0;
 const ADDED_VARIABLE = "variable1";
@@ -64,8 +79,12 @@ for (const backend of BACKENDS) {
             return app.world.entityManager.getComponent<Children>(entity, Children)?.children ?? [];
         }
 
+        function headerPartsOf(nodeId: string): readonly Entity[] {
+            return childrenOf(childrenOf(named(`blueprintNode.${nodeId}`))[HEADER_PART]);
+        }
+
         function nodeTitle(nodeId: string): string {
-            return app.component(childrenOf(childrenOf(named(`blueprintNode.${nodeId}`))[HEADER_PART])[TITLE_PART], UiText).text;
+            return app.component(headerPartsOf(nodeId).find(part => app.world.entityManager.nameOf(part) === TITLE_NAME)!, UiText).text;
         }
 
         function nodeAt(nodeId: string): readonly number[] {
@@ -248,6 +267,116 @@ for (const backend of BACKENDS) {
             expect([shown("blueprintView"), shown("sceneView"), app.project.blueprints.active]).toEqual([false, true, undefined]);
             await pressTab(tabTitles().length - 1);
             expect([shown("blueprintView"), shown("sceneView"), app.project.blueprints.active?.path]).toEqual([true, false, GRAPH_PATH]);
+        });
+
+        function traceOf(nodes: readonly EditorBlueprintNodeTrace[], hitBreakpoint?: string): EditorBlueprintTraceEvent {
+            return {kind: "blueprintTrace", graph: GRAPH_NAME, tick: TRACE_TICK, entity: TRACED_ENTITY, nodes, ...(hitBreakpoint === undefined ? {} : {hitBreakpoint})};
+        }
+
+        async function worldIn(mode: EditorMode, ...traces: readonly EditorBlueprintTraceEvent[]): Promise<void> {
+            app.project.receive({kind: "modeChanged", mode, gameplayTicks: TRACE_TICK});
+            for (const trace of traces) app.project.receive(trace);
+            await app.frame();
+            await app.settled();
+        }
+
+        function textsNamed(name: string): readonly string[] {
+            const texts: string[] = [];
+            new EntityQuery(app.world, [UiText]).stream({read: {text: UiText}}, {includeEntity: true}).forEach(({entity, text}) => {
+                if (app.world.entityManager.nameOf(entity) === name) texts.push(text.text);
+            });
+            return texts;
+        }
+
+        function statusText(): string {
+            return app.component(app.entity("blueprintStatus"), UiText).text;
+        }
+
+        function debugRequests(): readonly SetBlueprintDebugRequest[] {
+            return app.worldSession!.requests.filter((request): request is SetBlueprintDebugRequest => request.op === "setBlueprintDebug");
+        }
+
+        function overlayColorsNear(nodeId: string, margin: number): readonly number[] {
+            const box = boxes().get(nodeId)!, overlay = app.component(app.entity("blueprintOverlay"), UiLines), colors: number[] = [];
+            for (let index = 0; index < overlay.count; index++) {
+                const x = overlay.points[index * UI_LINE_FLOATS + UI_LINE_X0], y = overlay.points[index * UI_LINE_FLOATS + UI_LINE_Y0];
+                if (x >= box.left - margin && x <= box.left + box.width + margin && y >= box.top - margin && y <= box.top + box.height + margin) colors.push(overlay.colors[index]);
+            }
+            return colors;
+        }
+
+        function marked(nodeId: string, color: number): boolean {
+            const outlines = editorAppLookOf(app.world).blueprint.outlinesOrNone;
+            if (outlines === undefined) return app.component(childrenOf(named(`blueprintNode.${nodeId}`))[HEADER_PART], UiBox).background === color;
+            return overlayColorsNear(nodeId, outlines.gap + outlines.thickness).includes(color);
+        }
+
+        function breakpointShown(nodeId: string): boolean {
+            const look = editorAppLookOf(app.world).blueprint;
+            if (look.debug.breakpointMarkerOrNone === undefined) return headerPartsOf(nodeId).some(part => app.world.entityManager.nameOf(part) === BREAKPOINT_GLYPH_NAME);
+            return overlayColorsNear(nodeId, NO_MARGIN).includes(look.debug.breakpoint);
+        }
+
+        test("a shown graph is watched for the world, and in Play its trace shows each output's last value, lights the wires of nodes that ran this tick and dims the rest", async () => {
+            await opened();
+            const look = editorAppLookOf(app.world).blueprint;
+            expect(debugRequests()).toEqual([{op: "setBlueprintDebug", graph: GRAPH_NAME, entity: null, breakpoints: []}]);
+            await worldIn("play", traceOf([{id: "tick", runs: 1, values: {}}, {id: "print", runs: 1, values: {}}, {id: "add", runs: 0, values: {value: TRACED_SUM}}]));
+            const wiresFrom = (reference: string): readonly (readonly number[])[] => {
+                const lines = app.component(app.entity("blueprintCanvas"), UiLines);
+                return segmentsFrom(lines, pinPoint(reference, "out")).map(index => [lines.colors[index], lines.thicknesses[index]]);
+            };
+            expect(textsNamed(VALUE_NAME)).toEqual([TRACED_SUM_TEXT]);
+            expect(wiresFrom("tick.then")).toEqual([[look.wires.exec, look.wires.execThickness + look.debug.litWireExtraThickness]]);
+            expect(wiresFrom("add.value")).toEqual([[look.wires.byType.number, look.wires.dataThickness + look.debug.litWireExtraThickness]]);
+            expect([marked("add", look.debug.ran), marked("amount", look.debug.ran), statusText().startsWith(TRACING_PREFIX)]).toEqual([true, false, true]);
+            await worldIn("play", traceOf([{id: "tick", runs: 1, values: {}}]));
+            expect([textsNamed(VALUE_NAME), wiresFrom("add.value").map(([color]) => color)]).toEqual([[], [look.debug.unlitWire]]);
+            await worldIn("edit");
+            expect([wiresFrom("add.value").map(([color]) => color), statusText().startsWith(TRACING_PREFIX)]).toEqual([[look.wires.byType.number], false]);
+        });
+
+        test("F9 on a selected node puts a breakpoint on it and sends it to the world, and the details button takes it off again", async () => {
+            await opened();
+            await click(headerPoint("print"));
+            expect(textsNamed(BREAKPOINT_BUTTON)).toEqual([ADD_BREAKPOINT_TEXT]);
+            await chord(Key.F9, NO_MODIFIERS);
+            expect([debugRequests().at(-1)?.breakpoints, breakpointShown("print"), breakpointShown("add")]).toEqual([["print"], true, false]);
+            expect(textsNamed(BREAKPOINT_BUTTON)).toEqual([REMOVE_BREAKPOINT_TEXT]);
+            await app.click(named(BREAKPOINT_BUTTON));
+            await app.settled();
+            expect([debugRequests().at(-1)?.breakpoints, breakpointShown("print")]).toEqual([[], false]);
+        });
+
+        test("a breakpoint hit in the shown graph marks its node, frames it and says where play paused, until play goes on", async () => {
+            await opened();
+            const look = editorAppLookOf(app.world).blueprint;
+            await app.project.blueprints.debug.watch.toggleBreakpoints(GRAPH_PATH, ["print"]);
+            app.canvas.view.setOrigin(FAR_AWAY);
+            await worldIn("paused", traceOf([{id: "tick", runs: 1, values: {}}, {id: "print", runs: 1, values: {}}], "print"));
+            const box = boxes().get("print")!, size = app.project.blueprints.placement.size;
+            expect(Math.abs(box.left + box.width * HALF - size.width * HALF)).toBeLessThan(look.placementStep + SAME_POINT);
+            expect([marked("print", look.debug.hit), statusText().startsWith(`${PAUSED_AT_PREFIX}debug.print`)]).toEqual([true, true]);
+            await worldIn("play");
+            expect([marked("print", look.debug.hit), statusText().startsWith(PAUSED_AT_PREFIX)]).toEqual([false, false]);
+        });
+
+        test("revealing a node from elsewhere shows its graph again with that node selected and framed", async () => {
+            await opened();
+            await pressTab(SCENE_TAB);
+            app.project.blueprints.reveal(GRAPH_PATH, "add");
+            await app.settled();
+            await app.frame();
+            const box = boxes().get("add")!, size = app.project.blueprints.placement.size;
+            expect([app.project.blueprints.active?.path, app.canvas.editor.selection.nodes]).toEqual([GRAPH_PATH, ["add"]]);
+            expect(Math.abs(box.left + box.width * HALF - size.width * HALF)).toBeLessThan(editorAppLookOf(app.world).blueprint.placementStep + SAME_POINT);
+        });
+
+        test("with nothing selected the details pick which entity is traced, and Selected entity is kept for the graph", async () => {
+            await opened();
+            await app.pickFrom(fieldWidget(TRACE_TYPE_NAME, TRACE_TARGET_KEY), SELECTED_QUERY);
+            await app.settled();
+            expect(app.project.blueprints.debug.watch.targetOf(GRAPH_PATH)).toBe("selected");
         });
     });
 }

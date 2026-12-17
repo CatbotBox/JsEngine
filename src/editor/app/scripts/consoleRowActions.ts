@@ -3,9 +3,12 @@ import {PointerButton} from "@jsengine/engine/input";
 import {Parent} from "@jsengine/engine/translation";
 import {NO_ROW_INDEX, UiList, UiListRow} from "@jsengine/engine/ui";
 import type {UiEvents} from "@jsengine/engine/ui";
+import type {EditorBlueprintSource} from "../../editorProtocol";
 import {EditorAppConsole, EditorAppConsoleRowPart} from "./components";
 import type {EditorAppConsolePanel} from "./consolePanelState";
 import type {ConsoleRowPart} from "./consoleRowLook";
+
+export type ConsoleSourceOpener = (source: EditorBlueprintSource) => void;
 
 const MARKER_PART: ConsoleRowPart = "marker";
 
@@ -25,10 +28,16 @@ function toggleStackOf(panel: EditorAppConsolePanel, index: number): void {
     if (line?.row.stack !== undefined) panel.view.toggleExpanded(line.row.key);
 }
 
-export function toggleRequestedStacks(entityManager: EntityManager, events: UiEvents, panel: EditorAppConsolePanel): void {
+function activateRowOf(panel: EditorAppConsolePanel, index: number, open: ConsoleSourceOpener): void {
+    const blueprint = index === NO_ROW_INDEX ? undefined : panel.lines[index]?.row.blueprint;
+    if (blueprint === undefined) toggleStackOf(panel, index);
+    else open(blueprint);
+}
+
+export function actOnConsoleRows(entityManager: EntityManager, events: UiEvents, panel: EditorAppConsolePanel, open: ConsoleSourceOpener): void {
     for (const activation of events.of("activate")) {
         const onMarker = markerRowIndex(entityManager, activation.target, activation.origin) !== NO_ROW_INDEX;
-        if (!onMarker && isConsoleList(entityManager, activation.target)) toggleStackOf(panel, activation.index);
+        if (!onMarker && isConsoleList(entityManager, activation.target)) activateRowOf(panel, activation.index, open);
     }
     for (const click of events.of("click")) {
         if (click.button === PointerButton.Left && isConsoleList(entityManager, click.target)) toggleStackOf(panel, markerRowIndex(entityManager, click.target, click.origin));

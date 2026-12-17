@@ -29,6 +29,8 @@ function blueprintMenu(commands: EditorAppCommands): MenuBarMenu {
             commandEntry(blueprint.selectAll),
             commandEntry(blueprint.frame),
             MENU_SEPARATOR,
+            commandEntry(blueprint.toggleBreakpoint),
+            MENU_SEPARATOR,
             commandEntry(blueprint.save),
         ],
     };

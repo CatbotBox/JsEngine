@@ -22,6 +22,11 @@ function drawShape(lines: UiLines, shape: readonly BlueprintPoint[], at: Bluepri
     lines.polyline(shape.map(point => at.x + point.x * markers.radiusX * scale), shape.map(point => at.y + point.y * markers.radiusY * scale), color, thickness);
 }
 
+export function drawDot(lines: UiLines, at: BlueprintPoint, markers: EditorAppBlueprintMarkers, color: TextColor): void {
+    drawShape(lines, DATA_SHAPE, at, markers, FILL_SCALE, color, markers.filledPx);
+    drawShape(lines, DATA_SHAPE, at, markers, UNSCALED, color, markers.outlinePx);
+}
+
 export function drawPinMarkers(lines: UiLines, layout: BlueprintGraphLayout, document: BlueprintDocument, boxes: BlueprintNodeBoxes, look: EditorAppBlueprintLook): void {
     const markers = look.markersOrNone;
     if (markers === undefined) return;

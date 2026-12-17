@@ -21,6 +21,8 @@ const OUTLINE_GAP_UNITS = 0;
 const OUTLINE_PX = 2;
 const PIN_MARKER_RADIUS_PX = 5;
 const MARKER_OUTLINE_PX = 2;
+const BREAKPOINT_RADIUS_PX = 6;
+const LIT_WIRE_EXTRA_PX = 1;
 const BRIGHT_TEXT = TextColor.packedRgb(0xf0f4fa);
 
 export const WINDOW_BLUEPRINT_LOOK: EditorAppBlueprintLook = {
@@ -67,4 +69,14 @@ export const WINDOW_BLUEPRINT_LOOK: EditorAppBlueprintLook = {
     outlinesOrNone: {gap: OUTLINE_GAP_UNITS, thickness: OUTLINE_PX},
     glyphsOrNone: undefined,
     markersOrNone: {radiusX: cssPxAcross(PIN_MARKER_RADIUS_PX), radiusY: cssPxDown(PIN_MARKER_RADIUS_PX), outlinePx: MARKER_OUTLINE_PX, filledPx: PIN_MARKER_RADIUS_PX},
+    debug: {
+        ran: TextColor.packedRgb(0x4cc38a),
+        hit: TextColor.packedRgb(0xc77dff),
+        breakpoint: TextColor.packedRgb(0xe5484d),
+        value: TextColor.packedRgb(0xffd58a),
+        unlitWire: TextColor.packedRgb(0x3a4250),
+        litWireExtraThickness: LIT_WIRE_EXTRA_PX,
+        breakpointGlyphOrNone: undefined,
+        breakpointMarkerOrNone: {radiusX: cssPxAcross(BREAKPOINT_RADIUS_PX), radiusY: cssPxDown(BREAKPOINT_RADIUS_PX), outlinePx: MARKER_OUTLINE_PX, filledPx: BREAKPOINT_RADIUS_PX},
+    },
 };

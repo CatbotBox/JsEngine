@@ -61,7 +61,7 @@ export class EditorAppProject extends Resource implements ProjectPlayWorld {
         createPreviewAudioContext: noPreviewAudioContext,
         consoleLog: this.console.log,
     });
-    public readonly blueprints: EditorAppBlueprints = new EditorAppBlueprints(() => this.session?.services);
+    public readonly blueprints: EditorAppBlueprints = new EditorAppBlueprints(() => this.session?.services, this, (level, text) => this.notice(level, text));
     public readonly commands: EditorAppCommands = new EditorAppCommands({
         workspaceOrNone: () => this.workspace,
         projectOrNone: () => this.projectPanel,
@@ -129,11 +129,13 @@ export class EditorAppProject extends Resource implements ProjectPlayWorld {
         if (this.workspace === undefined) this.console.receive(event);
         this.play.receive(event);
         this.workspaceHost.receive(event);
+        this.blueprints.debug.session.receive(event);
     }
 
     public worldChanged(change: ProjectWorldChange, remap: EntityRemap = NO_REMAP): void {
         this.play.worldChanged(change);
         this.gameInput.worldChanged();
+        this.blueprints.debug.session.worldChanged(change, remap);
         const session = this.session?.editorSessionOver(this.workspaceHost.events);
         this.workspaceHost.sessionChanged(change, session, remap).then(() => this.sceneViews.resendCameras(), error => this.notice("error", errorText(error)));
         this.notices.follow(this.workspace);

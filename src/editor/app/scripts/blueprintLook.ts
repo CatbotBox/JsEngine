@@ -39,6 +39,17 @@ export interface EditorAppBlueprintWires {
     readonly selectedThickness: number;
 }
 
+export interface EditorAppBlueprintDebugLook {
+    readonly ran: TextColor;
+    readonly hit: TextColor;
+    readonly breakpoint: TextColor;
+    readonly value: TextColor;
+    readonly unlitWire: TextColor;
+    readonly litWireExtraThickness: number;
+    readonly breakpointGlyphOrNone: string | undefined;
+    readonly breakpointMarkerOrNone: EditorAppBlueprintMarkers | undefined;
+}
+
 export interface EditorAppBlueprintLook {
     readonly scale: BlueprintCanvasScale;
     readonly measure: BlueprintTextMeasure;
@@ -61,4 +72,5 @@ export interface EditorAppBlueprintLook {
     readonly outlinesOrNone: EditorAppBlueprintOutlines | undefined;
     readonly glyphsOrNone: EditorAppBlueprintGlyphs | undefined;
     readonly markersOrNone: EditorAppBlueprintMarkers | undefined;
+    readonly debug: EditorAppBlueprintDebugLook;
 }

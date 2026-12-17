@@ -6,10 +6,11 @@ import type {RenderBackendKind} from "@jsengine/engine/rendering";
 import type {SchemaEntry} from "@jsengine/engine/scene";
 import {Parent} from "@jsengine/engine/translation";
 import {UI_TABS_SYSTEMS, UiKeyHandlers, UiLayout} from "@jsengine/engine/ui";
-import type {BlueprintCanvasController, BlueprintReportProblem, BlueprintReportRequest, BlueprintReportResponse} from "../../model/blueprints";
+import type {BlueprintCanvasController, BlueprintReportProblem} from "../../model/blueprints";
 import {blueprintStateOf} from "../../model/blueprints/blueprintFileAccess";
 import {reportFor} from "../../model/blueprints/blueprintTestGraph";
 import {FakeEditorWorld} from "../../model/fakeEditorWorld";
+import type {FakeProjectWorldSession} from "../../model/fakeProjectWorldSession";
 import {MemoryProjectTree} from "../../model/memoryProjectTree";
 import {appPanelRegistry, loadPanelInto} from "./appPanelLoading";
 import {openFakeWorkspace} from "./appTestWorkspace";
@@ -44,6 +45,7 @@ export class BlueprintViewTestWorld extends AppUiTestWorld {
     public readonly project: EditorAppProject;
     public readonly files = new MemoryProjectTree();
     public problems: readonly BlueprintReportProblem[] = [];
+    public worldSession: FakeProjectWorldSession | undefined;
     private readonly named = new Map<string, Entity>();
 
     public constructor(platform: Platform, backend: RenderBackendKind) {
@@ -73,10 +75,10 @@ export class BlueprintViewTestWorld extends AppUiTestWorld {
 
     public async open(path: string, text: string): Promise<void> {
         await this.files.write(path, text);
-        const session = openFakeWorkspace(this.project, new FakeEditorWorld().client, this.files);
+        const session = this.worldSession = openFakeWorkspace(this.project, new FakeEditorWorld().client, this.files);
         session.services = {
-            path: "/fixture", name: "Fixture", buildUnavailableReason: undefined, generate: NOT_USED, targetReport: NOT_USED, packageProject: NOT_USED,
-            blueprintReport: request => this.report(request), editorSettings: NOT_USED, updateEditorSettings: NOT_USED,
+            path: "/fixture", name: "Fixture", buildUnavailableReason: undefined, generate: NOT_USED, targetReport: NOT_USED, packageProject: NOT_USED, editorSettings: NOT_USED, updateEditorSettings: NOT_USED,
+            blueprintReport: request => Promise.resolve({...reportFor(blueprintStateOf(request.text, request.path)), problems: this.problems}),
         };
         await this.settle();
         this.project.blueprints.open(path);
@@ -91,9 +93,5 @@ export class BlueprintViewTestWorld extends AppUiTestWorld {
 
     public dispose(): void {
         this.project.dispose();
-    }
-
-    private report(request: BlueprintReportRequest): Promise<BlueprintReportResponse> {
-        return Promise.resolve({...reportFor(blueprintStateOf(request.text, request.path)), problems: this.problems});
     }
 }

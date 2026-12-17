@@ -82,7 +82,7 @@ describe("EditorAppMenuBarSystem (the DOM editor's menu bar, built from the shar
         expect(look("Help", "Keyboard Shortcuts")).toEqual({shortcut: undefined, disabled: false, reason: undefined});
         expect(look("Help", "Command Palette…")).toEqual({shortcut: "Ctrl+Shift+P", disabled: false, reason: undefined});
         expect(menus[BLUEPRINT_MENU].items.map(item => item.kind === "separator" ? SEPARATOR_LABEL : item.label)).toEqual([
-            "Add Node…", "-", "Copy", "Paste", "Duplicate", "Delete", "-", "Select All", "Frame", "-", "Save Blueprint",
+            "Add Node…", "-", "Copy", "Paste", "Duplicate", "Delete", "-", "Select All", "Frame", "-", "Toggle Breakpoint", "-", "Save Blueprint",
         ]);
         expect(look("Blueprint", "Add Node…")).toEqual({shortcut: undefined, disabled: true, reason: NO_BLUEPRINT_CANVAS_REASON});
         expect(look("Blueprint", "Save Blueprint")).toEqual({shortcut: undefined, disabled: true, reason: NO_BLUEPRINT_OPEN_REASON});

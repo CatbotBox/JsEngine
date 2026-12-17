@@ -18,9 +18,10 @@ const STATUS_COMPONENTS = {write: {text: UiText, tooltip: UiTooltip}};
 const STATUS_SEPARATOR = "; ";
 const NOTHING_SHOWN = "";
 
-export function blueprintStatusOf(canvas: BlueprintCanvasController): string {
+export function blueprintStatusOf(canvas: BlueprintCanvasController, debugStatusOrNone: string | undefined): string {
     const editor = canvas.editor, report = editor.report, layout = editor.layout;
     const parts: string[] = [];
+    if (debugStatusOrNone !== undefined) parts.push(debugStatusOrNone);
     if (canvas.status !== undefined) parts.push(canvas.status);
     if (editor.problem !== undefined) parts.push(editor.problem);
     if (editor.reportError !== undefined) parts.push(BLUEPRINT_REPORT_FAILED_PREFIX + editor.reportError);
@@ -45,8 +46,8 @@ export class EditorAppBlueprintStatusSystem extends System {
     }
 
     onUpdate(): void {
-        const canvas = this.world.resources.getOrCreate(EditorAppProject).blueprints.canvas();
-        const shown = canvas === undefined ? NOTHING_SHOWN : blueprintStatusOf(canvas);
+        const project = this.world.resources.getOrCreate(EditorAppProject), canvas = project.blueprints.canvas();
+        const shown = canvas === undefined ? NOTHING_SHOWN : blueprintStatusOf(canvas, project.blueprints.debug.statusOf(canvas.editor, project.workspace));
         this._lines.stream(STATUS_COMPONENTS).consume(({text, tooltip}) => {
             if (text.text === shown) return Unchanged;
             text.text = shown;
