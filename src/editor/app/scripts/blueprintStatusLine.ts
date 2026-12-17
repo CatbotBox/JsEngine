@@ -15,7 +15,7 @@ export const BLUEPRINT_REPORT_FAILED_PREFIX = "Report failed: ";
 export const BLUEPRINT_CHANGED_ON_DISK_TEXT = "Changed on disk since it was opened";
 
 const STATUS_COMPONENTS = {write: {text: UiText, tooltip: UiTooltip}};
-const STATUS_SEPARATOR = " · ";
+const STATUS_SEPARATOR = "; ";
 const NOTHING_SHOWN = "";
 
 export function blueprintStatusOf(canvas: BlueprintCanvasController): string {

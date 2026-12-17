@@ -14,7 +14,7 @@ export const BLUEPRINT_INPUTS_HEADING = "Inputs";
 export const NO_BLUEPRINT_LITERALS_TEXT = "No unlinked inputs take a value";
 
 const UNREPORTED_CATEGORY = "Waiting for its report";
-const PLACE_SEPARATOR = " · ";
+const PLACE_SEPARATOR = ", node ";
 const COUNT_FIELD: EditorFieldDescription = {key: BLUEPRINT_COUNT_SETTING, kind: "integer"};
 
 interface LiteralPin {
