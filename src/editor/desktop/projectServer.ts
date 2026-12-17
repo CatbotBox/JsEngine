@@ -12,7 +12,7 @@ import {isProjectTarget, PROJECT_TARGETS} from "../../engine/project/projectTarg
 import type {ProjectTarget} from "../../engine/project/projectTargets";
 import {createProjectFiles} from "../project/projectTemplate";
 import {isBlueprintReportRequest, PROJECT_BLUEPRINT_REPORT_ROUTE} from "../project/blueprintReportApi";
-import type {BlueprintReport} from "../project/blueprintReportApi";
+import type {BlueprintReportRequest, BlueprintReportResponse} from "../project/blueprintReportApi";
 import {projectFileExtension, projectRelativePath} from "../../engine/project/projectPaths";
 import {
     DEFAULT_GAME_TARGET,
@@ -168,7 +168,7 @@ const TRAILING_LINE_BREAK = "\n";
 const PROJECT_ROOT_PATH = "";
 const SHOW_IN_FOLDER_UNAVAILABLE = "this host cannot show files in their folder; that needs the desktop app";
 const NO_SHARED_PROJECT = "this server shares no project; open one instead";
-const BLUEPRINT_REPORT_BODY = `the request body must be {"path": "<project-relative ${BLUEPRINT_FILE_SUFFIX} path>", "text": "<the graph's text>"}`;
+const BLUEPRINT_REPORT_BODY = `the request body must be {"path": "<project-relative ${BLUEPRINT_FILE_SUFFIX} path>", "text": "<the graph's text>"}, with an optional "paletteKey" string`;
 const NOT_BUILT_YET = "this project has not been built yet; the owner's editor builds it when it opens the project";
 const SHARED_GLOBAL_ROUTES: ReadonlySet<string> = new Set(["capabilities", PROJECT_SHARED_ROUTE]);
 const BUILD_ROUTES: ReadonlySet<string> = new Set(["build", PROJECT_GENERATE_ROUTE, PROJECT_TARGET_REPORT_ROUTE, PROJECT_PACKAGE_ROUTE]);
@@ -903,7 +903,7 @@ export class ProjectServer {
         return await generateProjectFiles({repoRoot, bunPath: bun.path, folder: project.folder}, toolchain);
     }
 
-    private async blueprintReport(project: OpenProject, body: {readonly [key: string]: unknown}): Promise<BlueprintReport> {
+    private async blueprintReport(project: OpenProject, body: {readonly [key: string]: unknown}): Promise<BlueprintReportResponse> {
         if (!isBlueprintReportRequest(body)) throw new HttpError(HTTP_BAD_REQUEST, BLUEPRINT_REPORT_BODY);
         await this.confinedPath(project, body.path);
         const path = projectRelativePath(body.path);
@@ -911,7 +911,8 @@ export class ProjectServer {
         const toolchain = this.toolchainServer;
         const unavailable = this.buildUnavailableReason();
         if (unavailable !== undefined || toolchain === undefined) throw new HttpError(HTTP_SERVICE_UNAVAILABLE, unavailable ?? "blueprint reports are unavailable");
-        return await reportBlueprint(project.folder, {path, text: body.text}, toolchain);
+        const reported: BlueprintReportRequest = body.paletteKey === undefined ? {path, text: body.text} : {path, text: body.text, paletteKey: body.paletteKey};
+        return await reportBlueprint(project.folder, reported, toolchain);
     }
 
     private onSiteChain<T>(work: () => Promise<T>): Promise<T> {

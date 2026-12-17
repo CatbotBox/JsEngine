@@ -25,6 +25,7 @@ export interface BlueprintReportOperation {
     readonly project: string;
     readonly path: string;
     readonly text: string;
+    readonly paletteKey?: string;
 }
 
 export type ToolchainOperation = BuildEditorOperation | GenerateOperation | BlueprintReportOperation;
@@ -90,10 +91,12 @@ export function parseToolchainRequest(line: string): ParsedToolchainRequest {
             return {ok: true, request: {id, op: BUILD_EDITOR_OP, project, simulate, backend}};
         }
         case BLUEPRINT_REPORT_OP: {
-            const {path, text} = value;
+            const {path, text, paletteKey} = value;
             if (typeof path !== "string" || path.length === 0) return {ok: false, id, problem: `"path" must name a blueprint file in the project; got ${JSON.stringify(path)}`};
             if (typeof text !== "string") return {ok: false, id, problem: `"text" must be the blueprint's text; got ${JSON.stringify(text)}`};
-            return {ok: true, request: {id, op: BLUEPRINT_REPORT_OP, project, path, text}};
+            if (paletteKey !== undefined && typeof paletteKey !== "string") return {ok: false, id, problem: `"paletteKey" must be the key of the palette the client has; got ${JSON.stringify(paletteKey)}`};
+            const request: ToolchainRequest = {id, op: BLUEPRINT_REPORT_OP, project, path, text};
+            return {ok: true, request: paletteKey === undefined ? request : {...request, paletteKey}};
         }
         default:
             return {ok: false, id, problem: `"op" must be ${BUILD_EDITOR_OP}, ${GENERATE_OP} or ${BLUEPRINT_REPORT_OP}; got ${JSON.stringify(value.op)}`};

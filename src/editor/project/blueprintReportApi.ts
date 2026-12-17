@@ -8,6 +8,7 @@ export type BlueprintReportPinDirection = "in" | "out";
 export interface BlueprintReportRequest {
     readonly path: string;
     readonly text: string;
+    readonly paletteKey?: string;
 }
 
 export interface BlueprintReportPin {
@@ -30,6 +31,7 @@ export interface BlueprintPaletteEntry {
     readonly category: string;
     readonly type: string;
     readonly values: SceneJsonObject;
+    readonly pins: readonly BlueprintReportPin[];
 }
 
 export interface BlueprintReportProblem {
@@ -45,12 +47,15 @@ export interface BlueprintReportLines {
 }
 
 export interface BlueprintReport {
+    readonly paletteKey: string;
     readonly palette: readonly BlueprintPaletteEntry[];
     readonly nodes: readonly BlueprintReportNode[];
     readonly problems: readonly BlueprintReportProblem[];
     readonly generatedFile: string;
     readonly nodeMap: readonly BlueprintReportLines[];
 }
+
+export type BlueprintReportResponse = Omit<BlueprintReport, "palette"> & {readonly palette?: readonly BlueprintPaletteEntry[]};
 
 function isRecord(value: unknown): value is Record<string, unknown> {
     return typeof value === "object" && value !== null && !Array.isArray(value);
@@ -69,7 +74,7 @@ function isNode(value: unknown): boolean {
 }
 
 function isPaletteEntry(value: unknown): boolean {
-    return isRecord(value) && typeof value.title === "string" && typeof value.category === "string" && typeof value.type === "string" && isRecord(value.values);
+    return isRecord(value) && typeof value.title === "string" && typeof value.category === "string" && typeof value.type === "string" && isRecord(value.values) && isListOf(value.pins, isPin);
 }
 
 function isProblem(value: unknown): boolean {
@@ -81,12 +86,13 @@ function isLines(value: unknown): boolean {
 }
 
 export function isBlueprintReportRequest(value: unknown): value is BlueprintReportRequest {
-    return isRecord(value) && typeof value.path === "string" && typeof value.text === "string";
+    return isRecord(value) && typeof value.path === "string" && typeof value.text === "string" && (value.paletteKey === undefined || typeof value.paletteKey === "string");
 }
 
-export function isBlueprintReport(value: unknown): value is BlueprintReport {
+export function isBlueprintReportResponse(value: unknown): value is BlueprintReportResponse {
     return isRecord(value)
-        && isListOf(value.palette, isPaletteEntry)
+        && typeof value.paletteKey === "string"
+        && (value.palette === undefined || isListOf(value.palette, isPaletteEntry))
         && isListOf(value.nodes, isNode)
         && isListOf(value.problems, isProblem)
         && typeof value.generatedFile === "string"

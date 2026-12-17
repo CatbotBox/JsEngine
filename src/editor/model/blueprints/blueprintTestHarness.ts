@@ -1,10 +1,11 @@
 import {migrateBlueprintJson} from "../../../engine/blueprints/blueprintFile";
-import type {BlueprintReport, BlueprintReportRequest} from "../../project/blueprintReportApi";
+import type {BlueprintReportRequest, BlueprintReportResponse} from "../../project/blueprintReportApi";
 import type {EditorNoticeLevel} from "../editorSession";
 import {RecordingEditorPrompts} from "../editorWorkspaceTestHarness";
 import {LoadedFileVersions} from "../loadedFileVersions";
 import {MemoryProjectTree} from "../memoryProjectTree";
 import type {BlueprintEditorHost} from "./blueprintFileAccess";
+import {BlueprintReportFeed} from "./blueprintReportFeed";
 import type {BlueprintScheduler} from "./blueprintReportFeed";
 import {GRAPH_PATH, reportFor, sampleText} from "./blueprintTestGraph";
 
@@ -31,7 +32,7 @@ export class ManualScheduler implements BlueprintScheduler {
 
 export interface HeldReport {
     readonly request: BlueprintReportRequest;
-    resolve(report: BlueprintReport): void;
+    resolve(report: BlueprintReportResponse): void;
     reject(error: Error): void;
 }
 
@@ -40,11 +41,19 @@ export class ScriptedReporter {
     public holding = false;
     public failure: Error | undefined;
 
-    public readonly report = (request: BlueprintReportRequest): Promise<BlueprintReport> => {
+    public readonly report = (request: BlueprintReportRequest): Promise<BlueprintReportResponse> => {
         if (this.failure !== undefined) return Promise.reject(this.failure);
         if (!this.holding) return Promise.resolve(reportFor(migrateBlueprintJson(request.text)));
         return new Promise((resolve, reject) => this.held.push({request, resolve, reject}));
     };
+}
+
+export function feedFixture() {
+    const scheduler = new ManualScheduler(), reporter = new ScriptedReporter();
+    let text = sampleText(), arrivals = 0;
+    const feed = new BlueprintReportFeed(reporter.report, scheduler, () => ({path: GRAPH_PATH, text}), () => arrivals++);
+    reporter.holding = true;
+    return {scheduler, reporter, feed, setText: (next: string) => text = next, arrivals: () => arrivals};
 }
 
 export interface BlueprintFixture {

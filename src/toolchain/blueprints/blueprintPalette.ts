@@ -1,6 +1,6 @@
 import type {BlueprintNode, BlueprintNodePosition} from "../../engine/blueprints/blueprintDocument";
 import type {SceneJsonObject} from "../../engine/scene/sceneDocument";
-import type {BlueprintPaletteEntry} from "../../editor/project/blueprintReportApi";
+import type {BlueprintPaletteEntry, BlueprintReportPin} from "../../editor/project/blueprintReportApi";
 import {compareText} from "../generate/projectSources";
 import type {BlueprintNodeDefinition} from "./blueprintNodeDefinition";
 import {BLUEPRINT_NODES} from "./blueprintNodes";
@@ -52,10 +52,11 @@ function candidatesOf(kind: SettingKind, scope: BlueprintScope): readonly string
     }
 }
 
-function resolves(definition: BlueprintNodeDefinition, values: SceneJsonObject, scope: BlueprintScope): boolean {
+function resolvedPins(definition: BlueprintNodeDefinition, values: SceneJsonObject, scope: BlueprintScope): readonly BlueprintReportPin[] | undefined {
     const problems = new BlueprintProblems(scope.path);
     const node: BlueprintNode = {id: PALETTE_NODE_ID, type: definition.type, at: PALETTE_NODE_AT, values};
-    return definition.pins(new NodeSettingsResolver(node, scope, problems)) !== undefined && !problems.any;
+    const pins = definition.pins(new NodeSettingsResolver(node, scope, problems));
+    return problems.any ? undefined : pins;
 }
 
 function valuesOf(definition: BlueprintNodeDefinition, scope: BlueprintScope): SceneJsonObject[] {
@@ -67,9 +68,10 @@ function valuesOf(definition: BlueprintNodeDefinition, scope: BlueprintScope): S
 }
 
 function entriesOf(definition: BlueprintNodeDefinition, scope: BlueprintScope): BlueprintPaletteEntry[] {
-    return valuesOf(definition, scope)
-        .filter(values => resolves(definition, values, scope))
-        .map(values => ({title: blueprintNodeTitle(definition, values), category: definition.category, type: definition.type, values}));
+    return valuesOf(definition, scope).flatMap(values => {
+        const pins = resolvedPins(definition, values, scope);
+        return pins === undefined ? [] : [{title: blueprintNodeTitle(definition, values), category: definition.category, type: definition.type, values, pins}];
+    });
 }
 
 function byCategoryThenTitle(a: BlueprintPaletteEntry, b: BlueprintPaletteEntry): number {

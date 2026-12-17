@@ -4,6 +4,7 @@ import {graphProblems, nodeIdOfGeneratedLine, problemsByNode} from "./blueprintP
 
 const NODE_IDS: ReadonlySet<string> = new Set(["tick", "print"]);
 const REPORT: BlueprintReport = {
+    paletteKey: "",
     palette: [],
     nodes: [],
     problems: [

@@ -11,7 +11,7 @@ const PROJECT = "/projects/game";
 const BUILD_REPORT: ProjectWorkerBuildReport = {ok: true, bundlePath: "/dist/editor.web-pixels.worker.js", inputs: ["/projects/game/game.ts"], warnings: [], generatedFiles: ["generated/game.ts"]};
 const GENERATE_REPORT: GenerateProjectReport = {ok: true, written: [], unchanged: ["generated/game.ts"], warnings: []};
 const BLUEPRINT_PATH = "blueprints/mover.blueprint.json";
-const BLUEPRINT_REPORT: BlueprintReport = {palette: [], nodes: [], problems: [], generatedFile: "generated/blueprints/mover.ts", nodeMap: []};
+const BLUEPRINT_REPORT: BlueprintReport = {paletteKey: "", palette: [], nodes: [], problems: [], generatedFile: "generated/blueprints/mover.ts", nodeMap: []};
 
 class RecordingOperations implements ToolchainOperations {
     public readonly calls: string[] = [];
@@ -30,7 +30,7 @@ class RecordingOperations implements ToolchainOperations {
     }
 
     public blueprintReport(operation: BlueprintReportOperation): BlueprintReport {
-        this.calls.push(`blueprint-report ${operation.project} ${operation.path} ${operation.text}`);
+        this.calls.push(`blueprint-report ${operation.project} ${operation.path} ${operation.text} ${operation.paletteKey}`);
         return BLUEPRINT_REPORT;
     }
 }
@@ -51,9 +51,9 @@ describe("toolchain server", () => {
         const server = new ToolchainServer(operations);
         const built = await server.answer(toolchainRequestLine({id: 4, op: "build-editor", project: PROJECT, simulate: "window", backend: "gpu"}));
         const generated = await server.answer(toolchainRequestLine({id: 5, op: "generate", project: PROJECT}));
-        const reported = await server.answer(toolchainRequestLine({id: 6, op: "blueprint-report", project: PROJECT, path: BLUEPRINT_PATH, text: "{}"}));
+        const reported = await server.answer(toolchainRequestLine({id: 6, op: "blueprint-report", project: PROJECT, path: BLUEPRINT_PATH, text: "{}", paletteKey: "kept"}));
         expect(repliesOf(`${built}${generated}${reported}`)).toEqual([{id: 4, report: BUILD_REPORT}, {id: 5, report: GENERATE_REPORT}, {id: 6, report: BLUEPRINT_REPORT}]);
-        expect(operations.calls).toEqual([`build ${PROJECT} window gpu`, "build done", `generate ${PROJECT}`, `blueprint-report ${PROJECT} ${BLUEPRINT_PATH} {}`]);
+        expect(operations.calls).toEqual([`build ${PROJECT} window gpu`, "build done", `generate ${PROJECT}`, `blueprint-report ${PROJECT} ${BLUEPRINT_PATH} {} kept`]);
     });
 
     test("a request it cannot read is answered with an error, under its id when it has one", async () => {

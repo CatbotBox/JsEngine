@@ -1,7 +1,7 @@
 import {describe, expect, test} from "../../engine/testing/harness";
 import {blueprintFileText, parseBlueprintFile} from "../../engine/blueprints/blueprintFile";
 import type {BlueprintDocument, BlueprintNode} from "../../engine/blueprints/blueprintDocument";
-import type {BlueprintPaletteEntry, BlueprintReport} from "../../editor/project/blueprintReportApi";
+import type {BlueprintPaletteEntry, BlueprintReport, BlueprintReportPin} from "../../editor/project/blueprintReportApi";
 import {compareText} from "../generate/projectSources";
 import {blueprintFixtureText} from "./blueprintFixtures";
 import {BLUEPRINT_DOCUMENT_SUBJECT, blueprintReportOf, UNKNOWN_NODE_CATEGORY} from "./blueprintReport";
@@ -11,9 +11,16 @@ const PATH = "blueprints/flow.blueprint.json";
 const GENERATED_FILE = "generated/blueprints/flow.ts";
 const CATALOG = engineBlueprintCatalog(["jump", "moveUp"], ["scenes/next.scene.json"]);
 const FLOW_TEXT = blueprintFixtureText("flow");
+const NO_KNOWN_PALETTE_KEY = undefined;
+const STALE_PALETTE_KEY = "stale";
 
 function report(text: string = FLOW_TEXT): BlueprintReport {
-    return blueprintReportOf(text, PATH, CATALOG);
+    const reported = blueprintReportOf(text, PATH, CATALOG, NO_KNOWN_PALETTE_KEY);
+    return {...reported, palette: reported.palette ?? []};
+}
+
+function pinTexts(pins: readonly BlueprintReportPin[] | undefined): string[] {
+    return pins?.map(pin => `${pin.direction} ${pin.name} ${pin.type}`) ?? [];
 }
 
 function nodeOf(reported: BlueprintReport, id: string) {
@@ -21,7 +28,7 @@ function nodeOf(reported: BlueprintReport, id: string) {
 }
 
 function pinNamesOf(reported: BlueprintReport, id: string): string[] {
-    return nodeOf(reported, id)?.pins.map(pin => `${pin.direction} ${pin.name} ${pin.type}`) ?? [];
+    return pinTexts(nodeOf(reported, id)?.pins);
 }
 
 function entryTitled(reported: BlueprintReport, title: string): BlueprintPaletteEntry | undefined {
@@ -51,15 +58,34 @@ describe("blueprint report", () => {
 
     test("the palette offers one entry per variable, input action, scene and field, with the setting filled in", () => {
         const reported = report();
-        expect(entryTitled(reported, "Get Variable count")).toEqual({title: "Get Variable count", category: "Variables", type: "variable.get", values: {variable: "count"}});
+        expect(entryTitled(reported, "Get Variable count")).toEqual({title: "Get Variable count", category: "Variables", type: "variable.get", values: {variable: "count"}, pins: [{name: "value", direction: "out", type: "number"}]});
         expect(entryTitled(reported, "Set Variable limit")?.values).toEqual({variable: "limit"});
-        expect(entryTitled(reported, "Action Step moveUp")).toEqual({title: "Action Step moveUp", category: "Input", type: "input.actionStep", values: {action: "moveUp"}});
+        expect(entryTitled(reported, "Action Step moveUp")).toEqual({title: "Action Step moveUp", category: "Input", type: "input.actionStep", values: {action: "moveUp"}, pins: [{name: "then", direction: "out", type: "exec"}]});
         expect(entryTitled(reported, "Action Pressed jump")?.values).toEqual({action: "jump"});
         expect(entryTitled(reported, "Load Scene scenes/next.scene.json")?.values).toEqual({scene: "scenes/next.scene.json"});
         expect(entryTitled(reported, "Get Field LocalPosition.xyz")?.values).toEqual({field: "LocalPosition.xyz"});
         expect(entryTitled(reported, "Get Field Counter.count")?.values).toEqual({field: "Counter.count"});
-        expect(entryTitled(reported, "Sequence")).toEqual({title: "Sequence", category: "Flow", type: "flow.sequence", values: {}});
+        expect(entryTitled(reported, "Sequence")?.values).toEqual({});
         expect(entryTitled(reported, "Branch")?.values).toEqual({});
+    });
+
+    test("each palette entry carries the pins resolved for its values, like a node of it", () => {
+        const reported = report();
+        expect(entryTitled(reported, "Get Variable limit")?.pins).toEqual(nodeOf(reported, "limit")?.pins);
+        expect(pinTexts(entryTitled(reported, "Sequence")?.pins)).toEqual(["in in exec", "out then0 exec", "out then1 exec"]);
+        expect(pinTexts(entryTitled(reported, "Branch")?.pins)).toEqual(["in in exec", "in condition boolean", "out true exec", "out false exec"]);
+        expect(reported.palette.every(entry => entry.pins.length > 0)).toBe(true);
+    });
+
+    test("a request naming the palette's key gets the key without the palette, and any other key gets both", () => {
+        const sent = blueprintReportOf(FLOW_TEXT, PATH, CATALOG, NO_KNOWN_PALETTE_KEY);
+        const kept = blueprintReportOf(FLOW_TEXT, PATH, CATALOG, sent.paletteKey);
+        const stale = blueprintReportOf(FLOW_TEXT, PATH, CATALOG, STALE_PALETTE_KEY);
+        expect([kept.paletteKey, "palette" in kept, kept.nodes]).toEqual([sent.paletteKey, false, sent.nodes]);
+        expect([stale.paletteKey, stale.palette]).toEqual([sent.paletteKey, sent.palette]);
+        const renamed = blueprintReportOf(flowWith(document => ({...document, variables: document.variables.map(variable => ({...variable, name: `${variable.name}2`}))})), PATH, CATALOG, sent.paletteKey);
+        expect(renamed.paletteKey === sent.paletteKey || renamed.palette === undefined).toBe(false);
+        expect("palette" in blueprintReportOf("{", PATH, CATALOG, blueprintReportOf("{", PATH, CATALOG, NO_KNOWN_PALETTE_KEY).paletteKey)).toBe(false);
     });
 
     test("the palette leaves out settings that would not resolve, and is sorted by category, then title", () => {

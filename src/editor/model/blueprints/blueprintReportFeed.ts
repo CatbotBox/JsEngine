@@ -1,7 +1,8 @@
-import type {BlueprintReport, BlueprintReportRequest} from "../../project/blueprintReportApi";
+import type {BlueprintReport, BlueprintReportRequest, BlueprintReportResponse} from "../../project/blueprintReportApi";
 import {errorText} from "../errorText";
+import {BlueprintKeptPalette} from "./blueprintKeptPalette";
 
-export type BlueprintReporter = (request: BlueprintReportRequest) => Promise<BlueprintReport>;
+export type BlueprintReporter = (request: BlueprintReportRequest) => Promise<BlueprintReportResponse>;
 
 export interface BlueprintScheduler {
     schedule(delayMs: number, work: () => void): () => void;
@@ -18,6 +19,7 @@ const NOTHING_SCHEDULED = (): void => undefined;
 
 export class BlueprintReportFeed {
     private readonly inFlight = new Set<Promise<void>>();
+    private readonly palette = new BlueprintKeptPalette();
     private waiters: readonly ReportWaiter[] = [];
     private latest = 0;
     private cancelScheduled = NOTHING_SCHEDULED;
@@ -52,11 +54,14 @@ export class BlueprintReportFeed {
 
     public requestNow(): void {
         this.unschedule();
-        const request = this.requestOf();
-        if (request === undefined) return;
+        const asked = this.requestOf();
+        if (asked === undefined) return;
+        const request = this.palette.requestWithKey(asked);
         const number = ++this.latest;
-        const work = Promise.resolve().then(() => this.reporter(request)).then(report => {
+        const work = Promise.resolve().then(() => this.reporter(request)).then(response => {
             if (number !== this.latest) return;
+            const report = this.palette.filledOrUndefined(response);
+            if (report === undefined) return this.requestNow();
             this.shown = report;
             this.failure = undefined;
             const due = this.waiters.filter(waiter => waiter.afterRequest < number);
