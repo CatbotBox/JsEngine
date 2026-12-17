@@ -4,9 +4,7 @@
   "component": {
     "name": "Panel",
     "category": "Blueprint Fixture",
-    "requires": [
-      "LocalPosition"
-    ],
+    "requires": ["LocalPosition"],
     "includeDisabled": false
   },
   "variables": [
@@ -31,19 +29,13 @@
     {
       "id": "clicked",
       "type": "ui.click",
-      "at": [
-        0,
-        0
-      ],
+      "at": [0, 0],
       "values": {}
     },
     {
       "id": "countClick",
       "type": "field.add",
-      "at": [
-        240,
-        0
-      ],
+      "at": [240, 0],
       "values": {
         "field": "Panel.clicks",
         "value": 1
@@ -52,35 +44,22 @@
     {
       "id": "self",
       "type": "entity.self",
-      "at": [
-        480,
-        0
-      ],
+      "at": [480, 0],
       "values": {}
     },
     {
       "id": "rise",
       "type": "tween.position",
-      "at": [
-        720,
-        0
-      ],
+      "at": [720, 0],
       "values": {
-        "to": [
-          0,
-          5,
-          0
-        ],
+        "to": [0, 5, 0],
         "duration": 100
       }
     },
     {
       "id": "chime",
       "type": "audio.playOneShot",
-      "at": [
-        0,
-        160
-      ],
+      "at": [0, 160],
       "values": {
         "clip": "sounds/click.wav"
       }
@@ -88,19 +67,13 @@
     {
       "id": "changed",
       "type": "ui.change",
-      "at": [
-        240,
-        160
-      ],
+      "at": [240, 160],
       "values": {}
     },
     {
       "id": "countChange",
       "type": "field.add",
-      "at": [
-        480,
-        160
-      ],
+      "at": [480, 160],
       "values": {
         "field": "Panel.changes",
         "value": 1
@@ -108,26 +81,11 @@
     }
   ],
   "links": [
-    [
-      "clicked.then",
-      "countClick.in"
-    ],
-    [
-      "countClick.then",
-      "rise.in"
-    ],
-    [
-      "self.entity",
-      "rise.entity"
-    ],
-    [
-      "rise.then",
-      "chime.in"
-    ],
-    [
-      "changed.then",
-      "countChange.in"
-    ]
+    ["clicked.then", "countClick.in"],
+    ["countClick.then", "rise.in"],
+    ["self.entity", "rise.entity"],
+    ["rise.then", "chime.in"],
+    ["changed.then", "countChange.in"]
   ],
   "functions": []
 }

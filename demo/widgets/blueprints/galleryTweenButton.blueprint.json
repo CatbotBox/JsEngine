@@ -16,10 +16,7 @@
     {
       "name": "away",
       "type": "vec2",
-      "default": [
-        12,
-        0
-      ]
+      "default": [12, 0]
     },
     {
       "name": "out",
@@ -37,19 +34,13 @@
     {
       "id": "clicked",
       "type": "ui.click",
-      "at": [
-        0,
-        0
-      ],
+      "at": [0, 0],
       "values": {}
     },
     {
       "id": "steps",
       "type": "flow.sequence",
-      "at": [
-        240,
-        0
-      ],
+      "at": [240, 0],
       "values": {
         "count": 2
       }
@@ -57,10 +48,7 @@
     {
       "id": "isOut",
       "type": "variable.get",
-      "at": [
-        240,
-        160
-      ],
+      "at": [240, 160],
       "values": {
         "variable": "out"
       }
@@ -68,19 +56,13 @@
     {
       "id": "whenOut",
       "type": "flow.branch",
-      "at": [
-        480,
-        0
-      ],
+      "at": [480, 0],
       "values": {}
     },
     {
       "id": "marker",
       "type": "variable.get",
-      "at": [
-        480,
-        160
-      ],
+      "at": [480, 160],
       "values": {
         "variable": "marker"
       }
@@ -88,25 +70,16 @@
     {
       "id": "goHome",
       "type": "tween.uiOffset",
-      "at": [
-        720,
-        0
-      ],
+      "at": [720, 0],
       "values": {
-        "to": [
-          0,
-          0
-        ],
+        "to": [0, 0],
         "duration": 300
       }
     },
     {
       "id": "markIn",
       "type": "variable.set",
-      "at": [
-        960,
-        0
-      ],
+      "at": [960, 0],
       "values": {
         "variable": "out",
         "value": false
@@ -115,10 +88,7 @@
     {
       "id": "away",
       "type": "variable.get",
-      "at": [
-        720,
-        320
-      ],
+      "at": [720, 320],
       "values": {
         "variable": "away"
       }
@@ -126,10 +96,7 @@
     {
       "id": "goAway",
       "type": "tween.uiOffset",
-      "at": [
-        720,
-        160
-      ],
+      "at": [720, 160],
       "values": {
         "duration": 300
       }
@@ -137,10 +104,7 @@
     {
       "id": "markOut",
       "type": "variable.set",
-      "at": [
-        960,
-        160
-      ],
+      "at": [960, 160],
       "values": {
         "variable": "out",
         "value": true
@@ -149,60 +113,24 @@
     {
       "id": "playClick",
       "type": "audio.playOneShot",
-      "at": [
-        480,
-        480
-      ],
+      "at": [480, 480],
       "values": {
         "clip": "sounds/click.wav"
       }
     }
   ],
   "links": [
-    [
-      "clicked.then",
-      "steps.in"
-    ],
-    [
-      "steps.then0",
-      "whenOut.in"
-    ],
-    [
-      "isOut.value",
-      "whenOut.condition"
-    ],
-    [
-      "whenOut.true",
-      "goHome.in"
-    ],
-    [
-      "marker.value",
-      "goHome.entity"
-    ],
-    [
-      "goHome.then",
-      "markIn.in"
-    ],
-    [
-      "whenOut.false",
-      "goAway.in"
-    ],
-    [
-      "marker.value",
-      "goAway.entity"
-    ],
-    [
-      "away.value",
-      "goAway.to"
-    ],
-    [
-      "goAway.then",
-      "markOut.in"
-    ],
-    [
-      "steps.then1",
-      "playClick.in"
-    ]
+    ["clicked.then", "steps.in"],
+    ["steps.then0", "whenOut.in"],
+    ["isOut.value", "whenOut.condition"],
+    ["whenOut.true", "goHome.in"],
+    ["marker.value", "goHome.entity"],
+    ["goHome.then", "markIn.in"],
+    ["whenOut.false", "goAway.in"],
+    ["marker.value", "goAway.entity"],
+    ["away.value", "goAway.to"],
+    ["goAway.then", "markOut.in"],
+    ["steps.then1", "playClick.in"]
   ],
   "functions": []
 }
