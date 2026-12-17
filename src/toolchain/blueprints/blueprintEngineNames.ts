@@ -8,6 +8,7 @@ import type {BlueprintImport} from "./blueprintCatalog";
 const ENGINE_ANIMATION = `${ENGINE_IMPORT_PREFIX}engine/animation`;
 const ENGINE_AUDIO = `${ENGINE_IMPORT_PREFIX}engine/audio`;
 const ENGINE_AUDIO_MUSIC = `${ENGINE_IMPORT_PREFIX}engine/audio/music`;
+const ENGINE_BLUEPRINTS = `${ENGINE_IMPORT_PREFIX}engine/blueprints`;
 const ENGINE_CORE = `${ENGINE_IMPORT_PREFIX}engine/core`;
 const ENGINE_INPUT = `${ENGINE_IMPORT_PREFIX}engine/input`;
 const ENGINE_MATH = `${ENGINE_IMPORT_PREFIX}engine/math`;
@@ -65,6 +66,13 @@ export const PREFAB_SPAWNER = engineName(ENGINE_SCENE, "PrefabSpawner");
 export const REQUIRE_PREFAB = engineName(ENGINE_SCENE, "requirePrefab");
 export const LOCAL_POSITION = engineName(ENGINE_TRANSLATION, "LocalPosition");
 export const PARENT = engineName(ENGINE_TRANSLATION, "Parent");
+export const BLUEPRINT_GRAPH_TRACE = engineName(ENGINE_BLUEPRINTS, "blueprintGraphTrace");
+export const BLUEPRINT_TRACE_GRAPH_TYPE = engineName(ENGINE_BLUEPRINTS, "BlueprintTraceGraph");
+export const TRACE_NODE = engineName(ENGINE_BLUEPRINTS, "traceNode");
+export const TRACE_VALUE = engineName(ENGINE_BLUEPRINTS, "traceValue");
+export const TRACED_ROWS_OF = engineName(ENGINE_BLUEPRINTS, "tracedRows");
+export const TRACED_ROWS = engineName(ENGINE_BLUEPRINTS, "TRACED_ROWS");
+export const ENTITY_ONLY_ROWS = engineName(ENGINE_BLUEPRINTS, "ENTITY_ONLY_ROWS");
 export const ASSET_VALUE_TYPES: Readonly<Record<BlueprintAssetType, BlueprintImport>> = {
     [PREFAB_ASSET_TYPE_NAME]: engineName(ENGINE_SCENE, "PrefabAsset"),
     [AUDIO_CLIP_ASSET_TYPE_NAME]: engineName(ENGINE_AUDIO, "AudioClip"),

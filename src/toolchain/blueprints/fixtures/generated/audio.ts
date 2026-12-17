@@ -2,6 +2,8 @@
 import {AudioOneShot} from "@jsengine/engine/audio";
 import type {AudioClip} from "@jsengine/engine/audio";
 import {MusicPlayer} from "@jsengine/engine/audio/music";
+import {TRACED_ROWS, blueprintGraphTrace, traceNode, traceValue, tracedRows} from "@jsengine/engine/blueprints";
+import type {BlueprintTraceGraph} from "@jsengine/engine/blueprints";
 import {BeforeTranslationSystemGroup, Component, System, commandBufferOf} from "@jsengine/engine/core";
 import type {Entity} from "@jsengine/engine/core";
 import {Input, resolveInputActions} from "@jsengine/engine/input";
@@ -29,6 +31,7 @@ const ACTION_NAMES = {jump: "jump"} as const;
 const WITH_ENTITY = {includeEntity: true} as const;
 const BEGIN_ROWS = {read: {jukebox: Jukebox}};
 const UPDATE_ROWS = {read: {jukebox: Jukebox}};
+let trace: BlueprintTraceGraph | undefined;
 
 interface BeginRow {
     readonly jukebox: {readonly chimeClip: unknown; readonly song: unknown};
@@ -55,24 +58,33 @@ export class JukeboxSystem extends System {
     }
 
     onUpdate(): void {
+        if (globalThis.JSENGINE_BLUEPRINT_TRACE) trace = blueprintGraphTrace(this, "Jukebox", "src/toolchain/blueprints/fixtures/audio.blueprint.json");
         const input = this.world.resources.get(Input);
-        this._unstarted.stream(BEGIN_ROWS, WITH_ENTITY).consume(this._beginRow);
+        if (globalThis.JSENGINE_BLUEPRINT_TRACE) this._unstarted.stream(BEGIN_ROWS, WITH_ENTITY).consume(tracedRows(trace, this._beginRow));
+        else this._unstarted.stream(BEGIN_ROWS, WITH_ENTITY).consume(this._beginRow);
         this._jumpPressed = input.actionPressed(this._actions.jump);
         if (!this._jumpPressed) return;
-        this._owners.stream(UPDATE_ROWS).consume(this._updateRow);
+        if (globalThis.JSENGINE_BLUEPRINT_TRACE) this._owners.stream(UPDATE_ROWS, TRACED_ROWS).consume(tracedRows(trace, this._updateRow));
+        else this._owners.stream(UPDATE_ROWS).consume(this._updateRow);
     }
 
     private readonly _beginRow = (row: BeginRow): void => {
+        if (globalThis.JSENGINE_BLUEPRINT_TRACE) traceNode(trace, "begin");
+        if (globalThis.JSENGINE_BLUEPRINT_TRACE) traceNode(trace, "chime");
         const clip = (row.jukebox.chimeClip as AudioClip | undefined);
         if (clip !== undefined) AudioOneShot.play(this.world, clip, {volume: 0.5});
-        this.world.resources.getOrCreate(MusicPlayer).track = (row.jukebox.song as AudioClip | undefined);
+        if (globalThis.JSENGINE_BLUEPRINT_TRACE) traceNode(trace, "startSong");
+        this.world.resources.getOrCreate(MusicPlayer).track = (globalThis.JSENGINE_BLUEPRINT_TRACE ? traceValue(trace, "song", "value", (row.jukebox.song as AudioClip | undefined)) : (row.jukebox.song as AudioClip | undefined));
         commandBufferOf(this.world).addComponent(row.entity, new JukeboxStarted());
     };
 
     private readonly _updateRow = (row: UpdateRow): void => {
         if (this._jumpPressed) {
+            if (globalThis.JSENGINE_BLUEPRINT_TRACE) traceNode(trace, "pressed");
+            if (globalThis.JSENGINE_BLUEPRINT_TRACE) traceNode(trace, "silence");
             this.world.resources.getOrCreate(MusicPlayer).track = undefined;
-            const clip_2 = (row.jukebox.song as AudioClip | undefined);
+            if (globalThis.JSENGINE_BLUEPRINT_TRACE) traceNode(trace, "thud");
+            const clip_2 = (globalThis.JSENGINE_BLUEPRINT_TRACE ? traceValue(trace, "song", "value", (row.jukebox.song as AudioClip | undefined)) : (row.jukebox.song as AudioClip | undefined));
             if (clip_2 !== undefined) AudioOneShot.play(this.world, clip_2);
         }
     };

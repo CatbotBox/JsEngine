@@ -41,6 +41,7 @@ import {EXEC_THEN, literalTypeOf, PENDING_ENTITY} from "./blueprintPins";
 import type {BlueprintPinType} from "./blueprintPins";
 import type {BlueprintProblems} from "./blueprintProblems";
 import type {BlueprintScope} from "./blueprintScope";
+import {BlueprintTraceLines} from "./blueprintTraceLines";
 import {NO_STEPS_CONSTANT, NO_STEPS_VALUE} from "./nodes/input";
 
 const OWNERS_MEMBER = "_owners";
@@ -104,12 +105,14 @@ export class SystemEmitter {
     private readonly begin = new PassEmitter("begin");
     private readonly update = new PassEmitter("update");
     private readonly access: FieldAccess;
+    private readonly trace: BlueprintTraceLines;
     private readonly frameStates: FrameState[] = [];
     private readonly frameValues = new Map<string, FrameValue>();
     private readonly systemMembers = new Map<string, SystemMember>();
     private readonly actions: string[] = [];
     private readonly reportedReads = new Set<string>();
     private inputUsed = false;
+    private tracing = false;
 
     public constructor(
         private readonly module: BlueprintModule,
@@ -118,6 +121,7 @@ export class SystemEmitter {
         private readonly problems: BlueprintProblems,
     ) {
         this.access = new FieldAccess(module, this.members);
+        this.trace = new BlueprintTraceLines(module);
     }
 
     private systemContext(nodeId: string): SystemContext {
@@ -154,7 +158,10 @@ export class SystemEmitter {
         const pass = event.definition.pass === "begin" ? this.begin : this.update;
         const trigger = event.definition.emit(this.eventContext(event));
         pass.events.push(id);
-        const body = () => this.chain(pass, id, EXEC_THEN);
+        const body = () => {
+            pass.lines.line(this.trace.ran(id), id);
+            this.chain(pass, id, EXEC_THEN);
+        };
         switch (trigger.kind) {
             case "always":
                 pass.runsEveryFrame = true;
@@ -195,6 +202,7 @@ export class SystemEmitter {
         const resolved = this.graph.nodes.get(target.nodeId)!;
         const definition = resolved.definition;
         if (definition.kind !== "statement") throw new Error(`${target.nodeId} continues execution but is not a statement node`);
+        pass.lines.line(this.trace.ran(target.nodeId), target.nodeId);
         definition.emit(this.statementContext(pass, resolved));
     }
 
@@ -264,6 +272,8 @@ export class SystemEmitter {
         const id = resolved.node.id;
         return {
             ...this.dataContext(pass, resolved),
+            input: pin => this.guardedInput(pass, resolved, pin),
+            operand: pin => parenthesized(this.guardedInput(pass, resolved, pin)),
             nodeId: id,
             sourcePath: this.scope.path,
             line: text => pass.lines.line(text, id),
@@ -300,7 +310,8 @@ export class SystemEmitter {
             const producer = this.graph.nodes.get(source.nodeId)!;
             const definition = producer.definition;
             if (definition.kind !== "expression") return this.statementOutput(pass, {nodeId: resolved.node.id, pin}, source);
-            return definition.emit(this.expressionContext(pass, producer, source.pin));
+            const emitted = definition.emit(this.expressionContext(pass, producer, source.pin));
+            return this.tracing ? this.trace.value(source.nodeId, source.pin, emitted.text) : emitted;
         }
         const literalAsset = this.graph.literalAssets.get(input);
         if (literalAsset !== undefined) return this.access.readField(pass, literalAsset);
@@ -310,10 +321,21 @@ export class SystemEmitter {
         return this.literal(declared.type, value);
     }
 
+    private guardedInput(pass: PassEmitter, resolved: ResolvedNode, pin: string): BlueprintExpression {
+        const plain = this.inputExpression(pass, resolved, pin);
+        this.tracing = true;
+        try {
+            const traced = this.inputExpression(pass, resolved, pin);
+            return traced.text === plain.text ? plain : this.trace.guarded(traced, plain);
+        } finally {
+            this.tracing = false;
+        }
+    }
+
     private statementOutput(pass: PassEmitter, input: PinEnd, output: PinEnd): BlueprintExpression {
         const outputKey = pinKey(output.nodeId, output.pin), inputKey = pinKey(input.nodeId, input.pin);
         const given = pass.given(outputKey);
-        if (given !== undefined) return given;
+        if (given !== undefined) return this.tracing ? this.trace.value(output.nodeId, output.pin, given.text) : given;
         if (!this.reportedReads.has(inputKey)) {
             this.reportedReads.add(inputKey);
             this.problems.node(input.nodeId, inputKey, `reads ${outputKey}, which ${output.nodeId} gives only to nodes that run after it on the same execution path`);
@@ -388,6 +410,7 @@ export class SystemEmitter {
             names.set(pass, passNames);
         }
         const entityOptions = needsEntity && includeDisabled ? module.value(ENTITIES_INCLUDING_DISABLED) : withEntity;
+        constants.push(this.trace.declaration());
         return {startedTag: this.begin.hasEvents, constants, rowTypes, system: this.systemLines(actionTable, entityOptions, names)};
     }
 
@@ -458,25 +481,37 @@ export class SystemEmitter {
         out.line("");
         out.line("onUpdate(): void {");
         out.indented(() => {
+            out.line(this.trace.resolve(this.scope.document.component.name, this.scope.path));
             if (this.inputUsed) out.line(`const ${INPUT_LOCAL} = ${THIS_WORLD}.resources.get(${this.module.value(INPUT_RESOURCE)});`);
             for (const resource of this.access.resources.values()) out.line(`this.${resource.member} = ${THIS_WORLD}.resources.get(${resource.className});`);
             const begin = names.get(this.begin);
-            if (begin !== undefined) out.line(`this.${UNSTARTED_MEMBER}.stream(${begin.rows}, ${entityOptions}).consume(this.${BEGIN_CALLBACK});`);
+            if (begin !== undefined) {
+                const stream = `this.${UNSTARTED_MEMBER}.stream(${begin.rows}, ${entityOptions})`;
+                this.streamLines(out, `${stream}.consume(${this.trace.rows(`this.${BEGIN_CALLBACK}`)});`, `${stream}.consume(this.${BEGIN_CALLBACK});`);
+            }
             for (const state of this.frameStates) out.line(`this.${state.member} = ${state.initializer};`, state.nodeId);
             for (const value of this.frameValues.values()) out.line(`this.${value.member} = ${value.initializer};`, value.nodeId);
             if (!this.update.hasEvents) return;
             if (!this.update.runsEveryFrame) out.line(`if (${this.update.idleConditions.join(CONDITION_SEPARATOR)}) return;`);
             const update = names.get(this.update);
+            const tracedRows = this.trace.rows(`this.${UPDATE_CALLBACK}`);
+            const tracedOptions = this.update.usesEntity ? entityOptions! : this.trace.rowOptions(includeDisabled);
             if (update === undefined) {
                 const count = includeDisabled ? "entityCountIncludingDisabled" : "enabledEntityCount";
                 const none = this.module.constant(NO_OWNERS_HINT, NO_OWNERS_VALUE);
-                out.line(`for (let remaining = this.${OWNERS_MEMBER}.${count}(); remaining > ${none}; remaining--) this.${UPDATE_CALLBACK}();`);
+                const traced = `this.${OWNERS_MEMBER}.stream(${this.trace.entityOnlyRows()}${LIST_SEPARATOR}${tracedOptions}).consume(${tracedRows});`;
+                this.streamLines(out, traced, `for (let remaining = this.${OWNERS_MEMBER}.${count}(); remaining > ${none}; remaining--) this.${UPDATE_CALLBACK}();`);
                 return;
             }
             const options = this.update.usesEntity ? `${LIST_SEPARATOR}${entityOptions}` : includeDisabled ? `${LIST_SEPARATOR}${this.module.value(INCLUDING_DISABLED)}` : "";
-            out.line(`this.${OWNERS_MEMBER}.stream(${update.rows}${options}).consume(this.${UPDATE_CALLBACK});`);
+            const stream = `this.${OWNERS_MEMBER}.stream(${update.rows}`;
+            this.streamLines(out, `${stream}${LIST_SEPARATOR}${tracedOptions}).consume(${tracedRows});`, `${stream}${options}).consume(this.${UPDATE_CALLBACK});`);
         });
         out.line("}");
+    }
+
+    private streamLines(out: BlueprintLines, traced: string, plain: string): void {
+        for (const line of this.trace.streams(traced, plain)) out.line(line);
     }
 
     private callbackLines(out: BlueprintLines, pass: PassEmitter, callback: string, names: ReadonlyMap<PassEmitter, PassNames>): void {
