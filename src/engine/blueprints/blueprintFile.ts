@@ -4,7 +4,7 @@ import type {DocumentMigrations} from "../scene/documentMigrations";
 import {describeJson, isSceneJsonObject} from "../scene/sceneDocument";
 import type {SceneJsonObject, SceneJsonValue} from "../scene/sceneDocument";
 import {decodeBlueprintJson} from "./blueprintDecoding";
-import type {BlueprintDocument, BlueprintNode, BlueprintVariable} from "./blueprintDocument";
+import type {BlueprintDocument, BlueprintFunction, BlueprintLink, BlueprintNode, BlueprintParameter, BlueprintVariable} from "./blueprintDocument";
 import type {BlueprintValue} from "./blueprintValues";
 
 export const BLUEPRINT_FILE_FORMAT = "jsengine-blueprint";
@@ -60,6 +60,19 @@ function nodeJson(node: BlueprintNode): SceneJsonObject {
     return {id: node.id, type: node.type, at: [...node.at], values: node.values};
 }
 
+function linkJson([from, to]: BlueprintLink): SceneJsonValue {
+    return [from, to];
+}
+
+function parameterJson(parameter: BlueprintParameter): SceneJsonObject {
+    return {name: parameter.name, type: parameter.type};
+}
+
+function functionJson(graphFunction: BlueprintFunction): SceneJsonObject {
+    const {name, exported, inputs, outputs, nodes, links} = graphFunction;
+    return {name, exported, inputs: inputs.map(parameterJson), outputs: outputs.map(parameterJson), nodes: nodes.map(nodeJson), links: links.map(linkJson)};
+}
+
 export function blueprintFileJson(document: BlueprintDocument): SceneJsonObject {
     const {component, settings} = document;
     return {
@@ -69,8 +82,8 @@ export function blueprintFileJson(document: BlueprintDocument): SceneJsonObject 
         variables: document.variables.map(variableJson),
         settings: {after: [...settings.after], before: [...settings.before], roles: settings.roles, predicted: settings.predicted},
         nodes: document.nodes.map(nodeJson),
-        links: document.links.map(([from, to]) => [from, to]),
-        functions: [...document.functions],
+        links: document.links.map(linkJson),
+        functions: document.functions.map(functionJson),
     };
 }
 

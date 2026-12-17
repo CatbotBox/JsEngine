@@ -31,6 +31,19 @@ const MOVER = {
     functions: [],
 };
 
+const SCALED = {
+    name: "scaled",
+    exported: true,
+    inputs: [{name: "amount", type: "number"}],
+    outputs: [{name: "result", type: "number"}],
+    nodes: [
+        {id: "entry", type: "function.entry", at: [0, 0], values: {}},
+        {id: "double", type: "math.multiply", at: [200, 0], values: {b: 2}},
+        {id: "done", type: "function.return", at: [400, 0], values: {}},
+    ],
+    links: [["entry.then", "done.in"], ["entry.amount", "double.a"], ["double.result", "done.result"]],
+};
+
 function blueprintText(fields: object): string {
     return JSON.stringify({format: BLUEPRINT_FILE_FORMAT, version: BLUEPRINT_FILE_VERSION, ...fields});
 }
@@ -184,6 +197,32 @@ describe("blueprint files", () => {
         expect(failure({...MOVER, nodes: [{id: "n1", type: "event.tick", at: [1]}]})).toThrow(`${LABEL}: nodes[0].at must be [x, y] as finite numbers, got [1]`);
         expect(failure({...MOVER, nodes: [{id: "n1", type: "event.tick", values: []}]})).toThrow(`${LABEL}: nodes[0].values must be an object, got []`);
         expect(failure({...MOVER, links: [["n1.then", "n2"]]})).toThrow(`${LABEL}: links[0] must be ["from.pin", "to.pin"], each naming a node id and one of its pins, got ["n1.then","n2"]`);
-        expect(failure({...MOVER, functions: {}})).toThrow(`${LABEL}: functions must be a list, got {}`);
+        expect(failure({...MOVER, functions: {}})).toThrow(`${LABEL}: functions must be a list of objects, got {}`);
+    });
+
+    test("a graph function gives its name, whether it is exported, its inputs, outputs, nodes and links, and reads back from a file", () => {
+        const document = parseBlueprintFile(blueprintText({...MOVER, functions: [SCALED]}), BLUEPRINT_PATH);
+        expect(document.functions).toEqual([SCALED]);
+        const text = blueprintFileText(document);
+        expect(JSON.parse(text).functions).toEqual([SCALED]);
+        expect(parseBlueprintFile(text, BLUEPRINT_PATH)).toEqual(document);
+    });
+
+    test("a graph function's left-out keys take their defaults", () => {
+        const document = parseBlueprintFile(blueprintText({...MOVER, functions: [{name: "idle"}]}), BLUEPRINT_PATH);
+        expect(document.functions).toEqual([{name: "idle", exported: false, inputs: [], outputs: [], nodes: [], links: []}]);
+    });
+
+    test("a malformed graph function throws naming the key at fault, and node ids are unique across the graph and its functions", () => {
+        const withFunctions = (functions: readonly object[]) => failure({...MOVER, functions});
+        expect(withFunctions([{exported: true}])).toThrow(`${LABEL}: functions[0].name must be a non-empty string, got nothing`);
+        expect(withFunctions([SCALED, SCALED])).toThrow(`${LABEL}: functions[1].name must be a function name no other function uses, got "scaled"`);
+        expect(withFunctions([{name: "f", inputs: [{name: "a", type: "float"}]}])).toThrow(`${LABEL}: functions[0].inputs[0].type must be one of`);
+        expect(withFunctions([{name: "f", inputs: [{name: "a", type: "number"}, {name: "a", type: "integer"}]}]))
+            .toThrow(`${LABEL}: functions[0].inputs[1].name must be an input name no other input uses, got "a"`);
+        expect(withFunctions([{name: "f", outputs: [{name: "", type: "number"}]}])).toThrow(`${LABEL}: functions[0].outputs[0].name must be a non-empty string, got ""`);
+        expect(withFunctions([{name: "f", exported: "yes"}])).toThrow(`${LABEL}: functions[0].exported must be true or false, got "yes"`);
+        expect(withFunctions([{name: "f", nodes: [{id: "n1", type: "function.entry"}]}])).toThrow(`${LABEL}: functions[0].nodes[0].id must be a node id no other node uses, got "n1"`);
+        expect(withFunctions([{name: "f", links: [["entry.then"]]}])).toThrow(`${LABEL}: functions[0].links[0] must be ["from.pin", "to.pin"]`);
     });
 });

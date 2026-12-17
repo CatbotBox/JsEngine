@@ -1,5 +1,5 @@
 import {NetworkRoles} from "../core/networkRoles";
-import type {SceneJsonObject, SceneJsonValue} from "../scene/sceneDocument";
+import type {SceneJsonObject} from "../scene/sceneDocument";
 import type {BlueprintValue, BlueprintValueType} from "./blueprintValues";
 
 export type BlueprintRoles = keyof typeof NetworkRoles;
@@ -38,13 +38,27 @@ export interface BlueprintNode {
 
 export type BlueprintLink = readonly [from: string, to: string];
 
+export interface BlueprintParameter {
+    readonly name: string;
+    readonly type: BlueprintValueType;
+}
+
+export interface BlueprintFunction {
+    readonly name: string;
+    readonly exported: boolean;
+    readonly inputs: readonly BlueprintParameter[];
+    readonly outputs: readonly BlueprintParameter[];
+    readonly nodes: readonly BlueprintNode[];
+    readonly links: readonly BlueprintLink[];
+}
+
 export interface BlueprintDocument {
     readonly component: BlueprintComponent;
     readonly variables: readonly BlueprintVariable[];
     readonly settings: BlueprintSettings;
     readonly nodes: readonly BlueprintNode[];
     readonly links: readonly BlueprintLink[];
-    readonly functions: readonly SceneJsonValue[];
+    readonly functions: readonly BlueprintFunction[];
 }
 
 export function isBlueprintRoles(value: unknown): value is BlueprintRoles {
