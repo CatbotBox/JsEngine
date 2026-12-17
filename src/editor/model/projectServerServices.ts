@@ -1,4 +1,5 @@
 import type {ProjectTarget} from "../../engine/project/projectTargets";
+import type {BlueprintReport, BlueprintReportRequest} from "../project/blueprintReportApi";
 import type {EditorSettings} from "../project/editorSettings";
 import type {GenerateProjectReport, PackageResult, TargetReportResult} from "../project/projectServerApi";
 import type {ProjectServerClient} from "../project/projectServerClient";
@@ -14,6 +15,8 @@ export interface ProjectServerServices {
 
     packageProject(): Promise<PackageResult>;
 
+    blueprintReport(request: BlueprintReportRequest): Promise<BlueprintReport>;
+
     editorSettings(): Promise<EditorSettings>;
 
     updateEditorSettings(settings: EditorSettings): Promise<EditorSettings>;
@@ -27,6 +30,7 @@ export function projectServerServicesOf(server: ProjectServerClient, projectId: 
         generate: () => server.generate(projectId),
         targetReport: target => server.targetReport(projectId, target),
         packageProject: () => server.packageProject(projectId),
+        blueprintReport: request => server.blueprintReport(projectId, request),
         editorSettings: () => server.editorSettings(projectId),
         updateEditorSettings: settings => server.updateEditorSettings(projectId, settings),
     };
