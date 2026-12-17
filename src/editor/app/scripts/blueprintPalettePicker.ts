@@ -3,7 +3,7 @@ import type {Entity, SystemCtor} from "@jsengine/engine/core";
 import {RenderingSystemGroup} from "@jsengine/engine/rendering";
 import {TranslationSystemGroup} from "@jsengine/engine/translation";
 import {openUiPicker, pickerItem, UiEvents, UiFocus, UiOffset, UiPicker, UiPickerState} from "@jsengine/engine/ui";
-import {addPaletteNode, paletteChoices} from "../../model/blueprints";
+import {addPaletteNode, graphPaletteOf, paletteChoices} from "../../model/blueprints";
 import type {BlueprintPaletteEntry} from "../../model/blueprints";
 import {EditorAppBlueprintInputSystem} from "./blueprintCanvasInput";
 import {EditorAppBlueprintPalette} from "./blueprintComponents";
@@ -54,7 +54,7 @@ export class EditorAppBlueprintPaletteSystem extends System {
     private open(entity: Entity, picker: UiPicker, offset: UiOffset, pending: PendingBlueprintPalette, blueprints: EditorAppBlueprints): boolean {
         const canvas = blueprints.canvas();
         if (canvas === undefined) return false;
-        this._entries = paletteChoices(pending.editor.report?.palette ?? NO_ENTRIES, EVERY_ENTRY, pending.request.target);
+        this._entries = paletteChoices(graphPaletteOf(pending.editor), EVERY_ENTRY, pending.request.target);
         picker.items = this._entries.map(entry => pickerItem(entry.title, entry.category));
         const at = canvas.view.toUi(pending.request.at);
         offset.x = at.x;

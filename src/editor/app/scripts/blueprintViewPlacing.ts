@@ -1,7 +1,12 @@
 import {boundsOf} from "../../model/blueprints";
-import type {BlueprintCanvasController, BlueprintGraphLayout, BlueprintSize} from "../../model/blueprints";
+import type {BlueprintCanvasController, BlueprintGraphLayout, BlueprintGraphName, BlueprintPoint, BlueprintSize} from "../../model/blueprints";
 import {snapOriginToCells} from "./blueprintNodeBoxes";
 import type {EditorAppBlueprints} from "./editorAppBlueprints";
+
+export interface PlacedBlueprintView {
+    readonly graph: BlueprintGraphName;
+    readonly origins: ReadonlyMap<BlueprintGraphName, BlueprintPoint>;
+}
 
 const FIRST_VIEW_MARGIN_UNITS = 2;
 const EMPTY_GRAPH_CORNER = 0;
@@ -25,10 +30,15 @@ export function placeBlueprintView(blueprints: EditorAppBlueprints): void {
     if (canvas === undefined) return;
     const layout = canvas.editor.layout, size = blueprints.placement.size;
     const ready = layout !== undefined && size.width > NO_WIDTH;
-    if (!blueprints.placed.has(canvas)) {
+    const placed = blueprints.placed.get(canvas), graph = canvas.editor.graph;
+    if (placed?.graph !== graph || placed === undefined) {
         if (!ready) return;
-        placeFirstView(canvas, layout);
-        blueprints.placed.add(canvas);
+        const origins = new Map(placed?.origins);
+        if (placed !== undefined) origins.set(placed.graph, canvas.view.origin);
+        const kept = origins.get(graph);
+        if (kept === undefined) placeFirstView(canvas, layout);
+        else canvas.view.setOrigin(kept);
+        blueprints.placed.set(canvas, {graph, origins});
     }
     if (ready) frameRequested(blueprints, canvas, layout, size);
     snapOriginToCells(canvas.view, blueprints.look.placementStep);

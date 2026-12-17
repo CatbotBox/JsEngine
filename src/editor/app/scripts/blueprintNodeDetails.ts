@@ -4,6 +4,7 @@ import {blueprintValueExpectation, isBlueprintValueType, pinReference, setLitera
 import type {BlueprintNode, BlueprintNodeLayout, BlueprintReport, BlueprintReportPin} from "../../model/blueprints";
 import type {FieldValueCommit} from "../../model/fieldValueEdits";
 import {detailsLine, detailsText} from "./blueprintDetailsBuild";
+import {editedSettingsOf, interopDetailsKey} from "./blueprintInteropDetails";
 import type {BlueprintDetailsBuild} from "./blueprintDetailsBuild";
 import {literalFieldOf, shownLiteralOf, storedLiteralOf} from "./blueprintLiteralFields";
 import type {BlueprintLiteral} from "./blueprintLiteralFields";
@@ -30,8 +31,9 @@ function literalPinsOf(node: BlueprintNodeLayout, linkedInputs: ReadonlySet<stri
 }
 
 export function nodeDetailsKey(node: BlueprintNodeLayout, stored: BlueprintNode, linkedInputs: ReadonlySet<string>, problems: readonly string[]): string {
-    const settings = Object.entries(stored.values).filter(([key]) => !node.pins.some(placed => placed.pin.name === key));
-    return JSON.stringify([node.id, node.title, node.category, node.pins.map(placed => placed.pin), literalPinsOf(node, linkedInputs).map(literal => literal.pin.name), settings, problems]);
+    const edited = editedSettingsOf(stored);
+    const settings = Object.entries(stored.values).filter(([key]) => !edited.includes(key) && !node.pins.some(placed => placed.pin.name === key));
+    return JSON.stringify([node.id, node.title, node.category, node.pins.map(placed => placed.pin), literalPinsOf(node, linkedInputs).map(literal => literal.pin.name), settings, interopDetailsKey(stored), problems]);
 }
 
 function commitWarning(build: BlueprintDetailsBuild, name: string, type: string): undefined {
@@ -76,7 +78,8 @@ export function buildNodeDetails(build: BlueprintDetailsBuild, root: Entity, nod
         }));
         refreshers.push(() => form.show(`${typeName}.settings`, BLUEPRINT_COUNT_SETTING, [shownLiteralOf(COUNT_FIELD.kind, valueOf(BLUEPRINT_COUNT_SETTING))]));
     }
-    Object.entries(stored.values).filter(([key]) => key !== BLUEPRINT_COUNT_SETTING && !node.pins.some(placed => placed.pin.name === key))
+    const edited = editedSettingsOf(stored);
+    Object.entries(stored.values).filter(([key]) => key !== BLUEPRINT_COUNT_SETTING && !edited.includes(key) && !node.pins.some(placed => placed.pin.name === key))
         .forEach(([key, value], index) => parts.push(detailsText(build, root, `setting${index}`, `${key}: ${JSON.stringify(value)}`, look.note)));
     problems.forEach((problem, index) => parts.push(detailsText(build, root, `problem${index}`, problem, look.problem)));
     return parts;

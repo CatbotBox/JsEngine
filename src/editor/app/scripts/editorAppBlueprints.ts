@@ -1,6 +1,6 @@
 import type {BlueprintDebugReport} from "../../model/blueprintDebugSession";
 import type {BlueprintDebugWatch} from "../../model/blueprintDebugWatch";
-import {BlueprintCanvasController, blueprintEditorHostOf, BlueprintEditors, BlueprintView, nodeSelection} from "../../model/blueprints";
+import {BlueprintCanvasController, blueprintEditorHostOf, BlueprintEditors, BlueprintView, nodeSelection, showGraphHolding} from "../../model/blueprints";
 import type {BlueprintCanvasHost, BlueprintCommandSource, BlueprintEditor, BlueprintPaletteRequest, BlueprintReportRequest, BlueprintReportResponse} from "../../model/blueprints";
 import type {EditorSession} from "../../model/editorSession";
 import type {EditorWorkspace} from "../../model/editorWorkspace";
@@ -10,6 +10,7 @@ import type {ProjectServerServices} from "../../model/projectServerServices";
 import type {UndoStack} from "../../model/undoStack";
 import {BlueprintCanvasPlacement} from "./blueprintCanvasPlacement";
 import {EditorAppBlueprintDebug} from "./blueprintDebugging";
+import type {PlacedBlueprintView} from "./blueprintViewPlacing";
 import type {EditorAppBlueprintLook} from "./blueprintLook";
 import {CELLS_BLUEPRINT_LOOK} from "./cellsBlueprintLook";
 
@@ -32,7 +33,7 @@ export class EditorAppBlueprints implements BlueprintCommandSource {
     public palette: PendingBlueprintPalette | undefined;
     public framing: PendingBlueprintFrame | undefined;
     public readonly placement = new BlueprintCanvasPlacement();
-    public readonly placed = new WeakSet<BlueprintCanvasController>();
+    public readonly placed = new WeakMap<BlueprintCanvasController, PlacedBlueprintView>();
     public readonly debug: EditorAppBlueprintDebug;
     private bound: BlueprintEditors | undefined;
     private workspace: EditorWorkspace | undefined;
@@ -89,7 +90,7 @@ export class EditorAppBlueprints implements BlueprintCommandSource {
         if (editors === undefined) return;
         this.shown = true;
         editors.open(path).then(editor => {
-            if (nodeIdOrNull === null || editor.document?.nodes.some(node => node.id === nodeIdOrNull) !== true) return;
+            if (nodeIdOrNull === null || !showGraphHolding(editor, nodeIdOrNull)) return;
             editor.select(nodeSelection([nodeIdOrNull]));
             this.framing = {editor, nodeIds: [nodeIdOrNull]};
         }, error => this.workspace?.notice("error", `${path} did not open: ${errorText(error)}`));

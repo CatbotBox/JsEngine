@@ -1,20 +1,36 @@
 import type {BlueprintPaletteEntry} from "../../project/blueprintReportApi";
-import {CUSTOM_EVENT_CATEGORY, customEventPaletteEntry} from "./blueprintCustomEventEdits";
+import {CUSTOM_EVENT_TYPE, EVENT_SETTING, freshEventName, PARAMETERS_SETTING} from "./blueprintCustomEventEdits";
 import {addNodes, connect} from "./blueprintGraphActions";
 import type {BlueprintGraphEditing} from "./blueprintGraphEditing";
 import type {BlueprintPoint} from "./blueprintGeometry";
 import {linksOf, nodeIdsOf} from "./blueprintGraphJson";
+import type {BlueprintState} from "./blueprintGraphJson";
 import {nodeWidthOf} from "./blueprintNodeWidths";
 import {firstConnection} from "./blueprintPalette";
+import {EXEC_PIN_TYPE} from "./blueprintPinRules";
 import type {BlueprintPinTarget} from "./blueprintPinRules";
 import {EVENT_GRAPH} from "./blueprintShownGraph";
 
 const DROP_COALESCE_PREFIX = "blueprint.paletteDrop:";
 
+export const CUSTOM_EVENT_TITLE = "Custom Event";
+export const CUSTOM_EVENT_CATEGORY = "Events";
+
 const NO_ENTRIES: readonly BlueprintPaletteEntry[] = [];
+const EXEC_THEN = "then";
 const NOT_FOUND = -1;
 
 let nextDrop = 1;
+
+export function customEventPaletteEntry(state: BlueprintState): BlueprintPaletteEntry {
+    return {
+        title: CUSTOM_EVENT_TITLE,
+        category: CUSTOM_EVENT_CATEGORY,
+        type: CUSTOM_EVENT_TYPE,
+        values: {[EVENT_SETTING]: freshEventName(state), [PARAMETERS_SETTING]: []},
+        pins: [{name: EXEC_THEN, direction: "out", type: EXEC_PIN_TYPE}],
+    };
+}
 
 export function graphPaletteOf(editor: BlueprintGraphEditing): readonly BlueprintPaletteEntry[] {
     const palette = editor.report?.palette ?? NO_ENTRIES, state = editor.fileState;

@@ -29,6 +29,7 @@ const DRAG_DOWN = 2;
 const EMPTY_SPOT_INSET = 3;
 const SAME_POINT = 1e-6;
 const PALETTE_QUERY = "Round";
+const CUSTOM_EVENT_TITLE = "Custom Event";
 const LITERAL_TEXT = "5";
 const LITERAL_VALUE = 5;
 const NODE_PROBLEM = {nodeId: "print", subject: "print", message: "value needs a number"};
@@ -188,7 +189,7 @@ for (const backend of BACKENDS) {
             const size = app.project.blueprints.placement.size;
             await click({x: size.width - EMPTY_SPOT_INSET, y: size.height - EMPTY_SPOT_INSET}, PointerButton.Right);
             const palette = app.entity("blueprintPalette");
-            expect(app.component(palette, UiPicker).items.map(item => item.label)).toEqual(TEST_PALETTE.map(entry => entry.title));
+            expect(app.component(palette, UiPicker).items.map(item => item.label)).toEqual([CUSTOM_EVENT_TITLE, ...TEST_PALETTE.map(entry => entry.title)]);
             expect(app.component(palette, UiPickerState).popup).not.toBe(NULL_ENTITY);
             await app.frame({type: "text", text: PALETTE_QUERY});
             await app.press(Key.Enter);
