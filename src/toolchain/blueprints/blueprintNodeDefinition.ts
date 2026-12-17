@@ -1,5 +1,8 @@
+import type {BlueprintFunction, BlueprintParameter} from "../../engine/blueprints/blueprintDocument";
 import type {BlueprintValueType} from "../../engine/blueprints/blueprintValues";
-import type {BlueprintImport, BlueprintTypeRole} from "./blueprintCatalog";
+import type {SceneJsonObject} from "../../engine/scene/sceneDocument";
+import type {BlueprintCatalogFunction, BlueprintImport, BlueprintTypeRole} from "./blueprintCatalog";
+import type {CustomEvent} from "./blueprintCustomEvents";
 import type {BlueprintPin} from "./blueprintPins";
 
 export type BlueprintPass = "begin" | "update";
@@ -34,6 +37,16 @@ export interface BlueprintExpression {
     readonly atomic: boolean;
 }
 
+export interface RaisedEvent {
+    readonly owner: BlueprintFieldOwner;
+    readonly event: CustomEvent;
+}
+
+export interface NodeLabel {
+    readonly title: string;
+    readonly category: string;
+}
+
 export interface CountRange {
     readonly fallback: number;
     readonly min: number;
@@ -48,6 +61,12 @@ export interface NodeSetup {
     action(setting: string): string | undefined;
     scene(setting: string): string | undefined;
     count(setting: string, range: CountRange): number | undefined;
+    projectFunction(setting: string): BlueprintCatalogFunction | undefined;
+    graphFunction(setting: string): BlueprintFunction | undefined;
+    functionInputs(): readonly BlueprintParameter[] | undefined;
+    functionOutputs(): readonly BlueprintParameter[] | undefined;
+    customEvent(setting: string, parametersSetting: string): CustomEvent | undefined;
+    raisedEvent(setting: string): RaisedEvent | undefined;
 }
 
 export interface NodeSettings {
@@ -58,6 +77,10 @@ export interface NodeSettings {
     action(setting: string): string;
     scene(setting: string): string;
     count(setting: string): number;
+    projectFunction(setting: string): BlueprintCatalogFunction;
+    graphFunction(setting: string): BlueprintFunction;
+    customEvent(setting: string): CustomEvent;
+    raisedEvent(setting: string): RaisedEvent;
 }
 
 export interface ModuleContext {
@@ -99,8 +122,8 @@ export interface StatementContext extends DataContext {
     isLinked(pin: string): boolean;
     isGiven(pin: string): boolean;
     isRead(pin: string): boolean;
-    writeTarget(field: BlueprintFieldReference): string;
-    wrote(): void;
+    writeOwnField(field: BlueprintFieldReference, write: (target: string) => string): void;
+    returnFromFunction(): void;
     local(nameHint: string): string;
     give(pin: string, expression: BlueprintExpression): void;
     commandBuffer(): string;
@@ -115,6 +138,7 @@ export interface EventContext extends SystemContext {
     frameValue(nameHint: string, type: string, initializer: string): string;
     rowEntity(): string;
     local(nameHint: string): string;
+    customEventCalls(event: CustomEvent): string;
 }
 
 export interface EventOutput {
@@ -142,6 +166,7 @@ interface NodeDefinitionBase {
     readonly settings: readonly string[];
 
     pins(setup: NodeSetup): readonly BlueprintPin[] | undefined;
+    labelOf?(values: SceneJsonObject): NodeLabel | undefined;
 }
 
 export interface EventNodeDefinition extends NodeDefinitionBase {

@@ -2,6 +2,8 @@ import {readdirSync, readFileSync, writeFileSync} from "fs";
 import {join} from "path";
 import {BLUEPRINT_FILE_SUFFIX, blueprintFileText, isBlueprintFile, parseBlueprintFile} from "../../engine/blueprints/blueprintFile";
 import {GENERATED_LINE_BREAK} from "../generate/generatedModule";
+import type {BlueprintCatalog} from "./blueprintCatalog";
+import {FIXTURE_FUNCTIONS} from "./blueprintFixtureFunctions";
 import {describeBlueprintProblem} from "./blueprintProblems";
 import {compileBlueprint} from "./compileBlueprint";
 import type {CompiledBlueprint} from "./compileBlueprint";
@@ -37,9 +39,14 @@ export function blueprintFixtureText(name: string): string {
     return withLineFeeds(readFileSync(fixtureFile(name), "utf8"));
 }
 
+export function blueprintFixtureCatalog(): BlueprintCatalog {
+    const catalog = engineBlueprintCatalog(INPUT_ACTIONS, ASSET_PATHS);
+    return {...catalog, functions: new Map(FIXTURE_FUNCTIONS.map(callable => [callable.key, callable]))};
+}
+
 export function compileBlueprintFixture(name: string): CompiledBlueprint {
     const path = `${FIXTURE_PROJECT_FOLDER}/${name}${BLUEPRINT_FILE_SUFFIX}`;
-    return compileBlueprint(parseBlueprintFile(blueprintFixtureText(name), path), engineBlueprintCatalog(INPUT_ACTIONS, ASSET_PATHS), path);
+    return compileBlueprint(parseBlueprintFile(blueprintFixtureText(name), path), blueprintFixtureCatalog(), path);
 }
 
 export function expectedBlueprintFixtureSource(name: string): string {

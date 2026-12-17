@@ -2,6 +2,7 @@ import {createHash} from "crypto";
 import type {BlueprintDocument} from "../../engine/blueprints/blueprintDocument";
 import type {BlueprintPaletteEntry} from "../../editor/project/blueprintReportApi";
 import type {BlueprintCatalog} from "./blueprintCatalog";
+import {CUSTOM_EVENT_NODE_TYPE} from "./blueprintInteropNames";
 import {blueprintPaletteOf} from "./blueprintPalette";
 import {BlueprintScope} from "./blueprintScope";
 
@@ -20,8 +21,18 @@ export function keyedPalette(palette: readonly BlueprintPaletteEntry[]): KeyedPa
     return {key: createHash(PALETTE_KEY_DIGEST).update(JSON.stringify(palette)).digest(PALETTE_KEY_ENCODING), palette};
 }
 
+function functionSignaturesOf(document: BlueprintDocument): unknown[] {
+    return document.functions.map(each => [each.name, each.exported, each.inputs, each.outputs]);
+}
+
+function customEventsOf(document: BlueprintDocument): unknown[] {
+    return [document.nodes, ...document.functions.map(each => each.nodes)].flat()
+        .filter(node => node.type === CUSTOM_EVENT_NODE_TYPE)
+        .map(node => node.values);
+}
+
 function scopeKeyOf(document: BlueprintDocument, path: string): string {
-    return JSON.stringify([path, document.component.name, document.component.requires, document.variables]);
+    return JSON.stringify([path, document.component.name, document.component.requires, document.variables, functionSignaturesOf(document), customEventsOf(document)]);
 }
 
 function palettesKeptFor(catalog: BlueprintCatalog): Map<string, KeyedPalette> {

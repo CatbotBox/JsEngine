@@ -1,0 +1,133 @@
+{
+  "format": "jsengine-blueprint",
+  "version": 1,
+  "component": {
+    "name": "Alarm",
+    "category": "Blueprint Cases",
+    "requires": [],
+    "includeDisabled": false
+  },
+  "variables": [
+    {
+      "name": "rings",
+      "type": "integer",
+      "default": 0
+    }
+  ],
+  "settings": {
+    "after": [],
+    "before": [],
+    "roles": "ClientAndServer",
+    "predicted": false
+  },
+  "nodes": [
+    {
+      "id": "tick",
+      "type": "event.tick",
+      "at": [0, 0],
+      "values": {}
+    },
+    {
+      "id": "self",
+      "type": "entity.self",
+      "at": [0, 160],
+      "values": {}
+    },
+    {
+      "id": "raiseQuiet",
+      "type": "event.raise",
+      "at": [240, 0],
+      "values": {
+        "event": "Alarm.quiet"
+      }
+    },
+    {
+      "id": "quiet",
+      "type": "event.custom",
+      "at": [0, 400],
+      "values": {
+        "event": "quiet"
+      }
+    },
+    {
+      "id": "raiseRang",
+      "type": "event.raise",
+      "at": [240, 400],
+      "values": {
+        "event": "Alarm.rang",
+        "loudness": 3,
+        "at": [1, 2, 3]
+      }
+    },
+    {
+      "id": "rang",
+      "type": "event.custom",
+      "at": [0, 800],
+      "values": {
+        "event": "rang",
+        "parameters": [
+          {
+            "name": "loudness",
+            "type": "number"
+          },
+          {
+            "name": "source",
+            "type": "entity"
+          },
+          {
+            "name": "at",
+            "type": "vec3"
+          }
+        ]
+      }
+    },
+    {
+      "id": "countRing",
+      "type": "field.add",
+      "at": [240, 800],
+      "values": {
+        "field": "Alarm.rings",
+        "value": 1
+      }
+    },
+    {
+      "id": "printLoudness",
+      "type": "debug.print",
+      "at": [480, 800],
+      "values": {}
+    },
+    {
+      "id": "printAt",
+      "type": "debug.print",
+      "at": [720, 800],
+      "values": {}
+    },
+    {
+      "id": "ignored",
+      "type": "event.custom",
+      "at": [0, 1200],
+      "values": {
+        "event": "ignored",
+        "parameters": [
+          {
+            "name": "reason",
+            "type": "string"
+          }
+        ]
+      }
+    }
+  ],
+  "links": [
+    ["tick.then", "raiseQuiet.in"],
+    ["self.entity", "raiseQuiet.entity"],
+    ["quiet.then", "raiseRang.in"],
+    ["self.entity", "raiseRang.entity"],
+    ["self.entity", "raiseRang.source"],
+    ["rang.then", "countRing.in"],
+    ["countRing.then", "printLoudness.in"],
+    ["rang.loudness", "printLoudness.value"],
+    ["printLoudness.then", "printAt.in"],
+    ["rang.at", "printAt.value"]
+  ],
+  "functions": []
+}

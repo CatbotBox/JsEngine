@@ -1,6 +1,6 @@
 import type {BlueprintNodeDefinition, NodeSetup} from "./blueprintNodeDefinition";
 
-export type SettingKind = "field" | "variable" | "component" | "action" | "scene" | "count";
+export type SettingKind = "field" | "variable" | "component" | "action" | "scene" | "count" | "function" | "graphFunction" | "eventName" | "raisedEvent";
 
 class SettingKindProbe implements NodeSetup {
     public readonly kinds = new Map<string, SettingKind>();
@@ -31,6 +31,30 @@ class SettingKindProbe implements NodeSetup {
 
     public count(setting: string): undefined {
         return this.found(setting, "count");
+    }
+
+    public projectFunction(setting: string): undefined {
+        return this.found(setting, "function");
+    }
+
+    public graphFunction(setting: string): undefined {
+        return this.found(setting, "graphFunction");
+    }
+
+    public functionInputs(): undefined {
+        return undefined;
+    }
+
+    public functionOutputs(): undefined {
+        return undefined;
+    }
+
+    public customEvent(setting: string): undefined {
+        return this.found(setting, "eventName");
+    }
+
+    public raisedEvent(setting: string): undefined {
+        return this.found(setting, "raisedEvent");
     }
 
     private found(setting: string, kind: SettingKind): undefined {

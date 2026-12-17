@@ -4,10 +4,11 @@ import {ENGINE_SYSTEM_CLASSES, engineSchemaModuleExportOf, engineSystemGroupOf} 
 import type {SourceExport} from "../generate/engineCatalog";
 import {blueprintAssetPaths, scenePaths} from "./blueprintAssets";
 import {blueprintFieldsOf} from "./blueprintCatalog";
-import type {BlueprintCatalog, BlueprintCatalogSystem, BlueprintCatalogType, BlueprintImport} from "./blueprintCatalog";
+import type {BlueprintCatalog, BlueprintCatalogFunction, BlueprintCatalogSystem, BlueprintCatalogType, BlueprintImport} from "./blueprintCatalog";
 import {engineEntryPointModule} from "./blueprintEngineNames";
 
 const NO_ASSET_PATHS: readonly string[] = [];
+const NO_FUNCTIONS: ReadonlyMap<string, BlueprintCatalogFunction> = new Map<string, BlueprintCatalogFunction>();
 
 export const ENGINE_TYPES_NEEDING_CONSTRUCTOR_ARGUMENTS: ReadonlySet<string> = new Set(["Parent"]);
 
@@ -49,5 +50,6 @@ export function engineBlueprintCatalog(inputActions: Iterable<string>, assetPath
         inputActions: new Set(inputActions),
         assets: blueprintAssetPaths(assetPaths),
         scenes: scenePaths(assetPaths),
+        functions: NO_FUNCTIONS,
     };
 }

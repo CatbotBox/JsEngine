@@ -8,11 +8,14 @@ import {projectSchemaAnalysis} from "../generate/schemas";
 import {blueprintAssetPaths, blueprintFilePathsUnder, scenePaths} from "./blueprintAssets";
 import {blueprintFieldsOf, variableFieldOf} from "./blueprintCatalog";
 import type {BlueprintCatalog, BlueprintCatalogField, BlueprintCatalogSystem, BlueprintCatalogType, BlueprintImport} from "./blueprintCatalog";
+import {declaredCustomEvents} from "./blueprintCustomEvents";
 import {BEFORE_TRANSLATION_GROUP} from "./blueprintEngineNames";
+import {graphModuleNames} from "./blueprintGraphBodies";
 import {STARTED_TAG_SUFFIX, SYSTEM_SUFFIX} from "./blueprintModule";
 import {BLUEPRINT_NODES} from "./blueprintNodes";
 import {EXEC_THEN} from "./blueprintPins";
 import {engineBlueprintSystems, engineBlueprintTypes} from "./engineBlueprintCatalog";
+import {projectFunctions} from "./projectFunctions";
 import {ENGINE_SYSTEM_CLASS, systemGroupOrUnknown} from "./projectSystemGroups";
 import {BEGIN_NODE} from "./nodes/events";
 
@@ -68,10 +71,11 @@ function graphModule(sources: ProjectSources, importingFile: string, graph: Blue
 }
 
 function graphTypes(sources: ProjectSources, importingFile: string, graph: BlueprintGraphFile): BlueprintCatalogType[] {
-    const {component, variables} = graph.document;
+    const {component, variables, nodes} = graph.document;
     const module = graphModule(sources, importingFile, graph);
     const fields = new Map(variables.map(variable => [variable.name, variableFieldOf(variable)]));
-    const type: BlueprintCatalogType = {name: component.name, role: "component", source: {module, name: component.name}, fields, blueprintPath: graph.path};
+    const events = declaredCustomEvents(nodes, graphModuleNames(graph.document));
+    const type: BlueprintCatalogType = {name: component.name, role: "component", source: {module, name: component.name}, fields, blueprintPath: graph.path, events};
     if (!eventTypesLinked(graph.document).has(BEGIN_NODE.type)) return [type];
     const tagName = `${component.name}${STARTED_TAG_SUFFIX}`;
     return [type, {name: tagName, role: "component", source: {module, name: tagName}, fields: NO_FIELDS, blueprintPath: graph.path}];
@@ -106,5 +110,6 @@ export function projectBlueprintCatalogImportedInto(importingFile: string, sourc
         inputActions: new Set(projectActionNames(sources).names),
         assets: blueprintAssetPaths(files),
         scenes: scenePaths(files),
+        functions: new Map(projectFunctions(snapshot, importingFile).map(callable => [callable.key, callable])),
     };
 }

@@ -5,8 +5,11 @@ import {generatedText} from "../generate/generatedModule";
 import {closeMatchHint} from "../projectData/closeMatchHint";
 import type {BlueprintCatalog} from "./blueprintCatalog";
 import {BEFORE_TRANSLATION_GROUP} from "./blueprintEngineNames";
+import {FunctionEmitter} from "./blueprintFunctionBody";
+import {FunctionChecks} from "./blueprintFunctionChecks";
 import {resolveBlueprintGraph} from "./blueprintGraph";
 import type {BlueprintGraph} from "./blueprintGraph";
+import type {FunctionBody} from "./blueprintGraphBodies";
 import {BlueprintLines, nodeMapOf, plainLines} from "./blueprintLines";
 import type {BlueprintLineRange, SourceLine} from "./blueprintLines";
 import {BlueprintModule, STARTED_TAG_SUFFIX, SYSTEM_SUFFIX} from "./blueprintModule";
@@ -15,6 +18,7 @@ import {BlueprintProblems} from "./blueprintProblems";
 import type {BlueprintProblem} from "./blueprintProblems";
 import {BlueprintScope, RESERVED_VARIABLE_NAMES} from "./blueprintScope";
 import {SystemEmitter} from "./blueprintSystem";
+import {BlueprintTraceLines} from "./blueprintTraceLines";
 
 export const BLUEPRINTS_GENERATOR_NAME = "blueprints";
 export const BLUEPRINTS_GENERATOR_VERSION = 1;
@@ -27,6 +31,11 @@ export interface CompiledBlueprint {
 }
 
 type OrderSetting = "after" | "before";
+
+interface FunctionGraph {
+    readonly body: FunctionBody;
+    readonly graph: BlueprintGraph;
+}
 
 const COMPONENT_NAME_PATTERN = /^[A-Z][A-Za-z0-9_]*$/;
 const ORDER_SETTINGS: readonly OrderSetting[] = ["after", "before"];
@@ -48,7 +57,7 @@ class GraphChecks {
         this.checkRequires();
         this.checkVariables();
         this.checkSettings();
-        if (this.document.functions.length > 0) this.problems.graph("functions", "graph functions are not supported yet");
+        new FunctionChecks(this.scope, this.problems).check();
     }
 
     private checkComponentName(): void {
@@ -119,16 +128,20 @@ class GraphChecks {
     }
 }
 
-function moduleLines(scope: BlueprintScope, graph: BlueprintGraph, problems: BlueprintProblems): SourceLine[] {
+function moduleLines(scope: BlueprintScope, graph: BlueprintGraph, functionGraphs: readonly FunctionGraph[], problems: BlueprintProblems): SourceLine[] {
     const module = new BlueprintModule(scope);
-    const system = new SystemEmitter(module, scope, graph, problems).emit();
+    const trace = new BlueprintTraceLines(module);
+    const system = new SystemEmitter(module, scope, graph, problems, trace).emit();
+    const functions = functionGraphs.map(each => new FunctionEmitter(module, scope, each.graph, problems, trace, each.body.graphFunction).emit());
     const body = new BlueprintLines();
     body.append(plainLines(module.componentLines()));
     if (system?.startedTag === true) body.append(plainLines(["", ...module.tagLines()]));
-    const constants = [...module.constantLines(), ...(system?.constants ?? [])];
+    const traced = system !== undefined || functions.length > 0;
+    const constants = [...module.constantLines(), ...(system?.constants ?? []), ...(traced ? [trace.declaration()] : [])];
     if (constants.length > 0) body.append(plainLines(["", ...constants]));
     if (system !== undefined && system.rowTypes.length > 0) body.append(plainLines(["", ...system.rowTypes]));
-    for (const block of module.functionBlocks()) body.append(plainLines(["", ...block]));
+    for (const block of [...module.eventQueueBlocks(), ...module.functionBlocks()]) body.append(plainLines(["", ...block]));
+    for (const lines of functions) body.append([{text: ""}, ...lines]);
     if (system !== undefined) body.append([{text: ""}, ...system.system]);
     return [...plainLines([BLUEPRINTS_GENERATED_HEADER, ...module.importLines(), ""]), ...body.lines];
 }
@@ -137,9 +150,10 @@ export function compileBlueprint(document: BlueprintDocument, catalog: Blueprint
     const problems = new BlueprintProblems(path);
     const scope = new BlueprintScope(document, catalog, path);
     new GraphChecks(scope, problems).check();
-    const graph = resolveBlueprintGraph(scope, problems);
+    const graph = resolveBlueprintGraph(scope, problems, scope.eventGraph);
+    const functionGraphs = scope.functionBodies.map(body => ({body, graph: resolveBlueprintGraph(scope, problems, body)}));
     if (problems.any) return {source: NO_SOURCE, nodeMap: [], problems: problems.list};
-    const lines = moduleLines(scope, graph, problems);
+    const lines = moduleLines(scope, graph, functionGraphs, problems);
     if (problems.any) return {source: NO_SOURCE, nodeMap: [], problems: problems.list};
     return {source: generatedText(lines.map(line => line.text)), nodeMap: nodeMapOf(lines), problems: []};
 }

@@ -1,8 +1,12 @@
-import type {BlueprintDocument} from "../../engine/blueprints/blueprintDocument";
+import type {BlueprintDocument, BlueprintFunction} from "../../engine/blueprints/blueprintDocument";
 import type {BlueprintAssetType, BlueprintValueType} from "../../engine/blueprints/blueprintValues";
 import {Component} from "../../engine/core/component";
 import {variableFieldOf} from "./blueprintCatalog";
 import type {BlueprintCatalog, BlueprintCatalogField, BlueprintCatalogType} from "./blueprintCatalog";
+import {customEventDeclarers, declaredCustomEvents} from "./blueprintCustomEvents";
+import type {CustomEvent} from "./blueprintCustomEvents";
+import {functionBodiesOf, graphModuleNames} from "./blueprintGraphBodies";
+import type {EventGraphBody, FunctionBody} from "./blueprintGraphBodies";
 import {BlueprintNames} from "./blueprintNames";
 import type {BlueprintFieldOwner, BlueprintFieldReference} from "./blueprintNodeDefinition";
 
@@ -24,6 +28,12 @@ export class BlueprintScope {
     public readonly ownName: string;
     public readonly ownOwner: BlueprintFieldOwner;
     public readonly variables: ReadonlyMap<string, BlueprintCatalogField>;
+    public readonly functions: ReadonlyMap<string, BlueprintFunction>;
+    public readonly moduleNames: ReadonlySet<string>;
+    public readonly customEvents: ReadonlyMap<string, CustomEvent>;
+    public readonly customEventDeclarers: ReadonlyMap<string, string>;
+    public readonly eventGraph: EventGraphBody;
+    public readonly functionBodies: readonly FunctionBody[];
     private readonly required: ReadonlySet<string>;
     private readonly ownFieldNames: BlueprintNames;
     private readonly declaredAssetFields: OwnAssetField[] = [];
@@ -34,6 +44,12 @@ export class BlueprintScope {
         this.variables = new Map(document.variables.map(variable => [variable.name, variableFieldOf(variable)]));
         this.required = new Set(document.component.requires);
         this.ownFieldNames = new BlueprintNames([...RESERVED_VARIABLE_NAMES, ...this.variables.keys()]);
+        this.functions = new Map(document.functions.map(each => [each.name, each]));
+        this.moduleNames = graphModuleNames(document);
+        this.customEvents = declaredCustomEvents(document.nodes, this.moduleNames);
+        this.customEventDeclarers = customEventDeclarers(document.nodes);
+        this.eventGraph = {kind: "events", nodes: document.nodes, links: document.links};
+        this.functionBodies = functionBodiesOf(document);
     }
 
     public type(name: string): ScopeType | undefined {
