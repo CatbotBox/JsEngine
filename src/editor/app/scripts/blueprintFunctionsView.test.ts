@@ -188,7 +188,7 @@ for (const backend of BACKENDS) {
             expect([storedValues("scored"), storedValues("raise")]).toEqual([{event: RENAMED_EVENT, parameters: [{name: "parameter1", type: "number"}]}, {event: `Mover.${RENAMED_EVENT}`}]);
         });
 
-        test("a double-click on a call node or its Open button shows the called function, whose palette offers no Custom Event", async () => {
+        test("a double-click on a call node or its Open button shows the called function, whose palette offers a Return and no Custom Event", async () => {
             await opened();
             const at = headerPoint("callAdd");
             await click(at);
@@ -203,7 +203,7 @@ for (const backend of BACKENDS) {
             await settledFrame();
             expect(app.canvas.editor.graph).toBe(TEST_FUNCTION);
             await click(emptySpot(), PointerButton.Right);
-            expect(app.component(app.entity("blueprintPalette"), UiPicker).items.map(item => item.label)).toEqual(TEST_PALETTE.map(entry => entry.title));
+            expect(app.component(app.entity("blueprintPalette"), UiPicker).items.map(item => item.label)).toEqual([...TEST_PALETTE.map(entry => entry.title), "Return"]);
         });
 
         test("a wire dropped on empty canvas from an execution input offers a Custom Event, which connects its then pin to that input", async () => {

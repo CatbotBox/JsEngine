@@ -24,6 +24,7 @@ const QUICK_MS = 100;
 const SLOW_MS = 1000;
 const PRINT_IN: BlueprintPinTarget = {end: {nodeId: "print", pin: "in"}, pin: {name: "in", direction: "in", type: "exec"}};
 const ADD_VALUE: BlueprintPinTarget = {end: {nodeId: "add", pin: "value"}, pin: {name: "value", direction: "out", type: "number"}};
+const DOUBLE_VALUE: BlueprintPinTarget = {end: {nodeId: "double", pin: "value"}, pin: {name: "value", direction: "out", type: "number"}};
 const CALL_ENTRY = {title: "Call addPoints", category: "Functions", type: "function.call", values: {function: TEST_FUNCTION}, pins: TEST_PINS["function.call"]};
 
 function ids(state: BlueprintState | undefined): readonly string[] {
@@ -133,6 +134,27 @@ describe("the shown blueprint graph", () => {
         await editor.whenSettled();
         expect(linksOf(editor.state!).slice(-2)).toEqual([[`${event}.then`, "print.in"], ["add.value", `${call}.points`]]);
         editor.showGraph(TEST_FUNCTION);
-        expect(graphPaletteOf(editor)).toEqual(TEST_PALETTE);
+        expect(graphPaletteOf(editor).map(entry => entry.title)).toEqual([...TEST_PALETTE.map(entry => entry.title), "Return"]);
+    });
+
+    test("a shown function's palette offers a return, and a function entry only while the function has none, with pins from the function's signature", async () => {
+        const {editor, scheduler} = await interopFixture();
+        editor.showGraph(TEST_FUNCTION);
+        const returnEntry = graphPaletteOf(editor).find(entry => entry.title === "Return")!;
+        expect(returnEntry).toEqual({title: "Return", category: "Functions", type: "function.return", values: {}, pins: [
+            {name: "in", direction: "in", type: "exec"}, {name: "total", direction: "in", type: "number"},
+        ]});
+        const added = addPaletteNode(editor, returnEntry, {x: 600, y: 800}, DOUBLE_VALUE);
+        scheduler.runAll();
+        await editor.whenSettled();
+        expect(linksOf(editor.state!).at(-1)).toEqual(["double.value", `${added}.total`]);
+        editor.select(nodeSelection(["addEntry"]));
+        deleteSelection(editor);
+        const palette = graphPaletteOf(editor);
+        expect(palette.map(entry => entry.title).slice(-2)).toEqual(["Function Entry", "Return"]);
+        const entry = addPaletteNode(editor, palette.at(-2)!, {x: 0, y: 800}, undefined);
+        expect([typeof entry, nodesOf(editor.state!).filter(node => node.type === "function.entry").length, graphPaletteOf(editor).some(each => each.title === "Function Entry")])
+            .toEqual(["string", 1, false]);
+        expect(palette.at(-2)!.pins).toEqual([{name: "then", direction: "out", type: "exec"}, {name: "points", direction: "out", type: "number"}]);
     });
 });
