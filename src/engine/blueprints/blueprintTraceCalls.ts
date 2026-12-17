@@ -7,6 +7,8 @@ declare global {
     var JSENGINE_BLUEPRINT_TRACE: boolean | undefined;
 }
 
+export const BLUEPRINT_TRACE_CONSTANT = "JSENGINE_BLUEPRINT_TRACE";
+
 export const BLUEPRINT_TRACE_DEFINE = "globalThis.JSENGINE_BLUEPRINT_TRACE";
 
 export const TRACED_ROWS = {includeEntity: true} as const;

@@ -1,5 +1,5 @@
 export {BlueprintTrace} from "./blueprintTrace";
-export {BLUEPRINT_TRACE_DEFINE, blueprintGraphTrace, ENTITY_ONLY_ROWS, traceNode, TRACED_ROWS, tracedRows, traceValue} from "./blueprintTraceCalls";
+export {BLUEPRINT_TRACE_CONSTANT, BLUEPRINT_TRACE_DEFINE, blueprintGraphTrace, ENTITY_ONLY_ROWS, traceNode, TRACED_ROWS, tracedRows, traceValue} from "./blueprintTraceCalls";
 export type {TracedRow} from "./blueprintTraceCalls";
 export {BlueprintTraceGraph, NO_TRACED_TICK} from "./blueprintTraceGraph";
 export type {BreakpointsMode} from "./blueprintTraceGraph";
