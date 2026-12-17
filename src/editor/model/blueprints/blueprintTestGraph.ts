@@ -12,15 +12,18 @@ export const TEST_PINS: Readonly<Record<string, readonly BlueprintReportPin[]>> 
     "math.round": [{name: "value", direction: "in", type: "number"}, {name: "rounded", direction: "out", type: "integer"}],
     "entity.self": [{name: "entity", direction: "out", type: "entity"}],
     "entity.flag": [{name: "value", direction: "out", type: "boolean"}],
+    "variable.get": [{name: "value", direction: "out", type: "number"}],
 };
 
+export const TEST_PALETTE_KEY = "test-palette";
+
 export const TEST_PALETTE: readonly BlueprintPaletteEntry[] = [
-    {title: "Tick", category: "Events", type: "event.tick", values: {}},
-    {title: "Print", category: "Debug", type: "debug.print", values: {}},
-    {title: "Add", category: "Math", type: "math.add", values: {}},
-    {title: "Round", category: "Math", type: "math.round", values: {}},
-    {title: "Self", category: "Entities", type: "entity.self", values: {}},
-    {title: "Get amount", category: "Variables", type: "variable.get", values: {variable: "amount"}},
+    {title: "Tick", category: "Events", type: "event.tick", values: {}, pins: TEST_PINS["event.tick"]},
+    {title: "Print", category: "Debug", type: "debug.print", values: {}, pins: TEST_PINS["debug.print"]},
+    {title: "Add", category: "Math", type: "math.add", values: {}, pins: TEST_PINS["math.add"]},
+    {title: "Round", category: "Math", type: "math.round", values: {}, pins: TEST_PINS["math.round"]},
+    {title: "Self", category: "Entities", type: "entity.self", values: {}, pins: TEST_PINS["entity.self"]},
+    {title: "Get amount", category: "Variables", type: "variable.get", values: {variable: "amount"}, pins: TEST_PINS["variable.get"]},
 ];
 
 export function sampleState(): BlueprintState {
@@ -49,8 +52,7 @@ export function sampleText(): string {
 export function reportFor(state: BlueprintState): BlueprintReport {
     const nodes = nodesOf(state).map(node => {
         const type = nodeTypeOf(node);
-        const pins = type === "variable.get" ? [{name: "value", direction: "out" as const, type: "number"}] : TEST_PINS[type] ?? [];
-        return {id: nodeIdOf(node), title: type, category: "Test", pins};
+        return {id: nodeIdOf(node), title: type, category: "Test", pins: TEST_PINS[type] ?? []};
     });
-    return {palette: TEST_PALETTE, nodes, problems: [], generatedFile: "", nodeMap: []};
+    return {paletteKey: TEST_PALETTE_KEY, palette: TEST_PALETTE, nodes, problems: [], generatedFile: "", nodeMap: []};
 }

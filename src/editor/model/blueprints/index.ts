@@ -12,6 +12,7 @@ export type {
     BlueprintReportPinDirection,
     BlueprintReportProblem,
     BlueprintReportRequest,
+    BlueprintReportResponse,
 } from "../../project/blueprintReportApi";
 export {beyondSlop} from "./blueprintCanvasGestures";
 export type {BlueprintClickMode} from "./blueprintCanvasGestures";
@@ -69,8 +70,7 @@ export type {BlueprintGraphLayout, BlueprintNodeLayout, BlueprintPinLayout, Blue
 export {sameLink} from "./blueprintLinkEdits";
 export type {BlueprintConnection, BlueprintLinkKind} from "./blueprintLinkEdits";
 export type {NewBlueprintNode} from "./blueprintNodeEdits";
-export {knownPaletteEntryPins, paletteChoices, paletteSearchText, pinFits} from "./blueprintPalette";
-export type {BlueprintPaletteFilter, PaletteEntryPins} from "./blueprintPalette";
+export {paletteChoices, paletteSearchText, pinFits} from "./blueprintPalette";
 export {addPaletteNode} from "./blueprintPaletteDrop";
 export {ANY_PIN_TYPE, checkConnection, describePinType, EXEC_PIN_TYPE, linkAccepts, PENDING_ENTITY_PIN_TYPE} from "./blueprintPinRules";
 export type {BlueprintConnectionCheck, BlueprintPinTarget} from "./blueprintPinRules";

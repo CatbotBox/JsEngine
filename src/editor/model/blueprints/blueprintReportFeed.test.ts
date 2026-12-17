@@ -1,19 +1,10 @@
 import {describe, expect, test} from "../../../engine/testing/harness";
 import type {BlueprintReport} from "../../project/blueprintReportApi";
-import {BLUEPRINT_REPORT_DELAY_MS, BlueprintReportFeed} from "./blueprintReportFeed";
-import {reportFor, sampleState, sampleText} from "./blueprintTestGraph";
-import {ManualScheduler, ScriptedReporter} from "./blueprintTestHarness";
+import {BLUEPRINT_REPORT_DELAY_MS} from "./blueprintReportFeed";
+import {reportFor, sampleState} from "./blueprintTestGraph";
+import {feedFixture} from "./blueprintTestHarness";
 
-const PATH = "graph.blueprint.json";
 const FAILURE_TEXT = "server down";
-
-function feedFixture() {
-    const scheduler = new ManualScheduler(), reporter = new ScriptedReporter();
-    let text = sampleText(), arrivals = 0;
-    const feed = new BlueprintReportFeed(reporter.report, scheduler, () => ({path: PATH, text}), () => arrivals++);
-    reporter.holding = true;
-    return {scheduler, reporter, feed, setText: (next: string) => text = next, arrivals: () => arrivals};
-}
 
 function reportNamed(id: string): BlueprintReport {
     return {...reportFor(sampleState()), generatedFile: id};

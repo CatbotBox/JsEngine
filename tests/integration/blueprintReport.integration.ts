@@ -1,7 +1,7 @@
 import {cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync} from "fs";
 import {join, resolve} from "path";
 import {blueprintFileText, parseBlueprintFile} from "../../src/engine/blueprints/blueprintFile";
-import type {BlueprintReport} from "../../src/editor/project/blueprintReportApi";
+import type {BlueprintReportResponse} from "../../src/editor/project/blueprintReportApi";
 import {WarmToolchain} from "../../src/toolchain/serve/warmToolchain";
 import {GENERATED_FOLDER} from "../../src/toolchain/projectLayout";
 
@@ -29,8 +29,8 @@ function expect(condition: boolean, label: string): void {
     }
 }
 
-function hasEntry(report: BlueprintReport, title: string): boolean {
-    return report.palette.some(entry => entry.title === title);
+function hasEntry(report: BlueprintReportResponse, title: string): boolean {
+    return report.palette?.some(entry => entry.title === title) ?? false;
 }
 
 function timed<T>(label: string, work: () => T): T {
@@ -46,11 +46,15 @@ function graphPath(name: string): string {
 
 function checkFixture(folder: string): void {
     const toolchain = new WarmToolchain();
-    const report = (path: string, text: string): BlueprintReport => toolchain.blueprintReport({op: "blueprint-report", project: folder, path, text});
+    const report = (path: string, text: string): BlueprintReportResponse => toolchain.blueprintReport({op: "blueprint-report", project: folder, path, text});
     const moverText = readFileSync(join(folder, MOVER_PATH), "utf8");
     const cold = timed("first report, building the catalog", () => report(MOVER_PATH, moverText));
     const warm = timed("second report, from the cached catalog", () => report(MOVER_PATH, moverText));
     expect(JSON.stringify(cold) === JSON.stringify(warm), "a second report of the same text answers the same report");
+    const keyed = timed("report naming the palette's key", () => toolchain.blueprintReport({op: "blueprint-report", project: folder, path: MOVER_PATH, text: moverText, paletteKey: cold.paletteKey}));
+    expect(keyed.palette === undefined && keyed.paletteKey === cold.paletteKey && JSON.stringify(keyed.nodes) === JSON.stringify(cold.nodes), "a report naming the palette's key leaves the palette out");
+    log(`size full report: ${JSON.stringify(cold).length} bytes, report without the palette: ${JSON.stringify(keyed).length} bytes`);
+    expect(cold.palette?.every(entry => entry.pins.length > 0) ?? false, "every palette entry has its pins");
     for (const name of FIXTURE_GRAPHS) {
         const path = graphPath(name);
         const text = readFileSync(join(folder, path), "utf8");
@@ -75,7 +79,7 @@ function checkFixture(folder: string): void {
     expect(hasEntry(changed, `Get Entity Field Shot.${ADDED_VARIABLE}`) && !hasEntry(cold, `Get Entity Field Shot.${ADDED_VARIABLE}`), "a graph saved on disk refreshes the cached catalog");
 
     const broken = report(MOVER_PATH, "{");
-    expect(broken.problems.length === 1 && broken.palette.length === 0, "text that does not parse reports one problem");
+    expect(broken.problems.length === 1 && broken.palette?.length === 0, "text that does not parse reports one problem");
 }
 
 function main(): void {

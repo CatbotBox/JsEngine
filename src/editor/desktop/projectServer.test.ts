@@ -63,7 +63,8 @@ const GENERATED: GenerateProjectReport = {ok: true, written: ["generated/game.ts
 const BLUEPRINT_PATH = "blueprints/mover.blueprint.json";
 const BLUEPRINT_TEXT = "{\"format\": \"jsengine-blueprint\"}\n";
 const BLUEPRINT_REPORT: BlueprintReport = {
-    palette: [{title: "Sequence", category: "Flow", type: "flow.sequence", values: {}}],
+    paletteKey: "sequence-palette",
+    palette: [{title: "Sequence", category: "Flow", type: "flow.sequence", values: {}, pins: [{name: "in", direction: "in", type: "exec"}]}],
     nodes: [{id: "steps", title: "Sequence", category: "Flow", pins: [{name: "in", direction: "in", type: "exec"}]}],
     problems: [{nodeId: "steps", subject: "steps.then0", message: "links to nothing"}],
     generatedFile: "generated/blueprints/mover.ts",
@@ -755,6 +756,15 @@ describe("project server toolchain server", () => {
         expect(fs.existsSync(path.join(folder, BLUEPRINT_PATH))).toBe(false);
     });
 
+    test("blueprint-report passes the palette key the editor has to the toolchain server and answers a report that leaves the palette out", async () => {
+        const {palette: _palette, ...unchanged} = BLUEPRINT_REPORT;
+        const started = serverWithToolchainServer((request, fake) => replyTo(request, fake, unchanged));
+        const project = await createProject("Keyed");
+        const reported = await post(`${project.id}/blueprint-report`, {path: BLUEPRINT_PATH, text: BLUEPRINT_TEXT, paletteKey: BLUEPRINT_REPORT.paletteKey});
+        expect(await reported.json()).toEqual(unchanged);
+        expect(started[0].requests).toEqual([{id: 1, op: "blueprint-report", project: project.path, path: BLUEPRINT_PATH, text: BLUEPRINT_TEXT, paletteKey: BLUEPRINT_REPORT.paletteKey}]);
+    });
+
     test("blueprint-report refuses a body without path and text, and a path that is not a blueprint inside the project", async () => {
         const started = serverWithToolchainServer((request, fake) => replyTo(request, fake, BLUEPRINT_REPORT));
         const project = await createProject("Refusing");
@@ -765,6 +775,7 @@ describe("project server toolchain server", () => {
             {path: "/abs/mover.blueprint.json", text: BLUEPRINT_TEXT},
             {path: "scenes/main.scene.json", text: BLUEPRINT_TEXT},
             {path: "", text: BLUEPRINT_TEXT},
+            {path: BLUEPRINT_PATH, text: BLUEPRINT_TEXT, paletteKey: 7},
         ];
         for (const body of refused) expect([body, (await post(`${project.id}/blueprint-report`, body)).status]).toEqual([body, HTTP_BAD_REQUEST]);
         expect(started.length).toBe(0);

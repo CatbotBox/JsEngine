@@ -1,14 +1,14 @@
 import {describe, expect, test} from "../../../engine/testing/harness";
-import {parseBlueprintFile} from "../../../engine/blueprints/blueprintFile";
 import {BlueprintEditor} from "./blueprintEditor";
 import {linksOf} from "./blueprintGraphJson";
-import {knownPaletteEntryPins, paletteChoices} from "./blueprintPalette";
+import {paletteChoices} from "./blueprintPalette";
 import {addPaletteNode} from "./blueprintPaletteDrop";
 import type {BlueprintPinTarget} from "./blueprintPinRules";
-import {GRAPH_PATH, reportFor, sampleState, TEST_PALETTE} from "./blueprintTestGraph";
+import {GRAPH_PATH, TEST_PALETTE} from "./blueprintTestGraph";
 import {blueprintFixture} from "./blueprintTestHarness";
 
 const TICK_THEN: BlueprintPinTarget = {end: {nodeId: "tick", pin: "then"}, pin: {name: "then", direction: "out", type: "exec"}};
+const ENTITY_INPUT: BlueprintPinTarget = {end: {nodeId: "destroy", pin: "entity"}, pin: {name: "entity", direction: "in", type: "entity"}};
 const ADD_VALUE: BlueprintPinTarget = {end: {nodeId: "add", pin: "value"}, pin: {name: "value", direction: "out", type: "number"}};
 
 function titles(entries: readonly {readonly title: string}[]): string[] {
@@ -22,11 +22,11 @@ describe("the blueprint palette", () => {
         expect(titles(paletteChoices(TEST_PALETTE, "r", undefined))).toEqual(["Round", "Print", "Get amount"]);
     });
 
-    test("opened from a pin, entries whose known pins cannot take it drop out while entries with unknown pins stay", () => {
-        const state = sampleState();
-        const pinsOf = knownPaletteEntryPins(parseBlueprintFile(state), reportFor(state));
-        expect(titles(paletteChoices(TEST_PALETTE, "", {target: TICK_THEN, pinsOf}))).toEqual(["Print", "Round", "Self"]);
-        expect(titles(paletteChoices(TEST_PALETTE, "", {target: ADD_VALUE, pinsOf}))).toEqual(["Print", "Add", "Round", "Self"]);
+    test("opened from a pin, entries whose own pins cannot take it drop out, node types the graph does not use yet included", () => {
+        expect(titles(paletteChoices(TEST_PALETTE, "", TICK_THEN))).toEqual(["Print"]);
+        expect(titles(paletteChoices(TEST_PALETTE, "", ADD_VALUE))).toEqual(["Print", "Add", "Round"]);
+        expect(titles(paletteChoices(TEST_PALETTE, "", ENTITY_INPUT))).toEqual(["Self"]);
+        expect(titles(paletteChoices(TEST_PALETTE, "ro", ADD_VALUE))).toEqual(["Round"]);
     });
 
     test("a node added from a pin's palette connects to its first fitting pin once its report arrives, in the same undo step", async () => {

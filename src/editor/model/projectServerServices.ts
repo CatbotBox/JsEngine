@@ -1,5 +1,5 @@
 import type {ProjectTarget} from "../../engine/project/projectTargets";
-import type {BlueprintReport, BlueprintReportRequest} from "../project/blueprintReportApi";
+import type {BlueprintReportRequest, BlueprintReportResponse} from "../project/blueprintReportApi";
 import type {EditorSettings} from "../project/editorSettings";
 import type {GenerateProjectReport, PackageResult, TargetReportResult} from "../project/projectServerApi";
 import type {ProjectServerClient} from "../project/projectServerClient";
@@ -15,7 +15,7 @@ export interface ProjectServerServices {
 
     packageProject(): Promise<PackageResult>;
 
-    blueprintReport(request: BlueprintReportRequest): Promise<BlueprintReport>;
+    blueprintReport(request: BlueprintReportRequest): Promise<BlueprintReportResponse>;
 
     editorSettings(): Promise<EditorSettings>;
 

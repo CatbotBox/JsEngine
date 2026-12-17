@@ -1,13 +1,13 @@
 import type {ProjectWorkerBuildReport} from "../../editor/desktop";
 import {BLUEPRINT_REPORT_OP, BUILD_EDITOR_OP, GENERATE_OP, parseToolchainRequest, toolchainReplyRecord} from "../../editor/desktop/toolchainServerProtocol";
 import type {BlueprintReportOperation, BuildEditorOperation, GenerateOperation, ToolchainRequest} from "../../editor/desktop/toolchainServerProtocol";
-import type {BlueprintReport} from "../../editor/project/blueprintReportApi";
+import type {BlueprintReportResponse} from "../../editor/project/blueprintReportApi";
 import type {GenerateProjectReport} from "../../editor/project/projectServerApi";
 
 export interface ToolchainOperations {
     buildEditor(operation: BuildEditorOperation): Promise<ProjectWorkerBuildReport>;
     generate(operation: GenerateOperation): GenerateProjectReport;
-    blueprintReport(operation: BlueprintReportOperation): BlueprintReport;
+    blueprintReport(operation: BlueprintReportOperation): BlueprintReportResponse;
 }
 
 function describeError(error: unknown): string {
@@ -30,7 +30,7 @@ export class ToolchainServer {
         }
     }
 
-    private async reportFor(request: ToolchainRequest): Promise<ProjectWorkerBuildReport | GenerateProjectReport | BlueprintReport> {
+    private async reportFor(request: ToolchainRequest): Promise<ProjectWorkerBuildReport | GenerateProjectReport | BlueprintReportResponse> {
         switch (request.op) {
             case BUILD_EDITOR_OP:
                 return await this.operations.buildEditor(request);

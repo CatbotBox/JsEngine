@@ -1,6 +1,6 @@
 import type {ProjectWorkerBuildReport} from "../../editor/desktop";
 import type {BlueprintReportOperation, BuildEditorOperation, GenerateOperation} from "../../editor/desktop/toolchainServerProtocol";
-import type {BlueprintReport} from "../../editor/project/blueprintReportApi";
+import type {BlueprintReportResponse} from "../../editor/project/blueprintReportApi";
 import type {GenerateProjectReport} from "../../editor/project/projectServerApi";
 import {blueprintReportOf} from "../blueprints/blueprintReport";
 import {BlueprintCatalogCache, blueprintReportCatalog} from "../blueprints/blueprintReportCatalog";
@@ -27,10 +27,10 @@ export class WarmToolchain implements ToolchainOperations {
         return generateReport(operation.project, folder => this.generateProject(folder));
     }
 
-    public blueprintReport(operation: BlueprintReportOperation): BlueprintReport {
-        const {project, path, text} = operation;
+    public blueprintReport(operation: BlueprintReportOperation): BlueprintReportResponse {
+        const {project, path, text, paletteKey} = operation;
         const catalog = this.blueprintCatalogs.catalogOf(project, () => blueprintReportCatalog(this.generator.sourcesBefore(BLUEPRINTS_GENERATOR, project), path));
-        return blueprintReportOf(text, path, catalog);
+        return blueprintReportOf(text, path, catalog, paletteKey);
     }
 
     private generateProject(folder: string): GeneratedFiles {
