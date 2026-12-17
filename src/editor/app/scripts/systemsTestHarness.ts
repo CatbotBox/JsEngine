@@ -12,6 +12,7 @@ import {loadAppPanel} from "./appPanelLoading";
 import type {AppPanelList} from "./appPanelLoading";
 import {openFakeWorkspace} from "./appTestWorkspace";
 import {AppUiTestWorld} from "./appUiTestWorld";
+import {EditorAppBlueprintDetails} from "./blueprintComponents";
 import {EditorAppProject} from "./editorAppProject";
 import {EditorAppEntitySystemsSystem} from "./entitySystemsList";
 import * as inspectorComponents from "./inspectorComponents";
@@ -34,7 +35,7 @@ export interface ShownSystemRow {
 
 const SCREEN_WIDTH = 80;
 const SCREEN_HEIGHT = 30;
-const SCHEMAS: readonly SchemaEntry[] = [...Object.values(inspectorComponents), ...Object.values(systemsComponents)].map(ctor => ({kind: "component", ctor, name: ctor.name, fields: []}));
+const SCHEMAS: readonly SchemaEntry[] = [...Object.values(inspectorComponents), ...Object.values(systemsComponents), EditorAppBlueprintDetails].map(ctor => ({kind: "component", ctor, name: ctor.name, fields: []}));
 const SYSTEM_TREE_LIST: AppPanelList = {name: "systemsTree", rowPrefabPath: "prefabs/systemRow.prefab.json", rowPrefabDocument: systemRowPrefab};
 const INCLUDE_DISABLED = true;
 const ALSO_DISABLED = {includeEntity: true as const, includeDisabled: INCLUDE_DISABLED};

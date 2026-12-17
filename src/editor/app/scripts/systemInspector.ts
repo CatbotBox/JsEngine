@@ -65,11 +65,11 @@ export class EditorAppSystemInspectorSystem extends System {
     onUpdate(): void {
         const resources = this.world.resources;
         const panel = resources.getOrCreate(EditorAppSystemInspectorPanel);
-        const workspace = resources.getOrCreate(EditorAppProject).workspace;
-        const selected = workspace?.selectedSystem;
+        const project = resources.getOrCreate(EditorAppProject), workspace = project.workspace;
+        const selected = workspace?.selectedSystem, blueprintShown = project.blueprints.active !== undefined;
         const inspectors = entitiesIncludingDisabled(this._inspectors);
-        for (const parts of entitiesIncludingDisabled(this._entityParts)) showIf(this.world, parts, selected === undefined);
-        for (const inspector of inspectors) showIf(this.world, inspector, selected !== undefined);
+        for (const parts of entitiesIncludingDisabled(this._entityParts)) showIf(this.world, parts, selected === undefined && !blueprintShown);
+        for (const inspector of inspectors) showIf(this.world, inspector, selected !== undefined && !blueprintShown);
         const inspector = inspectors[0];
         if (inspector === undefined) return;
         const look = systemsLookOf(this.world);

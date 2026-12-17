@@ -10,6 +10,13 @@ export interface EditorAppBlueprintGlyphs {
     readonly openData: string;
 }
 
+export interface EditorAppBlueprintMarkers {
+    readonly radiusX: number;
+    readonly radiusY: number;
+    readonly outlinePx: number;
+    readonly filledPx: number;
+}
+
 export interface EditorAppBlueprintGrid {
     readonly minor: TextColor;
     readonly major: TextColor;
@@ -46,9 +53,11 @@ export interface EditorAppBlueprintLook {
     readonly headers: Readonly<Record<BlueprintNodeKind, TextColor>>;
     readonly headerText: TextColor;
     readonly paddingX: number;
+    readonly pinGap: number;
     readonly wires: EditorAppBlueprintWires;
     readonly selection: TextColor;
     readonly problem: TextColor;
     readonly outlinesOrNone: EditorAppBlueprintOutlines | undefined;
-    readonly glyphs: EditorAppBlueprintGlyphs;
+    readonly glyphsOrNone: EditorAppBlueprintGlyphs | undefined;
+    readonly markersOrNone: EditorAppBlueprintMarkers | undefined;
 }

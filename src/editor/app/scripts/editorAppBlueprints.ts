@@ -1,11 +1,11 @@
 import {BlueprintCanvasController, blueprintEditorHostOf, BlueprintEditors, BlueprintView} from "../../model/blueprints";
-import type {BlueprintCanvasHost, BlueprintCommandSource, BlueprintEditor, BlueprintPaletteRequest, BlueprintReportRequest, BlueprintSize} from "../../model/blueprints";
-import type {BlueprintReport} from "../../model/blueprints";
+import type {BlueprintCanvasHost, BlueprintCommandSource, BlueprintEditor, BlueprintPaletteRequest, BlueprintReportRequest, BlueprintReportResponse} from "../../model/blueprints";
 import type {EditorSession} from "../../model/editorSession";
 import type {EditorWorkspace} from "../../model/editorWorkspace";
 import {errorText} from "../../model/errorText";
 import type {ProjectServerServices} from "../../model/projectServerServices";
 import type {UndoStack} from "../../model/undoStack";
+import {BlueprintCanvasPlacement} from "./blueprintCanvasPlacement";
 import type {EditorAppBlueprintLook} from "./blueprintLook";
 import {CELLS_BLUEPRINT_LOOK} from "./cellsBlueprintLook";
 
@@ -16,14 +16,13 @@ export interface PendingBlueprintPalette {
 
 export const NO_BLUEPRINT_REPORTS_TEXT = "Blueprint reports need the project server";
 
-const NO_VIEW_SIZE: BlueprintSize = {width: 0, height: 0};
-
 export class EditorAppBlueprints implements BlueprintCommandSource {
     public shown = false;
     public focused = false;
-    public viewSize: BlueprintSize = NO_VIEW_SIZE;
     public look: EditorAppBlueprintLook = CELLS_BLUEPRINT_LOOK;
     public palette: PendingBlueprintPalette | undefined;
+    public readonly placement = new BlueprintCanvasPlacement();
+    public readonly placed = new WeakSet<BlueprintCanvasController>();
     private bound: BlueprintEditors | undefined;
     private workspace: EditorWorkspace | undefined;
     private session: EditorSession | undefined;
@@ -78,6 +77,7 @@ export class EditorAppBlueprints implements BlueprintCommandSource {
     public showBlueprint(path: string): void {
         const editors = this.bound;
         if (editors?.editorOf(path) === undefined) return;
+        if (this.active !== editors.editorOf(path)) this.palette = undefined;
         editors.activate(path);
         this.shown = true;
     }
@@ -112,7 +112,7 @@ export class EditorAppBlueprints implements BlueprintCommandSource {
             get clickSlop() {
                 return blueprints.look.clickSlop;
             },
-            viewSize: () => this.viewSize,
+            viewSize: () => this.placement.size,
             openPalette: request => this.palette = {editor, request},
         };
         const canvas = new BlueprintCanvasController(editor, new BlueprintView(this.look.scale), host);
@@ -120,7 +120,7 @@ export class EditorAppBlueprints implements BlueprintCommandSource {
         return canvas;
     }
 
-    private report(request: BlueprintReportRequest): Promise<BlueprintReport> {
+    private report(request: BlueprintReportRequest): Promise<BlueprintReportResponse> {
         const services = this.servicesOrNone();
         return services === undefined ? Promise.reject(new Error(NO_BLUEPRINT_REPORTS_TEXT)) : services.blueprintReport(request);
     }

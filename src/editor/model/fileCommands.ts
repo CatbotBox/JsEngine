@@ -76,10 +76,7 @@ export function registerFileCommands(scope: WorkspaceCommandScope, hooks: FileCo
             workspace.scenes.clearRecentScenes();
             registry.changed();
         }, {disabledReason: scope.whenOpen(workspace => workspace.scenes.recentScenes().length === 0 ? NO_RECENT_SCENES_REASON : undefined)}),
-        save: scope.action("file.save", FILE_CATEGORY, "Save", workspace => {
-            if (others.focused()) void others.save();
-            else void workspace.scenes.save();
-        }, {
+        save: scope.action("file.save", FILE_CATEGORY, "Save", workspace => void (others.focused() ? others.save() : workspace.scenes.save()), {
             shortcuts: ["Ctrl+S"],
             inTextEntry: "allowed",
             disabledReason: scope.writing(workspace => others.focused() || workspace.recording ? undefined : SAVE_WHILE_PLAYING_REASON),
