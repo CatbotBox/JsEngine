@@ -5,6 +5,7 @@ import {acceptsFolderDrop, assetDragPayload, movedPathsFor} from "./projectDrops
 import {projectFileKind} from "./projectFiles";
 import {projectKeyAction} from "./projectKeys";
 import {PROJECT_ITEM_BADGES, projectCrumbs} from "./projectListing";
+import {ProjectPanel} from "./projectPanel";
 import {projectPanelFixture} from "./projectPanelTestHarness";
 import type {ProjectPanelFixture} from "./projectPanelTestHarness";
 
@@ -24,6 +25,7 @@ const DELETE_CONFIRMED = true;
 const BLUEPRINT_PATH = "blueprints/mover.blueprint.json";
 const SCRIPT_PATH = "scripts/mover.ts";
 const IMAGE_PATH = "art/hero.png";
+const NO_REBUILDS = false;
 
 const fixtures: ProjectPanelFixture[] = [];
 
@@ -87,6 +89,17 @@ describe("ProjectPanel listing", () => {
         Object.assign(fixture.files, {openExternally: async (path: string) => void openedExternally.push(path)});
         for (const path of [BLUEPRINT_PATH, SCRIPT_PATH, IMAGE_PATH]) fixture.panel.activate(path, projectFileKind(path));
         expect(openedExternally).toEqual([BLUEPRINT_PATH, SCRIPT_PATH]);
+    });
+
+    test("with a blueprint editor in the host, activating a blueprint opens it there while a script still opens externally", async () => {
+        const fixture = await opened();
+        const openedExternally: string[] = [], openedBlueprints: string[] = [];
+        Object.assign(fixture.files, {openExternally: async (path: string) => void openedExternally.push(path)});
+        const panel = new ProjectPanel(fixture.workspace, {prompts: fixture.prompts, rebuildsOnCodeChange: NO_REBUILDS, openBlueprint: path => openedBlueprints.push(path)});
+        for (const path of [BLUEPRINT_PATH, SCRIPT_PATH]) panel.activate(path, projectFileKind(path));
+        await Promise.resolve();
+        panel.dispose();
+        expect([openedBlueprints, openedExternally]).toEqual([[BLUEPRINT_PATH], [SCRIPT_PATH]]);
     });
 });
 
