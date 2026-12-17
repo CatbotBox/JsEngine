@@ -1,6 +1,7 @@
 import type {BlueprintVariable} from "../../engine/blueprints/blueprintDocument";
 import {isAssetPath, isBlueprintAssetType} from "../../engine/blueprints/blueprintValues";
 import type {BlueprintAssetType, BlueprintValueType} from "../../engine/blueprints/blueprintValues";
+import type {CustomEvent} from "./blueprintCustomEvents";
 
 export type BlueprintTypeRole = "component" | "resource";
 
@@ -23,6 +24,23 @@ export interface BlueprintCatalogType {
     readonly fields: ReadonlyMap<string, BlueprintCatalogField> | undefined;
     readonly needsConstructorArguments?: boolean;
     readonly blueprintPath?: string;
+    readonly events?: ReadonlyMap<string, CustomEvent>;
+}
+
+export interface BlueprintCatalogParameter {
+    readonly name: string;
+    readonly type: BlueprintValueType;
+    readonly optional: boolean;
+}
+
+export interface BlueprintCatalogFunction {
+    readonly key: string;
+    readonly file: string;
+    readonly name: string;
+    readonly source: BlueprintImport;
+    readonly takesWorld: boolean;
+    readonly parameters: readonly BlueprintCatalogParameter[];
+    readonly result: BlueprintValueType | undefined;
 }
 
 export interface BlueprintCatalogSystem {
@@ -37,6 +55,7 @@ export interface BlueprintCatalog {
     readonly inputActions: ReadonlySet<string>;
     readonly assets: ReadonlyMap<BlueprintAssetType, ReadonlySet<string>>;
     readonly scenes: ReadonlySet<string>;
+    readonly functions: ReadonlyMap<string, BlueprintCatalogFunction>;
 }
 
 export interface SchemaFieldShape {

@@ -9,6 +9,7 @@ import {identifierFrom, upperFirst} from "./blueprintNames";
 import {linkAccepts, literalFits, PENDING_ENTITY} from "./blueprintPins";
 import type {BlueprintPin, BlueprintPinType, PinDirection} from "./blueprintPins";
 import type {BlueprintProblems} from "./blueprintProblems";
+import type {BlueprintBody} from "./blueprintGraphBodies";
 import type {BlueprintScope} from "./blueprintScope";
 import {NodeSettingsResolver} from "./blueprintSetup";
 
@@ -73,13 +74,13 @@ class GraphResolver {
     private readonly successors = new Map<string, string[]>();
     private readonly literalAssets = new Map<string, BlueprintFieldReference>();
 
-    public constructor(private readonly scope: BlueprintScope, private readonly problems: BlueprintProblems) {
-        this.documentNodeIds = new Set(scope.document.nodes.map(node => node.id));
+    public constructor(private readonly scope: BlueprintScope, private readonly problems: BlueprintProblems, private readonly body: BlueprintBody) {
+        this.documentNodeIds = new Set(body.nodes.map(node => node.id));
     }
 
     public resolve(): BlueprintGraph {
-        for (const node of this.scope.document.nodes) this.setUp(node);
-        this.scope.document.links.forEach(([from, to], index) => this.link(index, pinEndOf(from), pinEndOf(to)));
+        for (const node of this.body.nodes) this.setUp(node);
+        this.body.links.forEach(([from, to], index) => this.link(index, pinEndOf(from), pinEndOf(to)));
         for (const resolved of this.nodes.values()) {
             this.checkInputs(resolved);
             this.collectLiteralAssets(resolved);
@@ -101,7 +102,11 @@ class GraphResolver {
             this.problems.node(node.id, node.type, `no node type is named ${node.type}${closeMatchHint(node.type, BLUEPRINT_NODES.keys())}`);
             return;
         }
-        const resolver = new NodeSettingsResolver(node, this.scope, this.problems);
+        if (definition.kind === "event" && this.body.kind === "function") {
+            this.problems.node(node.id, node.type, `${node.type} is an event, and events start execution in the graph's system, not in the function ${this.body.graphFunction.name}`);
+            return;
+        }
+        const resolver = new NodeSettingsResolver(node, this.scope, this.problems, this.body);
         const pins = definition.pins(resolver);
         if (pins === undefined) return;
         const resolved: ResolvedNode = {node, definition, pins: new Map(pins.map(pin => [pin.name, pin])), settings: resolver.settings};
@@ -123,7 +128,7 @@ class GraphResolver {
     }
 
     private link(index: number, from: PinEnd, to: PinEnd): void {
-        const subject = `links[${index}]`;
+        const subject = this.body.kind === "function" ? `functions[${this.body.index}].links[${index}]` : `links[${index}]`;
         for (const end of [from, to]) {
             if (this.documentNodeIds.has(end.nodeId)) continue;
             const other = end === from ? to : from;
@@ -228,6 +233,6 @@ class GraphResolver {
     }
 }
 
-export function resolveBlueprintGraph(scope: BlueprintScope, problems: BlueprintProblems): BlueprintGraph {
-    return new GraphResolver(scope, problems).resolve();
+export function resolveBlueprintGraph(scope: BlueprintScope, problems: BlueprintProblems, body: BlueprintBody): BlueprintGraph {
+    return new GraphResolver(scope, problems, body).resolve();
 }

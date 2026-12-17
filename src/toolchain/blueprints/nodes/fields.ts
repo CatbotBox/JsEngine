@@ -22,16 +22,12 @@ export function additionText(context: ModuleContext, type: BlueprintValueType, t
 }
 
 export function emitSet(context: StatementContext, field: BlueprintFieldReference): void {
-    const target = context.writeTarget(field);
-    context.line(assignmentText(context, field.type, target, context.input(VALUE_PIN).text));
-    context.wrote();
+    context.writeOwnField(field, target => assignmentText(context, field.type, target, context.input(VALUE_PIN).text));
     context.exec(EXEC_THEN);
 }
 
 function emitAdd(context: StatementContext, field: BlueprintFieldReference): void {
-    const target = context.writeTarget(field);
-    context.line(additionText(context, field.type, target, context.input(VALUE_PIN).text));
-    context.wrote();
+    context.writeOwnField(field, target => additionText(context, field.type, target, context.input(VALUE_PIN).text));
     context.exec(EXEC_THEN);
 }
 

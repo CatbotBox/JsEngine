@@ -1,5 +1,6 @@
-import {isBlueprintValue} from "../../engine/blueprints/blueprintValues";
 import {FieldAccess} from "./blueprintAccess";
+import {BodyEmitter} from "./blueprintBody";
+import type {OwnFieldWrite} from "./blueprintBody";
 import {
     BEFORE_TRANSLATION_GROUP,
     COMMAND_BUFFER_OF,
@@ -14,34 +15,27 @@ import {
     SYSTEM_CLASS,
     SYSTEM_CTOR_TYPE,
     UNCHANGED,
-    VEC2,
-    VEC3,
 } from "./blueprintEngineNames";
 import {pinKey} from "./blueprintGraph";
-import type {BlueprintGraph, PinEnd, ResolvedEvent, ResolvedNode} from "./blueprintGraph";
+import type {BlueprintGraph, ResolvedEvent, ResolvedNode} from "./blueprintGraph";
 import {BlueprintLines} from "./blueprintLines";
 import type {SourceLine} from "./blueprintLines";
-import {vectorText} from "./blueprintModule";
 import type {BlueprintModule} from "./blueprintModule";
 import {BlueprintNames, identifierFrom, propertyAccess, propertyKey} from "./blueprintNames";
-import {atomic, compound} from "./blueprintNodeDefinition";
 import type {
     BlueprintExpression,
-    DataContext,
+    BlueprintFieldOwner,
+    BlueprintFieldReference,
     EventContext,
-    ExpressionContext,
     EventLoop,
     FrameStateKind,
-    StatementContext,
-    SystemContext,
 } from "./blueprintNodeDefinition";
 import {ENTITY_ROW_KEY, PassEmitter, ROW_PARAMETER} from "./blueprintPass";
 import type {RowMode} from "./blueprintPass";
-import {EXEC_THEN, literalTypeOf, PENDING_ENTITY} from "./blueprintPins";
-import type {BlueprintPinType} from "./blueprintPins";
+import {EXEC_THEN} from "./blueprintPins";
 import type {BlueprintProblems} from "./blueprintProblems";
 import type {BlueprintScope} from "./blueprintScope";
-import {BlueprintTraceLines} from "./blueprintTraceLines";
+import type {BlueprintTraceLines} from "./blueprintTraceLines";
 import {NO_STEPS_CONSTANT, NO_STEPS_VALUE} from "./nodes/input";
 
 const OWNERS_MEMBER = "_owners";
@@ -61,7 +55,6 @@ const DEFAULT_ROLES = "ClientAndServer";
 const LIST_SEPARATOR = ", ";
 const CONDITION_SEPARATOR = " && ";
 const ROW_MODES: readonly RowMode[] = ["read", "write", "optional"];
-const UNRESOLVED_OUTPUT = "undefined";
 const KEY_SEPARATOR = "\0";
 
 interface FrameState {
@@ -96,48 +89,62 @@ export interface SystemLines {
     readonly system: readonly SourceLine[];
 }
 
-function parenthesized(expression: BlueprintExpression): string {
-    return expression.atomic ? expression.text : `(${expression.text})`;
-}
-
-export class SystemEmitter {
+export class SystemEmitter extends BodyEmitter {
     private readonly members = new BlueprintNames([OWNERS_MEMBER, UNSTARTED_MEMBER, ACTIONS_MEMBER, BEGIN_CALLBACK, UPDATE_CALLBACK]);
     private readonly begin = new PassEmitter("begin");
     private readonly update = new PassEmitter("update");
     private readonly access: FieldAccess;
-    private readonly trace: BlueprintTraceLines;
     private readonly frameStates: FrameState[] = [];
     private readonly frameValues = new Map<string, FrameValue>();
     private readonly systemMembers = new Map<string, SystemMember>();
     private readonly actions: string[] = [];
-    private readonly reportedReads = new Set<string>();
     private inputUsed = false;
-    private tracing = false;
 
-    public constructor(
-        private readonly module: BlueprintModule,
-        private readonly scope: BlueprintScope,
-        private readonly graph: BlueprintGraph,
-        private readonly problems: BlueprintProblems,
-    ) {
+    public constructor(module: BlueprintModule, scope: BlueprintScope, graph: BlueprintGraph, problems: BlueprintProblems, trace: BlueprintTraceLines) {
+        super(module, scope, graph, problems, trace);
         this.access = new FieldAccess(module, this.members);
-        this.trace = new BlueprintTraceLines(module);
     }
 
-    private systemContext(nodeId: string): SystemContext {
-        const module = this.module;
-        return {
-            value: source => module.value(source),
-            type: source => module.type(source),
-            constant: (nameHint, text) => module.constant(nameHint, text),
-            moduleFunction: (nameHint, lines) => module.moduleFunction(nameHint, lines),
-            world: THIS_WORLD,
-            systemMember: (nameHint, initializer) => this.systemMember(nodeId, nameHint, initializer),
-            ownComponent: () => module.componentName,
-        };
+    protected world(): string {
+        return THIS_WORLD;
     }
 
-    private systemMember(nodeId: string, nameHint: string, initializer: string): string {
+    protected readField(pass: PassEmitter, field: BlueprintFieldReference): BlueprintExpression {
+        return this.access.readField(pass, field);
+    }
+
+    protected selfEntity(pass: PassEmitter): string {
+        pass.usesEntity = true;
+        return `${ROW_PARAMETER}.${ENTITY_ROW_KEY}`;
+    }
+
+    protected readEntityField(field: BlueprintFieldReference, entity: string): BlueprintExpression {
+        return this.access.readEntityField(field, entity);
+    }
+
+    protected lookup(owner: BlueprintFieldOwner): string {
+        return this.access.lookup(owner);
+    }
+
+    protected componentClass(owner: BlueprintFieldOwner): string {
+        return this.access.classOf(owner);
+    }
+
+    protected readOnly(): string {
+        return this.access.readOnly();
+    }
+
+    protected writeOwnField(pass: PassEmitter, nodeId: string, field: BlueprintFieldReference, write: OwnFieldWrite): void {
+        const target = this.access.writeTarget(pass, field);
+        pass.lines.line(write(target), nodeId);
+        this.wrote(pass, nodeId);
+    }
+
+    protected returnFromFunction(_pass: PassEmitter, resolved: ResolvedNode): void {
+        throw new Error(`${resolved.node.id} returns from a function inside the graph's system`);
+    }
+
+    protected systemMember(nodeId: string, nameHint: string, initializer: string): string {
         const key = `${nameHint}${KEY_SEPARATOR}${initializer}`;
         const known = this.systemMembers.get(key);
         if (known !== undefined) return `this.${known.member}`;
@@ -196,16 +203,6 @@ export class SystemEmitter {
         pass.lines.line("}", nodeId);
     }
 
-    private chain(pass: PassEmitter, nodeId: string, pin: string): void {
-        const target = this.graph.execTargets.get(pinKey(nodeId, pin));
-        if (target === undefined) return;
-        const resolved = this.graph.nodes.get(target.nodeId)!;
-        const definition = resolved.definition;
-        if (definition.kind !== "statement") throw new Error(`${target.nodeId} continues execution but is not a statement node`);
-        pass.lines.line(this.trace.ran(target.nodeId), target.nodeId);
-        definition.emit(this.statementContext(pass, resolved));
-    }
-
     private eventContext(event: ResolvedEvent): EventContext {
         const pass = event.definition.pass === "begin" ? this.begin : this.update;
         return {
@@ -230,6 +227,10 @@ export class SystemEmitter {
                 return `${ROW_PARAMETER}.${ENTITY_ROW_KEY}`;
             },
             local: nameHint => this.module.names.claim(nameHint),
+            customEventCalls: custom => {
+                const calls = this.module.customEventCalls(custom, THIS_WORLD);
+                return this.frameValue(event.node.id, calls.nameHint, calls.type, calls.initializer);
+            },
         };
     }
 
@@ -242,123 +243,10 @@ export class SystemEmitter {
         return `this.${member}`;
     }
 
-    private dataContext(pass: PassEmitter, resolved: ResolvedNode): DataContext {
-        return {
-            ...this.systemContext(resolved.node.id),
-            settings: resolved.settings,
-            input: pin => this.inputExpression(pass, resolved, pin),
-            operand: pin => parenthesized(this.inputExpression(pass, resolved, pin)),
-            readField: field => this.access.readField(pass, field),
-            selfEntity: () => {
-                pass.usesEntity = true;
-                return `${ROW_PARAMETER}.${ENTITY_ROW_KEY}`;
-            },
-            readEntityField: (field, entity) => this.access.readEntityField(field, entity),
-            lookup: owner => this.access.lookup(owner),
-            componentClass: owner => this.access.classOf(owner),
-            readOnly: () => this.access.readOnly(),
-        };
-    }
-
-    private expressionContext(pass: PassEmitter, resolved: ResolvedNode, output: string): ExpressionContext {
-        return {
-            ...this.dataContext(pass, resolved),
-            output,
-            scratch: (nameHint, text) => this.module.nodeConstant(resolved.node.id, nameHint, text),
-        };
-    }
-
-    private statementContext(pass: PassEmitter, resolved: ResolvedNode): StatementContext {
-        const id = resolved.node.id;
-        return {
-            ...this.dataContext(pass, resolved),
-            input: pin => this.guardedInput(pass, resolved, pin),
-            operand: pin => parenthesized(this.guardedInput(pass, resolved, pin)),
-            nodeId: id,
-            sourcePath: this.scope.path,
-            line: text => pass.lines.line(text, id),
-            indented: body => this.nested(pass, body),
-            exec: pin => this.chain(pass, id, pin),
-            isLinked: pin => this.graph.execTargets.has(pinKey(id, pin)),
-            isGiven: pin => this.graph.dataSources.has(pinKey(id, pin)) || Object.hasOwn(resolved.node.values, pin),
-            isRead: pin => this.graph.readOutputs.has(pinKey(id, pin)),
-            writeTarget: field => this.access.writeTarget(pass, field),
-            wrote: () => this.wrote(pass, id),
-            local: nameHint => this.module.names.claim(nameHint),
-            give: (pin, expression) => pass.give(pinKey(id, pin), expression),
-            commandBuffer: () => `${this.module.value(COMMAND_BUFFER_OF)}(${THIS_WORLD})`,
-            ownAssetFields: () => this.scope.ownAssetFields.map(field => ({owner: this.scope.ownOwner, key: field.key, type: field.type})),
-        };
-    }
-
-    private nested(pass: PassEmitter, body: () => void): void {
-        const wroteBefore = pass.wroteKnown;
-        pass.lines.indented(() => pass.inScope(body));
-        pass.wroteKnown = wroteBefore;
-    }
-
     private wrote(pass: PassEmitter, nodeId: string): void {
         if (pass.wroteKnown) return;
         pass.lines.line(`${WROTE_LOCAL} = true;`, nodeId);
         pass.wroteKnown = true;
-    }
-
-    private inputExpression(pass: PassEmitter, resolved: ResolvedNode, pin: string): BlueprintExpression {
-        const input = pinKey(resolved.node.id, pin);
-        const source = this.graph.dataSources.get(input);
-        if (source !== undefined) {
-            const producer = this.graph.nodes.get(source.nodeId)!;
-            const definition = producer.definition;
-            if (definition.kind !== "expression") return this.statementOutput(pass, {nodeId: resolved.node.id, pin}, source);
-            const emitted = definition.emit(this.expressionContext(pass, producer, source.pin));
-            return this.tracing ? this.trace.value(source.nodeId, source.pin, emitted.text) : emitted;
-        }
-        const literalAsset = this.graph.literalAssets.get(input);
-        if (literalAsset !== undefined) return this.access.readField(pass, literalAsset);
-        const declared = resolved.pins.get(pin);
-        if (declared === undefined) throw new Error(`${resolved.node.type} has no pin named ${pin}`);
-        const value = Object.hasOwn(resolved.node.values, pin) ? resolved.node.values[pin] : declared.fallback;
-        return this.literal(declared.type, value);
-    }
-
-    private guardedInput(pass: PassEmitter, resolved: ResolvedNode, pin: string): BlueprintExpression {
-        const plain = this.inputExpression(pass, resolved, pin);
-        this.tracing = true;
-        try {
-            const traced = this.inputExpression(pass, resolved, pin);
-            return traced.text === plain.text ? plain : this.trace.guarded(traced, plain);
-        } finally {
-            this.tracing = false;
-        }
-    }
-
-    private statementOutput(pass: PassEmitter, input: PinEnd, output: PinEnd): BlueprintExpression {
-        const outputKey = pinKey(output.nodeId, output.pin), inputKey = pinKey(input.nodeId, input.pin);
-        const given = pass.given(outputKey);
-        if (given !== undefined) return this.tracing ? this.trace.value(output.nodeId, output.pin, given.text) : given;
-        if (!this.reportedReads.has(inputKey)) {
-            this.reportedReads.add(inputKey);
-            this.problems.node(input.nodeId, inputKey, `reads ${outputKey}, which ${output.nodeId} gives only to nodes that run after it on the same execution path`);
-        }
-        return atomic(UNRESOLVED_OUTPUT);
-    }
-
-    private literal(type: BlueprintPinType, value: unknown): BlueprintExpression {
-        const literalType = type === "any" ? literalTypeOf(value) : type;
-        if (literalType === undefined || literalType === "exec" || literalType === PENDING_ENTITY || !isBlueprintValue(literalType, value)) {
-            throw new Error(`${JSON.stringify(value)} is not a ${type} literal`);
-        }
-        switch (literalType) {
-            case "vec2":
-                return atomic(this.module.constant("VEC2_VALUE", vectorText(this.module.value(VEC2), value as readonly number[])));
-            case "vec3":
-                return atomic(this.module.constant("VEC3_VALUE", vectorText(this.module.value(VEC3), value as readonly number[])));
-            case "number":
-            case "integer":
-                return (value as number) < 0 ? compound(String(value)) : atomic(String(value));
-            default:
-                return atomic(this.module.valueText(literalType, value));
-        }
     }
 
     private noSteps(): string {
@@ -410,7 +298,6 @@ export class SystemEmitter {
             names.set(pass, passNames);
         }
         const entityOptions = needsEntity && includeDisabled ? module.value(ENTITIES_INCLUDING_DISABLED) : withEntity;
-        constants.push(this.trace.declaration());
         return {startedTag: this.begin.hasEvents, constants, rowTypes, system: this.systemLines(actionTable, entityOptions, names)};
     }
 

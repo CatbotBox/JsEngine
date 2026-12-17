@@ -49,6 +49,11 @@ const CASES: readonly CompileCase[] = [
         {text: "if (this._exitedContacts.subjectAt(contact_3) !== row.entity) continue;", nodeId: "exited"},
         {text: "console.log((globalThis.JSENGINE_BLUEPRINT_TRACE ? traceValue(trace, \"entered\", \"other\", this._enteredContacts.otherAt(contact)) : this._enteredContacts.otherAt(contact)));", nodeId: "touched"},
     ]},
+    {name: "customEvents", mapped: [
+        {text: "this._rangCalls = this.world.resources.getOrCreate(AlarmEvents).rang.take();", nodeId: "rang"},
+        {text: "if (this._quietCalls[call].entity !== row.entity) continue;", nodeId: "quiet"},
+        {text: "Alarm.raiseQuiet(this.world, (globalThis.JSENGINE_BLUEPRINT_TRACE ? traceValue(trace, \"self\", \"entity\", row.entity) : row.entity));", nodeId: "raiseQuiet"},
+    ]},
     {name: "data", mapped: []},
     {name: "entities", mapped: [
         {text: "const localScale = tryGetComponentForWrite(this._localScaleLookup, (globalThis.JSENGINE_BLUEPRINT_TRACE ? traceValue(trace, \"target\", \"value\", row.tracker.target) : row.tracker.target));", nodeId: "push"},
@@ -64,6 +69,13 @@ const CASES: readonly CompileCase[] = [
         {text: "row.counter.count = globalThis.JSENGINE_BLUEPRINT_TRACE ? traceValue(trace, \"increment\", \"result\", traceValue(trace, \"count\", \"value\", row.counter.count) + 1) : row.counter.count + 1;", nodeId: "store"},
         {text: "if (!(globalThis.JSENGINE_BLUEPRINT_TRACE ? traceValue(trace, \"over\", \"result\", traceValue(trace, \"count\", \"value\", row.counter.count) > traceValue(trace, \"limit\", \"value\", row.counter.limit)) : row.counter.count > row.counter.limit)) {", nodeId: "unlessOver"},
     ]},
+    {name: "functions", mapped: [
+        {text: "export function addPoints(world: World, entity: Entity, points: number): number {", nodeId: "addEntry"},
+        {text: "if (scorer_2 !== undefined) scorer_2.rank = \"high\";", nodeId: "rankHigh"},
+        {text: "return {passed: true, label: \"pass\"};", nodeId: "passing"},
+        {text: "const addPointsResult = addPoints(this.world, row.entity, 2);", nodeId: "score"},
+        {text: "addPoints(world, entity, 5);", nodeId: "bonus"},
+    ]},
     {name: "math", mapped: [
         {text: "console.log(globalThis.JSENGINE_BLUEPRINT_TRACE ? traceValue(trace, \"nested\", \"result\", traceValue(trace, \"negated\", \"result\", -traceValue(trace, \"sum\", \"result\", traceValue(trace, \"left\", \"value\", row.calculator.left) + traceValue(trace, \"right\", \"value\", row.calculator.right))) * traceValue(trace, \"difference\", \"result\", traceValue(trace, \"left\", \"value\", row.calculator.left) - (-2))) : (-(row.calculator.left + row.calculator.right)) * (row.calculator.left - (-2)));", nodeId: "printNested"},
     ]},
@@ -75,6 +87,10 @@ const CASES: readonly CompileCase[] = [
     {name: "scene", mapped: [
         {text: "loadScene(this.world, \"scenes/next.scene.json\");", nodeId: "next"},
         {text: "this.world.requestQuit();", nodeId: "leave"},
+    ]},
+    {name: "scripts", mapped: [
+        {text: "const awardBonusResult = awardBonus(this.world, (globalThis.JSENGINE_BLUEPRINT_TRACE ? traceValue(trace, \"self\", \"entity\", row.entity) : row.entity), undefined, true);", nodeId: "bonus"},
+        {text: "announce(\"scored\");", nodeId: "say"},
     ]},
     {name: "spawning", mapped: [
         {text: "Vec.copy(spawned.rootComponent(LocalPosition).xyz, (globalThis.JSENGINE_BLUEPRINT_TRACE ? traceValue(trace, \"here\", \"value\", row.localPosition.xyz) : row.localPosition.xyz));", nodeId: "spawnShot"},

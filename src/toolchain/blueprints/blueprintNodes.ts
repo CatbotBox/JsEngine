@@ -3,11 +3,13 @@ import {APP_NODES} from "./nodes/app";
 import {AUDIO_NODES} from "./nodes/audio";
 import {CAST_NODES} from "./nodes/casts";
 import {CONTACT_NODES} from "./nodes/contacts";
+import {CUSTOM_EVENT_NODES} from "./nodes/customEvents";
 import {DEBUG_NODES} from "./nodes/debug";
 import {ENTITY_NODES} from "./nodes/entities";
 import {EVENT_NODES} from "./nodes/events";
 import {FIELD_NODES} from "./nodes/fields";
 import {FLOW_NODES} from "./nodes/flow";
+import {FUNCTION_NODES} from "./nodes/functions";
 import {INPUT_NODES} from "./nodes/input";
 import {MATH_NODES} from "./nodes/math";
 import {SCENE_NODES} from "./nodes/scene";
@@ -22,6 +24,7 @@ export const BLUEPRINT_NODES: ReadonlyMap<string, BlueprintNodeDefinition> = new
     ...INPUT_NODES,
     ...CONTACT_NODES,
     ...UI_EVENT_NODES,
+    ...CUSTOM_EVENT_NODES,
     ...FLOW_NODES,
     ...MATH_NODES,
     ...VECTOR_NODES,
@@ -35,4 +38,5 @@ export const BLUEPRINT_NODES: ReadonlyMap<string, BlueprintNodeDefinition> = new
     ...SCENE_NODES,
     ...APP_NODES,
     ...DEBUG_NODES,
+    ...FUNCTION_NODES,
 ].map(definition => [definition.type, definition]));

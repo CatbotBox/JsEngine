@@ -1,0 +1,89 @@
+{
+  "format": "jsengine-blueprint",
+  "version": 1,
+  "component": {
+    "name": "Caller",
+    "category": "Blueprint Cases",
+    "requires": [],
+    "includeDisabled": false
+  },
+  "variables": [
+    {
+      "name": "score",
+      "type": "number",
+      "default": 0
+    }
+  ],
+  "settings": {
+    "after": [],
+    "before": [],
+    "roles": "ClientAndServer",
+    "predicted": false
+  },
+  "nodes": [
+    {
+      "id": "tick",
+      "type": "event.tick",
+      "at": [0, 0],
+      "values": {}
+    },
+    {
+      "id": "scaled",
+      "type": "script.call",
+      "at": [240, 0],
+      "values": {
+        "function": "scripts/scoring#scaledPoints",
+        "points": 4
+      }
+    },
+    {
+      "id": "store",
+      "type": "variable.set",
+      "at": [480, 0],
+      "values": {
+        "variable": "score"
+      }
+    },
+    {
+      "id": "self",
+      "type": "entity.self",
+      "at": [480, 160],
+      "values": {}
+    },
+    {
+      "id": "bonus",
+      "type": "script.call",
+      "at": [720, 0],
+      "values": {
+        "function": "scripts/scoring#awardBonus",
+        "doubled": true
+      }
+    },
+    {
+      "id": "printBonus",
+      "type": "debug.print",
+      "at": [960, 0],
+      "values": {}
+    },
+    {
+      "id": "say",
+      "type": "script.call",
+      "at": [1200, 0],
+      "values": {
+        "function": "scripts/scoring#announce",
+        "message": "scored"
+      }
+    }
+  ],
+  "links": [
+    ["tick.then", "scaled.in"],
+    ["scaled.then", "store.in"],
+    ["scaled.result", "store.value"],
+    ["store.then", "bonus.in"],
+    ["self.entity", "bonus.target"],
+    ["bonus.then", "printBonus.in"],
+    ["bonus.result", "printBonus.value"],
+    ["printBonus.then", "say.in"]
+  ],
+  "functions": []
+}

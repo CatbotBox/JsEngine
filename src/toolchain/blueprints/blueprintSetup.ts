@@ -1,14 +1,27 @@
-import type {BlueprintNode} from "../../engine/blueprints/blueprintDocument";
+import type {BlueprintFunction, BlueprintNode, BlueprintParameter} from "../../engine/blueprints/blueprintDocument";
 import {BLUEPRINT_ASSET_TYPES, isBlueprintAssetType} from "../../engine/blueprints/blueprintValues";
 import type {BlueprintValueType} from "../../engine/blueprints/blueprintValues";
 import {describeJson} from "../../engine/scene/sceneDocument";
 import {INPUT_MAP_RESOURCE_NAME} from "../../engine/input/inputMap";
 import {PROJECT_MANIFEST_FILE} from "../../engine/project/projectManifest";
 import {closeMatchHint} from "../projectData/closeMatchHint";
-import type {BlueprintCatalogField} from "./blueprintCatalog";
+import type {BlueprintCatalogField, BlueprintCatalogFunction} from "./blueprintCatalog";
+import type {CustomEvent} from "./blueprintCustomEvents";
+import {InteropSetup, settingPath} from "./blueprintInteropSetup";
 import {identifierFrom, upperFirst} from "./blueprintNames";
-import type {BlueprintFieldOwner, BlueprintFieldReference, ComponentDefault, CountRange, CreatedComponent, FieldUse, NodeSettings, NodeSetup} from "./blueprintNodeDefinition";
+import type {
+    BlueprintFieldOwner,
+    BlueprintFieldReference,
+    ComponentDefault,
+    CountRange,
+    CreatedComponent,
+    FieldUse,
+    NodeSettings,
+    NodeSetup,
+    RaisedEvent,
+} from "./blueprintNodeDefinition";
 import type {BlueprintProblems} from "./blueprintProblems";
+import type {BlueprintBody} from "./blueprintGraphBodies";
 import type {BlueprintScope, ScopeType} from "./blueprintScope";
 
 const FIELD_SEPARATOR = ".";
@@ -18,12 +31,13 @@ const OWN_ROW_WRITES: readonly FieldUse[] = ["write", "add"];
 const HANDLED_TYPES = `number, integer, boolean, string, vec2, vec3 and entity fields, and ${BLUEPRINT_ASSET_TYPES.join(", ")} assets`;
 const NO_FIELDS: ReadonlyMap<string, BlueprintCatalogField> = new Map<string, BlueprintCatalogField>();
 
-function settingPath(setting: string): string {
-    return `values.${setting}`;
-}
-
 function missingSetting(kind: string, setting: string): never {
     throw new Error(`the ${kind} setting ${settingPath(setting)} was not resolved before emit`);
+}
+
+function remembered<T>(known: Map<string, T>, setting: string, resolved: T | undefined): T | undefined {
+    if (resolved !== undefined) known.set(setting, resolved);
+    return resolved;
 }
 
 export class NodeSettingsResolver implements NodeSetup {
@@ -33,6 +47,11 @@ export class NodeSettingsResolver implements NodeSetup {
     private readonly actions = new Map<string, string>();
     private readonly scenes = new Map<string, string>();
     private readonly counts = new Map<string, number>();
+    private readonly projectFunctions = new Map<string, BlueprintCatalogFunction>();
+    private readonly graphFunctions = new Map<string, BlueprintFunction>();
+    private readonly customEvents = new Map<string, CustomEvent>();
+    private readonly raisedEvents = new Map<string, RaisedEvent>();
+    private readonly interop: InteropSetup;
 
     public readonly settings: NodeSettings = {
         field: setting => this.fields.get(setting) ?? missingSetting("field", setting),
@@ -42,9 +61,38 @@ export class NodeSettingsResolver implements NodeSetup {
         action: setting => this.actions.get(setting) ?? missingSetting("action", setting),
         scene: setting => this.scenes.get(setting) ?? missingSetting("scene", setting),
         count: setting => this.counts.get(setting) ?? missingSetting("count", setting),
+        projectFunction: setting => this.projectFunctions.get(setting) ?? missingSetting("function", setting),
+        graphFunction: setting => this.graphFunctions.get(setting) ?? missingSetting("function", setting),
+        customEvent: setting => this.customEvents.get(setting) ?? missingSetting("event", setting),
+        raisedEvent: setting => this.raisedEvents.get(setting) ?? missingSetting("event", setting),
     };
 
-    public constructor(private readonly node: BlueprintNode, private readonly scope: BlueprintScope, private readonly problems: BlueprintProblems) {
+    public constructor(private readonly node: BlueprintNode, private readonly scope: BlueprintScope, private readonly problems: BlueprintProblems, body: BlueprintBody) {
+        this.interop = new InteropSetup(node, scope, body, (subject, message) => this.problem(subject, message));
+    }
+
+    public projectFunction(setting: string): BlueprintCatalogFunction | undefined {
+        return remembered(this.projectFunctions, setting, this.interop.projectFunction(setting));
+    }
+
+    public graphFunction(setting: string): BlueprintFunction | undefined {
+        return remembered(this.graphFunctions, setting, this.interop.graphFunction(setting));
+    }
+
+    public functionInputs(): readonly BlueprintParameter[] | undefined {
+        return this.interop.functionParameters("inputs");
+    }
+
+    public functionOutputs(): readonly BlueprintParameter[] | undefined {
+        return this.interop.functionParameters("outputs");
+    }
+
+    public customEvent(setting: string, parametersSetting: string): CustomEvent | undefined {
+        return remembered(this.customEvents, setting, this.interop.customEvent(setting, parametersSetting));
+    }
+
+    public raisedEvent(setting: string): RaisedEvent | undefined {
+        return remembered(this.raisedEvents, setting, this.interop.raisedEvent(setting));
     }
 
     public field(setting: string, use: FieldUse): BlueprintFieldReference | undefined {

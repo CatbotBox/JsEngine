@@ -33,6 +33,7 @@ export const NETWORK_ROLES = engineName(ENGINE_CORE, "NetworkRoles");
 export const WORLD_TYPE = engineName(ENGINE_CORE, "World");
 export const ENTITY_TYPE = engineName(ENGINE_CORE, "Entity");
 export const NULL_ENTITY = engineName(ENGINE_CORE, "NULL_ENTITY");
+export const RESOURCE_CLASS = engineName(ENGINE_CORE, "Resource");
 export const COMPONENT_LOOKUP = engineName(ENGINE_CORE, "ComponentLookup");
 export const TRY_GET_COMPONENT_FOR_WRITE = engineName(ENGINE_CORE, "tryGetComponentForWrite");
 export const INPUT_RESOURCE = engineName(ENGINE_INPUT, "Input");

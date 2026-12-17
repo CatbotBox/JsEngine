@@ -2,7 +2,8 @@ import {parseBlueprintFile} from "../../engine/blueprints/blueprintFile";
 import type {BlueprintDocument, BlueprintNode} from "../../engine/blueprints/blueprintDocument";
 import type {BlueprintReportNode, BlueprintReportProblem, BlueprintReportResponse} from "../../editor/project/blueprintReportApi";
 import type {BlueprintCatalog} from "./blueprintCatalog";
-import {blueprintNodeTitle} from "./blueprintPalette";
+import type {BlueprintBody} from "./blueprintGraphBodies";
+import {blueprintNodeCategory, blueprintNodeTitle} from "./blueprintNodeLabels";
 import {keyedPalette, keyedPaletteOf} from "./blueprintPaletteCache";
 import type {KeyedPalette} from "./blueprintPaletteCache";
 import {BLUEPRINT_NODES} from "./blueprintNodes";
@@ -27,11 +28,15 @@ function reportProblemOf(problem: BlueprintProblem): BlueprintReportProblem {
     return nodeId === undefined ? {subject, message} : {nodeId, subject, message};
 }
 
-function reportNodeOf(node: BlueprintNode, scope: BlueprintScope): BlueprintReportNode {
+function reportNodeOf(node: BlueprintNode, scope: BlueprintScope, body: BlueprintBody): BlueprintReportNode {
     const definition = BLUEPRINT_NODES.get(node.type);
     if (definition === undefined) return {id: node.id, title: node.type, category: UNKNOWN_NODE_CATEGORY, pins: []};
-    const pins = definition.pins(new NodeSettingsResolver(node, scope, new BlueprintProblems(scope.path)));
-    return {id: node.id, title: blueprintNodeTitle(definition, node.values), category: definition.category, pins: pins ?? []};
+    const pins = definition.pins(new NodeSettingsResolver(node, scope, new BlueprintProblems(scope.path), body));
+    return {id: node.id, title: blueprintNodeTitle(definition, node.values), category: blueprintNodeCategory(definition, node.values), pins: pins ?? []};
+}
+
+function reportNodesOf(scope: BlueprintScope): BlueprintReportNode[] {
+    return [scope.eventGraph, ...scope.functionBodies].flatMap(body => body.nodes.map(node => reportNodeOf(node, scope, body)));
 }
 
 function paletteFields(keyed: KeyedPalette, knownPaletteKeyOrUndefined: string | undefined): Pick<BlueprintReportResponse, "paletteKey" | "palette"> {
@@ -47,7 +52,7 @@ function parsedReport(document: BlueprintDocument, path: string, catalog: Bluepr
     const nodeScope = new BlueprintScope(document, catalog, path);
     return {
         ...paletteFields(keyedPaletteOf(document, catalog, path), knownPaletteKeyOrUndefined),
-        nodes: document.nodes.map(node => reportNodeOf(node, nodeScope)),
+        nodes: reportNodesOf(nodeScope),
         problems: compiled.problems.map(reportProblemOf),
         generatedFile,
         nodeMap: compiled.nodeMap,

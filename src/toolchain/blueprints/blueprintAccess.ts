@@ -1,7 +1,7 @@
 import {isBlueprintAssetType} from "../../engine/blueprints/blueprintValues";
 import type {BlueprintAssetType, BlueprintValueType} from "../../engine/blueprints/blueprintValues";
 import {ASSET_VALUE_TYPES, ENTITY_TYPE, NULL_ENTITY, READONLY_VEC_TYPE, VEC2, VEC3} from "./blueprintEngineNames";
-import {vectorText} from "./blueprintModule";
+import {VECTOR_LENGTHS, vectorText} from "./blueprintModule";
 import type {BlueprintModule} from "./blueprintModule";
 import {identifierFrom, lowerFirst, optionalPropertyAccess, propertyAccess, propertyKey} from "./blueprintNames";
 import type {BlueprintNames} from "./blueprintNames";
@@ -15,9 +15,6 @@ const RESOURCE_MEMBER_SUFFIX = "Resource";
 const LOOKUP_MEMBER_SUFFIX = "Lookup";
 const READ_ONLY_HINT = "READ_ONLY";
 const READ_ONLY_VALUE = "true";
-const VEC2_LENGTH = 2;
-const VEC3_LENGTH = 3;
-const VECTOR_LENGTHS: Readonly<Record<"vec2" | "vec3", number>> = {vec2: VEC2_LENGTH, vec3: VEC3_LENGTH};
 const SCALAR_FALLBACKS: Readonly<Record<"number" | "integer" | "boolean" | "string", string>> = {number: "0", integer: "0", boolean: "false", string: "\"\""};
 const STREAMED_ASSET_TYPE = "unknown";
 
@@ -86,12 +83,12 @@ export class FieldAccess {
         return member;
     }
 
-    private withFallback(optionalAccess: string, type: BlueprintValueType): BlueprintExpression {
+    public withFallback(optionalAccess: string, type: BlueprintValueType): BlueprintExpression {
         if (isBlueprintAssetType(type)) return atomic(optionalAccess);
         return compound(`${optionalAccess} ?? ${this.fallbackOf(type)}`);
     }
 
-    private fallbackOf(type: BlueprintValueType): string {
+    public fallbackOf(type: BlueprintValueType): string {
         switch (type) {
             case "vec2":
                 return this.module.constant("ZERO_VEC2", vectorText(this.module.value(VEC2), []));

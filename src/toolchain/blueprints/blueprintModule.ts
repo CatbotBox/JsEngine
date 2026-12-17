@@ -3,7 +3,10 @@ import type {BlueprintValue, BlueprintValueType} from "../../engine/blueprints/b
 import {PREFAB_ASSET_TYPE_NAME} from "../../engine/scene/fieldSchema";
 import {GENERATED_INDENT} from "../generate/generatedModule";
 import type {BlueprintImport} from "./blueprintCatalog";
-import {ASSET_VALUE_TYPES, COMPONENT_CLASS, COMPONENT_SCHEMA, NULL_ENTITY, VEC2, VEC3} from "./blueprintEngineNames";
+import type {CustomEvent} from "./blueprintCustomEvents";
+import {ASSET_VALUE_TYPES, COMPONENT_CLASS, COMPONENT_SCHEMA, ENTITY_TYPE, NULL_ENTITY, READONLY_VEC_TYPE, VEC2, VEC3} from "./blueprintEngineNames";
+import {EventQueueLines} from "./blueprintEventQueues";
+import type {CustomEventCalls} from "./blueprintEventQueues";
 import {BlueprintImports} from "./blueprintImports";
 import {BlueprintNames} from "./blueprintNames";
 import type {ModuleContext} from "./blueprintNodeDefinition";
@@ -11,7 +14,10 @@ import type {BlueprintScope} from "./blueprintScope";
 
 export const STARTED_TAG_SUFFIX = "Started";
 export const SYSTEM_SUFFIX = "System";
-export const LOCAL_NAMES: readonly string[] = ["row", "wrote", "remaining", "input", "steps", "event", "action", "world"];
+export const LOCAL_NAMES: readonly string[] = ["row", "wrote", "remaining", "input", "steps", "event", "action", "world", "entity"];
+const VEC2_LENGTH = 2;
+const VEC3_LENGTH = 3;
+export const VECTOR_LENGTHS: Readonly<Record<"vec2" | "vec3", number>> = {vec2: VEC2_LENGTH, vec3: VEC3_LENGTH};
 
 const VALUE_SEPARATOR = ", ";
 const VECTOR_FACTORY = "alloc";
@@ -33,6 +39,12 @@ export function vectorText(constructorName: string, values: readonly number[]): 
     return `${constructorName}.${VECTOR_FACTORY}(${values.map(String).join(VALUE_SEPARATOR)})`;
 }
 
+function parameterNamesOf(scope: BlueprintScope): string[] {
+    const functionInputs = scope.document.functions.flatMap(graphFunction => graphFunction.inputs);
+    const eventParameters = [...scope.customEvents.values()].flatMap(event => event.parameters);
+    return [...functionInputs, ...eventParameters].map(parameter => parameter.name);
+}
+
 function schemaCall(field: OwnField): string {
     const key = JSON.stringify(field.key);
     if (!isBlueprintAssetType(field.type)) return `.${field.type}(${key})`;
@@ -51,13 +63,25 @@ export class BlueprintModule implements ModuleContext {
     private readonly nodeConstants = new Map<string, NamedText>();
     private readonly constantsInOrder: NamedText[] = [];
     private readonly functions = new Map<string, NamedText>();
+    private readonly eventQueues: EventQueueLines;
 
     public constructor(private readonly scope: BlueprintScope) {
         const name = scope.document.component.name;
         this.componentName = this.exactName(name);
         this.tagName = this.exactName(`${name}${STARTED_TAG_SUFFIX}`);
         this.systemName = this.exactName(`${name}${SYSTEM_SUFFIX}`);
+        for (const graphFunction of scope.document.functions) this.exactName(graphFunction.name);
         for (const local of LOCAL_NAMES) this.names.claim(local);
+        for (const parameter of parameterNamesOf(scope)) if (!this.names.isTaken(parameter)) this.names.claim(parameter);
+        this.eventQueues = new EventQueueLines(this, scope.customEvents);
+    }
+
+    public customEventCalls(event: CustomEvent, world: string): CustomEventCalls {
+        return this.eventQueues.calls(event, world);
+    }
+
+    public eventQueueBlocks(): (readonly string[])[] {
+        return this.eventQueues.blocks();
     }
 
     public value(source: BlueprintImport): string {
@@ -123,6 +147,7 @@ export class BlueprintModule implements ModuleContext {
             `${GENERATED_INDENT}${GENERATED_INDENT}.category(${JSON.stringify(document.component.category)})`,
             `${GENERATED_INDENT}${GENERATED_INDENT}.build();`,
             ...(fields.length === 0 ? [] : ["", ...fields]),
+            ...this.eventQueues.raiseLines(),
             "}",
         ];
     }
@@ -153,6 +178,24 @@ export class BlueprintModule implements ModuleContext {
                 return this.value(NULL_ENTITY);
             default:
                 return isBlueprintAssetType(type) ? NO_ASSET : String(value);
+        }
+    }
+
+    public valueTypeText(type: BlueprintValueType): string {
+        switch (type) {
+            case "number":
+            case "integer":
+                return "number";
+            case "boolean":
+            case "string":
+                return type;
+            case "entity":
+                return this.type(ENTITY_TYPE);
+            case "vec2":
+            case "vec3":
+                return `${this.type(READONLY_VEC_TYPE)}<${VECTOR_LENGTHS[type]}>`;
+            default:
+                return `${this.type(ASSET_VALUE_TYPES[type])} | ${NO_ASSET}`;
         }
     }
 
