@@ -5,11 +5,15 @@ import type {EditorAppProject} from "./editorAppProject";
 
 const STAY = false;
 
+export function editorAppHasUnsavedDocuments(project: EditorAppProject): boolean {
+    return project.workspace?.scenes.dirty === true || project.dataAssets?.dirty === true || project.projectSettings?.dirty === true || project.blueprints.editors()?.anyDirty === true;
+}
+
 function unsavedDocumentsOf(project: EditorAppProject): UnsavedDocuments {
     const workspace = project.workspace, dataAssets = project.dataAssets, settings = project.projectSettings, blueprints = project.blueprints.editors();
     return {
         get dirty(): boolean {
-            return workspace?.scenes.dirty === true || dataAssets?.dirty === true || settings?.dirty === true || blueprints?.anyDirty === true;
+            return editorAppHasUnsavedDocuments(project);
         },
         save: async () => {
             if (dataAssets?.dirty === true) await dataAssets.save();
