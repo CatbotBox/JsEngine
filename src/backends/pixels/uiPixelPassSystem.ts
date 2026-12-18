@@ -36,14 +36,14 @@ import {UiDrawListSystem} from "../../engine/ui/node/uiDrawListSystem";
 import {UiLayoutSystem} from "../../engine/ui/node/uiLayoutSystem";
 import {UiRect} from "../../engine/ui/node/uiRect";
 import {SnappedUiRect, snappedUiEdge} from "../../engine/ui/node/uiSnapping";
-import {PixelFramebuffer} from "./pixelFramebuffer";
+import {FRONTMOST_DEPTH, PixelFramebuffer} from "./pixelFramebuffer";
 import {PixelRenderSystemGroup} from "./pixelRenderSystemGroup";
 import {SpritePixelPassSettings} from "./2d/spritePixelPassSettings";
 import {UiPixelImages} from "./uiPixelImages";
 import {uiUnitWidthPx, UiPixelScaleSnappingSystem} from "./uiPixelScaleSnappingSystem";
 import {HALF} from "../../engine/math/units";
 
-const UI_DEPTH = -Infinity;
+const UI_DEPTH = FRONTMOST_DEPTH;
 const UNIT_WIDTH_PX_PER_LINE_PX = 8;
 const MIN_LINE_PX = 1;
 const THICK_LINE_FACTOR = 2;
@@ -211,11 +211,7 @@ export class UiPixelPassSystem extends System {
         const area = this._area.set(left, top, right, bottom).intersect(this._clip);
         if (area.isEmpty) return;
         framebuffer.markDrawn(area.left, area.top, area.right, area.bottom);
-        const widthPx = framebuffer.widthPx;
-        for (let y = area.top; y < area.bottom; y++) {
-            const rowIndex = y * widthPx;
-            for (let x = area.left; x < area.right; x++) framebuffer.writeRgb(rowIndex + x, UI_DEPTH, rgb);
-        }
+        framebuffer.fillFrontmostRgb(area.left, area.top, area.right, area.bottom, rgb);
     }
 
     private drawText(framebuffer: PixelFramebuffer, list: UiDrawList, command: number, unitWidthPx: number, unitHeightPx: number, rgb: number): void {

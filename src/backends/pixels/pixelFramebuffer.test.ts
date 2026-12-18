@@ -1,5 +1,5 @@
 import {describe, expect, test} from "../../engine/testing/harness";
-import {PixelFramebuffer} from "./pixelFramebuffer";
+import {FRONTMOST_DEPTH, PixelFramebuffer} from "./pixelFramebuffer";
 import {mixRgb, OPAQUE_ALPHA, pixelOfRgb, rgbOfPixel, TRANSPARENT_ALPHA} from "./pixelPacking";
 import {HALF} from "../../engine/math/units";
 
@@ -9,6 +9,7 @@ const PIXELS_PER_UNIT_X = 8;
 const RED_RGB = 0xFF0000, BLUE_RGB = 0x0000FF;
 const NEAR = 1, FAR = 5;
 const HALF_ALPHA = 128;
+const FILL_LEFT = 1, FILL_TOP = 0, FILL_RIGHT = 3, FILL_BOTTOM = 2;
 
 function framebuffer(): PixelFramebuffer {
     const buffer = new PixelFramebuffer();
@@ -43,6 +44,16 @@ describe("PixelFramebuffer", () => {
         buffer.writeRgb(0, NEAR, BLUE_RGB);
         expect(buffer.rgbAt(0, 0)).toBe(BLUE_RGB);
         expect(buffer.depthAt(0, 0)).toBe(NEAR);
+    });
+
+    test("a frontmost fill paints its rectangle over every depth, opaque and at the frontmost depth, like writes at that depth, and leaves the rest alone", () => {
+        const filled = framebuffer(), written = framebuffer();
+        for (const buffer of [filled, written]) buffer.writeRgb(FILL_LEFT + FILL_TOP * SIZE.widthPx, NEAR, BLUE_RGB);
+        filled.fillFrontmostRgb(FILL_LEFT, FILL_TOP, FILL_RIGHT, FILL_BOTTOM, RED_RGB);
+        for (let y = FILL_TOP; y < FILL_BOTTOM; y++) for (let x = FILL_LEFT; x < FILL_RIGHT; x++) written.writeRgb(y * SIZE.widthPx + x, FRONTMOST_DEPTH, RED_RGB);
+        expect(Array.from(filled.toPixelFrame().rgba)).toEqual(Array.from(written.toPixelFrame().rgba));
+        expect([filled.rgbAt(FILL_LEFT, FILL_TOP), filled.depthAt(FILL_LEFT, FILL_TOP), filled.rgbAt(FILL_RIGHT, FILL_TOP), filled.depthAt(FILL_LEFT, FILL_BOTTOM)])
+            .toEqual([RED_RGB, FRONTMOST_DEPTH, BACKGROUND_RGB, Number.POSITIVE_INFINITY]);
     });
 
     test("blending mixes with the colour already there, skips invisible pixels and respects depth", () => {
