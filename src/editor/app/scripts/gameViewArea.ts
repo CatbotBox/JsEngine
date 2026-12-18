@@ -35,5 +35,5 @@ export function gameViewArea(rect: LaidOutRect, rootScale: number, frames: Proje
 
 export function laidOutGameViewArea(view: Entity, rect: LaidOutRect, treeOrNone: UiTreeIndex | undefined, frames: ProjectWorldFrames, coveredUnits: readonly ScreenBox[] = NOTHING_COVERED): ProjectViewArea | undefined {
     const node = treeOrNone === undefined ? NOT_IN_TREE : treeOrNone.indexOf(view);
-    return treeOrNone === undefined || node === NOT_IN_TREE ? undefined : gameViewArea(rect, treeOrNone.rootScaleOf(node), frames, coveredUnits);
+    return treeOrNone === undefined || node === NOT_IN_TREE ? undefined : gameViewArea(rect, treeOrNone.scaleOf(node), frames, coveredUnits);
 }

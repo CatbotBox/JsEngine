@@ -115,7 +115,7 @@ export class UiTextFieldHostSystem extends System {
         const metrics = uiTextMetricsOf(this.world);
         const offsets = storeShownOffsets(text, state, metrics, this._codePoints, this._offsets);
         const scroll = shownFieldScroll(state.scrollUnits, offsets, content.width, metrics);
-        const scale = this.rootScaleOf(entity);
+        const scale = this.scaleOf(entity);
         const caret = this._caret;
         caret.x = (content.left + offsets[shownCaretIndex(text, state)] - scroll) * scale;
         caret.y = content.top * scale;
@@ -123,10 +123,10 @@ export class UiTextFieldHostSystem extends System {
         caret.height = TEXT_FIELD_LINES * scale;
     }
 
-    private rootScaleOf(entity: Entity): number {
+    private scaleOf(entity: Entity): number {
         const tree = this.world.resources.tryGet(UiTreeIndex);
         const node = tree?.indexOf(entity) ?? NOT_IN_TREE;
-        return node === NOT_IN_TREE ? DEFAULT_SCALE : tree!.rootScaleOf(node);
+        return node === NOT_IN_TREE ? DEFAULT_SCALE : tree!.scaleOf(node);
     }
 
     private pushCopyText(clipboard: UiClipboardHost | undefined, editing: TextEditing | undefined): void {

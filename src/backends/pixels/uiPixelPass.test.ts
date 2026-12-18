@@ -3,7 +3,7 @@ import {MemoryPlatform} from "../../engine/testing/memoryPlatform";
 import {createSystems} from "../../engine/core/createSystems";
 import {System, Unchanged} from "../../engine/core";
 import {World} from "../../engine/core/world";
-import type {Entity, EntityManager} from "../../engine/core";
+import type {Component, Entity, EntityManager} from "../../engine/core";
 import {Camera} from "../../engine/rendering/camera";
 import {TextColor} from "../../engine/rendering/textColor";
 import {resolveTextColorRgb} from "../../engine/rendering/textColorPalette";
@@ -91,6 +91,11 @@ const SNAPPED_UNIT_WIDTH_PX = 11;
 const PIXELS_PER_SCREEN_UNIT_X = 8;
 const SMALLER_PIXELS_PER_SCREEN_UNIT_X = 5;
 const SMALLER_SNAPPED_UNIT_WIDTH_PX = 7;
+const HALF_SCALE = 0.5;
+const HALF_UNIT_WIDTH_PX = 4, HALF_UNIT_HEIGHT_PX = 8;
+const PANEL_OFFSET_UNITS = 2;
+const INNER_OFFSET_UNITS = 3;
+const INNER_SIZE_UNITS = 2;
 const WIDE_TEXT_ROW = 4;
 const ELLIPSIS_ROW = 3;
 const LAST_HELLO_COLUMN = 5;
@@ -392,16 +397,33 @@ describe("UiPixelPassSystem", () => {
         expect(world.resources.get(UiScaleSnapping).effectiveScale(UNSNAPPED_SCALE)).toBe(SNAPPED_UNIT_WIDTH_PX / PIXELS_PER_SCREEN_UNIT_X);
     });
 
+    test("a scaled subtree fills the place its parent gives it and draws its children in the snapped scale's whole-pixel units", () => {
+        const placedBox = (x: number, y: number, width: number, height: number, background: TextColor): Component[] =>
+            [Object.assign(new UiOffset(), {x, y}), Object.assign(new UiSize(), {widthMode: "fixed", width, heightMode: "fixed", height}), Object.assign(new UiBox(), {background})];
+        const {frame} = render(em => {
+            const panel = em.createEntity("panel", [...placedBox(PANEL_OFFSET_UNITS, PANEL_OFFSET_UNITS, PANEL_WIDTH, PANEL_HEIGHT, TextColor.BLUE), uiScale(HALF_SCALE)]);
+            attach(em, panel, [em.createEntity("inner", placedBox(INNER_OFFSET_UNITS, INNER_OFFSET_UNITS, INNER_SIZE_UNITS, INNER_SIZE_UNITS, TextColor.RED))]);
+            attach(em, em.createEntity("root", [new UiLayout()]), [panel]);
+        });
+        const panelLeft = PANEL_OFFSET_UNITS * UNIT_WIDTH_PX, panelTop = PANEL_OFFSET_UNITS * UNIT_HEIGHT_PX;
+        const innerLeft = panelLeft + INNER_OFFSET_UNITS * HALF_UNIT_WIDTH_PX, innerTop = panelTop + INNER_OFFSET_UNITS * HALF_UNIT_HEIGHT_PX;
+        const innerRight = innerLeft + INNER_SIZE_UNITS * HALF_UNIT_WIDTH_PX, innerBottom = innerTop + INNER_SIZE_UNITS * HALF_UNIT_HEIGHT_PX;
+        expect([...rgbsIn(frame, innerLeft, innerTop, innerRight, innerBottom)]).toEqual([RED_RGB]);
+        expect([rgbAt(frame, innerLeft - 1, innerTop), rgbAt(frame, innerRight, innerTop), rgbAt(frame, innerLeft, innerBottom)]).toEqual([BLUE_RGB, BLUE_RGB, BLUE_RGB]);
+        const panelRight = panelLeft + PANEL_WIDTH * UNIT_WIDTH_PX, panelBottom = panelTop + PANEL_HEIGHT * UNIT_HEIGHT_PX;
+        expect([rgbAt(frame, panelRight - 1, panelBottom - 1), rgbAt(frame, panelRight, panelTop), rgbAt(frame, panelLeft, panelBottom)]).toEqual([BLUE_RGB, BACKGROUND_RGB, BACKGROUND_RGB]);
+    });
+
     test("a changed pixelsPerScreenUnitX snaps the roots again before the next layout", () => {
         const settings = new PixelRenderSettings();
         const {world} = render((em, renderWorld) => {
             renderWorld.resources.insert(settings);
             em.createEntity("root", [uiScale(UNSNAPPED_SCALE), text("A", TextColor.RED)]);
         });
-        expect(world.resources.get(UiDrawList).rootScales).toEqual([SNAPPED_UNIT_WIDTH_PX / PIXELS_PER_SCREEN_UNIT_X]);
+        expect(world.resources.get(UiDrawList).slotScales).toEqual([SNAPPED_UNIT_WIDTH_PX / PIXELS_PER_SCREEN_UNIT_X]);
         settings.pixelsPerScreenUnitX = SMALLER_PIXELS_PER_SCREEN_UNIT_X;
         world.step();
-        expect(world.resources.get(UiDrawList).rootScales).toEqual([SMALLER_SNAPPED_UNIT_WIDTH_PX / SMALLER_PIXELS_PER_SCREEN_UNIT_X]);
+        expect(world.resources.get(UiDrawList).slotScales).toEqual([SMALLER_SNAPPED_UNIT_WIDTH_PX / SMALLER_PIXELS_PER_SCREEN_UNIT_X]);
     });
 
     test("on a transparent overlay antialiased text keeps its colour and blends its alpha", () => {

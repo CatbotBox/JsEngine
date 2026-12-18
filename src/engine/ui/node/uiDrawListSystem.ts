@@ -137,11 +137,14 @@ export class UiDrawListSystem extends System {
     private build(index: UiTreeIndex, list: UiDrawList): void {
         list.clear();
         list.textMetrics = uiTextMetricsOf(this.world);
-        const roots = index.roots, scales = index.rootScales, subtreeEnd = index.subtreeEnd;
+        const roots = index.roots, rootScales = index.rootScales, scales = index.scales, subtreeEnd = index.subtreeEnd;
         for (let i = 0; i < roots.length; i++) {
-            list.beginRoot(scales[i]);
+            list.beginRoot(rootScales[i]);
             const root = roots[i];
-            for (let node = root; node < subtreeEnd[root]; node++) this.emitNode(list, node);
+            for (let node = root; node < subtreeEnd[root]; node++) {
+                list.useScale(scales[node]);
+                this.emitNode(list, node);
+            }
         }
         list.finish();
     }

@@ -73,7 +73,7 @@ export class EditorAppBlueprintViewSystem extends System {
         this._canvases.stream(CANVAS_COMPONENTS, WITH_ENTITY).consume(({entity, rect}) => {
             const node = tree === undefined ? NOT_IN_TREE : tree.indexOf(entity);
             if (tree === undefined || node === NOT_IN_TREE || measured !== NULL_ENTITY) return;
-            const scale = tree.rootScaleOf(node);
+            const scale = tree.scaleOf(node);
             const left = rect.x * scale, top = rect.y * scale;
             blueprints.placement.place(entity, {left, top, right: left + rect.width * scale, bottom: top + rect.height * scale}, scale);
             measured = entity;
