@@ -1,7 +1,6 @@
 import {System} from "@jsengine/engine/core";
 import type {Entity, SystemCtor} from "@jsengine/engine/core";
 import {RenderingSystemGroup} from "@jsengine/engine/rendering";
-import type {TextColor} from "@jsengine/engine/rendering";
 import {TranslationSystemGroup} from "@jsengine/engine/translation";
 import {revealTreeNode, scrollToListRow, selectListRows, setTreeNodeExpanded, UiEvents, UiListSelection, UiTreeSources, UiTreeViewState} from "@jsengine/engine/ui";
 import type {UiTreeRowBadge} from "@jsengine/engine/ui";
@@ -11,7 +10,8 @@ import type {ProjectPanel} from "../../model/projectPanel";
 import {editorAppLookOf} from "./editorAppLook";
 import {EditorAppProject} from "./editorAppProject";
 import {EditorAppProjectFolders} from "./projectComponents";
-import {treeBadgeOf} from "./projectItemLook";
+import {filePictureOf, projectImagesOf, treeBadgeOf} from "./projectItemLook";
+import type {PictureBox} from "./projectItemLook";
 import {EditorAppProjectPanelSystem} from "./projectPanelHost";
 import {EditorAppProjectPanel} from "./projectPanelResource";
 
@@ -23,7 +23,8 @@ const NEVER_SHOWN = -1;
 
 interface ShownFolderBadge {
     readonly iconsVersion: number;
-    readonly foreground: TextColor | undefined;
+    readonly thumbnailsArrived: number;
+    readonly pictureOrNone: PictureBox | undefined;
     readonly badgeOrNone: UiTreeRowBadge | undefined;
 }
 
@@ -34,7 +35,7 @@ function shownFolderOf(panel: ProjectPanel): string | undefined {
 export class EditorAppProjectFolderSystem extends System {
     private readonly _trees = this.createEntityQuery([EditorAppProjectFolders, UiTreeViewState, UiListSelection]);
     private _shown!: EditorAppProjectPanel;
-    private _badge: ShownFolderBadge = {iconsVersion: NEVER_SHOWN, foreground: undefined, badgeOrNone: undefined};
+    private _badge: ShownFolderBadge = {iconsVersion: NEVER_SHOWN, thumbnailsArrived: NEVER_SHOWN, pictureOrNone: undefined, badgeOrNone: undefined};
 
     override updateAfter(): readonly SystemCtor<System>[] {
         return [TranslationSystemGroup, EditorAppProjectPanelSystem];
@@ -61,8 +62,8 @@ export class EditorAppProjectFolderSystem extends System {
         const folders = this._shown.folders;
         if (views.length !== folders.views.size || views.some(view => !folders.views.has(view))) folders.views = new Set(views);
         const project = resources.getOrCreate(EditorAppProject);
-        folders.showBadges(this.folderBadgeOrNone(project.fileIcons, editorAppLookOf(this.world).folderBadgeForegroundOrNone));
         const panel = project.projectPanel;
+        folders.showBadges(this.folderBadgeOrNone(project.fileIcons, panel, editorAppLookOf(this.world).folderPictureOrNone));
         if (panel === undefined) return;
         const events = resources.tryGet(UiEvents);
         this._trees.stream(TREE_COMPONENTS, WITH_ENTITY).consume(({entity, state, selection}) => {
@@ -71,11 +72,13 @@ export class EditorAppProjectFolderSystem extends System {
         });
     }
 
-    private folderBadgeOrNone(icons: FileTypeIcons, foregroundOrNone: TextColor | undefined): UiTreeRowBadge | undefined {
-        const iconsVersion = icons.version, shown = this._badge;
-        if (shown.iconsVersion === iconsVersion && shown.foreground === foregroundOrNone) return shown.badgeOrNone;
-        const badgeOrNone = foregroundOrNone === undefined ? undefined : treeBadgeOf(icons.iconOf(FOLDER_FILE_TYPE), foregroundOrNone);
-        this._badge = {iconsVersion, foreground: foregroundOrNone, badgeOrNone};
+    private folderBadgeOrNone(icons: FileTypeIcons, panelOrNone: ProjectPanel | undefined, pictureOrNone: PictureBox | undefined): UiTreeRowBadge | undefined {
+        const iconsVersion = icons.version, thumbnailsArrived = this._shown.thumbnailsArrived, shown = this._badge;
+        if (shown.iconsVersion === iconsVersion && shown.thumbnailsArrived === thumbnailsArrived && shown.pictureOrNone === pictureOrNone) return shown.badgeOrNone;
+        const projectImageOf = projectImagesOf(panelOrNone, () => this._shown.thumbnailsArrived++);
+        const picture = pictureOrNone === undefined ? undefined : filePictureOf(icons.iconOf(FOLDER_FILE_TYPE), pictureOrNone, projectImageOf);
+        const badgeOrNone = picture === undefined ? undefined : treeBadgeOf(picture);
+        this._badge = {iconsVersion, thumbnailsArrived, pictureOrNone, badgeOrNone};
         return badgeOrNone;
     }
 

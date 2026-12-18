@@ -4,7 +4,7 @@ const EDITOR_CATEGORY = "Editor";
 const NO_COMMAND = "";
 const NO_PART = "";
 
-export const PROJECT_ITEM_PARTS = {name: "name", badge: "badge", badgeText: "badgeText", thumbnail: "thumbnail", thumbnailImage: "thumbnailImage"} as const;
+export const PROJECT_ITEM_PARTS = {name: "name", badge: "badge", badgeText: "badgeText", badgeImage: "badgeImage", thumbnail: "thumbnail", thumbnailImage: "thumbnailImage"} as const;
 
 export class EditorAppProjectFolders extends Component {
     public static readonly category = EDITOR_CATEGORY;
