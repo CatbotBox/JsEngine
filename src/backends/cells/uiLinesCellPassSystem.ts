@@ -7,12 +7,17 @@ import {UiContentDrawers} from "../../engine/ui/node/uiContentDrawers";
 import {CellRenderSystemGroup} from "./cellRenderSystemGroup";
 import {UiCellPassSystem} from "./uiCellPassSystem";
 import {UiLinesCellPainter} from "./uiLinesCellPainter";
+import type {RedrawAwarePass} from "../../engine/rendering/frameRedraw";
 
-export class UiLinesCellPassSystem extends System {
+export class UiLinesCellPassSystem extends System implements RedrawAwarePass {
     public static readonly renderPass: RenderPassKind = "uiLines";
 
     private readonly _lines = this.createEntityQuery([UiLines]);
     private readonly _drawer = new UiLinesDrawer(this, lines => new UiLinesCellPainter(lines));
+
+    public drawsSameAsLastFrame(): boolean {
+        return true;
+    }
 
     override systemGroup() {
         return CellRenderSystemGroup;

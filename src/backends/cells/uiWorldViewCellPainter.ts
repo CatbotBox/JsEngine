@@ -2,6 +2,7 @@ import type {TextColor} from "../../engine/rendering/textColor";
 import type {UiDrawPainter} from "../../engine/ui/node/uiDrawList";
 import type {SnappedUiRect} from "../../engine/ui/node/uiSnapping";
 import type {ReadonlyUiWorldView} from "../../engine/ui/node/uiWorldView";
+import {UiWorldViewShownFrame} from "../../engine/ui/node/uiWorldView";
 import type {UiWorldViewDrawer} from "../../engine/ui/node/uiWorldViewDrawer";
 import {CellKind, isCellFrame} from "./cellFrame";
 import type {CellFrame} from "./cellFrame";
@@ -30,8 +31,13 @@ function copyCell(screen: ScreenBuffer, frame: CellFrame, index: number, x: numb
 export class UiWorldViewCellPainter implements UiDrawPainter<ScreenBuffer> {
     private _frame: unknown = undefined;
     private _cells: CellFrame | undefined;
+    private readonly _shown = new UiWorldViewShownFrame();
 
     public constructor(private readonly _view: ReadonlyUiWorldView, private readonly _drawer: UiWorldViewDrawer) {
+    }
+
+    public contentVersion(): number {
+        return this._shown.versionOf(this._view);
     }
 
     public paint(screen: ScreenBuffer, area: SnappedUiRect, clip: SnappedUiRect): void {

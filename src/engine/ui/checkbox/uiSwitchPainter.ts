@@ -26,16 +26,28 @@ export class UiSwitchPainter implements UiDrawPainter<UiPixelPaintTarget> {
     private _fillsEmpty = false;
     private _sizeRows = 0;
     private _borderPx = 0;
+    private _version = 0;
     private readonly _visible = new SnappedUiRect();
 
+    public contentVersion(): number {
+        return this._version;
+    }
+
     public configure(state: UiCheckboxMark, trackColor: TextColor, theme: Readonly<UiCheckboxTheme>): this {
+        const trackRgb = resolveTextColorRgb(trackColor, DEFAULT_TEXT_FOREGROUND_RGB);
+        const knobRgb = resolveTextColorRgb(theme.markColor, DEFAULT_TEXT_BACKGROUND_RGB);
+        const fillsEmpty = !TextColor.isDefault(theme.emptyColor);
+        const emptyRgb = resolveTextColorRgb(theme.emptyColor, DEFAULT_TEXT_BACKGROUND_RGB);
+        if (state === this._state && trackRgb === this._trackRgb && knobRgb === this._knobRgb && fillsEmpty === this._fillsEmpty
+            && emptyRgb === this._emptyRgb && theme.sizeRows === this._sizeRows && theme.borderPx === this._borderPx) return this;
         this._state = state;
-        this._trackRgb = resolveTextColorRgb(trackColor, DEFAULT_TEXT_FOREGROUND_RGB);
-        this._knobRgb = resolveTextColorRgb(theme.markColor, DEFAULT_TEXT_BACKGROUND_RGB);
-        this._fillsEmpty = !TextColor.isDefault(theme.emptyColor);
-        this._emptyRgb = resolveTextColorRgb(theme.emptyColor, DEFAULT_TEXT_BACKGROUND_RGB);
+        this._trackRgb = trackRgb;
+        this._knobRgb = knobRgb;
+        this._fillsEmpty = fillsEmpty;
+        this._emptyRgb = emptyRgb;
         this._sizeRows = theme.sizeRows;
         this._borderPx = theme.borderPx;
+        this._version++;
         return this;
     }
 

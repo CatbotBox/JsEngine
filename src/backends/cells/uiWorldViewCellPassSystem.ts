@@ -8,12 +8,17 @@ import {UiWorldViewDrawer} from "../../engine/ui/node/uiWorldViewDrawer";
 import {CellRenderSystemGroup} from "./cellRenderSystemGroup";
 import {UiCellPassSystem} from "./uiCellPassSystem";
 import {UiWorldViewCellPainter} from "./uiWorldViewCellPainter";
+import type {RedrawAwarePass} from "../../engine/rendering/frameRedraw";
 
-export class UiWorldViewCellPassSystem extends System {
+export class UiWorldViewCellPassSystem extends System implements RedrawAwarePass {
     public static readonly renderPass: RenderPassKind = "worldViews";
 
     private readonly _views = this.createEntityQuery([UiWorldView]);
     private readonly _drawer = new UiWorldViewDrawer(this, (view, drawer) => new UiWorldViewCellPainter(view, drawer));
+
+    public drawsSameAsLastFrame(): boolean {
+        return true;
+    }
 
     override systemGroup() {
         return CellRenderSystemGroup;

@@ -9,6 +9,7 @@ import {Camera} from "../../engine/rendering/camera";
 import {ScreenSize} from "../../engine/rendering/screenSize";
 import {RenderCameraOverride} from "../../engine/rendering/renderCameraOverride";
 import {RenderingSystemGroup} from "../../engine/rendering/renderingSystemGroup";
+import {FrameRedraw} from "../../engine/rendering/frameRedraw";
 import {DEFAULT_TEXT_FOREGROUND_RGB} from "../../engine/rendering/textColorPalette";
 import {MemoryPixelPresenter} from "./memoryPixelPresenter";
 import {PixelPresenterResource, PixelRenderTargets} from "./pixelPresenterResource";
@@ -22,6 +23,8 @@ import type {PixelFrame} from "./pixelFrame";
 const BACKGROUND_RGB = 0x203040;
 const RED_SHIFT = 16, GREEN_SHIFT = 8;
 const DISABLED = false;
+const UNCHANGED_FRAMES = 1;
+const REDRAWN_FRAMES = 1;
 
 class PixelPassProbeSystem extends System {
     public frames = 0;
@@ -110,7 +113,7 @@ describe("PixelPresenterResource", () => {
 });
 
 describe("PixelRenderSystemGroup frames", () => {
-    test("presents a frame when enabled and one per update at the presenter's size, filled with the default black background", () => {
+    test("presents a frame when enabled at the presenter's size, filled with the default black background, and again only when asked to redraw an unchanged frame", () => {
         const presenter = new MemoryPixelPresenter({widthPx: 24, heightPx: 32});
         const world = worldPresentingOn(presenter);
         const root = world.getOrCreateSystem(RootSystemGroup);
@@ -119,7 +122,11 @@ describe("PixelRenderSystemGroup frames", () => {
         try {
             root.update();
             root.update();
-            expect(presenter.frames.length).toBe(3);
+            const framesOfUnchangedUpdates = presenter.frames.length;
+            world.resources.getOrCreate(FrameRedraw).request();
+            root.update();
+            root.update();
+            expect([framesOfUnchangedUpdates, presenter.frames.length]).toEqual([UNCHANGED_FRAMES, UNCHANGED_FRAMES + REDRAWN_FRAMES]);
             const frame = presenter.lastFrame!;
             expect([frame.widthPx, frame.heightPx, frame.pixelsPerScreenUnitX, frame.pixelsPerScreenUnitY]).toEqual([24, 32, 8, 16]);
             expect(countRgb(frame, PixelRenderSettings.DEFAULT_BACKGROUND_COLOR)).toBe(24 * 32);
