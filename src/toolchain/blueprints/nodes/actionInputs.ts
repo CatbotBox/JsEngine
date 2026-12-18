@@ -50,8 +50,9 @@ export const ACTION_INPUT_AXIS_NODE: ExpressionNodeDefinition = {
     kind: "expression",
     settings: [POSITIVE_SETTING, NEGATIVE_SETTING],
     pins: setup => {
-        const positive = setup.action(POSITIVE_SETTING), negative = setup.action(NEGATIVE_SETTING);
-        return positive === undefined || negative === undefined ? undefined : actionInputPins(dataOutput(AXIS_PIN, "number"));
+        const positive = setup.action(POSITIVE_SETTING);
+        setup.action(NEGATIVE_SETTING);
+        return positive === undefined ? undefined : actionInputPins(dataOutput(AXIS_PIN, "number"));
     },
     emit: context => {
         const positive = context.actionReference(context.settings.action(POSITIVE_SETTING));

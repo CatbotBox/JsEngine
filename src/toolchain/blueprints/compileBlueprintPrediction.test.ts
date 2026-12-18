@@ -305,8 +305,13 @@ describe("predicted blueprint graphs", () => {
     test("Action Input nodes check their actions like Action Step does, and Action Input Axis needs both of its actions", () => {
         const unknown = graph([["tick", "event.tick"], ["held", "input.actionInputHeld", {action: "fier"}], ["say", "debug.print"]], [["tick.then", "say.in"], ["held.held", "say.value"]]);
         expect(unknown.problems.map(({nodeId, subject, message}) => [nodeId, subject, message])).toEqual([["held", "fier", "no input action is named fier; did you mean fire?"]]);
-        const halfAxis = graph([["tick", "event.tick"], ["axis", "input.actionInputAxis", {positive: "right"}], ["say", "debug.print"]], [["tick.then", "say.in"], ["axis.axis", "say.value"]]);
-        expect(halfAxis.problems.some(({nodeId}) => nodeId === "axis")).toBe(true);
+        const halfAxisNodes: GraphNode[] = [["tick", "event.tick"], ["axis", "input.actionInputAxis", {positive: "right"}], ["say", "debug.print"]];
+        const halfAxisLinks: GraphLink[] = [["tick.then", "say.in"], ["axis.axis", "say.value"]];
+        const halfAxis = graph(halfAxisNodes, halfAxisLinks);
+        expect(halfAxis.problems.map(({nodeId, subject}) => [nodeId, subject])).toEqual([["axis", "values.negative"]]);
+        expect(editorTexts(halfAxis)[0].startsWith("negative: ")).toBe(true);
+        const reported = blueprintReportOf(blueprintFileText(graphDocument(halfAxisNodes, halfAxisLinks, {})), PATH, catalog(), NO_KNOWN_PALETTE_KEY);
+        expect(reported.nodes.find(node => node.id === "axis")!.pins.map(pin => pin.name)).toEqual(["entity", "axis"]);
     });
 
     test("graph functions resolve their actions and the prediction tick themselves", () => {
@@ -352,14 +357,15 @@ describe("predicted blueprint graphs", () => {
         expect(occurrences(source, REPLAY_GUARD)).toBe(ONE);
     });
 
-    test("the palette lists Random under Math and the Action Input nodes under Input, Action Input Axis once for each pair of actions", () => {
+    test("the palette lists Random under Math and the Action Input nodes under Input, Action Input Axis once per positive action with every action offered for its negative one", () => {
         const palette = blueprintPaletteOf(new BlueprintScope(graphDocument([], [], {}), catalog(), PATH));
         const paths = (type: string) => palette.filter(entry => entry.type === type).map(entry => entry.path);
         expect(paths("math.randomNumber")).toEqual([["Math", "Random Number"]]);
         expect(paths("math.randomInteger")).toEqual([["Math", "Random Integer"]]);
         expect(paths("input.actionInputHeld")).toEqual(INPUT_ACTIONS.map(action => ["Input", "Action Input Held", action]).sort());
-        const axisPairs = INPUT_ACTIONS.flatMap(positive => INPUT_ACTIONS.filter(negative => negative !== positive).map(negative => ["Input", "Action Input Axis", positive, negative]));
-        expect(paths("input.actionInputAxis")).toEqual(axisPairs.sort());
-        expect(palette.find(entry => entry.type === "input.actionInputAxis")!.values).toEqual({positive: "fire", negative: "left"});
+        expect(paths("input.actionInputAxis")).toEqual(INPUT_ACTIONS.map(action => ["Input", "Action Input Axis", action]).sort());
+        const axis = palette.find(entry => entry.type === "input.actionInputAxis")!;
+        expect([axis.values, axis.choices, axis.pins.map(pin => pin.name)]).toEqual([{positive: "fire"}, {negative: INPUT_ACTIONS}, ["entity", "axis"]]);
+        expect(palette.filter(entry => entry.type !== "input.actionInputAxis" && entry.choices !== undefined)).toEqual([]);
     });
 });
