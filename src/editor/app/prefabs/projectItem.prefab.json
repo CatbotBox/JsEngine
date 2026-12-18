@@ -121,6 +121,28 @@
           "part": "name"
         }
       }
+    },
+    {
+      "id": 7,
+      "name": "badgeImage",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 2
+        },
+        "UiImage": {
+          "fit": "stretch"
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 3,
+          "heightMode": "fixed",
+          "height": 2
+        },
+        "EditorAppProjectItemPart": {
+          "part": "badgeImage"
+        }
+      }
     }
   ]
 }

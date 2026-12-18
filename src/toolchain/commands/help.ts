@@ -32,6 +32,8 @@ export const USAGE = `jsengine <command> [options] (runs under bun)
             [--no-build]                        web and window only
             [--smoke] [--screenshot <png>]      window only
             [--flows <name,...>|none]           window --smoke only: which editor UI flows drive the page (default all)
+            [--smoke-steps <steps>]             window --smoke only: then clicks, types and captures by position, e.g.
+                                                "click:60,12;wait:500;key:Escape;type:text;double:220,690;shot:<png>"
             [--device-pixel-ratio <n>]          window --smoke only: changes the device pixel ratio while running, then checks the canvas refits
             [--app]                             opens the engine-drawn editor (src/editor/app) instead; no --flows
             [--nested-project <dir>]            --app and terminal only: the project an edited editor app opens (else its start screen)

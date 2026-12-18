@@ -5,13 +5,15 @@ import type {Entity} from "@jsengine/engine/core";
 import {Key, NO_MODIFIERS, PointerButton} from "@jsengine/engine/input";
 import type {Modifiers} from "@jsengine/engine/input";
 import {HALF} from "@jsengine/engine/math";
-import {insertRenderBackendMarker, TextColor} from "@jsengine/engine/rendering";
+import {insertRenderBackendMarker, TextColor, WHITE_RGB} from "@jsengine/engine/rendering";
 import {parentEntityOf} from "@jsengine/engine/scene";
 import {UiBox, UiImage, UiList, UiListRow, UiRect, UiText, UiTextField, UiTreeViewRow, UiTreeViewState} from "@jsengine/engine/ui";
 import type {UiMenuItem} from "@jsengine/engine/ui";
 import {FOLDER_FILE_TYPE} from "../../model/fileTypeIcons";
+import {builtInPictureSprite} from "./fileIconPictures";
 import {EMPTY_FOLDER_TEXT, SEARCH_RESULTS_TEXT} from "../../model/projectListing";
 import {EditorAppProjectItemPart, PROJECT_ITEM_PARTS} from "./projectComponents";
+import {iconRgbOf, thumbnailSpriteOf} from "./projectItemLook";
 import {EditorAppProjectPanel} from "./projectPanelResource";
 import {ProjectTestWorld} from "./projectTestHarness";
 
@@ -29,6 +31,7 @@ const CTRL: Modifiers = {...NO_MODIFIERS, ctrl: true};
 const DRAG_STEPS = 4;
 const CHANGED_BADGE_HEX = "#ff0000";
 const CHANGED_BADGE_RGB = 0xff0000;
+const HERO_IMAGE = "art/hero.ppm";
 
 describe("the editor app's Project panel", () => {
     let app: ProjectTestWorld;
@@ -90,38 +93,74 @@ describe("the editor app's Project panel", () => {
         expect(app.component(app.entity("projectFolders"), UiTreeViewState).rows).toEqual([]);
     });
 
-    test("folder tree rows carry the DOM's folder badge in the window look and none in the cells look", async () => {
-        const badges = (): (string | undefined)[] => {
-            const texts: (string | undefined)[] = [];
+    function partOf(path: string, wanted: string): Entity {
+        let found: Entity | undefined;
+        new EntityQuery(app.world, [EditorAppProjectItemPart]).stream({read: {part: EditorAppProjectItemPart}}, {includeEntity: true, includeDisabled: true}).forEach(({entity, part}) => {
+            let node = parentEntityOf(app.world, entity);
+            while (node !== undefined && node !== app.cellOf(path)) node = parentEntityOf(app.world, node);
+            if (part.part === wanted && node !== undefined) found = entity;
+        });
+        if (found === undefined) throw new Error(`no ${wanted} for ${path}`);
+        return found;
+    }
+
+    function heroSprite(): unknown {
+        const entry = app.panel.fileEntry(HERO_IMAGE)!;
+        const thumbnail = app.panel.thumbnails.peek(entry);
+        return thumbnail?.kind === "image" ? thumbnailSpriteOf(thumbnail.image) : undefined;
+    }
+
+    test("folder tree rows carry a tinted folder picture in the window look and no badge in the cells look", async () => {
+        const badges = (): UiTreeViewRow["badge"][] => {
+            const found: UiTreeViewRow["badge"][] = [];
             new EntityQuery(app.world, [UiListRow, UiTreeViewRow]).stream({read: {row: UiListRow, treeRow: UiTreeViewRow}}, {includeEntity: true}).forEach(({row, treeRow}) => {
-                if (row.list === app.entity("projectFolders")) texts.push(treeRow.badge?.text);
+                if (row.list === app.entity("projectFolders")) found.push(treeRow.badge);
             });
-            return texts;
+            return found;
         };
-        expect(badges().every(text => text === undefined)).toBe(true);
+        expect(badges().every(badge => badge === undefined)).toBe(true);
         insertRenderBackendMarker(app.world, "pixels");
         await app.settle();
         await app.settle();
+        const folderRgb = iconRgbOf(app.project.fileIcons.iconOf(FOLDER_FILE_TYPE));
         expect(badges().length).toBeGreaterThan(0);
-        expect(badges().every(text => text === app.project.fileIcons.iconOf(FOLDER_FILE_TYPE).text)).toBe(true);
-        app.project.fileIcons.setText(FOLDER_FILE_TYPE, "FLDR");
+        expect(badges().every(badge => badge?.pictureOrNone?.image === builtInPictureSprite("folder", "tree") && badge?.pictureOrNone?.tint === folderRgb)).toBe(true);
+        app.project.fileIcons.setPicture(FOLDER_FILE_TYPE, "star");
         await app.settle();
-        expect(badges().every(text => text === "FLDR")).toBe(true);
+        expect(badges().every(badge => badge?.pictureOrNone?.image === builtInPictureSprite("star", "tree"))).toBe(true);
+        app.project.fileIcons.setPicture(FOLDER_FILE_TYPE, HERO_IMAGE);
+        await app.settle();
+        await app.settle();
+        expect(heroSprite()).toBeDefined();
+        expect(badges().every(badge => badge?.pictureOrNone?.image === heroSprite() && badge?.pictureOrNone?.tint === WHITE_RGB)).toBe(true);
     });
 
-    test("a changed file type icon refills the cells' badge text and colour", async () => {
-        const badgeOf = (path: string): Entity => {
-            let found: Entity | undefined;
-            new EntityQuery(app.world, [EditorAppProjectItemPart, UiBox]).stream({read: {part: EditorAppProjectItemPart}}, {includeEntity: true}).forEach(({entity, part}) => {
-                if (part.part === PROJECT_ITEM_PARTS.badge && app.world.entityManager.isEnabled(entity) && parentEntityOf(app.world, entity) === app.cellOf(path)) found = entity;
-            });
-            if (found === undefined) throw new Error(`no badge for ${path}`);
-            return found;
-        };
-        app.project.fileIcons.setIcon(".md", {text: "DOC", background: CHANGED_BADGE_HEX});
+    test("in the cells look a changed file type keeps its text and takes the colour as the badge's background", async () => {
+        app.project.fileIcons.setIcon(".md", {picture: "star", color: CHANGED_BADGE_HEX});
         await app.settle();
-        expect(app.partTexts(PROJECT_ITEM_PARTS.badgeText)).toEqual(["DIR", "DIR", "DOC"]);
-        expect(app.component(badgeOf("README.md"), UiBox).background).toBe(TextColor.packedRgb(CHANGED_BADGE_RGB));
+        expect(app.partTexts(PROJECT_ITEM_PARTS.badgeText)).toEqual(["DIR", "DIR", "MD"]);
+        expect(app.component(partOf("README.md", PROJECT_ITEM_PARTS.badge), UiBox).background).toBe(TextColor.packedRgb(CHANGED_BADGE_RGB));
+        expect(app.world.entityManager.isEnabled(partOf("README.md", PROJECT_ITEM_PARTS.badgeImage))).toBe(false);
+    });
+
+    test("in the window look each cell shows its type's tinted picture, and a changed picture or a project image refills it", async () => {
+        insertRenderBackendMarker(app.world, "pixels");
+        await app.settle();
+        await app.settle();
+        const image = (path: string): UiImage => app.component(partOf(path, PROJECT_ITEM_PARTS.badgeImage), UiImage);
+        const icons = app.project.fileIcons;
+        expect([image("README.md").image, image("README.md").tint]).toEqual([builtInPictureSprite("file-text", "grid"), iconRgbOf(icons.iconOfPath("README.md"))]);
+        expect([image("art").image, image("art").fit]).toEqual([builtInPictureSprite("folder", "grid"), "stretch"]);
+        expect(app.partTexts(PROJECT_ITEM_PARTS.badgeText)).toEqual([]);
+        expect(app.component(partOf("README.md", PROJECT_ITEM_PARTS.badge), UiBox).background).toBe(TextColor.DEFAULT);
+        icons.setIcon(".md", {picture: "star", color: CHANGED_BADGE_HEX});
+        await app.settle();
+        expect([image("README.md").image, image("README.md").tint]).toEqual([builtInPictureSprite("star", "grid"), CHANGED_BADGE_RGB]);
+        icons.setPicture(".md", HERO_IMAGE);
+        await app.settle();
+        await app.settle();
+        expect(heroSprite()).toBeDefined();
+        expect([image("README.md").image, image("README.md").tint]).toEqual([heroSprite(), WHITE_RGB]);
     });
 
     test("a folder tree click opens the folder; a double-clicked folder cell opens it too, and images get thumbnails", async () => {
