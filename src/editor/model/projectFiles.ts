@@ -6,6 +6,7 @@ import {SPRITE_PATTERN_FILE_SUFFIX} from "../../engine/rendering/2d/spritePatter
 import {DATA_ASSET_FILE_SUFFIX} from "../../engine/scene/dataAssetDocument";
 import type {ProjectEntry} from "../project/projectFileSystem";
 import {PROJECT_ENTRY_EXTENSIONS} from "../../engine/project/projectManifest";
+import {GENERATED_FOLDER} from "../../engine/project/projectPaths";
 
 export type ProjectFileKind = "scene" | "prefab" | "dataAsset" | "mesh" | "image" | "pattern" | "spriteAnimation" | "textAnimation" | "audio" | "curve" | "code" | "other";
 
@@ -74,6 +75,15 @@ export function projectFileKind(path: string): ProjectFileKind {
     if (AUDIO_CLIP_FILE_SUFFIXES.some(suffix => lower.endsWith(suffix))) return "audio";
     if (PROJECT_ENTRY_EXTENSIONS.some(extension => lower.endsWith(extension))) return "code";
     return "other";
+}
+
+export function isHiddenProjectPath(path: string): boolean {
+    const normalized = normalizeProjectPath(path);
+    return normalized === GENERATED_FOLDER || normalized.startsWith(GENERATED_FOLDER + PATH_SEPARATOR);
+}
+
+export function shownProjectEntries(entries: readonly ProjectEntry[]): ProjectEntry[] {
+    return entries.filter(entry => !isHiddenProjectPath(entry.path));
 }
 
 export function isImageKind(kind: ProjectFileKind): kind is "image" | "pattern" {
