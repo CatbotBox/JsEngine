@@ -1751,6 +1751,27 @@
       }
     },
     {
+      "id": 137,
+      "name": "blueprintLiterals",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 130
+        },
+        "UiOffset": {},
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 1,
+          "heightMode": "fixed",
+          "height": 1
+        },
+        "UiScale": {
+          "scale": 1
+        },
+        "EditorAppBlueprintLiterals": {}
+      }
+    },
+    {
       "id": 133,
       "name": "blueprintPalette",
       "enabled": true,

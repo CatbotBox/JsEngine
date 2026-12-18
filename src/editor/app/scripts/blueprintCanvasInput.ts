@@ -5,14 +5,15 @@ import type {InputEvent, Modifiers, PointerButton, PointerPosition} from "@jseng
 import {RenderingSystemGroup} from "@jsengine/engine/rendering";
 import {TranslationSystemGroup} from "@jsengine/engine/translation";
 import {POINTER_FOCUS, UiEvents, UiFocus, UiKeyHandlers, UiPointerDowns} from "@jsengine/engine/ui";
-import type {BlueprintCanvasController} from "../../model/blueprints";
+import {parentEntityOf} from "@jsengine/engine/scene";
+import type {BlueprintCanvasController, BlueprintLiteralTarget} from "../../model/blueprints";
 import type {SceneViewModifiers} from "../../model/sceneViewGestures";
 import {EditorAppBlueprintKeys} from "./blueprintCanvasKeys";
-import {EditorAppBlueprintCanvas} from "./blueprintComponents";
+import {EditorAppBlueprintCanvas, EditorAppBlueprintLiteral, EditorAppBlueprintLiterals} from "./blueprintComponents";
 import {EditorAppBlueprintViewSystem} from "./blueprintViewPanel";
 import type {EditorAppBlueprints} from "./editorAppBlueprints";
 import {EditorAppProject} from "./editorAppProject";
-import {isWithinEntity} from "./entityAncestry";
+import {isWithinEntity, isWithinMarked} from "./entityAncestry";
 
 const NO_ORIGINS: readonly Entity[] = [];
 
@@ -100,11 +101,23 @@ export class EditorAppBlueprintInputSystem extends System {
         if (!first || point === undefined || !placement.contains(event.x, event.y)) return;
         const origins = this.world.resources.tryGet(UiPointerDowns)?.origins ?? NO_ORIGINS;
         if (origins.length > 0 && !origins.some(origin => isWithinEntity(this.world, origin, placement.canvas))) return;
+        if (origins.some(origin => isWithinMarked(this.world, origin, EditorAppBlueprintLiterals))) return;
         this._captured = canvas;
         blueprints.focused = true;
         blueprints.inspect();
         this.world.resources.getOrCreate(UiFocus).focus(placement.canvas, POINTER_FOCUS);
-        canvas.pointerDown(point, button, modifiersOf(event));
+        canvas.pointerDown(point, button, modifiersOf(event), this.literalUnder(origins, placement.canvas));
+    }
+
+    private literalUnder(origins: readonly Entity[], canvas: Entity): BlueprintLiteralTarget | undefined {
+        const entityManager = this.entityManager;
+        for (const origin of origins) {
+            for (let node: Entity | undefined = origin; node !== undefined && node !== canvas && entityManager.exists(node); node = parentEntityOf(this.world, node)) {
+                const literal = entityManager.getComponent<EditorAppBlueprintLiteral>(node, EditorAppBlueprintLiteral);
+                if (literal !== undefined) return {nodeId: literal.node, pin: literal.pin};
+            }
+        }
+        return undefined;
     }
 
     private release(): void {

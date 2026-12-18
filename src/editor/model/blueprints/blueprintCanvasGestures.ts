@@ -5,6 +5,7 @@ import type {BlueprintPinEnd} from "./blueprintGraphJson";
 import type {BlueprintHit} from "./blueprintHits";
 import {pinLayoutOf} from "./blueprintLayout";
 import type {BlueprintGraphLayout} from "./blueprintLayout";
+import type {BlueprintLiteralTarget} from "./blueprintLiteralEdits";
 import type {BlueprintPinTarget} from "./blueprintPinRules";
 import {nodeSelection} from "./blueprintSelection";
 import type {BlueprintSelection} from "./blueprintSelection";
@@ -12,7 +13,7 @@ import type {BlueprintSelection} from "./blueprintSelection";
 export type BlueprintClickMode = "replace" | "extend";
 
 export type BlueprintGesture =
-    | {readonly kind: "press", readonly start: BlueprintPoint, readonly hit: BlueprintHit, readonly mode: BlueprintClickMode, readonly wasSelected: boolean}
+    | {readonly kind: "press", readonly start: BlueprintPoint, readonly hit: BlueprintHit, readonly mode: BlueprintClickMode, readonly wasSelected: boolean, readonly literal: BlueprintLiteralTarget | undefined}
     | {readonly kind: "pinPress", readonly start: BlueprintPoint, readonly target: BlueprintPinTarget}
     | {readonly kind: "move", readonly grab: BlueprintPoint, readonly positions: ReadonlyMap<string, BlueprintNodePosition>, readonly key: string}
     | {readonly kind: "marquee", readonly corner: BlueprintPoint, readonly mode: BlueprintClickMode, readonly base: BlueprintSelection}

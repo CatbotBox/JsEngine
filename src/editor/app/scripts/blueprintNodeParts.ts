@@ -1,21 +1,36 @@
 import type {Component, Entity} from "@jsengine/engine/core";
-import {UiBox, UiLayout, UiOffset, UiTooltip} from "@jsengine/engine/ui";
+import {UiBox, UiFocusable, UiHitTest, UiLayout, UiOffset, UiText, UiToggle, UiTooltip} from "@jsengine/engine/ui";
 import type {UiTextAlign, UiTextOverflow} from "@jsengine/engine/ui";
 import {boxPaintOf} from "@jsengine/engine/ui/boxPaint";
 import type {BlueprintReportPinDirection} from "../../model/blueprints";
+import {EditorAppBlueprintLiteral} from "./blueprintComponents";
 import type {EditorAppBlueprintLook} from "./blueprintLook";
 import type {BlueprintNodeBox} from "./blueprintNodeBoxes";
 import type {ShownNode, ShownPin} from "./blueprintShownNodes";
 import {fillWidth, fixedSize, textOf} from "./dialogTree";
+import {plainButton} from "./inspectorDrawer";
 import type {UiTreeBuilder} from "./uiTreeBuilder";
 
 const ELLIPSIS: UiTextOverflow = "ellipsis";
 const AT_END: UiTextAlign = "end";
 const NO_GAP = 0;
 const VALUE_GAP_COLUMNS = 1;
+const NOT_IN_TAB_ORDER = -1;
+const UNFOCUSABLE_BY_CLICK = false;
 
-function paddedRow(paddingX: number, gap: number): UiLayout {
+export function paddedRow(paddingX: number, gap: number): UiLayout {
     return Object.assign(new UiLayout(), {direction: "row", align: "center", gap, paddingLeft: paddingX, paddingRight: paddingX});
+}
+
+function literalOf(nodeId: string, pin: string): EditorAppBlueprintLiteral {
+    return Object.assign(new EditorAppBlueprintLiteral(), {node: nodeId, pin});
+}
+
+function checkboxParts(checked: boolean): Component[] {
+    return [
+        Object.assign(new UiToggle(), {on: checked}), plainButton(), new UiText(),
+        Object.assign(new UiFocusable(), {tabIndex: NOT_IN_TAB_ORDER, focusOnClick: UNFOCUSABLE_BY_CLICK}), Object.assign(new UiHitTest(), {mode: "never"}),
+    ];
 }
 
 export function nodeRootParts(shown: ShownNode, box: BlueprintNodeBox, look: EditorAppBlueprintLook): Component[] {
@@ -30,7 +45,7 @@ export function nodeRootParts(shown: ShownNode, box: BlueprintNodeBox, look: Edi
     return parts;
 }
 
-function addPin(tree: UiTreeBuilder, row: Entity, side: BlueprintReportPinDirection, pin: ShownPin, look: EditorAppBlueprintLook): void {
+export function addPin(tree: UiTreeBuilder, row: Entity, side: BlueprintReportPinDirection, pin: ShownPin, look: EditorAppBlueprintLook): void {
     const name = textOf(pin.name, look.text);
     if (side === "in" && pin.glyph !== undefined) tree.add(row, "inGlyph", [textOf(pin.glyph, pin.color)]);
     tree.add(row, `${side}Name`, [name]);
@@ -44,10 +59,14 @@ export function addNodeParts(tree: UiTreeBuilder, root: Entity, shown: ShownNode
     shown.rows.forEach(({input, output}, index) => {
         const row = tree.add(root, `row${index}`, [fixedSize(shown.width, shown.rowHeight), paddedRow(look.paddingX, look.pinGap)]);
         if (input !== undefined) addPin(tree, row, "in", input, look);
-        const literal = input?.literal, value = output?.value;
-        if (literal !== undefined) tree.add(row, "literal", [Object.assign(textOf(literal, look.literal), {overflow: ELLIPSIS}), fillWidth()]);
+        const literal = input?.literal, checked = input?.checked, value = output?.value;
+        if (input !== undefined && literal !== undefined) tree.add(row, "literal", [Object.assign(textOf(literal, look.literal), {overflow: ELLIPSIS}), fillWidth(), literalOf(shown.id, input.name)]);
+        if (input !== undefined && checked !== undefined) {
+            const host = tree.add(row, "literal", [fillWidth(), paddedRow(NO_GAP, NO_GAP), Object.assign(new UiHitTest(), {mode: "always"}), literalOf(shown.id, input.name)]);
+            tree.add(host, "checkbox", checkboxParts(checked));
+        }
         if (value !== undefined) tree.add(row, "value", [Object.assign(textOf(value, look.debug.value), {overflow: ELLIPSIS, alignX: AT_END, trailingColumns: VALUE_GAP_COLUMNS}), fillWidth()]);
-        if (literal === undefined && value === undefined) tree.add(row, "spacer", [fillWidth()]);
+        if (literal === undefined && checked === undefined && value === undefined) tree.add(row, "spacer", [fillWidth()]);
         if (output !== undefined) addPin(tree, row, "out", output, look);
     });
 }

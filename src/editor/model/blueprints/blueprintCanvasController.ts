@@ -13,6 +13,8 @@ import {linksOf, pinEndOf, sameEnd} from "./blueprintGraphJson";
 import {hitAt, nodesInRect} from "./blueprintHits";
 import type {BlueprintHitReach} from "./blueprintHits";
 import {pinLayoutOf} from "./blueprintLayout";
+import {editableLiteralOf, toggleLiteral} from "./blueprintLiteralEdits";
+import type {BlueprintEditableLiteral, BlueprintLiteralTarget} from "./blueprintLiteralEdits";
 import {linksInto} from "./blueprintLinkEdits";
 import {withNodePositions} from "./blueprintNodeEdits";
 import {checkConnection} from "./blueprintPinRules";
@@ -67,6 +69,7 @@ export class BlueprintCanvasController {
     private pointer: BlueprintPoint | undefined;
     private shownStatus: string | undefined;
     private lastClick: NodeClick | undefined;
+    private editedLiteral: BlueprintLiteralTarget | undefined;
     public readonly zoom: BlueprintCanvasZoom;
 
     public constructor(public readonly editor: BlueprintEditor, public readonly view: BlueprintView, private readonly host: BlueprintCanvasHost) {
@@ -91,12 +94,17 @@ export class BlueprintCanvasController {
         return {from, points: from.pin.direction === "out" ? wirePoints(anchor, end, WIRE_DRAW_SAMPLES) : wirePoints(end, anchor, WIRE_DRAW_SAMPLES)};
     }
 
+    public get literal(): BlueprintEditableLiteral | undefined {
+        const target = this.editedLiteral, editable = target === undefined ? undefined : editableLiteralOf(this.editor, target);
+        return editable?.control === "text" ? editable : undefined;
+    }
+
     public get marquee(): BlueprintRect | undefined {
         const gesture = this.gesture, pointer = this.pointer;
         return gesture?.kind === "marquee" && pointer !== undefined ? rectBetween(gesture.corner, this.view.toGraph(pointer)) : undefined;
     }
 
-    public pointerDown(point: BlueprintPoint, button: PointerButton, modifiers: SceneViewModifiers): void {
+    public pointerDown(point: BlueprintPoint, button: PointerButton, modifiers: SceneViewModifiers, literalOrNone?: BlueprintLiteralTarget): void {
         this.pointer = point;
         if (this.gesture !== undefined) return;
         this.shownStatus = undefined;
@@ -114,7 +122,7 @@ export class BlueprintCanvasController {
         const mode: BlueprintClickMode = modifiers.shift ? "extend" : "replace";
         const wasSelected = hit.kind === "node" && isNodeSelected(this.editor.selection, hit.node.id);
         if (hit.kind === "node" && mode === "replace" && !wasSelected) this.editor.select(nodeSelection([hit.node.id]));
-        this.gesture = {kind: "press", start: point, hit, mode, wasSelected};
+        this.gesture = {kind: "press", start: point, hit, mode, wasSelected, literal: hit.kind === "node" ? literalOrNone : undefined};
     }
 
     public pointerMove(point: BlueprintPoint): void {
@@ -151,6 +159,10 @@ export class BlueprintCanvasController {
         else if (gesture?.kind === "move") this.editor.endGesture(gesture.key);
         else if (gesture?.kind === "wire") this.dropWire(gesture, point);
         else if (gesture?.kind === "pan" && !gesture.moved && gesture.button === PointerButton.Right) this.host.openPalette({at: this.view.toGraph(point), target: undefined});
+    }
+
+    public closeLiteral(): void {
+        this.editedLiteral = undefined;
     }
 
     public pointerLeave(): void {
@@ -241,7 +253,15 @@ export class BlueprintCanvasController {
         else if (hit.kind === "node" && press.wasSelected) this.editor.select(nodeSelection([hit.node.id]));
         else if (hit.kind === "wire") this.editor.select(linkSelection(hit.wire.link));
         else if (hit.kind === "empty" && press.mode === "replace") this.editor.select(NO_BLUEPRINT_SELECTION);
-        if (hit.kind === "node" && press.mode === "replace") this.clickedNode(hit.node.id);
+        if (hit.kind === "node" && press.mode === "replace" && !this.clickedLiteral(press.literal)) this.clickedNode(hit.node.id);
+    }
+
+    private clickedLiteral(targetOrNone: BlueprintLiteralTarget | undefined): boolean {
+        const editable = targetOrNone === undefined ? undefined : editableLiteralOf(this.editor, targetOrNone);
+        if (editable === undefined) return false;
+        if (editable.control === "toggle") toggleLiteral(this.editor, editable.target);
+        else this.editedLiteral = editable.target;
+        return true;
     }
 
     private clickedNode(nodeId: string): void {
