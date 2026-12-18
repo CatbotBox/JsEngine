@@ -1,11 +1,11 @@
-import {createSystems, World} from "@jsengine/engine/core";
+import {App, createSystems} from "@jsengine/engine/core";
 import type {Entity} from "@jsengine/engine/core";
 import type {Platform} from "@jsengine/engine/platform";
 import {insertRenderBackendMarker} from "@jsengine/engine/rendering";
 import type {RenderBackendKind} from "@jsengine/engine/rendering";
 import type {SchemaEntry} from "@jsengine/engine/scene";
 import {Parent} from "@jsengine/engine/translation";
-import {UI_TABS_SYSTEMS, UiKeyHandlers, UiLayout} from "@jsengine/engine/ui";
+import {UI_MODAL_SYSTEMS, UI_TABS_SYSTEMS, UiKeyHandlers, UiLayout} from "@jsengine/engine/ui";
 import type {BlueprintCanvasController, BlueprintReportProblem} from "../../model/blueprints";
 import {blueprintStateOf} from "../../model/blueprints/blueprintFileAccess";
 import {reportFor} from "../../model/blueprints/blueprintTestGraph";
@@ -24,6 +24,7 @@ import {EditorAppBlueprintGraphSystem} from "./blueprintGraphSelect";
 import {EditorAppBlueprintPaletteSystem} from "./blueprintPalettePicker";
 import {EditorAppBlueprintStatusSystem} from "./blueprintStatusLine";
 import {EditorAppBlueprintViewSystem} from "./blueprintViewPanel";
+import {EditorAppChoicePromptSystem} from "./choicePrompt";
 import {EditorAppCommandKeys} from "./commandKeys";
 import {EditorAppProject} from "./editorAppProject";
 import {FIELD_FORM_UI_SYSTEMS, markerSchemas} from "./fieldFormTestHarness";
@@ -38,7 +39,7 @@ const SCREEN_HEIGHT = 48;
 const SCHEMAS: readonly SchemaEntry[] = [...SCENE_PANEL_SCHEMAS, ...markerSchemas([...Object.values(inspectorComponents), ...Object.values(systemsComponents), EditorAppBlueprintDetails])];
 const BLUEPRINT_SYSTEMS = [
     EditorAppSceneTabsSystem, EditorAppBlueprintViewSystem, EditorAppBlueprintInputSystem, EditorAppBlueprintNodesSystem, EditorAppBlueprintLinesSystem,
-    EditorAppBlueprintPaletteSystem, EditorAppBlueprintStatusSystem, EditorAppBlueprintDetailsSystem, EditorAppBlueprintGraphSystem,
+    EditorAppBlueprintPaletteSystem, EditorAppBlueprintStatusSystem, EditorAppBlueprintDetailsSystem, EditorAppBlueprintGraphSystem, EditorAppChoicePromptSystem,
 ];
 const NOT_USED = (): Promise<never> => Promise.reject(new Error("not used"));
 
@@ -50,10 +51,10 @@ export class BlueprintViewTestWorld extends AppUiTestWorld {
     private readonly named = new Map<string, Entity>();
 
     public constructor(platform: Platform, backend: RenderBackendKind) {
-        super(new World({platform}));
+        super(new App({platform}).createWorld());
         const world = this.world;
         insertRenderBackendMarker(world, backend);
-        createSystems(world, [...FIELD_FORM_UI_SYSTEMS, ...UI_TABS_SYSTEMS, ...BLUEPRINT_SYSTEMS]);
+        createSystems(world, [...FIELD_FORM_UI_SYSTEMS, ...UI_TABS_SYSTEMS, ...UI_MODAL_SYSTEMS, ...BLUEPRINT_SYSTEMS]);
         const registry = appPanelRegistry(world, {schemas: SCHEMAS, screenWidth: SCREEN_WIDTH, screenHeight: SCREEN_HEIGHT});
         const root = world.entityManager.createEntity("root", [Object.assign(new UiLayout(), {direction: "row"})]);
         for (const panelName of PANEL_NAMES) {
@@ -61,6 +62,7 @@ export class BlueprintViewTestWorld extends AppUiTestWorld {
             world.entityManager.addComponent(this.entity(panelName), new Parent(root));
         }
         const project = this.project = world.resources.getOrCreate(EditorAppProject);
+        project.ui.bind(world);
         world.resources.getOrCreate(UiKeyHandlers).addAfterTextField(new EditorAppCommandKeys(world, project.commands, () => project.workspace));
     }
 
