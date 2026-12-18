@@ -1,9 +1,10 @@
 import type {Entity} from "@jsengine/engine/core";
 import type {SceneJsonValue} from "@jsengine/engine/scene";
 import type {EditorFieldDescription, EditorFieldValue} from "../../editorProtocol";
-import {blueprintProblemText, blueprintValueExpectation, commitLiteralPick, entityPicksOf, flagSettingsOf, graphPaletteOf, isBlueprintValueType, isEntityPinType, NO_REFERENCE_TEXT, pinReference, setLiteral, shownLiteralValue} from "../../model/blueprints";
+import {blueprintProblemText, blueprintValueExpectation, commitLiteralPick, entityPicksOf, flagSettingsOf, graphPaletteOf, isBlueprintValueType, isEntityPinType, pinReference, setLiteral, shownLiteralValue} from "../../model/blueprints";
 import type {BlueprintNode, BlueprintNodeLayout, BlueprintReport, BlueprintReportPin} from "../../model/blueprints";
 import type {FieldValueCommit} from "../../model/fieldValueEdits";
+import {NO_REFERENCE_LABEL} from "../../model/referenceChoices";
 import {detailsLine, detailsText} from "./blueprintDetailsBuild";
 import {interopDetailsKey} from "./blueprintInteropDetails";
 import type {BlueprintDetailsBuild} from "./blueprintDetailsBuild";
@@ -50,7 +51,7 @@ function entityCommit(build: BlueprintDetailsBuild, nodeId: string, pin: Bluepri
 
 function entityPinDrawer(context: DrawerContext, build: BlueprintDetailsBuild, values: readonly EditorFieldValue[]): InspectorDrawer {
     const choices = (): readonly PickerChoice[] => entityPicksOf(graphPaletteOf(build.canvas.editor)).map(pick => ({label: pick.label, value: pick.kind}));
-    return blueprintNamePickerDrawer(context, {placeholder: ENTITY_PICK_PLACEHOLDER, emptyLabel: NO_REFERENCE_TEXT, choices}, values);
+    return blueprintNamePickerDrawer(context, {placeholder: ENTITY_PICK_PLACEHOLDER, emptyLabel: NO_REFERENCE_LABEL, choices}, values);
 }
 
 export function buildNodeDetails(build: BlueprintDetailsBuild, root: Entity, node: BlueprintNodeLayout, stored: BlueprintNode, linkedInputs: ReadonlySet<string>, problems: readonly string[]): Entity[] {

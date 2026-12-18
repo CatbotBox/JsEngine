@@ -2,13 +2,13 @@ import {defaultBlueprintValue, isBlueprintAssetType, isBlueprintValueType} from 
 import type {BlueprintValue} from "../../../engine/blueprints/blueprintValues";
 import type {SceneJsonValue} from "../../../engine/scene/sceneDocument";
 import type {BlueprintReportPin} from "../../project/blueprintReportApi";
+import {NO_REFERENCE_LABEL} from "../referenceChoices";
 import {ANY_PIN_TYPE, PENDING_ENTITY_PIN_TYPE} from "./blueprintPinRules";
 
 export type BlueprintLiteralControl = "text" | "toggle" | "pick";
 
 export type BlueprintLiteralValue = SceneJsonValue | BlueprintValue;
 
-export const NO_REFERENCE_TEXT = "None";
 export const ENTITY_PIN_TYPE = "entity";
 
 const TEXT_TYPES: ReadonlySet<string> = new Set(["number", "integer", "string", "vec2", "vec3", ANY_PIN_TYPE]);
@@ -48,7 +48,7 @@ function numberText(value: number): string {
 export function literalTextOf(type: string, valueOrNone: BlueprintLiteralValue | undefined): string | undefined {
     const value = valueOrNone;
     if (value === undefined) return undefined;
-    if (value === null) return literalControlOf(type) === "pick" ? NO_REFERENCE_TEXT : undefined;
+    if (value === null) return literalControlOf(type) === "pick" ? NO_REFERENCE_LABEL : undefined;
     if (typeof value === "number") return numberText(value);
     if (typeof value === "boolean") return String(value);
     if (typeof value === "string") return isBlueprintAssetType(type) ? value.slice(value.lastIndexOf(PATH_SEPARATOR) + PATH_SEPARATOR.length) : JSON.stringify(value);
