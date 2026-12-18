@@ -1,11 +1,14 @@
 import type {Entity} from "@jsengine/engine/core";
 import {PROJECT_TARGETS} from "@jsengine/engine/project";
 import {UiDropdown, UiTextField, UiToggle} from "@jsengine/engine/ui";
-import type {ManifestDraft, ManifestProblemArea} from "../../model/projectManifestEdits";
-import {listFieldText, listFieldValues, startSceneChoices} from "../../model/projectSettingsChoices";
+import {SPLASH_MODES} from "../../model/projectManifestEdits";
+import type {ManifestDraft, ManifestProblemArea, SplashDraft} from "../../model/projectManifestEdits";
+import {listFieldText, listFieldValues, splashImageChoices, startSceneChoices} from "../../model/projectSettingsChoices";
+import type {SettingsChoice} from "../../model/projectSettingsChoices";
 import {
-    BROKEN_MANIFEST_TEXT, ENTRY_HINT, GENERATED_ENTRY_LABEL, KEEP_HINT, OWN_ENTRY_LABEL, OWN_ENTRY_PLACEHOLDER, SCHEMAS_HINT, SETTINGS_LOADING_TEXT,
-    SYSTEM_NAME_PLACEHOLDER, SYSTEMS_EXCLUDE_HINT, SYSTEMS_INCLUDE_HINT, TARGET_LABELS, TARGETS_HINT, TYPE_NAME_PLACEHOLDER,
+    BROKEN_MANIFEST_TEXT, ENTRY_HINT, GENERATED_ENTRY_LABEL, KEEP_HINT, OWN_ENTRY_LABEL, OWN_ENTRY_PLACEHOLDER, SCHEMAS_HINT, SETTINGS_LOADING_TEXT, SPLASH_DURATION_HINT,
+    SPLASH_DURATION_PLACEHOLDER, SPLASH_HEADING, SPLASH_MODE_HINTS, SPLASH_MODE_LABELS, SPLASH_SKIPPABLE_LABEL, SPLASH_TEXT_PLACEHOLDER, SYSTEM_NAME_PLACEHOLDER,
+    SYSTEMS_EXCLUDE_HINT, SYSTEMS_INCLUDE_HINT, TARGET_LABELS, TARGETS_HINT, TYPE_NAME_PLACEHOLDER,
 } from "../../model/projectSettingsTexts";
 import {DIALOG_ROW_GAP, NO_TEXT, rowLayout, textOf} from "./dialogTree";
 import {SettingsPage} from "./settingsPage";
@@ -22,6 +25,10 @@ interface ManifestList {
 }
 
 type ManifestEdit = (change: (current: ManifestDraft) => ManifestDraft) => void;
+
+type SplashEdit = (change: (current: SplashDraft) => SplashDraft) => void;
+
+type ProblemsOf = (area: ManifestProblemArea) => () => readonly string[] | undefined;
 
 const MANIFEST_LISTS: readonly ManifestList[] = [
     {key: "schemasExclude", label: "Schemas: exclude", placeholder: TYPE_NAME_PLACEHOLDER, hint: SCHEMAS_HINT},
@@ -47,14 +54,18 @@ function addEntry(page: SettingsPage, root: Entity, entry: string | null, edit: 
     page.hint(root, "entryNote", ENTRY_NOTE);
 }
 
+function addPathChoice(page: SettingsPage, root: Entity, name: string, label: string, choices: readonly SettingsChoice[], current: string, chosen: (path: string) => void): void {
+    const dropdown = Object.assign(new UiDropdown(), {options: choices.map(choice => choice.label), selected: choices.findIndex(choice => choice.value === current)});
+    const path = page.labeled(root, name, label, [dropdown, page.controlSize()]);
+    page.onChange(path, () => {
+        const choice = choices[selectedIn(page.context.world, path)];
+        if (choice !== undefined) chosen(choice.value);
+    });
+}
+
 function addStartScene(page: SettingsPage, root: Entity, current: string, edit: ManifestEdit): void {
     const choices = startSceneChoices(page.context.model.projectFiles, current);
-    const dropdown = Object.assign(new UiDropdown(), {options: choices.map(choice => choice.label), selected: choices.findIndex(choice => choice.value === current)});
-    const scene = page.labeled(root, "startScene", "Start scene", [dropdown, page.controlSize()]);
-    page.onChange(scene, () => {
-        const chosen = choices[selectedIn(page.context.world, scene)];
-        if (chosen !== undefined) edit(draft => ({...draft, startScene: chosen.value}));
-    });
+    addPathChoice(page, root, "startScene", "Start scene", choices, current, startScene => edit(draft => ({...draft, startScene})));
 }
 
 function addTargets(page: SettingsPage, root: Entity, draft: ManifestDraft, edit: ManifestEdit): void {
@@ -64,6 +75,40 @@ function addTargets(page: SettingsPage, root: Entity, draft: ManifestDraft, edit
         page.onChange(toggle, () => edit(current => ({...current, targets: {...current.targets, [target]: {...current.targets[target], declared: toggledIn(page.context.world, toggle)}}})));
     }
     page.hint(root, "targetsNote", TARGETS_HINT);
+}
+
+function addSplashMode(page: SettingsPage, root: Entity, splash: SplashDraft, editSplash: SplashEdit): void {
+    const dropdown = Object.assign(new UiDropdown(), {options: SPLASH_MODES.map(mode => SPLASH_MODE_LABELS[mode]), selected: SPLASH_MODES.indexOf(splash.mode)});
+    const mode = page.labeled(root, "splashMode", "Mode", [dropdown, page.controlSize()]);
+    page.onChange(mode, () => {
+        const chosen = SPLASH_MODES[selectedIn(page.context.world, mode)];
+        if (chosen === undefined) return;
+        editSplash(current => ({...current, mode: chosen}));
+        page.context.rebuild();
+    });
+    page.hint(root, "splashModeNote", SPLASH_MODE_HINTS[splash.mode]);
+}
+
+function addSplash(page: SettingsPage, root: Entity, splash: SplashDraft, edit: ManifestEdit, problemsOf: ProblemsOf): void {
+    const world = page.context.world;
+    const editSplash: SplashEdit = change => edit(current => ({...current, splash: change(current.splash)}));
+    page.heading(root, "splashHeading", SPLASH_HEADING);
+    addSplashMode(page, root, splash, editSplash);
+    page.fieldProblemSlot(root, "splashProblems", problemsOf("splash"));
+    if (splash.mode === "off") return;
+    if (splash.mode === "custom") {
+        const images = splashImageChoices(page.context.model.projectFiles, splash.image);
+        addPathChoice(page, root, "splashImage", "Image", images, splash.image, image => editSplash(current => ({...current, image})));
+        page.fieldProblemSlot(root, "splashImageProblems", problemsOf("splash.image"));
+        page.textField(root, "splashText", "Text", splash.text, SPLASH_TEXT_PLACEHOLDER, text => editSplash(current => ({...current, text})));
+        page.fieldProblemSlot(root, "splashTextProblems", problemsOf("splash.text"));
+    }
+    page.textField(root, "splashDuration", "Duration (ms)", splash.durationMs, SPLASH_DURATION_PLACEHOLDER, durationMs => editSplash(current => ({...current, durationMs})));
+    page.hint(root, "splashDurationNote", SPLASH_DURATION_HINT);
+    page.fieldProblemSlot(root, "splashDurationProblems", problemsOf("splash.durationMs"));
+    const skippable = page.labeled(root, "splashSkippable", "Skippable", [Object.assign(new UiToggle(), {on: splash.skippable}), textOf(SPLASH_SKIPPABLE_LABEL)]);
+    page.onChange(skippable, () => editSplash(current => ({...current, skippable: toggledIn(world, skippable)})));
+    page.fieldProblemSlot(root, "splashSkippableProblems", problemsOf("splash.skippable"));
 }
 
 export function buildManifestPage(context: SettingsPageContext): SettingsPage {
@@ -78,7 +123,7 @@ export function buildManifestPage(context: SettingsPageContext): SettingsPage {
     if (manifest?.kind !== "loaded") return page;
     const draft = (): ManifestDraft => model.manifest?.kind === "loaded" ? model.manifest.draft : manifest.draft;
     const edit: ManifestEdit = change => model.setManifestDraft(change(draft()));
-    const problemsOf = (area: ManifestProblemArea) => () => model.manifestCheck()?.problems.get(area);
+    const problemsOf: ProblemsOf = area => () => model.manifestCheck()?.problems.get(area);
     page.problemSlot(root, "generalProblems", problemsOf("general"));
     page.heading(root, "projectHeading", "Project");
     page.textField(root, "name", "Name", manifest.draft.name, NO_TEXT, name => edit(current => ({...current, name})));
@@ -89,6 +134,7 @@ export function buildManifestPage(context: SettingsPageContext): SettingsPage {
     page.fieldProblemSlot(root, "startSceneProblems", problemsOf("startScene"));
     addTargets(page, root, manifest.draft, edit);
     page.fieldProblemSlot(root, "targetsProblems", problemsOf("targets"));
+    addSplash(page, root, manifest.draft.splash, edit, problemsOf);
     page.heading(root, "listsHeading", "Generated lists");
     for (const list of MANIFEST_LISTS) {
         page.textField(root, list.key, list.label, listFieldText(manifest.draft[list.key]), list.placeholder, text => edit(current => ({...current, [list.key]: listFieldValues(text)})));

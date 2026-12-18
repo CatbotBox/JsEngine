@@ -50,6 +50,8 @@ const GENERATED_WEB_BOOTSTRAP = "generated/main.web.ts";
 const MARKER_NAME = "marker";
 const CAMERA_NAME = "camera";
 const ADDED_ACTION = "dash";
+const SPLASH_MS = 1500;
+const SPLASH_CONSTANT = "projectSplash";
 const MANIFEST = {name: "Settings fixture", startScene: MAIN_SCENE, resources: [{type: "InputMap", path: INPUT_PATH}]};
 
 function sceneText(name: string): string {
@@ -206,7 +208,12 @@ async function verifyProjectSettingsSave(server: ProjectServer, folder: string):
         if (manifest?.kind !== "loaded" || model.inputMap.kind !== "loaded") return;
         await sleep(POLL_INTERVAL_MS);
         const rebuildsBeforeSave = rebuilds.length;
-        model.setManifestDraft({...manifest.draft, startScene: SECOND_SCENE, targets: {...manifest.draft.targets, web: {declared: true, backend: "gpu", pixelScale: "2"}}});
+        model.setManifestDraft({
+            ...manifest.draft,
+            startScene: SECOND_SCENE,
+            targets: {...manifest.draft.targets, web: {declared: true, backend: "gpu", pixelScale: "2"}},
+            splash: {...manifest.draft.splash, mode: "credit", durationMs: String(SPLASH_MS)},
+        });
         model.setInputMapDraft(withBinding(withNewAction(model.inputMap.draft, ADDED_ACTION), 1, {kind: "key", key: "Shift"}));
         expect(model.savable, "the edited manifest and input map can be saved");
         expect(await model.save(), `saving the project settings succeeds (${JSON.stringify(reports)})`);
@@ -214,10 +221,14 @@ async function verifyProjectSettingsSave(server: ProjectServer, folder: string):
         const savedManifest = validateProjectManifest(readFileSync(join(folder, PROJECT_MANIFEST_FILE), "utf8"));
         expect(savedManifest.ok && savedManifest.manifest.startScene === SECOND_SCENE && savedManifest.manifest.targets?.web?.backend === "gpu" && savedManifest.manifest.targets.web.pixelScale === 2,
             `jsengine.project.json on disk holds the new start scene and web target settings (${JSON.stringify(savedManifest)})`);
+        expect(savedManifest.ok && savedManifest.manifest.splash?.durationMs === SPLASH_MS && savedManifest.manifest.splash.skippable,
+            `jsengine.project.json on disk holds the JsEngine credit splash with its duration (${JSON.stringify(savedManifest)})`);
+        expect(readFileSync(join(folder, PROJECT_MANIFEST_FILE), "utf8").includes(`"splash": {\n    "durationMs": ${SPLASH_MS}\n  }`), "the saved splash writes only the duration that differs from the default");
         const generateLine = reports.find(report => report.text.startsWith("jsengine generate wrote"));
         expect(generateLine !== undefined && generateLine.text.includes(GENERATED_GAME) && generateLine.text.includes(GENERATED_WEB_BOOTSTRAP),
             `the save ran generate, which rewrote ${GENERATED_GAME} and ${GENERATED_WEB_BOOTSTRAP} (${JSON.stringify(reports)})`);
         expect(readFileSync(join(folder, GENERATED_GAME), "utf8").includes(`"${SECOND_SCENE}"`), `${GENERATED_GAME} starts ${SECOND_SCENE}`);
+        expect(readFileSync(join(folder, GENERATED_GAME), "utf8").includes(`${SPLASH_CONSTANT}: ProjectSplash = {durationMs: ${SPLASH_MS}, skippable: true}`), `${GENERATED_GAME} passes the saved splash to startGame`);
         expect(readFileSync(join(folder, GENERATED_WEB_BOOTSTRAP), "utf8").includes(`{defaultBackend: "gpu"}`), `${GENERATED_WEB_BOOTSTRAP} defaults the page to the web target's backend`);
         expect(readFileSync(join(folder, INPUT_PATH), "utf8").includes(`"${ADDED_ACTION}"`), `${INPUT_PATH} holds the new action`);
 

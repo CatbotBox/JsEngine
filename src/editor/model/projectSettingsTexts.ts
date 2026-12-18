@@ -1,8 +1,10 @@
+import {DEFAULT_SPLASH_DURATION_MS, SPLASH_DURATION_LIMITS_MS} from "../../engine/project/projectSplash";
 import {PIXEL_SCALE_LIMITS} from "../../engine/project/projectTargets";
 import type {ProjectTarget} from "../../engine/project/projectTargets";
 import {MAX_PLAY_CLIENTS, NO_PLAY_CLIENTS} from "../project/editorSettings";
 import type {ChoiceOption} from "./editorPrompts";
 import type {NetworkPlayField} from "./networkPlayDraft";
+import type {SplashMode} from "./projectManifestEdits";
 
 export type ProjectSettingsTabName = "manifest" | "inputMap" | "render" | "network";
 
@@ -37,6 +39,18 @@ export const SCHEMAS_HINT = "Component and resource types the generated schema l
 export const SYSTEMS_INCLUDE_HINT = "Engine system classes no component brings, such as MotionSystem, that the generated system list adds.";
 export const SYSTEMS_EXCLUDE_HINT = "System classes the generated system lists leave out.";
 export const KEEP_HINT = "Types only named at runtime (a prefab from a computed path, a lookup by name), kept when stripping a build.";
+export const SPLASH_HEADING = "Splash screen";
+export const SPLASH_MODE_LABELS: Readonly<Record<SplashMode, string>> = {off: "Off", credit: "JsEngine credit", custom: "Custom"};
+export const SPLASH_MODE_HINTS: Readonly<Record<SplashMode, string>> = {
+    off: "The game starts its start scene at once.",
+    credit: "The engine logo and \"Made with JsEngine\" show before the start scene. Editor play and servers skip it.",
+    custom: "Your image and/or text show before the start scene; with neither, the JsEngine credit shows. Editor play and servers skip it.",
+};
+export const NO_SPLASH_IMAGE_LABEL = "(none)";
+export const SPLASH_TEXT_PLACEHOLDER = "No text";
+export const SPLASH_DURATION_PLACEHOLDER = String(DEFAULT_SPLASH_DURATION_MS);
+export const SPLASH_DURATION_HINT = `Milliseconds from ${SPLASH_DURATION_LIMITS_MS.min} to ${SPLASH_DURATION_LIMITS_MS.max}; empty shows it for ${DEFAULT_SPLASH_DURATION_MS}.`;
+export const SPLASH_SKIPPABLE_LABEL = "A key, click, tap or pad button ends it early";
 export const INPUT_MAP_UNBOUND_TEXT = "This project binds no InputMap resource, so its code cannot resolve input actions.";
 export const MANIFEST_DIRTY_REASON = "Save or revert the manifest first";
 export const NO_ACTIONS_TEXT = "No actions yet. Add one, then give it keys, chords, mouse buttons or pad buttons and sticks.";
