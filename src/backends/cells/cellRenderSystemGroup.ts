@@ -1,12 +1,14 @@
 ﻿import {SystemGroup} from "../../engine/core";
 import {Camera} from "../../engine/rendering/camera";
 import {TextColor} from "../../engine/rendering/textColor";
+import {DrawnPasses, FrameRedraw} from "../../engine/rendering/frameRedraw";
 import {CellCameraSizingSystem} from "./cellCameraSizingSystem";
 import {CellGrid} from "./cellGrid";
 import type {ScreenBuffer} from "./screenBuffer";
 import {CellRenderSettings} from "./cellRenderSettings";
 import {RenderingSystemGroup} from "../../engine/rendering/renderingSystemGroup";
 import {ScreenSize} from "../../engine/rendering/screenSize";
+import type {RenderCameraRow} from "../../engine/rendering/renderCameraOverride";
 import {cameraComponentsOf, RENDER_CAMERA_OVERRIDE_ERROR, RenderCameraOverride, renderCameraComponents, renderTargetCamera, RenderTargetCameras} from "../../engine/rendering/renderCameraOverride";
 import {CellPresenterResource, CellRenderTargets} from "./cellPresenterResource";
 import type {CellRenderTarget} from "./cellPresenterResource";
@@ -21,6 +23,9 @@ const ERROR_TEXT_COLUMN = 0;
 const ERROR_TEXT_DEPTH = Number.NEGATIVE_INFINITY;
 const NO_WALKS = 0;
 const SINGLE_CAMERA = 1;
+const NOTHING_DRAWN = -1;
+
+type CellCamera = RenderCameraRow<typeof CAMERA_SPEC>;
 
 interface MutableBackgroundStyle {
     glyph: number;
@@ -46,6 +51,11 @@ export class CellRenderSystemGroup extends SystemGroup {
     private _walkCount = NO_WALKS;
     private readonly _targetCameras = new RenderTargetCameras();
     private readonly _targetStates = new Map<CellRenderTarget, CellTargetState>();
+    private _drawnPresenter: CellPresenter | undefined;
+    private readonly _drawnPasses = new DrawnPasses();
+    private _drawnColumns = NOTHING_DRAWN;
+    private _drawnRows = NOTHING_DRAWN;
+    private readonly _drawnBackgroundStyle: MutableBackgroundStyle = {...CellRenderSettings.DEFAULT_BACKGROUND_STYLE};
 
     public get walkCount(): number {
         return this._walkCount;
@@ -88,18 +98,45 @@ export class CellRenderSystemGroup extends SystemGroup {
         const grid = this.world.resources.getOrCreate(CellGrid);
         const screenBuffer = grid.screenBuffer;
         const backgroundStyle = this.refreshBackgroundStyle();
+        const redrawRequested = this.world.resources.tryGet(FrameRedraw)?.takeRequest() === true;
+        const camera = this.cameraOrError();
+        if (!redrawRequested && this.drawsSameAsLastFrame(presenter, camera, backgroundStyle)) return;
 
-        const cameraError = this.beginCameraFrame(screenBuffer, backgroundStyle);
-        if (cameraError === undefined) {
+        if (!Array.isArray(camera)) {
+            screenBuffer.beginFrame(camera, backgroundStyle);
             this._walkCount++;
+            this._drawnPasses.remember(this.runningList.systems);
             super.onUpdate();
+            this.rememberDrawn(presenter, camera, backgroundStyle);
             presenter.present(screenBuffer.toCellFrame(), this._repaint);
         } else {
-            this.drawCameraError(screenBuffer, backgroundStyle, presenter, cameraError);
+            this.drawCameraError(screenBuffer, backgroundStyle, presenter, camera);
+            this.forgetDrawn();
             presenter.present(screenBuffer.toCellFrame(), "full");
         }
         this._repaint = "changes";
         grid.swapBuffer();
+    }
+
+    private drawsSameAsLastFrame(presenter: CellPresenter, camera: CellCamera | string[], backgroundStyle: MutableBackgroundStyle): boolean {
+        if (Array.isArray(camera) || presenter !== this._drawnPresenter) return false;
+        const drawn = this._drawnBackgroundStyle, screenSize = camera.screenSize;
+        const sameFrame = screenSize.x === this._drawnColumns && screenSize.y === this._drawnRows && backgroundStyle.glyph === drawn.glyph
+            && backgroundStyle.foreground === drawn.foreground && backgroundStyle.background === drawn.background;
+        if (!sameFrame) return false;
+        if (!this.runningList.walking) this.applyOrderChanges();
+        return this._drawnPasses.drawSameAsLastFrame(this.runningList.systems);
+    }
+
+    private rememberDrawn(presenter: CellPresenter, camera: CellCamera, backgroundStyle: MutableBackgroundStyle): void {
+        this._drawnPresenter = presenter;
+        this._drawnColumns = camera.screenSize.x;
+        this._drawnRows = camera.screenSize.y;
+        Object.assign(this._drawnBackgroundStyle, backgroundStyle);
+    }
+
+    private forgetDrawn(): void {
+        this._drawnPresenter = undefined;
     }
 
     private refreshBackgroundStyle(): MutableBackgroundStyle {
@@ -118,12 +155,9 @@ export class CellRenderSystemGroup extends SystemGroup {
         return style;
     }
 
-    private beginCameraFrame(screenBuffer: ScreenBuffer, backgroundStyle: MutableBackgroundStyle): string[] | undefined {
+    private cameraOrError(): CellCamera | string[] {
         try {
-            const cameraEntity = renderCameraComponents(this.world, this._cameraQuery, CAMERA_SPEC);
-            if (cameraEntity === undefined) return [RENDER_CAMERA_OVERRIDE_ERROR];
-            screenBuffer.beginFrame(cameraEntity, backgroundStyle);
-            return undefined;
+            return renderCameraComponents(this.world, this._cameraQuery, CAMERA_SPEC) ?? [RENDER_CAMERA_OVERRIDE_ERROR];
         } catch (error) {
             const cameraCount = this._cameraQuery.enabledEntityCount();
             if (cameraCount == 0) return ["ERROR: NO CAMERA ENTITIES FOUND"];
@@ -133,6 +167,7 @@ export class CellRenderSystemGroup extends SystemGroup {
     }
 
     private renderTargets(targets: readonly CellRenderTarget[]): void {
+        this.forgetDrawn();
         this.forgetRemovedTargets(targets);
         const backgroundStyle = this.refreshBackgroundStyle();
         const resources = this.world.resources;
@@ -205,6 +240,7 @@ export class CellRenderSystemGroup extends SystemGroup {
         super.onEnable();
         CellPresenterResource.presenterOf(this.world).start();
         this._repaint = "full";
+        this.forgetDrawn();
         this.update();
     }
 

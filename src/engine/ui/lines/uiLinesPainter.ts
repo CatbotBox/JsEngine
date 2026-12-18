@@ -38,6 +38,10 @@ export abstract class UiLinesPainter<Target> implements UiDrawPainter<Target> {
     protected constructor(private readonly _lines: ReadonlyUiLines) {
     }
 
+    public contentVersion(): number {
+        return this._lines.version;
+    }
+
     public placeContent(widthUnits: number, heightUnits: number): void {
         this._contentWidth = widthUnits;
         this._contentHeight = heightUnits;

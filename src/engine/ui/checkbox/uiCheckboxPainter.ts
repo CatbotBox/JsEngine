@@ -22,17 +22,29 @@ export class UiCheckboxPainter implements UiDrawPainter<UiPixelPaintTarget> {
     private _sizeRows = 0;
     private _cornerShare = 0;
     private _borderPx = 0;
+    private _version = 0;
     private readonly _visible = new SnappedUiRect();
 
+    public contentVersion(): number {
+        return this._version;
+    }
+
     public configure(mark: UiCheckboxMark, boxColor: TextColor, theme: Readonly<UiCheckboxTheme>): this {
+        const boxRgb = resolveTextColorRgb(boxColor, DEFAULT_TEXT_FOREGROUND_RGB);
+        const markRgb = resolveTextColorRgb(theme.markColor, DEFAULT_TEXT_BACKGROUND_RGB);
+        const fillsEmpty = !TextColor.isDefault(theme.emptyColor);
+        const emptyRgb = resolveTextColorRgb(theme.emptyColor, DEFAULT_TEXT_BACKGROUND_RGB);
+        if (mark === this._mark && boxRgb === this._boxRgb && markRgb === this._markRgb && fillsEmpty === this._fillsEmpty && emptyRgb === this._emptyRgb
+            && theme.sizeRows === this._sizeRows && theme.cornerShare === this._cornerShare && theme.borderPx === this._borderPx) return this;
         this._mark = mark;
-        this._boxRgb = resolveTextColorRgb(boxColor, DEFAULT_TEXT_FOREGROUND_RGB);
-        this._markRgb = resolveTextColorRgb(theme.markColor, DEFAULT_TEXT_BACKGROUND_RGB);
-        this._fillsEmpty = !TextColor.isDefault(theme.emptyColor);
-        this._emptyRgb = resolveTextColorRgb(theme.emptyColor, DEFAULT_TEXT_BACKGROUND_RGB);
+        this._boxRgb = boxRgb;
+        this._markRgb = markRgb;
+        this._fillsEmpty = fillsEmpty;
+        this._emptyRgb = emptyRgb;
         this._sizeRows = theme.sizeRows;
         this._cornerShare = theme.cornerShare;
         this._borderPx = theme.borderPx;
+        this._version++;
         return this;
     }
 

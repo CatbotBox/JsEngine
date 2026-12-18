@@ -1,6 +1,6 @@
 import type {UiDrawPainter} from "../../engine/ui/node/uiDrawList";
 import type {SnappedUiRect} from "../../engine/ui/node/uiSnapping";
-import {UNSCALED_WORLD_VIEW, worldViewPixelScaleOf} from "../../engine/ui/node/uiWorldView";
+import {UiWorldViewShownFrame, UNSCALED_WORLD_VIEW, worldViewPixelScaleOf} from "../../engine/ui/node/uiWorldView";
 import type {ReadonlyUiWorldView} from "../../engine/ui/node/uiWorldView";
 import type {UiWorldViewDrawer} from "../../engine/ui/node/uiWorldViewDrawer";
 import {isPixelFrame, RGBA_BYTES_PER_PIXEL} from "./pixelFrame";
@@ -13,8 +13,13 @@ export class UiWorldViewPixelPainter implements UiDrawPainter<PixelFramebuffer> 
     private _words: Uint32Array | undefined;
     private _frameWidthPx = 0;
     private _frameHeightPx = 0;
+    private readonly _shown = new UiWorldViewShownFrame();
 
     public constructor(private readonly _view: ReadonlyUiWorldView, private readonly _drawer: UiWorldViewDrawer) {
+    }
+
+    public contentVersion(): number {
+        return this._shown.versionOf(this._view);
     }
 
     public paint(framebuffer: PixelFramebuffer, area: SnappedUiRect, clip: SnappedUiRect): void {

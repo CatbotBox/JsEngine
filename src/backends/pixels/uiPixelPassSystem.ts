@@ -1,5 +1,6 @@
 import {System} from "../../engine/core";
 import {RenderCameraOverride} from "../../engine/rendering/renderCameraOverride";
+import type {RedrawAwarePass} from "../../engine/rendering/frameRedraw";
 import type {RenderPassKind} from "../../engine/rendering/renderPasses";
 import {SCREEN_UNIT_HEIGHT_PER_WIDTH} from "../../engine/rendering/screenUnits";
 import {FULL_COVERAGE} from "../../engine/rendering/text/glyphSource";
@@ -34,6 +35,7 @@ import {
 } from "../../engine/ui/node/uiDrawList";
 import {UiDrawListSystem} from "../../engine/ui/node/uiDrawListSystem";
 import {UiLayoutSystem} from "../../engine/ui/node/uiLayoutSystem";
+import {UiDrawnFrame} from "../../engine/ui/node/uiDrawnFrame";
 import {UiRect} from "../../engine/ui/node/uiRect";
 import {SnappedUiRect, snappedUiEdge} from "../../engine/ui/node/uiSnapping";
 import {FRONTMOST_DEPTH, PixelFramebuffer} from "./pixelFramebuffer";
@@ -75,7 +77,7 @@ function roundedRowInsetPx(y: number, top: number, bottom: number, radiusPx: num
     return Math.max(NO_INSET_PX, Math.ceil(radiusPx - Math.sqrt(radiusPx * radiusPx - fromArcCentre * fromArcCentre) - HALF));
 }
 
-export class UiPixelPassSystem extends System {
+export class UiPixelPassSystem extends System implements RedrawAwarePass {
     public static readonly renderPass: RenderPassKind = "ui";
 
     private readonly _nodes = this.createEntityQuery([UiRect]);
@@ -85,6 +87,7 @@ export class UiPixelPassSystem extends System {
     private readonly _clip = new SnappedUiRect();
     private readonly _rect = new SnappedUiRect();
     private readonly _area = new SnappedUiRect();
+    private readonly _drawn = new UiDrawnFrame();
 
     override systemGroup() {
         return PixelRenderSystemGroup;
@@ -97,10 +100,25 @@ export class UiPixelPassSystem extends System {
         this.world.ensureSystemExists(UiDrawListSystem);
     }
 
+    public drawsSameAsLastFrame(): boolean {
+        const list = this.world.resources.tryGet(UiDrawList);
+        return this._drawn.drawsSame(list, this.drawsUi(), this.drawnContext(list));
+    }
+
+    private drawsUi(): boolean {
+        return this.world.resources.tryGet(RenderCameraOverride)?.uiEnabled !== false;
+    }
+
+    private drawnContext(list: UiDrawList | undefined): readonly unknown[] {
+        return [this.selectedGlyphSource(), list?.textMetrics.painter, this.spriteSettings()];
+    }
+
     onUpdate() {
         const framebuffer = this.world.resources.tryGet(PixelFramebuffer);
         const list = this.world.resources.tryGet(UiDrawList);
-        if (framebuffer === undefined || list === undefined || this.world.resources.tryGet(RenderCameraOverride)?.uiEnabled === false) return;
+        const drawsUi = this.drawsUi();
+        this._drawn.remember(list, drawsUi, this.drawnContext(list));
+        if (framebuffer === undefined || list === undefined || !drawsUi) return;
         this._glyphs = this.selectedGlyphSource();
         const kinds = list.kinds, slots = list.scaleSlots, geometry = list.geometry, scales = list.slotScales;
         this._images.beginFrame();
@@ -126,6 +144,7 @@ export class UiPixelPassSystem extends System {
                 this._images.draw(framebuffer, this.spriteSettings(), list, command, unitWidthPx, unitHeightPx, clip);
                 continue;
             }
+            if (kind === UI_DRAW_PAINTER) this._drawn.rememberPainter(command, list.painters[command]);
             const rect = this._rect.snapRect(geometry[base + UI_DRAW_X], geometry[base + UI_DRAW_Y], geometry[base + UI_DRAW_WIDTH], geometry[base + UI_DRAW_HEIGHT], unitWidthPx, unitHeightPx);
             if (kind === UI_DRAW_CARET) {
                 this.fill(framebuffer, rect.left, rect.top, rect.left + CARET_WIDTH_PX, rect.bottom, resolveTextColorRgb(color, DEFAULT_TEXT_FOREGROUND_RGB));

@@ -521,6 +521,7 @@ const LONG_FILE_REASONS: Readonly<Record<string, string>> = {
     "src/engine/translation/hierarchySyncSystem.ts": "one system reconciling Parent and Children components, with pending-write and detach handling",
     "src/engine/translation/interpolatedTransform.ts": "one component storing tick-stamped transform snapshots and blending between them",
     "src/engine/translation/localToWorld.ts": "matrix component with TRS accessors plus all its 4x4 matrix math: compose, multiply, invert, decompose",
+    "src/engine/ui/boxPaint/uiBoxPaintPainter.ts": "one painter rasterizing a box's fill and hairline edges with rounded corners, keeping a content version that changes only when its paint changes",
     "src/engine/ui/dock/dockGeometry.ts": "dock geometry: rect types, split length distribution, placement and drop-zone hit testing",
     "src/engine/ui/dock/dockLayout.ts": "dock layout tree: types, about 40 query and immutable edit functions, normalize, parse and serialize",
     "src/engine/ui/index.ts": "barrel re-exporting the whole UI module public API, about 270 export lines",

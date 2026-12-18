@@ -35,6 +35,7 @@ const FAKE_CANVAS = {} as OffscreenCanvas;
 const VIEW_WIDTH_PX = 64;
 const VIEW_HEIGHT_PX = 48;
 const PIXEL_BYTES = 4;
+const SECOND_FRAME_BYTE = 255;
 const APP_WORKER_URL = "http://localhost:4000/editor-app/main.web-pixels.worker.js";
 const SERVER_ORIGIN = "http://localhost:4000";
 
@@ -201,6 +202,7 @@ describe("ProjectWorldSession (the editor app's run of the edited project's worl
         expect(spawned[0].posted.at(-1)).toEqual({type: "resize", surface: {kind: "pixels", widthPx: VIEW_WIDTH_PX, heightPx: VIEW_HEIGHT_PX}});
         const first = {widthPx: 1, heightPx: 1, rgba: new Uint8ClampedArray(PIXEL_BYTES)};
         const second = {widthPx: 1, heightPx: 1, rgba: new Uint8ClampedArray(PIXEL_BYTES)};
+        second.rgba.fill(SECOND_FRAME_BYTE);
         const firstBuffer = first.rgba.buffer;
         spawned[0].send({type: "pixelFrame", frame: first});
         spawned[0].send({type: "pixelFrame", frame: second});

@@ -1,5 +1,6 @@
 import type {RenderBackendKind} from "../../engine/rendering/renderBackend";
 import type {UiWorldViewSource} from "../../engine/ui/node/uiWorldViewSource";
+import {sameWorldFrame} from "./sameWorldFrame";
 
 export type ProjectWorldSurface =
     | {readonly kind: "cells", readonly columns: number, readonly rows: number}
@@ -78,6 +79,10 @@ export class ProjectWorldFrames implements UiWorldViewSource {
     }
 
     public receive(frame: ProjectWorldFrame): void {
+        if (this._shown !== undefined && sameWorldFrame(this._shown.frame, frame.frame)) {
+            frame.release();
+            return;
+        }
         if (this._shown !== undefined) this._replaced.push(this._shown);
         this._shown = frame;
         this._shownOnce = false;
