@@ -24,6 +24,7 @@ import {EDITOR_SCHEMAS} from "../world/editorSchemas";
 import {attachEditorWorldService} from "../world/editorWorldService";
 import type {EditorServiceScope, EditorWorldService} from "../world/editorWorldService";
 import {ProjectFileSource} from "../project/projectFileSource";
+import {NO_SPLASH} from "../../engine/project/projectSplash";
 import type {StartProject} from "../../engine/project/startGameTypes";
 import type {ProjectFilesChannel} from "../project/projectFileSource";
 import {preloadProjectAssets, SetupStatusAssetFiles} from "./projectAssetPreloading";
@@ -88,6 +89,7 @@ async function startProjectWorld(
         hostSchemas: EDITOR_SCHEMAS,
         unknownComponentTypes: SKIPPED_UNKNOWN_TYPES,
         schemaChanges: REPORTED_SCHEMA_CHANGES,
+        splash: NO_SPLASH,
         ...(networkClient === undefined ? {} : {networkRoles: NetworkRoles.Client}),
     });
     assetFiles.stopReporting();
