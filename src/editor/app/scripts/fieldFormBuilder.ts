@@ -4,7 +4,7 @@ import type {EditorFieldDescription, EditorFieldValue} from "../../editorProtoco
 import type {EditorWorkspace} from "../../model/editorWorkspace";
 import type {FieldValueCommit} from "../../model/fieldValueEdits";
 import type {FieldForm} from "./fieldForm";
-import type {DrawerContext} from "./inspectorDrawer";
+import type {DrawerContext, InspectorDrawer} from "./inspectorDrawer";
 import {drawerFor} from "./inspectorDrawers";
 import {InspectorFieldBinding} from "./inspectorFieldBinding";
 import {editorAppLookOf} from "./editorAppLook";
@@ -21,6 +21,10 @@ export interface FieldRowsSource {
     commitOf(field: EditorFieldDescription): FieldValueCommit;
 
     endGesture?(coalesceKey: string): void;
+
+    labelOrNoneOf?(field: EditorFieldDescription): string | undefined;
+
+    drawerOf?(context: DrawerContext, values: readonly EditorFieldValue[]): InspectorDrawer | undefined;
 }
 
 const NO_ENTITIES: readonly Entity[] = [];
@@ -45,7 +49,8 @@ export class FieldFormBuilder {
         const {workspace, form} = this;
         const look = editorAppLookOf(this.world);
         const row = this.child(parent, name, [fieldRowLayout(field, look)]);
-        const items = [this.child(row, `${name}.label`, fieldLabelParts(field.key, look.inspector.labelColumns))];
+        const label = source.labelOrNoneOf === undefined ? field.key : source.labelOrNoneOf(field);
+        const items = label === undefined ? [] : [this.child(row, `${name}.label`, fieldLabelParts(label, look.inspector.labelColumns))];
         const values = source.valuesOf(field.key);
         const context: DrawerContext = {
             world: this.world,
@@ -61,7 +66,7 @@ export class FieldFormBuilder {
                 return widget;
             },
         };
-        form.bind(source.typeName, field.key, new InspectorFieldBinding(`${source.typeName}.${field.key}`, drawerFor(context, values), values, source.commitOf(field), {
+        form.bind(source.typeName, field.key, new InspectorFieldBinding(`${source.typeName}.${field.key}`, source.drawerOf?.(context, values) ?? drawerFor(context, values), values, source.commitOf(field), {
             endGesture: coalesceKey => source.endGesture === undefined ? workspace.endGesture(coalesceKey) : source.endGesture(coalesceKey),
             reportInvalid: message => workspace.notice("warn", message),
         }));

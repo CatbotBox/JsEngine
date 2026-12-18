@@ -50,6 +50,8 @@ export interface BlueprintReportLines {
 export interface BlueprintReport {
     readonly paletteKey: string;
     readonly palette: readonly BlueprintPaletteEntry[];
+    readonly components?: readonly string[];
+    readonly systems?: readonly string[];
     readonly nodes: readonly BlueprintReportNode[];
     readonly problems: readonly BlueprintReportProblem[];
     readonly generatedFile: string;
@@ -99,6 +101,8 @@ export function isBlueprintReportResponse(value: unknown): value is BlueprintRep
     return isRecord(value)
         && typeof value.paletteKey === "string"
         && (value.palette === undefined || isListOf(value.palette, isPaletteEntry))
+        && (value.components === undefined || isListOf(value.components, isText))
+        && (value.systems === undefined || isListOf(value.systems, isText))
         && isListOf(value.nodes, isNode)
         && isListOf(value.problems, isProblem)
         && typeof value.generatedFile === "string"

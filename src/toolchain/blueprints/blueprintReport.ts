@@ -39,8 +39,8 @@ function reportNodesOf(scope: BlueprintScope): BlueprintReportNode[] {
     return [scope.eventGraph, ...scope.functionBodies].flatMap(body => body.nodes.map(node => reportNodeOf(node, scope, body)));
 }
 
-function paletteFields(keyed: KeyedPalette, knownPaletteKeyOrUndefined: string | undefined): Pick<BlueprintReportResponse, "paletteKey" | "palette"> {
-    return keyed.key === knownPaletteKeyOrUndefined ? {paletteKey: keyed.key} : {paletteKey: keyed.key, palette: keyed.palette};
+function paletteFields(keyed: KeyedPalette, knownPaletteKeyOrUndefined: string | undefined): Pick<BlueprintReportResponse, "paletteKey" | "palette" | "components" | "systems"> {
+    return keyed.key === knownPaletteKeyOrUndefined ? {paletteKey: keyed.key} : {paletteKey: keyed.key, palette: keyed.palette, components: keyed.components, systems: keyed.systems};
 }
 
 function unparsedReport(message: string, generatedFile: string, knownPaletteKeyOrUndefined: string | undefined): BlueprintReportResponse {

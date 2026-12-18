@@ -1,10 +1,11 @@
 import type {Entity, EntityCommandBuffer, World} from "@jsengine/engine/core";
 import type {TextColor} from "@jsengine/engine/rendering";
+import {Children} from "@jsengine/engine/translation";
 import {UiText} from "@jsengine/engine/ui";
 import type {UiTextWrap} from "@jsengine/engine/ui";
 import type {BlueprintCanvasController} from "../../model/blueprints";
 import type {EditorWorkspace} from "../../model/editorWorkspace";
-import {buttonParts, fillWidth, textOf} from "./dialogTree";
+import {buttonParts, fillWidth, rowLayout, textOf} from "./dialogTree";
 import type {EditorAppLook} from "./editorAppLook";
 import type {FieldForm} from "./fieldForm";
 import type {FieldFormBuilder} from "./fieldFormBuilder";
@@ -35,4 +36,11 @@ export function detailsButton(build: BlueprintDetailsBuild, parent: Entity, name
     const button = build.builder.child(parent, name, buttonParts(label));
     build.buttons.set(button, action);
     return button;
+}
+
+export function detailsRowWithButton(build: BlueprintDetailsBuild, parent: Entity, name: string, text: string, label: string, action: () => void): Entity {
+    const row = build.builder.child(parent, name, [rowLayout(build.look.inspector.columnGap), fillWidth()]);
+    const shown = build.builder.child(row, `${name}.text`, [Object.assign(textOf(text), {overflow: "ellipsis"}), fillWidth()]);
+    build.buffer.addComponents(row, [new Children(shown, detailsButton(build, row, `${name}.button`, label, action))]);
+    return row;
 }

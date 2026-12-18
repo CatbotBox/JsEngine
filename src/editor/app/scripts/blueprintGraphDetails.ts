@@ -4,6 +4,7 @@ import {addFunction, addVariable, BLUEPRINT_VALUE_TYPES, removeVariable, variabl
 import type {BlueprintDocument, BlueprintEditor, BlueprintValueType, BlueprintVariable} from "../../model/blueprints";
 import {detailsButton, detailsLine, detailsText} from "./blueprintDetailsBuild";
 import type {BlueprintDetailsBuild} from "./blueprintDetailsBuild";
+import {buildGraphSettings} from "./blueprintGraphSettingDetails";
 import {literalFieldOf, shownLiteralOf} from "./blueprintLiteralFields";
 import {VARIABLE_DEFAULT_KEY, VARIABLE_NAME_KEY, VARIABLE_TYPE_KEY, variableAt, variableCommit} from "./blueprintVariableCommits";
 
@@ -17,17 +18,12 @@ export const ADD_FUNCTION_TEXT = "Add Function";
 const NEW_VARIABLE_PREFIX = "variable";
 const NEW_VARIABLE_TYPE: BlueprintValueType = "number";
 const FIRST_NEW_VARIABLE = 1;
-const LIST_SEPARATOR = ", ";
-const NOTHING_LISTED = "none";
-const YES = "yes";
-const NO = "no";
-const PREDICTED_SUFFIX = ", predicted";
-const NOTHING_ADDED = "";
 const NAME_FIELD: EditorFieldDescription = {key: VARIABLE_NAME_KEY, kind: "string", nullable: false};
 const TYPE_FIELD: EditorFieldDescription = {key: VARIABLE_TYPE_KEY, kind: "enum", enumNames: BLUEPRINT_VALUE_TYPES};
 
 export function graphDetailsKey(document: BlueprintDocument): string {
-    return JSON.stringify([document.component, document.settings, document.variables.map(variable => variable.type)]);
+    const {requires, includeDisabled} = document.component;
+    return JSON.stringify([requires, includeDisabled, document.settings, document.variables.map(variable => variable.type)]);
 }
 
 export function freshVariableName(editor: BlueprintEditor): string | undefined {
@@ -37,10 +33,6 @@ export function freshVariableName(editor: BlueprintEditor): string | undefined {
         const name = NEW_VARIABLE_PREFIX + number;
         if (variableNameProblem(state, name) === undefined) return name;
     }
-}
-
-function listed(items: readonly string[]): string {
-    return items.length === 0 ? NOTHING_LISTED : items.join(LIST_SEPARATOR);
 }
 
 function buildVariable(build: BlueprintDetailsBuild, root: Entity, variable: BlueprintVariable, index: number): Entity[] {
@@ -64,16 +56,8 @@ function buildVariable(build: BlueprintDetailsBuild, root: Entity, variable: Blu
 }
 
 export function buildGraphDetails(build: BlueprintDetailsBuild, root: Entity, document: BlueprintDocument): Entity[] {
-    const {look, canvas} = build, editor = canvas.editor, {component, settings} = document;
-    const parts = [
-        detailsLine(build, root, "component", component.name),
-        detailsLine(build, root, "category", component.category, look.note),
-        detailsText(build, root, "requires", `Requires: ${listed(component.requires)}`, look.note),
-        detailsText(build, root, "includeDisabled", `Includes disabled entities: ${component.includeDisabled ? YES : NO}`, look.note),
-        detailsText(build, root, "roles", `Runs on: ${settings.roles}${settings.predicted ? PREDICTED_SUFFIX : NOTHING_ADDED}`, look.note),
-        detailsText(build, root, "order", `After: ${listed(settings.after)}; before: ${listed(settings.before)}`, look.note),
-        detailsLine(build, root, "variablesHeading", BLUEPRINT_VARIABLES_HEADING, look.note),
-    ];
+    const {look, canvas} = build, editor = canvas.editor;
+    const parts = [...buildGraphSettings(build, root, document), detailsLine(build, root, "variablesHeading", BLUEPRINT_VARIABLES_HEADING, look.note)];
     if (document.variables.length === 0) parts.push(detailsText(build, root, "noVariables", NO_VARIABLES_TEXT, look.note));
     document.variables.forEach((variable, index) => parts.push(...buildVariable(build, root, variable, index)));
     parts.push(detailsButton(build, root, "addVariable", ADD_VARIABLE_TEXT, () => {

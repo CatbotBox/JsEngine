@@ -105,6 +105,20 @@ describe("blueprint report", () => {
         expect("palette" in blueprintReportOf("{", PATH, CATALOG, blueprintReportOf("{", PATH, CATALOG, NO_KNOWN_PALETTE_KEY).paletteKey)).toBe(false);
     });
 
+    test("the palette comes with the components a graph can require and the systems it can be ordered against, leaving out its own", () => {
+        const own = {source: {module: "./flow", name: "Flow"}, blueprintPath: PATH};
+        const catalog = {
+            ...CATALOG,
+            types: new Map([...CATALOG.types, ["Flow", {...own, name: "Flow", role: "component" as const, fields: new Map()}]]),
+            systems: new Map([...CATALOG.systems, ["FlowSystem", {...own, groupOrUnknown: undefined}], ["ProjectSystem", {source: {module: "./project", name: "ProjectSystem"}, groupOrUnknown: undefined}]]),
+        };
+        const reported = blueprintReportOf(FLOW_TEXT, PATH, catalog, NO_KNOWN_PALETTE_KEY);
+        const components = reported.components ?? [], systems = reported.systems ?? [];
+        expect([components.includes("LocalPosition"), components.includes("Flow"), components.includes("PhysicsSettings"), components, [...components].sort(compareText)]).toEqual([true, false, false, components, components]);
+        expect([systems.includes("MotionSystem"), systems.includes("ProjectSystem"), systems.includes("FlowSystem"), systems.includes("UiListSystem")]).toEqual([true, true, false, false]);
+        expect("components" in blueprintReportOf(FLOW_TEXT, PATH, catalog, reported.paletteKey)).toBe(false);
+    });
+
     test("the palette leaves out settings that would not resolve, and is sorted by category, then title", () => {
         const reported = report();
         expect(entryTitled(reported, "Set Field LocalPosition.xyz")).toBe(undefined);
