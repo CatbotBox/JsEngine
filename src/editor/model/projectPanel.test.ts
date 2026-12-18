@@ -6,6 +6,7 @@ import {projectFileKind} from "./projectFiles";
 import {projectKeyAction} from "./projectKeys";
 import {PROJECT_ITEM_BADGES, projectCrumbs} from "./projectListing";
 import {ProjectPanel} from "./projectPanel";
+import {BLUEPRINTS_OPEN_IN_APP_EDITOR_TEXT} from "./projectOpening";
 import {projectPanelFixture} from "./projectPanelTestHarness";
 import type {ProjectPanelFixture} from "./projectPanelTestHarness";
 
@@ -83,12 +84,14 @@ describe("ProjectPanel listing", () => {
         expect(fixture.workspace.inspectedFile?.path).toBe("README.md");
     });
 
-    test("activating a blueprint opens it in the external editor like a script, and activating an image opens nothing", async () => {
+    test("without a blueprint editor in the host, activating a blueprint says it opens in the engine-drawn editor, a script opens externally and an image opens nothing", async () => {
         const fixture = await opened();
         const openedExternally: string[] = [];
         Object.assign(fixture.files, {openExternally: async (path: string) => void openedExternally.push(path)});
-        for (const path of [BLUEPRINT_PATH, SCRIPT_PATH, IMAGE_PATH]) fixture.panel.activate(path, projectFileKind(path));
-        expect(openedExternally).toEqual([BLUEPRINT_PATH, SCRIPT_PATH]);
+        fixture.panel.activate(BLUEPRINT_PATH, projectFileKind(BLUEPRINT_PATH));
+        const blueprintStatus = fixture.workspace.status;
+        for (const path of [SCRIPT_PATH, IMAGE_PATH]) fixture.panel.activate(path, projectFileKind(path));
+        expect([openedExternally, blueprintStatus]).toEqual([[SCRIPT_PATH], {level: "info", text: BLUEPRINTS_OPEN_IN_APP_EDITOR_TEXT}]);
     });
 
     test("with a blueprint editor in the host, activating a blueprint opens it there while a script still opens externally", async () => {
