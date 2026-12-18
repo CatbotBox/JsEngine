@@ -1,7 +1,7 @@
 import {describe, expect, test} from "../../../engine/testing/harness";
 import type {SceneJsonObject} from "../../../engine/scene/sceneDocument";
 import {eventParameterList, withRenamedEvent} from "./blueprintCustomEventEdits";
-import {linksOf, nodeValuesOf} from "./blueprintGraphJson";
+import {linksOf, nodesOf, nodeValuesOf} from "./blueprintGraphJson";
 import type {BlueprintState} from "./blueprintGraphJson";
 import {withoutParameter, withRenamedParameter} from "./blueprintParameterEdits";
 import {allNodesOf} from "./blueprintPinEdits";
@@ -13,6 +13,7 @@ import {interopState, sampleState} from "./blueprintTestGraph";
 import {withRenamedVariable} from "./blueprintVariableEdits";
 
 const SCORED = eventParameterList("scored");
+const WALKER_COMPONENT = {name: "Walker", category: "Blueprints", requires: [], includeDisabled: false};
 
 function renamesTo(saving: BlueprintState): BlueprintRenames {
     return blueprintRenamesOf(interopState(), saving);
@@ -33,7 +34,7 @@ describe("blueprint rename rewrites", () => {
     });
 
     test("a renamed component renames field, component, Started tag, raise and system order references to it", () => {
-        const rewritten = withRenamesApplied(moverUserState(), renamesTo({...interopState(), component: {name: "Walker", category: "Blueprints", requires: [], includeDisabled: false}}));
+        const rewritten = withRenamesApplied(moverUserState(), renamesTo({...interopState(), component: WALKER_COMPONENT}));
         expect([
             eventsRaised(rewritten),
             valuesOf(rewritten, "readAmount"),
@@ -41,6 +42,19 @@ describe("blueprint rename rewrites", () => {
             valuesOf(rewritten, "hasStarted"),
             (rewritten.settings as SceneJsonObject).after,
         ]).toEqual([["Walker.scored", "Spawner.scored", "Walker.scored"], {field: "Walker.amount"}, {component: "Walker"}, {component: "WalkerStarted"}, ["WalkerSystem", "InputSystem"]]);
+    });
+
+    test("a renamed component is renamed inside the with and without lists of query nodes, keeping the other names in them", () => {
+        const user = moverUserState(), queried: BlueprintState = {...user, nodes: [
+            ...nodesOf(user),
+            {id: "eachMover", type: "query.forEach", at: [0, 600], values: {with: ["Mover", "Velocity"], without: ["MoverStarted"], includeDisabled: true}},
+            {id: "countMoving", type: "query.count", at: [0, 760], values: {with: ["Velocity"], without: []}},
+            {id: "firstMover", type: "query.first", at: [0, 920], values: {with: ["Mover"]}},
+        ]};
+        const rewritten = withRenamesApplied(queried, renamesTo({...interopState(), component: WALKER_COMPONENT}));
+        expect([valuesOf(rewritten, "eachMover"), valuesOf(rewritten, "countMoving"), valuesOf(rewritten, "firstMover")]).toEqual([
+            {with: ["Walker", "Velocity"], without: ["WalkerStarted"], includeDisabled: true}, {with: ["Velocity"], without: []}, {with: ["Walker"]},
+        ]);
     });
 
     test("a renamed event parameter moves the raise nodes' links and values to the new pin name", () => {
