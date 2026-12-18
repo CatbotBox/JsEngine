@@ -18356,7 +18356,7 @@ demo/tanks web gpu worker: 786 modules, 978694 bytes minified
   src/hosts/web/worldWorker.ts
   src/hosts/web/worldWorkerPlatform.ts
   src/hosts/web/worldWorkerProtocol.ts
-src/editor/app terminal cells main: 1259 modules, 1594472 bytes minified
+src/editor/app terminal cells main: 1260 modules, 1595878 bytes minified
   src/backends/cells/2d/spriteCellPassSettings.ts
   src/backends/cells/2d/spriteCellRasterizer.ts
   src/backends/cells/caretGlyphColor.ts
@@ -18613,6 +18613,7 @@ src/editor/app terminal cells main: 1259 modules, 1594472 bytes minified
   src/editor/app/scripts/sceneViewPanels.ts
   src/editor/app/scripts/sceneViews.ts
   src/editor/app/scripts/settingsComponents.ts
+  src/editor/app/scripts/settingsFocus.ts
   src/editor/app/scripts/settingsFoldouts.ts
   src/editor/app/scripts/settingsPage.ts
   src/editor/app/scripts/settingsPageContext.ts
@@ -19657,7 +19658,7 @@ src/editor/app web cells page: 34 modules, 41088 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-src/editor/app web cells worker: 1249 modules, 1580902 bytes minified
+src/editor/app web cells worker: 1250 modules, 1582308 bytes minified
   src/backends/cells/2d/spriteCellPassSettings.ts
   src/backends/cells/2d/spriteCellRasterizer.ts
   src/backends/cells/caretGlyphColor.ts
@@ -19915,6 +19916,7 @@ src/editor/app web cells worker: 1249 modules, 1580902 bytes minified
   src/editor/app/scripts/sceneViewPanels.ts
   src/editor/app/scripts/sceneViews.ts
   src/editor/app/scripts/settingsComponents.ts
+  src/editor/app/scripts/settingsFocus.ts
   src/editor/app/scripts/settingsFoldouts.ts
   src/editor/app/scripts/settingsPage.ts
   src/editor/app/scripts/settingsPageContext.ts
@@ -20943,7 +20945,7 @@ src/editor/app web pixels page: 35 modules, 33557 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-src/editor/app web pixels worker: 1255 modules, 1582999 bytes minified
+src/editor/app web pixels worker: 1256 modules, 1584406 bytes minified
   src/backends/cells/cellFrame.ts
   src/backends/pixels/2d/spritePixelPassSettings.ts
   src/backends/pixels/2d/spritePixelRasterizer.ts
@@ -21206,6 +21208,7 @@ src/editor/app web pixels worker: 1255 modules, 1582999 bytes minified
   src/editor/app/scripts/sceneViewPanels.ts
   src/editor/app/scripts/sceneViews.ts
   src/editor/app/scripts/settingsComponents.ts
+  src/editor/app/scripts/settingsFocus.ts
   src/editor/app/scripts/settingsFoldouts.ts
   src/editor/app/scripts/settingsPage.ts
   src/editor/app/scripts/settingsPageContext.ts
@@ -22234,7 +22237,7 @@ src/editor/app web gpu page: 34 modules, 33072 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-src/editor/app web gpu worker: 1296 modules, 1645924 bytes minified
+src/editor/app web gpu worker: 1297 modules, 1647329 bytes minified
   src/backends/cells/cellFrame.ts
   src/backends/gpu/gpuBackend.ts
   src/backends/gpu/gpuCamera.ts
@@ -22534,6 +22537,7 @@ src/editor/app web gpu worker: 1296 modules, 1645924 bytes minified
   src/editor/app/scripts/sceneViewPanels.ts
   src/editor/app/scripts/sceneViews.ts
   src/editor/app/scripts/settingsComponents.ts
+  src/editor/app/scripts/settingsFocus.ts
   src/editor/app/scripts/settingsFoldouts.ts
   src/editor/app/scripts/settingsPage.ts
   src/editor/app/scripts/settingsPageContext.ts
