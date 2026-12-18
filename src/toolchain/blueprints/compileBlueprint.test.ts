@@ -80,6 +80,16 @@ const CASES: readonly CompileCase[] = [
     {name: "math", mapped: [
         {text: "console.log(globalThis.JSENGINE_BLUEPRINT_TRACE ? tracePure(traceEnter(trace, \"nested\"), \"nested\", \"result\", tracePure(traceEnter(trace, \"negated\"), \"negated\", \"result\", -tracePure(traceEnter(trace, \"sum\"), \"sum\", \"result\", tracePure(traceEnter(trace, \"left\"), \"left\", \"value\", row.calculator.left, \"sum\") + tracePure(traceEnter(trace, \"right\"), \"right\", \"value\", row.calculator.right, \"sum\"), \"negated\"), \"nested\") * tracePure(traceEnter(trace, \"difference\"), \"difference\", \"result\", tracePure(traceEnter(trace, \"left\"), \"left\", \"value\", row.calculator.left, \"difference\") - (-2), \"nested\"), \"printNested\") : (-(row.calculator.left + row.calculator.right)) * (row.calculator.left - (-2)));", nodeId: "printNested"},
     ]},
+    {name: "queries", mapped: [
+        {text: "private readonly _velocityQuery = this.createEntityQuery([Velocity], [Sleeping]);", nodeId: "each"},
+        {text: "for (const eachArchetype of this._velocityQuery.archetypes) {", nodeId: "each"},
+        {text: "for (let eachRow = 0; eachRow < eachArchetype.enabledEntityCount; eachRow++, eachIndex++) {", nodeId: "each"},
+        {text: "const eachEntity = eachArchetype.getEntityAtIndex(eachRow);", nodeId: "each"},
+        {text: "row.seeker.visits += 1;", nodeId: "visit"},
+        {text: "for (let doomedRow = 0; doomedRow < doomedArchetype.entityCountIncludingDisabled; doomedRow++) {", nodeId: "doomed"},
+        {text: "commandBufferOf(world).destroyEntity((globalThis.JSENGINE_BLUEPRINT_TRACE ? traceValue(trace, \"doomed\", \"entity\", doomedEntity) : doomedEntity));", nodeId: "destroy"},
+        {text: "return globalThis.JSENGINE_BLUEPRINT_TRACE ? returnFromTracedFunction(trace, traceValue(trace, \"scan\", \"index\", scanIndex)) : scanIndex;", nodeId: "hit"},
+    ]},
     {name: "raycast", mapped: [
         {text: "if (this._probeCasts.raycast((globalThis.JSENGINE_BLUEPRINT_TRACE ? tracePure(traceEnter(trace, \"here\"), \"here\", \"value\", row.localPosition.xyz, \"probe\") : row.localPosition.xyz), VEC3_VALUE, 10, (globalThis.JSENGINE_BLUEPRINT_TRACE ? tracePure(traceEnter(trace, \"self\"), \"self\", \"entity\", row.entity, \"probe\") : row.entity))) {", nodeId: "probe"},
         {text: "const hit = this._probeCasts.hit;", nodeId: "probe"},

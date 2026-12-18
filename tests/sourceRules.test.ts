@@ -625,7 +625,7 @@ const LONG_FILE_REASONS: Readonly<Record<string, string>> = {
     "src/toolchain/blueprints/blueprintPalette.ts": "the node palette: the candidates of each setting kind, each entry's resolved pins, its browse path (category, kind, owner, member) and the order by path",
     "src/toolchain/blueprints/blueprintModule.ts": "one blueprint module class: claimed names, imports, constants, functions, value type text and the component and tag classes",
     "src/toolchain/blueprints/blueprintNodeDefinition.ts": "types only: node definitions, their setup, settings and emit contexts, and event triggers",
-    "src/toolchain/blueprints/blueprintSetup.ts": "one node settings resolver class: field, variable, action, count, scene, function and event settings, each problem naming its value",
+    "src/toolchain/blueprints/blueprintSetup.ts": "one node settings resolver class: field, variable, action, count, scene, function, event and entity filter settings, each problem naming its value",
     "src/toolchain/blueprints/blueprintSystem.ts": "one blueprint system emitter class: event passes and their loops, row field access, system members, frame values, row types and the System class lines",
     "src/toolchain/blueprints/compileBlueprint.ts": "graph-level checks class for names, requires, variables and order settings, plus the module layout and the compile entry",
     "src/toolchain/blueprints/nodes/structure.ts": "the structural nodes that write through the command buffer: spawn prefab, destroy, add and remove component, enable, disable and set parent",

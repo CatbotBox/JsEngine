@@ -53,6 +53,12 @@ export interface CountRange {
     readonly max: number;
 }
 
+export interface EntityFilter {
+    readonly withComponents: readonly BlueprintFieldOwner[];
+    readonly withoutComponents: readonly BlueprintFieldOwner[];
+    readonly includeDisabled: boolean;
+}
+
 export interface NodeSetup {
     field(setting: string, use: FieldUse): BlueprintFieldReference | undefined;
     variable(setting: string): BlueprintFieldReference | undefined;
@@ -67,6 +73,7 @@ export interface NodeSetup {
     functionOutputs(): readonly BlueprintParameter[] | undefined;
     customEvent(setting: string, parametersSetting: string): CustomEvent | undefined;
     raisedEvent(setting: string): RaisedEvent | undefined;
+    entityFilter(withSetting: string, withoutSetting: string, includeDisabledSetting: string): EntityFilter | undefined;
 }
 
 export interface NodeSettings {
@@ -81,6 +88,7 @@ export interface NodeSettings {
     graphFunction(setting: string): BlueprintFunction;
     customEvent(setting: string): CustomEvent;
     raisedEvent(setting: string): RaisedEvent;
+    entityFilter(withSetting: string): EntityFilter;
 }
 
 export interface ModuleContext {
@@ -106,6 +114,7 @@ export interface DataContext extends SystemContext {
     lookup(owner: BlueprintFieldOwner): string;
     componentClass(owner: BlueprintFieldOwner): string;
     readOnly(): string;
+    entityQuery(filter: EntityFilter): string;
 }
 
 export interface ExpressionContext extends DataContext {
@@ -128,6 +137,7 @@ export interface StatementContext extends DataContext {
     give(pin: string, expression: BlueprintExpression): void;
     commandBuffer(): string;
     ownAssetFields(): readonly BlueprintFieldReference[];
+    traceRun(): void;
 }
 
 export interface EventContext extends SystemContext {
@@ -167,6 +177,7 @@ interface NodeDefinitionBase {
 
     pins(setup: NodeSetup): readonly BlueprintPin[] | undefined;
     labelOf?(values: SceneJsonObject): NodeLabel | undefined;
+    titleOf?(values: SceneJsonObject): string | undefined;
 }
 
 export interface EventNodeDefinition extends NodeDefinitionBase {

@@ -5,7 +5,7 @@ import {FieldAccess} from "./blueprintAccess";
 import type {MemberUse} from "./blueprintAccess";
 import {BodyEmitter} from "./blueprintBody";
 import type {OwnFieldWrite} from "./blueprintBody";
-import {COMPONENT_LOOKUP, ENTITY_TYPE, TRY_GET_COMPONENT_FOR_WRITE, WORLD_TYPE} from "./blueprintEngineNames";
+import {COMPONENT_LOOKUP, ENTITY_TYPE, TRY_GET_COMPONENT_FOR_WRITE, WORLD_QUERIES, WORLD_TYPE} from "./blueprintEngineNames";
 import {pinKey} from "./blueprintGraph";
 import type {BlueprintGraph, ResolvedNode} from "./blueprintGraph";
 import {ENTITY_PARAMETER, FUNCTION_ENTRY_NODE_TYPE, WORLD_PARAMETER} from "./blueprintInteropNames";
@@ -14,8 +14,9 @@ import type {SourceLine} from "./blueprintLines";
 import type {BlueprintModule} from "./blueprintModule";
 import {BlueprintNames, identifierFrom, lowerFirst, optionalPropertyAccess, propertyAccess, propertyKey} from "./blueprintNames";
 import {atomic} from "./blueprintNodeDefinition";
-import type {BlueprintExpression, BlueprintFieldOwner, BlueprintFieldReference} from "./blueprintNodeDefinition";
+import type {BlueprintExpression, BlueprintFieldOwner, BlueprintFieldReference, EntityFilter} from "./blueprintNodeDefinition";
 import {PassEmitter} from "./blueprintPass";
+import {queryArgumentsText, queryNameHint} from "./blueprintQueryText";
 import type {BlueprintProblems} from "./blueprintProblems";
 import type {BlueprintScope} from "./blueprintScope";
 import type {BlueprintTraceLines} from "./blueprintTraceLines";
@@ -28,6 +29,7 @@ const EXPORTED_PREFIX = "export ";
 const RETURN_KEYWORD = "return";
 const LIST_SEPARATOR = ", ";
 const MEMBER_SEPARATOR = "; ";
+const QUERIES_SUFFIX = "Queries";
 
 export class FunctionEmitter extends BodyEmitter {
     private readonly pass = new PassEmitter("update");
@@ -90,6 +92,11 @@ export class FunctionEmitter extends BodyEmitter {
         const values = this.graphFunction.outputs.map(output => this.tracedAndPlainInput(pass, resolved, output.name));
         for (const line of this.returnLines(values.map(value => value.traced.text), values.map(value => value.plain.text))) pass.lines.line(line, resolved.node.id);
         if (this.atTop) this.returnedAtTop = true;
+    }
+
+    protected entityQuery(_nodeId: string, filter: EntityFilter): string {
+        const initializer = `new ${this.module.value(WORLD_QUERIES)}(${queryArgumentsText(filter, owner => this.access.classOf(owner))})`;
+        return `${this.module.constant(queryNameHint(filter, QUERIES_SUFFIX), initializer)}.of(${WORLD_PARAMETER})`;
     }
 
     private returnLines(tracedValues: readonly string[], plainValues: readonly string[]): string[] {

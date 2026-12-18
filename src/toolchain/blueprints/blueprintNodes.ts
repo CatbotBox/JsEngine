@@ -12,6 +12,7 @@ import {FLOW_NODES} from "./nodes/flow";
 import {FUNCTION_NODES} from "./nodes/functions";
 import {INPUT_NODES} from "./nodes/input";
 import {MATH_NODES} from "./nodes/math";
+import {QUERY_NODES} from "./nodes/queries";
 import {SCENE_NODES} from "./nodes/scene";
 import {STRUCTURE_NODES} from "./nodes/structure";
 import {TWEEN_NODES} from "./nodes/tweens";
@@ -31,6 +32,7 @@ export const BLUEPRINT_NODES: ReadonlyMap<string, BlueprintNodeDefinition> = new
     ...FIELD_NODES,
     ...VARIABLE_NODES,
     ...ENTITY_NODES,
+    ...QUERY_NODES,
     ...STRUCTURE_NODES,
     ...CAST_NODES,
     ...TWEEN_NODES,

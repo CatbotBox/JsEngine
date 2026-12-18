@@ -19,6 +19,7 @@ const NOT_FOUND = -1;
 const SAME_ORDER = 0;
 const NO_PATH: readonly string[] = [];
 const MEMBER_KINDS: ReadonlySet<SettingKind> = new Set<SettingKind>(["field", "raisedEvent"]);
+const LIST_KINDS: ReadonlySet<SettingKind> = new Set<SettingKind>(["components"]);
 
 interface PaletteChoice {
     readonly values: SceneJsonObject;
@@ -52,7 +53,8 @@ function candidatesOf(kind: SettingKind, scope: BlueprintScope): readonly string
             return fieldNames(scope);
         case "variable":
             return [...scope.variables.keys()];
-        case "component": {
+        case "component":
+        case "components": {
             const visible = new Set(visibleTypeNames(scope));
             return scope.componentNames().filter(name => visible.has(name));
         }
@@ -68,6 +70,7 @@ function candidatesOf(kind: SettingKind, scope: BlueprintScope): readonly string
             return raisedEventNames(scope);
         case "count":
         case "eventName":
+        case "flag":
             return [];
     }
 }
@@ -84,7 +87,10 @@ function choicesOf(definition: BlueprintNodeDefinition, scope: BlueprintScope): 
     const kind = setting === undefined ? undefined : settingKindsOf(definition).get(setting);
     if (setting === undefined || kind === "count") return [{values: NO_VALUES, memberOrNone: undefined}];
     if (kind === undefined) return [];
-    return candidatesOf(kind, scope).map(candidate => ({values: {[setting]: candidate}, memberOrNone: MEMBER_KINDS.has(kind) ? ownerAndMember(candidate) : [candidate]}));
+    return candidatesOf(kind, scope).map(candidate => ({
+        values: {[setting]: LIST_KINDS.has(kind) ? [candidate] : candidate},
+        memberOrNone: MEMBER_KINDS.has(kind) ? ownerAndMember(candidate) : [candidate],
+    }));
 }
 
 function ownerAndMember(candidate: string): readonly string[] {

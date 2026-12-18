@@ -7,6 +7,7 @@ import {PROJECT_MANIFEST_FILE} from "../../engine/project/projectManifest";
 import {closeMatchHint} from "../projectData/closeMatchHint";
 import type {BlueprintCatalogField, BlueprintCatalogFunction} from "./blueprintCatalog";
 import type {CustomEvent} from "./blueprintCustomEvents";
+import {resolveEntityFilter} from "./blueprintEntityFilters";
 import {InteropSetup, settingPath} from "./blueprintInteropSetup";
 import {identifierFrom, upperFirst} from "./blueprintNames";
 import type {
@@ -15,6 +16,7 @@ import type {
     ComponentDefault,
     CountRange,
     CreatedComponent,
+    EntityFilter,
     FieldUse,
     NodeSettings,
     NodeSetup,
@@ -51,6 +53,7 @@ export class NodeSettingsResolver implements NodeSetup {
     private readonly graphFunctions = new Map<string, BlueprintFunction>();
     private readonly customEvents = new Map<string, CustomEvent>();
     private readonly raisedEvents = new Map<string, RaisedEvent>();
+    private readonly entityFilters = new Map<string, EntityFilter>();
     private readonly interop: InteropSetup;
 
     public readonly settings: NodeSettings = {
@@ -65,6 +68,7 @@ export class NodeSettingsResolver implements NodeSetup {
         graphFunction: setting => this.graphFunctions.get(setting) ?? missingSetting("function", setting),
         customEvent: setting => this.customEvents.get(setting) ?? missingSetting("event", setting),
         raisedEvent: setting => this.raisedEvents.get(setting) ?? missingSetting("event", setting),
+        entityFilter: withSetting => this.entityFilters.get(withSetting) ?? missingSetting("entity filter", withSetting),
     };
 
     public constructor(private readonly node: BlueprintNode, private readonly scope: BlueprintScope, private readonly problems: BlueprintProblems, body: BlueprintBody) {
@@ -93,6 +97,12 @@ export class NodeSettingsResolver implements NodeSetup {
 
     public raisedEvent(setting: string): RaisedEvent | undefined {
         return remembered(this.raisedEvents, setting, this.interop.raisedEvent(setting));
+    }
+
+    public entityFilter(withSetting: string, withoutSetting: string, includeDisabledSetting: string): EntityFilter | undefined {
+        const settings = {withSetting, withoutSetting, includeDisabledSetting};
+        const filter = resolveEntityFilter(this.node.values, this.node.type, settings, this.scope, (subject, message) => this.problem(subject, message));
+        return remembered(this.entityFilters, withSetting, filter);
     }
 
     public field(setting: string, use: FieldUse): BlueprintFieldReference | undefined {

@@ -10,6 +10,7 @@ import type {
     BlueprintFieldOwner,
     BlueprintFieldReference,
     DataContext,
+    EntityFilter,
     ExpressionContext,
     StatementContext,
     SystemContext,
@@ -69,6 +70,8 @@ export abstract class BodyEmitter {
 
     protected abstract returnFromFunction(pass: PassEmitter, resolved: ResolvedNode): void;
 
+    protected abstract entityQuery(nodeId: string, filter: EntityFilter): string;
+
     protected get atTop(): boolean {
         return this.depth === TOP_DEPTH;
     }
@@ -98,6 +101,7 @@ export abstract class BodyEmitter {
             lookup: owner => this.lookup(owner),
             componentClass: owner => this.componentClass(owner),
             readOnly: () => this.readOnly(),
+            entityQuery: filter => this.entityQuery(resolved.node.id, filter),
         };
     }
 
@@ -129,6 +133,7 @@ export abstract class BodyEmitter {
             give: (pin, expression) => pass.give(pinKey(id, pin), expression),
             commandBuffer: () => `${this.module.value(COMMAND_BUFFER_OF)}(${this.world()})`,
             ownAssetFields: () => this.scope.ownAssetFields.map(field => ({owner: this.scope.ownOwner, key: field.key, type: field.type})),
+            traceRun: () => pass.lines.line(this.trace.ran(id), id),
         };
     }
 
