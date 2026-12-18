@@ -71,7 +71,7 @@ export const CELLS_APP_LOOK: EditorAppLook = {
     consoleColumnsOrNone: undefined,
     consoleFiltersOrNone: undefined,
     consoleDividerOrNone: undefined,
-    folderBadgeOrNone: undefined,
+    folderBadgeForegroundOrNone: undefined,
     startSceneSuffix: START_SCENE_SUFFIX,
     floatingPanelStep: WHOLE_CELL,
     blueprint: CELLS_BLUEPRINT_LOOK,

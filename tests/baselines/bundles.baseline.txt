@@ -18356,7 +18356,7 @@ demo/tanks web gpu worker: 786 modules, 975919 bytes minified
   src/hosts/web/worldWorker.ts
   src/hosts/web/worldWorkerPlatform.ts
   src/hosts/web/worldWorkerProtocol.ts
-src/editor/app terminal cells main: 1223 modules, 1480342 bytes minified
+src/editor/app terminal cells main: 1228 modules, 1489813 bytes minified
   src/backends/cells/2d/spriteCellPassSettings.ts
   src/backends/cells/2d/spriteCellRasterizer.ts
   src/backends/cells/caretGlyphColor.ts
@@ -18482,6 +18482,8 @@ src/editor/app terminal cells main: 1223 modules, 1480342 bytes minified
   src/editor/app/scripts/fieldForm.ts
   src/editor/app/scripts/fieldFormBuilder.ts
   src/editor/app/scripts/fieldForms.ts
+  src/editor/app/scripts/fileIcons.ts
+  src/editor/app/scripts/fileIconsModal.ts
   src/editor/app/scripts/floatingPanelComponents.ts
   src/editor/app/scripts/floatingPanelGestures.ts
   src/editor/app/scripts/floatingPanelMemory.ts
@@ -18760,6 +18762,8 @@ src/editor/app terminal cells main: 1223 modules, 1480342 bytes minified
   src/editor/model/fieldValueText.ts
   src/editor/model/fileCommands.ts
   src/editor/model/fileConflicts.ts
+  src/editor/model/fileTypeIconTexts.ts
+  src/editor/model/fileTypeIcons.ts
   src/editor/model/fileUndo.ts
   src/editor/model/floatingDockPanels.ts
   src/editor/model/floatingPanelBounds.ts
@@ -19092,6 +19096,7 @@ src/editor/app terminal cells main: 1223 modules, 1480342 bytes minified
   src/engine/rendering/schemas.ts
   src/engine/rendering/screenSize.ts
   src/engine/rendering/screenUnits.ts
+  src/engine/rendering/shaderSource.ts
   src/engine/rendering/text/asciiPixelFont.ts
   src/engine/rendering/text/canvasFontFace.ts
   src/engine/rendering/text/fontFaceGlyphs.ts
@@ -19621,7 +19626,7 @@ src/editor/app web cells page: 34 modules, 41088 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-src/editor/app web cells worker: 1213 modules, 1465709 bytes minified
+src/editor/app web cells worker: 1218 modules, 1475178 bytes minified
   src/backends/cells/2d/spriteCellPassSettings.ts
   src/backends/cells/2d/spriteCellRasterizer.ts
   src/backends/cells/caretGlyphColor.ts
@@ -19748,6 +19753,8 @@ src/editor/app web cells worker: 1213 modules, 1465709 bytes minified
   src/editor/app/scripts/fieldForm.ts
   src/editor/app/scripts/fieldFormBuilder.ts
   src/editor/app/scripts/fieldForms.ts
+  src/editor/app/scripts/fileIcons.ts
+  src/editor/app/scripts/fileIconsModal.ts
   src/editor/app/scripts/floatingPanelComponents.ts
   src/editor/app/scripts/floatingPanelGestures.ts
   src/editor/app/scripts/floatingPanelMemory.ts
@@ -20026,6 +20033,8 @@ src/editor/app web cells worker: 1213 modules, 1465709 bytes minified
   src/editor/model/fieldValueText.ts
   src/editor/model/fileCommands.ts
   src/editor/model/fileConflicts.ts
+  src/editor/model/fileTypeIconTexts.ts
+  src/editor/model/fileTypeIcons.ts
   src/editor/model/fileUndo.ts
   src/editor/model/floatingDockPanels.ts
   src/editor/model/floatingPanelBounds.ts
@@ -20355,6 +20364,7 @@ src/editor/app web cells worker: 1213 modules, 1465709 bytes minified
   src/engine/rendering/schemas.ts
   src/engine/rendering/screenSize.ts
   src/engine/rendering/screenUnits.ts
+  src/engine/rendering/shaderSource.ts
   src/engine/rendering/text/asciiPixelFont.ts
   src/engine/rendering/text/canvasFontFace.ts
   src/engine/rendering/text/fontFaceGlyphs.ts
@@ -20871,7 +20881,7 @@ src/editor/app web pixels page: 35 modules, 33557 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-src/editor/app web pixels worker: 1219 modules, 1467679 bytes minified
+src/editor/app web pixels worker: 1224 modules, 1477142 bytes minified
   src/backends/cells/cellFrame.ts
   src/backends/pixels/2d/spritePixelPassSettings.ts
   src/backends/pixels/2d/spritePixelRasterizer.ts
@@ -21003,6 +21013,8 @@ src/editor/app web pixels worker: 1219 modules, 1467679 bytes minified
   src/editor/app/scripts/fieldForm.ts
   src/editor/app/scripts/fieldFormBuilder.ts
   src/editor/app/scripts/fieldForms.ts
+  src/editor/app/scripts/fileIcons.ts
+  src/editor/app/scripts/fileIconsModal.ts
   src/editor/app/scripts/floatingPanelComponents.ts
   src/editor/app/scripts/floatingPanelGestures.ts
   src/editor/app/scripts/floatingPanelMemory.ts
@@ -21281,6 +21293,8 @@ src/editor/app web pixels worker: 1219 modules, 1467679 bytes minified
   src/editor/model/fieldValueText.ts
   src/editor/model/fileCommands.ts
   src/editor/model/fileConflicts.ts
+  src/editor/model/fileTypeIconTexts.ts
+  src/editor/model/fileTypeIcons.ts
   src/editor/model/fileUndo.ts
   src/editor/model/floatingDockPanels.ts
   src/editor/model/floatingPanelBounds.ts
@@ -21610,6 +21624,7 @@ src/editor/app web pixels worker: 1219 modules, 1467679 bytes minified
   src/engine/rendering/schemas.ts
   src/engine/rendering/screenSize.ts
   src/engine/rendering/screenUnits.ts
+  src/engine/rendering/shaderSource.ts
   src/engine/rendering/text/asciiPixelFont.ts
   src/engine/rendering/text/canvasFontFace.ts
   src/engine/rendering/text/fontFaceGlyphs.ts
@@ -22126,7 +22141,7 @@ src/editor/app web gpu page: 34 modules, 33072 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-src/editor/app web gpu worker: 1260 modules, 1530558 bytes minified
+src/editor/app web gpu worker: 1265 modules, 1540030 bytes minified
   src/backends/cells/cellFrame.ts
   src/backends/gpu/gpuBackend.ts
   src/backends/gpu/gpuCamera.ts
@@ -22295,6 +22310,8 @@ src/editor/app web gpu worker: 1260 modules, 1530558 bytes minified
   src/editor/app/scripts/fieldForm.ts
   src/editor/app/scripts/fieldFormBuilder.ts
   src/editor/app/scripts/fieldForms.ts
+  src/editor/app/scripts/fileIcons.ts
+  src/editor/app/scripts/fileIconsModal.ts
   src/editor/app/scripts/floatingPanelComponents.ts
   src/editor/app/scripts/floatingPanelGestures.ts
   src/editor/app/scripts/floatingPanelMemory.ts
@@ -22573,6 +22590,8 @@ src/editor/app web gpu worker: 1260 modules, 1530558 bytes minified
   src/editor/model/fieldValueText.ts
   src/editor/model/fileCommands.ts
   src/editor/model/fileConflicts.ts
+  src/editor/model/fileTypeIconTexts.ts
+  src/editor/model/fileTypeIcons.ts
   src/editor/model/fileUndo.ts
   src/editor/model/floatingDockPanels.ts
   src/editor/model/floatingPanelBounds.ts
@@ -22905,6 +22924,7 @@ src/editor/app web gpu worker: 1260 modules, 1530558 bytes minified
   src/engine/rendering/schemas.ts
   src/engine/rendering/screenSize.ts
   src/engine/rendering/screenUnits.ts
+  src/engine/rendering/shaderSource.ts
   src/engine/rendering/text/asciiPixelFont.ts
   src/engine/rendering/text/canvasFontFace.ts
   src/engine/rendering/text/fontFaceGlyphs.ts

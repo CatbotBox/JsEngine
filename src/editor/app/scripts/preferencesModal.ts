@@ -2,6 +2,7 @@ import type {Entity, World} from "@jsengine/engine/core";
 import {UiDropdown, UiInteractable, UiTextField} from "@jsengine/engine/ui";
 import {MAX_DISPLAY_NAME_LENGTH} from "../../project/collabProtocol";
 import {displayNameText} from "../../model/displayName";
+import {FILE_ICONS_BUTTON_TEXT} from "../../model/fileTypeIconTexts";
 import {
     CLOSE_TEXT,
     DISPLAY_NAME_LABEL,
@@ -16,7 +17,7 @@ import {
 import {SNAP_KINDS, snapStepChoicesOf, snapStepText} from "../../model/snapSteps";
 import type {SnapKind, SnapSteps} from "../../model/snapSteps";
 import {uiScaleChoiceIndex, uiScaleChoices} from "../../model/uiScaleChoices";
-import {DIALOG_BUTTON_GAP, DialogTree, primaryButtonParts, rowLayout, wrappedTextParts} from "./dialogTree";
+import {buttonParts, DIALOG_BUTTON_GAP, DialogTree, primaryButtonParts, rowLayout, wrappedTextParts} from "./dialogTree";
 import type {ShownDialog} from "./dialogSystem";
 import {APP_UI_SCALE_NOTE} from "./uiScalePreference";
 
@@ -28,6 +29,7 @@ export interface SnapStepDropdown {
 export interface PreferencesModal extends ShownDialog {
     readonly scale: Entity;
     readonly displayName: Entity;
+    readonly fileIcons: Entity;
     readonly snaps: ReadonlyMap<Entity, SnapStepDropdown>;
     readonly close: Entity;
 }
@@ -68,11 +70,12 @@ export function spawnPreferencesModal(world: World, shown: PreferencesShown): Pr
     const nameField = Object.assign(new UiTextField(), {text: displayNameText(shown.displayName), placeholder: DISPLAY_NAME_PLACEHOLDER, maxLength: MAX_DISPLAY_NAME_LENGTH});
     const displayName = tree.field(tree.dialog, "displayName", DISPLAY_NAME_LABEL, FIELD_WIDTHS, [nameField]);
     tree.add(tree.dialog, "displayNameNote", wrappedTextParts(DISPLAY_NAME_NOTE, noteWidth, tree.look.note));
+    const fileIcons = tree.add(tree.dialog, "fileIcons", buttonParts(FILE_ICONS_BUTTON_TEXT));
     const steps = shown.snapSteps;
     tree.add(tree.dialog, "snapNote", wrappedTextParts(steps === undefined ? SNAP_WAITING_NOTE : SNAP_NOTE, noteWidth, tree.look.note));
     const snaps = steps === undefined ? new Map<Entity, SnapStepDropdown>() : addSnapRows(tree, steps);
     const buttons = tree.add(tree.dialog, "buttons", [rowLayout(DIALOG_BUTTON_GAP, "end")]);
     const close = tree.add(buttons, "close", primaryButtonParts(CLOSE_TEXT, tree.look));
     tree.finish();
-    return {modal: tree.modal, firstFocus: unavailable === undefined ? scale : close, scale, displayName, snaps, close};
+    return {modal: tree.modal, firstFocus: unavailable === undefined ? scale : close, scale, displayName, fileIcons, snaps, close};
 }

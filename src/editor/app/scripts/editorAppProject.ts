@@ -6,6 +6,7 @@ import type {EditorNoticeLevel, EditorPlaySessions, EntityRemap} from "../../mod
 import type {EditorStorage} from "../../model/editorStorage";
 import type {EditorWorkspace} from "../../model/editorWorkspace";
 import {errorText} from "../../model/errorText";
+import {FileTypeIcons} from "../../model/fileTypeIcons";
 import {MemoryEditorStorage} from "../../model/memoryEditorStorage";
 import {NO_CLIENT, ProjectSessionGameView} from "../../model/projectGameView";
 import type {ProjectGameView} from "../../model/projectGameView";
@@ -55,6 +56,7 @@ export class EditorAppProject extends Resource implements ProjectPlayWorld {
     public readonly sceneViews = new EditorAppSceneViews(() => this.storage, () => performance.now());
     public readonly uiView = new EditorAppUiViews(() => performance.now());
     public readonly gameViewAspect = new StoredGameViewAspect(() => this.storage);
+    public readonly fileIcons = new FileTypeIcons(() => this.storage);
     public readonly ui: EditorAppUi = new EditorAppUi(() => this.palette, this.dialogs, this.sceneViews, () => confirmLeavingEditorAppProject(this, QUITTING));
     public opener: ProjectOpener = failingProjectOpener(NO_PROJECT_WORLD_HOST_STATUS);
     public readonly workspaceHost = new ProjectWorldWorkspace({
