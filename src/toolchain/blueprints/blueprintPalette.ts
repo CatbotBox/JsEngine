@@ -22,9 +22,12 @@ const MEMBER_KINDS: ReadonlySet<SettingKind> = new Set<SettingKind>(["field", "r
 const LIST_KINDS: ReadonlySet<SettingKind> = new Set<SettingKind>(["components"]);
 const ACTION_KIND: SettingKind = "action";
 
+type LaterChoices = Readonly<Record<string, readonly string[]>>;
+
 interface PaletteChoice {
     readonly values: SceneJsonObject;
     readonly memberOrNone: readonly string[] | undefined;
+    readonly laterOrNone: LaterChoices | undefined;
 }
 
 function visibleTypeNames(scope: BlueprintScope): string[] {
@@ -87,19 +90,21 @@ function choicesOf(definition: BlueprintNodeDefinition, scope: BlueprintScope): 
     const [setting, ...laterSettings] = definition.settings;
     const kinds = settingKindsOf(definition);
     const kind = setting === undefined ? undefined : kinds.get(setting);
-    if (setting === undefined || kind === "count") return [{values: NO_VALUES, memberOrNone: undefined}];
+    if (setting === undefined || kind === "count") return [{values: NO_VALUES, memberOrNone: undefined, laterOrNone: undefined}];
     if (kind === undefined) return [];
-    const firstChoices = candidatesOf(kind, scope).map((candidate): PaletteChoice => ({
+    const laterActions = laterSettings.filter(later => kinds.get(later) === ACTION_KIND), actions = [...scope.catalog.inputActions];
+    const laterOrNone = laterActions.length === 0 ? undefined : Object.fromEntries(laterActions.map(later => [later, actions]));
+    return candidatesOf(kind, scope).map((candidate): PaletteChoice => ({
         values: {[setting]: LIST_KINDS.has(kind) ? [candidate] : candidate},
         memberOrNone: MEMBER_KINDS.has(kind) ? ownerAndMember(candidate) : [candidate],
+        laterOrNone,
     }));
-    return laterSettings.filter(later => kinds.get(later) === ACTION_KIND).reduce((choices, later) => withLaterAction(choices, later, scope), firstChoices);
 }
 
-function withLaterAction(choices: readonly PaletteChoice[], setting: string, scope: BlueprintScope): PaletteChoice[] {
-    return choices.flatMap(choice => [...scope.catalog.inputActions]
-        .filter(action => !Object.values(choice.values).includes(action))
-        .map(action => ({values: {...choice.values, [setting]: action}, memberOrNone: [...choice.memberOrNone ?? [], action]})));
+function withFirstLaterChoices(values: SceneJsonObject, laterOrNone: LaterChoices | undefined): SceneJsonObject {
+    if (laterOrNone === undefined) return values;
+    const firsts = Object.entries(laterOrNone).flatMap(([setting, [first]]) => first === undefined ? [] : [[setting, first]]);
+    return {...values, ...Object.fromEntries(firsts)};
 }
 
 function ownerAndMember(candidate: string): readonly string[] {
@@ -117,9 +122,10 @@ function palettePathOf(definition: BlueprintNodeDefinition, choice: PaletteChoic
 
 function entriesOf(definition: BlueprintNodeDefinition, scope: BlueprintScope): BlueprintPaletteEntry[] {
     return choicesOf(definition, scope).flatMap(choice => {
-        const values = choice.values, pins = resolvedPins(definition, values, scope);
+        const values = choice.values, pins = resolvedPins(definition, withFirstLaterChoices(values, choice.laterOrNone), scope);
         if (pins === undefined) return [];
-        return [{title: blueprintNodeTitle(definition, values), category: blueprintNodeCategory(definition, values), type: definition.type, values, pins, path: palettePathOf(definition, choice)}];
+        const entry = {title: blueprintNodeTitle(definition, values), category: blueprintNodeCategory(definition, values), type: definition.type, values, pins, path: palettePathOf(definition, choice)};
+        return [choice.laterOrNone === undefined ? entry : {...entry, choices: choice.laterOrNone}];
     });
 }
 
