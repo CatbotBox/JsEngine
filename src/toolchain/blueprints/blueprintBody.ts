@@ -1,7 +1,9 @@
 import {isBlueprintValue} from "../../engine/blueprints/blueprintValues";
-import {COMMAND_BUFFER_OF, VEC2, VEC3} from "./blueprintEngineNames";
+import type {BlueprintImport} from "./blueprintCatalog";
+import {COMMAND_BUFFER_OF, INTERPOLATED_GHOST, VEC2, VEC3} from "./blueprintEngineNames";
 import {pinKey} from "./blueprintGraph";
 import type {BlueprintGraph, PinEnd, ResolvedNode} from "./blueprintGraph";
+import {settingPath} from "./blueprintInteropSetup";
 import {vectorText} from "./blueprintModule";
 import type {BlueprintModule} from "./blueprintModule";
 import {atomic, compound} from "./blueprintNodeDefinition";
@@ -17,6 +19,7 @@ import type {
 } from "./blueprintNodeDefinition";
 import type {PassEmitter} from "./blueprintPass";
 import {literalTypeOf, PENDING_ENTITY} from "./blueprintPins";
+import {isSkippedWhileReplaying} from "./blueprintPrediction";
 import type {BlueprintPinType} from "./blueprintPins";
 import type {BlueprintProblems} from "./blueprintProblems";
 import type {BlueprintScope} from "./blueprintScope";
@@ -31,6 +34,12 @@ export interface TracedAndPlain {
 
 const UNRESOLVED_OUTPUT = "undefined";
 const TOP_DEPTH = 0;
+const WITH_SETTING = "with";
+const INTERPOLATED_GHOSTS: BlueprintFieldOwner = {name: INTERPOLATED_GHOST.name, role: "component", source: INTERPOLATED_GHOST, present: false};
+
+function namesInterpolatedGhosts(owners: readonly BlueprintFieldOwner[]): boolean {
+    return owners.some(owner => owner.name === INTERPOLATED_GHOSTS.name);
+}
 
 export function parenthesized(expression: BlueprintExpression): string {
     return expression.atomic ? expression.text : `(${expression.text})`;
@@ -38,6 +47,7 @@ export function parenthesized(expression: BlueprintExpression): string {
 
 export abstract class BodyEmitter {
     private readonly reportedReads = new Set<string>();
+    private readonly reportedFilters = new Set<string>();
     private tracing = false;
     private depth = TOP_DEPTH;
 
@@ -72,6 +82,16 @@ export abstract class BodyEmitter {
 
     protected abstract entityQuery(nodeId: string, filter: EntityFilter): string;
 
+    protected abstract actionReference(action: string): string;
+
+    protected abstract predictionTick(): string;
+
+    protected abstract readOwnComponent(pass: PassEmitter, owner: BlueprintFieldOwner, typeText: string): BlueprintExpression;
+
+    protected get predicted(): boolean {
+        return this.scope.document.settings.predicted;
+    }
+
     protected get atTop(): boolean {
         return this.depth === TOP_DEPTH;
     }
@@ -84,15 +104,21 @@ export abstract class BodyEmitter {
             constant: (nameHint, text) => module.constant(nameHint, text),
             moduleFunction: (nameHint, lines) => module.moduleFunction(nameHint, lines),
             world: this.world(),
+            predicted: this.predicted,
             systemMember: (nameHint, initializer) => this.systemMember(nodeId, nameHint, initializer),
             ownComponent: () => module.componentName,
+            actionReference: action => this.actionReference(action),
+            predictionTick: () => this.predictionTick(),
         };
     }
 
     protected dataContext(pass: PassEmitter, resolved: ResolvedNode): DataContext {
+        const id = resolved.node.id;
         return {
-            ...this.systemContext(resolved.node.id),
+            ...this.systemContext(id),
+            nodeId: id,
             settings: resolved.settings,
+            isGiven: pin => this.graph.dataSources.has(pinKey(id, pin)) || Object.hasOwn(resolved.node.values, pin),
             input: pin => this.inputExpression(pass, resolved, pin),
             operand: pin => parenthesized(this.inputExpression(pass, resolved, pin)),
             readField: field => this.readField(pass, field),
@@ -101,7 +127,9 @@ export abstract class BodyEmitter {
             lookup: owner => this.lookup(owner),
             componentClass: owner => this.componentClass(owner),
             readOnly: () => this.readOnly(),
-            entityQuery: filter => this.entityQuery(resolved.node.id, filter),
+            entityQuery: filter => this.entityQuery(id, this.simulatedFilter(id, filter)),
+            componentOwner: source => this.componentOwner(source),
+            readOwnComponent: (owner, typeText) => this.readOwnComponent(pass, owner, typeText),
         };
     }
 
@@ -119,13 +147,11 @@ export abstract class BodyEmitter {
             ...this.dataContext(pass, resolved),
             input: pin => this.guardedInput(pass, resolved, pin),
             operand: pin => parenthesized(this.guardedInput(pass, resolved, pin)),
-            nodeId: id,
             sourcePath: this.scope.path,
             line: text => pass.lines.line(text, id),
             indented: body => this.nested(pass, body),
             exec: pin => this.chain(pass, id, pin),
             isLinked: pin => this.graph.execTargets.has(pinKey(id, pin)),
-            isGiven: pin => this.graph.dataSources.has(pinKey(id, pin)) || Object.hasOwn(resolved.node.values, pin),
             isRead: pin => this.graph.readOutputs.has(pinKey(id, pin)),
             writeOwnField: (field, write) => this.writeOwnField(pass, id, field, write),
             returnFromFunction: () => this.returnFromFunction(pass, resolved),
@@ -144,7 +170,29 @@ export abstract class BodyEmitter {
         const definition = resolved.definition;
         if (definition.kind !== "statement") throw new Error(`${target.nodeId} continues execution but is not a statement node`);
         pass.lines.line(this.trace.ran(target.nodeId), target.nodeId);
-        definition.emit(this.statementContext(pass, resolved));
+        if (isSkippedWhileReplaying(definition, resolved.settings, this.scope)) this.emitUnlessReplaying(pass, resolved, definition.emit);
+        else definition.emit(this.statementContext(pass, resolved));
+    }
+
+    private emitUnlessReplaying(pass: PassEmitter, resolved: ResolvedNode, emit: (context: StatementContext) => void): void {
+        const id = resolved.node.id, continued: string[] = [];
+        pass.lines.line(`if (!${this.predictionTick()}.isResimulating) {`, id);
+        this.nested(pass, () => emit({...this.statementContext(pass, resolved), exec: pin => continued.push(pin)}));
+        pass.lines.line("}", id);
+        for (const pin of continued) this.chain(pass, id, pin);
+    }
+
+    private simulatedFilter(nodeId: string, filter: EntityFilter): EntityFilter {
+        if (!this.predicted) return filter;
+        if (namesInterpolatedGhosts(filter.withComponents) && !this.reportedFilters.has(nodeId)) {
+            this.reportedFilters.add(nodeId);
+            this.problems.node(nodeId, settingPath(WITH_SETTING), `a predicted graph leaves out ${INTERPOLATED_GHOSTS.name} entities, so its queries cannot ask for them`);
+        }
+        return namesInterpolatedGhosts(filter.withoutComponents) ? filter : {...filter, withoutComponents: [...filter.withoutComponents, INTERPOLATED_GHOSTS]};
+    }
+
+    private componentOwner(source: BlueprintImport): BlueprintFieldOwner {
+        return {name: source.name, role: "component", source, present: this.scope.document.component.requires.includes(source.name)};
     }
 
     protected nested(pass: PassEmitter, body: () => void): void {

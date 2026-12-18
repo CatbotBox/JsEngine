@@ -43,6 +43,7 @@ function uiEventNode(eventType: UiEventType, title: string): EventNodeDefinition
         kind: "event",
         pass: "update",
         settings: NO_SETTINGS,
+        localInput: "ui",
         pins: () => [execOutput()],
         emit: context => {
             const events = context.frameValue(`${eventType}Events`, `readonly ${context.type(UI_EVENT_TYPE)}[]`, `${context.world}.resources.getOrCreate(${context.value(UI_EVENTS)}).of(${JSON.stringify(eventType)})`);

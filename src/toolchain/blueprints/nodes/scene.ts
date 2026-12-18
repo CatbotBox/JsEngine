@@ -1,5 +1,6 @@
 import {GENERATED_INDENT} from "../../generate/generatedModule";
 import {SCENE_LOAD_CANCELLED_ERROR, SCENE_LOADER, WORLD_TYPE} from "../blueprintEngineNames";
+import {ALWAYS_A_SIDE_EFFECT} from "../blueprintNodeDefinition";
 import type {StatementContext, StatementNodeDefinition} from "../blueprintNodeDefinition";
 import {EXEC_THEN, execInput, execOutput} from "../blueprintPins";
 
@@ -26,6 +27,7 @@ export const LOAD_SCENE_NODE: StatementNodeDefinition = {
     category: SCENE_CATEGORY,
     kind: "statement",
     settings: [SCENE_SETTING],
+    sideEffect: ALWAYS_A_SIDE_EFFECT,
     pins: setup => setup.scene(SCENE_SETTING) === undefined ? undefined : [execInput(), execOutput()],
     emit: context => {
         context.line(`${loadSceneFunction(context)}(${context.world}, ${JSON.stringify(context.settings.scene(SCENE_SETTING))});`);

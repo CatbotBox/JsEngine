@@ -1,7 +1,7 @@
 import {consoleOverride} from "../debugging/consoleOverride";
 import {originalConsole} from "../debugging/originalConsole";
 
-export type ConsoleMethod = "warn" | "error";
+export type ConsoleMethod = "log" | "warn" | "error";
 
 function ignore(): void {
 }

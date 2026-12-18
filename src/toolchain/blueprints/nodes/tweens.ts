@@ -13,7 +13,7 @@ import {
     TWEEN_UI_OFFSET,
     VEC4,
 } from "../blueprintEngineNames";
-import {NO_SETTINGS} from "../blueprintNodeDefinition";
+import {ALWAYS_A_SIDE_EFFECT, NO_SETTINGS} from "../blueprintNodeDefinition";
 import type {StatementContext, StatementNodeDefinition} from "../blueprintNodeDefinition";
 import {dataInput, EXEC_THEN, execInput, execOutput, optionalInput, PENDING_ENTITY} from "../blueprintPins";
 
@@ -65,6 +65,7 @@ function tweenNode(target: TweenTarget): StatementNodeDefinition {
         category: TWEENS_CATEGORY,
         kind: "statement",
         settings: NO_SETTINGS,
+        sideEffect: ALWAYS_A_SIDE_EFFECT,
         pins: () => [
             execInput(),
             dataInput(ENTITY_PIN, PENDING_ENTITY),
