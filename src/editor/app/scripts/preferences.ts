@@ -51,6 +51,7 @@ export class EditorAppPreferencesSystem extends EditorAppDialogSystem<Preference
             this.close();
             return;
         }
+        if (events.clicked(shown.fileIcons)) project.dialogs.request("fileIcons");
         const factor = events.changed(shown.scale) ? uiScaleChoices()[selectedIn(this.world, shown.scale)]?.factor : undefined;
         if (factor !== undefined) setUiScalePreference(this.world, factor);
         for (const [dropdown, snap] of shown.snaps) {

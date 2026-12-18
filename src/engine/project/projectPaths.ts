@@ -1,3 +1,5 @@
+export const GENERATED_FOLDER = "generated";
+
 const PATH_SEPARATOR = "/";
 const PARENT_SEGMENT = "..";
 const CURRENT_SEGMENT = ".";

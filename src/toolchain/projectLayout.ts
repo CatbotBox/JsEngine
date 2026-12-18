@@ -1,8 +1,10 @@
 import {basename, resolve} from "path";
+import {GENERATED_FOLDER} from "../engine/project/projectPaths";
 import type {RenderBackendKind} from "../engine/rendering/renderBackend";
 
+export {GENERATED_FOLDER};
+
 export const ENGINE_IMPORT_PREFIX = "@jsengine/";
-export const GENERATED_FOLDER = "generated";
 export const GENERATED_SCHEMAS_FILE = `${GENERATED_FOLDER}/schemas.ts`;
 export const GENERATED_SCHEMAS_EXPORT = "generatedSchemas";
 export const GENERATED_SYSTEMS_FILE = `${GENERATED_FOLDER}/systems.ts`;

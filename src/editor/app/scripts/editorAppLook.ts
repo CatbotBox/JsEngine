@@ -1,7 +1,7 @@
 import type {World} from "@jsengine/engine/core";
 import {activeRenderBackend} from "@jsengine/engine/rendering";
 import type {RenderBackendKind, TextColor} from "@jsengine/engine/rendering";
-import type {UiAlign, UiTreeRowBadge} from "@jsengine/engine/ui";
+import type {UiAlign} from "@jsengine/engine/ui";
 import type {UiToastLook} from "@jsengine/engine/ui/notice";
 import type {EditorConsoleLevel} from "../../editorProtocol";
 import type {EditorNoticeLevel} from "../../model/editorSession";
@@ -132,7 +132,7 @@ export interface EditorAppLook {
     readonly consoleColumnsOrNone: EditorAppConsoleColumns | undefined;
     readonly consoleFiltersOrNone: EditorAppConsoleFilterLook | undefined;
     readonly consoleDividerOrNone: TextColor | undefined;
-    readonly folderBadgeOrNone: UiTreeRowBadge | undefined;
+    readonly folderBadgeForegroundOrNone: TextColor | undefined;
     readonly startSceneSuffix: string;
     readonly floatingPanelStep: number;
     readonly blueprint: EditorAppBlueprintLook;

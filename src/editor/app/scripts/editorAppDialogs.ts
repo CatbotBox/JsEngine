@@ -1,4 +1,4 @@
-export type EditorAppDialogKind = "preferences" | "shortcuts" | "projectSettings" | "build" | "sceneChooser";
+export type EditorAppDialogKind = "preferences" | "fileIcons" | "shortcuts" | "projectSettings" | "build" | "sceneChooser";
 
 export class EditorAppDialogs {
     private readonly _requested = new Set<EditorAppDialogKind>();

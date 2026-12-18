@@ -4,7 +4,7 @@ import type {ProjectEntry} from "../project/projectFileSystem";
 import type {EditorPrompts} from "./editorPrompts";
 import type {EditorSession} from "./editorSession";
 import type {EditorWorkspace} from "./editorWorkspace";
-import {allProjectPaths, buildProjectTree, fileNameProblem, findFolder, isAncestorFolder, joinProjectPath, normalizeProjectPath, parentFolderOf, projectFileKind, ROOT_FOLDER_PATH} from "./projectFiles";
+import {allProjectPaths, buildProjectTree, fileNameProblem, findFolder, isAncestorFolder, isHiddenProjectPath, joinProjectPath, normalizeProjectPath, parentFolderOf, projectFileKind, ROOT_FOLDER_PATH, shownProjectEntries} from "./projectFiles";
 import type {ProjectFolder, ProjectItemKind, ProjectItemRef} from "./projectFiles";
 import {reactToChangedFiles} from "./projectFileReactions";
 import {projectFileEntry, shownProjectItems} from "./projectListing";
@@ -167,6 +167,7 @@ export class ProjectPanelState {
     }
 
     public openFolder(path: string): void {
+        if (isHiddenProjectPath(path)) return;
         this.searchShown = NO_SEARCH;
         this.folderShown = normalizeProjectPath(path);
         this.expanded.add(this.folderShown);
@@ -182,6 +183,7 @@ export class ProjectPanelState {
 
     public reveal(path: string): void {
         const normalized = normalizeProjectPath(path);
+        if (isHiddenProjectPath(normalized)) return;
         this.searchShown = NO_SEARCH;
         this.folderShown = parentFolderOf(normalized);
         for (let folder = this.folderShown; ; folder = parentFolderOf(folder)) {
@@ -250,7 +252,7 @@ export class ProjectPanelState {
     private async loadEntries(): Promise<void> {
         try {
             this.entriesShown = await this.workspace.session.files.list();
-            this.rootShown = buildProjectTree(this.entriesShown);
+            this.rootShown = buildProjectTree(shownProjectEntries(this.entriesShown));
             if (findFolder(this.rootShown, this.folderShown) === undefined) this.folderShown = ROOT_FOLDER_PATH;
             const present = this.existingPaths();
             this.selectionShown = retainedSelection(this.selectionShown, path => present.has(path));
