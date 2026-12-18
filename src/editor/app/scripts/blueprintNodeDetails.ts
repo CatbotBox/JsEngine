@@ -1,14 +1,13 @@
 import type {Entity} from "@jsengine/engine/core";
 import type {SceneJsonValue} from "@jsengine/engine/scene";
 import type {EditorFieldDescription, EditorFieldValue} from "../../editorProtocol";
-import {blueprintValueExpectation, commitLiteralPick, entityPicksOf, flagSettingsOf, graphPaletteOf, isBlueprintValueType, isEntityPinType, NO_REFERENCE_TEXT, pinReference, setLiteral} from "../../model/blueprints";
+import {blueprintValueExpectation, commitLiteralPick, entityPicksOf, flagSettingsOf, graphPaletteOf, isBlueprintValueType, isEntityPinType, NO_REFERENCE_TEXT, pinReference, setLiteral, shownLiteralValue} from "../../model/blueprints";
 import type {BlueprintNode, BlueprintNodeLayout, BlueprintReport, BlueprintReportPin} from "../../model/blueprints";
 import type {FieldValueCommit} from "../../model/fieldValueEdits";
 import {detailsLine, detailsText} from "./blueprintDetailsBuild";
 import {interopDetailsKey} from "./blueprintInteropDetails";
 import type {BlueprintDetailsBuild} from "./blueprintDetailsBuild";
 import {literalFieldOf, shownLiteralOf, storedLiteralOf} from "./blueprintLiteralFields";
-import type {BlueprintLiteral} from "./blueprintLiteralFields";
 import {blueprintNamePickerDrawer} from "./blueprintNamePicker";
 import {buildNodeSettings, shownSettingKeysOf} from "./blueprintNodeSettingDetails";
 import {problemText} from "./blueprintShownNodes";
@@ -58,13 +57,13 @@ function entityPinDrawer(context: DrawerContext, build: BlueprintDetailsBuild, v
 export function buildNodeDetails(build: BlueprintDetailsBuild, root: Entity, node: BlueprintNodeLayout, stored: BlueprintNode, linkedInputs: ReadonlySet<string>, problems: readonly string[]): Entity[] {
     const {builder, look, canvas, form, refreshers} = build, editor = canvas.editor;
     const typeName = `blueprint.node.${node.id}`;
-    const valueOf = (key: string, fallback?: BlueprintLiteral): BlueprintLiteral | undefined => editor.document?.nodes.find(candidate => candidate.id === node.id)?.values[key] ?? fallback;
+    const valueOf = (key: string): SceneJsonValue | undefined => editor.document?.nodes.find(candidate => candidate.id === node.id)?.values[key];
     const parts = [detailsLine(build, root, "title", node.title), detailsLine(build, root, "place", (node.reported ? node.category : UNREPORTED_CATEGORY) + PLACE_SEPARATOR + node.id, look.note)];
     const literals = literalPinsOf(node, linkedInputs);
     parts.push(detailsLine(build, root, "inputsHeading", BLUEPRINT_INPUTS_HEADING, look.note));
     if (literals.length === 0) parts.push(detailsText(build, root, "noInputs", NO_BLUEPRINT_LITERALS_TEXT, look.note));
     const pinOf = (key: string): BlueprintReportPin => literals.find(literal => literal.pin.name === key)!.pin;
-    const shownOf = (pin: BlueprintReportPin): EditorFieldValue => shownLiteralOf(pin.type, valueOf(pin.name, pin.fallback));
+    const shownOf = (pin: BlueprintReportPin): EditorFieldValue => shownLiteralOf(pin.type, shownLiteralValue(pin.type, valueOf(pin.name), pin.fallback));
     const literalCommit = (pin: BlueprintReportPin): FieldValueCommit => async (_before, after, coalesceKey) => {
         if (isEntityPinType(pin.type)) return entityCommit(build, node.id, pin, after[0]);
         const value = storedLiteralOf(pin.type, after[0]);

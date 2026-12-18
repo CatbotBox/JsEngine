@@ -6,7 +6,7 @@ import {HALF} from "@jsengine/engine/math";
 import type {RenderBackendKind} from "@jsengine/engine/rendering";
 import {UiRect, UiTextField} from "@jsengine/engine/ui";
 import type {BlueprintPoint} from "../../model/blueprints";
-import {GRAPH_PATH, interopText, sampleText, TEST_FUNCTION} from "../../model/blueprints/blueprintTestGraph";
+import {GRAPH_PATH, interopText, literalsText, sampleText, TEST_FUNCTION} from "../../model/blueprints/blueprintTestGraph";
 import {FUNCTION_TYPE_NAME} from "./blueprintFunctionDetails";
 import {blueprintEventTypeName} from "./blueprintInteropDetails";
 import {nodeBoxesOf} from "./blueprintNodeBoxes";
@@ -28,6 +28,7 @@ const RENAMED_FUNCTION = "bonus";
 const RENAMED_EVENT = "hit";
 const EVENT_TYPE_NAME = blueprintEventTypeName("scored");
 const ONE_STEP = 1;
+const UNSET_NUMBER_TEXT = "0";
 
 for (const backend of BACKENDS) {
     describe(`blueprint details fields commit when left in the ${backend} look`, () => {
@@ -106,6 +107,12 @@ for (const backend of BACKENDS) {
             await type("blueprint.node.add", "b", TYPED_LITERAL);
             await clickNodeHeader("print");
             expect([app.canvas.editor.document!.nodes.find(node => node.id === "add")!.values, app.canvas.editor.selection.nodes]).toEqual([{a: 2, b: Number(TYPED_LITERAL)}, ["print"]]);
+        });
+
+        test("an input with no stored value shows the default its node shows instead of no number", async () => {
+            await opened(literalsText());
+            await clickNodeHeader("draw");
+            expect(shownText("blueprint.node.draw", "times")).toBe(UNSET_NUMBER_TEXT);
         });
 
         test("a duplicate name left by clicking away warns and shows the old name again, and Escape drops a typed name", async () => {
