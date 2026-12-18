@@ -10,8 +10,11 @@ import {withReferencesRenamed} from "./blueprintReferenceSettings";
 import type {BlueprintReferenceSetting} from "./blueprintReferenceSettings";
 import type {BlueprintEventRename, BlueprintRenames} from "./blueprintRenames";
 
+type NameListPart = "component" | "settings";
+
 const NOT_FOUND = -1;
 const ORDER_SETTINGS: readonly string[] = ["after", "before"];
+const REQUIRED_COMPONENTS: readonly string[] = ["requires"];
 
 function renamedTypeReference(text: string, typeNames: ReadonlyMap<string, string>): string {
     const separator = text.indexOf(MEMBER_SEPARATOR), typeName = separator === NOT_FOUND ? text : text.slice(0, separator);
@@ -28,15 +31,20 @@ function renamedReference(reference: BlueprintReferenceSetting, text: string, re
     return exactRenameOf(reference, text, renames) ?? renamedTypeReference(text, renames.typeNames);
 }
 
-function renamedSystems(value: SceneJsonValue, systemNames: ReadonlyMap<string, string>): SceneJsonValue {
-    return Array.isArray(value) ? value.map(name => typeof name === "string" ? systemNames.get(name) ?? name : name) : value;
+function renamedNames(value: SceneJsonValue, names: ReadonlyMap<string, string>): SceneJsonValue {
+    return Array.isArray(value) ? value.map(name => typeof name === "string" ? names.get(name) ?? name : name) : value;
 }
 
-function withSystemsRenamed(state: BlueprintState, systemNames: ReadonlyMap<string, string>): BlueprintState {
-    const settings = state.settings;
-    if (!isSceneJsonObject(settings) || systemNames.size === 0) return state;
-    const ordered = ORDER_SETTINGS.filter(key => settings[key] !== undefined).map(key => [key, renamedSystems(settings[key], systemNames)]);
-    return {...state, settings: {...settings, ...Object.fromEntries(ordered)}};
+function withListedNamesRenamed(state: BlueprintState, part: NameListPart, lists: readonly string[], names: ReadonlyMap<string, string>): BlueprintState {
+    const listed = state[part];
+    if (!isSceneJsonObject(listed) || names.size === 0) return state;
+    const renamed = lists.filter(list => listed[list] !== undefined).map(list => [list, renamedNames(listed[list], names)]);
+    return {...state, [part]: {...listed, ...Object.fromEntries(renamed)}};
+}
+
+function withGraphSettingsRenamed(state: BlueprintState, renames: BlueprintRenames): BlueprintState {
+    const ordered = withListedNamesRenamed(state, "settings", ORDER_SETTINGS, renames.systemNames);
+    return withListedNamesRenamed(ordered, "component", REQUIRED_COMPONENTS, renames.typeNames);
 }
 
 function raisesOf(state: BlueprintState, event: string): ReadonlySet<string> {
@@ -52,7 +60,7 @@ function withRaisePinsChanged(state: BlueprintState, raises: ReadonlySet<string>
 }
 
 export function withRenamesApplied(state: BlueprintState, renames: BlueprintRenames): BlueprintState {
-    let renamed = withReferencesRenamed(withSystemsRenamed(state, renames.systemNames), (reference, text) => renamedReference(reference, text, renames));
+    let renamed = withReferencesRenamed(withGraphSettingsRenamed(state, renames), (reference, text) => renamedReference(reference, text, renames));
     for (const [event, rename] of renames.raisedEvents) renamed = withRaisePinsChanged(renamed, raisesOf(state, event), rename);
     return blueprintJsonText(renamed) === blueprintJsonText(state) ? state : renamed;
 }

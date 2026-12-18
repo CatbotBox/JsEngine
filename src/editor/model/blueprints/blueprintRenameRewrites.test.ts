@@ -44,6 +44,17 @@ describe("blueprint rename rewrites", () => {
         ]).toEqual([["Walker.scored", "Spawner.scored", "Walker.scored"], {field: "Walker.amount"}, {component: "Walker"}, {component: "WalkerStarted"}, ["WalkerSystem", "InputSystem"]]);
     });
 
+    test("a renamed component is renamed in another graph's requires, and its system in its after and before lists, keeping the other names", () => {
+        const user = moverUserState(), listing: BlueprintState = {
+            ...user,
+            component: {...user.component as SceneJsonObject, requires: ["Mover", "LocalPosition", "MoverStarted"]},
+            settings: {...user.settings as SceneJsonObject, after: ["InputSystem", "MoverSystem"], before: ["MoverSystem"]},
+        };
+        const rewritten = withRenamesApplied(listing, renamesTo({...interopState(), component: WALKER_COMPONENT}));
+        const component = rewritten.component as SceneJsonObject, settings = rewritten.settings as SceneJsonObject;
+        expect([component.requires, settings.after, settings.before]).toEqual([["Walker", "LocalPosition", "WalkerStarted"], ["InputSystem", "WalkerSystem"], ["WalkerSystem"]]);
+    });
+
     test("a renamed component is renamed inside the with and without lists of query nodes, keeping the other names in them", () => {
         const user = moverUserState(), queried: BlueprintState = {...user, nodes: [
             ...nodesOf(user),

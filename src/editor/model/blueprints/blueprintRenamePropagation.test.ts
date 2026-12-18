@@ -1,12 +1,15 @@
 import {describe, expect, test} from "../../../engine/testing/harness";
+import {blueprintJsonText, migrateBlueprintJson} from "../../../engine/blueprints/blueprintFile";
+import type {SceneJsonObject} from "../../../engine/scene/sceneDocument";
 import {renameEvent} from "./blueprintFunctionActions";
 import {BlueprintEditors} from "./blueprintEditors";
 import {renameVariable, setLiteral} from "./blueprintGraphActions";
+import {renameComponent} from "./blueprintGraphSettingActions";
 import {nodeValuesOf} from "./blueprintGraphJson";
 import type {BlueprintState} from "./blueprintGraphJson";
 import {allNodesOf} from "./blueprintPinEdits";
 import {UPDATE_REFERENCES_LABEL} from "./blueprintRenamePropagation";
-import {moverUserText, SECOND_USER_PATH, USER_PATH} from "./blueprintRenameTestGraph";
+import {moverUserState, moverUserText, SECOND_USER_PATH, USER_PATH} from "./blueprintRenameTestGraph";
 import {GRAPH_PATH, interopText} from "./blueprintTestGraph";
 import {blueprintFixture} from "./blueprintTestHarness";
 
@@ -59,6 +62,19 @@ describe("renames reaching other blueprints on save", () => {
         await graph.save();
         expect(nodeValuesOf(allNodesOf(open.fileState!).find(node => node.id === "readAmount")!)).toEqual({field: "Mover.speed"});
         expect(files.text(SECOND_USER_PATH)).toBe(moverUserText().replace("Mover.amount", "Mover.speed"));
+        editors.dispose();
+    });
+
+    test("saving a renamed component renames it in the other blueprints' requires and its system in their after and before lists", async () => {
+        const {files, editors, open, graph} = await renameFixture();
+        const user = moverUserState(), component = user.component as SceneJsonObject, settings = user.settings as SceneJsonObject;
+        await files.write(SECOND_USER_PATH, blueprintJsonText({...user, component: {...component, requires: ["Mover", "LocalPosition"]}, settings: {...settings, before: ["MoverSystem"]}}));
+        renameComponent(graph, "Walker");
+        await graph.save();
+        const closed = migrateBlueprintJson(files.text(SECOND_USER_PATH)!, SECOND_USER_PATH), closedSettings = closed.settings as SceneJsonObject;
+        expect([(closed.component as SceneJsonObject).requires, closedSettings.after, closedSettings.before, open.document?.settings.after]).toEqual([
+            ["Walker", "LocalPosition"], ["WalkerSystem", "InputSystem"], ["WalkerSystem"], ["WalkerSystem", "InputSystem"],
+        ]);
         editors.dispose();
     });
 
