@@ -44,8 +44,8 @@ const FORBIDDEN_NAME_CHARACTERS = /[\\/:*?"<>|\u0000-\u001f]/;
 const RESERVED_NAMES: ReadonlySet<string> = new Set([".", ".."]);
 const FIRST_DUPLICATE_SUFFIX = 1;
 const DUPLICATE_SEPARATOR = " ";
-const MESH_EXTENSIONS: readonly string[] = [".obj"];
-const IMAGE_EXTENSIONS: readonly string[] = [".png", ".jpg", ".jpeg", ".ppm"];
+export const MESH_EXTENSIONS: readonly string[] = [".obj"];
+export const IMAGE_EXTENSIONS: readonly string[] = [".png", ".jpg", ".jpeg", ".ppm"];
 const COMPOUND_EXTENSIONS: readonly string[] = [
     SCENE_EXTENSION,
     PREFAB_EXTENSION,
