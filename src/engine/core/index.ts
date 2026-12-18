@@ -1,6 +1,7 @@
 ﻿export type {Entity} from "./entity"
 export {NULL_ENTITY, entityIndexOf, entityGenerationOf} from "./entity"
 export {EntityQuery} from "./entityQuery"
+export {WorldQueries} from "./worldQueries"
 export {EntityQueryStream, Unchanged} from "./entityQueryStream"
 export type {ColumnSpan} from "./entityQueryStream"
 export {Component} from "./component"

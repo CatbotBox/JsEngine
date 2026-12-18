@@ -2,7 +2,7 @@
 import {EntityArchetype, NO_SOURCE_COLUMN, type OccupancyWatcher} from "./entityArchetype";
 import {World} from "./world";
 import {Entity} from "./entity";
-import {EntityStreamOptions} from "./entityStreamOptions";
+import {EntityFilterOptions, EntityStreamOptions} from "./entityStreamOptions";
 import {
     AnyCT,
     CompMap,
@@ -24,6 +24,8 @@ function typeNames(tokens: readonly AnyCT[]): string {
 }
 
 const AMBIGUOUS = Symbol("ambiguous singleton");
+const NO_ENTITIES = 0;
+const FIRST_ROW = 0;
 
 export interface QueryStreamSpec {
     readonly read?: CompMap;
@@ -267,6 +269,15 @@ export class EntityQuery<
             count += n;
         }
         return count;
+    }
+
+    public firstEntity(options?: EntityFilterOptions): Entity | undefined {
+        const includeDisabled = options?.includeDisabled === true;
+        for (const arch of this.archetypes) {
+            const count = includeDisabled ? arch.entityCountIncludingDisabled : arch.enabledEntityCount;
+            if (count > NO_ENTITIES) return arch.getEntityAtIndex(FIRST_ROW);
+        }
+        return undefined;
     }
 
     public* [Symbol.iterator](): IterableIterator<Entity> {
