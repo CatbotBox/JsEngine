@@ -32,6 +32,10 @@ export const TEST_TEXT_MEASURE: BlueprintTextMeasure = {graphUnitsPerCharacter: 
 
 export const TEST_PALETTE_KEY = "test-palette";
 
+export const TEST_COMPONENTS: readonly string[] = ["Health", "LocalPosition", "Velocity"];
+
+export const TEST_SYSTEMS: readonly string[] = ["MotionSystem", "SpawnerSystem"];
+
 export const TEST_PALETTE: readonly BlueprintPaletteEntry[] = [
     {title: "Tick", category: "Events", type: "event.tick", values: {}, pins: TEST_PINS["event.tick"]},
     {title: "Print", category: "Debug", type: "debug.print", values: {}, pins: TEST_PINS["debug.print"]},
@@ -106,5 +110,5 @@ export function reportFor(state: BlueprintState): BlueprintReport {
         const type = nodeTypeOf(node);
         return {id: nodeIdOf(node), title: type, category: "Test", pins: TEST_PINS[type] ?? []};
     });
-    return {paletteKey: TEST_PALETTE_KEY, palette: TEST_PALETTE, nodes, problems: [], generatedFile: "", nodeMap: []};
+    return {paletteKey: TEST_PALETTE_KEY, palette: TEST_PALETTE, components: TEST_COMPONENTS, systems: TEST_SYSTEMS, nodes, problems: [], generatedFile: "", nodeMap: []};
 }

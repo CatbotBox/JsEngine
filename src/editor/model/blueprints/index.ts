@@ -1,4 +1,4 @@
-export {BLUEPRINT_PIN_SEPARATOR} from "../../../engine/blueprints/blueprintDocument";
+export {BLUEPRINT_PIN_SEPARATOR, isBlueprintRoles} from "../../../engine/blueprints/blueprintDocument";
 export type {BlueprintDocument, BlueprintFunction, BlueprintLink, BlueprintNode, BlueprintNodePosition, BlueprintParameter, BlueprintVariable} from "../../../engine/blueprints/blueprintDocument";
 export {BLUEPRINT_FILE_SUFFIX, isBlueprintFile} from "../../../engine/blueprints/blueprintFile";
 export {BLUEPRINT_ASSET_TYPES, BLUEPRINT_VALUE_TYPES, blueprintValueExpectation, defaultBlueprintValue, isBlueprintAssetType, isBlueprintValue, isBlueprintValueType} from "../../../engine/blueprints/blueprintValues";
@@ -94,6 +94,24 @@ export {
     setVariableDefault,
 } from "./blueprintGraphActions";
 export {BlueprintGraphEditing} from "./blueprintGraphEditing";
+export {
+    addListedName,
+    componentRenameProblem,
+    EMPTY_CATEGORY_PROBLEM,
+    knownBlueprintNamesOf,
+    NAME_LIST_LABELS,
+    removeListedName,
+    RENAME_COMPONENT_LABEL,
+    renameComponent,
+    SET_CATEGORY_LABEL,
+    SET_INCLUDE_DISABLED_LABEL,
+    SET_ROLES_LABEL,
+    setCategory,
+    setIncludeDisabled,
+    setRoles,
+} from "./blueprintGraphSettingActions";
+export {BLUEPRINT_NAME_LISTS, BLUEPRINT_ROLES, namesListedIn} from "./blueprintGraphSettingEdits";
+export type {BlueprintNameList} from "./blueprintGraphSettingEdits";
 export {freshNodeId, pinEndOf, pinReference, sameEnd} from "./blueprintGraphJson";
 export type {BlueprintEdit, BlueprintPinEnd, BlueprintState} from "./blueprintGraphJson";
 export {hitAt, nodeAt, nodesInRect, pinAt, wireAt} from "./blueprintHits";
