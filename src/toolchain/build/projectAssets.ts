@@ -94,7 +94,13 @@ class ProjectAssetRecorder {
         const prefabs = documents.filter(isPrefab)
             .map(document => this.prefabEntry(document))
             .filter(prefab => prefab.files.length > 0);
-        return {prefabs, files: files.map(file => file.statOnly === true || upFront.has(file.path) ? file : {...file, lazy: true})};
+        const bootFiles = new Set(this.filesOf(boot));
+        const splashFiles = files.filter(file => file.statOnly !== true && bootFiles.has(file.path)).map(file => file.path);
+        return {
+            prefabs,
+            files: files.map(file => file.statOnly === true || upFront.has(file.path) ? file : {...file, lazy: true}),
+            ...(splashFiles.length === 0 ? {} : {splashFiles}),
+        };
     }
 
     private bootDocument(): ProjectDocument {

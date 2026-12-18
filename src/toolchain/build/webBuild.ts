@@ -346,7 +346,7 @@ class WebSiteBuild {
             written.push(this.siteRelative(target));
             return file;
         });
-        const manifest: ProjectAssetManifest = {prefabs: built.prefabs, files};
+        const manifest: ProjectAssetManifest = {prefabs: built.prefabs, files, ...(built.splashFiles === undefined ? {} : {splashFiles: built.splashFiles})};
         const manifestPath = join(this.out, project.slug, projectAssetManifestPath(WEB_PROJECT_DIRECTORY));
         writeFileSync(manifestPath, JSON.stringify(manifest, null, this.options.prod ? undefined : DEV_MANIFEST_INDENT_SPACES));
         return {manifest, files: written};

@@ -18,6 +18,7 @@ export interface AssetManifestPrefab {
 export interface ProjectAssetManifest {
     readonly prefabs: readonly AssetManifestPrefab[];
     readonly files: readonly AssetManifestFile[];
+    readonly splashFiles?: readonly string[];
 }
 
 export function projectAssetManifestPath(directory: string): string {
