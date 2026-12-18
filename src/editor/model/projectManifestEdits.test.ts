@@ -10,7 +10,7 @@ import {
     manifestWithStartScene,
     openManifestDraft,
 } from "./projectManifestEdits";
-import type {ManifestDraft, TargetDraft} from "./projectManifestEdits";
+import type {ManifestDraft, SplashDraft, TargetDraft} from "./projectManifestEdits";
 
 const MAIN = "scenes/main.scene.json";
 const LEVEL = "scenes/level.scene.json";
@@ -37,6 +37,15 @@ const TUNED_MANIFEST = [
     "}",
 ].join("\n");
 const UNSET: TargetDraft = {declared: true, backend: "", pixelScale: ""};
+const NO_SPLASH_DRAFT: SplashDraft = {mode: "off", image: "", text: "", durationMs: "", skippable: true};
+const LOGO = "art/logo.png";
+const SPLASH_MANIFEST = [
+    "{",
+    "  \"name\": \"Splashy\",",
+    "  \"splash\": {\"image\": \"art/logo.png\", \"durationMs\": 3000},",
+    "  \"custom\": true",
+    "}",
+].join("\n");
 
 function draftOf(text: string): ManifestDraft {
     const opened = openManifestDraft(text);
@@ -227,5 +236,87 @@ describe("project manifest drafts", () => {
         expect(parsed(edit.text).resources).toEqual([{type: "InputMap", path: "assets/input.asset.json"}]);
         const second = manifestWithResource(CRLF_MANIFEST, {type: "Tuning", path: "assets/tuning.asset.json"});
         expect(second.ok && (parsed(second.text).resources as unknown[]).length === 2).toBe(true);
+    });
+});
+
+describe("project manifest splash drafts", () => {
+    function splashOf(value: unknown): SplashDraft {
+        return draftOf(JSON.stringify(value === undefined ? {name: "Game"} : {name: "Game", splash: value})).splash;
+    }
+
+    function splashWritten(text: string, change: (splash: SplashDraft) => SplashDraft): unknown {
+        return parsed(edited(text, draft => ({...draft, splash: change(draft.splash)}))).splash;
+    }
+
+    test("each manifest form reads into its mode, with the fields it names", () => {
+        expect(splashOf(undefined)).toEqual(NO_SPLASH_DRAFT);
+        expect(splashOf(false)).toEqual(NO_SPLASH_DRAFT);
+        expect(splashOf(true)).toEqual({...NO_SPLASH_DRAFT, mode: "credit"});
+        expect(splashOf({durationMs: 1500, skippable: false})).toEqual({mode: "credit", image: "", text: "", durationMs: "1500", skippable: false});
+        expect(splashOf({image: LOGO})).toEqual({...NO_SPLASH_DRAFT, mode: "custom", image: LOGO});
+        expect(splashOf({text: "A game by Studio", durationMs: 3000})).toEqual({...NO_SPLASH_DRAFT, mode: "custom", text: "A game by Studio", durationMs: "3000"});
+    });
+
+    test("an untouched splash writes the file back byte for byte", () => {
+        for (const value of [true, false, {}, {durationMs: 2000}, {image: LOGO, skippable: true}]) {
+            const text = JSON.stringify({name: "Game", splash: value}, null, 2);
+            expect(manifestTextWithDraft(text, draftOf(text))).toBe(text);
+            expect(isManifestDraftDirty(text, draftOf(text))).toBe(false);
+        }
+        expect(manifestTextWithDraft(SPLASH_MANIFEST, draftOf(SPLASH_MANIFEST))).toBe(SPLASH_MANIFEST);
+    });
+
+    test("Off removes the key and never writes false", () => {
+        expect(Object.keys(parsed(edited(SPLASH_MANIFEST, draft => ({...draft, splash: {...draft.splash, mode: "off"}}))))).toEqual(["name", "custom"]);
+        const credit = JSON.stringify({name: "Game", splash: true}, null, 2);
+        expect(edited(credit, draft => ({...draft, splash: NO_SPLASH_DRAFT}))).toBe(JSON.stringify({name: "Game"}, null, 2));
+        expect(isManifestDraftDirty(BARE_MANIFEST, {...draftOf(BARE_MANIFEST), splash: {...NO_SPLASH_DRAFT, durationMs: "4000", skippable: false}})).toBe(false);
+    });
+
+    test("the credit with the default duration and skipping writes true, otherwise only what differs", () => {
+        expect(splashWritten(BARE_MANIFEST, splash => ({...splash, mode: "credit"}))).toBe(true);
+        expect(splashWritten(BARE_MANIFEST, splash => ({...splash, mode: "credit", durationMs: " 2000 "}))).toBe(true);
+        expect(splashWritten(BARE_MANIFEST, splash => ({...splash, mode: "credit", durationMs: "1500"}))).toEqual({durationMs: 1500});
+        expect(splashWritten(BARE_MANIFEST, splash => ({...splash, mode: "credit", skippable: false}))).toEqual({skippable: false});
+        expect(splashWritten(SPLASH_MANIFEST, splash => ({...splash, mode: "credit"}))).toEqual({durationMs: 3000});
+    });
+
+    test("Custom writes only the fields that are set or not default, trimmed", () => {
+        expect(splashWritten(BARE_MANIFEST, splash => ({...splash, mode: "custom", image: LOGO, text: "  By Studio ", durationMs: "2000"}))).toEqual({image: LOGO, text: "By Studio"});
+        expect(splashWritten(BARE_MANIFEST, splash => ({...splash, mode: "custom", text: "Hi", durationMs: "2500.5", skippable: false}))).toEqual({text: "Hi", durationMs: 2500.5, skippable: false});
+        expect(splashWritten(BARE_MANIFEST, splash => ({...splash, mode: "custom"}))).toEqual({});
+        expect(splashWritten(SPLASH_MANIFEST, splash => ({...splash, text: "Studio"}))).toEqual({image: LOGO, text: "Studio", durationMs: 3000});
+    });
+
+    test("switching modes keeps the typed values in the draft but writes only the shown mode's fields", () => {
+        const custom = {...draftOf(BARE_MANIFEST).splash, mode: "custom" as const, image: LOGO, text: "Studio", durationMs: "1000"};
+        const credit = {...custom, mode: "credit" as const};
+        expect(parsed(manifestTextWithDraft(BARE_MANIFEST, {...draftOf(BARE_MANIFEST), splash: credit})).splash).toEqual({durationMs: 1000});
+        expect(parsed(manifestTextWithDraft(BARE_MANIFEST, {...draftOf(BARE_MANIFEST), splash: {...credit, mode: "custom"}})).splash).toEqual({image: LOGO, text: "Studio", durationMs: 1000});
+    });
+
+    test("a splash edit keeps every other key, the key order, the indent and the line ends", () => {
+        const added = edited(CRLF_MANIFEST, draft => ({...draft, splash: {...draft.splash, mode: "credit"}}));
+        expect(added).toBe(CRLF_MANIFEST.replace("\r\n  ]\r\n}", "\r\n  ],\r\n  \"splash\": true\r\n}"));
+        const retimed = edited(SPLASH_MANIFEST, draft => ({...draft, splash: {...draft.splash, durationMs: "4000"}}));
+        expect(Object.keys(parsed(retimed))).toEqual(["name", "splash", "custom"]);
+        expect(parsed(retimed).custom).toBe(true);
+    });
+
+    test("splash problems come back under the splash field they name", () => {
+        const draft = draftOf(BARE_MANIFEST);
+        const check = checkManifestDraft(BARE_MANIFEST, {
+            ...draft,
+            entry: null,
+            splash: {mode: "custom", image: "art/missing.png", text: "Studio", durationMs: "99999", skippable: true},
+        }, path => path === LOGO);
+        expect([...check.problems.keys()].sort()).toEqual(["splash.durationMs", "splash.image"]);
+        expect(check.problems.get("splash.durationMs")?.[0].startsWith(`"splash.durationMs" must be a number of milliseconds`)).toBe(true);
+        expect(manifestProblemArea(`"splash.text" must be a non-empty string, got 3`)).toBe("splash.text");
+        expect(manifestProblemArea(`"splash.skippable" must be true or false, got "no"`)).toBe("splash.skippable");
+        expect(manifestProblemArea(`"splash.colour" is not a splash setting; the settings are image, text, durationMs, skippable`)).toBe("splash");
+        expect(manifestProblemArea(`"splash" must be true, false or an object, got 3`)).toBe("splash");
+        const valid = checkManifestDraft(BARE_MANIFEST, {...draft, entry: null, splash: {...NO_SPLASH_DRAFT, mode: "custom", image: LOGO}}, path => path === LOGO);
+        expect([valid.valid, parsed(valid.text).splash]).toEqual([true, {image: LOGO}]);
     });
 });
