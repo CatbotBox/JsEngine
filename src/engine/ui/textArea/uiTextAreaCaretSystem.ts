@@ -75,7 +75,7 @@ export class UiTextAreaCaretSystem extends System {
         area.scrollUnits = scrollUnits;
         const textInput = this.world.resources.tryGet(UiHost)?.textInput;
         if (textInput === undefined || !this.editable(entity)) return;
-        const scale = this.rootScaleOf(entity);
+        const scale = this.scaleOf(entity);
         this.pushCaret(textInput, entity, (content.left + caretUnits - scrollUnits) * scale, (content.top + caretLine - scrollRows) * scale, metrics.caretUnits * scale, TEXT_FIELD_LINES * scale);
     }
 
@@ -84,10 +84,10 @@ export class UiTextAreaCaretSystem extends System {
         return entityManager.isEnabled(entity) && entityManager.getComponent<UiInteractable>(entity, UiInteractable)?.disabled !== true;
     }
 
-    private rootScaleOf(entity: Entity): number {
+    private scaleOf(entity: Entity): number {
         const tree = this.world.resources.tryGet(UiTreeIndex);
         const node = tree?.indexOf(entity) ?? NOT_IN_TREE;
-        return node === NOT_IN_TREE ? DEFAULT_SCALE : tree!.rootScaleOf(node);
+        return node === NOT_IN_TREE ? DEFAULT_SCALE : tree!.scaleOf(node);
     }
 
     private pushCaret(textInput: UiTextInputHost, entity: Entity, x: number, y: number, width: number, height: number): void {

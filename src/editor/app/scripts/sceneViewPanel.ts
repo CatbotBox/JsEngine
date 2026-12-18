@@ -50,7 +50,7 @@ export class EditorAppSceneViewSystem extends System {
             } else {
                 const bound = registry.bind(id, entity, workspace);
                 const node = tree === undefined ? NOT_IN_TREE : tree.indexOf(entity);
-                bound.rootScale = tree === undefined || node === NOT_IN_TREE ? UNSCALED : tree.rootScaleOf(node);
+                bound.rootScale = tree === undefined || node === NOT_IN_TREE ? UNSCALED : tree.scaleOf(node);
                 bound.area = frames === undefined || node === NOT_IN_TREE ? undefined : gameViewArea(rect, bound.rootScale, frames, this._cover.unitBoxesOver(entity));
                 if (registry.takeFocusRequest(id)) resources.getOrCreate(UiFocus).focus(entity, KEYBOARD_FOCUS);
             }

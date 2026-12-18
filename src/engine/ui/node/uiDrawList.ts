@@ -47,7 +47,7 @@ const CAPACITY_GROWTH_FACTOR = 2;
 const NO_GLYPHS = 0;
 const TEXT_HEIGHT_UNITS = 1;
 const CARET_WIDTH_UNITS = 1;
-const NO_ROOT = -1;
+const NO_SLOT = -1;
 const NO_OPEN_TEXT = -1;
 const NO_OPEN_FILL = -1;
 const NO_TINT = 0;
@@ -83,7 +83,7 @@ export class UiDrawList extends Resource {
     private _count = 0;
     private _version = 0;
     private _kinds: Uint8Array = new Uint8Array(INITIAL_CAPACITY_COMMANDS);
-    private _roots: Int32Array = new Int32Array(INITIAL_CAPACITY_COMMANDS);
+    private _scaleSlots: Int32Array = new Int32Array(INITIAL_CAPACITY_COMMANDS);
     private _colors: Int32Array = new Int32Array(INITIAL_CAPACITY_COMMANDS);
     private _borders: Uint8Array = new Uint8Array(INITIAL_CAPACITY_COMMANDS);
     private _glyphStarts: Int32Array = new Int32Array(INITIAL_CAPACITY_COMMANDS);
@@ -96,8 +96,8 @@ export class UiDrawList extends Resource {
     private _geometry = new Float64Array(INITIAL_CAPACITY_COMMANDS * UI_DRAW_FLOATS);
     private _glyphs: Int32Array = new Int32Array(INITIAL_CAPACITY_GLYPHS);
     private _glyphTotal = 0;
-    private readonly _rootScales: number[] = [];
-    private _root = NO_ROOT;
+    private readonly _slotScales: number[] = [];
+    private _slot = NO_SLOT;
     private _clipLeft = 0;
     private _clipTop = 0;
     private _clipRight = 0;
@@ -117,8 +117,8 @@ export class UiDrawList extends Resource {
         return this._kinds;
     }
 
-    public get roots(): Int32Array {
-        return this._roots;
+    public get scaleSlots(): Int32Array {
+        return this._scaleSlots;
     }
 
     public get colors(): Int32Array {
@@ -165,15 +165,15 @@ export class UiDrawList extends Resource {
         return this._glyphs;
     }
 
-    public get rootScales(): readonly number[] {
-        return this._rootScales;
+    public get slotScales(): readonly number[] {
+        return this._slotScales;
     }
 
     public clear(): void {
         this._count = 0;
         this._glyphTotal = 0;
-        this._rootScales.length = 0;
-        this._root = NO_ROOT;
+        this._slotScales.length = 0;
+        this._slot = NO_SLOT;
         this._openText = NO_OPEN_TEXT;
         this._openFill = NO_OPEN_FILL;
         this._images.length = 0;
@@ -185,8 +185,12 @@ export class UiDrawList extends Resource {
     }
 
     public beginRoot(scale: number): void {
-        this._root = this._rootScales.length;
-        this._rootScales.push(scale);
+        this._slot = this._slotScales.length;
+        this._slotScales.push(scale);
+    }
+
+    public useScale(scale: number): void {
+        if (this._slotScales[this._slot] !== scale) this.beginRoot(scale);
     }
 
     public clipTo(left: number, top: number, right: number, bottom: number): void {
@@ -250,7 +254,7 @@ export class UiDrawList extends Resource {
         const command = this._count;
         this.ensureCapacity(command + 1);
         this._kinds[command] = kind;
-        this._roots[command] = this._root;
+        this._scaleSlots[command] = this._slot;
         this._colors[command] = color as number;
         this._borders[command] = UI_BORDER_NONE;
         this._glyphStarts[command] = this._glyphTotal;
@@ -277,7 +281,7 @@ export class UiDrawList extends Resource {
         if (count <= this._kinds.length) return;
         const capacity = grownCapacity(this._kinds.length, count);
         this._kinds = grownUint8(this._kinds, capacity);
-        this._roots = grownInt32(this._roots, capacity);
+        this._scaleSlots = grownInt32(this._scaleSlots, capacity);
         this._colors = grownInt32(this._colors, capacity);
         this._borders = grownUint8(this._borders, capacity);
         this._glyphStarts = grownInt32(this._glyphStarts, capacity);

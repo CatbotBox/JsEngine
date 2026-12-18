@@ -75,8 +75,8 @@ export class UiPopupPlacementSystem extends System {
         if (popupNode === NOT_IN_TREE || anchorNode === NOT_IN_TREE) return false;
         const anchorRect = untrackedComponentOf<UiRect>(this.world, popup.anchor, ComponentType.of(UiRect))!;
         if (isClippedAway(anchorRect)) return false;
-        const popupScale = tree.rootScaleOf(popupNode);
-        const toPopupUnits = tree.rootScaleOf(anchorNode) / popupScale;
+        const popupScale = tree.scaleOf(popupNode);
+        const toPopupUnits = tree.scaleOf(anchorNode) / popupScale;
         const anchor = this._anchor;
         anchor.left = anchorRect.x * toPopupUnits;
         anchor.top = anchorRect.y * toPopupUnits;

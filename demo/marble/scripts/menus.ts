@@ -100,7 +100,7 @@ function lockedMenuButtonAt(world: World, tree: UiTreeIndex, x: number, y: numbe
         const entity = tree.entities[node];
         const button = entityManager.getComponent<MarbleMenuButton>(entity, MarbleMenuButton);
         if (button === undefined || isBlankLevelSlot(button) || entityManager.getComponent<UiInteractable>(entity, UiInteractable)?.disabled !== true) continue;
-        const rect = entityManager.getComponent<UiRect>(entity, UiRect), scale = tree.rootScaleOf(node);
+        const rect = entityManager.getComponent<UiRect>(entity, UiRect), scale = tree.scaleOf(node);
         if (rect === undefined) continue;
         const left = rect.x * scale, top = rect.y * scale;
         if (x >= left && x < left + rect.width * scale && y >= top && y < top + rect.height * scale) return true;

@@ -10,7 +10,7 @@ export function pointerUnitsFrom(world: World, entity: Entity, leftUnits: number
     const resources = world.resources;
     const tree = resources.tryGet(UiTreeIndex);
     const node = tree?.indexOf(entity) ?? NOT_IN_TREE;
-    const scale = node === NOT_IN_TREE ? DEFAULT_SCALE : tree!.rootScaleOf(node);
+    const scale = node === NOT_IN_TREE ? DEFAULT_SCALE : tree!.scaleOf(node);
     const unitX = resources.getOrCreate(UiScaleSnapping).deviceUnitsPerUiUnitX(scale);
     return (devicePosition(pointerX, unitX) - snappedUiEdge(leftUnits, unitX)) / unitX;
 }

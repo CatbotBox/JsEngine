@@ -102,11 +102,11 @@ export class UiPixelPassSystem extends System {
         const list = this.world.resources.tryGet(UiDrawList);
         if (framebuffer === undefined || list === undefined || this.world.resources.tryGet(RenderCameraOverride)?.uiEnabled === false) return;
         this._glyphs = this.selectedGlyphSource();
-        const kinds = list.kinds, roots = list.roots, geometry = list.geometry, scales = list.rootScales;
+        const kinds = list.kinds, slots = list.scaleSlots, geometry = list.geometry, scales = list.slotScales;
         this._images.beginFrame();
         for (let command = 0; command < list.count; command++) {
             const base = command * UI_DRAW_FLOATS;
-            const unitWidthPx = uiUnitWidthPx(scales[roots[command]], framebuffer.pixelsPerScreenUnitX);
+            const unitWidthPx = uiUnitWidthPx(scales[slots[command]], framebuffer.pixelsPerScreenUnitX);
             const unitHeightPx = unitWidthPx * SCREEN_UNIT_HEIGHT_PER_WIDTH;
             const clip = this._clip.snapEdges(
                 geometry[base + UI_DRAW_CLIP_LEFT], geometry[base + UI_DRAW_CLIP_TOP],

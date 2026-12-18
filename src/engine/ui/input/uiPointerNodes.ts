@@ -38,6 +38,7 @@ export const POINTER_TEXT_FIELD_INTEREST = 224;
 const INITIAL_CAPACITY_NODES = 16;
 const CAPACITY_GROWTH_FACTOR = 2;
 const DEVICE_POSITION_EPSILON = 1e-6;
+const NO_SCALE = 0;
 
 export interface PointerNodeComponents {
     readonly interactable: Readonly<UiInteractable> | undefined;
@@ -131,14 +132,20 @@ export class UiPointerNodes {
     }
 
     public hitTest(tree: UiTreeIndex, snapping: UiScaleSnapping, screenX: number, screenY: number, lowestSlot: number): number {
-        const roots = tree.roots, scales = tree.rootScales, subtreeEnd = tree.subtreeEnd, flags = this._flags;
+        const roots = tree.roots, scales = tree.scales, subtreeEnd = tree.subtreeEnd, flags = this._flags;
         const lastNode = this._count - 1;
+        let scale = NO_SCALE, unitX = 0, unitY = 0, deviceX = 0, deviceY = 0;
         for (let slot = roots.length - 1; slot >= lowestSlot; slot--) {
-            const root = roots[slot], scale = scales[slot];
-            const unitX = snapping.deviceUnitsPerUiUnitX(scale), unitY = snapping.deviceUnitsPerUiUnitY(scale);
-            const deviceX = devicePosition(screenX / scale, unitX), deviceY = devicePosition(screenY / scale, unitY);
+            const root = roots[slot];
             for (let node = Math.min(subtreeEnd[root] - 1, lastNode); node >= root; node--) {
                 if ((flags[node] & POINTER_NODE_HITTABLE) === NO_POINTER_FLAGS) continue;
+                if (scales[node] !== scale) {
+                    scale = scales[node];
+                    unitX = snapping.deviceUnitsPerUiUnitX(scale);
+                    unitY = snapping.deviceUnitsPerUiUnitY(scale);
+                    deviceX = devicePosition(screenX / scale, unitX);
+                    deviceY = devicePosition(screenY / scale, unitY);
+                }
                 if (!this.covers(node, deviceX, deviceY, unitX, unitY)) continue;
                 this._hitRoot = slot;
                 this._hitScrollbar = (flags[node] & POINTER_NODE_HAS_SCROLLBAR) !== NO_POINTER_FLAGS && this._scrollbars.covers(node, deviceX, deviceY, unitX, unitY);

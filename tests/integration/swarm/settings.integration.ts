@@ -292,7 +292,7 @@ class SettingsDriver {
 
     public scrub(entity: Entity, units: number): void {
         const from = this.pointerAt(entity);
-        this.drag(from, {x: from.x + units * this.rootScaleOf(entity), y: from.y});
+        this.drag(from, {x: from.x + units * this.scaleOf(entity), y: from.y});
     }
 
     public trackPositionOf(field: string, value: number): number {
@@ -440,22 +440,22 @@ class SettingsDriver {
         return rect;
     }
 
-    private rootScaleOf(entity: Entity): number {
+    private scaleOf(entity: Entity): number {
         const tree = this.world.resources.get(UiTreeIndex);
         const node = tree.indexOf(entity);
         if (node === NOT_IN_TREE) throw new Error(`${this.world.entityManager.nameOf(entity)} is in no UI tree`);
-        return tree.rootScaleOf(node);
+        return tree.scaleOf(node);
     }
 
     private pointerAt(entity: Entity): PointerPosition {
-        const rect = this.rectOf(entity), scale = this.rootScaleOf(entity);
+        const rect = this.rectOf(entity), scale = this.scaleOf(entity);
         const left = Math.max(rect.x, rect.clipLeft), right = Math.min(rect.x + rect.width, rect.clipRight);
         const top = Math.max(rect.y, rect.clipTop), bottom = Math.min(rect.y + rect.height, rect.clipBottom);
         return {x: (left + right) * HALF * scale, y: (top + bottom) * HALF * scale};
     }
 
     private pointerAtTrack(slider: Entity, position: number): PointerPosition {
-        const rect = this.rectOf(slider), scale = this.rootScaleOf(slider);
+        const rect = this.rectOf(slider), scale = this.scaleOf(slider);
         const entityManager = this.world.entityManager;
         const layout = entityManager.getComponent<UiLayout>(slider, UiLayout);
         if (layout === undefined) throw new Error(`${entityManager.nameOf(slider)} has no UiLayout`);

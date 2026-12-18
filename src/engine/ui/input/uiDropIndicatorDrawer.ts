@@ -82,7 +82,7 @@ export class UiDropIndicatorDrawer implements UiContentDrawer {
         if (placed === NULL_ENTITY) return;
         const node = index.indexOf(placed);
         if (node === NOT_IN_TREE) return;
-        const deviceUnitsPerUnitY = this._source.world.resources.getOrCreate(UiScaleSnapping).deviceUnitsPerUiUnitY(index.rootScaleOf(node));
+        const deviceUnitsPerUnitY = this._source.world.resources.getOrCreate(UiScaleSnapping).deviceUnitsPerUiUnitY(index.scaleOf(node));
         this._node = node;
         this._thickness = Math.max(DROP_LINE_THICKNESS_UNITS, ONE_DEVICE_UNIT / deviceUnitsPerUnitY);
         this._color = this._zone === UI_DROP_ZONES.onto ? theme.dropOntoBackground : theme.dropLineColor;
