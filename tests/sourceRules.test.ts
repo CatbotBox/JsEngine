@@ -259,7 +259,7 @@ const LONG_FILE_REASONS: Readonly<Record<string, string>> = {
     "src/editor/model/blueprintDebugSession.ts": "one blueprint debug session class: per-graph watch, debug entity and breakpoints sent in order and again after a restart, and its trace queries",
     "src/editor/model/blueprints/blueprintCanvasController.ts": "one blueprint canvas controller class: clicks and double-clicks, node moves, marquees, pans, pending wires with detach and palette drops",
     "src/editor/model/blueprints/blueprintEditor.ts": "one open blueprint class: versioned load and save with its save listeners, reload when clean, changed-on-disk warning and its background work",
-    "src/editor/model/blueprints/blueprintEditors.ts": "one class for the open blueprints: open or focus, close asking to save, active path, save all, disk change routing and renames passed on after a save",
+    "src/editor/model/blueprints/blueprintEditors.ts": "one class for the open blueprints: open or focus, close asking to save, active path, save all repeated until nothing is dirty, disk change routing and renames passed on after a save",
     "src/editor/model/blueprints/blueprintGraphEditing.ts": "one graph editing base class: file state, the shown graph's projection, document and layout, selection, undoable edits and the report feed",
     "src/editor/model/blueprints/index.ts": "barrel re-exporting the blueprint editor model's public API, export lists only",
     "src/editor/model/codeOutline.ts": "source outline scanner: comment/string masker, class and schema-call detection, grouping",
