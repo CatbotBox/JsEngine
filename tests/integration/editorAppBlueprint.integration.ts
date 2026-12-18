@@ -6,6 +6,7 @@ import {BlueprintViewTestWorld} from "../../src/editor/app/scripts/blueprintView
 import {nodeBoxesOf, pinEndAnchor} from "../../src/editor/app/scripts/blueprintNodeBoxes";
 import {openFakeWorkspace} from "../../src/editor/app/scripts/appTestWorkspace";
 import {EditorAppFieldForms} from "../../src/editor/app/scripts/fieldForms";
+import {UNZOOMED} from "../../src/editor/model/blueprints";
 import type {BlueprintPoint, BlueprintReportPinDirection} from "../../src/editor/model/blueprints";
 import {FakeEditorWorld} from "../../src/editor/model/fakeEditorWorld";
 import {projectServerServicesOf} from "../../src/editor/model/projectServerServices";
@@ -13,12 +14,13 @@ import type {GameTarget} from "../../src/editor/project/editorSettings";
 import type {HttpRequestInit, HttpResponseLike} from "../../src/editor/project/httpFetch";
 import {isBuildSuccess, isRebuiltEvent, PROJECT_EVENT_BUILD_FAILED, PROJECT_EVENT_REBUILT} from "../../src/editor/project/projectServerApi";
 import {ProjectServerClient} from "../../src/editor/project/projectServerClient";
-import type {StreamingResponse} from "../../src/editor/project/serverEvents";
+import type {ServerEventStream, StreamingResponse} from "../../src/editor/project/serverEvents";
 import {Key, NO_MODIFIERS, PointerButton} from "../../src/engine/input";
 import type {Modifiers} from "../../src/engine/input";
 import {HALF} from "../../src/engine/math";
 import {MemoryPlatform} from "../../src/engine/testing";
 import {UiTooltip} from "../../src/engine/ui";
+import type {RenderBackendKind} from "../../src/engine/rendering";
 import {EntityQuery} from "../../src/engine/core";
 import type {Entity} from "../../src/engine/core";
 
@@ -51,6 +53,10 @@ const BUILD_TIMEOUT_MS = 180_000;
 const REPORT_TIMEOUT_MS = 60_000;
 const POLL_INTERVAL_MS = 20;
 const COMMAND = {ctrl: true};
+const ZOOM_BACKENDS: readonly RenderBackendKind[] = ["cells", "pixels"];
+const ZOOMED_MOVED_NODE = "countExited";
+const ZOOMED_DRAG: BlueprintPoint = {x: 6, y: 2};
+const GOOD_LINK_FROM = "entered.other";
 
 function log(message: string): void {
     process.stdout.write(message + "\n");
@@ -193,6 +199,50 @@ async function verifyBlueprintEditing(server: ProjectServer, folder: string): Pr
     }
 }
 
+async function verifyZoomedEditingIn(backend: RenderBackendKind, client: ProjectServerClient, projectId: string, folder: string, events: ServerEventStream): Promise<void> {
+    const app = new BlueprintViewTestWorld(new MemoryPlatform(), backend);
+    const pointer = new GraphPointer(app);
+    try {
+        const session = openFakeWorkspace(app.project, new FakeEditorWorld().client, client.files(projectId, PROJECT_NAME, events));
+        session.services = projectServerServicesOf(client, projectId, folder, PROJECT_NAME);
+        await app.settle();
+        app.project.blueprints.open(GRAPH_PATH);
+        const reported = await appWaitsFor(app, () => app.project.blueprints.active?.report !== undefined && app.project.blueprints.placement.box !== undefined, REPORT_TIMEOUT_MS);
+        const editor = app.project.blueprints.active;
+        expect(reported && editor !== undefined, `the ${backend} look opens ${GRAPH_PATH} again with its report`);
+        if (!reported || editor === undefined) return;
+        await pointer.chord(Key.Minus, COMMAND);
+        await pointer.chord(Key.Minus, COMMAND);
+        const view = app.canvas.view, scale = view.scale;
+        expect(view.zoom < UNZOOMED, `in the ${backend} look, Ctrl+- twice zooms the graph out (to ${view.zoom})`);
+        const [beforeX, beforeY] = editor.document!.nodes.find(node => node.id === ZOOMED_MOVED_NODE)!.at, from = pointer.header(ZOOMED_MOVED_NODE);
+        await pointer.drag(from, {x: from.x + ZOOMED_DRAG.x, y: from.y + ZOOMED_DRAG.y});
+        const moved = editor.document!.nodes.find(node => node.id === ZOOMED_MOVED_NODE)!.at, expected = [beforeX + Math.round(ZOOMED_DRAG.x / scale.x), beforeY + Math.round(ZOOMED_DRAG.y / scale.y)];
+        expect(moved[0] === expected[0] && moved[1] === expected[1], `in the ${backend} look, zoomed out, dragging ${ZOOMED_MOVED_NODE} by its header moves it by the pointer's travel in graph units (${JSON.stringify(moved)}, expected ${JSON.stringify(expected)})`);
+        await pointer.drag(pointer.pin(GOOD_LINK_FROM, "out"), pointer.pin(BAD_LINK_TO, "in"));
+        const links = editor.document!.links;
+        const relinked = links.some(([source, target]) => source === GOOD_LINK_FROM && target === BAD_LINK_TO) && !links.some(([source, target]) => source === BAD_LINK_FROM && target === BAD_LINK_TO);
+        expect(relinked, `in the ${backend} look, zoomed out, dragging ${GOOD_LINK_FROM} onto ${BAD_LINK_TO} replaces the link from ${BAD_LINK_FROM}`);
+    } finally {
+        app.dispose();
+    }
+}
+
+async function verifyZoomedEditing(server: ProjectServer, folder: string): Promise<void> {
+    const client = await ProjectServerClient.connect(serverFetch(server));
+    if (client === undefined) {
+        expect(false, "the project server answers again for the zoomed checks");
+        return;
+    }
+    const opened = await client.open(folder);
+    const events = client.events(opened.id);
+    try {
+        for (const backend of ZOOM_BACKENDS) await verifyZoomedEditingIn(backend, client, opened.id, folder, events);
+    } finally {
+        events.close();
+    }
+}
+
 async function main(): Promise<void> {
     if (process.argv.includes(DIST_FLAG)) {
         log("editor app blueprint check: skipped, a built site holds no project bundles");
@@ -208,6 +258,7 @@ async function main(): Promise<void> {
     const server = createProjectServer({repoRoot: ROOT, bun: {path: process.execPath}, browse: false});
     try {
         await verifyBlueprintEditing(server, folder);
+        await verifyZoomedEditing(server, folder);
     } catch (error) {
         expect(false, `editor app blueprint: ${error instanceof Error ? error.stack ?? error.message : String(error)}`);
     } finally {

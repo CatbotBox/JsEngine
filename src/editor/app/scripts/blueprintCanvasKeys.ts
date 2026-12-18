@@ -24,6 +24,10 @@ const SHORTCUTS: readonly (readonly [string, BlueprintKeyAction])[] = [
     ["Ctrl+A", commands => commands.selectAll.runAlone()],
     ["Ctrl+S", commands => commands.save.runAlone()],
     ["F", commands => commands.frame.runAlone()],
+    ["Home", commands => commands.frameAll.runAlone()],
+    ["=", commands => commands.zoomIn.runAlone()],
+    ["-", commands => commands.zoomOut.runAlone()],
+    ["0", commands => commands.resetZoom.runAlone()],
     ["Space", commands => commands.addNode.runAlone()],
     ["F9", commands => commands.toggleBreakpoint.runAlone()],
 ];

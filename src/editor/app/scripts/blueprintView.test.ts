@@ -6,9 +6,10 @@ import type {Modifiers} from "@jsengine/engine/input";
 import {HALF} from "@jsengine/engine/math";
 import type {RenderBackendKind} from "@jsengine/engine/rendering";
 import {Children} from "@jsengine/engine/translation";
-import {UiBox, UiOffset, UiPicker, UiPickerState, UiRect, UiTabs, UiTabsState, UiText, UiTooltip} from "@jsengine/engine/ui";
+import {UiBox, UiOffset, UiPicker, UiPickerState, UiRect, UiScale, UiTabs, UiTabsState, UiText, UiTooltip, UiTreeIndex} from "@jsengine/engine/ui";
 import {UI_LINE_FLOATS, UI_LINE_X0, UI_LINE_Y0, UiLines} from "@jsengine/engine/ui/lines";
 import type {EditorBlueprintNodeTrace, EditorBlueprintTraceEvent, EditorMode, SetBlueprintDebugRequest} from "../../editorProtocol";
+import {UNZOOMED} from "../../model/blueprints";
 import type {BlueprintPoint, BlueprintReportPinDirection} from "../../model/blueprints";
 import {savedTextOf} from "../../model/blueprints/blueprintFileAccess";
 import {GRAPH_PATH, sampleText, TEST_PALETTE} from "../../model/blueprints/blueprintTestGraph";
@@ -54,6 +55,9 @@ const SCENE_TAB = 0;
 const ADDED_VARIABLE = "variable1";
 const ADDED_VARIABLE_FIELDS = "blueprint.variable.1";
 const RENAMED_VARIABLE = "speed";
+const WHEEL_DOWN = -1;
+const ONE_STEP = 1;
+const TWO_STEPS = 2;
 
 for (const backend of BACKENDS) {
     describe(`the blueprint graph view in the ${backend} look`, () => {
@@ -161,7 +165,7 @@ for (const backend of BACKENDS) {
             expect([tabTitles().at(-1), app.component(app.entity("sceneTabs"), UiTabs).active]).toEqual([GRAPH_TAB_TITLE, tabTitles().length - 1]);
             expect([shown("blueprintView"), shown("sceneView"), shown("blueprintDetails")]).toEqual([true, false, true]);
             expect(["tick", "print", "add", "amount"].map(nodeTitle)).toEqual(["event.tick", "debug.print", "math.add", "variable.get"]);
-            const lines = app.component(app.entity("blueprintCanvas"), UiLines);
+            const lines = app.component(app.entity("blueprintNodes"), UiLines);
             const exec = segmentsFrom(lines, pinPoint("tick.then", "out")), data = segmentsFrom(lines, pinPoint("add.value", "out"));
             expect(exec.map(index => [lines.colors[index], lines.thicknesses[index]])).toEqual([[look.wires.exec, look.wires.execThickness]]);
             expect(data.map(index => [lines.colors[index], lines.thicknesses[index]])).toEqual([[look.wires.byType.number, look.wires.dataThickness]]);
@@ -182,6 +186,35 @@ for (const backend of BACKENDS) {
             await opened();
             await drag(pinPoint("amount.value", "out"), pinPoint("add.b", "in"));
             expect(app.canvas.editor.document!.links.some(([from, to]) => from === "amount.value" && to === "add.b")).toBe(true);
+        });
+
+        test("the wheel over the canvas zooms about the pointer, Ctrl+-, Ctrl+= and Ctrl+0 step the zoom, and the window look scales the node and overlay layers", async () => {
+            await opened();
+            const view = app.canvas.view, steps = app.project.blueprints.look.zoom.steps, unzoomed = steps.indexOf(UNZOOMED);
+            const pointer = headerPoint("add"), under = view.toGraph(pointer), layerScale = backend === "pixels" ? steps[unzoomed - ONE_STEP] : UNZOOMED;
+            await app.frame({type: "pointerMove", ...onScreen(pointer), ...NO_MODIFIERS}, {type: "wheel", delta: WHEEL_DOWN, ...onScreen(pointer), ...NO_MODIFIERS});
+            const held = view.toUi(under), tree = app.world.resources.tryGet(UiTreeIndex)!;
+            expect([view.zoom, Math.abs(held.x - pointer.x) <= HALF, Math.abs(held.y - pointer.y) <= HALF]).toEqual([steps[unzoomed - ONE_STEP], true, true]);
+            expect([app.component(app.entity("blueprintNodes"), UiScale).scale, app.component(app.entity("blueprintOverlay"), UiScale).scale]).toEqual([layerScale, layerScale]);
+            expect(tree.scaleOf(tree.indexOf(named("blueprintNode.add")))).toBeCloseTo(layerScale);
+            await chord(Key.Minus, COMMAND);
+            expect(view.zoom).toBe(steps[unzoomed - TWO_STEPS]);
+            await chord(Key.Equal, COMMAND);
+            expect(view.zoom).toBe(steps[unzoomed - ONE_STEP]);
+            await chord(Key.Num0, COMMAND);
+            expect([view.zoom, app.component(app.entity("blueprintNodes"), UiScale).scale]).toEqual([UNZOOMED, UNZOOMED]);
+        });
+
+        test("zoomed out, a pin drag connects the pins drawn there and a header drag moves the node by the pointer's travel in graph units", async () => {
+            await opened();
+            await chord(Key.Minus, COMMAND);
+            const view = app.canvas.view;
+            expect(view.zoom).toBeLessThan(UNZOOMED);
+            await drag(pinPoint("amount.value", "out"), pinPoint("add.b", "in"));
+            expect(app.canvas.editor.document!.links.some(([from, to]) => from === "amount.value" && to === "add.b")).toBe(true);
+            const [beforeX, beforeY] = nodeAt("print"), from = headerPoint("print"), scale = view.scale;
+            await drag(from, {x: from.x + DRAG_ACROSS, y: from.y + DRAG_DOWN});
+            expect(nodeAt("print")).toEqual([beforeX + Math.round(DRAG_ACROSS / scale.x), beforeY + Math.round(DRAG_DOWN / scale.y)]);
         });
 
         test("a right click on empty canvas opens the node palette at the pointer, and choosing an entry adds that node", async () => {
@@ -324,7 +357,7 @@ for (const backend of BACKENDS) {
             expect(debugRequests()).toEqual([{op: "setBlueprintDebug", graph: GRAPH_NAME, entity: null, breakpoints: []}]);
             await worldIn("play", traceOf([{id: "tick", runs: 1, values: {}}, {id: "print", runs: 1, values: {}}, {id: "add", runs: 0, values: {value: TRACED_SUM}}]));
             const wiresFrom = (reference: string): readonly (readonly number[])[] => {
-                const lines = app.component(app.entity("blueprintCanvas"), UiLines);
+                const lines = app.component(app.entity("blueprintNodes"), UiLines);
                 return segmentsFrom(lines, pinPoint(reference, "out")).map(index => [lines.colors[index], lines.thicknesses[index]]);
             };
             expect(textsNamed(VALUE_NAME)).toEqual([TRACED_SUM_TEXT]);

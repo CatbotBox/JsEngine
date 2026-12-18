@@ -1718,6 +1718,10 @@
           "heightMode": "fill",
           "height": 1
         },
+        "UiLines": {},
+        "UiScale": {
+          "scale": 1
+        },
         "EditorAppBlueprintNodes": {}
       }
     },
@@ -1737,6 +1741,9 @@
           "height": 1
         },
         "UiLines": {},
+        "UiScale": {
+          "scale": 1
+        },
         "UiHitTest": {
           "mode": "never"
         },

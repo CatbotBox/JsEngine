@@ -4,7 +4,7 @@ import {Input} from "@jsengine/engine/input";
 import type {InputEvent, Modifiers, PointerButton, PointerPosition} from "@jsengine/engine/input";
 import {RenderingSystemGroup} from "@jsengine/engine/rendering";
 import {TranslationSystemGroup} from "@jsengine/engine/translation";
-import {POINTER_FOCUS, UiFocus, UiKeyHandlers, UiPointerDowns} from "@jsengine/engine/ui";
+import {POINTER_FOCUS, UiEvents, UiFocus, UiKeyHandlers, UiPointerDowns} from "@jsengine/engine/ui";
 import type {BlueprintCanvasController} from "../../model/blueprints";
 import type {SceneViewModifiers} from "../../model/sceneViewGestures";
 import {EditorAppBlueprintKeys} from "./blueprintCanvasKeys";
@@ -57,6 +57,15 @@ export class EditorAppBlueprintInputSystem extends System {
             return;
         }
         for (const event of resources.getOrCreate(Input).events) this.route(event, blueprints, canvas);
+        if (this._captured === undefined) this.zoomByWheel(blueprints, canvas);
+    }
+
+    private zoomByWheel(blueprints: EditorAppBlueprints, canvas: BlueprintCanvasController): void {
+        const placement = blueprints.placement;
+        for (const event of this.world.resources.tryGet(UiEvents)?.of("wheel") ?? []) {
+            const point = placement.localPointOfUi(event.x, event.y);
+            if (event.target === placement.canvas && point !== undefined) canvas.zoom.wheel(event.delta, point);
+        }
     }
 
     private route(event: InputEvent, blueprints: EditorAppBlueprints, canvas: BlueprintCanvasController): void {
