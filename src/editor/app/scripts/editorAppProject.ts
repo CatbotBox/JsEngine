@@ -11,10 +11,12 @@ import {NO_CLIENT, ProjectSessionGameView} from "../../model/projectGameView";
 import type {ProjectGameView} from "../../model/projectGameView";
 import type {ProjectClientView} from "../../model/projectClientViews";
 import type {ProjectPanel} from "../../model/projectPanel";
+import {QUITTING} from "../../model/projectClosing";
 import {ProjectPlay} from "../../model/projectPlay";
 import type {ProjectOpener, ProjectStart} from "../../model/projectStart";
 import {PROJECT_WORLD_NOT_RUNNING} from "../../model/projectPlayWorld";
 import type {ProjectPlayWorld, ProjectWorldChange} from "../../model/projectPlayWorld";
+import type {ProjectSettingsModel} from "../../model/projectSettingsModel";
 import {ProjectWorldConsole} from "../../model/projectWorldConsole";
 import {ProjectWorldInput} from "../../model/projectWorldInput";
 import type {ProjectWorldSession} from "../../model/projectWorldSession";
@@ -28,7 +30,7 @@ import {EditorAppNotices} from "./editorAppNotices";
 import {EditorAppPrompts} from "./editorAppPrompts";
 import {EditorAppUi} from "./editorAppUi";
 import {CommandPaletteChoices} from "./paletteChoices";
-import {closeEditorAppProject, closeProjectProblemOf} from "./projectClosing";
+import {closeEditorAppProject, closeProjectProblemOf, confirmLeavingEditorAppProject} from "./projectClosing";
 import {failingProjectOpener} from "./projectSessionOpening";
 import {gameTargetOptionsOf} from "./projectTargets";
 import {EditorAppSceneViews} from "./sceneViews";
@@ -53,7 +55,7 @@ export class EditorAppProject extends Resource implements ProjectPlayWorld {
     public readonly sceneViews = new EditorAppSceneViews(() => this.storage, () => performance.now());
     public readonly uiView = new EditorAppUiViews(() => performance.now());
     public readonly gameViewAspect = new StoredGameViewAspect(() => this.storage);
-    public readonly ui: EditorAppUi = new EditorAppUi(() => this.palette, this.dialogs, this.sceneViews);
+    public readonly ui: EditorAppUi = new EditorAppUi(() => this.palette, this.dialogs, this.sceneViews, () => confirmLeavingEditorAppProject(this, QUITTING));
     public opener: ProjectOpener = failingProjectOpener(NO_PROJECT_WORLD_HOST_STATUS);
     public readonly workspaceHost = new ProjectWorldWorkspace({
         storage: {read: key => this.storage.read(key), write: (key, value) => this.storage.write(key, value)},
@@ -79,6 +81,7 @@ export class EditorAppProject extends Resource implements ProjectPlayWorld {
     public session: EditorAppProjectSession | undefined = undefined;
     public projectPanel: ProjectPanel | undefined = undefined;
     public dataAssets: DataAssetsPanel | undefined = undefined;
+    public projectSettings: ProjectSettingsModel | undefined = undefined;
     public stackMapper: StackMapper | undefined = undefined;
     public start: ProjectStart | undefined = undefined;
     private _sessionGameView: ProjectSessionGameView | undefined = undefined;
