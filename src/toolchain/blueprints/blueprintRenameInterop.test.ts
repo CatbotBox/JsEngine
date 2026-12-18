@@ -19,7 +19,7 @@ import {BLUEPRINT_NODES} from "./blueprintNodes";
 import {settingKindsOf} from "./blueprintSettingKinds";
 import {compileBlueprint} from "./compileBlueprint";
 
-const REFERENCE_KINDS: ReadonlySet<string> = new Set(["field", "component", "raisedEvent"]);
+const REFERENCE_KINDS: ReadonlySet<string> = new Set(["field", "component", "components", "raisedEvent"]);
 const REFERENCING_NODES: readonly string[] = ["raiseScored", "raiseInFunction", "readAmount", "hasMover"];
 const GRAPH_MODULE = "./mover";
 const SCORED = eventParameterList("scored");
@@ -47,7 +47,7 @@ function referenceProblems(user: BlueprintState, graph: BlueprintState): readonl
 }
 
 describe("blueprint renames against the compiler", () => {
-    test("the editor's table of nodes that name a component matches the node definitions' field, component and raised event settings", () => {
+    test("the editor's table of nodes that name a component matches the node definitions' field, component, component list and raised event settings", () => {
         const defined = [...BLUEPRINT_NODES].flatMap(([type, definition]) => [...settingKindsOf(definition)]
             .filter(([, kind]) => REFERENCE_KINDS.has(kind))
             .map(([setting, kind]) => ({type, setting, kind})));

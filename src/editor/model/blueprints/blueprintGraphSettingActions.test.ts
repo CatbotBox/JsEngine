@@ -1,4 +1,5 @@
 import {describe, expect, test} from "../../../engine/testing/harness";
+import {blueprintJsonText} from "../../../engine/blueprints/blueprintFile";
 import {NetworkRoles} from "../../../engine/core/networkRoles";
 import {BlueprintEditor} from "./blueprintEditor";
 import {
@@ -12,7 +13,8 @@ import {
     setRoles,
 } from "./blueprintGraphSettingActions";
 import {BLUEPRINT_ROLES, namesListedIn} from "./blueprintGraphSettingEdits";
-import {GRAPH_PATH, interopText, reportFor, sampleState} from "./blueprintTestGraph";
+import {nodesOf} from "./blueprintGraphJson";
+import {GRAPH_PATH, interopState, interopText, reportFor, sampleState} from "./blueprintTestGraph";
 import {blueprintFixture} from "./blueprintTestHarness";
 
 async function opened(text?: string): Promise<BlueprintEditor> {
@@ -45,6 +47,13 @@ describe("blueprint graph settings", () => {
         const editor = await opened(interopText());
         renameComponent(editor, "Runner");
         expect([editor.document?.nodes.find(node => node.id === "raise")?.values.event, editor.document?.component.name]).toEqual(["Runner.scored", "Runner"]);
+    });
+
+    test("renaming the component renames it inside the with and without lists of the graph's own query nodes", async () => {
+        const state = interopState(), query = {id: "eachMover", type: "query.forEach", at: [0, 640], values: {with: ["Mover", "Velocity"], without: ["MoverStarted"]}};
+        const editor = await opened(blueprintJsonText({...state, nodes: [...nodesOf(state), query]}));
+        renameComponent(editor, "Runner");
+        expect(editor.document?.nodes.find(node => node.id === "eachMover")?.values).toEqual({with: ["Runner", "Velocity"], without: ["RunnerStarted"]});
     });
 
     test("a new component name must be a capitalised identifier that no other known component or system has", () => {
