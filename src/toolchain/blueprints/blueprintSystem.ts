@@ -26,6 +26,7 @@ import type {
     BlueprintExpression,
     BlueprintFieldOwner,
     BlueprintFieldReference,
+    EntityFilter,
     EventContext,
     EventLoop,
     FrameStateKind,
@@ -33,6 +34,7 @@ import type {
 import {ENTITY_ROW_KEY, PassEmitter, ROW_PARAMETER} from "./blueprintPass";
 import type {RowMode} from "./blueprintPass";
 import {EXEC_THEN} from "./blueprintPins";
+import {queryArgumentsText, queryNameHint} from "./blueprintQueryText";
 import type {BlueprintProblems} from "./blueprintProblems";
 import type {BlueprintScope} from "./blueprintScope";
 import type {BlueprintTraceLines} from "./blueprintTraceLines";
@@ -56,6 +58,7 @@ const LIST_SEPARATOR = ", ";
 const CONDITION_SEPARATOR = " && ";
 const ROW_MODES: readonly RowMode[] = ["read", "write", "optional"];
 const KEY_SEPARATOR = "\0";
+const QUERY_SUFFIX = "Query";
 
 interface FrameState {
     readonly member: string;
@@ -151,6 +154,11 @@ export class SystemEmitter extends BodyEmitter {
         const member = this.members.claim(`${MEMBER_PREFIX}${identifierFrom(nameHint)}`);
         this.systemMembers.set(key, {member, initializer, nodeId});
         return `this.${member}`;
+    }
+
+    protected entityQuery(nodeId: string, filter: EntityFilter): string {
+        const initializer = `this.createEntityQuery(${queryArgumentsText(filter, owner => this.access.classOf(owner))})`;
+        return this.systemMember(nodeId, queryNameHint(filter, QUERY_SUFFIX), initializer);
     }
 
     public emit(): SystemLines | undefined {

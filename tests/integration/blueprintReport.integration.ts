@@ -69,6 +69,7 @@ function checkFixture(folder: string): void {
     expect(hasEntry(cold, "Action Step moveUp") && hasEntry(cold, "Action Pressed fire"), "the palette offers the project's input actions");
     expect(hasEntry(cold, "Get Resource Field BlueprintConfig.travelUnitsPerTick"), "the palette offers the config resource's fields");
     expect(hasEntry(cold, "Has Component Shot") && hasEntry(cold, "Get Variable travelled"), "the palette offers the other graphs' components and the graph's own variables");
+    expect(hasEntry(cold, "For Each With Shot") && hasEntry(cold, "Count With Shot") && hasEntry(cold, "First With Shot"), "the palette offers queries over the other graphs' components");
     expect(cold.nodes.every(node => node.pins.length > 0), "every mover node has its pins");
     expect(hasEntry(cold, "Call doubled") && hasEntry(cold, "Raise Scorer.scored") && !hasEntry(cold, "Call addPoints"), "the palette offers the project's functions and other graphs' events, and keeps graph functions to their graph");
     const scorer = report(SCORER_PATH, readFileSync(join(folder, SCORER_PATH), "utf8"));
