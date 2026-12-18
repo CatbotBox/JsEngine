@@ -140,6 +140,15 @@ describe("reachable render passes", () => {
         expect(settingsOnly.includes("CELLS_UI_PASSES")).toBe(false);
     });
 
+    test("a splash in the manifest brings the UI passes and the camera and UI schemas it draws with", () => {
+        const {schemas, systems} = generate({}, {name: "Reach", splash: true});
+        expect(listed(sourceOf(systems, generatedBackendSystemsFile("cells")), "...CELLS_UI_PASSES")).toBe(true);
+        expect(listed(sourceOf(systems, generatedBackendSystemsFile("pixels")), "...PIXELS_UI_PASSES")).toBe(true);
+        const engine = sourceOf(schemas, GENERATED_SCHEMAS_FILE);
+        expect(["CAMERA_SCHEMA_ENTRY", "UI_TEXT_SCHEMA_ENTRY", "UI_IMAGE_SCHEMA_ENTRY", "SPRITE_IMAGE_ASSET_TYPE_ENTRY"].every(name => listed(engine, name))).toBe(true);
+        expect(sourceOf(generate({}).systems, generatedBackendSystemsFile("cells")).includes("CELLS_UI_PASSES")).toBe(false);
+    });
+
     test("the gpu host pairs the gpu mesh and sprite passes with the pixels world text and UI passes", () => {
         const gpu = sourceOf(generate({[SCENE_FILE]: sceneNaming("RenderMesh", "Sprite", "TextSprite")}).systems, generatedBackendSystemsFile("gpu"));
         expect(listed(gpu, "...GPU_MESH_PASSES") && listed(gpu, "...GPU_SPRITE_PASSES") && listed(gpu, "...PIXELS_WORLD_TEXT_PASSES")).toBe(true);

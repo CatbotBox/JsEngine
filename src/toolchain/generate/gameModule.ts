@@ -1,4 +1,5 @@
 import type {ProjectResourceBinding} from "../../engine/project/projectManifest";
+import type {ProjectSplash} from "../../engine/project/projectSplash";
 import {GENERATED_GAME_FILE, GENERATED_SCHEMAS_EXPORT, GENERATED_SCHEMAS_FILE, GENERATED_SYSTEMS_EXPORT, GENERATED_SYSTEMS_FILE, START_PROJECT_EXPORT} from "../projectLayout";
 import type {CatalogImageDecoder} from "./engineCatalog";
 import {generatedFileHeader} from "./generatedHeader";
@@ -9,7 +10,7 @@ import type {ProjectSources} from "./projectSources";
 import {projectReachabilityOf} from "./schemas";
 
 export const GAME_GENERATOR_NAME = "game";
-export const GAME_GENERATOR_VERSION = 3;
+export const GAME_GENERATOR_VERSION = 4;
 export const GAME_GENERATED_HEADER = generatedFileHeader(GAME_GENERATOR_NAME, GAME_GENERATOR_VERSION);
 
 const ENGINE_ASSETS_ENTRY_POINT = "engine/assets";
@@ -18,6 +19,8 @@ const ENGINE_PROJECT_ENTRY_POINT = "engine/project";
 const RESOURCES_CONSTANT = "projectResources";
 const START_SCENE_CONSTANT = "projectStartScene";
 const IMAGE_DECODERS_CONSTANT = "projectImageDecoders";
+const SPLASH_CONSTANT = "projectSplash";
+const SPLASH_SHOW_FUNCTION = "showProjectSplash";
 const NO_RESOURCES: readonly ProjectResourceBinding[] = [];
 
 function resourceLines(resources: readonly ProjectResourceBinding[]): string[] {
@@ -38,13 +41,19 @@ function startSceneLine(startScene: string | undefined): string {
     return `export const ${START_SCENE_CONSTANT}: string | undefined = ${startScene === undefined ? "undefined" : JSON.stringify(startScene)};`;
 }
 
+function splashLines(splashOrNone: ProjectSplash | undefined): string[] {
+    if (splashOrNone === undefined) return [];
+    const fields = Object.entries(splashOrNone).map(([key, value]) => `${key}: ${JSON.stringify(value)}`).join(", ");
+    return [`export const ${SPLASH_CONSTANT}: ProjectSplash = {${fields}};`, ""];
+}
+
 function gameImports(sources: ProjectSources, decoders: readonly CatalogImageDecoder[]): ModuleImport[] {
     return [
         ...decoders.map(decoder => ({names: [decoder.source.name], module: sources.entryPointModule(decoder.source.entryPoint)})),
         {names: ["ImageDecoderEntry"], module: sources.entryPointModule(ENGINE_ASSETS_ENTRY_POINT), typeOnly: true},
         {names: ["World"], module: sources.entryPointModule(ENGINE_CORE_ENTRY_POINT), typeOnly: true},
-        {names: ["startGame"], module: sources.entryPointModule(ENGINE_PROJECT_ENTRY_POINT)},
-        {names: ["ProjectHost", "ProjectResourceBinding", "StartedGame"], module: sources.entryPointModule(ENGINE_PROJECT_ENTRY_POINT), typeOnly: true},
+        {names: [...(sources.manifest?.splash === undefined ? [] : [SPLASH_SHOW_FUNCTION]), "startGame"], module: sources.entryPointModule(ENGINE_PROJECT_ENTRY_POINT)},
+        {names: ["ProjectHost", "ProjectResourceBinding", ...(sources.manifest?.splash === undefined ? [] : ["ProjectSplash"]), "StartedGame"], module: sources.entryPointModule(ENGINE_PROJECT_ENTRY_POINT), typeOnly: true},
         {names: [GENERATED_SCHEMAS_EXPORT], module: sources.projectModule(GENERATED_SCHEMAS_FILE)},
         {names: [GENERATED_SYSTEMS_EXPORT], module: sources.projectModule(GENERATED_SYSTEMS_FILE)},
     ];
@@ -63,8 +72,10 @@ function gameSource(sources: ProjectSources): string {
         "",
         imageDecoderLine(decoders),
         "",
+        ...splashLines(manifest?.splash),
         `export function ${START_PROJECT_EXPORT}(world: World, {backendSystems = [], ...host}: ProjectHost = {}): Promise<StartedGame> {`,
         `${GENERATED_INDENT}return startGame(world, {`,
+        ...(manifest?.splash === undefined ? [] : [`${GENERATED_INDENT}${GENERATED_INDENT}splash: {settings: ${SPLASH_CONSTANT}, show: ${SPLASH_SHOW_FUNCTION}},`]),
         `${GENERATED_INDENT}${GENERATED_INDENT}...host,`,
         `${GENERATED_INDENT}${GENERATED_INDENT}schemas: ${GENERATED_SCHEMAS_EXPORT},`,
         `${GENERATED_INDENT}${GENERATED_INDENT}imageDecoders: ${IMAGE_DECODERS_CONSTANT},`,
