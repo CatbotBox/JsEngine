@@ -1,5 +1,5 @@
 import type {ProjectEntry} from "../project/projectFileSystem";
-import {findFolder, normalizeProjectPath, projectFileKind, projectItemsOf, ROOT_FOLDER_PATH} from "./projectFiles";
+import {findFolder, normalizeProjectPath, projectFileKind, projectItemsOf, ROOT_FOLDER_PATH, shownProjectEntries} from "./projectFiles";
 import type {ProjectFolder, ProjectItemRef} from "./projectFiles";
 import {isProjectSearchActive, projectSearchResults} from "./projectSearch";
 
@@ -38,7 +38,7 @@ export interface ProjectListingSource {
 }
 
 export function shownProjectItems(source: ProjectListingSource): ProjectItemRef[] {
-    if (isProjectSearchActive(source.search)) return projectSearchResults(projectItemsOf(source.entries), source.search);
+    if (isProjectSearchActive(source.search)) return projectSearchResults(projectItemsOf(shownProjectEntries(source.entries)), source.search);
     const folder = findFolder(source.root, source.folder) ?? source.root;
     return [
         ...folder.folders.map((child): ProjectItemRef => ({path: child.path, kind: "folder"})),

@@ -98,6 +98,15 @@ describe("the editor app's Project panel", () => {
         expect(app.component(app.entity("projectFolders"), UiTreeViewState).rows.map(row => row.key)).toEqual(["", "art", "scenes"]);
     });
 
+    test("the project's generated folder shows in neither the folder tree nor the cells", async () => {
+        await app.files.write("generated/systems.ts", "export {}");
+        await app.panel.reload();
+        await app.settle();
+        expect(app.panel.entries.some(entry => entry.path === "generated/systems.ts")).toBe(true);
+        expect(app.component(app.entity("projectFolders"), UiTreeViewState).rows.map(row => row.key)).toEqual(["", "art", "scenes"]);
+        expect(partTexts(PROJECT_ITEM_PARTS.name)).toEqual(["README.md", "art", "scenes"]);
+    });
+
     test("a closed project leaves an empty panel: no cells, no folder tree and no path", async () => {
         app.project.close();
         await app.settle();

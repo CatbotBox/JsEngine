@@ -156,3 +156,47 @@ describe("project drag payloads and keys", () => {
             .toEqual(["remove", undefined, "rename", "activate", "duplicate", "selectAll", undefined]);
     });
 });
+
+describe("ProjectPanel hides the project's generated folder", () => {
+    const WITH_GENERATED = {
+        "generated/systems.ts": "export {}",
+        "generated/schemas/coin.ts": "export {}",
+        "tools/generated/coin notes.md": "notes",
+        "art/coin.png": "png",
+    };
+
+    async function withGenerated(): Promise<ProjectPanelFixture> {
+        const fixture = await projectPanelFixture(WITH_GENERATED);
+        fixtures.push(fixture);
+        return fixture;
+    }
+
+    test("the root generated folder is left out of the folder tree, the listing and search, but a nested one stays", async () => {
+        const fixture = await withGenerated();
+        expect(fixture.panel.root.folders.map(folder => folder.path)).toEqual(["art", "tools"]);
+        expect(shown(fixture)).toEqual(["DIR art", "DIR tools"]);
+        fixture.panel.openFolder("tools");
+        expect(shown(fixture)).toEqual(["DIR tools/generated"]);
+        fixture.panel.setSearch("coin");
+        expect(fixture.panel.shownItems().map(item => item.path).sort()).toEqual(["art/coin.png", "tools/generated/coin notes.md"]);
+    });
+
+    test("the panel's entries keep the generated files for everything else that reads them", async () => {
+        const fixture = await withGenerated();
+        const listed = (await fixture.files.list()).map(entry => entry.path).sort();
+        expect(fixture.panel.entries.map(entry => entry.path).sort()).toEqual(listed);
+        expect(fixture.panel.entries.some(entry => entry.path === "generated/systems.ts")).toBe(true);
+        expect(fixture.panel.existingPaths().has("generated")).toBe(true);
+    });
+
+    test("revealing or opening a generated path changes nothing instead of failing", async () => {
+        const fixture = await withGenerated();
+        fixture.panel.openFolder("art");
+        fixture.panel.clickItem("art/coin.png", PLAIN_CLICK);
+        const revealed: string[] = [];
+        fixture.panel.on("reveal", () => revealed.push(fixture.panel.primaryPath ?? ""));
+        fixture.workspace.reveal("generated/systems.ts");
+        fixture.panel.openFolder("generated/schemas");
+        expect([fixture.panel.currentFolder, fixture.panel.selectedPaths, revealed]).toEqual(["art", ["art/coin.png"], []]);
+    });
+});
