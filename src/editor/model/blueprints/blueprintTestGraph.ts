@@ -20,6 +20,10 @@ export const TEST_PINS: Readonly<Record<string, readonly BlueprintReportPin[]>> 
     "function.call": [{name: "in", direction: "in", type: "exec"}, {name: "points", direction: "in", type: "number"}, {name: "then", direction: "out", type: "exec"}],
     "event.custom": [{name: "then", direction: "out", type: "exec"}, {name: "points", direction: "out", type: "number"}],
     "event.raise": [{name: "in", direction: "in", type: "exec"}, {name: "points", direction: "in", type: "number"}, {name: "then", direction: "out", type: "exec"}],
+    "debug.draw": [
+        {name: "in", direction: "in", type: "exec"}, {name: "visible", direction: "in", type: "boolean"}, {name: "at", direction: "in", type: "vec2"}, {name: "label", direction: "in", type: "string"},
+        {name: "times", direction: "in", type: "integer"}, {name: "sound", direction: "in", type: "audioClip"}, {name: "then", direction: "out", type: "exec"},
+    ],
 };
 
 export const TEST_FUNCTION = "addPoints";
@@ -58,6 +62,13 @@ export function sampleState(): BlueprintState {
 
 export function sampleText(): string {
     return blueprintJsonText(sampleState());
+}
+
+export const DRAW_NODE_AT: readonly [number, number] = [480, 160];
+
+export function literalsText(): string {
+    const sample = sampleState();
+    return blueprintJsonText({...sample, nodes: [...nodesOf(sample), {id: "draw", type: "debug.draw", at: [...DRAW_NODE_AT], values: {}}]});
 }
 
 export function interopState(): BlueprintState {

@@ -23,6 +23,17 @@ export class EditorAppBlueprintOverlay extends Component {
     public static readonly category = EDITOR_CATEGORY;
 }
 
+export class EditorAppBlueprintLiterals extends Component {
+    public static readonly category = EDITOR_CATEGORY;
+}
+
+export class EditorAppBlueprintLiteral extends Component {
+    public static readonly category = EDITOR_CATEGORY;
+
+    public node = "";
+    public pin = "";
+}
+
 export class EditorAppBlueprintPalette extends Component {
     public static readonly category = EDITOR_CATEGORY;
 }
@@ -36,5 +47,6 @@ export class EditorAppBlueprintDetails extends Component {
 }
 
 export const BLUEPRINT_VIEW_COMPONENTS: readonly ComponentCtor<Component>[] = [
-    EditorAppBlueprintView, EditorAppBlueprintGraphs, EditorAppBlueprintCanvas, EditorAppBlueprintNodes, EditorAppBlueprintOverlay, EditorAppBlueprintPalette, EditorAppBlueprintStatus,
+    EditorAppBlueprintView, EditorAppBlueprintGraphs, EditorAppBlueprintCanvas, EditorAppBlueprintNodes, EditorAppBlueprintOverlay, EditorAppBlueprintLiterals, EditorAppBlueprintPalette,
+    EditorAppBlueprintStatus,
 ];

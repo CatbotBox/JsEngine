@@ -22,6 +22,7 @@ import {EditorAppBlueprintNodesSystem} from "./blueprintCanvasNodes";
 import {EditorAppBlueprintDetails} from "./blueprintComponents";
 import {EditorAppBlueprintDetailsSystem} from "./blueprintDetails";
 import {EditorAppBlueprintGraphSystem} from "./blueprintGraphSelect";
+import {EditorAppBlueprintLiteralSystem} from "./blueprintLiteralEditor";
 import {EditorAppBlueprintPaletteSystem} from "./blueprintPalettePicker";
 import {EditorAppBlueprintStatusSystem} from "./blueprintStatusLine";
 import {EditorAppBlueprintViewSystem} from "./blueprintViewPanel";
@@ -44,7 +45,7 @@ const SCREEN_WIDTH = 160;
 const SCREEN_HEIGHT = 48;
 const SCHEMAS: readonly SchemaEntry[] = [...SCENE_PANEL_SCHEMAS, ...HIERARCHY_SCHEMAS, ...markerSchemas([...Object.values(inspectorComponents), ...Object.values(systemsComponents), EditorAppBlueprintDetails])];
 const BLUEPRINT_SYSTEMS = [
-    EditorAppSceneTabsSystem, EditorAppBlueprintViewSystem, EditorAppBlueprintInputSystem, EditorAppBlueprintNodesSystem, EditorAppBlueprintLinesSystem,
+    EditorAppSceneTabsSystem, EditorAppBlueprintViewSystem, EditorAppBlueprintInputSystem, EditorAppBlueprintNodesSystem, EditorAppBlueprintLinesSystem, EditorAppBlueprintLiteralSystem,
     EditorAppBlueprintPaletteSystem, EditorAppBlueprintStatusSystem, EditorAppBlueprintDetailsSystem, EditorAppBlueprintGraphSystem, EditorAppChoicePromptSystem, EditorAppToolbarMenuSystem, EditorAppSystemInspectorSystem,
 ];
 const HIERARCHY_SYSTEMS = [...UI_TREE_VIEW_SYSTEMS, EditorAppHierarchySystem, EditorAppHierarchySelectionSystem];
