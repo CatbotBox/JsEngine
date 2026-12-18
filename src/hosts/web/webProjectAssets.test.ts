@@ -10,7 +10,12 @@ const DIRECTORY = "games/demo";
 const UP_FRONT_TEXT = "up front";
 const LAZY_TEXT = "fetched later";
 const SECOND_LAZY_TEXT = "fetched after that";
+const SPLASH_TEXT = "logo";
 const MTIME_MS = 1;
+
+function nextTask(): Promise<void> {
+    return new Promise(done => setTimeout(done, 0));
+}
 
 function response(status: number, body = ""): FetchedFile {
     const bytes = new TextEncoder().encode(body);
@@ -95,6 +100,35 @@ describe("WebProjectAssetFiles", () => {
         const shown = statuses.length;
         await assets.ensureLoaded(["model.cache"]);
         expect(statuses.length).toBe(shown);
+    });
+
+    test("opening while preloading resolves once the list is fetched, fetches the splash files first, and serves an up-front file read before the preload ends", async () => {
+        const requested: string[] = [];
+        const gates = new Map<string, () => void>();
+        const served = servedSite({...MANIFEST, files: [...MANIFEST.files, {path: sitePath("logo.png"), size: SPLASH_TEXT.length, mtimeMs: MTIME_MS}], splashFiles: [sitePath("logo.png")]});
+        served[sitePath("logo.png")] = SPLASH_TEXT;
+        const files = new PreloadedFileSource({
+            fetch: async url => {
+                requested.push(url);
+                if (url !== projectAssetManifestPath(DIRECTORY)) await new Promise<void>(open => gates.set(url, open));
+                return response(200, served[url]);
+            },
+        });
+        const {assets, preloaded} = await WebProjectAssetFiles.openPreloading(files, DIRECTORY);
+        let preloadDone = false;
+        void preloaded.then(() => preloadDone = true);
+        await nextTask();
+        expect(requested).toEqual([projectAssetManifestPath(DIRECTORY), sitePath("logo.png")]);
+        const read = assets.loadFetchingAsNeeded(() => files.readText(sitePath("model.cache")));
+        await nextTask();
+        expect(requested).toEqual([projectAssetManifestPath(DIRECTORY), sitePath("logo.png"), sitePath("model.cache")]);
+        gates.get(sitePath("model.cache"))!();
+        expect(await read).toBe(UP_FRONT_TEXT);
+        expect(preloadDone).toBe(false);
+        gates.get(sitePath("logo.png"))!();
+        await preloaded;
+        expect(requested.length).toBe(3);
+        expect(files.readText(sitePath("logo.png"))).toBe(SPLASH_TEXT);
     });
 
     test("a project without asset files shows no status", async () => {
