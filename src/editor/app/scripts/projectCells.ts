@@ -6,14 +6,14 @@ import {parentEntityOf} from "@jsengine/engine/scene";
 import {NO_ROW_INDEX, UiBox, UiImage, UiListLookSystem, UiListRow, UiSize, UiText, UiTreeRowSystem} from "@jsengine/engine/ui";
 import {baseNameOf} from "../../model/projectFiles";
 import type {ProjectItemRef} from "../../model/projectFiles";
-import {PROJECT_ITEM_BADGES} from "../../model/projectListing";
+import type {FileTypeIcons} from "../../model/fileTypeIcons";
 import type {ProjectPanel} from "../../model/projectPanel";
 import {hasThumbnail} from "../../model/projectThumbnails";
 import type {Thumbnail} from "../../model/projectThumbnails";
 import {editorAppLookOf} from "./editorAppLook";
 import {EditorAppProject} from "./editorAppProject";
 import {EditorAppProjectItemPart, EditorAppProjectItems, PROJECT_ITEM_PARTS} from "./projectComponents";
-import {BADGE_BACKGROUNDS, BADGE_FOREGROUND, thumbnailBoxOf, thumbnailSpriteOf} from "./projectItemLook";
+import {BADGE_FOREGROUND, badgeBackgroundOf, thumbnailBoxOf, thumbnailSpriteOf} from "./projectItemLook";
 import {EditorAppProjectPanel} from "./projectPanelResource";
 
 const INCLUDE_DISABLED = true;
@@ -59,7 +59,7 @@ export class EditorAppProjectCellSystem extends System {
     private readonly _rows = this.createEntityQuery([UiListRow]);
     private readonly _movedRows = {includeDisabled: INCLUDE_DISABLED, filterLastUpdated: 0};
     private readonly _found: FoundPart[] = [];
-    private _filled = {listing: NEVER_FILLED, thumbnails: NEVER_FILLED, parts: NEVER_FILLED};
+    private _filled = {listing: NEVER_FILLED, thumbnails: NEVER_FILLED, parts: NEVER_FILLED, icons: NEVER_FILLED};
 
     override systemGroup() {
         return RenderingSystemGroup;
@@ -79,37 +79,40 @@ export class EditorAppProjectCellSystem extends System {
 
     onUpdate(): void {
         const resources = this.world.resources;
-        const panel = resources.getOrCreate(EditorAppProject).projectPanel;
+        const project = resources.getOrCreate(EditorAppProject), panel = project.projectPanel;
         const shown = resources.getOrCreate(EditorAppProjectPanel);
         if (panel === undefined) return;
         this._movedRows.filterLastUpdated = this.lastUpdateStamp;
-        const filled = {listing: panel.listingVersion, thumbnails: shown.thumbnailsArrived, parts: this._parts.entityCountIncludingDisabled()};
+        const icons = project.fileIcons;
+        const filled = {listing: panel.listingVersion, thumbnails: shown.thumbnailsArrived, parts: this._parts.entityCountIncludingDisabled(), icons: icons.version};
         const rowsMoved = this._rows.stream(ROW_COMPONENTS, this._movedRows).hasAny();
-        if (!rowsMoved && filled.listing === this._filled.listing && filled.thumbnails === this._filled.thumbnails && filled.parts === this._filled.parts) return;
+        const was = this._filled;
+        if (!rowsMoved && filled.listing === was.listing && filled.thumbnails === was.thumbnails && filled.parts === was.parts && filled.icons === was.icons) return;
         this._filled = filled;
-        this.fill(panel, shown);
+        this.fill(panel, shown, icons);
     }
 
-    private fill(panel: ProjectPanel, shown: EditorAppProjectPanel): void {
+    private fill(panel: ProjectPanel, shown: EditorAppProjectPanel, icons: FileTypeIcons): void {
         const items = panel.shownItems();
         const parts = this._found;
         parts.length = 0;
         this._parts.stream(PART_COMPONENTS, EVERY_PART).forEach(({entity, part}) => parts.push({entity, part: part.part}));
         for (const {entity, part} of parts) {
             const index = this.itemIndexOf(entity);
-            if (index !== undefined) this.fillPart(entity, part, this.shownItem(panel, shown, items[index]));
+            if (index !== undefined) this.fillPart(entity, part, this.shownItem(panel, shown, items[index]), icons);
         }
     }
 
-    private fillPart(entity: Entity, part: string, shown: ShownItem): void {
+    private fillPart(entity: Entity, part: string, shown: ShownItem, icons: FileTypeIcons): void {
         const entityManager = this.entityManager;
         const {item, thumbnail} = shown;
+        const icon = item === undefined ? undefined : icons.iconOfItem(item);
         const picture = thumbnail?.kind === "image" ? thumbnail.image : undefined;
         if (part === PROJECT_ITEM_PARTS.name) showText(entityManager.getComponent<UiText>(entity, UiText), item === undefined ? NO_TEXT : baseNameOf(item.path));
-        else if (part === PROJECT_ITEM_PARTS.badgeText) showText(entityManager.getComponent<UiText>(entity, UiText), item === undefined ? NO_TEXT : PROJECT_ITEM_BADGES[item.kind], BADGE_FOREGROUND);
+        else if (part === PROJECT_ITEM_PARTS.badgeText) showText(entityManager.getComponent<UiText>(entity, UiText), icon?.text ?? NO_TEXT, BADGE_FOREGROUND);
         else if (part === PROJECT_ITEM_PARTS.badge) {
             const box = entityManager.getComponent<UiBox>(entity, UiBox);
-            const background = item === undefined ? undefined : BADGE_BACKGROUNDS[item.kind];
+            const background = icon === undefined ? undefined : badgeBackgroundOf(icon);
             if (box !== undefined && background !== undefined && box.background !== background) box.background = background;
             this.shapeBadge(entity, box);
             showEnabled(entityManager, entity, picture === undefined);

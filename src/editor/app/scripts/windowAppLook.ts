@@ -1,5 +1,4 @@
 import {TextColor} from "@jsengine/engine/rendering";
-import {PROJECT_ITEM_BADGES} from "../../model/projectListing";
 import type {EditorAppLook} from "./editorAppLook";
 import {EDITOR_CSS_COLORS as css, EDITOR_CSS_RULE_COLORS, NATIVE_DARK_INPUT_COLORS} from "./editorCssColors";
 import {WINDOW_BASE_UI_SCALE} from "./editorCssFont";
@@ -8,7 +7,7 @@ import {cssPxAcross} from "./editorCssLengths";
 import {WINDOW_SPACING as spacing} from "./editorCssSpacing";
 import {hierarchyCaptionText} from "./hierarchyCountText";
 import {WINDOW_CONSOLE_FILTERS} from "./windowConsoleLook";
-import {BADGE_BACKGROUNDS, BADGE_FOREGROUND} from "./projectItemLook";
+import {BADGE_FOREGROUND} from "./projectItemLook";
 
 const NO_START_SUFFIX = "";
 const READ_ONLY_BADGE_TEXT = "read-only";
@@ -147,7 +146,7 @@ export const WINDOW_APP_LOOK: EditorAppLook = {
     consoleColumnsOrNone: {marker: spacing.consoleMarkerWidth, time: spacing.consoleTimeWidth},
     consoleFiltersOrNone: WINDOW_CONSOLE_FILTERS,
     consoleDividerOrNone: EDITOR_CSS_RULE_COLORS.consoleEntryBorder,
-    folderBadgeOrNone: {text: PROJECT_ITEM_BADGES.folder, foreground: BADGE_FOREGROUND, background: BADGE_BACKGROUNDS.folder},
+    folderBadgeForegroundOrNone: BADGE_FOREGROUND,
     startSceneSuffix: NO_START_SUFFIX,
     floatingPanelStep: cssPxAcross(EDITOR_CSS_PX.hairline),
     hierarchyCountText: hierarchyCaptionText,
