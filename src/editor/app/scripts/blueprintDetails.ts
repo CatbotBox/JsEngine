@@ -15,7 +15,7 @@ import {editorAppLookOf} from "./editorAppLook";
 import {EditorAppProject} from "./editorAppProject";
 import {FieldForm} from "./fieldForm";
 import {FieldFormBuilder} from "./fieldFormBuilder";
-import {EditorAppFieldForms} from "./fieldForms";
+import {EditorAppFieldForms, EditorAppFieldFormSystem} from "./fieldForms";
 import {entitiesIncludingDisabled} from "./shownEntities";
 import {destroyUiTrees} from "./uiTrees";
 
@@ -31,7 +31,7 @@ export class EditorAppBlueprintDetailsSystem extends System {
     private _key = NOTHING_BUILT;
 
     override updateAfter(): readonly SystemCtor<System>[] {
-        return [TranslationSystemGroup, EditorAppBlueprintInputSystem];
+        return [TranslationSystemGroup, EditorAppBlueprintInputSystem, EditorAppFieldFormSystem];
     }
 
     override updateBefore(): readonly SystemCtor<System>[] {

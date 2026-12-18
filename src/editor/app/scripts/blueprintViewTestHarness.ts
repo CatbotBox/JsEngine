@@ -54,7 +54,7 @@ export class BlueprintViewTestWorld extends AppUiTestWorld {
         super(new App({platform}).createWorld());
         const world = this.world;
         insertRenderBackendMarker(world, backend);
-        createSystems(world, [...FIELD_FORM_UI_SYSTEMS, ...UI_TABS_SYSTEMS, ...UI_MODAL_SYSTEMS, ...BLUEPRINT_SYSTEMS]);
+        createSystems(world, [...BLUEPRINT_SYSTEMS, ...FIELD_FORM_UI_SYSTEMS, ...UI_TABS_SYSTEMS, ...UI_MODAL_SYSTEMS]);
         const registry = appPanelRegistry(world, {schemas: SCHEMAS, screenWidth: SCREEN_WIDTH, screenHeight: SCREEN_HEIGHT});
         const root = world.entityManager.createEntity("root", [Object.assign(new UiLayout(), {direction: "row"})]);
         for (const panelName of PANEL_NAMES) {
