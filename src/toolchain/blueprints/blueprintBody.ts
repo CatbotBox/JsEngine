@@ -11,6 +11,7 @@ import type {
     BlueprintExpression,
     BlueprintFieldOwner,
     BlueprintFieldReference,
+    BlueprintPass,
     DataContext,
     EntityFilter,
     ExpressionContext,
@@ -35,6 +36,7 @@ export interface TracedAndPlain {
 const UNRESOLVED_OUTPUT = "undefined";
 const TOP_DEPTH = 0;
 const WITH_SETTING = "with";
+const BEGIN_PASS: BlueprintPass = "begin";
 const INTERPOLATED_GHOSTS: BlueprintFieldOwner = {name: INTERPOLATED_GHOST.name, role: "component", source: INTERPOLATED_GHOST, present: false};
 
 function namesInterpolatedGhosts(owners: readonly BlueprintFieldOwner[]): boolean {
@@ -170,7 +172,7 @@ export abstract class BodyEmitter {
         const definition = resolved.definition;
         if (definition.kind !== "statement") throw new Error(`${target.nodeId} continues execution but is not a statement node`);
         pass.lines.line(this.trace.ran(target.nodeId), target.nodeId);
-        if (isSkippedWhileReplaying(definition, resolved.settings, this.scope)) this.emitUnlessReplaying(pass, resolved, definition.emit);
+        if (pass.pass !== BEGIN_PASS && isSkippedWhileReplaying(definition, resolved.settings, this.scope)) this.emitUnlessReplaying(pass, resolved, definition.emit);
         else definition.emit(this.statementContext(pass, resolved));
     }
 

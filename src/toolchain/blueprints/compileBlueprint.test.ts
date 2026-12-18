@@ -86,6 +86,11 @@ const CASES: readonly CompileCase[] = [
         {text: "const spawned = spawnGhostOwnedLike(this.world, commandBufferOf(this.world), requirePrefab((globalThis.JSENGINE_BLUEPRINT_TRACE ? tracePure(traceEnter(trace, \"bullet\"), \"bullet\", \"value\", (row.glider.bullet as PrefabAsset | undefined), \"spawnBullet\") : (row.glider.bullet as PrefabAsset | undefined)), \"spawnBullet.prefab\", \"src/toolchain/blueprints/fixtures/predicted.blueprint.json\"), row.entity);", nodeId: "spawnBullet"},
         {text: "if (clip !== undefined) AudioOneShot.play(this.world, clip);", nodeId: "shot"},
     ]},
+    {name: "predictedReplay", mapped: [
+        {text: "if (commandBufferOf(this.world).hasPendingWrite(row.entity, RepeaterStarted)) return Unchanged;", nodeId: "begin"},
+        {text: "console.log(\"begun\");", nodeId: "greet"},
+        {text: "commandBufferOf(this.world).destroyEntity((globalThis.JSENGINE_BLUEPRINT_TRACE ? tracePure(traceEnter(trace, \"self\"), \"self\", \"entity\", row.entity, \"remove\") : row.entity));", nodeId: "remove"},
+    ]},
     {name: "queries", mapped: [
         {text: "private readonly _velocityQuery = this.createEntityQuery([Velocity], [Sleeping]);", nodeId: "each"},
         {text: "for (const eachArchetype of this._velocityQuery.archetypes) {", nodeId: "each"},

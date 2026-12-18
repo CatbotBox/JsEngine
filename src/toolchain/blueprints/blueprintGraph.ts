@@ -47,7 +47,7 @@ export function pinKey(nodeId: string, pin: string): string {
     return `${nodeId}${BLUEPRINT_PIN_SEPARATOR}${pin}`;
 }
 
-function pinEndOf(text: string): PinEnd {
+export function pinEndOf(text: string): PinEnd {
     const [nodeId, pin] = text.split(BLUEPRINT_PIN_SEPARATOR);
     return {nodeId, pin};
 }

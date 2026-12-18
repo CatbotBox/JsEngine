@@ -438,6 +438,12 @@ export class SystemEmitter extends BodyEmitter {
         for (const line of this.trace.streams(traced, plain)) out.line(line);
     }
 
+    private startingOnceLine(out: BlueprintLines, pass: PassEmitter): void {
+        const [firstBegin] = pass.events;
+        const unchanged = pass.writes ? ` ${this.module.value(UNCHANGED)}` : "";
+        out.line(`if (${this.module.value(COMMAND_BUFFER_OF)}(${THIS_WORLD}).hasPendingWrite(${ROW_PARAMETER}.${ENTITY_ROW_KEY}, ${this.module.tagName})) return${unchanged};`, firstBegin);
+    }
+
     private callbackLines(out: BlueprintLines, pass: PassEmitter, callback: string, names: ReadonlyMap<PassEmitter, PassNames>): void {
         if (!pass.hasEvents) return;
         const passNames = names.get(pass);
@@ -446,6 +452,7 @@ export class SystemEmitter extends BodyEmitter {
         out.line("");
         out.line(`private readonly ${callback} = (${parameter}): ${returns} => {`);
         out.indented(() => {
+            if (pass === this.begin && this.predicted) this.startingOnceLine(out, pass);
             if (pass.writes) out.line(`let ${WROTE_LOCAL} = false;`);
             out.append(pass.lines.lines);
             if (pass === this.begin) {

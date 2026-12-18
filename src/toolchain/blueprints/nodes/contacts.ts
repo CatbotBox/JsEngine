@@ -23,6 +23,7 @@ function contactNode(phase: ContactPhase, title: string): EventNodeDefinition {
         kind: "event",
         pass: "update",
         settings: NO_SETTINGS,
+        frameOnly: "contacts",
         pins: () => [execOutput(), dataOutput(OTHER_PIN, "entity")],
         emit: context => {
             const contacts = context.systemMember(CONTACTS_HINT, `new ${context.value(CONTACT_EVENTS)}(this, [${context.ownComponent()}])`);

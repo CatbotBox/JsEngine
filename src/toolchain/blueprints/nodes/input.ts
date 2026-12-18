@@ -40,7 +40,7 @@ function transitionNode(transition: ActionTransition, title: string, stateSuffix
         kind: "event",
         pass: "update",
         settings: ACTION_SETTINGS,
-        localInput: "keys",
+        frameOnly: "keys",
         pins: setup => setup.action(ACTION_SETTING) === undefined ? undefined : [execOutput()],
         emit: context => {
             const action = context.settings.action(ACTION_SETTING);
@@ -61,7 +61,7 @@ export const ACTION_STEP_NODE: EventNodeDefinition = {
     kind: "event",
     pass: "update",
     settings: ACTION_SETTINGS,
-    localInput: "keys",
+    frameOnly: "keys",
     pins: setup => setup.action(ACTION_SETTING) === undefined ? undefined : [execOutput()],
     emit: context => {
         const action = context.settings.action(ACTION_SETTING);

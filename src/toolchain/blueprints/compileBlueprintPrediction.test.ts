@@ -32,9 +32,11 @@ const PREFAB_ROOT_COMPONENTS: ReadonlyMap<string, ReadonlySet<string>> = new Map
 const NODE_SPACING = 240;
 const PREDICTED = true;
 const NOT_PREDICTED = false;
+const NONE = 0;
 const ONE = 1;
 const NO_KNOWN_PALETTE_KEY = undefined;
 const REPLAY_GUARD = "if (!this._predictionTick.isResimulating) {";
+const STARTED_ONCE_LINE = "if (commandBufferOf(this.world).hasPendingWrite(row.entity, GliderStarted)) return";
 const TWEEN_PREFIX = "tween.";
 const SIDE_EFFECT_NODES: readonly GraphNode[] = [
     ["sound", "audio.playOneShot", {clip: HIT_PATH}],
@@ -47,13 +49,23 @@ const SIDE_EFFECT_NODES: readonly GraphNode[] = [
     ["fade", "tween.spriteOpacity", {to: 0.5}],
     ["shift", "tween.uiOffset", {to: [4, 5]}],
 ];
-const LOCAL_INPUT_NODES: readonly GraphNode[] = [
+const FRAME_ONLY_NODES: readonly GraphNode[] = [
     ["pressed", "input.actionPressed", {action: "fire"}],
     ["released", "input.actionReleased", {action: "fire"}],
     ["held", "input.actionHeld", {action: "fire"}],
     ["step", "input.actionStep", {action: "fire"}],
     ["clicked", "ui.click"],
+    ["entered", "physics.contactEntered"],
+    ["stayed", "physics.contactStayed"],
+    ["exited", "physics.contactExited"],
 ];
+const FRAME_ONLY_ADVICE: Readonly<Record<string, RegExp>> = {
+    "ui.click": /UI events on this computer/,
+    "physics.contactEntered": /handle contacts in a separate graph that is not predicted/,
+    "physics.contactStayed": /handle contacts in a separate graph that is not predicted/,
+    "physics.contactExited": /handle contacts in a separate graph that is not predicted/,
+};
+const KEYS_ADVICE = /Action Input Held, Action Input Value or Action Input Axis/;
 
 function otherGraph(name: string, group: string): [BlueprintCatalogType, BlueprintCatalogSystem] {
     const source = {module: `./${name.toLowerCase()}`, name}, blueprintPath = `blueprints/${name.toLowerCase()}.blueprint.json`;
@@ -238,11 +250,11 @@ describe("predicted blueprint graphs", () => {
         expect(compileBlueprint(graphDocument(nodes, [["tick.then", "spawn.in"]], {}), {...catalog(), prefabRootComponents: undefined}, PATH).problems).toEqual([]);
     });
 
-    test("nodes that read this computer's keys or UI events are problems in a predicted graph, pointing at the Action Input nodes", () => {
-        for (const node of LOCAL_INPUT_NODES) {
+    test("nodes that read this computer's keys, UI events or physics contacts are problems in a predicted graph, each pointing at what to use instead", () => {
+        for (const node of FRAME_ONLY_NODES) {
             const result = graph([node, ["say", "debug.print", {value: "hi"}]], [[`${node[0]}.then`, "say.in"]]);
             expect(result.problems.map(({nodeId, subject}) => ({nodeId, subject}))).toEqual([{nodeId: node[0], subject: "settings.predicted"}]);
-            expectMatches(result.problems[0].message, node[1] === "ui.click" ? /UI events on this computer/ : /Action Input Held, Action Input Value or Action Input Axis/);
+            expectMatches(result.problems[0].message, FRAME_ONLY_ADVICE[node[1]] ?? KEYS_ADVICE);
             expect(editorTexts(result)[0].startsWith("predicted: ")).toBe(true);
             expect(graph([node, ["say", "debug.print", {value: "hi"}]], [[`${node[0]}.then`, "say.in"]], {predicted: NOT_PREDICTED}).problems).toEqual([]);
         }
@@ -320,6 +332,24 @@ describe("predicted blueprint graphs", () => {
         const replays = (predicted: boolean) => blueprintReportOf(blueprintFileText(graphDocument(nodes, links, {predicted})), PATH, catalog(), NO_KNOWN_PALETTE_KEY).nodes.map(node => [node.id, node.replay]);
         expect(replays(PREDICTED)).toEqual([["tick", undefined], ["self", undefined], ["say", "skipped"], ["spawn", "spawnsGhost"], ["toTarget", undefined], ["toScoreboard", "skipped"]]);
         expect(replays(NOT_PREDICTED)).toEqual(nodes.map(([id]) => [id, undefined]));
+    });
+
+    test("Begin in a predicted graph passes over an entity whose Started tag a tick earlier in the frame queued, and runs its side effects without the replay guard", () => {
+        const nodes: GraphNode[] = [["begin", "event.begin"], ["say", "debug.print", {value: "hi"}]];
+        const links: GraphLink[] = [["begin.then", "say.in"]];
+        const source = compiled(nodes, links);
+        expectIncludes(source, STARTED_ONCE_LINE);
+        expect(occurrences(source, REPLAY_GUARD)).toBe(NONE);
+        expectExcludes(compiled(nodes, links, {predicted: NOT_PREDICTED}), STARTED_ONCE_LINE);
+    });
+
+    test("the report leaves the replay mark off a side effect only Begin reaches, and keeps it on one that Tick reaches as well", () => {
+        const nodes: GraphNode[] = [["begin", "event.begin"], ["tick", "event.tick"], ["greet", "debug.print", {value: "hi"}], ["say", "debug.print", {value: "again"}]];
+        const links: GraphLink[] = [["begin.then", "greet.in"], ["greet.then", "say.in"], ["tick.then", "say.in"]];
+        const report = blueprintReportOf(blueprintFileText(graphDocument(nodes, links, {})), PATH, catalog(), NO_KNOWN_PALETTE_KEY);
+        expect(report.nodes.map(node => [node.id, node.replay])).toEqual([["begin", undefined], ["tick", undefined], ["greet", undefined], ["say", "skipped"]]);
+        const source = compiled(nodes, links);
+        expect(occurrences(source, REPLAY_GUARD)).toBe(ONE);
     });
 
     test("the palette lists Random under Math and the Action Input nodes under Input, Action Input Axis once for each pair of actions", () => {

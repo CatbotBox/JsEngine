@@ -8,7 +8,7 @@ import type {BlueprintPin} from "./blueprintPins";
 export type BlueprintPass = "begin" | "update";
 export type FieldUse = "read" | "write" | "add" | "resource" | "entityRead" | "entityWrite" | "entityAdd";
 export type FrameStateKind = "flag" | "count";
-export type LocalInput = "keys" | "ui";
+export type FrameOnlySource = "keys" | "ui" | "contacts";
 
 export interface BlueprintFieldOwner {
     readonly name: string;
@@ -188,7 +188,7 @@ interface NodeDefinitionBase {
     readonly category: string;
     readonly settings: readonly string[];
     readonly sideEffect?: SideEffect;
-    readonly localInput?: LocalInput;
+    readonly frameOnly?: FrameOnlySource;
     readonly ghostSpawn?: GhostSpawn;
 
     pins(setup: NodeSetup): readonly BlueprintPin[] | undefined;
