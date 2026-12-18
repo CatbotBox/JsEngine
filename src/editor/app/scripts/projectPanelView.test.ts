@@ -5,13 +5,15 @@ import type {Entity} from "@jsengine/engine/core";
 import {Key, NO_MODIFIERS, PointerButton} from "@jsengine/engine/input";
 import type {Modifiers} from "@jsengine/engine/input";
 import {HALF} from "@jsengine/engine/math";
-import {insertRenderBackendMarker, TextColor} from "@jsengine/engine/rendering";
+import {insertRenderBackendMarker, TextColor, WHITE_RGB} from "@jsengine/engine/rendering";
 import {parentEntityOf} from "@jsengine/engine/scene";
 import {UiBox, UiImage, UiList, UiListRow, UiRect, UiText, UiTextField, UiTreeViewRow, UiTreeViewState} from "@jsengine/engine/ui";
 import type {UiMenuItem} from "@jsengine/engine/ui";
 import {FOLDER_FILE_TYPE} from "../../model/fileTypeIcons";
+import {builtInPictureSprite} from "./fileIconPictures";
 import {EMPTY_FOLDER_TEXT, SEARCH_RESULTS_TEXT} from "../../model/projectListing";
 import {EditorAppProjectItemPart, PROJECT_ITEM_PARTS} from "./projectComponents";
+import {iconRgbOf, thumbnailSpriteOf} from "./projectItemLook";
 import {EditorAppProjectPanel} from "./projectPanelResource";
 import {ProjectTestWorld} from "./projectTestHarness";
 
@@ -29,27 +31,10 @@ const CTRL: Modifiers = {...NO_MODIFIERS, ctrl: true};
 const DRAG_STEPS = 4;
 const CHANGED_BADGE_HEX = "#ff0000";
 const CHANGED_BADGE_RGB = 0xff0000;
+const HERO_IMAGE = "art/hero.ppm";
 
 describe("the editor app's Project panel", () => {
     let app: ProjectTestWorld;
-
-    function cellOf(path: string): Entity {
-        const index = app.panel.shownItems().findIndex(item => item.path === path);
-        let found: Entity | undefined;
-        new EntityQuery(app.world, [UiListRow]).stream({read: {row: UiListRow}}, {includeEntity: true}).forEach(({entity, row}) => {
-            if (row.list === app.entity("projectItems") && row.index === index && app.world.entityManager.isEnabled(entity)) found = entity;
-        });
-        if (found === undefined) throw new Error(`no shown cell for ${path}`);
-        return found;
-    }
-
-    function partTexts(part: string): string[] {
-        const texts: string[] = [];
-        new EntityQuery(app.world, [EditorAppProjectItemPart, UiText]).stream({read: {part: EditorAppProjectItemPart, text: UiText}}, {includeEntity: true}).forEach(({entity, part: found, text}) => {
-            if (found.part === part && app.world.entityManager.isEnabled(entity) && text.text.length > 0) texts.push(text.text);
-        });
-        return texts.sort();
-    }
 
     function folderRow(path: string): number {
         const row = app.component(app.entity("projectFolders"), UiTreeViewState).rowOfKey.get(path);
@@ -65,13 +50,6 @@ describe("the editor app's Project panel", () => {
         });
         if (found === undefined) throw new Error(`no shown folder row for ${path}`);
         return found;
-    }
-
-    async function doubleClick(entity: Entity): Promise<void> {
-        const rect = app.component(entity, UiRect);
-        const x = rect.x + rect.width * HALF, y = rect.y + 1;
-        const down = {type: "pointerDown", button: PointerButton.Left, x, y, ...NO_MODIFIERS} as const, up = {type: "pointerUp", button: PointerButton.Left, x, y, ...NO_MODIFIERS} as const;
-        await app.frame({type: "pointerMove", x, y, ...NO_MODIFIERS}, down, up, down, up);
     }
 
     async function key(pressed: Key, modifiers: Modifiers = NO_MODIFIERS): Promise<void> {
@@ -93,7 +71,7 @@ describe("the editor app's Project panel", () => {
 
     test("lists the root folder's folders then files as cells with badges, the folder tree and the path", async () => {
         expect(app.component(app.entity("projectItems"), UiList).rowCount).toBe(3);
-        expect([partTexts(PROJECT_ITEM_PARTS.name), partTexts(PROJECT_ITEM_PARTS.badgeText)]).toEqual([["README.md", "art", "scenes"], ["DIR", "DIR", "MD"]]);
+        expect([app.partTexts(PROJECT_ITEM_PARTS.name), app.partTexts(PROJECT_ITEM_PARTS.badgeText)]).toEqual([["README.md", "art", "scenes"], ["DIR", "DIR", "MD"]]);
         expect(app.component(app.entity("projectPath"), UiText).text).toBe("fixture");
         expect(app.component(app.entity("projectFolders"), UiTreeViewState).rows.map(row => row.key)).toEqual(["", "art", "scenes"]);
     });
@@ -104,7 +82,7 @@ describe("the editor app's Project panel", () => {
         await app.settle();
         expect(app.panel.entries.some(entry => entry.path === "generated/systems.ts")).toBe(true);
         expect(app.component(app.entity("projectFolders"), UiTreeViewState).rows.map(row => row.key)).toEqual(["", "art", "scenes"]);
-        expect(partTexts(PROJECT_ITEM_PARTS.name)).toEqual(["README.md", "art", "scenes"]);
+        expect(app.partTexts(PROJECT_ITEM_PARTS.name)).toEqual(["README.md", "art", "scenes"]);
     });
 
     test("a closed project leaves an empty panel: no cells, no folder tree and no path", async () => {
@@ -115,44 +93,80 @@ describe("the editor app's Project panel", () => {
         expect(app.component(app.entity("projectFolders"), UiTreeViewState).rows).toEqual([]);
     });
 
-    test("folder tree rows carry the DOM's folder badge in the window look and none in the cells look", async () => {
-        const badges = (): (string | undefined)[] => {
-            const texts: (string | undefined)[] = [];
+    function partOf(path: string, wanted: string): Entity {
+        let found: Entity | undefined;
+        new EntityQuery(app.world, [EditorAppProjectItemPart]).stream({read: {part: EditorAppProjectItemPart}}, {includeEntity: true, includeDisabled: true}).forEach(({entity, part}) => {
+            let node = parentEntityOf(app.world, entity);
+            while (node !== undefined && node !== app.cellOf(path)) node = parentEntityOf(app.world, node);
+            if (part.part === wanted && node !== undefined) found = entity;
+        });
+        if (found === undefined) throw new Error(`no ${wanted} for ${path}`);
+        return found;
+    }
+
+    function heroSprite(): unknown {
+        const entry = app.panel.fileEntry(HERO_IMAGE)!;
+        const thumbnail = app.panel.thumbnails.peek(entry);
+        return thumbnail?.kind === "image" ? thumbnailSpriteOf(thumbnail.image) : undefined;
+    }
+
+    test("folder tree rows carry a tinted folder picture in the window look and no badge in the cells look", async () => {
+        const badges = (): UiTreeViewRow["badge"][] => {
+            const found: UiTreeViewRow["badge"][] = [];
             new EntityQuery(app.world, [UiListRow, UiTreeViewRow]).stream({read: {row: UiListRow, treeRow: UiTreeViewRow}}, {includeEntity: true}).forEach(({row, treeRow}) => {
-                if (row.list === app.entity("projectFolders")) texts.push(treeRow.badge?.text);
+                if (row.list === app.entity("projectFolders")) found.push(treeRow.badge);
             });
-            return texts;
+            return found;
         };
-        expect(badges().every(text => text === undefined)).toBe(true);
+        expect(badges().every(badge => badge === undefined)).toBe(true);
         insertRenderBackendMarker(app.world, "pixels");
         await app.settle();
         await app.settle();
+        const folderRgb = iconRgbOf(app.project.fileIcons.iconOf(FOLDER_FILE_TYPE));
         expect(badges().length).toBeGreaterThan(0);
-        expect(badges().every(text => text === app.project.fileIcons.iconOf(FOLDER_FILE_TYPE).text)).toBe(true);
-        app.project.fileIcons.setText(FOLDER_FILE_TYPE, "FLDR");
+        expect(badges().every(badge => badge?.pictureOrNone?.image === builtInPictureSprite("folder", "tree") && badge?.pictureOrNone?.tint === folderRgb)).toBe(true);
+        app.project.fileIcons.setPicture(FOLDER_FILE_TYPE, "star");
         await app.settle();
-        expect(badges().every(text => text === "FLDR")).toBe(true);
+        expect(badges().every(badge => badge?.pictureOrNone?.image === builtInPictureSprite("star", "tree"))).toBe(true);
+        app.project.fileIcons.setPicture(FOLDER_FILE_TYPE, HERO_IMAGE);
+        await app.settle();
+        await app.settle();
+        expect(heroSprite()).toBeDefined();
+        expect(badges().every(badge => badge?.pictureOrNone?.image === heroSprite() && badge?.pictureOrNone?.tint === WHITE_RGB)).toBe(true);
     });
 
-    test("a changed file type icon refills the cells' badge text and colour", async () => {
-        const badgeOf = (path: string): Entity => {
-            let found: Entity | undefined;
-            new EntityQuery(app.world, [EditorAppProjectItemPart, UiBox]).stream({read: {part: EditorAppProjectItemPart}}, {includeEntity: true}).forEach(({entity, part}) => {
-                if (part.part === PROJECT_ITEM_PARTS.badge && app.world.entityManager.isEnabled(entity) && parentEntityOf(app.world, entity) === cellOf(path)) found = entity;
-            });
-            if (found === undefined) throw new Error(`no badge for ${path}`);
-            return found;
-        };
-        app.project.fileIcons.setIcon(".md", {text: "DOC", background: CHANGED_BADGE_HEX});
+    test("in the cells look a changed file type keeps its text and takes the colour as the badge's background", async () => {
+        app.project.fileIcons.setIcon(".md", {picture: "star", color: CHANGED_BADGE_HEX});
         await app.settle();
-        expect(partTexts(PROJECT_ITEM_PARTS.badgeText)).toEqual(["DIR", "DIR", "DOC"]);
-        expect(app.component(badgeOf("README.md"), UiBox).background).toBe(TextColor.packedRgb(CHANGED_BADGE_RGB));
+        expect(app.partTexts(PROJECT_ITEM_PARTS.badgeText)).toEqual(["DIR", "DIR", "MD"]);
+        expect(app.component(partOf("README.md", PROJECT_ITEM_PARTS.badge), UiBox).background).toBe(TextColor.packedRgb(CHANGED_BADGE_RGB));
+        expect(app.world.entityManager.isEnabled(partOf("README.md", PROJECT_ITEM_PARTS.badgeImage))).toBe(false);
+    });
+
+    test("in the window look each cell shows its type's tinted picture, and a changed picture or a project image refills it", async () => {
+        insertRenderBackendMarker(app.world, "pixels");
+        await app.settle();
+        await app.settle();
+        const image = (path: string): UiImage => app.component(partOf(path, PROJECT_ITEM_PARTS.badgeImage), UiImage);
+        const icons = app.project.fileIcons;
+        expect([image("README.md").image, image("README.md").tint]).toEqual([builtInPictureSprite("file-text", "grid"), iconRgbOf(icons.iconOfPath("README.md"))]);
+        expect([image("art").image, image("art").fit]).toEqual([builtInPictureSprite("folder", "grid"), "stretch"]);
+        expect(app.partTexts(PROJECT_ITEM_PARTS.badgeText)).toEqual([]);
+        expect(app.component(partOf("README.md", PROJECT_ITEM_PARTS.badge), UiBox).background).toBe(TextColor.DEFAULT);
+        icons.setIcon(".md", {picture: "star", color: CHANGED_BADGE_HEX});
+        await app.settle();
+        expect([image("README.md").image, image("README.md").tint]).toEqual([builtInPictureSprite("star", "grid"), CHANGED_BADGE_RGB]);
+        icons.setPicture(".md", HERO_IMAGE);
+        await app.settle();
+        await app.settle();
+        expect(heroSprite()).toBeDefined();
+        expect([image("README.md").image, image("README.md").tint]).toEqual([heroSprite(), WHITE_RGB]);
     });
 
     test("a folder tree click opens the folder; a double-clicked folder cell opens it too, and images get thumbnails", async () => {
-        await app.click(cellOf("art"));
+        await app.click(app.cellOf("art"));
         expect(app.panel.selectedPaths).toEqual(["art"]);
-        await doubleClick(cellOf("art"));
+        await app.doubleClick(app.cellOf("art"));
         await app.settle();
         expect([app.panel.currentFolder, app.component(app.entity("projectPath"), UiText).text]).toEqual(["art", "fixture / art"]);
         const thumbnails: Entity[] = [];
@@ -166,10 +180,24 @@ describe("the editor app's Project panel", () => {
         expect(app.panel.currentFolder).toBe("scenes");
     });
 
+    for (const look of ["cells", "pixels"] as const) {
+        test(`a folder entered by double-clicking its cell shows only its own cells in the ${look} look`, async () => {
+            insertRenderBackendMarker(app.world, look);
+            await app.settle();
+            expect(app.component(app.entity("projectItems"), UiList).rowCount).toBe(3);
+            await app.doubleClick(app.cellOf("art"));
+            await app.settle();
+            expect([app.panel.currentFolder, app.component(app.entity("projectItems"), UiList).rowCount, app.partTexts(PROJECT_ITEM_PARTS.name)]).toEqual(["art", 2, ["hero.ppm", "sprites"]]);
+            await app.doubleClick(app.cellOf("art/sprites"));
+            await app.settle();
+            expect([app.panel.currentFolder, app.component(app.entity("projectItems"), UiList).rowCount, app.partTexts(PROJECT_ITEM_PARTS.name)]).toEqual(["art/sprites", 1, ["coin.ppm"]]);
+        });
+    }
+
     test("the search field lists matches from every folder under Search results; an empty folder says so", async () => {
         app.component(app.entity("projectSearch"), UiTextField).text = "t:image";
         await app.settle();
-        expect([partTexts(PROJECT_ITEM_PARTS.name), app.component(app.entity("projectPath"), UiText).text]).toEqual([["coin.ppm", "hero.ppm"], SEARCH_RESULTS_TEXT]);
+        expect([app.partTexts(PROJECT_ITEM_PARTS.name), app.component(app.entity("projectPath"), UiText).text]).toEqual([["coin.ppm", "hero.ppm"], SEARCH_RESULTS_TEXT]);
         app.component(app.entity("projectSearch"), UiTextField).text = "";
         await app.files.makeDirectory("empty");
         await app.panel.reload();
@@ -179,7 +207,7 @@ describe("the editor app's Project panel", () => {
     });
 
     test("F2 renames through the text prompt, Ctrl+D duplicates and Delete asks before deleting, each undoable", async () => {
-        await app.click(cellOf("README.md"));
+        await app.click(app.cellOf("README.md"));
         await app.focus(app.entity("projectItems"));
         await key(Key.F2);
         await app.frame({type: "text", text: "NOTES.md"});
@@ -208,19 +236,19 @@ describe("the editor app's Project panel", () => {
     });
 
     test("a cell's context menu comes from the shared item menu, and the empty grid's from the folder menu", async () => {
-        const rect = app.component(cellOf("scenes"), UiRect);
+        const rect = app.component(app.cellOf("scenes"), UiRect);
         await app.frame({type: "pointerMove", x: rect.x + 1, y: rect.y + 1, ...NO_MODIFIERS}, {type: "pointerDown", button: PointerButton.Right, x: rect.x + 1, y: rect.y + 1, ...NO_MODIFIERS},
             {type: "pointerUp", button: PointerButton.Right, x: rect.x + 1, y: rect.y + 1, ...NO_MODIFIERS});
         expect(menuLabels()).toEqual(["New Folder", "New Scene", "New Blueprint", "Create", "-", "Show in Explorer", "-", "Rename", "Duplicate", "Delete"]);
         app.panel.openFolder("scenes");
         await app.settle();
-        const scene = app.component(cellOf("scenes/main.scene.json"), UiRect);
+        const scene = app.component(app.cellOf("scenes/main.scene.json"), UiRect);
         await app.frame({type: "pointerDown", button: PointerButton.Right, x: scene.x + 1, y: scene.y + 1, ...NO_MODIFIERS}, {type: "pointerUp", button: PointerButton.Right, x: scene.x + 1, y: scene.y + 1, ...NO_MODIFIERS});
         expect(menuLabels().slice(0, 3)).toEqual(["Open", "Open Scene Additive", "Set as Start Scene"]);
     });
 
     test("a file dragged from the grid onto a folder in the tree moves there in one undo step", async () => {
-        const start = app.component(cellOf("README.md"), UiRect), end = folderRect("art");
+        const start = app.component(app.cellOf("README.md"), UiRect), end = folderRect("art");
         const x = start.x + 1, y = start.y + 1, endX = end.x + 1, endY = end.y + end.height * HALF;
         await app.frame({type: "pointerMove", x, y, ...NO_MODIFIERS}, {type: "pointerDown", button: PointerButton.Left, x, y, ...NO_MODIFIERS});
         for (let step = 1; step <= DRAG_STEPS; step++) await app.frame({type: "pointerMove", x: x + (endX - x) * step / DRAG_STEPS, y: y + (endY - y) * step / DRAG_STEPS, ...NO_MODIFIERS});

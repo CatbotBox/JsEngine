@@ -8,6 +8,7 @@ import type {EditorNoticeLevel} from "../../model/editorSession";
 import type {EditorAppBlueprintLook} from "./blueprintLook";
 import {CELLS_APP_LOOK} from "./cellsAppLook";
 import type {EditorAppSpacings} from "./lookSpacing";
+import type {PictureBox} from "./projectItemLook";
 import {WINDOW_APP_LOOK} from "./windowAppLook";
 
 export type EditorAppLookKind = "cells" | "window";
@@ -37,6 +38,7 @@ export interface EditorAppProjectItemLook {
     readonly badgeHeight: number;
     readonly badgeCornerRadius: number;
     readonly itemCornerRadius: number;
+    readonly pictureOrNone: PictureBox | undefined;
 }
 
 export interface EditorAppInspectorLook {
@@ -132,7 +134,7 @@ export interface EditorAppLook {
     readonly consoleColumnsOrNone: EditorAppConsoleColumns | undefined;
     readonly consoleFiltersOrNone: EditorAppConsoleFilterLook | undefined;
     readonly consoleDividerOrNone: TextColor | undefined;
-    readonly folderBadgeForegroundOrNone: TextColor | undefined;
+    readonly folderPictureOrNone: PictureBox | undefined;
     readonly startSceneSuffix: string;
     readonly floatingPanelStep: number;
     readonly blueprint: EditorAppBlueprintLook;

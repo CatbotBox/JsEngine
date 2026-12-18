@@ -4,6 +4,8 @@ import type {ProjectServer} from "../../src/editor/desktop";
 import type {EditorEntitySummary, EditorFieldValue} from "../../src/editor/editorProtocol";
 import type {EditorAppProject, EditorAppProjectSession} from "../../src/editor/app/scripts/editorAppProject";
 import {InspectorTestWorld} from "../../src/editor/app/scripts/inspectorTestHarness";
+import {PROJECT_ITEM_PARTS} from "../../src/editor/app/scripts/projectComponents";
+import {ProjectTestWorld} from "../../src/editor/app/scripts/projectTestHarness";
 import {editedProjectPathOf} from "../../src/editor/app/scripts/projectWorld";
 import {projectOpenerOf} from "../../src/editor/app/scripts/projectSessionOpening";
 import {SCENE_SCREEN_HEIGHT, SCENE_SCREEN_WIDTH, SceneViewTestWorld} from "../../src/editor/app/scripts/sceneViewTestHarness";
@@ -15,7 +17,7 @@ import type {CellFrame} from "../../src/backends/cells";
 import type {Entity} from "../../src/engine/core";
 import {insertRenderBackendMarker} from "../../src/engine/rendering";
 import {MemoryPlatform} from "../../src/engine/testing";
-import {UiVectorFieldState} from "../../src/engine/ui";
+import {UiList, UiVectorFieldState} from "../../src/engine/ui";
 import {launchParametersFromArguments} from "../../src/hosts/terminal/launchParameters";
 import {createTerminalProjectServer, terminalProjectWorldHost} from "../../src/toolchain/launch/terminalEditorHost";
 import {TERMINAL_EDITOR_MAIN} from "../../src/toolchain/launch/terminalEditorLaunch";
@@ -47,6 +49,9 @@ const WRITTEN_AXIS = 3;
 const ARROW_GRAB_SHARE = 0.7;
 const ARROW_DRAG_UNITS = 3;
 const MOVE_LABEL = "Move";
+const CELLS_LOOK = "cells";
+const ENTERED_FOLDER = "prefabs";
+const PROJECT_ITEMS_NAME = "projectItems";
 
 function log(message: string): void {
     process.stdout.write(message + "\n");
@@ -172,10 +177,27 @@ async function verifyGizmoDragAndUndo(session: EditorAppProjectSession, project:
     expect(JSON.stringify(undone) === JSON.stringify(before), `one undo puts ${EDITED_ENTITY} back as the client reads it (${JSON.stringify(undone)})`);
 }
 
+async function verifyGridFolderDoubleClick(project: EditorAppProject): Promise<void> {
+    const grid = new ProjectTestWorld(new MemoryPlatform(), project);
+    insertRenderBackendMarker(grid.world, CELLS_LOOK);
+    const listed = await waitUntil(() => project.projectPanel?.shownItems().some(item => item.path === ENTERED_FOLDER) === true, WORKSPACE_TIMEOUT_MS, () => grid.world.step());
+    expect(listed, `the app's Project grid lists the project's ${ENTERED_FOLDER} folder`);
+    if (!listed) return;
+    await grid.settle();
+    await grid.doubleClick(grid.cellOf(ENTERED_FOLDER));
+    const entered = await waitUntil(() => grid.panel.currentFolder === ENTERED_FOLDER && grid.panel.shownItems().length > 0, WORKSPACE_TIMEOUT_MS, () => grid.world.step());
+    await grid.settle();
+    const items = grid.panel.shownItems();
+    const rows = grid.component(grid.entity(PROJECT_ITEMS_NAME), UiList).rowCount;
+    const names = grid.partTexts(PROJECT_ITEM_PARTS.name);
+    expect(entered && rows === items.length && names.length === items.length,
+        `double-clicking the ${ENTERED_FOLDER} cell in the Project grid shows only its ${items.length} items (${rows} cells, named ${JSON.stringify(names)})`);
+}
+
 async function verifyTerminalEditor(server: ProjectServer, folder: string): Promise<void> {
     const withdrawHost = provideProjectWorldHost(terminalProjectWorldHost(server));
     const inspector = new InspectorTestWorld(new MemoryPlatform());
-    insertRenderBackendMarker(inspector.world, "cells");
+    insertRenderBackendMarker(inspector.world, CELLS_LOOK);
     const project = inspector.project;
     try {
         const projectPath = editedProjectPathOf(launchParametersFromArguments([process.execPath, TERMINAL_EDITOR_MAIN, "--project", folder]));
@@ -196,6 +218,7 @@ async function verifyTerminalEditor(server: ProjectServer, folder: string): Prom
         if (workspace === undefined || edited === undefined) return;
         await verifyInspectorEditAndUndo(session, inspector, workspace, edited);
         await verifyGizmoDragAndUndo(session, project, workspace, edited);
+        await verifyGridFolderDoubleClick(project);
         const errors = project.console.log.entries.filter(entry => entry.level === "error").map(entry => entry.text);
         expect(errors.length === 0, `no errors in the app's console (${JSON.stringify(errors)})`);
     } finally {

@@ -33,6 +33,7 @@ const OPTIONS = {
     smoke: {kind: "flag"},
     screenshot: {kind: "value"},
     flows: {kind: "value"},
+    "smoke-steps": {kind: "value"},
     "device-pixel-ratio": DEVICE_PIXEL_RATIO_OPTION,
     share: {kind: "flag"},
     host: {kind: "value"},
@@ -214,8 +215,8 @@ export async function editCommand(args: readonly string[]): Promise<CommandResul
     const target = targetOf(options.value("target"), EDIT_TARGETS);
     const app = options.flag("app");
     const connectText = options.value("connect");
-    requireScope(options, ["smoke", "screenshot", "flows"], target === "window", "--target window");
-    requireScope(options, ["flows", "device-pixel-ratio"], options.flag("smoke"), "--smoke");
+    requireScope(options, ["smoke", "screenshot", "flows", "smoke-steps"], target === "window", "--target window");
+    requireScope(options, ["flows", "smoke-steps", "device-pixel-ratio"], options.flag("smoke"), "--smoke");
     requireScope(options, ["flows"], !app, "the DOM editor");
     requireScope(options, ["no-build"], target !== TERMINAL_TARGET, "--target web or window");
     requireScope(options, ["node"], target === TERMINAL_TARGET, "--target terminal");
@@ -241,7 +242,10 @@ export async function editCommand(args: readonly string[]): Promise<CommandResul
     if (!app) warnDomEditorOutdated();
     const {page, siteProject} = app ? editorAppLaunch(target, options.value("backend"), projects) : domEditorLaunch(options.value("backend"), editedProjectPath);
     const build = !options.flag("no-build");
-    if (target === "window") return await launchWindow({page, build, project: siteProject, smoke: options.flag("smoke"), screenshot: options.value("screenshot"), flows: options.value("flows"), devicePixelRatio: devicePixelRatioOf(options), sharing});
+    if (target === "window") {
+        const smoke = options.flag("smoke"), screenshot = options.value("screenshot"), flows = options.value("flows"), smokeSteps = options.value("smoke-steps");
+        return await launchWindow({page, build, project: siteProject, smoke, screenshot, flows, smokeSteps, devicePixelRatio: devicePixelRatioOf(options), sharing});
+    }
     await serveSite({prod: false, build, isolated: true, open: page, project: siteProject, sourceChanges: app ? SourceChangeHandling.KeepPages : SourceChangeHandling.RebuildAndReloadPages, share: sharing});
     return KEEP_RUNNING;
 }

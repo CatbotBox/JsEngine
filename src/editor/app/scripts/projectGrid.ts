@@ -46,12 +46,12 @@ export class EditorAppProjectGridSystem extends System {
             return;
         }
         const events = resources.tryGet(UiEvents);
-        const listed = shown.shownPanel !== panel || shown.shownListing !== panel.listingVersion;
         this._grids.stream(GRID_COMPONENTS, WITH_ENTITY).consume(({entity, selection, list}) => {
+            if (events !== undefined) this.applyEvents(events, entity, panel, selection);
+            const listed = shown.shownPanel !== panel || shown.shownListing !== panel.listingVersion;
             const items = panel.shownItems();
             const recounted = listed && list.rowCount !== items.length;
             if (recounted) list.rowCount = items.length;
-            if (events !== undefined) this.applyEvents(events, entity, panel, selection);
             if (listed || shown.shownSelection !== panel.selectionVersion) selectListRows(this.world, entity, gridIndicesOf(items, panel.selectedPaths));
             if (shown.reveals !== shown.shownReveals) this.reveal(entity, panel);
             return recounted ? undefined : Unchanged;
