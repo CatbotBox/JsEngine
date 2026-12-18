@@ -3,6 +3,7 @@ import type {EditorMode} from "../editorProtocol";
 import {closeChoicePopup, showChoicePopup} from "./choicePopup";
 import type {MenuEntry} from "../model/commandMenuEntries";
 import {closeCommandPalette, isCommandPaletteOpen, showCommandPalette} from "./commandPalette";
+import {DOM_EDITOR_OUTDATED_TEXT} from "../model/domEditorOutdated";
 import {CommandRegistry, keyChordOf} from "../model/commandRegistry";
 import type {RegisteredCommand} from "../model/commandRegistry";
 import {ConsoleView} from "./consoleView";
@@ -434,6 +435,7 @@ class EditorShellImplementation implements EditorShell {
         workspace.on("handles", () => this.commands.changed());
         workspace.on("entities", () => rotations.retainEntities(new Set(workspace.entities.map(summary => summary.entity))));
         for (const notice of this.pendingNotices.splice(0)) workspace.notice(notice.level, notice.text, notice.stack);
+        workspace.notice("warn", DOM_EDITOR_OUTDATED_TEXT);
         if (this.pendingTypeDiagnostics !== undefined) this.typeDiagnostics.report(workspace, this.pendingTypeDiagnostics);
         this.pendingTypeDiagnostics = undefined;
         this.stateChanged(workspace);
