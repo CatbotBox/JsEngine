@@ -58,15 +58,32 @@ describe("blueprint report", () => {
 
     test("the palette offers one entry per variable, input action, scene and field, with the setting filled in", () => {
         const reported = report();
-        expect(entryTitled(reported, "Get Variable count")).toEqual({title: "Get Variable count", category: "Variables", type: "variable.get", values: {variable: "count"}, pins: [{name: "value", direction: "out", type: "number"}]});
+        expect(entryTitled(reported, "Get Variable count")).toEqual({
+            title: "Get Variable count", category: "Variables", type: "variable.get", values: {variable: "count"}, pins: [{name: "value", direction: "out", type: "number"}], path: ["Variables", "Get Variable", "count"],
+        });
         expect(entryTitled(reported, "Set Variable limit")?.values).toEqual({variable: "limit"});
-        expect(entryTitled(reported, "Action Step moveUp")).toEqual({title: "Action Step moveUp", category: "Input", type: "input.actionStep", values: {action: "moveUp"}, pins: [{name: "then", direction: "out", type: "exec"}]});
+        expect(entryTitled(reported, "Action Step moveUp")).toEqual({
+            title: "Action Step moveUp", category: "Input", type: "input.actionStep", values: {action: "moveUp"}, pins: [{name: "then", direction: "out", type: "exec"}], path: ["Input", "Action Step", "moveUp"],
+        });
         expect(entryTitled(reported, "Action Pressed jump")?.values).toEqual({action: "jump"});
         expect(entryTitled(reported, "Load Scene scenes/next.scene.json")?.values).toEqual({scene: "scenes/next.scene.json"});
         expect(entryTitled(reported, "Get Field LocalPosition.xyz")?.values).toEqual({field: "LocalPosition.xyz"});
         expect(entryTitled(reported, "Get Field Counter.count")?.values).toEqual({field: "Counter.count"});
         expect(entryTitled(reported, "Sequence")?.values).toEqual({});
         expect(entryTitled(reported, "Branch")?.values).toEqual({});
+    });
+
+    test("each palette entry carries its browse path: category, kind, then the component and field or the chosen name, and the palette is ordered by path", () => {
+        const reported = report();
+        expect(entryTitled(reported, "Get Field LocalPosition.xyz")?.path).toEqual(["Fields", "Get Field", "LocalPosition", "xyz"]);
+        expect(entryTitled(reported, "Get Field Counter.count")?.path).toEqual(["Fields", "Get Field", "Counter", "count"]);
+        expect(entryTitled(reported, "Load Scene scenes/next.scene.json")?.path).toEqual(["Scene", "Load Scene", "scenes/next.scene.json"]);
+        expect([entryTitled(reported, "Sequence")?.path, entryTitled(reported, "Branch")?.path]).toEqual([["Flow", "Sequence"], ["Flow", "Branch"]]);
+        const categories = reported.palette.map(entry => {
+            const [category] = entry.path!;
+            return category;
+        });
+        expect(categories).toEqual([...categories].sort(compareText));
     });
 
     test("each palette entry carries the pins resolved for its values, like a node of it", () => {

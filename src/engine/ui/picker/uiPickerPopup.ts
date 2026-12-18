@@ -38,7 +38,7 @@ export function openUiPicker(world: World, entity: Entity): void {
     const search = buffer.createEntity(name + SEARCH_NAME_SUFFIX, pickerSearchComponents(picker, theme, root));
     const empty = buffer.createEntity(name + EMPTY_NAME_SUFFIX, pickerEmptyComponents(theme, root));
     const list = buffer.createEntity(name + LIST_NAME_SUFFIX);
-    buffer.addComponents(list, pickerListComponents(entity, filteredPickerItems(picker.items, NO_PICKER_QUERY, theme), theme, root, {list, empty}, buffer));
+    buffer.addComponents(list, pickerListComponents(entity, filteredPickerItems(picker.items, NO_PICKER_QUERY, theme), picker.highlighted, theme, root, {list, empty}, buffer));
     buffer.addComponents(root, pickerPopupComponents(entity, fittedPopupWidth(world, entity, picker), theme, [search, list, empty]));
     Object.assign(state, {popup: root, search, list, empty, opening: true, query: NO_PICKER_QUERY, filteredItems: picker.items});
     const focus = world.resources.getOrCreate(UiFocus);
@@ -77,7 +77,9 @@ export function closeUiPicker(world: World, entity: Entity, emitsCancel: boolean
 export function chooseUiPickerItem(world: World, entity: Entity, item: number, origin: Entity, x: number, y: number): void {
     const picker = world.entityManager.getComponent<UiPicker>(entity, UiPicker);
     if (picker === undefined || !isRowIndex(item, picker.items.length) || picker.items[item].disabled) return;
-    closeUiPicker(world, entity, WITHOUT_CANCEL);
-    picker.chosen = item;
+    if (!picker.items[item].keepsOpen) {
+        closeUiPicker(world, entity, WITHOUT_CANCEL);
+        picker.chosen = item;
+    }
     world.resources.getOrCreate(UiEvents).emit("submit", entity, origin, x, y).index = item;
 }

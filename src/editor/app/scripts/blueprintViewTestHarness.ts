@@ -7,9 +7,9 @@ import {parseSceneDocument, PrefabAsset} from "@jsengine/engine/scene";
 import type {ComponentSchemaRegistry, SchemaEntry} from "@jsengine/engine/scene";
 import {Parent} from "@jsengine/engine/translation";
 import {UI_MODAL_SYSTEMS, UI_TABS_SYSTEMS, UI_TREE_VIEW_SYSTEMS, UiKeyHandlers, UiLayout, UiList} from "@jsengine/engine/ui";
-import type {BlueprintCanvasController, BlueprintReportProblem} from "../../model/blueprints";
+import type {BlueprintCanvasController, BlueprintPaletteEntry, BlueprintReportProblem} from "../../model/blueprints";
 import {blueprintStateOf} from "../../model/blueprints/blueprintFileAccess";
-import {reportFor} from "../../model/blueprints/blueprintTestGraph";
+import {reportFor, TEST_PALETTE} from "../../model/blueprints/blueprintTestGraph";
 import {FakeEditorWorld} from "../../model/fakeEditorWorld";
 import type {FakeProjectWorldSession} from "../../model/fakeProjectWorldSession";
 import {MemoryProjectTree} from "../../model/memoryProjectTree";
@@ -54,6 +54,7 @@ export class BlueprintViewTestWorld extends AppUiTestWorld {
     public readonly project: EditorAppProject;
     public readonly files = new MemoryProjectTree();
     public problems: readonly BlueprintReportProblem[] = [];
+    public palette: readonly BlueprintPaletteEntry[] = TEST_PALETTE;
     public worldSession: FakeProjectWorldSession | undefined;
     public readonly editorWorld = new FakeEditorWorld();
     private readonly named = new Map<string, Entity>();
@@ -100,7 +101,7 @@ export class BlueprintViewTestWorld extends AppUiTestWorld {
         const session = this.worldSession = openFakeWorkspace(this.project, this.editorWorld.client, this.files);
         session.services = {
             path: "/fixture", name: "Fixture", buildUnavailableReason: undefined, generate: NOT_USED, targetReport: NOT_USED, packageProject: NOT_USED, editorSettings: NOT_USED, updateEditorSettings: NOT_USED,
-            blueprintReport: request => Promise.resolve({...reportFor(blueprintStateOf(request.text, request.path)), problems: this.problems}),
+            blueprintReport: request => Promise.resolve({...reportFor(blueprintStateOf(request.text, request.path)), palette: this.palette, problems: this.problems}),
         };
         await this.settle();
         this.project.blueprints.open(path);

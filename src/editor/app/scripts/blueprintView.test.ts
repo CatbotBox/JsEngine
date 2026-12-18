@@ -222,7 +222,8 @@ for (const backend of BACKENDS) {
             const size = app.project.blueprints.placement.size;
             await click({x: size.width - EMPTY_SPOT_INSET, y: size.height - EMPTY_SPOT_INSET}, PointerButton.Right);
             const palette = app.entity("blueprintPalette");
-            expect(app.component(palette, UiPicker).items.map(item => item.label)).toEqual([CUSTOM_EVENT_TITLE, ...TEST_PALETTE.map(entry => entry.title)]);
+            const items = app.component(palette, UiPicker).items, labelsListed = (listing: string) => items.filter(item => item.listing === listing).map(item => item.label);
+            expect([labelsListed("browsing"), labelsListed("searching")]).toEqual([["Events ▸", "Debug ▸", "Math ▸", "Entities ▸", "Variables ▸"], [CUSTOM_EVENT_TITLE, ...TEST_PALETTE.map(entry => entry.title)]]);
             expect(app.component(palette, UiPickerState).popup).not.toBe(NULL_ENTITY);
             await app.frame({type: "text", text: PALETTE_QUERY});
             await app.press(Key.Enter);
