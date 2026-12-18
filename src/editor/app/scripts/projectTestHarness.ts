@@ -1,8 +1,8 @@
-import {createSystems, World} from "@jsengine/engine/core";
+import {createSystems, EntityQuery, World} from "@jsengine/engine/core";
 import type {Entity} from "@jsengine/engine/core";
 import type {Platform} from "@jsengine/engine/platform";
 import type {SchemaEntry} from "@jsengine/engine/scene";
-import {UI_BUTTON_SYSTEMS, UI_DRAG_DROP_SYSTEMS, UI_INPUT_SYSTEMS, UI_LIST_SYSTEMS, UI_MENU_SYSTEMS, UI_MODAL_SYSTEMS, UI_POPUP_SYSTEMS, UI_SCROLL_LAYOUT_SYSTEMS, UI_TOOLTIP_SYSTEMS, UI_TREE_VIEW_SYSTEMS} from "@jsengine/engine/ui";
+import {UI_BUTTON_SYSTEMS, UI_DRAG_DROP_SYSTEMS, UI_INPUT_SYSTEMS, UI_LIST_SYSTEMS, UI_MENU_SYSTEMS, UI_MODAL_SYSTEMS, UI_POPUP_SYSTEMS, UI_SCROLL_LAYOUT_SYSTEMS, UI_TOOLTIP_SYSTEMS, UI_TREE_VIEW_SYSTEMS, UiListRow, UiText} from "@jsengine/engine/ui";
 import {UI_GRID_SCHEMA_ENTRY, UI_GRID_SYSTEMS} from "@jsengine/engine/ui/grid";
 import {editorSessionOf} from "../../model/editorSession";
 import type {EditorWorkspace} from "../../model/editorWorkspace";
@@ -51,9 +51,10 @@ export class ProjectTestWorld extends AppUiTestWorld {
     public readonly editorWorld = new FakeEditorWorld();
     private readonly named: ReadonlyMap<string, Entity>;
 
-    public constructor(platform: Platform) {
+    public constructor(platform: Platform, sharedProjectOrNone?: EditorAppProject) {
         super(new World({platform}));
         const world = this.world;
+        if (sharedProjectOrNone !== undefined) world.resources.insert(sharedProjectOrNone);
         createSystems(world, [...UI_INPUT_SYSTEMS, ...UI_SCROLL_LAYOUT_SYSTEMS, ...UI_BUTTON_SYSTEMS, ...UI_POPUP_SYSTEMS, ...UI_MODAL_SYSTEMS, ...UI_TOOLTIP_SYSTEMS, ...UI_LIST_SYSTEMS,
             ...UI_TREE_VIEW_SYSTEMS, ...UI_DRAG_DROP_SYSTEMS, ...UI_MENU_SYSTEMS, ...UI_GRID_SYSTEMS, EditorAppProjectPanelSystem, EditorAppProjectHeaderSystem, EditorAppProjectFolderSystem,
             EditorAppProjectGridSystem, EditorAppProjectCellSystem, EditorAppProjectDropSystem, EditorAppProjectMenuSystem, EditorAppTextPromptSystem, EditorAppChoicePromptSystem]);
@@ -83,6 +84,25 @@ export class ProjectTestWorld extends AppUiTestWorld {
         const found = this.named.get(name);
         if (found === undefined) throw new Error(`the Project panel has no entity named ${name}`);
         return found;
+    }
+
+    public cellOf(path: string): Entity {
+        const index = this.panel.shownItems().findIndex(item => item.path === path);
+        const items = this.entity(ITEMS_NAME);
+        let found: Entity | undefined;
+        new EntityQuery(this.world, [UiListRow]).stream({read: {row: UiListRow}}, {includeEntity: true}).forEach(({entity, row}) => {
+            if (row.list === items && row.index === index && this.world.entityManager.isEnabled(entity)) found = entity;
+        });
+        if (found === undefined) throw new Error(`no shown cell for ${path}`);
+        return found;
+    }
+
+    public partTexts(part: string): string[] {
+        const texts: string[] = [];
+        new EntityQuery(this.world, [EditorAppProjectItemPart, UiText]).stream({read: {part: EditorAppProjectItemPart, text: UiText}}, {includeEntity: true}).forEach(({entity, part: found, text}) => {
+            if (found.part === part && this.world.entityManager.isEnabled(entity) && text.text.length > 0) texts.push(text.text);
+        });
+        return texts.sort();
     }
 
     public async open(): Promise<void> {
