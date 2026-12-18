@@ -1,4 +1,5 @@
 import {Resource} from "../../engine/core";
+import {SnappedUiRect} from "../../engine/ui/node/uiSnapping";
 import {CHANNEL_MASK, CHANNEL_MAX} from "../../engine/rendering/packedRgb";
 import {SCREEN_UNIT_HEIGHT_PER_WIDTH} from "../../engine/rendering/screenUnits";
 import {RGBA_BYTES_PER_PIXEL} from "./pixelFrame";
@@ -11,6 +12,10 @@ const ENDIANNESS_PROBE = 1;
 const NOT_LITTLE_ENDIAN = "PixelFramebuffer writes RGBA bytes through a Uint32Array view and needs a little-endian platform";
 
 export const FRONTMOST_DEPTH = Number.NEGATIVE_INFINITY;
+
+function backgroundPixelOf(backgroundRgb: number, backgroundAlpha: number): number {
+    return (pixelOfRgb(backgroundRgb) & PIXEL_RGB_BITS) | ((backgroundAlpha & CHANNEL_MASK) << PIXEL_ALPHA_SHIFT);
+}
 
 function platformIsLittleEndian(): boolean {
     return new Uint8Array(new Uint32Array([ENDIANNESS_PROBE]).buffer)[0] === ENDIANNESS_PROBE;
@@ -25,6 +30,8 @@ export class PixelFramebuffer extends Resource {
     private _pixels = new Uint32Array(0);
     private _depth = new Float32Array(0);
     private readonly _drawnTiles = new PixelDrawnTiles();
+    private readonly _redrawArea = new SnappedUiRect();
+    private _redrawsWholeFrame = true;
 
     public constructor() {
         super();
@@ -59,14 +66,33 @@ export class PixelFramebuffer extends Resource {
         return this._drawnTiles;
     }
 
+    public get redrawArea(): SnappedUiRect {
+        return this._redrawArea;
+    }
+
     public beginFrame(size: PixelPresenterSize, backgroundRgb: number, pixelsPerScreenUnitX: number, backgroundAlpha: number = OPAQUE_ALPHA): void {
         this.resize(Math.max(0, size.widthPx | 0), Math.max(0, size.heightPx | 0));
         this._pixelsPerScreenUnitX = pixelsPerScreenUnitX;
         this._pixelsPerScreenUnitY = pixelsPerScreenUnitX * SCREEN_UNIT_HEIGHT_PER_WIDTH;
-        const backgroundPixel = (pixelOfRgb(backgroundRgb) & PIXEL_RGB_BITS) | ((backgroundAlpha & CHANNEL_MASK) << PIXEL_ALPHA_SHIFT);
+        const backgroundPixel = backgroundPixelOf(backgroundRgb, backgroundAlpha);
         this._pixels.fill(backgroundPixel);
         this._depth.fill(Number.POSITIVE_INFINITY);
         this._drawnTiles.begin(this._widthPx, this._heightPx, backgroundPixel);
+        this._redrawArea.set(0, 0, this._widthPx, this._heightPx);
+        this._redrawsWholeFrame = true;
+    }
+
+    public beginRedraw(area: SnappedUiRect, backgroundRgb: number, backgroundAlpha: number = OPAQUE_ALPHA): void {
+        const redraw = this._redrawArea.set(area.left, area.top, area.right, area.bottom).clampTo(this._widthPx, this._heightPx);
+        this._redrawsWholeFrame = false;
+        if (redraw.isEmpty) return;
+        const backgroundPixel = backgroundPixelOf(backgroundRgb, backgroundAlpha), widthPx = this._widthPx;
+        this._drawnTiles.unmarkInside(redraw.left, redraw.top, redraw.right, redraw.bottom);
+        for (let y = redraw.top; y < redraw.bottom; y++) {
+            const rowStart = y * widthPx;
+            this._pixels.fill(backgroundPixel, rowStart + redraw.left, rowStart + redraw.right);
+            this._depth.fill(Number.POSITIVE_INFINITY, rowStart + redraw.left, rowStart + redraw.right);
+        }
     }
 
     public markDrawn(leftPx: number, topPx: number, rightPx: number, bottomPx: number): void {
@@ -126,6 +152,7 @@ export class PixelFramebuffer extends Resource {
             pixelsPerScreenUnitX: this._pixelsPerScreenUnitX,
             pixelsPerScreenUnitY: this._pixelsPerScreenUnitY,
             drawnTiles: this._drawnTiles,
+            ...(this._redrawsWholeFrame ? {} : {changedArea: this._redrawArea}),
         };
     }
 

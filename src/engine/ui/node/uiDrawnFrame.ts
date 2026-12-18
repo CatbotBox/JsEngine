@@ -16,6 +16,10 @@ export class UiDrawnFrame {
         return list.version === this._listVersion && this.sameContext(context) && this.paintersDrawSame(list);
     }
 
+    public drawsInSameContext(list: UiDrawList | undefined, drawsUi: boolean, context: readonly unknown[]): boolean {
+        return list !== undefined && drawsUi && list === this._list && drawsUi === this._drawsUi && this.sameContext(context);
+    }
+
     public remember(list: UiDrawList | undefined, drawsUi: boolean, context: readonly unknown[]): void {
         this._list = list;
         this._drawsUi = drawsUi;

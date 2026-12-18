@@ -17,13 +17,16 @@ export class DrawnPasses {
         this._passes.push(...passes);
     }
 
-    public drawSameAsLastFrame(passes: readonly System[]): boolean {
+    public sameAsLastFrame(passes: readonly System[]): boolean {
         const drawn = this._passes;
         if (passes.length !== drawn.length) return false;
-        for (let index = 0; index < passes.length; index++) {
-            const pass = passes[index];
-            if (pass !== drawn[index] || !isRedrawAware(pass) || !pass.drawsSameAsLastFrame()) return false;
-        }
+        for (let index = 0; index < passes.length; index++) if (passes[index] !== drawn[index]) return false;
+        return true;
+    }
+
+    public drawSameAsLastFrame(passes: readonly System[]): boolean {
+        if (!this.sameAsLastFrame(passes)) return false;
+        for (const pass of passes) if (!isRedrawAware(pass) || !pass.drawsSameAsLastFrame()) return false;
         return true;
     }
 }

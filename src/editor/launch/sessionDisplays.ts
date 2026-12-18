@@ -1,4 +1,5 @@
 import type {CellFrame} from "../../backends/cells/cellFrame";
+import {wholePixelFrameOf} from "../../backends/pixels/pixelFrame";
 import type {PixelFrame} from "../../backends/pixels/pixelFrame";
 import type {BitmapCanvasDisplay, BitmapWorldDisplay} from "../../hosts/web/bitmapCanvasDisplay";
 import {discardBitmapFrame} from "../../hosts/web/bitmapFrame";
@@ -97,7 +98,7 @@ export class PixelSessionDisplay extends SharedSessionDisplay<PixelSurfaceSize> 
     }
 
     public presentPixels(frame: PixelFrame, onPresented: () => void): void {
-        this.presentWhenVisible(() => this.display.presentPixels(frame, onPresented), onPresented);
+        this.presentWhenVisible(() => this.display.presentPixels(wholePixelFrameOf(frame), onPresented), onPresented);
     }
 }
 

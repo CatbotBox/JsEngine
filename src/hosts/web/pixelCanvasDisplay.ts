@@ -15,7 +15,7 @@ export class PixelCanvasDisplay implements PixelWorldDisplay {
     private screenUnit: ScreenUnitPx | undefined;
 
     public constructor(container: HTMLElement, private readonly options: PixelCanvasDisplayOptions = {}, visible: boolean = VISIBLE) {
-        this.shell = new CanvasDisplayShell<PixelFrame>(container, frame => this.draw(frame));
+        this.shell = new CanvasDisplayShell<PixelFrame>(container, frame => this.draw(frame), frame => this.presenter.skip(frame));
         this.shell.canvas.style.imageRendering = PIXELATED_IMAGE_RENDERING;
         this.presenter = new CanvasPixelPresenter<ImageData>({canvas: this.shell.canvas, context: this.shell.context2d()});
         this.shell.mount(this.fit, visible);

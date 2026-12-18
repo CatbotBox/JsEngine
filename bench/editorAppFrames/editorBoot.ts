@@ -6,6 +6,7 @@ import {UiHost} from "../../src/engine/ui";
 import {installDefaultUiFontText} from "../../src/engine/ui/font";
 import {MemoryUiHost} from "../../src/engine/testing";
 import {installPixelsBackend} from "../../src/backends/pixels";
+import {RGBA_BYTES_PER_PIXEL} from "../../src/backends/pixels/pixelFrame";
 import type {PixelFrame} from "../../src/backends/pixels/pixelFrame";
 import type {PixelPresenter, PixelPresenterSize} from "../../src/backends/pixels/pixelPresenter";
 import {nodePlatform} from "../../src/hosts/terminal/nodePlatform";
@@ -42,7 +43,8 @@ export class CopyingPixelPresenter implements PixelPresenter {
     public present(frame: PixelFrame): void {
         if (this.copy.length !== frame.rgba.length) this.copy = new Uint8ClampedArray(frame.rgba.length);
         this.copy.set(frame.rgba);
-        this.presentedBytes += frame.rgba.length;
+        const area = frame.changedArea;
+        this.presentedBytes += area === undefined ? frame.rgba.length : (area.right - area.left) * (area.bottom - area.top) * RGBA_BYTES_PER_PIXEL;
         this.presentedFrames++;
     }
 }

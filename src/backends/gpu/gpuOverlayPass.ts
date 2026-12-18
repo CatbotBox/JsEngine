@@ -1,5 +1,5 @@
 import {RGBA_BYTES_PER_PIXEL} from "../pixels/pixelFrame";
-import type {PixelFrame, PixelFrameDrawnTiles} from "../pixels/pixelFrame";
+import type {PixelFrame, PixelFrameArea, PixelFrameDrawnTiles} from "../pixels/pixelFrame";
 import {asGpuBufferSource, GPU_TEXTURE_USAGE} from "./gpuTypes";
 import type {GpuDevice} from "./gpuTypes";
 import {GpuOverlayUploadPlan} from "./gpuOverlayUploadPlan";
@@ -9,11 +9,25 @@ export const OVERLAY_TEXTURE_FORMAT: GPUTextureFormat = "rgba8unorm";
 
 const SINGLE_ROW = 1;
 const NO_TILES = 0;
+const NOT_DIRTY = 0;
 
 const ALPHA_BLENDING: GPUBlendState = {
     color: {srcFactor: "src-alpha", dstFactor: "one-minus-src-alpha", operation: "add"},
     alpha: {srcFactor: "one", dstFactor: "one-minus-src-alpha", operation: "add"},
 };
+
+function keepTilesOverlapping(dirty: Uint8Array, drawnTiles: PixelFrameDrawnTiles, area: PixelFrameArea): void {
+    const tilePx = drawnTiles.tileSizePx, columns = drawnTiles.columns;
+    const empty = area.left >= area.right || area.top >= area.bottom;
+    const firstColumn = Math.floor(area.left / tilePx), endColumn = Math.ceil(area.right / tilePx);
+    const firstRow = Math.floor(area.top / tilePx), endRow = Math.ceil(area.bottom / tilePx);
+    for (let row = 0; row < drawnTiles.rows; row++) {
+        const rowInside = !empty && row >= firstRow && row < endRow;
+        for (let column = 0; column < columns; column++) {
+            if (!rowInside || column < firstColumn || column >= endColumn) dirty[row * columns + column] = NOT_DIRTY;
+        }
+    }
+}
 
 export type GpuOverlayDevice = Pick<GpuDevice,
     "createTexture" | "createSampler" | "createBindGroup" | "createBindGroupLayout" | "createPipelineLayout" | "createShaderModule" | "createRenderPipeline" | "queue">;
@@ -56,8 +70,9 @@ export class GpuOverlayPass {
         const texture = this.textureOfSize(frame.widthPx, frame.heightPx);
         const drawnTiles = frame.drawnTiles;
         const words = this.wordsOf(frame);
+        const changedArea = frame.changedArea;
         const uploadedBytes = drawnTiles !== undefined && words !== undefined && this.holdsTilesLike(drawnTiles)
-            ? this.uploadChangedTiles(texture, frame, drawnTiles, words)
+            ? this.uploadChangedTiles(texture, frame, drawnTiles, words, changedArea)
             : this.uploadWholeFrame(texture, frame);
         this.holdTiles(drawnTiles);
         return uploadedBytes;
@@ -77,6 +92,7 @@ export class GpuOverlayPass {
         this.textureHoldsTiles = false;
     }
 
+
     private uploadWholeFrame(texture: GPUTexture, frame: PixelFrame): number {
         this.device.queue.writeTexture(
             {texture},
@@ -87,8 +103,9 @@ export class GpuOverlayPass {
         return frame.widthPx * frame.heightPx * RGBA_BYTES_PER_PIXEL;
     }
 
-    private uploadChangedTiles(texture: GPUTexture, frame: PixelFrame, drawnTiles: PixelFrameDrawnTiles, words: Uint32Array): number {
+    private uploadChangedTiles(texture: GPUTexture, frame: PixelFrame, drawnTiles: PixelFrameDrawnTiles, words: Uint32Array, changedAreaOrNone: PixelFrameArea | undefined): number {
         const dirty = this.dirtyTilesOf(drawnTiles);
+        if (changedAreaOrNone !== undefined) keepTilesOverlapping(dirty, drawnTiles, changedAreaOrNone);
         const plan = this.uploadPlan;
         if (!plan.plan(dirty, drawnTiles.columns, drawnTiles.rows, drawnTiles.tileSizePx, frame.widthPx, frame.heightPx)) {
             return this.uploadWholeFrame(texture, frame);
