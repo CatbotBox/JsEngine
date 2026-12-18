@@ -1,3 +1,4 @@
+import {FIRST_CALL_HINT, FIRST_CALL_VALUE} from "../blueprintCallQueue";
 import {CUSTOM_EVENT_NODE_TYPE, ENTITY_PARAMETER, EVENT_SETTING, PARAMETERS_SETTING, RAISE_EVENT_NODE_TYPE, raiseMethodName} from "../blueprintInteropNames";
 import {propertyAccess} from "../blueprintNames";
 import {atomic} from "../blueprintNodeDefinition";
@@ -7,9 +8,7 @@ import {dataInput, dataOutput, EXEC_THEN, execInput, execOutput} from "../bluepr
 const EVENTS_CATEGORY = "Events";
 const CALL_HINT = "call";
 const NO_CALLS_HINT = "NO_CALLS";
-const FIRST_CALL_HINT = "FIRST_CALL";
 const NO_CALLS_VALUE = "0";
-const FIRST_CALL_VALUE = "0";
 const ARGUMENT_SEPARATOR = ", ";
 
 export const CUSTOM_EVENT_NODE: EventNodeDefinition = {

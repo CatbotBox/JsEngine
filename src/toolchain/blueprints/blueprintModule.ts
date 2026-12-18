@@ -84,6 +84,10 @@ export class BlueprintModule implements ModuleContext {
         return this.eventQueues.blocks();
     }
 
+    public eventQueueSystemLines(): string[] {
+        return this.eventQueues.systemLines();
+    }
+
     public value(source: BlueprintImport): string {
         return this.imports.value(source);
     }

@@ -84,7 +84,7 @@ describe("custom event queues at runtime", () => {
         const file = JSON.parse(blueprintFixtureText(ALARM_FIXTURE));
         const compiled = compileBlueprint(parseBlueprintFile({...file, component: {...file.component, includeDisabled: true}}, ALARM_PATH), blueprintFixtureCatalog(), ALARM_PATH);
         expect(compiled.problems).toEqual([]);
-        expect(compiled.source.includes("if (!world.entityManager.exists(entity) || !world.entityManager.hasComponent(entity, Alarm)) return;")).toBe(true);
+        expect(compiled.source.includes("if (!world.entityManager.exists(entity) || !world.entityManager.hasComponent(entity, Alarm) || !world.tryGetSystem(AlarmSystem)?.enabled) return;")).toBe(true);
         expect(compiled.source.includes("isEnabled")).toBe(false);
     });
 });

@@ -50,7 +50,7 @@ const CASES: readonly CompileCase[] = [
         {text: "console.log((globalThis.JSENGINE_BLUEPRINT_TRACE ? traceValue(trace, \"entered\", \"other\", this._enteredContacts.otherAt(contact)) : this._enteredContacts.otherAt(contact)));", nodeId: "touched"},
     ]},
     {name: "customEvents", mapped: [
-        {text: "this._rangCalls = this.world.resources.getOrCreate(AlarmEvents).rang.take();", nodeId: "rang"},
+        {text: "this._rangCalls = this.world.resources.getOrCreate(AlarmEvents).rang.take(this.world.time.tickCount);", nodeId: "rang"},
         {text: "if (this._quietCalls[call].entity !== row.entity) continue;", nodeId: "quiet"},
         {text: "Alarm.raiseQuiet(this.world, (globalThis.JSENGINE_BLUEPRINT_TRACE ? traceValue(trace, \"self\", \"entity\", row.entity) : row.entity));", nodeId: "raiseQuiet"},
     ]},

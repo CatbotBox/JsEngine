@@ -16,20 +16,21 @@ export class Alarm extends Component {
     public rings = 0;
 
     public static raiseQuiet(world: World, entity: Entity): void {
-        if (!world.entityManager.exists(entity) || !world.entityManager.hasComponent(entity, Alarm) || !world.entityManager.isEnabled(entity)) return;
-        world.resources.getOrCreate(AlarmEvents).quiet.push({entity});
+        if (!world.entityManager.exists(entity) || !world.entityManager.hasComponent(entity, Alarm) || !world.entityManager.isEnabled(entity) || !world.tryGetSystem(AlarmSystem)?.enabled) return;
+        world.resources.getOrCreate(AlarmEvents).quiet.push({entity}, world.time.tickCount);
     }
 
     public static raiseRang(world: World, entity: Entity, loudness: number, source: Entity, at: ReadonlyVec<3>): void {
-        if (!world.entityManager.exists(entity) || !world.entityManager.hasComponent(entity, Alarm) || !world.entityManager.isEnabled(entity)) return;
-        world.resources.getOrCreate(AlarmEvents).rang.push({entity, loudness, source, at: Vec.clone(at)});
+        if (!world.entityManager.exists(entity) || !world.entityManager.hasComponent(entity, Alarm) || !world.entityManager.isEnabled(entity) || !world.tryGetSystem(AlarmSystem)?.enabled) return;
+        world.resources.getOrCreate(AlarmEvents).rang.push({entity, loudness, source, at: Vec.clone(at)}, world.time.tickCount);
     }
 
     public static raiseIgnored(world: World, entity: Entity, reason: string): void {}
 }
 
-const NO_CALLS = 0;
+const ONE_TICK = 1;
 const FIRST_CALL = 0;
+const NO_CALLS = 0;
 const VEC3_VALUE = Vec3.alloc(1, 2, 3);
 const WITH_ENTITY = {includeEntity: true} as const;
 const UPDATE_ROWS = {write: {alarm: Alarm}};
@@ -54,17 +55,34 @@ interface RangCall {
 class CallQueue<Call> {
     private queued: Call[] = [];
     private taken: Call[] = [];
+    private readonly ticks: number[] = [];
 
-    public push(call: Call): void {
+    public push(call: Call, tick: number): void {
+        this.dropRaisedBefore(tick - ONE_TICK);
         this.queued.push(call);
+        this.ticks.push(tick);
     }
 
-    public take(): readonly Call[] {
+    public take(tick: number): readonly Call[] {
+        this.dropRaisedBefore(tick - ONE_TICK);
         const calls = this.queued;
         this.queued = this.taken;
         this.queued.length = 0;
+        this.ticks.length = 0;
         this.taken = calls;
         return calls;
+    }
+
+    public restamp(tick: number): void {
+        this.ticks.fill(tick);
+    }
+
+    private dropRaisedBefore(tick: number): void {
+        let stale = FIRST_CALL;
+        while (stale < this.ticks.length && this.ticks[stale] < tick) stale++;
+        if (stale === FIRST_CALL) return;
+        this.queued.splice(FIRST_CALL, stale);
+        this.ticks.splice(FIRST_CALL, stale);
     }
 }
 
@@ -86,10 +104,21 @@ export class AlarmSystem extends System {
         this.requireAnyForUpdate(this._owners);
     }
 
+    override onEnable(): void {
+        const events = this.world.resources.tryGet(AlarmEvents);
+        if (events === undefined) return;
+        events.quiet.restamp(this.world.time.tickCount);
+        events.rang.restamp(this.world.time.tickCount);
+    }
+
+    protected override onDestroy(): void {
+        this.world.resources.remove(AlarmEvents);
+    }
+
     onUpdate(): void {
         if (globalThis.JSENGINE_BLUEPRINT_TRACE) trace = blueprintGraphTrace(this, "Alarm", "src/toolchain/blueprints/fixtures/customEvents.blueprint.json");
-        this._quietCalls = this.world.resources.getOrCreate(AlarmEvents).quiet.take();
-        this._rangCalls = this.world.resources.getOrCreate(AlarmEvents).rang.take();
+        this._quietCalls = this.world.resources.getOrCreate(AlarmEvents).quiet.take(this.world.time.tickCount);
+        this._rangCalls = this.world.resources.getOrCreate(AlarmEvents).rang.take(this.world.time.tickCount);
         if (globalThis.JSENGINE_BLUEPRINT_TRACE) this._owners.stream(UPDATE_ROWS, WITH_ENTITY).consume(tracedRows(trace, this._updateRow));
         else this._owners.stream(UPDATE_ROWS, WITH_ENTITY).consume(this._updateRow);
     }
