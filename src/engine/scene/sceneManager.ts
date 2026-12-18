@@ -124,6 +124,11 @@ export class SceneManager {
         return this.loadDocument(document, {...request, path}).handle;
     }
 
+    public async prefetch(path: string): Promise<void> {
+        await this.preload([path]);
+        await this.preloadAssets(sceneAssetPaths(parseSceneDocument(this.files.readText(path), path), this.registry));
+    }
+
     public cancelPendingLoads(): void {
         this.loadGeneration++;
     }
