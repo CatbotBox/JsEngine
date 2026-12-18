@@ -85,15 +85,17 @@ describe("ProjectWorldFrames (the world view source the editor app fills from th
         expect(frames.frame).toBeUndefined();
     });
 
-    test("a frame with the same pixels as the shown one is released at once and leaves the shown frame and its number as they were", () => {
+    test("a frame with the same pixels as the shown one is released at once, leaves the shown frame and its number as they were, and is not announced as new", () => {
         const frames = new ProjectWorldFrames("pixels");
         const released: string[] = [];
+        let announced = 0;
+        frames.onNewFrame(() => announced++);
         const first = pixelFrameNamed("a", released);
         frames.receive(first);
         frames.receive(pixelFrameNamed("same", released));
-        expect([frames.frame, frames.frameNumber, released]).toEqual([first.frame, ONE_FRAME, ["same"]]);
+        expect([frames.frame, frames.frameNumber, released, announced]).toEqual([first.frame, ONE_FRAME, ["same"], ONE_FRAME]);
         frames.receive(pixelFrameNamed("changed", released, RGBA_BYTES));
-        expect(frames.frameNumber).toBe(TWO_FRAMES);
+        expect([frames.frameNumber, announced]).toEqual([TWO_FRAMES, TWO_FRAMES]);
         frames.frameShown();
         expect(released).toEqual(["same", "a"]);
     });

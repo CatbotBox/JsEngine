@@ -52,6 +52,7 @@ export class CellRenderSystemGroup extends SystemGroup {
     private readonly _targetCameras = new RenderTargetCameras();
     private readonly _targetStates = new Map<CellRenderTarget, CellTargetState>();
     private _drawnPresenter: CellPresenter | undefined;
+    private _stopWakingOnResize: (() => void) | undefined;
     private readonly _drawnPasses = new DrawnPasses();
     private _drawnColumns = NOTHING_DRAWN;
     private _drawnRows = NOTHING_DRAWN;
@@ -93,6 +94,7 @@ export class CellRenderSystemGroup extends SystemGroup {
         const presenter = CellPresenterResource.presenterOf(this.world);
         if (presenter.backlogged?.() === true) {
             this._repaint = "full";
+            this.world.wake();
             return;
         }
         const grid = this.world.resources.getOrCreate(CellGrid);
@@ -101,6 +103,7 @@ export class CellRenderSystemGroup extends SystemGroup {
         const redrawRequested = this.world.resources.tryGet(FrameRedraw)?.takeRequest() === true;
         const camera = this.cameraOrError();
         if (!redrawRequested && this.drawsSameAsLastFrame(presenter, camera, backgroundStyle)) return;
+        this.world.wake();
 
         if (!Array.isArray(camera)) {
             screenBuffer.beginFrame(camera, backgroundStyle);
@@ -168,6 +171,7 @@ export class CellRenderSystemGroup extends SystemGroup {
 
     private renderTargets(targets: readonly CellRenderTarget[]): void {
         this.forgetDrawn();
+        this.world.wake();
         this.forgetRemovedTargets(targets);
         const backgroundStyle = this.refreshBackgroundStyle();
         const resources = this.world.resources;
@@ -238,7 +242,9 @@ export class CellRenderSystemGroup extends SystemGroup {
     override onEnable(): void {
         this.world.renderers.add("cpu");
         super.onEnable();
-        CellPresenterResource.presenterOf(this.world).start();
+        const presenter = CellPresenterResource.presenterOf(this.world);
+        presenter.start();
+        this._stopWakingOnResize = presenter.onResize(() => this.world.wake());
         this._repaint = "full";
         this.forgetDrawn();
         this.update();
@@ -247,6 +253,8 @@ export class CellRenderSystemGroup extends SystemGroup {
     override onDisable(): void {
         this.leaveTargets();
         CellPresenterResource.presenterOf(this.world).stop();
+        this._stopWakingOnResize?.();
+        this._stopWakingOnResize = undefined;
         super.onDisable();
         this.world.renderers.remove("cpu");
     }

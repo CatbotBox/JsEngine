@@ -8,11 +8,17 @@ import {NOT_IN_TREE} from "./uiTreeIndex";
 import type {UiTreeIndex} from "./uiTreeIndex";
 import {UiWorldView, worldViewPixelScaleOf} from "./uiWorldView";
 import type {ReadonlyUiWorldView} from "./uiWorldView";
+import type {UiWorldViewSource} from "./uiWorldViewSource";
 
 const INCLUDE_DISABLED = true;
 const VIEW_COMPONENTS = {view: UiWorldView};
 
 export type UiWorldViewPainterFactory = (view: ReadonlyUiWorldView, drawer: UiWorldViewDrawer) => UiDrawPainter;
+
+interface NewFrameWatch {
+    readonly source: UiWorldViewSource;
+    readonly stop: () => void;
+}
 
 export class UiWorldViewDrawer implements UiContentDrawer {
     private readonly _shownViews: EntityQuery<[typeof UiRect, typeof UiWorldView]>;
@@ -20,10 +26,11 @@ export class UiWorldViewDrawer implements UiContentDrawer {
     private readonly _views: (ReadonlyUiWorldView | undefined)[] = [];
     private readonly _painters = new WeakMap<ReadonlyUiWorldView, UiDrawPainter>();
     private readonly _paintedViews = new Set<ReadonlyUiWorldView>();
+    private readonly _newFrameWatches = new Map<ReadonlyUiWorldView, NewFrameWatch>();
 
-    public constructor(source: WorldSource, private readonly createPainter: UiWorldViewPainterFactory) {
-        this._shownViews = new EntityQuery(source, [UiRect, UiWorldView]);
-        this._allViews = new EntityQuery(source, [UiWorldView]);
+    public constructor(private readonly worldSource: WorldSource, private readonly createPainter: UiWorldViewPainterFactory) {
+        this._shownViews = new EntityQuery(worldSource, [UiRect, UiWorldView]);
+        this._allViews = new EntityQuery(worldSource, [UiWorldView]);
     }
 
     public changedSince(stamp: number): boolean {
@@ -51,6 +58,7 @@ export class UiWorldViewDrawer implements UiContentDrawer {
         this._paintedViews.add(view);
         const scale = worldViewPixelScaleOf(view);
         view.source?.show(Math.floor(width / scale), Math.floor(height / scale));
+        this.watchNewFrames(view);
     }
 
     public hideUnpainted(): void {
@@ -58,7 +66,21 @@ export class UiWorldViewDrawer implements UiContentDrawer {
         this._allViews.stream({read: VIEW_COMPONENTS}, {includeDisabled: INCLUDE_DISABLED}).consume(({view}) => {
             if (!painted.has(view)) view.source?.hide();
         });
+        for (const [view, watch] of this._newFrameWatches) {
+            if (painted.has(view)) continue;
+            watch.stop();
+            this._newFrameWatches.delete(view);
+        }
         painted.clear();
+    }
+
+    private watchNewFrames(view: ReadonlyUiWorldView): void {
+        const watch = this._newFrameWatches.get(view), source = view.source;
+        if (watch?.source === source) return;
+        watch?.stop();
+        const stop = source?.onNewFrame?.(() => this.worldSource.world.wake());
+        if (source === undefined || stop === undefined) this._newFrameWatches.delete(view);
+        else this._newFrameWatches.set(view, {source, stop});
     }
 
     private painterOf(view: ReadonlyUiWorldView): UiDrawPainter {

@@ -63,6 +63,12 @@ export function projectWorldFrameOf(data: unknown, post: ProjectWorldPost, bitma
     return undefined;
 }
 
+export function carriesProjectWorldFrame(data: unknown): boolean {
+    if (isGameViewBitmapFrameMessage(data)) return true;
+    const type = worldMessageFieldsOf(data).type;
+    return type === CELL_FRAME_MESSAGE_TYPE || type === PIXEL_FRAME_MESSAGE_TYPE;
+}
+
 function launchQueryFields(launchQueryOrNone: string | undefined): {readonly query?: string} {
     return launchQueryOrNone === undefined ? {} : {query: launchQueryOrNone};
 }

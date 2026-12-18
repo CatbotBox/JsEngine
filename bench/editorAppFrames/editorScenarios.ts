@@ -77,7 +77,11 @@ const TYPING: EditorScenario = {
         world.resources.getOrCreate(UiFocus).focus(field, KEYBOARD_FOCUS);
     },
     eventsOfFrame: (_, frame) => [{type: "text", text: TYPED_LETTERS[frame % TYPED_LETTERS.length]}],
-    stop: async world => world.resources.getOrCreate(Input).enqueue({type: "keyDown", key: Key.Escape, repeat: false, ...NO_MODIFIERS}),
+    stop: async world => {
+        const input = world.resources.getOrCreate(Input);
+        input.enqueue({type: "keyDown", key: Key.Escape, repeat: false, ...NO_MODIFIERS});
+        input.enqueue({type: "keyUp", key: Key.Escape, ...NO_MODIFIERS});
+    },
 };
 
 const SCENE_IN_PLAY: EditorScenario = {

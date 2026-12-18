@@ -77,6 +77,7 @@ export class UiTooltipSystem extends System {
     onUpdate() {
         const deltaMs = this.world.time.deltaTimeMs;
         this._graceLeftMs = this._popup === NULL_ENTITY ? Math.max(NO_GRACE_MS, this._graceLeftMs - deltaMs) : TOOLTIP_GRACE_MS;
+        if (this._popup === NULL_ENTITY && this._graceLeftMs > NO_GRACE_MS) this.world.wake();
         if (this._popup === NULL_ENTITY && this._target === NULL_ENTITY && !this._tooltips.hasEntity()) return;
         const resources = this.world.resources;
         const focus = resources.getOrCreate(UiFocus);
@@ -96,6 +97,7 @@ export class UiTooltipSystem extends System {
         }
         if (!restarted) this._elapsedMs += deltaMs;
         if (this._graceLeftMs > NO_GRACE_MS || this._elapsedMs >= this.delayMsOf(this._target)) this.show();
+        else this.world.wake();
         this.followStyle();
     }
 

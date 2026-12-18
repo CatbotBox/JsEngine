@@ -5,6 +5,7 @@ import {Input} from "../src/engine/input";
 import {nodeDeflate} from "../src/hosts/terminal/nodePlatform";
 import {EditorAppProject} from "../src/editor/app/scripts/editorAppProject";
 import {PixelFramebuffer} from "../src/backends/pixels/pixelFramebuffer";
+import {MS_PER_SECOND} from "../src/engine/math";
 import {formatMs, mean, median} from "./_harness";
 import {bootEditor} from "./editorAppFrames/editorBoot";
 import type {BootedEditor} from "./editorAppFrames/editorBoot";
@@ -23,6 +24,8 @@ const SIZE_FLAG = "--size";
 const SCREENSHOT_FLAG = "--screenshot";
 const SIZE_SEPARATOR = "x";
 const BYTES_PER_MEGABYTE = 1024 * 1024;
+const LOOP_IDLE_MS = 3000;
+const LOOP_SETTLE_MS = 2000;
 
 const sleep = (ms: number) => new Promise(done => setTimeout(done, ms));
 
@@ -63,6 +66,17 @@ async function measure(editor: BootedEditor, scenario: EditorScenario): Promise<
     return `${scenario.name.padEnd(14)} median ${formatMs(median(times))} ms  mean ${formatMs(mean(times))} ms  presented ${megabytesPerFrame.toFixed(2)} MB/frame`;
 }
 
+async function idleLoopFramesPerSecond(world: World): Promise<string> {
+    world.startLoop();
+    await sleep(LOOP_SETTLE_MS);
+    const framesBefore = world.time.frameCount, startMs = performance.now();
+    await sleep(LOOP_IDLE_MS);
+    const framesPerSecond = (world.time.frameCount - framesBefore) / ((performance.now() - startMs) / MS_PER_SECOND);
+    const asleep = world.sleeping;
+    world.pause();
+    return `${"idle loop".padEnd(14)} ${framesPerSecond.toFixed(1)} frames/s${asleep ? ", asleep" : ""}`;
+}
+
 function saveScreenshot(world: World, path: string): void {
     const framebuffer = world.resources.get(PixelFramebuffer);
     const rgba = framebuffer.toPixelFrame().rgba;
@@ -77,6 +91,7 @@ async function runSize(sizeText: string): Promise<void> {
     if (screenshotIndex >= 0) saveScreenshot(editor.world, process.argv[screenshotIndex + 1]);
     console.log(`${widthPx}x${heightPx}`);
     for (const scenario of EDITOR_SCENARIOS) console.log(`  ${await measure(editor, scenario)}`);
+    console.log(`  ${await idleLoopFramesPerSecond(editor.world)}`);
     process.exit(0);
 }
 

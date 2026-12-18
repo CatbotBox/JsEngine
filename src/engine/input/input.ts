@@ -124,6 +124,7 @@ export class Input extends Resource implements InputEventSink {
     private _pointerClaimed = false;
     private _keyboardClaimed = false;
     private readonly focusLossReleases = new Set<InputEvent>();
+    private enqueued: (() => void) | undefined;
 
     private inputMap: InputMap | undefined;
     private boundActions: readonly InputMapAction[] | undefined;
@@ -178,8 +179,17 @@ export class Input extends Resource implements InputEventSink {
         return this.focusLossReleases.has(event);
     }
 
+    public get holdsKeyOrButton(): boolean {
+        return this.keysHeld.size > 0 || this.buttonsHeld !== NO_BUTTONS;
+    }
+
+    public onEnqueued(listener: (() => void) | undefined): void {
+        this.enqueued = listener;
+    }
+
     public enqueue(event: InputEvent): void {
         this.queued.push(event);
+        this.enqueued?.();
     }
 
     public beginFrame(): void {
