@@ -9,11 +9,11 @@ import {
     renameComponent,
     setCategory,
     setIncludeDisabled,
+    setPredicted,
     setRoles,
 } from "../../model/blueprints";
 import type {BlueprintDocument, BlueprintEditor} from "../../model/blueprints";
 import type {FieldValueCommit} from "../../model/fieldValueEdits";
-import {detailsLine} from "./blueprintDetailsBuild";
 import type {BlueprintDetailsBuild} from "./blueprintDetailsBuild";
 import {buildNameLists} from "./blueprintNameListDetails";
 import {toggleDrawer} from "./choiceDrawers";
@@ -24,8 +24,9 @@ export const COMPONENT_NAME_KEY = "name";
 export const CATEGORY_KEY = "category";
 export const INCLUDE_DISABLED_KEY = "includeDisabled";
 export const ROLES_KEY = "roles";
+export const PREDICTED_KEY = "predicted";
 export const INCLUDES_DISABLED_TEXT = "Includes disabled entities";
-export const PREDICTED_TEXT = "Predicted: not supported yet";
+export const PREDICTED_TEXT = "Predicted";
 
 const TOGGLE_WIDGET = "toggle";
 const SETTING_FIELDS: readonly EditorFieldDescription[] = [
@@ -33,12 +34,15 @@ const SETTING_FIELDS: readonly EditorFieldDescription[] = [
     {key: CATEGORY_KEY, kind: "string", nullable: false},
     {key: INCLUDE_DISABLED_KEY, kind: "boolean"},
     {key: ROLES_KEY, kind: "enum", enumNames: BLUEPRINT_ROLES},
+    {key: PREDICTED_KEY, kind: "boolean"},
 ];
+const TOGGLE_TEXTS: Readonly<Record<string, string>> = {[INCLUDE_DISABLED_KEY]: INCLUDES_DISABLED_TEXT, [PREDICTED_KEY]: PREDICTED_TEXT};
 
 function settingValueOf(document: BlueprintDocument, key: string): EditorFieldValue {
     const {component, settings} = document;
     if (key === COMPONENT_NAME_KEY) return component.name;
     if (key === CATEGORY_KEY) return component.category;
+    if (key === PREDICTED_KEY) return settings.predicted;
     return key === INCLUDE_DISABLED_KEY ? component.includeDisabled : settings.roles;
 }
 
@@ -58,18 +62,20 @@ function settingCommit(build: BlueprintDetailsBuild, key: string): FieldValueCom
     return async (_before, after) => {
         const value = after[0];
         if (key === INCLUDE_DISABLED_KEY) return typeof value === "boolean" && setIncludeDisabled(editor, value) ? [value] : undefined;
+        if (key === PREDICTED_KEY) return typeof value === "boolean" && setPredicted(editor, value) ? [value] : undefined;
         if (typeof value !== "string") return undefined;
         if (key === ROLES_KEY) return isBlueprintRoles(value) && setRoles(editor, value) ? [value] : undefined;
         return key === COMPONENT_NAME_KEY ? renamed(build, editor, value) : recategorised(build, editor, value);
     };
 }
 
-function includeDisabledDrawer(context: DrawerContext, values: readonly EditorFieldValue[]): InspectorDrawer {
-    return toggleDrawer(context, values, TOGGLE_WIDGET, INCLUDES_DISABLED_TEXT);
+function toggleOrNone(context: DrawerContext, values: readonly EditorFieldValue[]): InspectorDrawer | undefined {
+    const text = TOGGLE_TEXTS[context.field.key];
+    return text === undefined ? undefined : toggleDrawer(context, values, TOGGLE_WIDGET, text);
 }
 
 export function buildGraphSettings(build: BlueprintDetailsBuild, root: Entity, document: BlueprintDocument): Entity[] {
-    const {builder, form, canvas, look} = build, editor = canvas.editor;
+    const {builder, form, canvas} = build, editor = canvas.editor;
     const currentValueOf = (key: string): EditorFieldValue => settingValueOf(editor.document ?? document, key);
     const parts = builder.rows(root, GRAPH_SETTINGS_TYPE_NAME, {
         typeName: GRAPH_SETTINGS_TYPE_NAME,
@@ -77,10 +83,9 @@ export function buildGraphSettings(build: BlueprintDetailsBuild, root: Entity, d
         valuesOf: key => [currentValueOf(key)],
         commitOf: field => settingCommit(build, field.key),
         endGesture: coalesceKey => editor.endGesture(coalesceKey),
-        labelOrNoneOf: field => field.key === INCLUDE_DISABLED_KEY ? undefined : field.key,
-        drawerOf: (context, values) => context.field.key === INCLUDE_DISABLED_KEY ? includeDisabledDrawer(context, values) : undefined,
+        labelOrNoneOf: field => TOGGLE_TEXTS[field.key] === undefined ? field.key : undefined,
+        drawerOf: toggleOrNone,
     });
     for (const {key} of SETTING_FIELDS) build.refreshers.push(() => form.show(GRAPH_SETTINGS_TYPE_NAME, key, [currentValueOf(key)]));
-    if (document.settings.predicted) parts.push(detailsLine(build, root, "predicted", PREDICTED_TEXT, look.note));
     return [...parts, ...buildNameLists(build, root, document)];
 }

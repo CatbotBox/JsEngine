@@ -1,7 +1,7 @@
 import type {TextColor} from "@jsengine/engine/rendering";
 import type {SceneJsonObject} from "@jsengine/engine/scene";
 import type {BlueprintTraceValues} from "../../model/blueprintDebugTraces";
-import {blueprintProblemText, EXEC_PIN_TYPE, literalControlOf, literalTextOf, pinReference, shownLiteralValue, traceValueText} from "../../model/blueprints";
+import {blueprintProblemText, EXEC_PIN_TYPE, literalControlOf, literalTextOf, pinReference, REPLAY_BADGES, REPLAY_TEXTS, shownLiteralValue, traceValueText} from "../../model/blueprints";
 import type {BlueprintNodeLayout, BlueprintPinLayout, BlueprintReportProblem} from "../../model/blueprints";
 import type {EditorAppBlueprintLook} from "./blueprintLook";
 import type {BlueprintNodeBox} from "./blueprintNodeBoxes";
@@ -25,6 +25,7 @@ export interface ShownPinRow {
 export interface ShownNode {
     readonly id: string;
     readonly title: string;
+    readonly badge: string | undefined;
     readonly breakpointGlyph: string | undefined;
     readonly header: TextColor;
     readonly width: number;
@@ -47,7 +48,7 @@ export interface BlueprintNodeFacts {
     readonly traced: BlueprintTraceValues | undefined;
 }
 
-const PROBLEM_SEPARATOR = "\n";
+const TOOLTIP_LINE_SEPARATOR = "\n";
 
 function headerColorOf(node: BlueprintNodeLayout, facts: BlueprintNodeFacts, look: EditorAppBlueprintLook): TextColor {
     if (look.outlinesOrNone !== undefined) return look.headers[nodeKindOf(node)];
@@ -80,6 +81,7 @@ export function shownNodeOf(node: BlueprintNodeLayout, box: BlueprintNodeBox, fa
     return {
         id: node.id,
         title: node.title,
+        badge: node.replay === undefined ? undefined : REPLAY_BADGES[node.replay],
         breakpointGlyph: facts.breakpoint ? look.debug.breakpointGlyphOrNone : undefined,
         header: headerColorOf(node, facts, look),
         width: box.width,
@@ -87,6 +89,6 @@ export function shownNodeOf(node: BlueprintNodeLayout, box: BlueprintNodeBox, fa
         headerHeight: box.header,
         rowHeight: box.row,
         rows,
-        tooltip: facts.problems.map(problem => blueprintProblemText(problem, "onItsNode")).join(PROBLEM_SEPARATOR),
+        tooltip: [...node.replay === undefined ? [] : [REPLAY_TEXTS[node.replay]], ...facts.problems.map(problem => blueprintProblemText(problem, "onItsNode"))].join(TOOLTIP_LINE_SEPARATOR),
     };
 }

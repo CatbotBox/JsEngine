@@ -5,7 +5,7 @@ import {Key} from "@jsengine/engine/input";
 import type {RenderBackendKind} from "@jsengine/engine/rendering";
 import {UiPicker, UiRect, UiTextField} from "@jsengine/engine/ui";
 import {GRAPH_PATH, interopText, sampleText} from "../../model/blueprints/blueprintTestGraph";
-import {CATEGORY_KEY, COMPONENT_NAME_KEY, GRAPH_SETTINGS_TYPE_NAME, INCLUDE_DISABLED_KEY, ROLES_KEY} from "./blueprintGraphSettingDetails";
+import {CATEGORY_KEY, COMPONENT_NAME_KEY, GRAPH_SETTINGS_TYPE_NAME, INCLUDE_DISABLED_KEY, PREDICTED_KEY, ROLES_KEY} from "./blueprintGraphSettingDetails";
 import {ADD_LISTED_KEY, nameListTypeName} from "./blueprintNameListDetails";
 import {BlueprintViewTestWorld} from "./blueprintViewTestHarness";
 import {EditorAppFieldForms} from "./fieldForms";
@@ -54,7 +54,7 @@ for (const backend of BACKENDS) {
             return app.canvas.editor.document!;
         }
 
-        test("the component's name, category, disabled entities and roles are edited in their rows, one undo step each", async () => {
+        test("the component's name, category, disabled entities, roles and Predicted are edited in their rows, one undo step each", async () => {
             await opened(interopText());
             await typeAndEnter(COMPONENT_NAME_KEY, "runner");
             await typeAndEnter(CATEGORY_KEY, "Movement");
@@ -62,10 +62,12 @@ for (const backend of BACKENDS) {
             await app.settled();
             await app.pickFrom(fieldWidget(GRAPH_SETTINGS_TYPE_NAME, ROLES_KEY), "Server");
             await app.settled();
-            expect([document().component, document().settings.roles, document().nodes.find(node => node.id === "raise")?.values.event]).toEqual([
-                {name: "Runner", category: "Movement", requires: [], includeDisabled: true}, "Server", "Runner.scored",
+            await app.click(fieldWidget(GRAPH_SETTINGS_TYPE_NAME, PREDICTED_KEY));
+            await app.settled();
+            expect([document().component, document().settings.roles, document().settings.predicted, document().nodes.find(node => node.id === "raise")?.values.event]).toEqual([
+                {name: "Runner", category: "Movement", requires: [], includeDisabled: true}, "Server", true, "Runner.scored",
             ]);
-            expect(app.canvas.editor.undo.history.doneOldestFirst).toEqual(["Rename Component", "Set Category", "Set Includes Disabled Entities", "Set Roles"]);
+            expect(app.canvas.editor.undo.history.doneOldestFirst).toEqual(["Rename Component", "Set Category", "Set Includes Disabled Entities", "Set Roles", "Set Predicted"]);
             expect(app.component(fieldWidget(GRAPH_SETTINGS_TYPE_NAME, COMPONENT_NAME_KEY), UiTextField).text).toBe("Runner");
         });
 

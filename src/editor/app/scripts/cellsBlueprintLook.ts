@@ -53,6 +53,7 @@ export const CELLS_BLUEPRINT_LOOK: EditorAppBlueprintLook = {
         unknown: TextColor.palette(UNKNOWN_PALETTE_INDEX),
     },
     headerText: TextColor.BRIGHT_WHITE,
+    badge: TextColor.BRIGHT_YELLOW,
     paddingX: NO_PADDING,
     pinGap: PIN_GAP_CELLS,
     wires: {

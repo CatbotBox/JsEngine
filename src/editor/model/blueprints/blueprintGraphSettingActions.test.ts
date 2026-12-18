@@ -11,6 +11,7 @@ import {
     renameComponent,
     setCategory,
     setIncludeDisabled,
+    setPredicted,
     setRoles,
 } from "./blueprintGraphSettingActions";
 import {BLUEPRINT_ROLES, namesListedIn} from "./blueprintGraphSettingEdits";
@@ -29,16 +30,16 @@ async function opened(text?: string): Promise<BlueprintEditor> {
 describe("blueprint graph settings", () => {
     test("each setting edit is one labelled undo step, and undoing them all returns to the saved text", async () => {
         const editor = await opened(), saved = editor.text;
-        expect([renameComponent(editor, " runner "), setCategory(editor, " Movement "), setIncludeDisabled(editor, true), setRoles(editor, "Server")]).toEqual([true, true, true, true]);
+        expect([renameComponent(editor, " runner "), setCategory(editor, " Movement "), setIncludeDisabled(editor, true), setRoles(editor, "Server"), setPredicted(editor, true)]).toEqual([true, true, true, true, true]);
         expect([addListedName(editor, "requires", "LocalPosition"), addListedName(editor, "requires", "Health"), addListedName(editor, "requires", "Health")]).toEqual([true, true, false]);
         expect([addListedName(editor, "after", "MotionSystem"), addListedName(editor, "before", "SpawnerSystem"), removeListedName(editor, "requires", 0), removeListedName(editor, "after", 3)]).toEqual([true, true, true, false]);
         const document = editor.document!;
         expect([document.component, document.settings]).toEqual([
             {name: "Runner", category: "Movement", requires: ["Health"], includeDisabled: true},
-            {after: ["MotionSystem"], before: ["SpawnerSystem"], roles: "Server", predicted: false},
+            {after: ["MotionSystem"], before: ["SpawnerSystem"], roles: "Server", predicted: true},
         ]);
         expect(editor.undo.history.doneOldestFirst).toEqual([
-            "Rename Component", "Set Category", "Set Includes Disabled Entities", "Set Roles", "Require Component", "Require Component", "Run After System", "Run Before System", "Stop Requiring Component",
+            "Rename Component", "Set Category", "Set Includes Disabled Entities", "Set Roles", "Set Predicted", "Require Component", "Require Component", "Run After System", "Run Before System", "Stop Requiring Component",
         ]);
         while (editor.undo.canUndo) await editor.undo.undo();
         expect([editor.text, editor.dirty]).toEqual([saved, false]);
