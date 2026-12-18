@@ -160,6 +160,7 @@ export function fakeEditor(closeProject?: () => void): FakeEditor {
             currentFolder: "assets",
             get selectedPaths() { return workspace.projectSelection; },
             createFolder: (folder: string) => calls.push(`createFolder ${folder}`),
+            createBlueprint: (folder: string) => calls.push(`createBlueprint ${folder}`),
             createPrefab: (folder: string) => calls.push(`createPrefab ${folder}`),
             createScript: (folder: string) => calls.push(`createScript ${folder}`),
             showInExplorer: (path: string) => calls.push(`showInExplorer ${path}`),

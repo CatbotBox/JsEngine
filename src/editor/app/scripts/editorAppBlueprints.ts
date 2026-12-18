@@ -91,6 +91,7 @@ export class EditorAppBlueprints implements BlueprintCommandSource {
             this.workspace = workspaceOrNone;
             this.session = workspaceOrNone?.session;
             this.bound = workspaceOrNone === undefined ? undefined : new BlueprintEditors(blueprintEditorHostOf(workspaceOrNone, request => this.report(request), () => this.look.measure));
+            this.bound?.onChange(() => this.forgetClosed());
             return;
         }
         if (workspaceOrNone === undefined || workspaceOrNone.session === this.session) return;
@@ -131,7 +132,7 @@ export class EditorAppBlueprints implements BlueprintCommandSource {
         const editors = this.bound;
         if (editors === undefined || !(await editors.close(path))) return;
         if (editors.active === undefined) this.leave();
-        for (const editor of [...this.canvases.keys()]) if (editors.editorOf(editor.path) !== editor) this.canvases.delete(editor);
+        this.forgetClosed();
     }
 
     public useLook(look: EditorAppBlueprintLook): void {
@@ -168,6 +169,14 @@ export class EditorAppBlueprints implements BlueprintCommandSource {
         const canvas = new BlueprintCanvasController(editor, new BlueprintView(this.look.scale), host);
         this.canvases.set(editor, canvas);
         return canvas;
+    }
+
+    private forgetClosed(): void {
+        const editors = this.bound;
+        if (editors === undefined) return;
+        const closed = [...this.canvases.keys()].filter(editor => editors.editorOf(editor.path) !== editor);
+        for (const editor of closed) this.canvases.delete(editor);
+        if (closed.length > 0 && editors.active === undefined) this.leave();
     }
 
     private report(request: BlueprintReportRequest): Promise<BlueprintReportResponse> {

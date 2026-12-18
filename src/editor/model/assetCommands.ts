@@ -1,6 +1,7 @@
 import {UNPARENT_TARGET} from "../../engine/ui/tree/hierarchyDrop";
 import type {ProjectFileSystem} from "../project/projectFileSystem";
 import {asepriteImportProblem, IMPORT_ASEPRITE_LABEL} from "./asepriteImport";
+import {CREATE_BLUEPRINT_LABEL} from "./blueprintCreation";
 import type {Command} from "./commandRegistry";
 import {opensInEditor, projectFileKind, ROOT_FOLDER_PATH} from "./projectFiles";
 import type {ProjectFileKind} from "./projectFiles";
@@ -27,6 +28,7 @@ export interface ProjectOperations {
 
     createFolder(parent: string): Promise<void>;
     createScene(folder: string): Promise<void>;
+    createBlueprint(folder: string): Promise<void>;
     createPrefab(folder: string): Promise<void>;
     createScript(folder: string): Promise<void>;
     createDataAsset(folder: string, typeName: string): Promise<void>;
@@ -42,6 +44,7 @@ export interface ProjectOperations {
 export interface AssetCommands {
     readonly createFolder: Command<string>;
     readonly createScene: Command<string>;
+    readonly createBlueprint: Command<string>;
     readonly createPrefab: Command<string>;
     readonly createScript: Command<string>;
     readonly createDataAsset: Command<DataAssetCreation>;
@@ -97,6 +100,7 @@ export function registerAssetCommands(scope: WorkspaceCommandScope, projectOrNon
     return {
         createFolder: inFolder("assets.createFolder", "Create Folder", folder => void project().createFolder(folder)),
         createScene: inFolder("assets.createScene", "Create Scene", folder => void project().createScene(folder)),
+        createBlueprint: inFolder("assets.createBlueprint", CREATE_BLUEPRINT_LABEL, folder => void project().createBlueprint(folder)),
         createPrefab: inFolder("assets.createPrefab", "Create Prefab", folder => void project().createPrefab(folder)),
         createScript: inFolder("assets.createScript", "Create Script", folder => void project().createScript(folder)),
         createDataAsset: registry.addTargeted<DataAssetCreation>({

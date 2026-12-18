@@ -53,9 +53,11 @@ export class BlueprintEditors {
         this.opened.set(normalized, editor);
         const stopChanges = editor.onChange(() => this.changed());
         const stopSaves = editor.onSaved(save => propagateBlueprintRenames(this.host, each => this.editorOf(each), save));
+        const stopRemovals = editor.onRemoved(() => void this.closeRemoved(normalized));
         this.stops.set(normalized, () => {
             stopChanges();
             stopSaves();
+            stopRemovals();
         });
         this.changed();
         await editor.load();
@@ -123,6 +125,10 @@ export class BlueprintEditors {
         this.opened.clear();
         this.listeners.clear();
         this.activePath = undefined;
+    }
+
+    private async closeRemoved(path: string): Promise<void> {
+        if (this.opened.has(path) && await this.close(path)) this.host.notice("info", `${path} was removed from the project, so its graph closed`);
     }
 
     private filesChanged(paths: readonly string[]): void {

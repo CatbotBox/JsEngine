@@ -1,4 +1,5 @@
 import {errorText} from "../errorText";
+import {normalizeProjectPath} from "../projectFiles";
 import {readBlueprint, savedTextOf, writeBlueprint} from "./blueprintFileAccess";
 import type {BlueprintSave, LoadedBlueprint} from "./blueprintFileAccess";
 import {BlueprintGraphEditing} from "./blueprintGraphEditing";
@@ -6,6 +7,7 @@ import {BlueprintGraphEditing} from "./blueprintGraphEditing";
 export class BlueprintEditor extends BlueprintGraphEditing {
     private readonly work = new Set<Promise<void>>();
     private readonly saveListeners = new Set<(save: BlueprintSave) => Promise<void>>();
+    private readonly removalListeners = new Set<() => void>();
     private savedText: string | undefined;
     private loadProblem: string | undefined;
     private diskChanged = false;
@@ -56,6 +58,11 @@ export class BlueprintEditor extends BlueprintGraphEditing {
         return () => this.saveListeners.delete(listener);
     }
 
+    public onRemoved(listener: () => void): () => void {
+        this.removalListeners.add(listener);
+        return () => this.removalListeners.delete(listener);
+    }
+
     public fileChanged(): void {
         if (this.dirty) void this.track(this.noteChangedOnDisk());
         else void this.load();
@@ -86,7 +93,7 @@ export class BlueprintEditor extends BlueprintGraphEditing {
         try {
             loaded = await readBlueprint(this.host.files(), this.path);
         } catch (error) {
-            if (load === this.loadsStarted && !this.disposed) this.loadFailed(errorText(error));
+            if (load === this.loadsStarted && !this.disposed) await this.loadFailed(load, errorText(error));
             return;
         }
         if (load !== this.loadsStarted || this.disposed) return;
@@ -108,13 +115,24 @@ export class BlueprintEditor extends BlueprintGraphEditing {
         this.feed.requestNow();
     }
 
-    private loadFailed(problem: string): void {
+    private async loadFailed(load: number, problem: string): Promise<void> {
+        const removed = this.shownState !== undefined && await this.removedFromDisk();
+        if (load !== this.loadsStarted || this.disposed) return;
+        if (removed && !this.dirty) {
+            for (const listener of [...this.removalListeners]) listener();
+            return;
+        }
         if (this.shownState === undefined) this.loadProblem = problem;
         else {
             this.diskChanged = true;
             this.host.notice("warn", `${this.path} changed on disk and cannot be read, so the open graph is kept: ${problem}`);
         }
         this.changed();
+    }
+
+    private async removedFromDisk(): Promise<boolean> {
+        const entries = await this.host.files().list().catch(() => undefined);
+        return entries !== undefined && !entries.some(entry => normalizeProjectPath(entry.path) === this.path);
     }
 
     private async noteChangedOnDisk(): Promise<void> {
