@@ -5,15 +5,22 @@ import {opensExternally, opensInEditor} from "./projectFiles";
 import type {ProjectFileKind, ProjectItemKind} from "./projectFiles";
 import type {ProjectPanelState} from "./projectPanelState";
 
+export const BLUEPRINTS_OPEN_IN_APP_EDITOR_TEXT = "Blueprint graphs open in the engine-drawn editor: bun run editor (jsengine edit --app)";
+
 export const EXTERNAL_EDITOR_UNAVAILABLE_TEXT = "Opening files in an external editor needs the desktop app or the dev server";
 
 const UNDOABLE_REPLACE_TEXT = "Undo (Ctrl+Z) brings the old file back.";
+
+function openBlueprintFile(panel: ProjectPanelState, path: string): void {
+    if (panel.services.openBlueprint === undefined) panel.workspace.notice("info", BLUEPRINTS_OPEN_IN_APP_EDITOR_TEXT);
+    else panel.services.openBlueprint(path);
+}
 
 export function openProjectFile(panel: ProjectPanelState, path: string, kind: ProjectFileKind): void {
     const workspace = panel.workspace;
     if (kind === "scene" || kind === "prefab") void workspace.scenes.open(path);
     else if (kind === "dataAsset") workspace.openDataAsset(path);
-    else if (kind === "blueprint" && panel.services.openBlueprint !== undefined) panel.services.openBlueprint(path);
+    else if (kind === "blueprint") openBlueprintFile(panel, path);
     else void openProjectFileExternally(panel, path);
 }
 
