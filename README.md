@@ -16,7 +16,8 @@ bun install
 bun run demo --project demo/3d                    # browser (default target)
 bun run demo --project demo/3d --target terminal  # real terminal
 bun run demo --project demo/3d --target window    # Electron window
-bun run editor                                    # project editor
+bun run editor                                    # project editor (engine-drawn)
+bun run editor:dom                                # project editor (browser DOM)
 bun run jsengine help                             # every command
 ```
 

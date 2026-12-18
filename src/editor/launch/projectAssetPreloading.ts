@@ -1,5 +1,5 @@
-import type {Platform} from "../../engine/platform/platform";
-import {Mesh} from "../../engine/rendering/3d/mesh";
+import {MESH_ASSET_TYPE} from "../../engine/rendering/3d/meshAssetType";
+import type {SceneAssetLoader} from "../../engine/scene/sceneAssets";
 import type {PageConnection} from "../../hosts/web/worldWorkerPlatform";
 import type {ProjectFileSource} from "../project/projectFileSource";
 import type {ProjectAssetFile, ProjectAssetFiles, ProjectLoadProgress, ProjectLoadProgressListener} from "../../engine/project/assetFiles";
@@ -53,10 +53,10 @@ export class SetupStatusAssetFiles implements ProjectAssetFiles {
     }
 }
 
-export async function preloadProjectAssets(files: ProjectFileSource, platform: Platform, paths: readonly string[]): Promise<void> {
+export async function preloadProjectAssets(files: ProjectFileSource, assets: SceneAssetLoader, paths: readonly string[]): Promise<void> {
     for (const path of new Set(paths)) {
         try {
-            if (path.toLowerCase().endsWith(MESH_EXTENSION)) await files.loadFetchingAsNeeded(() => Mesh.fromFile(path, {files, inflate: platform.inflate}));
+            if (path.toLowerCase().endsWith(MESH_EXTENSION)) await files.loadFetchingAsNeeded(() => MESH_ASSET_TYPE.load(path, assets));
             else await files.ensureLoaded([path]);
         } catch (error) {
             console.warn(`Could not preload ${path}: ${describeError(error)}`);

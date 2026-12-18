@@ -2,6 +2,7 @@ import type {SampleProject} from "../project/sampleProjects";
 import {RECENT_PROJECT_HOOK, START_ACTION_HOOK, START_MESSAGE_ACTION_HOOK, START_PAIRING_CODE_HOOK} from "../project/editorUiHooks";
 import type {StartAction, StartMessageAction} from "../project/editorUiHooks";
 import {button, element} from "./domElements";
+import {DOM_EDITOR_OUTDATED_TEXT} from "../model/domEditorOutdated";
 import type {RecentProject} from "../model/recentProjects";
 
 export interface StartScreenAction {
@@ -44,6 +45,7 @@ export class StartScreen {
         const document = this.document;
         this.root = element(document, "main", "start-screen");
         const title = element(document, "h1", "start-title", "JsEngine editor");
+        const outdated = element(document, "p", "start-outdated", DOM_EDITOR_OUTDATED_TEXT);
         this.actions = element(document, "div", "start-actions");
         this.actions.append(startActionButton(button(document, "Open project…", options.openProject, "start-button start-primary"), "open"));
         if (options.samples.length > 0) {
@@ -59,7 +61,7 @@ export class StartScreen {
         recentSection.append(element(document, "h2", undefined, "Recent projects"));
         this.recentList = element(document, "ul", "start-recent-list");
         recentSection.append(this.recentList);
-        this.root.append(title, this.actions, note, this.message, recentSection);
+        this.root.append(title, outdated, this.actions, note, this.message, recentSection);
         body.append(this.root);
     }
 
