@@ -218,6 +218,7 @@ const LONG_FILE_REASONS: Readonly<Record<string, string>> = {
     "src/editor/app/scripts/projectSessionOpening.ts": "the app's project opener: picking the page, provided or relayed host, pairing with a shared server and opening the session",
     "src/editor/app/scripts/editorAppBlueprints.ts": "the app's blueprint graphs: editors bound to the workspace, open, reveal a node, show, close, a canvas controller per graph, the look, the pending palette and framing, the debug session and reports through the project server, and the zoomed layers' scale and view",
     "src/editor/app/scripts/blueprintCanvasInput.ts": "one input system routing pointer presses, moves, releases, wheel zoom and window blur to the shown blueprint canvas, holding a drag until every button is up",
+    "src/editor/app/scripts/toolbarMenus.ts": "one system for every toolbar-style menu button (Steps, target, aspect, blueprint graph): each kind's text, problem and entries, the open menu it follows and the choice it runs",
     "src/editor/app/scripts/sceneViewInput.ts": "one input system routing pointer, wheel, key and focus events to the Scene view under or holding the pointer",
     "src/editor/desktop/animationSmokeSteps.ts": "animation smoke fixtures: sheet, clip, scene and Aseprite file texts plus the preview and clip-choice steps",
     "src/editor/desktop/audioSmokeFlow.ts": "one audio smoke flow: clip panes, preview and preload checks and in-game playback with their selectors",

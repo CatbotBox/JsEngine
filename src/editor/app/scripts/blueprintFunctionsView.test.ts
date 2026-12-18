@@ -5,14 +5,15 @@ import {Key, NO_MODIFIERS, PointerButton} from "@jsengine/engine/input";
 import {HALF} from "@jsengine/engine/math";
 import type {RenderBackendKind} from "@jsengine/engine/rendering";
 import type {SceneJsonObject} from "@jsengine/engine/scene";
-import {UiDropdown, UiPicker, UiRect} from "@jsengine/engine/ui";
-import {BLUEPRINT_REPORT_DELAY_MS, EVENT_GRAPH} from "../../model/blueprints";
+import {UiMenuRow, UiPicker, UiRect, UiText} from "@jsengine/engine/ui";
+import {BLUEPRINT_REPORT_DELAY_MS, EVENT_GRAPH, graphTitleOf} from "../../model/blueprints";
 import type {BlueprintPoint, BlueprintReportPinDirection} from "../../model/blueprints";
 import {functionNamed} from "../../model/blueprints/blueprintFunctionEdits";
 import {nodesOf} from "../../model/blueprints/blueprintGraphJson";
 import {allNodesOf} from "../../model/blueprints/blueprintPinEdits";
 import {GRAPH_PATH, interopText, sampleState, sampleText, TEST_FUNCTION, TEST_PALETTE} from "../../model/blueprints/blueprintTestGraph";
-import {BLUEPRINT_GRAPH_DROPDOWN} from "./blueprintGraphSelect";
+import {dropdownText} from "../../model/toolbarTexts";
+import {BLUEPRINT_GRAPH_SELECTOR} from "./blueprintGraphSelect";
 import {FUNCTION_TYPE_NAME} from "./blueprintFunctionDetails";
 import {blueprintEventTypeName, OPEN_FUNCTION_BUTTON} from "./blueprintInteropDetails";
 import {nodeBoxesOf, pinEndAnchor} from "./blueprintNodeBoxes";
@@ -59,8 +60,21 @@ for (const backend of BACKENDS) {
         }
 
         function graphChoices(): readonly unknown[] {
-            const dropdown = app.component(named(BLUEPRINT_GRAPH_DROPDOWN), UiDropdown);
-            return [dropdown.options, dropdown.selected];
+            const titles = app.project.commands.blueprint.showGraph.choices().map(graphTitleOf);
+            const shown = app.component(named(BLUEPRINT_GRAPH_SELECTOR), UiText).text;
+            return [titles, titles.findIndex(title => dropdownText(title) === shown)];
+        }
+
+        async function pickGraph(title: string): Promise<void> {
+            await app.click(named(BLUEPRINT_GRAPH_SELECTOR));
+            const index = app.project.commands.blueprint.showGraph.choices().map(graphTitleOf).indexOf(title);
+            let row: Entity | undefined;
+            new EntityQuery(app.world, [UiMenuRow, UiRect]).stream({read: {menuRow: UiMenuRow}}, {includeEntity: true}).forEach(({entity, menuRow}) => {
+                if (menuRow.index === index) row = entity;
+            });
+            if (row === undefined) throw new Error(`the graph menu shows no ${title}`);
+            await app.click(row);
+            await app.settle();
         }
 
         function fieldWidget(typeName: string, key: string): Entity {
@@ -134,14 +148,14 @@ for (const backend of BACKENDS) {
         test("the graph selector lists the event graph and each function, and picking one shows and edits that graph, with Ctrl+Z undoing there", async () => {
             await opened();
             expect(graphChoices()).toEqual([[EVENT_GRAPH_TITLE, TEST_FUNCTION], 0]);
-            await app.pickFrom(named(BLUEPRINT_GRAPH_DROPDOWN), TEST_FUNCTION);
+            await pickGraph(TEST_FUNCTION);
             await settledFrame();
             expect([app.canvas.editor.graph, shownIds(), graphChoices()[1]]).toEqual([TEST_FUNCTION, BODY_NODES, 1]);
             const before = nodesOf(fileFunction(TEST_FUNCTION)!).find(node => node.id === "double")!.at, from = headerPoint("double");
             await drag(from, {x: from.x + DRAG_ACROSS, y: from.y});
             const moved = nodesOf(fileFunction(TEST_FUNCTION)!).find(node => node.id === "double")!.at;
             expect([moved !== before, nodesOf(app.canvas.editor.fileState!).length]).toEqual([true, nodesOf(JSON.parse(interopText())).length]);
-            await app.pickFrom(named(BLUEPRINT_GRAPH_DROPDOWN), EVENT_GRAPH_TITLE);
+            await pickGraph(EVENT_GRAPH_TITLE);
             await settledFrame();
             expect([app.canvas.editor.graph, shownIds().includes("callAdd")]).toEqual([EVENT_GRAPH, true]);
             await click(emptySpot());
@@ -195,7 +209,7 @@ for (const backend of BACKENDS) {
             await click(at);
             await settledFrame();
             expect([app.canvas.editor.graph, shownIds()]).toEqual([TEST_FUNCTION, BODY_NODES]);
-            await app.pickFrom(named(BLUEPRINT_GRAPH_DROPDOWN), EVENT_GRAPH_TITLE);
+            await pickGraph(EVENT_GRAPH_TITLE);
             await settledFrame();
             await click(headerPoint("callAdd"));
             await settledFrame();

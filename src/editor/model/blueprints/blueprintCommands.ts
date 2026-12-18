@@ -2,6 +2,8 @@ import type {BlueprintDebugWatch} from "../blueprintDebugWatch";
 import type {Command, CommandRegistry} from "../commandRegistry";
 import type {BlueprintCanvasController} from "./blueprintCanvasController";
 import type {BlueprintEditors} from "./blueprintEditors";
+import {showGraphSpec} from "./blueprintGraphCommand";
+import type {BlueprintGraphName} from "./blueprintShownGraph";
 import {copySelection, deleteSelection, duplicateSelection, hasSelection, selectAll} from "./blueprintSelectionActions";
 import {UNZOOMED} from "./blueprintZoom";
 
@@ -27,6 +29,7 @@ export interface BlueprintCommands {
     readonly resetZoom: Command<void>;
     readonly toggleBreakpoint: Command<void>;
     readonly save: Command<void>;
+    readonly showGraph: Command<BlueprintGraphName>;
 }
 
 export const BLUEPRINT_CATEGORY = "Blueprint";
@@ -91,5 +94,6 @@ export function registerBlueprintCommands(registry: CommandRegistry, source: Blu
             },
             run: () => void source.editors()?.active?.save(),
         }),
+        showGraph: registry.addTargeted(showGraphSpec(source, BLUEPRINT_CATEGORY, NO_BLUEPRINT_OPEN_REASON)),
     };
 }
