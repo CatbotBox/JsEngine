@@ -193,7 +193,7 @@ class GraphResolver {
         for (const pin of resolved.pins.values()) {
             const isRequiredData = pin.direction === "in" && pin.type !== "exec" && pin.fallback === undefined && pin.optional !== true;
             if (!isRequiredData || this.linkedInputs.has(pinKey(node.id, pin.name)) || Object.hasOwn(node.values, pin.name)) continue;
-            this.problems.node(node.id, pinKey(node.id, pin.name), `needs a link or a value in values.${pin.name}`);
+            this.problems.node(node.id, pinKey(node.id, pin.name), "needs a link or a value");
         }
     }
 

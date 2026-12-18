@@ -1,7 +1,7 @@
 import type {TextColor} from "@jsengine/engine/rendering";
 import type {SceneJsonObject} from "@jsengine/engine/scene";
 import type {BlueprintTraceValues} from "../../model/blueprintDebugTraces";
-import {EXEC_PIN_TYPE, literalControlOf, literalTextOf, pinReference, shownLiteralValue, traceValueText} from "../../model/blueprints";
+import {blueprintProblemText, EXEC_PIN_TYPE, literalControlOf, literalTextOf, pinReference, shownLiteralValue, traceValueText} from "../../model/blueprints";
 import type {BlueprintNodeLayout, BlueprintPinLayout, BlueprintReportProblem} from "../../model/blueprints";
 import type {EditorAppBlueprintLook} from "./blueprintLook";
 import type {BlueprintNodeBox} from "./blueprintNodeBoxes";
@@ -49,10 +49,6 @@ export interface BlueprintNodeFacts {
 
 const PROBLEM_SEPARATOR = "\n";
 
-export function problemText(problem: BlueprintReportProblem): string {
-    return `${problem.subject}: ${problem.message}`;
-}
-
 function headerColorOf(node: BlueprintNodeLayout, facts: BlueprintNodeFacts, look: EditorAppBlueprintLook): TextColor {
     if (look.outlinesOrNone !== undefined) return look.headers[nodeKindOf(node)];
     if (facts.hit) return look.debug.hit;
@@ -91,6 +87,6 @@ export function shownNodeOf(node: BlueprintNodeLayout, box: BlueprintNodeBox, fa
         headerHeight: box.header,
         rowHeight: box.row,
         rows,
-        tooltip: facts.problems.map(problemText).join(PROBLEM_SEPARATOR),
+        tooltip: facts.problems.map(problem => blueprintProblemText(problem, "onItsNode")).join(PROBLEM_SEPARATOR),
     };
 }

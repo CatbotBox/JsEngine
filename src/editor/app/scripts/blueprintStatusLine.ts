@@ -3,11 +3,10 @@ import type {SystemCtor} from "@jsengine/engine/core";
 import {RenderingSystemGroup} from "@jsengine/engine/rendering";
 import {TranslationSystemGroup} from "@jsengine/engine/translation";
 import {UiText, UiTooltip} from "@jsengine/engine/ui";
-import {graphProblems} from "../../model/blueprints";
+import {blueprintProblemText, graphProblems} from "../../model/blueprints";
 import type {BlueprintCanvasController} from "../../model/blueprints";
 import {EditorAppBlueprintInputSystem} from "./blueprintCanvasInput";
 import {EditorAppBlueprintStatus} from "./blueprintComponents";
-import {problemText} from "./blueprintShownNodes";
 import {EditorAppProject} from "./editorAppProject";
 
 export const BLUEPRINT_STATUS_HINT = "Right click or Space adds a node, drag from a pin to connect, middle or right drag pans";
@@ -25,7 +24,7 @@ export function blueprintStatusOf(canvas: BlueprintCanvasController, debugStatus
     if (canvas.status !== undefined) parts.push(canvas.status);
     if (editor.problem !== undefined) parts.push(editor.problem);
     if (editor.reportError !== undefined) parts.push(BLUEPRINT_REPORT_FAILED_PREFIX + editor.reportError);
-    if (report !== undefined && layout !== undefined) parts.push(...graphProblems(report, new Set(layout.byId.keys())).map(problemText));
+    if (report !== undefined && layout !== undefined) parts.push(...graphProblems(report, new Set(layout.byId.keys())).map(problem => blueprintProblemText(problem, "inTheGraph")));
     if (editor.changedOnDisk) parts.push(BLUEPRINT_CHANGED_ON_DISK_TEXT);
     return parts.length === 0 ? BLUEPRINT_STATUS_HINT : parts.join(STATUS_SEPARATOR);
 }

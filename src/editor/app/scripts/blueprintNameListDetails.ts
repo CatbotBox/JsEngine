@@ -1,6 +1,6 @@
 import type {Entity} from "@jsengine/engine/core";
 import type {EditorFieldDescription} from "../../editorProtocol";
-import {addListedName, BLUEPRINT_NAME_LISTS, removeListedName} from "../../model/blueprints";
+import {addListedName, BLUEPRINT_NAME_LISTS, NAME_LIST_LABELS, removeListedName} from "../../model/blueprints";
 import type {BlueprintDocument, BlueprintEditor, BlueprintNameList} from "../../model/blueprints";
 import {detailsLine, detailsRowWithButton, detailsText} from "./blueprintDetailsBuild";
 import type {BlueprintDetailsBuild} from "./blueprintDetailsBuild";
@@ -26,9 +26,9 @@ export interface ListedNamesSource extends NameListLook {
 }
 
 export const NAME_LIST_LOOKS: Readonly<Record<BlueprintNameList, NameListLook>> = {
-    requires: {heading: "Requires", placeholder: "Search components", emptyLabel: "Add a component"},
-    after: {heading: "Runs after", placeholder: "Search systems", emptyLabel: "Add a system"},
-    before: {heading: "Runs before", placeholder: "Search systems", emptyLabel: "Add a system"},
+    requires: {heading: NAME_LIST_LABELS.requires.heading, placeholder: "Search components", emptyLabel: "Add a component"},
+    after: {heading: NAME_LIST_LABELS.after.heading, placeholder: "Search systems", emptyLabel: "Add a system"},
+    before: {heading: NAME_LIST_LABELS.before.heading, placeholder: "Search systems", emptyLabel: "Add a system"},
 };
 export const NOTHING_LISTED_TEXT = "None";
 export const REMOVE_LISTED_TEXT = "Remove";

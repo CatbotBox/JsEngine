@@ -1,5 +1,7 @@
 import {describe, expect, test} from "../../engine/testing/harness";
 import {BLUEPRINT_FILE_FORMAT, BLUEPRINT_FILE_VERSION, parseBlueprintFile} from "../../engine/blueprints/blueprintFile";
+import {blueprintProblemText} from "../../editor/model/blueprints/blueprintProblemText";
+import type {BlueprintProblemPlace} from "../../editor/model/blueprints/blueprintProblemText";
 import {describeBlueprintProblem} from "./blueprintProblems";
 import {compileBlueprint} from "./compileBlueprint";
 import type {CompiledBlueprint} from "./compileBlueprint";
@@ -34,6 +36,8 @@ const ASSET_PATHS = [SHOT_PATH, LEVEL_SCENE_PATH];
 const DEFAULT_VARIABLES: readonly GraphVariable[] = [{name: "speed", type: "number", default: 2}, {name: "label", type: "string", default: "mover"}];
 const NODE_SPACING = 240;
 const NO_SOURCE = "";
+const EDITOR_PROBLEM_PLACES: readonly BlueprintProblemPlace[] = ["onItsNode", "inTheGraph"];
+const DOCUMENT_PATH = /\b(?:values|settings|component|variables|functions)[.[]/;
 
 function graph(nodes: readonly GraphNode[], links: readonly GraphLink[], overrides: GraphOverrides = {}): CompiledBlueprint {
     const document = parseBlueprintFile({
@@ -53,6 +57,8 @@ function expectProblems(compiled: CompiledBlueprint, expected: readonly Expected
     expect(compiled.problems.map(({path, nodeId, subject}) => ({path, nodeId, subject}))).toEqual(expected.map(({nodeId, subject}) => ({path: PATH, nodeId, subject})));
     const unexpectedMessages = compiled.problems.filter((problem, index) => !expected[index].message.test(problem.message)).map(describeBlueprintProblem);
     expect(unexpectedMessages).toEqual([]);
+    const shownInEditor = compiled.problems.flatMap(problem => EDITOR_PROBLEM_PLACES.map(place => blueprintProblemText(problem, place)));
+    expect(shownInEditor.filter(text => DOCUMENT_PATH.test(text))).toEqual([]);
     expect(compiled.source).toBe(NO_SOURCE);
     expect(compiled.nodeMap).toEqual([]);
 }
@@ -99,7 +105,7 @@ describe("compileBlueprint problems", () => {
 
     test("an unconnected required input names the node and the pin", () => {
         const compiled = graph([["tick", "event.tick"], ["place", "field.set", {field: "LocalPosition.xyz"}]], [["tick.then", "place.in"]]);
-        expectProblems(compiled, [{nodeId: "place", subject: "place.value", message: /needs a link or a value in values\.value/}]);
+        expectProblems(compiled, [{nodeId: "place", subject: "place.value", message: /needs a link or a value/}]);
     });
 
     test("a literal of the wrong type names the node and the value key", () => {
@@ -129,7 +135,7 @@ describe("compileBlueprint problems", () => {
 
     test("setting a field of a component the graph does not require is refused", () => {
         const compiled = graph([["tick", "event.tick"], ["grow", "field.set", {field: "LocalScale.xyz", value: [2, 2, 2]}]], [["tick.then", "grow.in"]]);
-        expectProblems(compiled, [{nodeId: "grow", subject: "LocalScale.xyz", message: /LocalScale is not in component\.requires/}]);
+        expectProblems(compiled, [{nodeId: "grow", subject: "LocalScale.xyz", message: /LocalScale is not one of the graph's required components/}]);
     });
 
     test("a resource read through field.get points at resource.get", () => {
