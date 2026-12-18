@@ -4,8 +4,9 @@ import {BlueprintCanvasController} from "./blueprintCanvasController";
 import {BlueprintEditor} from "./blueprintEditor";
 import type {BlueprintPoint} from "./blueprintGeometry";
 import {NODE_HEADER_HEIGHT, PIN_ROW_HEIGHT} from "./blueprintLayout";
-import {commitLiteralText, editableLiteralOf, literalEditText, parsedLiteralText, shownLiteralValue} from "./blueprintLiteralEdits";
+import {commitLiteralText, editableLiteralOf, literalEditText, parsedLiteralText} from "./blueprintLiteralEdits";
 import type {BlueprintLiteralTarget} from "./blueprintLiteralEdits";
+import {shownLiteralValue} from "./blueprintLiteralShown";
 import {DRAW_NODE_AT, GRAPH_PATH, literalsText} from "./blueprintTestGraph";
 import {blueprintFixture} from "./blueprintTestHarness";
 import {BlueprintView} from "./blueprintView";
@@ -19,6 +20,7 @@ const DRAG_DISTANCE = 40;
 const ROW_MIDDLE = 0.5;
 const ADD_B: BlueprintLiteralTarget = {nodeId: "add", pin: "b"};
 const PRINT_VALUE: BlueprintLiteralTarget = {nodeId: "print", pin: "value"};
+const DRAW_SOUND: BlueprintLiteralTarget = {nodeId: "draw", pin: "sound"};
 const DRAW_AT = DRAW_NODE_AT;
 
 function rowPoint(nodeAt: readonly number[], row: number): BlueprintPoint {
@@ -58,18 +60,23 @@ describe("blueprint literal edits", () => {
         expect([literalEditText([1, 2.5]), literalEditText("hi"), literalEditText(0.25), literalEditText(null)]).toEqual(["1, 2.5", "hi", "0.25", ""]);
         expect([shownLiteralValue("number", 4, 0), shownLiteralValue("number", undefined, 1), shownLiteralValue("vec2", undefined, undefined), shownLiteralValue("boolean", undefined, undefined)])
             .toEqual([4, 1, [0, 0], false]);
-        expect([shownLiteralValue("entity", undefined, undefined), shownLiteralValue("audioClip", undefined, undefined)]).toEqual([undefined, undefined]);
+        expect([shownLiteralValue("entity", undefined, undefined), shownLiteralValue("audioClip", undefined, undefined), shownLiteralValue("any", undefined, undefined)]).toEqual([null, null, ""]);
     });
 
-    test("clicking an unlinked input's value selects its node and opens its text edit; a linked, an asset or an exec input opens nothing", async () => {
+    test("clicking an unlinked input's value selects its node and opens its text edit, an asset's value opens its pick, and a linked or an exec input opens nothing", async () => {
         const {editor, canvas, clickLiteral} = await literalFixture();
         clickLiteral(rowPoint([0, 160], 1), ADD_B);
-        expect([editor.selection.nodes, canvas.literal?.target, canvas.literal?.value]).toEqual([["add"], ADD_B, 0]);
-        canvas.closeLiteral();
+        expect([editor.selection.nodes, canvas.literal?.target, canvas.literal?.value, canvas.pickedLiteral]).toEqual([["add"], ADD_B, 0, undefined]);
+        canvas.closeLiteral(DRAW_SOUND);
+        expect(canvas.literal?.target).toEqual(ADD_B);
+        canvas.closeLiteral(ADD_B);
         clickLiteral({x: 300, y: 54}, PRINT_VALUE);
-        clickLiteral(rowPoint(DRAW_AT, 5), {nodeId: "draw", pin: "sound"});
+        expect([canvas.literal, canvas.pickedLiteral]).toEqual([undefined, undefined]);
+        clickLiteral(rowPoint(DRAW_AT, 5), DRAW_SOUND);
+        expect([canvas.literal, canvas.pickedLiteral?.target, canvas.pickedLiteral?.value]).toEqual([undefined, DRAW_SOUND, null]);
+        canvas.closeLiteral(DRAW_SOUND);
         clickLiteral(rowPoint(DRAW_AT, 0), {nodeId: "draw", pin: "in"});
-        expect([editor.selection.nodes, canvas.literal]).toEqual([["draw"], undefined]);
+        expect([editor.selection.nodes, canvas.literal, canvas.pickedLiteral]).toEqual([["draw"], undefined, undefined]);
         expect(editableLiteralOf(editor, PRINT_VALUE)).toBeUndefined();
     });
 

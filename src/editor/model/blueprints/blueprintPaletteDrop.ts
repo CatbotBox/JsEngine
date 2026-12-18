@@ -3,6 +3,7 @@ import {addNodes, connect} from "./blueprintGraphActions";
 import type {BlueprintGraphEditing} from "./blueprintGraphEditing";
 import type {BlueprintPoint} from "./blueprintGeometry";
 import {linksOf, nodeIdsOf} from "./blueprintGraphJson";
+import {literalCharactersOf} from "./blueprintLiteralShown";
 import {nodeWidthOf} from "./blueprintNodeWidths";
 import {firstConnection} from "./blueprintPalette";
 import type {BlueprintPinTarget} from "./blueprintPinRules";
@@ -12,7 +13,8 @@ const DROP_COALESCE_PREFIX = "blueprint.paletteDrop:";
 let nextDrop = 1;
 
 function nodeCornerFor(editor: BlueprintGraphEditing, entry: BlueprintPaletteEntry, at: BlueprintPoint, targetOrUndefined: BlueprintPinTarget | undefined): BlueprintPoint {
-    return targetOrUndefined?.pin.direction === "in" ? {x: at.x - nodeWidthOf(entry.title, entry.pins, editor.textMeasure), y: at.y} : at;
+    if (targetOrUndefined?.pin.direction !== "in") return at;
+    return {x: at.x - nodeWidthOf(entry.title, entry.pins, editor.textMeasure, input => literalCharactersOf(input, entry.values[input.name])), y: at.y};
 }
 
 export function addPaletteNode(editor: BlueprintGraphEditing, entry: BlueprintPaletteEntry, at: BlueprintPoint, targetOrUndefined: BlueprintPinTarget | undefined): string | undefined {

@@ -1,12 +1,12 @@
 import type {TextColor} from "@jsengine/engine/rendering";
 import type {SceneJsonObject} from "@jsengine/engine/scene";
 import type {BlueprintTraceValues} from "../../model/blueprintDebugTraces";
-import {EXEC_PIN_TYPE, literalControlOf, pinReference, shownLiteralValue, traceValueText} from "../../model/blueprints";
+import {EXEC_PIN_TYPE, literalControlOf, literalTextOf, pinReference, shownLiteralValue, traceValueText} from "../../model/blueprints";
 import type {BlueprintNodeLayout, BlueprintPinLayout, BlueprintReportProblem} from "../../model/blueprints";
 import type {EditorAppBlueprintLook} from "./blueprintLook";
 import type {BlueprintNodeBox} from "./blueprintNodeBoxes";
 import {rowCountOf} from "./blueprintNodeBoxes";
-import {literalTextOf, nodeKindOf, pinColorOf} from "./blueprintNodeLook";
+import {nodeKindOf, pinColorOf} from "./blueprintNodeLook";
 
 export interface ShownPin {
     readonly name: string;

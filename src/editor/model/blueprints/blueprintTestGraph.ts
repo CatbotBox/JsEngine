@@ -14,6 +14,7 @@ export const TEST_PINS: Readonly<Record<string, readonly BlueprintReportPin[]>> 
     "math.round": [{name: "value", direction: "in", type: "number"}, {name: "rounded", direction: "out", type: "integer"}],
     "entity.self": [{name: "entity", direction: "out", type: "entity"}],
     "entity.flag": [{name: "value", direction: "out", type: "boolean"}],
+    "entity.hasComponent": [{name: "entity", direction: "in", type: "entity"}, {name: "has", direction: "out", type: "boolean"}],
     "variable.get": [{name: "value", direction: "out", type: "number"}],
     "function.entry": [{name: "then", direction: "out", type: "exec"}, {name: "points", direction: "out", type: "number"}],
     "function.return": [{name: "in", direction: "in", type: "exec"}, {name: "total", direction: "in", type: "number"}],
@@ -73,6 +74,13 @@ export const DRAW_NODE_AT: readonly [number, number] = [480, 160];
 export function literalsText(): string {
     const sample = sampleState();
     return blueprintJsonText({...sample, nodes: [...nodesOf(sample), {id: "draw", type: "debug.draw", at: [...DRAW_NODE_AT], values: {}}]});
+}
+
+export const HAS_NODE_AT: readonly [number, number] = [480, 320];
+
+export function picksText(): string {
+    const sample = sampleState(), has = {id: "has", type: "entity.hasComponent", at: [...HAS_NODE_AT], values: {component: "Health"}};
+    return blueprintJsonText({...sample, nodes: [...nodesOf(sample), {id: "draw", type: "debug.draw", at: [...DRAW_NODE_AT], values: {}}, has]});
 }
 
 export function interopState(): BlueprintState {

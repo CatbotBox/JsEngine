@@ -4,25 +4,20 @@ import {Key} from "@jsengine/engine/input";
 import type {KeyDownEvent} from "@jsengine/engine/input";
 import {RenderingSystemGroup} from "@jsengine/engine/rendering";
 import {TranslationSystemGroup} from "@jsengine/engine/translation";
-import {KEYBOARD_FOCUS, POINTER_FOCUS, UiBox, UiEvents, UiFocus, UiKeyHandlers, UiOffset, UiScale, UiSize, UiTextField} from "@jsengine/engine/ui";
+import {KEYBOARD_FOCUS, POINTER_FOCUS, UiEvents, UiFocus, UiKeyHandlers, UiScale, UiSize, UiTextField} from "@jsengine/engine/ui";
 import type {UiKeyHandler} from "@jsengine/engine/ui";
-import {commitLiteralText, literalEditText, pinLayoutOf, sameLiteralTarget} from "../../model/blueprints";
+import {commitLiteralText, literalEditText, sameLiteralTarget} from "../../model/blueprints";
 import type {BlueprintCanvasController, BlueprintEditableLiteral, BlueprintLiteralTarget} from "../../model/blueprints";
 import {EditorAppBlueprintInputSystem} from "./blueprintCanvasInput";
 import {EditorAppBlueprintLiterals} from "./blueprintComponents";
-import {nodeBoxOf} from "./blueprintNodeBoxes";
-import type {BlueprintNodeBox} from "./blueprintNodeBoxes";
-import {nodeFactsOf} from "./blueprintNodeFacts";
-import {addPin, paddedRow} from "./blueprintNodeParts";
-import {shownNodeOf} from "./blueprintShownNodes";
+import {openLiteralRow, placeLiteralLayer, placeLiteralRow} from "./blueprintLiteralRows";
 import {EditorAppBlueprintViewSystem} from "./blueprintViewPanel";
-import {fillWidth, fixedSize} from "./dialogTree";
+import {fillWidth} from "./dialogTree";
 import type {EditorAppBlueprints} from "./editorAppBlueprints";
 import {EditorAppProject} from "./editorAppProject";
 import {fieldBox} from "./inspectorDrawer";
 import {entitiesIncludingDisabled} from "./shownEntities";
 import {destroyUiTrees} from "./uiTrees";
-import {UiTreeBuilder} from "./uiTreeBuilder";
 
 interface LiteralSession {
     readonly canvas: BlueprintCanvasController;
@@ -31,13 +26,6 @@ interface LiteralSession {
     readonly field: Entity;
     readonly startText: string;
     focused: boolean;
-}
-
-interface LiteralRow {
-    readonly box: BlueprintNodeBox;
-    readonly row: number;
-    readonly left: number;
-    readonly top: number;
 }
 
 type LiteralFinish = "commit" | "drop";
@@ -100,46 +88,15 @@ export class EditorAppBlueprintLiteralSystem extends System {
         if (this._session === undefined && canvas !== undefined && edited !== undefined && layer !== undefined) this.open(blueprints, canvas, edited, layer);
         const opened = this._session;
         if (opened !== undefined && !opened.focused && this.entityManager.exists(opened.field)) focus.focus(opened.field, KEYBOARD_FOCUS);
-        if (canvas !== undefined && layer !== undefined) this.place(blueprints, canvas, layer);
-    }
-
-    private rowOf(blueprints: EditorAppBlueprints, canvas: BlueprintCanvasController, target: BlueprintLiteralTarget): LiteralRow | undefined {
-        const node = canvas.editor.layout?.byId.get(target.nodeId), placed = pinLayoutOf(node, target.pin, "in");
-        if (node === undefined || placed === undefined) return undefined;
-        const box = nodeBoxOf(node, blueprints.contentViewOf(canvas.view), blueprints.look.placementStep);
-        return {box, row: placed.row, left: box.left, top: box.top + box.header + placed.row * box.row};
+        if (canvas === undefined || layer === undefined) return;
+        placeLiteralLayer(this.world, blueprints, canvas, layer);
+        if (this._session !== undefined) placeLiteralRow(this.world, blueprints, canvas, this._session.target, this._session.row);
     }
 
     private open(blueprints: EditorAppBlueprints, canvas: BlueprintCanvasController, edited: BlueprintEditableLiteral, layer: Entity): void {
-        const editor = canvas.editor, layout = editor.layout, document = editor.document, node = layout?.byId.get(edited.target.nodeId);
-        const placed = this.rowOf(blueprints, canvas, edited.target);
-        if (layout === undefined || document === undefined || node === undefined || placed === undefined) return;
-        const look = blueprints.look, {box, row, left, top} = placed;
-        const shown = shownNodeOf(node, box, nodeFactsOf(editor, document, layout, blueprints.debug.shownOf(editor))(node.id), look).rows[row];
-        const tree = new UiTreeBuilder(this.world, TREE_NAME);
-        const entity = tree.add(layer, "row", [Object.assign(new UiOffset(), {x: left, y: top}), fixedSize(box.width, box.row), Object.assign(new UiBox(), {background: look.body}), paddedRow(look.paddingX, look.pinGap)]);
-        if (shown?.input !== undefined) addPin(tree, entity, "in", shown.input, look);
-        const text = literalEditText(edited.value);
-        const field = tree.add(entity, "field", [Object.assign(new UiTextField(), {text, foreground: look.text}), fillWidth(), fieldBox(this.world)]);
-        if (shown?.output !== undefined) addPin(tree, entity, "out", shown.output, look);
-        tree.finishReplacingChildrenOf(layer);
-        this._session = {canvas, target: edited.target, row: entity, field, startText: text, focused: false};
-    }
-
-    private place(blueprints: EditorAppBlueprints, canvas: BlueprintCanvasController, layer: Entity): void {
-        const entityManager = this.entityManager, size = blueprints.placement.size, layerScale = blueprints.layerScaleOf(canvas.view);
-        const scale = entityManager.getComponent<UiScale>(layer, UiScale)!, layerSize = entityManager.getComponent<UiSize>(layer, UiSize)!;
-        if (scale.scale !== layerScale) scale.scale = layerScale;
-        if (layerSize.width !== size.width) layerSize.width = size.width;
-        if (layerSize.height !== size.height) layerSize.height = size.height;
-        const session = this._session, placed = session === undefined ? undefined : this.rowOf(blueprints, canvas, session.target);
-        if (session === undefined || placed === undefined || !entityManager.exists(session.row)) return;
-        const offset = entityManager.getComponent<UiOffset>(session.row, UiOffset)!, rowSize = entityManager.getComponent<UiSize>(session.row, UiSize)!;
-        const {box, left, top} = placed;
-        if (offset.x !== left) offset.x = left;
-        if (offset.y !== top) offset.y = top;
-        if (rowSize.width !== box.width) rowSize.width = box.width;
-        if (rowSize.height !== box.row) rowSize.height = box.row;
+        const text = literalEditText(edited.value), look = blueprints.look;
+        const opened = openLiteralRow(this.world, blueprints, canvas, edited.target, layer, TREE_NAME, (tree, row) => tree.add(row, "field", [Object.assign(new UiTextField(), {text, foreground: look.text}), fillWidth(), fieldBox(this.world)]));
+        if (opened !== undefined) this._session = {canvas, target: edited.target, row: opened.row, field: opened.widget, startText: text, focused: false};
     }
 
     private finish(how: LiteralFinish): void {
@@ -152,7 +109,7 @@ export class EditorAppBlueprintLiteralSystem extends System {
             const result = commitLiteralText(session.canvas.editor, session.target, text);
             if (result.kind === "refused") project.workspace?.notice("warn", result.reason);
         }
-        if (sameLiteralTarget(session.canvas.literal?.target, session.target)) session.canvas.closeLiteral();
+        session.canvas.closeLiteral(session.target);
         if (focus.focused === session.field) focus.focus(project.blueprints.placement.canvas, POINTER_FOCUS);
         destroyUiTrees(this.world, commandBufferOf(this.world), [session.row]);
     }

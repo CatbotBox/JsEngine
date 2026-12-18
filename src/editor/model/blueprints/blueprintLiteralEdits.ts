@@ -1,20 +1,18 @@
-import {blueprintValueExpectation, defaultBlueprintValue, isBlueprintValue, isBlueprintValueType} from "../../../engine/blueprints/blueprintValues";
-import type {BlueprintValue} from "../../../engine/blueprints/blueprintValues";
+import {blueprintValueExpectation, isBlueprintValue, isBlueprintValueType} from "../../../engine/blueprints/blueprintValues";
 import type {SceneJsonValue} from "../../../engine/scene/sceneDocument";
 import type {BlueprintReportPin} from "../../project/blueprintReportApi";
 import {setLiteral} from "./blueprintGraphActions";
 import type {BlueprintGraphEditing} from "./blueprintGraphEditing";
 import {pinReference} from "./blueprintGraphJson";
 import {pinLayoutOf} from "./blueprintLayout";
+import {literalControlOf, shownLiteralValue} from "./blueprintLiteralShown";
+import type {BlueprintLiteralControl, BlueprintLiteralValue} from "./blueprintLiteralShown";
+import {ANY_PIN_TYPE} from "./blueprintPinRules";
 
 export interface BlueprintLiteralTarget {
     readonly nodeId: string;
     readonly pin: string;
 }
-
-export type BlueprintLiteralControl = "text" | "toggle";
-
-export type BlueprintLiteralValue = SceneJsonValue | BlueprintValue;
 
 export interface BlueprintEditableLiteral {
     readonly target: BlueprintLiteralTarget;
@@ -29,8 +27,6 @@ export type BlueprintLiteralCommit =
     | {readonly kind: "refused", readonly reason: string}
     | {readonly kind: "gone"};
 
-const TEXT_TYPES: ReadonlySet<string> = new Set(["number", "integer", "string", "vec2", "vec3"]);
-const TOGGLE_TYPE = "boolean";
 const VECTOR_TYPES: ReadonlySet<string> = new Set(["vec2", "vec3"]);
 const VECTOR_SEPARATOR = ", ";
 const VECTOR_PARTS = /[\s,]+/;
@@ -39,17 +35,6 @@ const NO_TEXT = "";
 const SET: BlueprintLiteralCommit = {kind: "set"};
 const UNCHANGED: BlueprintLiteralCommit = {kind: "unchanged"};
 const GONE: BlueprintLiteralCommit = {kind: "gone"};
-
-export function literalControlOf(type: string): BlueprintLiteralControl | undefined {
-    if (type === TOGGLE_TYPE) return "toggle";
-    return TEXT_TYPES.has(type) ? "text" : undefined;
-}
-
-export function shownLiteralValue(type: string, valueOrNone: SceneJsonValue | undefined, fallbackOrNone: BlueprintValue | undefined): BlueprintLiteralValue | undefined {
-    if (valueOrNone !== undefined) return valueOrNone;
-    if (fallbackOrNone !== undefined) return fallbackOrNone;
-    return literalControlOf(type) !== undefined && isBlueprintValueType(type) ? defaultBlueprintValue(type) : undefined;
-}
 
 export function literalEditText(value: BlueprintLiteralValue): string {
     if (Array.isArray(value)) return value.join(VECTOR_SEPARATOR);
@@ -63,6 +48,7 @@ function numbersIn(text: string): number[] {
 }
 
 export function parsedLiteralText(type: string, text: string): SceneJsonValue | undefined {
+    if (type === ANY_PIN_TYPE) return text;
     if (!isBlueprintValueType(type) || literalControlOf(type) !== "text") return undefined;
     let value: SceneJsonValue;
     if (type === "string") value = text;

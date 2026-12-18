@@ -10,7 +10,7 @@ import {UI_MODAL_SYSTEMS, UI_TABS_SYSTEMS, UI_TREE_VIEW_SYSTEMS, UiKeyHandlers, 
 import type {BlueprintCanvasController, BlueprintPaletteEntry, BlueprintReportProblem} from "../../model/blueprints";
 import {blueprintStateOf} from "../../model/blueprints/blueprintFileAccess";
 import {reportFor, TEST_PALETTE} from "../../model/blueprints/blueprintTestGraph";
-import {FakeEditorWorld} from "../../model/fakeEditorWorld";
+import {FakeInspectedWorld} from "../../model/fakeInspectedWorld";
 import type {FakeProjectWorldSession} from "../../model/fakeProjectWorldSession";
 import {MemoryProjectTree} from "../../model/memoryProjectTree";
 import {appPanelRegistry, loadPanelInto} from "./appPanelLoading";
@@ -23,6 +23,7 @@ import {EditorAppBlueprintDetails} from "./blueprintComponents";
 import {EditorAppBlueprintDetailsSystem} from "./blueprintDetails";
 import {EditorAppBlueprintGraphSystem} from "./blueprintGraphSelect";
 import {EditorAppBlueprintLiteralSystem} from "./blueprintLiteralEditor";
+import {EditorAppBlueprintLiteralPickSystem} from "./blueprintLiteralPicker";
 import {EditorAppBlueprintPaletteSystem} from "./blueprintPalettePicker";
 import {EditorAppBlueprintStatusSystem} from "./blueprintStatusLine";
 import {EditorAppBlueprintTabsSystem} from "./blueprintTabs";
@@ -47,7 +48,7 @@ const SCREEN_HEIGHT = 48;
 const SCHEMAS: readonly SchemaEntry[] = [...SCENE_PANEL_SCHEMAS, ...HIERARCHY_SCHEMAS, ...markerSchemas([...Object.values(inspectorComponents), ...Object.values(systemsComponents), EditorAppBlueprintDetails])];
 const BLUEPRINT_SYSTEMS = [
     EditorAppSceneTabsSystem, EditorAppBlueprintTabsSystem, EditorAppBlueprintViewSystem, EditorAppBlueprintInputSystem, EditorAppBlueprintNodesSystem, EditorAppBlueprintLinesSystem, EditorAppBlueprintLiteralSystem,
-    EditorAppBlueprintPaletteSystem, EditorAppBlueprintStatusSystem, EditorAppBlueprintDetailsSystem, EditorAppBlueprintGraphSystem, EditorAppChoicePromptSystem, EditorAppToolbarMenuSystem, EditorAppSystemInspectorSystem,
+    EditorAppBlueprintLiteralPickSystem, EditorAppBlueprintPaletteSystem, EditorAppBlueprintStatusSystem, EditorAppBlueprintDetailsSystem, EditorAppBlueprintGraphSystem, EditorAppChoicePromptSystem, EditorAppToolbarMenuSystem, EditorAppSystemInspectorSystem,
 ];
 const HIERARCHY_SYSTEMS = [...UI_TREE_VIEW_SYSTEMS, EditorAppHierarchySystem, EditorAppHierarchySelectionSystem];
 const NOT_USED = (): Promise<never> => Promise.reject(new Error("not used"));
@@ -58,7 +59,7 @@ export class BlueprintViewTestWorld extends AppUiTestWorld {
     public problems: readonly BlueprintReportProblem[] = [];
     public palette: readonly BlueprintPaletteEntry[] = TEST_PALETTE;
     public worldSession: FakeProjectWorldSession | undefined;
-    public readonly editorWorld = new FakeEditorWorld();
+    public readonly editorWorld = new FakeInspectedWorld();
     private readonly named = new Map<string, Entity>();
     private readonly registry: ComponentSchemaRegistry;
     private readonly root: Entity;
