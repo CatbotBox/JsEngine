@@ -1,8 +1,8 @@
 import {afterEach, beforeEach, describe, expect, MemoryPlatform, test} from "@jsengine/engine/testing";
-import {Key} from "@jsengine/engine/input";
+import {Key, NO_MODIFIERS} from "@jsengine/engine/input";
 import {insertRenderBackendMarker} from "@jsengine/engine/rendering";
 import type {RenderBackendKind} from "@jsengine/engine/rendering";
-import {UI_LIST_SYSTEMS, UI_PICKER_SYSTEMS, UI_TABS_SYSTEMS, UI_TOGGLE_SYSTEMS, UiLayout, UiRect, UiSize, UiDropdown, UiTabs, UiText, UiTextField, UiToggle} from "@jsengine/engine/ui";
+import {UI_LIST_SYSTEMS, UI_PICKER_SYSTEMS, UI_TABS_SYSTEMS, UI_TOGGLE_SYSTEMS, UiLayout, UiRect, UiSize, UiDropdown, UiTabs, UiText, UiTextField, UiTextFieldState, UiToggle, UiFocus} from "@jsengine/engine/ui";
 import {inputMapText} from "../../model/inputMapDraft";
 import {MemoryProjectTree} from "../../model/memoryProjectTree";
 import type {ProjectServerServices} from "../../model/projectServerServices";
@@ -26,9 +26,12 @@ const TOO_LONG_SPLASH_MS = "99999";
 const SPLASH_MS = "3000";
 const MANIFEST = JSON.stringify({name: "Game", startScene: SCENE_PATH, resources: [{type: "InputMap", path: INPUT_PATH}]}, null, 2) + "\n";
 const INPUT_MAP = inputMapText({fields: {actions: []}, actions: [{name: "jump", bindings: [{kind: "key", key: "Space"}], saved: {}}]});
+const REFORMATTED_MANIFEST = JSON.stringify(JSON.parse(MANIFEST));
+const SHIFT = {...NO_MODIFIERS, shift: true};
 const RENAMED = "Renamed game";
 const DISCARD_INDEX = 1;
 const ONE_LINE = 1;
+const ONE_CHARACTER = 1;
 const PREFIX_LENGTH = 20;
 const SAVED_LATENCY_MS = 40;
 const TOO_MANY_CLIENTS = "9";
@@ -108,12 +111,12 @@ describe("EditorAppProjectSettingsSystem (File > Project Settings… in the edit
     }
 
     async function pickSplashMode(mode: (typeof SPLASH_MODES)[number]): Promise<void> {
-        const wanted = SPLASH_MODES.indexOf(mode);
-        const steps = Math.abs(wanted - splashModeShown());
-        for (let step = 0; step < steps; step++) {
-            await app.pickDropdownOption(app.named("projectSettings.manifest.splashMode"), splashModeShown() + Math.sign(wanted - splashModeShown()));
-            await app.settle();
-        }
+        await app.pickDropdownOption(app.named("projectSettings.manifest.splashMode"), SPLASH_MODES.indexOf(mode));
+        await app.settle();
+    }
+
+    function focusedName(): string | undefined {
+        return app.world.entityManager.nameOf(app.world.resources.getOrCreate(UiFocus).focused);
     }
 
     function splashModeShown(): number {
@@ -146,6 +149,34 @@ describe("EditorAppProjectSettingsSystem (File > Project Settings… in the edit
         await app.click(app.named("projectSettings.save"));
         await app.settle();
         expect(files.text(MANIFEST_PATH)).toBe(MANIFEST);
+    });
+
+    test("stepping the splash Mode dropdown with the arrow keys keeps focus on it through each rebuild", async () => {
+        await app.focus(app.named("projectSettings.manifest.splashMode"));
+        await app.press(Key.Down);
+        await app.press(Key.Down);
+        expect([focusedName(), splashModeShown(), shown("splashImage"), shown("splashText")]).toEqual(["projectSettings.manifest.splashMode", SPLASH_MODES.indexOf("custom"), true, true]);
+        await app.press(Key.Up);
+        expect([focusedName(), splashModeShown(), shown("splashImage"), shown("splashDuration")]).toEqual(["projectSettings.manifest.splashMode", SPLASH_MODES.indexOf("credit"), false, true]);
+    });
+
+    test("a reload from disk keeps the focused text field's caret and selection", async () => {
+        await app.focus(app.named("projectSettings.manifest.name"));
+        await app.press(Key.Home);
+        await app.frame({type: "keyDown", key: Key.Right, repeat: false, ...SHIFT}, {type: "keyUp", key: Key.Right, ...SHIFT});
+        await files.write(MANIFEST_PATH, REFORMATTED_MANIFEST);
+        files.announce([MANIFEST_PATH]);
+        await app.settle();
+        const state = app.component(app.named("projectSettings.manifest.name"), UiTextFieldState);
+        expect([focusedName(), state.anchorIndex, state.caretIndex]).toEqual(["projectSettings.manifest.name", 0, ONE_CHARACTER]);
+    });
+
+    test("Add Action keeps focus on the Add Action button of the rebuilt Input Map page", async () => {
+        await showTab("inputMap");
+        await app.focus(app.named("projectSettings.inputMap.addAction"));
+        await app.press(Key.Enter);
+        await app.settle();
+        expect([focusedName(), app.component(app.named("projectSettings.inputMap.action1Name"), UiTextField).text]).toEqual(["projectSettings.inputMap.addAction", "newAction"]);
     });
 
     test("the Input Map tab lists actions and bindings; Add Action, a picked binding and removing one are saved", async () => {
