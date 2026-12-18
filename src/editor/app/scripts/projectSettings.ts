@@ -12,6 +12,7 @@ import {EditorAppProject} from "./editorAppProject";
 import {PROJECT_SETTINGS_PAGES, projectSettingsServicesOf} from "./projectSettingsPages";
 import {showProjectSettingsFooter, spawnProjectSettingsModal} from "./projectSettingsModal";
 import type {ProjectSettingsModal} from "./projectSettingsModal";
+import {SettingsFocusKeeper} from "./settingsFocus";
 import type {SettingsPage} from "./settingsPage";
 import {destroyUiTrees} from "./uiTrees";
 import {UiTreeBuilder} from "./uiTreeBuilder";
@@ -28,6 +29,7 @@ export class EditorAppProjectSettingsSystem extends EditorAppDialogSystem<Projec
     private _model: ProjectSettingsModel | undefined;
     private _stopFollowingFiles: () => void = nothingToStop;
     private _page: SettingsPage | undefined;
+    private readonly _focusKeeper = new SettingsFocusKeeper();
     private _shownRoots: readonly Entity[] = NO_ROOTS;
     private _shownTab = NOT_SHOWN;
     private _shownRevision = NOT_SHOWN;
@@ -55,6 +57,7 @@ export class EditorAppProjectSettingsSystem extends EditorAppDialogSystem<Projec
     protected follow(shown: ProjectSettingsModal, events: UiEvents, project: EditorAppProject): void {
         const model = this._model;
         if (model === undefined) return;
+        this._focusKeeper.restoreSelection(this.world);
         if (events.clicked(shown.close)) void this.closeAsked(project, model);
         if (events.clicked(shown.save)) void model.save();
         if (events.clicked(shown.revert)) void model.load();
@@ -70,6 +73,7 @@ export class EditorAppProjectSettingsSystem extends EditorAppDialogSystem<Projec
         this._shownTab = active;
         this._shownRevision = model.revision;
         this._rebuildRequested = false;
+        this._focusKeeper.hold(this.world);
         destroyUiTrees(this.world, commandBufferOf(this.world), this._shownRoots);
         this._shownRoots = NO_ROOTS;
         if (tab === undefined) return;
@@ -78,6 +82,7 @@ export class EditorAppProjectSettingsSystem extends EditorAppDialogSystem<Projec
         this._page = PROJECT_SETTINGS_PAGES[tab]({world: this.world, model, tree, page: content, rebuild: () => this._rebuildRequested = true});
         this._shownRoots = [content];
         tree.finish();
+        this._focusKeeper.regainIn(this.world, tree);
     }
 
     private async closeAsked(project: EditorAppProject, model: ProjectSettingsModel): Promise<void> {
