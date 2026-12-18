@@ -1,5 +1,5 @@
 import type {FrameScheduler, PresentationBacklog} from "../platform/platform";
-import {interleavedFrameIntervalMs, samePacing} from "../platform/framePacing";
+import {interleavedFrameIntervalMs, intervalPacing, samePacing} from "../platform/framePacing";
 import {FrameLoop, MAX_FRAME_DELTA_MS} from "./frameLoop";
 import type {LoopTiming} from "./frameLoopSettings";
 import type {PresentationBarriers} from "./presentationBarriers";
@@ -7,6 +7,17 @@ import type {PresentationBarriers} from "./presentationBarriers";
 const FIRST_TICK = 0;
 const NO_TIME_MS = 0;
 const NO_TICK_PROGRESS = 0;
+const NO_IDLE_FRAMES = 0;
+const DEFAULT_SETTLE_FRAMES = 3;
+const DEFAULT_SAFETY_WAKE_MS = 1000;
+
+export interface IdleSleepOptions {
+    readonly settleFrames?: number;
+    readonly safetyWakeMs?: number;
+}
+
+function stayAsleep(): void {
+}
 
 export interface FrameRunnerHost {
     readonly now: () => number;
@@ -17,6 +28,7 @@ export interface FrameRunnerHost {
     simulate(tickDeltaMs: number): void;
     present(frameDeltaMs: number, tickAlpha: number): void;
     finishFrame(): void;
+    takeWake?(): boolean;
 }
 
 export class FrameRunner {
@@ -28,6 +40,9 @@ export class FrameRunner {
     private _nextInterleavedFrameAtMs = NO_TIME_MS;
     private _interleavedThisFrame = false;
     private _tickAlpha = NO_TICK_PROGRESS;
+    private _idleSleep: Required<IdleSleepOptions> | undefined;
+    private _idleFrames = NO_IDLE_FRAMES;
+    private _sleeping = false;
 
     public constructor(private readonly host: FrameRunnerHost) {
         const timing = host.loopTiming();
@@ -38,6 +53,26 @@ export class FrameRunner {
 
     public get running(): boolean {
         return this._stopScheduler !== undefined;
+    }
+
+    public get sleeping(): boolean {
+        return this._sleeping;
+    }
+
+    public sleepWhenIdle(options: IdleSleepOptions): void {
+        this._idleSleep = {settleFrames: options.settleFrames ?? DEFAULT_SETTLE_FRAMES, safetyWakeMs: options.safetyWakeMs ?? DEFAULT_SAFETY_WAKE_MS};
+        this._idleFrames = NO_IDLE_FRAMES;
+    }
+
+    public wake(): void {
+        if (!this._sleeping) return;
+        this._sleeping = false;
+        this._idleFrames = NO_IDLE_FRAMES;
+        this._stopScheduler?.();
+        const resumedAtMs = this.host.now() - this._timing.tickDeltaMs;
+        this._frameLoop.start(resumedAtMs);
+        this._lastPresentationAtMs = resumedAtMs;
+        this._stopScheduler = this.host.scheduler.start(this._timing.pacing, this.onFrame, this.host.presentationBacklog);
     }
 
     public start(): void {
@@ -53,11 +88,12 @@ export class FrameRunner {
         const stopScheduler = this._stopScheduler;
         if (stopScheduler === undefined) return;
         this._stopScheduler = undefined;
+        this._sleeping = false;
         stopScheduler();
     }
 
     private readonly onFrame = (frameTimeMs: number): void => {
-        if (!this.running) return;
+        if (!this.running || this._sleeping) return;
         try {
             this.runFrame(frameTimeMs);
         } catch (error) {
@@ -65,7 +101,24 @@ export class FrameRunner {
             throw error;
         }
         this.host.finishFrame();
+        if (this.running && this.idleLongEnough()) this.sleep();
     };
+
+    private readonly onSafetyWake = (): void => this.wake();
+
+    private idleLongEnough(): boolean {
+        const woken = this.host.takeWake?.() === true, idleSleep = this._idleSleep;
+        if (idleSleep === undefined) return false;
+        this._idleFrames = woken ? NO_IDLE_FRAMES : this._idleFrames + 1;
+        return this._idleFrames >= idleSleep.settleFrames;
+    }
+
+    private sleep(): void {
+        const safetyWakeMs = this._idleSleep!.safetyWakeMs;
+        this._stopScheduler?.();
+        this._sleeping = true;
+        this._stopScheduler = Number.isFinite(safetyWakeMs) ? this.host.scheduler.start(intervalPacing(safetyWakeMs), this.onSafetyWake) : stayAsleep;
+    }
 
     private runFrame(frameTimeMs: number): void {
         const advance = this._frameLoop.advance(frameTimeMs);

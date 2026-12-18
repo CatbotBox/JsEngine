@@ -50,6 +50,7 @@ export class PixelRenderSystemGroup extends SystemGroup {
     private readonly _targetStates = new Map<PixelRenderTarget, PixelTargetState>();
     private readonly _targetBacklogs = new Set<PresentationBacklog>();
     private _drawnPresenter: PixelPresenter | undefined;
+    private _stopWakingOnResize: (() => void) | undefined;
     private readonly _drawnPasses = new DrawnPasses();
     private _drawnWidthPx = NOTHING_DRAWN;
     private _drawnHeightPx = NOTHING_DRAWN;
@@ -92,7 +93,11 @@ export class PixelRenderSystemGroup extends SystemGroup {
         this.leaveTargets();
         const presenter = PixelPresenterResource.presenterOf(this.world);
         const size = presenter.size();
-        if (presenter.backlogged?.() === true || hasNoPixels(size)) return;
+        if (presenter.backlogged?.() === true) {
+            this.world.wake();
+            return;
+        }
+        if (hasNoPixels(size)) return;
         const framebuffer = this.world.resources.getOrCreate(PixelFramebuffer);
         const settings = this.world.resources.tryGet(PixelRenderSettings);
         const backgroundAlpha = presenter.overlaysScene === true ? TRANSPARENT_ALPHA : OPAQUE_ALPHA;
@@ -106,6 +111,7 @@ export class PixelRenderSystemGroup extends SystemGroup {
             presenter.repeatPresentedFrame?.();
             return;
         }
+        this.world.wake();
         framebuffer.beginFrame(size, backgroundRgb, pixelsPerScreenUnitX, backgroundAlpha);
         if (cameraError === undefined) {
             this._walkCount++;
@@ -157,6 +163,7 @@ export class PixelRenderSystemGroup extends SystemGroup {
 
     private renderTargets(targets: readonly PixelRenderTarget[]): void {
         this.forgetDrawn();
+        this.world.wake();
         this.forgetRemovedTargets(targets);
         this.registerTargetBacklogs(targets);
         const resources = this.world.resources;
@@ -241,6 +248,7 @@ export class PixelRenderSystemGroup extends SystemGroup {
         super.onEnable();
         const presenter = PixelPresenterResource.presenterOf(this.world);
         presenter.start();
+        this._stopWakingOnResize = presenter.onResize(() => this.world.wake());
         if (reportsPresentation(presenter)) {
             this._presenterBacklog = presenter;
             this.world.presenterBacklogs.add(presenter);
@@ -250,6 +258,8 @@ export class PixelRenderSystemGroup extends SystemGroup {
 
     override onDisable(): void {
         PixelPresenterResource.presenterOf(this.world).stop();
+        this._stopWakingOnResize?.();
+        this._stopWakingOnResize = undefined;
         if (this._presenterBacklog !== undefined) {
             this.world.presenterBacklogs.remove(this._presenterBacklog);
             this._presenterBacklog = undefined;

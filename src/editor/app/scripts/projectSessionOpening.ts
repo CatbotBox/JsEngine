@@ -12,6 +12,7 @@ import type {ProjectOpener, ProjectOpening, ProjectServerProbe} from "../../mode
 import {providedProjectWorldHost} from "../../model/providedProjectWorldHost";
 import {editorKeyValueStorage} from "../../model/recentProjects";
 import {relayedProjectWorldHost} from "../../model/relayedProjectWorldHost";
+import {wakingProjectWorldHost} from "../../model/wakingProjectWorldHost";
 import {ProjectWorldSession} from "../../model/projectWorldSession";
 import type {ProjectWorldHost} from "../../model/projectWorldSession";
 import {BundleStackMapper} from "../../model/stackMapper";
@@ -54,8 +55,9 @@ function launcherRelayedHostOrNone(parametersOrNone: LaunchParameterLookup | und
     });
 }
 
-function projectWorldHostOrNone(parametersOrNone: LaunchParameterLookup | undefined): ProjectWorldHost | undefined {
-    return providedProjectWorldHost() ?? pageProjectWorldHostOrNone() ?? launcherRelayedHostOrNone(parametersOrNone);
+function projectWorldHostOrNone(world: World, parametersOrNone: LaunchParameterLookup | undefined): ProjectWorldHost | undefined {
+    const host = providedProjectWorldHost() ?? pageProjectWorldHostOrNone() ?? launcherRelayedHostOrNone(parametersOrNone);
+    return host === undefined ? undefined : wakingProjectWorldHost(host, () => world.wake());
 }
 
 export function failingProjectOpener(problem: string): ProjectOpener {
@@ -142,7 +144,7 @@ export function projectOpenerOf(world: World, project: EditorAppProject): Projec
             const parameters = world.resources.tryGet(LaunchParameters);
             const refusal = nestingRefusalOf(parameters);
             if (refusal !== undefined) return failedOpening(project, refusal);
-            const host = projectWorldHostOrNone(parameters);
+            const host = projectWorldHostOrNone(world, parameters);
             if (host === undefined) return failedOpening(project, NO_PROJECT_WORLD_HOST_STATUS);
             const backend = activeRenderBackend(world);
             if (backend === undefined) return failedOpening(project, NO_RENDER_BACKEND_STATUS);
@@ -150,7 +152,7 @@ export function projectOpenerOf(world: World, project: EditorAppProject): Projec
         },
         probe: async () => {
             const parameters = world.resources.tryGet(LaunchParameters);
-            const host = nestingRefusalOf(parameters) === undefined ? projectWorldHostOrNone(parameters) : undefined;
+            const host = nestingRefusalOf(parameters) === undefined ? projectWorldHostOrNone(world, parameters) : undefined;
             return host === undefined ? LOCAL_SERVER : await probedServer(project, host);
         },
     };

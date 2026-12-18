@@ -20,6 +20,7 @@ export interface ProjectWorldFrame {
 }
 
 type SurfaceListener = (surface: ProjectWorldSurface) => void;
+type NewFrameListener = () => void;
 
 export const CELL_SCREEN_UNIT: ProjectScreenUnit = {x: 1, y: 1};
 
@@ -42,6 +43,7 @@ export class ProjectWorldFrames implements UiWorldViewSource {
     private readonly _replaced: ProjectWorldFrame[] = [];
     private _surface: ProjectWorldSurface;
     private readonly _surfaceListeners = new Set<SurfaceListener>();
+    private readonly _newFrameListeners = new Set<NewFrameListener>();
 
     public constructor(public readonly backend: RenderBackendKind) {
         this._surface = projectWorldSurface(backend, HIDDEN_EXTENT, HIDDEN_EXTENT);
@@ -87,6 +89,15 @@ export class ProjectWorldFrames implements UiWorldViewSource {
         this._shown = frame;
         this._shownOnce = false;
         this._frameNumber++;
+        for (const listener of [...this._newFrameListeners]) listener();
+    }
+
+    public onNewFrame(listener: NewFrameListener): () => void {
+        const entry: NewFrameListener = () => listener();
+        this._newFrameListeners.add(entry);
+        return () => {
+            this._newFrameListeners.delete(entry);
+        };
     }
 
     public onResize(listener: SurfaceListener): () => void {

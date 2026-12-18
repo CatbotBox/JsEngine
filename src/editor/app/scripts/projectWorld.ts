@@ -36,6 +36,7 @@ export class EditorAppProjectWorldSystem extends System {
         const project = this._project = this.world.resources.getOrCreate(EditorAppProject);
         project.storage = editorAppStorageOf(this.world);
         project.opener = projectOpenerOf(this.world, project);
+        this.world.sleepWhenIdle();
     }
 
     protected override onDestroy(): void {
