@@ -18303,7 +18303,7 @@ demo/tanks web gpu worker: 779 modules, 969086 bytes minified
   src/hosts/web/worldWorker.ts
   src/hosts/web/worldWorkerPlatform.ts
   src/hosts/web/worldWorkerProtocol.ts
-src/editor/app terminal cells main: 1222 modules, 1480338 bytes minified
+src/editor/app terminal cells main: 1223 modules, 1480342 bytes minified
   src/backends/cells/2d/spriteCellPassSettings.ts
   src/backends/cells/2d/spriteCellRasterizer.ts
   src/backends/cells/caretGlyphColor.ts
@@ -18622,6 +18622,7 @@ src/editor/app terminal cells main: 1222 modules, 1480338 bytes minified
   src/editor/model/blueprints/blueprintGraphActions.ts
   src/editor/model/blueprints/blueprintGraphEditing.ts
   src/editor/model/blueprints/blueprintGraphJson.ts
+  src/editor/model/blueprints/blueprintGraphPalette.ts
   src/editor/model/blueprints/blueprintHits.ts
   src/editor/model/blueprints/blueprintKeptPalette.ts
   src/editor/model/blueprints/blueprintLayout.ts
@@ -19567,7 +19568,7 @@ src/editor/app web cells page: 34 modules, 41088 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-src/editor/app web cells worker: 1212 modules, 1465705 bytes minified
+src/editor/app web cells worker: 1213 modules, 1465709 bytes minified
   src/backends/cells/2d/spriteCellPassSettings.ts
   src/backends/cells/2d/spriteCellRasterizer.ts
   src/backends/cells/caretGlyphColor.ts
@@ -19887,6 +19888,7 @@ src/editor/app web cells worker: 1212 modules, 1465705 bytes minified
   src/editor/model/blueprints/blueprintGraphActions.ts
   src/editor/model/blueprints/blueprintGraphEditing.ts
   src/editor/model/blueprints/blueprintGraphJson.ts
+  src/editor/model/blueprints/blueprintGraphPalette.ts
   src/editor/model/blueprints/blueprintHits.ts
   src/editor/model/blueprints/blueprintKeptPalette.ts
   src/editor/model/blueprints/blueprintLayout.ts
@@ -20816,7 +20818,7 @@ src/editor/app web pixels page: 35 modules, 33557 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-src/editor/app web pixels worker: 1218 modules, 1467675 bytes minified
+src/editor/app web pixels worker: 1219 modules, 1467679 bytes minified
   src/backends/cells/cellFrame.ts
   src/backends/pixels/2d/spritePixelPassSettings.ts
   src/backends/pixels/2d/spritePixelRasterizer.ts
@@ -21141,6 +21143,7 @@ src/editor/app web pixels worker: 1218 modules, 1467675 bytes minified
   src/editor/model/blueprints/blueprintGraphActions.ts
   src/editor/model/blueprints/blueprintGraphEditing.ts
   src/editor/model/blueprints/blueprintGraphJson.ts
+  src/editor/model/blueprints/blueprintGraphPalette.ts
   src/editor/model/blueprints/blueprintHits.ts
   src/editor/model/blueprints/blueprintKeptPalette.ts
   src/editor/model/blueprints/blueprintLayout.ts
@@ -22070,7 +22073,7 @@ src/editor/app web gpu page: 34 modules, 33072 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-src/editor/app web gpu worker: 1252 modules, 1524084 bytes minified
+src/editor/app web gpu worker: 1253 modules, 1524088 bytes minified
   src/backends/cells/cellFrame.ts
   src/backends/gpu/gpuBackend.ts
   src/backends/gpu/gpuCamera.ts
@@ -22425,6 +22428,7 @@ src/editor/app web gpu worker: 1252 modules, 1524084 bytes minified
   src/editor/model/blueprints/blueprintGraphActions.ts
   src/editor/model/blueprints/blueprintGraphEditing.ts
   src/editor/model/blueprints/blueprintGraphJson.ts
+  src/editor/model/blueprints/blueprintGraphPalette.ts
   src/editor/model/blueprints/blueprintHits.ts
   src/editor/model/blueprints/blueprintKeptPalette.ts
   src/editor/model/blueprints/blueprintLayout.ts

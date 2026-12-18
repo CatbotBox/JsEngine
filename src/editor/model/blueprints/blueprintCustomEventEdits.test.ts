@@ -3,7 +3,7 @@ import type {SceneJsonObject} from "../../../engine/scene/sceneDocument";
 import {eventNameProblem, eventParameterList, freshEventName, withRenamedEvent} from "./blueprintCustomEventEdits";
 import {linksOf, nodesOf, nodeValuesOf} from "./blueprintGraphJson";
 import type {BlueprintState} from "./blueprintGraphJson";
-import {customEventPaletteEntry} from "./blueprintPaletteDrop";
+import {customEventPaletteEntry} from "./blueprintGraphPalette";
 import {withAddedParameter, withoutParameter, withRenamedParameter, withRetypedParameter} from "./blueprintParameterEdits";
 import {allNodesOf} from "./blueprintPinEdits";
 import {interopState} from "./blueprintTestGraph";
