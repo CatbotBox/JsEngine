@@ -4,7 +4,8 @@ import {addParameter, renameEvent, renameParameter} from "../../editor/model/blu
 import {functionParameterList} from "../../editor/model/blueprints/blueprintFunctionEdits";
 import {eventParameterList} from "../../editor/model/blueprints/blueprintCustomEventEdits";
 import {linksOf, nodeValuesOf} from "../../editor/model/blueprints/blueprintGraphJson";
-import {addPaletteNode, graphPaletteOf} from "../../editor/model/blueprints/blueprintPaletteDrop";
+import {graphPaletteOf} from "../../editor/model/blueprints/blueprintGraphPalette";
+import {addPaletteNode} from "../../editor/model/blueprints/blueprintPaletteDrop";
 import type {BlueprintPinTarget} from "../../editor/model/blueprints/blueprintPinRules";
 import {allNodesOf} from "../../editor/model/blueprints/blueprintPinEdits";
 import {EVENT_GRAPH} from "../../editor/model/blueprints/blueprintShownGraph";
