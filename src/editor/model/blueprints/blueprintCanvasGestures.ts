@@ -14,8 +14,8 @@ export type BlueprintClickMode = "replace" | "extend";
 export type BlueprintGesture =
     | {readonly kind: "press", readonly start: BlueprintPoint, readonly hit: BlueprintHit, readonly mode: BlueprintClickMode, readonly wasSelected: boolean}
     | {readonly kind: "pinPress", readonly start: BlueprintPoint, readonly target: BlueprintPinTarget}
-    | {readonly kind: "move", readonly start: BlueprintPoint, readonly positions: ReadonlyMap<string, BlueprintNodePosition>, readonly key: string}
-    | {readonly kind: "marquee", readonly start: BlueprintPoint, readonly mode: BlueprintClickMode, readonly base: BlueprintSelection}
+    | {readonly kind: "move", readonly grab: BlueprintPoint, readonly positions: ReadonlyMap<string, BlueprintNodePosition>, readonly key: string}
+    | {readonly kind: "marquee", readonly corner: BlueprintPoint, readonly mode: BlueprintClickMode, readonly base: BlueprintSelection}
     | {readonly kind: "pan", readonly start: BlueprintPoint, readonly button: PointerButton, last: BlueprintPoint, moved: boolean}
     | {readonly kind: "wire", readonly from: BlueprintPinTarget, readonly key: string | undefined};
 

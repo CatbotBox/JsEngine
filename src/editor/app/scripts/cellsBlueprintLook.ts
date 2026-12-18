@@ -1,4 +1,6 @@
 import {TextColor} from "@jsengine/engine/rendering";
+import {UNZOOMED} from "../../model/blueprints";
+import type {BlueprintCanvasScale} from "../../model/blueprints";
 import type {EditorAppBlueprintLook} from "./blueprintLook";
 
 const GRAPH_UNITS_PER_COLUMN = 10;
@@ -25,9 +27,15 @@ const BREAKPOINT_PALETTE_INDEX = 203;
 const VALUE_PALETTE_INDEX = 223;
 const UNLIT_WIRE_PALETTE_INDEX = 240;
 const NO_EXTRA_THICKNESS = 0;
+const ZOOM_STEPS = [0.6, 0.8, UNZOOMED, 1.5, 2];
+
+function columnZoom(level: number): BlueprintCanvasScale {
+    return {x: level, y: UNZOOMED};
+}
 
 export const CELLS_BLUEPRINT_LOOK: EditorAppBlueprintLook = {
     scale: {x: 1 / GRAPH_UNITS_PER_COLUMN, y: 1 / GRAPH_UNITS_PER_ROW},
+    zoom: {steps: ZOOM_STEPS, layerScale: () => UNZOOMED, shown: columnZoom},
     measure: {graphUnitsPerCharacter: GRAPH_UNITS_PER_COLUMN, titleMarginCharacters: TITLE_MARGIN_CELLS, pinLabelsMarginCharacters: PIN_LABELS_MARGIN_CELLS},
     placementStep: WHOLE_CELLS,
     reach: {pin: PIN_REACH_CELLS, wire: WIRE_REACH_CELLS},

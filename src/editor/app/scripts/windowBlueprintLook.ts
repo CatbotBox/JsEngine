@@ -1,4 +1,5 @@
 import {TextColor} from "@jsengine/engine/rendering";
+import {evenZoom, UNZOOMED} from "../../model/blueprints";
 import type {EditorAppBlueprintLook} from "./blueprintLook";
 import {EDITOR_CSS_COLORS as css} from "./editorCssColors";
 import {EDITOR_CSS_ROW_PX} from "./editorCssFont";
@@ -24,9 +25,11 @@ const MARKER_OUTLINE_PX = 2;
 const BREAKPOINT_RADIUS_PX = 6;
 const LIT_WIRE_EXTRA_PX = 1;
 const BRIGHT_TEXT = TextColor.packedRgb(0xf0f4fa);
+const ZOOM_STEPS = [0.25, 0.375, 0.5, 0.625, 0.75, 0.875, UNZOOMED, 1.25, 1.5, 1.75, 2];
 
 export const WINDOW_BLUEPRINT_LOOK: EditorAppBlueprintLook = {
     scale: {x: 1 / EDITOR_CSS_UNIT_PX, y: 1 / EDITOR_CSS_ROW_PX},
+    zoom: {steps: ZOOM_STEPS, layerScale: level => level, shown: (_level, contentZoom) => evenZoom(contentZoom)},
     measure: {graphUnitsPerCharacter: EDITOR_CSS_UNIT_PX, titleMarginCharacters: TITLE_MARGIN_CHARACTERS, pinLabelsMarginCharacters: PIN_LABELS_MARGIN_CHARACTERS},
     placementStep: EXACT_PLACEMENT,
     reach: {pin: PIN_REACH_UNITS, wire: WIRE_REACH_UNITS},

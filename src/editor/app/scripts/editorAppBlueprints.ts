@@ -61,6 +61,14 @@ export class EditorAppBlueprints implements BlueprintCommandSource {
         return editor === undefined ? undefined : this.canvasOf(editor);
     }
 
+    public layerScaleOf(view: BlueprintView): number {
+        return this.look.zoom.layerScale(view.zoom);
+    }
+
+    public contentViewOf(view: BlueprintView): BlueprintView {
+        return view.within(this.placement.contentZoomOf(this.layerScaleOf(view)));
+    }
+
     public focusedUndo(): UndoStack | undefined {
         return this.focused ? this.active?.undo : undefined;
     }
@@ -140,6 +148,10 @@ export class EditorAppBlueprints implements BlueprintCommandSource {
             get clickSlop() {
                 return blueprints.look.clickSlop;
             },
+            get zoomSteps() {
+                return blueprints.look.zoom.steps;
+            },
+            shownZoom: level => this.look.zoom.shown(level, this.placement.contentZoomOf(this.look.zoom.layerScale(level))),
             viewSize: () => this.placement.size,
             nowMs: () => performance.now(),
             openPalette: request => this.palette = {editor, request},
