@@ -10,6 +10,7 @@ export const UNSAVED_BLUEPRINT_TITLE = "Unsaved changes";
 
 const CLOSE_CHOICES: readonly ChoiceOption<CloseChoice>[] = [{label: "Save", value: "save", primary: true}, {label: "Don't save", value: "discard"}];
 const NOT_SUBSCRIBED = (): void => undefined;
+const SAVE_ALL_PASSES = 3;
 
 export class BlueprintEditors {
     public clipboard: string | undefined;
@@ -91,7 +92,12 @@ export class BlueprintEditors {
     }
 
     public async saveAll(): Promise<void> {
-        for (const editor of [...this.opened.values()]) if (editor.dirty) await editor.save();
+        const unsaved = new Set<BlueprintEditor>();
+        for (let pass = 0; pass < SAVE_ALL_PASSES; pass++) {
+            const dirty = [...this.opened.values()].filter(editor => editor.dirty && !unsaved.has(editor));
+            if (dirty.length === 0) return;
+            for (const editor of dirty) if (editor.dirty && !(await editor.save())) unsaved.add(editor);
+        }
     }
 
     public onChange(listener: () => void): () => void {

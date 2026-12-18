@@ -61,4 +61,14 @@ describe("renames reaching other blueprints on save", () => {
         expect(files.text(SECOND_USER_PATH)).toBe(moverUserText().replace("Mover.amount", "Mover.speed"));
         editors.dispose();
     });
+
+    test("Save All saves again a blueprint that a save made dirty after its turn had passed", async () => {
+        const {files, editors, open, graph} = await renameFixture();
+        expect(editors.paths).toEqual([USER_PATH, GRAPH_PATH]);
+        renameEvent(graph, "scored", "hit");
+        await editors.saveAll();
+        expect([editors.anyDirty, open.undo.depth, files.text(USER_PATH)]).toEqual([false, 1, open.text]);
+        expect(files.text(USER_PATH)?.includes("Mover.hit")).toBe(true);
+        editors.dispose();
+    });
 });
