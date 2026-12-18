@@ -12,7 +12,7 @@ import {UiRect} from "../node/uiRect";
 import {resolvedColor} from "../node/uiStyleOverrides";
 import {UiText} from "../node/uiText";
 import {treeBadgeWidth} from "./uiTreeRowBadge";
-import type {UiTreeRowBadge} from "./uiTreeRowBadge";
+import type {UiTreeRowBadge, UiTreeRowBadgePicture} from "./uiTreeRowBadge";
 import {treeThemeOf, UiTreeThemeWatch} from "./uiTreeTheme";
 import type {UiTreeTheme} from "./uiTreeTheme";
 import {treeIndentColumnsOf, UiTreeView} from "./uiTreeView";
@@ -28,6 +28,7 @@ const READ_ONLY = true;
 const TEXT_ROWS = 1;
 const INSET_SIDES = 2;
 const DRAWN_ROW_COMPONENTS = {treeRow: UiTreeViewRow, text: UiText};
+const OPAQUE = 1;
 
 export class UiTreeRowDrawer implements UiContentDrawer {
     private readonly _query: EntityQuery<[typeof UiRect, typeof UiTreeViewRow, typeof UiText]>;
@@ -87,11 +88,19 @@ export class UiTreeRowDrawer implements UiContentDrawer {
         const theme = this._theme!, metrics = list.textMetrics;
         const width = treeBadgeWidth(badge, theme, metrics), textWidth = lineWidthUnits(badge.text, metrics);
         if (!TextColor.isDefault(badge.background)) list.fillRect(left, top + theme.badgeInsetY, width, TEXT_ROWS - INSET_SIDES * theme.badgeInsetY, badge.background, theme.badgeCornerRadius);
+        if (badge.pictureOrNone !== undefined) {
+            this.emitPicture(list, badge.pictureOrNone, left, top);
+            return;
+        }
         list.beginProseText(left + (width - textWidth) * HALF, top, badge.foreground);
         for (let i = 0; i < badge.text.length;) {
             const codePoint = badge.text.codePointAt(i)!;
             list.addGlyph(codePoint, metrics.advanceOf(codePoint));
             i += codeUnitLength(codePoint);
         }
+    }
+
+    private emitPicture(list: UiDrawList, picture: Readonly<UiTreeRowBadgePicture>, left: number, top: number): void {
+        list.image(left, top + (TEXT_ROWS - picture.height) * HALF, picture.image, picture.tint, OPAQUE, picture.width, picture.height);
     }
 }

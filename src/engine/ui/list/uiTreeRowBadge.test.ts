@@ -4,9 +4,10 @@ import {createSystems, EntityQuery, World} from "../../core";
 import type {Component, Entity, EntityManager} from "../../core";
 import {Camera} from "../../rendering/camera";
 import {ScreenSize} from "../../rendering/screenSize";
+import {SpriteImage} from "../../rendering/2d/spriteImage";
 import {TextColor} from "../../rendering/textColor";
 import {UI_INPUT_SYSTEMS} from "../input/uiInputSystems";
-import {UI_DRAW_FILL, UI_DRAW_FLOATS, UI_DRAW_HEIGHT, UI_DRAW_TEXT, UI_DRAW_WIDTH, UI_DRAW_X, UI_DRAW_Y, UiDrawList} from "../node/uiDrawList";
+import {UI_DRAW_FILL, UI_DRAW_FLOATS, UI_DRAW_HEIGHT, UI_DRAW_IMAGE, UI_DRAW_TEXT, UI_DRAW_WIDTH, UI_DRAW_X, UI_DRAW_Y, UiDrawList} from "../node/uiDrawList";
 import {UiContentBox} from "../node/uiContentBox";
 import {UiDrawListSystem} from "../node/uiDrawListSystem";
 import {measuredContentOf} from "../node/uiEntityContent";
@@ -47,6 +48,13 @@ const PADDED_SIDES = 2;
 const DIR_GLYPHS = 3;
 const TEXT_ROW = 1;
 const ICONS_DEPTH = 2;
+const PICTURE_PX = 2;
+const RGBA_CHANNELS = 4;
+const WHITE = 255;
+const PICTURE_RGBA = new Uint8Array(PICTURE_PX * PICTURE_PX * RGBA_CHANNELS).fill(WHITE);
+const PICTURE_TINT = 0xe0a84a;
+const PICTURE_WIDTH = 2;
+const PICTURE_HEIGHT = 0.75;
 
 const TREE: ReadonlyMap<UiTreeKey, readonly UiTreeKey[]> = new Map<UiTreeKey, readonly UiTreeKey[]>([
     ["assets", ["images", "sounds"]],
@@ -226,5 +234,23 @@ describe("tree row badges", () => {
         expect(glyphs.some(glyph => glyph === TREE_EXPANDED_GLYPH || glyph === TREE_COLLAPSED_GLYPH)).toBe(true);
         const badgeFills = commandsOf(list, UI_DRAW_FILL, FOLDER_BADGE.background).map(fill => fill.x);
         expect(badgeFills.includes(glyphLeft + NARROW_DISCLOSURE)).toBe(true);
+    });
+
+    test("a picture badge is as wide as its picture, draws the tinted image centred down the row, and no text", () => {
+        const image = SpriteImage.fromPixels(PICTURE_PX, PICTURE_PX, PICTURE_RGBA);
+        const picture = {image, tint: PICTURE_TINT, width: PICTURE_WIDTH, height: PICTURE_HEIGHT};
+        source.badges = new Map([["assets", {...FOLDER_BADGE, background: TextColor.DEFAULT, pictureOrNone: picture}]]);
+        createView();
+        expect(component(entityManager, rowShowing("assets"), UiText).leadingColumns).toBe(TREE_DISCLOSURE_COLUMNS + PICTURE_WIDTH + BADGE_THEME.badgeGap!);
+        const list = drawList(), left = contentLeftOf("assets") + TREE_DISCLOSURE_COLUMNS, top = component(entityManager, rowShowing("assets"), UiRect).y;
+        const images = commandsOf(list, UI_DRAW_IMAGE, TextColor.DEFAULT);
+        expect(images).toEqual([{x: left, y: top + (TEXT_ROW - PICTURE_HEIGHT) * HALF, width: PICTURE_WIDTH, height: PICTURE_HEIGHT}]);
+        const command = list.kinds.indexOf(UI_DRAW_IMAGE);
+        expect([list.images[command], list.tints[command]]).toEqual([image, PICTURE_TINT]);
+        expect(commandsOf(list, UI_DRAW_TEXT, FOLDER_BADGE.foreground).length).toBe(0);
+        source.badges = new Map([["assets", {...FOLDER_BADGE, background: TextColor.DEFAULT, pictureOrNone: {...picture, tint: OTHER_BADGE_RGB}}]]);
+        source.version++;
+        settle();
+        expect(drawList().tints[drawList().kinds.indexOf(UI_DRAW_IMAGE)]).toBe(OTHER_BADGE_RGB);
     });
 });
