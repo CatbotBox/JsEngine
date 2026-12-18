@@ -49,6 +49,12 @@ function resetColumn<T>(column: (T | undefined)[], count: number): void {
     column.fill(undefined);
 }
 
+function emitImage(list: UiDrawList, image: Readonly<UiImage>, content: UiContentBox): void {
+    if (image.image === undefined) return;
+    if (image.fit === "stretch") list.image(content.left, content.top, image.image, image.tint, image.opacity, content.width, content.height);
+    else list.image(content.left, content.top, image.image, image.tint, image.opacity);
+}
+
 export class UiDrawListSystem extends System {
     private readonly _nodes = this.createEntityQuery([UiRect]);
     private readonly _content = new UiContentBox();
@@ -165,7 +171,7 @@ export class UiDrawListSystem extends System {
         if (text === undefined && image === undefined && !this.hasDrawnContent(node)) return;
         const content = this._content.measure(x, y, width, height, this._layouts[node], box);
         list.clipTo(Math.max(clipLeft, content.left), Math.max(clipTop, content.top), Math.min(clipRight, content.left + content.width), Math.min(clipBottom, content.top + content.height));
-        if (image?.image !== undefined) list.image(content.left, content.top, image.image, image.tint, image.opacity);
+        if (image !== undefined) emitImage(list, image, content);
         const drawers = this._drawers;
         for (let i = 0; i < drawers.length; i++) {
             if (drawers[i].hasContent(node)) drawers[i].emit(list, node, stateBits, content);

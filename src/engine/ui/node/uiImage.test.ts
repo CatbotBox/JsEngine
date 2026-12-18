@@ -153,6 +153,14 @@ describe("UiImage", () => {
         expect(kinds.indexOf(UI_DRAW_IMAGE)).toBeLessThan(kinds.indexOf(UI_DRAW_TEXT));
     });
 
+    test("a stretched image fills its content box instead of drawing at natural size", () => {
+        const sprite = cross();
+        const size = Object.assign(new UiSize(), {widthMode: "fixed", width: WIDE_SIDE, heightMode: "fixed", height: FRAMED_HEIGHT});
+        const icon = entityManager.createEntity("icon", [Object.assign(imageOf(sprite), {fit: "stretch"}), size]);
+        attach(entityManager, root, [icon]);
+        expect(imagesOf(list()).map(drawn => [drawn.x, drawn.y, drawn.width, drawn.height, drawn.image])).toEqual([[0, 0, WIDE_SIDE, FRAMED_HEIGHT, sprite]]);
+    });
+
     test("a UiImage without an image draws nothing and takes no space", () => {
         const icon = entityManager.createEntity("icon", [imageOf(undefined)]);
         attach(entityManager, root, [icon]);

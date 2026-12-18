@@ -600,7 +600,7 @@ describe("scene serialization", () => {
         expect(image.image).toBe(sprite.image);
         expect(image.tint).toBe(sprite.tint);
         const records = serializeWorld(world, registry).document.entities;
-        expect(records[1].components.UiImage).toEqual(records[0].components.Sprite);
+        expect(records[1].components.UiImage).toEqual({...records[0].components.Sprite, fit: "natural"});
     });
 
     test("F32 values survive the archetype move a parent makes when its child arrives, and the child's LocalToWorld follows it", () => {
