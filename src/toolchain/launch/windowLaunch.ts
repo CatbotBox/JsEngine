@@ -18,6 +18,7 @@ export interface WindowLaunchOptions {
     readonly screenshot?: string;
     readonly project?: string;
     readonly flows?: string;
+    readonly smokeSteps?: string;
     readonly devicePixelRatio?: string;
     readonly sharing?: ProjectSharingSettings;
     readonly remotePage?: string;
@@ -75,6 +76,7 @@ export async function launchWindow(options: WindowLaunchOptions): Promise<number
         ...(options.smoke ? [SMOKE_FLAG] : []),
         ...(options.screenshot === undefined ? [] : [`--screenshot=${options.screenshot}`]),
         ...(options.flows === undefined ? [] : [`--flows=${options.flows}`]),
+        ...(options.smokeSteps === undefined ? [] : [`--smoke-steps=${options.smokeSteps}`]),
         ...(options.devicePixelRatio === undefined ? [] : [`--device-pixel-ratio=${options.devicePixelRatio}`]),
         ...sharingFlags(options.sharing),
         ...(options.remotePage === undefined ? [] : [`${REMOTE_PAGE_FLAG}=${options.remotePage}`]),
