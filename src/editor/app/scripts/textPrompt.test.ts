@@ -16,6 +16,13 @@ const DELETE_VALUE = "delete";
 const CHOICE: ChoiceOptions<string> = {title: "Delete", message: "Delete art/hero.png? Undo (Ctrl+Z) restores it.", choices: [{label: KEEP_LABEL, value: "keep"}, {label: DELETE_LABEL, value: DELETE_VALUE, primary: true}]};
 const LONG_MESSAGE = "A scene, a data asset, a blueprint graph or the project settings have unsaved changes, and this message wraps over more than two lines of the prompt.";
 const DIALOG_BORDER_ROWS = 1;
+
+interface PromptBox {
+    readonly x: number;
+    readonly y: number;
+    readonly width: number;
+    readonly height: number;
+}
 const OPTIONS: TextPromptOptions = {
     title: "New data asset",
     label: "File path in the project",
@@ -100,10 +107,10 @@ describe("EditorAppPrompts (the workspace's prompts drawn with engine UI)", () =
         expect([answer, modalCount()]).toEqual([DELETE_VALUE, 0]);
     });
 
-    function promptRect(name: string): UiRect {
-        let found: UiRect | undefined;
+    function promptRect(name: string): PromptBox {
+        let found: PromptBox | undefined;
         new EntityQuery(app.world, [UiRect]).stream({read: {rect: UiRect}}, {includeEntity: true}).forEach(({entity, rect}) => {
-            if (app.world.entityManager.nameOf(entity) === `choicePrompt.${name}`) found = rect;
+            if (app.world.entityManager.nameOf(entity) === `choicePrompt.${name}`) found = {x: rect.x, y: rect.y, width: rect.width, height: rect.height};
         });
         if (found === undefined) throw new Error(`the choice prompt has no ${name}`);
         return found;

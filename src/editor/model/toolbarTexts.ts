@@ -12,6 +12,7 @@ export const PAUSE_HINT = "pause or resume gameplay";
 export const STEP_HINT = "run one gameplay tick";
 export const TARGET_TITLE = "The target the Scene and Game views simulate, both through one renderer (?backend= in the page address overrides it when the editor opens)";
 export const ASPECT_TITLE = "The Game view's aspect ratio";
+export const BLUEPRINT_GRAPH_TITLE = "The graph the blueprint canvas shows: the event graph or one of the blueprint's functions";
 export const DROPDOWN_ARROW = "▾";
 export const GAME_VIEW_OPTION_BUTTON_TEXT: Readonly<Record<GameViewOption, string>> = {maximizeOnPlay: "Maximize", stats: "Stats"};
 export const GAME_VIEW_OPTION_HINTS: Readonly<Record<GameViewOption, string>> = {

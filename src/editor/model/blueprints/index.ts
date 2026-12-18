@@ -119,6 +119,7 @@ export {isLinkSelected, isNodeSelected, linkSelection, NO_BLUEPRINT_SELECTION, n
 export type {BlueprintSelection} from "./blueprintSelection";
 export {copySelection, DELETE_LINK_LABEL, DELETE_NODES_LABEL, deleteSelection, DUPLICATE_LABEL, duplicateSelection, hasSelection, PASTE_LABEL, pasteText, selectAll} from "./blueprintSelectionActions";
 export {EVENT_GRAPH, EVENT_GRAPH_TITLE, functionNamesOf, graphHolding} from "./blueprintShownGraph";
+export {graphTitleOf, SHOW_GRAPH_COMMAND_ID, SHOW_GRAPH_LABEL} from "./blueprintGraphCommand";
 export type {BlueprintGraphName, BlueprintSnapshot} from "./blueprintShownGraph";
 export {MAX_TRACE_TEXT_CHARACTERS, NO_ENTITY_TRACE_TEXT, TRACE_TEXT_ELLIPSIS, traceNumberText, traceValueText} from "./blueprintTraceText";
 export {VARIABLE_SETTING, variableNameProblem, variableTypeOf} from "./blueprintVariableEdits";
