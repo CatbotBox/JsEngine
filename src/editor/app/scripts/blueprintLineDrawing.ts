@@ -15,6 +15,7 @@ const CANVAS_EDGE = 0;
 const FIRST_STEP = 0;
 const LAST_POINT_OFFSET = 1;
 const NO_EXTRA_THICKNESS = 0;
+const MIN_MINOR_GRID_GAP_UNITS = 0.75;
 
 function polyline(lines: UiLines, line: BlueprintPolyline, color: TextColor, thickness: number): void {
     lines.polyline(line.xs, line.ys, color, thickness);
@@ -23,10 +24,10 @@ function polyline(lines: UiLines, line: BlueprintPolyline, color: TextColor, thi
 function gridLines(lines: UiLines, look: EditorAppBlueprintLook, origin: number, scale: number, extent: number, line: (at: number, color: TextColor) => void): void {
     const grid = look.gridOrNone;
     if (grid === undefined || !(grid.stepGraphUnits * scale > 0)) return;
-    const first = Math.ceil(origin / grid.stepGraphUnits);
+    const first = Math.ceil(origin / grid.stepGraphUnits), minorShown = grid.stepGraphUnits * scale >= MIN_MINOR_GRID_GAP_UNITS;
     for (let step = first; (step * grid.stepGraphUnits - origin) * scale <= extent; step++) {
         const major = step % grid.stepsPerMajor === FIRST_STEP;
-        line((step * grid.stepGraphUnits - origin) * scale, major ? grid.major : grid.minor);
+        if (major || minorShown) line((step * grid.stepGraphUnits - origin) * scale, major ? grid.major : grid.minor);
     }
 }
 
@@ -35,7 +36,7 @@ export function drawGrid(lines: UiLines, view: BlueprintView, size: BlueprintSiz
     gridLines(lines, look, view.origin.y, view.scale.y, size.height, (y, color) => lines.line(CANVAS_EDGE, y, size.width, y, color, THIN_LINE));
 }
 
-export function drawWires(lines: UiLines, layout: BlueprintGraphLayout, boxes: BlueprintNodeBoxes, canvas: BlueprintCanvasController, look: EditorAppBlueprintLook, debug: ShownBlueprintDebug): void {
+export function drawWires(lines: UiLines, layout: BlueprintGraphLayout, boxes: BlueprintNodeBoxes, canvas: BlueprintCanvasController, view: BlueprintView, look: EditorAppBlueprintLook, debug: ShownBlueprintDebug): void {
     const traced = debug.trace !== undefined;
     for (const wire of layout.wires) {
         const from = pinEndAnchor(layout, boxes, wire.link[0], "out"), to = pinEndAnchor(layout, boxes, wire.link[1], "in");
@@ -43,11 +44,11 @@ export function drawWires(lines: UiLines, layout: BlueprintGraphLayout, boxes: B
         const selected = isLinkSelected(canvas.editor.selection, wire.link), lit = traced && debug.ran(pinEndOf(wire.link[0]).nodeId);
         const color = selected ? look.selection : traced && !lit ? look.debug.unlitWire : pinColorOf(look, wire.type);
         const extra = lit ? look.debug.litWireExtraThickness : NO_EXTRA_THICKNESS;
-        polyline(lines, uiWireOf(from, to, canvas.view), color, selected ? look.wires.selectedThickness : pinThicknessOf(look, wire.type) + extra);
+        polyline(lines, uiWireOf(from, to, view), color, selected ? look.wires.selectedThickness : pinThicknessOf(look, wire.type) + extra);
     }
 }
 
-function drawPendingWire(lines: UiLines, boxes: BlueprintNodeBoxes, canvas: BlueprintCanvasController, look: EditorAppBlueprintLook): void {
+function drawPendingWire(lines: UiLines, boxes: BlueprintNodeBoxes, canvas: BlueprintCanvasController, view: BlueprintView, look: EditorAppBlueprintLook): void {
     const pending = canvas.pendingWire;
     if (pending === undefined) return;
     const from = pending.from, box = boxes.get(from.end.nodeId);
@@ -55,19 +56,19 @@ function drawPendingWire(lines: UiLines, boxes: BlueprintNodeBoxes, canvas: Blue
     const anchor = pinAnchorIn(box, from.pin.direction, pinLayoutOf(canvas.editor.layout?.byId.get(from.end.nodeId), from.end.pin, from.pin.direction)?.row);
     const outward = from.pin.direction === "out", points = pending.points;
     const index = outward ? points.xs.length - LAST_POINT_OFFSET : FIRST_STEP;
-    const pointer: BlueprintPoint = canvas.view.toUi({x: points.xs[index], y: points.ys[index]});
+    const pointer: BlueprintPoint = view.toUi({x: points.xs[index], y: points.ys[index]});
     const color = canvas.status === undefined ? pinColorOf(look, from.pin.type) : look.problem;
-    polyline(lines, outward ? uiWireOf(anchor, pointer, canvas.view) : uiWireOf(pointer, anchor, canvas.view), color, pinThicknessOf(look, from.pin.type));
+    polyline(lines, outward ? uiWireOf(anchor, pointer, view) : uiWireOf(pointer, anchor, view), color, pinThicknessOf(look, from.pin.type));
 }
 
-export function drawOverlay(lines: UiLines, layout: BlueprintGraphLayout, boxes: BlueprintNodeBoxes, canvas: BlueprintCanvasController, look: EditorAppBlueprintLook, debug: ShownBlueprintDebug): void {
+export function drawOverlay(lines: UiLines, layout: BlueprintGraphLayout, boxes: BlueprintNodeBoxes, canvas: BlueprintCanvasController, view: BlueprintView, look: EditorAppBlueprintLook, debug: ShownBlueprintDebug): void {
     drawOutlines(lines, layout, boxes, canvas, look, debug);
     const document = canvas.editor.document;
     if (document !== undefined) drawPinMarkers(lines, layout, document, boxes, look);
     drawBreakpoints(lines, layout, boxes, look, debug);
-    drawPendingWire(lines, boxes, canvas, look);
+    drawPendingWire(lines, boxes, canvas, view, look);
     const marquee = canvas.marquee;
     if (marquee === undefined) return;
-    const corner = canvas.view.toUi(marquee), far = canvas.view.toUi({x: marquee.x + marquee.width, y: marquee.y + marquee.height});
+    const corner = view.toUi(marquee), far = view.toUi({x: marquee.x + marquee.width, y: marquee.y + marquee.height});
     rect(lines, corner.x, corner.y, far.x, far.y, look.selection, THIN_LINE);
 }
