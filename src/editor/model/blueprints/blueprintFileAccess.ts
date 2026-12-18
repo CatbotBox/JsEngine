@@ -29,6 +29,12 @@ export interface LoadedBlueprint {
     readonly version: ProjectFileVersion;
 }
 
+export interface BlueprintSave {
+    readonly path: string;
+    readonly savedText: string;
+    readonly text: string;
+}
+
 export type BlueprintWriteOutcome = "saved" | "reloadTheirs" | "kept";
 
 export function blueprintStateOf(text: string, path: string): BlueprintState {
