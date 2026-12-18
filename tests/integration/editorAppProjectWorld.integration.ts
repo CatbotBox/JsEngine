@@ -7,14 +7,17 @@ import {PROJECT_API_PREFIX} from "../../src/editor/project/projectServerApi";
 import type {StreamingResponse} from "../../src/editor/project/serverEvents";
 import type {Entity} from "../../src/engine/core";
 import {Key} from "../../src/engine/input";
+import {insertRenderBackendMarker} from "../../src/engine/rendering";
 import {SPRITE_PATTERN_FILE_FORMAT, SPRITE_PATTERN_FILE_VERSION} from "../../src/engine/rendering/2d";
 import {MemoryPlatform} from "../../src/engine/testing";
-import {openUiPicker, UiPicker, UiVectorFieldState} from "../../src/engine/ui";
+import {openUiPicker, UiList, UiPicker, UiVectorFieldState} from "../../src/engine/ui";
 import type {EditorEntitySummary, EditorFieldValue} from "../../src/editor/editorProtocol";
 import {CommandUiMenuBar} from "../../src/editor/app/scripts/commandMenuBar";
 import type {EditorAppProject} from "../../src/editor/app/scripts/editorAppProject";
 import type {EditorAppPrompts} from "../../src/editor/app/scripts/editorAppPrompts";
 import {InspectorTestWorld} from "../../src/editor/app/scripts/inspectorTestHarness";
+import {PROJECT_ITEM_PARTS} from "../../src/editor/app/scripts/projectComponents";
+import {ProjectTestWorld} from "../../src/editor/app/scripts/projectTestHarness";
 import {SCENE_SCREEN_HEIGHT, SCENE_SCREEN_WIDTH, SceneViewTestWorld} from "../../src/editor/app/scripts/sceneViewTestHarness";
 import {DataAssetsPanelWorld} from "../../src/editor/app/scripts/dataAssetsTestHarness";
 import {HistoryTestWorld} from "../../src/editor/app/scripts/historyTestHarness";
@@ -121,6 +124,9 @@ const ARROW_GRAB_SHARE = 0.7;
 const ARROW_DRAG_UNITS = 3;
 const X_AXIS = 0;
 const MOVE_LABEL = "Move";
+const WINDOW_LOOK = "pixels";
+const ENTERED_FOLDER = "prefabs";
+const PROJECT_ITEMS_NAME = "projectItems";
 const ENTITY_MENU = "Entity";
 const EDIT_MENU = "Edit";
 const MENU_ITEM_ID_SEPARATOR = ":";
@@ -599,6 +605,29 @@ async function verifyPlayStepStop(session: ProjectWorldSession, play: ProjectPla
     expect(play.mode === "edit" && restored, `Stop restores the edit-mode world (${play.stateText}, ${restoredNames.length} of ${editedNames.length} entities)`);
 }
 
+async function verifyGridFolderDoubleClick(project: EditorAppProject): Promise<void> {
+    const grid = new ProjectTestWorld(new MemoryPlatform(), project);
+    insertRenderBackendMarker(grid.world, WINDOW_LOOK);
+    const listed = await waitUntil(() => {
+        grid.world.step();
+        return project.projectPanel?.shownItems().some(item => item.path === ENTERED_FOLDER) === true;
+    }, WORKSPACE_TIMEOUT_MS);
+    expect(listed, `the app's Project grid lists the project's ${ENTERED_FOLDER} folder`);
+    if (!listed) return;
+    await grid.settle();
+    await grid.doubleClick(grid.cellOf(ENTERED_FOLDER));
+    const entered = await waitUntil(() => {
+        grid.world.step();
+        return grid.panel.currentFolder === ENTERED_FOLDER && grid.panel.shownItems().length > 0;
+    }, WORKSPACE_TIMEOUT_MS);
+    await grid.settle();
+    const items = grid.panel.shownItems();
+    const rows = grid.component(grid.entity(PROJECT_ITEMS_NAME), UiList).rowCount;
+    const names = grid.partTexts(PROJECT_ITEM_PARTS.name);
+    expect(entered && rows === items.length && names.length === items.length,
+        `double-clicking the ${ENTERED_FOLDER} cell in the Project grid shows only its ${items.length} items (${rows} cells, named ${JSON.stringify(names)})`);
+}
+
 async function verifyProjectWorld(server: ProjectServer, folder: string): Promise<void> {
     const lines: string[] = [];
     const workers = new BundleWorkers(server);
@@ -650,6 +679,7 @@ async function verifyProjectWorld(server: ProjectServer, folder: string): Promis
         expect(rebound && project.workspace === workspace && reselected?.name === selected?.name, `the same workspace is rebound to the reloaded world with its selection remapped (${reselected?.name})`);
         await verifyHistoryJump(session, project, workspace);
         await verifyDataAssetEditAndSave(project, folder);
+        await verifyGridFolderDoubleClick(project);
         const consoleErrors = project.console.log.entries.filter(entry => entry.level === "error").map(entry => entry.text);
         const errorLines = lines.filter(line => line.startsWith("error: "));
         expect(errorLines.length === 0 && consoleErrors.length === 0 && workers.errors.length === 0, `no error lines, console errors or worker errors (${JSON.stringify([...errorLines, ...consoleErrors, ...workers.errors])})`);
