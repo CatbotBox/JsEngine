@@ -19,23 +19,29 @@ export interface BlueprintSettingChange {
     readonly pinsBefore: readonly BlueprintReportPin[];
 }
 
+const NO_CHOICES: Readonly<Record<string, readonly string[]>> = {};
+
 function samePin(a: BlueprintReportPin, b: BlueprintReportPin): boolean {
     return a.name === b.name && a.direction === b.direction && a.type === b.type;
 }
 
 export function nodeSettingKeysOf(palette: readonly BlueprintPaletteEntry[], type: string, values: SceneJsonObject): readonly string[] {
-    const offered = palette.filter(entry => entry.type === type).flatMap(entry => Object.keys(entry.values));
+    const offered = palette.filter(entry => entry.type === type).flatMap(entry => [...Object.keys(entry.values), ...Object.keys(entry.choices ?? NO_CHOICES)]);
     return [...new Set([...Object.keys(values), ...offered])];
+}
+
+function offeredValuesOf(entry: BlueprintPaletteEntry, setting: string): readonly string[] {
+    const value = entry.values[setting];
+    return typeof value === "string" ? [value] : entry.choices?.[setting] ?? [];
 }
 
 export function settingChoicesOf(palette: readonly BlueprintPaletteEntry[], type: string, setting: string): readonly BlueprintSettingChoice[] {
     const seen = new Set<string>();
-    return palette.flatMap(entry => {
-        const value = entry.values[setting];
-        if (entry.type !== type || typeof value !== "string" || seen.has(value)) return [];
+    return palette.filter(entry => entry.type === type).flatMap(entry => offeredValuesOf(entry, setting).flatMap(value => {
+        if (seen.has(value)) return [];
         seen.add(value);
         return [{value, title: entry.title, pins: entry.pins}];
-    });
+    }));
 }
 
 function withoutStalePins(state: BlueprintState, nodeId: string, setting: string, stale: readonly BlueprintReportPin[]): BlueprintState {

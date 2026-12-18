@@ -16,6 +16,8 @@ const PALETTE: readonly BlueprintPaletteEntry[] = [
     {title: "Has Velocity", category: "Entities", type: "entity.hasComponent", values: {component: "Velocity"}, pins: HAS_PINS},
     {title: "Has Velocity", category: "Queries", type: "entity.hasComponent", values: {component: "Velocity"}, pins: HAS_PINS},
     {title: "Get amount", category: "Variables", type: "variable.get", values: {variable: "amount"}, pins: NUMBER_VALUE},
+    {title: "Action Input Axis jump", category: "Input", type: "input.actionInputAxis", values: {positive: "jump"}, pins: NUMBER_VALUE, choices: {negative: ["jump", "duck"]}},
+    {title: "Action Input Axis duck", category: "Input", type: "input.actionInputAxis", values: {positive: "duck"}, pins: NUMBER_VALUE, choices: {negative: ["jump", "duck"]}},
 ];
 
 function linkedState(): BlueprintState {
@@ -32,6 +34,12 @@ describe("blueprint node settings", () => {
         expect([nodeSettingKeysOf(PALETTE, "entity.hasComponent", {}), nodeSettingKeysOf(PALETTE, "variable.get", {variable: "amount", extra: 1})]).toEqual([["component"], ["variable", "extra"]]);
         expect(settingChoicesOf(PALETTE, "entity.hasComponent", "component").map(choice => [choice.value, choice.title])).toEqual([["Health", "Has Health"], ["Velocity", "Has Velocity"]]);
         expect([settingChoicesOf(PALETTE, "math.add", "component"), settingChoicesOf(PALETTE, "variable.get", "extra")]).toEqual([[], []]);
+    });
+
+    test("a setting an entry leaves open is a node setting whose choices are the ones the entries offer for it", () => {
+        expect(nodeSettingKeysOf(PALETTE, "input.actionInputAxis", {positive: "jump"})).toEqual(["positive", "negative"]);
+        expect(settingChoicesOf(PALETTE, "input.actionInputAxis", "negative").map(choice => choice.value)).toEqual(["jump", "duck"]);
+        expect(settingChoicesOf(PALETTE, "input.actionInputAxis", "positive").map(choice => choice.value)).toEqual(["jump", "duck"]);
     });
 
     test("a choice that keeps the node's pins keeps its links, and one that changes a pin's type drops that pin's links", () => {
