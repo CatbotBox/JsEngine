@@ -3,11 +3,13 @@ import {parseBlueprintFile} from "../../engine/blueprints/blueprintFile";
 import {eventParameterList, withRenamedEvent} from "../../editor/model/blueprints/blueprintCustomEventEdits";
 import type {BlueprintState} from "../../editor/model/blueprints/blueprintGraphJson";
 import {withoutParameter, withRenamedParameter} from "../../editor/model/blueprints/blueprintParameterEdits";
-import {BLUEPRINT_REFERENCE_SETTINGS, withRenamesApplied} from "../../editor/model/blueprints/blueprintRenameRewrites";
-import type {BlueprintReferenceSetting} from "../../editor/model/blueprints/blueprintRenameRewrites";
+import {BLUEPRINT_REFERENCE_SETTINGS} from "../../editor/model/blueprints/blueprintReferenceSettings";
+import type {BlueprintReferenceSetting} from "../../editor/model/blueprints/blueprintReferenceSettings";
+import {withRenamesApplied} from "../../editor/model/blueprints/blueprintRenameRewrites";
 import {blueprintRenamesOf} from "../../editor/model/blueprints/blueprintRenames";
 import {moverUserState, USER_PATH} from "../../editor/model/blueprints/blueprintRenameTestGraph";
 import {GRAPH_PATH, interopState} from "../../editor/model/blueprints/blueprintTestGraph";
+import {withRenamedVariable} from "../../editor/model/blueprints/blueprintVariableEdits";
 import {variableFieldOf} from "./blueprintCatalog";
 import type {BlueprintCatalog, BlueprintCatalogType} from "./blueprintCatalog";
 import {declaredCustomEvents} from "./blueprintCustomEvents";
@@ -52,11 +54,12 @@ describe("blueprint renames against the compiler", () => {
         expect(byType(BLUEPRINT_REFERENCE_SETTINGS)).toEqual(byType(defined));
     });
 
-    test("another graph that breaks on a renamed event, parameter or component compiles its references again once the renames are applied", () => {
+    test("another graph that breaks on a renamed event, parameter, variable or component compiles its references again once the renames are applied", () => {
         const savings = [
             withRenamedEvent(interopState(), "scored", "hit"),
             withRenamedParameter(interopState(), SCORED, "points", "amount"),
             withoutParameter(interopState(), SCORED, "points"),
+            withRenamedVariable(interopState(), "amount", "speed"),
             {...interopState(), component: {name: "Walker", category: "Blueprints", requires: [], includeDisabled: false}},
         ];
         expect(referenceProblems(moverUserState(), interopState())).toEqual([]);

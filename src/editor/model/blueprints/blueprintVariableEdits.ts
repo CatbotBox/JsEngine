@@ -3,8 +3,10 @@ import type {BlueprintValue, BlueprintValueType} from "../../../engine/blueprint
 import type {SceneJsonObject, SceneJsonValue} from "../../../engine/scene/sceneDocument";
 import {nodeValuesOf, variablesOf, withVariables} from "./blueprintGraphJson";
 import type {BlueprintState} from "./blueprintGraphJson";
+import {componentNameOf, fieldReferenceOf} from "./blueprintCustomEventEdits";
 import {identifierProblem} from "./blueprintParameterEdits";
 import {withNodesChanged} from "./blueprintPinEdits";
+import {withFieldReferencesRenamed} from "./blueprintReferenceSettings";
 
 export const VARIABLE_SETTING = "variable";
 
@@ -40,10 +42,12 @@ export function withVariable(state: BlueprintState, name: string, type: Blueprin
 export function withRenamedVariable(state: BlueprintState, from: string, to: string): BlueprintState {
     if (from === to || variableNamed(state, from) === undefined || variableNameProblem(state, to, from) !== undefined) return state;
     const renamed = withVariableChanged(state, from, variable => ({...variable, name: to}));
-    return withNodesChanged(renamed, node => {
+    const used = withNodesChanged(renamed, node => {
         const values = nodeValuesOf(node);
         return values[VARIABLE_SETTING] === from ? {...node, values: {...values, [VARIABLE_SETTING]: to}} : node;
     });
+    const component = componentNameOf(state);
+    return withFieldReferencesRenamed(used, new Map([[fieldReferenceOf(component, from), fieldReferenceOf(component, to)]]));
 }
 
 export function withRetypedVariable(state: BlueprintState, name: string, type: BlueprintValueType): BlueprintState {

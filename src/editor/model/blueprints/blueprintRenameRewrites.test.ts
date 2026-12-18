@@ -10,6 +10,7 @@ import {blueprintRenamesOf} from "./blueprintRenames";
 import type {BlueprintRenames} from "./blueprintRenames";
 import {moverUserState, moverUserText, USER_PATH} from "./blueprintRenameTestGraph";
 import {interopState, sampleState} from "./blueprintTestGraph";
+import {withRenamedVariable} from "./blueprintVariableEdits";
 
 const SCORED = eventParameterList("scored");
 
@@ -72,5 +73,15 @@ describe("blueprint rename rewrites", () => {
         const nothingRenamed = renamesTo(interopState());
         expect([withRenamesApplied(unrelated, renames) === unrelated, withRenamesAppliedToText(oddlySpaced, USER_PATH, nothingRenamed) === oddlySpaced]).toEqual([true, true]);
         expect(withRenamesAppliedToText(oddlySpaced, USER_PATH, renames)).toBe(withRenamesAppliedToText(moverUserText(), USER_PATH, renames));
+    });
+
+    test("a renamed variable renames other graphs' field references to it, with the component's new name when that changed too", () => {
+        const renamed = withRenamedVariable(interopState(), "amount", "speed");
+        const walker = {...renamed, component: {name: "Walker", category: "Blueprints", requires: [], includeDisabled: false}};
+        expect([
+            valuesOf(withRenamesApplied(moverUserState(), renamesTo(renamed)), "readAmount"),
+            valuesOf(withRenamesApplied(moverUserState(), renamesTo(walker)), "readAmount"),
+            eventsRaised(withRenamesApplied(moverUserState(), renamesTo(renamed))),
+        ]).toEqual([{field: "Mover.speed"}, {field: "Walker.speed"}, ["Mover.scored", "Spawner.scored", "Mover.scored"]]);
     });
 });

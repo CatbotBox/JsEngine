@@ -3,8 +3,10 @@ import {eventParameterList, withRenamedEvent} from "./blueprintCustomEventEdits"
 import {nodesOf} from "./blueprintGraphJson";
 import type {BlueprintState} from "./blueprintGraphJson";
 import {withoutParameter, withRenamedParameter} from "./blueprintParameterEdits";
-import {blueprintRenamesOf, hasRenames, parameterChanges} from "./blueprintRenames";
+import {nameChanges} from "./blueprintNameChanges";
+import {blueprintRenamesOf, hasRenames} from "./blueprintRenames";
 import {interopState} from "./blueprintTestGraph";
+import {withoutVariable, withRenamedVariable, withVariable} from "./blueprintVariableEdits";
 
 const SCORED = eventParameterList("scored");
 const NO_PARAMETER_CHANGES = {renamed: new Map(), removed: []};
@@ -28,6 +30,7 @@ describe("blueprint rename detection", () => {
         const renames = blueprintRenamesOf(interopState(), withComponentNamed(withRenamedEvent(interopState(), "scored", "hit"), "Walker"));
         expect(renames).toEqual({
             typeNames: new Map([["Mover", "Walker"], ["MoverStarted", "WalkerStarted"]]),
+            fields: new Map(),
             systemNames: new Map([["MoverSystem", "WalkerSystem"]]),
             raisedEvents: new Map([["Mover.scored", {to: "Walker.hit", parameters: NO_PARAMETER_CHANGES}]]),
         });
@@ -44,10 +47,10 @@ describe("blueprint rename detection", () => {
 
     test("a parameter gone from its place is renamed only to a new name in that place, otherwise it was removed", () => {
         expect([
-            parameterChanges(["a", "b"], ["a", "c"]),
-            parameterChanges(["a", "b"], ["b"]),
-            parameterChanges(["a", "b"], ["b", "a"]),
-            parameterChanges(["a"], ["x", "y"]),
+            nameChanges(["a", "b"], ["a", "c"]),
+            nameChanges(["a", "b"], ["b"]),
+            nameChanges(["a", "b"], ["b", "a"]),
+            nameChanges(["a"], ["x", "y"]),
         ]).toEqual([
             {renamed: new Map([["b", "c"]]), removed: []},
             {renamed: new Map(), removed: ["a"]},
@@ -61,5 +64,17 @@ describe("blueprint rename detection", () => {
         const renamedFirst = withRenamedEvent(duplicated, "scored", "hit");
         const withoutEvent = {...interopState(), nodes: nodesOf(interopState()).filter(node => node.id !== "scored")};
         expect([hasRenames(blueprintRenamesOf(duplicated, renamedFirst)), hasRenames(blueprintRenamesOf(interopState(), withoutEvent))]).toEqual([false, false]);
+    });
+
+    test("a variable renamed in its place renames the Component.variable field it gives, and a removed variable renames nothing", () => {
+        const renamed = withRenamedVariable(interopState(), "amount", "speed");
+        const replaced = withVariable(withoutVariable(interopState(), "amount"), "speed", "number");
+        const removed = withoutVariable(withVariable(interopState(), "speed", "number"), "amount");
+        expect([
+            blueprintRenamesOf(interopState(), renamed).fields,
+            blueprintRenamesOf(interopState(), withComponentNamed(renamed, "Walker")).fields,
+            blueprintRenamesOf(interopState(), replaced).fields,
+            hasRenames(blueprintRenamesOf(withVariable(interopState(), "speed", "number"), removed)),
+        ]).toEqual([new Map([["Mover.amount", "Mover.speed"]]), new Map([["Mover.amount", "Walker.speed"]]), new Map([["Mover.amount", "Mover.speed"]]), false]);
     });
 });

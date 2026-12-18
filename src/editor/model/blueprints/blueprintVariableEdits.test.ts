@@ -18,6 +18,12 @@ describe("blueprint variable edits", () => {
         expect([variablesOf(renamed)[0].name, nodesOf(renamed)[3].values]).toEqual(["speed", {variable: "speed"}]);
     });
 
+    test("renaming a variable renames the graph's own Component.variable field references and leaves other components' fields", () => {
+        const fields = [{id: "own", type: "entity.getField", at: [0, 0], values: {field: "Mover.amount"}}, {id: "other", type: "field.get", at: [0, 0], values: {field: "Spawner.amount"}}];
+        const renamed = withRenamedVariable({...sampleState(), nodes: [...nodesOf(sampleState()), ...fields]}, "amount", "speed");
+        expect(nodesOf(renamed).slice(-2).map(node => node.values)).toEqual([{field: "Mover.speed"}, {field: "Spawner.amount"}]);
+    });
+
     test("retyping keeps a default that still fits and resets one that does not", () => {
         const integer = withRetypedVariable(sampleState(), "amount", "integer");
         const text = withRetypedVariable(sampleState(), "amount", "string");

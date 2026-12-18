@@ -14,7 +14,7 @@ export const PARAMETERS_SETTING = "parameters";
 const FRESH_EVENT_BASE = "event";
 const FRESH_PARAMETER_BASE = "parameter";
 const FIRST_FRESH_NUMBER = 1;
-const RAISED_SEPARATOR = ".";
+export const MEMBER_SEPARATOR = ".";
 export const NO_COMPONENT = "";
 
 export function customEventNameOf(node: SceneJsonObject): string | undefined {
@@ -35,7 +35,11 @@ export function componentNameOf(state: BlueprintState): string {
 }
 
 export function raisedEventName(component: string, event: string): string {
-    return `${component}${RAISED_SEPARATOR}${event}`;
+    return `${component}${MEMBER_SEPARATOR}${event}`;
+}
+
+export function fieldReferenceOf(component: string, field: string): string {
+    return `${component}${MEMBER_SEPARATOR}${field}`;
 }
 
 function raisedNameOf(state: BlueprintState, event: string): string {
