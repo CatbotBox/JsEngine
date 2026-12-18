@@ -17,13 +17,16 @@ export const NO_BLUEPRINT_FAILURES: BlueprintFailureSources = {sourceIn: noBluep
 export class BlueprintFailures implements BlueprintFailureSources {
     private readonly sources = new WeakMap<object, EditorBlueprintSource>();
 
-    public constructor(private readonly sourceOf: BlueprintSourceOf = noBlueprintSource) {
+    public constructor(private readonly takeSourceOf: BlueprintSourceOf = noBlueprintSource) {
     }
 
-    public failure(system: System, error: unknown): Error {
+    public takeFailureSource(system: System): EditorBlueprintSource | undefined {
+        return this.takeSourceOf(system);
+    }
+
+    public failure(system: System, error: unknown, sourceOrUndefined: EditorBlueprintSource | undefined): Error {
         const failure = systemFailure(system.constructor.name, error);
-        const source = this.sourceOf(system);
-        if (source !== undefined) this.sources.set(failure, source);
+        if (sourceOrUndefined !== undefined) this.sources.set(failure, sourceOrUndefined);
         return failure;
     }
 

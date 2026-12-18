@@ -30,6 +30,7 @@ export class BlueprintDebugging {
     }
 
     public detach(): void {
+        this.world.resources.tryGet(BlueprintTrace)?.forgetSystems();
         this.world.resources.remove(BlueprintTrace);
         this.sentKeys.clear();
     }
@@ -71,8 +72,8 @@ export class BlueprintDebugging {
         }
     }
 
-    public sourceOf(system: System): EditorBlueprintSource | undefined {
-        const graph = this.world.resources.tryGet(BlueprintTrace)?.graphOfSystem(system);
+    public takeFailureSource(system: System): EditorBlueprintSource | undefined {
+        const graph = this.world.resources.tryGet(BlueprintTrace)?.takeFailingGraph(system);
         if (graph?.path === undefined) return undefined;
         return {graph: graph.graph, path: graph.path, nodeId: graph.current ?? null};
     }

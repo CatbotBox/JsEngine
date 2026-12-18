@@ -1,5 +1,6 @@
 import type {Entity} from "../core/entity";
 import type {System} from "../core/system";
+import {TracedFunctionCalls} from "./blueprintTraceFunctionCalls";
 import {BlueprintNodeTrace} from "./blueprintTraceNodes";
 import type {BlueprintGraphSnapshot} from "./blueprintTraceNodes";
 import {plainTraceValue} from "./blueprintTraceValues";
@@ -23,7 +24,7 @@ export class BlueprintTraceGraph {
     private hit: string | undefined = undefined;
     private readonly nodes = new Map<string, BlueprintNodeTrace>();
 
-    public constructor(public readonly graph: string) {
+    public constructor(public readonly graph: string, public readonly functionCalls: TracedFunctionCalls = new TracedFunctionCalls()) {
     }
 
     public get isWatched(): boolean {
