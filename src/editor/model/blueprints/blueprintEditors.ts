@@ -2,6 +2,7 @@ import type {ChoiceOption} from "../editorPrompts";
 import {normalizeProjectPath} from "../projectFiles";
 import {BlueprintEditor} from "./blueprintEditor";
 import type {BlueprintEditorHost} from "./blueprintFileAccess";
+import {propagateBlueprintRenames} from "./blueprintRenamePropagation";
 
 type CloseChoice = "save" | "discard";
 
@@ -49,7 +50,12 @@ export class BlueprintEditors {
         }
         const editor = new BlueprintEditor(normalized, this.host);
         this.opened.set(normalized, editor);
-        this.stops.set(normalized, editor.onChange(() => this.changed()));
+        const stopChanges = editor.onChange(() => this.changed());
+        const stopSaves = editor.onSaved(save => propagateBlueprintRenames(this.host, each => this.editorOf(each), save));
+        this.stops.set(normalized, () => {
+            stopChanges();
+            stopSaves();
+        });
         this.changed();
         await editor.load();
         return editor;

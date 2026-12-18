@@ -1,10 +1,11 @@
 import {errorText} from "../errorText";
 import {readBlueprint, savedTextOf, writeBlueprint} from "./blueprintFileAccess";
-import type {LoadedBlueprint} from "./blueprintFileAccess";
+import type {BlueprintSave, LoadedBlueprint} from "./blueprintFileAccess";
 import {BlueprintGraphEditing} from "./blueprintGraphEditing";
 
 export class BlueprintEditor extends BlueprintGraphEditing {
     private readonly work = new Set<Promise<void>>();
+    private readonly saveListeners = new Set<(save: BlueprintSave) => Promise<void>>();
     private savedText: string | undefined;
     private loadProblem: string | undefined;
     private diskChanged = false;
@@ -33,7 +34,7 @@ export class BlueprintEditor extends BlueprintGraphEditing {
     public async save(): Promise<boolean> {
         const state = this.shownState;
         if (state === undefined || this.disposed) return false;
-        const text = this.memos.textOf(state);
+        const text = this.memos.textOf(state), savedText = this.savedText;
         try {
             const outcome = await this.track(writeBlueprint(this.host, this.path, text));
             if (outcome === "reloadTheirs") await this.revert();
@@ -46,7 +47,13 @@ export class BlueprintEditor extends BlueprintGraphEditing {
         this.diskChanged = false;
         this.host.notice("info", `Saved the blueprint ${this.path}`);
         this.changed();
+        if (savedText !== undefined) await this.track(this.announceSave({path: this.path, savedText, text}));
         return true;
+    }
+
+    public onSaved(listener: (save: BlueprintSave) => Promise<void>): () => void {
+        this.saveListeners.add(listener);
+        return () => this.saveListeners.delete(listener);
     }
 
     public fileChanged(): void {
@@ -66,6 +73,10 @@ export class BlueprintEditor extends BlueprintGraphEditing {
         this.work.add(tracked);
         void tracked.then(() => this.work.delete(tracked));
         return work;
+    }
+
+    private async announceSave(save: BlueprintSave): Promise<void> {
+        await Promise.all([...this.saveListeners].map(listener => listener(save)));
     }
 
     private async loadFromDisk(): Promise<void> {
