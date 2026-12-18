@@ -1,20 +1,18 @@
-import {componentNameOf, customEventNameOf, NO_COMPONENT, PARAMETERS_SETTING, raisedEventName} from "./blueprintCustomEventEdits";
-import {nodeIdOf, nodesOf, nodeValuesOf} from "./blueprintGraphJson";
+import {componentNameOf, customEventNameOf, fieldReferenceOf, NO_COMPONENT, PARAMETERS_SETTING, raisedEventName} from "./blueprintCustomEventEdits";
+import {nodeIdOf, nodesOf, nodeValuesOf, variablesOf} from "./blueprintGraphJson";
 import type {BlueprintState} from "./blueprintGraphJson";
+import {hasNameChanges, nameChanges} from "./blueprintNameChanges";
+import type {BlueprintNameChanges} from "./blueprintNameChanges";
 import {parametersIn} from "./blueprintParameterEdits";
-
-export interface BlueprintParameterChanges {
-    readonly renamed: ReadonlyMap<string, string>;
-    readonly removed: readonly string[];
-}
 
 export interface BlueprintEventRename {
     readonly to: string;
-    readonly parameters: BlueprintParameterChanges;
+    readonly parameters: BlueprintNameChanges;
 }
 
 export interface BlueprintRenames {
     readonly typeNames: ReadonlyMap<string, string>;
+    readonly fields: ReadonlyMap<string, string>;
     readonly systemNames: ReadonlyMap<string, string>;
     readonly raisedEvents: ReadonlyMap<string, BlueprintEventRename>;
 }
@@ -41,21 +39,6 @@ function declaredEvents(state: BlueprintState): ReadonlyMap<string, DeclaredEven
     return declared;
 }
 
-export function parameterChanges(before: readonly string[], after: readonly string[]): BlueprintParameterChanges {
-    const renamed = new Map<string, string>(), removed: string[] = [];
-    before.forEach((name, index) => {
-        if (after.includes(name)) return;
-        const inItsPlace = after[index];
-        if (inItsPlace !== undefined && !before.includes(inItsPlace)) renamed.set(name, inItsPlace);
-        else removed.push(name);
-    });
-    return {renamed, removed};
-}
-
-function hasParameterChanges(changes: BlueprintParameterChanges): boolean {
-    return changes.renamed.size > 0 || changes.removed.length > 0;
-}
-
 function eventRenames(saved: BlueprintState, saving: BlueprintState): ReadonlyMap<string, BlueprintEventRename> {
     const before = declaredEvents(saved), after = declaredEvents(saving);
     const afterByNode = new Map([...after.values()].map(event => [event.nodeId, event]));
@@ -65,10 +48,20 @@ function eventRenames(saved: BlueprintState, saving: BlueprintState): ReadonlyMa
         const now = afterByNode.get(event.nodeId);
         if (now === undefined || (now.name !== event.name && after.has(event.name))) continue;
         const from = raisedEventName(componentBefore, event.name), to = raisedEventName(componentAfter, now.name);
-        const parameters = parameterChanges(event.parameters, now.parameters);
-        if (from !== to || hasParameterChanges(parameters)) renames.set(from, {to, parameters});
+        const parameters = nameChanges(event.parameters, now.parameters);
+        if (from !== to || hasNameChanges(parameters)) renames.set(from, {to, parameters});
     }
     return renames;
+}
+
+function variableNamesOf(state: BlueprintState): readonly string[] {
+    return variablesOf(state).map(variable => String(variable.name));
+}
+
+function fieldRenames(saved: BlueprintState, saving: BlueprintState): ReadonlyMap<string, string> {
+    const componentBefore = componentNameOf(saved), componentAfter = componentNameOf(saving);
+    const {renamed} = nameChanges(variableNamesOf(saved), variableNamesOf(saving));
+    return new Map([...renamed].map(([from, to]) => [fieldReferenceOf(componentBefore, from), fieldReferenceOf(componentAfter, to)]));
 }
 
 function componentRenames(from: string, to: string, suffixes: readonly string[]): ReadonlyMap<string, string> {
@@ -80,11 +73,12 @@ export function blueprintRenamesOf(saved: BlueprintState, saving: BlueprintState
     const from = componentNameOf(saved), to = componentNameOf(saving);
     return {
         typeNames: componentRenames(from, to, [NO_SUFFIX, STARTED_TAG_SUFFIX]),
+        fields: fieldRenames(saved, saving),
         systemNames: componentRenames(from, to, [SYSTEM_SUFFIX]),
         raisedEvents: eventRenames(saved, saving),
     };
 }
 
 export function hasRenames(renames: BlueprintRenames): boolean {
-    return renames.typeNames.size > 0 || renames.systemNames.size > 0 || renames.raisedEvents.size > 0;
+    return renames.typeNames.size > 0 || renames.fields.size > 0 || renames.systemNames.size > 0 || renames.raisedEvents.size > 0;
 }

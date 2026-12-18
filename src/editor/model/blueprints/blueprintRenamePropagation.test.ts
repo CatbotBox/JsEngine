@@ -1,7 +1,7 @@
 import {describe, expect, test} from "../../../engine/testing/harness";
 import {renameEvent} from "./blueprintFunctionActions";
 import {BlueprintEditors} from "./blueprintEditors";
-import {setLiteral} from "./blueprintGraphActions";
+import {renameVariable, setLiteral} from "./blueprintGraphActions";
 import {nodeValuesOf} from "./blueprintGraphJson";
 import type {BlueprintState} from "./blueprintGraphJson";
 import {allNodesOf} from "./blueprintPinEdits";
@@ -50,6 +50,15 @@ describe("renames reaching other blueprints on save", () => {
         setLiteral(graph, "add", "b", 3);
         await graph.save();
         expect([open.dirty, open.undo.depth, files.text(SECOND_USER_PATH), notices.some(notice => notice.includes("Updated the names"))]).toEqual([false, 0, moverUserText(), false]);
+        editors.dispose();
+    });
+
+    test("saving a renamed variable renames the other blueprints' field references to it", async () => {
+        const {files, editors, open, graph} = await renameFixture();
+        renameVariable(graph, "amount", "speed");
+        await graph.save();
+        expect(nodeValuesOf(allNodesOf(open.fileState!).find(node => node.id === "readAmount")!)).toEqual({field: "Mover.speed"});
+        expect(files.text(SECOND_USER_PATH)).toBe(moverUserText().replace("Mover.amount", "Mover.speed"));
         editors.dispose();
     });
 });
