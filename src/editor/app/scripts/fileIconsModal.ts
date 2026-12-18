@@ -1,23 +1,30 @@
 import type {Component, Entity, World} from "@jsengine/engine/core";
-import {parsedHexColor, UiBox, UiColorField, UiInteractable, UiScroll, UiTextField} from "@jsengine/engine/ui";
-import {MAX_ICON_TEXT_LENGTH} from "../../model/fileTypeIcons";
+import {TextColor} from "@jsengine/engine/rendering";
+import {pickerItem, UiBox, UiButton, UiColorField, UiImage, UiInteractable, UiPicker, UiScroll, UiTextField} from "@jsengine/engine/ui";
+import type {UiPickerItem} from "@jsengine/engine/ui";
 import type {FileTypeIcon, FileTypeRow} from "../../model/fileTypeIcons";
+import {BUILT_IN_PICTURES} from "../../model/fileTypePictures";
 import {
+    BUILT_IN_PICTURES_GROUP,
     FILE_ICONS_NOTE,
     FILE_ICONS_TITLE,
     FILE_TYPE_ADD_PLACEHOLDER,
     FILE_TYPE_ADD_TEXT,
+    FILE_TYPE_PICTURE_PLACEHOLDER,
     FILE_TYPE_REMOVE_TEXT,
     FILE_TYPE_RESET_TEXT,
-    FILE_TYPE_TEXT_PLACEHOLDER,
     FILE_TYPES_RESET_ALL_TEXT,
     fileTypeLabel,
+    pictureLabel,
+    PROJECT_IMAGES_GROUP,
 } from "../../model/fileTypeIconTexts";
 import {CLOSE_TEXT} from "../../model/preferencesTexts";
 import {buttonParts, columnLayout, DIALOG_BUTTON_GAP, DIALOG_ROW_GAP, DialogTree, fixedSize, fixedWidth, NO_TEXT, primaryButtonParts, rowLayout, textOf, wrappedTextParts} from "./dialogTree";
 import type {ShownDialog} from "./dialogSystem";
+import {editorAppLookOf} from "./editorAppLook";
 import type {EditorAppLook} from "./editorAppLook";
-import {BADGE_FOREGROUND, badgeBackgroundOf} from "./projectItemLook";
+import {badgeBackgroundOf, badgeForegroundOf, iconRgbOf, pictureBoxOf} from "./projectItemLook";
+import type {ShownPicture} from "./projectItemLook";
 import {UiTreeBuilder} from "./uiTreeBuilder";
 
 export interface FileIconsModal extends ShownDialog {
@@ -32,8 +39,9 @@ export interface FileIconsModal extends ShownDialog {
 export interface FileTypeRowParts {
     readonly fileType: string;
     readonly preview: Entity;
-    readonly previewText: Entity;
-    readonly text: Entity;
+    readonly previewTextOrNone: Entity | undefined;
+    readonly previewImageOrNone: Entity | undefined;
+    readonly picture: Entity;
     readonly color: Entity;
     readonly reset: Entity;
     readonly removeOrNone: Entity | undefined;
@@ -44,52 +52,87 @@ export interface FileTypeRows {
     readonly rows: readonly FileTypeRowParts[];
 }
 
+export interface PreviewColors {
+    readonly background: TextColor;
+    readonly foreground: TextColor;
+}
+
+export interface RowPreview {
+    readonly pictureOrNone: ShownPicture | undefined;
+    readonly text: string;
+    readonly colors: PreviewColors;
+}
+
+export type RowPreviewOf = (row: FileTypeRow) => RowPreview;
+
+export interface PictureChoice {
+    readonly picture: string;
+    readonly item: UiPickerItem;
+}
+
+export const PREVIEW_PICTURE = pictureBoxOf("tree");
+
+const NO_PREVIEW_COLORS: PreviewColors = {background: TextColor.DEFAULT, foreground: TextColor.DEFAULT};
+
 const DIALOG_NAME = "fileIcons";
 const ROWS_NAME = "fileIcons.types";
-const LABEL_WIDTH = 18;
-const TEXT_FIELD_WIDTH = 6;
+const LABEL_WIDTH = 16;
+const PICTURE_FIELD_WIDTH = 14;
 const ADD_FIELD_WIDTH = 18;
 const LIST_HEIGHT = 16;
-const LIST_WIDTH = 66;
+const LIST_WIDTH = 72;
 const NO_GAP = 0;
-const FALLBACK_RGB = 0x000000;
 
-export function iconRgbOf(icon: FileTypeIcon): number {
-    return parsedHexColor(icon.background) ?? FALLBACK_RGB;
+export function pictureChoicesOf(projectImages: readonly string[]): PictureChoice[] {
+    const builtIn = BUILT_IN_PICTURES.map(picture => ({picture, item: pickerItem(pictureLabel(picture), BUILT_IN_PICTURES_GROUP)}));
+    return [...builtIn, ...projectImages.map(path => ({picture: path, item: pickerItem(pictureLabel(path), PROJECT_IMAGES_GROUP)}))];
 }
 
-function previewParts(icon: FileTypeIcon, look: EditorAppLook): Component[] {
+function previewParts(look: EditorAppLook, preview: RowPreview): Component[] {
     const badge = look.projectItem;
-    return [Object.assign(new UiBox(), {background: badgeBackgroundOf(icon), cornerRadius: badge.badgeCornerRadius}), rowLayout(NO_GAP, "center"), fixedWidth(badge.badgeWidth)];
+    return [Object.assign(new UiBox(), {background: preview.colors.background, cornerRadius: badge.badgeCornerRadius}), rowLayout(NO_GAP, "center"), fixedWidth(badge.badgeWidth)];
 }
 
-function iconTextField(icon: FileTypeIcon): UiTextField {
-    return Object.assign(new UiTextField(), {text: icon.text, placeholder: FILE_TYPE_TEXT_PLACEHOLDER, maxLength: MAX_ICON_TEXT_LENGTH});
+function previewImageParts(picture: ShownPicture): Component[] {
+    return [Object.assign(new UiImage(), {image: picture.image, tint: picture.tint, fit: "stretch"}), fixedSize(picture.width, picture.height)];
+}
+
+function pictureParts(icon: FileTypeIcon, choices: readonly PictureChoice[]): Component[] {
+    const picker = Object.assign(new UiPicker(), {items: choices.map(choice => choice.item), placeholder: FILE_TYPE_PICTURE_PLACEHOLDER});
+    const label = Object.assign(textOf(pictureLabel(icon.picture)), {overflow: "ellipsis"});
+    return [picker, new UiButton(), label, fixedWidth(PICTURE_FIELD_WIDTH)];
 }
 
 function resetParts(row: FileTypeRow): Component[] {
     return [...buttonParts(FILE_TYPE_RESET_TEXT), Object.assign(new UiInteractable(), {disabled: !row.changed})];
 }
 
-function addTypeRow(tree: UiTreeBuilder, parent: Entity, row: FileTypeRow, look: EditorAppLook): FileTypeRowParts {
+function addTypeRow(tree: UiTreeBuilder, parent: Entity, row: FileTypeRow, look: EditorAppLook, choices: readonly PictureChoice[], preview: RowPreview): FileTypeRowParts {
     const name = `[${row.fileType}]`;
     const line = tree.add(parent, name, [rowLayout(DIALOG_ROW_GAP)]);
     tree.add(line, `${name}.label`, [textOf(fileTypeLabel(row.fileType)), fixedWidth(LABEL_WIDTH)]);
-    const preview = tree.add(line, `${name}.preview`, previewParts(row.icon, look));
-    const previewText = tree.add(preview, `${name}.previewText`, [textOf(row.icon.text, BADGE_FOREGROUND)]);
-    const text = tree.add(line, `${name}.text`, [iconTextField(row.icon), fixedWidth(TEXT_FIELD_WIDTH)]);
+    const box = tree.add(line, `${name}.preview`, previewParts(look, preview));
+    const picture = preview.pictureOrNone;
+    const previewTextOrNone = picture === undefined ? tree.add(box, `${name}.previewText`, [textOf(preview.text, preview.colors.foreground)]) : undefined;
+    const previewImageOrNone = picture === undefined ? undefined : tree.add(box, `${name}.previewImage`, previewImageParts(picture));
+    const chooser = tree.add(line, `${name}.picture`, pictureParts(row.icon, choices));
     const color = tree.add(line, `${name}.color`, [Object.assign(new UiColorField(), {value: iconRgbOf(row.icon)})]);
     const reset = tree.add(line, `${name}.reset`, resetParts(row));
     const removeOrNone = row.origin === "added" ? tree.add(line, `${name}.remove`, buttonParts(FILE_TYPE_REMOVE_TEXT)) : undefined;
-    return {fileType: row.fileType, preview, previewText, text, color, reset, removeOrNone};
+    return {fileType: row.fileType, preview: box, previewTextOrNone, previewImageOrNone, picture: chooser, color, reset, removeOrNone};
 }
 
-export function spawnFileTypeRows(world: World, list: Entity, rows: readonly FileTypeRow[], look: EditorAppLook): FileTypeRows {
-    const tree = new UiTreeBuilder(world, ROWS_NAME);
+export function spawnFileTypeRows(world: World, list: Entity, rows: readonly FileTypeRow[], choices: readonly PictureChoice[], previewOf: RowPreviewOf): FileTypeRows {
+    const tree = new UiTreeBuilder(world, ROWS_NAME), look = editorAppLookOf(world);
     const root = tree.add(list, "rows", [columnLayout(NO_GAP)]);
-    const parts = rows.map(row => addTypeRow(tree, root, row, look));
+    const parts = rows.map(row => addTypeRow(tree, root, row, look, choices, previewOf(row)));
     tree.finish();
     return {root, rows: parts};
+}
+
+export function previewColorsOf(icon: FileTypeIcon, look: EditorAppLook): PreviewColors {
+    if (look.projectItem.pictureOrNone !== undefined) return NO_PREVIEW_COLORS;
+    return {background: badgeBackgroundOf(icon), foreground: badgeForegroundOf(icon)};
 }
 
 export function spawnFileIconsModal(world: World): FileIconsModal {
