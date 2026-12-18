@@ -3,6 +3,7 @@ import {installPixelsBackend} from "../../backends/pixels/pixelsBackend";
 import {MemoryPixelPresenter} from "../../backends/pixels/memoryPixelPresenter";
 import {App} from "../../engine/core";
 import type {DebugWorld, System, SystemCtor} from "../../engine/core";
+import {NO_SPLASH} from "../../engine/project/projectSplash";
 import type {StartProject} from "../../engine/project/startGameTypes";
 import type {RenderPassCtor} from "../../engine/rendering/renderPasses";
 import type {SchemaEntry} from "../../engine/scene";
@@ -60,7 +61,7 @@ export async function startedSystemOrder(folder: string, backend: HeadlessBacken
     const world = new App({platform: new MemoryPlatform({fileSource: host.files, inflate: host.inflate})}).createDebugWorld();
     try {
         installHeadlessBackend(world, backend, modules.passes);
-        await startProject(world, {directory: folder, backendSystems: modules.systems, hostSchemas: modules.schemas});
+        await startProject(world, {directory: folder, backendSystems: modules.systems, hostSchemas: modules.schemas, splash: NO_SPLASH});
         return systemOrderEntries(world.rootSystemGroup!);
     } finally {
         world.stop();
