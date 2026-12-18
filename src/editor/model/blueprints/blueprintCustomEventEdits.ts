@@ -15,7 +15,7 @@ const FRESH_EVENT_BASE = "event";
 const FRESH_PARAMETER_BASE = "parameter";
 const FIRST_FRESH_NUMBER = 1;
 const RAISED_SEPARATOR = ".";
-const NO_COMPONENT = "";
+export const NO_COMPONENT = "";
 
 export function customEventNameOf(node: SceneJsonObject): string | undefined {
     const name = nodeValuesOf(node)[EVENT_SETTING];
@@ -30,9 +30,16 @@ function nodeNamed(state: BlueprintState, nodeId: string): SceneJsonObject | und
     return allNodesOf(state).find(node => nodeIdOf(node) === nodeId);
 }
 
-function raisedNameOf(state: BlueprintState, event: string): string {
-    const component = isSceneJsonObject(state.component) ? String(state.component.name) : NO_COMPONENT;
+export function componentNameOf(state: BlueprintState): string {
+    return isSceneJsonObject(state.component) ? String(state.component.name) : NO_COMPONENT;
+}
+
+export function raisedEventName(component: string, event: string): string {
     return `${component}${RAISED_SEPARATOR}${event}`;
+}
+
+function raisedNameOf(state: BlueprintState, event: string): string {
+    return raisedEventName(componentNameOf(state), event);
 }
 
 function raisesOf(state: BlueprintState, event: string): readonly SceneJsonObject[] {
