@@ -15,6 +15,7 @@ import {columnLayout, fillWidth, fixedWidth, rowLayout, textOf} from "./dialogTr
 import {editorAppLookOf} from "./editorAppLook";
 import type {EditorAppLook} from "./editorAppLook";
 import {EditorAppProject} from "./editorAppProject";
+import {inspectorSubjectOf} from "./inspectorSubject";
 import {entitiesIncludingDisabled, showIf} from "./shownEntities";
 import {EditorAppInspectorEntityParts, EditorAppSystemInspector, EditorAppSystemLink} from "./systemsComponents";
 import {addChipLines, chipLines, contentWidthOf, showPadding, topDividerParts, wrapByWidth} from "./systemsLayout";
@@ -58,18 +59,17 @@ export class EditorAppSystemInspectorSystem extends System {
     }
 
     protected onCreate(): void {
-        this.requireAnyForUpdate(this._inspectors);
-        this.requireAnyForUpdate(this._entityParts);
+        this.requireQueryOrResourceForUpdate(this._inspectors, EditorAppProject);
     }
 
     onUpdate(): void {
         const resources = this.world.resources;
         const panel = resources.getOrCreate(EditorAppSystemInspectorPanel);
         const project = resources.getOrCreate(EditorAppProject), workspace = project.workspace;
-        const selected = workspace?.selectedSystem, blueprintShown = project.blueprints.active !== undefined;
+        const selected = workspace?.selectedSystem, subject = inspectorSubjectOf(project);
         const inspectors = entitiesIncludingDisabled(this._inspectors);
-        for (const parts of entitiesIncludingDisabled(this._entityParts)) showIf(this.world, parts, selected === undefined && !blueprintShown);
-        for (const inspector of inspectors) showIf(this.world, inspector, selected !== undefined && !blueprintShown);
+        for (const parts of entitiesIncludingDisabled(this._entityParts)) showIf(this.world, parts, subject === "entity");
+        for (const inspector of inspectors) showIf(this.world, inspector, subject === "system");
         const inspector = inspectors[0];
         if (inspector === undefined) return;
         const look = systemsLookOf(this.world);

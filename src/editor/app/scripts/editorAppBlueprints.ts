@@ -1,3 +1,5 @@
+import {NULL_ENTITY} from "@jsengine/engine/core";
+import type {Entity} from "@jsengine/engine/core";
 import type {BlueprintDebugReport} from "../../model/blueprintDebugSession";
 import type {BlueprintDebugWatch} from "../../model/blueprintDebugWatch";
 import {BlueprintCanvasController, blueprintEditorHostOf, BlueprintEditors, BlueprintView, nodeSelection, showGraphHolding} from "../../model/blueprints";
@@ -29,6 +31,7 @@ export const NO_BLUEPRINT_REPORTS_TEXT = "Blueprint reports need the project ser
 export class EditorAppBlueprints implements BlueprintCommandSource {
     public shown = false;
     public focused = false;
+    public lastFocus: Entity = NULL_ENTITY;
     public look: EditorAppBlueprintLook = CELLS_BLUEPRINT_LOOK;
     public palette: PendingBlueprintPalette | undefined;
     public framing: PendingBlueprintFrame | undefined;
@@ -69,6 +72,14 @@ export class EditorAppBlueprints implements BlueprintCommandSource {
         return view.within(this.placement.contentZoomOf(this.layerScaleOf(view)));
     }
 
+    public inspect(): void {
+        this.workspace?.inspected.followGraph();
+    }
+
+    public inspectScene(): void {
+        this.workspace?.inspected.followScene();
+    }
+
     public focusedUndo(): UndoStack | undefined {
         return this.focused ? this.active?.undo : undefined;
     }
@@ -90,6 +101,7 @@ export class EditorAppBlueprints implements BlueprintCommandSource {
         const editors = this.bound;
         if (editors === undefined) return;
         this.shown = true;
+        this.inspect();
         editors.open(path).catch(error => this.workspace?.notice("error", `${path} did not open: ${errorText(error)}`));
     }
 
@@ -97,6 +109,7 @@ export class EditorAppBlueprints implements BlueprintCommandSource {
         const editors = this.bound;
         if (editors === undefined) return;
         this.shown = true;
+        this.inspect();
         editors.open(path).then(editor => {
             if (nodeIdOrNull === null || !showGraphHolding(editor, nodeIdOrNull)) return;
             editor.select(nodeSelection([nodeIdOrNull]));
@@ -116,6 +129,7 @@ export class EditorAppBlueprints implements BlueprintCommandSource {
         if (this.active !== editors.editorOf(path)) this.palette = undefined;
         editors.activate(path);
         this.shown = true;
+        this.inspect();
     }
 
     public async close(path: string): Promise<void> {

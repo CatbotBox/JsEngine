@@ -9,7 +9,6 @@ import type {BlueprintCanvasController} from "../../model/blueprints";
 import type {SceneViewModifiers} from "../../model/sceneViewGestures";
 import {EditorAppBlueprintKeys} from "./blueprintCanvasKeys";
 import {EditorAppBlueprintCanvas} from "./blueprintComponents";
-import {rememberBlueprintFocus} from "./blueprintFocus";
 import {EditorAppBlueprintViewSystem} from "./blueprintViewPanel";
 import type {EditorAppBlueprints} from "./editorAppBlueprints";
 import {EditorAppProject} from "./editorAppProject";
@@ -49,7 +48,6 @@ export class EditorAppBlueprintInputSystem extends System {
     onUpdate(): void {
         const resources = this.world.resources;
         const blueprints = resources.getOrCreate(EditorAppProject).blueprints;
-        rememberBlueprintFocus(this.world, blueprints);
         const canvas = blueprints.canvas();
         if (this._captured !== undefined && this._captured !== canvas) this.release();
         if (canvas === undefined) {
@@ -104,6 +102,7 @@ export class EditorAppBlueprintInputSystem extends System {
         if (origins.length > 0 && !origins.some(origin => isWithinEntity(this.world, origin, placement.canvas))) return;
         this._captured = canvas;
         blueprints.focused = true;
+        blueprints.inspect();
         this.world.resources.getOrCreate(UiFocus).focus(placement.canvas, POINTER_FOCUS);
         canvas.pointerDown(point, button, modifiersOf(event));
     }

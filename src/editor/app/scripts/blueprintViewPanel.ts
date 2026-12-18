@@ -7,11 +7,13 @@ import {NOT_IN_TREE, UiRect, UiScaleSnapping, UiTreeIndex} from "@jsengine/engin
 import {showGraphHolding} from "../../model/blueprints";
 import type {EditorWorkspace} from "../../model/editorWorkspace";
 import {EditorAppBlueprintCanvas, EditorAppBlueprintDetails, EditorAppBlueprintView} from "./blueprintComponents";
+import {rememberBlueprintFocus} from "./blueprintFocus";
 import {placeBlueprintView} from "./blueprintViewPlacing";
 import {EditorAppSceneView} from "./components";
 import {editorAppLookOf} from "./editorAppLook";
 import type {EditorAppBlueprints} from "./editorAppBlueprints";
 import {EditorAppProject} from "./editorAppProject";
+import {inspectorSubjectOf} from "./inspectorSubject";
 import {EditorAppPrefabBreadcrumb} from "./sceneTabsComponents";
 import {entitiesIncludingDisabled, showIf} from "./shownEntities";
 
@@ -41,6 +43,7 @@ export class EditorAppBlueprintViewSystem extends System {
         const blueprints = project.blueprints;
         blueprints.bind(project.workspace);
         blueprints.useLook(editorAppLookOf(this.world).blueprint);
+        rememberBlueprintFocus(this.world, blueprints);
         this.returnToSceneWhenItChanges(blueprints, project.workspace);
         const active = blueprints.active, shown = active !== undefined;
         const hitNode = blueprints.debug.follow(active, project.play.mode, project.workspace);
@@ -49,7 +52,8 @@ export class EditorAppBlueprintViewSystem extends System {
             showIf(this.world, view, shown);
             for (const sibling of this.sceneSiblingsOf(view)) showIf(this.world, sibling, !shown);
         }
-        for (const details of entitiesIncludingDisabled(this._details)) showIf(this.world, details, shown);
+        const inspected = inspectorSubjectOf(project) === "blueprint";
+        for (const details of entitiesIncludingDisabled(this._details)) showIf(this.world, details, inspected);
         this.measure(blueprints);
         if (shown) placeBlueprintView(blueprints);
     }
