@@ -43,6 +43,6 @@ export function spawnChoicePromptModal(world: World, options: ChoiceOptions<unkn
     }
     buffer.addComponents(modal, [new Children(dialog)]);
     buffer.addComponents(dialog, [new Children(title, message, buttons)]);
-    buffer.addComponents(buttons, [new Children(cancel, ...choices.keys())]);
+    buffer.addComponents(buttons, [new Children(...choices.keys(), cancel)]);
     return {modal, cancel, choices, primary};
 }

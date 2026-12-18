@@ -400,6 +400,23 @@ describe("flex layout", () => {
         expect(laidOut.rect("after").y).toBe(2);
     });
 
+    test("fixed-width word-wrapped text measures its wrapped lines, so a parent that fits its children holds them all", () => {
+        const laidOut = layOut({
+            name: "root",
+            container: {align: "center", justify: "center"},
+            children: [{
+                name: "dialog",
+                container: {paddingTop: 1, paddingBottom: 1},
+                children: [
+                    {name: "text", text: "aaaa bbbb cccc dd", wrap: "word", size: {widthMode: "fixed", width: 10}},
+                    box("buttons", 4, 3),
+                ],
+            }],
+        }, 20, 20);
+        const dialog = laidOut.rect("dialog"), buttons = laidOut.rect("buttons");
+        expect([laidOut.rect("text").height, dialog.height, buttons.y + buttons.height]).toEqual([2, 1 + 2 + 3 + 1, dialog.y + dialog.height - 1]);
+    });
+
     test("word wrap respects the text node's own padding and a fill width in a row", () => {
         const laidOut = layOut({
             name: "root",
