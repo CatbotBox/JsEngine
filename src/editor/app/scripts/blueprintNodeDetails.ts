@@ -1,22 +1,26 @@
 import type {Entity} from "@jsengine/engine/core";
+import type {SceneJsonValue} from "@jsengine/engine/scene";
 import type {EditorFieldDescription, EditorFieldValue} from "../../editorProtocol";
-import {blueprintValueExpectation, isBlueprintValueType, pinReference, setLiteral, setSetting} from "../../model/blueprints";
+import {blueprintValueExpectation, commitLiteralPick, entityPicksOf, graphPaletteOf, isBlueprintValueType, isEntityPinType, NO_REFERENCE_TEXT, pinReference, setLiteral} from "../../model/blueprints";
 import type {BlueprintNode, BlueprintNodeLayout, BlueprintReport, BlueprintReportPin} from "../../model/blueprints";
 import type {FieldValueCommit} from "../../model/fieldValueEdits";
 import {detailsLine, detailsText} from "./blueprintDetailsBuild";
-import {editedSettingsOf, interopDetailsKey} from "./blueprintInteropDetails";
+import {interopDetailsKey} from "./blueprintInteropDetails";
 import type {BlueprintDetailsBuild} from "./blueprintDetailsBuild";
 import {literalFieldOf, shownLiteralOf, storedLiteralOf} from "./blueprintLiteralFields";
 import type {BlueprintLiteral} from "./blueprintLiteralFields";
+import {blueprintNamePickerDrawer} from "./blueprintNamePicker";
+import {buildNodeSettings, shownSettingKeysOf} from "./blueprintNodeSettingDetails";
 import {problemText} from "./blueprintShownNodes";
+import type {DrawerContext, InspectorDrawer} from "./inspectorDrawer";
+import type {PickerChoice} from "./pickerDrawer";
 
-export const BLUEPRINT_COUNT_SETTING = "count";
 export const BLUEPRINT_INPUTS_HEADING = "Inputs";
 export const NO_BLUEPRINT_LITERALS_TEXT = "No unlinked inputs take a value";
 
 const UNREPORTED_CATEGORY = "Waiting for its report";
 const PLACE_SEPARATOR = ", node ";
-const COUNT_FIELD: EditorFieldDescription = {key: BLUEPRINT_COUNT_SETTING, kind: "integer"};
+const ENTITY_PICK_PLACEHOLDER = "Search";
 
 interface LiteralPin {
     readonly pin: BlueprintReportPin;
@@ -31,14 +35,24 @@ function literalPinsOf(node: BlueprintNodeLayout, linkedInputs: ReadonlySet<stri
 }
 
 export function nodeDetailsKey(node: BlueprintNodeLayout, stored: BlueprintNode, linkedInputs: ReadonlySet<string>, problems: readonly string[]): string {
-    const edited = editedSettingsOf(stored);
-    const settings = Object.entries(stored.values).filter(([key]) => !edited.includes(key) && !node.pins.some(placed => placed.pin.name === key));
+    const settings = shownSettingKeysOf(node, stored, Object.keys(stored.values)).map(key => [key, stored.values[key]]);
     return JSON.stringify([node.id, node.title, node.category, node.pins.map(placed => placed.pin), literalPinsOf(node, linkedInputs).map(literal => literal.pin.name), settings, interopDetailsKey(stored), problems]);
 }
 
 function commitWarning(build: BlueprintDetailsBuild, name: string, type: string): undefined {
     build.workspace.notice("warn", `${name} takes ${isBlueprintValueType(type) ? blueprintValueExpectation(type) : type}`);
     return undefined;
+}
+
+function entityCommit(build: BlueprintDetailsBuild, nodeId: string, pin: BlueprintReportPin, chosen: SceneJsonValue | undefined): undefined {
+    const editor = build.canvas.editor, pick = entityPicksOf(graphPaletteOf(editor)).find(each => each.kind === chosen);
+    if (pick !== undefined) commitLiteralPick(editor, {nodeId, pin: pin.name}, pick);
+    return undefined;
+}
+
+function entityPinDrawer(context: DrawerContext, build: BlueprintDetailsBuild, values: readonly EditorFieldValue[]): InspectorDrawer {
+    const choices = (): readonly PickerChoice[] => entityPicksOf(graphPaletteOf(build.canvas.editor)).map(pick => ({label: pick.label, value: pick.kind}));
+    return blueprintNamePickerDrawer(context, {placeholder: ENTITY_PICK_PLACEHOLDER, emptyLabel: NO_REFERENCE_TEXT, choices}, values);
 }
 
 export function buildNodeDetails(build: BlueprintDetailsBuild, root: Entity, node: BlueprintNodeLayout, stored: BlueprintNode, linkedInputs: ReadonlySet<string>, problems: readonly string[]): Entity[] {
@@ -52,6 +66,7 @@ export function buildNodeDetails(build: BlueprintDetailsBuild, root: Entity, nod
     const pinOf = (key: string): BlueprintReportPin => literals.find(literal => literal.pin.name === key)!.pin;
     const shownOf = (pin: BlueprintReportPin): EditorFieldValue => shownLiteralOf(pin.type, valueOf(pin.name, pin.fallback));
     const literalCommit = (pin: BlueprintReportPin): FieldValueCommit => async (_before, after, coalesceKey) => {
+        if (isEntityPinType(pin.type)) return entityCommit(build, node.id, pin, after[0]);
         const value = storedLiteralOf(pin.type, after[0]);
         if (value === undefined) return commitWarning(build, pin.name, pin.type);
         return setLiteral(editor, node.id, pin.name, value, coalesceKey) ? [shownLiteralOf(pin.type, value)] : undefined;
@@ -62,25 +77,10 @@ export function buildNodeDetails(build: BlueprintDetailsBuild, root: Entity, nod
         valuesOf: key => [shownOf(pinOf(key))],
         commitOf: field => literalCommit(pinOf(field.key)),
         endGesture: coalesceKey => editor.endGesture(coalesceKey),
+        drawerOf: (context, values) => isEntityPinType(pinOf(context.field.key).type) ? entityPinDrawer(context, build, values) : undefined,
     }));
     for (const {pin} of literals) refreshers.push(() => form.show(typeName, pin.name, [shownOf(pin)]));
-    if (typeof stored.values[BLUEPRINT_COUNT_SETTING] === "number") {
-        parts.push(...builder.rows(root, `${typeName}.settings`, {
-            typeName: `${typeName}.settings`,
-            fields: [COUNT_FIELD],
-            valuesOf: key => [shownLiteralOf(COUNT_FIELD.kind, valueOf(key))],
-            commitOf: () => async (_before, after) => {
-                const count = storedLiteralOf(COUNT_FIELD.kind, after[0]);
-                if (count === undefined) return commitWarning(build, BLUEPRINT_COUNT_SETTING, COUNT_FIELD.kind);
-                return setSetting(editor, node.id, BLUEPRINT_COUNT_SETTING, count) ? [count] : undefined;
-            },
-            endGesture: coalesceKey => editor.endGesture(coalesceKey),
-        }));
-        refreshers.push(() => form.show(`${typeName}.settings`, BLUEPRINT_COUNT_SETTING, [shownLiteralOf(COUNT_FIELD.kind, valueOf(BLUEPRINT_COUNT_SETTING))]));
-    }
-    const edited = editedSettingsOf(stored);
-    Object.entries(stored.values).filter(([key]) => key !== BLUEPRINT_COUNT_SETTING && !edited.includes(key) && !node.pins.some(placed => placed.pin.name === key))
-        .forEach(([key, value], index) => parts.push(detailsText(build, root, `setting${index}`, `${key}: ${JSON.stringify(value)}`, look.note)));
+    parts.push(...buildNodeSettings(build, root, node, stored));
     problems.forEach((problem, index) => parts.push(detailsText(build, root, `problem${index}`, problem, look.problem)));
     return parts;
 }

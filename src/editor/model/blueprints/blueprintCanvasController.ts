@@ -13,7 +13,7 @@ import {linksOf, pinEndOf, sameEnd} from "./blueprintGraphJson";
 import {hitAt, nodesInRect} from "./blueprintHits";
 import type {BlueprintHitReach} from "./blueprintHits";
 import {pinLayoutOf} from "./blueprintLayout";
-import {editableLiteralOf, toggleLiteral} from "./blueprintLiteralEdits";
+import {editableLiteralOf, sameLiteralTarget, toggleLiteral} from "./blueprintLiteralEdits";
 import type {BlueprintEditableLiteral, BlueprintLiteralTarget} from "./blueprintLiteralEdits";
 import {linksInto} from "./blueprintLinkEdits";
 import {withNodePositions} from "./blueprintNodeEdits";
@@ -95,8 +95,13 @@ export class BlueprintCanvasController {
     }
 
     public get literal(): BlueprintEditableLiteral | undefined {
-        const target = this.editedLiteral, editable = target === undefined ? undefined : editableLiteralOf(this.editor, target);
+        const editable = this.editedEditable();
         return editable?.control === "text" ? editable : undefined;
+    }
+
+    public get pickedLiteral(): BlueprintEditableLiteral | undefined {
+        const editable = this.editedEditable();
+        return editable?.control === "pick" ? editable : undefined;
     }
 
     public get marquee(): BlueprintRect | undefined {
@@ -161,8 +166,8 @@ export class BlueprintCanvasController {
         else if (gesture?.kind === "pan" && !gesture.moved && gesture.button === PointerButton.Right) this.host.openPalette({at: this.view.toGraph(point), target: undefined});
     }
 
-    public closeLiteral(): void {
-        this.editedLiteral = undefined;
+    public closeLiteral(target: BlueprintLiteralTarget): void {
+        if (sameLiteralTarget(this.editedLiteral, target)) this.editedLiteral = undefined;
     }
 
     public pointerLeave(): void {
@@ -254,6 +259,11 @@ export class BlueprintCanvasController {
         else if (hit.kind === "wire") this.editor.select(linkSelection(hit.wire.link));
         else if (hit.kind === "empty" && press.mode === "replace") this.editor.select(NO_BLUEPRINT_SELECTION);
         if (hit.kind === "node" && press.mode === "replace" && !this.clickedLiteral(press.literal)) this.clickedNode(hit.node.id);
+    }
+
+    private editedEditable(): BlueprintEditableLiteral | undefined {
+        const target = this.editedLiteral;
+        return target === undefined ? undefined : editableLiteralOf(this.editor, target);
     }
 
     private clickedLiteral(targetOrNone: BlueprintLiteralTarget | undefined): boolean {

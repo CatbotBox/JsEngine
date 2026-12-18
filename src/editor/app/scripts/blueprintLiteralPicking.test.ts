@@ -1,0 +1,146 @@
+import {afterEach, describe, expect, MemoryPlatform, test} from "@jsengine/engine/testing";
+import {EntityQuery, NULL_ENTITY} from "@jsengine/engine/core";
+import type {Entity} from "@jsengine/engine/core";
+import {Key, NO_MODIFIERS, PointerButton} from "@jsengine/engine/input";
+import {HALF} from "@jsengine/engine/math";
+import type {RenderBackendKind} from "@jsengine/engine/rendering";
+import {NOT_IN_TREE, UiFocus, UiPicker, UiPickerState, UiRect, UiText, UiTreeIndex} from "@jsengine/engine/ui";
+import type {EditorAssetTypeDescription} from "../../editorProtocol";
+import type {BlueprintPaletteEntry} from "../../model/blueprints";
+import {GRAPH_PATH, picksText, TEST_PALETTE, TEST_PINS} from "../../model/blueprints/blueprintTestGraph";
+import {EditorAppBlueprintLiteral, EditorAppBlueprintLiterals} from "./blueprintComponents";
+import {nodeBoxesOf} from "./blueprintNodeBoxes";
+import {settingsTypeName} from "./blueprintNodeSettingDetails";
+import {BlueprintViewTestWorld} from "./blueprintViewTestHarness";
+import {isWithinMarked} from "./entityAncestry";
+import {EditorAppFieldForms} from "./fieldForms";
+
+const BACKENDS: readonly RenderBackendKind[] = ["cells", "pixels"];
+const SOUND_PATH = "sounds/beep.wav";
+const SOUND_TYPE: EditorAssetTypeDescription = {name: "audioClip", fileSuffixes: [".wav"], builtInPaths: [], dataAsset: false};
+const UNSCALED = 1;
+const ONE_STEP = 1;
+const FIRST_WIDGET = 0;
+const HAS_PALETTE: readonly BlueprintPaletteEntry[] = [
+    ...TEST_PALETTE,
+    {title: "Has Health", category: "Entities", type: "entity.hasComponent", values: {component: "Health"}, pins: TEST_PINS["entity.hasComponent"]},
+    {title: "Has Velocity", category: "Entities", type: "entity.hasComponent", values: {component: "Velocity"}, pins: TEST_PINS["entity.hasComponent"]},
+];
+
+for (const backend of BACKENDS) {
+    describe(`blueprint asset and entity inputs picked on their nodes and in the Inspector in the ${backend} look`, () => {
+        let app: BlueprintViewTestWorld;
+
+        afterEach(() => app.dispose());
+
+        async function opened(): Promise<BlueprintViewTestWorld> {
+            app = new BlueprintViewTestWorld(new MemoryPlatform(), backend);
+            app.palette = HAS_PALETTE;
+            app.editorWorld.assetTypes.push(SOUND_TYPE);
+            await app.files.write(SOUND_PATH, "");
+            await app.open(GRAPH_PATH, picksText());
+            return app;
+        }
+
+        function entitiesWith(predicate: (entity: Entity) => boolean): Entity[] {
+            const found: Entity[] = [];
+            new EntityQuery(app.world, [UiRect]).stream({}, {includeEntity: true}).forEach(({entity}) => {
+                if (predicate(entity)) found.push(entity);
+            });
+            return found;
+        }
+
+        function literal(nodeId: string, pin: string): Entity {
+            const entityManager = app.world.entityManager;
+            const [found] = entitiesWith(entity => {
+                const marker = entityManager.getComponent<EditorAppBlueprintLiteral>(entity, EditorAppBlueprintLiteral);
+                return marker?.node === nodeId && marker.pin === pin;
+            });
+            if (found === undefined) throw new Error(`node ${nodeId} shows no value for ${pin}`);
+            return found;
+        }
+
+        function pickers(): Entity[] {
+            return entitiesWith(entity => app.world.entityManager.hasComponent(entity, UiPicker) && isWithinMarked(app.world, entity, EditorAppBlueprintLiterals));
+        }
+
+        function openPicker(): Entity {
+            const [picker] = pickers();
+            if (picker === undefined || app.component(picker, UiPickerState).popup === NULL_ENTITY) throw new Error("no pick is open on a node");
+            return picker;
+        }
+
+        function fieldWidget(typeName: string, key: string): Entity {
+            const forms = [...app.world.resources.getOrCreate(EditorAppFieldForms).forms];
+            const binding = forms.map(form => form.bindingOf(typeName, key)).find(found => found !== undefined);
+            if (binding === undefined) throw new Error(`the Inspector shows no ${typeName}.${key}`);
+            return binding.drawer.widgets[FIRST_WIDGET];
+        }
+
+        async function clickAt(x: number, y: number): Promise<void> {
+            await app.frame({type: "pointerMove", x, y, ...NO_MODIFIERS}, {type: "pointerDown", button: PointerButton.Left, x, y, ...NO_MODIFIERS});
+            await app.frame({type: "pointerUp", button: PointerButton.Left, x, y, ...NO_MODIFIERS});
+            await app.settled();
+        }
+
+        async function clickValue(nodeId: string, pin: string): Promise<void> {
+            const entity = literal(nodeId, pin), tree = app.world.resources.getOrCreate(UiTreeIndex), node = tree.indexOf(entity), rect = app.component(entity, UiRect);
+            const scale = node === NOT_IN_TREE ? UNSCALED : tree.scaleOf(node);
+            await clickAt((rect.x + rect.width * HALF) * scale, (rect.y + rect.height * HALF) * scale);
+        }
+
+        async function clickNodeHeader(nodeId: string): Promise<void> {
+            const box = nodeBoxesOf(app.canvas.editor.layout!, app.canvas.view, app.project.blueprints.look.placementStep).get(nodeId)!, canvas = app.project.blueprints.placement.box!;
+            await clickAt(canvas.left + box.left + box.width * HALF, canvas.top + box.top + box.header * HALF);
+        }
+
+        async function choose(query: string): Promise<void> {
+            await app.frame({type: "text", text: query});
+            await app.press(Key.Enter);
+            await app.settled();
+        }
+
+        function document() {
+            return app.canvas.editor.document!;
+        }
+
+        function selfLinks(): readonly string[] {
+            const selves = new Set(document().nodes.filter(node => node.type === "entity.self").map(node => node.id));
+            return document().links.filter(([from]) => selves.has(from.split(".")[0])).map(([, to]) => to);
+        }
+
+        test("an asset input's value opens a pick over its row offering None and the project's files of its type, and the chosen file is its value in one undo step", async () => {
+            await opened();
+            expect(app.component(literal("draw", "sound"), UiText).text).toBe("None");
+            await clickValue("draw", "sound");
+            expect(app.component(openPicker(), UiPicker).items.map(item => item.label)).toEqual(["None", SOUND_PATH]);
+            await choose("beep");
+            expect([document().nodes.find(node => node.id === "draw")!.values, app.canvas.editor.undo.depth, pickers()]).toEqual([{sound: SOUND_PATH}, ONE_STEP, []]);
+            expect(app.component(literal("draw", "sound"), UiText).text).toBe("beep.wav");
+        });
+
+        test("Escape closes an entity input's pick without a change and gives the canvas its focus back, and Self links a new Self node", async () => {
+            await opened();
+            await clickValue("has", "entity");
+            expect(app.component(openPicker(), UiPicker).items.map(item => item.label)).toEqual(["None", "Self"]);
+            await app.press(Key.Escape);
+            await app.settled();
+            expect([pickers(), app.canvas.editor.undo.depth, app.world.resources.getOrCreate(UiFocus).focused === app.project.blueprints.placement.canvas]).toEqual([[], 0, true]);
+            await clickValue("has", "entity");
+            await choose("Self");
+            expect([selfLinks(), app.canvas.editor.undo.history.doneOldestFirst, pickers()]).toEqual([["has.entity"], ["Link Self"], []]);
+        });
+
+        test("the Inspector picks a node's setting from its palette choices and an entity input's Self", async () => {
+            await opened();
+            await clickNodeHeader("has");
+            const setting = fieldWidget(settingsTypeName("has"), "component");
+            expect(app.component(setting, UiText).text).toBe("Health");
+            await app.pickFrom(setting, "Velocity");
+            await app.settled();
+            await app.pickFrom(fieldWidget("blueprint.node.has", "entity"), "Self");
+            await app.settled();
+            expect([document().nodes.find(node => node.id === "has")!.values, selfLinks(), app.canvas.editor.undo.history.doneOldestFirst]).toEqual([{component: "Velocity"}, ["has.entity"], ["Set Setting", "Link Self"]]);
+        });
+    });
+}
