@@ -1,20 +1,18 @@
 import {NULL_ENTITY, System} from "@jsengine/engine/core";
 import type {Entity, SystemCtor} from "@jsengine/engine/core";
 import {RenderingSystemGroup} from "@jsengine/engine/rendering";
-import {childEntitiesOf, parentEntityOf} from "@jsengine/engine/scene";
+import {parentEntityOf} from "@jsengine/engine/scene";
 import {TranslationSystemGroup} from "@jsengine/engine/translation";
-import {NOT_IN_TREE, UiRect, UiScaleSnapping, UiTreeIndex} from "@jsengine/engine/ui";
+import {NOT_IN_TREE, POINTER_FOCUS, UiFocus, UiRect, UiScaleSnapping, UiTreeIndex} from "@jsengine/engine/ui";
 import {showGraphHolding} from "../../model/blueprints";
-import type {EditorWorkspace} from "../../model/editorWorkspace";
-import {EditorAppBlueprintCanvas, EditorAppBlueprintDetails, EditorAppBlueprintView} from "./blueprintComponents";
+import {BLUEPRINT_PANEL} from "../../project/dockPanelIds";
+import {EditorAppBlueprintCanvas, EditorAppBlueprintDetails, EditorAppBlueprintEmpty, EditorAppBlueprintView} from "./blueprintComponents";
 import {rememberBlueprintFocus} from "./blueprintFocus";
 import {placeBlueprintView} from "./blueprintViewPlacing";
-import {EditorAppSceneView} from "./components";
 import {editorAppLookOf} from "./editorAppLook";
 import type {EditorAppBlueprints} from "./editorAppBlueprints";
 import {EditorAppProject} from "./editorAppProject";
 import {inspectorSubjectOf} from "./inspectorSubject";
-import {EditorAppPrefabBreadcrumb} from "./sceneTabsComponents";
 import {entitiesIncludingDisabled, showIf} from "./shownEntities";
 
 const CANVAS_COMPONENTS = {read: {rect: UiRect}};
@@ -22,9 +20,10 @@ const WITH_ENTITY = {includeEntity: true as const};
 
 export class EditorAppBlueprintViewSystem extends System {
     private readonly _views = this.createEntityQuery([EditorAppBlueprintView]);
+    private readonly _empties = this.createEntityQuery([EditorAppBlueprintEmpty]);
     private readonly _details = this.createEntityQuery([EditorAppBlueprintDetails]);
     private readonly _canvases = this.createEntityQuery([EditorAppBlueprintCanvas, UiRect]);
-    private _sceneKey: number | undefined;
+    private _focusing = false;
 
     override updateAfter(): readonly SystemCtor<System>[] {
         return [TranslationSystemGroup];
@@ -44,31 +43,36 @@ export class EditorAppBlueprintViewSystem extends System {
         blueprints.bind(project.workspace);
         blueprints.useLook(editorAppLookOf(this.world).blueprint);
         rememberBlueprintFocus(this.world, blueprints);
-        this.returnToSceneWhenItChanges(blueprints, project.workspace);
-        const active = blueprints.active, shown = active !== undefined;
+        const views = entitiesIncludingDisabled(this._views);
+        blueprints.panelShown = views.every(view => this.panelShows(view));
+        if (blueprints.revealing) this.reveal(project);
+        const active = blueprints.active, shown = active !== undefined, opened = blueprints.editors()?.active !== undefined;
         const hitNode = blueprints.debug.follow(active, project.play.mode, project.workspace);
         if (hitNode !== undefined && active !== undefined && showGraphHolding(active, hitNode)) blueprints.framing = {editor: active, nodeIds: [hitNode]};
-        for (const view of entitiesIncludingDisabled(this._views)) {
-            showIf(this.world, view, shown);
-            for (const sibling of this.sceneSiblingsOf(view)) showIf(this.world, sibling, !shown);
-        }
+        for (const view of views) showIf(this.world, view, shown);
+        for (const empty of entitiesIncludingDisabled(this._empties)) showIf(this.world, empty, !opened);
         const inspected = inspectorSubjectOf(project) === "blueprint";
         for (const details of entitiesIncludingDisabled(this._details)) showIf(this.world, details, inspected);
         this.measure(blueprints);
         if (shown) placeBlueprintView(blueprints);
+        if (this._focusing) this.focusCanvas(blueprints);
     }
 
-    private returnToSceneWhenItChanges(blueprints: EditorAppBlueprints, workspaceOrNone: EditorWorkspace | undefined): void {
-        const key = workspaceOrNone?.scenes.activeTab.key;
-        if (this._sceneKey !== undefined && key !== this._sceneKey && blueprints.shown) blueprints.showScene();
-        this._sceneKey = key;
+    private panelShows(view: Entity): boolean {
+        const tree = this.world.resources.tryGet(UiTreeIndex), panel = parentEntityOf(this.world, view);
+        return tree === undefined || panel === undefined || tree.indexOf(panel) !== NOT_IN_TREE;
     }
 
-    private sceneSiblingsOf(view: Entity): readonly Entity[] {
-        const parent = parentEntityOf(this.world, view);
-        if (parent === undefined) return [];
-        const entityManager = this.entityManager;
-        return childEntitiesOf(this.world, parent).filter(child => entityManager.hasComponent(child, EditorAppSceneView) || entityManager.hasComponent(child, EditorAppPrefabBreadcrumb));
+    private reveal(project: EditorAppProject): void {
+        project.blueprints.revealing = false;
+        project.ui.showPanel(BLUEPRINT_PANEL);
+        this._focusing = true;
+    }
+
+    private focusCanvas(blueprints: EditorAppBlueprints): void {
+        if (blueprints.active === undefined || blueprints.placement.canvas === NULL_ENTITY) return;
+        this._focusing = false;
+        this.world.resources.getOrCreate(UiFocus).focus(blueprints.placement.canvas, POINTER_FOCUS);
     }
 
     private measure(blueprints: EditorAppBlueprints): void {

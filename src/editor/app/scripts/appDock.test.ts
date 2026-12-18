@@ -25,12 +25,15 @@ import {
     UiTabs,
     UiTabsState,
 } from "@jsengine/engine/ui";
-import {BOTTOM_PANELS, DOCK_PANEL_KINDS} from "../../project/dockPanelIds";
+import {BLUEPRINT_PANEL, BOTTOM_PANELS, DOCK_PANEL_KINDS} from "../../project/dockPanelIds";
 import editorScene from "../scenes/editor.scene.json";
 import {EditorAppDockSystem} from "./appDock";
 import {editorAppDockLayout} from "./appDockLayout";
 import {EditorAppDock, EditorAppPanel} from "./components";
+import {EditorAppBlueprintView} from "./blueprintComponents";
+import {EditorAppBlueprintViewSystem} from "./blueprintViewPanel";
 import {dockTabTargetOf, EditorAppDockTabMenuSystem} from "./dockTabMenu";
+import {EditorAppProject} from "./editorAppProject";
 
 const SCREEN_WIDTH = 160;
 const SCREEN_HEIGHT = 48;
@@ -38,7 +41,10 @@ const SETTLE_STEPS = 5;
 const PANEL_COMPONENT = "EditorAppPanel";
 const BOTTOM_STACK = "stack-7";
 const CONSOLE_TAB = 1;
+const GAME_TAB = 0;
+const BLUEPRINT_TAB = 1;
 const MENU_LABELS = ["Close Tab", "Maximize"];
+const GAME_STACK = "stack-6";
 
 interface ScenePanel {
     readonly panel: string;
@@ -53,9 +59,9 @@ function scenePanels(): ScenePanel[] {
 }
 
 describe("the editor app dock layout", () => {
-    test("Hierarchy, Scene and Game sit side by side over the bottom panels, with the Inspector on the right, like the DOM editor's default", () => {
+    test("Hierarchy, Scene and Game with Blueprint behind it sit side by side over the bottom panels, with the Inspector on the right, like the DOM editor's default", () => {
         const layout = editorAppDockLayout();
-        expect(dockStacks(layout.root).map(stack => [...stack.panels])).toEqual([["hierarchy", "systems"], ["scene", "ui"], ["game"], [...BOTTOM_PANELS], ["inspector", "entitySystems"]]);
+        expect(dockStacks(layout.root).map(stack => [...stack.panels])).toEqual([["hierarchy", "systems"], ["scene", "ui"], ["game", "blueprint"], [...BOTTOM_PANELS], ["inspector", "entitySystems"]]);
         expect(dockStacks(layout.root).find(stack => stack.id === "stack-7")!.active).toBe("project");
     });
 
@@ -135,5 +141,26 @@ describe("EditorAppDockSystem", () => {
             for (const item of menu.items) if (item.kind !== "separator") labels.push(item.label);
         });
         expect(labels.slice(0, MENU_LABELS.length)).toEqual(MENU_LABELS);
+    });
+
+    test("opening a graph brings the Blueprint panel to the front of its stack while the Scene view stays shown, and a closed Blueprint panel comes back beside the Game view", () => {
+        const entityManager = world.entityManager;
+        const project = world.resources.getOrCreate(EditorAppProject);
+        project.ui.bind(world);
+        createSystems(world, [EditorAppBlueprintViewSystem]);
+        entityManager.createEntity("blueprintView", [new UiLayout(), new EditorAppBlueprintView(), new Parent(contents.get(BLUEPRINT_PANEL)!)]);
+        const state = entityManager.getComponent<UiDockState>(dock, UiDockState)!;
+        const gameStack = (): UiTabs => entityManager.getComponent<UiTabs>(state.nodes.get(GAME_STACK)!, UiTabs)!;
+        settle();
+        expect([gameStack().titles, gameStack().active, project.blueprints.panelShown]).toEqual([["Game", "Blueprint"], GAME_TAB, false]);
+        project.blueprints.revealing = true;
+        settle();
+        expect([gameStack().active, project.blueprints.panelShown, entityManager.isEnabled(state.pages.get("scene")!)]).toEqual([BLUEPRINT_TAB, true, true]);
+        project.ui.closePanel(BLUEPRINT_PANEL);
+        settle();
+        expect([project.ui.panelOpen(BLUEPRINT_PANEL), project.blueprints.panelShown]).toEqual([false, false]);
+        project.blueprints.revealing = true;
+        settle();
+        expect([gameStack().titles, gameStack().active, project.blueprints.panelShown]).toEqual([["Game", "Blueprint"], BLUEPRINT_TAB, true]);
     });
 });

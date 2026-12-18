@@ -7,20 +7,22 @@ import type {UiContextMenuEvent} from "@jsengine/engine/ui";
 import {sceneTabMenu} from "../../model/editorMenus";
 import type {EditorWorkspace} from "../../model/editorWorkspace";
 import {sceneTabStripOf} from "../../model/sceneTabStrip";
-import {blueprintPathAt, NO_SCENE_AND_BLUEPRINT_TABS, sceneAndBlueprintTabsOf} from "./blueprintTabStrip";
-import type {SceneAndBlueprintTabs} from "./blueprintTabStrip";
+import type {SceneTabStripItem} from "../../model/sceneTabStrip";
 import {CommandUiMenu} from "./commandMenuItems";
-import type {EditorAppBlueprints} from "./editorAppBlueprints";
 import type {EditorAppCommands} from "./editorAppCommands";
 import {EditorAppProject} from "./editorAppProject";
 import {widgetOf} from "./inspectorDrawer";
 import {EditorAppSceneTabs} from "./sceneTabsComponents";
 
 const STRIP_COMPONENTS = {write: {tabs: UiTabs}};
+const NOTHING_SHOWN = "";
+const NO_ITEMS: readonly SceneTabStripItem[] = [];
+const NOT_CLOSABLE = false;
 
 export class EditorAppSceneTabsSystem extends System {
     private readonly _strips = this.createEntityQuery([EditorAppSceneTabs, UiTabs]);
-    private _shown: SceneAndBlueprintTabs = NO_SCENE_AND_BLUEPRINT_TABS;
+    private _items: readonly SceneTabStripItem[] = NO_ITEMS;
+    private _closable = NOT_CLOSABLE;
     private _shownKey: string | undefined;
     private _menu: CommandUiMenu | undefined;
 
@@ -45,15 +47,17 @@ export class EditorAppSceneTabsSystem extends System {
         const project = resources.getOrCreate(EditorAppProject);
         const workspace = project.workspace;
         const events = resources.tryGet(UiEvents);
-        if (events !== undefined && workspace !== undefined) this.handle(events, project.commands, workspace, project.blueprints);
-        const shown = sceneAndBlueprintTabsOf(workspace === undefined ? undefined : sceneTabStripOf(workspace), project.blueprints);
-        if (shown.key === this._shownKey) return;
-        this._shownKey = shown.key;
-        this._shown = shown;
+        if (events !== undefined && workspace !== undefined) this.handle(events, project.commands, workspace);
+        const strip = workspace === undefined ? undefined : sceneTabStripOf(workspace);
+        const key = strip?.key ?? NOTHING_SHOWN;
+        if (key === this._shownKey) return;
+        this._shownKey = key;
+        const items = this._items = strip?.items ?? NO_ITEMS;
+        const closable = this._closable = strip?.closable ?? NOT_CLOSABLE;
         this._strips.stream(STRIP_COMPONENTS).consume(({tabs}) => {
-            tabs.titles = [...shown.titles];
-            tabs.active = shown.active;
-            tabs.closable = shown.closable;
+            tabs.titles = items.map(item => item.label);
+            tabs.active = items.findIndex(item => item.active);
+            tabs.closable = closable;
         });
     }
 
@@ -61,20 +65,20 @@ export class EditorAppSceneTabsSystem extends System {
         return this.entityManager.exists(entity) && this.entityManager.hasComponent(entity, EditorAppSceneTabs);
     }
 
-    private handle(events: UiEvents, commands: EditorAppCommands, workspace: EditorWorkspace, blueprints: EditorAppBlueprints): void {
+    private handle(events: UiEvents, commands: EditorAppCommands, workspace: EditorWorkspace): void {
         const resync = (): void => {
             this._shownKey = undefined;
         };
         for (const change of events.of("change")) {
             const index = this.isStrip(change.target) ? widgetOf(this.world, change.target, UiTabs)?.active : undefined;
-            if (index !== undefined) this.choose(index, workspace, blueprints, resync);
+            const chosen = index === undefined ? undefined : this._items[index];
+            if (chosen !== undefined && !chosen.active) workspace.scenes.activate(chosen.tab).then(resync, resync);
+            if (index !== undefined) resync();
         }
         for (const close of events.of("close")) {
-            if (!this.isStrip(close.target)) continue;
-            const closed = this._shown.scenes[close.index], blueprint = blueprintPathAt(this._shown, close.index);
-            if (closed !== undefined && this._shown.scenesClosable) commands.scene.closeTab.runWith(closed.tab);
-            if (blueprint !== undefined) blueprints.close(blueprint).then(resync, resync);
-            resync();
+            const closed = this.isStrip(close.target) ? this._items[close.index] : undefined;
+            if (closed !== undefined && this._closable) commands.scene.closeTab.runWith(closed.tab);
+            if (closed !== undefined) resync();
         }
         for (const request of events.of("contextMenu")) this.openMenu(request, commands);
         for (const choice of events.of("choose")) {
@@ -82,17 +86,9 @@ export class EditorAppSceneTabsSystem extends System {
         }
     }
 
-    private choose(index: number, workspace: EditorWorkspace, blueprints: EditorAppBlueprints, resync: () => void): void {
-        const chosen = this._shown.scenes[index], blueprint = blueprintPathAt(this._shown, index);
-        if (blueprint !== undefined) blueprints.showBlueprint(blueprint);
-        if (chosen !== undefined) blueprints.showScene();
-        if (chosen !== undefined && !chosen.active) workspace.scenes.activate(chosen.tab).then(resync, resync);
-        resync();
-    }
-
     private openMenu(request: UiContextMenuEvent, commands: EditorAppCommands): void {
         const part = widgetOf(this.world, request.target, UiTabsPart);
-        const item = part === undefined || part.role !== UI_TABS_PART_ROLES.title || !this.isStrip(part.tabs) ? undefined : this._shown.scenes[part.index];
+        const item = part === undefined || part.role !== UI_TABS_PART_ROLES.title || !this.isStrip(part.tabs) ? undefined : this._items[part.index];
         if (part === undefined || item === undefined) return;
         const menu = this._menu = new CommandUiMenu(sceneTabMenu(commands, item.tab, item.active));
         openUiContextMenu(this.world, part.tabs, menu.items, request.x, request.y);

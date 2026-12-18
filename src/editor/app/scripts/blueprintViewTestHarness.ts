@@ -25,6 +25,7 @@ import {EditorAppBlueprintGraphSystem} from "./blueprintGraphSelect";
 import {EditorAppBlueprintLiteralSystem} from "./blueprintLiteralEditor";
 import {EditorAppBlueprintPaletteSystem} from "./blueprintPalettePicker";
 import {EditorAppBlueprintStatusSystem} from "./blueprintStatusLine";
+import {EditorAppBlueprintTabsSystem} from "./blueprintTabs";
 import {EditorAppBlueprintViewSystem} from "./blueprintViewPanel";
 import {EditorAppChoicePromptSystem} from "./choicePrompt";
 import {EditorAppCommandKeys} from "./commandKeys";
@@ -40,12 +41,12 @@ import {EditorAppSystemInspectorSystem} from "./systemInspector";
 import * as systemsComponents from "./systemsComponents";
 import {EditorAppToolbarMenuSystem} from "./toolbarMenus";
 
-const PANEL_NAMES = ["scenePanel", "inspectorPanel"];
-const SCREEN_WIDTH = 160;
+const PANEL_NAMES = ["scenePanel", "blueprintPanel", "inspectorPanel"];
+const SCREEN_WIDTH = 240;
 const SCREEN_HEIGHT = 48;
 const SCHEMAS: readonly SchemaEntry[] = [...SCENE_PANEL_SCHEMAS, ...HIERARCHY_SCHEMAS, ...markerSchemas([...Object.values(inspectorComponents), ...Object.values(systemsComponents), EditorAppBlueprintDetails])];
 const BLUEPRINT_SYSTEMS = [
-    EditorAppSceneTabsSystem, EditorAppBlueprintViewSystem, EditorAppBlueprintInputSystem, EditorAppBlueprintNodesSystem, EditorAppBlueprintLinesSystem, EditorAppBlueprintLiteralSystem,
+    EditorAppSceneTabsSystem, EditorAppBlueprintTabsSystem, EditorAppBlueprintViewSystem, EditorAppBlueprintInputSystem, EditorAppBlueprintNodesSystem, EditorAppBlueprintLinesSystem, EditorAppBlueprintLiteralSystem,
     EditorAppBlueprintPaletteSystem, EditorAppBlueprintStatusSystem, EditorAppBlueprintDetailsSystem, EditorAppBlueprintGraphSystem, EditorAppChoicePromptSystem, EditorAppToolbarMenuSystem, EditorAppSystemInspectorSystem,
 ];
 const HIERARCHY_SYSTEMS = [...UI_TREE_VIEW_SYSTEMS, EditorAppHierarchySystem, EditorAppHierarchySelectionSystem];

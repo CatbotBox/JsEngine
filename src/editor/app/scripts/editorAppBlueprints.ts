@@ -29,7 +29,8 @@ export interface PendingBlueprintFrame {
 export const NO_BLUEPRINT_REPORTS_TEXT = "Blueprint reports need the project server";
 
 export class EditorAppBlueprints implements BlueprintCommandSource {
-    public shown = false;
+    public panelShown = true;
+    public revealing = false;
     public focused = false;
     public lastFocus: Entity = NULL_ENTITY;
     public look: EditorAppBlueprintLook = CELLS_BLUEPRINT_LOOK;
@@ -48,7 +49,7 @@ export class EditorAppBlueprints implements BlueprintCommandSource {
     }
 
     public get active(): BlueprintEditor | undefined {
-        return this.shown ? this.bound?.active : undefined;
+        return this.panelShown ? this.bound?.active : undefined;
     }
 
     public editors(): BlueprintEditors | undefined {
@@ -100,7 +101,7 @@ export class EditorAppBlueprints implements BlueprintCommandSource {
     public open(path: string): void {
         const editors = this.bound;
         if (editors === undefined) return;
-        this.shown = true;
+        this.revealing = true;
         this.inspect();
         editors.open(path).catch(error => this.workspace?.notice("error", `${path} did not open: ${errorText(error)}`));
     }
@@ -108,7 +109,7 @@ export class EditorAppBlueprints implements BlueprintCommandSource {
     public reveal(path: string, nodeIdOrNull: string | null): void {
         const editors = this.bound;
         if (editors === undefined) return;
-        this.shown = true;
+        this.revealing = true;
         this.inspect();
         editors.open(path).then(editor => {
             if (nodeIdOrNull === null || !showGraphHolding(editor, nodeIdOrNull)) return;
@@ -117,25 +118,19 @@ export class EditorAppBlueprints implements BlueprintCommandSource {
         }, error => this.workspace?.notice("error", `${path} did not open: ${errorText(error)}`));
     }
 
-    public showScene(): void {
-        this.shown = false;
-        this.focused = false;
-        this.palette = undefined;
-    }
-
     public showBlueprint(path: string): void {
         const editors = this.bound;
         if (editors?.editorOf(path) === undefined) return;
-        if (this.active !== editors.editorOf(path)) this.palette = undefined;
+        if (editors.active !== editors.editorOf(path)) this.palette = undefined;
         editors.activate(path);
-        this.shown = true;
+        this.revealing = true;
         this.inspect();
     }
 
     public async close(path: string): Promise<void> {
         const editors = this.bound;
         if (editors === undefined || !(await editors.close(path))) return;
-        if (editors.active === undefined) this.showScene();
+        if (editors.active === undefined) this.leave();
         for (const editor of [...this.canvases.keys()]) if (editors.editorOf(editor.path) !== editor) this.canvases.delete(editor);
     }
 
@@ -186,6 +181,12 @@ export class EditorAppBlueprints implements BlueprintCommandSource {
         this.canvases.clear();
         this.framing = undefined;
         this.debug.clear();
-        this.showScene();
+        this.leave();
+    }
+
+    private leave(): void {
+        this.focused = false;
+        this.palette = undefined;
+        this.revealing = false;
     }
 }
