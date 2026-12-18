@@ -120,7 +120,7 @@ export {blueprintLayoutOf, NODE_FOOTER_HEIGHT, NODE_HEADER_HEIGHT, nodeLayoutOf,
 export type {BlueprintGraphLayout, BlueprintNodeLayout, BlueprintPinLayout, BlueprintWire} from "./blueprintLayout";
 export {commitLiteralText, editableLiteralOf, literalEditText, parsedLiteralText, sameLiteralTarget, toggleLiteral} from "./blueprintLiteralEdits";
 export type {BlueprintEditableLiteral, BlueprintLiteralCommit, BlueprintLiteralTarget} from "./blueprintLiteralEdits";
-export {ENTITY_PIN_TYPE, isEntityPinType, literalCharactersOf, literalControlOf, literalTextOf, NO_REFERENCE_TEXT, shownLiteralValue} from "./blueprintLiteralShown";
+export {ENTITY_PIN_TYPE, isEntityPinType, literalCharactersOf, literalControlOf, literalTextOf, shownLiteralValue} from "./blueprintLiteralShown";
 export type {BlueprintLiteralControl, BlueprintLiteralValue} from "./blueprintLiteralShown";
 export {assetPicksOf, commitLiteralPick, entityPicksOf, LINK_SELF_LABEL, linkSelf, NO_PICK, SELF_NODE_TYPE, SELF_PICK, SELF_PICK_LABEL} from "./blueprintLiteralPicks";
 export type {BlueprintLiteralPick, BlueprintLiteralPickKind} from "./blueprintLiteralPicks";

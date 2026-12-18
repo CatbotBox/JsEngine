@@ -1,10 +1,11 @@
 import type {BlueprintPaletteEntry, BlueprintReportPin} from "../../project/blueprintReportApi";
+import {NO_REFERENCE_LABEL} from "../referenceChoices";
 import {setLiteral} from "./blueprintGraphActions";
 import type {BlueprintGraphEditing} from "./blueprintGraphEditing";
 import {NODE_HEADER_HEIGHT, PIN_ROW_HEIGHT, pinLayoutOf} from "./blueprintLayout";
 import {withConnection} from "./blueprintLinkEdits";
 import type {BlueprintLiteralTarget} from "./blueprintLiteralEdits";
-import {isEntityPinType, NO_REFERENCE_TEXT} from "./blueprintLiteralShown";
+import {isEntityPinType} from "./blueprintLiteralShown";
 import {withAddedNodes} from "./blueprintNodeEdits";
 import {nodeWidthOf} from "./blueprintNodeWidths";
 
@@ -18,7 +19,7 @@ export interface BlueprintLiteralPick {
 
 export const SELF_PICK_LABEL = "Self";
 export const LINK_SELF_LABEL = "Link Self";
-export const NO_PICK: BlueprintLiteralPick = {kind: "none", label: NO_REFERENCE_TEXT};
+export const NO_PICK: BlueprintLiteralPick = {kind: "none", label: NO_REFERENCE_LABEL};
 export const SELF_PICK: BlueprintLiteralPick = {kind: "self", label: SELF_PICK_LABEL};
 
 export const SELF_NODE_TYPE = "entity.self";
