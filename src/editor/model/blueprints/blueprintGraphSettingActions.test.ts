@@ -1,6 +1,7 @@
 import {describe, expect, test} from "../../../engine/testing/harness";
 import {blueprintJsonText} from "../../../engine/blueprints/blueprintFile";
 import {NetworkRoles} from "../../../engine/core/networkRoles";
+import type {SceneJsonObject} from "../../../engine/scene/sceneDocument";
 import {BlueprintEditor} from "./blueprintEditor";
 import {
     addListedName,
@@ -54,6 +55,14 @@ describe("blueprint graph settings", () => {
         const editor = await opened(blueprintJsonText({...state, nodes: [...nodesOf(state), query]}));
         renameComponent(editor, "Runner");
         expect(editor.document?.nodes.find(node => node.id === "eachMover")?.values).toEqual({with: ["Runner", "Velocity"], without: ["RunnerStarted"]});
+    });
+
+    test("renaming the component renames it in the graph's own requires and its system in the graph's own after and before lists", async () => {
+        const state = interopState(), component = state.component as SceneJsonObject, settings = state.settings as SceneJsonObject;
+        const editor = await opened(blueprintJsonText({...state, component: {...component, requires: ["Mover", "Health"]}, settings: {...settings, after: ["MoverSystem"], before: ["InputSystem", "MoverSystem"]}}));
+        renameComponent(editor, "Runner");
+        const document = editor.document!;
+        expect([document.component.requires, document.settings.after, document.settings.before]).toEqual([["Runner", "Health"], ["RunnerSystem"], ["InputSystem", "RunnerSystem"]]);
     });
 
     test("a new component name must be a capitalised identifier that no other known component or system has", () => {
