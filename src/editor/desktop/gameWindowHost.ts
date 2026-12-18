@@ -3,18 +3,17 @@ import type {BrowserWindow} from "electron";
 import {existsSync, readFileSync, writeFileSync} from "fs";
 import {join} from "path";
 import {ISOLATION_HEADERS} from "../../hosts/desktop";
-import {desktopFullscreenStateOfText, desktopFullscreenStateText, WINDOW_CLOSE_REQUEST_EVENT} from "../../engine/hostWindow";
+import {desktopFullscreenStateOfText, desktopFullscreenStateText} from "../../engine/hostWindow";
 import {clampedScreenBounds} from "../project/dockWindows";
 import {defaultWindowedBounds, GAME_WINDOW_FILE, isFullscreenShortcut, placementOfText, placementText} from "../project/gameWindowPlacement";
 import type {GameWindowPlacement} from "../project/gameWindowPlacement";
+import {askPageBeforeClosing} from "./windowCloseRequests";
 
 const HTTP_BAD_REQUEST = 400;
 const HTTP_NOT_FOUND = 404;
 const HTTP_PUT = "PUT";
 const JSON_CONTENT_TYPE = "application/json";
 const TEXT_ENCODING = "utf8";
-const CLOSE_GRACE_MS = 3000;
-const CLOSE_REQUEST_SCRIPT = `!dispatchEvent(new Event(${JSON.stringify(WINDOW_CLOSE_REQUEST_EVENT)}, {cancelable: true}))`;
 
 function placementPath(userDataDirectory: string): string {
     return join(userDataDirectory, GAME_WINDOW_FILE);
@@ -51,16 +50,7 @@ export function toggleFullscreenOnShortcut(window: BrowserWindow): void {
 }
 
 export function quitGracefullyOnClose(window: BrowserWindow): void {
-    let pageAsked = false;
-    window.on("close", event => {
-        if (pageAsked) return;
-        pageAsked = true;
-        event.preventDefault();
-        window.webContents.executeJavaScript(CLOSE_REQUEST_SCRIPT).then(pageQuits => {
-            if (pageQuits !== true) window.close();
-            else setTimeout(() => window.isDestroyed() || window.destroy(), CLOSE_GRACE_MS);
-        }, () => window.destroy());
-    });
+    askPageBeforeClosing(window);
 }
 
 function fullscreenResponse(window: BrowserWindow): Response {
