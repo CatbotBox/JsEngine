@@ -61,7 +61,7 @@ for (const backend of BACKENDS) {
             app.project.workspace!.selectSystem(SELECTED_SYSTEM);
             await app.frame();
             expect(shownSubjects()).toEqual(["system"]);
-            app.project.blueprints.showScene();
+            await app.project.blueprints.close(GRAPH_PATH);
             await app.frame();
             expect(shownSubjects()).toEqual(["system"]);
         });

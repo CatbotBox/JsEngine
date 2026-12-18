@@ -3,7 +3,7 @@ import type {Component, Entity, SystemCtor} from "@jsengine/engine/core";
 import {RenderingSystemGroup} from "@jsengine/engine/rendering";
 import {parentEntityOf} from "@jsengine/engine/scene";
 import {Children, Parent, TranslationSystemGroup} from "@jsengine/engine/translation";
-import {activatePanel, closePanel, EMPTY_DOCK_LAYOUT, isDockPanelOpen, openPanel, POINTER_FOCUS, UiBox, UiDock, UiFocus, UiFocusable, UiFocusScope, UiInteractable, UiLayout, UiSize, UiWorldView} from "@jsengine/engine/ui";
+import {activatePanel, closePanel, EMPTY_DOCK_LAYOUT, isDockPanelOpen, openPanel, POINTER_FOCUS, stackOfPanel, UiBox, UiDock, UiFocus, UiFocusable, UiFocusScope, UiInteractable, UiLayout, UiSize, UiWorldView} from "@jsengine/engine/ui";
 import type {DockHome} from "@jsengine/engine/ui";
 import {EDITOR_DOCK_RULES} from "../../model/editorDockLayout";
 import type {ProjectClientView, ProjectClientViews} from "../../model/projectClientViews";
@@ -111,8 +111,10 @@ export class EditorAppClientGameViewsSystem extends System {
             this._shown.delete(shown.view.panel);
         }
         changeAppDockLayout(dock, layout => {
+            const shownBesideGame = stackOfPanel(layout, GAME_VIEW_ID)?.active;
             const closed = removed.reduce((current, shown) => closePanel(current, shown.view.panel, EDITOR_DOCK_RULES), layout);
-            return added.reduce((current, view) => openPanel(current, view.panel, CLIENT_VIEW_HOMES), closed);
+            const gameBack = removed.some(shown => shown.view.panel === shownBesideGame) ? activatePanel(closed, GAME_VIEW_ID) : closed;
+            return added.reduce((current, view) => openPanel(current, view.panel, CLIENT_VIEW_HOMES), gameBack);
         });
         const game = this.gamePanel();
         for (const view of added) this._shown.set(view.panel, game === undefined ? {view, panelOrNone: undefined, viewEntityOrNone: undefined} : this.createPanel(view, game));

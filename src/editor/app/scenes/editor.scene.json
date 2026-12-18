@@ -1632,12 +1632,63 @@
       }
     },
     {
+      "id": 138,
+      "name": "blueprintPanel",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 4
+        },
+        "UiLayout": {
+          "direction": "column"
+        },
+        "UiSize": {
+          "widthMode": "fill",
+          "width": 1,
+          "heightMode": "fill",
+          "height": 1
+        },
+        "EditorAppPanel": {
+          "panel": "blueprint",
+          "title": "Blueprint",
+          "minimumWidth": 20,
+          "minimumHeight": 6
+        },
+        "UiBox": {},
+        "EditorAppLookRole": {
+          "role": "panel"
+        }
+      }
+    },
+    {
+      "id": 139,
+      "name": "blueprintEmpty",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 138
+        },
+        "UiText": {
+          "text": "No graph is open. Open a .blueprint.json file from the Project panel to edit it here.",
+          "wrap": "word"
+        },
+        "UiLayout": {
+          "paddingLeft": 1,
+          "paddingRight": 1
+        },
+        "EditorAppBlueprintEmpty": {},
+        "EditorAppLookRole": {
+          "role": "note"
+        }
+      }
+    },
+    {
       "id": 129,
       "name": "blueprintView",
       "enabled": false,
       "components": {
         "Parent": {
-          "entity": 6
+          "entity": 138
         },
         "UiLayout": {
           "direction": "column"
@@ -1649,6 +1700,22 @@
           "height": 1
         },
         "EditorAppBlueprintView": {}
+      }
+    },
+    {
+      "id": 140,
+      "name": "blueprintTabs",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 129
+        },
+        "UiTabs": {},
+        "UiSize": {
+          "widthMode": "fill",
+          "width": 1
+        },
+        "EditorAppBlueprintTabs": {}
       }
     },
     {

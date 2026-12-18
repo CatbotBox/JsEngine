@@ -8,6 +8,7 @@ export const DOCK_PANEL_TITLES: Readonly<Record<DockPanelKind, string>> = {
     scene: "Scene",
     game: "Game",
     ui: "UI",
+    blueprint: "Blueprint",
     project: "Project",
     console: "Console",
     history: "History",

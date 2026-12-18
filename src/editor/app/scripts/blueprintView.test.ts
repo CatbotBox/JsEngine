@@ -51,7 +51,11 @@ const TRACE_TYPE_NAME = "blueprint.debug";
 const SELECTED_QUERY = "Selected";
 const NO_MARGIN = 0;
 const FIRST_WIDGET = 0;
-const SCENE_TAB = 0;
+const FIRST_TAB = 0;
+const GRAPH_TABS = "blueprintTabs";
+const SCENE_TABS = "sceneTabs";
+const OTHER_GRAPH_PATH = "blueprints/jumper.blueprint.json";
+const OTHER_TAB_TITLE = "jumper.blueprint.json";
 const ADDED_VARIABLE = "variable1";
 const ADDED_VARIABLE_FIELDS = "blueprint.variable.1";
 const RENAMED_VARIABLE = "speed";
@@ -100,8 +104,8 @@ for (const backend of BACKENDS) {
             return app.world.entityManager.isEnabled(app.entity(name));
         }
 
-        function tabTitles(): readonly string[] {
-            return app.component(app.entity("sceneTabs"), UiTabs).titles;
+        function tabTitles(strip = GRAPH_TABS): readonly string[] {
+            return app.component(app.entity(strip), UiTabs).titles;
         }
 
         function segmentsFrom(lines: UiLines, from: BlueprintPoint): readonly number[] {
@@ -152,18 +156,27 @@ for (const backend of BACKENDS) {
             await app.settled();
         }
 
-        async function pressTab(index: number): Promise<void> {
-            const rect = app.component(app.component(app.entity("sceneTabs"), UiTabsState).titles[index], UiRect);
+        async function pressTab(index: number, button: PointerButton = PointerButton.Left): Promise<void> {
+            const rect = app.component(app.component(app.entity(GRAPH_TABS), UiTabsState).titles[index], UiRect);
             const x = rect.x + rect.width * HALF, y = rect.y + rect.height * HALF;
-            await app.frame({type: "pointerMove", x, y, ...NO_MODIFIERS}, {type: "pointerDown", button: PointerButton.Left, x, y, ...NO_MODIFIERS});
-            await app.frame({type: "pointerUp", button: PointerButton.Left, x, y, ...NO_MODIFIERS});
+            await app.frame({type: "pointerMove", x, y, ...NO_MODIFIERS}, {type: "pointerDown", button, x, y, ...NO_MODIFIERS});
+            await app.frame({type: "pointerUp", button, x, y, ...NO_MODIFIERS});
+            await app.settled();
+            await app.frame();
         }
 
-        test("opening a graph adds its tab after the scene tabs, shows the canvas instead of the Scene view and draws every node with its title and wires", async () => {
+        async function openedSecond(): Promise<void> {
+            await app.files.write(OTHER_GRAPH_PATH, sampleText());
+            app.project.blueprints.open(OTHER_GRAPH_PATH);
+            await app.settled();
+            await app.frame();
+        }
+
+        test("opening a graph adds its tab to the Blueprint panel's own tabs, keeps the Scene view and its tabs shown and draws every node with its title and wires", async () => {
             await opened();
             const look = editorAppLookOf(app.world).blueprint;
-            expect([tabTitles().at(-1), app.component(app.entity("sceneTabs"), UiTabs).active]).toEqual([GRAPH_TAB_TITLE, tabTitles().length - 1]);
-            expect([shown("blueprintView"), shown("sceneView"), shown("blueprintDetails")]).toEqual([true, false, true]);
+            expect([tabTitles(), app.component(app.entity(GRAPH_TABS), UiTabs).active, tabTitles(SCENE_TABS).includes(GRAPH_TAB_TITLE)]).toEqual([[GRAPH_TAB_TITLE], FIRST_TAB, false]);
+            expect([shown("blueprintView"), shown("blueprintEmpty"), shown("sceneView"), shown("blueprintDetails")]).toEqual([true, false, true, true]);
             expect(["tick", "print", "add", "amount"].map(nodeTitle)).toEqual(["event.tick", "debug.print", "math.add", "variable.get"]);
             const lines = app.component(app.entity("blueprintNodes"), UiLines);
             const exec = segmentsFrom(lines, pinPoint("tick.then", "out")), data = segmentsFrom(lines, pinPoint("add.value", "out"));
@@ -296,12 +309,16 @@ for (const backend of BACKENDS) {
             expect(texts.includes(problem)).toBe(true);
         });
 
-        test("picking the scene tab shows the Scene view again, and picking the graph's tab comes back to the graph", async () => {
+        test("picking a graph's tab shows that graph, a middle click closes it, and with no graph left the panel says how to open one while the Scene view stays", async () => {
             await opened();
-            await pressTab(SCENE_TAB);
-            expect([shown("blueprintView"), shown("sceneView"), app.project.blueprints.active]).toEqual([false, true, undefined]);
-            await pressTab(tabTitles().length - 1);
-            expect([shown("blueprintView"), shown("sceneView"), app.project.blueprints.active?.path]).toEqual([true, false, GRAPH_PATH]);
+            await openedSecond();
+            expect([tabTitles(), app.project.blueprints.active?.path]).toEqual([[GRAPH_TAB_TITLE, OTHER_TAB_TITLE], OTHER_GRAPH_PATH]);
+            await pressTab(FIRST_TAB);
+            expect([app.component(app.entity(GRAPH_TABS), UiTabs).active, app.project.blueprints.active?.path]).toEqual([FIRST_TAB, GRAPH_PATH]);
+            await pressTab(FIRST_TAB, PointerButton.Middle);
+            expect([tabTitles(), app.project.blueprints.active?.path]).toEqual([[OTHER_TAB_TITLE], OTHER_GRAPH_PATH]);
+            await pressTab(FIRST_TAB, PointerButton.Middle);
+            expect([tabTitles(), app.project.blueprints.active, shown("blueprintView"), shown("blueprintEmpty"), shown("sceneView")]).toEqual([[], undefined, false, true, true]);
         });
 
         function traceOf(nodes: readonly EditorBlueprintNodeTrace[], hitBreakpoint?: string): EditorBlueprintTraceEvent {
@@ -398,7 +415,7 @@ for (const backend of BACKENDS) {
 
         test("revealing a node from elsewhere shows its graph again with that node selected and framed", async () => {
             await opened();
-            await pressTab(SCENE_TAB);
+            await openedSecond();
             app.project.blueprints.reveal(GRAPH_PATH, "add");
             await app.settled();
             await app.frame();
