@@ -1,0 +1,76 @@
+import {describe, expect, test} from "../../../engine/testing/harness";
+import type {SceneJsonObject} from "../../../engine/scene/sceneDocument";
+import {eventParameterList, withRenamedEvent} from "./blueprintCustomEventEdits";
+import {linksOf, nodeValuesOf} from "./blueprintGraphJson";
+import type {BlueprintState} from "./blueprintGraphJson";
+import {withoutParameter, withRenamedParameter} from "./blueprintParameterEdits";
+import {allNodesOf} from "./blueprintPinEdits";
+import {withRenamesApplied, withRenamesAppliedToText} from "./blueprintRenameRewrites";
+import {blueprintRenamesOf} from "./blueprintRenames";
+import type {BlueprintRenames} from "./blueprintRenames";
+import {moverUserState, moverUserText, USER_PATH} from "./blueprintRenameTestGraph";
+import {interopState, sampleState} from "./blueprintTestGraph";
+
+const SCORED = eventParameterList("scored");
+
+function renamesTo(saving: BlueprintState): BlueprintRenames {
+    return blueprintRenamesOf(interopState(), saving);
+}
+
+function valuesOf(state: BlueprintState, nodeId: string): SceneJsonObject {
+    return nodeValuesOf(allNodesOf(state).find(node => node.id === nodeId)!);
+}
+
+function eventsRaised(state: BlueprintState): readonly unknown[] {
+    return ["raiseScored", "raiseOwn", "raiseInFunction"].map(nodeId => valuesOf(state, nodeId).event);
+}
+
+describe("blueprint rename rewrites", () => {
+    test("a renamed event renames the raise nodes for it in every graph of another file, and leaves another component's event of the same name", () => {
+        const rewritten = withRenamesApplied(moverUserState(), renamesTo(withRenamedEvent(interopState(), "scored", "hit")));
+        expect([eventsRaised(rewritten), linksOf(rewritten)]).toEqual([["Mover.hit", "Spawner.scored", "Mover.hit"], linksOf(moverUserState())]);
+    });
+
+    test("a renamed component renames field, component, Started tag, raise and system order references to it", () => {
+        const rewritten = withRenamesApplied(moverUserState(), renamesTo({...interopState(), component: {name: "Walker", category: "Blueprints", requires: [], includeDisabled: false}}));
+        expect([
+            eventsRaised(rewritten),
+            valuesOf(rewritten, "readAmount"),
+            valuesOf(rewritten, "hasMover"),
+            valuesOf(rewritten, "hasStarted"),
+            (rewritten.settings as SceneJsonObject).after,
+        ]).toEqual([["Walker.scored", "Spawner.scored", "Walker.scored"], {field: "Walker.amount"}, {component: "Walker"}, {component: "WalkerStarted"}, ["WalkerSystem", "InputSystem"]]);
+    });
+
+    test("a renamed event parameter moves the raise nodes' links and values to the new pin name", () => {
+        const rewritten = withRenamesApplied(moverUserState(), renamesTo(withRenamedParameter(interopState(), SCORED, "points", "amount")));
+        expect([valuesOf(rewritten, "raiseScored"), valuesOf(rewritten, "raiseOwn"), linksOf(rewritten)]).toEqual([
+            {event: "Mover.scored", amount: 1},
+            {event: "Spawner.scored", points: 2},
+            [
+                ["tick.then", "raiseScored.in"], ["self.entity", "raiseScored.entity"], ["add.result", "raiseScored.amount"],
+                ["raiseScored.then", "raiseOwn.in"], ["self.entity", "raiseOwn.entity"], ["add.result", "raiseOwn.points"], ["self.entity", "hasMover.entity"],
+            ],
+        ]);
+        expect(linksOf((rewritten.functions as SceneJsonObject[])[0])).toEqual([["fireEntry.then", "raiseInFunction.in"], ["fireSelf.entity", "raiseInFunction.entity"], ["fireEntry.points", "raiseInFunction.amount"]]);
+    });
+
+    test("a removed event parameter drops the raise nodes' links and values for it", () => {
+        const rewritten = withRenamesApplied(moverUserState(), renamesTo(withoutParameter(interopState(), SCORED, "points")));
+        expect([valuesOf(rewritten, "raiseScored"), linksOf(rewritten)]).toEqual([
+            {event: "Mover.scored"},
+            [
+                ["tick.then", "raiseScored.in"], ["self.entity", "raiseScored.entity"],
+                ["raiseScored.then", "raiseOwn.in"], ["self.entity", "raiseOwn.entity"], ["add.result", "raiseOwn.points"], ["self.entity", "hasMover.entity"],
+            ],
+        ]);
+    });
+
+    test("a document that names nothing renamed comes back unchanged, and its text byte for byte", () => {
+        const renames = renamesTo({...withRenamedEvent(interopState(), "scored", "hit"), component: {name: "Walker", category: "Blueprints", requires: [], includeDisabled: false}});
+        const unrelated = sampleState(), oddlySpaced = JSON.stringify(moverUserState());
+        const nothingRenamed = renamesTo(interopState());
+        expect([withRenamesApplied(unrelated, renames) === unrelated, withRenamesAppliedToText(oddlySpaced, USER_PATH, nothingRenamed) === oddlySpaced]).toEqual([true, true]);
+        expect(withRenamesAppliedToText(oddlySpaced, USER_PATH, renames)).toBe(withRenamesAppliedToText(moverUserText(), USER_PATH, renames));
+    });
+});
