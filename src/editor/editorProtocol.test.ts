@@ -98,6 +98,9 @@ describe("editor protocol guards", () => {
             {op: "startTweenPreview", entities: [ENTITY]},
             {op: "startTweenPreview", entities: []},
             {op: "stopTweenPreview"},
+            {op: "setBlueprintDebug", graph: "Mover", entity: ENTITY, breakpoints: ["move"]},
+            {op: "setBlueprintDebug", graph: "Mover", entity: null, breakpoints: []},
+            {op: "clearBlueprintDebug", graph: "Mover"},
         ];
         expect(requests.filter(request => !isEditorRequest(request))).toEqual([]);
         expect(requests.every(request => isEditorRequestMessage(message(request)))).toBe(true);
@@ -199,6 +202,11 @@ describe("editor protocol guards", () => {
             {op: "startTweenPreview"},
             {op: "startTweenPreview", entities: ENTITY},
             {op: "startTweenPreview", entities: [ENTITY, -1]},
+            {op: "setBlueprintDebug", graph: "Mover", breakpoints: []},
+            {op: "setBlueprintDebug", graph: "Mover", entity: -1, breakpoints: []},
+            {op: "setBlueprintDebug", graph: "Mover", entity: null, breakpoints: [1]},
+            {op: "setBlueprintDebug", entity: null, breakpoints: []},
+            {op: "clearBlueprintDebug"},
         ];
         expect(requests.filter(request => isEditorRequest(request))).toEqual([]);
     });
@@ -237,6 +245,10 @@ describe("editor protocol guards", () => {
             {kind: "gameCameraChanged", present: true},
             {kind: "tweenPreviewChanged", previewing: true},
             {kind: "tweenPreviewChanged", previewing: false},
+            {kind: "console", level: "error", text: "boom", timeMs: 14, blueprint: {graph: "Mover", path: "blueprints/mover.blueprint.json", nodeId: "move"}},
+            {kind: "console", level: "error", text: "boom", timeMs: 14, blueprint: {graph: "Mover", path: "blueprints/mover.blueprint.json", nodeId: null}},
+            {kind: "blueprintTrace", graph: "Mover", tick: 4, entity: ENTITY, nodes: [{id: "move", runs: 2, values: {value: [1, 2], ok: true, name: "a", none: null, speed: 3}}]},
+            {kind: "blueprintTrace", graph: "Mover", tick: 0, entity: null, nodes: [], hitBreakpoint: "move"},
         ];
         for (const event of events) {
             const eventMessage = {type: EDITOR_MESSAGE_TYPE, event};
@@ -258,6 +270,12 @@ describe("editor protocol guards", () => {
             {kind: "gameCameraChanged", present: "false"},
             {kind: "tweenPreviewChanged"},
             {kind: "tweenPreviewChanged", previewing: "yes"},
+            {kind: "console", level: "error", text: "x", timeMs: 1, blueprint: {graph: "Mover", path: "a", nodeId: 3}},
+            {kind: "console", level: "error", text: "x", timeMs: 1, blueprint: "Mover"},
+            {kind: "blueprintTrace", graph: "Mover", tick: -1, entity: null, nodes: []},
+            {kind: "blueprintTrace", graph: "Mover", tick: 1, entity: null},
+            {kind: "blueprintTrace", graph: "Mover", tick: 1, entity: null, nodes: [{id: "move", runs: 1, values: {value: {x: 1}}}]},
+            {kind: "blueprintTrace", graph: "Mover", tick: 1, entity: null, nodes: [], hitBreakpoint: 2},
             {kind: "explode"},
         ];
         expect(malformed.filter(event => isEditorEventMessage({type: EDITOR_MESSAGE_TYPE, event}))).toEqual([]);

@@ -34,6 +34,7 @@ describe("EditorAppBuildWindowSystem (File > Build… in the editor app)", () =>
                 requested.push("package");
                 return {ok: true, output: []};
             },
+            blueprintReport: () => Promise.reject(new Error("not used")),
             editorSettings: () => Promise.reject(new Error("not used")),
             updateEditorSettings: () => Promise.reject(new Error("not used")),
         };

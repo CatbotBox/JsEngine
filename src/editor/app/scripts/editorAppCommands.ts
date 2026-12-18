@@ -1,5 +1,7 @@
 import type {Entity} from "@jsengine/engine/core";
 import {registerAssetCommands} from "../../model/assetCommands";
+import {registerBlueprintCommands} from "../../model/blueprints";
+import type {BlueprintCommands} from "../../model/blueprints";
 import type {AssetCommands, ProjectOperations} from "../../model/assetCommands";
 import {CommandRegistry} from "../../model/commandRegistry";
 import type {Command} from "../../model/commandRegistry";
@@ -33,6 +35,8 @@ import {registerWindowCommands} from "../../model/windowCommands";
 import type {WindowCommands} from "../../model/windowCommands";
 import {WorkspaceCommandScope} from "../../model/workspaceCommandScope";
 import type {DockPanelKind} from "../../project/dockPanelIds";
+import {appOtherDocuments} from "./appOtherDocuments";
+import type {EditorAppBlueprints} from "./editorAppBlueprints";
 import type {EditorAppUiHooks} from "./editorAppUi";
 import type {EditorAppSceneViews} from "./sceneViews";
 
@@ -60,6 +64,7 @@ export interface EditorAppCommandSources {
     readonly gameViewAspect: GameViewAspectHost;
     readonly gameTarget: GameTargetCommandOptions;
     readonly sceneViews: EditorAppSceneViews;
+    readonly blueprints: EditorAppBlueprints;
 }
 
 export class EditorAppCommands implements EditorCommands {
@@ -78,6 +83,7 @@ export class EditorAppCommands implements EditorCommands {
     public readonly prefab: PrefabCommands;
     public readonly quit: Command<void>;
     public readonly gameTarget: GameTargetCommand;
+    public readonly blueprint: BlueprintCommands;
     public renameRequest: Entity | undefined = undefined;
     public entityKeysFocused = ENTITY_KEYS_FOCUSED;
 
@@ -90,11 +96,7 @@ export class EditorAppCommands implements EditorCommands {
             build: {run: () => ui.openDialog("build")},
             closeProject: {run: () => sources.closeProject()},
             closeProjectProblem: () => sources.closeProjectProblem(),
-            otherDocuments: {
-                focused: () => ui.panelFocused(ASSETS_PANEL),
-                dirty: () => sources.dataAssetsOrNone()?.dirty === true,
-                save: () => sources.dataAssetsOrNone()?.save() ?? Promise.resolve(),
-            },
+            otherDocuments: appOtherDocuments(() => ui.panelFocused(ASSETS_PANEL), () => sources.dataAssetsOrNone(), sources.blueprints),
             buildUnavailableReason: () => sources.buildUnavailableReason(),
         });
         this.scene = registerSceneCommands(scope);
@@ -105,6 +107,7 @@ export class EditorAppCommands implements EditorCommands {
             beginRename: entity => this.renameRequest = entity,
             textSelected: () => NO_TEXT_SELECTION,
             entityKeysFocused: () => this.entityKeysFocused,
+            focusedUndo: () => sources.blueprints.focusedUndo(),
         });
         this.assets = registerAssetCommands(scope, () => sources.projectOrNone());
         this.entity = registerEntityCommands(scope);
@@ -130,5 +133,6 @@ export class EditorAppCommands implements EditorCommands {
         this.prefab = registerPrefabCommands(scope);
         this.quit = this.registry.add({...QUIT_COMMAND, disabledReason: () => ui.quitUnavailableReason(), run: () => ui.quit()});
         this.gameTarget = registerGameTargetCommand(this.registry, sources.gameTarget);
+        this.blueprint = registerBlueprintCommands(this.registry, sources.blueprints);
     }
 }

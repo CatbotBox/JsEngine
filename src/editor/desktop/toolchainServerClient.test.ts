@@ -92,8 +92,13 @@ describe("toolchain server client", () => {
         await nextTask();
         servers[0].reply({ok: true, written: []});
         expect(await generated).toEqual({ok: true, written: []});
+        const reported = client.blueprintReport(PROJECT, {path: "blueprints/mover.blueprint.json", text: "{}", paletteKey: "kept"});
+        await nextTask();
+        servers[0].reply({nodes: []});
+        expect(await reported).toEqual({nodes: []});
         expect(servers.length).toBe(1);
-        expect(servers[0].requests.map(request => [request.id, request.op, request.project])).toEqual([[1, "build-editor", PROJECT], [2, "generate", OTHER_PROJECT]]);
+        expect(servers[0].requests.map(request => [request.id, request.op, request.project])).toEqual([[1, "build-editor", PROJECT], [2, "generate", OTHER_PROJECT], [3, "blueprint-report", PROJECT]]);
+        expect(servers[0].requests[2]).toEqual({id: 3, op: "blueprint-report", project: PROJECT, path: "blueprints/mover.blueprint.json", text: "{}", paletteKey: "kept"});
         client.close();
     });
 

@@ -223,6 +223,12 @@ describe("ASCII_PIXEL_FONT", () => {
         expect(renderedRows(ASCII_PIXEL_FONT, "─".codePointAt(0)!)).toEqual(LIGHT_HORIZONTAL_ROWS);
     });
 
+    test("the single angle quotes of a breadcrumb are mirror images, each a smaller < or > than the ASCII ones", () => {
+        const left = renderedRows(ASCII_PIXEL_FONT, "‹".codePointAt(0)!), right = renderedRows(ASCII_PIXEL_FONT, "›".codePointAt(0)!);
+        expect(left).toEqual(right.map(row => row.split("").reverse().join("")));
+        expect(left.filter(row => row.includes(LIT)).length).toBeLessThan(renderedRows(ASCII_PIXEL_FONT, "<".codePointAt(0)!).filter(row => row.includes(LIT)).length);
+    });
+
     test("the light vertical line runs down the middle of the cell and the multiplication sign is the small x", () => {
         expect(renderedRows(ASCII_PIXEL_FONT, "│".codePointAt(0)!)).toEqual(LIGHT_VERTICAL_ROWS);
         expect(renderedRows(ASCII_PIXEL_FONT, "×".codePointAt(0)!)).toEqual(renderedRows(ASCII_PIXEL_FONT, "x".codePointAt(0)!));

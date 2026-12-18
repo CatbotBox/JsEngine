@@ -43,7 +43,11 @@ export class EditorAppProjectPanelSystem extends System {
         let panel = project.projectPanel;
         if (panel === undefined || panel.workspace !== workspace) {
             panel?.dispose();
-            panel = project.projectPanel = new ProjectPanel(workspace, {prompts: project.prompts, rebuildsOnCodeChange: REBUILDS_ON_CODE_CHANGE});
+            panel = project.projectPanel = new ProjectPanel(workspace, {
+                prompts: project.prompts,
+                rebuildsOnCodeChange: REBUILDS_ON_CODE_CHANGE,
+                openBlueprint: path => project.blueprints.open(path),
+            });
             this.follow(panel, shown);
         }
         if (panel.boundSession !== workspace.session) panel.bind();

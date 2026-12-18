@@ -1,0 +1,184 @@
+{
+  "format": "jsengine-blueprint",
+  "version": 1,
+  "component": {
+    "name": "Scorer",
+    "category": "Blueprint Fixture",
+    "requires": ["LocalPosition"],
+    "includeDisabled": false
+  },
+  "variables": [
+    {
+      "name": "total",
+      "type": "number",
+      "default": 0
+    },
+    {
+      "name": "hits",
+      "type": "integer",
+      "default": 0
+    },
+    {
+      "name": "lastCount",
+      "type": "integer",
+      "default": 0
+    }
+  ],
+  "settings": {
+    "after": [],
+    "before": [],
+    "roles": "ClientAndServer",
+    "predicted": false
+  },
+  "nodes": [
+    {
+      "id": "scored",
+      "type": "event.custom",
+      "at": [0, 0],
+      "values": {
+        "event": "scored",
+        "parameters": [
+          {
+            "name": "points",
+            "type": "number"
+          }
+        ]
+      }
+    },
+    {
+      "id": "add",
+      "type": "function.call",
+      "at": [240, 0],
+      "values": {
+        "function": "addPoints"
+      }
+    },
+    {
+      "id": "countHit",
+      "type": "field.add",
+      "at": [480, 0],
+      "values": {
+        "field": "Scorer.hits",
+        "value": 1
+      }
+    },
+    {
+      "id": "self",
+      "type": "entity.self",
+      "at": [480, 160],
+      "values": {}
+    },
+    {
+      "id": "hits",
+      "type": "variable.get",
+      "at": [480, 320],
+      "values": {
+        "variable": "hits"
+      }
+    },
+    {
+      "id": "raiseCounted",
+      "type": "event.raise",
+      "at": [800, 0],
+      "values": {
+        "event": "Scorer.counted"
+      }
+    },
+    {
+      "id": "counted",
+      "type": "event.custom",
+      "at": [0, 480],
+      "values": {
+        "event": "counted",
+        "parameters": [
+          {
+            "name": "count",
+            "type": "integer"
+          }
+        ]
+      }
+    },
+    {
+      "id": "keepCount",
+      "type": "variable.set",
+      "at": [240, 480],
+      "values": {
+        "variable": "lastCount"
+      }
+    }
+  ],
+  "links": [
+    ["scored.then", "add.in"],
+    ["scored.points", "add.points"],
+    ["add.then", "countHit.in"],
+    ["countHit.then", "raiseCounted.in"],
+    ["self.entity", "raiseCounted.entity"],
+    ["hits.value", "raiseCounted.count"],
+    ["counted.then", "keepCount.in"],
+    ["counted.count", "keepCount.value"]
+  ],
+  "functions": [
+    {
+      "name": "addPoints",
+      "exported": true,
+      "inputs": [
+        {
+          "name": "points",
+          "type": "number"
+        }
+      ],
+      "outputs": [
+        {
+          "name": "total",
+          "type": "number"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "addEntry",
+          "type": "function.entry",
+          "at": [0, 800],
+          "values": {}
+        },
+        {
+          "id": "double",
+          "type": "script.call",
+          "at": [240, 800],
+          "values": {
+            "function": "scripts/scoring#doubled"
+          }
+        },
+        {
+          "id": "store",
+          "type": "field.add",
+          "at": [480, 800],
+          "values": {
+            "field": "Scorer.total"
+          }
+        },
+        {
+          "id": "total",
+          "type": "variable.get",
+          "at": [480, 960],
+          "values": {
+            "variable": "total"
+          }
+        },
+        {
+          "id": "added",
+          "type": "function.return",
+          "at": [800, 800],
+          "values": {}
+        }
+      ],
+      "links": [
+        ["addEntry.then", "double.in"],
+        ["addEntry.points", "double.points"],
+        ["double.then", "store.in"],
+        ["double.result", "store.value"],
+        ["store.then", "added.in"],
+        ["total.value", "added.total"]
+      ]
+    }
+  ]
+}

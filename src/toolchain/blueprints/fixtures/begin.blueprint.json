@@ -1,0 +1,61 @@
+{
+  "format": "jsengine-blueprint",
+  "version": 1,
+  "component": {
+    "name": "Starter",
+    "category": "Blueprint Cases",
+    "requires": ["LocalScale"],
+    "includeDisabled": false
+  },
+  "variables": [
+    {
+      "name": "startScale",
+      "type": "vec3",
+      "default": [2, 2, 2]
+    }
+  ],
+  "settings": {
+    "after": [],
+    "before": [],
+    "roles": "ClientAndServer",
+    "predicted": false
+  },
+  "nodes": [
+    {
+      "id": "begin",
+      "type": "event.begin",
+      "at": [0, 0],
+      "values": {}
+    },
+    {
+      "id": "startScale",
+      "type": "variable.get",
+      "at": [0, 160],
+      "values": {
+        "variable": "startScale"
+      }
+    },
+    {
+      "id": "grow",
+      "type": "field.set",
+      "at": [240, 0],
+      "values": {
+        "field": "LocalScale.xyz"
+      }
+    },
+    {
+      "id": "announce",
+      "type": "debug.print",
+      "at": [480, 0],
+      "values": {
+        "value": "started"
+      }
+    }
+  ],
+  "links": [
+    ["begin.then", "grow.in"],
+    ["startScale.value", "grow.value"],
+    ["grow.then", "announce.in"]
+  ],
+  "functions": []
+}

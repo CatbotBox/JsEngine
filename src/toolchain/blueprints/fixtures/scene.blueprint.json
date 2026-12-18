@@ -1,0 +1,54 @@
+{
+  "format": "jsengine-blueprint",
+  "version": 1,
+  "component": {
+    "name": "Exit",
+    "category": "Blueprint Cases",
+    "requires": ["LocalPosition"],
+    "includeDisabled": false
+  },
+  "variables": [],
+  "settings": {
+    "after": [],
+    "before": [],
+    "roles": "ClientAndServer",
+    "predicted": false
+  },
+  "nodes": [
+    {
+      "id": "pressed",
+      "type": "input.actionPressed",
+      "at": [0, 0],
+      "values": {
+        "action": "jump"
+      }
+    },
+    {
+      "id": "next",
+      "type": "scene.load",
+      "at": [240, 0],
+      "values": {
+        "scene": "scenes/next.scene.json"
+      }
+    },
+    {
+      "id": "held",
+      "type": "input.actionHeld",
+      "at": [480, 0],
+      "values": {
+        "action": "moveUp"
+      }
+    },
+    {
+      "id": "leave",
+      "type": "app.quit",
+      "at": [720, 0],
+      "values": {}
+    }
+  ],
+  "links": [
+    ["pressed.then", "next.in"],
+    ["held.then", "leave.in"]
+  ],
+  "functions": []
+}

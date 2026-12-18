@@ -1,0 +1,83 @@
+{
+  "format": "jsengine-blueprint",
+  "version": 1,
+  "component": {
+    "name": "Jukebox",
+    "category": "Blueprint Cases",
+    "requires": ["LocalPosition"],
+    "includeDisabled": false
+  },
+  "variables": [
+    {
+      "name": "song",
+      "type": "audioClip",
+      "default": null
+    }
+  ],
+  "settings": {
+    "after": [],
+    "before": [],
+    "roles": "ClientAndServer",
+    "predicted": false
+  },
+  "nodes": [
+    {
+      "id": "begin",
+      "type": "event.begin",
+      "at": [0, 0],
+      "values": {}
+    },
+    {
+      "id": "chime",
+      "type": "audio.playOneShot",
+      "at": [240, 0],
+      "values": {
+        "clip": "audio/hit.wav",
+        "volume": 0.5
+      }
+    },
+    {
+      "id": "song",
+      "type": "variable.get",
+      "at": [480, 0],
+      "values": {
+        "variable": "song"
+      }
+    },
+    {
+      "id": "startSong",
+      "type": "audio.playMusic",
+      "at": [720, 0],
+      "values": {}
+    },
+    {
+      "id": "pressed",
+      "type": "input.actionPressed",
+      "at": [960, 0],
+      "values": {
+        "action": "jump"
+      }
+    },
+    {
+      "id": "silence",
+      "type": "audio.stopMusic",
+      "at": [1200, 0],
+      "values": {}
+    },
+    {
+      "id": "thud",
+      "type": "audio.playOneShot",
+      "at": [0, 160],
+      "values": {}
+    }
+  ],
+  "links": [
+    ["begin.then", "chime.in"],
+    ["chime.then", "startSong.in"],
+    ["song.value", "startSong.clip"],
+    ["pressed.then", "silence.in"],
+    ["silence.then", "thud.in"],
+    ["song.value", "thud.clip"]
+  ],
+  "functions": []
+}

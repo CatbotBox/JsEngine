@@ -9,7 +9,7 @@ const SINGLE = 1;
 const REPEATED = 3;
 
 function row(text: string, count: number = SINGLE, stack?: string): ConsoleRow {
-    return {key: "entry:1", level: "warn", text, timeMs: LOGGED_MS, stack, count};
+    return {key: "entry:1", level: "warn", text, timeMs: LOGGED_MS, stack, blueprint: undefined, count};
 }
 
 describe("console copy text", () => {

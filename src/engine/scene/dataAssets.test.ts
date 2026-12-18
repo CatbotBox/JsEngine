@@ -197,11 +197,11 @@ describe("DataAssets", () => {
         expect(() => assets.reload(TUNING_PATH)).toThrow(`Data asset "${TUNING_PATH}": expected a Tuning, but the file now holds a Score`);
     });
 
-    test("serialize writes the document the loader reads back", () => {
-        const {files, assets} = setup();
+    test("serializeDataAsset writes the document the loader reads back", () => {
+        const {files, assets, schemas} = setup();
         const tuning = assets.load(TUNING_PATH, Tuning);
         tuning.waves = [4, 5];
-        const text = assets.serialize(tuning);
+        const text = serializeDataAsset(schemas, tuning);
         expect(text.endsWith("}\n")).toBe(true);
         expect(text.split("\n")[1]).toBe(`  "format": "${DATA_ASSET_FORMAT}",`);
         expect(parseDataAssetDocument(text)).toEqual({

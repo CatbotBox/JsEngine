@@ -21,7 +21,7 @@ import {UI_INPUT_SYSTEMS} from "../input/uiInputSystems";
 import {UiInteractable} from "../input/uiInteractable";
 import {UiLayout} from "../node/uiLayout";
 import {UI_LIST_SYSTEMS} from "../list/uiListSystems";
-import {NO_PICKER_CHOICE, pickerItem, UiPicker} from "./uiPicker";
+import {NO_PICKER_CHOICE, pickerItem, UI_PICKER_ITEM_LISTINGS, UiPicker} from "./uiPicker";
 import {UiPickerState} from "./uiPickerState";
 import {UI_PICKER_SYSTEMS} from "./uiPickerSystems";
 import {builtInUiPickerTheme, DEFAULT_PICKER_EMPTY_TEXT} from "./uiPickerTheme";
@@ -46,8 +46,10 @@ const ITEMS = [
     pickerItem("Sphere Collider", "Physics"),
     pickerItem("Audio Source", "Audio"),
 ];
+const SPRITE_RENDERER = 0;
 const BOX_COLLIDER = 1;
 const SPHERE_COLLIDER = 2;
+const AUDIO_GROUP = 1;
 const OUTSIDE_X = 55;
 const OUTSIDE_Y = 18;
 
@@ -207,6 +209,37 @@ describe("UiPickerSystem", () => {
         click(picker);
         world.step();
         expect(isOpen()).toBe(false);
+    });
+
+    test("browsing items show only without a query and searching items only with one, and a kept-open item emits its submit without closing", () => {
+        const browsing = {listing: UI_PICKER_ITEM_LISTINGS.browsing, keepsOpen: true}, searching = {listing: UI_PICKER_ITEM_LISTINGS.searching};
+        component(entityManager, picker, UiPicker).items = [
+            Object.assign(pickerItem("Physics ▸"), browsing), Object.assign(pickerItem("Audio ▸"), browsing),
+            ...ITEMS.map(item => Object.assign(pickerItem(item.label, item.group, item.detail), searching)),
+        ];
+        open();
+        expect(rowTexts()).toEqual(["Physics ▸", "Audio ▸"]);
+        type("coll");
+        expect(rowTexts()).toEqual(["Physics: Box Collider  3D", "Physics: Sphere Collider"]);
+        component(entityManager, stateOf().search, UiTextField).text = "";
+        world.step();
+        frame(...tap(Key.Down));
+        expect([frame(...tap(Key.Enter)), isOpen(), component(entityManager, picker, UiPicker).chosen]).toEqual([[`submit addComponent ${AUDIO_GROUP}`], true, NO_PICKER_CHOICE]);
+    });
+
+    test("new items highlight the picker's highlighted item when listed, and the first row otherwise", () => {
+        const pickerComponent = component(entityManager, picker, UiPicker);
+        pickerComponent.highlighted = SPHERE_COLLIDER;
+        open();
+        frame(...tap(Key.Enter));
+        expect(pickerComponent.chosen).toBe(SPHERE_COLLIDER);
+        pickerComponent.highlighted = NO_PICKER_CHOICE;
+        open();
+        type("sphere");
+        pickerComponent.items = [...ITEMS];
+        component(entityManager, stateOf().search, UiTextField).text = "";
+        world.step();
+        expect(frame(...tap(Key.Enter))).toEqual([`submit addComponent ${SPRITE_RENDERER}`]);
     });
 
     test("an open popup refits its width to the items when the text metrics change", () => {

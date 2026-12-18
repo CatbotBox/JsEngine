@@ -24,6 +24,7 @@ export interface FlexLayoutTree {
     readonly images: readonly (FlexImageContent | undefined)[];
     readonly scrolls: readonly (FlexScrollStyle | undefined)[];
     readonly boxes: readonly (FlexBoxStyle | undefined)[];
+    readonly relativeScales: readonly number[];
 }
 
 export interface FlexCaps {
@@ -31,6 +32,7 @@ export interface FlexCaps {
     measure(tree: FlexLayoutTree, node: number, axis: Axis, content: number, around: number): void;
     rewrap(tree: FlexLayoutTree, node: number, lines: number, around: number): boolean;
     unlimit(node: number): void;
+    rescale(node: number, scale: number): void;
     beginChildren(tree: FlexLayoutTree, node: number, container: FlexContainerStyle, scroll: FlexScrollStyle | undefined, visibleMain: number, visibleCross: number): void;
     preferred(tree: FlexLayoutTree, child: number, axis: Axis): number;
     limited(tree: FlexLayoutTree, child: number, axis: Axis, extent: number): number;
@@ -50,6 +52,8 @@ const SCREEN_SLOTS = 1;
 const SCREEN_INSET = 0;
 const SCREEN_SCROLL: FlexScrollStyle | undefined = undefined;
 const NO_ADORNMENT_COLUMNS = 0;
+const UNSCALED = 1;
+const NO_CONTENT_UNITS = 0;
 
 export const DEFAULT_FLEX_CONTAINER: FlexContainerStyle = {
     direction: "column",
@@ -263,7 +267,21 @@ export class FlexLayout {
         if (tree.sizes[rootIndex] === undefined && tree.offsets[rootIndex] === undefined) this.fillScreen(screen, rootIndex);
         else this.placeOnScreen(tree, screen, rootIndex);
         this.clipToScreen(screen, rootIndex);
-        for (let node = rootIndex; node < end; node++) this.arrange(tree, node);
+        for (let node = rootIndex; node < end; node++) {
+            const scale = tree.relativeScales[node];
+            if (node !== rootIndex && scale !== UNSCALED) this.toOwnUnits(node, scale);
+            this.arrange(tree, node);
+        }
+    }
+
+    private toOwnUnits(node: number, scale: number): void {
+        for (const axis of AXES) {
+            this._position[axis][node] /= scale;
+            this._extent[axis][node] /= scale;
+            this._clipStart[axis][node] /= scale;
+            this._clipEnd[axis][node] /= scale;
+        }
+        this._caps?.rescale(node, scale);
     }
 
     private coverScreen(screen: number, width: number, height: number): void {
@@ -341,15 +359,23 @@ export class FlexLayout {
         const scroll = tree.scrolls[node];
         const text = tree.texts[node];
         const image = imageOf(tree, node);
-        const textExtent = text === undefined || image !== undefined ? undefined : measureTextExtent(text.text, this._textMetrics);
+        const scale = tree.relativeScales[node];
+        const textExtent = text === undefined || image !== undefined ? undefined : this.measureText(text, size, container, inset, scroll, scale);
         const adornmentColumns = text === undefined ? NO_ADORNMENT_COLUMNS : adornmentColumnsOf(text);
         const field = tree.fields[node];
         for (const axis of AXES) {
             const content = contentSizeOn(textExtent, adornmentColumns, field, image, axis, this._textMetrics);
             const around = paddingOn(container, inset, axis) + alwaysReservedOn(scroll, axis);
-            this._fit[axis][node] = fitSizeOn(size, axis, Math.max(this._stack[axis][node], content), around);
+            this._fit[axis][node] = fitSizeOn(size, axis, Math.max(this._stack[axis][node], content) * scale, around * scale);
             this._caps?.measure(tree, node, axis, content, around);
         }
+    }
+
+    private measureText(text: FlexTextContent, size: FlexSizeStyle, container: FlexContainerStyle, inset: number, scroll: FlexScrollStyle | undefined, scale: number): TextExtent {
+        const extent = measureTextExtent(text.text, this._textMetrics);
+        if (text.wrap !== "word" || size.widthMode !== "fixed") return extent;
+        const textWidth = fitSizeOn(size, AXIS_X, NO_CONTENT_UNITS, NO_CONTENT_UNITS) / scale - paddingOn(container, inset, AXIS_X) - alwaysReservedOn(scroll, AXIS_X) - adornmentColumnsOf(text);
+        return {widthUnits: extent.widthUnits, lines: wrapTextLines(text.text, textWidth, this._textMetrics).length};
     }
 
     private arrange(tree: FlexLayoutTree, node: number): void {
@@ -514,10 +540,11 @@ export class FlexLayout {
             const container = tree.containers[child] ?? DEFAULT_FLEX_CONTAINER;
             const inset = borderInsetOf(tree.boxes[child]);
             const scroll = tree.scrolls[child];
-            const textWidth = this._extent[AXIS_X][child] - paddingOn(container, inset, AXIS_X) - alwaysReservedOn(scroll, AXIS_X) - adornmentColumnsOf(text);
+            const scale = tree.relativeScales[child];
+            const textWidth = this._extent[AXIS_X][child] / scale - paddingOn(container, inset, AXIS_X) - alwaysReservedOn(scroll, AXIS_X) - adornmentColumnsOf(text);
             const lines = wrapTextLines(text.text, textWidth, this._textMetrics).length;
             const around = paddingOn(container, inset, AXIS_Y) + alwaysReservedOn(scroll, AXIS_Y);
-            const wrapped = fitSizeOn(size, AXIS_Y, Math.max(this._stack[AXIS_Y][child], lines), around);
+            const wrapped = fitSizeOn(size, AXIS_Y, Math.max(this._stack[AXIS_Y][child], lines) * scale, around * scale);
             const capsChanged = this._caps !== undefined && this._caps.rewrap(tree, child, lines, around);
             if (wrapped === this._fit[AXIS_Y][child] && !capsChanged) continue;
             this._fit[AXIS_Y][child] = wrapped;

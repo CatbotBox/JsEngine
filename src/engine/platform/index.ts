@@ -13,6 +13,8 @@ export type {
     FrameScheduler,
     PresentationBacklog,
     PlatformFeature,
+    QuitRequestAnswer,
+    LeaveConfirmation,
 } from "./platform";
 export {hasFeature, optionalFeature, PLATFORM_FEATURE_CONSTANTS, PLATFORM_FEATURES, WORKER_ENTRY_POINT} from "./platform";
 export {joinPath, dirname, normalizePath, isAbsolutePath} from "./paths";

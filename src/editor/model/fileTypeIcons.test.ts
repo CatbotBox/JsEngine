@@ -1,5 +1,6 @@
 import {describe, expect, test} from "../../engine/testing/harness";
-import {BLUEPRINT_FILE_SUFFIX, builtInFileTypes, FILE_TYPE_ICONS_STORAGE_KEY, FileTypeIcons, FOLDER_FILE_TYPE, OTHER_FILE_TYPE} from "./fileTypeIcons";
+import {BLUEPRINT_FILE_SUFFIX} from "../../engine/project/projectManifest";
+import {builtInFileTypes, FILE_TYPE_ICONS_STORAGE_KEY, FileTypeIcons, FOLDER_FILE_TYPE, OTHER_FILE_TYPE} from "./fileTypeIcons";
 import {isBuiltInPicture, pictureOf} from "./fileTypePictures";
 import {MemoryEditorStorage} from "./memoryEditorStorage";
 import {PROJECT_FILE_KIND_TITLES, SCENE_EXTENSION} from "./projectFiles";
@@ -20,7 +21,7 @@ describe("file type icons", () => {
         expect(defaults.every(icon => isBuiltInPicture(icon.picture))).toBe(true);
         const paths: Readonly<Record<ProjectFileKind, string>> = {
             scene: "a.scene.json", prefab: "a.prefab.json", dataAsset: "a.asset.json", mesh: "a.obj", image: "a.png", pattern: "a.pattern.json",
-            spriteAnimation: "a.spriteanim.json", textAnimation: "a.textanim.json", audio: "a.wav", curve: "a.curve.json", code: "a.ts", other: "a.bin",
+            spriteAnimation: "a.spriteanim.json", textAnimation: "a.textanim.json", audio: "a.wav", curve: "a.curve.json", blueprint: "a.blueprint.json", code: "a.ts", other: "a.bin",
         };
         const kinds = Object.keys(PROJECT_FILE_KIND_TITLES) as ProjectFileKind[];
         expect(new Set(kinds.map(kind => icons.iconOfPath(paths[kind]).picture)).size).toBe(kinds.length);

@@ -136,6 +136,7 @@ describe("the editor app's Network tab with a project server", () => {
             generate: () => Promise.reject(new Error("not used")),
             targetReport: () => Promise.reject(new Error("not used")),
             packageProject: () => Promise.reject(new Error("not used")),
+            blueprintReport: () => Promise.reject(new Error("not used")),
             editorSettings: async () => settings,
             updateEditorSettings: async update => {
                 saved.push(update);

@@ -9,6 +9,7 @@ import {FIRST_ROW_INDEX, NO_ROW_INDEX} from "../list/uiRowIndex";
 import type {UiSize} from "../node/uiSize";
 
 const NO_ROWS = 0;
+const NOT_LISTED = -1;
 
 export interface EnabledStateSetter {
     setEnabledState(entity: Entity, enabled: boolean): void;
@@ -19,6 +20,7 @@ export interface PickerRowParts {
     readonly size: UiSize;
     readonly selection: UiListSelection;
     readonly pickerList: UiPickerList;
+    readonly highlightedItem: number;
 }
 
 export interface PickerRowEntities {
@@ -32,12 +34,18 @@ export function highlightPickerRow(selection: UiListSelection, index: number): v
     selection.anchor = index;
 }
 
+function highlightedRowOf(filtered: readonly number[], highlightedItem: number): number {
+    const row = filtered.indexOf(highlightedItem);
+    if (row !== NOT_LISTED) return row;
+    return filtered.length > NO_ROWS ? FIRST_ROW_INDEX : NO_ROW_INDEX;
+}
+
 export function showPickerRows(parts: PickerRowParts, filtered: readonly number[], theme: Readonly<UiPickerTheme>, entities: PickerRowEntities, enabled: EnabledStateSetter): void {
     const count = filtered.length;
     parts.pickerList.filtered = filtered;
     parts.list.rowCount = count;
     parts.size.height = visiblePickerRows(theme, count) * parts.list.rowHeight;
-    highlightPickerRow(parts.selection, count > NO_ROWS ? FIRST_ROW_INDEX : NO_ROW_INDEX);
+    highlightPickerRow(parts.selection, highlightedRowOf(filtered, parts.highlightedItem));
     enabled.setEnabledState(entities.list, count > NO_ROWS);
     enabled.setEnabledState(entities.empty, count === NO_ROWS);
 }

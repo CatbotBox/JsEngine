@@ -1,5 +1,5 @@
 import type {World} from "../../engine/core";
-import {categoryOf, defaultFieldValue, encodeFieldValue, inferComponentSchema} from "../../engine/scene";
+import {categoryOf, defaultAssetJsonOf, defaultFieldValue, encodeFieldValue, inferComponentSchema, isSceneJsonObject, withDefaultAssets} from "../../engine/scene";
 import type {ComponentSchema, ComponentSchemaRegistry, FieldEncodeContext, FieldSchema, FieldType, SceneJsonValue, StructFieldType} from "../../engine/scene";
 import type {
     DescribeSchemasResult,
@@ -25,8 +25,11 @@ function defaultValueEncoding(registry: ComponentSchemaRegistry): FieldEncodeCon
 }
 
 export function encodedDefaultValue(registry: ComponentSchemaRegistry, type: FieldType, path: string): SceneJsonValue {
+    const defaultAsset = defaultAssetJsonOf(type);
+    if (defaultAsset !== undefined) return defaultAsset;
     try {
-        return encodeFieldValue(type, defaultFieldValue(type, registry, path), defaultValueEncoding(registry), path);
+        const encoded = encodeFieldValue(type, defaultFieldValue(type, registry, path), defaultValueEncoding(registry), path);
+        return type.kind === "struct" && isSceneJsonObject(encoded) ? withDefaultAssets(type.fields, encoded) : encoded;
     } catch {
         return UNENCODABLE_DEFAULT;
     }
@@ -46,8 +49,9 @@ function describeFieldType(registry: ComponentSchemaRegistry, type: FieldType, p
             return withoutUndefined({kind: type.kind, enumNames: type.members.map(member => member.name), typeName: type.typeName});
         case "asset": {
             const editableStruct = registry.assetType(type.assetType)?.inline?.editableStruct?.();
-            if (editableStruct === undefined) return {kind: type.kind, assetType: type.assetType};
-            return {kind: type.kind, assetType: type.assetType, editableStruct: describeStructType(registry, editableStruct, path)};
+            const described = withoutUndefined({kind: type.kind, assetType: type.assetType, defaultPath: type.defaultPath});
+            if (editableStruct === undefined) return described;
+            return {...described, editableStruct: describeStructType(registry, editableStruct, path)};
         }
         case "list": {
             const elementPath = path + LIST_ELEMENT_PATH_SUFFIX;

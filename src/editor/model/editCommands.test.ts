@@ -4,6 +4,9 @@ import {CommandRegistry, keyChordOf} from "./commandRegistry";
 import {registerEditCommands} from "./editCommands";
 import type {EditCommandHooks} from "./editCommands";
 import type {EditorWorkspace} from "./editorWorkspace";
+import type {ProjectFileOperations} from "./fileUndo";
+import {EntityRefs, UndoStack} from "./undoStack";
+import type {EditorRequester, UndoCommand} from "./undoStack";
 import {NOTHING_SELECTED_REASON, WAITING_REASON, WorkspaceCommandScope} from "./workspaceCommandScope";
 
 const SELECTED = 5 as Entity;
@@ -13,6 +16,7 @@ const NO_PREFERENCES_REASON = "no Preferences here";
 const PLANNED_HOOKS = true;
 const RUN_HOOKS = false;
 const OUTSIDE_TEXT = {inTextEntry: false, textEdited: false};
+const FOCUSED_STEP_LABEL = "Move Nodes";
 
 interface Fixture {
     readonly registry: CommandRegistry;
@@ -68,6 +72,22 @@ describe("edit commands shared by the DOM editor and the editor app", () => {
         editor.registry.get("edit.undoHistory")!.runAlone();
         editor.registry.get("edit.preferences")!.runAlone();
         expect(editor.calls).toEqual([`rename ${SELECTED}`, "history", "preferences"]);
+    });
+
+    test("a focused undo stack takes Undo and Redo over, naming and stepping its own history, and unfocused they wait for the workspace again", async () => {
+        const registry = new CommandRegistry(), steps: string[] = [];
+        const stack = new UndoStack({client: {} as EditorRequester, refs: new EntityRefs(), files: {} as ProjectFileOperations});
+        const step: UndoCommand = {label: FOCUSED_STEP_LABEL, undo: async () => void steps.push("undo"), redo: async () => void steps.push("redo")};
+        let focused: UndoStack | undefined = stack;
+        registerEditCommands(new WorkspaceCommandScope(registry, () => undefined), {...fixture(RUN_HOOKS).hooks, focusedUndo: () => focused});
+        stack.push(step);
+        const undo = registry.get("edit.undo")!, redo = registry.get("edit.redo")!;
+        expect([undo.stateAlone().label, undo.stateAlone().enabled, redo.stateAlone().reason]).toEqual([`Undo ${FOCUSED_STEP_LABEL}`, true, "Nothing to redo"]);
+        expect(undo.runAlone()).toBe(true);
+        await new Promise(resolve => setTimeout(resolve, 0));
+        expect([steps, redo.stateAlone().label, undo.stateAlone().enabled]).toEqual([["undo"], `Redo ${FOCUSED_STEP_LABEL}`, false]);
+        focused = undefined;
+        expect([undo.stateAlone().reason, redo.stateAlone().label]).toEqual([WAITING_REASON, "Redo"]);
     });
 
     test("before a workspace exists every edit command waits for the game", () => {

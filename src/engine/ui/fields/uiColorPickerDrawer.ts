@@ -101,7 +101,7 @@ export class UiColorPickerDrawer implements UiContentDrawer {
     private gatherPart(index: UiTreeIndex, snapping: UiScaleSnapping | undefined, entity: Entity, part: number, picker: Readonly<UiColorPicker>): void {
         const node = index.indexOf(entity);
         if (node === NOT_IN_TREE) return;
-        const scale = index.rootScaleOf(node);
+        const scale = index.scaleOf(node);
         this._seen.add(entity);
         this._parts[node] = part;
         this._entities[node] = entity;

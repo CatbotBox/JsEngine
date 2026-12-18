@@ -1,0 +1,51 @@
+{
+  "format": "jsengine-blueprint",
+  "version": 1,
+  "component": {
+    "name": "Tuning",
+    "category": "Blueprint Cases",
+    "requires": ["LocalPosition", "LocalScale"],
+    "includeDisabled": false
+  },
+  "variables": [
+    {
+      "name": "speed",
+      "type": "number",
+      "default": 4
+    },
+    {
+      "name": "jumps",
+      "type": "integer",
+      "default": 2
+    },
+    {
+      "name": "grounded",
+      "type": "boolean",
+      "default": false
+    },
+    {
+      "name": "title",
+      "type": "string",
+      "default": ""
+    },
+    {
+      "name": "offset",
+      "type": "vec2",
+      "default": [0.5, -0.5]
+    },
+    {
+      "name": "spawn",
+      "type": "vec3",
+      "default": [0, 0, 0]
+    }
+  ],
+  "settings": {
+    "after": [],
+    "before": [],
+    "roles": "ClientAndServer",
+    "predicted": false
+  },
+  "nodes": [],
+  "links": [],
+  "functions": []
+}

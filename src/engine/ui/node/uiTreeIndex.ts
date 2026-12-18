@@ -6,6 +6,7 @@ export const NOT_IN_TREE = -1;
 
 const INITIAL_CAPACITY_NODES = 16;
 const CAPACITY_GROWTH_FACTOR = 2;
+const UNSCALED = 1;
 
 export class UiTreeIndex extends Resource {
     private _count = 0;
@@ -13,6 +14,7 @@ export class UiTreeIndex extends Resource {
     private _parentIndex: Int32Array = new Int32Array(INITIAL_CAPACITY_NODES);
     private _depth: Int32Array = new Int32Array(INITIAL_CAPACITY_NODES);
     private _subtreeEnd: Int32Array = new Int32Array(INITIAL_CAPACITY_NODES);
+    private _scales: Float64Array = new Float64Array(INITIAL_CAPACITY_NODES);
     private readonly _roots: number[] = [];
     private readonly _rootScales: number[] = [];
     private readonly _rootBlocksGameInput: boolean[] = [];
@@ -39,6 +41,10 @@ export class UiTreeIndex extends Resource {
         return this._subtreeEnd;
     }
 
+    public get scales(): Float64Array {
+        return this._scales;
+    }
+
     public get rootScales(): readonly number[] {
         return this._rootScales;
     }
@@ -59,10 +65,8 @@ export class UiTreeIndex extends Resource {
         return this._indexOfEntity.get(entity) ?? NOT_IN_TREE;
     }
 
-    public rootScaleOf(node: number): number {
-        let root = node;
-        while (this._parentIndex[root] !== NO_PARENT_INDEX) root = this._parentIndex[root];
-        return this._rootScales[this._roots.indexOf(root)];
+    public scaleOf(node: number): number {
+        return this._scales[node];
     }
 
     public clear(): void {
@@ -77,6 +81,7 @@ export class UiTreeIndex extends Resource {
 
     public beginRoot(entity: Entity, scale: number, blocksGameInput: boolean): number {
         const index = this.append(entity, NO_PARENT_INDEX);
+        this._scales[index] = scale;
         this._roots.push(index);
         this._rootScales.push(scale);
         this._rootBlocksGameInput.push(blocksGameInput);
@@ -90,9 +95,14 @@ export class UiTreeIndex extends Resource {
         this._parentIndex[index] = parentIndex;
         this._depth[index] = parentIndex === NO_PARENT_INDEX ? 0 : this._depth[parentIndex] + 1;
         this._subtreeEnd[index] = index + 1;
+        this._scales[index] = parentIndex === NO_PARENT_INDEX ? UNSCALED : this._scales[parentIndex];
         this._indexOfEntity.set(entity, index);
         this._count = index + 1;
         return index;
+    }
+
+    public scaleSubtree(node: number, scale: number): void {
+        this._scales[node] = scale;
     }
 
     public closeSubtrees(fromIndex: number): void {
@@ -110,11 +120,18 @@ export class UiTreeIndex extends Resource {
         this._parentIndex = grown(this._parentIndex, capacity);
         this._depth = grown(this._depth, capacity);
         this._subtreeEnd = grown(this._subtreeEnd, capacity);
+        this._scales = grownScales(this._scales, capacity);
     }
 }
 
 function grown(values: Int32Array, capacity: number): Int32Array {
     const next = new Int32Array(capacity);
+    next.set(values);
+    return next;
+}
+
+function grownScales(values: Float64Array, capacity: number): Float64Array {
+    const next = new Float64Array(capacity);
     next.set(values);
     return next;
 }

@@ -72,7 +72,7 @@ export class UiPickerFilter {
         const selection = entityManager.getComponent<UiListSelection>(state.list, UiListSelection), pickerList = entityManager.getComponent<UiPickerList>(state.list, UiPickerList);
         if (list === undefined || size === undefined || selection === undefined || pickerList === undefined) return;
         const filtered = filteredPickerItems(picker.items, state.query, theme);
-        showPickerRows({list, size, selection, pickerList}, filtered, theme, {list: state.list, empty: state.empty}, entityManager);
+        showPickerRows({list, size, selection, pickerList, highlightedItem: picker.highlighted}, filtered, theme, {list: state.list, empty: state.empty}, entityManager);
     }
 
     private queryOf(state: Readonly<UiPickerState>): string {

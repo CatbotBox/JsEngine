@@ -1,5 +1,5 @@
 import type {Entity, World} from "../../engine/core";
-import {encodeFieldValue, SCENE_DOCUMENT_FORMAT, SCENE_DOCUMENT_VERSION, serializeEntities} from "../../engine/scene";
+import {encodeSavedFields, SCENE_DOCUMENT_FORMAT, SCENE_DOCUMENT_VERSION, serializeEntities} from "../../engine/scene";
 import type {ComponentSchemaRegistry, FieldEncodeContext, SceneDocument, SceneFieldValues, SceneSaveOptions, SerializedScene} from "../../engine/scene";
 
 type EncodedResources = {[resourceName: string]: SceneFieldValues};
@@ -8,19 +8,12 @@ export function emptySceneDocument(): SceneDocument {
     return {format: SCENE_DOCUMENT_FORMAT, version: SCENE_DOCUMENT_VERSION, entities: []};
 }
 
-function fieldsOf(value: object): Record<string, unknown> {
-    return value as unknown as Record<string, unknown>;
-}
-
 function encodedResources(world: World, registry: ComponentSchemaRegistry, context: FieldEncodeContext): EncodedResources | undefined {
     let resources: EncodedResources | undefined;
     for (const schema of registry.resourceSchemas) {
         const resource = world.resources.tryGet(schema.ctor);
         if (resource === undefined) continue;
-        const values: SceneFieldValues = {};
-        const current = fieldsOf(resource);
-        for (const field of schema.fields) values[field.key] = encodeFieldValue(field, current[field.key], context, `resources.${schema.name}.${field.key}`);
-        (resources ??= {})[schema.name] = values;
+        (resources ??= {})[schema.name] = encodeSavedFields(schema.fields, resource, context, `resources.${schema.name}`);
     }
     return resources;
 }

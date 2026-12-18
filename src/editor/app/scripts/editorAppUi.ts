@@ -64,8 +64,10 @@ export class EditorAppUi implements EditorAppUiHooks {
     private _palettes: EntityQuery<[typeof EditorAppCommandPalette, typeof UiPicker, typeof UiPickerState]> | undefined;
     private _gameViews: EntityQuery<[typeof EditorAppGameView]> | undefined;
     private _panels: EntityQuery<[typeof EditorAppPanel]> | undefined;
+    private _quitAnswer: Promise<boolean> | undefined;
 
-    public constructor(private readonly _paletteChoices: () => CommandPaletteChoices, private readonly _dialogs: EditorAppDialogs, private readonly _sceneViews: EditorAppSceneViews) {
+    public constructor(private readonly _paletteChoices: () => CommandPaletteChoices, private readonly _dialogs: EditorAppDialogs, private readonly _sceneViews: EditorAppSceneViews,
+                       private readonly _confirmQuitting: () => Promise<boolean>) {
     }
 
     public bind(world: World): void {
@@ -185,7 +187,14 @@ export class EditorAppUi implements EditorAppUiHooks {
     }
 
     public quit(): void {
-        if (this.quitUnavailableReason() === undefined) this._world?.requestQuit();
+        if (this.quitUnavailableReason() !== undefined || this._quitAnswer !== undefined) return;
+        void this.askToQuit().then(confirmed => {
+            if (confirmed) this._world?.requestQuit();
+        });
+    }
+
+    public askToQuit(): Promise<boolean> {
+        return this._quitAnswer ??= this._confirmQuitting().finally(() => this._quitAnswer = undefined);
     }
 
     public dock(): UiDock | undefined {

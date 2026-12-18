@@ -318,6 +318,21 @@ describe("connectWorldWorker (the page's end)", () => {
         expect(quits).toBe(0);
     });
 
+    test("quit answers and leave confirmations from the world reach their listeners until the page closes; malformed ones are ignored", () => {
+        const worker = new FakeWorldWorker();
+        const page = connectWorldWorker(new FakeDisplay(), worker, {name: "the demo"});
+        const heard: string[] = [];
+        page.onQuitAnswer(answer => heard.push(`answer ${answer}`));
+        page.onLeaveConfirmation(confirmation => heard.push(`leaving ${confirmation}`));
+        worker.emit({type: "quitAnswer", answer: "asking"});
+        worker.emit({type: "leaveConfirmation", confirmation: "confirm"});
+        worker.emit({type: "quitAnswer", answer: "maybe"} as unknown as WorldToPageMessage);
+        worker.emit({type: "leaveConfirmation", confirmation: "sometimes"} as unknown as WorldToPageMessage);
+        worker.emit({type: "quit"});
+        worker.emit({type: "quitAnswer", answer: "declined"});
+        expect(heard).toEqual(["answer asking", "leaving confirm"]);
+    });
+
     test("ready hides the starting status and runs onReady without waiting for a frame; frames do not, and a closed page ignores it", () => {
         const display = new FakeDisplay();
         const worker = new FakeWorldWorker();

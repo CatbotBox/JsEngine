@@ -57,4 +57,6 @@ export const TWEEN_PREVIEW_EFFECTS: Readonly<Record<EditorOp, TweenPreviewEffect
     stopTweenPreview: "ends",
     startNetworkServer: "ends",
     getNetworkStats: "keeps",
+    setBlueprintDebug: "keeps",
+    clearBlueprintDebug: "keeps",
 };

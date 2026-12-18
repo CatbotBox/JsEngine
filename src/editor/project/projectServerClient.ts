@@ -1,4 +1,6 @@
 import type {ProjectTarget} from "../../engine/project/projectTargets";
+import {isBlueprintReportResponse, PROJECT_BLUEPRINT_REPORT_ROUTE} from "./blueprintReportApi";
+import type {BlueprintReportRequest, BlueprintReportResponse} from "./blueprintReportApi";
 import {CollabRole} from "./collabProtocol";
 import {HttpProjectFileSystem} from "./httpProjectFileSystem";
 import {responseFailure} from "./httpFetch";
@@ -137,6 +139,12 @@ export class ProjectServerClient {
         const result = await this.post<unknown>(`${encodeURIComponent(projectId)}/${PROJECT_TARGET_REPORT_ROUTE}`, body);
         if (!isTargetReportResult(result)) throw new Error(`the project server answered target-report with ${JSON.stringify(result)}`);
         return result;
+    }
+
+    public async blueprintReport(projectId: string, request: BlueprintReportRequest): Promise<BlueprintReportResponse> {
+        const report = await this.post<unknown>(`${encodeURIComponent(projectId)}/${PROJECT_BLUEPRINT_REPORT_ROUTE}`, request);
+        if (!isBlueprintReportResponse(report)) throw new Error(`the project server answered blueprint-report with ${JSON.stringify(report)}`);
+        return report;
     }
 
     public async packageProject(projectId: string): Promise<PackageResult> {

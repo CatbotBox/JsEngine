@@ -86,6 +86,8 @@ const EDITOR_APP_FOLDER = "app";
 const EDITOR_APP_ROOT = path.join(SRC, "editor", EDITOR_APP_FOLDER);
 const EDITOR_PROTOCOL_FILES = ["editorProtocol.ts", "editorProtocolGuards.ts", "editorProtocol.test.ts"];
 const EDITOR_SOURCES = "src/editor/";
+const ENGINE_BLUEPRINT_SOURCES = "src/engine/blueprints/";
+const BLUEPRINT_TRACE_RUNTIME = /^src\/engine\/blueprints\/(index|blueprintTrace\w*)\.ts$/;
 const GENERATED_MAIN_PREFIX = "main.";
 const GENERATED_EDITOR_MAIN_PREFIX = "main.editor-";
 const SIDE_EFFECT_FREE_ROOTS = [path.join(SRC, "engine"), path.join(SRC, "backends")];
@@ -210,10 +212,16 @@ const LONG_FILE_REASONS: Readonly<Record<string, string>> = {
     "src/backends/pixels/pixelRenderSystemGroup.ts": "one render group: per-target rendering, camera errors, backlog registration and enable state",
     "src/backends/pixels/uiPixelPassSystem.ts": "one UI pixel pass system: fills, rounded corners, border styles, text and glyph drawing",
     "src/editor/app/scripts/hierarchyPanel.ts": "one hierarchy panel system: tree source, drop and key handlers, search, entity count and create button",
-    "src/editor/app/scripts/editorAppProject.ts": "the app's project resource: session, workspace host, play, input, notices, prompts, dialogs, commands, Scene views, Game view aspect and closing",
+    "src/editor/app/scripts/editorAppProject.ts": "the app's project resource: session, workspace host, play, input, notices, prompts, dialogs, commands, Scene views, Game view aspect, blueprint debugging and closing",
     "src/editor/app/scripts/clientGameViews.ts": "one system keeping a Game tab per multiplayer Play client: dock panels opened and closed, their parts, frames and the focus request",
     "src/editor/app/scripts/sceneOverlayLines.ts": "Scene view overlay drawn as lines: selection bounds, collider wireframes and each gizmo handle shape",
     "src/editor/app/scripts/projectSessionOpening.ts": "the app's project opener: picking the page, provided or relayed host, pairing with a shared server and opening the session",
+    "src/editor/app/scripts/editorAppBlueprints.ts": "the app's blueprint graphs: editors bound to the workspace, open, reveal a node, show, close, a canvas controller per graph forgotten when its graph closes, the look, the pending palette and framing, the debug session and reports through the project server, and the zoomed layers' scale and view",
+    "src/editor/app/scripts/blueprintCanvasInput.ts": "one input system routing pointer presses, moves, releases, wheel zoom and window blur to the shown blueprint canvas, holding a drag until every button is up and naming the input value under a press",
+    "src/editor/app/scripts/blueprintLiteralEditor.ts": "one system editing an input value on its node: the text field row over the value, kept in place while zooming and panning, committed by Enter or leaving it and dropped by Escape, plus its Escape key handler",
+    "src/editor/app/scripts/blueprintLiteralPicker.ts": "one system picking an asset or entity input on its node: the picker row over the value, the choices loaded for the pin's type, the chosen pick committed and the row closed when its popup closes or the edited value goes away",
+    "src/editor/app/scripts/blueprintViewTestHarness.ts": "test world for the blueprint view: its systems in the app's order, the scene, Inspector and optional Hierarchy panels, a fake workspace whose reports come from the test graph, and settling",
+    "src/editor/app/scripts/toolbarMenus.ts": "one system for every toolbar-style menu button (Steps, target, aspect, blueprint graph): each kind's text, problem and entries, the open menu it follows and the choice it runs",
     "src/editor/app/scripts/sceneViewInput.ts": "one input system routing pointer, wheel, key and focus events to the Scene view under or holding the pointer",
     "src/editor/desktop/animationSmokeSteps.ts": "animation smoke fixtures: sheet, clip, scene and Aseprite file texts plus the preview and clip-choice steps",
     "src/editor/desktop/audioSmokeFlow.ts": "one audio smoke flow: clip panes, preview and preload checks and in-game playback with their selectors",
@@ -231,7 +239,7 @@ const LONG_FILE_REASONS: Readonly<Record<string, string>> = {
     "src/editor/desktop/projectShare.ts": "one class in front of the project server for other machines: pairing codes, bearer tokens and the local or remote split",
     "src/editor/desktop/projectSettingsSmokeFlows.ts": "two smoke flows driving project settings: multiplayer play clients and the build window",
     "src/editor/desktop/projectSmokeFlows.ts": "seven smoke flows sharing one created project (new, create menu, console stacks, animation, settings, open)",
-    "src/editor/desktop/projectToolchain.ts": "bun lookup and toolchain runs for a project: generate, editor build, target report and packaging with report guards",
+    "src/editor/desktop/projectToolchain.ts": "bun lookup and toolchain runs for a project: generate, blueprint report, editor build, target report and packaging with report guards",
     "src/editor/desktop/sceneEditingSmokeFlows.ts": "six scene editing smoke flows: pivot, snap, entity templates, sprite pattern, local/global and scene tabs",
     "src/editor/desktop/sceneViewSmokeFlows.ts": "two scene view smoke flows: multiple scene views and scene overlay frames, with camera and overlay probes",
     "src/editor/desktop/smokeUi.ts": "SmokeUi driver class plus the DOM query scripts only it evaluates",
@@ -252,6 +260,14 @@ const LONG_FILE_REASONS: Readonly<Record<string, string>> = {
     "src/editor/launch/startScreen.ts": "start screen class: recent projects list and action buttons",
     "src/editor/launch/terminalInputEncoder.ts": "xterm input encoding: escape tables for keys, modifiers and SGR mouse, plus the encoder class",
     "src/editor/model/audioClipPreview.ts": "one class for playing audio clip previews through Web Audio",
+    "src/editor/model/blueprintDebugSession.ts": "one blueprint debug session class: per-graph watch, debug entity and breakpoints sent in order and again after a restart, and its trace queries",
+    "src/editor/model/blueprints/blueprintCanvasController.ts": "one blueprint canvas controller class: clicks and double-clicks, input value clicks, node moves, marquees, pans, pending wires with detach and palette drops",
+    "src/editor/model/blueprints/blueprintEditor.ts": "one open blueprint class: versioned load and save with its save listeners, reload when clean, changed-on-disk warning, removal from disk and its background work",
+    "src/editor/model/blueprints/blueprintEditors.ts": "one class for the open blueprints: open or focus, close asking to save, active path, save all repeated until nothing is dirty, disk change routing, closing graphs whose file was removed and renames passed on after a save",
+    "src/editor/model/blueprints/blueprintGraphEditing.ts": "one graph editing base class: file state, the shown graph's projection, document and layout, selection, undoable edits and the report feed",
+    "src/editor/model/blueprints/blueprintPaletteTree.ts": "the palette tree: entries grouped by browse path, single-leaf groups collapsed, the rows shown at a path with its back row, and each entry's search group",
+    "src/editor/model/blueprints/blueprintTestGraph.ts": "test graph fixtures: the pins of each test node type, the test palette with its known components and systems, the sample, literals and interop graphs and their reports",
+    "src/editor/model/blueprints/index.ts": "barrel re-exporting the blueprint editor model's public API, export lists only",
     "src/editor/model/codeOutline.ts": "source outline scanner: comment/string masker, class and schema-call detection, grouping",
     "src/editor/model/colliderGizmos.ts": "wireframe geometry for box, sphere and capsule collider gizmos",
     "src/editor/model/commandRegistry.ts": "command registry: shortcut parsing and display, Command class and the registry class",
@@ -329,6 +345,7 @@ const LONG_FILE_REASONS: Readonly<Record<string, string>> = {
     "src/editor/page/sceneView.ts": "one DOM Scene view class: canvas events and frames over the shared controller, plus its overlay drawing",
     "src/editor/page/settingsForm.ts": "small form helpers (row, inputs, select, datalist) plus a string list editor class",
     "src/editor/page/settingsView.ts": "settings panel class plus a resource view class, with live polling while playing",
+    "src/editor/project/blueprintReportApi.ts": "blueprint report API contract: the route, request, pin, node, palette entry, problem and report types with the known components and systems, and their guards",
     "src/editor/project/directoryHandleProjectFileSystem.ts": "one polling project file system class over File System Access handles",
     "src/editor/project/editorSettings.ts": "editor settings types, target list and their validators and parser",
     "src/editor/project/editorUiHooks.ts": "flat list of about 60 data-attribute name constants, data not logic",
@@ -366,6 +383,8 @@ const LONG_FILE_REASONS: Readonly<Record<string, string>> = {
     "src/engine/assets/meshCache.ts": "binary mesh cache file format: header layout, encode and decode",
     "src/engine/audio/audioPlayback.ts": "one resource class holding bus gains, voice computation, clip fetching and command recording",
     "src/engine/audio/audioSystem.ts": "one system syncing listeners, sources and one-shots to voices with slot bookkeeping",
+    "src/engine/blueprints/blueprintDecoding.ts": "one blueprint document decoder class: component, variables, settings, nodes, links and functions, each error naming its key",
+    "src/engine/blueprints/blueprintFile.ts": "the blueprint file format: its migrations, parsing, the document as JSON with its functions, and the canonical file text",
     "src/engine/cameraControllers/3d/flyCameraSystem.ts": "one fly camera system: key and pointer handling, move, look and zoom",
     "src/engine/core/app.ts": "App class owning worlds and the multi-step quit sequence",
     "src/engine/core/componentStore.ts": "one SoA column class: component objects, their Float32 row block and per-block change stamps",
@@ -374,7 +393,7 @@ const LONG_FILE_REASONS: Readonly<Record<string, string>> = {
     "src/engine/core/entityArchetypeMap.ts": "one class caching archetypes by sorted type ids with add/remove edges",
     "src/engine/core/entityCommandBuffer.ts": "one class recording deferred entity operations and playing them back in batches",
     "src/engine/core/entityManager.ts": "one class with the full entity and component CRUD API, about 20 methods",
-    "src/engine/core/entityQuery.ts": "one query class: archetype matching, caching, occupancy watchers and counts",
+    "src/engine/core/entityQuery.ts": "one query class: archetype matching, caching, occupancy watchers, counts and the first entity",
     "src/engine/core/entityQueryStream.ts": "one class iterating query rows and column spans with read/write plans",
     "src/engine/core/frameLoopSettings.ts": "frame loop settings resource plus timing resolution logic and its resolver class",
     "src/engine/core/frameRunner.ts": "one class running the fixed-tick frame loop with retiming",
@@ -594,9 +613,23 @@ const LONG_FILE_REASONS: Readonly<Record<string, string>> = {
     "src/hosts/web/touchTilt.ts": "tilt math: angle wrapping, screen quarter turns, screen-relative mapping, deadzone and scale, plus the calibration class",
     "src/hosts/web/touchTiltToggle.ts": "TILT toggle class: tap handling, permission request and answer, orientation listener and calibration",
     "src/hosts/web/webAudioPlayer.ts": "Web Audio player class: command dispatch, clip decoding, voices and bus gain",
+    "src/hosts/web/worldPage.ts": "the world page: starting the worker page and leaving it, answering desktop window close requests and guarding unsaved changes",
     "src/hosts/web/worldWorkerPage.ts": "page side of the world worker: worker and UI host interfaces plus the connect function",
     "src/hosts/web/worldWorkerPlatform.ts": "worker side page connection: presenters, surfaces, UI host, input and messaging in one class",
     "src/hosts/web/worldWorkerProtocol.ts": "page and worker message types with their runtime guards",
+    "src/toolchain/blueprints/blueprintAccess.ts": "one field access class: own-row, resource and cross-entity reads, write targets, lookup and resource members and their fallbacks",
+    "src/toolchain/blueprints/blueprintBody.ts": "the shared body emitter base: node contexts, execution chains, nested scopes, inputs with their trace guards, statement outputs and literals",
+    "src/toolchain/blueprints/blueprintCatalog.ts": "types plus the schema field mapping: catalog types, fields, project functions and systems",
+    "src/toolchain/blueprints/blueprintFunctionBody.ts": "one graph function emitter class: entity-addressed field access, returns, the signature and the default return",
+    "src/toolchain/blueprints/blueprintGraph.ts": "one blueprint graph resolver class: node setup, value and link checks, required inputs and cycles",
+    "src/toolchain/blueprints/blueprintPalette.ts": "the node palette: the candidates of each setting kind, each entry's resolved pins, its browse path (category, kind, owner, member) and the order by path",
+    "src/toolchain/blueprints/blueprintModule.ts": "one blueprint module class: claimed names, imports, constants, functions, value type text and the component and tag classes",
+    "src/toolchain/blueprints/blueprintNodeDefinition.ts": "types only: node definitions, their setup, settings and emit contexts, and event triggers",
+    "src/toolchain/blueprints/blueprintSetup.ts": "one node settings resolver class: field, variable, action, count, scene, function, event and entity filter settings, each problem naming its value",
+    "src/toolchain/blueprints/blueprintSystem.ts": "one blueprint system emitter class: event passes and their loops, row field access, system members, frame values, row types and the System class lines",
+    "src/toolchain/blueprints/compileBlueprint.ts": "graph-level checks class for names, requires, variables and order settings, plus the module layout and the compile entry",
+    "src/toolchain/blueprints/nodes/structure.ts": "the structural nodes that write through the command buffer: spawn prefab, destroy, add and remove component, enable, disable and set parent",
+    "src/toolchain/blueprints/projectBlueprintCatalog.ts": "the project's blueprint catalog: schema types, systems, each graph's component, tag, system and custom events, input actions, functions, asset paths and scene paths",
     "src/toolchain/build/editorBuild.ts": "editor worker build: generation, worker and extension bundling and the build report",
     "src/toolchain/build/featureDetection.ts": "one TS AST platform feature detector class: guards, symbol feature lookup and use tracking",
     "src/toolchain/build/projectAssets.ts": "one recorder walking documents, prefabs and meshes into the asset manifest",
@@ -917,6 +950,12 @@ describe("source rules", () => {
         expect(reached.includes(ENGINE_WORLD_SOURCE)).toBe(true);
         expect(reached.includes(ENGINE_START_GAME_SOURCE)).toBe(true);
         expect(reached.filter(file => file.startsWith(EDITOR_SOURCES))).toEqual([]);
+    }, SOURCE_SCAN_TIMEOUT_MS);
+
+    test("no game entry reaches src/engine/blueprints other than the trace runtime its generated systems call in editor builds", () => {
+        const reached = importClosure(gameEntries()).map(fromRoot);
+        expect(reached.includes(ENGINE_WORLD_SOURCE)).toBe(true);
+        expect(reached.filter(file => file.startsWith(ENGINE_BLUEPRINT_SOURCES) && !BLUEPRINT_TRACE_RUNTIME.test(file))).toEqual([]);
     }, SOURCE_SCAN_TIMEOUT_MS);
 
     test("demo files, generated ones included, import src/ only through the engine packages' exports", () => {

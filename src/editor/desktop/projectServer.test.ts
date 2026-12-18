@@ -13,6 +13,7 @@ import type {GameTarget, NetworkPlaySettings} from "../project/editorSettings";
 import {EDITOR_SETTINGS_UPDATE_METHOD} from "../project/projectServerApi";
 import {entityTagOf, ETAG_HEADER, IF_MATCH_HEADER, projectFileVersionOf} from "../project/projectFileVersions";
 import type {ProjectFileConflictBody} from "../project/projectFileVersions";
+import type {BlueprintReport} from "../project/blueprintReportApi";
 import type {BuildProjectResult, GenerateProjectReport, OpenProjectResult, PackageResult, TargetFeatureReport, TargetReportResult} from "../project/projectServerApi";
 import type {ProjectTarget} from "../../engine/project/projectTargets";
 import type {ToolchainServerEvents} from "./toolchainServerProcess";
@@ -31,6 +32,7 @@ const HTTP_NOT_FOUND = 404;
 const HTTP_METHOD_NOT_ALLOWED = 405;
 const HTTP_CONFLICT = 409;
 const HTTP_INTERNAL_ERROR = 500;
+const HTTP_SERVICE_UNAVAILABLE = 503;
 const SERVER_SOURCE = "projectServer.ts:";
 const TERMINAL: GameTarget = {target: "terminal", backend: "cells"};
 const WINDOW_GPU: GameTarget = {target: "window", backend: "gpu"};
@@ -58,6 +60,16 @@ const DOM_PROBLEM_REPORT: TargetFeatureReport = {
 };
 
 const GENERATED: GenerateProjectReport = {ok: true, written: ["generated/game.ts"], unchanged: [], warnings: ["Spawner.rate: unsupported type"]};
+const BLUEPRINT_PATH = "blueprints/mover.blueprint.json";
+const BLUEPRINT_TEXT = "{\"format\": \"jsengine-blueprint\"}\n";
+const BLUEPRINT_REPORT: BlueprintReport = {
+    paletteKey: "sequence-palette",
+    palette: [{title: "Sequence", category: "Flow", type: "flow.sequence", values: {}, pins: [{name: "in", direction: "in", type: "exec"}]}],
+    nodes: [{id: "steps", title: "Sequence", category: "Flow", pins: [{name: "in", direction: "in", type: "exec"}]}],
+    problems: [{nodeId: "steps", subject: "steps.then0", message: "links to nothing"}],
+    generatedFile: "generated/blueprints/mover.ts",
+    nodeMap: [{nodeId: "steps", firstLine: 4, lastLine: 6}],
+};
 const TOOLCHAIN_SERVER_EXITED = "jsengine toolchain-server exited with 1";
 const SOURCE_CHANGE_NOTICE_MS = 5_000;
 const POLL_INTERVAL_MS = 20;
@@ -428,6 +440,14 @@ describe("project server", () => {
         expect(refused.stack).toBeUndefined();
     });
 
+    test("blueprint-report answers why it cannot run where building is unavailable, and takes only POST", async () => {
+        const {id} = await opened(folder);
+        const reported = await post(`${id}/blueprint-report`, {path: BLUEPRINT_PATH, text: BLUEPRINT_TEXT});
+        expect(reported.status).toBe(HTTP_SERVICE_UNAVAILABLE);
+        expect(await reported.json()).toEqual({error: UNAVAILABLE_REASON});
+        expect((await request(`${id}/blueprint-report`)).status).toBe(HTTP_METHOD_NOT_ALLOWED);
+    });
+
     test("generate reports why it cannot run where building is unavailable, and takes only POST", async () => {
         const {id} = await opened(folder);
         const generated = await post(`${id}/generate`, {});
@@ -697,6 +717,76 @@ describe("project server toolchain server", () => {
             expect(opsOf(started[0])).toEqual(["build-editor", "generate"]);
             expect(fs.readFileSync(path.join(folder, SYSTEMS_FILE), "utf8")).toBe(SYSTEMS_WITHOUT_PHYSICS);
         });
+    });
+
+    describe("saving a blueprint", () => {
+        const BLUEPRINT_FILE = "blueprints/mover.blueprint.json";
+        const BLUEPRINT_MODULE = "generated/blueprints/mover.ts";
+        const SAVE_NOTICE_MS = 5_000;
+        const SETTLE_AFTER_BUILD_MS = 1_000;
+
+        test("rebuilds the game, and the module that build writes for it rebuilds nothing more", async () => {
+            const bundle = writeBundle();
+            let builds = 0;
+            const started = serverWithToolchainServer((request, fake) => {
+                builds++;
+                fs.mkdirSync(path.join(folder, path.dirname(BLUEPRINT_MODULE)), {recursive: true});
+                fs.writeFileSync(path.join(folder, BLUEPRINT_MODULE), `export const BUILD = ${builds};\n`);
+                replyTo(request, fake, {...builtReport(bundle) as object, generatedFiles: [BLUEPRINT_MODULE]});
+            });
+            const project = await createProject("Blueprint");
+            expect("workerUrl" in await buildProject(project.id)).toBe(true);
+            await request(`${project.id}/events`);
+            fs.mkdirSync(path.join(folder, path.dirname(BLUEPRINT_FILE)), {recursive: true});
+            fs.writeFileSync(path.join(folder, BLUEPRINT_FILE), "{}");
+
+            expect(await becomesTrue(() => started[0].requests.length === 2, SAVE_NOTICE_MS)).toBe(true);
+            await new Promise(resolveWait => setTimeout(resolveWait, SETTLE_AFTER_BUILD_MS));
+            expect(started[0].requests.map(each => each.op)).toEqual(["build-editor", "build-editor"]);
+        });
+    });
+
+    test("blueprint-report sends the graph's project path and unsaved text to the toolchain server and answers its report", async () => {
+        const started = serverWithToolchainServer((request, fake) => replyTo(request, fake, BLUEPRINT_REPORT));
+        const project = await createProject("Graphs");
+        const reported = await post(`${project.id}/blueprint-report`, {path: `./${BLUEPRINT_PATH}`, text: BLUEPRINT_TEXT});
+        expect(reported.status).toBe(HTTP_OK);
+        expect(await reported.json()).toEqual(BLUEPRINT_REPORT);
+        expect(started[0].requests).toEqual([{id: 1, op: "blueprint-report", project: project.path, path: BLUEPRINT_PATH, text: BLUEPRINT_TEXT}]);
+        expect(fs.existsSync(path.join(folder, BLUEPRINT_PATH))).toBe(false);
+    });
+
+    test("blueprint-report passes the palette key the editor has to the toolchain server and answers a report that leaves the palette out", async () => {
+        const {palette: _palette, ...unchanged} = BLUEPRINT_REPORT;
+        const started = serverWithToolchainServer((request, fake) => replyTo(request, fake, unchanged));
+        const project = await createProject("Keyed");
+        const reported = await post(`${project.id}/blueprint-report`, {path: BLUEPRINT_PATH, text: BLUEPRINT_TEXT, paletteKey: BLUEPRINT_REPORT.paletteKey});
+        expect(await reported.json()).toEqual(unchanged);
+        expect(started[0].requests).toEqual([{id: 1, op: "blueprint-report", project: project.path, path: BLUEPRINT_PATH, text: BLUEPRINT_TEXT, paletteKey: BLUEPRINT_REPORT.paletteKey}]);
+    });
+
+    test("blueprint-report refuses a body without path and text, and a path that is not a blueprint inside the project", async () => {
+        const started = serverWithToolchainServer((request, fake) => replyTo(request, fake, BLUEPRINT_REPORT));
+        const project = await createProject("Refusing");
+        const refused: readonly unknown[] = [
+            {path: BLUEPRINT_PATH},
+            {text: BLUEPRINT_TEXT},
+            {path: "../outside.blueprint.json", text: BLUEPRINT_TEXT},
+            {path: "/abs/mover.blueprint.json", text: BLUEPRINT_TEXT},
+            {path: "scenes/main.scene.json", text: BLUEPRINT_TEXT},
+            {path: "", text: BLUEPRINT_TEXT},
+            {path: BLUEPRINT_PATH, text: BLUEPRINT_TEXT, paletteKey: 7},
+        ];
+        for (const body of refused) expect([body, (await post(`${project.id}/blueprint-report`, body)).status]).toEqual([body, HTTP_BAD_REQUEST]);
+        expect(started.length).toBe(0);
+    });
+
+    test("a reply that is not a blueprint report fails blueprint-report", async () => {
+        serverWithToolchainServer((request, fake) => replyTo(request, fake, {ok: true}));
+        const project = await createProject("Unreported");
+        const reported = await post(`${project.id}/blueprint-report`, {path: BLUEPRINT_PATH, text: BLUEPRINT_TEXT});
+        expect(reported.status).toBe(HTTP_INTERNAL_ERROR);
+        expect((await reported.json()).error).toBe("jsengine toolchain-server answered without a blueprint report");
     });
 
     test("a toolchain server that cannot start fails the generate with the reason, like a failed spawn", async () => {

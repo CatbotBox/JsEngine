@@ -6,9 +6,11 @@ import type {AnyCT} from "../../engine/util/tokenUtils";
 import {Parent} from "../../engine/translation/parent";
 import type {SpriteImage} from "../../engine/rendering/2d/spriteImage";
 import {
+    assetReferencesOfEditedFields,
     assetReferencesOfFields,
     assignFieldValue,
     decodeFieldValue,
+    defaultAssetFields,
     EditorOnly,
     inferComponentSchema,
     isEntityField,
@@ -108,11 +110,14 @@ export function markComponentChanged(world: World, entity: Entity, type: AnyCT):
 
 export function assetReferencesOf(registry: ComponentSchemaRegistry, typeName: string, values: SceneJsonObject): SceneAssetReference[] {
     const schema = registry.byName(typeName);
-    return schema === undefined ? [] : assetReferencesOfFields(schema.fields, values);
+    return schema === undefined ? [] : assetReferencesOfFields(schema.fields, {...defaultAssetFields(schema.fields), ...values});
 }
 
 export function assetReferencesOfEdits(registry: ComponentSchemaRegistry, edits: readonly EditorFieldEdit[]): SceneAssetReference[] {
-    return edits.flatMap(edit => assetReferencesOf(registry, edit.typeName, {[edit.key]: edit.value}));
+    return edits.flatMap(edit => {
+        const schema = registry.byName(edit.typeName);
+        return schema === undefined ? [] : assetReferencesOfEditedFields(schema.fields, {[edit.key]: edit.value});
+    });
 }
 
 function prepareEdit(world: World, registry: ComponentSchemaRegistry, context: FieldDecodeContext, edit: EditorFieldEdit): PreparedEdit {

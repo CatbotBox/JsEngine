@@ -63,7 +63,7 @@ interface SubtreeBeforeMove {
 const READ_ONLY_OPS: ReadonlySet<EditorOp> = new Set<EditorOp>([
     "describeSchemas", "listEntities", "getEntity", "getField", "serializeEntities", "getPrefabOverrides", "getEntitySystems", "listSystems", "getSystem",
     "pickEntities", "setEditorCamera", "getViewInfo", "pickUiNodes", "getUiViewInfo", "setSelection", "exportSnapshot", "describeAssetTypes", "getTickStats", "getResource", "listSettings",
-    "defaultResourceFields", "getNetworkStats",
+    "defaultResourceFields", "getNetworkStats", "setBlueprintDebug", "clearBlueprintDebug",
 ]);
 const FIRST = 0;
 const ONE_ROOT = 1;

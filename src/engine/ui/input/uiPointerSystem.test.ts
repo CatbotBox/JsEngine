@@ -43,6 +43,7 @@ import {UiTextField} from "../textField/uiTextField";
 const SCREEN_WIDTH = 40;
 const SCREEN_HEIGHT = 12;
 const DOUBLE_SCALE = 2;
+const HALF_SCALE = 0.5;
 const FAR_FROM_UI = 30;
 const PAST_DOUBLE_CLICK_MS = DOUBLE_CLICK_MAX_INTERVAL_MS + 1;
 const NOTCH = 1;
@@ -444,6 +445,20 @@ describe("UiPointerSystem", () => {
         frame(move(9, 4));
         const drag = world.resources.get(UiEvents).of("drag")[0];
         expect([drag.dx, drag.dy, drag.x, drag.y]).toEqual([2, 0.5, 4.5, 2]);
+    });
+
+    test("a scaled subtree is hit where it is drawn, and its events are in the subtree's own units", () => {
+        const target = button("target", {x: 4, y: 2, width: 4, height: 2}, {click: true, drag: true});
+        const panel = named("panel", [...placed({x: 0, y: 0, width: 20, height: 10}), Object.assign(new UiScale(), {scale: HALF_SCALE})]);
+        attach(entityManager, panel, [target]);
+        root = rootWith("root", {}, [panel]);
+        settle();
+        expect(frame(down(1.5, 1), up(1.5, 1))).toEqual([]);
+        expect(frame(down(3, 1.5))).toEqual(["pointerEnter target", "press target"]);
+        expect([uiEvents()[1].x, uiEvents()[1].y]).toEqual([6, 3]);
+        frame(move(4, 2));
+        const drag = world.resources.get(UiEvents).of("drag")[0];
+        expect([drag.dx, drag.dy, drag.x, drag.y]).toEqual([2, 1, 8, 4]);
     });
 
     test("UiState is written only when a bit changes", () => {

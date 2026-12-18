@@ -1,7 +1,8 @@
 import {PROJECT_ENTRY_EXTENSIONS} from "../../engine/project/projectManifest";
 import {projectFileExtension} from "../../engine/project/projectPaths";
+import type {BlueprintReportRequest} from "../project/blueprintReportApi";
 import type {GameTarget} from "../project/editorSettings";
-import {BUILD_EDITOR_OP, GENERATE_OP, toolchainRequestLine, ToolchainReplyReader} from "./toolchainServerProtocol";
+import {BLUEPRINT_REPORT_OP, BUILD_EDITOR_OP, GENERATE_OP, toolchainRequestLine, ToolchainReplyReader} from "./toolchainServerProtocol";
 import type {ToolchainOperation, ToolchainReply} from "./toolchainServerProtocol";
 import type {Closable, SourceTreeWatcher, ToolchainServerProcess, ToolchainServerStarter} from "./toolchainServerProcess";
 
@@ -128,6 +129,10 @@ export class ToolchainServerClient {
 
     public generate(project: string): Promise<unknown> {
         return this.enqueue({op: GENERATE_OP, project});
+    }
+
+    public blueprintReport(project: string, request: BlueprintReportRequest): Promise<unknown> {
+        return this.enqueue({op: BLUEPRINT_REPORT_OP, project, ...request});
     }
 
     public close(): void {

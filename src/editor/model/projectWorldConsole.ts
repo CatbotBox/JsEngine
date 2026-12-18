@@ -15,7 +15,7 @@ export class ProjectWorldConsole {
     }
 
     public receive(event: EditorEvent): void {
-        if (event.kind === "console") this.log.add(event.level, event.text, event.timeMs, event.stack);
+        if (event.kind === "console") this.log.add(event.level, event.text, event.timeMs, event.stack, event.blueprint);
         else if (event.kind === "worldStopped") this.notice("error", worldStoppedText(event.error), event.stack);
     }
 }

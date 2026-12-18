@@ -1,9 +1,10 @@
-import {existsSync, mkdirSync, readFileSync, rmSync, writeFileSync} from "fs";
-import {dirname, join} from "path";
+import {existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync} from "fs";
+import {dirname, join, relative} from "path";
 import {REPO_ROOT} from "../repoPaths";
+import {BLUEPRINTS_GENERATOR} from "../blueprints/blueprintsGenerator";
 import {generatedFileStamp} from "./generatedHeader";
 import type {GeneratedSource, ProjectGenerator} from "./generatedHeader";
-import {ONE_SHOT_PROGRAM_HOST, ProjectSources} from "./projectSources";
+import {compareText, ONE_SHOT_PROGRAM_HOST, ProjectSources, SOURCE_EXTENSION_PATTERN, toPosix} from "./projectSources";
 import type {ProjectProgramHost} from "./projectSources";
 import {CONFIG_GENERATOR} from "./configClasses";
 import {GAME_GENERATOR} from "./gameModule";
@@ -12,7 +13,7 @@ import {MAINS_GENERATOR} from "./mains";
 import {SCHEMAS_GENERATOR} from "./schemas";
 import {SYSTEMS_GENERATOR} from "./systems";
 
-export const PROJECT_GENERATORS: readonly ProjectGenerator[] = [CONFIG_GENERATOR, SCHEMAS_GENERATOR, SYSTEMS_GENERATOR, GAME_GENERATOR, MAINS_GENERATOR, INPUT_ACTIONS_GENERATOR];
+export const PROJECT_GENERATORS: readonly ProjectGenerator[] = [CONFIG_GENERATOR, BLUEPRINTS_GENERATOR, SCHEMAS_GENERATOR, SYSTEMS_GENERATOR, GAME_GENERATOR, MAINS_GENERATOR, INPUT_ACTIONS_GENERATOR];
 export const PROJECT_GENERATED_FILES: readonly string[] = PROJECT_GENERATORS.flatMap(generator => generator.files);
 
 export type GeneratedFileState = "upToDate" | "missing" | "stale" | "otherVersion" | "unused";
@@ -38,6 +39,7 @@ export type ProjectGeneration = (projectFolder: string) => GeneratedFiles;
 const UNUSED_FILE_SOURCE = "";
 const ANY_LINE_BREAK = /\r\n|\r|\n/g;
 const LINE_FEED = "\n";
+const NOT_A_PROJECT_GENERATOR = -1;
 
 export function sameTextAcrossLineBreaks(first: string, second: string): boolean {
     return first === second || first.replace(ANY_LINE_BREAK, LINE_FEED) === second.replace(ANY_LINE_BREAK, LINE_FEED);
@@ -65,11 +67,31 @@ function unusedGeneratedFile(projectFolder: string, generator: ProjectGenerator,
     return {generator, path, source: UNUSED_FILE_SOURCE, state: "unused"};
 }
 
+function filesInOutputFolder(projectFolder: string, generator: ProjectGenerator): string[] {
+    const folder = generator.outputFolder;
+    if (folder === undefined || !existsSync(join(projectFolder, folder))) return [];
+    return readdirSync(join(projectFolder, folder), {withFileTypes: true})
+        .filter(entry => entry.isFile() && SOURCE_EXTENSION_PATTERN.test(entry.name))
+        .map(entry => `${folder}/${entry.name}`)
+        .sort(compareText);
+}
+
 function unusedGeneratedFiles(projectFolder: string, generator: ProjectGenerator, emitted: readonly GeneratedSource[]): GeneratedFile[] {
     const emittedFiles = new Set(emitted.map(generated => generated.file));
-    return generator.files
+    return [...generator.files, ...filesInOutputFolder(projectFolder, generator)]
         .filter(file => !emittedFiles.has(file))
         .flatMap(file => unusedGeneratedFile(projectFolder, generator, file) ?? []);
+}
+
+export function projectSourcesBefore(target: ProjectGenerator, projectFolder: string, programHost: ProjectProgramHost): ProjectSources {
+    const position = PROJECT_GENERATORS.indexOf(target);
+    if (position === NOT_A_PROJECT_GENERATOR) throw new Error(`${target.name} is not one of the project generators`);
+    const sources = ProjectSources.read(projectFolder, REPO_ROOT, programHost);
+    for (const generator of PROJECT_GENERATORS.slice(0, position)) {
+        if (generator.emitsProjectSources !== true) continue;
+        for (const generated of generator.generate(sources).sources) sources.includeGeneratedSource(generated);
+    }
+    return sources;
 }
 
 export function checkGeneratedFiles(projectFolder: string, programHost: ProjectProgramHost = ONE_SHOT_PROGRAM_HOST, inspectTypes?: SourcesInspection): GeneratedFiles {
@@ -97,6 +119,10 @@ export function writeGeneratedFiles(projectFolder: string, programHost: ProjectP
         writeFileSync(file.path, file.source);
     }
     return generated;
+}
+
+export function generatedFilePaths(projectFolder: string, generated: GeneratedFiles): string[] {
+    return [...new Set([...PROJECT_GENERATED_FILES, ...generated.files.map(file => toPosix(relative(projectFolder, file.path)))])];
 }
 
 export function describeGeneratedFileState(file: GeneratedFile): string {

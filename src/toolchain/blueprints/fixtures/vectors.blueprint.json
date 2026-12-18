@@ -1,0 +1,155 @@
+{
+  "format": "jsengine-blueprint",
+  "version": 1,
+  "component": {
+    "name": "Walker",
+    "category": "Blueprint Cases",
+    "requires": ["LocalPosition"],
+    "includeDisabled": false
+  },
+  "variables": [
+    {
+      "name": "aim",
+      "type": "vec2",
+      "default": [1, 2]
+    },
+    {
+      "name": "lift",
+      "type": "number",
+      "default": 0.5
+    }
+  ],
+  "settings": {
+    "after": [],
+    "before": [],
+    "roles": "ClientAndServer",
+    "predicted": false
+  },
+  "nodes": [
+    {
+      "id": "tick",
+      "type": "event.tick",
+      "at": [0, 0],
+      "values": {}
+    },
+    {
+      "id": "position",
+      "type": "field.get",
+      "at": [0, 160],
+      "values": {
+        "field": "LocalPosition.xyz"
+      }
+    },
+    {
+      "id": "split",
+      "type": "vec3.break",
+      "at": [200, 160],
+      "values": {}
+    },
+    {
+      "id": "step",
+      "type": "math.add",
+      "at": [400, 160],
+      "values": {
+        "b": 1
+      }
+    },
+    {
+      "id": "place",
+      "type": "vec3.make",
+      "at": [600, 160],
+      "values": {}
+    },
+    {
+      "id": "move",
+      "type": "field.set",
+      "at": [240, 0],
+      "values": {
+        "field": "LocalPosition.xyz"
+      }
+    },
+    {
+      "id": "aim",
+      "type": "variable.get",
+      "at": [0, 320],
+      "values": {
+        "variable": "aim"
+      }
+    },
+    {
+      "id": "aimSplit",
+      "type": "vec2.break",
+      "at": [200, 320],
+      "values": {}
+    },
+    {
+      "id": "swap",
+      "type": "vec2.make",
+      "at": [400, 320],
+      "values": {}
+    },
+    {
+      "id": "setAim",
+      "type": "variable.set",
+      "at": [480, 0],
+      "values": {
+        "variable": "aim"
+      }
+    },
+    {
+      "id": "lift",
+      "type": "variable.get",
+      "at": [0, 480],
+      "values": {
+        "variable": "lift"
+      }
+    },
+    {
+      "id": "lifted",
+      "type": "vec3.make",
+      "at": [200, 480],
+      "values": {
+        "x": 2
+      }
+    },
+    {
+      "id": "report",
+      "type": "debug.print",
+      "at": [720, 0],
+      "values": {}
+    },
+    {
+      "id": "corner",
+      "type": "vec2.break",
+      "at": [400, 480],
+      "values": {
+        "value": [3, 4]
+      }
+    },
+    {
+      "id": "reportCorner",
+      "type": "debug.print",
+      "at": [960, 0],
+      "values": {}
+    }
+  ],
+  "links": [
+    ["tick.then", "move.in"],
+    ["move.then", "setAim.in"],
+    ["setAim.then", "report.in"],
+    ["report.then", "reportCorner.in"],
+    ["position.value", "split.value"],
+    ["split.x", "step.a"],
+    ["step.result", "place.x"],
+    ["split.y", "place.y"],
+    ["place.value", "move.value"],
+    ["aim.value", "aimSplit.value"],
+    ["aimSplit.y", "swap.x"],
+    ["aimSplit.x", "swap.y"],
+    ["swap.value", "setAim.value"],
+    ["lift.value", "lifted.y"],
+    ["lifted.value", "report.value"],
+    ["corner.y", "reportCorner.value"]
+  ],
+  "functions": []
+}

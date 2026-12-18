@@ -1,6 +1,8 @@
 export const DESKTOP_FULLSCREEN_PATH = "/__window/fullscreen";
 export const WINDOW_CLOSE_REQUEST_EVENT = "jsengine-window-close-request";
 
+export type WindowCloseAnswer = "close" | "quitting" | "declined";
+
 export interface DesktopFullscreenState {
     readonly fullscreen: boolean;
 }

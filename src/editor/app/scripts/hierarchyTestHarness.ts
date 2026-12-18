@@ -23,16 +23,16 @@ import {EditorAppChoicePromptSystem} from "./choicePrompt";
 
 const HIERARCHY_SCREEN_WIDTH = 60;
 const HIERARCHY_SCREEN_HEIGHT = 20;
-const HIERARCHY_SCHEMAS: readonly SchemaEntry[] = [
+export const HIERARCHY_SCHEMAS: readonly SchemaEntry[] = [
     {kind: "component", ctor: EditorAppHierarchy, name: "EditorAppHierarchy", fields: []},
     {kind: "component", ctor: EditorAppHierarchySearch, name: "EditorAppHierarchySearch", fields: []},
     {kind: "component", ctor: EditorAppHierarchyCount, name: "EditorAppHierarchyCount", fields: []},
     {kind: "component", ctor: EditorAppHierarchyCreate, name: "EditorAppHierarchyCreate", fields: []},
     {kind: "component", ctor: EditorAppHierarchyStartBadge, name: "EditorAppHierarchyStartBadge", fields: []},
 ];
-const HIERARCHY_PANEL_NAME = "hierarchyPanel";
-const TREE_NAME = "hierarchyTree";
-const ROW_PREFAB_PATH = "prefabs/hierarchyRow.prefab.json";
+export const HIERARCHY_PANEL_NAME = "hierarchyPanel";
+export const HIERARCHY_TREE_NAME = "hierarchyTree";
+export const HIERARCHY_ROW_PREFAB = {path: "prefabs/hierarchyRow.prefab.json", document: hierarchyRowPrefab};
 const PROJECT = {name: "Fixture", startScene: null};
 const NO_ENTRIES: readonly ProjectEntry[] = [];
 const FILES = {rootLabel: "fixture", list: () => Promise.resolve(NO_ENTRIES)} as unknown as ProjectFileSystem;
@@ -57,7 +57,7 @@ export class HierarchyTestWorld {
         this.named = loadAppPanel(world, {
             panelName: HIERARCHY_PANEL_NAME,
             schemas: HIERARCHY_SCHEMAS,
-            list: {name: TREE_NAME, rowPrefabPath: ROW_PREFAB_PATH, rowPrefabDocument: hierarchyRowPrefab},
+            list: {name: HIERARCHY_TREE_NAME, rowPrefabPath: HIERARCHY_ROW_PREFAB.path, rowPrefabDocument: HIERARCHY_ROW_PREFAB.document},
             screenWidth: HIERARCHY_SCREEN_WIDTH,
             screenHeight: HIERARCHY_SCREEN_HEIGHT,
         });
@@ -65,7 +65,7 @@ export class HierarchyTestWorld {
     }
 
     public get tree(): Entity {
-        return this.entity(TREE_NAME);
+        return this.entity(HIERARCHY_TREE_NAME);
     }
 
     public get workspace(): EditorWorkspace {

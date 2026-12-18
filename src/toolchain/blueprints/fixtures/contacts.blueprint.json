@@ -1,0 +1,85 @@
+{
+  "format": "jsengine-blueprint",
+  "version": 1,
+  "component": {
+    "name": "Bumper",
+    "category": "Blueprint Cases",
+    "requires": ["LocalPosition"],
+    "includeDisabled": false
+  },
+  "variables": [],
+  "settings": {
+    "after": [],
+    "before": [],
+    "roles": "ClientAndServer",
+    "predicted": false
+  },
+  "nodes": [
+    {
+      "id": "entered",
+      "type": "physics.contactEntered",
+      "at": [0, 0],
+      "values": {}
+    },
+    {
+      "id": "touched",
+      "type": "debug.print",
+      "at": [240, 0],
+      "values": {}
+    },
+    {
+      "id": "stayed",
+      "type": "physics.contactStayed",
+      "at": [480, 0],
+      "values": {}
+    },
+    {
+      "id": "hasVelocity",
+      "type": "entity.hasComponent",
+      "at": [720, 0],
+      "values": {
+        "component": "Velocity"
+      }
+    },
+    {
+      "id": "whenMoving",
+      "type": "flow.branch",
+      "at": [960, 0],
+      "values": {}
+    },
+    {
+      "id": "push",
+      "type": "entity.addToField",
+      "at": [1200, 0],
+      "values": {
+        "field": "Velocity.xUnitsPerSecond",
+        "value": 1
+      }
+    },
+    {
+      "id": "exited",
+      "type": "physics.contactExited",
+      "at": [0, 160],
+      "values": {}
+    },
+    {
+      "id": "parted",
+      "type": "debug.print",
+      "at": [240, 160],
+      "values": {
+        "value": "parted"
+      }
+    }
+  ],
+  "links": [
+    ["entered.then", "touched.in"],
+    ["entered.other", "touched.value"],
+    ["stayed.then", "whenMoving.in"],
+    ["stayed.other", "hasVelocity.entity"],
+    ["hasVelocity.value", "whenMoving.condition"],
+    ["whenMoving.true", "push.in"],
+    ["stayed.other", "push.entity"],
+    ["exited.then", "parted.in"]
+  ],
+  "functions": []
+}

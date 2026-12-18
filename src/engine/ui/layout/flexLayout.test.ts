@@ -21,6 +21,7 @@ interface NodeSpec {
     readonly image?: FlexImageSize;
     readonly scroll?: Partial<FlexScrollStyle>;
     readonly border?: UiBorderStyle;
+    readonly scale?: number;
     readonly children?: readonly NodeSpec[];
 }
 
@@ -64,6 +65,9 @@ const HORIZONTAL_ONLY: Partial<FlexScrollStyle> = {horizontalScrollEnabled: true
 const BOTH_AXES: Partial<FlexScrollStyle> = {horizontalScrollEnabled: true, verticalScrollEnabled: true};
 const MANY_ROWS = 100;
 const GALLERY_ROWS = 10_000;
+const UNSCALED = 1;
+const DOUBLE_SCALE = 2;
+const HALF_SCALE = 0.5;
 
 function treeOf(root: NodeSpec): {tree: FlexLayoutTree, indexOf: Map<string, number>} {
     const indexOf = new Map<string, number>();
@@ -76,6 +80,7 @@ function treeOf(root: NodeSpec): {tree: FlexLayoutTree, indexOf: Map<string, num
     const images: (FlexImageContent | undefined)[] = [];
     const scrolls: (FlexScrollStyle | undefined)[] = [];
     const boxes: (FlexBoxStyle | undefined)[] = [];
+    const relativeScales: number[] = [];
     const visit = (spec: NodeSpec): void => {
         const index = subtreeEnd.length;
         indexOf.set(spec.name, index);
@@ -93,11 +98,12 @@ function treeOf(root: NodeSpec): {tree: FlexLayoutTree, indexOf: Map<string, num
         images.push(spec.image === undefined ? undefined : {image: spec.image});
         scrolls.push(spec.scroll === undefined ? undefined : {...NO_SCROLL, ...spec.scroll});
         boxes.push(spec.border === undefined ? undefined : {border: spec.border});
+        relativeScales.push(spec.scale ?? UNSCALED);
         for (const child of spec.children ?? []) visit(child);
         subtreeEnd[index] = subtreeEnd.length;
     };
     visit(root);
-    return {tree: {count: subtreeEnd.length, subtreeEnd: Int32Array.from(subtreeEnd), containers, sizes, offsets, texts, fields, images, scrolls, boxes}, indexOf};
+    return {tree: {count: subtreeEnd.length, subtreeEnd: Int32Array.from(subtreeEnd), containers, sizes, offsets, texts, fields, images, scrolls, boxes, relativeScales}, indexOf};
 }
 
 function cappedLayout(): FlexLayout {
@@ -392,6 +398,23 @@ describe("flex layout", () => {
         }, 12, 20);
         expect(laidOut.rect("text")).toEqual({x: 1, y: 0, width: 10, height: 2});
         expect(laidOut.rect("after").y).toBe(2);
+    });
+
+    test("fixed-width word-wrapped text measures its wrapped lines, so a parent that fits its children holds them all", () => {
+        const laidOut = layOut({
+            name: "root",
+            container: {align: "center", justify: "center"},
+            children: [{
+                name: "dialog",
+                container: {paddingTop: 1, paddingBottom: 1},
+                children: [
+                    {name: "text", text: "aaaa bbbb cccc dd", wrap: "word", size: {widthMode: "fixed", width: 10}},
+                    box("buttons", 4, 3),
+                ],
+            }],
+        }, 20, 20);
+        const dialog = laidOut.rect("dialog"), buttons = laidOut.rect("buttons");
+        expect([laidOut.rect("text").height, dialog.height, buttons.y + buttons.height]).toEqual([2, 1 + 2 + 3 + 1, dialog.y + dialog.height - 1]);
     });
 
     test("word wrap respects the text node's own padding and a fill width in a row", () => {
@@ -914,5 +937,34 @@ describe("flex layout", () => {
         });
         expect(laidOut.rect("labelled")).toEqual({x: 0, y: 0, width: 2, height: 1});
         expect(laidOut.rect("wrapped")).toEqual({x: 0, y: 1, width: 2, height: 1});
+    });
+
+    test("a scaled node takes its content's size times its scale in its parent and lays its children out in its own units", () => {
+        const laidOut = layOut({
+            name: "root",
+            container: {align: "start"},
+            children: [
+                {name: "zoomed", scale: DOUBLE_SCALE, container: {direction: "row", gap: 1}, children: [box("a", 3, 1), box("b", 2, 2)]},
+                box("after", 1, 1),
+            ],
+        });
+        expect(laidOut.rect("zoomed")).toEqual({x: 0, y: 0, width: 6, height: 2});
+        expect([laidOut.rect("a"), laidOut.rect("b")]).toEqual([{x: 0, y: 0, width: 3, height: 1}, {x: 4, y: 0, width: 2, height: 2}]);
+        expect(laidOut.rect("after")).toEqual({x: 0, y: 4, width: 1, height: 1});
+    });
+
+    test("a scaled node's padding, fill children and clip are in its own units", () => {
+        const laidOut = layOut({
+            name: "root",
+            children: [{name: "half", scale: HALF_SCALE, size: fixed(10, 4), container: {clip: true, paddingLeft: 1}, children: [{name: "fill", size: {widthMode: "fill", heightMode: "fill"}}]}],
+        });
+        expect(laidOut.rect("half")).toEqual({x: 0, y: 0, width: 20, height: 8});
+        expect(laidOut.rect("fill")).toEqual({x: 1, y: 0, width: 19, height: 8});
+        expect(laidOut.clip("fill")).toEqual({left: 0, top: 0, right: 20, bottom: 8});
+    });
+
+    test("word-wrapped text on a scaled node wraps to the node's width in its own units", () => {
+        const laidOut = layOut({name: "root", container: {align: "start"}, children: [{name: "wrapped", scale: HALF_SCALE, size: {widthMode: "fixed", width: 4}, text: "aaa bbb ccc", wrap: "word"}]});
+        expect(laidOut.rect("wrapped")).toEqual({x: 0, y: 0, width: 8, height: 2});
     });
 });

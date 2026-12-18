@@ -1,0 +1,50 @@
+{
+  "format": "jsengine-blueprint",
+  "version": 1,
+  "component": {
+    "name": "Shot",
+    "category": "Blueprint Fixture",
+    "requires": ["LocalPosition"],
+    "includeDisabled": false
+  },
+  "variables": [
+    {
+      "name": "echo",
+      "type": "prefab",
+      "default": "prefabs/shot.prefab.json"
+    }
+  ],
+  "settings": {
+    "after": [],
+    "before": [],
+    "roles": "ClientAndServer",
+    "predicted": false
+  },
+  "nodes": [
+    {
+      "id": "clear",
+      "type": "input.actionPressed",
+      "at": [0, 0],
+      "values": {
+        "action": "clear"
+      }
+    },
+    {
+      "id": "self",
+      "type": "entity.self",
+      "at": [0, 160],
+      "values": {}
+    },
+    {
+      "id": "remove",
+      "type": "structure.destroy",
+      "at": [240, 0],
+      "values": {}
+    }
+  ],
+  "links": [
+    ["clear.then", "remove.in"],
+    ["self.entity", "remove.entity"]
+  ],
+  "functions": []
+}

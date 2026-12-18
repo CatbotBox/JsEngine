@@ -12,6 +12,7 @@ import {EditorClient, PROJECT_WORKER_REQUEST_TIMEOUT_MS} from "../../src/editor/
 import type {EditorChannel} from "../../src/editor/model/editorClient";
 import {isEditorEventMessage} from "../../src/editor/editorProtocolGuards";
 import type {
+    EditorBlueprintTraceEvent,
     EditorEntityDetails,
     EditorEntitySummary,
     EditorEvent,
@@ -129,6 +130,12 @@ const RIGHT_ARROW_BYTES = "\x1b[C";
 const EDITOR_VIEWS: readonly EditorView[] = ["scene", "game"];
 const BACKEND_INSTALLERS: Readonly<Record<RenderBackendKind, string>> = {cells: "installCellsBackend", pixels: "installPixelsBackend", gpu: "installGpuBackend"};
 const UNFOLDED_FEATURE_CONSTANT = "typeof JSENGINE_HAS_";
+const UNFOLDED_BLUEPRINT_TRACE = "JSENGINE_BLUEPRINT_TRACE";
+const PLAYER_GRAPH = "Demo2dPlayerMovement";
+const PLAYER_RIGHT_EVENT = "rightStep";
+const PLAYER_RIGHT_MOVE = "moveRight";
+const PLAYER_RIGHT_X = "rightX";
+const NEXT_TICK = 1;
 const FIXTURE_PARENT = join(ROOT, "dist");
 const CAMERA_LESS_FIXTURE_PREFIX = "editorWorker-cameraLess-";
 const FIXTURE_REMOVAL_RETRIES = 5;
@@ -283,6 +290,7 @@ function verifySimulatedBundle(bundlePath: string, gameTarget: GameTarget, label
     const installers = Object.entries(BACKEND_INSTALLERS).filter(([, installer]) => text.includes(installer)).map(([backend]) => backend);
     expect(sameJson(installers, [gameTarget.backend]), `${label}: the ${gameTarget.target} ${gameTarget.backend} bundle carries only the ${gameTarget.backend} installer (${installers.join(", ")})`);
     expect(!text.includes(UNFOLDED_FEATURE_CONSTANT), `${label}: the ${gameTarget.target} target's feature constants are folded into the bundle`);
+    expect(!text.includes(UNFOLDED_BLUEPRINT_TRACE), `${label}: the blueprint trace constant is folded into the editor bundle`);
 }
 
 async function buildProject(server: ProjectServer, path: string, label: string, gameTarget: GameTarget = WEB_PIXELS): Promise<BuiltProject | undefined> {
@@ -621,6 +629,34 @@ async function verifyDomainReload(project: BuiltProject, page: EditorPage, label
     }
 }
 
+function playerTraces(page: EditorPage): EditorBlueprintTraceEvent[] {
+    return page.events.filter((event): event is EditorBlueprintTraceEvent => event.kind === "blueprintTrace" && event.graph === PLAYER_GRAPH);
+}
+
+async function verifyBlueprintDebugging(page: EditorPage, label: string, player: Entity): Promise<void> {
+    const watched = await page.ask({op: "setBlueprintDebug", graph: PLAYER_GRAPH, entity: player, breakpoints: [PLAYER_RIGHT_MOVE]});
+    expect(sameJson(watched.graphs, [PLAYER_GRAPH]), `${label}: setBlueprintDebug watches ${PLAYER_GRAPH} (${JSON.stringify(watched)})`);
+    const eventsBefore = page.events.length;
+    await page.ask({op: "setMode", mode: "play"});
+    page.press(Key.Right);
+    const hitTrace = () => playerTraces(page).find(trace => trace.hitBreakpoint === PLAYER_RIGHT_MOVE);
+    expect(await waitUntil(() => hitTrace() !== undefined), `${label}: a breakpoint on ${PLAYER_RIGHT_MOVE} is reported in a blueprintTrace event once Right moves the player`);
+    const hit = hitTrace();
+    if (hit === undefined) return;
+    const ran = hit.nodes.find(node => node.id === PLAYER_RIGHT_EVENT)?.runs;
+    const rightX = hit.nodes.find(node => node.id === PLAYER_RIGHT_X)?.values.result;
+    expect(hit.entity === player && ran === 1 && rightX === PLAYER_MOVED_X, `${label}: the trace names the player, the key event that ran and the x it moved to (${JSON.stringify(hit)})`);
+    const pausedAfterHit = () => page.events.slice(eventsBefore).some(event => event.kind === "modeChanged" && event.mode === "paused");
+    expect(await waitUntil(pausedAfterHit), `${label}: the breakpoint pauses play after its tick`);
+    await page.ask({op: "step"});
+    const steppedTrace = () => playerTraces(page).find(trace => trace.tick === hit.tick + NEXT_TICK);
+    expect(await waitUntil(() => steppedTrace() !== undefined), `${label}: Step runs one more tick and its trace arrives`);
+    expect(steppedTrace()?.hitBreakpoint === undefined, `${label}: a stepped tick does not break (${JSON.stringify(steppedTrace())})`);
+    await page.ask({op: "setMode", mode: "edit"});
+    const cleared = await page.ask({op: "clearBlueprintDebug", graph: PLAYER_GRAPH});
+    expect(cleared.graphs.length === 0, `${label}: clearBlueprintDebug stops watching ${PLAYER_GRAPH}`);
+}
+
 async function verify2d(project: BuiltProject): Promise<void> {
     const label = "2D editor";
     const page = new EditorPage(project, "the 2D editor");
@@ -659,6 +695,7 @@ async function verify2d(project: BuiltProject): Promise<void> {
         const stopped = await page.ask({op: "setMode", mode: "edit"});
         const restored = await page.fieldOf(player.entity, "LocalPosition", "xyz");
         expect(stopped.mode === "edit" && sameJson(restored, PLAYER_EDITED_XYZ), `${label}: stop restores the snapshot position (${JSON.stringify(restored)})`);
+        await verifyBlueprintDebugging(page, label, player.entity);
 
         const parent = await page.ask({op: "createEntity", name: "editorParent"});
         const child = await page.ask({op: "createEntity", name: "editorChild", parent: parent.entity});

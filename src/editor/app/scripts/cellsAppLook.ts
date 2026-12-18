@@ -1,5 +1,6 @@
 import {TextColor} from "@jsengine/engine/rendering";
 import {DEFAULT_UI_SCALE} from "@jsengine/engine/ui";
+import {CELLS_BLUEPRINT_LOOK} from "./cellsBlueprintLook";
 import type {EditorAppLook} from "./editorAppLook";
 import {hierarchyCountText} from "./hierarchyCountText";
 import {START_SCENE_SUFFIX} from "./hierarchyTreeShape";
@@ -73,5 +74,6 @@ export const CELLS_APP_LOOK: EditorAppLook = {
     folderPictureOrNone: undefined,
     startSceneSuffix: START_SCENE_SUFFIX,
     floatingPanelStep: WHOLE_CELL,
+    blueprint: CELLS_BLUEPRINT_LOOK,
     hierarchyCountText,
 };

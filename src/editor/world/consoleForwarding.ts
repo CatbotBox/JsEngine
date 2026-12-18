@@ -3,6 +3,8 @@ import {errorFrames, errorHeadline, stackFramesOrUndefined} from "../../engine/d
 import {originalConsole} from "../../engine/debugging/originalConsole";
 import {EDITOR_CONSOLE_LEVELS} from "../editorProtocol";
 import type {EditorConsoleEvent, EditorConsoleLevel} from "../editorProtocol";
+import {NO_BLUEPRINT_FAILURES} from "./blueprintFailures";
+import type {BlueprintFailureSources} from "./blueprintFailures";
 
 type ConsoleMethod = (...args: unknown[]) => void;
 
@@ -69,7 +71,7 @@ export class ConsoleForwarder {
     private forwarding = false;
     private attached = false;
 
-    public constructor(private readonly forward: (event: EditorConsoleEvent) => void) {
+    public constructor(private readonly forward: (event: EditorConsoleEvent) => void, private readonly failures: BlueprintFailureSources = NO_BLUEPRINT_FAILURES) {
         const methods: Record<string, ConsoleMethod> = {};
         for (const key in originalConsole) methods[key] = ignore;
         for (const level of EDITOR_CONSOLE_LEVELS) {
@@ -97,9 +99,11 @@ export class ConsoleForwarder {
         if (this.forwarding) return;
         this.forwarding = true;
         try {
-            const event: EditorConsoleEvent = {kind: "console", level, text: consoleText(args), timeMs: Date.now()};
+            const plain: EditorConsoleEvent = {kind: "console", level, text: consoleText(args), timeMs: Date.now()};
             const stack = consoleStack(level, args, [console[level] as ConsoleMethod, listenerMethod]);
-            this.forward(stack === undefined ? event : {...event, stack});
+            const event = stack === undefined ? plain : {...plain, stack};
+            const blueprint = this.failures.sourceIn(args);
+            this.forward(blueprint === undefined ? event : {...event, blueprint});
         } catch {
             ignore();
         } finally {

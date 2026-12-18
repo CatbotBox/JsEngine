@@ -1,3 +1,7 @@
+export type QuitRequestAnswer = "asking" | "quitting" | "declined";
+
+export type LeaveConfirmation = "confirm" | "allow";
+
 export interface Platform {
     readonly files: FileSource;
     readonly inflate: Inflate;
@@ -8,6 +12,8 @@ export interface Platform {
     readonly onExit: (callback: () => void) => () => void;
     readonly quit: () => void;
     readonly onQuitRequested?: (callback: () => void) => () => void;
+    readonly answerQuitRequest?: (answer: QuitRequestAnswer) => void;
+    readonly confirmLeaving?: (confirmation: LeaveConfirmation) => void;
     readonly holdQuitUntil?: (settled: () => Promise<unknown>) => () => void;
     readonly frameScheduler?: FrameScheduler;
 }

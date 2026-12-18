@@ -59,6 +59,14 @@
         ],
         "chords": [],
         "buttons": []
+      },
+      {
+        "name": "blueprints",
+        "keys": [
+          "F3"
+        ],
+        "chords": [],
+        "buttons": []
       }
     ]
   }

@@ -1,0 +1,248 @@
+{
+  "format": "jsengine-blueprint",
+  "version": 1,
+  "component": {
+    "name": "Scorer",
+    "category": "Blueprint Cases",
+    "requires": [],
+    "includeDisabled": false
+  },
+  "variables": [
+    {
+      "name": "total",
+      "type": "number",
+      "default": 0
+    },
+    {
+      "name": "rank",
+      "type": "string",
+      "default": "none"
+    }
+  ],
+  "settings": {
+    "after": [],
+    "before": [],
+    "roles": "ClientAndServer",
+    "predicted": false
+  },
+  "nodes": [
+    {
+      "id": "tick",
+      "type": "event.tick",
+      "at": [0, 0],
+      "values": {}
+    },
+    {
+      "id": "score",
+      "type": "function.call",
+      "at": [240, 0],
+      "values": {
+        "function": "addPoints",
+        "points": 2
+      }
+    },
+    {
+      "id": "printTotal",
+      "type": "debug.print",
+      "at": [480, 0],
+      "values": {}
+    },
+    {
+      "id": "judge",
+      "type": "function.call",
+      "at": [720, 0],
+      "values": {
+        "function": "grade"
+      }
+    },
+    {
+      "id": "printLabel",
+      "type": "debug.print",
+      "at": [960, 0],
+      "values": {}
+    },
+    {
+      "id": "restart",
+      "type": "function.call",
+      "at": [1200, 0],
+      "values": {
+        "function": "reset"
+      }
+    }
+  ],
+  "links": [
+    ["tick.then", "score.in"],
+    ["score.then", "printTotal.in"],
+    ["score.total", "printTotal.value"],
+    ["printTotal.then", "judge.in"],
+    ["score.total", "judge.score"],
+    ["judge.then", "printLabel.in"],
+    ["judge.label", "printLabel.value"],
+    ["printLabel.then", "restart.in"]
+  ],
+  "functions": [
+    {
+      "name": "addPoints",
+      "exported": true,
+      "inputs": [
+        {
+          "name": "points",
+          "type": "number"
+        }
+      ],
+      "outputs": [
+        {
+          "name": "total",
+          "type": "number"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "addEntry",
+          "type": "function.entry",
+          "at": [0, 400],
+          "values": {}
+        },
+        {
+          "id": "current",
+          "type": "variable.get",
+          "at": [0, 560],
+          "values": {
+            "variable": "total"
+          }
+        },
+        {
+          "id": "sum",
+          "type": "math.add",
+          "at": [240, 560],
+          "values": {}
+        },
+        {
+          "id": "store",
+          "type": "variable.set",
+          "at": [480, 400],
+          "values": {
+            "variable": "total"
+          }
+        },
+        {
+          "id": "added",
+          "type": "function.return",
+          "at": [720, 400],
+          "values": {}
+        }
+      ],
+      "links": [
+        ["addEntry.then", "store.in"],
+        ["current.value", "sum.a"],
+        ["addEntry.points", "sum.b"],
+        ["sum.result", "store.value"],
+        ["store.then", "added.in"],
+        ["current.value", "added.total"]
+      ]
+    },
+    {
+      "name": "grade",
+      "exported": false,
+      "inputs": [
+        {
+          "name": "score",
+          "type": "number"
+        }
+      ],
+      "outputs": [
+        {
+          "name": "passed",
+          "type": "boolean"
+        },
+        {
+          "name": "label",
+          "type": "string"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "gradeEntry",
+          "type": "function.entry",
+          "at": [0, 800],
+          "values": {}
+        },
+        {
+          "id": "high",
+          "type": "math.greater",
+          "at": [240, 960],
+          "values": {
+            "b": 10
+          }
+        },
+        {
+          "id": "whenHigh",
+          "type": "flow.branch",
+          "at": [240, 800],
+          "values": {}
+        },
+        {
+          "id": "rankHigh",
+          "type": "variable.set",
+          "at": [480, 800],
+          "values": {
+            "variable": "rank",
+            "value": "high"
+          }
+        },
+        {
+          "id": "passing",
+          "type": "function.return",
+          "at": [720, 800],
+          "values": {
+            "passed": true,
+            "label": "pass"
+          }
+        }
+      ],
+      "links": [
+        ["gradeEntry.then", "whenHigh.in"],
+        ["gradeEntry.score", "high.a"],
+        ["high.result", "whenHigh.condition"],
+        ["whenHigh.true", "rankHigh.in"],
+        ["rankHigh.then", "passing.in"]
+      ]
+    },
+    {
+      "name": "reset",
+      "exported": true,
+      "inputs": [],
+      "outputs": [],
+      "nodes": [
+        {
+          "id": "resetEntry",
+          "type": "function.entry",
+          "at": [0, 1200],
+          "values": {}
+        },
+        {
+          "id": "clear",
+          "type": "variable.set",
+          "at": [240, 1200],
+          "values": {
+            "variable": "total",
+            "value": 0
+          }
+        },
+        {
+          "id": "bonus",
+          "type": "function.call",
+          "at": [480, 1200],
+          "values": {
+            "function": "addPoints",
+            "points": 5
+          }
+        }
+      ],
+      "links": [
+        ["resetEntry.then", "clear.in"],
+        ["clear.then", "bonus.in"]
+      ]
+    }
+  ]
+}

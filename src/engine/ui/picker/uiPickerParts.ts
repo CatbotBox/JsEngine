@@ -40,9 +40,9 @@ export function pickerEmptyComponents(theme: Readonly<UiPickerTheme>, root: Enti
     return [Object.assign(new UiText(), {text: theme.emptyText, foreground: theme.emptyForeground}), new Parent(root)];
 }
 
-export function pickerListComponents(picker: Entity, filtered: readonly number[], theme: Readonly<UiPickerTheme>, root: Entity, entities: PickerRowEntities, enabled: EnabledStateSetter): Component[] {
+export function pickerListComponents(picker: Entity, filtered: readonly number[], highlightedItem: number, theme: Readonly<UiPickerTheme>, root: Entity, entities: PickerRowEntities, enabled: EnabledStateSetter): Component[] {
     const list = Object.assign(new UiList(), {selection: UI_LIST_SELECTION_MODES.single, selectedRowBackground: theme.highlightBackground, selectedRowForeground: theme.highlightForeground});
-    const parts = {list, size: Object.assign(filling(), {heightMode: "fixed"}), selection: new UiListSelection(), pickerList: Object.assign(new UiPickerList(), {picker})};
+    const parts = {list, size: Object.assign(filling(), {heightMode: "fixed"}), selection: new UiListSelection(), pickerList: Object.assign(new UiPickerList(), {picker}), highlightedItem};
     showPickerRows(parts, filtered, theme, entities, enabled);
     const focusable = Object.assign(new UiFocusable(), {tabIndex: NOT_IN_TAB_ORDER, focusOnClick: false});
     return [parts.list, parts.size, parts.selection, parts.pickerList, focusable, new Parent(root)];

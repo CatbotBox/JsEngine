@@ -3,10 +3,12 @@ import type {Entity, SystemCtor} from "@jsengine/engine/core";
 import {RenderingSystemGroup} from "@jsengine/engine/rendering";
 import {TranslationSystemGroup} from "@jsengine/engine/translation";
 import {closeUiMenu, EMITS_CANCEL, openUiContextMenu, UiEvents, UiInteractable, UiPopup, UiRect, UiText, UiTooltip} from "@jsengine/engine/ui";
+import {EVENT_GRAPH_TITLE, graphTitleOf, NO_BLUEPRINT_OPEN_REASON} from "../../model/blueprints";
+import {choiceEntries} from "../../model/commandMenuEntries";
 import type {MenuEntry} from "../../model/commandMenuEntries";
 import {gameViewAspectMenu, snapMenu} from "../../model/editorMenus";
 import {FREE_ASPECT} from "../../model/gameViewAspect";
-import {ASPECT_TITLE, dropdownText, SNAP_STEPS_TEXT, SNAP_STEPS_TITLE, TARGET_TITLE} from "../../model/toolbarTexts";
+import {ASPECT_TITLE, BLUEPRINT_GRAPH_TITLE, dropdownText, SNAP_STEPS_TEXT, SNAP_STEPS_TITLE, TARGET_TITLE} from "../../model/toolbarTexts";
 import {CommandUiMenu} from "./commandMenuItems";
 import {EditorAppProject} from "./editorAppProject";
 import {EditorAppToolbarMenu} from "./menuComponents";
@@ -30,6 +32,8 @@ interface OpenToolbarMenu {
     shown: boolean;
 }
 
+export const BLUEPRINT_GRAPH_MENU = "blueprintGraph";
+
 const NO_ITEMS = 0;
 const NO_PROBLEM = undefined;
 const INCLUDE_DISABLED = true;
@@ -43,6 +47,15 @@ const TOOLBAR_MENU_KINDS: ReadonlyMap<string, ToolbarMenuKind> = new Map<string,
         text: project => project.gameViewAspect.chosen.label,
         problem: project => project.commands.view.gameViewAspect.stateOf(FREE_ASPECT.id).reason,
         entries: project => gameViewAspectMenu(project.commands),
+    }],
+    [BLUEPRINT_GRAPH_MENU, {
+        title: BLUEPRINT_GRAPH_TITLE,
+        text: project => {
+            const active = project.blueprints.active;
+            return active === undefined ? EVENT_GRAPH_TITLE : graphTitleOf(active.graph);
+        },
+        problem: project => project.blueprints.active === undefined ? NO_BLUEPRINT_OPEN_REASON : NO_PROBLEM,
+        entries: project => choiceEntries(project.commands.blueprint.showGraph, graphTitleOf),
     }],
 ]);
 

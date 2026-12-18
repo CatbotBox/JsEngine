@@ -1,0 +1,318 @@
+{
+  "format": "jsengine-blueprint",
+  "version": 1,
+  "component": {
+    "name": "Seeker",
+    "category": "Blueprint Cases",
+    "requires": [],
+    "includeDisabled": false
+  },
+  "variables": [
+    {
+      "name": "visits",
+      "type": "integer",
+      "default": 0
+    },
+    {
+      "name": "lastIndex",
+      "type": "integer",
+      "default": 0
+    },
+    {
+      "name": "counted",
+      "type": "integer",
+      "default": 0
+    },
+    {
+      "name": "first",
+      "type": "entity",
+      "default": null
+    },
+    {
+      "name": "found",
+      "type": "boolean",
+      "default": false
+    },
+    {
+      "name": "greeted",
+      "type": "integer",
+      "default": 0
+    },
+    {
+      "name": "swept",
+      "type": "integer",
+      "default": 0
+    }
+  ],
+  "settings": {
+    "after": [],
+    "before": [],
+    "roles": "ClientAndServer",
+    "predicted": false
+  },
+  "nodes": [
+    {
+      "id": "tick",
+      "type": "event.tick",
+      "at": [0, 0],
+      "values": {}
+    },
+    {
+      "id": "each",
+      "type": "query.forEach",
+      "at": [240, 0],
+      "values": {
+        "with": ["Velocity"],
+        "without": ["Sleeping"],
+        "includeDisabled": false
+      }
+    },
+    {
+      "id": "push",
+      "type": "entity.addToField",
+      "at": [480, 0],
+      "values": {
+        "field": "Velocity.xUnitsPerSecond",
+        "value": 1
+      }
+    },
+    {
+      "id": "visit",
+      "type": "field.add",
+      "at": [720, 0],
+      "values": {
+        "field": "Seeker.visits",
+        "value": 1
+      }
+    },
+    {
+      "id": "markIndex",
+      "type": "field.set",
+      "at": [960, 0],
+      "values": {
+        "field": "Seeker.lastIndex"
+      }
+    },
+    {
+      "id": "total",
+      "type": "query.count",
+      "at": [480, 320],
+      "values": {
+        "with": ["Velocity"],
+        "without": ["Sleeping"]
+      }
+    },
+    {
+      "id": "storeCount",
+      "type": "field.set",
+      "at": [480, 160],
+      "values": {
+        "field": "Seeker.counted"
+      }
+    },
+    {
+      "id": "earliest",
+      "type": "query.first",
+      "at": [720, 320],
+      "values": {
+        "with": ["Velocity"]
+      }
+    },
+    {
+      "id": "rememberFirst",
+      "type": "field.set",
+      "at": [720, 160],
+      "values": {
+        "field": "Seeker.first"
+      }
+    },
+    {
+      "id": "noteFound",
+      "type": "field.set",
+      "at": [960, 160],
+      "values": {
+        "field": "Seeker.found"
+      }
+    },
+    {
+      "id": "greet",
+      "type": "query.forEach",
+      "at": [1200, 160],
+      "values": {
+        "with": ["Seeker"]
+      }
+    },
+    {
+      "id": "greetPeer",
+      "type": "entity.addToField",
+      "at": [1440, 160],
+      "values": {
+        "field": "Seeker.greeted",
+        "value": 1
+      }
+    },
+    {
+      "id": "sweep",
+      "type": "function.call",
+      "at": [1440, 320],
+      "values": {
+        "function": "sweepTriggers"
+      }
+    },
+    {
+      "id": "storeSwept",
+      "type": "field.set",
+      "at": [1680, 320],
+      "values": {
+        "field": "Seeker.swept"
+      }
+    }
+  ],
+  "links": [
+    ["tick.then", "each.in"],
+    ["each.body", "push.in"],
+    ["each.entity", "push.entity"],
+    ["push.then", "visit.in"],
+    ["visit.then", "markIndex.in"],
+    ["each.index", "markIndex.value"],
+    ["each.completed", "storeCount.in"],
+    ["total.count", "storeCount.value"],
+    ["storeCount.then", "rememberFirst.in"],
+    ["earliest.entity", "rememberFirst.value"],
+    ["rememberFirst.then", "noteFound.in"],
+    ["earliest.found", "noteFound.value"],
+    ["noteFound.then", "greet.in"],
+    ["greet.body", "greetPeer.in"],
+    ["greet.entity", "greetPeer.entity"],
+    ["greet.completed", "sweep.in"],
+    ["sweep.then", "storeSwept.in"],
+    ["sweep.swept", "storeSwept.value"]
+  ],
+  "functions": [
+    {
+      "name": "sweepTriggers",
+      "exported": true,
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "swept",
+          "type": "integer"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "sweepEntry",
+          "type": "function.entry",
+          "at": [0, 0],
+          "values": {}
+        },
+        {
+          "id": "doomed",
+          "type": "query.forEach",
+          "at": [240, 0],
+          "values": {
+            "with": ["Trigger"],
+            "includeDisabled": true
+          }
+        },
+        {
+          "id": "destroy",
+          "type": "structure.destroy",
+          "at": [480, 0],
+          "values": {}
+        },
+        {
+          "id": "doomedCount",
+          "type": "query.count",
+          "at": [480, 160],
+          "values": {
+            "with": ["Trigger"],
+            "includeDisabled": true
+          }
+        },
+        {
+          "id": "swept",
+          "type": "function.return",
+          "at": [720, 160],
+          "values": {}
+        }
+      ],
+      "links": [
+        ["sweepEntry.then", "doomed.in"],
+        ["doomed.body", "destroy.in"],
+        ["doomed.entity", "destroy.entity"],
+        ["doomed.completed", "swept.in"],
+        ["doomedCount.count", "swept.swept"]
+      ]
+    },
+    {
+      "name": "triggerIndexOver",
+      "exported": true,
+      "inputs": [
+        {
+          "name": "limit",
+          "type": "number"
+        }
+      ],
+      "outputs": [
+        {
+          "name": "index",
+          "type": "integer"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "overEntry",
+          "type": "function.entry",
+          "at": [0, 0],
+          "values": {}
+        },
+        {
+          "id": "scan",
+          "type": "query.forEach",
+          "at": [240, 0],
+          "values": {
+            "with": ["Trigger"],
+            "includeDisabled": true
+          }
+        },
+        {
+          "id": "past",
+          "type": "math.greater",
+          "at": [480, 160],
+          "values": {}
+        },
+        {
+          "id": "whenPast",
+          "type": "flow.branch",
+          "at": [480, 0],
+          "values": {}
+        },
+        {
+          "id": "hit",
+          "type": "function.return",
+          "at": [720, 0],
+          "values": {}
+        },
+        {
+          "id": "miss",
+          "type": "function.return",
+          "at": [480, 320],
+          "values": {
+            "index": -1
+          }
+        }
+      ],
+      "links": [
+        ["overEntry.then", "scan.in"],
+        ["scan.body", "whenPast.in"],
+        ["scan.index", "past.a"],
+        ["overEntry.limit", "past.b"],
+        ["past.result", "whenPast.condition"],
+        ["whenPast.true", "hit.in"],
+        ["scan.index", "hit.index"],
+        ["scan.completed", "miss.in"]
+      ]
+    }
+  ]
+}

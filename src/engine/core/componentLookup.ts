@@ -6,11 +6,11 @@ import {getOwner} from "./ownership";
 import {WorldSource} from "./worldSource";
 
 export class ComponentLookup<T extends Component, CT extends ComponentType<T> = ComponentType<T>, MISC extends AnyCT[] = []> {
-    private readonly _token: ComponentType<T>
+    public readonly token: ComponentType<T>
     private _options?: { filterLastUpdated: number | undefined }
 
-    constructor(private _worldSource: WorldSource, componentType: ComponentCtor<T>) {
-        this._token = ComponentType.of(componentType);
+    constructor(public readonly worldSource: WorldSource, componentType: ComponentCtor<T>) {
+        this.token = ComponentType.of(componentType);
     }
 
     public update(options?: { filterLastUpdated: number | undefined }) {
@@ -20,9 +20,9 @@ export class ComponentLookup<T extends Component, CT extends ComponentType<T> = 
     public tryGetComponent(entity: Entity, readonly?: false): ComponentOf<CT> | undefined
     public tryGetComponent(entity: Entity, readonly: true): Readonly<ComponentOf<CT>> | undefined
     public tryGetComponent(entity: Entity, readonly: boolean = false): ComponentOf<CT> | undefined {
-        const archetype = getOwner(this._worldSource.world, entity);
+        const archetype = getOwner(this.worldSource.world, entity);
         if (!archetype) return undefined;
-        const componentStore = archetype.getColumn(this._token);
+        const componentStore = archetype.getColumn(this.token);
         if (!componentStore) return undefined;
         if (this._options && this._options.filterLastUpdated !== undefined &&
             (archetype.lastStructuralChangeStamp >= this._options.filterLastUpdated || componentStore.lastChangeStamp >= this._options.filterLastUpdated)) {

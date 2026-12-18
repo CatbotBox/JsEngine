@@ -70,7 +70,7 @@ export class UiPopupSidePlacementSystem extends System {
         const tree = this._tree;
         const popupNode = tree.indexOf(entity);
         if (popupNode === NOT_IN_TREE) return false;
-        const popupScale = tree.rootScaleOf(popupNode);
+        const popupScale = tree.scaleOf(popupNode);
         const screenWidth = this._screenWidth / popupScale, screenHeight = this._screenHeight / popupScale;
         if (atPoint) return this.moveTo(offset, placePopupAtPoint(popup.pointX, popup.pointY, rect.width, rect.height, screenWidth, screenHeight, this._position));
         if (!this.boxAnchor(popup.anchor, popupScale)) return false;
@@ -91,7 +91,7 @@ export class UiPopupSidePlacementSystem extends System {
         const anchorNode = tree.indexOf(anchorEntity);
         if (anchorNode === NOT_IN_TREE) return false;
         const anchorRect = untrackedComponentOf<UiRect>(this.world, anchorEntity, ComponentType.of(UiRect))!;
-        const toPopupUnits = tree.rootScaleOf(anchorNode) / popupScale;
+        const toPopupUnits = tree.scaleOf(anchorNode) / popupScale;
         const anchor = this._anchor;
         anchor.left = anchorRect.x * toPopupUnits;
         anchor.top = anchorRect.y * toPopupUnits;

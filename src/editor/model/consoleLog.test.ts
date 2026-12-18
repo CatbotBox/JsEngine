@@ -65,6 +65,16 @@ describe("console log", () => {
         expect(log.entries.map(entry => entry.stack)).toEqual(["    at fail (game.js:1:2)", undefined]);
     });
 
+    test("entries and their rows keep the blueprint node a graph's failure came from, collapsed rows the latest one", () => {
+        const log = new ConsoleLog();
+        const failing = {graph: "Mover", path: "blueprints/mover.blueprint.json", nodeId: "advance"};
+        log.add("error", "boom", 1, undefined, {...failing, nodeId: "record"});
+        log.add("error", "boom", 2, undefined, failing);
+        log.add("log", "fine", 3);
+        expect(consoleRows(log.entries, EVERYTHING, EXPANDED).map(row => row.blueprint?.nodeId)).toEqual(["record", "advance", undefined]);
+        expect(consoleRows(log.entries, EVERYTHING, COLLAPSED).map(row => row.blueprint)).toEqual([failing, undefined]);
+    });
+
     test("search keeps entries whose text contains it, ignoring case, on top of the level filter", () => {
         const log = new ConsoleLog();
         log.add("log", "Player spawned", 1);

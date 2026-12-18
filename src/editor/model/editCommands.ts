@@ -4,6 +4,7 @@ import type {CommandHook} from "./commandHooks";
 import type {Command} from "./commandRegistry";
 import {EDIT_CATEGORY, registerUndoCommands} from "./undoCommands";
 import type {UndoCommands} from "./undoCommands";
+import type {UndoStack} from "./undoStack";
 import {NOTHING_SELECTED_REASON, selectionProblem} from "./workspaceCommandScope";
 import type {WorkspaceCommandScope} from "./workspaceCommandScope";
 
@@ -30,6 +31,8 @@ export interface EditCommandHooks {
     textSelected(): boolean;
 
     entityKeysFocused(): boolean;
+
+    focusedUndo?(): UndoStack | undefined;
 }
 
 type SelectionProblem = (entities: readonly Entity[]) => string | undefined;
@@ -46,7 +49,7 @@ export function registerEditCommands(scope: WorkspaceCommandScope, hooks: EditCo
     const entitiesCommand = (id: string, label: string, shortcut: string, problem: SelectionProblem, run: (entities: readonly Entity[]) => void, extra: {readonly yieldsKey?: () => boolean} = {}): Command<readonly Entity[]> =>
         registry.addTargeted<readonly Entity[]>({id, category: EDIT_CATEGORY, label, shortcuts: [shortcut], target: selection, disabledReason: problem, run, ...extra});
     return {
-        ...registerUndoCommands(scope),
+        ...registerUndoCommands(scope, () => hooks.focusedUndo?.()),
         undoHistory: hookedCommand(registry, {id: "edit.undoHistory", category: EDIT_CATEGORY, label: "Undo History"}, hooks.showHistory),
         cut: entitiesCommand("edit.cut", "Cut", "Ctrl+X", writable, entities => void scope.workspace().cut(entities)),
         copy: entitiesCommand("edit.copy", "Copy", "Ctrl+C", readable, entities => void scope.workspace().copy(entities), {yieldsKey: () => hooks.textSelected()}),

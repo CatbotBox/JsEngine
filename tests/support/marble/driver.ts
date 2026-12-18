@@ -254,7 +254,7 @@ export class MarbleDriver {
         const node = button === NULL_ENTITY ? NOT_IN_TREE : tree.indexOf(button);
         if (rect === undefined || node === NOT_IN_TREE) return false;
         const column = columnOrCentre === CENTRE_COLUMN ? rect.width * HALF : columnOrCentre + HALF;
-        const scale = tree.rootScaleOf(node), x = (rect.x + column) * scale, y = (rect.y + rect.height * HALF) * scale;
+        const scale = tree.scaleOf(node), x = (rect.x + column) * scale, y = (rect.y + rect.height * HALF) * scale;
         this.input.enqueue({type: "pointerMove", x, y, pointerKind, ...NO_MODIFIERS});
         this.input.enqueue({type: "pointerDown", button: PointerButton.Left, x, y, pointerKind, ...NO_MODIFIERS});
         this.step();

@@ -1,6 +1,7 @@
 import type {Entity} from "../../engine/core";
 import type {DragPayload} from "./editorWorkspace";
 import type {ProjectOperations} from "./assetCommands";
+import {createProjectBlueprint} from "./blueprintCreation";
 import {createProjectDataAsset, createProjectFolder, createProjectPrefab, createProjectScene, createProjectScript} from "./projectCreations";
 import {acceptsFolderDrop} from "./projectDrops";
 import {duplicateProjectPaths, moveProjectPathsInto, removeProjectPaths, renameProjectPath} from "./projectFileEdits";
@@ -15,6 +16,10 @@ export class ProjectPanel extends ProjectPanelState implements ProjectOperations
 
     public createScene(folder: string): Promise<void> {
         return createProjectScene(this, folder);
+    }
+
+    public createBlueprint(folder: string): Promise<void> {
+        return createProjectBlueprint(this, folder);
     }
 
     public createPrefab(folder: string): Promise<void> {

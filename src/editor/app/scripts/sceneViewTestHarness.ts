@@ -16,11 +16,12 @@ import {EditorAppSceneOverlaySystem} from "./sceneViewOverlay";
 import {EditorAppSceneViewSystem} from "./sceneViewPanel";
 import {EditorAppPrefabBreadcrumb, EditorAppSceneTabs} from "./sceneTabsComponents";
 import type {EditorAppSceneView as BoundSceneView} from "./sceneViews";
+import {BLUEPRINT_VIEW_COMPONENTS} from "./blueprintComponents";
 
 const SCENE_PANEL_NAME = "scenePanel";
 export const SCENE_PANEL_SCHEMAS: readonly SchemaEntry[] = [
     {kind: "component", ctor: EditorAppSceneView, name: EditorAppSceneView.name, fields: [{key: "view", kind: "string", nullable: false}]},
-    ...[EditorAppSceneTabs, EditorAppPrefabBreadcrumb].map((ctor): SchemaEntry => ({kind: "component", ctor, name: ctor.name, fields: []})),
+    ...[EditorAppSceneTabs, EditorAppPrefabBreadcrumb, ...BLUEPRINT_VIEW_COMPONENTS].map((ctor): SchemaEntry => ({kind: "component", ctor, name: ctor.name, fields: []})),
 ];
 const SCENE_VIEW_NAME = "sceneView";
 export const SCENE_SCREEN_WIDTH = 60;

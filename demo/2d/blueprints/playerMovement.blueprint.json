@@ -1,0 +1,193 @@
+{
+  "format": "jsengine-blueprint",
+  "version": 1,
+  "component": {
+    "name": "Demo2dPlayerMovement",
+    "category": "Demo 2D",
+    "requires": ["LocalPosition"],
+    "includeDisabled": true
+  },
+  "variables": [],
+  "settings": {
+    "after": [],
+    "before": [],
+    "roles": "ClientAndServer",
+    "predicted": false
+  },
+  "nodes": [
+    {
+      "id": "upStep",
+      "type": "input.actionStep",
+      "at": [0, 0],
+      "values": {
+        "action": "movePlayerUp"
+      }
+    },
+    {
+      "id": "downStep",
+      "type": "input.actionStep",
+      "at": [0, 220],
+      "values": {
+        "action": "movePlayerDown"
+      }
+    },
+    {
+      "id": "leftStep",
+      "type": "input.actionStep",
+      "at": [0, 440],
+      "values": {
+        "action": "movePlayerLeft"
+      }
+    },
+    {
+      "id": "rightStep",
+      "type": "input.actionStep",
+      "at": [0, 660],
+      "values": {
+        "action": "movePlayerRight"
+      }
+    },
+    {
+      "id": "position",
+      "type": "field.get",
+      "at": [0, 900],
+      "values": {
+        "field": "LocalPosition.xyz"
+      }
+    },
+    {
+      "id": "axes",
+      "type": "vec3.break",
+      "at": [340, 900],
+      "values": {}
+    },
+    {
+      "id": "stepX",
+      "type": "resource.get",
+      "at": [0, 1040],
+      "values": {
+        "field": "Demo2dConfig.playerStepXUnits"
+      }
+    },
+    {
+      "id": "stepY",
+      "type": "resource.get",
+      "at": [0, 1140],
+      "values": {
+        "field": "Demo2dConfig.playerStepYUnits"
+      }
+    },
+    {
+      "id": "upY",
+      "type": "math.subtract",
+      "at": [520, 60],
+      "values": {}
+    },
+    {
+      "id": "upPosition",
+      "type": "vec3.make",
+      "at": [780, 60],
+      "values": {}
+    },
+    {
+      "id": "moveUp",
+      "type": "field.set",
+      "at": [1040, 0],
+      "values": {
+        "field": "LocalPosition.xyz"
+      }
+    },
+    {
+      "id": "downY",
+      "type": "math.add",
+      "at": [520, 280],
+      "values": {}
+    },
+    {
+      "id": "downPosition",
+      "type": "vec3.make",
+      "at": [780, 280],
+      "values": {}
+    },
+    {
+      "id": "moveDown",
+      "type": "field.set",
+      "at": [1040, 220],
+      "values": {
+        "field": "LocalPosition.xyz"
+      }
+    },
+    {
+      "id": "leftX",
+      "type": "math.subtract",
+      "at": [520, 500],
+      "values": {}
+    },
+    {
+      "id": "leftPosition",
+      "type": "vec3.make",
+      "at": [780, 500],
+      "values": {}
+    },
+    {
+      "id": "moveLeft",
+      "type": "field.set",
+      "at": [1040, 440],
+      "values": {
+        "field": "LocalPosition.xyz"
+      }
+    },
+    {
+      "id": "rightX",
+      "type": "math.add",
+      "at": [520, 720],
+      "values": {}
+    },
+    {
+      "id": "rightPosition",
+      "type": "vec3.make",
+      "at": [780, 720],
+      "values": {}
+    },
+    {
+      "id": "moveRight",
+      "type": "field.set",
+      "at": [1040, 660],
+      "values": {
+        "field": "LocalPosition.xyz"
+      }
+    }
+  ],
+  "links": [
+    ["upStep.then", "moveUp.in"],
+    ["downStep.then", "moveDown.in"],
+    ["leftStep.then", "moveLeft.in"],
+    ["rightStep.then", "moveRight.in"],
+    ["position.value", "axes.value"],
+    ["axes.y", "upY.a"],
+    ["stepY.value", "upY.b"],
+    ["axes.x", "upPosition.x"],
+    ["upY.result", "upPosition.y"],
+    ["axes.z", "upPosition.z"],
+    ["upPosition.value", "moveUp.value"],
+    ["axes.y", "downY.a"],
+    ["stepY.value", "downY.b"],
+    ["axes.x", "downPosition.x"],
+    ["downY.result", "downPosition.y"],
+    ["axes.z", "downPosition.z"],
+    ["downPosition.value", "moveDown.value"],
+    ["axes.x", "leftX.a"],
+    ["stepX.value", "leftX.b"],
+    ["leftX.result", "leftPosition.x"],
+    ["axes.y", "leftPosition.y"],
+    ["axes.z", "leftPosition.z"],
+    ["leftPosition.value", "moveLeft.value"],
+    ["axes.x", "rightX.a"],
+    ["stepX.value", "rightX.b"],
+    ["rightX.result", "rightPosition.x"],
+    ["axes.y", "rightPosition.y"],
+    ["axes.z", "rightPosition.z"],
+    ["rightPosition.value", "moveRight.value"]
+  ],
+  "functions": []
+}

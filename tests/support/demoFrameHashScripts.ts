@@ -419,6 +419,10 @@ const WIDGETS_SPLITTER_DRAG: readonly number[] = [3, 6];
 const WIDGETS_EDGE_ROWS_UP = 3.5;
 const WIDGETS_TAB_DRAG_TICKS = 2;
 const WIDGETS_DOCK_SETTLE_TICKS = 4;
+const WIDGETS_BLUEPRINTS_BUTTON = "blueprintsButton";
+const WIDGETS_BLUEPRINTS_SLIDER = "blueprintsSlider";
+const WIDGETS_BLUEPRINTS_TWEEN_TICKS = 24;
+const WIDGETS_BLUEPRINTS_SLIDER_SHARE = 0.3;
 const DOUBLE_CLICK_CLICKS = 2;
 
 const WIDGETS_TYPED_POSITION = "1.5";
@@ -599,6 +603,13 @@ function panelStack(world: World, panel: string): {readonly stack: Entity, reado
     const entity = stack === undefined ? undefined : state.nodes.get(stack.id);
     if (stack === undefined || entity === undefined) throw new Error(`no open ${panel} panel in ${WIDGETS_DOCK}`);
     return {stack: entity, index: stack.panels.indexOf(panel)};
+}
+
+function namedRectPoint(name: string, across: number): PointAt {
+    return world => {
+        const rect = laidOutRect(world, namedUiEntity(world, name), name);
+        return {x: rect.x + rect.width * across, y: rect.y + rect.height * HALF};
+    };
 }
 
 function tabRect(world: World, panel: string): UiRect {
@@ -849,6 +860,10 @@ const WIDGETS_SCRIPT: readonly ScriptPhase[] = [
     ...tabDrag("tabDragCancel", WIDGETS_ROWS_PANEL, stackCentre(WIDGETS_INSPECTOR_PANEL)),
     tapping("tabDragCancel", Key.Escape),
     pointerRelease("tabDragCancel", stackCentre(WIDGETS_INSPECTOR_PANEL), WIDGETS_DOCK_SETTLE_TICKS),
+    tapping("blueprintsOpen", Key.F3, WIDGETS_DOCK_SETTLE_TICKS),
+    clickAt("blueprintsSlide", namedRectPoint(WIDGETS_BLUEPRINTS_BUTTON, HALF), PointerButton.Left, WIDGETS_BLUEPRINTS_TWEEN_TICKS),
+    clickAt("blueprintsSlideBack", namedRectPoint(WIDGETS_BLUEPRINTS_BUTTON, HALF), PointerButton.Left, WIDGETS_BLUEPRINTS_TWEEN_TICKS),
+    clickAt("blueprintsSlider", namedRectPoint(WIDGETS_BLUEPRINTS_SLIDER, WIDGETS_BLUEPRINTS_SLIDER_SHARE)),
 ];
 
 const MARBLE_TITLE_TICKS = 30;

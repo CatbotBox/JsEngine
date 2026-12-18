@@ -17,11 +17,12 @@ import {BOTTOM_PANELS, DEFAULT_BOTTOM_PANEL, DOCK_PANEL_KINDS} from "../project/
 const TOLERANCE_PX = 1;
 
 describe("the default dock layout", () => {
-    test("Hierarchy with System Hierarchy behind it, Scene with UI behind it | Game and Inspector with Entity Systems behind it sit above the bottom panels with Project in front", () => {
+    test("Hierarchy with System Hierarchy behind it, Scene with UI behind it | Game with Blueprint behind it and Inspector with Entity Systems behind it sit above the bottom panels with Project in front", () => {
         const layout = defaultDockLayout(REFERENCE_DOCK_AREA);
-        expect(openDockPanels(layout)).toEqual(["hierarchy", "systems", "scene", "ui", "game", ...BOTTOM_PANELS, "inspector", "entitySystems"]);
+        expect(openDockPanels(layout)).toEqual(["hierarchy", "systems", "scene", "ui", "game", "blueprint", ...BOTTOM_PANELS, "inspector", "entitySystems"]);
         expect(stackOfPanel(layout, "systems")?.active).toBe("hierarchy");
         expect(stackOfPanel(layout, "entitySystems")?.active).toBe("inspector");
+        expect(stackOfPanel(layout, "blueprint")?.active).toBe("game");
         expect(closedDockPanels(layout)).toEqual([]);
         expect(stackOfPanel(layout, "console")?.active).toBe(DEFAULT_BOTTOM_PANEL);
         expect(dockStacks(layout.root).length).toBe(5);

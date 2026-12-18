@@ -3,7 +3,7 @@ import {dockLayoutOf, dockSplit, dockStack, MAX_SHARE, MIN_SHARE} from "../../en
 import type {DockLayout} from "../../engine/ui/dock/dockLayout";
 import {SPLITTER_THICKNESS_PX} from "../model/dockScreenGeometry";
 import type {DockViewHome} from "./dockView";
-import {BOTTOM_PANELS, clientOfView, clientViewId, DEFAULT_BOTTOM_PANEL, dockPanelKindOf, dockPanelTitle, FIRST_CLIENT, isClientViewId} from "../project/dockPanelIds";
+import {BLUEPRINT_PANEL, BOTTOM_PANELS, clientOfView, clientViewId, DEFAULT_BOTTOM_PANEL, dockPanelKindOf, dockPanelTitle, FIRST_CLIENT, isClientViewId} from "../project/dockPanelIds";
 import type {ClientViewId, DockPanelId, DockPanelKind} from "../project/dockPanelIds";
 import {DOCK_PANEL_TITLES} from "../project/dockPanelTitles";
 
@@ -36,6 +36,7 @@ export const DOCK_PANEL_MINIMUMS: Readonly<Record<DockPanelKind, DockSize>> = {
     scene: VIEW_MINIMUM,
     game: VIEW_MINIMUM,
     ui: VIEW_MINIMUM,
+    blueprint: VIEW_MINIMUM,
     project: SIDE_PANEL_MINIMUM,
     console: SIDE_PANEL_MINIMUM,
     history: SIDE_PANEL_MINIMUM,
@@ -69,6 +70,7 @@ export const DOCK_PANEL_HOMES: Readonly<Record<DockPanelKind, readonly DockViewH
     scene: [{nextTo: "game", edge: "left"}, {nextTo: "hierarchy", edge: "right"}, {rootEdge: "top"}],
     game: [{nextTo: "scene", edge: "right"}, {nextTo: "hierarchy", edge: "right"}, {rootEdge: "top"}],
     ui: [{withPanel: "scene"}, {withPanel: "game"}, {nextTo: "hierarchy", edge: "right"}, {rootEdge: "top"}],
+    blueprint: [{withPanel: "game"}, {nextTo: "scene", edge: "right"}, {nextTo: "hierarchy", edge: "right"}, {rootEdge: "top"}],
     project: bottomHomes("project"),
     console: bottomHomes("console"),
     history: bottomHomes("history"),
@@ -125,7 +127,7 @@ export function defaultDockLayout(area: DockSize = REFERENCE_DOCK_AREA): DockLay
     const views = dockSplit<DockPanelId>("split-3", "row", [
         dockStack("stack-4", ["hierarchy", SYSTEMS_PANEL]),
         dockStack<DockPanelId>("stack-5", ["scene", UI_VIEW_PANEL]),
-        dockStack("stack-6", ["game"]),
+        dockStack<DockPanelId>("stack-6", ["game", BLUEPRINT_PANEL]),
     ], [hierarchyShare, viewShare, viewShare]);
     const left = dockSplit("split-2", "column", [views, dockStack("stack-7", BOTTOM_PANELS, DEFAULT_BOTTOM_PANEL)], [WHOLE - bottomShare, bottomShare]);
     return dockLayoutOf(dockSplit("split-1", "row", [left, dockStack("stack-8", ["inspector", ENTITY_SYSTEMS_PANEL])], [WHOLE - inspectorShare, inspectorShare]));

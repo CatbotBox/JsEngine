@@ -50,7 +50,7 @@ import {UiModal} from "./popup/uiModal";
 import {UI_MODAL_THEME_RESOURCE_NAME, UiModalTheme} from "./popup/uiModalTheme";
 import {UiNumberField} from "./fields/uiNumberField";
 import {UiOffset} from "./node/uiOffset";
-import {UiPicker, UiPickerItem} from "./picker/uiPicker";
+import {UI_PICKER_ITEM_LISTINGS, UiPicker, UiPickerItem} from "./picker/uiPicker";
 import {UiPickerList} from "./picker/uiPickerList";
 import {UiPickerState} from "./picker/uiPickerState";
 import {UI_PICKER_THEME_RESOURCE_NAME, UiPickerTheme} from "./picker/uiPickerTheme";
@@ -101,7 +101,7 @@ function pickerItemFieldType(): StructFieldType {
     return {
         kind: "struct",
         typeName: UI_PICKER_ITEM_TYPE_NAME,
-        fields: structFields<UiPickerItem>().string("label").string("group").string("detail").boolean("disabled").build(),
+        fields: structFields<UiPickerItem>().string("label").string("group").string("detail").boolean("disabled").enum("listing", UI_PICKER_ITEM_LISTINGS).boolean("keepsOpen").build(),
         create: () => new UiPickerItem(),
     };
 }
@@ -576,7 +576,7 @@ export const UI_FOLDOUT_THEME_SCHEMA_ENTRY: SchemaEntry = {
 
 export const UI_PICKER_SCHEMA_ENTRY: SchemaEntry = {
     kind: "componentSchema",
-    build: () => componentSchema(UiPicker, "UiPicker").list("items", pickerItemFieldType()).string("placeholder").integer("chosen")
+    build: () => componentSchema(UiPicker, "UiPicker").list("items", pickerItemFieldType()).string("placeholder").integer("chosen").integer("highlighted")
         .category(ENGINE_COMPONENT_CATEGORIES.ui).build(),
 };
 

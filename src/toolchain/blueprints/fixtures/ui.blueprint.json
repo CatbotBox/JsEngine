@@ -1,0 +1,82 @@
+{
+  "format": "jsengine-blueprint",
+  "version": 1,
+  "component": {
+    "name": "Panel",
+    "category": "Blueprint Cases",
+    "requires": ["UiSlider"],
+    "includeDisabled": false
+  },
+  "variables": [
+    {
+      "name": "level",
+      "type": "number",
+      "default": 0
+    }
+  ],
+  "settings": {
+    "after": [],
+    "before": [],
+    "roles": "ClientAndServer",
+    "predicted": false
+  },
+  "nodes": [
+    {
+      "id": "clicked",
+      "type": "ui.click",
+      "at": [0, 0],
+      "values": {}
+    },
+    {
+      "id": "sayClicked",
+      "type": "debug.print",
+      "at": [240, 0],
+      "values": {
+        "value": "clicked"
+      }
+    },
+    {
+      "id": "changed",
+      "type": "ui.change",
+      "at": [480, 0],
+      "values": {}
+    },
+    {
+      "id": "level",
+      "type": "field.get",
+      "at": [720, 0],
+      "values": {
+        "field": "UiSlider.value"
+      }
+    },
+    {
+      "id": "store",
+      "type": "variable.set",
+      "at": [960, 0],
+      "values": {
+        "variable": "level"
+      }
+    },
+    {
+      "id": "submitted",
+      "type": "ui.submit",
+      "at": [1200, 0],
+      "values": {}
+    },
+    {
+      "id": "saySubmitted",
+      "type": "debug.print",
+      "at": [0, 160],
+      "values": {
+        "value": "submitted"
+      }
+    }
+  ],
+  "links": [
+    ["clicked.then", "sayClicked.in"],
+    ["changed.then", "store.in"],
+    ["level.value", "store.value"],
+    ["submitted.then", "saySubmitted.in"]
+  ],
+  "functions": []
+}

@@ -100,11 +100,11 @@ export class UiCellPassSystem extends System {
         const list = this.world.resources.tryGet(UiDrawList);
         if (grid === undefined || list === undefined || this.world.resources.tryGet(RenderCameraOverride)?.uiEnabled === false) return;
         const screen = grid.screenBuffer;
-        const kinds = list.kinds, roots = list.roots, geometry = list.geometry, scales = list.rootScales;
+        const kinds = list.kinds, slots = list.scaleSlots, geometry = list.geometry, scales = list.slotScales;
         this._images.beginFrame();
         for (let command = 0; command < list.count; command++) {
             const base = command * UI_DRAW_FLOATS;
-            const unit = scales[roots[command]];
+            const unit = scales[slots[command]];
             const clip = this._clip.snapEdges(
                 geometry[base + UI_DRAW_CLIP_LEFT], geometry[base + UI_DRAW_CLIP_TOP],
                 geometry[base + UI_DRAW_CLIP_RIGHT], geometry[base + UI_DRAW_CLIP_BOTTOM], unit, unit,

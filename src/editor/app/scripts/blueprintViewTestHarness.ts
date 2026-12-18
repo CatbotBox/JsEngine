@@ -1,0 +1,123 @@
+import {App, createSystems} from "@jsengine/engine/core";
+import type {Entity} from "@jsengine/engine/core";
+import type {Platform} from "@jsengine/engine/platform";
+import {insertRenderBackendMarker} from "@jsengine/engine/rendering";
+import type {RenderBackendKind} from "@jsengine/engine/rendering";
+import {parseSceneDocument, PrefabAsset} from "@jsengine/engine/scene";
+import type {ComponentSchemaRegistry, SchemaEntry} from "@jsengine/engine/scene";
+import {Parent} from "@jsengine/engine/translation";
+import {UI_MODAL_SYSTEMS, UI_TABS_SYSTEMS, UI_TREE_VIEW_SYSTEMS, UiKeyHandlers, UiLayout, UiList} from "@jsengine/engine/ui";
+import type {BlueprintCanvasController, BlueprintPaletteEntry, BlueprintReportProblem} from "../../model/blueprints";
+import {blueprintStateOf} from "../../model/blueprints/blueprintFileAccess";
+import {reportFor, TEST_PALETTE} from "../../model/blueprints/blueprintTestGraph";
+import {FakeInspectedWorld} from "../../model/fakeInspectedWorld";
+import type {FakeProjectWorldSession} from "../../model/fakeProjectWorldSession";
+import {MemoryProjectTree} from "../../model/memoryProjectTree";
+import {appPanelRegistry, loadPanelInto} from "./appPanelLoading";
+import {openFakeWorkspace} from "./appTestWorkspace";
+import {AppUiTestWorld} from "./appUiTestWorld";
+import {EditorAppBlueprintInputSystem} from "./blueprintCanvasInput";
+import {EditorAppBlueprintLinesSystem} from "./blueprintCanvasLines";
+import {EditorAppBlueprintNodesSystem} from "./blueprintCanvasNodes";
+import {EditorAppBlueprintDetails} from "./blueprintComponents";
+import {EditorAppBlueprintDetailsSystem} from "./blueprintDetails";
+import {EditorAppBlueprintGraphSystem} from "./blueprintGraphSelect";
+import {EditorAppBlueprintLiteralSystem} from "./blueprintLiteralEditor";
+import {EditorAppBlueprintLiteralPickSystem} from "./blueprintLiteralPicker";
+import {EditorAppBlueprintPaletteSystem} from "./blueprintPalettePicker";
+import {EditorAppBlueprintStatusSystem} from "./blueprintStatusLine";
+import {EditorAppBlueprintTabsSystem} from "./blueprintTabs";
+import {EditorAppBlueprintViewSystem} from "./blueprintViewPanel";
+import {EditorAppChoicePromptSystem} from "./choicePrompt";
+import {EditorAppCommandKeys} from "./commandKeys";
+import {EditorAppProject} from "./editorAppProject";
+import {FIELD_FORM_UI_SYSTEMS, markerSchemas} from "./fieldFormTestHarness";
+import {EditorAppHierarchySystem} from "./hierarchyPanel";
+import {EditorAppHierarchySelectionSystem} from "./hierarchySelection";
+import {HIERARCHY_PANEL_NAME, HIERARCHY_ROW_PREFAB, HIERARCHY_SCHEMAS, HIERARCHY_TREE_NAME} from "./hierarchyTestHarness";
+import * as inspectorComponents from "./inspectorComponents";
+import {EditorAppSceneTabsSystem} from "./sceneTabsStrip";
+import {SCENE_PANEL_SCHEMAS} from "./sceneViewTestHarness";
+import {EditorAppSystemInspectorSystem} from "./systemInspector";
+import * as systemsComponents from "./systemsComponents";
+import {EditorAppToolbarMenuSystem} from "./toolbarMenus";
+
+const PANEL_NAMES = ["scenePanel", "blueprintPanel", "inspectorPanel"];
+const SCREEN_WIDTH = 240;
+const SCREEN_HEIGHT = 48;
+const SCHEMAS: readonly SchemaEntry[] = [...SCENE_PANEL_SCHEMAS, ...HIERARCHY_SCHEMAS, ...markerSchemas([...Object.values(inspectorComponents), ...Object.values(systemsComponents), EditorAppBlueprintDetails])];
+const BLUEPRINT_SYSTEMS = [
+    EditorAppSceneTabsSystem, EditorAppBlueprintTabsSystem, EditorAppBlueprintViewSystem, EditorAppBlueprintInputSystem, EditorAppBlueprintNodesSystem, EditorAppBlueprintLinesSystem, EditorAppBlueprintLiteralSystem,
+    EditorAppBlueprintLiteralPickSystem, EditorAppBlueprintPaletteSystem, EditorAppBlueprintStatusSystem, EditorAppBlueprintDetailsSystem, EditorAppBlueprintGraphSystem, EditorAppChoicePromptSystem, EditorAppToolbarMenuSystem, EditorAppSystemInspectorSystem,
+];
+const HIERARCHY_SYSTEMS = [...UI_TREE_VIEW_SYSTEMS, EditorAppHierarchySystem, EditorAppHierarchySelectionSystem];
+const NOT_USED = (): Promise<never> => Promise.reject(new Error("not used"));
+
+export class BlueprintViewTestWorld extends AppUiTestWorld {
+    public readonly project: EditorAppProject;
+    public readonly files = new MemoryProjectTree();
+    public problems: readonly BlueprintReportProblem[] = [];
+    public palette: readonly BlueprintPaletteEntry[] = TEST_PALETTE;
+    public worldSession: FakeProjectWorldSession | undefined;
+    public readonly editorWorld = new FakeInspectedWorld();
+    private readonly named = new Map<string, Entity>();
+    private readonly registry: ComponentSchemaRegistry;
+    private readonly root: Entity;
+
+    public constructor(platform: Platform, backend: RenderBackendKind) {
+        super(new App({platform}).createWorld());
+        const world = this.world;
+        insertRenderBackendMarker(world, backend);
+        createSystems(world, [...BLUEPRINT_SYSTEMS, ...FIELD_FORM_UI_SYSTEMS, ...UI_TABS_SYSTEMS, ...UI_MODAL_SYSTEMS]);
+        this.registry = appPanelRegistry(world, {schemas: SCHEMAS, screenWidth: SCREEN_WIDTH, screenHeight: SCREEN_HEIGHT});
+        this.root = world.entityManager.createEntity("root", [Object.assign(new UiLayout(), {direction: "row"})]);
+        for (const panelName of PANEL_NAMES) this.addPanel(panelName);
+        const project = this.project = world.resources.getOrCreate(EditorAppProject);
+        project.ui.bind(world);
+        world.resources.getOrCreate(UiKeyHandlers).addAfterTextField(new EditorAppCommandKeys(world, project.commands, () => project.workspace));
+    }
+
+    public withHierarchy(): this {
+        createSystems(this.world, HIERARCHY_SYSTEMS);
+        this.addPanel(HIERARCHY_PANEL_NAME);
+        this.world.entityManager.getComponent<UiList>(this.entity(HIERARCHY_TREE_NAME), UiList)!.rowPrefab = new PrefabAsset(HIERARCHY_ROW_PREFAB.path, parseSceneDocument(HIERARCHY_ROW_PREFAB.document));
+        return this;
+    }
+
+    private addPanel(panelName: string): void {
+        loadPanelInto(this.world, this.registry, panelName, this.named);
+        this.world.entityManager.addComponent(this.entity(panelName), new Parent(this.root));
+    }
+
+    public get canvas(): BlueprintCanvasController {
+        return this.project.blueprints.canvas()!;
+    }
+
+    public entity(name: string): Entity {
+        const found = this.named.get(name);
+        if (found === undefined) throw new Error(`the panels have no entity named ${name}`);
+        return found;
+    }
+
+    public async open(path: string, text: string): Promise<void> {
+        await this.files.write(path, text);
+        const session = this.worldSession = openFakeWorkspace(this.project, this.editorWorld.client, this.files);
+        session.services = {
+            path: "/fixture", name: "Fixture", buildUnavailableReason: undefined, generate: NOT_USED, targetReport: NOT_USED, packageProject: NOT_USED, editorSettings: NOT_USED, updateEditorSettings: NOT_USED,
+            blueprintReport: request => Promise.resolve({...reportFor(blueprintStateOf(request.text, request.path)), palette: this.palette, problems: this.problems}),
+        };
+        await this.settle();
+        this.project.blueprints.open(path);
+        await this.settled();
+    }
+
+    public async settled(): Promise<void> {
+        await this.settle();
+        await this.project.blueprints.active?.whenSettled();
+        await this.settle();
+    }
+
+    public dispose(): void {
+        this.project.dispose();
+    }
+}

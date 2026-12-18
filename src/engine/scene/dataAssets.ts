@@ -10,7 +10,9 @@ import {dataAssetDocumentText, newDataAssetDocument, parseDataAssetDocument, rem
 import type {DataAssetDocument} from "./dataAssetDocument";
 import {hasEntityFields} from "./fieldSchema";
 import type {ResourceSchema} from "./fieldSchema";
+import {authoredOrDefaultJson} from "./fieldDefaults";
 import {decodeFieldValue, encodeFieldValue} from "./fieldValueCodec";
+import {encodeSavedFields} from "./savedFields";
 import {assignFieldValue} from "./fieldAssignment";
 import type {FieldDecodeContext, FieldEncodeContext} from "./fieldValueCodec";
 import {platformSceneAssetLoader} from "./sceneAssets";
@@ -68,14 +70,18 @@ function dataAssetSchemaOf(registry: ComponentSchemaRegistry, asset: Resource, l
     return schema;
 }
 
-function encodeFields(registry: ComponentSchemaRegistry, schema: ResourceSchema, asset: Resource): SceneFieldValues {
-    const context: FieldEncodeContext = {
+function encodeContextOf(registry: ComponentSchemaRegistry): FieldEncodeContext {
+    return {
         sceneIdOf: () => undefined,
         reportDanglingEntity: ignore,
         reportUnsavedAsset: ignore,
         inlineSpriteImageEncodings: new Map<SpriteImage, string>(),
         fieldTypes: registry,
     };
+}
+
+function encodeFields(registry: ComponentSchemaRegistry, schema: ResourceSchema, asset: Resource): SceneFieldValues {
+    const context = encodeContextOf(registry);
     const values = fieldsOf(asset);
     const fields: SceneFieldValues = {};
     for (const field of schema.fields) fields[field.key] = encodeFieldValue(field, values[field.key], context, `${schema.name}.${field.key}`);
@@ -88,7 +94,7 @@ export function encodeDataAssetFields(registry: ComponentSchemaRegistry, asset: 
 
 export function serializeDataAsset(registry: ComponentSchemaRegistry, asset: Resource): string {
     const schema = dataAssetSchemaOf(registry, asset, "serializeDataAsset");
-    return dataAssetDocumentText(newDataAssetDocument(schema.name, encodeFields(registry, schema, asset)));
+    return dataAssetDocumentText(newDataAssetDocument(schema.name, encodeSavedFields(schema.fields, asset, encodeContextOf(registry), schema.name)));
 }
 
 export class DataAssets extends Resource {
@@ -152,10 +158,6 @@ export class DataAssets extends Resource {
         return asset;
     }
 
-    public serialize(asset: Resource): string {
-        return serializeDataAsset(this.registry, asset);
-    }
-
     private recordSchemaChanges(path: string, changes: readonly SchemaChange[]): void {
         if (changes.length === 0) {
             this.changesByPath.delete(path);
@@ -204,9 +206,10 @@ export class DataAssets extends Resource {
             collector.add(schema.name, addedKeys, unknownKeys);
             context.reportSchemaChange = (typeName, nestedAddedKeys, nestedRemovedKeys) => collector.add(typeName, nestedAddedKeys, nestedRemovedKeys);
         }
-        const decoded = schema.fields
-            .filter(field => document.fields[field.key] !== undefined)
-            .map(field => ({key: field.key, value: decodeFieldValue(field, document.fields[field.key], context, `${path} ${schema.name}.${field.key}`)}));
+        const decoded = schema.fields.flatMap(field => {
+            const json = authoredOrDefaultJson(field, document.fields[field.key]);
+            return json === undefined ? [] : [{key: field.key, value: decodeFieldValue(field, json, context, `${path} ${schema.name}.${field.key}`)}];
+        });
         const asset = schema.create();
         const values = fieldsOf(asset);
         for (const {key, value} of decoded) values[key] = value;

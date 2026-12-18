@@ -2,7 +2,7 @@ import type {Component, ComponentCtor, Entity} from "../core";
 import {NULL_ENTITY} from "../core/entity";
 import {asFloat32Array, fromFloat32Array} from "../math/types/vec";
 import type {ReadonlyVec} from "../math/types/vec";
-import {createStructValue} from "./fieldDefaults";
+import {authoredOrDefaultJson, createStructValue} from "./fieldDefaults";
 import {isEntityField} from "./fieldSchema";
 import type {ComponentSchema, FieldSchema, FieldType, StructFieldType} from "./fieldSchema";
 import {decodeFieldValue, readSceneEntityId} from "./fieldValueCodec";
@@ -206,7 +206,7 @@ class VectorViewWrite implements FieldWrite {
 function structMemberValues(type: StructFieldType, json: SceneJsonObject, scope: PrefabFieldScope, path: string): StructMemberValue[] {
     const members: StructMemberValue[] = [];
     for (const member of type.fields) {
-        const memberJson = json[member.key];
+        const memberJson = authoredOrDefaultJson(member, json[member.key]);
         if (memberJson === undefined) continue;
         const memberPath = `${path}.${member.key}`;
         const decoded = decodeFieldValue(member, memberJson, scope.context, memberPath);

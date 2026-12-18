@@ -10,6 +10,8 @@ import type {PixelPresenterSize} from "./pixelPresenter";
 const ENDIANNESS_PROBE = 1;
 const NOT_LITTLE_ENDIAN = "PixelFramebuffer writes RGBA bytes through a Uint32Array view and needs a little-endian platform";
 
+export const FRONTMOST_DEPTH = Number.NEGATIVE_INFINITY;
+
 function platformIsLittleEndian(): boolean {
     return new Uint8Array(new Uint32Array([ENDIANNESS_PROBE]).buffer)[0] === ENDIANNESS_PROBE;
 }
@@ -87,6 +89,15 @@ export class PixelFramebuffer extends Resource {
         if (this._depth[index] < depth) return;
         this._depth[index] = depth;
         this._pixels[index] = pixelOfRgb(rgb);
+    }
+
+    public fillFrontmostRgb(leftPx: number, topPx: number, rightPx: number, bottomPx: number, rgb: number): void {
+        const pixel = pixelOfRgb(rgb), widthPx = this._widthPx, pixels = this._pixels, depth = this._depth;
+        for (let y = topPx; y < bottomPx; y++) {
+            const rowStart = y * widthPx;
+            pixels.fill(pixel, rowStart + leftPx, rowStart + rightPx);
+            depth.fill(FRONTMOST_DEPTH, rowStart + leftPx, rowStart + rightPx);
+        }
     }
 
     public blendRgb(index: number, depth: number, rgb: number, alpha: number): void {

@@ -1556,6 +1556,130 @@
           "tint": 3368703
         }
       }
+    },
+    {
+      "id": 72,
+      "name": "galleryBlueprints",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 34
+        },
+        "UiLayout": {
+          "direction": "column",
+          "gap": 1,
+          "paddingLeft": 1,
+          "paddingRight": 1
+        },
+        "UiSize": {
+          "widthMode": "fill",
+          "width": 1,
+          "heightMode": "fill",
+          "height": 1
+        },
+        "GalleryPanel": {
+          "panel": "blueprints",
+          "title": "Blueprints",
+          "minimumWidth": 24,
+          "minimumHeight": 8
+        }
+      }
+    },
+    {
+      "id": 73,
+      "name": "blueprintsButton",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 72
+        },
+        "UiText": {
+          "text": "Slide the marker"
+        },
+        "UiButton": {},
+        "GalleryTweenButton": {
+          "marker": 75
+        }
+      }
+    },
+    {
+      "id": 74,
+      "name": "blueprintsTrack",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 72
+        },
+        "UiLayout": {
+          "direction": "row"
+        },
+        "UiSize": {
+          "widthMode": "fill",
+          "width": 1,
+          "heightMode": "fixed",
+          "height": 1
+        }
+      }
+    },
+    {
+      "id": 75,
+      "name": "blueprintsMarker",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 74
+        },
+        "UiImage": {
+          "image": {
+            "rows": [
+              "####",
+              "####"
+            ],
+            "palette": [
+              {
+                "char": "#",
+                "rgb": "#ffffff"
+              }
+            ]
+          },
+          "tint": "#47c8ff",
+          "opacity": 1
+        },
+        "UiOffset": {
+          "x": 0,
+          "y": 0,
+          "anchorX": 0,
+          "anchorY": 0
+        }
+      }
+    },
+    {
+      "id": 76,
+      "name": "blueprintsSlider",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 72
+        },
+        "UiText": {
+          "text": ""
+        },
+        "UiButton": {},
+        "UiSlider": {
+          "value": 1,
+          "min": 0,
+          "max": 1,
+          "step": 0.1,
+          "decimals": 1
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 20
+        },
+        "GalleryOpacitySlider": {
+          "marker": 75
+        }
+      }
     }
   ]
 }
