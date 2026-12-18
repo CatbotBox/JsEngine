@@ -8,12 +8,14 @@ import {SPRITE_PATTERN_FILE_SUFFIX} from "../../engine/rendering/2d/spritePatter
 import {WGSL_FILE_SUFFIX} from "../../engine/rendering/shaderSource";
 import {DATA_ASSET_FILE_SUFFIX} from "../../engine/scene/dataAssetDocument";
 import type {EditorStorage} from "./editorStorage";
+import {pictureOf} from "./fileTypePictures";
+import type {BuiltInPicture} from "./fileTypePictures";
 import {IMAGE_EXTENSIONS, MESH_EXTENSIONS, PREFAB_EXTENSION, SCENE_EXTENSION} from "./projectFiles";
 import type {ProjectItemRef} from "./projectFiles";
 
 export interface FileTypeIcon {
-    readonly text: string;
-    readonly background: string;
+    readonly picture: string;
+    readonly color: string;
 }
 
 export type FileTypeOrigin = "builtIn" | "added";
@@ -22,6 +24,7 @@ export interface FileTypeRow {
     readonly fileType: string;
     readonly icon: FileTypeIcon;
     readonly defaultIcon: FileTypeIcon;
+    readonly text: string;
     readonly origin: FileTypeOrigin;
     readonly changed: boolean;
 }
@@ -42,8 +45,13 @@ const HEX_COLOR = /^#[0-9a-f]{6}$/;
 const PATH_SEPARATORS = /[\\/]/;
 const FIRST_VERSION = 0;
 
-function iconOf(text: string, background: string): FileTypeIcon {
-    return {text, background};
+interface FileTypeLook {
+    readonly icon: FileTypeIcon;
+    readonly text: string;
+}
+
+function lookOf(picture: BuiltInPicture, color: string, text: string): FileTypeLook {
+    return {icon: {picture, color}, text};
 }
 
 export function suffixIconText(suffix: string): string {
@@ -51,39 +59,39 @@ export function suffixIconText(suffix: string): string {
     return (parts[0] ?? suffix).toUpperCase().slice(0, MAX_ICON_TEXT_LENGTH);
 }
 
-function suffixIcons(suffixes: readonly string[], background: string): [string, FileTypeIcon][] {
-    return suffixes.map(suffix => [suffix, iconOf(suffixIconText(suffix), background)]);
+function suffixLooks(suffixes: readonly string[], picture: BuiltInPicture, color: string): [string, FileTypeLook][] {
+    return suffixes.map(suffix => [suffix, lookOf(picture, color, suffixIconText(suffix))]);
 }
 
-const OTHER_FILE_ICON = iconOf("FILE", "#2a3445");
+const OTHER_FILE_LOOK = lookOf("file", "#a3adbb", "FILE");
 
-const BUILT_IN_ICONS: ReadonlyMap<string, FileTypeIcon> = new Map<string, FileTypeIcon>([
-    [FOLDER_FILE_TYPE, iconOf("DIR", "#5a4a1f")],
-    [OTHER_FILE_TYPE, OTHER_FILE_ICON],
-    [SCENE_EXTENSION, iconOf("SCN", "#1f4a6b")],
-    [PREFAB_EXTENSION, iconOf("PFB", "#24508a")],
-    [DATA_ASSET_FILE_SUFFIX, iconOf("DATA", "#1f5a55")],
-    [BLUEPRINT_FILE_SUFFIX, iconOf("BLPR", "#2d3a8a")],
-    [SPRITE_PATTERN_FILE_SUFFIX, iconOf("PAT", "#3a5a2d")],
-    [SPRITE_ANIMATION_FILE_SUFFIX, iconOf("ANIM", "#5a2d4a")],
-    [TEXT_ANIMATION_FILE_SUFFIX, iconOf("TANM", "#6b2d33")],
-    [EASE_CURVE_FILE_SUFFIX, iconOf("CRV", "#1f3f6b")],
-    [AUDIO_CLIP_SIDECAR_SUFFIX, iconOf("CLIP", "#3a3f5a")],
-    ...suffixIcons(MESH_EXTENSIONS, "#4a2d6b"),
-    [MTL_SUFFIX, iconOf("MTL", "#3f2d5a")],
-    ...suffixIcons(IMAGE_EXTENSIONS, "#2d5a3a"),
-    ...suffixIcons(AUDIO_CLIP_FILE_SUFFIXES, "#2d4a5a"),
-    ...suffixIcons(PROJECT_ENTRY_EXTENSIONS, "#6b4a1f"),
-    [JSON_SUFFIX, iconOf("JSON", "#5a5a1f")],
-    [WGSL_FILE_SUFFIX, iconOf("WGSL", "#6b1f3f")],
-    [CSS_SUFFIX, iconOf("CSS", "#1f5a6b")],
-    [HTML_SUFFIX, iconOf("HTML", "#6b3a1f")],
-    [MARKDOWN_SUFFIX, iconOf("MD", "#404a5a")],
-    [TEXT_SUFFIX, iconOf("TXT", "#4a4a4a")],
+const BUILT_IN_LOOKS: ReadonlyMap<string, FileTypeLook> = new Map<string, FileTypeLook>([
+    [FOLDER_FILE_TYPE, lookOf("folder", "#e0a84a", "DIR")],
+    [OTHER_FILE_TYPE, OTHER_FILE_LOOK],
+    [SCENE_EXTENSION, lookOf("mountain", "#4fb4e8", "SCN")],
+    [PREFAB_EXTENSION, lookOf("package", "#6f8ef7", "PFB")],
+    [DATA_ASSET_FILE_SUFFIX, lookOf("database", "#3ec2a6", "DATA")],
+    [BLUEPRINT_FILE_SUFFIX, lookOf("workflow", "#9b7df3", "BLPR")],
+    [SPRITE_PATTERN_FILE_SUFFIX, lookOf("layout-grid", "#8fd15c", "PAT")],
+    [SPRITE_ANIMATION_FILE_SUFFIX, lookOf("clapperboard", "#e87cc2", "ANIM")],
+    [TEXT_ANIMATION_FILE_SUFFIX, lookOf("film", "#e0607a", "TANM")],
+    [EASE_CURVE_FILE_SUFFIX, lookOf("spline", "#d6cf55", "CRV")],
+    [AUDIO_CLIP_SIDECAR_SUFFIX, lookOf("audio-lines", "#94a8e6", "CLIP")],
+    ...suffixLooks(MESH_EXTENSIONS, "box", "#b97ef0"),
+    [MTL_SUFFIX, lookOf("palette", "#dd9ee6", "MTL")],
+    ...suffixLooks(IMAGE_EXTENSIONS, "file-image", "#5ec982"),
+    ...suffixLooks(AUDIO_CLIP_FILE_SUFFIXES, "file-audio", "#4ab9cc"),
+    ...suffixLooks(PROJECT_ENTRY_EXTENSIONS, "file-code", "#f2d35b"),
+    [JSON_SUFFIX, lookOf("file-json", "#f09a55", "JSON")],
+    [WGSL_FILE_SUFFIX, lookOf("cpu", "#ff6bd0", "WGSL")],
+    [CSS_SUFFIX, lookOf("paintbrush", "#57c7f0", "CSS")],
+    [HTML_SUFFIX, lookOf("code-xml", "#f07848", "HTML")],
+    [MARKDOWN_SUFFIX, lookOf("file-text", "#a8c0e0", "MD")],
+    [TEXT_SUFFIX, lookOf("file-text", "#c8c8c8", "TXT")],
 ]);
 
 export function builtInFileTypes(): readonly string[] {
-    return [...BUILT_IN_ICONS.keys()];
+    return [...BUILT_IN_LOOKS.keys()];
 }
 
 export function isSuffixFileType(fileType: string): boolean {
@@ -94,22 +102,17 @@ export function normalizedSuffix(typed: string): string {
     return typed.trim().toLowerCase();
 }
 
-export function iconTextOf(typed: string): string | undefined {
-    const text = typed.trim().slice(0, MAX_ICON_TEXT_LENGTH);
-    return text.length === 0 ? undefined : text;
-}
-
-export function iconBackgroundOf(typed: string): string | undefined {
-    const background = typed.trim().toLowerCase();
-    return HEX_COLOR.test(background) ? background : undefined;
+export function iconColorOf(typed: string): string | undefined {
+    const color = typed.trim().toLowerCase();
+    return HEX_COLOR.test(color) ? color : undefined;
 }
 
 function sameIcon(a: FileTypeIcon, b: FileTypeIcon): boolean {
-    return a.text === b.text && a.background === b.background;
+    return a.picture === b.picture && a.color === b.color;
 }
 
-function addedIconOf(suffix: string): FileTypeIcon {
-    return iconOf(suffixIconText(suffix), OTHER_FILE_ICON.background);
+function addedLookOf(suffix: string): FileTypeLook {
+    return {icon: OTHER_FILE_LOOK.icon, text: suffixIconText(suffix)};
 }
 
 function suffixShapeProblem(suffix: string): string | undefined {
@@ -131,10 +134,18 @@ function isRecord(value: unknown): value is Readonly<Record<string, unknown>> {
     return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
-function storedIconOf(value: unknown): FileTypeIcon | undefined {
-    if (!isRecord(value) || typeof value.text !== "string" || typeof value.background !== "string") return undefined;
-    const text = iconTextOf(value.text), background = iconBackgroundOf(value.background);
-    return text === undefined || background === undefined ? undefined : iconOf(text, background);
+function storedTextOf(value: unknown): string | undefined {
+    return typeof value === "string" ? value : undefined;
+}
+
+function storedIconOf(value: unknown, defaultIcon: FileTypeIcon): FileTypeIcon | undefined {
+    if (!isRecord(value)) return undefined;
+    const storedPicture = storedTextOf(value.picture), storedColor = storedTextOf(value.color) ?? storedTextOf(value.background);
+    const picture = storedPicture === undefined ? undefined : pictureOf(storedPicture);
+    const color = storedColor === undefined ? undefined : iconColorOf(storedColor);
+    if (picture === undefined && color === undefined) return undefined;
+    const icon = {picture: picture ?? defaultIcon.picture, color: color ?? defaultIcon.color};
+    return sameIcon(icon, defaultIcon) ? undefined : icon;
 }
 
 function parsedJson(text: string): unknown {
@@ -149,12 +160,12 @@ function storedIconsOf(text: string | null): StoredIcons {
     const data = text === null ? undefined : parsedJson(text);
     if (!isRecord(data)) return NO_STORED_ICONS;
     const added = Array.isArray(data.added) ? data.added.filter((suffix): suffix is string => typeof suffix === "string") : [];
-    const validAdded = [...new Set(added.map(normalizedSuffix))].filter(suffix => suffixShapeProblem(suffix) === undefined && !BUILT_IN_ICONS.has(suffix));
-    const known = new Set([...BUILT_IN_ICONS.keys(), ...validAdded]);
+    const validAdded = [...new Set(added.map(normalizedSuffix))].filter(suffix => suffixShapeProblem(suffix) === undefined && !BUILT_IN_LOOKS.has(suffix));
     const icons = new Map<string, FileTypeIcon>();
     for (const [fileType, value] of Object.entries(isRecord(data.icons) ? data.icons : {})) {
-        const icon = storedIconOf(value);
-        if (icon !== undefined && known.has(fileType)) icons.set(fileType, icon);
+        const defaultLook = BUILT_IN_LOOKS.get(fileType) ?? (validAdded.includes(fileType) ? addedLookOf(fileType) : undefined);
+        const icon = defaultLook === undefined ? undefined : storedIconOf(value, defaultLook.icon);
+        if (icon !== undefined) icons.set(fileType, icon);
     }
     return {icons, added: validAdded};
 }
@@ -176,18 +187,31 @@ export class FileTypeIcons {
 
     public rows(): FileTypeRow[] {
         this.loaded();
-        const builtIn = [...BUILT_IN_ICONS].map(([fileType, defaultIcon]) => this.rowOf(fileType, defaultIcon, "builtIn"));
-        return [...builtIn, ...this._added.map(suffix => this.rowOf(suffix, addedIconOf(suffix), "added"))];
+        const builtIn = [...BUILT_IN_LOOKS].map(([fileType, look]) => this.rowOf(fileType, look, "builtIn"));
+        return [...builtIn, ...this._added.map(suffix => this.rowOf(suffix, addedLookOf(suffix), "added"))];
     }
 
     public has(fileType: string): boolean {
         this.loaded();
-        return BUILT_IN_ICONS.has(fileType) || this._added.includes(fileType);
+        return BUILT_IN_LOOKS.has(fileType) || this._added.includes(fileType);
     }
 
     public iconOf(fileType: string): FileTypeIcon {
         this.loaded();
-        return this._changed.get(fileType) ?? this.defaultIconOf(fileType) ?? this.iconOf(OTHER_FILE_TYPE);
+        return this._changed.get(fileType) ?? this.defaultLookOf(fileType)?.icon ?? this.iconOf(OTHER_FILE_TYPE);
+    }
+
+    public textOf(fileType: string): string {
+        this.loaded();
+        return (this.defaultLookOf(fileType) ?? OTHER_FILE_LOOK).text;
+    }
+
+    public textOfItem(item: ProjectItemRef): string {
+        return this.textOf(this.fileTypeOfItem(item));
+    }
+
+    public fileTypeOfItem(item: ProjectItemRef): string {
+        return item.kind === "folder" ? FOLDER_FILE_TYPE : this.fileTypeOfPath(item.path);
     }
 
     public fileTypeOfPath(path: string): string {
@@ -201,7 +225,7 @@ export class FileTypeIcons {
     }
 
     public iconOfItem(item: ProjectItemRef): FileTypeIcon {
-        return item.kind === "folder" ? this.iconOf(FOLDER_FILE_TYPE) : this.iconOfPath(item.path);
+        return this.iconOf(this.fileTypeOfItem(item));
     }
 
     public isChanged(fileType: string): boolean {
@@ -210,22 +234,22 @@ export class FileTypeIcons {
     }
 
     public setIcon(fileType: string, icon: FileTypeIcon): void {
-        const defaultIcon = this.has(fileType) ? this.defaultIconOf(fileType) : undefined;
-        const text = iconTextOf(icon.text), background = iconBackgroundOf(icon.background);
-        if (defaultIcon === undefined || text === undefined || background === undefined) return;
-        const wanted = iconOf(text, background);
+        const defaultIcon = this.has(fileType) ? this.defaultLookOf(fileType)?.icon : undefined;
+        const picture = pictureOf(icon.picture), color = iconColorOf(icon.color);
+        if (defaultIcon === undefined || picture === undefined || color === undefined) return;
+        const wanted = {picture, color};
         if (sameIcon(wanted, this.iconOf(fileType))) return;
         if (sameIcon(wanted, defaultIcon)) this._changed.delete(fileType);
         else this._changed.set(fileType, wanted);
         this.saved();
     }
 
-    public setText(fileType: string, typed: string): void {
-        this.setIcon(fileType, {...this.iconOf(fileType), text: typed});
+    public setPicture(fileType: string, picture: string): void {
+        this.setIcon(fileType, {...this.iconOf(fileType), picture});
     }
 
-    public setBackground(fileType: string, background: string): void {
-        this.setIcon(fileType, {...this.iconOf(fileType), background});
+    public setColor(fileType: string, color: string): void {
+        this.setIcon(fileType, {...this.iconOf(fileType), color});
     }
 
     public addProblem(typed: string): string | undefined {
@@ -263,13 +287,13 @@ export class FileTypeIcons {
         this.saved();
     }
 
-    private rowOf(fileType: string, defaultIcon: FileTypeIcon, origin: FileTypeOrigin): FileTypeRow {
+    private rowOf(fileType: string, look: FileTypeLook, origin: FileTypeOrigin): FileTypeRow {
         const changed = this._changed.get(fileType);
-        return {fileType, icon: changed ?? defaultIcon, defaultIcon, origin, changed: changed !== undefined};
+        return {fileType, icon: changed ?? look.icon, defaultIcon: look.icon, text: look.text, origin, changed: changed !== undefined};
     }
 
-    private defaultIconOf(fileType: string): FileTypeIcon | undefined {
-        return BUILT_IN_ICONS.get(fileType) ?? (this._added.includes(fileType) ? addedIconOf(fileType) : undefined);
+    private defaultLookOf(fileType: string): FileTypeLook | undefined {
+        return BUILT_IN_LOOKS.get(fileType) ?? (this._added.includes(fileType) ? addedLookOf(fileType) : undefined);
     }
 
     private loaded(): void {
@@ -289,7 +313,7 @@ export class FileTypeIcons {
     }
 
     private changedTypes(): void {
-        this._suffixesLongestFirst = [...BUILT_IN_ICONS.keys(), ...this._added].filter(isSuffixFileType).sort((a, b) => b.length - a.length);
+        this._suffixesLongestFirst = [...BUILT_IN_LOOKS.keys(), ...this._added].filter(isSuffixFileType).sort((a, b) => b.length - a.length);
         this._version++;
     }
 }

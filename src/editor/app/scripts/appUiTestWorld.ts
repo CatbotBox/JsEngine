@@ -46,6 +46,13 @@ export class AppUiTestWorld {
         await this.frame({type: "pointerUp", button: PointerButton.Left, x, y, ...NO_MODIFIERS});
     }
 
+    public async doubleClick(entity: Entity): Promise<void> {
+        const rect = this.component(entity, UiRect);
+        const x = rect.x + rect.width * HALF, y = rect.y + 1;
+        const down = {type: "pointerDown", button: PointerButton.Left, x, y, ...NO_MODIFIERS} as const, up = {type: "pointerUp", button: PointerButton.Left, x, y, ...NO_MODIFIERS} as const;
+        await this.frame({type: "pointerMove", x, y, ...NO_MODIFIERS}, down, up, down, up);
+    }
+
     public async press(key: Key): Promise<void> {
         await this.frame({type: "keyDown", key, repeat: false, ...NO_MODIFIERS}, {type: "keyUp", key, ...NO_MODIFIERS});
     }

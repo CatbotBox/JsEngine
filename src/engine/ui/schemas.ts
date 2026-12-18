@@ -30,7 +30,7 @@ import {UiFoldoutState} from "./foldout/uiFoldoutState";
 import {UI_FOLDOUT_THEME_RESOURCE_NAME, UiFoldoutTheme} from "./foldout/uiFoldoutTheme";
 import {UiFocusScope} from "./input/uiFocusScope";
 import {UI_HIT_TEST_MODES, UiHitTest} from "./input/uiHitTest";
-import {UiImage} from "./node/uiImage";
+import {UI_IMAGE_FITS, UiImage} from "./node/uiImage";
 import {UiInteractable} from "./input/uiInteractable";
 import {UiLayout} from "./node/uiLayout";
 import {UI_LIST_SELECTION_MODES, UiList} from "./list/uiList";
@@ -148,7 +148,7 @@ export const UI_TEXT_SCHEMA_ENTRY: SchemaEntry = {
 
 export const UI_IMAGE_SCHEMA_ENTRY: SchemaEntry = {
     kind: "componentSchema",
-    build: () => componentSchema(UiImage, "UiImage").spriteImage("image").rgb("tint").number("opacity").category(ENGINE_COMPONENT_CATEGORIES.ui).build(),
+    build: () => componentSchema(UiImage, "UiImage").spriteImage("image").rgb("tint").number("opacity").enum("fit", UI_IMAGE_FITS).category(ENGINE_COMPONENT_CATEGORIES.ui).build(),
 };
 
 export const UI_WORLD_VIEW_SCHEMA_ENTRY: SchemaEntry = {

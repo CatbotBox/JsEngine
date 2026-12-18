@@ -80,3 +80,6 @@ a browser to log in). `bun run web:serve --prod` serves the same build locally.
 - `src/hosts/web/coi-serviceworker.js`: [coi-serviceworker](https://github.com/gzuidhof/coi-serviceworker) v0.1.7 by
   Guido Zuidhof and contributors, MIT License, vendored unmodified.
 - `src/hosts/terminal/ansi/ansiKeyDecoder.ts`: a port of Node.js's readline key decoder, MIT License.
+- `assets/editor/fileIcons/` and `src/editor/app/scripts/fileIconPictureAlphas.ts`: icons from [Lucide](https://lucide.dev)
+  v1.94.0 (`lucide-static`), ISC License (`assets/editor/fileIcons/LICENSE`), rasterised to white-on-transparent PNGs
+  by `scripts/generateFileIconPictures.ts`.

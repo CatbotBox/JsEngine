@@ -8,7 +8,7 @@ import {WINDOW_SPACING as spacing} from "./editorCssSpacing";
 import {hierarchyCaptionText} from "./hierarchyCountText";
 import {WINDOW_BLUEPRINT_LOOK} from "./windowBlueprintLook";
 import {WINDOW_CONSOLE_FILTERS} from "./windowConsoleLook";
-import {BADGE_FOREGROUND} from "./projectItemLook";
+import {pictureBoxOf} from "./projectItemLook";
 
 const NO_START_SUFFIX = "";
 const READ_ONLY_BADGE_TEXT = "read-only";
@@ -67,6 +67,7 @@ export const WINDOW_APP_LOOK: EditorAppLook = {
         badgeHeight: spacing.projectItemIconHeight,
         badgeCornerRadius: WINDOW_SHAPES.badgeRadius,
         itemCornerRadius: WINDOW_SHAPES.projectItemRadius,
+        pictureOrNone: pictureBoxOf("grid"),
     },
     spacings: {
         menuBar: {layout: {paddingLeft: spacing.menuBarPaddingX, paddingRight: spacing.menuBarPaddingX, paddingTop: spacing.menuBarPaddingY, paddingBottom: spacing.menuBarPaddingY}},
@@ -147,7 +148,7 @@ export const WINDOW_APP_LOOK: EditorAppLook = {
     consoleColumnsOrNone: {marker: spacing.consoleMarkerWidth, time: spacing.consoleTimeWidth},
     consoleFiltersOrNone: WINDOW_CONSOLE_FILTERS,
     consoleDividerOrNone: EDITOR_CSS_RULE_COLORS.consoleEntryBorder,
-    folderBadgeForegroundOrNone: BADGE_FOREGROUND,
+    folderPictureOrNone: pictureBoxOf("tree"),
     startSceneSuffix: NO_START_SUFFIX,
     floatingPanelStep: cssPxAcross(EDITOR_CSS_PX.hairline),
     blueprint: WINDOW_BLUEPRINT_LOOK,
