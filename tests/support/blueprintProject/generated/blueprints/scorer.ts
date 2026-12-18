@@ -21,18 +21,19 @@ export class Scorer extends Component {
     public lastCount = 0;
 
     public static raiseScored(world: World, entity: Entity, points: number): void {
-        if (!world.entityManager.exists(entity) || !world.entityManager.hasComponent(entity, Scorer) || !world.entityManager.isEnabled(entity)) return;
-        world.resources.getOrCreate(ScorerEvents).scored.push({entity, points});
+        if (!world.entityManager.exists(entity) || !world.entityManager.hasComponent(entity, Scorer) || !world.entityManager.isEnabled(entity) || !world.tryGetSystem(ScorerSystem)?.enabled) return;
+        world.resources.getOrCreate(ScorerEvents).scored.push({entity, points}, world.time.tickCount);
     }
 
     public static raiseCounted(world: World, entity: Entity, count: number): void {
-        if (!world.entityManager.exists(entity) || !world.entityManager.hasComponent(entity, Scorer) || !world.entityManager.isEnabled(entity)) return;
-        world.resources.getOrCreate(ScorerEvents).counted.push({entity, count});
+        if (!world.entityManager.exists(entity) || !world.entityManager.hasComponent(entity, Scorer) || !world.entityManager.isEnabled(entity) || !world.tryGetSystem(ScorerSystem)?.enabled) return;
+        world.resources.getOrCreate(ScorerEvents).counted.push({entity, count}, world.time.tickCount);
     }
 }
 
-const NO_CALLS = 0;
+const ONE_TICK = 1;
 const FIRST_CALL = 0;
+const NO_CALLS = 0;
 const READ_ONLY = true;
 const WITH_ENTITY = {includeEntity: true} as const;
 const UPDATE_ROWS = {write: {scorer: Scorer}};
@@ -56,17 +57,34 @@ interface CountedCall {
 class CallQueue<Call> {
     private queued: Call[] = [];
     private taken: Call[] = [];
+    private readonly ticks: number[] = [];
 
-    public push(call: Call): void {
+    public push(call: Call, tick: number): void {
+        this.dropRaisedBefore(tick - ONE_TICK);
         this.queued.push(call);
+        this.ticks.push(tick);
     }
 
-    public take(): readonly Call[] {
+    public take(tick: number): readonly Call[] {
+        this.dropRaisedBefore(tick - ONE_TICK);
         const calls = this.queued;
         this.queued = this.taken;
         this.queued.length = 0;
+        this.ticks.length = 0;
         this.taken = calls;
         return calls;
+    }
+
+    public restamp(tick: number): void {
+        this.ticks.fill(tick);
+    }
+
+    private dropRaisedBefore(tick: number): void {
+        let stale = FIRST_CALL;
+        while (stale < this.ticks.length && this.ticks[stale] < tick) stale++;
+        if (stale === FIRST_CALL) return;
+        this.queued.splice(FIRST_CALL, stale);
+        this.ticks.splice(FIRST_CALL, stale);
     }
 }
 
@@ -100,10 +118,21 @@ export class ScorerSystem extends System {
         this.requireAnyForUpdate(this._owners);
     }
 
+    override onEnable(): void {
+        const events = this.world.resources.tryGet(ScorerEvents);
+        if (events === undefined) return;
+        events.scored.restamp(this.world.time.tickCount);
+        events.counted.restamp(this.world.time.tickCount);
+    }
+
+    protected override onDestroy(): void {
+        this.world.resources.remove(ScorerEvents);
+    }
+
     onUpdate(): void {
         if (globalThis.JSENGINE_BLUEPRINT_TRACE) trace = blueprintGraphTrace(this, "Scorer", "blueprints/scorer.blueprint.json");
-        this._scoredCalls = this.world.resources.getOrCreate(ScorerEvents).scored.take();
-        this._countedCalls = this.world.resources.getOrCreate(ScorerEvents).counted.take();
+        this._scoredCalls = this.world.resources.getOrCreate(ScorerEvents).scored.take(this.world.time.tickCount);
+        this._countedCalls = this.world.resources.getOrCreate(ScorerEvents).counted.take(this.world.time.tickCount);
         if (this._scoredCalls.length === NO_CALLS && this._countedCalls.length === NO_CALLS) return;
         if (globalThis.JSENGINE_BLUEPRINT_TRACE) this._owners.stream(UPDATE_ROWS, WITH_ENTITY).consume(tracedRows(trace, this._updateRow));
         else this._owners.stream(UPDATE_ROWS, WITH_ENTITY).consume(this._updateRow);

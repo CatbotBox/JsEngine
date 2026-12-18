@@ -1,5 +1,7 @@
 import type {BlueprintComponent, BlueprintParameter} from "../../engine/blueprints/blueprintDocument";
 import {GENERATED_INDENT} from "../generate/generatedModule";
+import {callQueueLines, FIRST_CALL_HINT, FIRST_CALL_VALUE, ONE_TICK_HINT, ONE_TICK_VALUE, queueKeepingLines, tickOf} from "./blueprintCallQueue";
+import type {CallQueueNames} from "./blueprintCallQueue";
 import type {CustomEvent} from "./blueprintCustomEvents";
 import {ENTITY_TYPE, RESOURCE_CLASS, VEC, WORLD_TYPE} from "./blueprintEngineNames";
 import {ENTITY_PARAMETER, raiseMethodName, WORLD_PARAMETER} from "./blueprintInteropNames";
@@ -25,7 +27,7 @@ function isVector(parameter: BlueprintParameter): boolean {
 
 export class EventQueueLines {
     private readonly callTypes = new Map<string, string>();
-    private queueClass: string | undefined;
+    private queueNames: CallQueueNames | undefined;
     private eventsClass: string | undefined;
 
     public constructor(private readonly module: BlueprintModule, private readonly events: ReadonlyMap<string, CustomEvent>, private readonly component: BlueprintComponent) {
@@ -34,9 +36,13 @@ export class EventQueueLines {
     public calls(event: CustomEvent, world: string): CustomEventCalls {
         let callType = this.callTypes.get(event.name);
         if (callType === undefined) this.callTypes.set(event.name, callType = this.module.names.claim(`${upperFirst(event.name)}${CALL_SUFFIX}`));
-        this.queueClass ??= this.module.names.claim(QUEUE_CLASS_HINT);
+        this.queueNames ??= {
+            queueClass: this.module.names.claim(QUEUE_CLASS_HINT),
+            oneTick: this.module.constant(ONE_TICK_HINT, ONE_TICK_VALUE),
+            firstCall: this.module.constant(FIRST_CALL_HINT, FIRST_CALL_VALUE),
+        };
         this.eventsClass ??= this.module.names.claim(`${this.module.componentName}${EVENTS_SUFFIX}`);
-        return {nameHint: `${event.name}${CALLS_SUFFIX}`, type: `readonly ${callType}[]`, initializer: `${world}.resources.getOrCreate(${this.eventsClass}).${event.name}.take()`};
+        return {nameHint: `${event.name}${CALLS_SUFFIX}`, type: `readonly ${callType}[]`, initializer: `${world}.resources.getOrCreate(${this.eventsClass}).${event.name}.take(${tickOf(world)})`};
     }
 
     public raiseLines(): string[] {
@@ -49,20 +55,31 @@ export class EventQueueLines {
         const head = `public static ${raiseMethodName(event.name)}(${parameters.join(LIST_SEPARATOR)}): void {`;
         if (this.eventsClass === undefined || !this.callTypes.has(event.name)) return [`${head}}`];
         const fields = [ENTITY_PARAMETER, ...event.parameters.map(parameter => isVector(parameter) ? `${parameter.name}: ${this.module.value(VEC)}.clone(${parameter.name})` : parameter.name)];
-        return [head, `${GENERATED_INDENT}${this.unownedReturn()}`, `${GENERATED_INDENT}${WORLD_PARAMETER}.resources.getOrCreate(${this.eventsClass}).${event.name}.push({${fields.join(LIST_SEPARATOR)}});`, "}"];
+        const push = `${WORLD_PARAMETER}.resources.getOrCreate(${this.eventsClass}).${event.name}.push({${fields.join(LIST_SEPARATOR)}}, ${tickOf(WORLD_PARAMETER)});`;
+        return [head, `${GENERATED_INDENT}${this.unhandledReturn()}`, `${GENERATED_INDENT}${push}`, "}"];
     }
 
-    private unownedReturn(): string {
+    private unhandledReturn(): string {
         const entities = `${WORLD_PARAMETER}.entityManager`;
-        const owned = [`${entities}.exists(${ENTITY_PARAMETER})`, `${entities}.hasComponent(${ENTITY_PARAMETER}, ${this.module.componentName})`];
-        if (!this.component.includeDisabled) owned.push(`${entities}.isEnabled(${ENTITY_PARAMETER})`);
-        return `if (${owned.map(check => `!${check}`).join(ANY_SEPARATOR)}) return;`;
+        const handled = [`${entities}.exists(${ENTITY_PARAMETER})`, `${entities}.hasComponent(${ENTITY_PARAMETER}, ${this.module.componentName})`];
+        if (!this.component.includeDisabled) handled.push(`${entities}.isEnabled(${ENTITY_PARAMETER})`);
+        handled.push(`${WORLD_PARAMETER}.tryGetSystem(${this.module.systemName})?.enabled`);
+        return `if (${handled.map(check => `!${check}`).join(ANY_SEPARATOR)}) return;`;
     }
 
     public blocks(): (readonly string[])[] {
-        if (this.queueClass === undefined || this.eventsClass === undefined) return [];
-        const queued = [...this.events.values()].filter(event => this.callTypes.has(event.name));
-        return [...queued.map(event => this.callTypeLines(event)), this.queueLines(this.queueClass), this.eventsLines(this.eventsClass, queued)];
+        if (this.queueNames === undefined || this.eventsClass === undefined) return [];
+        const queued = this.queuedEvents();
+        return [...queued.map(event => this.callTypeLines(event)), callQueueLines(this.queueNames), this.eventsLines(this.eventsClass, this.queueNames.queueClass, queued)];
+    }
+
+    public systemLines(): string[] {
+        if (this.eventsClass === undefined) return [];
+        return queueKeepingLines(this.eventsClass, this.queuedEvents().map(event => event.name));
+    }
+
+    private queuedEvents(): CustomEvent[] {
+        return [...this.events.values()].filter(event => this.callTypes.has(event.name));
     }
 
     private callTypeLines(event: CustomEvent): string[] {
@@ -71,30 +88,8 @@ export class EventQueueLines {
         return [`interface ${this.callTypes.get(event.name)} {`, ...members.map(member => `${GENERATED_INDENT}${member}`), "}"];
     }
 
-    private queueLines(queueClass: string): string[] {
-        const indent = GENERATED_INDENT, body = `${GENERATED_INDENT}${GENERATED_INDENT}`;
-        return [
-            `class ${queueClass}<Call> {`,
-            `${indent}private queued: Call[] = [];`,
-            `${indent}private taken: Call[] = [];`,
-            "",
-            `${indent}public push(call: Call): void {`,
-            `${body}this.queued.push(call);`,
-            `${indent}}`,
-            "",
-            `${indent}public take(): readonly Call[] {`,
-            `${body}const calls = this.queued;`,
-            `${body}this.queued = this.taken;`,
-            `${body}this.queued.length = 0;`,
-            `${body}this.taken = calls;`,
-            `${body}return calls;`,
-            `${indent}}`,
-            "}",
-        ];
-    }
-
-    private eventsLines(eventsClass: string, queued: readonly CustomEvent[]): string[] {
-        const members = queued.map(event => `${GENERATED_INDENT}public readonly ${event.name} = new ${this.queueClass}<${this.callTypes.get(event.name)}>();`);
+    private eventsLines(eventsClass: string, queueClass: string, queued: readonly CustomEvent[]): string[] {
+        const members = queued.map(event => `${GENERATED_INDENT}public readonly ${event.name} = new ${queueClass}<${this.callTypes.get(event.name)}>();`);
         return [`class ${eventsClass} extends ${this.module.value(RESOURCE_CLASS)} {`, ...members, "}"];
     }
 }

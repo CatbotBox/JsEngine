@@ -322,6 +322,7 @@ export class SystemEmitter extends BodyEmitter {
                 out.line("}");
             }
             this.createLines(out, actionTable);
+            this.queueKeepingLines(out);
             this.updateLines(out, entityOptions, names);
             this.callbackLines(out, this.begin, BEGIN_CALLBACK, names);
             this.callbackLines(out, this.update, UPDATE_CALLBACK, names);
@@ -361,6 +362,13 @@ export class SystemEmitter extends BodyEmitter {
         out.line("protected override onCreate(): void {");
         out.indented(() => lines.forEach(line => out.line(line)));
         out.line("}");
+    }
+
+    private queueKeepingLines(out: BlueprintLines): void {
+        const lines = this.module.eventQueueSystemLines();
+        if (lines.length === 0) return;
+        out.line("");
+        lines.forEach(line => out.line(line));
     }
 
     private updateLines(out: BlueprintLines, entityOptions: string | undefined, names: ReadonlyMap<PassEmitter, PassNames>): void {
