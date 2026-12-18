@@ -4,6 +4,9 @@ import type {SceneJsonObject} from "../../engine/scene/sceneDocument";
 export const PROJECT_BLUEPRINT_REPORT_ROUTE = "blueprint-report";
 
 export type BlueprintReportPinDirection = "in" | "out";
+export type BlueprintReplayNote = "skipped" | "spawnsGhost";
+
+const REPLAY_NOTES: readonly unknown[] = ["skipped", "spawnsGhost"] satisfies readonly BlueprintReplayNote[];
 
 export interface BlueprintReportRequest {
     readonly path: string;
@@ -24,6 +27,7 @@ export interface BlueprintReportNode {
     readonly title: string;
     readonly category: string;
     readonly pins: readonly BlueprintReportPin[];
+    readonly replay?: BlueprintReplayNote;
 }
 
 export interface BlueprintPaletteEntry {
@@ -73,7 +77,8 @@ function isPin(value: unknown): boolean {
 }
 
 function isNode(value: unknown): boolean {
-    return isRecord(value) && typeof value.id === "string" && typeof value.title === "string" && typeof value.category === "string" && isListOf(value.pins, isPin);
+    return isRecord(value) && typeof value.id === "string" && typeof value.title === "string" && typeof value.category === "string" && isListOf(value.pins, isPin)
+        && (value.replay === undefined || REPLAY_NOTES.includes(value.replay));
 }
 
 function isText(value: unknown): boolean {

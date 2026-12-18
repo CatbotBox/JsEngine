@@ -5,7 +5,7 @@ import {FieldAccess} from "./blueprintAccess";
 import type {MemberUse} from "./blueprintAccess";
 import {BodyEmitter} from "./blueprintBody";
 import type {OwnFieldWrite} from "./blueprintBody";
-import {COMPONENT_LOOKUP, ENTITY_TYPE, TRY_GET_COMPONENT_FOR_WRITE, WORLD_QUERIES, WORLD_TYPE} from "./blueprintEngineNames";
+import {COMPONENT_LOOKUP, ENTITY_TYPE, PREDICTION_TICK, RESOLVE_INPUT_ACTIONS, TRY_GET_COMPONENT_FOR_WRITE, WORLD_QUERIES, WORLD_TYPE} from "./blueprintEngineNames";
 import {pinKey} from "./blueprintGraph";
 import type {BlueprintGraph, ResolvedNode} from "./blueprintGraph";
 import {ENTITY_PARAMETER, FUNCTION_ENTRY_NODE_TYPE, WORLD_PARAMETER} from "./blueprintInteropNames";
@@ -30,11 +30,17 @@ const RETURN_KEYWORD = "return";
 const LIST_SEPARATOR = ", ";
 const MEMBER_SEPARATOR = "; ";
 const QUERIES_SUFFIX = "Queries";
+const ACTIONS_LOCAL_HINT = "inputActions";
+const ACTION_NAMES_HINT = "ACTION_NAMES";
+const PREDICTION_TICK_LOCAL_HINT = "predictionTick";
 
 export class FunctionEmitter extends BodyEmitter {
     private readonly pass = new PassEmitter("update");
     private readonly access: FieldAccess;
     private readonly lookups = new Map<string, MemberUse>();
+    private readonly actions: string[] = [];
+    private actionsLocal: string | undefined;
+    private predictionTickLocal: string | undefined;
     private returnedAtTop = false;
 
     public constructor(module: BlueprintModule, scope: BlueprintScope, graph: BlueprintGraph, problems: BlueprintProblems, trace: BlueprintTraceLines, private readonly graphFunction: BlueprintFunction) {
@@ -99,6 +105,32 @@ export class FunctionEmitter extends BodyEmitter {
         return `${this.module.constant(queryNameHint(filter, QUERIES_SUFFIX), initializer)}.of(${WORLD_PARAMETER})`;
     }
 
+    protected actionReference(action: string): string {
+        if (!this.actions.includes(action)) this.actions.push(action);
+        this.actionsLocal ??= this.module.names.claim(ACTIONS_LOCAL_HINT);
+        return propertyAccess(this.actionsLocal, action);
+    }
+
+    protected predictionTick(): string {
+        this.predictionTickLocal ??= this.module.names.claim(PREDICTION_TICK_LOCAL_HINT);
+        return this.predictionTickLocal;
+    }
+
+    protected readOwnComponent(_pass: PassEmitter, owner: BlueprintFieldOwner): BlueprintExpression {
+        return atomic(`${this.lookup(owner)}.tryGetComponent(${ENTITY_PARAMETER}, ${this.access.readOnly()})`);
+    }
+
+    private sharedLocalLines(): string[] {
+        const lines: string[] = [];
+        if (this.predictionTickLocal !== undefined) lines.push(`const ${this.predictionTickLocal} = ${WORLD_PARAMETER}.resources.getOrCreate(${this.module.value(PREDICTION_TICK)});`);
+        if (this.actionsLocal !== undefined) {
+            const entries = this.actions.map(action => `${propertyKey(action)}: ${JSON.stringify(action)}`).join(LIST_SEPARATOR);
+            const names = this.module.constant(ACTION_NAMES_HINT, `{${entries}} as const`);
+            lines.push(`const ${this.actionsLocal} = ${this.module.value(RESOLVE_INPUT_ACTIONS)}(${WORLD_PARAMETER}, ${names});`);
+        }
+        return lines;
+    }
+
     private returnLines(tracedValues: readonly string[], plainValues: readonly string[]): string[] {
         if (this.graphFunction.outputs.length === 0) return [this.trace.leaveFunction(), `${RETURN_KEYWORD};`];
         return [`${RETURN_KEYWORD} ${this.trace.returned(this.returnedText(tracedValues), this.returnedText(plainValues))};`];
@@ -118,6 +150,7 @@ export class FunctionEmitter extends BodyEmitter {
         out.indented(() => {
             out.line(this.trace.enterFunction(this.scope.document.component.name, this.scope.path), entryId);
             for (const lookup of this.lookups.values()) out.line(`const ${lookup.member} = new ${this.module.value(COMPONENT_LOOKUP)}(${WORLD_PARAMETER}, ${lookup.className});`);
+            for (const line of this.sharedLocalLines()) out.line(line);
             out.append(pass.lines.lines);
             if (!this.returnedAtTop) for (const line of this.fallThroughLines()) out.line(line);
         });

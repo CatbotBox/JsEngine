@@ -10,6 +10,7 @@ import {BLUEPRINT_NODES} from "./blueprintNodes";
 import {BlueprintProblems} from "./blueprintProblems";
 import type {BlueprintProblem} from "./blueprintProblems";
 import {BlueprintScope} from "./blueprintScope";
+import {replayNoteOf} from "./blueprintPrediction";
 import {NodeSettingsResolver} from "./blueprintSetup";
 import {blueprintGeneratedFile} from "./blueprintsGenerator";
 import {compileBlueprint} from "./compileBlueprint";
@@ -31,8 +32,11 @@ function reportProblemOf(problem: BlueprintProblem): BlueprintReportProblem {
 function reportNodeOf(node: BlueprintNode, scope: BlueprintScope, body: BlueprintBody): BlueprintReportNode {
     const definition = BLUEPRINT_NODES.get(node.type);
     if (definition === undefined) return {id: node.id, title: node.type, category: UNKNOWN_NODE_CATEGORY, pins: []};
-    const pins = definition.pins(new NodeSettingsResolver(node, scope, new BlueprintProblems(scope.path), body));
-    return {id: node.id, title: blueprintNodeTitle(definition, node.values), category: blueprintNodeCategory(definition, node.values), pins: pins ?? []};
+    const resolver = new NodeSettingsResolver(node, scope, new BlueprintProblems(scope.path), body);
+    const pins = definition.pins(resolver);
+    const shown: BlueprintReportNode = {id: node.id, title: blueprintNodeTitle(definition, node.values), category: blueprintNodeCategory(definition, node.values), pins: pins ?? []};
+    const replay = pins === undefined ? undefined : replayNoteOf(definition, resolver.settings, scope);
+    return replay === undefined ? shown : {...shown, replay};
 }
 
 function reportNodesOf(scope: BlueprintScope): BlueprintReportNode[] {

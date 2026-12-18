@@ -13,8 +13,12 @@ const FIXTURES_FOLDER = join(__dirname, "fixtures");
 const EXPECTED_FOLDER = join(FIXTURES_FOLDER, "generated");
 const FIXTURE_PROJECT_FOLDER = "src/toolchain/blueprints/fixtures";
 const EXPECTED_EXTENSION = ".ts";
-const INPUT_ACTIONS = ["jump", "moveUp"];
-const ASSET_PATHS = ["prefabs/shot.prefab.json", "audio/hit.wav", "curves/ease.curve.json", "scenes/next.scene.json"];
+const INPUT_ACTIONS = ["jump", "moveUp", "left", "right", "fire"];
+const ASSET_PATHS = ["prefabs/shot.prefab.json", "prefabs/bullet.prefab.json", "audio/hit.wav", "curves/ease.curve.json", "scenes/next.scene.json"];
+const PREFAB_ROOT_COMPONENTS: ReadonlyMap<string, ReadonlySet<string>> = new Map([
+    ["prefabs/shot.prefab.json", new Set(["LocalPosition"])],
+    ["prefabs/bullet.prefab.json", new Set(["Ghost", "GhostOwner", "LocalPosition", "Velocity"])],
+]);
 const LF = "\n";
 
 export const BLUEPRINT_FIXTURES_UPDATE_COMMAND = "bun run generate:blueprint-fixtures";
@@ -41,7 +45,7 @@ export function blueprintFixtureText(name: string): string {
 
 export function blueprintFixtureCatalog(): BlueprintCatalog {
     const catalog = engineBlueprintCatalog(INPUT_ACTIONS, ASSET_PATHS);
-    return {...catalog, functions: new Map(FIXTURE_FUNCTIONS.map(callable => [callable.key, callable]))};
+    return {...catalog, functions: new Map(FIXTURE_FUNCTIONS.map(callable => [callable.key, callable])), prefabRootComponents: path => PREFAB_ROOT_COMPONENTS.get(path)};
 }
 
 export function compileBlueprintFixture(name: string): CompiledBlueprint {

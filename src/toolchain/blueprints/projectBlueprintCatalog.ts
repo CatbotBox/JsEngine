@@ -9,11 +9,12 @@ import {blueprintAssetPaths, blueprintFilePathsUnder, scenePaths} from "./bluepr
 import {blueprintFieldsOf, variableFieldOf} from "./blueprintCatalog";
 import type {BlueprintCatalog, BlueprintCatalogField, BlueprintCatalogSystem, BlueprintCatalogType, BlueprintImport} from "./blueprintCatalog";
 import {declaredCustomEvents} from "./blueprintCustomEvents";
-import {BEFORE_TRANSLATION_GROUP} from "./blueprintEngineNames";
 import {graphModuleNames} from "./blueprintGraphBodies";
 import {STARTED_TAG_SUFFIX, SYSTEM_SUFFIX} from "./blueprintModule";
 import {BLUEPRINT_NODES} from "./blueprintNodes";
 import {EXEC_THEN} from "./blueprintPins";
+import {graphSystemGroupOf} from "./blueprintPrediction";
+import {prefabRootComponentsUnder} from "./blueprintPrefabRoots";
 import {engineBlueprintSystems, engineBlueprintTypes} from "./engineBlueprintCatalog";
 import {projectFunctions} from "./projectFunctions";
 import {ENGINE_SYSTEM_CLASS, systemGroupOrUnknown} from "./projectSystemGroups";
@@ -84,7 +85,7 @@ function graphTypes(sources: ProjectSources, importingFile: string, graph: Bluep
 function graphSystems(sources: ProjectSources, importingFile: string, graph: BlueprintGraphFile): [string, BlueprintCatalogSystem][] {
     if (eventTypesLinked(graph.document).size === 0) return [];
     const name = `${graph.document.component.name}${SYSTEM_SUFFIX}`;
-    return [[name, {source: {module: graphModule(sources, importingFile, graph), name}, groupOrUnknown: BEFORE_TRANSLATION_GROUP.name, blueprintPath: graph.path}]];
+    return [[name, {source: {module: graphModule(sources, importingFile, graph), name}, groupOrUnknown: graphSystemGroupOf(graph.document.settings).name, blueprintPath: graph.path}]];
 }
 
 function firstOfEach<V>(entries: Iterable<readonly [string, V]>): Map<string, V> {
@@ -111,5 +112,6 @@ export function projectBlueprintCatalogImportedInto(importingFile: string, sourc
         assets: blueprintAssetPaths(files),
         scenes: scenePaths(files),
         functions: new Map(projectFunctions(snapshot, importingFile).map(callable => [callable.key, callable])),
+        prefabRootComponents: prefabRootComponentsUnder(sources.folder),
     };
 }

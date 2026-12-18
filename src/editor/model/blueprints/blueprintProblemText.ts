@@ -37,7 +37,7 @@ function graphSubjectLabel(subject: string): string {
 function nodeSubjectLabel(subject: string, nodeId: string): string {
     const ownPinPrefix = nodeId + MEMBER_SEPARATOR;
     if (subject.startsWith(ownPinPrefix)) return subject.slice(ownPinPrefix.length);
-    return SETTING_PATH.exec(subject)?.[1] ?? subject;
+    return SETTING_PATH.exec(subject)?.[1] ?? graphSubjectLabel(subject);
 }
 
 export function blueprintProblemText(problem: BlueprintReportProblem, place: BlueprintProblemPlace): string {

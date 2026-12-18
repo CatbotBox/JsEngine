@@ -7,6 +7,7 @@ import {PrefabSpawner} from "../scene/prefabSpawner";
 import type {SpawnedPrefab} from "../scene/prefabTemplate";
 import {ClientGhosts} from "./clientGhosts";
 import {Ghost, GhostMode} from "./ghost";
+import {GhostOwner} from "./ghostOwner";
 import {NetworkClient, NetworkClientState} from "./networkClient";
 import {NetworkId} from "./networkId";
 import {PredictedGhost} from "./predictedGhost";
@@ -37,5 +38,13 @@ export function spawnGhost(world: World, writer: EntityWriteOptions, prefab: Pre
     spawned.rootComponent(Ghost).spawnTick = tick;
     const ghost = resources.getOrCreate(ClientGhosts).addPredictedSpawn(spawned.sourcePath, tick, root, spawned.entities, enabledEntitiesOf(spawned, prefab), client.replicationLayout);
     writer.addComponents(root, [new NetworkId(ghost.id), new PredictedGhost(), new MovedOutsidePhysics()]);
+    return spawned;
+}
+
+export function spawnGhostOwnedLike(world: World, writer: EntityWriteOptions, prefab: PrefabAsset, spawner: Entity): SpawnedPrefab | undefined {
+    const spawned = spawnGhost(world, writer, prefab);
+    const owner = world.entityManager.getComponent<GhostOwner>(spawner, GhostOwner);
+    if (spawned === undefined || owner === undefined) return spawned;
+    if (world.resources.get(PrefabSpawner).templateOf(prefab).rootComponentDefaults(GhostOwner) !== undefined) spawned.rootComponent(GhostOwner).connectionId = owner.connectionId;
     return spawned;
 }
