@@ -103,6 +103,24 @@ describe("game bootstrap generator", () => {
         expect(withoutImages.some(line => line.includes("PNG_IMAGE_DECODER") || line.includes("JPEG_IMAGE_DECODER"))).toBe(false);
     });
 
+    test("a splash in the manifest becomes a literal handed to startGame with the splash runtime, before the host's options so a host can turn it off", () => {
+        const lines = linesOf(generateFixture(GAME_GENERATOR, {name: "Studio", splash: {image: PNG_FILE, text: "Studio", durationMs: 1500}}, OUTSIDE_REPO_FIXTURE_PREFIX, {[PNG_FILE]: ""}).output, GENERATED_GAME_FILE);
+        expectLine(lines, `import type {ProjectHost, ProjectResourceBinding, ProjectSplash, StartedGame} from "@jsengine/engine/project";`);
+        expectLine(lines, `export const projectSplash: ProjectSplash = {image: "${PNG_FILE}", text: "Studio", durationMs: 1500, skippable: true};`);
+        expectLine(lines, `import {PNG_IMAGE_DECODER} from "@jsengine/engine/assets";`);
+        expectLine(lines, `import {showProjectSplash, startGame} from "@jsengine/engine/project";`);
+        expect(lines.indexOf(`        splash: {settings: projectSplash, show: showProjectSplash},`) + 1).toBe(lines.indexOf(`        ...host,`));
+        const credit = linesOf(generateFixture(GAME_GENERATOR, {name: "Credited", splash: true}).output, GENERATED_GAME_FILE);
+        expectLine(credit, `export const projectSplash: ProjectSplash = {durationMs: 2000, skippable: true};`);
+    });
+
+    test("a manifest without a splash, or with splash false, generates no splash", () => {
+        for (const splash of [undefined, false]) {
+            const source = sourceOf(generateFixture(GAME_GENERATOR, {name: "Plain", splash}).output, GENERATED_GAME_FILE);
+            expect(source.includes("splash") || source.includes("Splash")).toBe(false);
+        }
+    });
+
     test("is deterministic", () => {
         const manifest = {name: "Game", startScene: "scenes/main.scene.json"};
         expect(sourceOf(generateFixture(GAME_GENERATOR, manifest).output, GENERATED_GAME_FILE))
@@ -459,6 +477,11 @@ export const DENSITY_RESOURCE = DevicePixelRatio;
             }
             expect(output.sources.filter(source => !installingFiles.includes(source.file) && source.source.includes(UI_FONT_INSTALLER)).map(source => source.file)).toEqual([]);
         }
+    });
+
+    test("a project with a splash and no UI of its own installs the default UI font for the splash text", () => {
+        const {output} = generateFixture(MAINS_GENERATOR, {name: "Credited", splash: true}, OUTSIDE_REPO_FIXTURE_PREFIX, {[UI_PREFAB_FILE]: prefabNaming("LocalPosition")});
+        for (const kind of UI_FONT_BACKENDS) expectLine(linesOf(output, webWorkerMainFile(kind)), UI_FONT_INSTALL);
     });
 
     test("a project without UI nodes, or one whose manifest keeps the pixel font, installs no UI font", () => {
