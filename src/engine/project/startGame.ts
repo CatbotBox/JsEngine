@@ -62,14 +62,16 @@ async function startPlaying(world: World, scenes: SceneManager, options: GameOpt
     return await scenes.load(options.startScene, {mode: START_SCENE_LOAD_MODE, activation: options.startSceneActivation ?? DEFAULT_START_SCENE_ACTIVATION});
 }
 
-function startPlayingAfterSplash(shown: ShownSplashScreen, prefetched: Promise<void>, startPlayingNow: () => Promise<SceneHandle | undefined>): Promise<SceneHandle | undefined> {
-    prefetched.catch(ignore);
-    const started = shown.ended.then(() => prefetched).then(startPlayingNow).finally(() => shown.remove());
+function startPlayingAfterSplash(shown: ShownSplashScreen, startable: Promise<unknown>, startPlayingNow: () => Promise<SceneHandle | undefined>): Promise<SceneHandle | undefined> {
+    startable.catch(ignore);
+    const started = shown.ended.then(() => startable).then(startPlayingNow).finally(() => shown.remove());
     started.catch(error => console.error(`The game could not start after its splash screen: ${describeError(error)}`));
     return started;
 }
 
 export async function startGame(world: World, options: GameOptions): Promise<StartedGame> {
+    const splash = gameSplashOf(options);
+    if (splash === undefined && options.ready !== undefined) await options.ready;
     registerImageDecoders(options.imageDecoders ?? NO_IMAGE_DECODERS);
     const registry = createProjectSchemaRegistry(options);
     const scenes = new SceneManager(world, registry, {
@@ -80,12 +82,13 @@ export async function startGame(world: World, options: GameOptions): Promise<Sta
     });
     if (options.files !== undefined) world.resources.insert(new AssetFiles(options.files));
     await loadResources(world, scenes, registry, options.resources ?? NO_RESOURCES);
-    const splash = gameSplashOf(options);
     const shown = splash === undefined ? undefined : await splash.show(world, splash.settings, scenes, options);
     if (shown === undefined) {
+        if (options.ready !== undefined) await options.ready;
         const startScene = await startPlaying(world, scenes, options);
-        return {registry, scenes, startScene, startSceneLoaded: Promise.resolve(startScene)};
+        return {registry, scenes, startScene, startSceneLoaded: Promise.resolve(startScene), splashShown: false};
     }
     const prefetched = options.startScene === undefined ? Promise.resolve() : scenes.prefetch(options.startScene);
-    return {registry, scenes, startScene: NO_START_SCENE, startSceneLoaded: startPlayingAfterSplash(shown, prefetched, () => startPlaying(world, scenes, options))};
+    const startable = Promise.all([prefetched, options.ready]);
+    return {registry, scenes, startScene: NO_START_SCENE, startSceneLoaded: startPlayingAfterSplash(shown, startable, () => startPlaying(world, scenes, options)), splashShown: true};
 }
