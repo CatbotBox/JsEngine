@@ -6,11 +6,13 @@ import type {BlueprintBody} from "./blueprintGraphBodies";
 import {blueprintNodeCategory, blueprintNodeTitle} from "./blueprintNodeLabels";
 import {keyedPalette, keyedPaletteOf} from "./blueprintPaletteCache";
 import type {KeyedPalette} from "./blueprintPaletteCache";
+import type {NodeSettings} from "./blueprintNodeDefinition";
 import {BLUEPRINT_NODES} from "./blueprintNodes";
 import {BlueprintProblems} from "./blueprintProblems";
 import type {BlueprintProblem} from "./blueprintProblems";
 import {BlueprintScope} from "./blueprintScope";
-import {replayNoteOf} from "./blueprintPrediction";
+import {nodesRunOnlyByBegin, replayNoteOf} from "./blueprintPrediction";
+import type {ChainedNode} from "./blueprintPrediction";
 import {NodeSettingsResolver} from "./blueprintSetup";
 import {blueprintGeneratedFile} from "./blueprintsGenerator";
 import {compileBlueprint} from "./compileBlueprint";
@@ -19,6 +21,11 @@ export const BLUEPRINT_DOCUMENT_SUBJECT = "document";
 export const UNKNOWN_NODE_CATEGORY = "";
 
 const NO_PALETTE = keyedPalette([]);
+const NO_NODES: ReadonlySet<string> = new Set<string>();
+
+interface ResolvedReportNode extends ChainedNode {
+    readonly settings: NodeSettings | undefined;
+}
 
 function messageOf(error: unknown): string {
     return error instanceof Error ? error.message : String(error);
@@ -29,18 +36,27 @@ function reportProblemOf(problem: BlueprintProblem): BlueprintReportProblem {
     return nodeId === undefined ? {subject, message} : {nodeId, subject, message};
 }
 
-function reportNodeOf(node: BlueprintNode, scope: BlueprintScope, body: BlueprintBody): BlueprintReportNode {
+function chainedNodeOf(node: BlueprintNode, scope: BlueprintScope, body: BlueprintBody): ResolvedReportNode {
     const definition = BLUEPRINT_NODES.get(node.type);
-    if (definition === undefined) return {id: node.id, title: node.type, category: UNKNOWN_NODE_CATEGORY, pins: []};
+    if (definition === undefined) return {node, definition, pins: undefined, settings: undefined};
     const resolver = new NodeSettingsResolver(node, scope, new BlueprintProblems(scope.path), body);
-    const pins = definition.pins(resolver);
+    return {node, definition, pins: definition.pins(resolver), settings: resolver.settings};
+}
+
+function reportNodeOf(resolved: ResolvedReportNode, scope: BlueprintScope, beginOnly: ReadonlySet<string>): BlueprintReportNode {
+    const {node, definition, pins, settings} = resolved;
+    if (definition === undefined || settings === undefined) return {id: node.id, title: node.type, category: UNKNOWN_NODE_CATEGORY, pins: []};
     const shown: BlueprintReportNode = {id: node.id, title: blueprintNodeTitle(definition, node.values), category: blueprintNodeCategory(definition, node.values), pins: pins ?? []};
-    const replay = pins === undefined ? undefined : replayNoteOf(definition, resolver.settings, scope);
+    const replay = pins === undefined ? undefined : replayNoteOf(definition, settings, scope, beginOnly.has(node.id));
     return replay === undefined ? shown : {...shown, replay};
 }
 
 function reportNodesOf(scope: BlueprintScope): BlueprintReportNode[] {
-    return [scope.eventGraph, ...scope.functionBodies].flatMap(body => body.nodes.map(node => reportNodeOf(node, scope, body)));
+    return [scope.eventGraph, ...scope.functionBodies].flatMap(body => {
+        const resolved = body.nodes.map(node => chainedNodeOf(node, scope, body));
+        const beginOnly = body.kind === "events" ? nodesRunOnlyByBegin(resolved, body.links) : NO_NODES;
+        return resolved.map(each => reportNodeOf(each, scope, beginOnly));
+    });
 }
 
 function paletteFields(keyed: KeyedPalette, knownPaletteKeyOrUndefined: string | undefined): Pick<BlueprintReportResponse, "paletteKey" | "palette" | "components" | "systems"> {
