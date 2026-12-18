@@ -95,6 +95,7 @@ import {HANDLE_MODES_STORAGE_KEY, handleModesText, parseHandleModes} from "./han
 import type {HandleModes} from "./handleModes";
 import {SceneDocuments} from "./sceneDocuments";
 import type {StackMapper} from "./stackMapper";
+import {InspectedSubject} from "./inspectedSubject";
 import {SystemSelection} from "./systemSelection";
 import type {TabHistory} from "./sceneDocuments";
 import {parseSnapEnabled, parseSnapSteps, SNAP_ENABLED_STORAGE_KEY, SNAP_STEPS_STORAGE_KEY, snapStepsText, withSnapStep} from "./snapSteps";
@@ -244,6 +245,7 @@ export class EditorWorkspace implements UndoContext {
     public status: WorkspaceStatus = {level: "info", text: ""};
     public revealedPath: string | undefined;
     public inspectedFile: ProjectEntry | undefined;
+    public readonly inspected = new InspectedSubject();
     public openedDataAsset: string | undefined;
     public closed = false;
     private summaries = new Map<Entity, EditorEntitySummary>();
@@ -506,6 +508,7 @@ export class EditorWorkspace implements UndoContext {
 
     public select(entities: readonly Entity[]): void {
         const unique = [...new Set(entities)];
+        if (unique.length > 0) this.inspected.followScene();
         if (unique.length === this.selection.length && unique.every((entity, index) => entity === this.selection[index])) {
             if (unique.length > 0) this.selectSystem(undefined);
             return;
@@ -542,6 +545,7 @@ export class EditorWorkspace implements UndoContext {
     }
 
     public selectSystem(name: string | undefined): void {
+        if (name !== undefined) this.inspected.followScene();
         if (name === this.systems.selected) return;
         if (name !== undefined) this.inspectFile(undefined);
         this.systems.select(name);
