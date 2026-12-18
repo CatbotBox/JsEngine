@@ -240,6 +240,18 @@ describe("SceneManager loading", () => {
         expect(scenes.sceneOf(entityNamed(world, "dot"))).toBe(handle);
     });
 
+    test("prefetch preloads the scene file and its assets but loads nothing", async () => {
+        const document = documentOf({name: "dot", components: {Sprite: {image: {path: SPRITE_PATH}}}});
+        const preloaded: string[][] = [];
+        const {world, scenes} = setup({[FIRST_PATH]: JSON.stringify(document)}, async paths => {
+            preloaded.push([...paths]);
+        });
+
+        await scenes.prefetch(FIRST_PATH);
+        expect(preloaded).toEqual([[FIRST_PATH], [SPRITE_PATH]]);
+        expect([scenes.loaded(), scenes.active(), namesIn(world)]).toEqual([[], undefined, []]);
+    });
+
     test("cancelPendingLoads stops loads still preloading their file or their assets: they reject as cancelled, leave the world alone, and later loads apply", async () => {
         const releases: (() => void)[] = [];
         let holdingPreloads = true;
