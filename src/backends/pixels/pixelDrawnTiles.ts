@@ -61,6 +61,14 @@ export class PixelDrawnTiles implements PixelFrameDrawnTiles {
         }
     }
 
+    public unmarkInside(leftPx: number, topPx: number, rightPx: number, bottomPx: number): void {
+        const firstColumn = (Math.max(0, leftPx) + DRAWN_TILE_SIZE_PX - 1) >> DRAWN_TILE_SHIFT;
+        const endColumn = rightPx >= this._widthPx ? this._columns : Math.max(0, rightPx) >> DRAWN_TILE_SHIFT;
+        const firstRow = (Math.max(0, topPx) + DRAWN_TILE_SIZE_PX - 1) >> DRAWN_TILE_SHIFT;
+        const endRow = bottomPx >= this._heightPx ? this._rows : Math.max(0, bottomPx) >> DRAWN_TILE_SHIFT;
+        for (let row = firstRow; row < endRow; row++) this._drawn.fill(NOT_DRAWN, row * this._columns + firstColumn, row * this._columns + Math.max(firstColumn, endColumn));
+    }
+
     public markAll(): void {
         this._drawn.fill(DRAWN);
     }

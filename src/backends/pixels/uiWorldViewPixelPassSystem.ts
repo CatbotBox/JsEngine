@@ -2,6 +2,9 @@ import {System} from "../../engine/core";
 import type {SystemCtor} from "../../engine/core";
 import {RenderCameraOverride} from "../../engine/rendering/renderCameraOverride";
 import type {RedrawAwarePass} from "../../engine/rendering/frameRedraw";
+import {NOTHING_CHANGED} from "./partialRedraw";
+import type {PartialRedrawPass} from "./partialRedraw";
+import type {PixelFrameArea} from "./pixelFrame";
 import type {RenderPassKind} from "../../engine/rendering/renderPasses";
 import {UiContentDrawers} from "../../engine/ui/node/uiContentDrawers";
 import {UiWorldView} from "../../engine/ui/node/uiWorldView";
@@ -10,7 +13,7 @@ import {PixelRenderSystemGroup} from "./pixelRenderSystemGroup";
 import {UiPixelPassSystem} from "./uiPixelPassSystem";
 import {UiWorldViewPixelPainter} from "./uiWorldViewPixelPainter";
 
-export class UiWorldViewPixelPassSystem extends System implements RedrawAwarePass {
+export class UiWorldViewPixelPassSystem extends System implements RedrawAwarePass, PartialRedrawPass {
     public static readonly renderPass: RenderPassKind = "worldViews";
 
     private readonly _views = this.createEntityQuery([UiWorldView]);
@@ -18,6 +21,10 @@ export class UiWorldViewPixelPassSystem extends System implements RedrawAwarePas
 
     public drawsSameAsLastFrame(): boolean {
         return true;
+    }
+
+    public changedAreaSinceLastFrame(): PixelFrameArea {
+        return NOTHING_CHANGED;
     }
 
     override systemGroup() {

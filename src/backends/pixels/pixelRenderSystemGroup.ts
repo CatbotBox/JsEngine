@@ -6,6 +6,8 @@ import {ScreenSize} from "../../engine/rendering/screenSize";
 import {cameraComponentsOf, RENDER_CAMERA_OVERRIDE_ERROR, RenderCameraOverride, renderCameraComponents, renderTargetCamera, RenderTargetCameras} from "../../engine/rendering/renderCameraOverride";
 import {TextColor} from "../../engine/rendering/textColor";
 import {DrawnPasses, FrameRedraw} from "../../engine/rendering/frameRedraw";
+import {SnappedUiRect} from "../../engine/ui/node/uiSnapping";
+import {isPartialRedrawPass} from "./partialRedraw";
 import {PixelCameraSizingSystem} from "./pixelCameraSizingSystem";
 import {PixelFramebuffer} from "./pixelFramebuffer";
 import {OPAQUE_ALPHA, TRANSPARENT_ALPHA} from "./pixelPacking";
@@ -57,6 +59,7 @@ export class PixelRenderSystemGroup extends SystemGroup {
     private _drawnBackgroundRgb = NOTHING_DRAWN;
     private _drawnPixelsPerScreenUnitX = NOTHING_DRAWN;
     private _drawnBackgroundAlpha = NOTHING_DRAWN;
+    private readonly _changedArea = new SnappedUiRect();
 
     public get walkCount(): number {
         return this._walkCount;
@@ -104,15 +107,18 @@ export class PixelRenderSystemGroup extends SystemGroup {
         const backgroundRgb = backgroundColorOf(settings), pixelsPerScreenUnitX = pixelsPerScreenUnitXOf(settings, size);
         const cameraError = this.cameraError();
         const redrawRequested = this.world.resources.tryGet(FrameRedraw)?.takeRequest() === true;
-        const unchanged = !redrawRequested && presenter.overlaysScene !== true && cameraError === undefined && presenter === this._drawnPresenter && size.widthPx === this._drawnWidthPx
+        const overlaysScene = presenter.overlaysScene === true;
+        const sameTarget = !redrawRequested && cameraError === undefined && presenter === this._drawnPresenter && size.widthPx === this._drawnWidthPx
             && size.heightPx === this._drawnHeightPx && backgroundRgb === this._drawnBackgroundRgb && pixelsPerScreenUnitX === this._drawnPixelsPerScreenUnitX
-            && backgroundAlpha === this._drawnBackgroundAlpha && this.passesDrawSameAsLastFrame();
-        if (unchanged) {
+            && backgroundAlpha === this._drawnBackgroundAlpha;
+        if (sameTarget && !overlaysScene && this.passesDrawSameAsLastFrame()) {
             presenter.repeatPresentedFrame?.();
             return;
         }
         this.world.wake();
-        framebuffer.beginFrame(size, backgroundRgb, pixelsPerScreenUnitX, backgroundAlpha);
+        const changedArea = sameTarget ? this.changedAreaOfPasses(size.widthPx, size.heightPx, pixelsPerScreenUnitX) : undefined;
+        if (changedArea === undefined) framebuffer.beginFrame(size, backgroundRgb, pixelsPerScreenUnitX, backgroundAlpha);
+        else framebuffer.beginRedraw(changedArea, backgroundRgb, backgroundAlpha);
         if (cameraError === undefined) {
             this._walkCount++;
             this._drawnPasses.remember(this.runningList.systems);
@@ -122,7 +128,22 @@ export class PixelRenderSystemGroup extends SystemGroup {
             this.drawCameraError(framebuffer, cameraError);
             this.forgetDrawn();
         }
-        presenter.present(framebuffer.toPixelFrame());
+        if (changedArea?.isEmpty === true && !overlaysScene) presenter.repeatPresentedFrame?.();
+        else presenter.present(framebuffer.toPixelFrame());
+    }
+
+    private changedAreaOfPasses(widthPx: number, heightPx: number, pixelsPerScreenUnitX: number): SnappedUiRect | undefined {
+        if (!this.runningList.walking) this.applyOrderChanges();
+        const passes = this.runningList.systems;
+        if (!this._drawnPasses.sameAsLastFrame(passes)) return undefined;
+        const changed = this._changedArea.set(widthPx, heightPx, 0, 0);
+        for (const pass of passes) {
+            const area = isPartialRedrawPass(pass) ? pass.changedAreaSinceLastFrame(widthPx, heightPx, pixelsPerScreenUnitX) : undefined;
+            if (area === undefined) return undefined;
+            if (area.left >= area.right || area.top >= area.bottom) continue;
+            changed.set(Math.min(changed.left, area.left), Math.min(changed.top, area.top), Math.max(changed.right, area.right), Math.max(changed.bottom, area.bottom));
+        }
+        return changed.isEmpty ? changed.set(0, 0, 0, 0) : changed;
     }
 
     private passesDrawSameAsLastFrame(): boolean {

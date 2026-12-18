@@ -22,6 +22,13 @@ export class UiWorldViewPixelPainter implements UiDrawPainter<PixelFramebuffer> 
         return this._shown.versionOf(this._view);
     }
 
+    public stillShown(area: SnappedUiRect): void {
+        const source = this._view.source;
+        if (source === undefined) return;
+        this._drawer.painted(this._view, area.right - area.left, area.bottom - area.top);
+        if (this.wordsOf(source.frame) !== undefined) source.frameShown();
+    }
+
     public paint(framebuffer: PixelFramebuffer, area: SnappedUiRect, clip: SnappedUiRect): void {
         const source = this._view.source;
         if (source === undefined) return;

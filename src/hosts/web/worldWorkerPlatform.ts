@@ -3,7 +3,7 @@ import type {CellPresenter} from "../../backends/cells/cellPresenter";
 import {cellFrameBuffers, copyCellFrame} from "../../backends/cells/cellFrame";
 import type {CellFrame} from "../../backends/cells/cellFrame";
 import type {PixelPresenter} from "../../backends/pixels/pixelPresenter";
-import {pixelFrameBuffers} from "../../backends/pixels/pixelFrame";
+import {changedAreaFieldsOf, pixelFrameBuffers} from "../../backends/pixels/pixelFrame";
 import type {PixelFrame} from "../../backends/pixels/pixelFrame";
 import type {InputEventSink} from "../../engine/input";
 import type {HostCommandBatch} from "../../engine/hostCommands/hostCommandBatch";
@@ -243,7 +243,7 @@ export class PageConnection {
     }
 
     private postPixelFrame(frame: PixelFrame): void {
-        const copy = this.returnedPixelBuffers.copy(frame);
+        const copy = {...this.returnedPixelBuffers.copy(frame), ...changedAreaFieldsOf(frame)};
         this.framesInFlight++;
         this.scope.postMessage({type: "pixelFrame", frame: copy}, pixelFrameBuffers(copy));
     }
