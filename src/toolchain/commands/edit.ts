@@ -5,6 +5,7 @@ import {parseOptions, usageError} from "../cliArguments";
 import type {ParsedOptions} from "../cliArguments";
 import {DEFAULT_SHARE_HOST, DEFAULT_SHARE_PORT, FINGERPRINT_FORMS, normalizedFingerprint, SharedBuilds} from "../../editor/desktop";
 import type {ProjectSharingSettings, ShareTlsFiles} from "../../editor/desktop";
+import {DOM_EDITOR_OUTDATED_TEXT} from "../../editor/model/domEditorOutdated";
 import {NESTED_PROJECT_PARAMETER} from "../../editor/model/editorNesting";
 import {FINGERPRINT_PARAMETER, PAIRING_CODE_PARAMETER} from "../../editor/project/projectServerApi";
 import {editorAppFolder, projectPagePath, withProjectQuery, withQueryParameter} from "../projectSites";
@@ -95,6 +96,10 @@ function serverProjectPath(folder: string): string {
 function domEditorLaunch(requestedBackend: string | undefined, editedProjectPathOrNone: string | undefined): EditorLaunch {
     const backendOverride = requestedBackend === undefined ? "" : `?backend=${backendFor("editor", requestedBackend)}`;
     return {page: withProjectQuery(`${EDITOR_PAGE}${backendOverride}`, editedProjectPathOrNone)};
+}
+
+function warnDomEditorOutdated(): void {
+    console.warn(DOM_EDITOR_OUTDATED_TEXT);
 }
 
 function editorAppLaunch(target: HostTarget, requestedBackend: string | undefined, projects: EditedProjectPaths): EditorLaunch {
@@ -191,7 +196,9 @@ async function editRemotely(options: ParsedOptions, target: EditTarget, remote: 
         regenerateEditorApp();
         return await launchTerminalEditor(undefined, undefined, terminalConnectionArguments({url: remote.origin, pairingCodeOrNone: remote.pairingCodeOrNone, fingerprintOrNone: remote.fingerprintOrNone}));
     }
-    const {page} = options.flag("app") ? editorAppLaunch(target, requestedBackend, NO_PROJECTS) : domEditorLaunch(requestedBackend, undefined);
+    const app = options.flag("app");
+    if (!app) warnDomEditorOutdated();
+    const {page} = app ? editorAppLaunch(target, requestedBackend, NO_PROJECTS) : domEditorLaunch(requestedBackend, undefined);
     const remotePage = remotePageOf(page, remote);
     return await launchWindow({
         page, remotePage, fingerprint: remote.fingerprintOrNone, build: false, smoke: options.flag("smoke"), screenshot: options.value("screenshot"), flows: options.value("flows"), devicePixelRatio: devicePixelRatioOf(options),
@@ -231,6 +238,7 @@ export async function editCommand(args: readonly string[]): Promise<CommandResul
         regenerateEditorApp();
         return await launchTerminalEditor(projects.editedOrNone, projects.nestedOrNone, sharing === undefined ? [] : terminalSharingArguments(sharing));
     }
+    if (!app) warnDomEditorOutdated();
     const {page, siteProject} = app ? editorAppLaunch(target, options.value("backend"), projects) : domEditorLaunch(options.value("backend"), editedProjectPath);
     const build = !options.flag("no-build");
     if (target === "window") return await launchWindow({page, build, project: siteProject, smoke: options.flag("smoke"), screenshot: options.value("screenshot"), flows: options.value("flows"), devicePixelRatio: devicePixelRatioOf(options), sharing});
