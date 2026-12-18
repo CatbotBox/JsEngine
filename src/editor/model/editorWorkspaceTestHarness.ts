@@ -5,11 +5,13 @@ import {MemoryEditorStorage} from "./memoryEditorStorage";
 
 export class RecordingEditorPrompts implements EditorPrompts {
     public readonly askedTitles: string[] = [];
+    public readonly askedTexts: TextPromptOptions[] = [];
     public textAnswer: string | undefined;
     public choiceAnswer: unknown = undefined;
 
     public askForText(options: TextPromptOptions): Promise<string | undefined> {
         this.askedTitles.push(options.title);
+        this.askedTexts.push(options);
         return Promise.resolve(this.textAnswer);
     }
 

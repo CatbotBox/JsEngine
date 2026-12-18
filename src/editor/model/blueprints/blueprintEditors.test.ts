@@ -61,4 +61,16 @@ describe("the open blueprints", () => {
         files.announce([OTHER_PATH]);
         expect([editors.paths, editors.active]).toEqual([[], undefined]);
     });
+
+    test("a clean graph whose file is removed closes with a notice, and a dirty one stays open with its changes", async () => {
+        const {editors, files, notices} = await editorsFixture();
+        await editors.open(GRAPH_PATH);
+        const other = await editors.open(OTHER_PATH);
+        setLiteral(other, "add", "b", 4);
+        for (const path of [GRAPH_PATH, OTHER_PATH]) await files.remove(path);
+        files.announce([GRAPH_PATH, OTHER_PATH]);
+        await editors.whenSettled();
+        const removals = notices.filter(notice => notice.includes("removed"));
+        expect([editors.paths, other.dirty, other.changedOnDisk, removals]).toEqual([[OTHER_PATH], true, true, [`info: ${GRAPH_PATH} was removed from the project, so its graph closed`]]);
+    });
 });

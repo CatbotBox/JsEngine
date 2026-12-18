@@ -30,7 +30,7 @@ describe("editor menu bar", () => {
             "Undo", "Redo", "Undo History", "-", "Cut", "Copy", "Paste", "Duplicate", "Rename", "Delete", "-", "Select All", "Frame Selected", "-", "Play", "Pause", "Step", "Preview Tweens", "-", "Preferences…",
         ]);
         expect(labels(menuNamed(menus, "Assets"))).toEqual(["Create", "-", "Show in Explorer", "Refresh"]);
-        expect(labels((find(menuNamed(menus, "Assets"), "Create") as MenuSubmenu).items)).toEqual(["Folder", "Scene", "Prefab", "Script", "-", "Config Asset", "Data Asset"]);
+        expect(labels((find(menuNamed(menus, "Assets"), "Create") as MenuSubmenu).items)).toEqual(["Folder", "Scene", "Prefab", "Script", "Blueprint", "-", "Config Asset", "Data Asset"]);
         expect(labels(menuNamed(menus, "Entity"))).toEqual([
             "Create Empty", "Create Empty Child", "-", "Camera", "Sprite", "Text", "Mesh", "-", "Directional Light", "Point Light", "Ambient Light",
         ]);
@@ -75,13 +75,14 @@ describe("editor context menus", () => {
     test("project folder menus offer rename and delete except on the root, and create in that folder", () => {
         const editor = fakeEditor();
         editor.mount();
-        expect(labels(items(projectFolderMenu(editor.commands, "", true)))).toEqual(["New Folder", "New Scene", "Create", "-", "Show in Explorer"]);
+        expect(labels(items(projectFolderMenu(editor.commands, "", true)))).toEqual(["New Folder", "New Scene", "New Blueprint", "Create", "-", "Show in Explorer"]);
         const folder = items(projectFolderMenu(editor.commands, "art", false));
-        expect(labels(folder)).toEqual(["New Folder", "New Scene", "Create", "-", "Show in Explorer", "-", "Rename", "Duplicate", "Delete"]);
+        expect(labels(folder)).toEqual(["New Folder", "New Scene", "New Blueprint", "Create", "-", "Show in Explorer", "-", "Rename", "Duplicate", "Delete"]);
         expect(labels((find(folder, "Create") as MenuSubmenu).items)).toEqual(["Prefab", "Script", "-", "Config Asset", "Data Asset"]);
         expect(labels((find(folder, "Create", "Data Asset") as MenuSubmenu).items)).toEqual(["SwarmTuning"]);
         action(folder, "New Folder").run();
-        expect(editor.calls).toEqual(["createFolder art"]);
+        action(folder, "New Blueprint").run();
+        expect(editor.calls).toEqual(["createFolder art", "createBlueprint art"]);
     });
 
     test("project item menus open documents, open code externally when the host can, and add assets to the scene", () => {

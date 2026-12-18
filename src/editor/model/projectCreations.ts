@@ -8,13 +8,13 @@ import {DEFAULT_PREFAB_NAME, DEFAULT_SCRIPT_NAME, prefabTemplateText, SCRIPT_EXT
 export const NEW_FOLDER_NAME = "New Folder";
 export const NEW_SCENE_NAME = "New Scene";
 
-const CREATE_TEXT = "Create";
+export const CREATE_TEXT = "Create";
 const PRESENT_AFTER = true;
 const EXPANDED = true;
 const REBUILD_HINT = "the editor rebuilds the game code and runs jsengine generate when the project server sees the new file";
 const NO_REBUILD_HINT = "this editor has no project server, so run jsengine generate and rebuild the project to use it";
 
-async function createProjectFile(panel: ProjectPanelState, label: string, path: string, contents: string): Promise<boolean> {
+export async function createProjectFile(panel: ProjectPanelState, label: string, path: string, contents: string): Promise<boolean> {
     const workspace = panel.workspace;
     const created = await workspace.run(async () => {
         await workspace.files.write(path, contents);
