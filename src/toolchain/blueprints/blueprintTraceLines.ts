@@ -2,13 +2,19 @@ import {BLUEPRINT_TRACE_DEFINE} from "../../engine/blueprints/blueprintTraceCall
 import {
     BLUEPRINT_GRAPH_TRACE,
     BLUEPRINT_TRACE_GRAPH_TYPE,
+    ENTER_TRACED_FUNCTION,
     ENTITIES_INCLUDING_DISABLED,
     ENTITY_ONLY_ROWS,
+    LEAVE_TRACED_FUNCTION,
+    RETURN_FROM_TRACED_FUNCTION,
+    TRACE_ENTER,
     TRACE_NODE,
+    TRACE_PURE,
     TRACE_VALUE,
     TRACED_ROWS,
     TRACED_ROWS_OF,
 } from "./blueprintEngineNames";
+import {WORLD_PARAMETER} from "./blueprintInteropNames";
 import type {BlueprintModule} from "./blueprintModule";
 import {atomic, compound} from "./blueprintNodeDefinition";
 import type {BlueprintExpression} from "./blueprintNodeDefinition";
@@ -39,6 +45,25 @@ export class BlueprintTraceLines {
     public value(nodeId: string, pin: string, text: string): BlueprintExpression {
         const place = [this.local, JSON.stringify(nodeId), JSON.stringify(pin), text].join(ARGUMENT_SEPARATOR);
         return atomic(`${this.module.value(TRACE_VALUE)}(${place})`);
+    }
+
+    public pureValue(nodeId: string, pin: string, text: string, consumerId: string): BlueprintExpression {
+        const entered = `${this.module.value(TRACE_ENTER)}(${this.local}${ARGUMENT_SEPARATOR}${JSON.stringify(nodeId)})`;
+        const place = [entered, JSON.stringify(nodeId), JSON.stringify(pin), text, JSON.stringify(consumerId)].join(ARGUMENT_SEPARATOR);
+        return atomic(`${this.module.value(TRACE_PURE)}(${place})`);
+    }
+
+    public enterFunction(graph: string, path: string): string {
+        const call = `${this.module.value(ENTER_TRACED_FUNCTION)}(${[WORLD_PARAMETER, this.local, JSON.stringify(graph), JSON.stringify(path)].join(ARGUMENT_SEPARATOR)})`;
+        return `if (${BLUEPRINT_TRACE_DEFINE}) ${this.local} = ${call};`;
+    }
+
+    public leaveFunction(): string {
+        return `if (${BLUEPRINT_TRACE_DEFINE}) ${this.module.value(LEAVE_TRACED_FUNCTION)}(${this.local});`;
+    }
+
+    public returned(traced: string, plain: string): string {
+        return `${BLUEPRINT_TRACE_DEFINE} ? ${this.module.value(RETURN_FROM_TRACED_FUNCTION)}(${this.local}${ARGUMENT_SEPARATOR}${traced}) : ${plain}`;
     }
 
     public guarded(traced: BlueprintExpression, plain: BlueprintExpression): BlueprintExpression {

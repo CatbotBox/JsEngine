@@ -2,7 +2,7 @@
 import {TweenPosition} from "@jsengine/engine/animation";
 import {AudioOneShot} from "@jsengine/engine/audio";
 import type {AudioClip} from "@jsengine/engine/audio";
-import {blueprintGraphTrace, traceNode, traceValue, tracedRows} from "@jsengine/engine/blueprints";
+import {blueprintGraphTrace, traceEnter, traceNode, tracePure, tracedRows} from "@jsengine/engine/blueprints";
 import type {BlueprintTraceGraph} from "@jsengine/engine/blueprints";
 import {BeforeTranslationSystemGroup, Component, System, Unchanged, commandBufferOf} from "@jsengine/engine/core";
 import type {Entity} from "@jsengine/engine/core";
@@ -68,7 +68,7 @@ export class PanelSystem extends System {
             row.panel.clicks += 1;
             wrote = true;
             if (globalThis.JSENGINE_BLUEPRINT_TRACE) traceNode(trace, "rise");
-            TweenPosition.start(commandBufferOf(this.world), (globalThis.JSENGINE_BLUEPRINT_TRACE ? traceValue(trace, "self", "entity", row.entity) : row.entity), VEC3_VALUE, 100);
+            TweenPosition.start(commandBufferOf(this.world), (globalThis.JSENGINE_BLUEPRINT_TRACE ? tracePure(traceEnter(trace, "self"), "self", "entity", row.entity, "rise") : row.entity), VEC3_VALUE, 100);
             if (globalThis.JSENGINE_BLUEPRINT_TRACE) traceNode(trace, "chime");
             const clip = (row.panel.chimeClip as AudioClip | undefined);
             if (clip !== undefined) AudioOneShot.play(this.world, clip);

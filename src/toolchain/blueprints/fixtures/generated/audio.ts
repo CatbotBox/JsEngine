@@ -2,7 +2,7 @@
 import {AudioOneShot} from "@jsengine/engine/audio";
 import type {AudioClip} from "@jsengine/engine/audio";
 import {MusicPlayer} from "@jsengine/engine/audio/music";
-import {TRACED_ROWS, blueprintGraphTrace, traceNode, traceValue, tracedRows} from "@jsengine/engine/blueprints";
+import {TRACED_ROWS, blueprintGraphTrace, traceEnter, traceNode, tracePure, tracedRows} from "@jsengine/engine/blueprints";
 import type {BlueprintTraceGraph} from "@jsengine/engine/blueprints";
 import {BeforeTranslationSystemGroup, Component, System, commandBufferOf} from "@jsengine/engine/core";
 import type {Entity} from "@jsengine/engine/core";
@@ -74,7 +74,7 @@ export class JukeboxSystem extends System {
         const clip = (row.jukebox.chimeClip as AudioClip | undefined);
         if (clip !== undefined) AudioOneShot.play(this.world, clip, {volume: 0.5});
         if (globalThis.JSENGINE_BLUEPRINT_TRACE) traceNode(trace, "startSong");
-        this.world.resources.getOrCreate(MusicPlayer).track = (globalThis.JSENGINE_BLUEPRINT_TRACE ? traceValue(trace, "song", "value", (row.jukebox.song as AudioClip | undefined)) : (row.jukebox.song as AudioClip | undefined));
+        this.world.resources.getOrCreate(MusicPlayer).track = (globalThis.JSENGINE_BLUEPRINT_TRACE ? tracePure(traceEnter(trace, "song"), "song", "value", (row.jukebox.song as AudioClip | undefined), "startSong") : (row.jukebox.song as AudioClip | undefined));
         commandBufferOf(this.world).addComponent(row.entity, new JukeboxStarted());
     };
 
@@ -84,7 +84,7 @@ export class JukeboxSystem extends System {
             if (globalThis.JSENGINE_BLUEPRINT_TRACE) traceNode(trace, "silence");
             this.world.resources.getOrCreate(MusicPlayer).track = undefined;
             if (globalThis.JSENGINE_BLUEPRINT_TRACE) traceNode(trace, "thud");
-            const clip_2 = (globalThis.JSENGINE_BLUEPRINT_TRACE ? traceValue(trace, "song", "value", (row.jukebox.song as AudioClip | undefined)) : (row.jukebox.song as AudioClip | undefined));
+            const clip_2 = (globalThis.JSENGINE_BLUEPRINT_TRACE ? tracePure(traceEnter(trace, "song"), "song", "value", (row.jukebox.song as AudioClip | undefined), "thud") : (row.jukebox.song as AudioClip | undefined));
             if (clip_2 !== undefined) AudioOneShot.play(this.world, clip_2);
         }
     };

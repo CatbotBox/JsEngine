@@ -25,6 +25,7 @@ const NO_ASSET = "undefined";
 const NO_RESULT = "void";
 const UNEMITTED = "undefined";
 const EXPORTED_PREFIX = "export ";
+const RETURN_KEYWORD = "return";
 const LIST_SEPARATOR = ", ";
 const MEMBER_SEPARATOR = "; ";
 
@@ -86,9 +87,14 @@ export class FunctionEmitter extends BodyEmitter {
     }
 
     protected returnFromFunction(pass: PassEmitter, resolved: ResolvedNode): void {
-        const values = this.graphFunction.outputs.map(output => this.guardedInput(pass, resolved, output.name).text);
-        pass.lines.line(`return${this.returnedText(values)};`, resolved.node.id);
+        const values = this.graphFunction.outputs.map(output => this.tracedAndPlainInput(pass, resolved, output.name));
+        for (const line of this.returnLines(values.map(value => value.traced.text), values.map(value => value.plain.text))) pass.lines.line(line, resolved.node.id);
         if (this.atTop) this.returnedAtTop = true;
+    }
+
+    private returnLines(tracedValues: readonly string[], plainValues: readonly string[]): string[] {
+        if (this.graphFunction.outputs.length === 0) return [this.trace.leaveFunction(), `${RETURN_KEYWORD};`];
+        return [`${RETURN_KEYWORD} ${this.trace.returned(this.returnedText(tracedValues), this.returnedText(plainValues))};`];
     }
 
     public emit(): SourceLine[] {
@@ -100,13 +106,13 @@ export class FunctionEmitter extends BodyEmitter {
             pass.lines.line(this.trace.ran(entryId), entryId);
             definition.emit(this.statementContext(pass, entry));
         });
-        const {outputs} = this.graphFunction;
         const out = new BlueprintLines();
         out.line(this.headText(), entryId);
         out.indented(() => {
+            out.line(this.trace.enterFunction(this.scope.document.component.name, this.scope.path), entryId);
             for (const lookup of this.lookups.values()) out.line(`const ${lookup.member} = new ${this.module.value(COMPONENT_LOOKUP)}(${WORLD_PARAMETER}, ${lookup.className});`);
             out.append(pass.lines.lines);
-            if (outputs.length > 0 && !this.returnedAtTop) out.line(`return${this.returnedText(outputs.map(output => this.defaultOf(output.type)))};`);
+            if (!this.returnedAtTop) for (const line of this.fallThroughLines()) out.line(line);
         });
         out.line("}");
         return [...out.lines];
@@ -131,9 +137,15 @@ export class FunctionEmitter extends BodyEmitter {
 
     private returnedText(values: readonly string[]): string {
         const {outputs} = this.graphFunction;
-        if (outputs.length === 0) return "";
-        if (outputs.length === 1) return ` ${values[0]}`;
-        return ` {${outputs.map((output, index) => `${propertyKey(output.name)}: ${values[index]}`).join(LIST_SEPARATOR)}}`;
+        if (outputs.length === 1) return values[0];
+        return `{${outputs.map((output, index) => `${propertyKey(output.name)}: ${values[index]}`).join(LIST_SEPARATOR)}}`;
+    }
+
+    private fallThroughLines(): string[] {
+        const {outputs} = this.graphFunction;
+        if (outputs.length === 0) return [this.trace.leaveFunction()];
+        const defaults = outputs.map(output => this.defaultOf(output.type));
+        return this.returnLines(defaults, defaults);
     }
 
     private defaultOf(type: BlueprintValueType): string {

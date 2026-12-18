@@ -23,6 +23,11 @@ import type {BlueprintTraceLines} from "./blueprintTraceLines";
 
 export type OwnFieldWrite = (target: string) => string;
 
+export interface TracedAndPlain {
+    readonly traced: BlueprintExpression;
+    readonly plain: BlueprintExpression;
+}
+
 const UNRESOLVED_OUTPUT = "undefined";
 const TOP_DEPTH = 0;
 
@@ -156,7 +161,7 @@ export abstract class BodyEmitter {
             const definition = producer.definition;
             if (definition.kind !== "expression") return this.statementOutput(pass, {nodeId: resolved.node.id, pin}, source);
             const emitted = definition.emit(this.expressionContext(pass, producer, source.pin));
-            return this.tracing ? this.trace.value(source.nodeId, source.pin, emitted.text) : emitted;
+            return this.tracing ? this.trace.pureValue(source.nodeId, source.pin, emitted.text, resolved.node.id) : emitted;
         }
         const literalAsset = this.graph.literalAssets.get(input);
         if (literalAsset !== undefined) return this.readField(pass, literalAsset);
@@ -167,11 +172,15 @@ export abstract class BodyEmitter {
     }
 
     protected guardedInput(pass: PassEmitter, resolved: ResolvedNode, pin: string): BlueprintExpression {
+        const {traced, plain} = this.tracedAndPlainInput(pass, resolved, pin);
+        return traced.text === plain.text ? plain : this.trace.guarded(traced, plain);
+    }
+
+    protected tracedAndPlainInput(pass: PassEmitter, resolved: ResolvedNode, pin: string): TracedAndPlain {
         const plain = this.inputExpression(pass, resolved, pin);
         this.tracing = true;
         try {
-            const traced = this.inputExpression(pass, resolved, pin);
-            return traced.text === plain.text ? plain : this.trace.guarded(traced, plain);
+            return {traced: this.inputExpression(pass, resolved, pin), plain};
         } finally {
             this.tracing = false;
         }

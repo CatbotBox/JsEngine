@@ -240,7 +240,7 @@ export class EditorWorldService {
         this.views = new EditorViews(world);
         this.prefabs = new PrefabLibrary(world, registry, this.assets);
         this.blueprints = new BlueprintDebugging(world, event => this.postEvent(event));
-        const blueprintFailures = new BlueprintFailures(system => this.blueprints.sourceOf(system));
+        const blueprintFailures = new BlueprintFailures(system => this.blueprints.takeFailureSource(system));
         this.errorReporter = new EditorErrorReporter(blueprintFailures);
         this.consoleForwarder = new ConsoleForwarder(event => this.postEvent(event), blueprintFailures);
         this.firstFrameListener = options.onFirstFrame;

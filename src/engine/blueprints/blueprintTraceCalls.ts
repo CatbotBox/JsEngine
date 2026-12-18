@@ -1,5 +1,6 @@
 import type {Entity} from "../core/entity";
 import type {System} from "../core/system";
+import type {World} from "../core/world";
 import {BlueprintTrace} from "./blueprintTrace";
 import type {BlueprintTraceGraph} from "./blueprintTraceGraph";
 
@@ -47,5 +48,34 @@ export function traceNode(trace: BlueprintTraceGraph | undefined, nodeId: string
 
 export function traceValue<Value>(trace: BlueprintTraceGraph | undefined, nodeId: string, pin: string, value: Value): Value {
     trace?.record(nodeId, pin, value);
+    return value;
+}
+
+export function traceEnter(trace: BlueprintTraceGraph | undefined, nodeId: string): BlueprintTraceGraph | undefined {
+    if (trace !== undefined) trace.current = nodeId;
+    return trace;
+}
+
+export function tracePure<Value>(trace: BlueprintTraceGraph | undefined, nodeId: string, pin: string, value: Value, consumerId: string): Value {
+    if (trace === undefined) return value;
+    trace.record(nodeId, pin, value);
+    trace.current = consumerId;
+    return value;
+}
+
+export function enterTracedFunction(world: World, lastTrace: BlueprintTraceGraph | undefined, graph: string, path: string): BlueprintTraceGraph | undefined {
+    if (lastTrace?.system?.world === world) {
+        lastTrace.functionCalls.enter(lastTrace);
+        return lastTrace;
+    }
+    return world.resources.tryGet(BlueprintTrace)?.enterFunction(graph, path);
+}
+
+export function leaveTracedFunction(trace: BlueprintTraceGraph | undefined): void {
+    trace?.functionCalls.leave(trace);
+}
+
+export function returnFromTracedFunction<Value>(trace: BlueprintTraceGraph | undefined, value: Value): Value {
+    trace?.functionCalls.leave(trace);
     return value;
 }

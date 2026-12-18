@@ -22,12 +22,13 @@ export class EditorErrorReporter implements SystemErrorHandler {
     }
 
     public systemFailed(system: System, error: unknown): void {
+        const source = this.failures.takeFailureSource(system);
         let reported = this.reportedSystemMessages.get(system);
         if (reported === undefined) {
             reported = new Set();
             this.reportedSystemMessages.set(system, reported);
         }
-        if (recordedAsNew(reported, error)) console.error(this.failures.failure(system, error));
+        if (recordedAsNew(reported, error)) console.error(this.failures.failure(system, error, source));
     }
 
     public systemRecovered(system: System): void {
