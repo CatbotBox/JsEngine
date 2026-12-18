@@ -2,7 +2,7 @@ import {afterEach, beforeEach, describe, expect, MemoryPlatform, test} from "@js
 import {EntityQuery} from "@jsengine/engine/core";
 import {Input, Key, NO_MODIFIERS} from "@jsengine/engine/input";
 import type {InputEvent} from "@jsengine/engine/input";
-import {UiModal, UiText, UiTextField} from "@jsengine/engine/ui";
+import {UiModal, UiRect, UiText, UiTextField} from "@jsengine/engine/ui";
 import type {ChoiceOptions, TextPromptOptions} from "../../model/editorPrompts";
 import {HierarchyTestWorld} from "./hierarchyTestHarness";
 import {CANCEL_TEXT} from "./textPromptModal";
@@ -14,6 +14,8 @@ const KEEP_LABEL = "Keep";
 const DELETE_LABEL = "Delete";
 const DELETE_VALUE = "delete";
 const CHOICE: ChoiceOptions<string> = {title: "Delete", message: "Delete art/hero.png? Undo (Ctrl+Z) restores it.", choices: [{label: KEEP_LABEL, value: "keep"}, {label: DELETE_LABEL, value: DELETE_VALUE, primary: true}]};
+const LONG_MESSAGE = "A scene, a data asset, a blueprint graph or the project settings have unsaved changes, and this message wraps over more than two lines of the prompt.";
+const DIALOG_BORDER_ROWS = 1;
 const OPTIONS: TextPromptOptions = {
     title: "New data asset",
     label: "File path in the project",
@@ -96,6 +98,23 @@ describe("EditorAppPrompts (the workspace's prompts drawn with engine UI)", () =
         expect([modalCount(), [CHOICE.title, CHOICE.message, KEEP_LABEL, DELETE_LABEL, CANCEL_TEXT].every(text => shownTexts().includes(text))]).toEqual([1, true]);
         await key(Key.Enter);
         expect([answer, modalCount()]).toEqual([DELETE_VALUE, 0]);
+    });
+
+    function promptRect(name: string): UiRect {
+        let found: UiRect | undefined;
+        new EntityQuery(app.world, [UiRect]).stream({read: {rect: UiRect}}, {includeEntity: true}).forEach(({entity, rect}) => {
+            if (app.world.entityManager.nameOf(entity) === `choicePrompt.${name}`) found = rect;
+        });
+        if (found === undefined) throw new Error(`the choice prompt has no ${name}`);
+        return found;
+    }
+
+    test("a choice prompt grows to hold its wrapped message and lays out the choices, then Cancel, inside its border", async () => {
+        void app.project.prompts.askForChoice({...CHOICE, message: LONG_MESSAGE});
+        await app.settle();
+        const dialog = promptRect("dialog"), keep = promptRect("choice0"), remove = promptRect("choice1"), cancel = promptRect("cancel");
+        expect([keep.x < remove.x, remove.x < cancel.x]).toEqual([true, true]);
+        expect([keep, remove, cancel].every(button => button.y + button.height <= dialog.y + dialog.height - DIALOG_BORDER_ROWS)).toBe(true);
     });
 
     test("Escape dismisses a choice without an answer", async () => {

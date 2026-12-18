@@ -53,6 +53,7 @@ const SCREEN_INSET = 0;
 const SCREEN_SCROLL: FlexScrollStyle | undefined = undefined;
 const NO_ADORNMENT_COLUMNS = 0;
 const UNSCALED = 1;
+const NO_CONTENT_UNITS = 0;
 
 export const DEFAULT_FLEX_CONTAINER: FlexContainerStyle = {
     direction: "column",
@@ -358,16 +359,23 @@ export class FlexLayout {
         const scroll = tree.scrolls[node];
         const text = tree.texts[node];
         const image = imageOf(tree, node);
-        const textExtent = text === undefined || image !== undefined ? undefined : measureTextExtent(text.text, this._textMetrics);
+        const scale = tree.relativeScales[node];
+        const textExtent = text === undefined || image !== undefined ? undefined : this.measureText(text, size, container, inset, scroll, scale);
         const adornmentColumns = text === undefined ? NO_ADORNMENT_COLUMNS : adornmentColumnsOf(text);
         const field = tree.fields[node];
-        const scale = tree.relativeScales[node];
         for (const axis of AXES) {
             const content = contentSizeOn(textExtent, adornmentColumns, field, image, axis, this._textMetrics);
             const around = paddingOn(container, inset, axis) + alwaysReservedOn(scroll, axis);
             this._fit[axis][node] = fitSizeOn(size, axis, Math.max(this._stack[axis][node], content) * scale, around * scale);
             this._caps?.measure(tree, node, axis, content, around);
         }
+    }
+
+    private measureText(text: FlexTextContent, size: FlexSizeStyle, container: FlexContainerStyle, inset: number, scroll: FlexScrollStyle | undefined, scale: number): TextExtent {
+        const extent = measureTextExtent(text.text, this._textMetrics);
+        if (text.wrap !== "word" || size.widthMode !== "fixed") return extent;
+        const textWidth = fitSizeOn(size, AXIS_X, NO_CONTENT_UNITS, NO_CONTENT_UNITS) / scale - paddingOn(container, inset, AXIS_X) - alwaysReservedOn(scroll, AXIS_X) - adornmentColumnsOf(text);
+        return {widthUnits: extent.widthUnits, lines: wrapTextLines(text.text, textWidth, this._textMetrics).length};
     }
 
     private arrange(tree: FlexLayoutTree, node: number): void {
