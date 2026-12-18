@@ -31,6 +31,7 @@ export interface GameHost {
     readonly hostSchemas?: readonly SchemaEntry[];
     readonly networkRoles?: NetworkRoles;
     readonly splash?: GameSplash | typeof NO_SPLASH;
+    readonly ready?: Promise<void>;
 }
 
 export interface GameOptions extends GameHost {
@@ -51,6 +52,7 @@ export interface StartedGame {
     readonly scenes: SceneManager;
     readonly startScene: SceneHandle | undefined;
     readonly startSceneLoaded: Promise<SceneHandle | undefined>;
+    readonly splashShown: boolean;
 }
 
 export type StartProject = (world: World, host?: ProjectHost) => Promise<StartedGame>;

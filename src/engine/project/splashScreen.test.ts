@@ -100,6 +100,17 @@ async function failureOf(promise: Promise<unknown>): Promise<string> {
     return "(no error)";
 }
 
+interface HostReadiness {
+    readonly ready: Promise<void>;
+    finish(): void;
+}
+
+function hostReadiness(): HostReadiness {
+    let finish = (): void => undefined;
+    const ready = new Promise<void>(resolve => finish = resolve);
+    return {ready, finish};
+}
+
 function pressKey(world: World): void {
     world.resources.getOrCreate(Input).enqueue({type: "keyDown", key: Key.Space, repeat: false, ...NO_MODIFIERS});
 }
@@ -149,6 +160,44 @@ describe("the splash screen", () => {
             expect([game.startScene?.path, await game.startSceneLoaded, splashNames(world)]).toEqual([START_SCENE, game.startScene, []]);
             expect(steps).toEqual(["create", `preload ${START_SCENE}`]);
         }
+    });
+
+    test("without a splash, the game waits for the host to be ready before it creates its systems or loads anything", async () => {
+        const world = projectWorld();
+        const host = hostReadiness();
+        let started = false;
+        const game = startGame(world, options({ready: host.ready})).then(game => {
+            started = true;
+            return game;
+        });
+        await settled();
+        expect([started, steps]).toEqual([false, []]);
+        host.finish();
+        expect([(await game).startScene?.path, (await game).splashShown]).toEqual([START_SCENE, false]);
+        expect(steps).toEqual(["create", `preload ${START_SCENE}`]);
+    });
+
+    test("a splash shows before the host is ready, and the game starts once both its duration has passed and the host is ready", async () => {
+        const hostLast = projectWorld();
+        const lateHost = hostReadiness();
+        const waiting = await startGame(hostLast, options({splash: shown(CREDIT), ready: lateHost.ready}));
+        expect([waiting.splashShown, splashNames(hostLast)]).toEqual([true, SPLASH_NAMES]);
+        stepTimes(hostLast, STEPS_BEFORE_END + 1);
+        await settled();
+        expect([waiting.scenes.active(), steps.includes("create"), splashNames(hostLast)]).toEqual([undefined, false, SPLASH_NAMES]);
+        lateHost.finish();
+        expect((await waiting.startSceneLoaded)?.path).toBe(START_SCENE);
+        expect(splashNames(hostLast)).toEqual([]);
+
+        const durationLast = projectWorld();
+        const earlyHost = hostReadiness();
+        const timed = await startGame(durationLast, options({splash: shown(CREDIT), ready: earlyHost.ready}));
+        earlyHost.finish();
+        stepTimes(durationLast, STEPS_BEFORE_END);
+        await settled();
+        expect([timed.scenes.active(), steps.includes("create")]).toEqual([undefined, false]);
+        stepTimes(durationLast, 1);
+        expect((await timed.startSceneLoaded)?.path).toBe(START_SCENE);
     });
 
     test("a game's own text replaces the credit, and its image shrinks to fit the screen", async () => {

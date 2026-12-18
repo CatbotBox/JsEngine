@@ -50,16 +50,23 @@ export async function reloadProjectDataAssets(world: World, files: RefetchableFi
 }
 
 async function startProjectInWorker(world: World, page: PageConnection, files: PreloadedFileSource, project: WorkerProject): Promise<void> {
-    const assets = await WebProjectAssetFiles.open(files, project.directory, text => page.showStatus(text));
-    await project.startProject(world, {
+    const {assets, preloaded} = await WebProjectAssetFiles.openPreloading(files, project.directory, text => page.showStatus(text));
+    const started = await project.startProject(world, {
         directory: project.directory,
         preload: projectFilePreload(files, project.directory),
         files: assets,
+        ready: preloaded,
         backendSystems: project.backendSystems,
         hostSchemas: project.hostSchemas,
     });
+    if (started.splashShown) {
+        assets.stopReporting();
+        world.startLoop();
+    }
+    await preloaded;
     await assets.whenIdle();
     assets.stopReporting();
+    if (!started.splashShown) world.startLoop();
 }
 
 function ignore(): void {
@@ -72,5 +79,4 @@ export async function runProjectInWorker(world: World, page: PageConnection, fil
     const startup = startProjectInWorker(world, page, files, project);
     page.onReloadDataAssets(paths => void startup.then(() => reloadProjectDataAssets(world, files, project.directory, paths), ignore));
     await startup;
-    world.startLoop();
 }

@@ -7,8 +7,16 @@ import {DATA_ASSET_FORMAT, DATA_ASSET_VERSION} from "../../engine/scene/dataAsse
 import {dataAssetsOf} from "../../engine/scene/dataAssets";
 import {PreloadedFileSource} from "./preloadedFileSource";
 import type {FetchedFile} from "./fetchedByteStreams";
-import {reloadProjectDataAssets} from "./projectWorker";
-import type {DataAssetReloadLog} from "./projectWorker";
+import {reloadProjectDataAssets, runProjectInWorker} from "./projectWorker";
+import type {DataAssetReloadLog, WorkerProject} from "./projectWorker";
+import {projectAssetManifestPath} from "./projectAssetManifest";
+import type {ProjectAssetManifest} from "./projectAssetManifest";
+import {FakeScope, INIT, nextTask} from "./worldWorkerTestFixtures";
+import {PageConnection} from "./worldWorkerPlatform";
+import {startGame} from "../../engine/project/startGame";
+import {showProjectSplash} from "../../engine/project/splashScreen";
+import {NO_SPLASH, SPLASH_DURATION_LIMITS_MS} from "../../engine/project/projectSplash";
+import type {GameSplash} from "../../engine/project/startGameTypes";
 
 const TUNING_PATH = "assets/tuning.asset.json";
 const OTHER_PATH = "assets/other.asset.json";
@@ -18,6 +26,12 @@ const SAVED_SPEED = 5;
 const EDITED_SPEED = 9;
 const HTTP_OK = 200;
 const HTTP_NOT_FOUND = 404;
+const LEVEL_PATH = "level.bin";
+const LEVEL_TEXT = "level bytes";
+const STUDIO_SPLASH: GameSplash = {settings: {text: "Studio", durationMs: SPLASH_DURATION_LIMITS_MS.max, skippable: false}, show: showProjectSplash};
+const FRAME_WAIT_TASKS = 200;
+const TASKS_WITHOUT_FRAMES = 20;
+const STATUS_MESSAGE = "status";
 
 class Tuning extends Resource {
     public static readonly schema = resourceSchema(Tuning, "Tuning").number("speed").build();
@@ -128,5 +142,73 @@ describe("reloadProjectDataAssets (the game worker's in-place data asset apply)"
         await reloadProjectDataAssets(world, {exists: () => true, refetch: async () => Promise.reject(new Error("offline"))}, PROJECT_DIRECTORY, [TUNING_PATH], logged);
         expect(logged.infos).toEqual([]);
         expect(logged.errors).toEqual([`Could not refetch the data assets ${TUNING_PATH}; the game keeps their previous values: offline`]);
+    });
+});
+
+interface WorkerRig {
+    readonly scope: FakeScope;
+    readonly world: World;
+    readonly running: Promise<void>;
+    readonly preloadDone: () => boolean;
+    finishPreload(): void;
+}
+
+async function workerRig(splash: GameSplash | typeof NO_SPLASH): Promise<WorkerRig> {
+    const manifest: ProjectAssetManifest = {prefabs: [], files: [{path: LEVEL_PATH, size: LEVEL_TEXT.length, mtimeMs: 1}]};
+    let finishPreload = (): void => undefined;
+    const levelArrives = new Promise<void>(resolve => finishPreload = resolve);
+    const files = new PreloadedFileSource({
+        fetch: async url => {
+            if (url === projectAssetManifestPath(PROJECT_DIRECTORY)) return fetched(HTTP_OK, JSON.stringify(manifest));
+            await levelArrives;
+            return fetched(HTTP_OK, LEVEL_TEXT);
+        },
+    });
+    const scope = new FakeScope();
+    const opening = PageConnection.open(scope, files);
+    scope.send(INIT);
+    const page = await opening;
+    const world = new World({platform: page.platform});
+    const project: WorkerProject = {
+        directory: PROJECT_DIRECTORY,
+        startProject: (game, host) => startGame(game, {...host, splash}),
+        backendSystems: [],
+        hostSchemas: [],
+    };
+    let preloadDone = false;
+    void levelArrives.then(() => preloadDone = true);
+    return {scope, world, running: runProjectInWorker(world, page, files, project), preloadDone: () => preloadDone, finishPreload};
+}
+
+async function firstFrame(world: World): Promise<void> {
+    for (let task = 0; task < FRAME_WAIT_TASKS && world.time.frameCount === 0; task++) await nextTask();
+}
+
+function statusCount(scope: FakeScope): number {
+    return scope.posted.filter(message => message.type === STATUS_MESSAGE).length;
+}
+
+describe("runProjectInWorker (the game worker's start)", () => {
+    test("with a splash, frames run before the asset preload ends, and the status line gets no updates while the splash shows", async () => {
+        const rig = await workerRig(STUDIO_SPLASH);
+        await firstFrame(rig.world);
+        expect([rig.world.time.frameCount > 0, rig.preloadDone()]).toEqual([true, false]);
+        const statusesBeforeFrames = statusCount(rig.scope);
+        expect(statusesBeforeFrames).toBeGreaterThan(0);
+        rig.finishPreload();
+        await rig.running;
+        expect(statusCount(rig.scope)).toBe(statusesBeforeFrames);
+        rig.world.pause();
+    });
+
+    test("without a splash, the loop starts only once the asset preload has ended", async () => {
+        const rig = await workerRig(NO_SPLASH);
+        for (let task = 0; task < TASKS_WITHOUT_FRAMES; task++) await nextTask();
+        expect(rig.world.time.frameCount).toBe(0);
+        rig.finishPreload();
+        await rig.running;
+        await firstFrame(rig.world);
+        expect(rig.world.time.frameCount > 0).toBe(true);
+        rig.world.pause();
     });
 });
