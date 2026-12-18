@@ -3,9 +3,11 @@ import type {SceneViewModifiers} from "../sceneViewGestures";
 import {beyondSlop, marqueeSelection, movedPositions, pinTargetOf, startPositions} from "./blueprintCanvasGestures";
 import type {BlueprintClickMode, BlueprintGesture} from "./blueprintCanvasGestures";
 import type {BlueprintEditor} from "./blueprintEditor";
+import {BlueprintCanvasZoom} from "./blueprintCanvasZoom";
+import type {BlueprintZoomHost} from "./blueprintCanvasZoom";
 import {openCalledFunction} from "./blueprintFunctionActions";
 import {rectBetween} from "./blueprintGeometry";
-import type {BlueprintPoint, BlueprintPolyline, BlueprintRect, BlueprintSize} from "./blueprintGeometry";
+import type {BlueprintPoint, BlueprintPolyline, BlueprintRect} from "./blueprintGeometry";
 import {connect, disconnect} from "./blueprintGraphActions";
 import {linksOf, pinEndOf, sameEnd} from "./blueprintGraphJson";
 import {hitAt, nodesInRect} from "./blueprintHits";
@@ -25,11 +27,9 @@ export interface BlueprintPaletteRequest {
     readonly target: BlueprintPinTarget | undefined;
 }
 
-export interface BlueprintCanvasHost {
+export interface BlueprintCanvasHost extends BlueprintZoomHost {
     readonly reach: BlueprintHitReach;
     readonly clickSlop: number;
-
-    viewSize(): BlueprintSize;
 
     nowMs(): number;
 
@@ -67,8 +67,10 @@ export class BlueprintCanvasController {
     private pointer: BlueprintPoint | undefined;
     private shownStatus: string | undefined;
     private lastClick: NodeClick | undefined;
+    public readonly zoom: BlueprintCanvasZoom;
 
     public constructor(public readonly editor: BlueprintEditor, public readonly view: BlueprintView, private readonly host: BlueprintCanvasHost) {
+        this.zoom = new BlueprintCanvasZoom(view, host);
     }
 
     public get busy(): boolean {
@@ -91,7 +93,7 @@ export class BlueprintCanvasController {
 
     public get marquee(): BlueprintRect | undefined {
         const gesture = this.gesture, pointer = this.pointer;
-        return gesture?.kind === "marquee" && pointer !== undefined ? rectBetween(this.view.toGraph(gesture.start), this.view.toGraph(pointer)) : undefined;
+        return gesture?.kind === "marquee" && pointer !== undefined ? rectBetween(gesture.corner, this.view.toGraph(pointer)) : undefined;
     }
 
     public pointerDown(point: BlueprintPoint, button: PointerButton, modifiers: SceneViewModifiers): void {
@@ -129,8 +131,8 @@ export class BlueprintCanvasController {
             else this.startWire(gesture.target);
             this.pointerMove(point);
         } else if (gesture.kind === "move") {
-            const scale = this.view.scale;
-            const moved = movedPositions(gesture.positions, (point.x - gesture.start.x) / scale.x, (point.y - gesture.start.y) / scale.y);
+            const at = this.view.toGraph(point);
+            const moved = movedPositions(gesture.positions, at.x - gesture.grab.x, at.y - gesture.grab.y);
             this.editor.apply(MOVE_NODES_LABEL, state => withNodePositions(state, moved), gesture.key);
         } else if (gesture.kind === "marquee") {
             const layout = this.editor.layout, rect = this.marquee;
@@ -178,6 +180,10 @@ export class BlueprintCanvasController {
         this.view.frame((selected.length > 0 ? selected : layout.nodes).map(node => node.rect), this.host.viewSize());
     }
 
+    public frameAll(): void {
+        this.zoom.fit(this.editor.layout?.nodes.map(node => node.rect) ?? []);
+    }
+
     public placementPoint(): BlueprintPoint {
         return this.pointer === undefined ? this.view.centreOf(this.host.viewSize()) : this.view.toGraph(this.pointer);
     }
@@ -193,9 +199,9 @@ export class BlueprintCanvasController {
     private startDrag(press: PressGesture): void {
         const layout = this.editor.layout;
         if (press.hit.kind === "node" && press.mode === "replace" && layout !== undefined) {
-            this.gesture = {kind: "move", start: press.start, positions: startPositions(layout, this.editor.selection.nodes), key: `${MOVE_PREFIX}${nextGesture++}`};
+            this.gesture = {kind: "move", grab: this.view.toGraph(press.start), positions: startPositions(layout, this.editor.selection.nodes), key: `${MOVE_PREFIX}${nextGesture++}`};
         } else {
-            this.gesture = {kind: "marquee", start: press.start, mode: press.mode, base: this.editor.selection};
+            this.gesture = {kind: "marquee", corner: this.view.toGraph(press.start), mode: press.mode, base: this.editor.selection};
         }
     }
 

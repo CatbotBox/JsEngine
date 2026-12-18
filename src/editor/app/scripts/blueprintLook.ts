@@ -50,8 +50,17 @@ export interface EditorAppBlueprintDebugLook {
     readonly breakpointMarkerOrNone: EditorAppBlueprintMarkers | undefined;
 }
 
+export interface EditorAppBlueprintZoom {
+    readonly steps: readonly number[];
+
+    layerScale(level: number): number;
+
+    shown(level: number, contentZoom: number): BlueprintCanvasScale;
+}
+
 export interface EditorAppBlueprintLook {
     readonly scale: BlueprintCanvasScale;
+    readonly zoom: EditorAppBlueprintZoom;
     readonly measure: BlueprintTextMeasure;
     readonly placementStep: number;
     readonly reach: BlueprintHitReach;

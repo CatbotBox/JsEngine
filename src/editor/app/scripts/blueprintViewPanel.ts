@@ -3,7 +3,7 @@ import type {Entity, SystemCtor} from "@jsengine/engine/core";
 import {RenderingSystemGroup} from "@jsengine/engine/rendering";
 import {childEntitiesOf, parentEntityOf} from "@jsengine/engine/scene";
 import {TranslationSystemGroup} from "@jsengine/engine/translation";
-import {NOT_IN_TREE, UiRect, UiTreeIndex} from "@jsengine/engine/ui";
+import {NOT_IN_TREE, UiRect, UiScaleSnapping, UiTreeIndex} from "@jsengine/engine/ui";
 import {showGraphHolding} from "../../model/blueprints";
 import type {EditorWorkspace} from "../../model/editorWorkspace";
 import {EditorAppBlueprintCanvas, EditorAppBlueprintDetails, EditorAppBlueprintView} from "./blueprintComponents";
@@ -69,6 +69,7 @@ export class EditorAppBlueprintViewSystem extends System {
 
     private measure(blueprints: EditorAppBlueprints): void {
         const tree = this.world.resources.tryGet(UiTreeIndex);
+        blueprints.placement.snappingOrNone = this.world.resources.tryGet(UiScaleSnapping);
         let measured: Entity = NULL_ENTITY;
         this._canvases.stream(CANVAS_COMPONENTS, WITH_ENTITY).consume(({entity, rect}) => {
             const node = tree === undefined ? NOT_IN_TREE : tree.indexOf(entity);

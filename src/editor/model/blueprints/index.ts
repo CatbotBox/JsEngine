@@ -18,6 +18,8 @@ export {beyondSlop} from "./blueprintCanvasGestures";
 export type {BlueprintClickMode} from "./blueprintCanvasGestures";
 export {BlueprintCanvasController, MOVE_NODES_LABEL} from "./blueprintCanvasController";
 export type {BlueprintCanvasHost, BlueprintPaletteRequest, BlueprintPendingWire} from "./blueprintCanvasController";
+export {BlueprintCanvasZoom} from "./blueprintCanvasZoom";
+export type {BlueprintZoomHost} from "./blueprintCanvasZoom";
 export {BLUEPRINT_CLIPBOARD_FORMAT, clipboardTextOf, DUPLICATE_OFFSET, parseBlueprintClipboard, withPastedNodes} from "./blueprintClipboard";
 export type {BlueprintClipboard} from "./blueprintClipboard";
 export {
@@ -28,8 +30,14 @@ export {
     NO_NODES_SELECTED_REASON,
     NO_UNSAVED_CHANGES_REASON,
     NOTHING_COPIED_REASON,
+    NOT_ZOOMED_REASON,
     NOTHING_SELECTED_IN_GRAPH_REASON,
     registerBlueprintCommands,
+    RESET_ZOOM_SHORTCUT,
+    ZOOM_IN_SHORTCUT,
+    ZOOM_OUT_SHORTCUT,
+    ZOOMED_IN_FULLY_REASON,
+    ZOOMED_OUT_FULLY_REASON,
 } from "./blueprintCommands";
 export type {BlueprintCommands, BlueprintCommandSource} from "./blueprintCommands";
 export {CUSTOM_EVENT_TYPE, customEventNameOf, EVENT_SETTING, eventNameProblem, eventParameterList, PARAMETERS_SETTING} from "./blueprintCustomEventEdits";
@@ -113,5 +121,6 @@ export {EVENT_GRAPH, EVENT_GRAPH_TITLE, functionNamesOf, graphHolding} from "./b
 export type {BlueprintGraphName, BlueprintSnapshot} from "./blueprintShownGraph";
 export {MAX_TRACE_TEXT_CHARACTERS, NO_ENTITY_TRACE_TEXT, TRACE_TEXT_ELLIPSIS, traceNumberText, traceValueText} from "./blueprintTraceText";
 export {VARIABLE_SETTING, variableNameProblem, variableTypeOf} from "./blueprintVariableEdits";
-export {BlueprintView} from "./blueprintView";
+export {BlueprintView, middleOf} from "./blueprintView";
 export {MIN_WIRE_TANGENT_GRAPH_UNITS, WIRE_DRAW_SAMPLES, wirePoints} from "./blueprintWires";
+export {evenZoom, nearestZoomStep, smallestZoomStep, UNZOOMED, UNZOOMED_SCALE, zoomStepAfter} from "./blueprintZoom";

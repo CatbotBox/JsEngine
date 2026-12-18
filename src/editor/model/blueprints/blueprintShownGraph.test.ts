@@ -15,6 +15,7 @@ import {EVENT_GRAPH} from "./blueprintShownGraph";
 import {GRAPH_PATH, interopState, interopText, TEST_FUNCTION, TEST_PALETTE, TEST_PINS} from "./blueprintTestGraph";
 import {blueprintFixture} from "./blueprintTestHarness";
 import {BlueprintView} from "./blueprintView";
+import {evenZoom, UNZOOMED} from "./blueprintZoom";
 
 const EVENT_NODES = nodesOf(interopState()).map(nodeIdOf);
 const BODY_NODES = ["addEntry", "double", "added"];
@@ -109,7 +110,7 @@ describe("the shown blueprint graph", () => {
         const {editor} = await interopFixture();
         const clock = {nowMs: 0};
         const canvas = new BlueprintCanvasController(editor, new BlueprintView({x: 1, y: 1}), {
-            reach: {pin: 6, wire: 4}, clickSlop: 3, viewSize: () => ({width: 800, height: 600}), nowMs: () => clock.nowMs, openPalette: () => undefined,
+            reach: {pin: 6, wire: 4}, clickSlop: 3, zoomSteps: [UNZOOMED], shownZoom: evenZoom, viewSize: () => ({width: 800, height: 600}), nowMs: () => clock.nowMs, openPalette: () => undefined,
         });
         const click = (): void => {
             canvas.pointerDown(CALL_TITLE, PointerButton.Left, PLAIN);
