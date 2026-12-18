@@ -3,6 +3,7 @@ import {App, NetworkRoles} from "../../engine/core";
 import type {DebugWorld, RequestedQuitHandling, System, SystemCtor} from "../../engine/core";
 import {NetworkClient} from "../../engine/network/networkClient";
 import {activeRenderBackend} from "../../engine/rendering/renderBackend";
+import {DataAssets} from "../../engine/scene/dataAssets";
 import {Input} from "../../engine/input";
 import type {GpuCanvasPresenterFactory} from "../../backends/gpu/gpuCanvasPixelPresenter";
 import {TerminalInput} from "../../hosts/terminalInput/terminalInput";
@@ -79,7 +80,7 @@ async function startProjectWorld(
         keyReporting: TERMINAL_KEY_REPORTING,
     }).start();
     const assetFiles = new SetupStatusAssetFiles(files, page);
-    const preloadAssets = (paths: readonly string[]) => preloadProjectAssets(files, world.platform, paths);
+    const preloadAssets = (paths: readonly string[]) => preloadProjectAssets(files, world.resources.get(DataAssets).assets, paths);
     const game = await startProject(world, {
         files: assetFiles,
         preload: preloadAssets,

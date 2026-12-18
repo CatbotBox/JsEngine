@@ -16,10 +16,12 @@
     "src/toolchain"
   ],
   "scripts": {
+    "postinstall": "bun scripts/generateWgslModules.ts",
     "check": "bun scripts/runChecks.ts",
     "check:release": "bun scripts/runChecks.ts --release",
     "generate:projects": "bun scripts/generateProjects.ts",
     "generate:blueprint-fixtures": "bun scripts/generateBlueprintFixtures.ts",
+    "generate:wgsl": "bun scripts/generateWgslModules.ts",
     "typecheck": "tsc && tsc -p tsconfig.editorModel.json && tsc -p tsconfig.editorModelTests.json",
     "test": "bun test",
     "test:node": "node -r ts-node/register/transpile-only scripts/runNodeUnitTests.js",
@@ -31,7 +33,8 @@
     "test:bundles": "bun src/toolchain/cli.ts build --report bundles",
     "jsengine": "bun src/toolchain/cli.ts",
     "demo": "bun src/toolchain/cli.ts run",
-    "editor": "bun src/toolchain/cli.ts edit",
+    "editor": "bun src/toolchain/cli.ts edit --app",
+    "editor:dom": "bun src/toolchain/cli.ts edit",
     "smoke": "bun scripts/smokeTests.ts",
     "web:build": "bun src/toolchain/cli.ts build --target web",
     "web:serve": "bun src/toolchain/cli.ts serve",

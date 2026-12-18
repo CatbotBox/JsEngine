@@ -33,6 +33,12 @@
     color: var(--muted, #8a96a8);
 }
 
+.start-outdated {
+    max-width: 44rem;
+    margin: 0 0 1rem;
+    color: var(--warning, #e0b050);
+}
+
 .start-note {
     max-width: 44rem;
     margin: 1rem 0 1.5rem;
