@@ -1,7 +1,7 @@
 import type {Entity} from "@jsengine/engine/core";
 import type {SceneJsonValue} from "@jsengine/engine/scene";
 import type {EditorFieldDescription, EditorFieldValue} from "../../editorProtocol";
-import {blueprintValueExpectation, commitLiteralPick, entityPicksOf, flagSettingsOf, graphPaletteOf, isBlueprintValueType, isEntityPinType, NO_REFERENCE_TEXT, pinReference, setLiteral, shownLiteralValue} from "../../model/blueprints";
+import {blueprintProblemText, blueprintValueExpectation, commitLiteralPick, entityPicksOf, flagSettingsOf, graphPaletteOf, isBlueprintValueType, isEntityPinType, NO_REFERENCE_TEXT, pinReference, setLiteral, shownLiteralValue} from "../../model/blueprints";
 import type {BlueprintNode, BlueprintNodeLayout, BlueprintReport, BlueprintReportPin} from "../../model/blueprints";
 import type {FieldValueCommit} from "../../model/fieldValueEdits";
 import {detailsLine, detailsText} from "./blueprintDetailsBuild";
@@ -10,7 +10,6 @@ import type {BlueprintDetailsBuild} from "./blueprintDetailsBuild";
 import {literalFieldOf, shownLiteralOf, storedLiteralOf} from "./blueprintLiteralFields";
 import {blueprintNamePickerDrawer} from "./blueprintNamePicker";
 import {buildNodeSettings, shownSettingKeysOf} from "./blueprintNodeSettingDetails";
-import {problemText} from "./blueprintShownNodes";
 import type {DrawerContext, InspectorDrawer} from "./inspectorDrawer";
 import type {PickerChoice} from "./pickerDrawer";
 
@@ -85,5 +84,5 @@ export function buildNodeDetails(build: BlueprintDetailsBuild, root: Entity, nod
 }
 
 export function nodeProblemTexts(reportOrNone: BlueprintReport | undefined, nodeId: string): readonly string[] {
-    return reportOrNone?.problems.filter(problem => problem.nodeId === nodeId).map(problemText) ?? [];
+    return reportOrNone?.problems.filter(problem => problem.nodeId === nodeId).map(problem => blueprintProblemText(problem, "onItsNode")) ?? [];
 }

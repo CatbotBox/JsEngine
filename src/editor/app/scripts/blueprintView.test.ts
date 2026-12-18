@@ -33,8 +33,10 @@ const PALETTE_QUERY = "Round";
 const CUSTOM_EVENT_TITLE = "Custom Event";
 const LITERAL_TEXT = "5";
 const LITERAL_VALUE = 5;
-const NODE_PROBLEM = {nodeId: "print", subject: "print", message: "value needs a number"};
-const GRAPH_PROBLEM = {subject: "Mover", message: "runs on nothing"};
+const NODE_PROBLEM = {nodeId: "print", subject: "print.value", message: "needs a link or a value"};
+const NODE_PROBLEM_TEXT = "value: needs a link or a value";
+const GRAPH_PROBLEM = {subject: "settings.after[0]", message: "no system is named Motion"};
+const GRAPH_PROBLEM_TEXT = "Runs after: no system is named Motion";
 const COMMAND = {ctrl: true};
 const HEADER_PART = 0;
 const TITLE_NAME = "blueprintNode.title";
@@ -292,17 +294,17 @@ for (const backend of BACKENDS) {
             expect([tabTitles().at(-1), app.canvas.editor.dirty]).toEqual([GRAPH_TAB_TITLE, false]);
         });
 
-        test("a problem on a node marks it and shows in its tooltip and details, and a graph problem shows in the status line", async () => {
+        test("a problem on a node marks it and shows in its tooltip and details, and a graph problem shows in the status line, each naming its input or setting instead of its path in the file", async () => {
             app = new BlueprintViewTestWorld(new MemoryPlatform(), backend);
             app.problems = [NODE_PROBLEM, GRAPH_PROBLEM];
             await app.open(GRAPH_PATH, sampleText());
-            const look = editorAppLookOf(app.world).blueprint, problem = `${NODE_PROBLEM.subject}: ${NODE_PROBLEM.message}`;
+            const look = editorAppLookOf(app.world).blueprint, problem = NODE_PROBLEM_TEXT;
             const root = named("blueprintNode.print");
             expect(app.component(root, UiTooltip).text.includes(problem)).toBe(true);
             const header = app.component(childrenOf(root)[HEADER_PART], UiBox).background, overlay = app.component(app.entity("blueprintOverlay"), UiLines);
             const outlined = [...overlay.colors.subarray(0, overlay.count)].includes(look.problem);
             expect(look.outlinesOrNone === undefined ? header === look.problem : outlined).toBe(true);
-            expect(app.component(app.entity("blueprintStatus"), UiText).text.includes(GRAPH_PROBLEM.message)).toBe(true);
+            expect(app.component(app.entity("blueprintStatus"), UiText).text.includes(GRAPH_PROBLEM_TEXT)).toBe(true);
             await click(headerPoint("print"));
             const texts: string[] = [];
             new EntityQuery(app.world, [UiText]).stream({read: {text: UiText}}).forEach(({text}) => texts.push(text.text));

@@ -248,7 +248,7 @@ export class NodeSettingsResolver implements NodeSetup {
             return false;
         }
         if (OWN_ROW_WRITES.includes(use) && !owner.present) {
-            this.problem(subject, `${owner.name} is not in component.requires, so an owner may lack it; require it to set its fields`);
+            this.problem(subject, `${owner.name} is not one of the graph's required components, so an owner may lack it; require it to set its fields`);
             return false;
         }
         return true;

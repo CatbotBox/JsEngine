@@ -157,6 +157,8 @@ export type {BlueprintParameterList} from "./blueprintParameterEdits";
 export {ANY_PIN_TYPE, checkConnection, describePinType, EXEC_PIN_TYPE, linkAccepts, PENDING_ENTITY_PIN_TYPE} from "./blueprintPinRules";
 export type {BlueprintConnectionCheck, BlueprintPinTarget} from "./blueprintPinRules";
 export {graphProblems, nodeIdOfGeneratedLine, problemsByNode} from "./blueprintProblems";
+export {blueprintProblemText} from "./blueprintProblemText";
+export type {BlueprintProblemPlace} from "./blueprintProblemText";
 export {BLUEPRINT_REPORT_DELAY_MS} from "./blueprintReportFeed";
 export type {BlueprintReporter, BlueprintScheduler} from "./blueprintReportFeed";
 export {isLinkSelected, isNodeSelected, linkSelection, NO_BLUEPRINT_SELECTION, nodeSelection, toggledNode} from "./blueprintSelection";

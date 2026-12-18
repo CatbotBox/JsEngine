@@ -7,6 +7,7 @@ import {withComponentCategory, withComponentName, withIncludeDisabled, withNameL
 import type {BlueprintNameList} from "./blueprintGraphSettingEdits";
 
 export interface BlueprintNameListLabels {
+    readonly heading: string;
     readonly add: string;
     readonly remove: string;
 }
@@ -17,9 +18,9 @@ export const SET_INCLUDE_DISABLED_LABEL = "Set Includes Disabled Entities";
 export const SET_ROLES_LABEL = "Set Roles";
 export const EMPTY_CATEGORY_PROBLEM = "A category cannot be empty";
 export const NAME_LIST_LABELS: Readonly<Record<BlueprintNameList, BlueprintNameListLabels>> = {
-    requires: {add: "Require Component", remove: "Stop Requiring Component"},
-    after: {add: "Run After System", remove: "Stop Running After System"},
-    before: {add: "Run Before System", remove: "Stop Running Before System"},
+    requires: {heading: "Requires", add: "Require Component", remove: "Stop Requiring Component"},
+    after: {heading: "Runs after", add: "Run After System", remove: "Stop Running After System"},
+    before: {heading: "Runs before", add: "Run Before System", remove: "Stop Running Before System"},
 };
 
 const NO_NAMES: readonly string[] = [];
