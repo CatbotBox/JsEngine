@@ -77,7 +77,7 @@ for (const backend of BACKENDS) {
             expect([document().component.category, app.canvas.editor.undo.depth]).toEqual(["Blueprints", 0]);
         });
 
-        test("Requires, Runs after and Runs before offer the known names not listed yet, add the chosen one and remove a listed one", async () => {
+        test("Requires, Runs after and Runs before offer the known names not listed yet, add the chosen one and remove a listed one, also right after a checkbox click", async () => {
             await opened();
             await app.pickFrom(fieldWidget(nameListTypeName("requires"), ADD_LISTED_KEY), "Health");
             await app.settled();
@@ -91,9 +91,13 @@ for (const backend of BACKENDS) {
             await app.settle();
             expect(app.component(requiresPicker, UiPicker).items.map(item => item.label)).toEqual(["LocalPosition", "Velocity"]);
             await app.press(Key.Escape);
+            await app.click(fieldWidget(GRAPH_SETTINGS_TYPE_NAME, INCLUDE_DISABLED_KEY));
+            await app.settled();
             await app.click(named(`${nameListTypeName("requires")}.0.button`));
             await app.settled();
-            expect([document().component.requires, app.canvas.editor.undo.history.doneOldestFirst]).toEqual([[], ["Require Component", "Run After System", "Run Before System", "Stop Requiring Component"]]);
+            expect([document().component.requires, app.canvas.editor.undo.history.doneOldestFirst]).toEqual([
+                [], ["Require Component", "Run After System", "Run Before System", "Set Includes Disabled Entities", "Stop Requiring Component"],
+            ]);
         });
     });
 }

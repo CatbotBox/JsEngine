@@ -8,6 +8,7 @@ import type {BlueprintDetailsBuild} from "./blueprintDetailsBuild";
 import {editedSettingsOf} from "./blueprintInteropDetails";
 import {shownLiteralOf, storedLiteralOf} from "./blueprintLiteralFields";
 import {blueprintNamePickerDrawer} from "./blueprintNamePicker";
+import {buildNodeFilters, filterSettingsOf} from "./blueprintNodeFilterDetails";
 import type {PickerChoice} from "./pickerDrawer";
 
 export const BLUEPRINT_COUNT_SETTING = "count";
@@ -53,7 +54,8 @@ function countCommit(build: BlueprintDetailsBuild, nodeId: string): FieldValueCo
 
 export function buildNodeSettings(build: BlueprintDetailsBuild, root: Entity, node: BlueprintNodeLayout, stored: BlueprintNode): Entity[] {
     const {builder, look, canvas} = build, editor = canvas.editor, typeName = settingsTypeName(node.id);
-    const keys = shownSettingKeysOf(node, stored, nodeSettingKeysOf(graphPaletteOf(editor), stored.type, stored.values));
+    const filters = filterSettingsOf(stored.type);
+    const keys = shownSettingKeysOf(node, stored, nodeSettingKeysOf(graphPaletteOf(editor), stored.type, stored.values)).filter(key => !filters.includes(key));
     const counted = typeof stored.values[BLUEPRINT_COUNT_SETTING] === "number" ? [BLUEPRINT_COUNT_SETTING] : [];
     const picked = pickedKeysOf(editor, stored, keys.filter(key => !counted.includes(key)));
     const fields: EditorFieldDescription[] = [...counted.map(() => COUNT_FIELD), ...picked.map((key): EditorFieldDescription => ({key, kind: "string", nullable: false}))];
@@ -73,5 +75,5 @@ export function buildNodeSettings(build: BlueprintDetailsBuild, root: Entity, no
     if (counted.length > 0) build.refreshers.push(() => build.form.show(typeName, BLUEPRINT_COUNT_SETTING, [shownLiteralOf(COUNT_TYPE, valueOf(BLUEPRINT_COUNT_SETTING))]));
     keys.filter(key => !counted.includes(key) && !picked.includes(key) && stored.values[key] !== undefined)
         .forEach((key, index) => parts.push(detailsText(build, root, `setting${index}`, `${key}: ${JSON.stringify(stored.values[key])}`, look.note)));
-    return parts;
+    return [...parts, ...buildNodeFilters(build, root, stored)];
 }

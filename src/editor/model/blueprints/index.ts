@@ -125,6 +125,22 @@ export type {BlueprintLiteralControl, BlueprintLiteralValue} from "./blueprintLi
 export {assetPicksOf, commitLiteralPick, entityPicksOf, LINK_SELF_LABEL, linkSelf, NO_PICK, SELF_NODE_TYPE, SELF_PICK, SELF_PICK_LABEL} from "./blueprintLiteralPicks";
 export type {BlueprintLiteralPick, BlueprintLiteralPickKind} from "./blueprintLiteralPicks";
 export {chooseNodeSetting, nodeSettingKeysOf, settingChoicesOf, withSettingChosen} from "./blueprintNodeSettings";
+export {
+    ADD_FILTER_COMPONENT_LABEL,
+    addNodeListedName,
+    BLUEPRINT_FLAG_SETTINGS,
+    flagSettingsOf,
+    INCLUDE_DISABLED_SETTING,
+    listChoicesOf,
+    listSettingsOf,
+    nodeNamesListedIn,
+    REMOVE_FILTER_COMPONENT_LABEL,
+    removeNodeListedName,
+    setNodeFlag,
+    withNodeNameListed,
+    withoutNodeListedName,
+} from "./blueprintNodeListSettings";
+export type {BlueprintFlagSetting} from "./blueprintNodeListSettings";
 export type {BlueprintSettingChange, BlueprintSettingChoice} from "./blueprintNodeSettings";
 export {MAX_NODE_WIDTH, MIN_NODE_WIDTH, nodeWidthOf} from "./blueprintNodeWidths";
 export type {BlueprintTextMeasure} from "./blueprintNodeWidths";
