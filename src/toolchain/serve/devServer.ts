@@ -50,7 +50,7 @@ function isWebSocketUpgrade(request: Request): boolean {
 }
 
 function browserOpenCommand(url: string): string[] {
-    if (process.platform === "win32") return ["cmd", "/c", "start", "", url];
+    if (process.platform === "win32") return ["rundll32", "url.dll,FileProtocolHandler", url];
     if (process.platform === "darwin") return ["open", url];
     return ["xdg-open", url];
 }
