@@ -393,7 +393,7 @@ const LONG_FILE_REASONS: Readonly<Record<string, string>> = {
     "src/engine/core/entityArchetypeMap.ts": "one class caching archetypes by sorted type ids with add/remove edges",
     "src/engine/core/entityCommandBuffer.ts": "one class recording deferred entity operations and playing them back in batches",
     "src/engine/core/entityManager.ts": "one class with the full entity and component CRUD API, about 20 methods",
-    "src/engine/core/entityQuery.ts": "one query class: archetype matching, caching, occupancy watchers and counts",
+    "src/engine/core/entityQuery.ts": "one query class: archetype matching, caching, occupancy watchers, counts and the first entity",
     "src/engine/core/entityQueryStream.ts": "one class iterating query rows and column spans with read/write plans",
     "src/engine/core/frameLoopSettings.ts": "frame loop settings resource plus timing resolution logic and its resolver class",
     "src/engine/core/frameRunner.ts": "one class running the fixed-tick frame loop with retiming",
