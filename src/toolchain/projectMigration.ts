@@ -5,6 +5,7 @@ import {isTextAnimationFile, migrateTextAnimationJson, parseTextAnimationFile, t
 import {easeCurveFileText, isEaseCurveFile, migrateEaseCurveJson, parseEaseCurveFile} from "../engine/animation/easeCurveFile";
 import {isSpritePatternFile, migrateSpritePatternJson, parseSpritePatternFile, spritePatternFileText} from "../engine/rendering/2d/spritePatternFile";
 import {audioClipSidecarText, isAudioClipSidecarFile, migrateAudioClipSidecarJson, parseAudioClipSidecar} from "../engine/audio/audioClipSidecar";
+import {blueprintJsonText, isBlueprintFile, migrateBlueprintJson, parseBlueprintFile} from "../engine/blueprints/blueprintFile";
 import {
     COMPONENTS_MOVED_TO_RESOURCES,
     dataAssetDocumentText,
@@ -78,6 +79,12 @@ const TEXT_ANIMATION_FILES: VersionedFileKind = {
     text: textAnimationFileText,
 };
 
+const BLUEPRINT_FILES: VersionedFileKind = {
+    migrate: migrateBlueprintJson,
+    validate: (migrated, path) => void parseBlueprintFile(migrated, path),
+    text: blueprintJsonText,
+};
+
 function describeError(error: unknown): string {
     return error instanceof Error ? error.message : String(error);
 }
@@ -93,6 +100,7 @@ function parsedJson(path: string, text: string): unknown {
 function fileKindOf(path: string, sceneFiles: VersionedFileKind): VersionedFileKind {
     if (isAudioClipSidecarFile(path)) return AUDIO_CLIP_SIDECAR_FILES;
     if (isEaseCurveFile(path)) return EASE_CURVE_FILES;
+    if (isBlueprintFile(path)) return BLUEPRINT_FILES;
     if (isSceneOrPrefab(path)) return sceneFiles;
     if (isSpriteAnimationFile(path)) return SPRITE_ANIMATION_FILES;
     if (isTextAnimationFile(path)) return TEXT_ANIMATION_FILES;

@@ -21,6 +21,7 @@ const MAPPED_FRAME = "    at tick (scripts/game.ts:12:3)";
 const STACK = `Error: boom\n${BUNDLE_FRAME}`;
 const MANY_ENTRIES = 30;
 const SCROLLED_TO_TOP = 0;
+const FAILED_BLUEPRINT = {graph: "Mover", path: "blueprints/mover.blueprint.json", nodeId: "advance"};
 
 class AnsweringStackMapper implements StackMapper {
     private readonly answers: ((lines: readonly StackLine[]) => void)[] = [];
@@ -126,6 +127,21 @@ describe("the editor app's Console panel", () => {
         expect(texts()).toEqual(["boom", "Error: boom", MAPPED_FRAME, "after"]);
         pressKey(Key.Enter);
         expect(texts()).toEqual(["boom", "after"]);
+    });
+
+    test("activating a row from a blueprint's failure opens that blueprint at the failing node instead of showing the stack", () => {
+        const revealed: (readonly [string, string | null])[] = [];
+        project.blueprints.reveal = (path, nodeId) => {
+            revealed.push([path, nodeId]);
+        };
+        project.console.receive({kind: "console", level: "error", text: "boom", timeMs: LOGGED_MS, stack: STACK, blueprint: FAILED_BLUEPRINT});
+        consoleWorld.settle();
+        consoleWorld.world.resources.getOrCreate(UiFocus).focus(consoleWorld.list);
+        selectListRows(consoleWorld.world, consoleWorld.list, [0]);
+        pressKey(Key.Enter);
+        expect([revealed, texts()]).toEqual([[[FAILED_BLUEPRINT.path, FAILED_BLUEPRINT.nodeId]], ["boom"]]);
+        click(consoleWorld.markerOf(0));
+        expect(texts()).toEqual(["boom", "Error: boom", BUNDLE_FRAME]);
     });
 
     test("a click on a row's marker toggles its stack", () => {

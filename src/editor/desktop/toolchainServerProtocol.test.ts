@@ -14,9 +14,13 @@ describe("toolchain server requests", () => {
     test("a request line reads back as the request it was written from", () => {
         const build = {id: 7, op: "build-editor", project: PROJECT, simulate: "terminal", backend: "cells"} as const;
         const generate = {id: 8, op: "generate", project: PROJECT} as const;
+        const blueprintReport = {id: 9, op: "blueprint-report", project: PROJECT, path: "blueprints/mover.blueprint.json", text: "{\n}\n"} as const;
+        const keyedReport = {...blueprintReport, paletteKey: "kept"} as const;
         expect(toolchainRequestLine(build).endsWith("\n")).toBe(true);
         expect(parseToolchainRequest(toolchainRequestLine(build))).toEqual({ok: true, request: build});
         expect(parseToolchainRequest(toolchainRequestLine(generate))).toEqual({ok: true, request: generate});
+        expect(parseToolchainRequest(toolchainRequestLine(blueprintReport))).toEqual({ok: true, request: blueprintReport});
+        expect(parseToolchainRequest(toolchainRequestLine(keyedReport))).toEqual({ok: true, request: keyedReport});
     });
 
     test("a line that is not a JSON object, or has no integer id, is refused without an id", () => {
@@ -27,7 +31,7 @@ describe("toolchain server requests", () => {
         }
     });
 
-    test("a request with an id but a bad op, project, simulated target or backend is refused under that id", () => {
+    test("a request with an id but a bad op, project, simulated target, backend, blueprint path, text or palette key is refused under that id", () => {
         const refused = [
             {id: 3, op: "package", project: PROJECT},
             {id: 3, op: "generate", project: ""},
@@ -35,6 +39,10 @@ describe("toolchain server requests", () => {
             {id: 3, op: "build-editor", project: PROJECT, simulate: "editor", backend: "cells"},
             {id: 3, op: "build-editor", project: PROJECT, simulate: "web", backend: "ascii"},
             {id: 3, op: "build-editor", project: PROJECT, simulate: "web"},
+            {id: 3, op: "blueprint-report", project: PROJECT, text: "{}"},
+            {id: 3, op: "blueprint-report", project: PROJECT, path: "", text: "{}"},
+            {id: 3, op: "blueprint-report", project: PROJECT, path: "blueprints/mover.blueprint.json"},
+            {id: 3, op: "blueprint-report", project: PROJECT, path: "blueprints/mover.blueprint.json", text: "{}", paletteKey: 7},
         ];
         for (const request of refused) {
             const parsed = parseToolchainRequest(lineOf(request));
@@ -42,7 +50,7 @@ describe("toolchain server requests", () => {
             if (!parsed.ok) expect(parsed.id).toBe(3);
         }
         const unknownOp = parseToolchainRequest(lineOf(refused[0]));
-        expect(!unknownOp.ok && unknownOp.problem.includes("build-editor or generate")).toBe(true);
+        expect(!unknownOp.ok && unknownOp.problem.includes("build-editor, generate or blueprint-report")).toBe(true);
     });
 });
 

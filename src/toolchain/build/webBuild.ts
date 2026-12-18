@@ -35,6 +35,7 @@ import {isWebProjectDataFile} from "./webDistFiles";
 import {buildProjectAssetManifest, projectAssetRegistry} from "./projectAssets";
 import {audioClipFormatWarnings} from "./audioClipFormats";
 import {reportGeneratedFiles} from "../generate/generatedFilesReport";
+import {blueprintTraceInGameBundle} from "./blueprintTraceGuard";
 import {bundleInputsOf, requireMetafile} from "./bundleMetafile";
 import type {MetafileBuildConfig, MetafileBuildOutput} from "./bundleMetafile";
 import {ENGINE_IMPORT_CHECK} from "./engineImportCheck";
@@ -219,7 +220,9 @@ class WebSiteBuild {
         const built: BuiltProject[] = [];
         for (const project of this.projects) built.push(await this.writeProject(project));
 
-        guard(this.editorProtocolMisplaced(this.bundleTexts()), "the editor protocol is in the wrong bundles:");
+        const texts = this.bundleTexts();
+        guard(this.editorProtocolMisplaced(texts), "the editor protocol is in the wrong bundles:");
+        guard(this.blueprintTraceInGameBundles(texts), "the blueprint trace is in game bundles:");
         guard(this.options.prod ? this.overPagesLimits() : [], "the site exceeds Cloudflare Pages limits:");
 
         const folders = this.projects.map(project => project.slug + SITE_PATH_SEPARATOR).join(", ");
@@ -254,6 +257,14 @@ class WebSiteBuild {
             const bundle = this.siteRelative(this.bundlePath(entry));
             if (roleOf(entry) === EDITOR_ROLE) return carriesEditor ? [] : [`${bundle}: the editor bundle does not contain "${EDITOR_MESSAGE_TYPE}": the guard no longer matches the protocol`];
             return carriesEditor ? [`${bundle}: a game bundle contains "${EDITOR_MESSAGE_TYPE}", so it reaches the editor`] : [];
+        });
+    }
+
+    private blueprintTraceInGameBundles(textByEntry: ReadonlyMap<EntryPoint, string>): string[] {
+        const modulesByBundle = new Map(this.featureChecks.map(check => [check.name, check.modules]));
+        return [...textByEntry].filter(([entry]) => roleOf(entry) !== EDITOR_ROLE).flatMap(([entry, text]) => {
+            const name = this.siteRelative(this.bundlePath(entry));
+            return blueprintTraceInGameBundle({name, modules: modulesByBundle.get(name) ?? [], text});
         });
     }
 

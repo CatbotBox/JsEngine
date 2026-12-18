@@ -24,7 +24,7 @@ export class ViewPointerCover {
         const node = tree === undefined ? NOT_IN_TREE : tree.indexOf(view);
         if (tree === undefined || node === NOT_IN_TREE) return NOTHING_COVERED;
         const roots = tree.roots, entities = tree.entities, scales = tree.rootScales;
-        const viewSlot = rootSlotOf(tree, node), viewScale = scales[viewSlot];
+        const viewSlot = rootSlotOf(tree, node), viewScale = tree.scaleOf(node);
         let boxes: ScreenBox[] | undefined;
         for (let slot = viewSlot + 1; slot < roots.length; slot++) {
             const root = entities[roots[slot]];

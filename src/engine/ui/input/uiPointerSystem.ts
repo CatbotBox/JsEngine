@@ -316,7 +316,7 @@ export class UiPointerSystem extends System {
         let claiming = trap !== NULL_ENTITY;
         if (tree !== undefined && hit !== NO_HIT) {
             const flags = nodes.flags, parentIndex = tree.parentIndex;
-            scale = tree.rootScales[nodes.hitRoot];
+            scale = tree.scaleOf(hit);
             if (tree.rootBlocksGameInput[nodes.hitRoot]) claiming = true;
             for (let node = hit; node !== NO_PARENT_INDEX; node = parentIndex[node]) {
                 if ((flags[node] & POINTER_NODE_PRESENT) === NO_POINTER_FLAGS) continue;
@@ -409,7 +409,7 @@ export class UiPointerSystem extends System {
         this._dragButton = button;
         this._dragX = this._pointerX;
         this._dragY = this._pointerY;
-        this._dragScale = this._hoverScale;
+        this._dragScale = this.ownScaleOr(target, this._hoverScale);
     }
 
     private release(button: PointerButton, releasedByFocusLoss: boolean): void {
@@ -503,9 +503,15 @@ export class UiPointerSystem extends System {
         return event;
     }
 
-    private emit(type: UiEventType, target: Entity, scale: number): UiEventRecord | undefined {
+    private emit(type: UiEventType, target: Entity, fallbackScale: number): UiEventRecord | undefined {
         if (target === NULL_ENTITY || !this.entityManager.exists(target)) return undefined;
+        const scale = this.ownScaleOr(target, fallbackScale);
         return this._events!.emit(type, target, this._hoverOrigin, this._pointerX / scale, this._pointerY / scale);
+    }
+
+    private ownScaleOr(target: Entity, fallbackScale: number): number {
+        const node = this._tree?.indexOf(target) ?? NOT_IN_TREE;
+        return node === NOT_IN_TREE ? fallbackScale : this._tree!.scaleOf(node);
     }
 
     private writeStates(): void {

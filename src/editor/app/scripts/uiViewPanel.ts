@@ -91,7 +91,7 @@ export class EditorAppUiViewSystem extends System {
         this._stages.stream(STAGE_COMPONENTS, WITH_ENTITY).consume(({entity, rect}) => {
             const node = treeOrNone === undefined ? NOT_IN_TREE : treeOrNone.indexOf(entity);
             if (treeOrNone === undefined || node === NOT_IN_TREE || state.stage !== undefined) return;
-            const scale = treeOrNone.rootScaleOf(node);
+            const scale = treeOrNone.scaleOf(node);
             const left = rect.x * scale, top = rect.y * scale;
             state.stage = entity;
             state.rootScale = scale;

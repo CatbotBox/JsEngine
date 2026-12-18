@@ -21,6 +21,7 @@ import * as audioMusic from "../../engine/audio/music";
 import * as cameraControllers2d from "../../engine/cameraControllers/2d";
 import * as cameraControllers3d from "../../engine/cameraControllers/3d";
 import * as core from "../../engine/core";
+import {RootSystemGroup} from "../../engine/core/rootSystemGroup";
 import type {System, SystemCtor} from "../../engine/core/system";
 import * as hostWindow from "../../engine/hostWindow";
 import * as input from "../../engine/input";
@@ -197,6 +198,7 @@ const SYSTEM_LIST_RULES: readonly SystemListRule[] = [
             physics.CAPSULE_COLLIDER_SCHEMA_ENTRY,
             physics.PHYSICS_BODY_SCHEMA_ENTRY,
         ],
+        broughtByCode: [physics.ContactEvents, physics.PhysicsCasts],
     },
     {
         systems: physics.CAPSULE_COLLIDER_SYSTEMS,
@@ -248,6 +250,7 @@ const SYSTEM_LIST_RULES: readonly SystemListRule[] = [
             uiTextArea.UI_TEXT_AREA_SCHEMA_ENTRY,
             ui.UI_BLOCKS_GAME_INPUT_SCHEMA_ENTRY,
         ],
+        broughtByCode: [ui.UiEvents],
     },
     {
         systems: ui.UI_SCROLL_LAYOUT_SYSTEMS,
@@ -455,12 +458,22 @@ const BACKEND_PASS_LISTS: Readonly<Record<RenderBackendKind, readonly (readonly 
     gpu: GPU_PASS_LISTS,
 };
 
-function sourceExportOf(modules: readonly SourceModule[], value: unknown, label: string): SourceExport {
+function foundSourceExport(modules: readonly SourceModule[], value: unknown): SourceExport | undefined {
     for (const module of modules) {
         const name = Object.keys(module.exports).find(key => (module.exports as Readonly<Record<string, unknown>>)[key] === value);
         if (name !== undefined) return {entryPoint: module.entryPoint, name};
     }
-    throw new Error(`no engine entry point exports ${label}; export it from its area's barrel and list that barrel in engineCatalog.ts`);
+    return undefined;
+}
+
+function sourceExportOf(modules: readonly SourceModule[], value: unknown, label: string): SourceExport {
+    const found = foundSourceExport(modules, value);
+    if (found === undefined) throw new Error(`no engine entry point exports ${label}; export it from its area's barrel and list that barrel in engineCatalog.ts`);
+    return found;
+}
+
+export function engineSchemaModuleExportOf(value: unknown): SourceExport | undefined {
+    return foundSourceExport(ENGINE_SCHEMA_MODULES, value);
 }
 
 function namedSourceExport(modules: readonly SourceModule[], name: string): SourceExport {
@@ -624,6 +637,27 @@ function engineSystemClasses(): ReadonlyMap<string, SourceExport> {
 }
 
 export const ENGINE_SYSTEM_CLASSES: ReadonlyMap<string, SourceExport> = engineSystemClasses();
+
+interface SystemGroupSource {
+    systemGroup(): {readonly name: string} | undefined;
+}
+
+let engineSystemGroups: ReadonlyMap<string, string> | undefined;
+
+function isSystemClass(value: unknown): value is typeof core.System {
+    return value === core.System || (typeof value === "function" && value.prototype instanceof core.System);
+}
+
+function systemGroupNameOf(systemClass: typeof core.System): string {
+    return ((systemClass.prototype as unknown as SystemGroupSource).systemGroup() ?? RootSystemGroup).name;
+}
+
+export function engineSystemGroupOf(className: string): string | undefined {
+    engineSystemGroups ??= new Map(ENGINE_SYSTEM_CLASS_MODULES.flatMap(module => Object.entries(module.exports)
+        .filter((entry): entry is [string, typeof core.System] => isSystemClass(entry[1]))
+        .map(([name, value]) => [name, systemGroupNameOf(value)] as const)));
+    return engineSystemGroups.get(className);
+}
 
 const CODE_EXPORT_LABEL = "a code export that brings a schema";
 

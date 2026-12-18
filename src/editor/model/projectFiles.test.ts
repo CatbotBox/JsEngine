@@ -13,6 +13,7 @@ import {
     isImageKind,
     joinProjectPath,
     normalizeProjectPath,
+    opensExternally,
     opensInEditor,
     parentFolderOf,
     projectFileKind,
@@ -58,6 +59,11 @@ describe("project file typing", () => {
         expect(projectFileKind("anim/Hero.SpriteAnim.json")).toBe("spriteAnimation");
         expect(projectFileKind("anim/blink.textanim.JSON")).toBe("textAnimation");
         expect([stemOf("anim/hero.spriteanim.json"), stemOf("anim/blink.textanim.json")]).toEqual(["hero", "blink"]);
+    });
+
+    test("blueprint files have their own kind, and their stems drop the whole suffix", () => {
+        expect([projectFileKind("blueprints/Player.Blueprint.JSON"), projectFileKind("blueprints/notes.json")]).toEqual(["blueprint", "other"]);
+        expect([stemOf("blueprints/playerMovement.blueprint.json"), extensionOf("playerMovement.blueprint.json")]).toEqual(["playerMovement", ".blueprint.json"]);
     });
 
     test("stems drop compound scene, prefab, data asset and sprite pattern extensions", () => {
@@ -135,7 +141,8 @@ describe("documents the editor opens", () => {
     });
 
     test("scenes, prefabs and data assets open in the editor; other files open elsewhere", () => {
-        expect((["scene", "prefab", "dataAsset", "mesh", "image", "code", "other"] as const).map(opensInEditor)).toEqual([true, true, true, false, false, false, false]);
+        expect((["scene", "prefab", "dataAsset", "mesh", "image", "code", "blueprint", "other"] as const).map(opensInEditor)).toEqual([true, true, true, false, false, false, false, false]);
+        expect((["scene", "dataAsset", "image", "code", "blueprint", "other"] as const).map(opensExternally)).toEqual([false, false, false, true, true, false]);
     });
 });
 

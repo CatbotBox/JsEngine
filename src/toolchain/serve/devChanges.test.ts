@@ -3,6 +3,7 @@ import {describe, expect, test} from "../../engine/testing/harness";
 import {DEV_DATA_ASSETS_EVENT, DEV_RELOAD_EVENT} from "../../hosts/web/devReload";
 import {REPO_ROOT} from "../repoPaths";
 import {classifyDevChanges, devPageEventOf, servedProjectFolders} from "./devChanges";
+import {isIgnoredChange} from "./devRebuild";
 
 const DEMO_2D = join(REPO_ROOT, "demo", "2d");
 const DEMO_3D = join(REPO_ROOT, "demo", "3d");
@@ -29,6 +30,14 @@ describe("dev server change classification", () => {
         expect(classifyDevChanges([join(DEMO_2D, "prefabs", "ship.prefab.json")], PROJECTS)).toEqual({kind: "code"});
         expect(classifyDevChanges([join(DEMO_2D, "jsengine.project.json")], PROJECTS)).toEqual({kind: "code"});
         expect(classifyDevChanges([join(REPO_ROOT, "src", "engine", "core", "world.ts")], PROJECTS)).toEqual({kind: "code"});
+        expect(classifyDevChanges([join(DEMO_2D, "blueprints", "playerMovement.blueprint.json")], PROJECTS)).toEqual({kind: "code"});
+    });
+
+    test("a saved blueprint rebuilds like code, and the module generated from it does not start another rebuild", () => {
+        expect(isIgnoredChange("2d/blueprints/playerMovement.blueprint.json")).toBe(false);
+        expect(isIgnoredChange("2d/blueprints/Player.BLUEPRINT.JSON")).toBe(false);
+        expect(isIgnoredChange("2d/generated/blueprints/playerMovement.ts")).toBe(true);
+        expect(isIgnoredChange("2d/blueprints/notes.json")).toBe(true);
     });
 
     test("a data asset outside every served project reloads, and an empty batch reloads", () => {

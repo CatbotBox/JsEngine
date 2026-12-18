@@ -5,6 +5,7 @@ import type {UiAlign} from "@jsengine/engine/ui";
 import type {UiToastLook} from "@jsengine/engine/ui/notice";
 import type {EditorConsoleLevel} from "../../editorProtocol";
 import type {EditorNoticeLevel} from "../../model/editorSession";
+import type {EditorAppBlueprintLook} from "./blueprintLook";
 import {CELLS_APP_LOOK} from "./cellsAppLook";
 import type {EditorAppSpacings} from "./lookSpacing";
 import type {PictureBox} from "./projectItemLook";
@@ -136,6 +137,7 @@ export interface EditorAppLook {
     readonly folderPictureOrNone: PictureBox | undefined;
     readonly startSceneSuffix: string;
     readonly floatingPanelStep: number;
+    readonly blueprint: EditorAppBlueprintLook;
     hierarchyCountText(entityCount: number): string;
 }
 

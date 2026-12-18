@@ -12,7 +12,7 @@ function summary(entity: number, name: string | null): EditorEntitySummary {
 }
 
 describe("reference field choices", () => {
-    test("an entity field offers (none) when nullable, then the listed entities by name or number", () => {
+    test("an entity field offers None when nullable, then the listed entities by name or number", () => {
         const summaries = [summary(3, "hero"), summary(4, null)];
         expect(entityFieldChoices(summaries, NULLABLE, 3)).toEqual([{label: NO_REFERENCE_LABEL, value: null}, {label: "hero", value: 3}, {label: "Entity 4", value: 4}]);
         expect(entityFieldChoices(summaries, REQUIRED, NO_SHOWN_VALUE).map(choice => choice.value)).toEqual([3, 4]);
@@ -25,7 +25,7 @@ describe("reference field choices", () => {
         expect(entityFieldChoices([summary(3, "hero")], REQUIRED, null).at(-1)).toEqual({label: NO_REFERENCE_LABEL, value: null});
     });
 
-    test("an asset field offers (none) and then each path as a path value", () => {
+    test("an asset field offers None and then each path as a path value", () => {
         expect(assetFieldChoices(["a.png", "b.png"])).toEqual([{label: NO_REFERENCE_LABEL, value: null}, {label: "a.png", value: {path: "a.png"}}, {label: "b.png", value: {path: "b.png"}}]);
     });
 });

@@ -1,0 +1,132 @@
+{
+  "format": "jsengine-blueprint",
+  "version": 1,
+  "component": {
+    "name": "Tracker",
+    "category": "Blueprint Cases",
+    "requires": ["LocalPosition"],
+    "includeDisabled": true
+  },
+  "variables": [
+    {
+      "name": "target",
+      "type": "entity",
+      "default": null
+    }
+  ],
+  "settings": {
+    "after": [],
+    "before": [],
+    "roles": "ClientAndServer",
+    "predicted": false
+  },
+  "nodes": [
+    {
+      "id": "tick",
+      "type": "event.tick",
+      "at": [0, 0],
+      "values": {}
+    },
+    {
+      "id": "target",
+      "type": "variable.get",
+      "at": [0, 160],
+      "values": {
+        "variable": "target"
+      }
+    },
+    {
+      "id": "followed",
+      "type": "entity.getField",
+      "at": [240, 160],
+      "values": {
+        "field": "LocalPosition.xyz"
+      }
+    },
+    {
+      "id": "place",
+      "type": "field.set",
+      "at": [240, 0],
+      "values": {
+        "field": "LocalPosition.xyz"
+      }
+    },
+    {
+      "id": "push",
+      "type": "entity.setField",
+      "at": [480, 0],
+      "values": {
+        "field": "LocalScale.xyz",
+        "value": [2, 2, 2]
+      }
+    },
+    {
+      "id": "self",
+      "type": "entity.self",
+      "at": [480, 160],
+      "values": {}
+    },
+    {
+      "id": "nudge",
+      "type": "entity.addToField",
+      "at": [720, 0],
+      "values": {
+        "field": "Velocity.xUnitsPerSecond",
+        "value": 1
+      }
+    },
+    {
+      "id": "hasSprite",
+      "type": "entity.hasComponent",
+      "at": [720, 160],
+      "values": {
+        "component": "Sprite"
+      }
+    },
+    {
+      "id": "whenSprite",
+      "type": "flow.branch",
+      "at": [960, 0],
+      "values": {}
+    },
+    {
+      "id": "report",
+      "type": "debug.print",
+      "at": [1200, 0],
+      "values": {
+        "value": "target has a sprite"
+      }
+    },
+    {
+      "id": "ownTarget",
+      "type": "entity.getField",
+      "at": [960, 160],
+      "values": {
+        "field": "Tracker.target"
+      }
+    },
+    {
+      "id": "printTarget",
+      "type": "debug.print",
+      "at": [1440, 0],
+      "values": {}
+    }
+  ],
+  "links": [
+    ["tick.then", "place.in"],
+    ["target.value", "followed.entity"],
+    ["followed.value", "place.value"],
+    ["place.then", "push.in"],
+    ["target.value", "push.entity"],
+    ["push.then", "nudge.in"],
+    ["self.entity", "nudge.entity"],
+    ["nudge.then", "whenSprite.in"],
+    ["target.value", "hasSprite.entity"],
+    ["hasSprite.value", "whenSprite.condition"],
+    ["whenSprite.true", "report.in"],
+    ["report.then", "printTarget.in"],
+    ["target.value", "ownTarget.entity"],
+    ["ownTarget.value", "printTarget.value"]
+  ],
+  "functions": []
+}

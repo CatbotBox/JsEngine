@@ -10,6 +10,7 @@ import type {EntityArchetype, OccupancyWatcher} from "./entityArchetype";
 import {ComponentType} from "./componentType";
 import {getOwner} from "./ownership";
 import {EntityCommandBufferSystem} from "./entityCommandBufferSystem";
+import {INCLUDING_DISABLED} from "./entityStreamOptions";
 import {System} from "./system";
 import {DISABLED, ENABLED, Position, STEP_MS, Tag, Velocity} from "./coreTestFixtures";
 
@@ -81,6 +82,21 @@ describe("EntityQuery", () => {
         const b = em.createEntity();
         em.addComponent(b, new Position(2, 2));
         expect(() => q.getSingleton({p: Position})).toThrow();
+    });
+
+    test("firstEntity gives the entity iteration visits first, passing over disabled ones unless asked to include them", () => {
+        const q = new EntityQuery(world, [Position], [Tag]);
+        expect(q.firstEntity()).toBeUndefined();
+        const hidden = em.createEntity("hidden", [new Position()]);
+        em.setEnabledState(hidden, DISABLED);
+        em.createEntity("tagged", [new Position(), new Tag()]);
+        expect([q.firstEntity(), q.firstEntity(INCLUDING_DISABLED)]).toEqual([undefined, hidden]);
+        const shown = em.createEntity("shown", [new Position()]);
+        const moving = em.createEntity("moving", [new Position(), new Velocity()]);
+        const [firstIterated] = q;
+        expect([q.firstEntity(), q.firstEntity(INCLUDING_DISABLED), firstIterated]).toEqual([shown, shown, shown]);
+        em.destroyEntity(shown);
+        expect([q.firstEntity(), q.firstEntity(INCLUDING_DISABLED)]).toEqual([moving, hidden]);
     });
 });
 

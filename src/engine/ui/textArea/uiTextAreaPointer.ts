@@ -23,7 +23,7 @@ function pointerRowsFrom(world: World, entity: Entity, topUnits: number, pointer
     const resources = world.resources;
     const tree = resources.tryGet(UiTreeIndex);
     const node = tree?.indexOf(entity) ?? NOT_IN_TREE;
-    const scale = node === NOT_IN_TREE ? DEFAULT_SCALE : tree!.rootScaleOf(node);
+    const scale = node === NOT_IN_TREE ? DEFAULT_SCALE : tree!.scaleOf(node);
     const unitY = resources.getOrCreate(UiScaleSnapping).deviceUnitsPerUiUnitY(scale);
     return (devicePosition(pointerY, unitY) - snappedUiEdge(topUnits, unitY)) / unitY;
 }

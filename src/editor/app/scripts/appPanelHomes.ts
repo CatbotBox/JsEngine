@@ -30,6 +30,7 @@ const APP_PANEL_HOMES: Readonly<Record<DockPanelKind, readonly AppDockHome[]>> =
     scene: [{nextTo: "game", edge: "left"}, {nextTo: "hierarchy", edge: "right"}, {rootEdge: "top"}],
     game: [{nextTo: "scene", edge: "right"}, {nextTo: "hierarchy", edge: "right"}, {rootEdge: "top"}],
     ui: [{withPanel: "scene"}, {withPanel: "game"}, {nextTo: "hierarchy", edge: "right"}, {rootEdge: "top"}],
+    blueprint: [{withPanel: "game"}, {nextTo: "scene", edge: "right"}, {nextTo: "hierarchy", edge: "right"}, {rootEdge: "top"}],
     project: bottomHomes("project"),
     console: bottomHomes("console"),
     history: bottomHomes("history"),

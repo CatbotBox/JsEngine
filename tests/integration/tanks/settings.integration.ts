@@ -165,7 +165,7 @@ class SettingsGame {
         const world = this.driver.world, rect = world.entityManager.getComponent<UiRect>(entity, UiRect);
         const tree = world.resources.get(UiTreeIndex), node = tree.indexOf(entity);
         if (rect === undefined || node === NOT_IN_TREE) throw new Error(`${world.entityManager.nameOf(entity)} is not laid out`);
-        const scale = tree.rootScaleOf(node), x = (rect.x + rect.width * HALF) * scale, y = (rect.y + rect.height * HALF) * scale;
+        const scale = tree.scaleOf(node), x = (rect.x + rect.width * HALF) * scale, y = (rect.y + rect.height * HALF) * scale;
         const input = this.driver.input;
         input.enqueue({type: "pointerMove", x, y, ...NO_MODIFIERS});
         input.enqueue({type: "pointerDown", button: PointerButton.Left, x, y, ...NO_MODIFIERS});

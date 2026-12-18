@@ -9,7 +9,7 @@ export interface FieldChoice {
 }
 
 export const ENTITY_CHOICE_LIMIT = 500;
-export const NO_REFERENCE_LABEL = "(none)";
+export const NO_REFERENCE_LABEL = "None";
 
 const NO_REFERENCE: FieldChoice = {label: NO_REFERENCE_LABEL, value: null};
 

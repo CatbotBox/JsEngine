@@ -100,6 +100,8 @@ export class PageConnection {
                 };
             },
             holdQuitUntil: settled => this.quitHolds.hold(settled),
+            answerQuitRequest: answer => this.scope.postMessage({type: "quitAnswer", answer}),
+            confirmLeaving: confirmation => this.scope.postMessage({type: "leaveConfirmation", confirmation}),
         };
     }
 

@@ -25,6 +25,8 @@ export interface OtherDocuments {
     dirty(): boolean;
 
     save(): Promise<void>;
+
+    saveAll?(): Promise<void>;
 }
 
 export interface FileCommandHooks {
@@ -74,10 +76,7 @@ export function registerFileCommands(scope: WorkspaceCommandScope, hooks: FileCo
             workspace.scenes.clearRecentScenes();
             registry.changed();
         }, {disabledReason: scope.whenOpen(workspace => workspace.scenes.recentScenes().length === 0 ? NO_RECENT_SCENES_REASON : undefined)}),
-        save: scope.action("file.save", FILE_CATEGORY, "Save", workspace => {
-            if (others.focused()) void others.save();
-            else void workspace.scenes.save();
-        }, {
+        save: scope.action("file.save", FILE_CATEGORY, "Save", workspace => void (others.focused() ? others.save() : workspace.scenes.save()), {
             shortcuts: ["Ctrl+S"],
             inTextEntry: "allowed",
             disabledReason: scope.writing(workspace => others.focused() || workspace.recording ? undefined : SAVE_WHILE_PLAYING_REASON),
@@ -85,7 +84,7 @@ export function registerFileCommands(scope: WorkspaceCommandScope, hooks: FileCo
         }),
         saveAs: hookedCommand(registry, {id: "file.saveAs", category: FILE_CATEGORY, label: "Save As…", shortcuts: ["Ctrl+Shift+S"], disabledReason: recordingProblem, explainsWhenDisabled: playing}, hooks.saveAs),
         saveAll: scope.action("file.saveAll", FILE_CATEGORY, "Save All", workspace => void (async () => {
-            if (others.dirty()) await others.save();
+            if (others.dirty()) await (others.saveAll === undefined ? others.save() : others.saveAll());
             await workspace.scenes.saveAll();
         })(), {disabledReason: recordingProblem, explainsWhenDisabled: playing}),
         setStartScene: setStartSceneCommand(scope),

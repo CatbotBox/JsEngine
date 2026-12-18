@@ -24,7 +24,7 @@ const ENGINE_INPUT_ENTRY_POINT = "engine/input";
 const IDENTIFIER_PATTERN = /^[A-Za-z_$][A-Za-z0-9_$]*$/;
 const NO_NAMES: readonly string[] = [];
 
-interface ActionNames {
+export interface ActionNames {
     readonly names: readonly string[];
     readonly warnings: readonly string[];
 }
@@ -52,7 +52,7 @@ function actionNamesIn(path: string, document: unknown): ActionNames {
     return {names, warnings};
 }
 
-function projectActionNames(sources: ProjectSources): ActionNames {
+export function projectActionNames(sources: ProjectSources): ActionNames {
     const binding = sources.manifest?.resources?.find(each => each.type === INPUT_MAP_RESOURCE_NAME);
     if (binding === undefined) return {names: NO_NAMES, warnings: []};
     const file = join(sources.folder, binding.path);

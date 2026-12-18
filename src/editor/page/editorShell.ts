@@ -4,6 +4,7 @@ import {closeChoicePopup, showChoicePopup} from "./choicePopup";
 import type {MenuEntry} from "../model/commandMenuEntries";
 import {closeCommandPalette, isCommandPaletteOpen, showCommandPalette} from "./commandPalette";
 import {DOM_EDITOR_OUTDATED_TEXT} from "../model/domEditorOutdated";
+import {BLUEPRINTS_OPEN_IN_APP_EDITOR_TEXT} from "../model/projectOpening";
 import {CommandRegistry, keyChordOf} from "../model/commandRegistry";
 import type {RegisteredCommand} from "../model/commandRegistry";
 import {ConsoleView} from "./consoleView";
@@ -282,11 +283,13 @@ function buildLayout(body: HTMLElement): ShellLayout {
     const settingsPanel = panel(document, "div", "settings-panel", "Settings");
     const assetsPanel = panel(document, "div", "data-assets-panel", "Data Assets");
     const networkPanel = panel(document, "div", "network-panel", "Network");
+    const blueprintPanel = panel(document, "div", "blueprint-panel", "Blueprint");
+    blueprintPanel.append(createElement(document, "p", "panel-placeholder", BLUEPRINTS_OPEN_IN_APP_EDITOR_TEXT));
     root.append(menuRow, toolbar, dock);
     for (const element of [hierarchy, systemsPanel, inspector, entitySystemsPanel, projectPanel, historyPanel, settingsPanel, assetsPanel, networkPanel]) element.append(createElement(document, "p", "panel-placeholder", CONNECTING_TEXT));
     body.append(root);
     const panels: Readonly<Record<DockPanelKind, HTMLElement>> = {
-        hierarchy, systems: systemsPanel, inspector, entitySystems: entitySystemsPanel, scene: firstScene.panel, game: gamePanel, ui: ui.panel, project: projectPanel, console: consolePanel, history: historyPanel, settings: settingsPanel, assets: assetsPanel,
+        hierarchy, systems: systemsPanel, inspector, entitySystems: entitySystemsPanel, scene: firstScene.panel, game: gamePanel, ui: ui.panel, blueprint: blueprintPanel, project: projectPanel, console: consolePanel, history: historyPanel, settings: settingsPanel, assets: assetsPanel,
         network: networkPanel,
     };
     return {

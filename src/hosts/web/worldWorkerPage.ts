@@ -4,6 +4,7 @@ import type {RenderBackendKind} from "../../engine/rendering/renderBackend";
 import type {UiScreenRect} from "../../engine/ui/node/uiHost";
 import {DEFAULT_POINTER_SHAPE} from "../../engine/ui/input/uiPointerShape";
 import type {UiPointerShape} from "../../engine/ui/input/uiPointerShape";
+import type {LeaveConfirmation, QuitRequestAnswer} from "../../engine/platform/platform";
 import type {HostCommandsMessage, PageToWorldMessage} from "./worldWorkerProtocol";
 import {isWorldToPageMessage} from "./worldWorkerProtocol";
 import type {GpuWorldDisplay, WorldDisplay} from "./worldDisplay";
@@ -38,6 +39,8 @@ export interface WorldWorkerPage {
     requestQuit(): boolean;
     reloadDataAssets(paths: readonly string[]): boolean;
     onHostCommands(listener: (message: HostCommandsMessage) => void): () => void;
+    onQuitAnswer(listener: (answer: QuitRequestAnswer) => void): () => void;
+    onLeaveConfirmation(listener: (confirmation: LeaveConfirmation) => void): () => void;
     onClose(listener: () => void): () => void;
 
     close(): void;
@@ -68,6 +71,8 @@ export function connectWorldWorker(display: WorldDisplay, worker: WorldWorker, o
     let stopWatchingResize: (() => void) | undefined;
     let closed = false;
     const hostCommandListeners = new Set<(message: HostCommandsMessage) => void>();
+    const quitAnswerListeners = new Set<(answer: QuitRequestAnswer) => void>();
+    const leaveConfirmationListeners = new Set<(confirmation: LeaveConfirmation) => void>();
     const closeListeners = new Set<() => void>();
     const post = (message: PageToWorldMessage, transfer: PageTransferable[] = []): void => {
         if (!closed) worker.postMessage(message, transfer);
@@ -94,6 +99,8 @@ export function connectWorldWorker(display: WorldDisplay, worker: WorldWorker, o
         options.uiHost?.setCopyText(NO_COPY_TEXT);
         options.uiHost?.setPointerShape(DEFAULT_POINTER_SHAPE);
         hostCommandListeners.clear();
+        quitAnswerListeners.clear();
+        leaveConfirmationListeners.clear();
         const listeners = [...closeListeners];
         closeListeners.clear();
         for (const listener of listeners) listener();
@@ -146,6 +153,12 @@ export function connectWorldWorker(display: WorldDisplay, worker: WorldWorker, o
             case "hostCommands":
                 for (const listener of hostCommandListeners) listener(message);
                 break;
+            case "quitAnswer":
+                for (const listener of [...quitAnswerListeners]) listener(message.answer);
+                break;
+            case "leaveConfirmation":
+                for (const listener of [...leaveConfirmationListeners]) listener(message.confirmation);
+                break;
             case "ready":
                 display.hideStatus();
                 options.onReady?.();
@@ -187,6 +200,8 @@ export function connectWorldWorker(display: WorldDisplay, worker: WorldWorker, o
             return !closed;
         },
         onHostCommands: listener => subscribe(hostCommandListeners, listener),
+        onQuitAnswer: listener => subscribe(quitAnswerListeners, listener),
+        onLeaveConfirmation: listener => subscribe(leaveConfirmationListeners, listener),
         onClose: listener => {
             if (closed) listener();
             return subscribe(closeListeners, listener);

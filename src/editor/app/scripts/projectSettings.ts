@@ -8,7 +8,7 @@ import type {ProjectSettingsCloseChoice} from "../../model/projectSettingsTexts"
 import {columnLayout, fillWidth} from "./dialogTree";
 import {EditorAppDialogSystem} from "./dialogSystem";
 import type {EditorAppDialogKind} from "./editorAppDialogs";
-import type {EditorAppProject} from "./editorAppProject";
+import {EditorAppProject} from "./editorAppProject";
 import {PROJECT_SETTINGS_PAGES, projectSettingsServicesOf} from "./projectSettingsPages";
 import {showProjectSettingsFooter, spawnProjectSettingsModal} from "./projectSettingsModal";
 import type {ProjectSettingsModal} from "./projectSettingsModal";
@@ -35,7 +35,7 @@ export class EditorAppProjectSettingsSystem extends EditorAppDialogSystem<Projec
     private _closing = false;
 
     protected spawn(project: EditorAppProject): ProjectSettingsModal {
-        const model = this._model = new ProjectSettingsModel(projectSettingsServicesOf(project));
+        const model = this._model = project.projectSettings = new ProjectSettingsModel(projectSettingsServicesOf(project));
         this._stopFollowingFiles = project.workspace?.session.files.onChange(change => void model.filesChanged(change.paths)) ?? nothingToStop;
         this._shownRoots = NO_ROOTS;
         this._shownTab = this._shownRevision = NOT_SHOWN;
@@ -44,6 +44,8 @@ export class EditorAppProjectSettingsSystem extends EditorAppDialogSystem<Projec
     }
 
     protected override forgotten(): void {
+        const project = this.world.resources.tryGet(EditorAppProject);
+        if (project !== undefined && project.projectSettings === this._model) project.projectSettings = undefined;
         this._stopFollowingFiles();
         this._stopFollowingFiles = nothingToStop;
         this._model = undefined;

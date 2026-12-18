@@ -239,7 +239,7 @@ describe("the editor app's Project panel", () => {
         const rect = app.component(app.cellOf("scenes"), UiRect);
         await app.frame({type: "pointerMove", x: rect.x + 1, y: rect.y + 1, ...NO_MODIFIERS}, {type: "pointerDown", button: PointerButton.Right, x: rect.x + 1, y: rect.y + 1, ...NO_MODIFIERS},
             {type: "pointerUp", button: PointerButton.Right, x: rect.x + 1, y: rect.y + 1, ...NO_MODIFIERS});
-        expect(menuLabels()).toEqual(["New Folder", "New Scene", "Create", "-", "Show in Explorer", "-", "Rename", "Duplicate", "Delete"]);
+        expect(menuLabels()).toEqual(["New Folder", "New Scene", "New Blueprint", "Create", "-", "Show in Explorer", "-", "Rename", "Duplicate", "Delete"]);
         app.panel.openFolder("scenes");
         await app.settle();
         const scene = app.component(app.cellOf("scenes/main.scene.json"), UiRect);

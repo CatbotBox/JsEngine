@@ -1,0 +1,147 @@
+{
+  "format": "jsengine-scene",
+  "version": 3,
+  "entities": [
+    {
+      "id": 1,
+      "name": "Moving",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            0,
+            0,
+            0
+          ]
+        },
+        "Mover": {
+          "moving": true,
+          "travelled": 0
+        }
+      }
+    },
+    {
+      "id": 2,
+      "name": "Idle",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            10,
+            0,
+            0
+          ]
+        },
+        "LocalScale": {
+          "xyz": [
+            1,
+            1,
+            1
+          ]
+        },
+        "Mover": {
+          "moving": false,
+          "travelled": 0
+        }
+      }
+    },
+    {
+      "id": 3,
+      "name": "Spawner",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            0,
+            0,
+            0
+          ]
+        },
+        "Spawner": {
+          "target": 2
+        }
+      }
+    },
+    {
+      "id": 4,
+      "name": "Bumper",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            0,
+            -20,
+            0
+          ]
+        },
+        "SphereCollider": {
+          "radiusUnits": 1
+        },
+        "Bumper": {}
+      }
+    },
+    {
+      "id": 5,
+      "name": "Ball",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            10,
+            -20,
+            0
+          ]
+        },
+        "SphereCollider": {
+          "radiusUnits": 1
+        }
+      }
+    },
+    {
+      "id": 6,
+      "name": "Panel",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            0,
+            0,
+            0
+          ]
+        },
+        "Panel": {}
+      }
+    },
+    {
+      "id": 7,
+      "name": "OtherPanel",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            0,
+            0,
+            0
+          ]
+        },
+        "Panel": {}
+      }
+    },
+    {
+      "id": 8,
+      "name": "Scorer",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            0,
+            40,
+            0
+          ]
+        },
+        "Scorer": {},
+        "Scoreboard": {}
+      }
+    }
+  ]
+}

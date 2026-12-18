@@ -3,7 +3,7 @@ import * as ts from "typescript";
 import {describe, expect, test} from "../../engine/testing/harness";
 import {inputMapFieldsBindGamepad} from "../../engine/input/inputMapFieldsBindGamepad";
 import {ENTRY_POINT_BARREL_FILE, entryPointSegments} from "../publicEntryPoints";
-import {ENGINE_CATALOG, ENGINE_CODE_EXPORTS, ENGINE_SYSTEM_CLASSES, ENGINE_SYSTEM_LISTS, engineSystemListsContaining} from "./engineCatalog";
+import {ENGINE_CATALOG, ENGINE_CODE_EXPORTS, ENGINE_SYSTEM_CLASSES, ENGINE_SYSTEM_LISTS, engineSystemGroupOf, engineSystemListsContaining} from "./engineCatalog";
 import {compareText, projectCompilerOptions} from "./projectSources";
 
 const SOURCE_FOLDER = resolve(__dirname, "..", "..");
@@ -46,9 +46,13 @@ function systemClassesExportedBy(entryPoints: readonly string[]): SystemClassesB
 }
 
 describe("engine system lists", () => {
-    test("the lists in order: physics (any collider or PhysicsBody), capsule colliders (CapsuleCollider), rigid bodies (PhysicsBody), angular motion (AngularVelocity), the pan camera (PanCamera), the fly camera (FlyCamera), then the UI lists from engine/ui: UI input brought by any interactive UI component, the scroll layout systems by a scroll region or a widget that makes one, the screen fit systems by UiScreenFit (as data or named by code), the button system by a button-based widget, the popup systems by a popup or a widget that opens one, the modal, tooltip, list and tree view systems by their components, the list systems also by a tree view, the drag-and-drop systems by a draggable, a drop target or a tree view, the tooltip systems also by a menu, the number field systems also by a vector field, the button and popup systems also by a colour field, the split, tabs and drag-and-drop systems also by a dock, and each widget's systems by its own component, then the sprite and text animation lists, then audio (any audio component or AudioMixer), then each tween's systems by its own component, then gamepads (GamepadSettings, GamepadLayouts, code naming Gamepads, or an InputMap binding a pad), then touch controls (TouchControls, as data or named by code), then the host window (code naming HostWindow), then networking (NetworkConnection, NetworkSettings, Ghost, GhostOwner, ActionInput, or code naming NetworkClient, NetworkServer, ActionInput or GhostOwner), then lag compensation (LagCompensated, as data or named by code)", () => {
+    test("the lists in order: physics (any collider or PhysicsBody, or code naming ContactEvents or PhysicsCasts), capsule colliders (CapsuleCollider), rigid bodies (PhysicsBody), angular motion (AngularVelocity), the pan camera (PanCamera), the fly camera (FlyCamera), then the UI lists from engine/ui: UI input brought by any interactive UI component or code naming UiEvents, the scroll layout systems by a scroll region or a widget that makes one, the screen fit systems by UiScreenFit (as data or named by code), the button system by a button-based widget, the popup systems by a popup or a widget that opens one, the modal, tooltip, list and tree view systems by their components, the list systems also by a tree view, the drag-and-drop systems by a draggable, a drop target or a tree view, the tooltip systems also by a menu, the number field systems also by a vector field, the button and popup systems also by a colour field, the split, tabs and drag-and-drop systems also by a dock, and each widget's systems by its own component, then the sprite and text animation lists, then audio (any audio component or AudioMixer), then each tween's systems by its own component, then gamepads (GamepadSettings, GamepadLayouts, code naming Gamepads, or an InputMap binding a pad), then touch controls (TouchControls, as data or named by code), then the host window (code naming HostWindow), then networking (NetworkConnection, NetworkSettings, Ghost, GhostOwner, ActionInput, or code naming NetworkClient, NetworkServer, ActionInput or GhostOwner), then lag compensation (LagCompensated, as data or named by code)", () => {
         expect(ENGINE_SYSTEM_LISTS).toEqual([
-            {source: {entryPoint: "engine/physics", name: "PHYSICS_SYSTEMS"}, broughtBy: ["SphereCollider", "AABBCollider", "BoxCollider", "CapsuleCollider", "PhysicsBody"]},
+            {
+                source: {entryPoint: "engine/physics", name: "PHYSICS_SYSTEMS"},
+                broughtBy: ["SphereCollider", "AABBCollider", "BoxCollider", "CapsuleCollider", "PhysicsBody"],
+                broughtByCode: ["ContactEvents", "PhysicsCasts"],
+            },
             {source: {entryPoint: "engine/physics", name: "CAPSULE_COLLIDER_SYSTEMS"}, broughtBy: ["CapsuleCollider"]},
             {source: {entryPoint: "engine/physics", name: "RIGID_BODY_SYSTEMS"}, broughtBy: ["PhysicsBody"]},
             {source: {entryPoint: "engine/motion", name: "ANGULAR_MOTION_SYSTEMS"}, broughtBy: ["AngularVelocity"]},
@@ -60,6 +64,7 @@ describe("engine system lists", () => {
                     "UiInteractable", "UiButton", "UiToggle", "UiSlider", "UiScroll", "UiFocusable", "UiFocusScope", "UiShortcut", "UiTextField", "UiNumberField", "UiVectorField", "UiColorField", "UiDropdown",
                     "UiPopup", "UiModal", "UiTooltip", "UiHitTest", "UiList", "UiTreeView", "UiDraggable", "UiDropTarget", "UiMenu", "UiMenuBar", "UiSplit", "UiTabs", "UiDock", "UiFoldout", "UiPicker", "UiGrid", "UiToast", "UiTextArea", "UiBlocksGameInput",
                 ],
+                broughtByCode: ["UiEvents"],
             },
             {
                 source: {entryPoint: "engine/ui", name: "UI_SCROLL_LAYOUT_SYSTEMS"},
@@ -230,4 +235,11 @@ describe("engine systems a project can include by name", () => {
         expect([...ENGINE_SYSTEM_CLASSES.keys()].sort(compareText)).toEqual(exported.concrete);
         expect(exported.abstract).toEqual(["PresentationSystemGroup", "RerunSystem", "SystemGroup"]);
     }, TYPE_CHECKING_TEST_TIMEOUT_MS);
+
+    test("names the group each engine system runs in, with the root group for systems that name none", () => {
+        expect(["MotionSystem", "InputSystem", "System", "RerunSystem", "BeforeTranslationSystemGroup"].map(engineSystemGroupOf))
+            .toEqual(["BeforeTranslationSystemGroup", "RootSystemGroup", "RootSystemGroup", "RootSystemGroup", "RootSystemGroup"]);
+        expect([...ENGINE_SYSTEM_CLASSES.keys()].filter(name => engineSystemGroupOf(name) === undefined)).toEqual([]);
+        expect(engineSystemGroupOf("NoSuchSystem")).toBeUndefined();
+    });
 });

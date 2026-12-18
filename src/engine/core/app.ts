@@ -10,6 +10,8 @@ const NOT_WATCHING = (): void => {};
 
 export type RequestedQuitHandling = "handled" | "proceed";
 
+export type HostQuitConfirmation = () => Promise<boolean>;
+
 export interface AppOptions {
     readonly platform: Platform;
     readonly handleRequestedQuit?: () => RequestedQuitHandling;
@@ -35,6 +37,7 @@ export class App {
     public readonly platform: Platform;
     private readonly _worlds: World[] = [];
     private readonly handleRequestedQuit: (() => RequestedQuitHandling) | undefined;
+    private confirmHostQuit: HostQuitConfirmation | undefined;
     private _quitRequested = false;
     private _quitStarted = false;
     private readonly stopWatchingExit: () => void;
@@ -44,7 +47,7 @@ export class App {
         this.platform = options.platform;
         this.handleRequestedQuit = options.handleRequestedQuit;
         this.stopWatchingExit = options.platform.onExit(() => this.runQuitGroupsAndStop());
-        this.stopWatchingQuitRequests = options.platform.onQuitRequested?.(() => this.requestQuit()) ?? NOT_WATCHING;
+        this.stopWatchingQuitRequests = options.platform.onQuitRequested?.(() => this.hostRequestedQuit()) ?? NOT_WATCHING;
     }
 
     public get worlds(): readonly World[] {
@@ -83,6 +86,13 @@ export class App {
         this._quitRequested = true;
     }
 
+    public confirmHostQuitRequests(confirm: HostQuitConfirmation): () => void {
+        this.confirmHostQuit = confirm;
+        return () => {
+            if (this.confirmHostQuit === confirm) this.confirmHostQuit = undefined;
+        };
+    }
+
     public quitAfterFrame(): void {
         if (!this.quitPending) return;
         const handleRequestedQuit = this.handleRequestedQuit;
@@ -92,6 +102,20 @@ export class App {
             return;
         }
         this.quitThroughOwner(handleRequestedQuit);
+    }
+
+    private hostRequestedQuit(): void {
+        const confirm = this.confirmHostQuit;
+        if (confirm === undefined || this.quitting) {
+            this.platform.answerQuitRequest?.("quitting");
+            this.requestQuit();
+            return;
+        }
+        this.platform.answerQuitRequest?.("asking");
+        confirm().then(confirmed => {
+            if (confirmed) this.requestQuit();
+            else this.platform.answerQuitRequest?.("declined");
+        }, () => this.platform.answerQuitRequest?.("declined"));
     }
 
     private quitThroughOwner(handleRequestedQuit: () => RequestedQuitHandling): void {

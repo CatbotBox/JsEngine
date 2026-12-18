@@ -1,4 +1,4 @@
-import type {FileSource, FileStat, FrameScheduler, Inflate, Platform, WorkerFactory} from "../platform/platform";
+import type {FileSource, FileStat, FrameScheduler, Inflate, LeaveConfirmation, Platform, QuitRequestAnswer, WorkerFactory} from "../platform/platform";
 import {normalizePath} from "../platform/paths";
 
 const DEFAULT_COLUMNS = 80;
@@ -163,6 +163,8 @@ export class MemoryPlatform implements Platform {
     public readonly files: FileSource;
     public readonly workers?: WorkerFactory;
     public readonly frameScheduler?: FrameScheduler;
+    public readonly quitRequestAnswers: QuitRequestAnswer[] = [];
+    public readonly leaveConfirmations: LeaveConfirmation[] = [];
 
     private readonly _inflate?: Inflate;
     private readonly _hardwareConcurrency: number;
@@ -226,6 +228,14 @@ export class MemoryPlatform implements Platform {
     public requestQuitFromHost(): void {
         for (const callback of [...this.quitRequestCallbacks]) callback();
     }
+
+    public readonly answerQuitRequest = (answer: QuitRequestAnswer): void => {
+        this.quitRequestAnswers.push(answer);
+    };
+
+    public readonly confirmLeaving = (confirmation: LeaveConfirmation): void => {
+        this.leaveConfirmations.push(confirmation);
+    };
 
     public get quitCount(): number {
         return this._quitCount;

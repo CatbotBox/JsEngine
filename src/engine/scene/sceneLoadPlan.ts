@@ -6,6 +6,7 @@ import type {SpriteImage} from "../rendering/2d/spriteImage";
 import type {ComponentSchema, FieldSchema, ResourceSchema} from "./fieldSchema";
 import {hasEntityFields, isEntityField, refersToEntities} from "./fieldSchema";
 import type {ComponentSchemaRegistry} from "./componentSchemaRegistry";
+import {authoredOrDefaultJson} from "./fieldDefaults";
 import {decodeFieldValue, encodeFieldValue, readSceneEntityId} from "./fieldValueCodec";
 import {assignFieldValue} from "./fieldAssignment";
 import type {FieldDecodeContext, FieldEncodeContext} from "./fieldValueCodec";
@@ -101,7 +102,7 @@ function planFieldGroup(
     const valueFields: PlannedValueField[] = [];
     const entityFields: PlannedEntityField[] = [];
     for (const field of fields) {
-        const value = json[field.key];
+        const value = authoredOrDefaultJson(field, json[field.key]);
         if (value === undefined) continue;
         const fieldPath = `${path}.${field.key}`;
         if (!refersToEntities(field)) {

@@ -2,6 +2,8 @@ import {spawn} from "child_process";
 import {existsSync} from "fs";
 import {delimiter, join, resolve} from "path";
 import type {ProjectTarget} from "../../engine/project/projectTargets";
+import {isBlueprintReportResponse} from "../project/blueprintReportApi";
+import type {BlueprintReportRequest, BlueprintReportResponse} from "../project/blueprintReportApi";
 import type {GameTarget} from "../project/editorSettings";
 import {isGenerateProjectReport, isTargetFeatureReport, PACKAGED_TARGET} from "../project/projectServerApi";
 import type {GenerateProjectReport, PackageResult, TargetFeatureReport, TargetReportResult} from "../project/projectServerApi";
@@ -135,6 +137,12 @@ export async function generateProjectFiles(request: ProjectGenerateRequest, tool
     }
     if (isGenerateProjectReport(report)) return report;
     return {ok: false, errors: [`jsengine ${TOOLCHAIN_SERVER_COMMAND} answered without a generate report`]};
+}
+
+export async function reportBlueprint(folder: string, request: BlueprintReportRequest, toolchain: ToolchainServerClient): Promise<BlueprintReportResponse> {
+    const report = await toolchain.blueprintReport(resolve(folder), request);
+    if (isBlueprintReportResponse(report)) return report;
+    throw new Error(`jsengine ${TOOLCHAIN_SERVER_COMMAND} answered without a blueprint report`);
 }
 
 export async function buildProjectEditorWorker(request: ProjectBuildRequest, toolchain: ToolchainServerClient): Promise<ProjectBuildOutcome> {

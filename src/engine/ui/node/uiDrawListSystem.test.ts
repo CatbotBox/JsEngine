@@ -128,7 +128,7 @@ function commandsOf(list: UiDrawList): DrawnCommand[] {
         const glyphs = Array.from(list.glyphs.subarray(start, start + list.glyphCounts[command]));
         commands.push({
             kind: list.kinds[command],
-            root: list.roots[command],
+            root: list.scaleSlots[command],
             x: geometry[base + UI_DRAW_X],
             y: geometry[base + UI_DRAW_Y],
             width: geometry[base + UI_DRAW_WIDTH],
@@ -317,7 +317,7 @@ describe("UiDrawListSystem", () => {
         attach(entityManager, root, [entityManager.createEntity("back", [uiText("back")])]);
         const commands = texts();
         expect(commands.map(command => [command.text, command.root])).toEqual([["back", 0], ["front", 1]]);
-        expect(world.resources.get(UiDrawList).rootScales).toEqual([1, DOUBLE_SCALE]);
+        expect(world.resources.get(UiDrawList).slotScales).toEqual([1, DOUBLE_SCALE]);
     });
 
     test("roots of equal sort order draw in hierarchy order, siblings in Children order and scene roots in creation order", () => {
@@ -377,7 +377,7 @@ describe("UiDrawListSystem", () => {
         world.step();
         world.resources.get(UiScaleSnapping).use({...REQUESTED_UI_SCALE_RULE, effectiveScale: () => DOUBLE_SCALE});
         world.step();
-        expect(world.resources.get(UiDrawList).rootScales).toEqual([DOUBLE_SCALE, DOUBLE_SCALE]);
+        expect(world.resources.get(UiDrawList).slotScales).toEqual([DOUBLE_SCALE, DOUBLE_SCALE]);
     });
 
     test("a scroll node's track and thumb are fills in its own clip, and its content is clipped short of the track", () => {

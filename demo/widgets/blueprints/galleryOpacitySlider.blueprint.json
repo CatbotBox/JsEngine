@@ -1,0 +1,61 @@
+{
+  "format": "jsengine-blueprint",
+  "version": 1,
+  "component": {
+    "name": "GalleryOpacitySlider",
+    "category": "Gallery",
+    "requires": ["UiSlider"],
+    "includeDisabled": false
+  },
+  "variables": [
+    {
+      "name": "marker",
+      "type": "entity",
+      "default": null
+    }
+  ],
+  "settings": {
+    "after": [],
+    "before": [],
+    "roles": "ClientAndServer",
+    "predicted": false
+  },
+  "nodes": [
+    {
+      "id": "changed",
+      "type": "ui.change",
+      "at": [0, 0],
+      "values": {}
+    },
+    {
+      "id": "level",
+      "type": "field.get",
+      "at": [0, 160],
+      "values": {
+        "field": "UiSlider.value"
+      }
+    },
+    {
+      "id": "marker",
+      "type": "variable.get",
+      "at": [0, 320],
+      "values": {
+        "variable": "marker"
+      }
+    },
+    {
+      "id": "fade",
+      "type": "entity.setField",
+      "at": [240, 0],
+      "values": {
+        "field": "UiImage.opacity"
+      }
+    }
+  ],
+  "links": [
+    ["changed.then", "fade.in"],
+    ["marker.value", "fade.entity"],
+    ["level.value", "fade.value"]
+  ],
+  "functions": []
+}

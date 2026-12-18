@@ -1,0 +1,92 @@
+import type {TextColor} from "@jsengine/engine/rendering";
+import type {SceneJsonObject} from "@jsengine/engine/scene";
+import type {BlueprintTraceValues} from "../../model/blueprintDebugTraces";
+import {blueprintProblemText, EXEC_PIN_TYPE, literalControlOf, literalTextOf, pinReference, shownLiteralValue, traceValueText} from "../../model/blueprints";
+import type {BlueprintNodeLayout, BlueprintPinLayout, BlueprintReportProblem} from "../../model/blueprints";
+import type {EditorAppBlueprintLook} from "./blueprintLook";
+import type {BlueprintNodeBox} from "./blueprintNodeBoxes";
+import {rowCountOf} from "./blueprintNodeBoxes";
+import {nodeKindOf, pinColorOf} from "./blueprintNodeLook";
+
+export interface ShownPin {
+    readonly name: string;
+    readonly glyph: string | undefined;
+    readonly color: TextColor;
+    readonly literal: string | undefined;
+    readonly checked: boolean | undefined;
+    readonly value: string | undefined;
+}
+
+export interface ShownPinRow {
+    readonly input: ShownPin | undefined;
+    readonly output: ShownPin | undefined;
+}
+
+export interface ShownNode {
+    readonly id: string;
+    readonly title: string;
+    readonly breakpointGlyph: string | undefined;
+    readonly header: TextColor;
+    readonly width: number;
+    readonly height: number;
+    readonly headerHeight: number;
+    readonly rowHeight: number;
+    readonly rows: readonly ShownPinRow[];
+    readonly tooltip: string;
+}
+
+export interface BlueprintNodeFacts {
+    readonly values: SceneJsonObject;
+    readonly linkedInputs: ReadonlySet<string>;
+    readonly linkedOutputs: ReadonlySet<string>;
+    readonly selected: boolean;
+    readonly problems: readonly BlueprintReportProblem[];
+    readonly ran: boolean;
+    readonly hit: boolean;
+    readonly breakpoint: boolean;
+    readonly traced: BlueprintTraceValues | undefined;
+}
+
+const PROBLEM_SEPARATOR = "\n";
+
+function headerColorOf(node: BlueprintNodeLayout, facts: BlueprintNodeFacts, look: EditorAppBlueprintLook): TextColor {
+    if (look.outlinesOrNone !== undefined) return look.headers[nodeKindOf(node)];
+    if (facts.hit) return look.debug.hit;
+    if (facts.selected) return look.selection;
+    if (facts.problems.length > 0) return look.problem;
+    return facts.ran ? look.debug.ran : look.headers[nodeKindOf(node)];
+}
+
+function tracedTextOf(placed: BlueprintPinLayout, facts: BlueprintNodeFacts): string | undefined {
+    const pin = placed.pin, value = facts.traced?.[pin.name];
+    return pin.direction === "out" && pin.type !== EXEC_PIN_TYPE && value !== undefined ? traceValueText(pin.type, value) : undefined;
+}
+
+function shownPinOf(placed: BlueprintPinLayout | undefined, facts: BlueprintNodeFacts, look: EditorAppBlueprintLook): ShownPin | undefined {
+    if (placed === undefined) return undefined;
+    const pin = placed.pin, input = pin.direction === "in";
+    const linked = (input ? facts.linkedInputs : facts.linkedOutputs).has(pinReference(placed.end));
+    const exec = pin.type === EXEC_PIN_TYPE, glyphs = look.glyphsOrNone;
+    const glyph = glyphs === undefined ? undefined : exec ? (linked ? glyphs.exec : glyphs.openExec) : (linked ? glyphs.data : glyphs.openData);
+    const shown = input && !exec && !linked ? shownLiteralValue(pin.type, facts.values[pin.name], pin.fallback) : undefined;
+    const checked = literalControlOf(pin.type) === "toggle" && typeof shown === "boolean" ? shown : undefined;
+    const literal = checked === undefined ? literalTextOf(pin.type, shown) : undefined;
+    return {name: pin.name, glyph, color: pinColorOf(look, pin.type), literal, checked, value: tracedTextOf(placed, facts)};
+}
+
+export function shownNodeOf(node: BlueprintNodeLayout, box: BlueprintNodeBox, facts: BlueprintNodeFacts, look: EditorAppBlueprintLook): ShownNode {
+    const inputs = node.pins.filter(placed => placed.pin.direction === "in"), outputs = node.pins.filter(placed => placed.pin.direction === "out");
+    const rows = Array.from({length: rowCountOf(node)}, (_, row) => ({input: shownPinOf(inputs[row], facts, look), output: shownPinOf(outputs[row], facts, look)}));
+    return {
+        id: node.id,
+        title: node.title,
+        breakpointGlyph: facts.breakpoint ? look.debug.breakpointGlyphOrNone : undefined,
+        header: headerColorOf(node, facts, look),
+        width: box.width,
+        height: box.height,
+        headerHeight: box.header,
+        rowHeight: box.row,
+        rows,
+        tooltip: facts.problems.map(problem => blueprintProblemText(problem, "onItsNode")).join(PROBLEM_SEPARATOR),
+    };
+}

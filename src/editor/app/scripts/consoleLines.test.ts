@@ -11,7 +11,7 @@ const MAPPED_FRAME = "    at tick (scripts/game.ts:3:1)";
 const SINGLE = 1;
 
 function row(id: number, text: string, stack?: string): ConsoleRow {
-    return {key: `entry:${id}`, level: "error", text, timeMs: LOGGED_MS, stack, count: SINGLE};
+    return {key: `entry:${id}`, level: "error", text, timeMs: LOGGED_MS, stack, blueprint: undefined, count: SINGLE};
 }
 
 function mappedLines(stack: string): StackLine[] {

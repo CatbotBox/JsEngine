@@ -65,12 +65,14 @@ export class FlexScrollCaps implements FlexCaps {
         if (alongMain && inFlow > 1) stack += container.gap * (inFlow - 1);
         this._shrunkStack[axis][node] = stack;
         this._intrinsic[axis][node] = content;
-        shrunkFit[node] = shrunkSizeOn(tree.sizes[node] ?? DEFAULT_FLEX_SIZE, tree.scrolls[node], axis, Math.max(stack, content), around);
+        const scale = tree.relativeScales[node];
+        shrunkFit[node] = shrunkSizeOn(tree.sizes[node] ?? DEFAULT_FLEX_SIZE, tree.scrolls[node], axis, Math.max(stack, content) * scale, around * scale);
     }
 
     public rewrap(tree: FlexLayoutTree, node: number, lines: number, around: number): boolean {
         this._intrinsic[AXIS_Y][node] = lines;
-        const shrunk = shrunkSizeOn(tree.sizes[node] ?? DEFAULT_FLEX_SIZE, tree.scrolls[node], AXIS_Y, Math.max(this._shrunkStack[AXIS_Y][node], lines), around);
+        const scale = tree.relativeScales[node];
+        const shrunk = shrunkSizeOn(tree.sizes[node] ?? DEFAULT_FLEX_SIZE, tree.scrolls[node], AXIS_Y, Math.max(this._shrunkStack[AXIS_Y][node], lines) * scale, around * scale);
         if (shrunk === this._shrunkFit[AXIS_Y][node]) return false;
         this._shrunkFit[AXIS_Y][node] = shrunk;
         return true;
@@ -79,6 +81,11 @@ export class FlexScrollCaps implements FlexCaps {
     public unlimit(node: number): void {
         this._limit[AXIS_X][node] = UNLIMITED_UNITS;
         this._limit[AXIS_Y][node] = UNLIMITED_UNITS;
+    }
+
+    public rescale(node: number, scale: number): void {
+        this._limit[AXIS_X][node] /= scale;
+        this._limit[AXIS_Y][node] /= scale;
     }
 
     public beginChildren(tree: FlexLayoutTree, node: number, container: FlexContainerStyle, scroll: FlexScrollStyle | undefined, visibleMain: number, visibleCross: number): void {
@@ -183,7 +190,7 @@ export class FlexScrollCaps implements FlexCaps {
     private autoBarOn(tree: FlexLayoutTree, child: number, axis: Axis): number {
         if (!scrollsBothWithAutoBars(tree.scrolls[child]) || modeOn(tree.sizes[child] ?? DEFAULT_FLEX_SIZE, axis) !== "fit") return NO_BAR_UNITS;
         const other = crossOf(axis);
-        return this._extent[other][child] < this._fit[other][child] ? SCROLLBAR_THICKNESS_UNITS : NO_BAR_UNITS;
+        return this._extent[other][child] < this._fit[other][child] ? SCROLLBAR_THICKNESS_UNITS * tree.relativeScales[child] : NO_BAR_UNITS;
     }
 
     private grownFit(tree: FlexLayoutTree, child: number, axis: Axis, bar: number, limit: number): number {
@@ -200,16 +207,16 @@ export class FlexScrollCaps implements FlexCaps {
         if (scrollsOn(scroll, axis)) return fit;
         const container = tree.containers[node] ?? DEFAULT_FLEX_CONTAINER;
         const alongMain = mainAxisOf(container) === axis;
-        const subtreeEnd = tree.subtreeEnd;
+        const subtreeEnd = tree.subtreeEnd, scale = tree.relativeScales[node];
         let stack = 0, inFlow = 0;
         for (let child = node + 1; child < subtreeEnd[node]; child = subtreeEnd[child]) {
             if (tree.offsets[child] !== undefined) continue;
-            const childFit = this.boundedFit(tree, child, axis, limit);
+            const childFit = this.boundedFit(tree, child, axis, limit / scale);
             stack = alongMain ? stack + childFit : Math.max(stack, childFit);
             inFlow++;
         }
         if (alongMain && inFlow > 1) stack += container.gap * (inFlow - 1);
         const around = paddingOn(container, borderInsetOf(tree.boxes[node]), axis) + alwaysReservedOn(scroll, axis);
-        return fitSizeOn(size, axis, Math.max(stack, this._intrinsic[axis][node]), around);
+        return fitSizeOn(size, axis, Math.max(stack, this._intrinsic[axis][node]) * scale, around * scale);
     }
 }

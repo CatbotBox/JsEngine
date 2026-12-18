@@ -45,7 +45,7 @@ describe("the editor app's Inspector entity, asset and animation clip pickers", 
 
     afterEach(() => inspector.dispose());
 
-    test("an entity field shows its entity's name and its picker offers (none) and the scene's entities; choosing one is one undo step", async () => {
+    test("an entity field shows its entity's name and its picker offers None and the scene's entities; choosing one is one undo step", async () => {
         await inspector.select(linked);
         expect(labelOf(LINK, "target")).toBe(NO_REFERENCE_LABEL);
         await inspector.pickFrom(inspector.widget(LINK, "target"), "targ");
@@ -98,7 +98,7 @@ describe("the editor app's Inspector entity, asset and animation clip pickers", 
         expect(inspector.editorWorld.fieldOf(linked, LINK, "target")).toBe(art);
     });
 
-    test("an asset field lists only the project files of its asset type after (none) and writes the chosen path", async () => {
+    test("an asset field lists only the project files of its asset type after None and writes the chosen path", async () => {
         await inspector.select(art);
         expect(labelOf(ART, "image")).toBe(RING_IMAGE);
         await inspector.pickFrom(inspector.widget(ART, "image"), "dot");

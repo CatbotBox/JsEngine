@@ -7,6 +7,7 @@ import type {PixelFrame} from "../../backends/pixels/pixelFrame";
 import type {UiScreenRect} from "../../engine/ui/node/uiHost";
 import {isUiPointerShape} from "../../engine/ui/input/uiPointerShape";
 import type {UiPointerShape} from "../../engine/ui/input/uiPointerShape";
+import type {LeaveConfirmation, QuitRequestAnswer} from "../../engine/platform/platform";
 
 export interface CellSurfaceSize {
     readonly kind: "cells";
@@ -103,6 +104,16 @@ export interface HostCommandsMessage {
     readonly payloads: readonly ArrayBuffer[];
 }
 
+export interface QuitAnswerMessage {
+    readonly type: "quitAnswer";
+    readonly answer: QuitRequestAnswer;
+}
+
+export interface LeaveConfirmationMessage {
+    readonly type: "leaveConfirmation";
+    readonly confirmation: LeaveConfirmation;
+}
+
 export type WorldToPageMessage =
     | FrameMessage
     | PixelFrameMessage
@@ -112,14 +123,18 @@ export type WorldToPageMessage =
     | TextInputStateMessage
     | PointerShapeMessage
     | HostCommandsMessage
+    | QuitAnswerMessage
+    | LeaveConfirmationMessage
     | {readonly type: "ready"}
     | {readonly type: "quit"}
     | {readonly type: "error", readonly message: string};
 
 const PAGE_TO_WORLD_TYPES: ReadonlySet<string> = new Set(["init", "inputEvents", "resize", "presented", "reloadDataAssets", "requestQuit", "exit"]);
 const WORLD_TO_PAGE_TYPES: ReadonlySet<string> = new Set([
-    "frame", "pixelFrame", "status", "screenUnit", "clipboardText", "textInputState", "pointerShape", "hostCommands", "ready", "quit", "error",
+    "frame", "pixelFrame", "status", "screenUnit", "clipboardText", "textInputState", "pointerShape", "hostCommands", "quitAnswer", "leaveConfirmation", "ready", "quit", "error",
 ]);
+const QUIT_REQUEST_ANSWERS: ReadonlySet<unknown> = new Set<QuitRequestAnswer>(["asking", "quitting", "declined"]);
+const LEAVE_CONFIRMATIONS: ReadonlySet<unknown> = new Set<LeaveConfirmation>(["confirm", "allow"]);
 
 function hasType(message: unknown, types: ReadonlySet<string>): boolean {
     return typeof message === "object" && message !== null && types.has((message as {type?: unknown}).type as string);
@@ -188,7 +203,7 @@ export function isWorldToPageMessage(message: unknown): message is WorldToPageMe
     if (!hasType(message, WORLD_TO_PAGE_TYPES)) return false;
     const fields = message as {
         type: string, frame?: unknown, text?: unknown, message?: unknown, pixelsPerScreenUnitX?: unknown, pixelsPerScreenUnitY?: unknown,
-        caretRect?: unknown, shape?: unknown, channels?: unknown, records?: unknown, payloads?: unknown,
+        caretRect?: unknown, shape?: unknown, channels?: unknown, records?: unknown, payloads?: unknown, answer?: unknown, confirmation?: unknown,
     };
     switch (fields.type) {
         case "frame":
@@ -206,6 +221,10 @@ export function isWorldToPageMessage(message: unknown): message is WorldToPageMe
             return isPositiveScale(fields.pixelsPerScreenUnitX) && isPositiveScale(fields.pixelsPerScreenUnitY);
         case "hostCommands":
             return Array.isArray(fields.channels) && fields.records instanceof Float64Array && Array.isArray(fields.payloads);
+        case "quitAnswer":
+            return QUIT_REQUEST_ANSWERS.has(fields.answer);
+        case "leaveConfirmation":
+            return LEAVE_CONFIRMATIONS.has(fields.confirmation);
         case "error":
             return typeof fields.message === "string";
         default:

@@ -3,7 +3,7 @@ import {SPRITE_ANIMATION_FILE_SUFFIX} from "../../engine/animation/spriteAnimati
 import {TEXT_ANIMATION_FILE_SUFFIX} from "../../engine/animation/textAnimationFile";
 import {AUDIO_CLIP_FILE_SUFFIXES} from "../../engine/audio/audioClip";
 import {AUDIO_CLIP_SIDECAR_SUFFIX} from "../../engine/audio/audioClipSidecar";
-import {PROJECT_ENTRY_EXTENSIONS} from "../../engine/project/projectManifest";
+import {BLUEPRINT_FILE_SUFFIX, PROJECT_ENTRY_EXTENSIONS} from "../../engine/project/projectManifest";
 import {SPRITE_PATTERN_FILE_SUFFIX} from "../../engine/rendering/2d/spritePatternFile";
 import {WGSL_FILE_SUFFIX} from "../../engine/rendering/shaderSource";
 import {DATA_ASSET_FILE_SUFFIX} from "../../engine/scene/dataAssetDocument";
@@ -32,7 +32,6 @@ export interface FileTypeRow {
 export const FILE_TYPE_ICONS_STORAGE_KEY = "jsengine.editor.fileTypeIcons";
 export const FOLDER_FILE_TYPE = "folder";
 export const OTHER_FILE_TYPE = "file";
-export const BLUEPRINT_FILE_SUFFIX = ".blueprint.json";
 export const MAX_ICON_TEXT_LENGTH = 4;
 export const SUFFIX_START = ".";
 

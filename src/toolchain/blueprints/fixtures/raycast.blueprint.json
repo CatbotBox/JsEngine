@@ -1,0 +1,81 @@
+{
+  "format": "jsengine-blueprint",
+  "version": 1,
+  "component": {
+    "name": "Prober",
+    "category": "Blueprint Cases",
+    "requires": ["LocalPosition"],
+    "includeDisabled": false
+  },
+  "variables": [],
+  "settings": {
+    "after": [],
+    "before": [],
+    "roles": "ClientAndServer",
+    "predicted": false
+  },
+  "nodes": [
+    {
+      "id": "tick",
+      "type": "event.tick",
+      "at": [0, 0],
+      "values": {}
+    },
+    {
+      "id": "here",
+      "type": "field.get",
+      "at": [240, 0],
+      "values": {
+        "field": "LocalPosition.xyz"
+      }
+    },
+    {
+      "id": "self",
+      "type": "entity.self",
+      "at": [480, 0],
+      "values": {}
+    },
+    {
+      "id": "probe",
+      "type": "physics.raycast",
+      "at": [720, 0],
+      "values": {
+        "direction": [0, -1, 0],
+        "maxDistance": 10
+      }
+    },
+    {
+      "id": "reportDistance",
+      "type": "debug.print",
+      "at": [960, 0],
+      "values": {}
+    },
+    {
+      "id": "stick",
+      "type": "field.set",
+      "at": [1200, 0],
+      "values": {
+        "field": "LocalPosition.xyz"
+      }
+    },
+    {
+      "id": "reportMiss",
+      "type": "debug.print",
+      "at": [0, 160],
+      "values": {
+        "value": "no ground"
+      }
+    }
+  ],
+  "links": [
+    ["tick.then", "probe.in"],
+    ["here.value", "probe.origin"],
+    ["self.entity", "probe.ignore"],
+    ["probe.hit", "reportDistance.in"],
+    ["probe.distance", "reportDistance.value"],
+    ["reportDistance.then", "stick.in"],
+    ["probe.point", "stick.value"],
+    ["probe.missed", "reportMiss.in"]
+  ],
+  "functions": []
+}

@@ -1,7 +1,7 @@
-import {systemFailure} from "../../engine/core/debugWorld";
 import type {SystemErrorHandler} from "../../engine/core/debugWorld";
 import type {System} from "../../engine/core";
 import type {EditorMode} from "../editorProtocol";
+import {BlueprintFailures} from "./blueprintFailures";
 
 export function errorText(error: unknown): string {
     return error instanceof Error ? error.message : String(error);
@@ -18,13 +18,17 @@ export class EditorErrorReporter implements SystemErrorHandler {
     private readonly reportedSystemMessages = new WeakMap<System, Set<string>>();
     private readonly reportedFrameMessages = new Set<string>();
 
+    public constructor(private readonly failures = new BlueprintFailures()) {
+    }
+
     public systemFailed(system: System, error: unknown): void {
+        const source = this.failures.takeFailureSource(system);
         let reported = this.reportedSystemMessages.get(system);
         if (reported === undefined) {
             reported = new Set();
             this.reportedSystemMessages.set(system, reported);
         }
-        if (recordedAsNew(reported, error)) console.error(systemFailure(system.constructor.name, error));
+        if (recordedAsNew(reported, error)) console.error(this.failures.failure(system, error, source));
     }
 
     public systemRecovered(system: System): void {

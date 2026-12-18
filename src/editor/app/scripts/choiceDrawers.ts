@@ -17,14 +17,16 @@ export function shownChoiceOf(values: readonly EditorFieldValue[]): ShownChoice 
     return shared.mixed ? {value: shared.first, mixed: true} : {value: shared.value, mixed: false};
 }
 
+const NO_TOGGLE_LABEL = "";
+
 class ToggleDrawer implements InspectorDrawer {
     public readonly widgets: readonly Entity[];
     public readonly coalesces = SEPARATE_STEPS;
     private readonly toggle: Entity;
 
-    public constructor(private readonly context: DrawerContext, values: readonly EditorFieldValue[], name: string) {
+    public constructor(private readonly context: DrawerContext, values: readonly EditorFieldValue[], name: string, label: string) {
         const shown = shownChoiceOf(values);
-        this.toggle = context.spawn(name, [Object.assign(new UiToggle(), {on: !shown.mixed && shown.value === true, mixed: shown.mixed}), plainButton(), new UiText()]);
+        this.toggle = context.spawn(name, [Object.assign(new UiToggle(), {on: !shown.mixed && shown.value === true, mixed: shown.mixed}), plainButton(), Object.assign(new UiText(), {text: label})]);
         this.widgets = [this.toggle];
     }
 
@@ -84,8 +86,8 @@ class EnumDrawer implements InspectorDrawer {
     }
 }
 
-export function toggleDrawer(context: DrawerContext, values: readonly EditorFieldValue[], name: string): InspectorDrawer {
-    return new ToggleDrawer(context, values, name);
+export function toggleDrawer(context: DrawerContext, values: readonly EditorFieldValue[], name: string, label: string = NO_TOGGLE_LABEL): InspectorDrawer {
+    return new ToggleDrawer(context, values, name, label);
 }
 
 export function enumDrawer(context: DrawerContext, names: readonly string[], values: readonly EditorFieldValue[]): InspectorDrawer {

@@ -70,6 +70,7 @@ export interface AssetFieldType {
     readonly kind: "asset";
     readonly assetType: string;
     readonly preloadField?: string;
+    readonly defaultPath?: string;
 }
 
 export interface ListFieldType {

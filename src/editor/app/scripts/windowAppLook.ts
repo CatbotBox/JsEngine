@@ -6,6 +6,7 @@ import {EDITOR_CSS_PX, WINDOW_SHAPES} from "./editorCssShapes";
 import {cssPxAcross} from "./editorCssLengths";
 import {WINDOW_SPACING as spacing} from "./editorCssSpacing";
 import {hierarchyCaptionText} from "./hierarchyCountText";
+import {WINDOW_BLUEPRINT_LOOK} from "./windowBlueprintLook";
 import {WINDOW_CONSOLE_FILTERS} from "./windowConsoleLook";
 import {pictureBoxOf} from "./projectItemLook";
 
@@ -150,5 +151,6 @@ export const WINDOW_APP_LOOK: EditorAppLook = {
     folderPictureOrNone: pictureBoxOf("tree"),
     startSceneSuffix: NO_START_SUFFIX,
     floatingPanelStep: cssPxAcross(EDITOR_CSS_PX.hairline),
+    blueprint: WINDOW_BLUEPRINT_LOOK,
     hierarchyCountText: hierarchyCaptionText,
 };

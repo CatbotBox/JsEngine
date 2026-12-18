@@ -1,6 +1,7 @@
 import type {AssetPreloadPolicy} from "./assetPreloadPolicy";
 import type {ComponentSchemaRegistry} from "./componentSchemaRegistry";
 import {isBuiltInAssetPath} from "./builtInAssets";
+import {authoredOrDefaultJson} from "./fieldDefaults";
 import type {AssetFieldType, FieldKind, FieldSchema, FieldType} from "./fieldSchema";
 import type {SceneAssetKind} from "./sceneAssets";
 import {isSceneJsonObject} from "./sceneDocument";
@@ -63,7 +64,7 @@ class AssetReferenceCollector {
 
     public collectFields(fields: readonly FieldSchema[], values: SceneFieldValues, loadOnDemand: boolean = LOADED_UP_FRONT): void {
         const fieldsLoadOnDemand = loadOnDemand || marksLoadOnDemand(fields, values);
-        for (const field of fields) this.collect(field, values[field.key], fieldsLoadOnDemand, fields, values);
+        for (const field of fields) this.collect(field, authoredOrDefaultJson(field, values[field.key]), fieldsLoadOnDemand, fields, values);
     }
 
     private collect(type: FieldType, json: SceneJsonValue | undefined, loadOnDemand: boolean, siblingFields: readonly FieldSchema[], siblings: SceneFieldValues): void {
@@ -101,6 +102,12 @@ class AssetReferenceCollector {
 export function assetReferencesOfFields(fields: readonly FieldSchema[], values: SceneFieldValues): SceneAssetReference[] {
     const collector = new AssetReferenceCollector();
     collector.collectFields(fields, values);
+    return collector.references;
+}
+
+export function assetReferencesOfEditedFields(fields: readonly FieldSchema[], editedValues: SceneFieldValues): SceneAssetReference[] {
+    const collector = new AssetReferenceCollector();
+    collector.collectFields(fields.filter(field => editedValues[field.key] !== undefined), editedValues);
     return collector.references;
 }
 

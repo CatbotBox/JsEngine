@@ -27,6 +27,8 @@ const HTTP_BAD_REQUEST = 400;
 const HTTP_FORBIDDEN = 403;
 const HTTP_NOT_FOUND = 404;
 const HTTP_METHOD_NOT_ALLOWED = 405;
+const HTTP_SERVICE_UNAVAILABLE = 503;
+const UNAVAILABLE_REASON = "building project code needs the JsEngine source tree; start the editor from the repository";
 const PAIRING_CODE_LENGTH = 12;
 const SCENE_ROUTE = "file/scenes/main.scene.json";
 const SCENE_TEXT = "{\"entities\": []}\n";
@@ -242,7 +244,7 @@ describe("a shared project server", () => {
         expect(typeof await pairedToken(editorCode)).toBe("string");
     });
 
-    test("a guest token reads the project, its settings and events, and every write route answers 403", async () => {
+    test("a guest token reads the project, its settings, events and blueprint reports, and every write route answers 403", async () => {
         share = shareOf(SharedBuilds.Allowed);
         const token = await pairedToken(share.guestPairingCode.code);
         const reads: readonly string[] = [`${shared.id}/files`, `${shared.id}/${SCENE_ROUTE}`, `${shared.id}/editor-settings`, "shared"];
@@ -266,6 +268,8 @@ describe("a shared project server", () => {
             const response = await remote(route, authorized(token, init));
             expect([route, init.method, response.status, await errorOf(response)]).toEqual([route, init.method, HTTP_FORBIDDEN, GUEST_WRITES_REFUSED]);
         }
+        const blueprintReport = await remote(`${shared.id}/blueprint-report`, authorized(token, {method: "POST", body: JSON.stringify({path: "blueprints/mover.blueprint.json", text: "{}"})}));
+        expect([blueprintReport.status, await errorOf(blueprintReport)]).toEqual([HTTP_SERVICE_UNAVAILABLE, UNAVAILABLE_REASON]);
         expect(fs.readFileSync(path.join(folder, "scenes", "main.scene.json"), "utf8")).toBe(SCENE_TEXT);
         expect([fs.existsSync(path.join(folder, "made")), fs.existsSync(path.join(folder, "scenes", "new.scene.json")), fs.existsSync(path.join(folder, EDITOR_SETTINGS_FILE))]).toEqual([false, false, false]);
         const capabilities = await (await remote("capabilities", authorized(token))).json() as ProjectCapabilities;

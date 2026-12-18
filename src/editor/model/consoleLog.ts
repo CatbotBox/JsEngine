@@ -1,5 +1,5 @@
 import {EDITOR_CONSOLE_LEVELS} from "../editorProtocol";
-import type {EditorConsoleLevel} from "../editorProtocol";
+import type {EditorBlueprintSource, EditorConsoleLevel} from "../editorProtocol";
 import type {EditorNoticeLevel} from "./editorSession";
 
 export interface ConsoleEntry {
@@ -8,6 +8,7 @@ export interface ConsoleEntry {
     readonly text: string;
     readonly timeMs: number;
     readonly stack: string | undefined;
+    readonly blueprint: EditorBlueprintSource | undefined;
 }
 
 export type ConsoleLevelCounts = Readonly<Record<EditorConsoleLevel, number>>;
@@ -23,6 +24,7 @@ export interface ConsoleRow {
     readonly text: string;
     readonly timeMs: number;
     readonly stack: string | undefined;
+    readonly blueprint: EditorBlueprintSource | undefined;
     readonly count: number;
 }
 
@@ -73,7 +75,7 @@ export function allConsoleLevels(): Set<EditorConsoleLevel> {
 }
 
 function rowOf(entry: ConsoleEntry): ConsoleRow {
-    return {key: `${ENTRY_KEY_PREFIX}${entry.id}`, level: entry.level, text: entry.text, timeMs: entry.timeMs, stack: entry.stack, count: SINGLE_OCCURRENCE};
+    return {key: `${ENTRY_KEY_PREFIX}${entry.id}`, level: entry.level, text: entry.text, timeMs: entry.timeMs, stack: entry.stack, blueprint: entry.blueprint, count: SINGLE_OCCURRENCE};
 }
 
 export function collapseConsoleEntries(entries: readonly ConsoleEntry[]): ConsoleRow[] {
@@ -81,7 +83,7 @@ export function collapseConsoleEntries(entries: readonly ConsoleEntry[]): Consol
     for (const entry of entries) {
         const key = `${GROUP_KEY_PREFIX}${entry.level}${GROUP_KEY_SEPARATOR}${entry.text}`;
         const count = (groups.get(key)?.count ?? 0) + 1;
-        groups.set(key, {key, level: entry.level, text: entry.text, timeMs: entry.timeMs, stack: entry.stack, count});
+        groups.set(key, {key, level: entry.level, text: entry.text, timeMs: entry.timeMs, stack: entry.stack, blueprint: entry.blueprint, count});
     }
     return [...groups.values()];
 }
@@ -112,8 +114,8 @@ export class ConsoleLog {
         return this.counts;
     }
 
-    public add(level: EditorConsoleLevel, text: string, timeMs: number, stack?: string): ConsoleAppend {
-        const added: ConsoleEntry = {id: this.nextId++, level, text, timeMs, stack};
+    public add(level: EditorConsoleLevel, text: string, timeMs: number, stack?: string, blueprintOrNone?: EditorBlueprintSource): ConsoleAppend {
+        const added: ConsoleEntry = {id: this.nextId++, level, text, timeMs, stack, blueprint: blueprintOrNone};
         this.kept.push(added);
         this.counts[level]++;
         const overflow = Math.max(0, this.kept.length - this.capacity);

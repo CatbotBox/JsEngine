@@ -5,7 +5,7 @@ import {choiceEntries, commandEntry, MENU_SEPARATOR, submenuEntry} from "./comma
 import type {MenuEntry} from "./commandMenuEntries";
 import type {EditorCommands} from "./editorCommandSet";
 import {GAME_VIEW_OPTIONS} from "./gameViewOptions";
-import {CONFIG_ASSET_LABEL, CREATE_LABEL, CREATE_SUBMENU, DATA_ASSET_LABEL, DATA_ASSET_SUBMENU, dataAssetEntries, PREFAB_LABEL, SCRIPT_LABEL} from "./projectMenus";
+import {BLUEPRINT_LABEL, CONFIG_ASSET_LABEL, CREATE_LABEL, CREATE_SUBMENU, DATA_ASSET_LABEL, DATA_ASSET_SUBMENU, dataAssetEntries, PREFAB_LABEL, SCRIPT_LABEL} from "./projectMenus";
 
 export interface MenuBarMenu {
     readonly id: string;
@@ -23,7 +23,7 @@ export const HELP_MENU_LABEL = "Help";
 
 const OPEN_RECENT_LABEL = "Open Recent";
 const OPEN_RECENT_SUBMENU = "openRecent";
-const VIEW_PANELS: readonly DockPanelKind[] = ["scene", "game", "ui", "hierarchy", "systems", "inspector", "entitySystems"];
+const VIEW_PANELS: readonly DockPanelKind[] = ["scene", "game", "ui", "blueprint", "hierarchy", "systems", "inspector", "entitySystems"];
 const SCENE_PANEL: DockPanelKind = "scene";
 const MENU_IDS: Readonly<Record<EditorMenuId, EditorMenuId>> = {file: "file", edit: "edit", assets: "assets", entity: "entity", window: "window", help: "help"};
 
@@ -85,6 +85,7 @@ function assetsMenu(commands: EditorCommands): MenuEntry[] {
             commandEntry(assets.createScene, "Scene"),
             commandEntry(assets.createPrefab, PREFAB_LABEL),
             commandEntry(assets.createScript, SCRIPT_LABEL),
+            commandEntry(assets.createBlueprint, BLUEPRINT_LABEL),
             MENU_SEPARATOR,
             commandEntry(assets.createConfigAsset, CONFIG_ASSET_LABEL),
             submenuEntry(DATA_ASSET_SUBMENU, DATA_ASSET_LABEL, dataAssetEntries(commands.assets, undefined)),

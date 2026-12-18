@@ -12,23 +12,26 @@ import {NO_CLIENT, ProjectSessionGameView} from "../../model/projectGameView";
 import type {ProjectGameView} from "../../model/projectGameView";
 import type {ProjectClientView} from "../../model/projectClientViews";
 import type {ProjectPanel} from "../../model/projectPanel";
+import {QUITTING} from "../../model/projectClosing";
 import {ProjectPlay} from "../../model/projectPlay";
 import type {ProjectOpener, ProjectStart} from "../../model/projectStart";
 import {PROJECT_WORLD_NOT_RUNNING} from "../../model/projectPlayWorld";
 import type {ProjectPlayWorld, ProjectWorldChange} from "../../model/projectPlayWorld";
+import type {ProjectSettingsModel} from "../../model/projectSettingsModel";
 import {ProjectWorldConsole} from "../../model/projectWorldConsole";
 import {ProjectWorldInput} from "../../model/projectWorldInput";
 import type {ProjectWorldSession} from "../../model/projectWorldSession";
 import {ProjectWorldWorkspace} from "../../model/projectWorldWorkspace";
 import type {StackMapper} from "../../model/stackMapper";
 import {StoredGameViewAspect} from "../../model/storedGameViewAspect";
+import {EditorAppBlueprints} from "./editorAppBlueprints";
 import {EditorAppCommands} from "./editorAppCommands";
 import {EditorAppDialogs} from "./editorAppDialogs";
 import {EditorAppNotices} from "./editorAppNotices";
 import {EditorAppPrompts} from "./editorAppPrompts";
 import {EditorAppUi} from "./editorAppUi";
 import {CommandPaletteChoices} from "./paletteChoices";
-import {closeEditorAppProject, closeProjectProblemOf} from "./projectClosing";
+import {closeEditorAppProject, closeProjectProblemOf, confirmLeavingEditorAppProject} from "./projectClosing";
 import {failingProjectOpener} from "./projectSessionOpening";
 import {gameTargetOptionsOf} from "./projectTargets";
 import {EditorAppSceneViews} from "./sceneViews";
@@ -54,7 +57,7 @@ export class EditorAppProject extends Resource implements ProjectPlayWorld {
     public readonly uiView = new EditorAppUiViews(() => performance.now());
     public readonly gameViewAspect = new StoredGameViewAspect(() => this.storage);
     public readonly fileIcons = new FileTypeIcons(() => this.storage);
-    public readonly ui: EditorAppUi = new EditorAppUi(() => this.palette, this.dialogs, this.sceneViews);
+    public readonly ui: EditorAppUi = new EditorAppUi(() => this.palette, this.dialogs, this.sceneViews, () => confirmLeavingEditorAppProject(this, QUITTING));
     public opener: ProjectOpener = failingProjectOpener(NO_PROJECT_WORLD_HOST_STATUS);
     public readonly workspaceHost = new ProjectWorldWorkspace({
         storage: {read: key => this.storage.read(key), write: (key, value) => this.storage.write(key, value)},
@@ -62,6 +65,7 @@ export class EditorAppProject extends Resource implements ProjectPlayWorld {
         createPreviewAudioContext: noPreviewAudioContext,
         consoleLog: this.console.log,
     });
+    public readonly blueprints: EditorAppBlueprints = new EditorAppBlueprints(() => this.session?.services, this, (level, text) => this.notice(level, text));
     public readonly commands: EditorAppCommands = new EditorAppCommands({
         workspaceOrNone: () => this.workspace,
         projectOrNone: () => this.projectPanel,
@@ -73,11 +77,13 @@ export class EditorAppProject extends Resource implements ProjectPlayWorld {
         gameViewAspect: this.gameViewAspect,
         gameTarget: gameTargetOptionsOf(this),
         sceneViews: this.sceneViews,
+        blueprints: this.blueprints,
     }, this.ui);
     public readonly palette: CommandPaletteChoices = new CommandPaletteChoices(this.commands.registry);
     public session: EditorAppProjectSession | undefined = undefined;
     public projectPanel: ProjectPanel | undefined = undefined;
     public dataAssets: DataAssetsPanel | undefined = undefined;
+    public projectSettings: ProjectSettingsModel | undefined = undefined;
     public stackMapper: StackMapper | undefined = undefined;
     public start: ProjectStart | undefined = undefined;
     private _sessionGameView: ProjectSessionGameView | undefined = undefined;
@@ -128,17 +134,20 @@ export class EditorAppProject extends Resource implements ProjectPlayWorld {
         if (this.workspace === undefined) this.console.receive(event);
         this.play.receive(event);
         this.workspaceHost.receive(event);
+        this.blueprints.debug.session.receive(event);
     }
 
     public worldChanged(change: ProjectWorldChange, remap: EntityRemap = NO_REMAP): void {
         this.play.worldChanged(change);
         this.gameInput.worldChanged();
+        this.blueprints.debug.session.worldChanged(change, remap);
         const session = this.session?.editorSessionOver(this.workspaceHost.events);
         this.workspaceHost.sessionChanged(change, session, remap).then(() => this.sceneViews.resendCameras(), error => this.notice("error", errorText(error)));
         this.notices.follow(this.workspace);
     }
 
     public close(): void {
+        this.blueprints.dispose();
         this.sceneViews.dispose();
         this.uiView.dispose();
         this.session?.dispose();

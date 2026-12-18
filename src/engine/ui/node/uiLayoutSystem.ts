@@ -31,6 +31,7 @@ import {
 } from "./uiRect";
 import {isUiRoot, UiRootOrder} from "./uiRootOrder";
 import {UiRootSettingsWatch} from "./uiRootSettingsWatch";
+import {UiScale} from "./uiScale";
 import {UiScaleSnapping} from "./uiScaleSnapping";
 import {UiSceneRootOrderWatch} from "./uiSceneRootOrderWatch";
 import {UiScroll} from "./uiScroll";
@@ -43,6 +44,7 @@ import {NOT_IN_TREE, UiTreeIndex} from "./uiTreeIndex";
 const INCLUDE_DISABLED = true;
 const NEVER_LAID_OUT = -1;
 const NO_SNAPPING_VERSION = -1;
+const UNSCALED = 1;
 
 const WATCHED_NODE_COMPONENTS = {
     layout: UiLayout,
@@ -53,6 +55,7 @@ const WATCHED_NODE_COMPONENTS = {
     image: UiImage,
     scroll: UiScroll,
     box: UiBox,
+    scale: UiScale,
     children: Children,
     parent: Parent,
 };
@@ -73,6 +76,10 @@ function storeLaidOutRect(column: Float32Array, base: number, layout: FlexLayout
     changed = storeIfChanged(column, base + UI_RECT_CLIP_TOP, layout.clipTop[node]) || changed;
     changed = storeIfChanged(column, base + UI_RECT_CLIP_RIGHT, layout.clipRight[node]) || changed;
     return storeIfChanged(column, base + UI_RECT_CLIP_BOTTOM, layout.clipBottom[node]) || changed;
+}
+
+function isSubtreeScale(scale: number): boolean {
+    return scale > 0 && Number.isFinite(scale);
 }
 
 function storeEmptyRect(column: Float32Array, base: number): boolean {
@@ -110,6 +117,7 @@ export class UiLayoutSystem extends System {
     private readonly _slotImages: (FlexImageContent | undefined)[] = [];
     private readonly _slotScrolls: (FlexScrollStyle | undefined)[] = [];
     private readonly _slotBoxes: (FlexBoxStyle | undefined)[] = [];
+    private readonly _slotScales: (number | undefined)[] = [];
     private readonly _rootOrder = new UiRootOrder();
 
     private readonly _containers: (FlexContainerStyle | undefined)[] = [];
@@ -120,6 +128,7 @@ export class UiLayoutSystem extends System {
     private readonly _images: (FlexImageContent | undefined)[] = [];
     private readonly _scrollStyles: (FlexScrollStyle | undefined)[] = [];
     private readonly _boxes: (FlexBoxStyle | undefined)[] = [];
+    private readonly _relativeScales: number[] = [];
     private readonly _stackSlots: number[] = [];
     private readonly _stackParents: number[] = [];
 
@@ -196,6 +205,7 @@ export class UiLayoutSystem extends System {
         this._slotImages.length = 0;
         this._slotScrolls.length = 0;
         this._slotBoxes.length = 0;
+        this._slotScales.length = 0;
         this._nodes.stream({optional: WATCHED_NODE_COMPONENTS}, {includeEntity: true}).consume(row => {
             if (row.scroll !== undefined) this._scrollHook?.requireScrollAxis(this.entityManager, row.entity, row.scroll);
             this._slotOfEntity.set(row.entity, this._slotEntities.length);
@@ -210,6 +220,7 @@ export class UiLayoutSystem extends System {
             this._slotImages.push(row.image);
             this._slotScrolls.push(row.scroll);
             this._slotBoxes.push(row.box);
+            this._slotScales.push(row.scale?.scale);
         });
     }
 
@@ -223,6 +234,7 @@ export class UiLayoutSystem extends System {
         this._images.length = 0;
         this._scrollStyles.length = 0;
         this._boxes.length = 0;
+        this._relativeScales.length = 0;
         const order = this._rootOrder;
         order.clear();
         for (let slot = 0; slot < this._slotEntities.length; slot++) {
@@ -234,7 +246,7 @@ export class UiLayoutSystem extends System {
             const rootIndex = index.beginRoot(root.entity, scale, root.settings.blocksGameInput);
             this.copyStyles(root.slot, rootIndex);
             this.pushChildren(root.slot, rootIndex);
-            this.appendStackedNodes(index);
+            this.appendStackedNodes(index, snapping);
             index.closeSubtrees(rootIndex);
         }
     }
@@ -250,7 +262,7 @@ export class UiLayoutSystem extends System {
         }
     }
 
-    private appendStackedNodes(index: UiTreeIndex): void {
+    private appendStackedNodes(index: UiTreeIndex, snapping: UiScaleSnapping): void {
         const slots = this._stackSlots, parents = this._stackParents;
         while (slots.length > 0) {
             const slot = slots.pop()!;
@@ -259,8 +271,17 @@ export class UiLayoutSystem extends System {
             if (index.indexOf(entity) !== NOT_IN_TREE) continue;
             const treeIndex = index.append(entity, parent);
             this.copyStyles(slot, treeIndex);
+            this.scaleSubtree(index, snapping, slot, treeIndex, parent);
             this.pushChildren(slot, treeIndex);
         }
+    }
+
+    private scaleSubtree(index: UiTreeIndex, snapping: UiScaleSnapping, slot: number, treeIndex: number, parent: number): void {
+        const requested = this._slotScales[slot], parentScale = index.scaleOf(parent);
+        if (requested === undefined || !isSubtreeScale(requested) || !isSubtreeScale(parentScale)) return;
+        const scale = snapping.effectiveScale(parentScale * requested);
+        index.scaleSubtree(treeIndex, scale);
+        this._relativeScales[treeIndex] = scale / parentScale;
     }
 
     private copyStyles(slot: number, treeIndex: number): void {
@@ -272,6 +293,7 @@ export class UiLayoutSystem extends System {
         this._images[treeIndex] = this._slotImages[slot];
         this._scrollStyles[treeIndex] = this._slotScrolls[slot];
         this._boxes[treeIndex] = this._slotBoxes[slot];
+        this._relativeScales[treeIndex] = UNSCALED;
     }
 
     private layoutRoots(index: UiTreeIndex, screenWidth: number, screenHeight: number): void {
@@ -286,6 +308,7 @@ export class UiLayoutSystem extends System {
             images: this._images,
             scrolls: this._scrollStyles,
             boxes: this._boxes,
+            relativeScales: this._relativeScales,
         };
         const roots = index.roots, scales = index.rootScales;
         for (let i = 0; i < roots.length; i++) {

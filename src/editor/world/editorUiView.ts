@@ -48,11 +48,11 @@ export class EditorUiView {
         const index = this.world.resources.tryGet(UiTreeIndex);
         if (index === undefined) return [];
         const nodes: EditorUiNode[] = [];
-        const roots = index.roots, scales = index.rootScales, subtreeEnd = index.subtreeEnd;
+        const roots = index.roots, scales = index.scales, subtreeEnd = index.subtreeEnd;
         for (let slot = 0; slot < roots.length; slot++) {
             const root = roots[slot], end = Math.min(subtreeEnd[root], index.count);
             for (let node = root; node < end; node++) {
-                const described = this.nodeAt(index, node, scales[slot]);
+                const described = this.nodeAt(index, node, scales[node]);
                 if (described !== undefined) nodes.push(described);
             }
         }

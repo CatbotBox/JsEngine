@@ -1,0 +1,101 @@
+{
+  "format": "jsengine-blueprint",
+  "version": 1,
+  "component": {
+    "name": "Bumper",
+    "category": "Blueprint Fixture",
+    "requires": ["LocalPosition"],
+    "includeDisabled": false
+  },
+  "variables": [
+    {
+      "name": "entered",
+      "type": "number",
+      "default": 0
+    },
+    {
+      "name": "stayed",
+      "type": "number",
+      "default": 0
+    },
+    {
+      "name": "exited",
+      "type": "number",
+      "default": 0
+    },
+    {
+      "name": "lastOther",
+      "type": "entity",
+      "default": null
+    }
+  ],
+  "settings": {
+    "after": [],
+    "before": [],
+    "roles": "ClientAndServer",
+    "predicted": false
+  },
+  "nodes": [
+    {
+      "id": "entered",
+      "type": "physics.contactEntered",
+      "at": [0, 0],
+      "values": {}
+    },
+    {
+      "id": "countEntered",
+      "type": "field.add",
+      "at": [240, 0],
+      "values": {
+        "field": "Bumper.entered",
+        "value": 1
+      }
+    },
+    {
+      "id": "remember",
+      "type": "variable.set",
+      "at": [600, 0],
+      "values": {
+        "variable": "lastOther"
+      }
+    },
+    {
+      "id": "stayed",
+      "type": "physics.contactStayed",
+      "at": [880, 0],
+      "values": {}
+    },
+    {
+      "id": "countStayed",
+      "type": "field.add",
+      "at": [0, 160],
+      "values": {
+        "field": "Bumper.stayed",
+        "value": 1
+      }
+    },
+    {
+      "id": "exited",
+      "type": "physics.contactExited",
+      "at": [320, 160],
+      "values": {}
+    },
+    {
+      "id": "countExited",
+      "type": "field.add",
+      "at": [560, 160],
+      "values": {
+        "field": "Bumper.exited",
+        "value": 1
+      }
+    }
+  ],
+  "links": [
+    ["entered.then", "countEntered.in"],
+    ["countEntered.then", "remember.in"],
+    ["entered.other", "remember.value"],
+    ["stayed.then", "countStayed.in"],
+    ["exited.then", "countExited.in"]
+  ],
+  "functions": []
+}
