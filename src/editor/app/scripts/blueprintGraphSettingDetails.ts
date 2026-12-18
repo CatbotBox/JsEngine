@@ -80,7 +80,7 @@ export function buildGraphSettings(build: BlueprintDetailsBuild, root: Entity, d
         labelOrNoneOf: field => field.key === INCLUDE_DISABLED_KEY ? undefined : field.key,
         drawerOf: (context, values) => context.field.key === INCLUDE_DISABLED_KEY ? includeDisabledDrawer(context, values) : undefined,
     });
-    for (const key of [COMPONENT_NAME_KEY, CATEGORY_KEY]) build.refreshers.push(() => form.show(GRAPH_SETTINGS_TYPE_NAME, key, [currentValueOf(key)]));
+    for (const {key} of SETTING_FIELDS) build.refreshers.push(() => form.show(GRAPH_SETTINGS_TYPE_NAME, key, [currentValueOf(key)]));
     if (document.settings.predicted) parts.push(detailsLine(build, root, "predicted", PREDICTED_TEXT, look.note));
     return [...parts, ...buildNameLists(build, root, document)];
 }

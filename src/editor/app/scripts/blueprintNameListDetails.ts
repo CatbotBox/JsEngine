@@ -13,6 +13,18 @@ interface NameListLook {
     readonly emptyLabel: string;
 }
 
+export interface ListedNamesSource extends NameListLook {
+    readonly key: string;
+    readonly typeName: string;
+    readonly names: readonly string[];
+
+    choices(): readonly string[];
+
+    add(name: string): void;
+
+    remove(index: number): void;
+}
+
 export const NAME_LIST_LOOKS: Readonly<Record<BlueprintNameList, NameListLook>> = {
     requires: {heading: "Requires", placeholder: "Search components", emptyLabel: "Add a component"},
     after: {heading: "Runs after", placeholder: "Search systems", emptyLabel: "Add a system"},
@@ -34,32 +46,42 @@ function listedNamesOf(document: BlueprintDocument, list: BlueprintNameList): re
     return list === "requires" ? document.component.requires : document.settings[list];
 }
 
-function choicesOf(editor: BlueprintEditor, list: BlueprintNameList): readonly PickerChoice[] {
+function choicesOf(editor: BlueprintEditor, list: BlueprintNameList): readonly string[] {
     const document = editor.document, report = editor.report;
-    if (document === undefined) return [];
+    if (document === undefined) return NO_NAMES;
     const known = (list === "requires" ? report?.components : report?.systems) ?? NO_NAMES, listed = new Set(listedNamesOf(document, list));
-    return known.filter(name => !listed.has(name)).map(name => ({label: name, value: name}));
+    return known.filter(name => !listed.has(name));
 }
 
-function buildNameList(build: BlueprintDetailsBuild, root: Entity, document: BlueprintDocument, list: BlueprintNameList): Entity[] {
-    const editor = build.canvas.editor, look = NAME_LIST_LOOKS[list], typeName = nameListTypeName(list), names = listedNamesOf(document, list);
-    const parts = [detailsLine(build, root, `${list}Heading`, look.heading, build.look.note)];
-    if (names.length === 0) parts.push(detailsText(build, root, `${list}None`, NOTHING_LISTED_TEXT, build.look.note));
-    names.forEach((name, index) => parts.push(detailsRowWithButton(build, root, `${typeName}.${index}`, name, REMOVE_LISTED_TEXT, () => removeListedName(editor, list, index))));
+export function buildListedNames(build: BlueprintDetailsBuild, root: Entity, source: ListedNamesSource): Entity[] {
+    const {key, typeName, names} = source, editor = build.canvas.editor;
+    const parts = [detailsLine(build, root, `${key}Heading`, source.heading, build.look.note)];
+    if (names.length === 0) parts.push(detailsText(build, root, `${key}None`, NOTHING_LISTED_TEXT, build.look.note));
+    names.forEach((name, index) => parts.push(detailsRowWithButton(build, root, `${typeName}.${index}`, name, REMOVE_LISTED_TEXT, () => source.remove(index))));
+    const choices = (): readonly PickerChoice[] => source.choices().map(name => ({label: name, value: name}));
     return [...parts, ...build.builder.rows(root, typeName, {
         typeName,
         fields: [ADD_FIELD],
         valuesOf: () => [NO_NAME],
         commitOf: () => async (_before, after) => {
             const name = after[0];
-            if (typeof name === "string" && name !== NO_NAME) addListedName(editor, list, name);
+            if (typeof name === "string" && name !== NO_NAME) source.add(name);
             return undefined;
         },
         endGesture: coalesceKey => editor.endGesture(coalesceKey),
-        drawerOf: (context, values) => blueprintNamePickerDrawer(context, {placeholder: look.placeholder, emptyLabel: look.emptyLabel, choices: () => choicesOf(editor, list)}, values),
+        drawerOf: (context, values) => blueprintNamePickerDrawer(context, {placeholder: source.placeholder, emptyLabel: source.emptyLabel, choices}, values),
     })];
 }
 
 export function buildNameLists(build: BlueprintDetailsBuild, root: Entity, document: BlueprintDocument): Entity[] {
-    return BLUEPRINT_NAME_LISTS.flatMap(list => buildNameList(build, root, document, list));
+    const editor = build.canvas.editor;
+    return BLUEPRINT_NAME_LISTS.flatMap(list => buildListedNames(build, root, {
+        ...NAME_LIST_LOOKS[list],
+        key: list,
+        typeName: nameListTypeName(list),
+        names: listedNamesOf(document, list),
+        choices: () => choicesOf(editor, list),
+        add: name => addListedName(editor, list, name),
+        remove: index => removeListedName(editor, list, index),
+    }));
 }

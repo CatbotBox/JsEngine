@@ -1,7 +1,7 @@
 import type {Entity} from "@jsengine/engine/core";
 import type {SceneJsonValue} from "@jsengine/engine/scene";
 import type {EditorFieldDescription, EditorFieldValue} from "../../editorProtocol";
-import {blueprintValueExpectation, commitLiteralPick, entityPicksOf, graphPaletteOf, isBlueprintValueType, isEntityPinType, NO_REFERENCE_TEXT, pinReference, setLiteral} from "../../model/blueprints";
+import {blueprintValueExpectation, commitLiteralPick, entityPicksOf, flagSettingsOf, graphPaletteOf, isBlueprintValueType, isEntityPinType, NO_REFERENCE_TEXT, pinReference, setLiteral} from "../../model/blueprints";
 import type {BlueprintNode, BlueprintNodeLayout, BlueprintReport, BlueprintReportPin} from "../../model/blueprints";
 import type {FieldValueCommit} from "../../model/fieldValueEdits";
 import {detailsLine, detailsText} from "./blueprintDetailsBuild";
@@ -35,7 +35,7 @@ function literalPinsOf(node: BlueprintNodeLayout, linkedInputs: ReadonlySet<stri
 }
 
 export function nodeDetailsKey(node: BlueprintNodeLayout, stored: BlueprintNode, linkedInputs: ReadonlySet<string>, problems: readonly string[]): string {
-    const settings = shownSettingKeysOf(node, stored, Object.keys(stored.values)).map(key => [key, stored.values[key]]);
+    const flags = flagSettingsOf(stored.type), settings = shownSettingKeysOf(node, stored, Object.keys(stored.values)).filter(key => !flags.includes(key)).map(key => [key, stored.values[key]]);
     return JSON.stringify([node.id, node.title, node.category, node.pins.map(placed => placed.pin), literalPinsOf(node, linkedInputs).map(literal => literal.pin.name), settings, interopDetailsKey(stored), problems]);
 }
 

@@ -15,6 +15,7 @@ export const TEST_PINS: Readonly<Record<string, readonly BlueprintReportPin[]>> 
     "entity.self": [{name: "entity", direction: "out", type: "entity"}],
     "entity.flag": [{name: "value", direction: "out", type: "boolean"}],
     "entity.hasComponent": [{name: "entity", direction: "in", type: "entity"}, {name: "has", direction: "out", type: "boolean"}],
+    "query.count": [{name: "count", direction: "out", type: "integer"}],
     "variable.get": [{name: "value", direction: "out", type: "number"}],
     "function.entry": [{name: "then", direction: "out", type: "exec"}, {name: "points", direction: "out", type: "number"}],
     "function.return": [{name: "in", direction: "in", type: "exec"}, {name: "total", direction: "in", type: "number"}],
@@ -81,6 +82,11 @@ export const HAS_NODE_AT: readonly [number, number] = [480, 320];
 export function picksText(): string {
     const sample = sampleState(), has = {id: "has", type: "entity.hasComponent", at: [...HAS_NODE_AT], values: {component: "Health"}};
     return blueprintJsonText({...sample, nodes: [...nodesOf(sample), {id: "draw", type: "debug.draw", at: [...DRAW_NODE_AT], values: {}}, has]});
+}
+
+export function queryText(): string {
+    const sample = sampleState(), counted = {id: "counted", type: "query.count", at: [480, 0], values: {with: ["Health"]}};
+    return blueprintJsonText({...sample, nodes: [...nodesOf(sample), counted]});
 }
 
 export function interopState(): BlueprintState {

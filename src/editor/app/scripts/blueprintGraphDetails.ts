@@ -22,8 +22,8 @@ const NAME_FIELD: EditorFieldDescription = {key: VARIABLE_NAME_KEY, kind: "strin
 const TYPE_FIELD: EditorFieldDescription = {key: VARIABLE_TYPE_KEY, kind: "enum", enumNames: BLUEPRINT_VALUE_TYPES};
 
 export function graphDetailsKey(document: BlueprintDocument): string {
-    const {requires, includeDisabled} = document.component;
-    return JSON.stringify([requires, includeDisabled, document.settings, document.variables.map(variable => variable.type)]);
+    const {after, before, predicted} = document.settings;
+    return JSON.stringify([document.component.requires, after, before, predicted, document.variables.map(variable => variable.type)]);
 }
 
 export function freshVariableName(editor: BlueprintEditor): string | undefined {
