@@ -6,6 +6,7 @@ import {HALF} from "@jsengine/engine/math";
 import type {RenderBackendKind} from "@jsengine/engine/rendering";
 import type {SceneJsonObject} from "@jsengine/engine/scene";
 import {UiMenuRow, UiPicker, UiRect, UiText} from "@jsengine/engine/ui";
+import type {UiPickerItemListing} from "@jsengine/engine/ui";
 import {BLUEPRINT_REPORT_DELAY_MS, EVENT_GRAPH, graphTitleOf} from "../../model/blueprints";
 import type {BlueprintPoint, BlueprintReportPinDirection} from "../../model/blueprints";
 import {functionNamed} from "../../model/blueprints/blueprintFunctionEdits";
@@ -63,6 +64,10 @@ for (const backend of BACKENDS) {
             const titles = app.project.commands.blueprint.showGraph.choices().map(graphTitleOf);
             const shown = app.component(named(BLUEPRINT_GRAPH_SELECTOR), UiText).text;
             return [titles, titles.findIndex(title => dropdownText(title) === shown)];
+        }
+
+        function paletteLabels(listing: UiPickerItemListing): string[] {
+            return app.component(app.entity("blueprintPalette"), UiPicker).items.filter(item => item.listing === listing).map(item => item.label);
         }
 
         async function pickGraph(title: string): Promise<void> {
@@ -217,7 +222,7 @@ for (const backend of BACKENDS) {
             await settledFrame();
             expect(app.canvas.editor.graph).toBe(TEST_FUNCTION);
             await click(emptySpot(), PointerButton.Right);
-            expect(app.component(app.entity("blueprintPalette"), UiPicker).items.map(item => item.label)).toEqual([...TEST_PALETTE.map(entry => entry.title), "Return"]);
+            expect([paletteLabels("browsing"), paletteLabels("searching")]).toEqual([["Events ▸", "Debug ▸", "Math ▸", "Entities ▸", "Variables ▸", "Functions ▸"], [...TEST_PALETTE.map(entry => entry.title), "Return"]]);
         });
 
         test("a wire dropped on empty canvas from an execution input offers a Custom Event, which connects its then pin to that input", async () => {
@@ -225,7 +230,7 @@ for (const backend of BACKENDS) {
             await opened(JSON.stringify({...state, links: [["add.value", "print.value"]]}));
             await drag(pinPoint("print.in", "in"), emptySpot());
             await settledFrame();
-            expect(app.component(app.entity("blueprintPalette"), UiPicker).items.map(item => item.label)).toEqual(["Custom Event", "Tick", "Print"]);
+            expect([paletteLabels("browsing"), paletteLabels("searching")]).toEqual([["Events ▸", "Debug › Print"], ["Custom Event", "Tick", "Print"]]);
             await app.frame({type: "text", text: "Custom"});
             await app.press(Key.Enter);
             await reported();

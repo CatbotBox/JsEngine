@@ -106,6 +106,8 @@ export {sameLink} from "./blueprintLinkEdits";
 export type {BlueprintConnection, BlueprintLinkKind} from "./blueprintLinkEdits";
 export type {NewBlueprintNode} from "./blueprintNodeEdits";
 export {paletteChoices, paletteSearchText, pinFits} from "./blueprintPalette";
+export {collapsedPaletteTree, paletteBrowseRows, palettePathOf, paletteSearchGroupOf, paletteTreeOf, parentPalettePath, shownPalettePath, TOP_OF_PALETTE} from "./blueprintPaletteTree";
+export type {BlueprintPaletteGroup, BlueprintPaletteRow} from "./blueprintPaletteTree";
 export {addPaletteNode} from "./blueprintPaletteDrop";
 export {graphPaletteOf} from "./blueprintGraphPalette";
 export {decodedParametersIn, freshParameterName, parameterNameProblem} from "./blueprintParameterEdits";

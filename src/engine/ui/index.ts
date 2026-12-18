@@ -456,9 +456,11 @@ export {
 export {UiFoldoutSystem} from "./foldout/uiFoldoutSystem";
 export {UiFoldoutLookSystem} from "./foldout/uiFoldoutLookSystem";
 export {UI_FOLDOUT_SYSTEMS} from "./foldout/uiFoldoutSystems";
-export {DEFAULT_PICKER_PLACEHOLDER, NO_PICKER_CHOICE, NO_PICKER_DETAIL, NO_PICKER_GROUP, pickerItem, UiPicker, UiPickerItem} from "./picker/uiPicker";
+export {DEFAULT_PICKER_PLACEHOLDER, NO_PICKER_CHOICE, NO_PICKER_DETAIL, NO_PICKER_GROUP, pickerItem, UI_PICKER_ITEM_LISTINGS, UiPicker, UiPickerItem} from "./picker/uiPicker";
+export type {UiPickerItemListing} from "./picker/uiPicker";
 export {NO_PICKER_ITEMS, NO_PICKER_QUERY, UiPickerState} from "./picker/uiPickerState";
 export {NO_FILTERED_ITEMS, UiPickerList} from "./picker/uiPickerList";
+export {pickerOfSearch} from "./picker/uiPickerTarget";
 export {filteredPickerItems, pickerItemRowText, pickerItemSearchText, pickerPopupWidth} from "./picker/uiPickerItems";
 export {chooseUiPickerItem, closeUiPicker, openUiPicker} from "./picker/uiPickerPopup";
 export {

@@ -32,6 +32,7 @@ export interface BlueprintPaletteEntry {
     readonly type: string;
     readonly values: SceneJsonObject;
     readonly pins: readonly BlueprintReportPin[];
+    readonly path?: readonly string[];
 }
 
 export interface BlueprintReportProblem {
@@ -73,8 +74,13 @@ function isNode(value: unknown): boolean {
     return isRecord(value) && typeof value.id === "string" && typeof value.title === "string" && typeof value.category === "string" && isListOf(value.pins, isPin);
 }
 
+function isText(value: unknown): boolean {
+    return typeof value === "string";
+}
+
 function isPaletteEntry(value: unknown): boolean {
-    return isRecord(value) && typeof value.title === "string" && typeof value.category === "string" && typeof value.type === "string" && isRecord(value.values) && isListOf(value.pins, isPin);
+    return isRecord(value) && typeof value.title === "string" && typeof value.category === "string" && typeof value.type === "string" && isRecord(value.values) && isListOf(value.pins, isPin)
+        && (value.path === undefined || isListOf(value.path, isText));
 }
 
 function isProblem(value: unknown): boolean {

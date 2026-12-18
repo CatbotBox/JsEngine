@@ -15,6 +15,15 @@ const PALETTE_NODE_ID = "palette";
 const PALETTE_NODE_AT: BlueprintNodePosition = [0, 0];
 const FIELD_SEPARATOR = ".";
 const NO_VALUES: SceneJsonObject = {};
+const NOT_FOUND = -1;
+const SAME_ORDER = 0;
+const NO_PATH: readonly string[] = [];
+const MEMBER_KINDS: ReadonlySet<SettingKind> = new Set<SettingKind>(["field", "raisedEvent"]);
+
+interface PaletteChoice {
+    readonly values: SceneJsonObject;
+    readonly memberOrNone: readonly string[] | undefined;
+}
 
 function visibleTypeNames(scope: BlueprintScope): string[] {
     return scope.typeNames().filter(name => name === scope.ownName || scope.catalog.types.get(name)?.blueprintPath !== scope.path);
@@ -70,25 +79,48 @@ function resolvedPins(definition: BlueprintNodeDefinition, values: SceneJsonObje
     return problems.any ? undefined : pins;
 }
 
-function valuesOf(definition: BlueprintNodeDefinition, scope: BlueprintScope): SceneJsonObject[] {
+function choicesOf(definition: BlueprintNodeDefinition, scope: BlueprintScope): PaletteChoice[] {
     const [setting] = definition.settings;
     const kind = setting === undefined ? undefined : settingKindsOf(definition).get(setting);
-    if (setting === undefined || kind === "count") return [NO_VALUES];
+    if (setting === undefined || kind === "count") return [{values: NO_VALUES, memberOrNone: undefined}];
     if (kind === undefined) return [];
-    return candidatesOf(kind, scope).map(candidate => ({[setting]: candidate}));
+    return candidatesOf(kind, scope).map(candidate => ({values: {[setting]: candidate}, memberOrNone: MEMBER_KINDS.has(kind) ? ownerAndMember(candidate) : [candidate]}));
+}
+
+function ownerAndMember(candidate: string): readonly string[] {
+    const at = candidate.indexOf(FIELD_SEPARATOR);
+    return at === NOT_FOUND ? [candidate] : [candidate.slice(0, at), candidate.slice(at + FIELD_SEPARATOR.length)];
+}
+
+function palettePathOf(definition: BlueprintNodeDefinition, choice: PaletteChoice): readonly string[] {
+    const label = definition.labelOf?.(choice.values);
+    if (label !== undefined) return [definition.category, definition.title, label.category, label.title];
+    const category = blueprintNodeCategory(definition, choice.values);
+    const member = choice.memberOrNone;
+    return member === undefined ? [category, blueprintNodeTitle(definition, choice.values)] : [category, definition.title, ...member];
 }
 
 function entriesOf(definition: BlueprintNodeDefinition, scope: BlueprintScope): BlueprintPaletteEntry[] {
-    return valuesOf(definition, scope).flatMap(values => {
-        const pins = resolvedPins(definition, values, scope);
-        return pins === undefined ? [] : [{title: blueprintNodeTitle(definition, values), category: blueprintNodeCategory(definition, values), type: definition.type, values, pins}];
+    return choicesOf(definition, scope).flatMap(choice => {
+        const values = choice.values, pins = resolvedPins(definition, values, scope);
+        if (pins === undefined) return [];
+        return [{title: blueprintNodeTitle(definition, values), category: blueprintNodeCategory(definition, values), type: definition.type, values, pins, path: palettePathOf(definition, choice)}];
     });
 }
 
-function byCategoryThenTitle(a: BlueprintPaletteEntry, b: BlueprintPaletteEntry): number {
-    return compareText(a.category, b.category) || compareText(a.title, b.title);
+function comparePaths(a: readonly string[], b: readonly string[]): number {
+    const shared = Math.min(a.length, b.length);
+    for (let at = 0; at < shared; at++) {
+        const order = compareText(a[at], b[at]);
+        if (order !== SAME_ORDER) return order;
+    }
+    return a.length - b.length;
+}
+
+function byPathThenTitle(a: BlueprintPaletteEntry, b: BlueprintPaletteEntry): number {
+    return comparePaths(a.path ?? NO_PATH, b.path ?? NO_PATH) || compareText(a.title, b.title);
 }
 
 export function blueprintPaletteOf(scope: BlueprintScope): BlueprintPaletteEntry[] {
-    return [...BLUEPRINT_NODES.values()].flatMap(definition => entriesOf(definition, scope)).sort(byCategoryThenTitle);
+    return [...BLUEPRINT_NODES.values()].flatMap(definition => entriesOf(definition, scope)).sort(byPathThenTitle);
 }
