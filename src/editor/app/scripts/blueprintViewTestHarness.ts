@@ -7,7 +7,8 @@ import {parseSceneDocument, PrefabAsset} from "@jsengine/engine/scene";
 import type {ComponentSchemaRegistry, SchemaEntry} from "@jsengine/engine/scene";
 import {Parent} from "@jsengine/engine/translation";
 import {UI_MODAL_SYSTEMS, UI_TABS_SYSTEMS, UI_TREE_VIEW_SYSTEMS, UiKeyHandlers, UiLayout, UiList} from "@jsengine/engine/ui";
-import type {BlueprintCanvasController, BlueprintPaletteEntry, BlueprintReportProblem} from "../../model/blueprints";
+import type {BlueprintCanvasController, BlueprintPaletteEntry, BlueprintReportNode, BlueprintReportProblem} from "../../model/blueprints";
+import type {BlueprintReplayNote} from "../../project/blueprintReportApi";
 import {blueprintStateOf} from "../../model/blueprints/blueprintFileAccess";
 import {reportFor, TEST_PALETTE} from "../../model/blueprints/blueprintTestGraph";
 import {FakeInspectedWorld} from "../../model/fakeInspectedWorld";
@@ -57,6 +58,7 @@ export class BlueprintViewTestWorld extends AppUiTestWorld {
     public readonly project: EditorAppProject;
     public readonly files = new MemoryProjectTree();
     public problems: readonly BlueprintReportProblem[] = [];
+    public replays: ReadonlyMap<string, BlueprintReplayNote> = new Map();
     public palette: readonly BlueprintPaletteEntry[] = TEST_PALETTE;
     public worldSession: FakeProjectWorldSession | undefined;
     public readonly editorWorld = new FakeInspectedWorld();
@@ -104,11 +106,20 @@ export class BlueprintViewTestWorld extends AppUiTestWorld {
         const session = this.worldSession = openFakeWorkspace(this.project, this.editorWorld.client, this.files);
         session.services = {
             path: "/fixture", name: "Fixture", buildUnavailableReason: undefined, generate: NOT_USED, targetReport: NOT_USED, packageProject: NOT_USED, editorSettings: NOT_USED, updateEditorSettings: NOT_USED,
-            blueprintReport: request => Promise.resolve({...reportFor(blueprintStateOf(request.text, request.path)), palette: this.palette, problems: this.problems}),
+            blueprintReport: request => Promise.resolve(this.reportOf(request.text, request.path)),
         };
         await this.settle();
         this.project.blueprints.open(path);
         await this.settled();
+    }
+
+    private reportOf(text: string, path: string) {
+        const report = reportFor(blueprintStateOf(text, path));
+        const nodes = report.nodes.map((node): BlueprintReportNode => {
+            const replay = this.replays.get(node.id);
+            return replay === undefined ? node : {...node, replay};
+        });
+        return {...report, nodes, palette: this.palette, problems: this.problems};
     }
 
     public async settled(): Promise<void> {

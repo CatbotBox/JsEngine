@@ -1,7 +1,7 @@
 import type {Entity} from "@jsengine/engine/core";
 import type {SceneJsonValue} from "@jsengine/engine/scene";
 import type {EditorFieldDescription, EditorFieldValue} from "../../editorProtocol";
-import {blueprintProblemText, blueprintValueExpectation, commitLiteralPick, entityPicksOf, flagSettingsOf, graphPaletteOf, isBlueprintValueType, isEntityPinType, pinReference, setLiteral, shownLiteralValue} from "../../model/blueprints";
+import {blueprintProblemText, blueprintValueExpectation, commitLiteralPick, entityPicksOf, flagSettingsOf, graphPaletteOf, isBlueprintValueType, isEntityPinType, pinReference, REPLAY_TEXTS, setLiteral, shownLiteralValue} from "../../model/blueprints";
 import type {BlueprintNode, BlueprintNodeLayout, BlueprintReport, BlueprintReportPin} from "../../model/blueprints";
 import type {FieldValueCommit} from "../../model/fieldValueEdits";
 import {NO_REFERENCE_LABEL} from "../../model/referenceChoices";
@@ -35,7 +35,7 @@ function literalPinsOf(node: BlueprintNodeLayout, linkedInputs: ReadonlySet<stri
 
 export function nodeDetailsKey(node: BlueprintNodeLayout, stored: BlueprintNode, linkedInputs: ReadonlySet<string>, problems: readonly string[]): string {
     const flags = flagSettingsOf(stored.type), settings = shownSettingKeysOf(node, stored, Object.keys(stored.values)).filter(key => !flags.includes(key)).map(key => [key, stored.values[key]]);
-    return JSON.stringify([node.id, node.title, node.category, node.pins.map(placed => placed.pin), literalPinsOf(node, linkedInputs).map(literal => literal.pin.name), settings, interopDetailsKey(stored), problems]);
+    return JSON.stringify([node.id, node.title, node.category, node.replay, node.pins.map(placed => placed.pin), literalPinsOf(node, linkedInputs).map(literal => literal.pin.name), settings, interopDetailsKey(stored), problems]);
 }
 
 function commitWarning(build: BlueprintDetailsBuild, name: string, type: string): undefined {
@@ -59,6 +59,7 @@ export function buildNodeDetails(build: BlueprintDetailsBuild, root: Entity, nod
     const typeName = `blueprint.node.${node.id}`;
     const valueOf = (key: string): SceneJsonValue | undefined => editor.document?.nodes.find(candidate => candidate.id === node.id)?.values[key];
     const parts = [detailsLine(build, root, "title", node.title), detailsLine(build, root, "place", (node.reported ? node.category : UNREPORTED_CATEGORY) + PLACE_SEPARATOR + node.id, look.note)];
+    if (node.replay !== undefined) parts.push(detailsText(build, root, "replay", REPLAY_TEXTS[node.replay], look.note));
     const literals = literalPinsOf(node, linkedInputs);
     parts.push(detailsLine(build, root, "inputsHeading", BLUEPRINT_INPUTS_HEADING, look.note));
     if (literals.length === 0) parts.push(detailsText(build, root, "noInputs", NO_BLUEPRINT_LITERALS_TEXT, look.note));

@@ -105,9 +105,11 @@ export {
     renameComponent,
     SET_CATEGORY_LABEL,
     SET_INCLUDE_DISABLED_LABEL,
+    SET_PREDICTED_LABEL,
     SET_ROLES_LABEL,
     setCategory,
     setIncludeDisabled,
+    setPredicted,
     setRoles,
 } from "./blueprintGraphSettingActions";
 export {BLUEPRINT_NAME_LISTS, BLUEPRINT_ROLES, namesListedIn} from "./blueprintGraphSettingEdits";
@@ -118,6 +120,7 @@ export {hitAt, nodeAt, nodesInRect, pinAt, wireAt} from "./blueprintHits";
 export type {BlueprintHit, BlueprintHitReach} from "./blueprintHits";
 export {blueprintLayoutOf, NODE_FOOTER_HEIGHT, NODE_HEADER_HEIGHT, nodeLayoutOf, PIN_ROW_HEIGHT, pinLayoutOf, PROVISIONAL_BODY_ROWS} from "./blueprintLayout";
 export type {BlueprintGraphLayout, BlueprintNodeLayout, BlueprintPinLayout, BlueprintWire} from "./blueprintLayout";
+export {headerTextOf, REPLAY_BADGES, REPLAY_TEXTS} from "./blueprintReplayNotes";
 export {commitLiteralText, editableLiteralOf, literalEditText, parsedLiteralText, sameLiteralTarget, toggleLiteral} from "./blueprintLiteralEdits";
 export type {BlueprintEditableLiteral, BlueprintLiteralCommit, BlueprintLiteralTarget} from "./blueprintLiteralEdits";
 export {ENTITY_PIN_TYPE, isEntityPinType, literalCharactersOf, literalControlOf, literalTextOf, shownLiteralValue} from "./blueprintLiteralShown";

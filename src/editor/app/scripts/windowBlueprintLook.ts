@@ -47,6 +47,7 @@ export const WINDOW_BLUEPRINT_LOOK: EditorAppBlueprintLook = {
         unknown: TextColor.packedRgb(0x3a4250),
     },
     headerText: BRIGHT_TEXT,
+    badge: TextColor.packedRgb(0xffd58a),
     paddingX: cssPxAcross(NODE_PADDING_PX),
     pinGap: cssPxAcross(PIN_GAP_PX),
     wires: {

@@ -73,6 +73,7 @@ export interface EditorAppBlueprintLook {
     readonly literal: TextColor;
     readonly headers: Readonly<Record<BlueprintNodeKind, TextColor>>;
     readonly headerText: TextColor;
+    readonly badge: TextColor;
     readonly paddingX: number;
     readonly pinGap: number;
     readonly wires: EditorAppBlueprintWires;
