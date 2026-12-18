@@ -269,6 +269,20 @@ describe("PageConnection (the world worker's platform)", () => {
         expect(scope.posted).toEqual([{type: "quit"}]);
     });
 
+    test("the platform's quit request answers and leave confirmations are posted to the page", async () => {
+        const scope = new FakeScope();
+        const {platform} = await openConnection(scope);
+        platform.answerQuitRequest!("asking");
+        platform.answerQuitRequest!("declined");
+        platform.confirmLeaving!("confirm");
+        platform.confirmLeaving!("allow");
+        expect(scope.posted).toEqual([
+            {type: "quitAnswer", answer: "asking"}, {type: "quitAnswer", answer: "declined"},
+            {type: "leaveConfirmation", confirmation: "confirm"}, {type: "leaveConfirmation", confirmation: "allow"},
+        ]);
+        expect(scope.posted.every(isWorldToPageMessage)).toBe(true);
+    });
+
     test("ready is posted once, however often it is reported, with no frame needed first", async () => {
         const scope = new FakeScope();
         const connection = await openConnection(scope);

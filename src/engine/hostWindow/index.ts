@@ -5,4 +5,4 @@ export {fieldOfFlag, flagOfField, HOST_WINDOW_CHANNEL_NAME, HOST_WINDOW_OPCODES,
 export {readHostWindowCommand} from "./hostWindowCommandDecoding"
 export type {HostWindowCommand} from "./hostWindowCommandDecoding"
 export {DESKTOP_FULLSCREEN_PATH, desktopFullscreenStateOfText, desktopFullscreenStateText, isDesktopFullscreenState, WINDOW_CLOSE_REQUEST_EVENT} from "./desktopWindowRoutes"
-export type {DesktopFullscreenState} from "./desktopWindowRoutes"
+export type {DesktopFullscreenState, WindowCloseAnswer} from "./desktopWindowRoutes"
