@@ -10,7 +10,7 @@ import type {BlueprintPaletteEntry} from "../../model/blueprints";
 import {GRAPH_PATH, picksText, TEST_PALETTE, TEST_PINS} from "../../model/blueprints/blueprintTestGraph";
 import {EditorAppBlueprintLiteral, EditorAppBlueprintLiterals} from "./blueprintComponents";
 import {nodeBoxesOf} from "./blueprintNodeBoxes";
-import {settingsTypeName} from "./blueprintNodeSettingDetails";
+import {NO_SETTING_TEXT, settingsTypeName} from "./blueprintNodeSettingDetails";
 import {BlueprintViewTestWorld} from "./blueprintViewTestHarness";
 import {isWithinMarked} from "./entityAncestry";
 import {EditorAppFieldForms} from "./fieldForms";
@@ -26,6 +26,18 @@ const HAS_PALETTE: readonly BlueprintPaletteEntry[] = [
     {title: "Has Health", category: "Entities", type: "entity.hasComponent", values: {component: "Health"}, pins: TEST_PINS["entity.hasComponent"]},
     {title: "Has Velocity", category: "Entities", type: "entity.hasComponent", values: {component: "Velocity"}, pins: TEST_PINS["entity.hasComponent"]},
 ];
+const AXIS_TYPE = "input.actionInputAxis";
+const AXIS_ACTIONS = ["jump", "duck"];
+const AXIS_NODE_AT = [240, 320];
+const AXIS_PALETTE: readonly BlueprintPaletteEntry[] = [
+    ...HAS_PALETTE,
+    ...AXIS_ACTIONS.map(positive => ({title: `Action Input Axis ${positive}`, category: "Input", type: AXIS_TYPE, values: {positive}, pins: [], choices: {negative: AXIS_ACTIONS}})),
+];
+
+function axisText(): string {
+    const document = JSON.parse(picksText());
+    return JSON.stringify({...document, nodes: [...document.nodes, {id: "axis", type: AXIS_TYPE, at: AXIS_NODE_AT, values: {positive: "duck"}}]});
+}
 
 for (const backend of BACKENDS) {
     describe(`blueprint asset and entity inputs picked on their nodes and in the Inspector in the ${backend} look`, () => {
@@ -33,12 +45,12 @@ for (const backend of BACKENDS) {
 
         afterEach(() => app.dispose());
 
-        async function opened(): Promise<BlueprintViewTestWorld> {
+        async function opened(palette: readonly BlueprintPaletteEntry[] = HAS_PALETTE, text: string = picksText()): Promise<BlueprintViewTestWorld> {
             app = new BlueprintViewTestWorld(new MemoryPlatform(), backend);
-            app.palette = HAS_PALETTE;
+            app.palette = palette;
             app.editorWorld.assetTypes.push(SOUND_TYPE);
             await app.files.write(SOUND_PATH, "");
-            await app.open(GRAPH_PATH, picksText());
+            await app.open(GRAPH_PATH, text);
             return app;
         }
 
@@ -141,6 +153,16 @@ for (const backend of BACKENDS) {
             await app.pickFrom(fieldWidget("blueprint.node.has", "entity"), "Self");
             await app.settled();
             expect([document().nodes.find(node => node.id === "has")!.values, selfLinks(), app.canvas.editor.undo.history.doneOldestFirst]).toEqual([{component: "Velocity"}, ["has.entity"], ["Set Setting", "Link Self"]]);
+        });
+
+        test("the Inspector picks a later setting a palette entry leaves open, such as Action Input Axis's negative action, from the choices the entries offer", async () => {
+            await opened(AXIS_PALETTE, axisText());
+            await clickNodeHeader("axis");
+            const negative = fieldWidget(settingsTypeName("axis"), "negative");
+            expect(app.component(negative, UiText).text).toBe(NO_SETTING_TEXT);
+            await app.pickFrom(negative, "jump");
+            await app.settled();
+            expect([document().nodes.find(node => node.id === "axis")!.values, app.canvas.editor.undo.history.doneOldestFirst]).toEqual([{positive: "duck", negative: "jump"}, ["Set Setting"]]);
         });
     });
 }
