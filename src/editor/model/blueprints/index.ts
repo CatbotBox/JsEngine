@@ -139,6 +139,8 @@ export {
     settingTextOf,
     withSettingChosen,
 } from "./blueprintNodeSettings";
+export {isSettingTarget, pickableSettingOf, sameFieldTarget} from "./blueprintSettingPicks";
+export type {BlueprintNodeFieldTarget, BlueprintPickableSetting, BlueprintSettingTarget} from "./blueprintSettingPicks";
 export {
     ADD_FILTER_COMPONENT_LABEL,
     addNodeListedName,
