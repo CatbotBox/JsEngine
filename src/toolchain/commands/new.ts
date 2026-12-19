@@ -30,7 +30,7 @@ export async function newCommand(args: readonly string[]): Promise<CommandResult
     const folder = resolve(given);
     const template = (options.value("template") ?? DEFAULT_NEW_PROJECT_TEMPLATE) as NewProjectTemplate;
     const name = options.value("name") ?? defaultProjectName(folder);
-    writeNewProject({folder, name, template});
+    writeNewProject({folder: given, name, template});
     if (!projectResolvesEngine(folder)) await linkProject(folder);
     reportGeneratedFiles(writeGeneratedFiles(folder), "regenerate", SKIP_UP_TO_DATE_LINES);
     console.log(`created ${name.trim()} in ${given} from the ${NEW_PROJECT_TEMPLATE_LABELS[template]} template`);
