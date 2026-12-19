@@ -1,5 +1,6 @@
-import {AXES, AXIS_X, AXIS_Y, axisArrays, crossOf} from "./flexAxis";
+import {AXES, AXIS_X, AXIS_Y, axisArrays, crossOf, grownAxisArrays, grownColumn, grownFlags, remapAxisArrays, remapColumn, remapFlags} from "./flexAxis";
 import type {Axis, AxisArrays} from "./flexAxis";
+import {FlexIncoming} from "./flexIncoming";
 import {FlexScrollbars} from "./flexScrollbars";
 import {adornmentColumnsOf, borderInsetOf} from "./flexStyle";
 import type {FlexBoxStyle, FlexContainerStyle, FlexFieldContent, FlexImageContent, FlexImageSize, FlexOffsetStyle, FlexScrollStyle, FlexSizeStyle, FlexTextContent, UiAlign, UiSizeMode} from "./flexStyle";
@@ -29,6 +30,11 @@ export interface FlexLayoutTree {
 
 export interface FlexCaps {
     allocate(capacity: number, fit: AxisArrays, extent: AxisArrays): void;
+    remap(previousNodeOf: Int32Array, count: number): void;
+    restoreMeasured(node: number): void;
+    limitChanged(node: number): boolean;
+    recordLimit(node: number): void;
+    restoreLimit(node: number): void;
     measure(tree: FlexLayoutTree, node: number, axis: Axis, content: number, around: number): void;
     rewrap(tree: FlexLayoutTree, node: number, lines: number, around: number): boolean;
     unlimit(node: number): void;
@@ -54,6 +60,26 @@ const SCREEN_SCROLL: FlexScrollStyle | undefined = undefined;
 const NO_ADORNMENT_COLUMNS = 0;
 const UNSCALED = 1;
 const NO_CONTENT_UNITS = 0;
+const NOT_LAID_OUT = 0;
+const LAID_OUT = 1;
+const NOT_FRESH = 0;
+const FRESH = 1;
+const UNTOUCHED = 0;
+const TOUCHED = 1;
+const NO_FLAGS = 0;
+const SUBTREE_MEASURE = 1;
+const BELOW_CHANGED = 2;
+const CHILD_PLACED = 4;
+const OWN_ARRANGE = 8;
+const OWN_PLACE = 16;
+const OWN_CHANGED = 32;
+const CHANGED_AT_OR_BELOW = OWN_CHANGED | BELOW_CHANGED;
+const ARRANGED_AGAIN = SUBTREE_MEASURE | OWN_ARRANGE;
+
+export const FLEX_NO_CHANGE = 0;
+export const FLEX_MEASURE_CHANGE = 1;
+export const FLEX_ARRANGE_CHANGE = 2;
+export const FLEX_PLACE_CHANGE = 4;
 
 export const DEFAULT_FLEX_CONTAINER: FlexContainerStyle = {
     direction: "column",
@@ -182,6 +208,17 @@ export class FlexLayout {
     private _fit: AxisArrays = axisArrays(0);
     private _stack: AxisArrays = axisArrays(0);
     private _reserve: AxisArrays = axisArrays(0);
+    private _measuredFitY: Float64Array = new Float64Array(0);
+    private _placedMain: Float64Array = new Float64Array(0);
+    private _placedCross: Float64Array = new Float64Array(0);
+    private _laidOut: Uint8Array = new Uint8Array(0);
+    private _changes: Uint8Array = new Uint8Array(0);
+    private _subtree: Uint8Array = new Uint8Array(0);
+    private _fresh: Uint8Array = new Uint8Array(0);
+    private _touched: Uint8Array = new Uint8Array(0);
+    private _scratch: Float64Array = new Float64Array(0);
+    private _flagScratch: Uint8Array = new Uint8Array(0);
+    private readonly _incoming = new FlexIncoming();
     private _caps: FlexCaps | undefined;
     private _textMetrics = COLUMN_METRICS;
     private _textMetricsVersion = COLUMN_METRICS.version;
@@ -249,29 +286,150 @@ export class FlexLayout {
     public installCaps(capsOrNone: FlexCaps | undefined): void {
         this._caps = capsOrNone;
         capsOrNone?.allocate(this._capacity, this._fit, this._extent);
+        this.forget();
     }
 
     public installTextMetrics(metrics: UiTextMetrics): boolean {
         const changed = metrics !== this._textMetrics || metrics.version !== this._textMetricsVersion;
         this._textMetrics = metrics;
         this._textMetricsVersion = metrics.version;
+        if (changed) this.forget();
         return changed;
+    }
+
+    public forget(): void {
+        this._laidOut.fill(NOT_LAID_OUT);
+    }
+
+    public markChanged(node: number, change: number): void {
+        this.ensureCapacity(node + 1 + SCREEN_SLOTS);
+        this._changes[node] |= change;
+    }
+
+    public changedInLastLayout(node: number): boolean {
+        return this._touched[node] === TOUCHED;
+    }
+
+    public remap(previousNodeOf: Int32Array, count: number): void {
+        this.ensureCapacity(count + SCREEN_SLOTS);
+        const scratch = this._scratch, flagScratch = this._flagScratch;
+        for (const arrays of [this._position, this._extent, this._clipStart, this._clipEnd, this._scroll, this._content, this._fit, this._stack, this._reserve]) {
+            remapAxisArrays(arrays, scratch, previousNodeOf, count);
+        }
+        remapColumn(this._measuredFitY, scratch, previousNodeOf, count);
+        remapColumn(this._placedMain, scratch, previousNodeOf, count);
+        remapColumn(this._placedCross, scratch, previousNodeOf, count);
+        remapFlags(this._laidOut, flagScratch, previousNodeOf, count);
+        remapFlags(this._changes, flagScratch, previousNodeOf, count);
+        this._incoming.remap(scratch, previousNodeOf, count);
+        this._scrollbars.remap(scratch, previousNodeOf, count);
+        this._caps?.remap(previousNodeOf, count);
     }
 
     public layout(tree: FlexLayoutTree, rootIndex: number, screenWidth: number, screenHeight: number): void {
         this.ensureCapacity(tree.count + SCREEN_SLOTS);
+        this._laidOut.fill(NOT_LAID_OUT, rootIndex, tree.subtreeEnd[rootIndex]);
+        this.relayout(tree, rootIndex, screenWidth, screenHeight);
+    }
+
+    public relayout(tree: FlexLayoutTree, rootIndex: number, screenWidth: number, screenHeight: number): void {
+        this.ensureCapacity(tree.count + SCREEN_SLOTS);
         const end = tree.subtreeEnd[rootIndex];
-        for (let node = end - 1; node >= rootIndex; node--) this.measure(tree, node);
+        this.measureChanged(tree, rootIndex, end);
         const screen = tree.count;
         this.coverScreen(screen, screenWidth, screenHeight);
         if (tree.sizes[rootIndex] === undefined && tree.offsets[rootIndex] === undefined) this.fillScreen(screen, rootIndex);
         else this.placeOnScreen(tree, screen, rootIndex);
         this.clipToScreen(screen, rootIndex);
-        for (let node = rootIndex; node < end; node++) {
+        this._fresh[rootIndex] = FRESH;
+        for (let node = rootIndex; node < end;) node = this.visit(tree, node, rootIndex);
+    }
+
+    private measureChanged(tree: FlexLayoutTree, rootIndex: number, end: number): void {
+        const subtreeEnd = tree.subtreeEnd, changes = this._changes, subtree = this._subtree;
+        for (let node = end - 1; node >= rootIndex; node--) {
+            const change = changes[node];
+            changes[node] = FLEX_NO_CHANGE;
+            this._touched[node] = UNTOUCHED;
+            let flags = change === FLEX_NO_CHANGE ? NO_FLAGS : OWN_CHANGED;
+            if ((change & FLEX_MEASURE_CHANGE) !== FLEX_NO_CHANGE || this._laidOut[node] !== LAID_OUT) flags |= SUBTREE_MEASURE | OWN_CHANGED;
+            if ((change & FLEX_ARRANGE_CHANGE) !== FLEX_NO_CHANGE) flags |= OWN_ARRANGE;
+            if ((change & FLEX_PLACE_CHANGE) !== FLEX_NO_CHANGE) flags |= OWN_PLACE;
+            for (let child = node + 1; child < subtreeEnd[node]; child = subtreeEnd[child]) {
+                const childFlags = subtree[child];
+                if ((childFlags & SUBTREE_MEASURE) !== NO_FLAGS) flags |= SUBTREE_MEASURE;
+                if ((childFlags & CHANGED_AT_OR_BELOW) !== NO_FLAGS) flags |= BELOW_CHANGED;
+                if ((childFlags & OWN_PLACE) !== NO_FLAGS) flags |= CHILD_PLACED;
+            }
+            subtree[node] = flags;
+            if ((flags & SUBTREE_MEASURE) !== NO_FLAGS) this.measure(tree, node);
+        }
+    }
+
+    private visit(tree: FlexLayoutTree, node: number, rootIndex: number): number {
+        const fresh = this._fresh[node] === FRESH;
+        this._fresh[node] = NOT_FRESH;
+        const laidOut = this._laidOut[node] === LAID_OUT;
+        let resized = !laidOut, moved = !laidOut;
+        if (fresh) {
+            if (laidOut) {
+                resized = this._incoming.extentChanged(node, this._extent) || (this._caps !== undefined && this._caps.limitChanged(node));
+                moved = this._incoming.placeChanged(node, this._position, this._clipStart, this._clipEnd);
+            }
+            if (resized || moved) this.recordIncoming(node);
             const scale = tree.relativeScales[node];
             if (node !== rootIndex && scale !== UNSCALED) this.toOwnUnits(node, scale);
-            this.arrange(tree, node);
         }
+        const flags = this._subtree[node];
+        const placesChildren = moved || (flags & CHILD_PLACED) !== NO_FLAGS;
+        if (resized || (flags & ARRANGED_AGAIN) !== NO_FLAGS || (placesChildren && tree.scrolls[node] !== undefined)) {
+            this.arrange(tree, node);
+            this._laidOut[node] = LAID_OUT;
+            this._touched[node] = TOUCHED;
+            return node + 1;
+        }
+        if (placesChildren) {
+            this.replace(tree, node);
+            this._touched[node] = TOUCHED;
+            return node + 1;
+        }
+        return (flags & BELOW_CHANGED) !== NO_FLAGS ? node + 1 : tree.subtreeEnd[node];
+    }
+
+    private recordIncoming(node: number): void {
+        this._incoming.record(node, this._position, this._extent, this._clipStart, this._clipEnd);
+        this._caps?.recordLimit(node);
+    }
+
+    private replace(tree: FlexLayoutTree, node: number): void {
+        const container = tree.containers[node] ?? DEFAULT_FLEX_CONTAINER;
+        const inset = borderInsetOf(tree.boxes[node]);
+        this.collectChildren(tree, node);
+        for (const child of this._inFlow) this.restoreScaledChild(tree, child);
+        for (const child of this._outOfFlow) this.restoreScaledChild(tree, child);
+        this._availableMain = this._placedMain[node];
+        this._availableCross = this._placedCross[node];
+        this.placeChildren(tree, node, container, inset, mainAxisOf(container));
+        this.clipChildren(node, inset, container.clip);
+        for (const child of this._inFlow) this._fresh[child] = FRESH;
+        for (const child of this._outOfFlow) this._fresh[child] = FRESH;
+    }
+
+    private restoreScaledChild(tree: FlexLayoutTree, child: number): void {
+        if (tree.relativeScales[child] === UNSCALED) return;
+        this._incoming.restoreExtent(child, this._extent);
+        this._caps?.restoreLimit(child);
+    }
+
+    private settleChildren(): void {
+        for (const child of this._inFlow) this.settleChild(child);
+        for (const child of this._outOfFlow) this.settleChild(child);
+    }
+
+    private settleChild(child: number): void {
+        this._fit[AXIS_Y][child] = this._measuredFitY[child];
+        this._caps?.restoreMeasured(child);
+        this._fresh[child] = FRESH;
     }
 
     private toOwnUnits(node: number, scale: number): void {
@@ -310,6 +468,7 @@ export class FlexLayout {
         if (tree.offsets[root] === undefined) this._inFlow.push(root);
         else this._outOfFlow.push(root);
         this.arrangeChildren(tree, screen, SCREEN_CONTAINER, SCREEN_INSET, SCREEN_SCROLL, mainAxisOf(SCREEN_CONTAINER));
+        this.settleChildren();
     }
 
     private clipToScreen(screen: number, root: number): void {
@@ -326,15 +485,26 @@ export class FlexLayout {
         let capacity = Math.max(this._capacity, INITIAL_CAPACITY_NODES);
         while (capacity < count) capacity *= CAPACITY_GROWTH_FACTOR;
         this._capacity = capacity;
-        this._position = axisArrays(capacity);
-        this._extent = axisArrays(capacity);
-        this._clipStart = axisArrays(capacity);
-        this._clipEnd = axisArrays(capacity);
-        this._scroll = axisArrays(capacity);
-        this._content = axisArrays(capacity);
-        this._fit = axisArrays(capacity);
-        this._stack = axisArrays(capacity);
-        this._reserve = axisArrays(capacity);
+        this._position = grownAxisArrays(this._position, capacity);
+        this._extent = grownAxisArrays(this._extent, capacity);
+        this._clipStart = grownAxisArrays(this._clipStart, capacity);
+        this._clipEnd = grownAxisArrays(this._clipEnd, capacity);
+        this._scroll = grownAxisArrays(this._scroll, capacity);
+        this._content = grownAxisArrays(this._content, capacity);
+        this._fit = grownAxisArrays(this._fit, capacity);
+        this._stack = grownAxisArrays(this._stack, capacity);
+        this._reserve = grownAxisArrays(this._reserve, capacity);
+        this._measuredFitY = grownColumn(this._measuredFitY, capacity);
+        this._placedMain = grownColumn(this._placedMain, capacity);
+        this._placedCross = grownColumn(this._placedCross, capacity);
+        this._laidOut = grownFlags(this._laidOut, capacity);
+        this._changes = grownFlags(this._changes, capacity);
+        this._subtree = grownFlags(this._subtree, capacity);
+        this._fresh = grownFlags(this._fresh, capacity);
+        this._touched = grownFlags(this._touched, capacity);
+        this._scratch = new Float64Array(capacity);
+        this._flagScratch = new Uint8Array(capacity);
+        this._incoming.allocate(capacity);
         this._scrollbars.allocate(capacity);
         this._caps?.allocate(capacity, this._fit, this._extent);
     }
@@ -369,6 +539,7 @@ export class FlexLayout {
             this._fit[axis][node] = fitSizeOn(size, axis, Math.max(this._stack[axis][node], content) * scale, around * scale);
             this._caps?.measure(tree, node, axis, content, around);
         }
+        this._measuredFitY[node] = this._fit[AXIS_Y][node];
     }
 
     private measureText(text: FlexTextContent, size: FlexSizeStyle, container: FlexContainerStyle, inset: number, scroll: FlexScrollStyle | undefined, scale: number): TextExtent {
@@ -390,6 +561,7 @@ export class FlexLayout {
         this.scrollChildren(node, scroll);
         this.placeScrollbars(node, inset, scroll);
         this.clipChildren(node, inset, container.clip || scroll !== undefined);
+        this.settleChildren();
     }
 
     private arrangeChildren(tree: FlexLayoutTree, node: number, container: FlexContainerStyle, inset: number, scroll: FlexScrollStyle | undefined, main: Axis): void {
@@ -560,6 +732,8 @@ export class FlexLayout {
         let used = 0;
         for (const child of inFlow) used += extent[main][child];
         const gaps = inFlow.length > 1 ? container.gap * (inFlow.length - 1) : 0;
+        this._placedMain[node] = this._availableMain;
+        this._placedCross[node] = this._availableCross;
         const leftover = Math.max(0, this._availableMain - used - gaps);
         let cursor = position[main][node] + paddingStartOn(container, inset, main);
         let spacing = container.gap;
