@@ -1,0 +1,124 @@
+struct UiFrame {
+    framebufferSizePx: vec2f,
+    framebufferPxPerCanvasPx: vec2f,
+}
+
+struct UiInstance {
+    rectLeftTop: u32,
+    rectRightBottom: u32,
+    clipLeftTop: u32,
+    clipRightBottom: u32,
+    color: u32,
+    kindAndEdges: u32,
+    thicknessPx: u32,
+    outerRadiusPx: f32,
+    innerRadiusPx: f32,
+    reserved0: u32,
+    reserved1: u32,
+    reserved2: u32,
+}
+
+struct UiShaded {
+    @builtin(position) position: vec4f,
+    @location(0) @interpolate(flat) rect: vec4f,
+    @location(1) @interpolate(flat) clip: vec4f,
+    @location(2) @interpolate(flat) color: vec4f,
+    @location(3) @interpolate(flat) radii: vec2f,
+    @location(4) @interpolate(flat) kindAndEdges: u32,
+    @location(5) @interpolate(flat) thicknessPx: u32,
+}
+
+@group({{UI_GPU_BIND_GROUP}}) @binding({{UI_GPU_FRAME_BINDING}}) var<uniform> frame: UiFrame;
+@group({{UI_GPU_BIND_GROUP}}) @binding({{UI_GPU_INSTANCES_BINDING}}) var<storage, read> instances: array<UiInstance>;
+
+const UI_GPU_FILL: u32 = {{UI_GPU_FILL}}u;
+const UI_GPU_ROUNDED_FILL: u32 = {{UI_GPU_ROUNDED_FILL}}u;
+const UI_GPU_KIND_BITS: u32 = {{UI_GPU_KIND_BITS}}u;
+const UI_GPU_KIND_MASK: u32 = {{UI_GPU_KIND_MASK}}u;
+const UI_GPU_EDGE_LEFT: u32 = {{UI_GPU_EDGE_LEFT}}u;
+const UI_GPU_EDGE_TOP: u32 = {{UI_GPU_EDGE_TOP}}u;
+const UI_GPU_EDGE_RIGHT: u32 = {{UI_GPU_EDGE_RIGHT}}u;
+const UI_GPU_EDGE_BOTTOM: u32 = {{UI_GPU_EDGE_BOTTOM}}u;
+const HALF: f32 = {{HALF}};
+const HALF_PIXEL: f32 = {{HALF_PIXEL}};
+const HALF_WORD_BITS: u32 = {{HALF_WORD_BITS}}u;
+
+fn lowHalf(word: u32) -> f32 {
+    return f32(bitcast<i32>(word << HALF_WORD_BITS) >> HALF_WORD_BITS);
+}
+
+fn highHalf(word: u32) -> f32 {
+    return f32(bitcast<i32>(word) >> HALF_WORD_BITS);
+}
+
+fn edgesOf(leftTop: u32, rightBottom: u32) -> vec4f {
+    return vec4f(lowHalf(leftTop), highHalf(leftTop), lowHalf(rightBottom), highHalf(rightBottom));
+}
+
+fn roundedRectDistance(px: vec2f, rect: vec4f, radiusPx: f32) -> f32 {
+    let centre = (rect.xy + rect.zw) * HALF;
+    let halfSize = (rect.zw - rect.xy) * HALF;
+    let q = abs(px - centre) - halfSize + vec2f(radiusPx);
+    return length(max(q, vec2f(0.0))) + min(max(q.x, q.y), 0.0) - radiusPx;
+}
+
+fn coverageOf(distancePx: f32) -> f32 {
+    return clamp(HALF_PIXEL - distancePx, 0.0, 1.0);
+}
+
+fn insetOf(edges: u32, edge: u32, thicknessPx: f32) -> f32 {
+    return select(0.0, thicknessPx, (edges & edge) != 0u);
+}
+
+fn innerRectOf(rect: vec4f, thicknessPx: f32, edges: u32) -> vec4f {
+    return rect + vec4f(insetOf(edges, UI_GPU_EDGE_LEFT, thicknessPx), insetOf(edges, UI_GPU_EDGE_TOP, thicknessPx),
+        -insetOf(edges, UI_GPU_EDGE_RIGHT, thicknessPx), -insetOf(edges, UI_GPU_EDGE_BOTTOM, thicknessPx));
+}
+
+fn shapeCoverage(shaded: UiShaded, px: vec2f) -> f32 {
+    let kind = shaded.kindAndEdges & UI_GPU_KIND_MASK;
+    if (kind == UI_GPU_FILL) {
+        return 1.0;
+    }
+    let outer = coverageOf(roundedRectDistance(px, shaded.rect, shaded.radii.x));
+    if (kind == UI_GPU_ROUNDED_FILL) {
+        return outer;
+    }
+    let inner = innerRectOf(shaded.rect, f32(shaded.thicknessPx), shaded.kindAndEdges >> UI_GPU_KIND_BITS);
+    if (any(inner.xy >= inner.zw)) {
+        return outer;
+    }
+    return outer * (1.0 - coverageOf(roundedRectDistance(px, inner, shaded.radii.y)));
+}
+
+@vertex
+fn vertexMain(@builtin(vertex_index) vertex: u32, @builtin(instance_index) index: u32) -> UiShaded {
+    let instance = instances[index];
+    let rect = edgesOf(instance.rectLeftTop, instance.rectRightBottom);
+    let clip = edgesOf(instance.clipLeftTop, instance.clipRightBottom);
+    let visibleMin = max(rect.xy, clip.xy);
+    let visibleMax = max(min(rect.zw, clip.zw), visibleMin);
+    let px = mix(visibleMin, visibleMax, vec2f(f32(vertex & 1u), f32(vertex >> 1u)));
+    var shaded: UiShaded;
+    shaded.position = vec4f(px.x / frame.framebufferSizePx.x * 2.0 - 1.0, 1.0 - px.y / frame.framebufferSizePx.y * 2.0, 0.0, 1.0);
+    shaded.rect = rect;
+    shaded.clip = clip;
+    shaded.color = unpack4x8unorm(instance.color);
+    shaded.radii = vec2f(instance.outerRadiusPx, instance.innerRadiusPx);
+    shaded.kindAndEdges = instance.kindAndEdges;
+    shaded.thicknessPx = instance.thicknessPx;
+    return shaded;
+}
+
+@fragment
+fn fragmentMain(shaded: UiShaded) -> @location(0) vec4f {
+    let px = shaded.position.xy * frame.framebufferPxPerCanvasPx;
+    if (any(px < shaded.clip.xy) || any(px >= shaded.clip.zw)) {
+        discard;
+    }
+    let coverage = shapeCoverage(shaded, px);
+    if (coverage <= 0.0) {
+        discard;
+    }
+    return vec4f(shaded.color.rgb, shaded.color.a * coverage);
+}
