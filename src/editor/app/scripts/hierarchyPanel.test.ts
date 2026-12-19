@@ -3,7 +3,7 @@ import {EntityQuery, NULL_ENTITY} from "@jsengine/engine/core";
 import type {Component, ComponentCtor, Entity} from "@jsengine/engine/core";
 import {Input, Key, NO_MODIFIERS, PointerButton} from "@jsengine/engine/input";
 import type {InputEvent, Modifiers} from "@jsengine/engine/input";
-import {setTreeNodeExpanded, UiListRow, UiListSelection, UiRect, UiText, UiTextField, UiTreeViewState} from "@jsengine/engine/ui";
+import {setTreeNodeExpanded, UiListRow, UiListSelection, UiRect, UiText, UiTextField, UiTreeView, UiTreeViewState} from "@jsengine/engine/ui";
 import type {UiMenuItem} from "@jsengine/engine/ui";
 import {DEFAULT_ENTITY_NAME} from "../../model/editorWorkspace";
 import {assetDragPayload} from "../../model/projectDrops";
@@ -20,6 +20,7 @@ const INDENT = "  ";
 const SCENE_ROW = 0;
 const DRAG_STEPS = 4;
 const COLLAPSED = false;
+const ROW_PADDING_COLUMNS = 1;
 
 describe("the editor app's Hierarchy panel", () => {
     let hierarchy: HierarchyTestWorld;
@@ -69,6 +70,15 @@ describe("the editor app's Hierarchy panel", () => {
         const x = rect.x + rect.width * HALF, y = rect.y + rect.height * HALF;
         frame({type: "pointerMove", x, y, ...modifiers}, {type: "pointerDown", button, x, y, ...modifiers});
         frame({type: "pointerUp", button, x, y, ...modifiers});
+        await hierarchy.settle();
+    }
+
+    async function pressDisclosure(index: number): Promise<void> {
+        const rect = rowRect(index);
+        const indent = component(hierarchy.tree, UiTreeView).indentColumns;
+        const x = rect.x + ROW_PADDING_COLUMNS + treeState().rows[index].depth * indent + HALF, y = rect.y + rect.height * HALF;
+        frame({type: "pointerMove", x, y, ...NO_MODIFIERS}, {type: "pointerDown", button: PointerButton.Left, x, y, ...NO_MODIFIERS});
+        frame({type: "pointerUp", button: PointerButton.Left, x, y, ...NO_MODIFIERS});
         await hierarchy.settle();
     }
 
@@ -125,6 +135,27 @@ describe("the editor app's Hierarchy panel", () => {
         search.text = "";
         await hierarchy.settle();
         expect(shownRows().length).toBe(6);
+    });
+
+    test("a row in t: search results collapses and expands from its arrow, and clearing the search brings back the tree's own collapses", async () => {
+        setTreeNodeExpanded(hierarchy.world, hierarchy.tree, player, COLLAPSED);
+        await hierarchy.settle();
+        const before = ["Untitled", "  camera", "  player", `  Entity ${unnamed}`];
+        expect(shownRows()).toEqual(before);
+        const search = component(hierarchy.entity("hierarchySearch"), UiTextField);
+        search.text = "t:sprite";
+        await hierarchy.settle();
+        expect(shownRows()).toEqual(["Untitled", "  player", "    sword", `  Entity ${unnamed}`]);
+        await pressDisclosure(rowOf(player));
+        expect(shownRows()).toEqual(["Untitled", "  player", `  Entity ${unnamed}`]);
+        expect(treeState().rows[rowOf(player)].expanded).toBe(false);
+        await pressDisclosure(rowOf(player));
+        expect(shownRows()).toEqual(["Untitled", "  player", "    sword", `  Entity ${unnamed}`]);
+        await pressDisclosure(SCENE_ROW);
+        expect(shownRows()).toEqual(["Untitled"]);
+        search.text = "";
+        await hierarchy.settle();
+        expect(shownRows()).toEqual(before);
     });
 
     test("the window look counts entities in the DOM's upper-case Hierarchy caption", async () => {
