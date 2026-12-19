@@ -6,10 +6,10 @@ import {RenderingSystemGroup} from "@jsengine/engine/rendering";
 import {TranslationSystemGroup} from "@jsengine/engine/translation";
 import {POINTER_FOCUS, UiEvents, UiFocus, UiKeyHandlers, UiPointerDowns} from "@jsengine/engine/ui";
 import {parentEntityOf} from "@jsengine/engine/scene";
-import type {BlueprintCanvasController, BlueprintLiteralTarget} from "../../model/blueprints";
+import type {BlueprintCanvasController, BlueprintNodeFieldTarget} from "../../model/blueprints";
 import type {SceneViewModifiers} from "../../model/sceneViewGestures";
 import {EditorAppBlueprintKeys} from "./blueprintCanvasKeys";
-import {EditorAppBlueprintCanvas, EditorAppBlueprintLiteral, EditorAppBlueprintLiterals} from "./blueprintComponents";
+import {EditorAppBlueprintCanvas, EditorAppBlueprintLiteral, EditorAppBlueprintLiterals, EditorAppBlueprintSetting} from "./blueprintComponents";
 import {EditorAppBlueprintViewSystem} from "./blueprintViewPanel";
 import type {EditorAppBlueprints} from "./editorAppBlueprints";
 import {EditorAppProject} from "./editorAppProject";
@@ -106,15 +106,17 @@ export class EditorAppBlueprintInputSystem extends System {
         blueprints.focused = true;
         blueprints.inspect();
         this.world.resources.getOrCreate(UiFocus).focus(placement.canvas, POINTER_FOCUS);
-        canvas.pointerDown(point, button, modifiersOf(event), this.literalUnder(origins, placement.canvas));
+        canvas.pointerDown(point, button, modifiersOf(event), this.fieldUnder(origins, placement.canvas));
     }
 
-    private literalUnder(origins: readonly Entity[], canvas: Entity): BlueprintLiteralTarget | undefined {
+    private fieldUnder(origins: readonly Entity[], canvas: Entity): BlueprintNodeFieldTarget | undefined {
         const entityManager = this.entityManager;
         for (const origin of origins) {
             for (let node: Entity | undefined = origin; node !== undefined && node !== canvas && entityManager.exists(node); node = parentEntityOf(this.world, node)) {
                 const literal = entityManager.getComponent<EditorAppBlueprintLiteral>(node, EditorAppBlueprintLiteral);
                 if (literal !== undefined) return {nodeId: literal.node, pin: literal.pin};
+                const setting = entityManager.getComponent<EditorAppBlueprintSetting>(node, EditorAppBlueprintSetting);
+                if (setting !== undefined) return {nodeId: setting.node, setting: setting.setting};
             }
         }
         return undefined;

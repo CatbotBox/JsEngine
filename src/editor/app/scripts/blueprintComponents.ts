@@ -42,6 +42,13 @@ export class EditorAppBlueprintLiteral extends Component {
     public pin = "";
 }
 
+export class EditorAppBlueprintSetting extends Component {
+    public static readonly category = EDITOR_CATEGORY;
+
+    public node = "";
+    public setting = "";
+}
+
 export class EditorAppBlueprintPalette extends Component {
     public static readonly category = EDITOR_CATEGORY;
 }
