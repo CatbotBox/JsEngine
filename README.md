@@ -45,10 +45,16 @@ Demo keys are listed in each demo's on-screen legend.
 A project is a folder with `jsengine.project.json`, its scenes, prefabs, data assets and code. `jsengine generate`
 writes `<project>/generated/`, which `run`, `build` and the editor start from.
 
-To use the engine from a project outside this checkout, run `jsengine link --project <dir>`; the editor's "Create
-project here" sets this up for you.
+`jsengine new <dir>` makes a project in an empty folder, ready to run and edit: `--template empty` (the default) gives a
+start scene with a camera, `2d` adds a sprite and a script that moves it with the arrow keys or WASD through an input
+map, and `3d` adds a light and a cube a script spins. Each quits on Escape or Ctrl+C through `scripts/quit.ts`. The
+name defaults to the folder's name (`--name` sets it). The app editor's start screen does the same with **New Project…**.
+
+To use the engine from a project outside this checkout, run `jsengine link --project <dir>`; `jsengine new` and the
+editors' project creation set this up for you.
 
 ```sh
+bun run jsengine new ../my-game --template 2d             # make a project
 bun run jsengine build --target web --project <dir>       # -> dist/web/<folder>/
 bun run jsengine package --target window --project <dir>  # desktop app
 ```
