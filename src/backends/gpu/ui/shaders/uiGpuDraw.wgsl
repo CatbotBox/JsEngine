@@ -13,9 +13,9 @@ struct UiInstance {
     thicknessPx: u32,
     outerRadiusPx: f32,
     innerRadiusPx: f32,
+    atlasOrigin: u32,
     reserved0: u32,
     reserved1: u32,
-    reserved2: u32,
 }
 
 struct UiShaded {
@@ -26,13 +26,16 @@ struct UiShaded {
     @location(3) @interpolate(flat) radii: vec2f,
     @location(4) @interpolate(flat) kindAndEdges: u32,
     @location(5) @interpolate(flat) thicknessPx: u32,
+    @location(6) @interpolate(flat) atlasOrigin: vec2f,
 }
 
 @group({{UI_GPU_BIND_GROUP}}) @binding({{UI_GPU_FRAME_BINDING}}) var<uniform> frame: UiFrame;
 @group({{UI_GPU_BIND_GROUP}}) @binding({{UI_GPU_INSTANCES_BINDING}}) var<storage, read> instances: array<UiInstance>;
+@group({{UI_GPU_BIND_GROUP}}) @binding({{UI_GPU_GLYPH_ATLAS_BINDING}}) var glyphAtlas: texture_2d<f32>;
 
 const UI_GPU_FILL: u32 = {{UI_GPU_FILL}}u;
 const UI_GPU_ROUNDED_FILL: u32 = {{UI_GPU_ROUNDED_FILL}}u;
+const UI_GPU_GLYPH: u32 = {{UI_GPU_GLYPH}}u;
 const UI_GPU_KIND_BITS: u32 = {{UI_GPU_KIND_BITS}}u;
 const UI_GPU_KIND_MASK: u32 = {{UI_GPU_KIND_MASK}}u;
 const UI_GPU_EDGE_LEFT: u32 = {{UI_GPU_EDGE_LEFT}}u;
@@ -91,6 +94,17 @@ fn shapeCoverage(shaded: UiShaded, px: vec2f) -> f32 {
     return outer * (1.0 - coverageOf(roundedRectDistance(px, inner, shaded.radii.y)));
 }
 
+fn glyphTexel(px: vec2f, rect: vec4f, atlasOrigin: vec2f) -> vec2i {
+    return vec2i(floor(px - rect.xy) + atlasOrigin);
+}
+
+fn coverageAt(shaded: UiShaded, px: vec2f) -> f32 {
+    if ((shaded.kindAndEdges & UI_GPU_KIND_MASK) == UI_GPU_GLYPH) {
+        return textureLoad(glyphAtlas, glyphTexel(px, shaded.rect, shaded.atlasOrigin), 0).r;
+    }
+    return shapeCoverage(shaded, px);
+}
+
 @vertex
 fn vertexMain(@builtin(vertex_index) vertex: u32, @builtin(instance_index) index: u32) -> UiShaded {
     let instance = instances[index];
@@ -107,6 +121,7 @@ fn vertexMain(@builtin(vertex_index) vertex: u32, @builtin(instance_index) index
     shaded.radii = vec2f(instance.outerRadiusPx, instance.innerRadiusPx);
     shaded.kindAndEdges = instance.kindAndEdges;
     shaded.thicknessPx = instance.thicknessPx;
+    shaded.atlasOrigin = vec2f(lowHalf(instance.atlasOrigin), highHalf(instance.atlasOrigin));
     return shaded;
 }
 
@@ -116,7 +131,7 @@ fn fragmentMain(shaded: UiShaded) -> @location(0) vec4f {
     if (any(px < shaded.clip.xy) || any(px >= shaded.clip.zw)) {
         discard;
     }
-    let coverage = shapeCoverage(shaded, px);
+    let coverage = coverageAt(shaded, px);
     if (coverage <= 0.0) {
         discard;
     }

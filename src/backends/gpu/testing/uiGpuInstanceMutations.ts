@@ -1,4 +1,11 @@
-import {UI_GPU_CLIP_LEFT_TOP_WORD, UI_GPU_CLIP_RIGHT_BOTTOM_WORD, UI_GPU_INSTANCE_WORDS, UI_GPU_RECT_LEFT_TOP_WORD, UI_GPU_RECT_RIGHT_BOTTOM_WORD} from "../ui/uiGpuInstances";
+import {
+    UI_GPU_CLIP_LEFT_TOP_WORD,
+    UI_GPU_CLIP_RIGHT_BOTTOM_WORD,
+    UI_GPU_COLOR_WORD,
+    UI_GPU_INSTANCE_WORDS,
+    UI_GPU_RECT_LEFT_TOP_WORD,
+    UI_GPU_RECT_RIGHT_BOTTOM_WORD,
+} from "../ui/uiGpuInstances";
 import type {UiGpuEdges} from "./uiGpuReferenceRaster";
 
 export interface UiGpuInstanceWords {
@@ -46,5 +53,11 @@ export function withSwappedInstances(words: Uint32Array, count: number, first: n
     const firstWords = changed.slice(first * UI_GPU_INSTANCE_WORDS, (first + 1) * UI_GPU_INSTANCE_WORDS);
     changed.copyWithin(first * UI_GPU_INSTANCE_WORDS, second * UI_GPU_INSTANCE_WORDS, (second + 1) * UI_GPU_INSTANCE_WORDS);
     changed.set(firstWords, second * UI_GPU_INSTANCE_WORDS);
+    return {words: changed, count};
+}
+
+export function withColor(words: Uint32Array, count: number, index: number, color: number): UiGpuInstanceWords {
+    const changed = copied(words, count);
+    changed[index * UI_GPU_INSTANCE_WORDS + UI_GPU_COLOR_WORD] = color;
     return {words: changed, count};
 }

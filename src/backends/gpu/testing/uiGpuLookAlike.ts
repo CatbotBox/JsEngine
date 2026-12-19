@@ -8,9 +8,11 @@ export interface UiLookAlikeTolerance {
     readonly edgeBandPx: number;
     readonly channelThreshold: number;
     readonly budgetFraction: number;
+    readonly inkFraction: number;
+    readonly inkFloor: number;
 }
 
-export const UI_LOOK_ALIKE_TOLERANCE: UiLookAlikeTolerance = {edgeBandPx: 2, channelThreshold: 48, budgetFraction: 0.01};
+export const UI_LOOK_ALIKE_TOLERANCE: UiLookAlikeTolerance = {edgeBandPx: 2, channelThreshold: 48, budgetFraction: 0.01, inkFraction: 0.15, inkFloor: 255};
 
 export interface UiLookAlikeReport {
     readonly exactMismatches: number;

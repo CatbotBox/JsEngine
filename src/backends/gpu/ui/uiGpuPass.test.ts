@@ -9,6 +9,7 @@ import {Camera} from "../../../engine/rendering/camera";
 import {FrameRedraw} from "../../../engine/rendering/frameRedraw";
 import {RenderCameraOverride} from "../../../engine/rendering/renderCameraOverride";
 import {BLACK_RGB, CHANNEL_MAX} from "../../../engine/rendering/packedRgb";
+import {PixelFontGlyphSource} from "../../../engine/rendering/text/pixelFontGlyphSource";
 import {TextColor} from "../../../engine/rendering/textColor";
 import {DEFAULT_TEXT_BACKGROUND_RGB, resolveTextColorRgb} from "../../../engine/rendering/textColorPalette";
 import {Children} from "../../../engine/translation/children";
@@ -27,17 +28,27 @@ import {installGpuBackend} from "../gpuBackend";
 import {GpuCanvasPixelPresenter} from "../gpuCanvasPixelPresenter";
 import {GpuDeviceResource} from "../gpuDeviceResource";
 import {GpuFrame} from "../gpuFrame";
-import {GPU_BUFFER_USAGE} from "../gpuTypes";
+import {GPU_BUFFER_USAGE, GPU_TEXTURE_USAGE} from "../gpuTypes";
 import {GPU_UI_WORLD_VIEW_PASSES} from "../gpuUiWorldViewPasses";
 import {WORLD_VIEW_NAME} from "../shaders/worldViewShader";
 import {ConsoleRecorder} from "../testing/consoleRecorder";
 import {FakeCanvas, FakeCanvasContext, FakeGpuDevice} from "../testing/fakeGpuDevice";
-import type {FakeGpuBuffer, FakeRenderPass} from "../testing/fakeGpuDevice";
-import {UI_GPU_ALPHA_BLENDING, UI_GPU_BIND_GROUP, UI_GPU_DRAW_NAME, UI_GPU_QUAD_VERTICES} from "./shaders/uiGpuDrawShader";
+import type {FakeGpuBuffer, FakeGpuTexture, FakeGpuTextureView, FakeRenderPass} from "../testing/fakeGpuDevice";
+import {UI_GPU_ALPHA_BLENDING, UI_GPU_BIND_GROUP, UI_GPU_DRAW_NAME, UI_GPU_GLYPH_ATLAS_BINDING, UI_GPU_QUAD_VERTICES} from "./shaders/uiGpuDrawShader";
+import {UI_GLYPH_ATLAS_FIRST_SIDE_PX, UI_GLYPH_PADDING_PX, UiGlyphAtlas} from "./uiGlyphAtlas";
 import {UI_DRAW_LAUNCH_PARAMETER, UI_DRAW_ON_GPU} from "./uiGpuDrawParameter";
-import {UiGpuDrawing} from "./uiGpuDrawing";
+import {UI_GLYPH_ATLAS_FORMAT, UiGpuDrawing} from "./uiGpuDrawing";
 import {UiGpuInstanceBuilder} from "./uiGpuInstanceBuilder";
-import {UI_GPU_FILL, UI_GPU_INSTANCE_BYTES, UI_GPU_INSTANCE_WORDS, uiGpuColorOf, UiGpuInstances} from "./uiGpuInstances";
+import {
+    UI_GPU_FILL,
+    UI_GPU_GLYPH,
+    UI_GPU_INSTANCE_BYTES,
+    UI_GPU_INSTANCE_WORDS,
+    UI_GPU_KIND_AND_EDGES_WORD,
+    UI_GPU_KIND_MASK,
+    uiGpuColorOf,
+    UiGpuInstances,
+} from "./uiGpuInstances";
 import {UiGpuPassSystem} from "./uiGpuPassSystem";
 
 const FORMAT: GPUTextureFormat = "bgra8unorm";
@@ -66,6 +77,15 @@ const BLUE_RGB = resolveTextColorRgb(TextColor.BLUE, DEFAULT_TEXT_BACKGROUND_RGB
 const NO_LAUNCH_PARAMETERS = undefined;
 const DRAWS_ON_GPU = new Map([[UI_DRAW_LAUNCH_PARAMETER, UI_DRAW_ON_GPU]]);
 const DRAWS_OTHERWISE = new Map([[UI_DRAW_LAUNCH_PARAMETER, OTHER_UI_DRAW]]);
+const NO_PIXELS = 0;
+const NO_WRITES = 0;
+const NO_INSTANCES = 0;
+const ONE_DRAW = 1;
+const SMALL_ATLAS_SIDE_PX = 16, GROWN_ATLAS_SIDE_PX = 32;
+const GLYPH_SIDE_PX = 4;
+const GLYPHS_PAST_SMALL_ATLAS = 10;
+const GLYPH_SET = {name: "glyphs"};
+const GLYPH_SIZE_KEY = 1;
 
 const recorders: ConsoleRecorder[] = [];
 
@@ -149,6 +169,16 @@ function uiDrawPasses(device: FakeGpuDevice): FakeRenderPass[] {
     return device.submittedPasses.filter(pass => pass.descriptor.label === UNDERLAY_LABEL && pass.callsOf("setPipeline").some(call => labelOf(call.args[0]) === UI_GPU_DRAW_NAME));
 }
 
+function atlasTextures(device: FakeGpuDevice): FakeGpuTexture[] {
+    return device.textures.filter(texture => texture.descriptor.label === UI_GPU_DRAW_NAME && texture.descriptor.format === UI_GLYPH_ATLAS_FORMAT);
+}
+
+function glyphInstances(instances: UiGpuInstances): number {
+    let glyphs = 0;
+    for (let index = 0; index < instances.count; index++) if ((instances.words[index * UI_GPU_INSTANCE_WORDS + UI_GPU_KIND_AND_EDGES_WORD] & UI_GPU_KIND_MASK) === UI_GPU_GLYPH) glyphs++;
+    return glyphs;
+}
+
 function labelOf(descriptor: unknown): string | undefined {
     return (descriptor as GPUObjectDescriptorBase).label;
 }
@@ -168,7 +198,7 @@ function opaqueTextPixels(world: World): number {
 
 function builtFrom(world: World): UiGpuInstances {
     const framebuffer = world.resources.get(PixelFramebuffer);
-    return new UiGpuInstanceBuilder().build(world.resources.get(UiDrawList), framebuffer.widthPx, framebuffer.heightPx, framebuffer.pixelsPerScreenUnitX);
+    return new UiGpuInstanceBuilder().build(world.resources.get(UiDrawList), framebuffer.widthPx, framebuffer.heightPx, framebuffer.pixelsPerScreenUnitX, new PixelFontGlyphSource());
 }
 
 function lastWriteTo(device: FakeGpuDevice, buffer: FakeGpuBuffer): number[] {
@@ -194,10 +224,36 @@ describe("the gpu UI pass", () => {
         expectCpuDrawsEverything(await render(DRAWS_OTHERWISE));
     });
 
-    test("with uiDraw=gpu the CPU pass leaves fills transparent but still draws text", async () => {
+    test("without the launch parameter the CPU pass draws the text", async () => {
+        expect(opaqueTextPixels((await render(NO_LAUNCH_PARAMETERS)).world)).toBeGreaterThan(NO_PIXELS);
+    });
+
+    test("with uiDraw=gpu the CPU pass leaves fills and text transparent", async () => {
         const {world} = await render(DRAWS_ON_GPU);
         expect(fillPixelAlpha(world)).toBe(TRANSPARENT_ALPHA);
-        expect(opaqueTextPixels(world)).toBeGreaterThan(0);
+        expect(opaqueTextPixels(world)).toBe(NO_PIXELS);
+    });
+
+    test("with uiDraw=gpu the text's glyphs upload once into one r8 atlas bound beside the instances, and later frames upload none", async () => {
+        const {world, device} = await render(DRAWS_ON_GPU);
+        const [atlas] = atlasTextures(device);
+        expect(atlasTextures(device).length).toBe(1);
+        expect([atlas.descriptor.format, atlas.descriptor.size, atlas.descriptor.usage]).toEqual([
+            UI_GLYPH_ATLAS_FORMAT, {width: UI_GLYPH_ATLAS_FIRST_SIDE_PX, height: UI_GLYPH_ATLAS_FIRST_SIDE_PX}, GPU_TEXTURE_USAGE.TEXTURE_BINDING | GPU_TEXTURE_USAGE.COPY_DST,
+        ]);
+        const [bindGroup] = uiDrawBindGroups(device);
+        const atlasEntry = [...bindGroup.entries].find(entry => entry.binding === UI_GPU_GLYPH_ATLAS_BINDING);
+        expect((atlasEntry?.resource as unknown as FakeGpuTextureView).texture).toBe(atlas);
+        const writes = device.queue.textureWrites.filter(write => write.texture === atlas);
+        expect(writes.length).toBeGreaterThan(NO_WRITES);
+        expect(writes.every(write => write.layout.bytesPerRow === (write.size as GPUExtent3DDict).width)).toBe(true);
+        const glyphs = glyphInstances(builtFrom(world));
+        expect(glyphs).toBeGreaterThan(NO_INSTANCES);
+        await settle(world, device);
+        expect(device.queue.textureWrites.filter(write => write.texture === atlas).length).toBe(writes.length);
+        const passes = uiDrawPasses(device);
+        expect(passes.map(pass => pass.callsOf("draw").length)).toEqual(passes.map(() => ONE_DRAW));
+        expect(uiDrawBindGroups(device).length).toBe(1);
     });
 
     test("with uiDraw=gpu each frame draws the built instances in one instanced draw under the overlay, from one pipeline", async () => {
@@ -281,17 +337,33 @@ describe("UiGpuDrawing", () => {
         return instances;
     }
 
-    test("grows its instance buffer with the instances, destroying the old one and binding the new one", () => {
+    interface Drawn {
+        readonly device: FakeGpuDevice;
+        readonly drawing: UiGpuDrawing;
+        draw(instances: UiGpuInstances, atlas?: UiGlyphAtlas): FakeRenderPass;
+    }
+
+    function drawn(): Drawn {
         const device = new FakeGpuDevice();
         const canvas = new FakeCanvas();
         const frame = new GpuFrame(device, new FakeCanvasContext(canvas, FORMAT), canvas, FORMAT);
-        const drawing = new UiGpuDrawing(device);
-        const draw = (instances: UiGpuInstances): FakeRenderPass => {
+        const drawing = new UiGpuDrawing(device), unusedAtlas = new UiGlyphAtlas();
+        const draw = (instances: UiGpuInstances, atlas: UiGlyphAtlas = unusedAtlas): FakeRenderPass => {
             const pass = frame.beginUnderlay(BLACK_RGB, SIZE.widthPx, SIZE.heightPx);
-            drawing.draw(pass, frame, instances, SIZE.widthPx, SIZE.heightPx);
+            drawing.draw(pass, frame, instances, atlas, SIZE.widthPx, SIZE.heightPx);
             pass.end();
             return pass as unknown as FakeRenderPass;
         };
+        return {device, drawing, draw};
+    }
+
+    function addGlyphs(atlas: UiGlyphAtlas, count: number): void {
+        const table = atlas.tableOf(GLYPH_SET, GLYPH_SIZE_KEY);
+        for (let index = 0; index < count; index++) atlas.add(table, index, new Uint8Array(GLYPH_SIDE_PX * GLYPH_SIDE_PX).fill(CHANNEL_MAX), GLYPH_SIDE_PX, GLYPH_SIDE_PX);
+    }
+
+    test("grows its instance buffer with the instances, destroying the old one and binding the new one", () => {
+        const {device, drawing, draw} = drawn();
         draw(filled(SMALL_COUNT));
         draw(filled(SMALL_COUNT));
         const [first] = uiDrawBuffers(device, GPU_BUFFER_USAGE.STORAGE);
@@ -309,5 +381,28 @@ describe("UiGpuDrawing", () => {
         expect(device.pipelines.filter(pipeline => pipeline.label === UI_GPU_DRAW_NAME).length).toBe(1);
         drawing.dispose();
         expect(uiDrawBuffers(device, GPU_BUFFER_USAGE.STORAGE | GPU_BUFFER_USAGE.UNIFORM).every(buffer => buffer.destroyed)).toBe(true);
+        expect(atlasTextures(device).every(texture => texture.destroyed)).toBe(true);
+    });
+
+    test("an atlas that grew gets a new texture of its new side, every live glyph uploaded into it and a new bind group, the old texture destroyed", () => {
+        const {device, draw} = drawn();
+        const atlas = new UiGlyphAtlas(SMALL_ATLAS_SIDE_PX, GROWN_ATLAS_SIDE_PX);
+        addGlyphs(atlas, SMALL_COUNT);
+        draw(filled(SMALL_COUNT), atlas);
+        const [small] = atlasTextures(device);
+        const smallWrites = device.queue.textureWrites.filter(write => write.texture === small).length;
+        expect([small.descriptor.size, smallWrites]).toEqual([{width: SMALL_ATLAS_SIDE_PX, height: SMALL_ATLAS_SIDE_PX}, ONE_DRAW]);
+        addGlyphs(atlas, GLYPHS_PAST_SMALL_ATLAS);
+        expect(atlas.sidePx).toBe(GROWN_ATLAS_SIDE_PX);
+        const grownPass = draw(filled(SMALL_COUNT), atlas);
+        const [, grown] = atlasTextures(device);
+        expect([small.destroyed, grown.descriptor.size]).toEqual([true, {width: GROWN_ATLAS_SIDE_PX, height: GROWN_ATLAS_SIDE_PX}]);
+        const grownBytes = device.queue.textureWrites.filter(write => write.texture === grown).reduce((bytes, write) => bytes + write.data.byteLength, NO_WRITES);
+        expect(grownBytes).toBe(atlas.uploadedBytes - (GLYPH_SIDE_PX + UI_GLYPH_PADDING_PX) * (GLYPH_SIDE_PX + UI_GLYPH_PADDING_PX) * SMALL_COUNT);
+        expect(atlas.glyphCount).toBe(SMALL_COUNT + GLYPHS_PAST_SMALL_ATLAS);
+        expect(grownPass.callsOf("setBindGroup").map(call => call.args[1])).toEqual([uiDrawBindGroups(device).at(-1)]);
+        expect(uiDrawBindGroups(device).length).toBe(2);
+        draw(filled(SMALL_COUNT), atlas);
+        expect(device.queue.textureWrites.filter(write => write.texture === grown).reduce((bytes, write) => bytes + write.data.byteLength, NO_WRITES)).toBe(grownBytes);
     });
 });

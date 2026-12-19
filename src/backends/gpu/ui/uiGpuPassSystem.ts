@@ -2,6 +2,7 @@ import {System} from "../../../engine/core";
 import type {SystemCtor} from "../../../engine/core";
 import {RenderCameraOverride} from "../../../engine/rendering/renderCameraOverride";
 import type {RenderPassKind} from "../../../engine/rendering/renderPasses";
+import {PixelFontGlyphSource} from "../../../engine/rendering/text/pixelFontGlyphSource";
 import {UiDrawList} from "../../../engine/ui/node/uiDrawList";
 import {UiRect} from "../../../engine/ui/node/uiRect";
 import {NOTHING_CHANGED} from "../../pixels/partialRedraw";
@@ -13,6 +14,7 @@ import {backgroundColorOf, PixelRenderSettings} from "../../pixels/pixelRenderSe
 import {PixelRenderSystemGroup} from "../../pixels/pixelRenderSystemGroup";
 import {NO_COMMAND_KINDS, UiCommandKindsDrawnElsewhere} from "../../pixels/uiCommandKindsDrawnElsewhere";
 import type {UiCommandKindClaim} from "../../pixels/uiCommandKindsDrawnElsewhere";
+import {selectedUiGlyphSource} from "../../pixels/uiGlyphPlacement";
 import {UiPixelPassSystem} from "../../pixels/uiPixelPassSystem";
 import {gpuFrameOf} from "../gpuCanvasPixelPresenter";
 import {GpuDeviceResource} from "../gpuDeviceResource";
@@ -29,6 +31,7 @@ export class UiGpuPassSystem extends System implements PartialRedrawPass, UiComm
 
     private readonly _nodes = this.createEntityQuery([UiRect]);
     private readonly _builder = new UiGpuInstanceBuilder();
+    private readonly _pixelFontGlyphs = new PixelFontGlyphSource();
     private _gpu!: GpuDeviceResource;
     private _drawing: UiGpuDrawing | undefined;
 
@@ -70,11 +73,12 @@ export class UiGpuPassSystem extends System implements PartialRedrawPass, UiComm
         const framebuffer = resources.tryGet(PixelFramebuffer), list = resources.tryGet(UiDrawList);
         if (framebuffer === undefined || list === undefined) return;
         const widthPx = framebuffer.widthPx, heightPx = framebuffer.heightPx;
-        const instances = this._builder.build(list, widthPx, heightPx, framebuffer.pixelsPerScreenUnitX);
+        const builder = this._builder;
+        const instances = builder.build(list, widthPx, heightPx, framebuffer.pixelsPerScreenUnitX, selectedUiGlyphSource(this.world, this._pixelFontGlyphs));
         if (instances.count === NO_INSTANCES) return;
         const frame = this.presentedFrame();
         const pass = frame.beginUnderlay(backgroundColorOf(resources.tryGet(PixelRenderSettings)), widthPx, heightPx);
-        this.drawing().draw(pass, frame, instances, widthPx, heightPx);
+        this.drawing().draw(pass, frame, instances, builder.atlas, widthPx, heightPx);
         pass.end();
     }
 
