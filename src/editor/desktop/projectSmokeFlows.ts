@@ -15,7 +15,7 @@ import {
     START_MESSAGE_ACTION_HOOK,
 } from "../project/editorUiHooks";
 import type {SettingsAction} from "../project/editorUiHooks";
-import {STARTER_SCENE_FILE} from "../project/projectTemplate";
+import {STARTER_SCENE_FILE} from "../project/newProjectTemplates";
 import {PROJECT_MANIFEST_FILE} from "../../engine/project/projectManifest";
 import type {SmokeFlow, SmokeHost} from "./smokeFlows";
 import {SmokeFailure} from "./smokeUi";
