@@ -1,7 +1,11 @@
 import type {UiDrawList} from "../node/uiDrawList";
-import type {UiPixelPaintTarget} from "../node/uiPixelPaintTarget";
 import type {SnappedUiRect} from "../node/uiSnapping";
 
+export interface UiGlyphSink {
+    beginGlyphRun(glyphSet: object, sizeKey: number, rgb: number): void;
+    placeGlyph(codePoint: number, mask: Uint8Array, maskWidthPx: number, maskHeightPx: number, leftPx: number, topPx: number): void;
+}
+
 export interface UiTextPainter {
-    paint(target: UiPixelPaintTarget, list: UiDrawList, command: number, unitWidthPx: number, unitHeightPx: number, clip: Readonly<SnappedUiRect>, rgb: number, depth: number): void;
+    placeGlyphs(list: UiDrawList, command: number, unitWidthPx: number, unitHeightPx: number, clip: Readonly<SnappedUiRect>, rgb: number, sink: UiGlyphSink): void;
 }
