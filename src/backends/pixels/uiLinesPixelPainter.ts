@@ -7,7 +7,7 @@ import {UiLineWalk} from "../../engine/ui/lines/uiLineWalk";
 import type {SnappedUiRect} from "../../engine/ui/node/uiSnapping";
 import {HALF} from "../../engine/math/units";
 import type {PixelFramebuffer} from "./pixelFramebuffer";
-import {lineThicknessPx} from "./uiPixelPassSystem";
+import {lineThicknessPx} from "./uiShapePlacement";
 
 const UI_DEPTH = -Infinity;
 const BRUSH_CENTRE_PX = 1;
