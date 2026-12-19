@@ -1,19 +1,18 @@
 import type {Entity} from "@jsengine/engine/core";
 import type {EditorFieldDescription} from "../../editorProtocol";
-import {blueprintValueExpectation, chooseNodeSetting, graphPaletteOf, nodeSettingKeysOf, setSetting, settingChoicesOf} from "../../model/blueprints";
+import {blueprintValueExpectation, chooseNodeSetting, editedSettingsOf, filterSettingsOf, graphPaletteOf, NO_SETTING_LABEL, nodeSettingKeysOf, setSetting, settingChoicesOf} from "../../model/blueprints";
 import type {BlueprintEditor, BlueprintNode, BlueprintNodeLayout} from "../../model/blueprints";
 import type {FieldValueCommit} from "../../model/fieldValueEdits";
 import {detailsText} from "./blueprintDetailsBuild";
 import type {BlueprintDetailsBuild} from "./blueprintDetailsBuild";
-import {editedSettingsOf} from "./blueprintInteropDetails";
 import {shownLiteralOf, storedLiteralOf} from "./blueprintLiteralFields";
 import {blueprintNamePickerDrawer} from "./blueprintNamePicker";
-import {buildNodeFilters, filterSettingsOf} from "./blueprintNodeFilterDetails";
+import {buildNodeFilters} from "./blueprintNodeFilterDetails";
 import type {PickerChoice} from "./pickerDrawer";
 
 export const BLUEPRINT_COUNT_SETTING = "count";
 export const SETTING_SEARCH_PLACEHOLDER = "Search";
-export const NO_SETTING_TEXT = "None";
+export const NO_SETTING_TEXT = NO_SETTING_LABEL;
 
 const COUNT_TYPE = "integer";
 const COUNT_FIELD: EditorFieldDescription = {key: BLUEPRINT_COUNT_SETTING, kind: COUNT_TYPE};
@@ -24,7 +23,7 @@ export function settingsTypeName(nodeId: string): string {
 }
 
 export function shownSettingKeysOf(node: BlueprintNodeLayout, stored: BlueprintNode, offeredKeys: readonly string[]): readonly string[] {
-    const edited = editedSettingsOf(stored);
+    const edited = editedSettingsOf(stored.type);
     return offeredKeys.filter(key => !edited.includes(key) && !node.pins.some(placed => placed.pin.name === key));
 }
 

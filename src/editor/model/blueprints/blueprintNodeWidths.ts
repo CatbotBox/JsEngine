@@ -13,6 +13,7 @@ export type BlueprintLiteralCharacters = (input: BlueprintReportPin) => number;
 
 const NO_CHARACTERS = 0;
 const NO_LITERALS: BlueprintLiteralCharacters = () => NO_CHARACTERS;
+const NO_SETTING_ROWS: readonly number[] = [];
 
 function labelLengths(pins: readonly BlueprintReportPin[], direction: BlueprintReportPinDirection, literalCharacters: BlueprintLiteralCharacters): number[] {
     return pins.filter(pin => pin.direction === direction).map(pin => pin.name.length + (direction === "in" ? literalCharacters(pin) : NO_CHARACTERS));
@@ -27,8 +28,14 @@ function longestLabelRow(pins: readonly BlueprintReportPin[], literalCharacters:
     return longest;
 }
 
-export function nodeWidthOf(title: string, pins: readonly BlueprintReportPin[], measure: BlueprintTextMeasure, literalCharacters: BlueprintLiteralCharacters = NO_LITERALS): number {
+function longestRow(pins: readonly BlueprintReportPin[], literalCharacters: BlueprintLiteralCharacters, settingRowCharacters: readonly number[]): number | undefined {
     const labels = longestLabelRow(pins, literalCharacters);
+    if (settingRowCharacters.length === 0) return labels;
+    return Math.max(labels ?? NO_CHARACTERS, ...settingRowCharacters);
+}
+
+export function nodeWidthOf(title: string, pins: readonly BlueprintReportPin[], measure: BlueprintTextMeasure, literalCharacters: BlueprintLiteralCharacters = NO_LITERALS, settingRowCharacters: readonly number[] = NO_SETTING_ROWS): number {
+    const labels = longestRow(pins, literalCharacters, settingRowCharacters);
     const titleCharacters = title.length + measure.titleMarginCharacters;
     const labelCharacters = labels === undefined ? NO_CHARACTERS : labels + measure.pinLabelsMarginCharacters;
     const width = Math.max(titleCharacters, labelCharacters) * measure.graphUnitsPerCharacter;

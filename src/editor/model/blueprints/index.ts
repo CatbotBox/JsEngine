@@ -118,8 +118,8 @@ export {freshNodeId, pinEndOf, pinReference, sameEnd} from "./blueprintGraphJson
 export type {BlueprintEdit, BlueprintPinEnd, BlueprintState} from "./blueprintGraphJson";
 export {hitAt, nodeAt, nodesInRect, pinAt, wireAt} from "./blueprintHits";
 export type {BlueprintHit, BlueprintHitReach} from "./blueprintHits";
-export {blueprintLayoutOf, NODE_FOOTER_HEIGHT, NODE_HEADER_HEIGHT, nodeLayoutOf, PIN_ROW_HEIGHT, pinLayoutOf, PROVISIONAL_BODY_ROWS} from "./blueprintLayout";
-export type {BlueprintGraphLayout, BlueprintNodeLayout, BlueprintPinLayout, BlueprintWire} from "./blueprintLayout";
+export {blueprintLayoutOf, NODE_FOOTER_HEIGHT, NODE_HEADER_HEIGHT, nodeLayoutOf, PIN_ROW_HEIGHT, pinLayoutOf, PROVISIONAL_BODY_ROWS, settingRowOf} from "./blueprintLayout";
+export type {BlueprintGraphLayout, BlueprintNodeLayout, BlueprintPinLayout, BlueprintSettingLayout, BlueprintWire} from "./blueprintLayout";
 export {headerTextOf, REPLAY_BADGES, REPLAY_TEXTS} from "./blueprintReplayNotes";
 export {commitLiteralText, editableLiteralOf, literalEditText, parsedLiteralText, sameLiteralTarget, toggleLiteral} from "./blueprintLiteralEdits";
 export type {BlueprintEditableLiteral, BlueprintLiteralCommit, BlueprintLiteralTarget} from "./blueprintLiteralEdits";
@@ -127,7 +127,18 @@ export {ENTITY_PIN_TYPE, isEntityPinType, literalCharactersOf, literalControlOf,
 export type {BlueprintLiteralControl, BlueprintLiteralValue} from "./blueprintLiteralShown";
 export {assetPicksOf, commitLiteralPick, entityPicksOf, LINK_SELF_LABEL, linkSelf, NO_PICK, SELF_NODE_TYPE, SELF_PICK, SELF_PICK_LABEL} from "./blueprintLiteralPicks";
 export type {BlueprintLiteralPick, BlueprintLiteralPickKind} from "./blueprintLiteralPicks";
-export {chooseNodeSetting, nodeSettingKeysOf, settingChoicesOf, withSettingChosen} from "./blueprintNodeSettings";
+export {
+    chooseNodeSetting,
+    editedSettingsOf,
+    filterSettingsOf,
+    NO_SETTING_LABEL,
+    nodeSettingKeysOf,
+    pickableSettingsOf,
+    settingCharactersOf,
+    settingChoicesOf,
+    settingTextOf,
+    withSettingChosen,
+} from "./blueprintNodeSettings";
 export {
     ADD_FILTER_COMPONENT_LABEL,
     addNodeListedName,
