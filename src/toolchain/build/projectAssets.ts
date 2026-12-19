@@ -13,13 +13,16 @@ import {
     parseSceneDocument,
     PREFAB_FILE_SUFFIX,
     sceneAssetPaths,
+    SPRITE_IMAGE_ASSET_TYPE_NAME,
 } from "../../engine/scene";
 import type {ComponentSchemaRegistry, SceneAssetReference, SceneDocument, SchemaEntry} from "../../engine/scene";
+import {PROJECT_MANIFEST_FILE} from "../../engine/project/projectManifest";
 import {createProjectSchemaRegistry} from "../../engine/project/projectSchemas";
 import {EDITOR_SCHEMAS} from "../../editor/world/editorSchemas";
 import type {AssetManifestFile, AssetManifestPrefab, ProjectAssetManifest} from "../../hosts/web/projectAssetManifest";
 import {documentPathsUnder, isSceneOrPrefab} from "../projectDocuments";
 import {GENERATED_SCHEMAS_FILE} from "../projectLayout";
+import {readProjectManifest} from "../project";
 import {compareText} from "../generate/projectSources";
 import {RecordingFileSource} from "./recordingFileSource";
 import {isWebProjectDataFile} from "./webDistFiles";
@@ -30,6 +33,7 @@ export const ON_DEMAND_PREFAB_BYTES = 16 * BYTES_PER_MB;
 const NO_SCHEMAS: readonly SchemaEntry[] = [];
 const NO_SIDECAR_FILES: readonly string[] = [];
 const PRELOAD_KEY_SEPARATOR = ":";
+const ALWAYS_PRELOADED = true;
 
 interface GeneratedSchemasModule {
     readonly generatedSchemas?: readonly SchemaEntry[];
@@ -81,15 +85,29 @@ class ProjectAssetRecorder {
 
     public manifest(): ProjectAssetManifest {
         const documents = documentPathsUnder(join(this.root, this.projectDirectory)).map(path => this.document(path));
-        for (const document of documents) for (const reference of document.references) this.record(reference);
+        const boot = this.bootDocument();
+        for (const document of [boot, ...documents]) for (const reference of document.references) this.record(reference);
         const files = this.files();
         const sizes = new Map(files.map(file => [file.path, file.statOnly === true ? 0 : file.size]));
         const onDemand = new Set(documents.filter(document => isPrefab(document) && this.fetchedBytes(document, sizes) > this.onDemandPrefabBytes));
-        const upFront = new Set([...this.sidecarFiles, ...documents.filter(document => !onDemand.has(document)).flatMap(document => this.filesOf(document))]);
+        const upFront = new Set([...this.sidecarFiles, ...[boot, ...documents].filter(document => !onDemand.has(document)).flatMap(document => this.filesOf(document))]);
         const prefabs = documents.filter(isPrefab)
             .map(document => this.prefabEntry(document))
             .filter(prefab => prefab.files.length > 0);
-        return {prefabs, files: files.map(file => file.statOnly === true || upFront.has(file.path) ? file : {...file, lazy: true})};
+        const bootFiles = new Set(this.filesOf(boot));
+        const splashFiles = files.filter(file => file.statOnly !== true && bootFiles.has(file.path)).map(file => file.path);
+        return {
+            prefabs,
+            files: files.map(file => file.statOnly === true || upFront.has(file.path) ? file : {...file, lazy: true}),
+            ...(splashFiles.length === 0 ? {} : {splashFiles}),
+        };
+    }
+
+    private bootDocument(): ProjectDocument {
+        const folder = join(this.root, this.projectDirectory);
+        const splashImage = existsSync(join(folder, PROJECT_MANIFEST_FILE)) ? readProjectManifest(folder).splash?.image : undefined;
+        const references = splashImage === undefined ? [] : [{kind: SPRITE_IMAGE_ASSET_TYPE_NAME, path: splashImage, preload: ALWAYS_PRELOADED}];
+        return {path: PROJECT_MANIFEST_FILE, references};
     }
 
     private filesOf(document: ProjectDocument): string[] {

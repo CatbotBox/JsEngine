@@ -1,7 +1,7 @@
 export type {ProjectAssetFile, ProjectAssetFiles, ProjectLoadProgress, ProjectLoadProgressListener} from "./assetFiles";
 export {AssetFiles} from "./assetFiles";
 export {LaunchParameters} from "./launchParameters";
-export type {GameHost, GameOptions, ProjectHost, StartedGame, StartProject} from "./startGameTypes";
+export type {GameHost, GameOptions, GameSplash, ProjectHost, ShowGameSplash, ShownSplashScreen, StartedGame, StartProject} from "./startGameTypes";
 export {startGame} from "./startGame";
 export type {ProjectSchemaSources} from "./projectSchemas";
 export {createProjectSchemaRegistry} from "./projectSchemas";
@@ -14,6 +14,9 @@ export {
     SCHEMAS_MANIFEST_KEY,
     validateProjectManifest,
 } from "./projectManifest";
+export type {ProjectSplash, ProjectSplashSetting} from "./projectSplash";
+export {DEFAULT_SPLASH_DURATION_MS, NO_SPLASH, SPLASH_DURATION_LIMITS_MS, SPLASH_MANIFEST_KEY} from "./projectSplash";
+export {showProjectSplash} from "./splashScreen";
 export type {ProjectTarget, ProjectTargets, ProjectTargetSettings, ServerTarget, ServerTargetSettings, TargetRenderDefaults} from "./projectTargets";
 export {
     declaredTargets,

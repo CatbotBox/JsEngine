@@ -76,6 +76,28 @@ async function rejection(promise: Promise<unknown>): Promise<Error | undefined> 
 
 const TRIANGLE_OBJ = "v 0 0 0\nv 1 0 0\nv 0 1 0\nf 1 2 3\n";
 
+interface GatedFetch {
+    readonly fetch: (url: string) => Promise<FetchedFile>;
+    release(url: string): void;
+}
+
+function gatedFetch(served: Readonly<Record<string, string>>, requested: string[]): GatedFetch {
+    const gates = new Map<string, () => void>();
+    return {
+        fetch: async url => {
+            requested.push(url);
+            await new Promise<void>(open => gates.set(url, open));
+            const body = served[url];
+            return body === undefined ? response(404) : response(200, body);
+        },
+        release: url => gates.get(url)!(),
+    };
+}
+
+function nextTask(): Promise<void> {
+    return new Promise(done => setTimeout(done, 0));
+}
+
 describe("PreloadedFileSource", () => {
     test("preloaded files read synchronously, keyed by normalized path", async () => {
         const files = new PreloadedFileSource({
@@ -312,6 +334,36 @@ describe("PreloadedFileSource lazy entries", () => {
         const reports: PreloadProgress[] = [];
         await files.preload([{path: "a", size: 3}, {path: "huge", size: 90_000_000, lazy: true}], progress => reports.push(progress));
         expect(reports[reports.length - 1]).toEqual({loadedFiles: 1, totalFiles: 1, loadedBytes: 3, totalBytes: 3});
+    });
+
+    test("preloadListed lists every file at once, fetches the first paths before the rest, and a file read meanwhile is fetched on demand once", async () => {
+        const requested: string[] = [];
+        const gated = gatedFetch({"art/logo.png": "LOGO", "level.bin": "LEVEL", "far.bin": "FAR"}, requested);
+        const files = new PreloadedFileSource({fetch: gated.fetch});
+        const reports: PreloadProgress[] = [];
+        const preloading = files.preloadListed([
+            {path: "far.bin", size: 3, lazy: true},
+            {path: "level.bin", size: 5},
+            {path: "art/logo.png", size: 4},
+            {path: "model.obj", size: 9, mtimeMs: 1, statOnly: true},
+        ], ["./art/logo.png"], progress => reports.push(progress));
+        expect([files.isPending("level.bin"), files.isPending("art/logo.png"), files.isPending("far.bin"), files.stat("model.obj")]).toEqual([true, true, true, {size: 9, mtimeMs: 1}]);
+        await nextTask();
+        expect(requested).toEqual(["art/logo.png"]);
+        const onDemand = files.ensureLoaded(["level.bin"]);
+        await nextTask();
+        expect(requested).toEqual(["art/logo.png", "level.bin"]);
+        gated.release("art/logo.png");
+        await nextTask();
+        expect(files.readText("art/logo.png")).toBe("LOGO");
+        gated.release("level.bin");
+        await Promise.all([preloading, onDemand]);
+        expect(requested).toEqual(["art/logo.png", "level.bin"]);
+        expect([files.readText("level.bin"), files.isPending("far.bin")]).toEqual(["LEVEL", true]);
+        expect([reports[0], reports[reports.length - 1]]).toEqual([
+            {loadedFiles: 1, totalFiles: 3, loadedBytes: 0, totalBytes: 9},
+            {loadedFiles: 3, totalFiles: 3, loadedBytes: 9, totalBytes: 9},
+        ]);
     });
 
     test("a lazy, gzip-compressed mesh cache loads through ensureLoaded and then Mesh.fromFile", async () => {

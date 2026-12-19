@@ -19,6 +19,7 @@ import {
 
 const INPUT_PATH = "assets/controls.asset.json";
 const SCENE_PATH = "scenes/main.scene.json";
+const SPLASH_IMAGE = "art/logo.png";
 const MANIFEST = JSON.stringify({name: "Game", startScene: SCENE_PATH, resources: [{type: "InputMap", path: INPUT_PATH}]}, null, 2) + "\n";
 const INPUT_TEXT = inputMapText({fields: {actions: []}, actions: [{name: "jump", bindings: [{kind: "key", key: "Space"}], saved: {}}]});
 const GENERATED: GenerateProjectReport = {ok: true, written: ["generated/game.ts"], unchanged: ["generated/schemas.ts"], warnings: ["schemas.exclude names Nothing, which matches no type"]};
@@ -179,6 +180,21 @@ describe("project settings model", () => {
         expect(model.manifestCheck()?.problems.has("entry")).toBe(true);
         model.setManifestDraft({...loadedManifest(model).draft, entry: "src/main.ts"});
         expect(model.savable).toBe(true);
+    });
+
+    test("the splash image must be a project image, and a saved splash reopens in its mode with the typed values", async () => {
+        const {files, model} = await opened({[PROJECT_MANIFEST_FILE]: MANIFEST, [SPLASH_IMAGE]: ""});
+        const draft = loadedManifest(model).draft;
+        model.setManifestDraft({...draft, splash: {...draft.splash, mode: "custom", image: "art/missing.png", durationMs: "3000"}});
+        expect([model.manifestCheck()?.problems.has("splash.image"), model.savable]).toEqual([true, false]);
+        model.setManifestDraft({...draft, splash: {...draft.splash, mode: "custom", image: SPLASH_IMAGE, durationMs: "3000"}});
+        expect(await model.save()).toBe(true);
+        const validation = validateProjectManifest(files.texts.get(PROJECT_MANIFEST_FILE)!);
+        expect(validation.ok && validation.manifest.splash).toEqual({image: SPLASH_IMAGE, durationMs: 3000, skippable: true});
+        expect(loadedManifest(model).draft.splash).toEqual({mode: "custom", image: SPLASH_IMAGE, text: "", durationMs: "3000", skippable: true});
+        model.setManifestDraft({...loadedManifest(model).draft, splash: {...loadedManifest(model).draft.splash, mode: "off"}});
+        expect(await model.save()).toBe(true);
+        expect(files.texts.get(PROJECT_MANIFEST_FILE)).toBe(MANIFEST);
     });
 
     test("without a project server the save says how to generate by hand, and a failed generate is an error", async () => {

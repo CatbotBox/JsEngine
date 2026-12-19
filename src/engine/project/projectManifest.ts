@@ -1,6 +1,8 @@
 import {DATA_ASSET_FILE_SUFFIX} from "../scene/dataAssetDocument";
 import {PREFAB_FILE_SUFFIX} from "../scene/fieldSchema";
 import {projectFileExtension, projectRelativePath} from "./projectPaths";
+import {SPLASH_MANIFEST_KEY, splashProblems} from "./projectSplash";
+import type {ProjectSplash} from "./projectSplash";
 import {TARGETS_MANIFEST_KEY} from "./projectTargets";
 import {targetsProblems} from "./projectTargetsValidation";
 import type {ProjectTargets} from "./projectTargets";
@@ -47,6 +49,7 @@ export interface ProjectManifest {
     readonly keep?: readonly string[];
     readonly targets?: ProjectTargets;
     readonly uiFont?: ProjectUiFont;
+    readonly splash?: ProjectSplash;
     readonly editorExtensions?: string;
 }
 
@@ -193,8 +196,9 @@ export function validateProjectManifest(text: string | undefined, entryExists?: 
     const keep = keepListProblems(parsed[KEEP_MANIFEST_KEY]);
     const targets = targetsProblems(parsed[TARGETS_MANIFEST_KEY]);
     const uiFont = uiFontProblems(parsed[UI_FONT_MANIFEST_KEY]);
+    const splash = splashProblems(parsed[SPLASH_MANIFEST_KEY], entryExists);
     const editorExtensions = editorExtensionsProblems(parsed.editorExtensions, entryExists);
-    problems.push(...entry.problems, ...startScene.problems, ...resources.problems, ...schemas.problems, ...systems.problems, ...keep.problems, ...targets.problems, ...uiFont.problems, ...editorExtensions.problems);
+    problems.push(...entry.problems, ...startScene.problems, ...resources.problems, ...schemas.problems, ...systems.problems, ...keep.problems, ...targets.problems, ...uiFont.problems, ...splash.problems, ...editorExtensions.problems);
     if (problems.length > 0) return {ok: false, problems};
     const manifest: ProjectManifest = {
         name: (name as string).trim(),
@@ -206,6 +210,7 @@ export function validateProjectManifest(text: string | undefined, entryExists?: 
         ...(keep.keep === undefined ? {} : {keep: keep.keep}),
         ...(targets.targets === undefined ? {} : {targets: targets.targets}),
         ...(uiFont.uiFont === undefined ? {} : {uiFont: uiFont.uiFont}),
+        ...(splash.splash === undefined ? {} : {splash: splash.splash}),
         ...(editorExtensions.editorExtensions === undefined ? {} : {editorExtensions: editorExtensions.editorExtensions}),
     };
     return {ok: true, manifest};
