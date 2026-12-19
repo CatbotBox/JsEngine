@@ -28,6 +28,13 @@ describe("blueprint problem text", () => {
         expect(blueprintProblemText(onNode("step", "settings.predicted"), "inTheGraph")).toBe(`step predicted: ${MESSAGE}`);
     });
 
+    test("a warning reads as a warning before its subject in both places, and an error or a problem with no severity reads without a label", () => {
+        const warning: BlueprintReportProblem = {...onNode("ray", "settings.predicted"), severity: "warning"};
+        expect([blueprintProblemText(warning, "onItsNode"), blueprintProblemText(warning, "inTheGraph")]).toEqual([`warning: predicted: ${MESSAGE}`, `warning: ray predicted: ${MESSAGE}`]);
+        expect(blueprintProblemText({...inGraph("settings.predicted"), severity: "warning"}, "inTheGraph")).toBe(`warning: predicted: ${MESSAGE}`);
+        expect([blueprintProblemText({...onNode("ray", "settings.predicted"), severity: "error"}, "onItsNode"), blueprintProblemText(onNode("ray", "settings.predicted"), "onItsNode")]).toEqual([`predicted: ${MESSAGE}`, `predicted: ${MESSAGE}`]);
+    });
+
     test("a graph's problem names the Inspector setting, list, variable or function part instead of its path in the file", () => {
         const subjects = [
             "component.requires[0]", "settings.after[2]", "settings.before[0]", "component.name", "settings.predicted", "variables[1].name", "variables[0].default",

@@ -5,8 +5,11 @@ export const PROJECT_BLUEPRINT_REPORT_ROUTE = "blueprint-report";
 
 export type BlueprintReportPinDirection = "in" | "out";
 export type BlueprintReplayNote = "skipped" | "spawnsGhost";
+export type BlueprintProblemSeverity = "error" | "warning";
 
 const REPLAY_NOTES: readonly unknown[] = ["skipped", "spawnsGhost"] satisfies readonly BlueprintReplayNote[];
+const PROBLEM_SEVERITIES: readonly unknown[] = ["error", "warning"] satisfies readonly BlueprintProblemSeverity[];
+const UNMARKED_PROBLEM_SEVERITY: BlueprintProblemSeverity = "error";
 
 export interface BlueprintReportRequest {
     readonly path: string;
@@ -44,6 +47,7 @@ export interface BlueprintReportProblem {
     readonly nodeId?: string;
     readonly subject: string;
     readonly message: string;
+    readonly severity?: BlueprintProblemSeverity;
 }
 
 export interface BlueprintReportLines {
@@ -93,7 +97,12 @@ function isPaletteEntry(value: unknown): boolean {
 }
 
 function isProblem(value: unknown): boolean {
-    return isRecord(value) && typeof value.subject === "string" && typeof value.message === "string" && (value.nodeId === undefined || typeof value.nodeId === "string");
+    return isRecord(value) && typeof value.subject === "string" && typeof value.message === "string" && (value.nodeId === undefined || typeof value.nodeId === "string")
+        && (value.severity === undefined || PROBLEM_SEVERITIES.includes(value.severity));
+}
+
+export function severityOfReportProblem(problem: BlueprintReportProblem): BlueprintProblemSeverity {
+    return problem.severity ?? UNMARKED_PROBLEM_SEVERITY;
 }
 
 function isLines(value: unknown): boolean {

@@ -3,8 +3,10 @@ export type {BlueprintDocument, BlueprintFunction, BlueprintLink, BlueprintNode,
 export {BLUEPRINT_FILE_SUFFIX, isBlueprintFile} from "../../../engine/blueprints/blueprintFile";
 export {BLUEPRINT_ASSET_TYPES, BLUEPRINT_VALUE_TYPES, blueprintValueExpectation, defaultBlueprintValue, isBlueprintAssetType, isBlueprintValue, isBlueprintValueType} from "../../../engine/blueprints/blueprintValues";
 export type {BlueprintValue, BlueprintValueType} from "../../../engine/blueprints/blueprintValues";
+export {severityOfReportProblem} from "../../project/blueprintReportApi";
 export type {
     BlueprintPaletteEntry,
+    BlueprintProblemSeverity,
     BlueprintReport,
     BlueprintReportLines,
     BlueprintReportNode,
@@ -172,7 +174,7 @@ export {decodedParametersIn, freshParameterName, parameterNameProblem} from "./b
 export type {BlueprintParameterList} from "./blueprintParameterEdits";
 export {ANY_PIN_TYPE, checkConnection, describePinType, EXEC_PIN_TYPE, linkAccepts, PENDING_ENTITY_PIN_TYPE} from "./blueprintPinRules";
 export type {BlueprintConnectionCheck, BlueprintPinTarget} from "./blueprintPinRules";
-export {graphProblems, nodeIdOfGeneratedLine, problemsByNode} from "./blueprintProblems";
+export {graphProblems, nodeIdOfGeneratedLine, problemsByNode, worstSeverityOf} from "./blueprintProblems";
 export {blueprintProblemText} from "./blueprintProblemText";
 export type {BlueprintProblemPlace} from "./blueprintProblemText";
 export {BLUEPRINT_REPORT_DELAY_MS} from "./blueprintReportFeed";

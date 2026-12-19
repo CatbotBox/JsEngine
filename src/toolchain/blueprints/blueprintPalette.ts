@@ -83,7 +83,7 @@ function resolvedPins(definition: BlueprintNodeDefinition, values: SceneJsonObje
     const problems = new BlueprintProblems(scope.path);
     const node: BlueprintNode = {id: PALETTE_NODE_ID, type: definition.type, at: PALETTE_NODE_AT, values};
     const pins = definition.pins(new NodeSettingsResolver(node, scope, problems, scope.eventGraph));
-    return problems.any ? undefined : pins;
+    return problems.anyErrors ? undefined : pins;
 }
 
 function choicesOf(definition: BlueprintNodeDefinition, scope: BlueprintScope): PaletteChoice[] {

@@ -125,6 +125,14 @@ function spawnerText(prefab: string): string {
     return blueprintText("Spinner", [["tick", "event.tick"], ["spawn", "structure.spawnPrefab", {prefab}]], [["tick.then", "spawn.in"]]);
 }
 
+function raycasterText(): string {
+    return blueprintText("Spinner", [
+        ["tick", "event.tick"],
+        ["ray", "physics.raycast", {origin: [0, 1, 0], direction: [0, -1, 0], maxDistance: 10}],
+        ["say", "debug.print", {value: "hit"}],
+    ], [["tick.then", "ray.in"], ["ray.hit", "say.in"]]);
+}
+
 function blueprintFilesOf(generated: GeneratedFiles): string[] {
     return generated.files.filter(file => file.generator === BLUEPRINTS_GENERATOR).map(file => `${file.state} ${file.path.slice(file.path.indexOf(GENERATED_BLUEPRINTS_FOLDER))}`);
 }
@@ -267,6 +275,18 @@ describe("blueprints generator", () => {
         ]);
         write(folder, SPINNER_BLUEPRINT, spawnerText(PLAIN_PREFAB));
         expect(generationError(() => checkGeneratedFiles(folder))?.details).toEqual(undefined);
+    }, GENERATOR_TEST_TIMEOUT_MS);
+
+    test("a predicted graph's Raycast is a warning naming the file and the node, and the graph's module is still written", () => {
+        const folder = projectFolder();
+        write(folder, SPINNER_BLUEPRINT, predictedText(raycasterText()));
+        const written = writeGeneratedFiles(folder);
+        expect(written.warnings.filter(warning => warning.startsWith(SPINNER_BLUEPRINT))).toEqual([
+            `${SPINNER_BLUEPRINT} node ray: settings.predicted: Raycast reads physics, which is updated once per frame and not once per predicted tick, so a replayed tick sees the same result; cast in a separate graph that is not predicted`,
+        ]);
+        expect(readFileSync(join(folder, SPINNER_MODULE), "utf8").includes("Casts.raycast(")).toBe(true);
+        write(folder, SPINNER_BLUEPRINT, raycasterText());
+        expect(writeGeneratedFiles(folder).warnings.filter(warning => warning.startsWith(SPINNER_BLUEPRINT))).toEqual([]);
     }, GENERATOR_TEST_TIMEOUT_MS);
 
     test("adding a project component whose constructor needs arguments fails generation naming the node", () => {

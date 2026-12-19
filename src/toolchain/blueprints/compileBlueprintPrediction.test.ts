@@ -66,6 +66,11 @@ const FRAME_ONLY_ADVICE: Readonly<Record<string, RegExp>> = {
     "physics.contactExited": /handle contacts in a separate graph that is not predicted/,
 };
 const KEYS_ADVICE = /Action Input Held, Action Input Value or Action Input Axis/;
+const RAYCAST_WARNING = "Raycast reads physics, which is updated once per frame and not once per predicted tick, so a replayed tick sees the same result; cast in a separate graph that is not predicted";
+const RAYCAST_NODES: readonly GraphNode[] = [["tick", "event.tick"], ["ray", "physics.raycast", {origin: [0, 1, 0], direction: [0, -1, 0], maxDistance: 10}], ["say", "debug.print", {value: "hit"}]];
+const RAYCAST_LINKS: readonly GraphLink[] = [["tick.then", "ray.in"], ["ray.hit", "say.in"]];
+const DOCUMENT_PATH = /\b(?:values|settings|component|variables|functions)[.[]/;
+const NO_SOURCE = "";
 
 function otherGraph(name: string, group: string): [BlueprintCatalogType, BlueprintCatalogSystem] {
     const source = {module: `./${name.toLowerCase()}`, name}, blueprintPath = `blueprints/${name.toLowerCase()}.blueprint.json`;
@@ -250,14 +255,40 @@ describe("predicted blueprint graphs", () => {
         expect(compileBlueprint(graphDocument(nodes, [["tick.then", "spawn.in"]], {}), {...catalog(), prefabRootComponents: undefined}, PATH).problems).toEqual([]);
     });
 
-    test("nodes that read this computer's keys, UI events or physics contacts are problems in a predicted graph, each pointing at what to use instead", () => {
+    test("nodes that read this computer's keys, UI events or physics contacts are errors in a predicted graph, each pointing at what to use instead", () => {
         for (const node of FRAME_ONLY_NODES) {
             const result = graph([node, ["say", "debug.print", {value: "hi"}]], [[`${node[0]}.then`, "say.in"]]);
-            expect(result.problems.map(({nodeId, subject}) => ({nodeId, subject}))).toEqual([{nodeId: node[0], subject: "settings.predicted"}]);
+            expect(result.problems.map(({nodeId, subject, severity}) => ({nodeId, subject, severity}))).toEqual([{nodeId: node[0], subject: "settings.predicted", severity: "error"}]);
+            expect(result.source).toBe(NO_SOURCE);
             expectMatches(result.problems[0].message, FRAME_ONLY_ADVICE[node[1]] ?? KEYS_ADVICE);
             expect(editorTexts(result)[0].startsWith("predicted: ")).toBe(true);
             expect(graph([node, ["say", "debug.print", {value: "hi"}]], [[`${node[0]}.then`, "say.in"]], {predicted: NOT_PREDICTED}).problems).toEqual([]);
         }
+    });
+
+    test("a Raycast in a predicted graph is a warning that physics is read once per frame, and the graph still compiles", () => {
+        const result = graph(RAYCAST_NODES, RAYCAST_LINKS);
+        expect(result.problems.map(({nodeId, subject, message, severity}) => ({nodeId, subject, message, severity}))).toEqual([
+            {nodeId: "ray", subject: "settings.predicted", message: RAYCAST_WARNING, severity: "warning"},
+        ]);
+        expectIncludes(result.source, "Casts.raycast(");
+        expect(result.nodeMap.some(lines => lines.nodeId === "ray")).toBe(true);
+        expect(editorTexts(result)).toEqual([`warning: predicted: ${RAYCAST_WARNING}`]);
+        expect(result.problems.map(problem => blueprintProblemText(problem, "inTheGraph"))).toEqual([`warning: ray predicted: ${RAYCAST_WARNING}`]);
+        expect(editorTexts(result).filter(text => DOCUMENT_PATH.test(text))).toEqual([]);
+    });
+
+    test("a Raycast in a graph that is not predicted is no problem", () => {
+        const result = graph(RAYCAST_NODES, RAYCAST_LINKS, {predicted: NOT_PREDICTED});
+        expect(result.problems).toEqual([]);
+        expectIncludes(result.source, "Casts.raycast(");
+    });
+
+    test("a predicted graph with a Raycast warning and a Contact Entered error reports both and compiles to no source", () => {
+        const nodes: GraphNode[] = [...RAYCAST_NODES, ["entered", "physics.contactEntered"], ["note", "debug.print", {value: "touched"}]];
+        const result = graph(nodes, [...RAYCAST_LINKS, ["entered.then", "note.in"]]);
+        expect(result.problems.map(({nodeId, severity}) => ({nodeId, severity}))).toEqual([{nodeId: "ray", severity: "warning"}, {nodeId: "entered", severity: "error"}]);
+        expect(result.source).toBe(NO_SOURCE);
     });
 
     test("Random Number and Random Integer use the Random resource in a normal graph", () => {

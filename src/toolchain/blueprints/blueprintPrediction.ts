@@ -1,6 +1,6 @@
 import type {BlueprintLink, BlueprintNode, BlueprintSettings} from "../../engine/blueprints/blueprintDocument";
 import {isAssetPath} from "../../engine/blueprints/blueprintValues";
-import type {BlueprintReplayNote} from "../../editor/project/blueprintReportApi";
+import type {BlueprintProblemSeverity, BlueprintReplayNote} from "../../editor/project/blueprintReportApi";
 import type {BlueprintCatalog, BlueprintImport} from "./blueprintCatalog";
 import {BEFORE_TRANSLATION_GROUP, GHOST, PREDICTED_SIMULATION_GROUP} from "./blueprintEngineNames";
 import {pinEndOf, pinKey} from "./blueprintGraph";
@@ -25,7 +25,9 @@ const FRAME_ONLY_ADVICE: Readonly<Record<FrameOnlySource, string>> = {
     keys: "reads the keys pressed on this computer, which neither the server nor a replayed tick can see; a predicted graph reads the player's input with Action Input Held, Action Input Value or Action Input Axis",
     ui: "reacts to UI events on this computer, which neither the server nor a replayed tick can see; handle UI in a graph that is not predicted",
     contacts: "reacts to physics contacts, which the physics step reports once per frame and not once per predicted tick, so a replayed tick would see them again; handle contacts in a separate graph that is not predicted",
+    casts: "reads physics, which is updated once per frame and not once per predicted tick, so a replayed tick sees the same result; cast in a separate graph that is not predicted",
 };
+const FRAME_ONLY_SEVERITIES: Readonly<Record<FrameOnlySource, BlueprintProblemSeverity>> = {keys: "error", ui: "error", contacts: "error", casts: "warning"};
 
 export function graphSystemGroupOf(settings: Pick<BlueprintSettings, "predicted">): BlueprintImport {
     return settings.predicted ? PREDICTED_SIMULATION_GROUP : BEFORE_TRANSLATION_GROUP;
@@ -87,7 +89,8 @@ export function replayNoteOf(definition: BlueprintNodeDefinition, settings: Node
 export function checkPredictedNode(resolved: ResolvedNode, scope: BlueprintScope, problems: BlueprintProblems, isLinked: (pin: string) => boolean): void {
     if (!scope.document.settings.predicted) return;
     const {node, definition} = resolved;
-    if (definition.frameOnly !== undefined) problems.node(node.id, PREDICTED_SETTING_SUBJECT, `${definition.title} ${FRAME_ONLY_ADVICE[definition.frameOnly]}`);
+    const frameOnly = definition.frameOnly;
+    if (frameOnly !== undefined) problems.nodeOfSeverity(FRAME_ONLY_SEVERITIES[frameOnly], node.id, PREDICTED_SETTING_SUBJECT, `${definition.title} ${FRAME_ONLY_ADVICE[frameOnly]}`);
     const pin = definition.ghostSpawn?.prefabPin;
     const path = pin === undefined ? undefined : node.values[pin];
     if (pin === undefined || isLinked(pin) || !isAssetPath(path)) return;
