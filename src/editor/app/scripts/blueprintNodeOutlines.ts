@@ -1,13 +1,15 @@
 import type {TextColor} from "@jsengine/engine/rendering";
 import type {UiLines} from "@jsengine/engine/ui/lines";
-import {isNodeSelected, problemsByNode} from "../../model/blueprints";
-import type {BlueprintCanvasController, BlueprintGraphLayout} from "../../model/blueprints";
+import {isNodeSelected, problemsByNode, worstSeverityOf} from "../../model/blueprints";
+import type {BlueprintCanvasController, BlueprintGraphLayout, BlueprintReportProblem} from "../../model/blueprints";
 import type {ShownBlueprintDebug} from "./blueprintDebugging";
+import {problemColorOf} from "./blueprintLook";
 import type {EditorAppBlueprintLook} from "./blueprintLook";
 import type {BlueprintNodeBox, BlueprintNodeBoxes} from "./blueprintNodeBoxes";
 import {drawDot} from "./blueprintPinMarkers";
 
 const HALF = 0.5;
+const NO_PROBLEMS: readonly BlueprintReportProblem[] = [];
 
 export function rect(lines: UiLines, left: number, top: number, right: number, bottom: number, color: TextColor, thickness: number): void {
     lines.polyline([left, right, right, left, left], [top, top, bottom, bottom, top], color, thickness);
@@ -26,9 +28,10 @@ export function drawOutlines(lines: UiLines, layout: BlueprintGraphLayout, boxes
     for (const node of layout.nodes) {
         const box = boxes.get(node.id);
         if (box === undefined) continue;
+        const severity = worstSeverityOf(problems?.get(node.id) ?? NO_PROBLEMS);
         if (debug.hitNodeId === node.id) outline(lines, box, look, look.debug.hit);
         else if (isNodeSelected(canvas.editor.selection, node.id)) outline(lines, box, look, look.selection);
-        else if (problems?.has(node.id) === true) outline(lines, box, look, look.problem);
+        else if (severity !== undefined) outline(lines, box, look, problemColorOf(look, severity));
         else if (debug.ran(node.id)) outline(lines, box, look, look.debug.ran);
     }
 }

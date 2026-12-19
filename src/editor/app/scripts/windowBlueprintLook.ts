@@ -70,6 +70,7 @@ export const WINDOW_BLUEPRINT_LOOK: EditorAppBlueprintLook = {
     },
     selection: TextColor.packedRgb(0xffb347),
     problem: css.danger,
+    warning: TextColor.packedRgb(0xffe14d),
     outlinesOrNone: {gap: OUTLINE_GAP_UNITS, thickness: OUTLINE_PX},
     glyphsOrNone: undefined,
     markersOrNone: {radiusX: cssPxAcross(PIN_MARKER_RADIUS_PX), radiusY: cssPxDown(PIN_MARKER_RADIUS_PX), outlinePx: MARKER_OUTLINE_PX, filledPx: PIN_MARKER_RADIUS_PX},
