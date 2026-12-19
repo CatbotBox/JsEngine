@@ -36,7 +36,6 @@ const MAX_BITMAPS_IN_FLIGHT = 1;
 const NO_FRAMES_IN_FLIGHT = 0;
 const NO_FRAMES_PRESENTED = 0;
 const MIN_CANVAS_PX = 1;
-const NO_POSTED_INFO = "";
 const GPU_BACKEND: RenderBackendKind = "gpu";
 
 function errorText(error: unknown): string {
@@ -64,7 +63,6 @@ class SceneViewEndpoint {
     private framesInFlight = NO_FRAMES_IN_FLIGHT;
     private maxFramesInFlight = MAX_FRAMES_IN_FLIGHT;
     private presentedFrames = NO_FRAMES_PRESENTED;
-    private postedInfoKey = NO_POSTED_INFO;
     private readonly resizeListeners = new Set<() => void>();
     private readonly presentedListeners = new Set<() => void>();
     private readonly returnedPixelBuffers = new PixelFrameBufferPool(MAX_FRAMES_IN_FLIGHT);
@@ -216,17 +214,13 @@ class SceneViewEndpoint {
         const frame: BitmapFrame = {bitmap: canvas.transferToImageBitmap(), pixelsPerScreenUnitX, pixelsPerScreenUnitY};
         this.framesInFlight++;
         this.presentedFrames++;
-        const infoField = this.frameInfoField();
-        this.postedInfoKey = infoField.info === undefined ? NO_POSTED_INFO : JSON.stringify(infoField.info);
-        this.post({type: SCENE_VIEW_MESSAGE_TYPE, view: this.view, kind: "bitmapFrame", frame, ...infoField}, bitmapFrameTransfers(frame));
+        this.post({type: SCENE_VIEW_MESSAGE_TYPE, view: this.view, kind: "bitmapFrame", frame, ...this.frameInfoField()}, bitmapFrameTransfers(frame));
     }
 
     private canvasFrameRepeated(): void {
+        this.presentedFrames++;
         const info = this.host?.frameInfo(this.view);
         if (info === undefined) return;
-        const key = JSON.stringify(info);
-        if (key === this.postedInfoKey) return;
-        this.postedInfoKey = key;
         this.post({type: SCENE_VIEW_MESSAGE_TYPE, view: this.view, kind: "repeatedFrame", info});
     }
 
