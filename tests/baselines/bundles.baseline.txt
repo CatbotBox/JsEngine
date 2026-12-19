@@ -1,5 +1,5 @@
 recorded with bun 1.4.4
-demo/2d terminal cells main: 320 modules, 342855 bytes minified
+demo/2d terminal cells main: 320 modules, 342971 bytes minified
   demo/2d/backend/cells/demo2dCellsControlsSystem.ts
   demo/2d/generated/blueprints/playerMovement.ts
   demo/2d/generated/config.ts
@@ -361,7 +361,7 @@ demo/2d web cells page: 34 modules, 41097 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/2d web cells worker: 309 modules, 336465 bytes minified
+demo/2d web cells worker: 309 modules, 336581 bytes minified
   demo/2d/backend/cells/demo2dCellsControlsSystem.ts
   demo/2d/generated/blueprints/playerMovement.ts
   demo/2d/generated/config.ts
@@ -706,7 +706,7 @@ demo/2d web pixels page: 34 modules, 34633 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/2d web pixels worker: 326 modules, 351755 bytes minified
+demo/2d web pixels worker: 327 modules, 352049 bytes minified
   demo/2d/generated/blueprints/playerMovement.ts
   demo/2d/generated/config.ts
   demo/2d/generated/game.ts
@@ -744,7 +744,9 @@ demo/2d web pixels worker: 326 modules, 351755 bytes minified
   src/backends/pixels/pixelsUiPasses.ts
   src/backends/pixels/uiCommandKindsDrawnElsewhere.ts
   src/backends/pixels/uiCommandSnapping.ts
+  src/backends/pixels/uiGlyphPlacement.ts
   src/backends/pixels/uiPixelDrawnCommands.ts
+  src/backends/pixels/uiPixelGlyphBlender.ts
   src/backends/pixels/uiPixelImages.ts
   src/backends/pixels/uiPixelPassSystem.ts
   src/backends/pixels/uiPixelScaleSnappingSystem.ts
@@ -959,7 +961,6 @@ demo/2d web pixels worker: 326 modules, 351755 bytes minified
   src/engine/translation/rootDetacher.ts
   src/engine/translation/schemas.ts
   src/engine/translation/translationSystemGroup.ts
-  src/engine/ui/font/fontGlyphBlit.ts
   src/engine/ui/font/uiFontTextMetrics.ts
   src/engine/ui/font/uiFontTextPainter.ts
   src/engine/ui/font/uiFontTextSettings.ts
@@ -1066,7 +1067,7 @@ demo/2d web gpu page: 32 modules, 32717 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/2d web gpu worker: 367 modules, 423058 bytes minified
+demo/2d web gpu worker: 368 modules, 423352 bytes minified
   demo/2d/generated/blueprints/playerMovement.ts
   demo/2d/generated/config.ts
   demo/2d/generated/game.ts
@@ -1142,7 +1143,9 @@ demo/2d web gpu worker: 367 modules, 423058 bytes minified
   src/backends/pixels/pixelsUiPasses.ts
   src/backends/pixels/uiCommandKindsDrawnElsewhere.ts
   src/backends/pixels/uiCommandSnapping.ts
+  src/backends/pixels/uiGlyphPlacement.ts
   src/backends/pixels/uiPixelDrawnCommands.ts
+  src/backends/pixels/uiPixelGlyphBlender.ts
   src/backends/pixels/uiPixelImages.ts
   src/backends/pixels/uiPixelPassSystem.ts
   src/backends/pixels/uiPixelScaleSnappingSystem.ts
@@ -1359,7 +1362,6 @@ demo/2d web gpu worker: 367 modules, 423058 bytes minified
   src/engine/translation/rootDetacher.ts
   src/engine/translation/schemas.ts
   src/engine/translation/translationSystemGroup.ts
-  src/engine/ui/font/fontGlyphBlit.ts
   src/engine/ui/font/uiFontTextMetrics.ts
   src/engine/ui/font/uiFontTextPainter.ts
   src/engine/ui/font/uiFontTextSettings.ts
@@ -1434,7 +1436,7 @@ demo/2d web gpu worker: 367 modules, 423058 bytes minified
   src/hosts/web/worldWorker.ts
   src/hosts/web/worldWorkerPlatform.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/3d terminal cells main: 424 modules, 517754 bytes minified
+demo/3d terminal cells main: 424 modules, 517870 bytes minified
   demo/3d/backend/cells/demo3dCellsControlsSystem.ts
   demo/3d/generated/config.ts
   demo/3d/generated/game.ts
@@ -1891,7 +1893,7 @@ demo/3d web cells page: 25 modules, 34439 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/3d web cells worker: 412 modules, 510907 bytes minified
+demo/3d web cells worker: 412 modules, 511023 bytes minified
   demo/3d/backend/cells/demo3dCellsControlsSystem.ts
   demo/3d/generated/config.ts
   demo/3d/generated/game.ts
@@ -2330,7 +2332,7 @@ demo/3d web pixels page: 25 modules, 27975 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/3d web pixels worker: 429 modules, 525773 bytes minified
+demo/3d web pixels worker: 430 modules, 526067 bytes minified
   demo/3d/backend/pixels/demo3dPixelsControlsSystem.ts
   demo/3d/generated/config.ts
   demo/3d/generated/game.ts
@@ -2375,7 +2377,9 @@ demo/3d web pixels worker: 429 modules, 525773 bytes minified
   src/backends/pixels/schemas.ts
   src/backends/pixels/uiCommandKindsDrawnElsewhere.ts
   src/backends/pixels/uiCommandSnapping.ts
+  src/backends/pixels/uiGlyphPlacement.ts
   src/backends/pixels/uiPixelDrawnCommands.ts
+  src/backends/pixels/uiPixelGlyphBlender.ts
   src/backends/pixels/uiPixelImages.ts
   src/backends/pixels/uiPixelPassSystem.ts
   src/backends/pixels/uiPixelScaleSnappingSystem.ts
@@ -2687,7 +2691,6 @@ demo/3d web pixels worker: 429 modules, 525773 bytes minified
   src/engine/translation/schemas.ts
   src/engine/translation/translationSystemGroup.ts
   src/engine/translation/turnEulerAngles.ts
-  src/engine/ui/font/fontGlyphBlit.ts
   src/engine/ui/font/uiFontTextMetrics.ts
   src/engine/ui/font/uiFontTextPainter.ts
   src/engine/ui/font/uiFontTextSettings.ts
@@ -2784,7 +2787,7 @@ demo/3d web gpu page: 23 modules, 26065 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/3d web gpu worker: 480 modules, 611141 bytes minified
+demo/3d web gpu worker: 481 modules, 611439 bytes minified
   demo/3d/backend/gpu/demo3dGpuControlsSystem.ts
   demo/3d/backend/gpu/gpuSettingChoices.ts
   demo/3d/backend/gpu/gpuSurfaceShaders.ts
@@ -2885,7 +2888,9 @@ demo/3d web gpu worker: 480 modules, 611141 bytes minified
   src/backends/pixels/schemas.ts
   src/backends/pixels/uiCommandKindsDrawnElsewhere.ts
   src/backends/pixels/uiCommandSnapping.ts
+  src/backends/pixels/uiGlyphPlacement.ts
   src/backends/pixels/uiPixelDrawnCommands.ts
+  src/backends/pixels/uiPixelGlyphBlender.ts
   src/backends/pixels/uiPixelImages.ts
   src/backends/pixels/uiPixelPassSystem.ts
   src/backends/pixels/uiPixelScaleSnappingSystem.ts
@@ -3191,7 +3196,6 @@ demo/3d web gpu worker: 480 modules, 611141 bytes minified
   src/engine/translation/schemas.ts
   src/engine/translation/translationSystemGroup.ts
   src/engine/translation/turnEulerAngles.ts
-  src/engine/ui/font/fontGlyphBlit.ts
   src/engine/ui/font/uiFontTextMetrics.ts
   src/engine/ui/font/uiFontTextPainter.ts
   src/engine/ui/font/uiFontTextSettings.ts
@@ -3265,7 +3269,7 @@ demo/3d web gpu worker: 480 modules, 611141 bytes minified
   src/hosts/web/worldWorker.ts
   src/hosts/web/worldWorkerPlatform.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/swarm terminal cells main: 747 modules, 869032 bytes minified
+demo/swarm terminal cells main: 747 modules, 869148 bytes minified
   demo/swarm/generated/config.ts
   demo/swarm/generated/game.ts
   demo/swarm/generated/inputActions.ts
@@ -4078,7 +4082,7 @@ demo/swarm web cells page: 58 modules, 72996 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/swarm web cells worker: 734 modules, 859741 bytes minified
+demo/swarm web cells worker: 734 modules, 859857 bytes minified
   demo/swarm/generated/config.ts
   demo/swarm/generated/game.ts
   demo/swarm/generated/inputActions.ts
@@ -4872,7 +4876,7 @@ demo/swarm web pixels page: 58 modules, 66528 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/swarm web pixels worker: 763 modules, 882984 bytes minified
+demo/swarm web pixels worker: 764 modules, 883282 bytes minified
   demo/swarm/backend/pixels/swarmPixelsArenaFitSystem.ts
   demo/swarm/generated/config.ts
   demo/swarm/generated/game.ts
@@ -5063,7 +5067,9 @@ demo/swarm web pixels worker: 763 modules, 882984 bytes minified
   src/backends/pixels/textSpritePixelPassSystem.ts
   src/backends/pixels/uiCommandKindsDrawnElsewhere.ts
   src/backends/pixels/uiCommandSnapping.ts
+  src/backends/pixels/uiGlyphPlacement.ts
   src/backends/pixels/uiPixelDrawnCommands.ts
+  src/backends/pixels/uiPixelGlyphBlender.ts
   src/backends/pixels/uiPixelImages.ts
   src/backends/pixels/uiPixelPassSystem.ts
   src/backends/pixels/uiPixelScaleSnappingSystem.ts
@@ -5478,7 +5484,6 @@ demo/swarm web pixels worker: 763 modules, 882984 bytes minified
   src/engine/ui/fields/uiNumberFieldText.ts
   src/engine/ui/fields/uiNumberFieldTextSystem.ts
   src/engine/ui/fields/uiNumberValue.ts
-  src/engine/ui/font/fontGlyphBlit.ts
   src/engine/ui/font/uiFontTextMetrics.ts
   src/engine/ui/font/uiFontTextPainter.ts
   src/engine/ui/font/uiFontTextSettings.ts
@@ -5693,7 +5698,7 @@ demo/swarm web gpu page: 56 modules, 64613 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/swarm web gpu worker: 805 modules, 955242 bytes minified
+demo/swarm web gpu worker: 806 modules, 955542 bytes minified
   demo/swarm/backend/gpu/swarmGpuArenaFitSystem.ts
   demo/swarm/generated/config.ts
   demo/swarm/generated/game.ts
@@ -5922,7 +5927,9 @@ demo/swarm web gpu worker: 805 modules, 955242 bytes minified
   src/backends/pixels/textSpritePixelPassSystem.ts
   src/backends/pixels/uiCommandKindsDrawnElsewhere.ts
   src/backends/pixels/uiCommandSnapping.ts
+  src/backends/pixels/uiGlyphPlacement.ts
   src/backends/pixels/uiPixelDrawnCommands.ts
+  src/backends/pixels/uiPixelGlyphBlender.ts
   src/backends/pixels/uiPixelImages.ts
   src/backends/pixels/uiPixelPassSystem.ts
   src/backends/pixels/uiPixelScaleSnappingSystem.ts
@@ -6340,7 +6347,6 @@ demo/swarm web gpu worker: 805 modules, 955242 bytes minified
   src/engine/ui/fields/uiNumberFieldText.ts
   src/engine/ui/fields/uiNumberFieldTextSystem.ts
   src/engine/ui/fields/uiNumberValue.ts
-  src/engine/ui/font/fontGlyphBlit.ts
   src/engine/ui/font/uiFontTextMetrics.ts
   src/engine/ui/font/uiFontTextPainter.ts
   src/engine/ui/font/uiFontTextSettings.ts
@@ -6499,7 +6505,7 @@ demo/swarm web gpu worker: 805 modules, 955242 bytes minified
   src/hosts/web/worldWorker.ts
   src/hosts/web/worldWorkerPlatform.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/widgets terminal cells main: 651 modules, 678717 bytes minified
+demo/widgets terminal cells main: 651 modules, 678833 bytes minified
   demo/widgets/generated/blueprints/galleryOpacitySlider.ts
   demo/widgets/generated/blueprints/galleryTweenButton.ts
   demo/widgets/generated/game.ts
@@ -7191,7 +7197,7 @@ demo/widgets web cells page: 33 modules, 44247 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/widgets web cells worker: 640 modules, 671797 bytes minified
+demo/widgets web cells worker: 640 modules, 671913 bytes minified
   demo/widgets/generated/blueprints/galleryOpacitySlider.ts
   demo/widgets/generated/blueprints/galleryTweenButton.ts
   demo/widgets/generated/game.ts
@@ -7866,7 +7872,7 @@ demo/widgets web pixels page: 33 modules, 37791 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/widgets web pixels worker: 667 modules, 694544 bytes minified
+demo/widgets web pixels worker: 668 modules, 694844 bytes minified
   demo/widgets/generated/blueprints/galleryOpacitySlider.ts
   demo/widgets/generated/blueprints/galleryTweenButton.ts
   demo/widgets/generated/game.ts
@@ -7921,9 +7927,11 @@ demo/widgets web pixels worker: 667 modules, 694544 bytes minified
   src/backends/pixels/pixelsUiTogglePasses.ts
   src/backends/pixels/uiCommandKindsDrawnElsewhere.ts
   src/backends/pixels/uiCommandSnapping.ts
+  src/backends/pixels/uiGlyphPlacement.ts
   src/backends/pixels/uiLinesPixelPainter.ts
   src/backends/pixels/uiLinesPixelPassSystem.ts
   src/backends/pixels/uiPixelDrawnCommands.ts
+  src/backends/pixels/uiPixelGlyphBlender.ts
   src/backends/pixels/uiPixelImages.ts
   src/backends/pixels/uiPixelPassSystem.ts
   src/backends/pixels/uiPixelScaleSnappingSystem.ts
@@ -8270,7 +8278,6 @@ demo/widgets web pixels worker: 667 modules, 694544 bytes minified
   src/engine/ui/foldout/uiFoldoutSystem.ts
   src/engine/ui/foldout/uiFoldoutSystems.ts
   src/engine/ui/foldout/uiFoldoutTheme.ts
-  src/engine/ui/font/fontGlyphBlit.ts
   src/engine/ui/font/uiFontTextMetrics.ts
   src/engine/ui/font/uiFontTextPainter.ts
   src/engine/ui/font/uiFontTextSettings.ts
@@ -8566,7 +8573,7 @@ demo/widgets web gpu page: 31 modules, 35875 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/widgets web gpu worker: 704 modules, 754600 bytes minified
+demo/widgets web gpu worker: 705 modules, 754898 bytes minified
   demo/widgets/generated/blueprints/galleryOpacitySlider.ts
   demo/widgets/generated/blueprints/galleryTweenButton.ts
   demo/widgets/generated/game.ts
@@ -8654,9 +8661,11 @@ demo/widgets web gpu worker: 704 modules, 754600 bytes minified
   src/backends/pixels/pixelsUiTogglePasses.ts
   src/backends/pixels/uiCommandKindsDrawnElsewhere.ts
   src/backends/pixels/uiCommandSnapping.ts
+  src/backends/pixels/uiGlyphPlacement.ts
   src/backends/pixels/uiLinesPixelPainter.ts
   src/backends/pixels/uiLinesPixelPassSystem.ts
   src/backends/pixels/uiPixelDrawnCommands.ts
+  src/backends/pixels/uiPixelGlyphBlender.ts
   src/backends/pixels/uiPixelImages.ts
   src/backends/pixels/uiPixelPassSystem.ts
   src/backends/pixels/uiPixelScaleSnappingSystem.ts
@@ -9006,7 +9015,6 @@ demo/widgets web gpu worker: 704 modules, 754600 bytes minified
   src/engine/ui/foldout/uiFoldoutSystem.ts
   src/engine/ui/foldout/uiFoldoutSystems.ts
   src/engine/ui/foldout/uiFoldoutTheme.ts
-  src/engine/ui/font/fontGlyphBlit.ts
   src/engine/ui/font/uiFontTextMetrics.ts
   src/engine/ui/font/uiFontTextPainter.ts
   src/engine/ui/font/uiFontTextSettings.ts
@@ -9271,7 +9279,7 @@ demo/widgets web gpu worker: 704 modules, 754600 bytes minified
   src/hosts/web/worldWorker.ts
   src/hosts/web/worldWorkerPlatform.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/audio terminal cells main: 291 modules, 332802 bytes minified
+demo/audio terminal cells main: 291 modules, 332918 bytes minified
   demo/audio/generated/game.ts
   demo/audio/generated/main.terminal.ts
   demo/audio/generated/schemas.cells.ts
@@ -9603,7 +9611,7 @@ demo/audio web cells page: 33 modules, 44243 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/audio web cells worker: 280 modules, 326445 bytes minified
+demo/audio web cells worker: 280 modules, 326561 bytes minified
   demo/audio/generated/game.ts
   demo/audio/generated/main.web-cells.worker.ts
   demo/audio/generated/schemas.cells.ts
@@ -9918,7 +9926,7 @@ demo/audio web pixels page: 33 modules, 37787 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/audio web pixels worker: 298 modules, 342072 bytes minified
+demo/audio web pixels worker: 299 modules, 342366 bytes minified
   demo/audio/generated/game.ts
   demo/audio/generated/main.web-pixels.worker.ts
   demo/audio/generated/schemas.pixels.ts
@@ -9949,7 +9957,9 @@ demo/audio web pixels worker: 298 modules, 342072 bytes minified
   src/backends/pixels/pixelsUiPasses.ts
   src/backends/pixels/uiCommandKindsDrawnElsewhere.ts
   src/backends/pixels/uiCommandSnapping.ts
+  src/backends/pixels/uiGlyphPlacement.ts
   src/backends/pixels/uiPixelDrawnCommands.ts
+  src/backends/pixels/uiPixelGlyphBlender.ts
   src/backends/pixels/uiPixelImages.ts
   src/backends/pixels/uiPixelPassSystem.ts
   src/backends/pixels/uiPixelScaleSnappingSystem.ts
@@ -10144,7 +10154,6 @@ demo/audio web pixels worker: 298 modules, 342072 bytes minified
   src/engine/translation/rootDetacher.ts
   src/engine/translation/schemas.ts
   src/engine/translation/translationSystemGroup.ts
-  src/engine/ui/font/fontGlyphBlit.ts
   src/engine/ui/font/uiFontTextMetrics.ts
   src/engine/ui/font/uiFontTextPainter.ts
   src/engine/ui/font/uiFontTextSettings.ts
@@ -10249,7 +10258,7 @@ demo/audio web gpu page: 31 modules, 35871 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/audio web gpu worker: 340 modules, 413594 bytes minified
+demo/audio web gpu worker: 341 modules, 413888 bytes minified
   demo/audio/generated/game.ts
   demo/audio/generated/main.web-gpu.worker.ts
   demo/audio/generated/schemas.gpu.ts
@@ -10318,7 +10327,9 @@ demo/audio web gpu worker: 340 modules, 413594 bytes minified
   src/backends/pixels/pixelsUiPasses.ts
   src/backends/pixels/uiCommandKindsDrawnElsewhere.ts
   src/backends/pixels/uiCommandSnapping.ts
+  src/backends/pixels/uiGlyphPlacement.ts
   src/backends/pixels/uiPixelDrawnCommands.ts
+  src/backends/pixels/uiPixelGlyphBlender.ts
   src/backends/pixels/uiPixelImages.ts
   src/backends/pixels/uiPixelPassSystem.ts
   src/backends/pixels/uiPixelScaleSnappingSystem.ts
@@ -10516,7 +10527,6 @@ demo/audio web gpu worker: 340 modules, 413594 bytes minified
   src/engine/translation/rootDetacher.ts
   src/engine/translation/schemas.ts
   src/engine/translation/translationSystemGroup.ts
-  src/engine/ui/font/fontGlyphBlit.ts
   src/engine/ui/font/uiFontTextMetrics.ts
   src/engine/ui/font/uiFontTextPainter.ts
   src/engine/ui/font/uiFontTextSettings.ts
@@ -10590,7 +10600,7 @@ demo/audio web gpu worker: 340 modules, 413594 bytes minified
   src/hosts/web/worldWorker.ts
   src/hosts/web/worldWorkerPlatform.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/marble terminal cells main: 605 modules, 754080 bytes minified
+demo/marble terminal cells main: 605 modules, 754196 bytes minified
   demo/marble/generated/config.ts
   demo/marble/generated/game.ts
   demo/marble/generated/inputActions.ts
@@ -11261,7 +11271,7 @@ demo/marble web cells page: 58 modules, 73003 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/marble web cells worker: 596 modules, 749083 bytes minified
+demo/marble web cells worker: 596 modules, 749199 bytes minified
   demo/marble/generated/config.ts
   demo/marble/generated/game.ts
   demo/marble/generated/inputActions.ts
@@ -11917,7 +11927,7 @@ demo/marble web pixels page: 58 modules, 66535 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/marble web pixels worker: 622 modules, 770947 bytes minified
+demo/marble web pixels worker: 623 modules, 771247 bytes minified
   demo/marble/generated/config.ts
   demo/marble/generated/game.ts
   demo/marble/generated/inputActions.ts
@@ -12020,7 +12030,9 @@ demo/marble web pixels worker: 622 modules, 770947 bytes minified
   src/backends/pixels/schemas.ts
   src/backends/pixels/uiCommandKindsDrawnElsewhere.ts
   src/backends/pixels/uiCommandSnapping.ts
+  src/backends/pixels/uiGlyphPlacement.ts
   src/backends/pixels/uiPixelDrawnCommands.ts
+  src/backends/pixels/uiPixelGlyphBlender.ts
   src/backends/pixels/uiPixelImages.ts
   src/backends/pixels/uiPixelPassSystem.ts
   src/backends/pixels/uiPixelScaleSnappingSystem.ts
@@ -12412,7 +12424,6 @@ demo/marble web pixels worker: 622 modules, 770947 bytes minified
   src/engine/ui/controls/uiToggleSystems.ts
   src/engine/ui/controls/uiToggleTheme.ts
   src/engine/ui/fields/uiNumberValue.ts
-  src/engine/ui/font/fontGlyphBlit.ts
   src/engine/ui/font/uiFontTextMetrics.ts
   src/engine/ui/font/uiFontTextPainter.ts
   src/engine/ui/font/uiFontTextSettings.ts
@@ -12597,7 +12608,7 @@ demo/marble web gpu page: 56 modules, 64620 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/marble web gpu worker: 672 modules, 853639 bytes minified
+demo/marble web gpu worker: 673 modules, 853939 bytes minified
   demo/marble/generated/config.ts
   demo/marble/generated/game.ts
   demo/marble/generated/inputActions.ts
@@ -12754,7 +12765,9 @@ demo/marble web gpu worker: 672 modules, 853639 bytes minified
   src/backends/pixels/schemas.ts
   src/backends/pixels/uiCommandKindsDrawnElsewhere.ts
   src/backends/pixels/uiCommandSnapping.ts
+  src/backends/pixels/uiGlyphPlacement.ts
   src/backends/pixels/uiPixelDrawnCommands.ts
+  src/backends/pixels/uiPixelGlyphBlender.ts
   src/backends/pixels/uiPixelImages.ts
   src/backends/pixels/uiPixelPassSystem.ts
   src/backends/pixels/uiPixelScaleSnappingSystem.ts
@@ -13141,7 +13154,6 @@ demo/marble web gpu worker: 672 modules, 853639 bytes minified
   src/engine/ui/controls/uiToggleSystems.ts
   src/engine/ui/controls/uiToggleTheme.ts
   src/engine/ui/fields/uiNumberValue.ts
-  src/engine/ui/font/fontGlyphBlit.ts
   src/engine/ui/font/uiFontTextMetrics.ts
   src/engine/ui/font/uiFontTextPainter.ts
   src/engine/ui/font/uiFontTextSettings.ts
@@ -13270,7 +13282,7 @@ demo/marble web gpu worker: 672 modules, 853639 bytes minified
   src/hosts/web/worldWorker.ts
   src/hosts/web/worldWorkerPlatform.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/shopkeeper terminal cells main: 504 modules, 537319 bytes minified
+demo/shopkeeper terminal cells main: 504 modules, 537435 bytes minified
   demo/shopkeeper/generated/config.ts
   demo/shopkeeper/generated/game.ts
   demo/shopkeeper/generated/inputActions.ts
@@ -13821,7 +13833,7 @@ demo/shopkeeper web cells page: 39 modules, 48978 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/shopkeeper web cells worker: 495 modules, 532551 bytes minified
+demo/shopkeeper web cells worker: 495 modules, 532667 bytes minified
   demo/shopkeeper/generated/config.ts
   demo/shopkeeper/generated/game.ts
   demo/shopkeeper/generated/inputActions.ts
@@ -14357,7 +14369,7 @@ demo/shopkeeper web pixels page: 39 modules, 42512 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/shopkeeper web pixels worker: 514 modules, 548526 bytes minified
+demo/shopkeeper web pixels worker: 515 modules, 548826 bytes minified
   demo/shopkeeper/generated/config.ts
   demo/shopkeeper/generated/game.ts
   demo/shopkeeper/generated/inputActions.ts
@@ -14411,7 +14423,9 @@ demo/shopkeeper web pixels worker: 514 modules, 548526 bytes minified
   src/backends/pixels/schemas.ts
   src/backends/pixels/uiCommandKindsDrawnElsewhere.ts
   src/backends/pixels/uiCommandSnapping.ts
+  src/backends/pixels/uiGlyphPlacement.ts
   src/backends/pixels/uiPixelDrawnCommands.ts
+  src/backends/pixels/uiPixelGlyphBlender.ts
   src/backends/pixels/uiPixelImages.ts
   src/backends/pixels/uiPixelPassSystem.ts
   src/backends/pixels/uiPixelScaleSnappingSystem.ts
@@ -14694,7 +14708,6 @@ demo/shopkeeper web pixels worker: 514 modules, 548526 bytes minified
   src/engine/ui/fields/uiNumberFieldText.ts
   src/engine/ui/fields/uiNumberFieldTextSystem.ts
   src/engine/ui/fields/uiNumberValue.ts
-  src/engine/ui/font/fontGlyphBlit.ts
   src/engine/ui/font/uiFontTextMetrics.ts
   src/engine/ui/font/uiFontTextPainter.ts
   src/engine/ui/font/uiFontTextSettings.ts
@@ -14910,7 +14923,7 @@ demo/shopkeeper web gpu page: 37 modules, 40599 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/shopkeeper web gpu worker: 556 modules, 620605 bytes minified
+demo/shopkeeper web gpu worker: 557 modules, 620905 bytes minified
   demo/shopkeeper/generated/config.ts
   demo/shopkeeper/generated/game.ts
   demo/shopkeeper/generated/inputActions.ts
@@ -15002,7 +15015,9 @@ demo/shopkeeper web gpu worker: 556 modules, 620605 bytes minified
   src/backends/pixels/schemas.ts
   src/backends/pixels/uiCommandKindsDrawnElsewhere.ts
   src/backends/pixels/uiCommandSnapping.ts
+  src/backends/pixels/uiGlyphPlacement.ts
   src/backends/pixels/uiPixelDrawnCommands.ts
+  src/backends/pixels/uiPixelGlyphBlender.ts
   src/backends/pixels/uiPixelImages.ts
   src/backends/pixels/uiPixelPassSystem.ts
   src/backends/pixels/uiPixelScaleSnappingSystem.ts
@@ -15288,7 +15303,6 @@ demo/shopkeeper web gpu worker: 556 modules, 620605 bytes minified
   src/engine/ui/fields/uiNumberFieldText.ts
   src/engine/ui/fields/uiNumberFieldTextSystem.ts
   src/engine/ui/fields/uiNumberValue.ts
-  src/engine/ui/font/fontGlyphBlit.ts
   src/engine/ui/font/uiFontTextMetrics.ts
   src/engine/ui/font/uiFontTextPainter.ts
   src/engine/ui/font/uiFontTextSettings.ts
@@ -15467,7 +15481,7 @@ demo/shopkeeper web gpu worker: 556 modules, 620605 bytes minified
   src/hosts/web/worldWorker.ts
   src/hosts/web/worldWorkerPlatform.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/tanks terminal cells main: 740 modules, 919850 bytes minified
+demo/tanks terminal cells main: 740 modules, 919966 bytes minified
   demo/tanks/generated/config.ts
   demo/tanks/generated/game.ts
   demo/tanks/generated/inputActions.ts
@@ -16268,7 +16282,7 @@ demo/tanks web cells page: 53 modules, 70131 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/tanks web cells worker: 727 modules, 910478 bytes minified
+demo/tanks web cells worker: 727 modules, 910594 bytes minified
   demo/tanks/generated/config.ts
   demo/tanks/generated/game.ts
   demo/tanks/generated/inputActions.ts
@@ -17050,7 +17064,7 @@ demo/tanks web pixels page: 53 modules, 63659 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/tanks web pixels worker: 757 modules, 933721 bytes minified
+demo/tanks web pixels worker: 758 modules, 934021 bytes minified
   demo/tanks/backend/pixels/tanksPixelsFitSystem.ts
   demo/tanks/generated/config.ts
   demo/tanks/generated/game.ts
@@ -17227,7 +17241,9 @@ demo/tanks web pixels worker: 757 modules, 933721 bytes minified
   src/backends/pixels/textSpritePixelPassSystem.ts
   src/backends/pixels/uiCommandKindsDrawnElsewhere.ts
   src/backends/pixels/uiCommandSnapping.ts
+  src/backends/pixels/uiGlyphPlacement.ts
   src/backends/pixels/uiPixelDrawnCommands.ts
+  src/backends/pixels/uiPixelGlyphBlender.ts
   src/backends/pixels/uiPixelImages.ts
   src/backends/pixels/uiPixelPassSystem.ts
   src/backends/pixels/uiPixelScaleSnappingSystem.ts
@@ -17668,7 +17684,6 @@ demo/tanks web pixels worker: 757 modules, 933721 bytes minified
   src/engine/ui/controls/uiToggleSystems.ts
   src/engine/ui/controls/uiToggleTheme.ts
   src/engine/ui/fields/uiNumberValue.ts
-  src/engine/ui/font/fontGlyphBlit.ts
   src/engine/ui/font/uiFontTextMetrics.ts
   src/engine/ui/font/uiFontTextPainter.ts
   src/engine/ui/font/uiFontTextSettings.ts
@@ -17860,7 +17875,7 @@ demo/tanks web gpu page: 51 modules, 61744 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/tanks web gpu worker: 799 modules, 1006080 bytes minified
+demo/tanks web gpu worker: 800 modules, 1006380 bytes minified
   demo/tanks/backend/gpu/tanksGpuFitSystem.ts
   demo/tanks/generated/config.ts
   demo/tanks/generated/game.ts
@@ -18075,7 +18090,9 @@ demo/tanks web gpu worker: 799 modules, 1006080 bytes minified
   src/backends/pixels/textSpritePixelPassSystem.ts
   src/backends/pixels/uiCommandKindsDrawnElsewhere.ts
   src/backends/pixels/uiCommandSnapping.ts
+  src/backends/pixels/uiGlyphPlacement.ts
   src/backends/pixels/uiPixelDrawnCommands.ts
+  src/backends/pixels/uiPixelGlyphBlender.ts
   src/backends/pixels/uiPixelImages.ts
   src/backends/pixels/uiPixelPassSystem.ts
   src/backends/pixels/uiPixelScaleSnappingSystem.ts
@@ -18519,7 +18536,6 @@ demo/tanks web gpu worker: 799 modules, 1006080 bytes minified
   src/engine/ui/controls/uiToggleSystems.ts
   src/engine/ui/controls/uiToggleTheme.ts
   src/engine/ui/fields/uiNumberValue.ts
-  src/engine/ui/font/fontGlyphBlit.ts
   src/engine/ui/font/uiFontTextMetrics.ts
   src/engine/ui/font/uiFontTextPainter.ts
   src/engine/ui/font/uiFontTextSettings.ts
@@ -18660,7 +18676,7 @@ demo/tanks web gpu worker: 799 modules, 1006080 bytes minified
   src/hosts/web/worldWorker.ts
   src/hosts/web/worldWorkerPlatform.ts
   src/hosts/web/worldWorkerProtocol.ts
-src/editor/app terminal cells main: 1278 modules, 1633793 bytes minified
+src/editor/app terminal cells main: 1276 modules, 1633657 bytes minified
   src/backends/cells/2d/spriteCellPassSettings.ts
   src/backends/cells/2d/spriteCellRasterizer.ts
   src/backends/cells/caretGlyphColor.ts
@@ -19449,7 +19465,6 @@ src/editor/app terminal cells main: 1278 modules, 1633793 bytes minified
   src/engine/rendering/text/asciiPixelFont.ts
   src/engine/rendering/text/canvasFontFace.ts
   src/engine/rendering/text/fontFaceGlyphs.ts
-  src/engine/rendering/text/glyphSource.ts
   src/engine/rendering/text/hostGlyphSource.ts
   src/engine/rendering/text/pixelFont.ts
   src/engine/rendering/textCellRow.ts
@@ -19649,7 +19664,6 @@ src/editor/app terminal cells main: 1278 modules, 1633793 bytes minified
   src/engine/ui/foldout/uiFoldoutSystem.ts
   src/engine/ui/foldout/uiFoldoutSystems.ts
   src/engine/ui/foldout/uiFoldoutTheme.ts
-  src/engine/ui/font/fontGlyphBlit.ts
   src/engine/ui/font/uiFontTextMetrics.ts
   src/engine/ui/font/uiFontTextPainter.ts
   src/engine/ui/font/uiFontTextSettings.ts
@@ -19980,7 +19994,7 @@ src/editor/app web cells page: 34 modules, 41088 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-src/editor/app web cells worker: 1268 modules, 1620339 bytes minified
+src/editor/app web cells worker: 1267 modules, 1620205 bytes minified
   src/backends/cells/2d/spriteCellPassSettings.ts
   src/backends/cells/2d/spriteCellRasterizer.ts
   src/backends/cells/caretGlyphColor.ts
@@ -20967,7 +20981,6 @@ src/editor/app web cells worker: 1268 modules, 1620339 bytes minified
   src/engine/ui/foldout/uiFoldoutSystem.ts
   src/engine/ui/foldout/uiFoldoutSystems.ts
   src/engine/ui/foldout/uiFoldoutTheme.ts
-  src/engine/ui/font/fontGlyphBlit.ts
   src/engine/ui/font/uiFontTextMetrics.ts
   src/engine/ui/font/uiFontTextPainter.ts
   src/engine/ui/font/uiFontTextSettings.ts
@@ -21286,7 +21299,7 @@ src/editor/app web pixels page: 36 modules, 34981 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-src/editor/app web pixels worker: 1280 modules, 1632124 bytes minified
+src/editor/app web pixels worker: 1281 modules, 1632423 bytes minified
   src/backends/cells/cellFrame.ts
   src/backends/pixels/2d/spritePixelPassSettings.ts
   src/backends/pixels/2d/spritePixelRasterizer.ts
@@ -21309,9 +21322,11 @@ src/editor/app web pixels worker: 1280 modules, 1632124 bytes minified
   src/backends/pixels/pixelsUiWorldViewPasses.ts
   src/backends/pixels/uiCommandKindsDrawnElsewhere.ts
   src/backends/pixels/uiCommandSnapping.ts
+  src/backends/pixels/uiGlyphPlacement.ts
   src/backends/pixels/uiLinesPixelPainter.ts
   src/backends/pixels/uiLinesPixelPassSystem.ts
   src/backends/pixels/uiPixelDrawnCommands.ts
+  src/backends/pixels/uiPixelGlyphBlender.ts
   src/backends/pixels/uiPixelImages.ts
   src/backends/pixels/uiPixelPassSystem.ts
   src/backends/pixels/uiPixelScaleSnappingSystem.ts
@@ -22285,7 +22300,6 @@ src/editor/app web pixels worker: 1280 modules, 1632124 bytes minified
   src/engine/ui/foldout/uiFoldoutSystem.ts
   src/engine/ui/foldout/uiFoldoutSystems.ts
   src/engine/ui/foldout/uiFoldoutTheme.ts
-  src/engine/ui/font/fontGlyphBlit.ts
   src/engine/ui/font/uiFontTextMetrics.ts
   src/engine/ui/font/uiFontTextPainter.ts
   src/engine/ui/font/uiFontTextSettings.ts
@@ -22602,7 +22616,7 @@ src/editor/app web gpu page: 34 modules, 33072 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-src/editor/app web gpu worker: 1328 modules, 1707169 bytes minified
+src/editor/app web gpu worker: 1330 modules, 1712347 bytes minified
   src/backends/cells/cellFrame.ts
   src/backends/gpu/gpuBackend.ts
   src/backends/gpu/gpuCamera.ts
@@ -22645,6 +22659,7 @@ src/editor/app web gpu worker: 1328 modules, 1707169 bytes minified
   src/backends/gpu/shaders/worldViewShader.ts
   src/backends/gpu/ui/shaders/uiGpuDraw.wgsl.generated.ts
   src/backends/gpu/ui/shaders/uiGpuDrawShader.ts
+  src/backends/gpu/ui/uiGlyphAtlas.ts
   src/backends/gpu/ui/uiGpuDrawParameter.ts
   src/backends/gpu/ui/uiGpuDrawing.ts
   src/backends/gpu/ui/uiGpuInstanceBuilder.ts
@@ -22671,9 +22686,11 @@ src/editor/app web gpu worker: 1328 modules, 1707169 bytes minified
   src/backends/pixels/pixelsUiTogglePasses.ts
   src/backends/pixels/uiCommandKindsDrawnElsewhere.ts
   src/backends/pixels/uiCommandSnapping.ts
+  src/backends/pixels/uiGlyphPlacement.ts
   src/backends/pixels/uiLinesPixelPainter.ts
   src/backends/pixels/uiLinesPixelPassSystem.ts
   src/backends/pixels/uiPixelDrawnCommands.ts
+  src/backends/pixels/uiPixelGlyphBlender.ts
   src/backends/pixels/uiPixelImages.ts
   src/backends/pixels/uiPixelPassSystem.ts
   src/backends/pixels/uiPixelScaleSnappingSystem.ts
@@ -23648,7 +23665,6 @@ src/editor/app web gpu worker: 1328 modules, 1707169 bytes minified
   src/engine/ui/foldout/uiFoldoutSystem.ts
   src/engine/ui/foldout/uiFoldoutSystems.ts
   src/engine/ui/foldout/uiFoldoutTheme.ts
-  src/engine/ui/font/fontGlyphBlit.ts
   src/engine/ui/font/uiFontTextMetrics.ts
   src/engine/ui/font/uiFontTextPainter.ts
   src/engine/ui/font/uiFontTextSettings.ts
