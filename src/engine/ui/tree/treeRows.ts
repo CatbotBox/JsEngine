@@ -119,6 +119,7 @@ export function flattenTree<Node, Key>(roots: readonly Node[], shape: TreeShape<
             const parentVisit = visits[i].parentVisit;
             if (shown[i] && parentVisit !== NO_PARENT_VISIT) shown[parentVisit] = true;
         }
+        for (let i = 0; i < visits.length; i++) if (visits[i].underCollapsed) shown[i] = false;
     }
     const rows: TreeRow<Key>[] = [];
     const rowOfVisit: number[] = [];
@@ -129,7 +130,7 @@ export function flattenTree<Node, Key>(roots: readonly Node[], shape: TreeShape<
         const {node, depth, parentVisit} = visits[i];
         const key = shape.keyOf(node);
         const hasChildren = shape.childrenOf(node).length > 0;
-        const expanded = hasChildren && (searching || !flattening.isCollapsed(key));
+        const expanded = hasChildren && !flattening.isCollapsed(key);
         if (rows.length >= flattening.rowLimit) {
             hiddenCount++;
             continue;

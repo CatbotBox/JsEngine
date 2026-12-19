@@ -90,12 +90,24 @@ describe("flattenTree", () => {
         expect(shownRows(flattenTree(roots, KEY_SHAPE, flattening(new Set([1]))))).toEqual(["0:1", "0:5"]);
     });
 
-    test("a search keeps the ancestors of every match and shows them expanded, even when collapsed", () => {
-        const rows = flattenTree(roots, KEY_SHAPE, flattening(new Set([1, 2]), UNLIMITED_TREE_ROWS, key => key === 3));
+    test("a search keeps the ancestors of every match and shows them expanded", () => {
+        const rows = flattenTree(roots, KEY_SHAPE, flattening(NOTHING_COLLAPSED, UNLIMITED_TREE_ROWS, key => key === 3));
         expect(shownRows(rows)).toEqual(["0:1", "1:2", "2:3"]);
         expect(rows.rows.map(row => row.expanded)).toEqual([true, true, false]);
         expect(rows.rows.map(row => row.parentRow)).toEqual([NO_PARENT_ROW, 0, 1]);
         expect(shownRows(flattenTree(roots, KEY_SHAPE, flattening(NOTHING_COLLAPSED, UNLIMITED_TREE_ROWS, () => false)))).toEqual([]);
+    });
+
+    test("collapsing a search result hides the matches under it and reports it collapsed, and expanding it shows them again", () => {
+        const matchesLensAndLight = (key: number): boolean => key === 3 || key === 4;
+        const collapsedCamera = flattenTree(roots, KEY_SHAPE, flattening(new Set([2]), UNLIMITED_TREE_ROWS, matchesLensAndLight));
+        expect(shownRows(collapsedCamera)).toEqual(["0:1", "1:2", "1:4"]);
+        expect(collapsedCamera.rows.map(row => row.expanded)).toEqual([true, false, false]);
+        const collapsedWorld = flattenTree(roots, KEY_SHAPE, flattening(new Set([1]), UNLIMITED_TREE_ROWS, matchesLensAndLight));
+        expect(shownRows(collapsedWorld)).toEqual(["0:1"]);
+        expect(collapsedWorld.rows[0].expanded).toBe(false);
+        const expandedAgain = flattenTree(roots, KEY_SHAPE, flattening(NOTHING_COLLAPSED, UNLIMITED_TREE_ROWS, matchesLensAndLight));
+        expect(shownRows(expandedAgain)).toEqual(["0:1", "1:2", "2:3", "1:4"]);
     });
 
     test("rows past the limit are counted, not shown", () => {
