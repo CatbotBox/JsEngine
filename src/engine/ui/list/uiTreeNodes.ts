@@ -3,7 +3,7 @@ import type {TreeRow} from "../tree/treeRows";
 import {isRowIndex, NO_ROW_INDEX} from "./uiRowIndex";
 import {UiTreeSources} from "./uiTreeSources";
 import type {UiTreeSource} from "./uiTreeSources";
-import {UiTreeView} from "./uiTreeView";
+import {isTreeSearching, UiTreeView} from "./uiTreeView";
 import type {UiTreeKey} from "./uiTreeView";
 import {UiTreeViewState} from "./uiTreeViewState";
 
@@ -62,6 +62,10 @@ export function setTreeNodesExpanded(world: World, view: Entity, keys: readonly 
     const state = stateOf(world, view);
     const component = world.entityManager.getComponent<UiTreeView>(view, UiTreeView);
     if (state === undefined || component === undefined) return;
+    if (isTreeSearching(component)) {
+        state.setSearchResultsExpanded(keys, expanded);
+        return;
+    }
     const toggles = expanded === component.startCollapsed;
     let toggled: Set<UiTreeKey> | undefined;
     for (const key of keys) {

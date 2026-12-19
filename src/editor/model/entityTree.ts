@@ -40,9 +40,11 @@ export function entityTreeRows(
     rowLimit: number,
     collapsed: ReadonlySet<Entity> = NOTHING_COLLAPSED,
 ): EntityTreeRows {
+    const searching = !isEmptySearch(search);
+    const shownCollapsed = searching ? NOTHING_COLLAPSED : collapsed;
     const flattened = flattenTree(roots, SUMMARY_SHAPE, {
-        isCollapsed: summary => collapsed.has(summary.entity),
-        matches: isEmptySearch(search) ? undefined : summary => matchesHierarchySearch(search, entitySummaryLabel(summary), summary.componentTypeNames),
+        isCollapsed: summary => shownCollapsed.has(summary.entity),
+        matches: searching ? summary => matchesHierarchySearch(search, entitySummaryLabel(summary), summary.componentTypeNames) : undefined,
         rowLimit,
     });
     const rows = flattened.rows.map(row => ({summary: row.key, depth: row.depth, hasChildren: row.hasChildren, expanded: row.expanded}));

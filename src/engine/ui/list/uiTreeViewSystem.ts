@@ -25,11 +25,11 @@ import {isOnTreeDisclosure} from "./uiTreeDisclosure";
 import {setTreeNodeExpanded, treeKeysAt, treeRowAt} from "./uiTreeNodes";
 import {UiTreeSources} from "./uiTreeSources";
 import type {UiTreeSource} from "./uiTreeSources";
-import {UiTreeView} from "./uiTreeView";
+import {isTreeSearching, UiTreeView} from "./uiTreeView";
 import type {UiTreeKey} from "./uiTreeView";
 import {UiTreeViewKeys} from "./uiTreeViewKeys";
 import {UiTreeViewLabels} from "./uiTreeViewLabels";
-import {NO_DRAGGED_TREE_KEYS, NO_TREE_ROWS, UiTreeViewState, UNBUILT_TREE_VERSION} from "./uiTreeViewState";
+import {NO_DRAGGED_TREE_KEYS, NO_SEARCH_COLLAPSED_TREE_KEYS, NO_TREE_ROWS, UiTreeViewState, UNBUILT_TREE_VERSION} from "./uiTreeViewState";
 import {UiListSystem} from "./uiListSystem";
 import {UiTextFieldHostSystem} from "../textField/uiTextFieldHostSystem";
 import type {SystemCtor} from "../../core/system";
@@ -37,7 +37,6 @@ import type {SystemCtor} from "../../core/system";
 const VIEW_COMPONENTS = {read: {view: UiTreeView, state: UiTreeViewState, list: UiList}};
 const VIEW_OPTIONS = {includeEntity: true as const};
 const NO_POSITION = 0;
-const EMPTY_SEARCH_LENGTH = 0;
 const NO_HOVER_MS = 0;
 
 export const TREE_HOVER_EXPAND_MS = 600;
@@ -55,18 +54,22 @@ class UiTreeSourceShape implements TreeShape<UiTreeKey, UiTreeKey> {
     }
 }
 
-function searchMatcher(source: UiTreeSource, view: Entity, search: string): ((key: UiTreeKey) => boolean) | undefined {
+function searchMatcher(source: UiTreeSource, view: Entity, search: string): (key: UiTreeKey) => boolean {
     const query = search.trim();
-    if (query.length === EMPTY_SEARCH_LENGTH) return undefined;
     const matches = source.matches;
     if (matches !== undefined) return key => matches.call(source, view, key, query);
     const lowered = query.toLowerCase();
     return key => source.labelOf(view, key).toLowerCase().includes(lowered);
 }
 
-function flatteningOf(source: UiTreeSource, view: Entity, component: Readonly<UiTreeView>, toggled: ReadonlySet<UiTreeKey>): TreeFlattening<UiTreeKey> {
+function flatteningOf(source: UiTreeSource, view: Entity, component: Readonly<UiTreeView>, state: Readonly<UiTreeViewState>): TreeFlattening<UiTreeKey> {
+    if (isTreeSearching(component)) {
+        const searchCollapsed = state.searchCollapsed;
+        return {isCollapsed: key => searchCollapsed.has(key), matches: searchMatcher(source, view, component.search), rowLimit: UNLIMITED_TREE_ROWS};
+    }
     const startCollapsed = component.startCollapsed;
-    return {isCollapsed: key => toggled.has(key) !== startCollapsed, matches: searchMatcher(source, view, component.search), rowLimit: UNLIMITED_TREE_ROWS};
+    const toggled = state.toggled;
+    return {isCollapsed: key => toggled.has(key) !== startCollapsed, rowLimit: UNLIMITED_TREE_ROWS};
 }
 
 function shownAncestorRow(previous: readonly TreeRow<UiTreeKey>[], index: number, rowOfKey: ReadonlyMap<UiTreeKey, number>): number {
@@ -80,7 +83,7 @@ function shownAncestorRow(previous: readonly TreeRow<UiTreeKey>[], index: number
 function needsBuild(entity: Entity, view: Readonly<UiTreeView>, state: Readonly<UiTreeViewState>, source: UiTreeSource | undefined): boolean {
     if (source === undefined) return state.builtSource !== undefined;
     return source !== state.builtSource || source.versionOf(entity) !== state.builtVersion || view.search !== state.builtSearch
-        || state.toggled !== state.builtToggled || view.startCollapsed !== state.builtStartCollapsed;
+        || state.toggled !== state.builtToggled || state.searchCollapsed !== state.builtSearchCollapsed || view.startCollapsed !== state.builtStartCollapsed;
 }
 
 export class UiTreeViewSystem extends System {
@@ -146,8 +149,8 @@ export class UiTreeViewSystem extends System {
         const selectedKeys = remaps ? treeKeysAt(previous, selection.selected) : [];
         const anchorKey = remaps && isRowIndex(selection.anchor, previous.length) ? previous[selection.anchor].key : undefined;
         const cursor = selection?.cursor ?? NO_ROW_INDEX;
-        const toggled = state.toggled;
-        const rows = source === undefined ? NO_TREE_ROWS : flattenTree(source.rootsOf(entity), new UiTreeSourceShape(source, entity), flatteningOf(source, entity, view, toggled)).rows;
+        if (view.search !== state.builtSearch) state.searchCollapsed = NO_SEARCH_COLLAPSED_TREE_KEYS;
+        const rows = source === undefined ? NO_TREE_ROWS : flattenTree(source.rootsOf(entity), new UiTreeSourceShape(source, entity), flatteningOf(source, entity, view, state)).rows;
         const rowOfKey = new Map<UiTreeKey, number>();
         for (let index = 0; index < rows.length; index++) rowOfKey.set(rows[index].key, index);
         state.rows = rows;
@@ -155,7 +158,8 @@ export class UiTreeViewSystem extends System {
         state.builtSource = source;
         state.builtVersion = source?.versionOf(entity) ?? UNBUILT_TREE_VERSION;
         state.builtSearch = view.search;
-        state.builtToggled = toggled;
+        state.builtToggled = state.toggled;
+        state.builtSearchCollapsed = state.searchCollapsed;
         state.builtStartCollapsed = view.startCollapsed;
         const list = entityManager.getComponent<UiList>(entity, UiList)!;
         if (list.rowCount !== rows.length) list.rowCount = rows.length;
