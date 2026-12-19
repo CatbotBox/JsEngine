@@ -7,6 +7,8 @@ import {responseFailure} from "./httpFetch";
 import type {HttpFetch, HttpRequestInit, HttpResponseLike} from "./httpFetch";
 import {ServerEventStream} from "./serverEvents";
 import type {StreamingFetch} from "./serverEvents";
+import {DEFAULT_NEW_PROJECT_TEMPLATE} from "./newProjectTemplates";
+import type {NewProjectTemplate} from "./newProjectTemplates";
 import {editorSettingsOf} from "./editorSettings";
 import type {EditorSettings, GameTarget} from "./editorSettings";
 import {
@@ -118,8 +120,8 @@ export class ProjectServerClient {
         return await this.post<OpenProjectResult>("open", body);
     }
 
-    public async create(path: string, name: string): Promise<OpenProjectResult> {
-        const body: CreateProjectRequest = {path, name};
+    public async create(path: string, name: string, template: NewProjectTemplate = DEFAULT_NEW_PROJECT_TEMPLATE): Promise<OpenProjectResult> {
+        const body: CreateProjectRequest = {path, name, template};
         return await this.post<OpenProjectResult>("create", body);
     }
 

@@ -1,4 +1,6 @@
 import {errorText} from "./errorText";
+import {newProjectFolderPath, newProjectRequestProblem, NO_PROJECT_CREATION} from "./newProjectForm";
+import type {NewProjectRequest} from "./newProjectForm";
 import {forgetRecentProject, readRecentProjects, rememberRecentProject} from "./recentProjects";
 import type {KeyValueStorage, RecentProject} from "./recentProjects";
 
@@ -14,6 +16,7 @@ export type ProjectServerProbe =
 export interface ProjectOpener {
     open(projectPath: string, pairingCodeOrNone?: string): Promise<ProjectOpening>;
     probe?(): Promise<ProjectServerProbe>;
+    create?(projectFolder: string, request: NewProjectRequest): Promise<ProjectOpening>;
 }
 
 export type ProjectStartPhase = "choosing" | "opening" | "opened";
@@ -31,6 +34,9 @@ export class ProjectStart {
     private _problem: string | undefined;
     private _opening = "";
     private _pairingNeeded = false;
+    private _newProjectShown = false;
+    private _creating = false;
+    private _newProjectProblem: string | undefined;
     private _recent: readonly RecentProject[];
 
     public constructor(private readonly _storage: KeyValueStorage | undefined, private readonly _nowMs: () => number) {
@@ -53,6 +59,28 @@ export class ProjectStart {
         return this._pairingNeeded;
     }
 
+    public get newProjectShown(): boolean {
+        return this._newProjectShown && this.screenShown;
+    }
+
+    public get creating(): boolean {
+        return this._creating;
+    }
+
+    public get newProjectProblem(): string | undefined {
+        return this._newProjectProblem;
+    }
+
+    public openNewProject(): void {
+        this._newProjectShown = true;
+        this._newProjectProblem = undefined;
+    }
+
+    public closeNewProject(): void {
+        this._newProjectShown = false;
+        this._newProjectProblem = undefined;
+    }
+
     public get recent(): readonly RecentProject[] {
         return this._recent;
     }
@@ -67,6 +95,7 @@ export class ProjectStart {
         this._openedFrom = "startScreen";
         this._problem = undefined;
         this._pairingNeeded = false;
+        this._newProjectShown = false;
         this._recent = readRecentProjects(this._storage);
     }
 
@@ -99,18 +128,37 @@ export class ProjectStart {
             this._problem = FOLDER_PATH_NEEDED;
             return;
         }
-        this._phase = "opening";
         this._openedFrom = openedFrom;
+        const opening = await this.attempt(folder, () => opener.open(folder, pairingCodeOrNone));
+        this._pairingNeeded = opening.kind === "needsPairing";
+        if (opening.kind !== "opened") this._problem = opening.problem;
+    }
+
+    public async create(request: NewProjectRequest, opener: ProjectOpener): Promise<void> {
+        if (this._phase !== "choosing") return;
+        const create = opener.create;
+        this._newProjectProblem = newProjectRequestProblem(request) ?? (create === undefined ? NO_PROJECT_CREATION : undefined);
+        if (this._newProjectProblem !== undefined || create === undefined) return;
+        const folder = newProjectFolderPath(request);
+        this._openedFrom = "startScreen";
+        this._creating = true;
+        const opening = await this.attempt(folder, () => create.call(opener, folder, request));
+        this._creating = false;
+        if (opening.kind !== "opened") this._newProjectProblem = opening.problem;
+    }
+
+    private async attempt(folder: string, opening: () => Promise<ProjectOpening>): Promise<ProjectOpening> {
+        this._phase = "opening";
         this._problem = undefined;
         this._opening = folder;
-        const opening = await opener.open(folder, pairingCodeOrNone).catch((error: unknown): ProjectOpening => ({kind: "failed", problem: errorText(error)}));
-        this._pairingNeeded = opening.kind === "needsPairing";
-        if (opening.kind !== "opened") {
+        const opened = await opening().catch((error: unknown): ProjectOpening => ({kind: "failed", problem: errorText(error)}));
+        if (opened.kind !== "opened") {
             this._phase = "choosing";
-            this._problem = opening.problem;
-            return;
+            return opened;
         }
-        this._recent = rememberRecentProject(this._storage, opening.path, opening.name, this._nowMs());
+        this._recent = rememberRecentProject(this._storage, opened.path, opened.name, this._nowMs());
+        this._newProjectShown = false;
         this._phase = "opened";
+        return opened;
     }
 }

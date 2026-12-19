@@ -7,6 +7,8 @@ import {launchedInsideAnEditor, nestingRefusalOf, projectWorldQueryOf} from "../
 import type {LaunchParameterLookup} from "../../model/editorNesting";
 import type {EditorNoticeLevel} from "../../model/editorSession";
 import {errorText} from "../../model/errorText";
+import {NO_PROJECT_CREATION} from "../../model/newProjectForm";
+import type {NewProjectRequest} from "../../model/newProjectForm";
 import {pairedConnection} from "../../model/projectServerPairing";
 import type {ProjectOpener, ProjectOpening, ProjectServerProbe} from "../../model/projectStart";
 import {providedProjectWorldHost} from "../../model/providedProjectWorldHost";
@@ -133,23 +135,42 @@ async function openProjectSession(project: EditorAppProject, launch: ProjectSess
     return {kind: "failed", problem};
 }
 
+async function createProjectSession(project: EditorAppProject, launch: ProjectSessionLaunch, unauthorizedHost: ProjectWorldHost, request: NewProjectRequest): Promise<ProjectOpening> {
+    const authorized = await authorizedHost(project, unauthorizedHost, undefined);
+    if ("kind" in authorized) return {kind: "failed", problem: authorized.problem};
+    if (authorized.sharedOriginOrNone !== undefined) return {kind: "failed", problem: sharedServerCreationProblem(authorized.sharedOriginOrNone)};
+    const connection = await ProjectServerClient.connection(authorized.host.fetch);
+    if (connection.kind !== "connected") return {kind: "failed", problem: NO_PROJECT_CREATION};
+    const created = await connection.client.create(launch.projectPath, request.name, request.template);
+    return await openProjectSession(project, {...launch, projectPath: created.path}, unauthorizedHost, undefined);
+}
+
+function sharedServerCreationProblem(origin: string): string {
+    return `This editor edits the project ${origin} shares, so it cannot make projects on that machine; make the project there, or start your own editor with jsengine edit --app`;
+}
+
 function failedOpening(project: EditorAppProject, problem: string): Promise<ProjectOpening> {
     project.notice("error", problem);
     return Promise.resolve({kind: "failed", problem});
 }
 
+type SessionStart = (launch: ProjectSessionLaunch, host: ProjectWorldHost) => Promise<ProjectOpening>;
+
+function startedSession(world: World, project: EditorAppProject, projectPath: string, start: SessionStart): Promise<ProjectOpening> {
+    const parameters = world.resources.tryGet(LaunchParameters);
+    const refusal = nestingRefusalOf(parameters);
+    if (refusal !== undefined) return failedOpening(project, refusal);
+    const host = projectWorldHostOrNone(world, parameters);
+    if (host === undefined) return failedOpening(project, NO_PROJECT_WORLD_HOST_STATUS);
+    const backend = activeRenderBackend(world);
+    if (backend === undefined) return failedOpening(project, NO_RENDER_BACKEND_STATUS);
+    return start({projectPath, backend, launchQuery: projectWorldQueryOf(parameters)}, host);
+}
+
 export function projectOpenerOf(world: World, project: EditorAppProject): ProjectOpener {
     return {
-        open: (projectPath, pairingCodeOrNone) => {
-            const parameters = world.resources.tryGet(LaunchParameters);
-            const refusal = nestingRefusalOf(parameters);
-            if (refusal !== undefined) return failedOpening(project, refusal);
-            const host = projectWorldHostOrNone(world, parameters);
-            if (host === undefined) return failedOpening(project, NO_PROJECT_WORLD_HOST_STATUS);
-            const backend = activeRenderBackend(world);
-            if (backend === undefined) return failedOpening(project, NO_RENDER_BACKEND_STATUS);
-            return openProjectSession(project, {projectPath, backend, launchQuery: projectWorldQueryOf(parameters)}, host, pairingCodeOrNone);
-        },
+        open: (projectPath, pairingCodeOrNone) => startedSession(world, project, projectPath, (launch, host) => openProjectSession(project, launch, host, pairingCodeOrNone)),
+        create: (projectFolder, request) => startedSession(world, project, projectFolder, (launch, host) => createProjectSession(project, launch, host, request)),
         probe: async () => {
             const parameters = world.resources.tryGet(LaunchParameters);
             const host = nestingRefusalOf(parameters) === undefined ? projectWorldHostOrNone(world, parameters) : undefined;

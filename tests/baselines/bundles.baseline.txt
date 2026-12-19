@@ -18588,7 +18588,7 @@ demo/tanks web gpu worker: 794 modules, 1005040 bytes minified
   src/hosts/web/worldWorker.ts
   src/hosts/web/worldWorkerPlatform.ts
   src/hosts/web/worldWorkerProtocol.ts
-src/editor/app terminal cells main: 1273 modules, 1627371 bytes minified
+src/editor/app terminal cells main: 1278 modules, 1633751 bytes minified
   src/backends/cells/2d/spriteCellPassSettings.ts
   src/backends/cells/2d/spriteCellRasterizer.ts
   src/backends/cells/caretGlyphColor.ts
@@ -18795,6 +18795,9 @@ src/editor/app terminal cells main: 1273 modules, 1627371 bytes minified
   src/editor/app/scripts/networkComponents.ts
   src/editor/app/scripts/networkPage.ts
   src/editor/app/scripts/networkPanel.ts
+  src/editor/app/scripts/newProject.ts
+  src/editor/app/scripts/newProjectModal.ts
+  src/editor/app/scripts/newProjectState.ts
   src/editor/app/scripts/noticeToasts.ts
   src/editor/app/scripts/numberDrawer.ts
   src/editor/app/scripts/numberFlags.ts
@@ -19064,6 +19067,7 @@ src/editor/app terminal cells main: 1273 modules, 1627371 bytes minified
   src/editor/model/networkSessionLines.ts
   src/editor/model/networkSessionProtocol.ts
   src/editor/model/networkSessionsWatch.ts
+  src/editor/model/newProjectForm.ts
   src/editor/model/numberFieldFlags.ts
   src/editor/model/playCommands.ts
   src/editor/model/playModeRules.ts
@@ -19202,6 +19206,7 @@ src/editor/app terminal cells main: 1273 modules, 1627371 bytes minified
   src/editor/project/httpFetch.ts
   src/editor/project/httpProjectFileSystem.ts
   src/editor/project/networkPlaySettings.ts
+  src/editor/project/newProjectTemplates.ts
   src/editor/project/projectFileServing.ts
   src/editor/project/projectFileVersions.ts
   src/editor/project/projectFilesProtocol.ts
@@ -19903,7 +19908,7 @@ src/editor/app web cells page: 34 modules, 41088 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-src/editor/app web cells worker: 1263 modules, 1613971 bytes minified
+src/editor/app web cells worker: 1268 modules, 1620339 bytes minified
   src/backends/cells/2d/spriteCellPassSettings.ts
   src/backends/cells/2d/spriteCellRasterizer.ts
   src/backends/cells/caretGlyphColor.ts
@@ -20111,6 +20116,9 @@ src/editor/app web cells worker: 1263 modules, 1613971 bytes minified
   src/editor/app/scripts/networkComponents.ts
   src/editor/app/scripts/networkPage.ts
   src/editor/app/scripts/networkPanel.ts
+  src/editor/app/scripts/newProject.ts
+  src/editor/app/scripts/newProjectModal.ts
+  src/editor/app/scripts/newProjectState.ts
   src/editor/app/scripts/noticeToasts.ts
   src/editor/app/scripts/numberDrawer.ts
   src/editor/app/scripts/numberFlags.ts
@@ -20380,6 +20388,7 @@ src/editor/app web cells worker: 1263 modules, 1613971 bytes minified
   src/editor/model/networkSessionLines.ts
   src/editor/model/networkSessionProtocol.ts
   src/editor/model/networkSessionsWatch.ts
+  src/editor/model/newProjectForm.ts
   src/editor/model/numberFieldFlags.ts
   src/editor/model/playCommands.ts
   src/editor/model/playModeRules.ts
@@ -20518,6 +20527,7 @@ src/editor/app web cells worker: 1263 modules, 1613971 bytes minified
   src/editor/project/httpFetch.ts
   src/editor/project/httpProjectFileSystem.ts
   src/editor/project/networkPlaySettings.ts
+  src/editor/project/newProjectTemplates.ts
   src/editor/project/projectFileServing.ts
   src/editor/project/projectFileVersions.ts
   src/editor/project/projectFilesProtocol.ts
@@ -21204,7 +21214,7 @@ src/editor/app web pixels page: 36 modules, 34981 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-src/editor/app web pixels worker: 1271 modules, 1624820 bytes minified
+src/editor/app web pixels worker: 1276 modules, 1631192 bytes minified
   src/backends/cells/cellFrame.ts
   src/backends/pixels/2d/spritePixelPassSettings.ts
   src/backends/pixels/2d/spritePixelRasterizer.ts
@@ -21419,6 +21429,9 @@ src/editor/app web pixels worker: 1271 modules, 1624820 bytes minified
   src/editor/app/scripts/networkComponents.ts
   src/editor/app/scripts/networkPage.ts
   src/editor/app/scripts/networkPanel.ts
+  src/editor/app/scripts/newProject.ts
+  src/editor/app/scripts/newProjectModal.ts
+  src/editor/app/scripts/newProjectState.ts
   src/editor/app/scripts/noticeToasts.ts
   src/editor/app/scripts/numberDrawer.ts
   src/editor/app/scripts/numberFlags.ts
@@ -21688,6 +21701,7 @@ src/editor/app web pixels worker: 1271 modules, 1624820 bytes minified
   src/editor/model/networkSessionLines.ts
   src/editor/model/networkSessionProtocol.ts
   src/editor/model/networkSessionsWatch.ts
+  src/editor/model/newProjectForm.ts
   src/editor/model/numberFieldFlags.ts
   src/editor/model/playCommands.ts
   src/editor/model/playModeRules.ts
@@ -21826,6 +21840,7 @@ src/editor/app web pixels worker: 1271 modules, 1624820 bytes minified
   src/editor/project/httpFetch.ts
   src/editor/project/httpProjectFileSystem.ts
   src/editor/project/networkPlaySettings.ts
+  src/editor/project/newProjectTemplates.ts
   src/editor/project/projectFileServing.ts
   src/editor/project/projectFileVersions.ts
   src/editor/project/projectFilesProtocol.ts
@@ -22511,7 +22526,7 @@ src/editor/app web gpu page: 34 modules, 33072 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-src/editor/app web gpu worker: 1312 modules, 1688926 bytes minified
+src/editor/app web gpu worker: 1317 modules, 1695301 bytes minified
   src/backends/cells/cellFrame.ts
   src/backends/gpu/gpuBackend.ts
   src/backends/gpu/gpuCamera.ts
@@ -22763,6 +22778,9 @@ src/editor/app web gpu worker: 1312 modules, 1688926 bytes minified
   src/editor/app/scripts/networkComponents.ts
   src/editor/app/scripts/networkPage.ts
   src/editor/app/scripts/networkPanel.ts
+  src/editor/app/scripts/newProject.ts
+  src/editor/app/scripts/newProjectModal.ts
+  src/editor/app/scripts/newProjectState.ts
   src/editor/app/scripts/noticeToasts.ts
   src/editor/app/scripts/numberDrawer.ts
   src/editor/app/scripts/numberFlags.ts
@@ -23032,6 +23050,7 @@ src/editor/app web gpu worker: 1312 modules, 1688926 bytes minified
   src/editor/model/networkSessionLines.ts
   src/editor/model/networkSessionProtocol.ts
   src/editor/model/networkSessionsWatch.ts
+  src/editor/model/newProjectForm.ts
   src/editor/model/numberFieldFlags.ts
   src/editor/model/playCommands.ts
   src/editor/model/playModeRules.ts
@@ -23170,6 +23189,7 @@ src/editor/app web gpu worker: 1312 modules, 1688926 bytes minified
   src/editor/project/httpFetch.ts
   src/editor/project/httpProjectFileSystem.ts
   src/editor/project/networkPlaySettings.ts
+  src/editor/project/newProjectTemplates.ts
   src/editor/project/projectFileServing.ts
   src/editor/project/projectFileVersions.ts
   src/editor/project/projectFilesProtocol.ts

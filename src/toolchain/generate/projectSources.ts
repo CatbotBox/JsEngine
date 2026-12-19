@@ -102,6 +102,10 @@ function resolvesEngine(projectFolder: string, options: ts.CompilerOptions): boo
     return ts.resolveModuleName(ENGINE_IMPORT_PREFIX + ENGINE_ROOT_ENTRY_POINT, probe, options, ts.sys).resolvedModule !== undefined;
 }
 
+export function projectResolvesEngine(projectFolder: string): boolean {
+    return resolvesEngine(resolve(projectFolder), projectCompilerOptions());
+}
+
 function foreignEngineRoot(program: ts.Program, projectFolder: string, engineDirectory: string): string | undefined {
     for (const sourceFile of program.getSourceFiles()) {
         const fileName = toPosix(resolve(sourceFile.fileName));

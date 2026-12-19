@@ -49,6 +49,11 @@ export const USAGE = `jsengine <command> [options] (runs under bun)
             --target terminal opens the engine-drawn editor in this terminal (cells, under bun), its project server in-process
   migrate   [--project <dir>] [--check]         rewrites the project's older .scene.json, .prefab.json and .asset.json
             files at the current version and lists them; --check lists them and fails instead of writing
+  new       <dir> [--name <name>] [--template empty|2d|3d]
+            makes a new project in <dir>, which must be empty or not exist yet: empty is a start scene with a
+            camera; 2d adds a sprite, an input map and a script that moves it with the arrow keys or WASD; 3d adds
+            a light, a cube and a script that spins it (default empty, name from the folder); links it to this
+            checkout's engine packages when it lies outside it, and generates generated/
   link      [--project <dir>]                   points the project's package.json at this checkout's engine packages
             (link:), writes a tsconfig.json if it has none and runs bun install
   import    aseprite <json> [--project <dir>] [--out <path>] [--force]

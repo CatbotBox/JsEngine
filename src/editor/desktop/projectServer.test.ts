@@ -7,7 +7,7 @@ import {externalOpenCommand, splitCommandLine} from "./externalEditor";
 import type {ProjectServer} from "./projectServer";
 import type {ToolchainOutput} from "./projectToolchain";
 import {PROJECT_MANIFEST_FILE} from "../../engine/project/projectManifest";
-import {STARTER_SCENE_FILE} from "../project/projectTemplate";
+import {STARTER_SCENE_FILE} from "../project/newProjectTemplates";
 import {EDITOR_SETTINGS_FILE} from "../project/editorSettings";
 import type {GameTarget, NetworkPlaySettings} from "../project/editorSettings";
 import {EDITOR_SETTINGS_UPDATE_METHOD} from "../project/projectServerApi";
@@ -40,6 +40,8 @@ const TWO_CLIENTS_ON_A_SLOW_LINK: NetworkPlaySettings = {clientCount: 2, oneWayL
 const TOO_MANY_PLAY_CLIENTS = 5;
 const LOSS_ABOVE_ONE = 1.5;
 const BUN_STUB = "bun-stub";
+const NEW_COMMAND = "new";
+const NAME_ARGUMENT = "--name";
 const EXIT_SUCCESS = 0;
 const EXIT_FAILURE = 1;
 const EXIT_USAGE = 2;
@@ -103,14 +105,28 @@ async function opened(target: string): Promise<OpenProjectResult> {
     return await (await post("open", {path: target})).json() as OpenProjectResult;
 }
 
+function writeWhatNewWrites(args: readonly string[]): void {
+    if (args[0] !== NEW_COMMAND) return;
+    const target = args[1];
+    fs.mkdirSync(path.join(target, path.dirname(STARTER_SCENE_FILE)), {recursive: true});
+    fs.writeFileSync(path.join(target, PROJECT_MANIFEST_FILE), JSON.stringify({name: args[args.indexOf(NAME_ARGUMENT) + 1], startScene: STARTER_SCENE_FILE}));
+    fs.writeFileSync(path.join(target, STARTER_SCENE_FILE), JSON.stringify({format: "jsengine-scene", version: 3, entities: []}));
+}
+
 function serverWithToolchain(respond: (args: readonly string[]) => Promise<ToolchainOutput>): string[][] {
     server.close();
     const runs: string[][] = [];
     server = createProjectServer({repoRoot: checkout, bun: {path: BUN_STUB}, browse: false, allowedHostnames: ["localhost"], runToolchain: async (_repoRoot, _bunPath, args) => {
         runs.push([...args]);
-        return await respond(args);
+        const output = await respond(args);
+        if (output.exitCode === EXIT_SUCCESS) writeWhatNewWrites(args);
+        return output;
     }});
     return runs;
+}
+
+function newRun(target: string, name: string, template: string): string[] {
+    return [NEW_COMMAND, target, NAME_ARGUMENT, name, "--template", template];
 }
 
 function serverWithToolchainServer(answer: ToolchainServerAnswer): FakeToolchainServer[] {
@@ -121,7 +137,10 @@ function serverWithToolchainServer(answer: ToolchainServerAnswer): FakeToolchain
         bun: {path: BUN_STUB},
         browse: false,
         allowedHostnames: ["localhost"],
-        runToolchain: async () => ({stdout: "", stderr: "", exitCode: EXIT_SUCCESS}),
+        runToolchain: async (_repoRoot, _bunPath, args) => {
+            writeWhatNewWrites(args);
+            return {stdout: "", stderr: "", exitCode: EXIT_SUCCESS};
+        },
         startToolchainServer: (_repoRoot, _bunPath, events) => {
             const fake: FakeToolchainServer = {requests: [], events, killed: false};
             started.push(fake);
@@ -240,23 +259,48 @@ describe("project server", () => {
         expect(typeof capabilities.buildUnavailableReason).toBe("string");
     });
 
-    test("an empty folder opens with problems, create writes the starter files and refuses to overwrite them", async () => {
+    test("an empty folder opens with problems, and create makes the project there through jsengine new and opens it", async () => {
+        const runs = serverWithToolchain(async () => ({stdout: "", stderr: "", exitCode: EXIT_SUCCESS}));
         const empty = await opened(folder);
         expect(empty.validation.ok).toBe(false);
         const created = await (await post("create", {path: folder, name: "Starter"})).json() as OpenProjectResult;
         expect(created.validation).toEqual({ok: true, manifest: {name: "Starter", startScene: STARTER_SCENE_FILE}});
         expect(created.id).toBe(empty.id);
-        expect(fs.existsSync(path.join(folder, PROJECT_MANIFEST_FILE))).toBe(true);
-        const again = await post("create", {path: folder, name: "Starter"});
-        expect(again.status).toBe(HTTP_CONFLICT);
-        expect((await again.json()).error.includes(PROJECT_MANIFEST_FILE)).toBe(true);
+        expect(runs[0]).toEqual(newRun(folder, "Starter", "empty"));
     });
 
-    test("create links the new project to the engine packages through jsengine link when it can run the toolchain", async () => {
+    test("create passes the chosen template on, and a folder starting with ~ is in the home folder", async () => {
+        const runs = serverWithToolchain(async () => ({stdout: "", stderr: "", exitCode: EXIT_SUCCESS}));
+        await post("create", {path: folder, name: "Mover", template: "2d"});
+        expect(runs[0]).toEqual(newRun(folder, "Mover", "2d"));
+        const homeRuns = serverWithToolchain(async () => ({stdout: "", stderr: "jsengine: stopped\n", exitCode: EXIT_USAGE}));
+        await post("create", {path: "~/jsengine-never-made", name: "Home"});
+        expect(homeRuns[0][1]).toBe(path.join(os.homedir(), "jsengine-never-made"));
+    });
+
+    test("create answers with what jsengine new refused, without its jsengine: prefix", async () => {
+        const refusal = `${folder} is not empty (it holds notes.txt); a new project needs an empty folder: pick an empty folder or a new folder name`;
+        serverWithToolchain(async () => ({stdout: "", stderr: `jsengine: ${refusal}\n`, exitCode: EXIT_FAILURE}));
+        const created = await post("create", {path: folder, name: "Taken"});
+        expect(created.status).toBe(HTTP_CONFLICT);
+        expect((await created.json()).error).toBe(refusal);
+    });
+
+    test("create refuses a template it does not know, and says why it cannot run without the toolchain", async () => {
+        const unknown = await post("create", {path: folder, name: "Game", template: "4d"});
+        expect(unknown.status).toBe(HTTP_BAD_REQUEST);
+        expect((await unknown.json()).error).toBe(`"template" must be one of empty, 2d, 3d; got "4d"`);
+        const withoutToolchain = await post("create", {path: folder, name: "Game"});
+        expect(withoutToolchain.status).toBe(HTTP_INTERNAL_ERROR);
+        expect((await withoutToolchain.json()).error.includes("jsengine new")).toBe(true);
+        expect(fs.readdirSync(folder)).toEqual([]);
+    });
+
+    test("a project jsengine new left unlinked is linked through jsengine link as it opens", async () => {
         const runs = serverWithToolchain(async () => ({stdout: "", stderr: "", exitCode: EXIT_SUCCESS}));
         const created = await (await post("create", {path: folder, name: "Linked"})).json() as OpenProjectResult;
         expect(created.validation.ok).toBe(true);
-        expect(runs).toEqual([["link", "--project", created.path]]);
+        expect(runs).toEqual([newRun(folder, "Linked", "empty"), ["link", "--project", created.path]]);
     });
 
     test("opening a project that is not linked to this checkout links it through jsengine link", async () => {
@@ -290,7 +334,9 @@ describe("project server", () => {
     });
 
     test("create reports a link that fails, with the toolchain's output", async () => {
-        serverWithToolchain(async () => ({stdout: "", stderr: "bun install could not reach the engine checkout\n", exitCode: EXIT_FAILURE}));
+        serverWithToolchain(async args => args[0] === NEW_COMMAND
+            ? {stdout: "", stderr: "", exitCode: EXIT_SUCCESS}
+            : {stdout: "", stderr: "bun install could not reach the engine checkout\n", exitCode: EXIT_FAILURE});
         const created = await post("create", {path: folder, name: "Unlinked"});
         expect(created.status).toBe(HTTP_INTERNAL_ERROR);
         expect((await created.json()).error.includes("bun install could not reach the engine checkout")).toBe(true);

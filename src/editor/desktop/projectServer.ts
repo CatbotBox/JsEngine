@@ -10,7 +10,8 @@ import {isProjectDataDocument, PROJECT_ENTRY_EXTENSIONS, PROJECT_MANIFEST_FILE, 
 import type {ProjectManifestValidation} from "../../engine/project/projectManifest";
 import {isProjectTarget, PROJECT_TARGETS} from "../../engine/project/projectTargets";
 import type {ProjectTarget} from "../../engine/project/projectTargets";
-import {createProjectFiles} from "../project/projectTemplate";
+import type {NewProjectTemplate} from "../project/newProjectTemplates";
+import {expandedFolderPath, newProjectProblems, requestedTemplateOrProblem} from "./newProjectRun";
 import {isBlueprintReportRequest, PROJECT_BLUEPRINT_REPORT_ROUTE} from "../project/blueprintReportApi";
 import type {BlueprintReportRequest, BlueprintReportResponse} from "../project/blueprintReportApi";
 import {projectFileExtension, projectRelativePath} from "../../engine/project/projectPaths";
@@ -158,7 +159,6 @@ const NO_EXTRA_HEADERS: Readonly<Record<string, string>> = {};
 const RECURSIVE = {recursive: true} as const;
 const WATCH_RECURSIVE = {recursive: true} as const;
 const WATCH_FLAT = {recursive: false} as const;
-const EXCLUSIVE_WRITE = {flag: "wx"} as const;
 const GAME_TARGET_SETTING = "gameTarget";
 const NETWORK_SETTING = "network";
 const TARGET_FIELD = "target";
@@ -651,7 +651,9 @@ export class ProjectServer {
             case "create": {
                 requireMethod(request, "POST");
                 const body = await jsonBody(request);
-                return json(await this.create(requiredString(body, "path"), requiredString(body, "name")));
+                const template = requestedTemplateOrProblem(body.template);
+                if (typeof template !== "string") throw new HttpError(HTTP_BAD_REQUEST, template.problem);
+                return json(await this.create(requiredString(body, "path"), requiredString(body, "name"), template));
             }
             default:
                 throw new HttpError(HTTP_NOT_FOUND, `unknown project route ${route}`);
@@ -786,9 +788,12 @@ export class ProjectServer {
         return {path, parent: parent === path ? null : parent, directories, roots: browseRoots()};
     }
 
+    private requestedFolder(path: string): string {
+        return expandedFolderPath(this.options.repoRoot ?? process.cwd(), path);
+    }
+
     private async folderOf(path: string): Promise<string> {
-        const base = this.options.repoRoot ?? process.cwd();
-        const absolute = resolve(base, path);
+        const absolute = this.requestedFolder(path);
         const info = await stat(absolute).catch(() => undefined);
         if (info === undefined || !info.isDirectory()) throw new HttpError(HTTP_NOT_FOUND, `${absolute} is not a folder`);
         return await realpath(absolute);
@@ -849,18 +854,13 @@ export class ProjectServer {
         return {id: project.id, path: project.folder, validation: await this.validate(project)};
     }
 
-    private async create(path: string, name: string): Promise<OpenProjectResult> {
-        const base = this.options.repoRoot ?? process.cwd();
-        const folder = resolve(base, path);
-        await mkdir(folder, RECURSIVE);
-        const files = createProjectFiles(name);
-        const existing = files.filter(file => existsSync(join(folder, ...file.path.split("/")))).map(file => file.path);
-        if (existing.length > 0) throw new HttpError(HTTP_CONFLICT, `refusing to overwrite ${existing.join(", ")} in ${folder}`);
-        for (const file of files) {
-            const target = join(folder, ...file.path.split("/"));
-            await mkdir(dirname(target), RECURSIVE);
-            await writeFile(target, file.contents, EXCLUSIVE_WRITE);
-        }
+    private async create(path: string, name: string, template: NewProjectTemplate): Promise<OpenProjectResult> {
+        const repoRoot = this.options.repoRoot;
+        const bun = this.options.bun;
+        if (repoRoot === undefined || !("path" in bun)) throw new HttpError(HTTP_INTERNAL_ERROR, `a new project is made by jsengine new, which this editor cannot run: ${this.buildUnavailableReason()}`);
+        const folder = this.requestedFolder(path);
+        const problems = await newProjectProblems({repoRoot, bunPath: bun.path, folder, name, template}, this.runToolchain);
+        if (problems.length > 0) throw new HttpError(HTTP_CONFLICT, problems.join("\n"));
         return await this.open(folder);
     }
 
