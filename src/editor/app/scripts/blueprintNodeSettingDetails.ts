@@ -5,11 +5,14 @@ import type {BlueprintEditor, BlueprintNode, BlueprintNodeLayout} from "../../mo
 import type {FieldValueCommit} from "../../model/fieldValueEdits";
 import {detailsText} from "./blueprintDetailsBuild";
 import type {BlueprintDetailsBuild} from "./blueprintDetailsBuild";
+import {buildSection, detailsRows} from "./blueprintDetailsSections";
 import {shownLiteralOf, storedLiteralOf} from "./blueprintLiteralFields";
 import {blueprintNamePickerDrawer} from "./blueprintNamePicker";
 import {buildNodeFilters} from "./blueprintNodeFilterDetails";
 import type {PickerChoice} from "./pickerDrawer";
 
+export const SETTINGS_SECTION_KEY = "settings";
+export const SETTINGS_HEADING = "Settings";
 export const BLUEPRINT_COUNT_SETTING = "count";
 export const SETTING_SEARCH_PLACEHOLDER = "Search";
 export const NO_SETTING_TEXT = NO_SETTING_LABEL;
@@ -51,15 +54,27 @@ function countCommit(build: BlueprintDetailsBuild, nodeId: string): FieldValueCo
     };
 }
 
-export function buildNodeSettings(build: BlueprintDetailsBuild, root: Entity, node: BlueprintNodeLayout, stored: BlueprintNode): Entity[] {
-    const {builder, look, canvas} = build, editor = canvas.editor, typeName = settingsTypeName(node.id);
+interface SettingRowsPlan {
+    readonly typeName: string;
+    readonly fields: readonly EditorFieldDescription[];
+    readonly counted: boolean;
+    readonly notedKeys: readonly string[];
+}
+
+function settingRowsPlanOf(editor: BlueprintEditor, node: BlueprintNodeLayout, stored: BlueprintNode): SettingRowsPlan {
     const filters = filterSettingsOf(stored.type);
     const keys = shownSettingKeysOf(node, stored, nodeSettingKeysOf(graphPaletteOf(editor), stored.type, stored.values)).filter(key => !filters.includes(key));
-    const counted = typeof stored.values[BLUEPRINT_COUNT_SETTING] === "number" ? [BLUEPRINT_COUNT_SETTING] : [];
-    const picked = pickedKeysOf(editor, stored, keys.filter(key => !counted.includes(key)));
-    const fields: EditorFieldDescription[] = [...counted.map(() => COUNT_FIELD), ...picked.map((key): EditorFieldDescription => ({key, kind: "string", nullable: false}))];
+    const counted = typeof stored.values[BLUEPRINT_COUNT_SETTING] === "number";
+    const picked = pickedKeysOf(editor, stored, keys.filter(key => key !== BLUEPRINT_COUNT_SETTING || !counted));
+    const fields: EditorFieldDescription[] = [...(counted ? [COUNT_FIELD] : []), ...picked.map((key): EditorFieldDescription => ({key, kind: "string", nullable: false}))];
+    const notedKeys = keys.filter(key => !(counted && key === BLUEPRINT_COUNT_SETTING) && !picked.includes(key) && stored.values[key] !== undefined);
+    return {typeName: settingsTypeName(node.id), fields, counted, notedKeys};
+}
+
+function buildSettingRows(build: BlueprintDetailsBuild, parent: Entity, node: BlueprintNodeLayout, stored: BlueprintNode, plan: SettingRowsPlan): Entity[] {
+    const {look, canvas} = build, editor = canvas.editor, {typeName, fields} = plan;
     const valueOf = (key: string) => editor.document?.nodes.find(candidate => candidate.id === node.id)?.values[key] ?? stored.values[key];
-    const parts = fields.length === 0 ? [] : builder.rows(root, typeName, {
+    const parts = fields.length === 0 ? [] : detailsRows(build, parent, typeName, {
         typeName,
         fields,
         valuesOf: key => [key === BLUEPRINT_COUNT_SETTING ? shownLiteralOf(COUNT_TYPE, valueOf(key)) : valueOf(key) ?? NO_SETTING],
@@ -71,8 +86,13 @@ export function buildNodeSettings(build: BlueprintDetailsBuild, root: Entity, no
             choices: () => choicesOf(editor, stored.type, context.field.key),
         }, values),
     });
-    if (counted.length > 0) build.refreshers.push(() => build.form.show(typeName, BLUEPRINT_COUNT_SETTING, [shownLiteralOf(COUNT_TYPE, valueOf(BLUEPRINT_COUNT_SETTING))]));
-    keys.filter(key => !counted.includes(key) && !picked.includes(key) && stored.values[key] !== undefined)
-        .forEach((key, index) => parts.push(detailsText(build, root, `setting${index}`, `${key}: ${JSON.stringify(stored.values[key])}`, look.note)));
-    return [...parts, ...buildNodeFilters(build, root, stored)];
+    if (plan.counted) build.refreshers.push(() => build.form.show(typeName, BLUEPRINT_COUNT_SETTING, [shownLiteralOf(COUNT_TYPE, valueOf(BLUEPRINT_COUNT_SETTING))]));
+    plan.notedKeys.forEach((key, index) => parts.push(detailsText(build, parent, `setting${index}`, `${key}: ${JSON.stringify(stored.values[key])}`, look.note)));
+    return parts;
+}
+
+export function buildNodeSettings(build: BlueprintDetailsBuild, root: Entity, node: BlueprintNodeLayout, stored: BlueprintNode): Entity[] {
+    const plan = settingRowsPlanOf(build.canvas.editor, node, stored), filters = buildNodeFilters(build, root, stored);
+    if (plan.fields.length === 0 && plan.notedKeys.length === 0) return filters;
+    return [buildSection(build, root, {key: SETTINGS_SECTION_KEY, heading: SETTINGS_HEADING, addOrNone: undefined}, content => buildSettingRows(build, content, node, stored, plan)), ...filters];
 }

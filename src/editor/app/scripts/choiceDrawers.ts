@@ -1,5 +1,5 @@
 import {NULL_ENTITY} from "@jsengine/engine/core";
-import type {Entity} from "@jsengine/engine/core";
+import type {Component, Entity} from "@jsengine/engine/core";
 import {NO_DROPDOWN_SELECTION, UiDropdown, UiDropdownState, UiText, UiToggle} from "@jsengine/engine/ui";
 import type {EditorFieldValue} from "../../editorProtocol";
 import {mixedValueOf} from "../../model/multiSelection";
@@ -24,9 +24,9 @@ class ToggleDrawer implements InspectorDrawer {
     public readonly coalesces = SEPARATE_STEPS;
     private readonly toggle: Entity;
 
-    public constructor(private readonly context: DrawerContext, values: readonly EditorFieldValue[], name: string, label: string) {
+    public constructor(private readonly context: DrawerContext, values: readonly EditorFieldValue[], name: string, label: string, look: readonly Component[]) {
         const shown = shownChoiceOf(values);
-        this.toggle = context.spawn(name, [Object.assign(new UiToggle(), {on: !shown.mixed && shown.value === true, mixed: shown.mixed}), plainButton(), Object.assign(new UiText(), {text: label})]);
+        this.toggle = context.spawn(name, [Object.assign(new UiToggle(), {on: !shown.mixed && shown.value === true, mixed: shown.mixed}), Object.assign(new UiText(), {text: label}), ...look]);
         this.widgets = [this.toggle];
     }
 
@@ -54,9 +54,9 @@ class EnumDrawer implements InspectorDrawer {
     public readonly coalesces = SEPARATE_STEPS;
     private readonly dropdown: Entity;
 
-    public constructor(private readonly context: DrawerContext, private readonly names: readonly string[], values: readonly EditorFieldValue[]) {
+    public constructor(private readonly context: DrawerContext, private readonly names: readonly string[], values: readonly EditorFieldValue[], look: readonly Component[]) {
         const shown = shownChoiceOf(values);
-        this.dropdown = context.spawn("enum", [Object.assign(new UiDropdown(), {options: [...names], selected: this.indexOf(shown.value), mixed: shown.mixed}), plainButton()]);
+        this.dropdown = context.spawn("enum", [Object.assign(new UiDropdown(), {options: [...names], selected: this.indexOf(shown.value), mixed: shown.mixed}), ...look]);
         this.widgets = [this.dropdown];
     }
 
@@ -86,10 +86,14 @@ class EnumDrawer implements InspectorDrawer {
     }
 }
 
-export function toggleDrawer(context: DrawerContext, values: readonly EditorFieldValue[], name: string, label: string = NO_TOGGLE_LABEL): InspectorDrawer {
-    return new ToggleDrawer(context, values, name, label);
+function plainButtonLook(): readonly Component[] {
+    return [plainButton()];
 }
 
-export function enumDrawer(context: DrawerContext, names: readonly string[], values: readonly EditorFieldValue[]): InspectorDrawer {
-    return new EnumDrawer(context, names, values);
+export function toggleDrawer(context: DrawerContext, values: readonly EditorFieldValue[], name: string, label: string = NO_TOGGLE_LABEL, look: readonly Component[] = plainButtonLook()): InspectorDrawer {
+    return new ToggleDrawer(context, values, name, label, look);
+}
+
+export function enumDrawer(context: DrawerContext, names: readonly string[], values: readonly EditorFieldValue[], look: readonly Component[] = plainButtonLook()): InspectorDrawer {
+    return new EnumDrawer(context, names, values, look);
 }

@@ -3,23 +3,26 @@ import type {EditorFieldDescription} from "../../editorProtocol";
 import {FUNCTION_SIDES, functionNameProblem, functionParameterList, removeFunction, renameFunction, setFunctionExported} from "../../model/blueprints";
 import type {BlueprintEditor, BlueprintFunction, BlueprintFunctionSide} from "../../model/blueprints";
 import type {FieldValueCommit} from "../../model/fieldValueEdits";
-import {detailsButton, detailsLine} from "./blueprintDetailsBuild";
 import type {BlueprintDetailsBuild} from "./blueprintDetailsBuild";
+import {buildButtonRow, buildSection, detailsRows} from "./blueprintDetailsSections";
 import {buildParameters} from "./blueprintParameterDetails";
 
 interface SideTexts {
+    readonly key: string;
     readonly heading: string;
-    readonly add: string;
+    readonly emptyText: string;
 }
 
+export const FUNCTION_SECTION_KEY = "function";
 export const FUNCTION_HEADING = "Function";
 export const FUNCTION_TYPE_NAME = "blueprint.function";
 export const FUNCTION_NAME_KEY = "name";
 export const FUNCTION_EXPORTED_KEY = "exported";
-export const REMOVE_FUNCTION_TEXT = "Remove Function";
+export const REMOVE_FUNCTION_TEXT = "Remove function";
+export const REMOVE_FUNCTION_BUTTON = "removeFunction";
 export const FUNCTION_SIDE_TEXTS: Readonly<Record<BlueprintFunctionSide, SideTexts>> = {
-    inputs: {heading: "Inputs", add: "Add Input"},
-    outputs: {heading: "Outputs", add: "Add Output"},
+    inputs: {key: "functionInputs", heading: "Inputs", emptyText: "No inputs"},
+    outputs: {key: "functionOutputs", heading: "Outputs", emptyText: "No outputs"},
 };
 
 const NAME_FIELD: EditorFieldDescription = {key: FUNCTION_NAME_KEY, kind: "string", nullable: false};
@@ -47,14 +50,20 @@ function functionCommit(build: BlueprintDetailsBuild, index: number, key: string
 }
 
 export function buildFunctionDetails(build: BlueprintDetailsBuild, root: Entity, index: number, graphFunction: BlueprintFunction): Entity[] {
-    const {look, canvas, builder, form} = build, editor = canvas.editor;
-    const parts = [detailsLine(build, root, "functionHeading", FUNCTION_HEADING, look.note)];
-    parts.push(...builder.rows(root, FUNCTION_TYPE_NAME, {
-        typeName: FUNCTION_TYPE_NAME,
-        fields: [NAME_FIELD, EXPORTED_FIELD],
-        valuesOf: key => [key === FUNCTION_NAME_KEY ? graphFunction.name : graphFunction.exported],
-        commitOf: field => functionCommit(build, index, field.key),
-    }));
+    const {canvas, form} = build, editor = canvas.editor;
+    const remove = (): void => {
+        const current = functionAt(editor, index);
+        if (current !== undefined) removeFunction(editor, current.name);
+    };
+    const parts = [buildSection(build, root, {key: FUNCTION_SECTION_KEY, heading: FUNCTION_HEADING, addOrNone: undefined}, content => [
+        ...detailsRows(build, content, FUNCTION_TYPE_NAME, {
+            typeName: FUNCTION_TYPE_NAME,
+            fields: [NAME_FIELD, EXPORTED_FIELD],
+            valuesOf: key => [key === FUNCTION_NAME_KEY ? graphFunction.name : graphFunction.exported],
+            commitOf: field => functionCommit(build, index, field.key),
+        }),
+        buildButtonRow(build, content, REMOVE_FUNCTION_BUTTON, REMOVE_FUNCTION_TEXT, remove),
+    ])];
     build.refreshers.push(() => {
         const current = functionAt(editor, index) ?? graphFunction;
         form.show(FUNCTION_TYPE_NAME, FUNCTION_NAME_KEY, [current.name]);
@@ -66,11 +75,7 @@ export function buildFunctionDetails(build: BlueprintDetailsBuild, root: Entity,
             const current = functionAt(editor, index);
             return current === undefined ? undefined : functionParameterList(current.name, side);
         };
-        parts.push(...buildParameters(build, root, {name: `${FUNCTION_TYPE_NAME}.${side}`, heading: texts.heading, addText: texts.add, parameters: graphFunction[side], listOf}));
+        parts.push(buildParameters(build, root, {...texts, name: `${FUNCTION_TYPE_NAME}.${side}`, parameters: graphFunction[side], listOf}));
     }
-    parts.push(detailsButton(build, root, "removeFunction", REMOVE_FUNCTION_TEXT, () => {
-        const current = functionAt(editor, index);
-        if (current !== undefined) removeFunction(editor, current.name);
-    }));
     return parts;
 }

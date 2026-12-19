@@ -1,5 +1,5 @@
 recorded with bun 1.4.4
-demo/2d terminal cells main: 320 modules, 342859 bytes minified
+demo/2d terminal cells main: 320 modules, 342813 bytes minified
   demo/2d/backend/cells/demo2dCellsControlsSystem.ts
   demo/2d/generated/blueprints/playerMovement.ts
   demo/2d/generated/config.ts
@@ -1425,7 +1425,7 @@ demo/2d web gpu worker: 362 modules, 422055 bytes minified
   src/hosts/web/worldWorker.ts
   src/hosts/web/worldWorkerPlatform.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/3d terminal cells main: 424 modules, 517756 bytes minified
+demo/3d terminal cells main: 424 modules, 517712 bytes minified
   demo/3d/backend/cells/demo3dCellsControlsSystem.ts
   demo/3d/generated/config.ts
   demo/3d/generated/game.ts
@@ -3247,7 +3247,7 @@ demo/3d web gpu worker: 475 modules, 610148 bytes minified
   src/hosts/web/worldWorker.ts
   src/hosts/web/worldWorkerPlatform.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/swarm terminal cells main: 747 modules, 869036 bytes minified
+demo/swarm terminal cells main: 747 modules, 868990 bytes minified
   demo/swarm/generated/config.ts
   demo/swarm/generated/game.ts
   demo/swarm/generated/inputActions.ts
@@ -6472,7 +6472,7 @@ demo/swarm web gpu worker: 800 modules, 954202 bytes minified
   src/hosts/web/worldWorker.ts
   src/hosts/web/worldWorkerPlatform.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/widgets terminal cells main: 651 modules, 678116 bytes minified
+demo/widgets terminal cells main: 651 modules, 678675 bytes minified
   demo/widgets/generated/blueprints/galleryOpacitySlider.ts
   demo/widgets/generated/blueprints/galleryTweenButton.ts
   demo/widgets/generated/game.ts
@@ -7164,7 +7164,7 @@ demo/widgets web cells page: 33 modules, 44247 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/widgets web cells worker: 640 modules, 671192 bytes minified
+demo/widgets web cells worker: 640 modules, 671797 bytes minified
   demo/widgets/generated/blueprints/galleryOpacitySlider.ts
   demo/widgets/generated/blueprints/galleryTweenButton.ts
   demo/widgets/generated/game.ts
@@ -7839,7 +7839,7 @@ demo/widgets web pixels page: 33 modules, 37791 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/widgets web pixels worker: 663 modules, 693011 bytes minified
+demo/widgets web pixels worker: 663 modules, 693616 bytes minified
   demo/widgets/generated/blueprints/galleryOpacitySlider.ts
   demo/widgets/generated/blueprints/galleryTweenButton.ts
   demo/widgets/generated/game.ts
@@ -8535,7 +8535,7 @@ demo/widgets web gpu page: 31 modules, 35875 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/widgets web gpu worker: 699 modules, 753005 bytes minified
+demo/widgets web gpu worker: 699 modules, 753604 bytes minified
   demo/widgets/generated/blueprints/galleryOpacitySlider.ts
   demo/widgets/generated/blueprints/galleryTweenButton.ts
   demo/widgets/generated/game.ts
@@ -9235,7 +9235,7 @@ demo/widgets web gpu worker: 699 modules, 753005 bytes minified
   src/hosts/web/worldWorker.ts
   src/hosts/web/worldWorkerPlatform.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/audio terminal cells main: 291 modules, 332806 bytes minified
+demo/audio terminal cells main: 291 modules, 332760 bytes minified
   demo/audio/generated/game.ts
   demo/audio/generated/main.terminal.ts
   demo/audio/generated/schemas.cells.ts
@@ -10545,7 +10545,7 @@ demo/audio web gpu worker: 335 modules, 412609 bytes minified
   src/hosts/web/worldWorker.ts
   src/hosts/web/worldWorkerPlatform.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/marble terminal cells main: 605 modules, 754084 bytes minified
+demo/marble terminal cells main: 605 modules, 754038 bytes minified
   demo/marble/generated/config.ts
   demo/marble/generated/game.ts
   demo/marble/generated/inputActions.ts
@@ -13216,7 +13216,7 @@ demo/marble web gpu worker: 667 modules, 852609 bytes minified
   src/hosts/web/worldWorker.ts
   src/hosts/web/worldWorkerPlatform.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/shopkeeper terminal cells main: 504 modules, 537321 bytes minified
+demo/shopkeeper terminal cells main: 504 modules, 537277 bytes minified
   demo/shopkeeper/generated/config.ts
   demo/shopkeeper/generated/game.ts
   demo/shopkeeper/generated/inputActions.ts
@@ -15404,7 +15404,7 @@ demo/shopkeeper web gpu worker: 551 modules, 619613 bytes minified
   src/hosts/web/worldWorker.ts
   src/hosts/web/worldWorkerPlatform.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/tanks terminal cells main: 740 modules, 919854 bytes minified
+demo/tanks terminal cells main: 740 modules, 919808 bytes minified
   demo/tanks/generated/config.ts
   demo/tanks/generated/game.ts
   demo/tanks/generated/inputActions.ts
@@ -18588,7 +18588,7 @@ demo/tanks web gpu worker: 794 modules, 1005040 bytes minified
   src/hosts/web/worldWorker.ts
   src/hosts/web/worldWorkerPlatform.ts
   src/hosts/web/worldWorkerProtocol.ts
-src/editor/app terminal cells main: 1272 modules, 1622665 bytes minified
+src/editor/app terminal cells main: 1273 modules, 1627371 bytes minified
   src/backends/cells/2d/spriteCellPassSettings.ts
   src/backends/cells/2d/spriteCellRasterizer.ts
   src/backends/cells/caretGlyphColor.ts
@@ -18633,6 +18633,7 @@ src/editor/app terminal cells main: 1272 modules, 1622665 bytes minified
   src/editor/app/scripts/blueprintDebugging.ts
   src/editor/app/scripts/blueprintDetails.ts
   src/editor/app/scripts/blueprintDetailsBuild.ts
+  src/editor/app/scripts/blueprintDetailsSections.ts
   src/editor/app/scripts/blueprintDetailsViews.ts
   src/editor/app/scripts/blueprintFocus.ts
   src/editor/app/scripts/blueprintFunctionDetails.ts
@@ -19902,7 +19903,7 @@ src/editor/app web cells page: 34 modules, 41088 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-src/editor/app web cells worker: 1262 modules, 1609216 bytes minified
+src/editor/app web cells worker: 1263 modules, 1613971 bytes minified
   src/backends/cells/2d/spriteCellPassSettings.ts
   src/backends/cells/2d/spriteCellRasterizer.ts
   src/backends/cells/caretGlyphColor.ts
@@ -19948,6 +19949,7 @@ src/editor/app web cells worker: 1262 modules, 1609216 bytes minified
   src/editor/app/scripts/blueprintDebugging.ts
   src/editor/app/scripts/blueprintDetails.ts
   src/editor/app/scripts/blueprintDetailsBuild.ts
+  src/editor/app/scripts/blueprintDetailsSections.ts
   src/editor/app/scripts/blueprintDetailsViews.ts
   src/editor/app/scripts/blueprintFocus.ts
   src/editor/app/scripts/blueprintFunctionDetails.ts
@@ -21202,7 +21204,7 @@ src/editor/app web pixels page: 36 modules, 34981 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-src/editor/app web pixels worker: 1270 modules, 1620028 bytes minified
+src/editor/app web pixels worker: 1271 modules, 1624820 bytes minified
   src/backends/cells/cellFrame.ts
   src/backends/pixels/2d/spritePixelPassSettings.ts
   src/backends/pixels/2d/spritePixelRasterizer.ts
@@ -21255,6 +21257,7 @@ src/editor/app web pixels worker: 1270 modules, 1620028 bytes minified
   src/editor/app/scripts/blueprintDebugging.ts
   src/editor/app/scripts/blueprintDetails.ts
   src/editor/app/scripts/blueprintDetailsBuild.ts
+  src/editor/app/scripts/blueprintDetailsSections.ts
   src/editor/app/scripts/blueprintDetailsViews.ts
   src/editor/app/scripts/blueprintFocus.ts
   src/editor/app/scripts/blueprintFunctionDetails.ts
@@ -22508,7 +22511,7 @@ src/editor/app web gpu page: 34 modules, 33072 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-src/editor/app web gpu worker: 1311 modules, 1684139 bytes minified
+src/editor/app web gpu worker: 1312 modules, 1688926 bytes minified
   src/backends/cells/cellFrame.ts
   src/backends/gpu/gpuBackend.ts
   src/backends/gpu/gpuCamera.ts
@@ -22598,6 +22601,7 @@ src/editor/app web gpu worker: 1311 modules, 1684139 bytes minified
   src/editor/app/scripts/blueprintDebugging.ts
   src/editor/app/scripts/blueprintDetails.ts
   src/editor/app/scripts/blueprintDetailsBuild.ts
+  src/editor/app/scripts/blueprintDetailsSections.ts
   src/editor/app/scripts/blueprintDetailsViews.ts
   src/editor/app/scripts/blueprintFocus.ts
   src/editor/app/scripts/blueprintFunctionDetails.ts

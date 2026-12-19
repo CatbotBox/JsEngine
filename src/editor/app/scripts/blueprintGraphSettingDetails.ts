@@ -15,9 +15,7 @@ import {
 import type {BlueprintDocument, BlueprintEditor} from "../../model/blueprints";
 import type {FieldValueCommit} from "../../model/fieldValueEdits";
 import type {BlueprintDetailsBuild} from "./blueprintDetailsBuild";
-import {buildNameLists} from "./blueprintNameListDetails";
-import {toggleDrawer} from "./choiceDrawers";
-import type {DrawerContext, InspectorDrawer} from "./inspectorDrawer";
+import {detailsRows} from "./blueprintDetailsSections";
 
 export const GRAPH_SETTINGS_TYPE_NAME = "blueprint.graph";
 export const COMPONENT_NAME_KEY = "name";
@@ -25,18 +23,16 @@ export const CATEGORY_KEY = "category";
 export const INCLUDE_DISABLED_KEY = "includeDisabled";
 export const ROLES_KEY = "roles";
 export const PREDICTED_KEY = "predicted";
-export const INCLUDES_DISABLED_TEXT = "Includes disabled entities";
-export const PREDICTED_TEXT = "Predicted";
+export const GRAPH_SECTION_KEY = "graph";
+export const GRAPH_HEADING = "Graph";
 
-const TOGGLE_WIDGET = "toggle";
 const SETTING_FIELDS: readonly EditorFieldDescription[] = [
     {key: COMPONENT_NAME_KEY, kind: "string", nullable: false},
     {key: CATEGORY_KEY, kind: "string", nullable: false},
-    {key: INCLUDE_DISABLED_KEY, kind: "boolean"},
     {key: ROLES_KEY, kind: "enum", enumNames: BLUEPRINT_ROLES},
+    {key: INCLUDE_DISABLED_KEY, kind: "boolean"},
     {key: PREDICTED_KEY, kind: "boolean"},
 ];
-const TOGGLE_TEXTS: Readonly<Record<string, string>> = {[INCLUDE_DISABLED_KEY]: INCLUDES_DISABLED_TEXT, [PREDICTED_KEY]: PREDICTED_TEXT};
 
 function settingValueOf(document: BlueprintDocument, key: string): EditorFieldValue {
     const {component, settings} = document;
@@ -69,23 +65,16 @@ function settingCommit(build: BlueprintDetailsBuild, key: string): FieldValueCom
     };
 }
 
-function toggleOrNone(context: DrawerContext, values: readonly EditorFieldValue[]): InspectorDrawer | undefined {
-    const text = TOGGLE_TEXTS[context.field.key];
-    return text === undefined ? undefined : toggleDrawer(context, values, TOGGLE_WIDGET, text);
-}
-
-export function buildGraphSettings(build: BlueprintDetailsBuild, root: Entity, document: BlueprintDocument): Entity[] {
-    const {builder, form, canvas} = build, editor = canvas.editor;
+export function buildGraphSettings(build: BlueprintDetailsBuild, parent: Entity, document: BlueprintDocument): Entity[] {
+    const {form, canvas} = build, editor = canvas.editor;
     const currentValueOf = (key: string): EditorFieldValue => settingValueOf(editor.document ?? document, key);
-    const parts = builder.rows(root, GRAPH_SETTINGS_TYPE_NAME, {
+    const rows = detailsRows(build, parent, GRAPH_SETTINGS_TYPE_NAME, {
         typeName: GRAPH_SETTINGS_TYPE_NAME,
         fields: SETTING_FIELDS,
         valuesOf: key => [currentValueOf(key)],
         commitOf: field => settingCommit(build, field.key),
         endGesture: coalesceKey => editor.endGesture(coalesceKey),
-        labelOrNoneOf: field => TOGGLE_TEXTS[field.key] === undefined ? field.key : undefined,
-        drawerOf: toggleOrNone,
     });
     for (const {key} of SETTING_FIELDS) build.refreshers.push(() => form.show(GRAPH_SETTINGS_TYPE_NAME, key, [currentValueOf(key)]));
-    return [...parts, ...buildNameLists(build, root, document)];
+    return rows;
 }

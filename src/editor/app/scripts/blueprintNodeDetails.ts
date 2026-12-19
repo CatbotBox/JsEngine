@@ -5,9 +5,10 @@ import {blueprintProblemText, blueprintValueExpectation, commitLiteralPick, enti
 import type {BlueprintNode, BlueprintNodeLayout, BlueprintProblemSeverity, BlueprintReport, BlueprintReportPin} from "../../model/blueprints";
 import type {FieldValueCommit} from "../../model/fieldValueEdits";
 import {NO_REFERENCE_LABEL} from "../../model/referenceChoices";
-import {detailsLine, detailsText} from "./blueprintDetailsBuild";
-import {interopDetailsKey} from "./blueprintInteropDetails";
+import {detailsText} from "./blueprintDetailsBuild";
 import type {BlueprintDetailsBuild} from "./blueprintDetailsBuild";
+import {buildSection, detailsRows} from "./blueprintDetailsSections";
+import {interopDetailsKey} from "./blueprintInteropDetails";
 import {literalFieldOf, shownLiteralOf, storedLiteralOf} from "./blueprintLiteralFields";
 import {problemColorOf} from "./blueprintLook";
 import {blueprintNamePickerDrawer} from "./blueprintNamePicker";
@@ -15,6 +16,8 @@ import {buildNodeSettings, shownSettingKeysOf} from "./blueprintNodeSettingDetai
 import type {DrawerContext, InspectorDrawer} from "./inspectorDrawer";
 import type {PickerChoice} from "./pickerDrawer";
 
+export const NODE_SECTION_KEY = "node";
+export const INPUTS_SECTION_KEY = "inputs";
 export const BLUEPRINT_INPUTS_HEADING = "Inputs";
 export const NO_BLUEPRINT_LITERALS_TEXT = "No unlinked inputs take a value";
 
@@ -60,15 +63,19 @@ function entityPinDrawer(context: DrawerContext, build: BlueprintDetailsBuild, v
     return blueprintNamePickerDrawer(context, {placeholder: ENTITY_PICK_PLACEHOLDER, emptyLabel: NO_REFERENCE_LABEL, choices}, values);
 }
 
-export function buildNodeDetails(build: BlueprintDetailsBuild, root: Entity, node: BlueprintNodeLayout, stored: BlueprintNode, linkedInputs: ReadonlySet<string>, problems: readonly ShownNodeProblem[]): Entity[] {
-    const {builder, look, canvas, form, refreshers} = build, editor = canvas.editor;
+function buildNodeSummary(build: BlueprintDetailsBuild, parent: Entity, node: BlueprintNodeLayout, problems: readonly ShownNodeProblem[]): Entity[] {
+    const look = build.look;
+    const parts = [detailsText(build, parent, "place", (node.reported ? node.category : UNREPORTED_CATEGORY) + PLACE_SEPARATOR + node.id, look.note)];
+    if (node.replay !== undefined) parts.push(detailsText(build, parent, "replay", REPLAY_TEXTS[node.replay], look.note));
+    problems.forEach((problem, index) => parts.push(detailsText(build, parent, `problem${index}`, problem.text, problemColorOf(look, problem.severity))));
+    return parts;
+}
+
+function buildLiterals(build: BlueprintDetailsBuild, parent: Entity, node: BlueprintNodeLayout, literals: readonly LiteralPin[]): Entity[] {
+    const {canvas, form, refreshers} = build, editor = canvas.editor;
+    if (literals.length === 0) return [detailsText(build, parent, "noInputs", NO_BLUEPRINT_LITERALS_TEXT, build.look.note)];
     const typeName = `blueprint.node.${node.id}`;
     const valueOf = (key: string): SceneJsonValue | undefined => editor.document?.nodes.find(candidate => candidate.id === node.id)?.values[key];
-    const parts = [detailsLine(build, root, "title", node.title), detailsLine(build, root, "place", (node.reported ? node.category : UNREPORTED_CATEGORY) + PLACE_SEPARATOR + node.id, look.note)];
-    if (node.replay !== undefined) parts.push(detailsText(build, root, "replay", REPLAY_TEXTS[node.replay], look.note));
-    const literals = literalPinsOf(node, linkedInputs);
-    parts.push(detailsLine(build, root, "inputsHeading", BLUEPRINT_INPUTS_HEADING, look.note));
-    if (literals.length === 0) parts.push(detailsText(build, root, "noInputs", NO_BLUEPRINT_LITERALS_TEXT, look.note));
     const pinOf = (key: string): BlueprintReportPin => literals.find(literal => literal.pin.name === key)!.pin;
     const shownOf = (pin: BlueprintReportPin): EditorFieldValue => shownLiteralOf(pin.type, shownLiteralValue(pin.type, valueOf(pin.name), pin.fallback));
     const literalCommit = (pin: BlueprintReportPin): FieldValueCommit => async (_before, after, coalesceKey) => {
@@ -77,18 +84,25 @@ export function buildNodeDetails(build: BlueprintDetailsBuild, root: Entity, nod
         if (value === undefined) return commitWarning(build, pin.name, pin.type);
         return setLiteral(editor, node.id, pin.name, value, coalesceKey) ? [shownLiteralOf(pin.type, value)] : undefined;
     };
-    if (literals.length > 0) parts.push(...builder.rows(root, typeName, {
+    for (const {pin} of literals) refreshers.push(() => form.show(typeName, pin.name, [shownOf(pin)]));
+    return detailsRows(build, parent, typeName, {
         typeName,
         fields: literals.map(literal => literal.field),
         valuesOf: key => [shownOf(pinOf(key))],
         commitOf: field => literalCommit(pinOf(field.key)),
         endGesture: coalesceKey => editor.endGesture(coalesceKey),
+        labelOrNoneOf: field => field.key,
         drawerOf: (context, values) => isEntityPinType(pinOf(context.field.key).type) ? entityPinDrawer(context, build, values) : undefined,
-    }));
-    for (const {pin} of literals) refreshers.push(() => form.show(typeName, pin.name, [shownOf(pin)]));
-    parts.push(...buildNodeSettings(build, root, node, stored));
-    problems.forEach((problem, index) => parts.push(detailsText(build, root, `problem${index}`, problem.text, problemColorOf(look, problem.severity))));
-    return parts;
+    });
+}
+
+export function buildNodeDetails(build: BlueprintDetailsBuild, root: Entity, node: BlueprintNodeLayout, stored: BlueprintNode, linkedInputs: ReadonlySet<string>, problems: readonly ShownNodeProblem[]): Entity[] {
+    const literals = literalPinsOf(node, linkedInputs);
+    return [
+        buildSection(build, root, {key: NODE_SECTION_KEY, heading: node.title, addOrNone: undefined}, content => buildNodeSummary(build, content, node, problems)),
+        buildSection(build, root, {key: INPUTS_SECTION_KEY, heading: BLUEPRINT_INPUTS_HEADING, addOrNone: undefined}, content => buildLiterals(build, content, node, literals)),
+        ...buildNodeSettings(build, root, node, stored),
+    ];
 }
 
 export function shownNodeProblemsOf(reportOrNone: BlueprintReport | undefined, nodeId: string): readonly ShownNodeProblem[] {

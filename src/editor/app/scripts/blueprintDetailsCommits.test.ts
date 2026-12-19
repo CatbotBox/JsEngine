@@ -7,7 +7,9 @@ import type {RenderBackendKind} from "@jsengine/engine/rendering";
 import {UiRect, UiText, UiTextField} from "@jsengine/engine/ui";
 import type {BlueprintPoint} from "../../model/blueprints";
 import {GRAPH_PATH, interopText, literalsText, sampleText, TEST_FUNCTION} from "../../model/blueprints/blueprintTestGraph";
+import {sectionName} from "./blueprintDetailsSections";
 import {FUNCTION_TYPE_NAME} from "./blueprintFunctionDetails";
+import {VARIABLES_SECTION_KEY} from "./blueprintGraphDetails";
 import {blueprintEventTypeName} from "./blueprintInteropDetails";
 import {nodeBoxesOf} from "./blueprintNodeBoxes";
 import {BlueprintViewTestWorld} from "./blueprintViewTestHarness";
@@ -118,7 +120,7 @@ for (const backend of BACKENDS) {
 
         test("a duplicate name left by clicking away warns and shows the old name again, and Escape drops a typed name", async () => {
             await opened(sampleText());
-            await app.click(named("addVariable"));
+            await app.click(named(`${sectionName(VARIABLES_SECTION_KEY)}.add`));
             await app.settled();
             await type(ADDED_VARIABLE_FIELDS, "name", DUPLICATE_NAME);
             await clickEmptyCanvas();
