@@ -32,8 +32,8 @@ function messageOf(error: unknown): string {
 }
 
 function reportProblemOf(problem: BlueprintProblem): BlueprintReportProblem {
-    const {nodeId, subject, message} = problem;
-    return nodeId === undefined ? {subject, message} : {nodeId, subject, message};
+    const {nodeId, subject, message, severity} = problem;
+    return nodeId === undefined ? {subject, message, severity} : {nodeId, subject, message, severity};
 }
 
 function chainedNodeOf(node: BlueprintNode, scope: BlueprintScope, body: BlueprintBody): ResolvedReportNode {
@@ -64,7 +64,7 @@ function paletteFields(keyed: KeyedPalette, knownPaletteKeyOrUndefined: string |
 }
 
 function unparsedReport(message: string, generatedFile: string, knownPaletteKeyOrUndefined: string | undefined): BlueprintReportResponse {
-    return {...paletteFields(NO_PALETTE, knownPaletteKeyOrUndefined), nodes: [], problems: [{subject: BLUEPRINT_DOCUMENT_SUBJECT, message}], generatedFile, nodeMap: []};
+    return {...paletteFields(NO_PALETTE, knownPaletteKeyOrUndefined), nodes: [], problems: [{subject: BLUEPRINT_DOCUMENT_SUBJECT, message, severity: "error"}], generatedFile, nodeMap: []};
 }
 
 function parsedReport(document: BlueprintDocument, path: string, catalog: BlueprintCatalog, generatedFile: string, knownPaletteKeyOrUndefined: string | undefined): BlueprintReportResponse {

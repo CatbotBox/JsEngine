@@ -6,7 +6,7 @@ import type {GeneratorOutput, ProjectGenerator} from "../generate/generatedHeade
 import type {ProjectSources} from "../generate/projectSources";
 import {documentPathsUnder} from "../projectDocuments";
 import {GENERATED_BLUEPRINTS_FOLDER} from "../projectLayout";
-import {describeBlueprintProblem} from "./blueprintProblems";
+import {describeBlueprintProblem, isBlueprintError, isBlueprintWarning} from "./blueprintProblems";
 import {BLUEPRINTS_GENERATOR_NAME, BLUEPRINTS_GENERATOR_VERSION, compileBlueprint} from "./compileBlueprint";
 import {projectBlueprintCatalog} from "./projectBlueprintCatalog";
 import type {BlueprintGraphFile} from "./projectBlueprintCatalog";
@@ -49,9 +49,10 @@ function blueprintsOf(sources: ProjectSources): GeneratorOutput {
     if (details.length > 0) throw new CliError(BLUEPRINT_PROBLEMS_ERROR, details);
     const catalog = projectBlueprintCatalog(sources, graphs);
     const compiled = graphs.map(graph => ({graph, result: compileBlueprint(graph.document, catalog, graph.path)}));
-    const problems = compiled.flatMap(each => each.result.problems).map(describeBlueprintProblem);
-    if (problems.length > 0) throw new CliError(BLUEPRINT_PROBLEMS_ERROR, problems);
-    return {sources: compiled.map(({graph, result}) => ({file: graph.file, source: result.source})), warnings: []};
+    const problems = compiled.flatMap(each => each.result.problems);
+    const errors = problems.filter(isBlueprintError).map(describeBlueprintProblem);
+    if (errors.length > 0) throw new CliError(BLUEPRINT_PROBLEMS_ERROR, errors);
+    return {sources: compiled.map(({graph, result}) => ({file: graph.file, source: result.source})), warnings: problems.filter(isBlueprintWarning).map(describeBlueprintProblem)};
 }
 
 export const BLUEPRINTS_GENERATOR: ProjectGenerator = {
