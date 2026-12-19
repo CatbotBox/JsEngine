@@ -13,14 +13,8 @@ export const OPEN_FUNCTION_PREFIX = "Open ";
 export const OPEN_FUNCTION_BUTTON = "openFunction";
 
 const EVENT_NAME_FIELD: EditorFieldDescription = {key: EVENT_SETTING, kind: "string", nullable: false};
-const EDITED_SETTINGS: Readonly<Record<string, readonly string[]>> = {[CUSTOM_EVENT_TYPE]: [EVENT_SETTING, PARAMETERS_SETTING]};
-const NO_SETTINGS: readonly string[] = [];
 const NO_EVENT_NAME = "";
 const NO_KEY = "";
-
-export function editedSettingsOf(node: BlueprintNode): readonly string[] {
-    return EDITED_SETTINGS[node.type] ?? NO_SETTINGS;
-}
 
 export function blueprintEventTypeName(nodeId: string): string {
     return `blueprint.event.${nodeId}`;

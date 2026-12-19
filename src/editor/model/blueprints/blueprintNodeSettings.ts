@@ -1,10 +1,13 @@
-import type {SceneJsonObject} from "../../../engine/scene/sceneDocument";
+import type {SceneJsonObject, SceneJsonValue} from "../../../engine/scene/sceneDocument";
 import type {BlueprintPaletteEntry, BlueprintReportPin} from "../../project/blueprintReportApi";
+import {NO_REFERENCE_LABEL} from "../referenceChoices";
+import {CUSTOM_EVENT_TYPE, EVENT_SETTING, PARAMETERS_SETTING} from "./blueprintCustomEventEdits";
 import {SET_SETTING_LABEL} from "./blueprintGraphActions";
 import type {BlueprintGraphEditing} from "./blueprintGraphEditing";
 import {linksOf, nodeIdOf, nodesOf, nodeValuesOf, pinEndOf, withLinks, withNodes} from "./blueprintGraphJson";
 import type {BlueprintState} from "./blueprintGraphJson";
 import {withNodeValue} from "./blueprintNodeEdits";
+import {flagSettingsOf, listSettingsOf} from "./blueprintNodeListSettings";
 
 export interface BlueprintSettingChoice {
     readonly value: string;
@@ -19,7 +22,13 @@ export interface BlueprintSettingChange {
     readonly pinsBefore: readonly BlueprintReportPin[];
 }
 
+export const NO_SETTING_LABEL = NO_REFERENCE_LABEL;
+
 const NO_CHOICES: Readonly<Record<string, readonly string[]>> = {};
+const EDITED_SETTINGS: Readonly<Record<string, readonly string[]>> = {[CUSTOM_EVENT_TYPE]: [EVENT_SETTING, PARAMETERS_SETTING]};
+const NO_SETTINGS: readonly string[] = [];
+const NO_SETTING = "";
+const SETTING_GAP_CHARACTERS = 1;
 
 function samePin(a: BlueprintReportPin, b: BlueprintReportPin): boolean {
     return a.name === b.name && a.direction === b.direction && a.type === b.type;
@@ -42,6 +51,27 @@ export function settingChoicesOf(palette: readonly BlueprintPaletteEntry[], type
         seen.add(value);
         return [{value, title: entry.title, pins: entry.pins}];
     }));
+}
+
+export function editedSettingsOf(type: string): readonly string[] {
+    return EDITED_SETTINGS[type] ?? NO_SETTINGS;
+}
+
+export function filterSettingsOf(type: string): readonly string[] {
+    return [...listSettingsOf(type), ...flagSettingsOf(type)];
+}
+
+export function pickableSettingsOf(palette: readonly BlueprintPaletteEntry[], type: string, values: SceneJsonObject, pins: readonly BlueprintReportPin[]): readonly string[] {
+    const excluded = new Set([...editedSettingsOf(type), ...filterSettingsOf(type), ...pins.map(pin => pin.name)]);
+    return nodeSettingKeysOf(palette, type, values).filter(key => !excluded.has(key) && settingChoicesOf(palette, type, key).length > 0);
+}
+
+export function settingTextOf(storedOrNone: SceneJsonValue | undefined): string {
+    return typeof storedOrNone === "string" && storedOrNone !== NO_SETTING ? storedOrNone : NO_SETTING_LABEL;
+}
+
+export function settingCharactersOf(setting: string, storedOrNone: SceneJsonValue | undefined): number {
+    return setting.length + SETTING_GAP_CHARACTERS + settingTextOf(storedOrNone).length;
 }
 
 function withoutStalePins(state: BlueprintState, nodeId: string, setting: string, stale: readonly BlueprintReportPin[]): BlueprintState {

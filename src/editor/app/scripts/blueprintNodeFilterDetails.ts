@@ -29,10 +29,6 @@ export function nodeFlagsTypeName(nodeId: string): string {
     return `blueprint.node.${nodeId}.flags`;
 }
 
-export function filterSettingsOf(type: string): readonly string[] {
-    return [...listSettingsOf(type), ...flagSettingsOf(type)];
-}
-
 function lookOf(setting: string): NodeListLook {
     return NODE_LIST_LOOKS[setting] ?? {heading: setting, placeholder: NODE_LIST_LOOKS.with.placeholder, emptyLabel: NODE_LIST_LOOKS.with.emptyLabel};
 }
