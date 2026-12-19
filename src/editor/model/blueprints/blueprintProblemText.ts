@@ -1,3 +1,4 @@
+import {severityOfReportProblem} from "../../project/blueprintReportApi";
 import type {BlueprintReportProblem} from "../../project/blueprintReportApi";
 import {NAME_LIST_LABELS} from "./blueprintGraphSettingActions";
 import {BLUEPRINT_NAME_LISTS} from "./blueprintGraphSettingEdits";
@@ -10,7 +11,10 @@ interface SubjectLabel {
     readonly label: string;
 }
 
+const BLUEPRINT_WARNING_PREFIX = "warning: ";
+
 const SUBJECT_SEPARATOR = ": ";
+const NO_PREFIX = "";
 const WORD_SEPARATOR = " ";
 const MEMBER_SEPARATOR = ".";
 const SETTING_PATH = /^values\.(\w+)/;
@@ -40,10 +44,15 @@ function nodeSubjectLabel(subject: string, nodeId: string): string {
     return SETTING_PATH.exec(subject)?.[1] ?? graphSubjectLabel(subject);
 }
 
-export function blueprintProblemText(problem: BlueprintReportProblem, place: BlueprintProblemPlace): string {
+function placedProblemText(problem: BlueprintReportProblem, place: BlueprintProblemPlace): string {
     const nodeId = problem.nodeId;
     if (nodeId === undefined) return graphSubjectLabel(problem.subject) + SUBJECT_SEPARATOR + problem.message;
     const label = nodeSubjectLabel(problem.subject, nodeId);
     const shown = place === "inTheGraph" && label !== nodeId ? nodeId + WORD_SEPARATOR + label : label;
     return shown + SUBJECT_SEPARATOR + problem.message;
+}
+
+export function blueprintProblemText(problem: BlueprintReportProblem, place: BlueprintProblemPlace): string {
+    const prefix = severityOfReportProblem(problem) === "warning" ? BLUEPRINT_WARNING_PREFIX : NO_PREFIX;
+    return prefix + placedProblemText(problem, place);
 }

@@ -1,5 +1,5 @@
 import type {TextColor} from "@jsengine/engine/rendering";
-import type {BlueprintCanvasScale, BlueprintHitReach, BlueprintTextMeasure} from "../../model/blueprints";
+import type {BlueprintCanvasScale, BlueprintHitReach, BlueprintProblemSeverity, BlueprintTextMeasure} from "../../model/blueprints";
 
 export type BlueprintNodeKind = "event" | "statement" | "expression" | "unknown";
 
@@ -79,8 +79,13 @@ export interface EditorAppBlueprintLook {
     readonly wires: EditorAppBlueprintWires;
     readonly selection: TextColor;
     readonly problem: TextColor;
+    readonly warning: TextColor;
     readonly outlinesOrNone: EditorAppBlueprintOutlines | undefined;
     readonly glyphsOrNone: EditorAppBlueprintGlyphs | undefined;
     readonly markersOrNone: EditorAppBlueprintMarkers | undefined;
     readonly debug: EditorAppBlueprintDebugLook;
+}
+
+export function problemColorOf(look: Pick<EditorAppBlueprintLook, "problem" | "warning">, severity: BlueprintProblemSeverity): TextColor {
+    return severity === "warning" ? look.warning : look.problem;
 }

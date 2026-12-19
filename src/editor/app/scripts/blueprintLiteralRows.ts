@@ -1,11 +1,11 @@
 import type {Entity, World} from "@jsengine/engine/core";
 import {UiBox, UiOffset, UiScale, UiSize} from "@jsengine/engine/ui";
-import {pinLayoutOf} from "../../model/blueprints";
-import type {BlueprintCanvasController, BlueprintLiteralTarget} from "../../model/blueprints";
+import {isSettingTarget, pinLayoutOf, settingRowOf} from "../../model/blueprints";
+import type {BlueprintCanvasController, BlueprintNodeFieldTarget, BlueprintNodeLayout} from "../../model/blueprints";
 import {nodeBoxOf} from "./blueprintNodeBoxes";
 import type {BlueprintNodeBox} from "./blueprintNodeBoxes";
 import {nodeFactsOf} from "./blueprintNodeFacts";
-import {addPin, paddedRow} from "./blueprintNodeParts";
+import {addPin, addSettingName, paddedRow} from "./blueprintNodeParts";
 import {shownNodeOf} from "./blueprintShownNodes";
 import {fixedSize} from "./dialogTree";
 import type {EditorAppBlueprints} from "./editorAppBlueprints";
@@ -25,14 +25,18 @@ interface PlacedLiteralRow {
 
 export type LiteralWidgetFactory = (tree: UiTreeBuilder, row: Entity) => Entity;
 
-function placedRowOf(blueprints: EditorAppBlueprints, canvas: BlueprintCanvasController, target: BlueprintLiteralTarget): PlacedLiteralRow | undefined {
-    const node = canvas.editor.layout?.byId.get(target.nodeId), placed = pinLayoutOf(node, target.pin, "in");
-    if (node === undefined || placed === undefined) return undefined;
-    const box = nodeBoxOf(node, blueprints.contentViewOf(canvas.view), blueprints.look.placementStep);
-    return {box, row: placed.row, left: box.left, top: box.top + box.header + placed.row * box.row};
+function fieldRowOf(node: BlueprintNodeLayout | undefined, target: BlueprintNodeFieldTarget): number | undefined {
+    return isSettingTarget(target) ? settingRowOf(node, target.setting) : pinLayoutOf(node, target.pin, "in")?.row;
 }
 
-export function openLiteralRow(world: World, blueprints: EditorAppBlueprints, canvas: BlueprintCanvasController, target: BlueprintLiteralTarget, layer: Entity, treeName: string, widgetOf: LiteralWidgetFactory): BlueprintLiteralRow | undefined {
+function placedRowOf(blueprints: EditorAppBlueprints, canvas: BlueprintCanvasController, target: BlueprintNodeFieldTarget): PlacedLiteralRow | undefined {
+    const node = canvas.editor.layout?.byId.get(target.nodeId), row = fieldRowOf(node, target);
+    if (node === undefined || row === undefined) return undefined;
+    const box = nodeBoxOf(node, blueprints.contentViewOf(canvas.view), blueprints.look.placementStep);
+    return {box, row, left: box.left, top: box.top + box.header + row * box.row};
+}
+
+export function openLiteralRow(world: World, blueprints: EditorAppBlueprints, canvas: BlueprintCanvasController, target: BlueprintNodeFieldTarget, layer: Entity, treeName: string, widgetOf: LiteralWidgetFactory): BlueprintLiteralRow | undefined {
     const editor = canvas.editor, layout = editor.layout, document = editor.document, node = layout?.byId.get(target.nodeId);
     const placed = placedRowOf(blueprints, canvas, target);
     if (layout === undefined || document === undefined || node === undefined || placed === undefined) return undefined;
@@ -41,6 +45,7 @@ export function openLiteralRow(world: World, blueprints: EditorAppBlueprints, ca
     const tree = new UiTreeBuilder(world, treeName);
     const entity = tree.add(layer, "row", [Object.assign(new UiOffset(), {x: left, y: top}), fixedSize(box.width, box.row), Object.assign(new UiBox(), {background: look.body}), paddedRow(look.paddingX, look.pinGap)]);
     if (shown?.input !== undefined) addPin(tree, entity, "in", shown.input, look);
+    if (shown?.setting !== undefined) addSettingName(tree, entity, shown.setting, look);
     const widget = widgetOf(tree, entity);
     if (shown?.output !== undefined) addPin(tree, entity, "out", shown.output, look);
     tree.finishReplacingChildrenOf(layer);
@@ -55,7 +60,7 @@ export function placeLiteralLayer(world: World, blueprints: EditorAppBlueprints,
     if (layerSize.height !== size.height) layerSize.height = size.height;
 }
 
-export function placeLiteralRow(world: World, blueprints: EditorAppBlueprints, canvas: BlueprintCanvasController, target: BlueprintLiteralTarget, row: Entity): void {
+export function placeLiteralRow(world: World, blueprints: EditorAppBlueprints, canvas: BlueprintCanvasController, target: BlueprintNodeFieldTarget, row: Entity): void {
     const entityManager = world.entityManager, placed = placedRowOf(blueprints, canvas, target);
     if (placed === undefined || !entityManager.exists(row)) return;
     const offset = entityManager.getComponent<UiOffset>(row, UiOffset)!, rowSize = entityManager.getComponent<UiSize>(row, UiSize)!;

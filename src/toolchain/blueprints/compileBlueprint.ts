@@ -151,8 +151,8 @@ export function compileBlueprint(document: BlueprintDocument, catalog: Blueprint
     new GraphChecks(scope, problems).check();
     const graph = resolveBlueprintGraph(scope, problems, scope.eventGraph);
     const functionGraphs = scope.functionBodies.map(body => ({body, graph: resolveBlueprintGraph(scope, problems, body)}));
-    if (problems.any) return {source: NO_SOURCE, nodeMap: [], problems: problems.list};
+    if (problems.anyErrors) return {source: NO_SOURCE, nodeMap: [], problems: problems.list};
     const lines = moduleLines(scope, graph, functionGraphs, problems);
-    if (problems.any) return {source: NO_SOURCE, nodeMap: [], problems: problems.list};
-    return {source: generatedText(lines.map(line => line.text)), nodeMap: nodeMapOf(lines), problems: []};
+    if (problems.anyErrors) return {source: NO_SOURCE, nodeMap: [], problems: problems.list};
+    return {source: generatedText(lines.map(line => line.text)), nodeMap: nodeMapOf(lines), problems: problems.list};
 }

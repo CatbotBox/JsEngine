@@ -17,7 +17,7 @@ const SHIFT = {command: false, shift: true, alt: false};
 const TICK_THEN: BlueprintPoint = {x: 200, y: 34};
 const PRINT_VALUE: BlueprintPoint = {x: 240, y: 54};
 const ADD_A: BlueprintPoint = {x: 0, y: 194};
-const AMOUNT_VALUE: BlueprintPoint = {x: 200, y: 354};
+const AMOUNT_VALUE: BlueprintPoint = {x: 210, y: 354};
 const EMPTY: BlueprintPoint = {x: 1000, y: 1000};
 const ZOOM_STEPS = [0.5, UNZOOMED, 2];
 
@@ -88,7 +88,7 @@ describe("the blueprint canvas controller", () => {
         canvas.pointerDown(AMOUNT_VALUE, PointerButton.Left, PLAIN);
         canvas.pointerMove({x: 230, y: 200});
         const wire = canvas.pendingWire;
-        expect([wire?.from.end, wire?.points.xs[0], wire?.points.ys[0], wire?.points.xs.at(-1)]).toEqual([{nodeId: "amount", pin: "value"}, 200, 354, 230]);
+        expect([wire?.from.end, wire?.points.xs[0], wire?.points.ys[0], wire?.points.xs.at(-1)]).toEqual([{nodeId: "amount", pin: "value"}, AMOUNT_VALUE.x, AMOUNT_VALUE.y, 230]);
         canvas.pointerUp(PRINT_VALUE);
         expect([linksOf(editor.state!), editor.undo.undoLabel, canvas.pendingWire]).toEqual([[["tick.then", "print.in"], ["amount.value", "print.value"]], "Connect", undefined]);
         drag(TICK_THEN, ADD_A);
@@ -168,7 +168,7 @@ describe("the blueprint canvas controller", () => {
         const {canvas} = await canvasFixture();
         canvas.zoom.step(1);
         canvas.frameAll();
-        expect([canvas.view.zoom, canvas.view.centreOf({width: 800, height: 600})]).toEqual([UNZOOMED, {x: 220, y: 186}]);
+        expect([canvas.view.zoom, canvas.view.centreOf({width: 800, height: 600})]).toEqual([UNZOOMED, {x: 220, y: 196}]);
     });
 
     test("framing centres the selection, or every node when nothing is selected", async () => {
@@ -178,6 +178,6 @@ describe("the blueprint canvas controller", () => {
         expect(canvas.view.centreOf({width: 800, height: 600})).toEqual({x: 340, y: 36});
         editor.select({nodes: [], link: undefined});
         canvas.frame();
-        expect(canvas.view.centreOf({width: 800, height: 600})).toEqual({x: 220, y: 186});
+        expect(canvas.view.centreOf({width: 800, height: 600})).toEqual({x: 220, y: 196});
     });
 });

@@ -8,7 +8,7 @@ import type {BlueprintPin} from "./blueprintPins";
 export type BlueprintPass = "begin" | "update";
 export type FieldUse = "read" | "write" | "add" | "resource" | "entityRead" | "entityWrite" | "entityAdd";
 export type FrameStateKind = "flag" | "count";
-export type FrameOnlySource = "keys" | "ui" | "contacts";
+export type FrameOnlySource = "keys" | "ui" | "contacts" | "casts";
 
 export interface BlueprintFieldOwner {
     readonly name: string;

@@ -1,4 +1,5 @@
-import type {BlueprintReport, BlueprintReportLines, BlueprintReportProblem} from "../../project/blueprintReportApi";
+import {severityOfReportProblem} from "../../project/blueprintReportApi";
+import type {BlueprintProblemSeverity, BlueprintReport, BlueprintReportLines, BlueprintReportProblem} from "../../project/blueprintReportApi";
 
 export function problemsByNode(report: BlueprintReport, nodeIds: ReadonlySet<string>): ReadonlyMap<string, readonly BlueprintReportProblem[]> {
     const byNode = new Map<string, BlueprintReportProblem[]>();
@@ -14,6 +15,11 @@ export function problemsByNode(report: BlueprintReport, nodeIds: ReadonlySet<str
 
 export function graphProblems(report: BlueprintReport, nodeIds: ReadonlySet<string>): readonly BlueprintReportProblem[] {
     return report.problems.filter(problem => problem.nodeId === undefined || !nodeIds.has(problem.nodeId));
+}
+
+export function worstSeverityOf(problems: readonly BlueprintReportProblem[]): BlueprintProblemSeverity | undefined {
+    if (problems.length === 0) return undefined;
+    return problems.some(problem => severityOfReportProblem(problem) === "error") ? "error" : "warning";
 }
 
 export function nodeIdOfGeneratedLine(nodeMap: readonly BlueprintReportLines[], line: number): string | undefined {

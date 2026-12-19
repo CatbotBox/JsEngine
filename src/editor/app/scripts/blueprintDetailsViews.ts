@@ -8,7 +8,7 @@ import type {BlueprintDetailsBuild} from "./blueprintDetailsBuild";
 import {buildFunctionDetails, functionDetailsKey} from "./blueprintFunctionDetails";
 import {buildGraphDetails, graphDetailsKey} from "./blueprintGraphDetails";
 import {buildInteropDetails} from "./blueprintInteropDetails";
-import {buildNodeDetails, nodeDetailsKey, nodeProblemTexts} from "./blueprintNodeDetails";
+import {buildNodeDetails, nodeDetailsKey, shownNodeProblemsOf} from "./blueprintNodeDetails";
 
 export interface BlueprintDetailsView {
     readonly key: string;
@@ -42,7 +42,7 @@ export function detailsViewOf(canvas: BlueprintCanvasController, watch: Blueprin
         const key = prefix + (shown === undefined ? NO_FUNCTION_KEY : functionDetailsKey(index, shown)) + KEY_SEPARATOR + graphDetailsKey(document);
         return {key, build: (build, root) => [...(shown === undefined ? [] : buildFunctionDetails(build, root, index, shown)), ...buildGraphDetails(build, root, document), ...buildTraceTarget(build, root, watch)]};
     }
-    const linkedInputs = new Set(document.links.map(link => link[1])), problems = nodeProblemTexts(editor.report, node.id);
+    const linkedInputs = new Set(document.links.map(link => link[1])), problems = shownNodeProblemsOf(editor.report, node.id);
     const key = prefix + nodeDetailsKey(node, stored, linkedInputs, problems) + KEY_SEPARATOR + watch.hasBreakpoint(editor.path, node.id);
     return {key, build: (build, root) => [...buildNodeDetails(build, root, node, stored, linkedInputs, problems), ...buildInteropDetails(build, root, stored), buildBreakpointButton(build, root, watch, node.id)]};
 }

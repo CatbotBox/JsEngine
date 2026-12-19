@@ -57,6 +57,7 @@ export const RAYCAST_NODE: StatementNodeDefinition = {
     category: PHYSICS_CATEGORY,
     kind: "statement",
     settings: NO_SETTINGS,
+    frameOnly: "casts",
     pins: () => [
         execInput(),
         dataInput(ORIGIN_PIN, "vec3"),

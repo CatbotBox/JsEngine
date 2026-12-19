@@ -1,6 +1,7 @@
 import {describe, expect, test} from "../../engine/testing/harness";
 import {blueprintFileText, parseBlueprintFile} from "../../engine/blueprints/blueprintFile";
 import type {BlueprintDocument, BlueprintNode} from "../../engine/blueprints/blueprintDocument";
+import {isBlueprintReportResponse, severityOfReportProblem} from "../../editor/project/blueprintReportApi";
 import type {BlueprintPaletteEntry, BlueprintReport, BlueprintReportPin} from "../../editor/project/blueprintReportApi";
 import {compareText} from "../generate/projectSources";
 import {blueprintFixtureText} from "./blueprintFixtures";
@@ -13,6 +14,7 @@ const CATALOG = engineBlueprintCatalog(["jump", "moveUp"], ["scenes/next.scene.j
 const FLOW_TEXT = blueprintFixtureText("flow");
 const NO_KNOWN_PALETTE_KEY = undefined;
 const STALE_PALETTE_KEY = "stale";
+const RAYCAST_NODE: BlueprintNode = {id: "ray", type: "physics.raycast", at: [0, 0], values: {origin: [0, 1, 0], direction: [0, -1, 0], maxDistance: 10}};
 
 function report(text: string = FLOW_TEXT): BlueprintReport {
     const reported = blueprintReportOf(text, PATH, CATALOG, NO_KNOWN_PALETTE_KEY);
@@ -148,6 +150,27 @@ describe("blueprint report", () => {
         expect(reported.problems.length).toBe(1);
         expect(reported.problems[0].subject).toBe("component.name");
         expect("nodeId" in reported.problems[0]).toBe(false);
+    });
+
+    test("a predicted graph's Raycast is reported as a warning while the graph still compiles, and errors are marked as errors", () => {
+        const predicted = flowWith(document => withNodes({...document, settings: {...document.settings, predicted: true}}, [RAYCAST_NODE]));
+        const warned = report(predicted);
+        expect(warned.problems.map(({nodeId, subject, severity}) => ({nodeId, subject, severity}))).toEqual([{nodeId: "ray", subject: "settings.predicted", severity: "warning"}]);
+        expect(warned.nodeMap.length > 0).toBe(true);
+        const broken = report(flowWith(document => ({...document, component: {...document.component, name: "counter"}})));
+        expect(broken.problems.map(problem => problem.severity)).toEqual(["error"]);
+        expect(report("{\"format\": ").problems.map(problem => problem.severity)).toEqual(["error"]);
+    });
+
+    test("a report's problem severities survive the trip through JSON, and a problem without one reads as an error", () => {
+        const sent = report(flowWith(document => withNodes({...document, settings: {...document.settings, predicted: true}}, [RAYCAST_NODE])));
+        const received: unknown = JSON.parse(JSON.stringify(sent));
+        expect(isBlueprintReportResponse(received)).toBe(true);
+        expect(isBlueprintReportResponse(received) ? received.problems.map(severityOfReportProblem) : []).toEqual(["warning"]);
+        const unmarked = {...sent, problems: [{nodeId: "ray", subject: "settings.predicted", message: "an older project server sends no severity"}]};
+        expect(isBlueprintReportResponse(unmarked)).toBe(true);
+        expect(unmarked.problems.map(severityOfReportProblem)).toEqual(["error"]);
+        expect(isBlueprintReportResponse({...sent, problems: [{subject: "component.name", message: "unknown", severity: "fatal"}]})).toBe(false);
     });
 
     test("text that does not parse reports its parse error as one graph problem, and nothing else", () => {
