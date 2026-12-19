@@ -45,7 +45,7 @@ import {connectSceneView} from "../../src/editor/launch/sceneViewConnection";
 import type {SceneViewConnection, SceneViewWorker} from "../../src/editor/launch/sceneViewConnection";
 import {FIRST_SCENE_VIEW} from "../../src/editor/project/dockPanelIds";
 import type {EditorViewports, SessionVisibility} from "../../src/editor/launch/projectWorkerSession";
-import {STARTER_SCENE_FILE} from "../../src/editor/project/projectTemplate";
+import {STARTER_SCENE_FILE} from "../../src/editor/project/newProjectTemplates";
 import type {ProjectEntry} from "../../src/editor/project/projectFileSystem";
 import {PREFAB_EXTENSION, SCENE_EXTENSION} from "../../src/editor/model/projectFiles";
 import type {RenderBackendKind} from "../../src/engine/rendering/renderBackend";

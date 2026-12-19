@@ -6,13 +6,14 @@ import {describe, expect, test} from "../engine/testing/harness";
 import {PROJECT_MANIFEST_FILE} from "../engine/project/projectManifest";
 import {SCENE_DOCUMENT_FORMAT, SCENE_DOCUMENT_VERSION} from "../engine/scene/sceneDocument";
 import {scriptTemplate} from "../editor/model/projectTemplates";
-import {createProjectFiles} from "../editor/project/projectTemplate";
+import {NEW_PROJECT_TEMPLATES} from "../editor/project/newProjectTemplates";
 import {engineImportError} from "./build/engineImportCheck";
 import {linkEnginePackages} from "./enginePackageLinks";
 import {ALL_CATALOG_SCHEMAS} from "./generate/engineCatalog";
 import type {GeneratedSource} from "./generate/generatedHeader";
 import {PROJECT_GENERATORS} from "./generate/generatedFiles";
 import {isInside, projectCompilerOptions, ProjectSources} from "./generate/projectSources";
+import {starterProjectFiles} from "./newProject/starterProjectFiles";
 import {ENGINE_IMPORT_PREFIX} from "./projectLayout";
 import {
     closestPublicEntryPoints,
@@ -176,7 +177,7 @@ describe("public entry points", () => {
     test("the script and project templates import the engine only through entry points", () => {
         const scriptSpecifiers = engineSpecifiersIn(scriptTemplate("Mover").text);
         expect(scriptSpecifiers.length).toBeGreaterThan(0);
-        const templateSpecifiers = [...scriptSpecifiers, ...createProjectFiles("Game").flatMap(file => engineSpecifiersIn(file.contents))];
+        const templateSpecifiers = [...scriptSpecifiers, ...NEW_PROJECT_TEMPLATES.flatMap(template => starterProjectFiles("Game", template)).flatMap(file => engineSpecifiersIn(file.contents))];
         expect(templateSpecifiers.filter(isOutsideEntryPoint)).toEqual([]);
     });
 });

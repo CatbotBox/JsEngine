@@ -4,6 +4,7 @@ import type {ProjectManifestValidation} from "../../engine/project/projectManife
 import {isProjectTarget} from "../../engine/project/projectTargets";
 import type {ProjectTarget} from "../../engine/project/projectTargets";
 import {gameTargetKey, isGameTarget} from "./editorSettings";
+import type {NewProjectTemplate} from "./newProjectTemplates";
 import type {GameTarget} from "./editorSettings";
 
 export const PROJECT_API_PREFIX = "/__project/";
@@ -76,6 +77,7 @@ export interface OpenProjectRequest {
 export interface CreateProjectRequest {
     readonly path: string;
     readonly name: string;
+    readonly template?: NewProjectTemplate;
 }
 
 export interface OpenProjectResult {
