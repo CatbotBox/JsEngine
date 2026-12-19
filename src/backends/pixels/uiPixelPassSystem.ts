@@ -31,6 +31,7 @@ import {FRONTMOST_DEPTH, PixelFramebuffer} from "./pixelFramebuffer";
 import {PixelRenderSystemGroup} from "./pixelRenderSystemGroup";
 import {SpritePixelPassSettings} from "./2d/spritePixelPassSettings";
 import {commandUnitWidthPx, snapCommandClip, snapCommandRect, unitHeightPxOf} from "./uiCommandSnapping";
+import {includesCommandKind, NO_COMMAND_KINDS, UiCommandKindsDrawnElsewhere} from "./uiCommandKindsDrawnElsewhere";
 import {UiPixelDrawnCommands} from "./uiPixelDrawnCommands";
 import {UiPixelImages} from "./uiPixelImages";
 import {UiPixelScaleSnappingSystem} from "./uiPixelScaleSnappingSystem";
@@ -83,7 +84,11 @@ export class UiPixelPassSystem extends System implements RedrawAwarePass, Partia
     }
 
     private drawnContext(list: UiDrawList | undefined): readonly unknown[] {
-        return [this.selectedGlyphSource(), list?.textMetrics.painter, this.spriteSettings()];
+        return [this.selectedGlyphSource(), list?.textMetrics.painter, this.spriteSettings(), this.kindsDrawnElsewhere()];
+    }
+
+    private kindsDrawnElsewhere(): number {
+        return this.world.resources.tryGet(UiCommandKindsDrawnElsewhere)?.kinds() ?? NO_COMMAND_KINDS;
     }
 
     onUpdate() {
@@ -104,9 +109,11 @@ export class UiPixelPassSystem extends System implements RedrawAwarePass, Partia
         this._shapes.begin(framebuffer);
         const redraw = framebuffer.redrawArea;
         const kinds = list.kinds;
+        const drawnElsewhere = this.kindsDrawnElsewhere();
         this._images.beginFrame();
         for (let command = 0; command < list.count; command++) {
             const kind = kinds[command];
+            if (includesCommandKind(drawnElsewhere, kind)) continue;
             const unitWidthPx = commandUnitWidthPx(list, command, framebuffer.pixelsPerScreenUnitX);
             const unitHeightPx = unitHeightPxOf(unitWidthPx);
             const clip = snapCommandClip(list, command, unitWidthPx, unitHeightPx, framebuffer.widthPx, framebuffer.heightPx, this._clip);

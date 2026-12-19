@@ -1,0 +1,167 @@
+import {describe, expect, test} from "../../../../engine/testing/harness";
+import {GPU_SHADER_STAGE} from "../../gpuTypes";
+import {wgslFloat} from "../../shaders/wgsl";
+import * as reference from "../../testing/uiGpuReferenceRaster";
+import {coverageOf, highHalf, lowHalf, roundedRectDistance, shapeCoverage} from "../../testing/uiGpuReferenceRaster";
+import type {DecodedUiGpuInstance} from "../../testing/uiGpuReferenceRaster";
+import {
+    UI_GPU_ALL_EDGES,
+    UI_GPU_CLIP_LEFT_TOP_WORD,
+    UI_GPU_CLIP_RIGHT_BOTTOM_WORD,
+    UI_GPU_COLOR_WORD,
+    UI_GPU_EDGE_BOTTOM,
+    UI_GPU_EDGE_LEFT,
+    UI_GPU_EDGE_RIGHT,
+    UI_GPU_EDGE_TOP,
+    UI_GPU_FILL,
+    UI_GPU_INNER_RADIUS_WORD,
+    UI_GPU_INSTANCE_BYTES,
+    UI_GPU_INSTANCE_WORDS,
+    UI_GPU_KIND_AND_EDGES_WORD,
+    UI_GPU_KIND_BITS,
+    UI_GPU_KIND_MASK,
+    UI_GPU_OUTER_RADIUS_WORD,
+    UI_GPU_OUTLINE,
+    UI_GPU_RECT_LEFT_TOP_WORD,
+    UI_GPU_RECT_RIGHT_BOTTOM_WORD,
+    UI_GPU_RESERVED_FIRST_WORD,
+    UI_GPU_ROUNDED_FILL,
+    UI_GPU_THICKNESS_WORD,
+} from "../uiGpuInstances";
+import {
+    UI_GPU_BIND_GROUP,
+    UI_GPU_FRAME_BINDING,
+    UI_GPU_FRAME_FLOATS,
+    UI_GPU_FRAMEBUFFER_HEIGHT_OFFSET,
+    UI_GPU_FRAMEBUFFER_PX_PER_CANVAS_PX_X_OFFSET,
+    UI_GPU_FRAMEBUFFER_PX_PER_CANVAS_PX_Y_OFFSET,
+    UI_GPU_FRAMEBUFFER_WIDTH_OFFSET,
+    UI_GPU_HALF_PIXEL,
+    UI_GPU_HALF_WORD_BITS,
+    UI_GPU_INSTANCES_BINDING,
+    uiGpuBindGroupLayout,
+    uiGpuDrawShader,
+} from "./uiGpuDrawShader";
+
+const HELPERS = ["lowHalf", "highHalf", "roundedRectDistance", "coverageOf", "innerRectOf", "shapeCoverage"];
+const VEC2_FLOATS = 2;
+const NEGATIVE_LOW = -7, NEGATIVE_HIGH = -32768, POSITIVE_HIGH = 32767;
+const HALF_WORD_MASK = 0xFFFF;
+const RECT = {left: 3, top: 5, right: 23, bottom: 21};
+const RADIUS_PX = 4;
+const THICKNESS_PX = 2;
+const COVERED = 1, UNCOVERED = 0;
+const CENTRE = 0.5;
+const NO_RADIUS = 0;
+const SHADER_CODE = uiGpuDrawShader().code;
+
+function fieldsOf(code: string, struct: string): string[] {
+    const body = new RegExp(`struct ${struct} \\{([^}]*)\\}`).exec(code)?.[1] ?? "";
+    return [...body.matchAll(/(\w+):/g)].map(match => match[1]);
+}
+
+function typesOf(code: string, struct: string): string[] {
+    const body = new RegExp(`struct ${struct} \\{([^}]*)\\}`).exec(code)?.[1] ?? "";
+    return [...body.matchAll(/\w+: (\w+),/g)].map(match => match[1]);
+}
+
+function instance(kind: number, outerRadiusPx: number, innerRadiusPx: number = NO_RADIUS, edges: number = UI_GPU_ALL_EDGES): DecodedUiGpuInstance {
+    return {kind, edges, rect: RECT, clip: RECT, color: {r: 1, g: 1, b: 1, a: 1}, thicknessPx: THICKNESS_PX, outerRadiusPx, innerRadiusPx};
+}
+
+function coverageGrid(shape: DecodedUiGpuInstance): number[][] {
+    return Array.from({length: RECT.bottom - RECT.top}, (_, row) => Array.from({length: RECT.right - RECT.left}, (__, column) =>
+        shapeCoverage(shape, RECT.left + column + CENTRE, RECT.top + row + CENTRE)));
+}
+
+function insideCornerSquare(column: number, row: number, reachPx: number): boolean {
+    const width = RECT.right - RECT.left, height = RECT.bottom - RECT.top;
+    return (column < reachPx || column >= width - reachPx) && (row < reachPx || row >= height - reachPx);
+}
+
+describe("the UI draw shader", () => {
+    test("declares its layout's bindings: the frame uniform for both stages and the instances as read-only storage for the vertex stage", () => {
+        const code = SHADER_CODE;
+        expect([...uiGpuBindGroupLayout().entries].map(entry => [entry.binding, entry.visibility, entry.buffer?.type])).toEqual([
+            [UI_GPU_FRAME_BINDING, GPU_SHADER_STAGE.VERTEX | GPU_SHADER_STAGE.FRAGMENT, "uniform"],
+            [UI_GPU_INSTANCES_BINDING, GPU_SHADER_STAGE.VERTEX, "read-only-storage"],
+        ]);
+        expect(code.includes(`@group(${UI_GPU_BIND_GROUP}) @binding(${UI_GPU_FRAME_BINDING}) var<uniform> frame: UiFrame;`)).toBe(true);
+        expect(code.includes(`@group(${UI_GPU_BIND_GROUP}) @binding(${UI_GPU_INSTANCES_BINDING}) var<storage, read> instances: array<UiInstance>;`)).toBe(true);
+    });
+
+    test("the instance struct lists one 4-byte field per word at the offsets the packing writes, 48 bytes in all", () => {
+        const fields = fieldsOf(SHADER_CODE, "UiInstance");
+        expect(fields.length).toBe(UI_GPU_INSTANCE_WORDS);
+        expect(UI_GPU_INSTANCE_BYTES).toBe(48);
+        expect(typesOf(SHADER_CODE, "UiInstance").every(type => type === "u32" || type === "f32")).toBe(true);
+        expect([
+            fields.indexOf("rectLeftTop"), fields.indexOf("rectRightBottom"), fields.indexOf("clipLeftTop"), fields.indexOf("clipRightBottom"), fields.indexOf("color"),
+            fields.indexOf("kindAndEdges"), fields.indexOf("thicknessPx"), fields.indexOf("outerRadiusPx"), fields.indexOf("innerRadiusPx"), fields.indexOf("reserved0"),
+        ]).toEqual([
+            UI_GPU_RECT_LEFT_TOP_WORD, UI_GPU_RECT_RIGHT_BOTTOM_WORD, UI_GPU_CLIP_LEFT_TOP_WORD, UI_GPU_CLIP_RIGHT_BOTTOM_WORD, UI_GPU_COLOR_WORD,
+            UI_GPU_KIND_AND_EDGES_WORD, UI_GPU_THICKNESS_WORD, UI_GPU_OUTER_RADIUS_WORD, UI_GPU_INNER_RADIUS_WORD, UI_GPU_RESERVED_FIRST_WORD,
+        ]);
+        expect(typesOf(SHADER_CODE, "UiInstance")[UI_GPU_OUTER_RADIUS_WORD]).toBe("f32");
+        expect(typesOf(SHADER_CODE, "UiInstance")[UI_GPU_INNER_RADIUS_WORD]).toBe("f32");
+    });
+
+    test("the frame uniform holds the framebuffer size, then the framebuffer pixels per canvas pixel, at the offsets the pass writes", () => {
+        expect(fieldsOf(SHADER_CODE, "UiFrame")).toEqual(["framebufferSizePx", "framebufferPxPerCanvasPx"]);
+        expect([UI_GPU_FRAMEBUFFER_WIDTH_OFFSET, UI_GPU_FRAMEBUFFER_HEIGHT_OFFSET, UI_GPU_FRAMEBUFFER_PX_PER_CANVAS_PX_X_OFFSET, UI_GPU_FRAMEBUFFER_PX_PER_CANVAS_PX_Y_OFFSET])
+            .toEqual([0, 1, VEC2_FLOATS, VEC2_FLOATS + 1]);
+        expect(UI_GPU_FRAME_FLOATS).toBe(2 * VEC2_FLOATS);
+    });
+
+    test("takes its kinds, edge bits, kind field width and half-pixel constants from the TypeScript side", () => {
+        const code = SHADER_CODE;
+        for (const [name, value] of Object.entries({UI_GPU_FILL, UI_GPU_ROUNDED_FILL, UI_GPU_KIND_BITS, UI_GPU_KIND_MASK, UI_GPU_EDGE_LEFT, UI_GPU_EDGE_TOP, UI_GPU_EDGE_RIGHT, UI_GPU_EDGE_BOTTOM})) {
+            expect(code.includes(`const ${name}: u32 = ${value}u;`)).toBe(true);
+        }
+        expect(code.includes(`const HALF_PIXEL: f32 = ${wgslFloat(UI_GPU_HALF_PIXEL)};`)).toBe(true);
+        expect(code.includes(`const HALF_WORD_BITS: u32 = ${UI_GPU_HALF_WORD_BITS}u;`)).toBe(true);
+        expect(UI_GPU_OUTLINE).not.toBe(UI_GPU_FILL);
+        expect(code.includes("{{") || code.includes("${")).toBe(false);
+    });
+
+    test("each WGSL helper has a TypeScript twin of the same name in the reference rasteriser", () => {
+        for (const helper of HELPERS) expect(SHADER_CODE.includes(`fn ${helper}(`)).toBe(true);
+        expect(HELPERS.filter(helper => typeof (reference as Record<string, unknown>)[helper] !== "function")).toEqual([]);
+    });
+});
+
+describe("the UI draw shader's reference maths", () => {
+    test("16-bit halves sign-extend like WGSL's arithmetic shift", () => {
+        const word = (NEGATIVE_LOW & HALF_WORD_MASK) | (NEGATIVE_HIGH << UI_GPU_HALF_WORD_BITS);
+        expect([lowHalf(word), highHalf(word)]).toEqual([NEGATIVE_LOW, NEGATIVE_HIGH]);
+        expect(highHalf(POSITIVE_HIGH << UI_GPU_HALF_WORD_BITS)).toBe(POSITIVE_HIGH);
+    });
+
+    test("pixel centres on a straight edge are a half pixel inside or out, so they are fully covered or not at all", () => {
+        expect(coverageOf(roundedRectDistance(RECT.left + CENTRE, RECT.top + RADIUS_PX + CENTRE, RECT, RADIUS_PX))).toBe(COVERED);
+        expect(coverageOf(roundedRectDistance(RECT.left - CENTRE, RECT.top + RADIUS_PX + CENTRE, RECT, RADIUS_PX))).toBe(UNCOVERED);
+        expect(coverageOf(roundedRectDistance(RECT.right - CENTRE, RECT.bottom - RADIUS_PX - CENTRE, RECT, RADIUS_PX))).toBe(COVERED);
+        expect(coverageOf(roundedRectDistance(RECT.right + CENTRE, RECT.bottom - RADIUS_PX - CENTRE, RECT, RADIUS_PX))).toBe(UNCOVERED);
+    });
+
+    test("a rounded fill or outline covers whole pixels everywhere but inside its corner squares, where the curve is anti-aliased", () => {
+        for (const shape of [instance(UI_GPU_ROUNDED_FILL, RADIUS_PX), instance(UI_GPU_OUTLINE, RADIUS_PX, RADIUS_PX - THICKNESS_PX)]) {
+            const grid = coverageGrid(shape);
+            const partial = grid.flatMap((row, y) => row.flatMap((coverage, x) => coverage > UNCOVERED && coverage < COVERED ? [[x, y]] : []));
+            expect(partial.length).toBeGreaterThan(0);
+            expect(partial.every(([x, y]) => insideCornerSquare(x, y, RADIUS_PX))).toBe(true);
+        }
+    });
+
+    test("a square outline covers its edges' thickness on the edges it has and nothing inside, and a square fill covers everything", () => {
+        const ring = coverageGrid(instance(UI_GPU_OUTLINE, NO_RADIUS));
+        expect(ring.flat().every(coverage => coverage === COVERED || coverage === UNCOVERED)).toBe(true);
+        expect(ring.map(row => row.join("")).filter((_, y) => y === 0 || y === THICKNESS_PX)).toEqual([
+            "1".repeat(RECT.right - RECT.left),
+            "11" + "0".repeat(RECT.right - RECT.left - 2 * THICKNESS_PX) + "11",
+        ]);
+        const topOnly = coverageGrid(instance(UI_GPU_OUTLINE, NO_RADIUS, NO_RADIUS, UI_GPU_EDGE_TOP));
+        expect(topOnly.map(row => row.every(coverage => coverage === COVERED))).toEqual(topOnly.map((_, y) => y < THICKNESS_PX));
+        expect(coverageGrid(instance(UI_GPU_FILL, NO_RADIUS)).flat().every(coverage => coverage === COVERED)).toBe(true);
+    });
+});
