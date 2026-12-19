@@ -36,7 +36,7 @@ import {backendTypeNames} from "./reachability";
 import {otherBackendTypesEntryText, projectReachabilityOf} from "./schemas";
 
 export const MAINS_GENERATOR_NAME = "mains";
-export const MAINS_GENERATOR_VERSION = 9;
+export const MAINS_GENERATOR_VERSION = 10;
 export const MAINS_GENERATED_HEADER = generatedFileHeader(MAINS_GENERATOR_NAME, MAINS_GENERATOR_VERSION);
 
 interface EditorPresenterMain {
@@ -106,9 +106,10 @@ const BACKEND_MAINS: Readonly<Record<RenderBackendKind, BackendMain>> = {
         ],
         editorCanvasPresenter: {entryPoint: "backends/gpu", name: "gpuCanvasPresenterFactory"},
         editorPresenter: {
-            setup: ["const device = await requestGpuDevice(page);", "const presenter = gameViewGpuPresenter(page, device, gameView);"],
+            setup: ["const device = await requestGpuDevice(page, repeatedFrameSkipping);", "const presenter = gameViewGpuPresenter(page, device, gameView);"],
             imports: [
                 {entryPoint: "hosts/web/worker/gpu", name: "requestGpuDevice"},
+                {entryPoint: "backends/gpu", name: "repeatedFrameSkipping"},
                 {entryPoint: "editor/launch", name: "gameViewGpuPresenter"},
             ],
         },

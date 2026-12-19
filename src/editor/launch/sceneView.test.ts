@@ -35,17 +35,18 @@ const SECOND_VIEW: SceneViewId = "scene:2";
 const SHOWN_VIEW: SceneViewConnectionOptions = {view: VIEW, name: NAME, shown: true};
 const UNIT_SCREEN = 1;
 const DRAWN = "drawn";
+const WIDER_SCREEN = 2;
 
 function pixelFrame(widthPx: number, heightPx: number): PixelFrame {
     return {widthPx, heightPx, rgba: new Uint8ClampedArray(widthPx * heightPx * RGBA_BYTES_PER_PIXEL), pixelsPerScreenUnitX: SCREEN_UNIT_X, pixelsPerScreenUnitY: SCREEN_UNIT_Y};
 }
 
-function viewInfo(view: SceneViewId, presentedFrames: number): EditorViewInfo {
+function viewInfo(view: SceneViewId, presentedFrames: number, screenWidth: number = UNIT_SCREEN): EditorViewInfo {
     return {
         view,
         projection: "orthographic",
         worldToScreen: [],
-        screenWidth: UNIT_SCREEN,
+        screenWidth,
         screenHeight: UNIT_SCREEN,
         camera: {position: [0, 0, 0], rotation: [0, 0, 0, 1]},
         bounds: [],
@@ -160,6 +161,7 @@ class RecordingHost {
     public readonly opened: SceneViewId[] = [];
     public readonly closed: SceneViewId[] = [];
     public reportsFrameInfo = false;
+    public screenWidth = UNIT_SCREEN;
 
     public constructor(public readonly backend: RenderBackendKind, public readonly canvasPresenter?: GpuCanvasPresenterFactory) {
     }
@@ -175,7 +177,7 @@ class RecordingHost {
 
     public frameInfo(view: SceneViewId): EditorViewInfo | undefined {
         const presenter = this.shown[this.opened.lastIndexOf(view)];
-        return this.reportsFrameInfo && presenter !== undefined ? viewInfo(view, presenter.presentedFrames()) : undefined;
+        return this.reportsFrameInfo && presenter !== undefined ? viewInfo(view, presenter.presentedFrames(), this.screenWidth) : undefined;
     }
 }
 
@@ -223,8 +225,11 @@ describe("scene view protocol", () => {
                 {type: SCENE_VIEW_MESSAGE_TYPE, view: VIEW, kind: "pixelFrame", frame: pixelFrame(1, 1), info},
                 {type: SCENE_VIEW_MESSAGE_TYPE, view: VIEW, kind: "frame", frame: cellFrame(1, 1), info},
                 {type: SCENE_VIEW_MESSAGE_TYPE, view: VIEW, kind: "bitmapFrame", frame: bitmapFrame(), info},
+                {type: SCENE_VIEW_MESSAGE_TYPE, view: VIEW, kind: "repeatedFrame", info},
             ].every(isSceneViewWorkerMessage)).toBe(true);
             expect([
+                {type: SCENE_VIEW_MESSAGE_TYPE, view: VIEW, kind: "repeatedFrame"},
+                {type: SCENE_VIEW_MESSAGE_TYPE, view: SECOND_VIEW, kind: "repeatedFrame", info},
                 {type: SCENE_VIEW_MESSAGE_TYPE, view: SECOND_VIEW, kind: "pixelFrame", frame: pixelFrame(1, 1), info},
                 {type: SCENE_VIEW_MESSAGE_TYPE, view: VIEW, kind: "frame", frame: cellFrame(1, 1), info: null},
                 {type: SCENE_VIEW_MESSAGE_TYPE, view: SECOND_VIEW, kind: "bitmapFrame", frame: bitmapFrame(), info},
@@ -355,6 +360,31 @@ describe("scene view channel in the worker", () => {
         silent.send(open(PIXEL_SURFACE));
         pixelPresenterOf(silentHost).present(pixelFrame(4, 2));
         expect("info" in silent.posted[0].message).toBe(false);
+    });
+
+    test("a gpu world's repeated frame posts no bitmap and holds no frame in flight, and sends the view info alone when it changed", () => {
+        withBrowserGlobals(() => {
+            const gpu = new FakeWorkerScope();
+            const made: MadeCanvasPresenter[] = [];
+            const gpuHost = new RecordingHost("gpu", canvasPresenterFactory(made));
+            gpuHost.reportsFrameInfo = true;
+            new SceneViewChannel(gpu).attach(gpuHost);
+            gpu.send(open(PIXEL_SURFACE));
+            const [{canvas, surface, presenter}] = made;
+            presenter.present(pixelFrame(4, 2));
+            gpu.send({type: SCENE_VIEW_MESSAGE_TYPE, view: VIEW, kind: "presented"});
+            surface.repeatPresentedFrame?.();
+            surface.repeatPresentedFrame?.();
+            gpuHost.screenWidth = WIDER_SCREEN;
+            surface.repeatPresentedFrame?.();
+            surface.repeatPresentedFrame?.();
+            expect(gpu.kinds()).toEqual(["bitmapFrame", "repeatedFrame"]);
+            expect(gpu.posted[1]).toEqual({message: {type: SCENE_VIEW_MESSAGE_TYPE, view: VIEW, kind: "repeatedFrame", info: viewInfo(VIEW, 1, WIDER_SCREEN)}, transfer: []});
+            expect([canvas.bitmaps.length, presenter.backlogged?.(), gpuHost.shown[0].presentedFrames()]).toEqual([1, false, 1]);
+            gpuHost.reportsFrameInfo = false;
+            surface.repeatPresentedFrame?.();
+            expect(gpu.posted.length).toBe(2);
+        });
     });
 });
 
@@ -566,7 +596,10 @@ describe("scene view connection on the page", () => {
             connectSceneView(new RecordingBitmapDisplay(), bitmapWorker, {...SHOWN_VIEW, frameInfo: info => bitmapInfos.push(info)});
             bitmapWorker.send({type: SCENE_VIEW_MESSAGE_TYPE, view: VIEW, kind: "bitmapFrame", frame: bitmapFrame(), info: viewInfo(VIEW, 3)});
             bitmapWorker.send({type: SCENE_VIEW_MESSAGE_TYPE, view: SECOND_VIEW, kind: "bitmapFrame", frame: bitmapFrame(), info: viewInfo(SECOND_VIEW, 4)});
-            expect(bitmapInfos).toEqual([viewInfo(VIEW, 3)]);
+            bitmapWorker.send({type: SCENE_VIEW_MESSAGE_TYPE, view: VIEW, kind: "repeatedFrame", info: viewInfo(VIEW, 3, WIDER_SCREEN)});
+            bitmapWorker.send({type: SCENE_VIEW_MESSAGE_TYPE, view: SECOND_VIEW, kind: "repeatedFrame", info: viewInfo(SECOND_VIEW, 4, WIDER_SCREEN)});
+            expect(bitmapInfos).toEqual([viewInfo(VIEW, 3), viewInfo(VIEW, 3, WIDER_SCREEN)]);
+            expect(bitmapWorker.posted.filter(({message}) => message.kind === "presented").length).toBe(1);
         });
 
         const cellInfos: EditorFrameInfo[] = [];

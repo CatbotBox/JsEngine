@@ -35,12 +35,17 @@ export interface SceneViewBitmapFrameMessage extends SceneViewMessage {
     readonly info?: EditorFrameInfo;
 }
 
+export interface SceneViewRepeatedFrameMessage extends SceneViewMessage {
+    readonly kind: "repeatedFrame";
+    readonly info: EditorFrameInfo;
+}
+
 export interface SceneViewErrorMessage extends SceneViewMessage {
     readonly kind: "error";
     readonly message: string;
 }
 
-export type SceneViewWorkerMessage = SceneViewCellFrameMessage | SceneViewPixelFrameMessage | SceneViewBitmapFrameMessage | SceneViewErrorMessage;
+export type SceneViewWorkerMessage = SceneViewCellFrameMessage | SceneViewPixelFrameMessage | SceneViewBitmapFrameMessage | SceneViewRepeatedFrameMessage | SceneViewErrorMessage;
 
 export function isSceneViewWorkerMessage(value: unknown): value is SceneViewWorkerMessage {
     const fields = sceneViewWorkerFieldsOf(value);
@@ -51,6 +56,7 @@ export function isSceneViewWorkerMessage(value: unknown): value is SceneViewWork
             return isPixelFrame(fields.frame);
         case "bitmapFrame":
             return isBitmapFrame(fields.frame);
+        case "repeatedFrame":
         case "error":
             return true;
         default:
