@@ -1,12 +1,12 @@
-import {App, createSystems} from "@jsengine/engine/core";
+import {App, createSystems, EntityQuery} from "@jsengine/engine/core";
 import type {Entity} from "@jsengine/engine/core";
 import type {Platform} from "@jsengine/engine/platform";
 import {insertRenderBackendMarker} from "@jsengine/engine/rendering";
 import type {RenderBackendKind} from "@jsengine/engine/rendering";
 import {parseSceneDocument, PrefabAsset} from "@jsengine/engine/scene";
 import type {ComponentSchemaRegistry, SchemaEntry} from "@jsengine/engine/scene";
-import {Parent} from "@jsengine/engine/translation";
-import {UI_MODAL_SYSTEMS, UI_TABS_SYSTEMS, UI_TREE_VIEW_SYSTEMS, UiKeyHandlers, UiLayout, UiList} from "@jsengine/engine/ui";
+import {Children, Parent} from "@jsengine/engine/translation";
+import {UI_MODAL_SYSTEMS, UI_TABS_SYSTEMS, UI_TREE_VIEW_SYSTEMS, UiFoldout, UiKeyHandlers, UiLayout, UiList, UiRect} from "@jsengine/engine/ui";
 import type {BlueprintCanvasController, BlueprintPaletteEntry, BlueprintReportNode, BlueprintReportProblem} from "../../model/blueprints";
 import type {BlueprintReplayNote} from "../../project/blueprintReportApi";
 import {blueprintStateOf} from "../../model/blueprints/blueprintFileAccess";
@@ -52,6 +52,8 @@ const BLUEPRINT_SYSTEMS = [
     EditorAppBlueprintLiteralPickSystem, EditorAppBlueprintPaletteSystem, EditorAppBlueprintStatusSystem, EditorAppBlueprintDetailsSystem, EditorAppBlueprintGraphSystem, EditorAppChoicePromptSystem, EditorAppToolbarMenuSystem, EditorAppSystemInspectorSystem,
 ];
 const HIERARCHY_SYSTEMS = [...UI_TREE_VIEW_SYSTEMS, EditorAppHierarchySystem, EditorAppHierarchySelectionSystem];
+const DETAILS_ROOT_NAME = "blueprintDetails.root";
+const NO_ENTITIES: readonly Entity[] = [];
 const NOT_USED = (): Promise<never> => Promise.reject(new Error("not used"));
 
 export class BlueprintViewTestWorld extends AppUiTestWorld {
@@ -120,6 +122,24 @@ export class BlueprintViewTestWorld extends AppUiTestWorld {
             return replay === undefined ? node : {...node, replay};
         });
         return {...report, nodes, palette: this.palette, problems: this.problems};
+    }
+
+    public entityNamed(name: string): Entity {
+        let found: Entity | undefined;
+        new EntityQuery(this.world, [UiRect]).stream({}, {includeEntity: true, includeDisabled: true}).forEach(({entity}) => {
+            if (this.world.entityManager.nameOf(entity) === name) found = entity;
+        });
+        if (found === undefined) throw new Error(`no entity named ${name}`);
+        return found;
+    }
+
+    public detailsSections(): readonly Entity[] {
+        const entityManager = this.world.entityManager, root = this.entityNamed(DETAILS_ROOT_NAME);
+        return (entityManager.getComponent<Children>(root, Children)?.children ?? NO_ENTITIES).filter(child => entityManager.hasComponent(child, UiFoldout));
+    }
+
+    public detailsSectionHeadings(): readonly string[] {
+        return this.detailsSections().map(section => this.component(section, UiFoldout).label);
     }
 
     public async settled(): Promise<void> {

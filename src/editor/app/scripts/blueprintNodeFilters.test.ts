@@ -4,12 +4,13 @@ import type {Entity} from "@jsengine/engine/core";
 import {Key, NO_MODIFIERS, PointerButton} from "@jsengine/engine/input";
 import {HALF} from "@jsengine/engine/math";
 import type {RenderBackendKind} from "@jsengine/engine/rendering";
-import {UiPicker, UiRect} from "@jsengine/engine/ui";
+import {Parent} from "@jsengine/engine/translation";
+import {UiPicker, UiRect, UiText} from "@jsengine/engine/ui";
 import type {BlueprintPaletteEntry} from "../../model/blueprints";
 import {GRAPH_PATH, queryText, TEST_PALETTE, TEST_PINS} from "../../model/blueprints/blueprintTestGraph";
-import {ADD_LISTED_KEY} from "./blueprintNameListDetails";
+import {ADD_LISTED_KEY, SECTION_ADD_TEXT} from "./blueprintDetailsSections";
 import {nodeBoxesOf} from "./blueprintNodeBoxes";
-import {nodeFlagsTypeName, nodeListTypeName} from "./blueprintNodeFilterDetails";
+import {NO_FILTER_COMPONENTS_TEXT, nodeFlagsTypeName, nodeListTypeName} from "./blueprintNodeFilterDetails";
 import {BlueprintViewTestWorld} from "./blueprintViewTestHarness";
 import {EditorAppFieldForms} from "./fieldForms";
 
@@ -73,6 +74,19 @@ for (const backend of BACKENDS) {
             await app.settled();
             expect(app.canvas.editor.document!.nodes.find(node => node.id === "counted")!.values).toEqual({with: ["LocalPosition"], without: ["Velocity"], includeDisabled: true});
             expect(app.canvas.editor.undo.history.doneOldestFirst).toEqual(["Add Filter Component", "Add Filter Component", "Set Setting", "Remove Filter Component"]);
+        });
+
+        test("a query node's Inspector shows its sections, With and Without as labelled lists whose Add sits on their heading row, and Include disabled as a labelled checkbox", async () => {
+            app = new BlueprintViewTestWorld(new MemoryPlatform(), backend);
+            app.palette = QUERY_PALETTE;
+            await app.open(GRAPH_PATH, queryText());
+            await selectNode("counted");
+            expect(app.detailsSectionHeadings()).toEqual(["query.count", "Inputs", "Filters", "Debugging"]);
+            const withList = nodeListTypeName("counted", "with"), withoutList = nodeListTypeName("counted", "without");
+            const withPicker = fieldWidget(withList, ADD_LISTED_KEY);
+            expect([app.world.entityManager.nameOf(app.component(withPicker, Parent).entity), app.component(withPicker, UiText).text]).toEqual([`${withList}.heading`, SECTION_ADD_TEXT]);
+            const texts = [`${withList}.headingText`, `${withList}.0.text`, `${withoutList}.headingText`, `${withoutList}.empty`, `${nodeFlagsTypeName("counted")}.includeDisabled.label`];
+            expect(texts.map(name => app.component(named(name), UiText).text)).toEqual(["With", "Health", "Without", NO_FILTER_COMPONENTS_TEXT, "Include disabled"]);
         });
     });
 }

@@ -3,13 +3,15 @@ import type {EditorFieldDescription} from "../../editorProtocol";
 import {addParameter, BLUEPRINT_VALUE_TYPES, freshParameterName, isBlueprintValueType, parameterNameProblem, removeParameter, renameParameter, retypeParameter} from "../../model/blueprints";
 import type {BlueprintParameter, BlueprintParameterList, BlueprintValueType} from "../../model/blueprints";
 import type {FieldValueCommit} from "../../model/fieldValueEdits";
-import {detailsButton, detailsLine, detailsText} from "./blueprintDetailsBuild";
 import type {BlueprintDetailsBuild} from "./blueprintDetailsBuild";
+import {buildListItem, buildListItems, buildSection, detailsRows} from "./blueprintDetailsSections";
+import type {DetailsListItem} from "./blueprintDetailsSections";
 
 export interface BlueprintParameterSection {
+    readonly key: string;
     readonly name: string;
     readonly heading: string;
-    readonly addText: string;
+    readonly emptyText: string;
     readonly parameters: readonly BlueprintParameter[];
 
     listOf(): BlueprintParameterList | undefined;
@@ -17,12 +19,15 @@ export interface BlueprintParameterSection {
 
 export const PARAMETER_NAME_KEY = "name";
 export const PARAMETER_TYPE_KEY = "type";
-export const REMOVE_PARAMETER_TEXT = "Remove";
-export const NO_PARAMETERS_TEXT = "None";
 
 const NEW_PARAMETER_TYPE: BlueprintValueType = "number";
 const NAME_FIELD: EditorFieldDescription = {key: PARAMETER_NAME_KEY, kind: "string", nullable: false};
 const TYPE_FIELD: EditorFieldDescription = {key: PARAMETER_TYPE_KEY, kind: "enum", enumNames: BLUEPRINT_VALUE_TYPES};
+const NO_ITEMS: readonly DetailsListItem[] = [];
+
+export function parameterItemName(section: BlueprintParameterSection, index: number): string {
+    return `${section.name}.${index}.item`;
+}
 
 function currentAt(build: BlueprintDetailsBuild, section: BlueprintParameterSection, index: number): {readonly name: string, readonly type: string, readonly list: BlueprintParameterList} | undefined {
     const state = build.canvas.editor.fileState, list = section.listOf();
@@ -45,7 +50,16 @@ function parameterCommit(build: BlueprintDetailsBuild, section: BlueprintParamet
 
 function buildParameter(build: BlueprintDetailsBuild, root: Entity, section: BlueprintParameterSection, parameter: BlueprintParameter, index: number): Entity[] {
     const editor = build.canvas.editor, typeName = `${section.name}.${index}`;
-    const rows = build.builder.rows(root, typeName, {
+    const item = buildListItem(build, root, {
+        name: parameterItemName(section, index),
+        text: parameter.name,
+        currentText: () => currentAt(build, section, index)?.name,
+        remove: () => {
+            const current = currentAt(build, section, index);
+            if (current !== undefined) removeParameter(editor, current.list, current.name);
+        },
+    });
+    const rows = detailsRows(build, root, typeName, {
         typeName,
         fields: [NAME_FIELD, TYPE_FIELD],
         valuesOf: key => [key === PARAMETER_NAME_KEY ? parameter.name : parameter.type],
@@ -56,21 +70,16 @@ function buildParameter(build: BlueprintDetailsBuild, root: Entity, section: Blu
         build.form.show(typeName, PARAMETER_NAME_KEY, [current?.name ?? parameter.name]);
         build.form.show(typeName, PARAMETER_TYPE_KEY, [current?.type ?? parameter.type]);
     });
-    const remove = (): void => {
-        const current = currentAt(build, section, index);
-        if (current !== undefined) removeParameter(editor, current.list, current.name);
-    };
-    return [...rows, detailsButton(build, root, `${typeName}.remove`, REMOVE_PARAMETER_TEXT, remove)];
+    return [item, ...rows];
 }
 
-export function buildParameters(build: BlueprintDetailsBuild, root: Entity, section: BlueprintParameterSection): Entity[] {
-    const {look, canvas} = build, editor = canvas.editor;
-    const parts = [detailsLine(build, root, `${section.name}.heading`, section.heading, look.note)];
-    if (section.parameters.length === 0) parts.push(detailsText(build, root, `${section.name}.none`, NO_PARAMETERS_TEXT, look.note));
-    section.parameters.forEach((parameter, index) => parts.push(...buildParameter(build, root, section, parameter, index)));
-    parts.push(detailsButton(build, root, `${section.name}.add`, section.addText, () => {
+export function buildParameters(build: BlueprintDetailsBuild, root: Entity, section: BlueprintParameterSection): Entity {
+    const editor = build.canvas.editor;
+    const add = (): void => {
         const state = editor.fileState, list = section.listOf();
         if (state !== undefined && list !== undefined) addParameter(editor, list, freshParameterName(state, list), NEW_PARAMETER_TYPE);
-    }));
-    return parts;
+    };
+    return buildSection(build, root, {key: section.key, heading: section.heading, addOrNone: {kind: "action", run: add}}, content => section.parameters.length === 0
+        ? buildListItems(build, content, section.name, NO_ITEMS, section.emptyText)
+        : section.parameters.flatMap((parameter, index) => buildParameter(build, content, section, parameter, index)));
 }

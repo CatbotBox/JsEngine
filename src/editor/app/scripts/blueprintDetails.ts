@@ -72,7 +72,7 @@ export class EditorAppBlueprintDetailsSystem extends System {
 
     private build(view: BlueprintDetailsView, canvas: BlueprintCanvasController, workspace: EditorWorkspace, container: Entity): void {
         const buffer = commandBufferOf(this.world), look = editorAppLookOf(this.world);
-        const builder = new FieldFormBuilder(this.world, buffer, workspace, this._form);
+        const builder = new FieldFormBuilder(this.world, buffer, workspace, this._form, look.blueprint.details.labelColumns);
         const root = builder.child(container, "blueprintDetails.root", [columnLayout(look.inspector.rowGap)]);
         const build: BlueprintDetailsBuild = {world: this.world, buffer, builder, form: this._form, look, canvas, workspace, buttons: this._buttons, refreshers: this._refreshers};
         buffer.addComponents(root, [new Children(...view.build(build, root))]);
