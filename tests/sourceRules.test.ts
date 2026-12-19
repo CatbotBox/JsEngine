@@ -214,7 +214,7 @@ const LONG_FILE_REASONS: Readonly<Record<string, string>> = {
     "src/backends/pixels/canvas/canvasPixelPresenter.ts": "one canvas presenter class: image reuse, resize notification and putting only the changed area of a frame",
     "src/backends/pixels/pixelFramebuffer.ts": "one framebuffer resource: color, depth and drawn-tile tracking with depth-tested writes and blends, and partial redraws",
     "src/backends/pixels/pixelRenderSystemGroup.ts": "one render group: per-target rendering, camera errors, backlog registration, enable state, and skipping or partly redrawing unchanged frames",
-    "src/backends/pixels/uiPixelPassSystem.ts": "one UI pixel pass system: snapping each command, text and glyph drawing, images and painters, limited to the redrawn area",
+    "src/backends/pixels/uiPixelPassSystem.ts": "one UI pixel pass system: snapping each command and handing it to the shape, glyph, image or painter drawing, limited to the redrawn area",
     "src/backends/pixels/uiPixelDrawnCommands.ts": "one class keeping the last drawn UI commands: copying them, matching them in order against the new list and the pixel bounds of each kind",
     "src/editor/app/scripts/hierarchyPanel.ts": "one hierarchy panel system: tree source, drop and key handlers, search, entity count and create button",
     "src/editor/app/scripts/editorAppProject.ts": "the app's project resource: session, workspace host, play, input, notices, prompts, dialogs, commands, Scene views, Game view aspect, blueprint debugging and closing",
