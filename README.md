@@ -53,6 +53,20 @@ bun run jsengine build --target web --project <dir>       # -> dist/web/<folder>
 bun run jsengine package --target window --project <dir>  # desktop app
 ```
 
+### Splash screen
+
+Set `"splash"` in `jsengine.project.json` to show a screen before the start scene. `true` shows the engine logo and
+"Made with JsEngine". An object replaces that with your own picture and/or text:
+
+```json
+"splash": {"image": "art/logo.png", "text": "A game by Studio", "durationMs": 3000, "skippable": false}
+```
+
+All four fields are optional. `image` is a `.png`, `.jpg`, `.ppm` or `.pattern.json` file in the project, `durationMs`
+runs from 500 to 10000 (default 2000), and `skippable` (default `true`) lets a key, click, tap or pad button end it
+early. The game's systems and start scene start when the splash ends. In web and window builds the splash shows while
+the assets download, and the game waits for both to finish. Editor play and servers skip it.
+
 `jsengine inspect` prints a project's data without opening the files: `schemas [Type...]`, `systems` (update order),
 `scene|prefab <file> [entity]` (the entity tree, or one entity's non-default fields), `asset <file> [field.path]` and
 `project`; add `--json` for scripts.

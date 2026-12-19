@@ -17,6 +17,12 @@ const MB = 1024 * 1024;
 const MB_DECIMALS = 1;
 const PATH_SEPARATOR = "/";
 const NO_FILES = 0;
+const NO_SPLASH_FILES: readonly string[] = [];
+
+export interface OpenedProjectAssets {
+    readonly assets: WebProjectAssetFiles;
+    readonly preloaded: Promise<void>;
+}
 
 export function assetStatusLine(progress: ProjectLoadProgress): string {
     const loaded = (progress.loadedBytes / MB).toFixed(MB_DECIMALS);
@@ -38,10 +44,16 @@ export class WebProjectAssetFiles implements ProjectAssetFiles {
     }
 
     public static async open(files: PreloadedFileSource, directory: string, reportStatus?: AssetStatusListener): Promise<WebProjectAssetFiles> {
+        const {assets, preloaded} = await WebProjectAssetFiles.openPreloading(files, directory, reportStatus);
+        await preloaded;
+        return assets;
+    }
+
+    public static async openPreloading(files: PreloadedFileSource, directory: string, reportStatus?: AssetStatusListener): Promise<OpenedProjectAssets> {
         const manifest = await fetchProjectAssetManifest(files, directory);
         const assets = new WebProjectAssetFiles(files, directory, manifest, reportStatus);
-        await assets.track(report => files.preload(manifest.files, report));
-        return assets;
+        const preloaded = assets.track(report => files.preloadListed(manifest.files, manifest.splashFiles ?? NO_SPLASH_FILES, report));
+        return {assets, preloaded};
     }
 
     public list(): readonly ProjectAssetFile[] {

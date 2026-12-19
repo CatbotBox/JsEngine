@@ -9,6 +9,7 @@ import type {SceneFieldValues} from "../../engine/scene";
 import {fsFileSource} from "../../engine/testing/fsFileSource";
 import type {SyncFileSystem} from "../../engine/testing/fsFileSource";
 import type {ProjectAssetManifest} from "../../hosts/web/projectAssetManifest";
+import {PROJECT_MANIFEST_FILE} from "../../engine/project/projectManifest";
 import {buildProjectAssetManifest} from "./projectAssets";
 
 const PROJECT_DIRECTORY = "games/demo";
@@ -17,6 +18,7 @@ const BEEP_PATH = "sounds/beep.wav";
 const HUM_SIDECAR_PATH = HUM_PATH + AUDIO_CLIP_SIDECAR_SUFFIX;
 const SCENE_PATH = "scenes/main.scene.json";
 const OTHER_SCENE_PATH = "scenes/other.scene.json";
+const SPLASH_IMAGE_PATH = "art/logo.png";
 const UP_FRONT = "up front";
 const LAZY = "lazy";
 const disk = {files: fsFileSource(require("fs") as SyncFileSystem), inflate};
@@ -39,6 +41,13 @@ function speakerScene(...sources: SceneFieldValues[]): string {
     });
 }
 
+function withSplash(splash: object): (root: string) => void {
+    return root => {
+        writeProjectFile(root, SPLASH_IMAGE_PATH, "PNG logo");
+        writeProjectFile(root, PROJECT_MANIFEST_FILE, JSON.stringify({name: "Game", splash}));
+    };
+}
+
 function hidesHum(root: string): void {
     writeProjectFile(root, HUM_SIDECAR_PATH, JSON.stringify({format: AUDIO_CLIP_SIDECAR_FORMAT, version: AUDIO_CLIP_SIDECAR_VERSION, preload: false}));
 }
@@ -53,17 +62,21 @@ function flagsOf(manifest: ProjectAssetManifest): Readonly<Record<string, string
     return Object.fromEntries(manifest.files.map(file => [file.path, file.lazy === true ? LAZY : UP_FRONT]));
 }
 
-function manifestOf(scenes: Readonly<Record<string, string>>, prepare: (root: string) => void = () => undefined): Readonly<Record<string, string>> {
+function builtManifest(scenes: Readonly<Record<string, string>>, prepare: (root: string) => void = () => undefined): ProjectAssetManifest {
     const root = mkdtempSync(join(tmpdir(), "jsengine-preload-"));
     try {
         writeProjectFile(root, HUM_PATH, "RIFF hum");
         writeProjectFile(root, BEEP_PATH, "RIFF beep");
         for (const path of Object.keys(scenes)) writeProjectFile(root, path, scenes[path]);
         prepare(root);
-        return flagsOf(buildProjectAssetManifest(root, PROJECT_DIRECTORY, disk, engineRegistry()));
+        return buildProjectAssetManifest(root, PROJECT_DIRECTORY, disk, engineRegistry());
     } finally {
         rmSync(root, {recursive: true, force: true});
     }
+}
+
+function manifestOf(scenes: Readonly<Record<string, string>>, prepare: (root: string) => void = () => undefined): Readonly<Record<string, string>> {
+    return flagsOf(builtManifest(scenes, prepare));
 }
 
 describe("the asset manifest and per-reference preload", () => {
@@ -87,6 +100,18 @@ describe("the asset manifest and per-reference preload", () => {
     test("references that all say Never leave a clip lazy without a sidecar", () => {
         const scenes = {[SCENE_PATH]: speakerScene({clip: {path: BEEP_PATH}, preload: "Never"}), [OTHER_SCENE_PATH]: speakerScene({clip: {path: BEEP_PATH}, preload: "Never"})};
         expect(manifestOf(scenes)).toEqual({[sitePath(BEEP_PATH)]: LAZY});
+    });
+
+    test("the manifest's splash image is up front though no scene names it, and a splash without one adds nothing", () => {
+        expect(manifestOf({}, withSplash({image: SPLASH_IMAGE_PATH}))).toEqual({[sitePath(SPLASH_IMAGE_PATH)]: UP_FRONT});
+        expect(manifestOf({}, withSplash({text: "Studio"}))).toEqual({});
+    });
+
+    test("the splash image is listed as a splash file, fetched before the rest; a game without a splash image lists none", () => {
+        const scenes = {[SCENE_PATH]: speakerScene({clip: {path: HUM_PATH}})};
+        expect(builtManifest(scenes, withSplash({image: SPLASH_IMAGE_PATH})).splashFiles).toEqual([sitePath(SPLASH_IMAGE_PATH)]);
+        expect(builtManifest(scenes, withSplash({text: "Studio"})).splashFiles).toBeUndefined();
+        expect(builtManifest(scenes).splashFiles).toBeUndefined();
     });
 
     test("a sidecar that does not parse fails the manifest naming it", () => {

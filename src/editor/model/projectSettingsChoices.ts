@@ -1,9 +1,10 @@
+import {SPRITE_IMAGE_ASSET_TYPE} from "../../engine/rendering/2d/spriteImageAssetType";
 import {TARGET_DEFAULT_BACKENDS, TARGET_RENDER_BACKENDS} from "../../engine/project/projectTargets";
 import type {ProjectTarget} from "../../engine/project/projectTargets";
 import {projectFileKind} from "./projectFiles";
 import {DEFAULT_TARGET_SETTING} from "./projectManifestEdits";
 import type {ProjectSettingsModel} from "./projectSettingsModel";
-import {INVALID_TEXT, MISSING_SUFFIX, NO_START_SCENE_LABEL, SAVING_TEXT, UNSAVED_TEXT, UNSUPPORTED_SUFFIX} from "./projectSettingsTexts";
+import {INVALID_TEXT, MISSING_SUFFIX, NO_SPLASH_IMAGE_LABEL, NO_START_SCENE_LABEL, SAVING_TEXT, UNSAVED_TEXT, UNSUPPORTED_SUFFIX} from "./projectSettingsTexts";
 
 export interface SettingsChoice {
     readonly value: string;
@@ -20,13 +21,25 @@ export function sortedProjectPaths(paths: Iterable<string>, keep: (path: string)
     return [...paths].filter(keep).sort((a, b) => a.localeCompare(b));
 }
 
-export function startSceneChoices(projectFiles: ReadonlySet<string>, current: string): SettingsChoice[] {
-    const scenes = sortedProjectPaths(projectFiles, path => projectFileKind(path) === "scene");
+function projectPathChoices(paths: readonly string[], current: string, noneLabel: string): SettingsChoice[] {
     return [
-        {value: NO_CHOICE, label: NO_START_SCENE_LABEL},
-        ...(current.length > 0 && !scenes.includes(current) ? [{value: current, label: current + MISSING_SUFFIX}] : []),
-        ...scenes.map(path => ({value: path, label: path})),
+        {value: NO_CHOICE, label: noneLabel},
+        ...(current.length > 0 && !paths.includes(current) ? [{value: current, label: current + MISSING_SUFFIX}] : []),
+        ...paths.map(path => ({value: path, label: path})),
     ];
+}
+
+export function startSceneChoices(projectFiles: ReadonlySet<string>, current: string): SettingsChoice[] {
+    return projectPathChoices(sortedProjectPaths(projectFiles, path => projectFileKind(path) === "scene"), current, NO_START_SCENE_LABEL);
+}
+
+function isSplashImagePath(path: string): boolean {
+    const lower = path.toLowerCase();
+    return SPRITE_IMAGE_ASSET_TYPE.fileSuffixes.some(suffix => lower.endsWith(suffix));
+}
+
+export function splashImageChoices(projectFiles: ReadonlySet<string>, current: string): SettingsChoice[] {
+    return projectPathChoices(sortedProjectPaths(projectFiles, isSplashImagePath), current, NO_SPLASH_IMAGE_LABEL);
 }
 
 export function backendChoices(target: ProjectTarget, current: string): SettingsChoice[] {

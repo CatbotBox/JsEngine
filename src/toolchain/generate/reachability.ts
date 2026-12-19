@@ -2,6 +2,7 @@ import {readFileSync} from "fs";
 import {extname} from "path";
 import * as ts from "typescript";
 import {isProjectDataDocument, KEEP_MANIFEST_KEY, PROJECT_MANIFEST_FILE} from "../../engine/project/projectManifest";
+import {SPLASH_SCREEN_TYPE_NAMES} from "../../engine/project/splashScreenContent";
 import type {RenderBackendKind} from "../../engine/rendering/renderBackend";
 import type {RequiredTypeAlternatives} from "../../engine/rendering/renderPassTypes";
 import {ALL_CATALOG_SCHEMAS, BACKEND_CATALOG, BACKEND_SCHEMA_CATALOG, ENGINE_CATALOG, ENGINE_CODE_EXPORTS, ENGINE_SYSTEM_LISTS, IMAGE_DECODER_CATALOG} from "./engineCatalog";
@@ -117,6 +118,7 @@ class ReachabilityAnalysis {
         for (const named of this.dataTypeNames()) this.addDataName(named);
         for (const binding of this.sources.manifest?.resources ?? []) this.names.add(binding.type);
         for (const name of this.sources.manifest?.keep ?? []) this.addKeptName(name);
+        if (this.sources.manifest?.splash !== undefined) for (const name of SPLASH_SCREEN_TYPE_NAMES) this.names.add(name);
         const codeNames: ReadonlySet<string> = this.codeNames();
         for (const name of codeNames) this.addCodeName(name);
         for (const kind of this.summary.assetKinds) this.names.add(kind);
@@ -211,7 +213,9 @@ class ReachabilityAnalysis {
     }
 
     private imageDecoders(): CatalogImageDecoder[] {
-        const extensions = new Set(listProjectFiles(this.sources.folder, () => true).map(path => extname(path).toLowerCase()));
+        const splashImage = this.sources.manifest?.splash?.image;
+        const paths = [...listProjectFiles(this.sources.folder, () => true), ...(splashImage === undefined ? [] : [splashImage])];
+        const extensions = new Set(paths.map(path => extname(path).toLowerCase()));
         return IMAGE_DECODER_CATALOG.filter(decoder => decoder.extensions.some(extension => extensions.has(extension)));
     }
 }

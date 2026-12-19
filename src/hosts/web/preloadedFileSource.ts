@@ -15,6 +15,10 @@ export interface PreloadEntry {
     readonly gzipParts?: readonly number[];
 }
 
+export interface ListedPreloadEntry extends PreloadEntry {
+    readonly size: number;
+}
+
 export interface PreloadProgress {
     readonly loadedFiles: number;
     readonly totalFiles: number;
@@ -83,6 +87,38 @@ export class PreloadedFileSource implements FileSource {
             loadedBytes += expected - counted;
             report();
         }));
+    }
+
+    public async preloadListed(entries: readonly ListedPreloadEntry[], firstPaths: readonly string[], onProgress?: (progress: PreloadProgress) => void): Promise<void> {
+        let statOnlyFiles = 0;
+        for (const entry of entries) {
+            if (entry.statOnly === true) {
+                this.recordStatOnly(entry);
+                statOnlyFiles++;
+            } else {
+                this.registerLazy(entry);
+            }
+        }
+        const upFront = entries.filter(entry => entry.statOnly !== true && entry.lazy !== true).map(entry => normalizePath(entry.path)).filter(path => this.isPending(path));
+        const first = new Set(firstPaths.map(normalizePath));
+        const groups = [upFront.filter(path => first.has(path)), upFront.filter(path => !first.has(path))];
+        const totalFiles = statOnlyFiles + upFront.length;
+        const totalBytes = upFront.reduce((sum, path) => sum + this.pendingBytesOf(path), 0);
+        let doneFiles = statOnlyFiles;
+        let doneBytes = 0;
+        onProgress?.({loadedFiles: doneFiles, totalFiles, loadedBytes: doneBytes, totalBytes});
+        for (const group of groups) {
+            const groupBytes = group.reduce((sum, path) => sum + this.pendingBytesOf(path), 0);
+            await this.ensureLoaded(group, progress => onProgress?.({
+                loadedFiles: doneFiles + progress.loadedFiles,
+                totalFiles,
+                loadedBytes: doneBytes + progress.loadedBytes,
+                totalBytes,
+            }));
+            doneFiles += group.length;
+            doneBytes += groupBytes;
+        }
+        onProgress?.({loadedFiles: totalFiles, totalFiles, loadedBytes: totalBytes, totalBytes});
     }
 
     public async refetch(paths: readonly string[]): Promise<void> {
@@ -186,6 +222,18 @@ export class PreloadedFileSource implements FileSource {
         this.entries.set(path, {bytes: undefined, size: entry.size, mtimeMs: entry.mtimeMs, pending: entry});
     }
 
+    private pendingBytesOf(path: string): number {
+        const pending = this.entries.get(path)?.pending;
+        return pending === undefined ? 0 : transferBytesOf(pending);
+    }
+
+    private recordStatOnly(entry: PreloadEntry): void {
+        if (entry.size === undefined || entry.mtimeMs === undefined) {
+            throw new Error(`${entry.path} is listed stat-only, which needs both its size and mtimeMs`);
+        }
+        this.entries.set(normalizePath(entry.path), {bytes: undefined, size: entry.size, mtimeMs: entry.mtimeMs});
+    }
+
     private lazyLoadOf(path: string): LazyLoad {
         const running = this.lazyLoads.get(path);
         if (running !== undefined) return running;
@@ -211,10 +259,7 @@ export class PreloadedFileSource implements FileSource {
     private async preloadOne(entry: PreloadEntry, onBytes: (count: number) => void, fetchOptions?: FetchFileOptions): Promise<void> {
         const path = normalizePath(entry.path);
         if (entry.statOnly === true) {
-            if (entry.size === undefined || entry.mtimeMs === undefined) {
-                throw new Error(`${entry.path} is listed stat-only, which needs both its size and mtimeMs`);
-            }
-            this.entries.set(path, {bytes: undefined, size: entry.size, mtimeMs: entry.mtimeMs});
+            this.recordStatOnly(entry);
             return;
         }
         const bytes = entry.gzipParts === undefined
