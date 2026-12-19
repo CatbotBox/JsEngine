@@ -31,14 +31,23 @@ const NO_ENTITIES: readonly Entity[] = [];
 
 export class FieldFormBuilder {
     private readonly services: InspectorServices;
+    private readonly labelColumns: number;
 
-    public constructor(private readonly world: World, private readonly buffer: EntityCommandBuffer, private readonly workspace: EditorWorkspace, private readonly form: FieldForm) {
+    public constructor(private readonly world: World, private readonly buffer: EntityCommandBuffer, private readonly workspace: EditorWorkspace, private readonly form: FieldForm,
+                       labelColumnsOrNone?: number) {
         this.services = workspaceInspectorServices(workspace, buffer, form.clipNamesOf(workspace), form);
+        this.labelColumns = labelColumnsOrNone ?? editorAppLookOf(world).inspector.labelColumns;
     }
 
     public rows(parent: Entity, name: string, source: FieldRowsSource): Entity[] {
-        if (source.fields.length === 0) return [this.child(parent, `${name}.empty`, fieldLabelParts(NO_FIELDS_TEXT, editorAppLookOf(this.world).inspector.labelColumns))];
+        if (source.fields.length === 0) return [this.child(parent, `${name}.empty`, fieldLabelParts(NO_FIELDS_TEXT, this.labelColumns))];
         return source.fields.map(field => this.row(parent, `${name}.${field.key}`, source, field));
+    }
+
+    public control(parent: Entity, name: string, source: FieldRowsSource, field: EditorFieldDescription): Entity[] {
+        const items: Entity[] = [];
+        this.bind(parent, name, source, field, items);
+        return items;
     }
 
     public child(parent: Entity, name: string, components: readonly Component[]): Entity {
@@ -46,11 +55,16 @@ export class FieldFormBuilder {
     }
 
     private row(parent: Entity, name: string, source: FieldRowsSource, field: EditorFieldDescription): Entity {
-        const {workspace, form} = this;
-        const look = editorAppLookOf(this.world);
-        const row = this.child(parent, name, [fieldRowLayout(field, look)]);
+        const row = this.child(parent, name, [fieldRowLayout(field, editorAppLookOf(this.world))]);
         const label = source.labelOrNoneOf === undefined ? field.key : source.labelOrNoneOf(field);
-        const items = label === undefined ? [] : [this.child(row, `${name}.label`, fieldLabelParts(label, look.inspector.labelColumns))];
+        const items = label === undefined ? [] : [this.child(row, `${name}.label`, fieldLabelParts(label, this.labelColumns))];
+        this.bind(row, name, source, field, items);
+        this.buffer.addComponents(row, [new Children(...items)]);
+        return row;
+    }
+
+    private bind(parent: Entity, name: string, source: FieldRowsSource, field: EditorFieldDescription, items: Entity[]): void {
+        const {workspace, form} = this;
         const values = source.valuesOf(field.key);
         const context: DrawerContext = {
             world: this.world,
@@ -61,7 +75,7 @@ export class FieldFormBuilder {
             entityName: entity => workspace.summaryOf(entity)?.name,
             siblingValues: key => form.valuesOf(source.typeName, key),
             spawn: (widgetName, components) => {
-                const widget = this.child(row, `${name}.${widgetName}`, components);
+                const widget = this.child(parent, `${name}.${widgetName}`, components);
                 items.push(widget);
                 return widget;
             },
@@ -70,7 +84,5 @@ export class FieldFormBuilder {
             endGesture: coalesceKey => source.endGesture === undefined ? workspace.endGesture(coalesceKey) : source.endGesture(coalesceKey),
             reportInvalid: message => workspace.notice("warn", message),
         }));
-        this.buffer.addComponents(row, [new Children(...items)]);
-        return row;
     }
 }
