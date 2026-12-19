@@ -27,6 +27,8 @@ const HIT_PALETTE_INDEX = 129;
 const BREAKPOINT_PALETTE_INDEX = 203;
 const VALUE_PALETTE_INDEX = 223;
 const UNLIT_WIRE_PALETTE_INDEX = 240;
+const DETAILS_LABEL_COLUMNS = 16;
+const DETAILS_SECTION_GAP_ROWS = 1;
 const NO_EXTRA_THICKNESS = 0;
 const ZOOM_STEPS = [0.6, 0.8, UNZOOMED, 1.5, 2];
 
@@ -91,4 +93,5 @@ export const CELLS_BLUEPRINT_LOOK: EditorAppBlueprintLook = {
         breakpointGlyphOrNone: "● ",
         breakpointMarkerOrNone: undefined,
     },
+    details: {labelColumns: DETAILS_LABEL_COLUMNS, sectionGap: DETAILS_SECTION_GAP_ROWS, buttonShape: "plain"},
 };
