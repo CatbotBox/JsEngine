@@ -175,6 +175,12 @@ function systemListProblems(value: unknown): {readonly settings?: SystemListSett
     return problems.length > 0 ? {problems} : {settings: {include: include.names!, exclude: exclude.names!}, problems};
 }
 
+export function projectNameProblem(name: unknown): string | undefined {
+    if (name === undefined) return `"name" is missing: give the project a name`;
+    if (typeof name !== "string" || name.trim().length === 0) return `"name" must be a non-empty string, got ${JSON.stringify(name)}`;
+    return undefined;
+}
+
 export function validateProjectManifest(text: string | undefined, entryExists?: (path: string) => boolean): ProjectManifestValidation {
     if (text === undefined) return {ok: false, problems: [`${PROJECT_MANIFEST_FILE} is missing: this folder is not a JsEngine project`]};
     let parsed: unknown;
@@ -186,8 +192,8 @@ export function validateProjectManifest(text: string | undefined, entryExists?: 
     if (!isManifestObject(parsed)) return {ok: false, problems: [`${PROJECT_MANIFEST_FILE} must hold a JSON object, got ${JSON.stringify(parsed)}`]};
     const problems: string[] = [];
     const name = parsed.name;
-    if (name === undefined) problems.push(`"name" is missing: give the project a name`);
-    else if (typeof name !== "string" || name.trim().length === 0) problems.push(`"name" must be a non-empty string, got ${JSON.stringify(name)}`);
+    const nameProblem = projectNameProblem(name);
+    if (nameProblem !== undefined) problems.push(nameProblem);
     const entry = entryProblems(parsed.entry, entryExists);
     const startScene = startSceneProblems(parsed.startScene);
     const resources = resourcesProblems(parsed.resources);

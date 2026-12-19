@@ -14,6 +14,7 @@ const COMMANDS: Readonly<Record<string, Command>> = {
     serve: async args => (await import("./commands/serve")).serveCommand(args),
     edit: async args => (await import("./commands/edit")).editCommand(args),
     migrate: async args => (await import("./commands/migrate")).migrateCommand(args),
+    new: async args => (await import("./commands/new")).newCommand(args),
     link: async args => (await import("./commands/link")).linkCommand(args),
     import: async args => (await import("./commands/import")).importCommand(args),
     inspect: async args => (await import("./commands/inspect")).inspectCommand(args),

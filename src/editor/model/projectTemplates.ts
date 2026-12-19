@@ -35,25 +35,64 @@ export function scriptComponentName(name: string): string {
     return STARTS_WITH_DIGIT.test(identifier) ? DIGIT_PREFIX + identifier : identifier;
 }
 
-export function scriptTemplate(name: string): ScriptTemplate {
+export interface ScriptBody {
+    readonly coreImports: readonly string[];
+    readonly imports: readonly string[];
+    readonly constants: readonly string[];
+    readonly componentFields: readonly string[];
+    readonly queryComponents: readonly string[];
+    readonly systemGroupOrNone?: string;
+    readonly systemFields: readonly string[];
+    readonly onCreate: readonly string[];
+    readonly onUpdate: readonly string[];
+    readonly systemMembers: readonly string[];
+}
+
+export const EMPTY_SCRIPT_BODY: ScriptBody = {coreImports: [], imports: [], constants: [], componentFields: [], queryComponents: [], systemFields: [], onCreate: [], onUpdate: [], systemMembers: []};
+
+const CORE_CLASS_IMPORTS: readonly string[] = ["Component", "System"];
+
+function indented(lines: readonly string[], depth: number): string[] {
+    return lines.map(line => line.length === 0 ? line : INDENT.repeat(depth) + line);
+}
+
+function separated(lines: readonly string[]): string[] {
+    return lines.length === 0 ? [] : ["", ...lines];
+}
+
+function systemGroupLines(systemGroupOrNone: string | undefined): string[] {
+    if (systemGroupOrNone === undefined) return [];
+    return ["", ...indented(["protected override systemGroup() {", `${INDENT}return ${systemGroupOrNone};`, "}"], 1)];
+}
+
+export function scriptTemplate(name: string, body: ScriptBody = EMPTY_SCRIPT_BODY): ScriptTemplate {
     const componentName = scriptComponentName(name);
     const systemName = componentName + SYSTEM_SUFFIX;
     const queryField = `_${lowerFirst(componentName)}Entities`;
+    const coreImports = [...new Set([...CORE_CLASS_IMPORTS, ...body.coreImports])].sort();
     const lines = [
-        `import {Component, System} from "${ENGINE_CORE_MODULE}";`,
+        `import {${coreImports.join(", ")}} from "${ENGINE_CORE_MODULE}";`,
+        ...body.imports,
+        ...separated(body.constants),
         "",
         `export class ${componentName} extends Component {`,
+        ...indented(body.componentFields, 1),
         "}",
         "",
         `export class ${systemName} extends System {`,
-        `${INDENT}private readonly ${queryField} = this.createEntityQuery([${componentName}]);`,
+        `${INDENT}private readonly ${queryField} = this.createEntityQuery([${[componentName, ...body.queryComponents].join(", ")}]);`,
+        ...indented(body.systemFields, 1),
+        ...systemGroupLines(body.systemGroupOrNone),
         "",
         `${INDENT}protected onCreate(): void {`,
         `${INDENT}${INDENT}this.requireAllForUpdate(this.${queryField});`,
+        ...indented(body.onCreate, 2),
         `${INDENT}}`,
         "",
         `${INDENT}onUpdate(): void {`,
+        ...indented(body.onUpdate, 2),
         `${INDENT}}`,
+        ...indented(separated(body.systemMembers), 1),
         "}",
         "",
     ];
