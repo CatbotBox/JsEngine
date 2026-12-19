@@ -214,7 +214,17 @@ describe("a gpu scene view that skips repeated frames", () => {
             await ask(rig.harnessed, {op: "setEditorCamera", view: FIRST_SCENE_VIEW, position: MOVED_CAMERA, rotation: IDENTITY_ROTATION});
             await runFrames(rig, IDLE_FRAMES);
             expect([rig.bridge.postsOf("bitmapFrame") - bitmaps, rig.pageDevice.queue.externalImageCopies.length - copies]).toEqual([ONE_POST, ONE_POST]);
-            expect(rig.infos.at(-1)?.presentedFrames).toBe(rig.bridge.postsOf("bitmapFrame"));
+            expect(rig.infos.at(-1)?.presentedFrames).toBe(rig.bridge.postsOf("bitmapFrame") + rig.bridge.postsOf("repeatedFrame"));
+        });
+    });
+
+    test("an idle scene's presented frame count still grows by one each frame, carried by repeated frames", async () => {
+        await withOffscreenCanvas(async () => {
+            const rig = sceneRig(SKIPPING_REPEATS);
+            await idleCounts(rig);
+            const presented = rig.infos.at(-1)?.presentedFrames ?? NO_POSTS, repeats = rig.bridge.postsOf("repeatedFrame");
+            await runFrames(rig, IDLE_FRAMES);
+            expect([(rig.infos.at(-1)?.presentedFrames ?? NO_POSTS) - presented, rig.bridge.postsOf("repeatedFrame") - repeats]).toEqual([IDLE_FRAMES, IDLE_FRAMES]);
         });
     });
 
@@ -225,7 +235,7 @@ describe("a gpu scene view that skips repeated frames", () => {
             const bitmaps = rig.bridge.postsOf("bitmapFrame");
             await ask(rig.harnessed, {op: "setSelection", entities: [rig.sprite]});
             await runFrames(rig, IDLE_FRAMES);
-            expect([rig.bridge.postsOf("bitmapFrame") - bitmaps, rig.bridge.postsOf("repeatedFrame")]).toEqual([NO_POSTS, ONE_POST]);
+            expect(rig.bridge.postsOf("bitmapFrame") - bitmaps).toBe(NO_POSTS);
             const info = rig.infos.at(-1);
             expect(info !== undefined && "bounds" in info ? info.bounds.map(bounds => bounds.entity) : []).toEqual([rig.sprite]);
         });

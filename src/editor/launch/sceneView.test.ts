@@ -362,7 +362,7 @@ describe("scene view channel in the worker", () => {
         expect("info" in silent.posted[0].message).toBe(false);
     });
 
-    test("a gpu world's repeated frame posts no bitmap and holds no frame in flight, and sends the view info alone when it changed", () => {
+    test("a gpu world's repeated frame posts no bitmap and holds no frame in flight, counts as presented and sends the view info each time", () => {
         withBrowserGlobals(() => {
             const gpu = new FakeWorkerScope();
             const made: MadeCanvasPresenter[] = [];
@@ -374,16 +374,17 @@ describe("scene view channel in the worker", () => {
             presenter.present(pixelFrame(4, 2));
             gpu.send({type: SCENE_VIEW_MESSAGE_TYPE, view: VIEW, kind: "presented"});
             surface.repeatPresentedFrame?.();
-            surface.repeatPresentedFrame?.();
             gpuHost.screenWidth = WIDER_SCREEN;
             surface.repeatPresentedFrame?.();
-            surface.repeatPresentedFrame?.();
-            expect(gpu.kinds()).toEqual(["bitmapFrame", "repeatedFrame"]);
-            expect(gpu.posted[1]).toEqual({message: {type: SCENE_VIEW_MESSAGE_TYPE, view: VIEW, kind: "repeatedFrame", info: viewInfo(VIEW, 1, WIDER_SCREEN)}, transfer: []});
-            expect([canvas.bitmaps.length, presenter.backlogged?.(), gpuHost.shown[0].presentedFrames()]).toEqual([1, false, 1]);
+            expect(gpu.kinds()).toEqual(["bitmapFrame", "repeatedFrame", "repeatedFrame"]);
+            expect(gpu.posted.slice(1)).toEqual([
+                {message: {type: SCENE_VIEW_MESSAGE_TYPE, view: VIEW, kind: "repeatedFrame", info: viewInfo(VIEW, 2)}, transfer: []},
+                {message: {type: SCENE_VIEW_MESSAGE_TYPE, view: VIEW, kind: "repeatedFrame", info: viewInfo(VIEW, 3, WIDER_SCREEN)}, transfer: []},
+            ]);
+            expect([canvas.bitmaps.length, presenter.backlogged?.(), gpuHost.shown[0].presentedFrames()]).toEqual([1, false, 3]);
             gpuHost.reportsFrameInfo = false;
             surface.repeatPresentedFrame?.();
-            expect(gpu.posted.length).toBe(2);
+            expect([gpu.posted.length, gpuHost.shown[0].presentedFrames()]).toEqual([3, 4]);
         });
     });
 });
