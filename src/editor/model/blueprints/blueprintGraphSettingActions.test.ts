@@ -7,6 +7,7 @@ import {
     addListedName,
     componentRenameProblem,
     knownBlueprintNamesOf,
+    nameListChoicesOf,
     removeListedName,
     renameComponent,
     setCategory,
@@ -16,7 +17,7 @@ import {
 } from "./blueprintGraphSettingActions";
 import {BLUEPRINT_ROLES, namesListedIn} from "./blueprintGraphSettingEdits";
 import {nodesOf} from "./blueprintGraphJson";
-import {GRAPH_PATH, interopState, interopText, reportFor, sampleState} from "./blueprintTestGraph";
+import {GRAPH_PATH, interopState, interopText, reportFor, sampleState, TEST_COMPONENTS, TEST_SYSTEMS} from "./blueprintTestGraph";
 import {blueprintFixture} from "./blueprintTestHarness";
 
 async function opened(text?: string): Promise<BlueprintEditor> {
@@ -80,5 +81,15 @@ describe("blueprint graph settings", () => {
     test("the listed names of a graph read back as strings, and a graph without a component lists none", () => {
         const state = sampleState();
         expect([namesListedIn(state, "requires"), namesListedIn({...state, component: "broken"}, "requires")]).toEqual([[], []]);
+    });
+
+    test("the names a list offers leave out the listed ones, the graph's own component and system, and for a system the one already in the other order list", async () => {
+        const editor = await opened();
+        const report = {...editor.report!, components: [...TEST_COMPONENTS, "Mover"], systems: [...TEST_SYSTEMS, "MoverSystem"]};
+        addListedName(editor, "requires", "Health");
+        addListedName(editor, "after", "MotionSystem");
+        const document = editor.document!;
+        expect([nameListChoicesOf(document, "requires", report), nameListChoicesOf(document, "after", report), nameListChoicesOf(document, "before", report), nameListChoicesOf(document, "requires", undefined)])
+            .toEqual([["LocalPosition", "Velocity"], ["SpawnerSystem"], ["SpawnerSystem"], []]);
     });
 });
