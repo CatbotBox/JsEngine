@@ -82,6 +82,7 @@ export class EditorAppStartScreenSystem extends System {
         if (events.submitted(shown.folder) || events.clicked(shown.openFolder)) {
             void start.open(this.entityManager.getComponent<UiTextField>(shown.folder, UiTextField)?.text ?? NO_TEXT, project.opener);
         }
+        if (events.clicked(shown.newProject)) start.openNewProject();
         if (events.submitted(shown.pairingCode) || events.clicked(shown.pair)) {
             void start.pair(this.entityManager.getComponent<UiTextField>(shown.pairingCode, UiTextField)?.text ?? NO_TEXT, project.opener);
         }

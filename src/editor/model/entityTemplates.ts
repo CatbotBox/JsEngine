@@ -6,6 +6,8 @@ import type {Quaternion} from "./editorCameraMath";
 
 export type EntityTemplate = "camera" | "sprite" | "text" | "mesh" | "directionalLight" | "pointLight" | "ambientLight";
 
+export type CameraProjection = "orthographic" | "perspective";
+
 export interface EntityTemplateContext {
     readonly knownTypeNames: ReadonlySet<string>;
     readonly perspective: boolean;
@@ -61,8 +63,8 @@ function solidSpriteRows(): string[] {
     return Array.from({length: SPRITE_TEMPLATE_SIZE}, () => SPRITE_PATTERN_CHAR.repeat(SPRITE_TEMPLATE_SIZE));
 }
 
-function cameraComponents(context: EntityTemplateContext): EditorComponentValues {
-    if (!context.perspective || !context.knownTypeNames.has(FIELD_OF_VIEW)) return {[LOCAL_POSITION]: {xyz: [...ORIGIN]}, [CAMERA]: {}};
+function cameraComponents(projection: CameraProjection): EditorComponentValues {
+    if (projection === "orthographic") return {[LOCAL_POSITION]: {xyz: [...ORIGIN]}, [CAMERA]: {}};
     return {
         [LOCAL_POSITION]: {xyz: [0, 0, -PERSPECTIVE_CAMERA_DISTANCE]},
         [LOCAL_ROTATION]: {xyzw: [...IDENTITY_ROTATION]},
@@ -71,10 +73,14 @@ function cameraComponents(context: EntityTemplateContext): EditorComponentValues
     };
 }
 
-function templateComponents(template: EntityTemplate, context: EntityTemplateContext): EditorComponentValues {
+function projectionOf(context: EntityTemplateContext): CameraProjection {
+    return context.perspective && context.knownTypeNames.has(FIELD_OF_VIEW) ? "perspective" : "orthographic";
+}
+
+export function entityTemplateComponents(template: EntityTemplate, projection: CameraProjection): EditorComponentValues {
     switch (template) {
         case "camera":
-            return cameraComponents(context);
+            return cameraComponents(projection);
         case "sprite":
             return {[SPRITE]: {image: {rows: solidSpriteRows(), palette: [{char: SPRITE_PATTERN_CHAR, rgb: WHITE}]}, tint: WHITE, opacity: FULL_INTENSITY}};
         case "text":
@@ -110,7 +116,7 @@ export function entityTemplateProblem(template: EntityTemplate, knownTypeNames: 
 }
 
 export function entityTemplateRequest(template: EntityTemplate, context: EntityTemplateContext): CreateEntityRequest {
-    return {op: "createEntity", name: ENTITY_TEMPLATE_NAMES[template], components: knownComponents(templateComponents(template, context), context.knownTypeNames)};
+    return {op: "createEntity", name: ENTITY_TEMPLATE_NAMES[template], components: knownComponents(entityTemplateComponents(template, projectionOf(context)), context.knownTypeNames)};
 }
 
 export function hasPerspectiveCamera(entities: readonly Pick<EditorEntitySummary, "componentTypeNames">[]): boolean {
