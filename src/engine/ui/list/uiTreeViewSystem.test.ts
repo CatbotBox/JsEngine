@@ -361,6 +361,62 @@ describe("UiTreeViewSystem", () => {
         expect(shownKeys()).toEqual(["0:sun", "0:comet"]);
     });
 
+    test("collapsing a search result hides its matches, and expanding it shows them again, leaving the tree's own collapses alone", () => {
+        createView();
+        setTreeNodeExpanded(world, view, "mars", COLLAPSED);
+        settle();
+        const tree = component(entityManager, view, UiTreeView);
+        tree.search = "o";
+        settle();
+        expect(shownKeys()).toEqual(["0:sun", "1:earth", "2:moon", "1:mars", "2:phobos", "2:deimos", "0:comet"]);
+        setTreeNodeExpanded(world, view, "earth", COLLAPSED);
+        settle();
+        expect(shownKeys()).toEqual(["0:sun", "1:earth", "1:mars", "2:phobos", "2:deimos", "0:comet"]);
+        expect(treeRowAt(world, view, rowOf("earth"))?.expanded).toBe(false);
+        setTreeNodeExpanded(world, view, "earth", EXPANDED);
+        settle();
+        expect(shownKeys()).toEqual(["0:sun", "1:earth", "2:moon", "1:mars", "2:phobos", "2:deimos", "0:comet"]);
+        setTreeNodeExpanded(world, view, "sun", COLLAPSED);
+        settle();
+        expect(shownKeys()).toEqual(["0:sun", "0:comet"]);
+        tree.search = "";
+        settle();
+        expect(shownKeys()).toEqual(["0:sun", "1:mercury", "1:earth", "2:moon", "1:mars", "0:comet"]);
+    });
+
+    test("changing or clearing a search forgets the results collapsed under it", () => {
+        createView();
+        const tree = component(entityManager, view, UiTreeView);
+        tree.search = "o";
+        settle();
+        setTreeNodeExpanded(world, view, "sun", COLLAPSED);
+        settle();
+        expect(shownKeys()).toEqual(["0:sun", "0:comet"]);
+        tree.search = "moon";
+        settle();
+        expect(shownKeys()).toEqual(["0:sun", "1:earth", "2:moon"]);
+        setTreeNodeExpanded(world, view, "sun", COLLAPSED);
+        settle();
+        tree.search = "";
+        settle();
+        tree.search = "moon";
+        settle();
+        expect(shownKeys()).toEqual(["0:sun", "1:earth", "2:moon"]);
+    });
+
+    test("Left collapses a search result and Right expands it again", () => {
+        createView();
+        component(entityManager, view, UiTreeView).search = "moon";
+        settle();
+        world.resources.getOrCreate(UiFocus).focus(view);
+        selection().cursor = rowOf("earth");
+        settle();
+        keys(Key.Left);
+        expect([shownKeys(), cursorKey()]).toEqual([["0:sun", "1:earth"], "earth"]);
+        keys(Key.Right);
+        expect([shownKeys(), cursorKey()]).toEqual([["0:sun", "1:earth", "2:moon"], "earth"]);
+    });
+
     test("revealing a hidden node expands its ancestors and scrolls its row into view", () => {
         const chain = Array.from({length: DEEP_CHAIN_LENGTH}, (_, index) => `n${index}`);
         source.roots = [chain[0]];

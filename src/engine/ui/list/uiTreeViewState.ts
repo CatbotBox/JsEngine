@@ -5,6 +5,7 @@ import type {UiTreeKey} from "./uiTreeView";
 import type {UiTreeSource} from "./uiTreeSources";
 
 export const NO_TOGGLED_TREE_KEYS: ReadonlySet<UiTreeKey> = new Set();
+export const NO_SEARCH_COLLAPSED_TREE_KEYS: ReadonlySet<UiTreeKey> = new Set();
 export const NO_TREE_ROWS: readonly TreeRow<UiTreeKey>[] = [];
 export const NO_TREE_ROW_INDICES: ReadonlyMap<UiTreeKey, number> = new Map();
 export const NO_DRAGGED_TREE_KEYS: readonly UiTreeKey[] = [];
@@ -26,12 +27,14 @@ function stringKeysOf(keys: ReadonlySet<UiTreeKey>): string[] {
 
 export class UiTreeViewState extends Component {
     public toggled: ReadonlySet<UiTreeKey> = NO_TOGGLED_TREE_KEYS;
+    public searchCollapsed: ReadonlySet<UiTreeKey> = NO_SEARCH_COLLAPSED_TREE_KEYS;
     public rows: readonly TreeRow<UiTreeKey>[] = NO_TREE_ROWS;
     public rowOfKey: ReadonlyMap<UiTreeKey, number> = NO_TREE_ROW_INDICES;
     public builtSource: UiTreeSource | undefined = undefined;
     public builtVersion = UNBUILT_TREE_VERSION;
     public builtSearch = "";
     public builtToggled: ReadonlySet<UiTreeKey> = NO_TOGGLED_TREE_KEYS;
+    public builtSearchCollapsed: ReadonlySet<UiTreeKey> = NO_SEARCH_COLLAPSED_TREE_KEYS;
     public builtStartCollapsed = false;
     public revealKey: UiTreeKey | undefined = undefined;
     public draggedKeys: readonly UiTreeKey[] = NO_DRAGGED_TREE_KEYS;
@@ -39,6 +42,17 @@ export class UiTreeViewState extends Component {
     public renameField: Entity = NULL_ENTITY;
     public renamedKey: UiTreeKey | undefined = undefined;
     public renameText = NO_RENAME_TEXT;
+
+    public setSearchResultsExpanded(keys: readonly UiTreeKey[], expanded: boolean): void {
+        let collapsed: Set<UiTreeKey> | undefined;
+        for (const key of keys) {
+            if (this.searchCollapsed.has(key) !== expanded) continue;
+            collapsed ??= new Set(this.searchCollapsed);
+            if (expanded) collapsed.delete(key);
+            else collapsed.add(key);
+        }
+        if (collapsed !== undefined) this.searchCollapsed = collapsed;
+    }
 
     public get toggledNumberKeys(): readonly number[] {
         return numberKeysOf(this.toggled);
