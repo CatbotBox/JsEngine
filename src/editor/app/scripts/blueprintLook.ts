@@ -50,6 +50,14 @@ export interface EditorAppBlueprintDebugLook {
     readonly breakpointMarkerOrNone: EditorAppBlueprintMarkers | undefined;
 }
 
+export type EditorAppDetailsButtonShape = "framed" | "plain";
+
+export interface EditorAppBlueprintDetailsLook {
+    readonly labelColumns: number;
+    readonly sectionGap: number;
+    readonly buttonShape: EditorAppDetailsButtonShape;
+}
+
 export interface EditorAppBlueprintZoom {
     readonly steps: readonly number[];
 
@@ -84,6 +92,7 @@ export interface EditorAppBlueprintLook {
     readonly glyphsOrNone: EditorAppBlueprintGlyphs | undefined;
     readonly markersOrNone: EditorAppBlueprintMarkers | undefined;
     readonly debug: EditorAppBlueprintDebugLook;
+    readonly details: EditorAppBlueprintDetailsLook;
 }
 
 export function problemColorOf(look: Pick<EditorAppBlueprintLook, "problem" | "warning">, severity: BlueprintProblemSeverity): TextColor {

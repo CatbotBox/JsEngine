@@ -1,6 +1,6 @@
-import type {BlueprintRoles} from "../../../engine/blueprints/blueprintDocument";
+import type {BlueprintDocument, BlueprintRoles} from "../../../engine/blueprints/blueprintDocument";
 import type {BlueprintReport} from "../../project/blueprintReportApi";
-import {blueprintComponentNameOf, blueprintComponentNameProblem} from "./blueprintComponentNames";
+import {blueprintComponentNameOf, blueprintComponentNameProblem, blueprintDeclaredNamesOf} from "./blueprintComponentNames";
 import type {BlueprintGraphEditing} from "./blueprintGraphEditing";
 import type {BlueprintEdit} from "./blueprintGraphJson";
 import {withComponentCategory, withComponentName, withIncludeDisabled, withNameListed, withoutListedName, withPredicted, withRoles} from "./blueprintGraphSettingEdits";
@@ -32,6 +32,17 @@ function appliedToFile(editor: BlueprintGraphEditing, label: string, edit: Bluep
 
 export function knownBlueprintNamesOf(reportOrNone: BlueprintReport | undefined): ReadonlySet<string> {
     return new Set([...reportOrNone?.components ?? NO_NAMES, ...reportOrNone?.systems ?? NO_NAMES]);
+}
+
+export function listedNamesOf(document: BlueprintDocument, list: BlueprintNameList): readonly string[] {
+    return list === "requires" ? document.component.requires : document.settings[list];
+}
+
+export function nameListChoicesOf(document: BlueprintDocument, list: BlueprintNameList, reportOrNone: BlueprintReport | undefined): readonly string[] {
+    const known = (list === "requires" ? reportOrNone?.components : reportOrNone?.systems) ?? NO_NAMES;
+    const own = blueprintDeclaredNamesOf(document.component.name);
+    const taken = new Set([...own, ...(list === "requires" ? document.component.requires : [...document.settings.after, ...document.settings.before])]);
+    return known.filter(name => !taken.has(name));
 }
 
 export function componentRenameProblem(name: string, takenNames: ReadonlySet<string>): string | undefined {
