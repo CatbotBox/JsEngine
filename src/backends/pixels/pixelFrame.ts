@@ -8,6 +8,13 @@ export interface PixelFrameDrawnTiles {
     readonly backgroundPixel: number;
 }
 
+export interface PixelFrameArea {
+    readonly left: number;
+    readonly top: number;
+    readonly right: number;
+    readonly bottom: number;
+}
+
 export interface PixelFrame {
     readonly widthPx: number;
     readonly heightPx: number;
@@ -16,6 +23,7 @@ export interface PixelFrame {
     readonly pixelsPerScreenUnitX: number;
     readonly pixelsPerScreenUnitY: number;
     readonly drawnTiles?: PixelFrameDrawnTiles;
+    readonly changedArea?: PixelFrameArea;
 }
 
 export function pixelFrameBuffers(frame: PixelFrame): ArrayBuffer[] {
@@ -29,7 +37,19 @@ export function copyPixelFrame(frame: PixelFrame): PixelFrame {
         rgba: frame.rgba.slice(),
         pixelsPerScreenUnitX: frame.pixelsPerScreenUnitX,
         pixelsPerScreenUnitY: frame.pixelsPerScreenUnitY,
+        ...changedAreaFieldsOf(frame),
     };
+}
+
+export function changedAreaFieldsOf(frame: PixelFrame): {readonly changedArea?: PixelFrameArea} {
+    const area = frame.changedArea;
+    return area === undefined ? {} : {changedArea: {left: area.left, top: area.top, right: area.right, bottom: area.bottom}};
+}
+
+export function wholePixelFrameOf(frame: PixelFrame): PixelFrame {
+    if (frame.changedArea === undefined) return frame;
+    const {widthPx, heightPx, rgba, pixelsPerScreenUnitX, pixelsPerScreenUnitY, drawnTiles} = frame;
+    return drawnTiles === undefined ? {widthPx, heightPx, rgba, pixelsPerScreenUnitX, pixelsPerScreenUnitY} : {widthPx, heightPx, rgba, pixelsPerScreenUnitX, pixelsPerScreenUnitY, drawnTiles};
 }
 
 function isPixelCount(value: unknown): value is number {

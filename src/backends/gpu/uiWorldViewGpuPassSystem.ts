@@ -5,6 +5,9 @@ import type {RenderPassKind} from "../../engine/rendering/renderPasses";
 import {UiContentDrawers} from "../../engine/ui/node/uiContentDrawers";
 import {UiWorldView} from "../../engine/ui/node/uiWorldView";
 import {UiWorldViewDrawer} from "../../engine/ui/node/uiWorldViewDrawer";
+import {NOTHING_CHANGED} from "../pixels/partialRedraw";
+import type {PartialRedrawPass} from "../pixels/partialRedraw";
+import type {PixelFrameArea} from "../pixels/pixelFrame";
 import {PixelFramebuffer} from "../pixels/pixelFramebuffer";
 import {PixelPresenterResource} from "../pixels/pixelPresenterResource";
 import {backgroundColorOf, PixelRenderSettings} from "../pixels/pixelRenderSettings";
@@ -16,13 +19,17 @@ import type {GpuFrame} from "./gpuFrame";
 import {GpuWorldViewBlits} from "./gpuWorldViewBlits";
 import {UiWorldViewGpuPainter} from "./uiWorldViewGpuPainter";
 
-export class UiWorldViewGpuPassSystem extends System {
+export class UiWorldViewGpuPassSystem extends System implements PartialRedrawPass {
     public static readonly renderPass: RenderPassKind = "worldViews";
 
     private readonly _views = this.createEntityQuery([UiWorldView]);
     private readonly _drawer = new UiWorldViewDrawer(this, (view, drawer) => new UiWorldViewGpuPainter(view, drawer, this.blits()));
     private _gpu!: GpuDeviceResource;
     private _blits: GpuWorldViewBlits | undefined;
+
+    public changedAreaSinceLastFrame(): PixelFrameArea {
+        return NOTHING_CHANGED;
+    }
 
     override systemGroup() {
         return PixelRenderSystemGroup;

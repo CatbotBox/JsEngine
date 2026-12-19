@@ -24,6 +24,19 @@ export class RecordingWorldViewSource implements UiWorldViewSource {
     public shown: ShownSize | undefined;
     public hides = 0;
     public framesShown = 0;
+    private readonly _newFrameListeners = new Set<() => void>();
+
+    public get newFrameWatchers(): number {
+        return this._newFrameListeners.size;
+    }
+
+    public onNewFrame(listener: () => void): () => void {
+        const entry = (): void => listener();
+        this._newFrameListeners.add(entry);
+        return () => {
+            this._newFrameListeners.delete(entry);
+        };
+    }
 
     public show(width: number, height: number): void {
         this.shown = {width, height};
@@ -41,6 +54,7 @@ export class RecordingWorldViewSource implements UiWorldViewSource {
     public present(frame: unknown): void {
         this.frame = frame;
         this.frameNumber++;
+        for (const listener of [...this._newFrameListeners]) listener();
     }
 }
 

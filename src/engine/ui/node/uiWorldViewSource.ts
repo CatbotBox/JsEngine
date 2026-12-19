@@ -7,4 +7,6 @@ export interface UiWorldViewSource {
     hide(): void;
 
     frameShown(): void;
+
+    onNewFrame?(listener: () => void): () => void;
 }

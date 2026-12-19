@@ -38,6 +38,9 @@ const WITHOUT_OVERLAY = false;
 const ENABLED = true;
 const DISABLED = false;
 const DOUBLED = 2;
+const ONE_WATCHER = 1;
+const NO_WATCHERS = 0;
+const ONE_WAKE = 1;
 
 interface Rendered {
     readonly world: World;
@@ -143,6 +146,21 @@ describe("UiWorldView on the pixels backend", () => {
         world.entityManager.setEnabledState(scene.panel, ENABLED);
         settle(world);
         expect(source.shown).toEqual({width: VIEW_WIDTH_PX, height: VIEW_HEIGHT_PX});
+    });
+
+    test("a drawn view wakes its world when its source has a new frame, and stops watching the source once it is not drawn", () => {
+        const source = new RecordingWorldViewSource();
+        source.present(pixelFrame(VIEW_WIDTH_PX, VIEW_HEIGHT_PX));
+        const {world, scene} = render(source, WIDE_PANEL_UNITS);
+        let wakes = 0;
+        world.wake = () => wakes++;
+        source.present(pixelFrame(VIEW_WIDTH_PX, VIEW_HEIGHT_PX));
+        expect([source.newFrameWatchers, wakes]).toEqual([ONE_WATCHER, ONE_WAKE]);
+        world.entityManager.setEnabledState(scene.panel, DISABLED);
+        settle(world);
+        const wakesWhileHidden = wakes;
+        source.present(pixelFrame(VIEW_WIDTH_PX, VIEW_HEIGHT_PX));
+        expect([source.newFrameWatchers, wakes]).toEqual([NO_WATCHERS, wakesWhileHidden]);
     });
 
     test("a frame that is not a pixel frame draws nothing but the view still reports its size", () => {

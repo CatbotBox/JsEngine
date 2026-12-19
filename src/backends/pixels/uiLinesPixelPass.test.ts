@@ -26,6 +26,7 @@ const GREEN_RGB = resolveTextColorRgb(TextColor.GREEN, BACKGROUND_RGB);
 const RED_SHIFT = 16, GREEN_SHIFT = 8;
 const GREEN_BYTE = 1, BLUE_BYTE = 2;
 const THICK = 3;
+const REDRAWN_FRAMES = 1;
 
 interface Rendered {
     readonly frame: PixelFrame;
@@ -78,5 +79,23 @@ describe("UiLines on the pixels backend", () => {
         const tiles = framebuffer.drawnTiles;
         const tileOf = (px: number, py: number): number => tiles.drawn[Math.floor(py / tiles.tileSizePx) * tiles.columns + Math.floor(px / tiles.tileSizePx)];
         expect(tileOf(edge - 1, y)).not.toBe(0);
+    });
+
+    test("unchanged lines present no new frame, and redrawn lines present one with the new line", () => {
+        const presenter = new MemoryPixelPresenter(SIZE);
+        const world = new World({platform: new MemoryPlatform()});
+        installPixelsBackend(world, presenter, [...PIXELS_UI_PASSES, ...PIXELS_UI_LINES_PASSES]);
+        world.entityManager.createEntity("camera", [new Camera()]);
+        const lines = createLinesScene(world.entityManager, LINES_UNITS, LINES_UNITS);
+        lines.line(1, 1, 8, 1, TextColor.RED);
+        for (let step = 0; step < SETTLE_STEPS; step++) world.step();
+        const settledFrames = presenter.frames.length;
+        world.step();
+        const framesOfUnchangedStep = presenter.frames.length;
+        lines.clear();
+        lines.line(1, 2, 8, 2, TextColor.GREEN);
+        world.step();
+        expect([framesOfUnchangedStep, presenter.frames.length]).toEqual([settledFrames, settledFrames + REDRAWN_FRAMES]);
+        expect([rgbAt(presenter.lastFrame!, 4 * UNIT_WIDTH_PX, UNIT_HEIGHT_PX), rgbAt(presenter.lastFrame!, 4 * UNIT_WIDTH_PX, 2 * UNIT_HEIGHT_PX)]).toEqual([BACKGROUND_RGB, GREEN_RGB]);
     });
 });

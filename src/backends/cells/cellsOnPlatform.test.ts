@@ -11,6 +11,7 @@ import {ScreenSize} from "../../engine/rendering/screenSize";
 import {RENDER_CAMERA_OVERRIDE_ERROR, RenderCameraOverride} from "../../engine/rendering/renderCameraOverride";
 import {TextColor} from "../../engine/rendering/textColor";
 import {RenderingSystemGroup} from "../../engine/rendering/renderingSystemGroup";
+import {FrameRedraw} from "../../engine/rendering/frameRedraw";
 import {MeshRenderSettings} from "../../engine/rendering/3d/meshRenderSettings";
 import {CellCameraSizingSystem} from "./cellCameraSizingSystem";
 import {CellRenderSystemGroup} from "./cellRenderSystemGroup";
@@ -29,6 +30,7 @@ import {LocalPosition} from "../../engine/translation/localPosition";
 import {TextSpriteCellPassSystem} from "./2d/textSpriteCellPassSystem";
 
 const DEFAULT_COLUMNS = 80;
+const REDRAWN_FRAMES = 1;
 const DEFAULT_ROWS = 24;
 const DISABLED = false;
 const SCENE_UI_ENABLED = false;
@@ -173,11 +175,34 @@ describe("CellPresenterResource", () => {
 });
 
 describe("CellRenderSystemGroup frames", () => {
+    test("an update that would draw the same frame presents nothing, until a redraw is requested", () => {
+        const presenter = new RecordingPresenter({columns: 12, rows: 6});
+        const world = worldPresentingOn(presenter);
+        const root = world.getOrCreateSystem(RootSystemGroup);
+        world.entityManager.addComponent(world.entityManager.createEntity("camera"), new Camera());
+        const group = world.getOrCreateSystem(CellRenderSystemGroup);
+        try {
+            root.update();
+            const framesOfSizedCamera = presenter.frames.length;
+            root.update();
+            root.update();
+            const framesOfUnchangedUpdates = presenter.frames.length;
+            world.resources.getOrCreate(FrameRedraw).request();
+            root.update();
+            root.update();
+            expect([framesOfUnchangedUpdates, presenter.frames.length]).toEqual([framesOfSizedCamera, framesOfSizedCamera + REDRAWN_FRAMES]);
+            expect(presenter.frames[presenter.frames.length - 1].repaint).toBe("changes");
+        } finally {
+            group.enabled = false;
+        }
+    });
+
     test("the first frame after enabling is a full repaint, later ones present changes", () => {
         const presenter = new RecordingPresenter({columns: 12, rows: 6});
         const world = worldPresentingOn(presenter);
         const root = world.getOrCreateSystem(RootSystemGroup);
         world.entityManager.addComponent(world.entityManager.createEntity("camera"), new Camera());
+        world.resources.getOrCreate(FrameRedraw).redrawsEveryFrame = true;
         const group = world.getOrCreateSystem(CellRenderSystemGroup);
         try {
             root.update();
@@ -523,6 +548,7 @@ describe("CellCameraSizingSystem", () => {
         em.setEnabledState(overrideCamera, DISABLED);
         const cameras = [gameCamera, sceneCamera, overrideCamera];
         const archetypesBefore = cameras.map(camera => getOwner(world, camera));
+        world.resources.getOrCreate(FrameRedraw).redrawsEveryFrame = true;
         try {
             root.update();
             world.resources.insert(new RenderCameraOverride(overrideCamera));

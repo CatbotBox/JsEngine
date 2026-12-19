@@ -56,7 +56,8 @@ const PROJECT_ID_SEGMENT = 0;
 const PROJECT_WORLD_BACKEND = "pixels";
 const VIEW_WIDTH_PX = 64;
 const VIEW_HEIGHT_PX = 48;
-const SHOWN_FRAMES = 6;
+const RESIZED_VIEW_WIDTH_PX = 80;
+const RESIZED_VIEW_HEIGHT_PX = 40;
 const FRAME_TIMEOUT_MS = 30_000;
 const CONSOLE_TIMEOUT_MS = 30_000;
 const START_SCENE = "scenes/gallery.scene.json";
@@ -209,24 +210,22 @@ function noCanvas(): OffscreenCanvas {
     throw new Error(`a ${PROJECT_WORLD_BACKEND} project world needs no canvas`);
 }
 
-function isViewSizedFrame(frame: unknown): boolean {
+function isSizedFrame(frame: unknown, widthPx: number, heightPx: number): boolean {
     const size = frame as {readonly widthPx?: unknown, readonly heightPx?: unknown} | undefined;
-    return size?.widthPx === VIEW_WIDTH_PX && size?.heightPx === VIEW_HEIGHT_PX;
+    return size?.widthPx === widthPx && size?.heightPx === heightPx;
+}
+
+async function showsFrameOfSize(session: ProjectWorldSession, widthPx: number, heightPx: number): Promise<boolean> {
+    const frames = session.frames;
+    frames.show(widthPx, heightPx);
+    return await waitUntil(() => {
+        frames.frameShown();
+        return isSizedFrame(frames.frame, widthPx, heightPx);
+    }, FRAME_TIMEOUT_MS);
 }
 
 async function showsFramesOfTheViewSize(session: ProjectWorldSession): Promise<boolean> {
-    const frames = session.frames;
-    frames.show(VIEW_WIDTH_PX, VIEW_HEIGHT_PX);
-    const sized = await waitUntil(() => {
-        frames.frameShown();
-        return isViewSizedFrame(frames.frame);
-    }, FRAME_TIMEOUT_MS);
-    if (!sized) return false;
-    const firstSized = frames.frameNumber;
-    return await waitUntil(() => {
-        frames.frameShown();
-        return frames.frameNumber >= firstSized + SHOWN_FRAMES;
-    }, FRAME_TIMEOUT_MS);
+    return await showsFrameOfSize(session, VIEW_WIDTH_PX, VIEW_HEIGHT_PX) && await showsFrameOfSize(session, RESIZED_VIEW_WIDTH_PX, RESIZED_VIEW_HEIGHT_PX);
 }
 
 function matchOf(lines: readonly string[], pattern: RegExp): RegExpExecArray | undefined {
@@ -658,7 +657,7 @@ async function verifyProjectWorld(server: ProjectServer, folder: string): Promis
         expect(workspace !== undefined, `the app hosts one workspace over the world's session and opens the start scene ${START_SCENE} in it`);
         if (workspace === undefined) return;
         const drawing = await showsFramesOfTheViewSize(session);
-        expect(drawing, `the world renders frames at the size the view asks for and keeps drawing while they are acknowledged (${session.frames.frameNumber} frames)`);
+        expect(drawing, `the world renders a frame at the size the view asks for, and another after the view is resized (${session.frames.frameNumber} frames)`);
         await verifyPlayStepStop(session, project.play, project.console);
         await verifyMenuCreateAndUndo(session, project, workspace);
         const selected = await verifyWorkspaceEdits(session, workspace);
