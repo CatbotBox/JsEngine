@@ -1,12 +1,16 @@
 import {afterEach, beforeEach, describe, expect, MemoryPlatform, test} from "@jsengine/engine/testing";
 import {Key} from "@jsengine/engine/input";
 import {LaunchParameters} from "@jsengine/engine/project";
-import {UiText} from "@jsengine/engine/ui";
+import {UiText, UiTextField} from "@jsengine/engine/ui";
+import {NEW_PROJECT_NAME_NEEDED, NEW_PROJECT_TITLE, NO_PROJECT_CREATION} from "../../model/newProjectForm";
+import type {NewProjectRequest} from "../../model/newProjectForm";
 import {NO_PROJECT_OPEN_REASON} from "../../model/projectClosing";
 import type {ProjectOpener, ProjectOpening, ProjectServerProbe} from "../../model/projectStart";
 import {editorKeyValueStorage, readRecentProjects, rememberRecentProject} from "../../model/recentProjects";
 import {DialogTestWorld} from "./dialogTestWorld";
 import {editorAppStorageOf} from "./editorAppStorage";
+import {EditorAppNewProjectSystem} from "./newProject";
+import {creatingText} from "./newProjectState";
 import {EditorAppStartScreenSystem} from "./startScreen";
 import {NO_RECENT_PROJECTS_TEXT, PAIRING_HEADING, START_SCREEN_TITLE} from "./startScreenModal";
 import {openingText} from "./startScreenState";
@@ -15,16 +19,24 @@ const NOT_A_PROJECT = "/repo/notes is not a JsEngine project: no jsengine.projec
 const SHARED_ORIGIN = "http://192.168.1.20:8090";
 const PAIR_FIRST = "This project server is shared from another machine: type the pairing code";
 const TYPED_CODE = "ABCD-EFGH-JKMN";
+const NOT_EMPTY = "~/games/space-race is not empty (it holds notes.txt); a new project needs an empty folder: pick an empty folder or a new folder name";
+const TEMPLATE_3D_INDEX = 2;
 
 class AnsweringOpener implements ProjectOpener {
     public readonly asked: string[] = [];
     public readonly codes: (string | undefined)[] = [];
+    public readonly created: {readonly projectFolder: string, readonly request: NewProjectRequest}[] = [];
     public shared = false;
     private _answer: ((opening: ProjectOpening) => void) | undefined;
 
     public open(projectPath: string, pairingCodeOrNone?: string): Promise<ProjectOpening> {
         this.asked.push(projectPath);
         this.codes.push(pairingCodeOrNone);
+        return new Promise(resolve => this._answer = resolve);
+    }
+
+    public create(projectFolder: string, request: NewProjectRequest): Promise<ProjectOpening> {
+        this.created.push({projectFolder, request});
         return new Promise(resolve => this._answer = resolve);
     }
 
@@ -42,7 +54,7 @@ describe("EditorAppStartScreenSystem (the editor app without --project)", () => 
     let opener: AnsweringOpener;
 
     function start(query: string): DialogTestWorld {
-        app = new DialogTestWorld(new MemoryPlatform(), [EditorAppStartScreenSystem]);
+        app = new DialogTestWorld(new MemoryPlatform(), [EditorAppStartScreenSystem, EditorAppNewProjectSystem]);
         app.world.resources.insert(LaunchParameters.fromQuery(query));
         app.project.opener = opener;
         return app;
@@ -50,6 +62,20 @@ describe("EditorAppStartScreenSystem (the editor app without --project)", () => 
 
     function text(name: string): string {
         return app.component(app.named(`startScreen.${name}`), UiText).text;
+    }
+
+    function formText(name: string): string {
+        return app.component(app.named(`newProject.${name}`), UiText).text;
+    }
+
+    function retype(name: string, typed: string): void {
+        app.component(app.named(`newProject.${name}`), UiTextField).text = typed;
+    }
+
+    async function openNewProjectForm(): Promise<void> {
+        await app.settle();
+        await app.click(app.named("startScreen.newProject"));
+        await app.settle();
     }
 
     beforeEach(() => {
@@ -130,5 +156,59 @@ describe("EditorAppStartScreenSystem (the editor app without --project)", () => 
         opener.answer({kind: "failed", problem: NOT_A_PROJECT});
         await app.settle();
         expect([app.modalCount, text("problem")]).toEqual([1, NOT_A_PROJECT]);
+    });
+
+    test("New Project opens a form over the screen that makes the project in the last project's folder, then opens it and lists it", async () => {
+        start("");
+        const storage = editorKeyValueStorage(editorAppStorageOf(app.world));
+        rememberRecentProject(storage, "~/games/pong", "Pong", 1);
+        await openNewProjectForm();
+        expect([app.modalCount, app.shownTexts().includes(NEW_PROJECT_TITLE), app.component(app.named("newProject.parentFolder"), UiTextField).text]).toEqual([2, true, "~/games"]);
+        await app.pickDropdownOption(app.named("newProject.template"), TEMPLATE_3D_INDEX);
+        await app.typeAndSubmit(app.named("newProject.name"), "Space Race");
+        await app.settle();
+        const request = {name: "Space Race", parentFolder: "~/games", template: "3d"};
+        expect([opener.created, formText("busy")]).toEqual([[{projectFolder: "~/games/space-race", request}], creatingText("~/games/space-race")]);
+        opener.answer({kind: "opened", path: "/home/me/games/space-race", name: "Space Race"});
+        await app.settle();
+        expect([app.modalCount, readRecentProjects(storage).map(project => project.name)]).toEqual([0, ["Space Race", "Pong"]]);
+    });
+
+    test("a refused folder and a blank name show inline in the form, which stays open with the start screen behind it", async () => {
+        start("");
+        await openNewProjectForm();
+        expect([app.component(app.named("newProject.parentFolder"), UiTextField).text, formText("preview")]).toEqual(["~", "Creates ~/my-game"]);
+        retype("name", " ");
+        await app.click(app.named("newProject.create"));
+        await app.settle();
+        expect([opener.created, formText("problem"), app.modalCount]).toEqual([[], NEW_PROJECT_NAME_NEEDED, 2]);
+        retype("name", "Space Race");
+        retype("parentFolder", "~/games");
+        await app.click(app.named("newProject.create"));
+        opener.answer({kind: "failed", problem: NOT_EMPTY});
+        await app.settle();
+        expect([opener.created.length, formText("problem"), formText("busy"), app.modalCount]).toEqual([1, NOT_EMPTY, "", 2]);
+    });
+
+    test("Cancel closes the form and leaves the start screen, and the form opens again blank of problems", async () => {
+        start("");
+        await openNewProjectForm();
+        retype("name", "");
+        await app.click(app.named("newProject.create"));
+        await app.settle();
+        await app.click(app.named("newProject.cancel"));
+        await app.settle();
+        expect([app.modalCount, app.shownTexts().includes(NEW_PROJECT_TITLE)]).toEqual([1, false]);
+        await openNewProjectForm();
+        expect([app.modalCount, formText("problem")]).toEqual([2, ""]);
+    });
+
+    test("an editor whose opener cannot create says how to make a project instead", async () => {
+        start("");
+        app.project.opener = {open: path => opener.open(path)};
+        await openNewProjectForm();
+        await app.click(app.named("newProject.create"));
+        await app.settle();
+        expect([formText("problem"), app.modalCount]).toEqual([NO_PROJECT_CREATION, 2]);
     });
 });

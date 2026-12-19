@@ -1,5 +1,6 @@
 import type {Entity, World} from "@jsengine/engine/core";
 import {UiButton, UiModal, UiTextField, UiTooltip} from "@jsengine/engine/ui";
+import {NEW_PROJECT_BUTTON_TEXT} from "../../model/newProjectForm";
 import {MAX_RECENT_PROJECTS} from "../../model/recentProjects";
 import {buttonParts, columnLayout, DIALOG_ROW_GAP, DialogTree, fixedWidth, NO_TEXT, rowLayout, textOf, wrappedTextParts} from "./dialogTree";
 import type {ShownDialog} from "./dialogSystem";
@@ -16,6 +17,7 @@ export interface StartScreenModal extends ShownDialog {
     readonly slots: readonly RecentProjectSlot[];
     readonly folder: Entity;
     readonly openFolder: Entity;
+    readonly newProject: Entity;
     readonly busy: Entity;
     readonly problem: Entity;
     readonly pairing: Entity;
@@ -39,7 +41,7 @@ export const PAIRING_CODE_PLACEHOLDER = "Pairing code";
 const DIALOG_NAME = "startScreen";
 const NAME_WIDTH = 24;
 const PATH_WIDTH = 44;
-const FIELD_WIDTH = 62;
+const FIELD_WIDTH = 50;
 const PAIRING_CODE_WIDTH = 24;
 export const START_SCREEN_TEXT_WIDTH = 72;
 const STAYS_OPEN_ON_ESCAPE = false;
@@ -66,9 +68,10 @@ export function spawnStartScreenModal(world: World): StartScreenModal {
     const openRow = tree.add(tree.dialog, "openRow", [rowLayout(DIALOG_ROW_GAP)]);
     const folder = tree.add(openRow, "folder", [Object.assign(new UiTextField(), {placeholder: FOLDER_PLACEHOLDER}), fixedWidth(FIELD_WIDTH)]);
     const openFolder = tree.add(openRow, "openFolder", buttonParts(OPEN_FOLDER_TEXT));
+    const newProject = tree.add(openRow, "newProject", buttonParts(NEW_PROJECT_BUTTON_TEXT));
     tree.add(tree.dialog, "note", wrappedTextParts(NO_FOLDER_DIALOG_NOTE, START_SCREEN_TEXT_WIDTH, tree.look.note));
     const busy = tree.add(tree.dialog, "busy", wrappedTextParts(NO_TEXT, START_SCREEN_TEXT_WIDTH, tree.look.note));
     const problem = tree.add(tree.dialog, "problem", wrappedTextParts(NO_TEXT, START_SCREEN_TEXT_WIDTH, tree.look.problem));
     tree.finish();
-    return {modal: tree.modal, firstFocus: folder, noRecent, slots, folder, openFolder, busy, problem, pairing, pairingCode, pair};
+    return {modal: tree.modal, firstFocus: folder, noRecent, slots, folder, openFolder, newProject, busy, problem, pairing, pairingCode, pair};
 }

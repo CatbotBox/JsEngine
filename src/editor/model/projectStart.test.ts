@@ -1,5 +1,7 @@
 import {describe, expect, test} from "../../engine/testing/harness";
 import {MemoryEditorStorage} from "./memoryEditorStorage";
+import {NEW_PROJECT_NAME_NEEDED, NO_PROJECT_CREATION} from "./newProjectForm";
+import type {NewProjectRequest} from "./newProjectForm";
 import {FOLDER_PATH_NEEDED, PAIRING_CODE_NEEDED, ProjectStart} from "./projectStart";
 import type {ProjectOpener, ProjectOpening, ProjectServerProbe} from "./projectStart";
 import {editorKeyValueStorage, readRecentProjects, rememberRecentProject} from "./recentProjects";
@@ -25,6 +27,18 @@ class AnsweringOpener implements ProjectOpener {
         this._answer?.(opening);
     }
 }
+
+class CreatingOpener extends AnsweringOpener {
+    public readonly created: string[] = [];
+
+    public create(projectFolder: string, _request: NewProjectRequest): Promise<ProjectOpening> {
+        this.created.push(projectFolder);
+        return this.open(projectFolder);
+    }
+}
+
+const SPACE_RACE: NewProjectRequest = {name: "Space Race", parentFolder: "~/games/", template: "2d"};
+const NOT_EMPTY = "~/games/space-race is not empty (it holds notes.txt); a new project needs an empty folder: pick an empty folder or a new folder name";
 
 class ProbingOpener extends AnsweringOpener {
     public constructor(private readonly _probe: ProjectServerProbe) {
@@ -139,5 +153,39 @@ describe("ProjectStart (the start screen's open flow over the shared recent proj
         expect(start.recent.map(project => project.name)).toEqual(["3D", "2D"]);
         start.forget("/repo/demo/3d");
         expect([start.recent.map(project => project.name), readRecentProjects(editorKeyValueStorage(storage)).length]).toEqual([["2D"], 1]);
+    });
+
+    test("creating a project makes it in a folder named after it, then opens it, lists it and hides the form", async () => {
+        const {start, storage} = startOver();
+        const opener = new CreatingOpener();
+        start.openNewProject();
+        const creating = start.create(SPACE_RACE, opener);
+        expect([start.creating, start.phase, start.openingPath, opener.created]).toEqual([true, "opening", "~/games/space-race", ["~/games/space-race"]]);
+        opener.answer({kind: "opened", path: "/home/me/games/space-race", name: "Space Race"});
+        await creating;
+        expect([start.creating, start.phase, start.newProjectShown, start.problem]).toEqual([false, "opened", false, undefined]);
+        expect(readRecentProjects(editorKeyValueStorage(storage)).map(project => project.path)).toEqual(["/home/me/games/space-race"]);
+    });
+
+    test("a refused creation keeps the form with the problem, and the start screen's own problem line stays clear", async () => {
+        const {start} = startOver();
+        const opener = new CreatingOpener();
+        start.openNewProject();
+        const creating = start.create(SPACE_RACE, opener);
+        opener.answer({kind: "failed", problem: NOT_EMPTY});
+        await creating;
+        expect([start.phase, start.newProjectShown, start.newProjectProblem, start.problem, start.creating]).toEqual(["choosing", true, NOT_EMPTY, undefined, false]);
+        start.closeNewProject();
+        expect([start.newProjectShown, start.newProjectProblem]).toEqual([false, undefined]);
+    });
+
+    test("a blank name or an opener that cannot create is answered in the form without asking anything", async () => {
+        const {start} = startOver();
+        const opener = new CreatingOpener();
+        start.openNewProject();
+        await start.create({...SPACE_RACE, name: "  "}, opener);
+        expect([start.newProjectProblem, opener.created, start.phase]).toEqual([NEW_PROJECT_NAME_NEEDED, [], "choosing"]);
+        await start.create(SPACE_RACE, new AnsweringOpener());
+        expect([start.newProjectProblem, start.phase]).toEqual([NO_PROJECT_CREATION, "choosing"]);
     });
 });

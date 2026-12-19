@@ -17,6 +17,7 @@ export function showStartScreenState(world: World, shown: StartScreenModal, star
     showLine(world, shown.busy, opening ? openingText(start.openingPath) : NO_TEXT);
     showLine(world, shown.problem, start.problem ?? NO_TEXT);
     showDisabled(world, shown.openFolder, opening);
+    showDisabled(world, shown.newProject, opening);
     showEnabled(world, shown.pairing, start.pairingNeeded);
     showDisabled(world, shown.pair, opening);
     showEnabled(world, shown.noRecent, start.recent.length === 0);
