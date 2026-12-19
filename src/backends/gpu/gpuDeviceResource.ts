@@ -1,6 +1,7 @@
 import {Resource} from "../../engine/core";
 import type {World} from "../../engine/core";
 import {GpuFrame} from "./gpuFrame";
+import type {GpuFrameRepeats} from "./gpuFrame";
 import type {GpuDevice} from "./gpuTypes";
 
 const MISSING_DEVICE = "This world has no GpuDeviceResource: the host must insert one "
@@ -13,6 +14,13 @@ const NO_OTHER_CANVASES = "This GpuDeviceResource draws on one canvas only: make
 export type GpuEntryPoint = Pick<GPU, "requestAdapter" | "getPreferredCanvasFormat">;
 
 export type GpuCanvasAttacher = (canvas: OffscreenCanvas) => GpuFrame;
+
+export interface GpuRepeatedFrameSkipping {
+    readonly device: GpuDevice;
+    frameRepeats(): GpuFrameRepeats;
+}
+
+export type GpuRepeatedFrameSkippingFactory = (device: GpuDevice) => GpuRepeatedFrameSkipping;
 
 function releaseNothing(): void {
 }
@@ -39,7 +47,9 @@ export class GpuDeviceResource extends Resource {
         return resource;
     }
 
-    public static async request(canvas: OffscreenCanvas, gpu: GpuEntryPoint, onLost: (message: string) => void): Promise<GpuDeviceResource> {
+    public static async request(
+        canvas: OffscreenCanvas, gpu: GpuEntryPoint, onLost: (message: string) => void, repeatedFrameSkippingOrNone?: GpuRepeatedFrameSkippingFactory,
+    ): Promise<GpuDeviceResource> {
         const adapter = await gpu.requestAdapter();
         if (adapter === null) throw new Error("no WebGPU adapter is available");
         const device = await adapter.requestDevice();
@@ -58,9 +68,11 @@ export class GpuDeviceResource extends Resource {
             context.unconfigure();
             device.destroy();
         };
-        return new GpuDeviceResource(device, new GpuFrame(device, context, canvas, format), release, target => {
+        const skipping = repeatedFrameSkippingOrNone?.(device);
+        const drawingDevice = skipping?.device ?? device;
+        return new GpuDeviceResource(drawingDevice, new GpuFrame(device, context, canvas, format), release, target => {
             const targetContext = configure(target);
-            return new GpuFrame(device, targetContext, target, format, () => targetContext.unconfigure());
+            return new GpuFrame(drawingDevice, targetContext, target, format, () => targetContext.unconfigure(), skipping?.frameRepeats());
         });
     }
 

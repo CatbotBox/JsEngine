@@ -1,4 +1,4 @@
-import {AXIS_X, AXIS_Y, axisArrays, crossOf} from "./flexAxis";
+import {AXES, AXIS_X, AXIS_Y, axisArrays, crossOf, grownAxisArrays, grownColumn, remapAxisArrays, remapColumn} from "./flexAxis";
 import type {Axis, AxisArrays} from "./flexAxis";
 import {alwaysReservedOn, clampOn, DEFAULT_FLEX_CONTAINER, DEFAULT_FLEX_SIZE, fitSizeOn, mainAxisOf, minOn, modeOn, paddingOn, scrollsOn} from "./flexLayout";
 import type {FlexCaps, FlexLayoutTree} from "./flexLayout";
@@ -32,6 +32,10 @@ export class FlexScrollCaps implements FlexCaps {
     private _shrunkStack: AxisArrays = axisArrays(0);
     private _intrinsic: AxisArrays = axisArrays(0);
     private _limit: AxisArrays = axisArrays(0);
+    private _recordedLimit: AxisArrays = axisArrays(0);
+    private _measuredShrunkFitY: Float64Array = new Float64Array(0);
+    private _measuredIntrinsicY: Float64Array = new Float64Array(0);
+    private _scratch: Float64Array = new Float64Array(0);
     private readonly _passScrolls: boolean[] = [false, false];
     private readonly _passLimit = new Float64Array(AXIS_COUNT);
     private readonly _passCapSpace = new Float64Array(AXIS_COUNT);
@@ -46,10 +50,45 @@ export class FlexScrollCaps implements FlexCaps {
         this._fit = fit;
         this._extent = extent;
         if (this._shrunkFit[AXIS_X].length >= capacity) return;
-        this._shrunkFit = axisArrays(capacity);
-        this._shrunkStack = axisArrays(capacity);
-        this._intrinsic = axisArrays(capacity);
-        this._limit = axisArrays(capacity);
+        this._shrunkFit = grownAxisArrays(this._shrunkFit, capacity);
+        this._shrunkStack = grownAxisArrays(this._shrunkStack, capacity);
+        this._intrinsic = grownAxisArrays(this._intrinsic, capacity);
+        this._limit = grownAxisArrays(this._limit, capacity);
+        this._recordedLimit = grownAxisArrays(this._recordedLimit, capacity);
+        this._measuredShrunkFitY = grownColumn(this._measuredShrunkFitY, capacity);
+        this._measuredIntrinsicY = grownColumn(this._measuredIntrinsicY, capacity);
+        this._scratch = new Float64Array(capacity);
+    }
+
+    public remap(previousNodeOf: Int32Array, count: number): void {
+        const scratch = this._scratch;
+        remapAxisArrays(this._shrunkFit, scratch, previousNodeOf, count);
+        remapAxisArrays(this._shrunkStack, scratch, previousNodeOf, count);
+        remapAxisArrays(this._intrinsic, scratch, previousNodeOf, count);
+        remapAxisArrays(this._limit, scratch, previousNodeOf, count);
+        remapAxisArrays(this._recordedLimit, scratch, previousNodeOf, count);
+        remapColumn(this._measuredShrunkFitY, scratch, previousNodeOf, count);
+        remapColumn(this._measuredIntrinsicY, scratch, previousNodeOf, count);
+    }
+
+    public restoreMeasured(node: number): void {
+        this._shrunkFit[AXIS_Y][node] = this._measuredShrunkFitY[node];
+        this._intrinsic[AXIS_Y][node] = this._measuredIntrinsicY[node];
+    }
+
+    public limitChanged(node: number): boolean {
+        for (const axis of AXES) {
+            if (this._limit[axis][node] !== this._recordedLimit[axis][node]) return true;
+        }
+        return false;
+    }
+
+    public recordLimit(node: number): void {
+        for (const axis of AXES) this._recordedLimit[axis][node] = this._limit[axis][node];
+    }
+
+    public restoreLimit(node: number): void {
+        for (const axis of AXES) this._limit[axis][node] = this._recordedLimit[axis][node];
     }
 
     public measure(tree: FlexLayoutTree, node: number, axis: Axis, content: number, around: number): void {
@@ -67,6 +106,9 @@ export class FlexScrollCaps implements FlexCaps {
         this._intrinsic[axis][node] = content;
         const scale = tree.relativeScales[node];
         shrunkFit[node] = shrunkSizeOn(tree.sizes[node] ?? DEFAULT_FLEX_SIZE, tree.scrolls[node], axis, Math.max(stack, content) * scale, around * scale);
+        if (axis !== AXIS_Y) return;
+        this._measuredShrunkFitY[node] = shrunkFit[node];
+        this._measuredIntrinsicY[node] = content;
     }
 
     public rewrap(tree: FlexLayoutTree, node: number, lines: number, around: number): boolean {

@@ -1,4 +1,4 @@
-import {AXIS_X, AXIS_Y, axisArrays} from "./flexAxis";
+import {AXIS_X, AXIS_Y, axisArrays, grownAxisArrays, remapAxisArrays} from "./flexAxis";
 import type {Axis, AxisArrays} from "./flexAxis";
 
 const HIDDEN = 0;
@@ -51,11 +51,19 @@ export class FlexScrollbars {
     }
 
     public allocate(capacity: number): void {
-        this._trackStart = axisArrays(capacity);
-        this._trackCross = axisArrays(capacity);
-        this._trackLength = axisArrays(capacity);
-        this._thumbStart = axisArrays(capacity);
-        this._thumbLength = axisArrays(capacity);
+        this._trackStart = grownAxisArrays(this._trackStart, capacity);
+        this._trackCross = grownAxisArrays(this._trackCross, capacity);
+        this._trackLength = grownAxisArrays(this._trackLength, capacity);
+        this._thumbStart = grownAxisArrays(this._thumbStart, capacity);
+        this._thumbLength = grownAxisArrays(this._thumbLength, capacity);
+    }
+
+    public remap(scratch: Float64Array, previousNodeOf: Int32Array, count: number): void {
+        remapAxisArrays(this._trackStart, scratch, previousNodeOf, count);
+        remapAxisArrays(this._trackCross, scratch, previousNodeOf, count);
+        remapAxisArrays(this._trackLength, scratch, previousNodeOf, count);
+        remapAxisArrays(this._thumbStart, scratch, previousNodeOf, count);
+        remapAxisArrays(this._thumbLength, scratch, previousNodeOf, count);
     }
 
     public place(axis: Axis, node: number, trackStart: number, trackCross: number, trackLength: number, thumbStart: number, thumbLength: number): void {

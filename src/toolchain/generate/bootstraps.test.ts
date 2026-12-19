@@ -220,8 +220,9 @@ describe("mains generator", () => {
         expect(cells.some(line => line.includes("Pixels") || line.includes("Gpu"))).toBe(false);
         const gpu = linesOf(output, editorWorkerMainFile("gpu"));
         expectLine(gpu, `runProjectEditorWorker(startProject, {shared: generatedSystems, backend: generatedGpuSystems, project: generatedProjectSystems}, async (world, page, gameView) => {`);
-        expectLine(gpu, `    const device = await requestGpuDevice(page);`);
+        expectLine(gpu, `    const device = await requestGpuDevice(page, repeatedFrameSkipping);`);
         expectLine(gpu, `    const presenter = gameViewGpuPresenter(page, device, gameView);`);
+        expectLine(gpu, `import {gpuCanvasPresenterFactory, installGpuBackend, repeatedFrameSkipping} from "@jsengine/backends/gpu";`);
         expectLine(gpu, `    installGpuBackend(world, device, presenter, GPU_STANDARD_PASSES);`);
         expectLine(gpu, `import {GPU_STANDARD_PASSES} from "@jsengine/backends/gpu/2d";`);
         expectLine(gpu, `    return {canvasPresenter: gpuCanvasPresenterFactory(device)};`);

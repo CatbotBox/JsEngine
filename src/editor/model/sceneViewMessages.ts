@@ -37,6 +37,7 @@ export type SceneViewFrameKind = "frame" | "pixelFrame" | "bitmapFrame";
 
 export type SceneViewWorkerFields =
     | {readonly view: FramedViewId, readonly kind: SceneViewFrameKind, readonly frame: unknown, readonly info?: EditorFrameInfo}
+    | {readonly view: FramedViewId, readonly kind: "repeatedFrame", readonly info: EditorFrameInfo}
     | {readonly view: FramedViewId, readonly kind: "error", readonly message: string};
 
 function isWholeCount(value: unknown): boolean {
@@ -84,6 +85,8 @@ export function sceneViewWorkerFieldsOf(value: unknown): SceneViewWorkerFields |
         case "pixelFrame":
         case "bitmapFrame":
             return isAbsentOrViewInfoOf(fields.view, fields.info) ? fields as unknown as SceneViewWorkerFields : undefined;
+        case "repeatedFrame":
+            return fields.info !== undefined && isAbsentOrViewInfoOf(fields.view, fields.info) ? fields as unknown as SceneViewWorkerFields : undefined;
         case "error":
             return typeof fields.message === "string" ? fields as unknown as SceneViewWorkerFields : undefined;
         default:
