@@ -1,5 +1,5 @@
 recorded with bun 1.4.4
-demo/2d terminal cells main: 316 modules, 331819 bytes minified
+demo/2d terminal cells main: 320 modules, 342859 bytes minified
   demo/2d/backend/cells/demo2dCellsControlsSystem.ts
   demo/2d/generated/blueprints/playerMovement.ts
   demo/2d/generated/config.ts
@@ -242,6 +242,7 @@ demo/2d terminal cells main: 316 modules, 331819 bytes minified
   src/engine/translation/translationSystemGroup.ts
   src/engine/ui/input/uiBlocksGameInput.ts
   src/engine/ui/layout/flexAxis.ts
+  src/engine/ui/layout/flexIncoming.ts
   src/engine/ui/layout/flexLayout.ts
   src/engine/ui/layout/flexScrollbars.ts
   src/engine/ui/layout/flexStyle.ts
@@ -260,7 +261,9 @@ demo/2d terminal cells main: 316 modules, 331819 bytes minified
   src/engine/ui/node/uiLaidOutScroll.ts
   src/engine/ui/node/uiLayout.ts
   src/engine/ui/node/uiLayoutHooks.ts
+  src/engine/ui/node/uiLayoutInputs.ts
   src/engine/ui/node/uiLayoutSystem.ts
+  src/engine/ui/node/uiLayoutTree.ts
   src/engine/ui/node/uiNodeComponent.ts
   src/engine/ui/node/uiOffset.ts
   src/engine/ui/node/uiRect.ts
@@ -279,6 +282,7 @@ demo/2d terminal cells main: 316 modules, 331819 bytes minified
   src/engine/ui/node/uiText.ts
   src/engine/ui/node/uiTextDraw.ts
   src/engine/ui/node/uiTreeIndex.ts
+  src/engine/ui/node/uiTreeRemap.ts
   src/engine/ui/schemas.ts
   src/engine/ui/text/codePoints.ts
   src/engine/ui/text/hudText.ts
@@ -357,7 +361,7 @@ demo/2d web cells page: 34 modules, 41097 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/2d web cells worker: 305 modules, 325431 bytes minified
+demo/2d web cells worker: 309 modules, 336465 bytes minified
   demo/2d/backend/cells/demo2dCellsControlsSystem.ts
   demo/2d/generated/blueprints/playerMovement.ts
   demo/2d/generated/config.ts
@@ -600,6 +604,7 @@ demo/2d web cells worker: 305 modules, 325431 bytes minified
   src/engine/translation/translationSystemGroup.ts
   src/engine/ui/input/uiBlocksGameInput.ts
   src/engine/ui/layout/flexAxis.ts
+  src/engine/ui/layout/flexIncoming.ts
   src/engine/ui/layout/flexLayout.ts
   src/engine/ui/layout/flexScrollbars.ts
   src/engine/ui/layout/flexStyle.ts
@@ -618,7 +623,9 @@ demo/2d web cells worker: 305 modules, 325431 bytes minified
   src/engine/ui/node/uiLaidOutScroll.ts
   src/engine/ui/node/uiLayout.ts
   src/engine/ui/node/uiLayoutHooks.ts
+  src/engine/ui/node/uiLayoutInputs.ts
   src/engine/ui/node/uiLayoutSystem.ts
+  src/engine/ui/node/uiLayoutTree.ts
   src/engine/ui/node/uiNodeComponent.ts
   src/engine/ui/node/uiOffset.ts
   src/engine/ui/node/uiRect.ts
@@ -637,6 +644,7 @@ demo/2d web cells worker: 305 modules, 325431 bytes minified
   src/engine/ui/node/uiText.ts
   src/engine/ui/node/uiTextDraw.ts
   src/engine/ui/node/uiTreeIndex.ts
+  src/engine/ui/node/uiTreeRemap.ts
   src/engine/ui/schemas.ts
   src/engine/ui/text/codePoints.ts
   src/engine/ui/text/hudText.ts
@@ -698,7 +706,7 @@ demo/2d web pixels page: 34 modules, 34633 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/2d web pixels worker: 318 modules, 339659 bytes minified
+demo/2d web pixels worker: 322 modules, 350855 bytes minified
   demo/2d/generated/blueprints/playerMovement.ts
   demo/2d/generated/config.ts
   demo/2d/generated/game.ts
@@ -954,6 +962,7 @@ demo/2d web pixels worker: 318 modules, 339659 bytes minified
   src/engine/ui/font/uiFontTextSystem.ts
   src/engine/ui/input/uiBlocksGameInput.ts
   src/engine/ui/layout/flexAxis.ts
+  src/engine/ui/layout/flexIncoming.ts
   src/engine/ui/layout/flexLayout.ts
   src/engine/ui/layout/flexScrollbars.ts
   src/engine/ui/layout/flexStyle.ts
@@ -972,7 +981,9 @@ demo/2d web pixels worker: 318 modules, 339659 bytes minified
   src/engine/ui/node/uiLaidOutScroll.ts
   src/engine/ui/node/uiLayout.ts
   src/engine/ui/node/uiLayoutHooks.ts
+  src/engine/ui/node/uiLayoutInputs.ts
   src/engine/ui/node/uiLayoutSystem.ts
+  src/engine/ui/node/uiLayoutTree.ts
   src/engine/ui/node/uiNodeComponent.ts
   src/engine/ui/node/uiOffset.ts
   src/engine/ui/node/uiRect.ts
@@ -991,6 +1002,7 @@ demo/2d web pixels worker: 318 modules, 339659 bytes minified
   src/engine/ui/node/uiText.ts
   src/engine/ui/node/uiTextDraw.ts
   src/engine/ui/node/uiTreeIndex.ts
+  src/engine/ui/node/uiTreeRemap.ts
   src/engine/ui/schemas.ts
   src/engine/ui/text/codePoints.ts
   src/engine/ui/text/hudText.ts
@@ -1050,7 +1062,7 @@ demo/2d web gpu page: 32 modules, 32717 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/2d web gpu worker: 358 modules, 410213 bytes minified
+demo/2d web gpu worker: 362 modules, 422055 bytes minified
   demo/2d/generated/blueprints/playerMovement.ts
   demo/2d/generated/config.ts
   demo/2d/generated/game.ts
@@ -1345,6 +1357,7 @@ demo/2d web gpu worker: 358 modules, 410213 bytes minified
   src/engine/ui/font/uiFontTextSystem.ts
   src/engine/ui/input/uiBlocksGameInput.ts
   src/engine/ui/layout/flexAxis.ts
+  src/engine/ui/layout/flexIncoming.ts
   src/engine/ui/layout/flexLayout.ts
   src/engine/ui/layout/flexScrollbars.ts
   src/engine/ui/layout/flexStyle.ts
@@ -1363,7 +1376,9 @@ demo/2d web gpu worker: 358 modules, 410213 bytes minified
   src/engine/ui/node/uiLaidOutScroll.ts
   src/engine/ui/node/uiLayout.ts
   src/engine/ui/node/uiLayoutHooks.ts
+  src/engine/ui/node/uiLayoutInputs.ts
   src/engine/ui/node/uiLayoutSystem.ts
+  src/engine/ui/node/uiLayoutTree.ts
   src/engine/ui/node/uiNodeComponent.ts
   src/engine/ui/node/uiOffset.ts
   src/engine/ui/node/uiRect.ts
@@ -1382,6 +1397,7 @@ demo/2d web gpu worker: 358 modules, 410213 bytes minified
   src/engine/ui/node/uiText.ts
   src/engine/ui/node/uiTextDraw.ts
   src/engine/ui/node/uiTreeIndex.ts
+  src/engine/ui/node/uiTreeRemap.ts
   src/engine/ui/schemas.ts
   src/engine/ui/text/codePoints.ts
   src/engine/ui/text/hudText.ts
@@ -1409,7 +1425,7 @@ demo/2d web gpu worker: 358 modules, 410213 bytes minified
   src/hosts/web/worldWorker.ts
   src/hosts/web/worldWorkerPlatform.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/3d terminal cells main: 420 modules, 506631 bytes minified
+demo/3d terminal cells main: 424 modules, 517756 bytes minified
   demo/3d/backend/cells/demo3dCellsControlsSystem.ts
   demo/3d/generated/config.ts
   demo/3d/generated/game.ts
@@ -1756,6 +1772,7 @@ demo/3d terminal cells main: 420 modules, 506631 bytes minified
   src/engine/translation/turnEulerAngles.ts
   src/engine/ui/input/uiBlocksGameInput.ts
   src/engine/ui/layout/flexAxis.ts
+  src/engine/ui/layout/flexIncoming.ts
   src/engine/ui/layout/flexLayout.ts
   src/engine/ui/layout/flexScrollbars.ts
   src/engine/ui/layout/flexStyle.ts
@@ -1774,7 +1791,9 @@ demo/3d terminal cells main: 420 modules, 506631 bytes minified
   src/engine/ui/node/uiLaidOutScroll.ts
   src/engine/ui/node/uiLayout.ts
   src/engine/ui/node/uiLayoutHooks.ts
+  src/engine/ui/node/uiLayoutInputs.ts
   src/engine/ui/node/uiLayoutSystem.ts
+  src/engine/ui/node/uiLayoutTree.ts
   src/engine/ui/node/uiNodeComponent.ts
   src/engine/ui/node/uiOffset.ts
   src/engine/ui/node/uiRect.ts
@@ -1793,6 +1812,7 @@ demo/3d terminal cells main: 420 modules, 506631 bytes minified
   src/engine/ui/node/uiText.ts
   src/engine/ui/node/uiTextDraw.ts
   src/engine/ui/node/uiTreeIndex.ts
+  src/engine/ui/node/uiTreeRemap.ts
   src/engine/ui/schemas.ts
   src/engine/ui/text/codePoints.ts
   src/engine/ui/text/hudText.ts
@@ -1862,7 +1882,7 @@ demo/3d web cells page: 25 modules, 34439 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/3d web cells worker: 408 modules, 499872 bytes minified
+demo/3d web cells worker: 412 modules, 510907 bytes minified
   demo/3d/backend/cells/demo3dCellsControlsSystem.ts
   demo/3d/generated/config.ts
   demo/3d/generated/game.ts
@@ -2209,6 +2229,7 @@ demo/3d web cells worker: 408 modules, 499872 bytes minified
   src/engine/translation/turnEulerAngles.ts
   src/engine/ui/input/uiBlocksGameInput.ts
   src/engine/ui/layout/flexAxis.ts
+  src/engine/ui/layout/flexIncoming.ts
   src/engine/ui/layout/flexLayout.ts
   src/engine/ui/layout/flexScrollbars.ts
   src/engine/ui/layout/flexStyle.ts
@@ -2227,7 +2248,9 @@ demo/3d web cells worker: 408 modules, 499872 bytes minified
   src/engine/ui/node/uiLaidOutScroll.ts
   src/engine/ui/node/uiLayout.ts
   src/engine/ui/node/uiLayoutHooks.ts
+  src/engine/ui/node/uiLayoutInputs.ts
   src/engine/ui/node/uiLayoutSystem.ts
+  src/engine/ui/node/uiLayoutTree.ts
   src/engine/ui/node/uiNodeComponent.ts
   src/engine/ui/node/uiOffset.ts
   src/engine/ui/node/uiRect.ts
@@ -2246,6 +2269,7 @@ demo/3d web cells worker: 408 modules, 499872 bytes minified
   src/engine/ui/node/uiText.ts
   src/engine/ui/node/uiTextDraw.ts
   src/engine/ui/node/uiTreeIndex.ts
+  src/engine/ui/node/uiTreeRemap.ts
   src/engine/ui/schemas.ts
   src/engine/ui/text/codePoints.ts
   src/engine/ui/text/hudText.ts
@@ -2297,7 +2321,7 @@ demo/3d web pixels page: 25 modules, 27975 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/3d web pixels worker: 421 modules, 513675 bytes minified
+demo/3d web pixels worker: 425 modules, 524873 bytes minified
   demo/3d/backend/pixels/demo3dPixelsControlsSystem.ts
   demo/3d/generated/config.ts
   demo/3d/generated/game.ts
@@ -2657,6 +2681,7 @@ demo/3d web pixels worker: 421 modules, 513675 bytes minified
   src/engine/ui/font/uiFontTextSystem.ts
   src/engine/ui/input/uiBlocksGameInput.ts
   src/engine/ui/layout/flexAxis.ts
+  src/engine/ui/layout/flexIncoming.ts
   src/engine/ui/layout/flexLayout.ts
   src/engine/ui/layout/flexScrollbars.ts
   src/engine/ui/layout/flexStyle.ts
@@ -2675,7 +2700,9 @@ demo/3d web pixels worker: 421 modules, 513675 bytes minified
   src/engine/ui/node/uiLaidOutScroll.ts
   src/engine/ui/node/uiLayout.ts
   src/engine/ui/node/uiLayoutHooks.ts
+  src/engine/ui/node/uiLayoutInputs.ts
   src/engine/ui/node/uiLayoutSystem.ts
+  src/engine/ui/node/uiLayoutTree.ts
   src/engine/ui/node/uiNodeComponent.ts
   src/engine/ui/node/uiOffset.ts
   src/engine/ui/node/uiRect.ts
@@ -2694,6 +2721,7 @@ demo/3d web pixels worker: 421 modules, 513675 bytes minified
   src/engine/ui/node/uiText.ts
   src/engine/ui/node/uiTextDraw.ts
   src/engine/ui/node/uiTreeIndex.ts
+  src/engine/ui/node/uiTreeRemap.ts
   src/engine/ui/schemas.ts
   src/engine/ui/text/codePoints.ts
   src/engine/ui/text/hudText.ts
@@ -2743,7 +2771,7 @@ demo/3d web gpu page: 23 modules, 26065 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/3d web gpu worker: 471 modules, 598279 bytes minified
+demo/3d web gpu worker: 475 modules, 610148 bytes minified
   demo/3d/backend/gpu/demo3dGpuControlsSystem.ts
   demo/3d/backend/gpu/gpuSettingChoices.ts
   demo/3d/backend/gpu/gpuSurfaceShaders.ts
@@ -3152,6 +3180,7 @@ demo/3d web gpu worker: 471 modules, 598279 bytes minified
   src/engine/ui/font/uiFontTextSystem.ts
   src/engine/ui/input/uiBlocksGameInput.ts
   src/engine/ui/layout/flexAxis.ts
+  src/engine/ui/layout/flexIncoming.ts
   src/engine/ui/layout/flexLayout.ts
   src/engine/ui/layout/flexScrollbars.ts
   src/engine/ui/layout/flexStyle.ts
@@ -3170,7 +3199,9 @@ demo/3d web gpu worker: 471 modules, 598279 bytes minified
   src/engine/ui/node/uiLaidOutScroll.ts
   src/engine/ui/node/uiLayout.ts
   src/engine/ui/node/uiLayoutHooks.ts
+  src/engine/ui/node/uiLayoutInputs.ts
   src/engine/ui/node/uiLayoutSystem.ts
+  src/engine/ui/node/uiLayoutTree.ts
   src/engine/ui/node/uiNodeComponent.ts
   src/engine/ui/node/uiOffset.ts
   src/engine/ui/node/uiRect.ts
@@ -3189,6 +3220,7 @@ demo/3d web gpu worker: 471 modules, 598279 bytes minified
   src/engine/ui/node/uiText.ts
   src/engine/ui/node/uiTextDraw.ts
   src/engine/ui/node/uiTreeIndex.ts
+  src/engine/ui/node/uiTreeRemap.ts
   src/engine/ui/schemas.ts
   src/engine/ui/text/codePoints.ts
   src/engine/ui/text/hudText.ts
@@ -3215,7 +3247,7 @@ demo/3d web gpu worker: 471 modules, 598279 bytes minified
   src/hosts/web/worldWorker.ts
   src/hosts/web/worldWorkerPlatform.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/swarm terminal cells main: 743 modules, 856810 bytes minified
+demo/swarm terminal cells main: 747 modules, 869036 bytes minified
   demo/swarm/generated/config.ts
   demo/swarm/generated/game.ts
   demo/swarm/generated/inputActions.ts
@@ -3826,6 +3858,7 @@ demo/swarm terminal cells main: 743 modules, 856810 bytes minified
   src/engine/ui/input/uiShortcut.ts
   src/engine/ui/input/uiTabOrder.ts
   src/engine/ui/layout/flexAxis.ts
+  src/engine/ui/layout/flexIncoming.ts
   src/engine/ui/layout/flexLayout.ts
   src/engine/ui/layout/flexScrollCaps.ts
   src/engine/ui/layout/flexScrollbars.ts
@@ -3849,7 +3882,9 @@ demo/swarm terminal cells main: 743 modules, 856810 bytes minified
   src/engine/ui/node/uiLaidOutScroll.ts
   src/engine/ui/node/uiLayout.ts
   src/engine/ui/node/uiLayoutHooks.ts
+  src/engine/ui/node/uiLayoutInputs.ts
   src/engine/ui/node/uiLayoutSystem.ts
+  src/engine/ui/node/uiLayoutTree.ts
   src/engine/ui/node/uiNodeComponent.ts
   src/engine/ui/node/uiOffset.ts
   src/engine/ui/node/uiRect.ts
@@ -3873,6 +3908,7 @@ demo/swarm terminal cells main: 743 modules, 856810 bytes minified
   src/engine/ui/node/uiText.ts
   src/engine/ui/node/uiTextDraw.ts
   src/engine/ui/node/uiTreeIndex.ts
+  src/engine/ui/node/uiTreeRemap.ts
   src/engine/ui/popup/uiHierarchyClose.ts
   src/engine/ui/popup/uiModal.ts
   src/engine/ui/popup/uiModalClose.ts
@@ -4024,7 +4060,7 @@ demo/swarm web cells page: 58 modules, 72996 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/swarm web cells worker: 730 modules, 847471 bytes minified
+demo/swarm web cells worker: 734 modules, 859741 bytes minified
   demo/swarm/generated/config.ts
   demo/swarm/generated/game.ts
   demo/swarm/generated/inputActions.ts
@@ -4635,6 +4671,7 @@ demo/swarm web cells worker: 730 modules, 847471 bytes minified
   src/engine/ui/input/uiShortcut.ts
   src/engine/ui/input/uiTabOrder.ts
   src/engine/ui/layout/flexAxis.ts
+  src/engine/ui/layout/flexIncoming.ts
   src/engine/ui/layout/flexLayout.ts
   src/engine/ui/layout/flexScrollCaps.ts
   src/engine/ui/layout/flexScrollbars.ts
@@ -4658,7 +4695,9 @@ demo/swarm web cells worker: 730 modules, 847471 bytes minified
   src/engine/ui/node/uiLaidOutScroll.ts
   src/engine/ui/node/uiLayout.ts
   src/engine/ui/node/uiLayoutHooks.ts
+  src/engine/ui/node/uiLayoutInputs.ts
   src/engine/ui/node/uiLayoutSystem.ts
+  src/engine/ui/node/uiLayoutTree.ts
   src/engine/ui/node/uiNodeComponent.ts
   src/engine/ui/node/uiOffset.ts
   src/engine/ui/node/uiRect.ts
@@ -4682,6 +4721,7 @@ demo/swarm web cells worker: 730 modules, 847471 bytes minified
   src/engine/ui/node/uiText.ts
   src/engine/ui/node/uiTextDraw.ts
   src/engine/ui/node/uiTreeIndex.ts
+  src/engine/ui/node/uiTreeRemap.ts
   src/engine/ui/popup/uiHierarchyClose.ts
   src/engine/ui/popup/uiModal.ts
   src/engine/ui/popup/uiModalClose.ts
@@ -4814,7 +4854,7 @@ demo/swarm web pixels page: 58 modules, 66528 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/swarm web pixels worker: 755 modules, 869634 bytes minified
+demo/swarm web pixels worker: 759 modules, 882066 bytes minified
   demo/swarm/backend/pixels/swarmPixelsArenaFitSystem.ts
   demo/swarm/generated/config.ts
   demo/swarm/generated/game.ts
@@ -5449,6 +5489,7 @@ demo/swarm web pixels worker: 755 modules, 869634 bytes minified
   src/engine/ui/input/uiShortcut.ts
   src/engine/ui/input/uiTabOrder.ts
   src/engine/ui/layout/flexAxis.ts
+  src/engine/ui/layout/flexIncoming.ts
   src/engine/ui/layout/flexLayout.ts
   src/engine/ui/layout/flexScrollCaps.ts
   src/engine/ui/layout/flexScrollbars.ts
@@ -5472,7 +5513,9 @@ demo/swarm web pixels worker: 755 modules, 869634 bytes minified
   src/engine/ui/node/uiLaidOutScroll.ts
   src/engine/ui/node/uiLayout.ts
   src/engine/ui/node/uiLayoutHooks.ts
+  src/engine/ui/node/uiLayoutInputs.ts
   src/engine/ui/node/uiLayoutSystem.ts
+  src/engine/ui/node/uiLayoutTree.ts
   src/engine/ui/node/uiNodeComponent.ts
   src/engine/ui/node/uiOffset.ts
   src/engine/ui/node/uiPixelPaintTarget.ts
@@ -5497,6 +5540,7 @@ demo/swarm web pixels worker: 755 modules, 869634 bytes minified
   src/engine/ui/node/uiText.ts
   src/engine/ui/node/uiTextDraw.ts
   src/engine/ui/node/uiTreeIndex.ts
+  src/engine/ui/node/uiTreeRemap.ts
   src/engine/ui/popup/uiHierarchyClose.ts
   src/engine/ui/popup/uiModal.ts
   src/engine/ui/popup/uiModalClose.ts
@@ -5627,7 +5671,7 @@ demo/swarm web gpu page: 56 modules, 64613 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/swarm web gpu worker: 796 modules, 941133 bytes minified
+demo/swarm web gpu worker: 800 modules, 954202 bytes minified
   demo/swarm/backend/gpu/swarmGpuArenaFitSystem.ts
   demo/swarm/generated/config.ts
   demo/swarm/generated/game.ts
@@ -6302,6 +6346,7 @@ demo/swarm web gpu worker: 796 modules, 941133 bytes minified
   src/engine/ui/input/uiShortcut.ts
   src/engine/ui/input/uiTabOrder.ts
   src/engine/ui/layout/flexAxis.ts
+  src/engine/ui/layout/flexIncoming.ts
   src/engine/ui/layout/flexLayout.ts
   src/engine/ui/layout/flexScrollCaps.ts
   src/engine/ui/layout/flexScrollbars.ts
@@ -6325,7 +6370,9 @@ demo/swarm web gpu worker: 796 modules, 941133 bytes minified
   src/engine/ui/node/uiLaidOutScroll.ts
   src/engine/ui/node/uiLayout.ts
   src/engine/ui/node/uiLayoutHooks.ts
+  src/engine/ui/node/uiLayoutInputs.ts
   src/engine/ui/node/uiLayoutSystem.ts
+  src/engine/ui/node/uiLayoutTree.ts
   src/engine/ui/node/uiNodeComponent.ts
   src/engine/ui/node/uiOffset.ts
   src/engine/ui/node/uiPixelPaintTarget.ts
@@ -6350,6 +6397,7 @@ demo/swarm web gpu worker: 796 modules, 941133 bytes minified
   src/engine/ui/node/uiText.ts
   src/engine/ui/node/uiTextDraw.ts
   src/engine/ui/node/uiTreeIndex.ts
+  src/engine/ui/node/uiTreeRemap.ts
   src/engine/ui/popup/uiHierarchyClose.ts
   src/engine/ui/popup/uiModal.ts
   src/engine/ui/popup/uiModalClose.ts
@@ -6424,7 +6472,7 @@ demo/swarm web gpu worker: 796 modules, 941133 bytes minified
   src/hosts/web/worldWorker.ts
   src/hosts/web/worldWorkerPlatform.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/widgets terminal cells main: 647 modules, 665846 bytes minified
+demo/widgets terminal cells main: 651 modules, 678116 bytes minified
   demo/widgets/generated/blueprints/galleryOpacitySlider.ts
   demo/widgets/generated/blueprints/galleryTweenButton.ts
   demo/widgets/generated/game.ts
@@ -6848,6 +6896,7 @@ demo/widgets terminal cells main: 647 modules, 665846 bytes minified
   src/engine/ui/input/uiShortcut.ts
   src/engine/ui/input/uiTabOrder.ts
   src/engine/ui/layout/flexAxis.ts
+  src/engine/ui/layout/flexIncoming.ts
   src/engine/ui/layout/flexLayout.ts
   src/engine/ui/layout/flexScrollCaps.ts
   src/engine/ui/layout/flexScrollbars.ts
@@ -6936,7 +6985,9 @@ demo/widgets terminal cells main: 647 modules, 665846 bytes minified
   src/engine/ui/node/uiLaidOutScroll.ts
   src/engine/ui/node/uiLayout.ts
   src/engine/ui/node/uiLayoutHooks.ts
+  src/engine/ui/node/uiLayoutInputs.ts
   src/engine/ui/node/uiLayoutSystem.ts
+  src/engine/ui/node/uiLayoutTree.ts
   src/engine/ui/node/uiNodeComponent.ts
   src/engine/ui/node/uiNodeParenting.ts
   src/engine/ui/node/uiOffset.ts
@@ -6961,6 +7012,7 @@ demo/widgets terminal cells main: 647 modules, 665846 bytes minified
   src/engine/ui/node/uiText.ts
   src/engine/ui/node/uiTextDraw.ts
   src/engine/ui/node/uiTreeIndex.ts
+  src/engine/ui/node/uiTreeRemap.ts
   src/engine/ui/notice/uiToast.ts
   src/engine/ui/notice/uiToastParts.ts
   src/engine/ui/notice/uiToastSchema.ts
@@ -7112,7 +7164,7 @@ demo/widgets web cells page: 33 modules, 44247 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/widgets web cells worker: 636 modules, 658934 bytes minified
+demo/widgets web cells worker: 640 modules, 671192 bytes minified
   demo/widgets/generated/blueprints/galleryOpacitySlider.ts
   demo/widgets/generated/blueprints/galleryTweenButton.ts
   demo/widgets/generated/game.ts
@@ -7536,6 +7588,7 @@ demo/widgets web cells worker: 636 modules, 658934 bytes minified
   src/engine/ui/input/uiShortcut.ts
   src/engine/ui/input/uiTabOrder.ts
   src/engine/ui/layout/flexAxis.ts
+  src/engine/ui/layout/flexIncoming.ts
   src/engine/ui/layout/flexLayout.ts
   src/engine/ui/layout/flexScrollCaps.ts
   src/engine/ui/layout/flexScrollbars.ts
@@ -7624,7 +7677,9 @@ demo/widgets web cells worker: 636 modules, 658934 bytes minified
   src/engine/ui/node/uiLaidOutScroll.ts
   src/engine/ui/node/uiLayout.ts
   src/engine/ui/node/uiLayoutHooks.ts
+  src/engine/ui/node/uiLayoutInputs.ts
   src/engine/ui/node/uiLayoutSystem.ts
+  src/engine/ui/node/uiLayoutTree.ts
   src/engine/ui/node/uiNodeComponent.ts
   src/engine/ui/node/uiNodeParenting.ts
   src/engine/ui/node/uiOffset.ts
@@ -7649,6 +7704,7 @@ demo/widgets web cells worker: 636 modules, 658934 bytes minified
   src/engine/ui/node/uiText.ts
   src/engine/ui/node/uiTextDraw.ts
   src/engine/ui/node/uiTreeIndex.ts
+  src/engine/ui/node/uiTreeRemap.ts
   src/engine/ui/notice/uiToast.ts
   src/engine/ui/notice/uiToastParts.ts
   src/engine/ui/notice/uiToastSchema.ts
@@ -7783,7 +7839,7 @@ demo/widgets web pixels page: 33 modules, 37791 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/widgets web pixels worker: 659 modules, 680581 bytes minified
+demo/widgets web pixels worker: 663 modules, 693011 bytes minified
   demo/widgets/generated/blueprints/galleryOpacitySlider.ts
   demo/widgets/generated/blueprints/galleryTweenButton.ts
   demo/widgets/generated/game.ts
@@ -8229,6 +8285,7 @@ demo/widgets web pixels worker: 659 modules, 680581 bytes minified
   src/engine/ui/input/uiShortcut.ts
   src/engine/ui/input/uiTabOrder.ts
   src/engine/ui/layout/flexAxis.ts
+  src/engine/ui/layout/flexIncoming.ts
   src/engine/ui/layout/flexLayout.ts
   src/engine/ui/layout/flexScrollCaps.ts
   src/engine/ui/layout/flexScrollbars.ts
@@ -8317,7 +8374,9 @@ demo/widgets web pixels worker: 659 modules, 680581 bytes minified
   src/engine/ui/node/uiLaidOutScroll.ts
   src/engine/ui/node/uiLayout.ts
   src/engine/ui/node/uiLayoutHooks.ts
+  src/engine/ui/node/uiLayoutInputs.ts
   src/engine/ui/node/uiLayoutSystem.ts
+  src/engine/ui/node/uiLayoutTree.ts
   src/engine/ui/node/uiNodeComponent.ts
   src/engine/ui/node/uiNodeParenting.ts
   src/engine/ui/node/uiOffset.ts
@@ -8343,6 +8402,7 @@ demo/widgets web pixels worker: 659 modules, 680581 bytes minified
   src/engine/ui/node/uiText.ts
   src/engine/ui/node/uiTextDraw.ts
   src/engine/ui/node/uiTreeIndex.ts
+  src/engine/ui/node/uiTreeRemap.ts
   src/engine/ui/notice/uiToast.ts
   src/engine/ui/notice/uiToastParts.ts
   src/engine/ui/notice/uiToastSchema.ts
@@ -8475,7 +8535,7 @@ demo/widgets web gpu page: 31 modules, 35875 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/widgets web gpu worker: 695 modules, 740003 bytes minified
+demo/widgets web gpu worker: 699 modules, 753005 bytes minified
   demo/widgets/generated/blueprints/galleryOpacitySlider.ts
   demo/widgets/generated/blueprints/galleryTweenButton.ts
   demo/widgets/generated/game.ts
@@ -8956,6 +9016,7 @@ demo/widgets web gpu worker: 695 modules, 740003 bytes minified
   src/engine/ui/input/uiShortcut.ts
   src/engine/ui/input/uiTabOrder.ts
   src/engine/ui/layout/flexAxis.ts
+  src/engine/ui/layout/flexIncoming.ts
   src/engine/ui/layout/flexLayout.ts
   src/engine/ui/layout/flexScrollCaps.ts
   src/engine/ui/layout/flexScrollbars.ts
@@ -9044,7 +9105,9 @@ demo/widgets web gpu worker: 695 modules, 740003 bytes minified
   src/engine/ui/node/uiLaidOutScroll.ts
   src/engine/ui/node/uiLayout.ts
   src/engine/ui/node/uiLayoutHooks.ts
+  src/engine/ui/node/uiLayoutInputs.ts
   src/engine/ui/node/uiLayoutSystem.ts
+  src/engine/ui/node/uiLayoutTree.ts
   src/engine/ui/node/uiNodeComponent.ts
   src/engine/ui/node/uiNodeParenting.ts
   src/engine/ui/node/uiOffset.ts
@@ -9070,6 +9133,7 @@ demo/widgets web gpu worker: 695 modules, 740003 bytes minified
   src/engine/ui/node/uiText.ts
   src/engine/ui/node/uiTextDraw.ts
   src/engine/ui/node/uiTreeIndex.ts
+  src/engine/ui/node/uiTreeRemap.ts
   src/engine/ui/notice/uiToast.ts
   src/engine/ui/notice/uiToastParts.ts
   src/engine/ui/notice/uiToastSchema.ts
@@ -9171,7 +9235,7 @@ demo/widgets web gpu worker: 695 modules, 740003 bytes minified
   src/hosts/web/worldWorker.ts
   src/hosts/web/worldWorkerPlatform.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/audio terminal cells main: 287 modules, 321772 bytes minified
+demo/audio terminal cells main: 291 modules, 332806 bytes minified
   demo/audio/generated/game.ts
   demo/audio/generated/main.terminal.ts
   demo/audio/generated/schemas.cells.ts
@@ -9386,6 +9450,7 @@ demo/audio terminal cells main: 287 modules, 321772 bytes minified
   src/engine/translation/translationSystemGroup.ts
   src/engine/ui/input/uiBlocksGameInput.ts
   src/engine/ui/layout/flexAxis.ts
+  src/engine/ui/layout/flexIncoming.ts
   src/engine/ui/layout/flexLayout.ts
   src/engine/ui/layout/flexScrollbars.ts
   src/engine/ui/layout/flexStyle.ts
@@ -9404,7 +9469,9 @@ demo/audio terminal cells main: 287 modules, 321772 bytes minified
   src/engine/ui/node/uiLaidOutScroll.ts
   src/engine/ui/node/uiLayout.ts
   src/engine/ui/node/uiLayoutHooks.ts
+  src/engine/ui/node/uiLayoutInputs.ts
   src/engine/ui/node/uiLayoutSystem.ts
+  src/engine/ui/node/uiLayoutTree.ts
   src/engine/ui/node/uiNodeComponent.ts
   src/engine/ui/node/uiOffset.ts
   src/engine/ui/node/uiRect.ts
@@ -9423,6 +9490,7 @@ demo/audio terminal cells main: 287 modules, 321772 bytes minified
   src/engine/ui/node/uiText.ts
   src/engine/ui/node/uiTextDraw.ts
   src/engine/ui/node/uiTreeIndex.ts
+  src/engine/ui/node/uiTreeRemap.ts
   src/engine/ui/schemas.ts
   src/engine/ui/text/codePoints.ts
   src/engine/ui/text/textColumns.ts
@@ -9499,7 +9567,7 @@ demo/audio web cells page: 33 modules, 44243 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/audio web cells worker: 276 modules, 315411 bytes minified
+demo/audio web cells worker: 280 modules, 326445 bytes minified
   demo/audio/generated/game.ts
   demo/audio/generated/main.web-cells.worker.ts
   demo/audio/generated/schemas.cells.ts
@@ -9714,6 +9782,7 @@ demo/audio web cells worker: 276 modules, 315411 bytes minified
   src/engine/translation/translationSystemGroup.ts
   src/engine/ui/input/uiBlocksGameInput.ts
   src/engine/ui/layout/flexAxis.ts
+  src/engine/ui/layout/flexIncoming.ts
   src/engine/ui/layout/flexLayout.ts
   src/engine/ui/layout/flexScrollbars.ts
   src/engine/ui/layout/flexStyle.ts
@@ -9732,7 +9801,9 @@ demo/audio web cells worker: 276 modules, 315411 bytes minified
   src/engine/ui/node/uiLaidOutScroll.ts
   src/engine/ui/node/uiLayout.ts
   src/engine/ui/node/uiLayoutHooks.ts
+  src/engine/ui/node/uiLayoutInputs.ts
   src/engine/ui/node/uiLayoutSystem.ts
+  src/engine/ui/node/uiLayoutTree.ts
   src/engine/ui/node/uiNodeComponent.ts
   src/engine/ui/node/uiOffset.ts
   src/engine/ui/node/uiRect.ts
@@ -9751,6 +9822,7 @@ demo/audio web cells worker: 276 modules, 315411 bytes minified
   src/engine/ui/node/uiText.ts
   src/engine/ui/node/uiTextDraw.ts
   src/engine/ui/node/uiTreeIndex.ts
+  src/engine/ui/node/uiTreeRemap.ts
   src/engine/ui/schemas.ts
   src/engine/ui/text/codePoints.ts
   src/engine/ui/text/textColumns.ts
@@ -9810,7 +9882,7 @@ demo/audio web pixels page: 33 modules, 37787 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/audio web pixels worker: 290 modules, 329976 bytes minified
+demo/audio web pixels worker: 294 modules, 341172 bytes minified
   demo/audio/generated/game.ts
   demo/audio/generated/main.web-pixels.worker.ts
   demo/audio/generated/schemas.pixels.ts
@@ -10039,6 +10111,7 @@ demo/audio web pixels worker: 290 modules, 329976 bytes minified
   src/engine/ui/font/uiFontTextSystem.ts
   src/engine/ui/input/uiBlocksGameInput.ts
   src/engine/ui/layout/flexAxis.ts
+  src/engine/ui/layout/flexIncoming.ts
   src/engine/ui/layout/flexLayout.ts
   src/engine/ui/layout/flexScrollbars.ts
   src/engine/ui/layout/flexStyle.ts
@@ -10057,7 +10130,9 @@ demo/audio web pixels worker: 290 modules, 329976 bytes minified
   src/engine/ui/node/uiLaidOutScroll.ts
   src/engine/ui/node/uiLayout.ts
   src/engine/ui/node/uiLayoutHooks.ts
+  src/engine/ui/node/uiLayoutInputs.ts
   src/engine/ui/node/uiLayoutSystem.ts
+  src/engine/ui/node/uiLayoutTree.ts
   src/engine/ui/node/uiNodeComponent.ts
   src/engine/ui/node/uiOffset.ts
   src/engine/ui/node/uiRect.ts
@@ -10076,6 +10151,7 @@ demo/audio web pixels worker: 290 modules, 329976 bytes minified
   src/engine/ui/node/uiText.ts
   src/engine/ui/node/uiTextDraw.ts
   src/engine/ui/node/uiTreeIndex.ts
+  src/engine/ui/node/uiTreeRemap.ts
   src/engine/ui/schemas.ts
   src/engine/ui/text/codePoints.ts
   src/engine/ui/text/textColumns.ts
@@ -10133,7 +10209,7 @@ demo/audio web gpu page: 31 modules, 35871 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/audio web gpu worker: 331 modules, 400760 bytes minified
+demo/audio web gpu worker: 335 modules, 412609 bytes minified
   demo/audio/generated/game.ts
   demo/audio/generated/main.web-gpu.worker.ts
   demo/audio/generated/schemas.gpu.ts
@@ -10402,6 +10478,7 @@ demo/audio web gpu worker: 331 modules, 400760 bytes minified
   src/engine/ui/font/uiFontTextSystem.ts
   src/engine/ui/input/uiBlocksGameInput.ts
   src/engine/ui/layout/flexAxis.ts
+  src/engine/ui/layout/flexIncoming.ts
   src/engine/ui/layout/flexLayout.ts
   src/engine/ui/layout/flexScrollbars.ts
   src/engine/ui/layout/flexStyle.ts
@@ -10420,7 +10497,9 @@ demo/audio web gpu worker: 331 modules, 400760 bytes minified
   src/engine/ui/node/uiLaidOutScroll.ts
   src/engine/ui/node/uiLayout.ts
   src/engine/ui/node/uiLayoutHooks.ts
+  src/engine/ui/node/uiLayoutInputs.ts
   src/engine/ui/node/uiLayoutSystem.ts
+  src/engine/ui/node/uiLayoutTree.ts
   src/engine/ui/node/uiNodeComponent.ts
   src/engine/ui/node/uiOffset.ts
   src/engine/ui/node/uiRect.ts
@@ -10439,6 +10518,7 @@ demo/audio web gpu worker: 331 modules, 400760 bytes minified
   src/engine/ui/node/uiText.ts
   src/engine/ui/node/uiTextDraw.ts
   src/engine/ui/node/uiTreeIndex.ts
+  src/engine/ui/node/uiTreeRemap.ts
   src/engine/ui/schemas.ts
   src/engine/ui/text/codePoints.ts
   src/engine/ui/text/textColumns.ts
@@ -10465,7 +10545,7 @@ demo/audio web gpu worker: 331 modules, 400760 bytes minified
   src/hosts/web/worldWorker.ts
   src/hosts/web/worldWorkerPlatform.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/marble terminal cells main: 601 modules, 742945 bytes minified
+demo/marble terminal cells main: 605 modules, 754084 bytes minified
   demo/marble/generated/config.ts
   demo/marble/generated/game.ts
   demo/marble/generated/inputActions.ts
@@ -10966,6 +11046,7 @@ demo/marble terminal cells main: 601 modules, 742945 bytes minified
   src/engine/ui/input/uiShortcut.ts
   src/engine/ui/input/uiTabOrder.ts
   src/engine/ui/layout/flexAxis.ts
+  src/engine/ui/layout/flexIncoming.ts
   src/engine/ui/layout/flexLayout.ts
   src/engine/ui/layout/flexScrollbars.ts
   src/engine/ui/layout/flexStyle.ts
@@ -10986,7 +11067,9 @@ demo/marble terminal cells main: 601 modules, 742945 bytes minified
   src/engine/ui/node/uiLaidOutScroll.ts
   src/engine/ui/node/uiLayout.ts
   src/engine/ui/node/uiLayoutHooks.ts
+  src/engine/ui/node/uiLayoutInputs.ts
   src/engine/ui/node/uiLayoutSystem.ts
+  src/engine/ui/node/uiLayoutTree.ts
   src/engine/ui/node/uiNodeComponent.ts
   src/engine/ui/node/uiOffset.ts
   src/engine/ui/node/uiRect.ts
@@ -11012,6 +11095,7 @@ demo/marble terminal cells main: 601 modules, 742945 bytes minified
   src/engine/ui/node/uiText.ts
   src/engine/ui/node/uiTextDraw.ts
   src/engine/ui/node/uiTreeIndex.ts
+  src/engine/ui/node/uiTreeRemap.ts
   src/engine/ui/schemas.ts
   src/engine/ui/text/codePoints.ts
   src/engine/ui/text/glyphOffsets.ts
@@ -11132,7 +11216,7 @@ demo/marble web cells page: 58 modules, 73003 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/marble web cells worker: 592 modules, 737930 bytes minified
+demo/marble web cells worker: 596 modules, 749083 bytes minified
   demo/marble/generated/config.ts
   demo/marble/generated/game.ts
   demo/marble/generated/inputActions.ts
@@ -11633,6 +11717,7 @@ demo/marble web cells worker: 592 modules, 737930 bytes minified
   src/engine/ui/input/uiShortcut.ts
   src/engine/ui/input/uiTabOrder.ts
   src/engine/ui/layout/flexAxis.ts
+  src/engine/ui/layout/flexIncoming.ts
   src/engine/ui/layout/flexLayout.ts
   src/engine/ui/layout/flexScrollbars.ts
   src/engine/ui/layout/flexStyle.ts
@@ -11653,7 +11738,9 @@ demo/marble web cells worker: 592 modules, 737930 bytes minified
   src/engine/ui/node/uiLaidOutScroll.ts
   src/engine/ui/node/uiLayout.ts
   src/engine/ui/node/uiLayoutHooks.ts
+  src/engine/ui/node/uiLayoutInputs.ts
   src/engine/ui/node/uiLayoutSystem.ts
+  src/engine/ui/node/uiLayoutTree.ts
   src/engine/ui/node/uiNodeComponent.ts
   src/engine/ui/node/uiOffset.ts
   src/engine/ui/node/uiRect.ts
@@ -11679,6 +11766,7 @@ demo/marble web cells worker: 592 modules, 737930 bytes minified
   src/engine/ui/node/uiText.ts
   src/engine/ui/node/uiTextDraw.ts
   src/engine/ui/node/uiTreeIndex.ts
+  src/engine/ui/node/uiTreeRemap.ts
   src/engine/ui/schemas.ts
   src/engine/ui/text/codePoints.ts
   src/engine/ui/text/glyphOffsets.ts
@@ -11784,7 +11872,7 @@ demo/marble web pixels page: 58 modules, 66535 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/marble web pixels worker: 614 modules, 758718 bytes minified
+demo/marble web pixels worker: 618 modules, 770019 bytes minified
   demo/marble/generated/config.ts
   demo/marble/generated/game.ts
   demo/marble/generated/inputActions.ts
@@ -12306,6 +12394,7 @@ demo/marble web pixels worker: 614 modules, 758718 bytes minified
   src/engine/ui/input/uiShortcut.ts
   src/engine/ui/input/uiTabOrder.ts
   src/engine/ui/layout/flexAxis.ts
+  src/engine/ui/layout/flexIncoming.ts
   src/engine/ui/layout/flexLayout.ts
   src/engine/ui/layout/flexScrollbars.ts
   src/engine/ui/layout/flexStyle.ts
@@ -12326,7 +12415,9 @@ demo/marble web pixels worker: 614 modules, 758718 bytes minified
   src/engine/ui/node/uiLaidOutScroll.ts
   src/engine/ui/node/uiLayout.ts
   src/engine/ui/node/uiLayoutHooks.ts
+  src/engine/ui/node/uiLayoutInputs.ts
   src/engine/ui/node/uiLayoutSystem.ts
+  src/engine/ui/node/uiLayoutTree.ts
   src/engine/ui/node/uiNodeComponent.ts
   src/engine/ui/node/uiOffset.ts
   src/engine/ui/node/uiPixelPaintTarget.ts
@@ -12353,6 +12444,7 @@ demo/marble web pixels worker: 614 modules, 758718 bytes minified
   src/engine/ui/node/uiText.ts
   src/engine/ui/node/uiTextDraw.ts
   src/engine/ui/node/uiTreeIndex.ts
+  src/engine/ui/node/uiTreeRemap.ts
   src/engine/ui/schemas.ts
   src/engine/ui/text/codePoints.ts
   src/engine/ui/text/glyphOffsets.ts
@@ -12456,7 +12548,7 @@ demo/marble web gpu page: 56 modules, 64620 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/marble web gpu worker: 663 modules, 840591 bytes minified
+demo/marble web gpu worker: 667 modules, 852609 bytes minified
   demo/marble/generated/config.ts
   demo/marble/generated/game.ts
   demo/marble/generated/inputActions.ts
@@ -13026,6 +13118,7 @@ demo/marble web gpu worker: 663 modules, 840591 bytes minified
   src/engine/ui/input/uiShortcut.ts
   src/engine/ui/input/uiTabOrder.ts
   src/engine/ui/layout/flexAxis.ts
+  src/engine/ui/layout/flexIncoming.ts
   src/engine/ui/layout/flexLayout.ts
   src/engine/ui/layout/flexScrollbars.ts
   src/engine/ui/layout/flexStyle.ts
@@ -13046,7 +13139,9 @@ demo/marble web gpu worker: 663 modules, 840591 bytes minified
   src/engine/ui/node/uiLaidOutScroll.ts
   src/engine/ui/node/uiLayout.ts
   src/engine/ui/node/uiLayoutHooks.ts
+  src/engine/ui/node/uiLayoutInputs.ts
   src/engine/ui/node/uiLayoutSystem.ts
+  src/engine/ui/node/uiLayoutTree.ts
   src/engine/ui/node/uiNodeComponent.ts
   src/engine/ui/node/uiOffset.ts
   src/engine/ui/node/uiPixelPaintTarget.ts
@@ -13073,6 +13168,7 @@ demo/marble web gpu worker: 663 modules, 840591 bytes minified
   src/engine/ui/node/uiText.ts
   src/engine/ui/node/uiTextDraw.ts
   src/engine/ui/node/uiTreeIndex.ts
+  src/engine/ui/node/uiTreeRemap.ts
   src/engine/ui/schemas.ts
   src/engine/ui/text/codePoints.ts
   src/engine/ui/text/glyphOffsets.ts
@@ -13120,7 +13216,7 @@ demo/marble web gpu worker: 663 modules, 840591 bytes minified
   src/hosts/web/worldWorker.ts
   src/hosts/web/worldWorkerPlatform.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/shopkeeper terminal cells main: 500 modules, 525051 bytes minified
+demo/shopkeeper terminal cells main: 504 modules, 537321 bytes minified
   demo/shopkeeper/generated/config.ts
   demo/shopkeeper/generated/game.ts
   demo/shopkeeper/generated/inputActions.ts
@@ -13473,6 +13569,7 @@ demo/shopkeeper terminal cells main: 500 modules, 525051 bytes minified
   src/engine/ui/input/uiShortcut.ts
   src/engine/ui/input/uiTabOrder.ts
   src/engine/ui/layout/flexAxis.ts
+  src/engine/ui/layout/flexIncoming.ts
   src/engine/ui/layout/flexLayout.ts
   src/engine/ui/layout/flexScrollCaps.ts
   src/engine/ui/layout/flexScrollbars.ts
@@ -13516,7 +13613,9 @@ demo/shopkeeper terminal cells main: 500 modules, 525051 bytes minified
   src/engine/ui/node/uiLaidOutScroll.ts
   src/engine/ui/node/uiLayout.ts
   src/engine/ui/node/uiLayoutHooks.ts
+  src/engine/ui/node/uiLayoutInputs.ts
   src/engine/ui/node/uiLayoutSystem.ts
+  src/engine/ui/node/uiLayoutTree.ts
   src/engine/ui/node/uiNodeComponent.ts
   src/engine/ui/node/uiOffset.ts
   src/engine/ui/node/uiRect.ts
@@ -13540,6 +13639,7 @@ demo/shopkeeper terminal cells main: 500 modules, 525051 bytes minified
   src/engine/ui/node/uiText.ts
   src/engine/ui/node/uiTextDraw.ts
   src/engine/ui/node/uiTreeIndex.ts
+  src/engine/ui/node/uiTreeRemap.ts
   src/engine/ui/popup/uiHierarchyClose.ts
   src/engine/ui/popup/uiModal.ts
   src/engine/ui/popup/uiModalClose.ts
@@ -13667,7 +13767,7 @@ demo/shopkeeper web cells page: 39 modules, 48978 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/shopkeeper web cells worker: 491 modules, 520448 bytes minified
+demo/shopkeeper web cells worker: 495 modules, 532551 bytes minified
   demo/shopkeeper/generated/config.ts
   demo/shopkeeper/generated/game.ts
   demo/shopkeeper/generated/inputActions.ts
@@ -14020,6 +14120,7 @@ demo/shopkeeper web cells worker: 491 modules, 520448 bytes minified
   src/engine/ui/input/uiShortcut.ts
   src/engine/ui/input/uiTabOrder.ts
   src/engine/ui/layout/flexAxis.ts
+  src/engine/ui/layout/flexIncoming.ts
   src/engine/ui/layout/flexLayout.ts
   src/engine/ui/layout/flexScrollCaps.ts
   src/engine/ui/layout/flexScrollbars.ts
@@ -14063,7 +14164,9 @@ demo/shopkeeper web cells worker: 491 modules, 520448 bytes minified
   src/engine/ui/node/uiLaidOutScroll.ts
   src/engine/ui/node/uiLayout.ts
   src/engine/ui/node/uiLayoutHooks.ts
+  src/engine/ui/node/uiLayoutInputs.ts
   src/engine/ui/node/uiLayoutSystem.ts
+  src/engine/ui/node/uiLayoutTree.ts
   src/engine/ui/node/uiNodeComponent.ts
   src/engine/ui/node/uiOffset.ts
   src/engine/ui/node/uiRect.ts
@@ -14087,6 +14190,7 @@ demo/shopkeeper web cells worker: 491 modules, 520448 bytes minified
   src/engine/ui/node/uiText.ts
   src/engine/ui/node/uiTextDraw.ts
   src/engine/ui/node/uiTreeIndex.ts
+  src/engine/ui/node/uiTreeRemap.ts
   src/engine/ui/popup/uiHierarchyClose.ts
   src/engine/ui/popup/uiModal.ts
   src/engine/ui/popup/uiModalClose.ts
@@ -14199,7 +14303,7 @@ demo/shopkeeper web pixels page: 39 modules, 42512 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/shopkeeper web pixels worker: 506 modules, 535250 bytes minified
+demo/shopkeeper web pixels worker: 510 modules, 547620 bytes minified
   demo/shopkeeper/generated/config.ts
   demo/shopkeeper/generated/game.ts
   demo/shopkeeper/generated/inputActions.ts
@@ -14567,6 +14671,7 @@ demo/shopkeeper web pixels worker: 506 modules, 535250 bytes minified
   src/engine/ui/input/uiShortcut.ts
   src/engine/ui/input/uiTabOrder.ts
   src/engine/ui/layout/flexAxis.ts
+  src/engine/ui/layout/flexIncoming.ts
   src/engine/ui/layout/flexLayout.ts
   src/engine/ui/layout/flexScrollCaps.ts
   src/engine/ui/layout/flexScrollbars.ts
@@ -14610,7 +14715,9 @@ demo/shopkeeper web pixels worker: 506 modules, 535250 bytes minified
   src/engine/ui/node/uiLaidOutScroll.ts
   src/engine/ui/node/uiLayout.ts
   src/engine/ui/node/uiLayoutHooks.ts
+  src/engine/ui/node/uiLayoutInputs.ts
   src/engine/ui/node/uiLayoutSystem.ts
+  src/engine/ui/node/uiLayoutTree.ts
   src/engine/ui/node/uiNodeComponent.ts
   src/engine/ui/node/uiOffset.ts
   src/engine/ui/node/uiRect.ts
@@ -14634,6 +14741,7 @@ demo/shopkeeper web pixels worker: 506 modules, 535250 bytes minified
   src/engine/ui/node/uiText.ts
   src/engine/ui/node/uiTextDraw.ts
   src/engine/ui/node/uiTreeIndex.ts
+  src/engine/ui/node/uiTreeRemap.ts
   src/engine/ui/popup/uiHierarchyClose.ts
   src/engine/ui/popup/uiModal.ts
   src/engine/ui/popup/uiModalClose.ts
@@ -14744,7 +14852,7 @@ demo/shopkeeper web gpu page: 37 modules, 40599 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/shopkeeper web gpu worker: 547 modules, 606645 bytes minified
+demo/shopkeeper web gpu worker: 551 modules, 619613 bytes minified
   demo/shopkeeper/generated/config.ts
   demo/shopkeeper/generated/game.ts
   demo/shopkeeper/generated/inputActions.ts
@@ -15152,6 +15260,7 @@ demo/shopkeeper web gpu worker: 547 modules, 606645 bytes minified
   src/engine/ui/input/uiShortcut.ts
   src/engine/ui/input/uiTabOrder.ts
   src/engine/ui/layout/flexAxis.ts
+  src/engine/ui/layout/flexIncoming.ts
   src/engine/ui/layout/flexLayout.ts
   src/engine/ui/layout/flexScrollCaps.ts
   src/engine/ui/layout/flexScrollbars.ts
@@ -15195,7 +15304,9 @@ demo/shopkeeper web gpu worker: 547 modules, 606645 bytes minified
   src/engine/ui/node/uiLaidOutScroll.ts
   src/engine/ui/node/uiLayout.ts
   src/engine/ui/node/uiLayoutHooks.ts
+  src/engine/ui/node/uiLayoutInputs.ts
   src/engine/ui/node/uiLayoutSystem.ts
+  src/engine/ui/node/uiLayoutTree.ts
   src/engine/ui/node/uiNodeComponent.ts
   src/engine/ui/node/uiOffset.ts
   src/engine/ui/node/uiRect.ts
@@ -15219,6 +15330,7 @@ demo/shopkeeper web gpu worker: 547 modules, 606645 bytes minified
   src/engine/ui/node/uiText.ts
   src/engine/ui/node/uiTextDraw.ts
   src/engine/ui/node/uiTreeIndex.ts
+  src/engine/ui/node/uiTreeRemap.ts
   src/engine/ui/popup/uiHierarchyClose.ts
   src/engine/ui/popup/uiModal.ts
   src/engine/ui/popup/uiModalClose.ts
@@ -15292,7 +15404,7 @@ demo/shopkeeper web gpu worker: 547 modules, 606645 bytes minified
   src/hosts/web/worldWorker.ts
   src/hosts/web/worldWorkerPlatform.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/tanks terminal cells main: 736 modules, 908654 bytes minified
+demo/tanks terminal cells main: 740 modules, 919854 bytes minified
   demo/tanks/generated/config.ts
   demo/tanks/generated/game.ts
   demo/tanks/generated/inputActions.ts
@@ -15914,6 +16026,7 @@ demo/tanks terminal cells main: 736 modules, 908654 bytes minified
   src/engine/ui/input/uiShortcut.ts
   src/engine/ui/input/uiTabOrder.ts
   src/engine/ui/layout/flexAxis.ts
+  src/engine/ui/layout/flexIncoming.ts
   src/engine/ui/layout/flexLayout.ts
   src/engine/ui/layout/flexScrollbars.ts
   src/engine/ui/layout/flexStyle.ts
@@ -15934,7 +16047,9 @@ demo/tanks terminal cells main: 736 modules, 908654 bytes minified
   src/engine/ui/node/uiLaidOutScroll.ts
   src/engine/ui/node/uiLayout.ts
   src/engine/ui/node/uiLayoutHooks.ts
+  src/engine/ui/node/uiLayoutInputs.ts
   src/engine/ui/node/uiLayoutSystem.ts
+  src/engine/ui/node/uiLayoutTree.ts
   src/engine/ui/node/uiNodeComponent.ts
   src/engine/ui/node/uiOffset.ts
   src/engine/ui/node/uiRect.ts
@@ -15956,6 +16071,7 @@ demo/tanks terminal cells main: 736 modules, 908654 bytes minified
   src/engine/ui/node/uiText.ts
   src/engine/ui/node/uiTextDraw.ts
   src/engine/ui/node/uiTreeIndex.ts
+  src/engine/ui/node/uiTreeRemap.ts
   src/engine/ui/popup/uiHierarchyClose.ts
   src/engine/ui/popup/uiModal.ts
   src/engine/ui/popup/uiModalClose.ts
@@ -16089,7 +16205,7 @@ demo/tanks web cells page: 53 modules, 70131 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/tanks web cells worker: 723 modules, 899278 bytes minified
+demo/tanks web cells worker: 727 modules, 910478 bytes minified
   demo/tanks/generated/config.ts
   demo/tanks/generated/game.ts
   demo/tanks/generated/inputActions.ts
@@ -16711,6 +16827,7 @@ demo/tanks web cells worker: 723 modules, 899278 bytes minified
   src/engine/ui/input/uiShortcut.ts
   src/engine/ui/input/uiTabOrder.ts
   src/engine/ui/layout/flexAxis.ts
+  src/engine/ui/layout/flexIncoming.ts
   src/engine/ui/layout/flexLayout.ts
   src/engine/ui/layout/flexScrollbars.ts
   src/engine/ui/layout/flexStyle.ts
@@ -16731,7 +16848,9 @@ demo/tanks web cells worker: 723 modules, 899278 bytes minified
   src/engine/ui/node/uiLaidOutScroll.ts
   src/engine/ui/node/uiLayout.ts
   src/engine/ui/node/uiLayoutHooks.ts
+  src/engine/ui/node/uiLayoutInputs.ts
   src/engine/ui/node/uiLayoutSystem.ts
+  src/engine/ui/node/uiLayoutTree.ts
   src/engine/ui/node/uiNodeComponent.ts
   src/engine/ui/node/uiOffset.ts
   src/engine/ui/node/uiRect.ts
@@ -16753,6 +16872,7 @@ demo/tanks web cells worker: 723 modules, 899278 bytes minified
   src/engine/ui/node/uiText.ts
   src/engine/ui/node/uiTextDraw.ts
   src/engine/ui/node/uiTreeIndex.ts
+  src/engine/ui/node/uiTreeRemap.ts
   src/engine/ui/popup/uiHierarchyClose.ts
   src/engine/ui/popup/uiModal.ts
   src/engine/ui/popup/uiModalClose.ts
@@ -16867,7 +16987,7 @@ demo/tanks web pixels page: 53 modules, 63659 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/tanks web pixels worker: 749 modules, 921426 bytes minified
+demo/tanks web pixels worker: 753 modules, 932790 bytes minified
   demo/tanks/backend/pixels/tanksPixelsFitSystem.ts
   demo/tanks/generated/config.ts
   demo/tanks/generated/game.ts
@@ -17514,6 +17634,7 @@ demo/tanks web pixels worker: 749 modules, 921426 bytes minified
   src/engine/ui/input/uiShortcut.ts
   src/engine/ui/input/uiTabOrder.ts
   src/engine/ui/layout/flexAxis.ts
+  src/engine/ui/layout/flexIncoming.ts
   src/engine/ui/layout/flexLayout.ts
   src/engine/ui/layout/flexScrollbars.ts
   src/engine/ui/layout/flexStyle.ts
@@ -17534,7 +17655,9 @@ demo/tanks web pixels worker: 749 modules, 921426 bytes minified
   src/engine/ui/node/uiLaidOutScroll.ts
   src/engine/ui/node/uiLayout.ts
   src/engine/ui/node/uiLayoutHooks.ts
+  src/engine/ui/node/uiLayoutInputs.ts
   src/engine/ui/node/uiLayoutSystem.ts
+  src/engine/ui/node/uiLayoutTree.ts
   src/engine/ui/node/uiNodeComponent.ts
   src/engine/ui/node/uiOffset.ts
   src/engine/ui/node/uiPixelPaintTarget.ts
@@ -17557,6 +17680,7 @@ demo/tanks web pixels worker: 749 modules, 921426 bytes minified
   src/engine/ui/node/uiText.ts
   src/engine/ui/node/uiTextDraw.ts
   src/engine/ui/node/uiTreeIndex.ts
+  src/engine/ui/node/uiTreeRemap.ts
   src/engine/ui/popup/uiHierarchyClose.ts
   src/engine/ui/popup/uiModal.ts
   src/engine/ui/popup/uiModalClose.ts
@@ -17669,7 +17793,7 @@ demo/tanks web gpu page: 51 modules, 61744 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/tanks web gpu worker: 790 modules, 992999 bytes minified
+demo/tanks web gpu worker: 794 modules, 1005040 bytes minified
   demo/tanks/backend/gpu/tanksGpuFitSystem.ts
   demo/tanks/generated/config.ts
   demo/tanks/generated/game.ts
@@ -18356,6 +18480,7 @@ demo/tanks web gpu worker: 790 modules, 992999 bytes minified
   src/engine/ui/input/uiShortcut.ts
   src/engine/ui/input/uiTabOrder.ts
   src/engine/ui/layout/flexAxis.ts
+  src/engine/ui/layout/flexIncoming.ts
   src/engine/ui/layout/flexLayout.ts
   src/engine/ui/layout/flexScrollbars.ts
   src/engine/ui/layout/flexStyle.ts
@@ -18376,7 +18501,9 @@ demo/tanks web gpu worker: 790 modules, 992999 bytes minified
   src/engine/ui/node/uiLaidOutScroll.ts
   src/engine/ui/node/uiLayout.ts
   src/engine/ui/node/uiLayoutHooks.ts
+  src/engine/ui/node/uiLayoutInputs.ts
   src/engine/ui/node/uiLayoutSystem.ts
+  src/engine/ui/node/uiLayoutTree.ts
   src/engine/ui/node/uiNodeComponent.ts
   src/engine/ui/node/uiOffset.ts
   src/engine/ui/node/uiPixelPaintTarget.ts
@@ -18399,6 +18526,7 @@ demo/tanks web gpu worker: 790 modules, 992999 bytes minified
   src/engine/ui/node/uiText.ts
   src/engine/ui/node/uiTextDraw.ts
   src/engine/ui/node/uiTreeIndex.ts
+  src/engine/ui/node/uiTreeRemap.ts
   src/engine/ui/popup/uiHierarchyClose.ts
   src/engine/ui/popup/uiModal.ts
   src/engine/ui/popup/uiModalClose.ts
@@ -18460,7 +18588,7 @@ demo/tanks web gpu worker: 790 modules, 992999 bytes minified
   src/hosts/web/worldWorker.ts
   src/hosts/web/worldWorkerPlatform.ts
   src/hosts/web/worldWorkerProtocol.ts
-src/editor/app terminal cells main: 1268 modules, 1610225 bytes minified
+src/editor/app terminal cells main: 1272 modules, 1622665 bytes minified
   src/backends/cells/2d/spriteCellPassSettings.ts
   src/backends/cells/2d/spriteCellRasterizer.ts
   src/backends/cells/caretGlyphColor.ts
@@ -19490,6 +19618,7 @@ src/editor/app terminal cells main: 1268 modules, 1610225 bytes minified
   src/engine/ui/input/uiShortcut.ts
   src/engine/ui/input/uiTabOrder.ts
   src/engine/ui/layout/flexAxis.ts
+  src/engine/ui/layout/flexIncoming.ts
   src/engine/ui/layout/flexLayout.ts
   src/engine/ui/layout/flexScrollCaps.ts
   src/engine/ui/layout/flexScrollbars.ts
@@ -19578,7 +19707,9 @@ src/editor/app terminal cells main: 1268 modules, 1610225 bytes minified
   src/engine/ui/node/uiLaidOutScroll.ts
   src/engine/ui/node/uiLayout.ts
   src/engine/ui/node/uiLayoutHooks.ts
+  src/engine/ui/node/uiLayoutInputs.ts
   src/engine/ui/node/uiLayoutSystem.ts
+  src/engine/ui/node/uiLayoutTree.ts
   src/engine/ui/node/uiNodeComponent.ts
   src/engine/ui/node/uiNodeParenting.ts
   src/engine/ui/node/uiOffset.ts
@@ -19604,6 +19735,7 @@ src/editor/app terminal cells main: 1268 modules, 1610225 bytes minified
   src/engine/ui/node/uiText.ts
   src/engine/ui/node/uiTextDraw.ts
   src/engine/ui/node/uiTreeIndex.ts
+  src/engine/ui/node/uiTreeRemap.ts
   src/engine/ui/node/uiWorldView.ts
   src/engine/ui/node/uiWorldViewDrawer.ts
   src/engine/ui/notice/uiToast.ts
@@ -19770,7 +19902,7 @@ src/editor/app web cells page: 34 modules, 41088 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-src/editor/app web cells worker: 1258 modules, 1596780 bytes minified
+src/editor/app web cells worker: 1262 modules, 1609216 bytes minified
   src/backends/cells/2d/spriteCellPassSettings.ts
   src/backends/cells/2d/spriteCellRasterizer.ts
   src/backends/cells/caretGlyphColor.ts
@@ -20798,6 +20930,7 @@ src/editor/app web cells worker: 1258 modules, 1596780 bytes minified
   src/engine/ui/input/uiShortcut.ts
   src/engine/ui/input/uiTabOrder.ts
   src/engine/ui/layout/flexAxis.ts
+  src/engine/ui/layout/flexIncoming.ts
   src/engine/ui/layout/flexLayout.ts
   src/engine/ui/layout/flexScrollCaps.ts
   src/engine/ui/layout/flexScrollbars.ts
@@ -20886,7 +21019,9 @@ src/editor/app web cells worker: 1258 modules, 1596780 bytes minified
   src/engine/ui/node/uiLaidOutScroll.ts
   src/engine/ui/node/uiLayout.ts
   src/engine/ui/node/uiLayoutHooks.ts
+  src/engine/ui/node/uiLayoutInputs.ts
   src/engine/ui/node/uiLayoutSystem.ts
+  src/engine/ui/node/uiLayoutTree.ts
   src/engine/ui/node/uiNodeComponent.ts
   src/engine/ui/node/uiNodeParenting.ts
   src/engine/ui/node/uiOffset.ts
@@ -20912,6 +21047,7 @@ src/editor/app web cells worker: 1258 modules, 1596780 bytes minified
   src/engine/ui/node/uiText.ts
   src/engine/ui/node/uiTextDraw.ts
   src/engine/ui/node/uiTreeIndex.ts
+  src/engine/ui/node/uiTreeRemap.ts
   src/engine/ui/node/uiWorldView.ts
   src/engine/ui/node/uiWorldViewDrawer.ts
   src/engine/ui/notice/uiToast.ts
@@ -21066,7 +21202,7 @@ src/editor/app web pixels page: 36 modules, 34981 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-src/editor/app web pixels worker: 1266 modules, 1607427 bytes minified
+src/editor/app web pixels worker: 1270 modules, 1620028 bytes minified
   src/backends/cells/cellFrame.ts
   src/backends/pixels/2d/spritePixelPassSettings.ts
   src/backends/pixels/2d/spritePixelRasterizer.ts
@@ -22102,6 +22238,7 @@ src/editor/app web pixels worker: 1266 modules, 1607427 bytes minified
   src/engine/ui/input/uiShortcut.ts
   src/engine/ui/input/uiTabOrder.ts
   src/engine/ui/layout/flexAxis.ts
+  src/engine/ui/layout/flexIncoming.ts
   src/engine/ui/layout/flexLayout.ts
   src/engine/ui/layout/flexScrollCaps.ts
   src/engine/ui/layout/flexScrollbars.ts
@@ -22190,7 +22327,9 @@ src/editor/app web pixels worker: 1266 modules, 1607427 bytes minified
   src/engine/ui/node/uiLaidOutScroll.ts
   src/engine/ui/node/uiLayout.ts
   src/engine/ui/node/uiLayoutHooks.ts
+  src/engine/ui/node/uiLayoutInputs.ts
   src/engine/ui/node/uiLayoutSystem.ts
+  src/engine/ui/node/uiLayoutTree.ts
   src/engine/ui/node/uiNodeComponent.ts
   src/engine/ui/node/uiNodeParenting.ts
   src/engine/ui/node/uiOffset.ts
@@ -22216,6 +22355,7 @@ src/editor/app web pixels worker: 1266 modules, 1607427 bytes minified
   src/engine/ui/node/uiText.ts
   src/engine/ui/node/uiTextDraw.ts
   src/engine/ui/node/uiTreeIndex.ts
+  src/engine/ui/node/uiTreeRemap.ts
   src/engine/ui/node/uiWorldView.ts
   src/engine/ui/node/uiWorldViewDrawer.ts
   src/engine/ui/notice/uiToast.ts
@@ -22368,7 +22508,7 @@ src/editor/app web gpu page: 34 modules, 33072 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-src/editor/app web gpu worker: 1307 modules, 1670891 bytes minified
+src/editor/app web gpu worker: 1311 modules, 1684139 bytes minified
   src/backends/cells/cellFrame.ts
   src/backends/gpu/gpuBackend.ts
   src/backends/gpu/gpuCamera.ts
@@ -23444,6 +23584,7 @@ src/editor/app web gpu worker: 1307 modules, 1670891 bytes minified
   src/engine/ui/input/uiShortcut.ts
   src/engine/ui/input/uiTabOrder.ts
   src/engine/ui/layout/flexAxis.ts
+  src/engine/ui/layout/flexIncoming.ts
   src/engine/ui/layout/flexLayout.ts
   src/engine/ui/layout/flexScrollCaps.ts
   src/engine/ui/layout/flexScrollbars.ts
@@ -23532,7 +23673,9 @@ src/editor/app web gpu worker: 1307 modules, 1670891 bytes minified
   src/engine/ui/node/uiLaidOutScroll.ts
   src/engine/ui/node/uiLayout.ts
   src/engine/ui/node/uiLayoutHooks.ts
+  src/engine/ui/node/uiLayoutInputs.ts
   src/engine/ui/node/uiLayoutSystem.ts
+  src/engine/ui/node/uiLayoutTree.ts
   src/engine/ui/node/uiNodeComponent.ts
   src/engine/ui/node/uiNodeParenting.ts
   src/engine/ui/node/uiOffset.ts
@@ -23558,6 +23701,7 @@ src/editor/app web gpu worker: 1307 modules, 1670891 bytes minified
   src/engine/ui/node/uiText.ts
   src/engine/ui/node/uiTextDraw.ts
   src/engine/ui/node/uiTreeIndex.ts
+  src/engine/ui/node/uiTreeRemap.ts
   src/engine/ui/node/uiWorldView.ts
   src/engine/ui/node/uiWorldViewDrawer.ts
   src/engine/ui/notice/uiToast.ts

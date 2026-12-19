@@ -121,6 +121,7 @@ class SceneViewEndpoint {
                 onResize: (listener: () => void) => this.watchResize(listener),
                 backlogged: () => this.backlogged(),
                 onPresented: (listener: () => void) => this.watchPresented(listener),
+                repeatPresentedFrame: () => this.canvasFrameRepeated(),
             };
             const presenter = canvasPresenter(canvas, canvasSurface, (x, y) => this.canvasFramePresented(x, y));
             this.canvas = canvas;
@@ -214,6 +215,13 @@ class SceneViewEndpoint {
         this.framesInFlight++;
         this.presentedFrames++;
         this.post({type: SCENE_VIEW_MESSAGE_TYPE, view: this.view, kind: "bitmapFrame", frame, ...this.frameInfoField()}, bitmapFrameTransfers(frame));
+    }
+
+    private canvasFrameRepeated(): void {
+        this.presentedFrames++;
+        const info = this.host?.frameInfo(this.view);
+        if (info === undefined) return;
+        this.post({type: SCENE_VIEW_MESSAGE_TYPE, view: this.view, kind: "repeatedFrame", info});
     }
 
     private post(message: SceneViewWorkerMessage, transfer: SceneViewTransferable[] = []): void {

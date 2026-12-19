@@ -69,6 +69,10 @@ export class UiTreeIndex extends Resource {
         return this._scales[node];
     }
 
+    public advanceVersion(): void {
+        this._version++;
+    }
+
     public clear(): void {
         this._count = 0;
         this._entities.length = 0;

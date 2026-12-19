@@ -19,6 +19,7 @@ const WAKES_AFTER_MESSAGE_AND_ERROR = 2;
 const NO_WAKES = 0;
 const WAKES_FOR_THE_FIRST_ANSWER = 1;
 const WAKES_FOR_TWO_DIFFERENT_INFOS = 2;
+const WAKES_FOR_THE_FIRST_FRAME = 1;
 const WAKES_FOR_TWO_DIFFERENT_ANSWERS_AND_AN_EVENT = 3;
 const FIRST_REQUEST_ID = 1;
 const SECOND_REQUEST_ID = 2;
@@ -33,6 +34,10 @@ const LISTED_AFTER_SPAWN = {entities: [{entity: 1}]};
 
 function sceneFrameMessage(presentedFrames: number, cameraX: number): unknown {
     return {type: SCENE_VIEW_MESSAGE_TYPE, view: "scene", kind: "pixelFrame", frame: {}, info: {view: "scene", camera: {x: cameraX}, presentedFrames}};
+}
+
+function repeatedSceneFrameMessage(presentedFrames: number, cameraX: number): unknown {
+    return {type: SCENE_VIEW_MESSAGE_TYPE, view: "scene", kind: "repeatedFrame", info: {view: "scene", camera: {x: cameraX}, presentedFrames}};
 }
 
 function editorAnswer(requestId: number, result: unknown): unknown {
@@ -100,6 +105,17 @@ describe("wakingProjectWorldHost (wakes the editor app's world for project serve
         spawned[0].send(sceneFrameMessage(SECOND_PRESENTED_FRAMES, 0));
         spawned[0].send(sceneFrameMessage(SECOND_PRESENTED_FRAMES, MOVED_CAMERA_X));
         expect([wokenByGameFrame, wakes]).toEqual([NO_WAKES, WAKES_FOR_TWO_DIFFERENT_INFOS]);
+    });
+
+    test("a repeated scene view frame wakes the world only when the view info it carries changed", () => {
+        let wakes = 0;
+        const spawned: FakeProjectWorker[] = [];
+        wakingProjectWorldHost(hostWithWorkers(spawned), () => wakes++).spawnWorker("worker.js");
+        spawned[0].send(sceneFrameMessage(FIRST_PRESENTED_FRAMES, 0));
+        spawned[0].send(repeatedSceneFrameMessage(FIRST_PRESENTED_FRAMES, 0));
+        const wokenBySameInfo = wakes;
+        spawned[0].send(repeatedSceneFrameMessage(FIRST_PRESENTED_FRAMES, MOVED_CAMERA_X));
+        expect([wokenBySameInfo, wakes]).toEqual([WAKES_FOR_THE_FIRST_FRAME, WAKES_FOR_TWO_DIFFERENT_INFOS]);
     });
 
     test("an editor answer that repeats the last answer to the same request does not wake the world, while a changed answer and an event do", () => {
