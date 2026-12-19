@@ -10,6 +10,17 @@ export interface RandomSource {
     next(): number;
 }
 
+export function mulberry32Fraction(state: number): number {
+    let mixed = state;
+    mixed = Math.imul(mixed ^ (mixed >>> MULBERRY32_FIRST_SHIFT), mixed | LOWEST_BIT);
+    mixed ^= mixed + Math.imul(mixed ^ (mixed >>> MULBERRY32_SECOND_SHIFT), mixed | MULBERRY32_ODD_MULTIPLIER);
+    return ((mixed ^ (mixed >>> MULBERRY32_THIRD_SHIFT)) >>> 0) / UINT32_RANGE;
+}
+
+export function mulberry32StateAfter(state: number): number {
+    return (state + MULBERRY32_INCREMENT) | 0;
+}
+
 export class Mulberry32Random implements RandomSource {
     private state: number;
 
@@ -18,11 +29,8 @@ export class Mulberry32Random implements RandomSource {
     }
 
     public next(): number {
-        this.state = (this.state + MULBERRY32_INCREMENT) | 0;
-        let mixed = this.state;
-        mixed = Math.imul(mixed ^ (mixed >>> MULBERRY32_FIRST_SHIFT), mixed | LOWEST_BIT);
-        mixed ^= mixed + Math.imul(mixed ^ (mixed >>> MULBERRY32_SECOND_SHIFT), mixed | MULBERRY32_ODD_MULTIPLIER);
-        return ((mixed ^ (mixed >>> MULBERRY32_THIRD_SHIFT)) >>> 0) / UINT32_RANGE;
+        this.state = mulberry32StateAfter(this.state);
+        return mulberry32Fraction(this.state);
     }
 }
 

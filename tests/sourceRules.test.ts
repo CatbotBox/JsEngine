@@ -87,7 +87,7 @@ const EDITOR_APP_ROOT = path.join(SRC, "editor", EDITOR_APP_FOLDER);
 const EDITOR_PROTOCOL_FILES = ["editorProtocol.ts", "editorProtocolGuards.ts", "editorProtocol.test.ts"];
 const EDITOR_SOURCES = "src/editor/";
 const ENGINE_BLUEPRINT_SOURCES = "src/engine/blueprints/";
-const BLUEPRINT_TRACE_RUNTIME = /^src\/engine\/blueprints\/(index|blueprintTrace\w*)\.ts$/;
+const BLUEPRINT_RUNTIME = /^src\/engine\/blueprints\/(index|blueprintRuntime|blueprintTrace\w*)\.ts$/;
 const GENERATED_MAIN_PREFIX = "main.";
 const GENERATED_EDITOR_MAIN_PREFIX = "main.editor-";
 const SIDE_EFFECT_FREE_ROOTS = [path.join(SRC, "engine"), path.join(SRC, "backends")];
@@ -620,6 +620,7 @@ const LONG_FILE_REASONS: Readonly<Record<string, string>> = {
     "src/toolchain/blueprints/blueprintAccess.ts": "one field access class: own-row, resource and cross-entity reads, write targets, lookup and resource members and their fallbacks",
     "src/toolchain/blueprints/blueprintBody.ts": "the shared body emitter base: node contexts, execution chains, nested scopes, inputs with their trace guards, statement outputs and literals",
     "src/toolchain/blueprints/blueprintCatalog.ts": "types plus the schema field mapping: catalog types, fields, project functions and systems",
+    "src/toolchain/blueprints/blueprintEngineNames.ts": "the engine names generated blueprint code imports, one constant per engine class, function or type, with each engine module path they come from",
     "src/toolchain/blueprints/blueprintFunctionBody.ts": "one graph function emitter class: entity-addressed field access, returns, the signature and the default return",
     "src/toolchain/blueprints/blueprintGraph.ts": "one blueprint graph resolver class: node setup, value and link checks, required inputs and cycles",
     "src/toolchain/blueprints/blueprintPalette.ts": "the node palette: the candidates of each setting kind, each entry's resolved pins, its browse path (category, kind, owner, member) and the order by path",
@@ -629,7 +630,7 @@ const LONG_FILE_REASONS: Readonly<Record<string, string>> = {
     "src/toolchain/blueprints/blueprintSystem.ts": "one blueprint system emitter class: event passes and their loops, row field access, system members, frame values, row types and the System class lines",
     "src/toolchain/blueprints/compileBlueprint.ts": "graph-level checks class for names, requires, variables and order settings, plus the module layout and the compile entry",
     "src/toolchain/blueprints/nodes/structure.ts": "the structural nodes that write through the command buffer: spawn prefab, destroy, add and remove component, enable, disable and set parent",
-    "src/toolchain/blueprints/projectBlueprintCatalog.ts": "the project's blueprint catalog: schema types, systems, each graph's component, tag, system and custom events, input actions, functions, asset paths and scene paths",
+    "src/toolchain/blueprints/projectBlueprintCatalog.ts": "the project's blueprint catalog: schema types, systems, each graph's component, tag, system and custom events, input actions, functions, asset paths, scene paths and the components on each prefab's root",
     "src/toolchain/build/editorBuild.ts": "editor worker build: generation, worker and extension bundling and the build report",
     "src/toolchain/build/featureDetection.ts": "one TS AST platform feature detector class: guards, symbol feature lookup and use tracking",
     "src/toolchain/build/projectAssets.ts": "one recorder walking documents, prefabs and meshes into the asset manifest",
@@ -952,10 +953,10 @@ describe("source rules", () => {
         expect(reached.filter(file => file.startsWith(EDITOR_SOURCES))).toEqual([]);
     }, SOURCE_SCAN_TIMEOUT_MS);
 
-    test("no game entry reaches src/engine/blueprints other than the trace runtime its generated systems call in editor builds", () => {
+    test("no game entry reaches src/engine/blueprints other than the runtime its generated systems call: the node helpers and, in editor builds, the trace", () => {
         const reached = importClosure(gameEntries()).map(fromRoot);
         expect(reached.includes(ENGINE_WORLD_SOURCE)).toBe(true);
-        expect(reached.filter(file => file.startsWith(ENGINE_BLUEPRINT_SOURCES) && !BLUEPRINT_TRACE_RUNTIME.test(file))).toEqual([]);
+        expect(reached.filter(file => file.startsWith(ENGINE_BLUEPRINT_SOURCES) && !BLUEPRINT_RUNTIME.test(file))).toEqual([]);
     }, SOURCE_SCAN_TIMEOUT_MS);
 
     test("demo files, generated ones included, import src/ only through the engine packages' exports", () => {

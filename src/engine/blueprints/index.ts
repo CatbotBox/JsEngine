@@ -1,3 +1,4 @@
+export {actionAxisOf, actionHeldOf, actionValueOf, predictedRandomFraction, randomIntegerIn, randomNumberIn} from "./blueprintRuntime";
 export {BlueprintTrace} from "./blueprintTrace";
 export {
     BLUEPRINT_TRACE_CONSTANT,

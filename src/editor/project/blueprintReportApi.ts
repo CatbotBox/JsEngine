@@ -4,6 +4,9 @@ import type {SceneJsonObject} from "../../engine/scene/sceneDocument";
 export const PROJECT_BLUEPRINT_REPORT_ROUTE = "blueprint-report";
 
 export type BlueprintReportPinDirection = "in" | "out";
+export type BlueprintReplayNote = "skipped" | "spawnsGhost";
+
+const REPLAY_NOTES: readonly unknown[] = ["skipped", "spawnsGhost"] satisfies readonly BlueprintReplayNote[];
 
 export interface BlueprintReportRequest {
     readonly path: string;
@@ -24,6 +27,7 @@ export interface BlueprintReportNode {
     readonly title: string;
     readonly category: string;
     readonly pins: readonly BlueprintReportPin[];
+    readonly replay?: BlueprintReplayNote;
 }
 
 export interface BlueprintPaletteEntry {
@@ -33,6 +37,7 @@ export interface BlueprintPaletteEntry {
     readonly values: SceneJsonObject;
     readonly pins: readonly BlueprintReportPin[];
     readonly path?: readonly string[];
+    readonly choices?: Readonly<Record<string, readonly string[]>>;
 }
 
 export interface BlueprintReportProblem {
@@ -73,7 +78,8 @@ function isPin(value: unknown): boolean {
 }
 
 function isNode(value: unknown): boolean {
-    return isRecord(value) && typeof value.id === "string" && typeof value.title === "string" && typeof value.category === "string" && isListOf(value.pins, isPin);
+    return isRecord(value) && typeof value.id === "string" && typeof value.title === "string" && typeof value.category === "string" && isListOf(value.pins, isPin)
+        && (value.replay === undefined || REPLAY_NOTES.includes(value.replay));
 }
 
 function isText(value: unknown): boolean {
@@ -82,7 +88,8 @@ function isText(value: unknown): boolean {
 
 function isPaletteEntry(value: unknown): boolean {
     return isRecord(value) && typeof value.title === "string" && typeof value.category === "string" && typeof value.type === "string" && isRecord(value.values) && isListOf(value.pins, isPin)
-        && (value.path === undefined || isListOf(value.path, isText));
+        && (value.path === undefined || isListOf(value.path, isText))
+        && (value.choices === undefined || isRecord(value.choices) && Object.values(value.choices).every(listed => isListOf(listed, isText)));
 }
 
 function isProblem(value: unknown): boolean {

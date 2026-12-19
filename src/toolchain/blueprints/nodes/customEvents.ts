@@ -2,7 +2,7 @@ import {FIRST_CALL_HINT, FIRST_CALL_VALUE} from "../blueprintCallQueue";
 import {CUSTOM_EVENT_NODE_TYPE, ENTITY_PARAMETER, EVENT_SETTING, PARAMETERS_SETTING, RAISE_EVENT_NODE_TYPE, raiseMethodName} from "../blueprintInteropNames";
 import {propertyAccess} from "../blueprintNames";
 import {atomic} from "../blueprintNodeDefinition";
-import type {EventNodeDefinition, StatementNodeDefinition} from "../blueprintNodeDefinition";
+import type {EventNodeDefinition, SideEffect, StatementNodeDefinition} from "../blueprintNodeDefinition";
 import {dataInput, dataOutput, EXEC_THEN, execInput, execOutput} from "../blueprintPins";
 
 const EVENTS_CATEGORY = "Events";
@@ -10,6 +10,7 @@ const CALL_HINT = "call";
 const NO_CALLS_HINT = "NO_CALLS";
 const NO_CALLS_VALUE = "0";
 const ARGUMENT_SEPARATOR = ", ";
+const RAISED_UNLESS_RECEIVER_PREDICTED: SideEffect = {receiverOf: settings => settings.raisedEvent(EVENT_SETTING).owner};
 
 export const CUSTOM_EVENT_NODE: EventNodeDefinition = {
     type: CUSTOM_EVENT_NODE_TYPE,
@@ -43,6 +44,7 @@ export const RAISE_EVENT_NODE: StatementNodeDefinition = {
     category: EVENTS_CATEGORY,
     kind: "statement",
     settings: [EVENT_SETTING],
+    sideEffect: RAISED_UNLESS_RECEIVER_PREDICTED,
     pins: setup => {
         const raised = setup.raisedEvent(EVENT_SETTING);
         if (raised === undefined) return undefined;

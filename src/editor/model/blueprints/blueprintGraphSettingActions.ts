@@ -3,7 +3,7 @@ import type {BlueprintReport} from "../../project/blueprintReportApi";
 import {blueprintComponentNameOf, blueprintComponentNameProblem} from "./blueprintComponentNames";
 import type {BlueprintGraphEditing} from "./blueprintGraphEditing";
 import type {BlueprintEdit} from "./blueprintGraphJson";
-import {withComponentCategory, withComponentName, withIncludeDisabled, withNameListed, withoutListedName, withRoles} from "./blueprintGraphSettingEdits";
+import {withComponentCategory, withComponentName, withIncludeDisabled, withNameListed, withoutListedName, withPredicted, withRoles} from "./blueprintGraphSettingEdits";
 import type {BlueprintNameList} from "./blueprintGraphSettingEdits";
 
 export interface BlueprintNameListLabels {
@@ -16,6 +16,7 @@ export const RENAME_COMPONENT_LABEL = "Rename Component";
 export const SET_CATEGORY_LABEL = "Set Category";
 export const SET_INCLUDE_DISABLED_LABEL = "Set Includes Disabled Entities";
 export const SET_ROLES_LABEL = "Set Roles";
+export const SET_PREDICTED_LABEL = "Set Predicted";
 export const EMPTY_CATEGORY_PROBLEM = "A category cannot be empty";
 export const NAME_LIST_LABELS: Readonly<Record<BlueprintNameList, BlueprintNameListLabels>> = {
     requires: {heading: "Requires", add: "Require Component", remove: "Stop Requiring Component"},
@@ -51,6 +52,10 @@ export function setIncludeDisabled(editor: BlueprintGraphEditing, included: bool
 
 export function setRoles(editor: BlueprintGraphEditing, roles: BlueprintRoles): boolean {
     return appliedToFile(editor, SET_ROLES_LABEL, state => withRoles(state, roles));
+}
+
+export function setPredicted(editor: BlueprintGraphEditing, predicted: boolean): boolean {
+    return appliedToFile(editor, SET_PREDICTED_LABEL, state => withPredicted(state, predicted));
 }
 
 export function addListedName(editor: BlueprintGraphEditing, list: BlueprintNameList, name: string): boolean {

@@ -1,11 +1,12 @@
 import type {BlueprintCatalogFunction} from "./blueprintCatalog";
 import {projectFunctionKey} from "./projectFunctions";
 
-const SCRIPT_FILE = "scripts/scoring";
-const SCRIPT_MODULE = "../scripts/scoring";
+const SCORING_FILE = "scripts/scoring";
+const GLIDE_LOG_FILE = "scripts/glideLog";
+const MODULE_PREFIX = "../";
 
-function scriptFunction(callable: Omit<BlueprintCatalogFunction, "key" | "file" | "source">): BlueprintCatalogFunction {
-    return {key: projectFunctionKey(SCRIPT_FILE, callable.name), file: SCRIPT_FILE, source: {module: SCRIPT_MODULE, name: callable.name}, ...callable};
+function scriptFunction(callable: Omit<BlueprintCatalogFunction, "key" | "file" | "source">, file: string = SCORING_FILE): BlueprintCatalogFunction {
+    return {key: projectFunctionKey(file, callable.name), file, source: {module: `${MODULE_PREFIX}${file}`, name: callable.name}, ...callable};
 }
 
 export const FIXTURE_FUNCTIONS: readonly BlueprintCatalogFunction[] = [
@@ -17,4 +18,5 @@ export const FIXTURE_FUNCTIONS: readonly BlueprintCatalogFunction[] = [
         result: "number",
     }),
     scriptFunction({name: "announce", takesWorld: false, parameters: [{name: "message", type: "string", optional: false}], result: undefined}),
+    scriptFunction({name: "recordGlide", takesWorld: true, parameters: [{name: "roll", type: "number", optional: false}, {name: "die", type: "integer", optional: false}], result: undefined}, GLIDE_LOG_FILE),
 ];

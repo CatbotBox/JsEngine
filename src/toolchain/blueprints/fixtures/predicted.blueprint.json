@@ -1,0 +1,200 @@
+{
+  "format": "jsengine-blueprint",
+  "version": 1,
+  "component": {
+    "name": "Glider",
+    "category": "Blueprint Cases",
+    "requires": ["LocalPosition"],
+    "includeDisabled": false
+  },
+  "variables": [
+    {
+      "name": "speed",
+      "type": "number",
+      "default": 0.25
+    },
+    {
+      "name": "bullet",
+      "type": "prefab",
+      "default": "prefabs/bullet.prefab.json"
+    },
+    {
+      "name": "fired",
+      "type": "boolean",
+      "default": false
+    }
+  ],
+  "settings": {
+    "after": [],
+    "before": [],
+    "roles": "ClientAndServer",
+    "predicted": true
+  },
+  "nodes": [
+    {
+      "id": "tick",
+      "type": "event.tick",
+      "at": [0, 0],
+      "values": {}
+    },
+    {
+      "id": "axis",
+      "type": "input.actionInputAxis",
+      "at": [0, 160],
+      "values": {
+        "positive": "right",
+        "negative": "left"
+      }
+    },
+    {
+      "id": "speed",
+      "type": "variable.get",
+      "at": [0, 280],
+      "values": {
+        "variable": "speed"
+      }
+    },
+    {
+      "id": "step",
+      "type": "math.multiply",
+      "at": [240, 160],
+      "values": {}
+    },
+    {
+      "id": "offset",
+      "type": "vec3.make",
+      "at": [480, 160],
+      "values": {}
+    },
+    {
+      "id": "glide",
+      "type": "field.add",
+      "at": [240, 0],
+      "values": {
+        "field": "LocalPosition.xyz"
+      }
+    },
+    {
+      "id": "announce",
+      "type": "debug.print",
+      "at": [480, 0],
+      "values": {
+        "value": "glide"
+      }
+    },
+    {
+      "id": "roll",
+      "type": "math.randomNumber",
+      "at": [720, 160],
+      "values": {
+        "min": 0,
+        "max": 100
+      }
+    },
+    {
+      "id": "die",
+      "type": "math.randomInteger",
+      "at": [720, 280],
+      "values": {
+        "min": 1,
+        "max": 6
+      }
+    },
+    {
+      "id": "record",
+      "type": "script.call",
+      "at": [720, 0],
+      "values": {
+        "function": "scripts/glideLog#recordGlide"
+      }
+    },
+    {
+      "id": "fire",
+      "type": "input.actionInputHeld",
+      "at": [960, 160],
+      "values": {
+        "action": "fire"
+      }
+    },
+    {
+      "id": "firing",
+      "type": "flow.branch",
+      "at": [960, 0],
+      "values": {}
+    },
+    {
+      "id": "fired",
+      "type": "variable.get",
+      "at": [1200, 160],
+      "values": {
+        "variable": "fired"
+      }
+    },
+    {
+      "id": "unfired",
+      "type": "flow.branch",
+      "at": [1200, 0],
+      "values": {}
+    },
+    {
+      "id": "markFired",
+      "type": "variable.set",
+      "at": [1440, 0],
+      "values": {
+        "variable": "fired",
+        "value": true
+      }
+    },
+    {
+      "id": "bullet",
+      "type": "variable.get",
+      "at": [1440, 160],
+      "values": {
+        "variable": "bullet"
+      }
+    },
+    {
+      "id": "here",
+      "type": "field.get",
+      "at": [1440, 280],
+      "values": {
+        "field": "LocalPosition.xyz"
+      }
+    },
+    {
+      "id": "spawnBullet",
+      "type": "structure.spawnPrefab",
+      "at": [1680, 0],
+      "values": {}
+    },
+    {
+      "id": "shot",
+      "type": "audio.playOneShot",
+      "at": [1920, 0],
+      "values": {
+        "clip": "audio/hit.wav"
+      }
+    }
+  ],
+  "links": [
+    ["tick.then", "glide.in"],
+    ["axis.axis", "step.a"],
+    ["speed.value", "step.b"],
+    ["step.result", "offset.x"],
+    ["offset.value", "glide.value"],
+    ["glide.then", "announce.in"],
+    ["announce.then", "record.in"],
+    ["roll.value", "record.roll"],
+    ["die.value", "record.die"],
+    ["record.then", "firing.in"],
+    ["fire.held", "firing.condition"],
+    ["firing.true", "unfired.in"],
+    ["fired.value", "unfired.condition"],
+    ["unfired.false", "markFired.in"],
+    ["markFired.then", "spawnBullet.in"],
+    ["bullet.value", "spawnBullet.prefab"],
+    ["here.value", "spawnBullet.position"],
+    ["spawnBullet.then", "shot.in"]
+  ],
+  "functions": []
+}

@@ -8,6 +8,7 @@ import type {BlueprintPin} from "./blueprintPins";
 export type BlueprintPass = "begin" | "update";
 export type FieldUse = "read" | "write" | "add" | "resource" | "entityRead" | "entityWrite" | "entityAdd";
 export type FrameStateKind = "flag" | "count";
+export type FrameOnlySource = "keys" | "ui" | "contacts";
 
 export interface BlueprintFieldOwner {
     readonly name: string;
@@ -59,6 +60,14 @@ export interface EntityFilter {
     readonly includeDisabled: boolean;
 }
 
+export interface SideEffect {
+    receiverOf?(settings: NodeSettings): BlueprintFieldOwner;
+}
+
+export interface GhostSpawn {
+    readonly prefabPin: string;
+}
+
 export interface NodeSetup {
     field(setting: string, use: FieldUse): BlueprintFieldReference | undefined;
     variable(setting: string): BlueprintFieldReference | undefined;
@@ -100,12 +109,17 @@ export interface ModuleContext {
 
 export interface SystemContext extends ModuleContext {
     readonly world: string;
+    readonly predicted: boolean;
     systemMember(nameHint: string, initializer: string): string;
     ownComponent(): string;
+    actionReference(action: string): string;
+    predictionTick(): string;
 }
 
 export interface DataContext extends SystemContext {
+    readonly nodeId: string;
     readonly settings: NodeSettings;
+    isGiven(pin: string): boolean;
     input(pin: string): BlueprintExpression;
     operand(pin: string): string;
     readField(field: BlueprintFieldReference): BlueprintExpression;
@@ -115,6 +129,8 @@ export interface DataContext extends SystemContext {
     componentClass(owner: BlueprintFieldOwner): string;
     readOnly(): string;
     entityQuery(filter: EntityFilter): string;
+    componentOwner(source: BlueprintImport): BlueprintFieldOwner;
+    readOwnComponent(owner: BlueprintFieldOwner, typeText: string): BlueprintExpression;
 }
 
 export interface ExpressionContext extends DataContext {
@@ -123,13 +139,11 @@ export interface ExpressionContext extends DataContext {
 }
 
 export interface StatementContext extends DataContext {
-    readonly nodeId: string;
     readonly sourcePath: string;
     line(text: string): void;
     indented(body: () => void): void;
     exec(pin: string): void;
     isLinked(pin: string): boolean;
-    isGiven(pin: string): boolean;
     isRead(pin: string): boolean;
     writeOwnField(field: BlueprintFieldReference, write: (target: string) => string): void;
     returnFromFunction(): void;
@@ -143,7 +157,6 @@ export interface StatementContext extends DataContext {
 export interface EventContext extends SystemContext {
     readonly settings: NodeSettings;
     input(): string;
-    actionReference(action: string): string;
     frameState(nameHint: string, kind: FrameStateKind, initializer: string): string;
     frameValue(nameHint: string, type: string, initializer: string): string;
     rowEntity(): string;
@@ -174,6 +187,9 @@ interface NodeDefinitionBase {
     readonly title: string;
     readonly category: string;
     readonly settings: readonly string[];
+    readonly sideEffect?: SideEffect;
+    readonly frameOnly?: FrameOnlySource;
+    readonly ghostSpawn?: GhostSpawn;
 
     pins(setup: NodeSetup): readonly BlueprintPin[] | undefined;
     labelOf?(values: SceneJsonObject): NodeLabel | undefined;
@@ -202,6 +218,7 @@ export interface ExpressionNodeDefinition extends NodeDefinitionBase {
 export type BlueprintNodeDefinition = EventNodeDefinition | StatementNodeDefinition | ExpressionNodeDefinition;
 
 export const NO_SETTINGS: readonly string[] = [];
+export const ALWAYS_A_SIDE_EFFECT: SideEffect = {};
 
 export function atomic(text: string): BlueprintExpression {
     return {text, atomic: true};

@@ -7,6 +7,7 @@ import type {BlueprintFieldReference, BlueprintNodeDefinition, EventNodeDefiniti
 import {BLUEPRINT_NODES} from "./blueprintNodes";
 import {identifierFrom, upperFirst} from "./blueprintNames";
 import {linkAccepts, literalFits, PENDING_ENTITY} from "./blueprintPins";
+import {checkPredictedNode} from "./blueprintPrediction";
 import type {BlueprintPin, BlueprintPinType, PinDirection} from "./blueprintPins";
 import type {BlueprintProblems} from "./blueprintProblems";
 import type {BlueprintBody} from "./blueprintGraphBodies";
@@ -46,7 +47,7 @@ export function pinKey(nodeId: string, pin: string): string {
     return `${nodeId}${BLUEPRINT_PIN_SEPARATOR}${pin}`;
 }
 
-function pinEndOf(text: string): PinEnd {
+export function pinEndOf(text: string): PinEnd {
     const [nodeId, pin] = text.split(BLUEPRINT_PIN_SEPARATOR);
     return {nodeId, pin};
 }
@@ -84,6 +85,7 @@ class GraphResolver {
         for (const resolved of this.nodes.values()) {
             this.checkInputs(resolved);
             this.collectLiteralAssets(resolved);
+            checkPredictedNode(resolved, this.scope, this.problems, pin => this.linkedInputs.has(pinKey(resolved.node.id, pin)));
         }
         this.checkCycles();
         return {

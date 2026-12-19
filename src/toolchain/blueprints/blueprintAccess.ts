@@ -40,6 +40,12 @@ export class FieldAccess {
         return entry.mode === "optional" ? this.withFallback(access, field.type) : atomic(access);
     }
 
+    public readComponent(pass: PassEmitter, owner: BlueprintFieldOwner, typeText: string): BlueprintExpression {
+        const entry = pass.row(owner);
+        entry.componentType = typeText;
+        return atomic(`${ROW_PARAMETER}.${entry.key}`);
+    }
+
     public readEntityField(field: BlueprintFieldReference, entity: string): BlueprintExpression {
         const component = `${this.lookup(field.owner)}.tryGetComponent(${entity}, ${this.readOnly()})`;
         return this.withFallback(optionalPropertyAccess(component, field.key), field.type);
@@ -71,6 +77,7 @@ export class FieldAccess {
 
     public rowTypeOf(entry: RowEntry): string {
         if (entry.mode === "write") return this.classOf(entry.owner);
+        if (entry.componentType !== undefined) return entry.mode === "optional" ? `${entry.componentType} | undefined` : entry.componentType;
         const fields = [...entry.readFields].map(([key, type]) => `readonly ${propertyKey(key)}: ${this.fieldTypeText(type)}`).join("; ");
         return entry.mode === "optional" ? `{${fields}} | undefined` : `{${fields}}`;
     }

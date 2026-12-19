@@ -10,6 +10,7 @@ export interface RowEntry {
     readonly owner: BlueprintFieldOwner;
     mode: RowMode;
     readonly readFields: Map<string, BlueprintValueType>;
+    componentType: string | undefined;
 }
 
 export const ENTITY_ROW_KEY = "entity";
@@ -41,7 +42,7 @@ export class PassEmitter {
     public row(owner: BlueprintFieldOwner): RowEntry {
         const known = this.rows.get(owner.name);
         if (known !== undefined) return known;
-        const entry: RowEntry = {key: this.keys.claim(identifierFrom(lowerFirst(owner.name))), owner, mode: owner.present ? "read" : "optional", readFields: new Map()};
+        const entry: RowEntry = {key: this.keys.claim(identifierFrom(lowerFirst(owner.name))), owner, mode: owner.present ? "read" : "optional", readFields: new Map(), componentType: undefined};
         this.rows.set(owner.name, entry);
         return entry;
     }

@@ -4,6 +4,7 @@ import {dirname, join} from "path";
 import {afterEach, describe, expect, test} from "../../engine/testing/harness";
 import {BLUEPRINT_FILE_FORMAT, BLUEPRINT_FILE_VERSION} from "../../engine/blueprints/blueprintFile";
 import {PROJECT_MANIFEST_FILE} from "../../engine/project/projectManifest";
+import {SCENE_DOCUMENT_FORMAT, SCENE_DOCUMENT_VERSION} from "../../engine/scene/sceneDocument";
 import {CliError} from "../cliArguments";
 import {linkEnginePackages} from "../enginePackageLinks";
 import {buildEditorWorker} from "../build/editorBuild";
@@ -66,6 +67,9 @@ const ORDER_SOURCE = [
     "}",
     "",
 ].join("\n");
+const FOLLOWER_BLUEPRINT = "blueprints/follower.blueprint.json";
+const GHOST_PREFAB = "prefabs/ghost.prefab.json";
+const PLAIN_PREFAB = "prefabs/plain.prefab.json";
 const folders: string[] = [];
 
 function write(folder: string, path: string, text: string): void {
@@ -106,6 +110,19 @@ function spinnerText(field: string, requires: readonly string[] = SPINNER_REQUIR
 
 function withVariables(text: string, variables: readonly object[]): string {
     return JSON.stringify({...JSON.parse(text), variables});
+}
+
+function predictedText(text: string): string {
+    const document = JSON.parse(text);
+    return JSON.stringify({...document, settings: {...document.settings, predicted: true}});
+}
+
+function prefabText(components: Readonly<Record<string, object>>): string {
+    return JSON.stringify({format: SCENE_DOCUMENT_FORMAT, version: SCENE_DOCUMENT_VERSION, entities: [{id: 1, name: "root", enabled: true, components}]});
+}
+
+function spawnerText(prefab: string): string {
+    return blueprintText("Spinner", [["tick", "event.tick"], ["spawn", "structure.spawnPrefab", {prefab}]], [["tick.then", "spawn.in"]]);
 }
 
 function blueprintFilesOf(generated: GeneratedFiles): string[] {
@@ -224,6 +241,32 @@ describe("blueprints generator", () => {
             `${SPINNER_BLUEPRINT}: settings.after[2]: LaterSystem runs in LateGroup, ${sameGroup}`,
             `${SPINNER_BLUEPRINT}: settings.after[3]: RootSystem runs in RootSystemGroup, ${sameGroup}`,
         ]);
+    }, GENERATOR_TEST_TIMEOUT_MS);
+
+    test("a predicted graph's system runs in PredictedSimulationGroup, so only other predicted graphs can order themselves against it", () => {
+        const folder = projectFolder();
+        write(folder, GHOST_PREFAB, prefabText({LocalPosition: {xyz: [0, 0, 0]}, Ghost: {}}));
+        write(folder, SPINNER_BLUEPRINT, predictedText(spawnerText(GHOST_PREFAB)));
+        const followerNodes: readonly GraphNode[] = [["tick", "event.tick"], ["say", "debug.print", {value: "tick"}]];
+        const follower = blueprintText("Follower", followerNodes, [["tick.then", "say.in"]], SPINNER_REQUIRES, ["SpinnerSystem"]);
+        write(folder, FOLLOWER_BLUEPRINT, predictedText(follower));
+        writeGeneratedFiles(folder);
+        expect(readFileSync(join(folder, SPINNER_MODULE), "utf8").includes("return PredictedSimulationGroup;")).toBe(true);
+        write(folder, FOLLOWER_BLUEPRINT, follower);
+        expect(generationError(() => checkGeneratedFiles(folder))?.details).toEqual([
+            `${FOLLOWER_BLUEPRINT}: settings.after[0]: SpinnerSystem runs in PredictedSimulationGroup, but the graph's system runs in BeforeTranslationSystemGroup; order settings can only name systems in the same group`,
+        ]);
+    }, GENERATOR_TEST_TIMEOUT_MS);
+
+    test("a predicted graph spawning a project prefab whose root has no Ghost fails generation naming the prefab", () => {
+        const folder = projectFolder();
+        write(folder, PLAIN_PREFAB, prefabText({LocalPosition: {xyz: [0, 0, 0]}}));
+        write(folder, SPINNER_BLUEPRINT, predictedText(spawnerText(PLAIN_PREFAB)));
+        expect(generationError(() => checkGeneratedFiles(folder))?.details).toEqual([
+            `${SPINNER_BLUEPRINT} node spawn: values.prefab: ${PLAIN_PREFAB} has no Ghost on its root entity, and a predicted graph spawns prefabs as ghosts; add a Ghost to its root or spawn it from a graph that is not predicted`,
+        ]);
+        write(folder, SPINNER_BLUEPRINT, spawnerText(PLAIN_PREFAB));
+        expect(generationError(() => checkGeneratedFiles(folder))?.details).toEqual(undefined);
     }, GENERATOR_TEST_TIMEOUT_MS);
 
     test("adding a project component whose constructor needs arguments fails generation naming the node", () => {

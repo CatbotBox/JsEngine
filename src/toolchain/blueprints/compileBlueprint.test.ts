@@ -80,6 +80,17 @@ const CASES: readonly CompileCase[] = [
     {name: "math", mapped: [
         {text: "console.log(globalThis.JSENGINE_BLUEPRINT_TRACE ? tracePure(traceEnter(trace, \"nested\"), \"nested\", \"result\", tracePure(traceEnter(trace, \"negated\"), \"negated\", \"result\", -tracePure(traceEnter(trace, \"sum\"), \"sum\", \"result\", tracePure(traceEnter(trace, \"left\"), \"left\", \"value\", row.calculator.left, \"sum\") + tracePure(traceEnter(trace, \"right\"), \"right\", \"value\", row.calculator.right, \"sum\"), \"negated\"), \"nested\") * tracePure(traceEnter(trace, \"difference\"), \"difference\", \"result\", tracePure(traceEnter(trace, \"left\"), \"left\", \"value\", row.calculator.left, \"difference\") - (-2), \"nested\"), \"printNested\") : (-(row.calculator.left + row.calculator.right)) * (row.calculator.left - (-2)));", nodeId: "printNested"},
     ]},
+    {name: "predicted", mapped: [
+        {text: "if (!this._predictionTick.isResimulating) {", nodeId: "announce"},
+        {text: "console.log(\"glide\");", nodeId: "announce"},
+        {text: "const spawned = spawnGhostOwnedLike(this.world, commandBufferOf(this.world), requirePrefab((globalThis.JSENGINE_BLUEPRINT_TRACE ? tracePure(traceEnter(trace, \"bullet\"), \"bullet\", \"value\", (row.glider.bullet as PrefabAsset | undefined), \"spawnBullet\") : (row.glider.bullet as PrefabAsset | undefined)), \"spawnBullet.prefab\", \"src/toolchain/blueprints/fixtures/predicted.blueprint.json\"), row.entity);", nodeId: "spawnBullet"},
+        {text: "if (clip !== undefined) AudioOneShot.play(this.world, clip);", nodeId: "shot"},
+    ]},
+    {name: "predictedReplay", mapped: [
+        {text: "if (commandBufferOf(this.world).hasPendingWrite(row.entity, RepeaterStarted)) return Unchanged;", nodeId: "begin"},
+        {text: "console.log(\"begun\");", nodeId: "greet"},
+        {text: "commandBufferOf(this.world).destroyEntity((globalThis.JSENGINE_BLUEPRINT_TRACE ? tracePure(traceEnter(trace, \"self\"), \"self\", \"entity\", row.entity, \"remove\") : row.entity));", nodeId: "remove"},
+    ]},
     {name: "queries", mapped: [
         {text: "private readonly _velocityQuery = this.createEntityQuery([Velocity], [Sleeping]);", nodeId: "each"},
         {text: "for (const eachArchetype of this._velocityQuery.archetypes) {", nodeId: "each"},

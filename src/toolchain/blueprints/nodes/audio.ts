@@ -1,6 +1,6 @@
 import {AUDIO_CLIP_ASSET_TYPE_NAME} from "../../../engine/audio/audioClip";
 import {AUDIO_ONE_SHOT, MUSIC_PLAYER} from "../blueprintEngineNames";
-import {NO_SETTINGS} from "../blueprintNodeDefinition";
+import {ALWAYS_A_SIDE_EFFECT, NO_SETTINGS} from "../blueprintNodeDefinition";
 import type {StatementContext, StatementNodeDefinition} from "../blueprintNodeDefinition";
 import {dataInput, EXEC_THEN, execInput, execOutput, optionalInput} from "../blueprintPins";
 
@@ -30,6 +30,7 @@ export const PLAY_ONE_SHOT_NODE: StatementNodeDefinition = {
     category: AUDIO_CATEGORY,
     kind: "statement",
     settings: NO_SETTINGS,
+    sideEffect: ALWAYS_A_SIDE_EFFECT,
     pins: () => [execInput(), dataInput(CLIP_PIN, AUDIO_CLIP_ASSET_TYPE_NAME), optionalInput(VOLUME_PIN, "number"), execOutput()],
     emit: emitOneShot,
 };
@@ -40,6 +41,7 @@ export const PLAY_MUSIC_NODE: StatementNodeDefinition = {
     category: AUDIO_CATEGORY,
     kind: "statement",
     settings: NO_SETTINGS,
+    sideEffect: ALWAYS_A_SIDE_EFFECT,
     pins: () => [execInput(), dataInput(CLIP_PIN, AUDIO_CLIP_ASSET_TYPE_NAME), execOutput()],
     emit: context => {
         context.line(`${musicTrack(context)} = ${context.input(CLIP_PIN).text};`);
@@ -53,6 +55,7 @@ export const STOP_MUSIC_NODE: StatementNodeDefinition = {
     category: AUDIO_CATEGORY,
     kind: "statement",
     settings: NO_SETTINGS,
+    sideEffect: ALWAYS_A_SIDE_EFFECT,
     pins: () => [execInput(), execOutput()],
     emit: context => {
         context.line(`${musicTrack(context)} = ${NO_TRACK};`);

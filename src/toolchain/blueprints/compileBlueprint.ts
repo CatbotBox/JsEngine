@@ -4,7 +4,6 @@ import {generatedFileHeader} from "../generate/generatedHeader";
 import {generatedText} from "../generate/generatedModule";
 import {closeMatchHint} from "../projectData/closeMatchHint";
 import type {BlueprintCatalog} from "./blueprintCatalog";
-import {BEFORE_TRANSLATION_GROUP} from "./blueprintEngineNames";
 import {FunctionEmitter} from "./blueprintFunctionBody";
 import {FunctionChecks} from "./blueprintFunctionChecks";
 import {resolveBlueprintGraph} from "./blueprintGraph";
@@ -14,6 +13,7 @@ import {BlueprintLines, nodeMapOf, plainLines} from "./blueprintLines";
 import type {BlueprintLineRange, SourceLine} from "./blueprintLines";
 import {BlueprintModule, STARTED_TAG_SUFFIX, SYSTEM_SUFFIX} from "./blueprintModule";
 import {isIdentifier} from "./blueprintNames";
+import {graphSystemGroupOf} from "./blueprintPrediction";
 import {BlueprintProblems} from "./blueprintProblems";
 import type {BlueprintProblem} from "./blueprintProblems";
 import {BlueprintScope, RESERVED_VARIABLE_NAMES} from "./blueprintScope";
@@ -41,7 +41,6 @@ const COMPONENT_NAME_PATTERN = /^[A-Z][A-Za-z0-9_]*$/;
 const ORDER_SETTINGS: readonly OrderSetting[] = ["after", "before"];
 const NO_SOURCE = "";
 const NO_PATHS: ReadonlySet<string> = new Set<string>();
-const GRAPH_SYSTEM_GROUP = BEFORE_TRANSLATION_GROUP.name;
 
 class GraphChecks {
     private readonly document: BlueprintDocument;
@@ -113,18 +112,18 @@ class GraphChecks {
     private checkSettings(): void {
         const {settings, component} = this.document;
         const ownSystem = `${component.name}${SYSTEM_SUFFIX}`;
+        const group = graphSystemGroupOf(settings).name;
         for (const setting of ORDER_SETTINGS) {
             settings[setting].forEach((systemName, index) => {
                 const subject = `settings.${setting}[${index}]`;
                 const system = this.catalog.systems.get(systemName);
                 if (systemName === ownSystem) this.problems.graph(subject, `${systemName} is the graph's own system`);
                 else if (system === undefined) this.problems.graph(subject, `no system is named ${systemName}${closeMatchHint(systemName, this.catalog.systems.keys())}`);
-                else if (system.groupOrUnknown !== undefined && system.groupOrUnknown !== GRAPH_SYSTEM_GROUP) {
-                    this.problems.graph(subject, `${systemName} runs in ${system.groupOrUnknown}, but the graph's system runs in ${GRAPH_SYSTEM_GROUP}; order settings can only name systems in the same group`);
+                else if (system.groupOrUnknown !== undefined && system.groupOrUnknown !== group) {
+                    this.problems.graph(subject, `${systemName} runs in ${system.groupOrUnknown}, but the graph's system runs in ${group}; order settings can only name systems in the same group`);
                 }
             });
         }
-        if (settings.predicted) this.problems.graph("settings.predicted", "predicted graphs are not supported yet");
     }
 }
 
