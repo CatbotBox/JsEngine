@@ -1,5 +1,5 @@
 recorded with bun 1.4.4
-demo/2d terminal cells main: 316 modules, 331773 bytes minified
+demo/2d terminal cells main: 316 modules, 331819 bytes minified
   demo/2d/backend/cells/demo2dCellsControlsSystem.ts
   demo/2d/generated/blueprints/playerMovement.ts
   demo/2d/generated/config.ts
@@ -1409,7 +1409,7 @@ demo/2d web gpu worker: 358 modules, 410213 bytes minified
   src/hosts/web/worldWorker.ts
   src/hosts/web/worldWorkerPlatform.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/3d terminal cells main: 420 modules, 506585 bytes minified
+demo/3d terminal cells main: 420 modules, 506631 bytes minified
   demo/3d/backend/cells/demo3dCellsControlsSystem.ts
   demo/3d/generated/config.ts
   demo/3d/generated/game.ts
@@ -3215,7 +3215,7 @@ demo/3d web gpu worker: 471 modules, 598279 bytes minified
   src/hosts/web/worldWorker.ts
   src/hosts/web/worldWorkerPlatform.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/swarm terminal cells main: 743 modules, 856764 bytes minified
+demo/swarm terminal cells main: 743 modules, 856810 bytes minified
   demo/swarm/generated/config.ts
   demo/swarm/generated/game.ts
   demo/swarm/generated/inputActions.ts
@@ -6424,7 +6424,7 @@ demo/swarm web gpu worker: 796 modules, 941133 bytes minified
   src/hosts/web/worldWorker.ts
   src/hosts/web/worldWorkerPlatform.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/widgets terminal cells main: 647 modules, 665800 bytes minified
+demo/widgets terminal cells main: 647 modules, 665846 bytes minified
   demo/widgets/generated/blueprints/galleryOpacitySlider.ts
   demo/widgets/generated/blueprints/galleryTweenButton.ts
   demo/widgets/generated/game.ts
@@ -9171,7 +9171,7 @@ demo/widgets web gpu worker: 695 modules, 740003 bytes minified
   src/hosts/web/worldWorker.ts
   src/hosts/web/worldWorkerPlatform.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/audio terminal cells main: 287 modules, 321726 bytes minified
+demo/audio terminal cells main: 287 modules, 321772 bytes minified
   demo/audio/generated/game.ts
   demo/audio/generated/main.terminal.ts
   demo/audio/generated/schemas.cells.ts
@@ -10465,7 +10465,7 @@ demo/audio web gpu worker: 331 modules, 400760 bytes minified
   src/hosts/web/worldWorker.ts
   src/hosts/web/worldWorkerPlatform.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/marble terminal cells main: 601 modules, 742899 bytes minified
+demo/marble terminal cells main: 601 modules, 742945 bytes minified
   demo/marble/generated/config.ts
   demo/marble/generated/game.ts
   demo/marble/generated/inputActions.ts
@@ -13120,7 +13120,7 @@ demo/marble web gpu worker: 663 modules, 840591 bytes minified
   src/hosts/web/worldWorker.ts
   src/hosts/web/worldWorkerPlatform.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/shopkeeper terminal cells main: 500 modules, 525005 bytes minified
+demo/shopkeeper terminal cells main: 500 modules, 525051 bytes minified
   demo/shopkeeper/generated/config.ts
   demo/shopkeeper/generated/game.ts
   demo/shopkeeper/generated/inputActions.ts
@@ -15292,7 +15292,7 @@ demo/shopkeeper web gpu worker: 547 modules, 606645 bytes minified
   src/hosts/web/worldWorker.ts
   src/hosts/web/worldWorkerPlatform.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/tanks terminal cells main: 736 modules, 908608 bytes minified
+demo/tanks terminal cells main: 736 modules, 908654 bytes minified
   demo/tanks/generated/config.ts
   demo/tanks/generated/game.ts
   demo/tanks/generated/inputActions.ts
@@ -18460,7 +18460,7 @@ demo/tanks web gpu worker: 790 modules, 992999 bytes minified
   src/hosts/web/worldWorker.ts
   src/hosts/web/worldWorkerPlatform.ts
   src/hosts/web/worldWorkerProtocol.ts
-src/editor/app terminal cells main: 1266 modules, 1607032 bytes minified
+src/editor/app terminal cells main: 1268 modules, 1610225 bytes minified
   src/backends/cells/2d/spriteCellPassSettings.ts
   src/backends/cells/2d/spriteCellRasterizer.ts
   src/backends/cells/caretGlyphColor.ts
@@ -18517,6 +18517,7 @@ src/editor/app terminal cells main: 1266 modules, 1607032 bytes minified
   src/editor/app/scripts/blueprintLiteralFields.ts
   src/editor/app/scripts/blueprintLiteralPicker.ts
   src/editor/app/scripts/blueprintLiteralRows.ts
+  src/editor/app/scripts/blueprintLook.ts
   src/editor/app/scripts/blueprintNameListDetails.ts
   src/editor/app/scripts/blueprintNamePicker.ts
   src/editor/app/scripts/blueprintNodeBoxes.ts
@@ -18832,6 +18833,7 @@ src/editor/app terminal cells main: 1266 modules, 1607032 bytes minified
   src/editor/model/blueprints/blueprintReportFeed.ts
   src/editor/model/blueprints/blueprintSelection.ts
   src/editor/model/blueprints/blueprintSelectionActions.ts
+  src/editor/model/blueprints/blueprintSettingPicks.ts
   src/editor/model/blueprints/blueprintShownGraph.ts
   src/editor/model/blueprints/blueprintStateCommand.ts
   src/editor/model/blueprints/blueprintStateMemos.ts
@@ -19768,7 +19770,7 @@ src/editor/app web cells page: 34 modules, 41088 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-src/editor/app web cells worker: 1256 modules, 1593632 bytes minified
+src/editor/app web cells worker: 1258 modules, 1596780 bytes minified
   src/backends/cells/2d/spriteCellPassSettings.ts
   src/backends/cells/2d/spriteCellRasterizer.ts
   src/backends/cells/caretGlyphColor.ts
@@ -19826,6 +19828,7 @@ src/editor/app web cells worker: 1256 modules, 1593632 bytes minified
   src/editor/app/scripts/blueprintLiteralFields.ts
   src/editor/app/scripts/blueprintLiteralPicker.ts
   src/editor/app/scripts/blueprintLiteralRows.ts
+  src/editor/app/scripts/blueprintLook.ts
   src/editor/app/scripts/blueprintNameListDetails.ts
   src/editor/app/scripts/blueprintNamePicker.ts
   src/editor/app/scripts/blueprintNodeBoxes.ts
@@ -20141,6 +20144,7 @@ src/editor/app web cells worker: 1256 modules, 1593632 bytes minified
   src/editor/model/blueprints/blueprintReportFeed.ts
   src/editor/model/blueprints/blueprintSelection.ts
   src/editor/model/blueprints/blueprintSelectionActions.ts
+  src/editor/model/blueprints/blueprintSettingPicks.ts
   src/editor/model/blueprints/blueprintShownGraph.ts
   src/editor/model/blueprints/blueprintStateCommand.ts
   src/editor/model/blueprints/blueprintStateMemos.ts
@@ -21062,7 +21066,7 @@ src/editor/app web pixels page: 36 modules, 34981 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-src/editor/app web pixels worker: 1264 modules, 1604280 bytes minified
+src/editor/app web pixels worker: 1266 modules, 1607427 bytes minified
   src/backends/cells/cellFrame.ts
   src/backends/pixels/2d/spritePixelPassSettings.ts
   src/backends/pixels/2d/spritePixelRasterizer.ts
@@ -21127,6 +21131,7 @@ src/editor/app web pixels worker: 1264 modules, 1604280 bytes minified
   src/editor/app/scripts/blueprintLiteralFields.ts
   src/editor/app/scripts/blueprintLiteralPicker.ts
   src/editor/app/scripts/blueprintLiteralRows.ts
+  src/editor/app/scripts/blueprintLook.ts
   src/editor/app/scripts/blueprintNameListDetails.ts
   src/editor/app/scripts/blueprintNamePicker.ts
   src/editor/app/scripts/blueprintNodeBoxes.ts
@@ -21442,6 +21447,7 @@ src/editor/app web pixels worker: 1264 modules, 1604280 bytes minified
   src/editor/model/blueprints/blueprintReportFeed.ts
   src/editor/model/blueprints/blueprintSelection.ts
   src/editor/model/blueprints/blueprintSelectionActions.ts
+  src/editor/model/blueprints/blueprintSettingPicks.ts
   src/editor/model/blueprints/blueprintShownGraph.ts
   src/editor/model/blueprints/blueprintStateCommand.ts
   src/editor/model/blueprints/blueprintStateMemos.ts
@@ -22362,7 +22368,7 @@ src/editor/app web gpu page: 34 modules, 33072 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-src/editor/app web gpu worker: 1305 modules, 1667740 bytes minified
+src/editor/app web gpu worker: 1307 modules, 1670891 bytes minified
   src/backends/cells/cellFrame.ts
   src/backends/gpu/gpuBackend.ts
   src/backends/gpu/gpuCamera.ts
@@ -22464,6 +22470,7 @@ src/editor/app web gpu worker: 1305 modules, 1667740 bytes minified
   src/editor/app/scripts/blueprintLiteralFields.ts
   src/editor/app/scripts/blueprintLiteralPicker.ts
   src/editor/app/scripts/blueprintLiteralRows.ts
+  src/editor/app/scripts/blueprintLook.ts
   src/editor/app/scripts/blueprintNameListDetails.ts
   src/editor/app/scripts/blueprintNamePicker.ts
   src/editor/app/scripts/blueprintNodeBoxes.ts
@@ -22779,6 +22786,7 @@ src/editor/app web gpu worker: 1305 modules, 1667740 bytes minified
   src/editor/model/blueprints/blueprintReportFeed.ts
   src/editor/model/blueprints/blueprintSelection.ts
   src/editor/model/blueprints/blueprintSelectionActions.ts
+  src/editor/model/blueprints/blueprintSettingPicks.ts
   src/editor/model/blueprints/blueprintShownGraph.ts
   src/editor/model/blueprints/blueprintStateCommand.ts
   src/editor/model/blueprints/blueprintStateMemos.ts
