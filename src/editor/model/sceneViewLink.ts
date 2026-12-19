@@ -80,6 +80,10 @@ export function linkSceneView(sink: SceneViewSink, port: SceneViewPort, options:
             sink.failed(fields.message);
             return;
         }
+        if (fields.kind === "repeatedFrame") {
+            options.frameInfo?.(fields.info);
+            return;
+        }
         sink.present(fields.kind, fields.frame, acknowledgements);
         if (fields.info !== undefined) options.frameInfo?.(fields.info);
     };

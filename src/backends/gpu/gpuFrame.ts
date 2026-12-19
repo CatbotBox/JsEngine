@@ -16,6 +16,10 @@ export const COMPOSE_WITHOUT_HDR_SCENE = "GpuFrame.composeHdrScene needs beginHd
 export const SPRITE_LAYER_FAR_DEPTH = 1;
 export const SPRITE_LAYER_LABEL = "sprites";
 export const SPRITE_LAYER_DEPTH_LABEL = "sprite depth";
+export const FRAME_ENCODER: GPUCommandEncoderDescriptor = {label: "frame"};
+export const FRAME_FINISHED = "finished";
+export const FRAME_REPEATED = "repeated";
+export type GpuFrameFinish = typeof FRAME_FINISHED | typeof FRAME_REPEATED;
 const REVERSED_DEPTH_CLEAR = 0;
 const OPAQUE_CLEAR_ALPHA = 1;
 const BLACK_RGB = 0;
@@ -30,6 +34,14 @@ export function clearColorOf(rgb: number): GPUColor {
         b: (rgb & CHANNEL_MASK) / CHANNEL_MAX,
         a: OPAQUE_CLEAR_ALPHA,
     };
+}
+
+export interface GpuFrameRepeats {
+    readonly canvasView: GPUTextureView;
+    encoder(): GPUCommandEncoder;
+    submitUnlessRepeated(encoder: GPUCommandEncoder, shape: readonly number[], canvasViewOf: () => GPUTextureView): boolean;
+    forgetPresentedFrame(): void;
+    dispose(): void;
 }
 
 interface SceneTargets {
@@ -70,6 +82,7 @@ export class GpuFrame {
         private readonly canvas: GpuCanvasSurface,
         private readonly format: GPUTextureFormat,
         private readonly release: () => void = releaseNothing,
+        private readonly repeatsOrNone?: GpuFrameRepeats,
     ) {
         this.overlay = new GpuOverlayPass(device, format);
     }
@@ -101,7 +114,7 @@ export class GpuFrame {
     public beginScene(clearRgb: number, sampleCount: number, framebufferWidthPx: number, framebufferHeightPx: number, renderScale: number): GPURenderPassEncoder {
         this.releaseHdrTargets();
         this.sizeCanvas(framebufferWidthPx, framebufferHeightPx, renderScale);
-        const canvasView = this.currentCanvasTexture().createView();
+        const canvasView = this.canvasView();
         const targets = this.sceneTargets(this.canvas.width, this.canvas.height, sampleCount, this.format);
         const pass = this.beginScenePass(targets, canvasView, clearColorOf(clearRgb));
         this.sceneDrawn = true;
@@ -125,7 +138,7 @@ export class GpuFrame {
         if (!this.sceneDrawn) this.sizeCanvas(framebufferWidthPx, framebufferHeightPx, this.renderScale);
         const pass = this.currentEncoder().beginRenderPass({
             label: "underlay",
-            colorAttachments: [{view: this.currentCanvasTexture().createView(), clearValue: clearColorOf(clearRgb), loadOp: this.sceneDrawn ? "load" : "clear", storeOp: "store"}],
+            colorAttachments: [{view: this.canvasView(), clearValue: clearColorOf(clearRgb), loadOp: this.sceneDrawn ? "load" : "clear", storeOp: "store"}],
         });
         this.sceneDrawn = true;
         return pass;
@@ -134,14 +147,14 @@ export class GpuFrame {
     public composeHdrScene(composer: GpuHdrSceneComposer): void {
         const hdr = this.hdrTargets;
         if (!this.hdrSceneEncoded || hdr === undefined) throw new Error(COMPOSE_WITHOUT_HDR_SCENE);
-        composer.compose(this.currentEncoder(), hdr, this.currentCanvasTexture().createView(), this.format);
+        composer.compose(this.currentEncoder(), hdr, this.canvasView(), this.format);
         this.sceneDrawn = true;
     }
 
     public beginSpriteLayer(clearRgb: number, framebufferWidthPx: number, framebufferHeightPx: number, renderScale: number): GPURenderPassEncoder {
         const overScene = this.sceneDrawn;
         if (!overScene) this.sizeCanvas(framebufferWidthPx, framebufferHeightPx, renderScale);
-        const canvasView = this.currentCanvasTexture().createView();
+        const canvasView = this.canvasView();
         const depth = this.spriteLayerDepthOfSize(this.canvas.width, this.canvas.height);
         const pass = this.currentEncoder().beginRenderPass({
             label: SPRITE_LAYER_LABEL,
@@ -162,13 +175,13 @@ export class GpuFrame {
         return pass;
     }
 
-    public finish(frame: PixelFrame): void {
+    public finish(frame: PixelFrame): GpuFrameFinish {
         if (frame.widthPx === 0 || frame.heightPx === 0) {
             this.abandonFrame();
-            return;
+            return FRAME_FINISHED;
         }
         if (this.sizeCanvasFor(frame.widthPx, frame.heightPx)) this.abandonFrame();
-        const canvasView = this.currentCanvasTexture().createView();
+        const canvasView = this.canvasView();
         const uploadedBytes = this.overlay.upload(frame);
         const encoder = this.currentEncoder();
         const pass = encoder.beginRenderPass({
@@ -182,13 +195,20 @@ export class GpuFrame {
         });
         this.overlay.draw(pass);
         pass.end();
-        this.device.queue.submit([encoder.finish()]);
+        const submitted = this.submit(encoder, frame);
         this.abandonFrame();
+        if (!submitted) return FRAME_REPEATED;
         this.trackSubmittedWork();
         this.stats.recordSubmittedFrame(uploadedBytes);
+        return FRAME_FINISHED;
+    }
+
+    public forgetPresentedFrame(): void {
+        this.repeatsOrNone?.forgetPresentedFrame();
     }
 
     public dispose(): void {
+        this.repeatsOrNone?.dispose();
         this.abandonFrame();
         this.destroyTargets();
         this.destroySpriteLayerDepth();
@@ -222,6 +242,16 @@ export class GpuFrame {
         });
     }
 
+    private submit(encoder: GPUCommandEncoder, frame: PixelFrame): boolean {
+        const repeats = this.repeatsOrNone;
+        if (repeats === undefined) {
+            this.device.queue.submit([encoder.finish()]);
+            return true;
+        }
+        const shape = [this.canvas.width, this.canvas.height, frame.widthPx, frame.heightPx, frame.pixelsPerScreenUnitX, frame.pixelsPerScreenUnitY];
+        return repeats.submitUnlessRepeated(encoder, shape, () => this.currentCanvasTexture().createView());
+    }
+
     private releaseHdrTargets(): void {
         this.hdrTargets?.dispose();
         this.hdrTargets = undefined;
@@ -240,8 +270,12 @@ export class GpuFrame {
         return this.canvasTexture ??= this.context.getCurrentTexture();
     }
 
+    private canvasView(): GPUTextureView {
+        return this.repeatsOrNone?.canvasView ?? this.currentCanvasTexture().createView();
+    }
+
     private currentEncoder(): GPUCommandEncoder {
-        return this.encoder ??= this.device.createCommandEncoder({label: "frame"});
+        return this.encoder ??= this.repeatsOrNone?.encoder() ?? this.device.createCommandEncoder(FRAME_ENCODER);
     }
 
     private abandonFrame(): void {

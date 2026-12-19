@@ -106,7 +106,8 @@ export class PixelRenderSystemGroup extends SystemGroup {
         const backgroundAlpha = presenter.overlaysScene === true ? TRANSPARENT_ALPHA : OPAQUE_ALPHA;
         const backgroundRgb = backgroundColorOf(settings), pixelsPerScreenUnitX = pixelsPerScreenUnitXOf(settings, size);
         const cameraError = this.cameraError();
-        const redrawRequested = this.world.resources.tryGet(FrameRedraw)?.takeRequest() === true;
+        const redrawRequested = this.redrawRequested();
+        if (redrawRequested) presenter.forgetPresentedFrame?.();
         const overlaysScene = presenter.overlaysScene === true;
         const sameTarget = !redrawRequested && cameraError === undefined && presenter === this._drawnPresenter && size.widthPx === this._drawnWidthPx
             && size.heightPx === this._drawnHeightPx && backgroundRgb === this._drawnBackgroundRgb && pixelsPerScreenUnitX === this._drawnPixelsPerScreenUnitX
@@ -182,9 +183,14 @@ export class PixelRenderSystemGroup extends SystemGroup {
         });
     }
 
+    private redrawRequested(): boolean {
+        return this.world.resources.tryGet(FrameRedraw)?.takeRequest() === true;
+    }
+
     private renderTargets(targets: readonly PixelRenderTarget[]): void {
         this.forgetDrawn();
         this.world.wake();
+        if (this.redrawRequested()) for (const target of targets) target.presenter.forgetPresentedFrame?.();
         this.forgetRemovedTargets(targets);
         this.registerTargetBacklogs(targets);
         const resources = this.world.resources;
