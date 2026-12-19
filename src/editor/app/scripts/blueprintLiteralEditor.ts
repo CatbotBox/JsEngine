@@ -109,7 +109,7 @@ export class EditorAppBlueprintLiteralSystem extends System {
             const result = commitLiteralText(session.canvas.editor, session.target, text);
             if (result.kind === "refused") project.workspace?.notice("warn", result.reason);
         }
-        session.canvas.closeLiteral(session.target);
+        session.canvas.closeField(session.target);
         if (focus.focused === session.field) focus.focus(project.blueprints.placement.canvas, POINTER_FOCUS);
         destroyUiTrees(this.world, commandBufferOf(this.world), [session.row]);
     }

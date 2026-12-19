@@ -1,8 +1,9 @@
 import type {TextColor} from "@jsengine/engine/rendering";
 import type {SceneJsonObject} from "@jsengine/engine/scene";
 import type {BlueprintTraceValues} from "../../model/blueprintDebugTraces";
-import {blueprintProblemText, EXEC_PIN_TYPE, literalControlOf, literalTextOf, pinReference, REPLAY_BADGES, REPLAY_TEXTS, shownLiteralValue, traceValueText} from "../../model/blueprints";
-import type {BlueprintNodeLayout, BlueprintPinLayout, BlueprintReportProblem} from "../../model/blueprints";
+import {blueprintProblemText, EXEC_PIN_TYPE, literalControlOf, literalTextOf, pinReference, REPLAY_BADGES, REPLAY_TEXTS, settingTextOf, shownLiteralValue, traceValueText, worstSeverityOf} from "../../model/blueprints";
+import type {BlueprintNodeLayout, BlueprintPinLayout, BlueprintReportProblem, BlueprintSettingLayout} from "../../model/blueprints";
+import {problemColorOf} from "./blueprintLook";
 import type {EditorAppBlueprintLook} from "./blueprintLook";
 import type {BlueprintNodeBox} from "./blueprintNodeBoxes";
 import {rowCountOf} from "./blueprintNodeBoxes";
@@ -17,9 +18,15 @@ export interface ShownPin {
     readonly value: string | undefined;
 }
 
+export interface ShownSetting {
+    readonly name: string;
+    readonly text: string;
+}
+
 export interface ShownPinRow {
     readonly input: ShownPin | undefined;
     readonly output: ShownPin | undefined;
+    readonly setting: ShownSetting | undefined;
 }
 
 export interface ShownNode {
@@ -54,7 +61,8 @@ function headerColorOf(node: BlueprintNodeLayout, facts: BlueprintNodeFacts, loo
     if (look.outlinesOrNone !== undefined) return look.headers[nodeKindOf(node)];
     if (facts.hit) return look.debug.hit;
     if (facts.selected) return look.selection;
-    if (facts.problems.length > 0) return look.problem;
+    const severity = worstSeverityOf(facts.problems);
+    if (severity !== undefined) return problemColorOf(look, severity);
     return facts.ran ? look.debug.ran : look.headers[nodeKindOf(node)];
 }
 
@@ -75,9 +83,17 @@ function shownPinOf(placed: BlueprintPinLayout | undefined, facts: BlueprintNode
     return {name: pin.name, glyph, color: pinColorOf(look, pin.type), literal, checked, value: tracedTextOf(placed, facts)};
 }
 
+function shownSettingOf(placed: BlueprintSettingLayout | undefined, facts: BlueprintNodeFacts): ShownSetting | undefined {
+    return placed === undefined ? undefined : {name: placed.name, text: settingTextOf(facts.values[placed.name])};
+}
+
 export function shownNodeOf(node: BlueprintNodeLayout, box: BlueprintNodeBox, facts: BlueprintNodeFacts, look: EditorAppBlueprintLook): ShownNode {
     const inputs = node.pins.filter(placed => placed.pin.direction === "in"), outputs = node.pins.filter(placed => placed.pin.direction === "out");
-    const rows = Array.from({length: rowCountOf(node)}, (_, row) => ({input: shownPinOf(inputs[row], facts, look), output: shownPinOf(outputs[row], facts, look)}));
+    const rows = Array.from({length: rowCountOf(node)}, (_, row): ShownPinRow => ({
+        input: shownPinOf(inputs[row], facts, look),
+        output: shownPinOf(outputs[row], facts, look),
+        setting: shownSettingOf(node.settings.find(placed => placed.row === row), facts),
+    }));
     return {
         id: node.id,
         title: node.title,

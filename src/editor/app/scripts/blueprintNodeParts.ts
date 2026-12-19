@@ -3,10 +3,10 @@ import {UiBox, UiFocusable, UiHitTest, UiLayout, UiOffset, UiText, UiToggle, UiT
 import type {UiTextAlign, UiTextOverflow} from "@jsengine/engine/ui";
 import {boxPaintOf} from "@jsengine/engine/ui/boxPaint";
 import type {BlueprintReportPinDirection} from "../../model/blueprints";
-import {EditorAppBlueprintLiteral} from "./blueprintComponents";
+import {EditorAppBlueprintLiteral, EditorAppBlueprintSetting} from "./blueprintComponents";
 import type {EditorAppBlueprintLook} from "./blueprintLook";
 import type {BlueprintNodeBox} from "./blueprintNodeBoxes";
-import type {ShownNode, ShownPin} from "./blueprintShownNodes";
+import type {ShownNode, ShownPin, ShownSetting} from "./blueprintShownNodes";
 import {fillWidth, fixedSize, textOf} from "./dialogTree";
 import {plainButton} from "./inspectorDrawer";
 import type {UiTreeBuilder} from "./uiTreeBuilder";
@@ -24,6 +24,10 @@ export function paddedRow(paddingX: number, gap: number): UiLayout {
 
 function literalOf(nodeId: string, pin: string): EditorAppBlueprintLiteral {
     return Object.assign(new EditorAppBlueprintLiteral(), {node: nodeId, pin});
+}
+
+function settingMarkerOf(nodeId: string, setting: string): EditorAppBlueprintSetting {
+    return Object.assign(new EditorAppBlueprintSetting(), {node: nodeId, setting});
 }
 
 function checkboxParts(checked: boolean): Component[] {
@@ -52,12 +56,16 @@ export function addPin(tree: UiTreeBuilder, row: Entity, side: BlueprintReportPi
     if (side === "out" && pin.glyph !== undefined) tree.add(row, "outGlyph", [textOf(pin.glyph, pin.color)]);
 }
 
+export function addSettingName(tree: UiTreeBuilder, row: Entity, setting: ShownSetting, look: EditorAppBlueprintLook): void {
+    tree.add(row, "settingName", [textOf(setting.name, look.text)]);
+}
+
 export function addNodeParts(tree: UiTreeBuilder, root: Entity, shown: ShownNode, look: EditorAppBlueprintLook): void {
     const header = tree.add(root, "header", [fixedSize(shown.width, shown.headerHeight), Object.assign(new UiBox(), {background: shown.header}), paddedRow(look.paddingX, NO_GAP)]);
     if (shown.breakpointGlyph !== undefined) tree.add(header, "breakpoint", [textOf(shown.breakpointGlyph, look.debug.breakpoint)]);
     tree.add(header, "title", [Object.assign(textOf(shown.title, look.headerText), {overflow: ELLIPSIS}), fillWidth()]);
     if (shown.badge !== undefined) tree.add(header, "badge", [textOf(shown.badge, look.badge)]);
-    shown.rows.forEach(({input, output}, index) => {
+    shown.rows.forEach(({input, output, setting}, index) => {
         const row = tree.add(root, `row${index}`, [fixedSize(shown.width, shown.rowHeight), paddedRow(look.paddingX, look.pinGap)]);
         if (input !== undefined) addPin(tree, row, "in", input, look);
         const literal = input?.literal, checked = input?.checked, value = output?.value;
@@ -66,8 +74,12 @@ export function addNodeParts(tree: UiTreeBuilder, root: Entity, shown: ShownNode
             const host = tree.add(row, "literal", [fillWidth(), paddedRow(NO_GAP, NO_GAP), Object.assign(new UiHitTest(), {mode: "always"}), literalOf(shown.id, input.name)]);
             tree.add(host, "checkbox", checkboxParts(checked));
         }
+        if (setting !== undefined) {
+            addSettingName(tree, row, setting, look);
+            tree.add(row, "setting", [Object.assign(textOf(setting.text, look.literal), {overflow: ELLIPSIS}), fillWidth(), settingMarkerOf(shown.id, setting.name)]);
+        }
         if (value !== undefined) tree.add(row, "value", [Object.assign(textOf(value, look.debug.value), {overflow: ELLIPSIS, alignX: AT_END, trailingColumns: VALUE_GAP_COLUMNS}), fillWidth()]);
-        if (literal === undefined && checked === undefined && value === undefined) tree.add(row, "spacer", [fillWidth()]);
+        if (literal === undefined && checked === undefined && value === undefined && setting === undefined) tree.add(row, "spacer", [fillWidth()]);
         if (output !== undefined) addPin(tree, row, "out", output, look);
     });
 }

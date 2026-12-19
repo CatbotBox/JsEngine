@@ -37,6 +37,9 @@ const NODE_PROBLEM = {nodeId: "print", subject: "print.value", message: "needs a
 const NODE_PROBLEM_TEXT = "value: needs a link or a value";
 const GRAPH_PROBLEM = {subject: "settings.after[0]", message: "no system is named Motion"};
 const GRAPH_PROBLEM_TEXT = "Runs after: no system is named Motion";
+const NODE_WARNING = {nodeId: "add", subject: "settings.predicted", message: "reads physics once per frame", severity: "warning" as const};
+const NODE_WARNING_TEXT = "warning: predicted: reads physics once per frame";
+const PRINT_WARNING = {nodeId: "print", subject: "settings.predicted", message: "also warned", severity: "warning" as const};
 const COMMAND = {ctrl: true};
 const HEADER_PART = 0;
 const TITLE_NAME = "blueprintNode.title";
@@ -310,6 +313,24 @@ for (const backend of BACKENDS) {
             const texts: string[] = [];
             new EntityQuery(app.world, [UiText]).stream({read: {text: UiText}}).forEach(({text}) => texts.push(text.text));
             expect(texts.includes(problem)).toBe(true);
+        });
+
+        test("a warning on a node marks it in the warning color with a warning label in its tooltip and details, and a node with an error too is marked as an error", async () => {
+            app = new BlueprintViewTestWorld(new MemoryPlatform(), backend);
+            app.problems = [NODE_WARNING, PRINT_WARNING, NODE_PROBLEM];
+            await app.open(GRAPH_PATH, sampleText());
+            const appLook = editorAppLookOf(app.world), look = appLook.blueprint;
+            expect(look.warning === look.problem).toBe(false);
+            expect(app.component(named("blueprintNode.add"), UiTooltip).text).toBe(NODE_WARNING_TEXT);
+            expect(app.component(named("blueprintNode.print"), UiTooltip).text.split("\n")).toEqual(["warning: predicted: also warned", NODE_PROBLEM_TEXT]);
+            const headerOf = (nodeId: string): number => app.component(childrenOf(named(`blueprintNode.${nodeId}`))[HEADER_PART], UiBox).background;
+            const overlay = app.component(app.entity("blueprintOverlay"), UiLines), outlineColors = new Set(overlay.colors.subarray(0, overlay.count));
+            if (look.outlinesOrNone === undefined) expect([headerOf("add"), headerOf("print")]).toEqual([look.warning, look.problem]);
+            else expect([outlineColors.has(look.warning), outlineColors.has(look.problem)]).toEqual([true, true]);
+            await click(headerPoint("add"));
+            const shown: [string, number][] = [];
+            new EntityQuery(app.world, [UiText]).stream({read: {text: UiText}}).forEach(({text}) => shown.push([text.text, text.foreground]));
+            expect(shown.filter(([text]) => text === NODE_WARNING_TEXT).map(([, color]) => color)).toEqual([appLook.warning]);
         });
 
         test("in a predicted graph a side-effect node and a spawn node carry a badge in their header that their tooltip and details explain", async () => {

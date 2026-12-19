@@ -67,14 +67,14 @@ describe("blueprint literal edits", () => {
         const {editor, canvas, clickLiteral} = await literalFixture();
         clickLiteral(rowPoint([0, 160], 1), ADD_B);
         expect([editor.selection.nodes, canvas.literal?.target, canvas.literal?.value, canvas.pickedLiteral]).toEqual([["add"], ADD_B, 0, undefined]);
-        canvas.closeLiteral(DRAW_SOUND);
+        canvas.closeField(DRAW_SOUND);
         expect(canvas.literal?.target).toEqual(ADD_B);
-        canvas.closeLiteral(ADD_B);
+        canvas.closeField(ADD_B);
         clickLiteral({x: 300, y: 54}, PRINT_VALUE);
         expect([canvas.literal, canvas.pickedLiteral]).toEqual([undefined, undefined]);
         clickLiteral(rowPoint(DRAW_AT, 5), DRAW_SOUND);
         expect([canvas.literal, canvas.pickedLiteral?.target, canvas.pickedLiteral?.value]).toEqual([undefined, DRAW_SOUND, null]);
-        canvas.closeLiteral(DRAW_SOUND);
+        canvas.closeField(DRAW_SOUND);
         clickLiteral(rowPoint(DRAW_AT, 0), {nodeId: "draw", pin: "in"});
         expect([editor.selection.nodes, canvas.literal, canvas.pickedLiteral]).toEqual([["draw"], undefined, undefined]);
         expect(editableLiteralOf(editor, PRINT_VALUE)).toBeUndefined();

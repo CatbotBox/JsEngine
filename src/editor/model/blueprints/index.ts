@@ -3,8 +3,10 @@ export type {BlueprintDocument, BlueprintFunction, BlueprintLink, BlueprintNode,
 export {BLUEPRINT_FILE_SUFFIX, isBlueprintFile} from "../../../engine/blueprints/blueprintFile";
 export {BLUEPRINT_ASSET_TYPES, BLUEPRINT_VALUE_TYPES, blueprintValueExpectation, defaultBlueprintValue, isBlueprintAssetType, isBlueprintValue, isBlueprintValueType} from "../../../engine/blueprints/blueprintValues";
 export type {BlueprintValue, BlueprintValueType} from "../../../engine/blueprints/blueprintValues";
+export {severityOfReportProblem} from "../../project/blueprintReportApi";
 export type {
     BlueprintPaletteEntry,
+    BlueprintProblemSeverity,
     BlueprintReport,
     BlueprintReportLines,
     BlueprintReportNode,
@@ -118,8 +120,8 @@ export {freshNodeId, pinEndOf, pinReference, sameEnd} from "./blueprintGraphJson
 export type {BlueprintEdit, BlueprintPinEnd, BlueprintState} from "./blueprintGraphJson";
 export {hitAt, nodeAt, nodesInRect, pinAt, wireAt} from "./blueprintHits";
 export type {BlueprintHit, BlueprintHitReach} from "./blueprintHits";
-export {blueprintLayoutOf, NODE_FOOTER_HEIGHT, NODE_HEADER_HEIGHT, nodeLayoutOf, PIN_ROW_HEIGHT, pinLayoutOf, PROVISIONAL_BODY_ROWS} from "./blueprintLayout";
-export type {BlueprintGraphLayout, BlueprintNodeLayout, BlueprintPinLayout, BlueprintWire} from "./blueprintLayout";
+export {blueprintLayoutOf, NODE_FOOTER_HEIGHT, NODE_HEADER_HEIGHT, nodeLayoutOf, PIN_ROW_HEIGHT, pinLayoutOf, PROVISIONAL_BODY_ROWS, settingRowOf} from "./blueprintLayout";
+export type {BlueprintGraphLayout, BlueprintNodeLayout, BlueprintPinLayout, BlueprintSettingLayout, BlueprintWire} from "./blueprintLayout";
 export {headerTextOf, REPLAY_BADGES, REPLAY_TEXTS} from "./blueprintReplayNotes";
 export {commitLiteralText, editableLiteralOf, literalEditText, parsedLiteralText, sameLiteralTarget, toggleLiteral} from "./blueprintLiteralEdits";
 export type {BlueprintEditableLiteral, BlueprintLiteralCommit, BlueprintLiteralTarget} from "./blueprintLiteralEdits";
@@ -127,7 +129,20 @@ export {ENTITY_PIN_TYPE, isEntityPinType, literalCharactersOf, literalControlOf,
 export type {BlueprintLiteralControl, BlueprintLiteralValue} from "./blueprintLiteralShown";
 export {assetPicksOf, commitLiteralPick, entityPicksOf, LINK_SELF_LABEL, linkSelf, NO_PICK, SELF_NODE_TYPE, SELF_PICK, SELF_PICK_LABEL} from "./blueprintLiteralPicks";
 export type {BlueprintLiteralPick, BlueprintLiteralPickKind} from "./blueprintLiteralPicks";
-export {chooseNodeSetting, nodeSettingKeysOf, settingChoicesOf, withSettingChosen} from "./blueprintNodeSettings";
+export {
+    chooseNodeSetting,
+    editedSettingsOf,
+    filterSettingsOf,
+    NO_SETTING_LABEL,
+    nodeSettingKeysOf,
+    pickableSettingsOf,
+    settingCharactersOf,
+    settingChoicesOf,
+    settingTextOf,
+    withSettingChosen,
+} from "./blueprintNodeSettings";
+export {isSettingTarget, pickableSettingOf, sameFieldTarget} from "./blueprintSettingPicks";
+export type {BlueprintNodeFieldTarget, BlueprintPickableSetting, BlueprintSettingTarget} from "./blueprintSettingPicks";
 export {
     ADD_FILTER_COMPONENT_LABEL,
     addNodeListedName,
@@ -159,7 +174,7 @@ export {decodedParametersIn, freshParameterName, parameterNameProblem} from "./b
 export type {BlueprintParameterList} from "./blueprintParameterEdits";
 export {ANY_PIN_TYPE, checkConnection, describePinType, EXEC_PIN_TYPE, linkAccepts, PENDING_ENTITY_PIN_TYPE} from "./blueprintPinRules";
 export type {BlueprintConnectionCheck, BlueprintPinTarget} from "./blueprintPinRules";
-export {graphProblems, nodeIdOfGeneratedLine, problemsByNode} from "./blueprintProblems";
+export {graphProblems, nodeIdOfGeneratedLine, problemsByNode, worstSeverityOf} from "./blueprintProblems";
 export {blueprintProblemText} from "./blueprintProblemText";
 export type {BlueprintProblemPlace} from "./blueprintProblemText";
 export {BLUEPRINT_REPORT_DELAY_MS} from "./blueprintReportFeed";
