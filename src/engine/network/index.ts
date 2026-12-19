@@ -207,7 +207,7 @@ export {GhostPrediction, PREDICTION_HISTORY_CAPACITY_TICKS} from "./ghostPredict
 export {NO_SIMULATED_TICK, PredictionTick} from "./predictionTick";
 export {PredictedSimulationGroup} from "./predictedSimulationGroup";
 export {PredictedMotionSystem} from "./predictedMotionSystem";
-export {spawnGhost} from "./spawnGhost";
+export {spawnGhost, spawnGhostOwnedLike} from "./spawnGhost";
 export {ClientPrediction, MAX_PREDICTED_STEPS_PER_UPDATE, MAX_RESIMULATED_TICKS} from "./clientPrediction";
 export {PredictionCorrectionDrawSystem, PredictionCorrectionRestoreSystem} from "./predictionCorrectionSystems";
 export {LagCompensated} from "./lagCompensated";

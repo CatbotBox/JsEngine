@@ -2,6 +2,7 @@ import type {BlueprintVariable} from "../../engine/blueprints/blueprintDocument"
 import {isAssetPath, isBlueprintAssetType} from "../../engine/blueprints/blueprintValues";
 import type {BlueprintAssetType, BlueprintValueType} from "../../engine/blueprints/blueprintValues";
 import type {CustomEvent} from "./blueprintCustomEvents";
+import type {PrefabRootComponents} from "./blueprintPrefabRoots";
 
 export type BlueprintTypeRole = "component" | "resource";
 
@@ -56,6 +57,7 @@ export interface BlueprintCatalog {
     readonly assets: ReadonlyMap<BlueprintAssetType, ReadonlySet<string>>;
     readonly scenes: ReadonlySet<string>;
     readonly functions: ReadonlyMap<string, BlueprintCatalogFunction>;
+    readonly prefabRootComponents?: PrefabRootComponents;
 }
 
 export interface SchemaFieldShape {

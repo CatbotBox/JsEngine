@@ -2,14 +2,15 @@ import {FieldAccess} from "./blueprintAccess";
 import {BodyEmitter} from "./blueprintBody";
 import type {OwnFieldWrite} from "./blueprintBody";
 import {
-    BEFORE_TRANSLATION_GROUP,
     COMMAND_BUFFER_OF,
     COMPONENT_LOOKUP,
     ENTITIES_INCLUDING_DISABLED,
     ENTITY_TYPE,
     INCLUDING_DISABLED,
     INPUT_RESOURCE,
+    INTERPOLATED_GHOST,
     NETWORK_ROLES,
+    PREDICTION_TICK,
     RESOLVE_INPUT_ACTIONS,
     RESOLVED_INPUT_ACTIONS_TYPE,
     SYSTEM_CLASS,
@@ -34,6 +35,7 @@ import type {
 import {ENTITY_ROW_KEY, PassEmitter, ROW_PARAMETER} from "./blueprintPass";
 import type {RowMode} from "./blueprintPass";
 import {EXEC_THEN} from "./blueprintPins";
+import {graphSystemGroupOf} from "./blueprintPrediction";
 import {queryArgumentsText, queryNameHint} from "./blueprintQueryText";
 import type {BlueprintProblems} from "./blueprintProblems";
 import type {BlueprintScope} from "./blueprintScope";
@@ -43,6 +45,7 @@ import {NO_STEPS_CONSTANT, NO_STEPS_VALUE} from "./nodes/input";
 const OWNERS_MEMBER = "_owners";
 const UNSTARTED_MEMBER = "_unstarted";
 const ACTIONS_MEMBER = "_actions";
+const PREDICTION_TICK_MEMBER = "_predictionTick";
 const BEGIN_CALLBACK = "_beginRow";
 const UPDATE_CALLBACK = "_updateRow";
 const MEMBER_PREFIX = "_";
@@ -93,7 +96,7 @@ export interface SystemLines {
 }
 
 export class SystemEmitter extends BodyEmitter {
-    private readonly members = new BlueprintNames([OWNERS_MEMBER, UNSTARTED_MEMBER, ACTIONS_MEMBER, BEGIN_CALLBACK, UPDATE_CALLBACK]);
+    private readonly members = new BlueprintNames([OWNERS_MEMBER, UNSTARTED_MEMBER, ACTIONS_MEMBER, PREDICTION_TICK_MEMBER, BEGIN_CALLBACK, UPDATE_CALLBACK]);
     private readonly begin = new PassEmitter("begin");
     private readonly update = new PassEmitter("update");
     private readonly access: FieldAccess;
@@ -102,6 +105,7 @@ export class SystemEmitter extends BodyEmitter {
     private readonly systemMembers = new Map<string, SystemMember>();
     private readonly actions: string[] = [];
     private inputUsed = false;
+    private predictionTickUsed = false;
 
     public constructor(module: BlueprintModule, scope: BlueprintScope, graph: BlueprintGraph, problems: BlueprintProblems, trace: BlueprintTraceLines) {
         super(module, scope, graph, problems, trace);
@@ -154,6 +158,20 @@ export class SystemEmitter extends BodyEmitter {
         const member = this.members.claim(`${MEMBER_PREFIX}${identifierFrom(nameHint)}`);
         this.systemMembers.set(key, {member, initializer, nodeId});
         return `this.${member}`;
+    }
+
+    protected actionReference(action: string): string {
+        if (!this.actions.includes(action)) this.actions.push(action);
+        return propertyAccess(`this.${ACTIONS_MEMBER}`, action);
+    }
+
+    protected predictionTick(): string {
+        this.predictionTickUsed = true;
+        return `this.${PREDICTION_TICK_MEMBER}`;
+    }
+
+    protected readOwnComponent(pass: PassEmitter, owner: BlueprintFieldOwner, typeText: string): BlueprintExpression {
+        return this.access.readComponent(pass, owner, typeText);
     }
 
     protected entityQuery(nodeId: string, filter: EntityFilter): string {
@@ -219,10 +237,6 @@ export class SystemEmitter extends BodyEmitter {
             input: () => {
                 this.inputUsed = true;
                 return INPUT_LOCAL;
-            },
-            actionReference: action => {
-                if (!this.actions.includes(action)) this.actions.push(action);
-                return propertyAccess(`this.${ACTIONS_MEMBER}`, action);
             },
             frameState: (nameHint, kind, initializer) => {
                 const member = this.members.claim(`${MEMBER_PREFIX}${identifierFrom(nameHint)}`);
@@ -318,7 +332,7 @@ export class SystemEmitter extends BodyEmitter {
             this.fieldLines(out, actionTable);
             out.line("");
             out.line("protected override systemGroup() {");
-            out.indented(() => out.line(`return ${module.value(BEFORE_TRANSLATION_GROUP)};`));
+            out.indented(() => out.line(`return ${module.value(graphSystemGroupOf(settings))};`));
             out.line("}");
             this.orderLines(out, "updateAfter", settings.after, system);
             this.orderLines(out, "updateBefore", settings.before, system);
@@ -340,15 +354,21 @@ export class SystemEmitter extends BodyEmitter {
     }
 
     private fieldLines(out: BlueprintLines, actionTable: string | undefined): void {
-        const own = this.module.componentName;
-        if (this.update.hasEvents) out.line(`private readonly ${OWNERS_MEMBER} = this.createEntityQuery([${own}]);`);
-        if (this.begin.hasEvents) out.line(`private readonly ${UNSTARTED_MEMBER} = this.createEntityQuery([${own}], [${this.module.tagName}]);`);
+        if (this.update.hasEvents) out.line(`private readonly ${OWNERS_MEMBER} = this.createEntityQuery(${this.ownersQueryText([])});`);
+        if (this.begin.hasEvents) out.line(`private readonly ${UNSTARTED_MEMBER} = this.createEntityQuery(${this.ownersQueryText([this.module.tagName])});`);
         for (const lookup of this.access.lookups.values()) out.line(`private readonly ${lookup.member} = new ${this.module.value(COMPONENT_LOOKUP)}(this, ${lookup.className});`);
         for (const member of this.systemMembers.values()) out.line(`private readonly ${member.member} = ${member.initializer};`, member.nodeId);
         if (actionTable !== undefined) out.line(`private ${ACTIONS_MEMBER}!: ${this.module.type(RESOLVED_INPUT_ACTIONS_TYPE)}<typeof ${actionTable}>;`);
         for (const resource of this.access.resources.values()) out.line(`private ${resource.member}!: ${resource.className};`);
+        if (this.predictionTickUsed) out.line(`private ${PREDICTION_TICK_MEMBER}!: ${this.module.type(PREDICTION_TICK)};`);
         for (const state of this.frameStates) out.line(`private ${state.member} = ${state.kind === "flag" ? "false" : this.noSteps()};`, state.nodeId);
         for (const value of this.frameValues.values()) out.line(`private ${value.member}!: ${value.type};`, value.nodeId);
+    }
+
+    private ownersQueryText(excluded: readonly string[]): string {
+        const without = this.predicted ? [...excluded, this.module.value(INTERPOLATED_GHOST)] : excluded;
+        const owners = `[${this.module.componentName}]`;
+        return without.length === 0 ? owners : `${owners}${LIST_SEPARATOR}[${without.join(LIST_SEPARATOR)}]`;
     }
 
     private orderLines(out: BlueprintLines, method: string, systems: readonly string[], system: string): void {
@@ -385,6 +405,7 @@ export class SystemEmitter extends BodyEmitter {
         out.line("onUpdate(): void {");
         out.indented(() => {
             out.line(this.trace.resolve(this.scope.document.component.name, this.scope.path));
+            if (this.predictionTickUsed) out.line(`this.${PREDICTION_TICK_MEMBER} = ${THIS_WORLD}.resources.get(${this.module.value(PREDICTION_TICK)});`);
             if (this.inputUsed) out.line(`const ${INPUT_LOCAL} = ${THIS_WORLD}.resources.get(${this.module.value(INPUT_RESOURCE)});`);
             for (const resource of this.access.resources.values()) out.line(`this.${resource.member} = ${THIS_WORLD}.resources.get(${resource.className});`);
             const begin = names.get(this.begin);
@@ -417,6 +438,12 @@ export class SystemEmitter extends BodyEmitter {
         for (const line of this.trace.streams(traced, plain)) out.line(line);
     }
 
+    private startingOnceLine(out: BlueprintLines, pass: PassEmitter): void {
+        const [firstBegin] = pass.events;
+        const unchanged = pass.writes ? ` ${this.module.value(UNCHANGED)}` : "";
+        out.line(`if (${this.module.value(COMMAND_BUFFER_OF)}(${THIS_WORLD}).hasPendingWrite(${ROW_PARAMETER}.${ENTITY_ROW_KEY}, ${this.module.tagName})) return${unchanged};`, firstBegin);
+    }
+
     private callbackLines(out: BlueprintLines, pass: PassEmitter, callback: string, names: ReadonlyMap<PassEmitter, PassNames>): void {
         if (!pass.hasEvents) return;
         const passNames = names.get(pass);
@@ -425,6 +452,7 @@ export class SystemEmitter extends BodyEmitter {
         out.line("");
         out.line(`private readonly ${callback} = (${parameter}): ${returns} => {`);
         out.indented(() => {
+            if (pass === this.begin && this.predicted) this.startingOnceLine(out, pass);
             if (pass.writes) out.line(`let ${WROTE_LOCAL} = false;`);
             out.append(pass.lines.lines);
             if (pass === this.begin) {

@@ -26,6 +26,7 @@ function paletteOf(reported: BlueprintReportResponse, type: string): string[] {
 describe("blueprint report for functions and custom events", () => {
     test("the palette offers a Call Function entry per callable project function, grouped by its file", () => {
         expect(paletteOf(report("scripts"), "script.call")).toEqual([
+            "scripts/glideLog: Call recordGlide {\"function\":\"scripts/glideLog#recordGlide\"}",
             "scripts/scoring: Call announce {\"function\":\"scripts/scoring#announce\"}",
             "scripts/scoring: Call awardBonus {\"function\":\"scripts/scoring#awardBonus\"}",
             "scripts/scoring: Call scaledPoints {\"function\":\"scripts/scoring#scaledPoints\"}",

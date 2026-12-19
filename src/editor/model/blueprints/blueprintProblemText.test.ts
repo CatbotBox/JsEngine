@@ -23,6 +23,11 @@ describe("blueprint problem text", () => {
         ]);
     });
 
+    test("a node's problem about a graph setting, such as a node a predicted graph cannot use, names the setting the way the graph's problems do", () => {
+        expect(blueprintProblemText(onNode("step", "settings.predicted"), "onItsNode")).toBe(`predicted: ${MESSAGE}`);
+        expect(blueprintProblemText(onNode("step", "settings.predicted"), "inTheGraph")).toBe(`step predicted: ${MESSAGE}`);
+    });
+
     test("a graph's problem names the Inspector setting, list, variable or function part instead of its path in the file", () => {
         const subjects = [
             "component.requires[0]", "settings.after[2]", "settings.before[0]", "component.name", "settings.predicted", "variables[1].name", "variables[0].default",

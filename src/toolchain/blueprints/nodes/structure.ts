@@ -1,8 +1,8 @@
 import {PREFAB_ASSET_TYPE_NAME} from "../../../engine/scene/fieldSchema";
-import {LOCAL_POSITION, PARENT, PREFAB_SPAWNER, REQUIRE_PREFAB, VEC} from "../blueprintEngineNames";
+import {LOCAL_POSITION, NULL_ENTITY, PARENT, PREFAB_SPAWNER, REQUIRE_PREFAB, SPAWN_GHOST_OWNED_LIKE, VEC} from "../blueprintEngineNames";
 import {propertyAccess} from "../blueprintNames";
-import {atomic, NO_SETTINGS} from "../blueprintNodeDefinition";
-import type {StatementContext, StatementNodeDefinition} from "../blueprintNodeDefinition";
+import {atomic, compound, NO_SETTINGS} from "../blueprintNodeDefinition";
+import type {GhostSpawn, StatementContext, StatementNodeDefinition} from "../blueprintNodeDefinition";
 import {dataInput, dataOutput, EXEC_THEN, execInput, execOutput, optionalInput, PENDING_ENTITY} from "../blueprintPins";
 import type {BlueprintPin} from "../blueprintPins";
 
@@ -20,6 +20,7 @@ const ENABLED_HINT = "ENABLED";
 const DISABLED_HINT = "DISABLED";
 const ENABLED_VALUE = "true";
 const DISABLED_VALUE = "false";
+const GHOST_SPAWN: GhostSpawn = {prefabPin: PREFAB_PIN};
 
 function entityWritePins(...inputs: readonly BlueprintPin[]): readonly BlueprintPin[] {
     return [execInput(), dataInput(ENTITY_PIN, PENDING_ENTITY), ...inputs, execOutput()];
@@ -70,9 +71,29 @@ function emitAddComponent(context: StatementContext): void {
     emitCommand(context, entity => `addComponent(${entity}, ${added})`);
 }
 
-function emitSpawn(context: StatementContext): void {
+function requiredPrefab(context: StatementContext): string {
     const label = JSON.stringify(`${context.nodeId}.${PREFAB_PIN}`), file = JSON.stringify(context.sourcePath);
-    const prefab = `${context.value(REQUIRE_PREFAB)}(${context.input(PREFAB_PIN).text}, ${label}, ${file})`;
+    return `${context.value(REQUIRE_PREFAB)}(${context.input(PREFAB_PIN).text}, ${label}, ${file})`;
+}
+
+function positionLine(context: StatementContext, spawned: string): string {
+    return `${context.value(VEC)}.copy(${spawned}.rootComponent(${context.value(LOCAL_POSITION)}).xyz, ${context.input(POSITION_PIN).text});`;
+}
+
+function emitGhostSpawn(context: StatementContext): void {
+    const spawned = context.local(SPAWNED_HINT);
+    context.line(`const ${spawned} = ${context.value(SPAWN_GHOST_OWNED_LIKE)}(${context.world}, ${context.commandBuffer()}, ${requiredPrefab(context)}, ${context.selfEntity()});`);
+    if (context.isGiven(POSITION_PIN)) context.line(`if (${spawned} !== undefined) ${positionLine(context, spawned)}`);
+    context.give(SPAWNED_PIN, compound(`${spawned}?.root ?? ${context.value(NULL_ENTITY)}`));
+    context.exec(EXEC_THEN);
+}
+
+function emitSpawn(context: StatementContext): void {
+    if (context.predicted) {
+        emitGhostSpawn(context);
+        return;
+    }
+    const prefab = requiredPrefab(context);
     const spawn = `${context.world}.resources.get(${context.value(PREFAB_SPAWNER)}).spawn(${context.commandBuffer()}, ${prefab})`;
     const positioned = context.isGiven(POSITION_PIN);
     if (!positioned && !context.isRead(SPAWNED_PIN)) {
@@ -82,7 +103,7 @@ function emitSpawn(context: StatementContext): void {
     }
     const spawned = context.local(SPAWNED_HINT);
     context.line(`const ${spawned} = ${spawn};`);
-    if (positioned) context.line(`${context.value(VEC)}.copy(${spawned}.rootComponent(${context.value(LOCAL_POSITION)}).xyz, ${context.input(POSITION_PIN).text});`);
+    if (positioned) context.line(positionLine(context, spawned));
     context.give(SPAWNED_PIN, atomic(`${spawned}.root`));
     context.exec(EXEC_THEN);
 }
@@ -93,6 +114,7 @@ export const SPAWN_PREFAB_NODE: StatementNodeDefinition = {
     category: STRUCTURE_CATEGORY,
     kind: "statement",
     settings: NO_SETTINGS,
+    ghostSpawn: GHOST_SPAWN,
     pins: () => [execInput(), dataInput(PREFAB_PIN, PREFAB_ASSET_TYPE_NAME), optionalInput(POSITION_PIN, "vec3"), execOutput(), dataOutput(SPAWNED_PIN, PENDING_ENTITY)],
     emit: emitSpawn,
 };

@@ -5,6 +5,7 @@ import type {BlueprintCatalog} from "./blueprintCatalog";
 import {orderableSystemsOf, requirableComponentsOf} from "./blueprintCatalogNames";
 import {CUSTOM_EVENT_NODE_TYPE} from "./blueprintInteropNames";
 import {blueprintPaletteOf} from "./blueprintPalette";
+import {graphSystemGroupOf} from "./blueprintPrediction";
 import {BlueprintScope} from "./blueprintScope";
 
 export interface KeyedPalette {
@@ -37,7 +38,7 @@ function customEventsOf(document: BlueprintDocument): unknown[] {
 }
 
 function scopeKeyOf(document: BlueprintDocument, path: string): string {
-    return JSON.stringify([path, document.component.name, document.component.requires, document.variables, functionSignaturesOf(document), customEventsOf(document)]);
+    return JSON.stringify([path, document.component.name, document.component.requires, document.settings.predicted, document.variables, functionSignaturesOf(document), customEventsOf(document)]);
 }
 
 function palettesKeptFor(catalog: BlueprintCatalog): Map<string, KeyedPalette> {
@@ -51,7 +52,7 @@ export function keyedPaletteOf(document: BlueprintDocument, catalog: BlueprintCa
     const scopeKey = scopeKeyOf(document, path);
     const found = kept.get(scopeKey);
     if (found !== undefined) return found;
-    const computed = keyedPalette(blueprintPaletteOf(new BlueprintScope(document, catalog, path)), requirableComponentsOf(catalog, path), orderableSystemsOf(catalog, path));
+    const computed = keyedPalette(blueprintPaletteOf(new BlueprintScope(document, catalog, path)), requirableComponentsOf(catalog, path), orderableSystemsOf(catalog, path, graphSystemGroupOf(document.settings).name));
     kept.set(scopeKey, computed);
     for (const oldest of [...kept.keys()].slice(0, kept.size - PALETTES_KEPT_PER_CATALOG)) kept.delete(oldest);
     return computed;

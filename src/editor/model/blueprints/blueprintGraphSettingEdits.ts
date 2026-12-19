@@ -49,6 +49,10 @@ export function withRoles(state: BlueprintState, roles: BlueprintRoles): Bluepri
     return withPartValue(state, "settings", "roles", roles);
 }
 
+export function withPredicted(state: BlueprintState, predicted: boolean): BlueprintState {
+    return withPartValue(state, "settings", "predicted", predicted);
+}
+
 export function namesListedIn(state: BlueprintState, list: BlueprintNameList): readonly string[] {
     return listItemsOf(state, list).filter((item): item is string => typeof item === "string");
 }

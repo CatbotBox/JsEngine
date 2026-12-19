@@ -9,7 +9,7 @@ import {Children} from "@jsengine/engine/translation";
 import {UiBox, UiOffset, UiPicker, UiPickerState, UiRect, UiScale, UiTabs, UiTabsState, UiText, UiTooltip, UiTreeIndex} from "@jsengine/engine/ui";
 import {UI_LINE_FLOATS, UI_LINE_X0, UI_LINE_Y0, UiLines} from "@jsengine/engine/ui/lines";
 import type {EditorBlueprintNodeTrace, EditorBlueprintTraceEvent, EditorMode, SetBlueprintDebugRequest} from "../../editorProtocol";
-import {UNZOOMED} from "../../model/blueprints";
+import {REPLAY_BADGES, REPLAY_TEXTS, UNZOOMED} from "../../model/blueprints";
 import type {BlueprintPoint, BlueprintReportPinDirection} from "../../model/blueprints";
 import {savedTextOf} from "../../model/blueprints/blueprintFileAccess";
 import {GRAPH_PATH, sampleText, TEST_PALETTE} from "../../model/blueprints/blueprintTestGraph";
@@ -40,6 +40,7 @@ const GRAPH_PROBLEM_TEXT = "Runs after: no system is named Motion";
 const COMMAND = {ctrl: true};
 const HEADER_PART = 0;
 const TITLE_NAME = "blueprintNode.title";
+const BADGE_NAME = "blueprintNode.badge";
 const BREAKPOINT_GLYPH_NAME = "blueprintNode.breakpoint";
 const VALUE_NAME = "blueprintNode.value";
 const BREAKPOINT_BUTTON = "breakpoint";
@@ -309,6 +310,22 @@ for (const backend of BACKENDS) {
             const texts: string[] = [];
             new EntityQuery(app.world, [UiText]).stream({read: {text: UiText}}).forEach(({text}) => texts.push(text.text));
             expect(texts.includes(problem)).toBe(true);
+        });
+
+        test("in a predicted graph a side-effect node and a spawn node carry a badge in their header that their tooltip and details explain", async () => {
+            app = new BlueprintViewTestWorld(new MemoryPlatform(), backend);
+            app.replays = new Map([["print", "skipped"], ["add", "spawnsGhost"]]);
+            await app.open(GRAPH_PATH, sampleText());
+            const badgeOf = (nodeId: string): string | undefined => {
+                const badge = headerPartsOf(nodeId).find(part => app.world.entityManager.nameOf(part) === BADGE_NAME);
+                return badge === undefined ? undefined : app.component(badge, UiText).text;
+            };
+            expect([badgeOf("print"), badgeOf("add"), badgeOf("tick")]).toEqual([REPLAY_BADGES.skipped, REPLAY_BADGES.spawnsGhost, undefined]);
+            expect([app.component(named("blueprintNode.print"), UiTooltip).text, app.component(named("blueprintNode.add"), UiTooltip).text]).toEqual([REPLAY_TEXTS.skipped, REPLAY_TEXTS.spawnsGhost]);
+            await click(headerPoint("print"));
+            const texts: string[] = [];
+            new EntityQuery(app.world, [UiText]).stream({read: {text: UiText}}).forEach(({text}) => texts.push(text.text));
+            expect(texts.includes(REPLAY_TEXTS.skipped)).toBe(true);
         });
 
         test("picking a graph's tab shows that graph, a middle click closes it, and with no graph left the panel says how to open one while the Scene view stays", async () => {
