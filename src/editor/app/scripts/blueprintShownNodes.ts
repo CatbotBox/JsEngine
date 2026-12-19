@@ -1,8 +1,9 @@
 import type {TextColor} from "@jsengine/engine/rendering";
 import type {SceneJsonObject} from "@jsengine/engine/scene";
 import type {BlueprintTraceValues} from "../../model/blueprintDebugTraces";
-import {blueprintProblemText, EXEC_PIN_TYPE, literalControlOf, literalTextOf, pinReference, REPLAY_BADGES, REPLAY_TEXTS, settingTextOf, shownLiteralValue, traceValueText} from "../../model/blueprints";
+import {blueprintProblemText, EXEC_PIN_TYPE, literalControlOf, literalTextOf, pinReference, REPLAY_BADGES, REPLAY_TEXTS, settingTextOf, shownLiteralValue, traceValueText, worstSeverityOf} from "../../model/blueprints";
 import type {BlueprintNodeLayout, BlueprintPinLayout, BlueprintReportProblem, BlueprintSettingLayout} from "../../model/blueprints";
+import {problemColorOf} from "./blueprintLook";
 import type {EditorAppBlueprintLook} from "./blueprintLook";
 import type {BlueprintNodeBox} from "./blueprintNodeBoxes";
 import {rowCountOf} from "./blueprintNodeBoxes";
@@ -60,7 +61,8 @@ function headerColorOf(node: BlueprintNodeLayout, facts: BlueprintNodeFacts, loo
     if (look.outlinesOrNone !== undefined) return look.headers[nodeKindOf(node)];
     if (facts.hit) return look.debug.hit;
     if (facts.selected) return look.selection;
-    if (facts.problems.length > 0) return look.problem;
+    const severity = worstSeverityOf(facts.problems);
+    if (severity !== undefined) return problemColorOf(look, severity);
     return facts.ran ? look.debug.ran : look.headers[nodeKindOf(node)];
 }
 

@@ -20,6 +20,7 @@ const STATEMENT_PALETTE_INDEX = 24;
 const EXPRESSION_PALETTE_INDEX = 22;
 const UNKNOWN_PALETTE_INDEX = 239;
 const SELECTION_PALETTE_INDEX = 130;
+const WARNING_PALETTE_INDEX = 142;
 const ASSET_PALETTE_INDEX = 208;
 const RAN_PALETTE_INDEX = 29;
 const HIT_PALETTE_INDEX = 129;
@@ -76,6 +77,7 @@ export const CELLS_BLUEPRINT_LOOK: EditorAppBlueprintLook = {
     },
     selection: TextColor.palette(SELECTION_PALETTE_INDEX),
     problem: TextColor.RED,
+    warning: TextColor.palette(WARNING_PALETTE_INDEX),
     outlinesOrNone: undefined,
     glyphsOrNone: {exec: "▶", openExec: "▷", data: "●", openData: "○"},
     markersOrNone: undefined,
