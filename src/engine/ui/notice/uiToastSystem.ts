@@ -48,6 +48,7 @@ export class UiToastSystem extends System {
         const pending = toasts.pending.splice(0);
         for (const shown of pending.slice(Math.max(NO_TOASTS, pending.length - maxVisible))) this.show(toasts, shown, theme);
         while (toasts.live.length > maxVisible) this.dismiss(toasts, toasts.live[OLDEST]);
+        if (toasts.live.length > NO_TOASTS) this.world.wake();
     }
 
     private toastOf(entity: Entity): UiToast | undefined {

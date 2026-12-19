@@ -21,6 +21,7 @@ export class UiLines extends UiNodeComponent {
     private _points = new Float64Array(INITIAL_CAPACITY_LINES * UI_LINE_FLOATS);
     private _colors = new Int32Array(INITIAL_CAPACITY_LINES);
     private _thicknesses = new Uint8Array(INITIAL_CAPACITY_LINES);
+    private _version = 0;
 
     public get count(): number {
         return this._count;
@@ -38,8 +39,13 @@ export class UiLines extends UiNodeComponent {
         return this._thicknesses;
     }
 
+    public get version(): number {
+        return this._version;
+    }
+
     public clear(): void {
         this._count = 0;
+        this._version++;
     }
 
     public line(x0: number, y0: number, x1: number, y1: number, color: TextColor, thickness: number = DEFAULT_LINE_THICKNESS): void {
@@ -53,6 +59,7 @@ export class UiLines extends UiNodeComponent {
         this._colors[line] = color as number;
         this._thicknesses[line] = thicknessOf(thickness);
         this._count = line + 1;
+        this._version++;
     }
 
     public polyline(xs: readonly number[], ys: readonly number[], color: TextColor, thickness: number = DEFAULT_LINE_THICKNESS): void {
@@ -76,4 +83,4 @@ export class UiLines extends UiNodeComponent {
     }
 }
 
-export type ReadonlyUiLines = Pick<UiLines, "count" | "points" | "colors" | "thicknesses">;
+export type ReadonlyUiLines = Pick<UiLines, "count" | "points" | "colors" | "thicknesses" | "version">;

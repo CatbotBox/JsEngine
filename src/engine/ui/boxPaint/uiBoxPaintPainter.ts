@@ -34,22 +34,36 @@ export class UiBoxPaintPainter implements UiDrawPainter<UiPixelPaintTarget> {
     private _radiusUnits = SQUARE_CORNER_UNITS;
     private _widthUnits = 0;
     private _heightUnits = 0;
+    private _version = 0;
     private readonly _visible = new SnappedUiRect();
 
     public get drawsAnything(): boolean {
         return this._fillOpacity > NO_FILL || this._edges !== NO_EDGES;
     }
 
+    public contentVersion(): number {
+        return this._version;
+    }
+
     public configure(paint: Readonly<UiBoxPaint>, boxOrNone: Readonly<UiBox> | undefined, stateBits: number, widthUnits: number, heightUnits: number): this {
         const line = hairlineColorOf(paint, boxOrNone, stateBits);
-        this._fillOpacity = TextColor.isDefault(paint.fillColor) ? NO_FILL : clampedOpacity(paint.fillOpacity);
-        this._fillRgb = resolveTextColorRgb(paint.fillColor, DEFAULT_TEXT_BACKGROUND_RGB);
-        this._edges = TextColor.isDefault(line) ? NO_EDGES : EDGE_BITS[paint.hairlineEdges] ?? NO_EDGES;
-        this._lineRgb = resolveTextColorRgb(line, DEFAULT_TEXT_FOREGROUND_RGB);
-        this._linePx = Math.max(MIN_HAIRLINE_PX, Math.round(paint.hairlinePx) || MIN_HAIRLINE_PX);
-        this._radiusUnits = boxOrNone?.cornerRadius ?? SQUARE_CORNER_UNITS;
+        const fillOpacity = TextColor.isDefault(paint.fillColor) ? NO_FILL : clampedOpacity(paint.fillOpacity);
+        const fillRgb = resolveTextColorRgb(paint.fillColor, DEFAULT_TEXT_BACKGROUND_RGB);
+        const edges = TextColor.isDefault(line) ? NO_EDGES : EDGE_BITS[paint.hairlineEdges] ?? NO_EDGES;
+        const lineRgb = resolveTextColorRgb(line, DEFAULT_TEXT_FOREGROUND_RGB);
+        const linePx = Math.max(MIN_HAIRLINE_PX, Math.round(paint.hairlinePx) || MIN_HAIRLINE_PX);
+        const radiusUnits = boxOrNone?.cornerRadius ?? SQUARE_CORNER_UNITS;
+        if (fillOpacity === this._fillOpacity && fillRgb === this._fillRgb && edges === this._edges && lineRgb === this._lineRgb && linePx === this._linePx
+            && radiusUnits === this._radiusUnits && widthUnits === this._widthUnits && heightUnits === this._heightUnits) return this;
+        this._fillOpacity = fillOpacity;
+        this._fillRgb = fillRgb;
+        this._edges = edges;
+        this._lineRgb = lineRgb;
+        this._linePx = linePx;
+        this._radiusUnits = radiusUnits;
         this._widthUnits = widthUnits;
         this._heightUnits = heightUnits;
+        this._version++;
         return this;
     }
 

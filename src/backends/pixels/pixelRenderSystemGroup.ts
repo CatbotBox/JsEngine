@@ -5,6 +5,9 @@ import {RenderingSystemGroup} from "../../engine/rendering/renderingSystemGroup"
 import {ScreenSize} from "../../engine/rendering/screenSize";
 import {cameraComponentsOf, RENDER_CAMERA_OVERRIDE_ERROR, RenderCameraOverride, renderCameraComponents, renderTargetCamera, RenderTargetCameras} from "../../engine/rendering/renderCameraOverride";
 import {TextColor} from "../../engine/rendering/textColor";
+import {DrawnPasses, FrameRedraw} from "../../engine/rendering/frameRedraw";
+import {SnappedUiRect} from "../../engine/ui/node/uiSnapping";
+import {isPartialRedrawPass} from "./partialRedraw";
 import {PixelCameraSizingSystem} from "./pixelCameraSizingSystem";
 import {PixelFramebuffer} from "./pixelFramebuffer";
 import {OPAQUE_ALPHA, TRANSPARENT_ALPHA} from "./pixelPacking";
@@ -24,6 +27,7 @@ const ERROR_TEXT_LEFT_PX = 0;
 const ERROR_TEXT_DEPTH = Number.NEGATIVE_INFINITY;
 const NO_WALKS = 0;
 const SINGLE_CAMERA = 1;
+const NOTHING_DRAWN = -1;
 
 interface PixelTargetState {
     readonly framebuffer: PixelFramebuffer;
@@ -47,6 +51,15 @@ export class PixelRenderSystemGroup extends SystemGroup {
     private readonly _targetCameras = new RenderTargetCameras();
     private readonly _targetStates = new Map<PixelRenderTarget, PixelTargetState>();
     private readonly _targetBacklogs = new Set<PresentationBacklog>();
+    private _drawnPresenter: PixelPresenter | undefined;
+    private _stopWakingOnResize: (() => void) | undefined;
+    private readonly _drawnPasses = new DrawnPasses();
+    private _drawnWidthPx = NOTHING_DRAWN;
+    private _drawnHeightPx = NOTHING_DRAWN;
+    private _drawnBackgroundRgb = NOTHING_DRAWN;
+    private _drawnPixelsPerScreenUnitX = NOTHING_DRAWN;
+    private _drawnBackgroundAlpha = NOTHING_DRAWN;
+    private readonly _changedArea = new SnappedUiRect();
 
     public get walkCount(): number {
         return this._walkCount;
@@ -83,20 +96,72 @@ export class PixelRenderSystemGroup extends SystemGroup {
         this.leaveTargets();
         const presenter = PixelPresenterResource.presenterOf(this.world);
         const size = presenter.size();
-        if (presenter.backlogged?.() === true || hasNoPixels(size)) return;
+        if (presenter.backlogged?.() === true) {
+            this.world.wake();
+            return;
+        }
+        if (hasNoPixels(size)) return;
         const framebuffer = this.world.resources.getOrCreate(PixelFramebuffer);
         const settings = this.world.resources.tryGet(PixelRenderSettings);
         const backgroundAlpha = presenter.overlaysScene === true ? TRANSPARENT_ALPHA : OPAQUE_ALPHA;
-        framebuffer.beginFrame(size, backgroundColorOf(settings), pixelsPerScreenUnitXOf(settings, size), backgroundAlpha);
-
+        const backgroundRgb = backgroundColorOf(settings), pixelsPerScreenUnitX = pixelsPerScreenUnitXOf(settings, size);
         const cameraError = this.cameraError();
+        const redrawRequested = this.world.resources.tryGet(FrameRedraw)?.takeRequest() === true;
+        const overlaysScene = presenter.overlaysScene === true;
+        const sameTarget = !redrawRequested && cameraError === undefined && presenter === this._drawnPresenter && size.widthPx === this._drawnWidthPx
+            && size.heightPx === this._drawnHeightPx && backgroundRgb === this._drawnBackgroundRgb && pixelsPerScreenUnitX === this._drawnPixelsPerScreenUnitX
+            && backgroundAlpha === this._drawnBackgroundAlpha;
+        if (sameTarget && !overlaysScene && this.passesDrawSameAsLastFrame()) {
+            presenter.repeatPresentedFrame?.();
+            return;
+        }
+        this.world.wake();
+        const changedArea = sameTarget ? this.changedAreaOfPasses(size.widthPx, size.heightPx, pixelsPerScreenUnitX) : undefined;
+        if (changedArea === undefined) framebuffer.beginFrame(size, backgroundRgb, pixelsPerScreenUnitX, backgroundAlpha);
+        else framebuffer.beginRedraw(changedArea, backgroundRgb, backgroundAlpha);
         if (cameraError === undefined) {
             this._walkCount++;
+            this._drawnPasses.remember(this.runningList.systems);
             super.onUpdate();
+            this.rememberDrawn(presenter, size.widthPx, size.heightPx, backgroundRgb, pixelsPerScreenUnitX, backgroundAlpha);
         } else {
             this.drawCameraError(framebuffer, cameraError);
+            this.forgetDrawn();
         }
-        presenter.present(framebuffer.toPixelFrame());
+        if (changedArea?.isEmpty === true && !overlaysScene) presenter.repeatPresentedFrame?.();
+        else presenter.present(framebuffer.toPixelFrame());
+    }
+
+    private changedAreaOfPasses(widthPx: number, heightPx: number, pixelsPerScreenUnitX: number): SnappedUiRect | undefined {
+        if (!this.runningList.walking) this.applyOrderChanges();
+        const passes = this.runningList.systems;
+        if (!this._drawnPasses.sameAsLastFrame(passes)) return undefined;
+        const changed = this._changedArea.set(widthPx, heightPx, 0, 0);
+        for (const pass of passes) {
+            const area = isPartialRedrawPass(pass) ? pass.changedAreaSinceLastFrame(widthPx, heightPx, pixelsPerScreenUnitX) : undefined;
+            if (area === undefined) return undefined;
+            if (area.left >= area.right || area.top >= area.bottom) continue;
+            changed.set(Math.min(changed.left, area.left), Math.min(changed.top, area.top), Math.max(changed.right, area.right), Math.max(changed.bottom, area.bottom));
+        }
+        return changed.isEmpty ? changed.set(0, 0, 0, 0) : changed;
+    }
+
+    private passesDrawSameAsLastFrame(): boolean {
+        if (!this.runningList.walking) this.applyOrderChanges();
+        return this._drawnPasses.drawSameAsLastFrame(this.runningList.systems);
+    }
+
+    private rememberDrawn(presenter: PixelPresenter, widthPx: number, heightPx: number, backgroundRgb: number, pixelsPerScreenUnitX: number, backgroundAlpha: number): void {
+        this._drawnPresenter = presenter;
+        this._drawnWidthPx = widthPx;
+        this._drawnHeightPx = heightPx;
+        this._drawnBackgroundRgb = backgroundRgb;
+        this._drawnPixelsPerScreenUnitX = pixelsPerScreenUnitX;
+        this._drawnBackgroundAlpha = backgroundAlpha;
+    }
+
+    private forgetDrawn(): void {
+        this._drawnPresenter = undefined;
     }
 
     private cameraError(): string[] | undefined {
@@ -118,6 +183,8 @@ export class PixelRenderSystemGroup extends SystemGroup {
     }
 
     private renderTargets(targets: readonly PixelRenderTarget[]): void {
+        this.forgetDrawn();
+        this.world.wake();
         this.forgetRemovedTargets(targets);
         this.registerTargetBacklogs(targets);
         const resources = this.world.resources;
@@ -197,10 +264,12 @@ export class PixelRenderSystemGroup extends SystemGroup {
     }
 
     override onEnable(): void {
+        this.forgetDrawn();
         this.world.renderers.add("cpu");
         super.onEnable();
         const presenter = PixelPresenterResource.presenterOf(this.world);
         presenter.start();
+        this._stopWakingOnResize = presenter.onResize(() => this.world.wake());
         if (reportsPresentation(presenter)) {
             this._presenterBacklog = presenter;
             this.world.presenterBacklogs.add(presenter);
@@ -210,6 +279,8 @@ export class PixelRenderSystemGroup extends SystemGroup {
 
     override onDisable(): void {
         PixelPresenterResource.presenterOf(this.world).stop();
+        this._stopWakingOnResize?.();
+        this._stopWakingOnResize = undefined;
         if (this._presenterBacklog !== undefined) {
             this.world.presenterBacklogs.remove(this._presenterBacklog);
             this._presenterBacklog = undefined;

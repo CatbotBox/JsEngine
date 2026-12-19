@@ -16,7 +16,9 @@ export const UI_DRAW_PAINTER = 5;
 export const UI_DRAW_FONT_TEXT = 6;
 
 export interface UiDrawPainter<Target = unknown> {
-    paint(target: Target, area: SnappedUiRect, clip: SnappedUiRect): void;
+    paint(target: Target, area: SnappedUiRect, clip: SnappedUiRect, shapeClipOrNone?: SnappedUiRect): void;
+    contentVersion?(): number;
+    stillShown?(area: SnappedUiRect, clip: SnappedUiRect): void;
 }
 
 export const UI_BORDER_NONE = 0;

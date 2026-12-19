@@ -17,6 +17,7 @@ import {ChangeStampCounter} from "./changeStampCounter";
 import {FrameLoopSettings, LoopTimingResolver} from "./frameLoopSettings";
 import type {LoopTiming} from "./frameLoopSettings";
 import {FrameRunner} from "./frameRunner";
+import type {IdleSleepOptions} from "./frameRunner";
 import {timerFrameScheduler} from "../platform/timerFrameScheduler";
 import {Event} from "../util/event";
 import type {App} from "./app";
@@ -65,6 +66,7 @@ export class World extends WorldSource {
     }
 
     private _frames: FrameRunner | undefined;
+    private _wokenThisFrame = false;
     private readonly _defaultFrameLoopSettings = new FrameLoopSettings();
     private readonly _loopTimingResolver = new LoopTimingResolver();
 
@@ -132,6 +134,19 @@ export class World extends WorldSource {
             return;
         }
         frames.start();
+    }
+
+    public sleepWhenIdle(options: IdleSleepOptions = {}): void {
+        (this._frames ??= this.createFrameRunner()).sleepWhenIdle(options);
+    }
+
+    public get sleeping(): boolean {
+        return this._frames?.sleeping === true;
+    }
+
+    public wake(): void {
+        this._wokenThisFrame = true;
+        this._frames?.wake();
     }
 
     public pause(): void {
@@ -213,6 +228,12 @@ export class World extends WorldSource {
         if (this.app?.quitPending === true) this.app.quitAfterFrame();
     }
 
+    private takeWake(): boolean {
+        const woken = this._wokenThisFrame;
+        this._wokenThisFrame = false;
+        return woken;
+    }
+
     private createFrameRunner(): FrameRunner {
         const platform = this.platform;
         const now = (): number => platform.now();
@@ -225,6 +246,7 @@ export class World extends WorldSource {
             simulate: tickDeltaMs => this.simulateTick(tickDeltaMs),
             present: (frameDeltaMs, tickAlpha) => this.presentFrame(frameDeltaMs, tickAlpha),
             finishFrame: () => this.finishFrame(),
+            takeWake: () => this.takeWake(),
         });
     }
 

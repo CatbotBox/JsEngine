@@ -1,5 +1,6 @@
 import {System} from "../../engine/core";
 import {RenderCameraOverride} from "../../engine/rendering/renderCameraOverride";
+import type {RedrawAwarePass} from "../../engine/rendering/frameRedraw";
 import type {RenderPassKind} from "../../engine/rendering/renderPasses";
 import type {TextColor} from "../../engine/rendering/textColor";
 import {glyphColumnsOf} from "../../engine/ui/text/textColumns";
@@ -27,6 +28,7 @@ import {
 } from "../../engine/ui/node/uiDrawList";
 import {UiDrawListSystem} from "../../engine/ui/node/uiDrawListSystem";
 import {UiLayoutSystem} from "../../engine/ui/node/uiLayoutSystem";
+import {UiDrawnFrame} from "../../engine/ui/node/uiDrawnFrame";
 import {UiRect} from "../../engine/ui/node/uiRect";
 import {UiScaleSnapping} from "../../engine/ui/node/uiScaleSnapping";
 import type {UiScaleRule} from "../../engine/ui/node/uiScaleSnapping";
@@ -76,13 +78,14 @@ function boxGlyphsOf(border: number, cornerRadius: number): BoxGlyphs | undefine
     }
 }
 
-export class UiCellPassSystem extends System {
+export class UiCellPassSystem extends System implements RedrawAwarePass {
     public static readonly renderPass: RenderPassKind = "ui";
 
     private readonly _nodes = this.createEntityQuery([UiRect]);
     private readonly _clip = new SnappedUiRect();
     private readonly _rect = new SnappedUiRect();
     private readonly _images = new UiCellImages();
+    private readonly _drawn = new UiDrawnFrame();
 
     override systemGroup() {
         return CellRenderSystemGroup;
@@ -95,10 +98,21 @@ export class UiCellPassSystem extends System {
         this.world.ensureSystemExists(UiDrawListSystem);
     }
 
+    public drawsSameAsLastFrame(): boolean {
+        const list = this.world.resources.tryGet(UiDrawList);
+        return this._drawn.drawsSame(list, this.drawsUi(), [this.spriteSettings()]);
+    }
+
+    private drawsUi(): boolean {
+        return this.world.resources.tryGet(RenderCameraOverride)?.uiEnabled !== false;
+    }
+
     onUpdate() {
         const grid = this.world.resources.tryGet(CellGrid);
         const list = this.world.resources.tryGet(UiDrawList);
-        if (grid === undefined || list === undefined || this.world.resources.tryGet(RenderCameraOverride)?.uiEnabled === false) return;
+        const drawsUi = this.drawsUi();
+        this._drawn.remember(list, drawsUi, [this.spriteSettings()]);
+        if (grid === undefined || list === undefined || !drawsUi) return;
         const screen = grid.screenBuffer;
         const kinds = list.kinds, slots = list.scaleSlots, geometry = list.geometry, scales = list.slotScales;
         this._images.beginFrame();
@@ -124,8 +138,14 @@ export class UiCellPassSystem extends System {
             if (kind === UI_DRAW_CARET) this.drawCaret(screen, rect.left, rect.top, color);
             else if (kind === UI_DRAW_FILL) this.fill(screen, rect, color);
             else if (kind === UI_DRAW_BORDER) this.drawBorder(screen, rect, boxGlyphsOf(list.borders[command], list.cornerRadii[command]), color);
-            else if (kind === UI_DRAW_PAINTER) list.painters[command]?.paint(screen, rect, clip);
+            else if (kind === UI_DRAW_PAINTER) this.paint(screen, list, command, rect, clip);
         }
+    }
+
+    private paint(screen: ScreenBuffer, list: UiDrawList, command: number, rect: SnappedUiRect, clip: SnappedUiRect): void {
+        const painter = list.painters[command];
+        this._drawn.rememberPainter(command, painter);
+        painter?.paint(screen, rect, clip);
     }
 
     private spriteSettings(): SpriteCellPassSettings | undefined {

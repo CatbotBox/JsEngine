@@ -101,6 +101,7 @@ interface FrameRecorder {
 class HashingPixelPresenter implements PixelPresenter, FrameRecorder {
     private presentedThisTick = false;
     private readonly header = new Int32Array(PIXEL_FRAME_HEADER_FIELDS);
+    private presentedRgba = new Uint8Array(0);
 
     public constructor(private readonly segments: SegmentHashes, private readonly pixelSize: PixelPresenterSize) {
     }
@@ -121,7 +122,12 @@ class HashingPixelPresenter implements PixelPresenter, FrameRecorder {
 
     public present(frame: PixelFrame): void {
         this.header.set([frame.widthPx, frame.heightPx, frame.pixelsPerScreenUnitX, frame.pixelsPerScreenUnitY]);
-        this.segments.addFrame(new Uint8Array(this.header.buffer), new Uint8Array(frame.rgba.buffer, frame.rgba.byteOffset, frame.rgba.byteLength));
+        this.presentedRgba = new Uint8Array(frame.rgba.buffer, frame.rgba.byteOffset, frame.rgba.byteLength).slice();
+        this.repeatPresentedFrame();
+    }
+
+    public repeatPresentedFrame(): void {
+        this.segments.addFrame(new Uint8Array(this.header.buffer), this.presentedRgba);
         this.presentedThisTick = true;
     }
 

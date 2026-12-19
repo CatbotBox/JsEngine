@@ -22,4 +22,5 @@ export interface PixelPresenter {
     stop(): void;
     dispose?(): void;
     present(frame: PixelFrame): void;
+    repeatPresentedFrame?(): void;
 }

@@ -84,6 +84,7 @@ export class App {
 
     public requestQuit(): void {
         this._quitRequested = true;
+        for (const world of this._worlds) world.wake();
     }
 
     public confirmHostQuitRequests(confirm: HostQuitConfirmation): () => void {

@@ -31,6 +31,7 @@ export abstract class UiLinesPainter<Target> implements UiDrawPainter<Target> {
     private _contentWidth = 0;
     private _contentHeight = 0;
     private readonly _visible = new SnappedUiRect();
+    private readonly _written = new SnappedUiRect();
     private readonly _clipped = new ClippedLine();
     private readonly _direction = new MutableLineDirection();
     private readonly _style = new MutableLineStyle();
@@ -38,16 +39,21 @@ export abstract class UiLinesPainter<Target> implements UiDrawPainter<Target> {
     protected constructor(private readonly _lines: ReadonlyUiLines) {
     }
 
+    public contentVersion(): number {
+        return this._lines.version;
+    }
+
     public placeContent(widthUnits: number, heightUnits: number): void {
         this._contentWidth = widthUnits;
         this._contentHeight = heightUnits;
     }
 
-    public paint(target: Target, area: SnappedUiRect, clip: SnappedUiRect): void {
+    public paint(target: Target, area: SnappedUiRect, clip: SnappedUiRect, shapeClipOrNone?: SnappedUiRect): void {
         const lines = this._lines;
         if (lines.count === 0 || !(this._contentWidth > 0) || !(this._contentHeight > 0)) return;
-        const visible = this._visible.set(area.left, area.top, area.right, area.bottom).intersect(clip);
-        if (visible.isEmpty) return;
+        const visible = this._visible.set(area.left, area.top, area.right, area.bottom).intersect(shapeClipOrNone ?? clip);
+        const written = this._written.set(visible.left, visible.top, visible.right, visible.bottom).intersect(clip);
+        if (written.isEmpty) return;
         const scaleX = (area.right - area.left) / this._contentWidth, scaleY = (area.bottom - area.top) / this._contentHeight;
         const points = lines.points, clipped = this._clipped, direction = this._direction, style = this._style;
         style.deviceUnitsPerUiUnitX = scaleX;
@@ -60,7 +66,7 @@ export abstract class UiLinesPainter<Target> implements UiDrawPainter<Target> {
             direction.y = y1 - y0;
             style.color = lines.colors[line] as TextColor;
             style.thickness = lines.thicknesses[line];
-            this.drawLine(target, clipped, direction, style, visible);
+            this.drawLine(target, clipped, direction, style, written);
         }
     }
 
