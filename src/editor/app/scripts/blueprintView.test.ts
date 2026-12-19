@@ -6,7 +6,7 @@ import type {Modifiers} from "@jsengine/engine/input";
 import {HALF} from "@jsengine/engine/math";
 import type {RenderBackendKind} from "@jsengine/engine/rendering";
 import {Children} from "@jsengine/engine/translation";
-import {UiBox, UiOffset, UiPicker, UiPickerState, UiRect, UiScale, UiTabs, UiTabsState, UiText, UiTooltip, UiTreeIndex} from "@jsengine/engine/ui";
+import {UiBox, UiOffset, UiPicker, UiPickerState, UiRect, UiScale, UiTabs, UiTabsState, UiText, UiToggle, UiTooltip, UiTreeIndex} from "@jsengine/engine/ui";
 import {UI_LINE_FLOATS, UI_LINE_X0, UI_LINE_Y0, UiLines} from "@jsengine/engine/ui/lines";
 import type {EditorBlueprintNodeTrace, EditorBlueprintTraceEvent, EditorMode, SetBlueprintDebugRequest} from "../../editorProtocol";
 import {REPLAY_BADGES, REPLAY_TEXTS, UNZOOMED} from "../../model/blueprints";
@@ -14,7 +14,9 @@ import type {BlueprintPoint, BlueprintReportPinDirection} from "../../model/blue
 import {savedTextOf} from "../../model/blueprints/blueprintFileAccess";
 import {GRAPH_PATH, sampleText, TEST_PALETTE} from "../../model/blueprints/blueprintTestGraph";
 import {TAB_DIRTY_MARKER} from "../../model/sceneTabs";
-import {ADD_BREAKPOINT_TEXT, REMOVE_BREAKPOINT_TEXT, TRACE_TARGET_KEY} from "./blueprintDebugDetails";
+import {BREAKPOINT_KEY, breakpointTypeName, TRACE_TARGET_KEY} from "./blueprintDebugDetails";
+import {sectionName} from "./blueprintDetailsSections";
+import {VARIABLES_SECTION_KEY} from "./blueprintGraphDetails";
 import {PAUSED_AT_PREFIX, TRACING_PREFIX} from "./blueprintDebugging";
 import {nodeBoxesOf, pinEndAnchor} from "./blueprintNodeBoxes";
 import type {BlueprintNodeBoxes} from "./blueprintNodeBoxes";
@@ -46,7 +48,6 @@ const TITLE_NAME = "blueprintNode.title";
 const BADGE_NAME = "blueprintNode.badge";
 const BREAKPOINT_GLYPH_NAME = "blueprintNode.breakpoint";
 const VALUE_NAME = "blueprintNode.value";
-const BREAKPOINT_BUTTON = "breakpoint";
 const GRAPH_NAME = "Mover";
 const TRACE_TICK = 12;
 const TRACED_ENTITY = 7;
@@ -270,10 +271,10 @@ for (const backend of BACKENDS) {
             expect(app.canvas.editor.document!.nodes.find(node => node.id === "add")!.values).toEqual({a: 2, b: LITERAL_VALUE});
         });
 
-        test("with nothing selected the Inspector lists the graph's variables, and Add Variable, a default, a new name and Remove edit them", async () => {
+        test("with nothing selected the Inspector lists the graph's variables, and the Variables section's Add, a default, a new name and the item's remove button edit them", async () => {
             await opened();
             const variables = (): readonly (readonly unknown[])[] => app.canvas.editor.document!.variables.map(variable => [variable.name, variable.type, variable.default]);
-            await app.click(named("addVariable"));
+            await app.click(named(`${sectionName(VARIABLES_SECTION_KEY)}.add`));
             await app.settled();
             expect(variables()).toEqual([["amount", "number", 1], [ADDED_VARIABLE, "number", 0]]);
             await app.typeAndSubmit(fieldWidget(ADDED_VARIABLE_FIELDS, "default"), LITERAL_TEXT);
@@ -281,7 +282,8 @@ for (const backend of BACKENDS) {
             await app.typeAndSubmit(fieldWidget(ADDED_VARIABLE_FIELDS, "name"), RENAMED_VARIABLE);
             await app.settled();
             expect(variables()).toEqual([["amount", "number", 1], [RENAMED_VARIABLE, "number", LITERAL_VALUE]]);
-            await app.click(named(`${ADDED_VARIABLE_FIELDS}.remove`));
+            expect(app.component(named(`${ADDED_VARIABLE_FIELDS}.item.text`), UiText).text).toBe(RENAMED_VARIABLE);
+            await app.click(named(`${ADDED_VARIABLE_FIELDS}.item.button`));
             await app.settled();
             expect(variables()).toEqual([["amount", "number", 1]]);
         });
@@ -428,14 +430,15 @@ for (const backend of BACKENDS) {
             expect([wiresFrom("add.value").map(([color]) => color), statusText().startsWith(TRACING_PREFIX)]).toEqual([[look.wires.byType.number], false]);
         });
 
-        test("F9 on a selected node puts a breakpoint on it and sends it to the world, and the details button takes it off again", async () => {
+        test("F9 on a selected node puts a breakpoint on it and sends it to the world, and the Breakpoint checkbox in its Debugging section takes it off again", async () => {
             await opened();
             await click(headerPoint("print"));
-            expect(textsNamed(BREAKPOINT_BUTTON)).toEqual([ADD_BREAKPOINT_TEXT]);
+            const breakpointChecked = (): boolean => app.component(fieldWidget(breakpointTypeName("print"), BREAKPOINT_KEY), UiToggle).on;
+            expect(breakpointChecked()).toBe(false);
             await chord(Key.F9, NO_MODIFIERS);
             expect([debugRequests().at(-1)?.breakpoints, breakpointShown("print"), breakpointShown("add")]).toEqual([["print"], true, false]);
-            expect(textsNamed(BREAKPOINT_BUTTON)).toEqual([REMOVE_BREAKPOINT_TEXT]);
-            await app.click(named(BREAKPOINT_BUTTON));
+            expect(breakpointChecked()).toBe(true);
+            await app.click(fieldWidget(breakpointTypeName("print"), BREAKPOINT_KEY));
             await app.settled();
             expect([debugRequests().at(-1)?.breakpoints, breakpointShown("print")]).toEqual([[], false]);
         });

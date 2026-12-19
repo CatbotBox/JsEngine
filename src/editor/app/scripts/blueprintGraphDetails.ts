@@ -1,29 +1,41 @@
 import type {Entity} from "@jsengine/engine/core";
 import type {EditorFieldDescription} from "../../editorProtocol";
-import {addFunction, addVariable, BLUEPRINT_VALUE_TYPES, removeVariable, variableNameProblem} from "../../model/blueprints";
-import type {BlueprintDocument, BlueprintEditor, BlueprintValueType, BlueprintVariable} from "../../model/blueprints";
-import {detailsButton, detailsLine, detailsText} from "./blueprintDetailsBuild";
+import {addFunction, addVariable, BLUEPRINT_VALUE_TYPES, removeFunction, removeVariable, variableNameProblem} from "../../model/blueprints";
+import type {BlueprintDocument, BlueprintEditor, BlueprintFunction, BlueprintValueType, BlueprintVariable} from "../../model/blueprints";
 import type {BlueprintDetailsBuild} from "./blueprintDetailsBuild";
-import {buildGraphSettings} from "./blueprintGraphSettingDetails";
+import {buildListItem, buildListItems, buildSection, detailsRows} from "./blueprintDetailsSections";
+import type {DetailsListItem} from "./blueprintDetailsSections";
+import {buildGraphSettings, GRAPH_HEADING, GRAPH_SECTION_KEY} from "./blueprintGraphSettingDetails";
 import {literalFieldOf, shownLiteralOf} from "./blueprintLiteralFields";
+import {buildNameLists} from "./blueprintNameListDetails";
 import {VARIABLE_DEFAULT_KEY, VARIABLE_NAME_KEY, VARIABLE_TYPE_KEY, variableAt, variableCommit} from "./blueprintVariableCommits";
 
+export const VARIABLES_SECTION_KEY = "variables";
 export const BLUEPRINT_VARIABLES_HEADING = "Variables";
-export const ADD_VARIABLE_TEXT = "Add Variable";
-export const REMOVE_VARIABLE_TEXT = "Remove";
-export const NO_VARIABLES_TEXT = "No variables";
+export const NO_VARIABLES_TEXT = "No variables yet. Use Add to create one.";
+export const FUNCTIONS_SECTION_KEY = "functions";
 export const BLUEPRINT_FUNCTIONS_HEADING = "Functions";
-export const ADD_FUNCTION_TEXT = "Add Function";
+export const NO_FUNCTIONS_TEXT = "No functions yet. Use Add to create one.";
 
 const NEW_VARIABLE_PREFIX = "variable";
 const NEW_VARIABLE_TYPE: BlueprintValueType = "number";
 const FIRST_NEW_VARIABLE = 1;
 const NAME_FIELD: EditorFieldDescription = {key: VARIABLE_NAME_KEY, kind: "string", nullable: false};
 const TYPE_FIELD: EditorFieldDescription = {key: VARIABLE_TYPE_KEY, kind: "enum", enumNames: BLUEPRINT_VALUE_TYPES};
+const NO_FUNCTIONS: readonly BlueprintFunction[] = [];
+const NO_ITEMS: readonly DetailsListItem[] = [];
 
-export function graphDetailsKey(document: BlueprintDocument): string {
+export function variableTypeName(index: number): string {
+    return `blueprint.variable.${index}`;
+}
+
+export function functionItemName(index: number): string {
+    return `blueprint.functions.${index}`;
+}
+
+export function graphDetailsKey(document: BlueprintDocument, functions: readonly BlueprintFunction[]): string {
     const {after, before, predicted} = document.settings;
-    return JSON.stringify([document.component.requires, after, before, predicted, document.variables.map(variable => variable.type)]);
+    return JSON.stringify([document.component.requires, after, before, predicted, document.variables.map(variable => variable.type), functions.length]);
 }
 
 export function freshVariableName(editor: BlueprintEditor): string | undefined {
@@ -35,11 +47,20 @@ export function freshVariableName(editor: BlueprintEditor): string | undefined {
     }
 }
 
-function buildVariable(build: BlueprintDetailsBuild, root: Entity, variable: BlueprintVariable, index: number): Entity[] {
-    const editor = build.canvas.editor, typeName = `blueprint.variable.${index}`;
+function buildVariable(build: BlueprintDetailsBuild, parent: Entity, variable: BlueprintVariable, index: number): Entity[] {
+    const editor = build.canvas.editor, typeName = variableTypeName(index);
     const defaultField = literalFieldOf(VARIABLE_DEFAULT_KEY, variable.type);
     const currentDefault = () => shownLiteralOf(variable.type, variableAt(editor, index)?.default ?? variable.default);
-    const rows = build.builder.rows(root, typeName, {
+    const item = buildListItem(build, parent, {
+        name: `${typeName}.item`,
+        text: variable.name,
+        currentText: () => variableAt(editor, index)?.name,
+        remove: () => {
+            const current = variableAt(editor, index);
+            if (current !== undefined) removeVariable(editor, current.name);
+        },
+    });
+    const rows = detailsRows(build, parent, typeName, {
         typeName,
         fields: defaultField === undefined ? [NAME_FIELD, TYPE_FIELD] : [NAME_FIELD, TYPE_FIELD, defaultField],
         valuesOf: key => [key === VARIABLE_NAME_KEY ? variable.name : key === VARIABLE_TYPE_KEY ? variable.type : currentDefault()],
@@ -48,23 +69,36 @@ function buildVariable(build: BlueprintDetailsBuild, root: Entity, variable: Blu
     });
     build.refreshers.push(() => build.form.show(typeName, VARIABLE_NAME_KEY, [variableAt(editor, index)?.name ?? variable.name]));
     if (defaultField !== undefined) build.refreshers.push(() => build.form.show(typeName, VARIABLE_DEFAULT_KEY, [currentDefault()]));
-    const remove = (): void => {
-        const current = variableAt(editor, index);
-        if (current !== undefined) removeVariable(editor, current.name);
-    };
-    return [...rows, detailsButton(build, root, `${typeName}.remove`, REMOVE_VARIABLE_TEXT, remove)];
+    return [item, ...rows];
+}
+
+function functionNameAt(editor: BlueprintEditor, index: number): string | undefined {
+    return editor.fileDocument?.functions[index]?.name;
+}
+
+function functionItemsOf(editor: BlueprintEditor): readonly DetailsListItem[] {
+    return (editor.fileDocument?.functions ?? NO_FUNCTIONS).map((graphFunction, index) => ({
+        name: functionItemName(index),
+        text: graphFunction.name,
+        currentText: () => functionNameAt(editor, index),
+        remove: () => {
+            const name = functionNameAt(editor, index);
+            if (name !== undefined) removeFunction(editor, name);
+        },
+    }));
 }
 
 export function buildGraphDetails(build: BlueprintDetailsBuild, root: Entity, document: BlueprintDocument): Entity[] {
-    const {look, canvas} = build, editor = canvas.editor;
-    const parts = [...buildGraphSettings(build, root, document), detailsLine(build, root, "variablesHeading", BLUEPRINT_VARIABLES_HEADING, look.note)];
-    if (document.variables.length === 0) parts.push(detailsText(build, root, "noVariables", NO_VARIABLES_TEXT, look.note));
-    document.variables.forEach((variable, index) => parts.push(...buildVariable(build, root, variable, index)));
-    parts.push(detailsButton(build, root, "addVariable", ADD_VARIABLE_TEXT, () => {
+    const editor = build.canvas.editor;
+    const graph = buildSection(build, root, {key: GRAPH_SECTION_KEY, heading: GRAPH_HEADING, addOrNone: undefined}, content => buildGraphSettings(build, content, document));
+    const addNewVariable = (): void => {
         const name = freshVariableName(editor);
         if (name !== undefined) addVariable(editor, name, NEW_VARIABLE_TYPE);
-    }));
-    parts.push(detailsLine(build, root, "functionsHeading", BLUEPRINT_FUNCTIONS_HEADING, look.note));
-    parts.push(detailsButton(build, root, "addFunction", ADD_FUNCTION_TEXT, () => addFunction(editor)));
-    return parts;
+    };
+    const variables = buildSection(build, root, {key: VARIABLES_SECTION_KEY, heading: BLUEPRINT_VARIABLES_HEADING, addOrNone: {kind: "action", run: addNewVariable}}, content => document.variables.length === 0
+        ? buildListItems(build, content, VARIABLES_SECTION_KEY, NO_ITEMS, NO_VARIABLES_TEXT)
+        : document.variables.flatMap((variable, index) => buildVariable(build, content, variable, index)));
+    const functions = buildSection(build, root, {key: FUNCTIONS_SECTION_KEY, heading: BLUEPRINT_FUNCTIONS_HEADING, addOrNone: {kind: "action", run: () => void addFunction(editor)}},
+        content => buildListItems(build, content, FUNCTIONS_SECTION_KEY, functionItemsOf(editor), NO_FUNCTIONS_TEXT));
+    return [graph, ...buildNameLists(build, root, document), variables, functions];
 }

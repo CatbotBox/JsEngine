@@ -15,8 +15,10 @@ import {allNodesOf} from "../../model/blueprints/blueprintPinEdits";
 import {GRAPH_PATH, interopText, sampleState, sampleText, TEST_FUNCTION, TEST_PALETTE} from "../../model/blueprints/blueprintTestGraph";
 import {dropdownText} from "../../model/toolbarTexts";
 import {BLUEPRINT_GRAPH_SELECTOR} from "./blueprintGraphSelect";
-import {FUNCTION_TYPE_NAME} from "./blueprintFunctionDetails";
-import {blueprintEventTypeName, OPEN_FUNCTION_BUTTON} from "./blueprintInteropDetails";
+import {sectionName} from "./blueprintDetailsSections";
+import {FUNCTION_SIDE_TEXTS, FUNCTION_TYPE_NAME, REMOVE_FUNCTION_BUTTON} from "./blueprintFunctionDetails";
+import {FUNCTIONS_SECTION_KEY} from "./blueprintGraphDetails";
+import {blueprintEventTypeName, EVENT_PARAMETERS_KEY, OPEN_FUNCTION_BUTTON} from "./blueprintInteropDetails";
 import {nodeBoxesOf, pinEndAnchor} from "./blueprintNodeBoxes";
 import type {BlueprintNodeBoxes} from "./blueprintNodeBoxes";
 import {BlueprintViewTestWorld} from "./blueprintViewTestHarness";
@@ -169,9 +171,9 @@ for (const backend of BACKENDS) {
             expect([app.canvas.editor.graph, nodesOf(fileFunction(TEST_FUNCTION)!).find(node => node.id === "double")!.at, graphChoices()[1]]).toEqual([TEST_FUNCTION, before, 1]);
         });
 
-        test("Add Function adds and shows a function with entry and return nodes, whose details rename it, export it, edit its inputs and remove it", async () => {
+        test("the Functions section's Add adds and shows a function with entry and return nodes, whose details rename it, export it, edit its inputs and remove it", async () => {
             await opened(sampleText());
-            await app.click(named("addFunction"));
+            await app.click(named(`${sectionName(FUNCTIONS_SECTION_KEY)}.add`));
             await settledFrame();
             expect([app.canvas.editor.graph, shownIds(), graphChoices()]).toEqual([ADDED_FUNCTION, ["entry1", "return1"], [[EVENT_GRAPH_TITLE, ADDED_FUNCTION], 1]]);
             await app.typeAndSubmit(fieldWidget(FUNCTION_TYPE_NAME, "name"), RENAMED_FUNCTION);
@@ -179,14 +181,14 @@ for (const backend of BACKENDS) {
             expect([app.canvas.editor.graph, graphChoices()[0]]).toEqual([RENAMED_FUNCTION, [EVENT_GRAPH_TITLE, RENAMED_FUNCTION]]);
             await app.click(fieldWidget(FUNCTION_TYPE_NAME, "exported"));
             await settledFrame();
-            await app.click(named(`${FUNCTION_TYPE_NAME}.inputs.add`));
+            await app.click(named(`${sectionName(FUNCTION_SIDE_TEXTS.inputs.key)}.add`));
             await settledFrame();
             await app.typeAndSubmit(fieldWidget(FIRST_INPUT, "name"), RENAMED_INPUT);
             await settledFrame();
             await app.pickFrom(fieldWidget(FIRST_INPUT, "type"), "vec2");
             await settledFrame();
             expect([fileFunction(RENAMED_FUNCTION)?.exported, fileFunction(RENAMED_FUNCTION)?.inputs]).toEqual([true, [{name: RENAMED_INPUT, type: "vec2"}]]);
-            await app.click(named("removeFunction"));
+            await app.click(named(REMOVE_FUNCTION_BUTTON));
             await settledFrame();
             expect([app.canvas.editor.graph, app.canvas.editor.fileState?.functions, graphChoices()]).toEqual([EVENT_GRAPH, [], [[EVENT_GRAPH_TITLE], 0]]);
         });
@@ -200,9 +202,9 @@ for (const backend of BACKENDS) {
             await app.typeAndSubmit(fieldWidget(`${EVENT_PARAMETERS}.0`, "name"), RENAMED_PARAMETER);
             await settledFrame();
             expect([storedValues("raise"), app.canvas.editor.document!.links.some(([from, to]) => from === "scored.score" && to === "raise.score")]).toEqual([{event: `Mover.${RENAMED_EVENT}`, score: 1}, true]);
-            await app.click(named(`${EVENT_PARAMETERS}.add`));
+            await app.click(named(`${sectionName(EVENT_PARAMETERS_KEY)}.add`));
             await settledFrame();
-            await app.click(named(`${EVENT_PARAMETERS}.0.remove`));
+            await app.click(named(`${EVENT_PARAMETERS}.0.item.button`));
             await settledFrame();
             expect([storedValues("scored"), storedValues("raise")]).toEqual([{event: RENAMED_EVENT, parameters: [{name: "parameter1", type: "number"}]}, {event: `Mover.${RENAMED_EVENT}`}]);
         });

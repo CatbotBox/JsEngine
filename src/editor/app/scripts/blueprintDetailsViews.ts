@@ -2,7 +2,7 @@ import type {Entity} from "@jsengine/engine/core";
 import type {BlueprintDebugWatch} from "../../model/blueprintDebugWatch";
 import {EVENT_GRAPH} from "../../model/blueprints";
 import type {BlueprintCanvasController, BlueprintFunction} from "../../model/blueprints";
-import {buildBreakpointButton, buildTraceTarget} from "./blueprintDebugDetails";
+import {buildBreakpoint, buildTraceTarget} from "./blueprintDebugDetails";
 import {detailsText} from "./blueprintDetailsBuild";
 import type {BlueprintDetailsBuild} from "./blueprintDetailsBuild";
 import {buildFunctionDetails, functionDetailsKey} from "./blueprintFunctionDetails";
@@ -39,10 +39,10 @@ export function detailsViewOf(canvas: BlueprintCanvasController, watch: Blueprin
     if (node === undefined || stored === undefined) {
         const graph = editor.graph, functions = editor.fileDocument?.functions ?? NO_FUNCTIONS;
         const index = graph === EVENT_GRAPH ? NO_FUNCTION_INDEX : functions.findIndex(each => each.name === graph), shown: BlueprintFunction | undefined = functions[index];
-        const key = prefix + (shown === undefined ? NO_FUNCTION_KEY : functionDetailsKey(index, shown)) + KEY_SEPARATOR + graphDetailsKey(document);
-        return {key, build: (build, root) => [...(shown === undefined ? [] : buildFunctionDetails(build, root, index, shown)), ...buildGraphDetails(build, root, document), ...buildTraceTarget(build, root, watch)]};
+        const key = prefix + (shown === undefined ? NO_FUNCTION_KEY : functionDetailsKey(index, shown)) + KEY_SEPARATOR + graphDetailsKey(document, functions);
+        return {key, build: (build, root) => [...(shown === undefined ? [] : buildFunctionDetails(build, root, index, shown)), ...buildGraphDetails(build, root, document), buildTraceTarget(build, root, watch)]};
     }
     const linkedInputs = new Set(document.links.map(link => link[1])), problems = shownNodeProblemsOf(editor.report, node.id);
     const key = prefix + nodeDetailsKey(node, stored, linkedInputs, problems) + KEY_SEPARATOR + watch.hasBreakpoint(editor.path, node.id);
-    return {key, build: (build, root) => [...buildNodeDetails(build, root, node, stored, linkedInputs, problems), ...buildInteropDetails(build, root, stored), buildBreakpointButton(build, root, watch, node.id)]};
+    return {key, build: (build, root) => [...buildNodeDetails(build, root, node, stored, linkedInputs, problems), ...buildInteropDetails(build, root, stored), buildBreakpoint(build, root, watch, node.id)]};
 }
