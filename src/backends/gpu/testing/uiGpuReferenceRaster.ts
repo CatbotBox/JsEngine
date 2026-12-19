@@ -2,6 +2,7 @@ import {HALF} from "../../../engine/math/units";
 import {CHANNEL_MASK, CHANNEL_MAX, GREEN_SHIFT, RED_SHIFT} from "../../../engine/rendering/packedRgb";
 import {RGBA_BYTES_PER_PIXEL} from "../../pixels/pixelFrame";
 import {
+    UI_GPU_ATLAS_ORIGIN_WORD,
     UI_GPU_CLIP_LEFT_TOP_WORD,
     UI_GPU_CLIP_RIGHT_BOTTOM_WORD,
     UI_GPU_COLOR_WORD,
@@ -10,6 +11,7 @@ import {
     UI_GPU_EDGE_RIGHT,
     UI_GPU_EDGE_TOP,
     UI_GPU_FILL,
+    UI_GPU_GLYPH,
     UI_GPU_INNER_RADIUS_WORD,
     UI_GPU_INSTANCE_WORDS,
     UI_GPU_KIND_AND_EDGES_WORD,
@@ -40,6 +42,16 @@ export interface UiGpuEdges {
     readonly bottom: number;
 }
 
+export interface UiGpuPoint {
+    readonly x: number;
+    readonly y: number;
+}
+
+export interface UiGpuAtlasTexels {
+    readonly sidePx: number;
+    readonly texels: Uint8Array;
+}
+
 export interface UiGpuColor {
     readonly r: number;
     readonly g: number;
@@ -56,6 +68,7 @@ export interface DecodedUiGpuInstance {
     readonly thicknessPx: number;
     readonly outerRadiusPx: number;
     readonly innerRadiusPx: number;
+    readonly atlasOrigin: UiGpuPoint;
 }
 
 export function lowHalf(word: number): number {
@@ -92,6 +105,7 @@ export function decodeUiGpuInstance(words: Uint32Array, index: number): DecodedU
         thicknessPx: words[base + UI_GPU_THICKNESS_WORD],
         outerRadiusPx: floats[base + UI_GPU_OUTER_RADIUS_WORD],
         innerRadiusPx: floats[base + UI_GPU_INNER_RADIUS_WORD],
+        atlasOrigin: {x: lowHalf(words[base + UI_GPU_ATLAS_ORIGIN_WORD]), y: highHalf(words[base + UI_GPU_ATLAS_ORIGIN_WORD])},
     };
 }
 
@@ -132,6 +146,18 @@ export function shapeCoverage(instance: DecodedUiGpuInstance, x: number, y: numb
     return outer * (FULL_COVERAGE - coverageOf(roundedRectDistance(x, y, inner, instance.innerRadiusPx)));
 }
 
+export function glyphTexel(x: number, y: number, rect: UiGpuEdges, atlasOrigin: UiGpuPoint): UiGpuPoint {
+    return {x: Math.floor(x - rect.left) + atlasOrigin.x, y: Math.floor(y - rect.top) + atlasOrigin.y};
+}
+
+export function coverageAt(instance: DecodedUiGpuInstance, x: number, y: number, atlas: UiGpuAtlasTexels): number {
+    if (instance.kind === UI_GPU_GLYPH) {
+        const texel = glyphTexel(x, y, instance.rect, instance.atlasOrigin);
+        return atlas.texels[texel.y * atlas.sidePx + texel.x] / CHANNEL_MAX;
+    }
+    return shapeCoverage(instance, x, y);
+}
+
 function blendChannel(target: Uint8Array | Uint8ClampedArray, index: number, source: number, alpha: number): void {
     target[index] = Math.round((source * alpha + target[index] / CHANNEL_MAX * (FULL_COVERAGE - alpha)) * CHANNEL_MAX);
 }
@@ -144,14 +170,14 @@ function blendPixel(target: Uint8Array | Uint8ClampedArray, index: number, color
     target[index + ALPHA_BYTE] = Math.round((alpha + target[index + ALPHA_BYTE] / CHANNEL_MAX * (FULL_COVERAGE - alpha)) * CHANNEL_MAX);
 }
 
-export function rasterizeUiGpuInstances(words: Uint32Array, count: number, target: Uint8Array | Uint8ClampedArray, widthPx: number, heightPx: number): void {
+export function rasterizeUiGpuInstances(words: Uint32Array, count: number, atlas: UiGpuAtlasTexels, target: Uint8Array | Uint8ClampedArray, widthPx: number, heightPx: number): void {
     for (let index = 0; index < count; index++) {
         const instance = decodeUiGpuInstance(words, index), rect = instance.rect, clip = instance.clip;
         const left = Math.max(0, rect.left, clip.left), top = Math.max(0, rect.top, clip.top);
         const right = Math.min(widthPx, rect.right, clip.right), bottom = Math.min(heightPx, rect.bottom, clip.bottom);
         for (let y = top; y < bottom; y++) {
             for (let x = left; x < right; x++) {
-                const coverage = shapeCoverage(instance, x + HALF, y + HALF);
+                const coverage = coverageAt(instance, x + HALF, y + HALF, atlas);
                 if (coverage > NO_COVERAGE) blendPixel(target, (y * widthPx + x) * RGBA_BYTES_PER_PIXEL, instance.color, coverage);
             }
         }

@@ -101,6 +101,7 @@ const MAX_SOURCE_LINES = 100;
 const SOURCE_SCAN_TIMEOUT_MS = 60_000;
 const LONG_FILE_REASONS: Readonly<Record<string, string>> = {
     "bench/boundsCascade.bench.ts": "bench: spawn helper, two cascade scenarios with modes, warm-up and report in one script",
+    "bench/editorAppFrames.bench.ts": "bench: graph opening, scenario frame timing, gpu UI build, idle loop rate, screenshot and one child run per size",
     "bench/idleSystems.bench.ts": "bench: fixture, system class factories, assertions, 4 scenario kinds, GC sampling and main",
     "bench/inflate.bench.ts": "bench: PNG IDAT extraction, synthetic texture generator and inflate vs zlib timing in one script",
     "bench/networkSnapshot.bench.ts": "bench: in-memory server and client setup, input helpers, snapshot recorder and report",
@@ -208,6 +209,8 @@ const LONG_FILE_REASONS: Readonly<Record<string, string>> = {
     "src/backends/gpu/testing/fakeGpuDevice.ts": "test double: fake buffer, texture, shader, render pass, encoder, queue and device classes",
     "src/backends/gpu/testing/uiGpuLookAlike.ts": "test support: corner mask, tolerance and one look-alike comparison writing its diff image",
     "src/backends/gpu/testing/uiGpuReferenceRaster.ts": "test support: instance decoding and TypeScript twins of the UI shader's coverage helpers, plus the raster loop",
+    "src/backends/gpu/ui/uiGlyphAtlas.ts": "one glyph atlas class: tables per glyph set and size, padded shelf packing, growth, eviction and strip uploads",
+    "src/backends/gpu/ui/uiGpuDrawing.ts": "one UI drawing class: pipelines per format, frame uniforms, instance buffer, glyph atlas texture, bind group, uploads and the draw",
     "src/backends/gpu/ui/uiGpuInstances.ts": "UI instance format: word offsets, kind and edge bits, colour packing and one growable instance buffer class",
     "src/backends/pixels/2d/spritePixelPassSystem.ts": "one sprite pass system plus its stats bookkeeping, mostly imports and setup",
     "src/backends/pixels/pixelCameraSizingSystem.ts": "one sizing system with per-target size tracking and cleanup",

@@ -8,6 +8,7 @@ import {
     UI_GPU_EDGE_RIGHT,
     UI_GPU_EDGE_TOP,
     UI_GPU_FILL,
+    UI_GPU_GLYPH,
     UI_GPU_KIND_BITS,
     UI_GPU_KIND_MASK,
     UI_GPU_ROUNDED_FILL,
@@ -18,6 +19,7 @@ export const UI_GPU_DRAW_NAME = "ui draw";
 export const UI_GPU_BIND_GROUP = 0;
 export const UI_GPU_FRAME_BINDING = 0;
 export const UI_GPU_INSTANCES_BINDING = 1;
+export const UI_GPU_GLYPH_ATLAS_BINDING = 2;
 export const UI_GPU_FRAME_FLOATS = 4;
 export const UI_GPU_FRAMEBUFFER_WIDTH_OFFSET = 0;
 export const UI_GPU_FRAMEBUFFER_HEIGHT_OFFSET = 1;
@@ -38,6 +40,7 @@ export function uiGpuBindGroupLayout(): GPUBindGroupLayoutDescriptor {
         entries: [
             {binding: UI_GPU_FRAME_BINDING, visibility: GPU_SHADER_STAGE.VERTEX | GPU_SHADER_STAGE.FRAGMENT, buffer: {type: "uniform"}},
             {binding: UI_GPU_INSTANCES_BINDING, visibility: GPU_SHADER_STAGE.VERTEX, buffer: {type: "read-only-storage"}},
+            {binding: UI_GPU_GLYPH_ATLAS_BINDING, visibility: GPU_SHADER_STAGE.FRAGMENT, texture: {sampleType: "float", viewDimension: "2d"}},
         ],
     };
 }
@@ -47,8 +50,10 @@ function uiGpuDrawWgsl(): string {
         UI_GPU_BIND_GROUP: String(UI_GPU_BIND_GROUP),
         UI_GPU_FRAME_BINDING: String(UI_GPU_FRAME_BINDING),
         UI_GPU_INSTANCES_BINDING: String(UI_GPU_INSTANCES_BINDING),
+        UI_GPU_GLYPH_ATLAS_BINDING: String(UI_GPU_GLYPH_ATLAS_BINDING),
         UI_GPU_FILL: String(UI_GPU_FILL),
         UI_GPU_ROUNDED_FILL: String(UI_GPU_ROUNDED_FILL),
+        UI_GPU_GLYPH: String(UI_GPU_GLYPH),
         UI_GPU_KIND_BITS: String(UI_GPU_KIND_BITS),
         UI_GPU_KIND_MASK: String(UI_GPU_KIND_MASK),
         UI_GPU_EDGE_LEFT: String(UI_GPU_EDGE_LEFT),

@@ -4,10 +4,11 @@ import {DEFAULT_TEXT_BACKGROUND_RGB, DEFAULT_TEXT_FOREGROUND_RGB, resolveTextCol
 import {UiDrawList} from "../../../engine/ui/node/uiDrawList";
 import type {UiDrawPainter} from "../../../engine/ui/node/uiDrawList";
 import {SpriteImage} from "../../../engine/rendering/2d/spriteImage";
+import {PixelFontGlyphSource} from "../../../engine/rendering/text/pixelFontGlyphSource";
 import {decodedRgbOf, decodeUiGpuInstance} from "../testing/uiGpuReferenceRaster";
 import type {DecodedUiGpuInstance} from "../testing/uiGpuReferenceRaster";
 import {UiGpuInstanceBuilder} from "./uiGpuInstanceBuilder";
-import {UI_GPU_ALL_EDGES, UI_GPU_FILL, UI_GPU_NO_EDGES, UI_GPU_OUTLINE, UI_GPU_ROUNDED_FILL} from "./uiGpuInstances";
+import {UI_GPU_ALL_EDGES, UI_GPU_FILL, UI_GPU_GLYPH, UI_GPU_NO_EDGES, UI_GPU_OUTLINE, UI_GPU_ROUNDED_FILL} from "./uiGpuInstances";
 
 const WIDTH_PX = 320, HEIGHT_PX = 160;
 const PIXELS_PER_SCREEN_UNIT_X = 8;
@@ -22,6 +23,7 @@ const SMALLEST_EDGE_PX = -32768, LARGEST_EDGE_PX = 32767;
 const NOTHING = 0;
 const BLUE_RGB = resolveTextColorRgb(TextColor.BLUE, DEFAULT_TEXT_BACKGROUND_RGB);
 const RED_RGB = resolveTextColorRgb(TextColor.RED, DEFAULT_TEXT_FOREGROUND_RGB);
+const CELL_GLYPHS = new PixelFontGlyphSource();
 
 function listOf(draw: (list: UiDrawList) => void, scale: number = UNSCALED): UiDrawList {
     const list = new UiDrawList();
@@ -34,7 +36,7 @@ function listOf(draw: (list: UiDrawList) => void, scale: number = UNSCALED): UiD
 }
 
 function built(list: UiDrawList): DecodedUiGpuInstance[] {
-    const instances = new UiGpuInstanceBuilder().build(list, WIDTH_PX, HEIGHT_PX, PIXELS_PER_SCREEN_UNIT_X);
+    const instances = new UiGpuInstanceBuilder().build(list, WIDTH_PX, HEIGHT_PX, PIXELS_PER_SCREEN_UNIT_X, CELL_GLYPHS);
     return Array.from({length: instances.count}, (_, index) => decodeUiGpuInstance(instances.words, index));
 }
 
@@ -142,7 +144,7 @@ describe("UiGpuInstanceBuilder", () => {
         })).length).toBe(NOTHING);
     });
 
-    test("instances follow the draw list's order and skip text, images and painters, which stay on the CPU", () => {
+    test("instances follow the draw list's order and skip images and painters, which stay on the CPU", () => {
         const kinds = built(listOf(list => {
             list.fillRect(0, 0, 4, 1, TextColor.BLUE);
             list.beginText(0, 0, TextColor.RED);
@@ -153,7 +155,7 @@ describe("UiGpuInstanceBuilder", () => {
             list.fillRect(0, 0, 4, 1, TextColor.RED, ROUNDED);
             list.caret(1, 0, TextColor.RED);
         })).map(instance => instance.kind);
-        expect(kinds).toEqual([UI_GPU_FILL, UI_GPU_OUTLINE, UI_GPU_ROUNDED_FILL, UI_GPU_FILL]);
+        expect(kinds).toEqual([UI_GPU_FILL, UI_GPU_GLYPH, UI_GPU_OUTLINE, UI_GPU_ROUNDED_FILL, UI_GPU_FILL]);
     });
 
     test("rect edges beyond the 16-bit range clamp to it, keeping what the framebuffer shows", () => {
@@ -170,7 +172,7 @@ describe("UiGpuInstanceBuilder", () => {
         const many = listOf(list => {
             for (let index = 0; index < 1000; index++) list.fillRect(index % 40, 0, 1, 1, TextColor.BLUE);
         });
-        expect(builder.build(many, WIDTH_PX, HEIGHT_PX, PIXELS_PER_SCREEN_UNIT_X).count).toBe(1000);
-        expect(builder.build(listOf(list => list.fillRect(0, 0, 1, 1, TextColor.BLUE)), WIDTH_PX, HEIGHT_PX, PIXELS_PER_SCREEN_UNIT_X).count).toBe(1);
+        expect(builder.build(many, WIDTH_PX, HEIGHT_PX, PIXELS_PER_SCREEN_UNIT_X, CELL_GLYPHS).count).toBe(1000);
+        expect(builder.build(listOf(list => list.fillRect(0, 0, 1, 1, TextColor.BLUE)), WIDTH_PX, HEIGHT_PX, PIXELS_PER_SCREEN_UNIT_X, CELL_GLYPHS).count).toBe(1);
     });
 });

@@ -4,6 +4,7 @@ import type {SnappedUiRect} from "../../../engine/ui/node/uiSnapping";
 export const UI_GPU_FILL = 0;
 export const UI_GPU_ROUNDED_FILL = 1;
 export const UI_GPU_OUTLINE = 2;
+export const UI_GPU_GLYPH = 3;
 
 export const UI_GPU_KIND_BITS = 8;
 export const UI_GPU_KIND_MASK = (1 << UI_GPU_KIND_BITS) - 1;
@@ -23,11 +24,13 @@ export const UI_GPU_KIND_AND_EDGES_WORD = 5;
 export const UI_GPU_THICKNESS_WORD = 6;
 export const UI_GPU_OUTER_RADIUS_WORD = 7;
 export const UI_GPU_INNER_RADIUS_WORD = 8;
-export const UI_GPU_RESERVED_FIRST_WORD = 9;
+export const UI_GPU_ATLAS_ORIGIN_WORD = 9;
+export const UI_GPU_RESERVED_FIRST_WORD = 10;
 export const UI_GPU_WORD_BYTES = 4;
 export const UI_GPU_INSTANCE_WORDS = 12;
 export const UI_GPU_INSTANCE_BYTES = UI_GPU_INSTANCE_WORDS * UI_GPU_WORD_BYTES;
 
+const HALF_WORD_BITS = 16;
 const HALVES_PER_WORD = 2;
 const HIGH_HALF = 1;
 const SMALLEST_EDGE_PX = -32768;
@@ -40,12 +43,17 @@ const GROWTH_FACTOR = 2;
 const NO_THICKNESS_PX = 0;
 const NO_RADIUS_PX = 0;
 const NO_WORD = 0;
+const NO_ATLAS_ORIGIN = 0;
 
 export function uiGpuColorOf(rgb: number, alpha: number): number {
     return ((rgb >> RED_SHIFT) & CHANNEL_MASK)
         | (((rgb >> GREEN_SHIFT) & CHANNEL_MASK) << COLOR_GREEN_SHIFT)
         | ((rgb & CHANNEL_MASK) << COLOR_BLUE_SHIFT)
         | ((alpha & CHANNEL_MASK) << COLOR_ALPHA_SHIFT);
+}
+
+export function uiGpuAtlasOriginOf(leftPx: number, topPx: number): number {
+    return leftPx | (topPx << HALF_WORD_BITS);
 }
 
 export function uiGpuKindAndEdgesOf(kind: number, edges: number): number {
@@ -79,14 +87,21 @@ export class UiGpuInstances {
     }
 
     public pushFill(kind: number, left: number, top: number, right: number, bottom: number, clip: SnappedUiRect, color: number, radiusPx: number): void {
-        this.push(uiGpuKindAndEdgesOf(kind, UI_GPU_NO_EDGES), left, top, right, bottom, clip, color, NO_THICKNESS_PX, radiusPx, NO_RADIUS_PX);
+        this.push(uiGpuKindAndEdgesOf(kind, UI_GPU_NO_EDGES), left, top, right, bottom, clip, color, NO_THICKNESS_PX, radiusPx, NO_RADIUS_PX, NO_ATLAS_ORIGIN);
     }
 
     public pushOutline(edges: number, left: number, top: number, right: number, bottom: number, clip: SnappedUiRect, color: number, thicknessPx: number, outerRadiusPx: number, innerRadiusPx: number): void {
-        this.push(uiGpuKindAndEdgesOf(UI_GPU_OUTLINE, edges), left, top, right, bottom, clip, color, thicknessPx, outerRadiusPx, innerRadiusPx);
+        this.push(uiGpuKindAndEdgesOf(UI_GPU_OUTLINE, edges), left, top, right, bottom, clip, color, thicknessPx, outerRadiusPx, innerRadiusPx, NO_ATLAS_ORIGIN);
     }
 
-    private push(kindAndEdges: number, left: number, top: number, right: number, bottom: number, clip: SnappedUiRect, color: number, thicknessPx: number, outerRadiusPx: number, innerRadiusPx: number): void {
+    public pushGlyph(left: number, top: number, right: number, bottom: number, clip: SnappedUiRect, color: number, atlasOrigin: number): void {
+        this.push(uiGpuKindAndEdgesOf(UI_GPU_GLYPH, UI_GPU_NO_EDGES), left, top, right, bottom, clip, color, NO_THICKNESS_PX, NO_RADIUS_PX, NO_RADIUS_PX, atlasOrigin);
+    }
+
+    private push(
+        kindAndEdges: number, left: number, top: number, right: number, bottom: number, clip: SnappedUiRect, color: number,
+        thicknessPx: number, outerRadiusPx: number, innerRadiusPx: number, atlasOrigin: number,
+    ): void {
         if (this._count === this.capacity) this.grow();
         const base = this._count * UI_GPU_INSTANCE_WORDS, words = this._words;
         this.setHalves(base + UI_GPU_RECT_LEFT_TOP_WORD, left, top);
@@ -98,6 +113,7 @@ export class UiGpuInstances {
         words[base + UI_GPU_THICKNESS_WORD] = thicknessPx;
         this._floats[base + UI_GPU_OUTER_RADIUS_WORD] = outerRadiusPx;
         this._floats[base + UI_GPU_INNER_RADIUS_WORD] = innerRadiusPx;
+        words[base + UI_GPU_ATLAS_ORIGIN_WORD] = atlasOrigin;
         words.fill(NO_WORD, base + UI_GPU_RESERVED_FIRST_WORD, base + UI_GPU_INSTANCE_WORDS);
         this._count++;
     }

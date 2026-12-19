@@ -1,11 +1,13 @@
 import {describe, expect, test} from "../../../../engine/testing/harness";
+import {CHANNEL_MAX} from "../../../../engine/rendering/packedRgb";
 import {GPU_SHADER_STAGE} from "../../gpuTypes";
 import {wgslFloat} from "../../shaders/wgsl";
 import * as reference from "../../testing/uiGpuReferenceRaster";
-import {coverageOf, highHalf, lowHalf, roundedRectDistance, shapeCoverage} from "../../testing/uiGpuReferenceRaster";
-import type {DecodedUiGpuInstance} from "../../testing/uiGpuReferenceRaster";
+import {coverageAt, coverageOf, glyphTexel, highHalf, lowHalf, roundedRectDistance, shapeCoverage} from "../../testing/uiGpuReferenceRaster";
+import type {DecodedUiGpuInstance, UiGpuPoint} from "../../testing/uiGpuReferenceRaster";
 import {
     UI_GPU_ALL_EDGES,
+    UI_GPU_ATLAS_ORIGIN_WORD,
     UI_GPU_CLIP_LEFT_TOP_WORD,
     UI_GPU_CLIP_RIGHT_BOTTOM_WORD,
     UI_GPU_COLOR_WORD,
@@ -14,6 +16,7 @@ import {
     UI_GPU_EDGE_RIGHT,
     UI_GPU_EDGE_TOP,
     UI_GPU_FILL,
+    UI_GPU_GLYPH,
     UI_GPU_INNER_RADIUS_WORD,
     UI_GPU_INSTANCE_BYTES,
     UI_GPU_INSTANCE_WORDS,
@@ -36,6 +39,7 @@ import {
     UI_GPU_FRAMEBUFFER_PX_PER_CANVAS_PX_X_OFFSET,
     UI_GPU_FRAMEBUFFER_PX_PER_CANVAS_PX_Y_OFFSET,
     UI_GPU_FRAMEBUFFER_WIDTH_OFFSET,
+    UI_GPU_GLYPH_ATLAS_BINDING,
     UI_GPU_HALF_PIXEL,
     UI_GPU_HALF_WORD_BITS,
     UI_GPU_INSTANCES_BINDING,
@@ -43,7 +47,7 @@ import {
     uiGpuDrawShader,
 } from "./uiGpuDrawShader";
 
-const HELPERS = ["lowHalf", "highHalf", "roundedRectDistance", "coverageOf", "innerRectOf", "shapeCoverage"];
+const HELPERS = ["lowHalf", "highHalf", "roundedRectDistance", "coverageOf", "innerRectOf", "shapeCoverage", "glyphTexel", "coverageAt"];
 const VEC2_FLOATS = 2;
 const NEGATIVE_LOW = -7, NEGATIVE_HIGH = -32768, POSITIVE_HIGH = 32767;
 const HALF_WORD_MASK = 0xFFFF;
@@ -54,6 +58,11 @@ const COVERED = 1, UNCOVERED = 0;
 const CENTRE = 0.5;
 const NO_RADIUS = 0;
 const SHADER_CODE = uiGpuDrawShader().code;
+const NO_ATLAS_ORIGIN: UiGpuPoint = {x: 0, y: 0};
+const ATLAS_ORIGIN: UiGpuPoint = {x: 7, y: 2};
+const ATLAS_SIDE_PX = 64;
+const PROBE = {x: 9, y: 13};
+const HALF_COVERED_TEXEL = 128;
 
 function fieldsOf(code: string, struct: string): string[] {
     const body = new RegExp(`struct ${struct} \\{([^}]*)\\}`).exec(code)?.[1] ?? "";
@@ -66,7 +75,7 @@ function typesOf(code: string, struct: string): string[] {
 }
 
 function instance(kind: number, outerRadiusPx: number, innerRadiusPx: number = NO_RADIUS, edges: number = UI_GPU_ALL_EDGES): DecodedUiGpuInstance {
-    return {kind, edges, rect: RECT, clip: RECT, color: {r: 1, g: 1, b: 1, a: 1}, thicknessPx: THICKNESS_PX, outerRadiusPx, innerRadiusPx};
+    return {kind, edges, rect: RECT, clip: RECT, color: {r: 1, g: 1, b: 1, a: 1}, thicknessPx: THICKNESS_PX, outerRadiusPx, innerRadiusPx, atlasOrigin: NO_ATLAS_ORIGIN};
 }
 
 function coverageGrid(shape: DecodedUiGpuInstance): number[][] {
@@ -80,14 +89,18 @@ function insideCornerSquare(column: number, row: number, reachPx: number): boole
 }
 
 describe("the UI draw shader", () => {
-    test("declares its layout's bindings: the frame uniform for both stages and the instances as read-only storage for the vertex stage", () => {
+    test("declares its layout's bindings: the frame uniform for both stages, the instances as read-only storage for the vertex stage and the glyph atlas for the fragment stage", () => {
         const code = SHADER_CODE;
-        expect([...uiGpuBindGroupLayout().entries].map(entry => [entry.binding, entry.visibility, entry.buffer?.type])).toEqual([
-            [UI_GPU_FRAME_BINDING, GPU_SHADER_STAGE.VERTEX | GPU_SHADER_STAGE.FRAGMENT, "uniform"],
-            [UI_GPU_INSTANCES_BINDING, GPU_SHADER_STAGE.VERTEX, "read-only-storage"],
+        expect([...uiGpuBindGroupLayout().entries].map(entry => [entry.binding, entry.visibility, entry.buffer?.type, entry.texture?.sampleType])).toEqual([
+            [UI_GPU_FRAME_BINDING, GPU_SHADER_STAGE.VERTEX | GPU_SHADER_STAGE.FRAGMENT, "uniform", undefined],
+            [UI_GPU_INSTANCES_BINDING, GPU_SHADER_STAGE.VERTEX, "read-only-storage", undefined],
+            [UI_GPU_GLYPH_ATLAS_BINDING, GPU_SHADER_STAGE.FRAGMENT, undefined, "float"],
         ]);
         expect(code.includes(`@group(${UI_GPU_BIND_GROUP}) @binding(${UI_GPU_FRAME_BINDING}) var<uniform> frame: UiFrame;`)).toBe(true);
         expect(code.includes(`@group(${UI_GPU_BIND_GROUP}) @binding(${UI_GPU_INSTANCES_BINDING}) var<storage, read> instances: array<UiInstance>;`)).toBe(true);
+        expect(code.includes(`@group(${UI_GPU_BIND_GROUP}) @binding(${UI_GPU_GLYPH_ATLAS_BINDING}) var glyphAtlas: texture_2d<f32>;`)).toBe(true);
+        expect(code.includes("textureLoad(glyphAtlas,")).toBe(true);
+        expect(code.includes("textureSample")).toBe(false);
     });
 
     test("the instance struct lists one 4-byte field per word at the offsets the packing writes, 48 bytes in all", () => {
@@ -97,10 +110,12 @@ describe("the UI draw shader", () => {
         expect(typesOf(SHADER_CODE, "UiInstance").every(type => type === "u32" || type === "f32")).toBe(true);
         expect([
             fields.indexOf("rectLeftTop"), fields.indexOf("rectRightBottom"), fields.indexOf("clipLeftTop"), fields.indexOf("clipRightBottom"), fields.indexOf("color"),
-            fields.indexOf("kindAndEdges"), fields.indexOf("thicknessPx"), fields.indexOf("outerRadiusPx"), fields.indexOf("innerRadiusPx"), fields.indexOf("reserved0"),
+            fields.indexOf("kindAndEdges"), fields.indexOf("thicknessPx"), fields.indexOf("outerRadiusPx"), fields.indexOf("innerRadiusPx"), fields.indexOf("atlasOrigin"),
+            fields.indexOf("reserved0"),
         ]).toEqual([
             UI_GPU_RECT_LEFT_TOP_WORD, UI_GPU_RECT_RIGHT_BOTTOM_WORD, UI_GPU_CLIP_LEFT_TOP_WORD, UI_GPU_CLIP_RIGHT_BOTTOM_WORD, UI_GPU_COLOR_WORD,
-            UI_GPU_KIND_AND_EDGES_WORD, UI_GPU_THICKNESS_WORD, UI_GPU_OUTER_RADIUS_WORD, UI_GPU_INNER_RADIUS_WORD, UI_GPU_RESERVED_FIRST_WORD,
+            UI_GPU_KIND_AND_EDGES_WORD, UI_GPU_THICKNESS_WORD, UI_GPU_OUTER_RADIUS_WORD, UI_GPU_INNER_RADIUS_WORD, UI_GPU_ATLAS_ORIGIN_WORD,
+            UI_GPU_RESERVED_FIRST_WORD,
         ]);
         expect(typesOf(SHADER_CODE, "UiInstance")[UI_GPU_OUTER_RADIUS_WORD]).toBe("f32");
         expect(typesOf(SHADER_CODE, "UiInstance")[UI_GPU_INNER_RADIUS_WORD]).toBe("f32");
@@ -115,12 +130,12 @@ describe("the UI draw shader", () => {
 
     test("takes its kinds, edge bits, kind field width and half-pixel constants from the TypeScript side", () => {
         const code = SHADER_CODE;
-        for (const [name, value] of Object.entries({UI_GPU_FILL, UI_GPU_ROUNDED_FILL, UI_GPU_KIND_BITS, UI_GPU_KIND_MASK, UI_GPU_EDGE_LEFT, UI_GPU_EDGE_TOP, UI_GPU_EDGE_RIGHT, UI_GPU_EDGE_BOTTOM})) {
+        for (const [name, value] of Object.entries({UI_GPU_FILL, UI_GPU_ROUNDED_FILL, UI_GPU_GLYPH, UI_GPU_KIND_BITS, UI_GPU_KIND_MASK, UI_GPU_EDGE_LEFT, UI_GPU_EDGE_TOP, UI_GPU_EDGE_RIGHT, UI_GPU_EDGE_BOTTOM})) {
             expect(code.includes(`const ${name}: u32 = ${value}u;`)).toBe(true);
         }
         expect(code.includes(`const HALF_PIXEL: f32 = ${wgslFloat(UI_GPU_HALF_PIXEL)};`)).toBe(true);
         expect(code.includes(`const HALF_WORD_BITS: u32 = ${UI_GPU_HALF_WORD_BITS}u;`)).toBe(true);
-        expect(UI_GPU_OUTLINE).not.toBe(UI_GPU_FILL);
+        expect(new Set([UI_GPU_FILL, UI_GPU_ROUNDED_FILL, UI_GPU_OUTLINE, UI_GPU_GLYPH]).size).toBe(4);
         expect(code.includes("{{") || code.includes("${")).toBe(false);
     });
 
@@ -163,5 +178,16 @@ describe("the UI draw shader's reference maths", () => {
         const topOnly = coverageGrid(instance(UI_GPU_OUTLINE, NO_RADIUS, NO_RADIUS, UI_GPU_EDGE_TOP));
         expect(topOnly.map(row => row.every(coverage => coverage === COVERED))).toEqual(topOnly.map((_, y) => y < THICKNESS_PX));
         expect(coverageGrid(instance(UI_GPU_FILL, NO_RADIUS)).flat().every(coverage => coverage === COVERED)).toBe(true);
+    });
+
+    test("a glyph reads the atlas texel at its origin plus the pixel's whole-pixel offset into its rect, one texel per pixel", () => {
+        const texels = new Uint8Array(ATLAS_SIDE_PX * ATLAS_SIDE_PX);
+        const texel = glyphTexel(PROBE.x + CENTRE, PROBE.y + CENTRE, RECT, ATLAS_ORIGIN);
+        expect(texel).toEqual({x: ATLAS_ORIGIN.x + PROBE.x - RECT.left, y: ATLAS_ORIGIN.y + PROBE.y - RECT.top});
+        texels[texel.y * ATLAS_SIDE_PX + texel.x] = HALF_COVERED_TEXEL;
+        const glyph = {...instance(UI_GPU_GLYPH, NO_RADIUS), atlasOrigin: ATLAS_ORIGIN};
+        expect(coverageAt(glyph, PROBE.x + CENTRE, PROBE.y + CENTRE, {sidePx: ATLAS_SIDE_PX, texels})).toBe(HALF_COVERED_TEXEL / CHANNEL_MAX);
+        expect(coverageAt(glyph, PROBE.x + 1 + CENTRE, PROBE.y + CENTRE, {sidePx: ATLAS_SIDE_PX, texels})).toBe(UNCOVERED);
+        expect(coverageAt(instance(UI_GPU_FILL, NO_RADIUS), PROBE.x + CENTRE, PROBE.y + CENTRE, {sidePx: ATLAS_SIDE_PX, texels})).toBe(COVERED);
     });
 });
