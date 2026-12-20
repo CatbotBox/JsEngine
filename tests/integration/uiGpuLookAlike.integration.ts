@@ -4,6 +4,7 @@ import {join} from "path";
 import type {World} from "../../src/engine/core";
 import {encodePng} from "../../src/engine/assets/image/png";
 import {CHANNEL_MAX} from "../../src/engine/rendering/packedRgb";
+import {DEFAULT_TEXT_FOREGROUND_RGB, resolveTextColorRgb} from "../../src/engine/rendering/textColorPalette";
 import {HostGlyphSource} from "../../src/engine/rendering/text/hostGlyphSource";
 import {PixelFontGlyphSource} from "../../src/engine/rendering/text/pixelFontGlyphSource";
 import {BarGlyphCanvas} from "../../src/engine/testing/barGlyphCanvas";
@@ -12,14 +13,16 @@ import {nodeDeflate} from "../../src/hosts/terminal/nodePlatform";
 import {EditorAppProject} from "../../src/editor/app/scripts/editorAppProject";
 import {EditorAppFieldForms} from "../../src/editor/app/scripts/fieldForms";
 import {CATEGORY_KEY, GRAPH_SETTINGS_TYPE_NAME} from "../../src/editor/app/scripts/blueprintGraphSettingDetails";
+import {WINDOW_BLUEPRINT_LOOK} from "../../src/editor/app/scripts/windowBlueprintLook";
 import type {BlueprintCanvasZoom} from "../../src/editor/model/blueprints/blueprintCanvasZoom";
 import {PixelFramebuffer} from "../../src/backends/pixels/pixelFramebuffer";
 import {selectedUiGlyphSource} from "../../src/backends/pixels/uiGlyphPlacement";
 import {UI_GLYPH_ATLAS_FIRST_SIDE_PX} from "../../src/backends/gpu/ui/uiGlyphAtlas";
-import {UI_GPU_FILL, UI_GPU_GLYPH, UI_GPU_IMAGE, UI_GPU_ROUNDED_FILL, uiGpuColorOf} from "../../src/backends/gpu/ui/uiGpuInstances";
+import {UI_GPU_FILL, UI_GPU_GLYPH, UI_GPU_IMAGE, UI_GPU_LINE, UI_GPU_OUTLINE, UI_GPU_ROUNDED_FILL, uiGpuColorOf} from "../../src/backends/gpu/ui/uiGpuInstances";
 import {UiGpuAtlasMirror} from "../../src/backends/gpu/testing/uiGpuAtlasMirror";
-import {withClip, withColor, withoutInstance, withRect, withSwappedInstances} from "../../src/backends/gpu/testing/uiGpuInstanceMutations";
-import {decodeUiGpuInstance} from "../../src/backends/gpu/testing/uiGpuReferenceRaster";
+import {withClip, withColor, withInstancesMovedToEnd, withLinesShifted, withoutInstance, withRect, withSwappedInstances} from "../../src/backends/gpu/testing/uiGpuInstanceMutations";
+import {slantedWireRunsOf} from "../../src/backends/gpu/testing/uiGpuLineLookAlike";
+import {decodedRgbOf, decodeUiGpuInstance} from "../../src/backends/gpu/testing/uiGpuReferenceRaster";
 import type {DecodedUiGpuInstance, UiGpuEdges, UiGpuInstanceWords} from "../../src/backends/gpu/testing/uiGpuReferenceRaster";
 import {captureUiGpuFrame, cpuOverlayReportOf, lookAlikeReportOf, referenceImageOf, uiGpuBuilderForPixelsWorld} from "../../src/backends/gpu/testing/uiGpuFrameCapture";
 import type {UiGpuFrameCapture, UiGpuFrameReport} from "../../src/backends/gpu/testing/uiGpuFrameCapture";
@@ -49,11 +52,19 @@ const DIFF_DIRECTORY_PREFIX = "ui-gpu-look-alike-";
 const PROJECT_PANEL_SPOT = {x: 24, y: 40.5};
 const MENU_STEPS = 50;
 const NO_INSTANCE = -1;
+const NO_SHIFT_PX = 0;
+const NO_INK = 0;
+const GRID = WINDOW_BLUEPRINT_LOOK.gridOrNone!;
+const GRID_RGBS: ReadonlySet<number> = new Set([GRID.minor, GRID.major].map(color => resolveTextColorRgb(color, DEFAULT_TEXT_FOREGROUND_RGB)));
 
 type InstanceFilter = (instance: DecodedUiGpuInstance, index: number) => boolean;
 
 const isGlyph: InstanceFilter = instance => instance.kind === UI_GPU_GLYPH;
-const isShape: InstanceFilter = instance => instance.kind !== UI_GPU_GLYPH && instance.kind !== UI_GPU_IMAGE;
+const isShape: InstanceFilter = instance => instance.kind === UI_GPU_FILL || instance.kind === UI_GPU_ROUNDED_FILL || instance.kind === UI_GPU_OUTLINE;
+const isLine: InstanceFilter = instance => instance.kind === UI_GPU_LINE;
+const isGrid: InstanceFilter = instance => instance.kind === UI_GPU_LINE && GRID_RGBS.has(decodedRgbOf(instance.color));
+const isWire: InstanceFilter = instance => instance.kind === UI_GPU_LINE && !GRID_RGBS.has(decodedRgbOf(instance.color));
+const isSlantedWire: InstanceFilter = (instance, index) => isWire(instance, index) && instance.lineEnds.startX !== instance.lineEnds.endX && instance.lineEnds.startY !== instance.lineEnds.endY;
 
 function isImage(capture: UiGpuFrameCapture): InstanceFilter {
     return (instance, index) => instance.kind === UI_GPU_IMAGE && !capture.paintedInstances.has(index);
@@ -110,11 +121,12 @@ function writePng(name: string, capture: UiGpuFrameCapture, rgba: Uint8Array): s
     return path;
 }
 
-function statsOf({pixels, ink}: UiGpuFrameReport): string {
+function statsOf({pixels, ink, wireInk}: UiGpuFrameReport): string {
     return `exact mismatches ${pixels.exactMismatches}, rounding pixels ${pixels.roundingPixels}, rounding differing ${pixels.roundingDiffering}, `
         + `largest rounding difference ${pixels.largestRoundingDifference}, soft pixels ${pixels.softPixels}, soft differing ${pixels.softDiffering}, `
         + `over threshold ${pixels.softOverThreshold} of budget ${pixels.softBudget}, largest soft difference ${pixels.largestSoftDifference}; `
-        + `ink cells ${ink.inkCells}, ink mismatches ${ink.inkMismatches}, largest ink difference ${(ink.largestInkFraction * PERCENT).toFixed(1)}%`;
+        + `ink cells ${ink.inkCells}, ink mismatches ${ink.inkMismatches}, largest ink difference ${(ink.largestInkFraction * PERCENT).toFixed(1)}%; `
+        + `wires ${wireInk.inkCells}, wire ink mismatches ${wireInk.inkMismatches}, largest wire ink difference ${(wireInk.largestInkFraction * PERCENT).toFixed(1)}%`;
 }
 
 function atlasStatsOf({glyphAtlas}: UiGpuFrameCapture): string {
@@ -124,13 +136,15 @@ function atlasStatsOf({glyphAtlas}: UiGpuFrameCapture): string {
 function checkFixture(name: string, capture: UiGpuFrameCapture): void {
     const report = lookAlikeReportOf(capture), instances = decoded(capture.instances);
     const glyphs = instances.filter(isGlyph).length, images = instances.filter(isImage(capture)).length, painted = capture.paintedInstances.size;
+    const lines = instances.filter(isLine).length, grid = instances.filter(isGrid).length;
     log(`     ${name}: ${capture.instances.count} instances, ${glyphs} glyphs, ${images} images, ${painted} painter textures (${capture.painterRepaints} painted), `
-        + `${capture.batches} batches; ${atlasStatsOf(capture)}; ${statsOf(report)}`);
+        + `${lines} lines (${grid} grid), ${capture.batches} batches; ${atlasStatsOf(capture)}; ${statsOf(report)}`);
     expect(capture.instances.count > glyphs, `${name}: the draw list has fills, borders or carets to draw on the gpu`);
     expect(glyphs > 0, `${name}: the draw list has text to draw on the gpu`);
     expect(images > 0, `${name}: the draw list has images to draw on the gpu`);
-    expect(report.pixels.alike, `${name}: the gpu reference raster looks like the CPU pass's fills, borders, carets, text, box paint, images and painters`);
+    expect(report.pixels.alike, `${name}: the gpu reference raster looks like the CPU pass's fills, borders, carets, text, box paint, images, painters and lines`);
     expect(report.ink.inkMismatches === 0, `${name}: every glyph's ink matches the CPU pass's`);
+    expect(report.wireInk.inkMismatches === 0, `${name}: every wire's ink matches the CPU pass's`);
     if (report.alike) return;
     log(`     expected ${writePng(`${name} expected`, capture, capture.expected)}`);
     log(`     reference ${writePng(`${name} reference`, capture, referenceImageOf(capture))}`);
@@ -182,6 +196,28 @@ function* unclipped(capture: UiGpuFrameCapture, filter: InstanceFilter): Generat
     }
 }
 
+function inkOf({lineEnds, thicknessPx}: DecodedUiGpuInstance): number {
+    return Math.hypot(lineEnds.endX - lineEnds.startX, lineEnds.endY - lineEnds.startY) * thicknessPx;
+}
+
+function* droppedHeaviestSlantedWireSegment(capture: UiGpuFrameCapture): Generator<UiGpuInstanceWords> {
+    const instances = decoded(capture.instances);
+    const heaviest = instances.reduce((best, instance, index) => isSlantedWire(instance, index) && (best === NO_INSTANCE || inkOf(instance) > inkOf(instances[best])) ? index : best, NO_INSTANCE);
+    if (heaviest !== NO_INSTANCE) yield withoutInstance(capture.instances, heaviest);
+}
+
+function* shiftedHeaviestSlantedWire(capture: UiGpuFrameCapture): Generator<UiGpuInstanceWords> {
+    const instances = decoded(capture.instances), wires = slantedWireRunsOf(capture.instances.words, capture.instances.count).filter(run => isWire(instances[run[0]], run[0]));
+    const inkOfRun = (run: readonly number[]) => run.reduce((ink, index) => ink + inkOf(instances[index]), NO_INK);
+    const heaviest = wires.reduce<number[] | undefined>((best, run) => best === undefined || inkOfRun(run) > inkOfRun(best) ? run : best, undefined);
+    if (heaviest !== undefined) yield withLinesShifted(capture.instances, heaviest, NO_SHIFT_PX, SHIFT_PX);
+}
+
+function* gridDrawnLast(capture: UiGpuFrameCapture): Generator<UiGpuInstanceWords> {
+    const grid = decoded(capture.instances).flatMap((instance, index) => isGrid(instance, index) ? [index] : []);
+    if (grid.length > 0) yield withInstancesMovedToEnd(capture.instances, grid);
+}
+
 function overlaps(a: UiGpuEdges, b: UiGpuEdges): boolean {
     return a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
 }
@@ -199,8 +235,8 @@ function coveringFill(capture: UiGpuFrameCapture): number {
 
 function checkCpuOverlay(name: string, world: World): void {
     const report = cpuOverlayReportOf(world);
-    log(`     ${name}, CPU overlay: ${report.overlayCommands} lines and world view commands over ${report.overlayPixels} pixels, ${report.drawnPixels} pixels drawn, ${report.strayPixels} outside them`);
-    expect(report.overlayCommands > 0 && report.strayPixels === 0, `${name}: with the gpu UI on, the CPU overlay draws only lines and world views`);
+    log(`     ${name}, CPU overlay: ${report.overlayCommands} world view commands over ${report.overlayPixels} pixels, ${report.drawnPixels} pixels drawn, ${report.strayPixels} outside them`);
+    expect(report.overlayCommands > 0 && report.strayPixels === 0, `${name}: with the gpu UI on, the CPU overlay draws only world views`);
 }
 
 function checkFrame(name: string, world: World): UiGpuFrameCapture {
@@ -274,6 +310,7 @@ async function main(): Promise<void> {
     await stepFor(world, SETTLE_STEPS);
     const framed = checkFrame(`${GRAPH} framed`, world);
     expect(framed.paintedInstances.size > 0, `${GRAPH} framed: the graph settings' checkboxes are painter textures drawn on the gpu`);
+    expect(decoded(framed.instances).some(isWire), `${GRAPH} framed: the graph's wires are line instances drawn on the gpu`);
 
     const typing = EDITOR_SCENARIOS.find(scenario => scenario.name === TYPING_SCENARIO)!;
     await stepFor(world, WORKSPACE_STEPS, () => showsGraphSettings(world));
@@ -303,6 +340,12 @@ async function main(): Promise<void> {
     checkBrokenBuild(fixture, "wrongly tinted image", zoomed, recolored(zoomed, isImage(zoomed)));
     checkBrokenBuild(fixture, "dropped painter texture", zoomed, dropped(zoomed, isPainted(zoomed)));
     checkBrokenBuild(fixture, "painter texture shifted by a pixel", zoomed, shifted(zoomed, isPainted(zoomed)));
+    expect(decoded(zoomed.instances).some(isGrid), `${fixture}: the canvas grid is line instances drawn on the gpu`);
+    checkBrokenBuild(fixture, "dropped slanted wire segment", zoomed, droppedHeaviestSlantedWireSegment(zoomed));
+    checkBrokenBuild(fixture, "slanted wire shifted by a pixel", zoomed, shiftedHeaviestSlantedWire(zoomed));
+    checkBrokenBuild(fixture, "grid drawn after the nodes", zoomed, gridDrawnLast(zoomed));
+    checkBrokenBuild(fixture, "wire drawn without its clip", zoomed, unclipped(zoomed, isWire));
+    checkBrokenBuild(fixture, "slanted wire drawn without its clip", zoomed, unclipped(zoomed, isSlantedWire));
 
     await checkZoomSweep(world, zoom);
 

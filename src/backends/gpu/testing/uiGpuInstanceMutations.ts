@@ -3,9 +3,14 @@ import {
     UI_GPU_CLIP_RIGHT_BOTTOM_WORD,
     UI_GPU_COLOR_WORD,
     UI_GPU_INSTANCE_WORDS,
+    UI_GPU_LINE_END_X_WORD,
+    UI_GPU_LINE_END_Y_WORD,
+    UI_GPU_LINE_START_X_WORD,
+    UI_GPU_LINE_START_Y_WORD,
     UI_GPU_RECT_LEFT_TOP_WORD,
     UI_GPU_RECT_RIGHT_BOTTOM_WORD,
 } from "../ui/uiGpuInstances";
+import {decodeUiGpuInstance} from "./uiGpuReferenceRaster";
 import type {UiGpuEdges, UiGpuInstanceWords} from "./uiGpuReferenceRaster";
 
 const HALVES_PER_WORD = 2;
@@ -59,4 +64,26 @@ export function withColor(instances: UiGpuInstanceWords, index: number, color: n
     const changed = copied(instances);
     changed[index * UI_GPU_INSTANCE_WORDS + UI_GPU_COLOR_WORD] = color;
     return {...instances, words: changed};
+}
+
+export function withLinesShifted(instances: UiGpuInstanceWords, indices: readonly number[], shiftXPx: number, shiftYPx: number): UiGpuInstanceWords {
+    const changed = copied(instances), floats = new Float32Array(changed.buffer, changed.byteOffset, changed.length);
+    for (const index of indices) {
+        const {rect} = decodeUiGpuInstance(changed, index), base = index * UI_GPU_INSTANCE_WORDS;
+        setEdges(changed, index, UI_GPU_RECT_LEFT_TOP_WORD, UI_GPU_RECT_RIGHT_BOTTOM_WORD, {
+            left: rect.left + shiftXPx, top: rect.top + shiftYPx, right: rect.right + shiftXPx, bottom: rect.bottom + shiftYPx,
+        });
+        floats[base + UI_GPU_LINE_START_X_WORD] += shiftXPx;
+        floats[base + UI_GPU_LINE_START_Y_WORD] += shiftYPx;
+        floats[base + UI_GPU_LINE_END_X_WORD] += shiftXPx;
+        floats[base + UI_GPU_LINE_END_Y_WORD] += shiftYPx;
+    }
+    return {...instances, words: changed};
+}
+
+export function withInstancesMovedToEnd(instances: UiGpuInstanceWords, indices: readonly number[]): UiGpuInstanceWords {
+    const moved = new Set(indices), order = [...Array.from({length: instances.count}, (_, index) => index).filter(index => !moved.has(index)), ...indices];
+    const changed = new Uint32Array(instances.count * UI_GPU_INSTANCE_WORDS);
+    order.forEach((index, at) => changed.set(instances.words.subarray(index * UI_GPU_INSTANCE_WORDS, (index + NEXT) * UI_GPU_INSTANCE_WORDS), at * UI_GPU_INSTANCE_WORDS));
+    return {words: changed, count: instances.count, textures: order.map(index => instances.textures[index])};
 }

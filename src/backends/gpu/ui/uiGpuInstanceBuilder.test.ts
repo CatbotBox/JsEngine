@@ -6,8 +6,6 @@ import {UiDrawList} from "../../../engine/ui/node/uiDrawList";
 import type {UiDrawPainter} from "../../../engine/ui/node/uiDrawList";
 import {UI_PIXEL_DEPTH} from "../../../engine/ui/node/uiPixelPaintTarget";
 import type {UiPixelPaintTarget} from "../../../engine/ui/node/uiPixelPaintTarget";
-import {UiLines} from "../../../engine/ui/lines/uiLines";
-import {UiLinesPixelPainter} from "../../pixels/uiLinesPixelPainter";
 import {UiWorldViewPixelPainter} from "../../pixels/uiWorldViewPixelPainter";
 import {UiWorldViewGpuPainter} from "../uiWorldViewGpuPainter";
 import {uiGpuBuilderForPixelsWorld} from "../testing/uiGpuFrameCapture";
@@ -154,7 +152,7 @@ describe("UiGpuInstanceBuilder", () => {
         })).length).toBe(NOTHING);
     });
 
-    test("instances follow the draw list's order, images and painters among them, and lines and world views stay on the CPU", () => {
+    test("instances follow the draw list's order, images and painters among them, and world views stay on the CPU", () => {
         const kinds = built(listOf(list => {
             list.fillRect(0, 0, 4, 1, TextColor.BLUE);
             list.beginText(0, 0, TextColor.RED);
@@ -162,7 +160,6 @@ describe("UiGpuInstanceBuilder", () => {
             list.border(0, 0, 4, 2, "single", TextColor.RED);
             list.image(0, 0, SpriteImage.solid(2, 2, BLUE_RGB), WHITE_RGB, OPAQUE);
             list.paint(0, 0, 2, 2, PAINTER);
-            list.paint(0, 0, 2, 2, new UiLinesPixelPainter(new UiLines()));
             list.paint(0, 0, 2, 2, GPU_WORLD_VIEW);
             list.fillRect(0, 0, 4, 1, TextColor.RED, ROUNDED);
             list.caret(1, 0, TextColor.RED);

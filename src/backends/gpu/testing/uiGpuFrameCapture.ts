@@ -18,11 +18,12 @@ import {UiGlyphAtlas} from "../ui/uiGlyphAtlas";
 import type {UiGpuTextureSource} from "../ui/uiGpuBatches";
 import {staysOnCpuOverlay} from "../ui/uiGpuCpuOverlayPainters";
 import {UiGpuInstanceBuilder} from "../ui/uiGpuInstanceBuilder";
-import {UI_GPU_GLYPH, UI_GPU_IMAGE, UI_GPU_INSTANCE_WORDS} from "../ui/uiGpuInstances";
+import {UI_GPU_GLYPH, UI_GPU_IMAGE, UI_GPU_INSTANCE_WORDS, UI_GPU_LINE} from "../ui/uiGpuInstances";
 import {UiGpuPainterTexture} from "../ui/uiGpuPainterTextures";
 import {UiGpuAtlasMirror} from "./uiGpuAtlasMirror";
 import {compareInk, glyphCellsOf} from "./uiGpuGlyphLookAlike";
 import type {UiInkReport} from "./uiGpuGlyphLookAlike";
+import {lineDisagreementsOf, slantedWireCellsOf} from "./uiGpuLineLookAlike";
 import {compareLookAlike, lookAlikeMaskOf, UI_LOOK_ALIKE_TOLERANCE} from "./uiGpuLookAlike";
 import type {UiLookAlikeReport} from "./uiGpuLookAlike";
 import {decodeUiGpuInstance, rasterizeUiGpuInstances} from "./uiGpuReferenceRaster";
@@ -59,6 +60,7 @@ export interface UiGpuFrameCapture {
 export interface UiGpuFrameReport {
     readonly pixels: UiLookAlikeReport;
     readonly ink: UiInkReport;
+    readonly wireInk: UiInkReport;
     readonly alike: boolean;
 }
 
@@ -142,10 +144,10 @@ export function referenceImageOf(capture: UiGpuFrameCapture, instances: UiGpuIns
     return rgba;
 }
 
-export function withoutGlyphs(instances: UiGpuInstanceWords): UiGpuInstanceWords {
+export function withoutKind(instances: UiGpuInstanceWords, kind: number): UiGpuInstanceWords {
     const kept: number[] = [];
     for (let index = 0; index < instances.count; index++) {
-        if (decodeUiGpuInstance(instances.words, index).kind !== UI_GPU_GLYPH) kept.push(index);
+        if (decodeUiGpuInstance(instances.words, index).kind !== kind) kept.push(index);
     }
     const words = new Uint32Array(kept.length * UI_GPU_INSTANCE_WORDS);
     kept.forEach((index, at) => words.set(instances.words.subarray(index * UI_GPU_INSTANCE_WORDS, (index + 1) * UI_GPU_INSTANCE_WORDS), at * UI_GPU_INSTANCE_WORDS));
@@ -154,12 +156,13 @@ export function withoutGlyphs(instances: UiGpuInstanceWords): UiGpuInstanceWords
 
 export function lookAlikeReportOf(capture: UiGpuFrameCapture, instances: UiGpuInstanceWords = capture.instances): UiGpuFrameReport {
     const {widthPx, heightPx} = capture;
-    const mask = lookAlikeMaskOf(instances, widthPx, heightPx, UI_LOOK_ALIKE_TOLERANCE.edgeBandPx);
+    const built = capture.instances, mask = lookAlikeMaskOf(built, widthPx, heightPx, UI_LOOK_ALIKE_TOLERANCE.edgeBandPx);
     const actual = referenceImageOf(capture, instances);
     const pixels = compareLookAlike(capture.expected, actual, widthPx, heightPx, mask);
-    const background = referenceImageOf(capture, withoutGlyphs(capture.instances));
-    const ink = compareInk(capture.expected, actual, background, glyphCellsOf(capture.instances.words, capture.instances.count, widthPx, heightPx), widthPx);
-    return {pixels, ink, alike: pixels.alike && ink.inkMismatches === 0};
+    const glyphCells = glyphCellsOf(built.words, built.count, widthPx, heightPx), lineDisagreements = lineDisagreementsOf(built.words, built.count, widthPx, heightPx);
+    const ink = compareInk(capture.expected, actual, referenceImageOf(capture, withoutKind(built, UI_GPU_GLYPH)), glyphCells, widthPx, lineDisagreements);
+    const wireInk = compareInk(capture.expected, actual, referenceImageOf(capture, withoutKind(built, UI_GPU_LINE)), slantedWireCellsOf(built.words, built.count, widthPx, heightPx), widthPx);
+    return {pixels, ink, wireInk, alike: pixels.alike && ink.inkMismatches === 0 && wireInk.inkMismatches === 0};
 }
 
 function overlayMaskOf(list: UiDrawList, framebuffer: PixelFramebuffer): {readonly mask: Uint8Array; readonly commands: number} {

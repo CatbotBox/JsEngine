@@ -18,6 +18,12 @@ import {
     UI_GPU_KIND_AND_EDGES_WORD,
     UI_GPU_KIND_BITS,
     UI_GPU_KIND_MASK,
+    UI_GPU_LINE,
+    UI_GPU_LINE_END_X_WORD,
+    UI_GPU_LINE_END_Y_WORD,
+    UI_GPU_LINE_START_X_WORD,
+    UI_GPU_LINE_START_Y_WORD,
+    UI_GPU_LINE_WIDTH_WORD,
     UI_GPU_OUTER_RADIUS_WORD,
     UI_GPU_RECT_LEFT_TOP_WORD,
     UI_GPU_RECT_RIGHT_BOTTOM_WORD,
@@ -38,6 +44,9 @@ const NO_INSET = 0;
 const NO_COVERAGE = 0;
 const FULL_COVERAGE = 1;
 const NO_ALPHA = 0;
+const NO_LENGTH = 0;
+const SEGMENT_START = 0;
+const SEGMENT_END = 1;
 const TRANSPARENT: UiGpuColor = {r: 0, g: 0, b: 0, a: NO_ALPHA};
 
 export interface UiGpuEdges {
@@ -50,6 +59,13 @@ export interface UiGpuEdges {
 export interface UiGpuPoint {
     readonly x: number;
     readonly y: number;
+}
+
+export interface UiGpuLineEnds {
+    readonly startX: number;
+    readonly startY: number;
+    readonly endX: number;
+    readonly endY: number;
 }
 
 export interface UiGpuAtlasTexels {
@@ -75,6 +91,8 @@ export interface DecodedUiGpuInstance {
     readonly innerRadiusPx: number;
     readonly atlasOrigin: UiGpuPoint;
     readonly textureSize: UiGpuPoint;
+    readonly lineEnds: UiGpuLineEnds;
+    readonly lineWidthPx: number;
 }
 
 export interface UiGpuInstanceWords {
@@ -119,6 +137,19 @@ export function decodeUiGpuInstance(words: Uint32Array, index: number): DecodedU
         innerRadiusPx: floats[base + UI_GPU_INNER_RADIUS_WORD],
         atlasOrigin: {x: lowHalf(words[base + UI_GPU_ATLAS_ORIGIN_WORD]), y: highHalf(words[base + UI_GPU_ATLAS_ORIGIN_WORD])},
         textureSize: {x: words[base + UI_GPU_TEXTURE_SIZE_WORD] & UI_GPU_HALF_WORD_MASK, y: words[base + UI_GPU_TEXTURE_SIZE_WORD] >>> UI_GPU_HALF_WORD_BITS},
+        lineEnds: {
+            startX: floats[base + UI_GPU_LINE_START_X_WORD], startY: floats[base + UI_GPU_LINE_START_Y_WORD],
+            endX: floats[base + UI_GPU_LINE_END_X_WORD], endY: floats[base + UI_GPU_LINE_END_Y_WORD],
+        },
+        lineWidthPx: floats[base + UI_GPU_LINE_WIDTH_WORD],
+    };
+}
+
+export function shownCellOf(instance: DecodedUiGpuInstance, widthPx: number, heightPx: number): UiGpuEdges {
+    const {rect, clip} = instance;
+    return {
+        left: Math.max(0, rect.left, clip.left), top: Math.max(0, rect.top, clip.top),
+        right: Math.min(widthPx, rect.right, clip.right), bottom: Math.min(heightPx, rect.bottom, clip.bottom),
     };
 }
 
@@ -159,6 +190,18 @@ export function shapeCoverage(instance: DecodedUiGpuInstance, x: number, y: numb
     return outer * (FULL_COVERAGE - coverageOf(roundedRectDistance(x, y, inner, instance.innerRadiusPx)));
 }
 
+export function segmentDistance(x: number, y: number, ends: UiGpuLineEnds): number {
+    const alongX = ends.endX - ends.startX, alongY = ends.endY - ends.startY;
+    const offsetX = x - ends.startX, offsetY = y - ends.startY;
+    const lengthSquared = alongX * alongX + alongY * alongY;
+    const reach = lengthSquared > NO_LENGTH ? Math.min(SEGMENT_END, Math.max(SEGMENT_START, (offsetX * alongX + offsetY * alongY) / lengthSquared)) : SEGMENT_START;
+    return Math.hypot(offsetX - alongX * reach, offsetY - alongY * reach);
+}
+
+export function capsuleCoverage(x: number, y: number, ends: UiGpuLineEnds, widthPx: number): number {
+    return coverageOf(segmentDistance(x, y, ends) - widthPx * HALF);
+}
+
 export function glyphTexel(x: number, y: number, rect: UiGpuEdges, atlasOrigin: UiGpuPoint): UiGpuPoint {
     return {x: Math.floor(x - rect.left) + atlasOrigin.x, y: Math.floor(y - rect.top) + atlasOrigin.y};
 }
@@ -168,6 +211,7 @@ export function coverageAt(instance: DecodedUiGpuInstance, x: number, y: number,
         const texel = glyphTexel(x, y, instance.rect, instance.atlasOrigin);
         return atlas.texels[texel.y * atlas.sidePx + texel.x] / CHANNEL_MAX;
     }
+    if (instance.kind === UI_GPU_LINE) return capsuleCoverage(x, y, instance.lineEnds, instance.lineWidthPx);
     return shapeCoverage(instance, x, y);
 }
 

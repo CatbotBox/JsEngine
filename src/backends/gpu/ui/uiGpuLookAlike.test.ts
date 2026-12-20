@@ -30,12 +30,14 @@ import {BarGlyphCanvas} from "../../../engine/testing/barGlyphCanvas";
 import {HostGlyphSource} from "../../../engine/rendering/text/hostGlyphSource";
 import {PixelFontGlyphSource} from "../../../engine/rendering/text/pixelFontGlyphSource";
 import {installUiFontText} from "../../../engine/ui/font/uiFontTextSystem";
+import {UiLines} from "../../../engine/ui/lines/uiLines";
 import {MemoryPixelPresenter} from "../../pixels/memoryPixelPresenter";
 import {RGBA_BYTES_PER_PIXEL} from "../../pixels/pixelFrame";
 import {installPixelsBackend} from "../../pixels/pixelsBackend";
+import {PIXELS_UI_LINES_PASSES} from "../../pixels/pixelsUiLinesPasses";
 import {PIXELS_UI_PASSES} from "../../pixels/pixelsUiPasses";
 import {PIXELS_UI_TOGGLE_PASSES} from "../../pixels/pixelsUiTogglePasses";
-import {withClip, withColor, withoutInstance, withRect, withSwappedInstances} from "../testing/uiGpuInstanceMutations";
+import {withClip, withColor, withInstancesMovedToEnd, withLinesShifted, withoutInstance, withRect, withSwappedInstances} from "../testing/uiGpuInstanceMutations";
 import {compareInk} from "../testing/uiGpuGlyphLookAlike";
 import {compareLookAlike, UI_LOOK_ALIKE_ROUNDING, UI_LOOK_ALIKE_TOLERANCE} from "../testing/uiGpuLookAlike";
 import type {UiLookAlikeReport} from "../testing/uiGpuLookAlike";
@@ -43,7 +45,8 @@ import {decodeUiGpuInstance} from "../testing/uiGpuReferenceRaster";
 import type {DecodedUiGpuInstance, UiGpuInstanceWords} from "../testing/uiGpuReferenceRaster";
 import {captureUiGpuFrame, lookAlikeReportOf} from "../testing/uiGpuFrameCapture";
 import type {UiGpuFrameCapture, UiGpuFrameReport} from "../testing/uiGpuFrameCapture";
-import {UI_GPU_FILL, UI_GPU_GLYPH, UI_GPU_IMAGE, UI_GPU_OUTLINE, UI_GPU_ROUNDED_FILL, uiGpuColorOf} from "./uiGpuInstances";
+import {slantedWireRunsOf, wireRunsOf} from "../testing/uiGpuLineLookAlike";
+import {UI_GPU_FILL, UI_GPU_GLYPH, UI_GPU_IMAGE, UI_GPU_LINE, UI_GPU_OUTLINE, UI_GPU_ROUNDED_FILL, uiGpuColorOf} from "./uiGpuInstances";
 
 const SIZE = {widthPx: 480, heightPx: 240};
 const SETTLE_STEPS = 3;
@@ -89,6 +92,9 @@ const TINT_RGB = 0xe0a84a;
 const PAINT_FILL_RGB = 0x2a6f97, PAINT_LINE_RGB = 0xf0c808;
 const TOGGLE_LABEL = "Log";
 const CHECKED = true, UNCHECKED = false;
+const LINES_PANEL_UNITS = {width: 12, height: 4};
+const LINES_UNITS = {width: 16, height: 4};
+const THIN = 1, MEDIUM = 2, THICK = 3;
 const ICON_SIZE = {x: 3, y: 2};
 const ICON_TEXELS: readonly (readonly number[])[] = [
     [CHANNEL_MAX, 0, 0, CHANNEL_MAX], [0, CHANNEL_MAX, 0, 128], [0, 0, CHANNEL_MAX, CHANNEL_MAX],
@@ -181,10 +187,21 @@ function buildShapes(world: World): void {
     const zoomedText = entity(em, "zoomed text", [textZoom, unpaddedColumn()]);
     attach(em, zoomedText, [entity(em, "clipped label", [label(CLIPPED_TEXT, TextColor.BRIGHT_YELLOW)])]);
     attach(em, textClipper, [zoomedText]);
-    attach(em, texts, [entity(em, "label", [label(LABEL_TEXT, TextColor.BRIGHT_WHITE)]), textClipper]);
+    attach(em, texts, [entity(em, "label", [label(LABEL_TEXT, TextColor.BRIGHT_WHITE)]), textClipper, buildLines(world)]);
     const painted = buildPainted(world);
     attach(em, root, [boxes, others, texts, painted]);
     world.resources.getOrCreate(UiFocus).focus(field);
+}
+
+function buildLines(world: World): Entity {
+    const em = world.entityManager, lines = new UiLines();
+    lines.line(0.5, 0.25, 9.5, 0.25, TextColor.BRIGHT_WHITE, THIN);
+    lines.line(1, 0.75, 1, 3.5, TextColor.YELLOW, THICK);
+    lines.polyline([2, 4, 6, 9, 14], [1, 3.4, 1.3, 3.8, 2.1], TextColor.BRIGHT_CYAN, MEDIUM);
+    lines.line(3, 3.8, 8, 0.2, TextColor.BRIGHT_MAGENTA, THICK);
+    const panel = entity(em, "lines panel", [Object.assign(unpaddedColumn(), {clip: CLIPS}), fixedSize(LINES_PANEL_UNITS.width, LINES_PANEL_UNITS.height), box(TextColor.BLUE, "none", TextColor.DEFAULT, SQUARE)]);
+    attach(em, panel, [entity(em, "lines", [lines, fixedSize(LINES_UNITS.width, LINES_UNITS.height)])]);
+    return panel;
 }
 
 function icon(): SpriteImage {
@@ -229,7 +246,7 @@ const FONT_TEXT = "font text";
 function captured(text: string = CELL_TEXT): UiGpuFrameCapture {
     const presenter = new MemoryPixelPresenter(SIZE);
     const world = new World({platform: new MemoryPlatform()});
-    installPixelsBackend(world, presenter, [...PIXELS_UI_PASSES, ...PIXELS_UI_TOGGLE_PASSES]);
+    installPixelsBackend(world, presenter, [...PIXELS_UI_PASSES, ...PIXELS_UI_TOGGLE_PASSES, ...PIXELS_UI_LINES_PASSES]);
     if (text === FONT_TEXT) {
         world.resources.insert(new HostGlyphSource(new PixelFontGlyphSource(), new BarGlyphCanvas().create));
         installUiFontText(world, {family: "Fake Sans", sizeRows: FONT_SIZE_ROWS});
@@ -273,6 +290,19 @@ function firstPainted(capture: UiGpuFrameCapture, instances: readonly DecodedUiG
     return instances.findIndex((_, index) => capture.paintedInstances.has(index));
 }
 
+function isLine(instance: DecodedUiGpuInstance): boolean {
+    return instance.kind === UI_GPU_LINE;
+}
+
+function isSlanted({lineEnds}: DecodedUiGpuInstance): boolean {
+    return lineEnds.startX !== lineEnds.endX && lineEnds.startY !== lineEnds.endY;
+}
+
+function linesPanelFill(instances: readonly DecodedUiGpuInstance[]): number {
+    const firstLine = instances.findIndex(isLine);
+    return instances.findLastIndex((instance, index) => index < firstLine && instance.kind === UI_GPU_FILL && instance.rect.left <= instances[firstLine].clip.left && instance.rect.right >= instances[firstLine].clip.right);
+}
+
 function firstClipped(instances: readonly DecodedUiGpuInstance[]): number {
     return instances.findIndex(instance => instance.kind === UI_GPU_ROUNDED_FILL && instance.rect.right > instance.clip.right);
 }
@@ -283,7 +313,11 @@ describe("the gpu UI look-alike comparison", () => {
 
     test("the scene has square and rounded fills, outlines, glyphs, images, painter textures, a clipped box and label and a caret", () => {
         const kinds = new Set(instances.map(instance => instance.kind));
-        expect([...kinds].sort()).toEqual([UI_GPU_FILL, UI_GPU_ROUNDED_FILL, UI_GPU_OUTLINE, UI_GPU_GLYPH, UI_GPU_IMAGE]);
+        expect([...kinds].sort()).toEqual([UI_GPU_FILL, UI_GPU_ROUNDED_FILL, UI_GPU_OUTLINE, UI_GPU_GLYPH, UI_GPU_IMAGE, UI_GPU_LINE]);
+        const lines = instances.filter(isLine);
+        expect([...new Set(lines.map(line => line.thicknessPx))].sort()).toEqual([THIN, MEDIUM, THICK]);
+        expect([lines.some(isSlanted), lines.some(line => line.rect.right > line.clip.right), linesPanelFill(instances)].includes(false)).toBe(false);
+        expect(linesPanelFill(instances)).not.toBe(NOT_FOUND);
         expect([firstImage(capture, instances), firstPainted(capture, instances)].includes(NOT_FOUND)).toBe(false);
         expect(instances.some(instance => instance.kind === UI_GPU_ROUNDED_FILL && instance.color.a < 1)).toBe(true);
         expect(instances.some(instance => instance.kind === UI_GPU_IMAGE && instance.color.a < 1)).toBe(true);
@@ -301,7 +335,25 @@ describe("the gpu UI look-alike comparison", () => {
         expect(report.pixels.softOverThreshold).not.toBeGreaterThan(report.pixels.softBudget);
         expect(report.ink.inkCells).toBe(instances.filter(instance => instance.kind === UI_GPU_GLYPH).length);
         expect([report.ink.inkMismatches, report.ink.largestInkFraction]).toEqual([0, 0]);
+        expect(report.wireInk.inkCells).toBe(slantedWireRunsOf(capture.instances.words, capture.instances.count).length);
+        expect(report.wireInk.inkCells).toBeGreaterThan(0);
+        expect(report.wireInk.inkMismatches).toBe(0);
         expect(report.alike).toBe(true);
+    });
+
+    test("a dropped line segment, a line shifted by a pixel or drawn without its clip, and lines drawn under the fill they cross, fail", () => {
+        const slanted = instances.findIndex(instance => isLine(instance) && isSlanted(instance));
+        const clipped = instances.findIndex(instance => isLine(instance) && instance.rect.right > instance.clip.right);
+        const shiftedWire = wireRunsOf(capture.instances.words, capture.instances.count).find(run => run.length > 1)!;
+        const frame = {left: 0, top: 0, right: SIZE.widthPx, bottom: SIZE.heightPx};
+        const dropped = compared(capture, withoutInstance(capture.instances, slanted));
+        expect([dropped.alike, dropped.pixels.exactMismatches > 0]).toEqual([false, true]);
+        const shifted = compared(capture, withLinesShifted(capture.instances, shiftedWire, 0, ONE_PIXEL));
+        expect([shifted.alike, shifted.pixels.exactMismatches > 0]).toEqual([false, true]);
+        const unclipped = compared(capture, withClip(capture.instances, clipped, frame));
+        expect([unclipped.alike, unclipped.pixels.exactMismatches > 0]).toEqual([false, true]);
+        const under = compared(capture, withInstancesMovedToEnd(capture.instances, [linesPanelFill(instances)]));
+        expect([under.alike, under.wireInk.inkMismatches > 0]).toEqual([false, true]);
     });
 
     test("a fill shifted by one pixel fails, and the diff marks the shifted edge", () => {

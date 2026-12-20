@@ -3,8 +3,21 @@ import {CHANNEL_MAX} from "../../../../engine/rendering/packedRgb";
 import {GPU_SHADER_STAGE} from "../../gpuTypes";
 import {wgslFloat} from "../../shaders/wgsl";
 import * as reference from "../../testing/uiGpuReferenceRaster";
-import {colorAt, coverageAt, coverageOf, glyphTexel, highHalf, imageTexel, lowHalf, roundedRectDistance, shapeCoverage, tintedTexel} from "../../testing/uiGpuReferenceRaster";
-import type {DecodedUiGpuInstance, UiGpuPoint} from "../../testing/uiGpuReferenceRaster";
+import {
+    capsuleCoverage,
+    colorAt,
+    coverageAt,
+    coverageOf,
+    glyphTexel,
+    highHalf,
+    imageTexel,
+    lowHalf,
+    roundedRectDistance,
+    segmentDistance,
+    shapeCoverage,
+    tintedTexel,
+} from "../../testing/uiGpuReferenceRaster";
+import type {DecodedUiGpuInstance, UiGpuLineEnds, UiGpuPoint} from "../../testing/uiGpuReferenceRaster";
 import {
     UI_GPU_ALL_EDGES,
     UI_GPU_ATLAS_ORIGIN_WORD,
@@ -24,11 +37,16 @@ import {
     UI_GPU_KIND_AND_EDGES_WORD,
     UI_GPU_KIND_BITS,
     UI_GPU_KIND_MASK,
+    UI_GPU_LINE,
+    UI_GPU_LINE_END_X_WORD,
+    UI_GPU_LINE_END_Y_WORD,
+    UI_GPU_LINE_START_X_WORD,
+    UI_GPU_LINE_START_Y_WORD,
+    UI_GPU_LINE_WIDTH_WORD,
     UI_GPU_OUTER_RADIUS_WORD,
     UI_GPU_OUTLINE,
     UI_GPU_RECT_LEFT_TOP_WORD,
     UI_GPU_RECT_RIGHT_BOTTOM_WORD,
-    UI_GPU_RESERVED_WORD,
     UI_GPU_ROUNDED_FILL,
     UI_GPU_TEXTURE_SIZE_WORD,
     UI_GPU_THICKNESS_WORD,
@@ -52,7 +70,10 @@ import {
     uiGpuTextureBindGroupLayout,
 } from "./uiGpuDrawShader";
 
-const HELPERS = ["lowHalf", "highHalf", "roundedRectDistance", "coverageOf", "innerRectOf", "shapeCoverage", "glyphTexel", "coverageAt", "imageTexel", "tintedTexel", "colorAt"];
+const HELPERS = [
+    "lowHalf", "highHalf", "roundedRectDistance", "coverageOf", "innerRectOf", "shapeCoverage", "segmentDistance", "capsuleCoverage", "glyphTexel", "coverageAt", "imageTexel", "tintedTexel",
+    "colorAt",
+];
 const VEC2_FLOATS = 2;
 const NEGATIVE_LOW = -7, NEGATIVE_HIGH = -32768, POSITIVE_HIGH = 32767;
 const HALF_WORD_MASK = 0xFFFF;
@@ -78,6 +99,15 @@ const HALF_OPACITY = 0.5;
 const OPAQUE = 1;
 const RGBA_BYTES = 4;
 const ALPHA_BYTE = 3;
+const NO_LINE_ENDS: UiGpuLineEnds = {startX: 0, startY: 0, endX: 0, endY: 0};
+const LINE_ROW_CENTRE = 10.5;
+const LINE_FROM_CENTRE = 4.5, LINE_TO_CENTRE = 12.5;
+const EVEN_LINE_ROW_EDGE = 11;
+const THIN_BRUSH_PX = 1, EVEN_BRUSH_PX = 2, ODD_BRUSH_PX = 3;
+const PIXELS_PAST_THE_END = 2;
+const DIAGONAL_END = 20.5;
+const POINT = {x: 30.5, y: 7.5};
+const LINE_RECT = {left: 0, top: 0, right: 40, bottom: 30};
 
 function fieldsOf(code: string, struct: string): string[] {
     const body = new RegExp(`struct ${struct} \\{([^}]*)\\}`).exec(code)?.[1] ?? "";
@@ -90,7 +120,10 @@ function typesOf(code: string, struct: string): string[] {
 }
 
 function instance(kind: number, outerRadiusPx: number, innerRadiusPx: number = NO_RADIUS, edges: number = UI_GPU_ALL_EDGES): DecodedUiGpuInstance {
-    return {kind, edges, rect: RECT, clip: RECT, color: {r: 1, g: 1, b: 1, a: 1}, thicknessPx: THICKNESS_PX, outerRadiusPx, innerRadiusPx, atlasOrigin: NO_ATLAS_ORIGIN, textureSize: NO_TEXTURE_SIZE};
+    return {
+        kind, edges, rect: RECT, clip: RECT, color: {r: 1, g: 1, b: 1, a: 1}, thicknessPx: THICKNESS_PX, outerRadiusPx, innerRadiusPx, atlasOrigin: NO_ATLAS_ORIGIN, textureSize: NO_TEXTURE_SIZE,
+        lineEnds: NO_LINE_ENDS, lineWidthPx: NO_RADIUS,
+    };
 }
 
 function coverageGrid(shape: DecodedUiGpuInstance): number[][] {
@@ -136,14 +169,23 @@ describe("the UI draw shader", () => {
         expect([
             fields.indexOf("rectLeftTop"), fields.indexOf("rectRightBottom"), fields.indexOf("clipLeftTop"), fields.indexOf("clipRightBottom"), fields.indexOf("color"),
             fields.indexOf("kindAndEdges"), fields.indexOf("thicknessPx"), fields.indexOf("outerRadiusPx"), fields.indexOf("innerRadiusPx"), fields.indexOf("atlasOrigin"),
-            fields.indexOf("textureSize"), fields.indexOf("reserved"),
+            fields.indexOf("textureSize"), fields.indexOf("lineWidthPx"),
         ]).toEqual([
             UI_GPU_RECT_LEFT_TOP_WORD, UI_GPU_RECT_RIGHT_BOTTOM_WORD, UI_GPU_CLIP_LEFT_TOP_WORD, UI_GPU_CLIP_RIGHT_BOTTOM_WORD, UI_GPU_COLOR_WORD,
             UI_GPU_KIND_AND_EDGES_WORD, UI_GPU_THICKNESS_WORD, UI_GPU_OUTER_RADIUS_WORD, UI_GPU_INNER_RADIUS_WORD, UI_GPU_ATLAS_ORIGIN_WORD,
-            UI_GPU_TEXTURE_SIZE_WORD, UI_GPU_RESERVED_WORD,
+            UI_GPU_TEXTURE_SIZE_WORD, UI_GPU_LINE_WIDTH_WORD,
         ]);
         expect(typesOf(SHADER_CODE, "UiInstance")[UI_GPU_OUTER_RADIUS_WORD]).toBe("f32");
         expect(typesOf(SHADER_CODE, "UiInstance")[UI_GPU_INNER_RADIUS_WORD]).toBe("f32");
+        expect(typesOf(SHADER_CODE, "UiInstance")[UI_GPU_LINE_WIDTH_WORD]).toBe("f32");
+    });
+
+    test("a line reads its start from the two float words, its end from the bits of the next two and its capsule width from the last, as the packing writes them", () => {
+        expect([UI_GPU_LINE_START_X_WORD, UI_GPU_LINE_START_Y_WORD, UI_GPU_LINE_END_X_WORD, UI_GPU_LINE_END_Y_WORD]).toEqual([
+            UI_GPU_OUTER_RADIUS_WORD, UI_GPU_INNER_RADIUS_WORD, UI_GPU_ATLAS_ORIGIN_WORD, UI_GPU_TEXTURE_SIZE_WORD,
+        ]);
+        expect(SHADER_CODE.includes("return vec4f(instance.outerRadiusPx, instance.innerRadiusPx, bitcast<f32>(instance.atlasOrigin), bitcast<f32>(instance.textureSize));")).toBe(true);
+        expect(SHADER_CODE.includes("return capsuleCoverage(px, shaded.lineEnds, shaded.lineWidthPx);")).toBe(true);
     });
 
     test("the frame uniform holds the framebuffer size, then the framebuffer pixels per canvas pixel, at the offsets the pass writes", () => {
@@ -155,13 +197,13 @@ describe("the UI draw shader", () => {
 
     test("takes its kinds, edge bits, kind field width and half-pixel constants from the TypeScript side", () => {
         const code = SHADER_CODE;
-        for (const [name, value] of Object.entries({UI_GPU_FILL, UI_GPU_ROUNDED_FILL, UI_GPU_GLYPH, UI_GPU_IMAGE, UI_GPU_KIND_BITS, UI_GPU_KIND_MASK, UI_GPU_EDGE_LEFT, UI_GPU_EDGE_TOP, UI_GPU_EDGE_RIGHT, UI_GPU_EDGE_BOTTOM})) {
+        for (const [name, value] of Object.entries({UI_GPU_FILL, UI_GPU_ROUNDED_FILL, UI_GPU_GLYPH, UI_GPU_IMAGE, UI_GPU_LINE, UI_GPU_KIND_BITS, UI_GPU_KIND_MASK, UI_GPU_EDGE_LEFT, UI_GPU_EDGE_TOP, UI_GPU_EDGE_RIGHT, UI_GPU_EDGE_BOTTOM})) {
             expect(code.includes(`const ${name}: u32 = ${value}u;`)).toBe(true);
         }
         expect(code.includes(`const HALF_PIXEL: f32 = ${wgslFloat(UI_GPU_HALF_PIXEL)};`)).toBe(true);
         expect(code.includes(`const HALF_WORD_BITS: u32 = ${UI_GPU_HALF_WORD_BITS}u;`)).toBe(true);
         expect(code.includes(`const CHANNEL_MAX: f32 = ${wgslFloat(CHANNEL_MAX)};`)).toBe(true);
-        expect(new Set([UI_GPU_FILL, UI_GPU_ROUNDED_FILL, UI_GPU_OUTLINE, UI_GPU_GLYPH, UI_GPU_IMAGE]).size).toBe(5);
+        expect(new Set([UI_GPU_FILL, UI_GPU_ROUNDED_FILL, UI_GPU_OUTLINE, UI_GPU_GLYPH, UI_GPU_IMAGE, UI_GPU_LINE]).size).toBe(6);
         expect(code.includes("{{") || code.includes("${")).toBe(false);
     });
 
@@ -239,5 +281,39 @@ describe("the UI draw shader's reference maths", () => {
         expect(colorAt(image, IMAGE_RECT.left + CENTRE, lastRow, atlas, texture).a).toBe(0);
         expect(colorAt(image, IMAGE_RECT.left + CENTRE, lastRow, atlas, undefined).a).toBe(0);
         expect(colorAt(instance(UI_GPU_FILL, NO_RADIUS), PROBE.x + CENTRE, PROBE.y + CENTRE, atlas, undefined)).toEqual({r: 1, g: 1, b: 1, a: COVERED});
+    });
+
+    test("a line one pixel wide between pixel centres covers its row from end to end and nothing beside or past it", () => {
+        const ends = {startX: LINE_FROM_CENTRE, startY: LINE_ROW_CENTRE, endX: LINE_TO_CENTRE, endY: LINE_ROW_CENTRE};
+        const row = (y: number) => Array.from({length: LINE_TO_CENTRE + PIXELS_PAST_THE_END}, (_, x) => capsuleCoverage(x + CENTRE, y, ends, THIN_BRUSH_PX));
+        expect(row(LINE_ROW_CENTRE)).toEqual(row(LINE_ROW_CENTRE).map((_, x) => x + CENTRE >= LINE_FROM_CENTRE && x + CENTRE <= LINE_TO_CENTRE ? COVERED : UNCOVERED));
+        expect([row(LINE_ROW_CENTRE - 1), row(LINE_ROW_CENTRE + 1)].flat().every(coverage => coverage === UNCOVERED)).toBe(true);
+    });
+
+    test("an even brush centred on a pixel edge covers the rows on both sides of it fully, an odd one its own row and the rows its half-width reaches", () => {
+        const even = {startX: LINE_FROM_CENTRE, startY: EVEN_LINE_ROW_EDGE, endX: LINE_TO_CENTRE, endY: EVEN_LINE_ROW_EDGE};
+        expect([-2, -1, 0, 1].map(row => capsuleCoverage(LINE_FROM_CENTRE + 1, EVEN_LINE_ROW_EDGE + row + CENTRE, even, EVEN_BRUSH_PX))).toEqual([UNCOVERED, COVERED, COVERED, UNCOVERED]);
+        const odd = {startX: LINE_FROM_CENTRE, startY: LINE_ROW_CENTRE, endX: LINE_TO_CENTRE, endY: LINE_ROW_CENTRE};
+        expect([-2, -1, 0, 1, 2].map(row => capsuleCoverage(LINE_FROM_CENTRE + 1, LINE_ROW_CENTRE + row, odd, ODD_BRUSH_PX))).toEqual([UNCOVERED, COVERED, COVERED, COVERED, UNCOVERED]);
+    });
+
+    test("a slanted line's edge pixels are partly covered, its round caps soften past its ends, and a line of no length is a dot", () => {
+        const diagonal = {startX: LINE_FROM_CENTRE, startY: LINE_FROM_CENTRE, endX: DIAGONAL_END, endY: DIAGONAL_END};
+        const coverages = Array.from({length: LINE_RECT.bottom}, (_, y) => Array.from({length: LINE_RECT.right}, (__, x) => capsuleCoverage(x + CENTRE, y + CENTRE, diagonal, ODD_BRUSH_PX))).flat();
+        expect(coverages.some(coverage => coverage > UNCOVERED && coverage < COVERED)).toBe(true);
+        expect(capsuleCoverage(DIAGONAL_END, DIAGONAL_END, diagonal, ODD_BRUSH_PX)).toBe(COVERED);
+        expect(capsuleCoverage(DIAGONAL_END + ODD_BRUSH_PX, DIAGONAL_END, diagonal, ODD_BRUSH_PX)).toBe(UNCOVERED);
+        expect(segmentDistance(DIAGONAL_END + 1, DIAGONAL_END, diagonal)).toBe(1);
+        const dot = {startX: POINT.x, startY: POINT.y, endX: POINT.x, endY: POINT.y};
+        expect([segmentDistance(POINT.x, POINT.y, dot), capsuleCoverage(POINT.x, POINT.y, dot, THIN_BRUSH_PX), capsuleCoverage(POINT.x + 1, POINT.y, dot, THIN_BRUSH_PX)]).toEqual([0, COVERED, UNCOVERED]);
+    });
+
+    test("a line instance's coverage is its capsule's, in its colour, and other kinds ignore the line ends", () => {
+        const ends = {startX: LINE_FROM_CENTRE, startY: LINE_ROW_CENTRE, endX: LINE_TO_CENTRE, endY: LINE_ROW_CENTRE};
+        const line = {...instance(UI_GPU_LINE, NO_RADIUS), rect: LINE_RECT, clip: LINE_RECT, thicknessPx: THICKNESS_PX, lineEnds: ends, lineWidthPx: THIN_BRUSH_PX};
+        const atlas = {sidePx: ATLAS_SIDE_PX, texels: new Uint8Array(ATLAS_SIDE_PX * ATLAS_SIDE_PX)};
+        expect([coverageAt(line, LINE_FROM_CENTRE, LINE_ROW_CENTRE, atlas), coverageAt(line, LINE_FROM_CENTRE, LINE_ROW_CENTRE + 1, atlas)]).toEqual([COVERED, UNCOVERED]);
+        expect(colorAt(line, LINE_TO_CENTRE, LINE_ROW_CENTRE, atlas, undefined)).toEqual({r: 1, g: 1, b: 1, a: COVERED});
+        expect(coverageAt({...instance(UI_GPU_FILL, NO_RADIUS), lineEnds: ends}, PROBE.x + CENTRE, PROBE.y + CENTRE, atlas)).toBe(COVERED);
     });
 });

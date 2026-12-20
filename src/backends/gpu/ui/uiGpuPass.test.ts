@@ -73,6 +73,7 @@ import {
     UI_GPU_INSTANCE_WORDS,
     UI_GPU_KIND_AND_EDGES_WORD,
     UI_GPU_KIND_MASK,
+    UI_GPU_LINE,
     uiGpuColorOf,
     UiGpuInstances,
 } from "./uiGpuInstances";
@@ -125,6 +126,7 @@ const CHECKBOX = "checkbox";
 const CHECKED = true;
 const MIXED_PASSES: readonly RenderPassCtor[] = [...PIXELS_UI_PASSES, ...PIXELS_UI_TOGGLE_PASSES, ...PIXELS_UI_LINES_PASSES, UiGpuPassSystem, ...GPU_UI_WORLD_VIEW_PASSES];
 const TEXTURED_IMAGE_AND_CHECKBOX = 2;
+const ONE_LINE = 1;
 const FIRST_BATCH_INSTANCES = 3, SECOND_BATCH_INSTANCES = 2, THIRD_BATCH_INSTANCES = 1;
 
 const recorders: ConsoleRecorder[] = [];
@@ -258,12 +260,6 @@ function atlasTextures(device: FakeGpuDevice): FakeGpuTexture[] {
     return device.textures.filter(texture => texture.descriptor.label === UI_GPU_DRAW_NAME && texture.descriptor.format === UI_GLYPH_ATLAS_FORMAT);
 }
 
-function glyphInstances(instances: UiGpuInstances): number {
-    let glyphs = 0;
-    for (let index = 0; index < instances.count; index++) if ((instances.words[index * UI_GPU_INSTANCE_WORDS + UI_GPU_KIND_AND_EDGES_WORD] & UI_GPU_KIND_MASK) === UI_GPU_GLYPH) glyphs++;
-    return glyphs;
-}
-
 function frameBindGroupsSetIn(pass: FakeRenderPass): unknown[] {
     return pass.callsOf("setBindGroup").filter(call => call.args[0] === UI_GPU_BIND_GROUP).map(call => call.args[1]);
 }
@@ -283,6 +279,12 @@ function opaqueTextPixels(world: World): number {
         for (let x = TEXT_LEFT_PX; x < TEXT_RIGHT_PX; x++) if (framebuffer.alphaAt(x, y) === OPAQUE_ALPHA) opaque++;
     }
     return opaque;
+}
+
+function instancesOfKind(instances: UiGpuInstances, kind: number): number {
+    let count = NO_INSTANCES;
+    for (let index = 0; index < instances.count; index++) if ((instances.words[index * UI_GPU_INSTANCE_WORDS + UI_GPU_KIND_AND_EDGES_WORD] & UI_GPU_KIND_MASK) === kind) count++;
+    return count;
 }
 
 function builtFrom(world: World): UiGpuInstances {
@@ -336,7 +338,7 @@ describe("the gpu UI pass", () => {
         const writes = device.queue.textureWrites.filter(write => write.texture === atlas);
         expect(writes.length).toBeGreaterThan(NO_WRITES);
         expect(writes.every(write => write.layout.bytesPerRow === (write.size as GPUExtent3DDict).width)).toBe(true);
-        const glyphs = glyphInstances(builtFrom(world));
+        const glyphs = instancesOfKind(builtFrom(world), UI_GPU_GLYPH);
         expect(glyphs).toBeGreaterThan(NO_INSTANCES);
         await settle(world, device);
         expect(device.queue.textureWrites.filter(write => write.texture === atlas).length).toBe(writes.length);
@@ -423,13 +425,14 @@ describe("the gpu UI pass with box paint, images and painters", () => {
         expect(opaqueOutsideLines(world)).toBeGreaterThan(NO_PIXELS);
     });
 
-    test("with uiDraw=gpu the CPU pass leaves everything but the lines transparent, and tells the lines painter apart from the others", async () => {
+    test("with uiDraw=gpu the CPU pass leaves everything transparent, the lines too, and the gpu UI pass claims every painter and draws the line", async () => {
         const {world} = await render(DRAWS_ON_GPU, createMixedScene, MIXED_PASSES);
-        expect([alphaAtUnit(world, BOX_PAINT), alphaAtUnit(world, IMAGE_AT), lineAlpha(world)]).toEqual([TRANSPARENT_ALPHA, TRANSPARENT_ALPHA, OPAQUE_ALPHA]);
+        expect([alphaAtUnit(world, BOX_PAINT), alphaAtUnit(world, IMAGE_AT), lineAlpha(world)]).toEqual([TRANSPARENT_ALPHA, TRANSPARENT_ALPHA, TRANSPARENT_ALPHA]);
         expect(opaqueOutsideLines(world)).toBe(NO_PIXELS);
         const pass = world.tryGetSystem(UiGpuPassSystem)!, list = world.resources.get(UiDrawList);
         const painters = list.painters.filter(painter => painter !== undefined);
-        expect(painters.map(painter => pass.claimsPainter(painter)).sort()).toEqual([false, true, true]);
+        expect(painters.map(painter => pass.claimsPainter(painter))).toEqual([true, true, true]);
+        expect(instancesOfKind(builtFrom(world), UI_GPU_LINE)).toBe(ONE_LINE);
     });
 
     test("with uiDraw=gpu the image and the checkbox are textured instances, each batch drawn from its first instance with its texture bound, and steady frames upload no texture", async () => {
