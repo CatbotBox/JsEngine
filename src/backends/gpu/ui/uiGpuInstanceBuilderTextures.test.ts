@@ -17,7 +17,7 @@ import {RGBA_BYTES_PER_PIXEL} from "../../pixels/pixelFrame";
 import {decodedRgbOf, decodeUiGpuInstance} from "../testing/uiGpuReferenceRaster";
 import type {DecodedUiGpuInstance} from "../testing/uiGpuReferenceRaster";
 import {UI_GPU_TEXTURE_MAX_SIDE_PX} from "./uiGpuBatches";
-import type {UiGpuTextureSource} from "./uiGpuBatches";
+import type {UiGpuBatchTexture, UiGpuTextureSource} from "./uiGpuBatches";
 import {UiGpuInstanceBuilder} from "./uiGpuInstanceBuilder";
 import {
     UI_GPU_ALL_EDGES,
@@ -112,7 +112,7 @@ function boxPainter(fields: Partial<UiBoxPaint>, box: Partial<UiBox> = {}): UiBo
     return new UiBoxPaintPainter().configure(boxPaintOf(fields), Object.assign(new UiBox(), box), NO_UI_STATE, BOX_WIDTH_UNITS, BOX_HEIGHT_UNITS);
 }
 
-function batchesOf(builder: UiGpuInstanceBuilder): {first: number, end: number, texture: UiGpuTextureSource | undefined}[] {
+function batchesOf(builder: UiGpuInstanceBuilder): {first: number, end: number, texture: UiGpuBatchTexture | undefined}[] {
     const {batches, instances} = builder;
     return Array.from({length: batches.count}, (_, batch) => ({first: batches.firstInstanceOf(batch), end: batches.endOf(batch, instances.count), texture: batches.textureOf(batch)}));
 }

@@ -10,6 +10,10 @@ import {UiButtonTheme} from "../../../engine/ui/controls/uiButtonTheme";
 import {UiToggle} from "../../../engine/ui/controls/uiToggle";
 import {UI_TOGGLE_SYSTEMS} from "../../../engine/ui/controls/uiToggleSystems";
 import {UiImage} from "../../../engine/ui/node/uiImage";
+import {UiOffset} from "../../../engine/ui/node/uiOffset";
+import {UiSortOrder} from "../../../engine/ui/node/uiSortOrder";
+import {UiWorldView} from "../../../engine/ui/node/uiWorldView";
+import {RecordingWorldViewSource} from "../../../engine/testing/worldViewScene";
 import {World} from "../../../engine/core/world";
 import type {Component, Entity, EntityManager} from "../../../engine/core";
 import {Camera} from "../../../engine/rendering/camera";
@@ -33,10 +37,12 @@ import {installUiFontText} from "../../../engine/ui/font/uiFontTextSystem";
 import {UiLines} from "../../../engine/ui/lines/uiLines";
 import {MemoryPixelPresenter} from "../../pixels/memoryPixelPresenter";
 import {RGBA_BYTES_PER_PIXEL} from "../../pixels/pixelFrame";
+import type {PixelFrame} from "../../pixels/pixelFrame";
 import {installPixelsBackend} from "../../pixels/pixelsBackend";
 import {PIXELS_UI_LINES_PASSES} from "../../pixels/pixelsUiLinesPasses";
 import {PIXELS_UI_PASSES} from "../../pixels/pixelsUiPasses";
 import {PIXELS_UI_TOGGLE_PASSES} from "../../pixels/pixelsUiTogglePasses";
+import {PIXELS_UI_WORLD_VIEW_PASSES} from "../../pixels/pixelsUiWorldViewPasses";
 import {withClip, withColor, withInstancesMovedToEnd, withLinesShifted, withoutInstance, withRect, withSwappedInstances} from "../testing/uiGpuInstanceMutations";
 import {compareInk} from "../testing/uiGpuGlyphLookAlike";
 import {compareLookAlike, UI_LOOK_ALIKE_ROUNDING, UI_LOOK_ALIKE_TOLERANCE} from "../testing/uiGpuLookAlike";
@@ -46,7 +52,7 @@ import type {DecodedUiGpuInstance, UiGpuInstanceWords} from "../testing/uiGpuRef
 import {captureUiGpuFrame, lookAlikeReportOf} from "../testing/uiGpuFrameCapture";
 import type {UiGpuFrameCapture, UiGpuFrameReport} from "../testing/uiGpuFrameCapture";
 import {slantedWireRunsOf, wireRunsOf} from "../testing/uiGpuLineLookAlike";
-import {UI_GPU_FILL, UI_GPU_GLYPH, UI_GPU_IMAGE, UI_GPU_LINE, UI_GPU_OUTLINE, UI_GPU_ROUNDED_FILL, uiGpuColorOf} from "./uiGpuInstances";
+import {UI_GPU_FILL, UI_GPU_GLYPH, UI_GPU_IMAGE, UI_GPU_LINE, UI_GPU_OUTLINE, UI_GPU_ROUNDED_FILL, UI_GPU_WORLD_VIEW, uiGpuColorOf} from "./uiGpuInstances";
 
 const SIZE = {widthPx: 480, heightPx: 240};
 const SETTLE_STEPS = 3;
@@ -242,6 +248,18 @@ function buildPainted(world: World): Entity {
 
 const CELL_TEXT = "cell text";
 const FONT_TEXT = "font text";
+const VIEW_PANEL_UNITS = {width: 16, height: 10};
+const VIEW_UNITS = {width: 20, height: 5};
+const VIEW_PIXEL_SCALE = 2;
+const VIEW_FRAME_SIZE = {widthPx: 80, heightPx: 40};
+const VIEW_RED_STEP = 3, VIEW_GREEN_STEP = 5, VIEW_BLUE_BYTE = 0x80;
+const FRAME_UNIT_WIDTH_PX = 8, FRAME_UNIT_HEIGHT_PX = 16;
+const POPUP_AT = {x: 4, y: 3};
+const POPUP_UNITS = {width: 10, height: 6};
+const POPUP_SORT_ORDER = 1;
+const UNDER_POPUP_TEXT = "under the popup";
+const POPUP_TEXT = "menu item";
+const UNDER_ICON_UNITS = {width: 5, height: 2};
 
 function captured(text: string = CELL_TEXT): UiGpuFrameCapture {
     const presenter = new MemoryPixelPresenter(SIZE);
@@ -253,6 +271,44 @@ function captured(text: string = CELL_TEXT): UiGpuFrameCapture {
     }
     world.entityManager.createEntity("camera", [new Camera()]);
     buildShapes(world);
+    for (let step = 0; step < SETTLE_STEPS; step++) world.step();
+    return captureUiGpuFrame(world);
+}
+
+function viewFrame(): PixelFrame {
+    const {widthPx, heightPx} = VIEW_FRAME_SIZE, rgba = new Uint8ClampedArray(widthPx * heightPx * RGBA_BYTES_PER_PIXEL);
+    for (let y = 0; y < heightPx; y++) {
+        for (let x = 0; x < widthPx; x++) {
+            const at = (y * widthPx + x) * RGBA_BYTES_PER_PIXEL;
+            rgba.set([x * VIEW_RED_STEP, y * VIEW_GREEN_STEP, VIEW_BLUE_BYTE, CHANNEL_MAX], at);
+        }
+    }
+    return {widthPx, heightPx, rgba, pixelsPerScreenUnitX: FRAME_UNIT_WIDTH_PX, pixelsPerScreenUnitY: FRAME_UNIT_HEIGHT_PX};
+}
+
+function buildWorldViewUnderPopup(world: World): void {
+    const em = world.entityManager, source = new RecordingWorldViewSource();
+    source.present(viewFrame());
+    const root = entity(em, "root", [unpaddedColumn()]);
+    const panel = entity(em, "view panel", [Object.assign(unpaddedColumn(), {clip: CLIPS}), fixedSize(VIEW_PANEL_UNITS.width, VIEW_PANEL_UNITS.height), box(TextColor.BLUE, "none", TextColor.DEFAULT, SQUARE)]);
+    attach(em, panel, [
+        entity(em, "view", [Object.assign(new UiWorldView(), {source, pixelScale: VIEW_PIXEL_SCALE}), fixedSize(VIEW_UNITS.width, VIEW_UNITS.height)]),
+        entity(em, "label under the popup", [label(UNDER_POPUP_TEXT, TextColor.BRIGHT_WHITE)]),
+        entity(em, "icon under the popup", [image({fit: "stretch"}), fixedSize(UNDER_ICON_UNITS.width, UNDER_ICON_UNITS.height)]),
+    ]);
+    attach(em, root, [panel]);
+    const popup = entity(em, "popup", [
+        Object.assign(new UiSortOrder(), {order: POPUP_SORT_ORDER}), Object.assign(new UiOffset(), POPUP_AT), unpaddedColumn(),
+        fixedSize(POPUP_UNITS.width, POPUP_UNITS.height), box(TextColor.RED, "single", TextColor.BRIGHT_WHITE, SQUARE),
+    ]);
+    attach(em, popup, [entity(em, "menu item", [label(POPUP_TEXT, TextColor.BRIGHT_YELLOW)]), entity(em, "menu icon", [image({})])]);
+}
+
+function capturedWorldView(): UiGpuFrameCapture {
+    const world = new World({platform: new MemoryPlatform()});
+    installPixelsBackend(world, new MemoryPixelPresenter(SIZE), [...PIXELS_UI_PASSES, ...PIXELS_UI_WORLD_VIEW_PASSES]);
+    world.entityManager.createEntity("camera", [new Camera()]);
+    buildWorldViewUnderPopup(world);
     for (let step = 0; step < SETTLE_STEPS; step++) world.step();
     return captureUiGpuFrame(world);
 }
@@ -428,6 +484,43 @@ describe("the gpu UI look-alike comparison with a canvas font", () => {
         const index = firstGlyph(instances), rect = instances[index].rect;
         expect(compared(capture, withoutInstance(capture.instances, index)).alike).toBe(false);
         expect(compared(capture, withRect(capture.instances, index, {...rect, left: rect.left + SHIFT_PX, right: rect.right + SHIFT_PX})).alike).toBe(false);
+    });
+});
+
+describe("the gpu UI look-alike comparison with a world view under a popup", () => {
+    const capture = capturedWorldView();
+    const instances = decoded(capture.instances);
+    const view = instances.findIndex(instance => instance.kind === UI_GPU_WORLD_VIEW);
+    const popupFill = instances.findIndex(instance => instance.kind === UI_GPU_FILL && instance.rect.left === POPUP_AT.x * FRAME_UNIT_WIDTH_PX && instance.rect.top === POPUP_AT.y * FRAME_UNIT_HEIGHT_PX);
+
+    test("the world view is one instance over its frame's scaled extent, clipped by its panel, after the panel's text and image and before the popup with its own", () => {
+        expect(instances.filter(instance => instance.kind === UI_GPU_WORLD_VIEW).length).toBe(1);
+        expect([instances[view].rect, instances[view].clip]).toEqual([
+            {left: 0, top: 0, right: VIEW_FRAME_SIZE.widthPx * VIEW_PIXEL_SCALE, bottom: VIEW_FRAME_SIZE.heightPx * VIEW_PIXEL_SCALE},
+            {left: 0, top: 0, right: VIEW_PANEL_UNITS.width * FRAME_UNIT_WIDTH_PX, bottom: VIEW_UNITS.height * FRAME_UNIT_HEIGHT_PX},
+        ]);
+        expect(capture.instances.textures[view]?.sizeX).toBe(VIEW_FRAME_SIZE.widthPx);
+        expect(popupFill).toBeGreaterThan(view);
+        const kindsOf = (from: number, to: number): Set<number> => new Set(instances.slice(from, to).map(instance => instance.kind));
+        expect([kindsOf(view, popupFill).has(UI_GPU_GLYPH), kindsOf(view, popupFill).has(UI_GPU_IMAGE)]).toEqual([true, true]);
+        expect([kindsOf(popupFill, instances.length).has(UI_GPU_GLYPH), kindsOf(popupFill, instances.length).has(UI_GPU_IMAGE)]).toEqual([true, true]);
+    });
+
+    test("the reference raster of the world view, the text and image beside it and the popup over all three looks like the CPU pass's", () => {
+        const report = compared(capture);
+        expect([report.pixels.exactMismatches, report.alike]).toEqual([0, true]);
+    });
+
+    test("a world view dropped, shifted by a pixel, drawn without its clip or drawn after the popup over it fails", () => {
+        const rect = instances[view].rect;
+        const frame = {left: 0, top: 0, right: SIZE.widthPx, bottom: SIZE.heightPx};
+        const reports = [
+            compared(capture, withoutInstance(capture.instances, view)),
+            compared(capture, withRect(capture.instances, view, {...rect, left: rect.left + SHIFT_PX, right: rect.right + SHIFT_PX})),
+            compared(capture, withClip(capture.instances, view, frame)),
+            compared(capture, withInstancesMovedToEnd(capture.instances, [view])),
+        ];
+        expect(reports.map(report => [report.alike, report.pixels.exactMismatches > 0])).toEqual(reports.map(() => [false, true]));
     });
 });
 
