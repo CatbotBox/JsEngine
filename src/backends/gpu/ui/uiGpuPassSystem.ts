@@ -80,7 +80,10 @@ export class UiGpuPassSystem extends System implements PartialRedrawPass, UiComm
         const widthPx = framebuffer.widthPx, heightPx = framebuffer.heightPx;
         const builder = this._builder;
         const instances = builder.build(list, widthPx, heightPx, framebuffer.pixelsPerScreenUnitX, selectedUiGlyphSource(this.world, this._pixelFontGlyphs));
-        if (instances.count === NO_INSTANCES) return;
+        if (instances.count === NO_INSTANCES) {
+            this._drawing?.drawNoInstances();
+            return;
+        }
         const frame = this.presentedFrame();
         const pass = frame.beginUnderlay(backgroundColorOf(resources.tryGet(PixelRenderSettings)), widthPx, heightPx);
         this.drawing().draw(pass, frame, instances, builder.batches, builder.atlas, widthPx, heightPx);

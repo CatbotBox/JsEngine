@@ -7,8 +7,7 @@ import {UiLinesPainter} from "../../src/engine/ui/lines";
 import {EditorAppProject} from "../../src/editor/app/scripts/editorAppProject";
 import {PixelFramebuffer} from "../../src/backends/pixels/pixelFramebuffer";
 import {selectedUiGlyphSource} from "../../src/backends/pixels/uiGlyphPlacement";
-import {staysOnPixelsCpuOverlay, uiGpuBuilderForPixelsWorld} from "../../src/backends/gpu/testing/uiGpuFrameCapture";
-import {UiGlyphAtlas} from "../../src/backends/gpu/ui/uiGlyphAtlas";
+import {uiGpuBuilderForPixelsWorld} from "../../src/backends/gpu/testing/uiGpuFrameCapture";
 import {UiGpuInstanceBuilder} from "../../src/backends/gpu/ui/uiGpuInstanceBuilder";
 import {UI_GPU_INSTANCE_WORDS, UI_GPU_KIND_AND_EDGES_WORD, UI_GPU_KIND_MASK, UI_GPU_LINE} from "../../src/backends/gpu/ui/uiGpuInstances";
 import {formatMs, median} from "../_harness";
@@ -29,7 +28,7 @@ interface GpuUiBuildSample {
 }
 
 function leavesLinesOnCpu(painterOrNone: UiDrawPainter | undefined): boolean {
-    return staysOnPixelsCpuOverlay(painterOrNone) || painterOrNone instanceof UiLinesPainter;
+    return painterOrNone instanceof UiLinesPainter;
 }
 
 function lineInstancesOf({instances}: UiGpuInstanceBuilder): number {
@@ -63,7 +62,7 @@ function steadyMedianMs(probe: GpuUiBuildProbe, frames: number): number {
 }
 
 function linesStatsOf(world: World, frames: number): string {
-    const withLines = new GpuUiBuildProbe(world), withoutLines = new GpuUiBuildProbe(world, new UiGpuInstanceBuilder(new UiGlyphAtlas(), leavesLinesOnCpu));
+    const withLines = new GpuUiBuildProbe(world), withoutLines = new GpuUiBuildProbe(world, uiGpuBuilderForPixelsWorld(leavesLinesOnCpu));
     const withLinesMs = steadyMedianMs(withLines, frames), withoutLinesMs = steadyMedianMs(withoutLines, frames);
     return `${lineInstancesOf(withLines.builder)} line instances, steady median ${formatMs(withLinesMs)} ms with lines and ${formatMs(withoutLinesMs)} ms without (lines ${formatMs(withLinesMs - withoutLinesMs)} ms)`;
 }

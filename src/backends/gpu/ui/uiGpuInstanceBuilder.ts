@@ -25,14 +25,16 @@ import {UI_GLYPH_BLANK, UI_GLYPH_NO_ROOM, UiGlyphAtlas} from "./uiGlyphAtlas";
 import type {UiGlyphTable} from "./uiGlyphAtlas";
 import {fitsUiGpuTexture, UiGpuBatches} from "./uiGpuBatches";
 import type {UiGpuTextureSource} from "./uiGpuBatches";
-import {staysOnCpuOverlay} from "./uiGpuCpuOverlayPainters";
-import type {CpuOverlayPainterCheck} from "./uiGpuCpuOverlayPainters";
 import {UI_GPU_ALL_EDGES, UI_GPU_FILL, UI_GPU_NO_ALPHA, UI_GPU_ROUNDED_FILL, uiGpuAlphaOf, uiGpuColorOf, UiGpuInstances, uiGpuTextureSizeOf} from "./uiGpuInstances";
 import {UiGpuPainterTextures} from "./uiGpuPainterTextures";
 import {UiLinesGpuEncoder} from "./uiLinesGpuEncoder";
+import {placeGpuWorldView, UiWorldViewGpuEncoder} from "./uiWorldViewGpuEncoder";
+import type {UiGpuWorldViewPlacement} from "./uiWorldViewGpuEncoder";
 
 const NO_COLOR = 0;
 const UNTINTED_OPAQUE = uiGpuColorOf(WHITE_RGB, CHANNEL_MAX);
+
+export type UiGpuPainterCheck = (painterOrNone: UiDrawPainter | undefined) => boolean;
 
 export class UiGpuInstanceBuilder implements UiShapeSink, UiGlyphSink {
     public readonly drawnCommandKinds = commandKindsOf([UI_DRAW_FILL, UI_DRAW_BORDER, UI_DRAW_CARET, UI_DRAW_TEXT, UI_DRAW_FONT_TEXT, UI_DRAW_IMAGE, UI_DRAW_PAINTER]);
@@ -44,15 +46,20 @@ export class UiGpuInstanceBuilder implements UiShapeSink, UiGlyphSink {
     private readonly _textureRect = new SnappedUiRect();
     private readonly _boxPaint = new UiBoxPaintGpuEncoder(this.instances, this._clip);
     private readonly _lines = new UiLinesGpuEncoder();
+    private readonly _worldViews = new UiWorldViewGpuEncoder(this.instances, this.batches);
     private _glyphs: UiGlyphTable = new Map();
     private _glyphColor = NO_COLOR;
     private _atlasFull = false;
 
-    public constructor(public readonly atlas: UiGlyphAtlas = new UiGlyphAtlas(), private readonly _staysOnCpuOverlay: CpuOverlayPainterCheck = staysOnCpuOverlay) {
+    public constructor(
+        public readonly atlas: UiGlyphAtlas = new UiGlyphAtlas(),
+        private readonly _placeWorldView: UiGpuWorldViewPlacement = placeGpuWorldView,
+        private readonly _leftOnCpuOrNone?: UiGpuPainterCheck,
+    ) {
     }
 
     public drawsPainter(painterOrNone: UiDrawPainter | undefined): boolean {
-        return !this._staysOnCpuOverlay(painterOrNone);
+        return this._leftOnCpuOrNone?.(painterOrNone) !== true;
     }
 
     public build(list: UiDrawList, widthPx: number, heightPx: number, pixelsPerScreenUnitX: number, cellGlyphs: GlyphSource): UiGpuInstances {
@@ -119,7 +126,8 @@ export class UiGpuInstanceBuilder implements UiShapeSink, UiGlyphSink {
     }
 
     private placePainter(painterOrNone: UiDrawPainter | undefined, area: SnappedUiRect, pixelsPerScreenUnitX: number): void {
-        if (painterOrNone === undefined || !this._clip.overlaps(area.left, area.top, area.right, area.bottom)) return;
+        if (painterOrNone === undefined || this._placeWorldView(painterOrNone, area, this._clip, this._worldViews)) return;
+        if (!this._clip.overlaps(area.left, area.top, area.right, area.bottom)) return;
         if (painterOrNone instanceof UiBoxPaintPainter) {
             placeUiBoxPaint(painterOrNone, area, this._boxPaint);
             return;

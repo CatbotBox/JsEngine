@@ -1,6 +1,7 @@
 import {mkdtempSync, writeFileSync} from "fs";
 import {tmpdir} from "os";
 import {join} from "path";
+import {EntityQuery} from "../../src/engine/core";
 import type {World} from "../../src/engine/core";
 import {encodePng} from "../../src/engine/assets/image/png";
 import {CHANNEL_MAX} from "../../src/engine/rendering/packedRgb";
@@ -9,6 +10,8 @@ import {HostGlyphSource} from "../../src/engine/rendering/text/hostGlyphSource";
 import {PixelFontGlyphSource} from "../../src/engine/rendering/text/pixelFontGlyphSource";
 import {BarGlyphCanvas} from "../../src/engine/testing/barGlyphCanvas";
 import {UI_DRAW_CARET, UI_DRAW_FONT_TEXT, UiDrawList} from "../../src/engine/ui/node/uiDrawList";
+import {UiRect} from "../../src/engine/ui/node/uiRect";
+import {UiText} from "../../src/engine/ui/node/uiText";
 import {nodeDeflate} from "../../src/hosts/terminal/nodePlatform";
 import {EditorAppProject} from "../../src/editor/app/scripts/editorAppProject";
 import {EditorAppFieldForms} from "../../src/editor/app/scripts/fieldForms";
@@ -18,7 +21,7 @@ import type {BlueprintCanvasZoom} from "../../src/editor/model/blueprints/bluepr
 import {PixelFramebuffer} from "../../src/backends/pixels/pixelFramebuffer";
 import {selectedUiGlyphSource} from "../../src/backends/pixels/uiGlyphPlacement";
 import {UI_GLYPH_ATLAS_FIRST_SIDE_PX} from "../../src/backends/gpu/ui/uiGlyphAtlas";
-import {UI_GPU_FILL, UI_GPU_GLYPH, UI_GPU_IMAGE, UI_GPU_LINE, UI_GPU_OUTLINE, UI_GPU_ROUNDED_FILL, uiGpuColorOf} from "../../src/backends/gpu/ui/uiGpuInstances";
+import {UI_GPU_FILL, UI_GPU_GLYPH, UI_GPU_IMAGE, UI_GPU_LINE, UI_GPU_OUTLINE, UI_GPU_ROUNDED_FILL, UI_GPU_WORLD_VIEW, uiGpuColorOf} from "../../src/backends/gpu/ui/uiGpuInstances";
 import {UiGpuAtlasMirror} from "../../src/backends/gpu/testing/uiGpuAtlasMirror";
 import {withClip, withColor, withInstancesMovedToEnd, withLinesShifted, withoutInstance, withRect, withSwappedInstances} from "../../src/backends/gpu/testing/uiGpuInstanceMutations";
 import {slantedWireRunsOf} from "../../src/backends/gpu/testing/uiGpuLineLookAlike";
@@ -28,7 +31,8 @@ import {captureUiGpuFrame, cpuOverlayReportOf, lookAlikeReportOf, referenceImage
 import type {UiGpuFrameCapture, UiGpuFrameReport} from "../../src/backends/gpu/testing/uiGpuFrameCapture";
 import {bootEditor} from "../../bench/editorAppFrames/editorBoot";
 import {EDITOR_SCENARIOS} from "../../bench/editorAppFrames/editorScenarios";
-import {Input, NO_MODIFIERS, PointerButton} from "../../src/engine/input";
+import {Input, Key, NO_MODIFIERS, PointerButton} from "../../src/engine/input";
+import {HALF} from "../../src/engine/math";
 
 const SIZE = {widthPx: 1600, heightPx: 900};
 const PROJECT = "demo/2d";
@@ -51,6 +55,8 @@ const NEXT = 1;
 const DIFF_DIRECTORY_PREFIX = "ui-gpu-look-alike-";
 const PROJECT_PANEL_SPOT = {x: 24, y: 40.5};
 const MENU_STEPS = 50;
+const EDIT_MENU = "Edit";
+const TEXT_COMPONENTS = {text: UiText, rect: UiRect};
 const NO_INSTANCE = -1;
 const NO_SHIFT_PX = 0;
 const NO_INK = 0;
@@ -64,6 +70,7 @@ const isShape: InstanceFilter = instance => instance.kind === UI_GPU_FILL || ins
 const isLine: InstanceFilter = instance => instance.kind === UI_GPU_LINE;
 const isGrid: InstanceFilter = instance => instance.kind === UI_GPU_LINE && GRID_RGBS.has(decodedRgbOf(instance.color));
 const isWire: InstanceFilter = instance => instance.kind === UI_GPU_LINE && !GRID_RGBS.has(decodedRgbOf(instance.color));
+const isWorldView: InstanceFilter = instance => instance.kind === UI_GPU_WORLD_VIEW;
 const isSlantedWire: InstanceFilter = (instance, index) => isWire(instance, index) && instance.lineEnds.startX !== instance.lineEnds.endX && instance.lineEnds.startY !== instance.lineEnds.endY;
 
 function isImage(capture: UiGpuFrameCapture): InstanceFilter {
@@ -213,6 +220,11 @@ function* shiftedHeaviestSlantedWire(capture: UiGpuFrameCapture): Generator<UiGp
     if (heaviest !== undefined) yield withLinesShifted(capture.instances, heaviest, NO_SHIFT_PX, SHIFT_PX);
 }
 
+function* worldViewsDrawnLast(capture: UiGpuFrameCapture): Generator<UiGpuInstanceWords> {
+    const views = decoded(capture.instances).flatMap((instance, index) => isWorldView(instance, index) ? [index] : []);
+    if (views.length > 0) yield withInstancesMovedToEnd(capture.instances, views);
+}
+
 function* gridDrawnLast(capture: UiGpuFrameCapture): Generator<UiGpuInstanceWords> {
     const grid = decoded(capture.instances).flatMap((instance, index) => isGrid(instance, index) ? [index] : []);
     if (grid.length > 0) yield withInstancesMovedToEnd(capture.instances, grid);
@@ -226,17 +238,17 @@ function inside(inner: UiGpuEdges, outer: UiGpuEdges): boolean {
     return inner.left >= outer.left && inner.top >= outer.top && inner.right <= outer.right && inner.bottom <= outer.bottom;
 }
 
-function coveringFill(capture: UiGpuFrameCapture): number {
-    const instances = decoded(capture.instances), image = isImage(capture);
+function coveringFillOver(capture: UiGpuFrameCapture, covered: InstanceFilter): number {
+    const instances = decoded(capture.instances);
     return instances.findIndex((cover, index) => (cover.kind === UI_GPU_FILL || cover.kind === UI_GPU_ROUNDED_FILL)
-        && instances.some((below, at) => at < index && image(below, at) && overlaps(below.rect, cover.rect))
+        && instances.some((below, at) => at < index && covered(below, at) && overlaps(below.clip, cover.rect) && overlaps(below.rect, cover.rect))
         && instances.some((above, at) => at > index && above.kind === UI_GPU_GLYPH && inside(above.rect, cover.rect)));
 }
 
 function checkCpuOverlay(name: string, world: World): void {
     const report = cpuOverlayReportOf(world);
-    log(`     ${name}, CPU overlay: ${report.overlayCommands} world view commands over ${report.overlayPixels} pixels, ${report.drawnPixels} pixels drawn, ${report.strayPixels} outside them`);
-    expect(report.overlayCommands > 0 && report.strayPixels === 0, `${name}: with the gpu UI on, the CPU overlay draws only world views`);
+    log(`     ${name}, CPU overlay: ${report.overlayCommands} pixels world view commands over ${report.overlayPixels} pixels, ${report.drawnPixels} pixels drawn, ${report.strayPixels} outside them`);
+    expect(report.strayPixels === 0, `${name}: with the gpu UI on, the CPU overlay draws nothing but the pixels world's world views, which the gpu UI pass draws too`);
 }
 
 function checkFrame(name: string, world: World): UiGpuFrameCapture {
@@ -244,6 +256,46 @@ function checkFrame(name: string, world: World): UiGpuFrameCapture {
     checkFixture(name, capture);
     checkCpuOverlay(name, world);
     return capture;
+}
+
+function centreOfText(world: World, text: string): {readonly x: number, readonly y: number} | undefined {
+    let centre: {readonly x: number, readonly y: number} | undefined;
+    new EntityQuery(world, [UiText, UiRect]).stream({read: TEXT_COMPONENTS}).consume(({text: shown, rect}) => {
+        if (shown.text === text && centre === undefined) centre = {x: rect.x + rect.width * HALF, y: rect.y + rect.height * HALF};
+    });
+    return centre;
+}
+
+async function click(world: World, at: {readonly x: number, readonly y: number}): Promise<void> {
+    const input = world.resources.getOrCreate(Input);
+    input.enqueue({type: "pointerMove", x: at.x, y: at.y, ...NO_MODIFIERS});
+    input.enqueue({type: "pointerDown", button: PointerButton.Left, x: at.x, y: at.y, ...NO_MODIFIERS});
+    input.enqueue({type: "pointerUp", button: PointerButton.Left, x: at.x, y: at.y, ...NO_MODIFIERS});
+    await stepFor(world, MENU_STEPS);
+}
+
+async function pressEscape(world: World): Promise<void> {
+    const input = world.resources.getOrCreate(Input);
+    input.enqueue({type: "keyDown", key: Key.Escape, repeat: false, ...NO_MODIFIERS});
+    input.enqueue({type: "keyUp", key: Key.Escape, ...NO_MODIFIERS});
+    await stepFor(world, MENU_STEPS);
+}
+
+async function checkMenuOverWorldView(world: World): Promise<void> {
+    const edit = centreOfText(world, EDIT_MENU);
+    expect(edit !== undefined, `the workspace's menu bar shows the ${EDIT_MENU} menu`);
+    if (edit === undefined) return;
+    await click(world, edit);
+    const fixture = `${PROJECT} workspace with the ${EDIT_MENU} menu open`;
+    const menu = checkFrame(fixture, world);
+    expect(decoded(menu.instances).some(isWorldView), `${fixture}: the Scene view is a world view instance drawn on the gpu`);
+    const cover = coveringFillOver(menu, isWorldView);
+    expect(cover !== NO_INSTANCE, `${fixture}: the menu covers the Scene view and holds text drawn over it`);
+    expect(coveringFillOver(menu, isGlyph) !== NO_INSTANCE, `${fixture}: the menu also covers text drawn under it`);
+    checkBrokenBuild(fixture, "dropped world view", menu, dropped(menu, isWorldView));
+    checkBrokenBuild(fixture, "world view shifted by a pixel", menu, shifted(menu, isWorldView));
+    checkBrokenBuild(fixture, "world view drawn after the menu over it", menu, worldViewsDrawnLast(menu));
+    await pressEscape(world);
 }
 
 async function openContextMenu(world: World, at: {readonly x: number, readonly y: number}): Promise<void> {
@@ -302,7 +354,9 @@ async function main(): Promise<void> {
     const project = world.resources.getOrCreate(EditorAppProject);
     await stepFor(world, WORKSPACE_STEPS, () => project.workspace !== undefined && project.workspace.entities.length > 0);
     await stepFor(world, SETTLE_STEPS);
-    checkFrame(`${PROJECT} workspace`, world);
+    const workspace = checkFrame(`${PROJECT} workspace`, world);
+    expect(decoded(workspace.instances).some(isWorldView), `${PROJECT} workspace: the world views are world view instances drawn on the gpu`);
+    await checkMenuOverWorldView(world);
 
     project.blueprints.open(GRAPH);
     await stepFor(world, SETTLE_STEPS);
@@ -353,7 +407,7 @@ async function main(): Promise<void> {
     await stepFor(world, SETTLE_STEPS);
     await openContextMenu(world, PROJECT_PANEL_SPOT);
     const menu = checkFrame(`${GRAPH} with a context menu open`, world);
-    expect(coveringFill(menu) !== NO_INSTANCE, "the context menu covers an image and holds text drawn over it");
+    expect(coveringFillOver(menu, isImage(menu)) !== NO_INSTANCE, "the context menu covers an image and holds text drawn over it");
 
     world.resources.insert(new HostGlyphSource(new PixelFontGlyphSource(), new BarGlyphCanvas().create));
     await stepFor(world, SETTLE_STEPS);

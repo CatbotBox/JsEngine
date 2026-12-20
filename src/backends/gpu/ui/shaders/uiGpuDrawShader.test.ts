@@ -16,6 +16,7 @@ import {
     segmentDistance,
     shapeCoverage,
     tintedTexel,
+    worldViewTexel,
 } from "../../testing/uiGpuReferenceRaster";
 import type {DecodedUiGpuInstance, UiGpuLineEnds, UiGpuPoint} from "../../testing/uiGpuReferenceRaster";
 import {
@@ -50,6 +51,7 @@ import {
     UI_GPU_ROUNDED_FILL,
     UI_GPU_TEXTURE_SIZE_WORD,
     UI_GPU_THICKNESS_WORD,
+    UI_GPU_WORLD_VIEW,
 } from "../uiGpuInstances";
 import {
     UI_GPU_BIND_GROUP,
@@ -71,8 +73,8 @@ import {
 } from "./uiGpuDrawShader";
 
 const HELPERS = [
-    "lowHalf", "highHalf", "roundedRectDistance", "coverageOf", "innerRectOf", "shapeCoverage", "segmentDistance", "capsuleCoverage", "glyphTexel", "coverageAt", "imageTexel", "tintedTexel",
-    "colorAt",
+    "lowHalf", "highHalf", "roundedRectDistance", "coverageOf", "innerRectOf", "shapeCoverage", "segmentDistance", "capsuleCoverage", "glyphTexel", "coverageAt", "imageTexel", "worldViewTexel",
+    "tintedTexel", "colorAt",
 ];
 const VEC2_FLOATS = 2;
 const NEGATIVE_LOW = -7, NEGATIVE_HIGH = -32768, POSITIVE_HIGH = 32767;
@@ -108,6 +110,12 @@ const PIXELS_PAST_THE_END = 2;
 const DIAGONAL_END = 20.5;
 const POINT = {x: 30.5, y: 7.5};
 const LINE_RECT = {left: 0, top: 0, right: 40, bottom: 30};
+const VIEW_RECT = {left: 16, top: 8, right: 24, bottom: 12};
+const VIEW_FRAME_SIZE: UiGpuPoint = {x: 8, y: 4};
+const VIEW_BITMAP_SIZE: UiGpuPoint = {x: 16, y: 8};
+const VIEW_PIXEL_SCALE = 2;
+const QUARTER = 0.25;
+const KINDS = 7;
 
 function fieldsOf(code: string, struct: string): string[] {
     const body = new RegExp(`struct ${struct} \\{([^}]*)\\}`).exec(code)?.[1] ?? "";
@@ -197,13 +205,13 @@ describe("the UI draw shader", () => {
 
     test("takes its kinds, edge bits, kind field width and half-pixel constants from the TypeScript side", () => {
         const code = SHADER_CODE;
-        for (const [name, value] of Object.entries({UI_GPU_FILL, UI_GPU_ROUNDED_FILL, UI_GPU_GLYPH, UI_GPU_IMAGE, UI_GPU_LINE, UI_GPU_KIND_BITS, UI_GPU_KIND_MASK, UI_GPU_EDGE_LEFT, UI_GPU_EDGE_TOP, UI_GPU_EDGE_RIGHT, UI_GPU_EDGE_BOTTOM})) {
+        for (const [name, value] of Object.entries({UI_GPU_FILL, UI_GPU_ROUNDED_FILL, UI_GPU_GLYPH, UI_GPU_IMAGE, UI_GPU_LINE, UI_GPU_WORLD_VIEW, UI_GPU_KIND_BITS, UI_GPU_KIND_MASK, UI_GPU_EDGE_LEFT, UI_GPU_EDGE_TOP, UI_GPU_EDGE_RIGHT, UI_GPU_EDGE_BOTTOM})) {
             expect(code.includes(`const ${name}: u32 = ${value}u;`)).toBe(true);
         }
         expect(code.includes(`const HALF_PIXEL: f32 = ${wgslFloat(UI_GPU_HALF_PIXEL)};`)).toBe(true);
         expect(code.includes(`const HALF_WORD_BITS: u32 = ${UI_GPU_HALF_WORD_BITS}u;`)).toBe(true);
         expect(code.includes(`const CHANNEL_MAX: f32 = ${wgslFloat(CHANNEL_MAX)};`)).toBe(true);
-        expect(new Set([UI_GPU_FILL, UI_GPU_ROUNDED_FILL, UI_GPU_OUTLINE, UI_GPU_GLYPH, UI_GPU_IMAGE, UI_GPU_LINE]).size).toBe(6);
+        expect(new Set([UI_GPU_FILL, UI_GPU_ROUNDED_FILL, UI_GPU_OUTLINE, UI_GPU_GLYPH, UI_GPU_IMAGE, UI_GPU_LINE, UI_GPU_WORLD_VIEW]).size).toBe(KINDS);
         expect(code.includes("{{") || code.includes("${")).toBe(false);
     });
 
@@ -281,6 +289,30 @@ describe("the UI draw shader's reference maths", () => {
         expect(colorAt(image, IMAGE_RECT.left + CENTRE, lastRow, atlas, texture).a).toBe(0);
         expect(colorAt(image, IMAGE_RECT.left + CENTRE, lastRow, atlas, undefined).a).toBe(0);
         expect(colorAt(instance(UI_GPU_FILL, NO_RADIUS), PROBE.x + CENTRE, PROBE.y + CENTRE, atlas, undefined)).toEqual({r: 1, g: 1, b: 1, a: COVERED});
+    });
+
+    test("a world view reads its frame's texel at the pixel's offset over its rect as the CPU world view repeats each frame pixel over its pixel scale, clamped to the texture", () => {
+        const scaled = {left: VIEW_RECT.left, top: VIEW_RECT.top, right: VIEW_RECT.left + VIEW_FRAME_SIZE.x * VIEW_PIXEL_SCALE, bottom: VIEW_RECT.top + VIEW_FRAME_SIZE.y * VIEW_PIXEL_SCALE};
+        const columns = Array.from({length: scaled.right - scaled.left}, (_, column) => worldViewTexel(scaled.left + column + CENTRE, scaled.top + CENTRE, scaled, VIEW_FRAME_SIZE).x);
+        expect(columns).toEqual(columns.map((_, column) => Math.floor(column / VIEW_PIXEL_SCALE)));
+        expect([worldViewTexel(VIEW_RECT.left - 1, VIEW_RECT.bottom + 1, VIEW_RECT, VIEW_FRAME_SIZE), worldViewTexel(VIEW_RECT.right + 1, VIEW_RECT.top - 1, VIEW_RECT, VIEW_FRAME_SIZE)]).toEqual([
+            {x: 0, y: VIEW_FRAME_SIZE.y - 1}, {x: VIEW_FRAME_SIZE.x - 1, y: 0},
+        ]);
+    });
+
+    test("a world view's bitmap larger than its frame shows its finer texels where the canvas has finer pixels than the framebuffer", () => {
+        expect([QUARTER, CENTRE + QUARTER].map(offset => worldViewTexel(VIEW_RECT.left + offset, VIEW_RECT.top + offset, VIEW_RECT, VIEW_BITMAP_SIZE))).toEqual([{x: 0, y: 0}, {x: 1, y: 1}]);
+        expect(worldViewTexel(VIEW_RECT.right - QUARTER, VIEW_RECT.bottom - QUARTER, VIEW_RECT, VIEW_BITMAP_SIZE)).toEqual({x: VIEW_BITMAP_SIZE.x - 1, y: VIEW_BITMAP_SIZE.y - 1});
+    });
+
+    test("a world view's colour is its texel's, opaque whatever the texel's alpha, and nothing without a texture", () => {
+        const rgba = new Uint8Array(VIEW_FRAME_SIZE.x * VIEW_FRAME_SIZE.y * RGBA_BYTES);
+        rgba[(VIEW_FRAME_SIZE.x + 1) * RGBA_BYTES] = TEXEL_BYTE;
+        const view = {...instance(UI_GPU_WORLD_VIEW, NO_RADIUS), rect: VIEW_RECT, clip: VIEW_RECT, textureSize: VIEW_FRAME_SIZE};
+        const texture = {sizeX: VIEW_FRAME_SIZE.x, sizeY: VIEW_FRAME_SIZE.y, rgba};
+        const atlas = {sidePx: ATLAS_SIDE_PX, texels: new Uint8Array(ATLAS_SIDE_PX * ATLAS_SIDE_PX)};
+        expect(colorAt(view, VIEW_RECT.left + 1 + CENTRE, VIEW_RECT.top + 1 + CENTRE, atlas, texture)).toEqual({r: TEXEL_BYTE / CHANNEL_MAX, g: 0, b: 0, a: OPAQUE});
+        expect(colorAt(view, VIEW_RECT.left + CENTRE, VIEW_RECT.top + CENTRE, atlas, undefined).a).toBe(0);
     });
 
     test("a line one pixel wide between pixel centres covers its row from end to end and nothing beside or past it", () => {

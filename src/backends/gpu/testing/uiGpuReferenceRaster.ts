@@ -30,6 +30,7 @@ import {
     UI_GPU_ROUNDED_FILL,
     UI_GPU_TEXTURE_SIZE_WORD,
     UI_GPU_THICKNESS_WORD,
+    UI_GPU_WORLD_VIEW,
 } from "../ui/uiGpuInstances";
 import {UI_GPU_HALF_PIXEL, UI_GPU_HALF_WORD_BITS, UI_GPU_HALF_WORD_MASK} from "../ui/shaders/uiGpuDrawShader";
 import type {UiGpuTextureSource} from "../ui/uiGpuBatches";
@@ -47,6 +48,8 @@ const NO_ALPHA = 0;
 const NO_LENGTH = 0;
 const SEGMENT_START = 0;
 const SEGMENT_END = 1;
+const LAST_TEXEL = 1;
+const NO_TEXEL = 0;
 const TRANSPARENT: UiGpuColor = {r: 0, g: 0, b: 0, a: NO_ALPHA};
 
 export interface UiGpuEdges {
@@ -222,6 +225,13 @@ export function imageTexel(x: number, y: number, rect: UiGpuEdges, textureSize: 
     };
 }
 
+export function worldViewTexel(x: number, y: number, rect: UiGpuEdges, textureSize: UiGpuPoint): UiGpuPoint {
+    return {
+        x: Math.min(textureSize.x - LAST_TEXEL, Math.floor(Math.max(NO_TEXEL, (x - rect.left) * textureSize.x / (rect.right - rect.left)))),
+        y: Math.min(textureSize.y - LAST_TEXEL, Math.floor(Math.max(NO_TEXEL, (y - rect.top) * textureSize.y / (rect.bottom - rect.top)))),
+    };
+}
+
 export function tintedTexel(texel: UiGpuColor, tint: UiGpuColor): UiGpuColor {
     return {
         r: Math.round(texel.r * tint.r * CHANNEL_MAX) / CHANNEL_MAX,
@@ -240,6 +250,10 @@ export function colorAt(instance: DecodedUiGpuInstance, x: number, y: number, at
     if (instance.kind === UI_GPU_IMAGE) {
         if (textureOrNone === undefined) return TRANSPARENT;
         return tintedTexel(texelOf(textureOrNone, imageTexel(x, y, instance.rect, instance.textureSize)), instance.color);
+    }
+    if (instance.kind === UI_GPU_WORLD_VIEW) {
+        if (textureOrNone === undefined) return TRANSPARENT;
+        return {...texelOf(textureOrNone, worldViewTexel(x, y, instance.rect, instance.textureSize)), a: FULL_COVERAGE};
     }
     return {...instance.color, a: instance.color.a * coverageAt(instance, x, y, atlas)};
 }

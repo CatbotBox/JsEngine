@@ -6,14 +6,12 @@ import {ClippedLine} from "../../../engine/ui/lines/uiLineClip";
 import {UiLines} from "../../../engine/ui/lines/uiLines";
 import {UiLinesPainter} from "../../../engine/ui/lines/uiLinesPainter";
 import {UiDrawList} from "../../../engine/ui/node/uiDrawList";
-import type {UiDrawPainter} from "../../../engine/ui/node/uiDrawList";
 import {SnappedUiRect} from "../../../engine/ui/node/uiSnapping";
 import {uiLineBrushBox, uiLineBrushPx} from "../../pixels/uiLineBrush";
 import {UiLinesPixelPainter} from "../../pixels/uiLinesPixelPainter";
 import {uiGpuBuilderForPixelsWorld} from "../testing/uiGpuFrameCapture";
 import {decodedRgbOf, decodeUiGpuInstance} from "../testing/uiGpuReferenceRaster";
 import type {DecodedUiGpuInstance} from "../testing/uiGpuReferenceRaster";
-import {UiWorldViewGpuPainter} from "../uiWorldViewGpuPainter";
 import {UiGpuInstanceBuilder} from "./uiGpuInstanceBuilder";
 import {UI_GPU_FILL, UI_GPU_LINE, UI_GPU_NO_EDGES, UiGpuInstances} from "./uiGpuInstances";
 import {uiLineBrushCentrePx, uiLineCapsuleWidthPx, UiLinesGpuEncoder} from "./uiLinesGpuEncoder";
@@ -43,7 +41,6 @@ const EDGE_TEST_LINES: readonly (readonly [number, number, number, number])[] = 
 const NO_DIRECTION = {x: 0, y: 0};
 const RED_RGB = resolveTextColorRgb(TextColor.RED, DEFAULT_TEXT_FOREGROUND_RGB);
 const CELL_GLYPHS = new PixelFontGlyphSource();
-const GPU_WORLD_VIEW: UiDrawPainter = Object.create(UiWorldViewGpuPainter.prototype);
 const LINES_AREA = {
     left: LINES_AT.x * UNIT_WIDTH_PX, top: LINES_AT.y * UNIT_HEIGHT_PX,
     right: (LINES_AT.x + LINES_UNITS.width) * UNIT_WIDTH_PX, bottom: (LINES_AT.y + LINES_UNITS.height) * UNIT_HEIGHT_PX,
@@ -169,7 +166,6 @@ describe("UiGpuInstanceBuilder with lines", () => {
                 lines.line(1, 2, 8, 3, TextColor.GREEN);
             }));
             list.paint(LINES_AT.x, LINES_AT.y, LINES_UNITS.width, LINES_UNITS.height, linesPainter(() => undefined));
-            list.paint(0, 0, 2, 2, GPU_WORLD_VIEW);
             list.fillRect(0, 0, 4, 1, TextColor.RED);
         })).map(instance => instance.kind);
         expect(kinds).toEqual([UI_GPU_FILL, UI_GPU_LINE, UI_GPU_LINE, UI_GPU_FILL]);
@@ -178,6 +174,5 @@ describe("UiGpuInstanceBuilder with lines", () => {
     test("every lines painter is drawn on the gpu, whichever backend made it, so the claim takes it from the CPU pass", () => {
         const pixels = linesPainter(() => undefined), other = new OtherBackendLinesPainter();
         expect([new UiGpuInstanceBuilder().drawsPainter(pixels), new UiGpuInstanceBuilder().drawsPainter(other), uiGpuBuilderForPixelsWorld().drawsPainter(pixels)]).toEqual([true, true, true]);
-        expect(new UiGpuInstanceBuilder().drawsPainter(GPU_WORLD_VIEW)).toBe(false);
     });
 });

@@ -15,6 +15,7 @@ import {
     UI_GPU_KIND_MASK,
     UI_GPU_LINE,
     UI_GPU_ROUNDED_FILL,
+    UI_GPU_WORLD_VIEW,
 } from "../uiGpuInstances";
 import {UI_GPU_DRAW_WGSL_TEMPLATE} from "./uiGpuDraw.wgsl.generated";
 
@@ -72,6 +73,7 @@ function uiGpuDrawWgsl(): string {
         UI_GPU_GLYPH: String(UI_GPU_GLYPH),
         UI_GPU_IMAGE: String(UI_GPU_IMAGE),
         UI_GPU_LINE: String(UI_GPU_LINE),
+        UI_GPU_WORLD_VIEW: String(UI_GPU_WORLD_VIEW),
         UI_GPU_KIND_BITS: String(UI_GPU_KIND_BITS),
         UI_GPU_KIND_MASK: String(UI_GPU_KIND_MASK),
         UI_GPU_EDGE_LEFT: String(UI_GPU_EDGE_LEFT),

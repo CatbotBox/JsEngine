@@ -42,6 +42,7 @@ const UI_GPU_ROUNDED_FILL: u32 = {{UI_GPU_ROUNDED_FILL}}u;
 const UI_GPU_GLYPH: u32 = {{UI_GPU_GLYPH}}u;
 const UI_GPU_IMAGE: u32 = {{UI_GPU_IMAGE}}u;
 const UI_GPU_LINE: u32 = {{UI_GPU_LINE}}u;
+const UI_GPU_WORLD_VIEW: u32 = {{UI_GPU_WORLD_VIEW}}u;
 const UI_GPU_KIND_BITS: u32 = {{UI_GPU_KIND_BITS}}u;
 const UI_GPU_KIND_MASK: u32 = {{UI_GPU_KIND_MASK}}u;
 const UI_GPU_EDGE_LEFT: u32 = {{UI_GPU_EDGE_LEFT}}u;
@@ -139,13 +140,22 @@ fn imageTexel(px: vec2f, rect: vec4f, textureSize: vec2u) -> vec2i {
     return vec2i(offset * textureSize / destinationSize);
 }
 
+fn worldViewTexel(px: vec2f, rect: vec4f, textureSize: vec2u) -> vec2i {
+    let texel = vec2u(max((px - rect.xy) * vec2f(textureSize) / (rect.zw - rect.xy), vec2f(0.0)));
+    return vec2i(min(texel, textureSize - vec2u(1u)));
+}
+
 fn tintedTexel(texel: vec4f, tint: vec4f) -> vec4f {
     return vec4f(round(texel.rgb * tint.rgb * CHANNEL_MAX) / CHANNEL_MAX, texel.a * tint.a);
 }
 
 fn colorAt(shaded: UiShaded, px: vec2f) -> vec4f {
-    if ((shaded.kindAndEdges & UI_GPU_KIND_MASK) == UI_GPU_IMAGE) {
+    let kind = shaded.kindAndEdges & UI_GPU_KIND_MASK;
+    if (kind == UI_GPU_IMAGE) {
         return tintedTexel(textureLoad(imageTexture, imageTexel(px, shaded.rect, shaded.textureSize), 0), shaded.color);
+    }
+    if (kind == UI_GPU_WORLD_VIEW) {
+        return vec4f(textureLoad(imageTexture, worldViewTexel(px, shaded.rect, shaded.textureSize), 0).rgb, 1.0);
     }
     return vec4f(shaded.color.rgb, shaded.color.a * coverageAt(shaded, px));
 }

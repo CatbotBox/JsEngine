@@ -406,7 +406,7 @@ describe("the gpu UI pass", () => {
         expect(fillPixelAlpha(world)).toBe(OPAQUE_ALPHA);
     });
 
-    test("the UI fills draw before the world views' blits and both before the overlay", async () => {
+    test("with uiDraw=gpu the world view is drawn in the UI pass with the fills, before the overlay, and no world view blit is drawn", async () => {
         const source = new RecordingWorldViewSource();
         source.present({bitmap: {width: FRAME_WIDTH_PX, height: FRAME_HEIGHT_PX}, widthPx: FRAME_WIDTH_PX, heightPx: FRAME_HEIGHT_PX});
         const {device} = await render(DRAWS_ON_GPU, entityManager => {
@@ -414,7 +414,8 @@ describe("the gpu UI pass", () => {
         });
         const lastFrame = device.queue.submissions.at(-1)!.flatMap(buffer => [...buffer.passes]);
         const pipelineLabels = lastFrame.map(pass => pass.descriptor.label === OVERLAY_LABEL ? OVERLAY_LABEL : labelOf(pass.callsOf("setPipeline")[0]?.args[0]));
-        expect(pipelineLabels).toEqual([UI_GPU_DRAW_NAME, WORLD_VIEW_NAME, OVERLAY_LABEL]);
+        expect(pipelineLabels).toEqual([UI_GPU_DRAW_NAME, OVERLAY_LABEL]);
+        expect(device.pipelines.some(pipeline => pipeline.label === WORLD_VIEW_NAME)).toBe(false);
     });
 });
 

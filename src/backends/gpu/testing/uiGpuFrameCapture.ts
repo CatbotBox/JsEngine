@@ -5,21 +5,27 @@ import {PixelFontGlyphSource} from "../../../engine/rendering/text/pixelFontGlyp
 import {UI_DRAW_PAINTER, UiDrawList} from "../../../engine/ui/node/uiDrawList";
 import type {UiDrawPainter} from "../../../engine/ui/node/uiDrawList";
 import {SnappedUiRect} from "../../../engine/ui/node/uiSnapping";
-import {RGBA_BYTES_PER_PIXEL} from "../../pixels/pixelFrame";
+import {isPixelFrame, RGBA_BYTES_PER_PIXEL} from "../../pixels/pixelFrame";
+import type {PixelFrame} from "../../pixels/pixelFrame";
 import {PixelFramebuffer} from "../../pixels/pixelFramebuffer";
 import {backgroundColorOf, PixelRenderSettings} from "../../pixels/pixelRenderSettings";
-import {commandKindsOf, UiCommandKindsDrawnElsewhere} from "../../pixels/uiCommandKindsDrawnElsewhere";
+import {UiCommandKindsDrawnElsewhere} from "../../pixels/uiCommandKindsDrawnElsewhere";
 import type {UiCommandKindClaim} from "../../pixels/uiCommandKindsDrawnElsewhere";
 import {commandUnitWidthPx, snapCommandClip, snapCommandRect, unitHeightPxOf} from "../../pixels/uiCommandSnapping";
 import {selectedUiGlyphSource} from "../../pixels/uiGlyphPlacement";
 import {pixelOfRgb, PIXEL_RGB_BITS} from "../../pixels/pixelPacking";
 import {UiWorldViewPixelPainter} from "../../pixels/uiWorldViewPixelPainter";
+import {worldViewPixelScaleOf} from "../../../engine/ui/node/uiWorldView";
 import {UiGlyphAtlas} from "../ui/uiGlyphAtlas";
-import type {UiGpuTextureSource} from "../ui/uiGpuBatches";
-import {staysOnCpuOverlay} from "../ui/uiGpuCpuOverlayPainters";
+import type {UiGpuBatchTexture, UiGpuTextureSource} from "../ui/uiGpuBatches";
 import {UiGpuInstanceBuilder} from "../ui/uiGpuInstanceBuilder";
-import {UI_GPU_GLYPH, UI_GPU_IMAGE, UI_GPU_INSTANCE_WORDS, UI_GPU_LINE} from "../ui/uiGpuInstances";
+import type {UiGpuPainterCheck} from "../ui/uiGpuInstanceBuilder";
+import {UI_GPU_GLYPH, UI_GPU_IMAGE, UI_GPU_INSTANCE_WORDS, UI_GPU_LINE, UI_GPU_WORLD_VIEW} from "../ui/uiGpuInstances";
 import {UiGpuPainterTexture} from "../ui/uiGpuPainterTextures";
+import {UiGpuWorldViewTexture} from "../ui/uiGpuWorldViewTextures";
+import {placeGpuWorldView} from "../ui/uiWorldViewGpuEncoder";
+import type {UiWorldViewGpuEncoder} from "../ui/uiWorldViewGpuEncoder";
+import {visibleWorldViewOf} from "../uiWorldViewGpuPainter";
 import {UiGpuAtlasMirror} from "./uiGpuAtlasMirror";
 import {compareInk, glyphCellsOf} from "./uiGpuGlyphLookAlike";
 import type {UiInkReport} from "./uiGpuGlyphLookAlike";
@@ -30,19 +36,32 @@ import {decodeUiGpuInstance, rasterizeUiGpuInstances} from "./uiGpuReferenceRast
 import type {UiGpuAtlasTexels, UiGpuInstanceWords} from "./uiGpuReferenceRaster";
 
 const GREEN_BYTE = 1, BLUE_BYTE = 2, ALPHA_BYTE = 3;
-const PAINTER_KINDS = commandKindsOf([UI_DRAW_PAINTER]);
 const NO_PIXELS = 0;
 const OVERLAY = 1;
+const WORLD_VIEW_TEXTURES = new WeakMap<PixelFrame, UiGpuTextureSource>();
 
-export function staysOnPixelsCpuOverlay(painterOrNone: UiDrawPainter | undefined): boolean {
-    return staysOnCpuOverlay(painterOrNone) || painterOrNone instanceof UiWorldViewPixelPainter;
+function worldViewTextureOf(frame: PixelFrame): UiGpuTextureSource {
+    let texture = WORLD_VIEW_TEXTURES.get(frame);
+    if (texture === undefined) {
+        texture = {sizeX: frame.widthPx, sizeY: frame.heightPx, rgba: new Uint8Array(frame.rgba.buffer, frame.rgba.byteOffset, frame.rgba.length)};
+        WORLD_VIEW_TEXTURES.set(frame, texture);
+    }
+    return texture;
 }
 
-export function uiGpuBuilderForPixelsWorld(): UiGpuInstanceBuilder {
-    return new UiGpuInstanceBuilder(new UiGlyphAtlas(), staysOnPixelsCpuOverlay);
+export function placePixelsWorldView(painter: UiDrawPainter, area: SnappedUiRect, clip: SnappedUiRect, encoder: UiWorldViewGpuEncoder): boolean {
+    if (!(painter instanceof UiWorldViewPixelPainter)) return placeGpuWorldView(painter, area, clip, encoder);
+    const view = painter.view, frame = view.source?.frame;
+    if (!isPixelFrame(frame) || frame.rgba.byteOffset % RGBA_BYTES_PER_PIXEL !== 0) return true;
+    const pixelScale = worldViewPixelScaleOf(view), widthPx = frame.widthPx, heightPx = frame.heightPx;
+    const extent = new SnappedUiRect().set(area.left, area.top, area.left + widthPx * pixelScale, area.top + heightPx * pixelScale);
+    encoder.placeTexture(worldViewTextureOf(frame), widthPx, heightPx, extent, visibleWorldViewOf(area, clip, widthPx, heightPx, pixelScale, new SnappedUiRect()));
+    return true;
 }
 
-const CPU_OVERLAY_PAINTERS_ELSEWHERE: UiCommandKindClaim = {claimedCommandKinds: () => PAINTER_KINDS, claimsPainter: staysOnPixelsCpuOverlay};
+export function uiGpuBuilderForPixelsWorld(leftOnCpuOrNone?: UiGpuPainterCheck): UiGpuInstanceBuilder {
+    return new UiGpuInstanceBuilder(new UiGlyphAtlas(), placePixelsWorldView, leftOnCpuOrNone);
+}
 
 export interface UiGpuFrameCapture {
     readonly widthPx: number;
@@ -87,6 +106,14 @@ function copiedTexture(texture: UiGpuTextureSource): UiGpuTextureSource {
     return {sizeX: texture.sizeX, sizeY: texture.sizeY, rgba: texture.rgba.slice()};
 }
 
+function sampledTexture(textureOrNone: UiGpuBatchTexture | undefined): UiGpuTextureSource | undefined {
+    return textureOrNone instanceof UiGpuWorldViewTexture ? undefined : textureOrNone;
+}
+
+function samplesTexture(kind: number): boolean {
+    return kind === UI_GPU_IMAGE || kind === UI_GPU_WORLD_VIEW;
+}
+
 function paintedInstancesOf(builder: UiGpuInstanceBuilder): Set<number> {
     const {instances, batches} = builder, painted = new Set<number>();
     for (let batch = 0; batch < batches.count; batch++) {
@@ -102,20 +129,25 @@ function instanceTexturesOf(builder: UiGpuInstanceBuilder): (UiGpuTextureSource 
     const {instances, batches} = builder, textures: (UiGpuTextureSource | undefined)[] = new Array(instances.count).fill(undefined);
     const copies = new Map<UiGpuTextureSource, UiGpuTextureSource>();
     for (let batch = 0; batch < batches.count; batch++) {
-        const texture = batches.textureOf(batch);
+        const texture = sampledTexture(batches.textureOf(batch));
         if (texture === undefined) continue;
         const copy = copies.get(texture) ?? copiedTexture(texture);
         copies.set(texture, copy);
         for (let index = batches.firstInstanceOf(batch); index < batches.endOf(batch, instances.count); index++) {
-            if (decodeUiGpuInstance(instances.words, index).kind === UI_GPU_IMAGE) textures[index] = copy;
+            if (samplesTexture(decodeUiGpuInstance(instances.words, index).kind)) textures[index] = copy;
         }
     }
     return textures;
 }
 
+function stepRedrawn(world: World): void {
+    world.resources.getOrCreate(FrameRedraw).request();
+    world.step();
+}
+
 export function captureUiGpuFrame(world: World): UiGpuFrameCapture {
     const resources = world.resources;
-    stepWith(world, CPU_OVERLAY_PAINTERS_ELSEWHERE);
+    stepRedrawn(world);
     const framebuffer = resources.get(PixelFramebuffer), frame = framebuffer.toPixelFrame(), builder = uiGpuBuilderForPixelsWorld();
     const built = builder.build(resources.get(UiDrawList), framebuffer.widthPx, framebuffer.heightPx, framebuffer.pixelsPerScreenUnitX, selectedUiGlyphSource(world, new PixelFontGlyphSource()));
     return {
@@ -169,7 +201,7 @@ function overlayMaskOf(list: UiDrawList, framebuffer: PixelFramebuffer): {readon
     const {widthPx, heightPx} = framebuffer, mask = new Uint8Array(widthPx * heightPx), clip = new SnappedUiRect(), rect = new SnappedUiRect();
     let commands = 0;
     for (let command = 0; command < list.count; command++) {
-        if (list.kinds[command] !== UI_DRAW_PAINTER || !staysOnPixelsCpuOverlay(list.painters[command])) continue;
+        if (list.kinds[command] !== UI_DRAW_PAINTER || !(list.painters[command] instanceof UiWorldViewPixelPainter)) continue;
         commands++;
         const unitWidthPx = commandUnitWidthPx(list, command, framebuffer.pixelsPerScreenUnitX), unitHeightPx = unitHeightPxOf(unitWidthPx);
         snapCommandClip(list, command, unitWidthPx, unitHeightPx, widthPx, heightPx, clip);
@@ -181,7 +213,10 @@ function overlayMaskOf(list: UiDrawList, framebuffer: PixelFramebuffer): {readon
 
 export function cpuOverlayReportOf(world: World): UiCpuOverlayReport {
     const builder = uiGpuBuilderForPixelsWorld();
-    stepWith(world, {claimedCommandKinds: () => builder.drawnCommandKinds, claimsPainter: painterOrNone => builder.drawsPainter(painterOrNone)});
+    stepWith(world, {
+        claimedCommandKinds: () => builder.drawnCommandKinds,
+        claimsPainter: painterOrNone => builder.drawsPainter(painterOrNone) && !(painterOrNone instanceof UiWorldViewPixelPainter),
+    });
     const resources = world.resources, framebuffer = resources.get(PixelFramebuffer), pixels = framebuffer.pixels;
     const background = pixelOfRgb(backgroundColorOf(resources.tryGet(PixelRenderSettings))) & PIXEL_RGB_BITS;
     const {mask, commands} = overlayMaskOf(resources.get(UiDrawList), framebuffer);

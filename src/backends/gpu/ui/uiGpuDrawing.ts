@@ -24,6 +24,7 @@ import type {UiGpuBatches} from "./uiGpuBatches";
 import {UiGpuImageTextures} from "./uiGpuImageTextures";
 import {UI_GPU_INSTANCE_BYTES, UI_GPU_INSTANCE_WORDS} from "./uiGpuInstances";
 import type {UiGpuInstances} from "./uiGpuInstances";
+import {UiGpuWorldViewTexture, UiGpuWorldViewTextures} from "./uiGpuWorldViewTextures";
 
 const FIRST_VERTEX = 0;
 const FIRST_BATCH = 0;
@@ -47,6 +48,7 @@ export class UiGpuDrawing {
     private atlasTexture: GPUTexture | undefined;
     private atlasSidePx = NO_SIDE_PX;
     private bindGroup: GPUBindGroup | undefined;
+    private worldViewTextures: UiGpuWorldViewTextures | undefined;
 
     public constructor(private readonly device: GpuDevice) {
         this.bindGroupLayout = device.createBindGroupLayout(uiGpuBindGroupLayout());
@@ -75,8 +77,15 @@ export class UiGpuDrawing {
         this.drawBatches(pass, instances, batches);
     }
 
+    public drawNoInstances(): void {
+        this.worldViewTextures?.beginFrame();
+        this.worldViewTextures?.endFrame();
+    }
+
     public dispose(): void {
         this.textures.dispose();
+        this.worldViewTextures?.dispose();
+        this.worldViewTextures = undefined;
         this.frameUniforms.destroy();
         this.instanceBuffer?.destroy();
         this.instanceBuffer = undefined;
@@ -90,14 +99,21 @@ export class UiGpuDrawing {
         const textures = this.textures;
         let bound: GPUBindGroup | undefined;
         textures.beginFrame();
+        this.worldViewTextures?.beginFrame();
         for (let batch = FIRST_BATCH; batch < batches.count; batch++) {
             const first = batches.firstInstanceOf(batch), end = batches.endOf(batch, instances.count);
             if (end <= first) continue;
-            const textureBindGroup = textures.bindGroupOf(batches.textureOf(batch));
+            const texture = batches.textureOf(batch);
+            const textureBindGroup = texture instanceof UiGpuWorldViewTexture ? this.worldViewTexturesOf().bindGroupOf(texture) : textures.bindGroupOf(texture);
             if (textureBindGroup !== bound) pass.setBindGroup(UI_GPU_TEXTURE_BIND_GROUP, bound = textureBindGroup);
             pass.draw(UI_GPU_QUAD_VERTICES, end - first, FIRST_VERTEX, first);
         }
         textures.endFrame();
+        this.worldViewTextures?.endFrame();
+    }
+
+    private worldViewTexturesOf(): UiGpuWorldViewTextures {
+        return this.worldViewTextures ??= new UiGpuWorldViewTextures(this.device, this.textureBindGroupLayout);
     }
 
     private bindGroupOf(instanceBuffer: GPUBuffer, atlasTexture: GPUTexture): GPUBindGroup {
