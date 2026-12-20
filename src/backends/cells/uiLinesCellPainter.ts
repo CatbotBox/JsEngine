@@ -32,7 +32,7 @@ export class UiLinesCellPainter extends UiLinesPainter<ScreenBuffer> {
         super(lines);
     }
 
-    protected drawLine(screen: ScreenBuffer, line: ClippedLine, direction: UiLineDirection, style: UiLineStyle, visible: SnappedUiRect): void {
+    public drawLine(screen: ScreenBuffer, line: ClippedLine, direction: UiLineDirection, style: UiLineStyle, visible: SnappedUiRect): void {
         const glyph = cellLineGlyph(direction), color = style.color, walk = this._walk.begin(line.x0, line.y0, line.x1, line.y1);
         while (walk.next()) {
             const x = walk.x, y = walk.y;

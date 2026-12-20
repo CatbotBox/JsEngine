@@ -16,6 +16,10 @@ export interface UiLineStyle {
     readonly deviceUnitsPerUiUnitX: number;
 }
 
+export interface UiLineSink<Target> {
+    drawLine(target: Target, line: ClippedLine, direction: UiLineDirection, style: UiLineStyle, visible: SnappedUiRect): void;
+}
+
 class MutableLineDirection implements UiLineDirection {
     public x = 0;
     public y = 0;
@@ -27,7 +31,7 @@ class MutableLineStyle implements UiLineStyle {
     public deviceUnitsPerUiUnitX = 0;
 }
 
-export abstract class UiLinesPainter<Target> implements UiDrawPainter<Target> {
+export abstract class UiLinesPainter<Target> implements UiDrawPainter<Target>, UiLineSink<Target> {
     private _contentWidth = 0;
     private _contentHeight = 0;
     private readonly _visible = new SnappedUiRect();
@@ -49,6 +53,10 @@ export abstract class UiLinesPainter<Target> implements UiDrawPainter<Target> {
     }
 
     public paint(target: Target, area: SnappedUiRect, clip: SnappedUiRect, shapeClipOrNone?: SnappedUiRect): void {
+        this.placeLines(target, area, clip, shapeClipOrNone, this);
+    }
+
+    public placeLines<SinkTarget>(target: SinkTarget, area: SnappedUiRect, clip: SnappedUiRect, shapeClipOrNone: SnappedUiRect | undefined, sink: UiLineSink<SinkTarget>): void {
         const lines = this._lines;
         if (lines.count === 0 || !(this._contentWidth > 0) || !(this._contentHeight > 0)) return;
         const visible = this._visible.set(area.left, area.top, area.right, area.bottom).intersect(shapeClipOrNone ?? clip);
@@ -66,9 +74,9 @@ export abstract class UiLinesPainter<Target> implements UiDrawPainter<Target> {
             direction.y = y1 - y0;
             style.color = lines.colors[line] as TextColor;
             style.thickness = lines.thicknesses[line];
-            this.drawLine(target, clipped, direction, style, written);
+            sink.drawLine(target, clipped, direction, style, written);
         }
     }
 
-    protected abstract drawLine(target: Target, line: ClippedLine, direction: UiLineDirection, style: UiLineStyle, visible: SnappedUiRect): void;
+    public abstract drawLine(target: Target, line: ClippedLine, direction: UiLineDirection, style: UiLineStyle, visible: SnappedUiRect): void;
 }
