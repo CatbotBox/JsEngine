@@ -16,6 +16,7 @@ export const COMPOSE_WITHOUT_HDR_SCENE = "GpuFrame.composeHdrScene needs beginHd
 export const SPRITE_LAYER_FAR_DEPTH = 1;
 export const SPRITE_LAYER_LABEL = "sprites";
 export const SPRITE_LAYER_DEPTH_LABEL = "sprite depth";
+export const UI_PASS_LABEL = "ui";
 export const FRAME_ENCODER: GPUCommandEncoderDescriptor = {label: "frame"};
 export const FRAME_FINISHED = "finished";
 export const FRAME_REPEATED = "repeated";
@@ -34,6 +35,10 @@ export function clearColorOf(rgb: number): GPUColor {
         b: (rgb & CHANNEL_MASK) / CHANNEL_MAX,
         a: OPAQUE_CLEAR_ALPHA,
     };
+}
+
+export interface GpuFrameUi {
+    encodeUi(pass: GPURenderPassEncoder, frame: GpuFrame): void;
 }
 
 export interface GpuFrameRepeats {
@@ -72,6 +77,7 @@ export class GpuFrame {
     private targets: SceneTargets | undefined;
     private hdrTargets: GpuHdrTargets | undefined;
     private spriteLayerDepth: SpriteLayerDepth | undefined;
+    private ui: GpuFrameUi | undefined;
     private renderScale = MIN_RENDER_SCALE;
     private _framesInFlight = 0;
     private readonly presentedListeners = new Set<() => void>();
@@ -175,7 +181,13 @@ export class GpuFrame {
         return pass;
     }
 
+    public drawUi(ui: GpuFrameUi): void {
+        this.ui = ui;
+    }
+
     public finish(frame: PixelFrame): GpuFrameFinish {
+        const ui = this.ui;
+        this.ui = undefined;
         if (frame.widthPx === 0 || frame.heightPx === 0) {
             this.abandonFrame();
             return FRAME_FINISHED;
@@ -195,6 +207,7 @@ export class GpuFrame {
         });
         this.overlay.draw(pass);
         pass.end();
+        if (ui !== undefined) this.encodeUi(encoder, canvasView, ui);
         const submitted = this.submit(encoder, frame);
         this.abandonFrame();
         if (!submitted) return FRAME_REPEATED;
@@ -208,6 +221,7 @@ export class GpuFrame {
     }
 
     public dispose(): void {
+        this.ui = undefined;
         this.repeatsOrNone?.dispose();
         this.abandonFrame();
         this.destroyTargets();
@@ -240,6 +254,12 @@ export class GpuFrame {
                 depthStoreOp: "discard",
             },
         });
+    }
+
+    private encodeUi(encoder: GPUCommandEncoder, canvasView: GPUTextureView, ui: GpuFrameUi): void {
+        const pass = encoder.beginRenderPass({label: UI_PASS_LABEL, colorAttachments: [{view: canvasView, loadOp: "load", storeOp: "store"}]});
+        ui.encodeUi(pass, this);
+        pass.end();
     }
 
     private submit(encoder: GPUCommandEncoder, frame: PixelFrame): boolean {
