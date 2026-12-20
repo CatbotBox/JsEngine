@@ -48,6 +48,7 @@ const ROUNDED_UNITS = 1;
 const THICK_PX = 2;
 const BOX_WIDTH_UNITS = 4, BOX_HEIGHT_UNITS = 2;
 const BLOT_OFFSET = {x: 1, y: 2};
+const BLOT_SIDE_PX = 1;
 const NOTHING = 0;
 const ONCE = 1, TWICE = 2, THRICE = 3;
 const VERSION = 1, NEXT_VERSION = 2;
@@ -70,7 +71,9 @@ class Blot implements UiDrawPainter<UiPixelPaintTarget> {
     public paint(target: UiPixelPaintTarget, area: SnappedUiRect, clip: SnappedUiRect): void {
         this.paints++;
         const x = Math.max(area.left, clip.left) + BLOT_OFFSET.x, y = Math.max(area.top, clip.top) + BLOT_OFFSET.y;
-        if (!this.blank) target.blendRgb(y * target.widthPx + x, UI_PIXEL_DEPTH, RED_RGB, OPAQUE);
+        if (this.blank) return;
+        target.blendRgb(y * target.widthPx + x, UI_PIXEL_DEPTH, RED_RGB, OPAQUE);
+        target.markDrawn(x, y, x + BLOT_SIDE_PX, y + BLOT_SIDE_PX);
     }
 
     public stillShown(): void {
@@ -81,6 +84,7 @@ class Blot implements UiDrawPainter<UiPixelPaintTarget> {
 class UnversionedBlot implements UiDrawPainter<UiPixelPaintTarget> {
     public paint(target: UiPixelPaintTarget, area: SnappedUiRect): void {
         target.blendRgb(area.top * target.widthPx + area.left, UI_PIXEL_DEPTH, RED_RGB, OPAQUE);
+        target.markDrawn(area.left, area.top, area.left + BLOT_SIDE_PX, area.top + BLOT_SIDE_PX);
     }
 }
 

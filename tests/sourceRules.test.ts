@@ -220,7 +220,7 @@ const LONG_FILE_REASONS: Readonly<Record<string, string>> = {
     "src/backends/pixels/2d/spritePixelPassSystem.ts": "one sprite pass system plus its stats bookkeeping, mostly imports and setup",
     "src/backends/pixels/pixelCameraSizingSystem.ts": "one sizing system with per-target size tracking and cleanup",
     "src/backends/pixels/canvas/canvasPixelPresenter.ts": "one canvas presenter class: image reuse, resize notification and putting only the changed area of a frame",
-    "src/backends/pixels/pixelFramebuffer.ts": "one framebuffer resource: color, depth and drawn-tile tracking with depth-tested writes and blends, and partial redraws",
+    "src/backends/pixels/pixelFramebuffer.ts": "one framebuffer resource: color, depth and drawn-tile tracking with depth-tested writes and blends, partial redraws and clearing only the tiles drawn",
     "src/backends/pixels/pixelRenderSystemGroup.ts": "one render group: per-target rendering, camera errors, backlog registration, enable state, and skipping or partly redrawing unchanged frames",
     "src/backends/pixels/uiPixelPassSystem.ts": "one UI pixel pass system: snapping each command and handing it to the shape, glyph, image or painter drawing, limited to the redrawn area",
     "src/backends/pixels/uiPixelDrawnCommands.ts": "one class keeping the last drawn UI commands: copying them, matching them in order against the new list and the pixel bounds of each kind",
