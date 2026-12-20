@@ -5,6 +5,7 @@ import type {RenderPassKind} from "../../engine/rendering/renderPasses";
 import type {GlyphSource} from "../../engine/rendering/text/glyphSource";
 import {PixelFontGlyphSource} from "../../engine/rendering/text/pixelFontGlyphSource";
 import {UI_DRAW_FONT_TEXT, UI_DRAW_IMAGE, UI_DRAW_PAINTER, UI_DRAW_TEXT, UiDrawList} from "../../engine/ui/node/uiDrawList";
+import type {UiDrawPainter} from "../../engine/ui/node/uiDrawList";
 import {UiDrawListSystem} from "../../engine/ui/node/uiDrawListSystem";
 import {UiLayoutSystem} from "../../engine/ui/node/uiLayoutSystem";
 import {UiDrawnFrame} from "../../engine/ui/node/uiDrawnFrame";
@@ -26,6 +27,7 @@ import {UiPixelShapeRasterizer} from "./uiPixelShapeRasterizer";
 import {placeUiShape} from "./uiShapePlacement";
 
 const UI_DEPTH = FRONTMOST_DEPTH;
+const NO_CLAIMS_VERSION = -1;
 
 export class UiPixelPassSystem extends System implements RedrawAwarePass, PartialRedrawPass {
     public static readonly renderPass: RenderPassKind = "ui";
@@ -70,11 +72,13 @@ export class UiPixelPassSystem extends System implements RedrawAwarePass, Partia
     }
 
     private drawnContext(list: UiDrawList | undefined): readonly unknown[] {
-        return [this.selectedGlyphSource(), list?.textMetrics.painter, this.spriteSettings(), this.kindsDrawnElsewhere()];
+        const claims = this.world.resources.tryGet(UiCommandKindsDrawnElsewhere);
+        return [this.selectedGlyphSource(), list?.textMetrics.painter, this.spriteSettings(), claims?.kinds() ?? NO_COMMAND_KINDS, claims?.version ?? NO_CLAIMS_VERSION];
     }
 
-    private kindsDrawnElsewhere(): number {
-        return this.world.resources.tryGet(UiCommandKindsDrawnElsewhere)?.kinds() ?? NO_COMMAND_KINDS;
+    private drawnElsewhere(claims: UiCommandKindsDrawnElsewhere | undefined, kinds: number, kind: number, painterOrNone: UiDrawPainter | undefined): boolean {
+        if (claims === undefined || !includesCommandKind(kinds, kind)) return false;
+        return kind !== UI_DRAW_PAINTER || claims.claimsPainter(painterOrNone);
     }
 
     onUpdate() {
@@ -96,11 +100,11 @@ export class UiPixelPassSystem extends System implements RedrawAwarePass, Partia
         this._glyphBlender.begin(framebuffer);
         const redraw = framebuffer.redrawArea;
         const kinds = list.kinds;
-        const drawnElsewhere = this.kindsDrawnElsewhere();
+        const claims = this.world.resources.tryGet(UiCommandKindsDrawnElsewhere), drawnElsewhere = claims?.kinds() ?? NO_COMMAND_KINDS;
         this._images.beginFrame();
         for (let command = 0; command < list.count; command++) {
             const kind = kinds[command];
-            if (includesCommandKind(drawnElsewhere, kind)) continue;
+            if (this.drawnElsewhere(claims, drawnElsewhere, kind, list.painters[command])) continue;
             const unitWidthPx = commandUnitWidthPx(list, command, framebuffer.pixelsPerScreenUnitX);
             const unitHeightPx = unitHeightPxOf(unitWidthPx);
             const clip = snapCommandClip(list, command, unitWidthPx, unitHeightPx, framebuffer.widthPx, framebuffer.heightPx, this._clip);

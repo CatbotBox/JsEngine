@@ -3,6 +3,20 @@ import {MemoryPlatform} from "../../../engine/testing/memoryPlatform";
 import {createWorldViewScene, RecordingWorldViewSource} from "../../../engine/testing/worldViewScene";
 import type {ShownSize} from "../../../engine/testing/worldViewScene";
 import {World} from "../../../engine/core/world";
+import {createSystems} from "../../../engine/core/createSystems";
+import {createLinesScene} from "../../../engine/testing/uiLinesScene";
+import {SpriteImage} from "../../../engine/rendering/2d/spriteImage";
+import {boxPaintOf, installUiBoxPaint} from "../../../engine/ui/boxPaint";
+import {installUiCheckboxes} from "../../../engine/ui/checkbox";
+import {UiButton} from "../../../engine/ui/controls/uiButton";
+import {UI_BUTTON_SYSTEMS} from "../../../engine/ui/controls/uiButtonSystems";
+import {UiButtonTheme} from "../../../engine/ui/controls/uiButtonTheme";
+import {UiToggle} from "../../../engine/ui/controls/uiToggle";
+import {UI_TOGGLE_SYSTEMS} from "../../../engine/ui/controls/uiToggleSystems";
+import {UI_INPUT_SYSTEMS} from "../../../engine/ui/input/uiInputSystems";
+import {UiImage} from "../../../engine/ui/node/uiImage";
+import {UiOffset} from "../../../engine/ui/node/uiOffset";
+import type {RenderPassCtor} from "../../../engine/rendering/renderPasses";
 import type {Entity, EntityManager} from "../../../engine/core";
 import {LaunchParameters} from "../../../engine/project/launchParameters";
 import {Camera} from "../../../engine/rendering/camera";
@@ -22,8 +36,11 @@ import {UiText} from "../../../engine/ui/node/uiText";
 import {SnappedUiRect} from "../../../engine/ui/node/uiSnapping";
 import {MemoryPixelPresenter} from "../../pixels/memoryPixelPresenter";
 import {PixelFramebuffer} from "../../pixels/pixelFramebuffer";
+import {RGBA_BYTES_PER_PIXEL} from "../../pixels/pixelFrame";
 import {OPAQUE_ALPHA, TRANSPARENT_ALPHA} from "../../pixels/pixelPacking";
+import {PIXELS_UI_LINES_PASSES} from "../../pixels/pixelsUiLinesPasses";
 import {PIXELS_UI_PASSES} from "../../pixels/pixelsUiPasses";
+import {PIXELS_UI_TOGGLE_PASSES} from "../../pixels/pixelsUiTogglePasses";
 import {installGpuBackend} from "../gpuBackend";
 import {GpuCanvasPixelPresenter} from "../gpuCanvasPixelPresenter";
 import {GpuDeviceResource} from "../gpuDeviceResource";
@@ -34,14 +51,24 @@ import {WORLD_VIEW_NAME} from "../shaders/worldViewShader";
 import {ConsoleRecorder} from "../testing/consoleRecorder";
 import {FakeCanvas, FakeCanvasContext, FakeGpuDevice} from "../testing/fakeGpuDevice";
 import type {FakeGpuBuffer, FakeGpuTexture, FakeGpuTextureView, FakeRenderPass} from "../testing/fakeGpuDevice";
-import {UI_GPU_ALPHA_BLENDING, UI_GPU_BIND_GROUP, UI_GPU_DRAW_NAME, UI_GPU_GLYPH_ATLAS_BINDING, UI_GPU_QUAD_VERTICES} from "./shaders/uiGpuDrawShader";
+import {
+    UI_GPU_ALPHA_BLENDING,
+    UI_GPU_BIND_GROUP,
+    UI_GPU_DRAW_NAME,
+    UI_GPU_GLYPH_ATLAS_BINDING,
+    UI_GPU_QUAD_VERTICES,
+    UI_GPU_TEXTURE_BIND_GROUP,
+    UI_GPU_TEXTURE_NAME,
+} from "./shaders/uiGpuDrawShader";
 import {UI_GLYPH_ATLAS_FIRST_SIDE_PX, UI_GLYPH_PADDING_PX, UiGlyphAtlas} from "./uiGlyphAtlas";
 import {UI_DRAW_LAUNCH_PARAMETER, UI_DRAW_ON_GPU} from "./uiGpuDrawParameter";
 import {UI_GLYPH_ATLAS_FORMAT, UiGpuDrawing} from "./uiGpuDrawing";
+import {UiGpuBatches} from "./uiGpuBatches";
 import {UiGpuInstanceBuilder} from "./uiGpuInstanceBuilder";
 import {
     UI_GPU_FILL,
     UI_GPU_GLYPH,
+    UI_GPU_IMAGE,
     UI_GPU_INSTANCE_BYTES,
     UI_GPU_INSTANCE_WORDS,
     UI_GPU_KIND_AND_EDGES_WORD,
@@ -55,7 +82,7 @@ const FORMAT: GPUTextureFormat = "bgra8unorm";
 const SIZE = {widthPx: 240, heightPx: 160};
 const SETTLE_STEPS = 3;
 const PANEL_WIDTH_UNITS = 10;
-const UNIT_HEIGHT_PX = 16;
+const UNIT_WIDTH_PX = 8, UNIT_HEIGHT_PX = 16;
 const FILL_PROBE_PX = 1;
 const TEXT_LEFT_PX = 8, TEXT_TOP_PX = UNIT_HEIGHT_PX, TEXT_RIGHT_PX = 48, TEXT_BOTTOM_PX = TEXT_TOP_PX + UNIT_HEIGHT_PX;
 const VIEW_UNITS: ShownSize = {width: 10, height: 4};
@@ -86,6 +113,19 @@ const GLYPH_SIDE_PX = 4;
 const GLYPHS_PAST_SMALL_ATLAS = 10;
 const GLYPH_SET = {name: "glyphs"};
 const GLYPH_SIZE_KEY = 1;
+const LINES_UNITS: ShownSize = {width: 20, height: 4};
+const LINE_ROW = 2, LINE_FROM = 1, LINE_TO = 10, LINE_PROBE_COLUMN = 5;
+const BOX_PAINT = {x: 1, y: 5, width: 6, height: 2};
+const IMAGE_AT = {x: 10, y: 5};
+const IMAGE_SIDE_PX = 16;
+const TOGGLE_AT = {x: 1, y: 8};
+const TOGGLE_LABEL = "Log";
+const FILL_RGB = 0x203040, IMAGE_RGB = 0x336699;
+const CHECKBOX = "checkbox";
+const CHECKED = true;
+const MIXED_PASSES: readonly RenderPassCtor[] = [...PIXELS_UI_PASSES, ...PIXELS_UI_TOGGLE_PASSES, ...PIXELS_UI_LINES_PASSES, UiGpuPassSystem, ...GPU_UI_WORLD_VIEW_PASSES];
+const TEXTURED_IMAGE_AND_CHECKBOX = 2;
+const FIRST_BATCH_INSTANCES = 3, SECOND_BATCH_INSTANCES = 2, THIRD_BATCH_INSTANCES = 1;
 
 const recorders: ConsoleRecorder[] = [];
 
@@ -139,13 +179,58 @@ function createPanel(entityManager: EntityManager): void {
     attach(entityManager, panel, [entityManager.createEntity("label", [label])]);
 }
 
-async function render(parametersOrNone: ReadonlyMap<string, string> | undefined, build: (entityManager: EntityManager) => void = createPanel): Promise<Rendered> {
+function offset(at: {readonly x: number, readonly y: number}): UiOffset {
+    return Object.assign(new UiOffset(), at);
+}
+
+function createMixedScene(entityManager: EntityManager): void {
+    const world = entityManager.world;
+    installUiBoxPaint(world, []);
+    createSystems(world, [...UI_INPUT_SYSTEMS, ...UI_BUTTON_SYSTEMS, ...UI_TOGGLE_SYSTEMS]);
+    world.resources.insert(new UiButtonTheme());
+    installUiCheckboxes(world);
+    createLinesScene(entityManager, LINES_UNITS, LINES_UNITS).line(LINE_FROM, LINE_ROW, LINE_TO, LINE_ROW, TextColor.RED);
+    const boxSize = Object.assign(new UiSize(), {widthMode: "fixed", width: BOX_PAINT.width, heightMode: "fixed", height: BOX_PAINT.height});
+    entityManager.createEntity("box paint", [boxSize, offset(BOX_PAINT), boxPaintOf({fillColor: TextColor.packedRgb(FILL_RGB)})]);
+    entityManager.createEntity("image", [Object.assign(new UiImage(), {image: SpriteImage.solid(IMAGE_SIDE_PX, IMAGE_SIDE_PX, IMAGE_RGB)}), offset(IMAGE_AT)]);
+    const toggle = Object.assign(new UiToggle(), {on: CHECKED, look: CHECKBOX});
+    entityManager.createEntity("toggle", [toggle, Object.assign(new UiButton(), {border: "none", paddingX: 0}), Object.assign(new UiText(), {text: TOGGLE_LABEL}), offset(TOGGLE_AT)]);
+}
+
+function opaqueOutsideLines(world: World): number {
+    const framebuffer = world.resources.get(PixelFramebuffer);
+    let opaque = 0;
+    for (let y = 0; y < framebuffer.heightPx; y++) {
+        for (let x = 0; x < framebuffer.widthPx; x++) {
+            const insideLines = x < LINES_UNITS.width * UNIT_WIDTH_PX && y < LINES_UNITS.height * UNIT_HEIGHT_PX;
+            if (!insideLines && framebuffer.alphaAt(x, y) !== TRANSPARENT_ALPHA) opaque++;
+        }
+    }
+    return opaque;
+}
+
+function alphaAtUnit(world: World, at: {readonly x: number, readonly y: number}): number {
+    return world.resources.get(PixelFramebuffer).alphaAt(at.x * UNIT_WIDTH_PX + FILL_PROBE_PX, at.y * UNIT_HEIGHT_PX + FILL_PROBE_PX);
+}
+
+function lineAlpha(world: World): number {
+    return world.resources.get(PixelFramebuffer).alphaAt(LINE_PROBE_COLUMN * UNIT_WIDTH_PX, LINE_ROW * UNIT_HEIGHT_PX);
+}
+
+function uiTextureWrites(device: FakeGpuDevice): number {
+    return device.queue.textureWrites.filter(write => write.texture.descriptor.label === UI_GPU_TEXTURE_NAME).length;
+}
+
+async function render(
+    parametersOrNone: ReadonlyMap<string, string> | undefined, build: (entityManager: EntityManager) => void = createPanel,
+    passes: readonly RenderPassCtor[] = [...PIXELS_UI_PASSES, UiGpuPassSystem, ...GPU_UI_WORLD_VIEW_PASSES],
+): Promise<Rendered> {
     recorders.push(new ConsoleRecorder());
     const device = new FakeGpuDevice();
     const canvas = new FakeCanvas();
     const gpu = new GpuDeviceResource(device, new GpuFrame(device, new FakeCanvasContext(canvas, FORMAT), canvas, FORMAT));
     const world = new World({platform: new MemoryPlatform()});
-    installGpuBackend(world, gpu, new GpuCanvasPixelPresenter(new MemoryPixelPresenter(SIZE), gpu, ignore), [...PIXELS_UI_PASSES, UiGpuPassSystem, ...GPU_UI_WORLD_VIEW_PASSES]);
+    installGpuBackend(world, gpu, new GpuCanvasPixelPresenter(new MemoryPixelPresenter(SIZE), gpu, ignore), passes);
     if (parametersOrNone !== undefined) world.resources.insert(new LaunchParameters(parametersOrNone));
     world.entityManager.createEntity("camera", [new Camera()]);
     build(world.entityManager);
@@ -177,6 +262,10 @@ function glyphInstances(instances: UiGpuInstances): number {
     let glyphs = 0;
     for (let index = 0; index < instances.count; index++) if ((instances.words[index * UI_GPU_INSTANCE_WORDS + UI_GPU_KIND_AND_EDGES_WORD] & UI_GPU_KIND_MASK) === UI_GPU_GLYPH) glyphs++;
     return glyphs;
+}
+
+function frameBindGroupsSetIn(pass: FakeRenderPass): unknown[] {
+    return pass.callsOf("setBindGroup").filter(call => call.args[0] === UI_GPU_BIND_GROUP).map(call => call.args[1]);
 }
 
 function labelOf(descriptor: unknown): string | undefined {
@@ -267,7 +356,7 @@ describe("the gpu UI pass", () => {
         const instances = builtFrom(world);
         expect(instances.count).toBeGreaterThan(0);
         const last = passes[passes.length - 1];
-        expect(last.callsOf("setBindGroup").map(call => call.args[0])).toEqual([UI_GPU_BIND_GROUP]);
+        expect(last.callsOf("setBindGroup").map(call => call.args[0])).toEqual([UI_GPU_BIND_GROUP, UI_GPU_TEXTURE_BIND_GROUP]);
         expect(last.callsOf("draw").map(call => call.args)).toEqual([[UI_GPU_QUAD_VERTICES, instances.count, FIRST_VERTEX, FIRST_INSTANCE]]);
         expect(last.ended).toBe(true);
         const [instanceBuffer] = uiDrawBuffers(device, GPU_BUFFER_USAGE.STORAGE);
@@ -327,6 +416,40 @@ describe("the gpu UI pass", () => {
     });
 });
 
+describe("the gpu UI pass with box paint, images and painters", () => {
+    test("without the launch parameter the CPU pass draws the box paint, the image, the checkbox and the lines", async () => {
+        const {world} = await render(NO_LAUNCH_PARAMETERS, createMixedScene, MIXED_PASSES);
+        expect([alphaAtUnit(world, BOX_PAINT), alphaAtUnit(world, IMAGE_AT), lineAlpha(world)]).toEqual([OPAQUE_ALPHA, OPAQUE_ALPHA, OPAQUE_ALPHA]);
+        expect(opaqueOutsideLines(world)).toBeGreaterThan(NO_PIXELS);
+    });
+
+    test("with uiDraw=gpu the CPU pass leaves everything but the lines transparent, and tells the lines painter apart from the others", async () => {
+        const {world} = await render(DRAWS_ON_GPU, createMixedScene, MIXED_PASSES);
+        expect([alphaAtUnit(world, BOX_PAINT), alphaAtUnit(world, IMAGE_AT), lineAlpha(world)]).toEqual([TRANSPARENT_ALPHA, TRANSPARENT_ALPHA, OPAQUE_ALPHA]);
+        expect(opaqueOutsideLines(world)).toBe(NO_PIXELS);
+        const pass = world.tryGetSystem(UiGpuPassSystem)!, list = world.resources.get(UiDrawList);
+        const painters = list.painters.filter(painter => painter !== undefined);
+        expect(painters.map(painter => pass.claimsPainter(painter)).sort()).toEqual([false, true, true]);
+    });
+
+    test("with uiDraw=gpu the image and the checkbox are textured instances, each batch drawn from its first instance with its texture bound, and steady frames upload no texture", async () => {
+        const {world, device} = await render(DRAWS_ON_GPU, createMixedScene, MIXED_PASSES);
+        const instances = builtFrom(world);
+        let textured = 0;
+        for (let index = 0; index < instances.count; index++) if ((instances.words[index * UI_GPU_INSTANCE_WORDS + UI_GPU_KIND_AND_EDGES_WORD] & UI_GPU_KIND_MASK) === UI_GPU_IMAGE) textured++;
+        expect(textured).toBe(TEXTURED_IMAGE_AND_CHECKBOX);
+        const last = uiDrawPasses(device).at(-1)!;
+        const draws = last.callsOf("draw").map(call => call.args);
+        expect(draws.reduce((count, args) => count + (args[1] as number), NO_INSTANCES)).toBe(instances.count);
+        expect(draws.map(args => args[3])).toEqual(draws.map((_, index) => index === 0 ? FIRST_INSTANCE : (draws[index - 1][3] as number) + (draws[index - 1][1] as number)));
+        expect(last.callsOf("setBindGroup").filter(call => call.args[0] === UI_GPU_TEXTURE_BIND_GROUP).length).toBe(draws.length);
+        const uploads = uiTextureWrites(device);
+        expect(uploads).toBe(TEXTURED_IMAGE_AND_CHECKBOX);
+        await settle(world, device);
+        expect(uiTextureWrites(device)).toBe(uploads);
+    });
+});
+
 describe("UiGpuDrawing", () => {
     function filled(count: number): UiGpuInstances {
         const instances = new UiGpuInstances();
@@ -340,7 +463,7 @@ describe("UiGpuDrawing", () => {
     interface Drawn {
         readonly device: FakeGpuDevice;
         readonly drawing: UiGpuDrawing;
-        draw(instances: UiGpuInstances, atlas?: UiGlyphAtlas): FakeRenderPass;
+        draw(instances: UiGpuInstances, atlas?: UiGlyphAtlas, batches?: UiGpuBatches): FakeRenderPass;
     }
 
     function drawn(): Drawn {
@@ -348,9 +471,9 @@ describe("UiGpuDrawing", () => {
         const canvas = new FakeCanvas();
         const frame = new GpuFrame(device, new FakeCanvasContext(canvas, FORMAT), canvas, FORMAT);
         const drawing = new UiGpuDrawing(device), unusedAtlas = new UiGlyphAtlas();
-        const draw = (instances: UiGpuInstances, atlas: UiGlyphAtlas = unusedAtlas): FakeRenderPass => {
+        const draw = (instances: UiGpuInstances, atlas: UiGlyphAtlas = unusedAtlas, batches: UiGpuBatches = new UiGpuBatches()): FakeRenderPass => {
             const pass = frame.beginUnderlay(BLACK_RGB, SIZE.widthPx, SIZE.heightPx);
-            drawing.draw(pass, frame, instances, atlas, SIZE.widthPx, SIZE.heightPx);
+            drawing.draw(pass, frame, instances, batches, atlas, SIZE.widthPx, SIZE.heightPx);
             pass.end();
             return pass as unknown as FakeRenderPass;
         };
@@ -376,7 +499,7 @@ describe("UiGpuDrawing", () => {
             [GROWN_CAPACITY_INSTANCES * UI_GPU_INSTANCE_BYTES, false],
         ]);
         expect(uiDrawBindGroups(device).length).toBe(2);
-        expect(grown.callsOf("setBindGroup").map(call => call.args[1])).toEqual([uiDrawBindGroups(device)[1]]);
+        expect(frameBindGroupsSetIn(grown)).toEqual([uiDrawBindGroups(device)[1]]);
         expect(device.queue.writesTo(storage[1])[0].data.byteLength).toBe(GROWN_COUNT * UI_GPU_INSTANCE_BYTES);
         expect(device.pipelines.filter(pipeline => pipeline.label === UI_GPU_DRAW_NAME).length).toBe(1);
         drawing.dispose();
@@ -400,9 +523,32 @@ describe("UiGpuDrawing", () => {
         const grownBytes = device.queue.textureWrites.filter(write => write.texture === grown).reduce((bytes, write) => bytes + write.data.byteLength, NO_WRITES);
         expect(grownBytes).toBe(atlas.uploadedBytes - (GLYPH_SIDE_PX + UI_GLYPH_PADDING_PX) * (GLYPH_SIDE_PX + UI_GLYPH_PADDING_PX) * SMALL_COUNT);
         expect(atlas.glyphCount).toBe(SMALL_COUNT + GLYPHS_PAST_SMALL_ATLAS);
-        expect(grownPass.callsOf("setBindGroup").map(call => call.args[1])).toEqual([uiDrawBindGroups(device).at(-1)]);
+        expect(frameBindGroupsSetIn(grownPass)).toEqual([uiDrawBindGroups(device).at(-1)]);
         expect(uiDrawBindGroups(device).length).toBe(2);
         draw(filled(SMALL_COUNT), atlas);
         expect(device.queue.textureWrites.filter(write => write.texture === grown).reduce((bytes, write) => bytes + write.data.byteLength, NO_WRITES)).toBe(grownBytes);
+    });
+
+    test("draws each batch from its first instance, setting the texture group only when the batch's texture changes", () => {
+        const {device, draw} = drawn();
+        const instances = filled(FIRST_BATCH_INSTANCES + SECOND_BATCH_INSTANCES + THIRD_BATCH_INSTANCES), batches = new UiGpuBatches();
+        const image = {sizeX: INSTANCE_SIDE_PX, sizeY: INSTANCE_SIDE_PX, rgba: new Uint8Array(INSTANCE_SIDE_PX * INSTANCE_SIDE_PX * RGBA_BYTES_PER_PIXEL)};
+        const other = {...image, rgba: image.rgba.slice()};
+        batches.bind(image, FIRST_INSTANCE);
+        batches.bind(other, FIRST_BATCH_INSTANCES);
+        batches.bind(image, FIRST_BATCH_INSTANCES + SECOND_BATCH_INSTANCES);
+        const pass = draw(instances, undefined, batches);
+        expect(pass.callsOf("draw").map(call => call.args)).toEqual([
+            [UI_GPU_QUAD_VERTICES, FIRST_BATCH_INSTANCES, FIRST_VERTEX, FIRST_INSTANCE],
+            [UI_GPU_QUAD_VERTICES, SECOND_BATCH_INSTANCES, FIRST_VERTEX, FIRST_BATCH_INSTANCES],
+            [UI_GPU_QUAD_VERTICES, THIRD_BATCH_INSTANCES, FIRST_VERTEX, FIRST_BATCH_INSTANCES + SECOND_BATCH_INSTANCES],
+        ]);
+        const textureGroups = pass.callsOf("setBindGroup").filter(call => call.args[0] === UI_GPU_TEXTURE_BIND_GROUP).map(call => call.args[1]);
+        expect([textureGroups.length, textureGroups[0] === textureGroups[2], textureGroups[0] === textureGroups[1]]).toEqual([3, true, false]);
+        expect(device.textures.filter(texture => texture.descriptor.label === UI_GPU_TEXTURE_NAME).length).toBe(2);
+        const sameTexture = new UiGpuBatches();
+        sameTexture.bind(image, FIRST_INSTANCE);
+        const single = draw(instances, undefined, sameTexture);
+        expect([single.callsOf("draw").length, single.callsOf("setBindGroup").filter(call => call.args[0] === UI_GPU_TEXTURE_BIND_GROUP).length]).toEqual([ONE_DRAW, ONE_DRAW]);
     });
 });

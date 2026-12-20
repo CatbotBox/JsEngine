@@ -14,15 +14,19 @@ import {
     UI_GPU_GLYPH_ATLAS_BINDING,
     UI_GPU_INSTANCES_BINDING,
     UI_GPU_QUAD_VERTICES,
+    UI_GPU_TEXTURE_BIND_GROUP,
     uiGpuBindGroupLayout,
     uiGpuDrawShader,
+    uiGpuTextureBindGroupLayout,
 } from "./shaders/uiGpuDrawShader";
 import type {UiGlyphAtlas} from "./uiGlyphAtlas";
+import type {UiGpuBatches} from "./uiGpuBatches";
+import {UiGpuImageTextures} from "./uiGpuImageTextures";
 import {UI_GPU_INSTANCE_BYTES, UI_GPU_INSTANCE_WORDS} from "./uiGpuInstances";
 import type {UiGpuInstances} from "./uiGpuInstances";
 
 const FIRST_VERTEX = 0;
-const FIRST_INSTANCE = 0;
+const FIRST_BATCH = 0;
 const BUFFER_START = 0;
 const NO_SIDE_PX = 0;
 
@@ -30,7 +34,9 @@ export const UI_GLYPH_ATLAS_FORMAT: GPUTextureFormat = "r8unorm";
 
 export class UiGpuDrawing {
     private readonly bindGroupLayout: GPUBindGroupLayout;
+    private readonly textureBindGroupLayout: GPUBindGroupLayout;
     private readonly pipelineLayout: GPUPipelineLayout;
+    public readonly textures: UiGpuImageTextures;
     private readonly shader: GpuShader = uiGpuDrawShader();
     private readonly module: GPUShaderModule;
     private readonly pipelines = new Map<GPUTextureFormat, GPURenderPipeline>();
@@ -44,12 +50,16 @@ export class UiGpuDrawing {
 
     public constructor(private readonly device: GpuDevice) {
         this.bindGroupLayout = device.createBindGroupLayout(uiGpuBindGroupLayout());
-        this.pipelineLayout = device.createPipelineLayout({label: UI_GPU_DRAW_NAME, bindGroupLayouts: [this.bindGroupLayout]});
+        this.textureBindGroupLayout = device.createBindGroupLayout(uiGpuTextureBindGroupLayout());
+        this.pipelineLayout = device.createPipelineLayout({label: UI_GPU_DRAW_NAME, bindGroupLayouts: [this.bindGroupLayout, this.textureBindGroupLayout]});
+        this.textures = new UiGpuImageTextures(device, this.textureBindGroupLayout);
         this.module = device.createShaderModule({label: UI_GPU_DRAW_NAME, code: this.shader.code});
         this.frameUniforms = device.createBuffer({label: UI_GPU_DRAW_NAME, size: this.frameValues.byteLength, usage: GPU_BUFFER_USAGE.UNIFORM | GPU_BUFFER_USAGE.COPY_DST});
     }
 
-    public draw(pass: GPURenderPassEncoder, frame: GpuFrame, instances: UiGpuInstances, atlas: UiGlyphAtlas, framebufferWidthPx: number, framebufferHeightPx: number): void {
+    public draw(
+        pass: GPURenderPassEncoder, frame: GpuFrame, instances: UiGpuInstances, batches: UiGpuBatches, atlas: UiGlyphAtlas, framebufferWidthPx: number, framebufferHeightPx: number,
+    ): void {
         const instanceBuffer = this.instanceBufferFor(instances), atlasTexture = this.atlasTextureFor(atlas);
         const bindGroup = this.bindGroup ??= this.bindGroupOf(instanceBuffer, atlasTexture);
         this.uploadGlyphs(atlasTexture, atlas);
@@ -62,10 +72,11 @@ export class UiGpuDrawing {
         this.device.queue.writeBuffer(this.frameUniforms, BUFFER_START, asGpuBufferSource(values));
         pass.setPipeline(this.pipelineFor(frame.canvasFormat));
         pass.setBindGroup(UI_GPU_BIND_GROUP, bindGroup);
-        pass.draw(UI_GPU_QUAD_VERTICES, instances.count, FIRST_VERTEX, FIRST_INSTANCE);
+        this.drawBatches(pass, instances, batches);
     }
 
     public dispose(): void {
+        this.textures.dispose();
         this.frameUniforms.destroy();
         this.instanceBuffer?.destroy();
         this.instanceBuffer = undefined;
@@ -73,6 +84,20 @@ export class UiGpuDrawing {
         this.atlasTexture = undefined;
         this.atlasSidePx = NO_SIDE_PX;
         this.bindGroup = undefined;
+    }
+
+    private drawBatches(pass: GPURenderPassEncoder, instances: UiGpuInstances, batches: UiGpuBatches): void {
+        const textures = this.textures;
+        let bound: GPUBindGroup | undefined;
+        textures.beginFrame();
+        for (let batch = FIRST_BATCH; batch < batches.count; batch++) {
+            const first = batches.firstInstanceOf(batch), end = batches.endOf(batch, instances.count);
+            if (end <= first) continue;
+            const textureBindGroup = textures.bindGroupOf(batches.textureOf(batch));
+            if (textureBindGroup !== bound) pass.setBindGroup(UI_GPU_TEXTURE_BIND_GROUP, bound = textureBindGroup);
+            pass.draw(UI_GPU_QUAD_VERTICES, end - first, FIRST_VERTEX, first);
+        }
+        textures.endFrame();
     }
 
     private bindGroupOf(instanceBuffer: GPUBuffer, atlasTexture: GPUTexture): GPUBindGroup {

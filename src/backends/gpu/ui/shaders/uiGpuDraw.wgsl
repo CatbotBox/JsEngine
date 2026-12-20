@@ -14,8 +14,8 @@ struct UiInstance {
     outerRadiusPx: f32,
     innerRadiusPx: f32,
     atlasOrigin: u32,
-    reserved0: u32,
-    reserved1: u32,
+    textureSize: u32,
+    reserved: u32,
 }
 
 struct UiShaded {
@@ -27,15 +27,18 @@ struct UiShaded {
     @location(4) @interpolate(flat) kindAndEdges: u32,
     @location(5) @interpolate(flat) thicknessPx: u32,
     @location(6) @interpolate(flat) atlasOrigin: vec2f,
+    @location(7) @interpolate(flat) textureSize: vec2u,
 }
 
 @group({{UI_GPU_BIND_GROUP}}) @binding({{UI_GPU_FRAME_BINDING}}) var<uniform> frame: UiFrame;
 @group({{UI_GPU_BIND_GROUP}}) @binding({{UI_GPU_INSTANCES_BINDING}}) var<storage, read> instances: array<UiInstance>;
 @group({{UI_GPU_BIND_GROUP}}) @binding({{UI_GPU_GLYPH_ATLAS_BINDING}}) var glyphAtlas: texture_2d<f32>;
+@group({{UI_GPU_TEXTURE_BIND_GROUP}}) @binding({{UI_GPU_IMAGE_TEXTURE_BINDING}}) var imageTexture: texture_2d<f32>;
 
 const UI_GPU_FILL: u32 = {{UI_GPU_FILL}}u;
 const UI_GPU_ROUNDED_FILL: u32 = {{UI_GPU_ROUNDED_FILL}}u;
 const UI_GPU_GLYPH: u32 = {{UI_GPU_GLYPH}}u;
+const UI_GPU_IMAGE: u32 = {{UI_GPU_IMAGE}}u;
 const UI_GPU_KIND_BITS: u32 = {{UI_GPU_KIND_BITS}}u;
 const UI_GPU_KIND_MASK: u32 = {{UI_GPU_KIND_MASK}}u;
 const UI_GPU_EDGE_LEFT: u32 = {{UI_GPU_EDGE_LEFT}}u;
@@ -45,6 +48,8 @@ const UI_GPU_EDGE_BOTTOM: u32 = {{UI_GPU_EDGE_BOTTOM}}u;
 const HALF: f32 = {{HALF}};
 const HALF_PIXEL: f32 = {{HALF_PIXEL}};
 const HALF_WORD_BITS: u32 = {{HALF_WORD_BITS}}u;
+const HALF_WORD_MASK: u32 = {{HALF_WORD_MASK}}u;
+const CHANNEL_MAX: f32 = {{CHANNEL_MAX}};
 
 fn lowHalf(word: u32) -> f32 {
     return f32(bitcast<i32>(word << HALF_WORD_BITS) >> HALF_WORD_BITS);
@@ -105,6 +110,23 @@ fn coverageAt(shaded: UiShaded, px: vec2f) -> f32 {
     return shapeCoverage(shaded, px);
 }
 
+fn imageTexel(px: vec2f, rect: vec4f, textureSize: vec2u) -> vec2i {
+    let offset = vec2u(floor(px - rect.xy));
+    let destinationSize = vec2u(rect.zw - rect.xy);
+    return vec2i(offset * textureSize / destinationSize);
+}
+
+fn tintedTexel(texel: vec4f, tint: vec4f) -> vec4f {
+    return vec4f(round(texel.rgb * tint.rgb * CHANNEL_MAX) / CHANNEL_MAX, texel.a * tint.a);
+}
+
+fn colorAt(shaded: UiShaded, px: vec2f) -> vec4f {
+    if ((shaded.kindAndEdges & UI_GPU_KIND_MASK) == UI_GPU_IMAGE) {
+        return tintedTexel(textureLoad(imageTexture, imageTexel(px, shaded.rect, shaded.textureSize), 0), shaded.color);
+    }
+    return vec4f(shaded.color.rgb, shaded.color.a * coverageAt(shaded, px));
+}
+
 @vertex
 fn vertexMain(@builtin(vertex_index) vertex: u32, @builtin(instance_index) index: u32) -> UiShaded {
     let instance = instances[index];
@@ -122,6 +144,7 @@ fn vertexMain(@builtin(vertex_index) vertex: u32, @builtin(instance_index) index
     shaded.kindAndEdges = instance.kindAndEdges;
     shaded.thicknessPx = instance.thicknessPx;
     shaded.atlasOrigin = vec2f(lowHalf(instance.atlasOrigin), highHalf(instance.atlasOrigin));
+    shaded.textureSize = vec2u(instance.textureSize & HALF_WORD_MASK, instance.textureSize >> HALF_WORD_BITS);
     return shaded;
 }
 
@@ -131,9 +154,9 @@ fn fragmentMain(shaded: UiShaded) -> @location(0) vec4f {
     if (any(px < shaded.clip.xy) || any(px >= shaded.clip.zw)) {
         discard;
     }
-    let coverage = coverageAt(shaded, px);
-    if (coverage <= 0.0) {
+    let color = colorAt(shaded, px);
+    if (color.a <= 0.0) {
         discard;
     }
-    return vec4f(shaded.color.rgb, shaded.color.a * coverage);
+    return color;
 }
