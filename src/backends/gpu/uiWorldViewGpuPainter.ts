@@ -4,17 +4,26 @@ import {UiWorldViewShownFrame, worldViewPixelScaleOf} from "../../engine/ui/node
 import type {ReadonlyUiWorldView} from "../../engine/ui/node/uiWorldView";
 import type {UiWorldViewDrawer} from "../../engine/ui/node/uiWorldViewDrawer";
 import type {PixelFramebuffer} from "../pixels/pixelFramebuffer";
-import type {GpuWorldViewBlits} from "./gpuWorldViewBlits";
+import type {GpuWorldViewBlitSink} from "./gpuWorldViewBlits";
 import {isGpuWorldViewFrame} from "./gpuWorldViewFrame";
 
 const UI_DEPTH = -Infinity;
 const TRANSPARENT_PIXEL = 0;
 
+export function visibleWorldViewOf(area: SnappedUiRect, clip: SnappedUiRect, frameWidthPx: number, frameHeightPx: number, pixelScale: number, visible: SnappedUiRect): SnappedUiRect {
+    return visible.set(
+        Math.max(area.left, clip.left),
+        Math.max(area.top, clip.top),
+        Math.min(area.right, clip.right, area.left + frameWidthPx * pixelScale),
+        Math.min(area.bottom, clip.bottom, area.top + frameHeightPx * pixelScale),
+    );
+}
+
 export class UiWorldViewGpuPainter implements UiDrawPainter<PixelFramebuffer> {
     private readonly _shown = new UiWorldViewShownFrame();
     private readonly _visible = new SnappedUiRect();
 
-    public constructor(private readonly _view: ReadonlyUiWorldView, private readonly _drawer: UiWorldViewDrawer, private readonly _blits: GpuWorldViewBlits) {
+    public constructor(private readonly _view: ReadonlyUiWorldView, private readonly _drawer: UiWorldViewDrawer, private readonly _blits: GpuWorldViewBlitSink) {
     }
 
     public contentVersion(): number {
@@ -22,36 +31,31 @@ export class UiWorldViewGpuPainter implements UiDrawPainter<PixelFramebuffer> {
     }
 
     public stillShown(area: SnappedUiRect, clip: SnappedUiRect): void {
-        this.queueBlit(area, clip);
-        const source = this._view.source;
-        if (source !== undefined && isGpuWorldViewFrame(source.frame)) source.frameShown();
+        this.placeView(area, clip, this._blits);
     }
 
     public paint(framebuffer: PixelFramebuffer, area: SnappedUiRect, clip: SnappedUiRect, shapeClipOrNone?: SnappedUiRect): void {
-        const source = this._view.source;
-        if (source === undefined) return;
-        const visible = this.queueBlit(area, shapeClipOrNone ?? clip);
-        if (!isGpuWorldViewFrame(source.frame)) return;
-        if (visible !== undefined) {
-            const left = Math.max(visible.left, clip.left), top = Math.max(visible.top, clip.top), right = Math.min(visible.right, clip.right), bottom = Math.min(visible.bottom, clip.bottom);
-            if (left < right && top < bottom) this.punchThrough(framebuffer, left, top, right, bottom);
-        }
-        source.frameShown();
+        const visible = this.placeView(area, shapeClipOrNone ?? clip, this._blits);
+        if (visible === undefined) return;
+        const left = Math.max(visible.left, clip.left), top = Math.max(visible.top, clip.top), right = Math.min(visible.right, clip.right), bottom = Math.min(visible.bottom, clip.bottom);
+        if (left < right && top < bottom) this.punchThrough(framebuffer, left, top, right, bottom);
     }
 
-    private queueBlit(area: SnappedUiRect, clip: SnappedUiRect): SnappedUiRect | undefined {
+    public placeView(area: SnappedUiRect, clip: SnappedUiRect, sink: GpuWorldViewBlitSink): SnappedUiRect | undefined {
         const source = this._view.source;
         if (source === undefined) return undefined;
         this._drawer.painted(this._view, area.right - area.left, area.bottom - area.top);
         const frame = source.frame;
         if (!isGpuWorldViewFrame(frame)) return undefined;
         const pixelScale = worldViewPixelScaleOf(this._view);
-        const left = Math.max(area.left, clip.left), top = Math.max(area.top, clip.top);
-        const right = Math.min(area.right, clip.right, area.left + frame.widthPx * pixelScale);
-        const bottom = Math.min(area.bottom, clip.bottom, area.top + frame.heightPx * pixelScale);
-        if (left >= right || top >= bottom) return undefined;
-        this._blits.queue(this._view, {frame, pixelScale, leftPx: area.left, topPx: area.top, visibleLeftPx: left, visibleTopPx: top, visibleRightPx: right, visibleBottomPx: bottom});
-        return this._visible.set(left, top, right, bottom);
+        const visible = visibleWorldViewOf(area, clip, frame.widthPx, frame.heightPx, pixelScale, this._visible);
+        if (!visible.isEmpty) {
+            sink.queue(this._view, {
+                frame, pixelScale, leftPx: area.left, topPx: area.top, visibleLeftPx: visible.left, visibleTopPx: visible.top, visibleRightPx: visible.right, visibleBottomPx: visible.bottom,
+            });
+        }
+        source.frameShown();
+        return visible.isEmpty ? undefined : visible;
     }
 
     private punchThrough(framebuffer: PixelFramebuffer, left: number, top: number, right: number, bottom: number): void {
