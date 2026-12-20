@@ -1,14 +1,22 @@
 import {describe, expect, test} from "../../../engine/testing/harness";
+import {WHITE_RGB} from "../../../engine/rendering/packedRgb";
 import {TextColor} from "../../../engine/rendering/textColor";
 import {DEFAULT_TEXT_BACKGROUND_RGB, DEFAULT_TEXT_FOREGROUND_RGB, resolveTextColorRgb} from "../../../engine/rendering/textColorPalette";
 import {UiDrawList} from "../../../engine/ui/node/uiDrawList";
 import type {UiDrawPainter} from "../../../engine/ui/node/uiDrawList";
+import {UI_PIXEL_DEPTH} from "../../../engine/ui/node/uiPixelPaintTarget";
+import type {UiPixelPaintTarget} from "../../../engine/ui/node/uiPixelPaintTarget";
+import {UiLines} from "../../../engine/ui/lines/uiLines";
+import {UiLinesPixelPainter} from "../../pixels/uiLinesPixelPainter";
+import {UiWorldViewPixelPainter} from "../../pixels/uiWorldViewPixelPainter";
+import {UiWorldViewGpuPainter} from "../uiWorldViewGpuPainter";
+import {uiGpuBuilderForPixelsWorld} from "../testing/uiGpuFrameCapture";
 import {SpriteImage} from "../../../engine/rendering/2d/spriteImage";
 import {PixelFontGlyphSource} from "../../../engine/rendering/text/pixelFontGlyphSource";
 import {decodedRgbOf, decodeUiGpuInstance} from "../testing/uiGpuReferenceRaster";
 import type {DecodedUiGpuInstance} from "../testing/uiGpuReferenceRaster";
 import {UiGpuInstanceBuilder} from "./uiGpuInstanceBuilder";
-import {UI_GPU_ALL_EDGES, UI_GPU_FILL, UI_GPU_GLYPH, UI_GPU_NO_EDGES, UI_GPU_OUTLINE, UI_GPU_ROUNDED_FILL} from "./uiGpuInstances";
+import {UI_GPU_ALL_EDGES, UI_GPU_FILL, UI_GPU_GLYPH, UI_GPU_IMAGE, UI_GPU_NO_EDGES, UI_GPU_OUTLINE, UI_GPU_ROUNDED_FILL} from "./uiGpuInstances";
 
 const WIDTH_PX = 320, HEIGHT_PX = 160;
 const PIXELS_PER_SCREEN_UNIT_X = 8;
@@ -24,6 +32,8 @@ const NOTHING = 0;
 const BLUE_RGB = resolveTextColorRgb(TextColor.BLUE, DEFAULT_TEXT_BACKGROUND_RGB);
 const RED_RGB = resolveTextColorRgb(TextColor.RED, DEFAULT_TEXT_FOREGROUND_RGB);
 const CELL_GLYPHS = new PixelFontGlyphSource();
+const GPU_WORLD_VIEW: UiDrawPainter = Object.create(UiWorldViewGpuPainter.prototype);
+const PIXELS_WORLD_VIEW: UiDrawPainter = Object.create(UiWorldViewPixelPainter.prototype);
 
 function listOf(draw: (list: UiDrawList) => void, scale: number = UNSCALED): UiDrawList {
     const list = new UiDrawList();
@@ -44,7 +54,7 @@ function outlinesOf(list: UiDrawList): {rect: DecodedUiGpuInstance["rect"], thic
     return built(list).map(({rect, thicknessPx, outerRadiusPx, innerRadiusPx}) => ({rect, thicknessPx, outerRadiusPx, innerRadiusPx}));
 }
 
-const PAINTER: UiDrawPainter = {paint: () => undefined};
+const PAINTER: UiDrawPainter<UiPixelPaintTarget> = {paint: (target, area) => target.blendRgb(area.top * target.widthPx + area.left, UI_PIXEL_DEPTH, RED_RGB, OPAQUE)};
 
 describe("UiGpuInstanceBuilder", () => {
     test("a square fill is one opaque fill instance on its snapped whole-pixel rect, clipped to its clip clamped to the framebuffer", () => {
@@ -144,18 +154,25 @@ describe("UiGpuInstanceBuilder", () => {
         })).length).toBe(NOTHING);
     });
 
-    test("instances follow the draw list's order and skip images and painters, which stay on the CPU", () => {
+    test("instances follow the draw list's order, images and painters among them, and lines and world views stay on the CPU", () => {
         const kinds = built(listOf(list => {
             list.fillRect(0, 0, 4, 1, TextColor.BLUE);
             list.beginText(0, 0, TextColor.RED);
             list.addGlyph("a".codePointAt(0)!, 1);
             list.border(0, 0, 4, 2, "single", TextColor.RED);
-            list.image(0, 0, SpriteImage.solid(2, 2, BLUE_RGB), 0, 1);
+            list.image(0, 0, SpriteImage.solid(2, 2, BLUE_RGB), WHITE_RGB, OPAQUE);
             list.paint(0, 0, 2, 2, PAINTER);
+            list.paint(0, 0, 2, 2, new UiLinesPixelPainter(new UiLines()));
+            list.paint(0, 0, 2, 2, GPU_WORLD_VIEW);
             list.fillRect(0, 0, 4, 1, TextColor.RED, ROUNDED);
             list.caret(1, 0, TextColor.RED);
         })).map(instance => instance.kind);
-        expect(kinds).toEqual([UI_GPU_FILL, UI_GPU_GLYPH, UI_GPU_OUTLINE, UI_GPU_ROUNDED_FILL, UI_GPU_FILL]);
+        expect(kinds).toEqual([UI_GPU_FILL, UI_GPU_GLYPH, UI_GPU_OUTLINE, UI_GPU_IMAGE, UI_GPU_IMAGE, UI_GPU_ROUNDED_FILL, UI_GPU_FILL]);
+    });
+
+    test("a builder for a pixels world also leaves the pixels world view on the CPU, which only such a world draws", () => {
+        expect([new UiGpuInstanceBuilder().drawsPainter(PIXELS_WORLD_VIEW), uiGpuBuilderForPixelsWorld().drawsPainter(PIXELS_WORLD_VIEW)]).toEqual([true, false]);
+        expect([new UiGpuInstanceBuilder().drawsPainter(GPU_WORLD_VIEW), uiGpuBuilderForPixelsWorld().drawsPainter(GPU_WORLD_VIEW)]).toEqual([false, false]);
     });
 
     test("rect edges beyond the 16-bit range clamp to it, keeping what the framebuffer shows", () => {

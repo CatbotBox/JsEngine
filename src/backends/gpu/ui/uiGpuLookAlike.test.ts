@@ -1,6 +1,15 @@
 import {describe, expect, test} from "../../../engine/testing/harness";
 import {MemoryPlatform} from "../../../engine/testing/memoryPlatform";
 import {createSystems} from "../../../engine/core/createSystems";
+import {SpriteImage} from "../../../engine/rendering/2d/spriteImage";
+import {boxPaintOf, installUiBoxPaint} from "../../../engine/ui/boxPaint";
+import {installUiCheckboxes} from "../../../engine/ui/checkbox";
+import {UiButton} from "../../../engine/ui/controls/uiButton";
+import {UI_BUTTON_SYSTEMS} from "../../../engine/ui/controls/uiButtonSystems";
+import {UiButtonTheme} from "../../../engine/ui/controls/uiButtonTheme";
+import {UiToggle} from "../../../engine/ui/controls/uiToggle";
+import {UI_TOGGLE_SYSTEMS} from "../../../engine/ui/controls/uiToggleSystems";
+import {UiImage} from "../../../engine/ui/node/uiImage";
 import {World} from "../../../engine/core/world";
 import type {Component, Entity, EntityManager} from "../../../engine/core";
 import {Camera} from "../../../engine/rendering/camera";
@@ -25,18 +34,18 @@ import {MemoryPixelPresenter} from "../../pixels/memoryPixelPresenter";
 import {RGBA_BYTES_PER_PIXEL} from "../../pixels/pixelFrame";
 import {installPixelsBackend} from "../../pixels/pixelsBackend";
 import {PIXELS_UI_PASSES} from "../../pixels/pixelsUiPasses";
+import {PIXELS_UI_TOGGLE_PASSES} from "../../pixels/pixelsUiTogglePasses";
 import {withClip, withColor, withoutInstance, withRect, withSwappedInstances} from "../testing/uiGpuInstanceMutations";
-import type {UiGpuInstanceWords} from "../testing/uiGpuInstanceMutations";
 import {compareInk} from "../testing/uiGpuGlyphLookAlike";
-import {compareLookAlike, UI_LOOK_ALIKE_TOLERANCE} from "../testing/uiGpuLookAlike";
+import {compareLookAlike, UI_LOOK_ALIKE_ROUNDING, UI_LOOK_ALIKE_TOLERANCE} from "../testing/uiGpuLookAlike";
 import type {UiLookAlikeReport} from "../testing/uiGpuLookAlike";
 import {decodeUiGpuInstance} from "../testing/uiGpuReferenceRaster";
-import type {DecodedUiGpuInstance} from "../testing/uiGpuReferenceRaster";
+import type {DecodedUiGpuInstance, UiGpuInstanceWords} from "../testing/uiGpuReferenceRaster";
 import {captureUiGpuFrame, lookAlikeReportOf} from "../testing/uiGpuFrameCapture";
 import type {UiGpuFrameCapture, UiGpuFrameReport} from "../testing/uiGpuFrameCapture";
-import {UI_GPU_FILL, UI_GPU_GLYPH, UI_GPU_OUTLINE, UI_GPU_ROUNDED_FILL, uiGpuColorOf} from "./uiGpuInstances";
+import {UI_GPU_FILL, UI_GPU_GLYPH, UI_GPU_IMAGE, UI_GPU_OUTLINE, UI_GPU_ROUNDED_FILL, uiGpuColorOf} from "./uiGpuInstances";
 
-const SIZE = {widthPx: 320, heightPx: 240};
+const SIZE = {widthPx: 480, heightPx: 240};
 const SETTLE_STEPS = 3;
 const GAP_UNITS = 1;
 const BOX_WIDTH_UNITS = 8, BOX_HEIGHT_UNITS = 3;
@@ -69,6 +78,22 @@ const ALPHA_BYTE = 3;
 const FAINT_LEVEL = 100;
 const CLIPS = true;
 const SHOWS_OVERFLOW = false;
+const ROUNDING = UI_LOOK_ALIKE_ROUNDING;
+const WITHIN_ROUNDING = UI_LOOK_ALIKE_TOLERANCE.roundingThreshold;
+const PAINT_WIDTH_UNITS = 7, PAINT_HEIGHT_UNITS = 2;
+const IMAGE_WIDTH_UNITS = 5, IMAGE_HEIGHT_UNITS = 2;
+const HALF_OPACITY = 0.5;
+const IMAGE_OPACITY = 0.6;
+const THICK_PX = 2;
+const TINT_RGB = 0xe0a84a;
+const PAINT_FILL_RGB = 0x2a6f97, PAINT_LINE_RGB = 0xf0c808;
+const TOGGLE_LABEL = "Log";
+const CHECKED = true, UNCHECKED = false;
+const ICON_SIZE = {x: 3, y: 2};
+const ICON_TEXELS: readonly (readonly number[])[] = [
+    [CHANNEL_MAX, 0, 0, CHANNEL_MAX], [0, CHANNEL_MAX, 0, 128], [0, 0, CHANNEL_MAX, CHANNEL_MAX],
+    [200, 200, 200, 0], [40, 80, 120, CHANNEL_MAX], [CHANNEL_MAX, CHANNEL_MAX, CHANNEL_MAX, 64],
+];
 
 function attach(entityManager: EntityManager, parent: Entity, children: readonly Entity[]): void {
     entityManager.addComponent(parent, new Children(...children));
@@ -91,6 +116,10 @@ function unpaddedColumn(): UiLayout {
     component.direction = "column";
     component.align = "start";
     return component;
+}
+
+function unpaddedRow(): UiLayout {
+    return Object.assign(unpaddedColumn(), {direction: "row", gap: GAP_UNITS});
 }
 
 function fixedSize(width: number, height: number): UiSize {
@@ -153,8 +182,45 @@ function buildShapes(world: World): void {
     attach(em, zoomedText, [entity(em, "clipped label", [label(CLIPPED_TEXT, TextColor.BRIGHT_YELLOW)])]);
     attach(em, textClipper, [zoomedText]);
     attach(em, texts, [entity(em, "label", [label(LABEL_TEXT, TextColor.BRIGHT_WHITE)]), textClipper]);
-    attach(em, root, [boxes, others, texts]);
+    const painted = buildPainted(world);
+    attach(em, root, [boxes, others, texts, painted]);
     world.resources.getOrCreate(UiFocus).focus(field);
+}
+
+function icon(): SpriteImage {
+    return SpriteImage.fromPixels(ICON_SIZE.x, ICON_SIZE.y, new Uint8Array(ICON_TEXELS.flat()));
+}
+
+function image(fields: Partial<UiImage>): UiImage {
+    return Object.assign(new UiImage(), {image: icon()}, fields);
+}
+
+function toggle(on: boolean): Component[] {
+    return [Object.assign(new UiToggle(), {on, look: "checkbox"}), Object.assign(new UiButton(), {border: "none", paddingX: 0}), label(TOGGLE_LABEL, TextColor.BRIGHT_WHITE)];
+}
+
+function buildPainted(world: World): Entity {
+    const em = world.entityManager;
+    installUiBoxPaint(world, []);
+    createSystems(world, [...UI_BUTTON_SYSTEMS, ...UI_TOGGLE_SYSTEMS]);
+    world.resources.insert(new UiButtonTheme());
+    installUiCheckboxes(world);
+    const painted = entity(em, "painted", [layout("column")]);
+    const icons = entity(em, "icons", [unpaddedRow()]), toggles = entity(em, "toggles", [unpaddedRow()]);
+    attach(em, painted, [
+        entity(em, "translucent paint", [fixedSize(PAINT_WIDTH_UNITS, PAINT_HEIGHT_UNITS), box(TextColor.DEFAULT, "none", TextColor.DEFAULT, ROUNDED),
+            boxPaintOf({fillColor: TextColor.packedRgb(PAINT_FILL_RGB), fillOpacity: HALF_OPACITY, hairlineEdges: "all", hairlineColor: TextColor.packedRgb(PAINT_LINE_RGB)})]),
+        entity(em, "edge paint", [fixedSize(PAINT_WIDTH_UNITS, PAINT_HEIGHT_UNITS),
+            boxPaintOf({fillColor: TextColor.packedRgb(PAINT_FILL_RGB), hairlineEdges: "bottom", hairlinePx: THICK_PX, hairlineColor: TextColor.packedRgb(PAINT_LINE_RGB)})]),
+        icons,
+        toggles,
+    ]);
+    attach(em, icons, [
+        entity(em, "stretched icon", [image({tint: TINT_RGB, fit: "stretch"}), fixedSize(IMAGE_WIDTH_UNITS, IMAGE_HEIGHT_UNITS)]),
+        entity(em, "faded icon", [image({opacity: IMAGE_OPACITY})]),
+    ]);
+    attach(em, toggles, [entity(em, "checked", toggle(CHECKED)), entity(em, "unchecked", toggle(UNCHECKED))]);
+    return painted;
 }
 
 const CELL_TEXT = "cell text";
@@ -163,7 +229,7 @@ const FONT_TEXT = "font text";
 function captured(text: string = CELL_TEXT): UiGpuFrameCapture {
     const presenter = new MemoryPixelPresenter(SIZE);
     const world = new World({platform: new MemoryPlatform()});
-    installPixelsBackend(world, presenter, PIXELS_UI_PASSES);
+    installPixelsBackend(world, presenter, [...PIXELS_UI_PASSES, ...PIXELS_UI_TOGGLE_PASSES]);
     if (text === FONT_TEXT) {
         world.resources.insert(new HostGlyphSource(new PixelFontGlyphSource(), new BarGlyphCanvas().create));
         installUiFontText(world, {family: "Fake Sans", sizeRows: FONT_SIZE_ROWS});
@@ -199,6 +265,14 @@ function firstSquareFillWithOutline(instances: readonly DecodedUiGpuInstance[]):
     return instances.findIndex((instance, index) => instance.kind === UI_GPU_FILL && instances[index + 1]?.kind === UI_GPU_OUTLINE);
 }
 
+function firstImage(capture: UiGpuFrameCapture, instances: readonly DecodedUiGpuInstance[]): number {
+    return instances.findIndex((instance, index) => instance.kind === UI_GPU_IMAGE && !capture.paintedInstances.has(index));
+}
+
+function firstPainted(capture: UiGpuFrameCapture, instances: readonly DecodedUiGpuInstance[]): number {
+    return instances.findIndex((_, index) => capture.paintedInstances.has(index));
+}
+
 function firstClipped(instances: readonly DecodedUiGpuInstance[]): number {
     return instances.findIndex(instance => instance.kind === UI_GPU_ROUNDED_FILL && instance.rect.right > instance.clip.right);
 }
@@ -207,9 +281,12 @@ describe("the gpu UI look-alike comparison", () => {
     const capture = captured();
     const instances = decoded(capture.instances);
 
-    test("the scene has square and rounded fills, outlines, glyphs, a clipped box and label and a caret", () => {
+    test("the scene has square and rounded fills, outlines, glyphs, images, painter textures, a clipped box and label and a caret", () => {
         const kinds = new Set(instances.map(instance => instance.kind));
-        expect([...kinds].sort()).toEqual([UI_GPU_FILL, UI_GPU_ROUNDED_FILL, UI_GPU_OUTLINE, UI_GPU_GLYPH]);
+        expect([...kinds].sort()).toEqual([UI_GPU_FILL, UI_GPU_ROUNDED_FILL, UI_GPU_OUTLINE, UI_GPU_GLYPH, UI_GPU_IMAGE]);
+        expect([firstImage(capture, instances), firstPainted(capture, instances)].includes(NOT_FOUND)).toBe(false);
+        expect(instances.some(instance => instance.kind === UI_GPU_ROUNDED_FILL && instance.color.a < 1)).toBe(true);
+        expect(instances.some(instance => instance.kind === UI_GPU_IMAGE && instance.color.a < 1)).toBe(true);
         expect(firstGlyph(instances, CLIPS)).not.toBe(NOT_FOUND);
         expect(firstClipped(instances)).not.toBe(NOT_FOUND);
         expect(instances.some(instance => instance.kind === UI_GPU_FILL && instance.rect.right - instance.rect.left === CARET_WIDTH_PX)).toBe(true);
@@ -219,6 +296,8 @@ describe("the gpu UI look-alike comparison", () => {
         const report = compared(capture);
         expect(report.pixels.exactMismatches).toBe(0);
         expect(report.pixels.softPixels).toBeGreaterThan(0);
+        expect(report.pixels.roundingPixels).toBeGreaterThan(0);
+        expect(report.pixels.largestRoundingDifference).not.toBeGreaterThan(WITHIN_ROUNDING);
         expect(report.pixels.softOverThreshold).not.toBeGreaterThan(report.pixels.softBudget);
         expect(report.ink.inkCells).toBe(instances.filter(instance => instance.kind === UI_GPU_GLYPH).length);
         expect([report.ink.inkMismatches, report.ink.largestInkFraction]).toEqual([0, 0]);
@@ -228,46 +307,61 @@ describe("the gpu UI look-alike comparison", () => {
     test("a fill shifted by one pixel fails, and the diff marks the shifted edge", () => {
         const index = firstSquareFillWithOutline(instances);
         const rect = instances[index].rect;
-        const report = compared(capture, withRect(capture.instances.words, capture.instances.count, index, {...rect, left: rect.left + SHIFT_PX, right: rect.right + SHIFT_PX}));
+        const report = compared(capture, withRect(capture.instances, index, {...rect, left: rect.left + SHIFT_PX, right: rect.right + SHIFT_PX}));
         expect(report.alike).toBe(false);
         expect(report.pixels.exactMismatches).toBeGreaterThan(0);
         expect(diffRgbAt(report.pixels, rect.left, rect.top)).toEqual([...RED_ONLY]);
     });
 
     test("a dropped fill fails", () => {
-        const report = compared(capture, withoutInstance(capture.instances.words, capture.instances.count, firstSquareFillWithOutline(instances)));
+        const report = compared(capture, withoutInstance(capture.instances, firstSquareFillWithOutline(instances)));
         expect(report.alike).toBe(false);
     });
 
     test("a border drawn before its fill fails", () => {
         const index = firstSquareFillWithOutline(instances);
-        const report = compared(capture, withSwappedInstances(capture.instances.words, capture.instances.count, index, index + 1));
+        const report = compared(capture, withSwappedInstances(capture.instances, index, index + 1));
         expect(report.alike).toBe(false);
     });
 
     test("a clipped fill drawn without its clip fails", () => {
-        const report = compared(capture, withClip(capture.instances.words, capture.instances.count, firstClipped(instances), {left: 0, top: 0, right: SIZE.widthPx, bottom: SIZE.heightPx}));
+        const report = compared(capture, withClip(capture.instances, firstClipped(instances), {left: 0, top: 0, right: SIZE.widthPx, bottom: SIZE.heightPx}));
         expect(report.alike).toBe(false);
     });
 
     test("a dropped glyph fails on its pixels and on its ink", () => {
-        const report = compared(capture, withoutInstance(capture.instances.words, capture.instances.count, firstGlyph(instances)));
+        const report = compared(capture, withoutInstance(capture.instances, firstGlyph(instances)));
         expect([report.alike, report.pixels.exactMismatches > 0, report.ink.inkMismatches]).toEqual([false, true, 1]);
     });
 
     test("a glyph shifted by one pixel fails", () => {
         const index = firstGlyph(instances), rect = instances[index].rect;
-        const report = compared(capture, withRect(capture.instances.words, capture.instances.count, index, {...rect, left: rect.left + SHIFT_PX, right: rect.right + SHIFT_PX}));
+        const report = compared(capture, withRect(capture.instances, index, {...rect, left: rect.left + SHIFT_PX, right: rect.right + SHIFT_PX}));
         expect([report.alike, report.pixels.exactMismatches > 0]).toEqual([false, true]);
     });
 
     test("a glyph in the wrong colour fails", () => {
-        const report = compared(capture, withColor(capture.instances.words, capture.instances.count, firstGlyph(instances), uiGpuColorOf(WRONG_RGB, CHANNEL_MAX)));
+        const report = compared(capture, withColor(capture.instances, firstGlyph(instances), uiGpuColorOf(WRONG_RGB, CHANNEL_MAX)));
         expect([report.alike, report.pixels.exactMismatches > 0]).toEqual([false, true]);
     });
 
+    test("a dropped image or painter texture, or an image in the wrong tint, fails", () => {
+        const dropImage = compared(capture, withoutInstance(capture.instances, firstImage(capture, instances)));
+        const dropPainted = compared(capture, withoutInstance(capture.instances, firstPainted(capture, instances)));
+        const retinted = compared(capture, withColor(capture.instances, firstImage(capture, instances), uiGpuColorOf(WRONG_RGB, CHANNEL_MAX)));
+        expect([dropImage.alike, dropPainted.alike, retinted.alike]).toEqual([false, false, false]);
+        expect([dropImage.pixels.exactMismatches > 0, dropPainted.pixels.exactMismatches > 0]).toEqual([true, true]);
+    });
+
+    test("an image or painter texture shifted by one pixel fails", () => {
+        for (const index of [firstImage(capture, instances), firstPainted(capture, instances)]) {
+            const rect = instances[index].rect;
+            expect(compared(capture, withRect(capture.instances, index, {...rect, left: rect.left + SHIFT_PX, right: rect.right + SHIFT_PX})).alike).toBe(false);
+        }
+    });
+
     test("a clipped glyph drawn without its clip fails", () => {
-        const report = compared(capture, withClip(capture.instances.words, capture.instances.count, firstGlyph(instances, CLIPS), {left: 0, top: 0, right: SIZE.widthPx, bottom: SIZE.heightPx}));
+        const report = compared(capture, withClip(capture.instances, firstGlyph(instances, CLIPS), {left: 0, top: 0, right: SIZE.widthPx, bottom: SIZE.heightPx}));
         expect([report.alike, report.pixels.exactMismatches > 0]).toEqual([false, true]);
     });
 });
@@ -280,8 +374,8 @@ describe("the gpu UI look-alike comparison with a canvas font", () => {
         expect(firstGlyph(instances)).not.toBe(NOT_FOUND);
         expect(compared(capture).alike).toBe(true);
         const index = firstGlyph(instances), rect = instances[index].rect;
-        expect(compared(capture, withoutInstance(capture.instances.words, capture.instances.count, index)).alike).toBe(false);
-        expect(compared(capture, withRect(capture.instances.words, capture.instances.count, index, {...rect, left: rect.left + SHIFT_PX, right: rect.right + SHIFT_PX})).alike).toBe(false);
+        expect(compared(capture, withoutInstance(capture.instances, index)).alike).toBe(false);
+        expect(compared(capture, withRect(capture.instances, index, {...rect, left: rect.left + SHIFT_PX, right: rect.right + SHIFT_PX})).alike).toBe(false);
     });
 });
 
@@ -304,6 +398,16 @@ describe("compareLookAlike", () => {
         expect([withinBudget.softOverThreshold, withinBudget.alike]).toEqual([budget, true]);
         const overBudget = reportWithSoftDifferences(Array.from({length: budget + 1}, () => OVER_THRESHOLD));
         expect([overBudget.softOverThreshold, overBudget.largestSoftDifference, overBudget.alike]).toEqual([budget + 1, OVER_THRESHOLD, false]);
+    });
+
+    test("rounding pixels may differ up to the rounding threshold and no further, without a budget", () => {
+        const expected = new Uint8Array(pixels * RGBA_BYTES_PER_PIXEL), actual = new Uint8Array(expected.length), mask = new Uint8Array(pixels).fill(ROUNDING);
+        actual[0] = WITHIN_ROUNDING;
+        const within = compareLookAlike(expected, actual, TINY_SIDE_PX, TINY_SIDE_PX, mask);
+        expect([within.roundingPixels, within.roundingDiffering, within.largestRoundingDifference, within.alike]).toEqual([pixels, ONE_PIXEL, WITHIN_ROUNDING, true]);
+        actual[RGBA_BYTES_PER_PIXEL] = WITHIN_ROUNDING + 1;
+        const beyond = compareLookAlike(expected, actual, TINY_SIDE_PX, TINY_SIDE_PX, mask);
+        expect([beyond.exactMismatches, beyond.alike]).toEqual([ONE_PIXEL, false]);
     });
 
     test("any difference outside the soft mask fails", () => {

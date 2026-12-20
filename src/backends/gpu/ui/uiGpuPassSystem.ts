@@ -4,6 +4,7 @@ import {RenderCameraOverride} from "../../../engine/rendering/renderCameraOverri
 import type {RenderPassKind} from "../../../engine/rendering/renderPasses";
 import {PixelFontGlyphSource} from "../../../engine/rendering/text/pixelFontGlyphSource";
 import {UiDrawList} from "../../../engine/ui/node/uiDrawList";
+import type {UiDrawPainter} from "../../../engine/ui/node/uiDrawList";
 import {UiRect} from "../../../engine/ui/node/uiRect";
 import {NOTHING_CHANGED} from "../../pixels/partialRedraw";
 import type {PartialRedrawPass} from "../../pixels/partialRedraw";
@@ -67,6 +68,10 @@ export class UiGpuPassSystem extends System implements PartialRedrawPass, UiComm
         return this.enabled && drawsUiOnGpu(this.world) ? this._builder.drawnCommandKinds : NO_COMMAND_KINDS;
     }
 
+    public claimsPainter(painterOrNone: UiDrawPainter | undefined): boolean {
+        return this._builder.drawsPainter(painterOrNone);
+    }
+
     onUpdate() {
         const resources = this.world.resources;
         if (!drawsUiOnGpu(this.world) || resources.tryGet(RenderCameraOverride)?.uiEnabled === false) return;
@@ -78,7 +83,7 @@ export class UiGpuPassSystem extends System implements PartialRedrawPass, UiComm
         if (instances.count === NO_INSTANCES) return;
         const frame = this.presentedFrame();
         const pass = frame.beginUnderlay(backgroundColorOf(resources.tryGet(PixelRenderSettings)), widthPx, heightPx);
-        this.drawing().draw(pass, frame, instances, builder.atlas, widthPx, heightPx);
+        this.drawing().draw(pass, frame, instances, builder.batches, builder.atlas, widthPx, heightPx);
         pass.end();
     }
 
