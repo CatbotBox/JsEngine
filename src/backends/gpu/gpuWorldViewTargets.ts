@@ -1,29 +1,34 @@
-import {GPU_BUFFER_USAGE, GPU_TEXTURE_USAGE} from "./gpuTypes";
+import {GPU_TEXTURE_USAGE} from "./gpuTypes";
 import type {GpuDevice} from "./gpuTypes";
 import type {GpuWorldViewFrame} from "./gpuWorldViewFrame";
-import {FLOAT_BYTES} from "./gpuLightPacking";
-import {WORLD_VIEW_NAME, WORLD_VIEW_RECT_BINDING, WORLD_VIEW_RECT_FLOATS, WORLD_VIEW_TEXTURE_BINDING, worldViewBindGroupLayout} from "./shaders/worldViewShader";
+import {WORLD_VIEW_NAME} from "./shaders/worldViewShader";
 
 const FRAME_TEXTURE_FORMAT: GPUTextureFormat = "rgba8unorm";
 
-export interface GpuWorldViewTarget {
+export interface GpuWorldViewBinder<Binding> {
+    bind(texture: GPUTexture): Binding;
+    unbind(binding: Binding): void;
+}
+
+export interface GpuWorldViewTarget<Binding> {
     readonly texture: GPUTexture;
     readonly widthPx: number;
     readonly heightPx: number;
-    readonly uniforms: GPUBuffer;
-    readonly bindGroup: GPUBindGroup;
+    readonly binding: Binding;
     shownFrame: GpuWorldViewFrame | undefined;
 }
 
-export class GpuWorldViewTargets {
-    public readonly bindGroupLayout: GPUBindGroupLayout;
-    private readonly targets = new Map<object, GpuWorldViewTarget>();
+export interface GpuWorldViewKeys {
+    has(key: object): boolean;
+}
 
-    public constructor(private readonly device: GpuDevice) {
-        this.bindGroupLayout = device.createBindGroupLayout(worldViewBindGroupLayout());
+export class GpuWorldViewTargets<Binding> {
+    private readonly targets = new Map<object, GpuWorldViewTarget<Binding>>();
+
+    public constructor(private readonly device: GpuDevice, private readonly binder: GpuWorldViewBinder<Binding>) {
     }
 
-    public showing(key: object, frame: GpuWorldViewFrame): GpuWorldViewTarget {
+    public showing(key: object, frame: GpuWorldViewFrame): GpuWorldViewTarget<Binding> {
         const bitmap = frame.bitmap;
         let target = this.targets.get(key);
         if (target !== undefined && (target.widthPx !== bitmap.width || target.heightPx !== bitmap.height)) {
@@ -38,7 +43,7 @@ export class GpuWorldViewTargets {
         return target;
     }
 
-    public releaseAllBut(keys: ReadonlyMap<object, unknown>): void {
+    public releaseAllBut(keys: GpuWorldViewKeys): void {
         for (const [key, target] of this.targets) if (!keys.has(key)) this.release(key, target);
     }
 
@@ -46,29 +51,19 @@ export class GpuWorldViewTargets {
         for (const [key, target] of this.targets) this.release(key, target);
     }
 
-    private created(widthPx: number, heightPx: number): GpuWorldViewTarget {
-        const device = this.device;
-        const texture = device.createTexture({
+    private created(widthPx: number, heightPx: number): GpuWorldViewTarget<Binding> {
+        const texture = this.device.createTexture({
             label: WORLD_VIEW_NAME,
             size: {width: widthPx, height: heightPx},
             format: FRAME_TEXTURE_FORMAT,
             usage: GPU_TEXTURE_USAGE.TEXTURE_BINDING | GPU_TEXTURE_USAGE.COPY_DST | GPU_TEXTURE_USAGE.RENDER_ATTACHMENT,
         });
-        const uniforms = device.createBuffer({label: WORLD_VIEW_NAME, size: WORLD_VIEW_RECT_FLOATS * FLOAT_BYTES, usage: GPU_BUFFER_USAGE.UNIFORM | GPU_BUFFER_USAGE.COPY_DST});
-        const bindGroup = device.createBindGroup({
-            label: WORLD_VIEW_NAME,
-            layout: this.bindGroupLayout,
-            entries: [
-                {binding: WORLD_VIEW_TEXTURE_BINDING, resource: texture.createView()},
-                {binding: WORLD_VIEW_RECT_BINDING, resource: {buffer: uniforms}},
-            ],
-        });
-        return {texture, widthPx, heightPx, uniforms, bindGroup, shownFrame: undefined};
+        return {texture, widthPx, heightPx, binding: this.binder.bind(texture), shownFrame: undefined};
     }
 
-    private release(key: object, target: GpuWorldViewTarget): void {
+    private release(key: object, target: GpuWorldViewTarget<Binding>): void {
         target.texture.destroy();
-        target.uniforms.destroy();
+        this.binder.unbind(target.binding);
         this.targets.delete(key);
     }
 }

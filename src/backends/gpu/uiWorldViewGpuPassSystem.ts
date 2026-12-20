@@ -17,18 +17,23 @@ import {gpuFrameOf} from "./gpuCanvasPixelPresenter";
 import {GpuDeviceResource} from "./gpuDeviceResource";
 import type {GpuFrame} from "./gpuFrame";
 import {GpuWorldViewBlits} from "./gpuWorldViewBlits";
+import type {GpuWorldViewBlit, GpuWorldViewBlitSink} from "./gpuWorldViewBlits";
 import {UiWorldViewGpuPainter} from "./uiWorldViewGpuPainter";
 
-export class UiWorldViewGpuPassSystem extends System implements PartialRedrawPass {
+export class UiWorldViewGpuPassSystem extends System implements PartialRedrawPass, GpuWorldViewBlitSink {
     public static readonly renderPass: RenderPassKind = "worldViews";
 
     private readonly _views = this.createEntityQuery([UiWorldView]);
-    private readonly _drawer = new UiWorldViewDrawer(this, (view, drawer) => new UiWorldViewGpuPainter(view, drawer, this.blits()));
+    private readonly _drawer = new UiWorldViewDrawer(this, (view, drawer) => new UiWorldViewGpuPainter(view, drawer, this));
     private _gpu!: GpuDeviceResource;
     private _blits: GpuWorldViewBlits | undefined;
 
     public changedAreaSinceLastFrame(): PixelFrameArea {
         return NOTHING_CHANGED;
+    }
+
+    public queue(key: object, blit: GpuWorldViewBlit): void {
+        this.blits().queue(key, blit);
     }
 
     override systemGroup() {
