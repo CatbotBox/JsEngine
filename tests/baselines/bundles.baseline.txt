@@ -706,7 +706,7 @@ demo/2d web pixels page: 34 modules, 34633 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/2d web pixels worker: 327 modules, 352049 bytes minified
+demo/2d web pixels worker: 327 modules, 352502 bytes minified
   demo/2d/generated/blueprints/playerMovement.ts
   demo/2d/generated/config.ts
   demo/2d/generated/game.ts
@@ -1067,7 +1067,7 @@ demo/2d web gpu page: 32 modules, 32717 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/2d web gpu worker: 368 modules, 423352 bytes minified
+demo/2d web gpu worker: 372 modules, 424007 bytes minified
   demo/2d/generated/blueprints/playerMovement.ts
   demo/2d/generated/config.ts
   demo/2d/generated/game.ts
@@ -1124,6 +1124,9 @@ demo/2d web gpu worker: 368 modules, 423352 bytes minified
   src/backends/gpu/shaders/shadowCasterShader.ts
   src/backends/gpu/shaders/surfacePrelude.wgsl.generated.ts
   src/backends/gpu/shaders/wgsl.ts
+  src/backends/gpu/ui/shaders/uiGpuDrawShader.ts
+  src/backends/gpu/ui/uiGpuImageTextures.ts
+  src/backends/gpu/ui/uiGpuInstanceBuilder.ts
   src/backends/gpu/ui/uiGpuInstances.ts
   src/backends/pixels/2d/schemas.ts
   src/backends/pixels/2d/spritePixelPassSettings.ts
@@ -1362,6 +1365,7 @@ demo/2d web gpu worker: 368 modules, 423352 bytes minified
   src/engine/translation/rootDetacher.ts
   src/engine/translation/schemas.ts
   src/engine/translation/translationSystemGroup.ts
+  src/engine/ui/boxPaint/uiBoxPaintPlacement.ts
   src/engine/ui/font/uiFontTextMetrics.ts
   src/engine/ui/font/uiFontTextPainter.ts
   src/engine/ui/font/uiFontTextSettings.ts
@@ -2332,7 +2336,7 @@ demo/3d web pixels page: 25 modules, 27975 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/3d web pixels worker: 430 modules, 526067 bytes minified
+demo/3d web pixels worker: 430 modules, 526520 bytes minified
   demo/3d/backend/pixels/demo3dPixelsControlsSystem.ts
   demo/3d/generated/config.ts
   demo/3d/generated/game.ts
@@ -2787,7 +2791,7 @@ demo/3d web gpu page: 23 modules, 26065 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/3d web gpu worker: 481 modules, 611439 bytes minified
+demo/3d web gpu worker: 485 modules, 612113 bytes minified
   demo/3d/backend/gpu/demo3dGpuControlsSystem.ts
   demo/3d/backend/gpu/gpuSettingChoices.ts
   demo/3d/backend/gpu/gpuSurfaceShaders.ts
@@ -2869,6 +2873,9 @@ demo/3d web gpu worker: 481 modules, 611439 bytes minified
   src/backends/gpu/shaders/shadowCasterShader.ts
   src/backends/gpu/shaders/surfacePrelude.wgsl.generated.ts
   src/backends/gpu/shaders/wgsl.ts
+  src/backends/gpu/ui/shaders/uiGpuDrawShader.ts
+  src/backends/gpu/ui/uiGpuImageTextures.ts
+  src/backends/gpu/ui/uiGpuInstanceBuilder.ts
   src/backends/gpu/ui/uiGpuInstances.ts
   src/backends/pixels/2d/spritePixelPassSettings.ts
   src/backends/pixels/2d/spritePixelRasterizer.ts
@@ -3196,6 +3203,7 @@ demo/3d web gpu worker: 481 modules, 611439 bytes minified
   src/engine/translation/schemas.ts
   src/engine/translation/translationSystemGroup.ts
   src/engine/translation/turnEulerAngles.ts
+  src/engine/ui/boxPaint/uiBoxPaintPlacement.ts
   src/engine/ui/font/uiFontTextMetrics.ts
   src/engine/ui/font/uiFontTextPainter.ts
   src/engine/ui/font/uiFontTextSettings.ts
@@ -4876,7 +4884,7 @@ demo/swarm web pixels page: 58 modules, 66528 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/swarm web pixels worker: 764 modules, 883282 bytes minified
+demo/swarm web pixels worker: 764 modules, 883741 bytes minified
   demo/swarm/backend/pixels/swarmPixelsArenaFitSystem.ts
   demo/swarm/generated/config.ts
   demo/swarm/generated/game.ts
@@ -5698,7 +5706,7 @@ demo/swarm web gpu page: 56 modules, 64613 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/swarm web gpu worker: 806 modules, 955542 bytes minified
+demo/swarm web gpu worker: 810 modules, 956232 bytes minified
   demo/swarm/backend/gpu/swarmGpuArenaFitSystem.ts
   demo/swarm/generated/config.ts
   demo/swarm/generated/game.ts
@@ -5904,6 +5912,9 @@ demo/swarm web gpu worker: 806 modules, 955542 bytes minified
   src/backends/gpu/shaders/shadowCasterShader.ts
   src/backends/gpu/shaders/surfacePrelude.wgsl.generated.ts
   src/backends/gpu/shaders/wgsl.ts
+  src/backends/gpu/ui/shaders/uiGpuDrawShader.ts
+  src/backends/gpu/ui/uiGpuImageTextures.ts
+  src/backends/gpu/ui/uiGpuInstanceBuilder.ts
   src/backends/gpu/ui/uiGpuInstances.ts
   src/backends/pixels/2d/schemas.ts
   src/backends/pixels/2d/spritePixelPassSettings.ts
@@ -6300,6 +6311,7 @@ demo/swarm web gpu worker: 806 modules, 955542 bytes minified
   src/engine/translation/rootDetacher.ts
   src/engine/translation/schemas.ts
   src/engine/translation/translationSystemGroup.ts
+  src/engine/ui/boxPaint/uiBoxPaintPlacement.ts
   src/engine/ui/checkbox/checkboxLook.ts
   src/engine/ui/checkbox/checkboxShapes.ts
   src/engine/ui/checkbox/uiCheckboxDrawer.ts
@@ -7872,7 +7884,7 @@ demo/widgets web pixels page: 33 modules, 37791 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/widgets web pixels worker: 668 modules, 694844 bytes minified
+demo/widgets web pixels worker: 668 modules, 695305 bytes minified
   demo/widgets/generated/blueprints/galleryOpacitySlider.ts
   demo/widgets/generated/blueprints/galleryTweenButton.ts
   demo/widgets/generated/game.ts
@@ -8573,7 +8585,7 @@ demo/widgets web gpu page: 31 modules, 35875 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/widgets web gpu worker: 705 modules, 754898 bytes minified
+demo/widgets web gpu worker: 709 modules, 755570 bytes minified
   demo/widgets/generated/blueprints/galleryOpacitySlider.ts
   demo/widgets/generated/blueprints/galleryTweenButton.ts
   demo/widgets/generated/game.ts
@@ -8641,6 +8653,9 @@ demo/widgets web gpu worker: 705 modules, 754898 bytes minified
   src/backends/gpu/shaders/shadowCasterShader.ts
   src/backends/gpu/shaders/surfacePrelude.wgsl.generated.ts
   src/backends/gpu/shaders/wgsl.ts
+  src/backends/gpu/ui/shaders/uiGpuDrawShader.ts
+  src/backends/gpu/ui/uiGpuImageTextures.ts
+  src/backends/gpu/ui/uiGpuInstanceBuilder.ts
   src/backends/gpu/ui/uiGpuInstances.ts
   src/backends/pixels/2d/spritePixelPassSettings.ts
   src/backends/pixels/2d/spritePixelRasterizer.ts
@@ -8889,6 +8904,7 @@ demo/widgets web gpu worker: 705 modules, 754898 bytes minified
   src/engine/translation/rootDetacher.ts
   src/engine/translation/schemas.ts
   src/engine/translation/translationSystemGroup.ts
+  src/engine/ui/boxPaint/uiBoxPaintPlacement.ts
   src/engine/ui/checkbox/checkboxLook.ts
   src/engine/ui/checkbox/checkboxShapes.ts
   src/engine/ui/checkbox/uiCheckboxDrawer.ts
@@ -9926,7 +9942,7 @@ demo/audio web pixels page: 33 modules, 37787 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/audio web pixels worker: 299 modules, 342366 bytes minified
+demo/audio web pixels worker: 299 modules, 342819 bytes minified
   demo/audio/generated/game.ts
   demo/audio/generated/main.web-pixels.worker.ts
   demo/audio/generated/schemas.pixels.ts
@@ -10258,7 +10274,7 @@ demo/audio web gpu page: 31 modules, 35871 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/audio web gpu worker: 341 modules, 413888 bytes minified
+demo/audio web gpu worker: 345 modules, 414563 bytes minified
   demo/audio/generated/game.ts
   demo/audio/generated/main.web-gpu.worker.ts
   demo/audio/generated/schemas.gpu.ts
@@ -10308,6 +10324,9 @@ demo/audio web gpu worker: 341 modules, 413888 bytes minified
   src/backends/gpu/shaders/shadowCasterShader.ts
   src/backends/gpu/shaders/surfacePrelude.wgsl.generated.ts
   src/backends/gpu/shaders/wgsl.ts
+  src/backends/gpu/ui/shaders/uiGpuDrawShader.ts
+  src/backends/gpu/ui/uiGpuImageTextures.ts
+  src/backends/gpu/ui/uiGpuInstanceBuilder.ts
   src/backends/gpu/ui/uiGpuInstances.ts
   src/backends/pixels/2d/schemas.ts
   src/backends/pixels/2d/spritePixelPassSettings.ts
@@ -10527,6 +10546,7 @@ demo/audio web gpu worker: 341 modules, 413888 bytes minified
   src/engine/translation/rootDetacher.ts
   src/engine/translation/schemas.ts
   src/engine/translation/translationSystemGroup.ts
+  src/engine/ui/boxPaint/uiBoxPaintPlacement.ts
   src/engine/ui/font/uiFontTextMetrics.ts
   src/engine/ui/font/uiFontTextPainter.ts
   src/engine/ui/font/uiFontTextSettings.ts
@@ -11927,7 +11947,7 @@ demo/marble web pixels page: 58 modules, 66535 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/marble web pixels worker: 623 modules, 771247 bytes minified
+demo/marble web pixels worker: 623 modules, 771708 bytes minified
   demo/marble/generated/config.ts
   demo/marble/generated/game.ts
   demo/marble/generated/inputActions.ts
@@ -12608,7 +12628,7 @@ demo/marble web gpu page: 56 modules, 64620 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/marble web gpu worker: 673 modules, 853939 bytes minified
+demo/marble web gpu worker: 677 modules, 854637 bytes minified
   demo/marble/generated/config.ts
   demo/marble/generated/game.ts
   demo/marble/generated/inputActions.ts
@@ -12745,6 +12765,9 @@ demo/marble web gpu worker: 673 modules, 853939 bytes minified
   src/backends/gpu/shaders/shadowCasterShader.ts
   src/backends/gpu/shaders/surfacePrelude.wgsl.generated.ts
   src/backends/gpu/shaders/wgsl.ts
+  src/backends/gpu/ui/shaders/uiGpuDrawShader.ts
+  src/backends/gpu/ui/uiGpuImageTextures.ts
+  src/backends/gpu/ui/uiGpuInstanceBuilder.ts
   src/backends/gpu/ui/uiGpuInstances.ts
   src/backends/pixels/2d/spritePixelPassSettings.ts
   src/backends/pixels/2d/spritePixelRasterizer.ts
@@ -13127,6 +13150,7 @@ demo/marble web gpu worker: 673 modules, 853939 bytes minified
   src/engine/translation/rootDetacher.ts
   src/engine/translation/schemas.ts
   src/engine/translation/translationSystemGroup.ts
+  src/engine/ui/boxPaint/uiBoxPaintPlacement.ts
   src/engine/ui/checkbox/checkboxLook.ts
   src/engine/ui/checkbox/checkboxShapes.ts
   src/engine/ui/checkbox/uiCheckboxDrawer.ts
@@ -14369,7 +14393,7 @@ demo/shopkeeper web pixels page: 39 modules, 42512 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/shopkeeper web pixels worker: 515 modules, 548826 bytes minified
+demo/shopkeeper web pixels worker: 515 modules, 549287 bytes minified
   demo/shopkeeper/generated/config.ts
   demo/shopkeeper/generated/game.ts
   demo/shopkeeper/generated/inputActions.ts
@@ -14923,7 +14947,7 @@ demo/shopkeeper web gpu page: 37 modules, 40599 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/shopkeeper web gpu worker: 557 modules, 620905 bytes minified
+demo/shopkeeper web gpu worker: 561 modules, 621601 bytes minified
   demo/shopkeeper/generated/config.ts
   demo/shopkeeper/generated/game.ts
   demo/shopkeeper/generated/inputActions.ts
@@ -14995,6 +15019,9 @@ demo/shopkeeper web gpu worker: 557 modules, 620905 bytes minified
   src/backends/gpu/shaders/shadowCasterShader.ts
   src/backends/gpu/shaders/surfacePrelude.wgsl.generated.ts
   src/backends/gpu/shaders/wgsl.ts
+  src/backends/gpu/ui/shaders/uiGpuDrawShader.ts
+  src/backends/gpu/ui/uiGpuImageTextures.ts
+  src/backends/gpu/ui/uiGpuInstanceBuilder.ts
   src/backends/gpu/ui/uiGpuInstances.ts
   src/backends/pixels/2d/schemas.ts
   src/backends/pixels/2d/spritePixelPassSettings.ts
@@ -15270,6 +15297,7 @@ demo/shopkeeper web gpu worker: 557 modules, 620905 bytes minified
   src/engine/translation/rootDetacher.ts
   src/engine/translation/schemas.ts
   src/engine/translation/translationSystemGroup.ts
+  src/engine/ui/boxPaint/uiBoxPaintPlacement.ts
   src/engine/ui/controls/uiButton.ts
   src/engine/ui/controls/uiButtonSystem.ts
   src/engine/ui/controls/uiButtonSystems.ts
@@ -17064,7 +17092,7 @@ demo/tanks web pixels page: 53 modules, 63659 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/tanks web pixels worker: 758 modules, 934021 bytes minified
+demo/tanks web pixels worker: 758 modules, 934482 bytes minified
   demo/tanks/backend/pixels/tanksPixelsFitSystem.ts
   demo/tanks/generated/config.ts
   demo/tanks/generated/game.ts
@@ -17875,7 +17903,7 @@ demo/tanks web gpu page: 51 modules, 61744 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/tanks web gpu worker: 800 modules, 1006380 bytes minified
+demo/tanks web gpu worker: 804 modules, 1007077 bytes minified
   demo/tanks/backend/gpu/tanksGpuFitSystem.ts
   demo/tanks/generated/config.ts
   demo/tanks/generated/game.ts
@@ -18067,6 +18095,9 @@ demo/tanks web gpu worker: 800 modules, 1006380 bytes minified
   src/backends/gpu/shaders/shadowCasterShader.ts
   src/backends/gpu/shaders/surfacePrelude.wgsl.generated.ts
   src/backends/gpu/shaders/wgsl.ts
+  src/backends/gpu/ui/shaders/uiGpuDrawShader.ts
+  src/backends/gpu/ui/uiGpuImageTextures.ts
+  src/backends/gpu/ui/uiGpuInstanceBuilder.ts
   src/backends/gpu/ui/uiGpuInstances.ts
   src/backends/pixels/2d/schemas.ts
   src/backends/pixels/2d/spritePixelPassSettings.ts
@@ -18509,6 +18540,7 @@ demo/tanks web gpu worker: 800 modules, 1006380 bytes minified
   src/engine/translation/rootDetacher.ts
   src/engine/translation/schemas.ts
   src/engine/translation/translationSystemGroup.ts
+  src/engine/ui/boxPaint/uiBoxPaintPlacement.ts
   src/engine/ui/checkbox/checkboxLook.ts
   src/engine/ui/checkbox/checkboxShapes.ts
   src/engine/ui/checkbox/uiCheckboxDrawer.ts
@@ -18676,7 +18708,7 @@ demo/tanks web gpu worker: 800 modules, 1006380 bytes minified
   src/hosts/web/worldWorker.ts
   src/hosts/web/worldWorkerPlatform.ts
   src/hosts/web/worldWorkerProtocol.ts
-src/editor/app terminal cells main: 1276 modules, 1633657 bytes minified
+src/editor/app terminal cells main: 1278 modules, 1634209 bytes minified
   src/backends/cells/2d/spriteCellPassSettings.ts
   src/backends/cells/2d/spriteCellRasterizer.ts
   src/backends/cells/caretGlyphColor.ts
@@ -19544,6 +19576,8 @@ src/editor/app terminal cells main: 1276 modules, 1633657 bytes minified
   src/engine/ui/boxPaint/uiBoxPaint.ts
   src/engine/ui/boxPaint/uiBoxPaintDrawer.ts
   src/engine/ui/boxPaint/uiBoxPaintPainter.ts
+  src/engine/ui/boxPaint/uiBoxPaintPlacement.ts
+  src/engine/ui/boxPaint/uiBoxPaintRows.ts
   src/engine/ui/boxPaint/uiBoxPaintSystem.ts
   src/engine/ui/checkbox/checkboxLook.ts
   src/engine/ui/checkbox/checkboxShapes.ts
@@ -19994,7 +20028,7 @@ src/editor/app web cells page: 34 modules, 41088 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-src/editor/app web cells worker: 1267 modules, 1620205 bytes minified
+src/editor/app web cells worker: 1269 modules, 1620755 bytes minified
   src/backends/cells/2d/spriteCellPassSettings.ts
   src/backends/cells/2d/spriteCellRasterizer.ts
   src/backends/cells/caretGlyphColor.ts
@@ -20861,6 +20895,8 @@ src/editor/app web cells worker: 1267 modules, 1620205 bytes minified
   src/engine/ui/boxPaint/uiBoxPaint.ts
   src/engine/ui/boxPaint/uiBoxPaintDrawer.ts
   src/engine/ui/boxPaint/uiBoxPaintPainter.ts
+  src/engine/ui/boxPaint/uiBoxPaintPlacement.ts
+  src/engine/ui/boxPaint/uiBoxPaintRows.ts
   src/engine/ui/boxPaint/uiBoxPaintSystem.ts
   src/engine/ui/checkbox/checkboxLook.ts
   src/engine/ui/checkbox/checkboxShapes.ts
@@ -21299,7 +21335,7 @@ src/editor/app web pixels page: 36 modules, 34981 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-src/editor/app web pixels worker: 1281 modules, 1632423 bytes minified
+src/editor/app web pixels worker: 1283 modules, 1633437 bytes minified
   src/backends/cells/cellFrame.ts
   src/backends/pixels/2d/spritePixelPassSettings.ts
   src/backends/pixels/2d/spritePixelRasterizer.ts
@@ -22180,6 +22216,8 @@ src/editor/app web pixels worker: 1281 modules, 1632423 bytes minified
   src/engine/ui/boxPaint/uiBoxPaint.ts
   src/engine/ui/boxPaint/uiBoxPaintDrawer.ts
   src/engine/ui/boxPaint/uiBoxPaintPainter.ts
+  src/engine/ui/boxPaint/uiBoxPaintPlacement.ts
+  src/engine/ui/boxPaint/uiBoxPaintRows.ts
   src/engine/ui/boxPaint/uiBoxPaintSystem.ts
   src/engine/ui/checkbox/checkboxLook.ts
   src/engine/ui/checkbox/checkboxShapes.ts
@@ -22616,7 +22654,7 @@ src/editor/app web gpu page: 34 modules, 33072 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-src/editor/app web gpu worker: 1330 modules, 1712347 bytes minified
+src/editor/app web gpu worker: 1337 modules, 1721879 bytes minified
   src/backends/cells/cellFrame.ts
   src/backends/gpu/gpuBackend.ts
   src/backends/gpu/gpuCamera.ts
@@ -22659,11 +22697,16 @@ src/editor/app web gpu worker: 1330 modules, 1712347 bytes minified
   src/backends/gpu/shaders/worldViewShader.ts
   src/backends/gpu/ui/shaders/uiGpuDraw.wgsl.generated.ts
   src/backends/gpu/ui/shaders/uiGpuDrawShader.ts
+  src/backends/gpu/ui/uiBoxPaintGpuEncoder.ts
   src/backends/gpu/ui/uiGlyphAtlas.ts
+  src/backends/gpu/ui/uiGpuBatches.ts
+  src/backends/gpu/ui/uiGpuCpuOverlayPainters.ts
   src/backends/gpu/ui/uiGpuDrawParameter.ts
   src/backends/gpu/ui/uiGpuDrawing.ts
+  src/backends/gpu/ui/uiGpuImageTextures.ts
   src/backends/gpu/ui/uiGpuInstanceBuilder.ts
   src/backends/gpu/ui/uiGpuInstances.ts
+  src/backends/gpu/ui/uiGpuPainterTextures.ts
   src/backends/gpu/ui/uiGpuPassSystem.ts
   src/backends/gpu/uiWorldViewGpuPainter.ts
   src/backends/gpu/uiWorldViewGpuPassSystem.ts
@@ -23545,6 +23588,8 @@ src/editor/app web gpu worker: 1330 modules, 1712347 bytes minified
   src/engine/ui/boxPaint/uiBoxPaint.ts
   src/engine/ui/boxPaint/uiBoxPaintDrawer.ts
   src/engine/ui/boxPaint/uiBoxPaintPainter.ts
+  src/engine/ui/boxPaint/uiBoxPaintPlacement.ts
+  src/engine/ui/boxPaint/uiBoxPaintRows.ts
   src/engine/ui/boxPaint/uiBoxPaintSystem.ts
   src/engine/ui/checkbox/checkboxLook.ts
   src/engine/ui/checkbox/checkboxShapes.ts
