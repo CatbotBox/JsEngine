@@ -6,6 +6,7 @@ export const UI_GPU_ROUNDED_FILL = 1;
 export const UI_GPU_OUTLINE = 2;
 export const UI_GPU_GLYPH = 3;
 export const UI_GPU_IMAGE = 4;
+export const UI_GPU_LINE = 5;
 
 export const UI_GPU_KIND_BITS = 8;
 export const UI_GPU_KIND_MASK = (1 << UI_GPU_KIND_BITS) - 1;
@@ -27,7 +28,11 @@ export const UI_GPU_OUTER_RADIUS_WORD = 7;
 export const UI_GPU_INNER_RADIUS_WORD = 8;
 export const UI_GPU_ATLAS_ORIGIN_WORD = 9;
 export const UI_GPU_TEXTURE_SIZE_WORD = 10;
-export const UI_GPU_RESERVED_WORD = 11;
+export const UI_GPU_LINE_WIDTH_WORD = 11;
+export const UI_GPU_LINE_START_X_WORD = UI_GPU_OUTER_RADIUS_WORD;
+export const UI_GPU_LINE_START_Y_WORD = UI_GPU_INNER_RADIUS_WORD;
+export const UI_GPU_LINE_END_X_WORD = UI_GPU_ATLAS_ORIGIN_WORD;
+export const UI_GPU_LINE_END_Y_WORD = UI_GPU_TEXTURE_SIZE_WORD;
 export const UI_GPU_WORD_BYTES = 4;
 export const UI_GPU_INSTANCE_WORDS = 12;
 export const UI_GPU_INSTANCE_BYTES = UI_GPU_INSTANCE_WORDS * UI_GPU_WORD_BYTES;
@@ -116,12 +121,33 @@ export class UiGpuInstances {
         this.push(uiGpuKindAndEdgesOf(UI_GPU_IMAGE, UI_GPU_NO_EDGES), left, top, right, bottom, clip, color, NO_THICKNESS_PX, NO_RADIUS_PX, NO_RADIUS_PX, NO_ATLAS_ORIGIN, textureSize);
     }
 
+    public pushLine(
+        left: number, top: number, right: number, bottom: number, clip: SnappedUiRect, color: number, brushPx: number, widthPx: number, startX: number, startY: number, endX: number, endY: number,
+    ): void {
+        const base = this.pushCommonWords(uiGpuKindAndEdgesOf(UI_GPU_LINE, UI_GPU_NO_EDGES), left, top, right, bottom, clip, color, brushPx), floats = this._floats;
+        floats[base + UI_GPU_LINE_START_X_WORD] = startX;
+        floats[base + UI_GPU_LINE_START_Y_WORD] = startY;
+        floats[base + UI_GPU_LINE_END_X_WORD] = endX;
+        floats[base + UI_GPU_LINE_END_Y_WORD] = endY;
+        floats[base + UI_GPU_LINE_WIDTH_WORD] = widthPx;
+    }
+
     private push(
         kindAndEdges: number, left: number, top: number, right: number, bottom: number, clip: SnappedUiRect, color: number,
         thicknessPx: number, outerRadiusPx: number, innerRadiusPx: number, atlasOrigin: number, textureSize: number,
     ): void {
-        if (this._count === this.capacity) this.grow();
-        const base = this._count * UI_GPU_INSTANCE_WORDS, words = this._words;
+        const base = this.pushCommonWords(kindAndEdges, left, top, right, bottom, clip, color, thicknessPx), words = this._words;
+        this._floats[base + UI_GPU_OUTER_RADIUS_WORD] = outerRadiusPx;
+        this._floats[base + UI_GPU_INNER_RADIUS_WORD] = innerRadiusPx;
+        words[base + UI_GPU_ATLAS_ORIGIN_WORD] = atlasOrigin;
+        words[base + UI_GPU_TEXTURE_SIZE_WORD] = textureSize;
+        words[base + UI_GPU_LINE_WIDTH_WORD] = NO_WORD;
+    }
+
+    private pushCommonWords(kindAndEdges: number, left: number, top: number, right: number, bottom: number, clip: SnappedUiRect, color: number, thicknessPx: number): number {
+        const base = this._count * UI_GPU_INSTANCE_WORDS;
+        if (base === this._words.length) this.grow();
+        const words = this._words;
         this.setHalves(base + UI_GPU_RECT_LEFT_TOP_WORD, left, top);
         this.setHalves(base + UI_GPU_RECT_RIGHT_BOTTOM_WORD, right, bottom);
         this.setHalves(base + UI_GPU_CLIP_LEFT_TOP_WORD, clip.left, clip.top);
@@ -129,12 +155,8 @@ export class UiGpuInstances {
         words[base + UI_GPU_COLOR_WORD] = color;
         words[base + UI_GPU_KIND_AND_EDGES_WORD] = kindAndEdges;
         words[base + UI_GPU_THICKNESS_WORD] = thicknessPx;
-        this._floats[base + UI_GPU_OUTER_RADIUS_WORD] = outerRadiusPx;
-        this._floats[base + UI_GPU_INNER_RADIUS_WORD] = innerRadiusPx;
-        words[base + UI_GPU_ATLAS_ORIGIN_WORD] = atlasOrigin;
-        words[base + UI_GPU_TEXTURE_SIZE_WORD] = textureSize;
-        words.fill(NO_WORD, base + UI_GPU_RESERVED_WORD, base + UI_GPU_INSTANCE_WORDS);
         this._count++;
+        return base;
     }
 
     private setHalves(word: number, low: number, high: number): void {

@@ -2,7 +2,8 @@ import {HALF} from "../../../engine/math/units";
 import {CHANNEL_MAX} from "../../../engine/rendering/packedRgb";
 import {RGBA_BYTES_PER_PIXEL} from "../../pixels/pixelFrame";
 import type {UiGpuTextureSource} from "../ui/uiGpuBatches";
-import {UI_GPU_FILL, UI_GPU_IMAGE} from "../ui/uiGpuInstances";
+import {UI_GPU_FILL, UI_GPU_IMAGE, UI_GPU_LINE} from "../ui/uiGpuInstances";
+import {lineDisagreementsOf} from "./uiGpuLineLookAlike";
 import {decodeUiGpuInstance, imageTexel} from "./uiGpuReferenceRaster";
 import type {DecodedUiGpuInstance, UiGpuEdges, UiGpuInstanceWords} from "./uiGpuReferenceRaster";
 
@@ -44,6 +45,7 @@ const BLUE_BYTE = 2;
 const ALPHA_BYTE = 3;
 const CONTEXT_DIMMING = 4;
 const NO_DIFFERENCE = 0;
+const AGREES = 0;
 const EXACT_FAILURE_RGB: readonly number[] = [CHANNEL_MAX, 0, 0];
 const SOFT_FAILURE_RGB: readonly number[] = [CHANNEL_MAX, CHANNEL_MAX, 0];
 
@@ -76,10 +78,15 @@ function markRounding(mask: Uint8Array, instances: UiGpuInstanceWords, widthPx: 
     }
 }
 
+function markSoftLines(mask: Uint8Array, words: Uint32Array, count: number, widthPx: number, heightPx: number): void {
+    const disagreements = lineDisagreementsOf(words, count, widthPx, heightPx);
+    for (let pixel = 0; pixel < mask.length; pixel++) if (disagreements[pixel] !== AGREES) mask[pixel] = SOFT;
+}
+
 function markSoftCorners(mask: Uint8Array, words: Uint32Array, count: number, widthPx: number, heightPx: number, edgeBandPx: number): void {
     for (let index = 0; index < count; index++) {
         const instance = decodeUiGpuInstance(words, index);
-        if (instance.kind === UI_GPU_FILL || instance.outerRadiusPx <= 0) continue;
+        if (instance.kind === UI_GPU_FILL || instance.kind === UI_GPU_LINE || instance.outerRadiusPx <= 0) continue;
         const rect = instance.rect, reach = Math.ceil(instance.outerRadiusPx) + edgeBandPx;
         const bandClip = {left: instance.clip.left - edgeBandPx, top: instance.clip.top - edgeBandPx, right: instance.clip.right + edgeBandPx, bottom: instance.clip.bottom + edgeBandPx};
         for (const [x0, x1] of [[rect.left - edgeBandPx, rect.left + reach], [rect.right - reach, rect.right + edgeBandPx]]) {
@@ -94,6 +101,7 @@ export function lookAlikeMaskOf(instances: UiGpuInstanceWords, widthPx: number, 
     const mask = new Uint8Array(widthPx * heightPx);
     markRounding(mask, instances, widthPx, heightPx);
     markSoftCorners(mask, instances.words, instances.count, widthPx, heightPx, edgeBandPx);
+    markSoftLines(mask, instances.words, instances.count, widthPx, heightPx);
     return mask;
 }
 

@@ -15,7 +15,7 @@ struct UiInstance {
     innerRadiusPx: f32,
     atlasOrigin: u32,
     textureSize: u32,
-    reserved: u32,
+    lineWidthPx: f32,
 }
 
 struct UiShaded {
@@ -28,6 +28,8 @@ struct UiShaded {
     @location(5) @interpolate(flat) thicknessPx: u32,
     @location(6) @interpolate(flat) atlasOrigin: vec2f,
     @location(7) @interpolate(flat) textureSize: vec2u,
+    @location(8) @interpolate(flat) lineEnds: vec4f,
+    @location(9) @interpolate(flat) lineWidthPx: f32,
 }
 
 @group({{UI_GPU_BIND_GROUP}}) @binding({{UI_GPU_FRAME_BINDING}}) var<uniform> frame: UiFrame;
@@ -39,6 +41,7 @@ const UI_GPU_FILL: u32 = {{UI_GPU_FILL}}u;
 const UI_GPU_ROUNDED_FILL: u32 = {{UI_GPU_ROUNDED_FILL}}u;
 const UI_GPU_GLYPH: u32 = {{UI_GPU_GLYPH}}u;
 const UI_GPU_IMAGE: u32 = {{UI_GPU_IMAGE}}u;
+const UI_GPU_LINE: u32 = {{UI_GPU_LINE}}u;
 const UI_GPU_KIND_BITS: u32 = {{UI_GPU_KIND_BITS}}u;
 const UI_GPU_KIND_MASK: u32 = {{UI_GPU_KIND_MASK}}u;
 const UI_GPU_EDGE_LEFT: u32 = {{UI_GPU_EDGE_LEFT}}u;
@@ -61,6 +64,10 @@ fn highHalf(word: u32) -> f32 {
 
 fn edgesOf(leftTop: u32, rightBottom: u32) -> vec4f {
     return vec4f(lowHalf(leftTop), highHalf(leftTop), lowHalf(rightBottom), highHalf(rightBottom));
+}
+
+fn lineEndsOf(instance: UiInstance) -> vec4f {
+    return vec4f(instance.outerRadiusPx, instance.innerRadiusPx, bitcast<f32>(instance.atlasOrigin), bitcast<f32>(instance.textureSize));
 }
 
 fn roundedRectDistance(px: vec2f, rect: vec4f, radiusPx: f32) -> f32 {
@@ -99,13 +106,29 @@ fn shapeCoverage(shaded: UiShaded, px: vec2f) -> f32 {
     return outer * (1.0 - coverageOf(roundedRectDistance(px, inner, shaded.radii.y)));
 }
 
+fn segmentDistance(px: vec2f, ends: vec4f) -> f32 {
+    let along = ends.zw - ends.xy;
+    let offset = px - ends.xy;
+    let lengthSquared = dot(along, along);
+    let reach = select(0.0, clamp(dot(offset, along) / lengthSquared, 0.0, 1.0), lengthSquared > 0.0);
+    return length(offset - along * reach);
+}
+
+fn capsuleCoverage(px: vec2f, ends: vec4f, widthPx: f32) -> f32 {
+    return coverageOf(segmentDistance(px, ends) - widthPx * HALF);
+}
+
 fn glyphTexel(px: vec2f, rect: vec4f, atlasOrigin: vec2f) -> vec2i {
     return vec2i(floor(px - rect.xy) + atlasOrigin);
 }
 
 fn coverageAt(shaded: UiShaded, px: vec2f) -> f32 {
-    if ((shaded.kindAndEdges & UI_GPU_KIND_MASK) == UI_GPU_GLYPH) {
+    let kind = shaded.kindAndEdges & UI_GPU_KIND_MASK;
+    if (kind == UI_GPU_GLYPH) {
         return textureLoad(glyphAtlas, glyphTexel(px, shaded.rect, shaded.atlasOrigin), 0).r;
+    }
+    if (kind == UI_GPU_LINE) {
+        return capsuleCoverage(px, shaded.lineEnds, shaded.lineWidthPx);
     }
     return shapeCoverage(shaded, px);
 }
@@ -145,6 +168,8 @@ fn vertexMain(@builtin(vertex_index) vertex: u32, @builtin(instance_index) index
     shaded.thicknessPx = instance.thicknessPx;
     shaded.atlasOrigin = vec2f(lowHalf(instance.atlasOrigin), highHalf(instance.atlasOrigin));
     shaded.textureSize = vec2u(instance.textureSize & HALF_WORD_MASK, instance.textureSize >> HALF_WORD_BITS);
+    shaded.lineEnds = lineEndsOf(instance);
+    shaded.lineWidthPx = instance.lineWidthPx;
     return shaded;
 }
 

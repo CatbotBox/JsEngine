@@ -2,6 +2,7 @@ import {CHANNEL_MAX, WHITE_RGB} from "../../../engine/rendering/packedRgb";
 import type {GlyphSource} from "../../../engine/rendering/text/glyphSource";
 import {placeUiBoxPaint} from "../../../engine/ui/boxPaint/uiBoxPaintPlacement";
 import {UiBoxPaintPainter} from "../../../engine/ui/boxPaint/uiBoxPaintPainter";
+import {UiLinesPainter} from "../../../engine/ui/lines/uiLinesPainter";
 import {
     UI_DRAW_BORDER,
     UI_DRAW_CARET,
@@ -28,6 +29,7 @@ import {staysOnCpuOverlay} from "./uiGpuCpuOverlayPainters";
 import type {CpuOverlayPainterCheck} from "./uiGpuCpuOverlayPainters";
 import {UI_GPU_ALL_EDGES, UI_GPU_FILL, UI_GPU_NO_ALPHA, UI_GPU_ROUNDED_FILL, uiGpuAlphaOf, uiGpuColorOf, UiGpuInstances, uiGpuTextureSizeOf} from "./uiGpuInstances";
 import {UiGpuPainterTextures} from "./uiGpuPainterTextures";
+import {UiLinesGpuEncoder} from "./uiLinesGpuEncoder";
 
 const NO_COLOR = 0;
 const UNTINTED_OPAQUE = uiGpuColorOf(WHITE_RGB, CHANNEL_MAX);
@@ -41,6 +43,7 @@ export class UiGpuInstanceBuilder implements UiShapeSink, UiGlyphSink {
     private readonly _rect = new SnappedUiRect();
     private readonly _textureRect = new SnappedUiRect();
     private readonly _boxPaint = new UiBoxPaintGpuEncoder(this.instances, this._clip);
+    private readonly _lines = new UiLinesGpuEncoder();
     private _glyphs: UiGlyphTable = new Map();
     private _glyphColor = NO_COLOR;
     private _atlasFull = false;
@@ -119,6 +122,10 @@ export class UiGpuInstanceBuilder implements UiShapeSink, UiGlyphSink {
         if (painterOrNone === undefined || !this._clip.overlaps(area.left, area.top, area.right, area.bottom)) return;
         if (painterOrNone instanceof UiBoxPaintPainter) {
             placeUiBoxPaint(painterOrNone, area, this._boxPaint);
+            return;
+        }
+        if (painterOrNone instanceof UiLinesPainter) {
+            painterOrNone.placeLines(this.instances, area, this._clip, this._clip, this._lines);
             return;
         }
         const texture = this.painterTextures.textureOf(painterOrNone, area, this._clip, pixelsPerScreenUnitX);

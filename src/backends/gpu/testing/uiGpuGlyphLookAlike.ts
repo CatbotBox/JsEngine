@@ -2,8 +2,8 @@ import {RGBA_BYTES_PER_PIXEL} from "../../pixels/pixelFrame";
 import {UI_GPU_GLYPH} from "../ui/uiGpuInstances";
 import {UI_LOOK_ALIKE_TOLERANCE} from "./uiGpuLookAlike";
 import type {UiLookAlikeTolerance} from "./uiGpuLookAlike";
-import {decodeUiGpuInstance} from "./uiGpuReferenceRaster";
-import type {DecodedUiGpuInstance, UiGpuEdges} from "./uiGpuReferenceRaster";
+import {decodeUiGpuInstance, shownCellOf} from "./uiGpuReferenceRaster";
+import type {UiGpuEdges} from "./uiGpuReferenceRaster";
 
 export interface UiInkReport {
     readonly inkCells: number;
@@ -17,14 +17,7 @@ const RED_LUMINANCE = 0.2126;
 const GREEN_LUMINANCE = 0.7152;
 const BLUE_LUMINANCE = 0.0722;
 const NO_INK = 0;
-
-export function shownCellOf(instance: DecodedUiGpuInstance, widthPx: number, heightPx: number): UiGpuEdges {
-    const {rect, clip} = instance;
-    return {
-        left: Math.max(0, rect.left, clip.left), top: Math.max(0, rect.top, clip.top),
-        right: Math.min(widthPx, rect.right, clip.right), bottom: Math.min(heightPx, rect.bottom, clip.bottom),
-    };
-}
+const COUNTED = 0;
 
 export function glyphCellsOf(words: Uint32Array, count: number, widthPx: number, heightPx: number): UiGpuEdges[] {
     const cells: UiGpuEdges[] = [];
@@ -39,10 +32,11 @@ function luminanceAt(rgba: ArrayLike<number>, index: number): number {
     return RED_LUMINANCE * rgba[index] + GREEN_LUMINANCE * rgba[index + GREEN_BYTE] + BLUE_LUMINANCE * rgba[index + BLUE_BYTE];
 }
 
-function inkOf(rgba: ArrayLike<number>, background: ArrayLike<number>, cell: UiGpuEdges, widthPx: number): number {
+function inkOf(rgba: ArrayLike<number>, background: ArrayLike<number>, cell: UiGpuEdges, widthPx: number, ignoredPixelsOrNone: Uint8Array | undefined): number {
     let ink = NO_INK;
     for (let y = cell.top; y < cell.bottom; y++) {
         for (let x = cell.left; x < cell.right; x++) {
+            if (ignoredPixelsOrNone !== undefined && ignoredPixelsOrNone[y * widthPx + x] !== COUNTED) continue;
             const index = (y * widthPx + x) * RGBA_BYTES_PER_PIXEL;
             ink += Math.abs(luminanceAt(rgba, index) - luminanceAt(background, index));
         }
@@ -51,11 +45,12 @@ function inkOf(rgba: ArrayLike<number>, background: ArrayLike<number>, cell: UiG
 }
 
 export function compareInk(
-    expected: ArrayLike<number>, actual: ArrayLike<number>, background: ArrayLike<number>, cells: readonly UiGpuEdges[], widthPx: number, tolerance: UiLookAlikeTolerance = UI_LOOK_ALIKE_TOLERANCE,
+    expected: ArrayLike<number>, actual: ArrayLike<number>, background: ArrayLike<number>, cells: readonly UiGpuEdges[], widthPx: number,
+    ignoredPixelsOrNone?: Uint8Array, tolerance: UiLookAlikeTolerance = UI_LOOK_ALIKE_TOLERANCE,
 ): UiInkReport {
     let inkMismatches = 0, largestInkFraction = NO_INK;
     for (const cell of cells) {
-        const expectedInk = inkOf(expected, background, cell, widthPx), actualInk = inkOf(actual, background, cell, widthPx);
+        const expectedInk = inkOf(expected, background, cell, widthPx, ignoredPixelsOrNone), actualInk = inkOf(actual, background, cell, widthPx, ignoredPixelsOrNone);
         const largerInk = Math.max(expectedInk, actualInk);
         if (largerInk < tolerance.inkFloor) continue;
         const fraction = Math.abs(expectedInk - actualInk) / largerInk;
