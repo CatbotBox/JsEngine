@@ -44,9 +44,10 @@ import {PIXELS_UI_TOGGLE_PASSES} from "../../pixels/pixelsUiTogglePasses";
 import {installGpuBackend} from "../gpuBackend";
 import {GpuCanvasPixelPresenter} from "../gpuCanvasPixelPresenter";
 import {GpuDeviceResource} from "../gpuDeviceResource";
-import {GpuFrame} from "../gpuFrame";
+import {GpuFrame, UI_PASS_LABEL} from "../gpuFrame";
 import {GPU_BUFFER_USAGE, GPU_TEXTURE_USAGE} from "../gpuTypes";
 import {GPU_UI_WORLD_VIEW_PASSES} from "../gpuUiWorldViewPasses";
+import {repeatedFrameSkipping} from "../gpuRepeatedFrames";
 import {WORLD_VIEW_NAME} from "../shaders/worldViewShader";
 import {ConsoleRecorder} from "../testing/consoleRecorder";
 import {FakeCanvas, FakeCanvasContext, FakeGpuDevice} from "../testing/fakeGpuDevice";
@@ -89,7 +90,6 @@ const TEXT_LEFT_PX = 8, TEXT_TOP_PX = UNIT_HEIGHT_PX, TEXT_RIGHT_PX = 48, TEXT_B
 const VIEW_UNITS: ShownSize = {width: 10, height: 4};
 const VIEW_PANEL_UNITS: ShownSize = {width: 12, height: 6};
 const FRAME_WIDTH_PX = 40, FRAME_HEIGHT_PX = 32;
-const UNDERLAY_LABEL = "underlay";
 const OVERLAY_LABEL = "overlay";
 const OTHER_UI_DRAW = "cpu";
 const UNSCALED_CANVAS = 1;
@@ -128,6 +128,9 @@ const MIXED_PASSES: readonly RenderPassCtor[] = [...PIXELS_UI_PASSES, ...PIXELS_
 const TEXTURED_IMAGE_AND_CHECKBOX = 2;
 const ONE_LINE = 1;
 const FIRST_BATCH_INSTANCES = 3, SECOND_BATCH_INSTANCES = 2, THIRD_BATCH_INSTANCES = 1;
+const IDLE_FRAMES = 10;
+const NO_PRESENTS = 0, ONE_PRESENT = 1;
+const CHANGED_LABEL = "Changed";
 
 const recorders: ConsoleRecorder[] = [];
 
@@ -141,6 +144,46 @@ interface Rendered {
 }
 
 function ignore(): void {
+}
+
+function releaseNothing(): void {
+}
+
+class RepeatingSurface extends MemoryPixelPresenter {
+    public repeats = 0;
+
+    public repeatPresentedFrame(): void {
+        this.repeats++;
+    }
+}
+
+interface RepeatingRig {
+    readonly world: World;
+    readonly device: FakeGpuDevice;
+    readonly context: FakeCanvasContext;
+    readonly surface: RepeatingSurface;
+    readonly label: Entity;
+}
+
+async function renderSkippingRepeats(): Promise<RepeatingRig> {
+    recorders.push(new ConsoleRecorder());
+    const device = new FakeGpuDevice(), skipping = repeatedFrameSkipping(device);
+    const canvas = new FakeCanvas(), context = new FakeCanvasContext(canvas, FORMAT);
+    const gpu = new GpuDeviceResource(skipping.device, new GpuFrame(skipping.device, context, canvas, FORMAT, releaseNothing, skipping.frameRepeats()));
+    const surface = new RepeatingSurface(SIZE);
+    const world = new World({platform: new MemoryPlatform()});
+    installGpuBackend(world, gpu, new GpuCanvasPixelPresenter(surface, gpu, ignore), [...PIXELS_UI_PASSES, UiGpuPassSystem]);
+    world.resources.insert(new LaunchParameters(DRAWS_ON_GPU));
+    world.entityManager.createEntity("camera", [new Camera()]);
+    const label = createPanel(world.entityManager);
+    await settle(world, device);
+    return {world, device, context, surface, label};
+}
+
+async function presentsOver(rig: RepeatingRig, frames: number): Promise<number> {
+    const before = rig.context.currentTextures.length;
+    for (let frame = 0; frame < frames; frame++) await step(rig.world, rig.device);
+    return rig.context.currentTextures.length - before;
 }
 
 function nextTask(): Promise<void> {
@@ -164,7 +207,7 @@ function startLayout(): UiLayout {
     return layout;
 }
 
-function createPanel(entityManager: EntityManager): void {
+function createPanel(entityManager: EntityManager): Entity {
     const root = entityManager.createEntity("root", [startLayout()]);
     const box = new UiBox();
     box.background = TextColor.BLUE;
@@ -178,7 +221,9 @@ function createPanel(entityManager: EntityManager): void {
     label.text = "Hello";
     label.foreground = TextColor.YELLOW;
     attach(entityManager, root, [panel]);
-    attach(entityManager, panel, [entityManager.createEntity("label", [label])]);
+    const labelEntity = entityManager.createEntity("label", [label]);
+    attach(entityManager, panel, [labelEntity]);
+    return labelEntity;
 }
 
 function offset(at: {readonly x: number, readonly y: number}): UiOffset {
@@ -253,7 +298,7 @@ function uiDrawBindGroups(device: FakeGpuDevice): GPUBindGroupDescriptor[] {
 }
 
 function uiDrawPasses(device: FakeGpuDevice): FakeRenderPass[] {
-    return device.submittedPasses.filter(pass => pass.descriptor.label === UNDERLAY_LABEL && pass.callsOf("setPipeline").some(call => labelOf(call.args[0]) === UI_GPU_DRAW_NAME));
+    return device.submittedPasses.filter(pass => pass.descriptor.label === UI_PASS_LABEL && pass.callsOf("setPipeline").some(call => labelOf(call.args[0]) === UI_GPU_DRAW_NAME));
 }
 
 function atlasTextures(device: FakeGpuDevice): FakeGpuTexture[] {
@@ -301,7 +346,7 @@ function expectCpuDrawsEverything(rendered: Rendered): void {
     const {world, device} = rendered;
     expect(device.pipelines.some(pipeline => pipeline.label === UI_GPU_DRAW_NAME)).toBe(false);
     expect(uiDrawBuffers(device, GPU_BUFFER_USAGE.STORAGE | GPU_BUFFER_USAGE.UNIFORM)).toEqual([]);
-    expect(device.submittedPasses.filter(pass => pass.descriptor.label === UNDERLAY_LABEL)).toEqual([]);
+    expect(device.submittedPasses.filter(pass => pass.descriptor.label === UI_PASS_LABEL)).toEqual([]);
     expect(fillPixelAlpha(world)).toBe(OPAQUE_ALPHA);
     expect(world.resources.get(PixelFramebuffer).rgbAt(FILL_PROBE_PX, FILL_PROBE_PX)).toBe(BLUE_RGB);
 }
@@ -347,7 +392,7 @@ describe("the gpu UI pass", () => {
         expect(uiDrawBindGroups(device).length).toBe(1);
     });
 
-    test("with uiDraw=gpu each frame draws the built instances in one instanced draw under the overlay, from one pipeline", async () => {
+    test("with uiDraw=gpu each frame draws the built instances in one instanced draw over the overlay, from one pipeline", async () => {
         const {world, device} = await render(DRAWS_ON_GPU);
         const pipelines = device.pipelines.filter(pipeline => pipeline.label === UI_GPU_DRAW_NAME);
         expect(pipelines.length).toBe(1);
@@ -406,7 +451,7 @@ describe("the gpu UI pass", () => {
         expect(fillPixelAlpha(world)).toBe(OPAQUE_ALPHA);
     });
 
-    test("with uiDraw=gpu the world view is drawn in the UI pass with the fills, before the overlay, and no world view blit is drawn", async () => {
+    test("with uiDraw=gpu the world view is drawn in the UI pass with the fills, after the overlay, and no world view blit is drawn", async () => {
         const source = new RecordingWorldViewSource();
         source.present({bitmap: {width: FRAME_WIDTH_PX, height: FRAME_HEIGHT_PX}, widthPx: FRAME_WIDTH_PX, heightPx: FRAME_HEIGHT_PX});
         const {device} = await render(DRAWS_ON_GPU, entityManager => {
@@ -414,8 +459,21 @@ describe("the gpu UI pass", () => {
         });
         const lastFrame = device.queue.submissions.at(-1)!.flatMap(buffer => [...buffer.passes]);
         const pipelineLabels = lastFrame.map(pass => pass.descriptor.label === OVERLAY_LABEL ? OVERLAY_LABEL : labelOf(pass.callsOf("setPipeline")[0]?.args[0]));
-        expect(pipelineLabels).toEqual([UI_GPU_DRAW_NAME, OVERLAY_LABEL]);
+        expect(pipelineLabels).toEqual([OVERLAY_LABEL, UI_GPU_DRAW_NAME]);
         expect(device.pipelines.some(pipeline => pipeline.label === WORLD_VIEW_NAME)).toBe(false);
+    });
+});
+
+describe("the gpu UI pass on a canvas that skips repeated frames", () => {
+    test("an unchanged UI drawn over the overlay repeats the presented frame, and changed text presents one new frame and then repeats it", async () => {
+        const rig = await renderSkippingRepeats();
+        expect(uiDrawPasses(rig.device).length).toBeGreaterThan(NO_PRESENTS);
+        const repeats = rig.surface.repeats;
+        expect(await presentsOver(rig, IDLE_FRAMES)).toBe(NO_PRESENTS);
+        expect(rig.surface.repeats - repeats).toBe(IDLE_FRAMES);
+        rig.world.entityManager.setComponent(rig.label, Object.assign(new UiText(), {text: CHANGED_LABEL, foreground: TextColor.YELLOW}));
+        expect(await presentsOver(rig, IDLE_FRAMES)).toBe(ONE_PRESENT);
+        expect(uiDrawPasses(rig.device).at(-1)!.callsOf("draw").length).toBeGreaterThan(NO_PRESENTS);
     });
 });
 

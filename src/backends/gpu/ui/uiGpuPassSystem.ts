@@ -11,7 +11,6 @@ import type {PartialRedrawPass} from "../../pixels/partialRedraw";
 import type {PixelFrameArea} from "../../pixels/pixelFrame";
 import {PixelFramebuffer} from "../../pixels/pixelFramebuffer";
 import {PixelPresenterResource} from "../../pixels/pixelPresenterResource";
-import {backgroundColorOf, PixelRenderSettings} from "../../pixels/pixelRenderSettings";
 import {PixelRenderSystemGroup} from "../../pixels/pixelRenderSystemGroup";
 import {NO_COMMAND_KINDS, UiCommandKindsDrawnElsewhere} from "../../pixels/uiCommandKindsDrawnElsewhere";
 import type {UiCommandKindClaim} from "../../pixels/uiCommandKindsDrawnElsewhere";
@@ -19,7 +18,7 @@ import {selectedUiGlyphSource} from "../../pixels/uiGlyphPlacement";
 import {UiPixelPassSystem} from "../../pixels/uiPixelPassSystem";
 import {gpuFrameOf} from "../gpuCanvasPixelPresenter";
 import {GpuDeviceResource} from "../gpuDeviceResource";
-import type {GpuFrame} from "../gpuFrame";
+import type {GpuFrame, GpuFrameUi} from "../gpuFrame";
 import {UiWorldViewGpuPassSystem} from "../uiWorldViewGpuPassSystem";
 import {drawsUiOnGpu} from "./uiGpuDrawParameter";
 import {UiGpuDrawing} from "./uiGpuDrawing";
@@ -27,7 +26,7 @@ import {UiGpuInstanceBuilder} from "./uiGpuInstanceBuilder";
 
 const NO_INSTANCES = 0;
 
-export class UiGpuPassSystem extends System implements PartialRedrawPass, UiCommandKindClaim {
+export class UiGpuPassSystem extends System implements PartialRedrawPass, UiCommandKindClaim, GpuFrameUi {
     public static readonly renderPass: RenderPassKind = "ui";
 
     private readonly _nodes = this.createEntityQuery([UiRect]);
@@ -35,6 +34,8 @@ export class UiGpuPassSystem extends System implements PartialRedrawPass, UiComm
     private readonly _pixelFontGlyphs = new PixelFontGlyphSource();
     private _gpu!: GpuDeviceResource;
     private _drawing: UiGpuDrawing | undefined;
+    private _builtWidthPx = 0;
+    private _builtHeightPx = 0;
 
     override systemGroup() {
         return PixelRenderSystemGroup;
@@ -84,14 +85,15 @@ export class UiGpuPassSystem extends System implements PartialRedrawPass, UiComm
             this._drawing?.drawNoInstances();
             return;
         }
-        const frame = this.presentedFrame();
-        const pass = frame.beginUnderlay(backgroundColorOf(resources.tryGet(PixelRenderSettings)), widthPx, heightPx);
-        this.drawing().draw(pass, frame, instances, builder.batches, builder.atlas, widthPx, heightPx);
-        pass.end();
+        this._builtWidthPx = widthPx;
+        this._builtHeightPx = heightPx;
+        this._drawing ??= new UiGpuDrawing(this._gpu.device);
+        this.presentedFrame().drawUi(this);
     }
 
-    private drawing(): UiGpuDrawing {
-        return this._drawing ??= new UiGpuDrawing(this._gpu.device);
+    public encodeUi(pass: GPURenderPassEncoder, frame: GpuFrame): void {
+        const builder = this._builder;
+        this._drawing?.draw(pass, frame, builder.instances, builder.batches, builder.atlas, this._builtWidthPx, this._builtHeightPx);
     }
 
     private presentedFrame(): GpuFrame {

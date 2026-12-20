@@ -2,7 +2,8 @@ import {describe, expect, test} from "../../engine/testing/harness";
 import {RGBA_BYTES_PER_PIXEL} from "../pixels/pixelFrame";
 import type {PixelFrame} from "../pixels/pixelFrame";
 import {MemoryPixelPresenter} from "../pixels/memoryPixelPresenter";
-import {clearColorOf, COMPOSE_WITHOUT_HDR_SCENE, DEPTH_FORMAT, GpuFrame, SPRITE_LAYER_DEPTH_LABEL, SPRITE_LAYER_FAR_DEPTH, SPRITE_LAYER_LABEL} from "./gpuFrame";
+import {clearColorOf, COMPOSE_WITHOUT_HDR_SCENE, DEPTH_FORMAT, GpuFrame, SPRITE_LAYER_DEPTH_LABEL, SPRITE_LAYER_FAR_DEPTH, SPRITE_LAYER_LABEL, UI_PASS_LABEL} from "./gpuFrame";
+import type {GpuFrameUi} from "./gpuFrame";
 import {linearClearColorOf} from "./gpuColorSpace";
 import {HDR_SCENE_FORMAT} from "./gpuSceneOutput";
 import {BLOOM_LEVEL_LABEL, bloomLevelPx, HDR_SCENE_LABEL} from "./gpuHdrTargets";
@@ -33,6 +34,9 @@ const TINY_WIDTH = 4, TINY_HEIGHT = 2;
 const LEVELS_FITTING_TINY = 1;
 const MANY_BLOOM_LEVELS = 6;
 const COMPOSED_PASS_LABEL = "composed";
+const SCENE_PASS_LABEL = "scene";
+const OVERLAY_PASS_LABEL = "overlay";
+const UI_VERTICES = 4;
 
 interface Composition {
     readonly targets: GpuHdrTargets;
@@ -46,6 +50,21 @@ class RecordingComposer implements GpuHdrSceneComposer {
     public compose(encoder: GPUCommandEncoder, targets: GpuHdrTargets, canvasView: GPUTextureView, canvasFormat: GPUTextureFormat): void {
         this.compositions.push({targets, canvasView, canvasFormat});
         encoder.beginRenderPass({label: COMPOSED_PASS_LABEL, colorAttachments: [{view: canvasView, loadOp: "clear", storeOp: "store"}]}).end();
+    }
+}
+
+interface EncodedUi {
+    readonly pass: FakeRenderPass;
+    readonly canvasWidthPx: number;
+    readonly canvasHeightPx: number;
+}
+
+class RecordingUi implements GpuFrameUi {
+    public readonly encoded: EncodedUi[] = [];
+
+    public encodeUi(pass: GPURenderPassEncoder, frame: GpuFrame): void {
+        this.encoded.push({pass: pass as unknown as FakeRenderPass, canvasWidthPx: frame.canvasWidthPx, canvasHeightPx: frame.canvasHeightPx});
+        pass.draw(UI_VERTICES);
     }
 }
 
@@ -342,6 +361,43 @@ describe("GpuFrame", () => {
         frame.finish(pixelFrame(0, 0));
         expect(device.queue.submissions.length).toBe(0);
         expect(frame.framesInFlight).toBe(0);
+    });
+
+    test("a frame's UI is encoded in its own pass after the overlay, loading and storing the canvas the overlay drew, once the canvas has the frame's size", () => {
+        const {device, canvas, context, frame} = rig();
+        const ui = new RecordingUi();
+        frame.drawUi(ui);
+        expect(device.encoders.length).toBe(0);
+        frame.finish(pixelFrame(RESIZED_WIDTH, RESIZED_HEIGHT));
+        const passes = device.submittedPasses;
+        expect(passes.map(pass => pass.descriptor.label)).toEqual([OVERLAY_PASS_LABEL, UI_PASS_LABEL]);
+        const attachment = colorAttachment(passes[1]);
+        expect([attachment.loadOp, attachment.storeOp, textureOf(attachment.view) === context.currentTextures[0]]).toEqual(["load", "store", true]);
+        expect(ui.encoded.map(({pass, canvasWidthPx, canvasHeightPx}) => [pass === passes[1], canvasWidthPx, canvasHeightPx])).toEqual([[true, RESIZED_WIDTH, RESIZED_HEIGHT]]);
+        expect([passes[1].callsOf("draw").map(call => call.args), passes[1].ended, device.queue.submissions.length]).toEqual([[[UI_VERTICES]], true, 1]);
+        expect([canvas.width, canvas.height]).toEqual([RESIZED_WIDTH, RESIZED_HEIGHT]);
+    });
+
+    test("the UI is drawn over the scene and the overlay, whenever in the frame it was handed over", () => {
+        const {device, frame} = rig();
+        const ui = new RecordingUi();
+        frame.drawUi(ui);
+        frame.beginScene(BACKGROUND, MULTISAMPLE_COUNT, WIDTH, HEIGHT, UNSCALED).end();
+        frame.finish(pixelFrame());
+        expect(device.submittedPasses.map(pass => pass.descriptor.label)).toEqual([SCENE_PASS_LABEL, OVERLAY_PASS_LABEL, UI_PASS_LABEL]);
+    });
+
+    test("a UI is drawn in the frame it was handed to only, and an empty frame drops it", () => {
+        const {device, frame} = rig();
+        const ui = new RecordingUi();
+        frame.drawUi(ui);
+        frame.finish(pixelFrame());
+        frame.finish(pixelFrame());
+        frame.drawUi(ui);
+        frame.finish(pixelFrame(0, 0));
+        frame.finish(pixelFrame());
+        expect(ui.encoded.length).toBe(1);
+        expect(device.submittedPasses.filter(pass => pass.descriptor.label === UI_PASS_LABEL).length).toBe(1);
     });
 
     test("dispose destroys the targets and the overlay texture", () => {
