@@ -11,6 +11,7 @@ import {
     UI_DRAW_Y,
 } from "../../engine/ui/node/uiDrawList";
 import type {UiDrawList} from "../../engine/ui/node/uiDrawList";
+import {snappedUiEdge} from "../../engine/ui/node/uiSnapping";
 import type {SnappedUiRect} from "../../engine/ui/node/uiSnapping";
 import {uiUnitWidthPx} from "./uiPixelScaleSnappingSystem";
 
@@ -33,4 +34,10 @@ export function snapCommandClip(list: UiDrawList, command: number, unitWidthPx: 
 export function snapCommandRect(list: UiDrawList, command: number, unitWidthPx: number, unitHeightPx: number, rect: SnappedUiRect): SnappedUiRect {
     const base = command * UI_DRAW_FLOATS, geometry = list.geometry;
     return rect.snapRect(geometry[base + UI_DRAW_X], geometry[base + UI_DRAW_Y], geometry[base + UI_DRAW_WIDTH], geometry[base + UI_DRAW_HEIGHT], unitWidthPx, unitHeightPx);
+}
+
+export function snapImageRect(list: UiDrawList, command: number, unitWidthPx: number, unitHeightPx: number, rect: SnappedUiRect): SnappedUiRect {
+    const base = command * UI_DRAW_FLOATS, geometry = list.geometry;
+    const left = snappedUiEdge(geometry[base + UI_DRAW_X], unitWidthPx), top = snappedUiEdge(geometry[base + UI_DRAW_Y], unitHeightPx);
+    return rect.set(left, top, left + snappedUiEdge(geometry[base + UI_DRAW_WIDTH], unitWidthPx), top + snappedUiEdge(geometry[base + UI_DRAW_HEIGHT], unitHeightPx));
 }
