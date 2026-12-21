@@ -401,7 +401,7 @@ describe("GpuSpritePassSystem", () => {
         await step(rig);
         expect(rig.errors).toEqual([]);
         const submitted = rig.device.queue.submissions.at(-1)!.flatMap(buffer => [...buffer.passes]);
-        expect(submitted.map(pass => pass.descriptor.label)).toEqual(["scene", SPRITE_LAYER_LABEL, "overlay"]);
+        expect(submitted.map(pass => pass.descriptor.label)).toEqual(["scene", SPRITE_LAYER_LABEL]);
         expect([...submitted[1].descriptor.colorAttachments][0]!.loadOp).toBe("load");
         expect([rig.canvas.width, rig.canvas.height]).toEqual([SIZE.widthPx * DEVICE_RENDER_SCALE, SIZE.heightPx * DEVICE_RENDER_SCALE]);
         const uniforms = lastUniforms(rig.device);

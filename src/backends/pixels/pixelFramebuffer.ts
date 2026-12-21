@@ -9,6 +9,8 @@ import type {PixelFrame} from "./pixelFrame";
 import type {PixelPresenterSize} from "./pixelPresenter";
 
 const ENDIANNESS_PROBE = 1;
+const NOT_DRAWN = 0;
+const BACKGROUND_DEPTH = Number.POSITIVE_INFINITY;
 const NOT_LITTLE_ENDIAN = "PixelFramebuffer writes RGBA bytes through a Uint32Array view and needs a little-endian platform";
 
 export const FRONTMOST_DEPTH = Number.NEGATIVE_INFINITY;
@@ -32,6 +34,7 @@ export class PixelFramebuffer extends Resource {
     private readonly _drawnTiles = new PixelDrawnTiles();
     private readonly _redrawArea = new SnappedUiRect();
     private _redrawsWholeFrame = true;
+    private _undrawnPixelOrNone: number | undefined;
 
     public constructor() {
         super();
@@ -75,10 +78,10 @@ export class PixelFramebuffer extends Resource {
         this._pixelsPerScreenUnitX = pixelsPerScreenUnitX;
         this._pixelsPerScreenUnitY = pixelsPerScreenUnitX * SCREEN_UNIT_HEIGHT_PER_WIDTH;
         const backgroundPixel = backgroundPixelOf(backgroundRgb, backgroundAlpha);
-        this._pixels.fill(backgroundPixel);
-        this._depth.fill(Number.POSITIVE_INFINITY);
+        const redraw = this._redrawArea.set(0, 0, this._widthPx, this._heightPx);
+        this.clearToBackground(redraw, backgroundPixel);
         this._drawnTiles.begin(this._widthPx, this._heightPx, backgroundPixel);
-        this._redrawArea.set(0, 0, this._widthPx, this._heightPx);
+        this._undrawnPixelOrNone = backgroundPixel;
         this._redrawsWholeFrame = true;
     }
 
@@ -86,13 +89,10 @@ export class PixelFramebuffer extends Resource {
         const redraw = this._redrawArea.set(area.left, area.top, area.right, area.bottom).clampTo(this._widthPx, this._heightPx);
         this._redrawsWholeFrame = false;
         if (redraw.isEmpty) return;
-        const backgroundPixel = backgroundPixelOf(backgroundRgb, backgroundAlpha), widthPx = this._widthPx;
+        const backgroundPixel = backgroundPixelOf(backgroundRgb, backgroundAlpha);
+        this.clearToBackground(redraw, backgroundPixel);
+        if (backgroundPixel !== this._undrawnPixelOrNone) this._undrawnPixelOrNone = undefined;
         this._drawnTiles.unmarkInside(redraw.left, redraw.top, redraw.right, redraw.bottom);
-        for (let y = redraw.top; y < redraw.bottom; y++) {
-            const rowStart = y * widthPx;
-            this._pixels.fill(backgroundPixel, rowStart + redraw.left, rowStart + redraw.right);
-            this._depth.fill(Number.POSITIVE_INFINITY, rowStart + redraw.left, rowStart + redraw.right);
-        }
     }
 
     public markDrawn(leftPx: number, topPx: number, rightPx: number, bottomPx: number): void {
@@ -156,8 +156,47 @@ export class PixelFramebuffer extends Resource {
         };
     }
 
+    private clearToBackground(area: SnappedUiRect, backgroundPixel: number): void {
+        if (backgroundPixel !== this._undrawnPixelOrNone) {
+            this.fillBackground(area.left, area.top, area.right, area.bottom, backgroundPixel);
+            return;
+        }
+        const tiles = this._drawnTiles, drawn = tiles.drawn, columns = tiles.columns, tilePx = tiles.tileSizePx;
+        const firstColumn = Math.floor(area.left / tilePx), endColumn = Math.ceil(area.right / tilePx);
+        const endRow = Math.ceil(area.bottom / tilePx);
+        for (let row = Math.floor(area.top / tilePx); row < endRow; row++) {
+            const rowStart = row * columns;
+            const top = Math.max(area.top, row * tilePx), bottom = Math.min(area.bottom, (row + 1) * tilePx);
+            let column = firstColumn;
+            while (column < endColumn) {
+                if (drawn[rowStart + column] === NOT_DRAWN) {
+                    column++;
+                    continue;
+                }
+                const runStart = column;
+                while (column < endColumn && drawn[rowStart + column] !== NOT_DRAWN) column++;
+                this.fillBackground(Math.max(area.left, runStart * tilePx), top, Math.min(area.right, column * tilePx), bottom, backgroundPixel);
+            }
+        }
+    }
+
+    private fillBackground(leftPx: number, topPx: number, rightPx: number, bottomPx: number, backgroundPixel: number): void {
+        const widthPx = this._widthPx, pixels = this._pixels, depth = this._depth;
+        if (leftPx === 0 && rightPx === widthPx) {
+            pixels.fill(backgroundPixel, topPx * widthPx, bottomPx * widthPx);
+            depth.fill(BACKGROUND_DEPTH, topPx * widthPx, bottomPx * widthPx);
+            return;
+        }
+        for (let y = topPx; y < bottomPx; y++) {
+            const rowStart = y * widthPx;
+            pixels.fill(backgroundPixel, rowStart + leftPx, rowStart + rightPx);
+            depth.fill(BACKGROUND_DEPTH, rowStart + leftPx, rowStart + rightPx);
+        }
+    }
+
     private resize(widthPx: number, heightPx: number): void {
         if (widthPx === this._widthPx && heightPx === this._heightPx) return;
+        this._undrawnPixelOrNone = undefined;
         this._widthPx = widthPx;
         this._heightPx = heightPx;
         const pixelCount = widthPx * heightPx;

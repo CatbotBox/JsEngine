@@ -10,6 +10,7 @@ import {installDomInput} from "./domInput";
 import {DomUiHost} from "./domUiHost";
 import type {DomUiHostDisplay} from "./domUiHost";
 import type {PageHostFeature} from "./pageHostFeature";
+import {pageSessionStorage, reloadWithPixelsBackend, showGpuDeviceLostNotice, takeGpuDeviceLostNotice} from "./gpuDeviceLostReload";
 
 declare const JSENGINE_DEV_RELOAD: boolean;
 
@@ -109,8 +110,13 @@ export class PageLeaving {
     }
 }
 
+function warnOnConsole(notice: string): void {
+    console.warn(notice);
+}
+
 export function startWorldPage(workerUrl: string, name: string, createDisplay: PageDisplayFactory, features: readonly PageHostFeature[] = NO_PAGE_HOST_FEATURES): void {
     const play = document.getElementById("play")!;
+    showGpuDeviceLostNotice(play, takeGpuDeviceLostNotice(pageSessionStorage()), warnOnConsole);
     play.addEventListener("click", () => {
         play.remove();
         for (const feature of features) feature.unlock?.();
@@ -129,6 +135,7 @@ function start(workerUrl: string, name: string, createDisplay: PageDisplayFactor
         requestedRasterWorkers: requestedRasterWorkersFromQuery(location.search),
         query: location.search,
         onQuit: () => leaving.quit(),
+        onGpuDeviceLost: message => reloadWithPixelsBackend(message, location, pageSessionStorage(), warnOnConsole),
         uiHost,
     });
     leaving.follow(page);

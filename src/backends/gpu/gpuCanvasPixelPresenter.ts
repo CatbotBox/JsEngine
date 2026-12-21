@@ -14,6 +14,7 @@ export type GpuCanvasPresenterFactory = (canvas: OffscreenCanvas, surface: GpuCa
 
 export class GpuCanvasPixelPresenter implements PixelPresenter {
     public readonly overlaysScene = true;
+    public readonly holdsPresentedFrame = true;
 
     public constructor(
         private readonly surface: GpuCanvasPresenterSurface,
@@ -56,8 +57,12 @@ export class GpuCanvasPixelPresenter implements PixelPresenter {
     }
 
     public present(frame: PixelFrame): void {
-        if (this.frame.finish(frame) === FRAME_REPEATED) this.surface.repeatPresentedFrame?.();
+        if (this.frame.finish(frame) === FRAME_REPEATED) this.repeatPresentedFrame();
         else this.reportScreenUnit(frame.pixelsPerScreenUnitX, frame.pixelsPerScreenUnitY);
+    }
+
+    public repeatPresentedFrame(): void {
+        this.surface.repeatPresentedFrame?.();
     }
 
     public forgetPresentedFrame(): void {

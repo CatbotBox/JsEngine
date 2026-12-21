@@ -11,12 +11,14 @@ import {bootEditor} from "./editorAppFrames/editorBoot";
 import type {BootedEditor} from "./editorAppFrames/editorBoot";
 import {EDITOR_SCENARIOS} from "./editorAppFrames/editorScenarios";
 import type {EditorScenario} from "./editorAppFrames/editorScenarios";
+import {measureGpuUiBuild} from "./editorAppFrames/gpuUiBuild";
 
 const SIZES = [{widthPx: 1600, heightPx: 900}, {widthPx: 2560, heightPx: 1440}];
 const PROJECT = "demo/2d";
 const GRAPH = "blueprints/playerMovement.blueprint.json";
 const WORKSPACE_STEPS = 4000;
 const SETTLE_STEPS = 200;
+const ZOOM_SETTLE_STEPS = 20;
 const MEASURED_FRAMES = 120;
 const WARMUP_FRAMES = 20;
 const FRAME_GAP_MS = 4;
@@ -91,6 +93,7 @@ async function runSize(sizeText: string): Promise<void> {
     if (screenshotIndex >= 0) saveScreenshot(editor.world, process.argv[screenshotIndex + 1]);
     console.log(`${widthPx}x${heightPx}`);
     for (const scenario of EDITOR_SCENARIOS) console.log(`  ${await measure(editor, scenario)}`);
+    console.log(`  ${await measureGpuUiBuild(editor.world, MEASURED_FRAMES, () => stepFor(editor.world, ZOOM_SETTLE_STEPS))}`);
     console.log(`  ${await idleLoopFramesPerSecond(editor.world)}`);
     process.exit(0);
 }

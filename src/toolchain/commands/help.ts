@@ -35,7 +35,7 @@ export const USAGE = `jsengine <command> [options] (runs under bun)
             [--smoke-steps <steps>]             window --smoke only: then clicks, types and captures by position, e.g.
                                                 "click:60,12;wait:500;key:Escape;type:text;double:220,690;shot:<png>"
             [--device-pixel-ratio <n>]          window --smoke only: changes the device pixel ratio while running, then checks the canvas refits
-            [--app]                             opens the engine-drawn editor (src/editor/app) instead; no --flows
+            [--app]                             opens the engine-drawn editor (src/editor/app) instead, on gpu (pixels without WebGPU); no --flows
             [--nested-project <dir>]            --app and terminal only: the project an edited editor app opens (else its start screen)
             [--share] [--host <addr>] [--port <n>] [--share-builds]
                                                 also serves the project to editors on other machines (default ${DEFAULT_SHARE_HOST}:${DEFAULT_SHARE_PORT})

@@ -212,6 +212,10 @@ export class PageConnection {
         this.scope.postMessage({type: "error", message: error instanceof Error ? error.message : String(error)});
     }
 
+    public reportGpuDeviceLost(message: string): void {
+        this.scope.postMessage({type: "gpuDeviceLost", message});
+    }
+
     private cellSurface(): CellSurfaceSize {
         const surface = this.surface;
         if (surface.kind !== "cells") throw surfaceMismatch(surface, "cells");

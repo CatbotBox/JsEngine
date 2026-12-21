@@ -20,7 +20,7 @@ export async function requestGpuDevice(page: PageConnection, repeatedFrameSkippi
     if (gpu === undefined) throw new Error(webGpuUnavailableMessage("navigator.gpu is missing"));
     const canvas = page.gpuCanvas();
     try {
-        return await GpuDeviceResource.request(canvas, gpu, message => page.fail(message), repeatedFrameSkippingOrNone);
+        return await GpuDeviceResource.request(canvas, gpu, message => page.reportGpuDeviceLost(message), repeatedFrameSkippingOrNone);
     } catch (error) {
         throw new Error(webGpuUnavailableMessage(messageOf(error)));
     }

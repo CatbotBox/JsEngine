@@ -3,7 +3,7 @@ export type {ReadonlyUiLines} from "./uiLines";
 export {ClippedLine} from "./uiLineClip";
 export {UiLineWalk} from "./uiLineWalk";
 export {UiLinesPainter} from "./uiLinesPainter";
-export type {UiLineDirection, UiLineStyle} from "./uiLinesPainter";
+export type {UiLineDirection, UiLineSink, UiLineStyle} from "./uiLinesPainter";
 export {UiLinesDrawer} from "./uiLinesDrawer";
 export type {UiLinesPainterFactory} from "./uiLinesDrawer";
 export {UI_LINES_SCHEMA_ENTRY} from "./uiLinesSchema";

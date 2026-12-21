@@ -15,27 +15,27 @@ export class UiWorldViewPixelPainter implements UiDrawPainter<PixelFramebuffer> 
     private _frameHeightPx = 0;
     private readonly _shown = new UiWorldViewShownFrame();
 
-    public constructor(private readonly _view: ReadonlyUiWorldView, private readonly _drawer: UiWorldViewDrawer) {
+    public constructor(public readonly view: ReadonlyUiWorldView, private readonly _drawer: UiWorldViewDrawer) {
     }
 
     public contentVersion(): number {
-        return this._shown.versionOf(this._view);
+        return this._shown.versionOf(this.view);
     }
 
     public stillShown(area: SnappedUiRect): void {
-        const source = this._view.source;
+        const source = this.view.source;
         if (source === undefined) return;
-        this._drawer.painted(this._view, area.right - area.left, area.bottom - area.top);
+        this._drawer.painted(this.view, area.right - area.left, area.bottom - area.top);
         if (this.wordsOf(source.frame) !== undefined) source.frameShown();
     }
 
     public paint(framebuffer: PixelFramebuffer, area: SnappedUiRect, clip: SnappedUiRect): void {
-        const source = this._view.source;
+        const source = this.view.source;
         if (source === undefined) return;
-        this._drawer.painted(this._view, area.right - area.left, area.bottom - area.top);
+        this._drawer.painted(this.view, area.right - area.left, area.bottom - area.top);
         const words = this.wordsOf(source.frame);
         if (words === undefined) return;
-        const scale = worldViewPixelScaleOf(this._view);
+        const scale = worldViewPixelScaleOf(this.view);
         const left = Math.max(area.left, clip.left), top = Math.max(area.top, clip.top);
         const right = Math.min(area.right, clip.right, area.left + this._frameWidthPx * scale);
         const bottom = Math.min(area.bottom, clip.bottom, area.top + this._frameHeightPx * scale);

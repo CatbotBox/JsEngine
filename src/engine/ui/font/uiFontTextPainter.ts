@@ -7,9 +7,7 @@ import {UI_DRAW_FLOATS, UI_DRAW_X, UI_DRAW_Y} from "../node/uiDrawList";
 import type {UiDrawList} from "../node/uiDrawList";
 import {snappedUiEdge} from "../node/uiSnapping";
 import type {SnappedUiRect} from "../node/uiSnapping";
-import type {UiPixelPaintTarget} from "../node/uiPixelPaintTarget";
-import type {UiTextPainter} from "../text/textPainter";
-import {blitFontGlyph} from "./fontGlyphBlit";
+import type {UiGlyphSink, UiTextPainter} from "../text/textPainter";
 
 export function centredBaselinePx(rowHeightPx: number, ascentPx: number, descentPx: number): number {
     return Math.round((rowHeightPx - ascentPx - descentPx) * HALF + ascentPx);
@@ -20,17 +18,20 @@ export class UiFontTextPainter extends Resource implements UiTextPainter {
         super();
     }
 
-    public paint(target: UiPixelPaintTarget, list: UiDrawList, command: number, unitWidthPx: number, unitHeightPx: number, clip: Readonly<SnappedUiRect>, rgb: number, depth: number): void {
+    public placeGlyphs(list: UiDrawList, command: number, unitWidthPx: number, unitHeightPx: number, clip: Readonly<SnappedUiRect>, rgb: number, sink: UiGlyphSink): void {
         const face = this.face, geometry = list.geometry, glyphs = list.glyphs, base = command * UI_DRAW_FLOATS;
-        const shownRgb = TextColor.isDefault(list.colors[command] as TextColor) ? this.defaultRgb : rgb;
         const fontPx = face.fontPxForRow(unitHeightPx);
         const rowTopPx = snappedUiEdge(geometry[base + UI_DRAW_Y], unitHeightPx);
         const baselinePx = rowTopPx + centredBaselinePx(unitHeightPx, face.ascentPerEm * fontPx, face.descentPerEm * fontPx);
         const start = list.glyphStarts[command], end = start + list.glyphCounts[command];
+        sink.beginGlyphRun(face, fontPx, TextColor.isDefault(list.colors[command] as TextColor) ? this.defaultRgb : rgb);
         let penUnits = geometry[base + UI_DRAW_X];
         for (let glyph = start; glyph < end; glyph++) {
-            const codePoint = glyphs[glyph];
-            blitFontGlyph(target, face.glyph(codePoint, fontPx), snappedUiEdge(penUnits, unitWidthPx), baselinePx, clip, shownRgb, depth);
+            const codePoint = glyphs[glyph], placed = face.glyph(codePoint, fontPx);
+            const leftPx = snappedUiEdge(penUnits, unitWidthPx) + placed.leftPx, topPx = baselinePx + placed.topPx;
+            if (clip.overlaps(leftPx, topPx, leftPx + placed.widthPx, topPx + placed.heightPx)) {
+                sink.placeGlyph(codePoint, placed.mask, placed.widthPx, placed.heightPx, leftPx, topPx);
+            }
             penUnits += face.advanceUnits(codePoint);
         }
     }
