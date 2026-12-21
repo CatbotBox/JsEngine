@@ -38,13 +38,13 @@ import {PixelFramebuffer} from "../../pixels/pixelFramebuffer";
 import {RGBA_BYTES_PER_PIXEL} from "../../pixels/pixelFrame";
 import {OPAQUE_ALPHA, TRANSPARENT_ALPHA} from "../../pixels/pixelPacking";
 import {PIXELS_UI_LINES_PASSES} from "../../pixels/pixelsUiLinesPasses";
-import {PIXELS_UI_PASSES} from "../../pixels/pixelsUiPasses";
 import {PIXELS_UI_TOGGLE_PASSES} from "../../pixels/pixelsUiTogglePasses";
 import {installGpuBackend} from "../gpuBackend";
 import {GpuCanvasPixelPresenter} from "../gpuCanvasPixelPresenter";
 import {GpuDeviceResource} from "../gpuDeviceResource";
 import {GpuFrame, UI_PASS_LABEL} from "../gpuFrame";
 import {GPU_BUFFER_USAGE, GPU_TEXTURE_USAGE} from "../gpuTypes";
+import {GPU_UI_PASSES} from "../gpuUiPasses";
 import {GPU_UI_WORLD_VIEW_PASSES} from "../gpuUiWorldViewPasses";
 import {repeatedFrameSkipping} from "../gpuRepeatedFrames";
 import {ConsoleRecorder} from "../testing/consoleRecorder";
@@ -117,7 +117,8 @@ const TOGGLE_LABEL = "Log";
 const FILL_RGB = 0x203040, IMAGE_RGB = 0x336699;
 const CHECKBOX = "checkbox";
 const CHECKED = true;
-const MIXED_PASSES: readonly RenderPassCtor[] = [...PIXELS_UI_PASSES, ...PIXELS_UI_TOGGLE_PASSES, ...PIXELS_UI_LINES_PASSES, UiGpuPassSystem, ...GPU_UI_WORLD_VIEW_PASSES];
+const UI_PASSES: readonly RenderPassCtor[] = [...GPU_UI_PASSES, ...GPU_UI_WORLD_VIEW_PASSES];
+const MIXED_PASSES: readonly RenderPassCtor[] = [...GPU_UI_PASSES, ...GPU_UI_WORLD_VIEW_PASSES, ...PIXELS_UI_LINES_PASSES, ...PIXELS_UI_TOGGLE_PASSES];
 const TEXTURED_IMAGE_AND_CHECKBOX = 2;
 const ONE_LINE = 1;
 const FIRST_BATCH_INSTANCES = 3, SECOND_BATCH_INSTANCES = 2, THIRD_BATCH_INSTANCES = 1;
@@ -172,7 +173,7 @@ async function renderSkippingRepeats(): Promise<RepeatingRig> {
     const gpu = new GpuDeviceResource(skipping.device, new GpuFrame(skipping.device, context, canvas, FORMAT, releaseNothing, skipping.frameRepeats()));
     const surface = new RepeatingSurface(SIZE);
     const world = new World({platform: new MemoryPlatform()});
-    installGpuBackend(world, gpu, new GpuCanvasPixelPresenter(surface, gpu, ignore), [...PIXELS_UI_PASSES, UiGpuPassSystem]);
+    installGpuBackend(world, gpu, new GpuCanvasPixelPresenter(surface, gpu, ignore), GPU_UI_PASSES);
     world.entityManager.createEntity("camera", [new Camera()]);
     const label = createPanel(world.entityManager);
     await settle(world, device);
@@ -186,7 +187,7 @@ async function renderOnKeptCanvas(build: (entityManager: EntityManager) => void)
     const gpu = new GpuDeviceResource(device, new GpuFrame(device, context, canvas, FORMAT));
     const surface = new RepeatingSurface(SIZE);
     const world = new World({platform: new MemoryPlatform()});
-    installGpuBackend(world, gpu, new GpuCanvasPixelPresenter(surface, gpu, ignore), [...PIXELS_UI_PASSES, UiGpuPassSystem, ...GPU_UI_WORLD_VIEW_PASSES]);
+    installGpuBackend(world, gpu, new GpuCanvasPixelPresenter(surface, gpu, ignore), UI_PASSES);
     world.entityManager.createEntity("camera", [new Camera()]);
     build(world.entityManager);
     await settle(world, device);
@@ -289,7 +290,7 @@ function uiTextureWrites(device: FakeGpuDevice): number {
     return device.queue.textureWrites.filter(write => write.texture.descriptor.label === UI_GPU_TEXTURE_NAME).length;
 }
 
-async function render(build: (entityManager: EntityManager) => void = createPanel, passes: readonly RenderPassCtor[] = [...PIXELS_UI_PASSES, UiGpuPassSystem, ...GPU_UI_WORLD_VIEW_PASSES]): Promise<Rendered> {
+async function render(build: (entityManager: EntityManager) => void = createPanel, passes: readonly RenderPassCtor[] = UI_PASSES): Promise<Rendered> {
     recorders.push(new ConsoleRecorder());
     const device = new FakeGpuDevice();
     const canvas = new FakeCanvas();
@@ -360,7 +361,7 @@ function lastWriteTo(device: FakeGpuDevice, buffer: FakeGpuBuffer): number[] {
 }
 
 describe("the gpu UI pass", () => {
-    test("the CPU pass leaves fills and text transparent", async () => {
+    test("the CPU overlay holds no fill and no text", async () => {
         const {world} = await render();
         expect(fillPixelAlpha(world)).toBe(TRANSPARENT_ALPHA);
         expect(opaqueTextPixels(world)).toBe(NO_PIXELS);
@@ -421,22 +422,23 @@ describe("the gpu UI pass", () => {
         expect(fillPixelAlpha(world)).toBe(TRANSPARENT_ALPHA);
     });
 
-    test("disabling the pass hands the fills back to the CPU pass in full", async () => {
+    test("disabling the pass presents a frame without the UI, the CPU overlay still empty", async () => {
         const {world, device} = await render();
-        const drawnBefore = uiDrawPasses(device).length;
+        const drawnBefore = uiDrawPasses(device).length, submittedBefore = device.queue.submissions.length;
         world.tryGetSystem(UiGpuPassSystem)!.enabled = false;
         await settle(world, device);
         expect(uiDrawPasses(device).length).toBe(drawnBefore);
-        expect(fillPixelAlpha(world)).toBe(OPAQUE_ALPHA);
+        expect(device.queue.submissions.length).toBeGreaterThan(submittedBefore);
+        expect(fillPixelAlpha(world)).toBe(TRANSPARENT_ALPHA);
     });
 
-    test("removing the pass destroys its buffers and hands the fills back to the CPU pass", async () => {
+    test("removing the pass destroys its buffers and leaves the CPU overlay empty", async () => {
         const {world, device} = await render();
         world.removeSystem(UiGpuPassSystem);
         world.resources.getOrCreate(FrameRedraw).request();
         await settle(world, device);
         expect(uiDrawBuffers(device, GPU_BUFFER_USAGE.STORAGE | GPU_BUFFER_USAGE.UNIFORM).every(buffer => buffer.destroyed)).toBe(true);
-        expect(fillPixelAlpha(world)).toBe(OPAQUE_ALPHA);
+        expect(fillPixelAlpha(world)).toBe(TRANSPARENT_ALPHA);
     });
 
     test("the world view is drawn in the UI pass with the fills, and the empty overlay is not drawn", async () => {
@@ -506,13 +508,10 @@ describe("the gpu UI pass on a canvas that keeps its presented frame", () => {
 });
 
 describe("the gpu UI pass with box paint, images and painters", () => {
-    test("the CPU pass leaves everything transparent, the lines too, and the gpu UI pass claims every painter and draws the line", async () => {
+    test("the CPU overlay holds nothing, the lines neither, and the gpu UI pass draws the line", async () => {
         const {world} = await render(createMixedScene, MIXED_PASSES);
         expect([alphaAtUnit(world, BOX_PAINT), alphaAtUnit(world, IMAGE_AT), lineAlpha(world)]).toEqual([TRANSPARENT_ALPHA, TRANSPARENT_ALPHA, TRANSPARENT_ALPHA]);
         expect(opaqueOutsideLines(world)).toBe(NO_PIXELS);
-        const pass = world.tryGetSystem(UiGpuPassSystem)!, list = world.resources.get(UiDrawList);
-        const painters = list.painters.filter(painter => painter !== undefined);
-        expect(painters.map(painter => pass.claimsPainter(painter))).toEqual([true, true, true]);
         expect(instancesOfKind(builtFrom(world), UI_GPU_LINE)).toBe(ONE_LINE);
     });
 

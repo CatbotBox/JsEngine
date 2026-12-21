@@ -1,5 +1,4 @@
 import {System} from "../../engine/core";
-import type {SystemCtor} from "../../engine/core";
 import type {RedrawAwarePass} from "../../engine/rendering/frameRedraw";
 import {NOTHING_CHANGED} from "./partialRedraw";
 import type {PartialRedrawPass} from "./partialRedraw";
@@ -9,7 +8,6 @@ import {UiLines} from "../../engine/ui/lines/uiLines";
 import {UiLinesDrawer} from "../../engine/ui/lines/uiLinesDrawer";
 import {UiContentDrawers} from "../../engine/ui/node/uiContentDrawers";
 import {PixelRenderSystemGroup} from "./pixelRenderSystemGroup";
-import {UiPixelPassSystem} from "./uiPixelPassSystem";
 import {UiLinesPixelPainter} from "./uiLinesPixelPainter";
 
 export class UiLinesPixelPassSystem extends System implements RedrawAwarePass, PartialRedrawPass {
@@ -28,10 +26,6 @@ export class UiLinesPixelPassSystem extends System implements RedrawAwarePass, P
 
     override systemGroup() {
         return PixelRenderSystemGroup;
-    }
-
-    override updateAfter(): readonly SystemCtor<System>[] {
-        return [UiPixelPassSystem];
     }
 
     protected onCreate() {

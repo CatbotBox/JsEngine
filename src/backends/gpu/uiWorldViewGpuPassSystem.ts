@@ -10,7 +10,9 @@ import {NOTHING_CHANGED} from "../pixels/partialRedraw";
 import type {PartialRedrawPass} from "../pixels/partialRedraw";
 import type {PixelFrameArea} from "../pixels/pixelFrame";
 import {PixelRenderSystemGroup} from "../pixels/pixelRenderSystemGroup";
+import {UiGpuPainterEncoders} from "./ui/uiGpuPainterEncoders";
 import {UiGpuPassSystem} from "./ui/uiGpuPassSystem";
+import {UiWorldViewGpuEncoder} from "./ui/uiWorldViewGpuEncoder";
 import {UiWorldViewGpuPainter} from "./uiWorldViewGpuPainter";
 
 export class UiWorldViewGpuPassSystem extends System implements RedrawAwarePass, PartialRedrawPass {
@@ -18,6 +20,7 @@ export class UiWorldViewGpuPassSystem extends System implements RedrawAwarePass,
 
     private readonly _views = this.createEntityQuery([UiWorldView]);
     private readonly _drawer = new UiWorldViewDrawer(this, (view, drawer) => new UiWorldViewGpuPainter(view, drawer));
+    private readonly _encoder = new UiWorldViewGpuEncoder();
 
     public drawsSameAsLastFrame(): boolean {
         return true;
@@ -38,10 +41,12 @@ export class UiWorldViewGpuPassSystem extends System implements RedrawAwarePass,
     protected onCreate() {
         this.requireAnyForUpdate(this._views);
         this.world.resources.getOrCreate(UiContentDrawers).add(this._drawer);
+        this.world.resources.getOrCreate(UiGpuPainterEncoders).add(this._encoder);
     }
 
     protected override onDestroy(): void {
         this.world.resources.tryGet(UiContentDrawers)?.remove(this._drawer);
+        this.world.resources.tryGet(UiGpuPainterEncoders)?.remove(this._encoder);
     }
 
     onUpdate() {

@@ -3,19 +3,10 @@ import type {GlyphSource} from "../../../engine/rendering/text/glyphSource";
 import {placeUiBoxPaint} from "../../../engine/ui/boxPaint/uiBoxPaintPlacement";
 import {UiBoxPaintPainter} from "../../../engine/ui/boxPaint/uiBoxPaintPainter";
 import {UiLinesPainter} from "../../../engine/ui/lines/uiLinesPainter";
-import {
-    UI_DRAW_BORDER,
-    UI_DRAW_CARET,
-    UI_DRAW_FILL,
-    UI_DRAW_FONT_TEXT,
-    UI_DRAW_IMAGE,
-    UI_DRAW_PAINTER,
-    UI_DRAW_TEXT,
-} from "../../../engine/ui/node/uiDrawList";
+import {UI_DRAW_FONT_TEXT, UI_DRAW_IMAGE, UI_DRAW_PAINTER, UI_DRAW_TEXT} from "../../../engine/ui/node/uiDrawList";
 import type {UiDrawList, UiDrawPainter} from "../../../engine/ui/node/uiDrawList";
 import {SnappedUiRect} from "../../../engine/ui/node/uiSnapping";
 import type {UiGlyphSink} from "../../../engine/ui/text/textPainter";
-import {commandKindsOf, includesCommandKind} from "../../pixels/uiCommandKindsDrawnElsewhere";
 import {commandUnitWidthPx, snapCommandClip, snapCommandRect, snapImageRect, unitHeightPxOf} from "../../pixels/uiCommandSnapping";
 import {placeUiGlyphs} from "../../pixels/uiGlyphPlacement";
 import {placeUiShape, SQUARE_CORNER_RADIUS_PX} from "../../pixels/uiShapePlacement";
@@ -24,20 +15,17 @@ import {UiBoxPaintGpuEncoder} from "./uiBoxPaintGpuEncoder";
 import {UI_GLYPH_BLANK, UI_GLYPH_NO_ROOM, UiGlyphAtlas} from "./uiGlyphAtlas";
 import type {UiGlyphTable} from "./uiGlyphAtlas";
 import {fitsUiGpuTexture, UiGpuBatches} from "./uiGpuBatches";
-import type {UiGpuTextureSource} from "./uiGpuBatches";
+import type {UiGpuBatchTexture, UiGpuTextureSource} from "./uiGpuBatches";
 import {UI_GPU_ALL_EDGES, UI_GPU_FILL, UI_GPU_NO_ALPHA, UI_GPU_ROUNDED_FILL, uiGpuAlphaOf, uiGpuColorOf, UiGpuInstances, uiGpuTextureSizeOf} from "./uiGpuInstances";
+import type {UiGpuPainterEncoderList, UiGpuViewSink} from "./uiGpuPainterEncoders";
 import {UiGpuPainterTextures} from "./uiGpuPainterTextures";
 import {UiLinesGpuEncoder} from "./uiLinesGpuEncoder";
-import {placeGpuWorldView, UiWorldViewGpuEncoder} from "./uiWorldViewGpuEncoder";
-import type {UiGpuWorldViewPlacement} from "./uiWorldViewGpuEncoder";
 
 const NO_COLOR = 0;
 const UNTINTED_OPAQUE = uiGpuColorOf(WHITE_RGB, CHANNEL_MAX);
+const NO_PAINTER_ENCODERS: UiGpuPainterEncoderList = {encoders: []};
 
-export type UiGpuPainterCheck = (painterOrNone: UiDrawPainter | undefined) => boolean;
-
-export class UiGpuInstanceBuilder implements UiShapeSink, UiGlyphSink {
-    public readonly drawnCommandKinds = commandKindsOf([UI_DRAW_FILL, UI_DRAW_BORDER, UI_DRAW_CARET, UI_DRAW_TEXT, UI_DRAW_FONT_TEXT, UI_DRAW_IMAGE, UI_DRAW_PAINTER]);
+export class UiGpuInstanceBuilder implements UiShapeSink, UiGlyphSink, UiGpuViewSink {
     public readonly instances = new UiGpuInstances();
     public readonly batches = new UiGpuBatches();
     public readonly painterTextures = new UiGpuPainterTextures();
@@ -47,24 +35,15 @@ export class UiGpuInstanceBuilder implements UiShapeSink, UiGlyphSink {
     private readonly _textureRect = new SnappedUiRect();
     private readonly _boxPaint = new UiBoxPaintGpuEncoder(this.instances, this._clip);
     private readonly _lines = new UiLinesGpuEncoder();
-    private readonly _worldViews = new UiWorldViewGpuEncoder(this.instances, this.batches);
     private _glyphs: UiGlyphTable = new Map();
     private _glyphColor = NO_COLOR;
     private _atlasFull = false;
 
-    public constructor(
-        public readonly atlas: UiGlyphAtlas = new UiGlyphAtlas(),
-        private readonly _placeWorldView: UiGpuWorldViewPlacement = placeGpuWorldView,
-        private readonly _leftOnCpuOrNone?: UiGpuPainterCheck,
-    ) {
+    public constructor(public readonly atlas: UiGlyphAtlas = new UiGlyphAtlas(), private readonly _encoders: UiGpuPainterEncoderList = NO_PAINTER_ENCODERS) {
     }
 
     public get drawnPainterCommands(): readonly number[] {
         return this._drawnPainterCommands;
-    }
-
-    public drawsPainter(painterOrNone: UiDrawPainter | undefined): boolean {
-        return this._leftOnCpuOrNone?.(painterOrNone) !== true;
     }
 
     public build(list: UiDrawList, widthPx: number, heightPx: number, pixelsPerScreenUnitX: number, cellGlyphs: GlyphSource): UiGpuInstances {
@@ -102,16 +81,21 @@ export class UiGpuInstanceBuilder implements UiShapeSink, UiGlyphSink {
         this.instances.pushGlyph(leftPx, topPx, leftPx + maskWidthPx, topPx + maskHeightPx, this._clip, this._glyphColor, origin);
     }
 
+    public placeViewTexture(texture: UiGpuBatchTexture, textureWidthPx: number, textureHeightPx: number, extent: SnappedUiRect, visible: SnappedUiRect): void {
+        if (visible.isEmpty || extent.isEmpty || !fitsUiGpuTexture(textureWidthPx, textureHeightPx)) return;
+        this.batches.bind(texture, this.instances.count);
+        this.instances.pushWorldView(extent.left, extent.top, extent.right, extent.bottom, visible, uiGpuTextureSizeOf(textureWidthPx, textureHeightPx));
+    }
+
     private buildOnce(list: UiDrawList, widthPx: number, heightPx: number, pixelsPerScreenUnitX: number, cellGlyphs: GlyphSource): void {
         this.instances.clear();
         this.batches.clear();
         this.painterTextures.beginBuild();
         this._drawnPainterCommands.length = 0;
         this._atlasFull = false;
-        const kinds = list.kinds, drawnKinds = this.drawnCommandKinds;
+        const kinds = list.kinds;
         for (let command = 0; command < list.count; command++) {
             const kind = kinds[command];
-            if (!includesCommandKind(drawnKinds, kind) || (kind === UI_DRAW_PAINTER && !this.drawsPainter(list.painters[command]))) continue;
             const unitWidthPx = commandUnitWidthPx(list, command, pixelsPerScreenUnitX);
             const unitHeightPx = unitHeightPxOf(unitWidthPx);
             const clip = snapCommandClip(list, command, unitWidthPx, unitHeightPx, widthPx, heightPx, this._clip);
@@ -137,7 +121,7 @@ export class UiGpuInstanceBuilder implements UiShapeSink, UiGlyphSink {
     }
 
     private placePainter(painterOrNone: UiDrawPainter | undefined, area: SnappedUiRect, pixelsPerScreenUnitX: number): void {
-        if (painterOrNone === undefined || this._placeWorldView(painterOrNone, area, this._clip, this._worldViews)) return;
+        if (painterOrNone === undefined || this.placedByEncoder(painterOrNone, area)) return;
         if (!this._clip.overlaps(area.left, area.top, area.right, area.bottom)) return;
         if (painterOrNone instanceof UiBoxPaintPainter) {
             placeUiBoxPaint(painterOrNone, area, this._boxPaint);
@@ -151,6 +135,11 @@ export class UiGpuInstanceBuilder implements UiShapeSink, UiGlyphSink {
         if (texture === undefined || texture.blank) return;
         const left = area.left + texture.offsetXPx, top = area.top + texture.offsetYPx;
         this.pushTexture(texture, this._textureRect.set(left, top, left + texture.sizeX, top + texture.sizeY), UNTINTED_OPAQUE);
+    }
+
+    private placedByEncoder(painter: UiDrawPainter, area: SnappedUiRect): boolean {
+        for (const encoder of this._encoders.encoders) if (encoder.place(painter, area, this._clip, this)) return true;
+        return false;
     }
 
     private pushTexture(texture: UiGpuTextureSource, rect: SnappedUiRect, color: number): void {

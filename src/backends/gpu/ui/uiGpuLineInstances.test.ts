@@ -9,7 +9,6 @@ import {UiDrawList} from "../../../engine/ui/node/uiDrawList";
 import {SnappedUiRect} from "../../../engine/ui/node/uiSnapping";
 import {uiLineBrushBox, uiLineBrushPx} from "../../pixels/uiLineBrush";
 import {UiLinesPixelPainter} from "../../pixels/uiLinesPixelPainter";
-import {uiGpuBuilderForPixelsWorld} from "../testing/uiGpuFrameCapture";
 import {decodedRgbOf, decodeUiGpuInstance} from "../testing/uiGpuReferenceRaster";
 import type {DecodedUiGpuInstance} from "../testing/uiGpuReferenceRaster";
 import {UiGpuInstanceBuilder} from "./uiGpuInstanceBuilder";
@@ -47,20 +46,24 @@ const LINES_AREA = {
 };
 
 class OtherBackendLinesPainter extends UiLinesPainter<undefined> {
-    public constructor() {
-        super(new UiLines());
+    public constructor(lines: UiLines) {
+        super(lines);
     }
 
     public drawLine(): void {
     }
 }
 
-function linesPainter(draw: (lines: UiLines) => void): UiLinesPixelPainter {
+function placedLines<Painter extends UiLinesPainter<unknown>>(draw: (lines: UiLines) => void, painterOf: (lines: UiLines) => Painter): Painter {
     const lines = new UiLines();
     draw(lines);
-    const painter = new UiLinesPixelPainter(lines);
+    const painter = painterOf(lines);
     painter.placeContent(LINES_UNITS.width, LINES_UNITS.height);
     return painter;
+}
+
+function linesPainter(draw: (lines: UiLines) => void): UiLinesPixelPainter {
+    return placedLines(draw, lines => new UiLinesPixelPainter(lines));
 }
 
 function listOf(draw: (list: UiDrawList) => void, scale: number = UNSCALED): UiDrawList {
@@ -171,8 +174,9 @@ describe("UiGpuInstanceBuilder with lines", () => {
         expect(kinds).toEqual([UI_GPU_FILL, UI_GPU_LINE, UI_GPU_LINE, UI_GPU_FILL]);
     });
 
-    test("every lines painter is drawn on the gpu, whichever backend made it, so the claim takes it from the CPU pass", () => {
-        const pixels = linesPainter(() => undefined), other = new OtherBackendLinesPainter();
-        expect([new UiGpuInstanceBuilder().drawsPainter(pixels), new UiGpuInstanceBuilder().drawsPainter(other), uiGpuBuilderForPixelsWorld().drawsPainter(pixels)]).toEqual([true, true, true]);
+    test("a lines painter of any backend is drawn as line instances", () => {
+        const other = placedLines(lines => lines.line(1, 1, 8, 1, TextColor.RED), lines => new OtherBackendLinesPainter(lines));
+        const kinds = built(listOf(list => list.paint(LINES_AT.x, LINES_AT.y, LINES_UNITS.width, LINES_UNITS.height, other))).map(instance => instance.kind);
+        expect(kinds).toEqual([UI_GPU_LINE]);
     });
 });

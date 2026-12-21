@@ -7,6 +7,7 @@ import {isGpuWorldViewFrame} from "./gpuWorldViewFrame";
 import type {GpuWorldViewFrame} from "./gpuWorldViewFrame";
 
 export interface GpuWorldViewPlacement {
+    readonly view: object;
     readonly frame: GpuWorldViewFrame;
     readonly pixelScale: number;
     readonly leftPx: number;
@@ -15,10 +16,6 @@ export interface GpuWorldViewPlacement {
     readonly visibleTopPx: number;
     readonly visibleRightPx: number;
     readonly visibleBottomPx: number;
-}
-
-export interface GpuWorldViewSink {
-    placeFrame(view: object, placement: GpuWorldViewPlacement): void;
 }
 
 export function visibleWorldViewOf(area: SnappedUiRect, clip: SnappedUiRect, frameWidthPx: number, frameHeightPx: number, pixelScale: number, visible: SnappedUiRect): SnappedUiRect {
@@ -44,19 +41,18 @@ export class UiWorldViewGpuPainter implements UiDrawPainter {
     public paint(): void {
     }
 
-    public placeView(area: SnappedUiRect, clip: SnappedUiRect, sink: GpuWorldViewSink): void {
-        const source = this._view.source;
-        if (source === undefined) return;
-        this._drawer.painted(this._view, area.right - area.left, area.bottom - area.top);
+    public placedView(area: SnappedUiRect, clip: SnappedUiRect): GpuWorldViewPlacement | undefined {
+        const view = this._view, source = view.source;
+        if (source === undefined) return undefined;
+        this._drawer.painted(view, area.right - area.left, area.bottom - area.top);
         const frame = source.frame;
-        if (!isGpuWorldViewFrame(frame)) return;
-        const pixelScale = worldViewPixelScaleOf(this._view);
+        if (!isGpuWorldViewFrame(frame)) return undefined;
+        const pixelScale = worldViewPixelScaleOf(view);
         const visible = visibleWorldViewOf(area, clip, frame.widthPx, frame.heightPx, pixelScale, this._visible);
-        if (!visible.isEmpty) {
-            sink.placeFrame(this._view, {
-                frame, pixelScale, leftPx: area.left, topPx: area.top, visibleLeftPx: visible.left, visibleTopPx: visible.top, visibleRightPx: visible.right, visibleBottomPx: visible.bottom,
-            });
-        }
         source.frameShown();
+        if (visible.isEmpty) return undefined;
+        return {
+            view, frame, pixelScale, leftPx: area.left, topPx: area.top, visibleLeftPx: visible.left, visibleTopPx: visible.top, visibleRightPx: visible.right, visibleBottomPx: visible.bottom,
+        };
     }
 }

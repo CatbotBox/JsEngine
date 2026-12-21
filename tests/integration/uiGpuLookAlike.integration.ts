@@ -22,7 +22,7 @@ import {withClip, withColor, withInstancesMovedToEnd, withLinesShifted, withoutI
 import {slantedWireRunsOf} from "../../src/backends/gpu/testing/uiGpuLineLookAlike";
 import {decodedRgbOf, decodeUiGpuInstance} from "../../src/backends/gpu/testing/uiGpuReferenceRaster";
 import type {DecodedUiGpuInstance, UiGpuEdges, UiGpuInstanceWords} from "../../src/backends/gpu/testing/uiGpuReferenceRaster";
-import {captureUiGpuFrame, cpuOverlayReportOf, lookAlikeReportOf, referenceImageOf, uiGpuBuilderForPixelsWorld} from "../../src/backends/gpu/testing/uiGpuFrameCapture";
+import {captureUiGpuFrame, lookAlikeReportOf, referenceImageOf, uiGpuBuilderForPixelsWorld} from "../../src/backends/gpu/testing/uiGpuFrameCapture";
 import type {UiGpuFrameCapture, UiGpuFrameReport} from "../../src/backends/gpu/testing/uiGpuFrameCapture";
 import {bootEditor} from "../../bench/editorAppFrames/editorBoot";
 import {EDITOR_SCENARIOS} from "../../bench/editorAppFrames/editorScenarios";
@@ -223,16 +223,9 @@ function coveringFillOver(capture: UiGpuFrameCapture, covered: InstanceFilter): 
         && instances.some((above, at) => at > index && above.kind === UI_GPU_GLYPH && inside(above.rect, cover.rect)));
 }
 
-function checkCpuOverlay(name: string, world: World): void {
-    const report = cpuOverlayReportOf(world);
-    log(`     ${name}, CPU overlay: ${report.overlayCommands} pixels world view commands over ${report.overlayPixels} pixels, ${report.drawnPixels} pixels drawn, ${report.strayPixels} outside them`);
-    expect(report.strayPixels === 0, `${name}: with the gpu UI on, the CPU overlay draws nothing but the pixels world's world views, which the gpu UI pass draws too`);
-}
-
 function checkFrame(name: string, world: World): UiGpuFrameCapture {
     const capture = captureUiGpuFrame(world);
     checkFixture(name, capture);
-    checkCpuOverlay(name, world);
     return capture;
 }
 

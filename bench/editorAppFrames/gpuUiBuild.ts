@@ -10,6 +10,7 @@ import {selectedUiGlyphSource} from "../../src/backends/pixels/uiGlyphPlacement"
 import {uiGpuBuilderForPixelsWorld} from "../../src/backends/gpu/testing/uiGpuFrameCapture";
 import {UiGpuInstanceBuilder} from "../../src/backends/gpu/ui/uiGpuInstanceBuilder";
 import {UI_GPU_INSTANCE_WORDS, UI_GPU_KIND_AND_EDGES_WORD, UI_GPU_KIND_MASK, UI_GPU_LINE} from "../../src/backends/gpu/ui/uiGpuInstances";
+import type {UiGpuPainterEncoder} from "../../src/backends/gpu/ui/uiGpuPainterEncoders";
 import {formatMs, median} from "../_harness";
 
 const ZOOM_OUT = -1, ZOOM_IN = 1;
@@ -27,9 +28,11 @@ interface GpuUiBuildSample {
     readonly painterRepaints: number;
 }
 
-function leavesLinesOnCpu(painterOrNone: UiDrawPainter | undefined): boolean {
-    return painterOrNone instanceof UiLinesPainter;
-}
+const SKIPS_LINES: UiGpuPainterEncoder = {
+    place(painter: UiDrawPainter): boolean {
+        return painter instanceof UiLinesPainter;
+    },
+};
 
 function lineInstancesOf({instances}: UiGpuInstanceBuilder): number {
     let lines = NO_LINES;
@@ -62,7 +65,7 @@ function steadyMedianMs(probe: GpuUiBuildProbe, frames: number): number {
 }
 
 function linesStatsOf(world: World, frames: number): string {
-    const withLines = new GpuUiBuildProbe(world), withoutLines = new GpuUiBuildProbe(world, uiGpuBuilderForPixelsWorld(leavesLinesOnCpu));
+    const withLines = new GpuUiBuildProbe(world), withoutLines = new GpuUiBuildProbe(world, uiGpuBuilderForPixelsWorld([SKIPS_LINES]));
     const withLinesMs = steadyMedianMs(withLines, frames), withoutLinesMs = steadyMedianMs(withoutLines, frames);
     return `${lineInstancesOf(withLines.builder)} line instances, steady median ${formatMs(withLinesMs)} ms with lines and ${formatMs(withoutLinesMs)} ms without (lines ${formatMs(withLinesMs - withoutLinesMs)} ms)`;
 }

@@ -15,7 +15,6 @@ import {MAT4_FLOATS_SHIFT, MAT4_TRANSLATION_Z} from "../../../engine/math/mat4La
 import {PixelFramebuffer} from "../../pixels/pixelFramebuffer";
 import {PixelPresenterResource} from "../../pixels/pixelPresenterResource";
 import {PixelRenderSystemGroup} from "../../pixels/pixelRenderSystemGroup";
-import {UiPixelPassSystem} from "../../pixels/uiPixelPassSystem";
 import {backgroundColorOf, PixelRenderSettings} from "../../pixels/pixelRenderSettings";
 import {SpritePixelPassSettings} from "../../pixels/2d/spritePixelPassSettings";
 import {spritePixelsToPx} from "../../pixels/2d/spritePixelRasterizer";
@@ -123,10 +122,6 @@ export class GpuSpritePassSystem extends System {
 
     override updateAfter(): readonly SystemCtor<System>[] {
         return [GpuSceneSystemGroup];
-    }
-
-    override updateBefore(): readonly SystemCtor<System>[] {
-        return [UiPixelPassSystem];
     }
 
     protected onCreate() {
