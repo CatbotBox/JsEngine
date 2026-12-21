@@ -2806,7 +2806,7 @@ demo/3d web gpu page: 24 modules, 27016 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/3d web gpu worker: 494 modules, 634038 bytes minified
+demo/3d web gpu worker: 494 modules, 634040 bytes minified
   demo/3d/backend/gpu/demo3dGpuControlsSystem.ts
   demo/3d/backend/gpu/gpuSettingChoices.ts
   demo/3d/backend/gpu/gpuSurfaceShaders.ts
@@ -4910,7 +4910,7 @@ demo/swarm web pixels page: 59 modules, 67480 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/swarm web pixels worker: 763 modules, 883846 bytes minified
+demo/swarm web pixels worker: 764 modules, 883867 bytes minified
   demo/swarm/backend/pixels/swarmPixelsArenaFitSystem.ts
   demo/swarm/generated/config.ts
   demo/swarm/generated/game.ts
@@ -5098,6 +5098,7 @@ demo/swarm web pixels worker: 763 modules, 883846 bytes minified
   src/backends/pixels/pixelsUiTogglePasses.ts
   src/backends/pixels/pixelsWorldTextPasses.ts
   src/backends/pixels/schemas.ts
+  src/backends/pixels/textSpriteFramebufferPassSystem.ts
   src/backends/pixels/textSpritePixelPassSystem.ts
   src/backends/pixels/uiCommandSnapping.ts
   src/backends/pixels/uiGlyphPlacement.ts
@@ -5732,7 +5733,7 @@ demo/swarm web gpu page: 57 modules, 65565 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/swarm web gpu worker: 826 modules, 990324 bytes minified
+demo/swarm web gpu worker: 820 modules, 978359 bytes minified
   demo/swarm/backend/gpu/swarmGpuArenaFitSystem.ts
   demo/swarm/generated/config.ts
   demo/swarm/generated/game.ts
@@ -5926,6 +5927,7 @@ demo/swarm web gpu worker: 826 modules, 990324 bytes minified
   src/backends/gpu/gpuTextureCache.ts
   src/backends/gpu/gpuTypes.ts
   src/backends/gpu/gpuUiPasses.ts
+  src/backends/gpu/gpuWorldTextPasses.ts
   src/backends/gpu/shaders/basicLitShader.ts
   src/backends/gpu/shaders/colorSpace.wgsl.generated.ts
   src/backends/gpu/shaders/colorSpaceShader.ts
@@ -5955,7 +5957,6 @@ demo/swarm web gpu worker: 826 modules, 990324 bytes minified
   src/backends/pixels/2d/schemas.ts
   src/backends/pixels/2d/spritePixelPassSettings.ts
   src/backends/pixels/2d/spritePixelRasterizer.ts
-  src/backends/pixels/2d/spriteSourceRow.ts
   src/backends/pixels/partialRedraw.ts
   src/backends/pixels/pixelCameraSizingSystem.ts
   src/backends/pixels/pixelDrawnTiles.ts
@@ -5968,18 +5969,12 @@ demo/swarm web gpu worker: 826 modules, 990324 bytes minified
   src/backends/pixels/pixelRenderSystemGroup.ts
   src/backends/pixels/pixelTextRasterizer.ts
   src/backends/pixels/pixelsUiTogglePasses.ts
-  src/backends/pixels/pixelsWorldTextPasses.ts
   src/backends/pixels/schemas.ts
-  src/backends/pixels/textSpritePixelPassSystem.ts
+  src/backends/pixels/textSpriteFramebufferPassSystem.ts
   src/backends/pixels/uiCommandSnapping.ts
   src/backends/pixels/uiGlyphPlacement.ts
   src/backends/pixels/uiLineBrush.ts
-  src/backends/pixels/uiPixelDrawnCommands.ts
-  src/backends/pixels/uiPixelGlyphBlender.ts
-  src/backends/pixels/uiPixelImages.ts
-  src/backends/pixels/uiPixelPassSystem.ts
   src/backends/pixels/uiPixelScaleSnappingSystem.ts
-  src/backends/pixels/uiPixelShapeRasterizer.ts
   src/backends/pixels/uiShapePlacement.ts
   src/engine/animation/frameAnimation.ts
   src/engine/animation/frameAnimator.ts
@@ -17180,7 +17175,7 @@ demo/tanks web pixels page: 54 modules, 64611 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/tanks web pixels worker: 757 modules, 934585 bytes minified
+demo/tanks web pixels worker: 758 modules, 934608 bytes minified
   demo/tanks/backend/pixels/tanksPixelsFitSystem.ts
   demo/tanks/generated/config.ts
   demo/tanks/generated/game.ts
@@ -17354,6 +17349,7 @@ demo/tanks web pixels worker: 757 modules, 934585 bytes minified
   src/backends/pixels/pixelsUiTogglePasses.ts
   src/backends/pixels/pixelsWorldTextPasses.ts
   src/backends/pixels/schemas.ts
+  src/backends/pixels/textSpriteFramebufferPassSystem.ts
   src/backends/pixels/textSpritePixelPassSystem.ts
   src/backends/pixels/uiCommandSnapping.ts
   src/backends/pixels/uiGlyphPlacement.ts
@@ -17991,7 +17987,7 @@ demo/tanks web gpu page: 52 modules, 62696 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/tanks web gpu worker: 820 modules, 1041197 bytes minified
+demo/tanks web gpu worker: 814 modules, 1029249 bytes minified
   demo/tanks/backend/gpu/tanksGpuFitSystem.ts
   demo/tanks/generated/config.ts
   demo/tanks/generated/game.ts
@@ -18171,6 +18167,7 @@ demo/tanks web gpu worker: 820 modules, 1041197 bytes minified
   src/backends/gpu/gpuTextureCache.ts
   src/backends/gpu/gpuTypes.ts
   src/backends/gpu/gpuUiPasses.ts
+  src/backends/gpu/gpuWorldTextPasses.ts
   src/backends/gpu/shaders/basicLitShader.ts
   src/backends/gpu/shaders/colorSpace.wgsl.generated.ts
   src/backends/gpu/shaders/colorSpaceShader.ts
@@ -18200,7 +18197,6 @@ demo/tanks web gpu worker: 820 modules, 1041197 bytes minified
   src/backends/pixels/2d/schemas.ts
   src/backends/pixels/2d/spritePixelPassSettings.ts
   src/backends/pixels/2d/spritePixelRasterizer.ts
-  src/backends/pixels/2d/spriteSourceRow.ts
   src/backends/pixels/partialRedraw.ts
   src/backends/pixels/pixelCameraSizingSystem.ts
   src/backends/pixels/pixelDrawnTiles.ts
@@ -18213,18 +18209,12 @@ demo/tanks web gpu worker: 820 modules, 1041197 bytes minified
   src/backends/pixels/pixelRenderSystemGroup.ts
   src/backends/pixels/pixelTextRasterizer.ts
   src/backends/pixels/pixelsUiTogglePasses.ts
-  src/backends/pixels/pixelsWorldTextPasses.ts
   src/backends/pixels/schemas.ts
-  src/backends/pixels/textSpritePixelPassSystem.ts
+  src/backends/pixels/textSpriteFramebufferPassSystem.ts
   src/backends/pixels/uiCommandSnapping.ts
   src/backends/pixels/uiGlyphPlacement.ts
   src/backends/pixels/uiLineBrush.ts
-  src/backends/pixels/uiPixelDrawnCommands.ts
-  src/backends/pixels/uiPixelGlyphBlender.ts
-  src/backends/pixels/uiPixelImages.ts
-  src/backends/pixels/uiPixelPassSystem.ts
   src/backends/pixels/uiPixelScaleSnappingSystem.ts
-  src/backends/pixels/uiPixelShapeRasterizer.ts
   src/backends/pixels/uiShapePlacement.ts
   src/engine/animation/easing.ts
   src/engine/animation/loopModeSchema.ts
