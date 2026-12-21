@@ -1,7 +1,7 @@
 import type {UiDrawPainter} from "../../../engine/ui/node/uiDrawList";
 import {SnappedUiRect} from "../../../engine/ui/node/uiSnapping";
-import type {GpuWorldViewBlit, GpuWorldViewBlitSink} from "../gpuWorldViewBlits";
 import {UiWorldViewGpuPainter} from "../uiWorldViewGpuPainter";
+import type {GpuWorldViewPlacement, GpuWorldViewSink} from "../uiWorldViewGpuPainter";
 import {fitsUiGpuTexture} from "./uiGpuBatches";
 import type {UiGpuBatches, UiGpuBatchTexture} from "./uiGpuBatches";
 import {uiGpuTextureSizeOf} from "./uiGpuInstances";
@@ -16,18 +16,18 @@ export function placeGpuWorldView(painter: UiDrawPainter, area: SnappedUiRect, c
     return true;
 }
 
-export class UiWorldViewGpuEncoder implements GpuWorldViewBlitSink {
+export class UiWorldViewGpuEncoder implements GpuWorldViewSink {
     private readonly _extent = new SnappedUiRect();
     private readonly _visible = new SnappedUiRect();
 
     public constructor(private readonly _instances: UiGpuInstances, private readonly _batches: UiGpuBatches) {
     }
 
-    public queue(key: object, blit: GpuWorldViewBlit): void {
-        const frame = blit.frame, bitmap = frame.bitmap;
-        const extent = this._extent.set(blit.leftPx, blit.topPx, blit.leftPx + frame.widthPx * blit.pixelScale, blit.topPx + frame.heightPx * blit.pixelScale);
-        const visible = this._visible.set(blit.visibleLeftPx, blit.visibleTopPx, blit.visibleRightPx, blit.visibleBottomPx);
-        this.placeTexture(new UiGpuWorldViewTexture(key, frame), bitmap.width, bitmap.height, extent, visible);
+    public placeFrame(view: object, placement: GpuWorldViewPlacement): void {
+        const frame = placement.frame, bitmap = frame.bitmap, leftPx = placement.leftPx, topPx = placement.topPx;
+        const extent = this._extent.set(leftPx, topPx, leftPx + frame.widthPx * placement.pixelScale, topPx + frame.heightPx * placement.pixelScale);
+        const visible = this._visible.set(placement.visibleLeftPx, placement.visibleTopPx, placement.visibleRightPx, placement.visibleBottomPx);
+        this.placeTexture(new UiGpuWorldViewTexture(view, frame), bitmap.width, bitmap.height, extent, visible);
     }
 
     public placeTexture(texture: UiGpuBatchTexture, textureWidthPx: number, textureHeightPx: number, extent: SnappedUiRect, visible: SnappedUiRect): void {

@@ -1,10 +1,9 @@
 import {describe, expect, test} from "../../../engine/testing/harness";
-import {BLACK_RGB} from "../../../engine/rendering/packedRgb";
 import {PixelFontGlyphSource} from "../../../engine/rendering/text/pixelFontGlyphSource";
 import {TextColor} from "../../../engine/rendering/textColor";
 import {UiDrawList} from "../../../engine/ui/node/uiDrawList";
 import {unitHeightPxOf} from "../../pixels/uiCommandSnapping";
-import {GpuFrame} from "../gpuFrame";
+import {GpuFrame, UI_PASS_LABEL} from "../gpuFrame";
 import {FakeCanvas, FakeCanvasContext, FakeGpuDevice} from "../testing/fakeGpuDevice";
 import type {FakeGpuTexture} from "../testing/fakeGpuDevice";
 import {decodeUiGpuInstance} from "../testing/uiGpuReferenceRaster";
@@ -68,14 +67,14 @@ class AtlasOverflowDrawing {
     public readonly device = new FakeGpuDevice();
     public readonly builder = new UiGpuInstanceBuilder();
     public readonly glyphs = new PixelFontGlyphSource();
-    private readonly canvas = new FakeCanvas();
+    private readonly canvas = new FakeCanvas(FRAMEBUFFER_SIDE_PX, FRAMEBUFFER_SIDE_PX);
     private readonly frame = new GpuFrame(this.device, new FakeCanvasContext(this.canvas, FORMAT), this.canvas, FORMAT);
     private readonly drawing = new UiGpuDrawing(this.device);
 
     public draw(scales: readonly number[]): DrawnFrame {
         const builder = this.builder, atlas = builder.atlas;
         builder.build(listAt(scales), FRAMEBUFFER_SIDE_PX, FRAMEBUFFER_SIDE_PX, PIXELS_PER_SCREEN_UNIT_X, this.glyphs);
-        const pass = this.frame.beginUnderlay(BLACK_RGB, FRAMEBUFFER_SIDE_PX, FRAMEBUFFER_SIDE_PX);
+        const pass = this.device.createCommandEncoder().beginRenderPass({label: UI_PASS_LABEL, colorAttachments: []});
         this.drawing.draw(pass, this.frame, builder.instances, builder.batches, atlas, FRAMEBUFFER_SIDE_PX, FRAMEBUFFER_SIDE_PX);
         pass.end();
         return {instances: decodedOf(builder), sidePx: atlas.sidePx, evictions: atlas.evictions, glyphCount: atlas.glyphCount};

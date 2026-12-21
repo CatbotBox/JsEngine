@@ -66,7 +66,7 @@ describe("installGpuBackend", () => {
         expect(GPU_PASS_LISTS).toEqual([GPU_MESH_PASSES, GPU_SPRITE_PASSES, PIXELS_WORLD_TEXT_PASSES, PIXELS_UI_PASSES, GPU_UI_WORLD_VIEW_PASSES, PIXELS_UI_LINES_PASSES, PIXELS_UI_TOGGLE_PASSES]);
     });
 
-    test("the UI pass is the pixels UI pass, drawn into the overlay after the 2D passes, then the gpu UI pass and the world views that punch through it, then the lines drawn over both, then the toggle painter", () => {
+    test("the UI passes follow the 2D passes: the pixels UI pass, which leaves what the gpu UI pass claims to it, the gpu UI pass, the world view pass that shows and hides the views it places, then the lines and the toggle painter", () => {
         expect(GPU_PASS_LISTS.includes(PIXELS_UI_PASSES)).toBe(true);
         expect(GPU_STANDARD_PASSES.slice(-5)).toEqual([UiPixelPassSystem, UiGpuPassSystem, UiWorldViewGpuPassSystem, UiLinesPixelPassSystem, UiCheckboxSystem]);
     });
