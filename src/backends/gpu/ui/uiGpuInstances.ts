@@ -84,6 +84,8 @@ function edgePx(value: number): number {
     return Math.max(SMALLEST_EDGE_PX, Math.min(LARGEST_EDGE_PX, value));
 }
 
+export type UiGpuDrawnInstances = Pick<UiGpuInstances, "words" | "count" | "capacity">;
+
 export class UiGpuInstances {
     private _count = 0;
     private _words = new Uint32Array(INITIAL_CAPACITY_INSTANCES * UI_GPU_INSTANCE_WORDS);
