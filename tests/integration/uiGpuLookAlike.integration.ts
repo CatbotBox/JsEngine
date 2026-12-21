@@ -1,7 +1,6 @@
 import {mkdtempSync, writeFileSync} from "fs";
 import {tmpdir} from "os";
 import {join} from "path";
-import {EntityQuery} from "../../src/engine/core";
 import type {World} from "../../src/engine/core";
 import {encodePng} from "../../src/engine/assets/image/png";
 import {CHANNEL_MAX} from "../../src/engine/rendering/packedRgb";
@@ -10,12 +9,8 @@ import {HostGlyphSource} from "../../src/engine/rendering/text/hostGlyphSource";
 import {PixelFontGlyphSource} from "../../src/engine/rendering/text/pixelFontGlyphSource";
 import {BarGlyphCanvas} from "../../src/engine/testing/barGlyphCanvas";
 import {UI_DRAW_CARET, UI_DRAW_FONT_TEXT, UiDrawList} from "../../src/engine/ui/node/uiDrawList";
-import {UiRect} from "../../src/engine/ui/node/uiRect";
-import {UiText} from "../../src/engine/ui/node/uiText";
 import {nodeDeflate} from "../../src/hosts/terminal/nodePlatform";
 import {EditorAppProject} from "../../src/editor/app/scripts/editorAppProject";
-import {EditorAppFieldForms} from "../../src/editor/app/scripts/fieldForms";
-import {CATEGORY_KEY, GRAPH_SETTINGS_TYPE_NAME} from "../../src/editor/app/scripts/blueprintGraphSettingDetails";
 import {WINDOW_BLUEPRINT_LOOK} from "../../src/editor/app/scripts/windowBlueprintLook";
 import type {BlueprintCanvasZoom} from "../../src/editor/model/blueprints/blueprintCanvasZoom";
 import {PixelFramebuffer} from "../../src/backends/pixels/pixelFramebuffer";
@@ -31,16 +26,24 @@ import {captureUiGpuFrame, cpuOverlayReportOf, lookAlikeReportOf, referenceImage
 import type {UiGpuFrameCapture, UiGpuFrameReport} from "../../src/backends/gpu/testing/uiGpuFrameCapture";
 import {bootEditor} from "../../bench/editorAppFrames/editorBoot";
 import {EDITOR_SCENARIOS} from "../../bench/editorAppFrames/editorScenarios";
-import {Input, Key, NO_MODIFIERS, PointerButton} from "../../src/engine/input";
-import {HALF} from "../../src/engine/math";
+import {
+    CARET_STEPS,
+    centreOfText,
+    click,
+    EDIT_MENU,
+    EDITOR_UI_GRAPH,
+    EDITOR_UI_PROJECT,
+    EDITOR_UI_SIZE,
+    hasCommand,
+    openContextMenu,
+    pressEscape,
+    PROJECT_PANEL_SPOT,
+    SETTLE_STEPS,
+    showsGraphSettings,
+    stepFor,
+    WORKSPACE_STEPS,
+} from "../../bench/editorAppFrames/editorUiSteps";
 
-const SIZE = {widthPx: 1600, heightPx: 900};
-const PROJECT = "demo/2d";
-const GRAPH = "blueprints/playerMovement.blueprint.json";
-const WORKSPACE_STEPS = 4000;
-const SETTLE_STEPS = 200;
-const CARET_STEPS = 50;
-const FRAME_GAP_MS = 4;
 const ZOOM_IN_STEPS = 2;
 const ZOOM_IN = 1;
 const ZOOM_OUT = -1;
@@ -53,10 +56,6 @@ const NO_BYTES = 0;
 const TYPING_SCENARIO = "typing";
 const NEXT = 1;
 const DIFF_DIRECTORY_PREFIX = "ui-gpu-look-alike-";
-const PROJECT_PANEL_SPOT = {x: 24, y: 40.5};
-const MENU_STEPS = 50;
-const EDIT_MENU = "Edit";
-const TEXT_COMPONENTS = {text: UiText, rect: UiRect};
 const NO_INSTANCE = -1;
 const NO_SHIFT_PX = 0;
 const NO_INK = 0;
@@ -94,27 +93,6 @@ function expect(condition: boolean, label: string): void {
         failures++;
         log(`FAIL ${label}`);
     }
-}
-
-function sleep(ms: number): Promise<void> {
-    return new Promise(done => setTimeout(done, ms));
-}
-
-async function stepFor(world: World, steps: number, until: () => boolean = () => false): Promise<void> {
-    for (let step = 0; step < steps && !until(); step++) {
-        world.step();
-        await sleep(FRAME_GAP_MS);
-    }
-}
-
-function hasCommand(world: World, kind: number): boolean {
-    const list = world.resources.get(UiDrawList);
-    for (let command = 0; command < list.count; command++) if (list.kinds[command] === kind) return true;
-    return false;
-}
-
-function showsGraphSettings(world: World): boolean {
-    return [...world.resources.getOrCreate(EditorAppFieldForms).forms].some(form => form.bindingOf(GRAPH_SETTINGS_TYPE_NAME, CATEGORY_KEY) !== undefined);
 }
 
 function decoded(instances: UiGpuInstanceWords): DecodedUiGpuInstance[] {
@@ -258,35 +236,12 @@ function checkFrame(name: string, world: World): UiGpuFrameCapture {
     return capture;
 }
 
-function centreOfText(world: World, text: string): {readonly x: number, readonly y: number} | undefined {
-    let centre: {readonly x: number, readonly y: number} | undefined;
-    new EntityQuery(world, [UiText, UiRect]).stream({read: TEXT_COMPONENTS}).consume(({text: shown, rect}) => {
-        if (shown.text === text && centre === undefined) centre = {x: rect.x + rect.width * HALF, y: rect.y + rect.height * HALF};
-    });
-    return centre;
-}
-
-async function click(world: World, at: {readonly x: number, readonly y: number}): Promise<void> {
-    const input = world.resources.getOrCreate(Input);
-    input.enqueue({type: "pointerMove", x: at.x, y: at.y, ...NO_MODIFIERS});
-    input.enqueue({type: "pointerDown", button: PointerButton.Left, x: at.x, y: at.y, ...NO_MODIFIERS});
-    input.enqueue({type: "pointerUp", button: PointerButton.Left, x: at.x, y: at.y, ...NO_MODIFIERS});
-    await stepFor(world, MENU_STEPS);
-}
-
-async function pressEscape(world: World): Promise<void> {
-    const input = world.resources.getOrCreate(Input);
-    input.enqueue({type: "keyDown", key: Key.Escape, repeat: false, ...NO_MODIFIERS});
-    input.enqueue({type: "keyUp", key: Key.Escape, ...NO_MODIFIERS});
-    await stepFor(world, MENU_STEPS);
-}
-
 async function checkMenuOverWorldView(world: World): Promise<void> {
     const edit = centreOfText(world, EDIT_MENU);
     expect(edit !== undefined, `the workspace's menu bar shows the ${EDIT_MENU} menu`);
     if (edit === undefined) return;
     await click(world, edit);
-    const fixture = `${PROJECT} workspace with the ${EDIT_MENU} menu open`;
+    const fixture = `${EDITOR_UI_PROJECT} workspace with the ${EDIT_MENU} menu open`;
     const menu = checkFrame(fixture, world);
     expect(decoded(menu.instances).some(isWorldView), `${fixture}: the Scene view is a world view instance drawn on the gpu`);
     const cover = coveringFillOver(menu, isWorldView);
@@ -296,14 +251,6 @@ async function checkMenuOverWorldView(world: World): Promise<void> {
     checkBrokenBuild(fixture, "world view shifted by a pixel", menu, shifted(menu, isWorldView));
     checkBrokenBuild(fixture, "world view drawn after the menu over it", menu, worldViewsDrawnLast(menu));
     await pressEscape(world);
-}
-
-async function openContextMenu(world: World, at: {readonly x: number, readonly y: number}): Promise<void> {
-    const input = world.resources.getOrCreate(Input);
-    input.enqueue({type: "pointerMove", x: at.x, y: at.y, ...NO_MODIFIERS});
-    input.enqueue({type: "pointerDown", button: PointerButton.Right, x: at.x, y: at.y, ...NO_MODIFIERS});
-    input.enqueue({type: "pointerUp", button: PointerButton.Right, x: at.x, y: at.y, ...NO_MODIFIERS});
-    await stepFor(world, MENU_STEPS);
 }
 
 function checkBrokenBuild(fixture: string, name: string, capture: UiGpuFrameCapture, mutations: Iterable<UiGpuInstanceWords>): void {
@@ -326,7 +273,7 @@ async function checkZoomSweep(world: World, zoom: BlueprintCanvasZoom): Promise<
     let largestTextureBytes = NO_BYTES;
     for (;;) {
         const capture = captureUiGpuFrame(world);
-        checkFixture(`${GRAPH} at zoom ${zoom.level}`, capture);
+        checkFixture(`${EDITOR_UI_GRAPH} at zoom ${zoom.level}`, capture);
         const addedBefore = atlas.addedGlyphs, bytesBefore = mirror.uploadedBytes;
         buildFrame();
         mirror.mirror(atlas);
@@ -350,21 +297,21 @@ async function main(): Promise<void> {
         log("gpu UI look-alike check: skipped, opening the editor app's project needs bun");
         process.exit(0);
     }
-    const {world} = await bootEditor(SIZE, PROJECT);
+    const {world} = await bootEditor(EDITOR_UI_SIZE, EDITOR_UI_PROJECT);
     const project = world.resources.getOrCreate(EditorAppProject);
     await stepFor(world, WORKSPACE_STEPS, () => project.workspace !== undefined && project.workspace.entities.length > 0);
     await stepFor(world, SETTLE_STEPS);
-    const workspace = checkFrame(`${PROJECT} workspace`, world);
-    expect(decoded(workspace.instances).some(isWorldView), `${PROJECT} workspace: the world views are world view instances drawn on the gpu`);
+    const workspace = checkFrame(`${EDITOR_UI_PROJECT} workspace`, world);
+    expect(decoded(workspace.instances).some(isWorldView), `${EDITOR_UI_PROJECT} workspace: the world views are world view instances drawn on the gpu`);
     await checkMenuOverWorldView(world);
 
-    project.blueprints.open(GRAPH);
+    project.blueprints.open(EDITOR_UI_GRAPH);
     await stepFor(world, SETTLE_STEPS);
     project.blueprints.canvas()?.frameAll();
     await stepFor(world, SETTLE_STEPS);
-    const framed = checkFrame(`${GRAPH} framed`, world);
-    expect(framed.paintedInstances.size > 0, `${GRAPH} framed: the graph settings' checkboxes are painter textures drawn on the gpu`);
-    expect(decoded(framed.instances).some(isWire), `${GRAPH} framed: the graph's wires are line instances drawn on the gpu`);
+    const framed = checkFrame(`${EDITOR_UI_GRAPH} framed`, world);
+    expect(framed.paintedInstances.size > 0, `${EDITOR_UI_GRAPH} framed: the graph settings' checkboxes are painter textures drawn on the gpu`);
+    expect(decoded(framed.instances).some(isWire), `${EDITOR_UI_GRAPH} framed: the graph's wires are line instances drawn on the gpu`);
 
     const typing = EDITOR_SCENARIOS.find(scenario => scenario.name === TYPING_SCENARIO)!;
     await stepFor(world, WORKSPACE_STEPS, () => showsGraphSettings(world));
@@ -372,14 +319,14 @@ async function main(): Promise<void> {
     await typing.start(world);
     await stepFor(world, CARET_STEPS, () => hasCommand(world, UI_DRAW_CARET));
     expect(hasCommand(world, UI_DRAW_CARET), "a focused graph setting field draws a caret");
-    checkFrame(`${GRAPH} typing`, world);
+    checkFrame(`${EDITOR_UI_GRAPH} typing`, world);
     await typing.stop(world);
     await stepFor(world, SETTLE_STEPS);
 
     const zoom = project.blueprints.canvas()!.zoom;
     zoom.step(ZOOM_IN_STEPS);
     await stepFor(world, SETTLE_STEPS);
-    const fixture = `${GRAPH} zoomed in`;
+    const fixture = `${EDITOR_UI_GRAPH} zoomed in`;
     const zoomed = checkFrame(fixture, world);
     checkBrokenBuild(fixture, "command shifted by a pixel", zoomed, shifted(zoomed, isShape));
     checkBrokenBuild(fixture, "dropped command", zoomed, dropped(zoomed, isShape));
@@ -406,13 +353,13 @@ async function main(): Promise<void> {
     project.blueprints.canvas()?.frameAll();
     await stepFor(world, SETTLE_STEPS);
     await openContextMenu(world, PROJECT_PANEL_SPOT);
-    const menu = checkFrame(`${GRAPH} with a context menu open`, world);
+    const menu = checkFrame(`${EDITOR_UI_GRAPH} with a context menu open`, world);
     expect(coveringFillOver(menu, isImage(menu)) !== NO_INSTANCE, "the context menu covers an image and holds text drawn over it");
 
     world.resources.insert(new HostGlyphSource(new PixelFontGlyphSource(), new BarGlyphCanvas().create));
     await stepFor(world, SETTLE_STEPS);
     expect(hasCommand(world, UI_DRAW_FONT_TEXT), "with a canvas font the editor draws font text");
-    checkFrame(`${GRAPH} with a canvas font and the context menu`, world);
+    checkFrame(`${EDITOR_UI_GRAPH} with a canvas font and the context menu`, world);
 
     if (failures > 0) {
         log(`${failures} gpu UI look-alike check(s) failed`);
