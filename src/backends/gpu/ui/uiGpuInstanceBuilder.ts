@@ -41,6 +41,7 @@ export class UiGpuInstanceBuilder implements UiShapeSink, UiGlyphSink {
     public readonly instances = new UiGpuInstances();
     public readonly batches = new UiGpuBatches();
     public readonly painterTextures = new UiGpuPainterTextures();
+    private readonly _drawnPainterCommands: number[] = [];
     private readonly _clip = new SnappedUiRect();
     private readonly _rect = new SnappedUiRect();
     private readonly _textureRect = new SnappedUiRect();
@@ -56,6 +57,10 @@ export class UiGpuInstanceBuilder implements UiShapeSink, UiGlyphSink {
         private readonly _placeWorldView: UiGpuWorldViewPlacement = placeGpuWorldView,
         private readonly _leftOnCpuOrNone?: UiGpuPainterCheck,
     ) {
+    }
+
+    public get drawnPainterCommands(): readonly number[] {
+        return this._drawnPainterCommands;
     }
 
     public drawsPainter(painterOrNone: UiDrawPainter | undefined): boolean {
@@ -101,6 +106,7 @@ export class UiGpuInstanceBuilder implements UiShapeSink, UiGlyphSink {
         this.instances.clear();
         this.batches.clear();
         this.painterTextures.beginBuild();
+        this._drawnPainterCommands.length = 0;
         this._atlasFull = false;
         const kinds = list.kinds, drawnKinds = this.drawnCommandKinds;
         for (let command = 0; command < list.count; command++) {
@@ -112,7 +118,7 @@ export class UiGpuInstanceBuilder implements UiShapeSink, UiGlyphSink {
             if (clip.isEmpty) continue;
             if (kind === UI_DRAW_TEXT || kind === UI_DRAW_FONT_TEXT) placeUiGlyphs(list, command, unitWidthPx, unitHeightPx, clip, cellGlyphs, this);
             else if (kind === UI_DRAW_IMAGE) this.placeImage(list, command, unitWidthPx, unitHeightPx);
-            else if (kind === UI_DRAW_PAINTER) this.placePainter(list.painters[command], snapCommandRect(list, command, unitWidthPx, unitHeightPx, this._rect), pixelsPerScreenUnitX);
+            else if (kind === UI_DRAW_PAINTER) this.placePainterOf(list, command, unitWidthPx, unitHeightPx, pixelsPerScreenUnitX);
             else placeUiShape(list, command, snapCommandRect(list, command, unitWidthPx, unitHeightPx, this._rect), unitWidthPx, unitHeightPx, this);
         }
     }
@@ -123,6 +129,11 @@ export class UiGpuInstanceBuilder implements UiShapeSink, UiGlyphSink {
         const rect = snapImageRect(list, command, unitWidthPx, unitHeightPx, this._rect);
         if (rect.isEmpty || !this._clip.overlaps(rect.left, rect.top, rect.right, rect.bottom)) return;
         this.pushTexture(image, rect, uiGpuColorOf(list.tints[command], alpha));
+    }
+
+    private placePainterOf(list: UiDrawList, command: number, unitWidthPx: number, unitHeightPx: number, pixelsPerScreenUnitX: number): void {
+        this._drawnPainterCommands.push(command);
+        this.placePainter(list.painters[command], snapCommandRect(list, command, unitWidthPx, unitHeightPx, this._rect), pixelsPerScreenUnitX);
     }
 
     private placePainter(painterOrNone: UiDrawPainter | undefined, area: SnappedUiRect, pixelsPerScreenUnitX: number): void {

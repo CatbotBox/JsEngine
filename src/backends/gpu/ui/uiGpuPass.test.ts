@@ -130,6 +130,10 @@ const ONE_LINE = 1;
 const FIRST_BATCH_INSTANCES = 3, SECOND_BATCH_INSTANCES = 2, THIRD_BATCH_INSTANCES = 1;
 const IDLE_FRAMES = 10;
 const NO_PRESENTS = 0, ONE_PRESENT = 1;
+const ONE_DRAWN_FRAME = 1;
+const NO_WAKES = 0;
+const RESIZED = {widthPx: 200, heightPx: 120};
+const NEXT_FRAME_WIDTH_PX = 48;
 const CHANGED_LABEL = "Changed";
 
 const recorders: ConsoleRecorder[] = [];
@@ -157,11 +161,14 @@ class RepeatingSurface extends MemoryPixelPresenter {
     }
 }
 
-interface RepeatingRig {
+interface KeptCanvasRig {
     readonly world: World;
     readonly device: FakeGpuDevice;
     readonly context: FakeCanvasContext;
     readonly surface: RepeatingSurface;
+}
+
+interface RepeatingRig extends KeptCanvasRig {
     readonly label: Entity;
 }
 
@@ -180,7 +187,30 @@ async function renderSkippingRepeats(): Promise<RepeatingRig> {
     return {world, device, context, surface, label};
 }
 
-async function presentsOver(rig: RepeatingRig, frames: number): Promise<number> {
+async function renderOnKeptCanvas(build: (entityManager: EntityManager) => void): Promise<KeptCanvasRig> {
+    recorders.push(new ConsoleRecorder());
+    const device = new FakeGpuDevice();
+    const canvas = new FakeCanvas(), context = new FakeCanvasContext(canvas, FORMAT);
+    const gpu = new GpuDeviceResource(device, new GpuFrame(device, context, canvas, FORMAT));
+    const surface = new RepeatingSurface(SIZE);
+    const world = new World({platform: new MemoryPlatform()});
+    installGpuBackend(world, gpu, new GpuCanvasPixelPresenter(surface, gpu, ignore), [...PIXELS_UI_PASSES, UiGpuPassSystem, ...GPU_UI_WORLD_VIEW_PASSES]);
+    world.resources.insert(new LaunchParameters(DRAWS_ON_GPU));
+    world.entityManager.createEntity("camera", [new Camera()]);
+    build(world.entityManager);
+    await settle(world, device);
+    return {world, device, context, surface};
+}
+
+function countWakes(world: World): () => number {
+    let wakes = NO_WAKES;
+    world.wake = () => {
+        wakes++;
+    };
+    return () => wakes;
+}
+
+async function presentsOver(rig: KeptCanvasRig, frames: number): Promise<number> {
     const before = rig.context.currentTextures.length;
     for (let frame = 0; frame < frames; frame++) await step(rig.world, rig.device);
     return rig.context.currentTextures.length - before;
@@ -392,14 +422,13 @@ describe("the gpu UI pass", () => {
         expect(uiDrawBindGroups(device).length).toBe(1);
     });
 
-    test("with uiDraw=gpu each frame draws the built instances in one instanced draw over the overlay, from one pipeline", async () => {
+    test("with uiDraw=gpu a drawn frame draws the built instances in one instanced draw from one pipeline, and an unchanged frame draws nothing", async () => {
         const {world, device} = await render(DRAWS_ON_GPU);
         const pipelines = device.pipelines.filter(pipeline => pipeline.label === UI_GPU_DRAW_NAME);
         expect(pipelines.length).toBe(1);
         expect(pipelines[0].primitive?.topology).toBe("triangle-strip");
         expect([...pipelines[0].fragment!.targets].map(target => [target?.format, target?.blend])).toEqual([[FORMAT, UI_GPU_ALPHA_BLENDING]]);
         const passes = uiDrawPasses(device);
-        expect(passes.length).toBe(SETTLE_STEPS);
         const instances = builtFrom(world);
         expect(instances.count).toBeGreaterThan(0);
         const last = passes[passes.length - 1];
@@ -410,6 +439,8 @@ describe("the gpu UI pass", () => {
         expect(lastWriteTo(device, instanceBuffer)).toEqual([...instances.words.slice(0, instances.count * UI_GPU_INSTANCE_WORDS)]);
         const [frameBuffer] = uiDrawBuffers(device, GPU_BUFFER_USAGE.UNIFORM);
         expect([...device.queue.writesTo(frameBuffer).at(-1)!.data as Float32Array]).toEqual([SIZE.widthPx, SIZE.heightPx, UNSCALED_CANVAS, UNSCALED_CANVAS]);
+        await settle(world, device);
+        expect(uiDrawPasses(device).length).toBe(passes.length);
     });
 
     test("launch parameters that arrive after the first frames redraw the CPU pass in full without its fills", async () => {
@@ -418,7 +449,7 @@ describe("the gpu UI pass", () => {
         world.resources.insert(new LaunchParameters(DRAWS_ON_GPU));
         await settle(world, device);
         expect(fillPixelAlpha(world)).toBe(TRANSPARENT_ALPHA);
-        expect(uiDrawPasses(device).length).toBe(SETTLE_STEPS);
+        expect(uiDrawPasses(device).length).toBe(ONE_DRAWN_FRAME);
     });
 
     test("a render target with the UI turned off draws no UI on the gpu", async () => {
@@ -474,6 +505,47 @@ describe("the gpu UI pass on a canvas that skips repeated frames", () => {
         rig.world.entityManager.setComponent(rig.label, Object.assign(new UiText(), {text: CHANGED_LABEL, foreground: TextColor.YELLOW}));
         expect(await presentsOver(rig, IDLE_FRAMES)).toBe(ONE_PRESENT);
         expect(uiDrawPasses(rig.device).at(-1)!.callsOf("draw").length).toBeGreaterThan(NO_PRESENTS);
+    });
+});
+
+describe("the gpu UI pass on a canvas that keeps its presented frame", () => {
+    test("an unchanged UI draws and presents nothing, repeats the presented frame and leaves the world asleep", async () => {
+        const rig = await renderOnKeptCanvas(createPanel);
+        const wakes = countWakes(rig.world), repeats = rig.surface.repeats, drawn = uiDrawPasses(rig.device).length;
+        expect(await presentsOver(rig, IDLE_FRAMES)).toBe(NO_PRESENTS);
+        expect([rig.surface.repeats - repeats, uiDrawPasses(rig.device).length - drawn, wakes()]).toEqual([IDLE_FRAMES, NO_PRESENTS, NO_WAKES]);
+    });
+
+    test("changed text draws and presents one new frame, and the frames after it repeat it", async () => {
+        let label: Entity | undefined;
+        const rig = await renderOnKeptCanvas(entityManager => {
+            label = createPanel(entityManager);
+        });
+        rig.world.entityManager.setComponent(label!, Object.assign(new UiText(), {text: CHANGED_LABEL, foreground: TextColor.YELLOW}));
+        const drawn = uiDrawPasses(rig.device).length;
+        expect(await presentsOver(rig, IDLE_FRAMES)).toBe(ONE_PRESENT);
+        expect(uiDrawPasses(rig.device).length - drawn).toBe(ONE_DRAWN_FRAME);
+    });
+
+    test("a world view's new frame is drawn and presented once, and shown to its source", async () => {
+        const source = new RecordingWorldViewSource();
+        source.present({bitmap: {width: FRAME_WIDTH_PX, height: FRAME_HEIGHT_PX}, widthPx: FRAME_WIDTH_PX, heightPx: FRAME_HEIGHT_PX});
+        const rig = await renderOnKeptCanvas(entityManager => {
+            createWorldViewScene(entityManager, source, VIEW_UNITS, VIEW_PANEL_UNITS, TextColor.BLUE);
+        });
+        expect(await presentsOver(rig, IDLE_FRAMES)).toBe(NO_PRESENTS);
+        const shown = source.framesShown;
+        source.present({bitmap: {width: NEXT_FRAME_WIDTH_PX, height: FRAME_HEIGHT_PX}, widthPx: NEXT_FRAME_WIDTH_PX, heightPx: FRAME_HEIGHT_PX});
+        expect(await presentsOver(rig, IDLE_FRAMES)).toBe(ONE_PRESENT);
+        expect(source.framesShown - shown).toBe(ONE_DRAWN_FRAME);
+    });
+
+    test("a resized canvas draws and presents one frame of its new size", async () => {
+        const rig = await renderOnKeptCanvas(createPanel);
+        rig.surface.resize(RESIZED.widthPx, RESIZED.heightPx);
+        expect(await presentsOver(rig, IDLE_FRAMES)).toBe(ONE_PRESENT);
+        const [frameBuffer] = uiDrawBuffers(rig.device, GPU_BUFFER_USAGE.UNIFORM);
+        expect([...rig.device.queue.writesTo(frameBuffer).at(-1)!.data as Float32Array]).toEqual([RESIZED.widthPx, RESIZED.heightPx, UNSCALED_CANVAS, UNSCALED_CANVAS]);
     });
 });
 
