@@ -51,6 +51,8 @@ function copyGlyph(strip: Uint8Array, stripLeftPx: number, stripWidthPx: number,
     }
 }
 
+export type UiGlyphAtlasUploads = Pick<UiGlyphAtlas, "sidePx" | "reuploadAll" | "takeUploads">;
+
 export class UiGlyphAtlas {
     private _sidePx: number;
     private _sets = new Map<object, Map<number, UiGlyphTable>>();

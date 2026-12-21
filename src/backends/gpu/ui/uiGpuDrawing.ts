@@ -19,11 +19,11 @@ import {
     uiGpuDrawShader,
     uiGpuTextureBindGroupLayout,
 } from "./shaders/uiGpuDrawShader";
-import type {UiGlyphAtlas} from "./uiGlyphAtlas";
+import type {UiGlyphAtlasUploads} from "./uiGlyphAtlas";
 import type {UiGpuBatches} from "./uiGpuBatches";
 import {UiGpuImageTextures} from "./uiGpuImageTextures";
 import {UI_GPU_INSTANCE_BYTES, UI_GPU_INSTANCE_WORDS} from "./uiGpuInstances";
-import type {UiGpuInstances} from "./uiGpuInstances";
+import type {UiGpuDrawnInstances} from "./uiGpuInstances";
 import {UiGpuWorldViewTexture, UiGpuWorldViewTextures} from "./uiGpuWorldViewTextures";
 
 const FIRST_VERTEX = 0;
@@ -60,7 +60,7 @@ export class UiGpuDrawing {
     }
 
     public draw(
-        pass: GPURenderPassEncoder, frame: GpuFrame, instances: UiGpuInstances, batches: UiGpuBatches, atlas: UiGlyphAtlas, framebufferWidthPx: number, framebufferHeightPx: number,
+        pass: GPURenderPassEncoder, frame: GpuFrame, instances: UiGpuDrawnInstances, batches: UiGpuBatches, atlas: UiGlyphAtlasUploads, framebufferWidthPx: number, framebufferHeightPx: number,
     ): void {
         const instanceBuffer = this.instanceBufferFor(instances), atlasTexture = this.atlasTextureFor(atlas);
         const bindGroup = this.bindGroup ??= this.bindGroupOf(instanceBuffer, atlasTexture);
@@ -95,7 +95,7 @@ export class UiGpuDrawing {
         this.bindGroup = undefined;
     }
 
-    private drawBatches(pass: GPURenderPassEncoder, instances: UiGpuInstances, batches: UiGpuBatches): void {
+    private drawBatches(pass: GPURenderPassEncoder, instances: UiGpuDrawnInstances, batches: UiGpuBatches): void {
         const textures = this.textures;
         let bound: GPUBindGroup | undefined;
         textures.beginFrame();
@@ -128,7 +128,7 @@ export class UiGpuDrawing {
         });
     }
 
-    private instanceBufferFor(instances: UiGpuInstances): GPUBuffer {
+    private instanceBufferFor(instances: UiGpuDrawnInstances): GPUBuffer {
         if (this.instanceBuffer !== undefined && instances.capacity <= this.instanceCapacity) return this.instanceBuffer;
         this.instanceBuffer?.destroy();
         this.instanceCapacity = instances.capacity;
@@ -140,7 +140,7 @@ export class UiGpuDrawing {
         });
     }
 
-    private atlasTextureFor(atlas: UiGlyphAtlas): GPUTexture {
+    private atlasTextureFor(atlas: UiGlyphAtlasUploads): GPUTexture {
         if (this.atlasTexture !== undefined && atlas.sidePx === this.atlasSidePx) return this.atlasTexture;
         this.atlasTexture?.destroy();
         this.atlasSidePx = atlas.sidePx;
@@ -155,7 +155,7 @@ export class UiGpuDrawing {
         return this.atlasTexture;
     }
 
-    private uploadGlyphs(texture: GPUTexture, atlas: UiGlyphAtlas): void {
+    private uploadGlyphs(texture: GPUTexture, atlas: UiGlyphAtlasUploads): void {
         for (const upload of atlas.takeUploads()) {
             this.device.queue.writeTexture(
                 {texture, origin: {x: upload.leftPx, y: upload.topPx}},

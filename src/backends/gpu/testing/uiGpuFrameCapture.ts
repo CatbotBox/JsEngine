@@ -187,9 +187,12 @@ export function withoutKind(instances: UiGpuInstanceWords, kind: number): UiGpuI
 }
 
 export function lookAlikeReportOf(capture: UiGpuFrameCapture, instances: UiGpuInstanceWords = capture.instances): UiGpuFrameReport {
+    return lookAlikeReportOfImage(capture, referenceImageOf(capture, instances));
+}
+
+export function lookAlikeReportOfImage(capture: UiGpuFrameCapture, actual: Uint8Array): UiGpuFrameReport {
     const {widthPx, heightPx} = capture;
     const built = capture.instances, mask = lookAlikeMaskOf(built, widthPx, heightPx, UI_LOOK_ALIKE_TOLERANCE.edgeBandPx);
-    const actual = referenceImageOf(capture, instances);
     const pixels = compareLookAlike(capture.expected, actual, widthPx, heightPx, mask);
     const glyphCells = glyphCellsOf(built.words, built.count, widthPx, heightPx), lineDisagreements = lineDisagreementsOf(built.words, built.count, widthPx, heightPx);
     const ink = compareInk(capture.expected, actual, referenceImageOf(capture, withoutKind(built, UI_GPU_GLYPH)), glyphCells, widthPx, lineDisagreements);
