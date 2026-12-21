@@ -6,7 +6,7 @@ const MODULE_SCRIPT_TYPE = "module";
 const GPU_BACKEND = "gpu" satisfies RenderBackendKind;
 const GPU_FALLBACK_BACKEND = "pixels" satisfies RenderBackendKind;
 const NO_GPU_SCRIPT_REASON = "this page has no WebGPU backend";
-const WEBGPU_UNUSABLE_REASON = "WebGPU is not usable in this browser (no navigator.gpu, no adapter, or no OffscreenCanvas transfer)";
+export const WEBGPU_UNUSABLE_REASON = "WebGPU is not usable in this browser (no navigator.gpu, no adapter, or no OffscreenCanvas transfer)";
 
 export type RenderBackendScripts = Readonly<Record<"cells" | "pixels", string>> & {readonly gpu?: string};
 
