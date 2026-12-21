@@ -11,6 +11,7 @@ export {PixelRenderSystemGroup} from "./pixelRenderSystemGroup";
 export {PixelCameraSizingSystem} from "./pixelCameraSizingSystem";
 export type {PixelScreenSize} from "./pixelCameraSizingSystem";
 export {PixelTextRasterizer} from "./pixelTextRasterizer";
+export {TextSpriteFramebufferPassSystem} from "./textSpriteFramebufferPassSystem";
 export {TextSpritePixelPassSystem} from "./textSpritePixelPassSystem";
 export {PIXELS_SCHEMAS, registerPixelsComponentSchemas} from "./pixelsComponentSchemas";
 

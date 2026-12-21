@@ -6,6 +6,7 @@ export {GpuFrame, DEPTH_FORMAT, FRAME_FINISHED, FRAME_REPEATED, clearColorOf} fr
 export type {GpuFrameFinish, GpuFrameRepeats} from "./gpuFrame";
 export {repeatedFrameSkipping} from "./gpuRepeatedFrames";
 export {GPU_UI_PASSES} from "./gpuUiPasses";
+export {GPU_WORLD_TEXT_PASSES} from "./gpuWorldTextPasses";
 export {GPU_UI_WORLD_VIEW_PASSES} from "./gpuUiWorldViewPasses";
 export {GpuCanvasPixelPresenter, gpuCanvasPresenterFactory, gpuFrameOf, MAX_GPU_FRAMES_IN_FLIGHT} from "./gpuCanvasPixelPresenter";
 export type {GpuCanvasPresenterFactory, GpuCanvasPresenterSurface, ScreenUnitReport} from "./gpuCanvasPixelPresenter";

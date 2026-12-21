@@ -53,6 +53,15 @@ describe("installPixelsBackend", () => {
         }
     });
 
+    test("the world text pass draws before the UI pass whichever order they are given in", () => {
+        const textThenUi = [...PIXELS_WORLD_TEXT_PASSES, ...PIXELS_UI_PASSES];
+        for (const passes of [textThenUi, [...PIXELS_UI_PASSES, ...PIXELS_WORLD_TEXT_PASSES]]) {
+            const world = newWorld();
+            installPixelsBackend(world, new MemoryPixelPresenter(SIZE), passes);
+            expect(passOrder(world, passes)).toEqual(textThenUi);
+        }
+    });
+
     test("refuses a world that already renders through another backend and leaves it unchanged", () => {
         const world = newWorld();
         world.resources.insert(new GpuRenderBackend());
