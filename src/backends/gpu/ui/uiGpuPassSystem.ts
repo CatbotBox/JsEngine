@@ -21,8 +21,6 @@ import {UiPixelPassSystem} from "../../pixels/uiPixelPassSystem";
 import {gpuFrameOf} from "../gpuCanvasPixelPresenter";
 import {GpuDeviceResource} from "../gpuDeviceResource";
 import type {GpuFrame, GpuFrameUi} from "../gpuFrame";
-import {UiWorldViewGpuPassSystem} from "../uiWorldViewGpuPassSystem";
-import {drawsUiOnGpu} from "./uiGpuDrawParameter";
 import {UiGpuDrawing} from "./uiGpuDrawing";
 import {UiGpuInstanceBuilder} from "./uiGpuInstanceBuilder";
 
@@ -48,10 +46,6 @@ export class UiGpuPassSystem extends System implements RedrawAwarePass, PartialR
         return [UiPixelPassSystem];
     }
 
-    override updateBefore(): readonly SystemCtor<System>[] {
-        return [UiWorldViewGpuPassSystem];
-    }
-
     protected onCreate() {
         this.requireAnyForUpdate(this._nodes);
         this._gpu = GpuDeviceResource.deviceOf(this.world);
@@ -74,7 +68,7 @@ export class UiGpuPassSystem extends System implements RedrawAwarePass, PartialR
     }
 
     public claimedCommandKinds(): number {
-        return this.enabled && drawsUiOnGpu(this.world) ? this._builder.drawnCommandKinds : NO_COMMAND_KINDS;
+        return this.enabled ? this._builder.drawnCommandKinds : NO_COMMAND_KINDS;
     }
 
     public claimsPainter(painterOrNone: UiDrawPainter | undefined): boolean {
@@ -108,7 +102,7 @@ export class UiGpuPassSystem extends System implements RedrawAwarePass, PartialR
     }
 
     private drawsUi(): boolean {
-        return drawsUiOnGpu(this.world) && this.world.resources.tryGet(RenderCameraOverride)?.uiEnabled !== false;
+        return this.world.resources.tryGet(RenderCameraOverride)?.uiEnabled !== false;
     }
 
     private drawnContext(list: UiDrawList | undefined): readonly unknown[] {

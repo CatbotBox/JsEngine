@@ -1,12 +1,12 @@
 import {describe, expect, test} from "../../../engine/testing/harness";
 import {RecordingWorldViewSource} from "../../../engine/testing/worldViewScene";
 import {SpriteImage} from "../../../engine/rendering/2d/spriteImage";
-import {BLACK_RGB, WHITE_RGB} from "../../../engine/rendering/packedRgb";
+import {WHITE_RGB} from "../../../engine/rendering/packedRgb";
 import {PixelFontGlyphSource} from "../../../engine/rendering/text/pixelFontGlyphSource";
 import {TextColor} from "../../../engine/rendering/textColor";
 import {UiDrawList} from "../../../engine/ui/node/uiDrawList";
-import {GpuFrame} from "../gpuFrame";
-import {WORLD_VIEW_NAME} from "../shaders/worldViewShader";
+import {GpuFrame, UI_PASS_LABEL} from "../gpuFrame";
+import {WORLD_VIEW_NAME} from "../gpuWorldViewTargets";
 import {FakeCanvas, FakeCanvasContext, FakeGpuDevice} from "../testing/fakeGpuDevice";
 import type {FakeGpuTexture, FakeRenderPass} from "../testing/fakeGpuDevice";
 import {decodedRgbOf, decodeUiGpuInstance} from "../testing/uiGpuReferenceRaster";
@@ -89,7 +89,7 @@ describe("UiGpuInstanceBuilder world views", () => {
             UI_GPU_WORLD_VIEW, extent, extent, {x: FRAME_WIDTH_PX * BITMAP_SCALE, y: FRAME_HEIGHT_PX * BITMAP_SCALE},
         ]);
         expect([decodedRgbOf(instance.color), instance.color.a]).toEqual([WHITE_RGB, OPAQUE]);
-        expect([view.source.shown, view.source.framesShown, view.painting.blits.queued.length]).toEqual([{width: VIEW_RIGHT_PX - VIEW_LEFT_PX, height: VIEW_BOTTOM_PX - VIEW_TOP_PX}, ONCE, NOTHING]);
+        expect([view.source.shown, view.source.framesShown]).toEqual([{width: VIEW_RIGHT_PX - VIEW_LEFT_PX, height: VIEW_BOTTOM_PX - VIEW_TOP_PX}, ONCE]);
     });
 
     test("a pixel scale stretches the extent by the scale and shows the source the view's size over the scale", () => {
@@ -173,12 +173,12 @@ describe("UiGpuDrawing world views", () => {
 
     function drawn(): Drawn {
         const device = new FakeGpuDevice();
-        const canvas = new FakeCanvas();
+        const canvas = new FakeCanvas(WIDTH_PX, HEIGHT_PX);
         const frame = new GpuFrame(device, new FakeCanvasContext(canvas, FORMAT), canvas, FORMAT);
         const drawing = new UiGpuDrawing(device), builder = new UiGpuInstanceBuilder();
         const draw = (list: UiDrawList): FakeRenderPass => {
             const instances = builder.build(list, WIDTH_PX, HEIGHT_PX, PIXELS_PER_SCREEN_UNIT_X, CELL_GLYPHS);
-            const pass = frame.beginUnderlay(BLACK_RGB, WIDTH_PX, HEIGHT_PX);
+            const pass = device.createCommandEncoder().beginRenderPass({label: UI_PASS_LABEL, colorAttachments: []});
             drawing.draw(pass, frame, instances, builder.batches, builder.atlas, WIDTH_PX, HEIGHT_PX);
             pass.end();
             return pass as unknown as FakeRenderPass;

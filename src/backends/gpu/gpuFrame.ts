@@ -145,16 +145,6 @@ export class GpuFrame {
         return pass;
     }
 
-    public beginUnderlay(clearRgb: number, framebufferWidthPx: number, framebufferHeightPx: number): GPURenderPassEncoder {
-        if (!this.sceneDrawn) this.sizeCanvas(framebufferWidthPx, framebufferHeightPx, this.renderScale);
-        const pass = this.currentEncoder().beginRenderPass({
-            label: "underlay",
-            colorAttachments: [{view: this.canvasView(), clearValue: clearColorOf(clearRgb), loadOp: this.sceneDrawn ? "load" : "clear", storeOp: "store"}],
-        });
-        this.sceneDrawn = true;
-        return pass;
-    }
-
     public composeHdrScene(composer: GpuHdrSceneComposer): void {
         const hdr = this.hdrTargets;
         if (!this.hdrSceneEncoded || hdr === undefined) throw new Error(COMPOSE_WITHOUT_HDR_SCENE);

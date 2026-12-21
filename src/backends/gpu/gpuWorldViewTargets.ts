@@ -1,7 +1,8 @@
 import {GPU_TEXTURE_USAGE} from "./gpuTypes";
 import type {GpuDevice} from "./gpuTypes";
 import type {GpuWorldViewFrame} from "./gpuWorldViewFrame";
-import {WORLD_VIEW_NAME} from "./shaders/worldViewShader";
+
+export const WORLD_VIEW_NAME = "world view";
 
 const FRAME_TEXTURE_FORMAT: GPUTextureFormat = "rgba8unorm";
 
