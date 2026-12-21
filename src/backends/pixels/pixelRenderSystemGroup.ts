@@ -109,10 +109,11 @@ export class PixelRenderSystemGroup extends SystemGroup {
         const redrawRequested = this.redrawRequested();
         if (redrawRequested) presenter.forgetPresentedFrame?.();
         const overlaysScene = presenter.overlaysScene === true;
+        const holdsPresentedFrame = !overlaysScene || presenter.holdsPresentedFrame === true;
         const sameTarget = !redrawRequested && cameraError === undefined && presenter === this._drawnPresenter && size.widthPx === this._drawnWidthPx
             && size.heightPx === this._drawnHeightPx && backgroundRgb === this._drawnBackgroundRgb && pixelsPerScreenUnitX === this._drawnPixelsPerScreenUnitX
             && backgroundAlpha === this._drawnBackgroundAlpha;
-        if (sameTarget && !overlaysScene && this.passesDrawSameAsLastFrame()) {
+        if (sameTarget && holdsPresentedFrame && this.passesDrawSameAsLastFrame()) {
             presenter.repeatPresentedFrame?.();
             return;
         }

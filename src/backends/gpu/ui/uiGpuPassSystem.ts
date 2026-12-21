@@ -1,10 +1,12 @@
 import {System} from "../../../engine/core";
 import type {SystemCtor} from "../../../engine/core";
 import {RenderCameraOverride} from "../../../engine/rendering/renderCameraOverride";
+import type {RedrawAwarePass} from "../../../engine/rendering/frameRedraw";
 import type {RenderPassKind} from "../../../engine/rendering/renderPasses";
 import {PixelFontGlyphSource} from "../../../engine/rendering/text/pixelFontGlyphSource";
 import {UiDrawList} from "../../../engine/ui/node/uiDrawList";
 import type {UiDrawPainter} from "../../../engine/ui/node/uiDrawList";
+import {UiDrawnFrame} from "../../../engine/ui/node/uiDrawnFrame";
 import {UiRect} from "../../../engine/ui/node/uiRect";
 import {NOTHING_CHANGED} from "../../pixels/partialRedraw";
 import type {PartialRedrawPass} from "../../pixels/partialRedraw";
@@ -26,12 +28,13 @@ import {UiGpuInstanceBuilder} from "./uiGpuInstanceBuilder";
 
 const NO_INSTANCES = 0;
 
-export class UiGpuPassSystem extends System implements PartialRedrawPass, UiCommandKindClaim, GpuFrameUi {
+export class UiGpuPassSystem extends System implements RedrawAwarePass, PartialRedrawPass, UiCommandKindClaim, GpuFrameUi {
     public static readonly renderPass: RenderPassKind = "ui";
 
     private readonly _nodes = this.createEntityQuery([UiRect]);
     private readonly _builder = new UiGpuInstanceBuilder();
     private readonly _pixelFontGlyphs = new PixelFontGlyphSource();
+    private readonly _drawn = new UiDrawnFrame();
     private _gpu!: GpuDeviceResource;
     private _drawing: UiGpuDrawing | undefined;
     private _builtWidthPx = 0;
@@ -61,6 +64,11 @@ export class UiGpuPassSystem extends System implements PartialRedrawPass, UiComm
         this._drawing = undefined;
     }
 
+    public drawsSameAsLastFrame(): boolean {
+        const list = this.world.resources.tryGet(UiDrawList);
+        return this._drawn.drawsSame(list, this.drawsUi(), this.drawnContext(list));
+    }
+
     public changedAreaSinceLastFrame(): PixelFrameArea {
         return NOTHING_CHANGED;
     }
@@ -75,12 +83,15 @@ export class UiGpuPassSystem extends System implements PartialRedrawPass, UiComm
 
     onUpdate() {
         const resources = this.world.resources;
-        if (!drawsUiOnGpu(this.world) || resources.tryGet(RenderCameraOverride)?.uiEnabled === false) return;
-        const framebuffer = resources.tryGet(PixelFramebuffer), list = resources.tryGet(UiDrawList);
+        const list = resources.tryGet(UiDrawList), drawsUi = this.drawsUi();
+        this._drawn.remember(list, drawsUi, this.drawnContext(list));
+        if (!drawsUi) return;
+        const framebuffer = resources.tryGet(PixelFramebuffer);
         if (framebuffer === undefined || list === undefined) return;
         const widthPx = framebuffer.widthPx, heightPx = framebuffer.heightPx;
         const builder = this._builder;
         const instances = builder.build(list, widthPx, heightPx, framebuffer.pixelsPerScreenUnitX, selectedUiGlyphSource(this.world, this._pixelFontGlyphs));
+        for (const command of builder.drawnPainterCommands) this._drawn.rememberPainter(command, list.painters[command]);
         if (instances.count === NO_INSTANCES) {
             this._drawing?.drawNoInstances();
             return;
@@ -94,6 +105,14 @@ export class UiGpuPassSystem extends System implements PartialRedrawPass, UiComm
     public encodeUi(pass: GPURenderPassEncoder, frame: GpuFrame): void {
         const builder = this._builder;
         this._drawing?.draw(pass, frame, builder.instances, builder.batches, builder.atlas, this._builtWidthPx, this._builtHeightPx);
+    }
+
+    private drawsUi(): boolean {
+        return drawsUiOnGpu(this.world) && this.world.resources.tryGet(RenderCameraOverride)?.uiEnabled !== false;
+    }
+
+    private drawnContext(list: UiDrawList | undefined): readonly unknown[] {
+        return [selectedUiGlyphSource(this.world, this._pixelFontGlyphs), list?.textMetrics.painter];
     }
 
     private presentedFrame(): GpuFrame {

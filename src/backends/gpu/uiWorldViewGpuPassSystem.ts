@@ -1,6 +1,7 @@
 import {System} from "../../engine/core";
 import type {SystemCtor} from "../../engine/core";
 import {RenderCameraOverride} from "../../engine/rendering/renderCameraOverride";
+import type {RedrawAwarePass} from "../../engine/rendering/frameRedraw";
 import type {RenderPassKind} from "../../engine/rendering/renderPasses";
 import {UiContentDrawers} from "../../engine/ui/node/uiContentDrawers";
 import {UiWorldView} from "../../engine/ui/node/uiWorldView";
@@ -20,13 +21,17 @@ import {GpuWorldViewBlits} from "./gpuWorldViewBlits";
 import type {GpuWorldViewBlit, GpuWorldViewBlitSink} from "./gpuWorldViewBlits";
 import {UiWorldViewGpuPainter} from "./uiWorldViewGpuPainter";
 
-export class UiWorldViewGpuPassSystem extends System implements PartialRedrawPass, GpuWorldViewBlitSink {
+export class UiWorldViewGpuPassSystem extends System implements RedrawAwarePass, PartialRedrawPass, GpuWorldViewBlitSink {
     public static readonly renderPass: RenderPassKind = "worldViews";
 
     private readonly _views = this.createEntityQuery([UiWorldView]);
     private readonly _drawer = new UiWorldViewDrawer(this, (view, drawer) => new UiWorldViewGpuPainter(view, drawer, this));
     private _gpu!: GpuDeviceResource;
     private _blits: GpuWorldViewBlits | undefined;
+
+    public drawsSameAsLastFrame(): boolean {
+        return true;
+    }
 
     public changedAreaSinceLastFrame(): PixelFrameArea {
         return NOTHING_CHANGED;

@@ -217,6 +217,7 @@ const LONG_FILE_REASONS: Readonly<Record<string, string>> = {
     "src/backends/gpu/ui/uiGpuInstanceBuilder.ts": "one instance builder class placing every gpu-drawn command kind: shapes, glyphs, images, box paint, lines and painter textures, in draw-list order",
     "src/backends/gpu/ui/uiGpuInstances.ts": "UI instance format: word offsets, kind and edge bits, colour packing and one growable instance buffer class",
     "src/backends/gpu/ui/uiGpuPainterTextures.ts": "painter texture class and its cache: painting a painter on the CPU into a texture of its area, reused while its content version and size stay",
+    "src/backends/gpu/ui/uiGpuPassSystem.ts": "one UI pass system: its claim on command kinds, the drawn frame it compares, building instances and handing them to the frame",
     "src/backends/pixels/2d/spritePixelPassSystem.ts": "one sprite pass system plus its stats bookkeeping, mostly imports and setup",
     "src/backends/pixels/pixelCameraSizingSystem.ts": "one sizing system with per-target size tracking and cleanup",
     "src/backends/pixels/canvas/canvasPixelPresenter.ts": "one canvas presenter class: image reuse, resize notification and putting only the changed area of a frame",
