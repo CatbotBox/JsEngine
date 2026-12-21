@@ -4,13 +4,18 @@ import type {RenderBackendKind} from "../src/engine/rendering/renderBackend";
 import {ConsoleRecorder} from "../src/backends/gpu/testing/consoleRecorder";
 import {gpuFallbackWarning, loadRenderBackendScript, WEBGPU_UNUSABLE_REASON} from "../src/hosts/web/renderBackendBootstrap";
 import type {RenderBackendScripts} from "../src/hosts/web/renderBackendBootstrap";
+import type {ProjectTarget} from "../src/engine/project/projectTargets";
+import {declaredTargetDefaults} from "../src/toolchain/project";
 import {projectSlug, webBundleFile, webPageBundle} from "../src/toolchain/projectLayout";
 import {editorAppFolder} from "../src/toolchain/projectSites";
 
 const PAGE_GLOBALS = ["document", "location", "navigator", "HTMLCanvasElement"] as const;
 const GPU_BACKEND: RenderBackendKind = "gpu";
 const PIXELS_BACKEND: RenderBackendKind = "pixels";
-const EDITOR_APP_QUERY = "?backend=gpu&project=demo%2F2d";
+const CELLS_BACKEND: RenderBackendKind = "cells";
+const EDITOR_APP_QUERY = "?project=demo%2F2d";
+const PAGE_TARGETS: readonly ProjectTarget[] = ["web", "window"];
+const TERMINAL_TARGET: ProjectTarget = "terminal";
 const PAGE_PROTOCOL = "jsengine:";
 const MODULE_SCRIPT_TYPE = "module";
 const LOAD_EVENT = "load";
@@ -40,7 +45,7 @@ class FakeScript {
 
 class FakeAppEditorPage {
     public readonly appended: FakeScript[] = [];
-    public readonly dataset: {defaultBackend?: string, renderBackend?: string} = {defaultBackend: GPU_BACKEND};
+    public readonly dataset: {renderBackend?: string} = {};
     private readonly saved = PAGE_GLOBALS.map(name => [name, Object.getOwnPropertyDescriptor(globalThis, name)] as const);
 
     public constructor(gpuOrNone: WebGpuOrNone, transfer: CanvasTransfer) {
@@ -97,8 +102,15 @@ afterEach(() => {
     recorder = undefined;
 });
 
+describe("the app editor's backend", () => {
+    test("its manifest opens it on gpu on the web and in a window, and on cells in the terminal", () => {
+        expect(PAGE_TARGETS.map(target => declaredTargetDefaults(editorAppFolder(), target).backend)).toEqual([GPU_BACKEND, GPU_BACKEND]);
+        expect(declaredTargetDefaults(editorAppFolder(), TERMINAL_TARGET).backend).toBe(CELLS_BACKEND);
+    });
+});
+
 describe("the app editor page without WebGPU", () => {
-    test("the app editor's generated page asked for gpu loads its pixels script and warns when there is no navigator.gpu", async () => {
+    test("the app editor's generated page opened without a backend asks for gpu, so it loads its pixels script and warns when there is no navigator.gpu", async () => {
         const opened = openPage(undefined);
         await import("../src/editor/app/generated/main.web");
         await nextTask();

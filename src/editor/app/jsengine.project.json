@@ -18,5 +18,14 @@
       "EditorAppSystemsPanel",
       "EditorAppUiDensity"
     ]
+  },
+  "targets": {
+    "web": {
+      "backend": "gpu"
+    },
+    "window": {
+      "backend": "gpu"
+    },
+    "terminal": {}
   }
 }
