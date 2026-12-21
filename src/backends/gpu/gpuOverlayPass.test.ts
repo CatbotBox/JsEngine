@@ -41,6 +41,8 @@ const START = 0;
 const END = 1;
 const FONT_FAMILY = "Fake Sans";
 const FONT_SIZE_ROWS = 0.75;
+const NO_BYTES = 0;
+const NO_TEXTURES = 0;
 
 interface Origin {
     readonly x?: number;
@@ -165,6 +167,10 @@ class OverlayRig {
         this.world.resources.insert(settings);
     }
 
+    public step(): void {
+        this.root.update();
+    }
+
     public framesMatchingTheTexture(): number[] {
         const uploads: number[] = [];
         for (let frame = 0; frame < FRAMES_PER_STEP; frame++) {
@@ -190,9 +196,8 @@ function firstDifference(actual: Uint8Array, expected: Uint8ClampedArray): numbe
 describe("GpuOverlayPass uploads", () => {
     test("the overlay texture always equals the frame while only the drawn and just-cleared tiles are uploaded", () => {
         const rig = new OverlayRig();
-        expect(rig.gpuFrame.stats.uploadedBytes).toBe(WHOLE_FRAME_BYTES);
         rig.show(worldText("AB", 0, 0), uiLabel("FPS 1", TOP_LEFT), sprite(WHITE_RGB, 4, 1));
-        rig.framesMatchingTheTexture();
+        expect(rig.framesMatchingTheTexture()[0]).toBe(WHOLE_FRAME_BYTES);
 
         rig.show(worldText("AB", 0, 0), uiLabel("FPS 22", TOP_LEFT), sprite(WHITE_RGB, -6, 2));
         for (const upload of rig.framesMatchingTheTexture()) {
@@ -212,6 +217,32 @@ describe("GpuOverlayPass uploads", () => {
         const [clearedUpload, emptyUpload] = rig.framesMatchingTheTexture();
         expect(clearedUpload).toBeGreaterThan(0);
         expect(emptyUpload).toBe(0);
+    });
+
+    test("frames that draw nothing upload nothing and create no texture, and the first frame that draws uploads whole", () => {
+        const rig = new OverlayRig();
+        rig.step();
+        rig.step();
+        expect([rig.gpuFrame.stats.uploadedBytes, rig.device.textures.filter(texture => texture.descriptor.label === OVERLAY_LABEL).length]).toEqual([NO_BYTES, NO_TEXTURES]);
+        rig.show(uiLabel("HUD", TOP_LEFT));
+        expect(rig.framesMatchingTheTexture()[0]).toBe(WHOLE_FRAME_BYTES);
+    });
+
+    test("once nothing is drawn, the drawn tiles are cleared in the texture once, and a new size or background is not uploaded until something is drawn", () => {
+        const rig = new OverlayRig();
+        rig.show(uiLabel("HUD", TOP_LEFT));
+        rig.framesMatchingTheTexture();
+        rig.show();
+        const [clearedUpload, emptyUpload] = rig.framesMatchingTheTexture();
+        expect([clearedUpload > NO_BYTES && clearedUpload < WHOLE_FRAME_BYTES, emptyUpload]).toEqual([true, NO_BYTES]);
+        const uploadedBefore = rig.gpuFrame.stats.uploadedBytes;
+        rig.setBackground(OTHER_BACKGROUND_RGB);
+        rig.step();
+        rig.presenter.resize(RESIZED.widthPx, RESIZED.heightPx);
+        rig.step();
+        expect(rig.gpuFrame.stats.uploadedBytes).toBe(uploadedBefore);
+        rig.show(uiLabel("HUD", BOTTOM_RIGHT));
+        expect(rig.framesMatchingTheTexture()[0]).toBe(RESIZED.widthPx * RESIZED.heightPx * RGBA_BYTES_PER_PIXEL);
     });
 
     test("font text marks what it draws, so the overlay never keeps a stale glyph", () => {

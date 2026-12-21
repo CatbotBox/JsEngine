@@ -18,7 +18,6 @@ import {clearColorOf, DEPTH_FORMAT, GpuFrame} from "./gpuFrame";
 import {GpuCanvasPixelPresenter} from "./gpuCanvasPixelPresenter";
 import {GpuMeshPassSystem} from "./gpuMeshPassSystem";
 import {GpuMeshPassSettings, MULTISAMPLE_COUNT} from "./gpuMeshPassSettings";
-import {OVERLAY_TEXTURE_FORMAT} from "./gpuOverlayPass";
 import {SHADOW_MAP_FORMAT} from "./gpuShadowPipelineCache";
 import {GpuShaderLibrary} from "./gpuShaderLibrary";
 import {MATERIAL_TEXTURE_FORMAT} from "./gpuTextureCache";
@@ -197,7 +196,7 @@ describe("GpuPostProcessSettings absent", () => {
         await step(rig, SETTLE_STEPS);
         expect(rig.errors).toEqual([]);
         expect(device.textures.map(texture => `${texture.descriptor.label}|${texture.descriptor.format}`).sort()).toEqual([
-            `no shadow map|${SHADOW_MAP_FORMAT}`, `overlay|${OVERLAY_TEXTURE_FORMAT}`, `scene colour|${FORMAT}`, `scene depth|${DEPTH_FORMAT}`, `white|${MATERIAL_TEXTURE_FORMAT}`,
+            `no shadow map|${SHADOW_MAP_FORMAT}`, `scene colour|${FORMAT}`, `scene depth|${DEPTH_FORMAT}`, `white|${MATERIAL_TEXTURE_FORMAT}`,
         ]);
         expect(device.pipelines.map(pipeline => [pipeline.label, colorTargetOf(pipeline).format, pipeline.fragment?.constants])).toEqual([
             [OVERLAY.name, FORMAT, undefined], [DISPLAY_LIT_LABEL, FORMAT, undefined],
@@ -206,14 +205,14 @@ describe("GpuPostProcessSettings absent", () => {
         expect(device.shaderModules.map(module => module.label).sort()).toEqual([LIT_SURFACE_SHADER, OVERLAY.name].sort());
         expect(device.buffers.some(buffer => buffer.descriptor.label === POST_PROCESS_UNIFORMS_LABEL)).toBe(false);
         const passes = lastSubmission(device);
-        expect(passes.map(pass => pass.descriptor.label)).toEqual(["scene", "overlay"]);
+        expect(passes.map(pass => pass.descriptor.label)).toEqual(["scene"]);
         expect(textureOf(attachment(passes[0]).resolveTarget)).toBe(context.currentTextures.at(-1)!);
         expect(pipelineOf(passes[0]).label).toBe(DISPLAY_LIT_LABEL);
     });
 });
 
 describe("GpuPostProcessSettings present", () => {
-    test("the scene renders into an rgba16float target, then the bloom chain and the composite run in order before the overlay, in one submission", async () => {
+    test("the scene renders into an rgba16float target, then the bloom chain and the composite run in order, in one submission", async () => {
         const rig = postRig(new GpuPostProcessSettings());
         const {device, context} = rig;
         await step(rig, SETTLE_STEPS);
@@ -224,7 +223,6 @@ describe("GpuPostProcessSettings present", () => {
             ...new Array(EXPECTED_LEVELS).fill(BLOOM_DOWNSAMPLE_PASS_LABEL),
             ...new Array(EXPECTED_LEVELS - 1).fill(BLOOM_UPSAMPLE_PASS_LABEL),
             COMPOSITE_PASS_LABEL,
-            "overlay",
         ]);
         const scene = attachment(passes[0]);
         const hdr = textureOf(scene.resolveTarget);
@@ -258,7 +256,6 @@ describe("GpuPostProcessSettings present", () => {
         expect(sizeOf(boundTexture(composite, POST_BLOOM_BINDING))).toEqual(levelSize(0));
         expect(colorTargetOf(pipelineOf(composite)).format).toBe(FORMAT);
         expect(compositeConstants(device)).toEqual({[TONE_MAPPING_OVERRIDE]: ACES_TONE_MAPPING_ID, [ENCODE_SRGB_OUTPUT_OVERRIDE]: OVERRIDE_ENABLED});
-        expect(attachment(passes.at(-1)!).loadOp).toBe("load");
     });
 
     test("a custom surface shader draws through an HDR variant of its own pipeline", async () => {
@@ -299,7 +296,7 @@ describe("GpuPostProcessSettings present", () => {
         expect(rig.errors).toEqual([]);
         expect(postTextures(device).filter(texture => !texture.destroyed)).toEqual([]);
         const passes = lastSubmission(device);
-        expect(passes.map(pass => pass.descriptor.label)).toEqual(["scene", "overlay"]);
+        expect(passes.map(pass => pass.descriptor.label)).toEqual(["scene"]);
         expect(textureOf(attachment(passes[0]).resolveTarget)).toBe(context.currentTextures.at(-1)!);
         expect(pipelineOf(passes[0]).label).toBe(DISPLAY_LIT_LABEL);
         expect(attachment(passes[0]).clearValue).toEqual(clearColorOf(BACKGROUND));
@@ -310,7 +307,7 @@ describe("GpuPostProcessSettings present", () => {
             const rig = postRig(settings);
             await step(rig, SETTLE_STEPS);
             const passes = lastSubmission(rig.device);
-            expect(passes.map(pass => pass.descriptor.label)).toEqual(["scene", COMPOSITE_PASS_LABEL, "overlay"]);
+            expect(passes.map(pass => pass.descriptor.label)).toEqual(["scene", COMPOSITE_PASS_LABEL]);
             const noBloom = boundTexture(passes[1], POST_BLOOM_BINDING);
             expect([noBloom.descriptor.label, sizeOf(noBloom)]).toEqual([NO_BLOOM_LABEL, ONE_TEXEL]);
             expect(rig.device.textures.some(texture => texture.descriptor.label === BLOOM_LEVEL_LABEL)).toBe(false);

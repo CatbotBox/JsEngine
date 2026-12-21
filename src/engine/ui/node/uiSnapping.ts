@@ -40,6 +40,10 @@ export class SnappedUiRect {
         return this;
     }
 
+    public overlaps(left: number, top: number, right: number, bottom: number): boolean {
+        return Math.max(left, this.left) < Math.min(right, this.right) && Math.max(top, this.top) < Math.min(bottom, this.bottom);
+    }
+
     public clampTo(width: number, height: number): this {
         this.left = Math.max(0, this.left);
         this.top = Math.max(0, this.top);

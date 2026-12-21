@@ -127,11 +127,12 @@ export type WorldToPageMessage =
     | LeaveConfirmationMessage
     | {readonly type: "ready"}
     | {readonly type: "quit"}
-    | {readonly type: "error", readonly message: string};
+    | {readonly type: "error", readonly message: string}
+    | {readonly type: "gpuDeviceLost", readonly message: string};
 
 const PAGE_TO_WORLD_TYPES: ReadonlySet<string> = new Set(["init", "inputEvents", "resize", "presented", "reloadDataAssets", "requestQuit", "exit"]);
 const WORLD_TO_PAGE_TYPES: ReadonlySet<string> = new Set([
-    "frame", "pixelFrame", "status", "screenUnit", "clipboardText", "textInputState", "pointerShape", "hostCommands", "quitAnswer", "leaveConfirmation", "ready", "quit", "error",
+    "frame", "pixelFrame", "status", "screenUnit", "clipboardText", "textInputState", "pointerShape", "hostCommands", "quitAnswer", "leaveConfirmation", "ready", "quit", "error", "gpuDeviceLost",
 ]);
 const QUIT_REQUEST_ANSWERS: ReadonlySet<unknown> = new Set<QuitRequestAnswer>(["asking", "quitting", "declined"]);
 const LEAVE_CONFIRMATIONS: ReadonlySet<unknown> = new Set<LeaveConfirmation>(["confirm", "allow"]);
@@ -226,6 +227,7 @@ export function isWorldToPageMessage(message: unknown): message is WorldToPageMe
         case "leaveConfirmation":
             return LEAVE_CONFIRMATIONS.has(fields.confirmation);
         case "error":
+        case "gpuDeviceLost":
             return typeof fields.message === "string";
         default:
             return true;

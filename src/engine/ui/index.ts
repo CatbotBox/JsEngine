@@ -656,7 +656,7 @@ export {glyphColumnsOf, lineWidthUnits, measureTextExtent, textLines, wholeColum
 export {COLUMN_METRICS} from "./text/textMetrics";
 export type {UiTextMetrics} from "./text/textMetrics";
 export {UiTextMetricsWatch} from "./text/textMetricsWatch";
-export type {UiTextPainter} from "./text/textPainter";
+export type {UiGlyphSink, UiTextPainter} from "./text/textPainter";
 export type {UiPixelPaintTarget} from "./node/uiPixelPaintTarget";
 export {COLLAPSE_SELECTION, EXTEND_SELECTION, TextEditing} from "./text/textEditing";
 export {UNLIMITED_LENGTH} from "./text/textLength";

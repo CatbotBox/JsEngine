@@ -2,6 +2,8 @@ import {describe, expect, test} from "../../engine/testing/harness";
 import {FRONTMOST_DEPTH, PixelFramebuffer} from "./pixelFramebuffer";
 import {mixRgb, OPAQUE_ALPHA, pixelOfRgb, rgbOfPixel, TRANSPARENT_ALPHA} from "./pixelPacking";
 import {HALF} from "../../engine/math/units";
+import {SnappedUiRect} from "../../engine/ui/node/uiSnapping";
+import {DRAWN_TILE_SIZE_PX} from "./pixelDrawnTiles";
 
 const SIZE = {widthPx: 4, heightPx: 3};
 const BACKGROUND_RGB = 0x102030;
@@ -10,6 +12,37 @@ const RED_RGB = 0xFF0000, BLUE_RGB = 0x0000FF;
 const NEAR = 1, FAR = 5;
 const HALF_ALPHA = 128;
 const FILL_LEFT = 1, FILL_TOP = 0, FILL_RIGHT = 3, FILL_BOTTOM = 2;
+
+const TILED_SIZE = {widthPx: DRAWN_TILE_SIZE_PX * 3 - 5, heightPx: DRAWN_TILE_SIZE_PX * 2 + 3};
+const OTHER_BACKGROUND_RGB = 0x405060;
+const GREEN_RGB = 0x00FF00;
+const DRAWN_RECTS = [
+    {left: 2, top: 3, right: 20, bottom: 9},
+    {left: DRAWN_TILE_SIZE_PX * 2, top: DRAWN_TILE_SIZE_PX * 2, right: TILED_SIZE.widthPx, bottom: TILED_SIZE.heightPx},
+];
+const UNMARKED_X = DRAWN_TILE_SIZE_PX + 3, UNMARKED_Y = DRAWN_TILE_SIZE_PX + 2;
+const REDRAWN = new SnappedUiRect().set(5, 6, DRAWN_TILE_SIZE_PX * 2 + 4, DRAWN_TILE_SIZE_PX * 2 + 1);
+
+function tiledFramebuffer(backgroundRgb: number = BACKGROUND_RGB): PixelFramebuffer {
+    const buffer = new PixelFramebuffer();
+    buffer.beginFrame(TILED_SIZE, backgroundRgb, PIXELS_PER_UNIT_X, TRANSPARENT_ALPHA);
+    return buffer;
+}
+
+function drawRects(buffer: PixelFramebuffer): void {
+    for (const rect of DRAWN_RECTS) {
+        for (let y = rect.top; y < rect.bottom; y++) for (let x = rect.left; x < rect.right; x++) buffer.writeRgb(y * buffer.widthPx + x, NEAR, RED_RGB);
+        buffer.markDrawn(rect.left, rect.top, rect.right, rect.bottom);
+    }
+}
+
+function writeUnmarked(buffer: PixelFramebuffer): void {
+    buffer.writeRgb(UNMARKED_Y * buffer.widthPx + UNMARKED_X, NEAR, GREEN_RGB);
+}
+
+function contentOf(buffer: PixelFramebuffer): number[][] {
+    return [Array.from(buffer.toPixelFrame().rgba), Array.from(buffer.depth)];
+}
 
 function framebuffer(): PixelFramebuffer {
     const buffer = new PixelFramebuffer();
@@ -93,6 +126,57 @@ describe("PixelFramebuffer", () => {
         expect(buffer.rgbAt(0, 0)).toBe(mixRgb(RED_RGB, BLUE_RGB, HALF / blendedAlpha));
         buffer.blendRgb(0, NEAR, RED_RGB, 1);
         expect([buffer.rgbAt(0, 0), buffer.alphaAt(0, 0)]).toEqual([RED_RGB, OPAQUE_ALPHA]);
+    });
+
+    test("a new frame clears what the last frame drew back to the background at infinite depth, as a fresh frame would be", () => {
+        const buffer = tiledFramebuffer();
+        drawRects(buffer);
+        buffer.beginFrame(TILED_SIZE, BACKGROUND_RGB, PIXELS_PER_UNIT_X, TRANSPARENT_ALPHA);
+        expect(contentOf(buffer)).toEqual(contentOf(tiledFramebuffer()));
+    });
+
+    test("a new frame of the same size and background clears only the tiles the last frame drew", () => {
+        const buffer = tiledFramebuffer();
+        drawRects(buffer);
+        writeUnmarked(buffer);
+        buffer.beginFrame(TILED_SIZE, BACKGROUND_RGB, PIXELS_PER_UNIT_X, TRANSPARENT_ALPHA);
+        expect([buffer.rgbAt(UNMARKED_X, UNMARKED_Y), buffer.rgbAt(DRAWN_RECTS[0].left, DRAWN_RECTS[0].top)]).toEqual([GREEN_RGB, BACKGROUND_RGB]);
+    });
+
+    test("a new background or size clears the whole frame", () => {
+        const buffer = tiledFramebuffer();
+        writeUnmarked(buffer);
+        buffer.beginFrame(TILED_SIZE, OTHER_BACKGROUND_RGB, PIXELS_PER_UNIT_X, TRANSPARENT_ALPHA);
+        expect(contentOf(buffer)).toEqual(contentOf(tiledFramebuffer(OTHER_BACKGROUND_RGB)));
+        writeUnmarked(buffer);
+        buffer.beginFrame(TILED_SIZE, OTHER_BACKGROUND_RGB, PIXELS_PER_UNIT_X);
+        expect(buffer.alphaAt(UNMARKED_X, UNMARKED_Y)).toBe(OPAQUE_ALPHA);
+        expect(buffer.rgbAt(UNMARKED_X, UNMARKED_Y)).toBe(OTHER_BACKGROUND_RGB);
+        buffer.beginFrame(SIZE, BACKGROUND_RGB, PIXELS_PER_UNIT_X, TRANSPARENT_ALPHA);
+        buffer.beginFrame(TILED_SIZE, BACKGROUND_RGB, PIXELS_PER_UNIT_X, TRANSPARENT_ALPHA);
+        expect(contentOf(buffer)).toEqual(contentOf(tiledFramebuffer()));
+    });
+
+    test("a redraw clears its area to the background as a new frame would there, and leaves the rest as drawn", () => {
+        const redrawn = tiledFramebuffer(), expected = tiledFramebuffer(), backgroundPixel = tiledFramebuffer().pixels[0];
+        drawRects(redrawn);
+        drawRects(expected);
+        redrawn.beginRedraw(REDRAWN, BACKGROUND_RGB, TRANSPARENT_ALPHA);
+        for (let y = REDRAWN.top; y < REDRAWN.bottom; y++) {
+            expected.pixels.fill(backgroundPixel, y * expected.widthPx + REDRAWN.left, y * expected.widthPx + REDRAWN.right);
+            expected.depth.fill(Number.POSITIVE_INFINITY, y * expected.widthPx + REDRAWN.left, y * expected.widthPx + REDRAWN.right);
+        }
+        expect(contentOf(redrawn)).toEqual(contentOf(expected));
+        drawRects(redrawn);
+        redrawn.beginFrame(TILED_SIZE, BACKGROUND_RGB, PIXELS_PER_UNIT_X, TRANSPARENT_ALPHA);
+        expect(contentOf(redrawn)).toEqual(contentOf(tiledFramebuffer()));
+    });
+
+    test("a redraw with another background leaves the next frame clearing the whole frame", () => {
+        const buffer = tiledFramebuffer();
+        buffer.beginRedraw(REDRAWN, OTHER_BACKGROUND_RGB, TRANSPARENT_ALPHA);
+        buffer.beginFrame(TILED_SIZE, BACKGROUND_RGB, PIXELS_PER_UNIT_X, TRANSPARENT_ALPHA);
+        expect(contentOf(buffer)).toEqual(contentOf(tiledFramebuffer()));
     });
 
     test("a new size reallocates, the same size reuses the buffer", () => {

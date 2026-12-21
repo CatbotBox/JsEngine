@@ -30,6 +30,7 @@ export interface WorldWorkerPageOptions {
     readonly query?: string;
     readonly onReady?: () => void;
     readonly onQuit?: () => void;
+    readonly onGpuDeviceLost?: (message: string) => void;
     readonly uiHost?: PageUiHost;
 }
 
@@ -121,6 +122,10 @@ export function connectWorldWorker(display: WorldDisplay, worker: WorldWorker, o
         close();
         display.showError(surfaceMismatchMessage(options.name, sent, displayBackendOf(display)));
     };
+    const failToStart = (message: string): void => {
+        close();
+        display.showError(`Could not start ${options.name}: ${message}`);
+    };
 
     worker.addEventListener("message", event => {
         const message = event.data;
@@ -169,8 +174,11 @@ export function connectWorldWorker(display: WorldDisplay, worker: WorldWorker, o
                 options.onQuit?.();
                 break;
             case "error":
-                close();
-                display.showError(`Could not start ${options.name}: ${message.message}`);
+                failToStart(message.message);
+                break;
+            case "gpuDeviceLost":
+                if (options.onGpuDeviceLost === undefined) failToStart(message.message);
+                else options.onGpuDeviceLost(message.message);
                 break;
         }
     });

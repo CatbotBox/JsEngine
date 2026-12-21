@@ -16,6 +16,8 @@ export const COMPOSE_WITHOUT_HDR_SCENE = "GpuFrame.composeHdrScene needs beginHd
 export const SPRITE_LAYER_FAR_DEPTH = 1;
 export const SPRITE_LAYER_LABEL = "sprites";
 export const SPRITE_LAYER_DEPTH_LABEL = "sprite depth";
+export const UI_PASS_LABEL = "ui";
+export const OVERLAY_PASS_LABEL = "overlay";
 export const FRAME_ENCODER: GPUCommandEncoderDescriptor = {label: "frame"};
 export const FRAME_FINISHED = "finished";
 export const FRAME_REPEATED = "repeated";
@@ -27,6 +29,10 @@ const BLACK_RGB = 0;
 function releaseNothing(): void {
 }
 
+function loadOpOver(canvasDrawn: boolean): GPULoadOp {
+    return canvasDrawn ? "load" : "clear";
+}
+
 export function clearColorOf(rgb: number): GPUColor {
     return {
         r: ((rgb >> RED_SHIFT) & CHANNEL_MASK) / CHANNEL_MAX,
@@ -34,6 +40,10 @@ export function clearColorOf(rgb: number): GPUColor {
         b: (rgb & CHANNEL_MASK) / CHANNEL_MAX,
         a: OPAQUE_CLEAR_ALPHA,
     };
+}
+
+export interface GpuFrameUi {
+    encodeUi(pass: GPURenderPassEncoder, frame: GpuFrame): void;
 }
 
 export interface GpuFrameRepeats {
@@ -72,6 +82,7 @@ export class GpuFrame {
     private targets: SceneTargets | undefined;
     private hdrTargets: GpuHdrTargets | undefined;
     private spriteLayerDepth: SpriteLayerDepth | undefined;
+    private ui: GpuFrameUi | undefined;
     private renderScale = MIN_RENDER_SCALE;
     private _framesInFlight = 0;
     private readonly presentedListeners = new Set<() => void>();
@@ -134,16 +145,6 @@ export class GpuFrame {
         return pass;
     }
 
-    public beginUnderlay(clearRgb: number, framebufferWidthPx: number, framebufferHeightPx: number): GPURenderPassEncoder {
-        if (!this.sceneDrawn) this.sizeCanvas(framebufferWidthPx, framebufferHeightPx, this.renderScale);
-        const pass = this.currentEncoder().beginRenderPass({
-            label: "underlay",
-            colorAttachments: [{view: this.canvasView(), clearValue: clearColorOf(clearRgb), loadOp: this.sceneDrawn ? "load" : "clear", storeOp: "store"}],
-        });
-        this.sceneDrawn = true;
-        return pass;
-    }
-
     public composeHdrScene(composer: GpuHdrSceneComposer): void {
         const hdr = this.hdrTargets;
         if (!this.hdrSceneEncoded || hdr === undefined) throw new Error(COMPOSE_WITHOUT_HDR_SCENE);
@@ -175,7 +176,13 @@ export class GpuFrame {
         return pass;
     }
 
+    public drawUi(ui: GpuFrameUi): void {
+        this.ui = ui;
+    }
+
     public finish(frame: PixelFrame): GpuFrameFinish {
+        const ui = this.ui;
+        this.ui = undefined;
         if (frame.widthPx === 0 || frame.heightPx === 0) {
             this.abandonFrame();
             return FRAME_FINISHED;
@@ -184,17 +191,13 @@ export class GpuFrame {
         const canvasView = this.canvasView();
         const uploadedBytes = this.overlay.upload(frame);
         const encoder = this.currentEncoder();
-        const pass = encoder.beginRenderPass({
-            label: "overlay",
-            colorAttachments: [{
-                view: canvasView,
-                clearValue: clearColorOf(frame.drawnTiles === undefined ? BLACK_RGB : rgbOfPixel(frame.drawnTiles.backgroundPixel)),
-                loadOp: this.sceneDrawn ? "load" : "clear",
-                storeOp: "store",
-            }],
-        });
-        this.overlay.draw(pass);
-        pass.end();
+        const clearValue = clearColorOf(frame.drawnTiles === undefined ? BLACK_RGB : rgbOfPixel(frame.drawnTiles.backgroundPixel));
+        let canvasDrawn = this.sceneDrawn;
+        if (this.overlay.showsPixels || (ui === undefined && !canvasDrawn)) {
+            this.encodeOverlay(encoder, canvasView, clearValue, loadOpOver(canvasDrawn));
+            canvasDrawn = true;
+        }
+        if (ui !== undefined) this.encodeUi(encoder, canvasView, ui, clearValue, loadOpOver(canvasDrawn));
         const submitted = this.submit(encoder, frame);
         this.abandonFrame();
         if (!submitted) return FRAME_REPEATED;
@@ -208,6 +211,7 @@ export class GpuFrame {
     }
 
     public dispose(): void {
+        this.ui = undefined;
         this.repeatsOrNone?.dispose();
         this.abandonFrame();
         this.destroyTargets();
@@ -240,6 +244,18 @@ export class GpuFrame {
                 depthStoreOp: "discard",
             },
         });
+    }
+
+    private encodeOverlay(encoder: GPUCommandEncoder, canvasView: GPUTextureView, clearValue: GPUColor, loadOp: GPULoadOp): void {
+        const pass = encoder.beginRenderPass({label: OVERLAY_PASS_LABEL, colorAttachments: [{view: canvasView, clearValue, loadOp, storeOp: "store"}]});
+        if (this.overlay.showsPixels) this.overlay.draw(pass);
+        pass.end();
+    }
+
+    private encodeUi(encoder: GPUCommandEncoder, canvasView: GPUTextureView, ui: GpuFrameUi, clearValue: GPUColor, loadOp: GPULoadOp): void {
+        const pass = encoder.beginRenderPass({label: UI_PASS_LABEL, colorAttachments: [{view: canvasView, clearValue, loadOp, storeOp: "store"}]});
+        ui.encodeUi(pass, this);
+        pass.end();
     }
 
     private submit(encoder: GPUCommandEncoder, frame: PixelFrame): boolean {

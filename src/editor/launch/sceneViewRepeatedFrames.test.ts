@@ -12,6 +12,7 @@ import {repeatedFrameSkipping} from "../../backends/gpu/gpuRepeatedFrames";
 import type {GpuCanvasSurface} from "../../backends/gpu/gpuTypes";
 import type {GpuWorldViewFrame} from "../../backends/gpu/gpuWorldViewFrame";
 import {GpuWorldViewTargets} from "../../backends/gpu/gpuWorldViewTargets";
+import type {GpuWorldViewBinder} from "../../backends/gpu/gpuWorldViewTargets";
 import {FakeCanvas, FakeCanvasContext, FakeGpuDevice} from "../../backends/gpu/testing/fakeGpuDevice";
 import {MemoryPixelPresenter} from "../../backends/pixels/memoryPixelPresenter";
 import {PixelPresenterResource} from "../../backends/pixels/pixelPresenterResource";
@@ -47,6 +48,8 @@ type MessageListener = (event: {readonly data: unknown}) => void;
 
 function releaseNothing(): void {
 }
+
+const TEXTURE_BINDER: GpuWorldViewBinder<GPUTexture> = {bind: texture => texture, unbind: releaseNothing};
 
 function ignore(): void {
 }
@@ -122,7 +125,7 @@ interface SceneRig {
     readonly harnessed: Harnessed;
     readonly device: FakeGpuDevice;
     readonly pageDevice: FakeGpuDevice;
-    readonly pageTargets: GpuWorldViewTargets;
+    readonly pageTargets: GpuWorldViewTargets<GPUTexture>;
     readonly bridge: SceneViewBridge;
     readonly sceneView: ProjectSceneView;
     readonly infos: EditorFrameInfo[];
@@ -169,7 +172,7 @@ function sceneRig(repeatedFrames: RepeatedFrames): SceneRig {
     sceneView.frames.show(SCENE_SURFACE.widthPx, SCENE_SURFACE.heightPx);
     sceneView.attach(bridge);
     const pageDevice = new FakeGpuDevice();
-    return {harnessed, device, pageDevice, pageTargets: new GpuWorldViewTargets(pageDevice), bridge, sceneView, infos, sprite: sprite!};
+    return {harnessed, device, pageDevice, pageTargets: new GpuWorldViewTargets(pageDevice, TEXTURE_BINDER), bridge, sceneView, infos, sprite: sprite!};
 }
 
 async function runFrames(rig: SceneRig, frames: number): Promise<void> {

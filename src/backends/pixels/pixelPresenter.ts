@@ -14,6 +14,7 @@ export function hasNoPixels(size: PixelPresenterSize): boolean {
 
 export interface PixelPresenter {
     readonly overlaysScene?: boolean;
+    readonly holdsPresentedFrame?: boolean;
     size(): PixelPresenterSize;
     onResize(listener: () => void): () => void;
     backlogged?(): boolean;
