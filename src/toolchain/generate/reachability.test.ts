@@ -156,9 +156,9 @@ describe("reachable render passes", () => {
         expect(sourceOf(generate({}).systems, generatedBackendSystemsFile("cells")).includes("CELLS_UI_PASSES")).toBe(false);
     });
 
-    test("the gpu host pairs the gpu mesh and sprite passes with the pixels world text and UI passes", () => {
+    test("the gpu host pairs the gpu mesh and sprite passes with the world text pass drawing into the overlay", () => {
         const gpu = sourceOf(generate({[SCENE_FILE]: sceneNaming("RenderMesh", "Sprite", "TextSprite")}).systems, generatedBackendSystemsFile("gpu"));
-        expect(listed(gpu, "...GPU_MESH_PASSES") && listed(gpu, "...GPU_SPRITE_PASSES") && listed(gpu, "...PIXELS_WORLD_TEXT_PASSES")).toBe(true);
+        expect(listed(gpu, "...GPU_MESH_PASSES") && listed(gpu, "...GPU_SPRITE_PASSES") && listed(gpu, "...GPU_WORLD_TEXT_PASSES")).toBe(true);
         expect(gpu.includes("@jsengine/backends/gpu/2d")).toBe(true);
         expect(gpu.includes("PIXELS_MESH_PASSES") || gpu.includes("PIXELS_SPRITE_PASSES")).toBe(false);
         const meshesOnly = sourceOf(generate({[SCENE_FILE]: sceneNaming("RenderMesh")}).systems, generatedBackendSystemsFile("gpu"));
