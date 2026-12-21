@@ -2,7 +2,9 @@ import {describe, expect, test} from "../../engine/testing/harness";
 import {RGBA_BYTES_PER_PIXEL} from "../pixels/pixelFrame";
 import type {PixelFrame} from "../pixels/pixelFrame";
 import {MemoryPixelPresenter} from "../pixels/memoryPixelPresenter";
-import {clearColorOf, COMPOSE_WITHOUT_HDR_SCENE, DEPTH_FORMAT, GpuFrame, SPRITE_LAYER_DEPTH_LABEL, SPRITE_LAYER_FAR_DEPTH, SPRITE_LAYER_LABEL, UI_PASS_LABEL} from "./gpuFrame";
+import {
+    clearColorOf, COMPOSE_WITHOUT_HDR_SCENE, DEPTH_FORMAT, GpuFrame, OVERLAY_PASS_LABEL, SPRITE_LAYER_DEPTH_LABEL, SPRITE_LAYER_FAR_DEPTH, SPRITE_LAYER_LABEL, UI_PASS_LABEL,
+} from "./gpuFrame";
 import type {GpuFrameUi} from "./gpuFrame";
 import {linearClearColorOf} from "./gpuColorSpace";
 import {HDR_SCENE_FORMAT} from "./gpuSceneOutput";
@@ -15,7 +17,8 @@ import {MIN_RENDER_SCALE, MULTISAMPLE_COUNT, SINGLE_SAMPLE_COUNT} from "./gpuMes
 import {OVERLAY_TEXTURE_FORMAT} from "./gpuOverlayPass";
 import {FULL_SCREEN_TRIANGLE_VERTICES, OVERLAY} from "./shaders/overlayShader";
 import {PixelFramebuffer} from "../pixels/pixelFramebuffer";
-import {TRANSPARENT_ALPHA} from "../pixels/pixelPacking";
+import {OPAQUE_ALPHA, TRANSPARENT_ALPHA} from "../pixels/pixelPacking";
+import {DRAWN_TILE_SIZE_PX} from "../pixels/pixelDrawnTiles";
 import {FakeCanvas, FakeCanvasContext, FakeGpuDevice, FakeGpuTexture} from "./testing/fakeGpuDevice";
 import type {FakeGpuTextureView, FakeRenderPass} from "./testing/fakeGpuDevice";
 
@@ -35,8 +38,9 @@ const LEVELS_FITTING_TINY = 1;
 const MANY_BLOOM_LEVELS = 6;
 const COMPOSED_PASS_LABEL = "composed";
 const SCENE_PASS_LABEL = "scene";
-const OVERLAY_PASS_LABEL = "overlay";
 const UI_VERTICES = 4;
+const NOTHING_DRAWN = 0, ONE_TILE_DRAWN = 1;
+const NO_DRAWS = 0, ONE_DRAW = 1;
 
 interface Composition {
     readonly targets: GpuHdrTargets;
@@ -104,6 +108,13 @@ function pixelFrame(widthPx: number = WIDTH, heightPx: number = HEIGHT): PixelFr
     return {widthPx, heightPx, rgba: new Uint8ClampedArray(widthPx * heightPx * RGBA_BYTES_PER_PIXEL), pixelsPerScreenUnitX: UNIT_X, pixelsPerScreenUnitY: UNIT_Y};
 }
 
+function framebufferFrame(drawnTiles: number, backgroundAlpha: number = TRANSPARENT_ALPHA): PixelFrame {
+    const framebuffer = new PixelFramebuffer();
+    framebuffer.beginFrame({widthPx: WIDTH, heightPx: HEIGHT}, BACKGROUND, UNIT_X, backgroundAlpha);
+    for (let tile = 0; tile < drawnTiles; tile++) framebuffer.markDrawn(tile * DRAWN_TILE_SIZE_PX, 0, (tile + 1) * DRAWN_TILE_SIZE_PX, DRAWN_TILE_SIZE_PX);
+    return framebuffer.toPixelFrame();
+}
+
 function textureOf(view: GPUTexture | GPUTextureView | undefined): FakeGpuTexture | undefined {
     return (view as unknown as FakeGpuTextureView | undefined)?.texture;
 }
@@ -145,6 +156,41 @@ describe("GpuFrame", () => {
         const [overlayPass] = device.submittedPasses;
         expect([colorAttachment(overlayPass).loadOp, colorAttachment(overlayPass).clearValue]).toEqual(["clear", clearColorOf(BACKGROUND)]);
         expect(device.pipelines.map(pipeline => [...pipeline.fragment!.targets][0]?.blend?.color.srcFactor)).toEqual(["src-alpha"]);
+    });
+
+    test("a framebuffer that drew nothing is neither uploaded nor drawn, so without a scene or UI the overlay pass only clears the canvas to the background", () => {
+        const {device, frame} = rig();
+        frame.finish(framebufferFrame(NOTHING_DRAWN));
+        const passes = device.submittedPasses;
+        expect(passes.map(pass => [pass.descriptor.label, colorAttachment(pass).loadOp, colorAttachment(pass).clearValue, pass.callsOf("draw").length]))
+            .toEqual([[OVERLAY_PASS_LABEL, "clear", clearColorOf(BACKGROUND), NO_DRAWS]]);
+        expect(device.queue.textureWrites).toEqual([]);
+    });
+
+    test("with nothing on the overlay the UI pass clears the canvas to the background itself, a UI over a scene loads it, and a scene alone needs no other pass", () => {
+        const {device, frame} = rig();
+        const ui = new RecordingUi();
+        frame.drawUi(ui);
+        frame.finish(framebufferFrame(NOTHING_DRAWN));
+        frame.beginScene(BACKGROUND, MULTISAMPLE_COUNT, WIDTH, HEIGHT, UNSCALED).end();
+        frame.drawUi(ui);
+        frame.finish(framebufferFrame(NOTHING_DRAWN));
+        frame.beginScene(BACKGROUND, MULTISAMPLE_COUNT, WIDTH, HEIGHT, UNSCALED).end();
+        frame.finish(framebufferFrame(NOTHING_DRAWN));
+        expect(device.submittedPasses.map(pass => [pass.descriptor.label, colorAttachment(pass).loadOp])).toEqual([
+            [UI_PASS_LABEL, "clear"], [SCENE_PASS_LABEL, "clear"], [UI_PASS_LABEL, "load"], [SCENE_PASS_LABEL, "clear"],
+        ]);
+        expect(colorAttachment(device.submittedPasses[0]).clearValue).toEqual(clearColorOf(BACKGROUND));
+        expect([device.queue.submissions.length, device.queue.textureWrites.length]).toEqual([3, 0]);
+    });
+
+    test("a drawn tile uploads and draws the overlay, and an opaque background draws it with no tile drawn", () => {
+        const {device, frame} = rig();
+        frame.finish(framebufferFrame(ONE_TILE_DRAWN));
+        frame.finish(framebufferFrame(NOTHING_DRAWN, OPAQUE_ALPHA));
+        const passes = device.submittedPasses;
+        expect(passes.map(pass => [overlayPipelineLabel(device, pass), pass.callsOf("draw").length])).toEqual([[OVERLAY.name, ONE_DRAW], [OVERLAY.name, ONE_DRAW]]);
+        expect(device.queue.textureWrites.map(write => write.size)).toEqual([{width: WIDTH, height: HEIGHT}, {width: WIDTH, height: HEIGHT}]);
     });
 
     test("a scene pass clears to the background with reversed depth, resolves its multisamples into the canvas, and the overlay blends over it", () => {

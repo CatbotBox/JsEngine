@@ -17,6 +17,7 @@ export const SPRITE_LAYER_FAR_DEPTH = 1;
 export const SPRITE_LAYER_LABEL = "sprites";
 export const SPRITE_LAYER_DEPTH_LABEL = "sprite depth";
 export const UI_PASS_LABEL = "ui";
+export const OVERLAY_PASS_LABEL = "overlay";
 export const FRAME_ENCODER: GPUCommandEncoderDescriptor = {label: "frame"};
 export const FRAME_FINISHED = "finished";
 export const FRAME_REPEATED = "repeated";
@@ -26,6 +27,10 @@ const OPAQUE_CLEAR_ALPHA = 1;
 const BLACK_RGB = 0;
 
 function releaseNothing(): void {
+}
+
+function loadOpOver(canvasDrawn: boolean): GPULoadOp {
+    return canvasDrawn ? "load" : "clear";
 }
 
 export function clearColorOf(rgb: number): GPUColor {
@@ -196,18 +201,13 @@ export class GpuFrame {
         const canvasView = this.canvasView();
         const uploadedBytes = this.overlay.upload(frame);
         const encoder = this.currentEncoder();
-        const pass = encoder.beginRenderPass({
-            label: "overlay",
-            colorAttachments: [{
-                view: canvasView,
-                clearValue: clearColorOf(frame.drawnTiles === undefined ? BLACK_RGB : rgbOfPixel(frame.drawnTiles.backgroundPixel)),
-                loadOp: this.sceneDrawn ? "load" : "clear",
-                storeOp: "store",
-            }],
-        });
-        this.overlay.draw(pass);
-        pass.end();
-        if (ui !== undefined) this.encodeUi(encoder, canvasView, ui);
+        const clearValue = clearColorOf(frame.drawnTiles === undefined ? BLACK_RGB : rgbOfPixel(frame.drawnTiles.backgroundPixel));
+        let canvasDrawn = this.sceneDrawn;
+        if (this.overlay.showsPixels || (ui === undefined && !canvasDrawn)) {
+            this.encodeOverlay(encoder, canvasView, clearValue, loadOpOver(canvasDrawn));
+            canvasDrawn = true;
+        }
+        if (ui !== undefined) this.encodeUi(encoder, canvasView, ui, clearValue, loadOpOver(canvasDrawn));
         const submitted = this.submit(encoder, frame);
         this.abandonFrame();
         if (!submitted) return FRAME_REPEATED;
@@ -256,8 +256,14 @@ export class GpuFrame {
         });
     }
 
-    private encodeUi(encoder: GPUCommandEncoder, canvasView: GPUTextureView, ui: GpuFrameUi): void {
-        const pass = encoder.beginRenderPass({label: UI_PASS_LABEL, colorAttachments: [{view: canvasView, loadOp: "load", storeOp: "store"}]});
+    private encodeOverlay(encoder: GPUCommandEncoder, canvasView: GPUTextureView, clearValue: GPUColor, loadOp: GPULoadOp): void {
+        const pass = encoder.beginRenderPass({label: OVERLAY_PASS_LABEL, colorAttachments: [{view: canvasView, clearValue, loadOp, storeOp: "store"}]});
+        if (this.overlay.showsPixels) this.overlay.draw(pass);
+        pass.end();
+    }
+
+    private encodeUi(encoder: GPUCommandEncoder, canvasView: GPUTextureView, ui: GpuFrameUi, clearValue: GPUColor, loadOp: GPULoadOp): void {
+        const pass = encoder.beginRenderPass({label: UI_PASS_LABEL, colorAttachments: [{view: canvasView, clearValue, loadOp, storeOp: "store"}]});
         ui.encodeUi(pass, this);
         pass.end();
     }

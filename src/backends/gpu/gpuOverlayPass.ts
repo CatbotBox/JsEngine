@@ -1,5 +1,6 @@
 import {RGBA_BYTES_PER_PIXEL} from "../pixels/pixelFrame";
 import type {PixelFrame, PixelFrameArea, PixelFrameDrawnTiles} from "../pixels/pixelFrame";
+import {PIXEL_ALPHA_SHIFT, TRANSPARENT_ALPHA} from "../pixels/pixelPacking";
 import {asGpuBufferSource, GPU_TEXTURE_USAGE} from "./gpuTypes";
 import type {GpuDevice} from "./gpuTypes";
 import {GpuOverlayUploadPlan} from "./gpuOverlayUploadPlan";
@@ -10,6 +11,8 @@ export const OVERLAY_TEXTURE_FORMAT: GPUTextureFormat = "rgba8unorm";
 const SINGLE_ROW = 1;
 const NO_TILES = 0;
 const NOT_DIRTY = 0;
+const NOT_DRAWN = 0;
+const NO_UPLOADED_BYTES = 0;
 
 const ALPHA_BLENDING: GPUBlendState = {
     color: {srcFactor: "src-alpha", dstFactor: "one-minus-src-alpha", operation: "add"},
@@ -27,6 +30,15 @@ function keepTilesOverlapping(dirty: Uint8Array, drawnTiles: PixelFrameDrawnTile
             if (!rowInside || column < firstColumn || column >= endColumn) dirty[row * columns + column] = NOT_DIRTY;
         }
     }
+}
+
+function anyTileDrawn(drawn: Uint8Array): boolean {
+    for (let tile = 0; tile < drawn.length; tile++) if (drawn[tile] !== NOT_DRAWN) return true;
+    return false;
+}
+
+function showsPixelsOf(drawnTiles: PixelFrameDrawnTiles): boolean {
+    return drawnTiles.backgroundPixel >>> PIXEL_ALPHA_SHIFT !== TRANSPARENT_ALPHA || anyTileDrawn(drawnTiles.drawn);
 }
 
 export type GpuOverlayDevice = Pick<GpuDevice,
@@ -51,6 +63,7 @@ export class GpuOverlayPass {
     private packedWords = new Uint32Array(0);
     private frameRgba: Uint8ClampedArray | undefined;
     private frameWords: Uint32Array | undefined;
+    private _showsPixels = false;
 
     public constructor(private readonly device: GpuOverlayDevice, format: GPUTextureFormat) {
         this.bindGroupLayout = device.createBindGroupLayout(OVERLAY_BIND_GROUP_LAYOUT);
@@ -66,9 +79,18 @@ export class GpuOverlayPass {
         });
     }
 
+    public get showsPixels(): boolean {
+        return this._showsPixels;
+    }
+
     public upload(frame: PixelFrame): number {
-        const texture = this.textureOfSize(frame.widthPx, frame.heightPx);
         const drawnTiles = frame.drawnTiles;
+        this._showsPixels = drawnTiles === undefined || showsPixelsOf(drawnTiles);
+        if (drawnTiles !== undefined && !this._showsPixels && !this.holdsDrawnTilesLike(drawnTiles)) {
+            this.textureHoldsTiles = this.holdsTilesLike(drawnTiles);
+            return NO_UPLOADED_BYTES;
+        }
+        const texture = this.textureOfSize(frame.widthPx, frame.heightPx);
         const words = this.wordsOf(frame);
         const changedArea = frame.changedArea;
         const uploadedBytes = drawnTiles !== undefined && words !== undefined && this.holdsTilesLike(drawnTiles)
@@ -147,6 +169,10 @@ export class GpuOverlayPass {
             && drawnTiles.columns === this.heldColumns
             && drawnTiles.rows === this.heldRows
             && drawnTiles.backgroundPixel === this.heldBackgroundPixel;
+    }
+
+    private holdsDrawnTilesLike(drawnTiles: PixelFrameDrawnTiles): boolean {
+        return this.holdsTilesLike(drawnTiles) && anyTileDrawn(this.heldDrawn);
     }
 
     private holdTiles(drawnTiles: PixelFrameDrawnTiles | undefined): void {

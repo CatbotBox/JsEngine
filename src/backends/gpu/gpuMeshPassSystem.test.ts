@@ -436,8 +436,6 @@ describe("GpuMeshPassSystem", () => {
         expect(sceneSize).toEqual({width: SCALED_SIZE.widthPx, height: SCALED_SIZE.heightPx});
         const viewAndProjection = (written: FakeGpuDevice) => Array.from(frameUniformWrites(written).at(-1)!.subarray(0, FRAME_TIME_OFFSET));
         expect(viewAndProjection(device)).toEqual(viewAndProjection(unscaled.device));
-        const overlayUploads = device.queue.textureWrites.filter(write => write.texture.descriptor.label === "overlay");
-        expect(overlayUploads.at(-1)!.size).toEqual({width: SIZE.widthPx, height: SIZE.heightPx});
     });
 
     test("LOD and filtering defaults match the pixels mesh pass: the same triangle budget, nearest texels", () => {
