@@ -3,6 +3,9 @@ import {MemoryPlatform} from "../../../engine/testing/memoryPlatform";
 import {UNSCALED_WORLD_VIEW, UiWorldView} from "../../../engine/ui/node/uiWorldView";
 import {UiWorldViewDrawer} from "../../../engine/ui/node/uiWorldViewDrawer";
 import type {UiWorldViewSource} from "../../../engine/ui/node/uiWorldViewSource";
+import {UiGlyphAtlas} from "../ui/uiGlyphAtlas";
+import {UiGpuInstanceBuilder} from "../ui/uiGpuInstanceBuilder";
+import {UiWorldViewGpuEncoder} from "../ui/uiWorldViewGpuEncoder";
 import {UiWorldViewGpuPainter} from "../uiWorldViewGpuPainter";
 
 const UNSCALED_BITMAP = 1;
@@ -20,4 +23,8 @@ export function gpuWorldViewPainting(sourceOrNone: UiWorldViewSource | undefined
 
 export function bitmapWorldViewFrame(widthPx: number, heightPx: number, bitmapScale: number = UNSCALED_BITMAP): unknown {
     return {bitmap: {width: widthPx * bitmapScale, height: heightPx * bitmapScale}, widthPx, heightPx};
+}
+
+export function gpuWorldViewBuilder(): UiGpuInstanceBuilder {
+    return new UiGpuInstanceBuilder(new UiGlyphAtlas(), {encoders: [new UiWorldViewGpuEncoder()]});
 }

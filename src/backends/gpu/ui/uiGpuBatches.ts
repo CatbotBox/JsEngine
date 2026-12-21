@@ -1,4 +1,4 @@
-import type {UiGpuWorldViewTexture} from "./uiGpuWorldViewTextures";
+import type {GpuDevice} from "../gpuTypes";
 
 export const UI_GPU_TEXTURE_MAX_SIDE_PX = 8192;
 
@@ -9,7 +9,27 @@ export interface UiGpuTextureSource {
     readonly version?: number;
 }
 
-export type UiGpuBatchTexture = UiGpuTextureSource | UiGpuWorldViewTexture;
+export interface UiGpuTextureBinder {
+    beginFrame(): void;
+    endFrame(): void;
+    dispose(): void;
+}
+
+export type UiGpuTextureBinderFactory<Binder extends UiGpuTextureBinder> = (device: GpuDevice, layout: GPUBindGroupLayout) => Binder;
+
+export interface UiGpuTextureBinders {
+    binderOf<Binder extends UiGpuTextureBinder>(factory: UiGpuTextureBinderFactory<Binder>): Binder;
+}
+
+export interface UiGpuBoundTexture {
+    bindGroupIn(binders: UiGpuTextureBinders): GPUBindGroup;
+}
+
+export type UiGpuBatchTexture = UiGpuTextureSource | UiGpuBoundTexture;
+
+export function isUiGpuBoundTexture(textureOrNone: UiGpuBatchTexture | undefined): textureOrNone is UiGpuBoundTexture {
+    return textureOrNone !== undefined && "bindGroupIn" in textureOrNone;
+}
 
 const FIRST_INSTANCE = 0;
 const FIRST_BATCH = 0;

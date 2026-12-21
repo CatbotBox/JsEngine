@@ -3,15 +3,24 @@ import type {GpuWorldViewFrame} from "../gpuWorldViewFrame";
 import {GpuWorldViewTargets} from "../gpuWorldViewTargets";
 import type {GpuWorldViewBinder} from "../gpuWorldViewTargets";
 import {UI_GPU_IMAGE_TEXTURE_BINDING} from "./shaders/uiGpuDrawShader";
+import type {UiGpuBoundTexture, UiGpuTextureBinder, UiGpuTextureBinders} from "./uiGpuBatches";
 
 export const UI_GPU_WORLD_VIEW_NAME = "ui world view";
 
-export class UiGpuWorldViewTexture {
+function worldViewTexturesOf(device: GpuDevice, layout: GPUBindGroupLayout): UiGpuWorldViewTextures {
+    return new UiGpuWorldViewTextures(device, layout);
+}
+
+export class UiGpuWorldViewTexture implements UiGpuBoundTexture {
     public constructor(public readonly view: object, public readonly frame: GpuWorldViewFrame) {
+    }
+
+    public bindGroupIn(binders: UiGpuTextureBinders): GPUBindGroup {
+        return binders.binderOf(worldViewTexturesOf).bindGroupOf(this);
     }
 }
 
-export class UiGpuWorldViewTextures implements GpuWorldViewBinder<GPUBindGroup> {
+export class UiGpuWorldViewTextures implements GpuWorldViewBinder<GPUBindGroup>, UiGpuTextureBinder {
     private readonly _targets: GpuWorldViewTargets<GPUBindGroup>;
     private readonly _shown = new Set<object>();
 

@@ -1,7 +1,7 @@
 import {afterEach, describe, expect, test} from "../../engine/testing/harness";
 import {MemoryPlatform} from "../../engine/testing/memoryPlatform";
 import {World} from "../../engine/core/world";
-import type {System} from "../../engine/core/system";
+import type {System, SystemCtor} from "../../engine/core/system";
 import {SystemGroup} from "../../engine/core/systemGroup";
 import {activeRenderBackend, CellsRenderBackend, GpuRenderBackend, PixelsRenderBackend} from "../../engine/rendering/renderBackend";
 import type {RenderPassCtor} from "../../engine/rendering/renderPasses";
@@ -16,10 +16,13 @@ import {GPU_MESH_PASSES} from "./gpuMeshPasses";
 import {PIXELS_UI_LINES_PASSES} from "../pixels/pixelsUiLinesPasses";
 import {PIXELS_UI_TOGGLE_PASSES} from "../pixels/pixelsUiTogglePasses";
 import {UiCheckboxSystem} from "../../engine/ui/checkbox/uiCheckboxSystem";
-import {PIXELS_UI_PASSES} from "../pixels/pixelsUiPasses";
+import {UiDrawListSystem} from "../../engine/ui/node/uiDrawListSystem";
+import {UiLayoutSystem} from "../../engine/ui/node/uiLayoutSystem";
 import {PIXELS_WORLD_TEXT_PASSES} from "../pixels/pixelsWorldTextPasses";
 import {UiLinesPixelPassSystem} from "../pixels/uiLinesPixelPassSystem";
 import {UiPixelPassSystem} from "../pixels/uiPixelPassSystem";
+import {UiPixelScaleSnappingSystem} from "../pixels/uiPixelScaleSnappingSystem";
+import {GPU_UI_PASSES} from "./gpuUiPasses";
 import {GPU_UI_WORLD_VIEW_PASSES} from "./gpuUiWorldViewPasses";
 import {UiWorldViewGpuPassSystem} from "./uiWorldViewGpuPassSystem";
 import {UiGpuPassSystem} from "./ui/uiGpuPassSystem";
@@ -61,21 +64,29 @@ function passOrder(world: World, passes: readonly RenderPassCtor[]): Function[] 
 }
 
 describe("installGpuBackend", () => {
-    test("the standard passes are the pass lists in order: the gpu mesh and sprite passes, the pixels world text and UI passes, the gpu UI and world view passes, then the pixels lines and toggle passes", () => {
+    test("the standard passes are the pass lists in order: the gpu mesh and sprite passes, the pixels world text pass, the gpu UI and world view passes, then the pixels lines and toggle passes", () => {
         expect(GPU_PASS_LISTS.flat()).toEqual([...GPU_STANDARD_PASSES]);
-        expect(GPU_PASS_LISTS).toEqual([GPU_MESH_PASSES, GPU_SPRITE_PASSES, PIXELS_WORLD_TEXT_PASSES, PIXELS_UI_PASSES, GPU_UI_WORLD_VIEW_PASSES, PIXELS_UI_LINES_PASSES, PIXELS_UI_TOGGLE_PASSES]);
+        expect(GPU_PASS_LISTS).toEqual([GPU_MESH_PASSES, GPU_SPRITE_PASSES, PIXELS_WORLD_TEXT_PASSES, GPU_UI_PASSES, GPU_UI_WORLD_VIEW_PASSES, PIXELS_UI_LINES_PASSES, PIXELS_UI_TOGGLE_PASSES]);
     });
 
-    test("the UI passes follow the 2D passes: the pixels UI pass, which leaves what the gpu UI pass claims to it, the gpu UI pass, the world view pass that shows and hides the views it places, then the lines and the toggle painter", () => {
-        expect(GPU_PASS_LISTS.includes(PIXELS_UI_PASSES)).toBe(true);
-        expect(GPU_STANDARD_PASSES.slice(-5)).toEqual([UiPixelPassSystem, UiGpuPassSystem, UiWorldViewGpuPassSystem, UiLinesPixelPassSystem, UiCheckboxSystem]);
+    test("the UI passes follow the 2D passes: the gpu UI pass draws the UI, the world view pass shows and hides the views it places, then come the lines and the toggle painter, and no pixels UI pass", () => {
+        expect(GPU_STANDARD_PASSES.includes(UiPixelPassSystem)).toBe(false);
+        expect(GPU_STANDARD_PASSES.slice(-4)).toEqual([UiGpuPassSystem, UiWorldViewGpuPassSystem, UiLinesPixelPassSystem, UiCheckboxSystem]);
     });
 
-    test("inserts the device, the presenter and only the gpu marker, although its 2D and UI passes are pixel systems", () => {
+    test("the gpu UI pass brings the UI's scale snapping, layout and draw list systems", () => {
+        const world = newWorld();
+        const gpu = fakeGpu();
+        installGpuBackend(world, gpu, new GpuCanvasPixelPresenter(new MemoryPixelPresenter(SIZE), gpu, ignore), GPU_UI_PASSES);
+        const uiSystems: readonly SystemCtor<System>[] = [UiPixelScaleSnappingSystem, UiLayoutSystem, UiDrawListSystem];
+        expect(uiSystems.map(system => world.tryGetSystem(system) !== undefined)).toEqual([true, true, true]);
+    });
+
+    test("inserts the device, the presenter and only the gpu marker, although its world text pass is a pixel system", () => {
         const world = newWorld();
         const gpu = fakeGpu();
         const presenter = new GpuCanvasPixelPresenter(new MemoryPixelPresenter(SIZE), gpu, ignore);
-        installGpuBackend(world, gpu, presenter, [...GPU_MESH_PASSES, ...GPU_SPRITE_PASSES, ...PIXELS_UI_PASSES]);
+        installGpuBackend(world, gpu, presenter, [...GPU_MESH_PASSES, ...GPU_SPRITE_PASSES, ...PIXELS_WORLD_TEXT_PASSES, ...GPU_UI_PASSES]);
         expect(GpuDeviceResource.deviceOf(world)).toBe(gpu);
         expect(PixelPresenterResource.presenterOf(world)).toBe(presenter);
         expect(world.resources.tryGet(GpuRenderBackend)).toBeDefined();

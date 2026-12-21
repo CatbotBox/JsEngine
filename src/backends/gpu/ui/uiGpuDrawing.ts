@@ -20,11 +20,11 @@ import {
     uiGpuTextureBindGroupLayout,
 } from "./shaders/uiGpuDrawShader";
 import type {UiGlyphAtlasUploads} from "./uiGlyphAtlas";
-import type {UiGpuBatches} from "./uiGpuBatches";
+import {isUiGpuBoundTexture} from "./uiGpuBatches";
+import type {UiGpuBatches, UiGpuTextureBinder, UiGpuTextureBinderFactory, UiGpuTextureBinders} from "./uiGpuBatches";
 import {UiGpuImageTextures} from "./uiGpuImageTextures";
 import {UI_GPU_INSTANCE_BYTES, UI_GPU_INSTANCE_WORDS} from "./uiGpuInstances";
 import type {UiGpuDrawnInstances} from "./uiGpuInstances";
-import {UiGpuWorldViewTexture, UiGpuWorldViewTextures} from "./uiGpuWorldViewTextures";
 
 const FIRST_VERTEX = 0;
 const FIRST_BATCH = 0;
@@ -33,7 +33,7 @@ const NO_SIDE_PX = 0;
 
 export const UI_GLYPH_ATLAS_FORMAT: GPUTextureFormat = "r8unorm";
 
-export class UiGpuDrawing {
+export class UiGpuDrawing implements UiGpuTextureBinders {
     private readonly bindGroupLayout: GPUBindGroupLayout;
     private readonly textureBindGroupLayout: GPUBindGroupLayout;
     private readonly pipelineLayout: GPUPipelineLayout;
@@ -48,7 +48,7 @@ export class UiGpuDrawing {
     private atlasTexture: GPUTexture | undefined;
     private atlasSidePx = NO_SIDE_PX;
     private bindGroup: GPUBindGroup | undefined;
-    private worldViewTextures: UiGpuWorldViewTextures | undefined;
+    private readonly binders = new Map<UiGpuTextureBinderFactory<UiGpuTextureBinder>, UiGpuTextureBinder>();
 
     public constructor(private readonly device: GpuDevice) {
         this.bindGroupLayout = device.createBindGroupLayout(uiGpuBindGroupLayout());
@@ -78,14 +78,20 @@ export class UiGpuDrawing {
     }
 
     public drawNoInstances(): void {
-        this.worldViewTextures?.beginFrame();
-        this.worldViewTextures?.endFrame();
+        for (const binder of this.binders.values()) binder.beginFrame();
+        for (const binder of this.binders.values()) binder.endFrame();
+    }
+
+    public binderOf<Binder extends UiGpuTextureBinder>(factory: UiGpuTextureBinderFactory<Binder>): Binder {
+        let binder = this.binders.get(factory);
+        if (binder === undefined) this.binders.set(factory, binder = factory(this.device, this.textureBindGroupLayout));
+        return binder as Binder;
     }
 
     public dispose(): void {
         this.textures.dispose();
-        this.worldViewTextures?.dispose();
-        this.worldViewTextures = undefined;
+        for (const binder of this.binders.values()) binder.dispose();
+        this.binders.clear();
         this.frameUniforms.destroy();
         this.instanceBuffer?.destroy();
         this.instanceBuffer = undefined;
@@ -99,21 +105,17 @@ export class UiGpuDrawing {
         const textures = this.textures;
         let bound: GPUBindGroup | undefined;
         textures.beginFrame();
-        this.worldViewTextures?.beginFrame();
+        for (const binder of this.binders.values()) binder.beginFrame();
         for (let batch = FIRST_BATCH; batch < batches.count; batch++) {
             const first = batches.firstInstanceOf(batch), end = batches.endOf(batch, instances.count);
             if (end <= first) continue;
             const texture = batches.textureOf(batch);
-            const textureBindGroup = texture instanceof UiGpuWorldViewTexture ? this.worldViewTexturesOf().bindGroupOf(texture) : textures.bindGroupOf(texture);
+            const textureBindGroup = isUiGpuBoundTexture(texture) ? texture.bindGroupIn(this) : textures.bindGroupOf(texture);
             if (textureBindGroup !== bound) pass.setBindGroup(UI_GPU_TEXTURE_BIND_GROUP, bound = textureBindGroup);
             pass.draw(UI_GPU_QUAD_VERTICES, end - first, FIRST_VERTEX, first);
         }
         textures.endFrame();
-        this.worldViewTextures?.endFrame();
-    }
-
-    private worldViewTexturesOf(): UiGpuWorldViewTextures {
-        return this.worldViewTextures ??= new UiGpuWorldViewTextures(this.device, this.textureBindGroupLayout);
+        for (const binder of this.binders.values()) binder.endFrame();
     }
 
     private bindGroupOf(instanceBuffer: GPUBuffer, atlasTexture: GPUTexture): GPUBindGroup {

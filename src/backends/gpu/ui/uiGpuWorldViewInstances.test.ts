@@ -11,7 +11,7 @@ import {FakeCanvas, FakeCanvasContext, FakeGpuDevice} from "../testing/fakeGpuDe
 import type {FakeGpuTexture, FakeRenderPass} from "../testing/fakeGpuDevice";
 import {decodedRgbOf, decodeUiGpuInstance} from "../testing/uiGpuReferenceRaster";
 import type {DecodedUiGpuInstance} from "../testing/uiGpuReferenceRaster";
-import {bitmapWorldViewFrame, gpuWorldViewPainting} from "../testing/uiGpuWorldViews";
+import {bitmapWorldViewFrame, gpuWorldViewBuilder, gpuWorldViewPainting} from "../testing/uiGpuWorldViews";
 import type {GpuWorldViewPainting} from "../testing/uiGpuWorldViews";
 import {UI_GPU_TEXTURE_BIND_GROUP} from "./shaders/uiGpuDrawShader";
 import {UI_GPU_TEXTURE_MAX_SIDE_PX} from "./uiGpuBatches";
@@ -72,7 +72,7 @@ function builtWith(builder: UiGpuInstanceBuilder, list: UiDrawList): DecodedUiGp
 }
 
 function built(list: UiDrawList): DecodedUiGpuInstance[] {
-    return builtWith(new UiGpuInstanceBuilder(), list);
+    return builtWith(gpuWorldViewBuilder(), list);
 }
 
 function edges(left: number, top: number, right: number, bottom: number): {left: number, top: number, right: number, bottom: number} {
@@ -145,7 +145,7 @@ describe("UiGpuInstanceBuilder world views", () => {
 
     test("each world view starts a batch with its view and frame as the texture, keeps its place in the draw list, and what is drawn after it stays after it", () => {
         const first = framed(bitmapWorldViewFrame(FRAME_WIDTH_PX, FRAME_HEIGHT_PX)), second = framed(first.source.frame);
-        const image = SpriteImage.solid(2, 2, IMAGE_RGB), builder = new UiGpuInstanceBuilder();
+        const image = SpriteImage.solid(2, 2, IMAGE_RGB), builder = gpuWorldViewBuilder();
         const kinds = builtWith(builder, listOf(list => {
             list.fillRect(0, 0, 4, 1, TextColor.BLUE);
             list.image(0, 0, image, WHITE_RGB, OPAQUE);
@@ -175,7 +175,7 @@ describe("UiGpuDrawing world views", () => {
         const device = new FakeGpuDevice();
         const canvas = new FakeCanvas(WIDTH_PX, HEIGHT_PX);
         const frame = new GpuFrame(device, new FakeCanvasContext(canvas, FORMAT), canvas, FORMAT);
-        const drawing = new UiGpuDrawing(device), builder = new UiGpuInstanceBuilder();
+        const drawing = new UiGpuDrawing(device), builder = gpuWorldViewBuilder();
         const draw = (list: UiDrawList): FakeRenderPass => {
             const instances = builder.build(list, WIDTH_PX, HEIGHT_PX, PIXELS_PER_SCREEN_UNIT_X, CELL_GLYPHS);
             const pass = device.createCommandEncoder().beginRenderPass({label: UI_PASS_LABEL, colorAttachments: []});

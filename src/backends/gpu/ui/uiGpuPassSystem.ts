@@ -1,12 +1,12 @@
 import {System} from "../../../engine/core";
-import type {SystemCtor} from "../../../engine/core";
 import {RenderCameraOverride} from "../../../engine/rendering/renderCameraOverride";
 import type {RedrawAwarePass} from "../../../engine/rendering/frameRedraw";
 import type {RenderPassKind} from "../../../engine/rendering/renderPasses";
 import {PixelFontGlyphSource} from "../../../engine/rendering/text/pixelFontGlyphSource";
 import {UiDrawList} from "../../../engine/ui/node/uiDrawList";
-import type {UiDrawPainter} from "../../../engine/ui/node/uiDrawList";
+import {UiDrawListSystem} from "../../../engine/ui/node/uiDrawListSystem";
 import {UiDrawnFrame} from "../../../engine/ui/node/uiDrawnFrame";
+import {UiLayoutSystem} from "../../../engine/ui/node/uiLayoutSystem";
 import {UiRect} from "../../../engine/ui/node/uiRect";
 import {NOTHING_CHANGED} from "../../pixels/partialRedraw";
 import type {PartialRedrawPass} from "../../pixels/partialRedraw";
@@ -14,23 +14,24 @@ import type {PixelFrameArea} from "../../pixels/pixelFrame";
 import {PixelFramebuffer} from "../../pixels/pixelFramebuffer";
 import {PixelPresenterResource} from "../../pixels/pixelPresenterResource";
 import {PixelRenderSystemGroup} from "../../pixels/pixelRenderSystemGroup";
-import {NO_COMMAND_KINDS, UiCommandKindsDrawnElsewhere} from "../../pixels/uiCommandKindsDrawnElsewhere";
-import type {UiCommandKindClaim} from "../../pixels/uiCommandKindsDrawnElsewhere";
 import {selectedUiGlyphSource} from "../../pixels/uiGlyphPlacement";
-import {UiPixelPassSystem} from "../../pixels/uiPixelPassSystem";
+import {UiPixelScaleSnappingSystem} from "../../pixels/uiPixelScaleSnappingSystem";
 import {gpuFrameOf} from "../gpuCanvasPixelPresenter";
 import {GpuDeviceResource} from "../gpuDeviceResource";
 import type {GpuFrame, GpuFrameUi} from "../gpuFrame";
+import {UiGlyphAtlas} from "./uiGlyphAtlas";
 import {UiGpuDrawing} from "./uiGpuDrawing";
 import {UiGpuInstanceBuilder} from "./uiGpuInstanceBuilder";
+import {UiGpuPainterEncoders} from "./uiGpuPainterEncoders";
 
 const NO_INSTANCES = 0;
 
-export class UiGpuPassSystem extends System implements RedrawAwarePass, PartialRedrawPass, UiCommandKindClaim, GpuFrameUi {
+export class UiGpuPassSystem extends System implements RedrawAwarePass, PartialRedrawPass, GpuFrameUi {
     public static readonly renderPass: RenderPassKind = "ui";
 
     private readonly _nodes = this.createEntityQuery([UiRect]);
-    private readonly _builder = new UiGpuInstanceBuilder();
+    private _encoders!: UiGpuPainterEncoders;
+    private _builder!: UiGpuInstanceBuilder;
     private readonly _pixelFontGlyphs = new PixelFontGlyphSource();
     private readonly _drawn = new UiDrawnFrame();
     private _gpu!: GpuDeviceResource;
@@ -42,18 +43,17 @@ export class UiGpuPassSystem extends System implements RedrawAwarePass, PartialR
         return PixelRenderSystemGroup;
     }
 
-    override updateAfter(): readonly SystemCtor<System>[] {
-        return [UiPixelPassSystem];
-    }
-
     protected onCreate() {
         this.requireAnyForUpdate(this._nodes);
+        this.world.ensureSystemExists(UiPixelScaleSnappingSystem);
+        this.world.ensureSystemExists(UiLayoutSystem);
+        this.world.ensureSystemExists(UiDrawListSystem);
         this._gpu = GpuDeviceResource.deviceOf(this.world);
-        this.world.resources.getOrCreate(UiCommandKindsDrawnElsewhere).add(this);
+        this._encoders = this.world.resources.getOrCreate(UiGpuPainterEncoders);
+        this._builder = new UiGpuInstanceBuilder(new UiGlyphAtlas(), this._encoders);
     }
 
     protected override onDestroy(): void {
-        this.world.resources.tryGet(UiCommandKindsDrawnElsewhere)?.remove(this);
         this._drawing?.dispose();
         this._drawing = undefined;
     }
@@ -65,14 +65,6 @@ export class UiGpuPassSystem extends System implements RedrawAwarePass, PartialR
 
     public changedAreaSinceLastFrame(): PixelFrameArea {
         return NOTHING_CHANGED;
-    }
-
-    public claimedCommandKinds(): number {
-        return this.enabled ? this._builder.drawnCommandKinds : NO_COMMAND_KINDS;
-    }
-
-    public claimsPainter(painterOrNone: UiDrawPainter | undefined): boolean {
-        return this._builder.drawsPainter(painterOrNone);
     }
 
     onUpdate() {
@@ -106,7 +98,7 @@ export class UiGpuPassSystem extends System implements RedrawAwarePass, PartialR
     }
 
     private drawnContext(list: UiDrawList | undefined): readonly unknown[] {
-        return [selectedUiGlyphSource(this.world, this._pixelFontGlyphs), list?.textMetrics.painter];
+        return [selectedUiGlyphSource(this.world, this._pixelFontGlyphs), list?.textMetrics.painter, this._encoders.version];
     }
 
     private presentedFrame(): GpuFrame {

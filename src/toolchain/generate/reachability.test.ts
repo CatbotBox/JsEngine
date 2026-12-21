@@ -140,6 +140,13 @@ describe("reachable render passes", () => {
         expect(settingsOnly.includes("CELLS_UI_PASSES")).toBe(false);
     });
 
+    test("on gpu a UI node type brings the gpu UI pass and no pixels UI pass, and a world view brings the gpu world view pass too", () => {
+        const withText = sourceOf(generate({[SCENE_FILE]: sceneNaming("UiText")}).systems, generatedBackendSystemsFile("gpu"));
+        expect([listed(withText, "...GPU_UI_PASSES"), withText.includes("PIXELS_UI_PASSES"), withText.includes("GPU_UI_WORLD_VIEW_PASSES")]).toEqual([true, false, false]);
+        const withView = sourceOf(generate({[SCENE_FILE]: sceneNaming("UiWorldView")}).systems, generatedBackendSystemsFile("gpu"));
+        expect([listed(withView, "...GPU_UI_PASSES"), listed(withView, "...GPU_UI_WORLD_VIEW_PASSES")]).toEqual([true, true]);
+    });
+
     test("a splash in the manifest brings the UI passes and the camera and UI schemas it draws with", () => {
         const {schemas, systems} = generate({}, {name: "Reach", splash: true});
         expect(listed(sourceOf(systems, generatedBackendSystemsFile("cells")), "...CELLS_UI_PASSES")).toBe(true);
