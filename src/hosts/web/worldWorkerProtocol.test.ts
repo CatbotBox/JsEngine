@@ -116,6 +116,8 @@ describe("world worker protocol", () => {
         expect(isWorldToPageMessage({type: "pixelFrame", frame: pixelFrame(1, 1)})).toBe(true);
         expect(isWorldToPageMessage({type: "status", text: "Loading"})).toBe(true);
         expect(isWorldToPageMessage({type: "ready"})).toBe(true);
+        expect(isWorldToPageMessage({type: "gpuUnavailable", message: "no adapter"})).toBe(true);
+        expect(isWorldToPageMessage({type: "gpuUnavailable"})).toBe(false);
         expect(isWorldToPageMessage({type: "inputEvents", events: []})).toBe(false);
         expect(isWorldToPageMessage(null)).toBe(false);
         expect(isWorldToPageMessage("frame")).toBe(false);

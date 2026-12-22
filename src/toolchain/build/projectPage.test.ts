@@ -8,6 +8,7 @@ const FIELDS: ProjectPageFields = {
     script: "rock.js",
     stylesheet: "demo.css",
     isolationScript: "coi-serviceworker.js",
+    favicon: "favicon.ico",
 };
 
 describe("project page template", () => {
@@ -25,9 +26,9 @@ describe("project page template", () => {
         expect(() => fillProjectPage("{{constructor}}", FIELDS)).toThrow("{{constructor}}");
     });
 
-    test("the shipped template loads the isolation script, the stylesheet and the bootstrap, and has the elements the world page needs", () => {
+    test("the shipped template loads the isolation script, the stylesheet, the favicon and the bootstrap, and has the elements the world page needs", () => {
         const html = projectPageHtml(FIELDS);
-        for (const expected of ["<script src=\"coi-serviceworker.js\">", "href=\"demo.css\"", "<script type=\"module\" src=\"rock.js\">", "id=\"terminal\"", "id=\"focus-hint\"", "id=\"play\""]) {
+        for (const expected of ["<script src=\"coi-serviceworker.js\">", "href=\"demo.css\"", "<link rel=\"icon\" href=\"favicon.ico\">", "<script type=\"module\" src=\"rock.js\">", "id=\"terminal\"", "id=\"focus-hint\"", "id=\"play\""]) {
             expect(html.includes(expected)).toBe(true);
         }
         expect(html.includes("{{")).toBe(false);
