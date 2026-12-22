@@ -119,7 +119,7 @@ export class MarbleSettingsMenuSystem extends System {
 
     private openConfirm(): void {
         playMenuSound(this.world, MenuSound.Confirm);
-        this._confirm.open(this.world);
+        this._confirm.open(this.world, this._finder.entityOf(MarbleMenuAction.ResetProgress));
     }
 
     private closeWithSound(state: MarbleState): void {
@@ -142,7 +142,6 @@ export class MarbleSettingsMenuSystem extends System {
             showNotice(this.world, this._menu.entities, this.world.resources.get(MarbleConfig).settingsTexts.progressResetText);
         }
         this._confirm.close(this.world);
-        this._finder.focus(this.world, MarbleMenuAction.ResetProgress);
     }
 
     private focusFirstRow(): boolean {

@@ -118,7 +118,7 @@ export class MarblePauseSystem extends System {
             case MarbleMenuAction.LevelSelect:
                 playMenuSound(this.world, MenuSound.Confirm);
                 if (marathonRunning(this.world)) {
-                    this._abandon.open(this.world);
+                    this._abandon.open(this.world, this._finder.entityOf(MarbleMenuAction.LevelSelect));
                     return;
                 }
                 this.close(state);
@@ -138,7 +138,6 @@ export class MarblePauseSystem extends System {
         this._abandon.close(this.world);
         if (answer === ConfirmAnswer.Cancelled) {
             playMenuSound(this.world, MenuSound.Back);
-            this._finder.focus(this.world, MarbleMenuAction.LevelSelect);
             return;
         }
         playMenuSound(this.world, MenuSound.Confirm);

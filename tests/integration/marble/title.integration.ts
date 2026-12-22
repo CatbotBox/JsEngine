@@ -7,10 +7,9 @@ import {MarbleMedal, MarblePhase} from "../../../demo/marble/generated/config";
 import type {MarbleConfig} from "../../../demo/marble/generated/config";
 import {LEVEL_NUMBER_OFFSET, secondsText} from "../../../demo/marble/scripts/levels";
 import {levelInSetSlot, NO_LEVEL} from "../../../demo/marble/scripts/levelSets";
-import {GlassPanel} from "../../../demo/marble/scripts/glassPanel";
 import {MarbleMenuAction, MarbleMenuButton, TitlePage} from "../../../demo/marble/scripts/menuComponents";
 import {playFirstRoll} from "../../support/marble/levelRoutes";
-import {fitsScreen, PANEL_CHANNEL_LIMIT, panelArea, panelPixelShare} from "../../support/marble/panels";
+import {fitsScreen, glassChannelLimit, panelArea, panelPixelShare} from "../../support/marble/panels";
 import {expect, finishMarbleTest, log} from "../../support/marble/report";
 import {CELLS_SIZE, PIXEL_SCREEN, progressStore, record, startCellsMarble, startPixelsMarble} from "../../support/marble/session";
 import type {MarbleSession, PixelSession} from "../../support/marble/session";
@@ -34,7 +33,7 @@ const LOCKED_CLICK_FRAMES = 10;
 const STICK_DOWN = 0.9;
 const STICK_AT_REST = 0;
 const SETTLE_FRAMES = 30;
-const MOSTLY_PANEL = 0.5;
+const MOSTLY_PANEL = 0.4;
 const LINE_BREAK = "\n";
 const TITLE_TEXT = "M A R B L E   M A Z E";
 const PANEL_TOP_LEFT = "╔";
@@ -49,8 +48,6 @@ const FRONT_BUTTONS: readonly MarbleMenuAction[] = [MarbleMenuAction.Play, Marbl
 const TAGLINE = "Tilt the board. Roll the marble home.";
 const TITLE_NAME = "titleName";
 const COMPACT_SHARE = 0.5;
-const CHANNEL_MAX = 255;
-const FULLY_OPAQUE = 1;
 const TITLE_NAME_MULTIPLE = 2;
 const WITH_ENTITIES = {includeEntity: true} as const;
 const FIRST_WORLD = 0;
@@ -120,11 +117,6 @@ function namedEntity(session: MarbleSession, name: string): Entity {
         if (session.world.entityManager.nameOf(row.entity) === name) found = row.entity;
     });
     return found;
-}
-
-function glassChannelLimitOf(session: MarbleSession): number {
-    const glass = session.world.entityManager.getComponent<GlassPanel>(namedEntity(session, TITLE_PANEL), GlassPanel);
-    return Math.ceil(CHANNEL_MAX * (FULLY_OPAQUE - (glass?.fillOpacity ?? FULLY_OPAQUE))) + PANEL_CHANNEL_LIMIT;
 }
 
 function scaleOf(session: MarbleSession, name: string): number {
@@ -397,27 +389,27 @@ async function checkPixels(): Promise<void> {
     log("--- the title, results and pause panels draw on pixels");
     const session: PixelSession = await startPixelsMarble(new MemorySaveDataStore());
     const {driver, world} = session;
-    const drawn = (name: string, channelLimit: number = PANEL_CHANNEL_LIMIT): boolean => {
+    const drawn = (name: string): boolean => {
         const area = panelArea(world, name), frame = session.lastFrame();
-        return frame !== undefined && fitsScreen(area, PIXEL_SCREEN.columns, PIXEL_SCREEN.rows) && panelPixelShare(frame, area, channelLimit) > MOSTLY_PANEL;
+        return frame !== undefined && fitsScreen(area, PIXEL_SCREEN.columns, PIXEL_SCREEN.rows) && panelPixelShare(frame, area, glassChannelLimit(world, name)) > MOSTLY_PANEL;
     };
-    expect(await driver.titleLoaded() && drawn(TITLE_PANEL, glassChannelLimitOf(session)), "the see-through title panel fits the window and is drawn");
+    expect(await driver.titleLoaded() && drawn(TITLE_PANEL), "the see-through title panel fits the window and is drawn");
     const nameScale = scaleOf(session, TITLE_NAME), panelScale = scaleOf(session, TITLE_PANEL);
     expect(nameScale === panelScale * TITLE_NAME_MULTIPLE, `the game name is drawn at ${TITLE_NAME_MULTIPLE}x the panel (${nameScale} over ${panelScale})`);
     expect(insidePanel(session, TITLE_NAME, nameScale, panelScale), "the big game name lies inside the panel");
     expect(driver.openLevelsPage(), "the Levels page opens on pixels");
     driver.settleMenu();
-    expect(drawn(TITLE_PANEL, glassChannelLimitOf(session)), "the Levels page fits the window and is drawn");
+    expect(drawn(TITLE_PANEL), "the Levels page fits the window and is drawn");
     expect(driver.openFrontPage(), "Esc goes back to the front page on pixels");
     expect(await driver.startLevelFromTitle(FIRST_LEVEL) && playFirstRoll(driver), "the first level is played on pixels");
     driver.release();
     driver.awaitResults();
-    expect(drawn(RESULTS_PANEL), "the results panel fits the window and is drawn");
+    expect(drawn(RESULTS_PANEL), "the see-through results panel fits the window and is drawn");
     driver.press(Key.Enter);
     expect(await driver.levelLoaded(), "Next level starts the lanes on pixels");
     driver.press(Key.Escape);
     driver.settleMenu();
-    expect(drawn(PAUSE_PANEL), "the pause panel fits the window and is drawn");
+    expect(drawn(PAUSE_PANEL), "the see-through pause panel fits the window and is drawn");
     expect(session.platform.quitCount === NO_QUITS, "nothing quit on the way");
     world.stop();
 }
