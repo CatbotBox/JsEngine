@@ -1,4 +1,5 @@
 import type {OwnerSlots} from "./ownerSlots";
+import {grownInt32} from "../datatypes/grownArrays";
 import {ShapeRecords} from "./shapeRecords";
 
 const INITIAL_PART_CAPACITY = 256;
@@ -39,9 +40,7 @@ export class ColliderParts extends ShapeRecords {
 
     protected override grow(capacity: number): void {
         super.grow(capacity);
-        const ownerSlot = new Int32Array(capacity);
-        ownerSlot.set(this.ownerSlot);
-        this.ownerSlot = ownerSlot;
+        this.ownerSlot = grownInt32(this.ownerSlot, capacity);
         this.byOwner = new Int32Array(capacity);
     }
 }

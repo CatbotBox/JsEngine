@@ -1,4 +1,5 @@
 import {AABB_MAX_X, AABB_MAX_Y, AABB_MAX_Z, AABB_MIN_X, AABB_MIN_Y, AABB_MIN_Z, AABB_STRIDE} from "../../datatypes/aabb";
+import {grownFloat64, grownInt32} from "../../datatypes/grownArrays";
 
 export const NO_CHILD = -1;
 export const NO_PARENT = -1;
@@ -11,18 +12,6 @@ const QUARTER = 0.25;
 function surfaceArea(x: number, y: number, z: number): number {
     if (x < 0 || y < 0 || z < 0) return EMPTY_AREA;
     return SURFACE_AREA_FACTOR * (x * y + y * z + z * x);
-}
-
-function grownInts(from: Int32Array, capacity: number): Int32Array {
-    const to = new Int32Array(capacity);
-    to.set(from);
-    return to;
-}
-
-function grownFloats(from: Float64Array, capacity: number): Float64Array {
-    const to = new Float64Array(capacity);
-    to.set(from);
-    return to;
 }
 
 export class BvhNodes {
@@ -132,14 +121,14 @@ export class BvhNodes {
     }
 
     private grow(capacity: number): void {
-        this.bounds = grownFloats(this.bounds, capacity * AABB_STRIDE);
-        this.left = grownInts(this.left, capacity);
-        this.right = grownInts(this.right, capacity);
-        this.parent = grownInts(this.parent, capacity);
-        this.item = grownInts(this.item, capacity);
-        this.area = grownFloats(this.area, capacity);
-        this.builtArea = grownFloats(this.builtArea, capacity);
-        this.freeNodes = grownInts(this.freeNodes, capacity);
+        this.bounds = grownFloat64(this.bounds, capacity * AABB_STRIDE);
+        this.left = grownInt32(this.left, capacity);
+        this.right = grownInt32(this.right, capacity);
+        this.parent = grownInt32(this.parent, capacity);
+        this.item = grownInt32(this.item, capacity);
+        this.area = grownFloat64(this.area, capacity);
+        this.builtArea = grownFloat64(this.builtArea, capacity);
+        this.freeNodes = grownInt32(this.freeNodes, capacity);
     }
 
     private writeLeafBounds(node: number, itemBounds: Float64Array): void {

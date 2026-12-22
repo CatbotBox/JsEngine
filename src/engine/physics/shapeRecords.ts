@@ -1,4 +1,5 @@
 import {AABB_STRIDE} from "../datatypes/aabb";
+import {grownFloat64} from "../datatypes/grownArrays";
 import {MAT4_FLOATS, MAT4_TRANSLATION_X, MAT4_TRANSLATION_Y, MAT4_TRANSLATION_Z} from "../math/mat4Layout";
 import {Vec} from "../math/types/vec";
 import type {ReadonlyVec3, ReadonlyVec4} from "../math/types/vec";
@@ -19,12 +20,6 @@ const NO_RADIUS = 0;
 const MATRIX_START = 0;
 const UNIT_SCALE = 1;
 const rotatedBoxMatrix = new Float32Array(MAT4_FLOATS);
-
-function grownFloats(from: Float64Array, length: number): Float64Array {
-    const grown = new Float64Array(length);
-    grown.set(from);
-    return grown;
-}
 
 export class ShapeRecords {
     public kind: Uint8Array;
@@ -53,9 +48,9 @@ export class ShapeRecords {
         const kind = new Uint8Array(capacity);
         kind.set(this.kind);
         this.kind = kind;
-        this.bounds = grownFloats(this.bounds, capacity * AABB_STRIDE);
-        this.boxes = grownFloats(this.boxes, capacity * BOX_STRIDE);
-        this.radius = grownFloats(this.radius, capacity);
+        this.bounds = grownFloat64(this.bounds, capacity * AABB_STRIDE);
+        this.boxes = grownFloat64(this.boxes, capacity * BOX_STRIDE);
+        this.radius = grownFloat64(this.radius, capacity);
     }
 
     public setSphere(index: number, x: number, y: number, z: number, radius: number): void {

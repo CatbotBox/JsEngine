@@ -1,21 +1,11 @@
+import {grownFloat64, grownInt32} from "../../datatypes/grownArrays";
+
 export const MAX_MANIFOLD_POINTS = 4;
 export const MAX_MANIFOLD_POINT_PAIRS = MAX_MANIFOLD_POINTS * MAX_MANIFOLD_POINTS;
 export const NO_MANIFOLD = -1;
 
 const INITIAL_MANIFOLD_CAPACITY = 64;
 const GROWTH_FACTOR = 2;
-
-function grownFloats(from: Float64Array, length: number): Float64Array {
-    const grown = new Float64Array(length);
-    grown.set(from);
-    return grown;
-}
-
-function grownInts(from: Int32Array, length: number): Int32Array {
-    const grown = new Int32Array(length);
-    grown.set(from);
-    return grown;
-}
 
 export class ContactManifolds {
     public count = 0;
@@ -62,19 +52,19 @@ export class ContactManifolds {
 
     private growManifolds(): void {
         const capacity = this.normalX.length * GROWTH_FACTOR;
-        this.normalX = grownFloats(this.normalX, capacity);
-        this.normalY = grownFloats(this.normalY, capacity);
-        this.normalZ = grownFloats(this.normalZ, capacity);
-        this.firstPoint = grownInts(this.firstPoint, capacity);
-        this.pointCount = grownInts(this.pointCount, capacity);
+        this.normalX = grownFloat64(this.normalX, capacity);
+        this.normalY = grownFloat64(this.normalY, capacity);
+        this.normalZ = grownFloat64(this.normalZ, capacity);
+        this.firstPoint = grownInt32(this.firstPoint, capacity);
+        this.pointCount = grownInt32(this.pointCount, capacity);
     }
 
     private growPoints(): void {
         const capacity = this.depth.length * GROWTH_FACTOR;
-        this.pointX = grownFloats(this.pointX, capacity);
-        this.pointY = grownFloats(this.pointY, capacity);
-        this.pointZ = grownFloats(this.pointZ, capacity);
-        this.depth = grownFloats(this.depth, capacity);
-        this.feature = grownInts(this.feature, capacity);
+        this.pointX = grownFloat64(this.pointX, capacity);
+        this.pointY = grownFloat64(this.pointY, capacity);
+        this.pointZ = grownFloat64(this.pointZ, capacity);
+        this.depth = grownFloat64(this.depth, capacity);
+        this.feature = grownInt32(this.feature, capacity);
     }
 }
