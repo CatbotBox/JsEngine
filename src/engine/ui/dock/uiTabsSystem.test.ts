@@ -1,5 +1,6 @@
 import {beforeEach, describe, expect, test} from "../../testing/harness";
-import {centreOf, componentOf, createUiTestWorld, stepWith, tapKey} from "../../testing/uiTestRig";
+import {centreOf, componentOf, createUiTestWorld, drawnTextsOf, stepWith, tapKey} from "../../testing/uiTestRig";
+import type {DrawnText} from "../../testing/uiTestRig";
 import type {Entity, EntityManager, World} from "../../core";
 import {NO_MODIFIERS} from "../../input/inputEvent";
 import type {InputEvent, Modifiers} from "../../input/inputEvent";
@@ -8,7 +9,7 @@ import {PointerButton} from "../../input/pointerButton";
 import type {ScreenSize} from "../../rendering/screenSize";
 import {Children} from "../../translation/children";
 import {Parent} from "../../translation/parent";
-import {UI_DRAW_FLOATS, UI_DRAW_TEXT, UI_DRAW_X, UI_DRAW_Y, UiDrawList} from "../node/uiDrawList";
+import {UiDrawList} from "../node/uiDrawList";
 import {UiDrawListSystem} from "../node/uiDrawListSystem";
 import {UiEvents} from "../input/uiEvents";
 import {UiFocus} from "../input/uiFocus";
@@ -34,26 +35,8 @@ const SHORT_MS = 16;
 const CELL_CENTRE = 0.5;
 const CTRL: Modifiers = {...NO_MODIFIERS, ctrl: true};
 
-interface DrawnText {
-    readonly x: number;
-    readonly y: number;
-    readonly text: string;
-}
-
 function clickAt(x: number, y: number, button: PointerButton = PointerButton.Left): InputEvent[] {
     return [{type: "pointerMove", x, y, ...NO_MODIFIERS}, {type: "pointerDown", button, x, y, ...NO_MODIFIERS}, {type: "pointerUp", button, x, y, ...NO_MODIFIERS}];
-}
-
-function textsOf(list: UiDrawList): DrawnText[] {
-    const texts: DrawnText[] = [];
-    for (let command = 0; command < list.count; command++) {
-        if (list.kinds[command] !== UI_DRAW_TEXT) continue;
-        const start = list.glyphStarts[command];
-        const glyphs = Array.from(list.glyphs.subarray(start, start + list.glyphCounts[command]));
-        const base = command * UI_DRAW_FLOATS;
-        texts.push({x: list.geometry[base + UI_DRAW_X], y: list.geometry[base + UI_DRAW_Y], text: String.fromCodePoint(...glyphs)});
-    }
-    return texts;
 }
 
 describe("UiTabs", () => {
@@ -119,7 +102,7 @@ describe("UiTabs", () => {
         expect(state.titles.map(entity => [componentOf(entityManager, entity, UiRect).x, componentOf(entityManager, entity, UiRect).width])).toEqual([[0, 5], [6, 5], [12, 7]]);
         expect(shownPages()).toEqual(["pageOne"]);
         expect(componentOf(entityManager, pages[0], UiRect).y).toBe(1);
-        const separators = textsOf(world.resources.get(UiDrawList)).filter(text => text.text === DEFAULT_TAB_SEPARATOR_GLYPH);
+        const separators = drawnTextsOf(world.resources.get(UiDrawList)).filter(text => text.text === DEFAULT_TAB_SEPARATOR_GLYPH);
         expect(separators.map(text => [text.x, text.y])).toEqual([[5, 0], [11, 0]]);
     });
 
@@ -148,7 +131,7 @@ describe("UiTabs", () => {
     test("closable tabs show their close glyph on the active and hovered tab; it and a middle click ask to close by index", () => {
         createTabs(["One", "Two", "Three"], true);
         expect(stateOf().titles.map(entity => componentOf(entityManager, entity, UiRect).width)).toEqual([7, 7, 9]);
-        const closes = (): DrawnText[] => textsOf(world.resources.get(UiDrawList)).filter(text => text.text === DEFAULT_TAB_CLOSE_GLYPH);
+        const closes = (): DrawnText[] => drawnTextsOf(world.resources.get(UiDrawList)).filter(text => text.text === DEFAULT_TAB_CLOSE_GLYPH);
         expect(closes().map(text => text.x)).toEqual([5]);
         const rect = componentOf(entityManager, title(1), UiRect);
         const closeX = rect.x + rect.width - 2 + CELL_CENTRE;

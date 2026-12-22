@@ -1,5 +1,5 @@
 import {beforeEach, describe, expect, test} from "../../testing/harness";
-import {componentOf, createUiTestWorld, pointerAt, stepWith, tapKey} from "../../testing/uiTestRig";
+import {componentOf, createUiTestWorld, drawnTextsOf, pointerAt, stepWith, tapKey} from "../../testing/uiTestRig";
 import {NULL_ENTITY} from "../../core";
 import type {Entity, EntityManager, World} from "../../core";
 import {NO_MODIFIERS} from "../../input/inputEvent";
@@ -20,7 +20,7 @@ import {UI_DOCK_SYSTEMS} from "./uiDockSystem";
 import {DEFAULT_DOCK_PANEL_MINIMUM_HEIGHT, DEFAULT_DOCK_PANEL_MINIMUM_WIDTH} from "./uiDockTheme";
 import {UI_DRAG_DROP_SYSTEMS} from "../input/uiDragDropSystem";
 import {UiDraggable} from "../input/uiDraggable";
-import {UI_DRAW_TEXT, UiDrawList} from "../node/uiDrawList";
+import {UiDrawList} from "../node/uiDrawList";
 import {UiDrawListSystem} from "../node/uiDrawListSystem";
 import {UiEvents} from "../input/uiEvents";
 import {UI_INPUT_SYSTEMS} from "../input/uiInputSystems";
@@ -41,16 +41,6 @@ const SPLITTER = 1;
 const CELL_CENTRE = 0.5;
 const EDGE_ROWS_UP = 4;
 const PANELS = ["a", "b", "c"];
-
-function drawnTexts(list: UiDrawList): string[] {
-    const texts: string[] = [];
-    for (let command = 0; command < list.count; command++) {
-        if (list.kinds[command] !== UI_DRAW_TEXT) continue;
-        const start = list.glyphStarts[command];
-        texts.push(String.fromCodePoint(...Array.from(list.glyphs.subarray(start, start + list.glyphCounts[command]))));
-    }
-    return texts;
-}
 
 function shape(node: DockNode | undefined): string {
     if (node === undefined) return "-";
@@ -131,7 +121,7 @@ describe("UiDock", () => {
     }
 
     function drawnContents(): string[] {
-        return drawnTexts(world.resources.get(UiDrawList)).filter(text => text.endsWith(" content")).sort();
+        return drawnTextsOf(world.resources.get(UiDrawList)).map(drawn => drawn.text).filter(text => text.endsWith(" content")).sort();
     }
 
     function laidOut(entity: Entity): boolean {

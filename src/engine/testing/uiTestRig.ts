@@ -12,6 +12,8 @@ import {Children} from "../translation/children";
 import {Parent} from "../translation/parent";
 import {UiEvents} from "../ui/input/uiEvents";
 import {UiFocus} from "../ui/input/uiFocus";
+import {UI_DRAW_FLOATS, UI_DRAW_TEXT, UI_DRAW_X, UI_DRAW_Y} from "../ui/node/uiDrawList";
+import type {UiDrawList} from "../ui/node/uiDrawList";
 import {UiRect} from "../ui/node/uiRect";
 import {UiScale} from "../ui/node/uiScale";
 import {UiSize} from "../ui/node/uiSize";
@@ -23,6 +25,13 @@ export interface UiTestWorld {
     readonly world: World;
     readonly entityManager: EntityManager;
     readonly screenSize: ScreenSize;
+}
+
+export interface DrawnText {
+    readonly x: number;
+    readonly y: number;
+    readonly color: number;
+    readonly text: string;
 }
 
 export function createUiTestWorld(systems: readonly SystemCtor<System>[], screenWidth: number, screenHeight: number): UiTestWorld {
@@ -107,4 +116,15 @@ export function typeText(text: string): InputEvent[] {
 export function pointerAt(type: "pointerDown" | "pointerUp" | "pointerMove", x: number, y: number, button: PointerButton = PointerButton.Left): InputEvent {
     if (type === "pointerMove") return {type, x, y, ...NO_MODIFIERS};
     return {type, button, x, y, ...NO_MODIFIERS};
+}
+
+export function drawnTextsOf(list: UiDrawList, kind: number = UI_DRAW_TEXT): DrawnText[] {
+    const texts: DrawnText[] = [];
+    for (let command = 0; command < list.count; command++) {
+        if (list.kinds[command] !== kind) continue;
+        const base = command * UI_DRAW_FLOATS, start = list.glyphStarts[command];
+        const text = String.fromCodePoint(...list.glyphs.subarray(start, start + list.glyphCounts[command]));
+        texts.push({x: list.geometry[base + UI_DRAW_X], y: list.geometry[base + UI_DRAW_Y], color: list.colors[command], text});
+    }
+    return texts;
 }

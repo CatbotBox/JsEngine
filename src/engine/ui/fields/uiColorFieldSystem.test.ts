@@ -1,5 +1,6 @@
 import {beforeEach, describe, expect, test} from "../../testing/harness";
-import {centreOf, componentOf, createUiTestWorld, pointerAt, stepWith, tapKey} from "../../testing/uiTestRig";
+import {centreOf, componentOf, createUiTestWorld, drawnTextsOf, pointerAt, stepWith, tapKey} from "../../testing/uiTestRig";
+import type {DrawnText} from "../../testing/uiTestRig";
 import {NULL_ENTITY} from "../../core";
 import type {Entity, EntityManager, World} from "../../core";
 import {Input} from "../../input/input";
@@ -23,7 +24,7 @@ import {COLOR_PICKER_SHIFT_STEP, COLOR_PICKER_STEP} from "./uiColorPickerKeys";
 import {closeColorPicker, colorPickerOf, openColorPicker} from "./uiColorPickerPopup";
 import {hexColorText, rgbOfHsv} from "./uiColorValue";
 import {UiContentBox} from "../node/uiContentBox";
-import {UI_DRAW_FILL, UI_DRAW_FLOATS, UI_DRAW_FONT_TEXT, UI_DRAW_TEXT, UI_DRAW_WIDTH, UI_DRAW_X, UI_DRAW_Y, UiDrawList} from "../node/uiDrawList";
+import {UI_DRAW_FILL, UI_DRAW_FLOATS, UI_DRAW_FONT_TEXT, UI_DRAW_WIDTH, UI_DRAW_X, UI_DRAW_Y, UiDrawList} from "../node/uiDrawList";
 import {UiLayoutHooks} from "../node/uiLayoutHooks";
 import {UiDrawListSystem} from "../node/uiDrawListSystem";
 import {measuredContentOf} from "../node/uiEntityContent";
@@ -61,13 +62,6 @@ const HEX_DIGITS = 6;
 const WIDE_ADVANCE = 0.75;
 const NARROW_ADVANCE = 0.5;
 
-interface DrawnText {
-    readonly x: number;
-    readonly y: number;
-    readonly text: string;
-    readonly color: number;
-}
-
 interface DrawnFill {
     readonly x: number;
     readonly y: number;
@@ -77,18 +71,6 @@ interface DrawnFill {
 
 function typed(text: string): InputEvent {
     return {type: "text", text};
-}
-
-function textsOf(list: UiDrawList): DrawnText[] {
-    const texts: DrawnText[] = [];
-    for (let command = 0; command < list.count; command++) {
-        if (list.kinds[command] !== UI_DRAW_TEXT) continue;
-        const start = list.glyphStarts[command];
-        const glyphs = Array.from(list.glyphs.subarray(start, start + list.glyphCounts[command]));
-        const base = command * UI_DRAW_FLOATS;
-        texts.push({x: list.geometry[base + UI_DRAW_X], y: list.geometry[base + UI_DRAW_Y], text: String.fromCodePoint(...glyphs), color: list.colors[command]});
-    }
-    return texts;
 }
 
 function fillsOf(list: UiDrawList): DrawnFill[] {
@@ -180,7 +162,7 @@ describe("UiColorFieldSystem", () => {
     function drawnFieldRow(): {fills: DrawnFill[], texts: DrawnText[]} {
         world.step();
         const list = world.resources.get(UiDrawList);
-        return {fills: fillsOf(list).filter(fill => fill.y === FIELD_ROW_Y), texts: textsOf(list).filter(text => text.y === FIELD_ROW_Y)};
+        return {fills: fillsOf(list).filter(fill => fill.y === FIELD_ROW_Y), texts: drawnTextsOf(list).filter(text => text.y === FIELD_ROW_Y)};
     }
 
     beforeEach(() => {
