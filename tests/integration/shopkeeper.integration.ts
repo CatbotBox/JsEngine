@@ -1,6 +1,7 @@
 import {App, EntityQuery} from "../../src/engine/core";
 import type {Component, DebugWorld, Entity} from "../../src/engine/core";
 import {readFileSync} from "fs";
+import {SpriteAnimator} from "../../src/engine/animation";
 import {AUDIO_CHANNEL_NAME, AudioMixer, readAudioCommand} from "../../src/engine/audio";
 import type {AudioClip, AudioCommand} from "../../src/engine/audio";
 import {MUSIC_BUS_NAME, MusicPlayer} from "../../src/engine/audio/music";
@@ -20,7 +21,7 @@ import {AnsiCellPresenter, nodePlatform} from "../../src/hosts/terminal";
 import {TerminalScreen} from "../support/terminalScreen";
 import {SHOPKEEPER_PROJECT, startCellsDemo} from "../support/demoProjects";
 import {CoachTip, EVERY_COACH_TIP} from "../../demo/shopkeeper/scripts/coaching";
-import {Customer, ShelfItem, ShopDaySummary, ShopMenuAction, ShopMenuButton, ShopPauseMenu, ShopSalePopup, ShopTitle, ShopUi, ShopUpgradeButton, ShopVolume, ShopVolumeSlider} from "../../demo/shopkeeper/scripts/components";
+import {Customer, CustomerMood, ShelfItem, ShopDaySummary, ShopEmote, ShopMenuAction, ShopMenuButton, ShopPauseMenu, ShopSalePopup, ShopTitle, ShopUi, ShopUpgradeButton, ShopVolume, ShopVolumeSlider} from "../../demo/shopkeeper/scripts/components";
 import {customersPerDayOf, highestPriceFactorOf, NO_EVENT, NO_ITEM, rollDay} from "../../demo/shopkeeper/scripts/shopEvents";
 import {SHOP_SCENE_FILE, TITLE_SCENE_FILE} from "../../demo/shopkeeper/scripts/shopFlow";
 import {openingAskOf, rollCustomer} from "../../demo/shopkeeper/scripts/shopRules";
@@ -77,6 +78,8 @@ const TWO_STEPS = 2;
 const PAD_SALE_OFFER_GOLD = 4;
 const PAST_LAST_ITEM_PRESSES = LANTERN + 2;
 const DEED_SOUND_FILE = "demo/shopkeeper/sounds/deed.wav";
+const STORM_OUT_SOUND_FILE = "demo/shopkeeper/sounds/stormOut.wav";
+const WALK_OUT_SOUND_FILE = "demo/shopkeeper/sounds/walkOut.wav";
 const SLIDER_TRACK_START_UNITS = 1.5;
 const SILENT = 0;
 const FULL_VOLUME = 1;
@@ -1051,8 +1054,8 @@ function toggleTipsFromPause(shop: Shop): void {
     for (let press = 0; press < TIPS_ROW_PRESSES; press++) shop.tap(Key.Down);
 }
 
-async function openShop(store: MemorySaveDataStore, action: ShopMenuAction): Promise<Shop> {
-    const shop = await openGame(store);
+async function openShop(store: MemorySaveDataStore, action: ShopMenuAction, audio?: MemoryHostCommandPlayer): Promise<Shop> {
+    const shop = await openGame(store, audio);
     shop.step(SETTLE_FRAMES);
     shop.click(shop.menuButton(action));
     if (!await shop.enterScene(SHOP_SCENE_FILE)) throw new Error(`${action} did not open the shop`);
@@ -1221,6 +1224,73 @@ async function checkHowToPlay(): Promise<void> {
     shop.world.stop();
 }
 
+function shownEmote(shop: Shop): string | undefined {
+    let shown: string | undefined;
+    new EntityQuery(shop.world, [ShopEmote, Sprite, SpriteAnimator]).stream({read: {sprite: Sprite, animator: SpriteAnimator}}).forEach(({sprite, animator}) => {
+        if (sprite.opacity === SHOWN) shown = animator.clip;
+    });
+    return shown;
+}
+
+function emoteX(shop: Shop): number {
+    let x = NO_CUSTOMER_X;
+    new EntityQuery(shop.world, [ShopEmote, LocalPosition]).stream({read: {position: LocalPosition}}).forEach(({position}) => {
+        x = position.x;
+    });
+    return x;
+}
+
+function framesUntilGone(shop: Shop): number {
+    let frames = 0;
+    for (; frames < MAX_WAIT_FRAMES && shop.state().phase === ShopPhase.Leaving; frames++) shop.step();
+    return frames;
+}
+
+async function checkReactions(): Promise<void> {
+    const audio = new MemoryHostCommandPlayer(), shop = await openShop(new MemorySaveDataStore(), ShopMenuAction.NewShop, audio);
+    const {reactions, counterXUnits} = shop.world.resources.get(ShopConfig), {shakeMs, shakeUnits} = reactions.stormOut;
+    const customer = nextCustomer(shop, BREAD, THREE_TRIES);
+    customer.startingPatience = THREE_TRIES;
+    const calm = shownEmote(shop);
+    ask(shop, HIGHEST_PRICE_GOLD + 1);
+    expect(calm === undefined && shownEmote(shop) === CustomerMood.Close && shop.screen.text().includes("Patience ♥♥♡"), "a refused close ask shows the thinking bubble and empties a patience heart");
+    shop.step(framesFor(reactions.showMs));
+    expect(shownEmote(shop) === undefined, "the bubble goes away after a moment");
+    ask(shop, OUTRAGEOUS_ASK_GOLD);
+    const steep = shownEmote(shop);
+    shop.step(framesFor(reactions.showMs));
+    expect(steep === CustomerMood.Steep && shownEmote(shop) === CustomerMood.LastChance && shop.screen.text().includes("Last chance! ♥"), "an ask far too high shows a cross, then the last chance stays in the bubble");
+
+    ask(shop, OUTRAGEOUS_ASK_GOLD);
+    const stormed = shownEmote(shop), shaking = shop.customerX(), heldFrames = framesFor(shakeMs) - KEY_FRAMES * 2;
+    let widestShakeUnits = 0;
+    for (let frame = 0; frame < heldFrames - 1; frame++) {
+        widestShakeUnits = Math.max(widestShakeUnits, Math.abs(shop.customerX() - counterXUnits));
+        shop.step();
+    }
+    expect(stormed === CustomerMood.Stormed && shaking !== counterXUnits && widestShakeUnits > shakeUnits * HALF && widestShakeUnits <= shakeUnits, "a customer out of patience shakes with anger at the counter first");
+    shop.step(KEY_FRAMES);
+    const stormedOutFrames = framesUntilGone(shop);
+    const stormSounds = playsOf(audio, STORM_OUT_SOUND_FILE), politeSounds = playsOf(audio, WALK_OUT_SOUND_FILE);
+
+    nextCustomer(shop, BREAD, THREE_TRIES);
+    shop.tap(Key.S);
+    const happy = shownEmote(shop);
+    shop.step(framesFor(shakeMs));
+    shop.tap(Key.Escape);
+    const pausedX = shop.customerX();
+    shop.step(PAUSE_FRAMES);
+    expect(happy === CustomerMood.Happy && shop.customerX() === pausedX && shownEmote(shop) === CustomerMood.Happy && Math.abs(emoteX(shop) - pausedX - reactions.above.x) < shakeUnits, "a sale leaves the customer smiling, with the bubble over their head, and pausing holds them and their bubble");
+    shop.tap(Key.Escape);
+    const happyOutFrames = framesUntilGone(shop);
+    shop.step();
+    expect(happyOutFrames > stormedOutFrames && shownEmote(shop) === undefined, "an angry customer walks out faster than a happy one, and the bubble leaves with them");
+    nextCustomer(shop, BREAD, THREE_TRIES);
+    shop.tap(Key.R);
+    expect(shownEmote(shop) === CustomerMood.Sad && stormSounds === 1 && politeSounds === 0 && playsOf(audio, WALK_OUT_SOUND_FILE) === 1, "a customer turned away is sad, and only a storm-out plays the angry sound");
+    shop.world.stop();
+}
+
 async function main(): Promise<void> {
     const store = new MemorySaveDataStore();
     const shop = await openGame(store);
@@ -1290,7 +1360,7 @@ async function main(): Promise<void> {
     expect(shop.screen.text().includes(`${config.customerKinds[BARGAIN_HUNTER].name}: "A Potion for ${BARGAIN_OFFER_GOLD}g, please."`), "the opening line names the kind, the item and the offer");
     ask(shop, BELOW_LIST_ASK_GOLD);
     expect(shop.state().phase === ShopPhase.Haggling && shop.state().stock[POTION] === 1 && BELOW_LIST_ASK_GOLD < config.items[POTION].price, "a low-limit customer refuses an ask below the list price");
-    expect(shop.screen.text().includes(`"Close! I'll do ${bargainHunter.offer}g."`) && shop.screen.text().includes("Patience **"), "an ask just over the limit gets the close reply and keeps the patience count");
+    expect(shop.screen.text().includes(`"Close! I'll do ${bargainHunter.offer}g."`) && shop.screen.text().includes("Patience ♥♥"), "an ask just over the limit gets the close reply and keeps the patience count");
     ask(shop, BARGAIN_LIMIT_GOLD);
     expect(shop.state().stock[POTION] === EMPTY_SHELF && shop.state().ledger.at(-1)!.startsWith(`Sold Potion: ${BARGAIN_LIMIT_GOLD}g`), "the bargain hunter buys at their limit");
 
@@ -1428,6 +1498,7 @@ async function main(): Promise<void> {
     await checkCoaching();
     await checkCoachingOff();
     await checkHowToPlay();
+    await checkReactions();
 
     if (failures > 0) {
         log(`${failures} shopkeeper check(s) failed`);

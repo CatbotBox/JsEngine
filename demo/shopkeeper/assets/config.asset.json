@@ -85,6 +85,7 @@
       "sale": "asset<audioClip>?",
       "haggle": "asset<audioClip>?",
       "walkOut": "asset<audioClip>?",
+      "stormOut": "asset<audioClip>?",
       "restock": "asset<audioClip>?",
       "dayOver": "asset<audioClip>?",
       "bankrupt": "asset<audioClip>?",
@@ -148,6 +149,24 @@
         "HowToPlayPage"
       ],
       "controls": "ControlsPage"
+    },
+    "UnitsOffset": {
+      "x": "number",
+      "y": "number"
+    },
+    "StormOutConfig": {
+      "shakeMs": "number",
+      "shakeUnits": "number",
+      "shakesPerSecond": "number",
+      "speedFactor": "number"
+    },
+    "ReactionConfig": {
+      "showMs": "number",
+      "popMs": "number",
+      "popUnits": "number",
+      "beside": "UnitsOffset",
+      "above": "UnitsOffset",
+      "stormOut": "StormOutConfig"
     }
   },
   "schema": {
@@ -173,6 +192,7 @@
     "doorXUnits": "number",
     "counterXUnits": "number",
     "walkUnitsPerSecond": "number",
+    "reactions": "ReactionConfig",
     "salePopup": "SalePopupConfig",
     "haggle": "HaggleConfig",
     "difficulties": [
@@ -587,6 +607,25 @@
     "doorXUnits": -35,
     "counterXUnits": -19,
     "walkUnitsPerSecond": 12,
+    "reactions": {
+      "showMs": 1800,
+      "popMs": 180,
+      "popUnits": 3,
+      "beside": {
+        "x": -8.5,
+        "y": -4
+      },
+      "above": {
+        "x": -3,
+        "y": -9.5
+      },
+      "stormOut": {
+        "shakeMs": 400,
+        "shakeUnits": 0.5,
+        "shakesPerSecond": 12,
+        "speedFactor": 1.8
+      }
+    },
     "salePopup": {
       "durationMs": 800,
       "riseUnits": 3
@@ -644,6 +683,9 @@
       },
       "walkOut": {
         "path": "sounds/walkOut.wav"
+      },
+      "stormOut": {
+        "path": "sounds/stormOut.wav"
       },
       "restock": {
         "path": "sounds/restock.wav"
@@ -789,7 +831,7 @@
         },
         {
           "title": "Haggling",
-          "text": "Most customers will pay more than they first offer.\nSell takes the offer. Ask names your own price, and\nthe list price is a good place to start.\n\n\"Close!\" means you asked a little too much.\n\"Way too steep!\" means you asked far too much.\nEither way they offer more, but lose some patience.\n\nOut of patience, they storm out and buy nothing."
+          "text": "Most customers will pay more than they first offer.\nSell takes the offer. Ask names your own price, and\nthe list price is a good place to start.\n\n\"Close!\" means you asked a little too much.\n\"Way too steep!\" means you asked far too much.\nEither way they offer more, but lose a patience heart.\n\nWith no hearts left, they storm out and buy nothing."
         },
         {
           "title": "Stock and evenings",

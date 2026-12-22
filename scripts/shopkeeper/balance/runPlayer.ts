@@ -87,7 +87,7 @@ export class RunPlayer {
             refuseCustomer(world, customer);
             return false;
         }
-        if (answer.kind === AnswerKind.Accept) sellItem(world, customer.item, customer.offer);
+        if (answer.kind === AnswerKind.Accept) sellItem(world, customer, customer.offer);
         else {
             counts.asks++;
             const outcome = askCustomer(world, customer, answer.gold);

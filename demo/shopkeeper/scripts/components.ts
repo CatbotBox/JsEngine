@@ -55,7 +55,20 @@ export const ShopVolume = {
 
 export type ShopVolume = typeof ShopVolume[keyof typeof ShopVolume];
 
+export const CustomerMood = {
+    None: "none",
+    Close: "close",
+    Steep: "steep",
+    LastChance: "lastChance",
+    Happy: "happy",
+    Sad: "sad",
+    Stormed: "stormed",
+} as const;
+
+export type CustomerMood = typeof CustomerMood[keyof typeof CustomerMood];
+
 export const ShopHintKind = {
+    Answers: "answers",
     Restock: "restock",
     DaySummary: "daySummary",
     Evening: "evening",
@@ -81,8 +94,15 @@ export class Customer extends Component {
     public offer = 0;
     public highestPrice = 0;
     public patience = 0;
+    public startingPatience = 0;
+    public mood: CustomerMood = CustomerMood.None;
+    public moodMs = 0;
     public reply = "";
     public leaving = false;
+}
+
+export class ShopEmote extends Component {
+    public static readonly category = SHOP_CATEGORY;
 }
 
 export class ShelfItem extends Component {

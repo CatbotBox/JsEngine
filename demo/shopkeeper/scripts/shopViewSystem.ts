@@ -1,11 +1,9 @@
 import {ENTITIES_INCLUDING_DISABLED, INCLUDING_DISABLED, NULL_ENTITY, Unchanged} from "@jsengine/engine/core";
 import type {Entity, World} from "@jsengine/engine/core";
-import {lastInputDeviceOf} from "@jsengine/engine/input";
 import {Sprite} from "@jsengine/engine/rendering/2d";
 import {NO_ROW_INDEX, UiInteractable, UiList, UiListLabels, UiListRow, UiListSelection, UiNumberField, UiSlider, UiText} from "@jsengine/engine/ui";
 import type {UiListLabelProvider} from "@jsengine/engine/ui";
 import {Customer, ShelfItem, ShopList, ShopListKind, ShopUi, ShopUpgradeDecor} from "./components";
-import {hintTextFor} from "./controlHints";
 import {hagglingCustomerIn} from "./hagglingCustomer";
 import {difficultyOf} from "./runOptions";
 import {customersPerDayOf, restockCostOf} from "./shopEvents";
@@ -29,9 +27,14 @@ const FIRST_SELECTED = 0;
 const SHOWN = 1;
 const HIDDEN = 0;
 const NEWEST_FIRST_OFFSET = 1;
-const PATIENCE_MARK = "*";
+const PATIENCE_LEFT = "♥";
+const PATIENCE_LOST = "♡";
 const LAST_TRY = 1;
 const NO_ITEM = -1;
+
+function patienceHeartsOf({patience, startingPatience}: Readonly<Customer>): string {
+    return PATIENCE_LEFT.repeat(patience) + PATIENCE_LOST.repeat(Math.max(NONE, startingPatience - patience));
+}
 
 class ShopListLabels implements UiListLabelProvider {
     public constructor(private readonly _world: World) {
@@ -132,8 +135,7 @@ export class ShopViewSystem extends ShopSystem {
         const speaker = kindName(this.world, customer.kind);
         const request = speaker === "" ? speech : `${speaker}: ${speech}`;
         const lastChance = customer.reply !== "" && customer.patience === LAST_TRY;
-        const answers = hintTextFor(config.hints.answers, lastInputDeviceOf(this.world));
-        const patience = `${lastChance ? "Last chance!" : `Patience ${PATIENCE_MARK.repeat(customer.patience)}`}   ${answers}`;
+        const patience = lastChance ? `Last chance! ${PATIENCE_LEFT}` : `Patience ${patienceHeartsOf(customer)}`;
         const dialogue = `${request}|${patience}|${inStock}|${customer.offer}`;
         if (haggled === this._shownCustomer && dialogue === this._shownDialogue) return;
         this.limitAsk(shopUi, config, customer, haggled !== this._shownCustomer);

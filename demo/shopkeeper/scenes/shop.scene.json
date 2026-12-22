@@ -3033,6 +3033,37 @@
       }
     },
     {
+      "id": 114,
+      "name": "emote",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            -27.5,
+            -5.5,
+            0.4
+          ]
+        },
+        "LocalToWorld": {},
+        "RenderBounds": {},
+        "Sprite": {
+          "image": null,
+          "tint": "#ffffff",
+          "opacity": 0
+        },
+        "SpriteAnimator": {
+          "animation": {
+            "path": "sprites/emotes.spriteanim.json"
+          },
+          "clip": "close",
+          "speed": 1,
+          "playing": true,
+          "timeMs": 0
+        },
+        "ShopEmote": {}
+      }
+    },
+    {
       "id": 24,
       "name": "counter",
       "enabled": true,
@@ -3449,16 +3480,47 @@
       }
     },
     {
-      "id": 31,
-      "name": "patience",
+      "id": 112,
+      "name": "patienceRow",
       "enabled": true,
       "components": {
         "Parent": {
           "entity": 29
         },
+        "UiLayout": {
+          "direction": "row",
+          "gap": 3
+        }
+      }
+    },
+    {
+      "id": 31,
+      "name": "patience",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 112
+        },
+        "UiText": {
+          "text": "",
+          "foreground": "#e8707a"
+        }
+      }
+    },
+    {
+      "id": 113,
+      "name": "answersHint",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 112
+        },
         "UiText": {
           "text": "",
           "foreground": "#9a8a78"
+        },
+        "ShopHintText": {
+          "hint": "Answers"
         }
       }
     },
