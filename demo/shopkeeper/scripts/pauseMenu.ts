@@ -6,7 +6,7 @@ import {steppedNumber, UiEvents, UiFocus, UiSlider, UiText} from "@jsengine/engi
 import type {UiChangeEvent} from "@jsengine/engine/ui";
 import {ShopDaySummary, ShopMenuAction, ShopPauseMenu, ShopUi, ShopVolume, ShopVolumeSlider} from "./components";
 import {CONFIG_FILE} from "./configFile";
-import {clickedMenuAction, enabledMenuActionOf, focusedMenuAction, focusFirstMenuButton, moveMenuFocus, orderMenuChildren} from "./menuButtons";
+import {clickedMenuAction, enabledMenuActionOf, focusedMenuAction, focusFirstMenuButton, moveMenuFocus} from "./menuButtons";
 import {menuStepOf, NO_MENU_STEP} from "./menuInput";
 import {shopRunRequestsOf} from "./runRequests";
 import {ShopActionSystem} from "./shopActionSystem";
@@ -39,7 +39,6 @@ export class ShopPauseSystem extends ShopSystem {
     private _actions!: ProjectInputActions;
     private _menuRoot: Entity = NULL_ENTITY;
     private _menuEntities: readonly Entity[] = NO_MENU_ENTITIES;
-    private _childOrderPending = false;
     private _focusPending = false;
     private _resumePending = false;
 
@@ -77,7 +76,6 @@ export class ShopPauseSystem extends ShopSystem {
         const spawned = spawner.spawn(commandBufferOf(this.world), prefab);
         this._menuRoot = spawned.root;
         this._menuEntities = spawned.entities;
-        this._childOrderPending = true;
         this._focusPending = true;
         state.paused = true;
     }
@@ -89,7 +87,6 @@ export class ShopPauseSystem extends ShopSystem {
         }
         this._menuEntities = NO_MENU_ENTITIES;
         this._menuRoot = NULL_ENTITY;
-        this._childOrderPending = false;
         this._focusPending = false;
         this._resumePending = true;
     }
@@ -100,8 +97,7 @@ export class ShopPauseSystem extends ShopSystem {
             this.close();
             return;
         }
-        if (this._childOrderPending && orderMenuChildren(this.world, this._menuEntities)) this._childOrderPending = false;
-        if (this._focusPending && !this._childOrderPending && focusFirstMenuButton(this.world, this._menuRoot, this._buttonOrder)) this._focusPending = false;
+        if (this._focusPending && focusFirstMenuButton(this.world, this._menuRoot, this._buttonOrder)) this._focusPending = false;
         this.applySliderChanges();
         const action = clickedMenuAction(this.world) ?? (input.actionPressed(actions.confirm) ? focusedMenuAction(this.world) : undefined);
         if (action === ShopMenuAction.Resume) {

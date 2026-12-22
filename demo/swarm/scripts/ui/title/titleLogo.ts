@@ -8,7 +8,7 @@ import {COLUMN_METRICS, UiImage, UiLayout, UiText, uiTextMetricsOf} from "@jseng
 import {SwarmTitleLogo} from "./titleComponents";
 import {SwarmConfig} from "../../../generated/config";
 import type {TitleLogo} from "../../../generated/config";
-import {SwarmArena} from "../../arena/arena";
+import {SwarmArena, swarmUiScaleOf} from "../../arena/arena";
 
 const NO_ROWS = 0;
 const UNSHOWN_STEP = -1;
@@ -63,7 +63,7 @@ export class TitleLogoSystem extends System {
         });
         const config = this.world.resources.get(SwarmConfig), logo = config.hud.logo;
         const letters = this.world.entityManager.getComponent<Children>(this._logo, Children)?.children ?? NO_CHILDREN;
-        const full = screenRowsOf(this.world, config.uiScale) >= logo.fullScreenRows;
+        const full = screenRowsOf(this.world, swarmUiScaleOf(this.world)) >= logo.fullScreenRows;
         const images = full && !drawsTextInColumns(this.world);
         if (this._logo !== this._shownLogo || full !== this._shownFull || images !== this._shownImages || letters.length !== this._shownLetters) {
             this._shownLogo = this._logo;

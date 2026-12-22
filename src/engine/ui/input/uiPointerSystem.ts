@@ -1,7 +1,8 @@
 import {NULL_ENTITY, System, Unchanged} from "../../core";
 import type {Entity} from "../../core";
 import {Input} from "../../input/input";
-import type {InputEvent, Modifiers} from "../../input/inputEvent";
+import {PointerKind} from "../../input/inputEvent";
+import type {InputEvent, PointerDownEvent} from "../../input/inputEvent";
 import {POINTER_BUTTONS, PointerButton} from "../../input/pointerButton";
 import {UiBox} from "../node/uiBox";
 import {UiEvents} from "./uiEvents";
@@ -102,6 +103,7 @@ export class UiPointerSystem extends System {
     private _trap: Entity = NULL_ENTITY;
     private _clockMs = 0;
     private _claimed = false;
+    private _tapClaimed = false;
     private _gameOwnedThisFrame = false;
     private _statesDirty = true;
 
@@ -114,6 +116,7 @@ export class UiPointerSystem extends System {
     private _hoverOrigin: Entity = NULL_ENTITY;
     private _hoverScale = DEFAULT_SCALE;
     private _overClaimingUi = false;
+    private _overInteractiveUi = false;
     private _hoverPath: Entity[] = [];
     private _hoverEntered: boolean[] = [];
     private _nextPath: Entity[] = [];
@@ -165,6 +168,7 @@ export class UiPointerSystem extends System {
         this._hoverOnScrollbar = false;
         this._hoverOrigin = NULL_ENTITY;
         this._overClaimingUi = false;
+        this._overInteractiveUi = false;
         this._hoverPath.length = 0;
         this._hoverEntered.length = 0;
         this._owner = "none";
@@ -187,6 +191,7 @@ export class UiPointerSystem extends System {
         this._snapping = resources.getOrCreate(UiScaleSnapping);
         this._clockMs += this.world.time.deltaTimeMs;
         this._claimed = false;
+        this._tapClaimed = false;
         this._gameOwnedThisFrame = this._owner === "game";
         const trap = resources.tryGet(UiFocus)?.trap ?? NULL_ENTITY;
         const trapMoved = trap !== this._trap;
@@ -196,6 +201,7 @@ export class UiPointerSystem extends System {
         if (this._dragOverStale) this.dragTo();
         if (this._owner === "ui" || this.hoverClaims()) this._claimed = true;
         if (this._claimed) input.claimPointer();
+        if (this._tapClaimed) input.claimTap();
         if (this._statesDirty) this.writeStates();
         this.updatePointerShape();
     }
@@ -314,6 +320,7 @@ export class UiPointerSystem extends System {
         const hit = tree === undefined ? NO_HIT : nodes.hitTest(tree, this._snapping!, this._pointerX, this._pointerY, lowestInputRootSlot(tree, trap));
         let scale = this._hoverScale;
         let claiming = trap !== NULL_ENTITY;
+        let interactive = claiming;
         if (tree !== undefined && hit !== NO_HIT) {
             const flags = nodes.flags, parentIndex = tree.parentIndex;
             scale = tree.scaleOf(hit);
@@ -322,7 +329,10 @@ export class UiPointerSystem extends System {
                 if ((flags[node] & POINTER_NODE_PRESENT) === NO_POINTER_FLAGS) continue;
                 next.push(tree.entities[node]);
                 nextNodes.push(node);
-                if ((flags[node] & POINTER_NODE_INTERACTIVE) !== NO_POINTER_FLAGS) claiming = true;
+                if ((flags[node] & POINTER_NODE_INTERACTIVE) !== NO_POINTER_FLAGS) {
+                    claiming = true;
+                    interactive = true;
+                }
             }
             next.reverse();
             nextNodes.reverse();
@@ -331,6 +341,7 @@ export class UiPointerSystem extends System {
         this._hoverOnScrollbar = hit !== NO_HIT && nodes.hitScrollbar;
         this._hoverOrigin = hit === NO_HIT ? trap : tree!.entities[hit];
         this._overClaimingUi = claiming;
+        this._overInteractiveUi = interactive || this._hoverOnScrollbar;
         this.diffHoverPaths(scale);
         this._hoverScale = scale;
     }
@@ -380,12 +391,14 @@ export class UiPointerSystem extends System {
         event.dy = dy;
     }
 
-    private press(button: PointerButton, modifiers: Modifiers): void {
+    private press(button: PointerButton, event: PointerDownEvent): void {
         const bit = buttonBit(button);
         if ((this._buttons & bit) !== NO_BUTTONS) return;
         if (this._buttons === NO_BUTTONS) this.beginGesture();
         this._buttons |= bit;
-        this._pointerDowns!.record(this._owner === "ui" ? this._hoverOrigin : NULL_ENTITY);
+        const tapPassesThrough = event.pointerKind === PointerKind.Touch && !this._overInteractiveUi;
+        if (event.pointerKind === PointerKind.Touch && !tapPassesThrough) this._tapClaimed = true;
+        if (!tapPassesThrough) this._pointerDowns!.record(this._owner === "ui" ? this._hoverOrigin : NULL_ENTITY);
         if (this._owner !== "ui") return;
         this._claimed = true;
         const pressTarget = this.acceptorOfHover(POINTER_NODE_ACCEPTS_PRESS);
@@ -396,10 +409,10 @@ export class UiPointerSystem extends System {
         this._pressYs[button] = this._pointerY;
         this._pressScales[button] = this._hoverScale;
         if (this._dragTarget === NULL_ENTITY) this.captureDrag(button);
-        const event = this.emit("press", pressTarget, this._hoverScale);
-        if (event === undefined) return;
-        event.button = button;
-        event.setModifiers(modifiers);
+        const pressed = this.emit("press", pressTarget, this._hoverScale);
+        if (pressed === undefined) return;
+        pressed.button = button;
+        pressed.setModifiers(event);
     }
 
     private captureDrag(button: PointerButton): void {

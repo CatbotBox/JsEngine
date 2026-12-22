@@ -29,6 +29,7 @@ export class InputMapAction {
     public buttons: PointerButton[] = [];
     public gamepadButtons: GamepadButton[] = [];
     public gamepadAxes: GamepadAxisBinding[] = [];
+    public taps = false;
 }
 
 export class InputMap extends Resource {

@@ -90,10 +90,12 @@ function checkResultsHints(session: MarbleSession): void {
     expect(!session.screen().includes(hints.help.keys), "the HUD help line hides on the results");
     driver.tapPad(UNUSED_PAD_BUTTON);
     expect(showsOnly(session, hints.results, "pad"), `a pad button switches the results footer to the pad ("${hints.results.pad}")`);
-    touchEmptySpot(driver);
-    expect(showsOnly(session, hints.results, "touch") && driver.won, `a touch outside the buttons switches it to touch ("${hints.results.touch}") and keeps the results open`);
+    driver.tapPad(UNUSED_PAD_BUTTON, TOUCH_CONTROLS_PAD);
+    expect(showsOnly(session, hints.results, "touch") && driver.won, `a touch control press switches it to touch ("${hints.results.touch}") and keeps the results open`);
     driver.press(Key.Down);
     expect(showsOnly(session, hints.results, "keys"), "a key press switches the results footer back to keys");
+    touchEmptySpot(driver);
+    expect(!session.screen().includes(hints.results.keys) && !session.screen().includes(hints.results.touch), "a tap outside the buttons confirms the focused button as Enter does and closes the results");
 }
 
 async function main(): Promise<void> {
