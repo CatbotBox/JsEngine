@@ -133,6 +133,7 @@ export function startWorldPage(
         unlockFeatures(features);
         start({workerUrl, createDisplay}, name, features, gpuStartupFallbackOrNone);
     }, {once: true});
+    play.focus();
 }
 
 function unlockFeatures(features: readonly PageHostFeature[]): void {
