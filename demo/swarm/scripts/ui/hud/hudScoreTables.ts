@@ -15,9 +15,13 @@ export function highScoreModeNow(world: World): HighScoreMode {
     return isNetworked(world) ? HighScoreMode.Coop : HighScoreMode.Solo;
 }
 
+export function titleScreenRows(world: World): number {
+    return screenRowsOf(world, swarmUiScaleOf(world));
+}
+
 export function titleTableRows(world: World, swarmConfig: SwarmConfig): number {
     const scores = swarmConfig.hud.highScores;
-    return screenRowsOf(world, swarmUiScaleOf(world)) >= scores.titleFullTableScreenRows ? scores.tableSize : scores.titleCompactRows;
+    return titleScreenRows(world) >= scores.titleFullTableScreenRows ? scores.tableSize : scores.titleCompactRows;
 }
 
 export function titleScoreTableLines(world: World, swarmConfig: SwarmConfig, options: SwarmRunOptions | undefined, hints: HudValues): string[] | undefined {

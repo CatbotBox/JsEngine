@@ -11,6 +11,7 @@ import type {TitleLogo} from "../../../generated/config";
 import {SwarmArena, swarmUiScaleOf} from "../../arena/arena";
 
 const NO_ROWS = 0;
+const COMPACT_LOGO_ROWS = 1;
 const UNSHOWN_STEP = -1;
 const LINE_SEPARATOR = "\n";
 const NO_TEXT = "";
@@ -21,6 +22,14 @@ const LOGO_ROWS = {read: {logo: SwarmTitleLogo}};
 export function screenRowsOf(world: World, uiScale: number): number {
     const view = world.resources.tryGet(SwarmArena)?.view;
     return view === undefined ? NO_ROWS : view.heightUnits / SCREEN_UNIT_HEIGHT_PER_WIDTH / uiScale;
+}
+
+function showsFullLogo(logo: TitleLogo, screenRows: number): boolean {
+    return screenRows >= logo.fullScreenRows;
+}
+
+export function titleLogoRowsOf(logo: TitleLogo, screenRows: number): number {
+    return showsFullLogo(logo, screenRows) ? Math.max(...logo.letters.map(letter => letter.lines.length)) : COMPACT_LOGO_ROWS;
 }
 
 function logoLetterText(logo: TitleLogo, letter: number, full: boolean): string {
@@ -63,7 +72,7 @@ export class TitleLogoSystem extends System {
         });
         const config = this.world.resources.get(SwarmConfig), logo = config.hud.logo;
         const letters = this.world.entityManager.getComponent<Children>(this._logo, Children)?.children ?? NO_CHILDREN;
-        const full = screenRowsOf(this.world, swarmUiScaleOf(this.world)) >= logo.fullScreenRows;
+        const full = showsFullLogo(logo, screenRowsOf(this.world, swarmUiScaleOf(this.world)));
         const images = full && !drawsTextInColumns(this.world);
         if (this._logo !== this._shownLogo || full !== this._shownFull || images !== this._shownImages || letters.length !== this._shownLetters) {
             this._shownLogo = this._logo;
