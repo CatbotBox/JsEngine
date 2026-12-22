@@ -295,6 +295,37 @@
       }
     },
     {
+      "id": 20,
+      "name": "daySummaryUpgrade6",
+      "enabled": false,
+      "components": {
+        "Parent": {
+          "entity": 10
+        },
+        "UiText": {
+          "text": "",
+          "overflow": "ellipsis"
+        },
+        "UiButton": {
+          "background": "#3a2c24",
+          "hoveredBackground": "#5a4232",
+          "pressedBackground": "#a06a30",
+          "focusedBackground": "#8a5a2a",
+          "disabledBackground": "#261c17",
+          "disabledForeground": "#6a5a4c",
+          "border": "none",
+          "paddingY": 0
+        },
+        "ShopButton": {
+          "action": "BuyUpgrade"
+        },
+        "ShopUpgradeButton": {
+          "slot": 6,
+          "unaffordableForeground": "#7a6a5c"
+        }
+      }
+    },
+    {
       "id": 18,
       "name": "daySummaryOwned",
       "enabled": true,
