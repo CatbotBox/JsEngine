@@ -94,7 +94,6 @@ export class TanksResultsMenuSystem extends System {
         const requests = runRequestsOf(this.world);
         if (action === TanksMenuAction.Retry) this.retry(requests);
         else if (action === TanksMenuAction.QuitToTitle) this.quitToTitle(requests);
-        else if (action === TanksMenuAction.QuitGame) this.world.requestQuit();
     }
 
     private retry(requests: TanksRunRequests): void {
