@@ -1,0 +1,279 @@
+{
+  "format": "jsengine-scene",
+  "version": 3,
+  "entities": [
+    {
+      "id": 1,
+      "name": "controlsMenu",
+      "enabled": true,
+      "components": {
+        "UiSortOrder": {
+          "order": 11
+        },
+        "UiBlocksGameInput": {},
+        "UiLayout": {
+          "direction": "column",
+          "justify": "center",
+          "align": "center"
+        },
+        "TanksMenu": {}
+      }
+    },
+    {
+      "id": 2,
+      "name": "controlsPanel",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 1
+        },
+        "UiLayout": {
+          "direction": "column",
+          "paddingLeft": 2,
+          "paddingTop": 1,
+          "paddingRight": 2,
+          "paddingBottom": 1,
+          "gap": 1,
+          "align": "center"
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 68
+        },
+        "UiBox": {
+          "background": "#10141a",
+          "border": "double",
+          "borderColor": "#40c0ff"
+        },
+        "UiFocusScope": {}
+      }
+    },
+    {
+      "id": 3,
+      "name": "controlsHeading",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 2
+        },
+        "UiText": {
+          "text": "C O N T R O L S",
+          "alignX": "center",
+          "foreground": "#40c0ff"
+        }
+      }
+    },
+    {
+      "id": 4,
+      "name": "controlsTable",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 2
+        },
+        "UiLayout": {
+          "direction": "row",
+          "gap": 3
+        }
+      }
+    },
+    {
+      "id": 8,
+      "name": "controls.labels",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 4
+        },
+        "UiLayout": {
+          "direction": "column",
+          "gap": 1
+        }
+      }
+    },
+    {
+      "id": 9,
+      "name": "controls.labels.heading",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 8
+        },
+        "UiText": {
+          "text": " ",
+          "alignX": "start",
+          "foreground": "#ffd040"
+        }
+      }
+    },
+    {
+      "id": 10,
+      "name": "controls.labels.rows",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 8
+        },
+        "UiText": {
+          "text": "",
+          "alignX": "start",
+          "foreground": "#d8dee6"
+        },
+        "TanksControlsLabels": {}
+      }
+    },
+    {
+      "id": 11,
+      "name": "controls.keys",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 4
+        },
+        "UiLayout": {
+          "direction": "column",
+          "gap": 1
+        }
+      }
+    },
+    {
+      "id": 12,
+      "name": "controls.keys.heading",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 11
+        },
+        "UiText": {
+          "text": "KEYBOARD",
+          "alignX": "start",
+          "foreground": "#ffd040"
+        }
+      }
+    },
+    {
+      "id": 13,
+      "name": "controls.keys.rows",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 11
+        },
+        "UiText": {
+          "text": "",
+          "alignX": "start",
+          "foreground": "#d8dee6"
+        },
+        "TanksControlsKeys": {}
+      }
+    },
+    {
+      "id": 14,
+      "name": "controls.pad",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 4
+        },
+        "UiLayout": {
+          "direction": "column",
+          "gap": 1
+        }
+      }
+    },
+    {
+      "id": 15,
+      "name": "controls.pad.heading",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 14
+        },
+        "UiText": {
+          "text": "GAMEPAD",
+          "alignX": "start",
+          "foreground": "#ffd040"
+        }
+      }
+    },
+    {
+      "id": 16,
+      "name": "controls.pad.rows",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 14
+        },
+        "UiText": {
+          "text": "",
+          "alignX": "start",
+          "foreground": "#d8dee6"
+        },
+        "TanksControlsPad": {}
+      }
+    },
+    {
+      "id": 17,
+      "name": "controls.touch",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 4
+        },
+        "UiLayout": {
+          "direction": "column",
+          "gap": 1
+        }
+      }
+    },
+    {
+      "id": 18,
+      "name": "controls.touch.heading",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 17
+        },
+        "UiText": {
+          "text": "TOUCH",
+          "alignX": "start",
+          "foreground": "#ffd040"
+        }
+      }
+    },
+    {
+      "id": 19,
+      "name": "controls.touch.rows",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 17
+        },
+        "UiText": {
+          "text": "",
+          "alignX": "start",
+          "foreground": "#d8dee6"
+        },
+        "TanksControlsTouch": {}
+      }
+    },
+    {
+      "id": 7,
+      "name": "controlsBack",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 2
+        },
+        "UiText": {
+          "text": " BACK ",
+          "alignX": "center"
+        },
+        "UiButton": {},
+        "TanksMenuButton": {
+          "action": "CloseControls"
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,347 @@
+{
+  "format": "jsengine-scene",
+  "version": 3,
+  "entities": [
+    {
+      "id": 1,
+      "name": "howToPlay",
+      "enabled": true,
+      "components": {
+        "UiSortOrder": {
+          "order": 10
+        },
+        "UiBlocksGameInput": {},
+        "UiHitTest": {
+          "mode": "always"
+        },
+        "UiSize": {
+          "widthMode": "fill",
+          "width": 1,
+          "heightMode": "fill",
+          "height": 1
+        },
+        "UiLayout": {
+          "direction": "column",
+          "justify": "center",
+          "align": "center"
+        },
+        "ShopHowToPlay": {
+          "title": 3,
+          "text": 5,
+          "controls": 6,
+          "actions": 7,
+          "buttons": 8,
+          "note": 9,
+          "page": 13,
+          "back": 15
+        },
+        "UiBox": {
+          "border": "none",
+          "background": "#120c0a"
+        }
+      }
+    },
+    {
+      "id": 2,
+      "name": "howToPlayPanel",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 1
+        },
+        "UiLayout": {
+          "direction": "column",
+          "paddingLeft": 2,
+          "paddingRight": 2,
+          "gap": 1,
+          "align": "center"
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 62
+        },
+        "UiBox": {
+          "border": "double",
+          "borderColor": "#c8963c",
+          "background": "#1e1612"
+        },
+        "UiFocusScope": {}
+      }
+    },
+    {
+      "id": 3,
+      "name": "howToPlayTitle",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 2
+        },
+        "UiText": {
+          "text": "",
+          "alignX": "center",
+          "foreground": "#f0c060"
+        }
+      }
+    },
+    {
+      "id": 4,
+      "name": "howToPlayBody",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 2
+        },
+        "UiLayout": {
+          "direction": "column",
+          "align": "stretch"
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 54,
+          "heightMode": "fixed",
+          "height": 10
+        }
+      }
+    },
+    {
+      "id": 5,
+      "name": "howToPlayText",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 4
+        },
+        "UiText": {
+          "text": "",
+          "foreground": {
+            "palette": 15
+          }
+        }
+      }
+    },
+    {
+      "id": 6,
+      "name": "howToPlayControls",
+      "enabled": false,
+      "components": {
+        "Parent": {
+          "entity": 4
+        },
+        "UiLayout": {
+          "direction": "row",
+          "gap": 3
+        }
+      }
+    },
+    {
+      "id": 7,
+      "name": "howToPlayActions",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 6
+        },
+        "UiText": {
+          "text": "",
+          "foreground": "#c8b49a"
+        }
+      }
+    },
+    {
+      "id": 8,
+      "name": "howToPlayButtons",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 6
+        },
+        "UiText": {
+          "text": "",
+          "foreground": {
+            "palette": 15
+          }
+        }
+      }
+    },
+    {
+      "id": 9,
+      "name": "howToPlayNote",
+      "enabled": false,
+      "components": {
+        "Parent": {
+          "entity": 4
+        },
+        "UiText": {
+          "text": "",
+          "foreground": "#c8b49a"
+        },
+        "UiLayout": {
+          "paddingTop": 1
+        }
+      }
+    },
+    {
+      "id": 10,
+      "name": "howToPlayNavigation",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 2
+        },
+        "UiLayout": {
+          "direction": "column",
+          "align": "center"
+        }
+      }
+    },
+    {
+      "id": 11,
+      "name": "howToPlayPages",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 10
+        },
+        "UiLayout": {
+          "direction": "row",
+          "align": "center",
+          "gap": 1
+        }
+      }
+    },
+    {
+      "id": 12,
+      "name": "howToPlayPrevious",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 11
+        },
+        "UiText": {
+          "text": " < ",
+          "alignX": "center"
+        },
+        "UiButton": {
+          "background": "#3a2c24",
+          "hoveredBackground": "#5a4232",
+          "pressedBackground": "#a06a30",
+          "focusedBackground": "#8a5a2a",
+          "border": "none",
+          "paddingY": 0
+        },
+        "UiFocusable": {
+          "tabIndex": -1,
+          "focusOnClick": false
+        },
+        "ShopMenuButton": {
+          "action": "PreviousPage"
+        },
+        "ShopTouchButton": {
+          "paddingX": 2,
+          "paddingY": 0.5
+        }
+      }
+    },
+    {
+      "id": 13,
+      "name": "howToPlayPage",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 11
+        },
+        "UiText": {
+          "text": "",
+          "alignX": "center",
+          "foreground": "#c8b49a"
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 13
+        }
+      }
+    },
+    {
+      "id": 14,
+      "name": "howToPlayNext",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 11
+        },
+        "UiText": {
+          "text": " > ",
+          "alignX": "center"
+        },
+        "UiButton": {
+          "background": "#3a2c24",
+          "hoveredBackground": "#5a4232",
+          "pressedBackground": "#a06a30",
+          "focusedBackground": "#8a5a2a",
+          "border": "none",
+          "paddingY": 0
+        },
+        "UiFocusable": {
+          "tabIndex": -1,
+          "focusOnClick": false
+        },
+        "ShopMenuButton": {
+          "action": "NextPage"
+        },
+        "ShopTouchButton": {
+          "paddingX": 2,
+          "paddingY": 0.5
+        }
+      }
+    },
+    {
+      "id": 15,
+      "name": "howToPlayBack",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 10
+        },
+        "UiText": {
+          "text": "Back",
+          "alignX": "center"
+        },
+        "UiButton": {
+          "background": "#3a2c24",
+          "hoveredBackground": "#5a4232",
+          "pressedBackground": "#a06a30",
+          "focusedBackground": "#8a5a2a",
+          "border": "none"
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 20
+        },
+        "ShopMenuButton": {
+          "action": "ClosePage"
+        },
+        "ShopTouchButton": {
+          "paddingY": 0.75
+        }
+      }
+    },
+    {
+      "id": 16,
+      "name": "howToPlayHint",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 2
+        },
+        "UiText": {
+          "text": "",
+          "alignX": "center",
+          "foreground": "#9a8a78"
+        },
+        "ShopHintText": {
+          "hint": "HowToPlay"
+        }
+      }
+    }
+  ]
+}

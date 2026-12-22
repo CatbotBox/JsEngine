@@ -42,7 +42,7 @@
           "entity": 2
         },
         "UiText": {
-          "text": "Erase every record and unlock?",
+          "text": "Erase all records, unlocks and stats?",
           "alignX": "center",
           "foreground": "#d8dee6"
         }

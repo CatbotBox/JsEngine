@@ -64,3 +64,32 @@ export class SweeperArm extends Component {
 export class Ramp extends Component {
     public static readonly category = MARBLE_CATEGORY;
 }
+
+export class JumpPad extends Component {
+    public static readonly category = MARBLE_CATEGORY;
+
+    public radiusUnits = 0;
+    public springRemainingMs = 0;
+}
+
+export class JumpSpring extends Component {
+    public static readonly category = MARBLE_CATEGORY;
+
+    public halfUnits = 0;
+    public restYUnits = 0;
+}
+
+export class ConveyorBelt extends Component {
+    public static readonly category = MARBLE_CATEGORY;
+}
+
+export class ConveyorArrow extends Component {
+    public static readonly category = MARBLE_CATEGORY;
+
+    public slot: Int = 0;
+    public halfLengthUnits = 0;
+}
+
+export class JumpLandingMark extends Component {
+    public static readonly category = MARBLE_CATEGORY;
+}

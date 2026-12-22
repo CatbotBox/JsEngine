@@ -1,0 +1,66 @@
+{
+  "format": "jsengine-sprite-animation",
+  "version": 1,
+  "source": {
+    "sheet": "sprites/emotes.pattern.json",
+    "frameWidth": 9,
+    "frameHeight": 8,
+    "spacing": 1
+  },
+  "clips": [
+    {
+      "name": "close",
+      "frames": [
+        0,
+        1
+      ],
+      "frameMs": 300,
+      "loop": "Loop"
+    },
+    {
+      "name": "steep",
+      "frames": [
+        2,
+        3
+      ],
+      "frameMs": 200,
+      "loop": "Loop"
+    },
+    {
+      "name": "lastChance",
+      "frames": [
+        4,
+        5
+      ],
+      "frameMs": 320,
+      "loop": "Loop"
+    },
+    {
+      "name": "happy",
+      "frames": [
+        6,
+        7
+      ],
+      "frameMs": 260,
+      "loop": "Loop"
+    },
+    {
+      "name": "sad",
+      "frames": [
+        8,
+        9
+      ],
+      "frameMs": 420,
+      "loop": "Loop"
+    },
+    {
+      "name": "stormed",
+      "frames": [
+        10,
+        11
+      ],
+      "frameMs": 110,
+      "loop": "Loop"
+    }
+  ]
+}

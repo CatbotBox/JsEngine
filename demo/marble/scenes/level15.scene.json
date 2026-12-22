@@ -1,0 +1,2820 @@
+{
+  "format": "jsengine-scene",
+  "version": 3,
+  "entities": [
+    {
+      "id": 1,
+      "name": "tiltPivot",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            0,
+            0,
+            0
+          ]
+        },
+        "LocalRotation": {
+          "xyzw": [
+            0,
+            0,
+            0,
+            1
+          ]
+        },
+        "AmbientLight": {
+          "color": "#ffffff",
+          "intensity": 0.25
+        },
+        "LocalToWorld": {},
+        "TiltPivot": {},
+        "PrefabInstance": {
+          "sourcePath": "prefabs/boardRig.prefab.json",
+          "overrides": []
+        }
+      }
+    },
+    {
+      "id": 2,
+      "name": "camera",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            0,
+            14,
+            -5
+          ]
+        },
+        "LocalRotation": {
+          "xyzw": [
+            0.5760484337806702,
+            0,
+            0,
+            0.8174155354499817
+          ]
+        },
+        "Parent": {
+          "entity": 1
+        },
+        "Camera": {
+          "nearPlaneDistance": 0.1,
+          "farPlaneDistance": 100
+        },
+        "FieldOfView": {
+          "radians": 0.9599310885968813
+        },
+        "LocalToWorld": {},
+        "RenderBounds": {}
+      }
+    },
+    {
+      "id": 3,
+      "name": "sun",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            0,
+            0,
+            0
+          ]
+        },
+        "LocalRotation": {
+          "xyzw": [
+            0.4645213484764099,
+            -0.21711739897727966,
+            0.11861178278923035,
+            0.850300669670105
+          ]
+        },
+        "Parent": {
+          "entity": 1
+        },
+        "DirectionalLight": {
+          "color": "#fff4e0",
+          "intensity": 0.9
+        },
+        "LocalToWorld": {}
+      }
+    },
+    {
+      "id": 4,
+      "name": "backdrop",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            0,
+            -28.378386,
+            10.135137
+          ]
+        },
+        "LocalRotation": {
+          "xyzw": [
+            0.5760484337806702,
+            0,
+            0,
+            0.8174155354499817
+          ]
+        },
+        "Parent": {
+          "entity": 1
+        },
+        "RenderMesh": {
+          "mesh": {
+            "path": "models/backdrop/backdrop.obj"
+          },
+          "color": "#333d6b",
+          "faceCulling": "BackFaces",
+          "castsShadows": false
+        },
+        "LocalToWorld": {},
+        "RenderBounds": {},
+        "Backdrop": {
+          "paintedLevelSet": -1
+        }
+      }
+    },
+    {
+      "id": 5,
+      "name": "floorStart1",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            -4.5,
+            -0.25,
+            -5
+          ]
+        },
+        "LocalScale": {
+          "xyz": [
+            1.5,
+            0.25,
+            1
+          ]
+        },
+        "RenderMesh": {
+          "mesh": {
+            "path": "models/cube.obj"
+          },
+          "color": "#3f5f80",
+          "faceCulling": "BackFaces"
+        },
+        "PlainFloor": {},
+        "BoxCollider": {
+          "halfExtentX": 1,
+          "halfExtentY": 1,
+          "halfExtentZ": 1
+        },
+        "LocalToWorld": {},
+        "RenderBounds": {},
+        "PrefabInstance": {
+          "sourcePath": "prefabs/floor.prefab.json",
+          "overrides": [
+            "/LocalScale.xyz"
+          ]
+        }
+      }
+    },
+    {
+      "id": 6,
+      "name": "beltSouth",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            0.3,
+            -0.25,
+            -5
+          ]
+        },
+        "LocalRotation": {
+          "xyzw": [
+            0,
+            0.707107,
+            0,
+            0.707107
+          ]
+        },
+        "LocalScale": {
+          "xyz": [
+            1,
+            0.25,
+            3.3
+          ]
+        },
+        "RenderMesh": {
+          "mesh": {
+            "path": "models/conveyor/conveyorBelt.obj"
+          },
+          "color": "#3c4656",
+          "faceCulling": "BackFaces"
+        },
+        "BoxCollider": {
+          "halfExtentX": 1,
+          "halfExtentY": 1,
+          "halfExtentZ": 1
+        },
+        "ConveyorBelt": {},
+        "LocalToWorld": {},
+        "RenderBounds": {},
+        "PrefabInstance": {
+          "sourcePath": "prefabs/conveyor.prefab.json",
+          "overrides": [
+            "/LocalScale.xyz",
+            "0/LocalScale.xyz",
+            "1/LocalScale.xyz",
+            "2/LocalScale.xyz",
+            "3/LocalScale.xyz"
+          ]
+        }
+      }
+    },
+    {
+      "id": 7,
+      "name": "conveyorArrow",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 6
+        },
+        "LocalPosition": {
+          "xyz": [
+            0,
+            1.06,
+            -0.75
+          ]
+        },
+        "LocalScale": {
+          "xyz": [
+            0.6,
+            1,
+            0.0848485
+          ]
+        },
+        "RenderMesh": {
+          "mesh": {
+            "path": "models/conveyor/conveyorArrow.obj"
+          },
+          "color": "#e8f0f8",
+          "faceCulling": "BackFaces",
+          "castsShadows": false
+        },
+        "ConveyorArrow": {
+          "slot": 0,
+          "halfLengthUnits": 0.28
+        },
+        "LocalToWorld": {},
+        "RenderBounds": {}
+      }
+    },
+    {
+      "id": 8,
+      "name": "conveyorArrow",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 6
+        },
+        "LocalPosition": {
+          "xyz": [
+            0,
+            1.06,
+            -0.25
+          ]
+        },
+        "LocalScale": {
+          "xyz": [
+            0.6,
+            1,
+            0.0848485
+          ]
+        },
+        "RenderMesh": {
+          "mesh": {
+            "path": "models/conveyor/conveyorArrow.obj"
+          },
+          "color": "#e8f0f8",
+          "faceCulling": "BackFaces",
+          "castsShadows": false
+        },
+        "ConveyorArrow": {
+          "slot": 1,
+          "halfLengthUnits": 0.28
+        },
+        "LocalToWorld": {},
+        "RenderBounds": {}
+      }
+    },
+    {
+      "id": 9,
+      "name": "conveyorArrow",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 6
+        },
+        "LocalPosition": {
+          "xyz": [
+            0,
+            1.06,
+            0.25
+          ]
+        },
+        "LocalScale": {
+          "xyz": [
+            0.6,
+            1,
+            0.0848485
+          ]
+        },
+        "RenderMesh": {
+          "mesh": {
+            "path": "models/conveyor/conveyorArrow.obj"
+          },
+          "color": "#e8f0f8",
+          "faceCulling": "BackFaces",
+          "castsShadows": false
+        },
+        "ConveyorArrow": {
+          "slot": 2,
+          "halfLengthUnits": 0.28
+        },
+        "LocalToWorld": {},
+        "RenderBounds": {}
+      }
+    },
+    {
+      "id": 10,
+      "name": "conveyorArrow",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 6
+        },
+        "LocalPosition": {
+          "xyz": [
+            0,
+            1.06,
+            0.75
+          ]
+        },
+        "LocalScale": {
+          "xyz": [
+            0.6,
+            1,
+            0.0848485
+          ]
+        },
+        "RenderMesh": {
+          "mesh": {
+            "path": "models/conveyor/conveyorArrow.obj"
+          },
+          "color": "#e8f0f8",
+          "faceCulling": "BackFaces",
+          "castsShadows": false
+        },
+        "ConveyorArrow": {
+          "slot": 3,
+          "halfLengthUnits": 0.28
+        },
+        "LocalToWorld": {},
+        "RenderBounds": {}
+      }
+    },
+    {
+      "id": 11,
+      "name": "floorSouthEast1",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            4.8,
+            -0.25,
+            -4.9
+          ]
+        },
+        "LocalScale": {
+          "xyz": [
+            1.2,
+            0.25,
+            1.1
+          ]
+        },
+        "RenderMesh": {
+          "mesh": {
+            "path": "models/cube.obj"
+          },
+          "color": "#3f5f80",
+          "faceCulling": "BackFaces"
+        },
+        "PlainFloor": {},
+        "BoxCollider": {
+          "halfExtentX": 1,
+          "halfExtentY": 1,
+          "halfExtentZ": 1
+        },
+        "LocalToWorld": {},
+        "RenderBounds": {},
+        "PrefabInstance": {
+          "sourcePath": "prefabs/floor.prefab.json",
+          "overrides": [
+            "/LocalScale.xyz"
+          ]
+        }
+      }
+    },
+    {
+      "id": 12,
+      "name": "beltEast",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            5,
+            -0.25,
+            -0.1
+          ]
+        },
+        "LocalRotation": {
+          "xyzw": [
+            0,
+            0,
+            0,
+            1
+          ]
+        },
+        "LocalScale": {
+          "xyz": [
+            1,
+            0.25,
+            3.7
+          ]
+        },
+        "RenderMesh": {
+          "mesh": {
+            "path": "models/conveyor/conveyorBelt.obj"
+          },
+          "color": "#3c4656",
+          "faceCulling": "BackFaces"
+        },
+        "BoxCollider": {
+          "halfExtentX": 1,
+          "halfExtentY": 1,
+          "halfExtentZ": 1
+        },
+        "ConveyorBelt": {},
+        "LocalToWorld": {},
+        "RenderBounds": {},
+        "PrefabInstance": {
+          "sourcePath": "prefabs/conveyor.prefab.json",
+          "overrides": [
+            "/LocalScale.xyz",
+            "0/LocalScale.xyz",
+            "1/LocalScale.xyz",
+            "2/LocalScale.xyz",
+            "3/LocalScale.xyz"
+          ]
+        }
+      }
+    },
+    {
+      "id": 13,
+      "name": "conveyorArrow",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 12
+        },
+        "LocalPosition": {
+          "xyz": [
+            0,
+            1.06,
+            -0.75
+          ]
+        },
+        "LocalScale": {
+          "xyz": [
+            0.6,
+            1,
+            0.0756757
+          ]
+        },
+        "RenderMesh": {
+          "mesh": {
+            "path": "models/conveyor/conveyorArrow.obj"
+          },
+          "color": "#e8f0f8",
+          "faceCulling": "BackFaces",
+          "castsShadows": false
+        },
+        "ConveyorArrow": {
+          "slot": 0,
+          "halfLengthUnits": 0.28
+        },
+        "LocalToWorld": {},
+        "RenderBounds": {}
+      }
+    },
+    {
+      "id": 14,
+      "name": "conveyorArrow",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 12
+        },
+        "LocalPosition": {
+          "xyz": [
+            0,
+            1.06,
+            -0.25
+          ]
+        },
+        "LocalScale": {
+          "xyz": [
+            0.6,
+            1,
+            0.0756757
+          ]
+        },
+        "RenderMesh": {
+          "mesh": {
+            "path": "models/conveyor/conveyorArrow.obj"
+          },
+          "color": "#e8f0f8",
+          "faceCulling": "BackFaces",
+          "castsShadows": false
+        },
+        "ConveyorArrow": {
+          "slot": 1,
+          "halfLengthUnits": 0.28
+        },
+        "LocalToWorld": {},
+        "RenderBounds": {}
+      }
+    },
+    {
+      "id": 15,
+      "name": "conveyorArrow",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 12
+        },
+        "LocalPosition": {
+          "xyz": [
+            0,
+            1.06,
+            0.25
+          ]
+        },
+        "LocalScale": {
+          "xyz": [
+            0.6,
+            1,
+            0.0756757
+          ]
+        },
+        "RenderMesh": {
+          "mesh": {
+            "path": "models/conveyor/conveyorArrow.obj"
+          },
+          "color": "#e8f0f8",
+          "faceCulling": "BackFaces",
+          "castsShadows": false
+        },
+        "ConveyorArrow": {
+          "slot": 2,
+          "halfLengthUnits": 0.28
+        },
+        "LocalToWorld": {},
+        "RenderBounds": {}
+      }
+    },
+    {
+      "id": 16,
+      "name": "conveyorArrow",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 12
+        },
+        "LocalPosition": {
+          "xyz": [
+            0,
+            1.06,
+            0.75
+          ]
+        },
+        "LocalScale": {
+          "xyz": [
+            0.6,
+            1,
+            0.0756757
+          ]
+        },
+        "RenderMesh": {
+          "mesh": {
+            "path": "models/conveyor/conveyorArrow.obj"
+          },
+          "color": "#e8f0f8",
+          "faceCulling": "BackFaces",
+          "castsShadows": false
+        },
+        "ConveyorArrow": {
+          "slot": 3,
+          "halfLengthUnits": 0.28
+        },
+        "LocalToWorld": {},
+        "RenderBounds": {}
+      }
+    },
+    {
+      "id": 17,
+      "name": "floorNorthEast1",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            4.9,
+            -0.25,
+            4.8
+          ]
+        },
+        "LocalScale": {
+          "xyz": [
+            1.1,
+            0.25,
+            1.2
+          ]
+        },
+        "RenderMesh": {
+          "mesh": {
+            "path": "models/cube.obj"
+          },
+          "color": "#3f5f80",
+          "faceCulling": "BackFaces"
+        },
+        "PlainFloor": {},
+        "BoxCollider": {
+          "halfExtentX": 1,
+          "halfExtentY": 1,
+          "halfExtentZ": 1
+        },
+        "LocalToWorld": {},
+        "RenderBounds": {},
+        "PrefabInstance": {
+          "sourcePath": "prefabs/floor.prefab.json",
+          "overrides": [
+            "/LocalScale.xyz"
+          ]
+        }
+      }
+    },
+    {
+      "id": 18,
+      "name": "beltNorth",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            0,
+            -0.25,
+            5
+          ]
+        },
+        "LocalRotation": {
+          "xyzw": [
+            0,
+            -0.707107,
+            0,
+            0.707107
+          ]
+        },
+        "LocalScale": {
+          "xyz": [
+            1,
+            0.25,
+            3.8
+          ]
+        },
+        "RenderMesh": {
+          "mesh": {
+            "path": "models/conveyor/conveyorBelt.obj"
+          },
+          "color": "#3c4656",
+          "faceCulling": "BackFaces"
+        },
+        "BoxCollider": {
+          "halfExtentX": 1,
+          "halfExtentY": 1,
+          "halfExtentZ": 1
+        },
+        "ConveyorBelt": {},
+        "LocalToWorld": {},
+        "RenderBounds": {},
+        "PrefabInstance": {
+          "sourcePath": "prefabs/conveyor.prefab.json",
+          "overrides": [
+            "/LocalScale.xyz",
+            "0/LocalScale.xyz",
+            "1/LocalScale.xyz",
+            "2/LocalScale.xyz",
+            "3/LocalScale.xyz"
+          ]
+        }
+      }
+    },
+    {
+      "id": 19,
+      "name": "conveyorArrow",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 18
+        },
+        "LocalPosition": {
+          "xyz": [
+            0,
+            1.06,
+            -0.75
+          ]
+        },
+        "LocalScale": {
+          "xyz": [
+            0.6,
+            1,
+            0.0736842
+          ]
+        },
+        "RenderMesh": {
+          "mesh": {
+            "path": "models/conveyor/conveyorArrow.obj"
+          },
+          "color": "#e8f0f8",
+          "faceCulling": "BackFaces",
+          "castsShadows": false
+        },
+        "ConveyorArrow": {
+          "slot": 0,
+          "halfLengthUnits": 0.28
+        },
+        "LocalToWorld": {},
+        "RenderBounds": {}
+      }
+    },
+    {
+      "id": 20,
+      "name": "conveyorArrow",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 18
+        },
+        "LocalPosition": {
+          "xyz": [
+            0,
+            1.06,
+            -0.25
+          ]
+        },
+        "LocalScale": {
+          "xyz": [
+            0.6,
+            1,
+            0.0736842
+          ]
+        },
+        "RenderMesh": {
+          "mesh": {
+            "path": "models/conveyor/conveyorArrow.obj"
+          },
+          "color": "#e8f0f8",
+          "faceCulling": "BackFaces",
+          "castsShadows": false
+        },
+        "ConveyorArrow": {
+          "slot": 1,
+          "halfLengthUnits": 0.28
+        },
+        "LocalToWorld": {},
+        "RenderBounds": {}
+      }
+    },
+    {
+      "id": 21,
+      "name": "conveyorArrow",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 18
+        },
+        "LocalPosition": {
+          "xyz": [
+            0,
+            1.06,
+            0.25
+          ]
+        },
+        "LocalScale": {
+          "xyz": [
+            0.6,
+            1,
+            0.0736842
+          ]
+        },
+        "RenderMesh": {
+          "mesh": {
+            "path": "models/conveyor/conveyorArrow.obj"
+          },
+          "color": "#e8f0f8",
+          "faceCulling": "BackFaces",
+          "castsShadows": false
+        },
+        "ConveyorArrow": {
+          "slot": 2,
+          "halfLengthUnits": 0.28
+        },
+        "LocalToWorld": {},
+        "RenderBounds": {}
+      }
+    },
+    {
+      "id": 22,
+      "name": "conveyorArrow",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 18
+        },
+        "LocalPosition": {
+          "xyz": [
+            0,
+            1.06,
+            0.75
+          ]
+        },
+        "LocalScale": {
+          "xyz": [
+            0.6,
+            1,
+            0.0736842
+          ]
+        },
+        "RenderMesh": {
+          "mesh": {
+            "path": "models/conveyor/conveyorArrow.obj"
+          },
+          "color": "#e8f0f8",
+          "faceCulling": "BackFaces",
+          "castsShadows": false
+        },
+        "ConveyorArrow": {
+          "slot": 3,
+          "halfLengthUnits": 0.28
+        },
+        "LocalToWorld": {},
+        "RenderBounds": {}
+      }
+    },
+    {
+      "id": 23,
+      "name": "floorNorthWest1",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            -4.9,
+            -0.25,
+            4.8
+          ]
+        },
+        "LocalScale": {
+          "xyz": [
+            1.1,
+            0.25,
+            1.2
+          ]
+        },
+        "RenderMesh": {
+          "mesh": {
+            "path": "models/cube.obj"
+          },
+          "color": "#3f5f80",
+          "faceCulling": "BackFaces"
+        },
+        "PlainFloor": {},
+        "BoxCollider": {
+          "halfExtentX": 1,
+          "halfExtentY": 1,
+          "halfExtentZ": 1
+        },
+        "LocalToWorld": {},
+        "RenderBounds": {},
+        "PrefabInstance": {
+          "sourcePath": "prefabs/floor.prefab.json",
+          "overrides": [
+            "/LocalScale.xyz"
+          ]
+        }
+      }
+    },
+    {
+      "id": 24,
+      "name": "beltWest",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            -5,
+            -0.25,
+            2.1
+          ]
+        },
+        "LocalRotation": {
+          "xyzw": [
+            0,
+            1,
+            0,
+            0
+          ]
+        },
+        "LocalScale": {
+          "xyz": [
+            1,
+            0.25,
+            1.5
+          ]
+        },
+        "RenderMesh": {
+          "mesh": {
+            "path": "models/conveyor/conveyorBelt.obj"
+          },
+          "color": "#3c4656",
+          "faceCulling": "BackFaces"
+        },
+        "BoxCollider": {
+          "halfExtentX": 1,
+          "halfExtentY": 1,
+          "halfExtentZ": 1
+        },
+        "ConveyorBelt": {},
+        "LocalToWorld": {},
+        "RenderBounds": {},
+        "PrefabInstance": {
+          "sourcePath": "prefabs/conveyor.prefab.json",
+          "overrides": [
+            "/LocalScale.xyz",
+            "0/LocalScale.xyz",
+            "1/LocalScale.xyz",
+            "2/LocalScale.xyz",
+            "3/LocalScale.xyz"
+          ]
+        }
+      }
+    },
+    {
+      "id": 25,
+      "name": "conveyorArrow",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 24
+        },
+        "LocalPosition": {
+          "xyz": [
+            0,
+            1.06,
+            -0.75
+          ]
+        },
+        "LocalScale": {
+          "xyz": [
+            0.6,
+            1,
+            0.1866667
+          ]
+        },
+        "RenderMesh": {
+          "mesh": {
+            "path": "models/conveyor/conveyorArrow.obj"
+          },
+          "color": "#e8f0f8",
+          "faceCulling": "BackFaces",
+          "castsShadows": false
+        },
+        "ConveyorArrow": {
+          "slot": 0,
+          "halfLengthUnits": 0.28
+        },
+        "LocalToWorld": {},
+        "RenderBounds": {}
+      }
+    },
+    {
+      "id": 26,
+      "name": "conveyorArrow",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 24
+        },
+        "LocalPosition": {
+          "xyz": [
+            0,
+            1.06,
+            -0.25
+          ]
+        },
+        "LocalScale": {
+          "xyz": [
+            0.6,
+            1,
+            0.1866667
+          ]
+        },
+        "RenderMesh": {
+          "mesh": {
+            "path": "models/conveyor/conveyorArrow.obj"
+          },
+          "color": "#e8f0f8",
+          "faceCulling": "BackFaces",
+          "castsShadows": false
+        },
+        "ConveyorArrow": {
+          "slot": 1,
+          "halfLengthUnits": 0.28
+        },
+        "LocalToWorld": {},
+        "RenderBounds": {}
+      }
+    },
+    {
+      "id": 27,
+      "name": "conveyorArrow",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 24
+        },
+        "LocalPosition": {
+          "xyz": [
+            0,
+            1.06,
+            0.25
+          ]
+        },
+        "LocalScale": {
+          "xyz": [
+            0.6,
+            1,
+            0.1866667
+          ]
+        },
+        "RenderMesh": {
+          "mesh": {
+            "path": "models/conveyor/conveyorArrow.obj"
+          },
+          "color": "#e8f0f8",
+          "faceCulling": "BackFaces",
+          "castsShadows": false
+        },
+        "ConveyorArrow": {
+          "slot": 2,
+          "halfLengthUnits": 0.28
+        },
+        "LocalToWorld": {},
+        "RenderBounds": {}
+      }
+    },
+    {
+      "id": 28,
+      "name": "conveyorArrow",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 24
+        },
+        "LocalPosition": {
+          "xyz": [
+            0,
+            1.06,
+            0.75
+          ]
+        },
+        "LocalScale": {
+          "xyz": [
+            0.6,
+            1,
+            0.1866667
+          ]
+        },
+        "RenderMesh": {
+          "mesh": {
+            "path": "models/conveyor/conveyorArrow.obj"
+          },
+          "color": "#e8f0f8",
+          "faceCulling": "BackFaces",
+          "castsShadows": false
+        },
+        "ConveyorArrow": {
+          "slot": 3,
+          "halfLengthUnits": 0.28
+        },
+        "LocalToWorld": {},
+        "RenderBounds": {}
+      }
+    },
+    {
+      "id": 29,
+      "name": "floorWest1",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            -5,
+            -0.25,
+            -0.5
+          ]
+        },
+        "LocalScale": {
+          "xyz": [
+            1,
+            0.25,
+            1.1
+          ]
+        },
+        "RenderMesh": {
+          "mesh": {
+            "path": "models/cube.obj"
+          },
+          "color": "#3f5f80",
+          "faceCulling": "BackFaces"
+        },
+        "PlainFloor": {},
+        "BoxCollider": {
+          "halfExtentX": 1,
+          "halfExtentY": 1,
+          "halfExtentZ": 1
+        },
+        "LocalToWorld": {},
+        "RenderBounds": {},
+        "PrefabInstance": {
+          "sourcePath": "prefabs/floor.prefab.json",
+          "overrides": [
+            "/LocalScale.xyz"
+          ]
+        }
+      }
+    },
+    {
+      "id": 30,
+      "name": "beltDoor",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            -3.1,
+            -0.25,
+            -0.7
+          ]
+        },
+        "LocalRotation": {
+          "xyzw": [
+            0,
+            -0.707107,
+            0,
+            0.707107
+          ]
+        },
+        "LocalScale": {
+          "xyz": [
+            0.9,
+            0.25,
+            0.9
+          ]
+        },
+        "RenderMesh": {
+          "mesh": {
+            "path": "models/conveyor/conveyorBelt.obj"
+          },
+          "color": "#3c4656",
+          "faceCulling": "BackFaces"
+        },
+        "BoxCollider": {
+          "halfExtentX": 1,
+          "halfExtentY": 1,
+          "halfExtentZ": 1
+        },
+        "ConveyorBelt": {},
+        "LocalToWorld": {},
+        "RenderBounds": {},
+        "PrefabInstance": {
+          "sourcePath": "prefabs/conveyor.prefab.json",
+          "overrides": [
+            "/LocalScale.xyz",
+            "0/LocalScale.xyz",
+            "0/ConveyorArrow.halfLengthUnits",
+            "1/LocalScale.xyz",
+            "1/ConveyorArrow.halfLengthUnits",
+            "2/LocalScale.xyz",
+            "2/ConveyorArrow.halfLengthUnits",
+            "3/LocalScale.xyz",
+            "3/ConveyorArrow.halfLengthUnits"
+          ]
+        }
+      }
+    },
+    {
+      "id": 31,
+      "name": "conveyorArrow",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 30
+        },
+        "LocalPosition": {
+          "xyz": [
+            0,
+            1.06,
+            -0.75
+          ]
+        },
+        "LocalScale": {
+          "xyz": [
+            0.6666667,
+            1,
+            0.25
+          ]
+        },
+        "RenderMesh": {
+          "mesh": {
+            "path": "models/conveyor/conveyorArrow.obj"
+          },
+          "color": "#e8f0f8",
+          "faceCulling": "BackFaces",
+          "castsShadows": false
+        },
+        "ConveyorArrow": {
+          "slot": 0,
+          "halfLengthUnits": 0.225
+        },
+        "LocalToWorld": {},
+        "RenderBounds": {}
+      }
+    },
+    {
+      "id": 32,
+      "name": "conveyorArrow",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 30
+        },
+        "LocalPosition": {
+          "xyz": [
+            0,
+            1.06,
+            -0.25
+          ]
+        },
+        "LocalScale": {
+          "xyz": [
+            0.6666667,
+            1,
+            0.25
+          ]
+        },
+        "RenderMesh": {
+          "mesh": {
+            "path": "models/conveyor/conveyorArrow.obj"
+          },
+          "color": "#e8f0f8",
+          "faceCulling": "BackFaces",
+          "castsShadows": false
+        },
+        "ConveyorArrow": {
+          "slot": 1,
+          "halfLengthUnits": 0.225
+        },
+        "LocalToWorld": {},
+        "RenderBounds": {}
+      }
+    },
+    {
+      "id": 33,
+      "name": "conveyorArrow",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 30
+        },
+        "LocalPosition": {
+          "xyz": [
+            0,
+            1.06,
+            0.25
+          ]
+        },
+        "LocalScale": {
+          "xyz": [
+            0.6666667,
+            1,
+            0.25
+          ]
+        },
+        "RenderMesh": {
+          "mesh": {
+            "path": "models/conveyor/conveyorArrow.obj"
+          },
+          "color": "#e8f0f8",
+          "faceCulling": "BackFaces",
+          "castsShadows": false
+        },
+        "ConveyorArrow": {
+          "slot": 2,
+          "halfLengthUnits": 0.225
+        },
+        "LocalToWorld": {},
+        "RenderBounds": {}
+      }
+    },
+    {
+      "id": 34,
+      "name": "conveyorArrow",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 30
+        },
+        "LocalPosition": {
+          "xyz": [
+            0,
+            1.06,
+            0.75
+          ]
+        },
+        "LocalScale": {
+          "xyz": [
+            0.6666667,
+            1,
+            0.25
+          ]
+        },
+        "RenderMesh": {
+          "mesh": {
+            "path": "models/conveyor/conveyorArrow.obj"
+          },
+          "color": "#e8f0f8",
+          "faceCulling": "BackFaces",
+          "castsShadows": false
+        },
+        "ConveyorArrow": {
+          "slot": 3,
+          "halfLengthUnits": 0.225
+        },
+        "LocalToWorld": {},
+        "RenderBounds": {}
+      }
+    },
+    {
+      "id": 35,
+      "name": "floorPlaza1",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            0.1,
+            -0.25,
+            0.4
+          ]
+        },
+        "LocalScale": {
+          "xyz": [
+            2.3,
+            0.25,
+            2
+          ]
+        },
+        "RenderMesh": {
+          "mesh": {
+            "path": "models/cube.obj"
+          },
+          "color": "#3f5f80",
+          "faceCulling": "BackFaces"
+        },
+        "PlainFloor": {},
+        "BoxCollider": {
+          "halfExtentX": 1,
+          "halfExtentY": 1,
+          "halfExtentZ": 1
+        },
+        "LocalToWorld": {},
+        "RenderBounds": {},
+        "PrefabInstance": {
+          "sourcePath": "prefabs/floor.prefab.json",
+          "overrides": [
+            "/LocalScale.xyz"
+          ]
+        }
+      }
+    },
+    {
+      "id": 36,
+      "name": "beltSpur",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            1.4,
+            -0.25,
+            -3.2
+          ]
+        },
+        "LocalRotation": {
+          "xyzw": [
+            0,
+            1,
+            0,
+            0
+          ]
+        },
+        "LocalScale": {
+          "xyz": [
+            0.8,
+            0.25,
+            0.8
+          ]
+        },
+        "RenderMesh": {
+          "mesh": {
+            "path": "models/conveyor/conveyorBelt.obj"
+          },
+          "color": "#3c4656",
+          "faceCulling": "BackFaces"
+        },
+        "BoxCollider": {
+          "halfExtentX": 1,
+          "halfExtentY": 1,
+          "halfExtentZ": 1
+        },
+        "ConveyorBelt": {},
+        "LocalToWorld": {},
+        "RenderBounds": {},
+        "PrefabInstance": {
+          "sourcePath": "prefabs/conveyor.prefab.json",
+          "overrides": [
+            "/LocalScale.xyz",
+            "0/LocalScale.xyz",
+            "0/ConveyorArrow.halfLengthUnits",
+            "1/LocalScale.xyz",
+            "1/ConveyorArrow.halfLengthUnits",
+            "2/LocalScale.xyz",
+            "2/ConveyorArrow.halfLengthUnits",
+            "3/LocalScale.xyz",
+            "3/ConveyorArrow.halfLengthUnits"
+          ]
+        }
+      }
+    },
+    {
+      "id": 37,
+      "name": "conveyorArrow",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 36
+        },
+        "LocalPosition": {
+          "xyz": [
+            0,
+            1.06,
+            -0.75
+          ]
+        },
+        "LocalScale": {
+          "xyz": [
+            0.7,
+            1,
+            0.25
+          ]
+        },
+        "RenderMesh": {
+          "mesh": {
+            "path": "models/conveyor/conveyorArrow.obj"
+          },
+          "color": "#e8f0f8",
+          "faceCulling": "BackFaces",
+          "castsShadows": false
+        },
+        "ConveyorArrow": {
+          "slot": 0,
+          "halfLengthUnits": 0.2
+        },
+        "LocalToWorld": {},
+        "RenderBounds": {}
+      }
+    },
+    {
+      "id": 38,
+      "name": "conveyorArrow",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 36
+        },
+        "LocalPosition": {
+          "xyz": [
+            0,
+            1.06,
+            -0.25
+          ]
+        },
+        "LocalScale": {
+          "xyz": [
+            0.7,
+            1,
+            0.25
+          ]
+        },
+        "RenderMesh": {
+          "mesh": {
+            "path": "models/conveyor/conveyorArrow.obj"
+          },
+          "color": "#e8f0f8",
+          "faceCulling": "BackFaces",
+          "castsShadows": false
+        },
+        "ConveyorArrow": {
+          "slot": 1,
+          "halfLengthUnits": 0.2
+        },
+        "LocalToWorld": {},
+        "RenderBounds": {}
+      }
+    },
+    {
+      "id": 39,
+      "name": "conveyorArrow",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 36
+        },
+        "LocalPosition": {
+          "xyz": [
+            0,
+            1.06,
+            0.25
+          ]
+        },
+        "LocalScale": {
+          "xyz": [
+            0.7,
+            1,
+            0.25
+          ]
+        },
+        "RenderMesh": {
+          "mesh": {
+            "path": "models/conveyor/conveyorArrow.obj"
+          },
+          "color": "#e8f0f8",
+          "faceCulling": "BackFaces",
+          "castsShadows": false
+        },
+        "ConveyorArrow": {
+          "slot": 2,
+          "halfLengthUnits": 0.2
+        },
+        "LocalToWorld": {},
+        "RenderBounds": {}
+      }
+    },
+    {
+      "id": 40,
+      "name": "conveyorArrow",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 36
+        },
+        "LocalPosition": {
+          "xyz": [
+            0,
+            1.06,
+            0.75
+          ]
+        },
+        "LocalScale": {
+          "xyz": [
+            0.7,
+            1,
+            0.25
+          ]
+        },
+        "RenderMesh": {
+          "mesh": {
+            "path": "models/conveyor/conveyorArrow.obj"
+          },
+          "color": "#e8f0f8",
+          "faceCulling": "BackFaces",
+          "castsShadows": false
+        },
+        "ConveyorArrow": {
+          "slot": 3,
+          "halfLengthUnits": 0.2
+        },
+        "LocalToWorld": {},
+        "RenderBounds": {}
+      }
+    },
+    {
+      "id": 41,
+      "name": "railNear",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            0,
+            0.4,
+            -5.8
+          ]
+        },
+        "LocalScale": {
+          "xyz": [
+            6,
+            0.4,
+            0.2
+          ]
+        },
+        "RenderMesh": {
+          "mesh": {
+            "path": "models/cube.obj"
+          },
+          "color": "#d9c9a3",
+          "faceCulling": "BackFaces"
+        },
+        "BoxCollider": {
+          "halfExtentX": 1,
+          "halfExtentY": 1,
+          "halfExtentZ": 1
+        },
+        "LocalToWorld": {},
+        "RenderBounds": {},
+        "Wall": {},
+        "PrefabInstance": {
+          "sourcePath": "prefabs/wall.prefab.json",
+          "overrides": [
+            "/LocalScale.xyz"
+          ]
+        }
+      }
+    },
+    {
+      "id": 42,
+      "name": "railRight",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            5.8,
+            0.4,
+            0
+          ]
+        },
+        "LocalScale": {
+          "xyz": [
+            0.2,
+            0.4,
+            5.6
+          ]
+        },
+        "RenderMesh": {
+          "mesh": {
+            "path": "models/cube.obj"
+          },
+          "color": "#d9c9a3",
+          "faceCulling": "BackFaces"
+        },
+        "BoxCollider": {
+          "halfExtentX": 1,
+          "halfExtentY": 1,
+          "halfExtentZ": 1
+        },
+        "LocalToWorld": {},
+        "RenderBounds": {},
+        "Wall": {},
+        "PrefabInstance": {
+          "sourcePath": "prefabs/wall.prefab.json",
+          "overrides": [
+            "/LocalScale.xyz"
+          ]
+        }
+      }
+    },
+    {
+      "id": 43,
+      "name": "railFar",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            0,
+            0.4,
+            5.8
+          ]
+        },
+        "LocalScale": {
+          "xyz": [
+            6,
+            0.4,
+            0.2
+          ]
+        },
+        "RenderMesh": {
+          "mesh": {
+            "path": "models/cube.obj"
+          },
+          "color": "#d9c9a3",
+          "faceCulling": "BackFaces"
+        },
+        "BoxCollider": {
+          "halfExtentX": 1,
+          "halfExtentY": 1,
+          "halfExtentZ": 1
+        },
+        "LocalToWorld": {},
+        "RenderBounds": {},
+        "Wall": {},
+        "PrefabInstance": {
+          "sourcePath": "prefabs/wall.prefab.json",
+          "overrides": [
+            "/LocalScale.xyz"
+          ]
+        }
+      }
+    },
+    {
+      "id": 44,
+      "name": "railLeftNorth",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            -5.8,
+            0.4,
+            2
+          ]
+        },
+        "LocalScale": {
+          "xyz": [
+            0.2,
+            0.4,
+            3.6
+          ]
+        },
+        "RenderMesh": {
+          "mesh": {
+            "path": "models/cube.obj"
+          },
+          "color": "#d9c9a3",
+          "faceCulling": "BackFaces"
+        },
+        "BoxCollider": {
+          "halfExtentX": 1,
+          "halfExtentY": 1,
+          "halfExtentZ": 1
+        },
+        "LocalToWorld": {},
+        "RenderBounds": {},
+        "Wall": {},
+        "PrefabInstance": {
+          "sourcePath": "prefabs/wall.prefab.json",
+          "overrides": [
+            "/LocalScale.xyz"
+          ]
+        }
+      }
+    },
+    {
+      "id": 45,
+      "name": "railLeftSouth",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            -5.8,
+            0.4,
+            -4.8
+          ]
+        },
+        "LocalScale": {
+          "xyz": [
+            0.2,
+            0.4,
+            0.8
+          ]
+        },
+        "RenderMesh": {
+          "mesh": {
+            "path": "models/cube.obj"
+          },
+          "color": "#d9c9a3",
+          "faceCulling": "BackFaces"
+        },
+        "BoxCollider": {
+          "halfExtentX": 1,
+          "halfExtentY": 1,
+          "halfExtentZ": 1
+        },
+        "LocalToWorld": {},
+        "RenderBounds": {},
+        "Wall": {},
+        "PrefabInstance": {
+          "sourcePath": "prefabs/wall.prefab.json",
+          "overrides": [
+            "/LocalScale.xyz"
+          ]
+        }
+      }
+    },
+    {
+      "id": 46,
+      "name": "wallSouthWest",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            -2.5,
+            0.4,
+            -3.8
+          ]
+        },
+        "LocalScale": {
+          "xyz": [
+            3.1,
+            0.4,
+            0.2
+          ]
+        },
+        "RenderMesh": {
+          "mesh": {
+            "path": "models/cube.obj"
+          },
+          "color": "#d9c9a3",
+          "faceCulling": "BackFaces"
+        },
+        "BoxCollider": {
+          "halfExtentX": 1,
+          "halfExtentY": 1,
+          "halfExtentZ": 1
+        },
+        "LocalToWorld": {},
+        "RenderBounds": {},
+        "Wall": {},
+        "PrefabInstance": {
+          "sourcePath": "prefabs/wall.prefab.json",
+          "overrides": [
+            "/LocalScale.xyz"
+          ]
+        }
+      }
+    },
+    {
+      "id": 47,
+      "name": "wallSouthEast",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            3.1,
+            0.4,
+            -3.8
+          ]
+        },
+        "LocalScale": {
+          "xyz": [
+            0.9,
+            0.4,
+            0.2
+          ]
+        },
+        "RenderMesh": {
+          "mesh": {
+            "path": "models/cube.obj"
+          },
+          "color": "#d9c9a3",
+          "faceCulling": "BackFaces"
+        },
+        "BoxCollider": {
+          "halfExtentX": 1,
+          "halfExtentY": 1,
+          "halfExtentZ": 1
+        },
+        "LocalToWorld": {},
+        "RenderBounds": {},
+        "Wall": {},
+        "PrefabInstance": {
+          "sourcePath": "prefabs/wall.prefab.json",
+          "overrides": [
+            "/LocalScale.xyz"
+          ]
+        }
+      }
+    },
+    {
+      "id": 48,
+      "name": "wallSpurEnd",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            1.4,
+            0.4,
+            -2.2
+          ]
+        },
+        "LocalScale": {
+          "xyz": [
+            0.8,
+            0.4,
+            0.2
+          ]
+        },
+        "RenderMesh": {
+          "mesh": {
+            "path": "models/cube.obj"
+          },
+          "color": "#d9c9a3",
+          "faceCulling": "BackFaces"
+        },
+        "BoxCollider": {
+          "halfExtentX": 1,
+          "halfExtentY": 1,
+          "halfExtentZ": 1
+        },
+        "LocalToWorld": {},
+        "RenderBounds": {},
+        "Wall": {},
+        "PrefabInstance": {
+          "sourcePath": "prefabs/wall.prefab.json",
+          "overrides": [
+            "/LocalScale.xyz"
+          ]
+        }
+      }
+    },
+    {
+      "id": 49,
+      "name": "wallEast",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            3.8,
+            0.4,
+            0.2
+          ]
+        },
+        "LocalScale": {
+          "xyz": [
+            0.2,
+            0.4,
+            3.8
+          ]
+        },
+        "RenderMesh": {
+          "mesh": {
+            "path": "models/cube.obj"
+          },
+          "color": "#d9c9a3",
+          "faceCulling": "BackFaces"
+        },
+        "BoxCollider": {
+          "halfExtentX": 1,
+          "halfExtentY": 1,
+          "halfExtentZ": 1
+        },
+        "LocalToWorld": {},
+        "RenderBounds": {},
+        "Wall": {},
+        "PrefabInstance": {
+          "sourcePath": "prefabs/wall.prefab.json",
+          "overrides": [
+            "/LocalScale.xyz"
+          ]
+        }
+      }
+    },
+    {
+      "id": 50,
+      "name": "wallNorthEast",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            2.4,
+            0.4,
+            3.8
+          ]
+        },
+        "LocalScale": {
+          "xyz": [
+            1.2,
+            0.4,
+            0.2
+          ]
+        },
+        "RenderMesh": {
+          "mesh": {
+            "path": "models/cube.obj"
+          },
+          "color": "#d9c9a3",
+          "faceCulling": "BackFaces"
+        },
+        "BoxCollider": {
+          "halfExtentX": 1,
+          "halfExtentY": 1,
+          "halfExtentZ": 1
+        },
+        "LocalToWorld": {},
+        "RenderBounds": {},
+        "Wall": {},
+        "PrefabInstance": {
+          "sourcePath": "prefabs/wall.prefab.json",
+          "overrides": [
+            "/LocalScale.xyz"
+          ]
+        }
+      }
+    },
+    {
+      "id": 51,
+      "name": "wallNorthWest",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            -2.6,
+            0.4,
+            3.8
+          ]
+        },
+        "LocalScale": {
+          "xyz": [
+            1.4,
+            0.4,
+            0.2
+          ]
+        },
+        "RenderMesh": {
+          "mesh": {
+            "path": "models/cube.obj"
+          },
+          "color": "#d9c9a3",
+          "faceCulling": "BackFaces"
+        },
+        "BoxCollider": {
+          "halfExtentX": 1,
+          "halfExtentY": 1,
+          "halfExtentZ": 1
+        },
+        "LocalToWorld": {},
+        "RenderBounds": {},
+        "Wall": {},
+        "PrefabInstance": {
+          "sourcePath": "prefabs/wall.prefab.json",
+          "overrides": [
+            "/LocalScale.xyz"
+          ]
+        }
+      }
+    },
+    {
+      "id": 52,
+      "name": "wallWest",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            -3.8,
+            0.4,
+            2.1
+          ]
+        },
+        "LocalScale": {
+          "xyz": [
+            0.2,
+            0.4,
+            1.5
+          ]
+        },
+        "RenderMesh": {
+          "mesh": {
+            "path": "models/cube.obj"
+          },
+          "color": "#d9c9a3",
+          "faceCulling": "BackFaces"
+        },
+        "BoxCollider": {
+          "halfExtentX": 1,
+          "halfExtentY": 1,
+          "halfExtentZ": 1
+        },
+        "LocalToWorld": {},
+        "RenderBounds": {},
+        "Wall": {},
+        "PrefabInstance": {
+          "sourcePath": "prefabs/wall.prefab.json",
+          "overrides": [
+            "/LocalScale.xyz"
+          ]
+        }
+      }
+    },
+    {
+      "id": 53,
+      "name": "wallWestEnd",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            -5,
+            0.4,
+            -1.8
+          ]
+        },
+        "LocalScale": {
+          "xyz": [
+            1,
+            0.4,
+            0.2
+          ]
+        },
+        "RenderMesh": {
+          "mesh": {
+            "path": "models/cube.obj"
+          },
+          "color": "#d9c9a3",
+          "faceCulling": "BackFaces"
+        },
+        "BoxCollider": {
+          "halfExtentX": 1,
+          "halfExtentY": 1,
+          "halfExtentZ": 1
+        },
+        "LocalToWorld": {},
+        "RenderBounds": {},
+        "Wall": {},
+        "PrefabInstance": {
+          "sourcePath": "prefabs/wall.prefab.json",
+          "overrides": []
+        }
+      }
+    },
+    {
+      "id": 54,
+      "name": "startPad",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            -4.6,
+            0.6,
+            -4.8
+          ]
+        },
+        "LocalToWorld": {},
+        "StartPad": {},
+        "PrefabInstance": {
+          "sourcePath": "prefabs/startPad.prefab.json",
+          "overrides": []
+        }
+      }
+    },
+    {
+      "id": 55,
+      "name": "startMarker",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 54
+        },
+        "LocalPosition": {
+          "xyz": [
+            0,
+            -0.59,
+            0
+          ]
+        },
+        "LocalScale": {
+          "xyz": [
+            0.8,
+            1,
+            0.8
+          ]
+        },
+        "RenderMesh": {
+          "mesh": {
+            "path": "models/startPad/startPad.obj"
+          },
+          "color": "#2a6e6c",
+          "faceCulling": "BackFaces",
+          "castsShadows": false
+        },
+        "LocalToWorld": {},
+        "RenderBounds": {},
+        "CheckpointMarker": {}
+      }
+    },
+    {
+      "id": 56,
+      "name": "checkpointNorthEast",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            4.8,
+            0.6,
+            4.6
+          ]
+        },
+        "BoxCollider": {
+          "halfExtentX": 1,
+          "halfExtentY": 0.6,
+          "halfExtentZ": 0.7
+        },
+        "Trigger": {},
+        "Checkpoint": {},
+        "LocalToWorld": {},
+        "PrefabInstance": {
+          "sourcePath": "prefabs/checkpoint.prefab.json",
+          "overrides": []
+        }
+      }
+    },
+    {
+      "id": 57,
+      "name": "checkpointMarker",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 56
+        },
+        "LocalPosition": {
+          "xyz": [
+            0,
+            -0.59,
+            0
+          ]
+        },
+        "LocalScale": {
+          "xyz": [
+            1,
+            1,
+            0.7
+          ]
+        },
+        "RenderMesh": {
+          "mesh": {
+            "path": "models/checkpointPad/checkpointPad.obj"
+          },
+          "color": "#2a6e6c",
+          "faceCulling": "BackFaces",
+          "castsShadows": false
+        },
+        "LocalToWorld": {},
+        "RenderBounds": {},
+        "CheckpointMarker": {}
+      }
+    },
+    {
+      "id": 58,
+      "name": "checkpointWest",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            -4.8,
+            0.6,
+            -0.6
+          ]
+        },
+        "BoxCollider": {
+          "halfExtentX": 1,
+          "halfExtentY": 0.6,
+          "halfExtentZ": 0.7
+        },
+        "Trigger": {},
+        "Checkpoint": {},
+        "LocalToWorld": {},
+        "PrefabInstance": {
+          "sourcePath": "prefabs/checkpoint.prefab.json",
+          "overrides": []
+        }
+      }
+    },
+    {
+      "id": 59,
+      "name": "checkpointMarker",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 58
+        },
+        "LocalPosition": {
+          "xyz": [
+            0,
+            -0.59,
+            0
+          ]
+        },
+        "LocalScale": {
+          "xyz": [
+            1,
+            1,
+            0.7
+          ]
+        },
+        "RenderMesh": {
+          "mesh": {
+            "path": "models/checkpointPad/checkpointPad.obj"
+          },
+          "color": "#2a6e6c",
+          "faceCulling": "BackFaces",
+          "castsShadows": false
+        },
+        "LocalToWorld": {},
+        "RenderBounds": {},
+        "CheckpointMarker": {}
+      }
+    },
+    {
+      "id": 60,
+      "name": "goal",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            0.4,
+            0.6,
+            0.4
+          ]
+        },
+        "BoxCollider": {
+          "halfExtentX": 1,
+          "halfExtentY": 0.6,
+          "halfExtentZ": 0.8
+        },
+        "Trigger": {},
+        "Goal": {},
+        "LocalToWorld": {},
+        "PrefabInstance": {
+          "sourcePath": "prefabs/goal.prefab.json",
+          "overrides": []
+        }
+      }
+    },
+    {
+      "id": 61,
+      "name": "goalMarker",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 60
+        },
+        "LocalPosition": {
+          "xyz": [
+            0,
+            -0.59,
+            0
+          ]
+        },
+        "LocalScale": {
+          "xyz": [
+            1,
+            1,
+            0.8
+          ]
+        },
+        "RenderMesh": {
+          "mesh": {
+            "path": "models/goalPad/goalPad.obj"
+          },
+          "color": "#4cc76b",
+          "faceCulling": "BackFaces",
+          "castsShadows": false
+        },
+        "GoalPad": {},
+        "LocalToWorld": {},
+        "RenderBounds": {}
+      }
+    },
+    {
+      "id": 62,
+      "name": "gemUpTheSpur",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            1.4,
+            0.6,
+            -2.85
+          ]
+        },
+        "LocalRotation": {
+          "xyzw": [
+            0,
+            0,
+            0,
+            1
+          ]
+        },
+        "LocalScale": {
+          "xyz": [
+            0.36,
+            0.36,
+            0.36
+          ]
+        },
+        "RenderMesh": {
+          "mesh": {
+            "path": "models/gem/gem.obj"
+          },
+          "color": "#ff4fd8",
+          "faceCulling": "BackFaces"
+        },
+        "SphereCollider": {
+          "radiusUnits": 1
+        },
+        "Trigger": {},
+        "AngularVelocity": {
+          "xRadiansPerSecond": 0,
+          "yRadiansPerSecond": 2.4,
+          "zRadiansPerSecond": 0
+        },
+        "Gem": {
+          "collected": false
+        },
+        "LocalToWorld": {},
+        "RenderBounds": {},
+        "PrefabInstance": {
+          "sourcePath": "prefabs/gem.prefab.json",
+          "overrides": []
+        }
+      }
+    },
+    {
+      "id": 63,
+      "name": "gemBesideTheNorthBelt",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            0,
+            0.6,
+            3.6
+          ]
+        },
+        "LocalRotation": {
+          "xyzw": [
+            0,
+            0,
+            0,
+            1
+          ]
+        },
+        "LocalScale": {
+          "xyz": [
+            0.36,
+            0.36,
+            0.36
+          ]
+        },
+        "RenderMesh": {
+          "mesh": {
+            "path": "models/gem/gem.obj"
+          },
+          "color": "#ff4fd8",
+          "faceCulling": "BackFaces"
+        },
+        "SphereCollider": {
+          "radiusUnits": 1
+        },
+        "Trigger": {},
+        "AngularVelocity": {
+          "xRadiansPerSecond": 0,
+          "yRadiansPerSecond": 2.4,
+          "zRadiansPerSecond": 0
+        },
+        "Gem": {
+          "collected": false
+        },
+        "LocalToWorld": {},
+        "RenderBounds": {},
+        "PrefabInstance": {
+          "sourcePath": "prefabs/gem.prefab.json",
+          "overrides": []
+        }
+      }
+    },
+    {
+      "id": 64,
+      "name": "gemBesideThePlaza",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            2.8,
+            0.6,
+            1.8
+          ]
+        },
+        "LocalRotation": {
+          "xyzw": [
+            0,
+            0,
+            0,
+            1
+          ]
+        },
+        "LocalScale": {
+          "xyz": [
+            0.36,
+            0.36,
+            0.36
+          ]
+        },
+        "RenderMesh": {
+          "mesh": {
+            "path": "models/gem/gem.obj"
+          },
+          "color": "#ff4fd8",
+          "faceCulling": "BackFaces"
+        },
+        "SphereCollider": {
+          "radiusUnits": 1
+        },
+        "Trigger": {},
+        "AngularVelocity": {
+          "xRadiansPerSecond": 0,
+          "yRadiansPerSecond": 2.4,
+          "zRadiansPerSecond": 0
+        },
+        "Gem": {
+          "collected": false
+        },
+        "LocalToWorld": {},
+        "RenderBounds": {},
+        "PrefabInstance": {
+          "sourcePath": "prefabs/gem.prefab.json",
+          "overrides": []
+        }
+      }
+    },
+    {
+      "id": 65,
+      "name": "marble",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            -4.6,
+            0.6,
+            -4.8
+          ]
+        },
+        "LocalRotation": {
+          "xyzw": [
+            0,
+            0,
+            0,
+            1
+          ]
+        },
+        "LocalScale": {
+          "xyz": [
+            0.4,
+            0.4,
+            0.4
+          ]
+        },
+        "RenderMesh": {
+          "mesh": {
+            "path": "models/marble/marble.obj"
+          },
+          "color": "#ffffff",
+          "faceCulling": "BackFaces"
+        },
+        "SphereCollider": {
+          "radiusUnits": 1
+        },
+        "PhysicsBody": {
+          "motionType": "Dynamic",
+          "gravityFactor": 1,
+          "linearDampingPerSecond": 0.1,
+          "angularDampingPerSecond": 0.1,
+          "mass": 1,
+          "friction": 0.6,
+          "restitution": 0,
+          "canSleep": false
+        },
+        "Velocity": {
+          "xUnitsPerSecond": 0,
+          "yUnitsPerSecond": 0,
+          "zUnitsPerSecond": 0
+        },
+        "AngularVelocity": {
+          "xRadiansPerSecond": 0,
+          "yRadiansPerSecond": 0,
+          "zRadiansPerSecond": 0
+        },
+        "Marble": {
+          "previousSpeedUnitsPerSecond": 0
+        },
+        "LocalToWorld": {},
+        "RenderBounds": {},
+        "PrefabInstance": {
+          "sourcePath": "prefabs/marble.prefab.json",
+          "overrides": []
+        }
+      }
+    },
+    {
+      "id": 66,
+      "name": "hud",
+      "enabled": true,
+      "components": {
+        "PrefabInstance": {
+          "sourcePath": "prefabs/hud.prefab.json",
+          "overrides": []
+        }
+      }
+    },
+    {
+      "id": 67,
+      "name": "status",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 66
+        },
+        "UiOffset": {
+          "x": 1,
+          "y": 0,
+          "anchorX": 0,
+          "anchorY": 0
+        },
+        "UiText": {
+          "text": "",
+          "foreground": {
+            "palette": 15
+          },
+          "background": "default",
+          "wrap": "none",
+          "overflow": "clip",
+          "alignX": "start"
+        },
+        "StatusText": {}
+      }
+    },
+    {
+      "id": 68,
+      "name": "help",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 66
+        },
+        "UiOffset": {
+          "x": 1,
+          "y": 0,
+          "anchorX": 0,
+          "anchorY": 1
+        },
+        "UiText": {
+          "text": "Tilt: WASD / arrows   Restart: R   Pause: Esc / P",
+          "foreground": {
+            "palette": 7
+          },
+          "background": "default",
+          "wrap": "none",
+          "overflow": "clip",
+          "alignX": "start"
+        },
+        "ControlHint": {
+          "hint": "Help"
+        }
+      }
+    },
+    {
+      "id": 69,
+      "name": "banner",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 66
+        },
+        "UiOffset": {
+          "x": 0,
+          "y": 2,
+          "anchorX": 0.5,
+          "anchorY": 0
+        },
+        "UiText": {
+          "text": "",
+          "foreground": {
+            "palette": 11
+          },
+          "background": "default",
+          "wrap": "none",
+          "overflow": "clip",
+          "alignX": "center"
+        },
+        "BannerText": {}
+      }
+    },
+    {
+      "id": 70,
+      "name": "marathonStatus",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 66
+        },
+        "UiOffset": {
+          "x": 1,
+          "y": 1,
+          "anchorX": 0,
+          "anchorY": 0
+        },
+        "UiText": {
+          "text": "",
+          "foreground": {
+            "palette": 10
+          },
+          "background": "default",
+          "wrap": "none",
+          "overflow": "clip",
+          "alignX": "start"
+        },
+        "MarathonStatusText": {}
+      }
+    }
+  ],
+  "resources": {
+    "CellRenderSettings": {
+      "backgroundGlyph": " ",
+      "backgroundGlyphColor": {
+        "palette": 0
+      },
+      "backgroundColor": {
+        "palette": 0
+      }
+    },
+    "MeshCellPassSettings": {
+      "maxDepthFade": "Infinity",
+      "colorQuantMask": 16579836,
+      "supersampleX": 2,
+      "supersampleY": 4,
+      "backgroundColor": "#101820",
+      "threadTriangleThreshold": 2048,
+      "threadAreaThreshold": 50000,
+      "halfBlockCells": true,
+      "lodTrianglesPerCell": 32
+    },
+    "PixelRenderSettings": {
+      "backgroundColor": "#101820",
+      "pixelsPerScreenUnitX": 8
+    },
+    "MeshPixelPassSettings": {
+      "maxDepthFade": "Infinity",
+      "supersampleX": 2,
+      "supersampleY": 2,
+      "threadTriangleThreshold": 2048,
+      "threadAreaThreshold": 50000,
+      "lodTrianglesPerPixel": 0.25
+    },
+    "GpuMeshPassSettings": {
+      "textureFiltering": "nearest",
+      "sampleCount": "multisample4",
+      "orthographicDepthRange": 1000,
+      "evictUnusedAfterFrames": 600,
+      "lodTrianglesPerPixel": 0.25
+    },
+    "GpuShadowSettings": {
+      "mapSize": 2048,
+      "maxDistance": 30,
+      "fadeFraction": 0.1,
+      "depthBiasTexels": 0.5,
+      "normalBiasTexels": 1.5,
+      "slopeBias": 1,
+      "filterRadiusTexels": 1,
+      "strength": 1
+    }
+  }
+}

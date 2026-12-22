@@ -38,7 +38,7 @@
         },
         "UiSize": {
           "widthMode": "fixed",
-          "width": 54
+          "width": 62
         },
         "UiBox": {
           "background": "#10141a",
@@ -210,7 +210,7 @@
         "UiLayout": {
           "direction": "row",
           "justify": "center",
-          "gap": 4
+          "gap": 3
         }
       }
     },
@@ -229,6 +229,24 @@
         "UiButton": {},
         "TanksMenuButton": {
           "action": "CloseRecords"
+        }
+      }
+    },
+    {
+      "id": 16,
+      "name": "recordsStats",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 12
+        },
+        "UiText": {
+          "text": " STATS ",
+          "alignX": "center"
+        },
+        "UiButton": {},
+        "TanksMenuButton": {
+          "action": "Stats"
         }
       }
     },

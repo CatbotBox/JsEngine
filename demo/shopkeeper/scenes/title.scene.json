@@ -102,6 +102,10 @@
           },
           "tint": "#ffffff",
           "opacity": 1
+        },
+        "ShopDecorPiece": {
+          "slot": "Walls",
+          "shownOption": ""
         }
       }
     },
@@ -166,6 +170,10 @@
           },
           "tint": "#ffffff",
           "opacity": 1
+        },
+        "ShopDecorPiece": {
+          "slot": "Floor",
+          "shownOption": ""
         }
       }
     },
@@ -953,6 +961,120 @@
       }
     },
     {
+      "id": 55,
+      "name": "potted plant",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            -0.5,
+            1,
+            0.6
+          ]
+        },
+        "LocalToWorld": {},
+        "RenderBounds": {},
+        "Sprite": {
+          "image": {
+            "rows": [
+              " f g f ",
+              "g GgG g",
+              " gGfGg ",
+              "f gGg f",
+              "  gGg  ",
+              " ooooo ",
+              "  OOO  ",
+              "  OOO  "
+            ],
+            "palette": [
+              {
+                "char": "f",
+                "rgb": "#6ab04c"
+              },
+              {
+                "char": "g",
+                "rgb": "#58a044"
+              },
+              {
+                "char": "G",
+                "rgb": "#357034"
+              },
+              {
+                "char": "o",
+                "rgb": "#c0704a"
+              },
+              {
+                "char": "O",
+                "rgb": "#a05a38"
+              }
+            ]
+          },
+          "tint": "#ffffff",
+          "opacity": 0
+        },
+        "ShopDecorPiece": {
+          "slot": "Plant",
+          "shownOption": ""
+        }
+      }
+    },
+    {
+      "id": 56,
+      "name": "shop cat",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            -26,
+            2.5,
+            6
+          ]
+        },
+        "LocalToWorld": {},
+        "RenderBounds": {},
+        "Sprite": {
+          "image": {
+            "rows": [
+              "c  c   s",
+              "cccc   c",
+              "ecce  cc",
+              "cnccccc ",
+              " wccsccc",
+              " wc  cwc"
+            ],
+            "palette": [
+              {
+                "char": "c",
+                "rgb": "#d08a40"
+              },
+              {
+                "char": "s",
+                "rgb": "#a0622a"
+              },
+              {
+                "char": "w",
+                "rgb": "#f0e0c8"
+              },
+              {
+                "char": "e",
+                "rgb": "#3a5a2a"
+              },
+              {
+                "char": "n",
+                "rgb": "#c06070"
+              }
+            ]
+          },
+          "tint": "#ffffff",
+          "opacity": 0
+        },
+        "ShopDecorPiece": {
+          "slot": "Cat",
+          "shownOption": ""
+        }
+      }
+    },
+    {
       "id": 30,
       "name": "titleHeader",
       "enabled": true,
@@ -966,6 +1088,15 @@
         "UiLayout": {
           "direction": "column",
           "align": "center"
+        },
+        "ShopTitle": {
+          "menu": 42,
+          "difficulty": 50,
+          "difficultyTerms": 52,
+          "record": 41,
+          "continueButton": 43,
+          "newShopButton": 44,
+          "quitButton": 45
         }
       }
     },
@@ -980,7 +1111,8 @@
         "UiText": {
           "text": "S H O P K E E P E R",
           "foreground": "#f0c060"
-        }
+        },
+        "ShopBehindPage": {}
       }
     },
     {
@@ -996,7 +1128,8 @@
           "foreground": {
             "palette": 15
           }
-        }
+        },
+        "ShopBehindPage": {}
       }
     },
     {
@@ -1023,13 +1156,9 @@
           "paddingRight": 3
         },
         "UiFocusScope": {},
-        "ShopTitle": {
-          "menu": 42,
-          "difficulty": 50,
-          "difficultyTerms": 52,
-          "record": 41,
-          "continueButton": 43,
-          "quitButton": 45
+        "ShopBehindPage": {},
+        "ShopTouchGap": {
+          "gap": 0.5
         }
       }
     },
@@ -1086,6 +1215,10 @@
         },
         "ShopMenuButton": {
           "action": "PreviousDifficulty"
+        },
+        "ShopTouchButton": {
+          "paddingX": 2,
+          "paddingY": 0.5
         }
       }
     },
@@ -1132,6 +1265,10 @@
         },
         "ShopMenuButton": {
           "action": "NextDifficulty"
+        },
+        "ShopTouchButton": {
+          "paddingX": 2,
+          "paddingY": 0.5
         }
       }
     },
@@ -1202,6 +1339,9 @@
         },
         "ShopMenuButton": {
           "action": "Continue"
+        },
+        "ShopTouchButton": {
+          "paddingY": 0.5
         }
       }
     },
@@ -1226,6 +1366,90 @@
         },
         "ShopMenuButton": {
           "action": "NewShop"
+        },
+        "ShopTouchButton": {
+          "paddingY": 0.5
+        }
+      }
+    },
+    {
+      "id": 53,
+      "name": "titleHowToPlay",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 42
+        },
+        "UiText": {
+          "text": "How to play",
+          "alignX": "center"
+        },
+        "UiButton": {
+          "background": "#3a2c24",
+          "hoveredBackground": "#5a4232",
+          "pressedBackground": "#a06a30",
+          "focusedBackground": "#8a5a2a",
+          "border": "none"
+        },
+        "ShopMenuButton": {
+          "action": "HowToPlay"
+        },
+        "ShopTouchButton": {
+          "paddingY": 0.5
+        }
+      }
+    },
+    {
+      "id": 57,
+      "name": "titleGoals",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 42
+        },
+        "UiText": {
+          "text": "Goals",
+          "alignX": "center"
+        },
+        "UiButton": {
+          "background": "#3a2c24",
+          "hoveredBackground": "#5a4232",
+          "pressedBackground": "#a06a30",
+          "focusedBackground": "#8a5a2a",
+          "border": "none"
+        },
+        "ShopMenuButton": {
+          "action": "Goals"
+        },
+        "ShopTouchButton": {
+          "paddingY": 0.5
+        }
+      }
+    },
+    {
+      "id": 54,
+      "name": "titleSettings",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 42
+        },
+        "UiText": {
+          "text": "Settings",
+          "alignX": "center"
+        },
+        "UiButton": {
+          "background": "#3a2c24",
+          "hoveredBackground": "#5a4232",
+          "pressedBackground": "#a06a30",
+          "focusedBackground": "#8a5a2a",
+          "border": "none"
+        },
+        "ShopMenuButton": {
+          "action": "Settings"
+        },
+        "ShopTouchButton": {
+          "paddingY": 0.5
         }
       }
     },
@@ -1250,6 +1474,9 @@
         },
         "ShopMenuButton": {
           "action": "Quit"
+        },
+        "ShopTouchButton": {
+          "paddingY": 0.5
         }
       }
     },

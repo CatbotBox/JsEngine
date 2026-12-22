@@ -637,6 +637,26 @@
       }
     },
     {
+      "id": 107,
+      "name": "callout",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 12
+        },
+        "UiText": {
+          "text": "",
+          "alignX": "center"
+        },
+        "UiOffset": {
+          "x": 0,
+          "y": 2,
+          "anchorX": 0.5,
+          "anchorY": 0
+        }
+      }
+    },
+    {
       "id": 24,
       "name": "banner",
       "enabled": true,
@@ -681,6 +701,7 @@
           "status": 22,
           "respawn": 23,
           "banner": 24,
+          "callout": 107,
           "botScore": 26,
           "stage": 28
         }

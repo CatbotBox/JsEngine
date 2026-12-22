@@ -1,0 +1,12 @@
+{
+  "format": "jsengine-asset",
+  "version": 1,
+  "type": "TouchControls",
+  "fields": {
+    "visibility": "Auto",
+    "leftStick": false,
+    "rightStick": false,
+    "buttons": [],
+    "orientation": "Landscape"
+  }
+}

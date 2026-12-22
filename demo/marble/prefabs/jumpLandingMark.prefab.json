@@ -1,0 +1,46 @@
+{
+  "format": "jsengine-scene",
+  "version": 3,
+  "entities": [
+    {
+      "id": 1,
+      "name": "jumpLandingMark",
+      "enabled": false,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            0,
+            0,
+            0
+          ]
+        },
+        "LocalRotation": {
+          "xyzw": [
+            0,
+            0,
+            0,
+            1
+          ]
+        },
+        "LocalScale": {
+          "xyz": [
+            0.55,
+            1,
+            0.55
+          ]
+        },
+        "RenderMesh": {
+          "mesh": {
+            "path": "models/jumpPad/landingRing.obj"
+          },
+          "color": "#c8ff8a",
+          "faceCulling": "BackFaces",
+          "castsShadows": false
+        },
+        "LocalToWorld": {},
+        "RenderBounds": {},
+        "JumpLandingMark": {}
+      }
+    }
+  ]
+}

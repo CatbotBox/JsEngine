@@ -1,7 +1,7 @@
 import type {World} from "@jsengine/engine/core";
-import {MarbleMarathon} from "../generated/config";
-import type {MarbleConfig, MarbleState} from "../generated/config";
-import {FIRST_LEVEL_INDEX} from "./levels";
+import {MarbleConfig, MarbleMarathon} from "../generated/config";
+import type {MarbleState} from "../generated/config";
+import {marathonFirstLevel, marathonLevelCount} from "./marathonCourses";
 import {recordMarathonResult} from "./progress";
 import {loadMarbleLevel, reloadStartingValues} from "./sceneFlow";
 
@@ -18,31 +18,40 @@ export function marathonRunning(world: World): boolean {
 }
 
 export function marathonFinished(config: MarbleConfig, marathon: MarbleMarathon): boolean {
-    return marathon.levelsDone >= config.levels.length;
+    return marathon.levelsDone >= marathonLevelCount(config, marathon.setIndex);
 }
 
-function levelStillRunning(marathon: MarbleMarathon, state: MarbleState): boolean {
-    return marathon.levelsDone === state.levelIndex;
+export function marathonNextLevel(config: MarbleConfig, marathon: MarbleMarathon): number {
+    return marathonFirstLevel(config, marathon.setIndex) + marathon.levelsDone;
 }
 
-export function runningTotalMs(marathon: MarbleMarathon, state: MarbleState): number {
-    return marathon.finishedMs + (levelStillRunning(marathon, state) ? state.elapsedMs : NO_MS);
+function levelStillRunning(config: MarbleConfig, marathon: MarbleMarathon, state: MarbleState): boolean {
+    return marathonNextLevel(config, marathon) === state.levelIndex;
 }
 
-export function runningFalls(marathon: MarbleMarathon, state: MarbleState): number {
-    return marathon.finishedFalls + (levelStillRunning(marathon, state) ? state.falls : NO_FALLS);
+export function runningTotalMs(config: MarbleConfig, marathon: MarbleMarathon, state: MarbleState): number {
+    return marathon.finishedMs + (levelStillRunning(config, marathon, state) ? state.elapsedMs : NO_MS);
 }
 
-export function startMarathon(world: World): void {
+export function runningFalls(config: MarbleConfig, marathon: MarbleMarathon, state: MarbleState): number {
+    return marathon.finishedFalls + (levelStillRunning(config, marathon, state) ? state.falls : NO_FALLS);
+}
+
+export function startMarathon(world: World, setIndex: number): void {
     const marathon = world.resources.get(MarbleMarathon);
     reloadStartingValues(world, marathon, MARATHON_FILE);
     marathon.active = true;
-    loadMarbleLevel(world, FIRST_LEVEL_INDEX);
+    marathon.setIndex = setIndex;
+    loadMarbleLevel(world, marathonFirstLevel(world.resources.get(MarbleConfig), setIndex));
+}
+
+export function restartMarathon(world: World): void {
+    startMarathon(world, world.resources.get(MarbleMarathon).setIndex);
 }
 
 export function finishMarathonLevel(world: World, config: MarbleConfig, state: MarbleState): void {
     const marathon = marathonOf(world);
-    if (marathon === undefined || !marathon.active || !levelStillRunning(marathon, state)) return;
+    if (marathon === undefined || !marathon.active || !levelStillRunning(config, marathon, state)) return;
     marathon.finishedMs += state.elapsedMs;
     marathon.finishedFalls += state.falls;
     marathon.finishedGems += state.gems;

@@ -1,0 +1,62 @@
+import type {ConfigOverride} from "../../balance/configOverrides";
+
+export const PolicyKind = {
+    Accepter: "accepter",
+    Novice: "novice",
+    Skilled: "skilled",
+    Saver: "saver",
+    Collector: "collector",
+} as const;
+
+export type PolicyKind = typeof PolicyKind[keyof typeof PolicyKind];
+
+export const RunOutcome = {
+    Won: "won",
+    Bankrupt: "bankrupt",
+    TimedOut: "timedOut",
+    Failed: "failed",
+} as const;
+
+export type RunOutcome = typeof RunOutcome[keyof typeof RunOutcome];
+
+export interface RunSettings {
+    readonly seed: number;
+    readonly difficulty: number;
+    readonly policy: PolicyKind;
+    readonly allowedUpgradesOrNullForAll: readonly string[] | null;
+    readonly maxDays: number;
+    readonly overrides: readonly ConfigOverride[];
+}
+
+export interface RunJob {
+    readonly label: string;
+    readonly settings: RunSettings;
+}
+
+export interface UpgradePurchase {
+    readonly name: string;
+    readonly day: number;
+}
+
+export interface VisitCounts {
+    readonly customers: number;
+    readonly sales: number;
+    readonly asks: number;
+    readonly walkOuts: number;
+    readonly missed: number;
+    readonly restocks: number;
+    readonly rushes: number;
+    readonly rushGold: number;
+}
+
+export interface RunResult {
+    readonly label: string;
+    readonly seed: number;
+    readonly outcome: RunOutcome;
+    readonly days: number;
+    readonly minutes: number;
+    readonly upgrades: readonly UpgradePurchase[];
+    readonly counts: VisitCounts;
+    readonly goals: readonly string[];
+    readonly error: string | null;
+}

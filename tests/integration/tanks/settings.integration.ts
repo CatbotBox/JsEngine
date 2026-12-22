@@ -6,22 +6,25 @@ import {GamepadButton, Key, NO_MODIFIERS, PointerButton} from "../../../src/engi
 import {MASTER_BUS_INDEX} from "../../../src/engine/audio";
 import {MemorySaveDataStore, SaveData, saveDocumentText} from "../../../src/engine/saveData";
 import {Parent} from "../../../src/engine/translation";
-import {formatHudText, NOT_IN_TREE, UiFocus, UiRect, UiTreeIndex} from "../../../src/engine/ui";
+import {formatHudText, NOT_IN_TREE, UiFocus, UiRect, UiToggle, UiTreeIndex} from "../../../src/engine/ui";
 import type {HudValues} from "../../../src/engine/ui";
+import {HostCommands} from "../../../src/engine/hostCommands";
+import {HOST_WINDOW_CHANNEL_NAME, HOST_WINDOW_OPCODES} from "../../../src/engine/hostWindow";
 import {consoleOverride} from "../../../src/engine/debugging";
 import {originalConsole} from "../../../src/engine/debugging/originalConsole";
 import {MemoryTerminal} from "../../../src/engine/testing/memoryPlatform";
+import {MemoryHostCommandPlayer} from "../../../src/engine/testing/memoryHostCommandPlayer";
 import {AnsiCellPresenter} from "../../../src/hosts/terminal";
 import {startCellsDemo, TANKS_PROJECT} from "../../support/demoProjects";
 import {TerminalScreen} from "../../support/terminalScreen";
 import {projectPlatform, TanksDriver} from "../../support/tanks/tanksDriver";
 import {TankSoundLog} from "../../support/tanks/tankSoundLog";
-import {insertSaveData} from "../../support/tanks/tanksSaves";
+import {insertSaveData, storeOnNormalWith, TIPS_SEEN, tipsSeenStore} from "../../support/tanks/tanksSaves";
 import {TanksConfig, TanksPhase} from "../../../demo/tanks/generated/config";
 import type {HintText, TanksControlHints} from "../../../demo/tanks/generated/config";
 import {TanksMenuAction} from "../../../demo/tanks/scripts/ui/menu/menuComponents";
-import {TanksSetting, TanksSettingValue} from "../../../demo/tanks/scripts/ui/settings/settingsComponents";
-import {SETTINGS_DOCUMENT, TIPS_DOCUMENT} from "../../../demo/tanks/scripts/progress/saveDocuments";
+import {TanksFullscreenToggle, TanksSetting, TanksSettingValue} from "../../../demo/tanks/scripts/ui/settings/settingsComponents";
+import {SETTINGS_DOCUMENT} from "../../../demo/tanks/scripts/progress/saveDocuments";
 
 const FRAMES_PER_SECOND = 60;
 const TERMINAL_SIZE = {columns: 80, rows: 24};
@@ -56,6 +59,20 @@ const INVALID_ENTRIES = 3;
 const SETTING_ROWS = 6;
 const BACK_BUTTON = "BACK";
 const RESET_BUTTON = "RESET TO DEFAULTS";
+const CONTROLS_BUTTON = "CONTROLS";
+const CONTROLS_HEADING = "C O N T R O L S";
+const DEVICE_HEADINGS = ["KEYBOARD", "GAMEPAD", "TOUCH"];
+const DRIVE_KEYS = "W/S, Up/Down";
+const TURN_KEYS = "A/D, Left/Right";
+const FULLSCREEN_LABEL = "fullscreen";
+const REQUEST_ON = 1;
+const REQUEST_OFF = 0;
+const WINDOWED = false;
+const FULLSCREEN = true;
+const SWITCHABLE = true;
+const FIXED_WINDOW = false;
+const SWITCHES_FREELY = false;
+const NEEDS_PLAYER_ACTION = true;
 const IGNORED_WARNING = "ignores the saved setting";
 const CONFIG_ASSET = join(__dirname, "..", "..", "..", "demo", "tanks", "assets", "config.asset.json");
 
@@ -91,10 +108,7 @@ function closeTo(value: unknown, expected: number): boolean {
 }
 
 function storeWith(settings: Record<string, unknown>): MemorySaveDataStore {
-    return new MemorySaveDataStore([
-        [TIPS_DOCUMENT.key, saveDocumentText(TIPS_DOCUMENT.version, {seen: true})],
-        [SETTINGS_DOCUMENT.key, saveDocumentText(SETTINGS_DOCUMENT.version, settings)],
-    ]);
+    return storeOnNormalWith(TIPS_SEEN, [SETTINGS_DOCUMENT, settings]);
 }
 
 function keyHints(hints: TanksControlHints): HudValues {
@@ -203,7 +217,7 @@ async function openFromTitle(game: SettingsGame): Promise<boolean> {
 
 async function checkTitleKeyboardAndPersistence(): Promise<void> {
     log("--- SETTINGS on the title: keys change volumes and toggles, Esc returns, and the values survive a restart");
-    const store = new MemorySaveDataStore([[TIPS_DOCUMENT.key, saveDocumentText(TIPS_DOCUMENT.version, {seen: true})]]);
+    const store = tipsSeenStore();
     const game = await startGame(store), config = game.config, logo = config.hud.title.logoLines[LOGO_FIRST_LINE].trim();
     expect(await openFromTitle(game) && !game.shows(logo) && game.focusedField() === MASTER_FIELD,
         "Enter on SETTINGS opens the menu over a hidden title panel with master volume focused");
@@ -322,11 +336,152 @@ async function checkFitsSmallTerminal(): Promise<void> {
         `the 80x24 title shows its whole panel with the CO-OP and SETTINGS rows (rows ${title.top}-${title.bottom})`);
     await openFromTitle(game);
     const rows = game.rows(), panel = panelRows(rows);
-    const labels = [SETTINGS_HEADING, "master volume", "music volume", "sound volume", "screen shake", "pad rumble", "HUD controls", RESET_BUTTON, BACK_BUTTON,
+    const labels = [SETTINGS_HEADING, "master volume", "music volume", "sound volume", "screen shake", "pad rumble", "HUD controls", CONTROLS_BUTTON, RESET_BUTTON, BACK_BUTTON,
         formatHudText(config.hud.settingsHintFormat, keyHints(config.hud.hints))];
     const missing = labels.filter(text => !game.shows(text));
     expect(panel.top !== NOT_FOUND && panel.bottom !== NOT_FOUND && panel.bottom < TERMINAL_SIZE.rows && missing.length === 0 && rows.every(row => row.length <= TERMINAL_SIZE.columns),
-        `the 80x24 settings panel shows its ${SETTING_ROWS} rows, both buttons and the hint inside its border (missing: ${missing.join(" | ") || "none"})`);
+        `the 80x24 settings panel shows its ${SETTING_ROWS} rows, its buttons and the hint inside its border (missing: ${missing.join(" | ") || "none"})`);
+    game.stop();
+}
+
+function controlsRowsShown(game: SettingsGame): boolean {
+    const {labels} = game.config.controls, hints = game.config.hud.hints;
+    const move = [hints.move.pad, hints.move.touch], sides = (hint: HintText): string[] => [hint.keys, hint.pad, hint.touch];
+    const expected: readonly (readonly string[])[] = [
+        DEVICE_HEADINGS, [labels.drive, DRIVE_KEYS, ...move], [labels.turn, TURN_KEYS, ...move], [labels.fire, ...sides(hints.fire)], [labels.pause, ...sides(hints.pause)],
+        [labels.choose, ...sides(hints.choose)], [labels.adjust, ...sides(hints.adjust)], [labels.select, ...sides(hints.select)], [labels.back, ...sides(hints.back)],
+    ];
+    const rows = game.rows();
+    return expected.every(cells => rows.some(row => cells.every(cell => row.includes(cell))));
+}
+
+async function checkControlsPage(): Promise<void> {
+    log("--- CONTROLS in the settings, on the title and in the pause menu");
+    const game = await startGame(storeWith({})), driver = game.driver;
+    await openFromTitle(game);
+    const focused = await game.focus(TanksMenuAction.Controls, () => game.tap(Key.Down));
+    await game.tap(Key.Enter);
+    await driver.step(SETTLE_FRAMES);
+    const rows = game.rows(), panel = panelRows(rows);
+    expect(focused && game.shows(CONTROLS_HEADING) && !game.shows(SETTINGS_HEADING) && driver.focusedAction() === TanksMenuAction.CloseControls, "CONTROLS opens in place of the settings with BACK focused");
+    expect(controlsRowsShown(game), "it lists driving, turning, firing, pausing and the menu for keys, pad and touch");
+    expect(panel.top !== NOT_FOUND && panel.bottom !== NOT_FOUND && rows.every(row => row.length <= TERMINAL_SIZE.columns), `it fits 80x24 (rows ${panel.top}-${panel.bottom})`);
+    await game.tap(Key.Escape);
+    await driver.step(SETTLE_FRAMES);
+    expect(!game.shows(CONTROLS_HEADING) && game.shows(SETTINGS_HEADING) && driver.focusedAction() === TanksMenuAction.Controls, "Esc goes back to the settings with CONTROLS focused");
+    await game.tap(Key.Escape);
+    await driver.step(SETTLE_FRAMES);
+    expect(!game.shows(SETTINGS_HEADING) && driver.focusedAction() === TanksMenuAction.Settings, "a second Esc goes back to the title");
+
+    driver.connectPad();
+    await game.focus(TanksMenuAction.Play, () => game.tapPad(GamepadButton.DPadUp));
+    driver.tapPad(GamepadButton.South);
+    await driver.runUntil(() => driver.state.phase === TanksPhase.Playing && driver.ownTank() !== undefined, MAX_SCENE_FRAMES);
+    await driver.step(SETTLE_FRAMES);
+    await game.tapPad(GamepadButton.Start);
+    await game.focus(TanksMenuAction.Settings, () => game.tapPad(GamepadButton.DPadDown));
+    await game.tapPad(GamepadButton.South);
+    await driver.step(SETTLE_FRAMES);
+    await game.focus(TanksMenuAction.Controls, () => game.tapPad(GamepadButton.DPadDown));
+    await game.tapPad(GamepadButton.South);
+    await driver.step(SETTLE_FRAMES);
+    expect(driver.state.paused && controlsRowsShown(game), "the pad opens it from the pause menu, still paused");
+    await game.tapPad(GamepadButton.Start);
+    await driver.step(SETTLE_FRAMES);
+    expect(driver.state.paused && game.shows(SETTINGS_HEADING) && driver.focusedAction() === TanksMenuAction.Controls, "Start goes back one level");
+    await game.tapPad(GamepadButton.South);
+    await driver.step(SETTLE_FRAMES);
+    await game.tapPad(GamepadButton.East);
+    await game.tapPad(GamepadButton.East);
+    await driver.step(SETTLE_FRAMES);
+    expect(driver.state.paused && game.shows(PAUSE_HEADING) && driver.focusedAction() === TanksMenuAction.Settings, "East twice goes back to the pause menu");
+    game.stop();
+}
+
+interface FullscreenHost {
+    readonly requests: () => string;
+    readonly report: (fullscreen: boolean, fullscreenSwitchable: boolean) => Promise<void>;
+}
+
+function fullscreenToggle(game: SettingsGame): {entity: Entity, on: boolean} | undefined {
+    let found: {entity: Entity, on: boolean} | undefined;
+    const query = new EntityQuery(game.driver.world, [TanksFullscreenToggle, UiToggle]);
+    query.stream({read: {toggle: UiToggle}}, {includeEntity: true}).forEach(({entity, toggle}) => {
+        found = {entity, on: toggle.on};
+    });
+    query.dispose();
+    return found;
+}
+
+function fullscreenHost(game: SettingsGame, fullscreenNeedsPlayerAction: boolean): FullscreenHost {
+    const {driver} = game, player = new MemoryHostCommandPlayer();
+    driver.world.resources.getOrCreate(HostCommands).player = player;
+    return {
+        requests: () => player.played.filter(command => command.channel === HOST_WINDOW_CHANNEL_NAME && command.opcode === HOST_WINDOW_OPCODES.setFullscreen).map(command => command.fields[0]).join(),
+        report: async (fullscreen, fullscreenSwitchable) => {
+            driver.input.enqueue({type: "windowState", fullscreen, fullscreenSwitchable, fullscreenNeedsPlayerAction});
+            await driver.step(SETTLE_FRAMES);
+        },
+    };
+}
+
+async function checkFullscreen(): Promise<void> {
+    log("--- the fullscreen row follows the host window and is not saved");
+    const game = await startGame(storeWith({})), {store} = game, {requests, report} = fullscreenHost(game, SWITCHES_FREELY);
+    await openFromTitle(game);
+    expect(!game.shows(FULLSCREEN_LABEL) && !await game.focus(TanksMenuAction.Fullscreen, () => game.tap(Key.Down)), "a terminal, which reports no window, has no fullscreen row");
+    await report(WINDOWED, FIXED_WINDOW);
+    expect(!game.shows(FULLSCREEN_LABEL), "nor does a window that cannot switch");
+    await report(WINDOWED, SWITCHABLE);
+    const panel = panelRows(game.rows());
+    expect(game.shows(FULLSCREEN_LABEL) && fullscreenToggle(game)?.on === false && requests() === "", "a window that can switch gets the row, off, and no request");
+    expect(panel.top !== NOT_FOUND && panel.bottom !== NOT_FOUND, `the settings still fit 80x24 with it (rows ${panel.top}-${panel.bottom})`);
+    const focused = await game.focus(TanksMenuAction.Fullscreen, () => game.tap(Key.Down));
+    await game.tap(Key.Enter);
+    expect(focused && requests() === [REQUEST_ON].join() && fullscreenToggle(game)?.on === false, "Enter asks for fullscreen, and the row stays off until the window switches");
+    await report(FULLSCREEN, SWITCHABLE);
+    expect(fullscreenToggle(game)?.on === true, "it turns on when the window does");
+    await game.tap(Key.Right);
+    expect(requests() === [REQUEST_ON].join(), "Right asks for nothing when it is already on");
+    await game.tap(Key.Left);
+    expect(requests() === [REQUEST_ON, REQUEST_OFF].join(), "Left asks for a window");
+    await report(WINDOWED, SWITCHABLE);
+    const toggle = fullscreenToggle(game);
+    if (toggle !== undefined) await game.clickOn(toggle.entity);
+    expect(toggle?.on === false && requests() === [REQUEST_ON, REQUEST_OFF, REQUEST_ON].join() && fullscreenToggle(game)?.on === false, "a click on the switch asks once and shows the window's real state");
+    await report(FULLSCREEN, SWITCHABLE);
+    await report(WINDOWED, SWITCHABLE);
+    expect(fullscreenToggle(game)?.on === false && requests() === [REQUEST_ON, REQUEST_OFF, REQUEST_ON].join(), "leaving fullscreen outside the game turns it off without a request");
+    await report(FULLSCREEN, SWITCHABLE);
+    await game.focus(TanksMenuAction.ResetSettings, () => game.tap(Key.Down));
+    await game.tap(Key.Enter);
+    expect(fullscreenToggle(game)?.on === true && requests() === [REQUEST_ON, REQUEST_OFF, REQUEST_ON].join(), "RESET TO DEFAULTS leaves the window alone");
+    await game.saveData.flush();
+    expect(![...store.texts.values()].some(text => text.includes(FULLSCREEN_LABEL)), "nothing about it is saved");
+    game.stop();
+}
+
+async function checkBrowserFullscreen(): Promise<void> {
+    log("--- in a browser fullscreen waits for the player, and a refused request leaves the row off");
+    const game = await startGame(storeWith({})), {requests, report} = fullscreenHost(game, NEEDS_PLAYER_ACTION);
+    await report(WINDOWED, SWITCHABLE);
+    await openFromTitle(game);
+    expect(game.shows(FULLSCREEN_LABEL) && fullscreenToggle(game)?.on === false && requests() === "", "a browser that can switch gets the row, off, and nothing is asked before the player does");
+    const focused = await game.focus(TanksMenuAction.Fullscreen, () => game.tap(Key.Down));
+    await game.tap(Key.Enter);
+    expect(focused && requests() === [REQUEST_ON].join() && fullscreenToggle(game)?.on === false, "Enter asks once, and the row stays off until the browser answers");
+    await report(WINDOWED, SWITCHABLE);
+    expect(requests() === [REQUEST_ON].join() && fullscreenToggle(game)?.on === false, "a refused request leaves the row off and is not repeated");
+    const refused = fullscreenToggle(game);
+    if (refused !== undefined) await game.clickOn(refused.entity);
+    await report(WINDOWED, SWITCHABLE);
+    expect(requests() === [REQUEST_ON, REQUEST_ON].join() && fullscreenToggle(game)?.on === false, "a refused click puts the switch back to off");
+    await game.focus(TanksMenuAction.Fullscreen, () => game.tap(Key.Down));
+    await game.tap(Key.Enter);
+    await report(FULLSCREEN, SWITCHABLE);
+    expect(requests() === [REQUEST_ON, REQUEST_ON, REQUEST_ON].join() && fullscreenToggle(game)?.on === true, "the player can ask again, and the row turns on when the browser agrees");
+    await report(WINDOWED, SWITCHABLE);
+    expect(requests() === [REQUEST_ON, REQUEST_ON, REQUEST_ON].join() && fullscreenToggle(game)?.on === false, "leaving fullscreen in the browser turns it off without a request");
     game.stop();
 }
 
@@ -336,6 +491,9 @@ async function main(): Promise<void> {
     await checkOldShakeSettingMigrated();
     await checkPausePadOnly();
     await checkFitsSmallTerminal();
+    await checkControlsPage();
+    await checkFullscreen();
+    await checkBrowserFullscreen();
     expect(errors.length === 0, `no errors logged${errors.length > 0 ? ": " + errors.join(" | ") : ""}`);
     consoleOverride.removeConsoleEventListener(recorder);
     if (failures > 0) {

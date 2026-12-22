@@ -77,7 +77,7 @@ export function participantTintOf(config: TanksConfig, participant: Participant)
     return participant.bot ? tankTintOf(config, NO_PLAYER, participant.botStyle) : playerTintOf(config, participant.slot);
 }
 
-export function accuracyTextOf(hud: FreeForAllHudConfig, shots: number, hits: number): string {
+export function accuracyTextOf(hud: Pick<FreeForAllHudConfig, "accuracyFormat" | "noShotsText">, shots: number, hits: number): string {
     if (shots === NO_SHOTS) return hud.noShotsText;
     return formatHudText(hud.accuracyFormat, {percent: Math.round(Math.min(hits, shots) * PERCENT / shots)});
 }
