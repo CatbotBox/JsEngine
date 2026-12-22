@@ -199,6 +199,7 @@ export class GpuSpritePassSystem extends System {
         const atlas = this._atlas;
         const frame = this._frameNumber;
         instances.begin();
+        let lastDepth = Number.POSITIVE_INFINITY, isBackToFront = true;
 
         for (const arch of this._objectQuery.archetypes) {
             const boundsCol = arch.getColumn(this._boundsToken);
@@ -225,6 +226,8 @@ export class GpuSpritePassSystem extends System {
                 const opacity = sprite.opacity;
                 if (opacity <= NO_OPACITY || image.sizeX === EMPTY_SIDE || image.sizeY === EMPTY_SIDE) continue;
                 const depth = l2w !== undefined ? l2w[(row << MAT4_FLOATS_SHIFT) + MAT4_TRANSLATION_Z] : UNTRANSLATED_DEPTH;
+                if (depth > lastDepth) isBackToFront = false;
+                lastDepth = depth;
                 instances.add(
                     atlas.ensure(image, frame),
                     Math.floor((xMin - camXMin) * unitPx),
@@ -238,6 +241,7 @@ export class GpuSpritePassSystem extends System {
                 );
             }
         }
+        if (!isBackToFront) instances.sortBackToFront();
         instances.writeAtlasPlacements();
     }
 

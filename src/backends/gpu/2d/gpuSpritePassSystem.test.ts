@@ -306,7 +306,7 @@ describe("GpuSpritePassSystem", () => {
         const image = SpriteImage.solid(1, 2, WHITE);
         const rig = gpuRig([sprite(image, 2, 0, 0), sprite(image, 0.3, -0.6, MAX_DEPTH_FADE / 4, PURPLE, HALF_OPACITY)]);
         await step(rig);
-        const [first, second] = instancesOf(lastInstances(rig.device));
+        const [second, first] = instancesOf(lastInstances(rig.device));
         expect([first.rect, first.depth, first.color]).toEqual([[44, 16, UNIT_PX, 2 * UNIT_PX], 0, [1, 1, 1, 1]]);
         expect(second.rect).toEqual([30, 11, UNIT_PX, 2 * UNIT_PX]);
         expect(second.depth).toBeCloseTo(MAX_DEPTH_FADE / 4);
@@ -351,6 +351,19 @@ describe("GpuSpritePassSystem", () => {
         expect([pageBindings[0] === pageBindings[2], pageBindings[0] === pageBindings[1]]).toEqual([true, false]);
         expect(instancesOf(lastInstances(rig.device)).map(instance => instance.atlas.slice(ATLAS_WIDTH))).toEqual([[1, 1], [SPRITE_ATLAS_PAGE_PX + 1, 1], [2, 1], [1, 1]]);
         expect(rig.world.getOrCreateSystem(GpuSpritePassSystem).drawCalls).toBe(3);
+    });
+
+    test("draws farther sprites first, so a translucent sprite shows what lies behind it whichever was made first", async () => {
+        const glass = sprite(SpriteImage.solid(3, 3, RED), 0, 0, -1, WHITE, HALF_OPACITY), wall = sprite(SpriteImage.solid(3, 3, GREEN), 0, 0, 0);
+        const frames: number[][][] = [];
+        for (const entities of [[glass, wall], [wall, glass]]) {
+            const rig = gpuRig(entities);
+            await step(rig);
+            expect(instancesOf(lastInstances(rig.device)).map(instance => instance.depth)).toEqual([0, -1]);
+            frames.push(emulateSpritePass(rig.device));
+        }
+        expect(frames[0]).toEqual(frames[1]);
+        expect(largestDifference(frames[0], rgbChannelsOf(cpuFrame([glass, wall]))) <= COLOR_TOLERANCE).toBe(true);
     });
 
     test("uploads each image once while it stays in use, evicts it after GpuMeshPassSettings.evictUnusedAfterFrames frames unused and destroys the page it leaves empty", async () => {

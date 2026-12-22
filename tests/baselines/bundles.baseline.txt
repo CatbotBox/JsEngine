@@ -728,7 +728,7 @@ demo/2d web pixels page: 39 modules, 38669 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/2d web pixels worker: 333 modules, 363912 bytes minified
+demo/2d web pixels worker: 335 modules, 366044 bytes minified
   demo/2d/generated/blueprints/playerMovement.ts
   demo/2d/generated/config.ts
   demo/2d/generated/game.ts
@@ -745,8 +745,10 @@ demo/2d web pixels worker: 333 modules, 363912 bytes minified
   demo/2d/scripts/shortcuts.ts
   demo/2d/scripts/tint.ts
   src/backends/cells/cellFrame.ts
+  src/backends/pixels/2d/depthOrder.ts
   src/backends/pixels/2d/pixelsSpritePasses.ts
   src/backends/pixels/2d/schemas.ts
+  src/backends/pixels/2d/spriteDrawList.ts
   src/backends/pixels/2d/spritePixelPassSettings.ts
   src/backends/pixels/2d/spritePixelPassSystem.ts
   src/backends/pixels/2d/spritePixelRasterizer.ts
@@ -1103,7 +1105,7 @@ demo/2d web gpu page: 40 modules, 40329 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/2d web gpu worker: 390 modules, 457149 bytes minified
+demo/2d web gpu worker: 391 modules, 459348 bytes minified
   demo/2d/generated/blueprints/playerMovement.ts
   demo/2d/generated/config.ts
   demo/2d/generated/game.ts
@@ -1174,6 +1176,7 @@ demo/2d web gpu worker: 390 modules, 457149 bytes minified
   src/backends/gpu/ui/uiGpuPainterTextures.ts
   src/backends/gpu/ui/uiGpuPassSystem.ts
   src/backends/gpu/ui/uiLinesGpuEncoder.ts
+  src/backends/pixels/2d/depthOrder.ts
   src/backends/pixels/2d/schemas.ts
   src/backends/pixels/2d/spritePixelPassSettings.ts
   src/backends/pixels/2d/spritePixelRasterizer.ts
@@ -5136,7 +5139,7 @@ demo/swarm web pixels page: 67 modules, 75713 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/swarm web pixels worker: 813 modules, 955632 bytes minified
+demo/swarm web pixels worker: 815 modules, 957777 bytes minified
   demo/swarm/backend/pixels/swarmPixelsArenaFitSystem.ts
   demo/swarm/generated/config.ts
   demo/swarm/generated/game.ts
@@ -5333,8 +5336,10 @@ demo/swarm web pixels worker: 813 modules, 955632 bytes minified
   demo/swarm/scripts/waves/waveCurves.ts
   demo/swarm/scripts/waves/waveSystem.ts
   src/backends/cells/cellFrame.ts
+  src/backends/pixels/2d/depthOrder.ts
   src/backends/pixels/2d/pixelsSpritePasses.ts
   src/backends/pixels/2d/schemas.ts
+  src/backends/pixels/2d/spriteDrawList.ts
   src/backends/pixels/2d/spritePixelPassSettings.ts
   src/backends/pixels/2d/spritePixelPassSystem.ts
   src/backends/pixels/2d/spritePixelRasterizer.ts
@@ -6019,7 +6024,7 @@ demo/swarm web gpu page: 68 modules, 77381 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/swarm web gpu worker: 869 modules, 1050239 bytes minified
+demo/swarm web gpu worker: 870 modules, 1052447 bytes minified
   demo/swarm/backend/gpu/swarmGpuArenaFitSystem.ts
   demo/swarm/generated/config.ts
   demo/swarm/generated/game.ts
@@ -6271,6 +6276,7 @@ demo/swarm web gpu worker: 869 modules, 1050239 bytes minified
   src/backends/gpu/ui/uiGpuPainterTextures.ts
   src/backends/gpu/ui/uiGpuPassSystem.ts
   src/backends/gpu/ui/uiLinesGpuEncoder.ts
+  src/backends/pixels/2d/depthOrder.ts
   src/backends/pixels/2d/schemas.ts
   src/backends/pixels/2d/spritePixelPassSettings.ts
   src/backends/pixels/2d/spritePixelRasterizer.ts
@@ -10438,7 +10444,7 @@ demo/audio web pixels page: 39 modules, 43093 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/audio web pixels worker: 312 modules, 361463 bytes minified
+demo/audio web pixels worker: 314 modules, 363595 bytes minified
   demo/audio/generated/game.ts
   demo/audio/generated/main.web-pixels.worker.ts
   demo/audio/generated/schemas.pixels.ts
@@ -10448,8 +10454,10 @@ demo/audio web pixels worker: 312 modules, 361463 bytes minified
   demo/audio/scripts/audioDemo.ts
   demo/audio/scripts/components.ts
   src/backends/cells/cellFrame.ts
+  src/backends/pixels/2d/depthOrder.ts
   src/backends/pixels/2d/pixelsSpritePasses.ts
   src/backends/pixels/2d/schemas.ts
+  src/backends/pixels/2d/spriteDrawList.ts
   src/backends/pixels/2d/spritePixelPassSettings.ts
   src/backends/pixels/2d/spritePixelPassSystem.ts
   src/backends/pixels/2d/spritePixelRasterizer.ts
@@ -10792,7 +10800,7 @@ demo/audio web gpu page: 40 modules, 44756 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/audio web gpu worker: 370 modules, 454996 bytes minified
+demo/audio web gpu worker: 371 modules, 457195 bytes minified
   demo/audio/generated/game.ts
   demo/audio/generated/main.web-gpu.worker.ts
   demo/audio/generated/schemas.gpu.ts
@@ -10856,6 +10864,7 @@ demo/audio web gpu worker: 370 modules, 454996 bytes minified
   src/backends/gpu/ui/uiGpuPainterTextures.ts
   src/backends/gpu/ui/uiGpuPassSystem.ts
   src/backends/gpu/ui/uiLinesGpuEncoder.ts
+  src/backends/pixels/2d/depthOrder.ts
   src/backends/pixels/2d/schemas.ts
   src/backends/pixels/2d/spritePixelPassSettings.ts
   src/backends/pixels/2d/spritePixelRasterizer.ts
@@ -15366,7 +15375,7 @@ demo/shopkeeper web pixels page: 67 modules, 75723 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/shopkeeper web pixels worker: 583 modules, 648568 bytes minified
+demo/shopkeeper web pixels worker: 585 modules, 650712 bytes minified
   demo/shopkeeper/generated/config.ts
   demo/shopkeeper/generated/game.ts
   demo/shopkeeper/generated/inputActions.ts
@@ -15427,8 +15436,10 @@ demo/shopkeeper web pixels worker: 583 modules, 648568 bytes minified
   demo/shopkeeper/scripts/volumes.ts
   demo/shopkeeper/scripts/wrappedIndex.ts
   src/backends/cells/cellFrame.ts
+  src/backends/pixels/2d/depthOrder.ts
   src/backends/pixels/2d/pixelsSpritePasses.ts
   src/backends/pixels/2d/schemas.ts
+  src/backends/pixels/2d/spriteDrawList.ts
   src/backends/pixels/2d/spritePixelPassSettings.ts
   src/backends/pixels/2d/spritePixelPassSystem.ts
   src/backends/pixels/2d/spritePixelRasterizer.ts
@@ -16019,7 +16030,7 @@ demo/shopkeeper web gpu page: 68 modules, 77396 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/shopkeeper web gpu worker: 641 modules, 742860 bytes minified
+demo/shopkeeper web gpu worker: 642 modules, 745068 bytes minified
   demo/shopkeeper/generated/config.ts
   demo/shopkeeper/generated/game.ts
   demo/shopkeeper/generated/inputActions.ts
@@ -16134,6 +16145,7 @@ demo/shopkeeper web gpu worker: 641 modules, 742860 bytes minified
   src/backends/gpu/ui/uiGpuPainterTextures.ts
   src/backends/gpu/ui/uiGpuPassSystem.ts
   src/backends/gpu/ui/uiLinesGpuEncoder.ts
+  src/backends/pixels/2d/depthOrder.ts
   src/backends/pixels/2d/schemas.ts
   src/backends/pixels/2d/spritePixelPassSettings.ts
   src/backends/pixels/2d/spritePixelRasterizer.ts
@@ -18353,7 +18365,7 @@ demo/tanks web pixels page: 67 modules, 75713 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/tanks web pixels worker: 799 modules, 983972 bytes minified
+demo/tanks web pixels worker: 801 modules, 986117 bytes minified
   demo/tanks/backend/pixels/tanksPixelsFitSystem.ts
   demo/tanks/generated/config.ts
   demo/tanks/generated/game.ts
@@ -18525,8 +18537,10 @@ demo/tanks web pixels worker: 799 modules, 983972 bytes minified
   demo/tanks/scripts/versus/versusState.ts
   demo/tanks/scripts/viewFit.ts
   src/backends/cells/cellFrame.ts
+  src/backends/pixels/2d/depthOrder.ts
   src/backends/pixels/2d/pixelsSpritePasses.ts
   src/backends/pixels/2d/schemas.ts
+  src/backends/pixels/2d/spriteDrawList.ts
   src/backends/pixels/2d/spritePixelPassSettings.ts
   src/backends/pixels/2d/spritePixelPassSystem.ts
   src/backends/pixels/2d/spritePixelRasterizer.ts
@@ -19222,7 +19236,7 @@ demo/tanks web gpu page: 68 modules, 77381 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/tanks web gpu worker: 855 modules, 1078618 bytes minified
+demo/tanks web gpu worker: 856 modules, 1080821 bytes minified
   demo/tanks/backend/gpu/tanksGpuFitSystem.ts
   demo/tanks/generated/config.ts
   demo/tanks/generated/game.ts
@@ -19449,6 +19463,7 @@ demo/tanks web gpu worker: 855 modules, 1078618 bytes minified
   src/backends/gpu/ui/uiGpuPainterTextures.ts
   src/backends/gpu/ui/uiGpuPassSystem.ts
   src/backends/gpu/ui/uiLinesGpuEncoder.ts
+  src/backends/pixels/2d/depthOrder.ts
   src/backends/pixels/2d/schemas.ts
   src/backends/pixels/2d/spritePixelPassSettings.ts
   src/backends/pixels/2d/spritePixelRasterizer.ts
