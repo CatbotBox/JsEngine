@@ -64,7 +64,6 @@ import {UiDropTarget} from "../../engine/ui/input/uiDropTarget";
 import {UI_DRAG_DROP_SYSTEMS} from "../../engine/ui/input/uiDragDropSystems";
 import {DROP_LINE_THICKNESS_UNITS} from "../../engine/ui/input/uiDropIndicatorDrawer";
 import {PointerButton} from "../../engine/input/pointerButton";
-import type {InputEvent} from "../../engine/input/inputEvent";
 import {Input} from "../../engine/input/input";
 import {NO_MODIFIERS} from "../../engine/input/inputEvent";
 import {MemoryPixelPresenter} from "./memoryPixelPresenter";

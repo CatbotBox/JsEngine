@@ -11,7 +11,6 @@ import {
     UI_DRAW_FLOATS,
     UI_DRAW_HEIGHT,
     UI_DRAW_IMAGE,
-    UI_DRAW_PAINTER,
     UI_DRAW_TEXT,
     UI_DRAW_WIDTH,
     UI_DRAW_X,

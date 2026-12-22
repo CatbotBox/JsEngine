@@ -84,7 +84,7 @@ export class BodyDeltas {
     }
 
     public turnAt(slot: number, rotations: Float32Array, offset: number): boolean {
-        const dx = this.rotationX[slot], dy = this.rotationY[slot], dz = this.rotationZ[slot], dw = this.rotationW[slot];
+        const dx = this.rotationX[slot], dy = this.rotationY[slot], dz = this.rotationZ[slot];
         if (dx === NO_TURN && dy === NO_TURN && dz === NO_TURN) return false;
         const storedX = rotations[offset + X], storedY = rotations[offset + Y], storedZ = rotations[offset + Z], storedW = rotations[offset + W];
         this.turnFrom(slot, storedX, storedY, storedZ, storedW);

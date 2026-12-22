@@ -54,7 +54,6 @@ const DIMMED_RED = 0x7F0000;
 const RED_HUE = 0;
 const QUARTER = 0.25;
 const SHIFT: Modifiers = {...NO_MODIFIERS, shift: true};
-const CTRL: Modifiers = {...NO_MODIFIERS, ctrl: true};
 const EMPTY_X = SCREEN_WIDTH - 1;
 const EMPTY_Y = SCREEN_HEIGHT - 1;
 const FIELD_ROW_Y = 0;

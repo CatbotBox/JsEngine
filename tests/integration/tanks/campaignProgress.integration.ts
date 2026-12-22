@@ -275,7 +275,7 @@ async function checkRetry(): Promise<void> {
 
 async function checkStars(): Promise<void> {
     log("--- clearing a stage earns up to three stars, and the best of each is kept");
-    const store = storeOnNormalWith(TIPS_SEEN), game = await startGame(store), {driver, state} = game, stage = game.config.stages[0], overParMs = (stage.parSeconds + 1) * MS_PER_SECOND;
+    const store = storeOnNormalWith(TIPS_SEEN), game = await startGame(store), {state} = game, stage = game.config.stages[0], overParMs = (stage.parSeconds + 1) * MS_PER_SECOND;
     const starsOn = (index: number): StageStars => stageStarsOn(game.progress.campaign, NORMAL, index);
     expect(game.text().includes(`stars 0/${game.config.stages.length * STARS_PER_STAGE}`), "a fresh title shows no stars");
     await game.play(1);

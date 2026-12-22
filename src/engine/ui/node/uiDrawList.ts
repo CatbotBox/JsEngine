@@ -4,7 +4,6 @@ import {TextColor} from "../../rendering/textColor";
 import type {UiBorderStyle} from "../layout/flexStyle";
 import {imageHeightUnits, imageWidthUnits} from "../layout/imageUnits";
 import {COLUMN_METRICS, measuresColumns} from "../text/textMetrics";
-import type {UiTextMetrics} from "../text/textMetrics";
 import type {SnappedUiRect} from "./uiSnapping";
 
 export const UI_DRAW_FILL = 0;

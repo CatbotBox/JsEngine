@@ -10,7 +10,6 @@ import {EditorAppProject} from "./editorAppProject";
 import {rescaledWorldView, worldViewPixelScaleFor} from "./uiDensity";
 import type {EditorAppUiViews} from "./uiViews";
 
-const UNSCALED = 1;
 const FIXED_MODE = "fixed";
 const STAGE_COMPONENTS = {read: {rect: UiRect}};
 const SCREEN_COMPONENTS = {write: {view: UiWorldView, offset: UiOffset, size: UiSize}};

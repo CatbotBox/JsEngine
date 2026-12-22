@@ -37,7 +37,6 @@ let world: World;
 let scenes: SceneManager;
 let held: {readonly paths: readonly string[], readonly release: () => void}[];
 let holding: boolean;
-let abortedPreloads: string[];
 
 function sceneText(...names: readonly string[]): string {
     return JSON.stringify({
@@ -50,7 +49,6 @@ function sceneText(...names: readonly string[]): string {
 beforeEach(() => {
     held = [];
     holding = true;
-    abortedPreloads = [];
     world = new World({
         platform: new MemoryPlatform({
             files: {

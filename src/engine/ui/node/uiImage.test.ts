@@ -4,7 +4,6 @@ import {World} from "../../core";
 import type {Component, Entity, EntityManager} from "../../core";
 import {Camera} from "../../rendering/camera";
 import {ScreenSize} from "../../rendering/screenSize";
-import {TextColor} from "../../rendering/textColor";
 import {SpriteImage} from "../../rendering/2d/spriteImage";
 import {Children} from "../../translation/children";
 import {Parent} from "../../translation/parent";
