@@ -2,27 +2,31 @@ import {Resource} from "@jsengine/engine/core";
 import type {World} from "@jsengine/engine/core";
 import {TanksConfig, TanksRun, TanksRunOptions} from "../../../generated/config";
 import {RecordTable, saveRunOptions, tanksProgressOf} from "../../progress/progress";
-import {isDifficultyUnlocked} from "../../progress/unlocks";
+import {isDifficultyUnlocked, startingDifficultyOf} from "../../progress/unlocks";
+
+export const FURTHEST_STAGE = -1;
 
 const NO_CHOICE = -1;
-const FIRST_DIFFICULTY = 0;
 const RUN_KINDS: readonly TanksRun[] = Object.values(TanksRun);
 
 export class TanksTitleMenu extends Resource {
     public difficulty = NO_CHOICE;
+    public stage = FURTHEST_STAGE;
     public recordsOpen = false;
     public recordTable: RecordTable = RecordTable.Solo;
 }
 
 export function titleMenuOf(world: World): TanksTitleMenu {
     const menu = world.resources.getOrCreate(TanksTitleMenu);
-    if (menu.difficulty === NO_CHOICE) menu.difficulty = world.resources.tryGet(TanksRunOptions)?.difficulty ?? FIRST_DIFFICULTY;
+    if (menu.difficulty === NO_CHOICE) menu.difficulty = world.resources.tryGet(TanksRunOptions)?.difficulty ?? startingDifficultyOf(world.resources.get(TanksConfig));
     return menu;
 }
 
 export function forgetTitleCursor(world: World): void {
     const menu = world.resources.tryGet(TanksTitleMenu);
-    if (menu !== undefined) menu.difficulty = NO_CHOICE;
+    if (menu === undefined) return;
+    menu.difficulty = NO_CHOICE;
+    menu.stage = FURTHEST_STAGE;
 }
 
 export function titleChoiceUnlocked(world: World): boolean {

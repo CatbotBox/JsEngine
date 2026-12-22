@@ -117,7 +117,7 @@ async function savedDocument(session: MarbleSession, store: MemorySaveDataStore)
 
 async function openSettingsFromTitle(session: MarbleSession): Promise<boolean> {
     const {driver} = session;
-    if (!await driver.titleLoaded()) return false;
+    if (!await driver.titleLoaded() || !driver.openFrontPage()) return false;
     while (driver.focusedButton()?.action !== MarbleMenuAction.OpenSettings) driver.press(Key.Down);
     driver.press(Key.Enter);
     driver.settleMenu();
@@ -333,8 +333,9 @@ async function checkMigrationAndReset(): Promise<void> {
     const store = new MemorySaveDataStore([[PROGRESS_DOCUMENT.key, oldText]]);
     const session = await startCellsMarble(store), {driver} = session, settings = settingsOf(session);
     expect(await driver.titleLoaded(), "the title opens on a records-only save");
+    expect(driver.openLevelsPage(), "the Levels page opens");
     const text = session.screen();
-    expect(text.includes(`${secondsText(FIRST_ROLL_BEST_MS)} s`) && !driver.isDisabled(driver.button(MarbleMenuAction.StartLevel, 1)), "the old records and unlocks show on the title");
+    expect(text.includes(`${secondsText(FIRST_ROLL_BEST_MS)} s`) && !driver.isDisabled(driver.button(MarbleMenuAction.StartLevel, 1)), "the old records and unlocks show on the Levels page");
     expect(settings.musicVolumePercent === DEFAULT_MUSIC_PERCENT && !settings.invertTiltForward, "the settings start at their defaults");
     expect(await openSettingsFromTitle(session), "the settings open");
     driver.press(Key.Right);
@@ -367,6 +368,7 @@ async function checkMigrationAndReset(): Promise<void> {
     expect(session.screen().includes(configOf(session).settingsTexts.progressResetText), "the panel says the progress was reset");
     driver.press(Key.Escape);
     driver.settleMenu();
+    expect(driver.openLevelsPage(), "the Levels page opens after the reset");
     const title = session.screen();
     expect(driver.onTitle && title.includes(configOf(session).title.lockedText) && driver.isDisabled(driver.button(MarbleMenuAction.StartLevel, 1)) && !title.includes(`${secondsText(FIRST_ROLL_BEST_MS)} s`), "the title shows the reset progress");
     session.world.stop();

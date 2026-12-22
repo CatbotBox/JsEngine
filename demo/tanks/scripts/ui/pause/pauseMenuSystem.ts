@@ -6,8 +6,9 @@ import {projectInputActionsOf} from "../../../generated/inputActions";
 import type {ProjectInputActions} from "../../../generated/inputActions";
 import {TanksConfig, TanksState} from "../../../generated/config";
 import {currentArenaOf} from "../../campaign";
-import {isCoop, isSolo, playsCampaign, playsSurvival} from "../../session";
+import {isCoop, isSolo, isVersus, playsCampaign, playsSurvival} from "../../session";
 import {waveNumberOf} from "../../survival/survivalWaves";
+import {VersusMatch, VersusPhase} from "../../versus/versusComponents";
 import {leaveCoop} from "../coop/coopSession";
 import {isInPlay} from "../../flow/runPhases";
 import {runRequestsOf} from "../../flow/runTransitions";
@@ -15,6 +16,7 @@ import {TanksGameFlowSystem} from "../../flow/gameFlowSystem";
 import {SimulationFreezeSystem} from "../../flow/freezeSystem";
 import {TanksMenuAction, TanksMenuButton, TanksMenuHint, TanksMenuNote} from "../menu/menuComponents";
 import {MenuNavigator} from "../menu/menuNavigator";
+import {MenuSound, playChoiceSound, playMenuSound} from "../menu/menuSounds";
 import {destroyMenuEntities, showMenuText, spawnMenuPrefab} from "../menu/spawnedMenus";
 import {ControlHintValues} from "../../hud/controlHints";
 import {HudTextMemo, TextMemo} from "../../hud/uiTexts";
@@ -27,6 +29,7 @@ const RESTART_BUTTON_ROWS = {read: {button: TanksMenuButton}, write: {interactab
 
 export class TanksPauseMenuSystem extends System {
     private _buttons = this.createEntityQuery([TanksMenuButton, UiInteractable]);
+    private _matches = this.createEntityQuery([VersusMatch]);
     private readonly _menu = new MenuNavigator();
     private readonly _hints = new ControlHintValues();
     private readonly _noteText = new TextMemo();
@@ -57,7 +60,12 @@ export class TanksPauseMenuSystem extends System {
     onUpdate(): void {
         const state = this.world.resources.get(TanksState), input = this.world.resources.get(Input);
         if (this._open) this.runMenu(state, input);
-        else if (isInPlay(this.world) && !state.paused && input.actionPressed(this._actions.pause)) this.open(state);
+        else if (this.canPause() && !state.paused && input.actionPressed(this._actions.pause)) this.open(state);
+    }
+
+    private canPause(): boolean {
+        if (!isInPlay(this.world)) return false;
+        return !isVersus(this.world) || this._matches.tryGetSingleton({match: VersusMatch})?.match.phase !== VersusPhase.MatchOver;
     }
 
     private open(state: TanksState): void {
@@ -69,7 +77,7 @@ export class TanksPauseMenuSystem extends System {
     }
 
     private runMenu(state: TanksState, input: Input): void {
-        if (!isInPlay(this.world)) {
+        if (!this.canPause()) {
             this.resume(state);
             return;
         }
@@ -78,13 +86,16 @@ export class TanksPauseMenuSystem extends System {
         if (settingsOpen) return;
         if (settingsClosed) this._menu.focus(this.world, TanksMenuAction.Settings);
         if (input.actionPressed(this._actions.pause) || input.actionPressed(this._actions.menuBack)) {
+            playMenuSound(this.world, MenuSound.Back);
             this.resume(state);
             return;
         }
         this.refreshNote(state);
         this.refreshRestart();
         const action = this._menu.chosenAction(this.world, input, this._actions);
-        if (action !== undefined) this.activate(action, state);
+        if (action === undefined) return;
+        playChoiceSound(this.world, action);
+        this.activate(action, state);
     }
 
     private activate(action: TanksMenuAction, state: TanksState): void {

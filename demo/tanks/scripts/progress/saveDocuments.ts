@@ -1,4 +1,8 @@
 import type {SaveDocument} from "@jsengine/engine/saveData";
+import {campaignProgressData, campaignProgressOf, noCampaignProgress} from "./campaignProgress";
+import type {CampaignProgress} from "./campaignProgress";
+import {lifetimeStatsData, lifetimeStatsOf, noLifetimeStats} from "./lifetimeStats";
+import type {LifetimeStats} from "./lifetimeStats";
 import {emptyHighScoreTables, highScoreTablesData, highScoreTablesOf} from "./highScores";
 import type {HighScoreTables} from "./highScores";
 
@@ -24,7 +28,8 @@ export interface SavedJoinAddresses {
 
 const FIRST_VERSION = 1;
 const NO_RUN = "";
-const NO_RUN_OPTIONS: SavedRunOptions = {difficulty: "", run: NO_RUN};
+export const NO_SAVED_DIFFICULTY = "";
+const NO_RUN_OPTIONS: SavedRunOptions = {difficulty: NO_SAVED_DIFFICULTY, run: NO_RUN};
 const NO_TIPS_SEEN: SavedTips = {seen: false};
 const NO_JOIN_ADDRESSES: SavedJoinAddresses = {last: "", recent: []};
 
@@ -59,6 +64,10 @@ function tipsOf(data: unknown): SavedTips | undefined {
     return {seen: data.seen};
 }
 
+function seenBotStylesOf(data: unknown): Set<string> | undefined {
+    return isRecord(data) && isTextList(data.styles) ? new Set(data.styles) : undefined;
+}
+
 function settingsOf(data: unknown): SavedSettings | undefined {
     return isRecord(data) ? new Map(Object.entries(data)) : undefined;
 }
@@ -74,6 +83,14 @@ export const UNLOCKS_DOCUMENT: SaveDocument<TanksUnlocks> = {
     fallback: noUnlocks,
     read: inFirstVersion(unlocksOf),
     write: unlocks => ({difficulties: [...unlocks.difficulties]}),
+};
+
+export const CAMPAIGN_DOCUMENT: SaveDocument<CampaignProgress> = {
+    key: "campaign",
+    version: FIRST_VERSION,
+    fallback: noCampaignProgress,
+    read: inFirstVersion(campaignProgressOf),
+    write: campaignProgressData,
 };
 
 export const HIGH_SCORES_DOCUMENT: SaveDocument<HighScoreTables> = {
@@ -120,6 +137,22 @@ export const TIPS_DOCUMENT: SaveDocument<SavedTips> = {
     version: FIRST_VERSION,
     fallback: () => NO_TIPS_SEEN,
     read: inFirstVersion(tipsOf),
+};
+
+export const SEEN_BOT_STYLES_DOCUMENT: SaveDocument<Set<string>> = {
+    key: "seenBotStyles",
+    version: FIRST_VERSION,
+    fallback: () => new Set(),
+    read: inFirstVersion(seenBotStylesOf),
+    write: styles => ({styles: [...styles]}),
+};
+
+export const STATS_DOCUMENT: SaveDocument<LifetimeStats> = {
+    key: "stats",
+    version: FIRST_VERSION,
+    fallback: noLifetimeStats,
+    read: inFirstVersion(lifetimeStatsOf),
+    write: lifetimeStatsData,
 };
 
 export const SETTINGS_DOCUMENT: SaveDocument<SavedSettings> = {

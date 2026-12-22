@@ -58,11 +58,11 @@ async function main(): Promise<void> {
     expect(screen().includes("Level 2: Lanes"), "the status line names the level");
     expect(driver.litMarkerCount() === ONE_LIT_PAD, `only the start pad is lit (${driver.litMarkerCount()} lit)`);
     expect(driver.marbleAt(start), "the marble starts on the level's start pad");
-    expect(screen().includes(config.hints.start.keys), "before any tilt the banner says how to play");
+    expect(screen().includes(config.levels[LANES_LEVEL_INDEX].intro ?? config.hints.start.keys), `with a level cleared, the banner shows the line of this one before any tilt ("${driver.bannerShown()}")`);
     expect(hostCommands.playsOf("roll.wav").some(play => play.loop), "the rolling loop starts as a looping voice");
 
     expect(driver.follow(LANES_INTO_THE_LEFT_RAIL, () => playsSinceLoad("bump.wav") > NOTHING), "rolling hard into the left rail plays a bump");
-    expect(driver.bannerShown() === "", `the how-to-play banner goes once the board tilts ("${driver.bannerShown()}")`);
+    expect(driver.bannerShown() === "", `the opening banner goes once the board tilts ("${driver.bannerShown()}")`);
     expect(hostCommands.playsOf("bump.wav").every(play => play.gain > NOTHING && play.gain <= config.bump.volume), `bumps stay within the configured volume (${hostCommands.playsOf("bump.wav").map(play => play.gain.toFixed(2)).join(", ")})`);
     expect(driver.follow(LANES_TO_GAP) && rideLanesPlatform(driver) && driver.follow(LANES_TO_CHECKPOINT, () => playsSinceLoad("checkpoint.wav") > NOTHING), "the marble rolls through the first lanes, rides the platform and reaches the checkpoint");
     driver.step();

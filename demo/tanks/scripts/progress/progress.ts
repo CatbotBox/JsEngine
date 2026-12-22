@@ -3,11 +3,16 @@ import type {World} from "@jsengine/engine/core";
 import {SaveData} from "@jsengine/engine/saveData";
 import type {SaveDocument} from "@jsengine/engine/saveData";
 import {TanksConfig, TanksRunOptions} from "../../generated/config";
+import {addReachedStage, addStageStars, noCampaignProgress} from "./campaignProgress";
+import type {CampaignProgress} from "./campaignProgress";
 import {addHighScore, emptyHighScoreTables, NOT_RANKED} from "./highScores";
 import type {HighScoreEntry, HighScoreTables} from "./highScores";
-import {COOP_HIGH_SCORES_DOCUMENT, COOP_SURVIVAL_HIGH_SCORES_DOCUMENT, HIGH_SCORES_DOCUMENT, noUnlocks, RUN_OPTIONS_DOCUMENT, SURVIVAL_HIGH_SCORES_DOCUMENT, TIPS_DOCUMENT, UNLOCKS_DOCUMENT} from "./saveDocuments";
+import {noLifetimeStats} from "./lifetimeStats";
+import type {LifetimeStats} from "./lifetimeStats";
+import {CAMPAIGN_DOCUMENT, COOP_HIGH_SCORES_DOCUMENT, COOP_SURVIVAL_HIGH_SCORES_DOCUMENT, HIGH_SCORES_DOCUMENT, noUnlocks, RUN_OPTIONS_DOCUMENT, SEEN_BOT_STYLES_DOCUMENT, STATS_DOCUMENT, SURVIVAL_HIGH_SCORES_DOCUMENT, TIPS_DOCUMENT, UNLOCKS_DOCUMENT} from "./saveDocuments";
 import type {SavedSettings, TanksUnlocks} from "./saveDocuments";
-import {firstUnlockedDifficulty, isDifficultyUnlocked} from "./unlocks";
+import type {StageStars} from "./stageStars";
+import {unlockedDifficultyUpTo} from "./unlocks";
 
 export const RecordTable = {
     Solo: "solo",
@@ -21,6 +26,7 @@ export type RecordTable = typeof RecordTable[keyof typeof RecordTable];
 export const RECORD_TABLES: readonly RecordTable[] = [RecordTable.Solo, RecordTable.Coop, RecordTable.Survival, RecordTable.CoopSurvival];
 
 const NEXT_TABLE = 1;
+const NO_ENTRIES = 0;
 
 export interface NewRecord {
     readonly table: RecordTable;
@@ -30,15 +36,23 @@ export interface NewRecord {
 
 export class TanksProgress extends Resource {
     public unlocks: TanksUnlocks = noUnlocks();
+    public campaign: CampaignProgress = noCampaignProgress();
     public highScores: HighScoreTables = emptyHighScoreTables();
     public coopHighScores: HighScoreTables = emptyHighScoreTables();
     public survivalHighScores: HighScoreTables = emptyHighScoreTables();
     public coopSurvivalHighScores: HighScoreTables = emptyHighScoreTables();
     public seenTips = false;
+    public seenBotStyles: Set<string> = new Set();
+    public stats: LifetimeStats = noLifetimeStats();
     public settings: SavedSettings = new Map();
     public newRecord: NewRecord | undefined = undefined;
     public readonly unlockedThisRun: string[] = [];
     public revision = 0;
+}
+
+export function hasPlayedBefore(progress: TanksProgress): boolean {
+    return progress.seenTips || progress.unlocks.difficulties.size > NO_ENTRIES || progress.campaign.size > NO_ENTRIES
+        || RECORD_TABLES.some(table => highScoresOf(progress, table).size > NO_ENTRIES);
 }
 
 export function tanksProgressOf(world: World): TanksProgress {
@@ -57,6 +71,20 @@ export function unlockDifficulty(world: World, name: string): boolean {
     progress.revision++;
     saveDataOf(world).save(UNLOCKS_DOCUMENT, progress.unlocks);
     return true;
+}
+
+function saveCampaign(world: World): void {
+    const progress = tanksProgressOf(world);
+    progress.revision++;
+    saveDataOf(world).save(CAMPAIGN_DOCUMENT, progress.campaign);
+}
+
+export function reachStage(world: World, difficulty: string, stageNumber: number): void {
+    if (addReachedStage(tanksProgressOf(world).campaign, difficulty, stageNumber)) saveCampaign(world);
+}
+
+export function earnStageStars(world: World, difficulty: string, stage: number, stars: StageStars): void {
+    if (addStageStars(tanksProgressOf(world).campaign, difficulty, stage, stars)) saveCampaign(world);
 }
 
 export function highScoresOf(progress: TanksProgress, table: RecordTable): HighScoreTables {
@@ -110,13 +138,23 @@ export function markTipsSeen(world: World): void {
     saveDataOf(world).save(TIPS_DOCUMENT, {seen: true});
 }
 
+export function markBotStyleSeen(world: World, name: string): void {
+    const seen = tanksProgressOf(world).seenBotStyles;
+    seen.add(name);
+    saveDataOf(world).save(SEEN_BOT_STYLES_DOCUMENT, seen);
+}
+
+export function saveLifetimeStats(world: World): void {
+    saveDataOf(world).save(STATS_DOCUMENT, tanksProgressOf(world).stats);
+}
+
 export function saveRunOptions(world: World): void {
-    const config = world.resources.get(TanksConfig), options = world.resources.get(TanksRunOptions);
-    const difficulty = config.difficulties[options.difficulty];
-    if (difficulty !== undefined) saveDataOf(world).save(RUN_OPTIONS_DOCUMENT, {difficulty: difficulty.name, run: options.run});
+    const config = world.resources.get(TanksConfig), options = world.resources.tryGet(TanksRunOptions);
+    const difficulty = options === undefined ? undefined : config.difficulties[options.difficulty];
+    if (options !== undefined && difficulty !== undefined) saveDataOf(world).save(RUN_OPTIONS_DOCUMENT, {difficulty: difficulty.name, run: options.run});
 }
 
 export function keepRunOptionsUnlocked(world: World): void {
     const config = world.resources.get(TanksConfig), options = world.resources.tryGet(TanksRunOptions);
-    if (options !== undefined && !isDifficultyUnlocked(config, tanksProgressOf(world).unlocks, options.difficulty)) options.difficulty = firstUnlockedDifficulty(config);
+    if (options !== undefined) options.difficulty = unlockedDifficultyUpTo(config, tanksProgressOf(world).unlocks, options.difficulty);
 }
