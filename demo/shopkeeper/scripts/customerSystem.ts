@@ -6,11 +6,10 @@ import {PrefabSpawner, requirePrefab} from "@jsengine/engine/scene";
 import {LocalPosition} from "@jsengine/engine/translation";
 import {Customer, ShopDaySummary} from "./components";
 import {ShopSystem} from "./shopSystem";
-import {saveShop} from "./shopSave";
 import {CONFIG_FILE} from "./configFile";
 import {requireValidDifficulties} from "./runOptions";
-import {customersPerDayOf, requireValidEvents} from "./shopEvents";
-import {closeDay, requireValidCustomerKinds, rollCustomer} from "./shopRules";
+import {requireValidEvents} from "./shopEvents";
+import {finishVisit, requireValidCustomerKinds, rollCustomer} from "./shopRules";
 import {playShopSound} from "./shopSounds";
 import {requireValidUpgrades} from "./shopUpgrades";
 import {ShopConfig, ShopPhase, ShopState} from "../generated/config";
@@ -44,7 +43,10 @@ export class ShopCustomerSystem extends ShopSystem {
         if (state.phase === ShopPhase.Waiting) this.spawnCustomer(state);
         this.walkCustomers();
         if (this._arrived.length !== NONE) state.phase = ShopPhase.Haggling;
-        for (const customer of this._departed) this.finishCustomer(customer, state);
+        for (const customer of this._departed) {
+            commandBufferOf(this.world).destroyEntity(customer);
+            finishVisit(this.world);
+        }
         if (SUMMARY_PHASES.includes(state.phase) && this._summaries.entityCountIncludingDisabled() === NONE) this.showDaySummary();
     }
 
@@ -76,17 +78,6 @@ export class ShopCustomerSystem extends ShopSystem {
             animator.play(IDLE_CLIP);
             (customer.leaving ? this._departed : this._arrived).push(entity);
         });
-    }
-
-    private finishCustomer(customer: Entity, state: ShopState): void {
-        commandBufferOf(this.world).destroyEntity(customer);
-        state.customersServed++;
-        if (state.customersServed < customersPerDayOf(this.world.resources.get(ShopConfig), state)) {
-            state.phase = ShopPhase.Waiting;
-            saveShop(this.world);
-            return;
-        }
-        closeDay(this.world);
     }
 
     private showDaySummary(): void {
