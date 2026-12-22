@@ -42,6 +42,7 @@ const SETTLE_FRAMES = 3;
 const START_FRAMES = 2;
 const MAX_WAIT_FRAMES = 600;
 const BANNER_FRAMES = 200;
+const MAX_QUEUED_BANNERS_FRAMES = 3000;
 const FIRST_SCORE = 4321;
 const SECOND_SCORE = 1200;
 const FIRST_WAVE_REACHED = 3;
@@ -99,6 +100,7 @@ const MAGAZINE_TEXT = "MAG ";
 const OVERFLOW_SUFFIX = " more";
 const WIDE_STATUS_TEXT = "   SCORE ";
 const FPS_TEXT = "FPS ";
+const MEDAL_TEXT = "MEDAL EARNED";
 const UNLOCK_TEXT = "UNLOCKED";
 const MAX_PICKS = 5;
 const LIVES_FIELD = "ship.startLives";
@@ -183,8 +185,8 @@ class ProgressRun {
         this.step(SETTLE_FRAMES);
     }
 
-    public runUntil(done: () => boolean): boolean {
-        for (let frame = 0; frame < MAX_WAIT_FRAMES && !done(); frame++) this.step();
+    public runUntil(done: () => boolean, maxFrames: number = MAX_WAIT_FRAMES): boolean {
+        for (let frame = 0; frame < maxFrames && !done(); frame++) this.step();
         return done();
     }
 
@@ -347,10 +349,11 @@ async function checkUnlocks(): Promise<void> {
     expect(run.state.phase === SwarmPhase.Choosing && !run.text().includes(UNLOCK_TEXT), "the unlock banners wait while the augment choice is open");
     for (let pick = 0; pick < MAX_PICKS && run.state.phase === SwarmPhase.Choosing; pick++) run.tap(Key.Num1);
     expect(run.state.phase === SwarmPhase.Playing, `picking closes the augment choice (${run.state.phase})`);
-    expect(run.runUntil(() => run.text().includes(`SHIP UNLOCKED   ${STRIKER}`)) && run.runUntil(() => run.text().includes(`DIFFICULTY UNLOCKED   ${HARD}`)),
+    expect(run.runUntil(() => run.text().includes(`SHIP UNLOCKED   ${STRIKER}`), MAX_QUEUED_BANNERS_FRAMES) && run.runUntil(() => run.text().includes(`DIFFICULTY UNLOCKED   ${HARD}`), MAX_QUEUED_BANNERS_FRAMES),
         "once the choice closes, each later unlock gets its own banner in turn");
+    expect(run.runUntil(() => run.progress.notices.length === 0, MAX_QUEUED_BANNERS_FRAMES), "the medals queued behind them follow");
     run.step(BANNER_FRAMES);
-    expect(!run.text().includes(UNLOCK_TEXT), "the banners go away");
+    expect(!run.text().includes(UNLOCK_TEXT) && !run.text().includes(MEDAL_TEXT), "the banners go away");
     await run.saveData.flush();
     run.world.stop();
 

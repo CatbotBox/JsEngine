@@ -42,7 +42,7 @@ import {BossKind, SwarmConfig, SwarmPhase, SwarmRunOptions, SwarmState} from "..
 import {unlockEverySwarmOption} from "../../support/swarm/progress";
 import {fullLogoRow} from "../../support/swarm/screens";
 import {SaveData} from "../../../src/engine/saveData";
-import {HIGH_SCORES_DOCUMENT} from "../../../demo/swarm/scripts/progress/saveDocuments";
+import {HIGH_SCORES_DOCUMENT, STATS_DOCUMENT} from "../../../demo/swarm/scripts/progress/saveDocuments";
 import {highScoreTable, HighScoreMode} from "../../../demo/swarm/scripts/progress/highScores";
 import {offerAugments} from "../../../demo/swarm/scripts/augments/augmentOffers";
 import {picksOf} from "../../../demo/swarm/scripts/augments/augmentPicks";
@@ -593,6 +593,12 @@ function checkCoopHighScores(server: CoopServer, client: CoopClient, config: Swa
     expect(server.world.resources.tryGet(SaveData) === undefined, "the server keeps no save data");
 }
 
+function checkCoopStats(client: CoopClient, wave: number): void {
+    const stats = client.world.resources.get(SaveData).load(STATS_DOCUMENT);
+    expect(stats.runs === ONE_ENTRY && stats.kills > 0 && stats.bestWave === wave && stats.playTimeMs > 0,
+        `${client.label} saves the team's run once in its own stats (${stats.runs} runs, ${stats.kills} kills, wave ${stats.bestWave}, ${stats.playTimeMs} ms)`);
+}
+
 function projectPlatform(): MemoryPlatform {
     return new MemoryPlatform({fileSource: seededSwarmFiles(nodePlatform().files, SEED)});
 }
@@ -832,6 +838,7 @@ async function main(): Promise<void> {
     expect(left && shipOf(server.world, SECOND_PLAYER) === undefined && shipOf(first.world, SECOND_PLAYER) === undefined,
         "a player leaving removes its ship on the server and on the other player");
     expect(aimMarkersIn(second.world).length === 0, `the player who left keeps no aim marker on its title screen (${describeAimMarkers(second.world)})`);
+    checkCoopStats(second, server.state.wave);
     session.clients.splice(session.clients.indexOf(second), 1);
 
     server.state.lives = LAST_LIFE;
@@ -840,6 +847,7 @@ async function main(): Promise<void> {
     const overShown = await session.runUntil(() => first.state.phase === SwarmPhase.GameOver && first.screen.text().includes("GAME OVER"));
     expect(overShown, "the remaining player sees the game over screen");
     checkCoopHighScores(server, first, config);
+    checkCoopStats(first, server.state.wave);
 
     first.tap(Key.R);
     const restarted = await session.runUntil(() => server.state.phase === SwarmPhase.Playing);
