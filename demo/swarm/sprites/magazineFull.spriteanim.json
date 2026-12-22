@@ -2,10 +2,9 @@
   "format": "jsengine-sprite-animation",
   "version": 1,
   "source": {
-    "sheet": "sprites/magazineFull.pattern.json",
-    "frameWidth": 13,
-    "frameHeight": 13,
-    "spacing": 1
+    "sheet": "sprites/magazineFull.png",
+    "frameWidth": 36,
+    "frameHeight": 36
   },
   "clips": [
     {
@@ -14,9 +13,10 @@
         0,
         1,
         2,
-        3
+        3,
+        4
       ],
-      "frameMs": 45,
+      "frameMs": 36,
       "loop": "Once"
     }
   ]

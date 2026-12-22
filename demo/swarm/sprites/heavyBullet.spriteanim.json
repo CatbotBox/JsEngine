@@ -1,0 +1,267 @@
+{
+  "format": "jsengine-sprite-animation",
+  "version": 1,
+  "source": {
+    "sheet": "sprites/heavyBullet.png",
+    "frameWidth": 22,
+    "frameHeight": 22
+  },
+  "clips": [
+    {
+      "name": "heading0",
+      "frames": [
+        0
+      ],
+      "frameMs": 90,
+      "loop": "Loop"
+    },
+    {
+      "name": "heading1",
+      "frames": [
+        1
+      ],
+      "frameMs": 90,
+      "loop": "Loop"
+    },
+    {
+      "name": "heading2",
+      "frames": [
+        2
+      ],
+      "frameMs": 90,
+      "loop": "Loop"
+    },
+    {
+      "name": "heading3",
+      "frames": [
+        3
+      ],
+      "frameMs": 90,
+      "loop": "Loop"
+    },
+    {
+      "name": "heading4",
+      "frames": [
+        4
+      ],
+      "frameMs": 90,
+      "loop": "Loop"
+    },
+    {
+      "name": "heading5",
+      "frames": [
+        5
+      ],
+      "frameMs": 90,
+      "loop": "Loop"
+    },
+    {
+      "name": "heading6",
+      "frames": [
+        6
+      ],
+      "frameMs": 90,
+      "loop": "Loop"
+    },
+    {
+      "name": "heading7",
+      "frames": [
+        7
+      ],
+      "frameMs": 90,
+      "loop": "Loop"
+    },
+    {
+      "name": "heading8",
+      "frames": [
+        8
+      ],
+      "frameMs": 90,
+      "loop": "Loop"
+    },
+    {
+      "name": "heading9",
+      "frames": [
+        9
+      ],
+      "frameMs": 90,
+      "loop": "Loop"
+    },
+    {
+      "name": "heading10",
+      "frames": [
+        10
+      ],
+      "frameMs": 90,
+      "loop": "Loop"
+    },
+    {
+      "name": "heading11",
+      "frames": [
+        11
+      ],
+      "frameMs": 90,
+      "loop": "Loop"
+    },
+    {
+      "name": "heading12",
+      "frames": [
+        12
+      ],
+      "frameMs": 90,
+      "loop": "Loop"
+    },
+    {
+      "name": "heading13",
+      "frames": [
+        13
+      ],
+      "frameMs": 90,
+      "loop": "Loop"
+    },
+    {
+      "name": "heading14",
+      "frames": [
+        14
+      ],
+      "frameMs": 90,
+      "loop": "Loop"
+    },
+    {
+      "name": "heading15",
+      "frames": [
+        15
+      ],
+      "frameMs": 90,
+      "loop": "Loop"
+    },
+    {
+      "name": "heading16",
+      "frames": [
+        16
+      ],
+      "frameMs": 90,
+      "loop": "Loop"
+    },
+    {
+      "name": "heading17",
+      "frames": [
+        17
+      ],
+      "frameMs": 90,
+      "loop": "Loop"
+    },
+    {
+      "name": "heading18",
+      "frames": [
+        18
+      ],
+      "frameMs": 90,
+      "loop": "Loop"
+    },
+    {
+      "name": "heading19",
+      "frames": [
+        19
+      ],
+      "frameMs": 90,
+      "loop": "Loop"
+    },
+    {
+      "name": "heading20",
+      "frames": [
+        20
+      ],
+      "frameMs": 90,
+      "loop": "Loop"
+    },
+    {
+      "name": "heading21",
+      "frames": [
+        21
+      ],
+      "frameMs": 90,
+      "loop": "Loop"
+    },
+    {
+      "name": "heading22",
+      "frames": [
+        22
+      ],
+      "frameMs": 90,
+      "loop": "Loop"
+    },
+    {
+      "name": "heading23",
+      "frames": [
+        23
+      ],
+      "frameMs": 90,
+      "loop": "Loop"
+    },
+    {
+      "name": "heading24",
+      "frames": [
+        24
+      ],
+      "frameMs": 90,
+      "loop": "Loop"
+    },
+    {
+      "name": "heading25",
+      "frames": [
+        25
+      ],
+      "frameMs": 90,
+      "loop": "Loop"
+    },
+    {
+      "name": "heading26",
+      "frames": [
+        26
+      ],
+      "frameMs": 90,
+      "loop": "Loop"
+    },
+    {
+      "name": "heading27",
+      "frames": [
+        27
+      ],
+      "frameMs": 90,
+      "loop": "Loop"
+    },
+    {
+      "name": "heading28",
+      "frames": [
+        28
+      ],
+      "frameMs": 90,
+      "loop": "Loop"
+    },
+    {
+      "name": "heading29",
+      "frames": [
+        29
+      ],
+      "frameMs": 90,
+      "loop": "Loop"
+    },
+    {
+      "name": "heading30",
+      "frames": [
+        30
+      ],
+      "frameMs": 90,
+      "loop": "Loop"
+    },
+    {
+      "name": "heading31",
+      "frames": [
+        31
+      ],
+      "frameMs": 90,
+      "loop": "Loop"
+    }
+  ]
+}

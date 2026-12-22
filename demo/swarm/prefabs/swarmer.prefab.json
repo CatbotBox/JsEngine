@@ -30,6 +30,14 @@
           "tint": "#ffffff",
           "opacity": 1
         },
+        "TurningArt": {
+          "animation": {
+            "path": "sprites/swarmer.spriteanim.json"
+          },
+          "facing": "Travel",
+          "turnRadPerSecond": 9,
+          "debrisTint": "#ff3f7f"
+        },
         "LocalToWorld": {},
         "RenderBounds": {},
         "Enemy": {

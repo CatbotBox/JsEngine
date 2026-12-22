@@ -1,0 +1,22 @@
+{
+  "format": "jsengine-sprite-animation",
+  "version": 1,
+  "source": {
+    "sheet": "sprites/shard.png",
+    "frameWidth": 6,
+    "frameHeight": 6
+  },
+  "clips": [
+    {
+      "name": "heading0",
+      "frames": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "frameMs": 90,
+      "loop": "Loop"
+    }
+  ]
+}

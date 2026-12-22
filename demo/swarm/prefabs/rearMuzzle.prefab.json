@@ -21,7 +21,7 @@
         },
         "SpriteAnimator": {
           "animation": {
-            "path": "sprites/rearMuzzle.spriteanim.json"
+            "path": "sprites/muzzle.spriteanim.json"
           },
           "clip": "flash",
           "speed": 1,

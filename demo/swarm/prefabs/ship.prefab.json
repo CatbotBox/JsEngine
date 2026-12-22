@@ -36,6 +36,14 @@
           "tint": "#ffffff",
           "opacity": 1
         },
+        "TurningArt": {
+          "animation": {
+            "path": "sprites/interceptor.spriteanim.json"
+          },
+          "facing": "Steered",
+          "turnRadPerSecond": 16,
+          "debrisTint": "#50b8ff"
+        },
         "LocalToWorld": {},
         "RenderBounds": {},
         "Ship": {

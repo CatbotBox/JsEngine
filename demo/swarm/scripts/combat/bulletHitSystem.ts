@@ -1,3 +1,4 @@
+import {WHITE_RGB} from "@jsengine/engine/rendering";
 import {commandBufferOf, NetworkRoles, System} from "@jsengine/engine/core";
 import type {Entity, EntityCommandBuffer} from "@jsengine/engine/core";
 import {AfterPhysicsSystemGroup, PhysicsWorld, SphereCollider} from "@jsengine/engine/physics";
@@ -83,7 +84,7 @@ export class BulletHitSystem extends System {
             if (enemy !== undefined) this.damage(state, buffer, entity, enemy, damage);
         }
         if (!presentsEffects(this.world)) return;
-        spawnExplosionAt(buffer, this.world, x, y);
+        spawnExplosionAt(buffer, this.world, x, y, WHITE_RGB);
         playBurstSound(this.world);
     }
 

@@ -2,10 +2,9 @@
   "format": "jsengine-sprite-animation",
   "version": 1,
   "source": {
-    "sheet": "sprites/explosion.pattern.json",
-    "frameWidth": 5,
-    "frameHeight": 5,
-    "spacing": 1
+    "sheet": "sprites/explosion.png",
+    "frameWidth": 36,
+    "frameHeight": 36
   },
   "clips": [
     {
@@ -14,9 +13,13 @@
         0,
         1,
         2,
-        3
+        3,
+        4,
+        5,
+        6,
+        7
       ],
-      "frameMs": 60,
+      "frameMs": 40,
       "loop": "Once"
     }
   ]
