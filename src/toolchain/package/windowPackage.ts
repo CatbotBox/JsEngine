@@ -1,12 +1,11 @@
 import {FuseV1Options, FuseVersion, flipFuses} from "@electron/fuses";
 import {packager} from "@electron/packager";
-import {copyFileSync, cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync} from "fs";
+import {copyFileSync, cpSync, mkdirSync, readFileSync, rmSync, writeFileSync} from "fs";
 import {join} from "path";
 import {deflateRawSync} from "zlib";
 import type {PackagedLaunch} from "../../editor/desktop";
 import {fileSafeNameOf} from "../../engine/platform";
-import {CliError} from "../cliArguments";
-import {APP_ICON_DIRECTORY, APP_ICON_ICNS_FILE, APP_ICON_ICO_FILE, APP_ICON_PNG_FILE, bundleMainProcess, PROJECT_ICON_FOLDER} from "../build/windowBuild";
+import {APP_ICON_ICNS_FILE, APP_ICON_ICO_FILE, APP_ICON_PNG_FILE, bundleMainProcess, projectIconFilePath} from "../build/windowBuild";
 import {readProjectManifest} from "../project";
 import {projectSlug, slugOf} from "../projectLayout";
 import {builtProjectSite} from "../projectSites";
@@ -27,7 +26,6 @@ const PLATFORM = process.platform;
 const ARCH = process.arch;
 const WORD_SEPARATORS = / +/g;
 const ZIP_EXTENSION = ".zip";
-const ICON_GENERATOR_COMMAND = "bun scripts/generateAppIcon.ts";
 
 const ICON_FILES_BY_PLATFORM: Readonly<Partial<Record<NodeJS.Platform, string>>> = {
     win32: APP_ICON_ICO_FILE,
@@ -71,16 +69,8 @@ function productFor(project: string): Product {
     };
 }
 
-function iconFilePath(project: string, fileName: string): string {
-    const projectIcon = join(project, PROJECT_ICON_FOLDER, fileName);
-    if (existsSync(projectIcon)) return projectIcon;
-    const path = join(APP_ICON_DIRECTORY, fileName);
-    if (!existsSync(path)) throw new CliError(`${repoRelative(path)} is missing; run ${ICON_GENERATOR_COMMAND}`);
-    return path;
-}
-
 function iconPath(project: string): string {
-    return iconFilePath(project, ICON_FILES_BY_PLATFORM[PLATFORM] ?? APP_ICON_PNG_FILE);
+    return projectIconFilePath(project, ICON_FILES_BY_PLATFORM[PLATFORM] ?? APP_ICON_PNG_FILE);
 }
 
 function fusedBinaryPath(packagedDirectory: string, product: Product): string {
@@ -114,7 +104,7 @@ async function stageApp(project: string, page: string, product: Product): Promis
         author: product.author,
         main: "main.js",
     }, null, 2));
-    copyFileSync(iconFilePath(project, APP_ICON_PNG_FILE), join(STAGING, STAGED_WINDOW_ICON_FILE));
+    copyFileSync(projectIconFilePath(project, APP_ICON_PNG_FILE), join(STAGING, STAGED_WINDOW_ICON_FILE));
     cpSync(site, join(STAGING, STAGED_SITE_FOLDER, projectSlug(project)), {recursive: true, filter: source => !source.endsWith(SOURCE_MAP_EXTENSION)});
 }
 
@@ -127,7 +117,7 @@ function zipRelease(packagedDirectory: string, product: Product): string {
 
 export function checkWindowPackageInputs(project: string): void {
     iconPath(project);
-    iconFilePath(project, APP_ICON_PNG_FILE);
+    projectIconFilePath(project, APP_ICON_PNG_FILE);
 }
 
 export async function packageWindow(options: WindowPackageOptions): Promise<void> {

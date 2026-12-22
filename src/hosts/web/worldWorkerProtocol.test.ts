@@ -116,6 +116,8 @@ describe("world worker protocol", () => {
         expect(isWorldToPageMessage({type: "pixelFrame", frame: pixelFrame(1, 1)})).toBe(true);
         expect(isWorldToPageMessage({type: "status", text: "Loading"})).toBe(true);
         expect(isWorldToPageMessage({type: "ready"})).toBe(true);
+        expect(isWorldToPageMessage({type: "gpuUnavailable", message: "no adapter"})).toBe(true);
+        expect(isWorldToPageMessage({type: "gpuUnavailable"})).toBe(false);
         expect(isWorldToPageMessage({type: "inputEvents", events: []})).toBe(false);
         expect(isWorldToPageMessage(null)).toBe(false);
         expect(isWorldToPageMessage("frame")).toBe(false);
@@ -146,6 +148,17 @@ describe("world worker protocol", () => {
         expect(isPageToWorldMessage({type: "init", columns: 100, rows: 30})).toBe(false);
         expect(isPageToWorldMessage({type: "resize", columns: 100, rows: 30})).toBe(false);
         expect(isPageToWorldMessage({type: "resize", surface: {kind: "pixels", widthPx: "64", heightPx: 32}})).toBe(false);
+    });
+
+    test("init may say how its host runs the world, free running or polled, and a polled world's host sends triggers", () => {
+        expect(isPageToWorldMessage({...INIT, runMode: {kind: "freeRunning"}})).toBe(true);
+        expect(isPageToWorldMessage({...INIT, runMode: {kind: "polled", repeat: "once"}})).toBe(true);
+        expect(isPageToWorldMessage({...INIT, runMode: {kind: "polled", repeat: "untilRemoved"}})).toBe(true);
+        expect(isPageToWorldMessage({...INIT, runMode: {kind: "polled"}})).toBe(false);
+        expect(isPageToWorldMessage({...INIT, runMode: {kind: "synchronous", repeat: "once"}})).toBe(false);
+        expect(isPageToWorldMessage({...INIT, runMode: "polled"})).toBe(false);
+        expect(isPageToWorldMessage({type: "trigger"})).toBe(true);
+        expect(isWorldToPageMessage({type: "trigger"})).toBe(false);
     });
 
     test("init may carry the page's query string, and the worker's page connection exposes it", async () => {

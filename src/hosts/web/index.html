@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>JsEngine</title>
     <meta name="description" content="A TypeScript ECS game engine that renders to a grid of terminal cells: ANSI escape codes in a real terminal, a canvas in the browser.">
+    <link rel="icon" href="favicon.ico">
     <script src="coi-serviceworker.js"></script>
     <style>
         html, body {
@@ -202,6 +203,27 @@
                 <dt>esc</dt><dd>stop</dd>
             </dl>
             <span class="play">Play 3D</span>
+        </a>
+        <a class="card" href="tanks/">
+            <h2>Tanks</h2>
+            <p>A top-down tank battle: drive through a block arena, pick up power-ups and outlast the bot tanks across
+                a campaign of stages.</p>
+            <dl>
+                <dt>wasd, arrows</dt><dd>drive, turn</dd>
+                <dt>space</dt><dd>fire</dd>
+                <dt>esc</dt><dd>pause, back</dd>
+            </dl>
+            <span class="play">Play Tanks</span>
+        </a>
+        <a class="card" href="marble/">
+            <h2>Marble</h2>
+            <p>Tilt a 3D maze board and roll the marble home, level after level, racing for medals and gems.</p>
+            <dl>
+                <dt>wasd, arrows</dt><dd>tilt the board</dd>
+                <dt>r</dt><dd>restart the level</dd>
+                <dt>esc p</dt><dd>pause</dd>
+            </dl>
+            <span class="play">Play Marble</span>
         </a>
     </div>
     <p class="backends">The same games on the pixels backend, an RGBA framebuffer drawn onto the canvas instead of

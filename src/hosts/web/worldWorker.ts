@@ -1,3 +1,4 @@
+import {GpuUnavailableError} from "./gpuUnavailableError";
 import {PageConnection} from "./worldWorkerPlatform";
 import {PreloadedFileSource} from "./preloadedFileSource";
 import type {WorldWorkerScope} from "./worldWorkerPlatform";
@@ -8,7 +9,7 @@ export function runWorldWorker(start: (page: PageConnection, files: PreloadedFil
         try {
             await start(page, files);
         } catch (error) {
-            console.error(error);
+            if (!(error instanceof GpuUnavailableError)) console.error(error);
             page.fail(error);
         }
     });

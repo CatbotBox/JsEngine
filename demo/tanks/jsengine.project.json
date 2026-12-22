@@ -67,10 +67,10 @@
   },
   "targets": {
     "web": {
-      "backend": "pixels"
+      "backend": "gpu"
     },
     "window": {
-      "backend": "pixels"
+      "backend": "gpu"
     },
     "terminal": {},
     "server": {

@@ -3,12 +3,14 @@ import {GamepadButton} from "../../engine/input/gamepadButton";
 import type {TouchControlsLayout, TouchControlsLayoutButton} from "../../engine/input/touchControlsCommandDecoding";
 import {DEFAULT_GYRO_DEADZONE_DEGREES, DEFAULT_GYRO_FULL_TILT_DEGREES, TouchGyroDirection, TouchGyroStick} from "../../engine/input/touchControlsGyro";
 import {FIT_RESERVED_TO_CONTROLS, TouchControlsPlacement} from "../../engine/input/touchControlsPlacement";
+import {TouchControlsOrientation} from "../../engine/input/touchControlsOrientation";
 import {TouchControlsVisibility} from "../../engine/input/touchControlsVisibility";
 import {HALF} from "../../engine/math/units";
 import {NO_RESERVED_AREA, reservedTouchAreaOf, reservesColumns, sameReservedArea} from "./touchControlsReservedArea";
 import type {ReservedTouchArea} from "./touchControlsReservedArea";
 import {touchControlSizesOf} from "./touchControlsSizes";
 
+const NO_STICK_LABEL = "";
 const LANDSCAPE_WIDTH_PX = 800;
 const LANDSCAPE_HEIGHT_PX = 400;
 const SIZES = touchControlSizesOf(LANDSCAPE_WIDTH_PX, LANDSCAPE_HEIGHT_PX);
@@ -46,10 +48,13 @@ function besideLayout(overrides: Partial<TouchControlsLayout> = {}): TouchContro
         visibility: TouchControlsVisibility.Auto,
         leftStick: true,
         rightStick: false,
+        leftStickLabel: NO_STICK_LABEL,
+        rightStickLabel: NO_STICK_LABEL,
         opacity: HALF,
         gyro: NO_GYRO,
         placement: TouchControlsPlacement.Beside,
         reservedCssPx: FIT_RESERVED_TO_CONTROLS,
+        orientation: TouchControlsOrientation.Any,
         buttons: [],
         ...overrides,
     };

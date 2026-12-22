@@ -9,13 +9,14 @@ import {
     parseSceneDocument,
     SCENE_DOCUMENT_FORMAT,
     SCENE_DOCUMENT_VERSION,
-    SceneLoadCancelledError,
-    SceneLoader,
+    SceneLoadTask,
     SceneManager,
+    startSceneLoad,
 } from "../../../engine/scene";
-import {ask, byName, childrenOf, disposeEditorWorlds, editorWorld, failureOf} from "./editorServiceTestHarness";
+import {createSystems} from "../../../engine/core";
+import {RunOptions, runningTasksOf, TASK_SYSTEMS, worldTaskEntityOf} from "../../../engine/tasks";
+import {ask, byName, childrenOf, disposeEditorWorlds, editorWorld, failureOf, framesPass} from "./editorServiceTestHarness";
 import type {Harnessed} from "./editorServiceTestHarness";
-import {linkChild} from "../hierarchyEditing";
 
 const LEVEL_PATH = "scenes/level.scene.json";
 const OTHER_PATH = "scenes/other.scene.json";
@@ -59,7 +60,6 @@ function enemy(world: World): Entity {
     const em = world.entityManager;
     const root = em.createEntity("Enemy", [new LocalPosition(0, 0, 0), new LocalToWorld()]);
     const gun = em.createEntity("Gun", [new LocalPosition(1, 0, 0), new LocalToWorld(), new Parent(root)]);
-    linkChild(world, gun, root);
     return root;
 }
 
@@ -140,8 +140,6 @@ describe("editor scenes", () => {
 const THIRD_PATH = "scenes/third.scene.json";
 const STOP_FIRST_TEXT = "stop it first";
 const RENAMED_PATH = "scenes/renamed.scene.json";
-const LOAD_APPLIED = "applied";
-const LOAD_CANCELLED = "cancelled";
 const EMPTY_TEXT = JSON.stringify({format: SCENE_DOCUMENT_FORMAT, version: SCENE_DOCUMENT_VERSION, entities: []});
 
 function listing(harnessed: Harnessed) {
@@ -304,16 +302,23 @@ describe("editor multi-scene editing", () => {
         expect((await failureOf(ask(harnessed, {op: "loadScene", sceneText: OTHER_TEXT, path: THIRD_PATH, additive: true}))).includes(STOP_FIRST_TEXT)).toBe(true);
     });
 
-    test("a scene load the game started in play that finishes after Stop is cancelled and leaves the restored edit scene alone", async () => {
+    test("scene loads the game started in play, on an edit scene entity or the world task entity, are cancelled by Stop and leave the restored edit scene alone", async () => {
         let finishPreloads: () => void = () => undefined;
         const preloadsFinishWhen = new Promise<void>(finish => finishPreloads = finish);
-        const harnessed = editorWorld(undefined, {files: {[OTHER_PATH]: OTHER_TEXT}, preloadsFinishWhen});
+        const harnessed = editorWorld(world => createSystems(world, TASK_SYSTEMS), {files: {[OTHER_PATH]: OTHER_TEXT}, preloadsFinishWhen, gameplaySystems: TASK_SYSTEMS});
         const level = (await ask(harnessed, {op: "loadScene", sceneText: LEVEL_TEXT, path: LEVEL_PATH})).sceneId;
         await ask(harnessed, {op: "setMode", mode: "play"});
-        const gameplayLoad = harnessed.world.resources.get(SceneLoader).load(OTHER_PATH);
+        const world = harnessed.world;
+        const door = byName((await listing(harnessed)).entities, "Door")!.entity;
+        startSceneLoad(world, world.entityManager, door, OTHER_PATH);
+        startSceneLoad(world, world.entityManager, worldTaskEntityOf(world), OTHER_PATH, {mode: "additive"});
+        await framesPass(harnessed);
         await ask(harnessed, {op: "setMode", mode: "edit"});
+        expect([world.entityManager.hasComponent(door, SceneLoadTask), world.entityManager.hasComponent(door, RunOptions), runningTasksOf(world).registeredCount]).toEqual([false, false, 0]);
         finishPreloads();
-        expect(await gameplayLoad.then(() => LOAD_APPLIED, error => error instanceof SceneLoadCancelledError ? LOAD_CANCELLED : String(error))).toBe(LOAD_CANCELLED);
+        await ask(harnessed, {op: "setMode", mode: "play"});
+        await framesPass(harnessed);
+        await ask(harnessed, {op: "setMode", mode: "edit"});
         const listed = await listing(harnessed);
         expect(listed.entities.map(entity => entity.name)).toEqual(["Level", "Door"]);
         expect(listed.scenes).toEqual([{id: level, path: LEVEL_PATH}]);

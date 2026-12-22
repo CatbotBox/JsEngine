@@ -3,13 +3,13 @@ import type {EntityWriteOptions} from "../core/entityWriteOptions";
 import {Vec2} from "../math/types/vec";
 import type {ReadonlyVec} from "../math/types/vec";
 import {UiOffset} from "../ui/node/uiOffset";
-import {startVectorTween, Tween} from "./tween";
-import type {TweenStartOptions} from "./tween";
+import {startVectorTween, TweenComponent} from "./tweenComponent";
+import type {TweenStartOptions} from "./tweenComponent";
 import {TweenUiOffsetCurve} from "./tweenUiOffsetCurve";
 
 const NO_START_OPTIONS: TweenStartOptions<ReadonlyVec<2>> = {};
 
-export class TweenUiOffset extends Tween {
+export class TweenUiOffset extends TweenComponent {
     static readonly requires = [UiOffset];
 
     public readonly from: Vec2 = Vec2.alloc();

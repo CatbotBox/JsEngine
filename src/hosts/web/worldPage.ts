@@ -1,7 +1,7 @@
 import {WINDOW_CLOSE_REQUEST_EVENT} from "../../engine/hostWindow/desktopWindowRoutes";
 import type {WindowCloseAnswer} from "../../engine/hostWindow/desktopWindowRoutes";
 import type {LeaveConfirmation, QuitRequestAnswer} from "../../engine/platform/platform";
-import {connectWorldWorker} from "./worldWorkerPage";
+import {connectWorldWorker, displayBackendOf} from "./worldWorkerPage";
 import type {WorldWorkerPage} from "./worldWorkerPage";
 import type {WorldDisplay} from "./worldDisplay";
 import {projectPathsIn, siteFolderOf, takeDevDataAssetsChanges} from "./devReload";
@@ -10,15 +10,22 @@ import {installDomInput} from "./domInput";
 import {DomUiHost} from "./domUiHost";
 import type {DomUiHostDisplay} from "./domUiHost";
 import type {PageHostFeature} from "./pageHostFeature";
-import {pageSessionStorage, reloadWithPixelsBackend, showGpuDeviceLostNotice, takeGpuDeviceLostNotice} from "./gpuDeviceLostReload";
+import {gpuStartupFallbackNotice, pageSessionStorage, reloadWithPixelsBackend, showGpuDeviceLostNotice, takeGpuDeviceLostNotice} from "./gpuDeviceLostReload";
 
 declare const JSENGINE_DEV_RELOAD: boolean;
 
-export type PageDisplay = WorldDisplay & DomUiHostDisplay;
+export type PageDisplay = WorldDisplay & DomUiHostDisplay & {dispose(): void};
 
 export type PageDisplayFactory = (container: HTMLElement, search: string) => PageDisplay;
 
+export interface WorldPageLaunch {
+    readonly workerUrl: string;
+    readonly createDisplay: PageDisplayFactory;
+}
+
 const NO_PAGE_HOST_FEATURES: readonly PageHostFeature[] = [];
+const NO_GPU_STARTUP_FALLBACK = undefined;
+const PAGE_HIDE_EVENT = "pagehide";
 
 export const WORKER_ANSWER_WAIT_MS = 1000;
 export const LEAVE_PROMPT_TEXT = "There are unsaved changes.";
@@ -63,11 +70,13 @@ export class PageLeaving {
         return this.guarding;
     }
 
-    public follow(page: LeavingPage): void {
-        this.window.addEventListener(WINDOW_CLOSE_REQUEST_EVENT, event => this.closeRequested(event, page));
+    public follow(page: LeavingPage): () => void {
+        const closeRequested = (event: LeavingEvent): void => this.closeRequested(event, page);
+        this.window.addEventListener(WINDOW_CLOSE_REQUEST_EVENT, closeRequested);
         page.onQuitAnswer(answer => this.answered(answer));
         page.onLeaveConfirmation(confirmation => this.confirmLeaving(confirmation));
         page.onClose(() => this.confirmLeaving("allow"));
+        return () => this.window.removeEventListener(WINDOW_CLOSE_REQUEST_EVENT, closeRequested);
     }
 
     public quit(): void {
@@ -114,39 +123,62 @@ function warnOnConsole(notice: string): void {
     console.warn(notice);
 }
 
-export function startWorldPage(workerUrl: string, name: string, createDisplay: PageDisplayFactory, features: readonly PageHostFeature[] = NO_PAGE_HOST_FEATURES): void {
+export function startWorldPage(
+    workerUrl: string, name: string, createDisplay: PageDisplayFactory, features: readonly PageHostFeature[] = NO_PAGE_HOST_FEATURES, gpuStartupFallbackOrNone?: WorldPageLaunch,
+): void {
     const play = document.getElementById("play")!;
     showGpuDeviceLostNotice(play, takeGpuDeviceLostNotice(pageSessionStorage()), warnOnConsole);
     play.addEventListener("click", () => {
         play.remove();
-        for (const feature of features) feature.unlock?.();
-        start(workerUrl, name, createDisplay, features);
+        unlockFeatures(features);
+        start({workerUrl, createDisplay}, name, features, gpuStartupFallbackOrNone);
     }, {once: true});
+    play.focus();
 }
 
-function start(workerUrl: string, name: string, createDisplay: PageDisplayFactory, features: readonly PageHostFeature[]): void {
+function unlockFeatures(features: readonly PageHostFeature[]): void {
+    for (const feature of features) feature.unlock?.();
+}
+
+function start(launch: WorldPageLaunch, name: string, features: readonly PageHostFeature[], gpuStartupFallbackOrNone: WorldPageLaunch | undefined): void {
     const container = document.getElementById("terminal")!;
-    const display = createDisplay(container, location.search);
+    const display = launch.createDisplay(container, location.search);
     const uiHost = new DomUiHost(container, display);
-    const worker = new Worker(workerUrl, {type: "module"});
+    const worker = new Worker(launch.workerUrl, {type: "module"});
     const leaving = new PageLeaving(window);
+    const startFallback = (fallback: WorldPageLaunch, message: string): void => {
+        warnOnConsole(gpuStartupFallbackNotice(message));
+        tearDown();
+        display.dispose();
+        uiHost.dispose();
+        unlockFeatures(features);
+        start(fallback, name, features, NO_GPU_STARTUP_FALLBACK);
+    };
     const page = connectWorldWorker(display, worker, {
         name,
         requestedRasterWorkers: requestedRasterWorkersFromQuery(location.search),
         query: location.search,
         onQuit: () => leaving.quit(),
         onGpuDeviceLost: message => reloadWithPixelsBackend(message, location, pageSessionStorage(), warnOnConsole),
+        ...(gpuStartupFallbackOrNone === undefined ? {} : {onGpuStartupFailure: (message: string) => startFallback(gpuStartupFallbackOrNone, message)}),
         uiHost,
     });
-    leaving.follow(page);
-    installDomInput(container, {sink: page.input, cellArea: () => display.cellArea(), copyText: () => uiHost.copyText});
+    const stopFollowing = leaving.follow(page);
+    const uninstallInput = installDomInput(container, {sink: page.input, cellArea: () => display.cellArea(), copyText: () => uiHost.copyText});
+    const exitOnPageHide = (): void => page.exit();
+    const tearDown = (): void => {
+        stopFollowing();
+        uninstallInput();
+        window.removeEventListener(PAGE_HIDE_EVENT, exitOnPageHide);
+    };
     const uninstalls: (() => void)[] = [];
     for (const feature of features) uninstalls.push(feature.install({container, page}));
     page.onClose(() => {
         for (const uninstall of uninstalls) uninstall();
     });
-    window.addEventListener("pagehide", () => page.exit());
+    window.addEventListener(PAGE_HIDE_EVENT, exitOnPageHide);
+    document.documentElement.dataset.renderBackend = displayBackendOf(display);
     if (typeof JSENGINE_DEV_RELOAD === "undefined" || !JSENGINE_DEV_RELOAD) return;
-    const siteFolder = siteFolderOf(workerUrl, location.href);
+    const siteFolder = siteFolderOf(launch.workerUrl, location.href);
     takeDevDataAssetsChanges(window, change => page.reloadDataAssets(projectPathsIn(siteFolder, change.paths)));
 }

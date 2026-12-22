@@ -63,7 +63,7 @@ export class ConfirmDialog {
     }
 
     public answer(world: World, input: Input, actions: ProjectInputActions): ConfirmAnswer {
-        if (!this._menu.settle(world)) return ConfirmAnswer.Pending;
+        if (!this._menu.isSpawned(world)) return ConfirmAnswer.Pending;
         if (this._focusPending && this._finder.focus(world, this._choices.cancel)) this._focusPending = false;
         const chosen = enabledMenuButtonOf(world, chosenMenuEntity(world, input, actions.menuConfirm))?.action;
         if (chosen === this._choices.confirm) return ConfirmAnswer.Confirmed;

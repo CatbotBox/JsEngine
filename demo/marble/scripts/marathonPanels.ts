@@ -73,7 +73,7 @@ export class MarbleMarathonSystem extends System {
             if (state.celebrationRemainingMs <= CELEBRATION_OVER_MS) this.open(config, marathon);
             return;
         }
-        if (!this._menu.settle(this.world)) return;
+        if (!this._menu.isSpawned(this.world)) return;
         if (this._revealPending) {
             this.reveal(state, config, marathon);
             return;

@@ -19,7 +19,7 @@ import {difficultyAt, isDifficulty, shipModelAt} from "./runOptions";
 import {KillEffects} from "../fx/popups";
 import {titleChoiceUnlocked} from "../ui/title/titleMenu";
 import {SwarmControlSystem} from "./controlSystem";
-import {loadSceneLoggingFailures, reloadSwarmState, SwarmRunRequests, TITLE_SCENE_FILE} from "./runTransitions";
+import {loadSwarmScene, reloadSwarmState, SwarmRunRequests, swarmSceneLoading, TITLE_SCENE_FILE} from "./runTransitions";
 
 const GAMEPLAY_SCENE_FILE = "scenes/main.scene.json";
 const NO_FIRE_COOLDOWN_MS = 0;
@@ -46,7 +46,6 @@ export class SwarmGameFlowSystem extends System {
     private _players = this.createEntityQuery([Ship, Ghost]);
     private _playerCommands = this.createEntityQuery([Ship, ShipCommand, Ghost]);
     private _actions!: ProjectInputActions;
-    private _sceneLoading = false;
     private _restartRequested = false;
     private _everyShipChose = true;
     private _startingWaitMs = NO_WAIT_MS;
@@ -113,9 +112,9 @@ export class SwarmGameFlowSystem extends System {
         }
         const startPressed = this.world.resources.get(Input).actionPressed(this._actions.start);
         const menuOpen = this._settingsMenus.hasEntity() || this._coopMenus.hasEntity();
-        if (state.phase === SwarmPhase.Title && !menuOpen && !this._sceneLoading && startPressed && titleChoiceUnlocked(this.world)) {
+        if (state.phase === SwarmPhase.Title && !menuOpen && !swarmSceneLoading(this.world) && startPressed && titleChoiceUnlocked(this.world)) {
             this.clearField(state);
-            this.loadScene(GAMEPLAY_SCENE_FILE);
+            loadSwarmScene(this.world, GAMEPLAY_SCENE_FILE);
             if (presentsEffects(this.world)) playUiConfirmSound(this.world);
             return;
         }
@@ -124,7 +123,7 @@ export class SwarmGameFlowSystem extends System {
 
     private hostGame(state: SwarmState): void {
         if (!this.gameplaySceneReady()) {
-            if (!this._sceneLoading) this.loadScene(GAMEPLAY_SCENE_FILE);
+            if (!swarmSceneLoading(this.world)) loadSwarmScene(this.world, GAMEPLAY_SCENE_FILE);
             return;
         }
         if (this._players.entityCountIncludingDisabled() === 0) {
@@ -195,20 +194,13 @@ export class SwarmGameFlowSystem extends System {
     }
 
     private gameplaySceneReady(): boolean {
-        return !this._sceneLoading && this.world.resources.get(SceneLoader).active()?.path === GAMEPLAY_SCENE_FILE;
-    }
-
-    private loadScene(path: string): void {
-        this._sceneLoading = true;
-        void loadSceneLoggingFailures(this.world, path).finally(() => {
-            this._sceneLoading = false;
-        });
+        return !swarmSceneLoading(this.world) && this.world.resources.get(SceneLoader).active()?.path === GAMEPLAY_SCENE_FILE;
     }
 
     private returnToTitle(state: SwarmState): void {
         this.clearEntities();
         reloadSwarmState(this.world, state);
-        this.loadScene(TITLE_SCENE_FILE);
+        loadSwarmScene(this.world, TITLE_SCENE_FILE);
     }
 
     private clearField(state: SwarmState): void {

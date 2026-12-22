@@ -82,6 +82,7 @@ export const INPUT_MAP_ACTION_FIELD_TYPE: StructFieldType = {
         .list("buttons", POINTER_BUTTON_FIELD_TYPE)
         .list("gamepadButtons", GAMEPAD_BUTTON_FIELD_TYPE)
         .list("gamepadAxes", GAMEPAD_AXIS_BINDING_FIELD_TYPE)
+        .boolean("taps")
         .build(),
     create: () => new InputMapAction(),
 };

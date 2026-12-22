@@ -9,12 +9,12 @@ import {SwarmPauseAction, SwarmPauseButton, SwarmPauseMenu, SwarmPauseNote} from
 import {SwarmSettingsMenu} from "../settings/settingsComponents";
 import {SwarmConfig, SwarmState} from "../../../generated/config";
 import {isConnectedClient, isNetworked, isPlayPhase, SWARM_CONFIG_FILE} from "../../session";
-import {loadSceneLoggingFailures, reloadSwarmState, SwarmRunRequests, TITLE_SCENE_FILE} from "../../flow/runTransitions";
+import {loadSwarmScene, reloadSwarmState, SwarmRunRequests, TITLE_SCENE_FILE} from "../../flow/runTransitions";
 import {SwarmControlSystem} from "../../flow/controlSystem";
 import {SwarmSettingsMenuSystem} from "../settings/settingsMenu";
 import {playUiConfirmSound} from "../../audio/cueSounds";
 import {SimulationFreeze} from "./simulationFreeze";
-import {clickedPauseAction, enabledPauseActionOf, movePauseFocus, NEXT_BUTTON, orderMenuChildren, PREVIOUS_BUTTON} from "./pauseMenuButtons";
+import {clickedPauseAction, enabledPauseActionOf, movePauseFocus, NEXT_BUTTON, PREVIOUS_BUTTON} from "./pauseMenuButtons";
 import {leaveCoop} from "../coop/coopSession";
 import {hostingNoteOf} from "../coop/hostAddresses";
 
@@ -36,7 +36,6 @@ export class SwarmPauseMenuSystem extends System {
     private readonly _freeze = new SimulationFreeze();
     private readonly _buttonOrder: Entity[] = [];
     private _open = false;
-    private _childOrderPending = false;
     private _menuRoot: Entity = NULL_ENTITY;
     private _menuEntities: readonly Entity[] = NO_MENU_ENTITIES;
     private _focusPending: SwarmPauseAction | undefined;
@@ -94,7 +93,6 @@ export class SwarmPauseMenuSystem extends System {
             playUiConfirmSound(this.world);
             return;
         }
-        if (this._childOrderPending && orderMenuChildren(this.world, this._menuEntities)) this._childOrderPending = false;
         this.refreshNote();
         this.refreshRestart();
         if (this._focusPending !== undefined && this.focusButton(this._focusPending)) this._focusPending = undefined;
@@ -145,7 +143,6 @@ export class SwarmPauseMenuSystem extends System {
         this._menuRoot = spawned.root;
         this._menuEntities = spawned.entities;
         this._open = true;
-        this._childOrderPending = true;
         this._focusPending = focus;
         state.paused = !isNetworked(this.world);
     }
@@ -158,7 +155,6 @@ export class SwarmPauseMenuSystem extends System {
         this._menuEntities = NO_MENU_ENTITIES;
         this._menuRoot = NULL_ENTITY;
         this._open = false;
-        this._childOrderPending = false;
         this._focusPending = undefined;
     }
 
@@ -200,7 +196,7 @@ export class SwarmPauseMenuSystem extends System {
         }
         leaveCoop(this.world);
         reloadSwarmState(this.world, state);
-        void loadSceneLoggingFailures(this.world, TITLE_SCENE_FILE);
+        loadSwarmScene(this.world, TITLE_SCENE_FILE);
     }
 
     private refreshNote(): void {

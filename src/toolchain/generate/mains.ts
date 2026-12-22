@@ -36,7 +36,7 @@ import {backendTypeNames} from "./reachability";
 import {otherBackendTypesEntryText, projectReachabilityOf} from "./schemas";
 
 export const MAINS_GENERATOR_NAME = "mains";
-export const MAINS_GENERATOR_VERSION = 10;
+export const MAINS_GENERATOR_VERSION = 11;
 export const MAINS_GENERATED_HEADER = generatedFileHeader(MAINS_GENERATOR_NAME, MAINS_GENERATOR_VERSION);
 
 interface EditorPresenterMain {
@@ -57,6 +57,8 @@ interface BackendMain {
 }
 
 const TERMINAL_BACKEND: RenderBackendKind = "cells";
+const GPU_BACKEND: RenderBackendKind = "gpu";
+const GPU_STARTUP_FALLBACK_BACKEND: RenderBackendKind = "pixels";
 const PROJECT_DIRECTORY_CONSTANT = "PROJECT_DIRECTORY";
 const SERVER_HOST_SCHEMAS_CONSTANT = "SERVER_HOST_SCHEMAS";
 const TERMINAL_PROJECT_DIRECTORY = "`${__dirname}/..`";
@@ -304,16 +306,23 @@ class MainsWriter {
 
     private webPageMain(kind: RenderBackendKind): GeneratedSource {
         const display = this.webPageDisplay(kind);
-        const worker = JSON.stringify(webBundleFile(webWorkerBundle(this.slug, kind)));
         const features = this.hostFeatureModules(PAGE_FEATURE);
-        const featureArgument = features.length === 0 ? "" : `, [${features.map(feature => feature.name).join(", ")}]`;
+        const fallbackOrNone = kind === GPU_BACKEND ? this.webPageDisplay(GPU_STARTUP_FALLBACK_BACKEND) : undefined;
+        const featureList = `[${features.map(feature => feature.name).join(", ")}]`;
+        const fallbackArgument = fallbackOrNone === undefined ? "" : `, {workerUrl: ${this.webWorkerUrl(GPU_STARTUP_FALLBACK_BACKEND)}, createDisplay: ${fallbackOrNone.expression}}`;
+        const featureArgument = features.length === 0 && fallbackOrNone === undefined ? "" : `, ${featureList}`;
         return this.source(webPageMainFile(kind), [
             this.exported(display.module),
+            ...(fallbackOrNone === undefined ? [] : [this.exported(fallbackOrNone.module)]),
             {names: ["startWorldPage"], module: this.sources.entryPointModule(WEB_PAGE_ENTRY_POINT)},
             ...this.hostFeatureImports(PAGE_FEATURE),
         ], [
-            `startWorldPage(${worker}, ${JSON.stringify(this.gameName)}, ${display.expression}${featureArgument});`,
+            `startWorldPage(${this.webWorkerUrl(kind)}, ${JSON.stringify(this.gameName)}, ${display.expression}${featureArgument}${fallbackArgument});`,
         ]);
+    }
+
+    private webWorkerUrl(kind: RenderBackendKind): string {
+        return JSON.stringify(webBundleFile(webWorkerBundle(this.slug, kind)));
     }
 
     private webWorkerMain(kind: RenderBackendKind): GeneratedSource {

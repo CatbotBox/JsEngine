@@ -9,7 +9,7 @@ import {asFloat32Array} from "../math/types/vec";
 import {UiOffset} from "../ui/node/uiOffset";
 import {advanceTween, easedTweenProgress, endTweenIfComplete} from "./tweenClock";
 import type {TweenKind} from "./tweenClock";
-import type {ReadonlyTweenCurve} from "./tweenCurve";
+import type {ReadonlyTweenCurveComponent} from "./tweenCurveComponent";
 import {TweenUiOffset} from "./tweenUiOffset";
 import {TweenUiOffsetCurve} from "./tweenUiOffsetCurve";
 import {AfterPhysicsSystemGroup} from "../physics/afterPhysicsSystemGroup";
@@ -27,7 +27,7 @@ interface UiOffsetTweenRow {
     readonly entity: Entity;
     readonly tween: TweenUiOffset;
     readonly offset: UiOffset;
-    readonly curve: ReadonlyTweenCurve | undefined;
+    readonly curve: ReadonlyTweenCurveComponent | undefined;
 }
 
 export class TweenUiOffsetSystem extends System {

@@ -40,13 +40,13 @@ class LoggedA extends Component {
         super();
     }
 
-    static onAttached(entity: Entity, component: LoggedA, entityManager: EntityWriteOptions) {
+    static addCompanions(entity: Entity, component: LoggedA, entityManager: EntityWriteOptions) {
         attachLog.push(component.label);
     }
 }
 
 class LoggedB extends Component {
-    static onAttached(entity: Entity, component: LoggedB, entityManager: EntityWriteOptions) {
+    static addCompanions(entity: Entity, component: LoggedB, entityManager: EntityWriteOptions) {
         attachLog.push("B");
     }
 }
@@ -167,7 +167,7 @@ describe("EntityCommandBuffer playback semantics", () => {
         expect(em.getComponent<Position>(e, Position)!.x).toBe(42);
     });
 
-    test("onAttached runs at record time, once, and required companions play back", () => {
+    test("addCompanions runs at record time, once, and required companions play back", () => {
         const parent = em.createEntity();
         em.addComponent(parent, new Position());
         const ecb = new EntityCommandBuffer();
@@ -262,11 +262,11 @@ describe("EntityManager.createEntity with components", () => {
         expect(getEntityName(a)).toBe("bare");
     });
 
-    test("onAttached runs once per component in array order, after every component is placed", () => {
+    test("addCompanions runs once per component in array order, after every component is placed", () => {
         let sawBWhileAttachingA = false;
         class ProbeA extends LoggedA {
-            static override onAttached(entity: Entity, component: ProbeA, entityManager: EntityWriteOptions) {
-                super.onAttached(entity, component, entityManager);
+            static override addCompanions(entity: Entity, component: ProbeA, entityManager: EntityWriteOptions) {
+                super.addCompanions(entity, component, entityManager);
                 sawBWhileAttachingA = em.hasComponent(entity, LoggedB);
             }
         }

@@ -1,4 +1,4 @@
-import type {FileSource, Platform} from "../../engine/platform/platform";
+import type {FileSource, FrameScheduler, Platform} from "../../engine/platform/platform";
 import type {CellPresenter} from "../../backends/cells/cellPresenter";
 import {cellFrameBuffers, copyCellFrame} from "../../backends/cells/cellFrame";
 import type {CellFrame} from "../../backends/cells/cellFrame";
@@ -12,11 +12,15 @@ import {UiHost} from "../../engine/ui/node/uiHost";
 import type {UiScreenRect} from "../../engine/ui/node/uiHost";
 import type {CellSurfaceSize, InitMessage, PageToWorldMessage, PixelSurfaceSize, SurfaceSize, WorldToPageMessage} from "./worldWorkerProtocol";
 import {isPageToWorldMessage} from "./worldWorkerProtocol";
+import {GpuUnavailableError} from "./gpuUnavailableError";
 import {browserWorkersIfIsolated} from "./browserWorkers";
 import type {BrowserWorkerHost} from "./browserWorkers";
 import {inflate} from "../../engine/assets/image/inflate";
 import {PixelFrameBufferPool} from "./pixelFrameBufferPool";
 import {timerFrameScheduler} from "../../engine/platform/timerFrameScheduler";
+import {triggeredFrameScheduler} from "../../engine/platform/triggeredFrameScheduler";
+import type {FrameTriggers} from "../../engine/platform/triggeredFrameScheduler";
+import {runCreditsOf, UNLIMITED_RUN_CREDITS} from "../../engine/tasks/runOptions";
 import {QuitHolds} from "../../engine/platform/quitHolds";
 import {DISPLAY_CAPPED_PACING} from "../../engine/platform/framePacing";
 import {displayFrameScheduler} from "./animationFrameScheduler";
@@ -34,6 +38,23 @@ const GPU_BACKEND: RenderBackendKind = "gpu";
 const NO_SCREEN_UNIT = 0;
 const PAGE_SENDS_CLIPBOARD_EVENTS = true;
 const NO_QUERY = "";
+
+interface FrameScheduling {
+    readonly scheduler: FrameScheduler;
+    readonly triggersOrNone: FrameTriggers | undefined;
+}
+
+function frameSchedulingOf(scope: WorldWorkerScope, init: InitMessage, now: () => number): FrameScheduling {
+    const runMode = init.runMode;
+    if (runMode === undefined) {
+        const canvasDrivesDisplayFrames = init.canvas !== undefined;
+        return {scheduler: canvasDrivesDisplayFrames ? displayFrameScheduler(scope, now, DISPLAY_CAPPED_PACING) : timerFrameScheduler(now), triggersOrNone: undefined};
+    }
+    const ownClock = timerFrameScheduler(now), waitingTriggerLimit = runCreditsOf(runMode);
+    if (waitingTriggerLimit === UNLIMITED_RUN_CREDITS) return {scheduler: ownClock, triggersOrNone: undefined};
+    const triggered = triggeredFrameScheduler(now, ownClock, waitingTriggerLimit);
+    return {scheduler: triggered, triggersOrNone: triggered};
+}
 
 function copiedScreenRect(rect: UiScreenRect): UiScreenRect {
     return {x: rect.x, y: rect.y, width: rect.width, height: rect.height};
@@ -68,6 +89,7 @@ export class PageConnection {
     private framesInFlight = 0;
     private readyReported = false;
     private readonly returnedPixelBuffers = new PixelFrameBufferPool(MAX_FRAMES_IN_FLIGHT);
+    private readonly triggersOrNone: FrameTriggers | undefined;
 
     private constructor(private readonly scope: WorldWorkerScope, init: InitMessage, files: FileSource) {
         this.surface = init.surface;
@@ -75,7 +97,8 @@ export class PageConnection {
         this.query = init.query ?? NO_QUERY;
         const requestedRasterWorkers = init.requestedRasterWorkers;
         const now = (): number => performance.now();
-        const canvasDrivesDisplayFrames = init.canvas !== undefined;
+        const scheduling = frameSchedulingOf(scope, init, now);
+        this.triggersOrNone = scheduling.triggersOrNone;
         this.platform = {
             files,
             inflate,
@@ -83,7 +106,7 @@ export class PageConnection {
             hardwareConcurrency: () => scope.navigator?.hardwareConcurrency ?? 1,
             requestedRasterWorkers: () => requestedRasterWorkers,
             now,
-            frameScheduler: canvasDrivesDisplayFrames ? displayFrameScheduler(scope, now, DISPLAY_CAPPED_PACING) : timerFrameScheduler(now),
+            frameScheduler: scheduling.scheduler,
             onExit: callback => {
                 const entry = () => callback();
                 this.exitCallbacks.add(entry);
@@ -209,7 +232,8 @@ export class PageConnection {
     }
 
     public fail(error: unknown): void {
-        this.scope.postMessage({type: "error", message: error instanceof Error ? error.message : String(error)});
+        if (error instanceof GpuUnavailableError) this.scope.postMessage({type: "gpuUnavailable", message: error.message});
+        else this.scope.postMessage({type: "error", message: error instanceof Error ? error.message : String(error)});
     }
 
     public reportGpuDeviceLost(message: string): void {
@@ -281,6 +305,9 @@ export class PageConnection {
                 for (const callback of callbacks) callback();
                 break;
             }
+            case "trigger":
+                this.triggersOrNone?.trigger();
+                break;
             case "init":
                 break;
         }

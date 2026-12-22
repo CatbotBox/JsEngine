@@ -15,7 +15,7 @@ function siblingRank(document: SceneDocument, index: number): number {
     return document.entities[index].siblingIndex ?? UNORDERED_SIBLING;
 }
 
-function bySiblingOrder(document: SceneDocument): (a: number, b: number) => number {
+export function bySiblingOrder(document: SceneDocument): (a: number, b: number) => number {
     return (a, b) => (siblingRank(document, a) - siblingRank(document, b)) || (a - b);
 }
 

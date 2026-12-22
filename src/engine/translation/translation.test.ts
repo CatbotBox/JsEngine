@@ -32,8 +32,8 @@ function tick(root: {update(): void}, n = SETTLE_TICKS) {
 }
 
 describe("transform hierarchy", () => {
-    test("Parent.onAttached gives the parent a Children component listing every child", () => {
-        const {world, root, em} = makeWorld();
+    test("adding Parent gives the parent a Children component that lists every child in the order they were parented, before any tick", () => {
+        const {em} = makeWorld();
         const parent = em.createEntity("parent");
         em.addComponent(parent, new LocalPosition(10, 0, 0));
         em.addComponent(parent, new LocalToWorld());
@@ -45,13 +45,8 @@ describe("transform hierarchy", () => {
             em.addComponent(e, new Parent(parent));
             return e;
         });
-        tick(root);
 
-        const children = em.getComponent<Children>(parent, Children);
-        expect(children).toBeDefined();
-        expect(children!.children.length).toBe(3);
-        for (const k of kids) expect(children!.has(k)).toBe(true);
-        void world;
+        expect(em.getComponent<Children>(parent, Children)?.children).toEqual(kids);
     });
 
     test("children inherit the parent transform, and follow when it moves", () => {
@@ -247,17 +242,18 @@ describe("removing Parent", () => {
         });
     }
 
-    test("a listed child that lost Parent and ParentTransform by hand is adopted again", () => {
+    test("a child that lost Parent and ParentTransform by hand leaves its parent's Children at once and stays a root", () => {
         const {root, em} = makeWorld();
         const {parent, child} = rotatedScaledParentWithChild(em);
         tick(root);
 
         em.removeComponent(child, ParentTransform);
         em.removeComponent(child, Parent);
+        expect(childrenOf(em, parent)).toEqual([]);
         em.addComponent(parent, new StampTag());
         tick(root);
-        expect(em.getComponent<Parent>(child, Parent)?.entity).toBe(parent);
-        expect(childrenOf(em, parent)).toEqual([child]);
+        expect(em.hasComponent(child, Parent)).toBe(false);
+        expect(childrenOf(em, parent)).toEqual([]);
     });
 
     test("a child detached by removing Parent and listed again by hand gets Parent back", () => {

@@ -123,6 +123,8 @@ function expect(condition: boolean, label: string) {
 
 const sleep = (ms: number) => new Promise(done => setTimeout(done, ms));
 
+const ANY_MODEL_LOADING = "Loading ";
+
 async function waitUntil(condition: () => boolean, timeoutMs: number = TIMEOUT_MS): Promise<boolean> {
     const deadline = performance.now() + timeoutMs;
     while (!condition()) {
@@ -489,6 +491,7 @@ async function verifyLazyModel(page: Page, label: string, manifest: ProjectAsset
     const loading = `Loading ${model.name}... `;
     page.display.watch(loading);
     page.display.watch(", 1 to spawn");
+    expect(await waitUntil(() => !page.display.showing(ANY_MODEL_LOADING)), `${label}: the models loaded up front finished downloading before n is pressed`);
 
     for (let press = 0; press < index; press++) {
         expect(lazyFetches().length === 0, `${label}: ${model.name} not fetched before n selects it (press ${press + 1}/${index})`);

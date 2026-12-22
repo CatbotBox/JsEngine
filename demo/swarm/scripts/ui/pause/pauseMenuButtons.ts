@@ -1,7 +1,6 @@
 import {NULL_ENTITY} from "@jsengine/engine/core";
 import type {Entity, World} from "@jsengine/engine/core";
 import {PointerButton} from "@jsengine/engine/input";
-import {Children, Parent} from "@jsengine/engine/translation";
 import {NOT_IN_TREE, UiEvents, UiFocus, UiInteractable, UiTreeIndex} from "@jsengine/engine/ui";
 import type {UiClickEvent} from "@jsengine/engine/ui";
 import {SwarmPauseButton} from "./pauseComponents";
@@ -14,8 +13,6 @@ export const PREVIOUS_BUTTON = -1;
 const NO_CLICKS: readonly UiClickEvent[] = [];
 const NOT_FOUND = -1;
 const FIRST_BUTTON = 0;
-const FIRST_CHILD_RANK = 0;
-const NEXT_CHILD_RANK = 1;
 
 export function enabledPauseActionOf(world: World, entity: Entity): SwarmPauseAction | undefined {
     const entityManager = world.entityManager;
@@ -49,19 +46,4 @@ export function movePauseFocus(world: World, menuRoot: Entity, direction: number
     const next = current === NOT_FOUND ? (direction === NEXT_BUTTON ? FIRST_BUTTON : order.length - 1) : (current + direction + order.length) % order.length;
     focus.focus(order[next]);
     playUiNavigateSound(world);
-}
-
-export function orderMenuChildren(world: World, menuEntities: readonly Entity[]): boolean {
-    const entityManager = world.entityManager, ranks = new Map<Entity, number>();
-    for (const entity of menuEntities) {
-        if (!entityManager.exists(entity)) return false;
-        const parent = entityManager.getComponent<Parent>(entity, Parent)?.entity;
-        if (parent === undefined) continue;
-        const children = entityManager.getComponent<Children>(parent, Children);
-        if (children === undefined) return false;
-        const rank = ranks.get(parent) ?? FIRST_CHILD_RANK;
-        if (children.indexOf(entity) !== rank) children.insertChild(entity, rank);
-        ranks.set(parent, rank + NEXT_CHILD_RANK);
-    }
-    return true;
 }

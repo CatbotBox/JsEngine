@@ -135,6 +135,7 @@ export class Mapping extends Component {
 const SKIPPING_FIXTURE: FixtureFiles = {
     "skips.ts": `
 import {Component} from "@jsengine/engine/core";
+import {TaskComponent} from "@jsengine/engine/tasks";
 
 export class Skips extends Component {
     public kept = 0;
@@ -193,6 +194,14 @@ class NotExported extends Component {
 
 export class NotASchema {
     public value = 0;
+}
+
+export class FetchTask extends TaskComponent<string> {
+    public attempts = 0;
+
+    public run(): Promise<string> {
+        return Promise.resolve("fetched");
+    }
 }
 
 export class HandWritten extends Component {
@@ -480,6 +489,11 @@ describe("generateProjectSchemas field filtering", () => {
     test("skips non-exported classes and classes outside the Component/Resource chain", () => {
         expect(skipping().source.includes("NotExported")).toBe(false);
         expect(skipping().source.includes("NotASchema")).toBe(false);
+    });
+
+    test("skips task components, which run only while playing and are never saved, without warnings", () => {
+        expect(skipping().source.includes("FetchTask")).toBe(false);
+        expect(skipping().warnings.filter(warning => warning.includes("FetchTask"))).toEqual([]);
     });
 
     test("emits a class with its own static schema as a class entry without inferred fields", () => {
