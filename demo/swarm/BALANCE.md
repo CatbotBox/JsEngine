@@ -218,6 +218,8 @@ Against the targets:
 - Low skill, p50 at least 14, p10 at least 8, Queen killed in 95%: 15, 10 and 99%. The median is only just met, one wave
   over.
 - Skill 0.1, p50 at least 10: 15.
+- The same targets over seeds 1-300: 0.1 10/15/30 (15.6), low 10/15/31 (17.4), mid 11/16/31 (18.6), the Queen killed in
+  99%, 98% and 99%, runs stopped at the limit 8%, 15% and 16%.
 - Mid skill should not play to the harness's limit: only partly met. 84% of the mid runs die before it, but the p90 sits
   on it. Every setting that met the low target did the same. The low rows were given priority.
 - Waves should still get harder: they do up to wave 20 or so. Hits per low run are 0.00-0.10 in waves 6-9 and 0.14-0.26 in
