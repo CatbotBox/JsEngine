@@ -63,7 +63,7 @@ async function startProjectWorld(
 ): Promise<void> {
     registerBuiltinImageDecoders();
     let editorService: EditorWorldService | undefined;
-    const app = new App({platform: gameView.platformOf(page.platform), handleRequestedQuit: () => editorService?.handleRequestedQuit() ?? QUIT_WITHOUT_EDITOR});
+    const app = new App({platform: page.platform, handleRequestedQuit: () => editorService?.handleRequestedQuit() ?? QUIT_WITHOUT_EDITOR});
     const world = app.createDebugWorld();
     const installed = await installBackend(world, page, gameView);
     const joining = network.client;
