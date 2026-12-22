@@ -1,0 +1,59 @@
+import {NULL_ENTITY} from "@jsengine/engine/core";
+import type {Entity, World} from "@jsengine/engine/core";
+import {activeRenderBackend, SCREEN_UNIT_HEIGHT_PER_WIDTH} from "@jsengine/engine/rendering";
+import {Parent} from "@jsengine/engine/translation";
+import {UI_SIZE_MODES, UiScale, UiSize} from "@jsengine/engine/ui";
+import {SwarmArena, swarmUiScaleOf} from "../../arena/arena";
+
+const CELLS_BACKEND = "cells";
+const UNSCALED = 1;
+const UNBOUNDED = Number.POSITIVE_INFINITY;
+
+export interface UiSpace {
+    readonly columns: number;
+    readonly rows: number;
+}
+
+export interface FitLimits extends UiSpace {
+    readonly minScale: number;
+    readonly maxScale: number;
+}
+
+export function drawsInCells(world: World): boolean {
+    return activeRenderBackend(world) === CELLS_BACKEND;
+}
+
+export function screenSpaceOf(world: World): UiSpace {
+    const arena = world.resources.tryGet(SwarmArena);
+    if (arena === undefined || !arena.viewIsOnScreen) return {columns: UNBOUNDED, rows: UNBOUNDED};
+    const uiScale = swarmUiScaleOf(world);
+    return {columns: arena.view.widthUnits / uiScale, rows: arena.view.heightUnits / SCREEN_UNIT_HEIGHT_PER_WIDTH / uiScale};
+}
+
+export function uiSpaceOf(world: World, root: Entity): UiSpace {
+    const size = root === NULL_ENTITY ? undefined : world.entityManager.getComponent<UiSize>(root, UiSize), screen = screenSpaceOf(world);
+    if (size === undefined) return screen;
+    return {
+        columns: size.widthMode === UI_SIZE_MODES.fixed ? size.width : screen.columns,
+        rows: size.heightMode === UI_SIZE_MODES.fixed ? size.height : screen.rows,
+    };
+}
+
+export function uiRootOf(world: World, entity: Entity): Entity {
+    let root = entity;
+    for (let parent = parentOf(world, root); parent !== NULL_ENTITY; parent = parentOf(world, root)) root = parent;
+    return root;
+}
+
+export function fittedScale(fit: FitLimits, space: UiSpace): number {
+    const fitting = Math.min(space.columns / fit.columns, space.rows / fit.rows);
+    return Math.min(fit.maxScale, Math.max(fit.minScale, fitting));
+}
+
+export function ownScaleOf(world: World, entity: Entity): number {
+    return drawsInCells(world) ? UNSCALED : world.entityManager.getComponent<UiScale>(entity, UiScale)?.scale ?? UNSCALED;
+}
+
+function parentOf(world: World, entity: Entity): Entity {
+    return world.entityManager.getComponent<Parent>(entity, Parent)?.entity ?? NULL_ENTITY;
+}

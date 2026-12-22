@@ -1,16 +1,15 @@
 import {commandBufferOf, NULL_ENTITY, System} from "@jsengine/engine/core";
 import type {Entity, World} from "@jsengine/engine/core";
 import {AfterPhysicsSystemGroup} from "@jsengine/engine/physics";
-import {DEFAULT_TEXT_FOREGROUND_RGB, resolveTextColorRgb, SCREEN_UNIT_HEIGHT_PER_WIDTH} from "@jsengine/engine/rendering";
+import {DEFAULT_TEXT_FOREGROUND_RGB, resolveTextColorRgb} from "@jsengine/engine/rendering";
 import type {SpriteImage} from "@jsengine/engine/rendering/2d";
 import {Children} from "@jsengine/engine/translation";
 import {COLUMN_METRICS, UiImage, UiLayout, UiText, uiTextMetricsOf} from "@jsengine/engine/ui";
 import {SwarmTitleLogo} from "./titleComponents";
 import {SwarmConfig} from "../../../generated/config";
 import type {TitleLogo} from "../../../generated/config";
-import {SwarmArena, swarmUiScaleOf} from "../../arena/arena";
+import {drawsInCells, ownScaleOf, screenSpaceOf} from "../look/uiSpace";
 
-const NO_ROWS = 0;
 const COMPACT_LOGO_ROWS = 1;
 const UNSHOWN_STEP = -1;
 const LINE_SEPARATOR = "\n";
@@ -19,17 +18,12 @@ const NO_CHILDREN: readonly Entity[] = [];
 const WITH_ENTITIES = {includeEntity: true} as const;
 const LOGO_ROWS = {read: {logo: SwarmTitleLogo}};
 
-export function screenRowsOf(world: World, uiScale: number): number {
-    const view = world.resources.tryGet(SwarmArena)?.view;
-    return view === undefined ? NO_ROWS : view.heightUnits / SCREEN_UNIT_HEIGHT_PER_WIDTH / uiScale;
+function showsFullLogo(world: World, logo: TitleLogo): boolean {
+    return screenSpaceOf(world).rows >= (drawsInCells(world) ? logo.fullScreenRows : logo.fullImageScreenRows);
 }
 
-function showsFullLogo(logo: TitleLogo, screenRows: number): boolean {
-    return screenRows >= logo.fullScreenRows;
-}
-
-export function titleLogoRowsOf(logo: TitleLogo, screenRows: number): number {
-    return showsFullLogo(logo, screenRows) ? Math.max(...logo.letters.map(letter => letter.lines.length)) : COMPACT_LOGO_ROWS;
+export function titleLogoRowsOf(world: World, logoRoot: Entity, logo: TitleLogo): number {
+    return showsFullLogo(world, logo) ? Math.max(...logo.letters.map(letter => letter.lines.length)) * ownScaleOf(world, logoRoot) : COMPACT_LOGO_ROWS;
 }
 
 function logoLetterText(logo: TitleLogo, letter: number, full: boolean): string {
@@ -72,7 +66,7 @@ export class TitleLogoSystem extends System {
         });
         const config = this.world.resources.get(SwarmConfig), logo = config.hud.logo;
         const letters = this.world.entityManager.getComponent<Children>(this._logo, Children)?.children ?? NO_CHILDREN;
-        const full = showsFullLogo(logo, screenRowsOf(this.world, swarmUiScaleOf(this.world)));
+        const full = showsFullLogo(this.world, logo);
         const images = full && !drawsTextInColumns(this.world);
         if (this._logo !== this._shownLogo || full !== this._shownFull || images !== this._shownImages || letters.length !== this._shownLetters) {
             this._shownLogo = this._logo;

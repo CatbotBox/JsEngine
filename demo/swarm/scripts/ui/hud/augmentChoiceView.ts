@@ -1,0 +1,68 @@
+import {NULL_ENTITY} from "@jsengine/engine/core";
+import type {Entity, World} from "@jsengine/engine/core";
+import type {InputDevice} from "@jsengine/engine/input";
+import {formatHudLines, formatHudText, UiLayout, UiSize} from "@jsengine/engine/ui";
+import type {HudValues} from "@jsengine/engine/ui";
+import type {ControlHints, SwarmConfig} from "../../../generated/config";
+import {picksOf} from "../../augments/augmentPicks";
+import {augmentChoiceKeyFor} from "../../input/controlHints";
+import {SwarmUiFit} from "../look/lookComponents";
+import {arrangedLayout, Arrangement} from "../look/panelLayout";
+import {uiRootOf, uiSpaceOf} from "../look/uiSpace";
+import {SwarmAugmentCard, SwarmAugmentChoice} from "./hudPanelComponents";
+import {showLabelText, showNode} from "./hudLabels";
+import type {HudFrame} from "./hudValues";
+import {bombEarnedLines} from "./waveBanner";
+
+const NO_REROLLS = 0;
+const LINE_SEPARATOR = "\n";
+
+export class AugmentChoiceView {
+    private _root: Entity = NULL_ENTITY;
+
+    public bindTo(root: Entity): void {
+        this._root = root;
+    }
+
+    public setShown(world: World, shown: boolean): void {
+        showNode(world, this._root, shown);
+    }
+
+    public show(world: World, frame: HudFrame, values: HudValues, hints: ControlHints, device: InputDevice): void {
+        const nodes = world.entityManager.getComponent<SwarmAugmentChoice>(this._root, SwarmAugmentChoice);
+        if (nodes === undefined) return;
+        const swarmConfig = frame.swarmConfig, state = frame.state, banner = swarmConfig.hud.augmentChoice;
+        const choiceValues = {...values, skipBombs: swarmConfig.augments.skipBombs};
+        const write = (entity: Entity, lines: readonly string[]): void => showLabelText(world, entity, lines.join(LINE_SEPARATOR));
+        const arrangement = this.arrange(world, nodes, swarmConfig);
+        write(nodes.title, formatHudLines(banner.lines, choiceValues));
+        write(nodes.note, [...bombEarnedLines(swarmConfig, state, values), ...formatHudLines(banner.noteLines, choiceValues)]);
+        [nodes.first, nodes.second, nodes.third].forEach((entity, choice) => {
+            const index = state.augmentChoices[choice], augment = index === undefined ? undefined : swarmConfig.augments.list[index];
+            showNode(world, entity, augment !== undefined);
+            const card = world.entityManager.getComponent<SwarmAugmentCard>(entity, SwarmAugmentCard);
+            if (card === undefined || index === undefined || augment === undefined) return;
+            showLabelText(world, card.key, formatHudText(banner.keyFormat, {key: augmentChoiceKeyFor(hints, device, choice)}));
+            showLabelText(world, card.name, augment.name);
+            showLabelText(world, card.owned, formatHudText(banner.ownedFormat, {owned: picksOf(frame.ownedPicks, index)}));
+            showLabelText(world, card.upside, formatHudText(banner.upsideFormat, {upside: augment.upside}));
+            showLabelText(world, card.downside, formatHudText(banner.downsideFormat, {downside: augment.downside}));
+            const size = world.entityManager.getComponent<UiSize>(entity, UiSize);
+            if (size !== undefined) size.width = arrangement === Arrangement.Row ? banner.rowCardColumns : banner.stackCardColumns;
+        });
+        write(nodes.reroll, formatHudLines(state.rerolls > NO_REROLLS ? banner.rerollLines : banner.noRerollLines, choiceValues));
+        write(nodes.prompt, formatHudLines(banner.promptLines, choiceValues));
+    }
+
+    private arrange(world: World, nodes: SwarmAugmentChoice, swarmConfig: SwarmConfig): Arrangement {
+        const entities = world.entityManager, layout = swarmConfig.hud.augmentChoice.layout;
+        const arranged = arrangedLayout(world, layout, uiSpaceOf(world, uiRootOf(world, this._root)));
+        const fit = entities.getComponent<SwarmUiFit>(this._root, SwarmUiFit), cards = entities.getComponent<UiLayout>(nodes.cards, UiLayout);
+        if (fit !== undefined) {
+            fit.columns = arranged.columns;
+            fit.rows = arranged.rows;
+        }
+        if (cards !== undefined && cards.direction !== arranged.arrangement) cards.direction = arranged.arrangement;
+        return arranged.arrangement;
+    }
+}
