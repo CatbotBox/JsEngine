@@ -441,7 +441,7 @@ const SYSTEM_LIST_RULES: readonly SystemListRule[] = [
     {
         systems: tasks.TASK_SYSTEMS,
         broughtBy: [],
-        broughtByCode: [tasks.startTask, tasks.TaskComponent],
+        broughtByCode: [tasks.startTask, tasks.TaskComponent, scene.SceneLoadTask, scene.startSceneLoad],
     },
 ];
 

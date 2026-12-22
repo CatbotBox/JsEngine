@@ -56,6 +56,11 @@ export interface SceneDocumentLoadRequest extends SceneLoadRequest {
     readonly path?: string;
 }
 
+export interface PreparedScene {
+    readonly path: string;
+    readonly document: SceneDocument;
+}
+
 export interface LoadedScene extends SceneLoadResult {
     readonly handle: SceneHandle;
     readonly mode: SceneLoadMode;
@@ -122,6 +127,19 @@ export class SceneManager {
         await this.preloadAssets(sceneAssetPaths(document, this.registry));
         this.requireLoadNotCancelled(generation, path);
         return this.loadDocument(document, {...request, path}).handle;
+    }
+
+    public async prepare(path: string, signalOrNone?: AbortSignal): Promise<PreparedScene> {
+        await this.preload([path]);
+        signalOrNone?.throwIfAborted();
+        const document = parseSceneDocument(this.files.readText(path), path);
+        await this.preloadAssets(sceneAssetPaths(document, this.registry));
+        signalOrNone?.throwIfAborted();
+        return {path, document};
+    }
+
+    public loadPrepared(prepared: PreparedScene, request: SceneLoadRequest = {}): LoadedScene {
+        return this.loadDocument(prepared.document, {...request, path: prepared.path});
     }
 
     public async prefetch(path: string): Promise<void> {
