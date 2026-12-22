@@ -3,15 +3,16 @@ import type {Entity, World} from "@jsengine/engine/core";
 import type {Input} from "@jsengine/engine/input";
 import {UiFocus} from "@jsengine/engine/ui";
 import type {ProjectInputActions} from "../../../generated/inputActions";
-import {clickedMenuAction, focusedMenuAction, focusMenuAction, menuButtonsOf, movesMenuFocus, NEXT_BUTTON, PREVIOUS_BUTTON} from "./menuButtons";
+import {clickedMenuAction, focusedMenuAction, focusMenuAction, hoveredMenuButton, menuButtonsOf, movesMenuFocus, NEXT_BUTTON, PREVIOUS_BUTTON} from "./menuButtons";
 import type {TanksMenuAction} from "./menuComponents";
-import {pressesDisabledButton, tabMovedFocus} from "./menuInput";
+import {PointerMoves, pressesDisabledButton, tabMovedFocus, takesFocus} from "./menuInput";
 import {MenuSound, playMenuSound} from "./menuSounds";
 
 const NO_ENTITIES: readonly Entity[] = [];
 
 export class MenuNavigator {
     private readonly _buttons: Entity[] = [];
+    private readonly _pointerMoves = new PointerMoves();
     private _root: Entity = NULL_ENTITY;
     private _spawnedEntities: readonly Entity[] = NO_ENTITIES;
     private _focusPending: TanksMenuAction | undefined;
@@ -54,18 +55,25 @@ export class MenuNavigator {
     public chosenAction(world: World, input: Input, actions: ProjectInputActions): TanksMenuAction | undefined {
         if (this._root === NULL_ENTITY) return undefined;
         if (this._focusPending !== undefined && focusMenuAction(world, this._root, this._focusPending, this._buttons)) this._focusPending = undefined;
+        this.showFocus(world);
+        const pointerMoved = this._pointerMoves.follow(input);
         const clicked = clickedMenuAction(world, this._root);
         if (clicked !== undefined) return clicked;
         const confirmed = input.actionPressed(actions.menuConfirm) ? focusedMenuAction(world, this._root) : undefined;
         if (confirmed !== undefined) return confirmed;
         if (pressesDisabledButton(world, input, menuButtonsOf(world, this._root, this._buttons))) playMenuSound(world, MenuSound.Denied);
-        else if (this.movesFocus(world, input, actions)) playMenuSound(world, MenuSound.Move);
+        else if (this.movesFocus(world, input, actions, pointerMoved)) playMenuSound(world, MenuSound.Move);
         return undefined;
     }
 
-    private movesFocus(world: World, input: Input, actions: ProjectInputActions): boolean {
+    private showFocus(world: World): void {
+        const focus = world.resources.getOrCreate(UiFocus);
+        if (!focus.focusVisible && this.focusedAction(world) !== undefined) focus.focus(focus.focused);
+    }
+
+    private movesFocus(world: World, input: Input, actions: ProjectInputActions, pointerMoved: boolean): boolean {
         if (input.actionPressed(actions.navigateDown)) return movesMenuFocus(world, this._root, NEXT_BUTTON, this._buttons);
         if (input.actionPressed(actions.navigateUp)) return movesMenuFocus(world, this._root, PREVIOUS_BUTTON, this._buttons);
-        return tabMovedFocus(world, input);
+        return tabMovedFocus(world, input) || (pointerMoved && takesFocus(world, hoveredMenuButton(world, this._root)));
     }
 }
