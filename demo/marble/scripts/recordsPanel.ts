@@ -7,10 +7,11 @@ import {projectInputActionsOf} from "../generated/inputActions";
 import type {ProjectInputActions} from "../generated/inputActions";
 import {gemTotalOf} from "./gems";
 import {LEVEL_NUMBER_OFFSET, secondsText} from "./levels";
+import {EVERY_SET, marathonGemCount, marathonLevelCount, marathonName, marathonRunsOf, marathonSets} from "./marathonCourses";
 import {MarbleMenuAction, MarbleMenuButton, RecordCell, RecordColumn, RecordsHeading} from "./menuComponents";
 import {actionSteps, backPressed, chosenMenuButton, MenuButtonFinder} from "./menus";
 import {MenuSound, playMenuSound} from "./menuSounds";
-import {gemCountTotal, marbleProgressOf} from "./progress";
+import {marbleProgressOf} from "./progress";
 import type {RankedRun} from "./rankedRuns";
 import {TitlePanelControl} from "./titlePanels";
 import {MarbleTitleSystem} from "./titleMenu";
@@ -89,7 +90,7 @@ export class MarbleRecordsSystem extends System {
 
     private turn(steps: number): void {
         if (steps === NO_STEPS) return;
-        const pages = this._config.levels.length + ONE_PAGE;
+        const pages = this._config.levels.length + marathonSets(this._config).length;
         this._page = ((this._page + steps) % pages + pages) % pages;
         playMenuSound(this.world, MenuSound.Move);
     }
@@ -108,9 +109,10 @@ export class MarbleRecordsSystem extends System {
         const config = this._config, progress = marbleProgressOf(this.world).data, texts = config.records.texts;
         const level = config.levels[this._page];
         if (level === undefined) {
-            this._heading = formatHudText(texts.marathonPageText, {count: config.levels.length});
-            this._runs = progress.marathonRuns;
-            this._gemTotal = gemCountTotal(config);
+            const setIndex = marathonSets(config)[this._page - config.levels.length], format = setIndex === EVERY_SET ? texts.marathonPageText : texts.setMarathonPageText;
+            this._heading = formatHudText(format, {name: marathonName(config, setIndex), count: marathonLevelCount(config, setIndex)});
+            this._runs = marathonRunsOf(config, progress, setIndex);
+            this._gemTotal = marathonGemCount(config, setIndex);
             return;
         }
         this._heading = formatHudText(texts.levelPageText, {number: this._page + LEVEL_NUMBER_OFFSET, name: level.name});

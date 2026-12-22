@@ -6,10 +6,11 @@ import {MarbleMarathon, MarbleMedal, MarblePhase} from "../../../demo/marble/gen
 import type {MarbleConfig} from "../../../demo/marble/generated/config";
 import {LEVEL_NUMBER_OFFSET, secondsText} from "../../../demo/marble/scripts/levels";
 import {runningFalls, runningTotalMs} from "../../../demo/marble/scripts/marathon";
+import {EVERY_SET, marathonFirstLevel, marathonGemCount, marathonLevelCount, marathonMedalTimes, marathonRunsOf, marathonSets} from "../../../demo/marble/scripts/marathonCourses";
 import {MarbleMenuAction, TitlePage} from "../../../demo/marble/scripts/menuComponents";
 import {marbleProgressOf, medalFor} from "../../../demo/marble/scripts/progress";
 import {noProgress, PROGRESS_DOCUMENT} from "../../../demo/marble/scripts/saveDocument";
-import type {LevelRecord} from "../../../demo/marble/scripts/saveDocument";
+import type {LevelRecord, MarbleProgressData} from "../../../demo/marble/scripts/saveDocument";
 import type {MarathonRun} from "../../../demo/marble/scripts/rankedRuns";
 import {FRAME_MS} from "../../support/marble/driver";
 import type {MarbleDriver} from "../../support/marble/driver";
@@ -35,18 +36,25 @@ const LANES_LEVEL = 1;
 const NO_SKIPPED_LEVEL = -1;
 const ROLL_FRAMES = 60;
 const AUTO_ADVANCE_SLACK_FRAMES = 30;
-const DENIED_FILE = "menuDenied.wav";
 const INTERSTITIAL_PANEL = "marathonInterstitialPanel";
 const RESULTS_PANEL = "marathonResultsPanel";
 const ABANDON_QUESTION = "Abandon the marathon?";
 const ROLL_KEYS: readonly Key[] = [Key.W, Key.D];
+const SECOND_WORLD = 1;
+const THIRD_WORLD = 2;
+const FOURTH_WORLD = 3;
+const MEDAL_ROUNDING_MS = 5000;
+const PERCENT = 100;
+const GOLD_PERCENT = 104;
+const SILVER_PERCENT = 105;
+const BRONZE_PERCENT = 103;
 const NO_KEYS: readonly Key[] = [];
 
 interface SavedDocument {
     readonly data: {
         readonly levels: Record<string, LevelRecord>;
         readonly ghosts: Record<string, {readonly durationMs: number}>;
-        readonly marathon: {readonly topRuns: readonly MarathonRun[]};
+        readonly marathon: {readonly topRuns: readonly MarathonRun[]; readonly levelSets?: readonly {readonly levels: readonly string[]; readonly topRuns: readonly MarathonRun[]}[]};
         readonly stats: {readonly marathonsFinished: number};
     };
 }
@@ -84,44 +92,38 @@ async function savedDocument(session: MarbleSession, store: MemorySaveDataStore)
     return text === undefined ? undefined : JSON.parse(text) as SavedDocument;
 }
 
-async function startMarathonFromTitle(session: MarbleSession): Promise<boolean> {
-    const {driver} = session;
-    if (!await driver.titleLoaded()) return false;
-    focus(session, MarbleMenuAction.StartMarathon);
-    driver.press(Key.Enter);
-    return await driver.levelLoaded() && marathonOf(session.world).active;
+function press(session: MarbleSession, key: Key): void {
+    session.driver.press(key);
+    session.driver.settleMenu();
+}
+
+async function marbleConfig(): Promise<MarbleConfig> {
+    const probe = await startCellsMarble(new MemorySaveDataStore());
+    probe.world.stop();
+    return probe.driver.config;
 }
 
 function totalMatchesClocks(session: MarbleSession, finishedClocksMs: number): boolean {
     const {driver} = session, marathon = marathonOf(session.world);
-    return Math.abs(runningTotalMs(marathon, driver.state) - (finishedClocksMs + driver.state.elapsedMs)) <= FRAME_MS;
+    return Math.abs(runningTotalMs(driver.config, marathon, driver.state) - (finishedClocksMs + driver.state.elapsedMs)) <= FRAME_MS;
 }
 
-async function checkLock(): Promise<void> {
-    log("--- the marathon stays locked until every level is cleared once");
-    const probe = await startCellsMarble(new MemorySaveDataStore());
-    const config = probe.driver.config;
-    probe.world.stop();
-    const lastLevel = config.levels.length - LEVEL_NUMBER_OFFSET;
-    const store = progressStore(slowRecords(config, lastLevel), levelIds(config).slice(LANES_LEVEL));
-    const session = await startCellsMarble(store), {driver} = session, texts = config.marathon.texts, count = config.levels.length;
-    expect(await driver.titleLoaded(), "the title opens with one level left to clear");
-    focus(session, MarbleMenuAction.StartMarathon);
-    const lockedText = formatHudText(texts.lockedDetailText, {cleared: count - LEVEL_NUMBER_OFFSET, count});
-    expect(driver.focusedButton()?.action === MarbleMenuAction.StartMarathon && session.screen().includes(lockedText), `the locked marathon can be focused and says why ("${lockedText}")`);
-    const deniedBefore = session.hostCommands.playsOf(DENIED_FILE).length;
-    driver.press(Key.Enter);
-    driver.settleMenu();
-    expect(driver.onTitle && !marathonOf(session.world).active && session.hostCommands.playsOf(DENIED_FILE).length > deniedBefore, "Enter on the locked marathon is refused with the denied sound");
+async function checkFullMarathonLock(): Promise<void> {
+    log("--- the full marathon stays locked until every level is cleared once");
+    const config = await marbleConfig(), lastLevel = config.levels.length - LEVEL_NUMBER_OFFSET, count = config.levels.length, texts = config.marathon.texts;
+    const session = await startCellsMarble(progressStore(slowRecords(config, lastLevel), levelIds(config).slice(LANES_LEVEL))), {driver} = session;
+    expect(await driver.titleLoaded() && driver.openMarathonChoice(), "with one level left to clear the choice opens");
+    const lockedText = formatHudText(texts.lockedRowText, {goal: texts.everyLevelGoal, cleared: count - LEVEL_NUMBER_OFFSET, count});
+    expect(driver.isDisabled(driver.marathonRow(EVERY_SET)) && session.screen().includes(lockedText), `the full marathon is locked and says why ("${lockedText}")`);
+    press(session, Key.Escape);
     expect(await driver.startLevelFromTitle(lastLevel) && PLAYS_BY_LEVEL[lastLevel](driver), "the bot clears the last level");
     driver.release();
     driver.awaitResults();
     focus(session, MarbleMenuAction.LevelSelect);
     driver.press(Key.Enter);
     expect(await driver.titleLoaded() && driver.titlePage() === TitlePage.Levels, "Level select returns to the Levels page");
-    expect(driver.openFrontPage(), "Esc goes back to the front page");
-    focus(session, MarbleMenuAction.StartMarathon);
-    expect(session.screen().includes(formatHudText(texts.detailText, {count})), "the marathon unlocks once every level is cleared");
+    expect(driver.openFrontPage() && driver.openMarathonChoice(), "the choice opens from the front page again");
+    expect(!driver.isDisabled(driver.marathonRow(EVERY_SET)) && !session.screen().includes(lockedText), "the full marathon unlocks once every level is cleared");
     session.world.stop();
 }
 
@@ -147,12 +149,10 @@ function advanceByTimer(session: MarbleSession): boolean {
 
 async function checkFullMarathon(): Promise<void> {
     log("--- the bot plays every level back to back on one clock");
-    const probe = await startCellsMarble(new MemorySaveDataStore());
-    const config = probe.driver.config;
-    probe.world.stop();
+    const config = await marbleConfig();
     const store = seededMarathonStore(config);
     const session = await startCellsMarble(store), {driver, world} = session, texts = config.marathon.texts;
-    expect(await startMarathonFromTitle(session), "Marathon on the title starts the first level");
+    expect(await driver.startMarathonFromTitle(EVERY_SET), "Marathon on the title starts the first level");
     const clocksMs: number[] = [];
     let finishedMs = NO_MS, finishedFalls = NO_FALLS, alwaysMatched = true;
     for (let index = 0; index < config.levels.length; index++) {
@@ -169,8 +169,8 @@ async function checkFullMarathon(): Promise<void> {
         finishedMs += driver.state.elapsedMs;
         finishedFalls += driver.state.falls;
         const marathon = marathonOf(world);
-        expect(Math.abs(runningTotalMs(marathon, driver.state) - finishedMs) <= FRAME_MS && runningFalls(marathon, driver.state) === finishedFalls,
-            `${label}: the running total ${secondsText(runningTotalMs(marathon, driver.state))} s equals the sum of the level clocks ${secondsText(finishedMs)} s`);
+        expect(Math.abs(runningTotalMs(driver.config, marathon, driver.state) - finishedMs) <= FRAME_MS && runningFalls(driver.config, marathon, driver.state) === finishedFalls,
+            `${label}: the running total ${secondsText(runningTotalMs(driver.config, marathon, driver.state))} s equals the sum of the level clocks ${secondsText(finishedMs)} s`);
         driver.awaitResults();
         if (index + LEVEL_NUMBER_OFFSET === config.levels.length) break;
         checkInterstitial(session, index, driver.state.elapsedMs, finishedMs, finishedFalls);
@@ -182,7 +182,7 @@ async function checkFullMarathon(): Promise<void> {
 
     log("--- the marathon results show the total, a medal and a new best, and save the run");
     const text = session.screen(), medal = medalFor(config.marathon.medalTimes, finishedMs);
-    expect(fitsScreen(panelArea(world, RESULTS_PANEL), CELLS_SIZE.columns, CELLS_SIZE.rows) && text.includes(texts.finishedText), "the marathon results fit 80x24");
+    expect(fitsScreen(panelArea(world, RESULTS_PANEL), CELLS_SIZE.columns, CELLS_SIZE.rows) && text.includes(formatHudText(texts.finishedText, {name: texts.everySetName})), "the marathon results fit 80x24");
     expect(text.includes(formatHudText(texts.totalText, {time: secondsText(finishedMs), falls: finishedFalls})), `the results show the total ${secondsText(finishedMs)} s and falls`);
     expect(text.includes(`${config.medalNames[medal]}`) && text.includes(config.results.newBestText), `the results award the ${medal} medal for the total and say New best!`);
     expect(driver.focusedButton()?.action === MarbleMenuAction.LevelSelect, "the results focus Level select");
@@ -202,8 +202,8 @@ async function checkFullMarathon(): Promise<void> {
     expect(ghostsUpdated, "every level's race ghost comes from the marathon");
     driver.press(Key.Enter);
     expect(await driver.titleLoaded() && !marathonOf(world).active, "Level select ends the marathon on the title");
-    expect(driver.titlePage() === TitlePage.Front && driver.focusedButton()?.action === MarbleMenuAction.StartMarathon, `the title comes back on the front page with Marathon focused (${driver.focusedButton()?.action})`);
-    expect(session.screen().includes(formatHudText(texts.bestDetailText, {count: config.levels.length, time: secondsText(finishedMs)})), "the title shows the best marathon total");
+    expect(driver.titlePage() === TitlePage.Front && driver.focusedButton()?.action === MarbleMenuAction.OpenMarathons, `the title comes back on the front page with Marathon focused (${driver.focusedButton()?.action})`);
+    expect(driver.openMarathonChoice() && session.screen().includes(`${secondsText(finishedMs)} s`), "the choice shows the best full marathon total");
     session.world.stop();
 }
 
@@ -216,12 +216,10 @@ async function rollUntilClockRuns(driver: MarbleDriver): Promise<boolean> {
 
 async function checkPauseRestartAndAbandon(): Promise<void> {
     log("--- pause restarts the whole marathon and abandons it only after a confirm");
-    const probe = await startCellsMarble(new MemorySaveDataStore());
-    const config = probe.driver.config;
-    probe.world.stop();
+    const config = await marbleConfig();
     const store = progressStore(slowRecords(config), levelIds(config).slice(LANES_LEVEL));
     const session = await startCellsMarble(store), {driver, world} = session;
-    expect(await startMarathonFromTitle(session), "the marathon starts");
+    expect(await driver.startMarathonFromTitle(EVERY_SET), "the marathon starts");
     expect(PLAYS_BY_LEVEL[FIRST_LEVEL](driver), "the bot clears the first marathon level");
     driver.release();
     driver.awaitResults();
@@ -255,15 +253,126 @@ async function checkPauseRestartAndAbandon(): Promise<void> {
     focus(session, MarbleMenuAction.ConfirmAbandon);
     driver.press(Key.Enter);
     expect(await driver.titleLoaded() && !marathonOf(world).active, "Abandon returns to the title and ends the marathon");
-    expect(driver.titlePage() === TitlePage.Front && driver.focusedButton()?.action === MarbleMenuAction.StartMarathon, `the title comes back on the front page with Marathon focused (${driver.focusedButton()?.action})`);
+    expect(driver.titlePage() === TitlePage.Front && driver.focusedButton()?.action === MarbleMenuAction.OpenMarathons, `the title comes back on the front page with Marathon focused (${driver.focusedButton()?.action})`);
     expect(marbleProgressOf(world).data.marathonRuns.length === NO_MARATHONS && marbleProgressOf(world).data.stats.marathonsFinished === NO_MARATHONS, "an abandoned marathon saves no total");
     session.world.stop();
 }
 
+function roundedUpMs(levelTimesMs: readonly number[], percent: number): number {
+    const totalMs = levelTimesMs.reduce((total, timeMs) => total + timeMs, NO_MS);
+    return Math.ceil(totalMs * percent / (PERCENT * MEDAL_ROUNDING_MS)) * MEDAL_ROUNDING_MS;
+}
+
+async function checkMedalTimes(): Promise<void> {
+    log("--- every marathon's medal times are its levels' times plus the same slack, rounded up to 5 s");
+    const config = await marbleConfig();
+    for (const setIndex of marathonSets(config)) {
+        const first = marathonFirstLevel(config, setIndex), times = config.levels.slice(first, first + marathonLevelCount(config, setIndex)).map(level => level.medalTimes), medals = marathonMedalTimes(config, setIndex);
+        const goldMs = roundedUpMs(times.map(time => time.goldMs), GOLD_PERCENT), silverMs = roundedUpMs(times.map(time => time.silverMs), SILVER_PERCENT), bronzeMs = roundedUpMs(times.map(time => time.bronzeMs), BRONZE_PERCENT);
+        expect(medals.goldMs === goldMs && medals.silverMs === silverMs && medals.bronzeMs === bronzeMs, `marathon ${setIndex} follows the rule (${medals.goldMs}/${goldMs}, ${medals.silverMs}/${silverMs}, ${medals.bronzeMs}/${bronzeMs})`);
+    }
+}
+
+async function clearMarathonLevel(session: MarbleSession, levelIndex: number): Promise<number> {
+    const {driver} = session;
+    expect(driver.state.levelIndex === levelIndex && PLAYS_BY_LEVEL[levelIndex](driver) && driver.won, `the bot clears ${driver.config.levels[levelIndex].name} in the marathon`);
+    driver.release();
+    driver.awaitResults();
+    return driver.state.elapsedMs;
+}
+
+async function checkWorldMarathon(): Promise<void> {
+    log("--- a world's marathon runs over that world only and keeps its own runs");
+    const config = await marbleConfig(), store = seededMarathonStore(config), texts = config.marathon.texts;
+    const session = await startCellsMarble(store), {driver, world} = session;
+    const first = marathonFirstLevel(config, SECOND_WORLD), count = marathonLevelCount(config, SECOND_WORLD), {name} = config.levelSets[SECOND_WORLD];
+    expect(await driver.startMarathonFromTitle(SECOND_WORLD) && driver.state.levelIndex === first, `${name}'s row starts its first level`);
+    expect(await rollUntilClockRuns(driver), "the clock runs");
+    driver.press(Key.R);
+    expect(await driver.levelLoaded() && driver.state.levelIndex === first && marathonOf(world).setIndex === SECOND_WORLD && marathonOf(world).active, "R restarts the same world's marathon");
+    let totalMs = NO_MS;
+    for (let slot = NO_MS; slot < count; slot++) {
+        driver.step();
+        const hud = `Marathon ${slot + LEVEL_NUMBER_OFFSET}/${count}   Total ${secondsText(totalMs)} s`;
+        expect(session.screen().includes(hud), `the HUD counts the world's levels ("${hud}")`);
+        totalMs += await clearMarathonLevel(session, first + slot);
+        if (slot + LEVEL_NUMBER_OFFSET === count) break;
+        const text = session.screen(), next = config.levels[first + slot + LEVEL_NUMBER_OFFSET].name;
+        expect(text.includes(`Next: ${next}`) && !text.includes("Best marathon here"), `the interstitial names ${next} and takes no split from the full marathon`);
+        driver.press(Key.Enter);
+        expect(await driver.levelLoaded(), `${next} starts`);
+    }
+    const text = session.screen(), medal = medalFor(marathonMedalTimes(config, SECOND_WORLD), totalMs);
+    expect(text.includes(formatHudText(texts.finishedText, {name})) && fitsScreen(panelArea(world, RESULTS_PANEL), CELLS_SIZE.columns, CELLS_SIZE.rows), "the results name the world and fit 80x24");
+    expect(text.includes(`${secondsText(totalMs)} s`) && text.includes(config.medalNames[medal]) && text.includes(texts.firstFinishText) && text.includes(`/${marathonGemCount(config, SECOND_WORLD)}`), `they show its total, ${medal} medal, gems and first finish`);
+    const saved = await savedDocument(session, store), savedSet = saved?.data.marathon.levelSets?.[FIRST_PLACE];
+    expect(savedSet?.topRuns.length === LEVEL_NUMBER_OFFSET && savedSet.topRuns[FIRST_PLACE].timeMs === totalMs && savedSet.levels.join() === levelIds(config).slice(first, first + count).join(), "the save keeps the run with the world's levels");
+    expect(saved?.data.marathon.topRuns.length === LEVEL_NUMBER_OFFSET && saved.data.stats.marathonsFinished === SEEDED_RUN + LEVEL_NUMBER_OFFSET, "the full marathon's runs stay as they were and the stats count both");
+
+    focus(session, MarbleMenuAction.RestartMarathon);
+    driver.press(Key.Enter);
+    expect(await driver.levelLoaded() && driver.state.levelIndex === first && marathonOf(world).setIndex === SECOND_WORLD, "Retry runs the same world again");
+    await clearMarathonLevel(session, first);
+    expect(session.screen().includes("Best marathon here"), "the second run compares with the first one's split");
+    driver.press(Key.Enter);
+    expect(await driver.levelLoaded(), "the second level starts");
+    press(session, Key.Escape);
+    focus(session, MarbleMenuAction.LevelSelect);
+    press(session, Key.Enter);
+    focus(session, MarbleMenuAction.ConfirmAbandon);
+    driver.press(Key.Enter);
+    expect(await driver.titleLoaded() && driver.focusedButton()?.action === MarbleMenuAction.OpenMarathons, "abandoning it lands on Marathon");
+    driver.press(Key.Enter);
+    driver.settleMenu();
+    expect(driver.focusedEntity() === driver.marathonRow(SECOND_WORLD) && session.screen().includes(`${secondsText(totalMs)} s`), "the choice opens on the world played last with its best time");
+    press(session, Key.Escape);
+    driver.focusButton(MarbleMenuAction.OpenRecords);
+    press(session, Key.Enter);
+    const heading = formatHudText(config.records.texts.setMarathonPageText, {name, count});
+    for (let page = NO_MS; page < config.levels.length + config.levelSets.length && !session.screen().includes(heading); page++) driver.press(Key.Left);
+    expect(session.screen().includes(heading) && session.screen().includes(`${secondsText(totalMs)} s`), `Records has a page for it ("${heading}")`);
+    world.stop();
+}
+
+async function progressAfterLoading(marathon: unknown): Promise<{readonly progress: MarbleProgressData; readonly config: MarbleConfig}> {
+    const written = PROGRESS_DOCUMENT.write!(noProgress()) as Record<string, unknown>;
+    const session = await startCellsMarble(new MemorySaveDataStore([[PROGRESS_DOCUMENT.key, saveDocumentText(PROGRESS_DOCUMENT.version, {...written, marathon})]]));
+    const loaded = {progress: marbleProgressOf(session.world).data, config: session.driver.config};
+    session.world.stop();
+    return loaded;
+}
+
+function runOver(levelCount: number): MarathonRun {
+    const splitsMs = Array.from({length: levelCount}, (_, index) => (index + LEVEL_NUMBER_OFFSET) * SLOW_SPLIT_MS);
+    return {timeMs: levelCount * SLOW_SPLIT_MS, falls: NO_FALLS, gems: NO_GEMS, run: SEEDED_RUN, splitsMs};
+}
+
+async function checkSaves(): Promise<void> {
+    log("--- older saves keep the full marathon, and a world's runs go only when its levels change");
+    const config = await marbleConfig(), ids = levelIds(config);
+    const levelsOf = (setIndex: number): string[] => ids.slice(marathonFirstLevel(config, setIndex), marathonFirstLevel(config, setIndex) + marathonLevelCount(config, setIndex));
+    const older = await progressAfterLoading({topRuns: [runOver(ids.length)]});
+    expect(older.progress.marathonRuns.length === LEVEL_NUMBER_OFFSET && older.progress.setMarathons.length === NO_MARATHONS, "a save without world marathons loads and keeps its full run");
+    const third = levelsOf(THIRD_WORLD), fourth = levelsOf(FOURTH_WORLD), second = levelsOf(SECOND_WORLD);
+    const mixed = await progressAfterLoading({topRuns: [runOver(ids.length)], levelSets: [
+        {levels: fourth, topRuns: [runOver(fourth.length)]},
+        {levels: [...third].reverse(), topRuns: [runOver(third.length)]},
+        {levels: second, topRuns: [runOver(second.length), runOver(second.length + LEVEL_NUMBER_OFFSET)]},
+        {levels: "broken", topRuns: []},
+    ]});
+    const kept = (setIndex: number): number => marathonRunsOf(mixed.config, mixed.progress, setIndex).length;
+    expect(kept(FOURTH_WORLD) === LEVEL_NUMBER_OFFSET, "runs are found by their levels, wherever the world stands in the list");
+    expect(kept(THIRD_WORLD) === NO_MARATHONS, "runs over other levels are dropped even when the count matches");
+    expect(kept(SECOND_WORLD) === LEVEL_NUMBER_OFFSET && kept(EVERY_SET) === LEVEL_NUMBER_OFFSET, "a run with the wrong number of splits or a broken entry goes alone");
+}
+
 async function main(): Promise<void> {
-    await checkLock();
+    await checkMedalTimes();
+    await checkFullMarathonLock();
     await checkFullMarathon();
     await checkPauseRestartAndAbandon();
+    await checkWorldMarathon();
+    await checkSaves();
     finishMarbleTest("marble marathon");
 }
 

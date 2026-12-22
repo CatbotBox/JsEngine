@@ -12,6 +12,7 @@ import {CoveringPanel} from "./coveringPanel";
 import {EndingFireworks} from "./endingFireworks";
 import {endingLineText} from "./endingTexts";
 import {startMarathon} from "./marathon";
+import {EVERY_SET} from "./marathonCourses";
 import {EndingText, MarbleMenuAction, MarbleMenuButton} from "./menuComponents";
 import {actionSteps, backPressed, chosenMenuButton, chosenMenuEntity, enabledMenuButtonOf, MenuButtonFinder, MenuStep, navigateMenu} from "./menus";
 import {MenuSound, playMenuSound} from "./menuSounds";
@@ -128,7 +129,7 @@ export class MarbleEndingSystem extends System {
     private leaveForMarathon(state: MarbleState): void {
         playMenuSound(this.world, MenuSound.Confirm);
         this.leave(state);
-        startMarathon(this.world);
+        startMarathon(this.world, EVERY_SET);
     }
 
     private leave(state: MarbleState): void {

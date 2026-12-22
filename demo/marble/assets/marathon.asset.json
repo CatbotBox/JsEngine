@@ -4,6 +4,7 @@
   "type": "MarbleMarathon",
   "schema": {
     "active": "boolean",
+    "setIndex": "integer",
     "levelsDone": "integer",
     "finishedMs": "number",
     "finishedFalls": "integer",
@@ -16,6 +17,7 @@
   },
   "fields": {
     "active": false,
+    "setIndex": -1,
     "levelsDone": 0,
     "finishedMs": 0,
     "finishedFalls": 0,

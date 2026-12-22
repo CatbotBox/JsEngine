@@ -10,10 +10,10 @@ import {LocalPosition, LocalRotation} from "../../../src/engine/translation";
 import {SceneLoader} from "../../../src/engine/scene";
 import {NOT_IN_TREE, UiFocus, UiInteractable, UiRect, UiText, UiTreeIndex} from "../../../src/engine/ui";
 import {BannerText, CheckpointMarker, Marble, MovingPlatform} from "../../../demo/marble/scripts/components";
-import {LevelSelect, LevelSetHeading, MarbleMenuAction, MarbleMenuButton, TitlePage} from "../../../demo/marble/scripts/menuComponents";
+import {LevelSelect, LevelSetHeading, MarathonCell, MarathonColumn, MarbleMenuAction, MarbleMenuButton, TitlePage} from "../../../demo/marble/scripts/menuComponents";
 import {SweeperArm} from "../../../demo/marble/scripts/pieceComponents";
 import {marbleSceneLoading} from "../../../demo/marble/scripts/sceneFlow";
-import {MarbleConfig, MarblePhase, MarbleState} from "../../../demo/marble/generated/config";
+import {MarbleConfig, MarbleMarathon, MarblePhase, MarbleState, TitlePanel} from "../../../demo/marble/generated/config";
 import type {MarbleHostCommandLog} from "./hostCommandLog";
 
 export const TICKS_PER_SECOND = 60;
@@ -250,6 +250,31 @@ export class MarbleDriver {
             if (row.button.action === action && (levelIndex === ANY_LEVEL || row.button.levelIndex === levelIndex)) found = row.entity;
         });
         return found;
+    }
+
+    public marathonRow(setIndex: number): Entity {
+        let found: Entity = NULL_ENTITY;
+        new EntityQuery(this.world, [MarathonCell]).stream({read: {cell: MarathonCell}}, WITH_ENTITIES).consume(row => {
+            if (row.cell.setIndex === setIndex && row.cell.column === MarathonColumn.Name) found = row.entity;
+        });
+        return found;
+    }
+
+    public openMarathonChoice(): boolean {
+        this.focusButton(MarbleMenuAction.OpenMarathons);
+        this.press(Key.Enter);
+        this.settleMenu();
+        return this.state.titlePanel === TitlePanel.Marathons;
+    }
+
+    public async startMarathonFromTitle(setIndex: number): Promise<boolean> {
+        if (!await this.titleLoaded() || !this.openMarathonChoice()) return false;
+        const row = this.marathonRow(setIndex);
+        if (row === NULL_ENTITY) return false;
+        this.world.resources.get(UiFocus).focus(row);
+        this.step();
+        this.press(Key.Enter);
+        return await this.levelLoaded() && this.world.resources.get(MarbleMarathon).active;
     }
 
     public levelSetHeading(): Entity {

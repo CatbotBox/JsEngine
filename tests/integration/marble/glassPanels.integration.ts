@@ -1,6 +1,7 @@
 import {Key} from "../../../src/engine/input";
 import {MemorySaveDataStore} from "../../../src/engine/saveData";
 import {startMarathon} from "../../../demo/marble/scripts/marathon";
+import {EVERY_SET} from "../../../demo/marble/scripts/marathonCourses";
 import {MarbleMenuAction} from "../../../demo/marble/scripts/menuComponents";
 import {playFirstRoll} from "../../support/marble/levelRoutes";
 import {glazed, panelEntity, panelShown} from "../../support/marble/panels";
@@ -72,7 +73,7 @@ async function checkLevelPanels(session: MarbleSession): Promise<void> {
     driver.stepUntil(() => panelEntity(world, "resultsPanel") !== undefined);
     expect(opensGlazed(session, "resultsPanel"), "the results panel is glass on its first frame");
 
-    startMarathon(world);
+    startMarathon(world, EVERY_SET);
     expect(await driver.levelLoaded(), "a marathon starts");
     driver.step(CLOCK_RUNNING_FRAMES);
     driver.press(Key.Escape);

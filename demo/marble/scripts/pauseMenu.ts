@@ -8,7 +8,7 @@ import {MarbleConfig, MarblePhase, MarbleState} from "../generated/config";
 import {projectInputActionsOf} from "../generated/inputActions";
 import type {ProjectInputActions} from "../generated/inputActions";
 import {ABANDON_CHOICES, ConfirmAnswer, ConfirmDialog} from "./confirmDialog";
-import {marathonRunning, startMarathon} from "./marathon";
+import {marathonRunning, restartMarathon} from "./marathon";
 import {MarbleMenuAction, MarbleMenuButton} from "./menuComponents";
 import {chosenMenuButton, MenuButtonFinder, MenuStep, navigateMenu, SpawnedMenu} from "./menus";
 import {MenuSound, playMenuSound} from "./menuSounds";
@@ -112,7 +112,7 @@ export class MarblePauseSystem extends System {
             case MarbleMenuAction.RestartLevel:
                 playMenuSound(this.world, MenuSound.Confirm);
                 this.close(state);
-                if (marathonRunning(this.world)) startMarathon(this.world);
+                if (marathonRunning(this.world)) restartMarathon(this.world);
                 else loadMarbleLevel(this.world, state.levelIndex);
                 return;
             case MarbleMenuAction.LevelSelect:

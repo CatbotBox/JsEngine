@@ -14,9 +14,8 @@ import {FrontDetailText, GemTotalText, LevelCell, LevelDetailText, LevelSelect, 
 import {backPressed, chosenMenuButton, enabledMenuButtonOf, MenuButtonFinder, MenuStep, navigateMenu, pressedLockedMenuButton} from "./menus";
 import {MenuSound, playMenuSound} from "./menuSounds";
 import {attractPlaybackOf} from "./attractPlayback";
-import {startMarathon} from "./marathon";
+import {anyMarathonOpen, firstMarathonLockText} from "./marathonCourses";
 import {clearedLevelCount, everyLevelCleared, gemCountTotal, isLevelUnlocked, marbleProgressOf, mostGemsTotal} from "./progress";
-import {FIRST_PLACE} from "./rankedRuns";
 import type {MarbleProgressData} from "./saveDocument";
 import {loadMarbleLevel} from "./sceneFlow";
 import {setHasUnlockedLevel, setLockedTextOf, TitleLevelSets} from "./titleLevelSets";
@@ -132,7 +131,7 @@ export class MarbleTitleSystem extends System {
                 this.showPage(select, TitlePage.Levels, MarbleMenuAction.StartLevel, this.focusTarget(state));
                 return;
             case TitleLanding.Marathon:
-                this.showPage(select, TitlePage.Front, MarbleMenuAction.StartMarathon, ANY_LEVEL);
+                this.showPage(select, TitlePage.Front, MarbleMenuAction.OpenMarathons, ANY_LEVEL);
                 return;
         }
     }
@@ -170,7 +169,7 @@ export class MarbleTitleSystem extends System {
 
     private refreshRows(): void {
         const config = this._config, progress = this._progress;
-        this._marathonColor = everyLevelCleared(config, progress) ? config.title.buttonColor : config.title.lockedColor;
+        this._marathonColor = anyMarathonOpen(config, progress) ? config.title.buttonColor : config.title.lockedColor;
         this._playLabel = clearedLevelCount(config, progress) > NO_CLEARS ? config.title.continueLabel : config.title.playLabel;
         this._styledButtons.stream(BUTTON_ROWS).consume(this.styleButton);
         this._cells.stream(CELL_ROWS).consume(({cell, label}) => {
@@ -234,8 +233,8 @@ export class MarbleTitleSystem extends System {
             case MarbleMenuAction.StartLevel:
                 if (isLevelUnlocked(this._config, this._progress, chosen.levelIndex)) this.startLevel(chosen.levelIndex);
                 return;
-            case MarbleMenuAction.StartMarathon:
-                this.startMarathonIfUnlocked();
+            case MarbleMenuAction.OpenMarathons:
+                if (!anyMarathonOpen(this._config, this._progress)) playMenuSound(this.world, MenuSound.Denied);
                 return;
         }
     }
@@ -283,20 +282,9 @@ export class MarbleTitleSystem extends System {
         loadMarbleLevel(this.world, levelIndex);
     }
 
-    private startMarathonIfUnlocked(): void {
-        if (!everyLevelCleared(this._config, this._progress)) {
-            playMenuSound(this.world, MenuSound.Denied);
-            return;
-        }
-        playMenuSound(this.world, MenuSound.Confirm);
-        startMarathon(this.world);
-    }
-
     private marathonDetailText(): string {
-        const config = this._config, progress = this._progress, texts = config.marathon.texts, count = config.levels.length;
-        if (!everyLevelCleared(config, progress)) return formatHudText(texts.lockedDetailText, {cleared: clearedLevelCount(config, progress), count});
-        const best = progress.marathonRuns[FIRST_PLACE];
-        return best === undefined ? formatHudText(texts.detailText, {count}) : formatHudText(texts.bestDetailText, {count, time: secondsText(best.timeMs)});
+        const config = this._config, progress = this._progress;
+        return anyMarathonOpen(config, progress) ? formatHudText(config.marathon.texts.detailText, {count: config.levels.length}) : firstMarathonLockText(config, progress);
     }
 
     private showDetail(select: LevelSelect, state: MarbleState): void {
@@ -338,7 +326,7 @@ export class MarbleTitleSystem extends System {
                 return formatHudText(title.playDetailText, {number: levelIndex + LEVEL_NUMBER_OFFSET, name: config.levels[levelIndex]?.name ?? UNNAMED_LEVEL});
             case MarbleMenuAction.OpenLevels:
                 return formatHudText(title.levelsDetailText, {cleared: clearedLevelCount(config, progress), count: config.levels.length, gems: mostGemsTotal(config, progress), total: gemCountTotal(config)});
-            case MarbleMenuAction.StartMarathon:
+            case MarbleMenuAction.OpenMarathons:
                 return this.marathonDetailText();
             case MarbleMenuAction.OpenRecords:
                 return title.recordsDetailText;
@@ -387,7 +375,7 @@ export class MarbleTitleSystem extends System {
                 if (label.text === this._playLabel) return Unchanged;
                 label.text = this._playLabel;
                 return undefined;
-            case MarbleMenuAction.StartMarathon:
+            case MarbleMenuAction.OpenMarathons:
                 if (style.foreground === this._marathonColor) return Unchanged;
                 style.foreground = this._marathonColor;
                 return undefined;

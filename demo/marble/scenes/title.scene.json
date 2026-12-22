@@ -798,7 +798,7 @@
           "border": "none"
         },
         "MarbleMenuButton": {
-          "action": "StartMarathon",
+          "action": "OpenMarathons",
           "levelIndex": 0
         },
         "UiSize": {

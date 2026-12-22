@@ -147,6 +147,7 @@
       "levels": "HintText",
       "settings": "HintText",
       "records": "HintText",
+      "marathons": "HintText",
       "panel": "HintText",
       "interstitial": "HintText",
       "attract": "HintText",
@@ -322,6 +323,7 @@
     "RecordsTexts": {
       "levelPageText": "string",
       "marathonPageText": "string",
+      "setMarathonPageText": "string",
       "timeText": "string",
       "fallsText": "string",
       "gemsText": "string",
@@ -350,8 +352,10 @@
       "restartLabel": "string",
       "lockedDetailText": "string",
       "detailText": "string",
-      "bestDetailText": "string",
-      "firstFinishText": "string"
+      "firstFinishText": "string",
+      "lockedRowText": "string",
+      "everyLevelGoal": "string",
+      "everySetName": "string"
     },
     "MarathonMode": {
       "medalTimes": "MedalTimes",
@@ -359,6 +363,8 @@
       "interstitialPrefab": "asset<prefab>",
       "resultsPrefab": "asset<prefab>",
       "abandonConfirmPrefab": "asset<prefab>",
+      "choicePrefab": "asset<prefab>",
+      "choiceRowPrefab": "asset<prefab>",
       "texts": "MarathonTexts"
     },
     "SurfaceTuning": {
@@ -402,6 +408,7 @@
     "LevelSet": {
       "name": "string",
       "levelCount": "integer",
+      "marathonMedalTimes": "MedalTimes",
       "palette": "LevelSetPalette",
       "music": "asset<audioClip>?"
     },
@@ -828,6 +835,11 @@
       {
         "name": "World 1",
         "levelCount": 8,
+        "marathonMedalTimes": {
+          "goldMs": 150000,
+          "silverMs": 195000,
+          "bronzeMs": 290000
+        },
         "palette": {
           "backdropTint": "#333d6b",
           "floorColor": "#3f5f80",
@@ -838,6 +850,11 @@
       {
         "name": "World 2",
         "levelCount": 4,
+        "marathonMedalTimes": {
+          "goldMs": 75000,
+          "silverMs": 100000,
+          "bronzeMs": 145000
+        },
         "palette": {
           "backdropTint": "#2c6670",
           "floorColor": "#46525e",
@@ -850,6 +867,11 @@
       {
         "name": "World 3",
         "levelCount": 6,
+        "marathonMedalTimes": {
+          "goldMs": 105000,
+          "silverMs": 135000,
+          "bronzeMs": 200000
+        },
         "palette": {
           "backdropTint": "#6b3a86",
           "floorColor": "#5f5386",
@@ -862,6 +884,11 @@
       {
         "name": "World 4",
         "levelCount": 6,
+        "marathonMedalTimes": {
+          "goldMs": 150000,
+          "silverMs": 185000,
+          "bronzeMs": 280000
+        },
         "palette": {
           "backdropTint": "#7a2436",
           "floorColor": "#75697f",
@@ -929,6 +956,11 @@
         "keys": "Left/Right: level   Esc: back",
         "pad": "D-pad: level   B: back",
         "touch": "Tap Previous or Next"
+      },
+      "marathons": {
+        "keys": "Arrows: choose   Enter: start   Esc: back",
+        "pad": "D-pad: choose   A: start   B: back",
+        "touch": "Tap a marathon to start it"
       },
       "panel": {
         "keys": "Enter / Esc: back",
@@ -1085,7 +1117,7 @@
       "gemsText": "{gems}/{total}",
       "gemTotalText": "Gems {gems}/{total}",
       "allGemsColor": "#ff4fd8",
-      "recordsDetailText": "The top runs of every level and the marathon",
+      "recordsDetailText": "The top runs of every level and marathon",
       "statsDetailText": "Play time, falls, medals and gems",
       "buttonColor": "default",
       "setHeadingText": "< {name} >",
@@ -1427,6 +1459,7 @@
       "texts": {
         "levelPageText": "Level {number}: {name}",
         "marathonPageText": "Marathon: all {count} levels",
+        "setMarathonPageText": "Marathon: {name}, {count} levels",
         "timeText": "{time} s",
         "fallsText": "{falls}",
         "gemsText": "{gems}/{total}",
@@ -1461,6 +1494,12 @@
       "abandonConfirmPrefab": {
         "path": "prefabs/abandonConfirm.prefab.json"
       },
+      "choicePrefab": {
+        "path": "prefabs/marathonChoice.prefab.json"
+      },
+      "choiceRowPrefab": {
+        "path": "prefabs/marathonChoiceRow.prefab.json"
+      },
       "texts": {
         "hudText": "Marathon {level}/{count}   Total {time} s   Falls {falls}",
         "levelDoneText": "Level {number} done: {name}",
@@ -1468,13 +1507,15 @@
         "totalText": "Total {time} s   Falls {falls}",
         "bestSplitText": "Best marathon here {time} s   {split}",
         "nextLevelText": "Next: {name} in {seconds} s",
-        "finishedText": "Marathon complete!",
+        "finishedText": "{name} marathon complete!",
         "gemsText": "Gems {gems}/{total}",
         "restartLabel": "Restart marathon",
-        "lockedDetailText": "Clear every level to unlock ({cleared}/{count} cleared)",
-        "detailText": "All {count} levels back to back on one clock",
-        "bestDetailText": "All {count} levels on one clock   Best {time} s",
-        "firstFinishText": "First marathon!"
+        "lockedDetailText": "Clear {goal} to unlock ({cleared}/{count} cleared)",
+        "detailText": "Each world or all {count} levels on one clock",
+        "firstFinishText": "First finish!",
+        "lockedRowText": "Clear {goal} ({cleared}/{count})",
+        "everyLevelGoal": "every level",
+        "everySetName": "All worlds"
       }
     },
     "surfaces": {
@@ -1637,7 +1678,7 @@
         "gemsText": "{count} gems",
         "bothLeftText": "{golds} and {gems} to go",
         "oneLeftText": "{left} to go",
-        "marathonOpenText": "Marathon is now open.  {left}",
+        "marathonOpenText": "Full marathon now open.  {left}",
         "perfectText": "Every medal gold and every gem found: a perfect game!"
       }
     }
