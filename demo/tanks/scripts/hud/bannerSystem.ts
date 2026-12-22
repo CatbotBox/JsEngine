@@ -1,5 +1,5 @@
 import {BeforeTranslationSystemGroup, INCLUDING_DISABLED, NetworkRoles, System} from "@jsengine/engine/core";
-import type {SystemCtor} from "@jsengine/engine/core";
+import type {Entity, SystemCtor} from "@jsengine/engine/core";
 import {PredictionTick} from "@jsengine/engine/network";
 import {MS_PER_SECOND} from "@jsengine/engine/math";
 import {TextColor} from "@jsengine/engine/rendering";
@@ -35,7 +35,6 @@ const BannerKind = {
     Countdown: 1,
     StageIntro: 2,
     StageClear: 3,
-    LastLife: 4,
 } as const;
 
 type BannerKind = typeof BannerKind[keyof typeof BannerKind];
@@ -87,10 +86,10 @@ export class BannerSystem extends System {
             this._shownSurvival = survival;
             this._shownSeconds = seconds;
             this._shownKillsToWin = killsToWin;
-            if (kind === BannerKind.LastLife) this.composeLastLife(config);
-            else if (survival) this.composeWave(config, kind, wave);
+            if (survival) this.composeWave(config, kind, wave);
             else this.compose(config, kind, stage);
         }
+        this.showLastLife(config, hud.callout);
         const shown = kind !== BannerKind.None;
         showUiText(this.world, hud.banner, this._text, this._rgb);
         styleUiBox(this.world, hud.banner, shown ? TextColor.packedRgb(look.panelRgb) : TextColor.DEFAULT, shown ? BANNER_BORDER : NO_BORDER, TextColor.packedRgb(this._rgb));
@@ -102,10 +101,14 @@ export class BannerSystem extends System {
         const phase = campaignPhaseOf(this.world);
         if (phase === undefined) return this.versusCountdownShown() ? BannerKind.Countdown : BannerKind.None;
         if (phase === TanksPhase.StageClear) return BannerKind.StageClear;
-        const state = this.world.resources.get(TanksState), playing = phase === TanksPhase.Playing;
-        this.noteLastLife(playing, state.phaseTimeMs, config.flow.stageIntroMs);
-        if (playing && state.phaseTimeMs < config.flow.stageIntroMs) return BannerKind.StageIntro;
-        return playing && this.lastLifeShown(config, state.phaseTimeMs) ? BannerKind.LastLife : BannerKind.None;
+        const introShown = phase === TanksPhase.Playing && this.world.resources.get(TanksState).phaseTimeMs < config.flow.stageIntroMs;
+        return introShown ? BannerKind.StageIntro : BannerKind.None;
+    }
+
+    private showLastLife(config: TanksConfig, callout: Entity): void {
+        const playing = campaignPhaseOf(this.world) === TanksPhase.Playing, phaseTimeMs = this.world.resources.tryGet(TanksState)?.phaseTimeMs ?? NO_TIME;
+        this.noteLastLife(playing, phaseTimeMs, config.flow.stageIntroMs);
+        showUiText(this.world, callout, playing && this.lastLifeShown(config, phaseTimeMs) ? config.hud.lastLifeText : NO_TEXT, config.hud.lastLifeRgb);
     }
 
     private noteLastLife(playing: boolean, phaseTimeMs: number, introMs: number): void {
@@ -118,12 +121,6 @@ export class BannerSystem extends System {
     private lastLifeShown(config: TanksConfig, phaseTimeMs: number): boolean {
         if (this._lastLifeAtMs === NO_TIME || phaseTimeMs < this._lastLifeAtMs) return false;
         return phaseTimeMs - this._lastLifeAtMs < config.hud.lastLifeBannerMs;
-    }
-
-    private composeLastLife(config: TanksConfig): void {
-        this._shownKind = BannerKind.LastLife;
-        this._rgb = config.hud.lastLifeRgb;
-        this._text = config.hud.lastLifeLines.join(LINE_SEPARATOR);
     }
 
     private versusCountdownShown(): boolean {

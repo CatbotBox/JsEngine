@@ -123,9 +123,7 @@
       "soloScoreFormat": "string",
       "livesFormat": "string",
       "lastLifeRgb": "rgb",
-      "lastLifeLines": [
-        "string"
-      ],
+      "lastLifeText": "string",
       "lastLifeBannerMs": "number",
       "soloStatusFormat": "string",
       "stageIntroLines": [
@@ -2192,9 +2190,7 @@
       "soloScoreFormat": "KILLS {kills}/{killsToWin}",
       "livesFormat": "LIVES {lives}",
       "lastLifeRgb": "#ff6040",
-      "lastLifeLines": [
-        "LAST LIFE"
-      ],
+      "lastLifeText": "LAST LIFE",
       "lastLifeBannerMs": 1500,
       "soloStatusFormat": "arena: {arena}",
       "stageIntroLines": [
