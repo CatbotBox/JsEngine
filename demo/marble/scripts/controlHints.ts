@@ -5,6 +5,7 @@ import {UiText} from "@jsengine/engine/ui";
 import {MARBLE_CATEGORY} from "./components";
 import {MarbleConfig, MarblePhase, MarbleState} from "../generated/config";
 import type {ControlHints, HintText} from "../generated/config";
+import {runsInBrowser} from "./quitting";
 
 export const ControlHintKind = {
     Help: "help",
@@ -49,6 +50,7 @@ export class MarbleControlHintSystem extends System {
     private _hints!: ControlHints;
     private _device: InputDevice = InputDevice.Keyboard;
     private _playLive = false;
+    private _inBrowser = false;
 
     protected override systemGroup() {
         return AfterPhysicsSystemGroup;
@@ -62,13 +64,18 @@ export class MarbleControlHintSystem extends System {
     onUpdate(): void {
         this._hints = this.world.resources.get(MarbleConfig).hints;
         this._device = lastInputDeviceOf(this.world);
+        this._inBrowser = runsInBrowser(this.world);
         const state = this.world.resources.tryGet(MarbleState);
         this._playLive = state !== undefined && state.phase === MarblePhase.Playing && !state.paused;
         this._labels.stream(HINT_ROWS, WITH_DISABLED).consume(this.showHint);
     }
 
+    private hintOf(kind: ControlHintKind): HintText {
+        return kind === ControlHintKind.Title && this._inBrowser ? this._hints.titleInBrowser : this._hints[kind];
+    }
+
     private readonly showHint = ({hint, label}: {hint: Readonly<Pick<ControlHint, "hint">>; label: UiText}): typeof Unchanged | undefined => {
-        const text = hint.hint === ControlHintKind.Help && !this._playLive ? NO_HINT : hintTextFor(this._hints[hint.hint], this._device);
+        const text = hint.hint === ControlHintKind.Help && !this._playLive ? NO_HINT : hintTextFor(this.hintOf(hint.hint), this._device);
         if (label.text === text) return Unchanged;
         label.text = text;
         return undefined;

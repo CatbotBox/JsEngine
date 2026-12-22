@@ -16,6 +16,7 @@ import {MenuSound, playMenuSound} from "./menuSounds";
 import {attractPlaybackOf} from "./attractPlayback";
 import {anyMarathonOpen, firstMarathonLockText} from "./marathonCourses";
 import {clearedLevelCount, everyLevelCleared, gemCountTotal, isLevelUnlocked, marbleProgressOf, mostGemsTotal} from "./progress";
+import {quitUnlessInBrowser} from "./quitting";
 import type {MarbleProgressData} from "./saveDocument";
 import {loadMarbleLevel} from "./sceneFlow";
 import {setHasUnlockedLevel, setLockedTextOf, TitleLevelSets} from "./titleLevelSets";
@@ -195,7 +196,7 @@ export class MarbleTitleSystem extends System {
             return true;
         }
         if (!input.actionPressed(actions.quitFromTitle)) return false;
-        this.world.requestQuit();
+        quitUnlessInBrowser(this.world);
         return true;
     }
 

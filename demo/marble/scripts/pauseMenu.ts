@@ -14,11 +14,13 @@ import {chosenMenuButton, MenuButtonFinder, MenuStep, navigateMenu, SpawnedMenu}
 import {MenuSound, playMenuSound} from "./menuSounds";
 import {MovingPlatformSystem} from "./platform";
 import {recordUnfinishedAttempt} from "./progress";
+import {quitUnlessInBrowser, runsInBrowser} from "./quitting";
 import {loadMarbleLevel, loadMarbleTitle, MARBLE_CONFIG_FILE} from "./sceneFlow";
 import {Simulation, SimulationFreeze} from "./simulationFreeze";
 import {MarbleTiltSystem} from "./tilt";
 
 const PAUSE_PREFAB_FIELD = "MarbleConfig.pausePrefab";
+const HIDDEN = false;
 const BUTTON_LABEL_ROWS = {read: {button: MarbleMenuButton}, write: {label: UiText}};
 
 export class MarblePauseSystem extends System {
@@ -31,6 +33,7 @@ export class MarblePauseSystem extends System {
     private readonly _focusOrder: Entity[] = [];
     private _focusPending = false;
     private _labelsPending = false;
+    private _quitRowPending = false;
     private _restartLabel = "";
     private _actions!: ProjectInputActions;
 
@@ -65,6 +68,7 @@ export class MarblePauseSystem extends System {
         this._menu.open(this.world, prefab);
         this._focusPending = true;
         this._labelsPending = marathonRunning(this.world);
+        this._quitRowPending = runsInBrowser(this.world);
         state.paused = true;
         playMenuSound(this.world, MenuSound.Confirm);
     }
@@ -97,6 +101,7 @@ export class MarblePauseSystem extends System {
         }
         if (!this._menu.isSpawned(this.world)) return;
         if (this._labelsPending) this.relabelForMarathon();
+        if (this._quitRowPending) this.hideQuitRow();
         if (this._focusPending && this._finder.focus(this.world, MarbleMenuAction.Resume)) this._focusPending = false;
         const chosen = chosenMenuButton(this.world, input, actions.menuConfirm);
         if (chosen !== undefined) this.activate(chosen.action, state);
@@ -127,7 +132,7 @@ export class MarblePauseSystem extends System {
             case MarbleMenuAction.QuitGame:
                 playMenuSound(this.world, MenuSound.Confirm);
                 recordUnfinishedAttempt(this.world, state);
-                this.world.requestQuit();
+                quitUnlessInBrowser(this.world);
                 return;
         }
     }
@@ -143,6 +148,11 @@ export class MarblePauseSystem extends System {
         playMenuSound(this.world, MenuSound.Confirm);
         this.close(state);
         loadMarbleTitle(this.world);
+    }
+
+    private hideQuitRow(): void {
+        this._quitRowPending = false;
+        this.entityManager.setEnabledState(this._finder.entityOf(MarbleMenuAction.QuitGame), HIDDEN);
     }
 
     private relabelForMarathon(): void {
