@@ -3,7 +3,22 @@
   "version": 1,
   "type": "ShopState",
   "types": {
-    "ShopPhase": "enum<Title=title|Waiting=waiting|Arriving=arriving|Haggling=haggling|Leaving=leaving|DayOver=dayOver|Bankrupt=bankrupt|Won=won>"
+    "ShopPhase": "enum<Title=title|Waiting=waiting|Arriving=arriving|Haggling=haggling|Leaving=leaving|DayOver=dayOver|Bankrupt=bankrupt|Won=won>",
+    "DayNotes": {
+      "asks": "integer",
+      "stormedOut": "integer",
+      "sentAway": "integer",
+      "missed": [
+        "integer"
+      ],
+      "bestItem": "string",
+      "bestGold": "integer"
+    },
+    "RunTotals": {
+      "itemsSold": "integer",
+      "bestItem": "string",
+      "bestGold": "integer"
+    }
   },
   "schema": {
     "phase": "ShopPhase",
@@ -18,6 +33,8 @@
     "earnedToday": "integer",
     "spentToday": "integer",
     "rentPaid": "integer",
+    "today": "DayNotes",
+    "run": "RunTotals",
     "message": "string",
     "upgradeNotice": "string",
     "ledger": [
@@ -52,6 +69,19 @@
     "earnedToday": 0,
     "spentToday": 0,
     "rentPaid": 0,
+    "today": {
+      "asks": 0,
+      "stormedOut": 0,
+      "sentAway": 0,
+      "missed": [],
+      "bestItem": "",
+      "bestGold": 0
+    },
+    "run": {
+      "itemsSold": 0,
+      "bestItem": "",
+      "bestGold": 0
+    },
     "message": "The shop is open. Haggle well: rent is due at closing.",
     "upgradeNotice": "",
     "ledger": [],

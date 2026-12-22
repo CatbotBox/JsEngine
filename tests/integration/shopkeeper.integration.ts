@@ -26,7 +26,7 @@ import {customersPerDayOf, highestPriceFactorOf, NO_EVENT, NO_ITEM, rollDay} fro
 import {SHOP_SCENE_FILE, TITLE_SCENE_FILE} from "../../demo/shopkeeper/scripts/shopFlow";
 import {openingAskOf, rollCustomer} from "../../demo/shopkeeper/scripts/shopRules";
 import {COACHING_DOCUMENT, RUN_OPTIONS_DOCUMENT, SHOP_DOCUMENT, SHOP_RECORD_DOCUMENT, SHOP_RECORDS_DOCUMENT, VOLUMES_DOCUMENT} from "../../demo/shopkeeper/scripts/shopSave";
-import type {SavedCoaching} from "../../demo/shopkeeper/scripts/shopSave";
+import type {SavedCoaching, SavedShop} from "../../demo/shopkeeper/scripts/shopSave";
 import {EFFECTS_BUS} from "../../demo/shopkeeper/scripts/shopSounds";
 import {availableUpgradesOf, isItemUnlocked, shelfCapacityOf} from "../../demo/shopkeeper/scripts/shopUpgrades";
 import {ShopConfig, ShopPhase, ShopState} from "../../demo/shopkeeper/generated/config";
@@ -116,6 +116,8 @@ const OLDER_SAVE_SALES = 1;
 const OLDER_SAVE_EARNED_GOLD = 5;
 const OLDER_SAVE_LEDGER = ["Sold Bread: 5g (+3)."];
 const UPGRADE_FREE_SHOP_VERSION = 3;
+const NOTE_FREE_SHOP_VERSION = 4;
+const EVENING_COLUMNS = 70;
 const UPGRADE_FREE_CUSTOMERS_PER_DAY = 6;
 const HERBS_NAME = "Herbs";
 const SWORD_NAME = "Sword";
@@ -1383,6 +1385,83 @@ async function checkMoneyAndStockEffects(): Promise<void> {
     continued.world.stop();
 }
 
+function veteranStore(): MemorySaveDataStore {
+    return new MemorySaveDataStore([[SHOP_RECORD_DOCUMENT.key, saveDocumentText(OLDER_RECORD_VERSION, {fewestDaysToDeed: OLDER_RECORD_DAYS})]]);
+}
+
+async function checkSummaries(): Promise<void> {
+    const store = veteranStore(), shop = await openShop(store, ShopMenuAction.NewShop), config = shop.world.resources.get(ShopConfig), tips = config.eveningTips;
+    const {rent, deedGold} = difficultyNamed(config, NORMAL_NAME), tomorrowsRent = rent.firstDayGold + rent.risePerDayGold;
+    nextCustomer(shop, BREAD, TWO_TRIES);
+    ask(shop, FAIR_ASK_GOLD);
+    nextCustomer(shop, BREAD, ONE_TRY);
+    ask(shop, OUTRAGEOUS_ASK_GOLD);
+    emptyShelf(shop, POTION);
+    nextCustomer(shop, POTION, TWO_TRIES);
+    refuseUntil(shop, ShopPhase.DayOver);
+    const gold = STARTING_GOLD + FAIR_ASK_GOLD - FIRST_RENT_GOLD, today = shop.state().today, evening = shop.screen.text();
+    const missed = today.missed.reduce((total, count) => total + count, 0), item = config.items[today.missed.indexOf(Math.max(...today.missed))].name;
+    expect(evening.includes(`Best sale: Bread ${FAIR_ASK_GOLD}g`) && evening.includes(`Tomorrow's rent: ${tomorrowsRent}g`) && evening.includes(`Deed: ${gold}/${deedGold}g, ${deedGold - gold}g to go`),
+        "the evening shows the day's best sale, tomorrow's rent and the deed progress");
+    expect(today.asks === TWO_STEPS && today.stormedOut === 1 && today.missed[POTION] > 0 && evening.includes(formatHudText(tips.missedSales, {count: missed, item})), "the evening tip counts the sales missed to empty shelves and names the item");
+    const tipAfter = (change: () => void) => {
+        change();
+        shop.step(KEY_FRAMES);
+        return component(shop, daySummaryIn(shop).tip, UiText).text;
+    };
+    const stormTip = tipAfter(() => today.missed = []), sentAway = today.sentAway;
+    const neverAskedTip = tipAfter(() => Object.assign(today, {stormedOut: 0, asks: 0}));
+    const sentAwayTip = tipAfter(() => today.asks = 1);
+    const wellRunTip = tipAfter(() => today.sentAway = 0);
+    const poorTip = tipAfter(() => shop.state().gold = 0);
+    expect(stormTip === formatHudText(tips.stormedOut, {count: 1}) && neverAskedTip === tips.neverAsked && sentAwayTip === formatHudText(tips.sentAway, {count: sentAway}) && wellRunTip === tips.wellRun,
+        "otherwise it speaks of customers who stormed out, of never asking for more, of buyers sent away, or praises the day");
+    expect(poorTip === formatHudText(tips.rentAhead, {gold: 0, rent: tomorrowsRent}), "a purse below tomorrow's rent comes first");
+    const longest = Object.values(tips).map(tip => formatHudText(tip, {count: OUTRAGEOUS_ASK_GOLD, item: SPELLBOOK_NAME, gold: OUTRAGEOUS_ASK_GOLD, rent: OUTRAGEOUS_ASK_GOLD})).filter(tip => tip.length > EVENING_COLUMNS);
+    expect(longest.length === 0, `every evening tip fits its line (${longest.join("; ")})`);
+    checkFullestEvening(shop, config);
+    shop.state().gold = gold;
+    await shop.world.resources.get(SaveData).flush();
+    shop.world.stop();
+
+    const continued = await openShop(store, ShopMenuAction.Continue), saved = storedData(store, SHOP_DOCUMENT.key) as SavedShop;
+    expect(continued.state().phase === ShopPhase.DayOver && saved.today.bestGold === FAIR_ASK_GOLD && continued.state().today.stormedOut === 1 && continued.screen.text().includes(`Best sale: Bread ${FAIR_ASK_GOLD}g`) && continued.screen.text().includes(formatHudText(tips.missedSales, {count: missed, item})),
+        "a continued evening shows the same best sale and tip");
+    continued.tap(Key.Enter);
+    expect(continued.state().today.asks === 0 && continued.state().today.bestGold === NO_GOLD && continued.state().run.itemsSold === 1, "the next day starts its notes afresh and keeps the run's totals");
+    nextCustomer(continued, BREAD, TWO_TRIES);
+    continued.tap(Key.S);
+    continued.state().gold = NO_GOLD;
+    refuseUntil(continued, ShopPhase.Bankrupt);
+    const bankrupt = continued.screen.text();
+    expect(bankrupt.includes("You kept the shop open for 2 days.") && bankrupt.includes(`Items sold: 2   Best sale: Bread ${FAIR_ASK_GOLD}g`), "a bankruptcy adds up the days, the items sold and the best sale of the run");
+    continued.tap(Key.Enter);
+    expect(continued.state().run.itemsSold === 0 && continued.state().run.bestGold === NO_GOLD, "a new shop starts its totals at zero");
+    continued.state().gold = deedGold * TWO_STEPS;
+    nextCustomer(continued, BREAD, TWO_TRIES);
+    continued.tap(Key.S);
+    refuseUntil(continued, ShopPhase.Won);
+    expect(continued.screen.text().includes(`Items sold: 1   Best sale: Bread ${LOW_OFFER_GOLD}g`), "the win summary adds them up too");
+    continued.world.stop();
+}
+
+async function checkSaveBeforeNotes(): Promise<void> {
+    const store = new MemorySaveDataStore([
+        [SHOP_DOCUMENT.key, saveDocumentText(NOTE_FREE_SHOP_VERSION, {
+            difficulty: HARD_NAME, day: OLDER_SAVE_DAY, gold: OLDER_SAVE_GOLD, stock: OLDER_SAVE_STOCK, customersServed: OLDER_SAVE_CUSTOMERS,
+            salesToday: OLDER_SAVE_SALES, earnedToday: OLDER_SAVE_EARNED_GOLD, spentToday: NO_GOLD, rentPaid: NO_GOLD, ledger: OLDER_SAVE_LEDGER,
+            upgrades: [HERB_SUPPLIER], event: MARKET_DAY, demandItem: HERBS_NAME, shortageItem: "", evening: false,
+        })],
+    ]);
+    const older = await openShop(store, ShopMenuAction.Continue), state = older.state();
+    expect(state.day === OLDER_SAVE_DAY && state.gold === OLDER_SAVE_GOLD && state.upgrades.join() === HERB_SUPPLIER && state.event === older.world.resources.get(ShopConfig).dailyEvents.findIndex(event => event.name === MARKET_DAY)
+        && state.run.itemsSold === OLDER_SAVE_SALES && state.today.asks === 0, "a save from before the day's notes keeps its upgrades and event and counts its sales from today's");
+    refuseUntil(older, ShopPhase.DayOver);
+    await older.world.resources.get(SaveData).flush();
+    expect(storedVersion(store, SHOP_DOCUMENT.key) === SHOP_DOCUMENT.version, "and is saved in the new version");
+    older.world.stop();
+}
+
 async function main(): Promise<void> {
     const store = new MemorySaveDataStore();
     const shop = await openGame(store);
@@ -1592,6 +1671,8 @@ async function main(): Promise<void> {
     await checkHowToPlay();
     await checkReactions();
     await checkMoneyAndStockEffects();
+    await checkSummaries();
+    await checkSaveBeforeNotes();
 
     if (failures > 0) {
         log(`${failures} shopkeeper check(s) failed`);

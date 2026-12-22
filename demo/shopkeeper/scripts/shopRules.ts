@@ -14,7 +14,7 @@ import {forgetSavedShop, loadShopRecords, restoreSavedShop, saveShop, saveShopRe
 import {playShopSound} from "./shopSounds";
 import {availableUpgradesOf, isItemUnlocked, meetsRequirement, shelfCapacityOf, upgradeTotalsOf} from "./shopUpgrades";
 import {ShopConfig, ShopPhase, ShopState} from "../generated/config";
-import type {CustomerKind, Difficulty} from "../generated/config";
+import type {CustomerKind, DayNotes, Difficulty, RunTotals} from "../generated/config";
 
 const STATE_FILE = "assets/state.asset.json";
 const FIRST_DAY = 1;
@@ -144,6 +144,12 @@ function react(customer: Customer, mood: CustomerMood): void {
     customer.moodMs = NONE;
 }
 
+function noteBestSale(best: DayNotes | RunTotals, item: string, priceGold: number): void {
+    if (priceGold <= best.bestGold) return;
+    best.bestItem = item;
+    best.bestGold = priceGold;
+}
+
 export function sellItem(world: World, customer: Customer, priceGold: number): void {
     const config = world.resources.get(ShopConfig), state = world.resources.get(ShopState), item = customer.item;
     const margin = priceGold - (config.items[item]?.cost ?? NONE);
@@ -151,6 +157,9 @@ export function sellItem(world: World, customer: Customer, priceGold: number): v
     state.gold += priceGold;
     state.salesToday++;
     state.earnedToday += priceGold;
+    state.run.itemsSold++;
+    noteBestSale(state.today, itemName(world, item), priceGold);
+    noteBestSale(state.run, itemName(world, item), priceGold);
     record(world, `Sold ${itemName(world, item)}: ${priceGold}g (${signedGold(margin)}).`);
     react(customer, CustomerMood.Happy);
     const great = isGreatSale(config, item, priceGold);
@@ -169,6 +178,8 @@ export function openingAskOf(config: ShopConfig, customer: Customer): number {
 }
 
 export function askCustomer(world: World, customer: Customer, askGold: number): AskOutcome {
+    const today = world.resources.get(ShopState).today;
+    today.asks++;
     if (askGold <= customer.highestPrice) {
         sellItem(world, customer, Math.max(askGold, customer.offer));
         return AskOutcome.Sold;
@@ -177,6 +188,7 @@ export function askCustomer(world: World, customer: Customer, askGold: number): 
     customer.patience--;
     if (customer.patience <= NONE) {
         record(world, `Asked ${askGold}g for ${itemName(world, customer.item)}; the customer stormed out.`);
+        today.stormedOut++;
         react(customer, CustomerMood.Stormed);
         playShopSound(world, config.sounds.stormOut);
         return AskOutcome.WalkedOut;
@@ -192,7 +204,13 @@ export function askCustomer(world: World, customer: Customer, askGold: number): 
 
 export function refuseCustomer(world: World, customer: Customer): void {
     const state = world.resources.get(ShopState), name = itemName(world, customer.item);
-    record(world, stockOf(state, customer.item) > NONE ? `Turned down ${customer.offer}g for ${name}.` : `Missed a sale: no ${name} on the shelf.`);
+    if (stockOf(state, customer.item) > NONE) {
+        state.today.sentAway++;
+        record(world, `Turned down ${customer.offer}g for ${name}.`);
+    } else {
+        state.today.missed = state.stock.map((_, item) => (state.today.missed[item] ?? NONE) + (item === customer.item ? ONE : NONE));
+        record(world, `Missed a sale: no ${name} on the shelf.`);
+    }
     react(customer, CustomerMood.Sad);
     playShopSound(world, world.resources.get(ShopConfig).sounds.walkOut);
 }
@@ -293,6 +311,10 @@ export function finishVisit(world: World): void {
     saveShop(world);
 }
 
+function freshDayNotes(): DayNotes {
+    return {asks: NONE, stormedOut: NONE, sentAway: NONE, missed: [], bestItem: "", bestGold: NONE};
+}
+
 export function openNextDay(world: World): void {
     const config = world.resources.get(ShopConfig), state = world.resources.get(ShopState);
     if (state.phase !== ShopPhase.DayOver) return;
@@ -302,6 +324,7 @@ export function openNextDay(world: World): void {
     state.earnedToday = NONE;
     state.spentToday = NONE;
     state.rentPaid = NONE;
+    state.today = freshDayNotes();
     state.ledger = [];
     state.upgradeNotice = "";
     rollDay(config, state, world.resources.getOrCreate(Random));

@@ -5,11 +5,12 @@ import {eventOf, NO_ITEM} from "./shopEvents";
 import {daysText, itemName, NO_RECORD, profitToday, rentDueOn, signedGold} from "./shopRules";
 import {availableUpgradesOf, ownedUpgradesOf} from "./shopUpgrades";
 import {ShopConfig, ShopPhase, ShopState} from "../generated/config";
-import type {Difficulty} from "../generated/config";
+import type {DayNotes, Difficulty, RunTotals} from "../generated/config";
 
 const RANK_NUMBER_OFFSET = 1;
 const PERCENT = 100;
 const NONE = 0;
+const NEXT_DAY = 1;
 const LINE_BREAK = "\n";
 const UPGRADE_COLUMN_GAP = "  ";
 const FIGURE_SPACE = "\u2007";
@@ -47,13 +48,20 @@ function todayPart(config: ShopConfig, state: ShopState): string {
     return event === undefined ? "" : `   Today: ${event.name}`;
 }
 
+function saleText({bestItem, bestGold}: DayNotes | RunTotals): string {
+    return bestGold === NONE ? "none" : `${bestItem} ${bestGold}g`;
+}
+
+function runLine(state: ShopState): string {
+    return `Items sold: ${state.run.itemsSold}   Best sale: ${saleText(state.run)}`;
+}
+
 export function daySummaryOf(world: World): DaySummary {
     const config = world.resources.get(ShopConfig), state = world.resources.get(ShopState), difficulty = difficultyOf(world);
-    const takings = `Sales: ${state.salesToday}   Earned: ${state.earnedToday}g   Restocking: ${state.spentToday}g`;
     if (state.phase === ShopPhase.Bankrupt) {
         return {
             title: `Day ${state.day}: bankrupt (${difficulty.name})`,
-            text: `${takings}\nRent due: ${rentDueOn(difficulty, state.day)}g   Gold: ${state.gold}g`,
+            text: `Rent due: ${rentDueOn(difficulty, state.day)}g   Gold: ${state.gold}g\nYou kept the shop open for ${daysText(state.day)}.\n\n${runLine(state)}`,
             buttonLabel: " Start a new shop ",
             startsOver: true,
         };
@@ -61,14 +69,15 @@ export function daySummaryOf(world: World): DaySummary {
     if (state.phase === ShopPhase.Won) {
         return {
             title: `Day ${state.day}: the shop is yours! (${difficulty.name})`,
-            text: `You bought the deed (${difficulty.deedGold}g) in ${daysText(state.day)}.\nGold left: ${state.gold}g   ${rankLine(state, difficulty, config.recordsPerDifficulty)}\n\n${takings}\nRent paid: ${state.rentPaid}g   Profit: ${signedGold(profitToday(state))}g`,
+            text: `You bought the deed (${difficulty.deedGold}g) in ${daysText(state.day)}.\nGold left: ${state.gold}g   ${rankLine(state, difficulty, config.recordsPerDifficulty)}\n\n${runLine(state)}`,
             buttonLabel: " Start a new shop ",
             startsOver: true,
         };
     }
+    const takings = `Sales: ${state.salesToday}   Earned: ${state.earnedToday}g   Restocking: ${state.spentToday}g`;
     return {
         title: `Day ${state.day} is over (${difficulty.name})`,
-        text: `${takings}\nRent paid: ${state.rentPaid}g   Profit: ${signedGold(profitToday(state))}g   Gold left: ${state.gold}g\nDeed: ${state.gold}/${difficulty.deedGold}g, ${difficulty.deedGold - state.gold}g to go${todayPart(config, state)}`,
+        text: `${takings}   Profit: ${signedGold(profitToday(state))}g\nBest sale: ${saleText(state.today)}   Rent paid: ${state.rentPaid}g   Tomorrow's rent: ${rentDueOn(difficulty, state.day + NEXT_DAY)}g\nDeed: ${state.gold}/${difficulty.deedGold}g, ${difficulty.deedGold - state.gold}g to go${todayPart(config, state)}`,
         buttonLabel: " Open the next day ",
         startsOver: false,
     };

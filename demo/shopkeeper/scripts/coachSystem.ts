@@ -9,6 +9,7 @@ import {CoachTip, markCoachTipSeen, shopCoachingOf} from "./coaching";
 import {Customer, ShopDaySummary, ShopUi} from "./components";
 import {hintTextFor} from "./controlHints";
 import {ShopCustomerSystem} from "./customerSystem";
+import {eveningTipOf} from "./eveningTips";
 import {hagglingCustomerIn} from "./hagglingCustomer";
 import {difficultyOf} from "./runOptions";
 import {ShopActionSystem} from "./shopActionSystem";
@@ -63,8 +64,8 @@ export class ShopCoachSystem extends ShopSystem {
         this.showInShop(shown?.tip === CoachTip.Evening ? undefined : shown?.tip, text);
         const summary = this._summaries.tryGetSingleton(DAY_SUMMARY, INCLUDING_DISABLED)?.summary;
         if (summary === undefined) return;
-        setUiShown(this.world, summary.tip, shown?.tip === CoachTip.Evening);
-        showUiText(this.world, summary.tip, text);
+        setUiShown(this.world, summary.tip, state.phase === ShopPhase.DayOver);
+        showUiText(this.world, summary.tip, shown?.tip === CoachTip.Evening ? text : eveningTipOf(this.world));
     }
 
     private textOf({tip, values}: FittingTip): string {
