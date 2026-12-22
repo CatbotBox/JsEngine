@@ -4,10 +4,13 @@ import {DataAssets, dataAssetPathOf, sceneLoadInProgress, startSceneLoad} from "
 import {worldTaskEntityOf} from "@jsengine/engine/tasks";
 import {TanksState} from "../../generated/config";
 
+export const FIRST_STAGE = 0;
+
 const STATE_FILE = "assets/state.asset.json";
 
 export class TanksRunRequests extends Resource {
     public start = false;
+    public startStage = FIRST_STAGE;
     public retry = false;
     public restartStage = false;
     public returnToTitle = false;

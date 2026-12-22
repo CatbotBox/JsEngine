@@ -54,9 +54,17 @@ export class TankSoundPlayer extends Resource {
         this.play(world, sound, undefined);
     }
 
+    public playInMenu(world: World, sound: TankSound): void {
+        this.start(world, sound, undefined);
+    }
+
     private play(world: World, sound: TankSound, positionOrUndefinedForFlat: Vec3 | undefined): void {
+        if (soloPhaseOf(world) !== TanksPhase.Title) this.start(world, sound, positionOrUndefinedForFlat);
+    }
+
+    private start(world: World, sound: TankSound, positionOrUndefinedForFlat: Vec3 | undefined): void {
         const clip = sound.clip;
-        if (clip === undefined || soloPhaseOf(world) === TanksPhase.Title || !this.claimForThisFrame(world, sound)) return;
+        if (clip === undefined || !this.claimForThisFrame(world, sound)) return;
         const sounds = world.resources.get(TanksConfig).sounds, options = this._options;
         options.volume = sound.volume;
         options.pitch = this.jitteredPitch(sounds, sound.pitchJitterFraction);

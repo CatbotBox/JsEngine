@@ -18,7 +18,7 @@ export function spawnBotTank(world: World, buffer: EntityCommandBuffer, point: B
     const config = world.resources.get(TanksConfig);
     const style = config.bot.styles[point.style];
     if (style === undefined) throw new Error(missingBotStyleReason(point.style));
-    const spawned = spawnTank(world, buffer, {ownerId, playerNumber: NO_PLAYER, team, kind: style.kind}, point, config.tank.spawnProtectionMs);
+    const spawned = spawnTank(world, buffer, {ownerId, playerNumber: NO_PLAYER, team, kind: style.kind}, point, config.tank.botSpawnProtectionMs);
     spawned.rootComponent(Tank).botStyle = point.style;
     const bot = new TankBot();
     bot.nextLookTick = wakeTick;

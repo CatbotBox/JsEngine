@@ -5,6 +5,7 @@ import {NOT_IN_TREE, UiEvents, UiFocus, UiInteractable, UiTreeIndex} from "@jsen
 import type {UiClickEvent} from "@jsengine/engine/ui";
 import {TanksMenuButton} from "./menuComponents";
 import type {TanksMenuAction} from "./menuComponents";
+import {isDisabled, isHovered} from "./menuInput";
 
 export const NEXT_BUTTON = 1;
 export const PREVIOUS_BUTTON = -1;
@@ -48,22 +49,52 @@ export function focusedMenuAction(world: World, menuRoot: Entity): TanksMenuActi
     return enabledMenuActionOf(world, focused);
 }
 
-function enabledButtonsOf(world: World, menuRoot: Entity, buttons: Entity[]): Entity[] {
+export function menuButtonsOf(world: World, menuRoot: Entity, buttons: Entity[]): Entity[] {
     buttons.length = 0;
     const tree = world.resources.tryGet(UiTreeIndex), menuNode = menuNodeOf(world, menuRoot);
     if (tree === undefined || menuNode === NOT_IN_TREE) return buttons;
     for (let node = menuNode; node < tree.subtreeEnd[menuNode]; node++) {
-        if (enabledMenuActionOf(world, tree.entities[node]) !== undefined) buttons.push(tree.entities[node]);
+        if (world.entityManager.hasComponent(tree.entities[node], TanksMenuButton)) buttons.push(tree.entities[node]);
     }
     return buttons;
 }
 
-export function moveMenuFocus(world: World, menuRoot: Entity, direction: number, buttons: Entity[]): void {
+function enabledButtonsOf(world: World, menuRoot: Entity, buttons: Entity[]): Entity[] {
+    menuButtonsOf(world, menuRoot, buttons);
+    let enabled = 0;
+    for (const button of buttons) {
+        if (enabledMenuActionOf(world, button) !== undefined) buttons[enabled++] = button;
+    }
+    buttons.length = enabled;
+    return buttons;
+}
+
+function enabledButtonWithin(world: World, tree: UiTreeIndex, ancestorNode: number): Entity {
+    for (let node = ancestorNode; node < tree.subtreeEnd[ancestorNode]; node++) {
+        if (enabledMenuActionOf(world, tree.entities[node]) !== undefined) return tree.entities[node];
+    }
+    return NULL_ENTITY;
+}
+
+export function hoveredMenuButton(world: World, menuRoot: Entity): Entity {
+    const tree = world.resources.tryGet(UiTreeIndex), menuNode = menuNodeOf(world, menuRoot);
+    if (tree === undefined || menuNode === NOT_IN_TREE) return NULL_ENTITY;
+    for (let node = menuNode + 1; node < tree.subtreeEnd[menuNode]; node++) {
+        const entity = tree.entities[node];
+        if (!world.entityManager.hasComponent(entity, UiInteractable) || !isHovered(world, entity) || isDisabled(world, entity)) continue;
+        return enabledMenuActionOf(world, entity) !== undefined ? entity : enabledButtonWithin(world, tree, tree.parentIndex[node]);
+    }
+    return NULL_ENTITY;
+}
+
+export function movesMenuFocus(world: World, menuRoot: Entity, direction: number, buttons: Entity[]): boolean {
     const order = enabledButtonsOf(world, menuRoot, buttons);
-    if (order.length === 0) return;
+    if (order.length === 0) return false;
     const focus = world.resources.getOrCreate(UiFocus), current = order.indexOf(focus.focused);
     const next = current === NOT_FOUND ? (direction === NEXT_BUTTON ? FIRST_BUTTON : order.length - 1) : (current + direction + order.length) % order.length;
+    const moves = order[next] !== focus.focused;
     focus.focus(order[next]);
+    return moves;
 }
 
 export function focusMenuAction(world: World, menuRoot: Entity, action: TanksMenuAction, buttons: Entity[]): boolean {

@@ -47,11 +47,13 @@ export class CoopAddressInput {
         this._problem = NO_TEXT;
     }
 
-    public applyPad(world: World, parts: CoopMenuParts, input: Input, actions: ProjectInputActions, characters: string): void {
+    public padChanges(world: World, parts: CoopMenuParts, input: Input, actions: ProjectInputActions, characters: string): boolean {
         const field = this.fieldOf(world, parts);
-        if (field === undefined) return;
+        if (field === undefined) return false;
         const text = this.paddedText(field, input, actions, characters);
-        if (text !== field.text) field.text = text;
+        if (text === field.text) return false;
+        field.text = text;
+        return true;
     }
 
     public submit(world: World, parts: CoopMenuParts, menu: CoopMenuConfig): JoinTarget | undefined {
