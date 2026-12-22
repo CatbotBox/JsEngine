@@ -49,18 +49,20 @@ const ISOLATED = true;
 const NOT_ISOLATED = false;
 const SWARM_TITLE = "press ENTER to start";
 const SWARM_HUD_WAVE = "WAVE";
+const SWARM_PAUSE_MENU = "RESUME";
+const FRAMES_PROVING_IT_RUNS = 30;
 const GPU_DEMO_NAME = "the 3D demo (WebGPU)";
 const WEBGPU_UNAVAILABLE = "WebGPU is unavailable in the world worker";
 const PIXELS_FALLBACK_ADVICE = "?backend=pixels";
 
-interface QuitChord {
+interface KeyChord {
     readonly key: Key;
     readonly modifiers: Modifiers;
     readonly label: string;
 }
 
-const CTRL_C_QUIT: QuitChord = {key: Key.C, modifiers: CTRL, label: "Ctrl+C"};
-const ESCAPE_QUIT: QuitChord = {key: Key.Escape, modifiers: NO_MODIFIERS, label: "Esc"};
+const CTRL_C: KeyChord = {key: Key.C, modifiers: CTRL, label: "Ctrl+C"};
+const ESCAPE: KeyChord = {key: Key.Escape, modifiers: NO_MODIFIERS, label: "Esc"};
 const LINE_SEPARATOR = "\n";
 const PROJECT_MANIFEST_FILE = "jsengine.project.json";
 const DEMO_2D_DIRECTORY = "demo/2d";
@@ -331,10 +333,31 @@ class Page {
         return this.display.errors.join(" | ");
     }
 
-    public async quit(label: string, chord: QuitChord = CTRL_C_QUIT): Promise<void> {
+    public async quit(label: string, chord: KeyChord = CTRL_C): Promise<void> {
         this.press(chord.key, chord.modifiers);
         const stopped = await waitUntil(() => this.display.statusShown(STOPPED_STATUS));
         expect(stopped && this.terminated, `${label}: ${chord.label} quit, the page shows "Stopped" and terminated the worker`);
+        this.expectNoErrors(label);
+    }
+
+    public async expectRunningAfter(label: string, chord: KeyChord): Promise<void> {
+        const framesBefore = this.display.frames;
+        this.press(chord.key, chord.modifiers);
+        const framesArrived = await waitUntil(() => this.display.frames >= framesBefore + FRAMES_PROVING_IT_RUNS);
+        expect(framesArrived && this.running(), `${label}: ${chord.label} left the game running (${this.display.frames - framesBefore} more frames)`);
+    }
+
+    public running(): boolean {
+        return !this.terminated && !this.display.statusShown(STOPPED_STATUS);
+    }
+
+    public close(label: string): void {
+        this.dispose();
+        expect(this.terminated, `${label}: closing the page terminated the worker`);
+        this.expectNoErrors(label);
+    }
+
+    private expectNoErrors(label: string): void {
         const failed = this.failedLines();
         expect(this.errors.length === 0 && failed.length === 0, `${label}: no worker errors${this.errors.length + failed.length > 0 ? ": " + [...this.errors, failed].join(" | ") : ""}`);
     }
@@ -442,7 +465,10 @@ async function verifySwarm(label: string, entry: string, display: TestDisplay, r
         page.press(Key.Enter);
         expect(await waitUntil(() => display.showing(SWARM_HUD_WAVE)), `${label}: Enter started a game and the HUD shows "${SWARM_HUD_WAVE}"`);
         await verifyResize(page, label, resize);
-        await page.quit(label, CTRL_C_QUIT);
+        await page.expectRunningAfter(label, CTRL_C);
+        page.press(ESCAPE.key, ESCAPE.modifiers);
+        expect(await waitUntil(() => display.showing(SWARM_PAUSE_MENU)) && page.running(), `${label}: the game still answers keys, ${ESCAPE.label} opened the pause menu`);
+        page.close(label);
     } finally {
         page.dispose();
     }
@@ -462,7 +488,7 @@ async function verifyAudio(label: string, entry: string, display: TestDisplay): 
         page.press(Key.M);
         expect(await waitUntil(() => page.fetched.includes(encodeURI(HUM_CLIP))), `${label}: M fetched ${HUM_CLIP} lazily`);
         expect(await waitUntil(() => playedThenLoaded(page, hum)), `${label}: M sent the hum's PLAY first and its LOAD_CLIP with exactly the bytes of ${HUM_CLIP} once it arrived`);
-        await page.quit(label, ESCAPE_QUIT);
+        await page.quit(label, ESCAPE);
     } finally {
         page.dispose();
     }
