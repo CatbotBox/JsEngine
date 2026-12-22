@@ -1157,9 +1157,7 @@
       "gold": "Gold"
     },
     "medalColors": {
-      "none": {
-        "palette": 8
-      },
+      "none": "#6f7ca0",
       "bronze": "#cd7f32",
       "silver": "#c0c8d0",
       "gold": "#ffd24a"
@@ -1188,12 +1186,8 @@
       "timeText": "{time} s",
       "fallsText": "{falls}",
       "medalTargetsText": "Gold {gold} s   Silver {silver} s   Bronze {bronze} s",
-      "recordColor": {
-        "palette": 15
-      },
-      "lockedColor": {
-        "palette": 8
-      },
+      "recordColor": "#eef2fb",
+      "lockedColor": "#6f7ca0",
       "settingsDetailText": "Volume, tilt, effects and saved progress",
       "gemsText": "{gems}/{total}",
       "gemTotalText": "Gems {gems}/{total}",
@@ -1515,9 +1509,7 @@
       "volume": 0.25,
       "fadeMs": 180
     },
-    "bannerColor": {
-      "palette": 11
-    },
+    "bannerColor": "#ffe3a3",
     "ghostRace": {
       "prefab": {
         "path": "prefabs/raceGhost.prefab.json"

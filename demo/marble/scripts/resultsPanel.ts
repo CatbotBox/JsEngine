@@ -4,7 +4,7 @@ import {Input} from "@jsengine/engine/input";
 import {requirePrefab} from "@jsengine/engine/scene";
 import {resolveTextColorRgb, WHITE_RGB} from "@jsengine/engine/rendering";
 import {formatHudText, UiImage, UiText} from "@jsengine/engine/ui";
-import {MarbleConfig, MarbleMedal, MarblePhase, MarbleRecord, MarbleState} from "../generated/config";
+import {MarbleConfig, MarbleMedal, MarblePhase, MarbleRecord, MarbleState, MarbleUiStyle} from "../generated/config";
 import type {MedalTimes} from "../generated/config";
 import {projectInputActionsOf} from "../generated/inputActions";
 import type {ProjectInputActions} from "../generated/inputActions";
@@ -15,12 +15,14 @@ import {chosenMenuButton, MenuButtonFinder, MenuStep, navigateMenu, SpawnedMenu}
 import {MenuSound, playMenuSound} from "./menuSounds";
 import {MarblePauseSystem} from "./pauseMenu";
 import {marathonRunning} from "./marathon";
+import {MedalPicture, MedalPictures} from "./medalPictures";
 import {bestTimesTotalMs, marbleProgressOf, medalAbove, medalTimeMs} from "./progress";
 import {gemTotalOf} from "./gems";
 import {FIRST_PLACE} from "./rankedRuns";
 import {bestDeltaColorOf, bestDeltaTextOf} from "./bestDelta";
 import {ResultJingles} from "./resultJingles";
 import {loadMarbleLevel, loadMarbleTitle, MARBLE_CONFIG_FILE} from "./sceneFlow";
+import {UiPicture} from "./uiPictures";
 
 const RESULTS_PREFAB_FIELD = "MarbleConfig.resultsPrefab";
 const NO_TEXT = "";
@@ -73,6 +75,7 @@ export class MarbleResultsSystem extends System {
     private readonly _buttons = this.createEntityQuery([MarbleMenuButton]);
     private readonly _lines = this.createEntityQuery([ResultText, UiText]);
     private readonly _emblems = this.createEntityQuery([ResultEmblem, UiImage]);
+    private readonly _medalPictures = new MedalPictures(this.createEntityQuery([MedalPicture, UiPicture, UiImage]));
     private readonly _jingles = new ResultJingles();
     private readonly _finder = new MenuButtonFinder(this._buttons);
     private readonly _menu = new SpawnedMenu();
@@ -93,6 +96,7 @@ export class MarbleResultsSystem extends System {
     protected onCreate(): void {
         this.requireResourceForUpdate(MarbleConfig);
         this.requireResourceForUpdate(MarbleState);
+        this.requireResourceForUpdate(MarbleUiStyle);
         this._actions = projectInputActionsOf(this.world);
     }
 
@@ -139,6 +143,7 @@ export class MarbleResultsSystem extends System {
     private reveal(state: MarbleState, config: MarbleConfig): void {
         this.fillLines(state, config);
         this.fillEmblem(state, config);
+        this._medalPictures.show(this.world, state.medal);
         const entityManager = this.world.entityManager, buffer = commandBufferOf(this.world);
         for (const entity of this._menu.entities) {
             const emptyLine = entityManager.hasComponent(entity, ResultText) && entityManager.getComponent<UiText>(entity, UiText)?.text === NO_TEXT;
@@ -166,6 +171,8 @@ export class MarbleResultsSystem extends System {
         const name = config.levels[state.levelIndex]?.name ?? UNNAMED_LEVEL;
         texts.set(ResultLine.Level, formatHudText(config.levelText, {number: state.levelIndex + LEVEL_NUMBER_OFFSET, name}));
         texts.set(ResultLine.Run, formatHudText(config.results.runText, {time: secondsText(state.elapsedMs), falls: state.falls}));
+        texts.set(ResultLine.Time, formatHudText(config.title.timeText, {time: secondsText(state.elapsedMs)}));
+        texts.set(ResultLine.Falls, formatHudText(this.world.resources.get(MarbleUiStyle).hud.fallsText, {falls: state.falls}));
         texts.set(ResultLine.Gems, gemsTextOf(config, state));
         texts.set(ResultLine.Best, bestDeltaTextOf(config, state));
         texts.set(ResultLine.Medal, medalTextOf(config, state.medal));

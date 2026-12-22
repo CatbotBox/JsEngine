@@ -45,15 +45,22 @@
             "palette": 0
           },
           "border": "double",
-          "borderColor": {
-            "palette": 14
-          }
+          "borderColor": "#5a6aa0"
         },
         "UiFocusScope": {},
         "GlassPanel": {
-          "fillOpacity": 0.9,
-          "outlinePx": 2,
-          "cornerRadius": 1
+          "fillOpacity": 0.88,
+          "outlinePx": 1,
+          "cornerRadius": 1.5
+        },
+        "UiScale": {
+          "scale": 1.5
+        },
+        "WindowLayout": {
+          "width": 42,
+          "gap": 1,
+          "paddingX": 3,
+          "paddingY": 1.25
         }
       }
     },
@@ -67,10 +74,11 @@
         },
         "UiText": {
           "text": "P A U S E D",
-          "foreground": {
-            "palette": 14
-          },
+          "foreground": "#ffcf6b",
           "alignX": "center"
+        },
+        "UiScale": {
+          "scale": 1.5
         }
       }
     },
@@ -86,6 +94,9 @@
           "direction": "column",
           "gap": 0,
           "align": "stretch"
+        },
+        "WindowLayout": {
+          "gap": 0.3
         }
       }
     },
@@ -204,13 +215,14 @@
         },
         "UiText": {
           "text": "Enter: select   Esc: resume",
-          "foreground": {
-            "palette": 8
-          },
+          "foreground": "#6f7ca0",
           "alignX": "center"
         },
         "ControlHint": {
           "hint": "Pause"
+        },
+        "UiScale": {
+          "scale": 0.8
         }
       }
     }
