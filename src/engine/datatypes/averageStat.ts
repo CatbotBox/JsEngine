@@ -1,43 +1,25 @@
-﻿import {RingQueue} from "./ringQueue";
-
 export class AverageStat {
-    private _samples: RingQueue<number>
-    private _sum: number;
-    private _windowSize: number;
-
-    public get sampleSize(): number {
-        return this._samples.count;
-    }
-
-    public get windowSize(): number {
-        return this._windowSize;
-    }
+    private readonly samples: Float64Array;
+    private count = 0;
+    private next = 0;
+    private sum = 0;
 
     public constructor(windowSize: number) {
-        this._samples = new RingQueue<number>(windowSize);
-        this._sum = 0;
-        this._windowSize = windowSize;
+        this.samples = new Float64Array(windowSize);
     }
 
-    public resetIfWindowSizeChanged(windowSize: number): void {
-        if (windowSize === this._windowSize) return;
-        this._samples = new RingQueue<number>(windowSize);
-        this._sum = 0;
-        this._windowSize = windowSize;
+    public get sampleSize(): number {
+        return this.count;
     }
 
-    public add(item: number) {
-        this._sum -= this._samples.addAndOverride(item) || 0;
-        this._sum += item;
+    public add(sample: number): void {
+        this.sum += sample - this.samples[this.next];
+        this.samples[this.next] = sample;
+        this.next = (this.next + 1) % this.samples.length;
+        this.count = Math.min(this.count + 1, this.samples.length);
     }
 
-    public getAvg(): number
-    public getAvg(requireFilledBuffer: false): number
-    public getAvg(requireFilledBuffer: true): number | undefined
-    public getAvg(requireFilledBuffer: boolean = false): number | undefined {
-        if (requireFilledBuffer && !this._samples.isFull) return undefined;
-        if (this._samples.isEmpty) return 0;
-
-        return this._sum / this.sampleSize;
+    public getAvg(): number {
+        return this.count === 0 ? 0 : this.sum / this.count;
     }
 }
