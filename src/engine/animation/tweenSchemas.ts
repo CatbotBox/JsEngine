@@ -8,7 +8,7 @@ import {EASE_CURVE_ASSET_TYPE_NAME} from "./easeCurveAssetType";
 import {EASE_SCHEMA_MEMBERS} from "./easing";
 import {loopModeSchemaMembers} from "./loopModeSchema";
 import type {TweenComponent} from "./tweenComponent";
-import type {TweenCurve} from "./tweenCurve";
+import type {TweenCurveComponent} from "./tweenCurveComponent";
 import {TWEEN_END_SCHEMA_MEMBERS} from "./tweenEnd";
 import {TweenPosition} from "./tweenPosition";
 import {TweenPositionCurve} from "./tweenPositionCurve";
@@ -45,7 +45,7 @@ function withTweenTimingFields<B extends TweenTimingFieldsBuilder>(builder: B): 
     return builder;
 }
 
-function tweenCurveSchema(ctor: ComponentCtor<TweenCurve>, name: string): ComponentSchema<TweenCurve> {
+function tweenCurveSchema(ctor: ComponentCtor<TweenCurveComponent>, name: string): ComponentSchema<TweenCurveComponent> {
     return componentSchema(ctor, name).asset("curve", EASE_CURVE_ASSET_TYPE_NAME).category(ENGINE_COMPONENT_CATEGORIES.animation).build();
 }
 

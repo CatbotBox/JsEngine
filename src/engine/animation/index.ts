@@ -83,7 +83,7 @@ export {EaseCurve} from "./easeCurve";
 export type {EaseCurveKey} from "./easeCurve";
 export {EASE_CURVE_FILE_FORMAT, EASE_CURVE_FILE_SUFFIX, EASE_CURVE_FILE_VERSION, easeCurveFileJson, easeCurveFileText, isEaseCurveFile, migrateEaseCurveJson, parseEaseCurveFile} from "./easeCurveFile";
 export {EASE_CURVE_ASSET_TYPE, EASE_CURVE_ASSET_TYPE_ENTRY, EASE_CURVE_ASSET_TYPE_NAME} from "./easeCurveAssetType";
-export {TweenCurve} from "./tweenCurve";
+export {TweenCurveComponent} from "./tweenCurveComponent";
 export {TweenPositionCurve} from "./tweenPositionCurve";
 export {TweenScaleCurve} from "./tweenScaleCurve";
 export {TweenRotationCurve} from "./tweenRotationCurve";
