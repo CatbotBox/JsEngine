@@ -63,7 +63,7 @@
           "halfExtentZ": 0.5
         },
         "StaticBlock": {
-          "rgb": "#6a6a80"
+          "rgb": "#7d8790"
         }
       }
     },
@@ -91,7 +91,7 @@
           "halfExtentZ": 0.5
         },
         "StaticBlock": {
-          "rgb": "#6a6a80"
+          "rgb": "#7d8790"
         }
       }
     },
@@ -119,7 +119,7 @@
           "halfExtentZ": 0.5
         },
         "StaticBlock": {
-          "rgb": "#6a6a80"
+          "rgb": "#7d8790"
         }
       }
     },
@@ -147,7 +147,7 @@
           "halfExtentZ": 0.5
         },
         "StaticBlock": {
-          "rgb": "#6a6a80"
+          "rgb": "#7d8790"
         }
       }
     },
@@ -175,7 +175,7 @@
           "halfExtentZ": 0.5
         },
         "StaticBlock": {
-          "rgb": "#6a6a80"
+          "rgb": "#7d8790"
         }
       }
     },
@@ -203,7 +203,7 @@
           "halfExtentZ": 0.5
         },
         "StaticBlock": {
-          "rgb": "#6a6a80"
+          "rgb": "#7d8790"
         }
       }
     },
@@ -231,7 +231,7 @@
           "halfExtentZ": 0.5
         },
         "StaticBlock": {
-          "rgb": "#6a6a80"
+          "rgb": "#7d8790"
         }
       }
     },
@@ -259,7 +259,7 @@
           "halfExtentZ": 0.5
         },
         "StaticBlock": {
-          "rgb": "#6a6a80"
+          "rgb": "#7d8790"
         }
       }
     },
@@ -283,7 +283,8 @@
         },
         "ArenaFloor": {
           "widthUnits": 78,
-          "heightUnits": 40
+          "heightUnits": 40,
+          "theme": "Depot"
         }
       }
     },

@@ -60,6 +60,9 @@
           "text": "C O N T R O L S",
           "alignX": "center",
           "foreground": "#40c0ff"
+        },
+        "UiScale": {
+          "scale": 1.5
         }
       }
     },

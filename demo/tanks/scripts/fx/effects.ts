@@ -3,27 +3,36 @@ import type {EntityCommandBuffer, World} from "@jsengine/engine/core";
 import {TweenSpriteOpacity, TweenSpriteTint} from "@jsengine/engine/animation";
 import {FULL_TURN_RAD, Random} from "@jsengine/engine/math";
 import {Lifetime, Velocity} from "@jsengine/engine/motion";
+import {WHITE_RGB} from "@jsengine/engine/rendering";
 import {Sprite} from "@jsengine/engine/rendering/2d";
 import {PrefabSpawner, requirePrefab} from "@jsengine/engine/scene";
 import {LocalPosition} from "@jsengine/engine/translation";
 import type {BurstConfig} from "../../generated/config";
+import {effectSheetOf} from "../art/effectArt";
+import {fineArtOf} from "../art/tanksArt";
+import {directionIndexOf, RAD_PER_DIRECTION} from "../directions";
+import {TanksEffect} from "../look/lookComponents";
 import {TANKS_CONFIG_FILE} from "../session";
 
 const BURST_PREFAB_FIELD = "TanksConfig.effects.*[].prefab";
 const FADED_OPACITY = 0;
 const NO_TINTS = 0;
 const NO_RISE = 0;
+const NO_DIRECTION = 0;
+const STILL = 0;
+const VARIANTS = 16;
+const JUST_BEGUN = 0;
 
 export class TanksEffects extends Resource {
     private readonly _random = new Random();
 
-    public spawnBursts(world: World, buffer: EntityCommandBuffer, seed: number, bursts: readonly BurstConfig[], x: number, y: number, riseUnitsPerSecond: number = NO_RISE): void {
+    public spawnBursts(world: World, buffer: EntityCommandBuffer, seed: number, bursts: readonly BurstConfig[], x: number, y: number, riseUnitsPerSecond: number = NO_RISE, direction: number = NO_DIRECTION): void {
         this._random.reseedIfChanged(seed);
-        for (const burst of bursts) this.spawnBurst(world, buffer, burst, x, y, riseUnitsPerSecond);
+        for (const burst of bursts) this.spawnBurst(world, buffer, burst, x, y, riseUnitsPerSecond, direction);
     }
 
-    private spawnBurst(world: World, buffer: EntityCommandBuffer, burst: BurstConfig, x: number, y: number, riseUnitsPerSecond: number): void {
-        const random = this._random, spawner = world.resources.get(PrefabSpawner), prefab = requirePrefab(burst.prefab, BURST_PREFAB_FIELD, TANKS_CONFIG_FILE);
+    private spawnBurst(world: World, buffer: EntityCommandBuffer, burst: BurstConfig, x: number, y: number, riseUnitsPerSecond: number, direction: number): void {
+        const art = fineArtOf(world), random = this._random, spawner = world.resources.get(PrefabSpawner), prefab = requirePrefab(burst.prefab, BURST_PREFAB_FIELD, TANKS_CONFIG_FILE);
         for (let i = 0; i < burst.count; i++) {
             const angle = random.next() * FULL_TURN_RAD;
             const speed = random.between(burst.minSpeedUnitsPerSecond, burst.maxSpeedUnitsPerSecond);
@@ -38,6 +47,17 @@ export class TanksEffects extends Resource {
             const lifetime = spawned.rootComponent(Lifetime);
             lifetime.durationMs = lifetime.remainingMs = lifetimeMs;
             if (burst.tints.length > NO_TINTS) spawned.rootComponent(Sprite).tint = burst.tints[random.indexBelow(burst.tints.length)];
+            const effect = spawned.rootComponent(TanksEffect), sheet = effectSheetOf(effect.look);
+            effect.direction = speed === STILL ? direction : directionIndexOf(angle / RAD_PER_DIRECTION);
+            effect.variant = random.indexBelow(VARIANTS);
+            if (art !== undefined && sheet !== undefined) {
+                const sprite = spawned.rootComponent(Sprite);
+                sprite.image = art.effect(effect.look, effect.variant, JUST_BEGUN, effect.direction);
+                if (sheet.fades) TweenSpriteOpacity.start(buffer, spawned.root, FADED_OPACITY, lifetimeMs);
+                if (sheet.ownColours) sprite.tint = WHITE_RGB;
+                else TweenSpriteTint.start(buffer, spawned.root, burst.endRgb, lifetimeMs);
+                continue;
+            }
             TweenSpriteTint.start(buffer, spawned.root, burst.endRgb, lifetimeMs);
             TweenSpriteOpacity.start(buffer, spawned.root, FADED_OPACITY, lifetimeMs);
         }

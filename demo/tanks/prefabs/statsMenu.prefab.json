@@ -60,6 +60,9 @@
           "text": "S T A T S",
           "alignX": "center",
           "foreground": "#40c0ff"
+        },
+        "UiScale": {
+          "scale": 1.5
         }
       }
     },

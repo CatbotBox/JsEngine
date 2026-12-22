@@ -2,7 +2,7 @@ import {FULL_TURN_RAD} from "@jsengine/engine/math";
 
 export const DIRECTIONS = 16;
 
-const RAD_PER_DIRECTION = FULL_TURN_RAD / DIRECTIONS;
+export const RAD_PER_DIRECTION = FULL_TURN_RAD / DIRECTIONS;
 const HALF_TURN_DIRECTIONS = DIRECTIONS / 2;
 const DIRECTION_XS = Array.from({length: DIRECTIONS}, (_, direction) => Math.cos(direction * RAD_PER_DIRECTION));
 const DIRECTION_YS = Array.from({length: DIRECTIONS}, (_, direction) => Math.sin(direction * RAD_PER_DIRECTION));

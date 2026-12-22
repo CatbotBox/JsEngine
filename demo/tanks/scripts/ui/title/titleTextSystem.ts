@@ -1,10 +1,11 @@
 import {BeforeTranslationSystemGroup, commandBufferOf, INCLUDING_DISABLED, NetworkRoles, NULL_ENTITY, System} from "@jsengine/engine/core";
 import type {Entity, SystemCtor, World} from "@jsengine/engine/core";
-import {TextColor} from "@jsengine/engine/rendering";
+import {TextColor, WHITE_RGB} from "@jsengine/engine/rendering";
 import {COLUMN_METRICS, formatHudLines, formatHudText, UiButton, UiImage, UiInteractable, uiTextMetricsOf} from "@jsengine/engine/ui";
 import type {HudValues} from "@jsengine/engine/ui";
 import {TanksConfig, TanksRun, TanksRunOptions} from "../../../generated/config";
 import type {DifficultyConfig, TitleText} from "../../../generated/config";
+import {fineArtOf} from "../../art/tanksArt";
 import {difficultyAt, stageArenaOf} from "../../campaign";
 import {isConnectingClient} from "../../session";
 import {ControlHintValues} from "../../hud/controlHints";
@@ -73,6 +74,7 @@ export class TanksTitleTextSystem extends System {
     private _shownRun: TanksRun | undefined;
     private _shownBlocks: boolean | undefined;
     private _shownCanQuit: boolean | undefined;
+    private _shownArt: number | undefined;
     private readonly _logoImage = new TitleLogoImage();
 
     override networkRoles(): NetworkRoles {
@@ -99,9 +101,9 @@ export class TanksTitleTextSystem extends System {
         const run = this.world.resources.tryGet(TanksRunOptions)?.run ?? TanksRun.Campaign;
         if (title === undefined) return;
         const stage = titleStageOf(this.world);
-        const hints = this._hints.of(this.world), blocks = uiTextMetricsOf(this.world) !== COLUMN_METRICS, canQuit = canQuitGame(this.world);
+        const hints = this._hints.of(this.world), blocks = uiTextMetricsOf(this.world) !== COLUMN_METRICS, canQuit = canQuitGame(this.world), art = fineArtOf(this.world)?.pixelsPerUnit;
         if (title === this._shownTitle && hints === this._shownHints && connecting === this._shownConnecting && progress.revision === this._shownRevision && choice === this._shownChoice
-            && stage === this._shownStage && run === this._shownRun && blocks === this._shownBlocks && canQuit === this._shownCanQuit) return;
+            && stage === this._shownStage && run === this._shownRun && blocks === this._shownBlocks && canQuit === this._shownCanQuit && art === this._shownArt) return;
         this._shownTitle = title;
         this._shownHints = hints;
         this._shownConnecting = connecting;
@@ -111,6 +113,7 @@ export class TanksTitleTextSystem extends System {
         this._shownRun = run;
         this._shownBlocks = blocks;
         this._shownCanQuit = canQuit;
+        this._shownArt = art;
         const config = this.world.resources.get(TanksConfig), hud = config.hud, text = hud.title;
         this.showLogo(title.logo, text, blocks);
         showUiText(this.world, title.hints, formatHudLines(canQuit ? text.hintLines : text.withoutQuitHintLines, hints).join(LINE_SEPARATOR), hud.dimTextRgb);
@@ -134,13 +137,14 @@ export class TanksTitleTextSystem extends System {
     private showLogo(entity: Entity, text: TitleText, blocks: boolean): void {
         showUiText(this.world, entity, blocks ? NO_TEXT : text.logoLines.join(LINE_SEPARATOR), text.logoRgb);
         if (entity === NULL_ENTITY) return;
-        const imageOrNone = blocks ? this._logoImage.of(text.logoLines) : undefined;
+        const fine = fineArtOf(this.world)?.logo(text.logoLines, text.logoRgb), tint = fine === undefined ? text.logoRgb : WHITE_RGB;
+        const imageOrNone = fine ?? (blocks ? this._logoImage.of(text.logoLines) : undefined);
         const image = this.world.entityManager.getComponent<UiImage>(entity, UiImage);
         if (image === undefined) {
-            if (imageOrNone !== undefined) commandBufferOf(this.world).addComponent(entity, Object.assign(new UiImage(), {image: imageOrNone, tint: text.logoRgb}));
+            if (imageOrNone !== undefined) commandBufferOf(this.world).addComponent(entity, Object.assign(new UiImage(), {image: imageOrNone, tint}));
             return;
         }
         if (image.image !== imageOrNone) image.image = imageOrNone;
-        if (image.tint !== text.logoRgb) image.tint = text.logoRgb;
+        if (image.tint !== tint) image.tint = tint;
     }
 }

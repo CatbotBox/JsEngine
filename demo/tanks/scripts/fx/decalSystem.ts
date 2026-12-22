@@ -46,6 +46,7 @@ export class DecalSystem extends System {
                 decal.opacity = pool.opacities[slot];
                 position.x = pool.xs[slot];
                 position.y = pool.ys[slot];
+                if (pool.images[slot] !== undefined) sprite.image = pool.images[slot];
                 sprite.tint = pool.rgbs[slot];
                 sprite.opacity = decal.opacity;
                 return undefined;

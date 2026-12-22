@@ -5,6 +5,7 @@ import {MS_PER_SECOND} from "@jsengine/engine/math";
 import {TextColor} from "@jsengine/engine/rendering";
 import {formatHudLines, UiScale} from "@jsengine/engine/ui";
 import {TanksConfig, TanksPhase, TanksState} from "../../generated/config";
+import {PlateStyle} from "../art/plateArt";
 import {playerTintOf} from "../look/playerTints";
 import {arenaAt, currentArenaOf, currentStageOf, playerKillsToWinOf, versusArenaIndexAt} from "../campaign";
 import {campaignPhaseOf, soloPhaseOf} from "../flow/runPhases";
@@ -15,7 +16,7 @@ import {BotCallouts} from "./botCallouts";
 import {HudLives, LAST_LIFE, NO_LIVES, TanksHud} from "./hudComponents";
 import {HudSystem} from "./hudSystem";
 import {soloClearLinesOf} from "./stageStarsBanner";
-import {showUiText, styleUiBox} from "./uiTexts";
+import {plateUiBox, plateUiText, showUiText} from "./uiTexts";
 
 const NO_TEXT = "";
 const BANNER_BORDER = "double";
@@ -96,7 +97,7 @@ export class BannerSystem extends System {
         this.showCallout(config, hud.callout, kind);
         const shown = kind !== BannerKind.None;
         showUiText(this.world, hud.banner, this._text, this._rgb);
-        styleUiBox(this.world, hud.banner, shown ? TextColor.packedRgb(look.panelRgb) : TextColor.DEFAULT, shown ? BANNER_BORDER : NO_BORDER, TextColor.packedRgb(this._rgb));
+        plateUiBox(this.world, hud.banner, PlateStyle.Badge, shown ? TextColor.packedRgb(look.panelRgb) : TextColor.DEFAULT, shown ? BANNER_BORDER : NO_BORDER, TextColor.packedRgb(this._rgb));
         const scale = this.world.entityManager.getComponent<UiScale>(hud.banner, UiScale);
         if (scale !== undefined && scale.scale !== look.bannerScale) scale.scale = look.bannerScale;
     }
@@ -114,16 +115,21 @@ export class BannerSystem extends System {
         this.noteLastLife(playing, phaseTimeMs, config.flow.stageIntroMs);
         if (playing && this.lastLifeShown(config, phaseTimeMs)) {
             this._botCallouts.stop();
-            showUiText(this.world, callout, config.hud.lastLifeText, config.hud.lastLifeRgb);
+            this.showCalloutText(callout, config.hud.lastLifeText, config.hud.lastLifeRgb);
             return;
         }
         if (kind !== BannerKind.None || soloPhaseOf(this.world) !== TanksPhase.Playing) {
             this._botCallouts.stop();
-            showUiText(this.world, callout, NO_TEXT, config.hud.textRgb);
+            this.showCalloutText(callout, NO_TEXT, config.hud.textRgb);
             return;
         }
         const style = this._botCallouts.styleAt(config, phaseTimeMs);
-        showUiText(this.world, callout, this._botCallouts.text, style?.tint ?? config.hud.textRgb);
+        this.showCalloutText(callout, this._botCallouts.text, style?.tint ?? config.hud.textRgb);
+    }
+
+    private showCalloutText(callout: Entity, text: string, rgb: number): void {
+        showUiText(this.world, callout, text, rgb);
+        plateUiText(this.world, callout, PlateStyle.Badge, text, rgb);
     }
 
     private noteLastLife(playing: boolean, phaseTimeMs: number, introMs: number): void {

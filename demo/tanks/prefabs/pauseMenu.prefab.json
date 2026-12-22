@@ -63,6 +63,9 @@
           "text": "P A U S E D",
           "alignX": "center",
           "foreground": "#40c0ff"
+        },
+        "UiScale": {
+          "scale": 1.5
         }
       }
     },
