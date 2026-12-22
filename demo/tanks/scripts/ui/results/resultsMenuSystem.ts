@@ -7,7 +7,7 @@ import type {ProjectInputActions} from "../../../generated/inputActions";
 import {TanksConfig, TanksPhase, TanksState} from "../../../generated/config";
 import type {ResultsText} from "../../../generated/config";
 import {currentArenaOf} from "../../campaign";
-import {campaignPhaseOf, isRunOver} from "../../flow/runPhases";
+import {campaignPhaseOf, canRetryStage, isRunOver} from "../../flow/runPhases";
 import {isCoop, isSolo, playsSurvival} from "../../session";
 import {waveNumberOf} from "../../survival/survivalWaves";
 import {leaveCoop, requestTeamRetry} from "../coop/coopSession";
@@ -19,7 +19,7 @@ import {runHighlightText} from "../../progress/progressText";
 import {TanksMenuAction, TanksMenuHeading, TanksMenuHighlight, TanksMenuHint, TanksMenuNote} from "../menu/menuComponents";
 import {MenuNavigator} from "../menu/menuNavigator";
 import {playChoiceSound} from "../menu/menuSounds";
-import {destroyMenuEntities, showMenuEntities, showMenuText, spawnMenuPrefab} from "../menu/spawnedMenus";
+import {destroyMenuEntities, showMenuButtonText, showMenuEntities, showMenuText, spawnMenuPrefab} from "../menu/spawnedMenus";
 import {ControlHintValues} from "../../hud/controlHints";
 import {HudTextMemo, TextMemo} from "../../hud/uiTexts";
 
@@ -121,6 +121,7 @@ export class TanksResultsMenuSystem extends System {
         showMenuText(this.world, entities, TanksMenuHeading, results.heading, results.rgb);
         showMenuText(this.world, entities, TanksMenuNote, this._noteText.text, hud.textRgb);
         showMenuText(this.world, entities, TanksMenuHint, this._hintText.formatted(hud.resultsHintFormat, this._hints.of(this.world)), hud.dimTextRgb);
+        showMenuButtonText(this.world, entities, TanksMenuAction.Retry, isSolo(this.world) && canRetryStage(state) ? hud.retryStageButton : hud.retryButton);
         const progress = tanksProgressOf(this.world);
         if (this._highlightText.isStale(progress.revision)) this._highlightText.remember(progress.revision, runHighlightText(config.records, progress));
         const highlight = this._highlightText.text;

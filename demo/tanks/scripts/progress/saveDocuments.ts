@@ -1,4 +1,6 @@
 import type {SaveDocument} from "@jsengine/engine/saveData";
+import {campaignProgressData, campaignProgressOf, noCampaignProgress} from "./campaignProgress";
+import type {CampaignProgress} from "./campaignProgress";
 import {emptyHighScoreTables, highScoreTablesData, highScoreTablesOf} from "./highScores";
 import type {HighScoreTables} from "./highScores";
 
@@ -74,6 +76,14 @@ export const UNLOCKS_DOCUMENT: SaveDocument<TanksUnlocks> = {
     fallback: noUnlocks,
     read: inFirstVersion(unlocksOf),
     write: unlocks => ({difficulties: [...unlocks.difficulties]}),
+};
+
+export const CAMPAIGN_DOCUMENT: SaveDocument<CampaignProgress> = {
+    key: "campaign",
+    version: FIRST_VERSION,
+    fallback: noCampaignProgress,
+    read: inFirstVersion(campaignProgressOf),
+    write: campaignProgressData,
 };
 
 export const HIGH_SCORES_DOCUMENT: SaveDocument<HighScoreTables> = {

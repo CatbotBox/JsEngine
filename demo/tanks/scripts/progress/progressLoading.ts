@@ -3,9 +3,10 @@ import {DataAssets, dataAssetPathOf} from "@jsengine/engine/scene";
 import {TanksConfig, TanksRun, TanksRunOptions} from "../../generated/config";
 import {forgetTitleCursor} from "../ui/title/titleMenu";
 import {applySavedSettings} from "../ui/settings/savedSettings";
+import {noCampaignProgress} from "./campaignProgress";
 import {emptyHighScoreTables, trimHighScoreTables} from "./highScores";
 import {keepRunOptionsUnlocked, saveDataOf, tanksProgressOf} from "./progress";
-import {COOP_HIGH_SCORES_DOCUMENT, COOP_SURVIVAL_HIGH_SCORES_DOCUMENT, HIGH_SCORES_DOCUMENT, noUnlocks, RUN_OPTIONS_DOCUMENT, SETTINGS_DOCUMENT, SURVIVAL_HIGH_SCORES_DOCUMENT, TIPS_DOCUMENT, UNLOCKS_DOCUMENT} from "./saveDocuments";
+import {CAMPAIGN_DOCUMENT, COOP_HIGH_SCORES_DOCUMENT, COOP_SURVIVAL_HIGH_SCORES_DOCUMENT, HIGH_SCORES_DOCUMENT, noUnlocks, RUN_OPTIONS_DOCUMENT, SETTINGS_DOCUMENT, SURVIVAL_HIGH_SCORES_DOCUMENT, TIPS_DOCUMENT, UNLOCKS_DOCUMENT} from "./saveDocuments";
 import {checkUnlockConditions} from "./unlocks";
 
 const NOT_LISTED = -1;
@@ -25,6 +26,7 @@ export function loadTanksProgress(world: World): void {
     checkUnlockConditions(config);
     const saveData = saveDataOf(world), progress = tanksProgressOf(world);
     progress.unlocks = saveData.load(UNLOCKS_DOCUMENT);
+    progress.campaign = saveData.load(CAMPAIGN_DOCUMENT);
     progress.highScores = trimHighScoreTables(saveData.load(HIGH_SCORES_DOCUMENT), config.records.tableSize);
     progress.coopHighScores = trimHighScoreTables(saveData.load(COOP_HIGH_SCORES_DOCUMENT), config.records.tableSize);
     progress.survivalHighScores = trimHighScoreTables(saveData.load(SURVIVAL_HIGH_SCORES_DOCUMENT), config.records.tableSize);
@@ -48,12 +50,14 @@ function reloadRunOptions(world: World): void {
 export function resetTanksProgress(world: World): void {
     const saveData = saveDataOf(world), progress = tanksProgressOf(world);
     saveData.remove(UNLOCKS_DOCUMENT);
+    saveData.remove(CAMPAIGN_DOCUMENT);
     saveData.remove(HIGH_SCORES_DOCUMENT);
     saveData.remove(COOP_HIGH_SCORES_DOCUMENT);
     saveData.remove(SURVIVAL_HIGH_SCORES_DOCUMENT);
     saveData.remove(COOP_SURVIVAL_HIGH_SCORES_DOCUMENT);
     saveData.remove(RUN_OPTIONS_DOCUMENT);
     progress.unlocks = noUnlocks();
+    progress.campaign = noCampaignProgress();
     progress.highScores = emptyHighScoreTables();
     progress.coopHighScores = emptyHighScoreTables();
     progress.survivalHighScores = emptyHighScoreTables();

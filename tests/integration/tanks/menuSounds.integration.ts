@@ -41,7 +41,7 @@ const RESTING_FRAMES = 30;
 const SCREEN_CORNER = {x: 0, y: 0};
 const RUMBLE_FIELD = "feel.rumble";
 const TITLE_ACTIONS: readonly TanksMenuAction[] = [
-    TanksMenuAction.Play, TanksMenuAction.Mode, TanksMenuAction.Difficulty, TanksMenuAction.Records, TanksMenuAction.Coop, TanksMenuAction.Settings, TanksMenuAction.QuitGame,
+    TanksMenuAction.Play, TanksMenuAction.Mode, TanksMenuAction.Difficulty, TanksMenuAction.Stage, TanksMenuAction.Records, TanksMenuAction.Coop, TanksMenuAction.Settings, TanksMenuAction.QuitGame,
 ];
 const NOTICE = {heading: "HEADING", message: "message"};
 

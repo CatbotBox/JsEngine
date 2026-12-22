@@ -12,8 +12,8 @@ import {PlayerTankSystem} from "../playerTankSystem";
 import {TankBotSystem} from "../bots/tankBotSystem";
 import {CrewChoices} from "../online/crewChoices";
 import {ModeChoice, TanksCrew} from "../online/onlineComponents";
-import {activeScenePathOf, isPlayPhase, isRunOver, TITLE_SCENE_FILE} from "./runPhases";
-import {loadTanksScene, reloadTanksState, runRequestsOf, tanksSceneLoading} from "./runTransitions";
+import {activeScenePathOf, canRetryStage, isPlayPhase, isRunOver, TITLE_SCENE_FILE} from "./runPhases";
+import {FIRST_STAGE, loadTanksScene, reloadTanksState, runRequestsOf, tanksSceneLoading} from "./runTransitions";
 import type {TanksRunRequests} from "./runTransitions";
 import {killPointsOf, quickClearPointsOf, scaledPointsOf} from "./runScoring";
 import {HitStop} from "../fx/hitStop";
@@ -25,11 +25,11 @@ const NO_PLAYERS = 0;
 const ONE_PLAYER = 1;
 const NEXT_STAGE = 1;
 const NEXT_WAVE = 1;
-const FIRST_STAGE = 0;
 const NO_DEATHS = 0;
 const NO_LIVES = 0;
 const NO_GAINED_LIVES = 0;
 const NO_DEPLOYED_BOTS = 0;
+const CAMPAIGN_RUN = false;
 const PLAYER_ROWS = {read: {tank: Tank, owner: GhostOwner}};
 const ROUND_ROWS = {read: {round: TankRound}};
 
@@ -114,21 +114,24 @@ export class TanksGameFlowSystem extends System {
         const start = requests.start, retry = requests.retry, restartStage = requests.restartStage, returnToTitle = requests.returnToTitle;
         requests.start = requests.retry = requests.restartStage = requests.returnToTitle = false;
         if (returnToTitle) this.returnToTitle(state);
-        else if ((start && state.phase === TanksPhase.Title && !tanksSceneLoading(this.world)) || (retry && isRunOver(state.phase))) this.startChosenRun(state);
+        else if (start && state.phase === TanksPhase.Title && !tanksSceneLoading(this.world)) this.startChosenRun(state, requests.startStage);
+        else if (retry && canRetryStage(state)) this.startRun(state, state.difficulty, CAMPAIGN_RUN, state.stage);
+        else if (retry && isRunOver(state.phase)) this.startChosenRun(state, FIRST_STAGE);
         else if (restartStage && isPlayPhase(state.phase)) this.restartStage(state);
     }
 
-    private startChosenRun(state: TanksState): void {
+    private startChosenRun(state: TanksState, stage: number): void {
         const options = this.world.resources.tryGet(TanksRunOptions);
-        this.startRun(state, options?.difficulty ?? state.difficulty, options === undefined ? state.survival : options.run === TanksRun.Survival);
+        this.startRun(state, options?.difficulty ?? state.difficulty, options === undefined ? state.survival : options.run === TanksRun.Survival, stage);
     }
 
-    private startRun(state: TanksState, difficulty: number, survival: boolean): void {
+    private startRun(state: TanksState, difficulty: number, survival: boolean, stage: number): void {
         const mode = state.mode;
         reloadTanksState(this.world, state);
         state.mode = mode;
         state.difficulty = difficulty;
         state.survival = survival;
+        state.stage = survival ? FIRST_STAGE : stage;
         if (survival) state.lives = this.world.resources.get(TanksConfig).survival.startLives;
         this.loadStage(state);
     }
@@ -283,7 +286,7 @@ export class TanksGameFlowSystem extends System {
             this.showScene(versusArenaOf(this.world).scene);
             return;
         }
-        if (this._crews.takeRetryPress() && isRunOver(state.phase)) this.startRun(state, this.validDifficulty(this._crews.teamChoice().difficulty), state.survival);
+        if (this._crews.takeRetryPress() && isRunOver(state.phase)) this.startRun(state, this.validDifficulty(this._crews.teamChoice().difficulty), state.survival, FIRST_STAGE);
         this.runCampaign(state);
     }
 
@@ -311,7 +314,7 @@ export class TanksGameFlowSystem extends System {
         const chosen = stated ? choice.modeChoice : modeChoiceOf(config.online.serverMode);
         if (chosen !== ModeChoice.Versus) {
             state.mode = TanksMode.Coop;
-            this.startRun(state, this.validDifficulty(choice.difficulty), chosen === ModeChoice.Survival);
+            this.startRun(state, this.validDifficulty(choice.difficulty), chosen === ModeChoice.Survival, FIRST_STAGE);
         } else if (state.mode !== TanksMode.Versus) {
             this.clearField();
             reloadTanksState(this.world, state);

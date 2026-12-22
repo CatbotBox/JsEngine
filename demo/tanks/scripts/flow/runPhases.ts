@@ -14,6 +14,10 @@ export function isRunOver(phase: TanksPhase): boolean {
     return phase === TanksPhase.GameOver || phase === TanksPhase.Victory;
 }
 
+export function canRetryStage(state: Readonly<TanksState>): boolean {
+    return state.phase === TanksPhase.GameOver && !state.survival;
+}
+
 export function activeScenePathOf(world: World): string | undefined {
     return world.resources.tryGet(SceneLoader)?.active()?.path;
 }

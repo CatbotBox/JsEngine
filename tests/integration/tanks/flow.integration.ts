@@ -261,12 +261,12 @@ async function checkGameOver(driver: TanksDriver): Promise<void> {
 
 async function checkRetry(driver: TanksDriver): Promise<void> {
     driver.tap(Key.Enter);
-    const retried = await playing(driver, FIRST_STAGE);
+    const labelled = driver.screenText().includes(driver.config.hud.retryStageButton), retried = await playing(driver, SECOND_STAGE);
     await driver.step(SETTLE_FRAMES);
     const state = driver.state;
-    expect(retried && state.score === NO_POINTS && state.kills === NO_KILLS && driver.activeScene() === arenaOfStage(driver, FIRST_STAGE).scene
-        && !driver.menuShows(TanksMenuAction.Retry) && driver.bots().length === stageOf(driver, FIRST_STAGE).bots.length,
-    "RETRY starts a new run at stage 1 with the score and kills reset");
+    expect(labelled && retried && state.score === NO_POINTS && state.kills === NO_KILLS && driver.activeScene() === arenaOfStage(driver, SECOND_STAGE).scene
+        && !driver.menuShows(TanksMenuAction.Retry) && driver.bots().length === stageOf(driver, SECOND_STAGE).bots.length,
+    "RETRY STAGE restarts the lost stage 2 with the score and kills reset");
 }
 
 async function checkQuitToTitle(driver: TanksDriver, platform: MemoryPlatform): Promise<void> {
@@ -288,8 +288,8 @@ async function checkPadOnly(driver: TanksDriver): Promise<void> {
     await driver.step();
     const playFocused = driver.focusedAction() === TanksMenuAction.Play;
     driver.tapPad(GamepadButton.South);
-    const started = await playing(driver, FIRST_STAGE);
-    expect(modeFocused && playFocused && started, "the d-pad moves the title focus and South on PLAY starts the run");
+    const started = await playing(driver, SECOND_STAGE);
+    expect(modeFocused && playFocused && started, "the d-pad moves the title focus and South on PLAY continues at stage 2, the furthest reached");
     driver.setPlayerKills(PAD_KILLS);
     await driver.step(SETTLE_FRAMES);
     const scoredBeforeRestart = state.score === PAD_KILLS * points;
@@ -302,7 +302,7 @@ async function checkPadOnly(driver: TanksDriver): Promise<void> {
     driver.tapPad(GamepadButton.South);
     await driver.step();
     const restarted = await driver.runUntil(() => state.phase === TanksPhase.Playing && driver.ownTank()?.kills === NO_KILLS, MAX_SCENE_FRAMES);
-    expect(scoredBeforeRestart && paused && restartFocused && restarted && !state.paused && state.stage === FIRST_STAGE && state.score === NO_POINTS && state.kills === NO_KILLS,
+    expect(scoredBeforeRestart && paused && restartFocused && restarted && !state.paused && state.stage === SECOND_STAGE && state.score === NO_POINTS && state.kills === NO_KILLS,
         "Start pauses, the d-pad reaches RESTART STAGE and South restarts the stage with the score it started with");
     driver.tapPad(GamepadButton.Start);
     await driver.step(SETTLE_FRAMES);

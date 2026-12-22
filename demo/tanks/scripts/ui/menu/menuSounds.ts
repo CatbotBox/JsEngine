@@ -36,6 +36,7 @@ export function choiceSoundOf(action: TanksMenuAction): MenuSound | undefined {
             return undefined;
         case TanksMenuAction.Mode:
         case TanksMenuAction.Difficulty:
+        case TanksMenuAction.Stage:
         case TanksMenuAction.RecordsTable:
             return MenuSound.Move;
         case TanksMenuAction.CloseRecords:
