@@ -280,7 +280,7 @@ class MusicRun {
 }
 
 async function startSwarm(store: SaveDataStore): Promise<MusicRun> {
-    const world = new App({platform: new MemoryPlatform({fileSource: seededSwarmFiles(nodePlatform().files, SEED)})}).createDebugWorld();
+    const world = new App({platform: new MemoryPlatform({fileSource: seededSwarmFiles(nodePlatform().files, SEED), inflate: nodePlatform().inflate})}).createDebugWorld();
     world.resources.insert(await SaveData.open(store));
     await startCellsDemo(world, new AnsiCellPresenter(new MemoryTerminal(TERMINAL_SIZE)), SWARM_PROJECT);
     return new MusicRun(world);
