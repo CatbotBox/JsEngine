@@ -1,6 +1,7 @@
 import {EntityQuery} from "../../../src/engine/core";
 import type {DebugWorld, Entity} from "../../../src/engine/core";
-import {Input, Key} from "../../../src/engine/input";
+import {Input, Key, NO_MODIFIERS} from "../../../src/engine/input";
+import type {Modifiers} from "../../../src/engine/input";
 import type {MemorySaveDataStore} from "../../../src/engine/saveData";
 import {UiRect, UiToggle} from "../../../src/engine/ui";
 import {MarbleSettings} from "../../../demo/marble/generated/config";
@@ -26,6 +27,13 @@ const FULLSCREEN_LABEL = "Fullscreen";
 const BACK_LABEL = "Back";
 const REPORT_FRAMES = 3;
 const FULL_PERCENT = 100;
+const NO_QUITS = 0;
+const ONE_QUIT = 1;
+const QUIT_HINT = "Esc: quit";
+const QUIT_BUTTON = "Quit game";
+const RESUME_BUTTON = "Resume";
+const CTRL: Modifiers = {...NO_MODIFIERS, ctrl: true};
+const FIRST_PRESS = false;
 
 function savedWith(fullscreen: boolean): MemorySaveDataStore {
     const settings: SavedSettings = {
@@ -131,11 +139,55 @@ async function checkDesktop(): Promise<void> {
     windowed.world.stop();
 }
 
+function pressCopyChord(session: MarbleSession): void {
+    session.world.resources.get(Input).enqueue({type: "keyDown", key: Key.C, repeat: FIRST_PRESS, ...CTRL});
+    session.driver.step(REPORT_FRAMES);
+}
+
+async function startAndPause({driver}: MarbleSession): Promise<void> {
+    while (driver.focusedButton()?.action !== MarbleMenuAction.Play) driver.press(Key.Down);
+    driver.press(Key.Enter);
+    if (!await driver.levelLoaded()) throw new Error("the level did not load");
+    driver.press(Key.Escape);
+    driver.settleMenu();
+}
+
+async function checkBrowserNeverQuits(): Promise<void> {
+    log("--- a browser page offers no way to quit into a stopped page");
+    const session = await startCellsMarble(progressStore([], [])), {driver, platform} = session;
+    if (!await driver.titleLoaded()) throw new Error("the title did not load");
+    reportWindow(session, WINDOWED, PLAYER_ACTION);
+    expect(!session.screen().includes(QUIT_HINT), "the title hint leaves out quitting");
+    driver.press(Key.Escape);
+    driver.step(REPORT_FRAMES);
+    expect(driver.onTitle && platform.quitCount === NO_QUITS, `Esc on the title does nothing (${platform.quitCount})`);
+    pressCopyChord(session);
+    expect(platform.quitCount === NO_QUITS, `Ctrl+C does nothing (${platform.quitCount})`);
+    await startAndPause(session);
+    const text = session.screen();
+    expect(driver.state.paused && text.includes(RESUME_BUTTON) && !text.includes(QUIT_BUTTON), "the pause menu leaves out Quit game");
+    driver.press(Key.Up);
+    expect(driver.focusedButton()?.action === MarbleMenuAction.OpenSettings, `Up wraps to Settings (${driver.focusedButton()?.action})`);
+    session.world.stop();
+}
+
+async function checkDesktopQuits(): Promise<void> {
+    log("--- a desktop window still quits");
+    const session = await startCellsMarble(progressStore([], [])), {driver, platform} = session;
+    if (!await driver.titleLoaded()) throw new Error("the title did not load");
+    reportWindow(session, WINDOWED, FREELY);
+    expect(session.screen().includes(QUIT_HINT), "the title hint names quitting");
+    driver.press(Key.Escape);
+    expect(platform.quitCount === ONE_QUIT, `Esc on the title quits (${platform.quitCount})`);
+}
+
 async function main(): Promise<void> {
     await checkBrowserLaunch();
     await checkBrowserToggle();
     await checkBrowserCells();
     await checkDesktop();
+    await checkBrowserNeverQuits();
+    await checkDesktopQuits();
     finishMarbleTest("marble web fullscreen");
 }
 

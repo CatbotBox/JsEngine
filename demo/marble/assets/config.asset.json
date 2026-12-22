@@ -144,6 +144,7 @@
       "pause": "HintText",
       "results": "HintText",
       "title": "HintText",
+      "titleInBrowser": "HintText",
       "levels": "HintText",
       "settings": "HintText",
       "records": "HintText",
@@ -939,6 +940,11 @@
       },
       "title": {
         "keys": "Arrows: choose   Enter: select   Esc: quit",
+        "pad": "D-pad: choose   A: select",
+        "touch": "Tap a button to choose"
+      },
+      "titleInBrowser": {
+        "keys": "Arrows: choose   Enter: select",
         "pad": "D-pad: choose   A: select",
         "touch": "Tap a button to choose"
       },
