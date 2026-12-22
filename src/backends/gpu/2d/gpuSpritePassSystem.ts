@@ -47,8 +47,6 @@ import {
 } from "./shaders/spriteShader";
 
 const CAMERA_SPEC = {camera: Camera, screenSize: ScreenSize, localToWorld: LocalToWorld};
-const NO_WALKS = 0;
-const NOTHING_DRAWN = 0;
 const UNTRANSLATED_DEPTH = 0;
 const EMPTY_SIDE = 0;
 const FIRST_VERTEX = 0;
@@ -88,32 +86,8 @@ export class GpuSpritePassSystem extends System {
     private _instanceBufferBytes = 0;
     private _frameNumber = 0;
 
-    private _spritesDrawn = NOTHING_DRAWN;
-    private _drawCalls = NOTHING_DRAWN;
-    private _statsWalk = NO_WALKS;
-
-    public get spritesDrawn(): number {
-        this.dropStaleStats();
-        return this._spritesDrawn;
-    }
-
-    public get drawCalls(): number {
-        this.dropStaleStats();
-        return this._drawCalls;
-    }
-
     public get atlas(): GpuSpriteAtlas {
         return this._atlas;
-    }
-
-    private dropStaleStats(): void {
-        if (this._statsWalk === this.groupWalkCount()) return;
-        this._spritesDrawn = NOTHING_DRAWN;
-        this._drawCalls = NOTHING_DRAWN;
-    }
-
-    private groupWalkCount(): number {
-        return this.world.tryGetSystem(PixelRenderSystemGroup)?.walkCount ?? NO_WALKS;
     }
 
     override systemGroup() {
@@ -169,9 +143,6 @@ export class GpuSpritePassSystem extends System {
     }
 
     onUpdate() {
-        this._spritesDrawn = NOTHING_DRAWN;
-        this._drawCalls = NOTHING_DRAWN;
-        this._statsWalk = this.groupWalkCount();
         if (!renderTargetDrawsWorld(this.world)) return;
         const framebuffer = this.world.resources.tryGet(PixelFramebuffer);
         if (framebuffer === undefined || framebuffer.widthPx === EMPTY_SIDE || framebuffer.heightPx === EMPTY_SIDE) return;
@@ -221,7 +192,6 @@ export class GpuSpritePassSystem extends System {
                 const image = sprite.image;
                 if (image === undefined) continue;
 
-                this._spritesDrawn++;
                 const opacity = sprite.opacity;
                 if (opacity <= NO_OPACITY || image.sizeX === EMPTY_SIDE || image.sizeY === EMPTY_SIDE) continue;
                 const depth = l2w !== undefined ? l2w[(row << MAT4_FLOATS_SHIFT) + MAT4_TRANSLATION_Z] : UNTRANSLATED_DEPTH;
@@ -271,7 +241,6 @@ export class GpuSpritePassSystem extends System {
             if (instance < count && instances.entryAt(instance).page === runPage) continue;
             pass.setBindGroup(SPRITE_PAGE_BIND_GROUP, runPage.bindGroup);
             pass.draw(SPRITE_QUAD_VERTICES, instance - runStart, FIRST_VERTEX, runStart);
-            this._drawCalls++;
             runStart = instance;
         }
     }

@@ -271,7 +271,6 @@ describe("GpuSpritePassSystem", () => {
         await step(rig);
         expect(rig.errors).toEqual([]);
         expect(spritePasses(rig.device)).toEqual([]);
-        expect(rig.world.getOrCreateSystem(GpuSpritePassSystem).spritesDrawn).toBe(0);
     });
 
     test("the sprites match the CPU sprite pass pixel for pixel: scaling, tint, depth fade, opacity, depth order and ties going to the later sprite", async () => {
@@ -310,7 +309,7 @@ describe("GpuSpritePassSystem", () => {
             .toEqual([SIZE.widthPx, SIZE.heightPx, 1, 1]);
     });
 
-    test("culls sprites outside the view and the depth range, skips invisible ones, and counts what the CPU pass counts", async () => {
+    test("culls sprites outside the view and the depth range and skips invisible ones", async () => {
         const image = SpriteImage.solid(1, 1, WHITE);
         const rig = gpuRig([
             sprite(image, 0, 0, 0),
@@ -323,8 +322,6 @@ describe("GpuSpritePassSystem", () => {
             sprite(image, 1, 1, 0),
         ]);
         await step(rig);
-        const pass = rig.world.getOrCreateSystem(GpuSpritePassSystem);
-        expect([pass.spritesDrawn, pass.drawCalls]).toEqual([3, 1]);
         expect(drawsOf(lastSpritePass(rig.device)!)).toEqual([[SPRITE_QUAD_VERTICES, 2, 0, 0]]);
         expect(lastInstances(rig.device).length).toBe(2 * SPRITE_INSTANCE_FLOATS);
     });
@@ -340,7 +337,6 @@ describe("GpuSpritePassSystem", () => {
         const pageBindings = pass.callsOf("setBindGroup").filter(call => call.args[0] === SPRITE_PAGE_BIND_GROUP).map(call => call.args[1]);
         expect([pageBindings[0] === pageBindings[2], pageBindings[0] === pageBindings[1]]).toEqual([true, false]);
         expect(instancesOf(lastInstances(rig.device)).map(instance => instance.atlas.slice(ATLAS_WIDTH))).toEqual([[1, 1], [SPRITE_ATLAS_PAGE_PX + 1, 1], [2, 1], [1, 1]]);
-        expect(rig.world.getOrCreateSystem(GpuSpritePassSystem).drawCalls).toBe(3);
     });
 
     test("uploads each image once while it stays in use, evicts it after GpuMeshPassSettings.evictUnusedAfterFrames frames unused and destroys the page it leaves empty", async () => {
@@ -407,15 +403,15 @@ describe("GpuSpritePassSystem", () => {
         expect([...uniforms.slice(SPRITE_FRAME_RENDER_SCALE_OFFSET, SPRITE_FRAME_RENDER_SCALE_OFFSET + 2)]).toEqual([DEVICE_RENDER_SCALE, DEVICE_RENDER_SCALE]);
     });
 
-    test("forgets its counts on a walk it does not run in", async () => {
+    test("draws nothing more once the last sprite is gone", async () => {
         const rig = gpuRig([]);
         const only = rig.world.entityManager.createEntity(undefined, sprite(checker(), 0, 0, 0));
         await step(rig);
-        const pass = rig.world.getOrCreateSystem(GpuSpritePassSystem);
-        expect([pass.spritesDrawn, pass.drawCalls]).toEqual([1, 1]);
+        const drawnPasses = spritePasses(rig.device).length;
+        expect(drawsOf(lastSpritePass(rig.device)!)).toEqual([[SPRITE_QUAD_VERTICES, 1, 0, 0]]);
         rig.world.entityManager.destroyEntity(only);
         await step(rig);
-        expect([pass.spritesDrawn, pass.drawCalls]).toEqual([0, 0]);
+        expect(spritePasses(rig.device).length).toBe(drawnPasses);
     });
 
     test("draws on the GPU while enabled and releases its buffers and atlas when destroyed", async () => {

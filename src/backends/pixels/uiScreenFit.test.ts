@@ -14,7 +14,7 @@ import {UiInteractable} from "../../engine/ui/input/uiInteractable";
 import {UiBox} from "../../engine/ui/node/uiBox";
 import {UiOffset} from "../../engine/ui/node/uiOffset";
 import {UiScreenFit} from "../../engine/ui/node/uiScreenFit";
-import {UI_SCREEN_FIT_SYSTEMS} from "../../engine/ui/node/uiScreenFitSystems";
+import {UI_SCREEN_FIT_SYSTEMS} from "../../engine/ui/node/uiScreenFitSystem";
 import {UiSize} from "../../engine/ui/node/uiSize";
 import {UiState} from "../../engine/ui/node/uiState";
 import {UiTreeIndex} from "../../engine/ui/node/uiTreeIndex";
