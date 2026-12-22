@@ -48,6 +48,12 @@ const SALE_STRIKES: readonly Strike[] = [
     {startSeconds: 0.13, frequencyHz: B6_HZ, decaySeconds: 0.12, gain: 0.6},
 ];
 
+const GREAT_SALE_SECONDS = 1;
+const GREAT_SALE_NOTE_GAP_SECONDS = 0.075;
+const GREAT_SALE_NOTES_HZ: readonly number[] = [G5_HZ, C6_HZ, E6_HZ, G6_HZ];
+const GREAT_SALE_NOTE_DECAY_SECONDS = 0.14;
+const GREAT_SALE_LAST_NOTE_DECAY_SECONDS = 0.35;
+
 const DAY_OVER_SECONDS = 1.4;
 const DAY_OVER_NOTE_GAP_SECONDS = 0.14;
 const DAY_OVER_NOTES_HZ: readonly number[] = [C5_HZ, E5_HZ, G5_HZ, C6_HZ];
@@ -119,6 +125,12 @@ function stormOutSamples(): Float32Array {
     return normalizeToPeak(samples);
 }
 
+function greatSaleSamples(): Float32Array {
+    const run = GREAT_SALE_NOTES_HZ.map((frequencyHz, index) => ({startSeconds: index * GREAT_SALE_NOTE_GAP_SECONDS, frequencyHz, decaySeconds: GREAT_SALE_NOTE_DECAY_SECONDS, gain: 1}));
+    const last = {startSeconds: GREAT_SALE_NOTES_HZ.length * GREAT_SALE_NOTE_GAP_SECONDS, frequencyHz: C7_HZ, decaySeconds: GREAT_SALE_LAST_NOTE_DECAY_SECONDS, gain: 1};
+    return struck(GREAT_SALE_SECONDS, [...run, last]);
+}
+
 function dayOverSamples(): Float32Array {
     return struck(DAY_OVER_SECONDS, DAY_OVER_NOTES_HZ.map((frequencyHz, index) => ({startSeconds: index * DAY_OVER_NOTE_GAP_SECONDS, frequencyHz, decaySeconds: DAY_OVER_DECAY_SECONDS, gain: 1})));
 }
@@ -158,6 +170,7 @@ export function writeShopkeeperSounds(fs: typeof FileSystem): readonly string[] 
     const sounds: readonly [string, Float32Array][] = [
         ["doorBell.wav", struck(DOOR_BELL_SECONDS, DOOR_BELL_STRIKES)],
         ["sale.wav", struck(SALE_SECONDS, SALE_STRIKES)],
+        ["greatSale.wav", greatSaleSamples()],
         ["haggle.wav", glided(HAGGLE_GLIDE)],
         ["walkOut.wav", glided(WALK_OUT_GLIDE)],
         ["stormOut.wav", stormOutSamples()],

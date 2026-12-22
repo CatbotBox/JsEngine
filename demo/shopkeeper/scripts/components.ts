@@ -105,6 +105,10 @@ export class ShopEmote extends Component {
     public static readonly category = SHOP_CATEGORY;
 }
 
+export class ShopEffect extends Component {
+    public static readonly category = SHOP_CATEGORY;
+}
+
 export class ShelfItem extends Component {
     public static readonly category = SHOP_CATEGORY;
 
@@ -139,6 +143,7 @@ export class ShopUi extends Component {
     public customer: Entity = NULL_ENTITY;
     public deed: Entity = NULL_ENTITY;
     public deedBar: Entity = NULL_ENTITY;
+    public deedFill: Entity = NULL_ENTITY;
     public difficulty: Entity = NULL_ENTITY;
     public best: Entity = NULL_ENTITY;
     public message: Entity = NULL_ENTITY;

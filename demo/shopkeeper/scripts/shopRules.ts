@@ -1,12 +1,12 @@
 import type {World} from "@jsengine/engine/core";
 import {Random} from "@jsengine/engine/math";
-import {DataAssets, dataAssetPathOf, requirePrefab} from "@jsengine/engine/scene";
+import {DataAssets, dataAssetPathOf} from "@jsengine/engine/scene";
 import {beginCoachingFirstShop} from "./coaching";
 import {CustomerMood} from "./components";
 import type {Customer} from "./components";
 import {CONFIG_FILE} from "./configFile";
 import {difficultyAt, difficultyOf} from "./runOptions";
-import {showSalePopup} from "./salePopup";
+import {isGreatSale, showGreatSalePopup, showSalePopup} from "./salePopup";
 import {customersPerDayOf, eventOf, highestPriceFactorOf, kindWeightOf, restockCostOf, rollDay} from "./shopEvents";
 import {addShopRecord, FIRST_RANK, NOT_RANKED, recordTableOf} from "./shopRecords";
 import type {ShopRecordBook} from "./shopRecords";
@@ -22,7 +22,6 @@ const NONE = 0;
 const ONE = 1;
 const LOWEST_OFFER_GOLD = 1;
 const NO_ITEM = -1;
-const SALE_POPUP_PREFAB_FIELD = "salePopupPrefab";
 const LAST_OFFSET = 1;
 
 export const NO_RECORD = 0;
@@ -154,8 +153,10 @@ export function sellItem(world: World, customer: Customer, priceGold: number): v
     state.earnedToday += priceGold;
     record(world, `Sold ${itemName(world, item)}: ${priceGold}g (${signedGold(margin)}).`);
     react(customer, CustomerMood.Happy);
-    playShopSound(world, config.sounds.sale);
-    showSalePopup(world, requirePrefab(config.salePopupPrefab, SALE_POPUP_PREFAB_FIELD, CONFIG_FILE), `${signedGold(priceGold)}g`);
+    const great = isGreatSale(config, item, priceGold);
+    playShopSound(world, great ? config.sounds.greatSale : config.sounds.sale);
+    if (great) showGreatSalePopup(world, priceGold);
+    else showSalePopup(world, priceGold);
     saveShop(world);
 }
 

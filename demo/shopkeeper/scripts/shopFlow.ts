@@ -3,7 +3,7 @@ import type {Entity, System, SystemCtor, World} from "@jsengine/engine/core";
 import {SceneLoader, sceneLoadInProgress, startSceneLoad} from "@jsengine/engine/scene";
 import {worldTaskEntityOf} from "@jsengine/engine/tasks";
 import {closeUiModal, WITHOUT_CANCEL} from "@jsengine/engine/ui";
-import {Customer, ShopDaySummary, ShopSalePopup} from "./components";
+import {Customer, ShopDaySummary, ShopEffect, ShopSalePopup} from "./components";
 import {ShopPauseSystem} from "./pauseMenu";
 import {ShopOpening, shopRunRequestsOf} from "./runRequests";
 import type {ShopRunRequests} from "./runRequests";
@@ -30,6 +30,7 @@ export function shopSceneLoading(world: World): boolean {
 export class ShopFlowSystem extends ShopSystem {
     private readonly _customers = this.createEntityQuery([Customer]);
     private readonly _popups = this.createEntityQuery([ShopSalePopup]);
+    private readonly _effects = this.createEntityQuery([ShopEffect]);
     private readonly _summaries = this.createEntityQuery([ShopDaySummary]);
     private readonly _openSummaries: Entity[] = [];
     private _pendingOpening: ShopOpening = ShopOpening.None;
@@ -78,6 +79,7 @@ export class ShopFlowSystem extends ShopSystem {
         const buffer = commandBufferOf(this.world);
         buffer.destroyQuery(this._customers);
         buffer.destroyQuery(this._popups);
+        buffer.destroyQuery(this._effects);
         this.closeSummaries();
         reloadShopState(this.world);
         this._pendingOpening = ShopOpening.None;

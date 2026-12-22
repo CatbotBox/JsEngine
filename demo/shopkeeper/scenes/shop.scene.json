@@ -3010,6 +3010,253 @@
       }
     },
     {
+      "id": 115,
+      "name": "herb bundle",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            -8,
+            -17,
+            6.5
+          ]
+        },
+        "LocalToWorld": {},
+        "RenderBounds": {},
+        "Sprite": {
+          "image": {
+            "rows": [
+              " s ",
+              "gGg",
+              "GgG",
+              "gGg",
+              " g "
+            ],
+            "palette": [
+              {
+                "char": "s",
+                "rgb": "#c8a878"
+              },
+              {
+                "char": "g",
+                "rgb": "#7cc050"
+              },
+              {
+                "char": "G",
+                "rgb": "#3f7a3a"
+              }
+            ]
+          },
+          "tint": "#ffffff",
+          "opacity": 0
+        },
+        "ShopUpgradeDecor": {
+          "upgrade": "Herb supplier"
+        }
+      }
+    },
+    {
+      "id": 116,
+      "name": "crystal ball",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            -13,
+            -6,
+            0.5
+          ]
+        },
+        "LocalToWorld": {},
+        "RenderBounds": {},
+        "Sprite": {
+          "image": {
+            "rows": [
+              " pp ",
+              "pwpP",
+              "pppP",
+              " bb "
+            ],
+            "palette": [
+              {
+                "char": "p",
+                "rgb": "#a070e0"
+              },
+              {
+                "char": "w",
+                "rgb": "#e8d8ff"
+              },
+              {
+                "char": "P",
+                "rgb": "#6a44a8"
+              },
+              {
+                "char": "b",
+                "rgb": "#5a3020"
+              }
+            ]
+          },
+          "tint": "#ffffff",
+          "opacity": 0
+        },
+        "ShopUpgradeDecor": {
+          "upgrade": "Arcane supplier"
+        }
+      }
+    },
+    {
+      "id": 117,
+      "name": "left shelf trim",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            -19,
+            -8.5,
+            6.8
+          ]
+        },
+        "LocalToWorld": {},
+        "RenderBounds": {},
+        "Sprite": {
+          "image": {
+            "rows": [
+              "yYYYYYYYYYYYYYYYy"
+            ],
+            "palette": [
+              {
+                "char": "y",
+                "rgb": "#f0c060"
+              },
+              {
+                "char": "Y",
+                "rgb": "#c8963c"
+              }
+            ]
+          },
+          "tint": "#ffffff",
+          "opacity": 0
+        },
+        "ShopUpgradeDecor": {
+          "upgrade": "Bigger shelves I"
+        }
+      }
+    },
+    {
+      "id": 118,
+      "name": "right shelf trim",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            3,
+            -8.5,
+            6.8
+          ]
+        },
+        "LocalToWorld": {},
+        "RenderBounds": {},
+        "Sprite": {
+          "image": {
+            "rows": [
+              "yYYYYYYYYYYYYYYYy"
+            ],
+            "palette": [
+              {
+                "char": "y",
+                "rgb": "#f0c060"
+              },
+              {
+                "char": "Y",
+                "rgb": "#c8963c"
+              }
+            ]
+          },
+          "tint": "#ffffff",
+          "opacity": 0
+        },
+        "ShopUpgradeDecor": {
+          "upgrade": "Bigger shelves I"
+        }
+      }
+    },
+    {
+      "id": 119,
+      "name": "left shelf second trim",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            -19,
+            -12.5,
+            6.8
+          ]
+        },
+        "LocalToWorld": {},
+        "RenderBounds": {},
+        "Sprite": {
+          "image": {
+            "rows": [
+              "yYYYYYYYYYYYYYYYy"
+            ],
+            "palette": [
+              {
+                "char": "y",
+                "rgb": "#f0c060"
+              },
+              {
+                "char": "Y",
+                "rgb": "#c8963c"
+              }
+            ]
+          },
+          "tint": "#ffffff",
+          "opacity": 0
+        },
+        "ShopUpgradeDecor": {
+          "upgrade": "Bigger shelves II"
+        }
+      }
+    },
+    {
+      "id": 120,
+      "name": "right shelf second trim",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            3,
+            -12.5,
+            6.8
+          ]
+        },
+        "LocalToWorld": {},
+        "RenderBounds": {},
+        "Sprite": {
+          "image": {
+            "rows": [
+              "yYYYYYYYYYYYYYYYy"
+            ],
+            "palette": [
+              {
+                "char": "y",
+                "rgb": "#f0c060"
+              },
+              {
+                "char": "Y",
+                "rgb": "#c8963c"
+              }
+            ]
+          },
+          "tint": "#ffffff",
+          "opacity": 0
+        },
+        "ShopUpgradeDecor": {
+          "upgrade": "Bigger shelves II"
+        }
+      }
+    },
+    {
       "id": 23,
       "name": "shopkeeper",
       "enabled": true,
@@ -3120,7 +3367,8 @@
           "rent": 52,
           "customer": 53,
           "deed": 55,
-          "deedBar": 56,
+          "deedBar": 54,
+          "deedFill": 56,
           "difficulty": 59,
           "best": 60,
           "message": 28,
@@ -3249,16 +3497,50 @@
     },
     {
       "id": 54,
-      "name": "deedProgress",
+      "name": "deedBar",
       "enabled": true,
       "components": {
         "Parent": {
           "entity": 27
         },
+        "UiBox": {
+          "background": "#241812"
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 22
+        },
         "UiLayout": {
-          "direction": "row",
-          "gap": 1,
+          "direction": "column",
           "align": "center"
+        },
+        "UiHitTest": {
+          "mode": "never"
+        }
+      }
+    },
+    {
+      "id": 56,
+      "name": "deedFill",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 54
+        },
+        "UiOffset": {
+          "x": 0,
+          "y": 0,
+          "anchorX": 0,
+          "anchorY": 0
+        },
+        "UiBox": {
+          "background": "#a06a30"
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 0,
+          "heightMode": "fixed",
+          "height": 1
         }
       }
     },
@@ -3275,45 +3557,6 @@
           "foreground": {
             "palette": 15
           }
-        }
-      }
-    },
-    {
-      "id": 56,
-      "name": "deedBar",
-      "enabled": true,
-      "components": {
-        "Parent": {
-          "entity": 54
-        },
-        "UiText": {
-          "text": ""
-        },
-        "UiButton": {
-          "background": "#5a4232",
-          "hoveredBackground": "#5a4232",
-          "pressedBackground": "#5a4232",
-          "border": "none",
-          "paddingX": 0,
-          "paddingY": 0
-        },
-        "UiSlider": {
-          "value": 0,
-          "min": 0,
-          "max": 1,
-          "step": 1,
-          "decimals": 0,
-          "dragEnabled": false,
-          "fillColor": "#c8963c",
-          "trackColor": "#2a1e18",
-          "thumbColor": "#c8963c"
-        },
-        "UiFocusable": {
-          "tabIndex": -1,
-          "focusOnClick": false
-        },
-        "UiHitTest": {
-          "mode": "never"
         }
       }
     },

@@ -8,8 +8,8 @@
       "enabled": true,
       "components": {
         "UiOffset": {
-          "x": -19,
-          "y": -3.5,
+          "x": -8,
+          "y": -4.5,
           "anchorX": 0.5,
           "anchorY": 0.5
         },
@@ -19,7 +19,14 @@
             "palette": 11
           }
         },
-        "ShopSalePopup": {}
+        "ShopSalePopup": {},
+        "UiBox": {
+          "background": "#1e1612"
+        },
+        "UiLayout": {
+          "paddingLeft": 1,
+          "paddingRight": 1
+        }
       }
     }
   ]
