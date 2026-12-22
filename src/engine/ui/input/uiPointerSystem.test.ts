@@ -5,9 +5,10 @@ import {EntityQuery, NULL_ENTITY, World} from "../../core";
 import {RootSystemGroup} from "../../core/rootSystemGroup";
 import type {Component, Entity, EntityManager} from "../../core";
 import {Input} from "../../input/input";
-import {NO_MODIFIERS} from "../../input/inputEvent";
+import {NO_MODIFIERS, PointerKind} from "../../input/inputEvent";
 import type {InputEvent} from "../../input/inputEvent";
 import {inputMapOf} from "../../input/inputMapDefinitions";
+import {UiPointerDowns} from "./uiPointerDowns";
 import {InputSystem} from "../../input/inputSystem";
 import {Key} from "../../input/key";
 import {PointerButton} from "../../input/pointerButton";
@@ -139,6 +140,10 @@ function move(x: number, y: number): InputEvent {
 
 function down(x: number, y: number, button: PointerButton = PointerButton.Left): InputEvent {
     return {type: "pointerDown", button, x, y, ...NO_MODIFIERS};
+}
+
+function touchDown(x: number, y: number): InputEvent {
+    return {type: "pointerDown", button: PointerButton.Left, x, y, pointerKind: PointerKind.Touch, ...NO_MODIFIERS};
 }
 
 function up(x: number, y: number, button: PointerButton = PointerButton.Left): InputEvent {
@@ -590,6 +595,26 @@ describe("UiPointerSystem and the Input claim", () => {
         world.step();
         frame(down(1, 1), up(1, 1));
         expect([input.pointerClaimed, input.buttonPressed(PointerButton.Left)]).toEqual([false, true]);
+    });
+
+    test("a touch that misses every interactive node passes its tap through and leaves the focus, even over a blocking root", () => {
+        input.useInputMap(inputMapOf({confirm: {taps: true}}));
+        const confirm = input.action("confirm");
+        rootOf(true, [entityManager.createEntity("panel", [...placed({x: 0, y: 0, width: 5, height: 3}), filled()])]);
+        world.step();
+        frame(touchDown(1, 1));
+        expect([input.pointerClaimed, input.tapped, input.actionPressed(confirm)]).toEqual([true, true, true]);
+        expect(world.resources.get(UiPointerDowns).origins).toEqual([]);
+    });
+
+    test("a touch on a button claims its tap and records its press like a click", () => {
+        input.useInputMap(inputMapOf({confirm: {taps: true}}));
+        const confirm = input.action("confirm");
+        rootOf(false, [entityManager.createEntity("button", [...placed({x: 0, y: 0, width: 5, height: 3}), filled(), interactable({click: true})])]);
+        world.step();
+        frame(touchDown(1, 1));
+        expect([input.tapped, input.actionPressed(confirm)]).toEqual([false, false]);
+        expect(world.resources.get(UiPointerDowns).origins.length).toBe(1);
     });
 
     test("a root that does not block game input lets a press on a plain panel through", () => {

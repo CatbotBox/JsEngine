@@ -30,14 +30,14 @@ const HALF_DEFLECTION = 0.5;
 
 const SAVED_FIELDS: SceneFieldValues = {
     actions: [
-        {name: "quit", keys: ["Escape"], chords: [{key: "C", ctrl: true, alt: false, shift: false, meta: false}], buttons: [], gamepadButtons: [], gamepadAxes: []},
-        {name: "look", keys: [], chords: [], buttons: ["Left"], gamepadButtons: [], gamepadAxes: []},
+        {name: "quit", keys: ["Escape"], chords: [{key: "C", ctrl: true, alt: false, shift: false, meta: false}], buttons: [], gamepadButtons: [], gamepadAxes: [], taps: false},
+        {name: "look", keys: [], chords: [], buttons: ["Left"], gamepadButtons: [], gamepadAxes: [], taps: true},
     ],
 };
 
 const PAD_FIELDS: SceneFieldValues = {
     actions: [
-        {name: "jump", keys: [], chords: [], buttons: [], gamepadButtons: ["South", "RightTrigger"], gamepadAxes: [{axis: "LeftY", direction: "Negative", threshold: HALF_DEFLECTION}]},
+        {name: "jump", keys: [], chords: [], buttons: [], gamepadButtons: ["South", "RightTrigger"], gamepadAxes: [{axis: "LeftY", direction: "Negative", threshold: HALF_DEFLECTION}], taps: false},
     ],
 };
 
@@ -76,14 +76,14 @@ describe("InputMap data asset", () => {
         const map = loadInputMap(worldWithFile(text), registry);
         const [quit, look] = map.actions;
         expect(quit instanceof InputMapAction && quit.chords[0] instanceof KeyChord).toBe(true);
-        expect([quit.name, quit.keys, quit.chords[0].key, quit.chords[0].ctrl, look.buttons]).toEqual(["quit", [Key.Escape], Key.C, true, [PointerButton.Left]]);
+        expect([quit.name, quit.keys, quit.chords[0].key, quit.chords[0].ctrl, look.buttons, look.taps]).toEqual(["quit", [Key.Escape], Key.C, true, [PointerButton.Left], true]);
         expect(serializeDataAsset(registry, map)).toBe(text);
     });
 
     test("an action may leave out the bindings it does not use", () => {
         const text = JSON.stringify({format: DATA_ASSET_FORMAT, version: DATA_ASSET_VERSION, type: "InputMap", fields: {actions: [{name: "jump", keys: ["Space"]}]}});
         const [jump] = loadInputMap(worldWithFile(text), engineRegistry()).actions;
-        expect([jump.keys, jump.chords, jump.buttons, jump.gamepadButtons, jump.gamepadAxes]).toEqual([[Key.Space], [], [], [], []]);
+        expect([jump.keys, jump.chords, jump.buttons, jump.gamepadButtons, jump.gamepadAxes, jump.taps]).toEqual([[Key.Space], [], [], [], [], false]);
     });
 
     test("pad buttons and axis bindings load by name and save back to the same text", () => {
