@@ -1,5 +1,11 @@
+import {join} from "path";
 import {MASTER_BUS_INDEX} from "../../../src/engine/audio";
+import {audioClipPreloadsByDefault} from "../../../src/engine/audio/audioClipSidecar";
+import type {DebugWorld} from "../../../src/engine/core";
 import {Key} from "../../../src/engine/input";
+import {nodePlatform} from "../../../src/hosts/terminal";
+import {MarbleMarathon} from "../../../demo/marble/generated/config";
+import {loadMarbleLevel} from "../../../demo/marble/scripts/sceneFlow";
 import {MarbleMenuAction} from "../../../demo/marble/scripts/menuComponents";
 import {FRAME_MS} from "../../support/marble/driver";
 import type {MarbleDriver} from "../../support/marble/driver";
@@ -8,11 +14,19 @@ import {playFirstRoll} from "../../support/marble/levelRoutes";
 import {expect, finishMarbleTest, log} from "../../support/marble/report";
 import {progressStore, startCellsMarble} from "../../support/marble/session";
 
+const SOUNDS_DIRECTORY = join(__dirname, "..", "..", "..", "demo", "marble", "sounds");
 const TITLE_MUSIC = "musicTitle.wav";
 const PLAY_MUSIC = "musicPlay.wav";
+const WORLD_2_MUSIC = "musicWorld2.wav";
+const WORLD_3_MUSIC = "musicWorld3.wav";
+const MUSIC_FILES: readonly string[] = [TITLE_MUSIC, PLAY_MUSIC, WORLD_2_MUSIC, WORLD_3_MUSIC];
 const ROLL_SOUND = "roll.wav";
 const GOAL_SOUND = "goal.wav";
 const FIRST_LEVEL = 0;
+const LAST_WORLD_1_LEVEL = 7;
+const FIRST_WORLD_2_LEVEL = 8;
+const SECOND_WORLD_2_LEVEL = 9;
+const NO_PLAYS = 0;
 const ONE_PLAY = 1;
 const TWO_PLAYS = 2;
 const SILENT = 0;
@@ -123,7 +137,43 @@ async function checkPauseLevelSelect(driver: MarbleDriver, hostCommands: MarbleH
         "leaving through the pause menu fades the ducked play track out and brings the title track back to full volume");
 }
 
+async function loadLevel(driver: MarbleDriver, world: DebugWorld, levelIndex: number): Promise<boolean> {
+    loadMarbleLevel(world, levelIndex);
+    const loaded = await driver.levelLoaded() && driver.state.levelIndex === levelIndex;
+    driver.step(EXTRA_FRAMES);
+    return loaded;
+}
+
+async function checkMusicPerWorld(): Promise<void> {
+    log("--- each world plays its own track: kept between its levels, crossfaded into the next world's");
+    const session = await startCellsMarble(progressStore([], [])), {driver, hostCommands, world} = session, music = driver.config.music;
+    expect(await driver.startLevelFromTitle(FIRST_LEVEL), "a World 1 level starts");
+    stepMs(driver, music.crossfadeMs);
+    const first = hostCommands.latestPlayOf(PLAY_MUSIC);
+    expect(await loadLevel(driver, world, LAST_WORLD_1_LEVEL) && hostCommands.playsOf(PLAY_MUSIC).length === ONE_PLAY && hostCommands.playsOf(WORLD_2_MUSIC).length === NO_PLAYS, "another World 1 level keeps the default play track going");
+    const gainsBeforeFade = first === undefined ? NO_PLAYS : hostCommands.gainsOf(first.voice).length;
+    expect(await loadLevel(driver, world, FIRST_WORLD_2_LEVEL), "the first World 2 level starts");
+    const second = hostCommands.latestPlayOf(WORLD_2_MUSIC);
+    expect(first !== undefined && second !== undefined && second.loop && second.bus === first.bus && !hostCommands.isStopped(first.voice), "World 2 starts its own looping track while the World 1 track fades out");
+    stepMs(driver, music.crossfadeMs);
+    expect(first !== undefined && fadedOutAndStopped(hostCommands, first, gainsBeforeFade, music.crossfadeMs) && closeTo(hostCommands.latestGainOf(WORLD_2_MUSIC), FULL_VOLUME), "the crossfade ends with only the World 2 track at full volume");
+    expect(await loadLevel(driver, world, SECOND_WORLD_2_LEVEL) && hostCommands.playsOf(WORLD_2_MUSIC).length === ONE_PLAY && closeTo(hostCommands.latestGainOf(WORLD_2_MUSIC), FULL_VOLUME), "the next World 2 level keeps the World 2 track going");
+    world.resources.get(MarbleMarathon).active = true;
+    expect(await loadLevel(driver, world, LAST_WORLD_1_LEVEL) && hostCommands.playsOf(PLAY_MUSIC).length === TWO_PLAYS, "a marathon level in World 1 plays the World 1 track");
+    expect(await loadLevel(driver, world, FIRST_WORLD_2_LEVEL), "the marathon moves on to World 2");
+    stepMs(driver, music.crossfadeMs);
+    expect(closeTo(hostCommands.latestGainOf(WORLD_2_MUSIC), FULL_VOLUME) && hostCommands.playsOf(PLAY_MUSIC).every(play => hostCommands.isStopped(play.voice)), "the marathon's music follows the level's world");
+    world.stop();
+}
+
+function checkMusicWaitsForUse(): void {
+    log("--- no music file is fetched before the game starts");
+    const files = nodePlatform().files;
+    for (const file of MUSIC_FILES) expect(!audioClipPreloadsByDefault(join(SOUNDS_DIRECTORY, file), files), `${file} is left out of the preload`);
+}
+
 async function main(): Promise<void> {
+    checkMusicWaitsForUse();
     log("--- marble music follows the title, the levels, the pause menu and the results");
     const session = await startCellsMarble(progressStore([], []));
     const {driver, hostCommands} = session;
@@ -137,6 +187,7 @@ async function main(): Promise<void> {
         await checkPauseLevelSelect(driver, hostCommands);
     }
     session.world.stop();
+    await checkMusicPerWorld();
     finishMarbleTest("marble music");
 }
 
