@@ -1,5 +1,6 @@
 import type {DebugWorld} from "../../../src/engine/core";
 import {Key} from "../../../src/engine/input";
+import {augmentCardTexts} from "./hudNodes";
 import {expect} from "./report";
 import {SwarmConfig, SwarmPhase} from "../../../demo/swarm/generated/config";
 import type {AugmentConfig} from "../../../demo/swarm/generated/config";
@@ -60,7 +61,11 @@ export function checkAugments(world: DebugWorld, driver: SwarmDriver, config: Sw
     const choices = [...state.augmentChoices];
     expect(offered && choices.length === augments.choices && new Set(choices).size === choices.length,
         `clearing wave ${pickWave} offers ${augments.choices} distinct augments (${choices.map(index => augments.list[index].name).join(", ")})`);
-    expect(choices.every(index => screenText().includes(augments.list[index].name) && screenText().includes(augments.list[index].downside)),
+    const cards = augmentCardTexts(world);
+    expect(choices.every((index, choice) => {
+        const {name, upside, downside} = augments.list[index];
+        return screenText().includes(name) && [name, upside, downside].every(text => cards[choice]?.includes(text) === true);
+    }),
         "the banner lists each offered augment with its upside and downside");
     const heldIntermissionMs = state.intermissionRemainingMs;
     driver.step(SETTLE_FRAMES);

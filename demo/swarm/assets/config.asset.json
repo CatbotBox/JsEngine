@@ -2202,7 +2202,7 @@
         "difficultyPickerFormat": "< {difficulty} >",
         "shipPreviewScale": 3,
         "layout": {
-          "rowColumns": 82,
+          "rowColumns": 86,
           "rowRows": 24,
           "stackColumns": 64,
           "stackRows": 36

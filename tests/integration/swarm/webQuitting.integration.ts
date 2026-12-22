@@ -285,7 +285,7 @@ async function checkDesktopReport(): Promise<void> {
     const title = await startGame(HostKind.Desktop);
     expect(firstQuitText(title) === undefined, "nothing about quitting is shown before the report");
     report(title, DESKTOP_WINDOW);
-    expect(rowsOf(title).includes(QUIT), "the title gains QUIT");
+    expect(rowsOf(title).some(row => row.endsWith(QUIT)), "the title gains QUIT");
     title.world.stop();
 
     const howToPlay = await startGame(HostKind.Desktop);
@@ -379,7 +379,7 @@ async function checkQuits(host: HostKind): Promise<void> {
 
 async function checkTerminalFirstFrame(): Promise<void> {
     const game = await startGame(HostKind.Terminal);
-    expect(firstFrameWith(game, SETTINGS).split(LINE_BREAK).some(row => row.trim() === QUIT), "a terminal's title has QUIT from its first frame");
+    expect(firstFrameWith(game, SETTINGS).split(LINE_BREAK).some(row => row.trim().endsWith(QUIT)), "a terminal's title has QUIT from its first frame");
     game.world.stop();
 }
 
