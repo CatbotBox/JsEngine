@@ -1,10 +1,13 @@
 import {describe, expect, test} from "../../testing/harness";
 import {SpriteImage} from "./spriteImage";
+import {registerBuiltinImageDecoders} from "../../assets/image/builtinDecoders";
 import {inflate} from "../../assets/image/inflate";
 import {fsFileSource} from "../../testing/fsFileSource";
 import type {SyncFileSystem} from "../../testing/fsFileSource";
 
 const disk = {files: fsFileSource(require("fs") as SyncFileSystem), inflate};
+
+registerBuiltinImageDecoders();
 
 describe("SpriteImage", () => {
     test("instances are frozen", () => {

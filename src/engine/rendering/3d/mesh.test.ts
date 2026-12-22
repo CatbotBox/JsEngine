@@ -4,6 +4,7 @@ import {Mesh} from "./mesh";
 import {MeshBuilder} from "./meshBuilder";
 import {Material, multiplyPackedRgb, packRgb} from "./material";
 import {parseMtl} from "../../assets/mtlParser";
+import {registerBuiltinImageDecoders} from "../../assets/image/builtinDecoders";
 import {inflate} from "../../assets/image/inflate";
 import {fsFileSource} from "../../testing/fsFileSource";
 import type {SyncFileSystem} from "../../testing/fsFileSource";
@@ -57,6 +58,8 @@ function expectOutwardNormals(mesh: Mesh): void {
         expect(normal[0] * vx + normal[1] * vy + normal[2] * vz).toBeGreaterThan(0);
     }
 }
+
+registerBuiltinImageDecoders();
 
 describe("MeshBuilder.generateNormals", () => {
     test("a counter-clockwise triangle in the XY plane faces +Z", () => {

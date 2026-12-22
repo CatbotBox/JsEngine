@@ -1,4 +1,5 @@
 import {describe, expect, test} from "../../testing/harness";
+import {registerBuiltinImageDecoders} from "./builtinDecoders";
 import {decodePng, encodePng, PNG_SIGNATURE, pngChunk} from "./png";
 import {decodePpm, encodePpm} from "./ppm";
 import {decodeImageFile} from "./decodedImage";
@@ -71,6 +72,8 @@ function pixel(rgba: Uint8Array, width: number, x: number, y: number): number[] 
     const i = (y * width + x) * 4;
     return [rgba[i], rgba[i + 1], rgba[i + 2], rgba[i + 3]];
 }
+
+registerBuiltinImageDecoders();
 
 describe("decodePng", () => {
     test("round-trips an RGBA image through encodePng", () => {

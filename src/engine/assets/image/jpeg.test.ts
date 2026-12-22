@@ -1,4 +1,5 @@
 import {describe, expect, test} from "../../testing/harness";
+import {registerBuiltinImageDecoders} from "./builtinDecoders";
 import {decodeJpeg} from "./jpeg";
 import {decodeImageFile} from "./decodedImage";
 import {Texture} from "../../rendering/3d/texture";
@@ -74,6 +75,8 @@ function distinctColorCount(rgba: Uint8Array, stride: number): number {
     for (let i = 0; i < rgba.length; i += 4 * stride) seen.add((rgba[i] << 16) | (rgba[i + 1] << 8) | rgba[i + 2]);
     return seen.size;
 }
+
+registerBuiltinImageDecoders();
 
 describe("decodeJpeg", () => {
     test("decodes a flat colour at quality 100 within +-2", () => {
