@@ -1,5 +1,5 @@
 import {beforeEach, describe, expect, test} from "../../testing/harness";
-import {componentOf, createUiTestWorld, pointerAt, stepWith, tapKey} from "../../testing/uiTestRig";
+import {componentOf, createUiTestWorld, drawnTextsOf, pointerAt, stepWith, tapKey} from "../../testing/uiTestRig";
 import type {Entity, EntityManager, World} from "../../core";
 import type {InputEvent} from "../../input/inputEvent";
 import {Key} from "../../input/key";
@@ -8,7 +8,7 @@ import {Children} from "../../translation/children";
 import {Parent} from "../../translation/parent";
 import {UiButton} from "../controls/uiButton";
 import {UI_BUTTON_SYSTEMS} from "../controls/uiButtonSystem";
-import {UI_DRAW_FLOATS, UI_DRAW_TEXT, UI_DRAW_X, UI_DRAW_Y, UiDrawList} from "../node/uiDrawList";
+import {UiDrawList} from "../node/uiDrawList";
 import {UiDrawListSystem} from "../node/uiDrawListSystem";
 import {UiEvents} from "../input/uiEvents";
 import {UiFocus} from "../input/uiFocus";
@@ -37,14 +37,7 @@ const PADDED_SIDES = 2;
 const MUTED_TITLE = TextColor.BRIGHT_BLACK;
 
 function textsOf(list: UiDrawList): string[] {
-    const texts: string[] = [];
-    for (let command = 0; command < list.count; command++) {
-        if (list.kinds[command] !== UI_DRAW_TEXT) continue;
-        const start = list.glyphStarts[command];
-        const base = command * UI_DRAW_FLOATS;
-        texts.push(`${list.geometry[base + UI_DRAW_X]},${list.geometry[base + UI_DRAW_Y]} ${String.fromCodePoint(...list.glyphs.subarray(start, start + list.glyphCounts[command]))}`);
-    }
-    return texts;
+    return drawnTextsOf(list).map(drawn => `${drawn.x},${drawn.y} ${drawn.text}`);
 }
 
 describe("UiFoldoutSystem", () => {

@@ -1,6 +1,6 @@
 import {beforeEach, describe, expect, test} from "../../testing/harness";
 import {MemoryUiHost} from "../../testing/memoryUiHost";
-import {componentOf, createUiTestWorld, pointerAt, stepWith, tapKey} from "../../testing/uiTestRig";
+import {componentOf, createUiTestWorld, drawnTextsOf, pointerAt, stepWith, tapKey} from "../../testing/uiTestRig";
 import {NULL_ENTITY} from "../../core";
 import type {Component, Entity, EntityManager, World} from "../../core";
 import {NO_MODIFIERS} from "../../input/inputEvent";
@@ -8,7 +8,7 @@ import type {InputEvent, Modifiers} from "../../input/inputEvent";
 import {Key} from "../../input/key";
 import {Children} from "../../translation/children";
 import {Parent} from "../../translation/parent";
-import {UI_DRAW_FILL, UI_DRAW_FLOATS, UI_DRAW_HEIGHT, UI_DRAW_TEXT, UI_DRAW_X, UI_DRAW_Y, UiDrawList} from "../node/uiDrawList";
+import {UI_DRAW_FILL, UI_DRAW_FLOATS, UI_DRAW_HEIGHT, UiDrawList} from "../node/uiDrawList";
 import {TextColor} from "../../rendering/textColor";
 import {UiDrawListSystem} from "../node/uiDrawListSystem";
 import {UiEvents} from "../input/uiEvents";
@@ -32,24 +32,6 @@ const SHORT_MS = 16;
 const CELL_CENTRE = 0.5;
 const SHIFT: Modifiers = {...NO_MODIFIERS, shift: true};
 const BAR_THICKNESS = 0.5;
-
-interface DrawnText {
-    readonly x: number;
-    readonly y: number;
-    readonly text: string;
-}
-
-function textsOf(list: UiDrawList): DrawnText[] {
-    const texts: DrawnText[] = [];
-    for (let command = 0; command < list.count; command++) {
-        if (list.kinds[command] !== UI_DRAW_TEXT) continue;
-        const start = list.glyphStarts[command];
-        const glyphs = Array.from(list.glyphs.subarray(start, start + list.glyphCounts[command]));
-        const base = command * UI_DRAW_FLOATS;
-        texts.push({x: list.geometry[base + UI_DRAW_X], y: list.geometry[base + UI_DRAW_Y], text: String.fromCodePoint(...glyphs)});
-    }
-    return texts;
-}
 
 describe("UiSplit", () => {
     let world: World;
@@ -144,13 +126,14 @@ describe("UiSplit", () => {
         const row = split("row", "row", [left, right], [0.5, 0.5], [], [new UiSize()]);
         split("column", "column", [row, lower], [0.5, 0.5]);
         frame();
-        const drawn = textsOf(world.resources.get(UiDrawList));
+        const drawn = drawnTextsOf(world.resources.get(UiDrawList));
         const verticals = drawn.filter(text => text.text === DEFAULT_ROW_SPLITTER_GLYPH);
         expect(verticals.map(text => [text.x, text.y])).toEqual([[30, 0], [30, 1], [30, 2], [30, 3], [30, 4]]);
-        expect(drawn.find(text => text.text.startsWith(DEFAULT_COLUMN_SPLITTER_GLYPH))).toEqual({x: 0, y: 5, text: DEFAULT_COLUMN_SPLITTER_GLYPH.repeat(SCREEN_WIDTH)});
+        const {x, y, text: line} = drawn.find(text => text.text.startsWith(DEFAULT_COLUMN_SPLITTER_GLYPH))!;
+        expect({x, y, text: line}).toEqual({x: 0, y: 5, text: DEFAULT_COLUMN_SPLITTER_GLYPH.repeat(SCREEN_WIDTH)});
         world.resources.insert(Object.assign(new UiSplitTheme(), {rowGlyph: "|"}));
         frame();
-        expect(textsOf(world.resources.get(UiDrawList)).filter(text => text.text === "|").length).toBe(5);
+        expect(drawnTextsOf(world.resources.get(UiDrawList)).filter(text => text.text === "|").length).toBe(5);
     });
 
     test("the bar look fills each gap in the splitter colour instead of drawing line glyphs, at any thickness", () => {
@@ -166,7 +149,7 @@ describe("UiSplit", () => {
             [0, rowRect[3], SCREEN_WIDTH, BAR_THICKNESS],
             [leftRect[2], 0, BAR_THICKNESS, rowRect[3]],
         ]);
-        expect(textsOf(list).some(text => text.text === DEFAULT_ROW_SPLITTER_GLYPH)).toBe(false);
+        expect(drawnTextsOf(list).some(text => text.text === DEFAULT_ROW_SPLITTER_GLYPH)).toBe(false);
     });
 
     test("hovering a gap asks the host for a column or row resize shape, a child gets the default shape again", () => {

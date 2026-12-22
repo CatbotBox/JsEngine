@@ -1,5 +1,5 @@
 import {beforeEach, describe, expect, test} from "../../testing/harness";
-import {createUiTestWorld, stepWith, tapKey} from "../../testing/uiTestRig";
+import {createUiTestWorld, drawnTextsOf, stepWith, tapKey} from "../../testing/uiTestRig";
 import type {Component, Entity, EntityManager, World} from "../../core";
 import type {InputEvent} from "../../input/inputEvent";
 import {Key} from "../../input/key";
@@ -11,7 +11,7 @@ import {UI_BUTTON_SYSTEMS} from "../controls/uiButtonSystem";
 import {UiColorField} from "./uiColorField";
 import {UI_COLOR_FIELD_SYSTEMS} from "./uiColorFieldSystem";
 import {colorPickerOf} from "./uiColorPickerPopup";
-import {UI_DRAW_FILL, UI_DRAW_FLOATS, UI_DRAW_TEXT, UI_DRAW_Y, UiDrawList} from "../node/uiDrawList";
+import {UI_DRAW_FILL, UiDrawList} from "../node/uiDrawList";
 import {UiDrawListSystem} from "../node/uiDrawListSystem";
 import {UiDropdown} from "../dropdown/uiDropdown";
 import {UI_DROPDOWN_SYSTEMS} from "../dropdown/uiDropdownSystem";
@@ -68,14 +68,7 @@ describe("mixed values", () => {
 
     function rowTexts(row: number): string[] {
         world.step();
-        const list = world.resources.get(UiDrawList);
-        const texts: string[] = [];
-        for (let command = 0; command < list.count; command++) {
-            if (list.kinds[command] !== UI_DRAW_TEXT || list.geometry[command * UI_DRAW_FLOATS + UI_DRAW_Y] !== row) continue;
-            const start = list.glyphStarts[command];
-            texts.push(String.fromCodePoint(...list.glyphs.subarray(start, start + list.glyphCounts[command])));
-        }
-        return texts;
+        return drawnTextsOf(world.resources.get(UiDrawList)).filter(drawn => drawn.y === row).map(drawn => drawn.text);
     }
 
     function flatButton(): UiButton {

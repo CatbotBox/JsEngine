@@ -1,6 +1,7 @@
 import {beforeEach, describe, expect, test} from "../../testing/harness";
 import {FAKE_TEXT_METRICS, NARROW_ADVANCE, RescalableFakeTextMetrics, WIDE_ADVANCE} from "../../testing/fakeTextMetrics";
-import {centreOf, componentOf, createUiTestWorld, pointerAt, stepWith, tapKey} from "../../testing/uiTestRig";
+import {centreOf, componentOf, createUiTestWorld, drawnTextsOf, pointerAt, stepWith, tapKey} from "../../testing/uiTestRig";
+import type {DrawnText} from "../../testing/uiTestRig";
 import {NULL_ENTITY} from "../../core";
 import type {Entity, EntityManager, World} from "../../core";
 import {Input} from "../../input/input";
@@ -14,7 +15,7 @@ import {UiBox} from "../node/uiBox";
 import {UiButton} from "../controls/uiButton";
 import {UI_BUTTON_SYSTEMS} from "../controls/uiButtonSystem";
 import {UiButtonTheme} from "../controls/uiButtonTheme";
-import {UI_DRAW_FLOATS, UI_DRAW_FONT_TEXT, UI_DRAW_TEXT, UI_DRAW_X, UI_DRAW_Y, UiDrawList} from "../node/uiDrawList";
+import {UI_DRAW_FONT_TEXT, UiDrawList} from "../node/uiDrawList";
 import {UiDrawListSystem} from "../node/uiDrawListSystem";
 import {UiDropdown} from "./uiDropdown";
 import {DROPDOWN_INDICATOR_GAP_COLUMNS} from "./uiDropdownIndicator";
@@ -56,27 +57,8 @@ const EMPTY_Y = 11;
 const DROPDOWN_ROW_Y = 0;
 const ALT: Modifiers = {...NO_MODIFIERS, alt: true};
 
-interface DrawnText {
-    readonly x: number;
-    readonly y: number;
-    readonly color: number;
-    readonly text: string;
-}
-
 function typed(text: string): InputEvent {
     return {type: "text", text};
-}
-
-function textsOf(list: UiDrawList): DrawnText[] {
-    const texts: DrawnText[] = [];
-    for (let command = 0; command < list.count; command++) {
-        if (list.kinds[command] !== UI_DRAW_TEXT) continue;
-        const start = list.glyphStarts[command];
-        const glyphs = Array.from(list.glyphs.subarray(start, start + list.glyphCounts[command]));
-        const base = command * UI_DRAW_FLOATS;
-        texts.push({x: list.geometry[base + UI_DRAW_X], y: list.geometry[base + UI_DRAW_Y], color: list.colors[command], text: String.fromCodePoint(...glyphs)});
-    }
-    return texts;
 }
 
 describe("UiDropdownSystem", () => {
@@ -142,7 +124,7 @@ describe("UiDropdownSystem", () => {
 
     function drawn(): DrawnText[] {
         world.step();
-        return textsOf(world.resources.get(UiDrawList));
+        return drawnTextsOf(world.resources.get(UiDrawList));
     }
 
     beforeEach(() => {
@@ -195,7 +177,7 @@ describe("UiDropdownSystem", () => {
         const list = world.resources.get(UiDrawList);
         const kinds = Array.from(list.kinds.subarray(0, list.count));
         expect(kinds.includes(UI_DRAW_FONT_TEXT)).toBe(true);
-        expect(textsOf(list).filter(text => text.y === DROPDOWN_ROW_Y).map(text => [text.text, text.x])).toEqual([[DEFAULT_DROPDOWN_INDICATOR, widest + DROPDOWN_INDICATOR_GAP_COLUMNS]]);
+        expect(drawnTextsOf(list).filter(text => text.y === DROPDOWN_ROW_Y).map(text => [text.text, text.x])).toEqual([[DEFAULT_DROPDOWN_INDICATOR, widest + DROPDOWN_INDICATOR_GAP_COLUMNS]]);
     });
 
     test("a dropdown laid out under column metrics refits its trailing width when the metrics or their version change", () => {

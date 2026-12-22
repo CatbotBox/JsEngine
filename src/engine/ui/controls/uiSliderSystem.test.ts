@@ -1,5 +1,6 @@
 import {beforeEach, describe, expect, test} from "../../testing/harness";
-import {componentOf, createUiTestWorld, focusOn, stepWith, tapKey} from "../../testing/uiTestRig";
+import {componentOf, createUiTestWorld, drawnTextsOf, focusOn, stepWith, tapKey} from "../../testing/uiTestRig";
+import type {DrawnText} from "../../testing/uiTestRig";
 import type {Entity, EntityManager, World} from "../../core";
 import {Input} from "../../input/input";
 import {NO_MODIFIERS} from "../../input/inputEvent";
@@ -11,7 +12,7 @@ import {Children} from "../../translation/children";
 import {Parent} from "../../translation/parent";
 import {UiButton} from "./uiButton";
 import {UI_BUTTON_SYSTEMS} from "./uiButtonSystem";
-import {UI_DRAW_FLOATS, UI_DRAW_TEXT, UI_DRAW_X, UiDrawList} from "../node/uiDrawList";
+import {UiDrawList} from "../node/uiDrawList";
 import {UiDrawListSystem} from "../node/uiDrawListSystem";
 import {UiEvents} from "../input/uiEvents";
 import {UiFocus} from "../input/uiFocus";
@@ -41,12 +42,6 @@ const FILLED = "█";
 const EMPTY = "░";
 const DRAG_DISABLED = false;
 
-interface DrawnText {
-    readonly x: number;
-    readonly color: number;
-    readonly text: string;
-}
-
 function xOfPosition(position: number): number {
     return sliderStartColumns() + position;
 }
@@ -54,17 +49,6 @@ function xOfPosition(position: number): number {
 function pointer(type: "pointerDown" | "pointerUp" | "pointerMove", x: number, button: PointerButton = PointerButton.Left): InputEvent {
     if (type === "pointerMove") return {type, x, y: ROW_Y, ...NO_MODIFIERS};
     return {type, button, x, y: ROW_Y, ...NO_MODIFIERS};
-}
-
-function textsOf(list: UiDrawList): DrawnText[] {
-    const texts: DrawnText[] = [];
-    for (let command = 0; command < list.count; command++) {
-        if (list.kinds[command] !== UI_DRAW_TEXT) continue;
-        const start = list.glyphStarts[command];
-        const glyphs = Array.from(list.glyphs.subarray(start, start + list.glyphCounts[command]));
-        texts.push({x: list.geometry[command * UI_DRAW_FLOATS + UI_DRAW_X], color: list.colors[command], text: String.fromCodePoint(...glyphs)});
-    }
-    return texts;
 }
 
 describe("UiSliderSystem", () => {
@@ -97,7 +81,7 @@ describe("UiSliderSystem", () => {
 
     function drawn(): DrawnText[] {
         world.step();
-        return textsOf(world.resources.get(UiDrawList));
+        return drawnTextsOf(world.resources.get(UiDrawList));
     }
 
     beforeEach(() => {
@@ -194,7 +178,7 @@ describe("UiSliderSystem", () => {
         expect(drawn().map(text => text.text)).toEqual(["[", FILLED, EMPTY.repeat(LAST_POSITION), "]"]);
         componentOf(entityManager, volume, UiSlider).value = 4;
         expect(frame()).toEqual([]);
-        expect(textsOf(world.resources.get(UiDrawList)).map(text => [text.text, text.x])).toEqual([
+        expect(drawnTextsOf(world.resources.get(UiDrawList)).map(text => [text.text, text.x])).toEqual([
             ["[", 0],
             [FILLED.repeat(4), xOfPosition(0)],
             [FILLED, xOfPosition(4)],
@@ -206,8 +190,8 @@ describe("UiSliderSystem", () => {
     test("the track is drawn before the label, which starts after the track and a gap, and the node fits both", () => {
         const volume = slider(LABEL);
         const labelX = TRACK_WIDTH + SLIDER_LABEL_GAP_COLUMNS;
-        const texts = drawn();
-        expect(texts[texts.length - 1]).toEqual({x: labelX, color: TextColor.WHITE, text: LABEL});
+        const {x, color, text} = drawn().at(-1)!;
+        expect({x, color, text}).toEqual({x: labelX, color: TextColor.WHITE, text: LABEL});
         expect(componentOf(entityManager, volume, UiRect).width).toBe(labelX + LABEL.length);
         expect(componentOf(entityManager, slider(), UiRect).width).toBe(TRACK_WIDTH);
     });

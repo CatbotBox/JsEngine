@@ -1,5 +1,6 @@
 import {beforeEach, describe, expect, test} from "../../testing/harness";
-import {componentOf, createUiTestWorld, stepWith, tapKey} from "../../testing/uiTestRig";
+import {componentOf, createUiTestWorld, drawnTextsOf, stepWith, tapKey} from "../../testing/uiTestRig";
+import type {DrawnText} from "../../testing/uiTestRig";
 import type {Entity, EntityManager, World} from "../../core";
 import {NO_MODIFIERS} from "../../input/inputEvent";
 import type {InputEvent} from "../../input/inputEvent";
@@ -11,7 +12,7 @@ import {Parent} from "../../translation/parent";
 import {UiButton} from "./uiButton";
 import {UI_BUTTON_SYSTEMS} from "./uiButtonSystem";
 import {UiButtonTheme} from "./uiButtonTheme";
-import {UI_DRAW_FLOATS, UI_DRAW_TEXT, UI_DRAW_X, UiDrawList} from "../node/uiDrawList";
+import {UiDrawList} from "../node/uiDrawList";
 import {UiDrawListSystem} from "../node/uiDrawListSystem";
 import {UiEvents} from "../input/uiEvents";
 import {UiFocus} from "../input/uiFocus";
@@ -33,25 +34,8 @@ const SWITCH_COLUMNS = 4;
 const INSIDE_X = 1;
 const INSIDE_Y = 0;
 
-interface DrawnText {
-    readonly x: number;
-    readonly color: number;
-    readonly text: string;
-}
-
 function pointer(type: "pointerDown" | "pointerUp", button: PointerButton = PointerButton.Left): InputEvent {
     return {type, button, x: INSIDE_X, y: INSIDE_Y, ...NO_MODIFIERS};
-}
-
-function textsOf(list: UiDrawList): DrawnText[] {
-    const texts: DrawnText[] = [];
-    for (let command = 0; command < list.count; command++) {
-        if (list.kinds[command] !== UI_DRAW_TEXT) continue;
-        const start = list.glyphStarts[command];
-        const glyphs = Array.from(list.glyphs.subarray(start, start + list.glyphCounts[command]));
-        texts.push({x: list.geometry[command * UI_DRAW_FLOATS + UI_DRAW_X], color: list.colors[command], text: String.fromCodePoint(...glyphs)});
-    }
-    return texts;
 }
 
 describe("UiToggleSystem", () => {
@@ -81,7 +65,7 @@ describe("UiToggleSystem", () => {
 
     function drawn(): DrawnText[] {
         world.step();
-        return textsOf(world.resources.get(UiDrawList));
+        return drawnTextsOf(world.resources.get(UiDrawList));
     }
 
     beforeEach(() => {
@@ -122,7 +106,7 @@ describe("UiToggleSystem", () => {
         expect(drawn()[0].text).toBe("[ ]");
         componentOf(entityManager, sound, UiToggle).on = true;
         expect(frame()).toEqual([]);
-        expect(textsOf(world.resources.get(UiDrawList))[0].text).toBe("[x]");
+        expect(drawnTextsOf(world.resources.get(UiDrawList))[0].text).toBe("[x]");
     });
 
     test("the indicator is drawn before the label, which starts after the indicator and a gap, and the node fits both", () => {

@@ -1,6 +1,7 @@
 import {beforeEach, describe, expect, test} from "../../testing/harness";
 import {FAKE_TEXT_METRICS, fakeAdvanceOf} from "../../testing/fakeTextMetrics";
-import {centreOf, componentOf, createUiTestWorld, pointerAt, stepWith, tapKey} from "../../testing/uiTestRig";
+import {centreOf, componentOf, createUiTestWorld, drawnTextsOf, pointerAt, stepWith, tapKey} from "../../testing/uiTestRig";
+import type {DrawnText} from "../../testing/uiTestRig";
 import {EntityQuery, NULL_ENTITY} from "../../core";
 import type {Entity, EntityManager, World} from "../../core";
 import {Input} from "../../input/input";
@@ -12,7 +13,7 @@ import {Children} from "../../translation/children";
 import {Parent} from "../../translation/parent";
 import {UiBox} from "../node/uiBox";
 import {contextMenuOn} from "./uiContextMenuKeys";
-import {UI_DRAW_FILL, UI_DRAW_FLOATS, UI_DRAW_FONT_TEXT, UI_DRAW_TEXT, UI_DRAW_X, UI_DRAW_Y, UiDrawList} from "../node/uiDrawList";
+import {UI_DRAW_FILL, UI_DRAW_FLOATS, UI_DRAW_FONT_TEXT, UI_DRAW_Y, UiDrawList} from "../node/uiDrawList";
 import {UiDrawListSystem} from "../node/uiDrawListSystem";
 import {UiEvents} from "../input/uiEvents";
 import {UiFocus} from "../input/uiFocus";
@@ -77,24 +78,6 @@ const ITEMS: readonly UiMenuItem[] = [
     checkboxMenuItem("wrap", "Wrap", true),
     submenuItem("more", "More", MORE_ITEMS),
 ];
-
-interface DrawnText {
-    readonly x: number;
-    readonly y: number;
-    readonly text: string;
-}
-
-function textsOf(list: UiDrawList, kind: number = UI_DRAW_TEXT): DrawnText[] {
-    const texts: DrawnText[] = [];
-    for (let command = 0; command < list.count; command++) {
-        if (list.kinds[command] !== kind) continue;
-        const start = list.glyphStarts[command];
-        const glyphs = Array.from(list.glyphs.subarray(start, start + list.glyphCounts[command]));
-        const base = command * UI_DRAW_FLOATS;
-        texts.push({x: list.geometry[base + UI_DRAW_X], y: list.geometry[base + UI_DRAW_Y], text: String.fromCodePoint(...glyphs)});
-    }
-    return texts;
-}
 
 describe("UiMenuSystem", () => {
     let world: World;
@@ -183,7 +166,7 @@ describe("UiMenuSystem", () => {
 
     function drawn(): DrawnText[] {
         world.step(SHORT_MS);
-        return textsOf(world.resources.get(UiDrawList));
+        return drawnTextsOf(world.resources.get(UiDrawList));
     }
 
     beforeEach(() => {
@@ -231,7 +214,7 @@ describe("UiMenuSystem", () => {
         const heights = stateOf(menu).rows.map(row => componentOf(entityManager, row, UiRect).height);
         expect(heights).toEqual(ITEMS.map((_item, index) => index === SEPARATOR ? SEPARATOR_ROWS : TEXT_ROW + PADDED_SIDES * ROW_PADDING_Y));
         const cut = componentOf(entityManager, rowOf(menu, CUT), UiRect);
-        expect(textsOf(world.resources.get(UiDrawList)).find(text => text.text === "Cut")?.y).toBe(cut.y + ROW_PADDING_Y);
+        expect(drawnTextsOf(world.resources.get(UiDrawList)).find(text => text.text === "Cut")?.y).toBe(cut.y + ROW_PADDING_Y);
         const separator = componentOf(entityManager, rowOf(menu, SEPARATOR), UiRect), list = world.resources.get(UiDrawList);
         const lines: number[] = [];
         for (let command = 0; command < list.count; command++) {
@@ -316,7 +299,7 @@ describe("UiMenuSystem", () => {
         const wideShortcut = "Ctrl+W", narrowShortcut = "i";
         const menu = open([menuItem("cut", "Cut", {shortcut: wideShortcut}), menuItem("thin", "iii", {shortcut: narrowShortcut}), submenuItem("more", "More", MORE_ITEMS)]);
         drawn();
-        const fontTexts = textsOf(world.resources.get(UiDrawList), UI_DRAW_FONT_TEXT);
+        const fontTexts = drawnTextsOf(world.resources.get(UiDrawList), UI_DRAW_FONT_TEXT);
         const widthOf = (text: string) => Array.from(text).reduce((sum, glyph) => sum + fakeAdvanceOf(glyph.codePointAt(0)!), 0);
         const rect = componentOf(entityManager, rowOf(menu, 0), UiRect);
         const content = rect.width - ROW_PADDING_COLUMNS * PADDED_SIDES;

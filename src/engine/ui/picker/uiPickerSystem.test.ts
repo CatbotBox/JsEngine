@@ -7,7 +7,7 @@ import {Children} from "../../translation/children";
 import {Parent} from "../../translation/parent";
 import {UiButton} from "../controls/uiButton";
 import {UI_BUTTON_SYSTEMS} from "../controls/uiButtonSystem";
-import {UI_DRAW_FLOATS, UI_DRAW_TEXT, UI_DRAW_Y, UiDrawList} from "../node/uiDrawList";
+import {UiDrawList} from "../node/uiDrawList";
 import {UiDrawListSystem} from "../node/uiDrawListSystem";
 import {UiEvents} from "../input/uiEvents";
 import {UiFocus} from "../input/uiFocus";
@@ -26,7 +26,7 @@ import {UiText} from "../node/uiText";
 import {UiTextField} from "../textField/uiTextField";
 import {UiListRow} from "../list/uiListRow";
 import {FAKE_TEXT_METRICS} from "../../testing/fakeTextMetrics";
-import {componentOf, createUiTestWorld, pointerAt, stepWith, tapKey} from "../../testing/uiTestRig";
+import {componentOf, createUiTestWorld, drawnTextsOf, pointerAt, stepWith, tapKey} from "../../testing/uiTestRig";
 import {UiLayoutHooks} from "../node/uiLayoutHooks";
 import {UiSize} from "../node/uiSize";
 import {COLUMN_METRICS} from "../text/textMetrics";
@@ -88,15 +88,8 @@ describe("UiPickerSystem", () => {
 
     function rowTexts(): string[] {
         world.step();
-        const list = world.resources.get(UiDrawList);
         const listTop = componentOf(entityManager, stateOf().list, UiRect).y;
-        const texts: string[] = [];
-        for (let command = 0; command < list.count; command++) {
-            if (list.kinds[command] !== UI_DRAW_TEXT || list.geometry[command * UI_DRAW_FLOATS + UI_DRAW_Y] < listTop) continue;
-            const start = list.glyphStarts[command];
-            texts.push(String.fromCodePoint(...list.glyphs.subarray(start, start + list.glyphCounts[command])));
-        }
-        return texts;
+        return drawnTextsOf(world.resources.get(UiDrawList)).filter(drawn => drawn.y >= listTop).map(drawn => drawn.text);
     }
 
     function rowForegrounds(): number[] {
