@@ -3,6 +3,7 @@ import {SPRITE_ANIMATION_FILE_SUFFIX} from "../../engine/animation/spriteAnimati
 import {AUDIO_CLIP_FILE_SUFFIXES} from "../../engine/audio/audioClip";
 import {AUDIO_CLIP_SIDECAR_SUFFIX} from "../../engine/audio/audioClipSidecar";
 import {BLUEPRINT_FILE_SUFFIX, PROJECT_ENTRY_EXTENSIONS} from "../../engine/project/projectManifest";
+import {SPRITE_IMAGE_SIDECAR_SUFFIX} from "../../engine/rendering/2d/spriteImageSidecar";
 import {SPRITE_PATTERN_FILE_SUFFIX} from "../../engine/rendering/2d/spritePatternFile";
 import {WGSL_FILE_SUFFIX} from "../../engine/rendering/shaderSource";
 import {DATA_ASSET_FILE_SUFFIX} from "../../engine/scene/dataAssetDocument";
@@ -75,6 +76,7 @@ const BUILT_IN_LOOKS: ReadonlyMap<string, FileTypeLook> = new Map<string, FileTy
     [SPRITE_ANIMATION_FILE_SUFFIX, lookOf("clapperboard", "#e87cc2", "ANIM")],
     [EASE_CURVE_FILE_SUFFIX, lookOf("spline", "#d6cf55", "CRV")],
     [AUDIO_CLIP_SIDECAR_SUFFIX, lookOf("audio-lines", "#94a8e6", "CLIP")],
+    [SPRITE_IMAGE_SIDECAR_SUFFIX, lookOf("file-image", "#94a8e6", "SPR")],
     ...suffixLooks(MESH_EXTENSIONS, "box", "#b97ef0"),
     [MTL_SUFFIX, lookOf("palette", "#dd9ee6", "MTL")],
     ...suffixLooks(IMAGE_EXTENSIONS, "file-image", "#5ec982"),

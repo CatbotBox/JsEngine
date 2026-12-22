@@ -54,8 +54,8 @@ export interface FlexFieldContent {
 }
 
 export interface FlexImageSize {
-    readonly sizeX: number;
-    readonly sizeY: number;
+    readonly widthUnits: number;
+    readonly heightUnits: number;
 }
 
 export interface FlexImageContent {

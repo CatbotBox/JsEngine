@@ -199,7 +199,7 @@ export class UiDrawList extends Resource {
         this.append(UI_DRAW_CARET, x, y, CARET_WIDTH_UNITS, TEXT_HEIGHT_UNITS, color);
     }
 
-    public image(x: number, y: number, image: SpriteImage, tint: number, opacity: number, widthUnits: number = imageWidthUnits(image.sizeX), heightUnits: number = imageHeightUnits(image.sizeY)): void {
+    public image(x: number, y: number, image: SpriteImage, tint: number, opacity: number, widthUnits: number = imageWidthUnits(image.widthUnits), heightUnits: number = imageHeightUnits(image.heightUnits)): void {
         const command = this.append(UI_DRAW_IMAGE, x, y, widthUnits, heightUnits, TextColor.DEFAULT);
         this._images[command] = image;
         this._tints[command] = tint;

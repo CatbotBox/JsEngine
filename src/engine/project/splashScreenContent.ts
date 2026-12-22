@@ -46,7 +46,8 @@ function engineMarkImage(): SpriteImage {
 
 async function loadedImage(path: string, assets: SceneAssetLoader, preload: ScenePreload): Promise<SpriteImage> {
     try {
-        await preload([path]);
+        const sidecars = SPRITE_IMAGE_ASSET_TYPE.sidecarFiles?.(path).filter(sidecar => assets.loadOptions.files.exists(sidecar)) ?? [];
+        await preload([...sidecars, path]);
         return SPRITE_IMAGE_ASSET_TYPE.load(path, assets);
     } catch (error) {
         throw new Error(`could not load the splash image "${path}": ${errorText(error)}`);
@@ -62,7 +63,7 @@ export async function loadSplashScreenContent(splash: ProjectSplash, assets: Sce
 }
 
 function imageComponents(image: SpriteImage): Component[] {
-    const widthUnits = imageWidthUnits(image.sizeX), heightUnits = imageHeightUnits(image.sizeY);
+    const widthUnits = imageWidthUnits(image.widthUnits), heightUnits = imageHeightUnits(image.heightUnits);
     const scale = Math.min(NATURAL_SCALE, IMAGE_MAX_COLUMNS / widthUnits, IMAGE_MAX_ROWS / heightUnits);
     if (scale === NATURAL_SCALE) return [Object.assign(new UiImage(), {image})];
     const size = Object.assign(new UiSize(), {widthMode: "fixed", heightMode: "fixed", width: widthUnits * scale, height: heightUnits * scale});

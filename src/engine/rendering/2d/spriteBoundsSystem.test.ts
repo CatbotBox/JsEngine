@@ -46,6 +46,18 @@ describe("sprite render bounds", () => {
         expect(wb.zMax).toBe(1);
     });
 
+    test("the bounds span the image's units, not its pixels", () => {
+        const {root, em} = makeWorld();
+        const e = em.createEntity("sprite");
+        em.addComponent(e, new Sprite(SpriteImage.fromPixels(6, 4, new Uint8Array(96), 2)));
+        em.addComponent(e, new LocalToWorld());
+        em.addComponent(e, new LocalPosition(10, 20, 0));
+        tick(root);
+
+        const wb = em.getComponent<WorldSpaceRenderBounds>(e, WorldSpaceRenderBounds)!;
+        expect([wb.xMin, wb.xMax, wb.yMin, wb.yMax]).toEqual([8.5, 11.5, 19, 21]);
+    });
+
     test("moving translates the world AABB by exactly the delta", () => {
         const {root, em} = makeWorld();
         const e = em.createEntity("sprite");

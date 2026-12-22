@@ -1,4 +1,5 @@
 import {CHANNEL_MASK, CHANNEL_MAX, GREEN_SHIFT, RED_SHIFT} from "../../../engine/rendering/packedRgb";
+import {DepthOrder} from "../../pixels/2d/depthOrder";
 import {VEC4_FLOATS} from "../gpuLightPacking";
 import type {GpuSpriteAtlasEntry} from "./gpuSpriteAtlas";
 
@@ -24,8 +25,13 @@ export function spriteDepthFadeOf(depth: number, maxDepthFade: number): number {
 export class GpuSpriteInstances {
     private _floats = new Float32Array(INITIAL_INSTANCE_CAPACITY * SPRITE_INSTANCE_FLOATS);
     private _words = new Uint32Array(this._floats.buffer);
-    private readonly _entries: GpuSpriteAtlasEntry[] = [];
+    private _entries: GpuSpriteAtlasEntry[] = [];
+    private _spareFloats = new Float32Array(this._floats.length);
+    private _spareWords = new Uint32Array(this._spareFloats.buffer);
+    private _spareEntries: GpuSpriteAtlasEntry[] = [];
+    private readonly _order = new DepthOrder();
     private _count = 0;
+    private _isReordered = false;
 
     public get count(): number {
         return this._count;
@@ -45,6 +51,7 @@ export class GpuSpriteInstances {
 
     public begin(): void {
         this._count = 0;
+        this._isReordered = false;
     }
 
     public add(
@@ -68,6 +75,23 @@ export class GpuSpriteInstances {
         this._entries[instance] = entry;
     }
 
+    public sortBackToFront(): void {
+        this._isReordered = true;
+        const slots = this.slotsBackToFront();
+        const floats = this._floats, words = this._words, entries = this._entries, sortedWords = this._spareWords, sortedEntries = this._spareEntries;
+        for (let position = 0, to = 0; position < this._count; position++) {
+            const slot = slots[position];
+            sortedEntries[position] = entries[slot];
+            for (let from = slot * SPRITE_INSTANCE_FLOATS, end = from + SPRITE_INSTANCE_FLOATS; from < end;) sortedWords[to++] = words[from++];
+        }
+        this._floats = this._spareFloats;
+        this._words = sortedWords;
+        this._entries = sortedEntries;
+        this._spareFloats = floats;
+        this._spareWords = words;
+        this._spareEntries = entries;
+    }
+
     public writeAtlasPlacements(): void {
         const words = this._words;
         for (let instance = 0, atlas = SPRITE_ATLAS_OFFSET; instance < this._count; instance++, atlas += SPRITE_INSTANCE_FLOATS) {
@@ -81,6 +105,15 @@ export class GpuSpriteInstances {
 
     public forgetEntriesPastCount(): void {
         this._entries.length = this._count;
+        const spareCount = this._isReordered ? this._count : 0;
+        if (this._spareEntries.length > spareCount) this._spareEntries.length = spareCount;
+    }
+
+    private slotsBackToFront(): Uint32Array {
+        const floats = this._floats, order = this._order, end = this._count * SPRITE_INSTANCE_FLOATS;
+        order.begin();
+        for (let depth = SPRITE_DEPTH_OFFSET; depth < end; depth += SPRITE_INSTANCE_FLOATS) order.add(floats[depth]);
+        return order.slotsBackToFront();
     }
 
     private grow(): void {
@@ -88,5 +121,7 @@ export class GpuSpriteInstances {
         floats.set(this._floats);
         this._floats = floats;
         this._words = new Uint32Array(floats.buffer);
+        this._spareFloats = new Float32Array(floats.length);
+        this._spareWords = new Uint32Array(this._spareFloats.buffer);
     }
 }

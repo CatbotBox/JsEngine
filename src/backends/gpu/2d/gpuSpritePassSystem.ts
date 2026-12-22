@@ -69,6 +69,8 @@ export class GpuSpritePassSystem extends FlatObjectPassSystem<Sprite> {
     private _frameNumber = 0;
     private _unitPx = UNSET;
     private _maxDepthFade = UNSET;
+    private _lastDepth = Number.POSITIVE_INFINITY;
+    private _isBackToFront = true;
 
     public constructor() {
         super(Sprite, SpriteBoundsSystem);
@@ -146,20 +148,25 @@ export class GpuSpritePassSystem extends FlatObjectPassSystem<Sprite> {
     private collectInstances(view: WorldViewRect, unitPx: number, maxDepthFade: number): void {
         this._unitPx = unitPx;
         this._maxDepthFade = maxDepthFade;
+        this._lastDepth = Number.POSITIVE_INFINITY;
+        this._isBackToFront = true;
         this._instances.begin();
         this.drawObjectsIn(view);
+        if (!this._isBackToFront) this._instances.sortBackToFront();
         this._instances.writeAtlasPlacements();
     }
 
     protected override drawObject({image, tint, opacity}: Sprite, xFromViewLeft: number, yFromViewTop: number, depth: number): void {
         if (image === undefined || opacity <= NO_OPACITY || image.sizeX === EMPTY_SIDE || image.sizeY === EMPTY_SIDE) return;
+        if (depth > this._lastDepth) this._isBackToFront = false;
+        this._lastDepth = depth;
         const unitPx = this._unitPx;
         this._instances.add(
             this._atlas.ensure(image, this._frameNumber),
             Math.floor(xFromViewLeft * unitPx),
             Math.floor(yFromViewTop * unitPx),
-            spritePixelsToPx(image.sizeX, unitPx),
-            spritePixelsToPx(image.sizeY, unitPx),
+            spritePixelsToPx(image.widthUnits, unitPx),
+            spritePixelsToPx(image.heightUnits, unitPx),
             depth,
             tint,
             opacity,

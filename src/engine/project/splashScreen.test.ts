@@ -5,6 +5,7 @@ import {Component, NetworkRoles, System, World} from "../core";
 import {Input, Key, NO_MODIFIERS} from "../input";
 import {LOCAL_POSITION_SCHEMA_ENTRY} from "../translation/schemas";
 import {SCENE_DOCUMENT_FORMAT, SCENE_DOCUMENT_VERSION} from "../scene";
+import {serializeSpriteImageSidecar, spriteImageSidecarPathOf} from "../rendering/2d/spriteImageSidecar";
 import {UiImage} from "../ui/node/uiImage";
 import {UiSize} from "../ui/node/uiSize";
 import {UiText} from "../ui/node/uiText";
@@ -27,6 +28,8 @@ const CREDIT: ProjectSplash = {durationMs: DEFAULT_SPLASH_DURATION_MS, skippable
 const UNSKIPPABLE: ProjectSplash = {...CREDIT, skippable: false};
 const BIG_IMAGE_PATH = "art/big.splashtest";
 const BIG_IMAGE_SIDE_PX = 120;
+const BIG_IMAGE_SIDECAR_PATH = spriteImageSidecarPathOf(BIG_IMAGE_PATH);
+const FINE_PIXELS_PER_UNIT = 10;
 const FITTED_WIDTH = 36;
 const FITTED_HEIGHT = 18;
 const RGBA_BYTES = 4;
@@ -51,9 +54,9 @@ function shown(settings: ProjectSplash): GameSplash {
     return {settings, show: showProjectSplash};
 }
 
-function projectWorld(): World {
+function projectWorld(files: Readonly<Record<string, string>> = {}): World {
     steps.length = 0;
-    return new World({platform: new MemoryPlatform({files: {[START_SCENE]: START_TEXT, [BIG_IMAGE_PATH]: ""}})});
+    return new World({platform: new MemoryPlatform({files: {[START_SCENE]: START_TEXT, [BIG_IMAGE_PATH]: "", ...files}})});
 }
 
 function options(extra: Partial<GameOptions> = {}): GameOptions {
@@ -210,6 +213,14 @@ describe("the splash screen", () => {
         expect(componentsOf(withImage, UiText)).toEqual([]);
         const [image] = componentsOf(withImage, UiImage), [size] = componentsOf(withImage, UiSize);
         expect([image.image?.sizeX, image.fit, size.width, size.height]).toEqual([BIG_IMAGE_SIDE_PX, "stretch", FITTED_WIDTH, FITTED_HEIGHT]);
+    });
+
+    test("a splash image's sidecar is fetched with it and sets its natural size", async () => {
+        const world = projectWorld({[BIG_IMAGE_SIDECAR_PATH]: serializeSpriteImageSidecar({pixelsPerUnit: FINE_PIXELS_PER_UNIT})});
+        await startGame(world, options({imageDecoders: [BIG_DECODER], splash: shown({...CREDIT, image: BIG_IMAGE_PATH})}));
+        expect(steps[0]).toBe(`preload ${BIG_IMAGE_SIDECAR_PATH},${BIG_IMAGE_PATH}`);
+        const [image] = componentsOf(world, UiImage);
+        expect([image.image?.widthUnits, image.fit]).toEqual([BIG_IMAGE_SIDE_PX / FINE_PIXELS_PER_UNIT, new UiImage().fit]);
     });
 
     test("a splash image that does not load fails the start, naming the image", async () => {

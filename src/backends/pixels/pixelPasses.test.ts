@@ -1,4 +1,5 @@
 import {describe, expect, test} from "../../engine/testing/harness";
+import {finerSpriteImage} from "../../engine/testing/finerSpriteImage";
 import {MemoryPlatform} from "../../engine/testing/memoryPlatform";
 import {World} from "../../engine/core/world";
 import {RootSystemGroup} from "../../engine/core/rootSystemGroup";
@@ -9,6 +10,7 @@ import {TextSprite} from "../../engine/rendering/textSprite";
 import {resolveTextColorRgb} from "../../engine/rendering/textColorPalette";
 import {ASCII_PIXEL_FONT} from "../../engine/rendering/text/asciiPixelFont";
 import {isGlyphColumnLit} from "../../engine/rendering/text/pixelFont";
+import {CHANNEL_MAX} from "../../engine/rendering/packedRgb";
 import {Sprite} from "../../engine/rendering/2d/sprite";
 import {SpriteImage} from "../../engine/rendering/2d/spriteImage";
 import {LocalPosition, LocalToWorld} from "../../engine/translation";
@@ -27,6 +29,8 @@ const BACKGROUND_RGB = 0x000000;
 const GREEN_RGB = resolveTextColorRgb(TextColor.GREEN, BACKGROUND_RGB);
 const WHITE_RGB = 0xFFFFFF;
 const SPRITE_PIXEL_SIDE_PX = 8;
+const FINE_PIXELS_PER_UNIT = 4;
+const HALF_OPAQUE = 0.5;
 const SETTLE_UPDATES = 2;
 
 function glyphAt(frame: PixelFrame, character: string, left: number, top: number, litRgb: number): boolean {
@@ -68,6 +72,24 @@ describe("pixel passes", () => {
         const frame = render([[greenText("AB"), new LocalToWorld(), new LocalPosition()]]);
         expect(glyphAt(frame, "A", 24, 16, GREEN_RGB)).toBe(true);
         expect(glyphAt(frame, "B", 32, 16, GREEN_RGB)).toBe(true);
+    });
+
+    test("an image with more pixels per unit covers the same pixels as the plain one", () => {
+        const plain = SpriteImage.fromPattern(["wg", " w"], {w: WHITE_RGB, g: GREEN_RGB});
+        const frameOf = (image: SpriteImage) => [...render([[new Sprite(image), new LocalToWorld(), new LocalPosition(1, 0, 0)]]).rgba];
+        const frame = frameOf(plain);
+        expect(frameOf(finerSpriteImage(plain, FINE_PIXELS_PER_UNIT))).toEqual(frame);
+        expect(frame.some(channel => channel === CHANNEL_MAX)).toBe(true);
+    });
+
+    test("a translucent sprite shows what lies behind it whichever was made first", () => {
+        const glass = Object.assign(new Sprite(SpriteImage.solid(2, 2, WHITE_RGB)), {opacity: HALF_OPAQUE});
+        const near = [glass, new LocalToWorld(), new LocalPosition(0, 0, -1)];
+        const far = [new Sprite(SpriteImage.solid(2, 2, GREEN_RGB)), new LocalToWorld(), new LocalPosition(0, 0, 0)];
+        const frame = render([near, far]);
+        expect([...frame.rgba]).toEqual([...render([far, near]).rgba]);
+        const blended = rgbAt(frame, SIZE.widthPx / 2, SIZE.heightPx / 2);
+        expect([blended === GREEN_RGB, blended === WHITE_RGB, blended > GREEN_RGB]).toEqual([false, false, true]);
     });
 
     test("a world sprite pixel is a square block half a screen unit tall, centred on its position", () => {

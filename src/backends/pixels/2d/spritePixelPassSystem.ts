@@ -7,6 +7,8 @@ import {SpriteBoundsSystem} from "../../../engine/rendering/2d/spriteBoundsSyste
 import {PixelFramebuffer} from "../pixelFramebuffer";
 import {PixelRenderSystemGroup} from "../pixelRenderSystemGroup";
 import {UiPixelPassSystem} from "../uiPixelPassSystem";
+import {SpriteDrawList} from "./spriteDrawList";
+import type {SpriteBlit} from "./spriteDrawList";
 import {SpritePixelPassSettings} from "./spritePixelPassSettings";
 import {SpritePixelRasterizer, spritePixelsToPx} from "./spritePixelRasterizer";
 
@@ -16,7 +18,12 @@ export class SpritePixelPassSystem extends FlatObjectPassSystem<Sprite> {
     public static readonly renderPass: RenderPassKind = "sprites";
 
     private readonly _rasterizer = new SpritePixelRasterizer();
+    private readonly _drawList = new SpriteDrawList();
     private _unitPx = NO_UNIT_YET;
+    private readonly _blitSprite: SpriteBlit = ({image, tint, opacity}, xPx, yPx, depth) => {
+        const unitPx = this._unitPx;
+        if (image !== undefined) this._rasterizer.blitSprite(image, xPx, yPx, spritePixelsToPx(image.widthUnits, unitPx), spritePixelsToPx(image.heightUnits, unitPx), depth, tint, opacity);
+    };
 
     public constructor() {
         super(Sprite, SpriteBoundsSystem);
@@ -43,23 +50,15 @@ export class SpritePixelPassSystem extends FlatObjectPassSystem<Sprite> {
         if (view === undefined) return;
 
         this._unitPx = framebuffer.pixelsPerScreenUnitX;
-        this._rasterizer.beginFrame(framebuffer, this.world.resources.get(SpritePixelPassSettings).toRasterizerConfig());
+        this._drawList.begin();
         this.drawObjectsIn(view);
+        this._rasterizer.beginFrame(framebuffer, this.world.resources.get(SpritePixelPassSettings).toRasterizerConfig());
+        this._drawList.blitBackToFront(this._blitSprite);
     }
 
-    protected override drawObject({image, tint, opacity}: Sprite, xFromViewLeft: number, yFromViewTop: number, depth: number): void {
-        if (image === undefined) return;
+    protected override drawObject(sprite: Sprite, xFromViewLeft: number, yFromViewTop: number, depth: number): void {
         const unitPx = this._unitPx;
-        this._rasterizer.blitSprite(
-            image,
-            Math.floor(xFromViewLeft * unitPx),
-            Math.floor(yFromViewTop * unitPx),
-            spritePixelsToPx(image.sizeX, unitPx),
-            spritePixelsToPx(image.sizeY, unitPx),
-            depth,
-            tint,
-            opacity,
-        );
+        if (sprite.image !== undefined) this._drawList.add(sprite, Math.floor(xFromViewLeft * unitPx), Math.floor(yFromViewTop * unitPx), depth);
     }
 }
 
