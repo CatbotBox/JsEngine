@@ -19,13 +19,16 @@ const TITLE_MUSIC = "musicTitle.wav";
 const PLAY_MUSIC = "musicPlay.wav";
 const WORLD_2_MUSIC = "musicWorld2.wav";
 const WORLD_3_MUSIC = "musicWorld3.wav";
-const MUSIC_FILES: readonly string[] = [TITLE_MUSIC, PLAY_MUSIC, WORLD_2_MUSIC, WORLD_3_MUSIC];
+const WORLD_4_MUSIC = "musicWorld4.wav";
+const MUSIC_FILES: readonly string[] = [TITLE_MUSIC, PLAY_MUSIC, WORLD_2_MUSIC, WORLD_3_MUSIC, WORLD_4_MUSIC];
 const ROLL_SOUND = "roll.wav";
 const GOAL_SOUND = "goal.wav";
 const FIRST_LEVEL = 0;
 const LAST_WORLD_1_LEVEL = 7;
 const FIRST_WORLD_2_LEVEL = 8;
 const SECOND_WORLD_2_LEVEL = 9;
+const FIRST_WORLD_3_LEVEL = 12;
+const FIRST_WORLD_4_LEVEL = 18;
 const NO_PLAYS = 0;
 const ONE_PLAY = 1;
 const TWO_PLAYS = 2;
@@ -163,6 +166,11 @@ async function checkMusicPerWorld(): Promise<void> {
     expect(await loadLevel(driver, world, FIRST_WORLD_2_LEVEL), "the marathon moves on to World 2");
     stepMs(driver, music.crossfadeMs);
     expect(closeTo(hostCommands.latestGainOf(WORLD_2_MUSIC), FULL_VOLUME) && hostCommands.playsOf(PLAY_MUSIC).every(play => hostCommands.isStopped(play.voice)), "the marathon's music follows the level's world");
+    for (const [level, track, name] of [[FIRST_WORLD_3_LEVEL, WORLD_3_MUSIC, "World 3"], [FIRST_WORLD_4_LEVEL, WORLD_4_MUSIC, "World 4"]] as const) {
+        expect(await loadLevel(driver, world, level), `the first ${name} level starts`);
+        stepMs(driver, music.crossfadeMs);
+        expect(hostCommands.playsOf(track).length === ONE_PLAY && closeTo(hostCommands.latestGainOf(track), FULL_VOLUME), `${name} plays ${track}`);
+    }
     world.stop();
 }
 

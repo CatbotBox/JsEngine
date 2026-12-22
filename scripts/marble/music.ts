@@ -25,6 +25,10 @@ const ICE_BELL_LEAD: Instrument = {...PLAIN_INSTRUMENT, oscillator: triangleOsci
 const CLOCKWORK_ARP: Instrument = {...PLAIN_INSTRUMENT, oscillator: pulseOscillator(EIGHTH_DUTY), attackSeconds: 0.001, decaySeconds: 0.05, sustainLevel: 0.05, releaseSeconds: 0.08, cutoffHz: 6500};
 const MACHINE_BASS: Instrument = {...PLAIN_INSTRUMENT, oscillator: pulseOscillator(QUARTER_DUTY), attackSeconds: 0.003, decaySeconds: 0.12, sustainLevel: 0.35, releaseSeconds: 0.03, cutoffHz: 700};
 
+const SPRING_LEAD: Instrument = {...PLAIN_INSTRUMENT, oscillator: pulseOscillator(QUARTER_DUTY), attackSeconds: 0.002, decaySeconds: 0.11, sustainLevel: 0.2, releaseSeconds: 0.07, cutoffHz: 4200};
+const SKIP_ARP: Instrument = {...PLAIN_INSTRUMENT, oscillator: triangleOscillator, attackSeconds: 0.002, decaySeconds: 0.09, sustainLevel: 0.1, releaseSeconds: 0.06, cutoffHz: 5500};
+const RUBBER_BASS: Instrument = {...PLAIN_INSTRUMENT, oscillator: triangleOscillator, attackSeconds: 0.004, decaySeconds: 0.14, sustainLevel: 0.35, releaseSeconds: 0.05, cutoffHz: 1300};
+
 const URGENT_LEAD: Instrument = {...PLAIN_INSTRUMENT, oscillator: pulseOscillator(QUARTER_DUTY), attackSeconds: 0.004, decaySeconds: 0.2, sustainLevel: 0.5, releaseSeconds: 0.08, cutoffHz: 3800, vibratoSemitones: 0.15, vibratoHz: 5.5, vibratoDelaySeconds: 0.2};
 const RACING_ARP: Instrument = {...PLAIN_INSTRUMENT, oscillator: triangleOscillator, attackSeconds: 0.002, decaySeconds: 0.06, sustainLevel: 0.15, releaseSeconds: 0.04, cutoffHz: 5000};
 const DRIVING_BASS: Instrument = {...PLAIN_INSTRUMENT, oscillator: sawOscillator, attackSeconds: 0.003, decaySeconds: 0.1, sustainLevel: 0.5, releaseSeconds: 0.03, cutoffHz: 900};
@@ -36,6 +40,10 @@ const TURN_FILL: DrumBar = {kick: "x...x...x...x...", snare: "........x.x.xxxx",
 const CLOCK_TICK: DrumBar = {kick: "x.....x...x.....", snare: "", hat: "x.xxx.xxx.xxx.xx"};
 const CLOCK_GROOVE: DrumBar = {kick: "x.....x...x.....", snare: "....x.......x..g", hat: "x.xxx.xxx.xxx.xx"};
 const CLOCK_WIND_UP: DrumBar = {kick: "x.....x...x.....", snare: "....x..g..x.g.xg", hat: "xxxxxxxxxxxxxxxx"};
+const SPRING_TAP: DrumBar = {kick: "x..x..x.........", snare: "", hat: "..x...x...x...x."};
+const SPRING_GROOVE: DrumBar = {kick: "x..x..x.......x.", snare: "........x.......", hat: "..o...o...o...o."};
+const SPRING_SKIP: DrumBar = {kick: "x..x..x.......x.", snare: "......g.x..g..g.", hat: "x.o.x.o.x.o.x.o."};
+const SPRING_FILL: DrumBar = {kick: "x..x..x.x.......", snare: "........x..x..x.", hat: "..o...o........."};
 const CHASE_PULSE: DrumBar = {kick: "x...x...x...x...", snare: "", hat: "..x...x...x...x."};
 const CHASE_GROOVE: DrumBar = {kick: "x...x...x...x.x.", snare: "....x.......x...", hat: "x.o.x.o.x.o.x.o."};
 const CHASE_ROLL: DrumBar = {kick: "x...x...x...x...", snare: "g.g.g.g.x.x.xxxx", hat: "x.x.x.x.x.x.x.x."};
@@ -49,6 +57,10 @@ const HALF_BASS = "r-------o-------";
 const MACHINE_BASS_LINE = "r--.r-.r--.r-.o-";
 const COG_ARP = "035.024.035.142.";
 const DRIP_ARP = "0..3..5..4..2...";
+const SPRING_BASS = "r..r..o.r..r..o.";
+const HOP_BASS = "r.....o...f.....";
+const SKIP_ARP_LINE = "..0.2.4...4.2.0.";
+const HOP_ARP = "0..2..4..2..4..2";
 const CHASE_BASS = "r.r.r.o.r.r.f.o.";
 const CHASE_ARP = "0123210401232104";
 
@@ -101,6 +113,26 @@ const WORLD_2_LEAD_B = [
     "F5 - - - - - G#5 - - - - - . . . .",
 ];
 const WORLD_3_LEAD_A = [
+    "A4 . . C#5 . . E5 . A5 . . E5 . C#5 . .",
+    "B4 . . D5 . . G5 . B5 - . G5 . D5 . .",
+    "F#5 . . A5 . . D6 . A5 . . F#5 . D5 . .",
+    "E5 . . G#5 . . B5 . E6 - - - . . . .",
+    "A5 . A5 E5 . . C#5 . E5 . . A5 . C#6 . .",
+    "B5 . B5 G5 . . D5 . G5 . . B5 . D6 . .",
+    "C#6 . . B5 . . A5 . F#5 . . A5 . D6 . .",
+    "B5 . . G#5 . . E5 . A5 - - - . . . .",
+];
+const WORLD_3_LEAD_B = [
+    "F#5 - - . A5 . . . D6 - - . A5 . . .",
+    "C#6 - - . A5 . . . E5 - - . . . E5 .",
+    "D5 - - . F#5 . . . B5 - - . F#5 . . .",
+    "E5 - - . G#5 . . . B5 - - . . . . .",
+    "F#5 . . A5 . . D6 . F#6 - - . D6 . . .",
+    "E6 . . C#6 . . A5 . C#6 - - . A5 . . .",
+    "B5 . . D6 . . B5 . G5 . . B5 . . D6 .",
+    "E6 . . B5 . . G#5 . E5 . . . . . . .",
+];
+const WORLD_4_LEAD_A = [
     "C5 - D5 - Eb5 - G5 - - - F5 - Eb5 - D5 -",
     "Eb5 - - - C5 - - - G4 - C5 - Eb5 - D5 -",
     "C5 - Eb5 - Ab5 - - - G5 - F5 - Eb5 - C5 -",
@@ -110,7 +142,7 @@ const WORLD_3_LEAD_A = [
     "Ab5 - - - F5 - - - C6 - Bb5 - Ab5 - F5 -",
     "G5 - - - - - F5 - D5 - - - B4 - - -",
 ];
-const WORLD_3_LEAD_B = [
+const WORLD_4_LEAD_B = [
     "C6 - - - - - Ab5 - F5 - - - Ab5 - - -",
     "G5 - - - - - Eb5 - C5 - - - Eb5 - - -",
     "Ab5 - - - - - Eb5 - C5 - - - Eb5 - - -",
@@ -189,12 +221,35 @@ const WORLD_2_SONG: Song = {
 
 const WORLD_3_SONG: Song = {
     file: "musicWorld3.wav",
+    beatsPerMinute: 160,
+    drumSeed: 20261224,
+    sections: [
+        {chords: ["A", "G", "D", "E"], bass: SPRING_BASS, arp: SKIP_ARP_LINE, padded: false, drums: [SPRING_TAP]},
+        {chords: ["A", "G", "D", "E", "A", "G", "D", "E"], lead: WORLD_3_LEAD_A, bass: SPRING_BASS, arp: SKIP_ARP_LINE, padded: false, drums: [SPRING_GROOVE]},
+        {chords: ["D", "A", "Bm", "E", "D", "A", "G", "E"], lead: WORLD_3_LEAD_B, bass: HOP_BASS, arp: HOP_ARP, padded: true, drums: [SPRING_SKIP]},
+        {chords: ["A", "G", "A", "E"], bass: SPRING_BASS, arp: HOP_ARP, padded: false, drums: [SPRING_TAP, SPRING_TAP, SPRING_TAP, SPRING_FILL]},
+    ],
+    lead: SPRING_LEAD,
+    arp: SKIP_ARP,
+    bass: RUBBER_BASS,
+    pad: AIR_PAD,
+    mix: {lead: 0.3, arp: 0.34, bass: 0.6, pad: 0.18, drums: 0.42},
+    echoDelaySteps: 3,
+    echoFeedback: 0.25,
+    echoWetGain: 0.28,
+    duckDepth: 0.25,
+    duckRecoverSeconds: 0.2,
+    drive: 1.75,
+};
+
+const WORLD_4_SONG: Song = {
+    file: "musicWorld4.wav",
     beatsPerMinute: 150,
     drumSeed: 20261223,
     sections: [
         {chords: ["Cm", "Cm", "Ab", "G"], bass: CHASE_BASS, arp: CHASE_ARP, padded: false, drums: [CHASE_PULSE]},
-        {chords: ["Cm", "Cm", "Ab", "G", "Cm", "Eb", "Fm", "G"], lead: WORLD_3_LEAD_A, bass: CHASE_BASS, arp: CHASE_ARP, padded: true, drums: [CHASE_GROOVE]},
-        {chords: ["Fm", "Cm", "Ab", "Eb", "Fm", "Ab", "G", "G"], lead: WORLD_3_LEAD_B, bass: CHASE_BASS, arp: CHASE_ARP, padded: true, drums: [CHASE_GROOVE]},
+        {chords: ["Cm", "Cm", "Ab", "G", "Cm", "Eb", "Fm", "G"], lead: WORLD_4_LEAD_A, bass: CHASE_BASS, arp: CHASE_ARP, padded: true, drums: [CHASE_GROOVE]},
+        {chords: ["Fm", "Cm", "Ab", "Eb", "Fm", "Ab", "G", "G"], lead: WORLD_4_LEAD_B, bass: CHASE_BASS, arp: CHASE_ARP, padded: true, drums: [CHASE_GROOVE]},
         {chords: ["Fm", "Fm", "G", "G"], bass: HALF_BASS, arp: CHASE_ARP, padded: true, drums: [CHASE_PULSE, CHASE_PULSE, CHASE_PULSE, CHASE_ROLL]},
     ],
     lead: URGENT_LEAD,
@@ -211,5 +266,5 @@ const WORLD_3_SONG: Song = {
 };
 
 export function writeMarbleMusic(fs: typeof FileSystem): readonly string[] {
-    return writeSongs(fs, SOUNDS_DIRECTORY, [TITLE_SONG, PLAY_SONG, WORLD_2_SONG, WORLD_3_SONG]);
+    return writeSongs(fs, SOUNDS_DIRECTORY, [TITLE_SONG, PLAY_SONG, WORLD_2_SONG, WORLD_3_SONG, WORLD_4_SONG]);
 }
