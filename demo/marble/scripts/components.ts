@@ -44,6 +44,14 @@ export class StatusText extends Component {
     public static readonly category = MARBLE_CATEGORY;
 }
 
+export class GemCountText extends Component {
+    public static readonly category = MARBLE_CATEGORY;
+}
+
+export class MedalPaceText extends Component {
+    public static readonly category = MARBLE_CATEGORY;
+}
+
 export class BannerText extends Component {
     public static readonly category = MARBLE_CATEGORY;
 }

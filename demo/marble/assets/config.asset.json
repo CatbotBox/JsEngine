@@ -121,6 +121,13 @@
       "pausedVolume": "number",
       "resultsVolume": "number"
     },
+    "HudPace": {
+      "prefab": "asset<prefab>",
+      "gemsText": "string",
+      "gemsGapColumns": "integer",
+      "allGemsColor": "textColor",
+      "paceText": "string"
+    },
     "HintText": {
       "keys": "string",
       "pad": "string",
@@ -415,6 +422,7 @@
     "checkpointLitColor": "rgb",
     "levelText": "string",
     "statusText": "string",
+    "hudPace": "HudPace",
     "hints": "ControlHints",
     "checkpointText": "string",
     "fallText": "string",
@@ -627,7 +635,16 @@
     "checkpointIdleColor": "#2a6e6c",
     "checkpointLitColor": "#40b8e0",
     "levelText": "Level {number}: {name}",
-    "statusText": "{level}   Time {time} s   Falls {falls}   Gems {gems}/{total}",
+    "statusText": "{level}   Time {time} s   Falls {falls}",
+    "hudPace": {
+      "prefab": {
+        "path": "prefabs/hudPace.prefab.json"
+      },
+      "gemsText": "Gems {gems}/{total}",
+      "gemsGapColumns": 3,
+      "allGemsColor": "#ff4fd8",
+      "paceText": "{medal} {time} s"
+    },
     "hints": {
       "help": {
         "keys": "Tilt: WASD / arrows   Restart: R   Pause: Esc / P",
