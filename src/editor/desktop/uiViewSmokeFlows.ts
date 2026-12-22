@@ -16,7 +16,8 @@ interface OverlayBox {
 const UI_OVERLAY = hookSelector(UI_OVERLAY_HOOK, UI_VIEW_ID);
 const HIERARCHY_PANEL = hookSelector(DOCK_PANEL_HOOK, "hierarchy");
 const FREE_NODE_CANDIDATES: readonly string[] = ["fpsCounter", "swarmStats"];
-const OUTLINED_BUTTON_CANDIDATES: readonly string[] = ["settingsButton"];
+const OUTLINED_NODE_CANDIDATES: readonly string[] = ["titlePanel"];
+const PLAYED_UI_CANDIDATES: readonly string[] = ["swarmStats"];
 const NO_FRAMES = 0;
 const NO_PIXELS = 0;
 const NO_AREA = 0;
@@ -141,7 +142,7 @@ async function editFreeNode(ui: SmokeUi, rows: readonly string[], note: (text: s
     await waitForBox(ui, `undo to put ${name} back`, box => box !== undefined && Math.abs(box.left - start.left) < SAME_FRACTION);
 }
 
-async function checkButtonOutline(ui: SmokeUi, host: SmokeHost, name: string): Promise<void> {
+async function checkNodeOutline(ui: SmokeUi, host: SmokeHost, name: string): Promise<void> {
     await selectFromHierarchy(ui, name);
     const box = await waitForBox(ui, `the UI view to outline ${name}`, hasArea);
     if (!hasArea(box)) ui.fail(`the UI view outlined no ${name}`);
@@ -179,13 +180,11 @@ async function uiViewFlowSteps(ui: SmokeUi, host: SmokeHost, note: (text: string
     await ui.waitFor("the UI view to keep presenting frames", async () => await uiFrames(ui) >= first + RESUMED_FRAMES);
     const rows = await ui.texts(ENTITY_ROWS);
     await editFreeNode(ui, rows, note);
-    const button = OUTLINED_BUTTON_CANDIDATES.find(candidate => rows.includes(candidate));
-    if (button === undefined) {
-        note("no outlined button in this project, so neither the border nor the played UI was checked");
-        return;
-    }
-    await checkButtonOutline(ui, host, button);
-    await checkPlayedUi(ui, host);
+    const outlined = OUTLINED_NODE_CANDIDATES.find(candidate => rows.includes(candidate));
+    if (outlined === undefined) note("no outlined UI node in this project, so no border was checked");
+    else await checkNodeOutline(ui, host, outlined);
+    if (PLAYED_UI_CANDIDATES.some(candidate => rows.includes(candidate))) await checkPlayedUi(ui, host);
+    else note("no UI that fills in play in this project, so the played UI was not checked");
 }
 
 export const uiViewFlow: SmokeFlow = {
