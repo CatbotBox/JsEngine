@@ -406,14 +406,26 @@
       "promptLines": "textLines",
       "color": "textColor"
     },
+    "GameOverLayout": {
+      "blankLines": "boolean",
+      "augmentFormat": "string",
+      "augmentSeparator": "string",
+      "augmentColumns": "integer",
+      "scoreRows": "integer"
+    },
     "GameOverBanner": {
       "lines": "textLines",
       "augmentLines": "textLines",
       "noAugmentLines": "textLines",
-      "augmentFormat": "string",
-      "augmentSeparator": "string",
-      "augmentsPerLine": "integer",
+      "nextUnlockLines": "textLines",
+      "waveProgressFormat": "string",
+      "bossProgressFormat": "string",
+      "layouts": [
+        "GameOverLayout"
+      ],
       "promptLines": "textLines",
+      "clearHudRows": "integer",
+      "confirmDelayMs": "number",
       "color": "textColor"
     },
     "LastLifeWarning": {
@@ -436,7 +448,6 @@
       "tableSize": "integer",
       "titleCompactRows": "integer",
       "titleFullTableScreenRows": "integer",
-      "gameOverRows": "integer",
       "titleLines": "textLines",
       "titleRowFormat": "string",
       "gameOverLines": "textLines",
@@ -557,7 +568,7 @@
       "resetConfigQuestion": "string",
       "resetProgressQuestion": "string",
       "pausePrefab": "asset<prefab>?",
-      "pausedNote": "string",
+      "pausedNoteFormat": "string",
       "coopPauseNote": "string"
     },
     "VariedSound": {
@@ -1962,13 +1973,54 @@
           "",
           "no augments taken"
         ],
-        "augmentFormat": "{name} x{count}",
-        "augmentSeparator": "   ",
-        "augmentsPerLine": 3,
-        "promptLines": [
+        "nextUnlockLines": [
           "",
+          "NEXT UNLOCK  {name} - {hint}{progress}"
+        ],
+        "waveProgressFormat": " (best wave {bestWave})",
+        "bossProgressFormat": " (wave {bossWave}, best {bestWave})",
+        "layouts": [
+          {
+            "blankLines": true,
+            "augmentFormat": "{name} x{count}",
+            "augmentSeparator": "   ",
+            "augmentColumns": 60,
+            "scoreRows": 5
+          },
+          {
+            "blankLines": true,
+            "augmentFormat": "{tag} x{count}",
+            "augmentSeparator": "  ",
+            "augmentColumns": 72,
+            "scoreRows": 5
+          },
+          {
+            "blankLines": false,
+            "augmentFormat": "{tag} x{count}",
+            "augmentSeparator": "  ",
+            "augmentColumns": 72,
+            "scoreRows": 5
+          },
+          {
+            "blankLines": false,
+            "augmentFormat": "{tag}x{count}",
+            "augmentSeparator": " ",
+            "augmentColumns": 72,
+            "scoreRows": 5
+          },
+          {
+            "blankLines": false,
+            "augmentFormat": "{tag}x{count}",
+            "augmentSeparator": " ",
+            "augmentColumns": 72,
+            "scoreRows": 3
+          }
+        ],
+        "promptLines": [
           "{restart} to restart{quit}"
         ],
+        "clearHudRows": 2,
+        "confirmDelayMs": 800,
         "color": {
           "palette": 9
         }
@@ -1977,7 +2029,6 @@
         "tableSize": 10,
         "titleCompactRows": 5,
         "titleFullTableScreenRows": 30,
-        "gameOverRows": 5,
         "titleLines": [
           "HIGH SCORES   {mode}   {difficulty}{nextHighScores}"
         ],
@@ -2012,7 +2063,6 @@
           "press {back} again to quit"
         ],
         "gameOverPromptLines": [
-          "",
           "press {back} again to quit"
         ],
         "windowMs": 3000
@@ -2203,7 +2253,7 @@
       "pausePrefab": {
         "path": "prefabs/pauseMenu.prefab.json"
       },
-      "pausedNote": "the game is paused",
+      "pausedNoteFormat": "WAVE {wave}   SCORE {score}",
       "coopPauseNote": "co-op: the game keeps running"
     },
     "sounds": {

@@ -19,7 +19,7 @@ import {simulationStepMs} from "../../../demo/swarm/scripts/session";
 import type {SpriteImage} from "../../../src/engine/rendering/2d";
 import {SwarmDriver} from "./driver";
 import {bombAndStep, enemyMatching, enemyPrefabEndingWith, phaseOf, shootEnemyAt, spawnAt} from "./entities";
-import {BEHAVIOUR_OFFSET_UNITS, BRUTE_PREFAB_SUFFIX, FRAME_MS, HELD_INTERMISSION_MS, LAST_LIFE, MIN_HIT_DAMAGE, MS_DECIMALS, MS_PER_SECOND, NO_COMBO, NO_HIT_POINTS, NO_KEYS, NO_OFFSET, NOT_PICKED, ONE_LIFE, POSITION_TOLERANCE_UNITS, RESTART_FRAMES, SPAWN_AND_ACT_FRAMES, SPITTER_PREFAB_SUFFIX, SWARMER_KILL_DAMAGE, SWARMER_PREFAB_SUFFIX, TEST_LIVES, UNSCALED} from "./testConstants";
+import {BEHAVIOUR_OFFSET_UNITS, BRUTE_PREFAB_SUFFIX, FRAME_MS, HELD_INTERMISSION_MS, LAST_LIFE, MIN_HIT_DAMAGE, MS_DECIMALS, MS_PER_SECOND, NO_COMBO, NO_HIT_POINTS, NO_KEYS, NO_OFFSET, NOT_PICKED, ONE_LIFE, POSITION_TOLERANCE_UNITS, RESTART_FRAMES, SETTLE_FRAMES, SPAWN_AND_ACT_FRAMES, SPITTER_PREFAB_SUFFIX, SWARMER_KILL_DAMAGE, SWARMER_PREFAB_SUFFIX, TEST_LIVES, UNSCALED} from "./testConstants";
 
 const FIRST_TIER = 0;
 const ONE_KILL = 1;
@@ -198,7 +198,7 @@ export function checkGameOverSummary(world: DebugWorld, driver: SwarmDriver, con
     const spitterShot = world.resources.get(PrefabSpawner).templateOf(enemyPrefabEndingWith(config, SPITTER_PREFAB_SUFFIX)).rootComponentDefaults(Spitter)?.projectile;
     const ship = driver.shipPosition();
     spawnAt(world, spitterShot, ship.x, ship.y);
-    driver.step(SPAWN_AND_ACT_FRAMES);
+    driver.step(SPAWN_AND_ACT_FRAMES + SETTLE_FRAMES);
     const summary = screenText();
     const seconds = Math.floor(state.runTimeMs / MS_PER_SECOND);
     expect(phaseOf(state) === SwarmPhase.GameOver && summary.includes(`BEST COMBO ${state.bestCombo}`) && summary.includes(`KILLS ${state.kills}`)

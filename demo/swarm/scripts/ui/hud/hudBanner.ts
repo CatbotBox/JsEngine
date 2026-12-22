@@ -14,10 +14,11 @@ import {SwarmTitleAction} from "../title/titleComponents";
 import {hintValuesFor} from "../../input/controlHints";
 import {quitConfirmArmed} from "../../flow/quitConfirm";
 import type {SwarmHud} from "./hudComponents";
-import {augmentChoiceLines, gameOverLines, howToPlayLines, promptLinesOf, titleLines, waveLines} from "./bannerLines";
+import {augmentChoiceLines, howToPlayLines, promptLinesOf, titleLines, waveLines} from "./bannerLines";
 import {stateValues} from "./hudValues";
 import type {HudFrame} from "./hudValues";
-import {gameOverScoreTableLines, highScoreModeNow, titleScoreTableLines, titleTableRows} from "./hudScoreTables";
+import {highScoreModeNow, titleScoreTableLines, titleTableRows} from "./hudScoreTables";
+import {HudGameOver} from "./hudGameOver";
 import {HudTitleSelection} from "./hudTitleSelection";
 import {paintLabel, showLabelText} from "./hudLabels";
 
@@ -31,6 +32,8 @@ const BANNER_HIDDEN = false;
 const SELECTION_HIDDEN = false;
 const PROMPT_SHOWN = true;
 const PROMPT_HIDDEN = false;
+const GAME_OVER_SHOWN = true;
+const GAME_OVER_HIDDEN = false;
 
 type BannerKind = "none" | "title" | "wave" | "augmentChoice" | "gameOver";
 
@@ -49,6 +52,7 @@ function startsOnConfirm(menu: SwarmTitleMenu): boolean {
 export class HudBanner {
     private _banner: Entity = NULL_ENTITY;
     private readonly _selection = new HudTitleSelection();
+    private readonly _gameOver = new HudGameOver();
     private _shownBanner: BannerKind | undefined;
     private _shownBannerWave = UNSHOWN;
     private _shownBannerPilot: string | undefined;
@@ -58,10 +62,11 @@ export class HudBanner {
     private _shownBannerDevice: InputDevice | undefined;
 
     public bindTo(hud: SwarmHud | undefined): void {
-        const banner = hud?.banner ?? NULL_ENTITY, selection = hud?.selection ?? NULL_ENTITY;
-        if (banner === this._banner && selection === this._selection.root) return;
+        const banner = hud?.banner ?? NULL_ENTITY, selection = hud?.selection ?? NULL_ENTITY, gameOver = hud?.gameOver ?? NULL_ENTITY;
+        if (banner === this._banner && selection === this._selection.root && gameOver === this._gameOver.root) return;
         this._banner = banner;
         this._selection.bindTo(hud);
+        this._gameOver.bindTo(hud);
         this._shownBanner = undefined;
     }
 
@@ -94,14 +99,15 @@ export class HudBanner {
                 this.showBanner(world, config.augmentChoice.color, augmentChoiceLines(swarmConfig, state, frame.ownedPicks, values, device));
                 break;
             case "gameOver": {
-                const promptLines = promptLinesOf(config.gameOver.promptLines, config.quitConfirm.gameOverPromptLines, quitArmed, values);
-                this.showBanner(world, config.gameOver.color, gameOverLines(config.gameOver, swarmConfig.augments.list, state, values, gameOverScoreTableLines(world, swarmConfig, names.difficulty), promptLines));
+                this.setBannerShown(world, BANNER_HIDDEN);
+                this._gameOver.show(world, frame, values, promptLinesOf(config.gameOver.promptLines, config.quitConfirm.gameOverPromptLines, quitArmed, values));
                 break;
             }
             case "none":
                 this.setBannerShown(world, BANNER_HIDDEN);
                 break;
         }
+        this._gameOver.setShown(world, banner === "gameOver" ? GAME_OVER_SHOWN : GAME_OVER_HIDDEN);
         if (!showsSelection) this._selection.setShown(world, SELECTION_HIDDEN, PROMPT_HIDDEN);
     }
 
@@ -125,7 +131,7 @@ export class HudBanner {
             const menu = titleMenuOf(world);
             return [menu.ship, menu.difficulty, menu.panel, startsOnConfirm(menu), revision, titleTableRows(world, frame.swarmConfig), quitArmed].join(CHOICES_KEY_SEPARATOR);
         }
-        if (banner === "gameOver") return [revision, highScoreModeNow(world), state.customRun, quitArmed].join(CHOICES_KEY_SEPARATOR);
+        if (banner === "gameOver") return [revision, highScoreModeNow(world), state.customRun, quitArmed, frame.columns, frame.rows].join(CHOICES_KEY_SEPARATOR);
         return NO_TEXT;
     }
 

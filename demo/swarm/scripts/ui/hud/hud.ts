@@ -14,6 +14,7 @@ import {ShipContactSystem} from "../../combat/shipContactSystem";
 import {effectivePicksOf} from "../../augments/augmentPicks";
 import {difficultyAt, shipModelAt} from "../../flow/runOptions";
 import {SwarmArena, swarmUiScaleOf} from "../../arena/arena";
+import {screenRowsOf} from "../title/titleLogo";
 import {HudFrame} from "./hudValues";
 import {HudStatusRow} from "./hudStatusRow";
 import {HudBanner} from "./hudBanner";
@@ -60,7 +61,10 @@ export class SwarmHudSystem extends System {
         const model = shipModelAt(frame.swarmConfig, frame.localModel);
         this.refreshOwnedPicks(model);
         frame.names = {ship: model.name, difficulty: difficultyAt(frame.swarmConfig, frame.state.difficulty).name};
-        this._statusRow.refresh(this.world, frame, this._enemies, this.hudColumns(swarmUiScaleOf(this.world)));
+        const uiScale = swarmUiScaleOf(this.world);
+        frame.columns = this.hudColumns(uiScale);
+        frame.rows = this.hudRows(uiScale);
+        this._statusRow.refresh(this.world, frame, this._enemies, frame.columns);
         this._banner.refresh(this.world, frame);
         this._bossBar.refresh(this.world, frame, this._bosses);
     }
@@ -96,5 +100,10 @@ export class SwarmHudSystem extends System {
         if (size !== undefined && size.widthMode === UI_SIZE_MODES.fixed) return wholeColumnsIn(size.width);
         const arena = this.world.resources.tryGet(SwarmArena);
         return arena !== undefined && arena.viewIsOnScreen ? wholeColumnsIn(arena.view.widthUnits / uiScale) : UNBOUNDED_COLUMNS;
+    }
+
+    private hudRows(uiScale: number): number {
+        const size = this.world.entityManager.getComponent<UiSize>(this._hudNode, UiSize);
+        return Math.floor(size !== undefined && size.heightMode === UI_SIZE_MODES.fixed ? size.height : screenRowsOf(this.world, uiScale));
     }
 }

@@ -29,9 +29,9 @@ export function titleScoreTableLines(world: World, swarmConfig: SwarmConfig, opt
     return titleScoreLines(swarmConfig.hud.highScores, book, mode, difficulty, titleTableRows(world, swarmConfig), hints);
 }
 
-export function gameOverScoreTableLines(world: World, swarmConfig: SwarmConfig, difficulty: string): string[] {
+export function gameOverScoreTableLines(world: World, swarmConfig: SwarmConfig, difficulty: string, rowLimit: number): string[] {
     const progress = swarmProgressOf(world), mode = highScoreModeNow(world), recorded = progress.newHighScore;
     if (world.resources.get(SwarmState).customRun) return customRunScoreLines(swarmConfig.hud.highScores, mode, difficulty);
     const newEntry = recorded !== undefined && recorded.mode === mode && recorded.difficulty === difficulty ? recorded.rank : NO_NEW_ENTRY;
-    return gameOverScoreLines(swarmConfig.hud.highScores, progress.highScores, mode, difficulty, newEntry);
+    return gameOverScoreLines(swarmConfig.hud.highScores, progress.highScores, mode, difficulty, newEntry, rowLimit);
 }

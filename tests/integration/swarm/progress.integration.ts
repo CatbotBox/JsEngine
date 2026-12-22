@@ -547,6 +547,8 @@ async function checkSmallTerminal(): Promise<void> {
     expect(newRow !== undefined && newRow.includes(NEW_HIGH_SCORE) && lines.some(line => line.includes(` 1. ${fullTable[0].score}`)) && !run.text().includes(`${fullTable[4].score}`),
         `the game over table shows the top 4 and the new ${TABLE_SIZE}th place with its rank`);
     expect(run.text().includes("press R to restart"), `the game over screen with every augment and a full table still shows "press R to restart" at 80x24`);
+    expect(run.text().includes("RETRY") && run.text().includes("TITLE") && run.text().includes("NEXT UNLOCK  BULWARK") && lines[0].includes(`SCORE ${lowScore}`),
+        "with its buttons and the next unlock, below the HUD status row");
     run.world.stop();
 }
 
