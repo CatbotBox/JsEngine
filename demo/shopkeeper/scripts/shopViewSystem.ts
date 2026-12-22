@@ -2,7 +2,7 @@ import {commandBufferOf, ENTITIES_INCLUDING_DISABLED, INCLUDING_DISABLED, NULL_E
 import type {Entity, World} from "@jsengine/engine/core";
 import {lastInputDeviceOf} from "@jsengine/engine/input";
 import {Sprite} from "@jsengine/engine/rendering/2d";
-import {NO_ROW_INDEX, UiInteractable, UiList, UiListLabels, UiListRow, UiListSelection, UiNumberField, UiText} from "@jsengine/engine/ui";
+import {NO_ROW_INDEX, UiInteractable, UiList, UiListLabels, UiListRow, UiListSelection, UiNumberField, UiSlider, UiText} from "@jsengine/engine/ui";
 import type {UiListLabelProvider} from "@jsengine/engine/ui";
 import {Customer, ShelfItem, ShopAction, ShopButton, ShopDaySummary, ShopList, ShopListKind, ShopUi} from "./components";
 import {hintTextFor} from "./controlHints";
@@ -25,7 +25,6 @@ const HIDDEN = 0;
 const NEWEST_FIRST_OFFSET = 1;
 const PATIENCE_MARK = "*";
 const LAST_TRY = 1;
-const STATUS_GAP = "  ";
 const NO_ITEM = -1;
 
 class ShopListLabels implements UiListLabelProvider {
@@ -79,7 +78,7 @@ export class ShopViewSystem extends ShopSystem {
         if (shopUi !== undefined) {
             this.showStatus(shopUi, state);
             this.showDialogue(shopUi, config, state);
-            this.showStockInfo(shopUi, config, state);
+            this.showStockInfo(shopUi, config);
         }
         this.labelLists();
         this.fillShelves(state);
@@ -89,17 +88,23 @@ export class ShopViewSystem extends ShopSystem {
     private showStatus(shopUi: ShopUi, state: ShopState): void {
         const difficulty = difficultyOf(this.world);
         const shownCustomer = Math.min(state.customersServed + NEXT_CUSTOMER, difficulty.customersPerDay);
-        const parts = [
-            difficulty.name,
-            `Day ${state.day}`,
-            `Gold ${state.gold}g`,
-            `Rent ${rentDueOn(difficulty, state.day)}g`,
-            `Customer ${shownCustomer}/${difficulty.customersPerDay}`,
-            state.phase === ShopPhase.Won ? "Deed owned" : `Deed ${state.gold}/${difficulty.deedGold}g`,
-        ];
-        if (state.bestDays !== NO_RECORD) parts.push(`Best ${daysText(state.bestDays)}`);
-        this.showText(shopUi.status, parts.join(STATUS_GAP));
+        const deedOwned = state.phase === ShopPhase.Won;
+        this.showText(shopUi.day, `Day ${state.day}`);
+        this.showText(shopUi.gold, `Gold ${state.gold}g`);
+        this.showText(shopUi.rent, `Rent ${rentDueOn(difficulty, state.day)}g`);
+        this.showText(shopUi.customer, `Customer ${shownCustomer}/${difficulty.customersPerDay}`);
+        this.showText(shopUi.deed, deedOwned ? "Deed owned" : `Deed ${state.gold}/${difficulty.deedGold}g`);
+        this.showDeedBar(shopUi.deedBar, deedOwned ? difficulty.deedGold : Math.min(state.gold, difficulty.deedGold), difficulty.deedGold);
+        this.showText(shopUi.difficulty, difficulty.name);
+        this.showText(shopUi.best, state.bestDays === NO_RECORD ? "" : `Best ${daysText(state.bestDays)}`);
         this.showText(shopUi.message, state.message);
+    }
+
+    private showDeedBar(entity: Entity, gold: number, deedGold: number): void {
+        const bar = this.entityManager.getComponent<UiSlider>(entity, UiSlider);
+        if (bar === undefined) return;
+        if (bar.max !== deedGold) bar.max = deedGold;
+        if (bar.value !== gold) bar.value = gold;
     }
 
     private showDialogue(shopUi: ShopUi, config: ShopConfig, state: ShopState): void {
@@ -143,12 +148,12 @@ export class ShopViewSystem extends ShopSystem {
         this.setDisabled(shopUi.askMoreButton, !inStock);
     }
 
-    private showStockInfo(shopUi: ShopUi, config: ShopConfig, state: ShopState): void {
+    private showStockInfo(shopUi: ShopUi, config: ShopConfig): void {
         const selected = this.entityManager.getComponent<UiListSelection>(shopUi.stock, UiListSelection)?.selected[FIRST_SELECTED] ?? NO_ITEM;
         const item = config.items[selected];
         this.showText(shopUi.stockInfo, item === undefined
-            ? `Pick an item to restock.\nShelves hold ${config.shelfCapacity} of each.`
-            : `${item.name}: buy ${item.cost}g\nList price ${item.price}g, ${stockOf(state, selected)} on the shelf`);
+            ? `Pick an item to buy.\nShelves hold ${config.shelfCapacity} each.`
+            : `${item.name}: buy ${item.cost}g\nList price ${item.price}g`);
     }
 
     private hagglingCustomer(): Entity {

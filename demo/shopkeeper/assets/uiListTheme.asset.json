@@ -1,0 +1,16 @@
+{
+  "format": "jsengine-asset",
+  "version": 1,
+  "type": "UiListTheme",
+  "fields": {
+    "rowForeground": "#d8dee9",
+    "rowBackground": "default",
+    "hoveredRowBackground": "#3a2c24",
+    "selectedRowForeground": "#f0c060",
+    "selectedRowBackground": "#5a4232",
+    "focusedSelectedRowForeground": "#f0c060",
+    "focusedSelectedRowBackground": "#8a5a2a",
+    "cursorRowForeground": "#f0c060",
+    "cursorRowBackground": "default"
+  }
+}

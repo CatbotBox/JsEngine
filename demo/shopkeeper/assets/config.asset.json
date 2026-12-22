@@ -316,7 +316,7 @@
       },
       "restock": {
         "keys": "Up/Down: pick an item\nB: buy one",
-        "pad": "D-PAD U/D: pick an item\nNORTH: buy one",
+        "pad": "D-PAD: pick an item\nNORTH: buy one",
         "touch": "Tap an item to pick it\nTap Buy 1 to buy one"
       },
       "daySummary": {

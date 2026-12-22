@@ -14,7 +14,7 @@ import {pressKey, releaseKey} from "../../src/engine/testing/keyPresses";
 import {MemoryHostCommandPlayer} from "../../src/engine/testing/memoryHostCommandPlayer";
 import {MemoryPlatform, MemoryTerminal} from "../../src/engine/testing/memoryPlatform";
 import {LocalPosition} from "../../src/engine/translation";
-import {UiFocus, UiInteractable, UiListSelection, UiNumberField, UiOffset, UiRect, UiText, UiTooltip} from "../../src/engine/ui";
+import {UiFocus, UiInteractable, UiListSelection, UiNumberField, UiOffset, UiRect, UiSlider, UiText, UiTooltip} from "../../src/engine/ui";
 import {AnsiCellPresenter, nodePlatform} from "../../src/hosts/terminal";
 import {TerminalScreen} from "../support/terminalScreen";
 import {SHOPKEEPER_PROJECT, startCellsDemo} from "../support/demoProjects";
@@ -80,6 +80,7 @@ const NO_CUSTOMER_X = Number.NaN;
 const EMPTY_FLOOR_X = 30;
 const EMPTY_FLOOR_Y = 10;
 const LINE_BREAK = "\n";
+const ASK_STEPPER_ROW = / Sell \d+g +- +\d+ +\+ +Ask +No /;
 const EASY_NAME = "Easy";
 const NORMAL_NAME = "Normal";
 const HARD_NAME = "Hard";
@@ -438,6 +439,12 @@ function shownDifficulty(shop: Shop): string {
     return component(shop, title.difficulty, UiText).text;
 }
 
+function hudShows(shop: Shop, difficultyName: string, day: number, gold: number, deedGold: number): boolean {
+    const shopUi = shop.shopUi(), screen = shop.screen.text(), deedBar = component(shop, shopUi.deedBar, UiSlider);
+    return component(shop, shopUi.difficulty, UiText).text === difficultyName && screen.includes(` ${difficultyName} `) && screen.includes(` Day ${day} `)
+        && screen.includes(` Gold ${gold}g `) && screen.includes(`Deed ${gold}/${deedGold}g`) && deedBar.value === Math.min(gold, deedGold) && deedBar.max === deedGold;
+}
+
 function tapOn(shop: Shop, button: Entity): void {
     const rect = component(shop, button, UiRect);
     shop.touchAt(rect.x + rect.width * HALF, rect.y + rect.height * HALF);
@@ -490,8 +497,8 @@ async function checkDifficultyChoice(): Promise<void> {
     expect(await picker.enterScene(SHOP_SCENE_FILE) && picker.state().difficulty === difficultyIndex(config, EASY_NAME) && picker.state().gold === easy.startingGold,
         "New shop starts with the chosen difficulty's starting gold");
     picker.step(SETTLE_FRAMES);
-    expect(picker.screen.text().includes(`${EASY_NAME}  Day 1`) && picker.screen.text().includes(`Rent ${easy.rent.firstDayGold}g`) && picker.screen.text().includes(`Deed ${easy.startingGold}/${easy.deedGold}g`),
-        "the HUD shows the difficulty, its rent and its deed price at 80x24");
+    expect(hudShows(picker, EASY_NAME, FIRST_DAY, easy.startingGold, easy.deedGold) && picker.screen.text().includes(`Rent ${easy.rent.firstDayGold}g`),
+        "the HUD shows the difficulty, its rent and its deed price and progress at 80x24");
     await picker.world.resources.get(SaveData).flush();
     expect(storedVersion(store, SHOP_DOCUMENT.key) === SHOP_DOCUMENT.version && (storedData(store, SHOP_DOCUMENT.key) as {difficulty?: string}).difficulty === EASY_NAME
         && (storedData(store, RUN_OPTIONS_DOCUMENT.key) as {difficulty?: string}).difficulty === EASY_NAME, "the shop save and the run options name the difficulty");
@@ -555,7 +562,7 @@ async function checkOlderSaves(): Promise<void> {
         && older.state().customersServed === OLDER_SAVE_CUSTOMERS && older.state().ledger.join() === OLDER_SAVE_LEDGER.join() && older.state().bestDays === OLDER_RECORD_DAYS,
         "an older shop save continues as Normal with its day, gold, customers and ledger");
     older.step(SETTLE_FRAMES);
-    expect(older.screen.text().includes(`${NORMAL_NAME}  Day ${OLDER_SAVE_DAY}`) && older.screen.text().includes(`Rent ${rentOn(normal, OLDER_SAVE_DAY)}g`) && older.screen.text().includes(`Best ${OLDER_RECORD_DAYS} days`),
+    expect(hudShows(older, NORMAL_NAME, OLDER_SAVE_DAY, OLDER_SAVE_GOLD, normal.deedGold) && older.screen.text().includes(`Rent ${rentOn(normal, OLDER_SAVE_DAY)}g`) && older.screen.text().includes(`Best ${OLDER_RECORD_DAYS} days`),
         "the HUD shows Normal's rent for the restored day and the migrated best");
     older.world.stop();
 }
@@ -615,10 +622,10 @@ async function main(): Promise<void> {
 
     expect(shop.waitFor(ShopPhase.Haggling), "the first customer walks to the counter");
     checkPausedShopIgnoresInput(shop);
-    expect(shop.screen.text().includes(`${NORMAL_NAME}  Day 1`) && shop.screen.text().includes(`Rent ${FIRST_RENT_GOLD}g`) && shop.screen.text().includes(`Deed ${STARTING_GOLD}/${normal.deedGold}g`) && shop.screen.text().includes("Patience"), "the HUD shows the difficulty, the rent and the deed progress and the dialogue opens at 80x24");
+    expect(hudShows(shop, NORMAL_NAME, FIRST_DAY, STARTING_GOLD, normal.deedGold) && shop.screen.text().includes(`Rent ${FIRST_RENT_GOLD}g`) && shop.screen.text().includes("Patience"), "the HUD shows the difficulty, the rent and the deed progress and the dialogue opens at 80x24");
     expect(shop.screen.text().includes(`${config.customerKinds[shop.customer()!.kind].name}: "`), "the dialogue names the customer's kind");
     checkHaggleHints(shop, config);
-    expect(shop.screen.text().includes("S sell  A ask (-/+)  R refuse") && shop.screen.text().includes("│ - │") && shop.screen.text().includes("│ + │") && shop.screen.text().includes("│ No │") && shop.screen.text().includes("Pause"), "the dialogue shows the step buttons and the key hints, and the HUD a Pause button, at 80x24");
+    expect(shop.screen.text().includes("S sell  A ask (-/+)  R refuse") && ASK_STEPPER_ROW.test(shop.screen.text()) && shop.screen.text().includes(" No ") && shop.screen.text().includes("Pause"), "the dialogue shows the step buttons and the key hints, and the HUD a Pause button, at 80x24");
 
     const askField = component(shop, shop.shopUi().ask, UiNumberField);
     const stepGold = config.haggle.askStepGold;

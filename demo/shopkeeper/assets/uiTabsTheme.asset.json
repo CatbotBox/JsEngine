@@ -1,0 +1,24 @@
+{
+  "format": "jsengine-asset",
+  "version": 1,
+  "type": "UiTabsTheme",
+  "fields": {
+    "foreground": "#9a8a78",
+    "hoveredBackground": "#5a4232",
+    "activeForeground": "#f0c060",
+    "activeBackground": "#3a2c24",
+    "stripBackground": "#2a1e18",
+    "focusedStripBackground": "#2a1e18",
+    "separatorGlyph": "",
+    "separatorColor": "#2a1e18",
+    "closeGlyph": "×",
+    "closeColor": "#9a8a78",
+    "activeUnderlineColor": "default",
+    "activeUnderlineRows": 0.125,
+    "stripBorderColor": "default",
+    "paddingX": 1,
+    "closeGap": 1,
+    "paddingY": 0,
+    "stripPaddingX": 0
+  }
+}
