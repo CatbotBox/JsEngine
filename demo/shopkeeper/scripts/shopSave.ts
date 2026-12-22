@@ -2,7 +2,7 @@ import type {World} from "@jsengine/engine/core";
 import {SaveData} from "@jsengine/engine/saveData";
 import type {SaveDocument} from "@jsengine/engine/saveData";
 import {difficultyAt, difficultyNamed, NOT_LISTED, savedDifficultyOf} from "./runOptions";
-import {customersPerDayOf, eventNamed, eventOf, itemNamed} from "./shopEvents";
+import {eventNamed, eventOf, itemNamed} from "./shopEvents";
 import {addShopRecord, emptyShopRecordBook, shopRecordBookData, shopRecordBookOf} from "./shopRecords";
 import type {ShopRecordBook} from "./shopRecords";
 import {knownUpgradesOf} from "./shopUpgrades";
@@ -114,7 +114,7 @@ export function restoreSavedShop(world: World): void {
     state.event = eventNamed(config, saved.event);
     state.demandItem = itemNamed(config, saved.demandItem);
     state.shortageItem = itemNamed(config, saved.shortageItem);
-    const dayOver = saved.evening ?? saved.customersServed >= customersPerDayOf(config, state);
+    const dayOver = saved.evening ?? saved.rentPaid > NOTHING_YET;
     state.phase = dayOver ? ShopPhase.DayOver : ShopPhase.Waiting;
     state.message = dayOver ? `Welcome back. Day ${saved.day} is over.` : `Welcome back to day ${saved.day}.`;
 }
