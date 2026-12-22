@@ -9,7 +9,7 @@ import {projectInputActionsOf} from "../generated/inputActions";
 import type {ProjectInputActions} from "../generated/inputActions";
 import {TanksConfig} from "../generated/config";
 import type {PowerUpKind, TankKind} from "../generated/config";
-import {isAlive, NETWORK_POSITION_STEP_UNITS, Shell, Tank} from "./components";
+import {isAlive, NETWORK_POSITION_STEP_UNITS, NO_PLAYER, Shell, Tank} from "./components";
 import {directionIndexOf, directionXOf, directionYOf} from "./directions";
 import {snappedTo, TANKS_CONFIG_FILE, tickSecondsOf, ticksOf} from "./session";
 import {TankDriveSystem} from "./tankDriveSystem";
@@ -20,6 +20,10 @@ const SHELL_PREFAB_FIELD = "TanksConfig.shellPrefab";
 const FIRST_SPREAD_SIDE = 1;
 const NO_SPREAD_DIRECTIONS = 0;
 const WEAPON_ROWS = {read: {input: ActionInput, owner: GhostOwner, position: LocalPosition}, write: {tank: Tank}};
+
+function firingEndsProtection(tank: Readonly<Tank>): boolean {
+    return tank.playerNumber === NO_PLAYER;
+}
 
 export class TankWeaponSystem extends System {
     private _tanks = this.createEntityQuery([Tank, ActionInput, GhostOwner, LocalPosition], [InterpolatedGhost]);
@@ -64,7 +68,7 @@ export class TankWeaponSystem extends System {
         if (!isAlive(tank) || this._tick < tank.nextFireTick || !actionInputHeld(input, this._actions.fire)) return Unchanged;
         const config = this._config, kind = tankKindAt(config, tank.kind), powerUp = activePowerUpOf(config, tank, this._tick);
         tank.nextFireTick = this._tick + ticksOf(this.world, config.tank.fireCooldownMs * kind.fireCooldownMultiplier * fireCooldownMultiplierOf(powerUp));
-        tank.protectedUntilTick = Math.min(tank.protectedUntilTick, this._tick);
+        if (firingEndsProtection(tank)) tank.protectedUntilTick = Math.min(tank.protectedUntilTick, this._tick);
         this.aimSalvo(kind, powerUp, ownerId);
         this.fire(tank, tank.heading, x, y);
         const spreadShells = spreadShellsOf(powerUp), spreadDirections = powerUp?.spreadDirections ?? NO_SPREAD_DIRECTIONS;
