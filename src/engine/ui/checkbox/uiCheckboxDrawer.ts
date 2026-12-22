@@ -3,7 +3,7 @@ import type {WorldSource} from "../../core/worldSource";
 import {TextColor} from "../../rendering/textColor";
 import {UiToggle} from "../controls/uiToggle";
 import {resolvedToggleLook, UI_TOGGLE_INDICATORS} from "../controls/uiToggleIndicator";
-import {builtInUiToggleTheme, toggleThemeOf, UiToggleThemeWatch} from "../controls/uiToggleTheme";
+import {builtInUiToggleTheme, toggleThemeOf} from "../controls/uiToggleTheme";
 import type {UiToggleLook, UiToggleTheme} from "../controls/uiToggleTheme";
 import {UiInteractable} from "../input/uiInteractable";
 import type {UiContentBox} from "../node/uiContentBox";
@@ -18,7 +18,8 @@ import {lineWidthUnits} from "../text/textColumns";
 import {COLUMN_METRICS} from "../text/textMetrics";
 import type {UiCheckboxMark} from "./checkboxShapes";
 import {boxColorOf, markOf} from "./checkboxLook";
-import {builtInUiCheckboxTheme, checkboxThemeOf, UiCheckboxThemeWatch} from "./uiCheckboxTheme";
+import {builtInUiCheckboxTheme, checkboxThemeOf} from "./uiCheckboxTheme";
+import {UiThemeWatch} from "../uiThemeWatch";
 import type {UiCheckboxTheme} from "./uiCheckboxTheme";
 import {UiCheckboxPainter} from "./uiCheckboxPainter";
 import {UiSwitchPainter} from "./uiSwitchPainter";
@@ -30,8 +31,8 @@ const TOGGLE_COMPONENTS = {read: {toggle: UiToggle, text: UiText}, optional: {in
 
 export class UiCheckboxDrawer implements UiContentDrawer {
     private readonly _query: EntityQuery<[typeof UiRect, typeof UiToggle, typeof UiText]>;
-    private readonly _toggleThemeWatch = new UiToggleThemeWatch();
-    private readonly _checkboxThemeWatch = new UiCheckboxThemeWatch();
+    private readonly _toggleThemeWatch = new UiThemeWatch(builtInUiToggleTheme());
+    private readonly _checkboxThemeWatch = new UiThemeWatch(builtInUiCheckboxTheme());
     private readonly _looks: (UiToggleLook | undefined)[] = [];
     private readonly _marks: UiCheckboxMark[] = [];
     private readonly _colors: TextColor[] = [];

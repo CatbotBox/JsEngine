@@ -6,7 +6,8 @@ import {PACKED_RGB_MASK} from "../../rendering/packedRgb";
 import {UiColorField} from "./uiColorField";
 import {UiColorFieldDrawer} from "./uiColorFieldDrawer";
 import {UiColorFieldState} from "./uiColorFieldState";
-import {colorFieldThemeOf, UiColorFieldThemeWatch} from "./uiColorFieldTheme";
+import {builtInUiColorFieldTheme, colorFieldThemeOf} from "./uiColorFieldTheme";
+import {UiThemeWatch} from "../uiThemeWatch";
 import {UiColorPicker} from "./uiColorPicker";
 import {fractionAtOffset} from "./uiColorPickerAxis";
 import {UiColorPickerDrawer} from "./uiColorPickerDrawer";
@@ -40,7 +41,7 @@ const FIELD_STATE_COMPONENTS = {read: {state: UiColorFieldState}};
 
 export class UiColorFieldSystem extends System {
     private readonly _fields = this.createEntityQuery([UiColorField, UiColorFieldState, UiText]);
-    private readonly _themeWatch = new UiColorFieldThemeWatch();
+    private readonly _themeWatch = new UiThemeWatch(builtInUiColorFieldTheme());
     private readonly _fieldDrawer = new UiColorFieldDrawer(this);
     private readonly _pickerDrawer = new UiColorPickerDrawer(this);
     private readonly _content = new UiContentBox();
@@ -110,8 +111,7 @@ export class UiColorFieldSystem extends System {
 
     private restyleOpenPickersOnThemeChange(): void {
         const theme = colorFieldThemeOf(this.world);
-        if (!this._themeWatch.differs(theme)) return;
-        this._themeWatch.record(theme);
+        if (!this._themeWatch.changed(theme)) return;
         const entityManager = this.entityManager;
         this._fields.stream(FIELD_STATE_COMPONENTS).consume(({state}) => {
             if (state.popup !== NULL_ENTITY && entityManager.exists(state.popup)) restyleColorPicker(this.world, state.popup, theme);

@@ -84,8 +84,7 @@ export class UiTreeRowSystem extends System {
         this._changedNewRows.filterLastUpdated = stamp;
         this._changedTreeRows.filterLastUpdated = stamp;
         const theme = treeThemeOf(this.world);
-        const themeChanged = this._themeWatch.differs(theme);
-        if (themeChanged) this._themeWatch.record(theme);
+        const themeChanged = this._themeWatch.changed(theme);
         const metricsChanged = this._metricsWatch.changed(uiTextMetricsOf(this.world));
         const resyncsAll = this._views.stream(VIEW_COMPONENTS, this._changedViews).hasAny() || themeChanged || metricsChanged;
         let buffer: EntityCommandBuffer | undefined;

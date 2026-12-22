@@ -5,7 +5,8 @@ import {TextColor} from "../../rendering/textColor";
 import {UiBox} from "../node/uiBox";
 import {UiList} from "./uiList";
 import {UiListRow} from "./uiListRow";
-import {builtInUiListTheme, listThemeOf, UiListThemeWatch} from "./uiListTheme";
+import {builtInUiListTheme, listThemeOf} from "./uiListTheme";
+import {UiThemeWatch} from "../uiThemeWatch";
 import type {UiListRowColorKey, UiListTheme} from "./uiListTheme";
 import {resolvedColor} from "../node/uiStyleOverrides";
 import {UiText} from "../node/uiText";
@@ -27,7 +28,7 @@ export class UiListLookSystem extends System {
     private readonly _boxRows = this.createEntityQuery([UiListRow, UiBox], [UiText]);
     private readonly _lists = this.createEntityQuery([UiList]);
     private readonly _listLookup = new ComponentLookup(this, UiList);
-    private readonly _themeWatch = new UiListThemeWatch();
+    private readonly _themeWatch = new UiThemeWatch(builtInUiListTheme());
     private readonly _changedLists = {includeDisabled: INCLUDE_DISABLED, filterLastUpdated: 0};
     private readonly _changedRows = {includeDisabled: INCLUDE_DISABLED, filterLastUpdated: 0, filterBlackList: DERIVED_COMPONENTS, structuralFilter: "additions" as const};
     private _style: Readonly<UiListTheme> = builtInUiListTheme();
@@ -55,8 +56,7 @@ export class UiListLookSystem extends System {
 
     onUpdate() {
         const theme = listThemeOf(this.world);
-        const themeChanged = this._themeWatch.differs(theme);
-        if (themeChanged) this._themeWatch.record(theme);
+        const themeChanged = this._themeWatch.changed(theme);
         this._style = theme;
         this._changedLists.filterLastUpdated = this.lastUpdateStamp;
         this._changedRows.filterLastUpdated = this.lastUpdateStamp;
