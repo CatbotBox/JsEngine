@@ -9,6 +9,7 @@
       "fireCooldownMs": "number",
       "respawnDelayMs": "number",
       "spawnProtectionMs": "number",
+      "botSpawnProtectionMs": "number",
       "barrelLengthUnits": "number"
     },
     "ShellConfig": {
@@ -2059,6 +2060,7 @@
       "fireCooldownMs": 500,
       "respawnDelayMs": 2000,
       "spawnProtectionMs": 2000,
+      "botSpawnProtectionMs": 1500,
       "barrelLengthUnits": 4.5
     },
     "shell": {
