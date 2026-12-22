@@ -3,8 +3,8 @@
   "version": 1,
   "source": {
     "sheet": "sprites/armoured.png",
-    "frameWidth": 28,
-    "frameHeight": 28
+    "frameWidth": 24,
+    "frameHeight": 24
   },
   "clips": [
     {

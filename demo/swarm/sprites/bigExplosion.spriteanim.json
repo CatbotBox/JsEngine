@@ -3,8 +3,8 @@
   "version": 1,
   "source": {
     "sheet": "sprites/bigExplosion.png",
-    "frameWidth": 64,
-    "frameHeight": 64
+    "frameWidth": 48,
+    "frameHeight": 48
   },
   "clips": [
     {

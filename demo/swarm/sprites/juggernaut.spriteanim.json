@@ -3,8 +3,8 @@
   "version": 1,
   "source": {
     "sheet": "sprites/juggernaut.png",
-    "frameWidth": 60,
-    "frameHeight": 60
+    "frameWidth": 48,
+    "frameHeight": 48
   },
   "clips": [
     {

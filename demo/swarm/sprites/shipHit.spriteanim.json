@@ -3,8 +3,8 @@
   "version": 1,
   "source": {
     "sheet": "sprites/shipHit.png",
-    "frameWidth": 52,
-    "frameHeight": 52
+    "frameWidth": 39,
+    "frameHeight": 39
   },
   "clips": [
     {
