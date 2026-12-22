@@ -26,10 +26,8 @@ export interface NewHighScore {
     readonly rank: number;
 }
 
-export const NO_SHIPPED_FIRST_WAVE = -1;
-
 export class SwarmProgress extends Resource {
-    public shippedFirstWave = NO_SHIPPED_FIRST_WAVE;
+    public shippedRunSettings = new Map<string, SavedSetting>();
     public unlocks: SwarmUnlocks = noUnlocks();
     public highScores: HighScoreBook = emptyHighScoreBook();
     public settings = new Map<string, SavedSetting>();

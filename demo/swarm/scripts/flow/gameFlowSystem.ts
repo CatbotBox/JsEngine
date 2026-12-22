@@ -10,6 +10,7 @@ import {Enemy, EnemyShot} from "../enemies/enemyComponents";
 import {NO_RUN_OPTION_CHOICE, Ship, ShipCommand} from "../player/shipComponents";
 import {ScorePopup, SwarmEffect} from "../fx/fxComponents";
 import {SwarmSettingsMenu} from "../ui/settings/settingsComponents";
+import {runSettingsAreCustom} from "../ui/settings/savedSettings";
 import {SwarmCoopMenu} from "../ui/coop/coopComponents";
 import {SwarmConfig, SwarmPhase, SwarmRunOptions, SwarmState} from "../../generated/config";
 import {isPlayPhase, isServerHost, presentsEffects, simulationStepMs} from "../session";
@@ -175,6 +176,7 @@ export class SwarmGameFlowSystem extends System {
         state.phase = SwarmPhase.Playing;
         state.wave = config.waves.firstWave;
         state.startWave = config.waves.firstWave;
+        state.customRun = runSettingsAreCustom(this.world);
         state.lives = teamLoadoutOf(this.world).maxLives;
         state.bombs = Math.max(NO_BOMBS, config.bomb.startBombs + difficulty.startBombsAdded);
         state.rerolls = config.augments.rerollsPerRun;

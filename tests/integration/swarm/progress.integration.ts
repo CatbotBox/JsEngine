@@ -98,6 +98,12 @@ const WIDE_STATUS_TEXT = "   SCORE ";
 const FPS_TEXT = "FPS ";
 const UNLOCK_TEXT = "UNLOCKED";
 const MAX_PICKS = 5;
+const LIVES_FIELD = "ship.startLives";
+const CUSTOM_TEXT = "CUSTOM";
+const CUSTOM_STATUS = `${NORMAL} ${CUSTOM_TEXT}`;
+const CUSTOM_RUN_NOTE = "CUSTOM RUN   score and unlocks not recorded";
+const SAVED_PILOT = "MAV";
+const SAVED_MASTER_VOLUME = 0.5;
 
 function log(message: string): void {
     process.stdout.write(message + "\n");
@@ -412,10 +418,11 @@ async function checkSkippedStartWave(): Promise<void> {
         run.typeText(String(BULWARK_WAVE));
         run.tap(Key.Enter);
     }
-    for (let press = 0; press < MAX_CLOSE_PRESSES && settingsMenuOpen(run.world); press++) run.tap(Key.Escape);
+    closeSettings(run);
     const config = run.world.resources.get(SwarmConfig);
     expect(firstWave !== undefined && config.waves.firstWave === BULWARK_WAVE, `the settings menu moves the first wave to ${BULWARK_WAVE} (${config.waves.firstWave})`);
-    expect(await run.startRun() && run.state.wave === BULWARK_WAVE && run.state.startWave === BULWARK_WAVE, `the run starts on wave ${run.state.wave} and records it as its start wave (${run.state.startWave})`);
+    expect(await run.startRun() && run.state.wave === BULWARK_WAVE && run.state.startWave === BULWARK_WAVE && run.state.customRun,
+        `the run starts on wave ${run.state.wave}, records it as its start wave (${run.state.startWave}) and counts as a custom run`);
     run.step(SETTLE_FRAMES);
     run.state.wave = HARD_WAVE;
     run.step(SETTLE_FRAMES);
@@ -423,6 +430,57 @@ async function checkSkippedStartWave(): Promise<void> {
         `a run that started on wave ${BULWARK_WAVE} unlocks neither the ${BULWARK} nor ${HARD}, even past wave ${JUGGERNAUT_WAVE}`);
     expect(!(await savedTexts(run, store)).has(UNLOCKS_DOCUMENT.key), "and saves no unlocks");
     run.world.stop();
+}
+
+function closeSettings(run: ProgressRun): void {
+    for (let press = 0; press < MAX_CLOSE_PRESSES && settingsMenuOpen(run.world); press++) run.tap(Key.Escape);
+}
+
+async function checkCustomRuns(): Promise<void> {
+    log("--- a run on tuned settings is custom: it records no score and unlocks nothing");
+    const store = new MemorySaveDataStore();
+    const run = await startSwarm(store);
+    const config = run.world.resources.get(SwarmConfig), shippedLives = config.ship.startLives;
+    run.tap(Key.O);
+    const lives = settingValue(run.world, LIVES_FIELD);
+    if (lives !== undefined) {
+        run.world.resources.get(UiFocus).focus(lives);
+        run.step();
+        run.tap(Key.Right);
+    }
+    closeSettings(run);
+    expect(lives !== undefined && config.ship.startLives === shippedLives + 1, `the settings menu raises the start lives (${shippedLives} -> ${config.ship.startLives})`);
+    expect(await run.startRun() && run.state.customRun, "a run started with more start lives than the config asset ships is custom");
+    const status = hudRowTexts(run.world)?.status ?? NO_TEXT;
+    expect(status.includes(CUSTOM_STATUS), `the HUD status reads ${CUSTOM_STATUS} where the difficulty sits ("${status}")`);
+    run.state.wave = BULWARK_WAVE;
+    run.step(SETTLE_FRAMES);
+    expect(run.progress.unlocks.ships.size === 0 && !run.text().includes(UNLOCK_TEXT), `reaching wave ${BULWARK_WAVE} in a custom run unlocks no ship`);
+    run.endRun(FIRST_SCORE);
+    expect(highScoreTable(run.progress.highScores, HighScoreMode.Solo, NORMAL).length === 0 && run.progress.newHighScore === undefined,
+        "the custom run's score enters no high score table");
+    expect(run.text().includes("GAME OVER") && run.text().includes(CUSTOM_RUN_NOTE) && !run.text().includes(NEW_HIGH_SCORE),
+        `the game over screen says "${CUSTOM_RUN_NOTE}" in place of a ${NEW_HIGH_SCORE} mark`);
+    const texts = await savedTexts(run, store);
+    expect(!texts.has(HIGH_SCORES_DOCUMENT.key) && !texts.has(UNLOCKS_DOCUMENT.key) && texts.has(SETTINGS_DOCUMENT.key), "it saves no scores and no unlocks, only the changed setting");
+    run.world.stop();
+
+    const next = await startSwarm(store);
+    expect(next.world.resources.get(SwarmConfig).ship.startLives === shippedLives + 1 && await next.startRun() && next.state.customRun,
+        "the saved start lives come back in the next session, and its run is custom too");
+    next.world.stop();
+
+    const shippedSettings = {pilotName: SAVED_PILOT, masterVolume: SAVED_MASTER_VOLUME, [LIVES_FIELD]: shippedLives};
+    const plain = await startSwarm(new MemorySaveDataStore([[SETTINGS_DOCUMENT.key, saveDocumentText(1, shippedSettings)]]));
+    const plainConfig = plain.world.resources.get(SwarmConfig);
+    expect(plainConfig.pilotName === SAVED_PILOT && plainConfig.masterVolume === SAVED_MASTER_VOLUME && await plain.startRun() && !plain.state.customRun,
+        "a saved pilot name, a saved volume and start lives saved at their shipped value leave the run uncustom");
+    const plainStatus = hudRowTexts(plain.world)?.status ?? NO_TEXT;
+    expect(!plainStatus.includes(CUSTOM_TEXT), `and the HUD status shows no ${CUSTOM_TEXT} ("${plainStatus}")`);
+    plain.endRun(FIRST_SCORE);
+    expect(highScoreTable(plain.progress.highScores, HighScoreMode.Solo, NORMAL).length === 1 && plain.text().includes(NEW_HIGH_SCORE) && !plain.text().includes(CUSTOM_RUN_NOTE),
+        "its score is recorded and marked as usual");
+    plain.world.stop();
 }
 
 async function checkSmallTerminal(): Promise<void> {
@@ -482,6 +540,7 @@ async function checkSmallTerminalHud(): Promise<void> {
     config.pilotName = LONGEST_PILOT_NAME;
     expect(await run.startRun(), "a run starts");
     const state = run.state;
+    state.customRun = true;
     state.augmentPicks = config.augments.list.map((_, index) => index >= WORST_CASE_DISTINCT_AUGMENTS ? NOT_PICKED : index % EVERY_OTHER === 0 ? TWO_PICKS : ONE_PICK);
     state.score = WORST_CASE_SCORE;
     state.wave = WORST_CASE_WAVE;
@@ -494,12 +553,13 @@ async function checkSmallTerminalHud(): Promise<void> {
         run.step();
         const row = hudRowTexts(run.world), screenLines = run.text().split(LINE_SEPARATOR);
         if (row === undefined || !hudRowFits(row, hud.statusStatsGapColumns, screenLines)) allFit = false;
-        if (row !== undefined && row.status.includes(LAST_LIFE_TEXT) && row.status.includes(LONGEST_PILOT_NAME) && row.status.includes(MAGAZINE_TEXT) && row.status.includes(`${WORST_CASE_COMBO}`)) warningSeen = true;
+        if (row !== undefined && row.status.includes(LAST_LIFE_TEXT) && row.status.includes(LONGEST_PILOT_NAME) && row.status.includes(MAGAZINE_TEXT) && row.status.includes(`${WORST_CASE_COMBO}`)
+            && row.status.includes(CUSTOM_TEXT)) warningSeen = true;
     }
     const row = hudRowTexts(run.world);
     expect(state.phase === SwarmPhase.Playing && row !== undefined && row.columns <= SMALL_TERMINAL_SIZE.columns, `the run stays in play with the HUD ${row?.columns} columns wide`);
     expect(allFit, `with combo, magazine, last life and ${WORST_CASE_DISTINCT_AUGMENTS} augments the status, stats and augment lines never overlap or clip ("${row?.status}" | "${row?.stats}")`);
-    expect(warningSeen, "the compact status line keeps the pilot, combo, magazine and the blinking last-life warning");
+    expect(warningSeen, "the compact status line keeps the pilot, combo, magazine, the custom run mark and the blinking last-life warning");
     expect(row !== undefined && row.tags.endsWith(OVERFLOW_SUFFIX), `the augment line ends with an overflow marker ("${row?.tags}")`);
     run.world.stop();
 
@@ -618,6 +678,7 @@ async function main(): Promise<void> {
     await checkResetProgress();
     await checkCorruptSaves();
     await checkSkippedStartWave();
+    await checkCustomRuns();
     await checkSmallTerminal();
     await checkSmallTerminalHud();
     expect(errors.length === 0, `no errors logged${errors.length > 0 ? ": " + errors.join(" | ") : ""}`);

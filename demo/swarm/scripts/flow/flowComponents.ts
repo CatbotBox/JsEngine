@@ -11,6 +11,7 @@ export class SwarmScoreboard extends Component {
         .integer("kills").replicated()
         .integer("wave").replicated()
         .integer("startWave").replicated()
+        .boolean("customRun").replicated()
         .integer("lives").replicated()
         .integer("bombs").replicated()
         .number("intermissionRemainingMs").replicated()
@@ -28,6 +29,7 @@ export class SwarmScoreboard extends Component {
     public kills: Int = 0;
     public wave: Int = 0;
     public startWave: Int = 0;
+    public customRun = false;
     public lives: Int = 0;
     public bombs: Int = 0;
     public intermissionRemainingMs = 0;

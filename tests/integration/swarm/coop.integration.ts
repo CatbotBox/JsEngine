@@ -119,6 +119,8 @@ const FIRST_LOGO_ROW = 0;
 const PAUSE_BUTTON_COUNT = Object.keys(SwarmPauseAction).length;
 const ONE_ENTRY = 1;
 const NEW_HIGH_SCORE = "NEW HIGH SCORE";
+const CLIENT_TUNED_LIVES = 2;
+const CUSTOM_TEXT = "CUSTOM";
 
 function log(message: string): void {
     process.stdout.write(message + "\n");
@@ -599,6 +601,7 @@ async function main(): Promise<void> {
         && first.screen.text().includes(`< ${bulwark.name} >`) && second.screen.text().includes(`< ${striker.name} >`),
         `on their title screens the first player picks the ${bulwark.name} and the second the ${striker.name}`);
 
+    first.world.resources.get(SwarmConfig).ship.startLives = startLives + CLIENT_TUNED_LIVES;
     first.client.connect(server.url);
     const firstJoined = await session.runUntil(() => playsWithOwnPredictedShip(first), MAX_JOIN_TICKS);
     expect(firstJoined, `the first player joins into the gameplay scene with its own predicted ship (${first.client.state})`);
@@ -607,6 +610,8 @@ async function main(): Promise<void> {
         `the first player to join starts the game on the server in the ${bulwark.name} it picked, with ${server.state.lives} team lives (${server.state.phase})`);
     const firstMirrored = await session.runUntil(() => first.state.phase === SwarmPhase.Playing);
     expect(firstMirrored && first.state.lives === firstRunLives, `the first player's HUD state follows the server's scoreboard (${first.state.phase}, ${first.state.lives} lives)`);
+    expect(!server.state.customRun && !first.state.customRun && !first.screen.text().includes(CUSTOM_TEXT),
+        "the server plays on its own settings, so a joining player's tuned start lives leave the co-op run uncustom and its HUD shows no CUSTOM");
 
     second.client.connect(server.url);
     const secondJoined = await session.runUntil(() => playsWithOwnPredictedShip(second)

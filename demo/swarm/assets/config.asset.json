@@ -410,6 +410,7 @@
     },
     "StatusLayout": {
       "statusFormat": "string",
+      "customRunFormat": "string",
       "comboFormat": "string",
       "magazineFormat": "string",
       "lastLifeFormat": "string"
@@ -430,6 +431,7 @@
       "gameOverRowFormat": "string",
       "emptyLines": "textLines",
       "newEntryMarker": "string",
+      "customRunLines": "textLines",
       "soloName": "string",
       "coopName": "string"
     },
@@ -1635,18 +1637,21 @@
       "statusLayouts": [
         {
           "statusFormat": "{pilot}   SCORE {score}   WAVE {wave}   LIVES {lives}   BOMBS {bombs}   {difficulty}",
+          "customRunFormat": "{difficulty} CUSTOM",
           "comboFormat": "   x{multiplier} COMBO {combo}",
           "magazineFormat": "   MAG {magazine}/{capacity}",
           "lastLifeFormat": "   !! LAST LIFE !!"
         },
         {
           "statusFormat": "{pilot}  SCORE {score}  WAVE {wave}  LIVES {lives}  BOMBS {bombs}  {difficulty}",
+          "customRunFormat": "{difficulty} CUSTOM",
           "comboFormat": "  x{multiplier} COMBO {combo}",
           "magazineFormat": "  MAG {magazine}/{capacity}",
           "lastLifeFormat": "  !! LAST LIFE !!"
         },
         {
           "statusFormat": "{pilot} SC {score} WV {wave} LV {lives} BM {bombs} {difficulty}",
+          "customRunFormat": "CUSTOM",
           "comboFormat": " x{multiplier} C{combo}",
           "magazineFormat": " MAG {magazine}/{capacity}",
           "lastLifeFormat": " !LAST LIFE!"
@@ -1947,6 +1952,10 @@
           "no scores yet"
         ],
         "newEntryMarker": "   NEW HIGH SCORE",
+        "customRunLines": [
+          "",
+          "CUSTOM RUN   score and unlocks not recorded"
+        ],
         "soloName": "SOLO",
         "coopName": "CO-OP"
       },
