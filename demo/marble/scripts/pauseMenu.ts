@@ -95,7 +95,7 @@ export class MarblePauseSystem extends System {
             this.resume(state);
             return;
         }
-        if (!this._menu.settle(this.world)) return;
+        if (!this._menu.isSpawned(this.world)) return;
         if (this._labelsPending) this.relabelForMarathon();
         if (this._focusPending && this._finder.focus(this.world, MarbleMenuAction.Resume)) this._focusPending = false;
         const chosen = chosenMenuButton(this.world, input, actions.menuConfirm);

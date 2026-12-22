@@ -58,7 +58,7 @@ export class MarbleSettingsMenuSystem extends System {
             return;
         }
         if (!state.settingsOpen) this.close(state);
-        else if (!this._menu.settle(this.world)) return;
+        else if (!this._menu.isSpawned(this.world)) return;
         else if (this._rowsPending) this.prepareRows();
         else if (this._confirm.isOpen) this.answerConfirm(input);
         else this.runMenu(state, input);

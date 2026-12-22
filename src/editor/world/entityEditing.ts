@@ -2,14 +2,15 @@ import type {Component, ComponentCtor, Entity, World} from "../../engine/core";
 import {NULL_ENTITY} from "../../engine/core/entity";
 import {ComponentType} from "../../engine/core/componentType";
 import type {AnyCT} from "../../engine/util/tokenUtils";
+import {destroyWithDescendants as destroyEngineSubtree} from "../../engine/translation/hierarchy";
 import {Parent, ParentTransform} from "../../engine/translation/parent";
 import {LocalPosition} from "../../engine/translation/localPosition";
 import {LocalToWorld} from "../../engine/translation/localToWorld";
 import {assignFieldValue, decodeFieldValue, defaultAssetFields, inferComponentSchema, isEntityField} from "../../engine/scene";
 import type {ComponentSchema, ComponentSchemaRegistry, SceneAssetLoader, SceneJsonObject} from "../../engine/scene";
 import type {EditorComponentValues} from "../editorProtocol";
-import {parentOf, requireSceneEntity} from "./entityInspection";
-import {linkChild, requireNoCycle, subtreeOf, unlinkChild} from "./hierarchyEditing";
+import {requireSceneEntity} from "./entityInspection";
+import {requireNoCycle, subtreeOf} from "./hierarchyEditing";
 import {editableComponentOf, editorDecodeContext, fieldsOf, requireFieldsSchema, unregisteredTypeNamed} from "./fieldEditing";
 
 const NO_INITIAL_COMPONENTS: EditorComponentValues = {};
@@ -80,18 +81,13 @@ export function addComponentTo(
     if (missing.length > 0) throw new Error(`${typeName} needs ${quotedKeys(missing)} set to an entity in its values`);
     if (component instanceof Parent) requireNoCycle(world, entity, component.entity);
     entityManager.addComponent(entity, component);
-    if (component instanceof Parent) linkChild(world, entity, component.entity);
 }
 
 export function removeComponentFrom(world: World, registry: ComponentSchemaRegistry, entity: Entity, typeName: string): void {
     requireSceneEntity(world, entity);
     const target = editableComponentOf(world, registry, entity, typeName);
     const entityManager = world.entityManager;
-    if (target.schema.ctor === Parent) {
-        const parent = parentOf(world, entity);
-        if (parent !== undefined) unlinkChild(world, entity, parent);
-        entityManager.removeComponent(entity, ParentTransform);
-    }
+    if (target.schema.ctor === Parent) entityManager.removeComponent(entity, ParentTransform);
     entityManager.removeComponent(entity, target.type);
 }
 
@@ -124,21 +120,13 @@ export function createEditorEntity(
     const defaults = [new LocalPosition(), new LocalToWorld()].filter(component => !requestedTypes.has(component.constructor));
     const components: Component[] = [...defaults, ...requested];
     if (parent !== undefined) components.push(new Parent(parent));
-    const entity = world.entityManager.createEntity(name, components);
-    if (parent !== undefined) linkChild(world, entity, parent);
-    return entity;
+    return world.entityManager.createEntity(name, components);
 }
 
 export function destroyWithDescendants(world: World, root: Entity): Entity[] {
     requireSceneEntity(world, root);
     const doomed = subtreeOf(world, root);
-    const doomedSet = new Set(doomed);
-    for (const entity of doomed) {
-        const parent = parentOf(world, entity);
-        if (parent !== undefined && !doomedSet.has(parent)) unlinkChild(world, entity, parent);
-    }
-    const entityManager = world.entityManager;
-    for (const entity of doomed) if (entityManager.exists(entity)) entityManager.destroyEntity(entity);
+    destroyEngineSubtree(world, world.entityManager, root);
     return doomed;
 }
 

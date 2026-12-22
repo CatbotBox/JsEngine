@@ -1,8 +1,9 @@
+import {NULL_ENTITY} from "../core";
 import type {Component, Entity, World} from "../core";
 import {ComponentType} from "../core/componentType";
 import {getOwner} from "../core/ownership";
 import type {AnyCT} from "../util/tokenUtils";
-import {Children} from "../translation/children";
+import {setParent} from "../translation/hierarchy";
 import {Parent, ParentTransform} from "../translation/parent";
 import type {SpriteImage} from "../rendering/2d/spriteImage";
 import type {FieldSchema} from "./fieldSchema";
@@ -29,7 +30,8 @@ import {
     referenceContext,
     valueDecodeContext,
 } from "./sceneLoadPlan";
-import type {PlannedComponent, PreparedComponent, SceneLoadOptions, SceneLoadResult} from "./sceneLoadPlan";
+import type {DecodedField, PlannedComponent, PreparedComponent, SceneLoadOptions, SceneLoadResult} from "./sceneLoadPlan";
+import {PARENT_ENTITY_KEY} from "./sceneDocumentPaths";
 import {LoadReportBuilder} from "./sceneReports";
 import type {SceneSnapshot} from "./sceneSerialization";
 
@@ -99,12 +101,22 @@ function sceneEntitiesNotIn(world: World, kept: ReadonlySet<Entity>): Entity[] {
     return extra;
 }
 
+function reparentedInPlace(world: World, entity: Entity, existing: Component, decoded: readonly DecodedField[]): boolean {
+    if (!(existing instanceof Parent)) return false;
+    const target = decoded.find(({field}) => field.key === PARENT_ENTITY_KEY)?.value as Entity | undefined;
+    if (target === undefined || target === NULL_ENTITY || target === existing.entity) return false;
+    setParent(world.entityManager, entity, target);
+    return true;
+}
+
 function applyReferringComponent(world: World, entity: Entity, prepared: PreparedComponent, context: FieldDecodeContext, report: LoadReportBuilder): Component | undefined {
     const entityManager = world.entityManager;
     const existing = entityManager.getComponent<Component>(entity, prepared.planned.type);
     if (existing === undefined) return instantiateReferring(prepared, context, report);
+    const decoded = decodeEntityFields(prepared.planned.entityFields, context);
+    if (reparentedInPlace(world, entity, existing, decoded)) return undefined;
     const fields = fieldsOf(existing);
-    for (const {field, value} of decodeEntityFields(prepared.planned.entityFields, context)) {
+    for (const {field, value} of decoded) {
         if (fields[field.key] !== value) fields[field.key] = value;
     }
     if (missesRequiredEntity(prepared.planned.schema, existing)) {
@@ -112,26 +124,6 @@ function applyReferringComponent(world: World, entity: Entity, prepared: Prepare
         report.droppedComponents.push(prepared.planned.path);
     }
     return undefined;
-}
-
-// A Children entry whose child is gone or now has another Parent would make HierarchySyncSystem re-parent that child back.
-function pruneStaleChildren(world: World): void {
-    const entityManager = world.entityManager;
-    const childrenType = ComponentType.of(Children);
-    const parentType = ComponentType.of(Parent);
-    for (const archetype of world.archetypes.values()) {
-        const column = archetype.getColumn(childrenType);
-        if (column === undefined) continue;
-        const count = archetype.entityCountIncludingDisabled;
-        for (let row = 0; row < count; row++) {
-            const parent = archetype.getEntityAtIndex(row);
-            const stale = (column.get(row) as Children).children.filter(child =>
-                !entityManager.exists(child) || entityManager.getComponent<Parent>(child, parentType)?.entity !== parent);
-            if (stale.length === 0) continue;
-            const tracked = entityManager.getComponent<Children>(parent, childrenType)!;
-            for (const child of stale) tracked.removeChildKeepingOrder(child);
-        }
-    }
 }
 
 export function applySceneInPlace(world: World, registry: ComponentSchemaRegistry, snapshot: SceneSnapshot, options: SceneLoadOptions = {}): SceneLoadResult {
@@ -184,7 +176,6 @@ export function applySceneInPlace(world: World, registry: ComponentSchemaRegistr
         if (entityManager.isEnabled(entities[index]) !== record.enabled) entityManager.setEnabledState(entities[index], record.enabled);
         if ((entityManager.nameOf(entities[index]) ?? null) !== record.name) entityManager.setName(entities[index], record.name ?? undefined);
     });
-    pruneStaleChildren(world);
     const hierarchy = loadedHierarchy(world, document, entities);
     orderChildren(world, hierarchy, entities);
     setSceneRootOrder(world, hierarchy.rootIndices.map(index => entities[index]));

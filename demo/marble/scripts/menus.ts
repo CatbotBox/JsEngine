@@ -4,7 +4,7 @@ import {actionStepWithoutKeyDown, PointerButton} from "@jsengine/engine/input";
 import type {Input, InputAction} from "@jsengine/engine/input";
 import {PrefabSpawner} from "@jsengine/engine/scene";
 import type {PrefabAsset} from "@jsengine/engine/scene";
-import {Children, Parent} from "@jsengine/engine/translation";
+import {destroyWithDescendants} from "@jsengine/engine/translation";
 import {NOT_IN_TREE, UiEvents, UiFocus, UiInteractable, UiRect, UiTreeIndex} from "@jsengine/engine/ui";
 import type {UiClickEvent} from "@jsengine/engine/ui";
 import type {ProjectInputActions} from "../generated/inputActions";
@@ -28,8 +28,6 @@ const NO_ENTITIES: readonly Entity[] = [];
 const NOT_FOUND = -1;
 const FIRST_BUTTON = 0;
 const FIRST_NODE = 0;
-const FIRST_CHILD_RANK = 0;
-const NEXT_CHILD_RANK = 1;
 const BUTTON_ROWS = {read: {button: MarbleMenuButton}};
 const WITH_ENTITIES = {includeEntity: true} as const;
 
@@ -146,25 +144,9 @@ export class MenuButtonFinder<IncSpec extends readonly ComponentCtor<Component>[
     }
 }
 
-function orderMenuChildren(world: World, menuEntities: readonly Entity[]): boolean {
-    const entityManager = world.entityManager, ranks = new Map<Entity, number>();
-    for (const entity of menuEntities) {
-        if (!entityManager.exists(entity)) return false;
-        const parent = entityManager.getComponent<Parent>(entity, Parent)?.entity;
-        if (parent === undefined) continue;
-        const children = entityManager.getComponent<Children>(parent, Children);
-        if (children === undefined) return false;
-        const rank = ranks.get(parent) ?? FIRST_CHILD_RANK;
-        if (children.indexOf(entity) !== rank) children.insertChild(entity, rank);
-        ranks.set(parent, rank + NEXT_CHILD_RANK);
-    }
-    return true;
-}
-
 export class SpawnedMenu {
     private _root: Entity = NULL_ENTITY;
     private _entities: readonly Entity[] = NO_ENTITIES;
-    private _childOrderPending = false;
 
     public get isOpen(): boolean {
         return this._root !== NULL_ENTITY;
@@ -182,21 +164,15 @@ export class SpawnedMenu {
         const spawned = world.resources.get(PrefabSpawner).spawn(commandBufferOf(world), prefab);
         this._root = spawned.root;
         this._entities = spawned.entities;
-        this._childOrderPending = true;
     }
 
-    public settle(world: World): boolean {
-        if (this._childOrderPending && orderMenuChildren(world, this._entities)) this._childOrderPending = false;
-        return !this._childOrderPending;
+    public isSpawned(world: World): boolean {
+        return !this.isOpen || world.entityManager.exists(this._root);
     }
 
     public close(world: World): void {
-        const buffer = commandBufferOf(world), entityManager = world.entityManager;
-        for (const entity of this._entities) {
-            if (entityManager.exists(entity)) buffer.destroyEntity(entity);
-        }
+        if (world.entityManager.exists(this._root)) destroyWithDescendants(world, commandBufferOf(world), this._root);
         this._entities = NO_ENTITIES;
         this._root = NULL_ENTITY;
-        this._childOrderPending = false;
     }
 }

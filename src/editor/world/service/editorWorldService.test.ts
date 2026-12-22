@@ -715,13 +715,13 @@ describe("EditorWorldService modes", () => {
 });
 
 describe("editor entity editing", () => {
-    test("subtreeOf follows Parent links that no Children list holds yet", () => {
+    test("subtreeOf finds children and grandchildren as soon as they are parented, before any tick", () => {
         const world = new World({platform: new MemoryPlatform()});
         const entityManager = world.entityManager;
         const root = entityManager.createEntity("root", [new LocalPosition()]);
         const child = entityManager.createEntity("child", [new LocalPosition(), new Parent(root)]);
         const grandchild = entityManager.createEntity("grandchild", [new LocalPosition(), new Parent(child)]);
-        expect(childrenOf(world, root)).toEqual([]);
+        expect(childrenOf(world, root)).toEqual([child]);
         expect(subtreeOf(world, root)).toEqual([root, child, grandchild]);
         expect(subtreeOf(world, grandchild)).toEqual([grandchild]);
     });

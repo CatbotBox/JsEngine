@@ -1,7 +1,7 @@
 import {commandBufferOf, NULL_ENTITY} from "@jsengine/engine/core";
 import type {Entity, World} from "@jsengine/engine/core";
 import {parentEntityOf} from "@jsengine/engine/scene";
-import {Children, Parent} from "@jsengine/engine/translation";
+import {Parent, setParent} from "@jsengine/engine/translation";
 import {UiOffset, UiSize, UiSortOrder, UiText} from "@jsengine/engine/ui";
 import type {DockBounds, DockLayout} from "@jsengine/engine/ui";
 import {floatingWindowPanel} from "../../model/floatingDockPanels";
@@ -25,14 +25,8 @@ export interface ShownFloatingPanel {
 export function moveUnder(world: World, entity: Entity, parent: Entity): void {
     const entityManager = world.entityManager;
     const link = entityManager.getComponent<Parent>(entity, Parent);
-    if (link === undefined) {
-        commandBufferOf(world).addComponent(entity, new Parent(parent));
-        return;
-    }
-    if (link.entity === parent) return;
-    if (entityManager.exists(link.entity)) entityManager.getComponent<Children>(link.entity, Children)?.removeChildKeepingOrder(entity);
-    link.entity = parent;
-    entityManager.getComponent<Children>(parent, Children)?.addChild(entity);
+    if (link === undefined) setParent(commandBufferOf(world), entity, parent);
+    else if (link.entity !== parent) setParent(entityManager, entity, parent);
 }
 
 export class FloatingPanelRoots {
