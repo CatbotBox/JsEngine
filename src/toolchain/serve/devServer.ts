@@ -18,6 +18,13 @@ export const SourceChangeHandling = {
 
 export type SourceChangeHandling = typeof SourceChangeHandling[keyof typeof SourceChangeHandling];
 
+export const ServedReach = {
+    ThisComputer: "thisComputer",
+    LocalNetwork: "localNetwork",
+} as const;
+
+export type ServedReach = typeof ServedReach[keyof typeof ServedReach];
+
 export interface DevServerOptions {
     readonly prod: boolean;
     readonly build: boolean;
@@ -26,12 +33,13 @@ export interface DevServerOptions {
     readonly project?: string;
     readonly sourceChanges?: SourceChangeHandling;
     readonly share?: ProjectSharingSettings;
+    readonly reach?: ServedReach;
 }
 
 const DEFAULT_PORT = 8080;
 const HTTP_NOT_FOUND = 404;
 const HTTP_FOUND = 302;
-const DEV_LOOPBACK_ADDRESSES: readonly string[] = ["127.0.0.1", "::1"];
+const LOOPBACK_ADDRESSES: readonly string[] = ["127.0.0.1", "::1"];
 const ALL_INTERFACES = "0.0.0.0";
 const MAX_IDLE_TIMEOUT_SECONDS = 255;
 const PATH_SEPARATOR = "/";
@@ -130,13 +138,16 @@ export async function serveSite(options: DevServerOptions): Promise<void> {
     };
 
     if (options.share !== undefined) await shareSite(options.share, projectServer, respond);
-    const boundAddresses = (dev ? DEV_LOOPBACK_ADDRESSES : [ALL_INTERFACES]).filter(serveOn);
+    const servesLocalNetwork = options.reach === ServedReach.LocalNetwork;
+    const boundAddresses = (servesLocalNetwork ? [ALL_INTERFACES] : LOOPBACK_ADDRESSES).filter(serveOn);
     if (boundAddresses.length === 0) throw new CliError(`nothing could listen on port ${port}; free it or set PORT to another one`);
     if (followsSources && devEvents !== undefined && siteGenerator !== undefined) watchAndRebuild(devEvents, options.prod, dist, options.project, siteGenerator);
     const siteUrl = `http://localhost:${port}/`;
     console.log(`serving ${repoRelative(dist)} at ${siteUrl} ${options.isolated ? "(cross-origin isolated)" : "(--no-coi: isolated only through the coi-serviceworker, else single-threaded)"}`);
     const sourceWatching = followsSources ? `watching ${watchedDirectories(options.project).map(watchedLabel).join(", ")} to rebuild and reload game pages` : "source changes leave the pages as they are";
-    if (dev) console.log(`dev: bound to ${boundAddresses.join(" and ")}; ${sourceWatching}; editor at ${siteUrl}editor.html`);
+    const reach = servesLocalNetwork ? "other devices on the network can open it" : "only this computer can open it (--lan serves the network)";
+    console.log(`bound to ${boundAddresses.join(" and ")}: ${reach}`);
+    if (dev) console.log(`dev: ${sourceWatching}; editor at ${siteUrl}editor.html`);
     if (options.open !== undefined) Bun.spawn(browserOpenCommand(siteUrl + options.open));
 }
 
