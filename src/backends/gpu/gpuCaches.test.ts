@@ -1,4 +1,4 @@
-import {afterEach, describe, expect, test} from "../../engine/testing/harness";
+import {describe, expect, test} from "../../engine/testing/harness";
 import {Vec} from "../../engine/math/types/vec";
 import {Mesh} from "../../engine/rendering/3d/mesh";
 import {MeshBuilder} from "../../engine/rendering/3d/meshBuilder";
@@ -32,7 +32,8 @@ import {LINEAR_TEXTURE_FILTERING, MULTISAMPLE_COUNT, NEAREST_TEXTURE_FILTERING, 
 import type {GpuTextureFiltering} from "./gpuMeshPassSettings";
 import {compilationError, FakeGpuBuffer, FakeGpuDevice, FakeGpuTextureView} from "./testing/fakeGpuDevice";
 import type {FakeGpuShaderModule} from "./testing/fakeGpuDevice";
-import {ConsoleRecorder} from "./testing/consoleRecorder";
+import {consoleRecorderPerTest} from "./testing/consoleRecording";
+import {nextTask} from "./testing/gpuTestWorld";
 
 const EVICT_AFTER_FRAMES = 3;
 const FRAME = 1;
@@ -64,19 +65,7 @@ const PIPELINE_FAILURE = "entry point not found";
 const SETTLE_TASKS = 3;
 const MANY_FRAMES = 6;
 
-const recorders: ConsoleRecorder[] = [];
-
-function recordConsole(): ConsoleRecorder {
-    const recorder = new ConsoleRecorder();
-    recorders.push(recorder);
-    return recorder;
-}
-
-afterEach(() => {
-    for (const recorder of recorders.splice(0)) recorder.detach();
-});
-
-const nextTask = () => new Promise<void>(done => setTimeout(done, 0));
+const recordConsole = consoleRecorderPerTest();
 
 async function settle(): Promise<void> {
     for (let i = 0; i < SETTLE_TASKS; i++) await nextTask();

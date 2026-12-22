@@ -1,15 +1,10 @@
 import {describe, expect, test} from "../../engine/testing/harness";
-import {MemoryPlatform} from "../../engine/testing/memoryPlatform";
 import {DebugWorld, World} from "../../engine/core";
 import type {Component, Entity} from "../../engine/core";
 import {Vec} from "../../engine/math/types/vec";
 import {Quaternions} from "../../engine/math/quaternions";
-import {Camera} from "../../engine/rendering/camera";
 import {Mesh} from "../../engine/rendering/3d/mesh";
-import {MeshBuilder} from "../../engine/rendering/3d/meshBuilder";
-import {Material} from "../../engine/rendering/3d/material";
 import {RenderMesh} from "../../engine/rendering/3d/renderMesh";
-import {FieldOfView} from "../../engine/rendering/3d/fieldOfView";
 import {MeshRenderSettings} from "../../engine/rendering/3d/meshRenderSettings";
 import {MeshRenderStats} from "../../engine/rendering/3d/meshRenderStats";
 import {DirectionalLight} from "../../engine/rendering/3d/lighting/directionalLight";
@@ -18,11 +13,6 @@ import {SpotLight} from "../../engine/rendering/3d/lighting/spotLight";
 import {RectAreaLight} from "../../engine/rendering/3d/lighting/rectAreaLight";
 import {WorldSpaceRenderBounds} from "../../engine/rendering/worldSpaceRenderBounds";
 import {LocalPosition, LocalRotation, LocalToWorld} from "../../engine/translation";
-import {MemoryPixelPresenter} from "../pixels/memoryPixelPresenter";
-import {PixelPresenterResource} from "../pixels/pixelPresenterResource";
-import {GpuDeviceResource} from "./gpuDeviceResource";
-import {GpuFrame} from "./gpuFrame";
-import {GpuCanvasPixelPresenter} from "./gpuCanvasPixelPresenter";
 import {GpuMeshPassSystem} from "./gpuMeshPassSystem";
 import {GpuMeshPassSettings} from "./gpuMeshPassSettings";
 import {LIGHT_SHADOW_MAP_OFFSET, LIGHT_STRIDE_FLOATS, LIGHTS_HEADER_FLOATS, NO_SHADOW_MAP_SLOT} from "./gpuLightPacking";
@@ -56,8 +46,11 @@ import {
 import {SHADOW_CASTER_CULL_MODE, SHADOW_MAP_FORMAT} from "./gpuShadowPipelineCache";
 import {SHADOW_CASTER_SHADER_NAME, SHADOW_CASTER_UNIFORM_STRIDE_BYTES} from "./shaders/shadowCasterShader";
 import {DIRECTIONAL_SHADOW_MAPS_BINDING, FRAME_BIND_GROUP, POINT_SHADOW_MAPS_BINDING, SHADOWS_BINDING, SPOT_SHADOW_MAPS_BINDING} from "./shaders/basicLitShader";
-import {FakeCanvas, FakeCanvasContext, FakeGpuDevice} from "./testing/fakeGpuDevice";
+import {FakeGpuDevice} from "./testing/fakeGpuDevice";
 import type {FakeGpuBuffer, FakeGpuTexture, FakeGpuTextureView, FakeRenderPass} from "./testing/fakeGpuDevice";
+import {stepGpuWorld, createGpuTestWorld} from "./testing/gpuTestWorld";
+import {quad, meshWithLods} from "./testing/gpuTestMeshes";
+import type {GpuTestWorld} from "./testing/gpuTestWorld";
 
 const FORMAT: GPUTextureFormat = "bgra8unorm";
 const SIZE = {widthPx: 64, heightPx: 48};
@@ -77,8 +70,6 @@ const OTHER_SLOPE_BIAS = 3;
 const EVICT_AFTER_FRAMES = 3;
 const PLACEHOLDER_SIZE = 1;
 const CUBE_FACES = 6;
-const LOD_GRID_CELLS = [32, 16, 8, 2];
-const GRID_HALF_SIZE = 1;
 const NO_STRENGTH = 0;
 const NO_MAP = 0;
 const DOWNWARD_TILT_RAD = 0.6;
@@ -99,69 +90,16 @@ const SPOT_OUTER_CONE = 0.5;
 const DIGITS = 6;
 const SHADOW_TEXTURE_LABELS = [NO_SHADOW_MAP_LABEL, DIRECTIONAL_SHADOW_MAPS_LABEL, SPOT_SHADOW_MAPS_LABEL, POINT_SHADOW_MAPS_LABEL];
 
-interface ShadowRig {
-    readonly world: World;
-    readonly device: FakeGpuDevice;
-    readonly errors: unknown[];
+interface ShadowRig extends GpuTestWorld {
     readonly settings: GpuMeshPassSettings;
 }
 
-function ignore(): void {
-}
-
-function quad(material: Material = new Material("flat", 0x336699)): Mesh {
-    const builder = new MeshBuilder();
-    builder.vertices.push(Vec.alloc3(-1, -1, 0), Vec.alloc3(1, -1, 0), Vec.alloc3(1, 1, 0), Vec.alloc3(-1, 1, 0));
-    builder.uvs.push(Vec.alloc2(0, 0), Vec.alloc2(1, 0), Vec.alloc2(1, 1), Vec.alloc2(0, 1));
-    builder.triangles.push(Vec.alloc3(0, 2, 1), Vec.alloc3(0, 3, 2));
-    builder.materials.push(material);
-    builder.vertexMaterial.push(0, 0, 0, 0);
-    builder.generateNormals();
-    return new Mesh(builder);
-}
-
-function grid(cellsPerSide: number, material: Material): Mesh {
-    const builder = new MeshBuilder();
-    const step = GRID_HALF_SIZE * 2 / cellsPerSide;
-    const row = cellsPerSide + 1;
-    for (let y = 0; y <= cellsPerSide; y++) {
-        for (let x = 0; x <= cellsPerSide; x++) {
-            builder.vertices.push(Vec.alloc3(x * step - GRID_HALF_SIZE, y * step - GRID_HALF_SIZE, 0));
-            builder.uvs.push(Vec.alloc2(x / cellsPerSide, y / cellsPerSide));
-        }
-    }
-    for (let y = 0; y < cellsPerSide; y++) {
-        for (let x = 0; x < cellsPerSide; x++) {
-            const corner = y * row + x;
-            builder.triangles.push(Vec.alloc3(corner, corner + row + 1, corner + 1), Vec.alloc3(corner, corner + row, corner + row + 1));
-        }
-    }
-    builder.materials.push(material);
-    builder.generateNormals();
-    return new Mesh(builder);
-}
-
-function meshWithLods(): Mesh {
-    const material = new Material("grid", 0x669933);
-    const [finest, ...coarser] = LOD_GRID_CELLS.map(cells => grid(cells, material));
-    finest.attachLods(coarser);
-    return finest;
-}
-
 function shadowRig(debug: boolean = true): ShadowRig {
-    const world = debug ? new DebugWorld({platform: new MemoryPlatform()}) : new World({platform: new MemoryPlatform()});
-    const errors: unknown[] = [];
-    world.onStopped.add(event => errors.push(event.error));
-    const device = new FakeGpuDevice();
-    const canvas = new FakeCanvas();
-    const gpu = new GpuDeviceResource(device, new GpuFrame(device, new FakeCanvasContext(canvas, FORMAT), canvas, FORMAT));
-    world.resources.insert(gpu);
-    world.resources.insert(new PixelPresenterResource(new GpuCanvasPixelPresenter(new MemoryPixelPresenter(SIZE), gpu, ignore)));
-    world.entityManager.createEntity("camera", [new Camera(), new LocalToWorld(), new LocalPosition(), new FieldOfView()]);
+    const rig = createGpuTestWorld(SIZE, debug ? DebugWorld : World), {world} = rig;
     const settings = Object.assign(new GpuMeshPassSettings(), {evictUnusedAfterFrames: EVICT_AFTER_FRAMES});
     world.resources.insert(settings);
     world.getOrCreateSystem(GpuMeshPassSystem);
-    return {world, device, errors, settings};
+    return {...rig, settings};
 }
 
 function addSun(world: World, pitchRad: number = NO_TURN_RAD): DirectionalLight {
@@ -194,16 +132,6 @@ function addQuadAt(world: World, mesh: Mesh, x: number, z: number): Entity {
 
 function renderMeshOf(world: World, entity: Entity): RenderMesh {
     return world.entityManager.getComponent<RenderMesh>(entity, RenderMesh)!;
-}
-
-const nextTask = () => new Promise<void>(done => setTimeout(done, 0));
-
-async function step({world, device}: ShadowRig, times: number = 1): Promise<void> {
-    for (let i = 0; i < times; i++) {
-        world.step();
-        device.queue.completeSubmittedWork();
-        await nextTask();
-    }
 }
 
 function passesLabelled(device: FakeGpuDevice, label: string): FakeRenderPass[] {
@@ -279,7 +207,7 @@ describe("GpuMeshPassSystem shadows", () => {
         addSun(rig.world);
         addLamp(rig.world);
         addQuadAt(rig.world, quad(), 0, IN_FRONT_Z);
-        await step(rig, SETTLE_STEPS);
+        await stepGpuWorld(rig, SETTLE_STEPS);
         expect(rig.errors).toEqual([]);
         expect(passesLabelled(rig.device, SHADOW_PASS_LABEL)).toEqual([]);
         expect(rig.device.textures.filter(texture => SHADOW_TEXTURE_LABELS.includes(texture.descriptor.label ?? "")).map(texture => texture.descriptor.label)).toEqual([NO_SHADOW_MAP_LABEL]);
@@ -301,18 +229,18 @@ describe("GpuMeshPassSystem shadows", () => {
         const lamp = addLamp(rig.world, LAMP_Z, false);
         const shadows = addShadowSettings(rig.world);
         addQuadAt(rig.world, quad(), 0, IN_FRONT_Z);
-        await step(rig, SETTLE_STEPS);
+        await stepGpuWorld(rig, SETTLE_STEPS);
         expect(passesLabelled(rig.device, SHADOW_PASS_LABEL)).toEqual([]);
         addSun(rig.world);
         shadows.strength = NO_STRENGTH;
-        await step(rig, SETTLE_STEPS);
+        await stepGpuWorld(rig, SETTLE_STEPS);
         expect(passesLabelled(rig.device, SHADOW_PASS_LABEL)).toEqual([]);
         Object.assign(shadows, {strength: new GpuShadowSettings().strength, mapSize: NO_MAP});
-        await step(rig, SETTLE_STEPS);
+        await stepGpuWorld(rig, SETTLE_STEPS);
         expect(passesLabelled(rig.device, SHADOW_PASS_LABEL)).toEqual([]);
         expect(lastShadowWords(rig.device)[SHADOWS_MAP_COUNT_OFFSET]).toBe(0);
         rig.world.entityManager.getComponent<PointLight>(lamp, PointLight)!.castsShadows = true;
-        await step(rig, SETTLE_STEPS);
+        await stepGpuWorld(rig, SETTLE_STEPS);
         expect(lastShadowSubmission(rig.device).length).toBe(CUBE_FACES);
         expect(rig.errors).toEqual([]);
     });
@@ -325,7 +253,7 @@ describe("GpuMeshPassSystem shadows", () => {
         const mesh = quad();
         addQuadAt(world, mesh, 0, IN_FRONT_Z);
         addQuadAt(world, mesh, 0, BEHIND_CAMERA_Z);
-        await step(rig, SETTLE_STEPS);
+        await stepGpuWorld(rig, SETTLE_STEPS);
         expect(rig.errors).toEqual([]);
         const scene = lastPass(device, "scene")!, shadow = lastPass(device, SHADOW_PASS_LABEL)!;
         expect(instancesDrawn(scene)).toBe(1);
@@ -354,7 +282,7 @@ describe("GpuMeshPassSystem shadows", () => {
         addSpot(world);
         addShadowSettings(world);
         addQuadAt(world, quad(), 0, IN_FRONT_Z);
-        await step(rig, SETTLE_STEPS);
+        await stepGpuWorld(rig, SETTLE_STEPS);
         expect(rig.errors).toEqual([]);
         const passes = lastShadowSubmission(device);
         expect(passes.length).toBe(1);
@@ -376,7 +304,7 @@ describe("GpuMeshPassSystem shadows", () => {
         addShadowSettings(world);
         addQuadAt(world, quad(), 0, IN_FRONT_Z);
         addQuadAt(world, quad(), 0, BEHIND_CAMERA_Z);
-        await step(rig, SETTLE_STEPS);
+        await stepGpuWorld(rig, SETTLE_STEPS);
         expect(rig.errors).toEqual([]);
         const passes = lastShadowSubmission(device);
         expect(passes.map(pass => [renderedView(pass).texture.descriptor.label, renderedView(pass).descriptor.baseArrayLayer]))
@@ -402,7 +330,7 @@ describe("GpuMeshPassSystem shadows", () => {
         addSun(world);
         addShadowSettings(world);
         addQuadAt(world, quad(), 0, IN_FRONT_Z);
-        await step(rig, SETTLE_STEPS);
+        await stepGpuWorld(rig, SETTLE_STEPS);
         expect(rig.errors).toEqual([]);
         const passes = lastShadowSubmission(device);
         expect(passes.map(pass => renderedView(pass).texture.descriptor.label)).toEqual([
@@ -424,7 +352,7 @@ describe("GpuMeshPassSystem shadows", () => {
         addLamp(world, LAMP_Z + 2);
         addShadowSettings(world, {maxPointShadows: BUDGET_OF_TWO});
         addQuadAt(world, quad(), 0, IN_FRONT_Z);
-        await step(rig, SETTLE_STEPS);
+        await stepGpuWorld(rig, SETTLE_STEPS);
         expect(rig.errors).toEqual([]);
         expect(lightShadowSlots(device, 3)).toEqual([FIRST_RECORD, SECOND_RECORD, NO_SHADOW_MAP_SLOT]);
         expect(lastShadowSubmission(device).length).toBe(BUDGET_OF_TWO * CUBE_FACES);
@@ -435,7 +363,7 @@ describe("GpuMeshPassSystem shadows", () => {
             new LocalRotation(Vec.x(facingAway), Vec.y(facingAway), Vec.z(facingAway), Vec.w(facingAway))]);
         addShadowSettings(awayRig.world);
         addQuadAt(awayRig.world, quad(), 0, IN_FRONT_Z);
-        await step(awayRig, SETTLE_STEPS);
+        await stepGpuWorld(awayRig, SETTLE_STEPS);
         expect(passesLabelled(awayRig.device, SHADOW_PASS_LABEL)).toEqual([]);
         expect(lightShadowSlots(awayRig.device, 1)).toEqual([NO_SHADOW_MAP_SLOT]);
 
@@ -443,7 +371,7 @@ describe("GpuMeshPassSystem shadows", () => {
         addLight(facingRig.world, new RectAreaLight(LIGHT_RANGE), LAMP_Z);
         addShadowSettings(facingRig.world);
         addQuadAt(facingRig.world, quad(), 0, IN_FRONT_Z);
-        await step(facingRig, SETTLE_STEPS);
+        await stepGpuWorld(facingRig, SETTLE_STEPS);
         expect(lastShadowSubmission(facingRig.device).map(instancesDrawn)).toEqual([0, 0, 0, 0, 1, 0]);
         expect([awayRig.errors, facingRig.errors]).toEqual([[], []]);
     });
@@ -461,7 +389,7 @@ describe("GpuMeshPassSystem shadows", () => {
         addSun(world);
         const shadows = addShadowSettings(world);
         addQuadAt(world, quad(), 0, IN_FRONT_Z);
-        await step(rig, SETTLE_STEPS);
+        await stepGpuWorld(rig, SETTLE_STEPS);
         const [pipeline] = shadowPipelines(device);
         expect(shadowPipelines(device).length).toBe(1);
         expect(pipeline.fragment).toBe(undefined);
@@ -469,12 +397,12 @@ describe("GpuMeshPassSystem shadows", () => {
         expect(SHADOW_CASTER_CULL_MODE).toBe("none");
         expect([pipeline.depthStencil?.format, pipeline.depthStencil?.depthCompare, pipeline.depthStencil?.depthBiasSlopeScale]).toEqual([SHADOW_MAP_FORMAT, "less", SLOPE_BIAS]);
         shadows.slopeBias = OTHER_SLOPE_BIAS;
-        await step(rig, SETTLE_STEPS);
+        await stepGpuWorld(rig, SETTLE_STEPS);
         expect(shadowPipelines(device).map(created => created.depthStencil?.depthBiasSlopeScale)).toEqual([SLOPE_BIAS, OTHER_SLOPE_BIAS]);
         shadows.slopeBias = SLOPE_BIAS;
-        await step(rig, EVICT_AFTER_FRAMES + SETTLE_STEPS);
+        await stepGpuWorld(rig, EVICT_AFTER_FRAMES + SETTLE_STEPS);
         shadows.slopeBias = OTHER_SLOPE_BIAS;
-        await step(rig);
+        await stepGpuWorld(rig);
         expect(shadowPipelines(device).map(created => created.depthStencil?.depthBiasSlopeScale)).toEqual([SLOPE_BIAS, OTHER_SLOPE_BIAS, OTHER_SLOPE_BIAS]);
         expect(rig.errors).toEqual([]);
     });
@@ -485,10 +413,10 @@ describe("GpuMeshPassSystem shadows", () => {
         addSun(world);
         const shadows = addShadowSettings(world);
         addQuadAt(world, quad(), 0, IN_FRONT_Z);
-        await step(rig, SETTLE_STEPS);
+        await stepGpuWorld(rig, SETTLE_STEPS);
         expect(texturesLabelled(device, DIRECTIONAL_SHADOW_MAPS_LABEL).length).toBe(1);
         shadows.mapSize = OTHER_MAP_SIZE;
-        await step(rig, SETTLE_STEPS);
+        await stepGpuWorld(rig, SETTLE_STEPS);
         const [first, second] = texturesLabelled(device, DIRECTIONAL_SHADOW_MAPS_LABEL);
         expect(texturesLabelled(device, DIRECTIONAL_SHADOW_MAPS_LABEL).length).toBe(2);
         expect([first.destroyed, second.destroyed]).toEqual([true, false]);
@@ -497,25 +425,25 @@ describe("GpuMeshPassSystem shadows", () => {
 
         addLamp(world, LAMP_Z);
         addLamp(world, LAMP_Z + 1);
-        await step(rig, SETTLE_STEPS);
+        await stepGpuWorld(rig, SETTLE_STEPS);
         const cubes = texturesLabelled(device, POINT_SHADOW_MAPS_LABEL);
         expect(cubes.map(texture => [texture.destroyed, texture.descriptor.size])).toEqual([[false, {width: POINT_MAP_SIZE, height: POINT_MAP_SIZE, depthOrArrayLayers: 2 * CUBE_FACES}]]);
         shadows.maxPointShadows = ONE_CUBE;
-        await step(rig, SETTLE_STEPS);
+        await stepGpuWorld(rig, SETTLE_STEPS);
         expect(texturesLabelled(device, POINT_SHADOW_MAPS_LABEL).map(texture => [texture.destroyed, (texture.descriptor.size as GPUExtent3DDict).depthOrArrayLayers]))
             .toEqual([[true, 2 * CUBE_FACES], [false, CUBE_FACES]]);
         const settled = [device.textures.length, device.buffers.length, device.bindGroups.length];
-        await step(rig, MORE_STEPS);
+        await stepGpuWorld(rig, MORE_STEPS);
         expect([device.textures.length, device.buffers.length, device.bindGroups.length]).toEqual(settled);
 
         world.resources.remove(GpuShadowSettings);
-        await step(rig);
+        await stepGpuWorld(rig);
         expect([DIRECTIONAL_SHADOW_MAPS_BINDING, SPOT_SHADOW_MAPS_BINDING, POINT_SHADOW_MAPS_BINDING].map(binding => boundView(device, binding).texture.descriptor.label))
             .toEqual([NO_SHADOW_MAP_LABEL, NO_SHADOW_MAP_LABEL, NO_SHADOW_MAP_LABEL]);
         expect(lastShadowWords(device)[SHADOWS_MAP_COUNT_OFFSET]).toBe(0);
         expect(lightShadowSlots(device, 3)).toEqual([NO_SHADOW_MAP_SLOT, NO_SHADOW_MAP_SLOT, NO_SHADOW_MAP_SLOT]);
         expect(second.destroyed).toBe(false);
-        await step(rig, EVICT_AFTER_FRAMES + 1);
+        await stepGpuWorld(rig, EVICT_AFTER_FRAMES + 1);
         expect(second.destroyed).toBe(true);
         expect(device.liveTextures().filter(texture => SHADOW_TEXTURE_LABELS.includes(texture.descriptor.label ?? "")).map(texture => texture.descriptor.label)).toEqual([NO_SHADOW_MAP_LABEL]);
         expect(boundView(device, DIRECTIONAL_SHADOW_MAPS_BINDING).texture.descriptor.label).toBe(NO_SHADOW_MAP_LABEL);
@@ -529,7 +457,7 @@ describe("GpuMeshPassSystem shadows", () => {
         const mesh = quad();
         addQuadAt(rig.world, mesh, 0, IN_FRONT_Z);
         addQuadAt(rig.world, mesh, FAR_TO_THE_SIDE_X, IN_FRONT_Z);
-        await step(rig, SETTLE_STEPS);
+        await stepGpuWorld(rig, SETTLE_STEPS);
         expect(instancesDrawn(lastPass(rig.device, SHADOW_PASS_LABEL)!)).toBe(1);
     });
 
@@ -543,12 +471,12 @@ describe("GpuMeshPassSystem shadows", () => {
         const optedOut = addQuadAt(world, mesh, 0, IN_FRONT_Z);
         expect(renderMeshOf(world, casting).castsShadows).toBe(CASTS);
         renderMeshOf(world, optedOut).castsShadows = DOES_NOT_CAST;
-        await step(rig, SETTLE_STEPS);
+        await stepGpuWorld(rig, SETTLE_STEPS);
         expect(rig.errors).toEqual([]);
         expect(instancesDrawn(lastPass(device, SCENE_PASS_LABEL)!)).toBe(2);
         expect(instancesDrawn(lastPass(device, SHADOW_PASS_LABEL)!)).toBe(1);
         renderMeshOf(world, optedOut).castsShadows = CASTS;
-        await step(rig, SETTLE_STEPS);
+        await stepGpuWorld(rig, SETTLE_STEPS);
         expect(instancesDrawn(lastPass(device, SHADOW_PASS_LABEL)!)).toBe(2);
         expect(rig.errors).toEqual([]);
     });
@@ -560,7 +488,7 @@ describe("GpuMeshPassSystem shadows", () => {
         addShadowSettings(world);
         const quadEntity = addQuadAt(world, quad(), 0, IN_FRONT_Z);
         renderMeshOf(world, quadEntity).castsShadows = DOES_NOT_CAST;
-        await step(rig, SETTLE_STEPS);
+        await stepGpuWorld(rig, SETTLE_STEPS);
         expect(rig.errors).toEqual([]);
         expect(passesLabelled(device, SHADOW_PASS_LABEL)).toEqual([]);
         expect(lightShadowSlots(device, 1)).toEqual([NO_SHADOW_MAP_SLOT]);
@@ -578,7 +506,7 @@ describe("GpuMeshPassSystem shadows", () => {
         const optedOut = addQuadAt(world, mesh, 0, IN_FRONT_Z);
         for (const entity of [casting, optedOut]) world.entityManager.removeComponent(entity, WorldSpaceRenderBounds);
         renderMeshOf(world, optedOut).castsShadows = DOES_NOT_CAST;
-        await step(rig, SETTLE_STEPS);
+        await stepGpuWorld(rig, SETTLE_STEPS);
         expect(rig.errors).toEqual([]);
         expect(world.entityManager.hasComponent(optedOut, WorldSpaceRenderBounds)).toBe(false);
         expect(instancesDrawn(lastPass(device, SCENE_PASS_LABEL)!)).toBe(2);
@@ -593,11 +521,11 @@ describe("GpuMeshPassSystem shadows", () => {
         const mesh = meshWithLods();
         const meshSettings = world.resources.insert(Object.assign(new MeshRenderSettings(), {lod: true}));
         addQuadAt(world, mesh, 0, IN_FRONT_Z);
-        await step(rig, SETTLE_STEPS);
+        await stepGpuWorld(rig, SETTLE_STEPS);
         const coarsest = mesh.lods[mesh.lods.length - 1];
         expect(lastPass(device, SHADOW_PASS_LABEL)!.callsOf("drawIndexed").map(call => call.args[0])).toEqual([coarsest.triangleCount * TRIANGLE_CORNERS]);
         meshSettings.lod = false;
-        await step(rig, SETTLE_STEPS);
+        await stepGpuWorld(rig, SETTLE_STEPS);
         expect(lastPass(device, SHADOW_PASS_LABEL)!.callsOf("drawIndexed").map(call => call.args[0])).toEqual([mesh.triangleCount * TRIANGLE_CORNERS]);
     });
 
@@ -608,7 +536,7 @@ describe("GpuMeshPassSystem shadows", () => {
         addLamp(rig.world);
         addShadowSettings(rig.world);
         addQuadAt(rig.world, quad(), 0, IN_FRONT_Z);
-        await step(rig, SETTLE_STEPS);
+        await stepGpuWorld(rig, SETTLE_STEPS);
         expect([DIRECTIONAL_SHADOW_MAPS_LABEL, SPOT_SHADOW_MAPS_LABEL, POINT_SHADOW_MAPS_LABEL].map(label => texturesLabelled(rig.device, label).length)).toEqual([1, 1, 1]);
         expect(liveBufferLabels(rig.device).filter(label => [SHADOWS_LABEL, SHADOW_CASTER_UNIFORMS_LABEL, SHADOW_INSTANCES_LABEL].includes(label)))
             .toEqual([SHADOW_CASTER_UNIFORMS_LABEL, SHADOW_INSTANCES_LABEL, SHADOWS_LABEL]);

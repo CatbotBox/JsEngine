@@ -1,4 +1,4 @@
-import {afterEach, describe, expect, test} from "../../engine/testing/harness";
+import {describe, expect, test} from "../../engine/testing/harness";
 import {MemoryPlatform} from "../../engine/testing/memoryPlatform";
 import {World} from "../../engine/core/world";
 import type {System, SystemCtor} from "../../engine/core/system";
@@ -26,23 +26,19 @@ import {GPU_UI_WORLD_VIEW_PASSES, UiWorldViewGpuPassSystem} from "./uiWorldViewG
 import {GPU_UI_PASSES, UiGpuPassSystem} from "./ui/uiGpuPassSystem";
 import {GPU_PASS_LISTS, GPU_STANDARD_PASSES} from "./gpuStandardPasses";
 import {GPU_SPRITE_PASSES} from "./2d/gpuSpritePassSystem";
-import {ConsoleRecorder} from "./testing/consoleRecorder";
 import {FakeCanvas, FakeCanvasContext, FakeGpuDevice} from "./testing/fakeGpuDevice";
+import {consoleRecorderPerTest} from "./testing/consoleRecording";
 
 const FORMAT: GPUTextureFormat = "bgra8unorm";
 const SIZE = {widthPx: 64, heightPx: 48};
 
-const recorders: ConsoleRecorder[] = [];
-
-afterEach(() => {
-    for (const recorder of recorders.splice(0)) recorder.detach();
-});
+const recordConsole = consoleRecorderPerTest();
 
 function ignore(): void {
 }
 
 function newWorld(): World {
-    recorders.push(new ConsoleRecorder());
+    recordConsole();
     return new World({platform: new MemoryPlatform()});
 }
 

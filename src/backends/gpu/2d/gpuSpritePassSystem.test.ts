@@ -1,4 +1,4 @@
-import {afterEach, describe, expect, test} from "../../../engine/testing/harness";
+import {describe, expect, test} from "../../../engine/testing/harness";
 import {MemoryPlatform} from "../../../engine/testing/memoryPlatform";
 import {DebugWorld, World} from "../../../engine/core";
 import type {Component} from "../../../engine/core";
@@ -23,7 +23,6 @@ import {GpuMeshPassSystem} from "../gpuMeshPassSystem";
 import {GpuMeshPassSettings} from "../gpuMeshPassSettings";
 import {FakeCanvas, FakeCanvasContext, FakeGpuDevice} from "../testing/fakeGpuDevice";
 import type {FakeGpuTexture, FakeRenderPass} from "../testing/fakeGpuDevice";
-import {ConsoleRecorder} from "../testing/consoleRecorder";
 import {GpuSpritePassSystem} from "./gpuSpritePassSystem";
 import {OWN_PAGE_LABEL, SHARED_PAGE_LABEL, SPRITE_ATLAS_PAGE_PX} from "./gpuSpriteAtlas";
 import {
@@ -50,6 +49,8 @@ import {
     SPRITE_PAGE_BIND_GROUP,
     SPRITE_QUAD_VERTICES,
 } from "./shaders/spriteShader";
+import {consoleRecorderPerTest} from "../testing/consoleRecording";
+import {nextTask} from "../testing/gpuTestWorld";
 
 const FORMAT: GPUTextureFormat = "bgra8unorm";
 const OTHER_FORMAT: GPUTextureFormat = "rgba8unorm";
@@ -84,11 +85,7 @@ const WITH_SETTINGS = true;
 function ignore(): void {
 }
 
-const recorders: ConsoleRecorder[] = [];
-
-afterEach(() => {
-    for (const recorder of recorders.splice(0)) recorder.detach();
-});
+const recordConsole = consoleRecorderPerTest();
 
 interface GpuRig {
     readonly world: World;
@@ -118,8 +115,6 @@ function populate(world: World, entities: readonly Component[][], withSettings: 
     if (withSettings) world.resources.insert(Object.assign(new SpritePixelPassSettings(), {maxDepthFade: MAX_DEPTH_FADE}));
     for (const components of entities) em.createEntity(undefined, components);
 }
-
-const nextTask = () => new Promise<void>(done => setTimeout(done, 0));
 
 async function step({world, device}: GpuRig, times: number = SETTLE_STEPS): Promise<void> {
     for (let i = 0; i < times; i++) {
@@ -388,7 +383,7 @@ describe("GpuSpritePassSystem", () => {
     });
 
     test("draws after the mesh pass in the same frame, over the canvas the meshes drew, at the mesh pass's render scale", async () => {
-        recorders.push(new ConsoleRecorder());
+        recordConsole();
         const rig = gpuRig([sprite(checker(), 0, 0, 0)]);
         rig.world.resources.insert(Object.assign(new GpuMeshPassSettings(), {renderScale: DEVICE_RENDER_SCALE}));
         rig.world.entityManager.createEntity("cube", [new RenderMesh(createUnitCubeMesh()), new LocalToWorld(), new LocalPosition(0, 0, 4)]);

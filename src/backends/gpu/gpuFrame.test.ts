@@ -21,6 +21,7 @@ import {OPAQUE_ALPHA, TRANSPARENT_ALPHA} from "../pixels/pixelPacking";
 import {DRAWN_TILE_SIZE_PX} from "../pixels/pixelDrawnTiles";
 import {FakeCanvas, FakeCanvasContext, FakeGpuDevice, FakeGpuTexture} from "./testing/fakeGpuDevice";
 import type {FakeGpuTextureView, FakeRenderPass} from "./testing/fakeGpuDevice";
+import {nextTask} from "./testing/gpuTestWorld";
 
 const FORMAT: GPUTextureFormat = "bgra8unorm";
 const WIDTH = 64, HEIGHT = 32;
@@ -127,8 +128,6 @@ function overlayPipelineLabel(device: FakeGpuDevice, pass: FakeRenderPass): stri
     const pipeline = pass.callsOf("setPipeline")[0]?.args[0] as GPURenderPipelineDescriptor | undefined;
     return device.pipelines.includes(pipeline!) ? pipeline!.label : undefined;
 }
-
-const nextTask = () => new Promise<void>(done => setTimeout(done, 0));
 
 describe("GpuFrame", () => {
     test("finishing a frame without a scene clears the canvas to black, blends the 2D overlay over it and submits once", () => {
