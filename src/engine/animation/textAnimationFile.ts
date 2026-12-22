@@ -1,18 +1,15 @@
-import type {DocumentMigrations} from "../scene/documentMigrations";
 import type {SceneJsonObject} from "../scene/sceneDocument";
 import {
     decodedFrameClips,
     frameAnimationFileErrorOf,
     frameAnimationFileLabel,
-    frameAnimationFileText,
-    migrateFrameAnimationJson,
+    frameAnimationJsonOf,
 } from "./frameClipFile";
 import type {FileErrorOf, FrameAnimationFileKind, FrameClipSource} from "./frameClipFile";
 
 export const TEXT_ANIMATION_FILE_FORMAT = "jsengine-text-animation";
 export const TEXT_ANIMATION_FILE_VERSION = 1;
 export const TEXT_ANIMATION_FILE_SUFFIX = ".textanim.json";
-export const TEXT_ANIMATION_FILE_MIGRATIONS: DocumentMigrations = {currentVersion: TEXT_ANIMATION_FILE_VERSION, steps: []};
 
 export type TextAnimationFrameSource = readonly string[];
 
@@ -26,7 +23,7 @@ export interface TextAnimationSource {
 const TEXT_ANIMATION_FILE_KIND: FrameAnimationFileKind = {
     label: "Text animation",
     format: TEXT_ANIMATION_FILE_FORMAT,
-    migrations: TEXT_ANIMATION_FILE_MIGRATIONS,
+    version: TEXT_ANIMATION_FILE_VERSION,
 };
 
 const FRAMES_KEY = "frames";
@@ -62,20 +59,12 @@ export function isTextAnimationFile(path: string): boolean {
     return path.toLowerCase().endsWith(TEXT_ANIMATION_FILE_SUFFIX);
 }
 
-export function migrateTextAnimationJson(source: unknown, path?: string): SceneJsonObject {
-    return migrateFrameAnimationJson(TEXT_ANIMATION_FILE_KIND, source, path);
-}
-
 export function parseTextAnimationFile(source: unknown, path?: string): TextAnimationSource {
-    const migrated = migrateTextAnimationJson(source, path);
+    const json = frameAnimationJsonOf(TEXT_ANIMATION_FILE_KIND, source, path);
     const label = frameAnimationFileLabel(TEXT_ANIMATION_FILE_KIND, path);
     const errorOf = frameAnimationFileErrorOf(TEXT_ANIMATION_FILE_KIND, path);
-    const frames = decodedTextFrames(migrated[FRAMES_KEY], errorOf);
-    const clips = decodedFrameClips(migrated[CLIPS_KEY], errorOf, (clip, json, key) => withoutFlipX(clip, json, key, label));
+    const frames = decodedTextFrames(json[FRAMES_KEY], errorOf);
+    const clips = decodedFrameClips(json[CLIPS_KEY], errorOf, (clip, json, key) => withoutFlipX(clip, json, key, label));
     checkFrameIndices(clips, frames.length, label);
     return {frames, clips};
-}
-
-export function textAnimationFileText(document: SceneJsonObject): string {
-    return frameAnimationFileText(document);
 }

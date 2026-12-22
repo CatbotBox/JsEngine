@@ -8,10 +8,8 @@ export type {FrameClipSource} from "./frameClipFile";
 export {resolveSpriteAnimation, SpriteAnimation, SpriteAnimationClip} from "./spriteAnimation";
 export {
     isSpriteAnimationFile,
-    migrateSpriteAnimationJson,
     parseSpriteAnimationFile,
     SPRITE_ANIMATION_FILE_FORMAT,
-    SPRITE_ANIMATION_FILE_MIGRATIONS,
     SPRITE_ANIMATION_FILE_SUFFIX,
     SPRITE_ANIMATION_FILE_VERSION,
     spriteAnimationFileText,
@@ -44,13 +42,10 @@ export {resolveTextAnimation, TextAnimation, TextAnimationClip} from "./textAnim
 export type {TextAnimationFrame} from "./textAnimation";
 export {
     isTextAnimationFile,
-    migrateTextAnimationJson,
     parseTextAnimationFile,
     TEXT_ANIMATION_FILE_FORMAT,
-    TEXT_ANIMATION_FILE_MIGRATIONS,
     TEXT_ANIMATION_FILE_SUFFIX,
     TEXT_ANIMATION_FILE_VERSION,
-    textAnimationFileText,
 } from "./textAnimationFile";
 export type {TextAnimationClipSource, TextAnimationFrameSource, TextAnimationSource} from "./textAnimationFile";
 export {TEXT_ANIMATION_ASSET_TYPE, TEXT_ANIMATION_ASSET_TYPE_NAME} from "./textAnimationAssetType";
@@ -81,7 +76,7 @@ export {TWEEN_UI_IMAGE_OPACITY_SYSTEMS, TweenUiImageOpacitySystem} from "./tween
 export {TWEEN_UI_IMAGE_TINT_SYSTEMS, TweenUiImageTintSystem} from "./tweenUiImageTintSystem";
 export {EaseCurve} from "./easeCurve";
 export type {EaseCurveKey} from "./easeCurve";
-export {EASE_CURVE_FILE_FORMAT, EASE_CURVE_FILE_SUFFIX, EASE_CURVE_FILE_VERSION, easeCurveFileJson, easeCurveFileText, isEaseCurveFile, migrateEaseCurveJson, parseEaseCurveFile} from "./easeCurveFile";
+export {EASE_CURVE_FILE_FORMAT, EASE_CURVE_FILE_SUFFIX, EASE_CURVE_FILE_VERSION, easeCurveFileJson, easeCurveFileText, easeCurveJsonOf, isEaseCurveFile, parseEaseCurveFile} from "./easeCurveFile";
 export {EASE_CURVE_ASSET_TYPE, EASE_CURVE_ASSET_TYPE_ENTRY, EASE_CURVE_ASSET_TYPE_NAME} from "./easeCurveAssetType";
 export {TweenCurveComponent} from "./tweenCurveComponent";
 export {TweenPositionCurve} from "./tweenPositionCurve";

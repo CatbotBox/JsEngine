@@ -1,6 +1,4 @@
-import {migrateDocumentJson} from "../scene/documentMigrations";
-import type {DocumentMigrations} from "../scene/documentMigrations";
-import {describeJson, isSceneJsonObject} from "../scene/sceneDocument";
+import {describeJson, isSceneJsonObject, versionedDocumentJson} from "../scene/sceneDocument";
 import type {SceneJsonObject} from "../scene/sceneDocument";
 import type {LoopMode} from "./loopMode";
 import {loopModeSchemaMembers} from "./loopModeSchema";
@@ -15,7 +13,7 @@ export interface FrameClipSource {
 export interface FrameAnimationFileKind {
     readonly label: string;
     readonly format: string;
-    readonly migrations: DocumentMigrations;
+    readonly version: number;
 }
 
 export type FileErrorOf = (key: string, expectation: string, actual: unknown) => Error;
@@ -110,20 +108,8 @@ export function decodedFrameClips<Clip extends FrameClipSource>(json: unknown, e
     return clips;
 }
 
-export function migrateFrameAnimationJson(kind: FrameAnimationFileKind, source: unknown, path: string | undefined): SceneJsonObject {
-    const label = frameAnimationFileLabel(kind, path);
-    let value: unknown;
-    try {
-        value = typeof source === "string" ? JSON.parse(source) as unknown : source;
-    } catch (error) {
-        throw new Error(`${label} is not valid JSON: ${error instanceof Error ? error.message : String(error)}`);
-    }
-    const errorOf = frameAnimationFileErrorOf(kind, path);
-    if (!isSceneJsonObject(value)) throw errorOf("the document", "an object", value);
-    if (value.format !== kind.format) throw errorOf("format", JSON.stringify(kind.format), value.format);
-    const version = value.version;
-    if (typeof version !== "number" || !Number.isSafeInteger(version)) throw errorOf("version", "a whole number", version);
-    return migrateDocumentJson(value, version, kind.migrations, label);
+export function frameAnimationJsonOf(kind: FrameAnimationFileKind, source: unknown, path: string | undefined): SceneJsonObject {
+    return versionedDocumentJson(source, frameAnimationFileLabel(kind, path), kind.format, kind.version);
 }
 
 export function frameAnimationFileText(document: SceneJsonObject): string {

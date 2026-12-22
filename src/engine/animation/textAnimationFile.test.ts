@@ -2,11 +2,9 @@ import {describe, expect, test} from "../testing/harness";
 import {LoopMode} from "./loopMode";
 import {
     isTextAnimationFile,
-    migrateTextAnimationJson,
     parseTextAnimationFile,
     TEXT_ANIMATION_FILE_FORMAT,
     TEXT_ANIMATION_FILE_VERSION,
-    textAnimationFileText,
 } from "./textAnimationFile";
 
 const ANIMATION_PATH = "text/flag.textanim.json";
@@ -47,13 +45,6 @@ describe("text animation files", () => {
         expect(isTextAnimationFile(ANIMATION_PATH)).toBe(true);
         expect(isTextAnimationFile("TEXT/FLAG.TEXTANIM.JSON")).toBe(true);
         expect(isTextAnimationFile("text/flag.spriteanim.json")).toBe(false);
-    });
-
-    test("file text is two-space JSON ending in a newline and parses back", () => {
-        const document = migrateTextAnimationJson(animationFile({frames: FRAMES, clips: [WAVE]}));
-        const text = textAnimationFileText(document);
-        expect(text).toBe(JSON.stringify(document, null, 2) + "\n");
-        expect(parseTextAnimationFile(text)).toEqual(parseTextAnimationFile(animationFile({frames: FRAMES, clips: [WAVE]})));
     });
 
     test("format and version errors name the file", () => {

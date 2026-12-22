@@ -1,8 +1,6 @@
 import {structFields} from "../scene/componentSchemaBuilder";
-import {migrateDocumentJson} from "../scene/documentMigrations";
-import type {DocumentMigrations} from "../scene/documentMigrations";
 import type {StructFieldType} from "../scene/fieldSchema";
-import {describeJson, isSceneJsonObject} from "../scene/sceneDocument";
+import {describeJson, isSceneJsonObject, versionedDocumentJson} from "../scene/sceneDocument";
 import type {SceneJsonObject} from "../scene/sceneDocument";
 import {EaseCurve, easeCurveKeysProblem} from "./easeCurve";
 import type {EaseCurveKey} from "./easeCurve";
@@ -12,7 +10,6 @@ export const EASE_CURVE_FILE_VERSION = 1;
 export const EASE_CURVE_FILE_SUFFIX = ".curve.json";
 export const EASE_CURVE_TYPE_NAME = "EaseCurve";
 export const EASE_CURVE_KEY_TYPE_NAME = "EaseCurveKey";
-export const EASE_CURVE_FILE_MIGRATIONS: DocumentMigrations = {currentVersion: EASE_CURVE_FILE_VERSION, steps: []};
 
 const KEYS_KEY = "keys";
 const FILE_TEXT_INDENT_SPACES = 2;
@@ -90,21 +87,11 @@ export function easeCurveFileText(document: SceneJsonObject): string {
     return JSON.stringify(document, null, FILE_TEXT_INDENT_SPACES) + FILE_TEXT_END;
 }
 
-export function migrateEaseCurveJson(source: unknown, path?: string): SceneJsonObject {
-    let value: unknown;
-    try {
-        value = typeof source === "string" ? JSON.parse(source) as unknown : source;
-    } catch (error) {
-        throw new Error(`${fileLabel(path)} is not valid JSON: ${error instanceof Error ? error.message : String(error)}`);
-    }
-    if (!isSceneJsonObject(value)) throw fileError(path, "the document", "an object", value);
-    if (value.format !== EASE_CURVE_FILE_FORMAT) throw fileError(path, "format", JSON.stringify(EASE_CURVE_FILE_FORMAT), value.format);
-    const version = value.version;
-    if (typeof version !== "number" || !Number.isSafeInteger(version)) throw fileError(path, "version", "a whole number", version);
-    return migrateDocumentJson(value, version, EASE_CURVE_FILE_MIGRATIONS, fileLabel(path));
+export function easeCurveJsonOf(source: unknown, path?: string): SceneJsonObject {
+    return versionedDocumentJson(source, fileLabel(path), EASE_CURVE_FILE_FORMAT, EASE_CURVE_FILE_VERSION);
 }
 
 export function parseEaseCurveFile(source: unknown, path?: string): EaseCurve {
-    const migrated = migrateEaseCurveJson(source, path);
-    return new EaseCurve(decodeEaseCurveKeysJson(migrated, (key, expectation, actual) => fileError(path, key, expectation, actual)), path);
+    const json = easeCurveJsonOf(source, path);
+    return new EaseCurve(decodeEaseCurveKeysJson(json, (key, expectation, actual) => fileError(path, key, expectation, actual)), path);
 }
