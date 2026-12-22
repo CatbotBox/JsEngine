@@ -3,6 +3,7 @@
   "version": "0.1.0",
   "description": "JsEngine's cells, pixels and WebGPU render backends (TypeScript sources, bun only)",
   "type": "commonjs",
+  "sideEffects": false,
   "engines": {
     "bun": ">=1.4.4"
   },
