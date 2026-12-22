@@ -1,14 +1,16 @@
 import type {World} from "@jsengine/engine/core";
-import type {Random} from "@jsengine/engine/math";
+import {Random} from "@jsengine/engine/math";
 import {DataAssets, dataAssetPathOf, requirePrefab} from "@jsengine/engine/scene";
 import type {Customer} from "./components";
 import {CONFIG_FILE} from "./configFile";
 import {difficultyAt, difficultyOf} from "./runOptions";
 import {showSalePopup} from "./salePopup";
+import {eventOf, highestPriceFactorOf, kindWeightOf, restockCostOf, rollDay} from "./shopEvents";
 import {addShopRecord, FIRST_RANK, NOT_RANKED, recordTableOf} from "./shopRecords";
 import type {ShopRecordBook} from "./shopRecords";
 import {forgetSavedShop, loadShopRecords, restoreSavedShop, saveShop, saveShopRecords} from "./shopSave";
 import {playShopSound} from "./shopSounds";
+import {availableUpgradesOf, isItemUnlocked, meetsRequirement, shelfCapacityOf, upgradeTotalsOf} from "./shopUpgrades";
 import {ShopConfig, ShopPhase, ShopState} from "../generated/config";
 import type {CustomerKind, Difficulty} from "../generated/config";
 
@@ -19,7 +21,7 @@ const ONE = 1;
 const LOWEST_OFFER_GOLD = 1;
 const NO_ITEM = -1;
 const SALE_POPUP_PREFAB_FIELD = "salePopupPrefab";
-const RANK_NUMBER_OFFSET = 1;
+const LAST_OFFSET = 1;
 
 export const NO_RECORD = 0;
 
@@ -31,12 +33,13 @@ export const AskOutcome = {
 
 export type AskOutcome = typeof AskOutcome[keyof typeof AskOutcome];
 
-export interface DaySummary {
-    readonly title: string;
-    readonly text: string;
-    readonly buttonLabel: string;
-    readonly startsOver: boolean;
-}
+export const UpgradeOutcome = {
+    Bought: "bought",
+    NotEnoughGold: "notEnoughGold",
+    Unavailable: "unavailable",
+} as const;
+
+export type UpgradeOutcome = typeof UpgradeOutcome[keyof typeof UpgradeOutcome];
 
 export function itemName(world: World, item: number): string {
     return world.resources.get(ShopConfig).items[item]?.name ?? "";
@@ -77,32 +80,48 @@ export function wantedItemsOf(config: ShopConfig, kind: CustomerKind): number[] 
     });
 }
 
+function unlockedWantsOf(config: ShopConfig, state: ShopState, kind: CustomerKind): number[] {
+    return wantedItemsOf(config, kind).filter(item => isItemUnlocked(config, state, item));
+}
+
+function visitingKindsOf(config: ShopConfig, state: ShopState): number[] {
+    const visiting: number[] = [];
+    config.customerKinds.forEach((kind, index) => {
+        if (meetsRequirement(state, kind.requires) && unlockedWantsOf(config, state, kind).length !== NONE) visiting.push(index);
+    });
+    return visiting;
+}
+
 export function requireValidCustomerKinds(config: ShopConfig): void {
     if (config.customerKinds.length === NONE) throw new Error(`${CONFIG_FILE}: customerKinds is empty`);
     if (!config.customerKinds.some(kind => kind.weight > NONE)) throw new Error(`${CONFIG_FILE}: no customer kind has a weight above 0`);
     for (const kind of config.customerKinds) wantedItemsOf(config, kind);
+    const opensWithVisitors = config.customerKinds.some(kind => kind.weight > NONE && kind.requires === undefined
+        && wantedItemsOf(config, kind).some(item => config.items[item].requires === undefined));
+    if (!opensWithVisitors) throw new Error(`${CONFIG_FILE}: no customer kind visits a new shop: give one kind a weight above 0, no requires and an item that needs no upgrade`);
 }
 
-function pickedKindOf(config: ShopConfig, random: Random): number {
-    const kinds = config.customerKinds;
-    const totalWeight = kinds.reduce((total, kind) => total + Math.max(NONE, kind.weight), NONE);
-    let remainingWeight = random.next() * totalWeight;
-    for (let kind = 0; kind < kinds.length; kind++) {
-        remainingWeight -= Math.max(NONE, kinds[kind].weight);
-        if (remainingWeight < NONE) return kind;
+function pickedKindOf(config: ShopConfig, state: ShopState, random: Random): number {
+    const kinds = visitingKindsOf(config, state);
+    if (kinds.length === NONE) throw new Error(`${CONFIG_FILE}: no customer kind can visit the shop with its upgrades (${state.upgrades.join(", ")})`);
+    const weights = kinds.map(kind => kindWeightOf(config, state, kind));
+    let remainingWeight = random.next() * weights.reduce((total, weight) => total + weight, NONE);
+    for (let index = 0; index < kinds.length; index++) {
+        remainingWeight -= weights[index];
+        if (remainingWeight < NONE) return kinds[index];
     }
-    return kinds.length - ONE;
+    return kinds[kinds.length - LAST_OFFSET];
 }
 
-export function rollCustomer(config: ShopConfig, random: Random, customer: Customer): CustomerKind {
-    customer.kind = pickedKindOf(config, random);
+export function rollCustomer(config: ShopConfig, state: ShopState, random: Random, customer: Customer): CustomerKind {
+    customer.kind = pickedKindOf(config, state, random);
     const kind = config.customerKinds[customer.kind];
-    const wanted = wantedItemsOf(config, kind);
+    const wanted = unlockedWantsOf(config, state, kind);
     customer.item = wanted[random.indexBelow(wanted.length)];
-    const price = config.items[customer.item].price;
-    customer.highestPrice = Math.max(LOWEST_OFFER_GOLD, Math.round(price * random.between(kind.limitFraction.lowest, kind.limitFraction.highest)));
+    const price = config.items[customer.item].price, priceFactor = highestPriceFactorOf(config, state, customer.item);
+    customer.highestPrice = Math.max(LOWEST_OFFER_GOLD, Math.round(price * priceFactor * random.between(kind.limitFraction.lowest, kind.limitFraction.highest)));
     customer.offer = Math.min(customer.highestPrice, Math.max(LOWEST_OFFER_GOLD, Math.round(customer.highestPrice * random.between(kind.openingFraction.lowest, kind.openingFraction.highest))));
-    customer.patience = kind.patience.fewest + random.indexBelow(kind.patience.most - kind.patience.fewest + ONE);
+    customer.patience = kind.patience.fewest + random.indexBelow(kind.patience.most - kind.patience.fewest + ONE) + upgradeTotalsOf(config, state).patience;
     customer.reply = "";
     customer.leaving = false;
     return kind;
@@ -163,20 +182,43 @@ export function buyStock(world: World, item: number): void {
     const config = world.resources.get(ShopConfig), state = world.resources.get(ShopState);
     const shopItem = config.items[item];
     if (shopItem === undefined) return;
-    if (stockOf(state, item) >= config.shelfCapacity) {
-        state.message = `The ${shopItem.name} shelf is full (${config.shelfCapacity}).`;
+    if (!isItemUnlocked(config, state, item)) {
+        state.message = `${shopItem.name} needs the ${shopItem.requires} upgrade.`;
         return;
     }
-    if (state.gold < shopItem.cost) {
-        state.message = `Not enough gold for ${shopItem.name} (${shopItem.cost}g).`;
+    const capacity = shelfCapacityOf(config, state), cost = restockCostOf(config, state, item);
+    if (stockOf(state, item) >= capacity) {
+        state.message = `The ${shopItem.name} shelf is full (${capacity}).`;
         return;
     }
-    state.gold -= shopItem.cost;
-    state.spentToday += shopItem.cost;
+    if (state.gold < cost) {
+        state.message = `Not enough gold for ${shopItem.name} (${cost}g).`;
+        return;
+    }
+    state.gold -= cost;
+    state.spentToday += cost;
     state.stock = withStockChanged(state.stock, item, ONE);
-    record(world, `Bought ${shopItem.name} for ${shopItem.cost}g.`);
+    record(world, `Bought ${shopItem.name} for ${cost}g.`);
     playShopSound(world, config.sounds.restock);
     saveShop(world);
+}
+
+export function buyUpgrade(world: World, upgrade: number): UpgradeOutcome {
+    const config = world.resources.get(ShopConfig), state = world.resources.get(ShopState);
+    const chosen = config.upgrades[upgrade];
+    if (chosen === undefined || state.phase !== ShopPhase.DayOver || !availableUpgradesOf(config, state).includes(upgrade)) return UpgradeOutcome.Unavailable;
+    if (state.gold < chosen.cost) {
+        state.message = `Not enough gold for ${chosen.name} (${chosen.cost}g).`;
+        state.upgradeNotice = state.message;
+        return UpgradeOutcome.NotEnoughGold;
+    }
+    state.gold -= chosen.cost;
+    state.upgrades = [...state.upgrades, chosen.name];
+    record(world, `Bought ${chosen.name} for ${chosen.cost}g.`);
+    state.upgradeNotice = state.message;
+    playShopSound(world, config.sounds.restock);
+    saveShop(world);
+    return UpgradeOutcome.Bought;
 }
 
 export function bestDaysIn(book: ShopRecordBook, difficulty: Difficulty): number {
@@ -223,7 +265,7 @@ export function closeDay(world: World): void {
 }
 
 export function openNextDay(world: World): void {
-    const state = world.resources.get(ShopState);
+    const config = world.resources.get(ShopConfig), state = world.resources.get(ShopState);
     if (state.phase !== ShopPhase.DayOver) return;
     state.day++;
     state.customersServed = NONE;
@@ -232,8 +274,11 @@ export function openNextDay(world: World): void {
     state.spentToday = NONE;
     state.rentPaid = NONE;
     state.ledger = [];
+    state.upgradeNotice = "";
+    rollDay(config, state, world.resources.getOrCreate(Random));
     state.phase = ShopPhase.Waiting;
-    state.message = `Day ${state.day}: rent tonight is ${rentDueOn(difficultyOf(world), state.day)}g.`;
+    const rent = rentDueOn(difficultyOf(world), state.day), event = eventOf(config, state);
+    state.message = event === undefined ? `Day ${state.day}: rent tonight is ${rent}g.` : `Day ${state.day}: ${event.name}. Rent tonight is ${rent}g.`;
     saveShop(world);
 }
 
@@ -268,41 +313,4 @@ export function continueSavedShop(world: World): void {
 
 export function daysText(count: number): string {
     return count === ONE ? `${count} day` : `${count} days`;
-}
-
-function bestDaysPart(state: ShopState): string {
-    return state.bestDays === NO_RECORD ? "" : `   Best: ${daysText(state.bestDays)}`;
-}
-
-function rankLine(state: ShopState, difficulty: Difficulty, tableSize: number): string {
-    if (state.recordRank === NOT_RANKED) return `Not in the ${difficulty.name} top ${tableSize}${bestDaysPart(state)}`;
-    const rank = `Rank #${state.recordRank + RANK_NUMBER_OFFSET} on ${difficulty.name}`;
-    return state.recordRank === FIRST_RANK ? `${rank}   New best!` : `${rank}${bestDaysPart(state)}`;
-}
-
-export function daySummaryOf(world: World): DaySummary {
-    const config = world.resources.get(ShopConfig), state = world.resources.get(ShopState), difficulty = difficultyOf(world);
-    const takings = `Sales: ${state.salesToday}   Earned: ${state.earnedToday}g   Restocking: ${state.spentToday}g`;
-    if (state.phase === ShopPhase.Bankrupt) {
-        return {
-            title: `Day ${state.day}: bankrupt (${difficulty.name})`,
-            text: `${takings}\nRent due: ${rentDueOn(difficulty, state.day)}g   Gold: ${state.gold}g`,
-            buttonLabel: " Start a new shop ",
-            startsOver: true,
-        };
-    }
-    if (state.phase === ShopPhase.Won) {
-        return {
-            title: `Day ${state.day}: the shop is yours! (${difficulty.name})`,
-            text: `You bought the deed (${difficulty.deedGold}g) in ${daysText(state.day)}.\nGold left: ${state.gold}g   ${rankLine(state, difficulty, config.recordsPerDifficulty)}\n\n${takings}\nRent paid: ${state.rentPaid}g   Profit: ${signedGold(profitToday(state))}g`,
-            buttonLabel: " Start a new shop ",
-            startsOver: true,
-        };
-    }
-    return {
-        title: `Day ${state.day} is over (${difficulty.name})`,
-        text: `${takings}\nRent paid: ${state.rentPaid}g   Profit: ${signedGold(profitToday(state))}g   Gold left: ${state.gold}g\nDeed: ${state.gold}/${difficulty.deedGold}g, ${difficulty.deedGold - state.gold}g to go`,
-        buttonLabel: " Open the next day ",
-        startsOver: false,
-    };
 }

@@ -6,6 +6,8 @@ import type {UiClickEvent} from "@jsengine/engine/ui";
 import {ShopMenuButton} from "./components";
 import type {ShopMenuAction} from "./components";
 
+export type ButtonTest = (world: World, entity: Entity) => boolean;
+
 const NO_CLICKS: readonly UiClickEvent[] = [];
 const NOT_FOUND = -1;
 const FIRST_BUTTON = 0;
@@ -37,18 +39,26 @@ export function focusedMenuAction(world: World): ShopMenuAction | undefined {
     return enabledMenuActionOf(world, world.resources.getOrCreate(UiFocus).focused);
 }
 
-function enabledButtonsWithin(world: World, menuRoot: Entity, order: Entity[]): void {
+function isEnabledMenuButton(world: World, entity: Entity): boolean {
+    return enabledMenuActionOf(world, entity) !== undefined;
+}
+
+function buttonsWithin(world: World, menuRoot: Entity, order: Entity[], isButton: ButtonTest): void {
     order.length = 0;
     const tree = world.resources.tryGet(UiTreeIndex);
     const menuNode = tree?.indexOf(menuRoot) ?? NOT_IN_TREE;
     if (tree === undefined || menuNode === NOT_IN_TREE) return;
     for (let node = menuNode; node < tree.subtreeEnd[menuNode]; node++) {
-        if (enabledMenuActionOf(world, tree.entities[node]) !== undefined) order.push(tree.entities[node]);
+        if (isButton(world, tree.entities[node])) order.push(tree.entities[node]);
     }
 }
 
 export function moveMenuFocus(world: World, menuRoot: Entity, steps: number, order: Entity[]): void {
-    enabledButtonsWithin(world, menuRoot, order);
+    moveFocusAmong(world, menuRoot, steps, order, isEnabledMenuButton);
+}
+
+export function moveFocusAmong(world: World, menuRoot: Entity, steps: number, order: Entity[], isButton: ButtonTest): void {
+    buttonsWithin(world, menuRoot, order, isButton);
     if (order.length === 0 || steps === NO_STEPS) return;
     const focus = world.resources.getOrCreate(UiFocus);
     const current = order.indexOf(focus.focused);
@@ -57,7 +67,7 @@ export function moveMenuFocus(world: World, menuRoot: Entity, steps: number, ord
 }
 
 export function focusFirstMenuButton(world: World, menuRoot: Entity, order: Entity[]): boolean {
-    enabledButtonsWithin(world, menuRoot, order);
+    buttonsWithin(world, menuRoot, order, isEnabledMenuButton);
     if (order.length === 0) return false;
     world.resources.getOrCreate(UiFocus).focus(order[FIRST_BUTTON]);
     return true;

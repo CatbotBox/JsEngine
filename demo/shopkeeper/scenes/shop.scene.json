@@ -225,13 +225,13 @@
     },
     {
       "id": 5,
-      "name": "shelf -17",
+      "name": "shelf left",
       "enabled": true,
       "components": {
         "LocalPosition": {
           "xyz": [
-            -17,
-            -13,
+            -19,
+            -14,
             7
           ]
         },
@@ -240,6 +240,56 @@
         "Sprite": {
           "image": {
             "rows": [
+              "p               p",
+              "p               p",
+              "p               p",
+              "sssssssssssssssss",
+              "p               p",
+              "p               p",
+              "p               p",
+              "sssssssssssssssss",
+              "p               p",
+              "p               p",
+              "p               p",
+              "sssssssssssssssss"
+            ],
+            "palette": [
+              {
+                "char": "s",
+                "rgb": "#a07040"
+              },
+              {
+                "char": "p",
+                "rgb": "#704828"
+              }
+            ]
+          },
+          "tint": "#ffffff",
+          "opacity": 1
+        }
+      }
+    },
+    {
+      "id": 14,
+      "name": "shelf right",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            3,
+            -14,
+            7
+          ]
+        },
+        "LocalToWorld": {},
+        "RenderBounds": {},
+        "Sprite": {
+          "image": {
+            "rows": [
+              "p               p",
+              "p               p",
+              "p               p",
+              "sssssssssssssssss",
               "p               p",
               "p               p",
               "p               p",
@@ -267,13 +317,13 @@
     },
     {
       "id": 6,
-      "name": "item 0 slot 0",
+      "name": "Potion slot 0",
       "enabled": true,
       "components": {
         "LocalPosition": {
           "xyz": [
-            -23,
-            -15,
+            -25,
+            -14,
             6
           ]
         },
@@ -308,13 +358,13 @@
     },
     {
       "id": 7,
-      "name": "item 0 slot 1",
+      "name": "Potion slot 1",
       "enabled": true,
       "components": {
         "LocalPosition": {
           "xyz": [
-            -19,
-            -15,
+            -21,
+            -14,
             6
           ]
         },
@@ -349,13 +399,13 @@
     },
     {
       "id": 8,
-      "name": "item 0 slot 2",
+      "name": "Potion slot 2",
       "enabled": true,
       "components": {
         "LocalPosition": {
           "xyz": [
-            -15,
-            -15,
+            -17,
+            -14,
             6
           ]
         },
@@ -390,13 +440,13 @@
     },
     {
       "id": 9,
-      "name": "item 0 slot 3",
+      "name": "Potion slot 3",
       "enabled": true,
       "components": {
         "LocalPosition": {
           "xyz": [
-            -11,
-            -15,
+            -13,
+            -14,
             6
           ]
         },
@@ -430,14 +480,178 @@
       }
     },
     {
-      "id": 10,
-      "name": "item 1 slot 0",
+      "id": 61,
+      "name": "Potion slot 4",
       "enabled": true,
       "components": {
         "LocalPosition": {
           "xyz": [
             -23,
+            -15,
+            7.5
+          ]
+        },
+        "LocalToWorld": {},
+        "RenderBounds": {},
+        "Sprite": {
+          "image": {
+            "rows": [
+              " k ",
+              "rrr",
+              "rrr"
+            ],
+            "palette": [
+              {
+                "char": "k",
+                "rgb": "#c0a080"
+              },
+              {
+                "char": "r",
+                "rgb": "#d04070"
+              }
+            ]
+          },
+          "tint": "#a8a8a8",
+          "opacity": 1
+        },
+        "ShelfItem": {
+          "item": 0,
+          "slot": 4
+        }
+      }
+    },
+    {
+      "id": 62,
+      "name": "Potion slot 5",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            -19,
+            -15,
+            7.5
+          ]
+        },
+        "LocalToWorld": {},
+        "RenderBounds": {},
+        "Sprite": {
+          "image": {
+            "rows": [
+              " k ",
+              "rrr",
+              "rrr"
+            ],
+            "palette": [
+              {
+                "char": "k",
+                "rgb": "#c0a080"
+              },
+              {
+                "char": "r",
+                "rgb": "#d04070"
+              }
+            ]
+          },
+          "tint": "#a8a8a8",
+          "opacity": 1
+        },
+        "ShelfItem": {
+          "item": 0,
+          "slot": 5
+        }
+      }
+    },
+    {
+      "id": 63,
+      "name": "Potion slot 6",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            -15,
+            -15,
+            7.5
+          ]
+        },
+        "LocalToWorld": {},
+        "RenderBounds": {},
+        "Sprite": {
+          "image": {
+            "rows": [
+              " k ",
+              "rrr",
+              "rrr"
+            ],
+            "palette": [
+              {
+                "char": "k",
+                "rgb": "#c0a080"
+              },
+              {
+                "char": "r",
+                "rgb": "#d04070"
+              }
+            ]
+          },
+          "tint": "#a8a8a8",
+          "opacity": 1
+        },
+        "ShelfItem": {
+          "item": 0,
+          "slot": 6
+        }
+      }
+    },
+    {
+      "id": 64,
+      "name": "Potion slot 7",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
             -11,
+            -15,
+            7.5
+          ]
+        },
+        "LocalToWorld": {},
+        "RenderBounds": {},
+        "Sprite": {
+          "image": {
+            "rows": [
+              " k ",
+              "rrr",
+              "rrr"
+            ],
+            "palette": [
+              {
+                "char": "k",
+                "rgb": "#c0a080"
+              },
+              {
+                "char": "r",
+                "rgb": "#d04070"
+              }
+            ]
+          },
+          "tint": "#a8a8a8",
+          "opacity": 1
+        },
+        "ShelfItem": {
+          "item": 0,
+          "slot": 7
+        }
+      }
+    },
+    {
+      "id": 10,
+      "name": "Bread slot 0",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            -25,
+            -10,
             6
           ]
         },
@@ -472,13 +686,13 @@
     },
     {
       "id": 11,
-      "name": "item 1 slot 1",
+      "name": "Bread slot 1",
       "enabled": true,
       "components": {
         "LocalPosition": {
           "xyz": [
-            -19,
-            -11,
+            -21,
+            -10,
             6
           ]
         },
@@ -513,13 +727,13 @@
     },
     {
       "id": 12,
-      "name": "item 1 slot 2",
+      "name": "Bread slot 2",
       "enabled": true,
       "components": {
         "LocalPosition": {
           "xyz": [
-            -15,
-            -11,
+            -17,
+            -10,
             6
           ]
         },
@@ -554,13 +768,13 @@
     },
     {
       "id": 13,
-      "name": "item 1 slot 3",
+      "name": "Bread slot 3",
       "enabled": true,
       "components": {
         "LocalPosition": {
           "xyz": [
-            -11,
-            -11,
+            -13,
+            -10,
             6
           ]
         },
@@ -594,15 +808,15 @@
       }
     },
     {
-      "id": 14,
-      "name": "shelf 2",
+      "id": 65,
+      "name": "Bread slot 4",
       "enabled": true,
       "components": {
         "LocalPosition": {
           "xyz": [
-            2,
-            -13,
-            7
+            -23,
+            -11,
+            7.5
           ]
         },
         "LocalToWorld": {},
@@ -610,40 +824,162 @@
         "Sprite": {
           "image": {
             "rows": [
-              "p               p",
-              "p               p",
-              "p               p",
-              "sssssssssssssssss",
-              "p               p",
-              "p               p",
-              "p               p",
-              "sssssssssssssssss"
+              "   ",
+              "bbb",
+              "BBB"
             ],
             "palette": [
               {
-                "char": "s",
-                "rgb": "#a07040"
+                "char": "b",
+                "rgb": "#e0b060"
               },
               {
-                "char": "p",
-                "rgb": "#704828"
+                "char": "B",
+                "rgb": "#b07830"
               }
             ]
           },
-          "tint": "#ffffff",
+          "tint": "#a8a8a8",
           "opacity": 1
+        },
+        "ShelfItem": {
+          "item": 1,
+          "slot": 4
+        }
+      }
+    },
+    {
+      "id": 66,
+      "name": "Bread slot 5",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            -19,
+            -11,
+            7.5
+          ]
+        },
+        "LocalToWorld": {},
+        "RenderBounds": {},
+        "Sprite": {
+          "image": {
+            "rows": [
+              "   ",
+              "bbb",
+              "BBB"
+            ],
+            "palette": [
+              {
+                "char": "b",
+                "rgb": "#e0b060"
+              },
+              {
+                "char": "B",
+                "rgb": "#b07830"
+              }
+            ]
+          },
+          "tint": "#a8a8a8",
+          "opacity": 1
+        },
+        "ShelfItem": {
+          "item": 1,
+          "slot": 5
+        }
+      }
+    },
+    {
+      "id": 67,
+      "name": "Bread slot 6",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            -15,
+            -11,
+            7.5
+          ]
+        },
+        "LocalToWorld": {},
+        "RenderBounds": {},
+        "Sprite": {
+          "image": {
+            "rows": [
+              "   ",
+              "bbb",
+              "BBB"
+            ],
+            "palette": [
+              {
+                "char": "b",
+                "rgb": "#e0b060"
+              },
+              {
+                "char": "B",
+                "rgb": "#b07830"
+              }
+            ]
+          },
+          "tint": "#a8a8a8",
+          "opacity": 1
+        },
+        "ShelfItem": {
+          "item": 1,
+          "slot": 6
+        }
+      }
+    },
+    {
+      "id": 68,
+      "name": "Bread slot 7",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            -11,
+            -11,
+            7.5
+          ]
+        },
+        "LocalToWorld": {},
+        "RenderBounds": {},
+        "Sprite": {
+          "image": {
+            "rows": [
+              "   ",
+              "bbb",
+              "BBB"
+            ],
+            "palette": [
+              {
+                "char": "b",
+                "rgb": "#e0b060"
+              },
+              {
+                "char": "B",
+                "rgb": "#b07830"
+              }
+            ]
+          },
+          "tint": "#a8a8a8",
+          "opacity": 1
+        },
+        "ShelfItem": {
+          "item": 1,
+          "slot": 7
         }
       }
     },
     {
       "id": 15,
-      "name": "item 2 slot 0",
+      "name": "Rope slot 0",
       "enabled": true,
       "components": {
         "LocalPosition": {
           "xyz": [
-            -4,
-            -15,
+            -3,
+            -14,
             6
           ]
         },
@@ -674,13 +1010,13 @@
     },
     {
       "id": 16,
-      "name": "item 2 slot 1",
+      "name": "Rope slot 1",
       "enabled": true,
       "components": {
         "LocalPosition": {
           "xyz": [
-            0,
-            -15,
+            1,
+            -14,
             6
           ]
         },
@@ -711,13 +1047,13 @@
     },
     {
       "id": 17,
-      "name": "item 2 slot 2",
+      "name": "Rope slot 2",
       "enabled": true,
       "components": {
         "LocalPosition": {
           "xyz": [
-            4,
-            -15,
+            5,
+            -14,
             6
           ]
         },
@@ -748,13 +1084,13 @@
     },
     {
       "id": 18,
-      "name": "item 2 slot 3",
+      "name": "Rope slot 3",
       "enabled": true,
       "components": {
         "LocalPosition": {
           "xyz": [
-            8,
-            -15,
+            9,
+            -14,
             6
           ]
         },
@@ -784,14 +1120,162 @@
       }
     },
     {
-      "id": 19,
-      "name": "item 3 slot 0",
+      "id": 69,
+      "name": "Rope slot 4",
       "enabled": true,
       "components": {
         "LocalPosition": {
           "xyz": [
-            -4,
-            -11,
+            -1,
+            -15,
+            7.5
+          ]
+        },
+        "LocalToWorld": {},
+        "RenderBounds": {},
+        "Sprite": {
+          "image": {
+            "rows": [
+              "ooo",
+              "o o",
+              "ooo"
+            ],
+            "palette": [
+              {
+                "char": "o",
+                "rgb": "#c8a878"
+              }
+            ]
+          },
+          "tint": "#a8a8a8",
+          "opacity": 1
+        },
+        "ShelfItem": {
+          "item": 2,
+          "slot": 4
+        }
+      }
+    },
+    {
+      "id": 70,
+      "name": "Rope slot 5",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            3,
+            -15,
+            7.5
+          ]
+        },
+        "LocalToWorld": {},
+        "RenderBounds": {},
+        "Sprite": {
+          "image": {
+            "rows": [
+              "ooo",
+              "o o",
+              "ooo"
+            ],
+            "palette": [
+              {
+                "char": "o",
+                "rgb": "#c8a878"
+              }
+            ]
+          },
+          "tint": "#a8a8a8",
+          "opacity": 1
+        },
+        "ShelfItem": {
+          "item": 2,
+          "slot": 5
+        }
+      }
+    },
+    {
+      "id": 71,
+      "name": "Rope slot 6",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            7,
+            -15,
+            7.5
+          ]
+        },
+        "LocalToWorld": {},
+        "RenderBounds": {},
+        "Sprite": {
+          "image": {
+            "rows": [
+              "ooo",
+              "o o",
+              "ooo"
+            ],
+            "palette": [
+              {
+                "char": "o",
+                "rgb": "#c8a878"
+              }
+            ]
+          },
+          "tint": "#a8a8a8",
+          "opacity": 1
+        },
+        "ShelfItem": {
+          "item": 2,
+          "slot": 6
+        }
+      }
+    },
+    {
+      "id": 72,
+      "name": "Rope slot 7",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            11,
+            -15,
+            7.5
+          ]
+        },
+        "LocalToWorld": {},
+        "RenderBounds": {},
+        "Sprite": {
+          "image": {
+            "rows": [
+              "ooo",
+              "o o",
+              "ooo"
+            ],
+            "palette": [
+              {
+                "char": "o",
+                "rgb": "#c8a878"
+              }
+            ]
+          },
+          "tint": "#a8a8a8",
+          "opacity": 1
+        },
+        "ShelfItem": {
+          "item": 2,
+          "slot": 7
+        }
+      }
+    },
+    {
+      "id": 19,
+      "name": "Lantern slot 0",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            -3,
+            -10,
             6
           ]
         },
@@ -826,13 +1310,13 @@
     },
     {
       "id": 20,
-      "name": "item 3 slot 1",
+      "name": "Lantern slot 1",
       "enabled": true,
       "components": {
         "LocalPosition": {
           "xyz": [
-            0,
-            -11,
+            1,
+            -10,
             6
           ]
         },
@@ -867,13 +1351,13 @@
     },
     {
       "id": 21,
-      "name": "item 3 slot 2",
+      "name": "Lantern slot 2",
       "enabled": true,
       "components": {
         "LocalPosition": {
           "xyz": [
-            4,
-            -11,
+            5,
+            -10,
             6
           ]
         },
@@ -908,13 +1392,13 @@
     },
     {
       "id": 22,
-      "name": "item 3 slot 3",
+      "name": "Lantern slot 3",
       "enabled": true,
       "components": {
         "LocalPosition": {
           "xyz": [
-            8,
-            -11,
+            9,
+            -10,
             6
           ]
         },
@@ -948,13 +1432,1591 @@
       }
     },
     {
+      "id": 73,
+      "name": "Lantern slot 4",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            -1,
+            -11,
+            7.5
+          ]
+        },
+        "LocalToWorld": {},
+        "RenderBounds": {},
+        "Sprite": {
+          "image": {
+            "rows": [
+              " k ",
+              "kyk",
+              "kyk"
+            ],
+            "palette": [
+              {
+                "char": "k",
+                "rgb": "#404040"
+              },
+              {
+                "char": "y",
+                "rgb": "#f0d040"
+              }
+            ]
+          },
+          "tint": "#a8a8a8",
+          "opacity": 1
+        },
+        "ShelfItem": {
+          "item": 3,
+          "slot": 4
+        }
+      }
+    },
+    {
+      "id": 74,
+      "name": "Lantern slot 5",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            3,
+            -11,
+            7.5
+          ]
+        },
+        "LocalToWorld": {},
+        "RenderBounds": {},
+        "Sprite": {
+          "image": {
+            "rows": [
+              " k ",
+              "kyk",
+              "kyk"
+            ],
+            "palette": [
+              {
+                "char": "k",
+                "rgb": "#404040"
+              },
+              {
+                "char": "y",
+                "rgb": "#f0d040"
+              }
+            ]
+          },
+          "tint": "#a8a8a8",
+          "opacity": 1
+        },
+        "ShelfItem": {
+          "item": 3,
+          "slot": 5
+        }
+      }
+    },
+    {
+      "id": 75,
+      "name": "Lantern slot 6",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            7,
+            -11,
+            7.5
+          ]
+        },
+        "LocalToWorld": {},
+        "RenderBounds": {},
+        "Sprite": {
+          "image": {
+            "rows": [
+              " k ",
+              "kyk",
+              "kyk"
+            ],
+            "palette": [
+              {
+                "char": "k",
+                "rgb": "#404040"
+              },
+              {
+                "char": "y",
+                "rgb": "#f0d040"
+              }
+            ]
+          },
+          "tint": "#a8a8a8",
+          "opacity": 1
+        },
+        "ShelfItem": {
+          "item": 3,
+          "slot": 6
+        }
+      }
+    },
+    {
+      "id": 76,
+      "name": "Lantern slot 7",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            11,
+            -11,
+            7.5
+          ]
+        },
+        "LocalToWorld": {},
+        "RenderBounds": {},
+        "Sprite": {
+          "image": {
+            "rows": [
+              " k ",
+              "kyk",
+              "kyk"
+            ],
+            "palette": [
+              {
+                "char": "k",
+                "rgb": "#404040"
+              },
+              {
+                "char": "y",
+                "rgb": "#f0d040"
+              }
+            ]
+          },
+          "tint": "#a8a8a8",
+          "opacity": 1
+        },
+        "ShelfItem": {
+          "item": 3,
+          "slot": 7
+        }
+      }
+    },
+    {
+      "id": 77,
+      "name": "Herbs slot 0",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            -25,
+            -18,
+            6
+          ]
+        },
+        "LocalToWorld": {},
+        "RenderBounds": {},
+        "Sprite": {
+          "image": {
+            "rows": [
+              "g g",
+              "GgG",
+              " t "
+            ],
+            "palette": [
+              {
+                "char": "g",
+                "rgb": "#7cc050"
+              },
+              {
+                "char": "G",
+                "rgb": "#3f7a3a"
+              },
+              {
+                "char": "t",
+                "rgb": "#b08850"
+              }
+            ]
+          },
+          "tint": "#ffffff",
+          "opacity": 1
+        },
+        "ShelfItem": {
+          "item": 4,
+          "slot": 0
+        }
+      }
+    },
+    {
+      "id": 78,
+      "name": "Herbs slot 1",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            -21,
+            -18,
+            6
+          ]
+        },
+        "LocalToWorld": {},
+        "RenderBounds": {},
+        "Sprite": {
+          "image": {
+            "rows": [
+              "g g",
+              "GgG",
+              " t "
+            ],
+            "palette": [
+              {
+                "char": "g",
+                "rgb": "#7cc050"
+              },
+              {
+                "char": "G",
+                "rgb": "#3f7a3a"
+              },
+              {
+                "char": "t",
+                "rgb": "#b08850"
+              }
+            ]
+          },
+          "tint": "#ffffff",
+          "opacity": 1
+        },
+        "ShelfItem": {
+          "item": 4,
+          "slot": 1
+        }
+      }
+    },
+    {
+      "id": 79,
+      "name": "Herbs slot 2",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            -17,
+            -18,
+            6
+          ]
+        },
+        "LocalToWorld": {},
+        "RenderBounds": {},
+        "Sprite": {
+          "image": {
+            "rows": [
+              "g g",
+              "GgG",
+              " t "
+            ],
+            "palette": [
+              {
+                "char": "g",
+                "rgb": "#7cc050"
+              },
+              {
+                "char": "G",
+                "rgb": "#3f7a3a"
+              },
+              {
+                "char": "t",
+                "rgb": "#b08850"
+              }
+            ]
+          },
+          "tint": "#ffffff",
+          "opacity": 1
+        },
+        "ShelfItem": {
+          "item": 4,
+          "slot": 2
+        }
+      }
+    },
+    {
+      "id": 80,
+      "name": "Herbs slot 3",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            -13,
+            -18,
+            6
+          ]
+        },
+        "LocalToWorld": {},
+        "RenderBounds": {},
+        "Sprite": {
+          "image": {
+            "rows": [
+              "g g",
+              "GgG",
+              " t "
+            ],
+            "palette": [
+              {
+                "char": "g",
+                "rgb": "#7cc050"
+              },
+              {
+                "char": "G",
+                "rgb": "#3f7a3a"
+              },
+              {
+                "char": "t",
+                "rgb": "#b08850"
+              }
+            ]
+          },
+          "tint": "#ffffff",
+          "opacity": 1
+        },
+        "ShelfItem": {
+          "item": 4,
+          "slot": 3
+        }
+      }
+    },
+    {
+      "id": 81,
+      "name": "Herbs slot 4",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            -23,
+            -19,
+            7.5
+          ]
+        },
+        "LocalToWorld": {},
+        "RenderBounds": {},
+        "Sprite": {
+          "image": {
+            "rows": [
+              "g g",
+              "GgG",
+              " t "
+            ],
+            "palette": [
+              {
+                "char": "g",
+                "rgb": "#7cc050"
+              },
+              {
+                "char": "G",
+                "rgb": "#3f7a3a"
+              },
+              {
+                "char": "t",
+                "rgb": "#b08850"
+              }
+            ]
+          },
+          "tint": "#a8a8a8",
+          "opacity": 1
+        },
+        "ShelfItem": {
+          "item": 4,
+          "slot": 4
+        }
+      }
+    },
+    {
+      "id": 82,
+      "name": "Herbs slot 5",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            -19,
+            -19,
+            7.5
+          ]
+        },
+        "LocalToWorld": {},
+        "RenderBounds": {},
+        "Sprite": {
+          "image": {
+            "rows": [
+              "g g",
+              "GgG",
+              " t "
+            ],
+            "palette": [
+              {
+                "char": "g",
+                "rgb": "#7cc050"
+              },
+              {
+                "char": "G",
+                "rgb": "#3f7a3a"
+              },
+              {
+                "char": "t",
+                "rgb": "#b08850"
+              }
+            ]
+          },
+          "tint": "#a8a8a8",
+          "opacity": 1
+        },
+        "ShelfItem": {
+          "item": 4,
+          "slot": 5
+        }
+      }
+    },
+    {
+      "id": 83,
+      "name": "Herbs slot 6",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            -15,
+            -19,
+            7.5
+          ]
+        },
+        "LocalToWorld": {},
+        "RenderBounds": {},
+        "Sprite": {
+          "image": {
+            "rows": [
+              "g g",
+              "GgG",
+              " t "
+            ],
+            "palette": [
+              {
+                "char": "g",
+                "rgb": "#7cc050"
+              },
+              {
+                "char": "G",
+                "rgb": "#3f7a3a"
+              },
+              {
+                "char": "t",
+                "rgb": "#b08850"
+              }
+            ]
+          },
+          "tint": "#a8a8a8",
+          "opacity": 1
+        },
+        "ShelfItem": {
+          "item": 4,
+          "slot": 6
+        }
+      }
+    },
+    {
+      "id": 84,
+      "name": "Herbs slot 7",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            -11,
+            -19,
+            7.5
+          ]
+        },
+        "LocalToWorld": {},
+        "RenderBounds": {},
+        "Sprite": {
+          "image": {
+            "rows": [
+              "g g",
+              "GgG",
+              " t "
+            ],
+            "palette": [
+              {
+                "char": "g",
+                "rgb": "#7cc050"
+              },
+              {
+                "char": "G",
+                "rgb": "#3f7a3a"
+              },
+              {
+                "char": "t",
+                "rgb": "#b08850"
+              }
+            ]
+          },
+          "tint": "#a8a8a8",
+          "opacity": 1
+        },
+        "ShelfItem": {
+          "item": 4,
+          "slot": 7
+        }
+      }
+    },
+    {
+      "id": 85,
+      "name": "Spellbook slot 0",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            -3,
+            -18,
+            6
+          ]
+        },
+        "LocalToWorld": {},
+        "RenderBounds": {},
+        "Sprite": {
+          "image": {
+            "rows": [
+              "ppw",
+              "pyw",
+              "PPw"
+            ],
+            "palette": [
+              {
+                "char": "p",
+                "rgb": "#7a44b0"
+              },
+              {
+                "char": "P",
+                "rgb": "#563080"
+              },
+              {
+                "char": "y",
+                "rgb": "#f0c040"
+              },
+              {
+                "char": "w",
+                "rgb": "#e8e0d0"
+              }
+            ]
+          },
+          "tint": "#ffffff",
+          "opacity": 1
+        },
+        "ShelfItem": {
+          "item": 6,
+          "slot": 0
+        }
+      }
+    },
+    {
+      "id": 86,
+      "name": "Spellbook slot 1",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            1,
+            -18,
+            6
+          ]
+        },
+        "LocalToWorld": {},
+        "RenderBounds": {},
+        "Sprite": {
+          "image": {
+            "rows": [
+              "ppw",
+              "pyw",
+              "PPw"
+            ],
+            "palette": [
+              {
+                "char": "p",
+                "rgb": "#7a44b0"
+              },
+              {
+                "char": "P",
+                "rgb": "#563080"
+              },
+              {
+                "char": "y",
+                "rgb": "#f0c040"
+              },
+              {
+                "char": "w",
+                "rgb": "#e8e0d0"
+              }
+            ]
+          },
+          "tint": "#ffffff",
+          "opacity": 1
+        },
+        "ShelfItem": {
+          "item": 6,
+          "slot": 1
+        }
+      }
+    },
+    {
+      "id": 87,
+      "name": "Spellbook slot 2",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            5,
+            -18,
+            6
+          ]
+        },
+        "LocalToWorld": {},
+        "RenderBounds": {},
+        "Sprite": {
+          "image": {
+            "rows": [
+              "ppw",
+              "pyw",
+              "PPw"
+            ],
+            "palette": [
+              {
+                "char": "p",
+                "rgb": "#7a44b0"
+              },
+              {
+                "char": "P",
+                "rgb": "#563080"
+              },
+              {
+                "char": "y",
+                "rgb": "#f0c040"
+              },
+              {
+                "char": "w",
+                "rgb": "#e8e0d0"
+              }
+            ]
+          },
+          "tint": "#ffffff",
+          "opacity": 1
+        },
+        "ShelfItem": {
+          "item": 6,
+          "slot": 2
+        }
+      }
+    },
+    {
+      "id": 88,
+      "name": "Spellbook slot 3",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            9,
+            -18,
+            6
+          ]
+        },
+        "LocalToWorld": {},
+        "RenderBounds": {},
+        "Sprite": {
+          "image": {
+            "rows": [
+              "ppw",
+              "pyw",
+              "PPw"
+            ],
+            "palette": [
+              {
+                "char": "p",
+                "rgb": "#7a44b0"
+              },
+              {
+                "char": "P",
+                "rgb": "#563080"
+              },
+              {
+                "char": "y",
+                "rgb": "#f0c040"
+              },
+              {
+                "char": "w",
+                "rgb": "#e8e0d0"
+              }
+            ]
+          },
+          "tint": "#ffffff",
+          "opacity": 1
+        },
+        "ShelfItem": {
+          "item": 6,
+          "slot": 3
+        }
+      }
+    },
+    {
+      "id": 89,
+      "name": "Spellbook slot 4",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            -1,
+            -19,
+            7.5
+          ]
+        },
+        "LocalToWorld": {},
+        "RenderBounds": {},
+        "Sprite": {
+          "image": {
+            "rows": [
+              "ppw",
+              "pyw",
+              "PPw"
+            ],
+            "palette": [
+              {
+                "char": "p",
+                "rgb": "#7a44b0"
+              },
+              {
+                "char": "P",
+                "rgb": "#563080"
+              },
+              {
+                "char": "y",
+                "rgb": "#f0c040"
+              },
+              {
+                "char": "w",
+                "rgb": "#e8e0d0"
+              }
+            ]
+          },
+          "tint": "#a8a8a8",
+          "opacity": 1
+        },
+        "ShelfItem": {
+          "item": 6,
+          "slot": 4
+        }
+      }
+    },
+    {
+      "id": 90,
+      "name": "Spellbook slot 5",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            3,
+            -19,
+            7.5
+          ]
+        },
+        "LocalToWorld": {},
+        "RenderBounds": {},
+        "Sprite": {
+          "image": {
+            "rows": [
+              "ppw",
+              "pyw",
+              "PPw"
+            ],
+            "palette": [
+              {
+                "char": "p",
+                "rgb": "#7a44b0"
+              },
+              {
+                "char": "P",
+                "rgb": "#563080"
+              },
+              {
+                "char": "y",
+                "rgb": "#f0c040"
+              },
+              {
+                "char": "w",
+                "rgb": "#e8e0d0"
+              }
+            ]
+          },
+          "tint": "#a8a8a8",
+          "opacity": 1
+        },
+        "ShelfItem": {
+          "item": 6,
+          "slot": 5
+        }
+      }
+    },
+    {
+      "id": 91,
+      "name": "Spellbook slot 6",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            7,
+            -19,
+            7.5
+          ]
+        },
+        "LocalToWorld": {},
+        "RenderBounds": {},
+        "Sprite": {
+          "image": {
+            "rows": [
+              "ppw",
+              "pyw",
+              "PPw"
+            ],
+            "palette": [
+              {
+                "char": "p",
+                "rgb": "#7a44b0"
+              },
+              {
+                "char": "P",
+                "rgb": "#563080"
+              },
+              {
+                "char": "y",
+                "rgb": "#f0c040"
+              },
+              {
+                "char": "w",
+                "rgb": "#e8e0d0"
+              }
+            ]
+          },
+          "tint": "#a8a8a8",
+          "opacity": 1
+        },
+        "ShelfItem": {
+          "item": 6,
+          "slot": 6
+        }
+      }
+    },
+    {
+      "id": 92,
+      "name": "Spellbook slot 7",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            11,
+            -19,
+            7.5
+          ]
+        },
+        "LocalToWorld": {},
+        "RenderBounds": {},
+        "Sprite": {
+          "image": {
+            "rows": [
+              "ppw",
+              "pyw",
+              "PPw"
+            ],
+            "palette": [
+              {
+                "char": "p",
+                "rgb": "#7a44b0"
+              },
+              {
+                "char": "P",
+                "rgb": "#563080"
+              },
+              {
+                "char": "y",
+                "rgb": "#f0c040"
+              },
+              {
+                "char": "w",
+                "rgb": "#e8e0d0"
+              }
+            ]
+          },
+          "tint": "#a8a8a8",
+          "opacity": 1
+        },
+        "ShelfItem": {
+          "item": 6,
+          "slot": 7
+        }
+      }
+    },
+    {
+      "id": 93,
+      "name": "sword barrel",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            6,
+            1,
+            1.5
+          ]
+        },
+        "LocalToWorld": {},
+        "RenderBounds": {},
+        "Sprite": {
+          "image": {
+            "rows": [
+              " hhhhhhhhh ",
+              "BBbBBbBBbBB",
+              "BBbBBbBBbBB",
+              "hhhhhhhhhhh",
+              "BBbBBbBBbBB",
+              " hhhhhhhhh "
+            ],
+            "palette": [
+              {
+                "char": "h",
+                "rgb": "#4a4440"
+              },
+              {
+                "char": "B",
+                "rgb": "#9a6434"
+              },
+              {
+                "char": "b",
+                "rgb": "#6e4626"
+              }
+            ]
+          },
+          "tint": "#ffffff",
+          "opacity": 0
+        },
+        "ShopUpgradeDecor": {
+          "upgrade": "Smithy contract"
+        }
+      }
+    },
+    {
+      "id": 94,
+      "name": "Sword slot 0",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            3,
+            -4,
+            1.8
+          ]
+        },
+        "LocalToWorld": {},
+        "RenderBounds": {},
+        "Sprite": {
+          "image": {
+            "rows": [
+              " t ",
+              " s ",
+              " s ",
+              " s ",
+              "hhh",
+              " g "
+            ],
+            "palette": [
+              {
+                "char": "t",
+                "rgb": "#f0f4f8"
+              },
+              {
+                "char": "s",
+                "rgb": "#b8c4d0"
+              },
+              {
+                "char": "h",
+                "rgb": "#d0a040"
+              },
+              {
+                "char": "g",
+                "rgb": "#6a4028"
+              }
+            ]
+          },
+          "tint": "#ffffff",
+          "opacity": 1
+        },
+        "ShelfItem": {
+          "item": 5,
+          "slot": 0
+        }
+      }
+    },
+    {
+      "id": 95,
+      "name": "Sword slot 1",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            5,
+            -6,
+            1.8
+          ]
+        },
+        "LocalToWorld": {},
+        "RenderBounds": {},
+        "Sprite": {
+          "image": {
+            "rows": [
+              " t ",
+              " s ",
+              " s ",
+              " s ",
+              "hhh",
+              " g "
+            ],
+            "palette": [
+              {
+                "char": "t",
+                "rgb": "#f0f4f8"
+              },
+              {
+                "char": "s",
+                "rgb": "#b8c4d0"
+              },
+              {
+                "char": "h",
+                "rgb": "#d0a040"
+              },
+              {
+                "char": "g",
+                "rgb": "#6a4028"
+              }
+            ]
+          },
+          "tint": "#ffffff",
+          "opacity": 1
+        },
+        "ShelfItem": {
+          "item": 5,
+          "slot": 1
+        }
+      }
+    },
+    {
+      "id": 96,
+      "name": "Sword slot 2",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            7,
+            -4,
+            1.8
+          ]
+        },
+        "LocalToWorld": {},
+        "RenderBounds": {},
+        "Sprite": {
+          "image": {
+            "rows": [
+              " t ",
+              " s ",
+              " s ",
+              " s ",
+              "hhh",
+              " g "
+            ],
+            "palette": [
+              {
+                "char": "t",
+                "rgb": "#f0f4f8"
+              },
+              {
+                "char": "s",
+                "rgb": "#b8c4d0"
+              },
+              {
+                "char": "h",
+                "rgb": "#d0a040"
+              },
+              {
+                "char": "g",
+                "rgb": "#6a4028"
+              }
+            ]
+          },
+          "tint": "#ffffff",
+          "opacity": 1
+        },
+        "ShelfItem": {
+          "item": 5,
+          "slot": 2
+        }
+      }
+    },
+    {
+      "id": 97,
+      "name": "Sword slot 3",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            9,
+            -6,
+            1.8
+          ]
+        },
+        "LocalToWorld": {},
+        "RenderBounds": {},
+        "Sprite": {
+          "image": {
+            "rows": [
+              " t ",
+              " s ",
+              " s ",
+              " s ",
+              "hhh",
+              " g "
+            ],
+            "palette": [
+              {
+                "char": "t",
+                "rgb": "#f0f4f8"
+              },
+              {
+                "char": "s",
+                "rgb": "#b8c4d0"
+              },
+              {
+                "char": "h",
+                "rgb": "#d0a040"
+              },
+              {
+                "char": "g",
+                "rgb": "#6a4028"
+              }
+            ]
+          },
+          "tint": "#ffffff",
+          "opacity": 1
+        },
+        "ShelfItem": {
+          "item": 5,
+          "slot": 3
+        }
+      }
+    },
+    {
+      "id": 98,
+      "name": "Sword slot 4",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            4,
+            -5,
+            1.9
+          ]
+        },
+        "LocalToWorld": {},
+        "RenderBounds": {},
+        "Sprite": {
+          "image": {
+            "rows": [
+              " t ",
+              " s ",
+              " s ",
+              " s ",
+              "hhh",
+              " g "
+            ],
+            "palette": [
+              {
+                "char": "t",
+                "rgb": "#f0f4f8"
+              },
+              {
+                "char": "s",
+                "rgb": "#b8c4d0"
+              },
+              {
+                "char": "h",
+                "rgb": "#d0a040"
+              },
+              {
+                "char": "g",
+                "rgb": "#6a4028"
+              }
+            ]
+          },
+          "tint": "#a8a8a8",
+          "opacity": 1
+        },
+        "ShelfItem": {
+          "item": 5,
+          "slot": 4
+        }
+      }
+    },
+    {
+      "id": 99,
+      "name": "Sword slot 5",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            6,
+            -7,
+            1.9
+          ]
+        },
+        "LocalToWorld": {},
+        "RenderBounds": {},
+        "Sprite": {
+          "image": {
+            "rows": [
+              " t ",
+              " s ",
+              " s ",
+              " s ",
+              "hhh",
+              " g "
+            ],
+            "palette": [
+              {
+                "char": "t",
+                "rgb": "#f0f4f8"
+              },
+              {
+                "char": "s",
+                "rgb": "#b8c4d0"
+              },
+              {
+                "char": "h",
+                "rgb": "#d0a040"
+              },
+              {
+                "char": "g",
+                "rgb": "#6a4028"
+              }
+            ]
+          },
+          "tint": "#a8a8a8",
+          "opacity": 1
+        },
+        "ShelfItem": {
+          "item": 5,
+          "slot": 5
+        }
+      }
+    },
+    {
+      "id": 100,
+      "name": "Sword slot 6",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            8,
+            -5,
+            1.9
+          ]
+        },
+        "LocalToWorld": {},
+        "RenderBounds": {},
+        "Sprite": {
+          "image": {
+            "rows": [
+              " t ",
+              " s ",
+              " s ",
+              " s ",
+              "hhh",
+              " g "
+            ],
+            "palette": [
+              {
+                "char": "t",
+                "rgb": "#f0f4f8"
+              },
+              {
+                "char": "s",
+                "rgb": "#b8c4d0"
+              },
+              {
+                "char": "h",
+                "rgb": "#d0a040"
+              },
+              {
+                "char": "g",
+                "rgb": "#6a4028"
+              }
+            ]
+          },
+          "tint": "#a8a8a8",
+          "opacity": 1
+        },
+        "ShelfItem": {
+          "item": 5,
+          "slot": 6
+        }
+      }
+    },
+    {
+      "id": 101,
+      "name": "Sword slot 7",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            10,
+            -7,
+            1.9
+          ]
+        },
+        "LocalToWorld": {},
+        "RenderBounds": {},
+        "Sprite": {
+          "image": {
+            "rows": [
+              " t ",
+              " s ",
+              " s ",
+              " s ",
+              "hhh",
+              " g "
+            ],
+            "palette": [
+              {
+                "char": "t",
+                "rgb": "#f0f4f8"
+              },
+              {
+                "char": "s",
+                "rgb": "#b8c4d0"
+              },
+              {
+                "char": "h",
+                "rgb": "#d0a040"
+              },
+              {
+                "char": "g",
+                "rgb": "#6a4028"
+              }
+            ]
+          },
+          "tint": "#a8a8a8",
+          "opacity": 1
+        },
+        "ShelfItem": {
+          "item": 5,
+          "slot": 7
+        }
+      }
+    },
+    {
+      "id": 102,
+      "name": "shop sign",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            -35,
+            -17.5,
+            7.9
+          ]
+        },
+        "LocalToWorld": {},
+        "RenderBounds": {},
+        "Sprite": {
+          "image": {
+            "rows": [
+              "  k     k  ",
+              " wwwwwwwww ",
+              " wdyydyydw ",
+              " wwwwwwwww "
+            ],
+            "palette": [
+              {
+                "char": "k",
+                "rgb": "#2a1a10"
+              },
+              {
+                "char": "w",
+                "rgb": "#8a5a30"
+              },
+              {
+                "char": "d",
+                "rgb": "#6e4626"
+              },
+              {
+                "char": "y",
+                "rgb": "#e0c040"
+              }
+            ]
+          },
+          "tint": "#ffffff",
+          "opacity": 0
+        },
+        "ShopUpgradeDecor": {
+          "upgrade": "Shop sign"
+        }
+      }
+    },
+    {
+      "id": 103,
+      "name": "painted sign",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            -35,
+            -17.5,
+            7.8
+          ]
+        },
+        "LocalToWorld": {},
+        "RenderBounds": {},
+        "Sprite": {
+          "image": {
+            "rows": [
+              "  k     k  ",
+              " ggggggggg ",
+              " grryyyrrg ",
+              " ggggggggg "
+            ],
+            "palette": [
+              {
+                "char": "k",
+                "rgb": "#2a1a10"
+              },
+              {
+                "char": "g",
+                "rgb": "#c8963c"
+              },
+              {
+                "char": "r",
+                "rgb": "#b03040"
+              },
+              {
+                "char": "y",
+                "rgb": "#f0d060"
+              }
+            ]
+          },
+          "tint": "#ffffff",
+          "opacity": 0
+        },
+        "ShopUpgradeDecor": {
+          "upgrade": "Painted sign"
+        }
+      }
+    },
+    {
+      "id": 104,
+      "name": "display rug",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            -19,
+            4.5,
+            8.5
+          ]
+        },
+        "LocalToWorld": {},
+        "RenderBounds": {},
+        "Sprite": {
+          "image": {
+            "rows": [
+              "ygggggggggggggy",
+              "grRrRrRrRrRrRrg",
+              "ygggggggggggggy"
+            ],
+            "palette": [
+              {
+                "char": "y",
+                "rgb": "#e0b040"
+              },
+              {
+                "char": "g",
+                "rgb": "#8a2a2a"
+              },
+              {
+                "char": "r",
+                "rgb": "#a83838"
+              },
+              {
+                "char": "R",
+                "rgb": "#c85040"
+              }
+            ]
+          },
+          "tint": "#ffffff",
+          "opacity": 0
+        },
+        "ShopUpgradeDecor": {
+          "upgrade": "Display rug"
+        }
+      }
+    },
+    {
+      "id": 105,
+      "name": "tea kettle",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            -3,
+            -6,
+            0.5
+          ]
+        },
+        "LocalToWorld": {},
+        "RenderBounds": {},
+        "Sprite": {
+          "image": {
+            "rows": [
+              "  d  ",
+              " kkk ",
+              "hkkkS",
+              " KKK "
+            ],
+            "palette": [
+              {
+                "char": "d",
+                "rgb": "#5a3020"
+              },
+              {
+                "char": "k",
+                "rgb": "#c87a44"
+              },
+              {
+                "char": "K",
+                "rgb": "#9a5a30"
+              },
+              {
+                "char": "h",
+                "rgb": "#5a3020"
+              },
+              {
+                "char": "S",
+                "rgb": "#c87a44"
+              }
+            ]
+          },
+          "tint": "#ffffff",
+          "opacity": 0
+        },
+        "ShopUpgradeDecor": {
+          "upgrade": "Tea kettle"
+        }
+      }
+    },
+    {
       "id": 23,
       "name": "shopkeeper",
       "enabled": true,
       "components": {
         "LocalPosition": {
           "xyz": [
-            -5,
+            -8,
             -3.5,
             4
           ]
@@ -977,7 +3039,7 @@
       "components": {
         "LocalPosition": {
           "xyz": [
-            -5,
+            -8,
             0,
             1
           ]
@@ -1042,7 +3104,10 @@
           "refuseButton": 36,
           "stock": 39,
           "stockInfo": 40,
-          "buyButton": 42
+          "buyButton": 42,
+          "today": 107,
+          "todayEvent": 108,
+          "todayNews": 109
         }
       }
     },
@@ -1611,6 +3676,63 @@
       }
     },
     {
+      "id": 107,
+      "name": "today",
+      "enabled": false,
+      "components": {
+        "UiOffset": {
+          "x": -1,
+          "y": 0,
+          "anchorX": 1,
+          "anchorY": 1
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 27
+        },
+        "UiBox": {
+          "border": "double",
+          "borderColor": "#c8963c",
+          "background": "#1e1612"
+        },
+        "UiLayout": {
+          "direction": "column",
+          "paddingLeft": 1,
+          "paddingRight": 1
+        }
+      }
+    },
+    {
+      "id": 108,
+      "name": "todayEvent",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 107
+        },
+        "UiText": {
+          "text": "",
+          "foreground": "#f0c060",
+          "overflow": "ellipsis"
+        }
+      }
+    },
+    {
+      "id": 109,
+      "name": "todayNews",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 107
+        },
+        "UiText": {
+          "text": "",
+          "foreground": "#c8b49a",
+          "overflow": "ellipsis"
+        }
+      }
+    },
+    {
       "id": 37,
       "name": "inventory",
       "enabled": true,
@@ -1628,7 +3750,7 @@
         },
         "UiSize": {
           "widthMode": "fixed",
-          "width": 26,
+          "width": 27,
           "heightMode": "fixed",
           "height": 16
         },
@@ -1710,12 +3832,25 @@
       }
     },
     {
+      "id": 106,
+      "name": "buyBlock",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 38
+        },
+        "UiLayout": {
+          "direction": "column"
+        }
+      }
+    },
+    {
       "id": 41,
       "name": "buyRow",
       "enabled": true,
       "components": {
         "Parent": {
-          "entity": 38
+          "entity": 106
         },
         "UiLayout": {
           "direction": "row",
@@ -1741,7 +3876,8 @@
           "focusedBackground": "#8a5a2a",
           "disabledBackground": "#261c17",
           "disabledForeground": "#6a5a4c",
-          "border": "none"
+          "border": "none",
+          "paddingY": 0
         },
         "UiTooltip": {
           "text": "Buy one of the selected item from the supplier (B)"
@@ -1760,7 +3896,7 @@
       "enabled": true,
       "components": {
         "Parent": {
-          "entity": 38
+          "entity": 106
         },
         "UiText": {
           "text": "",

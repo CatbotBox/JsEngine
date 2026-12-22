@@ -5,8 +5,10 @@
   "types": {
     "ShopItem": {
       "name": "string",
+      "article": "string",
       "cost": "integer",
-      "price": "integer"
+      "price": "integer",
+      "requires": "string?"
     },
     "FractionRange": {
       "lowest": "number",
@@ -19,6 +21,7 @@
     "CustomerKind": {
       "name": "string",
       "look": "asset<spriteAnimation>",
+      "requires": "string?",
       "weight": "number",
       "limitFraction": "FractionRange",
       "openingFraction": "FractionRange",
@@ -26,6 +29,35 @@
       "wants": [
         "string"
       ]
+    },
+    "UpgradeEffect": {
+      "shelfSpace": "integer",
+      "customersPerDay": "integer",
+      "highestPriceFraction": "number",
+      "patience": "integer"
+    },
+    "Upgrade": {
+      "name": "string",
+      "cost": "integer",
+      "description": "string",
+      "requires": "string?",
+      "effect": "UpgradeEffect"
+    },
+    "KindWeight": {
+      "kind": "string",
+      "factor": "number"
+    },
+    "DailyEvent": {
+      "name": "string",
+      "weight": "number",
+      "description": "string",
+      "customersPerDay": "integer",
+      "highestPriceFraction": "number",
+      "demandItem": "string?",
+      "kindWeights": [
+        "KindWeight"
+      ],
+      "shortageCostFraction": "number"
     },
     "HaggleConfig": {
       "offerRaiseFraction": "number",
@@ -75,6 +107,7 @@
       "answers": "HintText",
       "restock": "HintText",
       "daySummary": "HintText",
+      "evening": "HintText",
       "title": "HintText",
       "pause": "HintText",
       "sellTip": "HintText",
@@ -98,6 +131,14 @@
     "customerKinds": [
       "CustomerKind"
     ],
+    "upgrades": [
+      "Upgrade"
+    ],
+    "dailyEvents": [
+      "DailyEvent"
+    ],
+    "firstEventDay": "integer",
+    "demandPriceFraction": "number",
     "doorXUnits": "number",
     "counterXUnits": "number",
     "walkUnitsPerSecond": "number",
@@ -117,23 +158,52 @@
     "items": [
       {
         "name": "Potion",
+        "article": "A",
         "cost": 6,
-        "price": 12
+        "price": 12,
+        "requires": null
       },
       {
         "name": "Bread",
+        "article": "Some",
         "cost": 2,
-        "price": 5
+        "price": 5,
+        "requires": null
       },
       {
         "name": "Rope",
+        "article": "A",
         "cost": 4,
-        "price": 9
+        "price": 9,
+        "requires": null
       },
       {
         "name": "Lantern",
+        "article": "A",
         "cost": 10,
-        "price": 22
+        "price": 22,
+        "requires": null
+      },
+      {
+        "name": "Herbs",
+        "article": "Some",
+        "cost": 1,
+        "price": 3,
+        "requires": "Herb supplier"
+      },
+      {
+        "name": "Sword",
+        "article": "A",
+        "cost": 20,
+        "price": 45,
+        "requires": "Smithy contract"
+      },
+      {
+        "name": "Spellbook",
+        "article": "A",
+        "cost": 30,
+        "price": 70,
+        "requires": "Arcane supplier"
       }
     ],
     "shelfCapacity": 4,
@@ -155,6 +225,7 @@
         "look": {
           "path": "sprites/customerAmber.spriteanim.json"
         },
+        "requires": null,
         "weight": 1,
         "limitFraction": {
           "lowest": 0.75,
@@ -170,7 +241,8 @@
         },
         "wants": [
           "Bread",
-          "Rope"
+          "Rope",
+          "Herbs"
         ]
       },
       {
@@ -178,6 +250,7 @@
         "look": {
           "path": "sprites/customerTeal.spriteanim.json"
         },
+        "requires": null,
         "weight": 1,
         "limitFraction": {
           "lowest": 0.95,
@@ -194,7 +267,8 @@
         "wants": [
           "Bread",
           "Potion",
-          "Rope"
+          "Rope",
+          "Herbs"
         ]
       },
       {
@@ -202,6 +276,7 @@
         "look": {
           "path": "sprites/customerViolet.spriteanim.json"
         },
+        "requires": null,
         "weight": 1,
         "limitFraction": {
           "lowest": 1.15,
@@ -218,12 +293,266 @@
         "wants": [
           "Potion",
           "Rope",
+          "Lantern",
+          "Sword"
+        ]
+      },
+      {
+        "name": "Noble",
+        "look": {
+          "path": "sprites/customerNoble.spriteanim.json"
+        },
+        "requires": "Shop sign",
+        "weight": 0.7,
+        "limitFraction": {
+          "lowest": 1.3,
+          "highest": 2.0
+        },
+        "openingFraction": {
+          "lowest": 0.7,
+          "highest": 0.85
+        },
+        "patience": {
+          "fewest": 1,
+          "most": 2
+        },
+        "wants": [
+          "Sword",
+          "Spellbook",
           "Lantern"
+        ]
+      },
+      {
+        "name": "Child",
+        "look": {
+          "path": "sprites/customerChild.spriteanim.json"
+        },
+        "requires": null,
+        "weight": 0.6,
+        "limitFraction": {
+          "lowest": 0.7,
+          "highest": 1.0
+        },
+        "openingFraction": {
+          "lowest": 0.6,
+          "highest": 0.8
+        },
+        "patience": {
+          "fewest": 3,
+          "most": 4
+        },
+        "wants": [
+          "Bread",
+          "Herbs"
+        ]
+      },
+      {
+        "name": "Guard",
+        "look": {
+          "path": "sprites/customerGuard.spriteanim.json"
+        },
+        "requires": null,
+        "weight": 0.8,
+        "limitFraction": {
+          "lowest": 1.0,
+          "highest": 1.4
+        },
+        "openingFraction": {
+          "lowest": 0.7,
+          "highest": 0.9
+        },
+        "patience": {
+          "fewest": 2,
+          "most": 3
+        },
+        "wants": [
+          "Sword",
+          "Rope",
+          "Potion"
         ]
       }
     ],
+    "upgrades": [
+      {
+        "name": "Herb supplier",
+        "cost": 12,
+        "description": "sell Herbs (buy 1g, list price 3g)",
+        "requires": null,
+        "effect": {
+          "shelfSpace": 0,
+          "customersPerDay": 0,
+          "highestPriceFraction": 0,
+          "patience": 0
+        }
+      },
+      {
+        "name": "Smithy contract",
+        "cost": 40,
+        "description": "sell Swords (buy 20g, list price 45g)",
+        "requires": null,
+        "effect": {
+          "shelfSpace": 0,
+          "customersPerDay": 0,
+          "highestPriceFraction": 0,
+          "patience": 0
+        }
+      },
+      {
+        "name": "Arcane supplier",
+        "cost": 60,
+        "description": "sell Spellbooks (buy 30g, list price 70g)",
+        "requires": "Smithy contract",
+        "effect": {
+          "shelfSpace": 0,
+          "customersPerDay": 0,
+          "highestPriceFraction": 0,
+          "patience": 0
+        }
+      },
+      {
+        "name": "Bigger shelves I",
+        "cost": 20,
+        "description": "shelves hold 6 of each item",
+        "requires": null,
+        "effect": {
+          "shelfSpace": 2,
+          "customersPerDay": 0,
+          "highestPriceFraction": 0,
+          "patience": 0
+        }
+      },
+      {
+        "name": "Bigger shelves II",
+        "cost": 35,
+        "description": "shelves hold 8 of each item",
+        "requires": "Bigger shelves I",
+        "effect": {
+          "shelfSpace": 2,
+          "customersPerDay": 0,
+          "highestPriceFraction": 0,
+          "patience": 0
+        }
+      },
+      {
+        "name": "Shop sign",
+        "cost": 25,
+        "description": "1 more customer a day, and nobles visit",
+        "requires": null,
+        "effect": {
+          "shelfSpace": 0,
+          "customersPerDay": 1,
+          "highestPriceFraction": 0,
+          "patience": 0
+        }
+      },
+      {
+        "name": "Painted sign",
+        "cost": 45,
+        "description": "1 more customer a day",
+        "requires": "Shop sign",
+        "effect": {
+          "shelfSpace": 0,
+          "customersPerDay": 1,
+          "highestPriceFraction": 0,
+          "patience": 0
+        }
+      },
+      {
+        "name": "Display rug",
+        "cost": 30,
+        "description": "customers pay up to 10% more",
+        "requires": null,
+        "effect": {
+          "shelfSpace": 0,
+          "customersPerDay": 0,
+          "highestPriceFraction": 0.1,
+          "patience": 0
+        }
+      },
+      {
+        "name": "Tea kettle",
+        "cost": 15,
+        "description": "customers have 1 more patience",
+        "requires": null,
+        "effect": {
+          "shelfSpace": 0,
+          "customersPerDay": 0,
+          "highestPriceFraction": 0,
+          "patience": 1
+        }
+      }
+    ],
+    "dailyEvents": [
+      {
+        "name": "Quiet day",
+        "weight": 4,
+        "description": "A calm day in town.",
+        "customersPerDay": 0,
+        "highestPriceFraction": 0,
+        "demandItem": null,
+        "kindWeights": [],
+        "shortageCostFraction": 0
+      },
+      {
+        "name": "Market day",
+        "weight": 2,
+        "description": "2 more customers.",
+        "customersPerDay": 2,
+        "highestPriceFraction": 0,
+        "demandItem": null,
+        "kindWeights": [],
+        "shortageCostFraction": 0
+      },
+      {
+        "name": "Festival",
+        "weight": 1,
+        "description": "Customers pay 20% more",
+        "customersPerDay": 0,
+        "highestPriceFraction": 0.2,
+        "demandItem": null,
+        "kindWeights": [],
+        "shortageCostFraction": 0
+      },
+      {
+        "name": "Rainy day",
+        "weight": 1.5,
+        "description": "2 fewer customers.",
+        "customersPerDay": -2,
+        "highestPriceFraction": 0,
+        "demandItem": "Lantern",
+        "kindWeights": [],
+        "shortageCostFraction": 0
+      },
+      {
+        "name": "Adventurers in town",
+        "weight": 1,
+        "description": "Adventurers flock in.",
+        "customersPerDay": 0,
+        "highestPriceFraction": 0,
+        "demandItem": null,
+        "kindWeights": [
+          {
+            "kind": "Adventurer",
+            "factor": 3
+          }
+        ],
+        "shortageCostFraction": 0
+      },
+      {
+        "name": "Supply shortage",
+        "weight": 1.5,
+        "description": "Supplies run short.",
+        "customersPerDay": 0,
+        "highestPriceFraction": 0,
+        "demandItem": null,
+        "kindWeights": [],
+        "shortageCostFraction": 0.5
+      }
+    ],
+    "firstEventDay": 2,
+    "demandPriceFraction": 0.25,
     "doorXUnits": -35,
-    "counterXUnits": -17,
+    "counterXUnits": -19,
     "walkUnitsPerSecond": 12,
     "salePopup": {
       "durationMs": 800,
@@ -315,14 +644,19 @@
         "touch": "Tap Sell, Ask or No"
       },
       "restock": {
-        "keys": "Up/Down: pick an item\nB: buy one",
-        "pad": "D-PAD: pick an item\nNORTH: buy one",
-        "touch": "Tap an item to pick it\nTap Buy 1 to buy one"
+        "keys": "Up/Down pick, B buys",
+        "pad": "D-PAD pick, NORTH buys",
+        "touch": "Tap an item, Buy 1"
       },
       "daySummary": {
         "keys": "Left/Right: choose   Enter: select",
         "pad": "D-PAD: choose   SOUTH: select",
         "touch": "Tap a button"
+      },
+      "evening": {
+        "keys": "Up/Down: choose   Enter: buy or select",
+        "pad": "D-PAD: choose   SOUTH: buy or select",
+        "touch": "Tap an upgrade to buy it, or a button"
       },
       "title": {
         "keys": "Up/Down: choose   Left/Right: difficulty\nEnter: select   Esc: quit",

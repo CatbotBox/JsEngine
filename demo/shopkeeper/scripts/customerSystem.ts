@@ -8,9 +8,11 @@ import {Customer, ShopDaySummary} from "./components";
 import {ShopSystem} from "./shopSystem";
 import {saveShop} from "./shopSave";
 import {CONFIG_FILE} from "./configFile";
-import {difficultyOf, requireValidDifficulties} from "./runOptions";
+import {requireValidDifficulties} from "./runOptions";
+import {customersPerDayOf, requireValidEvents} from "./shopEvents";
 import {closeDay, requireValidCustomerKinds, rollCustomer} from "./shopRules";
 import {playShopSound} from "./shopSounds";
+import {requireValidUpgrades} from "./shopUpgrades";
 import {ShopConfig, ShopPhase, ShopState} from "../generated/config";
 
 const CUSTOMER_PREFAB_FIELD = "customerPrefab";
@@ -30,8 +32,11 @@ export class ShopCustomerSystem extends ShopSystem {
     protected onCreate(): void {
         this.requireResourceForUpdate(ShopConfig);
         this.requireResourceForUpdate(ShopState);
-        requireValidCustomerKinds(this.world.resources.get(ShopConfig));
-        requireValidDifficulties(this.world.resources.get(ShopConfig));
+        const config = this.world.resources.get(ShopConfig);
+        requireValidCustomerKinds(config);
+        requireValidUpgrades(config);
+        requireValidEvents(config);
+        requireValidDifficulties(config);
     }
 
     onUpdate(): void {
@@ -46,7 +51,7 @@ export class ShopCustomerSystem extends ShopSystem {
     private spawnCustomer(state: ShopState): void {
         const config = this.world.resources.get(ShopConfig), random = this.world.resources.getOrCreate(Random);
         const spawned = this.world.resources.get(PrefabSpawner).spawn(commandBufferOf(this.world), requirePrefab(config.customerPrefab, CUSTOMER_PREFAB_FIELD, CONFIG_FILE));
-        const kind = rollCustomer(config, random, spawned.rootComponent(Customer));
+        const kind = rollCustomer(config, state, random, spawned.rootComponent(Customer));
         spawned.rootComponent(LocalPosition).x = config.doorXUnits;
         if (kind.look !== undefined) spawned.rootComponent(SpriteAnimator).animation = kind.look;
         state.phase = ShopPhase.Arriving;
@@ -76,7 +81,7 @@ export class ShopCustomerSystem extends ShopSystem {
     private finishCustomer(customer: Entity, state: ShopState): void {
         commandBufferOf(this.world).destroyEntity(customer);
         state.customersServed++;
-        if (state.customersServed < difficultyOf(this.world).customersPerDay) {
+        if (state.customersServed < customersPerDayOf(this.world.resources.get(ShopConfig), state)) {
             state.phase = ShopPhase.Waiting;
             saveShop(this.world);
             return;
