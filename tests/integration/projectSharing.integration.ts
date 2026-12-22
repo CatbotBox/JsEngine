@@ -1,4 +1,4 @@
-import {cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync} from "fs";
+import {mkdirSync, readFileSync, writeFileSync} from "fs";
 import {basename, dirname, join, resolve} from "path";
 import {createProjectServer, listenForSharedEditors, ProjectShare, SharedBuilds} from "../../src/editor/desktop";
 import type {ProjectServer, ShareListener} from "../../src/editor/desktop";
@@ -23,16 +23,14 @@ import {MemoryPlatform} from "../../src/engine/testing";
 import {UiVectorFieldState} from "../../src/engine/ui";
 import type {Entity} from "../../src/engine/core";
 import {createTerminalProjectServer, remoteProjectServerFetch, remoteProjectWorldHost} from "../../src/toolchain/launch/terminalEditorHost";
+import {copyProjectSources, messageOf, withProjectFolder} from "../support/editorProjectServer";
+import {waitUntil} from "../support/waiting";
 import {expect, finishTest, log} from "../support/integrationReport";
 
 const ROOT = resolve(__dirname, "..", "..");
 const DIST_FLAG = "--dist";
-const FIXTURE_PARENT = join(ROOT, "dist");
 const FIXTURE_PREFIX = "projectSharing-";
-const FIXTURE_REMOVAL_RETRIES = 5;
 const SOURCE_PROJECT = join(ROOT, "demo", "2d");
-const SKIPPED_FOLDERS: ReadonlySet<string> = new Set(["generated", ".jsengine"]);
-const TEST_SUFFIX = ".test.ts";
 const LOOPBACK = "127.0.0.1";
 const ANY_FREE_PORT = 0;
 const HTTP_NOT_FOUND = 404;
@@ -50,7 +48,6 @@ const X_AXIS = 0;
 const TYPED_AXIS_TEXT = "3";
 const WRITTEN_AXIS = 3;
 const CELLS_TARGET = {target: "web", backend: "cells"} as const;
-const POLL_INTERVAL_MS = 20;
 const EVENT_TIMEOUT_MS = 10_000;
 const WORKSPACE_TIMEOUT_MS = 60_000;
 
@@ -64,31 +61,6 @@ interface Shared {
     readonly share: ProjectShare;
     readonly listener: ShareListener;
     readonly origin: string;
-}
-
-const sleep = (ms: number) => new Promise(done => setTimeout(done, ms));
-
-async function waitUntil(condition: () => boolean, timeoutMs: number, step: () => void = () => undefined): Promise<boolean> {
-    const deadline = performance.now() + timeoutMs;
-    while (!condition()) {
-        if (performance.now() > deadline) return false;
-        await sleep(POLL_INTERVAL_MS);
-        step();
-    }
-    return true;
-}
-
-function errorText(error: unknown): string {
-    return error instanceof Error ? error.stack ?? error.message : String(error);
-}
-
-async function messageOf(work: Promise<unknown>): Promise<string> {
-    try {
-        await work;
-        return "";
-    } catch (error) {
-        return error instanceof Error ? error.message : String(error);
-    }
 }
 
 async function shareOf(server: ProjectServer, folder: string): Promise<Shared> {
@@ -178,10 +150,6 @@ async function verifyEditingThroughToken(folder: string): Promise<void> {
     }
 }
 
-function copyProject(folder: string): void {
-    cpSync(SOURCE_PROJECT, folder, {recursive: true, filter: source => !SKIPPED_FOLDERS.has(basename(source)) && !source.endsWith(TEST_SUFFIX)});
-}
-
 function workspaceIdle(workspace: EditorWorkspace): Promise<void> {
     return new Promise(done => workspace.whenIdle(done));
 }
@@ -217,7 +185,7 @@ async function editRemotelyInTheTerminalApp(shared: Shared, folder: string, insp
     expect(workspace !== undefined && edited !== undefined, `the remote app opens ${SCENE_PATH} in a workspace holding ${EDITED_ENTITY}`);
     if (workspace === undefined || edited === undefined) return;
     workspace.select([edited.entity]);
-    const shown = await waitUntil(() => vectorAxes(inspector).length === VECTOR_AXES, WORKSPACE_TIMEOUT_MS, () => inspector.world.step());
+    const shown = await waitUntil(() => vectorAxes(inspector).length === VECTOR_AXES, WORKSPACE_TIMEOUT_MS, {step: () => inspector.world.step()});
     expect(shown, `the remote app's inspector shows ${EDITED_ENTITY}'s position`);
     if (!shown) return;
     await inspector.typeAndSubmit(vectorAxes(inspector)[X_AXIS], TYPED_AXIS_TEXT);
@@ -259,24 +227,11 @@ async function verifyTerminalConnect(folder: string): Promise<void> {
     }
 }
 
-async function withFixture(prefix: string, fill: (folder: string) => void, verify: (folder: string) => Promise<void>): Promise<void> {
-    mkdirSync(FIXTURE_PARENT, {recursive: true});
-    const folder = mkdtempSync(join(FIXTURE_PARENT, FIXTURE_PREFIX + prefix));
-    fill(folder);
-    try {
-        await verify(folder);
-    } catch (error) {
-        expect(false, `${prefix}: ${errorText(error)}`);
-    } finally {
-        rmSync(folder, {recursive: true, force: true, maxRetries: FIXTURE_REMOVAL_RETRIES});
-    }
-}
-
 async function main(): Promise<void> {
-    await withFixture("token-", writeFixture, verifyEditingThroughToken);
+    await withProjectFolder({prefix: `${FIXTURE_PREFIX}token-`, label: "token-", fill: writeFixture}, verifyEditingThroughToken);
     if (typeof (globalThis as {Worker?: unknown}).Worker !== "function" || process.versions.bun === undefined) log("terminal --connect check: skipped, the terminal editor runs its project worker under bun only");
     else if (process.argv.includes(DIST_FLAG)) log("terminal --connect check: skipped, a built site holds no project bundles");
-    else await withFixture("connect-", copyProject, verifyTerminalConnect);
+    else await withProjectFolder({prefix: `${FIXTURE_PREFIX}connect-`, label: "connect-", fill: folder => copyProjectSources(SOURCE_PROJECT, folder)}, verifyTerminalConnect);
     finishTest("project sharing");
 }
 

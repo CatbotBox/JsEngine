@@ -1,6 +1,5 @@
-import {cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync} from "fs";
-import {basename, join, resolve} from "path";
-import {createProjectServer} from "../../src/editor/desktop";
+import {existsSync, readFileSync} from "fs";
+import {join, resolve} from "path";
 import type {ProjectServer} from "../../src/editor/desktop";
 import {openFakeWorkspace} from "../../src/editor/app/scripts/appTestWorkspace";
 import {BlueprintViewTestWorld} from "../../src/editor/app/scripts/blueprintViewTestHarness";
@@ -11,21 +10,16 @@ import {EditorAppFieldForms} from "../../src/editor/app/scripts/fieldForms";
 import {FakeEditorWorld} from "../../src/editor/model/fakeEditorWorld";
 import {ProjectPanel} from "../../src/editor/model/projectPanel";
 import {projectServerServicesOf} from "../../src/editor/model/projectServerServices";
-import type {HttpRequestInit, HttpResponseLike} from "../../src/editor/project/httpFetch";
 import {ProjectServerClient} from "../../src/editor/project/projectServerClient";
-import type {StreamingResponse} from "../../src/editor/project/serverEvents";
 import type {Entity} from "../../src/engine/core";
 import {MemoryPlatform} from "../../src/engine/testing";
+import {appWaitsFor, copyProjectSources, createBuildingProjectServer, serverFetch, withServedProject} from "../support/editorProjectServer";
 import {expect, finishTest, log} from "../support/integrationReport";
 
 const ROOT = resolve(__dirname, "..", "..");
 const DIST_FLAG = "--dist";
-const SERVER_ORIGIN = "http://localhost";
 const SOURCE_PROJECT = join(ROOT, "tests", "support", "blueprintProject");
-const FIXTURE_PARENT = join(ROOT, "dist");
 const FIXTURE_PREFIX = "editorAppBlueprintEdit-";
-const FIXTURE_REMOVAL_RETRIES = 5;
-const SKIPPED_FOLDERS: ReadonlySet<string> = new Set(["generated", ".jsengine"]);
 const PROJECT_NAME = "Blueprint fixture";
 const FOLDER = "blueprints";
 const TYPED_NAME = "enemyChaser";
@@ -34,7 +28,6 @@ const CREATED_COMPONENT = "EnemyChaser";
 const CHOSEN_ROLES = "Server";
 const REQUIRED_COMPONENT = "Mover";
 const REPORT_TIMEOUT_MS = 60_000;
-const POLL_INTERVAL_MS = 20;
 const FIRST_WIDGET = 0;
 const NO_REBUILDS = false;
 
@@ -42,20 +35,6 @@ interface SavedGraph {
     readonly component: {readonly name: string, readonly category: string, readonly requires: readonly string[]};
     readonly settings: {readonly after: readonly string[], readonly roles: string};
     readonly nodes: readonly {readonly type: string}[];
-}
-
-function serverFetch(server: ProjectServer) {
-    return async (url: string, init?: HttpRequestInit) => await server.handle(new Request(new URL(url, SERVER_ORIGIN), init as RequestInit)) as unknown as HttpResponseLike & StreamingResponse;
-}
-
-async function appWaitsFor(app: BlueprintViewTestWorld, condition: () => boolean, timeoutMs: number): Promise<boolean> {
-    const deadline = performance.now() + timeoutMs;
-    while (!condition()) {
-        if (performance.now() > deadline) return false;
-        await new Promise(done => setTimeout(done, POLL_INTERVAL_MS));
-        await app.settle();
-    }
-    return true;
 }
 
 function savedGraph(folder: string): SavedGraph | undefined {
@@ -134,18 +113,7 @@ async function main(): Promise<void> {
         log("editor app blueprint edit check: skipped, reporting blueprints needs bun");
         return;
     }
-    mkdirSync(FIXTURE_PARENT, {recursive: true});
-    const folder = mkdtempSync(join(FIXTURE_PARENT, FIXTURE_PREFIX));
-    cpSync(SOURCE_PROJECT, folder, {recursive: true, filter: source => !SKIPPED_FOLDERS.has(basename(source))});
-    const server = createProjectServer({repoRoot: ROOT, bun: {path: process.execPath}, browse: false});
-    try {
-        await verifyNewBlueprintEditing(server, folder);
-    } catch (error) {
-        expect(false, `editor app blueprint edit: ${error instanceof Error ? error.stack ?? error.message : String(error)}`);
-    } finally {
-        server.close();
-        rmSync(folder, {recursive: true, force: true, maxRetries: FIXTURE_REMOVAL_RETRIES});
-    }
+    await withServedProject({prefix: FIXTURE_PREFIX, label: "editor app blueprint edit", fill: folder => copyProjectSources(SOURCE_PROJECT, folder)}, createBuildingProjectServer(), verifyNewBlueprintEditing);
     finishTest("editor app blueprint edit");
 }
 
