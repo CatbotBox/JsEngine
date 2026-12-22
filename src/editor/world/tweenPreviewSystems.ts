@@ -16,7 +16,7 @@ import {
     TweenUiImageTint,
     TweenUiOffset,
 } from "../../engine/animation";
-import type {Tween} from "../../engine/animation";
+import type {TweenComponent} from "../../engine/animation";
 import type {System, SystemCtor} from "../../engine/core";
 import type {ComponentCtor} from "../../engine/core/componentType";
 
@@ -24,7 +24,7 @@ type SystemList = readonly SystemCtor<System>[];
 
 const NO_SYSTEMS: SystemList = [];
 
-export const TWEEN_SYSTEM_LISTS: ReadonlyMap<ComponentCtor<Tween>, SystemList> = new Map<ComponentCtor<Tween>, SystemList>([
+export const TWEEN_SYSTEM_LISTS: ReadonlyMap<ComponentCtor<TweenComponent>, SystemList> = new Map<ComponentCtor<TweenComponent>, SystemList>([
     [TweenPosition, TWEEN_POSITION_SYSTEMS],
     [TweenScale, TWEEN_SCALE_SYSTEMS],
     [TweenRotation, TWEEN_ROTATION_SYSTEMS],
@@ -41,6 +41,6 @@ export function isTweenSystem(system: System): boolean {
     return TWEEN_SYSTEMS.has(system.constructor as SystemCtor<System>);
 }
 
-export function tweenSystemsOf(tweenType: ComponentCtor<Tween>): SystemList {
+export function tweenSystemsOf(tweenType: ComponentCtor<TweenComponent>): SystemList {
     return TWEEN_SYSTEM_LISTS.get(tweenType) ?? NO_SYSTEMS;
 }

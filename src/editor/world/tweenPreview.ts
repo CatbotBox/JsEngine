@@ -1,4 +1,4 @@
-import {LoopMode, Tween, TweenEnd} from "../../engine/animation";
+import {LoopMode, TweenComponent, TweenEnd} from "../../engine/animation";
 import type {Entity, World} from "../../engine/core";
 import type {ComponentCtor} from "../../engine/core/componentType";
 import {untrackedComponentOf} from "../../engine/scene";
@@ -15,7 +15,7 @@ export const NOTHING_TO_PREVIEW_TEXT = "The selected entities and their descenda
 interface TweenRow {
     readonly entity: Entity;
     readonly type: AnyCT;
-    readonly tween: Tween;
+    readonly tween: TweenComponent;
 }
 
 interface PlayedTween {
@@ -24,7 +24,7 @@ interface PlayedTween {
 }
 
 function isTweenType(type: AnyCT): boolean {
-    return type.ctor.prototype instanceof Tween;
+    return type.ctor.prototype instanceof TweenComponent;
 }
 
 function restorableTweenRows(world: World, registry: ComponentSchemaRegistry): TweenRow[] {
@@ -37,7 +37,7 @@ function restorableTweenRows(world: World, registry: ComponentSchemaRegistry): T
             const column = archetype.getColumn(type)!;
             for (let row = 0; row < count; row++) {
                 const entity = archetype.getEntityAtIndex(row);
-                if (isSceneEntityHandle(world, entity)) rows.push({entity, type, tween: column.get(row) as Tween});
+                if (isSceneEntityHandle(world, entity)) rows.push({entity, type, tween: column.get(row) as TweenComponent});
             }
         }
     }
@@ -72,11 +72,11 @@ export class TweenPreview {
         return new TweenPreview(snapshot, played.map(({entity, type}) => ({entity, type})), endsByItself);
     }
 
-    public get tweenTypes(): ComponentCtor<Tween>[] {
-        return [...new Set(this.played.map(played => played.type.ctor as ComponentCtor<Tween>))];
+    public get tweenTypes(): ComponentCtor<TweenComponent>[] {
+        return [...new Set(this.played.map(played => played.type.ctor as ComponentCtor<TweenComponent>))];
     }
 
     public hasFinished(world: World): boolean {
-        return this.endsByItself && this.played.every(({entity, type}) => untrackedComponentOf<Tween>(world, entity, type)?.finished ?? true);
+        return this.endsByItself && this.played.every(({entity, type}) => untrackedComponentOf<TweenComponent>(world, entity, type)?.finished ?? true);
     }
 }

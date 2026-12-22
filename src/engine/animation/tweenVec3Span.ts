@@ -2,7 +2,7 @@ import type {EntityCommandBuffer} from "../core/entityCommandBuffer";
 import type {ColumnSpan} from "../core/entityQueryStream";
 import type {World} from "../core/world";
 import {asFloat32Array} from "../math/types/vec";
-import type {VectorTween} from "./tween";
+import type {VectorTween} from "./tweenComponent";
 import {advanceTween, easedTweenProgress, endTweenIfComplete} from "./tweenClock";
 import type {TweenKind} from "./tweenClock";
 import type {TweenCurve} from "./tweenCurve";
