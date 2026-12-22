@@ -48,7 +48,7 @@ export class ShopTitleSystem extends ShopSystem {
 
     onUpdate(): void {
         const title = this._titles.tryGetSingleton(TITLE_ROWS)?.title;
-        if (title === undefined) return;
+        if (title === undefined || shopRunRequestsOf(this.world).howToPlayOpen) return;
         if (title.menu !== this._shownMenu) {
             this.show(title);
             return;
@@ -108,6 +108,9 @@ export class ShopTitleSystem extends ShopSystem {
                 return;
             case ShopMenuAction.NewShop:
                 shopRunRequestsOf(this.world).opening = ShopOpening.NewShop;
+                return;
+            case ShopMenuAction.HowToPlay:
+                shopRunRequestsOf(this.world).howToPlayOpen = true;
                 return;
             case ShopMenuAction.Quit:
                 this.world.requestQuit();
