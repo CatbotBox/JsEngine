@@ -1,5 +1,5 @@
 import type {CreatureArt} from "./enemies";
-import type {Part} from "./painter";
+import type {Part} from "./shading";
 import {bothSides, capsule, ellipse, polygon} from "./shapes";
 import type {Shape} from "./shapes";
 
