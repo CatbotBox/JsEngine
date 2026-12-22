@@ -7,6 +7,7 @@
       "id": "string",
       "name": "string",
       "scenePath": "string",
+      "intro": "string?",
       "medalTimes": "MedalTimes",
       "gemCount": "integer"
     },
@@ -538,6 +539,7 @@
         "id": "first-roll",
         "name": "First Roll",
         "scenePath": "scenes/level1.scene.json",
+        "intro": null,
         "gemCount": 3,
         "medalTimes": {
           "goldMs": 12000,
@@ -549,6 +551,7 @@
         "id": "lanes",
         "name": "Lanes",
         "scenePath": "scenes/level2.scene.json",
+        "intro": "Follow the lanes, then catch a ride.",
         "gemCount": 3,
         "medalTimes": {
           "goldMs": 18000,
@@ -560,6 +563,7 @@
         "id": "labyrinth",
         "name": "Labyrinth",
         "scenePath": "scenes/level3.scene.json",
+        "intro": "The walls are simple. The holes are not.",
         "gemCount": 3,
         "medalTimes": {
           "goldMs": 19000,
@@ -571,6 +575,7 @@
         "id": "ferries",
         "name": "Ferries",
         "scenePath": "scenes/level4.scene.json",
+        "intro": "Two ferries, and neither waits long.",
         "gemCount": 3,
         "medalTimes": {
           "goldMs": 19500,
@@ -582,6 +587,7 @@
         "id": "summit",
         "name": "Summit",
         "scenePath": "scenes/level5.scene.json",
+        "intro": "One ride, one ramp, then mind the edges.",
         "gemCount": 3,
         "medalTimes": {
           "goldMs": 18500,
@@ -593,6 +599,7 @@
         "id": "bumper-alley",
         "name": "Bumper Alley",
         "scenePath": "scenes/level6.scene.json",
+        "intro": "Eight bumpers, and they all kick.",
         "gemCount": 3,
         "medalTimes": {
           "goldMs": 21500,
@@ -604,6 +611,7 @@
         "id": "slipstream",
         "name": "Slipstream",
         "scenePath": "scenes/level7.scene.json",
+        "intro": "The yellow arrows throw you over the gaps.",
         "gemCount": 3,
         "medalTimes": {
           "goldMs": 14500,
@@ -615,6 +623,7 @@
         "id": "grand-tour",
         "name": "Grand Tour",
         "scenePath": "scenes/level8.scene.json",
+        "intro": "Bumpers, boost pads and a ferry, all in one.",
         "gemCount": 3,
         "medalTimes": {
           "goldMs": 21000,
@@ -626,6 +635,7 @@
         "id": "switchback",
         "name": "Switchback",
         "scenePath": "scenes/level9.scene.json",
+        "intro": "Bars open bars. Checks open checks, briefly.",
         "gemCount": 3,
         "medalTimes": {
           "goldMs": 16000,
@@ -637,6 +647,7 @@
         "id": "thin-ice",
         "name": "Thin Ice",
         "scenePath": "scenes/level10.scene.json",
+        "intro": "Ice never stops you. The sand will.",
         "gemCount": 3,
         "medalTimes": {
           "goldMs": 20000,
@@ -648,6 +659,7 @@
         "id": "windmills",
         "name": "Windmills",
         "scenePath": "scenes/level11.scene.json",
+        "intro": "The arms never tire. Pick your moment.",
         "gemCount": 3,
         "medalTimes": {
           "goldMs": 16000,
@@ -659,6 +671,7 @@
         "id": "clockwork",
         "name": "Clockwork",
         "scenePath": "scenes/level12.scene.json",
+        "intro": "Hit the switch, then race the clock home.",
         "gemCount": 3,
         "medalTimes": {
           "goldMs": 19500,
@@ -670,6 +683,7 @@
         "id": "spring-yard",
         "name": "Spring Yard",
         "scenePath": "scenes/level13.scene.json",
+        "intro": "No doors here, only springs.",
         "gemCount": 3,
         "medalTimes": {
           "goldMs": 12500,
@@ -681,6 +695,7 @@
         "id": "leapfrog",
         "name": "Leapfrog",
         "scenePath": "scenes/level14.scene.json",
+        "intro": "Six hops with nothing in between.",
         "gemCount": 3,
         "medalTimes": {
           "goldMs": 17000,
@@ -692,6 +707,7 @@
         "id": "carousel",
         "name": "Carousel",
         "scenePath": "scenes/level15.scene.json",
+        "intro": "Ride the belts around to the middle.",
         "gemCount": 3,
         "medalTimes": {
           "goldMs": 14500,
@@ -703,6 +719,7 @@
         "id": "undertow",
         "name": "Undertow",
         "scenePath": "scenes/level16.scene.json",
+        "intro": "The belts push sideways. Lean against them.",
         "gemCount": 3,
         "medalTimes": {
           "goldMs": 21500,
@@ -714,6 +731,7 @@
         "id": "round-trip",
         "name": "Round Trip",
         "scenePath": "scenes/level17.scene.json",
+        "intro": "All the way round to land next to the start.",
         "gemCount": 3,
         "medalTimes": {
           "goldMs": 14000,
@@ -725,6 +743,7 @@
         "id": "sky-harbour",
         "name": "Sky Harbour",
         "scenePath": "scenes/level18.scene.json",
+        "intro": "Set off the timer, then fly to the keep.",
         "gemCount": 3,
         "medalTimes": {
           "goldMs": 18000,
@@ -736,6 +755,7 @@
         "id": "nautilus",
         "name": "Nautilus",
         "scenePath": "scenes/level19.scene.json",
+        "intro": "Follow the shell inwards to its heart.",
         "gemCount": 3,
         "medalTimes": {
           "goldMs": 23000,
@@ -747,6 +767,7 @@
         "id": "turnstile",
         "name": "Turnstile",
         "scenePath": "scenes/level20.scene.json",
+        "intro": "The arm sweeps the whole room. Keep moving.",
         "gemCount": 3,
         "medalTimes": {
           "goldMs": 19000,
@@ -758,6 +779,7 @@
         "id": "breakwater",
         "name": "Breakwater",
         "scenePath": "scenes/level21.scene.json",
+        "intro": "Two ferries. Mind the bumpers.",
         "gemCount": 3,
         "medalTimes": {
           "goldMs": 25000,
@@ -769,6 +791,7 @@
         "id": "ski-jump",
         "name": "Ski Jump",
         "scenePath": "scenes/level22.scene.json",
+        "intro": "Up the ramp, round the ice, off the end.",
         "gemCount": 3,
         "medalTimes": {
           "goldMs": 19000,
@@ -780,6 +803,7 @@
         "id": "hourglass",
         "name": "Hourglass",
         "scenePath": "scenes/level23.scene.json",
+        "intro": "Squeeze through the neck, then hurry back.",
         "gemCount": 3,
         "medalTimes": {
           "goldMs": 30000,
@@ -791,6 +815,7 @@
         "id": "citadel",
         "name": "Citadel",
         "scenePath": "scenes/level24.scene.json",
+        "intro": "Once around the walls, then storm the keep.",
         "gemCount": 3,
         "medalTimes": {
           "goldMs": 26000,
