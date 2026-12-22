@@ -1,7 +1,7 @@
 import type {HostedWorker} from "../../engine/hostedWorlds/hostedWorld";
 import type {InputEvent} from "../../engine/input/inputEvent";
 import type {RenderBackendKind} from "../../engine/rendering/renderBackend";
-import {FREE_RUNNING} from "../../engine/tasks/runOptions";
+import {FREE_RUNNING, POLLED_ONCE} from "../../engine/tasks/runOptions";
 import type {TaskRunMode} from "../../engine/tasks/runOptions";
 import type {EditorEvent, EditorRequest, EditorResultOf} from "../editorProtocol";
 import {EDITOR_SETTINGS_FILE, sameGameTarget} from "../project/editorSettings";
@@ -71,9 +71,9 @@ interface WorldWorkerStart {
     readonly network?: ProjectWorldNetworkJoin;
 }
 
-const LINE_BREAK = "\n";
+export const PROJECT_WORLD_RUN_MODE: TaskRunMode = POLLED_ONCE;
 
-export const PROJECT_WORLD_RUN_MODE: TaskRunMode = FREE_RUNNING;
+const LINE_BREAK = "\n";
 const NO_REMAP: EntityRemap = new Map();
 
 function nothingToStop(): void {
