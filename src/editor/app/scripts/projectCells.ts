@@ -1,9 +1,8 @@
-import {System} from "@jsengine/engine/core";
-import type {Entity, EntityManager, SystemCtor} from "@jsengine/engine/core";
+import type {Entity, EntityManager} from "@jsengine/engine/core";
 import type {DecodedImage} from "@jsengine/engine/assets";
-import {RenderingSystemGroup, TextColor} from "@jsengine/engine/rendering";
+import {TextColor} from "@jsengine/engine/rendering";
 import {parentEntityOf} from "@jsengine/engine/scene";
-import {NO_ROW_INDEX, UiBox, UiImage, UiListLookSystem, UiListRow, UiSize, UiText, UiTreeRowSystem} from "@jsengine/engine/ui";
+import {NO_ROW_INDEX, UiBox, UiImage, UiListRow, UiSize, UiText} from "@jsengine/engine/ui";
 import {baseNameOf} from "../../model/projectFiles";
 import type {ProjectItemRef} from "../../model/projectFiles";
 import type {FileTypeIcons} from "../../model/fileTypeIcons";
@@ -12,6 +11,7 @@ import {hasThumbnail} from "../../model/projectThumbnails";
 import type {Thumbnail} from "../../model/projectThumbnails";
 import {editorAppLookOf} from "./editorAppLook";
 import {EditorAppProject} from "./editorAppProject";
+import {EditorAppListRowSystem} from "./listRowSystem";
 import {EditorAppProjectItemPart, EditorAppProjectItems, PROJECT_ITEM_PARTS} from "./projectComponents";
 import {badgeBackgroundOf, badgeForegroundOf, filePictureOf, projectImagesOf, showPictureIn, thumbnailBoxOf, thumbnailSpriteOf} from "./projectItemLook";
 import type {PictureBox, ProjectImageOf} from "./projectItemLook";
@@ -23,7 +23,6 @@ const NO_TEXT = "";
 const ROW_SEARCH_DEPTH = 3;
 const PART_COMPONENTS = {read: {part: EditorAppProjectItemPart}};
 const EVERY_PART = {includeEntity: true as const, includeDisabled: INCLUDE_DISABLED};
-const ROW_COMPONENTS = {read: {row: UiListRow}};
 
 interface FoundPart {
     readonly entity: Entity;
@@ -73,24 +72,10 @@ interface ItemIcons {
     readonly projectImageOf: ProjectImageOf;
 }
 
-export class EditorAppProjectCellSystem extends System {
+export class EditorAppProjectCellSystem extends EditorAppListRowSystem {
     private readonly _parts = this.createEntityQuery([EditorAppProjectItemPart]);
-    private readonly _rows = this.createEntityQuery([UiListRow]);
-    private readonly _movedRows = {includeDisabled: INCLUDE_DISABLED, filterLastUpdated: 0};
     private readonly _found: FoundPart[] = [];
     private _filled: FilledVersions = {listing: NEVER_FILLED, thumbnails: NEVER_FILLED, parts: NEVER_FILLED, icons: NEVER_FILLED, pictureOrNone: undefined};
-
-    override systemGroup() {
-        return RenderingSystemGroup;
-    }
-
-    override updateAfter(): readonly SystemCtor<System>[] {
-        return [UiTreeRowSystem];
-    }
-
-    override updateBefore(): readonly SystemCtor<System>[] {
-        return [UiListLookSystem];
-    }
 
     protected onCreate(): void {
         this.requireAnyForUpdate(this._parts);
@@ -101,11 +86,10 @@ export class EditorAppProjectCellSystem extends System {
         const project = resources.getOrCreate(EditorAppProject), panel = project.projectPanel;
         const shown = resources.getOrCreate(EditorAppProjectPanel);
         if (panel === undefined) return;
-        this._movedRows.filterLastUpdated = this.lastUpdateStamp;
         const icons = project.fileIcons;
         const pictureOrNone = editorAppLookOf(this.world).projectItem.pictureOrNone;
         const filled = {listing: panel.listingVersion, thumbnails: shown.thumbnailsArrived, parts: this._parts.entityCountIncludingDisabled(), icons: icons.version, pictureOrNone};
-        const rowsMoved = this._rows.stream(ROW_COMPONENTS, this._movedRows).hasAny();
+        const rowsMoved = this.rowsMoved();
         if (!rowsMoved && sameFilled(filled, this._filled)) return;
         this._filled = filled;
         this.fill(panel, shown, {icons, pictureOrNone, projectImageOf: projectImagesOf(panel, () => shown.thumbnailsArrived++)});
