@@ -43,6 +43,7 @@ const SCHEMA_ENTRY_TYPE = "SchemaEntry";
 const OTHER_BACKEND_TYPES_KIND = "otherBackendTypes";
 const ENGINE_COMPONENT_CLASS = "Component";
 const ENGINE_RESOURCE_CLASS = "Resource";
+const ENGINE_TASK_CLASS = "TaskComponent";
 const ENGINE_FIELD_ALIAS_TYPE = "FieldAlias";
 const ENGINE_VEC_ALIAS = "Vec";
 const FIELD_TYPE_CODEC_MEMBERS: readonly string[] = ["encode", "decode", "defaultValue"];
@@ -297,7 +298,7 @@ class SchemaGenerator {
         for (const exported of this.sources.exportedClassesIn(file)) {
             const {symbol, className, relativeFile, reference} = exported;
             const role = this.schemaRoleOf(symbol);
-            if (exported.isAbstract || role === undefined) continue;
+            if (exported.isAbstract || role === undefined || this.isTask(symbol)) continue;
             if (exported.isDefaultExport) {
                 this.warn(`${className}: default-exported classes are skipped; export it by name (${relativeFile})`);
                 continue;
@@ -416,6 +417,10 @@ class SchemaGenerator {
 
     private classChain(symbol: ts.Symbol): ts.Symbol[] {
         return this.sources.classChain(symbol);
+    }
+
+    private isTask(symbol: ts.Symbol): boolean {
+        return this.classChain(symbol).slice(1).some(ancestor => this.isEngineClass(ancestor, ENGINE_TASK_CLASS));
     }
 
     private schemaRoleOf(symbol: ts.Symbol): SchemaRole | undefined {

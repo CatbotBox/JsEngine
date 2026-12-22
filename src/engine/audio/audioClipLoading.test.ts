@@ -4,15 +4,16 @@ import {MemoryHostCommandPlayer} from "../testing/memoryHostCommandPlayer";
 import type {Component} from "../core/component";
 import {createSystems} from "../core/createSystems";
 import type {Entity} from "../core/entity";
+import {EntityQuery} from "../core/entityQuery";
 import {World} from "../core/world";
-import {consoleOverride} from "../debugging/consoleOverride";
-import {originalConsole} from "../debugging/originalConsole";
+import {consoleErrorsDuring} from "../testing/consoleErrors";
 import {HostCommandReader} from "../hostCommands/hostCommandReader";
 import {HostCommands} from "../hostCommands/hostCommands";
 import type {FileSource} from "../platform/platform";
 import {AssetFiles} from "../project/assetFiles";
 import type {ProjectAssetFile, ProjectAssetFiles} from "../project/assetFiles";
 import {AudioClip} from "./audioClip";
+import {AudioClipFetchTask} from "./audioClipFetchTask";
 import {AUDIO_CHANNEL_NAME} from "./audioCommands";
 import {readAudioCommand} from "./audioCommandDecoding";
 import {AudioOneShot} from "./audioOneShot";
@@ -145,23 +146,26 @@ function settled(): Promise<void> {
     return new Promise<void>(done => setTimeout(done, 0));
 }
 
-function ignore(): void {
+interface ClipFetch {
+    readonly entity: Entity;
+    readonly name: string | undefined;
+    readonly state: string;
 }
 
-async function warningsOf(run: () => Promise<void>): Promise<string[]> {
-    const warnings: string[] = [], methods: Record<string, (...args: unknown[]) => void> = {};
-    for (const key in originalConsole) methods[key] = ignore;
-    methods.warn = (...args: unknown[]) => warnings.push(args.map(String).join(" "));
-    const recorder = methods as unknown as Console;
-    consoleOverride.removeConsoleEventListener(originalConsole);
-    consoleOverride.addConsoleEventListener(recorder);
-    try {
-        await run();
-    } finally {
-        consoleOverride.removeConsoleEventListener(recorder);
-        consoleOverride.addConsoleEventListener(originalConsole);
-    }
-    return warnings;
+function clipFetchesIn(world: World): ClipFetch[] {
+    const fetches: ClipFetch[] = [];
+    new EntityQuery(world, [AudioClipFetchTask]).stream({read: {fetch: AudioClipFetchTask}}, {includeEntity: true}).consume(({entity, fetch}) => {
+        fetches.push({entity, name: world.entityManager.nameOf(entity), state: fetch.state});
+    });
+    return fetches;
+}
+
+function stepReportingErrors(audio: LazyAudioWorld): {readonly commands: unknown[], readonly errors: string[]} {
+    let commands: unknown[] = [];
+    const errors = consoleErrorsDuring(() => {
+        commands = step(audio);
+    });
+    return {commands, errors};
 }
 
 describe("AudioClip from a file", () => {
@@ -201,6 +205,33 @@ describe("AudioSystem with clips that are not loaded yet", () => {
         expect(audio.assetFiles.requested.length).toBe(1);
     });
 
+    test("the fetch is a task on an entity named after the clip, which goes once the clip is sent", async () => {
+        const audio = lazyAudioWorld();
+        step(audio);
+        AudioOneShot.play(audio.world, audio.hum);
+        step(audio);
+        expect(clipFetchesIn(audio.world).map(({name, state}) => [name, state])).toEqual([[`Audio clip ${HUM_PATH}`, "running"]]);
+        audio.files.arrive(HUM_PATH);
+        audio.assetFiles.resolveAll();
+        await settled();
+        expect(step(audio)).toEqual([humLoaded(1)]);
+        expect(clipFetchesIn(audio.world)).toEqual([]);
+    });
+
+    test("deleting a fetch's entity cancels it, stops the voices waiting on it and drops its late result, and the next play fetches again", async () => {
+        const audio = lazyAudioWorld();
+        step(audio);
+        AudioOneShot.play(audio.world, audio.hum);
+        expect(step(audio)).toEqual([play(1, 1)]);
+        audio.world.entityManager.destroyEntity(clipFetchesIn(audio.world)[0].entity);
+        audio.assetFiles.rejectAll(new Error(NOT_FOUND));
+        await settled();
+        expect(stepReportingErrors(audio)).toEqual({commands: [{kind: "stop", voice: 1}], errors: []});
+        AudioOneShot.play(audio.world, audio.hum);
+        expect(step(audio)).toEqual([play(2, 2)]);
+        expect(audio.assetFiles.requested).toEqual([[HUM_PATH], [HUM_PATH]]);
+    });
+
     test("Skip plays nothing until the clip arrives, fetching it once, and the next play works", async () => {
         const audio = lazyAudioWorld();
         const entity = spawn(audio.world, "hum", idleSource(audio.hum, AudioWhenNotLoaded.Skip));
@@ -228,19 +259,19 @@ describe("AudioSystem with clips that are not loaded yet", () => {
         expect(audio.assetFiles.requested).toEqual([[HUM_PATH]]);
     });
 
-    test("a failed fetch warns once naming the clip, stops the voices waiting on it, and later plays stay silent", async () => {
+    test("a failed fetch fails its task, is reported once naming the clip, stops the voices waiting on it, and later plays stay silent", async () => {
         const audio = lazyAudioWorld();
         step(audio);
         AudioOneShot.play(audio.world, audio.hum);
         AudioSource.playClip(audio.world, audio.hum);
         expect(step(audio)).toEqual([play(1, 1), play(2, 1)]);
-        const warnings = await warningsOf(async () => {
-            audio.assetFiles.rejectAll(new Error(NOT_FOUND));
-            await settled();
-        });
-        expect(warnings.length).toBe(1);
-        expect(warnings[0].includes(HUM_PATH) && warnings[0].includes(NOT_FOUND)).toBe(true);
-        expect(step(audio)).toEqual([{kind: "stop", voice: 1}, {kind: "stop", voice: 2}]);
+        audio.assetFiles.rejectAll(new Error(NOT_FOUND));
+        await settled();
+        const {commands, errors} = stepReportingErrors(audio);
+        expect(errors.length).toBe(1);
+        expect(errors[0].includes(HUM_PATH) && errors[0].includes(NOT_FOUND)).toBe(true);
+        expect(commands).toEqual([{kind: "stop", voice: 1}, {kind: "stop", voice: 2}]);
+        expect(clipFetchesIn(audio.world).map(({state}) => state)).toEqual(["failed"]);
         AudioOneShot.play(audio.world, audio.hum);
         AudioSource.playClip(audio.world, audio.hum);
         expect(step(audio)).toEqual([]);

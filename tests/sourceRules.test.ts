@@ -116,7 +116,6 @@ const LONG_FILE_REASONS: Readonly<Record<string, string>> = {
     "bench/spatialIndex.bench.ts": "bench: workloads, cross-check and 6 benchmark groups (mutations, queries, frame, tuning, motion)",
     "bench/structural.bench.ts": "bench: fixture helpers and 9 structural-change scenarios (spawn, toggle, ECB, despawn) plus runner",
     "demo/3d/scripts/hud.ts": "one HUD system: stats text, pacing label, model preview, download progress and rate measuring",
-    "demo/3d/scripts/modelCatalog.ts": "model catalog class with download tracking plus asset file lookup helpers and types",
     "demo/3d/scripts/modelControls.ts": "one controls system: rotate, scale, select, download, spawn queue and grid layout of models",
     "demo/audio/scripts/audioDemo.ts": "one demo system driving hum, beep, bus volume and readout, plus column specs and helpers",
     "demo/swarm/scripts/arena/starfield.ts": "one starfield system: spawns every star layer once under the anchor and drifts each star by its layer speed",

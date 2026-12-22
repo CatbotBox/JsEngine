@@ -34,6 +34,11 @@ export interface WorldStoppedEvent {
     readonly error: unknown;
 }
 
+export interface ResimulatedSystem {
+    readonly system: System;
+    readonly group: SystemGroup;
+}
+
 export class World extends WorldSource {
     public readonly platform: Platform;
     public readonly app: App | undefined;
@@ -125,6 +130,10 @@ export class World extends WorldSource {
 
     public hasSystem<T extends System>(systemClass: SystemCtor<T>): boolean {
         return this._systems.has(systemClass);
+    }
+
+    public resimulatedSystemUpdating(): ResimulatedSystem | undefined {
+        return undefined;
     }
 
     public startLoop(): void {
