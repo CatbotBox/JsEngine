@@ -26,6 +26,8 @@ export interface TouchControlsLayout {
     readonly visibility: TouchControlsVisibility;
     readonly leftStick: boolean;
     readonly rightStick: boolean;
+    readonly leftStickLabel: string;
+    readonly rightStickLabel: string;
     readonly opacity: number;
     readonly gyro: TouchControlsGyroLayout;
     readonly placement: TouchControlsPlacement;
@@ -77,6 +79,8 @@ function readLayout(reader: HostCommandReader): TouchControlsLayout {
         visibility,
         leftStick: shownOfField(reader.field(SHOW_LAYOUT_FIELDS.leftStick)),
         rightStick: shownOfField(reader.field(SHOW_LAYOUT_FIELDS.rightStick)),
+        leftStickLabel: decoder.decode(reader.payload(SHOW_LAYOUT_FIELDS.leftStickLabelPayload)),
+        rightStickLabel: decoder.decode(reader.payload(SHOW_LAYOUT_FIELDS.rightStickLabelPayload)),
         opacity: reader.field(SHOW_LAYOUT_FIELDS.opacity),
         gyro: readGyro(reader),
         placement,

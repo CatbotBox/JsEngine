@@ -68,6 +68,9 @@ export function applyInputEvent(last: LastInputDevice, event: InputEvent, settin
         case "gamepadAxis":
             if (Math.abs(event.value) > settings.stickDeadzone) last.device = padDeviceOf(event.pad);
             return;
+        case "gamepadConnected":
+            if (event.pad === TOUCH_CONTROLS_PAD) last.device = InputDevice.Touch;
+            return;
         default:
             return;
     }

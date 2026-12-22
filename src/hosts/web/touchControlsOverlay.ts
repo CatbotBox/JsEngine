@@ -47,6 +47,7 @@ const RELEASED = false;
 const PREVENT_SCROLL = {preventScroll: true} as const;
 const TRANSPARENT = 0;
 const OPAQUE = 1;
+const NO_LABEL = "";
 
 enum AutoTouchState {
     NotTouched,
@@ -232,8 +233,8 @@ export class TouchControlsOverlay<E extends TouchOverlayElement> implements Tilt
         this.listen(root, "mousedown", consume, CANCELABLE);
         this.listen(root, "touchstart", consume, CANCELABLE);
         this.listen(root, "contextmenu", consume);
-        if (layout.leftStick) page.append(root, this.buildStick(TOUCH_CONTROLS_CLASSES.leftStick, this.leftOutput));
-        if (layout.rightStick) page.append(root, this.buildStick(TOUCH_CONTROLS_CLASSES.rightStick, this.rightOutput));
+        if (layout.leftStick) page.append(root, this.buildStick(TOUCH_CONTROLS_CLASSES.leftStick, this.leftOutput, layout.leftStickLabel));
+        if (layout.rightStick) page.append(root, this.buildStick(TOUCH_CONTROLS_CLASSES.rightStick, this.rightOutput, layout.rightStickLabel));
         this.buildTilt(layout, root);
         if (layout.buttons.length > 0) {
             const group = page.createElement();
@@ -266,10 +267,16 @@ export class TouchControlsOverlay<E extends TouchOverlayElement> implements Tilt
         }
     }
 
-    private buildStick(sideClass: string, output: StickOutput): E {
+    private buildStick(sideClass: string, output: StickOutput, label: string): E {
         const base = this.page.createElement(), knob = this.page.createElement();
         base.className = `${TOUCH_CONTROLS_CLASSES.stick} ${sideClass}`;
         knob.className = TOUCH_CONTROLS_CLASSES.knob;
+        if (label !== NO_LABEL) {
+            const caption = this.page.createElement();
+            caption.className = TOUCH_CONTROLS_CLASSES.stickLabel;
+            caption.textContent = label;
+            this.page.append(base, caption);
+        }
         this.page.append(base, knob);
         const stick = new StickControl(base, knob, output);
         this.sticks.push(stick);

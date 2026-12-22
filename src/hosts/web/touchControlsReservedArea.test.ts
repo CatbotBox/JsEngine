@@ -9,6 +9,7 @@ import {NO_RESERVED_AREA, reservedTouchAreaOf, reservesColumns, sameReservedArea
 import type {ReservedTouchArea} from "./touchControlsReservedArea";
 import {touchControlSizesOf} from "./touchControlsSizes";
 
+const NO_STICK_LABEL = "";
 const LANDSCAPE_WIDTH_PX = 800;
 const LANDSCAPE_HEIGHT_PX = 400;
 const SIZES = touchControlSizesOf(LANDSCAPE_WIDTH_PX, LANDSCAPE_HEIGHT_PX);
@@ -46,6 +47,8 @@ function besideLayout(overrides: Partial<TouchControlsLayout> = {}): TouchContro
         visibility: TouchControlsVisibility.Auto,
         leftStick: true,
         rightStick: false,
+        leftStickLabel: NO_STICK_LABEL,
+        rightStickLabel: NO_STICK_LABEL,
         opacity: HALF,
         gyro: NO_GYRO,
         placement: TouchControlsPlacement.Beside,
