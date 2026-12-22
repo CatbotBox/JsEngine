@@ -37,7 +37,7 @@ export const ResultLine = {
     Level: "level",
     Run: "run",
     Gems: "gems",
-    Ghost: "ghost",
+    Best: "best",
     Medal: "medal",
     NextMedal: "nextMedal",
     Record: "record",
@@ -121,6 +121,10 @@ export const TitlePage = {
 } as const;
 
 export type TitlePage = typeof TitlePage[keyof typeof TitlePage];
+
+export class ResultEmblem extends Component {
+    public static readonly category = MARBLE_CATEGORY;
+}
 
 export const NO_PROGRESS_SHOWN = -1;
 export const NO_SET_CHOSEN = -1;

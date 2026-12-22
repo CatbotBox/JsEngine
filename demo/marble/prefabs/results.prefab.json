@@ -108,6 +108,26 @@
       }
     },
     {
+      "id": 18,
+      "name": "resultBest",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 4
+        },
+        "UiText": {
+          "text": "",
+          "foreground": {
+            "palette": 15
+          },
+          "alignX": "center"
+        },
+        "ResultText": {
+          "line": "Best"
+        }
+      }
+    },
+    {
       "id": 6,
       "name": "resultGems",
       "enabled": true,
@@ -128,26 +148,6 @@
       }
     },
     {
-      "id": 18,
-      "name": "resultGhost",
-      "enabled": true,
-      "components": {
-        "Parent": {
-          "entity": 4
-        },
-        "UiText": {
-          "text": "",
-          "foreground": {
-            "palette": 13
-          },
-          "alignX": "center"
-        },
-        "ResultText": {
-          "line": "Ghost"
-        }
-      }
-    },
-    {
       "id": 7,
       "name": "resultAwards",
       "enabled": true,
@@ -163,12 +163,66 @@
       }
     },
     {
+      "id": 20,
+      "name": "resultMedalRow",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 7
+        },
+        "UiLayout": {
+          "direction": "row",
+          "gap": 2,
+          "justify": "center",
+          "align": "center"
+        }
+      }
+    },
+    {
+      "id": 21,
+      "name": "resultEmblem",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 20
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 9,
+          "heightMode": "fixed",
+          "height": 4
+        },
+        "UiImage": {
+          "image": null,
+          "tint": "#ffffff",
+          "opacity": 1,
+          "fit": "stretch"
+        },
+        "ResultEmblem": {}
+      }
+    },
+    {
+      "id": 22,
+      "name": "resultAwardLines",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 20
+        },
+        "UiLayout": {
+          "direction": "column",
+          "gap": 0,
+          "align": "stretch"
+        }
+      }
+    },
+    {
       "id": 8,
       "name": "resultMedal",
       "enabled": true,
       "components": {
         "Parent": {
-          "entity": 7
+          "entity": 22
         },
         "UiText": {
           "text": "",
@@ -188,7 +242,7 @@
       "enabled": true,
       "components": {
         "Parent": {
-          "entity": 7
+          "entity": 22
         },
         "UiText": {
           "text": "",
@@ -208,7 +262,7 @@
       "enabled": true,
       "components": {
         "Parent": {
-          "entity": 7
+          "entity": 22
         },
         "UiText": {
           "text": "",
@@ -228,7 +282,7 @@
       "enabled": true,
       "components": {
         "Parent": {
-          "entity": 7
+          "entity": 22
         },
         "UiText": {
           "text": "",

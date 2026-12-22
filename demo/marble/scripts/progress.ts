@@ -175,8 +175,11 @@ function keepGhost(world: World, progress: MarbleProgressData, levelId: string, 
     else progress.ghosts.set(levelId, track);
 }
 
-function improves(record: LevelRecord, previous: LevelRecord): boolean {
-    return record.bestTimeMs < previous.bestTimeMs || record.fewestFalls < previous.fewestFalls || record.bestMedal !== previous.bestMedal || record.mostGems > previous.mostGems;
+function recordKindOf(record: LevelRecord, previousOrUndefined: LevelRecord | undefined): MarbleRecord {
+    if (previousOrUndefined === undefined) return MarbleRecord.FirstClear;
+    if (record.bestTimeMs < previousOrUndefined.bestTimeMs) return MarbleRecord.NewBest;
+    if (record.mostGems > previousOrUndefined.mostGems) return MarbleRecord.MostGems;
+    return record.fewestFalls < previousOrUndefined.fewestFalls ? MarbleRecord.FewestFalls : MarbleRecord.None;
 }
 
 function countAttempt(data: MarbleProgressData, state: MarbleState): void {
@@ -196,8 +199,8 @@ export function recordLevelResult(world: World, config: MarbleConfig, state: Mar
     state.rank = insertRankedRun(topRuns, {timeMs: state.elapsedMs, falls: state.falls, gems: state.gems, run, date: todayTextOf(world)}, config.records.topRunCount);
     state.medal = medalFor(level.medalTimes, state.elapsedMs);
     const record = recordOf(previous, state, topRuns);
-    if (previous === undefined) state.record = MarbleRecord.FirstClear;
-    else state.record = improves(record, previous) ? MarbleRecord.NewBest : MarbleRecord.None;
+    state.record = recordKindOf(record, previous);
+    state.previousBestMs = previous?.bestTimeMs ?? NO_MS;
     unlockLevelAfter(config, data, state.levelIndex);
     if (previous === undefined || state.elapsedMs < previous.bestTimeMs) keepGhost(world, data, level.id, state.elapsedMs);
     data.records.set(level.id, record);
