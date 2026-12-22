@@ -12,7 +12,7 @@ export abstract class Component {
 
     declare static readonly requires?: readonly ComponentCtor<Component>[];
 
-    static onAttached?(entity: Entity, component: Component, entityManager: EntityWriteOptions): void;
+    static addCompanions?(entity: Entity, component: Component, entityManager: EntityWriteOptions): void;
 
     // noinspection JSUnusedLocalSymbols
     private set trackingProxySetTrapTrigger(value: typeof CHANGE_SIGNAL) {

@@ -42,7 +42,7 @@ export class Parent extends Component {
         super();
     }
 
-    static onAttached(entity: Entity, component: Parent, entityManager: EntityWriteOptions) {
+    static addCompanions(entity: Entity, component: Parent, entityManager: EntityWriteOptions) {
         entityManager.addComponent(component.entity, new Children());
     }
 }
