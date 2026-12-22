@@ -2,7 +2,6 @@ import {Component} from "@jsengine/engine/core";
 import {SWARM_CATEGORY} from "../../componentConventions";
 
 export const SwarmCoopAction = {
-    Open: "open",
     Join: "join",
     Host: "host",
     Back: "back",
@@ -47,7 +46,7 @@ export class SwarmCoopPanel extends Component {
 export class SwarmCoopButton extends Component {
     public static readonly category = SWARM_CATEGORY;
 
-    public action: SwarmCoopAction = SwarmCoopAction.Open;
+    public action: SwarmCoopAction = SwarmCoopAction.Join;
 }
 
 export class SwarmCoopText extends Component {

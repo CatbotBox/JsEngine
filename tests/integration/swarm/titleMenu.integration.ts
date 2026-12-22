@@ -1,0 +1,244 @@
+import {App} from "../../../src/engine/core";
+import type {DebugWorld} from "../../../src/engine/core";
+import {MemoryPlatform, MemoryTerminal} from "../../../src/engine/testing/memoryPlatform";
+import {GamepadButton, Key, PointerKind, TOUCH_CONTROLS_PAD} from "../../../src/engine/input";
+import {NetworkClient, WebSocketClientTransport} from "../../../src/engine/network";
+import {formatHudLines, UiFocus} from "../../../src/engine/ui";
+import {AnsiCellPresenter} from "../../../src/hosts/terminal";
+import {SwarmConfig, SwarmPhase, SwarmRunOptions} from "../../../demo/swarm/generated/config";
+import {SwarmTitleAction} from "../../../demo/swarm/scripts/ui/title/titleComponents";
+import {enabledTitleActionOf} from "../../../demo/swarm/scripts/ui/title/titleMenuButtons";
+import {titleMenuOf, TitlePanel} from "../../../demo/swarm/scripts/ui/title/titleMenu";
+import {TerminalScreen} from "../../support/terminalScreen";
+import {startCellsDemo, SWARM_PROJECT} from "../../support/demoProjects";
+import {pendingWorkSettled} from "../../support/demoFrameHashScripts";
+import {expect, finishSwarmTest, log} from "../../support/swarm/report";
+import {projectPlatform, SwarmDriver} from "../../support/swarm/driver";
+import {unlockEverySwarmOption} from "../../support/swarm/progress";
+import {settingsMenuOpen} from "../../support/swarm/pauseChecks";
+import {chooseTitleDifficulty, focusTitleEntry, pressPointerAt, pressTitleEntry, quitToTitle} from "../../support/swarm/titleChecks";
+import {HARD_DIFFICULTY, LINE_BREAK, NO_KEYS, RESTART_FRAMES, SETTLE_FRAMES, TERMINAL_SIZE} from "../../support/swarm/testConstants";
+
+const SMALL_TERMINAL_SIZE = {columns: 80, rows: 24};
+const MENU_WITHOUT_COOP: readonly string[] = ["PLAY", "HIGH SCORES", "HOW TO PLAY", "SETTINGS", "QUIT"];
+const MENU_WITH_COOP: readonly string[] = ["PLAY", "CO-OP", "HIGH SCORES", "HOW TO PLAY", "SETTINGS", "QUIT"];
+const SHIP_PICKER = "SHIP        <";
+const SOLO_TABLE = "HIGH SCORES   SOLO";
+const COOP_TABLE = "HIGH SCORES   CO-OP";
+const FIRST_SHIP = 0;
+const SECOND_SHIP = 1;
+const LAST_SHIP = 2;
+const NORMAL_DIFFICULTY = 0;
+const EMPTY_SPACE_UNITS = 1;
+const NOT_FOUND = -1;
+const NEXT_ROW = 1;
+const PAD_ID = "touch controls";
+const STANDARD_MAPPING = true;
+const WITHOUT_NETWORKING = false;
+const WITH_NETWORKING = true;
+
+interface TitleRun {
+    readonly world: DebugWorld;
+    readonly driver: SwarmDriver;
+    readonly platform: MemoryPlatform;
+    readonly screen: TerminalScreen;
+}
+
+async function startTitle(size: {columns: number, rows: number}, networking: boolean): Promise<TitleRun> {
+    const terminal = new MemoryTerminal(size);
+    const screen = new TerminalScreen(size.columns, size.rows);
+    const platform = projectPlatform();
+    const world = new App({platform}).createDebugWorld();
+    if (networking) world.resources.insert(new NetworkClient(new WebSocketClientTransport(WebSocket), platform.now));
+    await startCellsDemo(world, new AnsiCellPresenter(terminal), SWARM_PROJECT);
+    unlockEverySwarmOption(world);
+    const driver = new SwarmDriver(world, () => {
+        screen.write(terminal.text());
+        terminal.clear();
+    });
+    driver.connectPad();
+    driver.step(SETTLE_FRAMES);
+    return {world, driver, platform, screen};
+}
+
+function focusedAction(world: DebugWorld): SwarmTitleAction | undefined {
+    return enabledTitleActionOf(world, world.resources.getOrCreate(UiFocus).focused);
+}
+
+function trimmedRows(screen: TerminalScreen): string[] {
+    return screen.text().split(LINE_BREAK).map(row => row.trim());
+}
+
+function listsMenu(screen: TerminalScreen, labels: readonly string[]): boolean {
+    const rows = trimmedRows(screen), first = rows.indexOf(labels[0]);
+    return first !== NOT_FOUND && labels.every((label, index) => rows[first + index * NEXT_ROW] === label);
+}
+
+function tapKey(driver: SwarmDriver, key: Key): void {
+    driver.tap(key);
+    driver.step(SETTLE_FRAMES);
+}
+
+function connectTouchControls(driver: SwarmDriver): void {
+    driver.input.enqueue({type: "gamepadConnected", pad: TOUCH_CONTROLS_PAD, id: PAD_ID, standardMapping: STANDARD_MAPPING});
+    driver.step(SETTLE_FRAMES);
+}
+
+function tapPad(driver: SwarmDriver, button: GamepadButton): void {
+    driver.tapPad(button);
+    driver.step(SETTLE_FRAMES);
+}
+
+async function checkNavigation(): Promise<void> {
+    log("--- Swarm title menu navigation");
+    const {world, driver, screen} = await startTitle(TERMINAL_SIZE, WITHOUT_NETWORKING);
+    const config = world.resources.get(SwarmConfig), hints = config.hud.hints, options = world.resources.get(SwarmRunOptions);
+    const startPrompt = `${hints.start.keys} to start   ${hints.titleMenu.keys}`, selectPrompt = `${hints.select.keys} to select   ${hints.titleMenu.keys}`;
+    expect(listsMenu(screen, MENU_WITHOUT_COOP) && !screen.text().includes("CO-OP"), `the title lists ${MENU_WITHOUT_COOP.join(", ")} one under another, and no CO-OP without networking`);
+    expect(focusedAction(world) === SwarmTitleAction.Play && screen.text().includes(startPrompt), `PLAY starts focused, under the prompt "${startPrompt}"`);
+    expect(!screen.text().includes(hints.move.keys) && screen.text().includes(SHIP_PICKER), `the key bindings (${hints.move.keys}) are off the main screen, which shows the ship and difficulty`);
+
+    tapKey(driver, Key.Down);
+    expect(focusedAction(world) === SwarmTitleAction.HighScores && screen.text().includes(selectPrompt), `Down moves to HIGH SCORES and the prompt reads "${selectPrompt}"`);
+    tapKey(driver, Key.Up);
+    tapKey(driver, Key.Up);
+    expect(focusedAction(world) === SwarmTitleAction.Difficulty, "Up twice moves past PLAY to the difficulty row");
+    tapKey(driver, Key.Up);
+    expect(focusedAction(world) === SwarmTitleAction.Ship, "Up again reaches the ship row");
+    tapKey(driver, Key.W);
+    expect(focusedAction(world) === SwarmTitleAction.Quit, "W from the ship row wraps to QUIT");
+    tapKey(driver, Key.S);
+    expect(focusedAction(world) === SwarmTitleAction.Ship, "S from QUIT wraps to the ship row");
+
+    tapKey(driver, Key.D);
+    expect(options.ship === SECOND_SHIP && screen.text().includes(`< ${config.shipModels[SECOND_SHIP].name} >`), `D on the ship row selects the ${config.shipModels[SECOND_SHIP].name}`);
+    tapKey(driver, Key.Down);
+    tapKey(driver, Key.Right);
+    expect(options.difficulty === HARD_DIFFICULTY && options.ship === SECOND_SHIP, `Right on the difficulty row selects ${config.difficulties[HARD_DIFFICULTY].name} and leaves the ship`);
+    tapKey(driver, Key.Left);
+    tapKey(driver, Key.Down);
+    tapKey(driver, Key.A);
+    expect(focusedAction(world) === SwarmTitleAction.Play && options.ship === FIRST_SHIP && options.difficulty === NORMAL_DIFFICULTY, "on PLAY, A still steps the ship back");
+
+    pressTitleEntry(world, driver, SwarmTitleAction.Ship, PointerKind.Mouse);
+    expect(options.ship === SECOND_SHIP && focusedAction(world) === SwarmTitleAction.Play, "clicking the ship row cycles the ship without taking the focus");
+    pressTitleEntry(world, driver, SwarmTitleAction.Difficulty, PointerKind.Touch);
+    expect(options.difficulty === HARD_DIFFICULTY && driver.state.phase === SwarmPhase.Title, "tapping the difficulty row cycles the difficulty and starts nothing");
+    world.stop();
+}
+
+async function checkPanels(): Promise<void> {
+    log("--- Swarm title HIGH SCORES and HOW TO PLAY");
+    const {world, driver, screen} = await startTitle(TERMINAL_SIZE, WITHOUT_NETWORKING);
+    const config = world.resources.get(SwarmConfig), hints = config.hud.hints, menu = titleMenuOf(world);
+    const aboutLines = formatHudLines(config.hud.title.howToPlayLines, {augmentChoices: config.augments.choices, bossWaves: config.bosses.everyWaves});
+
+    expect(focusTitleEntry(world, driver, SwarmTitleAction.HighScores), "Down reaches HIGH SCORES");
+    tapKey(driver, Key.Enter);
+    expect(menu.panel === TitlePanel.SoloScores && screen.text().includes(SOLO_TABLE) && !screen.text().includes(SHIP_PICKER) && listsMenu(screen, MENU_WITHOUT_COOP),
+        "Enter on HIGH SCORES swaps the solo table in for the ship and difficulty and keeps the menu");
+    tapKey(driver, Key.Space);
+    expect(menu.panel === TitlePanel.CoopScores && screen.text().includes(COOP_TABLE), "pressing it again shows the co-op table, as H does");
+    pressTitleEntry(world, driver, SwarmTitleAction.HighScores, PointerKind.Mouse);
+    expect(menu.panel === TitlePanel.None && !screen.text().includes(COOP_TABLE) && screen.text().includes(SHIP_PICKER), "a third press, here a click, hides the table again");
+    tapKey(driver, Key.H);
+    expect(menu.panel === TitlePanel.SoloScores && screen.text().includes(SOLO_TABLE), "H still shows the same table");
+    tapKey(driver, Key.H);
+    tapKey(driver, Key.H);
+
+    expect(focusTitleEntry(world, driver, SwarmTitleAction.HowToPlay), "Down reaches HOW TO PLAY");
+    tapKey(driver, Key.Enter);
+    const keyControls = [hints.move.keys, hints.fire.keys, hints.bomb.keys, hints.augmentKeys.keys, hints.menuKeys.keys, hints.pause.keys];
+    expect(menu.panel === TitlePanel.HowToPlay && aboutLines.every(line => screen.text().includes(line)) && keyControls.every(keys => screen.text().includes(keys))
+        && !screen.text().includes(SHIP_PICKER) && listsMenu(screen, MENU_WITHOUT_COOP),
+        `HOW TO PLAY swaps in what the game is (${aboutLines.length} lines) and the key bindings (${keyControls.join(", ")})`);
+    tapPad(driver, GamepadButton.RightStick);
+    const padControls = [hints.move.pad, hints.fire.pad, hints.augmentKeys.pad, hints.menuKeys.pad];
+    expect(padControls.every(pad => screen.text().includes(pad)) && !screen.text().includes(hints.augmentKeys.keys) && screen.text().includes(hints.titleMenu.pad),
+        `after a pad press the panel names the pad's buttons (${padControls.join(", ")})`);
+    connectTouchControls(driver);
+    const touchControls = [hints.move.touch, hints.fire.touch, hints.augmentKeys.touch];
+    expect(touchControls.every(touch => screen.text().includes(touch)) && screen.text().includes(hints.fireWithPointer.touch) && !screen.text().includes(hints.augmentKeys.pad),
+        `with the touch controls the panel names what a touch player taps (${touchControls.join(", ")})`);
+    tapKey(driver, Key.Z);
+    expect(keyControls.every(keys => screen.text().includes(keys)), "a key press brings the key bindings back");
+    tapPad(driver, GamepadButton.South);
+    expect(menu.panel === TitlePanel.None && screen.text().includes(SHIP_PICKER) && driver.state.phase === SwarmPhase.Title, "the pad's South on the focused HOW TO PLAY closes the panel");
+    world.stop();
+}
+
+async function checkPlay(): Promise<void> {
+    log("--- Swarm title PLAY");
+    const {world, driver, screen} = await startTitle(TERMINAL_SIZE, WITHOUT_NETWORKING);
+    const config = world.resources.get(SwarmConfig), state = driver.state, options = world.resources.get(SwarmRunOptions);
+    tapKey(driver, Key.Left);
+    chooseTitleDifficulty(world, driver, HARD_DIFFICULTY);
+    expect(options.ship === LAST_SHIP && options.difficulty === HARD_DIFFICULTY && focusedAction(world) === SwarmTitleAction.Play,
+        `the ${config.shipModels[LAST_SHIP].name} on ${config.difficulties[HARD_DIFFICULTY].name} is chosen and PLAY focused`);
+    pressTitleEntry(world, driver, SwarmTitleAction.Play, PointerKind.Mouse);
+    await pendingWorkSettled();
+    driver.runUntil(() => state.phase === SwarmPhase.Playing, () => driver.hold(NO_KEYS));
+    expect(state.phase === SwarmPhase.Playing && state.difficulty === HARD_DIFFICULTY && driver.ship().model === LAST_SHIP,
+        `clicking PLAY starts a run with the chosen ship and difficulty (${state.difficulty}, ship ${driver.ship().model})`);
+    expect(await quitToTitle(world, driver) && focusedAction(world) === SwarmTitleAction.Play, "back on the title PLAY is focused again");
+
+    expect(focusTitleEntry(world, driver, SwarmTitleAction.Quit), "Down reaches QUIT");
+    tapPad(driver, GamepadButton.Start);
+    await pendingWorkSettled();
+    driver.step(RESTART_FRAMES);
+    expect(state.phase === SwarmPhase.Playing, "the pad's Start starts a run wherever the focus is");
+    expect(await quitToTitle(world, driver), "and QUIT TO TITLE returns to the title");
+
+    expect(focusTitleEntry(world, driver, SwarmTitleAction.Settings), "Down reaches SETTINGS");
+    pressPointerAt(world, driver, EMPTY_SPACE_UNITS, EMPTY_SPACE_UNITS, PointerKind.Touch);
+    await pendingWorkSettled();
+    driver.step(RESTART_FRAMES);
+    expect(state.phase === SwarmPhase.Playing && !settingsMenuOpen(world), "a tap on empty space starts a run as before, and does not press the focused SETTINGS");
+    expect(await quitToTitle(world, driver) && screen.text().includes(config.hud.hints.start.keys), "the title comes back");
+    world.stop();
+}
+
+async function checkSettingsAndQuit(): Promise<void> {
+    log("--- Swarm title SETTINGS and QUIT");
+    const {world, driver, platform} = await startTitle(TERMINAL_SIZE, WITHOUT_NETWORKING);
+    expect(focusTitleEntry(world, driver, SwarmTitleAction.Settings), "Down reaches SETTINGS");
+    tapKey(driver, Key.Enter);
+    expect(settingsMenuOpen(world), "Enter on SETTINGS opens the settings menu");
+    tapKey(driver, Key.Escape);
+    driver.step(SETTLE_FRAMES);
+    expect(!settingsMenuOpen(world) && focusedAction(world) === SwarmTitleAction.Settings && platform.quitCount === 0, "closing it returns the focus to SETTINGS");
+    tapPad(driver, GamepadButton.South);
+    expect(settingsMenuOpen(world), "the pad's South on SETTINGS opens it too");
+    tapPad(driver, GamepadButton.East);
+    expect(focusTitleEntry(world, driver, SwarmTitleAction.Quit), "Down reaches QUIT");
+    tapKey(driver, Key.Enter);
+    driver.step();
+    expect(platform.quitCount === 1, "Enter on QUIT quits the game");
+    world.stop();
+}
+
+async function checkSmallTerminal(): Promise<void> {
+    log("--- Swarm title menu at 80x24 with co-op");
+    const {world, driver, screen} = await startTitle(SMALL_TERMINAL_SIZE, WITH_NETWORKING);
+    const config = world.resources.get(SwarmConfig), hints = config.hud.hints;
+    expect(listsMenu(screen, MENU_WITH_COOP), `with networking the menu lists ${MENU_WITH_COOP.join(", ")}`);
+    expect(screen.text().includes(SHIP_PICKER) && screen.text().includes(`${hints.start.keys} to start`), "the ship and difficulty and the start prompt fit 80x24");
+    expect(focusTitleEntry(world, driver, SwarmTitleAction.HowToPlay), "Down reaches HOW TO PLAY past CO-OP");
+    tapKey(driver, Key.Enter);
+    const rows = trimmedRows(screen), aboutLines = formatHudLines(config.hud.title.howToPlayLines, {augmentChoices: config.augments.choices, bossWaves: config.bosses.everyWaves});
+    const shown = [...aboutLines, hints.move.keys, hints.pause.keys, ...MENU_WITH_COOP, `${hints.select.keys} to select`];
+    expect(shown.every(text => rows.some(row => row.includes(text))), `HOW TO PLAY with the whole menu and prompt fits 80x24 (${rows.filter(row => row !== "").length} rows used)`);
+    expect(focusTitleEntry(world, driver, SwarmTitleAction.Coop), "CO-OP takes the focus like the other entries");
+    world.stop();
+}
+
+async function main(): Promise<void> {
+    await checkNavigation();
+    await checkPanels();
+    await checkPlay();
+    await checkSettingsAndQuit();
+    await checkSmallTerminal();
+    finishSwarmTest("swarm title menu");
+}
+
+void main();

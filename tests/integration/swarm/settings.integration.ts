@@ -50,6 +50,8 @@ import {startCellsDemo, startPixelsDemo, SWARM_PROJECT} from "../../support/demo
 import {seededSwarmFiles} from "../../support/demoFrameHashLaunch";
 import {pendingWorkSettled} from "../../support/demoFrameHashScripts";
 import {SwarmHud} from "../../../demo/swarm/scripts/ui/hud/hudComponents";
+import {SwarmTitleAction} from "../../../demo/swarm/scripts/ui/title/titleComponents";
+import {titleButtonOf} from "../../support/swarm/titleChecks";
 import {SwarmPauseMenu} from "../../../demo/swarm/scripts/ui/pause/pauseComponents";
 import {SwarmSetting, SwarmSettingAction, SwarmSettingButton, SwarmSettingsMenu, SwarmSettingValue} from "../../../demo/swarm/scripts/ui/settings/settingsComponents";
 import {SwarmConfig, SwarmPhase, SwarmState} from "../../../demo/swarm/generated/config";
@@ -107,7 +109,7 @@ const RAISED_UI_SCALE = 1.75;
 const LOWERED_UI_SCALE = 1.25;
 const UI_SCALE_DECIMALS = 2;
 const SCALED_UNIT_WIDTH_PX = 12;
-const HUD_ROOTS_ON_TITLE = 3;
+const HUD_ROOTS_ON_TITLE = 2;
 const SETTINGS_ROOTS_WITH_MENU = 2;
 const ROOTS_ON_TITLE_WITH_MENU = HUD_ROOTS_ON_TITLE + SETTINGS_ROOTS_WITH_MENU;
 const CTRL: Modifiers = {...NO_MODIFIERS, ctrl: true};
@@ -687,9 +689,9 @@ async function exercise(backend: DrivenBackend): Promise<void> {
     driver.click(driver.button(SwarmSettingAction.Close));
     expect(!driver.menuOpen(), `${backend.label}: CLOSE closes the settings menu`);
 
-    driver.click(driver.button(SwarmSettingAction.Open));
+    driver.click(titleButtonOf(driver.world, SwarmTitleAction.Settings));
     expect(driver.menuOpen(), `${backend.label}: clicking the title SETTINGS button opens the menu`);
-    driver.click(driver.button(SwarmSettingAction.Open));
+    driver.click(titleButtonOf(driver.world, SwarmTitleAction.Settings));
     expect(driver.menuCount() === SINGLE_MENU, `${backend.label}: only one menu opens at a time`);
     exerciseTooltips(driver, backend, isCells);
 
@@ -868,10 +870,10 @@ async function runAtUiScaleOnPixels(): Promise<void> {
     expect(config.uiScale === 1, `${label}: SwarmConfig.uiScale loads as 1 from the config asset (${config.uiScale})`);
     config.uiScale = SCALED_UI;
     driver.step(SETTLE_FRAMES);
-    expect(allScaled(driver.rootScales(), SCALED_UI), `${label}: the title SETTINGS root takes SwarmConfig.uiScale (${driver.rootScales().join(", ")})`);
+    expect(allScaled(driver.rootScales(), SCALED_UI), `${label}: the title UI roots take SwarmConfig.uiScale (${driver.rootScales().join(", ")})`);
     expect(world.resources.get(UiScaleSnapping).effectiveScale(SCALED_UI) === SCALED_UI, `${label}: UI scale 1.5 is a whole ${SCALED_UNIT_WIDTH_PX} px unit, so it needs no snapping`);
 
-    driver.click(driver.button(SwarmSettingAction.Open));
+    driver.click(titleButtonOf(driver.world, SwarmTitleAction.Settings));
     const scales = driver.rootScales();
     expect(driver.menuOpen() && scales.length === ROOTS_ON_TITLE_WITH_MENU && allScaled(scales, SCALED_UI),
         `${label}: clicking SETTINGS at 1.5 opens the menu, spawned at the same scale (${scales.join(", ")})`);

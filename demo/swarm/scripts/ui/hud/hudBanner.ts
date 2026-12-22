@@ -2,17 +2,19 @@ import {commandBufferOf, NULL_ENTITY} from "@jsengine/engine/core";
 import type {Entity, World} from "@jsengine/engine/core";
 import {lastInputDeviceOf} from "@jsengine/engine/input";
 import type {InputDevice} from "@jsengine/engine/input";
+import type {HudValues} from "@jsengine/engine/ui";
 import type {TextColor} from "@jsengine/engine/rendering";
 import {SwarmPhase} from "../../../generated/config";
 import type {SwarmState} from "../../../generated/config";
 import {augmentsOwned} from "../../augments/augmentPicks";
 import {swarmProgressOf} from "../../progress/progress";
-import {titleMenuOf} from "../title/titleMenu";
+import {titleMenuOf, TitlePanel} from "../title/titleMenu";
+import type {SwarmTitleMenu} from "../title/titleMenu";
+import {SwarmTitleAction} from "../title/titleComponents";
 import {hintValuesFor} from "../../input/controlHints";
-import {withCoopPrompt} from "../coop/coopTitlePrompt";
 import {quitConfirmArmed} from "../../flow/quitConfirm";
 import type {SwarmHud} from "./hudComponents";
-import {augmentChoiceLines, gameOverLines, promptLinesOf, titleLines, waveLines} from "./bannerLines";
+import {augmentChoiceLines, gameOverLines, howToPlayLines, promptLinesOf, titleLines, waveLines} from "./bannerLines";
 import {stateValues} from "./hudValues";
 import type {HudFrame} from "./hudValues";
 import {gameOverScoreTableLines, highScoreModeNow, titleScoreTableLines, titleTableRows} from "./hudScoreTables";
@@ -26,6 +28,9 @@ const CHOICE_SEPARATOR = ",";
 const CHOICES_KEY_SEPARATOR = "|";
 const BANNER_SHOWN = true;
 const BANNER_HIDDEN = false;
+const SELECTION_HIDDEN = false;
+const PROMPT_SHOWN = true;
+const PROMPT_HIDDEN = false;
 
 type BannerKind = "none" | "title" | "wave" | "augmentChoice" | "gameOver";
 
@@ -35,6 +40,10 @@ function bannerOf(state: SwarmState): BannerKind {
     if (state.phase === SwarmPhase.Choosing) return "augmentChoice";
     if (state.phase === SwarmPhase.Playing && state.intermissionRemainingMs > 0) return "wave";
     return "none";
+}
+
+function startsOnConfirm(menu: SwarmTitleMenu): boolean {
+    return menu.focused === undefined || menu.focused === SwarmTitleAction.Play;
 }
 
 export class HudBanner {
@@ -69,14 +78,13 @@ export class HudBanner {
         this._shownBannerDifficulty = names.difficulty;
         this._shownChoices = choices;
         this._shownBannerDevice = device;
-        const config = swarmConfig.hud, hints = withCoopPrompt(world, swarmConfig, hintValuesFor(config.hints, device)), quitArmed = quitConfirmArmed(world);
+        const config = swarmConfig.hud, hints = hintValuesFor(config.hints, device), quitArmed = quitConfirmArmed(world);
         const values = {...hints, ...stateValues(state, pilot, names)};
         const showsSelection = banner === "title" && options !== undefined && this._selection.root !== NULL_ENTITY;
         switch (banner) {
             case "title": {
-                const promptLines = showsSelection ? undefined : promptLinesOf(config.title.promptLines, config.quitConfirm.titlePromptLines, quitArmed, values);
-                this.showBanner(world, config.title.color, titleLines(config.title, values, promptLines, titleScoreTableLines(world, swarmConfig, options, hints)));
-                if (showsSelection) this._selection.show(world, swarmConfig, hints, quitArmed);
+                if (showsSelection) this.showTitleMenu(world, frame, hints, quitArmed);
+                else this.showBanner(world, config.title.color, titleLines(config.title, values, promptLinesOf(config.title.promptLines, config.quitConfirm.titlePromptLines, quitArmed, values), titleScoreTableLines(world, swarmConfig, options, hints)));
                 break;
             }
             case "wave":
@@ -94,7 +102,16 @@ export class HudBanner {
                 this.setBannerShown(world, BANNER_HIDDEN);
                 break;
         }
-        this._selection.setShown(world, showsSelection);
+        if (!showsSelection) this._selection.setShown(world, SELECTION_HIDDEN, PROMPT_HIDDEN);
+    }
+
+    private showTitleMenu(world: World, frame: HudFrame, hints: HudValues, quitArmed: boolean): void {
+        const swarmConfig = frame.swarmConfig, title = swarmConfig.hud.title, menu = titleMenuOf(world);
+        const panelLines = menu.panel === TitlePanel.HowToPlay ? howToPlayLines(swarmConfig, hints) : titleScoreTableLines(world, swarmConfig, frame.options, hints);
+        if (panelLines === undefined) this.setBannerShown(world, BANNER_HIDDEN);
+        else this.showBanner(world, title.color, panelLines);
+        this._selection.show(world, swarmConfig, hints, quitArmed, startsOnConfirm(menu));
+        this._selection.setShown(world, panelLines === undefined, PROMPT_SHOWN);
     }
 
     private choicesKeyOf(world: World, banner: BannerKind, frame: HudFrame): string {
@@ -106,7 +123,7 @@ export class HudBanner {
         if (banner === "title") {
             if (frame.options === undefined) return String(quitArmed);
             const menu = titleMenuOf(world);
-            return [menu.ship, menu.difficulty, menu.scores, revision, titleTableRows(world, frame.swarmConfig), quitArmed].join(CHOICES_KEY_SEPARATOR);
+            return [menu.ship, menu.difficulty, menu.panel, startsOnConfirm(menu), revision, titleTableRows(world, frame.swarmConfig), quitArmed].join(CHOICES_KEY_SEPARATOR);
         }
         if (banner === "gameOver") return [revision, highScoreModeNow(world), state.customRun, quitArmed].join(CHOICES_KEY_SEPARATOR);
         return NO_TEXT;

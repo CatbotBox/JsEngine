@@ -14,6 +14,7 @@ import {hintValuesFor} from "../../input/controlHints";
 import {SwarmSettingsMenu} from "../settings/settingsComponents";
 import {SwarmSettingsMenuSystem} from "../settings/settingsMenu";
 import {TitleSelectSystem} from "../title/titleSelect";
+import {takeTitleCoopRequest} from "../title/titleMenu";
 import {SwarmCoopAction, SwarmCoopMenu, SwarmCoopView} from "./coopComponents";
 import {coopSessionOf, SwarmCoopStage} from "./coopSession";
 import type {SwarmCoopSession} from "./coopSession";
@@ -21,7 +22,7 @@ import {SwarmCoopSessionSystem} from "./coopSessionSystem";
 import {CoopMenuParts} from "./coopMenuParts";
 import {CoopAddressInput} from "./coopAddressInput";
 import {coopViewOf, CoopMenuTexts} from "./coopMenuViews";
-import {clickedCoopAction, focusedWhenShown} from "./coopMenuEvents";
+import {focusedWhenShown} from "./coopMenuEvents";
 import {CoopMenuInput} from "./coopMenuInput";
 
 const MENU_PREFAB_FIELD = "SwarmConfig.coop.menu.prefab";
@@ -84,9 +85,10 @@ export class SwarmCoopMenuSystem extends System {
     }
 
     private opens(state: SwarmState, session: SwarmCoopSession, input: Input): boolean {
+        const chosenOnTitle = takeTitleCoopRequest(this.world);
         if (state.phase !== SwarmPhase.Title || this._settingsMenus.hasEntity()) return false;
         if (session.notice !== undefined) return this.world.resources.tryGet(SceneLoader)?.active()?.path === TITLE_SCENE_FILE;
-        return input.actionPressed(this._actions.openCoop) || clickedCoopAction(this.world) === SwarmCoopAction.Open;
+        return chosenOnTitle || input.actionPressed(this._actions.openCoop);
     }
 
     private open(): void {

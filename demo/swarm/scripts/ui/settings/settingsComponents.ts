@@ -15,7 +15,6 @@ export const SwarmSettingKind = {
 export type SwarmSettingKind = typeof SwarmSettingKind[keyof typeof SwarmSettingKind];
 
 export const SwarmSettingAction = {
-    Open: "open",
     Close: "close",
     Reset: "reset",
     ResetProgress: "resetProgress",

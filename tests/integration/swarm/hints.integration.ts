@@ -25,11 +25,11 @@ async function runHintDevices(): Promise<void> {
     });
     const state = driver.state, hints = world.resources.get(SwarmConfig).hud.hints;
     const keyPrompt = `${hints.start.keys} to start`, padPrompt = `${hints.start.pad} to start`;
-    const showsKeyTitle = () => screen.text().includes(keyPrompt) && screen.text().includes(hints.move.keys) && !screen.text().includes(padPrompt);
-    const showsPadTitle = () => screen.text().includes(padPrompt) && screen.text().includes(hints.move.pad) && !screen.text().includes(keyPrompt);
+    const showsKeyTitle = () => screen.text().includes(keyPrompt) && screen.text().includes(hints.titleMenu.keys) && !screen.text().includes(padPrompt);
+    const showsPadTitle = () => screen.text().includes(padPrompt) && screen.text().includes(hints.titleMenu.pad) && !screen.text().includes(keyPrompt);
 
     driver.step(SETTLE_FRAMES);
-    expect(showsKeyTitle(), `the title starts with key hints ("${keyPrompt}", ${hints.move.keys})`);
+    expect(showsKeyTitle(), `the title starts with key hints ("${keyPrompt}", ${hints.titleMenu.keys})`);
     driver.connectPad();
     driver.step(SETTLE_FRAMES);
     expect(showsKeyTitle(), "connecting a pad without pressing anything keeps the key hints");
@@ -40,8 +40,8 @@ async function runHintDevices(): Promise<void> {
     expect(showsKeyTitle(), `left stick drift of ${HINT_STICK_DRIFT} under the deadzone keeps the key hints`);
     driver.tapPad(GamepadButton.RightStick);
     driver.step(SETTLE_FRAMES);
-    expect(showsPadTitle() && screen.text().includes(hints.shipSelect.pad) && screen.text().includes(hints.menuKeys.pad) && !screen.text().includes(hints.menuKeys.keys),
-        `a pad button press switches the title to pad hints ("${padPrompt}", ${hints.move.pad}, ${hints.shipSelect.pad}, ${hints.menuKeys.pad} instead of ${hints.menuKeys.keys})`);
+    expect(showsPadTitle() && !screen.text().includes(hints.titleMenu.keys),
+        `a pad button press switches the title to pad hints ("${padPrompt}", ${hints.titleMenu.pad} instead of ${hints.titleMenu.keys})`);
     driver.tap(Key.Z);
     driver.step(SETTLE_FRAMES);
     expect(showsKeyTitle(), "a key press switches the title back to key hints");

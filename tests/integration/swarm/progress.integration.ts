@@ -61,6 +61,9 @@ const HARD_LOCK = "LOCKED - clear wave 10 on Normal";
 const LOCKED_PROMPT = "locked: choose an unlocked ship and difficulty";
 const RESET_PROGRESS_QUESTION = "Reset progress?";
 const NO_SCORES = "no scores yet";
+const SHIP_PICKER = "SHIP        <";
+const SOLO_TABLE = "HIGH SCORES   SOLO";
+const COOP_TABLE = "HIGH SCORES   CO-OP";
 const FIRST_LOGO_ROW = 0;
 const TIP_SWARMER = "SWARMER";
 const TIP_SWARMER_FIELD = "SwarmConfig.waves.enemies[SWARMER].prefab";
@@ -275,14 +278,14 @@ async function checkHighScores(): Promise<void> {
     first.world.stop();
 
     const second = await startSwarm(store);
-    expect(!second.text().includes(`${FIRST_SCORE}`), "the title shows the controls, not the table, by default");
+    expect(!second.text().includes(`${FIRST_SCORE}`) && second.text().includes(SHIP_PICKER), "the title shows the ship and difficulty, not the table, by default");
     second.tap(Key.H);
     expect(second.text().includes("HIGH SCORES   SOLO   NORMAL") && second.text().includes(`${FIRST_SCORE}`) && second.text().includes(`${SECOND_SCORE}`) && second.text().includes(table[0]?.date ?? "?"),
         "after a restart against the same store, H shows the solo table with both runs and their date");
     second.tap(Key.H);
     expect(second.text().includes("HIGH SCORES   CO-OP   NORMAL") && second.text().includes(NO_SCORES), "H again shows the empty co-op table");
     second.tap(Key.H);
-    expect(second.text().includes("WASD") && !second.text().includes("HIGH SCORES"), "a third H returns to the controls");
+    expect(second.text().includes(SHIP_PICKER) && !second.text().includes(SOLO_TABLE) && !second.text().includes(COOP_TABLE), "a third H hides the table and brings back the ship and difficulty");
     second.world.stop();
 }
 
@@ -298,14 +301,18 @@ async function checkLockedOptions(): Promise<void> {
     run.step(SETTLE_FRAMES);
     expect(run.onTitle(), `Enter on a locked ship does not start a run (${run.state.phase})`);
     run.tap(Key.A);
+    run.tap(Key.W);
+    run.tap(Key.D);
+    expect(run.text().includes(`< ${HARD} >`) && run.text().includes(HARD_LOCK) && run.options.difficulty === 0, `W then D show ${HARD} locked with "${HARD_LOCK}"`);
     run.tap(Key.S);
-    expect(run.text().includes(`< ${HARD} >`) && run.text().includes(HARD_LOCK) && run.options.difficulty === 0, `S shows ${HARD} locked with "${HARD_LOCK}"`);
     run.tap(Key.Enter);
     await pendingWorkSettled();
     run.step(SETTLE_FRAMES);
     expect(run.onTitle(), "Enter on a locked difficulty does not start a run either");
     expect(!(await savedTexts(run, store)).has(RUN_OPTIONS_DOCUMENT.key), "browsing locked options saves no run options");
     run.tap(Key.W);
+    run.tap(Key.A);
+    run.tap(Key.S);
     expect(await run.startRun(), "back on the unlocked ship and difficulty, Enter starts");
     run.world.stop();
 }
@@ -349,6 +356,8 @@ async function checkUnlocks(): Promise<void> {
 
     const again = await startSwarm(store);
     again.tap(Key.D);
+    again.tap(Key.D);
+    again.tap(Key.W);
     again.tap(Key.D);
     again.tap(Key.S);
     expect(!again.text().includes("LOCKED") && again.text().includes(`< ${STRIKER} >`) && again.text().includes(`< ${HARD} >`), "after a restart the unlocked options show without locks");

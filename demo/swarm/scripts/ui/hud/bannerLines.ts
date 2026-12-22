@@ -34,6 +34,11 @@ export function titleLines(title: TitleBanner, values: HudValues, promptLines: r
     return promptLines === undefined ? [...lines] : [...lines, ...promptLines];
 }
 
+export function howToPlayLines(swarmConfig: SwarmConfig, values: HudValues): string[] {
+    const title = swarmConfig.hud.title, about = {...values, augmentChoices: swarmConfig.augments.choices, bossWaves: swarmConfig.bosses.everyWaves};
+    return [...formatHudLines(title.howToPlayLines, about), NO_TEXT, ...controlLines(title.controls, title.controlKeyColumns, values)];
+}
+
 export function promptLinesOf(promptLines: readonly string[], armedPromptLines: readonly string[], quitArmed: boolean, values: HudValues): string[] {
     return formatHudLines(quitArmed ? armedPromptLines : promptLines, values);
 }
