@@ -2,8 +2,8 @@ import {PROJECT_MANIFEST_FILE, validateProjectManifest} from "../../engine/proje
 import {declaredTargets, PROJECT_TARGETS} from "../../engine/project/projectTargets";
 import type {ProjectTarget} from "../../engine/project/projectTargets";
 import type {EditorConsoleLevel} from "../editorProtocol";
-import {PACKAGED_TARGET} from "../project/projectServerApi";
-import type {FeatureProblem, MissingFeatures, PackageResult, TargetFeatureReport, TargetReportResult} from "../project/projectServerApi";
+import {missingFeaturesText, PACKAGED_TARGET} from "../project/projectServerApi";
+import type {FeatureProblem, PackageResult, TargetFeatureReport, TargetReportResult} from "../project/projectServerApi";
 import {errorText} from "../../engine/debugging/errorText";
 
 export interface BuildWindowServices {
@@ -61,11 +61,6 @@ export function buildTargetsOf(manifestText: string | undefined): BuildTargetLis
     const validation = validateProjectManifest(manifestText);
     if (!validation.ok) return {targets: PROJECT_TARGETS, problem: MANIFEST_PROBLEM};
     return {targets: declaredTargets(validation.manifest.targets)};
-}
-
-export function missingFeaturesText(missing: MissingFeatures): string {
-    const alternatives = missing.anyOf.length === 0 ? [] : [missing.anyOf.length === 1 ? missing.anyOf[0] : `one of ${missing.anyOf.join(", ")}`];
-    return [...missing.allOf, ...alternatives].join(" and ");
 }
 
 function problemView(bundle: string, problem: FeatureProblem): FeatureProblemView {
