@@ -4,7 +4,7 @@ import {AfterPhysicsSystemGroup} from "@jsengine/engine/physics";
 import {TextColor} from "@jsengine/engine/rendering";
 import {PrefabSpawner, requirePrefab} from "@jsengine/engine/scene";
 import {destroyWithDescendants} from "@jsengine/engine/translation";
-import {formatHudText, UiOffset, UiRect, UiText} from "@jsengine/engine/ui";
+import {formatHudText, UI_LOOKS, uiLookOf, UiOffset, UiRect, UiText} from "@jsengine/engine/ui";
 import {GemCountText, MedalPaceText, StatusText} from "./components";
 import {GemPickupSystem, gemTotalOf} from "./gems";
 import {secondsText} from "./levels";
@@ -53,6 +53,7 @@ export class MarbleHudPaceSystem extends System {
     }
 
     onUpdate(): void {
+        if (uiLookOf(this.world) === UI_LOOKS.window) return;
         const config = this.world.resources.get(MarbleConfig), state = this.world.resources.get(MarbleState);
         if (state.phase === MarblePhase.Title) this.removeLabels();
         if (state.phase !== MarblePhase.Playing && state.phase !== MarblePhase.Won) return;
