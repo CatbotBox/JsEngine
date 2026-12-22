@@ -3,6 +3,7 @@ import type {InputEventSink} from "../../engine/input/inputEvent";
 
 export interface FullscreenSwitch {
     readonly switchable: boolean;
+    readonly needsPlayerAction: boolean;
     current(): Promise<boolean>;
     set(fullscreen: boolean): Promise<void>;
     onChange(listener: () => void): () => void;
@@ -31,7 +32,7 @@ export class HostWindowPage {
                 this.report(FORCED);
                 return;
             case "setFullscreen":
-                if (this._fullscreen.switchable) void this._fullscreen.set(command.fullscreen).catch(() => undefined).then(() => this.report(ON_CHANGE));
+                if (this._fullscreen.switchable) void this._fullscreen.set(command.fullscreen).then(() => this.report(ON_CHANGE), () => this.report(FORCED));
                 return;
             case "setPointerHidden":
                 this._pointer.setHidden(command.hidden);
@@ -49,7 +50,7 @@ export class HostWindowPage {
         void this._fullscreen.current().catch(() => false).then(fullscreen => {
             if (this._uninstalled || (!forced && fullscreen === this._reportedFullscreen)) return;
             this._reportedFullscreen = fullscreen;
-            this._sink.enqueue({type: "windowState", fullscreen, fullscreenSwitchable: this._fullscreen.switchable});
+            this._sink.enqueue({type: "windowState", fullscreen, fullscreenSwitchable: this._fullscreen.switchable, fullscreenNeedsPlayerAction: this._fullscreen.needsPlayerAction});
         });
     }
 }
