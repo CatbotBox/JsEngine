@@ -29,6 +29,7 @@ export interface WorldWorkerPageOptions {
     readonly requestedRasterWorkers?: number;
     readonly query?: string;
     readonly onReady?: () => void;
+    readonly onFramesSettled?: () => void;
     readonly onQuit?: () => void;
     readonly onGpuDeviceLost?: (message: string) => void;
     readonly onGpuStartupFailure?: (message: string) => void;
@@ -53,6 +54,9 @@ export const STOPPED_STATUS = "Stopped. Reload the page to restart.";
 const GPU_BACKEND: RenderBackendKind = "gpu";
 const NO_COPY_TEXT = "";
 
+export const SETTLED_FRAME_COUNT = 10;
+export const NO_NEW_FRAME_WAIT_MS = 1000;
+
 export function startingStatus(name: string): string {
     return `Starting ${name}...`;
 }
@@ -73,6 +77,9 @@ export function connectWorldWorker(display: WorldDisplay, worker: WorldWorker, o
     let stopWatchingResize: (() => void) | undefined;
     let closed = false;
     let started = false;
+    let framesSettled = false;
+    let shownFrames = 0;
+    let newFrameWait: ReturnType<typeof setTimeout> | undefined;
     const hostCommandListeners = new Set<(message: HostCommandsMessage) => void>();
     const quitAnswerListeners = new Set<(answer: QuitRequestAnswer) => void>();
     const leaveConfirmationListeners = new Set<(confirmation: LeaveConfirmation) => void>();
@@ -94,6 +101,7 @@ export function connectWorldWorker(display: WorldDisplay, worker: WorldWorker, o
     const close = (): void => {
         if (closed) return;
         closed = true;
+        clearTimeout(newFrameWait);
         pendingInput.length = 0;
         stopWatchingResize?.();
         stopWatchingResize = undefined;
@@ -115,8 +123,25 @@ export function connectWorldWorker(display: WorldDisplay, worker: WorldWorker, o
             listeners.delete(listener);
         };
     };
-    const acknowledge = (): void => post({type: "presented"});
+    const reportFramesSettled = (): void => {
+        clearTimeout(newFrameWait);
+        if (framesSettled || closed) return;
+        framesSettled = true;
+        options.onFramesSettled?.();
+    };
+    const countShownFrame = (): void => {
+        if (framesSettled) return;
+        clearTimeout(newFrameWait);
+        shownFrames++;
+        if (shownFrames >= SETTLED_FRAME_COUNT) reportFramesSettled();
+        else newFrameWait = setTimeout(reportFramesSettled, NO_NEW_FRAME_WAIT_MS);
+    };
+    const acknowledge = (): void => {
+        countShownFrame();
+        post({type: "presented"});
+    };
     const acknowledgeReturningBufferOf = (frame: PixelFrame) => (): void => {
+        countShownFrame();
         const returnedBuffer = frame.rgba.buffer as ArrayBuffer;
         post({type: "presented", returnedBuffer}, [returnedBuffer]);
     };
@@ -183,6 +208,7 @@ export function connectWorldWorker(display: WorldDisplay, worker: WorldWorker, o
                 started = true;
                 display.hideStatus();
                 options.onReady?.();
+                reportFramesSettled();
                 break;
             case "quit":
                 close();

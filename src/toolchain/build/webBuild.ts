@@ -43,7 +43,7 @@ import {checkBundleFeatures} from "./featureDetection";
 import type {FeatureCheckBundle} from "./featureDetection";
 import {targetFeatureReport} from "./featureReport";
 import type {TargetFeatureReport} from "./featureReport";
-import {projectPageHtml} from "./projectPage";
+import {projectPageHtml, withAutostartHead} from "./projectPage";
 import {APP_ICON_DIRECTORY, APP_ICON_ICO_FILE, projectIconFilePath} from "./windowBuild";
 
 export interface WebBuildOptions {
@@ -303,22 +303,23 @@ class WebSiteBuild {
         const handWritten = join(project.folder, PROJECT_WEB_PAGE_FILE);
         const page = posix.join(project.slug, SITE_PAGE);
         const bootstrap = webBundleFile(webPageBootstrapBundle(project.slug));
-        if (existsSync(handWritten)) {
-            copyFileSync(handWritten, join(this.out, page));
-        } else {
-            const manifest = readProjectManifest(project.folder);
-            writeFileSync(join(this.out, page), projectPageHtml({
-                title: manifest.name,
-                defaultBackend: targetSettingsOf(manifest.targets, WEB_TARGET).backend,
-                script: bootstrap,
-                stylesheet: PAGE_STYLESHEET,
-                isolationScript: ISOLATION_SCRIPT,
-                favicon: FAVICON_FILE,
-            }));
-        }
+        const html = existsSync(handWritten) ? readFileSync(handWritten, "utf8") : this.generatedPageHtml(project, bootstrap);
+        writeFileSync(join(this.out, page), withAutostartHead(html, displayPath(handWritten)));
         if (!this.pageReferences(page).includes(posix.join(project.slug, bootstrap))) {
             throw new CliError(`${displayPath(handWritten)} does not load ${bootstrap}, the script that starts the game; add <script type="module" src="${bootstrap}"></script>`);
         }
+    }
+
+    private generatedPageHtml(project: SiteProject, bootstrap: string): string {
+        const manifest = readProjectManifest(project.folder);
+        return projectPageHtml({
+            title: manifest.name,
+            defaultBackend: targetSettingsOf(manifest.targets, WEB_TARGET).backend,
+            script: bootstrap,
+            stylesheet: PAGE_STYLESHEET,
+            isolationScript: ISOLATION_SCRIPT,
+            favicon: FAVICON_FILE,
+        });
     }
 
     private projectFileTarget(project: SiteProject, path: string, source: string): string {
