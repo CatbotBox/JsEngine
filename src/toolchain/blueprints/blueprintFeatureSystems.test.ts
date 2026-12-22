@@ -102,7 +102,7 @@ const CASES: readonly FeatureCase[] = [
     clipCase("audio.playOneShot", ["AUDIO_SYSTEMS"]),
     clipCase("audio.playMusic", ["AUDIO_SYSTEMS", "MUSIC_PLAYER_SYSTEMS"]),
     {feature: "audio.stopMusic", nodes: [TICK, ["silence", "audio.stopMusic"]], links: [["tick.then", "silence.in"]], brings: ["AUDIO_SYSTEMS", "MUSIC_PLAYER_SYSTEMS"]},
-    {feature: "scene.load", nodes: [TICK, ["next", "scene.load", {scene: SCENE_FILE}]], links: [["tick.then", "next.in"]], brings: []},
+    {feature: "scene.load", nodes: [TICK, ["next", "scene.load", {scene: SCENE_FILE}]], links: [["tick.then", "next.in"]], brings: ["TASK_SYSTEMS"]},
     {feature: "app.quit", nodes: [TICK, ["leave", "app.quit"]], links: [["tick.then", "leave.in"]], brings: []},
     {feature: "ui.click", nodes: [["clicked", "ui.click"], ["say", "debug.print", {value: "clicked"}]], links: [["clicked.then", "say.in"]], brings: ["UI_INPUT_SYSTEMS"]},
     {

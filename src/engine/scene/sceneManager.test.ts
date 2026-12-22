@@ -18,7 +18,7 @@ import {deserializeInto} from "./sceneDeserialization";
 import {sceneEntitiesInCreationOrder} from "./sceneEntityRows";
 import {applySceneInPlace} from "./sceneInPlaceApply";
 import {SceneInstance, withoutSceneMembership} from "./sceneInstance";
-import {SceneLoadCancelledError, SceneManager} from "./sceneManager";
+import {SceneManager} from "./sceneManager";
 import {PrefabSpawner} from "./prefabSpawner";
 import {SceneLoader} from "./sceneLoader";
 import type {LoadedScene, ScenePreload} from "./sceneManager";
@@ -34,7 +34,8 @@ const RED_PIXEL_RGBA = new Uint8Array([255, 0, 0, 255]);
 const ORIGIN = [0, 0, 0];
 const NEXT_TASK_DELAY_MS = 0;
 const SECOND_LOAD_FILE_PRELOAD = 1;
-const PRELOADS_BEFORE_CANCEL = 3;
+const PRELOADS_BEFORE_ABORT = 3;
+const ABORT_MESSAGE = "the scene is no longer wanted";
 
 interface PlannedEntity {
     readonly name: string;
@@ -118,16 +119,6 @@ function consoleErrorsDuring(action: () => void): string[] {
 
 function nextTask(): Promise<void> {
     return new Promise(resolve => setTimeout(resolve, NEXT_TASK_DELAY_MS));
-}
-
-async function cancellationOf(promise: Promise<unknown>): Promise<SceneLoadCancelledError> {
-    try {
-        await promise;
-    } catch (error) {
-        if (error instanceof SceneLoadCancelledError) return error;
-        throw error;
-    }
-    throw new Error("expected the load to be cancelled");
 }
 
 async function rejectionOf(promise: Promise<unknown>): Promise<string> {
@@ -219,22 +210,25 @@ describe("SceneManager loading", () => {
         const broken = documentOf({name: "broken", components: {NotRegistered: {}}});
 
         expect(() => scenes.loadDocument(broken)).toThrow('the component type "NotRegistered" is not registered');
-        expect((await rejectionOf(scenes.load(MISSING_PATH))).includes(MISSING_PATH)).toBe(true);
+        expect((await rejectionOf(scenes.prepare(MISSING_PATH))).includes(MISSING_PATH)).toBe(true);
         expect(namesIn(world)).toEqual(before);
         expect(scenes.loaded()).toEqual([first.handle]);
         expect(scenes.active()).toBe(first.handle);
         expect(announced).toEqual([]);
     });
 
-    test("load preloads the scene file, then its assets, and names the scene by its path", async () => {
+    test("prepare preloads the scene file, then its assets, loading nothing, and loadPrepared names the scene by its path", async () => {
         const document = documentOf({name: "dot", components: {Sprite: {image: {path: SPRITE_PATH}}}});
         const preloaded: string[][] = [];
         const {world, scenes} = setup({[FIRST_PATH]: JSON.stringify(document)}, async paths => {
             preloaded.push([...paths]);
         });
 
-        const handle = await scenes.load(FIRST_PATH, {mode: "additive"});
+        const prepared = await scenes.prepare(FIRST_PATH);
         expect(preloaded).toEqual([[FIRST_PATH], [SPRITE_PATH]]);
+        expect([prepared.path, scenes.loaded(), namesIn(world)]).toEqual([FIRST_PATH, [], []]);
+        const {handle, mode} = scenes.loadPrepared(prepared, {mode: "additive"});
+        expect(mode).toBe("additive");
         expect(handle.path).toBe(FIRST_PATH);
         expect(scenes.active()).toBe(handle);
         expect(scenes.sceneOf(entityNamed(world, "dot"))).toBe(handle);
@@ -252,7 +246,7 @@ describe("SceneManager loading", () => {
         expect([scenes.loaded(), scenes.active(), namesIn(world)]).toEqual([[], undefined, []]);
     });
 
-    test("cancelPendingLoads stops loads still preloading their file or their assets: they reject as cancelled, leave the world alone, and later loads apply", async () => {
+    test("prepare stops with the signal's reason when it is aborted while the scene file or its assets preload, leaving the world alone for later loads", async () => {
         const releases: (() => void)[] = [];
         let holdingPreloads = true;
         const dotScene = documentOf({name: "dot", components: {Sprite: {image: {path: SPRITE_PATH}}}});
@@ -261,26 +255,23 @@ describe("SceneManager loading", () => {
             () => holdingPreloads ? new Promise<void>(release => releases.push(release)) : Promise.resolve(),
         );
         const kept = scenes.loadDocument(familyOf("kept"), {path: THIRD_PATH});
-        const waitingForItsFile = scenes.load(FIRST_PATH);
-        const waitingForItsAssets = scenes.load(SECOND_PATH);
+        const stopping = new AbortController();
+        const waitingForItsFile = scenes.prepare(FIRST_PATH, stopping.signal);
+        const waitingForItsAssets = scenes.prepare(SECOND_PATH, stopping.signal);
         releases[SECOND_LOAD_FILE_PRELOAD]();
         await nextTask();
-        expect(releases.length).toBe(PRELOADS_BEFORE_CANCEL);
+        expect(releases.length).toBe(PRELOADS_BEFORE_ABORT);
 
-        scenes.cancelPendingLoads();
+        stopping.abort(new Error(ABORT_MESSAGE));
         holdingPreloads = false;
         for (const release of releases) release();
-        const cancelled = [await cancellationOf(waitingForItsFile), await cancellationOf(waitingForItsAssets)];
-        expect(cancelled.map(error => [error.path, error.message])).toEqual([
-            [FIRST_PATH, `Loading the scene ${FIRST_PATH} was cancelled: cancelPendingLoads ran before it finished`],
-            [SECOND_PATH, `Loading the scene ${SECOND_PATH} was cancelled: cancelPendingLoads ran before it finished`],
-        ]);
+        expect([await rejectionOf(waitingForItsFile), await rejectionOf(waitingForItsAssets)]).toEqual([ABORT_MESSAGE, ABORT_MESSAGE]);
         expect(namesIn(world)).toEqual(["keptRoot", "keptChild", "keptGrandchild"]);
         expect(scenes.loaded()).toEqual([kept.handle]);
         expect(scenes.active()).toBe(kept.handle);
 
-        const later = await scenes.load(SECOND_PATH);
-        expect(scenes.active()).toBe(later);
+        const later = scenes.loadPrepared(await scenes.prepare(SECOND_PATH));
+        expect(scenes.active()).toBe(later.handle);
         expect(namesIn(world)).toEqual(["dot"]);
     });
 
@@ -471,12 +462,12 @@ describe("SceneManager activation and archetypes", () => {
         expect(world.resources.tryGet(PrefabSpawner)).toBeInstanceOf(PrefabSpawner);
     });
 
-    test("creating a SceneManager gives the world a SceneLoader that loads scenes through that manager", async () => {
+    test("creating a SceneManager gives the world a SceneLoader that prepares and loads scenes through that manager", async () => {
         const {world, scenes} = setup({[FIRST_PATH]: JSON.stringify(familyOf("first")), [SECOND_PATH]: JSON.stringify(familyOf("second"))});
         const loader = world.resources.get(SceneLoader);
-        await scenes.load(FIRST_PATH);
+        scenes.loadPrepared(await scenes.prepare(FIRST_PATH));
 
-        const handle = await loader.load(SECOND_PATH);
+        const {handle} = loader.loadPrepared(await loader.prepare(SECOND_PATH));
         expect(handle.path).toBe(SECOND_PATH);
         expect(scenes.active()).toBe(handle);
         expect(loader.active()).toBe(handle);

@@ -205,7 +205,7 @@ describe("prefab and data asset references", () => {
         const scenes = new SceneManager(world, registry(), {preload: async paths => {
             batches.push([...paths]);
         }});
-        const handle = await scenes.load(SCENE_PATH);
+        const {handle} = scenes.loadPrepared(await scenes.prepare(SCENE_PATH));
         expect(batches).toEqual([[SCENE_PATH], [PREFAB_PATH, TUNING_PATH], [NESTED_PREFAB_PATH]]);
         expect(handle.path).toBe(SCENE_PATH);
     });
@@ -215,7 +215,7 @@ describe("prefab and data asset references", () => {
         const world = new World({platform});
         const schemas = registry();
         const scenes = new SceneManager(world, schemas);
-        await scenes.load(SCENE_PATH);
+        scenes.loadPrepared(await scenes.prepare(SCENE_PATH));
         const spawnerEntity = world.entityManager.getComponent<Spawner>(spawnerOf(world), Spawner)!;
         expect(spawnerEntity.boss).toBeInstanceOf(PrefabAsset);
         expect(spawnerEntity.waves[0].enemy).toBe(spawnerEntity.boss);

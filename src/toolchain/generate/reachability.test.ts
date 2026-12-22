@@ -313,6 +313,21 @@ export const CONTROLS = TouchControls;
         expect(lastInputDeviceListed({[INPUT_MAP_FILE]: padInputMap, [DATA_ASSET_FILE]: dataAssetOf("TouchControls"), [CODE_FILE]: code})).toBe(false);
     });
 
+    const taskSystemsListed = (files: FixtureFiles) => listed(sourceOf(generate(files).systems, GENERATED_SYSTEMS_FILE), "...TASK_SYSTEMS");
+
+    test("code calling startTask or startSceneLoad, or extending TaskComponent, brings the task system", () => {
+        const start = `import type {Entity, World} from "@jsengine/engine/core";\nimport {POLLED_ONCE, startTask} from "@jsengine/engine/tasks";\nimport type {TaskComponent} from "@jsengine/engine/tasks";\nexport function begin(world: World, entity: Entity, task: TaskComponent): void {\n    startTask(world, world.entityManager, entity, task, POLLED_ONCE);\n}\n`;
+        expect(taskSystemsListed({[CODE_FILE]: start})).toBe(true);
+        const subclass = `import {TaskComponent} from "@jsengine/engine/tasks";\nexport class Fetch extends TaskComponent<string> {\n    public run(): Promise<string> {\n        return Promise.resolve("fetched");\n    }\n}\n`;
+        expect(taskSystemsListed({[CODE_FILE]: subclass})).toBe(true);
+        const sceneLoad = `import type {Entity, World} from "@jsengine/engine/core";\nimport {startSceneLoad} from "@jsengine/engine/scene";\nexport function travel(world: World, entity: Entity): void {\n    startSceneLoad(world, world.entityManager, entity, "scenes/next.scene.json");\n}\n`;
+        expect(taskSystemsListed({[CODE_FILE]: sceneLoad})).toBe(true);
+    });
+
+    test("a project that starts no task gets no task system", () => {
+        expect(taskSystemsListed({[SCENE_FILE]: sceneNaming("LocalPosition", "AudioSource")})).toBe(false);
+    });
+
     test("an AudioSource in a scene brings the audio systems, host command playback included", () => {
         const audioListed = listed(sourceOf(generate({[SCENE_FILE]: sceneNaming("LocalPosition", "AudioSource")}).systems, GENERATED_SYSTEMS_FILE), "...AUDIO_SYSTEMS");
         expect([audioListed, AUDIO_SYSTEMS.includes(HostCommandPlaybackGroup)]).toEqual([true, true]);

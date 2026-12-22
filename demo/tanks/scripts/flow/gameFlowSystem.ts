@@ -13,7 +13,7 @@ import {TankBotSystem} from "../bots/tankBotSystem";
 import {CrewChoices} from "../online/crewChoices";
 import {ModeChoice, TanksCrew} from "../online/onlineComponents";
 import {activeScenePathOf, isPlayPhase, isRunOver, TITLE_SCENE_FILE} from "./runPhases";
-import {loadSceneLoggingFailures, reloadTanksState, runRequestsOf} from "./runTransitions";
+import {loadTanksScene, reloadTanksState, runRequestsOf, tanksSceneLoading} from "./runTransitions";
 import type {TanksRunRequests} from "./runTransitions";
 import {killPointsOf, quickClearPointsOf, scaledPointsOf} from "./runScoring";
 import {HitStop} from "../fx/hitStop";
@@ -55,8 +55,6 @@ export class TanksGameFlowSystem extends System {
     private readonly _crews = new CrewChoices(this.createEntityQuery([TanksCrew, GhostOwner]));
     private readonly _countedKills = new Map<number, number>();
     private readonly _ownersAlive = new Map<number, boolean>();
-    private _sceneLoading = false;
-    private _sceneLoads = 0;
     private _newKills = NO_KILLS;
     private _newDeaths = NO_DEATHS;
     private _winner = NO_PLAYER;
@@ -116,7 +114,7 @@ export class TanksGameFlowSystem extends System {
         const start = requests.start, retry = requests.retry, restartStage = requests.restartStage, returnToTitle = requests.returnToTitle;
         requests.start = requests.retry = requests.restartStage = requests.returnToTitle = false;
         if (returnToTitle) this.returnToTitle(state);
-        else if ((start && state.phase === TanksPhase.Title && !this._sceneLoading) || (retry && isRunOver(state.phase))) this.startChosenRun(state);
+        else if ((start && state.phase === TanksPhase.Title && !tanksSceneLoading(this.world)) || (retry && isRunOver(state.phase))) this.startChosenRun(state);
         else if (restartStage && isPlayPhase(state.phase)) this.restartStage(state);
     }
 
@@ -145,7 +143,7 @@ export class TanksGameFlowSystem extends System {
         this.clearField();
         state.phase = TanksPhase.Starting;
         state.paused = false;
-        this.loadScene(runArenaOf(this.world.resources.get(TanksConfig), state).scene);
+        loadTanksScene(this.world, runArenaOf(this.world.resources.get(TanksConfig), state).scene);
     }
 
     private beginStage(state: TanksState): void {
@@ -271,7 +269,7 @@ export class TanksGameFlowSystem extends System {
     private returnToTitle(state: TanksState): void {
         this.clearField();
         reloadTanksState(this.world, state);
-        this.loadScene(TITLE_SCENE_FILE);
+        loadTanksScene(this.world, TITLE_SCENE_FILE);
     }
 
     private hostGame(state: TanksState): void {
@@ -333,19 +331,11 @@ export class TanksGameFlowSystem extends System {
     }
 
     private showScene(path: string): void {
-        if (!this.sceneReady(path) && !this._sceneLoading) this.loadScene(path);
+        if (!this.sceneReady(path) && !tanksSceneLoading(this.world)) loadTanksScene(this.world, path);
     }
 
     private sceneReady(path: string): boolean {
-        return !this._sceneLoading && activeScenePathOf(this.world) === path;
-    }
-
-    private loadScene(path: string): void {
-        const load = ++this._sceneLoads;
-        this._sceneLoading = true;
-        void loadSceneLoggingFailures(this.world, path).finally(() => {
-            if (load === this._sceneLoads) this._sceneLoading = false;
-        });
+        return !tanksSceneLoading(this.world) && activeScenePathOf(this.world) === path;
     }
 
     private clearField(): void {
