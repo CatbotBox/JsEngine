@@ -6,7 +6,7 @@ import {MarbleMarathon, MarbleMedal} from "../../../demo/marble/generated/config
 import {GemCountText, MedalPaceText} from "../../../demo/marble/scripts/components";
 import {LEVEL_NUMBER_OFFSET, secondsText} from "../../../demo/marble/scripts/levels";
 import {medalTimeMs} from "../../../demo/marble/scripts/progress";
-import {loadMarbleLevel} from "../../../demo/marble/scripts/sceneFlow";
+import {loadMarbleLevel, loadMarbleTitle} from "../../../demo/marble/scripts/sceneFlow";
 import {expect, finishMarbleTest, log} from "../../support/marble/report";
 import {CELLS_SIZE, progressStore, startCellsMarble} from "../../support/marble/session";
 import type {MarbleSession} from "../../support/marble/session";
@@ -99,6 +99,18 @@ async function checkMarathonHidesPace(session: MarbleSession): Promise<void> {
     expect(row.includes(`Marathon ${FIRST_LEVEL + LEVEL_NUMBER_OFFSET}/${config.levels.length}`), `the marathon status has the row ("${row.trim()}")`);
 }
 
+async function checkTitleHasNoLabels(session: MarbleSession): Promise<void> {
+    log("--- the gem count and pace line leave with the level");
+    const {driver, world} = session;
+    loadMarbleTitle(world);
+    expect(await driver.titleLoaded(), "the title opens");
+    expect(labelOf(world, GemCountText) === NO_LABEL && labelOf(world, MedalPaceText) === NO_LABEL, "the title shows neither");
+    loadMarbleLevel(world, FIRST_LEVEL);
+    expect(await driver.levelLoaded(), "the first level starts again");
+    driver.step(SETTLE_FRAMES);
+    expect(labelOf(world, GemCountText).text !== NO_TEXT && labelOf(world, MedalPaceText).text !== NO_TEXT, "both are back in the level");
+}
+
 async function main(): Promise<void> {
     const session = await startCellsMarble(progressStore([], []));
     expect(await session.driver.startLevelFromTitle(FIRST_LEVEL), "the first level starts");
@@ -107,6 +119,7 @@ async function main(): Promise<void> {
     checkGemTint(session);
     await checkEveryLevelFits(session);
     await checkMarathonHidesPace(session);
+    await checkTitleHasNoLabels(session);
     session.world.stop();
     finishMarbleTest("marble pace");
 }
