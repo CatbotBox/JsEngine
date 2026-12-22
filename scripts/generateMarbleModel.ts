@@ -17,9 +17,14 @@ const DECIMALS = 4;
 const TEXTURE_WIDTH_PIXELS = 256;
 const TEXTURE_HEIGHT_PIXELS = 128;
 const TEXTURE_QUALITY = 88;
+const SPECULAR = 0.9;
+const SHININESS = 64;
 const GLOW = 0.22;
 const GLASS: Rgb = [0.6, 0.7, 0.8];
-const RIBBON_COLORS: readonly Rgb[] = [[1, 0.36, 0.14], [0.13, 0.5, 0.98], [1, 0.78, 0.18]];
+const RIBBON_ORANGE: Rgb = [1, 0.36, 0.14];
+const RIBBON_BLUE: Rgb = [0.13, 0.5, 0.98];
+const RIBBON_GOLD: Rgb = [1, 0.78, 0.18];
+const RIBBON_COLORS: readonly Rgb[] = [RIBBON_ORANGE, RIBBON_BLUE, RIBBON_GOLD];
 const RIBBON_TWIST_RADIANS = 0.95;
 const RIBBON_CORE_TURNS = 0.05;
 const RIBBON_EDGE_TURNS = 0.09;
@@ -60,10 +65,23 @@ function sphereObj(): string {
     return lines.join("\n") + "\n";
 }
 
+function materialText(): string {
+    return [
+        "newmtl Marble",
+        "Kd 1.0 1.0 1.0",
+        `Ks ${SPECULAR} ${SPECULAR} ${SPECULAR}`,
+        `Ke ${GLOW} ${GLOW} ${GLOW}`,
+        `Ns ${SHININESS}`,
+        `map_Kd ${TEXTURE_NAME}`,
+    ].join("\n") + "\n";
+}
+
 function ribbonPoint(u: number, v: number): SurfacePoint {
-    const polar = Math.PI * (1 - v), sector = (u + Math.cos(polar) * RIBBON_TWIST_RADIANS / TWO_PI + 1) * RIBBON_COLORS.length;
+    const polar = Math.PI * (1 - v);
+    const sector = (u + Math.cos(polar) * RIBBON_TWIST_RADIANS / TWO_PI + 1) * RIBBON_COLORS.length;
     const fromRibbon = Math.abs(sector - Math.floor(sector) - HALF) / RIBBON_COLORS.length;
-    const ribbon = (1 - smoothstep(RIBBON_CORE_TURNS, RIBBON_EDGE_TURNS, fromRibbon)) * smoothstep(0, POLE_GLASS_RADIUS, Math.sin(polar));
+    const sheet = 1 - smoothstep(RIBBON_CORE_TURNS, RIBBON_EDGE_TURNS, fromRibbon);
+    const ribbon = sheet * smoothstep(0, POLE_GLASS_RADIUS, Math.sin(polar));
     const glass = shaded(GLASS, 1 - HALF * clamp01(fromRibbon / RIBBON_EDGE_TURNS - 1));
     return {color: blended(glass, RIBBON_COLORS[Math.floor(sector) % RIBBON_COLORS.length], ribbon), height: 0};
 }
@@ -71,6 +89,6 @@ function ribbonPoint(u: number, v: number): SurfacePoint {
 const fs = require("fs") as typeof FileSystem;
 fs.mkdirSync(MODEL_DIRECTORY, {recursive: true});
 fs.writeFileSync(OBJ_FILE, sphereObj());
-fs.writeFileSync(MTL_FILE, `newmtl Marble\nKd 1.0 1.0 1.0\nKs 0.9 0.9 0.9\nKe ${GLOW} ${GLOW} ${GLOW}\nNs 64\nmap_Kd ${TEXTURE_NAME}\n`);
+fs.writeFileSync(MTL_FILE, materialText());
 fs.writeFileSync(TEXTURE_FILE, paintedJpeg(TEXTURE_WIDTH_PIXELS, TEXTURE_HEIGHT_PIXELS, ribbonPoint, EVEN_RELIEF, TEXTURE_QUALITY));
 console.log(`wrote ${OBJ_FILE} (${SEGMENTS}x${RINGS} sphere), ${MTL_FILE} and ${TEXTURE_FILE} (${TEXTURE_WIDTH_PIXELS}x${TEXTURE_HEIGHT_PIXELS})`);

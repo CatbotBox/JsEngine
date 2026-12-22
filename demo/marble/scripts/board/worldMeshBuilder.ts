@@ -50,9 +50,13 @@ export class WorldMeshBuilder {
     }
 
     private addCorners(material: string, corners: readonly Corner[]): number {
-        const builder = this._builder, first = builder.vertices.length, slot = this.slotOf(material), {offset, scale} = this._host;
+        const builder = this._builder, first = builder.vertices.length, slot = this.slotOf(material);
+        const {offset, scale} = this._host;
         for (const {point, normal, texture} of corners) {
-            builder.vertices.push(Vec.alloc3((point[0] - offset[0]) / scale[0], (point[1] - offset[1]) / scale[1], (point[2] - offset[2]) / scale[2]));
+            builder.vertices.push(Vec.alloc3(
+                (point[0] - offset[0]) / scale[0],
+                (point[1] - offset[1]) / scale[1],
+                (point[2] - offset[2]) / scale[2]));
             builder.normals.push(Vec.alloc3(normal[0] * scale[0], normal[1] * scale[1], normal[2] * scale[2]));
             builder.uvs.push(Vec.alloc2(...texture));
             builder.vertexMaterial.push(slot);

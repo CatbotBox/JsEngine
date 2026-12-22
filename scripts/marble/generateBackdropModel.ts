@@ -6,12 +6,20 @@ const HALF_WIDTH_UNITS = 55;
 const HALF_HEIGHT_UNITS = 24.5;
 
 function backdropObj(name: string): string {
-    const corners = [[-HALF_WIDTH_UNITS, -HALF_HEIGHT_UNITS], [-HALF_WIDTH_UNITS, HALF_HEIGHT_UNITS], [HALF_WIDTH_UNITS, HALF_HEIGHT_UNITS], [HALF_WIDTH_UNITS, -HALF_HEIGHT_UNITS]];
+    const corners = [
+        [-HALF_WIDTH_UNITS, -HALF_HEIGHT_UNITS],
+        [-HALF_WIDTH_UNITS, HALF_HEIGHT_UNITS],
+        [HALF_WIDTH_UNITS, HALF_HEIGHT_UNITS],
+        [HALF_WIDTH_UNITS, -HALF_HEIGHT_UNITS],
+    ];
     return [
         `mtllib ${name}.mtl`,
         "o Backdrop",
         ...corners.map(([x, y]) => `v ${x} ${y} 0`),
-        "vt 0 0", "vt 0 1", "vt 1 1", "vt 1 0",
+        "vt 0 0",
+        "vt 0 1",
+        "vt 1 1",
+        "vt 1 0",
         "vn 0 0 -1",
         "usemtl Picture",
         "f 1/1/1 2/2/1 3/3/1",
