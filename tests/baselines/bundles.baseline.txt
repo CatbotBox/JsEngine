@@ -13679,7 +13679,7 @@ demo/marble web gpu worker: 700 modules, 895168 bytes minified
   src/hosts/web/worldWorker.ts
   src/hosts/web/worldWorkerPlatform.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/shopkeeper terminal cells main: 515 modules, 550302 bytes minified
+demo/shopkeeper terminal cells main: 541 modules, 593031 bytes minified
   demo/shopkeeper/generated/config.ts
   demo/shopkeeper/generated/game.ts
   demo/shopkeeper/generated/inputActions.ts
@@ -13688,27 +13688,42 @@ demo/shopkeeper terminal cells main: 515 modules, 550302 bytes minified
   demo/shopkeeper/generated/schemas.ts
   demo/shopkeeper/generated/systems.cells.ts
   demo/shopkeeper/generated/systems.ts
+  demo/shopkeeper/scripts/celebrationSystem.ts
+  demo/shopkeeper/scripts/coachSystem.ts
+  demo/shopkeeper/scripts/coaching.ts
   demo/shopkeeper/scripts/components.ts
   demo/shopkeeper/scripts/configFile.ts
   demo/shopkeeper/scripts/controlHints.ts
   demo/shopkeeper/scripts/customerSystem.ts
+  demo/shopkeeper/scripts/effects.ts
+  demo/shopkeeper/scripts/emoteSystem.ts
+  demo/shopkeeper/scripts/eveningTips.ts
+  demo/shopkeeper/scripts/goldCounter.ts
+  demo/shopkeeper/scripts/hagglingCustomer.ts
+  demo/shopkeeper/scripts/howToPlay.ts
   demo/shopkeeper/scripts/menuButtons.ts
   demo/shopkeeper/scripts/menuInput.ts
   demo/shopkeeper/scripts/pauseMenu.ts
   demo/shopkeeper/scripts/runOptions.ts
   demo/shopkeeper/scripts/runRequests.ts
   demo/shopkeeper/scripts/salePopup.ts
+  demo/shopkeeper/scripts/shelfSystem.ts
   demo/shopkeeper/scripts/shopActionSystem.ts
   demo/shopkeeper/scripts/shopAudio.ts
+  demo/shopkeeper/scripts/shopEvents.ts
   demo/shopkeeper/scripts/shopFlow.ts
   demo/shopkeeper/scripts/shopRecords.ts
   demo/shopkeeper/scripts/shopRules.ts
   demo/shopkeeper/scripts/shopSave.ts
   demo/shopkeeper/scripts/shopSounds.ts
+  demo/shopkeeper/scripts/shopSummary.ts
   demo/shopkeeper/scripts/shopSystem.ts
+  demo/shopkeeper/scripts/shopUpgrades.ts
   demo/shopkeeper/scripts/shopViewSystem.ts
   demo/shopkeeper/scripts/simulationFreeze.ts
+  demo/shopkeeper/scripts/summaryView.ts
   demo/shopkeeper/scripts/titleMenu.ts
+  demo/shopkeeper/scripts/uiWrites.ts
   demo/shopkeeper/scripts/volumes.ts
   src/backends/cells/2d/cellsSpritePasses.ts
   src/backends/cells/2d/schemas.ts
@@ -13744,11 +13759,15 @@ demo/shopkeeper terminal cells main: 515 modules, 550302 bytes minified
   src/engine/animation/tweenComponent.ts
   src/engine/animation/tweenCurveComponent.ts
   src/engine/animation/tweenEnd.ts
+  src/engine/animation/tweenPosition.ts
+  src/engine/animation/tweenPositionCurve.ts
+  src/engine/animation/tweenPositionSystem.ts
   src/engine/animation/tweenSchemas.ts
   src/engine/animation/tweenTiming.ts
   src/engine/animation/tweenUiOffset.ts
   src/engine/animation/tweenUiOffsetCurve.ts
   src/engine/animation/tweenUiOffsetSystem.ts
+  src/engine/animation/tweenVec3Span.ts
   src/engine/assets/image/decodedImage.ts
   src/engine/assets/image/inflate.ts
   src/engine/assets/image/jpeg.ts
@@ -13858,7 +13877,13 @@ demo/shopkeeper terminal cells main: 515 modules, 550302 bytes minified
   src/engine/math/trsLayout.ts
   src/engine/math/types/vec.ts
   src/engine/math/units.ts
+  src/engine/motion/angularVelocity.ts
+  src/engine/motion/externallyMoved.ts
+  src/engine/motion/lifetime.ts
+  src/engine/motion/lifetimeSystem.ts
+  src/engine/motion/motionStep.ts
   src/engine/motion/motionSystem.ts
+  src/engine/motion/velocity.ts
   src/engine/physics/afterPhysicsSystemGroup.ts
   src/engine/platform/directoryFileSource.ts
   src/engine/platform/fileSafeName.ts
@@ -14143,6 +14168,7 @@ demo/shopkeeper terminal cells main: 515 modules, 550302 bytes minified
   src/engine/ui/selection/listSelection.ts
   src/engine/ui/text/codePoints.ts
   src/engine/ui/text/glyphOffsets.ts
+  src/engine/ui/text/hudText.ts
   src/engine/ui/text/textBoundaries.ts
   src/engine/ui/text/textColumns.ts
   src/engine/ui/text/textComposition.ts
@@ -14242,7 +14268,7 @@ demo/shopkeeper web cells page: 40 modules, 50922 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/shopkeeper web cells worker: 509 modules, 549692 bytes minified
+demo/shopkeeper web cells worker: 535 modules, 592371 bytes minified
   demo/shopkeeper/generated/config.ts
   demo/shopkeeper/generated/game.ts
   demo/shopkeeper/generated/inputActions.ts
@@ -14251,27 +14277,42 @@ demo/shopkeeper web cells worker: 509 modules, 549692 bytes minified
   demo/shopkeeper/generated/schemas.ts
   demo/shopkeeper/generated/systems.cells.ts
   demo/shopkeeper/generated/systems.ts
+  demo/shopkeeper/scripts/celebrationSystem.ts
+  demo/shopkeeper/scripts/coachSystem.ts
+  demo/shopkeeper/scripts/coaching.ts
   demo/shopkeeper/scripts/components.ts
   demo/shopkeeper/scripts/configFile.ts
   demo/shopkeeper/scripts/controlHints.ts
   demo/shopkeeper/scripts/customerSystem.ts
+  demo/shopkeeper/scripts/effects.ts
+  demo/shopkeeper/scripts/emoteSystem.ts
+  demo/shopkeeper/scripts/eveningTips.ts
+  demo/shopkeeper/scripts/goldCounter.ts
+  demo/shopkeeper/scripts/hagglingCustomer.ts
+  demo/shopkeeper/scripts/howToPlay.ts
   demo/shopkeeper/scripts/menuButtons.ts
   demo/shopkeeper/scripts/menuInput.ts
   demo/shopkeeper/scripts/pauseMenu.ts
   demo/shopkeeper/scripts/runOptions.ts
   demo/shopkeeper/scripts/runRequests.ts
   demo/shopkeeper/scripts/salePopup.ts
+  demo/shopkeeper/scripts/shelfSystem.ts
   demo/shopkeeper/scripts/shopActionSystem.ts
   demo/shopkeeper/scripts/shopAudio.ts
+  demo/shopkeeper/scripts/shopEvents.ts
   demo/shopkeeper/scripts/shopFlow.ts
   demo/shopkeeper/scripts/shopRecords.ts
   demo/shopkeeper/scripts/shopRules.ts
   demo/shopkeeper/scripts/shopSave.ts
   demo/shopkeeper/scripts/shopSounds.ts
+  demo/shopkeeper/scripts/shopSummary.ts
   demo/shopkeeper/scripts/shopSystem.ts
+  demo/shopkeeper/scripts/shopUpgrades.ts
   demo/shopkeeper/scripts/shopViewSystem.ts
   demo/shopkeeper/scripts/simulationFreeze.ts
+  demo/shopkeeper/scripts/summaryView.ts
   demo/shopkeeper/scripts/titleMenu.ts
+  demo/shopkeeper/scripts/uiWrites.ts
   demo/shopkeeper/scripts/volumes.ts
   src/backends/cells/2d/cellsSpritePasses.ts
   src/backends/cells/2d/schemas.ts
@@ -14308,11 +14349,15 @@ demo/shopkeeper web cells worker: 509 modules, 549692 bytes minified
   src/engine/animation/tweenComponent.ts
   src/engine/animation/tweenCurveComponent.ts
   src/engine/animation/tweenEnd.ts
+  src/engine/animation/tweenPosition.ts
+  src/engine/animation/tweenPositionCurve.ts
+  src/engine/animation/tweenPositionSystem.ts
   src/engine/animation/tweenSchemas.ts
   src/engine/animation/tweenTiming.ts
   src/engine/animation/tweenUiOffset.ts
   src/engine/animation/tweenUiOffsetCurve.ts
   src/engine/animation/tweenUiOffsetSystem.ts
+  src/engine/animation/tweenVec3Span.ts
   src/engine/assets/image/decodedImage.ts
   src/engine/assets/image/inflate.ts
   src/engine/assets/image/jpeg.ts
@@ -14419,7 +14464,13 @@ demo/shopkeeper web cells worker: 509 modules, 549692 bytes minified
   src/engine/math/trsLayout.ts
   src/engine/math/types/vec.ts
   src/engine/math/units.ts
+  src/engine/motion/angularVelocity.ts
+  src/engine/motion/externallyMoved.ts
+  src/engine/motion/lifetime.ts
+  src/engine/motion/lifetimeSystem.ts
+  src/engine/motion/motionStep.ts
   src/engine/motion/motionSystem.ts
+  src/engine/motion/velocity.ts
   src/engine/physics/afterPhysicsSystemGroup.ts
   src/engine/platform/directoryFileSource.ts
   src/engine/platform/fileSafeName.ts
@@ -14708,6 +14759,7 @@ demo/shopkeeper web cells worker: 509 modules, 549692 bytes minified
   src/engine/ui/selection/listSelection.ts
   src/engine/ui/text/codePoints.ts
   src/engine/ui/text/glyphOffsets.ts
+  src/engine/ui/text/hudText.ts
   src/engine/ui/text/textBoundaries.ts
   src/engine/ui/text/textColumns.ts
   src/engine/ui/text/textComposition.ts
@@ -14793,7 +14845,7 @@ demo/shopkeeper web pixels page: 40 modules, 44453 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/shopkeeper web pixels worker: 528 modules, 566393 bytes minified
+demo/shopkeeper web pixels worker: 554 modules, 609031 bytes minified
   demo/shopkeeper/generated/config.ts
   demo/shopkeeper/generated/game.ts
   demo/shopkeeper/generated/inputActions.ts
@@ -14802,27 +14854,42 @@ demo/shopkeeper web pixels worker: 528 modules, 566393 bytes minified
   demo/shopkeeper/generated/schemas.ts
   demo/shopkeeper/generated/systems.pixels.ts
   demo/shopkeeper/generated/systems.ts
+  demo/shopkeeper/scripts/celebrationSystem.ts
+  demo/shopkeeper/scripts/coachSystem.ts
+  demo/shopkeeper/scripts/coaching.ts
   demo/shopkeeper/scripts/components.ts
   demo/shopkeeper/scripts/configFile.ts
   demo/shopkeeper/scripts/controlHints.ts
   demo/shopkeeper/scripts/customerSystem.ts
+  demo/shopkeeper/scripts/effects.ts
+  demo/shopkeeper/scripts/emoteSystem.ts
+  demo/shopkeeper/scripts/eveningTips.ts
+  demo/shopkeeper/scripts/goldCounter.ts
+  demo/shopkeeper/scripts/hagglingCustomer.ts
+  demo/shopkeeper/scripts/howToPlay.ts
   demo/shopkeeper/scripts/menuButtons.ts
   demo/shopkeeper/scripts/menuInput.ts
   demo/shopkeeper/scripts/pauseMenu.ts
   demo/shopkeeper/scripts/runOptions.ts
   demo/shopkeeper/scripts/runRequests.ts
   demo/shopkeeper/scripts/salePopup.ts
+  demo/shopkeeper/scripts/shelfSystem.ts
   demo/shopkeeper/scripts/shopActionSystem.ts
   demo/shopkeeper/scripts/shopAudio.ts
+  demo/shopkeeper/scripts/shopEvents.ts
   demo/shopkeeper/scripts/shopFlow.ts
   demo/shopkeeper/scripts/shopRecords.ts
   demo/shopkeeper/scripts/shopRules.ts
   demo/shopkeeper/scripts/shopSave.ts
   demo/shopkeeper/scripts/shopSounds.ts
+  demo/shopkeeper/scripts/shopSummary.ts
   demo/shopkeeper/scripts/shopSystem.ts
+  demo/shopkeeper/scripts/shopUpgrades.ts
   demo/shopkeeper/scripts/shopViewSystem.ts
   demo/shopkeeper/scripts/simulationFreeze.ts
+  demo/shopkeeper/scripts/summaryView.ts
   demo/shopkeeper/scripts/titleMenu.ts
+  demo/shopkeeper/scripts/uiWrites.ts
   demo/shopkeeper/scripts/volumes.ts
   src/backends/cells/cellFrame.ts
   src/backends/pixels/2d/pixelsSpritePasses.ts
@@ -14871,11 +14938,15 @@ demo/shopkeeper web pixels worker: 528 modules, 566393 bytes minified
   src/engine/animation/tweenComponent.ts
   src/engine/animation/tweenCurveComponent.ts
   src/engine/animation/tweenEnd.ts
+  src/engine/animation/tweenPosition.ts
+  src/engine/animation/tweenPositionCurve.ts
+  src/engine/animation/tweenPositionSystem.ts
   src/engine/animation/tweenSchemas.ts
   src/engine/animation/tweenTiming.ts
   src/engine/animation/tweenUiOffset.ts
   src/engine/animation/tweenUiOffsetCurve.ts
   src/engine/animation/tweenUiOffsetSystem.ts
+  src/engine/animation/tweenVec3Span.ts
   src/engine/assets/image/decodedImage.ts
   src/engine/assets/image/inflate.ts
   src/engine/assets/image/jpeg.ts
@@ -14982,7 +15053,13 @@ demo/shopkeeper web pixels worker: 528 modules, 566393 bytes minified
   src/engine/math/trsLayout.ts
   src/engine/math/types/vec.ts
   src/engine/math/units.ts
+  src/engine/motion/angularVelocity.ts
+  src/engine/motion/externallyMoved.ts
+  src/engine/motion/lifetime.ts
+  src/engine/motion/lifetimeSystem.ts
+  src/engine/motion/motionStep.ts
   src/engine/motion/motionSystem.ts
+  src/engine/motion/velocity.ts
   src/engine/physics/afterPhysicsSystemGroup.ts
   src/engine/platform/directoryFileSource.ts
   src/engine/platform/fileSafeName.ts
@@ -15278,6 +15355,7 @@ demo/shopkeeper web pixels worker: 528 modules, 566393 bytes minified
   src/engine/ui/selection/listSelection.ts
   src/engine/ui/text/codePoints.ts
   src/engine/ui/text/glyphOffsets.ts
+  src/engine/ui/text/hudText.ts
   src/engine/ui/text/textBoundaries.ts
   src/engine/ui/text/textColumns.ts
   src/engine/ui/text/textComposition.ts
@@ -15364,7 +15442,7 @@ demo/shopkeeper web gpu page: 41 modules, 46085 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/shopkeeper web gpu worker: 586 modules, 660652 bytes minified
+demo/shopkeeper web gpu worker: 612 modules, 703373 bytes minified
   demo/shopkeeper/generated/config.ts
   demo/shopkeeper/generated/game.ts
   demo/shopkeeper/generated/inputActions.ts
@@ -15373,27 +15451,42 @@ demo/shopkeeper web gpu worker: 586 modules, 660652 bytes minified
   demo/shopkeeper/generated/schemas.ts
   demo/shopkeeper/generated/systems.gpu.ts
   demo/shopkeeper/generated/systems.ts
+  demo/shopkeeper/scripts/celebrationSystem.ts
+  demo/shopkeeper/scripts/coachSystem.ts
+  demo/shopkeeper/scripts/coaching.ts
   demo/shopkeeper/scripts/components.ts
   demo/shopkeeper/scripts/configFile.ts
   demo/shopkeeper/scripts/controlHints.ts
   demo/shopkeeper/scripts/customerSystem.ts
+  demo/shopkeeper/scripts/effects.ts
+  demo/shopkeeper/scripts/emoteSystem.ts
+  demo/shopkeeper/scripts/eveningTips.ts
+  demo/shopkeeper/scripts/goldCounter.ts
+  demo/shopkeeper/scripts/hagglingCustomer.ts
+  demo/shopkeeper/scripts/howToPlay.ts
   demo/shopkeeper/scripts/menuButtons.ts
   demo/shopkeeper/scripts/menuInput.ts
   demo/shopkeeper/scripts/pauseMenu.ts
   demo/shopkeeper/scripts/runOptions.ts
   demo/shopkeeper/scripts/runRequests.ts
   demo/shopkeeper/scripts/salePopup.ts
+  demo/shopkeeper/scripts/shelfSystem.ts
   demo/shopkeeper/scripts/shopActionSystem.ts
   demo/shopkeeper/scripts/shopAudio.ts
+  demo/shopkeeper/scripts/shopEvents.ts
   demo/shopkeeper/scripts/shopFlow.ts
   demo/shopkeeper/scripts/shopRecords.ts
   demo/shopkeeper/scripts/shopRules.ts
   demo/shopkeeper/scripts/shopSave.ts
   demo/shopkeeper/scripts/shopSounds.ts
+  demo/shopkeeper/scripts/shopSummary.ts
   demo/shopkeeper/scripts/shopSystem.ts
+  demo/shopkeeper/scripts/shopUpgrades.ts
   demo/shopkeeper/scripts/shopViewSystem.ts
   demo/shopkeeper/scripts/simulationFreeze.ts
+  demo/shopkeeper/scripts/summaryView.ts
   demo/shopkeeper/scripts/titleMenu.ts
+  demo/shopkeeper/scripts/uiWrites.ts
   demo/shopkeeper/scripts/volumes.ts
   src/backends/cells/cellFrame.ts
   src/backends/gpu/2d/gpuSpriteAtlas.ts
@@ -15487,11 +15580,15 @@ demo/shopkeeper web gpu worker: 586 modules, 660652 bytes minified
   src/engine/animation/tweenComponent.ts
   src/engine/animation/tweenCurveComponent.ts
   src/engine/animation/tweenEnd.ts
+  src/engine/animation/tweenPosition.ts
+  src/engine/animation/tweenPositionCurve.ts
+  src/engine/animation/tweenPositionSystem.ts
   src/engine/animation/tweenSchemas.ts
   src/engine/animation/tweenTiming.ts
   src/engine/animation/tweenUiOffset.ts
   src/engine/animation/tweenUiOffsetCurve.ts
   src/engine/animation/tweenUiOffsetSystem.ts
+  src/engine/animation/tweenVec3Span.ts
   src/engine/assets/image/decodedImage.ts
   src/engine/assets/image/inflate.ts
   src/engine/assets/image/jpeg.ts
@@ -15598,7 +15695,13 @@ demo/shopkeeper web gpu worker: 586 modules, 660652 bytes minified
   src/engine/math/trsLayout.ts
   src/engine/math/types/vec.ts
   src/engine/math/units.ts
+  src/engine/motion/angularVelocity.ts
+  src/engine/motion/externallyMoved.ts
+  src/engine/motion/lifetime.ts
+  src/engine/motion/lifetimeSystem.ts
+  src/engine/motion/motionStep.ts
   src/engine/motion/motionSystem.ts
+  src/engine/motion/velocity.ts
   src/engine/physics/afterPhysicsSystemGroup.ts
   src/engine/platform/directoryFileSource.ts
   src/engine/platform/fileSafeName.ts
@@ -15906,6 +16009,7 @@ demo/shopkeeper web gpu worker: 586 modules, 660652 bytes minified
   src/engine/ui/selection/listSelection.ts
   src/engine/ui/text/codePoints.ts
   src/engine/ui/text/glyphOffsets.ts
+  src/engine/ui/text/hudText.ts
   src/engine/ui/text/textBoundaries.ts
   src/engine/ui/text/textColumns.ts
   src/engine/ui/text/textComposition.ts
