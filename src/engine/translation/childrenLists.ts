@@ -5,6 +5,14 @@ import type {World} from "../core/world";
 import {Children} from "./children";
 
 const CHILDREN_TYPE = ComponentType.of(Children);
+const NO_CHILDREN: readonly Entity[] = [];
+
+export function listedChildrenOf(world: World, parent: Entity): readonly Entity[] {
+    const archetype = getOwner(world, parent);
+    const column = archetype?.getColumn(CHILDREN_TYPE);
+    if (archetype === undefined || column === undefined) return NO_CHILDREN;
+    return (column.get(archetype.getIndexOfEntity(parent)!) as Children).children;
+}
 
 export function listChildReturningListed(world: World, parent: Entity, child: Entity, siblingIndexOrLast: number | undefined): boolean {
     const archetype = getOwner(world, parent);
