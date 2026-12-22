@@ -100,7 +100,8 @@
       "restock": "asset<audioClip>?",
       "dayOver": "asset<audioClip>?",
       "bankrupt": "asset<audioClip>?",
-      "deed": "asset<audioClip>?"
+      "deed": "asset<audioClip>?",
+      "goal": "asset<audioClip>?"
     },
     "MusicConfig": {
       "title": "asset<audioClip>?",
@@ -125,6 +126,8 @@
       "howToPlay": "HintText",
       "settings": "HintText",
       "confirmReset": "HintText",
+      "goals": "HintText",
+      "decorate": "HintText",
       "sellTip": "HintText",
       "askLessTip": "HintText",
       "askMoreTip": "HintText",
@@ -235,6 +238,43 @@
       "neverAsked": "string",
       "sentAway": "string",
       "wellRun": "string"
+    },
+    "ShopGoalRule": "enum<GreatSale=greatSale|EveryoneBought=everyoneBought|RentPaid=rentPaid|DayEarnings=dayEarnings|ItemsSold=itemsSold|SoldTo=soldTo|EveryUpgrade=everyUpgrade|Deed=deed|PlainDeed=plainDeed>",
+    "ShopGoal": {
+      "id": "string",
+      "name": "string",
+      "description": "string",
+      "rule": "ShopGoalRule",
+      "amount": "integer",
+      "difficulty": "string?",
+      "item": "string?",
+      "kind": "string?"
+    },
+    "DecorColor": {
+      "char": "string",
+      "rgb": "rgb"
+    },
+    "DecorOption": {
+      "name": "string",
+      "goal": "string?",
+      "shown": "boolean",
+      "palette": [
+        "DecorColor"
+      ]
+    },
+    "DecorSlot": {
+      "name": "string",
+      "options": [
+        "DecorOption"
+      ]
+    },
+    "GoalToastConfig": {
+      "prefab": "asset<prefab>?",
+      "showMs": "number",
+      "slideMs": "number",
+      "riseUnits": "number",
+      "shop": "UnitsOffset",
+      "evening": "UnitsOffset"
     }
   },
   "schema": {
@@ -247,6 +287,8 @@
     "salePopupPrefab": "asset<prefab>?",
     "pauseMenuPrefab": "asset<prefab>?",
     "settingsPrefab": "asset<prefab>?",
+    "goalsPrefab": "asset<prefab>?",
+    "decoratePrefab": "asset<prefab>?",
     "customerKinds": [
       "CustomerKind"
     ],
@@ -279,6 +321,13 @@
     "hints": "ShopHints",
     "coaching": "CoachingConfig",
     "eveningTips": "EveningTips",
+    "goals": [
+      "ShopGoal"
+    ],
+    "decorSlots": [
+      "DecorSlot"
+    ],
+    "goalToast": "GoalToastConfig",
     "howToPlay": "HowToPlayConfig"
   },
   "fields": {
@@ -348,6 +397,12 @@
     },
     "settingsPrefab": {
       "path": "prefabs/settings.prefab.json"
+    },
+    "goalsPrefab": {
+      "path": "prefabs/goals.prefab.json"
+    },
+    "decoratePrefab": {
+      "path": "prefabs/decorate.prefab.json"
     },
     "customerKinds": [
       {
@@ -851,6 +906,9 @@
       },
       "deed": {
         "path": "sounds/deed.wav"
+      },
+      "goal": {
+        "path": "sounds/goal.wav"
       }
     },
     "music": {
@@ -910,6 +968,16 @@
         "keys": "Up/Down: choose\nEnter: select   Esc: keep them",
         "pad": "D-PAD: choose\nSOUTH: select   EAST: keep them",
         "touch": "Tap a button\nto choose"
+      },
+      "goals": {
+        "keys": "Left/Right: choose   Enter: select   Esc: back",
+        "pad": "D-PAD: choose   SOUTH: select   EAST: back",
+        "touch": "Tap a button"
+      },
+      "decorate": {
+        "keys": "Up/Down: choose\nLeft/Right: change   Esc: back",
+        "pad": "D-PAD: choose, L/R: change\nEAST: back",
+        "touch": "Tap < or >\nto change"
       },
       "sellTip": {
         "keys": "Sell at the price the customer offered (S)",
@@ -998,6 +1066,370 @@
       "neverAsked": "You never asked for more today. Most customers can pay a bit extra.",
       "sentAway": "Buyers sent away: {count}. Even a small profit helps with the rent.",
       "wellRun": "Well run! Every customer who came in today bought something."
+    },
+    "goals": [
+      {
+        "id": "rentPaid",
+        "name": "First rent",
+        "description": "Pay the rent for the first time",
+        "rule": "RentPaid",
+        "amount": 0,
+        "difficulty": null,
+        "item": null,
+        "kind": null
+      },
+      {
+        "id": "greatSale",
+        "name": "Great sale",
+        "description": "Sell for 15% above the list price",
+        "rule": "GreatSale",
+        "amount": 0,
+        "difficulty": null,
+        "item": null,
+        "kind": null
+      },
+      {
+        "id": "everyoneBought",
+        "name": "Full house",
+        "description": "Sell to every customer in one day",
+        "rule": "EveryoneBought",
+        "amount": 0,
+        "difficulty": null,
+        "item": null,
+        "kind": null
+      },
+      {
+        "id": "dayEarnings",
+        "name": "Golden day",
+        "description": "Earn {amount}g in one day",
+        "rule": "DayEarnings",
+        "amount": 200,
+        "difficulty": null,
+        "item": null,
+        "kind": null
+      },
+      {
+        "id": "itemsSold",
+        "name": "Busy till",
+        "description": "Sell {amount} items in one shop",
+        "rule": "ItemsSold",
+        "amount": 100,
+        "difficulty": null,
+        "item": null,
+        "kind": null
+      },
+      {
+        "id": "nobleSpellbook",
+        "name": "Noble reader",
+        "description": "Sell a Spellbook to a Noble",
+        "rule": "SoldTo",
+        "amount": 0,
+        "difficulty": null,
+        "item": "Spellbook",
+        "kind": "Noble"
+      },
+      {
+        "id": "everyUpgrade",
+        "name": "Collector",
+        "description": "Own every upgrade in one shop",
+        "rule": "EveryUpgrade",
+        "amount": 0,
+        "difficulty": null,
+        "item": null,
+        "kind": null
+      },
+      {
+        "id": "deedEasy",
+        "name": "Easy deed",
+        "description": "Buy the deed on Easy",
+        "rule": "Deed",
+        "amount": 0,
+        "difficulty": "Easy",
+        "item": null,
+        "kind": null
+      },
+      {
+        "id": "deedNormal",
+        "name": "Normal deed",
+        "description": "Buy the deed on Normal",
+        "rule": "Deed",
+        "amount": 0,
+        "difficulty": "Normal",
+        "item": null,
+        "kind": null
+      },
+      {
+        "id": "deedHard",
+        "name": "Hard deed",
+        "description": "Buy the deed on Hard",
+        "rule": "Deed",
+        "amount": 0,
+        "difficulty": "Hard",
+        "item": null,
+        "kind": null
+      },
+      {
+        "id": "quickDeed",
+        "name": "Quick deed",
+        "description": "Normal deed in {amount} days or less",
+        "rule": "Deed",
+        "amount": 12,
+        "difficulty": "Normal",
+        "item": null,
+        "kind": null
+      },
+      {
+        "id": "plainDeed",
+        "name": "No frills",
+        "description": "Buy a deed without any upgrade",
+        "rule": "PlainDeed",
+        "amount": 0,
+        "difficulty": null,
+        "item": null,
+        "kind": null
+      }
+    ],
+    "decorSlots": [
+      {
+        "name": "Walls",
+        "options": [
+          {
+            "name": "Brown walls",
+            "goal": null,
+            "shown": true,
+            "palette": [
+              {
+                "char": "m",
+                "rgb": "#2a1e18"
+              },
+              {
+                "char": "w",
+                "rgb": "#3a2c24"
+              },
+              {
+                "char": "t",
+                "rgb": "#6a4c34"
+              },
+              {
+                "char": "p",
+                "rgb": "#4a3626"
+              }
+            ]
+          },
+          {
+            "name": "Green walls",
+            "goal": "greatSale",
+            "shown": true,
+            "palette": [
+              {
+                "char": "m",
+                "rgb": "#1e2a22"
+              },
+              {
+                "char": "w",
+                "rgb": "#2f4536"
+              },
+              {
+                "char": "t",
+                "rgb": "#6a4c34"
+              },
+              {
+                "char": "p",
+                "rgb": "#4a3626"
+              }
+            ]
+          },
+          {
+            "name": "Blue walls",
+            "goal": "nobleSpellbook",
+            "shown": true,
+            "palette": [
+              {
+                "char": "m",
+                "rgb": "#1b2436"
+              },
+              {
+                "char": "w",
+                "rgb": "#2b3b58"
+              },
+              {
+                "char": "t",
+                "rgb": "#6a4c34"
+              },
+              {
+                "char": "p",
+                "rgb": "#4a3626"
+              }
+            ]
+          },
+          {
+            "name": "Red walls",
+            "goal": "deedHard",
+            "shown": true,
+            "palette": [
+              {
+                "char": "m",
+                "rgb": "#30161a"
+              },
+              {
+                "char": "w",
+                "rgb": "#5a262c"
+              },
+              {
+                "char": "t",
+                "rgb": "#c8963c"
+              },
+              {
+                "char": "p",
+                "rgb": "#4a3626"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "name": "Floor",
+        "options": [
+          {
+            "name": "Oak floor",
+            "goal": null,
+            "shown": true,
+            "palette": [
+              {
+                "char": "a",
+                "rgb": "#6b4a30"
+              },
+              {
+                "char": "b",
+                "rgb": "#5e412a"
+              }
+            ]
+          },
+          {
+            "name": "Slate floor",
+            "goal": "dayEarnings",
+            "shown": true,
+            "palette": [
+              {
+                "char": "a",
+                "rgb": "#525a66"
+              },
+              {
+                "char": "b",
+                "rgb": "#454c57"
+              }
+            ]
+          },
+          {
+            "name": "Marble floor",
+            "goal": "deedNormal",
+            "shown": true,
+            "palette": [
+              {
+                "char": "a",
+                "rgb": "#8f877b"
+              },
+              {
+                "char": "b",
+                "rgb": "#7a736a"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "name": "Plant",
+        "options": [
+          {
+            "name": "No plant",
+            "goal": null,
+            "shown": false,
+            "palette": []
+          },
+          {
+            "name": "Fern",
+            "goal": "rentPaid",
+            "shown": true,
+            "palette": [
+              {
+                "char": "f",
+                "rgb": "#6ab04c"
+              }
+            ]
+          },
+          {
+            "name": "Flowers",
+            "goal": "itemsSold",
+            "shown": true,
+            "palette": [
+              {
+                "char": "f",
+                "rgb": "#f08ab0"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "name": "Cat",
+        "options": [
+          {
+            "name": "No cat",
+            "goal": null,
+            "shown": false,
+            "palette": []
+          },
+          {
+            "name": "Ginger cat",
+            "goal": "everyoneBought",
+            "shown": true,
+            "palette": []
+          },
+          {
+            "name": "Black cat",
+            "goal": "everyUpgrade",
+            "shown": true,
+            "palette": [
+              {
+                "char": "c",
+                "rgb": "#2c2a34"
+              },
+              {
+                "char": "s",
+                "rgb": "#1e1c24"
+              },
+              {
+                "char": "w",
+                "rgb": "#e8e0d0"
+              },
+              {
+                "char": "e",
+                "rgb": "#e8d040"
+              },
+              {
+                "char": "n",
+                "rgb": "#8a5a60"
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "goalToast": {
+      "prefab": {
+        "path": "prefabs/goalToast.prefab.json"
+      },
+      "showMs": 4000,
+      "slideMs": 250,
+      "riseUnits": 2,
+      "shop": {
+        "x": 1,
+        "y": 2
+      },
+      "evening": {
+        "x": 31,
+        "y": 0
+      }
     },
     "howToPlay": {
       "prefab": {

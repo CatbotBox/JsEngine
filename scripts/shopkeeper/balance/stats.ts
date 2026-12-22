@@ -15,6 +15,11 @@ export interface UpgradeSummary {
     readonly dayP50: number;
 }
 
+export interface GoalSummary {
+    readonly id: string;
+    readonly reachedPercent: number;
+}
+
 export interface GroupSummary {
     readonly runs: number;
     readonly failed: number;
@@ -29,6 +34,7 @@ export interface GroupSummary {
     readonly rushesPerDay: number;
     readonly rushGoldPerDay: number;
     readonly upgrades: readonly UpgradeSummary[];
+    readonly goals: readonly GoalSummary[];
 }
 
 const FIRST = 0;
@@ -47,6 +53,10 @@ function upgradeSummaryOf(name: string, played: readonly RunResult[]): UpgradeSu
     return {name, boughtPercent: share(days.length, played.length), firstPercent: share(first, played.length), dayP50: percentile(days, P50)};
 }
 
+function goalSummariesOf(played: readonly RunResult[]): GoalSummary[] {
+    return [...new Set(played.flatMap(run => run.goals))].map(id => ({id, reachedPercent: share(played.filter(run => run.goals.includes(id)).length, played.length)}));
+}
+
 export function groupSummaryOf(results: readonly RunResult[]): GroupSummary {
     const played = results.filter(run => run.outcome !== RunOutcome.Failed), won = played.filter(run => run.outcome === RunOutcome.Won), bankrupt = played.filter(run => run.outcome === RunOutcome.Bankrupt);
     const daysPlayed = sum(played.map(run => run.days)), names = [...new Set(played.flatMap(run => run.upgrades.map(upgrade => upgrade.name)))];
@@ -57,5 +67,6 @@ export function groupSummaryOf(results: readonly RunResult[]): GroupSummary {
         salesPercent: share(sum(played.map(run => run.counts.sales)), sum(played.map(run => run.counts.customers))),
         rushesPerDay: sum(played.map(run => run.counts.rushes)) / daysPlayed, rushGoldPerDay: sum(played.map(run => run.counts.rushGold)) / daysPlayed,
         upgrades: names.map(name => upgradeSummaryOf(name, played)).sort((left, right) => left.dayP50 - right.dayP50 || right.boughtPercent - left.boughtPercent),
+        goals: goalSummariesOf(played),
     };
 }

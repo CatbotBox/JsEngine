@@ -38,7 +38,9 @@
   "schemas": {
     "exclude": [
       "ShopRunRequests",
-      "ShopCoaching"
+      "ShopCoaching",
+      "ShopGoals",
+      "ShopDecorChoices"
     ]
   },
   "targets": {

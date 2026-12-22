@@ -22,17 +22,20 @@ import {AnsiCellPresenter, nodePlatform} from "../../src/hosts/terminal";
 import {TerminalScreen} from "../support/terminalScreen";
 import {SHOPKEEPER_PROJECT, startCellsDemo} from "../support/demoProjects";
 import {CoachTip, EVERY_COACH_TIP} from "../../demo/shopkeeper/scripts/coaching";
-import {Customer, CustomerMood, ShelfItem, ShopDaySummary, ShopEffect, ShopEmote, ShopMenuAction, ShopMenuButton, ShopPauseMenu, ShopSalePopup, ShopSettings, ShopTitle, ShopUi, ShopUpgradeButton, ShopUpgradeDecor, ShopVolume, ShopVolumeSlider} from "../../demo/shopkeeper/scripts/components";
+import {Customer, CustomerMood, ShelfItem, ShopDaySummary, ShopDecorButton, ShopDecorPiece, ShopEffect, ShopEmote, ShopMenuAction, ShopMenuButton, ShopPauseMenu, ShopSalePopup, ShopSettings, ShopTitle, ShopUi, ShopUpgradeButton, ShopUpgradeDecor, ShopVolume, ShopVolumeSlider} from "../../demo/shopkeeper/scripts/components";
+import {chosenDecorOf} from "../../demo/shopkeeper/scripts/shopDecor";
 import {customersPerDayOf, highestPriceFactorOf, isRushOrder, NO_EVENT, NO_ITEM, restockCostOf, rollDay, usualRestockCostOf} from "../../demo/shopkeeper/scripts/shopEvents";
 import {SHOP_SCENE_FILE, TITLE_SCENE_FILE} from "../../demo/shopkeeper/scripts/shopFlow";
 import {openingAskOf, rentDueOn, rollCustomer, welcomeCustomer} from "../../demo/shopkeeper/scripts/shopRules";
-import {COACHING_DOCUMENT, DISPLAY_DOCUMENT, RUN_OPTIONS_DOCUMENT, SHOP_DOCUMENT, SHOP_RECORD_DOCUMENT, SHOP_RECORDS_DOCUMENT, VOLUMES_DOCUMENT} from "../../demo/shopkeeper/scripts/shopSave";
+import {goalDescription, hasEarnedGoal, shopGoalsOf} from "../../demo/shopkeeper/scripts/shopGoals";
+import {COACHING_DOCUMENT, DECOR_DOCUMENT, DISPLAY_DOCUMENT, GOALS_DOCUMENT, RUN_OPTIONS_DOCUMENT, SHOP_DOCUMENT, SHOP_RECORD_DOCUMENT, SHOP_RECORDS_DOCUMENT, VOLUMES_DOCUMENT} from "../../demo/shopkeeper/scripts/shopSave";
 import type {SavedCoaching, SavedShop} from "../../demo/shopkeeper/scripts/shopSave";
 import {EFFECTS_BUS} from "../../demo/shopkeeper/scripts/shopSounds";
 import {availableUpgradesOf, isItemUnlocked, shelfCapacityOf} from "../../demo/shopkeeper/scripts/shopUpgrades";
 import {ShopConfig, ShopPhase, ShopState} from "../../demo/shopkeeper/generated/config";
 import type {CustomerKind, DailyEvent, Difficulty, HintText, Upgrade} from "../../demo/shopkeeper/generated/config";
 
+const FIRST_ARGUMENT = 2;
 const SEED = 20261209;
 const FRAME_MS = 1000 / 60;
 const SIZE = {columns: 80, rows: 24};
@@ -92,6 +95,8 @@ const LOWERED_SOUND_VOLUME = 0.9;
 const NO_CUSTOMER_X = Number.NaN;
 const EMPTY_FLOOR_X = 30;
 const EMPTY_FLOOR_Y = 10;
+const TITLE_WALL_X = 4;
+const TITLE_WALL_Y = 4;
 const LINE_BREAK = "\n";
 const ASK_STEPPER_ROW = / Sell \d+g +- +\d+ +\+ +Ask +No /;
 const EASY_NAME = "Easy";
@@ -162,12 +167,15 @@ const CUSTOMER_FEET_ROW = 13.5;
 const LAST_CUSTOMERS = 2;
 const MENU_ROWS_LIMIT = 12;
 const HOW_TO_PLAY = "How to play";
-const TITLE_BUTTONS_BELOW_NEW_SHOP: readonly ShopMenuAction[] = [ShopMenuAction.HowToPlay, ShopMenuAction.Settings, ShopMenuAction.Quit];
+const TITLE_BUTTONS_BELOW_NEW_SHOP: readonly ShopMenuAction[] = [ShopMenuAction.HowToPlay, ShopMenuAction.Goals, ShopMenuAction.Settings, ShopMenuAction.Quit];
 const TIPS_ON_LABEL = "Shop tips: on";
 const TIPS_OFF_LABEL = "Shop tips: off";
 const FULLSCREEN_ON_LABEL = "Fullscreen: on";
 const FULLSCREEN_OFF_LABEL = "Fullscreen: off";
 const RESET_WARNING = "Reset records?";
+const UNKNOWN_GOAL = "a goal from later";
+const GOAL_REACHED = "Goal reached:";
+const STATUS_ROW_Y = 0;
 const RESET_DONE = "Records cleared.";
 const SWITCHABLE = true;
 const FULLSCREEN = true;
@@ -231,9 +239,9 @@ async function openGame(store: MemorySaveDataStore, audio?: MemoryHostCommandPla
     const menuButtons = new EntityQuery(world, [ShopMenuButton]);
     const step = (frames = 1) => {
         for (let frame = 0; frame < frames; frame++) {
-            const before = terminal.length;
+            terminal.clear();
             world.step(FRAME_MS);
-            screen.write(terminal.text().slice(before));
+            screen.write(terminal.text());
         }
     };
     const state = () => world.resources.get(ShopState);
@@ -451,7 +459,7 @@ async function checkTitleAndNewShop(shop: Shop, store: MemorySaveDataStore, conf
     shop.tap(Key.Up);
     shop.tap(Key.Escape);
     expect(shop.focusedMenuAction() === ShopMenuAction.Quit && shop.platform.quitCount === 0, "Esc on the title moves to Quit without quitting");
-    shop.touchAt(EMPTY_FLOOR_X, EMPTY_FLOOR_Y);
+    shop.touchAt(TITLE_WALL_X, TITLE_WALL_Y);
     expect(showsEveryLine(shop, config.hints.title.touch), "a touch on the title switches its hint to tap wording");
     shop.click(shop.menuButton(ShopMenuAction.NewShop));
     expect(await shop.enterScene(SHOP_SCENE_FILE) && shop.state().day === FIRST_DAY && shop.state().gold === STARTING_GOLD && shop.state().phase !== ShopPhase.Title,
@@ -1384,6 +1392,199 @@ async function checkResetRecords(): Promise<void> {
     shop.world.stop();
 }
 
+function reachedGoals(shop: Shop): string {
+    return shop.world.resources.get(ShopConfig).goals.map(({id}) => id).filter(id => hasEarnedGoal(shop.world, id)).join();
+}
+
+function decorOf(shop: Shop, slot: string): string {
+    return chosenDecorOf(shop.world, shop.world.resources.get(ShopConfig).decorSlots.find(({name}) => name === slot)!).name;
+}
+
+function decorSprite(shop: Shop, slot: string): {readonly opacity: number; readonly colors: string} {
+    let found: {readonly opacity: number; readonly colors: string} | undefined;
+    new EntityQuery(shop.world, [ShopDecorPiece, Sprite]).stream({read: {piece: ShopDecorPiece, sprite: Sprite}}).forEach(({piece, sprite}) => {
+        if (piece.slot === slot) found = {opacity: sprite.opacity, colors: JSON.stringify(sprite.image?.pattern?.palette)};
+    });
+    if (found === undefined) throw new Error(`no ${slot} decor in the scene`);
+    return found;
+}
+
+function decorArrow(shop: Shop, slot: number, step: number): Entity {
+    let found: Entity | undefined;
+    new EntityQuery(shop.world, [ShopDecorButton]).stream({read: {button: ShopDecorButton}}, {includeEntity: true}).forEach(({entity, button}) => {
+        if (button.slot === slot && button.step === step && !button.names) found = entity;
+    });
+    if (found === undefined) throw new Error(`no arrow for decor ${slot}`);
+    return found;
+}
+
+function goalsStore(earned: readonly string[], decor: Readonly<Record<string, string>> = {}): MemorySaveDataStore {
+    return new MemorySaveDataStore([
+        [GOALS_DOCUMENT.key, saveDocumentText(GOALS_DOCUMENT.version, {earned})],
+        [DECOR_DOCUMENT.key, saveDocumentText(DECOR_DOCUMENT.version, decor)],
+    ]);
+}
+
+function stockOneOfEach(shop: Shop): void {
+    shop.state().stock = shop.state().stock.map(() => 1);
+    shop.step(KEY_FRAMES);
+}
+
+function sellToEveryone(shop: Shop): void {
+    while (shop.state().phase !== ShopPhase.DayOver && shop.waitFor(ShopPhase.Haggling)) {
+        setCustomer(shop, BREAD, LOW_OFFER_GOLD, HIGHEST_PRICE_GOLD, TWO_TRIES);
+        stockOneOfEach(shop);
+        shop.tap(Key.S);
+        for (let frame = 0; frame < MAX_WAIT_FRAMES && shop.state().phase === ShopPhase.Leaving; frame++) shop.step();
+    }
+    shop.step(KEY_FRAMES);
+}
+
+async function checkGoals(): Promise<void> {
+    const store = goalsStore([UNKNOWN_GOAL]), shop = await openShop(store, ShopMenuAction.NewShop), config = shop.world.resources.get(ShopConfig), state = () => shop.state();
+    const {goalToast} = config, normal = difficultyNamed(config, NORMAL_NAME), statusRow = () => shop.screen.text().split(LINE_BREAK)[STATUS_ROW_Y];
+    const waitOutToasts = () => {
+        while (shopGoalsOf(shop.world).unannounced.length > 0 || shop.screen.text().includes(GOAL_REACHED)) shop.step(SETTLE_FRAMES);
+    };
+    nextCustomer(shop, BREAD, TWO_TRIES).offer = HIGHEST_PRICE_GOLD;
+    shop.tap(Key.S);
+    shop.step(framesFor(goalToast.slideMs));
+    const toast = shop.screen.text().includes(`${GOAL_REACHED} Great sale   New: Green walls`), hudWhole = statusRow().includes("Gold") && statusRow().includes("Pause");
+    expect(reachedGoals(shop) === "greatSale" && toast && hudWhole, "a first great sale reaches its goal, and a toast below the HUD names it and what it unlocks");
+    shop.tap(Key.Escape);
+    shop.step(framesFor(goalToast.showMs));
+    const heldWhilePaused = shop.screen.text().includes(GOAL_REACHED);
+    shop.tap(Key.Escape);
+    shop.step(framesFor(goalToast.showMs));
+    expect(heldWhilePaused && !shop.screen.text().includes(GOAL_REACHED), "the toast waits while the shop is paused and then goes by itself");
+    nextCustomer(shop, BREAD, TWO_TRIES).offer = HIGHEST_PRICE_GOLD;
+    shop.tap(Key.S);
+    expect(shopGoalsOf(shop.world).unannounced.length === 0 && !shop.screen.text().includes(GOAL_REACHED), "a goal is announced only once");
+
+    const itemsSold = config.goals.find(({id}) => id === "itemsSold")!.amount, dayEarnings = config.goals.find(({id}) => id === "dayEarnings")!.amount;
+    state().run.itemsSold = itemsSold - TWO_STEPS;
+    nextCustomer(shop, BREAD, TWO_TRIES);
+    stockOneOfEach(shop);
+    shop.tap(Key.S);
+    const oneShort = hasEarnedGoal(shop.world, "itemsSold");
+    nextCustomer(shop, BREAD, TWO_TRIES);
+    stockOneOfEach(shop);
+    shop.tap(Key.S);
+    expect(!oneShort && hasEarnedGoal(shop.world, "itemsSold"), `selling ${itemsSold} items in one shop reaches its goal, and one fewer does not`);
+    waitOutToasts();
+    sellToEveryone(shop);
+    shop.step(framesFor(goalToast.slideMs));
+    expect(reachedGoals(shop) === "rentPaid,greatSale,everyoneBought,itemsSold" && statusRow().includes(`${GOAL_REACHED} First rent   New: Fern`) && statusRow().includes("Gold") && shop.screen.text().includes(`Day ${FIRST_DAY} is over (${NORMAL_NAME})`),
+        "a day where everyone bought reaches two goals at closing, and the evening's toast leaves the panel and the gold in sight");
+    shop.step(framesFor(goalToast.showMs) + SETTLE_FRAMES);
+    expect(statusRow().includes(`${GOAL_REACHED} Full house`), "the second toast follows the first");
+    waitOutToasts();
+
+    state().upgrades = config.upgrades.map(({name}) => name).filter(name => name !== TEA_KETTLE);
+    state().gold = UPGRADE_BUDGET_GOLD;
+    shop.step(KEY_FRAMES);
+    const beforeLast = hasEarnedGoal(shop.world, "everyUpgrade");
+    shop.click(upgradeRow(shop, TEA_KETTLE));
+    expect(!beforeLast && hasEarnedGoal(shop.world, "everyUpgrade"), "buying the last upgrade reaches the goal for owning them all");
+    shop.click(daySummaryIn(shop).button);
+    const spellbook = indexNamed(config.items, SPELLBOOK_NAME), noble = indexNamed(config.customerKinds, NOBLE_NAME), adventurer = indexNamed(config.customerKinds, ADVENTURER_NAME);
+    for (const kind of [adventurer, noble]) {
+        nextCustomer(shop, spellbook, TWO_TRIES).kind = kind;
+        stockOneOfEach(shop);
+        shop.tap(Key.S);
+        expect(hasEarnedGoal(shop.world, "nobleSpellbook") === (kind === noble), `a Spellbook sold to ${kind === noble ? "a Noble reaches" : "an Adventurer does not reach"} the goal`);
+    }
+    state().earnedToday = dayEarnings;
+    const quickDays = config.goals.find(({id}) => id === "quickDeed")!.amount;
+    state().day = quickDays + 1;
+    winToday(shop, normal, NO_GOLD);
+    expect(hasEarnedGoal(shop.world, "dayEarnings") && hasEarnedGoal(shop.world, "deedNormal") && !hasEarnedGoal(shop.world, "quickDeed") && !hasEarnedGoal(shop.world, "plainDeed"),
+        "a good day and the deed on Normal reach their goals; a late deed with upgrades is neither quick nor plain");
+    shop.tap(Key.Enter);
+    state().day = quickDays;
+    winToday(shop, normal, NO_GOLD);
+    expect(hasEarnedGoal(shop.world, "quickDeed") && hasEarnedGoal(shop.world, "plainDeed") && !hasEarnedGoal(shop.world, "deedEasy") && !hasEarnedGoal(shop.world, "deedHard"),
+        "a deed on the last quick day without upgrades is both, and counts for Normal only");
+    for (const name of [EASY_NAME, HARD_NAME]) {
+        shop.tap(Key.Enter);
+        state().difficulty = difficultyIndex(config, name);
+        winToday(shop, difficultyNamed(config, name), NO_GOLD);
+    }
+    expect(reachedGoals(shop) === config.goals.map(({id}) => id).join(), "with the deed on Easy and Hard, every goal can be reached");
+    await shop.world.resources.get(SaveData).flush();
+    const saved = (storedData(store, GOALS_DOCUMENT.key) as {earned: string[]}).earned;
+    expect(saved.length === config.goals.length + 1 && saved.includes(UNKNOWN_GOAL), "goals are saved apart from the run, and a name this version does not know is kept");
+    shop.world.stop();
+
+    const veteran = await openGame(new MemorySaveDataStore([
+        [SHOP_RECORDS_DOCUMENT.key, saveDocumentText(SHOP_RECORDS_DOCUMENT.version, {[NORMAL_NAME]: [{days: OLDER_RECORD_DAYS, goldLeft: NO_GOLD}]})],
+    ]));
+    veteran.step(SETTLE_FRAMES);
+    expect(reachedGoals(veteran) === "deedNormal,quickDeed" && !veteran.screen.text().includes(GOAL_REACHED), "deeds bought before there were goals count at once, without a toast");
+    veteran.world.stop();
+}
+
+async function checkGoalsPage(): Promise<void> {
+    const shop = await openGame(goalsStore(["greatSale", UNKNOWN_GOAL])), config = shop.world.resources.get(ShopConfig);
+    shop.step(SETTLE_FRAMES);
+    const titleButtons = menuEntityCount(shop), closed = () => menuEntityCount(shop) === titleButtons && shop.focusedMenuAction() === ShopMenuAction.Goals;
+    moveTo(shop, ShopMenuAction.Goals);
+    shop.tap(Key.Enter);
+    const rows = shop.screen.text().split(LINE_BREAK), rewards = new Map(config.decorSlots.flatMap(({options}) => options).map(({goal, name}) => [goal, name]));
+    const cut = config.goals.filter(goal => !rows.some(row => row.includes(` ${goal.name} `) && row.includes(` ${goalDescription(goal)} `) && row.includes(rewards.get(goal.id) ?? "") && row.includes(goal.id === "greatSale" ? "[x]" : "[  ]")));
+    expect(cut.length === 0 && shop.screen.text().includes(`Goals: 1 of ${config.goals.length} reached`) && showsEveryLine(shop, config.hints.goals.keys),
+        `the Goals page lists every goal whole at 80x24, reached or not, with what it unlocks (${cut.map(({name}) => name).join(", ")})`);
+    shop.tap(Key.Right);
+    const onBack = shop.focusedMenuAction() === ShopMenuAction.ClosePage;
+    shop.tap(Key.Enter);
+    expect(onBack && closed(), "Right and Enter leave with Back, and Goals has the focus again");
+    shop.tapPad(GamepadButton.South);
+    shop.tapPad(GamepadButton.East);
+    const leftByPad = closed();
+    shop.touch(shop.menuButton(ShopMenuAction.Goals));
+    shop.touch(shop.menuButton(ShopMenuAction.ClosePage));
+    expect(leftByPad && closed(), "the pad and taps open and leave it too");
+    shop.world.stop();
+}
+
+async function checkDecorate(): Promise<void> {
+    const store = goalsStore(["greatSale", "everyoneBought", "rentPaid"], {Walls: "Blue walls", Cat: "a cat from later"}), shop = await openGame(store);
+    shop.step(SETTLE_FRAMES);
+    expect(decorOf(shop, "Walls") === "Brown walls" && decorOf(shop, "Cat") === "No cat" && decorSprite(shop, "Cat").opacity !== SHOWN, "a saved choice that is locked or unknown falls back to the plain one");
+    const brown = decorSprite(shop, "Walls").colors;
+    moveTo(shop, ShopMenuAction.Goals);
+    shop.tap(Key.Enter);
+    shop.tap(Key.Enter);
+    const names = (...lines: string[]) => lines.every(line => shop.screen.text().includes(line));
+    expect(names("Decorate the shop", "Brown walls", "Oak floor", "No plant", "No cat") && names("extras unlocked."), "Decorate opens from the Goals page with a row for each choice");
+    shop.tap(Key.Right);
+    const green = decorSprite(shop, "Walls").colors;
+    expect(names("Green walls") && green !== brown, "Right changes the walls and the shop behind shows it at once");
+    shop.tap(Key.Right);
+    expect(names("Brown walls") && decorSprite(shop, "Walls").colors === brown, "the walls still locked are skipped, and the choice wraps to the plain ones");
+    shop.tapPad(GamepadButton.DPadLeft);
+    shop.tap(Key.Down);
+    shop.tap(Key.Enter);
+    expect(names("Green walls", "Oak floor"), "a choice with nothing unlocked stays as it is");
+    const slots = shop.world.resources.get(ShopConfig).decorSlots, plant = slots.findIndex(({name}) => name === "Plant"), cat = slots.findIndex(({name}) => name === "Cat");
+    shop.click(decorArrow(shop, plant, 1));
+    shop.touch(decorArrow(shop, cat, -1));
+    expect(names("Fern", "Ginger cat") && decorSprite(shop, "Plant").opacity === SHOWN && decorSprite(shop, "Cat").opacity === SHOWN, "a click on > and a tap on < bring in the fern and the cat");
+    shop.tap(Key.Escape);
+    const backOnGoals = names("Goals: 3 of");
+    shop.tap(Key.Escape);
+    expect(backOnGoals && shop.focusedMenuAction() === ShopMenuAction.Goals && names("New shop"), "Esc goes back to the goals and then to the title");
+    shop.click(shop.menuButton(ShopMenuAction.NewShop));
+    await shop.enterScene(SHOP_SCENE_FILE);
+    expect(decorSprite(shop, "Walls").colors === green && decorSprite(shop, "Plant").opacity === SHOWN && decorSprite(shop, "Cat").opacity === SHOWN, "the shop opens decorated");
+    await shop.world.resources.get(SaveData).flush();
+    shop.world.stop();
+    const reopened = await openGame(store);
+    reopened.step(SETTLE_FRAMES);
+    expect(decorOf(reopened, "Walls") === "Green walls" && decorOf(reopened, "Cat") === "Ginger cat", "the choices are kept after a restart");
+    reopened.world.stop();
+}
+
 function shownEmote(shop: Shop): string | undefined {
     let shown: string | undefined;
     new EntityQuery(shop.world, [ShopEmote, Sprite, SpriteAnimator]).stream({read: {sprite: Sprite, animator: SpriteAnimator}}).forEach(({sprite, animator}) => {
@@ -1723,7 +1924,7 @@ async function checkLateRent(): Promise<void> {
     shop.world.stop();
 }
 
-async function main(): Promise<void> {
+async function checkFirstRuns(): Promise<void> {
     const store = new MemorySaveDataStore();
     const shop = await openGame(store);
     const config = shop.world.resources.get(ShopConfig), normal = difficultyNamed(config, NORMAL_NAME);
@@ -1922,24 +2123,21 @@ async function main(): Promise<void> {
     afterWin.tap(Key.Escape);
     expect(afterWin.platform.quitCount === 1, "a second Esc on the title quits");
     afterWin.world.stop();
+}
 
-    await checkDifficultyChoice();
-    await checkOlderSaves();
-    await checkUpgradesAndEvents();
-    await checkSaveBeforeUpgrades();
-    await checkCoaching();
-    await checkCoachingOff();
-    await checkHowToPlay();
-    await checkSettings();
-    await checkFullscreen();
-    await checkResetRecords();
-    await checkReactions();
-    await checkMoneyAndStockEffects();
-    await checkSummaries();
-    await checkRushOrders();
-    await checkRushFreeSave();
-    await checkSaveBeforeNotes();
-    await checkLateRent();
+const CHECKS: readonly (() => Promise<void>)[] = [
+    checkFirstRuns, checkDifficultyChoice, checkOlderSaves, checkUpgradesAndEvents, checkSaveBeforeUpgrades, checkCoaching, checkCoachingOff,
+    checkHowToPlay, checkSettings, checkFullscreen, checkResetRecords, checkGoals, checkGoalsPage,
+    checkDecorate, checkReactions, checkMoneyAndStockEffects, checkSummaries, checkRushOrders, checkRushFreeSave,
+    checkSaveBeforeNotes, checkLateRent,
+];
+
+async function main(): Promise<void> {
+    const chosen = process.argv.slice(FIRST_ARGUMENT), unknown = chosen.filter(name => !CHECKS.some(check => check.name === name));
+    if (unknown.length > 0) throw new Error(`no check named ${unknown.join(", ")}: use ${CHECKS.map(({name}) => name).join(", ")}`);
+    for (const check of CHECKS) {
+        if (chosen.length === 0 || chosen.includes(check.name)) await check();
+    }
 
     if (failures > 0) {
         log(`${failures} shopkeeper check(s) failed`);

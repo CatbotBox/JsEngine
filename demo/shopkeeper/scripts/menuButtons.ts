@@ -1,10 +1,11 @@
 import {NULL_ENTITY} from "@jsengine/engine/core";
 import type {Entity, World} from "@jsengine/engine/core";
 import {PointerButton} from "@jsengine/engine/input";
-import {NOT_IN_TREE, UiEvents, UiFocus, UiInteractable, UiTreeIndex} from "@jsengine/engine/ui";
+import {NOT_IN_TREE, UiEvents, UiFocus, UiFocusable, UiInteractable, UiTreeIndex} from "@jsengine/engine/ui";
 import type {UiClickEvent} from "@jsengine/engine/ui";
 import {ShopMenuButton} from "./components";
 import type {ShopMenuAction} from "./components";
+import {wrappedIndex} from "./wrappedIndex";
 
 export type ButtonTest = (world: World, entity: Entity) => boolean;
 
@@ -12,10 +13,7 @@ const NO_CLICKS: readonly UiClickEvent[] = [];
 const NOT_FOUND = -1;
 const FIRST_BUTTON = 0;
 const NO_STEPS = 0;
-
-function wrapped(index: number, count: number): number {
-    return ((index % count) + count) % count;
-}
+const SKIPPED_BY_FOCUS = -1;
 
 export function enabledMenuActionOf(world: World, entity: Entity): ShopMenuAction | undefined {
     const entityManager = world.entityManager;
@@ -40,7 +38,7 @@ export function focusedMenuAction(world: World): ShopMenuAction | undefined {
 }
 
 function isEnabledMenuButton(world: World, entity: Entity): boolean {
-    return enabledMenuActionOf(world, entity) !== undefined;
+    return enabledMenuActionOf(world, entity) !== undefined && world.entityManager.getComponent<UiFocusable>(entity, UiFocusable)?.tabIndex !== SKIPPED_BY_FOCUS;
 }
 
 function buttonsWithin(world: World, menuRoot: Entity, order: Entity[], isButton: ButtonTest): void {
@@ -62,7 +60,7 @@ export function moveFocusAmong(world: World, menuRoot: Entity, steps: number, or
     if (order.length === 0 || steps === NO_STEPS) return;
     const focus = world.resources.getOrCreate(UiFocus);
     const current = order.indexOf(focus.focused);
-    const next = current === NOT_FOUND ? (steps > NO_STEPS ? FIRST_BUTTON : order.length - 1) : wrapped(current + steps, order.length);
+    const next = current === NOT_FOUND ? (steps > NO_STEPS ? FIRST_BUTTON : order.length - 1) : wrappedIndex(current + steps, order.length);
     focus.focus(order[next]);
 }
 

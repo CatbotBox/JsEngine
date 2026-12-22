@@ -9,6 +9,7 @@ import {ShopSystem} from "./shopSystem";
 import {CONFIG_FILE} from "./configFile";
 import {requireValidDifficulties} from "./runOptions";
 import {requireValidEvents} from "./shopEvents";
+import {requireValidGoals} from "./shopGoals";
 import {finishVisit, requireValidCustomerKinds, rollCustomer, welcomeCustomer} from "./shopRules";
 import {playShopSound} from "./shopSounds";
 import {requireValidUpgrades} from "./shopUpgrades";
@@ -41,6 +42,7 @@ export class ShopCustomerSystem extends ShopSystem {
         const config = this.world.resources.get(ShopConfig);
         requireValidCustomerKinds(config);
         requireValidUpgrades(config);
+        requireValidGoals(config);
         requireValidEvents(config);
         requireValidDifficulties(config);
     }

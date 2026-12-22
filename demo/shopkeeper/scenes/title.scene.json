@@ -102,6 +102,10 @@
           },
           "tint": "#ffffff",
           "opacity": 1
+        },
+        "ShopDecorPiece": {
+          "slot": "Walls",
+          "shownOption": ""
         }
       }
     },
@@ -166,6 +170,10 @@
           },
           "tint": "#ffffff",
           "opacity": 1
+        },
+        "ShopDecorPiece": {
+          "slot": "Floor",
+          "shownOption": ""
         }
       }
     },
@@ -953,6 +961,120 @@
       }
     },
     {
+      "id": 55,
+      "name": "potted plant",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            -0.5,
+            1,
+            0.6
+          ]
+        },
+        "LocalToWorld": {},
+        "RenderBounds": {},
+        "Sprite": {
+          "image": {
+            "rows": [
+              " f g f ",
+              "g GgG g",
+              " gGfGg ",
+              "f gGg f",
+              "  gGg  ",
+              " ooooo ",
+              "  OOO  ",
+              "  OOO  "
+            ],
+            "palette": [
+              {
+                "char": "f",
+                "rgb": "#6ab04c"
+              },
+              {
+                "char": "g",
+                "rgb": "#58a044"
+              },
+              {
+                "char": "G",
+                "rgb": "#357034"
+              },
+              {
+                "char": "o",
+                "rgb": "#c0704a"
+              },
+              {
+                "char": "O",
+                "rgb": "#a05a38"
+              }
+            ]
+          },
+          "tint": "#ffffff",
+          "opacity": 0
+        },
+        "ShopDecorPiece": {
+          "slot": "Plant",
+          "shownOption": ""
+        }
+      }
+    },
+    {
+      "id": 56,
+      "name": "shop cat",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            -26,
+            2.5,
+            6
+          ]
+        },
+        "LocalToWorld": {},
+        "RenderBounds": {},
+        "Sprite": {
+          "image": {
+            "rows": [
+              "c  c   s",
+              "cccc   c",
+              "ecce  cc",
+              "cnccccc ",
+              " wccsccc",
+              " wc  cwc"
+            ],
+            "palette": [
+              {
+                "char": "c",
+                "rgb": "#d08a40"
+              },
+              {
+                "char": "s",
+                "rgb": "#a0622a"
+              },
+              {
+                "char": "w",
+                "rgb": "#f0e0c8"
+              },
+              {
+                "char": "e",
+                "rgb": "#3a5a2a"
+              },
+              {
+                "char": "n",
+                "rgb": "#c06070"
+              }
+            ]
+          },
+          "tint": "#ffffff",
+          "opacity": 0
+        },
+        "ShopDecorPiece": {
+          "slot": "Cat",
+          "shownOption": ""
+        }
+      }
+    },
+    {
       "id": 30,
       "name": "titleHeader",
       "enabled": true,
@@ -988,7 +1110,8 @@
         "UiText": {
           "text": "S H O P K E E P E R",
           "foreground": "#f0c060"
-        }
+        },
+        "ShopBehindPage": {}
       }
     },
     {
@@ -1004,7 +1127,8 @@
           "foreground": {
             "palette": 15
           }
-        }
+        },
+        "ShopBehindPage": {}
       }
     },
     {
@@ -1251,6 +1375,30 @@
         },
         "ShopMenuButton": {
           "action": "HowToPlay"
+        }
+      }
+    },
+    {
+      "id": 57,
+      "name": "titleGoals",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 42
+        },
+        "UiText": {
+          "text": "Goals",
+          "alignX": "center"
+        },
+        "UiButton": {
+          "background": "#3a2c24",
+          "hoveredBackground": "#5a4232",
+          "pressedBackground": "#a06a30",
+          "focusedBackground": "#8a5a2a",
+          "border": "none"
+        },
+        "ShopMenuButton": {
+          "action": "Goals"
         }
       }
     },

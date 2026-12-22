@@ -5,6 +5,7 @@ export const PolicyKind = {
     Novice: "novice",
     Skilled: "skilled",
     Saver: "saver",
+    Collector: "collector",
 } as const;
 
 export type PolicyKind = typeof PolicyKind[keyof typeof PolicyKind];
@@ -56,5 +57,6 @@ export interface RunResult {
     readonly minutes: number;
     readonly upgrades: readonly UpgradePurchase[];
     readonly counts: VisitCounts;
+    readonly goals: readonly string[];
     readonly error: string | null;
 }

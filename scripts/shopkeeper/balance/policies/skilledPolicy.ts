@@ -1,5 +1,5 @@
 import type {CustomerView, ItemView, ShopView, UpgradeView} from "../shopView";
-import {bestInvestment} from "./investment";
+import {bestInvestment, cheapestAffordable} from "./investment";
 import {SalesLog} from "./salesLog";
 import {ACCEPT, askFor, REFUSE} from "./shopPolicy";
 import type {Answer, ShopPolicy} from "./shopPolicy";
@@ -17,6 +17,7 @@ const NO_OFFER = 0;
 export const Investing = {
     BuysUpgrades: "buysUpgrades",
     OnlySaves: "onlySaves",
+    BuysEverything: "buysEverything",
 } as const;
 
 export type Investing = typeof Investing[keyof typeof Investing];
@@ -65,6 +66,13 @@ export class SkilledPolicy implements ShopPolicy {
     }
 
     public upgradeToBuy(view: ShopView, offered: readonly UpgradeView[]): number | undefined {
-        return this.investing === Investing.OnlySaves ? undefined : bestInvestment(view, this.log, offered);
+        switch (this.investing) {
+            case Investing.OnlySaves:
+                return undefined;
+            case Investing.BuysEverything:
+                return bestInvestment(view, this.log, offered) ?? cheapestAffordable(view, offered);
+            default:
+                return bestInvestment(view, this.log, offered);
+        }
     }
 }

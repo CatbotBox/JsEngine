@@ -8,6 +8,7 @@ import {CONFIG_FILE} from "./configFile";
 import {difficultyAt, difficultyOf} from "./runOptions";
 import {isGreatSale, showGreatSalePopup, showSalePopup} from "./salePopup";
 import {customersPerDayOf, eventOf, highestPriceFactorOf, isRushOrder, kindWeightOf, NO_ITEM, restockCostOf, rollDay, usualRestockCostOf} from "./shopEvents";
+import {earnDeedGoals, earnRentGoals, earnSaleGoals, earnUpgradeGoals, saveShopGoals} from "./shopGoals";
 import {addShopRecord, FIRST_RANK, NOT_RANKED, recordTableOf} from "./shopRecords";
 import type {ShopRecordBook} from "./shopRecords";
 import {forgetSavedShop, forgetShopRecords, loadShopRecords, restoreSavedShop, saveShop, saveShopRecords} from "./shopSave";
@@ -173,6 +174,7 @@ export function sellItem(world: World, customer: Customer, priceGold: number): v
     playShopSound(world, great ? config.sounds.greatSale : config.sounds.sale);
     if (great) showGreatSalePopup(world, priceGold);
     else showSalePopup(world, priceGold);
+    earnSaleGoals(world, customer, priceGold);
     saveShop(world);
 }
 
@@ -262,6 +264,7 @@ export function buyUpgrade(world: World, upgrade: number): UpgradeOutcome {
     state.upgrades = [...state.upgrades, chosen.name];
     state.upgradeNotice = `Bought ${chosen.name} for ${chosen.cost}g.`;
     addToLedger(world, state.upgradeNotice);
+    earnUpgradeGoals(world);
     playShopSound(world, config.sounds.restock);
     saveShop(world);
     return UpgradeOutcome.Bought;
@@ -283,6 +286,7 @@ function buyDeed(world: World): void {
     state.gold -= difficulty.deedGold;
     state.phase = ShopPhase.Won;
     rankWin(world, difficulty);
+    earnDeedGoals(world);
     record(world, `Bought the deed for ${difficulty.deedGold}g.`);
     playShopSound(world, config.sounds.deed);
     forgetSavedShop(world);
@@ -301,6 +305,7 @@ export function closeDay(world: World): void {
     state.gold -= rent;
     state.rentPaid = rent;
     record(world, `Paid ${rent}g rent.`);
+    earnRentGoals(world);
     if (state.gold >= difficulty.deedGold) {
         buyDeed(world);
         return;
@@ -358,6 +363,7 @@ function restoreBestDays(world: World): void {
 }
 
 export function resetShopRecords(world: World): void {
+    saveShopGoals(world);
     forgetShopRecords(world);
     restoreBestDays(world);
 }

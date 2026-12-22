@@ -33,6 +33,7 @@ reads a customer's highest price.
   due today as the shop has items. It pays a rush price when the price it usually ends up at, for such an offer,
   covers it. It buys the upgrade that pays back fastest.
 - **saver**: skilled, but it never buys an upgrade.
+- **collector**: skilled, and it buys every upgrade as soon as it can pay for it and the rent (used for the goals only).
 
 ### Minutes
 
@@ -126,6 +127,27 @@ is over within a week. Most wins come well before: the table compares 400 seeds 
 
 Skilled runs on Easy and Normal still always win, and the runs that were lost before day 30 do not change. The table was measured before the rush price. Starting on
 day 28 costs the Normal novice 3 points instead of 1 and ends its runs only 1 or 2 days sooner.
+
+## Goals
+
+Twelve goals are kept across runs (`ShopConfig.goals`), and nine of them unlock a look for the shop. A look never changes
+a number. The simulator runs the game's own goal rules, and `collector` is a skilled player who also buys every upgrade
+as soon as the gold is there. The table is the share of 100 seeds that reached each goal in one run.
+
+| Goal | Easy | Normal | Hard |
+| --- | --- | --- | --- |
+| First rent, Full house | 100% for every player | 100% | 100% |
+| Great sale | novice 94%, skilled 100% | novice 96%, skilled 100% | novice 83%, skilled 100% |
+| Golden day (200g) | novice 20%, skilled 99% | novice 20%, skilled 100% | novice 2%, skilled 70% |
+| Busy till (100 items) | novice 99% | novice 100% | novice 68% |
+| Noble reader | collector 80% | skilled 62%, collector 87% | skilled 60%, collector 64% |
+| Collector | collector 100% | skilled 26%, collector 100% | skilled 61%, collector 64% |
+| The deed | novice 90%, skilled 100% | novice 52%, skilled 100% | skilled 58%, collector 63% |
+| Quick deed (Normal, 12 days) | | skilled 62%, collector 82% | |
+| No frills (no upgrade) | saver 84% | saver 21% | 0% |
+
+12 days is the skilled player's median day of the deed on Normal. No frills counts on any difficulty, so Easy is the way
+to it.
 
 ## Known gaps
 
