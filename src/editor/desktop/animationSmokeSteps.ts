@@ -12,7 +12,6 @@ import {
 } from "../project/editorUiHooks";
 import type {EditorMenuId} from "../project/editorUiHooks";
 import {SPRITE_ANIMATION_FILE_FORMAT, SPRITE_ANIMATION_FILE_VERSION} from "../../engine/animation/spriteAnimationFile";
-import {TEXT_ANIMATION_FILE_FORMAT, TEXT_ANIMATION_FILE_VERSION} from "../../engine/animation/textAnimationFile";
 import {SPRITE_PATTERN_FILE_FORMAT, SPRITE_PATTERN_FILE_VERSION} from "../../engine/rendering/2d/spritePatternFile";
 import {SCENE_DOCUMENT_FORMAT, SCENE_DOCUMENT_VERSION} from "../../engine/scene/sceneDocument";
 import type {SmokeHost} from "./smokeFlows";
@@ -39,7 +38,6 @@ import {
 
 export const ANIMATION_SHEET_FILE = "SmokeSheet.pattern.json";
 export const SPRITE_ANIMATION_FILE = "SmokeSprite.spriteanim.json";
-export const TEXT_ANIMATION_FILE = "SmokeText.textanim.json";
 export const ANIMATED_SCENE_FILE = "SmokeAnimated.scene.json";
 const ANIMATED_ENTITY_NAME = "SmokeAnimated";
 const ANIMATED_ENTITY_ID = 1;
@@ -47,13 +45,9 @@ const ANIMATION_FRAME_SIZE_PX = 2;
 const LOOPING_CLIP = "walk";
 const ONCE_CLIP = "hit";
 const ADDED_CLIP = "jump";
-const FIRST_TEXT_CLIP = "idle";
-const SECOND_TEXT_CLIP = "wave";
 const FIRST_CLIP_VALUE = "";
 const LOOPING_FRAME_MS = 100;
 const LONG_ONCE_FRAME_MS = 600_000;
-const TEXT_FRAME_MS = 200;
-const TEXT_ROW_SEPARATOR = "\n";
 const RELOADING_GAME_CODE_TEXT = "Reloading the game code";
 const RELOADED_GAME_CODE_TEXT = "Reloaded the game code";
 const GAME_RELOAD_TIMEOUT_MS = 120_000;
@@ -70,16 +64,6 @@ export const SPRITE_ANIMATION_CLIPS: readonly object[] = [
     {name: ONCE_CLIP, frames: [1, 0], frameDurationsMs: [LONG_ONCE_FRAME_MS, LONG_ONCE_FRAME_MS], loop: "Once", flipX: true},
 ];
 const ADDED_SPRITE_ANIMATION_CLIP = {name: ADDED_CLIP, frames: [0], frameMs: LOOPING_FRAME_MS, loop: "Once"};
-const TEXT_ANIMATION_FRAMES: readonly (readonly string[])[] = [["(o)", "/|)"], ["(o/", " | "]];
-export const TEXT_ANIMATION_TEXT = JSON.stringify({
-    format: TEXT_ANIMATION_FILE_FORMAT,
-    version: TEXT_ANIMATION_FILE_VERSION,
-    frames: TEXT_ANIMATION_FRAMES,
-    clips: [
-        {name: FIRST_TEXT_CLIP, frames: [0], frameMs: TEXT_FRAME_MS, loop: "Loop"},
-        {name: SECOND_TEXT_CLIP, frames: [0, 1], frameMs: TEXT_FRAME_MS, loop: "PingPong"},
-    ],
-});
 export const ANIMATED_SCENE_TEXT = JSON.stringify({
     format: SCENE_DOCUMENT_FORMAT,
     version: SCENE_DOCUMENT_VERSION,
@@ -118,7 +102,6 @@ export const ASEPRITE_JSON_TEXT = JSON.stringify({
 });
 const INSPECTOR_PANEL = hookSelector(DOCK_PANEL_HOOK, "inspector");
 export const INSPECTOR_SPRITE_STAGE = `${INSPECTOR_PANEL} canvas${hookSelector(ANIMATION_PREVIEW_HOOK, "sprite")}`;
-const INSPECTOR_TEXT_STAGE = `${INSPECTOR_PANEL} pre${hookSelector(ANIMATION_PREVIEW_HOOK, "text")}`;
 const INSPECTOR_PLAYBACK = `${INSPECTOR_PANEL} ${hookSelector(ANIMATION_PLAYBACK_HOOK)}`;
 const SPRITE_ANIMATOR_CLIP_CHOICE = `${INSPECTOR_PANEL} select${hookSelector(ANIMATION_CLIP_CHOICE_HOOK, "SpriteAnimator")}`;
 const PLAYING_STATE = "playing";
@@ -224,12 +207,6 @@ export async function previewAnimationFiles(ui: SmokeUi): Promise<void> {
     await ui.waitForAttribute(inspectorClipRow(LOOPING_CLIP), ARIA_SELECTED, FALSE_TEXT, `the ${LOOPING_CLIP} clip row after choosing ${ONCE_CLIP}`);
     await togglePlayback(ui);
     await togglePlayback(ui);
-    await ui.click(projectItem(TEXT_ANIMATION_FILE), TEXT_ANIMATION_FILE);
-    await ui.waitForVisible(INSPECTOR_TEXT_STAGE, "the text animation preview in the inspector");
-    await ui.waitForVisible(inspectorClipRow(FIRST_TEXT_CLIP), `the ${FIRST_TEXT_CLIP} clip row`);
-    await ui.waitForVisible(inspectorClipRow(SECOND_TEXT_CLIP), `the ${SECOND_TEXT_CLIP} clip row`);
-    const firstFrame = TEXT_ANIMATION_FRAMES[0].join(TEXT_ROW_SEPARATOR).trim();
-    await ui.waitFor(`the text preview to show the first frame ${JSON.stringify(firstFrame)}`, async () => await ui.text(INSPECTOR_TEXT_STAGE) === firstFrame);
 }
 
 async function closeSceneTabDiscarding(ui: SmokeUi, key: string, tabsAfter: number): Promise<void> {

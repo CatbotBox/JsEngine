@@ -1,6 +1,6 @@
 import {parseSceneDocument} from "../../engine/scene/sceneDocument";
 import type {ProjectEntry} from "../project/projectFileSystem";
-import {loadSpriteAnimationPreview, loadTextAnimationPreview} from "./animationPreview";
+import {loadSpriteAnimationPreview} from "./animationPreview";
 import type {AnimationPreviewContent} from "./animationPreview";
 import {AudioClipPane} from "./audioClipPane";
 import {groupOutline, outlineCode} from "../model/codeOutline";
@@ -189,8 +189,6 @@ export class ProjectFilePreview {
             }
             case "spriteAnimation":
                 return animationContent(await loadSpriteAnimationPreview(document, files, entry.path, isShown));
-            case "textAnimation":
-                return animationContent(await loadTextAnimationPreview(document, files, entry.path, isShown));
             case "audio": {
                 const clipPane = new AudioClipPane(document, this.workspace, entry.path);
                 return {facts: [], body: [clipPane.element], clipPane};

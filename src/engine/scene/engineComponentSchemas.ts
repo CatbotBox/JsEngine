@@ -45,8 +45,6 @@ export const ENGINE_SCHEMAS: readonly SchemaEntry[] = [
     SPRITE_SCHEMA_ENTRY,
     spriteAnimationSchemas.SPRITE_ANIMATION_ASSET_TYPE_ENTRY,
     spriteAnimationSchemas.SPRITE_ANIMATOR_SCHEMA_ENTRY,
-    spriteAnimationSchemas.TEXT_ANIMATION_ASSET_TYPE_ENTRY,
-    spriteAnimationSchemas.TEXT_SPRITE_ANIMATOR_SCHEMA_ENTRY,
     RENDER_MESH_SCHEMA_ENTRY,
     renderingSchemas.TEXT_SPRITE_SCHEMA_ENTRY,
     renderingSchemas.RENDER_BOUNDS_OFFSET_SCHEMA_ENTRY,

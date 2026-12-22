@@ -13,7 +13,6 @@ export const BUILT_IN_PICTURES = [
     "file-archive",
     "box",
     "clapperboard",
-    "film",
     "spline",
     "layout-grid",
     "database",
