@@ -39,6 +39,7 @@ import {RENDER_PASS_REQUIRED_TYPES} from "../../engine/rendering/renderPassTypes
 import type {RequiredTypeAlternatives} from "../../engine/rendering/renderPassTypes";
 import * as scene from "../../engine/scene";
 import {ENGINE_SCHEMAS} from "../../engine/scene/engineComponentSchemas";
+import * as tasks from "../../engine/tasks";
 import type {FieldSchema, FieldType} from "../../engine/scene/fieldSchema";
 import type {SchemaEntry} from "../../engine/scene/schemaEntries";
 import * as translation from "../../engine/translation";
@@ -133,6 +134,7 @@ const ENGINE_SCHEMA_MODULES: readonly SourceModule[] = [
     {entryPoint: "engine/rendering/3d", exports: rendering3d},
     {entryPoint: "engine/rendering", exports: rendering},
     {entryPoint: "engine/scene", exports: scene},
+    {entryPoint: "engine/tasks", exports: tasks},
     {entryPoint: "engine/translation", exports: translation},
     {entryPoint: "engine/ui", exports: ui},
     {entryPoint: "engine/ui/grid", exports: uiGrid},
@@ -186,6 +188,7 @@ const SYSTEM_LIST_MODULES: readonly SourceModule[] = [
     {entryPoint: "engine/input", exports: input},
     {entryPoint: "engine/hostWindow", exports: hostWindow},
     {entryPoint: "engine/network", exports: network},
+    {entryPoint: "engine/tasks", exports: tasks},
 ];
 
 const SYSTEM_LIST_RULES: readonly SystemListRule[] = [
@@ -434,6 +437,11 @@ const SYSTEM_LIST_RULES: readonly SystemListRule[] = [
         systems: network.LAG_COMPENSATION_SYSTEMS,
         broughtBy: [network.LAG_COMPENSATED_SCHEMA_ENTRY],
         broughtByCode: [network.LagCompensated],
+    },
+    {
+        systems: tasks.TASK_SYSTEMS,
+        broughtBy: [],
+        broughtByCode: [tasks.startTask, tasks.TaskComponent],
     },
 ];
 

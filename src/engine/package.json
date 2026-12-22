@@ -33,6 +33,7 @@
     "./rendering/text": "./rendering/text/index.ts",
     "./saveData": "./saveData/index.ts",
     "./scene": "./scene/index.ts",
+    "./tasks": "./tasks/index.ts",
     "./testing": "./testing/index.ts",
     "./translation": "./translation/index.ts",
     "./ui": "./ui/index.ts",
