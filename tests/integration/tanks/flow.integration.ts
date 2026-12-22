@@ -33,7 +33,8 @@ const FROZEN_CHECK_FRAMES = 30;
 const PHASE_CHANGE_FRAMES = 10;
 const LAST_LIFE_BANNER_FRAMES = 4 * FRAMES_PER_SECOND;
 const ONE_LIFE = 1;
-const FIRST_LINE = 0;
+const LAST_LIFE_ROW = 2;
+const BOX_CORNERS: readonly string[] = ["╔", "╗", "╚", "╝"];
 const MENU_BUTTONS = 4;
 const FIRST_STAGE = 0;
 const SECOND_STAGE = 1;
@@ -89,6 +90,10 @@ async function startGame(): Promise<Game> {
 
 function rowWith(driver: TanksDriver, text: string): string {
     return driver.screenText().split(LINE_BREAK).find(row => row.includes(text)) ?? "";
+}
+
+function rowOf(driver: TanksDriver, text: string): number {
+    return driver.screenText().split(LINE_BREAK).findIndex(row => row.includes(text));
 }
 
 function stageOf(driver: TanksDriver, index: number): StageConfig {
@@ -227,14 +232,17 @@ async function checkLastLife(driver: TanksDriver): Promise<void> {
     const stage = stageOf(driver, SECOND_STAGE), look = driver.config.hud;
     const livesBefore = rowWith(driver, `STAGE ${SECOND_STAGE + FIRST_STAGE_NUMBER}/`), foregroundBefore = livesForeground(driver);
     driver.setBotKills(stage.botKillsToWin - ONE_LIFE);
-    const warned = await driver.runUntil(() => driver.screenText().includes(look.lastLifeLines[FIRST_LINE]), LAST_LIFE_BANNER_FRAMES);
+    const warned = await driver.runUntil(() => driver.screenText().includes(look.lastLifeText), LAST_LIFE_BANNER_FRAMES);
+    const text = driver.screenText();
     const top = rowWith(driver, `STAGE ${SECOND_STAGE + FIRST_STAGE_NUMBER}/`);
     expect(livesBefore.includes(`LIVES ${stage.botKillsToWin}`) && foregroundBefore === TextColor.packedRgb(look.textRgb),
         `stage 2 starts with ${stage.botKillsToWin} lives in the HUD's text colour: "${livesBefore.trim()}"`);
     expect(warned && top.includes(`LIVES ${ONE_LIFE}`) && livesForeground(driver) === TextColor.packedRgb(look.lastLifeRgb),
-        `one bot kill from the bots' target, LIVES 1 turns the warning colour and a LAST LIFE banner shows: "${top.trim()}"`);
-    const cleared = await driver.runUntil(() => !driver.screenText().includes(look.lastLifeLines[FIRST_LINE]), LAST_LIFE_BANNER_FRAMES);
-    expect(cleared && rowWith(driver, `STAGE ${SECOND_STAGE + FIRST_STAGE_NUMBER}/`).includes(`LIVES ${ONE_LIFE}`), "the LAST LIFE banner goes away while LIVES 1 stays");
+        `one bot kill from the bots' target, LIVES 1 turns the warning colour and a LAST LIFE callout shows: "${top.trim()}"`);
+    expect(rowOf(driver, look.lastLifeText) === LAST_LIFE_ROW && !BOX_CORNERS.some(corner => text.includes(corner)),
+        `the callout sits on row ${LAST_LIFE_ROW} under the HUD bar with no box over the arena`);
+    const cleared = await driver.runUntil(() => !driver.screenText().includes(look.lastLifeText), LAST_LIFE_BANNER_FRAMES);
+    expect(cleared && rowWith(driver, `STAGE ${SECOND_STAGE + FIRST_STAGE_NUMBER}/`).includes(`LIVES ${ONE_LIFE}`), "the LAST LIFE callout goes away while LIVES 1 stays");
 }
 
 async function checkGameOver(driver: TanksDriver): Promise<void> {
