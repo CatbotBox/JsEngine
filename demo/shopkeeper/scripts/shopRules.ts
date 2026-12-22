@@ -1,6 +1,7 @@
 import type {World} from "@jsengine/engine/core";
 import {Random} from "@jsengine/engine/math";
 import {DataAssets, dataAssetPathOf, requirePrefab} from "@jsengine/engine/scene";
+import {beginCoachingFirstShop} from "./coaching";
 import type {Customer} from "./components";
 import {CONFIG_FILE} from "./configFile";
 import {difficultyAt, difficultyOf} from "./runOptions";
@@ -311,6 +312,7 @@ function restoreBestDays(world: World): void {
 
 export function startNewShop(world: World, difficulty: number): void {
     reloadShopState(world);
+    beginCoachingFirstShop(world);
     const state = world.resources.get(ShopState);
     state.gold = difficultyAt(world.resources.get(ShopConfig), difficulty).startingGold;
     state.difficulty = difficulty;

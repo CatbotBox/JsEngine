@@ -3107,7 +3107,9 @@
           "buyButton": 42,
           "today": 107,
           "todayEvent": 108,
-          "todayNews": 109
+          "todayNews": 109,
+          "coach": 110,
+          "coachText": 111
         }
       }
     },
@@ -3672,6 +3674,53 @@
         },
         "ShopHintTooltip": {
           "hint": "RefuseTip"
+        }
+      }
+    },
+    {
+      "id": 110,
+      "name": "coach",
+      "enabled": false,
+      "components": {
+        "UiOffset": {
+          "x": 1,
+          "y": -5.5,
+          "anchorX": 0,
+          "anchorY": 1
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 49
+        },
+        "UiBox": {
+          "border": "single",
+          "borderColor": "#8a5a2a",
+          "background": "#3a2c24"
+        },
+        "UiLayout": {
+          "direction": "column",
+          "paddingLeft": 1,
+          "paddingRight": 1
+        },
+        "UiHitTest": {
+          "mode": "never"
+        }
+      }
+    },
+    {
+      "id": 111,
+      "name": "coachText",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 110
+        },
+        "UiText": {
+          "text": "",
+          "foreground": "#f0c060"
+        },
+        "UiHitTest": {
+          "mode": "never"
         }
       }
     },

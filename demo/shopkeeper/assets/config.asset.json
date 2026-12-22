@@ -117,6 +117,19 @@
       "refuseTip": "HintText",
       "buyTip": "HintText",
       "pauseTip": "HintText"
+    },
+    "CoachLines": {
+      "offer": "HintText",
+      "ask": "HintText",
+      "reply": "HintText",
+      "restock": "HintText",
+      "rent": "HintText",
+      "evening": "HintText"
+    },
+    "CoachingConfig": {
+      "slideMs": "number",
+      "slideUnits": "number",
+      "lines": "CoachLines"
     }
   },
   "schema": {
@@ -152,7 +165,8 @@
     "ledgerLength": "integer",
     "sounds": "ShopSounds",
     "music": "MusicConfig",
-    "hints": "ShopHints"
+    "hints": "ShopHints",
+    "coaching": "CoachingConfig"
   },
   "fields": {
     "items": [
@@ -702,6 +716,42 @@
         "keys": "Pause the shop (Esc)",
         "pad": "Pause the shop (START)",
         "touch": "Pause the shop"
+      }
+    },
+    "coaching": {
+      "slideMs": 220,
+      "slideUnits": 3,
+      "lines": {
+        "offer": {
+          "keys": "They offer {offer}g. The list price is {price}g.\nS sells now. Want more? Press A to ask.",
+          "pad": "They offer {offer}g. The list price is {price}g.\nSOUTH sells now. Want more? WEST asks.",
+          "touch": "They offer {offer}g. The list price is {price}g.\nSell takes it now. Want more? Tap Ask."
+        },
+        "ask": {
+          "keys": "Set your price with - and +, then A asks.\nA yes earns more, but a no costs patience.",
+          "pad": "D-PAD left/right sets a price, WEST asks.\nA yes earns more, but a no costs patience.",
+          "touch": "Set your price with - and +, then tap Ask.\nA yes earns more, but a no costs patience."
+        },
+        "reply": {
+          "keys": "\"Close!\": you asked a little too much.\n\"Way too steep!\": you asked far too much.",
+          "pad": "\"Close!\": you asked a little too much.\n\"Way too steep!\": you asked far too much.",
+          "touch": "\"Close!\": you asked a little too much.\n\"Way too steep!\": you asked far too much."
+        },
+        "restock": {
+          "keys": "No {item} on the shelf! Up/Down picks it,\nB buys 1 for {cost}g. Customers will wait.",
+          "pad": "No {item} on the shelf! D-PAD picks it,\nNORTH buys 1 for {cost}g. Customers will wait.",
+          "touch": "No {item} on the shelf! Tap it in Stock,\nthen Buy 1 for {cost}g. Customers will wait."
+        },
+        "rent": {
+          "keys": "Rent is due at closing: {rent}g tonight.\nIt goes up daily. If you can't pay, you lose.",
+          "pad": "Rent is due at closing: {rent}g tonight.\nIt goes up daily. If you can't pay, you lose.",
+          "touch": "Rent is due at closing: {rent}g tonight.\nIt goes up daily. If you can't pay, you lose."
+        },
+        "evening": {
+          "keys": "Upgrades earn more every day. Buy some early, then save for the deed.",
+          "pad": "Upgrades earn more every day. Buy some early, then save for the deed.",
+          "touch": "Upgrades earn more every day. Buy some early, then save for the deed."
+        }
       }
     }
   }

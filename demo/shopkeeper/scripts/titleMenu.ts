@@ -1,7 +1,7 @@
-import {commandBufferOf, NULL_ENTITY} from "@jsengine/engine/core";
+import {NULL_ENTITY} from "@jsengine/engine/core";
 import type {Entity} from "@jsengine/engine/core";
 import {Input} from "@jsengine/engine/input";
-import {NOT_IN_TREE, UiFocus, UiText, UiTreeIndex} from "@jsengine/engine/ui";
+import {NOT_IN_TREE, UiFocus, UiTreeIndex} from "@jsengine/engine/ui";
 import {ShopMenuAction, ShopTitle} from "./components";
 import {clickedMenuAction, focusedMenuAction, focusFirstMenuButton, moveMenuFocus} from "./menuButtons";
 import {menuStepOf, NO_MENU_STEP} from "./menuInput";
@@ -12,6 +12,7 @@ import type {ShopRecordBook} from "./shopRecords";
 import {bestDaysIn, daysText, NO_RECORD} from "./shopRules";
 import {applySavedRunOptions, loadShopRecords, savedShopDifficulty, saveRunOptions} from "./shopSave";
 import {ShopSystem} from "./shopSystem";
+import {setUiShown, showUiText} from "./uiWrites";
 import {ShopConfig, ShopRunOptions, ShopState} from "../generated/config";
 import type {Difficulty} from "../generated/config";
 import {projectInputActionsOf} from "../generated/inputActions";
@@ -76,16 +77,16 @@ export class ShopTitleSystem extends ShopSystem {
         this.showDifficulty(title);
         const savedDifficulty = savedShopDifficulty(this.world), entityManager = this.entityManager;
         this._continueShown = entityManager.exists(title.continueButton) && savedDifficulty !== undefined;
-        if (savedDifficulty !== undefined) this.showText(title.continueButton, `Continue (${difficultyAt(this.world.resources.get(ShopConfig), savedDifficulty).name})`);
-        if (entityManager.exists(title.continueButton)) commandBufferOf(this.world).setEnabledState(title.continueButton, this._continueShown);
+        if (savedDifficulty !== undefined) showUiText(this.world, title.continueButton, `Continue (${difficultyAt(this.world.resources.get(ShopConfig), savedDifficulty).name})`);
+        setUiShown(this.world, title.continueButton, this._continueShown);
     }
 
     private showDifficulty(title: ShopTitle): void {
         const difficulty = difficultyAt(this.world.resources.get(ShopConfig), this.world.resources.get(ShopRunOptions).difficulty);
         const bestDays = bestDaysIn(this._records, difficulty);
-        this.showText(title.difficulty, difficulty.name);
-        this.showText(title.difficultyTerms, termsOf(difficulty));
-        this.showText(title.record, bestDays === NO_RECORD ? NO_RECORD_TEXT : `Best: the deed in ${daysText(bestDays)}`);
+        showUiText(this.world, title.difficulty, difficulty.name);
+        showUiText(this.world, title.difficultyTerms, termsOf(difficulty));
+        showUiText(this.world, title.record, bestDays === NO_RECORD ? NO_RECORD_TEXT : `Best: the deed in ${daysText(bestDays)}`);
     }
 
     private stepDifficulty(title: ShopTitle, steps: number): void {
@@ -93,11 +94,6 @@ export class ShopTitleSystem extends ShopSystem {
         options.difficulty = cycledDifficulty(this.world.resources.get(ShopConfig), options.difficulty, steps);
         saveRunOptions(this.world);
         this.showDifficulty(title);
-    }
-
-    private showText(entity: Entity, text: string): void {
-        const label = this.entityManager.getComponent<UiText>(entity, UiText);
-        if (label !== undefined && label.text !== text) label.text = text;
     }
 
     private laidOutAsShown(title: ShopTitle): boolean {
