@@ -610,7 +610,7 @@ function checkCoopStats(client: CoopClient, wave: number): void {
 }
 
 function projectPlatform(): MemoryPlatform {
-    return new MemoryPlatform({fileSource: seededSwarmFiles(nodePlatform().files, SEED)});
+    return new MemoryPlatform({fileSource: seededSwarmFiles(nodePlatform().files, SEED), inflate: nodePlatform().inflate});
 }
 
 async function startServer(network: MemoryNetwork): Promise<CoopServer> {

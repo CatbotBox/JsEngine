@@ -17,6 +17,7 @@ import {paintSoft} from "./art/softPainter";
 const SPRITES_FOLDER = join(REPO_ROOT, "demo", "swarm", "sprites");
 const FIRST_ARGUMENT = 2;
 const FULL_TURN = Math.PI * 2;
+const ONE_PICTURE = 1;
 const TURNING_FRAME_MS = 90;
 const EFFECT_CLIPS: Readonly<Record<string, SheetClip>> = {
     explosion: {name: "burst", frameMs: 40, loop: "Once"},
@@ -57,6 +58,6 @@ function requested<T extends {readonly name: string}>(...arts: readonly T[]): re
 }
 
 requested(...ENEMIES, ...SHIPS, ...BOSSES).forEach(writeCreature);
-requested(...SHOTS).forEach(art => writeGlow(art, headingClips(art.headings)));
+requested(...SHOTS).forEach(art => writeGlow(art, art.headings * art.frames === ONE_PICTURE ? [] : headingClips(art.headings)));
 requested(...EFFECTS, ...SHOCKWAVES).forEach(art => writeGlow(art, [EFFECT_CLIPS[art.name] ?? headingClips(1)[0]]));
 requested(...BACKDROPS, ...SKY_OBJECTS).forEach(art => writeGlow(art, []));
