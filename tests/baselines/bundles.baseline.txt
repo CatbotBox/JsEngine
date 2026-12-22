@@ -10755,7 +10755,7 @@ demo/audio web gpu worker: 357 modules, 441640 bytes minified
   src/hosts/web/worldWorker.ts
   src/hosts/web/worldWorkerPlatform.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/marble terminal cells main: 638 modules, 798502 bytes minified
+demo/marble terminal cells main: 646 modules, 814390 bytes minified
   demo/marble/generated/config.ts
   demo/marble/generated/game.ts
   demo/marble/generated/inputActions.ts
@@ -10776,11 +10776,16 @@ demo/marble terminal cells main: 638 modules, 798502 bytes minified
   demo/marble/scripts/components.ts
   demo/marble/scripts/confirmDialog.ts
   demo/marble/scripts/controlHints.ts
+  demo/marble/scripts/conveyorAudio.ts
+  demo/marble/scripts/conveyorLooks.ts
+  demo/marble/scripts/conveyors.ts
   demo/marble/scripts/coveringPanel.ts
   demo/marble/scripts/effectsLevel.ts
   demo/marble/scripts/endingFireworks.ts
   demo/marble/scripts/endingPanel.ts
   demo/marble/scripts/endingTexts.ts
+  demo/marble/scripts/floorTileMesh.ts
+  demo/marble/scripts/floorTiles.ts
   demo/marble/scripts/fractions.ts
   demo/marble/scripts/fullscreen.ts
   demo/marble/scripts/gates.ts
@@ -10792,6 +10797,9 @@ demo/marble terminal cells main: 638 modules, 798502 bytes minified
   demo/marble/scripts/glassPanel.ts
   demo/marble/scripts/goalPad.ts
   demo/marble/scripts/hudPace.ts
+  demo/marble/scripts/jumpLandingMark.ts
+  demo/marble/scripts/jumpPadLooks.ts
+  demo/marble/scripts/jumpPads.ts
   demo/marble/scripts/levelCells.ts
   demo/marble/scripts/levelSets.ts
   demo/marble/scripts/levels.ts
@@ -11461,7 +11469,7 @@ demo/marble web cells page: 60 modules, 77917 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/marble web cells worker: 630 modules, 793850 bytes minified
+demo/marble web cells worker: 638 modules, 809738 bytes minified
   demo/marble/generated/config.ts
   demo/marble/generated/game.ts
   demo/marble/generated/inputActions.ts
@@ -11482,11 +11490,16 @@ demo/marble web cells worker: 630 modules, 793850 bytes minified
   demo/marble/scripts/components.ts
   demo/marble/scripts/confirmDialog.ts
   demo/marble/scripts/controlHints.ts
+  demo/marble/scripts/conveyorAudio.ts
+  demo/marble/scripts/conveyorLooks.ts
+  demo/marble/scripts/conveyors.ts
   demo/marble/scripts/coveringPanel.ts
   demo/marble/scripts/effectsLevel.ts
   demo/marble/scripts/endingFireworks.ts
   demo/marble/scripts/endingPanel.ts
   demo/marble/scripts/endingTexts.ts
+  demo/marble/scripts/floorTileMesh.ts
+  demo/marble/scripts/floorTiles.ts
   demo/marble/scripts/fractions.ts
   demo/marble/scripts/fullscreen.ts
   demo/marble/scripts/gates.ts
@@ -11498,6 +11511,9 @@ demo/marble web cells worker: 630 modules, 793850 bytes minified
   demo/marble/scripts/glassPanel.ts
   demo/marble/scripts/goalPad.ts
   demo/marble/scripts/hudPace.ts
+  demo/marble/scripts/jumpLandingMark.ts
+  demo/marble/scripts/jumpPadLooks.ts
+  demo/marble/scripts/jumpPads.ts
   demo/marble/scripts/levelCells.ts
   demo/marble/scripts/levelSets.ts
   demo/marble/scripts/levels.ts
@@ -12153,7 +12169,7 @@ demo/marble web pixels page: 60 modules, 71431 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/marble web pixels worker: 655 modules, 816303 bytes minified
+demo/marble web pixels worker: 663 modules, 832183 bytes minified
   demo/marble/generated/config.ts
   demo/marble/generated/game.ts
   demo/marble/generated/inputActions.ts
@@ -12174,11 +12190,16 @@ demo/marble web pixels worker: 655 modules, 816303 bytes minified
   demo/marble/scripts/components.ts
   demo/marble/scripts/confirmDialog.ts
   demo/marble/scripts/controlHints.ts
+  demo/marble/scripts/conveyorAudio.ts
+  demo/marble/scripts/conveyorLooks.ts
+  demo/marble/scripts/conveyors.ts
   demo/marble/scripts/coveringPanel.ts
   demo/marble/scripts/effectsLevel.ts
   demo/marble/scripts/endingFireworks.ts
   demo/marble/scripts/endingPanel.ts
   demo/marble/scripts/endingTexts.ts
+  demo/marble/scripts/floorTileMesh.ts
+  demo/marble/scripts/floorTiles.ts
   demo/marble/scripts/fractions.ts
   demo/marble/scripts/fullscreen.ts
   demo/marble/scripts/gates.ts
@@ -12190,6 +12211,9 @@ demo/marble web pixels worker: 655 modules, 816303 bytes minified
   demo/marble/scripts/glassPanel.ts
   demo/marble/scripts/goalPad.ts
   demo/marble/scripts/hudPace.ts
+  demo/marble/scripts/jumpLandingMark.ts
+  demo/marble/scripts/jumpPadLooks.ts
+  demo/marble/scripts/jumpPads.ts
   demo/marble/scripts/levelCells.ts
   demo/marble/scripts/levelSets.ts
   demo/marble/scripts/levels.ts
@@ -12871,7 +12895,7 @@ demo/marble web gpu page: 61 modules, 73058 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/marble web gpu worker: 713 modules, 917671 bytes minified
+demo/marble web gpu worker: 721 modules, 933576 bytes minified
   demo/marble/generated/config.ts
   demo/marble/generated/game.ts
   demo/marble/generated/inputActions.ts
@@ -12892,11 +12916,16 @@ demo/marble web gpu worker: 713 modules, 917671 bytes minified
   demo/marble/scripts/components.ts
   demo/marble/scripts/confirmDialog.ts
   demo/marble/scripts/controlHints.ts
+  demo/marble/scripts/conveyorAudio.ts
+  demo/marble/scripts/conveyorLooks.ts
+  demo/marble/scripts/conveyors.ts
   demo/marble/scripts/coveringPanel.ts
   demo/marble/scripts/effectsLevel.ts
   demo/marble/scripts/endingFireworks.ts
   demo/marble/scripts/endingPanel.ts
   demo/marble/scripts/endingTexts.ts
+  demo/marble/scripts/floorTileMesh.ts
+  demo/marble/scripts/floorTiles.ts
   demo/marble/scripts/fractions.ts
   demo/marble/scripts/fullscreen.ts
   demo/marble/scripts/gates.ts
@@ -12908,6 +12937,9 @@ demo/marble web gpu worker: 713 modules, 917671 bytes minified
   demo/marble/scripts/glassPanel.ts
   demo/marble/scripts/goalPad.ts
   demo/marble/scripts/hudPace.ts
+  demo/marble/scripts/jumpLandingMark.ts
+  demo/marble/scripts/jumpPadLooks.ts
+  demo/marble/scripts/jumpPads.ts
   demo/marble/scripts/levelCells.ts
   demo/marble/scripts/levelSets.ts
   demo/marble/scripts/levels.ts
