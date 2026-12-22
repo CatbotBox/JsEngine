@@ -119,9 +119,9 @@
         },
         "RenderMesh": {
           "mesh": {
-            "path": "models/backdrop/backdrop.obj"
+            "path": "models/backdrop/world1.obj"
           },
-          "color": "#333d6b",
+          "color": "#ffffff",
           "faceCulling": "BackFaces",
           "castsShadows": false
         },

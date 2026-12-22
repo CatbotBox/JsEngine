@@ -406,11 +406,21 @@
       "floorColor": "rgb",
       "wallColor": "rgb"
     },
+    "LevelSetLook": {
+      "boardMaterials": "asset<mesh>",
+      "backdrop": "asset<mesh>",
+      "plainBackground": "rgb",
+      "sunColor": "rgb",
+      "sunIntensity": "number",
+      "ambientColor": "rgb",
+      "ambientIntensity": "number"
+    },
     "LevelSet": {
       "name": "string",
       "levelCount": "integer",
       "marathonMedalTimes": "MedalTimes",
       "palette": "LevelSetPalette",
+      "look": "LevelSetLook",
       "music": "asset<audioClip>?"
     },
     "TitleAttract": {
@@ -842,9 +852,22 @@
           "bronzeMs": 290000
         },
         "palette": {
-          "backdropTint": "#333d6b",
+          "backdropTint": "#ffffff",
           "floorColor": "#3f5f80",
           "wallColor": "#d9c9a3"
+        },
+        "look": {
+          "boardMaterials": {
+            "path": "models/board/world1.obj"
+          },
+          "backdrop": {
+            "path": "models/backdrop/world1.obj"
+          },
+          "plainBackground": "#1c2140",
+          "sunColor": "#ffedcf",
+          "sunIntensity": 0.95,
+          "ambientColor": "#c9d4ff",
+          "ambientIntensity": 0.42
         },
         "music": null
       },
@@ -857,9 +880,22 @@
           "bronzeMs": 145000
         },
         "palette": {
-          "backdropTint": "#2c6670",
+          "backdropTint": "#ffffff",
           "floorColor": "#46525e",
           "wallColor": "#9fb0bc"
+        },
+        "look": {
+          "boardMaterials": {
+            "path": "models/board/world2.obj"
+          },
+          "backdrop": {
+            "path": "models/backdrop/world2.obj"
+          },
+          "plainBackground": "#163238",
+          "sunColor": "#eaf6ff",
+          "sunIntensity": 0.95,
+          "ambientColor": "#bfe6ee",
+          "ambientIntensity": 0.4
         },
         "music": {
           "path": "sounds/musicWorld2.wav"
@@ -874,9 +910,22 @@
           "bronzeMs": 200000
         },
         "palette": {
-          "backdropTint": "#6b3a86",
+          "backdropTint": "#ffffff",
           "floorColor": "#5f5386",
           "wallColor": "#b9e8d2"
+        },
+        "look": {
+          "boardMaterials": {
+            "path": "models/board/world3.obj"
+          },
+          "backdrop": {
+            "path": "models/backdrop/world3.obj"
+          },
+          "plainBackground": "#321c44",
+          "sunColor": "#ffe3f2",
+          "sunIntensity": 0.92,
+          "ambientColor": "#d3c4ff",
+          "ambientIntensity": 0.46
         },
         "music": {
           "path": "sounds/musicWorld3.wav"
@@ -891,9 +940,22 @@
           "bronzeMs": 280000
         },
         "palette": {
-          "backdropTint": "#7a2436",
+          "backdropTint": "#ffffff",
           "floorColor": "#75697f",
           "wallColor": "#e0bcb0"
+        },
+        "look": {
+          "boardMaterials": {
+            "path": "models/board/world4.obj"
+          },
+          "backdrop": {
+            "path": "models/backdrop/world4.obj"
+          },
+          "plainBackground": "#381520",
+          "sunColor": "#ffdcc0",
+          "sunIntensity": 0.98,
+          "ambientColor": "#ffc3c0",
+          "ambientIntensity": 0.38
         },
         "music": {
           "path": "sounds/musicWorld4.wav"
