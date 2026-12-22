@@ -4,6 +4,7 @@ import {isSpriteAnimationFile, migrateSpriteAnimationJson, parseSpriteAnimationF
 import {isTextAnimationFile, migrateTextAnimationJson, parseTextAnimationFile, textAnimationFileText} from "../engine/animation/textAnimationFile";
 import {easeCurveFileText, isEaseCurveFile, migrateEaseCurveJson, parseEaseCurveFile} from "../engine/animation/easeCurveFile";
 import {isSpritePatternFile, migrateSpritePatternJson, parseSpritePatternFile, spritePatternFileText} from "../engine/rendering/2d/spritePatternFile";
+import {isSpriteImageSidecarFile, migrateSpriteImageSidecarJson, parseSpriteImageSidecar, spriteImageSidecarText} from "../engine/rendering/2d/spriteImageSidecar";
 import {audioClipSidecarText, isAudioClipSidecarFile, migrateAudioClipSidecarJson, parseAudioClipSidecar} from "../engine/audio/audioClipSidecar";
 import {blueprintJsonText, isBlueprintFile, migrateBlueprintJson, parseBlueprintFile} from "../engine/blueprints/blueprintFile";
 import {
@@ -55,6 +56,12 @@ const AUDIO_CLIP_SIDECAR_FILES: VersionedFileKind = {
     text: audioClipSidecarText,
 };
 
+const SPRITE_IMAGE_SIDECAR_FILES: VersionedFileKind = {
+    migrate: migrateSpriteImageSidecarJson,
+    validate: (migrated, path) => void parseSpriteImageSidecar(migrated, path),
+    text: spriteImageSidecarText,
+};
+
 const EASE_CURVE_FILES: VersionedFileKind = {
     migrate: migrateEaseCurveJson,
     validate: (migrated, path) => void parseEaseCurveFile(migrated, path),
@@ -99,6 +106,7 @@ function parsedJson(path: string, text: string): unknown {
 
 function fileKindOf(path: string, sceneFiles: VersionedFileKind): VersionedFileKind {
     if (isAudioClipSidecarFile(path)) return AUDIO_CLIP_SIDECAR_FILES;
+    if (isSpriteImageSidecarFile(path)) return SPRITE_IMAGE_SIDECAR_FILES;
     if (isEaseCurveFile(path)) return EASE_CURVE_FILES;
     if (isBlueprintFile(path)) return BLUEPRINT_FILES;
     if (isSceneOrPrefab(path)) return sceneFiles;
