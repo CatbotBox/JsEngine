@@ -15750,7 +15750,7 @@ demo/shopkeeper web gpu worker: 581 modules, 653936 bytes minified
   src/hosts/web/worldWorker.ts
   src/hosts/web/worldWorkerPlatform.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/tanks terminal cells main: 771 modules, 958296 bytes minified
+demo/tanks terminal cells main: 771 modules, 958950 bytes minified
   demo/tanks/generated/config.ts
   demo/tanks/generated/game.ts
   demo/tanks/generated/inputActions.ts
@@ -16589,7 +16589,7 @@ demo/tanks web cells page: 60 modules, 77910 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/tanks web cells worker: 759 modules, 949311 bytes minified
+demo/tanks web cells worker: 759 modules, 949975 bytes minified
   demo/tanks/generated/config.ts
   demo/tanks/generated/game.ts
   demo/tanks/generated/inputActions.ts
@@ -17410,7 +17410,7 @@ demo/tanks web pixels page: 60 modules, 71424 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/tanks web pixels worker: 790 modules, 973296 bytes minified
+demo/tanks web pixels worker: 790 modules, 973961 bytes minified
   demo/tanks/backend/pixels/tanksPixelsFitSystem.ts
   demo/tanks/generated/config.ts
   demo/tanks/generated/game.ts
@@ -18263,7 +18263,7 @@ demo/tanks web gpu page: 61 modules, 73050 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/tanks web gpu worker: 846 modules, 1067947 bytes minified
+demo/tanks web gpu worker: 846 modules, 1068610 bytes minified
   demo/tanks/backend/gpu/tanksGpuFitSystem.ts
   demo/tanks/generated/config.ts
   demo/tanks/generated/game.ts
