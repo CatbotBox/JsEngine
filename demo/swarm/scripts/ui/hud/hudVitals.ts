@@ -11,13 +11,15 @@ import type {StatusSegments} from "./statusLine";
 
 const NO_TEXT = "";
 const ONE_ICON = 1;
+const FOOTER_GAP_COLUMNS = 5;
 
 export interface VitalsText {
     readonly values: HudValues;
     readonly shown: StatusSegments;
     readonly onLastLife: boolean;
     readonly showsFps: boolean;
-    readonly tagLine: string;
+    readonly columns: number;
+    readonly tagLineWithin: (columns: number) => string;
 }
 
 export class HudVitalsView {
@@ -47,9 +49,10 @@ export class HudVitalsView {
         this.showSupply(world, formats, vitals.bombsCount, vitals.bombsIcons, formats.bombIcon, Number(values.bombs), WHITE_RGB);
         showLabelText(world, vitals.magazine, textWhen(shown.magazine, formats.magazineFormat));
         showLabelText(world, vitals.lastLife, textWhen(shown.lastLife, formats.lastLifeText));
-        showLabelText(world, vitals.augments, text.tagLine);
         const run = formatHudText(shown.customRun ? formats.customRunFormat : formats.runFormat, values);
-        showLabelText(world, vitals.run, text.showsFps ? formatHudText(formats.fpsFormat, {...values, run}) : run);
+        const footer = text.showsFps ? formatHudText(formats.fpsFormat, {...values, run}) : run;
+        showLabelText(world, vitals.run, footer);
+        showLabelText(world, vitals.augments, text.tagLineWithin(text.columns - footer.length - FOOTER_GAP_COLUMNS));
     }
 
     private showSupply(world: World, formats: HudVitals, count: Entity, icons: Entity, icon: SpriteImage | undefined, amount: number, tint: number): void {

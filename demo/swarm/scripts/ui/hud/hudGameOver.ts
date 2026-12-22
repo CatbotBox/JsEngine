@@ -1,6 +1,6 @@
 import {NULL_ENTITY} from "@jsengine/engine/core";
 import type {Entity, World} from "@jsengine/engine/core";
-import {formatHudLines, UiLayout} from "@jsengine/engine/ui";
+import {formatHudLines, UiLayout, UiOffset} from "@jsengine/engine/ui";
 import type {HudValues} from "@jsengine/engine/ui";
 import {SwarmUiFit} from "../look/lookComponents";
 import {drawsInCells, fittedScale, ownScaleOf} from "../look/uiSpace";
@@ -21,10 +21,13 @@ const TOP_AND_BOTTOM = 2;
 const SIDE_COLUMNS = 8;
 const NO_ROWS = 0;
 const FIXED_BLOCKS = 4;
+const TOAST_ROWS_UNDER_PANEL = 0;
+const TOAST_ROWS_OVER_FOOTER = -1.5;
 
 export class HudGameOver {
     private _root: Entity = NULL_ENTITY;
     private _prompt: Entity = NULL_ENTITY;
+    private _toasts: Entity = NULL_ENTITY;
     private _shown: boolean | undefined;
 
     public get root(): Entity {
@@ -34,6 +37,7 @@ export class HudGameOver {
     public bindTo(hud: SwarmHud | undefined): void {
         this._root = hud?.gameOver ?? NULL_ENTITY;
         this._prompt = hud?.gameOverPrompt ?? NULL_ENTITY;
+        this._toasts = hud?.toasts ?? NULL_ENTITY;
         this._shown = undefined;
     }
 
@@ -61,6 +65,8 @@ export class HudGameOver {
         if (this._root === NULL_ENTITY || shown === this._shown) return;
         this._shown = shown;
         showNode(world, this._root, shown);
+        const offset = world.entityManager.getComponent<UiOffset>(this._toasts, UiOffset);
+        if (offset !== undefined) offset.y = shown ? TOAST_ROWS_UNDER_PANEL : TOAST_ROWS_OVER_FOOTER;
     }
 
     private fittedContent(world: World, frame: HudFrame, nodes: SwarmGameOverTexts, values: HudValues, promptLines: readonly string[]): GameOverContent {
@@ -70,6 +76,7 @@ export class HudGameOver {
         const headingRows = ownScaleOf(world, nodes.title) + ownScaleOf(world, nodes.score) + (inCells ? UNSCALED : BUTTON_ROWS) + promptLines.length;
         let content!: GameOverContent;
         for (const layout of banner.layouts) {
+            if (inCells && !Number.isInteger(layout.gapRows)) continue;
             content = gameOverContent(world, frame, layout, values, frame.columns / scale - SIDE_COLUMNS);
             if (headingRows + this.contentRows(content) <= rows) return content;
         }

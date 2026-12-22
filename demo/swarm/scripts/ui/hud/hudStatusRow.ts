@@ -81,15 +81,15 @@ export class HudStatusRow {
         const multiplier = comboMultiplierOf(state.combo, swarmConfig.feel.combo), customRun = state.customRun;
         const values = {...stateValues(state, frame.pilot, names), ...this._statsValues, combo: state.combo, multiplier, magazine, capacity};
         const shown: StatusSegments = {combo: state.combo > NO_COMBO, magazine: carriesMagazine, lastLife: lastLifeShown, customRun};
-        const tagLine = fittedAugmentTagLine(config, swarmConfig.augments.list, frame.ownedPicks, columns);
+        const tagLineWithin = (fitting: number): string => fittedAugmentTagLine(config, swarmConfig.augments.list, frame.ownedPicks, fitting);
         const showsRow = state.phase !== SwarmPhase.Title && (inCells || this._vitals === undefined);
         const reserved: StatusSegments = {combo: true, magazine: carriesMagazine, lastLife, customRun};
         const statsFormats = swarmConfig.showFps ? config.fpsStatsFormats : config.statsFormats;
         const row = showsRow ? fittedStatusRow(config, values, reserved, shown, statsFormats, this._statsValues, columns) : undefined;
         paintLabel(world, this._status, lastLife ? config.lastLife.color : config.statusColor);
-        showLabelText(world, this._status, row === undefined ? NO_TEXT : [row.status, tagLine].filter(line => line !== NO_TEXT).join(LINE_SEPARATOR));
+        showLabelText(world, this._status, row === undefined ? NO_TEXT : [row.status, tagLineWithin(columns)].filter(line => line !== NO_TEXT).join(LINE_SEPARATOR));
         showLabelText(world, this._stats, row?.stats ?? NO_TEXT);
-        if (this._vitals !== undefined && row === undefined) this._view.show(world, this._vitals, config, {values, shown, onLastLife: lastLife, showsFps: swarmConfig.showFps, tagLine});
+        if (this._vitals !== undefined && row === undefined) this._view.show(world, this._vitals, config, {values, shown, onLastLife: lastLife, showsFps: swarmConfig.showFps, columns, tagLineWithin});
     }
 
     private placeCentre(world: World, inCells: boolean): void {

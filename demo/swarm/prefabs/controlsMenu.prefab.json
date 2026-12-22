@@ -144,7 +144,8 @@
         },
         "UiLayout": {
           "direction": "column",
-          "align": "stretch"
+          "align": "stretch",
+          "gap": 0.2
         },
         "UiSize": {
           "heightMode": "fixed",
@@ -153,9 +154,6 @@
         "UiScroll": {
           "verticalScrollEnabled": true,
           "scrollbar": "auto"
-        },
-        "SwarmLooseGap": {
-          "rows": 0.2
         }
       }
     },

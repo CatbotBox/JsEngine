@@ -25,7 +25,20 @@
       "id": 3,
       "name": "hud",
       "enabled": true,
-      "components": {}
+      "components": {
+        "UiOffset": {
+          "x": 0,
+          "y": 0,
+          "anchorX": 0,
+          "anchorY": 0
+        },
+        "UiSize": {
+          "widthMode": "fill",
+          "heightMode": "fill",
+          "width": 0,
+          "height": 0
+        }
+      }
     },
     {
       "id": 4,
@@ -113,6 +126,12 @@
         "SwarmTitleLogo": {},
         "UiScale": {
           "scale": 1.35
+        },
+        "SwarmUiFit": {
+          "columns": 60,
+          "rows": 5,
+          "minScale": 0.5,
+          "maxScale": 1.35
         }
       }
     },
@@ -299,7 +318,7 @@
         },
         "UiSize": {
           "widthMode": "fixed",
-          "width": 17,
+          "width": 16,
           "heightMode": "fixed",
           "height": 8
         }
@@ -362,15 +381,13 @@
         },
         "UiLayout": {
           "direction": "column",
-          "justify": "center"
+          "justify": "center",
+          "gap": 0.4
         },
         "UiSize": {
           "widthMode": "fixed",
-          "width": 41,
+          "width": 42,
           "minHeight": 9.5
-        },
-        "SwarmLooseGap": {
-          "rows": 0.4
         }
       }
     },
@@ -1026,14 +1043,12 @@
         },
         "UiLayout": {
           "direction": "column",
-          "align": "stretch"
+          "align": "stretch",
+          "gap": 0.35
         },
         "UiSize": {
           "widthMode": "fixed",
           "width": 15
-        },
-        "SwarmLooseGap": {
-          "rows": 0.35
         }
       }
     },

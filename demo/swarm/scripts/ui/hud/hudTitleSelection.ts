@@ -3,7 +3,8 @@ import {WHITE_RGB} from "@jsengine/engine/rendering";
 import {formatHudText, UI_SIZE_MODES, UiImage, UiSize} from "@jsengine/engine/ui";
 import type {ShipModel, SwarmConfig} from "../../../generated/config";
 import {difficultyAt, shipModelAt} from "../../flow/runOptions";
-import {containedPreviewSize} from "../title/shipPreview";
+import {pixelsPerColumnIn} from "../look/uiSpace";
+import {containedPreviewSize, shipPreviewImageOf} from "../title/shipPreview";
 import {lockLines, shipStatFractions, titleChoiceOf} from "../title/titleText";
 import type {TitleChoice} from "../title/titleText";
 import {fillTrack} from "./fillBar";
@@ -21,12 +22,12 @@ function showPicker(world: World, picker: Entity, description: Entity, text: str
 function showPreview(world: World, nodes: SwarmShipSelection, config: SwarmConfig, ship: ShipModel, unlocked: boolean): void {
     const entities = world.entityManager, preview = entities.getComponent<UiImage>(nodes.shipPreview, UiImage), title = config.hud.title;
     if (preview === undefined) return;
-    const tint = unlocked ? WHITE_RGB : title.lockedTint;
-    if (preview.image !== ship.sprite) preview.image = ship.sprite;
+    const tint = unlocked ? WHITE_RGB : title.lockedTint, image = shipPreviewImageOf(world, ship, title.shipPreviewScale);
+    if (preview.image !== image) preview.image = image;
     if (preview.tint !== tint) preview.tint = tint;
     const frame = entities.getComponent<UiSize>(nodes.shipPreviewFrame, UiSize), size = entities.getComponent<UiSize>(nodes.shipPreview, UiSize);
-    if (ship.sprite === undefined || frame === undefined || size === undefined) return;
-    const contained = containedPreviewSize(ship.sprite, frame, title.shipPreviewScale);
+    if (image === undefined || frame === undefined || size === undefined) return;
+    const contained = containedPreviewSize(image, frame, title.shipPreviewScale, pixelsPerColumnIn(world, nodes.shipPreviewFrame));
     size.widthMode = UI_SIZE_MODES.fixed;
     size.heightMode = UI_SIZE_MODES.fixed;
     size.width = contained.width;

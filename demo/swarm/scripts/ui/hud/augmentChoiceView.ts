@@ -8,14 +8,22 @@ import {picksOf} from "../../augments/augmentPicks";
 import {augmentChoiceKeyFor} from "../../input/controlHints";
 import {SwarmUiFit} from "../look/lookComponents";
 import {arrangedLayout, Arrangement} from "../look/panelLayout";
-import {uiRootOf, uiSpaceOf} from "../look/uiSpace";
+import {drawsInCells, uiRootOf, uiSpaceOf} from "../look/uiSpace";
 import {SwarmAugmentCard, SwarmAugmentChoice} from "./hudPanelComponents";
 import {showLabelText, showNode} from "./hudLabels";
 import type {HudFrame} from "./hudValues";
 import {bombEarnedLines} from "./waveBanner";
 
 const NO_REROLLS = 0;
+const CARD_FRAME_COLUMNS = 4;
+const NO_GAP = 0;
+const PANEL_GAP = 1;
 const LINE_SEPARATOR = "\n";
+
+function setColumns(world: World, entity: Entity, columns: number): void {
+    const size = world.entityManager.getComponent<UiSize>(entity, UiSize);
+    if (size !== undefined && size.width !== columns) size.width = columns;
+}
 
 export class AugmentChoiceView {
     private _root: Entity = NULL_ENTITY;
@@ -47,8 +55,10 @@ export class AugmentChoiceView {
             showLabelText(world, card.owned, formatHudText(banner.ownedFormat, {owned: picksOf(frame.ownedPicks, index)}));
             showLabelText(world, card.upside, formatHudText(banner.upsideFormat, {upside: augment.upside}));
             showLabelText(world, card.downside, formatHudText(banner.downsideFormat, {downside: augment.downside}));
-            const size = world.entityManager.getComponent<UiSize>(entity, UiSize);
-            if (size !== undefined) size.width = arrangement === Arrangement.Row ? banner.rowCardColumns : banner.stackCardColumns;
+            const columns = arrangement === Arrangement.Row ? banner.rowCardColumns : banner.stackCardColumns;
+            setColumns(world, entity, columns);
+            setColumns(world, card.upside, columns - CARD_FRAME_COLUMNS);
+            setColumns(world, card.downside, columns - CARD_FRAME_COLUMNS);
         });
         write(nodes.reroll, formatHudLines(state.rerolls > NO_REROLLS ? banner.rerollLines : banner.noRerollLines, choiceValues));
         write(nodes.prompt, formatHudLines(banner.promptLines, choiceValues));
@@ -62,7 +72,16 @@ export class AugmentChoiceView {
             fit.columns = arranged.columns;
             fit.rows = arranged.rows;
         }
-        if (cards !== undefined && cards.direction !== arranged.arrangement) cards.direction = arranged.arrangement;
+        const gap = drawsInCells(world) ? NO_GAP : PANEL_GAP, panel = entities.getComponent<UiLayout>(this._root, UiLayout);
+        if (cards !== undefined && cards.direction !== arranged.arrangement) {
+            cards.direction = arranged.arrangement;
+            cards.gap = arranged.arrangement === Arrangement.Row ? PANEL_GAP : NO_GAP;
+        }
+        if (panel !== undefined && panel.gap !== gap) {
+            panel.gap = gap;
+            panel.paddingTop = gap;
+            panel.paddingBottom = gap;
+        }
         return arranged.arrangement;
     }
 }
