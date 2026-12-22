@@ -33,7 +33,7 @@
   "fields": {
     "phase": "Title",
     "stage": 0,
-    "difficulty": 0,
+    "difficulty": 1,
     "score": 0,
     "kills": 0,
     "stageStartScore": 0,

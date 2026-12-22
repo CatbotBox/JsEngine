@@ -1805,6 +1805,23 @@
     ],
     "difficulties": [
       {
+        "name": "EASY",
+        "description": "slower bots, a few more lives",
+        "botScaling": {
+          "reactionMultiplier": 2,
+          "aimHoldMultiplier": 2,
+          "fireIntervalMultiplier": 2
+        },
+        "botKillsMultiplier": 1.2,
+        "scoreMultiplier": 0.5,
+        "unlock": {
+          "kind": "Unlocked",
+          "difficulty": "",
+          "hint": "",
+          "reachWave": 0
+        }
+      },
+      {
         "name": "NORMAL",
         "description": "the campaign as designed",
         "botScaling": {

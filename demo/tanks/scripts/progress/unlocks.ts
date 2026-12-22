@@ -30,14 +30,14 @@ export function isDifficultyUnlocked(config: TanksConfig, unlocks: TanksUnlocks,
     return difficulty !== undefined && (startsUnlocked(difficulty.unlock) || unlocks.difficulties.has(difficulty.name));
 }
 
-export function firstUnlockedDifficulty(config: TanksConfig): number {
-    const first = config.difficulties.findIndex(difficulty => startsUnlocked(difficulty.unlock));
-    if (first === NOT_FOUND) throw new Error(`TanksConfig.difficulties has no entry whose unlock kind is Unlocked: start at least one unlocked in ${TANKS_CONFIG_FILE}`);
-    return first;
+export function startingDifficultyOf(config: TanksConfig): number {
+    const hardest = config.difficulties.map(difficulty => startsUnlocked(difficulty.unlock)).lastIndexOf(true);
+    if (hardest === NOT_FOUND) throw new Error(`TanksConfig.difficulties has no entry whose unlock kind is Unlocked: start at least one unlocked in ${TANKS_CONFIG_FILE}`);
+    return hardest;
 }
 
 export function checkUnlockConditions(config: TanksConfig): void {
-    firstUnlockedDifficulty(config);
+    startingDifficultyOf(config);
     const names = new Set(config.difficulties.map(difficulty => difficulty.name));
     for (const difficulty of config.difficulties) {
         const named = difficulty.unlock.difficulty;

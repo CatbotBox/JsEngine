@@ -29,7 +29,7 @@ bun scripts/tanks/balance.ts --help
 - Hit-stop and pause hold the simulation without changing it, and the policies only look and act on simulated ticks,
   so the juice changes no result: the balance test replays a stage and a survival run with every effect off and
   expects the same numbers.
-- 60 seeds of all eight stages on the three difficulties (1440 skilled runs) take about 4 minutes on 10 workers.
+- 60 seeds of all eight stages on three difficulties (1440 skilled runs) take about 4 minutes on 10 workers.
 
 ### The policies
 
@@ -57,11 +57,13 @@ rates, which `--campaign` runs confirm, since every stage starts fresh.
 
 ## Targets
 
+- EASY: a novice clears stages 1-4 most of the time and every later stage at least 40% of the time.
 - NORMAL: a novice clears stages 1-2 most of the time and stalls mid-campaign; a skilled player clears the campaign.
 - HARD: hard for a skilled player (about a quarter of campaigns cleared).
 - VETERAN: very hard (a few percent).
 - Each stage harder than the last; a stage clear takes roughly 45-120 s.
-- SURVIVAL on NORMAL: a skilled player reaches about wave 8-12, a novice about wave 3-5, idle dies on wave 1.
+- SURVIVAL on NORMAL: a skilled player reaches about wave 8-12, a novice about wave 3-5, idle dies on wave 1. EASY is
+  gentler.
 
 ## Method
 
@@ -101,9 +103,10 @@ on every difficulty before the effects work and on HARD after it).
 | 7 | BUNKERS | 38 | 16 (10) | 80 s | 0.6 | 2 rushers, flanker, sniper, heavy |
 | 8 | TRENCHES | 36 | 11 (9) | 110 s | 0.5 | 2 heavies, rusher, flanker, sniper |
 
-Difficulties: HARD scales bot reaction, aim hold and fire interval by 0.8 and the bots' kill target by 0.5; VETERAN by
-0.6 and 0.48 (was 0.45). Score multipliers are unchanged. The kill target rounds half up, so HARD allows
-6/5/4/5/7/7/8/6 deaths per stage and VETERAN 5/5/4/5/7/6/8/5.
+Difficulties: EASY scales bot reaction, aim hold and fire interval by 2 and the bots' kill target by 1.2, which allows
+13/12/10/12/17/16/19/13 deaths per stage, and halves the score. HARD scales bot reaction, aim hold and fire interval by
+0.8 and the bots' kill target by 0.5; VETERAN by 0.6 and 0.48 (was 0.45). Score multipliers are unchanged. The kill
+target rounds half up, so HARD allows 6/5/4/5/7/7/8/6 deaths per stage and VETERAN 5/5/4/5/7/6/8/5.
 
 Fixes found in the first pass, all in the bots and the stage lineups: bots follow a path field around walls, regroup at
 their spawn while no target is open, only drive once they face within one direction of where they want to go, scale
@@ -160,6 +163,31 @@ Known gaps:
   clears (about 95-110 s).
 - An idle player tucked away on BUNKERS or FORTRESS sometimes outlasts the bots (10 timeouts in 480 idle runs).
 
+### EASY
+
+EASY came last and changed no other difficulty's numbers. Its sweep ran the novice through every stage with an unlimited
+bot kill target at four bot scalings (40 seeds per cell). Clear rates at the bot kill target multiplier in the second
+column:
+
+| Bot scaling | Multiplier | Stage 1 | Stage 2 | Stage 3 | Stage 4 | Stage 5 | Stage 6 | Stage 7 | Stage 8 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 1 | 2 | 100% | 100% | 100% | 100% | 8% | 100% | 100% | 100% |
+| 1.5 | 1.5 | 100% | 100% | 100% | 100% | 25% | 100% | 100% | 90% |
+| 1.5 | 1.75 | 100% | 100% | 100% | 100% | 53% | 100% | 100% | 95% |
+| 2 | 1 | 100% | 100% | 100% | 98% | 45% | 95% | 98% | 30% |
+| 2 (chosen) | 1.2 | 100% | 100% | 100% | 100% | 70% | 95% | 100% | 58% |
+| 2.5 | 1 | 100% | 100% | 100% | 100% | 93% | 100% | 100% | 85% |
+
+Twice the lives alone do not carry a novice through CORRIDORS (stage 5), and at a scaling of 2.5 a novice hardly loses a
+stage. The chosen numbers played for real, 60 seeds per cell as above:
+
+| EASY | Stage 1 | Stage 2 | Stage 3 | Stage 4 | Stage 5 | Stage 6 | Stage 7 | Stage 8 | Campaign |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| novice | 100% 43 s 1.9 | 100% 47 s 3.3 | 100% 60 s 3.1 | 100% 62 s 5.7 | 68% 89 s 13.7 | 97% 71 s 7.6 | 100% 97 s 10.5 | 57% 124 s 10.7 | 37% |
+| skilled | 100% 39 s 0.3 | 100% 42 s 0.4 | 100% 47 s 0.8 | 100% 41 s 0.7 | 100% 47 s 1.1 | 100% 44 s 1.0 | 100% 68 s 2.9 | 98% 97 s 2.0 | 98% |
+
+Stages 6 and 7 stay gentler than stage 5 for a novice, as on NORMAL.
+
 ## Stars
 
 Clearing a stage alone earns a star for the clear, one for a time under par (`parSeconds`) and one for losing at most
@@ -214,21 +242,25 @@ Results on the current game, 60 seeds:
 
 | SURVIVAL | Waves reached p10/p50/p90 | Mean | Reached wave 10 | Median score | Median play time |
 | --- | --- | --- | --- | --- | --- |
+| EASY novice | 4/8/9 | 7.3 | 8% | 15300 | 129 s |
+| EASY skilled | 7/14/20 | 14.2 | 77% | 70950 | 433 s |
 | NORMAL idle | 1/1/1 | 1.0 | 0% | 0 | 22 s |
 | NORMAL novice | 3/3/5 | 3.9 | 0% | 2700 | 40 s |
 | NORMAL skilled | 8/11/13 | 10.6 | 67% | 73500 | 228 s |
 | HARD skilled | 5/8/13 | 9.0 | 35% | 50700 | 159 s |
 | VETERAN skilled | 5/8/11 | 8.1 | 22% | 64400 | 146 s |
 
-A novice's run usually ends on wave 3, FORTRESS, where snipers join; a skilled run on waves 11-12, the second BUNKERS
-and TRENCHES. Reaching wave 10 unlocks the next difficulty, so the survival route to HARD (67% of skilled NORMAL runs)
-is harder than clearing the NORMAL campaign (97%) and the route to VETERAN (35% of skilled HARD runs) a little easier
-than clearing the HARD campaign (23%).
+EASY keeps the 3 lives and takes only the bot scaling from its difficulty. On NORMAL a novice's run usually ends on wave
+3, FORTRESS, where snipers join; a skilled run on waves 11-12, the second BUNKERS and TRENCHES. Reaching wave 10 unlocks
+the next difficulty, so the survival route to HARD (67% of skilled NORMAL runs) is harder than clearing the NORMAL
+campaign (97%) and the route to VETERAN (35% of skilled HARD runs) a little easier than clearing the HARD campaign
+(23%).
 
 Known gaps:
 
 - HARD and VETERAN differ less in survival than in the campaign (mean waves 9.0 and 8.1): every difficulty starts with
   the same 3 lives, so only the bot scaling separates them.
+- 26 of 60 skilled EASY runs end in a wave that runs past five minutes, so its waves reached are an underestimate.
 - 9 of 60 skilled NORMAL runs and 6 of 60 on HARD and on VETERAN end in a wave that runs past five minutes (125 of 600
   NORMAL runs, 21%): the last bot sits where the skilled policy finds no shot (in the runs looked at, a bot holding at
   its engage range with its 16-direction lane beside the player), and neither moves. A person hunts it down, but the

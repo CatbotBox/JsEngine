@@ -10,7 +10,7 @@ import type {HighScoreEntry, HighScoreTables} from "./highScores";
 import {CAMPAIGN_DOCUMENT, COOP_HIGH_SCORES_DOCUMENT, COOP_SURVIVAL_HIGH_SCORES_DOCUMENT, HIGH_SCORES_DOCUMENT, noUnlocks, RUN_OPTIONS_DOCUMENT, SURVIVAL_HIGH_SCORES_DOCUMENT, TIPS_DOCUMENT, UNLOCKS_DOCUMENT} from "./saveDocuments";
 import type {SavedSettings, TanksUnlocks} from "./saveDocuments";
 import type {StageStars} from "./stageStars";
-import {firstUnlockedDifficulty, isDifficultyUnlocked} from "./unlocks";
+import {isDifficultyUnlocked, startingDifficultyOf} from "./unlocks";
 
 export const RecordTable = {
     Solo: "solo",
@@ -136,5 +136,5 @@ export function saveRunOptions(world: World): void {
 
 export function keepRunOptionsUnlocked(world: World): void {
     const config = world.resources.get(TanksConfig), options = world.resources.tryGet(TanksRunOptions);
-    if (options !== undefined && !isDifficultyUnlocked(config, tanksProgressOf(world).unlocks, options.difficulty)) options.difficulty = firstUnlockedDifficulty(config);
+    if (options !== undefined && !isDifficultyUnlocked(config, tanksProgressOf(world).unlocks, options.difficulty)) options.difficulty = startingDifficultyOf(config);
 }
