@@ -375,14 +375,8 @@ export class EnabledCommand implements UndoCommand {
     }
 }
 
-export class ComponentPresenceCommand implements UndoCommand {
-    public constructor(
-        public readonly label: string,
-        private readonly ref: EntityRef,
-        private readonly typeName: string,
-        private readonly values: StoredValues,
-        private readonly presentAfter: boolean,
-    ) {
+export abstract class PresenceCommand implements UndoCommand {
+    protected constructor(public readonly label: string, private readonly presentAfter: boolean) {
     }
 
     public undo(context: UndoContext): Promise<void> {
@@ -393,17 +387,39 @@ export class ComponentPresenceCommand implements UndoCommand {
         return this.presentAfter ? this.add(context) : this.remove(context);
     }
 
-    public writes(direction: UndoDirection): readonly UndoWrite[] {
-        const adding = (direction === "redo") === this.presentAfter;
-        const presence: UndoWrite = {kind: "field", ref: this.ref, field: this.typeName};
-        return adding ? [presence, ...needsAll([...this.values.values()].flatMap(refsInStoredValue))] : [presence];
+    protected isAdding(direction: UndoDirection): boolean {
+        return (direction === "redo") === this.presentAfter;
     }
 
-    private async add(context: UndoContext): Promise<void> {
+    protected writesOfValues(direction: UndoDirection, presence: UndoWrite, values: StoredValues): readonly UndoWrite[] {
+        return this.isAdding(direction) ? [presence, ...needsAll([...values.values()].flatMap(refsInStoredValue))] : [presence];
+    }
+
+    protected abstract add(context: UndoContext): Promise<void>;
+
+    protected abstract remove(context: UndoContext): Promise<void>;
+}
+
+export class ComponentPresenceCommand extends PresenceCommand {
+    public constructor(
+        label: string,
+        private readonly ref: EntityRef,
+        private readonly typeName: string,
+        private readonly values: StoredValues,
+        presentAfter: boolean,
+    ) {
+        super(label, presentAfter);
+    }
+
+    public writes(direction: UndoDirection): readonly UndoWrite[] {
+        return this.writesOfValues(direction, {kind: "field", ref: this.ref, field: this.typeName}, this.values);
+    }
+
+    protected async add(context: UndoContext): Promise<void> {
         await context.client.request({op: "addComponent", entity: handleOf(this.ref), typeName: this.typeName, values: jsonOfStoredValues(this.values)});
     }
 
-    private async remove(context: UndoContext): Promise<void> {
+    protected async remove(context: UndoContext): Promise<void> {
         await context.client.request({op: "removeComponent", entity: handleOf(this.ref), typeName: this.typeName});
     }
 }
@@ -470,28 +486,20 @@ function rebindRecreated(refs: EntityRefs, subtree: RecordedSubtree, created: In
     if (!subtree.root.alive && root !== undefined) refs.rebind(subtree.root, root);
 }
 
-export class ExistenceCommand implements UndoCommand {
-    public constructor(public readonly label: string, private readonly subtrees: readonly RecordedSubtree[], private readonly presentAfter: boolean) {
-    }
-
-    public undo(context: UndoContext): Promise<void> {
-        return this.presentAfter ? this.destroy(context) : this.instantiate(context);
-    }
-
-    public redo(context: UndoContext): Promise<void> {
-        return this.presentAfter ? this.instantiate(context) : this.destroy(context);
+export class ExistenceCommand extends PresenceCommand {
+    public constructor(label: string, private readonly subtrees: readonly RecordedSubtree[], presentAfter: boolean) {
+        super(label, presentAfter);
     }
 
     public writes(direction: UndoDirection): readonly UndoWrite[] {
-        const instantiating = (direction === "redo") === this.presentAfter;
         return this.subtrees.flatMap((subtree): UndoWrite[] => {
             const members = [subtree.root, ...subtree.entities.filter(ref => ref !== subtree.root)];
-            if (!instantiating) return members.map(ref => ({kind: "destroy", ref}));
+            if (!this.isAdding(direction)) return members.map(ref => ({kind: "destroy", ref}));
             return [...members.map((ref): UndoWrite => ({kind: "create", ref})), ...needsAll(subtree.parent === null ? [] : [subtree.parent])];
         });
     }
 
-    private async destroy(context: UndoContext): Promise<void> {
+    protected async remove(context: UndoContext): Promise<void> {
         for (const subtree of this.subtrees) {
             await context.client.request({op: "destroyEntity", entity: handleOf(subtree.root)});
             for (const ref of subtree.entities) context.refs.markDead(ref);
@@ -499,7 +507,7 @@ export class ExistenceCommand implements UndoCommand {
         }
     }
 
-    private async instantiate(context: UndoContext): Promise<void> {
+    protected async add(context: UndoContext): Promise<void> {
         const ordered = [...this.subtrees].sort((a, b) => a.siblingIndex - b.siblingIndex);
         for (const subtree of ordered) {
             const parent = subtree.parent === null ? null : handleOf(subtree.parent);
