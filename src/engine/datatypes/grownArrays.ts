@@ -17,3 +17,9 @@ export function grownUint32(from: Uint32Array, length: number): Uint32Array<Arra
     grown.set(from);
     return grown;
 }
+
+export function grownUint8(from: Uint8Array, length: number): Uint8Array<ArrayBuffer> {
+    const grown = new Uint8Array(length);
+    grown.set(from);
+    return grown;
+}
