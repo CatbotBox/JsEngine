@@ -778,8 +778,8 @@ async function checkUpgradesAndEvents(): Promise<void> {
 
     refuseUntil(shop, ShopPhase.DayOver);
     const summary = new EntityQuery(shop.world, [ShopDaySummary]).getSingleton({summary: ShopDaySummary}).summary;
-    const evening = shop.screen.text(), feedback = component(shop, summary.feedback, UiText);
-    expect(feedback.text === NO_NOTICE && shop.state().message === `Paid ${normal.rent.firstDayGold}g rent.`, "the evening opens with an empty feedback line, and the rent paid shows in the message strip alone");
+    const evening = shop.screen.text(), feedback = component(shop, summary.feedback, UiText), rentMessage = `Paid ${normal.rent.firstDayGold}g rent.`;
+    expect(feedback.text === NO_NOTICE && shop.state().message === rentMessage, "the evening opens with an empty feedback line, and the rent paid shows in the message strip alone");
     const openUpgrades = config.upgrades.filter(upgrade => upgrade.requires === undefined), lockedUpgrades = config.upgrades.filter(upgrade => upgrade.requires !== undefined);
     expect(evening.includes(UPGRADES_TITLE) && openUpgrades.every(upgrade => evening.includes(`${upgrade.cost}g  ${upgrade.name}: ${upgrade.description}`))
         && lockedUpgrades.every(upgrade => !evening.includes(` ${upgrade.name}: `)) && evening.includes(NOTHING_OWNED),
@@ -789,13 +789,15 @@ async function checkUpgradesAndEvents(): Promise<void> {
     shop.state().gold = SHORT_OF_GOLD;
     shop.step(KEY_FRAMES);
     const kettleRow = upgradeRow(shop, TEA_KETTLE);
-    const dimmed = component(shop, kettleRow, UiButton).foreground === component(shop, kettleRow, ShopUpgradeButton).unaffordableForeground;
+    const rowForeground = () => component(shop, kettleRow, UiButton).foreground, rowColors = component(shop, kettleRow, ShopUpgradeButton);
+    const dimmed = rowForeground() === rowColors.unaffordableForeground;
     shop.tap(Key.Up);
+    const dimmedInFocus = rowForeground() === rowColors.focusedUnaffordableForeground && rowColors.focusedUnaffordableForeground !== rowColors.unaffordableForeground;
     const upFromNextDay = focusedLabel(shop);
     shop.tap(Key.Enter);
     expect(upFromNextDay.includes(` ${TEA_KETTLE}: `), `Up from Open the next day reaches the last upgrade (${upFromNextDay.trim()})`);
-    expect(dimmed && shop.state().gold === SHORT_OF_GOLD && shop.state().upgrades.length === 0 && feedback.text === `Not enough gold for ${TEA_KETTLE} (${kettle.cost}g).` && shop.screen.text().includes(feedback.text),
-        "an upgrade the shop cannot afford is dimmed, and Enter on it says there is not enough gold and buys nothing");
+    expect(dimmed && dimmedInFocus && shop.state().message === rentMessage && shop.state().gold === SHORT_OF_GOLD && shop.state().upgrades.length === 0 && feedback.text === `Not enough gold for ${TEA_KETTLE} (${kettle.cost}g).` && shop.screen.text().includes(feedback.text),
+        "an upgrade the shop cannot afford is dimmed, less so in focus, and Enter on it says there is not enough gold on the feedback line alone and buys nothing");
 
     shop.state().gold = UPGRADE_BUDGET_GOLD;
     shop.tap(Key.Enter);

@@ -1,7 +1,7 @@
 import {commandBufferOf, ENTITIES_INCLUDING_DISABLED, INCLUDING_DISABLED, Unchanged} from "@jsengine/engine/core";
 import type {Entity} from "@jsengine/engine/core";
 import {TextColor} from "@jsengine/engine/rendering";
-import {UiButton, UiText} from "@jsengine/engine/ui";
+import {UiButton, UiFocus, UiText} from "@jsengine/engine/ui";
 import {ShopAction, ShopButton, ShopDaySummary, ShopHintKind, ShopHintText, ShopUpgradeButton} from "./components";
 import {daySummaryOf, ownedLineOf, upgradeRowsOf, upgradesTitleOf} from "./shopSummary";
 import type {UpgradeRow} from "./shopSummary";
@@ -57,12 +57,17 @@ export class ShopSummaryViewSystem extends ShopSystem {
         const row = this._rows[upgradeButton.slot];
         this.setShown(entity, row !== undefined);
         if (row === undefined) return Unchanged;
-        const foreground = row.affordable ? TextColor.DEFAULT : upgradeButton.unaffordableForeground;
+        const foreground = row.affordable ? TextColor.DEFAULT : this.showsFocusOn(entity) ? upgradeButton.focusedUnaffordableForeground : upgradeButton.unaffordableForeground;
         if (label.text === row.text && button.foreground === foreground) return Unchanged;
         label.text = row.text;
         button.foreground = foreground;
         return undefined;
     };
+
+    private showsFocusOn(entity: Entity): boolean {
+        const focus = this.world.resources.getOrCreate(UiFocus);
+        return focus.focusVisible && focus.focused === entity;
+    }
 
     private showHint(entity: Entity, kind: ShopHintKind): void {
         const hint = this.entityManager.getComponent<ShopHintText>(entity, ShopHintText);

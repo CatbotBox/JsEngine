@@ -135,7 +135,8 @@
         },
         "ShopUpgradeButton": {
           "slot": 0,
-          "unaffordableForeground": "#7a6a5c"
+          "unaffordableForeground": "#9a8a78",
+          "focusedUnaffordableForeground": "#e0c8a8"
         }
       }
     },
@@ -166,7 +167,8 @@
         },
         "ShopUpgradeButton": {
           "slot": 1,
-          "unaffordableForeground": "#7a6a5c"
+          "unaffordableForeground": "#9a8a78",
+          "focusedUnaffordableForeground": "#e0c8a8"
         }
       }
     },
@@ -197,7 +199,8 @@
         },
         "ShopUpgradeButton": {
           "slot": 2,
-          "unaffordableForeground": "#7a6a5c"
+          "unaffordableForeground": "#9a8a78",
+          "focusedUnaffordableForeground": "#e0c8a8"
         }
       }
     },
@@ -228,7 +231,8 @@
         },
         "ShopUpgradeButton": {
           "slot": 3,
-          "unaffordableForeground": "#7a6a5c"
+          "unaffordableForeground": "#9a8a78",
+          "focusedUnaffordableForeground": "#e0c8a8"
         }
       }
     },
@@ -259,7 +263,8 @@
         },
         "ShopUpgradeButton": {
           "slot": 4,
-          "unaffordableForeground": "#7a6a5c"
+          "unaffordableForeground": "#9a8a78",
+          "focusedUnaffordableForeground": "#e0c8a8"
         }
       }
     },
@@ -290,7 +295,8 @@
         },
         "ShopUpgradeButton": {
           "slot": 5,
-          "unaffordableForeground": "#7a6a5c"
+          "unaffordableForeground": "#9a8a78",
+          "focusedUnaffordableForeground": "#e0c8a8"
         }
       }
     },
@@ -321,7 +327,8 @@
         },
         "ShopUpgradeButton": {
           "slot": 6,
-          "unaffordableForeground": "#7a6a5c"
+          "unaffordableForeground": "#9a8a78",
+          "focusedUnaffordableForeground": "#e0c8a8"
         }
       }
     },

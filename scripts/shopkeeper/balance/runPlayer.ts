@@ -121,7 +121,7 @@ export class RunPlayer {
         this.evenings++;
         for (let upgrade = this.wantedUpgrade(); upgrade !== undefined; upgrade = this.wantedUpgrade()) {
             const {name} = this.config.upgrades[upgrade];
-            if (buyUpgrade(this.world, upgrade) !== UpgradeOutcome.Bought) throw new Error(`the ${this.job.settings.policy} policy could not buy ${name}: ${this.state.message}`);
+            if (buyUpgrade(this.world, upgrade) !== UpgradeOutcome.Bought) throw new Error(`the ${this.job.settings.policy} policy could not buy ${name}: ${this.state.upgradeNotice}`);
             this.upgrades.push({name, day: this.state.day});
         }
         openNextDay(this.world);
