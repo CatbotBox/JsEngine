@@ -5,7 +5,8 @@ import {HostedWorld} from "@jsengine/engine/hostedWorlds";
 import {RunOptions, TASK_SYSTEMS} from "@jsengine/engine/tasks";
 import {FakeProjectWorldSession} from "../../model/fakeProjectWorldSession";
 import {EditorAppProject} from "./editorAppProject";
-import {EditorAppProjectHostingSystem, PROJECT_WORLD_ENTITY_NAME, PROJECT_WORLD_RUN_MODE} from "./projectWorldHosting";
+import {PROJECT_WORLD_RUN_MODE} from "../../model/projectWorldSession";
+import {EditorAppProjectHostingSystem, PROJECT_WORLD_ENTITY_NAME} from "./projectWorldHosting";
 
 function hostingWorld(): {readonly world: World, readonly session: FakeProjectWorldSession} {
     const world = new World({platform: new MemoryPlatform()});

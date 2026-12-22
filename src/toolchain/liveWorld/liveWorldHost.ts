@@ -7,6 +7,7 @@ import type {OpenedProjectWorld} from "../../editor/model/projectWorldOpening";
 import {ProjectWorldFrames} from "../../editor/model/projectWorldFrames";
 import {projectWorldTargetChoice} from "../../editor/model/projectWorldTargets";
 import {ProjectWorldWorker} from "../../editor/model/projectWorldWorker";
+import {FREE_RUNNING} from "../../engine/tasks/runOptions";
 import {createTerminalProjectServer, terminalProjectWorldHost} from "../launch/terminalEditorHost";
 import {AUTHORIZATION_HEADER, bearerOf, isLiveWorldCall, LIVE_WORLD_HOSTNAME} from "./liveWorldProtocol";
 import type {LiveWorldAnswer, LiveWorldCall, LiveWorldStatus} from "./liveWorldProtocol";
@@ -111,6 +112,7 @@ export class LiveWorldHost {
         frames.show(SURFACES[backend].width, SURFACES[backend].height);
         this.world = await ProjectWorldWorker.start({
             workerUrl: opened.workerUrl,
+            runMode: FREE_RUNNING,
             files: opened.files,
             fetch: host.fetch,
             frames,

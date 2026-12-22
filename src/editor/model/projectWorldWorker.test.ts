@@ -1,4 +1,5 @@
 import {describe, expect, test} from "../../engine/testing/harness";
+import {POLLED_ONCE} from "../../engine/tasks/runOptions";
 import type {RenderBackendKind} from "../../engine/rendering/renderBackend";
 import {FETCH_RELAY_MESSAGE_TYPE} from "../project/fetchRelayProtocol";
 import type {RelayableFetch, RelayableResponse} from "../project/fetchRelayServing";
@@ -104,6 +105,7 @@ function startWorld(frames: ProjectWorldFrames = new ProjectWorldFrames("pixels"
     const fetches: FetchCall[] = [];
     const start: ProjectWorldWorkerStart = {
         workerUrl: WORKER_URL,
+        runMode: POLLED_ONCE,
         files: oneFileProject(),
         fetch: recordingFetch(fetches),
         frames,
@@ -141,10 +143,10 @@ describe("ProjectWorldWorker (an edited project's editor worker feeding a world 
     test("spawns the build's worker, sends init with the view's surface (hidden until shown), serves its files and answers once it is ready", async () => {
         const {worker, starting} = startWorld();
         expect(worker.url).toBe(WORKER_URL);
-        expect(worker.posted).toEqual([{type: "init", surface: HIDDEN_PIXELS}]);
+        expect(worker.posted).toEqual([{type: "init", surface: HIDDEN_PIXELS, runMode: POLLED_ONCE}]);
         await nextTask();
         expect(worker.posted).toEqual([
-            {type: "init", surface: HIDDEN_PIXELS},
+            {type: "init", surface: HIDDEN_PIXELS, runMode: POLLED_ONCE},
             {type: PROJECT_FILES_MESSAGE_TYPE, kind: "listing", files: [{path: SCENE_PATH, size: SCENE_ENTRY.size, mtimeMs: SCENE_ENTRY.mtimeMs}]},
         ]);
         worker.ready();
@@ -156,14 +158,14 @@ describe("ProjectWorldWorker (an edited project's editor worker feeding a world 
 
     test("a cells view gets a cell surface; a gpu view asks for bitmap frames before init, then gets a pixel surface and a canvas at least 1 px wide", async () => {
         const cells = startWorld(framesOf("cells"));
-        expect(cells.worker.posted[0]).toEqual({type: "init", surface: HIDDEN_CELLS});
+        expect(cells.worker.posted[0]).toEqual({type: "init", surface: HIDDEN_CELLS, runMode: POLLED_ONCE});
         expect(cells.canvases).toEqual([]);
         cells.worker.ready();
         (await cells.starting).dispose();
         const hidden = startWorld(framesOf("gpu"));
         expect(hidden.worker.posted.slice(0, 2)).toEqual([
             {type: GAME_VIEW_MESSAGE_TYPE, kind: "sendBitmaps"},
-            {type: "init", surface: HIDDEN_PIXELS, canvas: FAKE_CANVAS},
+            {type: "init", surface: HIDDEN_PIXELS, canvas: FAKE_CANVAS, runMode: POLLED_ONCE},
         ]);
         expect(hidden.canvases).toEqual([{widthPx: SMALLEST_CANVAS_PX, heightPx: SMALLEST_CANVAS_PX}]);
         const shownFrames = framesOf("gpu");
@@ -179,8 +181,8 @@ describe("ProjectWorldWorker (an edited project's editor worker feeding a world 
     test("a launch query rides on init, so the project's LaunchParameters see it, on every backend", async () => {
         const pixels = startWorld(framesOf("pixels"), LAUNCH_QUERY);
         const gpu = startWorld(framesOf("gpu"), LAUNCH_QUERY);
-        expect(pixels.worker.posted[0]).toEqual({type: "init", surface: HIDDEN_PIXELS, query: LAUNCH_QUERY});
-        expect(gpu.worker.posted[1]).toEqual({type: "init", surface: HIDDEN_PIXELS, canvas: FAKE_CANVAS, query: LAUNCH_QUERY});
+        expect(pixels.worker.posted[0]).toEqual({type: "init", surface: HIDDEN_PIXELS, runMode: POLLED_ONCE, query: LAUNCH_QUERY});
+        expect(gpu.worker.posted[1]).toEqual({type: "init", surface: HIDDEN_PIXELS, canvas: FAKE_CANVAS, runMode: POLLED_ONCE, query: LAUNCH_QUERY});
         pixels.worker.ready();
         gpu.worker.ready();
         (await pixels.starting).dispose();
