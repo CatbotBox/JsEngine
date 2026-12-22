@@ -1,5 +1,5 @@
 recorded with bun 1.4.4
-demo/2d terminal cells main: 320 modules, 347874 bytes minified
+demo/2d terminal cells main: 320 modules, 347909 bytes minified
   demo/2d/backend/cells/demo2dCellsControlsSystem.ts
   demo/2d/generated/blueprints/playerMovement.ts
   demo/2d/generated/config.ts
@@ -1459,7 +1459,7 @@ demo/2d web gpu worker: 384 modules, 451081 bytes minified
   src/hosts/web/worldWorker.ts
   src/hosts/web/worldWorkerPlatform.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/3d terminal cells main: 424 modules, 522770 bytes minified
+demo/3d terminal cells main: 424 modules, 522805 bytes minified
   demo/3d/backend/cells/demo3dCellsControlsSystem.ts
   demo/3d/generated/config.ts
   demo/3d/generated/game.ts
@@ -3313,7 +3313,7 @@ demo/3d web gpu worker: 495 modules, 639237 bytes minified
   src/hosts/web/worldWorker.ts
   src/hosts/web/worldWorkerPlatform.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/swarm terminal cells main: 757 modules, 882963 bytes minified
+demo/swarm terminal cells main: 757 modules, 882998 bytes minified
   demo/swarm/generated/config.ts
   demo/swarm/generated/game.ts
   demo/swarm/generated/inputActions.ts
@@ -6615,7 +6615,7 @@ demo/swarm web gpu worker: 831 modules, 992799 bytes minified
   src/hosts/web/worldWorker.ts
   src/hosts/web/worldWorkerPlatform.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/widgets terminal cells main: 652 modules, 683890 bytes minified
+demo/widgets terminal cells main: 652 modules, 683925 bytes minified
   demo/widgets/generated/blueprints/galleryOpacitySlider.ts
   demo/widgets/generated/blueprints/galleryTweenButton.ts
   demo/widgets/generated/game.ts
@@ -9411,7 +9411,7 @@ demo/widgets web gpu worker: 716 modules, 781285 bytes minified
   src/hosts/web/worldWorker.ts
   src/hosts/web/worldWorkerPlatform.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/audio terminal cells main: 291 modules, 337794 bytes minified
+demo/audio terminal cells main: 291 modules, 337829 bytes minified
   demo/audio/generated/game.ts
   demo/audio/generated/main.terminal.ts
   demo/audio/generated/schemas.cells.ts
@@ -10755,7 +10755,7 @@ demo/audio web gpu worker: 357 modules, 441640 bytes minified
   src/hosts/web/worldWorker.ts
   src/hosts/web/worldWorkerPlatform.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/marble terminal cells main: 614 modules, 765405 bytes minified
+demo/marble terminal cells main: 614 modules, 765440 bytes minified
   demo/marble/generated/config.ts
   demo/marble/generated/game.ts
   demo/marble/generated/inputActions.ts
@@ -13496,7 +13496,7 @@ demo/marble web gpu worker: 695 modules, 888232 bytes minified
   src/hosts/web/worldWorker.ts
   src/hosts/web/worldWorkerPlatform.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/shopkeeper terminal cells main: 512 modules, 547418 bytes minified
+demo/shopkeeper terminal cells main: 512 modules, 547453 bytes minified
   demo/shopkeeper/generated/config.ts
   demo/shopkeeper/generated/game.ts
   demo/shopkeeper/generated/inputActions.ts
@@ -15750,7 +15750,7 @@ demo/shopkeeper web gpu worker: 581 modules, 653936 bytes minified
   src/hosts/web/worldWorker.ts
   src/hosts/web/worldWorkerPlatform.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/tanks terminal cells main: 749 modules, 930453 bytes minified
+demo/tanks terminal cells main: 750 modules, 932882 bytes minified
   demo/tanks/generated/config.ts
   demo/tanks/generated/game.ts
   demo/tanks/generated/inputActions.ts
@@ -15886,6 +15886,7 @@ demo/tanks terminal cells main: 749 modules, 930453 bytes minified
   demo/tanks/scripts/ui/tips/tipsSystem.ts
   demo/tanks/scripts/ui/title/titleAttractSystem.ts
   demo/tanks/scripts/ui/title/titleComponents.ts
+  demo/tanks/scripts/ui/title/titleLogoImage.ts
   demo/tanks/scripts/ui/title/titleMenu.ts
   demo/tanks/scripts/ui/title/titleMenuSystem.ts
   demo/tanks/scripts/ui/title/titleTextSystem.ts
@@ -16562,7 +16563,7 @@ demo/tanks web cells page: 55 modules, 75042 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/tanks web cells worker: 737 modules, 921543 bytes minified
+demo/tanks web cells worker: 738 modules, 923934 bytes minified
   demo/tanks/generated/config.ts
   demo/tanks/generated/game.ts
   demo/tanks/generated/inputActions.ts
@@ -16698,6 +16699,7 @@ demo/tanks web cells worker: 737 modules, 921543 bytes minified
   demo/tanks/scripts/ui/tips/tipsSystem.ts
   demo/tanks/scripts/ui/title/titleAttractSystem.ts
   demo/tanks/scripts/ui/title/titleComponents.ts
+  demo/tanks/scripts/ui/title/titleLogoImage.ts
   demo/tanks/scripts/ui/title/titleMenu.ts
   demo/tanks/scripts/ui/title/titleMenuSystem.ts
   demo/tanks/scripts/ui/title/titleTextSystem.ts
@@ -17356,7 +17358,7 @@ demo/tanks web pixels page: 55 modules, 68559 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/tanks web pixels worker: 768 modules, 945463 bytes minified
+demo/tanks web pixels worker: 769 modules, 947852 bytes minified
   demo/tanks/backend/pixels/tanksPixelsFitSystem.ts
   demo/tanks/generated/config.ts
   demo/tanks/generated/game.ts
@@ -17493,6 +17495,7 @@ demo/tanks web pixels worker: 768 modules, 945463 bytes minified
   demo/tanks/scripts/ui/tips/tipsSystem.ts
   demo/tanks/scripts/ui/title/titleAttractSystem.ts
   demo/tanks/scripts/ui/title/titleComponents.ts
+  demo/tanks/scripts/ui/title/titleLogoImage.ts
   demo/tanks/scripts/ui/title/titleMenu.ts
   demo/tanks/scripts/ui/title/titleMenuSystem.ts
   demo/tanks/scripts/ui/title/titleTextSystem.ts
@@ -18182,7 +18185,7 @@ demo/tanks web gpu page: 56 modules, 70185 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/tanks web gpu worker: 824 modules, 1040107 bytes minified
+demo/tanks web gpu worker: 825 modules, 1042503 bytes minified
   demo/tanks/backend/gpu/tanksGpuFitSystem.ts
   demo/tanks/generated/config.ts
   demo/tanks/generated/game.ts
@@ -18319,6 +18322,7 @@ demo/tanks web gpu worker: 824 modules, 1040107 bytes minified
   demo/tanks/scripts/ui/tips/tipsSystem.ts
   demo/tanks/scripts/ui/title/titleAttractSystem.ts
   demo/tanks/scripts/ui/title/titleComponents.ts
+  demo/tanks/scripts/ui/title/titleLogoImage.ts
   demo/tanks/scripts/ui/title/titleMenu.ts
   demo/tanks/scripts/ui/title/titleMenuSystem.ts
   demo/tanks/scripts/ui/title/titleTextSystem.ts
@@ -19007,7 +19011,7 @@ demo/tanks web gpu worker: 824 modules, 1040107 bytes minified
   src/hosts/web/worldWorker.ts
   src/hosts/web/worldWorkerPlatform.ts
   src/hosts/web/worldWorkerProtocol.ts
-src/editor/app terminal cells main: 1279 modules, 1639134 bytes minified
+src/editor/app terminal cells main: 1279 modules, 1639169 bytes minified
   src/backends/cells/2d/spriteCellPassSettings.ts
   src/backends/cells/2d/spriteCellRasterizer.ts
   src/backends/cells/caretGlyphColor.ts
