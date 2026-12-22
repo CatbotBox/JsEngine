@@ -5,7 +5,7 @@ import type {EntityWriteOptions} from "./entityWriteOptions";
 export type ComponentCtor<T extends Component> = new (...args: any[]) => T;
 
 type ComponentStatics = typeof Component;
-type OnAttached = NonNullable<ComponentStatics["onAttached"]>;
+type AddCompanions = NonNullable<ComponentStatics["addCompanions"]>;
 
 const OBJECT_BACKED_F32_WIDTH = 0;
 const NO_REQUIREMENTS: readonly ComponentCtor<Component>[] = [];
@@ -26,7 +26,7 @@ export class ComponentType<C extends Component = Component> {
 
     private _hasCompanions: boolean | undefined;
     private _requires: readonly ComponentCtor<Component>[] = NO_REQUIREMENTS;
-    private _onAttached: OnAttached | undefined;
+    private _addCompanions: AddCompanions | undefined;
 
     private constructor(public readonly ctor: ComponentCtor<C>) {
         this.f32Width = (ctor as unknown as { f32Width?: number }).f32Width ?? OBJECT_BACKED_F32_WIDTH;
@@ -50,8 +50,8 @@ export class ComponentType<C extends Component = Component> {
         return this.hasCompanions ? this._requires : NO_REQUIREMENTS;
     }
 
-    public get onAttached(): OnAttached | undefined {
-        return this.hasCompanions ? this._onAttached : undefined;
+    public get addCompanions(): AddCompanions | undefined {
+        return this.hasCompanions ? this._addCompanions : undefined;
     }
 
     public attachCompanions(entity: Entity, component: C, entityManager: EntityWriteOptions): void {
@@ -59,14 +59,14 @@ export class ComponentType<C extends Component = Component> {
         const requires = this._requires;
         if (requires.length === 1) entityManager.addComponent(entity, construct(requires[0]));
         else if (requires.length > 1) entityManager.addComponents(entity, requires.map(construct));
-        this._onAttached?.call(this.ctor, entity, component, entityManager);
+        this._addCompanions?.call(this.ctor, entity, component, entityManager);
     }
 
     private readCompanions(): boolean {
         const statics = this.ctor as unknown as ComponentStatics;
         this._requires = statics.requires ?? NO_REQUIREMENTS;
-        this._onAttached = statics.onAttached;
-        return this._hasCompanions = this._requires.length > 0 || this._onAttached !== undefined;
+        this._addCompanions = statics.addCompanions;
+        return this._hasCompanions = this._requires.length > 0 || this._addCompanions !== undefined;
     }
 }
 
