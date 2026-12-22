@@ -15750,7 +15750,7 @@ demo/shopkeeper web gpu worker: 581 modules, 653936 bytes minified
   src/hosts/web/worldWorker.ts
   src/hosts/web/worldWorkerPlatform.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/tanks terminal cells main: 756 modules, 943312 bytes minified
+demo/tanks terminal cells main: 771 modules, 958296 bytes minified
   demo/tanks/generated/config.ts
   demo/tanks/generated/game.ts
   demo/tanks/generated/inputActions.ts
@@ -15801,6 +15801,7 @@ demo/tanks terminal cells main: 756 modules, 943312 bytes minified
   demo/tanks/scripts/fx/tankJuiceSystem.ts
   demo/tanks/scripts/fx/tankStatusEventsSystem.ts
   demo/tanks/scripts/hud/bannerSystem.ts
+  demo/tanks/scripts/hud/botCallouts.ts
   demo/tanks/scripts/hud/controlHints.ts
   demo/tanks/scripts/hud/hudComponents.ts
   demo/tanks/scripts/hud/hudLinesSystem.ts
@@ -15836,6 +15837,8 @@ demo/tanks terminal cells main: 756 modules, 943312 bytes minified
   demo/tanks/scripts/progress/calendarDate.ts
   demo/tanks/scripts/progress/campaignProgress.ts
   demo/tanks/scripts/progress/highScores.ts
+  demo/tanks/scripts/progress/lifetimeStats.ts
+  demo/tanks/scripts/progress/lifetimeStatsSystem.ts
   demo/tanks/scripts/progress/progress.ts
   demo/tanks/scripts/progress/progressLoading.ts
   demo/tanks/scripts/progress/progressSystem.ts
@@ -15855,6 +15858,9 @@ demo/tanks terminal cells main: 756 modules, 943312 bytes minified
   demo/tanks/scripts/tankDriveSystem.ts
   demo/tanks/scripts/tankKinds.ts
   demo/tanks/scripts/tankWeaponSystem.ts
+  demo/tanks/scripts/ui/controls/controlsComponents.ts
+  demo/tanks/scripts/ui/controls/controlsPage.ts
+  demo/tanks/scripts/ui/controls/controlsText.ts
   demo/tanks/scripts/ui/coop/addressPicker.ts
   demo/tanks/scripts/ui/coop/coopAddressInput.ts
   demo/tanks/scripts/ui/coop/coopComponents.ts
@@ -15874,6 +15880,7 @@ demo/tanks terminal cells main: 756 modules, 943312 bytes minified
   demo/tanks/scripts/ui/menu/menuComponents.ts
   demo/tanks/scripts/ui/menu/menuInput.ts
   demo/tanks/scripts/ui/menu/menuNavigator.ts
+  demo/tanks/scripts/ui/menu/menuPage.ts
   demo/tanks/scripts/ui/menu/menuSounds.ts
   demo/tanks/scripts/ui/menu/spawnedMenus.ts
   demo/tanks/scripts/ui/pause/pauseMenuSystem.ts
@@ -15882,12 +15889,16 @@ demo/tanks terminal cells main: 756 modules, 943312 bytes minified
   demo/tanks/scripts/ui/records/recordsText.ts
   demo/tanks/scripts/ui/records/resetConfirm.ts
   demo/tanks/scripts/ui/results/resultsMenuSystem.ts
+  demo/tanks/scripts/ui/settings/fullscreenRow.ts
   demo/tanks/scripts/ui/settings/savedSettings.ts
   demo/tanks/scripts/ui/settings/settingPath.ts
   demo/tanks/scripts/ui/settings/settingWidgets.ts
   demo/tanks/scripts/ui/settings/settingsComponents.ts
   demo/tanks/scripts/ui/settings/settingsMenu.ts
   demo/tanks/scripts/ui/settings/settingsMenuSystem.ts
+  demo/tanks/scripts/ui/stats/statsComponents.ts
+  demo/tanks/scripts/ui/stats/statsPage.ts
+  demo/tanks/scripts/ui/stats/statsText.ts
   demo/tanks/scripts/ui/tips/tipsSystem.ts
   demo/tanks/scripts/ui/title/titleAttractSystem.ts
   demo/tanks/scripts/ui/title/titleComponents.ts
@@ -16019,6 +16030,10 @@ demo/tanks terminal cells main: 756 modules, 943312 bytes minified
   src/engine/hostCommands/hostCommandPlaybackGroup.ts
   src/engine/hostCommands/hostCommandReader.ts
   src/engine/hostCommands/hostCommands.ts
+  src/engine/hostWindow/hostWindow.ts
+  src/engine/hostWindow/hostWindowCommands.ts
+  src/engine/hostWindow/hostWindowSystem.ts
+  src/engine/hostWindow/hostWindowSystems.ts
   src/engine/input/gamepadActions.ts
   src/engine/input/gamepadAxis.ts
   src/engine/input/gamepadButton.ts
@@ -16513,7 +16528,7 @@ demo/tanks web all bootstrap: 5 modules, 1846 bytes minified
   src/hosts/web/devReload.ts
   src/hosts/web/pageQueryParameters.ts
   src/hosts/web/renderBackendBootstrap.ts
-demo/tanks web cells page: 55 modules, 75042 bytes minified
+demo/tanks web cells page: 60 modules, 77910 bytes minified
   demo/tanks/generated/main.web-cells.ts
   src/backends/cells/canvas/canvasCellColors.ts
   src/backends/cells/canvas/canvasCellPresenter.ts
@@ -16525,6 +16540,8 @@ demo/tanks web cells page: 55 modules, 75042 bytes minified
   src/engine/hostCommands/hostCommandBatch.ts
   src/engine/hostCommands/hostCommandReader.ts
   src/engine/hostWindow/desktopWindowRoutes.ts
+  src/engine/hostWindow/hostWindowCommandDecoding.ts
+  src/engine/hostWindow/hostWindowCommands.ts
   src/engine/input/gamepadCommandDecoding.ts
   src/engine/input/gamepadCommands.ts
   src/engine/input/gamepadSettings.ts
@@ -16542,6 +16559,7 @@ demo/tanks web cells page: 55 modules, 75042 bytes minified
   src/engine/rendering/packedRgb.ts
   src/engine/rendering/textColor.ts
   src/engine/rendering/textColorPalette.ts
+  src/engine/saveData/desktopSaveDataRoutes.ts
   src/engine/ui/input/uiPointerShape.ts
   src/hosts/web/audioCommandValidation.ts
   src/hosts/web/canvasDisplayShell.ts
@@ -16555,6 +16573,7 @@ demo/tanks web cells page: 55 modules, 75042 bytes minified
   src/hosts/web/gamepadPageFeature.ts
   src/hosts/web/gpuDeviceLostReload.ts
   src/hosts/web/hostCommandRouter.ts
+  src/hosts/web/hostWindowPage.ts
   src/hosts/web/pageQueryParameters.ts
   src/hosts/web/touchControlsOverlay.ts
   src/hosts/web/touchControlsPageFeature.ts
@@ -16566,10 +16585,11 @@ demo/tanks web cells page: 55 modules, 75042 bytes minified
   src/hosts/web/touchTiltToggle.ts
   src/hosts/web/webAudioPageFeature.ts
   src/hosts/web/webAudioPlayer.ts
+  src/hosts/web/windowPageFeature.ts
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/tanks web cells worker: 744 modules, 934341 bytes minified
+demo/tanks web cells worker: 759 modules, 949311 bytes minified
   demo/tanks/generated/config.ts
   demo/tanks/generated/game.ts
   demo/tanks/generated/inputActions.ts
@@ -16620,6 +16640,7 @@ demo/tanks web cells worker: 744 modules, 934341 bytes minified
   demo/tanks/scripts/fx/tankJuiceSystem.ts
   demo/tanks/scripts/fx/tankStatusEventsSystem.ts
   demo/tanks/scripts/hud/bannerSystem.ts
+  demo/tanks/scripts/hud/botCallouts.ts
   demo/tanks/scripts/hud/controlHints.ts
   demo/tanks/scripts/hud/hudComponents.ts
   demo/tanks/scripts/hud/hudLinesSystem.ts
@@ -16655,6 +16676,8 @@ demo/tanks web cells worker: 744 modules, 934341 bytes minified
   demo/tanks/scripts/progress/calendarDate.ts
   demo/tanks/scripts/progress/campaignProgress.ts
   demo/tanks/scripts/progress/highScores.ts
+  demo/tanks/scripts/progress/lifetimeStats.ts
+  demo/tanks/scripts/progress/lifetimeStatsSystem.ts
   demo/tanks/scripts/progress/progress.ts
   demo/tanks/scripts/progress/progressLoading.ts
   demo/tanks/scripts/progress/progressSystem.ts
@@ -16674,6 +16697,9 @@ demo/tanks web cells worker: 744 modules, 934341 bytes minified
   demo/tanks/scripts/tankDriveSystem.ts
   demo/tanks/scripts/tankKinds.ts
   demo/tanks/scripts/tankWeaponSystem.ts
+  demo/tanks/scripts/ui/controls/controlsComponents.ts
+  demo/tanks/scripts/ui/controls/controlsPage.ts
+  demo/tanks/scripts/ui/controls/controlsText.ts
   demo/tanks/scripts/ui/coop/addressPicker.ts
   demo/tanks/scripts/ui/coop/coopAddressInput.ts
   demo/tanks/scripts/ui/coop/coopComponents.ts
@@ -16693,6 +16719,7 @@ demo/tanks web cells worker: 744 modules, 934341 bytes minified
   demo/tanks/scripts/ui/menu/menuComponents.ts
   demo/tanks/scripts/ui/menu/menuInput.ts
   demo/tanks/scripts/ui/menu/menuNavigator.ts
+  demo/tanks/scripts/ui/menu/menuPage.ts
   demo/tanks/scripts/ui/menu/menuSounds.ts
   demo/tanks/scripts/ui/menu/spawnedMenus.ts
   demo/tanks/scripts/ui/pause/pauseMenuSystem.ts
@@ -16701,12 +16728,16 @@ demo/tanks web cells worker: 744 modules, 934341 bytes minified
   demo/tanks/scripts/ui/records/recordsText.ts
   demo/tanks/scripts/ui/records/resetConfirm.ts
   demo/tanks/scripts/ui/results/resultsMenuSystem.ts
+  demo/tanks/scripts/ui/settings/fullscreenRow.ts
   demo/tanks/scripts/ui/settings/savedSettings.ts
   demo/tanks/scripts/ui/settings/settingPath.ts
   demo/tanks/scripts/ui/settings/settingWidgets.ts
   demo/tanks/scripts/ui/settings/settingsComponents.ts
   demo/tanks/scripts/ui/settings/settingsMenu.ts
   demo/tanks/scripts/ui/settings/settingsMenuSystem.ts
+  demo/tanks/scripts/ui/stats/statsComponents.ts
+  demo/tanks/scripts/ui/stats/statsPage.ts
+  demo/tanks/scripts/ui/stats/statsText.ts
   demo/tanks/scripts/ui/tips/tipsSystem.ts
   demo/tanks/scripts/ui/title/titleAttractSystem.ts
   demo/tanks/scripts/ui/title/titleComponents.ts
@@ -16836,6 +16867,10 @@ demo/tanks web cells worker: 744 modules, 934341 bytes minified
   src/engine/hostCommands/hostCommandPlaybackGroup.ts
   src/engine/hostCommands/hostCommandReader.ts
   src/engine/hostCommands/hostCommands.ts
+  src/engine/hostWindow/hostWindow.ts
+  src/engine/hostWindow/hostWindowCommands.ts
+  src/engine/hostWindow/hostWindowSystem.ts
+  src/engine/hostWindow/hostWindowSystems.ts
   src/engine/input/gamepadActions.ts
   src/engine/input/gamepadAxis.ts
   src/engine/input/gamepadButton.ts
@@ -17314,7 +17349,7 @@ demo/tanks web cells worker: 744 modules, 934341 bytes minified
   src/hosts/web/worldWorker.ts
   src/hosts/web/worldWorkerPlatform.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/tanks web pixels page: 55 modules, 68559 bytes minified
+demo/tanks web pixels page: 60 modules, 71424 bytes minified
   demo/tanks/generated/main.web-pixels.ts
   src/backends/cells/cellFrame.ts
   src/backends/pixels/canvas/canvasPixelPresenter.ts
@@ -17325,6 +17360,8 @@ demo/tanks web pixels page: 55 modules, 68559 bytes minified
   src/engine/hostCommands/hostCommandBatch.ts
   src/engine/hostCommands/hostCommandReader.ts
   src/engine/hostWindow/desktopWindowRoutes.ts
+  src/engine/hostWindow/hostWindowCommandDecoding.ts
+  src/engine/hostWindow/hostWindowCommands.ts
   src/engine/input/gamepadCommandDecoding.ts
   src/engine/input/gamepadCommands.ts
   src/engine/input/gamepadSettings.ts
@@ -17342,6 +17379,7 @@ demo/tanks web pixels page: 55 modules, 68559 bytes minified
   src/engine/rendering/packedRgb.ts
   src/engine/rendering/pixelScale.ts
   src/engine/rendering/textColor.ts
+  src/engine/saveData/desktopSaveDataRoutes.ts
   src/engine/ui/input/uiPointerShape.ts
   src/hosts/web/audioCommandValidation.ts
   src/hosts/web/canvasDisplayShell.ts
@@ -17355,6 +17393,7 @@ demo/tanks web pixels page: 55 modules, 68559 bytes minified
   src/hosts/web/gamepadPageFeature.ts
   src/hosts/web/gpuDeviceLostReload.ts
   src/hosts/web/hostCommandRouter.ts
+  src/hosts/web/hostWindowPage.ts
   src/hosts/web/pageQueryParameters.ts
   src/hosts/web/pixelCanvasDisplay.ts
   src/hosts/web/touchControlsOverlay.ts
@@ -17367,10 +17406,11 @@ demo/tanks web pixels page: 55 modules, 68559 bytes minified
   src/hosts/web/touchTiltToggle.ts
   src/hosts/web/webAudioPageFeature.ts
   src/hosts/web/webAudioPlayer.ts
+  src/hosts/web/windowPageFeature.ts
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/tanks web pixels worker: 775 modules, 958294 bytes minified
+demo/tanks web pixels worker: 790 modules, 973296 bytes minified
   demo/tanks/backend/pixels/tanksPixelsFitSystem.ts
   demo/tanks/generated/config.ts
   demo/tanks/generated/game.ts
@@ -17422,6 +17462,7 @@ demo/tanks web pixels worker: 775 modules, 958294 bytes minified
   demo/tanks/scripts/fx/tankJuiceSystem.ts
   demo/tanks/scripts/fx/tankStatusEventsSystem.ts
   demo/tanks/scripts/hud/bannerSystem.ts
+  demo/tanks/scripts/hud/botCallouts.ts
   demo/tanks/scripts/hud/controlHints.ts
   demo/tanks/scripts/hud/hudComponents.ts
   demo/tanks/scripts/hud/hudLinesSystem.ts
@@ -17457,6 +17498,8 @@ demo/tanks web pixels worker: 775 modules, 958294 bytes minified
   demo/tanks/scripts/progress/calendarDate.ts
   demo/tanks/scripts/progress/campaignProgress.ts
   demo/tanks/scripts/progress/highScores.ts
+  demo/tanks/scripts/progress/lifetimeStats.ts
+  demo/tanks/scripts/progress/lifetimeStatsSystem.ts
   demo/tanks/scripts/progress/progress.ts
   demo/tanks/scripts/progress/progressLoading.ts
   demo/tanks/scripts/progress/progressSystem.ts
@@ -17476,6 +17519,9 @@ demo/tanks web pixels worker: 775 modules, 958294 bytes minified
   demo/tanks/scripts/tankDriveSystem.ts
   demo/tanks/scripts/tankKinds.ts
   demo/tanks/scripts/tankWeaponSystem.ts
+  demo/tanks/scripts/ui/controls/controlsComponents.ts
+  demo/tanks/scripts/ui/controls/controlsPage.ts
+  demo/tanks/scripts/ui/controls/controlsText.ts
   demo/tanks/scripts/ui/coop/addressPicker.ts
   demo/tanks/scripts/ui/coop/coopAddressInput.ts
   demo/tanks/scripts/ui/coop/coopComponents.ts
@@ -17495,6 +17541,7 @@ demo/tanks web pixels worker: 775 modules, 958294 bytes minified
   demo/tanks/scripts/ui/menu/menuComponents.ts
   demo/tanks/scripts/ui/menu/menuInput.ts
   demo/tanks/scripts/ui/menu/menuNavigator.ts
+  demo/tanks/scripts/ui/menu/menuPage.ts
   demo/tanks/scripts/ui/menu/menuSounds.ts
   demo/tanks/scripts/ui/menu/spawnedMenus.ts
   demo/tanks/scripts/ui/pause/pauseMenuSystem.ts
@@ -17503,12 +17550,16 @@ demo/tanks web pixels worker: 775 modules, 958294 bytes minified
   demo/tanks/scripts/ui/records/recordsText.ts
   demo/tanks/scripts/ui/records/resetConfirm.ts
   demo/tanks/scripts/ui/results/resultsMenuSystem.ts
+  demo/tanks/scripts/ui/settings/fullscreenRow.ts
   demo/tanks/scripts/ui/settings/savedSettings.ts
   demo/tanks/scripts/ui/settings/settingPath.ts
   demo/tanks/scripts/ui/settings/settingWidgets.ts
   demo/tanks/scripts/ui/settings/settingsComponents.ts
   demo/tanks/scripts/ui/settings/settingsMenu.ts
   demo/tanks/scripts/ui/settings/settingsMenuSystem.ts
+  demo/tanks/scripts/ui/stats/statsComponents.ts
+  demo/tanks/scripts/ui/stats/statsPage.ts
+  demo/tanks/scripts/ui/stats/statsText.ts
   demo/tanks/scripts/ui/tips/tipsSystem.ts
   demo/tanks/scripts/ui/title/titleAttractSystem.ts
   demo/tanks/scripts/ui/title/titleComponents.ts
@@ -17653,6 +17704,10 @@ demo/tanks web pixels worker: 775 modules, 958294 bytes minified
   src/engine/hostCommands/hostCommandPlaybackGroup.ts
   src/engine/hostCommands/hostCommandReader.ts
   src/engine/hostCommands/hostCommands.ts
+  src/engine/hostWindow/hostWindow.ts
+  src/engine/hostWindow/hostWindowCommands.ts
+  src/engine/hostWindow/hostWindowSystem.ts
+  src/engine/hostWindow/hostWindowSystems.ts
   src/engine/input/gamepadActions.ts
   src/engine/input/gamepadAxis.ts
   src/engine/input/gamepadButton.ts
@@ -18146,7 +18201,7 @@ demo/tanks web pixels worker: 775 modules, 958294 bytes minified
   src/hosts/web/worldWorker.ts
   src/hosts/web/worldWorkerPlatform.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/tanks web gpu page: 56 modules, 70185 bytes minified
+demo/tanks web gpu page: 61 modules, 73050 bytes minified
   demo/tanks/generated/main.web-gpu.ts
   src/backends/cells/cellFrame.ts
   src/backends/pixels/canvas/canvasPixelPresenter.ts
@@ -18157,6 +18212,8 @@ demo/tanks web gpu page: 56 modules, 70185 bytes minified
   src/engine/hostCommands/hostCommandBatch.ts
   src/engine/hostCommands/hostCommandReader.ts
   src/engine/hostWindow/desktopWindowRoutes.ts
+  src/engine/hostWindow/hostWindowCommandDecoding.ts
+  src/engine/hostWindow/hostWindowCommands.ts
   src/engine/input/gamepadCommandDecoding.ts
   src/engine/input/gamepadCommands.ts
   src/engine/input/gamepadSettings.ts
@@ -18174,6 +18231,7 @@ demo/tanks web gpu page: 56 modules, 70185 bytes minified
   src/engine/rendering/packedRgb.ts
   src/engine/rendering/pixelScale.ts
   src/engine/rendering/textColor.ts
+  src/engine/saveData/desktopSaveDataRoutes.ts
   src/engine/ui/input/uiPointerShape.ts
   src/hosts/web/audioCommandValidation.ts
   src/hosts/web/canvasDisplayShell.ts
@@ -18188,6 +18246,7 @@ demo/tanks web gpu page: 56 modules, 70185 bytes minified
   src/hosts/web/gpuCanvasDisplay.ts
   src/hosts/web/gpuDeviceLostReload.ts
   src/hosts/web/hostCommandRouter.ts
+  src/hosts/web/hostWindowPage.ts
   src/hosts/web/pageQueryParameters.ts
   src/hosts/web/pixelCanvasDisplay.ts
   src/hosts/web/touchControlsOverlay.ts
@@ -18200,10 +18259,11 @@ demo/tanks web gpu page: 56 modules, 70185 bytes minified
   src/hosts/web/touchTiltToggle.ts
   src/hosts/web/webAudioPageFeature.ts
   src/hosts/web/webAudioPlayer.ts
+  src/hosts/web/windowPageFeature.ts
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/tanks web gpu worker: 831 modules, 1052933 bytes minified
+demo/tanks web gpu worker: 846 modules, 1067947 bytes minified
   demo/tanks/backend/gpu/tanksGpuFitSystem.ts
   demo/tanks/generated/config.ts
   demo/tanks/generated/game.ts
@@ -18255,6 +18315,7 @@ demo/tanks web gpu worker: 831 modules, 1052933 bytes minified
   demo/tanks/scripts/fx/tankJuiceSystem.ts
   demo/tanks/scripts/fx/tankStatusEventsSystem.ts
   demo/tanks/scripts/hud/bannerSystem.ts
+  demo/tanks/scripts/hud/botCallouts.ts
   demo/tanks/scripts/hud/controlHints.ts
   demo/tanks/scripts/hud/hudComponents.ts
   demo/tanks/scripts/hud/hudLinesSystem.ts
@@ -18290,6 +18351,8 @@ demo/tanks web gpu worker: 831 modules, 1052933 bytes minified
   demo/tanks/scripts/progress/calendarDate.ts
   demo/tanks/scripts/progress/campaignProgress.ts
   demo/tanks/scripts/progress/highScores.ts
+  demo/tanks/scripts/progress/lifetimeStats.ts
+  demo/tanks/scripts/progress/lifetimeStatsSystem.ts
   demo/tanks/scripts/progress/progress.ts
   demo/tanks/scripts/progress/progressLoading.ts
   demo/tanks/scripts/progress/progressSystem.ts
@@ -18309,6 +18372,9 @@ demo/tanks web gpu worker: 831 modules, 1052933 bytes minified
   demo/tanks/scripts/tankDriveSystem.ts
   demo/tanks/scripts/tankKinds.ts
   demo/tanks/scripts/tankWeaponSystem.ts
+  demo/tanks/scripts/ui/controls/controlsComponents.ts
+  demo/tanks/scripts/ui/controls/controlsPage.ts
+  demo/tanks/scripts/ui/controls/controlsText.ts
   demo/tanks/scripts/ui/coop/addressPicker.ts
   demo/tanks/scripts/ui/coop/coopAddressInput.ts
   demo/tanks/scripts/ui/coop/coopComponents.ts
@@ -18328,6 +18394,7 @@ demo/tanks web gpu worker: 831 modules, 1052933 bytes minified
   demo/tanks/scripts/ui/menu/menuComponents.ts
   demo/tanks/scripts/ui/menu/menuInput.ts
   demo/tanks/scripts/ui/menu/menuNavigator.ts
+  demo/tanks/scripts/ui/menu/menuPage.ts
   demo/tanks/scripts/ui/menu/menuSounds.ts
   demo/tanks/scripts/ui/menu/spawnedMenus.ts
   demo/tanks/scripts/ui/pause/pauseMenuSystem.ts
@@ -18336,12 +18403,16 @@ demo/tanks web gpu worker: 831 modules, 1052933 bytes minified
   demo/tanks/scripts/ui/records/recordsText.ts
   demo/tanks/scripts/ui/records/resetConfirm.ts
   demo/tanks/scripts/ui/results/resultsMenuSystem.ts
+  demo/tanks/scripts/ui/settings/fullscreenRow.ts
   demo/tanks/scripts/ui/settings/savedSettings.ts
   demo/tanks/scripts/ui/settings/settingPath.ts
   demo/tanks/scripts/ui/settings/settingWidgets.ts
   demo/tanks/scripts/ui/settings/settingsComponents.ts
   demo/tanks/scripts/ui/settings/settingsMenu.ts
   demo/tanks/scripts/ui/settings/settingsMenuSystem.ts
+  demo/tanks/scripts/ui/stats/statsComponents.ts
+  demo/tanks/scripts/ui/stats/statsPage.ts
+  demo/tanks/scripts/ui/stats/statsText.ts
   demo/tanks/scripts/ui/tips/tipsSystem.ts
   demo/tanks/scripts/ui/title/titleAttractSystem.ts
   demo/tanks/scripts/ui/title/titleComponents.ts
@@ -18530,6 +18601,10 @@ demo/tanks web gpu worker: 831 modules, 1052933 bytes minified
   src/engine/hostCommands/hostCommandPlaybackGroup.ts
   src/engine/hostCommands/hostCommandReader.ts
   src/engine/hostCommands/hostCommands.ts
+  src/engine/hostWindow/hostWindow.ts
+  src/engine/hostWindow/hostWindowCommands.ts
+  src/engine/hostWindow/hostWindowSystem.ts
+  src/engine/hostWindow/hostWindowSystems.ts
   src/engine/input/gamepadActions.ts
   src/engine/input/gamepadAxis.ts
   src/engine/input/gamepadButton.ts
