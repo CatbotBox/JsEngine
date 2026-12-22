@@ -79,7 +79,6 @@
       "buttonColor": "textColor",
       "setHeadingText": "string",
       "setLockedText": "string",
-      "blankRowColor": "textColor",
       "playLabel": "string",
       "continueLabel": "string",
       "playDetailText": "string",
@@ -782,9 +781,6 @@
       "buttonColor": "default",
       "setHeadingText": "< {name} >",
       "setLockedText": "Clear {level} to open {set}",
-      "blankRowColor": {
-        "palette": 0
-      },
       "playLabel": "Play",
       "continueLabel": "Continue",
       "playDetailText": "Next: {number} {name}",
