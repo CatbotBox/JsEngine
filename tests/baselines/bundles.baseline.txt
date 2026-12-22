@@ -3313,7 +3313,7 @@ demo/3d web gpu worker: 495 modules, 639237 bytes minified
   src/hosts/web/worldWorker.ts
   src/hosts/web/worldWorkerPlatform.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/swarm terminal cells main: 759 modules, 892511 bytes minified
+demo/swarm terminal cells main: 771 modules, 907904 bytes minified
   demo/swarm/generated/config.ts
   demo/swarm/generated/game.ts
   demo/swarm/generated/inputActions.ts
@@ -3421,10 +3421,14 @@ demo/swarm terminal cells main: 759 modules, 892511 bytes minified
   demo/swarm/scripts/progress/calendarDate.ts
   demo/swarm/scripts/progress/highScoreText.ts
   demo/swarm/scripts/progress/highScores.ts
+  demo/swarm/scripts/progress/lifetimeStats.ts
   demo/swarm/scripts/progress/progress.ts
   demo/swarm/scripts/progress/progressLoading.ts
   demo/swarm/scripts/progress/progressSystem.ts
+  demo/swarm/scripts/progress/runRecording.ts
+  demo/swarm/scripts/progress/runTracker.ts
   demo/swarm/scripts/progress/saveDocuments.ts
+  demo/swarm/scripts/progress/savedValues.ts
   demo/swarm/scripts/progress/unlocks.ts
   demo/swarm/scripts/session.ts
   demo/swarm/scripts/ui/coop/addressPicker.ts
@@ -3441,21 +3445,28 @@ demo/swarm terminal cells main: 759 modules, 892511 bytes minified
   demo/swarm/scripts/ui/coop/coopTitleButton.ts
   demo/swarm/scripts/ui/coop/hostAddresses.ts
   demo/swarm/scripts/ui/coop/joinAddress.ts
+  demo/swarm/scripts/ui/coop/leaveRun.ts
   demo/swarm/scripts/ui/coop/recentAddresses.ts
+  demo/swarm/scripts/ui/gameOver/gameOverComponents.ts
+  demo/swarm/scripts/ui/gameOver/gameOverMenu.ts
   demo/swarm/scripts/ui/hud/bannerLines.ts
   demo/swarm/scripts/ui/hud/hud.ts
   demo/swarm/scripts/ui/hud/hudBanner.ts
   demo/swarm/scripts/ui/hud/hudBossBar.ts
   demo/swarm/scripts/ui/hud/hudComponents.ts
+  demo/swarm/scripts/ui/hud/hudGameOver.ts
   demo/swarm/scripts/ui/hud/hudLabels.ts
   demo/swarm/scripts/ui/hud/hudScoreTables.ts
   demo/swarm/scripts/ui/hud/hudStatusRow.ts
   demo/swarm/scripts/ui/hud/hudTitleSelection.ts
   demo/swarm/scripts/ui/hud/hudValues.ts
   demo/swarm/scripts/ui/hud/networkHud.ts
+  demo/swarm/scripts/ui/hud/nextUnlock.ts
   demo/swarm/scripts/ui/hud/statusLine.ts
+  demo/swarm/scripts/ui/hud/textColumns.ts
   demo/swarm/scripts/ui/hud/tips.ts
   demo/swarm/scripts/ui/hud/unlockBanner.ts
+  demo/swarm/scripts/ui/menuButtons.ts
   demo/swarm/scripts/ui/pause/pause.ts
   demo/swarm/scripts/ui/pause/pauseComponents.ts
   demo/swarm/scripts/ui/pause/pauseMenuButtons.ts
@@ -3471,6 +3482,7 @@ demo/swarm terminal cells main: 759 modules, 892511 bytes minified
   demo/swarm/scripts/ui/settings/uiDisplay.ts
   demo/swarm/scripts/ui/title/attract.ts
   demo/swarm/scripts/ui/title/shipPreview.ts
+  demo/swarm/scripts/ui/title/statsPanel.ts
   demo/swarm/scripts/ui/title/titleComponents.ts
   demo/swarm/scripts/ui/title/titleLogo.ts
   demo/swarm/scripts/ui/title/titleMenu.ts
@@ -4140,7 +4152,7 @@ demo/swarm web cells page: 60 modules, 77910 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/swarm web cells worker: 747 modules, 883491 bytes minified
+demo/swarm web cells worker: 759 modules, 898918 bytes minified
   demo/swarm/generated/config.ts
   demo/swarm/generated/game.ts
   demo/swarm/generated/inputActions.ts
@@ -4248,10 +4260,14 @@ demo/swarm web cells worker: 747 modules, 883491 bytes minified
   demo/swarm/scripts/progress/calendarDate.ts
   demo/swarm/scripts/progress/highScoreText.ts
   demo/swarm/scripts/progress/highScores.ts
+  demo/swarm/scripts/progress/lifetimeStats.ts
   demo/swarm/scripts/progress/progress.ts
   demo/swarm/scripts/progress/progressLoading.ts
   demo/swarm/scripts/progress/progressSystem.ts
+  demo/swarm/scripts/progress/runRecording.ts
+  demo/swarm/scripts/progress/runTracker.ts
   demo/swarm/scripts/progress/saveDocuments.ts
+  demo/swarm/scripts/progress/savedValues.ts
   demo/swarm/scripts/progress/unlocks.ts
   demo/swarm/scripts/session.ts
   demo/swarm/scripts/ui/coop/addressPicker.ts
@@ -4268,21 +4284,28 @@ demo/swarm web cells worker: 747 modules, 883491 bytes minified
   demo/swarm/scripts/ui/coop/coopTitleButton.ts
   demo/swarm/scripts/ui/coop/hostAddresses.ts
   demo/swarm/scripts/ui/coop/joinAddress.ts
+  demo/swarm/scripts/ui/coop/leaveRun.ts
   demo/swarm/scripts/ui/coop/recentAddresses.ts
+  demo/swarm/scripts/ui/gameOver/gameOverComponents.ts
+  demo/swarm/scripts/ui/gameOver/gameOverMenu.ts
   demo/swarm/scripts/ui/hud/bannerLines.ts
   demo/swarm/scripts/ui/hud/hud.ts
   demo/swarm/scripts/ui/hud/hudBanner.ts
   demo/swarm/scripts/ui/hud/hudBossBar.ts
   demo/swarm/scripts/ui/hud/hudComponents.ts
+  demo/swarm/scripts/ui/hud/hudGameOver.ts
   demo/swarm/scripts/ui/hud/hudLabels.ts
   demo/swarm/scripts/ui/hud/hudScoreTables.ts
   demo/swarm/scripts/ui/hud/hudStatusRow.ts
   demo/swarm/scripts/ui/hud/hudTitleSelection.ts
   demo/swarm/scripts/ui/hud/hudValues.ts
   demo/swarm/scripts/ui/hud/networkHud.ts
+  demo/swarm/scripts/ui/hud/nextUnlock.ts
   demo/swarm/scripts/ui/hud/statusLine.ts
+  demo/swarm/scripts/ui/hud/textColumns.ts
   demo/swarm/scripts/ui/hud/tips.ts
   demo/swarm/scripts/ui/hud/unlockBanner.ts
+  demo/swarm/scripts/ui/menuButtons.ts
   demo/swarm/scripts/ui/pause/pause.ts
   demo/swarm/scripts/ui/pause/pauseComponents.ts
   demo/swarm/scripts/ui/pause/pauseMenuButtons.ts
@@ -4298,6 +4321,7 @@ demo/swarm web cells worker: 747 modules, 883491 bytes minified
   demo/swarm/scripts/ui/settings/uiDisplay.ts
   demo/swarm/scripts/ui/title/attract.ts
   demo/swarm/scripts/ui/title/shipPreview.ts
+  demo/swarm/scripts/ui/title/statsPanel.ts
   demo/swarm/scripts/ui/title/titleComponents.ts
   demo/swarm/scripts/ui/title/titleLogo.ts
   demo/swarm/scripts/ui/title/titleMenu.ts
@@ -4949,7 +4973,7 @@ demo/swarm web pixels page: 60 modules, 71424 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/swarm web pixels worker: 777 modules, 907809 bytes minified
+demo/swarm web pixels worker: 789 modules, 923222 bytes minified
   demo/swarm/backend/pixels/swarmPixelsArenaFitSystem.ts
   demo/swarm/generated/config.ts
   demo/swarm/generated/game.ts
@@ -5058,10 +5082,14 @@ demo/swarm web pixels worker: 777 modules, 907809 bytes minified
   demo/swarm/scripts/progress/calendarDate.ts
   demo/swarm/scripts/progress/highScoreText.ts
   demo/swarm/scripts/progress/highScores.ts
+  demo/swarm/scripts/progress/lifetimeStats.ts
   demo/swarm/scripts/progress/progress.ts
   demo/swarm/scripts/progress/progressLoading.ts
   demo/swarm/scripts/progress/progressSystem.ts
+  demo/swarm/scripts/progress/runRecording.ts
+  demo/swarm/scripts/progress/runTracker.ts
   demo/swarm/scripts/progress/saveDocuments.ts
+  demo/swarm/scripts/progress/savedValues.ts
   demo/swarm/scripts/progress/unlocks.ts
   demo/swarm/scripts/session.ts
   demo/swarm/scripts/ui/coop/addressPicker.ts
@@ -5078,21 +5106,28 @@ demo/swarm web pixels worker: 777 modules, 907809 bytes minified
   demo/swarm/scripts/ui/coop/coopTitleButton.ts
   demo/swarm/scripts/ui/coop/hostAddresses.ts
   demo/swarm/scripts/ui/coop/joinAddress.ts
+  demo/swarm/scripts/ui/coop/leaveRun.ts
   demo/swarm/scripts/ui/coop/recentAddresses.ts
+  demo/swarm/scripts/ui/gameOver/gameOverComponents.ts
+  demo/swarm/scripts/ui/gameOver/gameOverMenu.ts
   demo/swarm/scripts/ui/hud/bannerLines.ts
   demo/swarm/scripts/ui/hud/hud.ts
   demo/swarm/scripts/ui/hud/hudBanner.ts
   demo/swarm/scripts/ui/hud/hudBossBar.ts
   demo/swarm/scripts/ui/hud/hudComponents.ts
+  demo/swarm/scripts/ui/hud/hudGameOver.ts
   demo/swarm/scripts/ui/hud/hudLabels.ts
   demo/swarm/scripts/ui/hud/hudScoreTables.ts
   demo/swarm/scripts/ui/hud/hudStatusRow.ts
   demo/swarm/scripts/ui/hud/hudTitleSelection.ts
   demo/swarm/scripts/ui/hud/hudValues.ts
   demo/swarm/scripts/ui/hud/networkHud.ts
+  demo/swarm/scripts/ui/hud/nextUnlock.ts
   demo/swarm/scripts/ui/hud/statusLine.ts
+  demo/swarm/scripts/ui/hud/textColumns.ts
   demo/swarm/scripts/ui/hud/tips.ts
   demo/swarm/scripts/ui/hud/unlockBanner.ts
+  demo/swarm/scripts/ui/menuButtons.ts
   demo/swarm/scripts/ui/pause/pause.ts
   demo/swarm/scripts/ui/pause/pauseComponents.ts
   demo/swarm/scripts/ui/pause/pauseMenuButtons.ts
@@ -5108,6 +5143,7 @@ demo/swarm web pixels worker: 777 modules, 907809 bytes minified
   demo/swarm/scripts/ui/settings/uiDisplay.ts
   demo/swarm/scripts/ui/title/attract.ts
   demo/swarm/scripts/ui/title/shipPreview.ts
+  demo/swarm/scripts/ui/title/statsPanel.ts
   demo/swarm/scripts/ui/title/titleComponents.ts
   demo/swarm/scripts/ui/title/titleLogo.ts
   demo/swarm/scripts/ui/title/titleMenu.ts
@@ -5789,7 +5825,7 @@ demo/swarm web gpu page: 61 modules, 73050 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/swarm web gpu worker: 833 modules, 1002336 bytes minified
+demo/swarm web gpu worker: 845 modules, 1017781 bytes minified
   demo/swarm/backend/gpu/swarmGpuArenaFitSystem.ts
   demo/swarm/generated/config.ts
   demo/swarm/generated/game.ts
@@ -5898,10 +5934,14 @@ demo/swarm web gpu worker: 833 modules, 1002336 bytes minified
   demo/swarm/scripts/progress/calendarDate.ts
   demo/swarm/scripts/progress/highScoreText.ts
   demo/swarm/scripts/progress/highScores.ts
+  demo/swarm/scripts/progress/lifetimeStats.ts
   demo/swarm/scripts/progress/progress.ts
   demo/swarm/scripts/progress/progressLoading.ts
   demo/swarm/scripts/progress/progressSystem.ts
+  demo/swarm/scripts/progress/runRecording.ts
+  demo/swarm/scripts/progress/runTracker.ts
   demo/swarm/scripts/progress/saveDocuments.ts
+  demo/swarm/scripts/progress/savedValues.ts
   demo/swarm/scripts/progress/unlocks.ts
   demo/swarm/scripts/session.ts
   demo/swarm/scripts/ui/coop/addressPicker.ts
@@ -5918,21 +5958,28 @@ demo/swarm web gpu worker: 833 modules, 1002336 bytes minified
   demo/swarm/scripts/ui/coop/coopTitleButton.ts
   demo/swarm/scripts/ui/coop/hostAddresses.ts
   demo/swarm/scripts/ui/coop/joinAddress.ts
+  demo/swarm/scripts/ui/coop/leaveRun.ts
   demo/swarm/scripts/ui/coop/recentAddresses.ts
+  demo/swarm/scripts/ui/gameOver/gameOverComponents.ts
+  demo/swarm/scripts/ui/gameOver/gameOverMenu.ts
   demo/swarm/scripts/ui/hud/bannerLines.ts
   demo/swarm/scripts/ui/hud/hud.ts
   demo/swarm/scripts/ui/hud/hudBanner.ts
   demo/swarm/scripts/ui/hud/hudBossBar.ts
   demo/swarm/scripts/ui/hud/hudComponents.ts
+  demo/swarm/scripts/ui/hud/hudGameOver.ts
   demo/swarm/scripts/ui/hud/hudLabels.ts
   demo/swarm/scripts/ui/hud/hudScoreTables.ts
   demo/swarm/scripts/ui/hud/hudStatusRow.ts
   demo/swarm/scripts/ui/hud/hudTitleSelection.ts
   demo/swarm/scripts/ui/hud/hudValues.ts
   demo/swarm/scripts/ui/hud/networkHud.ts
+  demo/swarm/scripts/ui/hud/nextUnlock.ts
   demo/swarm/scripts/ui/hud/statusLine.ts
+  demo/swarm/scripts/ui/hud/textColumns.ts
   demo/swarm/scripts/ui/hud/tips.ts
   demo/swarm/scripts/ui/hud/unlockBanner.ts
+  demo/swarm/scripts/ui/menuButtons.ts
   demo/swarm/scripts/ui/pause/pause.ts
   demo/swarm/scripts/ui/pause/pauseComponents.ts
   demo/swarm/scripts/ui/pause/pauseMenuButtons.ts
@@ -5948,6 +5995,7 @@ demo/swarm web gpu worker: 833 modules, 1002336 bytes minified
   demo/swarm/scripts/ui/settings/uiDisplay.ts
   demo/swarm/scripts/ui/title/attract.ts
   demo/swarm/scripts/ui/title/shipPreview.ts
+  demo/swarm/scripts/ui/title/statsPanel.ts
   demo/swarm/scripts/ui/title/titleComponents.ts
   demo/swarm/scripts/ui/title/titleLogo.ts
   demo/swarm/scripts/ui/title/titleMenu.ts
