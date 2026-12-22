@@ -20,8 +20,6 @@ import type {SystemCtor} from "../../../engine/core/system";
 
 const CAMERA_SPEC = {camera: Camera, screenSize: ScreenSize, localToWorld: LocalToWorld};
 const CAMERA_DEPTH_EXTENT = 1000;
-const NO_WALKS = 0;
-const NOTHING_DRAWN = 0;
 
 export class SpriteCellPassSystem extends System {
     public static readonly renderPass: RenderPassKind = "sprites";
@@ -35,22 +33,6 @@ export class SpriteCellPassSystem extends System {
 
     private _rasterizer = new SpriteCellRasterizer();
     private _view = new WorldViewRect();
-
-    private _spritesDrawn = NOTHING_DRAWN;
-    private _statsWalk = NO_WALKS;
-
-    public get spritesDrawn(): number {
-        this.dropStaleStats();
-        return this._spritesDrawn;
-    }
-
-    private dropStaleStats(): void {
-        if (this._statsWalk !== this.groupWalkCount()) this._spritesDrawn = NOTHING_DRAWN;
-    }
-
-    private groupWalkCount(): number {
-        return this.world.tryGetSystem(CellRenderSystemGroup)?.walkCount ?? NO_WALKS;
-    }
 
     override systemGroup() {
         return CellRenderSystemGroup;
@@ -69,8 +51,6 @@ export class SpriteCellPassSystem extends System {
     }
 
     onUpdate() {
-        this._spritesDrawn = NOTHING_DRAWN;
-        this._statsWalk = this.groupWalkCount();
         if (!renderTargetDrawsWorld(this.world)) return;
         const dualScreenBuffer = this.world.resources.tryGet(CellGrid);
         if (!dualScreenBuffer) return;
@@ -112,7 +92,6 @@ export class SpriteCellPassSystem extends System {
                 const image = sprite.image;
                 if (image === undefined) continue;
 
-                this._spritesDrawn++;
                 rasterizer.blitSprite(
                     image,
                     Math.floor(xMin - camXMin),
