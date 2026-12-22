@@ -11,7 +11,7 @@ import type {SystemCtor} from "../core/system";
 import {World} from "../core/world";
 import {FREE_RUNNING, POLLED_ONCE, POLLED_UNTIL_REMOVED, RunOptions} from "./runOptions";
 import {runningTasksOf} from "./runningTasks";
-import {startTask} from "./startTask";
+import {startTask, startTaskInMode} from "./startTask";
 import {taskInProgress} from "./taskComponent";
 import {TaskSystem} from "./taskSystem";
 import {FinishThrowingTask, HeldTask, settled, ThrowingTask, withTaskSystems} from "./taskTestFixtures";
@@ -158,6 +158,17 @@ describe("failures", () => {
         expect((synchronous.error as Error).message.includes("cannot run synchronously")).toBe(true);
         expect((unscheduled.error as Error).message.includes("has no RunOptions")).toBe(true);
         expect(errors.length).toBe(2);
+    });
+
+    test("a task class that accepts synchronous runs starts at the next update, as a polled one does", () => {
+        class SteppedTask extends HeldTask {
+            static override readonly acceptsSynchronousRuns = true;
+        }
+        const stepped = new SteppedTask("stepped");
+        startTaskInMode(world, em, em.createEntity("stepped"), stepped, {kind: "synchronous", repeat: "once"});
+        expect([stepped.state, stepped.runs.length]).toEqual(["queued", 0]);
+        world.stepSimulation();
+        expect([stepped.state, stepped.runs.length]).toEqual(["running", 1]);
     });
 });
 
