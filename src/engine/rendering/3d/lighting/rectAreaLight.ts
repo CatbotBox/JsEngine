@@ -1,9 +1,9 @@
-import {DEFAULT_LIGHT_RANGE, RangedLight} from "./rangedLight";
+import {DEFAULT_LIGHT_RANGE, RangedLightComponent} from "./rangedLightComponent";
 
 const DEFAULT_RECT_WIDTH = 2;
 const DEFAULT_RECT_HEIGHT = 1;
 
-export class RectAreaLight extends RangedLight {
+export class RectAreaLight extends RangedLightComponent {
     private _width = DEFAULT_RECT_WIDTH;
     private _height = DEFAULT_RECT_HEIGHT;
 

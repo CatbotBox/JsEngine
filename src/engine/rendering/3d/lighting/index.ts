@@ -1,5 +1,5 @@
 export {LightComponent} from "./lightComponent";
-export {RangedLight} from "./rangedLight";
+export {RangedLightComponent} from "./rangedLightComponent";
 export {DirectionalLight} from "./directionalLight";
 export {PointLight} from "./pointLight";
 export {AmbientLight} from "./ambientLight";
