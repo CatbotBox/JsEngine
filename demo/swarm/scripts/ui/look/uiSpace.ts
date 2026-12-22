@@ -2,11 +2,12 @@ import {NULL_ENTITY} from "@jsengine/engine/core";
 import type {Entity, World} from "@jsengine/engine/core";
 import {activeRenderBackend, SCREEN_UNIT_HEIGHT_PER_WIDTH} from "@jsengine/engine/rendering";
 import {Parent} from "@jsengine/engine/translation";
-import {UI_SIZE_MODES, UiScale, UiSize} from "@jsengine/engine/ui";
+import {UI_SIZE_MODES, UiScale, UiScaleSnapping, UiSize} from "@jsengine/engine/ui";
 import {SwarmArena, swarmUiScaleOf} from "../../arena/arena";
 
 const CELLS_BACKEND = "cells";
 const UNSCALED = 1;
+const ONE_PIXEL = 1;
 const UNBOUNDED = Number.POSITIVE_INFINITY;
 
 export interface UiSpace {
@@ -45,9 +46,28 @@ export function uiRootOf(world: World, entity: Entity): Entity {
     return root;
 }
 
+export function enclosingScaleOf(world: World, entity: Entity): number {
+    let scale = UNSCALED;
+    for (let parent = parentOf(world, entity); parent !== NULL_ENTITY; parent = parentOf(world, parent)) scale *= ownScaleOf(world, parent);
+    return scale;
+}
+
 export function fittedScale(fit: FitLimits, space: UiSpace): number {
     const fitting = Math.min(space.columns / fit.columns, space.rows / fit.rows);
     return Math.min(fit.maxScale, Math.max(fit.minScale, fitting));
+}
+
+export function scaleWithin(world: World, scale: number, enclosingScale: number): number {
+    const snapping = world.resources.tryGet(UiScaleSnapping), displayScale = swarmUiScaleOf(world) * enclosingScale, wanted = scale * displayScale;
+    const effective = snapping?.effectiveScale(wanted) ?? wanted;
+    if (snapping === undefined || effective <= wanted) return scale;
+    const pixels = snapping.deviceUnitsPerUiUnitX(effective);
+    return effective * (pixels - ONE_PIXEL) / pixels / displayScale;
+}
+
+export function pixelsPerColumnIn(world: World, entity: Entity): number {
+    const snapping = world.resources.tryGet(UiScaleSnapping), scale = swarmUiScaleOf(world) * enclosingScaleOf(world, entity) * ownScaleOf(world, entity);
+    return snapping === undefined ? scale : snapping.deviceUnitsPerUiUnitX(snapping.effectiveScale(scale));
 }
 
 export function ownScaleOf(world: World, entity: Entity): number {

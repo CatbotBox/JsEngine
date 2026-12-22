@@ -3,12 +3,12 @@ import type {DebugWorld, Entity} from "../../../src/engine/core";
 import {GamepadButton, Input, Key, NO_MODIFIERS, PointerButton, PointerKind} from "../../../src/engine/input";
 import {expect} from "./report";
 import {FIRST_SHIP_MODEL, Ship} from "../../../demo/swarm/scripts/player/shipComponents";
-import {SwarmHud} from "../../../demo/swarm/scripts/ui/hud/hudComponents";
 import {SwarmPauseAction} from "../../../demo/swarm/scripts/ui/pause/pauseComponents";
 import {SwarmConfig, SwarmPhase, SwarmRunOptions} from "../../../demo/swarm/generated/config";
 import {ShipPreviewImages} from "../../../demo/swarm/scripts/ui/title/shipPreview";
 import {SwarmTitleAction, SwarmTitleButton} from "../../../demo/swarm/scripts/ui/title/titleComponents";
-import {shipStatsText} from "../../../demo/swarm/scripts/ui/title/titleText";
+import {shipStatFractions} from "../../../demo/swarm/scripts/ui/title/titleText";
+import {filledColumns, nodeText, shipSelectionOf, shownStatColumns} from "./hudNodes";
 import type {ShipModel} from "../../../demo/swarm/generated/config";
 import {TITLE_SCENE_FILE} from "../../../demo/swarm/scripts/flow/runTransitions";
 import {SceneLoader} from "../../../src/engine/scene";
@@ -28,15 +28,23 @@ const SECOND_SHIP_MODEL = FIRST_SHIP_MODEL + 1;
 const NORMAL_DIFFICULTY = 0;
 
 function shipPreviewImage(world: DebugWorld): SpriteImage | undefined {
-    const query = new EntityQuery(world, [SwarmHud]);
-    const preview = query.tryGetSingleton({hud: SwarmHud})?.hud.shipPreview;
-    query.dispose();
+    const preview = shipSelectionOf(world)?.shipPreview;
     return preview === undefined ? undefined : world.entityManager.getComponent<UiImage>(preview, UiImage)?.image;
 }
 
 function enlargedPreviewOf(world: DebugWorld, config: SwarmConfig, model: ShipModel): SpriteImage | undefined {
     const sprite = model.sprite;
     return sprite === undefined ? undefined : world.resources.getOrCreate(ShipPreviewImages).enlargedOf(sprite, config.hud.title.shipPreviewScale);
+}
+
+function statColumnsOf(world: DebugWorld, config: SwarmConfig, model: ShipModel): readonly number[] {
+    const nodes = shipSelectionOf(world), {lives, speed, fireRate, bomb} = shipStatFractions(config, model);
+    return nodes === undefined ? [] : [lives, speed, fireRate, bomb].map(fraction => filledColumns(world, nodes.statTrack, fraction));
+}
+
+function describesShip(world: DebugWorld, config: SwarmConfig, model: ShipModel): boolean {
+    const nodes = shipSelectionOf(world);
+    return nodes !== undefined && nodeText(world, nodes.shipText) === model.description && shownStatColumns(world).join() === statColumnsOf(world, config, model).join();
 }
 
 export function titleButtonOf(world: DebugWorld, action: SwarmTitleAction): Entity {
@@ -119,14 +127,14 @@ export function checkTitleSelection(world: DebugWorld, driver: SwarmDriver, conf
     const options = world.resources.get(SwarmRunOptions), models = config.shipModels, difficulties = config.difficulties;
     const lastModel = models.length - 1;
     const shows = (model: number, difficulty: number) => options.ship === model && options.difficulty === difficulty
-        && screenText().includes(`< ${models[model].name} >`) && screenText().includes(models[model].description) && screenText().includes(shipStatsText(config, models[model]))
+        && screenText().includes(`< ${models[model].name} >`) && describesShip(world, config, models[model])
         && screenText().includes(`< ${difficulties[difficulty].name} >`) && shipPreviewImage(world) === enlargedPreviewOf(world, config, models[model]);
     expect(models.length === SHIP_MODEL_COUNT && difficulties.length === DIFFICULTY_COUNT && shows(FIRST_SHIP_MODEL, NORMAL_DIFFICULTY),
         `the title screen shows the ${models[FIRST_SHIP_MODEL].name} with its enlarged sprite, stat bars and description, and ${difficulties[NORMAL_DIFFICULTY].name} difficulty`);
     const preview = shipPreviewImage(world), sprite = models[FIRST_SHIP_MODEL].sprite, scale = config.hud.title.shipPreviewScale;
     expect(preview !== undefined && sprite !== undefined && scale > UNSCALED && preview.sizeX === sprite.sizeX * scale && preview.sizeY === sprite.sizeY * scale,
         `the ship preview is the ship sprite enlarged ${scale} times (${preview?.sizeX}x${preview?.sizeY} from ${sprite?.sizeX}x${sprite?.sizeY})`);
-    const distinctStats = new Set(models.map(model => shipStatsText(config, model)));
+    const distinctStats = new Set(models.map(model => statColumnsOf(world, config, model).join(" ")));
     expect(distinctStats.size === models.length, `each ship shows its own stat bars (${[...distinctStats].join(" | ")})`);
     driver.tap(Key.D);
     driver.step();

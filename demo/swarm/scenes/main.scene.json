@@ -538,7 +538,8 @@
         },
         "UiText": {
           "text": "",
-          "foreground": "#ff5060"
+          "foreground": "#ff5060",
+          "background": "#3a0c18"
         },
         "UiScale": {
           "scale": 1.25
@@ -1059,6 +1060,10 @@
           "text": "",
           "foreground": "#60f0c8",
           "wrap": "word"
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 32
         }
       }
     },
@@ -1074,6 +1079,10 @@
           "text": "",
           "foreground": "#ff9098",
           "wrap": "word"
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 32
         }
       }
     },
@@ -1178,6 +1187,10 @@
           "text": "",
           "foreground": "#60f0c8",
           "wrap": "word"
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 32
         }
       }
     },
@@ -1193,6 +1206,10 @@
           "text": "",
           "foreground": "#ff9098",
           "wrap": "word"
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 32
         }
       }
     },
@@ -1297,6 +1314,10 @@
           "text": "",
           "foreground": "#60f0c8",
           "wrap": "word"
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 32
         }
       }
     },
@@ -1312,6 +1333,10 @@
           "text": "",
           "foreground": "#ff9098",
           "wrap": "word"
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 32
         }
       }
     },
@@ -1774,6 +1799,7 @@
           "bossTrough": 40,
           "bossFill": 41,
           "footer": 51,
+          "toasts": 54,
           "unlockBanner": 11,
           "unlockTitle": 55,
           "unlockName": 56,

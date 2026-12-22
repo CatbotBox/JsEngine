@@ -2204,7 +2204,7 @@
         "layout": {
           "rowColumns": 82,
           "rowRows": 24,
-          "stackColumns": 66,
+          "stackColumns": 64,
           "stackRows": 36
         },
         "lockedFormat": "LOCKED - {hint}",
@@ -2277,9 +2277,9 @@
         ],
         "layout": {
           "rowColumns": 116,
-          "rowRows": 18,
+          "rowRows": 20,
           "stackColumns": 68,
-          "stackRows": 21
+          "stackRows": 28
         },
         "rowCardColumns": 36,
         "stackCardColumns": 66

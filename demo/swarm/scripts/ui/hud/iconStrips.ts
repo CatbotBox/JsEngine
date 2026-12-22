@@ -21,6 +21,6 @@ export class IconStrips {
     private createdStrip(icon: SpriteImage, count: number, gapPx: number): SpriteImage {
         const pitch = icon.sizeX + gapPx, width = count * pitch - gapPx, rgba = new Uint8Array(width * icon.sizeY * RGBA_BYTES);
         for (let index = 0; index < count; index++) drawIcon(rgba, width, icon, index * pitch);
-        return SpriteImage.fromPixels(width, icon.sizeY, rgba);
+        return SpriteImage.fromPixels(width, icon.sizeY, rgba, icon.pixelsPerUnit);
     }
 }

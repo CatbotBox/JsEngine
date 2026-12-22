@@ -19,6 +19,7 @@ export class SwarmHud extends Component {
     public bossTrough: Entity = NULL_ENTITY;
     public bossFill: Entity = NULL_ENTITY;
     public footer: Entity = NULL_ENTITY;
+    public toasts: Entity = NULL_ENTITY;
     public unlockBanner: Entity = NULL_ENTITY;
     public unlockTitle: Entity = NULL_ENTITY;
     public unlockName: Entity = NULL_ENTITY;

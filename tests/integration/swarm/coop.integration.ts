@@ -48,7 +48,7 @@ import {offerAugments} from "../../../demo/swarm/scripts/augments/augmentOffers"
 import {picksOf} from "../../../demo/swarm/scripts/augments/augmentPicks";
 import {shipLoadoutOf} from "../../../demo/swarm/scripts/augments/shipLoadouts";
 import {augmentPicksAfterWave} from "../../../demo/swarm/scripts/augments/augmentSchedule";
-import {bossBarText} from "../../../demo/swarm/scripts/ui/hud/hudBossBar";
+import {showsBossBar as worldShowsBossBar} from "../../support/swarm/hudNodes";
 import {TITLE_SCENE_FILE} from "../../../demo/swarm/scripts/flow/runTransitions";
 import {fullExtentOf, SwarmArena} from "../../../demo/swarm/scripts/arena/arena";
 import {bossHitPointsAt} from "../../../demo/swarm/scripts/bosses/bossWaves";
@@ -389,7 +389,8 @@ function moveServerBoss(world: World, x: number, y: number): void {
 }
 
 function showsBossBar(client: CoopClient, config: SwarmConfig, boss: BossView): boolean {
-    return client.screen.text().includes(bossBarText(config.hud.bossBar, boss.hitPoints, boss.maxHitPoints, config.bosses.hiveQueen.stats.name));
+    const name = config.bosses.hiveQueen.stats.name;
+    return client.screen.text().includes(name) && worldShowsBossBar(client.world, name, boss.hitPoints, boss.maxHitPoints);
 }
 
 function seesServerBoss(client: CoopClient, config: SwarmConfig, serverBoss: BossView | undefined): boolean {
