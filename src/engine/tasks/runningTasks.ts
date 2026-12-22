@@ -8,6 +8,7 @@ import type {World} from "../core/world";
 import {NO_RUN_CREDITS, RunOptions, runCreditsOf, runRepeatOf, UNLIMITED_RUN_CREDITS} from "./runOptions";
 import type {RunMode, RunRepeat} from "./runOptions";
 import type {TaskComponent, TaskContext} from "./taskComponent";
+import {NO_TASK_LIMIT, TaskLimits} from "./taskLimits";
 
 type Settlement =
     | {readonly kind: "finished", readonly result: unknown}
@@ -15,6 +16,8 @@ type Settlement =
 
 const NO_RUN = 0;
 const NO_SEQUENCE = 0;
+const NONE_RUNNING = 0;
+const ONE_RUN = 1;
 
 class RegisteredTask {
     public lastRun = NO_RUN;
@@ -52,6 +55,8 @@ export class RunningTasks extends Resource {
     private readonly registered = new Map<TaskComponent, RegisteredTask>();
     private inbox: RegisteredTask[] = [];
     private waiting: RegisteredTask[] = [];
+    private overLimit: RegisteredTask[] = [];
+    private readonly runningByKind = new Map<ComponentType<TaskComponent>, number>();
     private lastSequence = NO_SEQUENCE;
 
     public constructor(private readonly world: World) {
@@ -77,7 +82,7 @@ export class RunningTasks extends Resource {
         const registration = new RegisteredTask(++this.lastSequence, entity, task, type, rejection === undefined ? runRepeatOf(modeOrNone!) : "once");
         this.registered.set(task, registration);
         if (rejection !== undefined) this.settle(registration, NO_RUN, {kind: "failed", error: rejection});
-        else if (runCreditsOf(modeOrNone!) === UNLIMITED_RUN_CREDITS) this.startRun(registration);
+        else if (runCreditsOf(modeOrNone!) === UNLIMITED_RUN_CREDITS && this.canStartAtOnce(registration)) this.startRun(registration);
         else this.waiting.push(registration);
     }
 
@@ -88,6 +93,10 @@ export class RunningTasks extends Resource {
         registration.cancelled = true;
         registration.controller?.abort();
         registration.controller = undefined;
+        if (registration.activeRun === NO_RUN) return;
+        registration.activeRun = NO_RUN;
+        this.countRuns(registration, -ONE_RUN);
+        if (this.overLimit.length > 0) this.world.wake();
     }
 
     public removeEvery(): void {
@@ -110,6 +119,8 @@ export class RunningTasks extends Resource {
         for (const task of [...this.registered.keys()]) this.cancel(task);
         this.inbox = [];
         this.waiting = [];
+        this.overLimit = [];
+        this.runningByKind.clear();
     }
 
     private runModeOf(entity: Entity): RunMode | undefined {
@@ -191,11 +202,33 @@ export class RunningTasks extends Resource {
     }
 
     private startWaiting(): void {
-        if (this.waiting.length === 0) return;
-        const starting = this.waiting;
+        if (this.waiting.length === 0 && this.overLimit.length === 0) return;
+        const starting = [...this.overLimit, ...this.waiting.sort(bySequence)];
         this.waiting = [];
-        starting.sort(bySequence);
-        for (const registration of starting) if (!registration.cancelled) this.startRun(registration);
+        this.overLimit = [];
+        for (const registration of starting) {
+            if (registration.cancelled) continue;
+            if (this.hasRoomFor(registration)) this.startRun(registration);
+            else this.overLimit.push(registration);
+        }
+    }
+
+    private limitOf(registration: RegisteredTask): number {
+        return this.world.resources.tryGet(TaskLimits)?.limitOf(registration.type.ctor) ?? NO_TASK_LIMIT;
+    }
+
+    private hasRoomFor(registration: RegisteredTask): boolean {
+        return (this.runningByKind.get(registration.type) ?? NONE_RUNNING) < this.limitOf(registration);
+    }
+
+    private canStartAtOnce(registration: RegisteredTask): boolean {
+        if (this.limitOf(registration) === NO_TASK_LIMIT) return true;
+        const sameKind = (waiting: RegisteredTask) => waiting.type === registration.type;
+        return this.hasRoomFor(registration) && !this.overLimit.some(sameKind) && !this.waiting.some(sameKind);
+    }
+
+    private countRuns(registration: RegisteredTask, change: number): void {
+        this.runningByKind.set(registration.type, (this.runningByKind.get(registration.type) ?? NONE_RUNNING) + change);
     }
 
     private startRun(registration: RegisteredTask): void {
@@ -203,6 +236,7 @@ export class RunningTasks extends Resource {
         const controller = new AbortController();
         registration.activeRun = run;
         registration.controller = controller;
+        this.countRuns(registration, ONE_RUN);
         this.markChanged(registration);
         registration.task.state = "running";
         const context: TaskContext<unknown> = {
@@ -230,6 +264,7 @@ export class RunningTasks extends Resource {
     private settle(registration: RegisteredTask, run: number, settlement: Settlement): void {
         if (registration.cancelled || registration.activeRun !== run) return;
         registration.activeRun = NO_RUN;
+        if (run !== NO_RUN) this.countRuns(registration, -ONE_RUN);
         registration.settlementOrNone = settlement;
         this.enqueue(registration);
     }

@@ -141,4 +141,10 @@ describe("the last input device", () => {
         expect(deviceAfter(world, ...padPress(GamepadButton.South))).toBe(InputDevice.Gamepad);
         expect(deviceAfter(world, stick(STICK_TILT, TOUCH_CONTROLS_PAD))).toBe(InputDevice.Touch);
     });
+
+    test("the touch pad connecting means the touch controls show, so the device is touch; a real pad connecting changes nothing", () => {
+        const world = deviceWorld();
+        expect(deviceAfter(world, {type: "gamepadConnected", pad: TOUCH_CONTROLS_PAD, id: "Touch controls", standardMapping: true})).toBe(InputDevice.Touch);
+        expect(deviceAfter(world, {type: "gamepadConnected", pad: 0, id: "pad", standardMapping: true})).toBe(InputDevice.Touch);
+    });
 });

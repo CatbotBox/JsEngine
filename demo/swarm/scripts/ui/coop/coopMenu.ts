@@ -14,7 +14,6 @@ import {hintValuesFor} from "../../input/controlHints";
 import {SwarmSettingsMenu} from "../settings/settingsComponents";
 import {SwarmSettingsMenuSystem} from "../settings/settingsMenu";
 import {TitleSelectSystem} from "../title/titleSelect";
-import {orderMenuChildren} from "../pause/pauseMenuButtons";
 import {SwarmCoopAction, SwarmCoopMenu, SwarmCoopView} from "./coopComponents";
 import {coopSessionOf, SwarmCoopStage} from "./coopSession";
 import type {SwarmCoopSession} from "./coopSession";
@@ -36,7 +35,6 @@ export class SwarmCoopMenuSystem extends System {
     private readonly _address = new CoopAddressInput();
     private _open = false;
     private _addressShown = false;
-    private _childOrderPending = false;
     private _shownView: SwarmCoopView | undefined;
     private _focusPending: Entity = NULL_ENTITY;
 
@@ -71,7 +69,6 @@ export class SwarmCoopMenuSystem extends System {
             return;
         }
         if (!this._parts.find(this.world)) return;
-        if (this._childOrderPending && orderMenuChildren(this.world, this._parts.entities)) this._childOrderPending = false;
         if (!this._addressShown) {
             this._address.begin(this.world, this._parts);
             this._addressShown = true;
@@ -101,7 +98,6 @@ export class SwarmCoopMenuSystem extends System {
         this._parts.reset(spawner.spawn(commandBufferOf(this.world), prefab).entities);
         this._open = true;
         this._addressShown = false;
-        this._childOrderPending = true;
         this._shownView = undefined;
         playUiConfirmSound(this.world);
     }

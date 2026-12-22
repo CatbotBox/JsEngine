@@ -18,6 +18,7 @@ import type {TouchControlsCommand} from "./touchControlsCommandDecoding";
 import {SHOW_LAYOUT_FIELDS, TOUCH_CONTROLS_CHANNEL_NAME, TOUCH_CONTROLS_OPCODES, TOUCH_CONTROLS_PAD} from "./touchControlsCommands";
 import {TOUCH_CONTROL_SYSTEMS} from "./touchControlSystems";
 import {TouchControlsSystem} from "./touchControlsSystem";
+import {TouchControlsOrientation} from "./touchControlsOrientation";
 import {FIT_RESERVED_TO_CONTROLS, TouchControlsPlacement} from "./touchControlsPlacement";
 import {TouchControlsVisibility} from "./touchControlsVisibility";
 import {DEFAULT_GYRO_DEADZONE_DEGREES, DEFAULT_GYRO_FULL_TILT_DEGREES, TouchGyroDirection, TouchGyroStick} from "./touchControlsGyro";
@@ -28,6 +29,7 @@ import {dataAssetsOf} from "../scene/dataAssets";
 import {registerEngineComponentSchemas} from "../scene/engineComponentSchemas";
 import {HALF} from "../math/units";
 
+const MOVE_LABEL = "MOVE";
 const QUIET_FRAMES = 3;
 const THREE_QUARTERS = 0.75;
 const ACCENTED_LABEL = "Sauté ▶";
@@ -119,6 +121,7 @@ describe("TouchControlsSystem", () => {
         world.step();
         const controls = world.resources.getOrCreate(TouchControls);
         controls.rightStick = true;
+        controls.leftStickLabel = MOVE_LABEL;
         controls.opacity = THREE_QUARTERS;
         controls.buttons = [buttonOf(GamepadButton.South, ACCENTED_LABEL), buttonOf(GamepadButton.Start, "")];
         stepFrames(world, QUIET_FRAMES);
@@ -128,10 +131,13 @@ describe("TouchControlsSystem", () => {
                 visibility: TouchControlsVisibility.Auto,
                 leftStick: true,
                 rightStick: true,
+                leftStickLabel: MOVE_LABEL,
+                rightStickLabel: "",
                 opacity: THREE_QUARTERS,
                 gyro: DEFAULT_GYRO,
                 placement: TouchControlsPlacement.Overlay,
                 reservedCssPx: FIT_RESERVED_TO_CONTROLS,
+                orientation: TouchControlsOrientation.Any,
                 buttons: [{button: GamepadButton.South, label: ACCENTED_LABEL}, {button: GamepadButton.Start, label: ""}],
             },
         }]);
@@ -155,6 +161,16 @@ describe("TouchControlsSystem", () => {
             [TouchControlsVisibility.Always, [{button: GamepadButton.South, label: "B"}]],
             [TouchControlsVisibility.Always, [{button: GamepadButton.East, label: "B"}]],
         ]);
+    });
+
+    test("renaming a stick sends the layout again", () => {
+        const {world, player} = touchWorld();
+        const controls = world.resources.getOrCreate(TouchControls);
+        world.step();
+        controls.rightStickLabel = MOVE_LABEL;
+        stepFrames(world, QUIET_FRAMES);
+        const labels = decodedCommands(player).map(command => command.kind === "showLayout" ? command.layout.rightStickLabel : command.kind);
+        expect(labels).toEqual(["", MOVE_LABEL]);
     });
 
     test("gyro settings round-trip through the layout command, and changing one sends the layout again", () => {

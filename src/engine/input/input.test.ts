@@ -13,7 +13,7 @@ import type {InputActionDefinition} from "./inputMapDefinitions";
 import {InputSystem} from "./inputSystem";
 import {Key, keyForCharacter} from "./key";
 import {PointerButton} from "./pointerButton";
-import {CHROMIUM_GAMEPAD_AXIS_LIMIT, CHROMIUM_GAMEPAD_BUTTON_LIMIT, GAMEPAD_SLOT_LIMIT, NO_MODIFIERS} from "./inputEvent";
+import {CHROMIUM_GAMEPAD_AXIS_LIMIT, CHROMIUM_GAMEPAD_BUTTON_LIMIT, GAMEPAD_SLOT_LIMIT, NO_MODIFIERS, PointerKind} from "./inputEvent";
 import {isInputEvent} from "./inputEventValidation";
 import type {
     GamepadAxisEvent,
@@ -57,6 +57,14 @@ function pointerDown(button: PointerButton, x: number, y: number): PointerDownEv
 
 function pointerUp(button: PointerButton, x: number, y: number): PointerUpEvent {
     return {type: "pointerUp", button, x, y, ...NO_MODIFIERS};
+}
+
+function touchDown(x: number, y: number): PointerDownEvent {
+    return {type: "pointerDown", button: PointerButton.Left, x, y, pointerKind: PointerKind.Touch, ...NO_MODIFIERS};
+}
+
+function touchUp(x: number, y: number): PointerUpEvent {
+    return {type: "pointerUp", button: PointerButton.Left, x, y, pointerKind: PointerKind.Touch, ...NO_MODIFIERS};
 }
 
 function frame(input: Input, ...events: InputEvent[]): readonly InputEvent[] {
@@ -236,6 +244,38 @@ describe("Input pointer claim", () => {
         expect(input.releasedByFocusLoss(released)).toBe(false);
         const [hostRelease] = frame(input, pointerUp(PointerButton.Left, 4, 5));
         expect(input.releasedByFocusLoss(hostRelease)).toBe(false);
+    });
+});
+
+describe("Input taps", () => {
+    test("a touch presses a tap action for its frame alone; a mouse click does not", () => {
+        const input = inputWith({confirm: {keys: [Key.Enter], taps: true}});
+        const confirm = input.action("confirm");
+        frame(input, pointerDown(PointerButton.Left, 1, 1));
+        expect([input.tapped, input.actionPressed(confirm), input.actionHeld(confirm)]).toEqual([false, false, false]);
+        frame(input, pointerUp(PointerButton.Left, 1, 1), touchDown(2, 2));
+        expect([input.tapped, input.actionPressed(confirm), input.actionHeld(confirm)]).toEqual([true, true, false]);
+        frame(input);
+        expect([input.tapped, input.actionPressed(confirm)]).toEqual([false, false]);
+        frame(input, touchUp(2, 2));
+        expect(input.actionReleased(confirm)).toBe(false);
+    });
+
+    test("a claimed tap presses nothing; a pointer claim alone leaves the tap", () => {
+        const input = inputWith({confirm: {taps: true}});
+        const confirm = input.action("confirm");
+        frame(input, touchDown(1, 1));
+        input.claimPointer();
+        expect(input.actionPressed(confirm)).toBe(true);
+        input.claimTap();
+        expect([input.tapped, input.actionPressed(confirm)]).toEqual([false, false]);
+    });
+
+    test("touches going down are events of tap actions, and only of tap actions", () => {
+        const input = inputWith({confirm: {taps: true}, fire: {keys: [Key.Space]}});
+        const confirm = input.action("confirm"), fire = input.action("fire");
+        expect([input.isActionEvent(touchDown(1, 1), confirm), input.isActionEvent(touchUp(1, 1), confirm)]).toEqual([true, false]);
+        expect([input.isActionEvent(pointerDown(PointerButton.Left, 1, 1), confirm), input.isActionEvent(touchDown(1, 1), fire)]).toEqual([false, false]);
     });
 });
 
