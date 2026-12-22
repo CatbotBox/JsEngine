@@ -1,6 +1,8 @@
 import {readdirSync, readFileSync} from "fs";
 import {join} from "path";
 import type {World} from "../../../src/engine/core";
+import {Input} from "../../../src/engine/input";
+import type {InputEvent} from "../../../src/engine/input";
 import {HostCommandReader, HostCommands} from "../../../src/engine/hostCommands";
 import {AUDIO_CHANNEL_NAME, readAudioCommand} from "../../../src/engine/audio";
 import {MemoryHostCommandPlayer} from "../../../src/engine/testing/memoryHostCommandPlayer";
@@ -12,6 +14,7 @@ const SOUNDS_DIRECTORY = join(__dirname, "..", "..", "..", "demo", "tanks", "sou
 const WAV_SUFFIX = ".wav";
 const NO_PLAYS = 0;
 const UNMATCHED_FILE = "unmatched";
+const DESKTOP_WINDOW: InputEvent = {type: "windowState", fullscreen: false, fullscreenSwitchable: false, fullscreenNeedsPlayerAction: false};
 
 export interface PlayedSound {
     readonly file: string;
@@ -58,6 +61,7 @@ export class TankSoundLog {
 
     public install(world: World): void {
         world.resources.getOrCreate(HostCommands).player = this.player;
+        world.resources.getOrCreate(Input).enqueue(DESKTOP_WINDOW);
     }
 
     public drain(): void {

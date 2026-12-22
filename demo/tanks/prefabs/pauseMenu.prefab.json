@@ -16,7 +16,10 @@
           "justify": "center",
           "align": "center"
         },
-        "TanksMenu": {}
+        "TanksMenu": {},
+        "TanksPauseMenu": {
+          "quitGame": 9
+        }
       }
     },
     {
