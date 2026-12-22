@@ -59,7 +59,8 @@ function gameSplashOf(options: GameOptions): GameSplash | undefined {
 async function startPlaying(world: World, scenes: SceneManager, options: GameOptions): Promise<SceneHandle | undefined> {
     createSystems(world, options.systems ?? NO_SYSTEMS, options.networkRoles);
     if (options.startScene === undefined) return NO_START_SCENE;
-    return await scenes.load(options.startScene, {mode: START_SCENE_LOAD_MODE, activation: options.startSceneActivation ?? DEFAULT_START_SCENE_ACTIVATION});
+    const prepared = await scenes.prepare(options.startScene);
+    return scenes.loadPrepared(prepared, {mode: START_SCENE_LOAD_MODE, activation: options.startSceneActivation ?? DEFAULT_START_SCENE_ACTIVATION}).handle;
 }
 
 function startPlayingAfterSplash(shown: ShownSplashScreen, startable: Promise<unknown>, startPlayingNow: () => Promise<SceneHandle | undefined>): Promise<SceneHandle | undefined> {

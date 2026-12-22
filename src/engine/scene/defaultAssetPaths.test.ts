@@ -99,9 +99,10 @@ interface LoadedLauncher {
 async function loadedSceneText(text: string, launcherType: ComponentCtor<Component> = Launcher): Promise<LoadedLauncher> {
     const world = worldWith({[SCENE_PATH]: text});
     const preloaded: string[][] = [];
-    await new SceneManager(world, registry(launcherType), {preload: async paths => {
+    const scenes = new SceneManager(world, registry(launcherType), {preload: async paths => {
         preloaded.push([...paths]);
-    }}).load(SCENE_PATH);
+    }});
+    scenes.loadPrepared(await scenes.prepare(SCENE_PATH));
     return {world, launcher: launcherOf(world, launcherType), preloaded};
 }
 

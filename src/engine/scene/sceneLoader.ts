@@ -7,10 +7,6 @@ export class SceneLoader extends Resource {
         if (scenes === undefined) throw new Error("SceneLoader comes from a SceneManager, which inserts it into its world; it cannot be created on its own");
     }
 
-    public load(path: string, request?: SceneLoadRequest): Promise<SceneHandle> {
-        return this.scenes.load(path, request);
-    }
-
     public prepare(path: string, signalOrNone?: AbortSignal): Promise<PreparedScene> {
         return this.scenes.prepare(path, signalOrNone);
     }

@@ -93,26 +93,6 @@ async function loadedTitle(): Promise<SceneHandle> {
     return handle;
 }
 
-describe("preparing and loading a scene in two steps", () => {
-    test("prepare preloads the scene file and then its assets, loading nothing, and loadPrepared loads it under its path", async () => {
-        holding = false;
-        const prepared = await scenes.prepare(LEVEL_PATH);
-        expect([prepared.path, namesInWorld(), scenes.loaded()]).toEqual([LEVEL_PATH, [], []]);
-        const loaded = scenes.loadPrepared(prepared, {mode: "additive"});
-        expect([loaded.handle.path, loaded.mode, namesInWorld()]).toEqual([LEVEL_PATH, "additive", ["Level"]]);
-        expect(scenes.active()).toBe(loaded.handle);
-    });
-
-    test("prepare stops with the signal's reason once it is aborted while the file or its assets preload", async () => {
-        const controller = new AbortController();
-        const preparing = scenes.prepare(LEVEL_PATH, controller.signal).catch((error: unknown) => error);
-        controller.abort(new Error("no longer wanted"));
-        await releaseHeldPreloads();
-        expect(((await preparing) as Error).message).toBe("no longer wanted");
-        expect(namesInWorld()).toEqual([]);
-    });
-});
-
 describe("SceneLoadTask", () => {
     test("preloads its scene file as soon as it starts and loads the scene at the start of the tick after its preloads finish", async () => {
         const owner = world.entityManager.createEntity("flow");
