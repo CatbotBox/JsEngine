@@ -356,6 +356,19 @@
       "bestSurvivalWave": "string",
       "timePlayed": "string"
     },
+    "ControlsLabels": {
+      "drive": "string",
+      "turn": "string",
+      "fire": "string",
+      "pause": "string",
+      "choose": "string",
+      "adjust": "string",
+      "select": "string",
+      "back": "string"
+    },
+    "ControlsConfig": {
+      "labels": "ControlsLabels"
+    },
     "StatsConfig": {
       "labels": "StatsLabels",
       "noWaveText": "string",
@@ -434,7 +447,8 @@
       "statsPrefab": "asset<prefab>?",
       "resetConfirmPrefab": "asset<prefab>?",
       "tipsPrefab": "asset<prefab>?",
-      "settingsPrefab": "asset<prefab>?"
+      "settingsPrefab": "asset<prefab>?",
+      "controlsPrefab": "asset<prefab>?"
     },
     "ResultsText": {
       "heading": "string",
@@ -706,6 +720,7 @@
     ],
     "records": "RecordsConfig",
     "stats": "StatsConfig",
+    "controls": "ControlsConfig",
     "tips": "TipsConfig",
     "scoring": "ScoringConfig",
     "flow": "FlowConfig",
@@ -1949,6 +1964,18 @@
       "minutesFormat": "{minutes} min",
       "hoursFormat": "{hours} h {minutes} min"
     },
+    "controls": {
+      "labels": {
+        "drive": "DRIVE",
+        "turn": "TURN",
+        "fire": "FIRE",
+        "pause": "PAUSE",
+        "choose": "MENU MOVE",
+        "adjust": "MENU CHANGE",
+        "select": "MENU SELECT",
+        "back": "MENU BACK"
+      }
+    },
     "tips": {
       "heading": "H O W   T O   P L A Y",
       "headingRgb": "#ffd040",
@@ -1991,6 +2018,9 @@
       },
       "settingsPrefab": {
         "path": "prefabs/settingsMenu.prefab.json"
+      },
+      "controlsPrefab": {
+        "path": "prefabs/controlsMenu.prefab.json"
       }
     },
     "attract": {

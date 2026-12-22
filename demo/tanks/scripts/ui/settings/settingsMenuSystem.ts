@@ -11,11 +11,14 @@ import {ControlHintValues} from "../../hud/controlHints";
 import {HudTextMemo} from "../../hud/uiTexts";
 import {TanksMenuAction, TanksMenuHint} from "../menu/menuComponents";
 import {MenuNavigator} from "../menu/menuNavigator";
+import {MenuPage} from "../menu/menuPage";
 import {MenuSound, playChoiceSound, playMenuSound} from "../menu/menuSounds";
+import {CONTROLS_PAGE} from "../controls/controlsPage";
 import {destroyMenuEntities, showMenuText, spawnMenuPrefab} from "../menu/spawnedMenus";
 import {TanksPauseMenuSystem} from "../pause/pauseMenuSystem";
 import {TanksTitleMenuSystem} from "../title/titleMenuSystem";
 import {TanksRecordsMenuSystem} from "../records/recordsMenuSystem";
+import {FullscreenRow} from "./fullscreenRow";
 import {forgetSettings} from "./savedSettings";
 import {SettingWidgets} from "./settingWidgets";
 import {TanksSettingsMenuState} from "./settingsMenu";
@@ -31,8 +34,10 @@ export class TanksSettingsMenuSystem extends System {
     private readonly _menu = new MenuNavigator();
     private readonly _hints = new ControlHintValues();
     private readonly _hintText = new HudTextMemo();
+    private readonly _controls = new MenuPage(CONTROLS_PAGE);
     private _actions!: ProjectInputActions;
     private _widgets!: SettingWidgets;
+    private _fullscreen!: FullscreenRow;
     private _open = false;
     private _hiddenPanel: Entity = NULL_ENTITY;
 
@@ -52,6 +57,7 @@ export class TanksSettingsMenuSystem extends System {
         this.requireResourceForUpdate(TanksConfig);
         this._actions = projectInputActionsOf(this.world);
         this._widgets = new SettingWidgets(this.world);
+        this._fullscreen = new FullscreenRow(this.world);
     }
 
     onUpdate(): void {
@@ -66,24 +72,35 @@ export class TanksSettingsMenuSystem extends System {
             return;
         }
         const input = this.world.resources.get(Input);
+        if (this._controls.isOpen) this.runControls(input);
+        else this.runSettings(input, state);
+    }
+
+    private runControls(input: Input): void {
+        this._controls.run(this.world, input, this._actions);
+        if (!this._controls.isOpen) this._menu.focus(this.world, TanksMenuAction.Controls);
+    }
+
+    private runSettings(input: Input, state: TanksSettingsMenuState): void {
         if (input.actionPressed(this._actions.menuBack) || input.actionPressed(this._actions.pause)) {
             playMenuSound(this.world, MenuSound.Back);
             state.open = false;
             this.close();
             return;
         }
-        const dragged = this._widgets.appliesChanges(), action = this._menu.chosenAction(this.world, input, this._actions);
+        const dragged = this._widgets.appliesChanges(), switched = this._fullscreen.togglesByClick(), action = this._menu.chosenAction(this.world, input, this._actions);
         if (action !== undefined) playChoiceSound(this.world, action);
-        const toggled = action === TanksMenuAction.Setting && this._widgets.toggles(this.focused());
+        const toggled = this.toggles(action);
         if (this.runAction(action)) {
             state.open = false;
             this.close();
             return;
         }
         const step = input.actionPressed(this._actions.navigateLeft) ? STEP_DOWN : input.actionPressed(this._actions.navigateRight) ? STEP_UP : NO_STEP;
-        const stepped = step !== NO_STEP && this._widgets.adjusts(this.focused(), step);
-        if (dragged || toggled || stepped) playMenuSound(this.world, MenuSound.Move);
+        const stepped = step !== NO_STEP && this.steps(step);
+        if (dragged || switched || toggled || stepped) playMenuSound(this.world, MenuSound.Move);
         this._widgets.refresh();
+        this._fullscreen.refresh(this._menu.spawnedEntities);
         const hud = this.world.resources.get(TanksConfig).hud;
         showMenuText(this.world, this._menu.spawnedEntities, TanksMenuHint, this._hintText.formatted(hud.settingsHintFormat, this._hints.of(this.world)), hud.dimTextRgb);
     }
@@ -98,6 +115,7 @@ export class TanksSettingsMenuSystem extends System {
 
     private close(): void {
         if (!this._open) return;
+        this._controls.close(this.world);
         destroyMenuEntities(this.world, this._menu.spawnedEntities);
         this._menu.unbind();
         this._widgets.forget();
@@ -106,10 +124,23 @@ export class TanksSettingsMenuSystem extends System {
         this._open = false;
     }
 
+    private toggles(action: TanksMenuAction | undefined): boolean {
+        if (action === TanksMenuAction.Fullscreen) return this._fullscreen.toggles();
+        return action === TanksMenuAction.Setting && this._widgets.toggles(this.focused());
+    }
+
+    private steps(step: number): boolean {
+        if (this._menu.focusedAction(this.world) === TanksMenuAction.Fullscreen) return this._fullscreen.switchesTo(step === STEP_UP);
+        return this._widgets.adjusts(this.focused(), step);
+    }
+
     private runAction(action: TanksMenuAction | undefined): boolean {
         switch (action) {
             case TanksMenuAction.ResetSettings:
                 this.resetSettings();
+                return false;
+            case TanksMenuAction.Controls:
+                this._controls.open(this.world, this._menu.root);
                 return false;
             case TanksMenuAction.CloseSettings:
                 return true;
