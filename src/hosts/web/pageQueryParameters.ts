@@ -10,6 +10,13 @@ export function requestedRasterWorkersFromQuery(search: string): number | undefi
 
 export const BACKEND_QUERY_PARAMETER = "backend";
 export const PIXEL_SCALE_QUERY_PARAMETER = "scale";
+export const AUTOSTART_QUERY_PARAMETER = "autostart";
+
+const AUTOSTART_REQUESTED = "1";
+
+export function autostartFromQuery(search: string): boolean {
+    return new URLSearchParams(search).get(AUTOSTART_QUERY_PARAMETER) === AUTOSTART_REQUESTED;
+}
 
 export function renderBackendFromQuery(search: string, defaultBackend: RenderBackendKind = DEFAULT_RENDER_BACKEND): RenderBackendKind {
     const value = new URLSearchParams(search).get(BACKEND_QUERY_PARAMETER)?.trim();
