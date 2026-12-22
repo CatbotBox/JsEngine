@@ -9,7 +9,6 @@ import {deserializeInto} from "../../engine/scene/sceneDeserialization";
 import {parseSceneDocument} from "../../engine/scene/sceneDocument";
 import {registerCellsComponentSchemas} from "./cellsComponentSchemas";
 import {CellRenderSettings} from "./cellRenderSettings";
-import {CellAspectRatio} from "./cellAspectRatio";
 import {SpriteCellPassSettings} from "./2d/spriteCellPassSettings";
 import {MeshCellPassSettings} from "./3d/meshCellPassSettings";
 
@@ -20,7 +19,7 @@ const SUPERSAMPLE_X = 4;
 const SUPERSAMPLE_Y = 1;
 
 describe("cells component schemas", () => {
-    test("the cells settings round-trip at non-default values; workerCount is not saved and CellAspectRatio is implied", () => {
+    test("the cells settings round-trip at non-default values and workerCount is not saved", () => {
         const registry = new ComponentSchemaRegistry();
         registerEngineComponentSchemas(registry);
         registerCellsComponentSchemas(registry);
@@ -44,12 +43,10 @@ describe("cells component schemas", () => {
         meshes.workerCount = FIXED_WORKERS;
 
         const source = new World({platform: new MemoryPlatform()});
-        source.entityManager.createEntity("camera", [new CellAspectRatio()]);
         source.resources.insert(render);
         source.resources.insert(sprites);
         source.resources.insert(meshes);
         const saved = serializeWorld(source, registry);
-        expect(saved.document.entities[0].components).toEqual({});
         const resources = saved.document.resources!;
         expect(Object.keys(resources).sort()).toEqual(["CellRenderSettings", "MeshCellPassSettings", "SpriteCellPassSettings"]);
         expect(resources.CellRenderSettings).toEqual({backgroundGlyph: ".", backgroundGlyphColor: {palette: 12}, backgroundColor: "#0a141e"});

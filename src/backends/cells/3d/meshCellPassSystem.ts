@@ -4,14 +4,14 @@ import {Camera} from "../../../engine/rendering/camera";
 import {CellGrid} from "../cellGrid";
 import {LocalToWorld} from "../../../engine/translation";
 import {ScreenSize} from "../../../engine/rendering/screenSize";
-import {cameraComponentsOf, RenderCameraOverride, renderCameraComponents, renderCameraEntity, renderTargetDrawsWorld} from "../../../engine/rendering/renderCameraOverride";
+import {RenderCameraOverride, renderCameraComponents, renderTargetDrawsWorld} from "../../../engine/rendering/renderCameraOverride";
 import {CellRenderSystemGroup} from "../cellRenderSystemGroup";
 import {RenderMesh} from "../../../engine/rendering/3d/renderMesh";
 import {WorldSpaceRenderBounds} from "../../../engine/rendering/worldSpaceRenderBounds";
 import {FieldOfView} from "../../../engine/rendering/3d/fieldOfView";
 import {MeshRenderSettings} from "../../../engine/rendering/3d/meshRenderSettings";
 import {MeshRenderStats} from "../../../engine/rendering/3d/meshRenderStats";
-import {CellAspectRatio, DEFAULT_CELL_HEIGHT_PER_WIDTH} from "../cellAspectRatio";
+import {SCREEN_UNIT_HEIGHT_PER_WIDTH} from "../../../engine/rendering/screenUnits";
 import {MeshSceneDrawer} from "../../../engine/rendering/3d/software/meshSceneDrawer";
 import {CellResolveTarget} from "./cellResolveTarget";
 import {MeshCellPassSettings} from "./meshCellPassSettings";
@@ -27,7 +27,6 @@ const CAMERA_SPEC = {
     localToWorld: LocalToWorld,
     fov: FieldOfView,
 };
-const CELL_RATIO_SPEC = {cellAspectRatio: CellAspectRatio};
 
 export class MeshCellPassSystem extends System {
     public static readonly renderPass: RenderPassKind = "meshes";
@@ -83,7 +82,7 @@ export class MeshCellPassSystem extends System {
             target: this._resolveTarget,
             width: cameraEntity.screenSize.x | 0,
             height: cameraEntity.screenSize.y | 0,
-            rasterPixelHeightPerWidth: this.cellHeightPerWidth(),
+            rasterPixelHeightPerWidth: SCREEN_UNIT_HEIGHT_PER_WIDTH,
             cameraMatrix: cameraEntity.localToWorld.matrix,
             fieldOfViewRadians: cameraEntity.fov.radians,
             rasterizerConfig: settings.toRasterizerConfig(this.world.platform, meshSettings),
@@ -92,12 +91,6 @@ export class MeshCellPassSystem extends System {
             lodBias: meshSettings.lodBias,
             sceneLights: this.world.resources.tryGet(SceneLights),
         });
-    }
-
-    private cellHeightPerWidth(): number {
-        const camera = renderCameraEntity(this.world, this._cameraQuery);
-        if (camera === undefined) return DEFAULT_CELL_HEIGHT_PER_WIDTH;
-        return cameraComponentsOf(this.world, camera, CELL_RATIO_SPEC)?.cellAspectRatio.value ?? DEFAULT_CELL_HEIGHT_PER_WIDTH;
     }
 
     override onDestroy(): void {

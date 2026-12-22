@@ -2,5 +2,5 @@
 import type {SchemaEntry} from "@jsengine/engine/scene";
 
 export const generatedGpuSchemas: readonly SchemaEntry[] = [
-    {kind: "otherBackendTypes", names: ["CellAspectRatio", "CellRenderSettings", "MeshCellPassSettings", "MeshPixelPassSettings", "SpriteCellPassSettings"]},
+    {kind: "otherBackendTypes", names: ["CellRenderSettings", "MeshCellPassSettings", "MeshPixelPassSettings", "SpriteCellPassSettings"]},
 ];
