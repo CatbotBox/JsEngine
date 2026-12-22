@@ -46,7 +46,7 @@ function systemClassesExportedBy(entryPoints: readonly string[]): SystemClassesB
 }
 
 describe("engine system lists", () => {
-    test("the lists in order: physics (any collider or PhysicsBody, or code naming ContactEvents or PhysicsCasts), capsule colliders (CapsuleCollider), rigid bodies (PhysicsBody), angular motion (AngularVelocity), the pan camera (PanCamera), the fly camera (FlyCamera), then the UI lists from engine/ui: UI input brought by any interactive UI component or code naming UiEvents, the scroll layout systems by a scroll region or a widget that makes one, the screen fit systems by UiScreenFit (as data or named by code), the button system by a button-based widget, the popup systems by a popup or a widget that opens one, the modal, tooltip, list and tree view systems by their components, the list systems also by a tree view, the drag-and-drop systems by a draggable, a drop target or a tree view, the tooltip systems also by a menu, the number field systems also by a vector field, the button and popup systems also by a colour field, the split, tabs and drag-and-drop systems also by a dock, and each widget's systems by its own component, then the sprite and text animation lists, then audio (any audio component or AudioMixer), then each tween's systems by its own component, then gamepads (GamepadSettings, GamepadLayouts, code naming Gamepads, or an InputMap binding a pad), then touch controls (TouchControls, as data or named by code), then the host window (code naming HostWindow), then networking (NetworkConnection, NetworkSettings, Ghost, GhostOwner, ActionInput, or code naming NetworkClient, NetworkServer, ActionInput or GhostOwner), then lag compensation (LagCompensated, as data or named by code)", () => {
+    test("the lists in order: physics (any collider or PhysicsBody, or code naming ContactEvents or PhysicsCasts), capsule colliders (CapsuleCollider), rigid bodies (PhysicsBody), angular motion (AngularVelocity), the pan camera (PanCamera), the fly camera (FlyCamera), then the UI lists from engine/ui: UI input brought by any interactive UI component or code naming UiEvents, the scroll layout systems by a scroll region or a widget that makes one, the screen fit systems by UiScreenFit (as data or named by code), the button system by a button-based widget, the popup systems by a popup or a widget that opens one, the modal, tooltip, list and tree view systems by their components, the list systems also by a tree view, the drag-and-drop systems by a draggable, a drop target or a tree view, the tooltip systems also by a menu, the number field systems also by a vector field, the button and popup systems also by a colour field, the split, tabs and drag-and-drop systems also by a dock, and each widget's systems by its own component, then the sprite and text animation lists, then audio (any audio component or AudioMixer), then each tween's systems by its own component, then gamepads (GamepadSettings, GamepadLayouts, code naming Gamepads, or an InputMap binding a pad), then touch controls (TouchControls, as data or named by code), then the host window (code naming HostWindow), then networking (NetworkConnection, NetworkSettings, Ghost, GhostOwner, ActionInput, or code naming NetworkClient, NetworkServer, ActionInput or GhostOwner), then lag compensation (LagCompensated, as data or named by code), then tasks (code naming startTask or TaskComponent)", () => {
         expect(ENGINE_SYSTEM_LISTS).toEqual([
             {
                 source: {entryPoint: "engine/physics", name: "PHYSICS_SYSTEMS"},
@@ -198,6 +198,11 @@ describe("engine system lists", () => {
                 source: {entryPoint: "engine/network", name: "LAG_COMPENSATION_SYSTEMS"},
                 broughtBy: ["LagCompensated"],
                 broughtByCode: ["LagCompensated"],
+            },
+            {
+                source: {entryPoint: "engine/tasks", name: "TASK_SYSTEMS"},
+                broughtBy: [],
+                broughtByCode: ["startTask", "TaskComponent"],
             },
         ]);
         const gamepadRules = ENGINE_SYSTEM_LISTS.find(list => list.source.name === "GAMEPAD_SYSTEMS")?.broughtByData ?? [];
