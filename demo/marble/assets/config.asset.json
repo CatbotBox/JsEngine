@@ -406,6 +406,10 @@
       "floorColor": "rgb",
       "wallColor": "rgb"
     },
+    "SurfaceShaders": {
+      "marble": "asset<shader>",
+      "board": "asset<shader>"
+    },
     "LevelSetLook": {
       "boardMaterials": "asset<mesh>",
       "backdrop": "asset<mesh>",
@@ -493,6 +497,7 @@
     "levelSets": [
       "LevelSet"
     ],
+    "surfaceShaders": "SurfaceShaders",
     "maxTiltRad": "number",
     "tiltRadPerSecond": "number",
     "gravityUnitsPerSecondSquared": "number",
@@ -863,9 +868,9 @@
           "backdrop": {
             "path": "models/backdrop/world1.obj"
           },
-          "plainBackground": "#1c2140",
+          "plainBackground": "#12162e",
           "sunColor": "#ffedcf",
-          "sunIntensity": 0.95,
+          "sunIntensity": 0.9,
           "ambientColor": "#c9d4ff",
           "ambientIntensity": 0.42
         },
@@ -891,9 +896,9 @@
           "backdrop": {
             "path": "models/backdrop/world2.obj"
           },
-          "plainBackground": "#163238",
+          "plainBackground": "#0d2126",
           "sunColor": "#eaf6ff",
-          "sunIntensity": 0.95,
+          "sunIntensity": 0.9,
           "ambientColor": "#bfe6ee",
           "ambientIntensity": 0.4
         },
@@ -912,7 +917,7 @@
         "palette": {
           "backdropTint": "#ffffff",
           "floorColor": "#5f5386",
-          "wallColor": "#b9e8d2"
+          "wallColor": "#9fe3c2"
         },
         "look": {
           "boardMaterials": {
@@ -921,8 +926,8 @@
           "backdrop": {
             "path": "models/backdrop/world3.obj"
           },
-          "plainBackground": "#321c44",
-          "sunColor": "#ffe3f2",
+          "plainBackground": "#1d0f2b",
+          "sunColor": "#fff0e6",
           "sunIntensity": 0.92,
           "ambientColor": "#d3c4ff",
           "ambientIntensity": 0.46
@@ -951,7 +956,7 @@
           "backdrop": {
             "path": "models/backdrop/world4.obj"
           },
-          "plainBackground": "#381520",
+          "plainBackground": "#230b13",
           "sunColor": "#ffdcc0",
           "sunIntensity": 0.98,
           "ambientColor": "#ffc3c0",
@@ -962,6 +967,14 @@
         }
       }
     ],
+    "surfaceShaders": {
+      "marble": {
+        "path": "shaders/marbleGlass.wgsl"
+      },
+      "board": {
+        "path": "shaders/board.wgsl"
+      }
+    },
     "maxTiltRad": 0.3,
     "tiltRadPerSecond": 1.5,
     "gravityUnitsPerSecondSquared": 9.81,
