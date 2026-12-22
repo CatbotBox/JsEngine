@@ -1,6 +1,6 @@
 import {beforeEach, describe, expect, test} from "../testing/harness";
 import {MemoryPlatform} from "../testing/memoryPlatform";
-import {consoleErrorsDuring} from "../testing/consoleErrors";
+import {consoleMessagesDuring} from "../testing/consoleCapture";
 import {ComponentType} from "../core/componentType";
 import {DebugWorld} from "../core/debugWorld";
 import type {Entity} from "../core/entity";
@@ -131,8 +131,8 @@ describe("failures", () => {
         startTask(debug, debug.entityManager, rejecter, rejected, FREE_RUNNING);
         rejected.lastRun.reject(new Error("rejected later"));
         await settled();
-        const errors = consoleErrorsDuring(() => debug.stepSimulation());
-        consoleErrorsDuring(() => debug.stepSimulation());
+        const errors = consoleMessagesDuring("error", () => debug.stepSimulation());
+        consoleMessagesDuring("error", () => debug.stepSimulation());
         expect([thrown.state, (thrown.error as Error).message, rejected.state, (rejected.error as Error).message]).toEqual(["failed", "thrown at once", "failed", "rejected later"]);
         expect(errors.length).toBe(2);
         expect(errors[0].startsWith(`ThrowingTask on "thrower" (entity ${thrower}) failed`)).toBe(true);
@@ -145,7 +145,7 @@ describe("failures", () => {
         const task = new FinishThrowingTask(new Error("finish broke"));
         startTask(world, em, entity, task, FREE_RUNNING);
         await settled();
-        const errors = consoleErrorsDuring(() => world.stepSimulation());
+        const errors = consoleMessagesDuring("error", () => world.stepSimulation());
         expect([task.state, task.result, (task.error as Error).message, errors.length]).toEqual(["failed", "ran", "finish broke", 1]);
     });
 
@@ -153,7 +153,7 @@ describe("failures", () => {
         const synchronous = new HeldTask("synchronous"), unscheduled = new HeldTask("unscheduled");
         em.createEntity("synchronous", [new RunOptions({kind: "synchronous", repeat: "once"}), synchronous]);
         em.createEntity("unscheduled", [unscheduled]);
-        const errors = consoleErrorsDuring(() => world.stepSimulation());
+        const errors = consoleMessagesDuring("error", () => world.stepSimulation());
         expect([synchronous.state, unscheduled.state, synchronous.runs.length, unscheduled.runs.length]).toEqual(["failed", "failed", 0, 0]);
         expect((synchronous.error as Error).message.includes("cannot run synchronously")).toBe(true);
         expect((unscheduled.error as Error).message.includes("has no RunOptions")).toBe(true);
@@ -192,7 +192,7 @@ describe("tasks that repeat or never finish", () => {
         world.stepSimulation();
         task.lastRun.reject(new Error("flaked"));
         await settled();
-        consoleErrorsDuring(() => world.stepSimulation());
+        consoleMessagesDuring("error", () => world.stepSimulation());
         expect([task.runs.length, task.state, (task.error as Error).message]).toEqual([2, "running", "flaked"]);
         task.lastRun.resolve("recovered");
         await settled();

@@ -6,7 +6,7 @@ import {createSystems} from "../core/createSystems";
 import type {Entity} from "../core/entity";
 import {EntityQuery} from "../core/entityQuery";
 import {World} from "../core/world";
-import {consoleErrorsDuring} from "../testing/consoleErrors";
+import {consoleMessagesDuring} from "../testing/consoleCapture";
 import {HostCommandReader} from "../hostCommands/hostCommandReader";
 import {HostCommands} from "../hostCommands/hostCommands";
 import type {FileSource} from "../platform/platform";
@@ -162,7 +162,7 @@ function clipFetchesIn(world: World): ClipFetch[] {
 
 function stepReportingErrors(audio: LazyAudioWorld): {readonly commands: unknown[], readonly errors: string[]} {
     let commands: unknown[] = [];
-    const errors = consoleErrorsDuring(() => {
+    const errors = consoleMessagesDuring("error", () => {
         commands = step(audio);
     });
     return {commands, errors};

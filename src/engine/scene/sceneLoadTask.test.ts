@@ -1,5 +1,5 @@
 import {beforeEach, describe, expect, test} from "../testing/harness";
-import {consoleErrorsDuring} from "../testing/consoleErrors";
+import {consoleMessagesDuring} from "../testing/consoleCapture";
 import {MemoryPlatform} from "../testing/memoryPlatform";
 import {createSystems} from "../core/createSystems";
 import type {Entity} from "../core/entity";
@@ -148,7 +148,7 @@ describe("SceneLoadTask", () => {
         const owner = world.entityManager.createEntity("flow");
         const task = startSceneLoad(world, world.entityManager, owner, MISSING_PATH);
         await settled();
-        const errors = consoleErrorsDuring(() => world.stepSimulation());
+        const errors = consoleMessagesDuring("error", () => world.stepSimulation());
         expect([task.state, errors.length, namesInWorld()]).toEqual(["failed", 1, ["flow"]]);
         expect(errors[0].startsWith(`SceneLoadTask on "flow" (entity ${owner}) failed`)).toBe(true);
         expect(String(task.error).includes(MISSING_PATH)).toBe(true);
