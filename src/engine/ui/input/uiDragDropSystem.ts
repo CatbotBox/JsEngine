@@ -1,4 +1,4 @@
-import {NULL_ENTITY, System} from "../../core";
+import {NULL_ENTITY} from "../../core";
 import type {Entity} from "../../core";
 import {PointerButton} from "../../input/pointerButton";
 import {clampScrollOffset, maxScrollOffset} from "../layout/scrollbarGeometry";
@@ -6,7 +6,6 @@ import {PLAIN_CLICK} from "../selection/listSelection";
 import {dropZoneAt, UI_DROP_ZONES} from "../tree/hierarchyDrop";
 import type {UiDropZone} from "../tree/hierarchyDrop";
 import {UiContentBox} from "../node/uiContentBox";
-import {UiContentDrawers} from "../node/uiContentDrawers";
 import {UI_DRAG_PHASES, UiDragDrop} from "./uiDragDrop";
 import {cancelUiDrag} from "./uiDragDropCancel";
 import {UiDragDropKeys} from "./uiDragDropKeys";
@@ -18,10 +17,9 @@ import {UiDropValidators} from "./uiDropValidators";
 import {measuredContentOf} from "../node/uiEntityContent";
 import {UiEvents} from "./uiEvents";
 import type {UiEventOfType} from "./uiEvents";
-import {UiInputSystemGroup} from "./uiInputSystemGroup";
+import {UiControlSystem} from "./uiControlSystem";
 import {acceptsUiInput} from "./uiInputTarget";
 import {UiInteractable} from "./uiInteractable";
-import {UiKeyHandlers} from "./uiKeyHandlers";
 import {UiList} from "../list/uiList";
 import {listColumnsOf, listLineCount} from "../list/uiListColumns";
 import {UiListRow} from "../list/uiListRow";
@@ -35,7 +33,7 @@ import {NO_ROW_INDEX} from "../list/uiRowIndex";
 import {UiScroll} from "../node/uiScroll";
 import {NO_PARENT_INDEX, NOT_IN_TREE, UiTreeIndex} from "../node/uiTreeIndex";
 import {UiTextFieldHostSystem} from "../textField/uiTextFieldHostSystem";
-import type {SystemCtor} from "../../core/system";
+import type {System, SystemCtor} from "../../core/system";
 import {HALF} from "../../math/units";
 
 export const UI_DRAG_START_DISTANCE_UNITS = 0.5;
@@ -71,21 +69,16 @@ function appendZone(mode: UiDropZoneMode): UiDropZone {
     return mode === UI_DROP_ZONE_MODES.onto ? UI_DROP_ZONES.onto : UI_DROP_ZONES.after;
 }
 
-export class UiDragDropSystem extends System {
+export class UiDragDropSystem extends UiControlSystem {
     private readonly _draggables = this.createEntityQuery([UiDraggable, UiInteractable]);
     private readonly _content = new UiContentBox();
     private readonly _drawer = new UiDropIndicatorDrawer(this);
     private readonly _declaredDrags = new Set<Entity>();
     private _sweptDraggableCount = NEVER_SWEPT;
-    private _keys!: UiDragDropKeys;
     private _overTarget: Entity = NULL_ENTITY;
     private _overIndex = NO_ROW_INDEX;
     private _overZone: UiDropZone = UI_DROP_ZONES.onto;
     private _autoScrollWaitMs = NO_WAIT_MS;
-
-    override systemGroup() {
-        return UiInputSystemGroup;
-    }
 
     override updateAfter(): readonly SystemCtor<System>[] {
         return [UiTextFieldHostSystem];
@@ -96,15 +89,8 @@ export class UiDragDropSystem extends System {
         resources.getOrCreate(UiEvents);
         resources.getOrCreate(UiDragDrop);
         resources.getOrCreate(UiDropValidators);
-        resources.getOrCreate(UiContentDrawers).add(this._drawer);
-        this._keys = new UiDragDropKeys(this.world);
-        resources.getOrCreate(UiKeyHandlers).add(this._keys);
-    }
-
-    protected override onDestroy(): void {
-        const resources = this.world.resources;
-        resources.tryGet(UiContentDrawers)?.remove(this._drawer);
-        resources.tryGet(UiKeyHandlers)?.remove(this._keys);
+        this.useDrawer(this._drawer);
+        this.useKeys(new UiDragDropKeys(this.world));
     }
 
     onUpdate() {

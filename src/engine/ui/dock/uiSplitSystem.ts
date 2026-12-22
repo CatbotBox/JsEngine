@@ -1,17 +1,15 @@
-import {commandBufferOf, ENTITIES_INCLUDING_DISABLED, NULL_ENTITY, System, Unchanged} from "../../core";
+import {commandBufferOf, ENTITIES_INCLUDING_DISABLED, NULL_ENTITY, Unchanged} from "../../core";
 import type {Entity} from "../../core";
 import {PointerButton} from "../../input/pointerButton";
 import {resizedLengths, sharesOf} from "./dockGeometry";
-import {UiContentDrawers} from "../node/uiContentDrawers";
 import {UiEvents} from "../input/uiEvents";
 import type {UiDragEvent, UiPressEvent, UiReleaseEvent} from "../input/uiEvents";
 import {POINTER_FOCUS, UiFocus} from "../input/uiFocus";
 import {UiPointerShapeHooks} from "../node/uiHost";
 import type {UiPointerShapeHook} from "../node/uiHost";
-import {UiInputSystemGroup} from "../input/uiInputSystemGroup";
+import {UiControlSystem} from "../input/uiControlSystem";
 import {acceptsUiInput} from "../input/uiInputTarget";
 import {UiInteractable} from "../input/uiInteractable";
-import {UiKeyHandlers} from "../input/uiKeyHandlers";
 import type {UiPointerShape} from "../input/uiPointerShape";
 import {isRowIndex, NO_ROW_INDEX} from "../list/uiRowIndex";
 import {UiSplit} from "./uiSplit";
@@ -26,7 +24,7 @@ import {NOT_IN_TREE, UiTreeIndex} from "../node/uiTreeIndex";
 import {UiTextFieldHostSystem} from "../textField/uiTextFieldHostSystem";
 import {UiSplitHandleSyncSystem} from "./uiSplitHandleSyncSystem";
 import {UiSplitLayoutSystem} from "./uiSplitLayoutSystem";
-import type {SystemCtor} from "../../core/system";
+import type {System, SystemCtor} from "../../core/system";
 
 const SPLIT_INTERACTABLES = {write: {interactable: UiInteractable}};
 const SPLIT_STATES = {write: {state: UiSplitState}};
@@ -46,7 +44,7 @@ function endDrag(state: UiSplitState): void {
     state.dragMinimums = NO_SPLIT_LENGTHS;
 }
 
-export class UiSplitSystem extends System {
+export class UiSplitSystem extends UiControlSystem {
     private readonly _splits = this.createEntityQuery([UiSplit, UiInteractable]);
     private readonly _changedSplits = {filterLastUpdated: 0, structuralFilter: "additions" as const};
     private readonly _splitStates = this.createEntityQuery([UiSplitState]);
@@ -54,11 +52,6 @@ export class UiSplitSystem extends System {
     private readonly _children: Entity[] = [];
     private readonly _drawer = new UiSplitterDrawer(this);
     private readonly _shapes: UiPointerShapeHook = {shapeAt: (origin, x, y) => this.gapShapeAt(origin, x, y)};
-    private _keys!: UiSplitKeys;
-
-    override systemGroup() {
-        return UiInputSystemGroup;
-    }
 
     override updateAfter(): readonly SystemCtor<System>[] {
         return [UiTextFieldHostSystem];
@@ -69,18 +62,15 @@ export class UiSplitSystem extends System {
         this.requireAnyForUpdate(this._handles);
         const resources = this.world.resources;
         resources.getOrCreate(UiEvents);
-        resources.getOrCreate(UiContentDrawers).add(this._drawer);
+        this.useDrawer(this._drawer);
         resources.getOrCreate(UiPointerShapeHooks).splitters = this._shapes;
-        this._keys = new UiSplitKeys(this.world);
-        resources.getOrCreate(UiKeyHandlers).add(this._keys);
+        this.useKeys(new UiSplitKeys(this.world));
     }
 
     protected override onDestroy(): void {
-        const resources = this.world.resources;
-        resources.tryGet(UiContentDrawers)?.remove(this._drawer);
-        const hooks = resources.tryGet(UiPointerShapeHooks);
+        super.onDestroy();
+        const hooks = this.world.resources.tryGet(UiPointerShapeHooks);
         if (hooks?.splitters === this._shapes) hooks.splitters = undefined;
-        resources.tryGet(UiKeyHandlers)?.remove(this._keys);
     }
 
     onUpdate() {

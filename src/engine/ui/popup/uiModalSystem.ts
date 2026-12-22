@@ -7,8 +7,8 @@ import {UiFocus} from "../input/uiFocus";
 import {UiFocusable} from "../input/uiFocusable";
 import {EMITS_CANCEL} from "./uiHierarchyClose";
 import {isBelowTrap} from "../input/uiInputRoots";
+import {UiControlSystem} from "../input/uiControlSystem";
 import {UiInputSystemGroup} from "../input/uiInputSystemGroup";
-import {UiKeyHandlers} from "../input/uiKeyHandlers";
 import {UiModal} from "./uiModal";
 import {closeUiModal, destroyModalsClosedBeforeSpawn, forgetUiModal} from "./uiModalClose";
 import {UiModalKeys} from "./uiModalKeys";
@@ -107,13 +107,8 @@ export class UiModalOpenSystem extends System {
     }
 }
 
-export class UiModalSystem extends System {
+export class UiModalSystem extends UiControlSystem {
     private _stack!: UiModalStack;
-    private _keys!: UiModalKeys;
-
-    override systemGroup() {
-        return UiInputSystemGroup;
-    }
 
     override updateAfter(): readonly SystemCtor<System>[] {
         return [UiFocusSystem];
@@ -130,12 +125,7 @@ export class UiModalSystem extends System {
         resources.getOrCreate(UiFocus);
         resources.getOrCreate(UiPointerDowns);
         this._stack = resources.getOrCreate(UiModalStack);
-        this._keys = new UiModalKeys(this.world, this._stack);
-        resources.getOrCreate(UiKeyHandlers).addAfterTextField(this._keys);
-    }
-
-    protected override onDestroy(): void {
-        this.world.resources.tryGet(UiKeyHandlers)?.remove(this._keys);
+        this.useKeysAfterTextField(new UiModalKeys(this.world, this._stack));
     }
 
     onUpdate() {

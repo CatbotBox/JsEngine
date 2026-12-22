@@ -1,13 +1,12 @@
-import {EntityCommandBufferSystem, NULL_ENTITY, System} from "../../core";
-import type {Entity, SystemCtor} from "../../core";
+import {EntityCommandBufferSystem, NULL_ENTITY} from "../../core";
+import type {Entity, System, SystemCtor} from "../../core";
 import {PointerButton} from "../../input/pointerButton";
 import {UiEvents} from "../input/uiEvents";
 import type {UiClickEvent} from "../input/uiEvents";
 import {UiFocus} from "../input/uiFocus";
 import {EMITS_CANCEL} from "../popup/uiHierarchyClose";
-import {UiInputSystemGroup} from "../input/uiInputSystemGroup";
+import {UiControlSystem} from "../input/uiControlSystem";
 import {acceptsUiInput} from "../input/uiInputTarget";
-import {UiKeyHandlers} from "../input/uiKeyHandlers";
 import {UiListRow} from "../list/uiListRow";
 import {UiListSystem} from "../list/uiListSystem";
 import {listRowUnder} from "../list/uiListRowUnder";
@@ -28,15 +27,10 @@ import {UiPickerRowSystem} from "./uiPickerRowSystem";
 const OPEN_PICKERS = {read: {state: UiPickerState}};
 const WITH_ENTITY = {includeEntity: true as const};
 
-export class UiPickerSystem extends System {
+export class UiPickerSystem extends UiControlSystem {
     private readonly _pickers = this.createEntityQuery([UiPicker, UiPickerState]);
     private readonly _metricsWatch = new UiTextMetricsWatch();
-    private _keys!: UiPickerKeys;
     private _filter!: UiPickerFilter;
-
-    override systemGroup() {
-        return UiInputSystemGroup;
-    }
 
     override updateAfter(): readonly SystemCtor<System>[] {
         return [UiTextFieldHostSystem, UiPopupDismissSystem, UiListSystem];
@@ -48,13 +42,8 @@ export class UiPickerSystem extends System {
         const resources = this.world.resources;
         resources.getOrCreate(UiEvents);
         resources.getOrCreate(UiFocus);
-        this._keys = new UiPickerKeys(this.world);
-        resources.getOrCreate(UiKeyHandlers).add(this._keys);
+        this.useKeys(new UiPickerKeys(this.world));
         this._filter = new UiPickerFilter(this.world);
-    }
-
-    protected override onDestroy(): void {
-        this.world.resources.tryGet(UiKeyHandlers)?.remove(this._keys);
     }
 
     onUpdate() {

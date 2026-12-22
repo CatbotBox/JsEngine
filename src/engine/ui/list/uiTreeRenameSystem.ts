@@ -1,4 +1,4 @@
-import {commandBufferOf, EntityCommandBufferSystem, NULL_ENTITY, System} from "../../core";
+import {commandBufferOf, EntityCommandBufferSystem, NULL_ENTITY} from "../../core";
 import type {Entity} from "../../core";
 import {PointerButton} from "../../input/pointerButton";
 import {UiContentBox} from "../node/uiContentBox";
@@ -6,8 +6,7 @@ import {measuredContentOf} from "../node/uiEntityContent";
 import {UiEvents} from "../input/uiEvents";
 import {KEYBOARD_FOCUS, UiFocus} from "../input/uiFocus";
 import {destroyUiHierarchy, returnUiFocus} from "../popup/uiHierarchyClose";
-import {UiInputSystemGroup} from "../input/uiInputSystemGroup";
-import {UiKeyHandlers} from "../input/uiKeyHandlers";
+import {UiControlSystem} from "../input/uiControlSystem";
 import {UiList} from "./uiList";
 import {UiListRow} from "./uiListRow";
 import {listRowUnder} from "./uiListRowUnder";
@@ -29,7 +28,7 @@ import {UiDragDropSystem} from "../input/uiDragDropSystem";
 import {UiListSystem} from "./uiListSystem";
 import {UiTreeViewSystem} from "./uiTreeViewSystem";
 import {UiTreeRowSystem} from "./uiTreeRowSystem";
-import type {SystemCtor} from "../../core/system";
+import type {System, SystemCtor} from "../../core/system";
 
 type UiTreeRenameOutcome = "submit" | "cancel";
 
@@ -41,18 +40,13 @@ const RENAME_OPTIONS = {includeEntity: true as const, includeDisabled: INCLUDE_D
 const ROW_COMPONENTS = {read: {row: UiListRow}};
 const LIVE_ROW_OPTIONS = {includeEntity: true as const};
 
-export class UiTreeRenameSystem extends System {
+export class UiTreeRenameSystem extends UiControlSystem {
     private readonly _views = this.createEntityQuery([UiTreeView, UiTreeViewState, UiList]);
     private readonly _renames = this.createEntityQuery([UiTreeRename]);
     private readonly _rows = this.createEntityQuery([UiListRow, UiRect]);
     private readonly _content = new UiContentBox();
     private readonly _closed = new Set<Entity>();
     private readonly _open: Entity[] = [];
-    private _keys!: UiTreeRenameKeys;
-
-    override systemGroup() {
-        return UiInputSystemGroup;
-    }
 
     override updateAfter(): readonly SystemCtor<System>[] {
         return [UiTreeViewSystem, UiListSystem, UiDragDropSystem];
@@ -65,12 +59,7 @@ export class UiTreeRenameSystem extends System {
         const resources = this.world.resources;
         resources.getOrCreate(UiEvents);
         resources.getOrCreate(UiFocus);
-        this._keys = new UiTreeRenameKeys(this.world);
-        resources.getOrCreate(UiKeyHandlers).addAfterTextField(this._keys);
-    }
-
-    protected override onDestroy(): void {
-        this.world.resources.tryGet(UiKeyHandlers)?.remove(this._keys);
+        this.useKeysAfterTextField(new UiTreeRenameKeys(this.world));
     }
 
     onUpdate() {

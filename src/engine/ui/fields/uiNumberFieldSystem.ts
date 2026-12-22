@@ -1,12 +1,11 @@
-import {NULL_ENTITY, System} from "../../core";
+import {NULL_ENTITY} from "../../core";
 import type {Entity} from "../../core";
 import {PointerButton} from "../../input/pointerButton";
 import {UiEvents} from "../input/uiEvents";
 import type {UiDragEvent, UiPressEvent} from "../input/uiEvents";
 import {UiFocus} from "../input/uiFocus";
-import {UiInputSystemGroup} from "../input/uiInputSystemGroup";
+import {UiControlSystem} from "../input/uiControlSystem";
 import {acceptsUiInput} from "../input/uiInputTarget";
-import {UiKeyHandlers} from "../input/uiKeyHandlers";
 import {UiNumberField} from "./uiNumberField";
 import {UiNumberFieldKeys} from "./uiNumberFieldKeys";
 import {parsedNumber, steppedNumber} from "./uiNumberValue";
@@ -14,24 +13,19 @@ import {UiTextField} from "../textField/uiTextField";
 import {UiKeyboardSystem} from "../input/uiKeyboardSystem";
 import {UiTextFieldHostSystem} from "../textField/uiTextFieldHostSystem";
 import {UiNumberFieldTextSystem} from "./uiNumberFieldTextSystem";
-import type {SystemCtor} from "../../core/system";
+import type {System, SystemCtor} from "../../core/system";
 
 export const SCRUB_THRESHOLD_UNITS = 1;
 export const SCRUB_UNITS_PER_STEP = 1;
 
 const NO_POSITION = 0;
 
-export class UiNumberFieldSystem extends System {
+export class UiNumberFieldSystem extends UiControlSystem {
     private readonly _fields = this.createEntityQuery([UiNumberField]);
-    private _keys!: UiNumberFieldKeys;
     private _scrubbed: Entity = NULL_ENTITY;
     private _scrubbing = false;
     private _scrubStartX = 0;
     private _scrubStartValue = 0;
-
-    override systemGroup() {
-        return UiInputSystemGroup;
-    }
 
     override updateAfter(): readonly SystemCtor<System>[] {
         return [UiKeyboardSystem];
@@ -46,12 +40,7 @@ export class UiNumberFieldSystem extends System {
         const resources = this.world.resources;
         resources.getOrCreate(UiEvents);
         resources.getOrCreate(UiFocus);
-        this._keys = new UiNumberFieldKeys(this.world);
-        resources.getOrCreate(UiKeyHandlers).add(this._keys);
-    }
-
-    protected override onDestroy(): void {
-        this.world.resources.tryGet(UiKeyHandlers)?.remove(this._keys);
+        this.useKeys(new UiNumberFieldKeys(this.world));
     }
 
     onUpdate() {

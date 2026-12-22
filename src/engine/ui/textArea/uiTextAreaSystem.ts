@@ -1,11 +1,10 @@
-import {System, Unchanged} from "../../core";
-import type {SystemCtor} from "../../core";
+import {Unchanged} from "../../core";
+import type {System, SystemCtor} from "../../core";
 import {PointerButton} from "../../input/pointerButton";
 import {EXTEND_SELECTION} from "../text/textEditing";
 import {UiEvents} from "../input/uiEvents";
 import type {UiEvent} from "../input/uiEvents";
-import {UiInputSystemGroup} from "../input/uiInputSystemGroup";
-import {UiKeyHandlers} from "../input/uiKeyHandlers";
+import {UiControlSystem} from "../input/uiControlSystem";
 import {UiKeyboardSystem} from "../input/uiKeyboardSystem";
 import {UiTextFieldEdit} from "../textField/uiTextFieldEdit";
 import {UiTextFieldState} from "../textField/uiTextFieldState";
@@ -24,15 +23,10 @@ function placesCaret(event: UiEvent): boolean {
     return (type === "press" || type === "drag" || type === "doubleClick") && event.button === PointerButton.Left;
 }
 
-export class UiTextAreaSystem extends System {
+export class UiTextAreaSystem extends UiControlSystem {
     private readonly _areas = this.createEntityQuery([UiTextArea, UiTextFieldState]);
     private _edit!: UiTextFieldEdit;
     private _pointer!: UiTextAreaPointer;
-    private _keys!: UiTextAreaKeys;
-
-    override systemGroup() {
-        return UiInputSystemGroup;
-    }
 
     override updateAfter(): readonly SystemCtor<System>[] {
         return [UiTextFieldSystem];
@@ -46,12 +40,7 @@ export class UiTextAreaSystem extends System {
         this.requireAnyForUpdate(this._areas);
         this._edit = new UiTextFieldEdit(this.world);
         this._pointer = new UiTextAreaPointer(this.world);
-        this._keys = new UiTextAreaKeys(this.world);
-        this.world.resources.getOrCreate(UiKeyHandlers).add(this._keys);
-    }
-
-    protected override onDestroy(): void {
-        this.world.resources.tryGet(UiKeyHandlers)?.remove(this._keys);
+        this.useKeys(new UiTextAreaKeys(this.world));
     }
 
     onUpdate() {
