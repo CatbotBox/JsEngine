@@ -10755,7 +10755,7 @@ demo/audio web gpu worker: 357 modules, 441640 bytes minified
   src/hosts/web/worldWorker.ts
   src/hosts/web/worldWorkerPlatform.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/marble terminal cells main: 614 modules, 765405 bytes minified
+demo/marble terminal cells main: 615 modules, 767145 bytes minified
   demo/marble/generated/config.ts
   demo/marble/generated/game.ts
   demo/marble/generated/inputActions.ts
@@ -10766,6 +10766,7 @@ demo/marble terminal cells main: 614 modules, 765405 bytes minified
   demo/marble/generated/systems.ts
   demo/marble/scripts/attractPlayback.ts
   demo/marble/scripts/audioBuses.ts
+  demo/marble/scripts/boardPalette.ts
   demo/marble/scripts/boostPads.ts
   demo/marble/scripts/bumpers.ts
   demo/marble/scripts/calendarDate.ts
@@ -11437,7 +11438,7 @@ demo/marble web cells page: 60 modules, 77917 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/marble web cells worker: 606 modules, 760763 bytes minified
+demo/marble web cells worker: 607 modules, 762493 bytes minified
   demo/marble/generated/config.ts
   demo/marble/generated/game.ts
   demo/marble/generated/inputActions.ts
@@ -11448,6 +11449,7 @@ demo/marble web cells worker: 606 modules, 760763 bytes minified
   demo/marble/generated/systems.ts
   demo/marble/scripts/attractPlayback.ts
   demo/marble/scripts/audioBuses.ts
+  demo/marble/scripts/boardPalette.ts
   demo/marble/scripts/boostPads.ts
   demo/marble/scripts/bumpers.ts
   demo/marble/scripts/calendarDate.ts
@@ -12105,7 +12107,7 @@ demo/marble web pixels page: 60 modules, 71431 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/marble web pixels worker: 632 modules, 783371 bytes minified
+demo/marble web pixels worker: 633 modules, 785111 bytes minified
   demo/marble/generated/config.ts
   demo/marble/generated/game.ts
   demo/marble/generated/inputActions.ts
@@ -12116,6 +12118,7 @@ demo/marble web pixels worker: 632 modules, 783371 bytes minified
   demo/marble/generated/systems.ts
   demo/marble/scripts/attractPlayback.ts
   demo/marble/scripts/audioBuses.ts
+  demo/marble/scripts/boardPalette.ts
   demo/marble/scripts/boostPads.ts
   demo/marble/scripts/bumpers.ts
   demo/marble/scripts/calendarDate.ts
@@ -12800,7 +12803,7 @@ demo/marble web gpu page: 61 modules, 73058 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/marble web gpu worker: 695 modules, 888232 bytes minified
+demo/marble web gpu worker: 696 modules, 889970 bytes minified
   demo/marble/generated/config.ts
   demo/marble/generated/game.ts
   demo/marble/generated/inputActions.ts
@@ -12811,6 +12814,7 @@ demo/marble web gpu worker: 695 modules, 888232 bytes minified
   demo/marble/generated/systems.ts
   demo/marble/scripts/attractPlayback.ts
   demo/marble/scripts/audioBuses.ts
+  demo/marble/scripts/boardPalette.ts
   demo/marble/scripts/boostPads.ts
   demo/marble/scripts/bumpers.ts
   demo/marble/scripts/calendarDate.ts
