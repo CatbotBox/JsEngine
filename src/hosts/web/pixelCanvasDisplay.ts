@@ -21,6 +21,10 @@ export class PixelCanvasDisplay implements PixelWorldDisplay {
         this.shell.mount(this.fit, visible);
     }
 
+    public get canvas(): HTMLCanvasElement {
+        return this.shell.canvas;
+    }
+
     public show(): void {
         this.shell.show();
     }

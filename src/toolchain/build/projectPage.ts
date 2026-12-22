@@ -15,6 +15,8 @@ export interface ProjectPageFields {
 
 export const PROJECT_PAGE_TEMPLATE = join(SOURCE_ROOT, "hosts", "web", "projectPage.html");
 
+export const AUTOSTART_HEAD = join(SOURCE_ROOT, "hosts", "web", "autostartHead.html");
+const HEAD_END = "</head>";
 const TEMPLATE_FIELD = /\{\{(\w+)\}\}/g;
 const HTML_SPECIAL_CHARACTERS = /[&<>"']/g;
 const HTML_ESCAPES: ReadonlyMap<string, string> = new Map([["&", "&amp;"], ["<", "&lt;"], [">", "&gt;"], ["\"", "&quot;"], ["'", "&#39;"]]);
@@ -38,6 +40,12 @@ export function fillProjectPage(template: string, fields: ProjectPageFields): st
         if (value === undefined) throw new CliError(`${repoRelative(PROJECT_PAGE_TEMPLATE)} names ${token}, which the web build does not fill`);
         return escapeHtml(value);
     });
+}
+
+export function withAutostartHead(html: string, pageName: string): string {
+    const headEnd = html.toLowerCase().indexOf(HEAD_END);
+    if (headEnd < 0) throw new CliError(`${pageName} has no ${HEAD_END}, where the web build adds the autostart script`);
+    return html.slice(0, headEnd) + readFileSync(AUTOSTART_HEAD, "utf8") + html.slice(headEnd);
 }
 
 export function projectPageHtml(fields: ProjectPageFields): string {

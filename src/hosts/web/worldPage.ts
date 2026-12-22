@@ -5,16 +5,20 @@ import {connectWorldWorker, displayBackendOf} from "./worldWorkerPage";
 import type {WorldWorkerPage} from "./worldWorkerPage";
 import type {WorldDisplay} from "./worldDisplay";
 import {projectPathsIn, siteFolderOf, takeDevDataAssetsChanges} from "./devReload";
-import {requestedRasterWorkersFromQuery} from "./pageQueryParameters";
+import {autostartFromQuery, requestedRasterWorkersFromQuery} from "./pageQueryParameters";
+import {canvasContentCheck} from "./canvasContentCheck";
 import {installDomInput} from "./domInput";
 import {DomUiHost} from "./domUiHost";
 import type {DomUiHostDisplay} from "./domUiHost";
+import {focusGameWithPage} from "./embeddedFocus";
+import type {FocusContainer, FocusView} from "./embeddedFocus";
+import {FirstFrameSignal} from "./firstFrameSignal";
 import type {PageHostFeature} from "./pageHostFeature";
-import {gpuStartupFallbackNotice, pageSessionStorage, reloadWithPixelsBackend, showGpuDeviceLostNotice, takeGpuDeviceLostNotice} from "./gpuDeviceLostReload";
+import {asksForPixelsBackend, gpuStartupFallbackNotice, pageSessionStorage, reloadWithPixelsBackend, showGpuDeviceLostNotice, takeGpuDeviceLostNotice} from "./gpuDeviceLostReload";
 
 declare const JSENGINE_DEV_RELOAD: boolean;
 
-export type PageDisplay = WorldDisplay & DomUiHostDisplay & {dispose(): void};
+export type PageDisplay = WorldDisplay & DomUiHostDisplay & {readonly canvas: HTMLCanvasElement; dispose(): void};
 
 export type PageDisplayFactory = (container: HTMLElement, search: string) => PageDisplay;
 
@@ -26,6 +30,8 @@ export interface WorldPageLaunch {
 const NO_PAGE_HOST_FEATURES: readonly PageHostFeature[] = [];
 const NO_GPU_STARTUP_FALLBACK = undefined;
 const PAGE_HIDE_EVENT = "pagehide";
+const PLAY_ELEMENT_ID = "play";
+const FOCUS_HINT_ELEMENT_ID = "focus-hint";
 
 export const WORKER_ANSWER_WAIT_MS = 1000;
 export const LEAVE_PROMPT_TEXT = "There are unsaved changes.";
@@ -119,28 +125,54 @@ export class PageLeaving {
     }
 }
 
+function watchesNoFrames(): void {
+}
+
+function keepsFocus(): void {
+}
+
 function warnOnConsole(notice: string): void {
     console.warn(notice);
+}
+
+type PageStart = "clicked" | "autostarted";
+
+interface WorldPageRun {
+    readonly name: string;
+    readonly features: readonly PageHostFeature[];
+    readonly pageStart: PageStart;
+    readonly firstFrame: FirstFrameSignal;
 }
 
 export function startWorldPage(
     workerUrl: string, name: string, createDisplay: PageDisplayFactory, features: readonly PageHostFeature[] = NO_PAGE_HOST_FEATURES, gpuStartupFallbackOrNone?: WorldPageLaunch,
 ): void {
-    const play = document.getElementById("play")!;
-    showGpuDeviceLostNotice(play, takeGpuDeviceLostNotice(pageSessionStorage()), warnOnConsole);
-    play.addEventListener("click", () => {
+    const play = document.getElementById(PLAY_ELEMENT_ID)!;
+    const startAs = (pageStart: PageStart): void => {
         play.remove();
-        unlockFeatures(features);
-        start({workerUrl, createDisplay}, name, features, gpuStartupFallbackOrNone);
-    }, {once: true});
+        start({workerUrl, createDisplay}, {name, features, pageStart, firstFrame: new FirstFrameSignal(window)}, gpuStartupFallbackOrNone);
+    };
+    const deviceLostNotice = takeGpuDeviceLostNotice(pageSessionStorage());
+    if (autostartFromQuery(location.search)) {
+        if (deviceLostNotice !== undefined) warnOnConsole(deviceLostNotice);
+        document.getElementById(FOCUS_HINT_ELEMENT_ID)?.remove();
+        startAs("autostarted");
+        return;
+    }
+    showGpuDeviceLostNotice(play, deviceLostNotice, warnOnConsole);
+    play.addEventListener("click", () => startAs("clicked"), {once: true});
     play.focus();
 }
 
-function unlockFeatures(features: readonly PageHostFeature[]): void {
-    for (const feature of features) feature.unlock?.();
+function unlockFeatures({features, pageStart}: WorldPageRun): void {
+    for (const feature of features) {
+        if (pageStart === "autostarted") feature.unlockOnceAllowed?.();
+        else feature.unlock?.();
+    }
 }
 
-function start(launch: WorldPageLaunch, name: string, features: readonly PageHostFeature[], gpuStartupFallbackOrNone: WorldPageLaunch | undefined): void {
+function start(launch: WorldPageLaunch, run: WorldPageRun, gpuStartupFallbackOrNone: WorldPageLaunch | undefined): void {
+    unlockFeatures(run);
     const container = document.getElementById("terminal")!;
     const display = launch.createDisplay(container, location.search);
     const uiHost = new DomUiHost(container, display);
@@ -151,29 +183,33 @@ function start(launch: WorldPageLaunch, name: string, features: readonly PageHos
         tearDown();
         display.dispose();
         uiHost.dispose();
-        unlockFeatures(features);
-        start(fallback, name, features, NO_GPU_STARTUP_FALLBACK);
+        start(fallback, run, NO_GPU_STARTUP_FALLBACK);
     };
+    let stopWatchingFrames = watchesNoFrames;
     const page = connectWorldWorker(display, worker, {
-        name,
+        name: run.name,
         requestedRasterWorkers: requestedRasterWorkersFromQuery(location.search),
         query: location.search,
+        onFramesSettled: () => stopWatchingFrames = run.firstFrame.sendOnceVisible(canvasContentCheck(display.canvas)),
         onQuit: () => leaving.quit(),
-        onGpuDeviceLost: message => reloadWithPixelsBackend(message, location, pageSessionStorage(), warnOnConsole),
+        ...(asksForPixelsBackend(location.search) ? {} : {onGpuDeviceLost: (message: string) => reloadWithPixelsBackend(message, location, pageSessionStorage(), warnOnConsole)}),
         ...(gpuStartupFallbackOrNone === undefined ? {} : {onGpuStartupFailure: (message: string) => startFallback(gpuStartupFallbackOrNone, message)}),
         uiHost,
     });
     const stopFollowing = leaving.follow(page);
     const uninstallInput = installDomInput(container, {sink: page.input, cellArea: () => display.cellArea(), copyText: () => uiHost.copyText});
+    const stopFocusing = run.pageStart === "autostarted" ? focusGameWithPage(window as FocusView, container as FocusContainer, () => display.focus()) : keepsFocus;
     const exitOnPageHide = (): void => page.exit();
     const tearDown = (): void => {
         stopFollowing();
         uninstallInput();
+        stopFocusing();
         window.removeEventListener(PAGE_HIDE_EVENT, exitOnPageHide);
     };
     const uninstalls: (() => void)[] = [];
-    for (const feature of features) uninstalls.push(feature.install({container, page}));
+    for (const feature of run.features) uninstalls.push(feature.install({container, page}));
     page.onClose(() => {
+        stopWatchingFrames();
         for (const uninstall of uninstalls) uninstall();
     });
     window.addEventListener(PAGE_HIDE_EVENT, exitOnPageHide);

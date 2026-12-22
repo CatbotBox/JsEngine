@@ -1,3 +1,5 @@
+import {focusIsInEmbeddingPage} from "./embeddedFocus";
+
 const UNFOCUSED_CLASS = "terminal-unfocused";
 const STATUS_ELEMENT_ID = "status";
 const ERROR_CLASS = "error";
@@ -84,7 +86,7 @@ export class CanvasDisplayShell<Frame> {
         fit();
         this.container.addEventListener(RESIZE_EVENT, this.containerResized);
         this.container.addEventListener(CLICK_EVENT, this.focusCanvas);
-        if (visible) this.canvas.focus();
+        if (visible && !focusIsInEmbeddingPage(this.window())) this.canvas.focus();
         this.trackFocus(visible);
     }
 
