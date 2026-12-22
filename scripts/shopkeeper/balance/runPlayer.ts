@@ -2,7 +2,7 @@ import type {World} from "../../../src/engine/core";
 import {Mulberry32Random, Random} from "../../../src/engine/math";
 import {ShopConfig, ShopPhase, ShopState} from "../../../demo/shopkeeper/generated/config";
 import {Customer} from "../../../demo/shopkeeper/scripts/components";
-import {askCustomer, AskOutcome, buyStock, buyUpgrade, finishVisit, openNextDay, refuseCustomer, rollCustomer, sellItem, UpgradeOutcome} from "../../../demo/shopkeeper/scripts/shopRules";
+import {askCustomer, AskOutcome, buyStock, buyUpgrade, finishVisit, openNextDay, refuseCustomer, rollCustomer, sellItem, UpgradeOutcome, welcomeCustomer} from "../../../demo/shopkeeper/scripts/shopRules";
 import {minutesPlayed} from "./playTime";
 import {NoviceHaggle, NovicePolicy} from "./policies/novicePolicy";
 import {AnswerKind} from "./policies/shopPolicy";
@@ -14,6 +14,7 @@ import {ShopView} from "./shopView";
 
 const POLICY_SEED_SALT = 0x5a17;
 const EMPTY_SHELF = 0;
+const NO_RUSH = 0;
 
 function policyFor(kind: PolicyKind, seed: number): ShopPolicy {
     switch (kind) {
@@ -35,7 +36,7 @@ export class RunPlayer {
     private readonly view: ShopView;
     private readonly policy: ShopPolicy;
     private readonly upgrades: UpgradePurchase[] = [];
-    private readonly counts = {customers: 0, sales: 0, asks: 0, walkOuts: 0, missed: 0, restocks: 0};
+    private readonly counts = {customers: 0, sales: 0, asks: 0, walkOuts: 0, missed: 0, restocks: 0, rushes: 0, rushGold: 0};
     private evenings = 0;
 
     public constructor(private readonly world: World, private readonly job: RunJob) {
@@ -65,6 +66,7 @@ export class RunPlayer {
         this.restock();
         const customer = new Customer();
         rollCustomer(this.config, this.state, this.random, customer);
+        welcomeCustomer(world, customer);
         counts.customers++;
         const shown = view.customer(customer);
         policy.meetCustomer(view, shown);
@@ -111,10 +113,12 @@ export class RunPlayer {
     }
 
     private buy(item: number): void {
-        const stockBefore = this.view.item(item).stock;
+        const {stock: stockBefore, restockCost, usualRestockCost} = this.view.item(item), rushGold = restockCost - usualRestockCost;
         buyStock(this.world, item);
         if (this.view.item(item).stock === stockBefore) throw new Error(`the ${this.job.settings.policy} policy could not restock ${this.view.item(item).name}: ${this.state.message}`);
         this.counts.restocks++;
+        this.counts.rushGold += rushGold;
+        if (rushGold > NO_RUSH) this.counts.rushes++;
     }
 
     private spendEvening(): void {

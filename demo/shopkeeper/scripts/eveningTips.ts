@@ -12,10 +12,11 @@ export function eveningTipOf(world: World): string {
     const {risePerDayGold, lateFromDay, lateRisePerDayGold, lateWarningDays} = difficultyOf(world).rent, lateRise = risePerDayGold + lateRisePerDayGold;
     if (state.day >= lateFromDay) return formatHudText(tips.rentClimbs, {rise: lateRise});
     if (state.day >= lateFromDay - lateWarningDays) return formatHudText(tips.rentWillClimb, {day: lateFromDay, rise: lateRise});
-    const {asks, stormedOut, sentAway, missed} = state.today, rent = rentDueOn(difficultyOf(world), state.day + NEXT_DAY);
+    const {asks, stormedOut, sentAway, missed, rushGold} = state.today, rent = rentDueOn(difficultyOf(world), state.day + NEXT_DAY);
     if (state.gold < rent) return formatHudText(tips.rentAhead, {gold: state.gold, rent});
     const missedSales = missed.reduce((total, count) => total + count, NONE);
     if (missedSales > NONE) return formatHudText(tips.missedSales, {count: missedSales, item: itemName(world, missed.indexOf(Math.max(...missed)))});
+    if (rushGold > NONE) return formatHudText(tips.rushed, {gold: rushGold});
     if (stormedOut > NONE) return formatHudText(tips.stormedOut, {count: stormedOut});
     if (asks === NONE && state.salesToday > NONE) return tips.neverAsked;
     return sentAway > NONE ? formatHudText(tips.sentAway, {count: sentAway}) : tips.wellRun;

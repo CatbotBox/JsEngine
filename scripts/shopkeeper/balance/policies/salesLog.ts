@@ -11,17 +11,29 @@ export class SalesLog {
     private takings = NONE;
     private listPrices = NONE;
     private profit = NONE;
+    private firstOffer = NONE;
+    private firstOffers = NONE;
 
     public meet(customer: CustomerView): void {
         this.customers++;
+        this.firstOffer = customer.offer;
         if (customer.patience === LAST_TRY) this.shortTempered++;
     }
 
     public sell(item: ItemView, priceGold: number): void {
         this.sales++;
         this.takings += priceGold;
+        this.firstOffers += this.firstOffer;
         this.listPrices += item.listPrice;
         this.profit += priceGold - item.restockCost;
+    }
+
+    public payRush(extraGold: number): void {
+        this.profit -= extraGold;
+    }
+
+    public raiseOverFirstOffer(beforeAnySale: number): number {
+        return this.sales === NONE ? beforeAnySale : this.takings / this.firstOffers;
     }
 
     public get profitPerCustomer(): number {

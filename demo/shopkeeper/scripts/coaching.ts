@@ -9,6 +9,7 @@ export const CoachTip = {
     Ask: "ask",
     Reply: "reply",
     Restock: "restock",
+    Rush: "rush",
     Rent: "rent",
     Evening: "evening",
 } as const satisfies Readonly<Record<string, keyof CoachLines>>;

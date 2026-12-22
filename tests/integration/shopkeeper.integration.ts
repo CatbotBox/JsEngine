@@ -15,16 +15,16 @@ import {pressKey, releaseKey} from "../../src/engine/testing/keyPresses";
 import {MemoryHostCommandPlayer} from "../../src/engine/testing/memoryHostCommandPlayer";
 import {MemoryPlatform, MemoryTerminal} from "../../src/engine/testing/memoryPlatform";
 import {LocalPosition} from "../../src/engine/translation";
-import {formatHudText, UiButton, UiFocus, UiInteractable, UiList, UiListSelection, UiNumberField, UiOffset, UiRect, UiScroll, UiSize, UiText, UiTooltip} from "../../src/engine/ui";
+import {formatHudText, UiButton, UiFocus, UiInteractable, UiList, UiListRow, UiListSelection, UiNumberField, UiOffset, UiRect, UiScroll, UiSize, UiText, UiTooltip} from "../../src/engine/ui";
 import type {HudValues} from "../../src/engine/ui";
 import {AnsiCellPresenter, nodePlatform} from "../../src/hosts/terminal";
 import {TerminalScreen} from "../support/terminalScreen";
 import {SHOPKEEPER_PROJECT, startCellsDemo} from "../support/demoProjects";
 import {CoachTip, EVERY_COACH_TIP} from "../../demo/shopkeeper/scripts/coaching";
 import {Customer, CustomerMood, ShelfItem, ShopDaySummary, ShopEffect, ShopEmote, ShopMenuAction, ShopMenuButton, ShopPauseMenu, ShopSalePopup, ShopTitle, ShopUi, ShopUpgradeButton, ShopUpgradeDecor, ShopVolume, ShopVolumeSlider} from "../../demo/shopkeeper/scripts/components";
-import {customersPerDayOf, highestPriceFactorOf, NO_EVENT, NO_ITEM, rollDay} from "../../demo/shopkeeper/scripts/shopEvents";
+import {customersPerDayOf, highestPriceFactorOf, isRushOrder, NO_EVENT, NO_ITEM, restockCostOf, rollDay, usualRestockCostOf} from "../../demo/shopkeeper/scripts/shopEvents";
 import {SHOP_SCENE_FILE, TITLE_SCENE_FILE} from "../../demo/shopkeeper/scripts/shopFlow";
-import {openingAskOf, rentDueOn, rollCustomer} from "../../demo/shopkeeper/scripts/shopRules";
+import {openingAskOf, rentDueOn, rollCustomer, welcomeCustomer} from "../../demo/shopkeeper/scripts/shopRules";
 import {COACHING_DOCUMENT, RUN_OPTIONS_DOCUMENT, SHOP_DOCUMENT, SHOP_RECORD_DOCUMENT, SHOP_RECORDS_DOCUMENT, VOLUMES_DOCUMENT} from "../../demo/shopkeeper/scripts/shopSave";
 import type {SavedCoaching, SavedShop} from "../../demo/shopkeeper/scripts/shopSave";
 import {EFFECTS_BUS} from "../../demo/shopkeeper/scripts/shopSounds";
@@ -117,6 +117,8 @@ const OLDER_SAVE_EARNED_GOLD = 5;
 const OLDER_SAVE_LEDGER = ["Sold Bread: 5g (+3)."];
 const UPGRADE_FREE_SHOP_VERSION = 3;
 const NOTE_FREE_SHOP_VERSION = 4;
+const RUSH_FREE_SHOP_VERSION = 5;
+const CHEAP_COSTS_GOLD = [1, 2, 3, 4];
 const EVENING_COLUMNS = 70;
 const UPGRADE_FREE_CUSTOMERS_PER_DAY = 6;
 const HERBS_NAME = "Herbs";
@@ -325,6 +327,7 @@ function setCustomer(shop: Shop, item: number, offerGold: number, highestPriceGo
     customer.offer = offerGold;
     customer.highestPrice = highestPriceGold;
     customer.patience = patience;
+    welcomeCustomer(shop.world, customer);
     shop.step(KEY_FRAMES);
     return customer;
 }
@@ -1101,6 +1104,10 @@ async function checkCoaching(): Promise<void> {
 
     nextCustomer(shop, BREAD, TWO_TRIES);
     expect(coachText(shop) === undefined, "a tip already shown does not come back with the next customer");
+    const lantern = config.items[LANTERN], rushCost = Math.round(lantern.cost * (FULL_PRICE + config.rush.costFraction));
+    setCustomer(shop, LANTERN, LOW_OFFER_GOLD, HIGHEST_PRICE_GOLD, TWO_TRIES);
+    expect(coachText(shop) === coachLineOf(config, CoachTip.Rush, {item: lantern.name, cost: rushCost, usual: lantern.cost}) && showsEveryLine(shop, coachText(shop)!),
+        "the first customer to ask for an item the shop has run out of brings the tip about the rush price");
     while (shop.state().customersServed < customersPerDayOf(config, shop.state()) - LAST_CUSTOMERS) {
         shop.waitFor(ShopPhase.Haggling);
         shop.tap(Key.R);
@@ -1445,6 +1452,86 @@ async function checkSummaries(): Promise<void> {
     continued.world.stop();
 }
 
+function checkRushRule(config: ShopConfig, state: ShopState): void {
+    const shortage = indexNamed(config.dailyEvents, SUPPLY_SHORTAGE), shortageFraction = eventOfName(config, SUPPLY_SHORTAGE).shortageCostFraction;
+    const wrong: string[] = [];
+    config.items.forEach((item, index) => {
+        for (const cost of [...CHEAP_COSTS_GOLD, item.cost]) {
+            const items = config.items.map((each, other) => other === index ? {...each, cost} : each), priced = Object.assign(new ShopConfig(), config, {items});
+            const empty = stateWith(state, {counterItem: index, event: NO_EVENT, shortageItem: NO_ITEM, stock: config.items.map(() => EMPTY_SHELF)});
+            const short = stateWith(empty, {event: shortage, shortageItem: index});
+            const rushed = restockCostOf(priced, empty, index), rushedShort = restockCostOf(priced, short, index);
+            const usual = usualRestockCostOf(priced, empty, index), usualShort = usualRestockCostOf(priced, short, index);
+            const free = [stateWith(empty, {counterItem: NO_ITEM}), stateWith(empty, {stock: config.items.map(() => 1)})].some(calm => isRushOrder(priced, calm, index) || restockCostOf(priced, calm, index) !== usual);
+            const adds = Math.abs(rushedShort - cost * (FULL_PRICE + shortageFraction + config.rush.costFraction)) <= 1;
+            if (free || !adds || rushed <= usual || rushedShort <= usualShort || rushedShort < rushed) wrong.push(`${item.name} at ${cost}g: ${rushed}g, ${rushedShort}g short`);
+        }
+    });
+    expect(wrong.length === 0, `a rush order always costs more than the usual price, adds up with a supply shortage, and needs both a waiting customer and an empty shelf (${wrong.join("; ")})`);
+}
+
+async function checkRushOrders(): Promise<void> {
+    const store = veteranStore(), shop = await openShop(store, ShopMenuAction.NewShop), config = shop.world.resources.get(ShopConfig), {rush} = config;
+    const potion = config.items[POTION], rushCost = Math.round(potion.cost * (FULL_PRICE + rush.costFraction)), shopUi = shop.shopUi();
+    checkRushRule(config, shop.state());
+    expect(config.howToPlay.pages.some(page => page.text.includes(`costs ${percentOf(rush.costFraction)}% more`)), "How to play quotes the configured rush price");
+    emptyShelf(shop, POTION);
+    shop.tap(Key.Down);
+    const beforeArrival = shop.screen.text(), noteForeground = component(shop, shopUi.stockInfo, UiText).foreground, buyForeground = component(shop, shopUi.buyButton, UiButton).foreground;
+    nextCustomer(shop, POTION, TWO_TRIES);
+    const rowForeground = () => {
+        let foreground: unknown;
+        new EntityQuery(shop.world, [UiListRow, UiText]).stream({read: {row: UiListRow, text: UiText}}).forEach(({row, text}) => {
+            if (row.list === shopUi.stock && row.index === POTION) foreground = text.foreground;
+        });
+        return foreground;
+    };
+    const waiting = shop.screen.text(), warned = [rowForeground(), component(shop, shopUi.stockInfo, UiText).foreground, component(shop, shopUi.buyButton, UiButton).foreground];
+    expect(beforeArrival.includes(`Potion  0/4  buy ${potion.cost}g`) && beforeArrival.includes(" Buy 1 "), "an empty shelf restocks at the usual price until a customer at the counter asks for the item");
+    expect([`Potion  0/4  rush ${rushCost}g`, `Rush price ${rushCost}g, not ${potion.cost}g`, ` Rush 1 for ${rushCost}g `, `I'd pay ${LOW_OFFER_GOLD}g.`].every(text => waiting.includes(text)) && warned.every(color => color === rush.foreground),
+        "then the stock row, the item note and the Buy button name the rush price in the warning colour, and the customer says what they would pay");
+
+    shop.state().gold = rushCost - 1;
+    shop.tap(Key.B);
+    expect(shop.state().stock[POTION] === EMPTY_SHELF && shop.state().message === `Not enough gold to rush in Potion (${rushCost}g).`, "a purse below the rush price buys nothing, though it holds the usual price");
+    shop.state().gold = STARTING_GOLD;
+    shop.tap(Key.B);
+    shop.step(KEY_FRAMES);
+    const afterRush = shop.screen.text(), calmed = [component(shop, shopUi.stockInfo, UiText).foreground, component(shop, shopUi.buyButton, UiButton).foreground];
+    expect(shop.state().gold === STARTING_GOLD - rushCost && shop.state().stock[POTION] === 1 && shop.state().ledger.at(-1) === `Rushed in Potion for ${rushCost}g.` && shop.state().today.rushGold === rushCost - potion.cost,
+        "buying it pays the rush price once and the ledger says so");
+    expect(afterRush.includes(`Potion  1/4  buy ${potion.cost}g`) && afterRush.includes(" Buy 1 ") && calmed[0] === noteForeground && calmed[1] === buyForeground && rowForeground() !== rush.foreground,
+        "with one on the shelf the next costs the usual price again and the warning goes away");
+    shop.tap(Key.S);
+    expect(shop.state().stock[POTION] === EMPTY_SHELF && restockCostOf(config, shop.state(), POTION) === potion.cost, "once the customer has bought it, restocking is back to the usual price");
+
+    shop.state().stock = config.items.map(() => config.shelfCapacity);
+    refuseUntil(shop, ShopPhase.DayOver);
+    shop.state().gold = STARTING_GOLD;
+    shop.step(KEY_FRAMES);
+    const tip = formatHudText(config.eveningTips.rushed, {gold: rushCost - potion.cost});
+    expect(shop.screen.text().includes(tip), "the evening tip adds up what rushing cost");
+    await shop.world.resources.get(SaveData).flush();
+    shop.world.stop();
+    const continued = await openShop(store, ShopMenuAction.Continue);
+    expect(continued.state().today.rushGold === rushCost - potion.cost && continued.state().counterItem === NO_ITEM, "a continued shop keeps the count and waits for its next customer");
+    continued.world.stop();
+}
+
+async function checkRushFreeSave(): Promise<void> {
+    const notes = {asks: 1, stormedOut: 0, sentAway: 0, missed: [], bestItem: "Bread", bestGold: OLDER_SAVE_EARNED_GOLD}, run = {itemsSold: OLDER_SAVE_SALES, bestItem: "Bread", bestGold: OLDER_SAVE_EARNED_GOLD};
+    const older = await openShop(new MemorySaveDataStore([
+        [SHOP_DOCUMENT.key, saveDocumentText(RUSH_FREE_SHOP_VERSION, {
+            difficulty: HARD_NAME, day: OLDER_SAVE_DAY, gold: OLDER_SAVE_GOLD, stock: OLDER_SAVE_STOCK, customersServed: OLDER_SAVE_CUSTOMERS,
+            salesToday: OLDER_SAVE_SALES, earnedToday: OLDER_SAVE_EARNED_GOLD, spentToday: NO_GOLD, rentPaid: NO_GOLD, ledger: OLDER_SAVE_LEDGER,
+            upgrades: [HERB_SUPPLIER], event: MARKET_DAY, demandItem: HERBS_NAME, shortageItem: "", evening: false, today: notes, run,
+        })],
+    ]), ShopMenuAction.Continue);
+    expect(older.state().day === OLDER_SAVE_DAY && older.state().today.asks === notes.asks && older.state().today.rushGold === NO_GOLD && older.state().run.bestGold === OLDER_SAVE_EARNED_GOLD,
+        "a save from before rush orders keeps its notes and starts with none");
+    older.world.stop();
+}
+
 async function checkSaveBeforeNotes(): Promise<void> {
     const store = new MemorySaveDataStore([
         [SHOP_DOCUMENT.key, saveDocumentText(NOTE_FREE_SHOP_VERSION, {
@@ -1697,6 +1784,8 @@ async function main(): Promise<void> {
     await checkReactions();
     await checkMoneyAndStockEffects();
     await checkSummaries();
+    await checkRushOrders();
+    await checkRushFreeSave();
     await checkSaveBeforeNotes();
     await checkLateRent();
 

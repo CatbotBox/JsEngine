@@ -9,7 +9,7 @@ import {ShopSystem} from "./shopSystem";
 import {CONFIG_FILE} from "./configFile";
 import {requireValidDifficulties} from "./runOptions";
 import {requireValidEvents} from "./shopEvents";
-import {finishVisit, requireValidCustomerKinds, rollCustomer} from "./shopRules";
+import {finishVisit, requireValidCustomerKinds, rollCustomer, welcomeCustomer} from "./shopRules";
 import {playShopSound} from "./shopSounds";
 import {requireValidUpgrades} from "./shopUpgrades";
 import {ShopConfig, ShopPhase, ShopState} from "../generated/config";
@@ -49,7 +49,10 @@ export class ShopCustomerSystem extends ShopSystem {
         const state = this.world.resources.get(ShopState);
         if (state.phase === ShopPhase.Waiting) this.spawnCustomer(state);
         this.walkCustomers();
-        if (this._arrived.length !== NONE) state.phase = ShopPhase.Haggling;
+        for (const arrived of this._arrived) {
+            const customer = this.entityManager.getComponent<Customer>(arrived, Customer);
+            if (customer !== undefined) welcomeCustomer(this.world, customer);
+        }
         for (const customer of this._departed) {
             commandBufferOf(this.world).destroyEntity(customer);
             finishVisit(this.world);

@@ -11,6 +11,7 @@
       "missed": [
         "integer"
       ],
+      "rushGold": "integer",
       "bestItem": "string",
       "bestGold": "integer"
     },
@@ -46,6 +47,7 @@
     "event": "integer",
     "demandItem": "integer",
     "shortageItem": "integer",
+    "counterItem": "integer",
     "bestDays": "integer",
     "recordRank": "integer",
     "paused": "boolean"
@@ -74,6 +76,7 @@
       "stormedOut": 0,
       "sentAway": 0,
       "missed": [],
+      "rushGold": 0,
       "bestItem": "",
       "bestGold": 0
     },
@@ -89,6 +92,7 @@
     "event": -1,
     "demandItem": -1,
     "shortageItem": -1,
+    "counterItem": -1,
     "bestDays": 0,
     "recordRank": -1,
     "paused": false

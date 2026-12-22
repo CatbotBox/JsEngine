@@ -21,7 +21,7 @@ const SHOPKEEPER_DIRECTORY = join(__dirname, "..", "..", "..", "demo", "shopkeep
 const NO_BACKEND_SYSTEMS = [] as const;
 const HEADLESS_HOST_SCHEMAS: readonly SchemaEntry[] = [{kind: "otherBackendTypes", names: backendTypeNames()}];
 const SILENT_PLAYER: HostCommandPlayer = {play: () => undefined};
-const NO_COUNTS: VisitCounts = {customers: 0, sales: 0, asks: 0, walkOuts: 0, missed: 0, restocks: 0};
+const NO_COUNTS: VisitCounts = {customers: 0, sales: 0, asks: 0, walkOuts: 0, missed: 0, restocks: 0, rushes: 0, rushGold: 0};
 const NO_DAYS = 0;
 const NO_MINUTES = 0;
 
