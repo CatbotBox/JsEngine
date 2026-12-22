@@ -629,6 +629,72 @@
           "silverMs": 25000,
           "bronzeMs": 38000
         }
+      },
+      {
+        "id": "nautilus",
+        "name": "Nautilus",
+        "scenePath": "scenes/level13.scene.json",
+        "gemCount": 3,
+        "medalTimes": {
+          "goldMs": 23000,
+          "silverMs": 29500,
+          "bronzeMs": 45000
+        }
+      },
+      {
+        "id": "turnstile",
+        "name": "Turnstile",
+        "scenePath": "scenes/level14.scene.json",
+        "gemCount": 3,
+        "medalTimes": {
+          "goldMs": 19000,
+          "silverMs": 24000,
+          "bronzeMs": 37000
+        }
+      },
+      {
+        "id": "breakwater",
+        "name": "Breakwater",
+        "scenePath": "scenes/level15.scene.json",
+        "gemCount": 3,
+        "medalTimes": {
+          "goldMs": 25000,
+          "silverMs": 28500,
+          "bronzeMs": 42500
+        }
+      },
+      {
+        "id": "ski-jump",
+        "name": "Ski Jump",
+        "scenePath": "scenes/level16.scene.json",
+        "gemCount": 3,
+        "medalTimes": {
+          "goldMs": 19000,
+          "silverMs": 23000,
+          "bronzeMs": 35000
+        }
+      },
+      {
+        "id": "hourglass",
+        "name": "Hourglass",
+        "scenePath": "scenes/level17.scene.json",
+        "gemCount": 3,
+        "medalTimes": {
+          "goldMs": 30000,
+          "silverMs": 38000,
+          "bronzeMs": 58000
+        }
+      },
+      {
+        "id": "citadel",
+        "name": "Citadel",
+        "scenePath": "scenes/level18.scene.json",
+        "gemCount": 3,
+        "medalTimes": {
+          "goldMs": 26000,
+          "silverMs": 32500,
+          "bronzeMs": 50000
+        }
       }
     ],
     "levelSets": [
@@ -652,6 +718,15 @@
         },
         "music": {
           "path": "sounds/musicWorld2.wav"
+        }
+      },
+      {
+        "name": "World 3",
+        "levelCount": 6,
+        "palette": {
+          "backdropTint": "#7a2436",
+          "floorColor": "#4a4152",
+          "wallColor": "#e0bcb0"
         }
       }
     ],
@@ -1157,9 +1232,9 @@
     },
     "marathon": {
       "medalTimes": {
-        "goldMs": 225000,
-        "silverMs": 295000,
-        "bronzeMs": 435000
+        "goldMs": 375000,
+        "silverMs": 480000,
+        "bronzeMs": 710000
       },
       "interstitialMs": 4000,
       "interstitialPrefab": {

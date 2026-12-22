@@ -52,6 +52,7 @@ const TITLE_NAME_MULTIPLE = 2;
 const WITH_ENTITIES = {includeEntity: true} as const;
 const FIRST_WORLD = 0;
 const SECOND_WORLD = 1;
+const THIRD_WORLD = 2;
 const FIRST_SLOT = 0;
 const CLEARED_LEVEL_MS = 30000;
 const FIRST_WORLD_LEVEL_IDS: readonly string[] = ["first-roll", "lanes", "labyrinth", "ferries", "summit", "bumper-alley", "slipstream", "grand-tour"];
@@ -348,6 +349,13 @@ async function checkWorldPages(): Promise<void> {
         if (session.screen().includes(level.name)) seen.add(level.name);
     });
     noteRows();
+    driver.press(Key.Right);
+    const thirdWorld = levelsOfWorld(config, THIRD_WORLD), lastOfSecondWorld = config.levels[thirdWorld[FIRST_SLOT] - LEVEL_NUMBER_OFFSET].name;
+    expect(worldShown(session, THIRD_WORLD) && thirdWorld.every(index => levelLocked(session, index)), "Right shows the third world with every level locked");
+    expect(session.screen().includes(formatHudText(config.title.setLockedText, {level: lastOfSecondWorld, set: config.levelSets[THIRD_WORLD].name})), `the third world names ${lastOfSecondWorld} as the level that opens it`);
+    noteRows();
+    driver.press(Key.Left);
+    expect(worldShown(session, SECOND_WORLD) && focusedLevel(session) === firstOfSecondWorld, "Left goes back to the second world");
     driver.press(Key.Left);
     expect(worldShown(session, FIRST_WORLD) && focusedLevel(session) === lastOfFirstWorld, `Left shows the first world and focuses its highest unlocked level (${focusedLevel(session)})`);
     noteRows();
@@ -359,8 +367,9 @@ async function checkWorldPages(): Promise<void> {
     expect(worldShown(session, FIRST_WORLD), "D-pad left pages to the first world");
     driver.tapPad(GamepadButton.DPadRight);
     expect(worldShown(session, SECOND_WORLD), "D-pad right pages to the second world");
-    expect(driver.click(driver.levelSetHeading()) && worldShown(session, FIRST_WORLD), "a tap on the world heading pages to the other world");
-    expect(driver.click(driver.levelSetHeading()) && worldShown(session, SECOND_WORLD), "another tap pages back");
+    for (const world of [THIRD_WORLD, FIRST_WORLD, SECOND_WORLD]) {
+        expect(driver.click(driver.levelSetHeading()) && worldShown(session, world), `a tap on the world heading pages on to ${config.levelSets[world].name}`);
+    }
     driver.press(Key.Down);
     expect(focusedEntry(session) === BACK_ENTRY, `Down skips the locked levels of the second world (${focusedEntry(session)})`);
     driver.press(Key.Up);

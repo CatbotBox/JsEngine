@@ -97,6 +97,7 @@ export interface PlatformSample {
     readonly z: number;
     readonly vx: number;
     readonly vz: number;
+    readonly pauseRemainingMs: number;
 }
 
 export interface PlatformTravel {
@@ -112,7 +113,7 @@ interface GroundVelocity {
 const NO_STOP = () => false;
 const NO_OBSERVER = () => undefined;
 const NO_MARBLE: MarbleSample = {x: Number.NaN, y: Number.NaN, z: Number.NaN, vx: Number.NaN, vz: Number.NaN};
-const NO_PLATFORM: PlatformSample = {x: Number.NaN, y: Number.NaN, z: Number.NaN, vx: Number.NaN, vz: Number.NaN};
+const NO_PLATFORM: PlatformSample = {x: Number.NaN, y: Number.NaN, z: Number.NaN, vx: Number.NaN, vz: Number.NaN, pauseRemainingMs: Number.NaN};
 const STILL_GROUND: GroundVelocity = {vx: 0, vz: 0};
 const ON_PLATFORM_CENTRE: Waypoint = [0, 0];
 const STANDING_STILL = () => STILL_GROUND;
@@ -375,9 +376,9 @@ export class MarbleDriver {
 
     public platform(name: string): PlatformSample {
         let found = NO_PLATFORM;
-        this.platforms.stream({read: {position: LocalPosition, velocity: Velocity}}, WITH_ENTITIES).consume(row => {
+        this.platforms.stream({read: {platform: MovingPlatform, position: LocalPosition, velocity: Velocity}}, WITH_ENTITIES).consume(row => {
             if (this.world.entityManager.nameOf(row.entity) !== name) return;
-            found = {x: row.position.x, y: row.position.y, z: row.position.z, vx: row.velocity.xUnitsPerSecond, vz: row.velocity.zUnitsPerSecond};
+            found = {x: row.position.x, y: row.position.y, z: row.position.z, vx: row.velocity.xUnitsPerSecond, vz: row.velocity.zUnitsPerSecond, pauseRemainingMs: row.platform.pauseRemainingMs};
         });
         return found;
     }

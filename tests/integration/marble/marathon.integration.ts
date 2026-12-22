@@ -20,7 +20,7 @@ import {CELLS_SIZE, progressStore, record, startCellsMarble} from "../../support
 import type {MarbleSession} from "../../support/marble/session";
 
 const SLOW_LEVEL_MS = 99000;
-const SLOW_SPLIT_MS = 100000;
+const SLOW_SPLIT_MS = 60000;
 const SEEDED_RUN = 1;
 const SEEDED_FALLS = 9;
 const NO_GEMS = 0;
