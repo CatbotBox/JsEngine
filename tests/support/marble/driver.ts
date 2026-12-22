@@ -12,6 +12,7 @@ import {NOT_IN_TREE, UiFocus, UiInteractable, UiRect, UiText, UiTreeIndex} from 
 import {BannerText, CheckpointMarker, Marble, MovingPlatform} from "../../../demo/marble/scripts/components";
 import {LevelSelect, LevelSetHeading, MarbleMenuAction, MarbleMenuButton} from "../../../demo/marble/scripts/menuComponents";
 import {SweeperArm} from "../../../demo/marble/scripts/pieceComponents";
+import {marbleSceneLoading} from "../../../demo/marble/scripts/sceneFlow";
 import {MarbleConfig, MarblePhase, MarbleState} from "../../../demo/marble/generated/config";
 import type {MarbleHostCommandLog} from "./hostCommandLog";
 
@@ -44,7 +45,6 @@ const PRESSED = true;
 const NOT_PRESSED = false;
 const FULL_PRESS = 1;
 const NO_PRESS = 0;
-const NO_SCENE_LOADS = 0;
 const STICK_FULL_PUSH = 0.5;
 const STICK_LIMIT = 1;
 const STICK_AT_REST = 0;
@@ -176,7 +176,7 @@ export class MarbleDriver {
 
     public get onTitle(): boolean {
         const state = this.state;
-        return state.phase === MarblePhase.Title && state.sceneLoadsPending === NO_SCENE_LOADS && this.world.resources.get(SceneLoader).active()?.path === this.config.titleScenePath;
+        return state.phase === MarblePhase.Title && !marbleSceneLoading(this.world) && this.world.resources.get(SceneLoader).active()?.path === this.config.titleScenePath;
     }
 
     public async titleSceneShown(): Promise<boolean> {

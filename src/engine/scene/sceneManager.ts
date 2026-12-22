@@ -56,6 +56,11 @@ export interface SceneDocumentLoadRequest extends SceneLoadRequest {
     readonly path?: string;
 }
 
+export interface PreparedScene {
+    readonly path: string;
+    readonly document: SceneDocument;
+}
+
 export interface LoadedScene extends SceneLoadResult {
     readonly handle: SceneHandle;
     readonly mode: SceneLoadMode;
@@ -68,15 +73,6 @@ const DEFAULT_ACTIVATION: SceneActivation = "immediate";
 const ENABLED = true;
 const DISABLED = false;
 const NO_ENTITIES: readonly Entity[] = [];
-const FIRST_LOAD_GENERATION = 0;
-
-export class SceneLoadCancelledError extends Error {
-    public override readonly name = "SceneLoadCancelledError";
-
-    public constructor(public readonly path: string) {
-        super(`Loading the scene ${path} was cancelled: cancelPendingLoads ran before it finished`);
-    }
-}
 
 function noPreload(): Promise<void> {
     return Promise.resolve();
@@ -102,7 +98,6 @@ export class SceneManager {
     private readonly listeners = new Set<SceneLoadedListener>();
     private readonly handles = new Map<number, SceneHandle>();
     private lastSceneId = NO_SCENE_ID;
-    private loadGeneration = FIRST_LOAD_GENERATION;
 
     public constructor(private readonly world: World, private readonly registry: ComponentSchemaRegistry, private readonly options: SceneManagerOptions = {}) {
         requireMembershipSchemas(registry);
@@ -114,23 +109,21 @@ export class SceneManager {
         world.resources.insert(new SceneLoader(this));
     }
 
-    public async load(path: string, request: SceneLoadRequest = {}): Promise<SceneHandle> {
-        const generation = this.loadGeneration;
+    public async prepare(path: string, signalOrNone?: AbortSignal): Promise<PreparedScene> {
         await this.preload([path]);
-        this.requireLoadNotCancelled(generation, path);
+        signalOrNone?.throwIfAborted();
         const document = parseSceneDocument(this.files.readText(path), path);
         await this.preloadAssets(sceneAssetPaths(document, this.registry));
-        this.requireLoadNotCancelled(generation, path);
-        return this.loadDocument(document, {...request, path}).handle;
+        signalOrNone?.throwIfAborted();
+        return {path, document};
+    }
+
+    public loadPrepared(prepared: PreparedScene, request: SceneLoadRequest = {}): LoadedScene {
+        return this.loadDocument(prepared.document, {...request, path: prepared.path});
     }
 
     public async prefetch(path: string): Promise<void> {
-        await this.preload([path]);
-        await this.preloadAssets(sceneAssetPaths(parseSceneDocument(this.files.readText(path), path), this.registry));
-    }
-
-    public cancelPendingLoads(): void {
-        this.loadGeneration++;
+        await this.prepare(path);
     }
 
     public preloadAssets(references: readonly SceneAssetReference[]): Promise<void> {
@@ -220,10 +213,6 @@ export class SceneManager {
         return () => {
             this.listeners.delete(listener);
         };
-    }
-
-    private requireLoadNotCancelled(generation: number, path: string): void {
-        if (generation !== this.loadGeneration) throw new SceneLoadCancelledError(path);
     }
 
     private activateOnCommandBufferPlayback(entities: readonly Entity[]): void {

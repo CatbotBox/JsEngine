@@ -595,12 +595,12 @@
       "help": {
         "keys": "Tilt: WASD / arrows   Restart: R   Pause: Esc / P",
         "pad": "Tilt: left stick / D-pad   Restart: Y   Pause: Start",
-        "touch": "Tilt: stick or TILT the phone   Restart: RESTART   Pause: PAUSE"
+        "touch": "Tilt: the stick or TILT the phone"
       },
       "start": {
         "keys": "WASD or the arrows tilt the board: roll the marble to the checkered flag",
         "pad": "The left stick tilts the board: roll the marble to the checkered flag",
-        "touch": "Drag the stick or TILT the phone: roll the marble to the checkered flag"
+        "touch": "Stick or TILT the phone: roll to the checkered flag"
       },
       "pause": {
         "keys": "Enter: select   Esc: resume",
@@ -1146,7 +1146,7 @@
         "restart": {
           "keys": "R",
           "pad": "Y",
-          "touch": "RESTART"
+          "touch": "RETRY"
         }
       },
       "texts": {

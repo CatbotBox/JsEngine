@@ -1,6 +1,7 @@
 import {GpuCanvasPixelPresenter, GpuDeviceResource} from "../../backends/gpu";
 import type {GpuEntryPoint, GpuRepeatedFrameSkippingFactory} from "../../backends/gpu";
 import {optionalFeature} from "../../engine/platform/platform";
+import {GpuUnavailableError} from "./gpuUnavailableError";
 import type {PageConnection} from "./worldWorkerPlatform";
 
 export function webGpuUnavailableMessage(reason: string): string {
@@ -17,12 +18,12 @@ function messageOf(error: unknown): string {
 
 export async function requestGpuDevice(page: PageConnection, repeatedFrameSkippingOrNone?: GpuRepeatedFrameSkippingFactory): Promise<GpuDeviceResource> {
     const gpu = workerGpu();
-    if (gpu === undefined) throw new Error(webGpuUnavailableMessage("navigator.gpu is missing"));
+    if (gpu === undefined) throw new GpuUnavailableError(webGpuUnavailableMessage("navigator.gpu is missing"));
     const canvas = page.gpuCanvas();
     try {
         return await GpuDeviceResource.request(canvas, gpu, message => page.reportGpuDeviceLost(message), repeatedFrameSkippingOrNone);
     } catch (error) {
-        throw new Error(webGpuUnavailableMessage(messageOf(error)));
+        throw new GpuUnavailableError(webGpuUnavailableMessage(messageOf(error)));
     }
 }
 

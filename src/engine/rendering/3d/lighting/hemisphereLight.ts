@@ -1,9 +1,9 @@
 import {BLACK_RGB, PACKED_RGB_MASK, WHITE_RGB} from "../../packedRgb";
-import {Light, writeScaledPackedRgb} from "./light";
+import {LightComponent, writeScaledPackedRgb} from "./lightComponent";
 
 const DEFAULT_HEMISPHERE_INTENSITY = 0.2;
 
-export class HemisphereLight extends Light {
+export class HemisphereLight extends LightComponent {
     private _groundColor: number = BLACK_RGB;
 
     public constructor(skyColor: number = WHITE_RGB, groundColor: number = BLACK_RGB, intensity: number = DEFAULT_HEMISPHERE_INTENSITY) {

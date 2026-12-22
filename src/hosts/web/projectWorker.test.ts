@@ -7,13 +7,14 @@ import {DATA_ASSET_FORMAT, DATA_ASSET_VERSION} from "../../engine/scene/dataAsse
 import {dataAssetsOf} from "../../engine/scene/dataAssets";
 import {PreloadedFileSource} from "./preloadedFileSource";
 import type {FetchedFile} from "./fetchedByteStreams";
-import {reloadProjectDataAssets, runProjectInWorker} from "./projectWorker";
+import {FRAMES_SHOWN_BEFORE_READY, reloadProjectDataAssets, runProjectInWorker} from "./projectWorker";
 import type {DataAssetReloadLog, WorkerProject} from "./projectWorker";
 import {projectAssetManifestPath} from "./projectAssetManifest";
 import type {ProjectAssetManifest} from "./projectAssetManifest";
 import {FakeScope, INIT, nextTask} from "./worldWorkerTestFixtures";
 import {PageConnection} from "./worldWorkerPlatform";
 import {startGame} from "../../engine/project/startGame";
+import type {PresentationBacklog} from "../../engine/platform/platform";
 import {showProjectSplash} from "../../engine/project/splashScreen";
 import {NO_SPLASH, SPLASH_DURATION_LIMITS_MS} from "../../engine/project/projectSplash";
 import type {GameSplash} from "../../engine/project/startGameTypes";
@@ -31,6 +32,7 @@ const LEVEL_TEXT = "level bytes";
 const STUDIO_SPLASH: GameSplash = {settings: {text: "Studio", durationMs: SPLASH_DURATION_LIMITS_MS.max, skippable: false}, show: showProjectSplash};
 const FRAME_WAIT_TASKS = 200;
 const TASKS_WITHOUT_FRAMES = 20;
+const READY_MESSAGE = "ready";
 const STATUS_MESSAGE = "status";
 
 class Tuning extends Resource {
@@ -184,6 +186,31 @@ async function firstFrame(world: World): Promise<void> {
     for (let task = 0; task < FRAME_WAIT_TASKS && world.time.frameCount === 0; task++) await nextTask();
 }
 
+class CountedPresenter implements PresentationBacklog {
+    private readonly listeners = new Set<() => void>();
+
+    public backlogged(): boolean {
+        return false;
+    }
+
+    public onPresented(listener: () => void): () => void {
+        this.listeners.add(listener);
+        return () => {
+            this.listeners.delete(listener);
+        };
+    }
+
+    public present(frames: number): void {
+        for (let frame = 0; frame < frames; frame++) {
+            for (const listener of [...this.listeners]) listener();
+        }
+    }
+}
+
+function readyCount(scope: FakeScope): number {
+    return scope.posted.filter(message => message.type === READY_MESSAGE).length;
+}
+
 function statusCount(scope: FakeScope): number {
     return scope.posted.filter(message => message.type === STATUS_MESSAGE).length;
 }
@@ -198,6 +225,22 @@ describe("runProjectInWorker (the game worker's start)", () => {
         rig.finishPreload();
         await rig.running;
         expect(statusCount(rig.scope)).toBe(statusesBeforeFrames);
+        rig.world.pause();
+    });
+
+    test("the page hears ready once, after the game has started and shown its first frames", async () => {
+        const rig = await workerRig(STUDIO_SPLASH);
+        const presenter = new CountedPresenter();
+        rig.world.presenterBacklogs.add(presenter);
+        await firstFrame(rig.world);
+        presenter.present(FRAMES_SHOWN_BEFORE_READY);
+        expect(readyCount(rig.scope)).toBe(0);
+        rig.finishPreload();
+        await rig.running;
+        presenter.present(FRAMES_SHOWN_BEFORE_READY - 1);
+        expect(readyCount(rig.scope)).toBe(0);
+        presenter.present(FRAMES_SHOWN_BEFORE_READY);
+        expect(readyCount(rig.scope)).toBe(1);
         rig.world.pause();
     });
 

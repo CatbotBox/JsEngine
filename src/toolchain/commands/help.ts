@@ -27,7 +27,8 @@ export const USAGE = `jsengine <command> [options] (runs under bun)
   package   --target window [--project <dir>] [--backend cells|pixels|gpu] [--no-build] [--no-zip]
             a desktop app of that project alone, named after the manifest's "name"
   generate  [--project <dir>] [--check | --print | --report json]
-  serve     [--prod] [--no-build] [--no-coi]    dev server for the sample projects (PORT moves it from 8080)
+  serve     [--prod] [--no-build] [--no-coi]    dev server for the sample projects, on this computer only (PORT moves it from 8080)
+            [--lan]                             --prod only: listens on every interface, so phones and other devices on the network can open it
   edit      [--project <dir>] [--target web|window|terminal] [--backend cells|pixels|gpu]
             [--no-build]                        web and window only
             [--smoke] [--screenshot <png>]      window only

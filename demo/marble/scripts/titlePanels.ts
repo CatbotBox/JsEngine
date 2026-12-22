@@ -51,7 +51,7 @@ export class TitlePanelControl {
             this.close(world, state);
             return false;
         }
-        if (!this._panel.menu.settle(world)) return false;
+        if (!this._panel.menu.isSpawned(world)) return false;
         if (this._focusPending && this._finder.focus(world, MarbleMenuAction.ClosePanel)) this._focusPending = false;
         return true;
     }

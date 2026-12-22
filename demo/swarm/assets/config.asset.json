@@ -313,7 +313,13 @@
       "fallbackScreenRows": "number",
       "widthUnits": "number",
       "heightUnits": "number",
-      "scaling": "ArenaScalingConfig"
+      "scaling": "ArenaScalingConfig",
+      "smallScreen": "SmallScreenConfig"
+    },
+    "SmallScreenConfig": {
+      "belowPixelsPerUnit": "integer",
+      "minArenaFraction": "number",
+      "uiScaleMultiplier": "number"
     },
     "ControlHint": {
       "keys": "string",
@@ -469,7 +475,8 @@
     },
     "HintText": {
       "keys": "string",
-      "pad": "string"
+      "pad": "string",
+      "touch": "string"
     },
     "ControlHints": {
       "move": "HintText",
@@ -723,6 +730,11 @@
         "escortExponent": 1,
         "patternExponent": 1,
         "patternTimeExponent": 0.6
+      },
+      "smallScreen": {
+        "belowPixelsPerUnit": 4,
+        "minArenaFraction": 0.75,
+        "uiScaleMultiplier": 2
       }
     },
     "ship": {
@@ -1806,7 +1818,7 @@
         "shipPreviewScale": 3,
         "lockedFormat": "   LOCKED - {hint}",
         "promptLines": [
-          "press {start} to start{coopPrompt}"
+          "{start} to start{coopPrompt}"
         ],
         "lockedPromptLines": [
           "locked: choose an unlocked ship and difficulty"
@@ -1911,7 +1923,7 @@
         "augmentsPerLine": 3,
         "promptLines": [
           "",
-          "press {restart} to restart{quit}"
+          "{restart} to restart{quit}"
         ],
         "color": {
           "palette": 9
@@ -2011,103 +2023,128 @@
       "hints": {
         "move": {
           "keys": "WASD",
-          "pad": "L-STICK"
+          "pad": "L-STICK",
+          "touch": "MOVE"
         },
         "fire": {
           "keys": "ARROWS",
-          "pad": "R-STICK"
+          "pad": "R-STICK",
+          "touch": "FIRE"
         },
         "fireWithPointer": {
           "keys": ", or hold the left mouse button",
-          "pad": ", aiming with the stick"
+          "pad": ", aiming with the stick",
+          "touch": ", or hold the playfield"
         },
         "bomb": {
           "keys": "SPACE",
-          "pad": "SOUTH"
+          "pad": "SOUTH",
+          "touch": "BOMB"
         },
         "augmentKeys": {
           "keys": "1 2 3 R X",
-          "pad": "WEST NORTH EAST LB RB"
+          "pad": "WEST NORTH EAST LB RB",
+          "touch": "1 2 3 REROLL SKIP"
         },
         "menuKeys": {
           "keys": "TAB  O  H",
-          "pad": "SELECT  NORTH"
+          "pad": "SELECT  NORTH",
+          "touch": ""
         },
         "pause": {
           "keys": "ESC",
-          "pad": "START"
+          "pad": "START",
+          "touch": "PAUSE"
         },
         "quitFromTitle": {
           "keys": " (quits from the title)",
-          "pad": " (EAST quits from the title)"
+          "pad": " (EAST quits from the title)",
+          "touch": ""
         },
         "start": {
-          "keys": "ENTER",
-          "pad": "START"
+          "keys": "press ENTER",
+          "pad": "press START",
+          "touch": "tap"
         },
         "shipSelect": {
           "keys": "A D",
-          "pad": "D-PAD L/R"
+          "pad": "D-PAD L/R",
+          "touch": "MOVE L/R"
         },
         "difficultySelect": {
           "keys": "W S",
-          "pad": "D-PAD U/D"
+          "pad": "D-PAD U/D",
+          "touch": "MOVE U/D"
         },
         "firstAugment": {
           "keys": "1",
-          "pad": "WEST"
+          "pad": "WEST",
+          "touch": "1"
         },
         "secondAugment": {
           "keys": "2",
-          "pad": "NORTH"
+          "pad": "NORTH",
+          "touch": "2"
         },
         "thirdAugment": {
           "keys": "3",
-          "pad": "EAST"
+          "pad": "EAST",
+          "touch": "3"
         },
         "reroll": {
           "keys": "R/4",
-          "pad": "LB"
+          "pad": "LB",
+          "touch": "REROLL"
         },
         "skip": {
           "keys": "X/5",
-          "pad": "RB"
+          "pad": "RB",
+          "touch": "SKIP"
         },
         "restart": {
-          "keys": "R",
-          "pad": "START"
+          "keys": "press R",
+          "pad": "press START",
+          "touch": "tap"
         },
         "quit": {
           "keys": "   ESC to quit",
-          "pad": "   EAST to quit"
+          "pad": "   EAST to quit",
+          "touch": ""
         },
         "back": {
           "keys": "ESC",
-          "pad": "EAST"
+          "pad": "EAST",
+          "touch": "BACK"
         },
         "nextHighScores": {
           "keys": "   H  next table",
-          "pad": "   SELECT  next table"
+          "pad": "   SELECT  next table",
+          "touch": ""
         },
         "coop": {
           "keys": "C",
-          "pad": "WEST"
+          "pad": "WEST",
+          "touch": "tap CO-OP for"
         },
         "coopHost": {
           "keys": "HOST",
-          "pad": "NORTH"
+          "pad": "NORTH",
+          "touch": "HOST"
         },
         "coopMenu": {
           "keys": "ENTER join, TAB next, ESC back",
-          "pad": "D-PAD edit, WEST delete, LB RB recent\nSOUTH join, EAST back"
+          "pad": "D-PAD edit, WEST delete, LB RB recent\nSOUTH join, EAST back",
+          "touch": "tap JOIN, HOST or BACK"
         },
         "coopBusy": {
           "keys": "ESC cancel",
-          "pad": "EAST cancel"
+          "pad": "EAST cancel",
+          "touch": "tap CANCEL"
         },
         "coopNotice": {
           "keys": "ENTER ok",
-          "pad": "SOUTH ok"
+          "pad": "SOUTH ok",
+          "touch": "tap OK"
         }
       }
     },

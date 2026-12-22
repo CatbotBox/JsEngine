@@ -23,6 +23,7 @@ import * as cameraControllers3d from "../../engine/cameraControllers/3d";
 import * as core from "../../engine/core";
 import {RootSystemGroup} from "../../engine/core/rootSystemGroup";
 import type {System, SystemCtor} from "../../engine/core/system";
+import * as hostedWorlds from "../../engine/hostedWorlds";
 import * as hostWindow from "../../engine/hostWindow";
 import * as input from "../../engine/input";
 import * as math from "../../engine/math";
@@ -39,6 +40,7 @@ import {RENDER_PASS_REQUIRED_TYPES} from "../../engine/rendering/renderPassTypes
 import type {RequiredTypeAlternatives} from "../../engine/rendering/renderPassTypes";
 import * as scene from "../../engine/scene";
 import {ENGINE_SCHEMAS} from "../../engine/scene/engineComponentSchemas";
+import * as tasks from "../../engine/tasks";
 import type {FieldSchema, FieldType} from "../../engine/scene/fieldSchema";
 import type {SchemaEntry} from "../../engine/scene/schemaEntries";
 import * as translation from "../../engine/translation";
@@ -133,6 +135,8 @@ const ENGINE_SCHEMA_MODULES: readonly SourceModule[] = [
     {entryPoint: "engine/rendering/3d", exports: rendering3d},
     {entryPoint: "engine/rendering", exports: rendering},
     {entryPoint: "engine/scene", exports: scene},
+    {entryPoint: "engine/tasks", exports: tasks},
+    {entryPoint: "engine/hostedWorlds", exports: hostedWorlds},
     {entryPoint: "engine/translation", exports: translation},
     {entryPoint: "engine/ui", exports: ui},
     {entryPoint: "engine/ui/grid", exports: uiGrid},
@@ -186,6 +190,8 @@ const SYSTEM_LIST_MODULES: readonly SourceModule[] = [
     {entryPoint: "engine/input", exports: input},
     {entryPoint: "engine/hostWindow", exports: hostWindow},
     {entryPoint: "engine/network", exports: network},
+    {entryPoint: "engine/tasks", exports: tasks},
+    {entryPoint: "engine/hostedWorlds", exports: hostedWorlds},
 ];
 
 const SYSTEM_LIST_RULES: readonly SystemListRule[] = [
@@ -434,6 +440,16 @@ const SYSTEM_LIST_RULES: readonly SystemListRule[] = [
         systems: network.LAG_COMPENSATION_SYSTEMS,
         broughtBy: [network.LAG_COMPENSATED_SCHEMA_ENTRY],
         broughtByCode: [network.LagCompensated],
+    },
+    {
+        systems: tasks.TASK_SYSTEMS,
+        broughtBy: [],
+        broughtByCode: [tasks.startTask, tasks.TaskComponent, scene.SceneLoadTask, scene.startSceneLoad, hostedWorlds.startHostedWorld, hostedWorlds.HostedWorldTask],
+    },
+    {
+        systems: hostedWorlds.HOSTED_WORLD_SYSTEMS,
+        broughtBy: [],
+        broughtByCode: [hostedWorlds.startHostedWorld, hostedWorlds.HostedWorldTask],
     },
 ];
 

@@ -257,7 +257,7 @@ describe("NetworkClient", () => {
         const sessions = new NetworkSessions(SCENE_FILES);
         const server = sessions.serverWorld();
         const serverScenes = scenesFor(server.world);
-        await serverScenes.load(LOBBY_PATH);
+        serverScenes.loadPrepared(await serverScenes.prepare(LOBBY_PATH));
         const first = sessions.clientWorld();
         const second = sessions.clientWorld();
         const firstScenes = scenesFor(first.world);
@@ -267,7 +267,7 @@ describe("NetworkClient", () => {
         await sessions.runAndSettle(HANDSHAKE_MS);
         expect(firstScenes.active()?.path).toBe(LOBBY_PATH);
         expect(secondScenes.active()?.path).toBe(LOBBY_PATH);
-        await serverScenes.load(ARENA_PATH);
+        serverScenes.loadPrepared(await serverScenes.prepare(ARENA_PATH));
         await sessions.runAndSettle(HANDSHAKE_MS);
         expect(firstScenes.active()?.path).toBe(ARENA_PATH);
         expect(secondScenes.active()?.path).toBe(ARENA_PATH);
@@ -278,10 +278,11 @@ describe("NetworkClient", () => {
     test("a client already in the server's scene does not reload it", async () => {
         const sessions = new NetworkSessions(SCENE_FILES);
         const server = sessions.serverWorld();
-        await scenesFor(server.world).load(LOBBY_PATH);
+        const serverScenes = scenesFor(server.world);
+        serverScenes.loadPrepared(await serverScenes.prepare(LOBBY_PATH));
         const player = sessions.clientWorld();
         const playerScenes = scenesFor(player.world);
-        const lobby = await playerScenes.load(LOBBY_PATH);
+        const lobby = playerScenes.loadPrepared(await playerScenes.prepare(LOBBY_PATH)).handle;
         player.client.connect(server.url);
         await sessions.runAndSettle(HANDSHAKE_MS);
         expect(player.client.state).toBe(NetworkClientState.Connected);

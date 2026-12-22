@@ -11,7 +11,7 @@ import type {PlayerCommand, PlayerPolicy, PolicyContext} from "./policies/player
 import {NovicePolicy} from "./policies/novicePolicy";
 import {SkilledPolicy} from "./policies/skilledPolicy";
 import {StageWatch} from "./stageWatch";
-import {loadingSceneShown} from "./sceneShown";
+import {sceneLoadsSettled} from "./sceneLoadsSettled";
 import {TankModel} from "./tankModel";
 import {PolicyKind, RunScope, StageOutcome} from "./runTypes";
 import type {RunJob, RunResult, StageResult} from "./runTypes";
@@ -93,7 +93,7 @@ export class RunPlayer {
                 break;
             }
             if (state.phase === TanksPhase.Victory) break;
-            if (!playing) await loadingSceneShown(this.world);
+            if (!playing) await sceneLoadsSettled(this.world);
             else if (frame % YIELD_EVERY_FRAMES === 0) await nextTask();
         }
         this.perception.dispose();

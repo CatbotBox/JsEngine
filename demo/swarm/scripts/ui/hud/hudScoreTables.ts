@@ -8,6 +8,7 @@ import {gameOverScoreLines, NO_NEW_ENTRY, titleScoreLines} from "../../progress/
 import {swarmProgressOf} from "../../progress/progress";
 import {titleMenuOf, TitleScores} from "../title/titleMenu";
 import {screenRowsOf} from "../title/titleLogo";
+import {swarmUiScaleOf} from "../../arena/arena";
 
 export function highScoreModeNow(world: World): HighScoreMode {
     return isNetworked(world) ? HighScoreMode.Coop : HighScoreMode.Solo;
@@ -15,7 +16,7 @@ export function highScoreModeNow(world: World): HighScoreMode {
 
 export function titleTableRows(world: World, swarmConfig: SwarmConfig): number {
     const scores = swarmConfig.hud.highScores;
-    return screenRowsOf(world, swarmConfig.uiScale) >= scores.titleFullTableScreenRows ? scores.tableSize : scores.titleCompactRows;
+    return screenRowsOf(world, swarmUiScaleOf(world)) >= scores.titleFullTableScreenRows ? scores.tableSize : scores.titleCompactRows;
 }
 
 export function titleScoreTableLines(world: World, swarmConfig: SwarmConfig, options: SwarmRunOptions | undefined, hints: HudValues): string[] | undefined {

@@ -1,5 +1,5 @@
 import {EASE_CURVE_ASSET_TYPE_NAME} from "../../../engine/animation/easeCurveAssetType";
-import {DEFAULT_TWEEN_DURATION_MS} from "../../../engine/animation/tween";
+import {DEFAULT_TWEEN_DURATION_MS} from "../../../engine/animation/tweenComponent";
 import type {BlueprintValueType} from "../../../engine/blueprints/blueprintValues";
 import type {BlueprintImport} from "../blueprintCatalog";
 import {

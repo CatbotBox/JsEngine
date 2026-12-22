@@ -1,7 +1,6 @@
 import {NULL_ENTITY} from "@jsengine/engine/core";
 import type {Entity, World} from "@jsengine/engine/core";
 import {PointerButton} from "@jsengine/engine/input";
-import {Children, Parent} from "@jsengine/engine/translation";
 import {NOT_IN_TREE, UiEvents, UiFocus, UiInteractable, UiTreeIndex} from "@jsengine/engine/ui";
 import type {UiClickEvent} from "@jsengine/engine/ui";
 import {TanksMenuButton} from "./menuComponents";
@@ -13,8 +12,6 @@ export const PREVIOUS_BUTTON = -1;
 const NO_CLICKS: readonly UiClickEvent[] = [];
 const NOT_FOUND = -1;
 const FIRST_BUTTON = 0;
-const FIRST_CHILD_RANK = 0;
-const NEXT_CHILD_RANK = 1;
 
 export function enabledMenuActionOf(world: World, entity: Entity): TanksMenuAction | undefined {
     const entityManager = world.entityManager;
@@ -76,19 +73,4 @@ export function focusMenuAction(world: World, menuRoot: Entity, action: TanksMen
         return true;
     }
     return false;
-}
-
-export function orderMenuChildren(world: World, menuEntities: readonly Entity[]): boolean {
-    const entityManager = world.entityManager, ranks = new Map<Entity, number>();
-    for (const entity of menuEntities) {
-        if (!entityManager.exists(entity)) return false;
-        const parent = entityManager.getComponent<Parent>(entity, Parent)?.entity;
-        if (parent === undefined) continue;
-        const children = entityManager.getComponent<Children>(parent, Children);
-        if (children === undefined) return false;
-        const rank = ranks.get(parent) ?? FIRST_CHILD_RANK;
-        if (children.indexOf(entity) !== rank) children.insertChild(entity, rank);
-        ranks.set(parent, rank + NEXT_CHILD_RANK);
-    }
-    return true;
 }

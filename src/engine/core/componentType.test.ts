@@ -39,7 +39,7 @@ let attachments: Attachment[] = [];
 class Observed extends Component {
     static readonly requires = [Leaf];
 
-    static onAttached(entity: Entity, component: Observed, entityManager: EntityWriteOptions) {
+    static addCompanions(entity: Entity, component: Observed, entityManager: EntityWriteOptions) {
         attachments.push({entity, component, sawLeaf: em.hasComponent(entity, Leaf)});
     }
 }
@@ -58,11 +58,11 @@ function typesOf(entity: Entity): readonly ComponentType[] {
 }
 
 describe("ComponentType companions", () => {
-    test("a type declaring neither requires nor onAttached has no companions and adds only itself", () => {
+    test("a type declaring neither requires nor addCompanions has no companions and adds only itself", () => {
         const type = ComponentType.of(Plain);
         expect(type.hasCompanions).toBe(false);
         expect(type.requires).toEqual([]);
-        expect(type.onAttached).toBeUndefined();
+        expect(type.addCompanions).toBeUndefined();
 
         const e = em.createEntity();
         em.addComponent(e, new Plain());
@@ -70,10 +70,10 @@ describe("ComponentType companions", () => {
         expect(typesOf(e)).toEqual([type]);
     });
 
-    test("requires and onAttached are read from the class statics", () => {
+    test("requires and addCompanions are read from the class statics", () => {
         expect(ComponentType.of(Middle).requires).toEqual([Leaf]);
         expect(ComponentType.of(Parent).requires).toEqual([ParentTransform]);
-        expect(ComponentType.of(Parent).onAttached).toBe(Parent.onAttached);
+        expect(ComponentType.of(Parent).addCompanions).toBe(Parent.addCompanions);
     });
 
     test("requires are transitive through EntityManager", () => {
@@ -109,7 +109,7 @@ describe("ComponentType companions", () => {
         expect(em.hasComponent(e, Leaf)).toBe(true);
     });
 
-    test("onAttached runs once on add with the entity and the added instance, after its requires", () => {
+    test("addCompanions runs once on add with the entity and the added instance, after its requires", () => {
         const e = em.createEntity();
         const observed = new Observed();
 
@@ -119,7 +119,7 @@ describe("ComponentType companions", () => {
         expect(attachments).toEqual([{entity: e, component: observed, sawLeaf: true}]);
     });
 
-    test("onAttached runs again on setComponent with the replacement instance", () => {
+    test("addCompanions runs again on setComponent with the replacement instance", () => {
         const e = em.createEntity(undefined, [new Observed()]);
         const replacement = new Observed();
 
