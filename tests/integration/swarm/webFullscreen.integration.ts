@@ -46,7 +46,7 @@ interface WindowGame {
 
 async function startGame(host: HostKind, savedFullscreenOrUndefined?: boolean): Promise<WindowGame> {
     const saved = savedFullscreenOrUndefined === undefined ? [] : [settingsDocument(savedFullscreenOrUndefined)];
-    const world = new App({platform: new MemoryPlatform({fileSource: seededSwarmFiles(nodePlatform().files, SEED)})}).createDebugWorld();
+    const world = new App({platform: new MemoryPlatform({fileSource: seededSwarmFiles(nodePlatform().files, SEED), inflate: nodePlatform().inflate})}).createDebugWorld();
     world.resources.insert(await SaveData.open(new MemorySaveDataStore(saved)));
     const presenter = new MemoryPixelPresenter(PIXEL_SIZE);
     await startPixelsDemo(world, presenter, SWARM_PROJECT);

@@ -515,7 +515,7 @@ function screenLineWith(text: string | undefined, label: string): string {
 }
 
 function projectPlatform(): MemoryPlatform {
-    return new MemoryPlatform({fileSource: seededSwarmFiles(nodePlatform().files, SEED)});
+    return new MemoryPlatform({fileSource: seededSwarmFiles(nodePlatform().files, SEED), inflate: nodePlatform().inflate});
 }
 
 function exerciseTooltips(driver: SettingsDriver, backend: DrivenBackend, isCells: boolean): void {
