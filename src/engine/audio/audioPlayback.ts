@@ -1,11 +1,16 @@
+import {commandBufferOf} from "../core/entityCommandBufferSystem";
+import {NULL_ENTITY} from "../core/entity";
+import type {Entity} from "../core/entity";
 import {Resource} from "../core/resource";
-import type {ResourceManager} from "../core/resourceManager";
 import type {World} from "../core/world";
 import {HostCommands} from "../hostCommands/hostCommands";
 import {MAT4_ELEMENT} from "../math/mat4Layout";
 import {AssetFiles} from "../project/assetFiles";
 import type {ProjectAssetFiles} from "../project/assetFiles";
+import {FREE_RUNNING} from "../tasks/runOptions";
+import {startTask} from "../tasks/startTask";
 import type {AudioClip} from "./audioClip";
+import {AudioClipFetchTask} from "./audioClipFetchTask";
 import {AUDIO_CHANNEL_NAME, AUDIO_OPCODES, LOOPING, NOT_LOOPING} from "./audioCommands";
 import {MASTER_BUS_INDEX, MASTER_BUS_NAME, NO_AUDIO_VOICE} from "./audioDefaults";
 import type {AudioVoice} from "./audioDefaults";
@@ -26,15 +31,14 @@ const ORIGIN_UNITS = 0;
 const CLIP_FETCHING = 0;
 const CLIP_LOADED = 1;
 const CLIP_FAILED = 2;
+const NOT_FETCHING = -1;
+const ONE_CLIP = 1;
+const CLIP_FETCH_ENTITY_PREFIX = "Audio clip ";
 
 type ClipState = typeof CLIP_FETCHING | typeof CLIP_LOADED | typeof CLIP_FAILED;
 
 export function effectiveBusGain(volume: number, muted: boolean): number {
     return muted ? MUTED_GAIN : volume;
-}
-
-function describeError(error: unknown): string {
-    return error instanceof Error ? error.message : String(error);
 }
 
 export function unknownBusError(ownerLabel: string, bus: string): Error {
@@ -46,15 +50,17 @@ export function openAudioPlayback(world: World, caller: string): AudioPlayback {
     if (playback === undefined || !playback.isOpen) {
         throw new Error(`${caller} needs AUDIO_SYSTEMS: use an audio component so the generator adds them, or call createSystems(world, AUDIO_SYSTEMS)`);
     }
-    playback.refresh(world.resources);
+    playback.refresh(world);
     return playback;
 }
 
 class RequestedClip {
     public state: ClipState = CLIP_FETCHING;
     public readonly waitingVoices: AudioVoice[] = [];
+    public fetchOrNone: AudioClipFetchTask | undefined = undefined;
+    public fetchEntity: Entity = NULL_ENTITY;
 
-    public constructor(public readonly id: number) {
+    public constructor(public readonly id: number, public readonly clip: AudioClip) {
     }
 }
 
@@ -62,11 +68,13 @@ export class AudioPlayback extends Resource {
     public voiceGain = MUTED_GAIN;
     public voicePan = CENTRE_PAN;
     private commands: HostCommands | undefined = undefined;
+    private world: World | undefined = undefined;
     private channel = NO_CHANNEL;
     private assetFiles: ProjectAssetFiles | undefined = undefined;
     private readonly defaultMixer = new AudioMixer();
     private mixer: AudioMixer = this.defaultMixer;
     private readonly clips = new Map<AudioClip, RequestedClip>();
+    private fetching: RequestedClip[] = [];
     private nextClipId = FIRST_CLIP_ID;
     private nextVoiceId = FIRST_VOICE_ID;
     private readonly busIndices = new Map<string, number>();
@@ -85,7 +93,9 @@ export class AudioPlayback extends Resource {
         return this.commands !== undefined;
     }
 
-    public refresh(resources: ResourceManager): void {
+    public refresh(world: World): void {
+        const resources = world.resources;
+        this.world = world;
         const commands = resources.getOrCreate(HostCommands);
         if (commands !== this.commands) {
             this.commands = commands;
@@ -98,6 +108,23 @@ export class AudioPlayback extends Resource {
     public close(): void {
         this.commands = undefined;
         this.channel = NO_CHANNEL;
+        const fetching = this.fetching;
+        this.fetching = [];
+        if (this.world === undefined) return;
+        const buffer = commandBufferOf(this.world);
+        for (const requested of fetching) buffer.destroyEntity(requested.fetchEntity);
+    }
+
+    public applyClipFetches(): void {
+        if (this.fetching.length === 0) return;
+        const fetching = this.fetching;
+        this.fetching = [];
+        for (const requested of fetching) {
+            const fetch = requested.fetchOrNone!;
+            if (fetch.state === "done") this.clipFetched(requested, fetch.result!);
+            else if (fetch.state === "failed") this.clipFetchFailed(requested);
+            else this.fetching.push(requested);
+        }
     }
 
     public syncBusGains(): void {
@@ -213,40 +240,48 @@ export class AudioPlayback extends Resource {
     private requestClip(clip: AudioClip): RequestedClip {
         const files = this.assetFiles;
         const bytes = files === undefined ? clip.readBytes() : clip.bytesIfReadable();
-        const requested = new RequestedClip(this.nextClipId++);
+        const requested = new RequestedClip(this.nextClipId++, clip);
         this.clips.set(clip, requested);
         if (bytes !== undefined) this.recordLoadClip(requested, bytes);
-        else if (files !== undefined) this.fetchClip(clip, requested, files);
+        else if (files !== undefined) this.fetchClip(requested, files);
         return requested;
     }
 
-    private fetchClip(clip: AudioClip, requested: RequestedClip, files: ProjectAssetFiles): void {
-        files.ensureLoaded([clip.sourcePath]).then(
-            () => this.clipFetched(clip, requested),
-            (error: unknown) => this.clipFetchFailed(clip, requested, error),
-        );
+    private fetchClip(requested: RequestedClip, files: ProjectAssetFiles): void {
+        const world = this.world!;
+        const buffer = commandBufferOf(world);
+        const fetch = new AudioClipFetchTask(files, requested.clip, removed => this.clipFetchRemoved(removed));
+        requested.fetchOrNone = fetch;
+        requested.fetchEntity = buffer.createEntity(`${CLIP_FETCH_ENTITY_PREFIX}${requested.clip.sourcePath}`);
+        startTask(world, buffer, requested.fetchEntity, fetch, FREE_RUNNING);
+        this.fetching.push(requested);
     }
 
-    private clipFetched(clip: AudioClip, requested: RequestedClip): void {
-        if (!this.isOpen) return;
-        let bytes: Uint8Array;
-        try {
-            bytes = clip.readBytes();
-        } catch (error) {
-            this.clipFetchFailed(clip, requested, error);
-            return;
-        }
+    private clipFetched(requested: RequestedClip, bytes: Uint8Array): void {
         this.recordLoadClip(requested, bytes);
         requested.waitingVoices.length = 0;
+        requested.fetchOrNone = undefined;
+        commandBufferOf(this.world!).destroyEntity(requested.fetchEntity);
     }
 
-    private clipFetchFailed(clip: AudioClip, requested: RequestedClip, error: unknown): void {
-        if (!this.isOpen) return;
+    private clipFetchFailed(requested: RequestedClip): void {
         requested.state = CLIP_FAILED;
+        requested.fetchOrNone = undefined;
+        this.stopWaitingVoices(requested);
+    }
+
+    private clipFetchRemoved(fetch: AudioClipFetchTask): void {
+        const index = this.fetching.findIndex(requested => requested.fetchOrNone === fetch);
+        if (index === NOT_FETCHING) return;
+        const [requested] = this.fetching.splice(index, ONE_CLIP);
+        this.clips.delete(requested.clip);
+        if (this.isOpen) this.stopWaitingVoices(requested);
+    }
+
+    private stopWaitingVoices(requested: RequestedClip): void {
         const waiting = requested.waitingVoices;
         for (let i = 0; i < waiting.length; i++) this.recordStop(waiting[i]);
         waiting.length = 0;
-        console.warn(`Audio clip "${clip.sourcePath}" could not be fetched, so it stays silent: ${describeError(error)}`);
     }
 
     private recordLoadClip(requested: RequestedClip, bytes: Uint8Array): void {

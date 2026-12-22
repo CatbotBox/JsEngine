@@ -1,34 +1,14 @@
 import type {FrameCallback, FramePacing, FrameScheduler, PresentationBacklog} from "./platform";
 import {ASSUMED_DISPLAY_INTERVAL_MS, minimumFrameIntervalMs} from "./framePacing";
+import {createTaskYield} from "./taskYield";
+import type {TaskYieldHost} from "./taskYield";
 
 const POLLS_PER_FRAME = 10;
-const NEXT_TASK_DELAY_MS = 0;
 const MAX_PRESENTATION_WAIT_MS = ASSUMED_DISPLAY_INTERVAL_MS;
 
-interface TaskYield {
-    schedule(task: () => void): void;
-    cancel(): void;
-}
-
-interface MessagePortLike {
-    onmessage: (() => void) | null;
-    postMessage(message: undefined): void;
-    close(): void;
-}
-
-interface MessageChannelLike {
-    readonly port1: MessagePortLike;
-    readonly port2: MessagePortLike;
-}
-
-export interface FrameTimerHost {
-    setTimeout(task: () => void, delayMs: number): unknown;
-    clearTimeout(handle: unknown): void;
+export interface FrameTimerHost extends TaskYieldHost {
     setInterval(task: () => void, intervalMs: number): unknown;
     clearInterval(handle: unknown): void;
-    readonly setImmediate?: (task: () => void) => unknown;
-    readonly clearImmediate?: (handle: unknown) => void;
-    readonly MessageChannel?: new () => MessageChannelLike;
 }
 
 export function timerFrameScheduler(now: () => number, timers: FrameTimerHost = globalThis as unknown as FrameTimerHost): FrameScheduler {
@@ -78,42 +58,5 @@ function startUncapped(now: () => number, timers: FrameTimerHost, onFrame: Frame
         presentationWait = undefined;
         stopListening?.();
         taskYield.cancel();
-    };
-}
-
-function createTaskYield(host: FrameTimerHost): TaskYield {
-    const {setImmediate, clearImmediate, MessageChannel} = host;
-    if (setImmediate !== undefined && clearImmediate !== undefined) {
-        let handle: unknown;
-        return {
-            schedule: task => {
-                handle = setImmediate(task);
-            },
-            cancel: () => clearImmediate(handle),
-        };
-    }
-    if (MessageChannel !== undefined) {
-        const channel = new MessageChannel();
-        let pending: (() => void) | undefined;
-        channel.port1.onmessage = () => pending?.();
-        return {
-            schedule: task => {
-                pending = task;
-                channel.port2.postMessage(undefined);
-            },
-            cancel: () => {
-                pending = undefined;
-                channel.port1.onmessage = null;
-                channel.port1.close();
-                channel.port2.close();
-            },
-        };
-    }
-    let handle: unknown;
-    return {
-        schedule: task => {
-            handle = host.setTimeout(task, NEXT_TASK_DELAY_MS);
-        },
-        cancel: () => host.clearTimeout(handle),
     };
 }

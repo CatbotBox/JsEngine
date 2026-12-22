@@ -479,4 +479,36 @@ describe("GpuPipelineCache with custom surface shaders", () => {
         expect(recorder.errors[0].includes(`"${UNLINKABLE}"`) && recorder.errors[0].includes(PIPELINE_FAILURE)).toBe(true);
         expect(device.asyncPipelines.map(descriptor => descriptor.primitive?.cullMode)).toEqual(["back", "none"]);
     });
+    test("a pipeline whose key was dropped before it was created is not stored, and its failure does not fail the shader", async () => {
+        const recorder = recordConsole();
+        const device = new FakeGpuDevice();
+        device.pipelineCreationFailure = descriptor => descriptor.primitive?.cullMode === "none" ? PIPELINE_FAILURE : undefined;
+        const cache = pipelineCache(device);
+        const toon = assembleSurfaceShader(TOON, TOON_SOURCE);
+        const culled = await readyPipeline(cache, toon);
+        const sizeBefore = cache.size;
+        expect(cache.pipelineFor(toon, FaceCulling.None, FORMAT, MULTISAMPLE_COUNT, FRAME)).toBeUndefined();
+        const later = FRAME + EVICT_AFTER_FRAMES + FRAME;
+        cache.pipelineFor(toon, FaceCulling.BackFaces, FORMAT, MULTISAMPLE_COUNT, later);
+        cache.evictUnused(later, EVICT_AFTER_FRAMES);
+        await settle();
+        expect(cache.pipelineFor(toon, FaceCulling.BackFaces, FORMAT, MULTISAMPLE_COUNT, later)).toBe(culled);
+        expect([cache.size, recorder.errors]).toEqual([sizeBefore, []]);
+    });
+
+    test("a pipeline created for a replaced shader is not stored, and the new shader compiles its own", async () => {
+        const device = new FakeGpuDevice();
+        const cache = pipelineCache(device);
+        const library = new GpuShaderLibrary();
+        const first = library.register(PULSE, PULSE_SOURCE);
+        cache.pipelineFor(first, FaceCulling.BackFaces, FORMAT, MULTISAMPLE_COUNT, FRAME);
+        await settle();
+        expect(cache.pipelineFor(first, FaceCulling.BackFaces, FORMAT, MULTISAMPLE_COUNT, FRAME)).toBeUndefined();
+        const second = library.register(PULSE, PULSE_FASTER_SOURCE);
+        expect(cache.pipelineFor(second, FaceCulling.BackFaces, FORMAT, MULTISAMPLE_COUNT, FRAME)).toBeUndefined();
+        await settle();
+        expect([cache.size, cache.pipelineFor(second, FaceCulling.BackFaces, FORMAT, MULTISAMPLE_COUNT, FRAME)]).toEqual([0, undefined]);
+        await settle();
+        expect(codeOf(cache.pipelineFor(second, FaceCulling.BackFaces, FORMAT, MULTISAMPLE_COUNT, FRAME)!).endsWith(PULSE_FASTER_SOURCE)).toBe(true);
+    });
 });

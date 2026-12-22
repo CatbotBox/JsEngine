@@ -8,7 +8,10 @@ import {formatCompact, formatHudLines, formatHudText, UiText} from "@jsengine/en
 import {BYTES_PER_KB, BYTES_PER_MB} from "@jsengine/engine/math";
 import {TranslationSystemGroup} from "@jsengine/engine/translation";
 import {Demo3dHud, ModelGrid, ModelGridSlot} from "./components";
-import type {CatalogModel, ModelDownload} from "./modelCatalog";
+import type {CatalogModel} from "./modelCatalog";
+import {modelDownloadsIn} from "./modelDownloads";
+import type {ModelDownloadQuery} from "./modelDownloads";
+import {ModelDownloadTask} from "./modelDownloadTask";
 import {Demo3dSession, sessionOf, stateOf} from "./session";
 import {Demo3dConfig, Demo3dState} from "../generated/config";
 import type {Demo3dHudConfig, RenderPacingPreset} from "../generated/config";
@@ -18,6 +21,11 @@ import type {ProjectInputActions} from "../generated/inputActions";
 const FIRST_MODEL = 0;
 const NO_TEXT = "";
 const LINE_SEPARATOR = "\n";
+
+function failureText(error: unknown): string {
+    return error instanceof Error ? error.message : String(error);
+}
+
 function renderPacingOf(config: Demo3dConfig, state: Demo3dState): RenderPacingPreset | undefined {
     return config.renderPacing[state.renderPacingIndex];
 }
@@ -26,6 +34,7 @@ export class Demo3dHudSystem extends System {
     private _hud = this.createEntityQuery([Demo3dHud]);
     private _grids = this.createEntityQuery([ModelGrid]);
     private _placed = this.createEntityQuery([ModelGridSlot, RenderMesh]);
+    private _downloads: ModelDownloadQuery = this.createEntityQuery([ModelDownloadTask]);
     private _rateWindow!: RateWindow;
     private readonly _fps = new FrameRate();
     private readonly _ticks = new WindowedCount();
@@ -106,7 +115,7 @@ export class Demo3dHudSystem extends System {
     private refreshPreview(preview: Entity, session: Demo3dSession, hud: Demo3dHudConfig): void {
         const catalog = session.catalog;
         const spawned = this._placed.entityCountIncludingDisabled();
-        const lines = [...catalog.downloads].map(([path, progress]) => this.downloadLine(catalog.modelFrom(path)?.name ?? path, progress, hud));
+        const lines = modelDownloadsIn(this.world, this._downloads).map(({task}) => this.downloadLine(catalog.modelFrom(task.prefab.sourcePath)?.name ?? task.prefab.sourcePath, task, hud));
         const selected = this.selectedModel(session);
         lines.push(selected === undefined
             ? formatHudText(hud.noModelsFormat, {spawned})
@@ -128,9 +137,10 @@ export class Demo3dHudSystem extends System {
         return models[selectedIndex] ?? models[FIRST_MODEL];
     }
 
-    private downloadLine(name: string, progress: ModelDownload, hud: Demo3dHudConfig): string {
-        if (progress.failure !== undefined) return formatHudText(hud.downloadFailedFormat, {model: name, failure: progress.failure});
-        const queued = progress.queuedSpawns === 0 ? NO_TEXT : formatHudText(hud.queuedSpawnsFormat, {queued: progress.queuedSpawns});
+    private downloadLine(name: string, download: ModelDownloadTask, hud: Demo3dHudConfig): string {
+        if (download.state === "failed") return formatHudText(hud.downloadFailedFormat, {model: name, failure: failureText(download.error)});
+        const progress = download.progress;
+        const queued = download.queuedSpawns === 0 ? NO_TEXT : formatHudText(hud.queuedSpawnsFormat, {queued: download.queuedSpawns});
         return formatHudText(hud.downloadFormat, {
             model: name,
             loaded: (progress.loadedBytes / BYTES_PER_MB).toFixed(hud.megabyteDecimals),
