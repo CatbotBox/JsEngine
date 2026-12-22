@@ -5,6 +5,7 @@ import {commandBufferOf, Component, World} from "../core";
 import type {Entity} from "../core";
 import {asFloat32Array} from "../math/types/vec";
 import {LocalPosition} from "../translation/localPosition";
+import {Children} from "../translation/children";
 import {Parent} from "../translation/parent";
 import {Sprite} from "../rendering/2d/sprite";
 import {SPRITE_PATTERN_FILE_FORMAT, SPRITE_PATTERN_FILE_VERSION} from "../rendering/2d/spritePatternFile";
@@ -14,6 +15,7 @@ import {registerEngineComponentSchemas} from "./engineComponentSchemas";
 import {PrefabAsset} from "./prefabAsset";
 import {PrefabSpawner, prefabSpawnerOf} from "./prefabSpawner";
 import type {PrefabSourcePathReceiver} from "./prefabSpawner";
+import type {SpawnedPrefab} from "./prefabTemplate";
 import {platformSceneAssetLoader} from "./sceneAssets";
 import type {SceneAssetLoader} from "./sceneAssets";
 import {FIRST_SCENE_ENTITY_ID, parseSceneDocument, SCENE_DOCUMENT_FORMAT, SCENE_DOCUMENT_VERSION} from "./sceneDocument";
@@ -29,6 +31,12 @@ const TINT = "#ff8000";
 const TINT_RGB = 0xFF8000;
 const SPAWNED_X = 9;
 const SECOND_ID = FIRST_SCENE_ENTITY_ID + 1;
+const THIRD_ID = FIRST_SCENE_ENTITY_ID + 2;
+const FOURTH_ID = FIRST_SCENE_ENTITY_ID + 3;
+const FIFTH_ID = FIRST_SCENE_ENTITY_ID + 4;
+const FIRST_SIBLING = 0;
+const SECOND_SIBLING = 1;
+const THIRD_SIBLING = 2;
 const ENABLED = true;
 const DISABLED = false;
 
@@ -65,6 +73,29 @@ function patternedRoot(): SceneEntityRecord {
 
 function playback(world: World): void {
     commandBufferOf(world).playback(world.entityManager);
+}
+
+function childRecord(id: number, name: string, parentId: number): SceneEntityRecord {
+    return record(id, name, {LocalPosition: {xyz: CHILD_XYZ}, Parent: {entity: parentId}});
+}
+
+function siblingOrderedPrefab(): PrefabAsset {
+    return prefabOf(
+        record(FIRST_SCENE_ENTITY_ID, "root", {LocalPosition: {xyz: ROOT_XYZ}}),
+        {...childRecord(SECOND_ID, "last", FIRST_SCENE_ENTITY_ID), siblingIndex: THIRD_SIBLING},
+        {...childRecord(THIRD_ID, "first", FIRST_SCENE_ENTITY_ID), siblingIndex: FIRST_SIBLING},
+        {...childRecord(FOURTH_ID, "middle", FIRST_SCENE_ENTITY_ID), siblingIndex: SECOND_SIBLING},
+        childRecord(FIFTH_ID, "under first", THIRD_ID),
+    );
+}
+
+function childNamesOf(world: World, parent: Entity): (string | undefined)[] {
+    const entityManager = world.entityManager;
+    return (entityManager.getComponent<Children>(parent, Children)?.children ?? []).map(child => entityManager.nameOf(child));
+}
+
+function spawnedNamed(world: World, spawned: SpawnedPrefab, name: string): Entity {
+    return spawned.entities.find(entity => world.entityManager.nameOf(entity) === name)!;
 }
 
 function positionOf(world: World, entity: Entity): number[] {
@@ -139,6 +170,18 @@ describe("PrefabSpawner", () => {
         expect(world.entityManager.getComponent<Parent>(child, Parent)!.entity).toBe(root);
         expect(world.entityManager.isEnabled(child)).toBe(false);
         expect(positionOf(world, child)).toEqual(CHILD_XYZ);
+    });
+
+    test("lists a spawned prefab's children in the prefab's sibling order, at once through the entity manager and at playback through a command buffer", () => {
+        const {world, spawner} = setup();
+        const prefab = siblingOrderedPrefab();
+        const direct = spawner.spawn(world.entityManager, prefab);
+        expect(childNamesOf(world, direct.root)).toEqual(["first", "middle", "last"]);
+        expect(childNamesOf(world, spawnedNamed(world, direct, "first"))).toEqual(["under first"]);
+        const buffered = spawner.spawn(commandBufferOf(world), prefab);
+        playback(world);
+        expect(childNamesOf(world, buffered.root)).toEqual(["first", "middle", "last"]);
+        expect(childNamesOf(world, spawnedNamed(world, buffered, "first"))).toEqual(["under first"]);
     });
 
     test("names the prefab and the missing component when the root lacks one", () => {
