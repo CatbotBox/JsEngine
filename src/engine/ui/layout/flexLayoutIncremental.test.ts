@@ -430,7 +430,7 @@ class GeneratedUi {
     private image(): FlexImageContent | undefined {
         const dice = this._dice;
         if (dice.chance(SOMETIMES)) return undefined;
-        return {image: dice.chance(RARELY) ? undefined : {sizeX: IMAGE_PIXELS_MIN + dice.upTo(IMAGE_PIXELS_MAX), sizeY: IMAGE_PIXELS_MIN + dice.upTo(IMAGE_PIXELS_MAX)}};
+        return {image: dice.chance(RARELY) ? undefined : {widthUnits: IMAGE_PIXELS_MIN + dice.upTo(IMAGE_PIXELS_MAX), heightUnits: IMAGE_PIXELS_MIN + dice.upTo(IMAGE_PIXELS_MAX)}};
     }
 
     private scroll(): FlexScrollStyle | undefined {
