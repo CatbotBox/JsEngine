@@ -8,14 +8,14 @@ import {TanksConfig} from "../../../generated/config";
 import {TANKS_CONFIG_FILE} from "../../session";
 import {resetTanksProgress} from "../../progress/progressLoading";
 import {TanksMenuAction} from "../menu/menuComponents";
-import {MenuNavigator} from "../menu/menuNavigator";
+import {MenuNavigator, MenuPlacement} from "../menu/menuNavigator";
 import {MenuSound, playChoiceSound, playMenuSound} from "../menu/menuSounds";
 import {spawnMenuPrefab} from "../menu/spawnedMenus";
 
 const RESET_CONFIRM_PREFAB_FIELD = "TanksConfig.menu.resetConfirmPrefab";
 
 export class ResetConfirm {
-    private readonly _menu = new MenuNavigator();
+    private readonly _menu = new MenuNavigator(MenuPlacement.Modal);
     private _awaitingSpawn = false;
 
     public open(world: World): void {

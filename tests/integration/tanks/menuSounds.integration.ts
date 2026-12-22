@@ -19,7 +19,7 @@ import {TanksPhase} from "../../../demo/tanks/generated/config";
 import {TanksMenuAction} from "../../../demo/tanks/scripts/ui/menu/menuComponents";
 import {TanksSettingValue} from "../../../demo/tanks/scripts/ui/settings/settingsComponents";
 import {settingOf} from "../../../demo/tanks/scripts/ui/settings/settingWidgets";
-import {TanksCoopAction} from "../../../demo/tanks/scripts/ui/coop/coopComponents";
+import {TanksCoopAction, TanksCoopAddress} from "../../../demo/tanks/scripts/ui/coop/coopComponents";
 import {coopSessionOf} from "../../../demo/tanks/scripts/ui/coop/coopSession";
 
 const FRAMES_PER_SECOND = 60;
@@ -42,6 +42,9 @@ const SCREEN_CORNER = {x: 0, y: 0};
 const RUMBLE_FIELD = "feel.rumble";
 const TITLE_ACTIONS: readonly TanksMenuAction[] = [
     TanksMenuAction.Play, TanksMenuAction.Mode, TanksMenuAction.Difficulty, TanksMenuAction.Stage, TanksMenuAction.Records, TanksMenuAction.Coop, TanksMenuAction.Settings, TanksMenuAction.QuitGame,
+];
+const CONFIRM_ARROWS: readonly (readonly [Key, TanksMenuAction])[] = [
+    [Key.Down, TanksMenuAction.ConfirmReset], [Key.Up, TanksMenuAction.CancelReset], [Key.Right, TanksMenuAction.ConfirmReset], [Key.Left, TanksMenuAction.CancelReset],
 ];
 const NOTICE = {heading: "HEADING", message: "message"};
 
@@ -138,6 +141,11 @@ function showsOneHighlight(game: SoundGame, action: TanksMenuAction): boolean {
     return game.driver.focusedAction() === action && !TextColor.isDefault(focused) && others.every(other => TextColor.isDefault(other));
 }
 
+function addressFocused(world: DebugWorld): boolean {
+    const focused = world.resources.getOrCreate(UiFocus).focused;
+    return world.entityManager.exists(focused) && world.entityManager.hasComponent(focused, TanksCoopAddress);
+}
+
 async function startGame(networking: Networking = Networking.None): Promise<SoundGame> {
     const terminal = new MemoryTerminal(TERMINAL_SIZE), platform = projectPlatform(), world = new App({platform}).createDebugWorld();
     if (networking === Networking.Client) world.resources.insert(new NetworkClient(new WebSocketClientTransport(WebSocket), platform.now));
@@ -192,6 +200,10 @@ async function checkRecordsAndReset(): Promise<void> {
     await game.focus(TanksMenuAction.CancelReset);
     await game.tapping(Key.Enter, BACK_SOUND, "CANCEL goes back");
     await game.tapping(Key.Enter, CONFIRM_SOUND, "RESET opens it a third time");
+    for (const [key, action] of CONFIRM_ARROWS) {
+        await game.tapping(key, MOVE_SOUND, `arrow ${key} moves the focus in the confirm`);
+        expect(game.driver.focusedAction() === action, `and "${action}" has it`);
+    }
     await game.tapping(Key.Tab, MOVE_SOUND, "Tab moves to RESET");
     await game.tapping(Key.Enter, CONFIRM_SOUND, "RESET in the confirm confirms");
     await game.tapping(Key.Escape, BACK_SOUND, "Esc closes the records");
@@ -280,7 +292,12 @@ async function checkCoopMenu(): Promise<void> {
     await game.expectSounds(SILENCE, "typing an address is silent", () => driver.input.enqueue({type: "text", text: BAD_ADDRESS}));
     await game.tapping(Key.Enter, DENIED_SOUND, "joining a bad address is denied");
     await game.pressing(coopButtonOf(game.world, TanksCoopAction.HostCoop), DENIED_SOUND, "pressing the disabled HOST CO-OP is denied");
-    await game.expectSounds(MOVE_SOUND, "moving the mouse onto JOIN focuses it", () => movePointer(game.world, centerOf(game.world, coopButtonOf(game.world, TanksCoopAction.Join))));
+    await game.expectSounds(SILENCE, "moving the mouse onto JOIN while the address is focused is silent", () => movePointer(game.world, centerOf(game.world, coopButtonOf(game.world, TanksCoopAction.Join))));
+    expect(addressFocused(game.world), "and the address keeps the focus");
+    movePointer(game.world, SCREEN_CORNER);
+    await driver.step(SETTLE_FRAMES);
+    game.world.resources.getOrCreate(UiFocus).focus(coopButtonOf(game.world, TanksCoopAction.Back));
+    await game.expectSounds(MOVE_SOUND, "with a button focused, moving the mouse onto JOIN focuses it", () => movePointer(game.world, centerOf(game.world, coopButtonOf(game.world, TanksCoopAction.Join))));
     expect(game.world.resources.getOrCreate(UiFocus).focused === coopButtonOf(game.world, TanksCoopAction.Join), "JOIN is focused");
     driver.connectPad();
     await game.expectSounds(DENIED_SOUND, "North, host co-op, is denied", () => driver.tapPad(GamepadButton.North));

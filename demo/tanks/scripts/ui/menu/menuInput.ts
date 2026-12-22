@@ -1,8 +1,8 @@
 import {NULL_ENTITY} from "@jsengine/engine/core";
 import type {Entity, World} from "@jsengine/engine/core";
 import {Key, PointerButton, PointerKind} from "@jsengine/engine/input";
-import type {Input, InputEvent} from "@jsengine/engine/input";
-import {UiEvents, UiFocus, UiInteractable, UiState} from "@jsengine/engine/ui";
+import type {Input, InputAction, InputEvent} from "@jsengine/engine/input";
+import {UiEvents, UiFocus, UiInteractable, UiState, UiTextField} from "@jsengine/engine/ui";
 
 const NO_POSITION = Number.NaN;
 
@@ -40,6 +40,15 @@ export class PointerMoves {
         this._y = input.pointerY;
         return moved && input.events.some(isPointerMove) && !input.events.some(isPointerPressOrRelease) && !input.holdsKeyOrButton;
     }
+}
+
+export function editsText(world: World): boolean {
+    const focused = world.resources.getOrCreate(UiFocus).focused, entityManager = world.entityManager;
+    return entityManager.exists(focused) && entityManager.hasComponent(focused, UiTextField);
+}
+
+export function claimedActionPressed(input: Input, action: InputAction): boolean {
+    return input.actionPressed(action) || input.events.some(event => event.type === "keyDown" && !event.repeat && input.isActionEvent(event, action));
 }
 
 export function takesFocus(world: World, buttonOrNull: Entity): boolean {
