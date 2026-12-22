@@ -8,8 +8,6 @@ import type {MemorySaveDataStore} from "../../../src/engine/saveData";
 import {TextSprite} from "../../../src/engine/rendering";
 import {PrefabSpawner, SceneLoader} from "../../../src/engine/scene";
 import {formatHudLines, formatHudText, UiInteractable} from "../../../src/engine/ui";
-import {consoleOverride} from "../../../src/engine/debugging";
-import {originalConsole} from "../../../src/engine/debugging/originalConsole";
 import {MemoryNetwork} from "../../../src/engine/testing/memoryNetwork";
 import type {MemoryNetworkConditions} from "../../../src/engine/testing/memoryNetwork";
 import {MemoryTerminal} from "../../../src/engine/testing/memoryPlatform";
@@ -22,6 +20,7 @@ import {insertSaveData, storeOnNormalWith, TIPS_SEEN} from "../../support/tanks/
 import {TankSoundLog} from "../../support/tanks/tankSoundLog";
 import {startTanksServer} from "../../support/tanks/tanksServer";
 import {coopScoreSlots, showsInOrder} from "../../support/tanks/hudRows";
+import {expect, finishTest, log, recordConsole} from "../../support/integrationReport";
 import {ServerMode, TanksConfig, TanksMode, TanksPhase, TanksRun, TanksRunOptions, TanksState} from "../../../demo/tanks/generated/config";
 import type {ArenaConfig, SurvivalConfig} from "../../../demo/tanks/generated/config";
 import {ArenaBlocks, NO_BLOCK} from "../../../demo/tanks/scripts/arenaBlocks";
@@ -91,23 +90,7 @@ const RECORDS_HEADING = "R E C O R D S";
 const PAUSE_HEADING = "P A U S E D";
 const BATTLE_INTENSE = "musicBattleIntense.wav";
 
-function log(message: string): void {
-    process.stdout.write(message + "\n");
-}
-
-let failures = 0;
-function expect(condition: boolean, label: string): void {
-    if (condition) log(`ok   ${label}`);
-    else {
-        failures++;
-        log(`FAIL ${label}`);
-    }
-}
-
-const errors: string[] = [];
-const recorder: Console = Object.create(originalConsole);
-recorder.error = (...data: unknown[]) => errors.push(data.map(String).join(" "));
-consoleOverride.addConsoleEventListener(recorder);
+recordConsole();
 
 interface TankView {
     readonly entity: Entity;
@@ -734,14 +717,7 @@ async function main(): Promise<void> {
     await checkRecordsPersist(store, score);
     await checkOnlineSurvival();
     await checkFourPlayerHud();
-    expect(errors.length === 0, `no errors logged${errors.length > 0 ? ": " + errors.join(" | ") : ""}`);
-    consoleOverride.removeConsoleEventListener(recorder);
-    if (failures > 0) {
-        console.error(`${failures} tanks survival integration failures`);
-        process.exit(1);
-    }
-    log("tanks survival integration test OK");
-    process.exit(0);
+    finishTest("tanks survival integration test");
 }
 
 void main();
