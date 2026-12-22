@@ -51,16 +51,20 @@ const BULWARK = "BULWARK";
 const STRIKER = "STRIKER";
 const HARD = "HARD";
 const NORMAL = "NORMAL";
+const EASY = "EASY";
 const BULWARK_WAVE = 5;
 const JUGGERNAUT_WAVE = 10;
 const HARD_WAVE = 11;
 const STRIKER_MODEL = 2;
 const HARD_DIFFICULTY = 1;
+const EASY_DIFFICULTY = 2;
 const NEW_HIGH_SCORE = "NEW HIGH SCORE";
 const BULWARK_LOCK = "LOCKED - reach wave 5";
 const HARD_LOCK = "LOCKED - clear wave 10 on Normal";
 const LOCKED_PROMPT = "locked: choose an unlocked ship and difficulty";
 const RESET_PROGRESS_QUESTION = "Reset progress?";
+const NEXT_UNLOCK_HARD = "NEXT UNLOCK  HARD - clear wave 10 on Normal";
+const NO_MEDALS_TEXT = "no medals";
 const NO_SCORES = "no scores yet";
 const SHIP_PICKER = "SHIP        <";
 const SOLO_TABLE = "HIGH SCORES   SOLO";
@@ -372,6 +376,59 @@ async function checkUnlocks(): Promise<void> {
     expect(remembered.options.ship === STRIKER_MODEL && remembered.options.difficulty === HARD_DIFFICULTY && remembered.text().includes(`< ${STRIKER} >`),
         "the next session remembers the chosen ship and difficulty");
     remembered.world.stop();
+}
+
+function defeatJuggernaut(run: ProgressRun): boolean {
+    run.state.lives = SAFE_LIVES;
+    run.state.wave = JUGGERNAUT_WAVE;
+    run.state.intermissionRemainingMs = FRAME_MS;
+    if (!run.runUntil(() => bossOfKind(run.world, BossKind.Juggernaut) !== undefined)) return false;
+    run.step();
+    const juggernaut = bossOfKind(run.world, BossKind.Juggernaut)!;
+    run.world.entityManager.getComponent<Enemy>(juggernaut, Enemy)!.hitPoints = 0;
+    commandBufferOf(run.world).destroyEntity(juggernaut);
+    run.step();
+    return true;
+}
+
+async function checkEasy(): Promise<void> {
+    log(`--- ${EASY} starts unlocked, keeps its own scores and unlocks ships only`);
+    const store = new MemorySaveDataStore();
+    const run = await startSwarm(store);
+    run.tap(Key.W);
+    run.tap(Key.A);
+    run.tap(Key.S);
+    expect(run.options.difficulty === EASY_DIFFICULTY && run.text().includes(`< ${EASY} >`) && !run.text().includes("LOCKED") && run.text().includes(NO_MEDALS_TEXT),
+        `a new player reaches ${EASY} one step left of ${NORMAL}, unlocked, and reads that it earns no medals`);
+    expect((await savedTexts(run, store)).get(RUN_OPTIONS_DOCUMENT.key)?.includes(`"${EASY}"`) === true, "the choice is saved by name");
+    expect(await run.startRun() && run.state.difficulty === EASY_DIFFICULTY && !run.state.customRun, `a run starts on ${EASY} and is not a custom run`);
+    run.state.wave = BULWARK_WAVE;
+    run.step();
+    expect(run.progress.unlocks.ships.has(BULWARK), `reaching wave ${BULWARK_WAVE} unlocks the ${BULWARK}`);
+    expect(defeatJuggernaut(run) && run.progress.unlocks.ships.has(STRIKER), `defeating the Juggernaut unlocks the ${STRIKER}`);
+    run.state.wave = HARD_WAVE;
+    run.step();
+    expect(!run.progress.unlocks.difficulties.has(HARD) && run.progress.unlocks.medals.size === 0, `clearing wave ${JUGGERNAUT_WAVE} leaves ${HARD} and the medals locked`);
+    run.endRun(FIRST_SCORE);
+    const scoresOf = (difficulty: string) => highScoreTable(run.progress.highScores, HighScoreMode.Solo, difficulty);
+    expect(scoresOf(EASY).length === 1 && scoresOf(EASY)[0].score === FIRST_SCORE && scoresOf(NORMAL).length === 0 && scoresOf(HARD).length === 0, `the score goes to the ${EASY} table only`);
+    expect(run.text().includes(`${SOLO_TABLE}   ${EASY}`) && run.text().includes(NEW_HIGH_SCORE), `the game over screen shows the ${EASY} table with the new score`);
+    expect(run.text().includes(NEXT_UNLOCK_HARD) && !run.text().includes(`${NEXT_UNLOCK_HARD} (`), `the next unlock names ${NORMAL} and counts no ${EASY} wave towards it`);
+    await run.saveData.flush();
+    run.world.stop();
+
+    const again = await startSwarm(store);
+    expect(again.options.difficulty === EASY_DIFFICULTY && again.text().includes(`< ${EASY} >`), `the next session remembers ${EASY}`);
+    again.tap(Key.H);
+    expect(again.text().includes(`${SOLO_TABLE}   ${EASY}`) && again.text().includes(`${FIRST_SCORE}`), `HIGH SCORES shows the solo ${EASY} table`);
+    again.tap(Key.H);
+    expect(again.text().includes(`${COOP_TABLE}   ${EASY}`) && again.text().includes(NO_SCORES), `and the empty co-op ${EASY} table`);
+    again.tap(Key.H);
+    again.tap(Key.W);
+    again.tap(Key.D);
+    again.tap(Key.H);
+    expect(again.text().includes(`${SOLO_TABLE}   ${NORMAL}`) && again.text().includes(NO_SCORES), `the ${NORMAL} table stays empty`);
+    again.world.stop();
 }
 
 async function checkResetProgress(): Promise<void> {
@@ -722,6 +779,7 @@ async function main(): Promise<void> {
     await checkHighScores();
     await checkLockedOptions();
     await checkUnlocks();
+    await checkEasy();
     await checkResetProgress();
     await checkCorruptSaves();
     await checkSkippedStartWave();

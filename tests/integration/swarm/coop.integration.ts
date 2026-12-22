@@ -111,6 +111,8 @@ const BOMB_TEST_OFFSET_UNITS = 8;
 const BAR_NAME_PREFIX = "] ";
 const BULWARK_MODEL = 1;
 const STRIKER_MODEL = 2;
+const EASY_DIFFICULTY = 2;
+const EASY_SCORE = 987654;
 const ONE_TICK = 1;
 const PAUSED_TICKS = 30;
 const SPEED_RATIO_TOLERANCE = 0.03;
@@ -593,6 +595,13 @@ function checkCoopHighScores(server: CoopServer, client: CoopClient, config: Swa
     expect(server.world.resources.tryGet(SaveData) === undefined, "the server keeps no save data");
 }
 
+function checkEasyCoopScore(client: CoopClient, config: SwarmConfig): void {
+    const book = client.world.resources.get(SaveData).load(HIGH_SCORES_DOCUMENT), easy = config.difficulties[EASY_DIFFICULTY].name;
+    const holding = config.difficulties.map(({name}) => name).filter(name => highScoreTable(book, HighScoreMode.Coop, name).some(entry => entry.score >= EASY_SCORE));
+    expect(holding.length === ONE_ENTRY && holding[0] === easy && highScoreTable(book, HighScoreMode.Solo, easy).length === 0 && client.screen.text().includes(`CO-OP   ${easy}`),
+        `a co-op score on ${easy} goes to the co-op ${easy} table only, which game over shows (${holding.join(", ")})`);
+}
+
 function checkCoopStats(client: CoopClient, wave: number): void {
     const stats = client.world.resources.get(SaveData).load(STATS_DOCUMENT);
     expect(stats.runs === ONE_ENTRY && stats.kills > 0 && stats.bestWave === wave && stats.playTimeMs > 0,
@@ -849,14 +858,19 @@ async function main(): Promise<void> {
     checkCoopHighScores(server, first, config);
     checkCoopStats(first, server.state.wave);
 
+    first.options.difficulty = EASY_DIFFICULTY;
+    await session.run(SETTLE_TICKS);
     first.tap(Key.R);
     const restarted = await session.runUntil(() => server.state.phase === SwarmPhase.Playing);
     expect(restarted && server.state.score === 0 && server.state.lives === firstRunLives, `the player's restart restarts the server's game (${server.state.phase}, score ${server.state.score}, ${server.state.lives} lives)`);
     const restartShown = await session.runUntil(() => first.state.phase === SwarmPhase.Playing && first.state.score === 0 && first.state.lives === firstRunLives);
     expect(restartShown, "the restarted game reaches the player");
 
+    expect(server.state.difficulty === EASY_DIFFICULTY && first.state.difficulty === EASY_DIFFICULTY, `the restarted game plays the player's new choice (${config.difficulties[server.state.difficulty].name})`);
+    server.state.score = EASY_SCORE;
     server.state.lives = LAST_LIFE;
     const overAgain = await session.runUntil(() => first.state.phase === SwarmPhase.GameOver && focusedGameOverActionIn(first.world) === SwarmGameOverAction.Retry);
+    checkEasyCoopScore(first, config);
     first.tap(Key.Enter);
     const retried = await session.runUntil(() => server.state.phase === SwarmPhase.Playing && first.state.phase === SwarmPhase.Playing);
     expect(overAgain && retried, `RETRY on a player's game over screen restarts the server's game like R (${server.state.phase})`);

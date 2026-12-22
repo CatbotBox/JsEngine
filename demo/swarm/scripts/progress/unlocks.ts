@@ -50,6 +50,10 @@ export function unlockConditionMet(condition: Readonly<UnlockCondition>, seen: U
     }
 }
 
+export function countsEveryRun(condition: Readonly<UnlockCondition>): boolean {
+    return condition.kind === UnlockKind.DefeatEnemies;
+}
+
 export function isUnlocked(option: Unlockable | undefined, names: ReadonlySet<string>): boolean {
     return option !== undefined && (startsUnlocked(option.unlock) || names.has(option.name));
 }

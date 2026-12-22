@@ -52,5 +52,6 @@ export const EXTRA_FRAME = 1;
 export const INCLUDING_BOSSES = false;
 export const LINE_BREAK = "\n";
 export const MIN_PAUSE_ENEMIES = 5;
-export const DIFFICULTY_COUNT = 2;
+export const DIFFICULTY_COUNT = 3;
 export const HARD_DIFFICULTY = 1;
+export const EASY_DIFFICULTY = 2;

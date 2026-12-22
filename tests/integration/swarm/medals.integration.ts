@@ -18,8 +18,8 @@ import {expect, finishSwarmTest, log} from "../../support/swarm/report";
 import {projectPlatform, SwarmDriver} from "../../support/swarm/driver";
 import {markSwarmTipsSeen} from "../../support/swarm/progress";
 import {choosePauseAction, openPauseMenu} from "../../support/swarm/pauseChecks";
-import {quitToTitle, startRunFromTitle} from "../../support/swarm/titleChecks";
-import {FRAME_MS, HELD_INTERMISSION_MS, NO_HIT_POINTS, RESTART_FRAMES, SETTLE_FRAMES} from "../../support/swarm/testConstants";
+import {chooseTitleDifficulty, quitToTitle, startRunFromTitle} from "../../support/swarm/titleChecks";
+import {EASY_DIFFICULTY, FRAME_MS, HELD_INTERMISSION_MS, NO_HIT_POINTS, RESTART_FRAMES, SETTLE_FRAMES} from "../../support/swarm/testConstants";
 
 const SMALL_TERMINAL_SIZE = {columns: 80, rows: 24};
 const SAVE_VERSION = 1;
@@ -36,6 +36,7 @@ const NEARLY_ENOUGH_KILLS = 24999;
 const INTERCEPTOR = "INTERCEPTOR";
 const BULWARK = "BULWARK";
 const STRIKER = "STRIKER";
+const NORMAL_DIFFICULTY = 0;
 const BULWARK_MODEL = 1;
 const STRIKER_MODEL = 2;
 const MAX_BOSS_FRAMES = 300;
@@ -216,6 +217,44 @@ async function checkMedals(): Promise<void> {
     again.world.stop();
 }
 
+async function checkEasyRun(): Promise<void> {
+    log("--- EASY counts for the lifetime stats and EXTERMINATOR, and for no other medal");
+    const run = await startMedalRun([
+        [UNLOCKS_DOCUMENT.key, saveDocumentText(SAVE_VERSION, {ships: [BULWARK, STRIKER], difficulties: []})],
+        [STATS_DOCUMENT.key, saveDocumentText(SAVE_VERSION, {runs: 9, kills: NEARLY_ENOUGH_KILLS, bestWave: BOMBLESS_WAVE, bestCombo: 0, playTimeMs: 0, bossesDefeated: {}, bestWaveByShip: {[INTERCEPTOR]: LATE_WAVE, [BULWARK]: LATE_WAVE}})],
+    ]);
+    const {world, driver, progress} = run, state = driver.state, stats = progress.stats;
+    driver.tap(Key.A);
+    driver.step(SETTLE_FRAMES);
+    chooseTitleDifficulty(world, driver, EASY_DIFFICULTY);
+    await startPlaying(run);
+    expect(state.difficulty === EASY_DIFFICULTY && driver.ship().model === STRIKER_MODEL, `the ${STRIKER} flies on EASY`);
+    state.bestCombo = EARLY_COMBO;
+    enterWave(run, BULWARK_WAVE);
+    enterWave(run, BOMBLESS_WAVE);
+    enterWave(run, LATE_WAVE);
+    expect(defeatBoss(run, JUGGERNAUT_WAVE, BossKind.Juggernaut), "the Juggernaut falls");
+    enterWave(run, LATE_WAVE);
+    expect(progress.unlocks.medals.size === 0, `a combo, waves cleared unhurt and without bombs, a boss and wave ${LATE_WAVE} with the last ship earn no medal (${[...progress.unlocks.medals].join(", ") || "none"})`);
+    state.kills = RUN_KILLS;
+    driver.step();
+    expect(hasMedal(run, "EXTERMINATOR") && progress.unlocks.medals.size === 1, "enemies over all runs still earn EXTERMINATOR");
+    endRun(run);
+    expect(stats.runs === 10 && stats.kills === NEARLY_ENOUGH_KILLS + RUN_KILLS && stats.bestWave === LATE_WAVE && stats.bestCombo === EARLY_COMBO && stats.playTimeMs > 0 && stats.bossesDefeated.get(BossKind.Juggernaut) === 1,
+        `the lifetime stats count the run (${stats.runs} runs, ${stats.kills} kills, wave ${stats.bestWave}, combo ${stats.bestCombo})`);
+    expect(!stats.bestWaveByShip.has(STRIKER), `but no best wave for the ${STRIKER}`);
+
+    driver.tap(Key.R);
+    driver.step(RESTART_FRAMES);
+    expect(await quitToTitle(world, driver), "back on the title");
+    chooseTitleDifficulty(world, driver, NORMAL_DIFFICULTY);
+    await startPlaying(run);
+    expect(state.difficulty === NORMAL_DIFFICULTY && !hasMedal(run, "FULL HANGAR") && progress.unlocks.medals.size === 1, "the next NORMAL run does not earn FULL HANGAR from the EASY waves");
+    enterWave(run, JUGGERNAUT_WAVE);
+    expect(hasMedal(run, "FULL HANGAR"), `reaching wave ${JUGGERNAUT_WAVE} on NORMAL does`);
+    world.stop();
+}
+
 async function checkCustomRun(): Promise<void> {
     log("--- a custom run records no stats and earns no medals");
     const run = await startMedalRun(), {world, driver, progress, store} = run, state = driver.state;
@@ -246,6 +285,7 @@ async function checkInvalidSave(): Promise<void> {
 async function main(): Promise<void> {
     await checkRunsRecordedOnce();
     await checkMedals();
+    await checkEasyRun();
     await checkCustomRun();
     await checkInvalidSave();
     finishSwarmTest("swarm medals");
