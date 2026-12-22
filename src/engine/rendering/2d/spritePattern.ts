@@ -11,6 +11,7 @@ export class SpritePatternColor {
 export interface SpritePatternSource {
     readonly rows: readonly string[];
     readonly palette: readonly Readonly<SpritePatternColor>[];
+    readonly pixelsPerUnit?: number;
 }
 
 export function spritePatternImage(rows: readonly string[], palette: readonly Readonly<SpritePatternColor>[]): SpriteImage {

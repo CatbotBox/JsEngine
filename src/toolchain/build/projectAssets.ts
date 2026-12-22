@@ -94,7 +94,7 @@ class ProjectAssetRecorder {
         const prefabs = documents.filter(isPrefab)
             .map(document => this.prefabEntry(document))
             .filter(prefab => prefab.files.length > 0);
-        const bootFiles = new Set(this.filesOf(boot));
+        const bootFiles = new Set([...this.filesOf(boot), ...boot.references.flatMap(reference => this.recordedSidecarsOf(reference))]);
         const splashFiles = files.filter(file => file.statOnly !== true && bootFiles.has(file.path)).map(file => file.path);
         return {
             prefabs,
@@ -147,8 +147,16 @@ class ProjectAssetRecorder {
         return preloads;
     }
 
+    private sidecarsOf(reference: SceneAssetReference): readonly string[] {
+        return this.registry.assetType(reference.kind)?.sidecarFiles?.(reference.path) ?? NO_SIDECAR_FILES;
+    }
+
+    private recordedSidecarsOf(reference: SceneAssetReference): string[] {
+        return this.sidecarsOf(reference).map(sidecar => this.sitePath(sidecar)).filter(path => this.sidecarFiles.has(path));
+    }
+
     private recordSidecars(reference: SceneAssetReference): void {
-        for (const sidecar of this.registry.assetType(reference.kind)?.sidecarFiles?.(reference.path) ?? NO_SIDECAR_FILES) {
+        for (const sidecar of this.sidecarsOf(reference)) {
             const path = this.sitePath(sidecar);
             if (this.sidecarFiles.has(path) || !this.projectFiles.exists(sidecar)) continue;
             const recorder = new RecordingFileSource(this.root, this.base.files);

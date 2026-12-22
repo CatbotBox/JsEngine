@@ -1,6 +1,8 @@
 import {decodeImageFile} from "../../assets/image/decodedImage";
 import type {AssetLoadOptions, FileSource} from "../../platform";
 import {RED_SHIFT, GREEN_SHIFT, CHANNEL_MASK} from "../packedRgb";
+import {DEFAULT_PIXELS_PER_UNIT, isPixelsPerUnit, PIXELS_PER_UNIT_EXPECTATION, pixelsPerUnitMember} from "./pixelsPerUnit";
+import {pixelsPerUnitOfImageFile} from "./spriteImageSidecar";
 import type {SpritePatternColor, SpritePatternSource} from "./spritePattern";
 
 const RGBA_BYTES = 4;
@@ -44,6 +46,7 @@ function frozenPatternSource(source: SpritePatternSource): SpritePatternSource {
     return Object.freeze({
         rows: Object.freeze([...source.rows]),
         palette: Object.freeze(source.palette.map(({char, rgb}) => Object.freeze({char, rgb}))),
+        ...pixelsPerUnitMember(source.pixelsPerUnit),
     });
 }
 
@@ -56,9 +59,12 @@ export class SpriteImage {
     public readonly sourcePath: string | undefined;
     public readonly pattern: SpritePatternSource | undefined;
 
-    private constructor(width: number, height: number, rgba: Uint8Array, sourcePath: string | undefined, pattern: SpritePatternSource | undefined) {
+    private constructor(width: number, height: number, rgba: Uint8Array, sourcePath: string | undefined, pattern: SpritePatternSource | undefined, public readonly pixelsPerUnit: number = DEFAULT_PIXELS_PER_UNIT) {
         if (rgba.length !== width * height * RGBA_BYTES) {
             throw new Error(`SpriteImage: expected ${width * height * RGBA_BYTES} bytes for ${width}x${height}, got ${rgba.length}`);
+        }
+        if (!isPixelsPerUnit(pixelsPerUnit)) {
+            throw new Error(`SpriteImage: pixelsPerUnit must be ${PIXELS_PER_UNIT_EXPECTATION}, got ${pixelsPerUnit}`);
         }
         this.sizeX = width;
         this.sizeY = height;
@@ -68,8 +74,16 @@ export class SpriteImage {
         Object.freeze(this);
     }
 
-    public static fromPixels(width: number, height: number, rgba: Uint8Array): SpriteImage {
-        return new SpriteImage(width, height, rgba.slice(), NO_SOURCE_FILE, NO_PATTERN);
+    public static fromPixels(width: number, height: number, rgba: Uint8Array, pixelsPerUnit: number = DEFAULT_PIXELS_PER_UNIT): SpriteImage {
+        return new SpriteImage(width, height, rgba.slice(), NO_SOURCE_FILE, NO_PATTERN, pixelsPerUnit);
+    }
+
+    public get widthUnits(): number {
+        return this.sizeX / this.pixelsPerUnit;
+    }
+
+    public get heightUnits(): number {
+        return this.sizeY / this.pixelsPerUnit;
     }
 
     public static fromFile(filePath: string, options: AssetLoadOptions): SpriteImage {
@@ -82,7 +96,7 @@ export class SpriteImage {
         let image = cache.get(filePath);
         if (image === undefined) {
             const decoded = decodeImageFile(filePath, options);
-            image = new SpriteImage(decoded.width, decoded.height, decoded.rgba, filePath, NO_PATTERN);
+            image = new SpriteImage(decoded.width, decoded.height, decoded.rgba, filePath, NO_PATTERN, pixelsPerUnitOfImageFile(filePath, files));
             cache.set(filePath, image);
         }
         return image;
@@ -108,6 +122,6 @@ export class SpriteImage {
     public static fromPatternSource(source: SpritePatternSource, sourcePath?: string): SpriteImage {
         const pattern = frozenPatternSource(source);
         const pixels = patternPixels(pattern.rows, colorsByChar(pattern.palette));
-        return new SpriteImage(pixels.width, pixels.height, pixels.rgba, sourcePath, pattern);
+        return new SpriteImage(pixels.width, pixels.height, pixels.rgba, sourcePath, pattern, source.pixelsPerUnit);
     }
 }

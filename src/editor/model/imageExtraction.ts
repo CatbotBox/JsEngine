@@ -2,6 +2,8 @@ import type {Entity} from "../../engine/core";
 import {deflate} from "../../engine/assets/image/deflate";
 import {encodePng} from "../../engine/assets/image/png";
 import {projectRelativePath} from "../../engine/project/projectPaths";
+import {DEFAULT_PIXELS_PER_UNIT, decodePixelsPerUnit} from "../../engine/rendering/2d/pixelsPerUnit";
+import {serializeSpriteImageSidecar, spriteImageSidecarPathOf} from "../../engine/rendering/2d/spriteImageSidecar";
 import type {SpritePatternSource} from "../../engine/rendering/2d/spritePattern";
 import {
     decodeSpritePatternJson,
@@ -38,6 +40,12 @@ export interface InlineImage {
     readonly width: number;
     readonly height: number;
     readonly rgba: Uint8Array;
+    readonly pixelsPerUnit: number;
+}
+
+export interface ExtractedFile {
+    readonly path: string;
+    readonly contents: Uint8Array | string;
 }
 
 export interface ImageFileFormat {
@@ -47,11 +55,12 @@ export interface ImageFileFormat {
     holds(value: EditorFieldValue): boolean;
 
     fileContents(inline: SceneJsonValue): Uint8Array | string | undefined;
+
+    sidecar?(inline: SceneJsonValue, path: string): ExtractedFile | undefined;
 }
 
-export interface ImageExtraction {
-    readonly path: string;
-    readonly contents: Uint8Array | string;
+export interface ImageExtraction extends ExtractedFile {
+    readonly files: readonly ExtractedFile[];
     readonly change: FieldChange;
 }
 
@@ -63,27 +72,28 @@ export function inlineImageOf(value: SceneJsonValue): InlineImage | undefined {
     if (!isSceneJsonObject(value)) return undefined;
     const {width, height, rgbaBase64} = value;
     if (!isImageExtent(width) || !isImageExtent(height) || typeof rgbaBase64 !== "string") return undefined;
-    let rgba: Uint8Array;
+    let rgba: Uint8Array, pixelsPerUnit: number;
     try {
         rgba = decodeBase64(rgbaBase64);
+        pixelsPerUnit = decodePixelsPerUnit(value, imageProblem);
     } catch {
         return undefined;
     }
-    return rgba.length === width * height * RGBA_BYTES_PER_PIXEL ? {width, height, rgba} : undefined;
+    return rgba.length === width * height * RGBA_BYTES_PER_PIXEL ? {width, height, rgba, pixelsPerUnit} : undefined;
 }
 
 export function inlineImagePng(image: InlineImage): Uint8Array {
     return encodePng(image.width, image.height, image.rgba, deflate);
 }
 
-function patternProblem(key: string, expectation: string): Error {
+function imageProblem(key: string, expectation: string): Error {
     return new Error(`${key} must be ${expectation}`);
 }
 
 export function inlinePatternOf(value: EditorFieldValue): SpritePatternSource | undefined {
     if (!isSceneJsonObject(value) || !isSpritePatternJson(value)) return undefined;
     try {
-        return decodeSpritePatternJson(value, patternProblem);
+        return decodeSpritePatternJson(value, imageProblem);
     } catch {
         return undefined;
     }
@@ -100,6 +110,10 @@ export const PNG_IMAGE_FILE: ImageFileFormat = {
     fileContents: inline => {
         const image = inlineImageOf(inline);
         return image === undefined ? undefined : inlineImagePng(image);
+    },
+    sidecar: (inline, path) => {
+        const pixelsPerUnit = inlineImageOf(inline)?.pixelsPerUnit ?? DEFAULT_PIXELS_PER_UNIT;
+        return pixelsPerUnit === DEFAULT_PIXELS_PER_UNIT ? undefined : {path: spriteImageSidecarPathOf(path), contents: serializeSpriteImageSidecar({pixelsPerUnit})};
     },
 };
 
@@ -152,16 +166,18 @@ export function extractedImagePathProblem(path: string, existing: ReadonlySet<st
 export function imageExtraction(entity: Entity, typeName: string, key: string, inline: SceneJsonValue, path: string, format: ImageFileFormat): ImageExtraction {
     const contents = format.fileContents(inline);
     if (contents === undefined) throw new Error(`${typeName}.${key} does not hold an inline image to save as ${format.title}`);
+    const sidecar = format.sidecar?.(inline, path);
     return {
         path,
         contents,
+        files: [{path, contents}, ...(sidecar === undefined ? [] : [sidecar])],
         change: {entity, typeName, key, before: inline, after: {path}, entityShape: HOLDS_NO_ENTITIES},
     };
 }
 
 export function imageExtractionCommand(refs: EntityRefs, label: string, extraction: ImageExtraction): UndoCommand {
     return new CompositeCommand(label, [
-        new FileExistenceCommand(label, [newFileSnapshot(extraction.path, extraction.contents)], true),
+        new FileExistenceCommand(label, extraction.files.map(file => newFileSnapshot(file.path, file.contents)), true),
         FieldsCommand.record(refs, label, [extraction.change]),
     ]);
 }
