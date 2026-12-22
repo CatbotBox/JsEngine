@@ -222,6 +222,25 @@ export function saveRunOptions(world: World): void {
     world.resources.getOrCreate(SaveData).save(RUN_OPTIONS_DOCUMENT, {difficulty: difficultyAt(config, options.difficulty).name});
 }
 
+export interface SavedCoaching {
+    readonly on: boolean;
+    readonly seen: readonly string[];
+}
+
+const FIRST_COACHING_VERSION = 1;
+
+function savedCoachingOf(data: unknown, storedVersion: number): SavedCoaching | undefined {
+    if (storedVersion !== FIRST_COACHING_VERSION || !isRecord(data) || typeof data.on !== "boolean" || !isStringList(data.seen)) return undefined;
+    return {on: data.on, seen: data.seen};
+}
+
+export const COACHING_DOCUMENT: SaveDocument<SavedCoaching | undefined> = {
+    key: "coaching",
+    version: FIRST_COACHING_VERSION,
+    fallback: () => undefined,
+    read: savedCoachingOf,
+};
+
 export interface SavedVolumes {
     readonly musicVolume: number;
     readonly soundVolume: number;

@@ -14,15 +14,18 @@ import {pressKey, releaseKey} from "../../src/engine/testing/keyPresses";
 import {MemoryHostCommandPlayer} from "../../src/engine/testing/memoryHostCommandPlayer";
 import {MemoryPlatform, MemoryTerminal} from "../../src/engine/testing/memoryPlatform";
 import {LocalPosition} from "../../src/engine/translation";
-import {UiButton, UiFocus, UiInteractable, UiList, UiListSelection, UiNumberField, UiOffset, UiRect, UiScroll, UiSlider, UiText, UiTooltip} from "../../src/engine/ui";
+import {formatHudText, UiButton, UiFocus, UiInteractable, UiList, UiListSelection, UiNumberField, UiOffset, UiRect, UiScroll, UiSlider, UiText, UiTooltip} from "../../src/engine/ui";
+import type {HudValues} from "../../src/engine/ui";
 import {AnsiCellPresenter, nodePlatform} from "../../src/hosts/terminal";
 import {TerminalScreen} from "../support/terminalScreen";
 import {SHOPKEEPER_PROJECT, startCellsDemo} from "../support/demoProjects";
+import {CoachTip, EVERY_COACH_TIP} from "../../demo/shopkeeper/scripts/coaching";
 import {Customer, ShelfItem, ShopDaySummary, ShopMenuAction, ShopMenuButton, ShopPauseMenu, ShopSalePopup, ShopTitle, ShopUi, ShopUpgradeButton, ShopVolume, ShopVolumeSlider} from "../../demo/shopkeeper/scripts/components";
 import {customersPerDayOf, highestPriceFactorOf, NO_EVENT, NO_ITEM, rollDay} from "../../demo/shopkeeper/scripts/shopEvents";
 import {SHOP_SCENE_FILE, TITLE_SCENE_FILE} from "../../demo/shopkeeper/scripts/shopFlow";
 import {openingAskOf, rollCustomer} from "../../demo/shopkeeper/scripts/shopRules";
-import {RUN_OPTIONS_DOCUMENT, SHOP_DOCUMENT, SHOP_RECORD_DOCUMENT, SHOP_RECORDS_DOCUMENT, VOLUMES_DOCUMENT} from "../../demo/shopkeeper/scripts/shopSave";
+import {COACHING_DOCUMENT, RUN_OPTIONS_DOCUMENT, SHOP_DOCUMENT, SHOP_RECORD_DOCUMENT, SHOP_RECORDS_DOCUMENT, VOLUMES_DOCUMENT} from "../../demo/shopkeeper/scripts/shopSave";
+import type {SavedCoaching} from "../../demo/shopkeeper/scripts/shopSave";
 import {EFFECTS_BUS} from "../../demo/shopkeeper/scripts/shopSounds";
 import {availableUpgradesOf, isItemUnlocked, shelfCapacityOf} from "../../demo/shopkeeper/scripts/shopUpgrades";
 import {ShopConfig, ShopPhase, ShopState} from "../../demo/shopkeeper/generated/config";
@@ -144,6 +147,12 @@ const FIRST_OWNED = 0;
 const PERCENT = 100;
 const FULL_PRICE = 1;
 const PRICE_FACTOR_TOLERANCE = 1e-9;
+const COACH_LINES = 2;
+const CUSTOMER_FEET_ROW = 13.5;
+const LAST_CUSTOMERS = 2;
+const TIPS_ROW_PRESSES = 3;
+const TIPS_ON_LABEL = "Shop tips: on";
+const TIPS_OFF_LABEL = "Shop tips: off";
 
 function log(message: string) {
     process.stdout.write(message + "\n");
@@ -930,7 +939,7 @@ function lineCountOf(text: string): number {
 }
 
 function checkHintLines(config: ShopConfig): void {
-    const uneven = (Object.entries(config.hints) as [string, HintText][])
+    const uneven = ([...Object.entries(config.hints), ...Object.entries(config.coaching.lines)] as [string, HintText][])
         .filter(([, hint]) => lineCountOf(hint.pad) !== lineCountOf(hint.keys) || lineCountOf(hint.touch) !== lineCountOf(hint.keys))
         .map(([name]) => name);
     expect(uneven.length === 0, `every hint has as many lines for keys, pad and touch, so a device switch never moves the layout (${uneven.join(", ")})`);
@@ -994,6 +1003,139 @@ function checkPausedShopIgnoresInput(shop: Shop): void {
     expect(shop.paused() && shop.state().phase === ShopPhase.Haggling && shop.state().gold === goldBefore, "while paused the shop's buttons, keys and pad do nothing");
     shop.tap(Key.Escape);
     expect(!shop.state().paused && shop.state().phase === ShopPhase.Haggling, "Esc resumes the haggle");
+}
+
+function coachText(shop: Shop): string | undefined {
+    const shopUi = shop.shopUi();
+    return shop.world.entityManager.isEnabled(shopUi.coach) ? component(shop, shopUi.coachText, UiText).text : undefined;
+}
+
+function coachLineOf(config: ShopConfig, tip: CoachTip, values: HudValues = {}, device: keyof HintText = "keys"): string {
+    return formatHudText(config.coaching.lines[tip][device], values);
+}
+
+function nextCustomer(shop: Shop, item: number, patience: number): Customer {
+    shop.waitFor(ShopPhase.Haggling);
+    return setCustomer(shop, item, LOW_OFFER_GOLD, HIGHEST_PRICE_GOLD, patience);
+}
+
+function rightOf(shop: Shop, entity: Entity): number {
+    const rect = component(shop, entity, UiRect);
+    return rect.x + rect.width;
+}
+
+function bottomOf(shop: Shop, entity: Entity): number {
+    const rect = component(shop, entity, UiRect);
+    return rect.y + rect.height;
+}
+
+function daySummaryIn(shop: Shop): ShopDaySummary {
+    return new EntityQuery(shop.world, [ShopDaySummary]).getSingleton({summary: ShopDaySummary}).summary;
+}
+
+function toggleTipsFromPause(shop: Shop): void {
+    shop.tap(Key.Escape);
+    for (let press = 0; press < TIPS_ROW_PRESSES; press++) shop.tap(Key.Down);
+}
+
+async function openShop(store: MemorySaveDataStore, action: ShopMenuAction): Promise<Shop> {
+    const shop = await openGame(store);
+    shop.step(SETTLE_FRAMES);
+    shop.click(shop.menuButton(action));
+    if (!await shop.enterScene(SHOP_SCENE_FILE)) throw new Error(`${action} did not open the shop`);
+    return shop;
+}
+
+async function checkCoaching(): Promise<void> {
+    const store = new MemorySaveDataStore();
+    const shop = await openShop(store, ShopMenuAction.NewShop);
+    const config = shop.world.resources.get(ShopConfig), potion = config.items[POTION];
+    const wide = Object.values(config.coaching.lines).flatMap(line => [line.keys, line.pad, line.touch]).some(text => lineCountOf(text) > COACH_LINES);
+    expect(!wide, `every tip fits ${COACH_LINES} lines`);
+
+    nextCustomer(shop, POTION, TWO_TRIES);
+    const offer = {offer: LOW_OFFER_GOLD, price: potion.price}, shopUi = shop.shopUi();
+    expect(coachText(shop) === coachLineOf(config, CoachTip.Offer, offer) && showsEveryLine(shop, coachText(shop)!), "the first customer brings a tip that sets their offer against the list price, shown whole at 80x24");
+    shop.step(framesFor(config.coaching.slideMs));
+    expect(bottomOf(shop, shopUi.coach) <= component(shop, shopUi.dialogue, UiRect).y && rightOf(shop, shopUi.coach) <= component(shop, shopUi.stock, UiRect).x && component(shop, shopUi.coach, UiRect).y >= CUSTOMER_FEET_ROW,
+        "the tip sits under the customer, above the dialogue and beside the Stock panel");
+    shop.tapPad(GamepadButton.LeftBumper);
+    const padText = coachText(shop);
+    shop.touchAt(EMPTY_FLOOR_X, EMPTY_FLOOR_Y);
+    expect(padText === coachLineOf(config, CoachTip.Offer, offer, "pad") && coachText(shop) === coachLineOf(config, CoachTip.Offer, offer, "touch"), "the tip names pad buttons after a pad press and taps after a touch");
+    shop.tap(Key.S);
+    expect(shop.state().gold === STARTING_GOLD + LOW_OFFER_GOLD && coachText(shop) === undefined, "the tip does not block the sale, and selling clears it");
+
+    nextCustomer(shop, POTION, THREE_TRIES);
+    expect(coachText(shop) === coachLineOf(config, CoachTip.Ask), "the second customer brings the tip about asking");
+    ask(shop, STEEP_ASK_GOLD);
+    expect(coachText(shop) === coachLineOf(config, CoachTip.Reply), "a refused ask replaces it with what the reply means");
+    emptyShelf(shop, LANTERN);
+    shop.tap(Key.S);
+    shop.step(KEY_FRAMES);
+    const restock = coachLineOf(config, CoachTip.Restock, {item: potion.name, cost: potion.cost}), sold = shop.state().stock[POTION] === EMPTY_SHELF;
+    expect(sold && coachText(shop) === restock, `an empty shelf brings the restock tip with its item and price`);
+    shop.tap(Key.Down);
+    shop.tap(Key.B);
+    expect(shop.state().stock[POTION] === 1 && coachText(shop) === undefined, "buying the item clears it, though another shelf is empty");
+
+    nextCustomer(shop, BREAD, TWO_TRIES);
+    expect(coachText(shop) === undefined, "a tip already shown does not come back with the next customer");
+    while (shop.state().customersServed < customersPerDayOf(config, shop.state()) - LAST_CUSTOMERS) {
+        shop.waitFor(ShopPhase.Haggling);
+        shop.tap(Key.R);
+        shop.waitFor(ShopPhase.Arriving);
+    }
+    expect(coachText(shop) === coachLineOf(config, CoachTip.Rent, {rent: FIRST_RENT_GOLD}), "the day's last customers bring the tip about the rent");
+    refuseUntil(shop, ShopPhase.DayOver);
+    const eveningTip = () => component(shop, daySummaryIn(shop).tip, UiText).text;
+    expect(eveningTip() === coachLineOf(config, CoachTip.Evening) && shop.screen.text().includes(eveningTip()), "the first evening weighs upgrades against the deed");
+    checkFullestEvening(shop, config);
+    await shop.world.resources.get(SaveData).flush();
+    expect((storedData(store, COACHING_DOCUMENT.key) as SavedCoaching).seen.length === EVERY_COACH_TIP.length, "every tip shown is saved as seen");
+    shop.world.stop();
+
+    const continued = await openShop(store, ShopMenuAction.Continue);
+    continued.step(SETTLE_FRAMES);
+    const eveningAgain = continued.screen.text().includes(coachLineOf(config, CoachTip.Evening));
+    continued.tap(Key.Enter);
+    emptyShelf(continued, POTION);
+    nextCustomer(continued, BREAD, TWO_TRIES);
+    expect(!eveningAgain && coachText(continued) === undefined, "after a save and Continue no tip is repeated");
+    toggleTipsFromPause(continued);
+    const onLabel = continued.screen.text().includes(TIPS_ON_LABEL), chosen = continued.focusedMenuAction();
+    continued.tap(Key.Enter);
+    const offLabel = continued.screen.text().includes(TIPS_OFF_LABEL);
+    continued.tapPad(GamepadButton.South);
+    continued.tap(Key.Escape);
+    expect(chosen === ShopMenuAction.ToggleTips && onLabel && offLabel && coachText(continued) !== undefined, "with every tip seen, turning the tips off and on again starts them over");
+    continued.world.stop();
+}
+
+async function checkCoachingOff(): Promise<void> {
+    const store = new MemorySaveDataStore();
+    const shop = await openShop(store, ShopMenuAction.NewShop);
+    nextCustomer(shop, POTION, TWO_TRIES);
+    const shownBefore = coachText(shop) !== undefined;
+    toggleTipsFromPause(shop);
+    shop.click(shop.menuButton(ShopMenuAction.ToggleTips));
+    shop.tap(Key.Escape);
+    expect(shownBefore && coachText(shop) === undefined, "the pause menu turns the tips off and the one on screen goes away");
+    shop.tap(Key.R);
+    await shop.world.resources.get(SaveData).flush();
+    shop.world.stop();
+
+    const reopened = await openShop(store, ShopMenuAction.Continue);
+    nextCustomer(reopened, POTION, TWO_TRIES);
+    expect(coachText(reopened) === undefined, "the tips stay off after a restart");
+    reopened.world.stop();
+
+    const veteran = await openShop(new MemorySaveDataStore([
+        [SHOP_RECORD_DOCUMENT.key, saveDocumentText(OLDER_RECORD_VERSION, {fewestDaysToDeed: OLDER_RECORD_DAYS})],
+    ]), ShopMenuAction.NewShop);
+    nextCustomer(veteran, POTION, TWO_TRIES);
+    expect(coachText(veteran) === undefined, "a player who already bought a deed gets no first-shop tips");
+    veteran.world.stop();
 }
 
 async function main(): Promise<void> {
@@ -1200,6 +1342,8 @@ async function main(): Promise<void> {
     await checkOlderSaves();
     await checkUpgradesAndEvents();
     await checkSaveBeforeUpgrades();
+    await checkCoaching();
+    await checkCoachingOff();
 
     if (failures > 0) {
         log(`${failures} shopkeeper check(s) failed`);

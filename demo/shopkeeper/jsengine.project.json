@@ -37,7 +37,8 @@
   ],
   "schemas": {
     "exclude": [
-      "ShopRunRequests"
+      "ShopRunRequests",
+      "ShopCoaching"
     ]
   },
   "targets": {

@@ -1,4 +1,4 @@
-import {commandBufferOf, ENTITIES_INCLUDING_DISABLED, INCLUDING_DISABLED, Unchanged} from "@jsengine/engine/core";
+import {ENTITIES_INCLUDING_DISABLED, INCLUDING_DISABLED, Unchanged} from "@jsengine/engine/core";
 import type {Entity} from "@jsengine/engine/core";
 import {TextColor} from "@jsengine/engine/rendering";
 import {UiButton, UiFocus, UiText} from "@jsengine/engine/ui";
@@ -6,6 +6,7 @@ import {ShopAction, ShopButton, ShopDaySummary, ShopHintKind, ShopHintText, Shop
 import {daySummaryOf, ownedLineOf, upgradeRowsOf, upgradesTitleOf} from "./shopSummary";
 import type {UpgradeRow} from "./shopSummary";
 import {ShopSystem} from "./shopSystem";
+import {setUiShown, showUiText} from "./uiWrites";
 import {ShopConfig, ShopState} from "../generated/config";
 
 const SUMMARIES = {read: {summary: ShopDaySummary}};
@@ -36,26 +37,26 @@ export class ShopSummaryViewSystem extends ShopSystem {
 
     private showSummary(summary: Readonly<ShopDaySummary>): void {
         const config = this.world.resources.get(ShopConfig), state = this.world.resources.get(ShopState), shown = daySummaryOf(this.world);
-        this.showText(summary.title, shown.title);
-        this.showText(summary.text, shown.text);
-        this.showText(summary.button, shown.buttonLabel);
+        showUiText(this.world, summary.title, shown.title);
+        showUiText(this.world, summary.text, shown.text);
+        showUiText(this.world, summary.button, shown.buttonLabel);
         const button = this.entityManager.getComponent<ShopButton>(summary.button, ShopButton);
         const action = shown.startsOver ? ShopAction.StartOver : ShopAction.NextDay;
         if (button !== undefined && button.action !== action) button.action = action;
         const evening = !shown.startsOver;
-        this.setShown(summary.upgrades, evening);
+        setUiShown(this.world, summary.upgrades, evening);
         this.showHint(summary.hint, evening ? ShopHintKind.Evening : ShopHintKind.DaySummary);
         if (!evening) return;
-        this.showText(summary.upgradesTitle, upgradesTitleOf(config, state));
-        this.showText(summary.owned, ownedLineOf(config, state));
-        this.showText(summary.feedback, state.upgradeNotice);
+        showUiText(this.world, summary.upgradesTitle, upgradesTitleOf(config, state));
+        showUiText(this.world, summary.owned, ownedLineOf(config, state));
+        showUiText(this.world, summary.feedback, state.upgradeNotice);
         this._rows = upgradeRowsOf(config, state);
         this._upgradeRows.stream(UPGRADE_ROWS, ENTITIES_INCLUDING_DISABLED).consume(this.showUpgradeRow);
     }
 
     private readonly showUpgradeRow = ({entity, upgradeButton, label, button}: UpgradeRowView): typeof Unchanged | undefined => {
         const row = this._rows[upgradeButton.slot];
-        this.setShown(entity, row !== undefined);
+        setUiShown(this.world, entity, row !== undefined);
         if (row === undefined) return Unchanged;
         const foreground = row.affordable ? TextColor.DEFAULT : this.showsFocusOn(entity) ? upgradeButton.focusedUnaffordableForeground : upgradeButton.unaffordableForeground;
         if (label.text === row.text && button.foreground === foreground) return Unchanged;
@@ -72,14 +73,5 @@ export class ShopSummaryViewSystem extends ShopSystem {
     private showHint(entity: Entity, kind: ShopHintKind): void {
         const hint = this.entityManager.getComponent<ShopHintText>(entity, ShopHintText);
         if (hint !== undefined && hint.hint !== kind) hint.hint = kind;
-    }
-
-    private setShown(entity: Entity, shown: boolean): void {
-        if (this.entityManager.exists(entity) && this.entityManager.isEnabled(entity) !== shown) commandBufferOf(this.world).setEnabledState(entity, shown);
-    }
-
-    private showText(entity: Entity, text: string): void {
-        const label = this.entityManager.getComponent<UiText>(entity, UiText);
-        if (label !== undefined && label.text !== text) label.text = text;
     }
 }

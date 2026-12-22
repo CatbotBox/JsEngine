@@ -1,4 +1,4 @@
-import {commandBufferOf, ENTITIES_INCLUDING_DISABLED, INCLUDING_DISABLED, NULL_ENTITY, Unchanged} from "@jsengine/engine/core";
+import {ENTITIES_INCLUDING_DISABLED, INCLUDING_DISABLED, NULL_ENTITY, Unchanged} from "@jsengine/engine/core";
 import type {Entity, World} from "@jsengine/engine/core";
 import {lastInputDeviceOf} from "@jsengine/engine/input";
 import {Sprite} from "@jsengine/engine/rendering/2d";
@@ -6,12 +6,14 @@ import {NO_ROW_INDEX, UiInteractable, UiList, UiListLabels, UiListRow, UiListSel
 import type {UiListLabelProvider} from "@jsengine/engine/ui";
 import {Customer, ShelfItem, ShopList, ShopListKind, ShopUi, ShopUpgradeDecor} from "./components";
 import {hintTextFor} from "./controlHints";
+import {hagglingCustomerIn} from "./hagglingCustomer";
 import {difficultyOf} from "./runOptions";
 import {customersPerDayOf, restockCostOf} from "./shopEvents";
 import {daysText, itemName, kindName, NO_RECORD, openingAskOf, rentDueOn, stockOf} from "./shopRules";
 import {todayNewsOf} from "./shopSummary";
 import {ShopSystem} from "./shopSystem";
 import {ownsUpgrade, shelfCapacityOf, unlockedItemsOf} from "./shopUpgrades";
+import {setUiShown, showUiText} from "./uiWrites";
 import {ShopConfig, ShopPhase, ShopState} from "../generated/config";
 
 const SHOP_UI = {shopUi: ShopUi};
@@ -20,7 +22,6 @@ const ROW_LABELS = {read: {row: UiListRow}, write: {text: UiText}};
 const DECOR = {read: {decor: ShopUpgradeDecor}, write: {sprite: Sprite}};
 const CLOSED_PHASES: readonly ShopPhase[] = [ShopPhase.DayOver, ShopPhase.Bankrupt, ShopPhase.Won];
 const NO_ROWS_SELECTED: readonly number[] = [];
-const HAGGLING_CUSTOMERS = {read: {customer: Customer}};
 const SHELF_ITEMS = {read: {shelfItem: ShelfItem}, write: {sprite: Sprite}};
 const NEXT_CUSTOMER = 1;
 const NONE = 0;
@@ -96,15 +97,15 @@ export class ShopViewSystem extends ShopSystem {
         const difficulty = difficultyOf(this.world), customersPerDay = customersPerDayOf(this.world.resources.get(ShopConfig), state);
         const shownCustomer = Math.min(state.customersServed + NEXT_CUSTOMER, customersPerDay);
         const deedOwned = state.phase === ShopPhase.Won;
-        this.showText(shopUi.day, `Day ${state.day}`);
-        this.showText(shopUi.gold, `Gold ${state.gold}g`);
-        this.showText(shopUi.rent, `Rent ${rentDueOn(difficulty, state.day)}g`);
-        this.showText(shopUi.customer, CLOSED_PHASES.includes(state.phase) ? "Closed" : `Customer ${shownCustomer}/${customersPerDay}`);
-        this.showText(shopUi.deed, deedOwned ? "Deed owned" : `Deed ${state.gold}/${difficulty.deedGold}g`);
+        showUiText(this.world, shopUi.day, `Day ${state.day}`);
+        showUiText(this.world, shopUi.gold, `Gold ${state.gold}g`);
+        showUiText(this.world, shopUi.rent, `Rent ${rentDueOn(difficulty, state.day)}g`);
+        showUiText(this.world, shopUi.customer, CLOSED_PHASES.includes(state.phase) ? "Closed" : `Customer ${shownCustomer}/${customersPerDay}`);
+        showUiText(this.world, shopUi.deed, deedOwned ? "Deed owned" : `Deed ${state.gold}/${difficulty.deedGold}g`);
         this.showDeedBar(shopUi.deedBar, deedOwned ? difficulty.deedGold : Math.min(state.gold, difficulty.deedGold), difficulty.deedGold);
-        this.showText(shopUi.difficulty, difficulty.name);
-        this.showText(shopUi.best, state.bestDays === NO_RECORD ? "" : `Best ${daysText(state.bestDays)}`);
-        this.showText(shopUi.message, state.message);
+        showUiText(this.world, shopUi.difficulty, difficulty.name);
+        showUiText(this.world, shopUi.best, state.bestDays === NO_RECORD ? "" : `Best ${daysText(state.bestDays)}`);
+        showUiText(this.world, shopUi.message, state.message);
     }
 
     private showDeedBar(entity: Entity, gold: number, deedGold: number): void {
@@ -115,11 +116,9 @@ export class ShopViewSystem extends ShopSystem {
     }
 
     private showDialogue(shopUi: ShopUi, config: ShopConfig, state: ShopState): void {
-        const haggled = state.phase === ShopPhase.Haggling ? this.hagglingCustomer() : NULL_ENTITY;
+        const haggled = state.phase === ShopPhase.Haggling ? hagglingCustomerIn(this._customers) : NULL_ENTITY;
         const showsDialogue = haggled !== NULL_ENTITY;
-        if (shopUi.dialogue !== NULL_ENTITY && this.entityManager.isEnabled(shopUi.dialogue) !== showsDialogue) {
-            commandBufferOf(this.world).setEnabledState(shopUi.dialogue, showsDialogue);
-        }
+        setUiShown(this.world, shopUi.dialogue, showsDialogue);
         const customer = this.entityManager.getComponent<Customer>(haggled, Customer);
         if (customer === undefined) {
             this._shownCustomer = NULL_ENTITY;
@@ -140,9 +139,9 @@ export class ShopViewSystem extends ShopSystem {
         this.limitAsk(shopUi, config, customer, haggled !== this._shownCustomer);
         this._shownCustomer = haggled;
         this._shownDialogue = dialogue;
-        this.showText(shopUi.request, request);
-        this.showText(shopUi.patience, patience);
-        this.showText(shopUi.sellButton, `Sell ${customer.offer}g`);
+        showUiText(this.world, shopUi.request, request);
+        showUiText(this.world, shopUi.patience, patience);
+        showUiText(this.world, shopUi.sellButton, `Sell ${customer.offer}g`);
         this.setDisabled(shopUi.sellButton, !inStock);
         this.setDisabled(shopUi.askButton, !inStock);
         this.setDisabled(shopUi.askLessButton, !inStock);
@@ -161,27 +160,17 @@ export class ShopViewSystem extends ShopSystem {
     private showStockInfo(shopUi: ShopUi, config: ShopConfig, state: ShopState): void {
         const row = this.entityManager.getComponent<UiListSelection>(shopUi.stock, UiListSelection)?.selected[FIRST_SELECTED] ?? NO_ITEM;
         const item = unlockedItemsOf(config, state)[row] ?? NO_ITEM, shopItem = config.items[item];
-        this.showText(shopUi.stockInfo, shopItem === undefined
+        showUiText(this.world, shopUi.stockInfo, shopItem === undefined
             ? `Pick an item to buy.\nShelves hold ${shelfCapacityOf(config, state)} each.`
             : `${shopItem.name}: buy ${restockCostOf(config, state, item)}g\nList price ${shopItem.price}g`);
     }
 
     private showToday(shopUi: ShopUi): void {
         const news = todayNewsOf(this.world);
-        if (this.entityManager.exists(shopUi.today) && this.entityManager.isEnabled(shopUi.today) !== (news !== undefined)) {
-            commandBufferOf(this.world).setEnabledState(shopUi.today, news !== undefined);
-        }
+        setUiShown(this.world, shopUi.today, news !== undefined);
         if (news === undefined) return;
-        this.showText(shopUi.todayEvent, news.title);
-        this.showText(shopUi.todayNews, news.text);
-    }
-
-    private hagglingCustomer(): Entity {
-        let found: Entity = NULL_ENTITY;
-        this._customers.stream(HAGGLING_CUSTOMERS, ENTITIES_INCLUDING_DISABLED).consume(({entity, customer}) => {
-            if (!customer.leaving) found = entity;
-        });
-        return found;
+        showUiText(this.world, shopUi.todayEvent, news.title);
+        showUiText(this.world, shopUi.todayNews, news.text);
     }
 
     private labelLists(): void {
@@ -230,10 +219,5 @@ export class ShopViewSystem extends ShopSystem {
     private setDisabled(entity: Entity, disabled: boolean): void {
         const interactable = this.entityManager.getComponent<UiInteractable>(entity, UiInteractable);
         if (interactable !== undefined && interactable.disabled !== disabled) interactable.disabled = disabled;
-    }
-
-    private showText(entity: Entity, text: string): void {
-        const label = this.entityManager.getComponent<UiText>(entity, UiText);
-        if (label !== undefined && label.text !== text) label.text = text;
     }
 }

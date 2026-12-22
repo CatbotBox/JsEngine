@@ -1,10 +1,11 @@
-import {commandBufferOf, NULL_ENTITY, Unchanged} from "@jsengine/engine/core";
+import {commandBufferOf, ENTITIES_INCLUDING_DISABLED, NULL_ENTITY, Unchanged} from "@jsengine/engine/core";
 import type {Entity, System, SystemCtor} from "@jsengine/engine/core";
 import {Input} from "@jsengine/engine/input";
 import {PrefabSpawner, requirePrefab} from "@jsengine/engine/scene";
 import {steppedNumber, UiEvents, UiFocus, UiSlider, UiText} from "@jsengine/engine/ui";
 import type {UiChangeEvent} from "@jsengine/engine/ui";
-import {ShopDaySummary, ShopMenuAction, ShopPauseMenu, ShopUi, ShopVolume, ShopVolumeSlider} from "./components";
+import {ShopDaySummary, ShopMenuAction, ShopPauseMenu, ShopTipsChoice, ShopUi, ShopVolume, ShopVolumeSlider} from "./components";
+import {shopCoachingOf, toggleCoaching} from "./coaching";
 import {CONFIG_FILE} from "./configFile";
 import {clickedMenuAction, enabledMenuActionOf, focusedMenuAction, focusFirstMenuButton, moveMenuFocus} from "./menuButtons";
 import {menuStepOf, NO_MENU_STEP} from "./menuInput";
@@ -12,6 +13,7 @@ import {shopRunRequestsOf} from "./runRequests";
 import {ShopActionSystem} from "./shopActionSystem";
 import {ShopSystem} from "./shopSystem";
 import {SimulationFreeze} from "./simulationFreeze";
+import {showUiText} from "./uiWrites";
 import {setVolume, volumeOf} from "./volumes";
 import {ShopConfig, ShopPhase, ShopState} from "../generated/config";
 import {projectInputActionsOf} from "../generated/inputActions";
@@ -21,7 +23,10 @@ const PAUSE_PREFAB_FIELD = "ShopConfig.pauseMenuPrefab";
 const PAUSABLE_PHASES: readonly ShopPhase[] = [ShopPhase.Waiting, ShopPhase.Arriving, ShopPhase.Haggling, ShopPhase.Leaving];
 const NO_MENU_ENTITIES: readonly Entity[] = [];
 const NO_CHANGES: readonly UiChangeEvent[] = [];
+const TIPS_CHOICE = {choice: ShopTipsChoice};
 const PERCENT = 100;
+const TIPS_ON_LABEL = "Shop tips: on";
+const TIPS_OFF_LABEL = "Shop tips: off";
 const VOLUME_ROWS = {read: {row: ShopVolumeSlider}, write: {slider: UiSlider, label: UiText}};
 const SLIDERS = {read: {row: ShopVolumeSlider, slider: UiSlider}};
 
@@ -34,6 +39,7 @@ export class ShopPauseSystem extends ShopSystem {
     private readonly _shopUis = this.createEntityQuery([ShopUi]);
     private readonly _summaries = this.createEntityQuery([ShopDaySummary]);
     private readonly _volumeRows = this.createEntityQuery([ShopVolumeSlider, UiSlider, UiText]);
+    private readonly _tipsChoices = this.createEntityQuery([ShopTipsChoice, UiText]);
     private readonly _freeze = new SimulationFreeze();
     private readonly _buttonOrder: Entity[] = [];
     private _actions!: ProjectInputActions;
@@ -109,10 +115,17 @@ export class ShopPauseSystem extends ShopSystem {
             shopRunRequestsOf(this.world).returnToTitle = true;
             return;
         }
+        if (action === ShopMenuAction.ToggleTips) toggleCoaching(this.world);
         const steps = menuStepOf(this.world, actions.navigateUp, actions.navigateDown);
         if (steps !== NO_MENU_STEP) moveMenuFocus(this.world, this._menuRoot, steps, this._buttonOrder);
         this.stepFocusedVolume(menuStepOf(this.world, actions.navigateLeft, actions.navigateRight));
         this.showVolumes();
+        this.showTipsChoice();
+    }
+
+    private showTipsChoice(): void {
+        const choice = this._tipsChoices.tryGetSingleton(TIPS_CHOICE, ENTITIES_INCLUDING_DISABLED)?.entity;
+        if (choice !== undefined) showUiText(this.world, choice, shopCoachingOf(this.world).on ? TIPS_ON_LABEL : TIPS_OFF_LABEL);
     }
 
     private applySliderChanges(): void {

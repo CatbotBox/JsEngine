@@ -20,6 +20,7 @@
         "ShopDaySummary": {
           "title": 3,
           "text": 4,
+          "tip": 21,
           "button": 5,
           "backButton": 7,
           "upgrades": 10,
@@ -91,6 +92,21 @@
         "UiSize": {
           "widthMode": "fixed",
           "width": 70
+        }
+      }
+    },
+    {
+      "id": 21,
+      "name": "daySummaryTip",
+      "enabled": false,
+      "components": {
+        "Parent": {
+          "entity": 10
+        },
+        "UiText": {
+          "text": "",
+          "foreground": "#f0c060",
+          "overflow": "ellipsis"
         }
       }
     },

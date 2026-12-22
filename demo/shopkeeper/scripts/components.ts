@@ -39,6 +39,7 @@ export const ShopMenuAction = {
     BackToTitle: "backToTitle",
     PreviousDifficulty: "previousDifficulty",
     NextDifficulty: "nextDifficulty",
+    ToggleTips: "toggleTips",
 } as const;
 
 export type ShopMenuAction = typeof ShopMenuAction[keyof typeof ShopMenuAction];
@@ -131,6 +132,8 @@ export class ShopUi extends Component {
     public today: Entity = NULL_ENTITY;
     public todayEvent: Entity = NULL_ENTITY;
     public todayNews: Entity = NULL_ENTITY;
+    public coach: Entity = NULL_ENTITY;
+    public coachText: Entity = NULL_ENTITY;
 }
 
 export class ShopDaySummary extends Component {
@@ -138,6 +141,7 @@ export class ShopDaySummary extends Component {
 
     public title: Entity = NULL_ENTITY;
     public text: Entity = NULL_ENTITY;
+    public tip: Entity = NULL_ENTITY;
     public button: Entity = NULL_ENTITY;
     public backButton: Entity = NULL_ENTITY;
     public upgrades: Entity = NULL_ENTITY;
@@ -177,6 +181,10 @@ export class ShopTitle extends Component {
 }
 
 export class ShopPauseMenu extends Component {
+    public static readonly category = SHOP_CATEGORY;
+}
+
+export class ShopTipsChoice extends Component {
     public static readonly category = SHOP_CATEGORY;
 }
 
