@@ -15,13 +15,13 @@ import {pressKey, releaseKey} from "../../src/engine/testing/keyPresses";
 import {MemoryHostCommandPlayer} from "../../src/engine/testing/memoryHostCommandPlayer";
 import {MemoryPlatform, MemoryTerminal} from "../../src/engine/testing/memoryPlatform";
 import {LocalPosition} from "../../src/engine/translation";
-import {formatHudText, UiButton, UiFocus, UiInteractable, UiList, UiListSelection, UiNumberField, UiOffset, UiRect, UiScroll, UiSlider, UiText, UiTooltip} from "../../src/engine/ui";
+import {formatHudText, UiButton, UiFocus, UiInteractable, UiList, UiListSelection, UiNumberField, UiOffset, UiRect, UiScroll, UiSize, UiText, UiTooltip} from "../../src/engine/ui";
 import type {HudValues} from "../../src/engine/ui";
 import {AnsiCellPresenter, nodePlatform} from "../../src/hosts/terminal";
 import {TerminalScreen} from "../support/terminalScreen";
 import {SHOPKEEPER_PROJECT, startCellsDemo} from "../support/demoProjects";
 import {CoachTip, EVERY_COACH_TIP} from "../../demo/shopkeeper/scripts/coaching";
-import {Customer, CustomerMood, ShelfItem, ShopDaySummary, ShopEmote, ShopMenuAction, ShopMenuButton, ShopPauseMenu, ShopSalePopup, ShopTitle, ShopUi, ShopUpgradeButton, ShopVolume, ShopVolumeSlider} from "../../demo/shopkeeper/scripts/components";
+import {Customer, CustomerMood, ShelfItem, ShopDaySummary, ShopEffect, ShopEmote, ShopMenuAction, ShopMenuButton, ShopPauseMenu, ShopSalePopup, ShopTitle, ShopUi, ShopUpgradeButton, ShopUpgradeDecor, ShopVolume, ShopVolumeSlider} from "../../demo/shopkeeper/scripts/components";
 import {customersPerDayOf, highestPriceFactorOf, NO_EVENT, NO_ITEM, rollDay} from "../../demo/shopkeeper/scripts/shopEvents";
 import {SHOP_SCENE_FILE, TITLE_SCENE_FILE} from "../../demo/shopkeeper/scripts/shopFlow";
 import {openingAskOf, rollCustomer} from "../../demo/shopkeeper/scripts/shopRules";
@@ -78,6 +78,8 @@ const TWO_STEPS = 2;
 const PAD_SALE_OFFER_GOLD = 4;
 const PAST_LAST_ITEM_PRESSES = LANTERN + 2;
 const DEED_SOUND_FILE = "demo/shopkeeper/sounds/deed.wav";
+const SALE_SOUND_FILE = "demo/shopkeeper/sounds/sale.wav";
+const GREAT_SALE_SOUND_FILE = "demo/shopkeeper/sounds/greatSale.wav";
 const STORM_OUT_SOUND_FILE = "demo/shopkeeper/sounds/stormOut.wav";
 const WALK_OUT_SOUND_FILE = "demo/shopkeeper/sounds/walkOut.wav";
 const SLIDER_TRACK_START_UNITS = 1.5;
@@ -510,9 +512,9 @@ function shownDifficulty(shop: Shop): string {
 }
 
 function hudShows(shop: Shop, difficultyName: string, day: number, gold: number, deedGold: number): boolean {
-    const shopUi = shop.shopUi(), screen = shop.screen.text(), deedBar = component(shop, shopUi.deedBar, UiSlider);
+    const shopUi = shop.shopUi(), screen = shop.screen.text(), deedBar = component(shop, shopUi.deedBar, UiSize).width, deedFill = component(shop, shopUi.deedFill, UiSize).width;
     return component(shop, shopUi.difficulty, UiText).text === difficultyName && screen.includes(` ${difficultyName} `) && screen.includes(` Day ${day} `)
-        && screen.includes(` Gold ${gold}g `) && screen.includes(`Deed ${gold}/${deedGold}g`) && deedBar.value === Math.min(gold, deedGold) && deedBar.max === deedGold;
+        && screen.includes(` Gold ${gold}g `) && screen.includes(`Deed ${gold}/${deedGold}g`) && deedFill === deedBar * Math.min(gold / deedGold, 1);
 }
 
 function tapOn(shop: Shop, button: Entity): void {
@@ -1291,6 +1293,96 @@ async function checkReactions(): Promise<void> {
     shop.world.stop();
 }
 
+function shelfSlotY(shop: Shop, item: number, slot: number): number {
+    let y = Number.NaN;
+    new EntityQuery(shop.world, [ShelfItem, LocalPosition]).stream({read: {shelfItem: ShelfItem, position: LocalPosition}}).forEach(({shelfItem, position}) => {
+        if (shelfItem.item === item && shelfItem.slot === slot) y = position.y;
+    });
+    return y;
+}
+
+function shownDecor(shop: Shop, upgrade: string): {readonly opacity: number; readonly y: number} | undefined {
+    let found: {readonly opacity: number; readonly y: number} | undefined;
+    new EntityQuery(shop.world, [ShopUpgradeDecor, Sprite, LocalPosition]).stream({read: {decor: ShopUpgradeDecor, sprite: Sprite, position: LocalPosition}}).forEach(({decor, sprite, position}) => {
+        if (decor.upgrade === upgrade) found = {opacity: sprite.opacity, y: position.y};
+    });
+    return found;
+}
+
+function effectCount(shop: Shop): number {
+    return new EntityQuery(shop.world, [ShopEffect]).entityCountIncludingDisabled();
+}
+
+async function checkMoneyAndStockEffects(): Promise<void> {
+    const store = new MemorySaveDataStore(), audio = new MemoryHostCommandPlayer(), shop = await openShop(store, ShopMenuAction.NewShop, audio);
+    const config = shop.world.resources.get(ShopConfig), {goldCounter, effects, salePopup} = config, listPrice = config.items[BREAD].price;
+    const goldText = () => component(shop, shop.shopUi().gold, UiText), restingForeground = goldText().foreground;
+    nextCustomer(shop, BREAD, THREE_TRIES).offer = HIGHEST_PRICE_GOLD;
+    const shownBefore = goldText().text;
+    pressKey(shop.world, Key.S);
+    shop.step();
+    const goldAfterSale = STARTING_GOLD + HIGHEST_PRICE_GOLD;
+    expect(shop.state().gold === goldAfterSale && goldText().text === shownBefore && goldText().foreground === goldCounter.gainForeground, "a sale adds its gold at once, while the HUD flashes and starts counting from the old amount");
+    releaseKey(shop.world, Key.S);
+    shop.step(framesFor(goldCounter.countMs * HALF));
+    const midway = Number(goldText().text.replace(/\D/g, ""));
+    shop.tap(Key.Escape);
+    const heldText = goldText().text;
+    shop.step(framesFor(goldCounter.countMs));
+    expect(midway > STARTING_GOLD && midway < goldAfterSale && goldText().text === heldText, "the count climbs in between, and stands still while paused");
+    shop.tap(Key.Escape);
+    shop.step(framesFor(goldCounter.flashMs));
+    expect(goldText().text === `Gold ${goldAfterSale}g` && goldText().foreground === restingForeground && hudShows(shop, NORMAL_NAME, FIRST_DAY, goldAfterSale, NORMAL_DEED_GOLD), "it ends on the exact amount in the usual colour, with the deed bar to match");
+
+    expect(HIGHEST_PRICE_GOLD >= listPrice * salePopup.greatPriceFactor && playsOf(audio, GREAT_SALE_SOUND_FILE) === 1 && playsOf(audio, SALE_SOUND_FILE) === 0, "a price well over the list price plays the great sale sound");
+    nextCustomer(shop, BREAD, THREE_TRIES).offer = HIGHEST_PRICE_GOLD;
+    shop.tap(Key.S);
+    const flying = effectCount(shop);
+    expect(salePopups(shop)[0].text === `Great sale! +${HIGHEST_PRICE_GOLD}g` && flying === effects.coins.count + 1, "it says so over the counter, with coins flying to the purse and the item to the buyer");
+    shop.step(framesFor(effects.coins.flyMs + effects.coins.count * effects.coins.gapMs));
+    expect(effectCount(shop) === 0, "the coins and the item are gone when they arrive");
+    nextCustomer(shop, BREAD, THREE_TRIES);
+    shop.tap(Key.S);
+    expect(salePopups(shop)[0].text === `+${LOW_OFFER_GOLD}g` && effectCount(shop) === 1 && playsOf(audio, SALE_SOUND_FILE) === 1, "an ordinary sale has its own sound, no coins and the plain popup");
+
+    const slot = shop.state().stock[BREAD], restingY = shelfSlotY(shop, BREAD, slot);
+    shop.tap(Key.Down);
+    shop.tap(Key.Down);
+    shop.tap(Key.B);
+    const droppingY = shelfSlotY(shop, BREAD, slot);
+    shop.step(framesFor(effects.restockDropMs));
+    expect(droppingY < restingY && shelfSlotY(shop, BREAD, slot) === restingY, "a restocked item drops onto its place on the shelf");
+
+    refuseUntil(shop, ShopPhase.DayOver);
+    shop.state().gold = UPGRADE_BUDGET_GOLD;
+    shop.step(KEY_FRAMES);
+    shop.click(upgradeRow(shop, TEA_KETTLE));
+    const inEvening = shownDecor(shop, TEA_KETTLE)!;
+    shop.click(daySummaryIn(shop).button);
+    const entering = shownDecor(shop, TEA_KETTLE)!;
+    shop.step(framesFor(effects.decorDropMs));
+    const settled = shownDecor(shop, TEA_KETTLE)!;
+    expect(inEvening.opacity !== SHOWN && entering.opacity === SHOWN && entering.y < inEvening.y && settled.y === inEvening.y, "an upgrade bought in the evening drops into the room when the next day opens");
+    await shop.world.resources.get(SaveData).flush();
+    shop.world.stop();
+
+    const continued = await openShop(store, ShopMenuAction.Continue);
+    expect(effectCount(continued) === 0 && shownDecor(continued, TEA_KETTLE)!.opacity === SHOWN && shownDecor(continued, TEA_KETTLE)!.y === settled.y, "a continued shop shows its upgrades and stock in place, without replaying effects");
+    continued.state().gold = NORMAL_DEED_GOLD * TWO_STEPS;
+    while (continued.state().customersServed < customersPerDayOf(config, continued.state()) - 1) {
+        continued.waitFor(ShopPhase.Haggling);
+        continued.tap(Key.R);
+        continued.waitFor(ShopPhase.Arriving);
+    }
+    continued.waitFor(ShopPhase.Haggling);
+    continued.tap(Key.R);
+    continued.waitFor(ShopPhase.Won);
+    expect(effectCount(continued) === effects.confetti.count && component(continued, continued.shopUi().deed, UiText).text === "Deed owned!", "winning throws confetti over the shop");
+    continued.click(daySummaryIn(continued).backButton);
+    expect(await continued.enterScene(TITLE_SCENE_FILE) && effectCount(continued) === 0, "going back to the title clears the confetti");
+    continued.world.stop();
+}
+
 async function main(): Promise<void> {
     const store = new MemorySaveDataStore();
     const shop = await openGame(store);
@@ -1499,6 +1591,7 @@ async function main(): Promise<void> {
     await checkCoachingOff();
     await checkHowToPlay();
     await checkReactions();
+    await checkMoneyAndStockEffects();
 
     if (failures > 0) {
         log(`${failures} shopkeeper check(s) failed`);

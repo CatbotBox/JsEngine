@@ -78,11 +78,15 @@
     },
     "SalePopupConfig": {
       "durationMs": "number",
-      "riseUnits": "number"
+      "riseUnits": "number",
+      "greatPriceFactor": "number",
+      "greatDurationMs": "number",
+      "greatForeground": "textColor"
     },
     "ShopSounds": {
       "doorBell": "asset<audioClip>?",
       "sale": "asset<audioClip>?",
+      "greatSale": "asset<audioClip>?",
       "haggle": "asset<audioClip>?",
       "walkOut": "asset<audioClip>?",
       "stormOut": "asset<audioClip>?",
@@ -167,6 +171,49 @@
       "beside": "UnitsOffset",
       "above": "UnitsOffset",
       "stormOut": "StormOutConfig"
+    },
+    "GoldCounterConfig": {
+      "countMs": "number",
+      "flashMs": "number",
+      "gainForeground": "textColor",
+      "spendForeground": "textColor"
+    },
+    "DeedBarConfig": {
+      "fill": "textColor",
+      "readyFill": "textColor",
+      "celebrationFill": "textColor",
+      "celebrationMs": "number",
+      "pulseMs": "number"
+    },
+    "CoinsConfig": {
+      "image": "asset<spriteImage>?",
+      "count": "integer",
+      "flyMs": "number",
+      "gapMs": "number",
+      "counter": "UnitsOffset",
+      "purse": "UnitsOffset"
+    },
+    "ConfettiConfig": {
+      "image": "asset<spriteImage>?",
+      "count": "integer",
+      "fallMs": "number",
+      "spreadMs": "number",
+      "halfWidthUnits": "number",
+      "topUnits": "number",
+      "bottomUnits": "number",
+      "colors": [
+        "rgb"
+      ]
+    },
+    "EffectsConfig": {
+      "prefab": "asset<prefab>?",
+      "restockDropUnits": "number",
+      "restockDropMs": "number",
+      "soldFlyMs": "number",
+      "decorDropUnits": "number",
+      "decorDropMs": "number",
+      "coins": "CoinsConfig",
+      "confetti": "ConfettiConfig"
     }
   },
   "schema": {
@@ -194,6 +241,9 @@
     "walkUnitsPerSecond": "number",
     "reactions": "ReactionConfig",
     "salePopup": "SalePopupConfig",
+    "goldCounter": "GoldCounterConfig",
+    "deedBar": "DeedBarConfig",
+    "effects": "EffectsConfig",
     "haggle": "HaggleConfig",
     "difficulties": [
       "Difficulty"
@@ -628,7 +678,67 @@
     },
     "salePopup": {
       "durationMs": 800,
-      "riseUnits": 3
+      "riseUnits": 3,
+      "greatPriceFactor": 1.15,
+      "greatDurationMs": 1400,
+      "greatForeground": "#ffe27a"
+    },
+    "goldCounter": {
+      "countMs": 450,
+      "flashMs": 600,
+      "gainForeground": "#8ae070",
+      "spendForeground": "#ff8a70"
+    },
+    "deedBar": {
+      "fill": "#a06a30",
+      "readyFill": "#3f8a4a",
+      "celebrationFill": "#c8963c",
+      "celebrationMs": 3000,
+      "pulseMs": 180
+    },
+    "effects": {
+      "prefab": {
+        "path": "prefabs/effect.prefab.json"
+      },
+      "restockDropUnits": 3,
+      "restockDropMs": 260,
+      "soldFlyMs": 320,
+      "decorDropUnits": 9,
+      "decorDropMs": 700,
+      "coins": {
+        "image": {
+          "path": "sprites/coin.pattern.json"
+        },
+        "count": 6,
+        "flyMs": 520,
+        "gapMs": 60,
+        "counter": {
+          "x": -12,
+          "y": -5
+        },
+        "purse": {
+          "x": -29,
+          "y": -24
+        }
+      },
+      "confetti": {
+        "image": {
+          "path": "sprites/confetti.pattern.json"
+        },
+        "count": 90,
+        "fallMs": 2600,
+        "spreadMs": 2200,
+        "halfWidthUnits": 40,
+        "topUnits": -26,
+        "bottomUnits": 26,
+        "colors": [
+          "#f0c060",
+          "#e8707a",
+          "#5ab0a0",
+          "#7a8ae0",
+          "#f4ead8"
+        ]
+      }
     },
     "haggle": {
       "offerRaiseFraction": 0.5,
@@ -677,6 +787,9 @@
       },
       "sale": {
         "path": "sounds/sale.wav"
+      },
+      "greatSale": {
+        "path": "sounds/greatSale.wav"
       },
       "haggle": {
         "path": "sounds/haggle.wav"
