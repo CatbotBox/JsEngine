@@ -1,38 +1,24 @@
-import {System} from "../../../engine/core";
+import type {System, SystemCtor} from "../../../engine/core/system";
+import {FlatObjectPassSystem} from "../../../engine/rendering/flatObjectPassSystem";
 import type {RenderPassKind} from "../../../engine/rendering/renderPasses";
-import {Camera} from "../../../engine/rendering/camera";
-import {CellGrid} from "../cellGrid";
-import {LocalToWorld} from "../../../engine/translation";
-import {ScreenSize} from "../../../engine/rendering/screenSize";
-import {RenderCameraOverride, renderCameraComponents, renderTargetDrawsWorld} from "../../../engine/rendering/renderCameraOverride";
-import {CellRenderSystemGroup} from "../cellRenderSystemGroup";
+import {renderTargetDrawsWorld} from "../../../engine/rendering/renderCameraOverride";
+import {SCREEN_UNIT_HEIGHT_PER_WIDTH} from "../../../engine/rendering/screenUnits";
 import {Sprite} from "../../../engine/rendering/2d/sprite";
+import {SpriteBoundsSystem} from "../../../engine/rendering/2d/spriteBoundsSystem";
+import {CellGrid} from "../cellGrid";
+import {CellRenderSystemGroup} from "../cellRenderSystemGroup";
+import {UiCellPassSystem} from "../uiCellPassSystem";
 import {SpriteCellPassSettings} from "./spriteCellPassSettings";
 import {SpriteCellRasterizer} from "./spriteCellRasterizer";
-import {SpriteBoundsSystem} from "../../../engine/rendering/2d/spriteBoundsSystem";
-import {WorldSpaceRenderBounds} from "../../../engine/rendering/worldSpaceRenderBounds";
-import {Vec} from "../../../engine/math/types/vec";
-import {WorldViewRect, worldViewRectInto} from "../../../engine/rendering/screenUnits";
-import {AABB_STRIDE, AABB_MIN_X, AABB_MIN_Y, AABB_MIN_Z, AABB_MAX_X, AABB_MAX_Y, AABB_MAX_Z} from "../../../engine/datatypes/aabb";
-import {MAT4_FLOATS_SHIFT, MAT4_TRANSLATION_Z} from "../../../engine/math/mat4Layout";
-import {UiCellPassSystem} from "../uiCellPassSystem";
-import type {SystemCtor} from "../../../engine/core/system";
 
-const CAMERA_SPEC = {camera: Camera, screenSize: ScreenSize, localToWorld: LocalToWorld};
-const CAMERA_DEPTH_EXTENT = 1000;
-
-export class SpriteCellPassSystem extends System {
+export class SpriteCellPassSystem extends FlatObjectPassSystem<Sprite> {
     public static readonly renderPass: RenderPassKind = "sprites";
 
-    private _cameraQuery = this.createEntityQuery([Camera, ScreenSize, LocalToWorld]);
-    private _objectQuery = this.createEntityQuery([Sprite, WorldSpaceRenderBounds]);
+    private readonly _rasterizer = new SpriteCellRasterizer();
 
-    private _boundsToken = WorldSpaceRenderBounds.type();
-    private _spriteToken = Sprite.type();
-    private _localToWorldToken = LocalToWorld.type();
-
-    private _rasterizer = new SpriteCellRasterizer();
-    private _view = new WorldViewRect();
+    public constructor() {
+        super(Sprite, SpriteBoundsSystem);
+    }
 
     override systemGroup() {
         return CellRenderSystemGroup;
@@ -42,67 +28,25 @@ export class SpriteCellPassSystem extends System {
         return [UiCellPassSystem];
     }
 
-    protected onCreate() {
+    protected override onCreate() {
         this.requireResourceForUpdate(SpriteCellPassSettings);
-        this.requireQueryOrResourceForUpdate(this._cameraQuery, RenderCameraOverride);
-        this.requireAnyForUpdate(this._objectQuery);
-
-        this.world.ensureSystemExists(SpriteBoundsSystem);
+        super.onCreate();
     }
 
     onUpdate() {
         if (!renderTargetDrawsWorld(this.world)) return;
-        const dualScreenBuffer = this.world.resources.tryGet(CellGrid);
-        if (!dualScreenBuffer) return;
+        const grid = this.world.resources.tryGet(CellGrid);
+        if (!grid) return;
+        const view = this.cameraViewOrUndefined();
+        if (view === undefined) return;
 
-        const settings = this.world.resources.get(SpriteCellPassSettings);
-        const cameraEntity = renderCameraComponents(this.world, this._cameraQuery, CAMERA_SPEC);
-        if (cameraEntity === undefined) return;
+        const columns = view.widthUnits | 0, rows = (view.heightUnits / SCREEN_UNIT_HEIGHT_PER_WIDTH) | 0;
+        this._rasterizer.beginFrame(grid.screenBuffer, columns, rows, this.world.resources.get(SpriteCellPassSettings).toRasterizerConfig());
+        this.drawObjectsIn(view);
+        this._rasterizer.endFrame();
+    }
 
-        const position = cameraEntity.localToWorld.position;
-        const screenSize = cameraEntity.screenSize;
-        const width = screenSize.x | 0;
-        const height = screenSize.y | 0;
-        const view = worldViewRectInto(this._view, Vec.x(position), Vec.y(position), screenSize.x, screenSize.y);
-        const camXMin = view.xMin, camXMax = view.xMax;
-        const camYMin = view.yMin, camYMax = view.yMax;
-        const camZMin = -CAMERA_DEPTH_EXTENT, camZMax = CAMERA_DEPTH_EXTENT;
-
-        const rasterizer = this._rasterizer;
-        rasterizer.beginFrame(dualScreenBuffer.screenBuffer, width, height, settings.toRasterizerConfig());
-
-        for (const arch of this._objectQuery.archetypes) {
-            const boundsCol = arch.getColumn(this._boundsToken);
-            const spriteCol = arch.getColumn(this._spriteToken);
-            if (boundsCol === undefined || spriteCol === undefined) continue;
-            const wb = boundsCol.f32Data;
-            if (wb === undefined) continue;
-
-            const l2w = arch.getColumn(this._localToWorldToken)?.f32Data;
-
-            const n = arch.enabledEntityCount;
-            for (let row = 0; row < n; row++) {
-                const b = row * AABB_STRIDE;
-                const xMin = wb[b + AABB_MIN_X], yMin = wb[b + AABB_MIN_Y];
-                if (wb[b + AABB_MAX_X] < camXMin || xMin > camXMax) continue;
-                if (wb[b + AABB_MAX_Y] < camYMin || yMin > camYMax) continue;
-                if (wb[b + AABB_MAX_Z] < camZMin || wb[b + AABB_MIN_Z] > camZMax) continue;
-
-                const sprite = spriteCol.get(row) as Sprite;
-                const image = sprite.image;
-                if (image === undefined) continue;
-
-                rasterizer.blitSprite(
-                    image,
-                    Math.floor(xMin - camXMin),
-                    Math.floor(yMin - camYMin),
-                    l2w !== undefined ? l2w[(row << MAT4_FLOATS_SHIFT) + MAT4_TRANSLATION_Z] : 0,
-                    sprite.tint,
-                    sprite.opacity,
-                );
-            }
-        }
-
-        rasterizer.endFrame();
+    protected override drawObject({image, tint, opacity}: Sprite, xFromViewLeft: number, yFromViewTop: number, depth: number): void {
+        if (image !== undefined) this._rasterizer.blitSprite(image, Math.floor(xFromViewLeft), Math.floor(yFromViewTop), depth, tint, opacity);
     }
 }
