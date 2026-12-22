@@ -3,8 +3,8 @@
   "version": 1,
   "source": {
     "sheet": "sprites/magazineFull.png",
-    "frameWidth": 36,
-    "frameHeight": 36
+    "frameWidth": 27,
+    "frameHeight": 27
   },
   "clips": [
     {

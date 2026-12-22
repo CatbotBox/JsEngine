@@ -3,8 +3,8 @@
   "version": 1,
   "source": {
     "sheet": "sprites/hiveQueen.png",
-    "frameWidth": 72,
-    "frameHeight": 72
+    "frameWidth": 57,
+    "frameHeight": 57
   },
   "clips": [
     {

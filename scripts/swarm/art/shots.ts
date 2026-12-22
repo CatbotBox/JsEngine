@@ -1,64 +1,46 @@
-import {falloff, mixedRgb, NOTHING, over} from "./softPainter";
-import type {Glow} from "./softPainter";
-import {capsule, circle, polygon} from "./shapes";
+import {capsule, circle, polygon, union} from "./shapes";
 import type {Shape} from "./shapes";
+import type {ColorAt} from "./painter";
 
-export interface GlowArt {
+export interface FlatArt {
     readonly name: string;
     readonly widthUnits: number;
     readonly heightUnits: number;
     readonly headings: number;
     readonly frames: number;
-    readonly pixelsPerUnit?: number;
-    glowAt(cycle: number): (x: number, y: number) => Glow;
+    colorAt(cycle: number): ColorAt;
+}
+
+export interface Band {
+    readonly reach: number;
+    readonly rgb: number;
 }
 
 const SHOT_HEADINGS = 32;
-const FULL_TURN = Math.PI * 2;
 
-function bolt(shape: Shape, coreRgb: number, edgeRgb: number, haloRgb: number, coreUnits: number, haloUnits: number, haloAlpha: number): (x: number, y: number) => Glow {
-    return (x, y) => {
-        const distance = shape(x, y), halo = {rgb: haloRgb, alpha: falloff(Math.max(0, distance), haloUnits) * haloAlpha};
-        return distance > 0 ? halo : {rgb: mixedRgb(edgeRgb, coreRgb, -distance / coreUnits), alpha: 1};
-    };
+export function bandColor(distance: number, bands: readonly Band[]): number | undefined {
+    return bands.find(band => distance <= band.reach)?.rgb;
 }
 
-const BULLET: GlowArt = {
-    name: "bullet", widthUnits: 4.5, heightUnits: 4.5, headings: SHOT_HEADINGS, frames: 1,
-    glowAt: () => bolt(capsule([-1.1, 0], [0.9, 0], 0.32), 0xffffff, 0xffe860, 0xffb830, 0.28, 0.8, 0.45),
+function bolt(name: string, sizeUnits: number, shape: Shape, bands: readonly Band[]): FlatArt {
+    return {name, widthUnits: sizeUnits, heightUnits: sizeUnits, headings: SHOT_HEADINGS, frames: 1, colorAt: () => (x, y) => bandColor(shape(x, y), bands)};
+}
+
+const BULLET = bolt("bullet", 5, capsule([-1, 0], [0.9, 0], 0.3), [{reach: 0, rgb: 0xfff8c0}, {reach: 0.34, rgb: 0xe08818}]);
+const HEAVY_BULLET = bolt("heavyBullet", 6, union(circle(0.5, 0, 0.9), polygon([[0.6, 0.85], [-2.1, 0], [0.6, -0.85]])), [{reach: -0.45, rgb: 0xfff4d0}, {reach: 0, rgb: 0xff8828}, {reach: 0.36, rgb: 0xa82808}]);
+const NEEDLE_BULLET = bolt("needleBullet", 6, capsule([-1.9, 0], [1.9, 0], 0.2), [{reach: 0, rgb: 0xd8f8ff}, {reach: 0.32, rgb: 0x2878d0}]);
+
+const ENEMY_SHOT: FlatArt = {
+    name: "enemyShot", widthUnits: 5, heightUnits: 5, headings: 1, frames: 2,
+    colorAt: cycle => (x, y) => bandColor(Math.hypot(x, y), [{reach: cycle === 0 ? 0.75 : 0.4, rgb: 0xffffff}, {reach: 1.3, rgb: 0xff40d0}, {reach: 1.85, rgb: 0x780068}]),
 };
 
-const HEAVY_BULLET: GlowArt = {
-    name: "heavyBullet", widthUnits: 5.5, heightUnits: 5.5, headings: SHOT_HEADINGS, frames: 1,
-    glowAt: () => bolt((x, y) => Math.min(circle(0.5, 0, 0.85)(x, y), polygon([[0.6, 0.8], [-2.1, 0], [0.6, -0.8]])(x, y)), 0xfff4d0, 0xff6a20, 0xff4010, 0.7, 0.9, 0.5),
-};
-
-const NEEDLE_BULLET: GlowArt = {
-    name: "needleBullet", widthUnits: 5.5, heightUnits: 5.5, headings: SHOT_HEADINGS, frames: 1,
-    glowAt: () => bolt(polygon([[2.3, 0], [0.2, 0.32], [-2.2, 0.12], [-2.2, -0.12], [0.2, -0.32]]), 0xffffff, 0x90ecff, 0x30a0ff, 0.2, 0.7, 0.4),
-};
-
-const ENEMY_SHOT: GlowArt = {
-    name: "enemyShot", widthUnits: 5, heightUnits: 5, headings: 1, frames: 4,
-    glowAt: cycle => {
-        const pulse = Math.sin(cycle * FULL_TURN);
-        return (x, y) => {
-            const distance = Math.hypot(x, y);
-            if (distance < 0.52 + pulse * 0.08) return {rgb: 0xffffff, alpha: 1};
-            if (distance < 1.02) return {rgb: mixedRgb(0xffb0f0, 0xff28c0, (distance - 0.5) / 0.4), alpha: 1};
-            if (distance < 1.28) return {rgb: 0x4a0038, alpha: 1};
-            return {rgb: 0xff30c8, alpha: falloff(distance - 1.28, 1.15 + pulse * 0.1) * 0.6};
-        };
+const AIM_MARKER: FlatArt = {
+    name: "aimMarker", widthUnits: 3.5, heightUnits: 3.5, headings: 1, frames: 1,
+    colorAt: () => (x, y) => {
+        const across = Math.min(Math.abs(x), Math.abs(y)), along = Math.max(Math.abs(x), Math.abs(y));
+        return along < 0.25 || across < 0.25 && along > 0.9 ? 0xffffff : undefined;
     },
 };
 
-const AIM_MARKER: GlowArt = {
-    name: "aimMarker", widthUnits: 3, heightUnits: 3, headings: 1, frames: 1,
-    glowAt: () => (x, y) => {
-        const distance = Math.hypot(x, y), onAxis = Math.min(Math.abs(x), Math.abs(y)) < 0.25;
-        if (distance < 0.26) return {rgb: 0xffffff, alpha: 1};
-        return Math.abs(distance - 1.05) < 0.17 && !onAxis ? over({rgb: 0xffffff, alpha: 0.85}, NOTHING) : NOTHING;
-    },
-};
-
-export const SHOTS: readonly GlowArt[] = [BULLET, HEAVY_BULLET, NEEDLE_BULLET, ENEMY_SHOT, AIM_MARKER];
+export const SHOTS: readonly FlatArt[] = [BULLET, HEAVY_BULLET, NEEDLE_BULLET, ENEMY_SHOT, AIM_MARKER];

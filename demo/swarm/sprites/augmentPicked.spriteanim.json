@@ -3,8 +3,8 @@
   "version": 1,
   "source": {
     "sheet": "sprites/augmentPicked.png",
-    "frameWidth": 60,
-    "frameHeight": 60
+    "frameWidth": 45,
+    "frameHeight": 45
   },
   "clips": [
     {

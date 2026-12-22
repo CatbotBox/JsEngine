@@ -3,8 +3,8 @@
   "version": 1,
   "source": {
     "sheet": "sprites/splitter.png",
-    "frameWidth": 24,
-    "frameHeight": 24
+    "frameWidth": 20,
+    "frameHeight": 20
   },
   "clips": [
     {

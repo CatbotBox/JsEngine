@@ -11,7 +11,6 @@ import {TurningArtSystem} from "./turningArtSystem";
 
 const MOTE_ENTITY_NAME = "mote";
 const MOTE_ROWS = {read: {mote: Mote}, write: {sprite: Sprite, position: LocalPosition}};
-const FULL_OPACITY = 1;
 
 export class MoteSystem extends System {
     private _motes = this.createEntityQuery([Mote, Sprite, LocalPosition]);
@@ -52,7 +51,6 @@ export class MoteSystem extends System {
             }
             sprite.image = frames[Math.floor(life * frames.length)];
             sprite.tint = state.tint;
-            sprite.opacity = FULL_OPACITY - life * life;
             position.x = state.x;
             position.y = state.y;
             state.ageMs += stepMs;

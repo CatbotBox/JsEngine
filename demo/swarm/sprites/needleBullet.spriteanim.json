@@ -3,8 +3,8 @@
   "version": 1,
   "source": {
     "sheet": "sprites/needleBullet.png",
-    "frameWidth": 22,
-    "frameHeight": 22
+    "frameWidth": 18,
+    "frameHeight": 18
   },
   "clips": [
     {

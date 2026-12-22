@@ -1,93 +1,81 @@
-import {cloudNoise, hashed} from "./noise";
-import {falloff, mixedRgb, NOTHING, rampRgb} from "./softPainter";
-import type {Glow, RampStop} from "./softPainter";
-import type {GlowArt} from "./shots";
+import {cloudNoise} from "./noise";
+import {PIXELS_PER_UNIT} from "./painter";
+import type {FlatArt} from "./shots";
 
 const NEBULA_WIDTH_UNITS = 160;
 const NEBULA_HEIGHT_UNITS = 96;
 const CLOUD_UNITS = 32;
 const CLOUD_COLUMNS = NEBULA_WIDTH_UNITS / CLOUD_UNITS;
 const CLOUD_ROWS = NEBULA_HEIGHT_UNITS / CLOUD_UNITS;
-const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
-const BAYER_SIDE = 4;
-const NEBULA_STEPS = 7;
 const NO_WRAP = 4096;
+const CHECKERED_SHARE = 0.2;
+const RIM_UNITS = 0.4;
 
-function dithered(value: number, column: number, row: number, steps: number): number {
-    const threshold = (BAYER[(row & BAYER_SIDE - 1) * BAYER_SIDE + (column & BAYER_SIDE - 1)] + 0.5) / BAYER.length;
-    return Math.min(1, Math.max(0, Math.floor(value * steps + threshold) / steps));
+type Tones = readonly number[];
+
+function banded(tones: Tones, level: number, x: number, y: number): number {
+    const at = Math.min(1, Math.max(0, level)) * tones.length, band = Math.min(tones.length - 1, Math.floor(at));
+    const checkered = (Math.floor(x * PIXELS_PER_UNIT) + Math.floor(y * PIXELS_PER_UNIT)) % 2 === 0;
+    return tones[at - band > 1 - CHECKERED_SHARE && checkered ? Math.min(tones.length - 1, band + 1) : band];
 }
 
-function nebula(name: string, seed: number, stops: readonly RampStop[], pixelsPerUnit: number): GlowArt {
+function nebula(name: string, seed: number, tones: Tones): FlatArt {
     return {
-        name, widthUnits: NEBULA_WIDTH_UNITS, heightUnits: NEBULA_HEIGHT_UNITS, headings: 1, frames: 1, pixelsPerUnit,
-        glowAt: () => (x, y) => {
+        name, widthUnits: NEBULA_WIDTH_UNITS, heightUnits: NEBULA_HEIGHT_UNITS, headings: 1, frames: 1,
+        colorAt: () => (x, y) => {
             const u = x / CLOUD_UNITS + CLOUD_COLUMNS, v = y / CLOUD_UNITS + CLOUD_ROWS;
             const bend = cloudNoise(u, v, CLOUD_COLUMNS, CLOUD_ROWS, 3, seed + 20) * 1.6;
             const cloud = cloudNoise(u + bend, v + bend * 0.6, CLOUD_COLUMNS, CLOUD_ROWS, 5, seed), dust = cloudNoise(u - bend, v, CLOUD_COLUMNS, CLOUD_ROWS, 4, seed + 40);
-            const density = Math.max(0, (cloud - 0.42) * 2.9) * (0.45 + Math.min(1, Math.max(0, (dust - 0.35) * 3)));
-            const level = dithered(Math.min(1, density), Math.floor(x * pixelsPerUnit), Math.floor(y * pixelsPerUnit), NEBULA_STEPS);
-            return {rgb: rampRgb(stops, level), alpha: 1};
+            const density = Math.max(0, (cloud - 0.38) * 2.3) * (0.45 + Math.min(1, Math.max(0, (dust - 0.35) * 3)));
+            return banded(tones, density, x, y);
         },
     };
 }
 
-export interface PlanetColors {
-    readonly dark: number;
-    readonly middle: number;
-    readonly light: number;
-    readonly rim: number;
-}
-
-function planet(name: string, radiusUnits: number, seed: number, stretch: number, colors: PlanetColors, ringed: boolean): GlowArt {
-    const sizeUnits = radiusUnits * (ringed ? 4 : 2.6);
+function planet(name: string, radiusUnits: number, seed: number, stretch: number, tones: Tones, ringed: boolean): FlatArt {
+    const sizeUnits = Math.ceil(radiusUnits * (ringed ? 3.8 : 2.1));
     return {
-        name, widthUnits: sizeUnits, heightUnits: ringed ? radiusUnits * 2.6 : sizeUnits, headings: 1, frames: 1,
-        glowAt: () => (x, y) => {
+        name, widthUnits: sizeUnits, heightUnits: Math.ceil(radiusUnits * 2.1), headings: 1, frames: 1,
+        colorAt: () => (x, y) => {
             const distance = Math.hypot(x, y) / radiusUnits, ringY = (y - x * 0.22) * 3.6, ringDistance = Math.hypot(x, ringY) / radiusUnits;
-            const inRing = ringed && ringDistance > 1.32 && ringDistance < 1.85 && Math.abs(ringDistance - 1.6) > 0.03, inFront = ringY > 0 || distance > 1;
-            const column = Math.floor(x * 4), row = Math.floor(y * 4);
-            if (inRing && inFront) return {rgb: mixedRgb(colors.middle, colors.light, dithered(0.5 - Math.abs(ringDistance - 1.5) + x / radiusUnits * -0.2, column, row, 4)), alpha: 1};
-            if (distance > 1) return {rgb: colors.rim, alpha: falloff(distance - 1, 0.26) * 0.28 * Math.max(0, 0.45 - (x + y) / radiusUnits * 0.5)};
-            const depth = Math.sqrt(1 - distance * distance), lit = Math.max(0, (-x * 0.55 - y * 0.6) / radiusUnits + depth * 0.5);
-            const surface = cloudNoise(x / radiusUnits * 2.4 / (0.4 + depth) + 32, y / radiusUnits * 2.4 * stretch + 32, NO_WRAP, NO_WRAP, 4, seed);
-            const level = dithered(lit * (0.6 + surface * 0.8), column, row, 6);
-            return {rgb: rampRgb([{at: 0, rgb: colors.dark}, {at: 0.5, rgb: colors.middle}, {at: 1, rgb: colors.light}], level), alpha: 1};
+            const inRing = ringed && ringDistance > 1.32 && ringDistance < 1.85 && Math.abs(ringDistance - 1.6) > 0.05;
+            if (inRing && (ringY > 0 || distance > 1)) return tones[ringDistance < 1.6 ? tones.length - 1 : tones.length - 2];
+            if (distance > 1) return undefined;
+            if (distance > 1 - RIM_UNITS / radiusUnits && x + y > 0) return tones[1];
+            const depth = Math.sqrt(1 - distance * distance), lit = (-x * 0.5 - y * 0.55) / radiusUnits + depth * 0.62;
+            const surface = cloudNoise(x / radiusUnits * 2 / (0.4 + depth) + 32, y / radiusUnits * 2 * stretch + 32, NO_WRAP, NO_WRAP, 3, seed);
+            return banded(tones, lit * 0.95 + (surface - 0.5) * 0.45 * Math.min(1, lit * 3), x, y);
         },
     };
 }
 
-function asteroid(name: string, sizeUnits: number, seed: number): GlowArt {
+function asteroid(name: string, sizeUnits: number, seed: number): FlatArt {
+    const radius = sizeUnits * 0.42;
     return {
         name, widthUnits: sizeUnits, heightUnits: sizeUnits, headings: 1, frames: 1,
-        glowAt: () => (x, y) => {
-            const radius = sizeUnits * 0.4, bump = cloudNoise(x / radius * 1.6 + 32, y / radius * 1.6 + 32, NO_WRAP, NO_WRAP, 3, seed), distance = Math.hypot(x, y * 1.2) / radius + (bump - 0.5) * 0.9;
-            if (distance > 1) return NOTHING;
-            const lit = 0.45 - (x + y) / radius * 0.32 + (hashed(Math.floor(x * 2), Math.floor(y * 2), seed) - 0.5) * 0.18;
-            return {rgb: mixedRgb(0x0e1220, 0x4c5674, Math.round(Math.min(1, Math.max(0, lit)) * 5) / 5), alpha: 1};
+        colorAt: () => (x, y) => {
+            const bump = cloudNoise(x / radius * 1.6 + 32, y / radius * 1.6 + 32, NO_WRAP, NO_WRAP, 2, seed), distance = Math.hypot(x, y * 1.2) / radius + (bump - 0.5) * 0.9;
+            if (distance > 1) return undefined;
+            const lit = -(x + y) / radius + (bump - 0.5) * 1.4;
+            return lit > 0.55 ? 0x465070 : lit > -0.35 ? 0x2a334c : 0x171c2e;
         },
     };
 }
 
-function star(name: string, reachUnits: number): GlowArt {
-    return {
-        name, widthUnits: reachUnits * 2, heightUnits: reachUnits * 2, headings: 1, frames: 1,
-        glowAt: () => (x, y): Glow => {
-            const near = Math.max(Math.abs(x), Math.abs(y)), off = Math.min(Math.abs(x), Math.abs(y));
-            return {rgb: 0xffffff, alpha: near < 0.25 ? 1 : off < 0.25 ? falloff(near, reachUnits) : 0};
-        },
-    };
-}
+const STAR_SMALL: FlatArt = {name: "starSmall", widthUnits: 0.5, heightUnits: 0.5, headings: 1, frames: 1, colorAt: () => () => 0xffffff};
+const STAR_LARGE: FlatArt = {
+    name: "starLarge", widthUnits: 1.5, heightUnits: 1.5, headings: 1, frames: 1,
+    colorAt: () => (x, y) => Math.max(Math.abs(x), Math.abs(y)) < 0.25 ? 0xffffff : Math.min(Math.abs(x), Math.abs(y)) < 0.25 ? 0x707880 : undefined,
+};
 
-const DEEP: readonly RampStop[] = [{at: 0, rgb: 0x070a16}, {at: 0.3, rgb: 0x0f1430}, {at: 0.65, rgb: 0x221a48}, {at: 1, rgb: 0x40265c}];
-const TEAL: readonly RampStop[] = [{at: 0, rgb: 0x050c14}, {at: 0.3, rgb: 0x081824}, {at: 0.65, rgb: 0x0c2c38}, {at: 1, rgb: 0x144448}];
-const EMBER: readonly RampStop[] = [{at: 0, rgb: 0x0c0810}, {at: 0.3, rgb: 0x1c0e1c}, {at: 0.65, rgb: 0x34161e}, {at: 1, rgb: 0x502420}];
-
-export const BACKDROPS: readonly GlowArt[] = [nebula("nebulaViolet", 5, DEEP, 4), nebula("nebulaTeal", 71, TEAL, 4), nebula("nebulaEmber", 137, EMBER, 4)];
-export const SKY_OBJECTS: readonly GlowArt[] = [
-    planet("planetViolet", 13, 3, 1, {dark: 0x080a18, middle: 0x1e2148, light: 0x484d84, rim: 0x5060c0}, false),
-    planet("planetTeal", 10, 9, 4.5, {dark: 0x050f16, middle: 0x14353e, light: 0x3a6c6a, rim: 0x309088}, true),
-    planet("planetEmber", 16, 27, 1.4, {dark: 0x0e080e, middle: 0x38191c, light: 0x643c34, rim: 0x90503c}, false),
-    asteroid("asteroidLarge", 9, 5), asteroid("asteroidSmall", 5, 17),
-    star("starSmall", 0.25), star("starLarge", 1.25),
+export const BACKDROPS: readonly FlatArt[] = [
+    nebula("nebulaViolet", 5, [0x070916, 0x0b0e20, 0x10112a, 0x171434, 0x1f183c]),
+    nebula("nebulaTeal", 71, [0x050a12, 0x07111a, 0x091922, 0x0b222a, 0x0e2b31]),
+    nebula("nebulaEmber", 137, [0x09070d, 0x100a12, 0x190d17, 0x22111a, 0x2c161c]),
+];
+export const SKY_OBJECTS: readonly FlatArt[] = [
+    planet("planetViolet", 13, 3, 1, [0x0c0e20, 0x1c1f46, 0x30356a, 0x4a508c], false),
+    planet("planetTeal", 10, 9, 4.5, [0x07141c, 0x113038, 0x1f4c50, 0x38706c], true),
+    planet("planetEmber", 16, 27, 1.4, [0x120a10, 0x2c1418, 0x482420, 0x68402f], false),
+    asteroid("asteroidLarge", 9, 5), asteroid("asteroidSmall", 5, 17), STAR_SMALL, STAR_LARGE,
 ];
