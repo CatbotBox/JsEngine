@@ -7,5 +7,6 @@ export interface PageHostContext {
 
 export interface PageHostFeature {
     unlock?(): void;
+    unlockOnceAllowed?(): void;
     install(context: PageHostContext): () => void;
 }

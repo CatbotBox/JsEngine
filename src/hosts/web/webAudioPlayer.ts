@@ -29,6 +29,10 @@ const INVALID_RATE = "a rate that is not a finite number > 0";
 const INVALID_LOOP = "a loop flag that is neither 0 nor 1";
 const INVALID_PAYLOAD = "a payload that is not an ArrayBuffer of the batch";
 const NOT_WAITING = -1;
+const RUNNING_CONTEXT = "running";
+
+function tellNobody(): void {
+}
 
 class ClipState {
     public buffer: WebAudioBuffer | undefined = undefined;
@@ -54,6 +58,9 @@ export class WebAudioPlayer {
     private readonly voices = new Map<number, VoiceState>();
     private readonly warnings = new Set<string>();
     private closed = false;
+    private locked = false;
+    private suspendedByGame = false;
+    private unlocked: () => void = tellNobody;
     private readonly warnResumeFailed = (error: unknown): void => this.warnOnce(`Audio could not resume: ${String(error)}`);
     private readonly warnSuspendFailed = (error: unknown): void => this.warnOnce(`Audio could not suspend: ${String(error)}`);
     private readonly warnCloseFailed = (error: unknown): void => this.warnOnce(`Audio could not close: ${String(error)}`);
@@ -68,11 +75,24 @@ export class WebAudioPlayer {
     }
 
     public resume(): void {
-        if (!this.closed) this.context.resume().catch(this.warnResumeFailed);
+        this.suspendedByGame = false;
+        if (this.locked) this.tryUnlock();
+        else if (!this.closed) this.context.resume().catch(this.warnResumeFailed);
+    }
+
+    public lockUntilAllowed(unlocked: () => void): void {
+        this.locked = true;
+        this.unlocked = unlocked;
+        this.tryUnlock();
+    }
+
+    public tryUnlock(): void {
+        if (this.locked && !this.closed) this.context.resume().then(this.finishUnlock, this.finishUnlock);
     }
 
     public suspend(): void {
-        if (!this.closed) this.context.suspend().catch(this.warnSuspendFailed);
+        this.suspendedByGame = true;
+        if (!this.closed && !this.locked) this.context.suspend().catch(this.warnSuspendFailed);
     }
 
     public play(reader: HostCommandReader): void {
@@ -116,6 +136,20 @@ export class WebAudioPlayer {
         this.stopAll();
         this.closed = true;
         this.context.close().catch(this.warnCloseFailed);
+    }
+
+    private readonly finishUnlock = (): void => {
+        if (!this.locked || this.closed || this.context.state !== RUNNING_CONTEXT) return;
+        this.locked = false;
+        for (const voice of this.voices.values()) this.startHeld(voice);
+        if (this.suspendedByGame) this.suspend();
+        this.unlocked();
+    };
+
+    private startHeld(voice: VoiceState): void {
+        const buffer = this.clips.get(voice.clip)?.buffer;
+        if (!voice.loop) this.voices.delete(voice.id);
+        else if (buffer !== undefined) this.start(voice, buffer);
     }
 
     private loadClip(reader: HostCommandReader): void {
@@ -166,7 +200,7 @@ export class WebAudioPlayer {
         const problem = this.voiceStateProblem(bus, gain, pan, rate, loop);
         if (problem !== undefined) return this.ignore(problem);
         const clip = this.clipState(clipId);
-        if (clip.failed) return;
+        if (clip.failed || (this.locked && loop !== LOOPING)) return;
         const previous = this.voices.get(id);
         if (previous !== undefined) this.release(previous);
         const voice = new VoiceState(id, clipId, bus, gain, pan, rate, loop === LOOPING);
@@ -292,6 +326,7 @@ export class WebAudioPlayer {
     }
 
     private start(voice: VoiceState, buffer: WebAudioBuffer): void {
+        if (this.locked) return;
         const context = this.context;
         const source = context.createBufferSource(), gainNode = context.createGain(), pannerNode = context.createStereoPanner();
         source.buffer = buffer;
