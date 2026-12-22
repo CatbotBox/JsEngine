@@ -1,9 +1,9 @@
-import {Light} from "./light";
+import {LightComponent} from "./lightComponent";
 import {POSITIONAL_LIGHTS_CAST_SHADOWS} from "./sceneLights";
 
 export const DEFAULT_LIGHT_RANGE = 10;
 
-export abstract class RangedLight extends Light {
+export abstract class RangedLight extends LightComponent {
     public castsShadows: boolean = POSITIONAL_LIGHTS_CAST_SHADOWS;
     private _range: number = DEFAULT_LIGHT_RANGE;
 
