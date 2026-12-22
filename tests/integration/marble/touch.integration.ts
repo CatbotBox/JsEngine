@@ -2,7 +2,7 @@ import {readFileSync} from "fs";
 import {join} from "path";
 import {GamepadAxis, GamepadButton, InputDevice, lastInputDeviceOf, PointerKind, TOUCH_CONTROLS_PAD, TouchControls, TouchGyroDirection, TouchGyroStick} from "../../../src/engine/input";
 import {MarblePhase} from "../../../demo/marble/generated/config";
-import {MarbleMenuAction} from "../../../demo/marble/scripts/menuComponents";
+import {MarbleMenuAction, TitlePage} from "../../../demo/marble/scripts/menuComponents";
 import {playFirstRoll} from "../../support/marble/levelRoutes";
 import {expect, finishMarbleTest, log} from "../../support/marble/report";
 import {progressStore, startCellsMarble} from "../../support/marble/session";
@@ -38,6 +38,9 @@ async function checkTouchPlay(session: MarbleSession): Promise<void> {
     const {driver} = session, config = driver.config;
     expect(await driver.titleLoaded(), "the game opens on the title");
     driver.connectTouchControls();
+    expect(driver.click(driver.button(MarbleMenuAction.OpenLevels), PointerKind.Touch) && driver.titlePage() === TitlePage.Levels, "tapping Levels opens the Levels page");
+    expect(driver.click(driver.button(MarbleMenuAction.CloseLevels), PointerKind.Touch) && driver.titlePage() === TitlePage.Front, "tapping Back returns to the front page");
+    expect(driver.click(driver.button(MarbleMenuAction.OpenLevels), PointerKind.Touch), "tapping Levels opens the Levels page again");
     expect(driver.click(driver.button(MarbleMenuAction.StartLevel, FIRST_LEVEL), PointerKind.Touch) && await driver.levelLoaded(), "tapping the first level's row starts it");
     expect(lastInputDeviceOf(session.world) === InputDevice.Touch, "the tap makes touch the last used device");
     driver.tiltStick(GamepadAxis.LeftY, FULL_PUSH_FORWARD, TOUCH_CONTROLS_PAD);
@@ -56,7 +59,9 @@ async function checkTouchPlay(session: MarbleSession): Promise<void> {
     expect(driver.click(driver.button(MarbleMenuAction.NextLevel), PointerKind.Touch) && await driver.levelLoaded() && driver.state.levelIndex === LANES_LEVEL, "tapping Next level on the results starts the next level");
     driver.tapPad(GamepadButton.Start, TOUCH_CONTROLS_PAD);
     driver.settleMenu();
-    expect(driver.click(driver.button(MarbleMenuAction.LevelSelect), PointerKind.Touch) && await driver.titleLoaded(), "tapping Level select on the pause menu returns to the title");
+    expect(driver.click(driver.button(MarbleMenuAction.LevelSelect), PointerKind.Touch) && await driver.titleLoaded() && driver.titlePage() === TitlePage.Levels, "tapping Level select on the pause menu returns to the Levels page");
+    expect(driver.click(driver.button(MarbleMenuAction.CloseLevels), PointerKind.Touch) && driver.titlePage() === TitlePage.Front, "tapping Back returns to the front page");
+    expect(driver.click(driver.button(MarbleMenuAction.Play), PointerKind.Touch) && await driver.levelLoaded() && driver.state.levelIndex === LANES_LEVEL, "tapping Continue plays the level just left");
 }
 
 async function main(): Promise<void> {

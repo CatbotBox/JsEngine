@@ -135,7 +135,7 @@ async function retry(driver: MarbleDriver): Promise<boolean> {
 
 async function openSettingsFromTitle(session: MarbleSession): Promise<boolean> {
     const {driver} = session;
-    if (!await driver.titleLoaded()) return false;
+    if (!await driver.titleLoaded() || !driver.openFrontPage()) return false;
     while (driver.focusedButton()?.action !== MarbleMenuAction.OpenSettings) driver.press(Key.Down);
     driver.press(Key.Enter);
     driver.settleMenu();

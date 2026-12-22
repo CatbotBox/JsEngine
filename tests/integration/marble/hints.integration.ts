@@ -1,5 +1,6 @@
 import {GamepadAxis, GamepadButton, Key, TOUCH_CONTROLS_PAD} from "../../../src/engine/input";
 import type {HintText} from "../../../demo/marble/generated/config";
+import {TitlePage} from "../../../demo/marble/scripts/menuComponents";
 import type {MarbleDriver} from "../../support/marble/driver";
 import {playFirstRoll} from "../../support/marble/levelRoutes";
 import {panelArea} from "../../support/marble/panels";
@@ -47,11 +48,29 @@ async function checkTitleHints(session: MarbleSession): Promise<void> {
     driver.tapPad(GamepadButton.DPadDown);
     expect(showsOnly(session, hints.title, "pad"), `a D-pad press switches the title to the pad hint ("${hints.title.pad}")`);
     expect(panelArea(session.world, TITLE_PANEL).width === keysWidth, `the title panel keeps its width with the pad hint (${panelArea(session.world, TITLE_PANEL).width} vs ${keysWidth})`);
-    touchEmptySpot(driver);
-    expect(showsOnly(session, hints.title, "touch"), `a touch switches the title to the touch hint ("${hints.title.touch}")`);
+    driver.tapPad(UNUSED_PAD_BUTTON, TOUCH_CONTROLS_PAD);
+    expect(showsOnly(session, hints.title, "touch"), `a touch control press switches the title to the touch hint ("${hints.title.touch}")`);
     expect(panelArea(session.world, TITLE_PANEL).width === keysWidth, "the title panel keeps its width with the touch hint");
     driver.press(Key.Up);
     expect(showsOnly(session, hints.title, "keys"), "a key press switches the title back to the key hint");
+
+    log("--- the Levels page has its own hint, following the last device too");
+    expect(driver.openLevelsPage() && driver.openFrontPage(), "Esc leaves the Levels page with Levels focused");
+    touchEmptySpot(driver);
+    expect(driver.titlePage() === TitlePage.Levels, "a tap outside the front page buttons confirms the focused Levels as Enter does");
+    driver.press(Key.Up);
+    expect(showsOnly(session, hints.levels, "keys") && !session.screen().includes(hints.title.keys), `the Levels page swaps in its key hint ("${hints.levels.keys}")`);
+    const levelsWidth = panelArea(session.world, TITLE_PANEL).width;
+    driver.tapPad(GamepadButton.DPadDown);
+    expect(showsOnly(session, hints.levels, "pad"), `a D-pad press switches the Levels page to the pad hint ("${hints.levels.pad}")`);
+    expect(panelArea(session.world, TITLE_PANEL).width === levelsWidth, `the Levels page keeps its width with the pad hint (${panelArea(session.world, TITLE_PANEL).width} vs ${levelsWidth})`);
+    touchEmptySpot(driver);
+    expect(showsOnly(session, hints.levels, "touch"), `a touch switches the Levels page to the touch hint ("${hints.levels.touch}")`);
+    expect(driver.onTitle && driver.titlePage() === TitlePage.Levels, "a tap outside the level rows starts no level");
+    expect(panelArea(session.world, TITLE_PANEL).width === levelsWidth, "the Levels page keeps its width with the touch hint");
+    driver.press(Key.Up);
+    expect(showsOnly(session, hints.levels, "keys"), "a key press switches the Levels page back to the key hint");
+    expect(driver.openFrontPage() && showsOnly(session, hints.title, "keys"), "back on the front page its own hint returns");
 }
 
 async function checkPlayHints(session: MarbleSession): Promise<void> {

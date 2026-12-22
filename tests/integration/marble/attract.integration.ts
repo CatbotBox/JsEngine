@@ -4,12 +4,14 @@ import {Key} from "../../../src/engine/input";
 import {Vec} from "../../../src/engine/math";
 import {MemorySaveDataStore} from "../../../src/engine/saveData";
 import {LocalPosition, LocalRotation} from "../../../src/engine/translation";
+import {formatHudText} from "../../../src/engine/ui";
 import {MarbleAttractRuns, MarblePhase} from "../../../demo/marble/generated/config";
 import {attractPlaybackOf} from "../../../demo/marble/scripts/attractPlayback";
 import {AttractMarble} from "../../../demo/marble/scripts/components";
 import {ghostTrackOf, placeOnTrack} from "../../../demo/marble/scripts/ghostTrack";
 import type {GhostTrack} from "../../../demo/marble/scripts/ghostTrack";
-import {MarbleMenuAction} from "../../../demo/marble/scripts/menuComponents";
+import {MarbleMenuAction, TitlePage} from "../../../demo/marble/scripts/menuComponents";
+import {LEVEL_NUMBER_OFFSET} from "../../../demo/marble/scripts/levels";
 import {FRAME_MS} from "../../support/marble/driver";
 import {shadowOf} from "../../support/marble/effects";
 import {fitsScreen, panelArea} from "../../support/marble/panels";
@@ -86,7 +88,8 @@ async function checkReplay(): Promise<void> {
     expect(attract.playing && attract.runIndex === FIRST_RUN && attractMarbleOf(world).shown, "the first recorded run starts once the title is idle");
     const wakeHint = driver.config.hints.attract.keys;
     let text = session.screen();
-    expect(text.includes(wakeHint) && !text.includes(driver.config.levels[FIRST_LEVEL].name), "the title panel folds to its heading and a wake hint");
+    const playDetail = formatHudText(driver.config.title.playDetailText, {number: FIRST_LEVEL + LEVEL_NUMBER_OFFSET, name: driver.config.levels[FIRST_LEVEL].name});
+    expect(text.includes(wakeHint) && !text.includes(playDetail) && !text.includes(driver.config.title.playLabel), "the title panel folds to its heading and a wake hint");
     expect(fitsScreen(panelArea(world, TITLE_PANEL), CELLS_SIZE.columns, CELLS_SIZE.rows), "the folded panel lies inside 80x24");
     const expected = Vec.alloc3();
     let previous = attractMarbleOf(world), travelled = 0, rolled = 0, matched = true, shadowNear = true;
@@ -119,17 +122,35 @@ async function checkReplay(): Promise<void> {
     driver.step(WAKE_FRAMES);
     text = session.screen();
     expect(!attract.playing && !attractMarbleOf(world).shown && session.platform.quitCount === NO_QUITS, "Esc during the replay wakes the title without quitting");
-    expect(text.includes(driver.config.levels[FIRST_LEVEL].name) && !text.includes(wakeHint), "the whole title panel comes back");
-    const focused = driver.focusedButton();
-    expect(focused?.action === MarbleMenuAction.StartLevel && focused.levelIndex === FIRST_LEVEL, "the level focused before the replay is focused again");
+    expect(text.includes(playDetail) && text.includes(driver.config.title.playLabel) && !text.includes(wakeHint), "the whole title panel comes back");
+    expect(driver.focusedButton()?.action === MarbleMenuAction.Play, `Play, focused before the replay, is focused again (${driver.focusedButton()?.action})`);
     driver.step(framesUntilAttract(session));
     expect(attract.playing && attract.runIndex === SECOND_RUN, "the next replay goes on with the following run");
     driver.tap(Key.Enter);
     driver.step(WAKE_FRAMES);
     expect(!attract.playing && driver.state.phase === MarblePhase.Title, "Enter during the replay only wakes the title");
     driver.press(Key.Enter);
-    expect(await driver.levelLoaded(), "Enter after waking starts the focused level");
+    expect(await driver.levelLoaded() && driver.state.levelIndex === FIRST_LEVEL, "Enter after waking plays the first level");
     expect(!attractMarbleOf(world).shown, "no replayed marble is left on the level");
+    world.stop();
+}
+
+async function checkReplayOverLevels(): Promise<void> {
+    log("--- the replay also starts over the Levels page and wakes back to it");
+    const session = await startCellsMarble(new MemorySaveDataStore()), {driver, world} = session;
+    expect(await driver.titleLoaded() && driver.openLevelsPage(), "the Levels page opens");
+    const attract = attractPlaybackOf(world), firstRow = driver.config.levels[FIRST_LEVEL].name;
+    driver.step(framesUntilAttract(session));
+    const wakeHint = driver.config.hints.attract.keys;
+    let text = session.screen();
+    expect(attract.playing && text.includes(wakeHint) && !text.includes(firstRow), "the Levels page folds away for the replay");
+    expect(fitsScreen(panelArea(world, TITLE_PANEL), CELLS_SIZE.columns, CELLS_SIZE.rows), "the folded panel lies inside 80x24");
+    driver.tap(Key.Escape);
+    driver.step(WAKE_FRAMES);
+    text = session.screen();
+    const focused = driver.focusedButton();
+    expect(!attract.playing && driver.titlePage() === TitlePage.Levels && text.includes(firstRow) && text.includes(driver.config.hints.levels.keys), "Esc wakes the title back on the Levels page");
+    expect(focused?.action === MarbleMenuAction.StartLevel && focused.levelIndex === FIRST_LEVEL && session.platform.quitCount === NO_QUITS, "the level focused before the replay is focused again");
     world.stop();
 }
 
@@ -147,6 +168,7 @@ async function checkPixels(): Promise<void> {
 
 async function main(): Promise<void> {
     await checkReplay();
+    await checkReplayOverLevels();
     await checkPixels();
     finishMarbleTest("marble attract");
 }

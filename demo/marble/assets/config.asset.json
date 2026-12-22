@@ -79,7 +79,12 @@
       "buttonColor": "textColor",
       "setHeadingText": "string",
       "setLockedText": "string",
-      "blankRowColor": "textColor"
+      "blankRowColor": "textColor",
+      "playLabel": "string",
+      "continueLabel": "string",
+      "playDetailText": "string",
+      "levelsDetailText": "string",
+      "backDetailText": "string"
     },
     "ResultTexts": {
       "runText": "string",
@@ -115,6 +120,7 @@
       "pause": "HintText",
       "results": "HintText",
       "title": "HintText",
+      "levels": "HintText",
       "settings": "HintText",
       "records": "HintText",
       "panel": "HintText",
@@ -631,6 +637,11 @@
       "title": {
         "keys": "Arrows: choose   Enter: select   Esc: quit",
         "pad": "D-pad: choose   A: select",
+        "touch": "Tap a button to choose"
+      },
+      "levels": {
+        "keys": "Arrows: choose   Left/Right: world   Esc: back",
+        "pad": "D-pad: choose and change world   B: back",
         "touch": "Tap a level to play   Tap the world name for more"
       },
       "settings": {
@@ -762,7 +773,7 @@
       "lockedColor": {
         "palette": 8
       },
-      "settingsDetailText": "Volume, tilt, effects, screen and saved progress",
+      "settingsDetailText": "Volume, tilt, effects and saved progress",
       "gemsText": "{gems}/{total}",
       "gemTotalText": "Gems {gems}/{total}",
       "allGemsColor": "#ff4fd8",
@@ -773,7 +784,12 @@
       "setLockedText": "Clear {level} to open {set}",
       "blankRowColor": {
         "palette": 0
-      }
+      },
+      "playLabel": "Play",
+      "continueLabel": "Continue",
+      "playDetailText": "Next: {number} {name}",
+      "levelsDetailText": "Cleared {cleared}/{count}   Gems {gems}/{total}",
+      "backDetailText": "Back to the title menu"
     },
     "results": {
       "runText": "Time {time} s   Falls {falls}",
