@@ -49,6 +49,7 @@ const OPTIONS = {
 const PARENT_SEGMENT = "..";
 const TERMINAL_TARGET = "terminal" satisfies EditTarget;
 const WEB_TARGET = "web" satisfies EditTarget;
+const WINDOW_TARGET = "window" satisfies EditTarget;
 const ENGINE_DRAWN_EDITOR = "the engine-drawn editor (--app or --target terminal)";
 const TLS_CERT_OPTION = "tls-cert";
 const TLS_KEY_OPTION = "tls-key";
@@ -71,7 +72,7 @@ interface EditedProjectPaths {
     readonly nestedOrNone: string | undefined;
 }
 
-interface EditorLaunch {
+export interface EditorLaunch {
     readonly page: string;
     readonly siteProject?: string;
 }
@@ -108,6 +109,10 @@ function editorAppLaunch(target: HostTarget, requestedBackend: string | undefine
     const defaults = declaredTargetDefaults(app, target);
     const sitePage = projectPagePath(app, backendFor(target, requestedBackend, defaults.backend), defaults.pixelScale);
     return {page: withQueryParameter(withProjectQuery(sitePage, projects.editedOrNone), NESTED_PROJECT_PARAMETER, projects.nestedOrNone), siteProject: app};
+}
+
+export function editorAppWindowLaunchFor(projectOption: string, requestedBackend: string): EditorLaunch {
+    return editorAppLaunch(WINDOW_TARGET, requestedBackend, {editedOrNone: serverProjectPath(projectFolderOf(projectOption)), nestedOrNone: undefined});
 }
 
 function regenerateEditorApp(): void {
@@ -242,7 +247,7 @@ export async function editCommand(args: readonly string[]): Promise<CommandResul
     if (!app) warnDomEditorOutdated();
     const {page, siteProject} = app ? editorAppLaunch(target, options.value("backend"), projects) : domEditorLaunch(options.value("backend"), editedProjectPath);
     const build = !options.flag("no-build");
-    if (target === "window") {
+    if (target === WINDOW_TARGET) {
         const smoke = options.flag("smoke"), screenshot = options.value("screenshot"), flows = options.value("flows"), smokeSteps = options.value("smoke-steps");
         return await launchWindow({page, build, project: siteProject, smoke, screenshot, flows, smokeSteps, devicePixelRatio: devicePixelRatioOf(options), sharing});
     }

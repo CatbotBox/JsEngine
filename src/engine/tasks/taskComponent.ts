@@ -14,6 +14,8 @@ export interface TaskContext<Result> {
 export const NO_RESULTS = 0;
 
 export abstract class TaskComponent<Result = unknown> extends Component {
+    static readonly acceptsSynchronousRuns: boolean = false;
+
     public state: TaskState = "queued";
     public result: Result | undefined = undefined;
     public error: unknown = undefined;

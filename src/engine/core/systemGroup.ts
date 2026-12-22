@@ -39,6 +39,10 @@ export abstract class SystemGroup extends System {
         return false;
     }
 
+    public resimulatesTicks(): boolean {
+        return false;
+    }
+
     protected updatedByParent(): boolean {
         return true;
     }

@@ -150,6 +150,17 @@ describe("world worker protocol", () => {
         expect(isPageToWorldMessage({type: "resize", surface: {kind: "pixels", widthPx: "64", heightPx: 32}})).toBe(false);
     });
 
+    test("init may say how its host runs the world, free running or polled, and a polled world's host sends triggers", () => {
+        expect(isPageToWorldMessage({...INIT, runMode: {kind: "freeRunning"}})).toBe(true);
+        expect(isPageToWorldMessage({...INIT, runMode: {kind: "polled", repeat: "once"}})).toBe(true);
+        expect(isPageToWorldMessage({...INIT, runMode: {kind: "polled", repeat: "untilRemoved"}})).toBe(true);
+        expect(isPageToWorldMessage({...INIT, runMode: {kind: "polled"}})).toBe(false);
+        expect(isPageToWorldMessage({...INIT, runMode: {kind: "synchronous", repeat: "once"}})).toBe(false);
+        expect(isPageToWorldMessage({...INIT, runMode: "polled"})).toBe(false);
+        expect(isPageToWorldMessage({type: "trigger"})).toBe(true);
+        expect(isWorldToPageMessage({type: "trigger"})).toBe(false);
+    });
+
     test("init may carry the page's query string, and the worker's page connection exposes it", async () => {
         expect(isPageToWorldMessage({...INIT, query: JOIN_QUERY})).toBe(true);
         expect(isPageToWorldMessage({...INIT, query: NO_QUERY})).toBe(true);
