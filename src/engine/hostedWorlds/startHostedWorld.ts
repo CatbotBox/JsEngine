@@ -30,7 +30,7 @@ export function startHostedWorld(world: World, writer: EntityWriteOptions, entit
     if (refusal !== undefined) throw new Error(`startHostedWorld on ${entityLabel(world, entity)}: ${refusal}`);
     const clock = mode.kind === "synchronous" ? ChildClock.ParentFrames : ChildClock.Own;
     const task = new HostedWorldTask(child, () => world.platform.now(), clock);
-    addOrReplaceComponent(writer, entity, new HostedWorld(child));
     startTaskInMode(world, writer, entity, task, mode);
+    addOrReplaceComponent(writer, entity, new HostedWorld(child));
     return task;
 }
