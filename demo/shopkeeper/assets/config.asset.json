@@ -121,6 +121,7 @@
       "restock": "HintText",
       "daySummary": "HintText",
       "evening": "HintText",
+      "upgrades": "HintText",
       "title": "HintText",
       "pause": "HintText",
       "howToPlay": "HintText",
@@ -275,6 +276,12 @@
       "riseUnits": "number",
       "shop": "UnitsOffset",
       "evening": "UnitsOffset"
+    },
+    "TouchLayoutConfig": {
+      "stockListHeight": "number",
+      "tallestStockRow": "number",
+      "shortestStockRow": "number",
+      "tabPaddingY": "number"
     }
   },
   "schema": {
@@ -328,6 +335,8 @@
       "DecorSlot"
     ],
     "goalToast": "GoalToastConfig",
+    "touchLayout": "TouchLayoutConfig",
+    "repeatGuardMs": "number",
     "howToPlay": "HowToPlayConfig"
   },
   "fields": {
@@ -944,6 +953,11 @@
         "pad": "D-PAD: choose   SOUTH: buy or select",
         "touch": "Tap an upgrade to buy it, or a button"
       },
+      "upgrades": {
+        "keys": "Spend on upgrades, or save for the deed:",
+        "pad": "Spend on upgrades, or save for the deed:",
+        "touch": "Tap an upgrade to buy it, or save for the deed:"
+      },
       "title": {
         "keys": "Up/Down: choose   Left/Right: difficulty\nEnter: select   Esc: quit",
         "pad": "D-PAD U/D: choose   D-PAD L/R: difficulty\nSOUTH: select   EAST: quit",
@@ -1431,6 +1445,13 @@
         "y": 0
       }
     },
+    "touchLayout": {
+      "stockListHeight": 10.5,
+      "tallestStockRow": 2,
+      "shortestStockRow": 1.5,
+      "tabPaddingY": 0.5
+    },
+    "repeatGuardMs": 400,
     "howToPlay": {
       "prefab": {
         "path": "prefabs/howToPlay.prefab.json"

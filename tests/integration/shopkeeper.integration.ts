@@ -22,7 +22,7 @@ import {AnsiCellPresenter, nodePlatform} from "../../src/hosts/terminal";
 import {TerminalScreen} from "../support/terminalScreen";
 import {SHOPKEEPER_PROJECT, startCellsDemo} from "../support/demoProjects";
 import {CoachTip, EVERY_COACH_TIP} from "../../demo/shopkeeper/scripts/coaching";
-import {Customer, CustomerMood, ShelfItem, ShopDaySummary, ShopDecorButton, ShopDecorPiece, ShopEffect, ShopEmote, ShopMenuAction, ShopMenuButton, ShopPauseMenu, ShopSalePopup, ShopSettings, ShopTitle, ShopUi, ShopUpgradeButton, ShopUpgradeDecor, ShopVolume, ShopVolumeSlider} from "../../demo/shopkeeper/scripts/components";
+import {Customer, CustomerMood, ShelfItem, ShopDaySummary, ShopDecorButton, ShopDecorPiece, ShopEffect, ShopEmote, ShopMenuAction, ShopMenuButton, ShopPauseMenu, ShopSalePopup, ShopSettings, ShopTitle, ShopTouchButton, ShopTouchPlace, ShopUi, ShopUpgradeButton, ShopUpgradeDecor, ShopVolume, ShopVolumeSlider} from "../../demo/shopkeeper/scripts/components";
 import {chosenDecorOf} from "../../demo/shopkeeper/scripts/shopDecor";
 import {customersPerDayOf, highestPriceFactorOf, isRushOrder, NO_EVENT, NO_ITEM, restockCostOf, rollDay, usualRestockCostOf} from "../../demo/shopkeeper/scripts/shopEvents";
 import {SHOP_SCENE_FILE, TITLE_SCENE_FILE} from "../../demo/shopkeeper/scripts/shopFlow";
@@ -175,6 +175,11 @@ const FULLSCREEN_OFF_LABEL = "Fullscreen: off";
 const RESET_WARNING = "Reset records?";
 const UNKNOWN_GOAL = "a goal from later";
 const GOAL_REACHED = "Goal reached:";
+const GIVE_UP_LABEL = "End the old shop?";
+const SMALLEST_TOUCH_ROWS = 1.5;
+const MOST_UPGRADES_OFFERED = 7;
+const MASHED_PRESSES = 1200;
+const MASHED_KEYS: readonly Key[] = [Key.Enter, Key.Enter, Key.Escape, Key.S, Key.A, Key.R, Key.B, Key.Up, Key.Down, Key.Left, Key.Right];
 const STATUS_ROW_Y = 0;
 const RESET_DONE = "Records cleared.";
 const SWITCHABLE = true;
@@ -838,7 +843,7 @@ async function checkUpgradesAndEvents(): Promise<void> {
     refuseUntil(shop, ShopPhase.DayOver);
     const summary = new EntityQuery(shop.world, [ShopDaySummary]).getSingleton({summary: ShopDaySummary}).summary;
     const evening = shop.screen.text(), feedback = component(shop, summary.feedback, UiText), rentMessage = `Paid ${normal.rent.firstDayGold}g rent.`;
-    expect(feedback.text === NO_NOTICE && shop.state().message === rentMessage, "the evening opens with an empty feedback line, and the rent paid shows in the message strip alone");
+    expect(feedback.text === NO_NOTICE && shop.state().message === rentMessage, "the evening opens with an empty feedback line, and the summary alone names the rent paid");
     const openUpgrades = config.upgrades.filter(upgrade => upgrade.requires === undefined), lockedUpgrades = config.upgrades.filter(upgrade => upgrade.requires !== undefined);
     expect(evening.includes(UPGRADES_TITLE) && openUpgrades.every(upgrade => evening.includes(`${upgrade.cost}g  ${upgrade.name}: ${upgrade.description}`))
         && lockedUpgrades.every(upgrade => !evening.includes(` ${upgrade.name}: `)) && evening.includes(NOTHING_OWNED),
@@ -863,18 +868,24 @@ async function checkUpgradesAndEvents(): Promise<void> {
     expect(shop.state().upgrades.join() === TEA_KETTLE && shop.state().gold === UPGRADE_BUDGET_GOLD - kettle.cost && shop.state().ledger.at(-1) === `Bought ${TEA_KETTLE} for ${kettle.cost}g.`
         && feedback.text === shop.state().ledger.at(-1) && playsOf(audio, RESTOCK_SOUND_FILE) === 1, "Enter buys the focused upgrade: the gold goes down, the ledger and the feedback line record it and the restock sound plays");
     expect(focusedLabel(shop).includes(` ${DISPLAY_RUG}: `), "buying the last upgrade in the list moves the focus to the new last one");
-    const beforeSign = shop.screen.text();
+    const beforeSign = shop.screen.text(), waitOutGuard = () => shop.step(framesFor(config.repeatGuardMs));
+    shop.tap(Key.Enter);
+    expect(shop.state().upgrades.join() === TEA_KETTLE, "a second Enter right after a purchase does not buy the upgrade that moved into its place");
+    waitOutGuard();
     shop.tap(Key.Up);
     shop.tap(Key.Enter);
+    waitOutGuard();
     expect(shop.state().upgrades.includes(SHOP_SIGN) && [PAINTED_SIGN, ARCANE_SUPPLIER].every(name => !beforeSign.includes(` ${name}: `) && shop.screen.text().includes(` ${name}: `)),
         `Up and Enter buy the Shop sign, and only then are the ${PAINTED_SIGN} and the ${ARCANE_SUPPLIER} that require it offered`);
     shop.tapPad(GamepadButton.DPadUp);
     const afterPadUp = focusedLabel(shop);
     shop.tapPad(GamepadButton.DPadDown);
     shop.tapPad(GamepadButton.South);
+    waitOutGuard();
     const afterPad = [TEA_KETTLE, SHOP_SIGN, BIGGER_SHELVES];
     expect(afterPadUp.includes(` ${ARCANE_SUPPLIER}: `) && shop.state().upgrades.join() === afterPad.join() && shop.state().gold === UPGRADE_BUDGET_GOLD - upgradesSpentOn(config, afterPad), "the D-pad moves between the upgrades and South buys one");
     tapOn(shop, upgradeRow(shop, HERB_SUPPLIER));
+    waitOutGuard();
     shop.click(upgradeRow(shop, SMITHY_CONTRACT));
     const bought = [...afterPad, HERB_SUPPLIER, SMITHY_CONTRACT], owned = config.upgrades.filter(upgrade => bought.includes(upgrade.name)).map(upgrade => upgrade.name);
     expect(shop.state().upgrades.join() === bought.join() && shop.state().gold === UPGRADE_BUDGET_GOLD - upgradesSpentOn(config, bought), "a tap and a click buy upgrades too");
@@ -1924,6 +1935,170 @@ async function checkLateRent(): Promise<void> {
     shop.world.stop();
 }
 
+interface TouchTarget {
+    readonly label: string;
+    readonly rect: UiRect;
+}
+
+function touchTargets(shop: Shop): TouchTarget[] {
+    const targets: TouchTarget[] = [];
+    new EntityQuery(shop.world, [ShopTouchButton, UiRect, UiText]).stream({read: {rect: UiRect, text: UiText}}).forEach(({rect, text}) => {
+        targets.push({label: text.text.trim(), rect: {...rect} as UiRect});
+    });
+    return targets;
+}
+
+function expectTouchable(shop: Shop, place: string): void {
+    const targets = touchTargets(shop);
+    const small = targets.filter(({rect}) => rect.height < SMALLEST_TOUCH_ROWS);
+    const outside = targets.filter(({rect}) => rect.x < 0 || rect.y < 0 || rect.x + rect.width > SIZE.columns || rect.y + rect.height > SIZE.rows);
+    const covered = targets.filter((target, index) => targets.some((other, otherIndex) => index !== otherIndex && overlaps(target.rect, other.rect)));
+    const wrong = [...new Set([...small, ...outside, ...covered])].map(({label}) => label);
+    expect(targets.length > 0 && wrong.length === 0, `by touch every button of ${place} is at least ${SMALLEST_TOUCH_ROWS} rows high, on the 80x24 screen and clear of the others (${wrong.join(", ")})`);
+}
+
+async function checkTouchLayout(): Promise<void> {
+    const shop = await openGame(veteranStore());
+    shop.step(SETTLE_FRAMES);
+    const quit = shop.menuButton(ShopMenuAction.Quit), restingRows = component(shop, quit, UiRect).height;
+    shop.touchAt(TITLE_WALL_X, TITLE_WALL_Y);
+    shop.step(SETTLE_FRAMES);
+    expectTouchable(shop, "the title");
+    for (const [action, place] of [[ShopMenuAction.HowToPlay, "How to play"], [ShopMenuAction.Goals, "Goals"], [ShopMenuAction.Settings, "Settings"]] as const) {
+        shop.touch(shop.menuButton(action));
+        shop.step(SETTLE_FRAMES);
+        expectTouchable(shop, place);
+        shop.touch(shop.menuButton(ShopMenuAction.ClosePage));
+        shop.step(SETTLE_FRAMES);
+    }
+    shop.tap(Key.Down);
+    shop.step(SETTLE_FRAMES);
+    expect(component(shop, quit, UiRect).height === restingRows, "a key press gives the title its usual button size back");
+
+    shop.touch(shop.menuButton(ShopMenuAction.NewShop));
+    expect(await shop.enterScene(SHOP_SCENE_FILE) && shop.waitFor(ShopPhase.Haggling), "a touch that brings the bigger buttons still presses the button under it");
+    const config = shop.world.resources.get(ShopConfig), ui = shop.shopUi();
+    shop.step(SETTLE_FRAMES);
+    expectTouchable(shop, "the shop");
+    expect(component(shop, ui.today, ShopTouchPlace).applied && component(shop, ui.today, UiOffset).anchorY === 0, "on a short screen the day's news moves clear of the tall Stock list");
+    shop.touch(ui.pauseButton);
+    shop.step(SETTLE_FRAMES);
+    expect(shop.paused(), "a touch on Pause pauses the shop");
+    shop.touch(shop.menuButton(ShopMenuAction.Resume));
+    shop.touch(ui.refuseButton);
+    refuseUntil(shop, ShopPhase.DayOver);
+    shop.touchAt(TITLE_WALL_X, TITLE_WALL_Y);
+    shop.state().upgrades = [SHOP_SIGN];
+    shop.step(SETTLE_FRAMES);
+    expect(availableUpgradesOf(config, shop.state()).length === MOST_UPGRADES_OFFERED, `the Shop sign brings the evening to ${MOST_UPGRADES_OFFERED} upgrades`);
+    expectTouchable(shop, "the fullest evening");
+    expect(shop.screen.text().includes(config.hints.upgrades.touch) && !shop.world.entityManager.isEnabled(ui.statusBar), "by touch the evening says to tap an upgrade and covers the HUD");
+    shop.world.stop();
+}
+
+async function checkEveningStrip(): Promise<void> {
+    const shop = await openShop(veteranStore(), ShopMenuAction.NewShop), ui = shop.shopUi(), shown = (entity: Entity) => shop.world.entityManager.isEnabled(entity);
+    const openShown = shown(ui.messageBar) && shown(ui.pauseButton);
+    refuseUntil(shop, ShopPhase.DayOver);
+    shop.step(SETTLE_FRAMES);
+    const summary = new EntityQuery(shop.world, [ShopDaySummary]).getSingleton({summary: ShopDaySummary}).summary;
+    expect(openShown && !shown(ui.messageBar) && !shown(ui.pauseButton) && shown(ui.statusBar) && !shop.screen.text().includes(shop.state().message),
+        "the evening hides the message strip and the Pause button behind it, and keeps the HUD");
+    shop.tap(Key.Escape);
+    expect(shop.world.resources.get(UiFocus).focused === summary.backButton && shop.state().phase === ShopPhase.DayOver, "Esc in the evening moves to Back to title");
+    shop.tap(Key.Enter);
+    expect(await shop.enterScene(TITLE_SCENE_FILE), "Enter then goes back to the title");
+    shop.world.stop();
+}
+
+async function checkGivingUpShop(): Promise<void> {
+    const shop = await openShop(veteranStore(), ShopMenuAction.NewShop), config = shop.world.resources.get(ShopConfig), day = OLDER_SAVE_DAY;
+    refuseUntil(shop, ShopPhase.DayOver);
+    shop.state().day = day - 1;
+    shop.tap(Key.Enter);
+    shop.waitFor(ShopPhase.Haggling);
+    shop.tap(Key.Escape);
+    moveTo(shop, ShopMenuAction.BackToTitle);
+    shop.tap(Key.Enter);
+    await shop.enterScene(TITLE_SCENE_FILE);
+    const label = () => component(shop, shop.menuButton(ShopMenuAction.NewShop), UiText).text, usualLabel = label();
+    moveTo(shop, ShopMenuAction.NewShop);
+    shop.tap(Key.Enter);
+    const askedLabel = label();
+    shop.tap(Key.Enter);
+    expect(askedLabel === GIVE_UP_LABEL && !await shop.enterScene(SHOP_SCENE_FILE), "New shop asks before it replaces a saved shop, and a double press does not answer");
+    shop.tap(Key.Up);
+    expect(label() === usualLabel && shop.focusedMenuAction() === ShopMenuAction.Continue, "moving away takes the question back");
+    shop.tap(Key.Down);
+    shop.tap(Key.Enter);
+    shop.step(framesFor(config.repeatGuardMs));
+    shop.tap(Key.Enter);
+    expect(await shop.enterScene(SHOP_SCENE_FILE) && shop.state().day === FIRST_DAY, "a second press then opens a new shop");
+    shop.world.stop();
+}
+
+async function leaveAndContinue(shop: Shop): Promise<boolean> {
+    if (shop.state().phase !== ShopPhase.DayOver) shop.tap(Key.Escape);
+    if (shop.state().phase !== ShopPhase.DayOver && !shop.paused()) return false;
+    if (shop.paused()) moveTo(shop, ShopMenuAction.BackToTitle);
+    else shop.tap(Key.Escape);
+    shop.tap(Key.Enter);
+    if (!await shop.enterScene(TITLE_SCENE_FILE) || shop.focusedMenuAction() !== ShopMenuAction.Continue) return false;
+    shop.tap(Key.Enter);
+    return shop.enterScene(SHOP_SCENE_FILE);
+}
+
+async function checkLeavingInEveryPhase(): Promise<void> {
+    const shop = await openShop(veteranStore(), ShopMenuAction.NewShop);
+    for (const phase of [ShopPhase.Arriving, ShopPhase.Haggling, ShopPhase.Leaving]) {
+        if (phase === ShopPhase.Leaving && shop.waitFor(ShopPhase.Haggling)) shop.tap(Key.R);
+        const reached = shop.waitFor(phase), {day, gold, stock, customersServed} = shop.state();
+        const continued = await leaveAndContinue(shop), after = shop.state();
+        expect(reached && continued && after.day === day && after.gold === gold && after.stock.join() === stock.join() && after.customersServed >= customersServed && shop.waitFor(ShopPhase.Haggling),
+            `a shop left while a customer is ${phase} continues with the same day, gold and stock, and the next customer comes`);
+    }
+    refuseUntil(shop, ShopPhase.DayOver);
+    const gold = shop.state().gold;
+    expect(await leaveAndContinue(shop) && shop.waitFor(ShopPhase.DayOver) && shop.state().gold === gold, "a shop left in the evening continues in the evening and pays no second rent");
+    for (const [phase, goldAtClosing] of [[ShopPhase.Won, NORMAL_DEED_GOLD * 2], [ShopPhase.Bankrupt, NO_GOLD]] as const) {
+        shop.step(SETTLE_FRAMES);
+        shop.tap(Key.Enter);
+        shop.waitFor(ShopPhase.Haggling);
+        shop.state().gold = goldAtClosing;
+        refuseUntil(shop, phase);
+        shop.step(SETTLE_FRAMES);
+        const summary = new EntityQuery(shop.world, [ShopDaySummary]).getSingleton({summary: ShopDaySummary}).summary;
+        expect(shop.state().phase === phase && !shop.world.entityManager.isEnabled(shop.shopUi().messageBar) && component(shop, summary.button, UiText).text.includes("Start a new shop"), `${phase} shows its panel alone, with Start a new shop first`);
+    }
+    shop.tap(Key.Escape);
+    shop.tap(Key.Enter);
+    expect(await shop.enterScene(TITLE_SCENE_FILE) && shop.focusedMenuAction() === ShopMenuAction.NewShop && !shop.screen.text().includes("Continue"), "after a loss the title offers no shop to continue");
+    shop.world.stop();
+}
+
+async function checkMashing(): Promise<void> {
+    const shop = await openGame(veteranStore()), random = new Random(SEED), roll = (sides: number) => Math.floor(random.next() * sides), problems: string[] = [], phases = new Set<ShopPhase>();
+    const summaries = new EntityQuery(shop.world, [ShopDaySummary]), menus = new EntityQuery(shop.world, [ShopPauseMenu]);
+    const pads = [GamepadButton.South, GamepadButton.East, GamepadButton.West, GamepadButton.North, GamepadButton.Start, GamepadButton.DPadUp, GamepadButton.DPadDown];
+    shop.step(SETTLE_FRAMES);
+    for (let press = 0; press < MASHED_PRESSES; press++) {
+        const choice = roll(MASHED_KEYS.length + pads.length + 2);
+        if (choice < MASHED_KEYS.length) shop.tap(MASHED_KEYS[choice]);
+        else if (choice < MASHED_KEYS.length + pads.length) shop.tapPad(pads[choice - MASHED_KEYS.length]);
+        else if (choice === MASHED_KEYS.length + pads.length) shop.clickAt(roll(SIZE.columns), roll(SIZE.rows));
+        else shop.touchAt(roll(SIZE.columns), roll(SIZE.rows));
+        await pendingWorkSettled();
+        const {gold, stock, phase, paused} = shop.state();
+        phases.add(phase);
+        if (!Number.isInteger(gold) || gold < NO_GOLD || stock.some(count => count < EMPTY_SHELF)) problems.push(`press ${press}: gold ${gold}, stock ${stock.join()}`);
+        if (customerCount(shop) > 1 || summaries.entityCountIncludingDisabled() > 1 || menus.entityCountIncludingDisabled() > 1) problems.push(`press ${press}: doubled customer or panel`);
+        if (paused && phase === ShopPhase.DayOver) problems.push(`press ${press}: paused evening`);
+    }
+    expect(problems.length === 0 && [ShopPhase.Arriving, ShopPhase.Haggling, ShopPhase.Leaving].every(phase => phases.has(phase)),
+        `${MASHED_PRESSES} random keys, buttons, clicks and taps never break the shop (${problems.slice(0, 3).join("; ")})`);
+    shop.world.stop();
+}
+
 async function checkFirstRuns(): Promise<void> {
     const store = new MemorySaveDataStore();
     const shop = await openGame(store);
@@ -2129,7 +2304,7 @@ const CHECKS: readonly (() => Promise<void>)[] = [
     checkFirstRuns, checkDifficultyChoice, checkOlderSaves, checkUpgradesAndEvents, checkSaveBeforeUpgrades, checkCoaching, checkCoachingOff,
     checkHowToPlay, checkSettings, checkFullscreen, checkResetRecords, checkGoals, checkGoalsPage,
     checkDecorate, checkReactions, checkMoneyAndStockEffects, checkSummaries, checkRushOrders, checkRushFreeSave,
-    checkSaveBeforeNotes, checkLateRent,
+    checkSaveBeforeNotes, checkLateRent, checkTouchLayout, checkEveningStrip, checkGivingUpShop, checkLeavingInEveryPhase, checkMashing,
 ];
 
 async function main(): Promise<void> {

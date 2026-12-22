@@ -1095,6 +1095,7 @@
           "difficultyTerms": 52,
           "record": 41,
           "continueButton": 43,
+          "newShopButton": 44,
           "quitButton": 45
         }
       }
@@ -1155,7 +1156,10 @@
           "paddingRight": 3
         },
         "UiFocusScope": {},
-        "ShopBehindPage": {}
+        "ShopBehindPage": {},
+        "ShopTouchGap": {
+          "gap": 0.5
+        }
       }
     },
     {
@@ -1211,6 +1215,10 @@
         },
         "ShopMenuButton": {
           "action": "PreviousDifficulty"
+        },
+        "ShopTouchButton": {
+          "paddingX": 2,
+          "paddingY": 0.5
         }
       }
     },
@@ -1257,6 +1265,10 @@
         },
         "ShopMenuButton": {
           "action": "NextDifficulty"
+        },
+        "ShopTouchButton": {
+          "paddingX": 2,
+          "paddingY": 0.5
         }
       }
     },
@@ -1327,6 +1339,9 @@
         },
         "ShopMenuButton": {
           "action": "Continue"
+        },
+        "ShopTouchButton": {
+          "paddingY": 0.5
         }
       }
     },
@@ -1351,6 +1366,9 @@
         },
         "ShopMenuButton": {
           "action": "NewShop"
+        },
+        "ShopTouchButton": {
+          "paddingY": 0.5
         }
       }
     },
@@ -1375,6 +1393,9 @@
         },
         "ShopMenuButton": {
           "action": "HowToPlay"
+        },
+        "ShopTouchButton": {
+          "paddingY": 0.5
         }
       }
     },
@@ -1399,6 +1420,9 @@
         },
         "ShopMenuButton": {
           "action": "Goals"
+        },
+        "ShopTouchButton": {
+          "paddingY": 0.5
         }
       }
     },
@@ -1423,6 +1447,9 @@
         },
         "ShopMenuButton": {
           "action": "Settings"
+        },
+        "ShopTouchButton": {
+          "paddingY": 0.5
         }
       }
     },
@@ -1447,6 +1474,9 @@
         },
         "ShopMenuButton": {
           "action": "Quit"
+        },
+        "ShopTouchButton": {
+          "paddingY": 0.5
         }
       }
     },

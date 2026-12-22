@@ -1,16 +1,21 @@
 import {ENTITIES_INCLUDING_DISABLED, INCLUDING_DISABLED, Unchanged} from "@jsengine/engine/core";
 import type {Entity} from "@jsengine/engine/core";
+import {InputDevice, lastInputDeviceOf} from "@jsengine/engine/input";
 import {TextColor} from "@jsengine/engine/rendering";
-import {UiButton, UiFocus, UiText} from "@jsengine/engine/ui";
-import {ShopAction, ShopButton, ShopDaySummary, ShopHintKind, ShopHintText, ShopUpgradeButton} from "./components";
+import {COLUMN_METRICS, UiButton, UiFocus, UiRect, UiText, uiTextMetricsOf} from "@jsengine/engine/ui";
+import {ShopAction, ShopButton, ShopDaySummary, ShopHintKind, ShopHintText, ShopUi, ShopUpgradeButton} from "./components";
 import {daySummaryOf, ownedLineOf, upgradeRowsOf, upgradesTitleOf} from "./shopSummary";
 import type {UpgradeRow} from "./shopSummary";
+import {shopTouchLayoutOf} from "./touchLayout";
 import {ShopSystem} from "./shopSystem";
 import {setUiShown, showUiText} from "./uiWrites";
 import {ShopConfig, ShopState} from "../generated/config";
 
+const SHOP_UI = {shopUi: ShopUi};
+const DAY_SUMMARY = {summary: ShopDaySummary};
 const SUMMARIES = {read: {summary: ShopDaySummary}};
 const UPGRADE_ROWS = {read: {upgradeButton: ShopUpgradeButton}, write: {label: UiText, button: UiButton}};
+const NOT_LAID_OUT = 0;
 const NO_ROWS: readonly UpgradeRow[] = [];
 
 interface UpgradeRowView {
@@ -22,17 +27,31 @@ interface UpgradeRowView {
 
 export class ShopSummaryViewSystem extends ShopSystem {
     private readonly _summaries = this.createEntityQuery([ShopDaySummary]);
+    private readonly _shopUi = this.createEntityQuery([ShopUi]);
     private readonly _upgradeRows = this.createEntityQuery([ShopUpgradeButton, UiText, UiButton]);
     private _rows: readonly UpgradeRow[] = NO_ROWS;
 
     protected onCreate(): void {
         this.requireResourceForUpdate(ShopConfig);
         this.requireResourceForUpdate(ShopState);
-        this.requireAnyForUpdate(this._summaries);
     }
 
     onUpdate(): void {
+        const shopUi = this._shopUi.tryGetSingleton(SHOP_UI, INCLUDING_DISABLED)?.shopUi;
+        const summary = this._summaries.tryGetSingleton(DAY_SUMMARY, INCLUDING_DISABLED)?.summary, closed = summary !== undefined;
+        if (shopUi !== undefined) {
+            setUiShown(this.world, shopUi.messageBar, !closed);
+            setUiShown(this.world, shopUi.pauseButton, !closed);
+            setUiShown(this.world, shopUi.statusBar, summary === undefined || !this.covers(summary.panel, shopUi.statusBar));
+        }
         this._summaries.stream(SUMMARIES, INCLUDING_DISABLED).consume(({summary}) => this.showSummary(summary));
+    }
+
+    private covers(panel: Entity, bar: Entity): boolean {
+        const panelRect = this.entityManager.getComponent<UiRect>(panel, UiRect), barRect = this.entityManager.getComponent<UiRect>(bar, UiRect);
+        if (panelRect === undefined || barRect === undefined || panelRect.height === NOT_LAID_OUT) return false;
+        const drawnInWholeRows = uiTextMetricsOf(this.world) === COLUMN_METRICS;
+        return (drawnInWholeRows ? Math.round(panelRect.y) : panelRect.y) < barRect.y + barRect.height;
     }
 
     private showSummary(summary: Readonly<ShopDaySummary>): void {
@@ -45,9 +64,11 @@ export class ShopSummaryViewSystem extends ShopSystem {
         if (button !== undefined && button.action !== action) button.action = action;
         const evening = !shown.startsOver;
         setUiShown(this.world, summary.upgrades, evening);
+        const {touched} = shopTouchLayoutOf(this.world);
+        setUiShown(this.world, summary.hint, !(evening && touched));
         this.showHint(summary.hint, evening ? ShopHintKind.Evening : ShopHintKind.DaySummary);
         if (!evening) return;
-        showUiText(this.world, summary.upgradesTitle, upgradesTitleOf(config, state));
+        showUiText(this.world, summary.upgradesTitle, upgradesTitleOf(config, state, touched ? InputDevice.Touch : lastInputDeviceOf(this.world)));
         showUiText(this.world, summary.owned, ownedLineOf(config, state));
         showUiText(this.world, summary.feedback, state.upgradeNotice);
         this._rows = upgradeRowsOf(config, state);

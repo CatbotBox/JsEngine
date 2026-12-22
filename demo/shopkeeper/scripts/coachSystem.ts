@@ -41,7 +41,6 @@ export class ShopCoachSystem extends ShopSystem {
     private _shownTip: CoachTip | undefined;
     private _coach: Entity = NULL_ENTITY;
     private _restingXUnits = 0;
-    private _restingYUnits = 0;
 
     override updateAfter(): readonly SystemCtor<System>[] {
         return [...super.updateAfter(), ShopActionSystem, ShopCustomerSystem];
@@ -136,9 +135,8 @@ export class ShopCoachSystem extends ShopSystem {
         if (coach !== this._coach) {
             this._coach = coach;
             this._restingXUnits = offset.x;
-            this._restingYUnits = offset.y;
         }
-        const resting = Vec2.alloc(this._restingXUnits, this._restingYUnits), start = Vec2.alloc(this._restingXUnits - slideUnits, this._restingYUnits);
+        const resting = Vec2.alloc(this._restingXUnits, offset.y), start = Vec2.alloc(this._restingXUnits - slideUnits, offset.y);
         TweenUiOffset.start(commandBufferOf(this.world), coach, resting, slideMs, {ease: Ease.QuadOut, from: start});
     }
 }

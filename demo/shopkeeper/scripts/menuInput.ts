@@ -16,6 +16,11 @@ function stepsOf(world: World, input: Input, action: InputAction): number {
     return steps;
 }
 
+export function pressedOverPanel(world: World, action: InputAction): boolean {
+    const input = world.resources.get(Input);
+    return input.actionPressed(action) || input.events.some(event => event.type === "keyDown" && !event.repeat && input.isActionEvent(event, action));
+}
+
 export function menuStepOf(world: World, previous: InputAction, next: InputAction): number {
     const input = world.resources.get(Input);
     return stepsOf(world, input, next) - stepsOf(world, input, previous);

@@ -33,6 +33,10 @@
     {
       "type": "UiTooltipTheme",
       "path": "assets/uiTooltipTheme.asset.json"
+    },
+    {
+      "type": "TouchControls",
+      "path": "assets/touchControls.asset.json"
     }
   ],
   "schemas": {
@@ -40,7 +44,8 @@
       "ShopRunRequests",
       "ShopCoaching",
       "ShopGoals",
-      "ShopDecorChoices"
+      "ShopDecorChoices",
+      "ShopTouchLayout"
     ]
   },
   "targets": {

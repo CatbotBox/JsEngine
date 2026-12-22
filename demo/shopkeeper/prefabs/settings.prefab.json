@@ -132,6 +132,9 @@
         },
         "ShopMenuButton": {
           "action": "MusicVolume"
+        },
+        "ShopTouchButton": {
+          "paddingY": 0.5
         }
       }
     },
@@ -168,6 +171,9 @@
         },
         "ShopVolumeSlider": {
           "volume": "Music"
+        },
+        "ShopTouchButton": {
+          "paddingY": 0.5
         }
       }
     },
@@ -211,6 +217,9 @@
         },
         "ShopMenuButton": {
           "action": "SoundVolume"
+        },
+        "ShopTouchButton": {
+          "paddingY": 0.5
         }
       }
     },
@@ -247,6 +256,9 @@
         },
         "ShopVolumeSlider": {
           "volume": "Sound"
+        },
+        "ShopTouchButton": {
+          "paddingY": 0.5
         }
       }
     },
@@ -271,6 +283,9 @@
         },
         "ShopMenuButton": {
           "action": "ToggleTips"
+        },
+        "ShopTouchButton": {
+          "paddingY": 0.5
         }
       }
     },
@@ -295,6 +310,9 @@
         },
         "ShopMenuButton": {
           "action": "ToggleFullscreen"
+        },
+        "ShopTouchButton": {
+          "paddingY": 0.5
         }
       }
     },
@@ -319,6 +337,9 @@
         },
         "ShopMenuButton": {
           "action": "ResetRecords"
+        },
+        "ShopTouchButton": {
+          "paddingY": 0.5
         }
       }
     },
@@ -343,6 +364,9 @@
         },
         "ShopMenuButton": {
           "action": "ClosePage"
+        },
+        "ShopTouchButton": {
+          "paddingY": 0.5
         }
       }
     },
@@ -427,6 +451,9 @@
         },
         "ShopMenuButton": {
           "action": "CancelReset"
+        },
+        "ShopTouchButton": {
+          "paddingY": 0.75
         }
       }
     },
@@ -451,6 +478,9 @@
         },
         "ShopMenuButton": {
           "action": "ConfirmReset"
+        },
+        "ShopTouchButton": {
+          "paddingY": 0.75
         }
       }
     },

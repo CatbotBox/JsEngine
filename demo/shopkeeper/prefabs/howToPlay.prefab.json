@@ -235,6 +235,10 @@
         },
         "ShopMenuButton": {
           "action": "PreviousPage"
+        },
+        "ShopTouchButton": {
+          "paddingX": 2,
+          "paddingY": 0.5
         }
       }
     },
@@ -283,6 +287,10 @@
         },
         "ShopMenuButton": {
           "action": "NextPage"
+        },
+        "ShopTouchButton": {
+          "paddingX": 2,
+          "paddingY": 0.5
         }
       }
     },
@@ -311,6 +319,9 @@
         },
         "ShopMenuButton": {
           "action": "ClosePage"
+        },
+        "ShopTouchButton": {
+          "paddingY": 0.75
         }
       }
     },

@@ -106,6 +106,9 @@
         },
         "ShopMenuButton": {
           "action": "Resume"
+        },
+        "ShopTouchButton": {
+          "paddingY": 0.75
         }
       }
     },
@@ -130,6 +133,9 @@
         },
         "ShopMenuButton": {
           "action": "HowToPlay"
+        },
+        "ShopTouchButton": {
+          "paddingY": 0.75
         }
       }
     },
@@ -154,6 +160,9 @@
         },
         "ShopMenuButton": {
           "action": "Settings"
+        },
+        "ShopTouchButton": {
+          "paddingY": 0.75
         }
       }
     },
@@ -178,6 +187,9 @@
         },
         "ShopMenuButton": {
           "action": "BackToTitle"
+        },
+        "ShopTouchButton": {
+          "paddingY": 0.75
         }
       }
     },
