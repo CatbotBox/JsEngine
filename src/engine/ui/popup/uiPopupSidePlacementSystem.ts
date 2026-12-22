@@ -10,7 +10,7 @@ import {UiLayout} from "../node/uiLayout";
 import {UiLayoutSystem} from "../node/uiLayoutSystem";
 import {UiOffset} from "../node/uiOffset";
 import {UI_POPUP_SIDE_PLACEMENTS, UiPopup} from "./uiPopup";
-import {placePopupAtPoint, placePopupRightOf, UiPopupAnchorBox, UiPopupPosition} from "./uiPopupPlacement";
+import {boxPopupAnchor, movePopupTo, placePopupAtPoint, placePopupRightOf, UiPopupAnchorBox, UiPopupPosition} from "./uiPopupPlacement";
 import {UiRect} from "../node/uiRect";
 import {NOT_IN_TREE, UiTreeIndex} from "../node/uiTreeIndex";
 import {UiDrawListSystem} from "../node/uiDrawListSystem";
@@ -18,7 +18,6 @@ import {UiPopupChainSystem} from "./uiPopupChain";
 import {UiPopupPlacementSystem} from "./uiPopupPlacementSystem";
 import type {SystemCtor} from "../../core/system";
 
-const OFFSET_ANCHOR = 0;
 const NO_PADDING = 0;
 
 export class UiPopupSidePlacementSystem extends System {
@@ -73,12 +72,12 @@ export class UiPopupSidePlacementSystem extends System {
         if (popupNode === NOT_IN_TREE) return false;
         const popupScale = tree.scaleOf(popupNode);
         const screenWidth = this._screenWidth / popupScale, screenHeight = this._screenHeight / popupScale;
-        if (atPoint) return this.moveTo(offset, placePopupAtPoint(popup.pointX, popup.pointY, rect.width, rect.height, screenWidth, screenHeight, this._position));
+        if (atPoint) return movePopupTo(offset, placePopupAtPoint(popup.pointX, popup.pointY, rect.width, rect.height, screenWidth, screenHeight, this._position));
         if (!this.boxAnchor(popup.anchor, popupScale)) return false;
         const contentTop = this.contentTopInsetOf(entity);
         this._anchor.top -= contentTop;
         this._anchor.bottom -= contentTop;
-        return this.moveTo(offset, placePopupRightOf(this._anchor, rect.width, rect.height, screenWidth, screenHeight, this._position));
+        return movePopupTo(offset, placePopupRightOf(this._anchor, rect.width, rect.height, screenWidth, screenHeight, this._position));
     }
 
     private contentTopInsetOf(entity: Entity): number {
@@ -92,21 +91,7 @@ export class UiPopupSidePlacementSystem extends System {
         const anchorNode = tree.indexOf(anchorEntity);
         if (anchorNode === NOT_IN_TREE) return false;
         const anchorRect = untrackedComponentOf<UiRect>(this.world, anchorEntity, ComponentType.of(UiRect))!;
-        const toPopupUnits = tree.scaleOf(anchorNode) / popupScale;
-        const anchor = this._anchor;
-        anchor.left = anchorRect.x * toPopupUnits;
-        anchor.top = anchorRect.y * toPopupUnits;
-        anchor.right = (anchorRect.x + anchorRect.width) * toPopupUnits;
-        anchor.bottom = (anchorRect.y + anchorRect.height) * toPopupUnits;
-        return true;
-    }
-
-    private moveTo(offset: UiOffset, position: Readonly<UiPopupPosition>): boolean {
-        if (offset.x === position.x && offset.y === position.y && offset.anchorX === OFFSET_ANCHOR && offset.anchorY === OFFSET_ANCHOR) return false;
-        offset.x = position.x;
-        offset.y = position.y;
-        offset.anchorX = OFFSET_ANCHOR;
-        offset.anchorY = OFFSET_ANCHOR;
+        boxPopupAnchor(this._anchor, anchorRect, tree.scaleOf(anchorNode) / popupScale);
         return true;
     }
 }
