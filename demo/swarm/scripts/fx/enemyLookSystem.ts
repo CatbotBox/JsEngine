@@ -13,6 +13,7 @@ import {ShipLookSystem} from "../player/shipLookSystem";
 import {comboMultiplierOf} from "./killScoring";
 import {HitFlashes} from "./hitFlashes";
 import {presentKillPopup} from "./popups";
+import {debrisTintOf} from "../looks/turningArt";
 
 const NO_HITS = 0;
 const ENEMY_ROWS = {read: {position: LocalPosition}, write: {enemy: Enemy, sprite: Sprite}};
@@ -67,7 +68,7 @@ export class EnemyLookSystem extends System {
                 return undefined;
             }
             sprite.opacity = HIDDEN_OPACITY;
-            spawnExplosionAt(this._buffer, this.world, position.x, position.y);
+            spawnExplosionAt(this._buffer, this.world, position.x, position.y, debrisTintOf(this.world, entity));
             presentKillPopup(this.world, enemy, this._multiplier, position.x, position.y);
             return undefined;
         });

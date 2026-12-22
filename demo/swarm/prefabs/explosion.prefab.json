@@ -29,8 +29,8 @@
           "timeMs": 0
         },
         "Lifetime": {
-          "durationMs": 240,
-          "remainingMs": 240
+          "durationMs": 320,
+          "remainingMs": 320
         },
         "LocalToWorld": {},
         "RenderBounds": {}

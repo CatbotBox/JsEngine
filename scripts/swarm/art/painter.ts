@@ -17,9 +17,6 @@ export interface PaintOptions {
     readonly widthUnits: number;
     readonly heightUnits: number;
     readonly headingRad: number;
-    readonly haloRgb?: number;
-    readonly haloUnits?: number;
-    readonly haloAlpha?: number;
 }
 
 export const PIXELS_PER_UNIT = 4;
@@ -32,11 +29,13 @@ const LIGHT = [-0.42, -0.62, 0.66] as const;
 const AMBIENT = 0.36;
 const DIFFUSE = 0.92;
 const SHADE_STEPS = 7;
+const COLOR_STEP = 12;
 const RIM_POWER = 3;
 const RIM_STRENGTH = 0.22;
 const OUTLINE_RGB = 0x05060f;
 const OUTLINE_ALPHA = 225;
 const HALF = 0.5;
+const EMPTY_REACH_UNITS = 1.5 / PIXELS_PER_UNIT;
 const NEIGHBOURS = [[1, 0], [-1, 0], [0, 1], [0, -1]] as const;
 
 export function channelsOf(rgb: number): readonly [number, number, number] {
@@ -82,18 +81,20 @@ export function paint(parts: readonly Part[], options: PaintOptions): Picture {
         return [x * cos + y * sin, y * cos - x * sin];
     };
     for (let py = 0; py < heightPx; py++) for (let px = 0; px < widthPx; px++) {
+        const [centreX, centreY] = localOf(px + HALF, py + HALF), nearby = parts.filter(part => part.shape(centreX, centreY) <= EMPTY_REACH_UNITS);
+        if (nearby.length === 0) continue;
         const sum = [0, 0, 0];
         let covered = 0;
         for (let s = 0; s < SAMPLES_PER_AXIS * SAMPLES_PER_AXIS; s++) {
             const [x, y] = localOf(px + (s % SAMPLES_PER_AXIS + HALF) / SAMPLES_PER_AXIS, py + (Math.floor(s / SAMPLES_PER_AXIS) + HALF) / SAMPLES_PER_AXIS);
-            const part = parts.findLast(candidate => candidate.shape(x, y) <= 0);
+            const part = nearby.findLast(candidate => candidate.shape(x, y) <= 0);
             if (part === undefined) continue;
             covered++;
             const shade = steppedShade(shadeOf(part, x, y, cos, sin));
             channelsOf(part.rgb).forEach((channel, i) => sum[i] += shadedChannel(channel, shade));
         }
         if (covered < COVERED_FRACTION * SAMPLES_PER_AXIS * SAMPLES_PER_AXIS) continue;
-        rgba.set([...sum.map(channel => Math.round(channel / covered)), OPAQUE], (py * widthPx + px) * RGBA_BYTES);
+        rgba.set([...sum.map(channel => Math.min(OPAQUE, Math.round(channel / covered / COLOR_STEP) * COLOR_STEP)), OPAQUE], (py * widthPx + px) * RGBA_BYTES);
     }
     const picture = {widthPx, heightPx, rgba};
     outline(picture);

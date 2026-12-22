@@ -30,6 +30,14 @@
           "tint": "#ffffff",
           "opacity": 1
         },
+        "TurningArt": {
+          "animation": {
+            "path": "sprites/needleBullet.spriteanim.json"
+          },
+          "facing": "Travel",
+          "turnRadPerSecond": 0,
+          "debrisTint": "#90ecff"
+        },
         "LocalToWorld": {},
         "RenderBounds": {},
         "Bullet": {

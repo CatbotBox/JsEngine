@@ -45,6 +45,14 @@
           "tint": "#ffffff",
           "opacity": 1
         },
+        "TurningArt": {
+          "animation": {
+            "path": "sprites/juggernaut.spriteanim.json"
+          },
+          "facing": "Travel",
+          "turnRadPerSecond": 6,
+          "debrisTint": "#c8d0e8"
+        },
         "LocalToWorld": {},
         "RenderBounds": {},
         "Enemy": {

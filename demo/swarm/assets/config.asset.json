@@ -76,7 +76,25 @@
       "shipDestroyedReachUnits": "number"
     },
     "ExplosionConfig": {
-      "prefab": "asset<prefab>?"
+      "prefab": "asset<prefab>?",
+      "bossPrefab": "asset<prefab>?"
+    },
+    "MotesConfig": {
+      "capacity": "integer",
+      "depthUnits": "number",
+      "dragPerSecond": "number",
+      "thrust": "asset<spriteAnimation>?",
+      "thrustIntervalMs": "number",
+      "thrustLifeMs": "number",
+      "thrustOffsetUnits": "number",
+      "thrustUnitsPerSecond": "number",
+      "minThrustUnitsPerSecond": "number",
+      "minBankFraction": "number",
+      "shard": "asset<spriteAnimation>?",
+      "shardsPerExplosion": "integer",
+      "shardsPerBossExplosion": "integer",
+      "shardUnitsPerSecond": "number",
+      "shardLifeMs": "number"
     },
     "EffectsConfig": {
       "shipHit": "asset<prefab>?",
@@ -142,6 +160,8 @@
       "name": "string",
       "description": "string",
       "sprite": "asset<spriteImage>?",
+      "art": "asset<spriteAnimation>?",
+      "thrustTint": "rgb",
       "aimMarkerTint": "rgb",
       "maxLivesAdded": "integer",
       "moveSpeedMultiplier": "number",
@@ -666,12 +686,35 @@
       "count": "integer",
       "cellsCount": "integer",
       "image": "asset<spriteImage>?",
+      "cellsImage": "asset<spriteImage>?",
       "tints": [
         "rgb"
       ],
       "driftXUnitsPerSecond": "number",
       "driftYUnitsPerSecond": "number",
+      "parallax": "number",
       "depthUnits": "number"
+    },
+    "SkySector": {
+      "pixelsColor": "rgb",
+      "nebula": "asset<spriteImage>?",
+      "planet": "asset<spriteImage>?",
+      "planetAcross": "number",
+      "planetDown": "number",
+      "planetParallax": "number"
+    },
+    "SkyConfig": {
+      "sectors": [
+        "SkySector"
+      ],
+      "wavesPerSector": "integer",
+      "fadeMs": "number",
+      "driftXUnitsPerSecond": "number",
+      "driftYUnitsPerSecond": "number",
+      "parallax": "number",
+      "swayMs": "number",
+      "depthUnits": "number",
+      "planetDepthUnits": "number"
     },
     "AttractConfig": {
       "image": "asset<spriteImage>?",
@@ -687,6 +730,7 @@
       "stars": [
         "StarLayer"
       ],
+      "sky": "SkyConfig",
       "attract": "AttractConfig"
     },
     "ShipSpawnPoint": {
@@ -768,6 +812,7 @@
     "bomb": "BombConfig",
     "sparks": "SparkConfig",
     "explosion": "ExplosionConfig",
+    "motes": "MotesConfig",
     "effects": "EffectsConfig",
     "augments": "AugmentsConfig",
     "feel": "FeelConfig",
@@ -819,7 +864,7 @@
       "blinkIntervalMs": 100,
       "aimMarker": {
         "image": {
-          "path": "sprites/aimMarker.pattern.json"
+          "path": "sprites/aimMarker.png"
         },
         "distanceUnits": 5,
         "holdMs": 250,
@@ -833,6 +878,10 @@
         "sprite": {
           "path": "sprites/interceptor.pattern.json"
         },
+        "art": {
+          "path": "sprites/interceptor.spriteanim.json"
+        },
+        "thrustTint": "#50b8ff",
         "aimMarkerTint": "#30a8c0",
         "maxLivesAdded": 0,
         "moveSpeedMultiplier": 1,
@@ -854,6 +903,10 @@
         "sprite": {
           "path": "sprites/bulwark.pattern.json"
         },
+        "art": {
+          "path": "sprites/bulwark.spriteanim.json"
+        },
+        "thrustTint": "#70f090",
         "aimMarkerTint": "#60a848",
         "maxLivesAdded": 1,
         "moveSpeedMultiplier": 0.85,
@@ -875,6 +928,10 @@
         "sprite": {
           "path": "sprites/striker.pattern.json"
         },
+        "art": {
+          "path": "sprites/striker.spriteanim.json"
+        },
+        "thrustTint": "#ff9838",
         "aimMarkerTint": "#c06c30",
         "maxLivesAdded": -1,
         "moveSpeedMultiplier": 1,
@@ -1174,7 +1231,31 @@
     "explosion": {
       "prefab": {
         "path": "prefabs/explosion.prefab.json"
+      },
+      "bossPrefab": {
+        "path": "prefabs/bossExplosion.prefab.json"
       }
+    },
+    "motes": {
+      "capacity": 240,
+      "depthUnits": 2.5,
+      "dragPerSecond": 3,
+      "thrust": {
+        "path": "sprites/thrust.spriteanim.json"
+      },
+      "thrustIntervalMs": 14,
+      "thrustLifeMs": 220,
+      "thrustOffsetUnits": 2.4,
+      "thrustUnitsPerSecond": 9,
+      "minThrustUnitsPerSecond": 3,
+      "minBankFraction": 0.45,
+      "shard": {
+        "path": "sprites/shard.spriteanim.json"
+      },
+      "shardsPerExplosion": 5,
+      "shardsPerBossExplosion": 10,
+      "shardUnitsPerSecond": 34,
+      "shardLifeMs": 420
     },
     "effects": {
       "shipHit": {
@@ -2775,37 +2856,147 @@
     "backdrop": {
       "stars": [
         {
-          "count": 36,
+          "count": 120,
           "cellsCount": 14,
           "image": {
+            "path": "sprites/starSmall.png"
+          },
+          "cellsImage": {
             "path": "sprites/star.pattern.json"
           },
           "tints": [
-            "#4a5470",
-            "#3c4660",
-            "#5a6480",
-            "#465068"
+            "#5a6690",
+            "#6c78a0",
+            "#8a94b8",
+            "#506080"
           ],
           "driftXUnitsPerSecond": -1.2,
           "driftYUnitsPerSecond": 0.5,
+          "parallax": 0.04,
           "depthUnits": 30
         },
         {
-          "count": 16,
+          "count": 46,
           "cellsCount": 0,
           "image": {
+            "path": "sprites/starSmall.png"
+          },
+          "cellsImage": {
+            "path": "sprites/star.pattern.json"
+          },
+          "tints": [
+            "#c0cae8",
+            "#ffe8c8",
+            "#a8c8ff"
+          ],
+          "driftXUnitsPerSecond": -2.2,
+          "driftYUnitsPerSecond": 0.9,
+          "parallax": 0.08,
+          "depthUnits": 29
+        },
+        {
+          "count": 12,
+          "cellsCount": 0,
+          "image": {
+            "path": "sprites/starLarge.png"
+          },
+          "cellsImage": {
+            "path": "sprites/star.pattern.json"
+          },
+          "tints": [
+            "#9ab4e8",
+            "#d8b8e8",
+            "#a8d8e0"
+          ],
+          "driftXUnitsPerSecond": -3,
+          "driftYUnitsPerSecond": 1.25,
+          "parallax": 0.11,
+          "depthUnits": 28
+        },
+        {
+          "count": 5,
+          "cellsCount": 0,
+          "image": {
+            "path": "sprites/asteroidSmall.png"
+          },
+          "cellsImage": {
             "path": "sprites/star.pattern.json"
           },
           "tints": [
             "#9aa4c4",
-            "#c0cae8",
             "#8490b0"
           ],
-          "driftXUnitsPerSecond": -3,
-          "driftYUnitsPerSecond": 1.25,
-          "depthUnits": 20
+          "driftXUnitsPerSecond": -4.2,
+          "driftYUnitsPerSecond": 1.6,
+          "parallax": 0.18,
+          "depthUnits": 26
+        },
+        {
+          "count": 2,
+          "cellsCount": 0,
+          "image": {
+            "path": "sprites/asteroidLarge.png"
+          },
+          "cellsImage": {
+            "path": "sprites/star.pattern.json"
+          },
+          "tints": [
+            "#8490b0"
+          ],
+          "driftXUnitsPerSecond": -5.5,
+          "driftYUnitsPerSecond": 2.1,
+          "parallax": 0.24,
+          "depthUnits": 25
         }
       ],
+      "sky": {
+        "sectors": [
+          {
+            "pixelsColor": "#11122b",
+            "nebula": {
+              "path": "sprites/nebulaViolet.png"
+            },
+            "planet": {
+              "path": "sprites/planetViolet.png"
+            },
+            "planetAcross": 0.31,
+            "planetDown": -0.2,
+            "planetParallax": 0.06
+          },
+          {
+            "pixelsColor": "#0b1a22",
+            "nebula": {
+              "path": "sprites/nebulaTeal.png"
+            },
+            "planet": {
+              "path": "sprites/planetTeal.png"
+            },
+            "planetAcross": -0.32,
+            "planetDown": 0.18,
+            "planetParallax": 0.06
+          },
+          {
+            "pixelsColor": "#1d0f18",
+            "nebula": {
+              "path": "sprites/nebulaEmber.png"
+            },
+            "planet": {
+              "path": "sprites/planetEmber.png"
+            },
+            "planetAcross": 0.36,
+            "planetDown": 0.3,
+            "planetParallax": 0.06
+          }
+        ],
+        "wavesPerSector": 5,
+        "fadeMs": 2500,
+        "driftXUnitsPerSecond": -0.8,
+        "driftYUnitsPerSecond": 0.3,
+        "parallax": 0.03,
+        "swayMs": 350,
+        "depthUnits": 50,
+        "planetDepthUnits": 27.5
+      },
       "attract": {
         "image": {
           "path": "sprites/swarmer.pattern.json"

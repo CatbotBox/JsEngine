@@ -34,6 +34,14 @@
           "tint": "#ffffff",
           "opacity": 1
         },
+        "TurningArt": {
+          "animation": {
+            "path": "sprites/enemyShot.spriteanim.json"
+          },
+          "facing": "Travel",
+          "turnRadPerSecond": 0,
+          "debrisTint": "#ff40d0"
+        },
         "LocalToWorld": {},
         "RenderBounds": {},
         "EnemyShot": {
