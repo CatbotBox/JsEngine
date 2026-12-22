@@ -1,6 +1,7 @@
 import {describe, expect, test} from "../testing/harness";
 import {ASSUMED_DISPLAY_INTERVAL_MS, DISPLAY_CAPPED_PACING, displayPacing, intervalPacing, UNCAPPED_PACING} from "./framePacing";
 import {FakeFrameTimers} from "./frameTimerTestFixtures";
+import type {PresentationBacklog} from "./platform";
 import {timerFrameScheduler} from "./timerFrameScheduler";
 import {TRIGGER_SILENCE_MS, triggeredFrameScheduler} from "./triggeredFrameScheduler";
 import type {TriggeredFrameScheduler} from "./triggeredFrameScheduler";
@@ -15,6 +16,35 @@ const NO_TIME_MS = 0;
 const JUST_BEFORE_SILENCE_MS = TRIGGER_SILENCE_MS - 2;
 const PAST_SILENCE_MS = TRIGGER_SILENCE_MS + ASSUMED_DISPLAY_INTERVAL_MS * 3;
 const FEWEST_OWN_CLOCK_FRAMES = 3;
+const PRESENTED_AFTER_MS = 5;
+const NO_FRAMES = 0;
+const ONE_FRAME = 1;
+
+class FakeBacklog implements PresentationBacklog {
+    public full = false;
+    private readonly listeners = new Set<() => void>();
+
+    public get listenerCount(): number {
+        return this.listeners.size;
+    }
+
+    public backlogged(): boolean {
+        return this.full;
+    }
+
+    public onPresented(listener: () => void): () => void {
+        const entry = (): void => listener();
+        this.listeners.add(entry);
+        return () => {
+            this.listeners.delete(entry);
+        };
+    }
+
+    public present(): void {
+        this.full = false;
+        for (const listener of [...this.listeners]) listener();
+    }
+}
 
 function scheduled(timers: FakeFrameTimers, waitingTriggerLimit: number = ONE_WAITING_TRIGGER): TriggeredFrameScheduler {
     return triggeredFrameScheduler(timers.now, timerFrameScheduler(timers.now, timers), waitingTriggerLimit, timers);
@@ -109,16 +139,45 @@ describe("triggeredFrameScheduler", () => {
         }
     });
 
-    test("a capped pacing turns away triggers that come sooner than the cap", () => {
+    test("a capped pacing holds a trigger that comes sooner than the cap until the cap allows its frame", () => {
         const timers = new FakeFrameTimers(), scheduler = scheduled(timers);
         const frames: number[] = [];
         const stop = scheduler.start(displayPacing(CAP_INTERVAL_MS), frameTimeMs => frames.push(frameTimeMs));
         const stopTriggers = triggerEvery(timers, scheduler, TRIGGER_EVERY_MS);
         timers.runFor(RUN_MS);
         const gaps = frames.slice(1).map((timeMs, index) => timeMs - frames[index]);
-        expect(gaps.length).toBeGreaterThan(FEWEST_OWN_CLOCK_FRAMES);
-        expect(gaps.every(gapMs => gapMs >= TRIGGER_EVERY_MS * 2)).toBe(true);
+        expect(gaps.length).toBeGreaterThan(Math.floor(RUN_MS / CAP_INTERVAL_MS) - TWO_WAITING_TRIGGERS);
+        expect(gaps.every(gapMs => gapMs >= CAP_INTERVAL_MS)).toBe(true);
         stopTriggers();
+        stop();
+    });
+
+    test("a trigger that comes while the presentation backlog is full waits for the next presented frame and is not lost", () => {
+        const timers = new FakeFrameTimers(), scheduler = scheduled(timers), backlog = new FakeBacklog();
+        const frames: number[] = [];
+        const stop = scheduler.start(displayPacing(), frameTimeMs => frames.push(frameTimeMs), backlog);
+        backlog.full = true;
+        scheduler.trigger();
+        timers.runFor(PRESENTED_AFTER_MS);
+        expect(frames).toEqual([]);
+        backlog.present();
+        timers.runFor(NO_TIME_MS);
+        expect(frames).toEqual([PRESENTED_AFTER_MS]);
+        stop();
+        expect([backlog.listenerCount, timers.pendingTaskCount]).toEqual([0, 0]);
+    });
+
+    test("while triggers keep coming, a trigger waits at most the silence time for a backlog that stays full, then runs its frame", () => {
+        const timers = new FakeFrameTimers(), scheduler = scheduled(timers), backlog = new FakeBacklog();
+        let frames = NO_FRAMES;
+        const stop = scheduler.start(displayPacing(), () => frames++, backlog);
+        backlog.full = true;
+        scheduler.trigger();
+        timers.runFor(JUST_BEFORE_SILENCE_MS);
+        scheduler.trigger();
+        expect(frames).toBe(NO_FRAMES);
+        timers.runFor(ASSUMED_DISPLAY_INTERVAL_MS);
+        expect(frames).toBe(ONE_FRAME);
         stop();
     });
 

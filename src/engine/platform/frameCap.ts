@@ -1,5 +1,6 @@
 const NEAREST_FRAME_TOLERANCE_DIVISOR = 2;
 const NO_FRAME_YET_MS = Number.NEGATIVE_INFINITY;
+const NO_WAIT_MS = 0;
 
 export class FrameCap {
     private nextFrameAtMs = NO_FRAME_YET_MS;
@@ -8,11 +9,19 @@ export class FrameCap {
     }
 
     public allows(timestampMs: number, sourceIntervalMs: number): boolean {
-        const cap = this.capIntervalMs;
-        const toleranceMs = Math.min(sourceIntervalMs, cap) / NEAREST_FRAME_TOLERANCE_DIVISOR;
+        const toleranceMs = Math.min(sourceIntervalMs, this.capIntervalMs) / NEAREST_FRAME_TOLERANCE_DIVISOR;
         if (timestampMs + toleranceMs < this.nextFrameAtMs) return false;
+        this.take(timestampMs);
+        return true;
+    }
+
+    public msUntilDue(timestampMs: number): number {
+        return Math.max(NO_WAIT_MS, this.nextFrameAtMs - timestampMs);
+    }
+
+    public take(timestampMs: number): void {
+        const cap = this.capIntervalMs;
         const fellBehindAFrame = timestampMs - this.nextFrameAtMs >= cap;
         this.nextFrameAtMs = (fellBehindAFrame ? timestampMs : this.nextFrameAtMs) + cap;
-        return true;
     }
 }
