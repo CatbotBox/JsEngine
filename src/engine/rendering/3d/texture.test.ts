@@ -2,6 +2,7 @@ import {describe, expect, test} from "../../testing/harness";
 import {Texture} from "./texture";
 import {Material, loadMaterialTextures} from "./material";
 import {Mesh} from "./mesh";
+import {registerBuiltinImageDecoders} from "../../assets/image/builtinDecoders";
 import {inflate} from "../../assets/image/inflate";
 import {fsFileSource} from "../../testing/fsFileSource";
 import type {SyncFileSystem} from "../../testing/fsFileSource";
@@ -21,6 +22,8 @@ function checkerRgba(width: number, height: number, checkSize = 1): Uint8Array {
     }
     return rgba;
 }
+
+registerBuiltinImageDecoders();
 
 describe("Texture", () => {
     test("builds a mip chain down to 1x1 with box filtering", () => {
