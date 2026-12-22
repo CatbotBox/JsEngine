@@ -3,6 +3,7 @@ import {asGpuBufferSource, GPU_BUFFER_USAGE} from "./gpuTypes";
 import type {GpuBufferDevice} from "./gpuTypes";
 import {packMeshForGpu} from "./gpuMeshPacking";
 import type {GpuMaterialRange} from "./gpuMeshPacking";
+import {evictStale} from "./gpuStaleEntries";
 
 const MIN_BUFFER_BYTES = 4;
 
@@ -47,11 +48,7 @@ export class GpuMeshCache {
     }
 
     public evictUnused(frame: number, maxUnusedFrames: number): void {
-        for (const [mesh, entry] of this.meshes) {
-            if (frame - entry.lastUsedFrame <= maxUnusedFrames) continue;
-            destroy(entry);
-            this.meshes.delete(mesh);
-        }
+        evictStale(this.meshes, frame, maxUnusedFrames, destroy);
     }
 
     public dispose(): void {

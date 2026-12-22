@@ -1,6 +1,7 @@
 import type {Texture, TextureLevel} from "../../engine/rendering/3d/texture";
 import {ALPHA_SHIFT, CHANNEL_MASK, CHANNEL_MAX, GREEN_SHIFT, RED_SHIFT, WHITE_RGB} from "../../engine/rendering/packedRgb";
 import {RGBA_BYTES_PER_PIXEL} from "../pixels/pixelFrame";
+import {evictStale} from "./gpuStaleEntries";
 import {asGpuBufferSource, GPU_TEXTURE_USAGE} from "./gpuTypes";
 import type {GpuTextureDevice} from "./gpuTypes";
 
@@ -39,6 +40,10 @@ function mipChainLength(levels: readonly TextureLevel[]): number {
     return count;
 }
 
+function destroy(uploaded: GpuTexture): void {
+    uploaded.texture.destroy();
+}
+
 export class GpuTextureCache {
     private readonly uploads = new Map<Texture, GpuTexture>();
     private white: GpuTexture | undefined;
@@ -62,15 +67,11 @@ export class GpuTextureCache {
     }
 
     public evictUnused(frame: number, maxUnusedFrames: number): void {
-        for (const [texture, uploaded] of this.uploads) {
-            if (frame - uploaded.lastUsedFrame <= maxUnusedFrames) continue;
-            uploaded.texture.destroy();
-            this.uploads.delete(texture);
-        }
+        evictStale(this.uploads, frame, maxUnusedFrames, destroy);
     }
 
     public dispose(): void {
-        for (const uploaded of this.uploads.values()) uploaded.texture.destroy();
+        for (const uploaded of this.uploads.values()) destroy(uploaded);
         this.uploads.clear();
         this.white?.texture.destroy();
         this.white = undefined;
