@@ -8,6 +8,7 @@ import {MUSIC_BUS_NAME, MusicPlayer} from "../../src/engine/audio/music";
 import {HostCommandReader, HostCommands} from "../../src/engine/hostCommands";
 import {HOST_WINDOW_CHANNEL_NAME, readHostWindowCommand} from "../../src/engine/hostWindow";
 import {GamepadButton, Input, Key, NO_MODIFIERS, PointerButton, PointerKind} from "../../src/engine/input";
+import type {Modifiers} from "../../src/engine/input";
 import {Random} from "../../src/engine/math";
 import {Sprite} from "../../src/engine/rendering/2d";
 import {MemorySaveDataStore, SaveData, saveDocumentText, savedEnvelopeOf} from "../../src/engine/saveData";
@@ -22,7 +23,7 @@ import {AnsiCellPresenter, nodePlatform} from "../../src/hosts/terminal";
 import {TerminalScreen} from "../support/terminalScreen";
 import {SHOPKEEPER_PROJECT, startCellsDemo} from "../support/demoProjects";
 import {CoachTip, EVERY_COACH_TIP} from "../../demo/shopkeeper/scripts/coaching";
-import {Customer, CustomerMood, ShelfItem, ShopDaySummary, ShopDecorButton, ShopDecorPiece, ShopEffect, ShopEmote, ShopMenuAction, ShopMenuButton, ShopPauseMenu, ShopSalePopup, ShopSettings, ShopTitle, ShopTouchButton, ShopTouchPlace, ShopUi, ShopUpgradeButton, ShopUpgradeDecor, ShopVolume, ShopVolumeSlider} from "../../demo/shopkeeper/scripts/components";
+import {Customer, CustomerMood, ShelfItem, ShopDaySummary, ShopDecorButton, ShopDecorPiece, ShopEffect, ShopEmote, ShopHintKind, ShopHintText, ShopMenuAction, ShopMenuButton, ShopPauseMenu, ShopSalePopup, ShopSettings, ShopTitle, ShopTouchButton, ShopTouchPlace, ShopUi, ShopUpgradeButton, ShopUpgradeDecor, ShopVolume, ShopVolumeSlider} from "../../demo/shopkeeper/scripts/components";
 import {chosenDecorOf} from "../../demo/shopkeeper/scripts/shopDecor";
 import {customersPerDayOf, highestPriceFactorOf, isRushOrder, NO_EVENT, NO_ITEM, restockCostOf, rollDay, usualRestockCostOf} from "../../demo/shopkeeper/scripts/shopEvents";
 import {SHOP_SCENE_FILE, TITLE_SCENE_FILE} from "../../demo/shopkeeper/scripts/shopFlow";
@@ -187,6 +188,14 @@ const NEEDS_PLAYER_ACTION = true;
 const SWITCHES_FREELY = false;
 const FULLSCREEN = true;
 const WINDOWED = false;
+const FRAMES_BEFORE_REPORT = 10;
+const FIRST_PRESS = false;
+const CTRL: Modifiers = {...NO_MODIFIERS, ctrl: true};
+const NAMES_QUITTING = /quit/i;
+const NO_QUITS = 0;
+const ONE_QUIT = 1;
+const ONE_FRAME = 1;
+const TITLE_BUTTONS_IN_BROWSER: readonly ShopMenuAction[] = [ShopMenuAction.NewShop, ShopMenuAction.HowToPlay, ShopMenuAction.Goals, ShopMenuAction.Settings];
 
 function log(message: string) {
     process.stdout.write(message + "\n");
@@ -1393,6 +1402,154 @@ async function checkBrowserFullscreen(): Promise<void> {
     shop.world.stop();
 }
 
+function pressQuitKey(shop: Shop): void {
+    shop.world.resources.get(Input).enqueue({type: "keyDown", key: Key.C, repeat: FIRST_PRESS, ...CTRL});
+    shop.step(KEY_FRAMES);
+    shop.world.resources.get(Input).enqueue({type: "keyUp", key: Key.C, ...CTRL});
+    shop.step(KEY_FRAMES);
+}
+
+function pressEveryWayToQuit(shop: Shop): void {
+    shop.tap(Key.Escape);
+    shop.tap(Key.Escape);
+    shop.tapPad(GamepadButton.East);
+    shop.tapPad(GamepadButton.East);
+    pressQuitKey(shop);
+}
+
+function reportHostWindow(shop: Shop, fullscreenNeedsPlayerAction: boolean): void {
+    shop.world.resources.get(Input).enqueue({type: "windowState", fullscreen: WINDOWED, fullscreenSwitchable: SWITCHABLE, fullscreenNeedsPlayerAction});
+}
+
+function framesNamingQuitting(shop: Shop, frames: number): number {
+    let naming = 0;
+    for (let frame = 0; frame < frames; frame++) {
+        shop.step();
+        if (NAMES_QUITTING.test(shop.screen.text()) || shop.focusedMenuAction() === ShopMenuAction.Quit) naming++;
+    }
+    return naming;
+}
+
+function focusOrderOf(shop: Shop, key: Key, presses: number): string {
+    return Array.from({length: presses}, () => {
+        shop.tap(key);
+        return shop.focusedMenuAction();
+    }).join();
+}
+
+function gapBelow(shop: Shop, upper: ShopMenuAction, lower: Entity): number {
+    return component(shop, lower, UiRect).y - bottomOf(shop, shop.menuButton(upper));
+}
+
+function titleHint(shop: Shop): Entity {
+    let found: Entity | undefined;
+    new EntityQuery(shop.world, [ShopHintText]).stream({read: {hint: ShopHintText}}, {includeEntity: true}).forEach(({entity, hint}) => {
+        if (hint.hint === ShopHintKind.Title) found = entity;
+    });
+    if (found === undefined) throw new Error("the title has no hint");
+    return found;
+}
+
+async function checkBrowserNeverQuits(): Promise<void> {
+    const shop = await openGame(new MemorySaveDataStore(), new MemoryHostCommandPlayer()), hints = shop.world.resources.get(ShopConfig).hints.titleWithoutQuit;
+    const namedEarly = framesNamingQuitting(shop, FRAMES_BEFORE_REPORT);
+    expect(namedEarly === 0 && shop.focusedMenuAction() === ShopMenuAction.NewShop, `no frame before the host says what it is shows or focuses Quit, and New shop has the focus (${namedEarly})`);
+    pressEveryWayToQuit(shop);
+    expect(shop.platform.quitCount === NO_QUITS && shop.focusedMenuAction() === ShopMenuAction.NewShop, "before the host says what it is, no key or pad button quits");
+    reportHostWindow(shop, NEEDS_PLAYER_ACTION);
+    expect(framesNamingQuitting(shop, FRAMES_BEFORE_REPORT) === 0, "a browser title never shows Quit once the browser has reported");
+    shop.tap(Key.F1);
+    const keysHint = showsEveryLine(shop, hints.keys);
+    pressEveryWayToQuit(shop);
+    shop.tapPad(GamepadButton.East);
+    const padHint = showsEveryLine(shop, hints.pad);
+    expect(shop.platform.quitCount === NO_QUITS && shop.focusedMenuAction() === ShopMenuAction.NewShop, `Esc, East and Ctrl+C do nothing on a browser title (${shop.platform.quitCount})`);
+    shop.touchAt(TITLE_WALL_X, TITLE_WALL_Y);
+    expect(keysHint && padHint && showsEveryLine(shop, hints.touch) && !NAMES_QUITTING.test(shop.screen.text()), "the browser title hint leaves out quitting for keys, pad and touch");
+
+    const down = focusOrderOf(shop, Key.Down, TITLE_BUTTONS_IN_BROWSER.length), up = focusOrderOf(shop, Key.Up, TITLE_BUTTONS_IN_BROWSER.length);
+    const [first, ...others] = TITLE_BUTTONS_IN_BROWSER;
+    expect(down === [...others, first].join() && up === [...[...others].reverse(), first].join(), `the browser title wraps past Settings both ways (${down}; ${up})`);
+    const rowGap = component(shop, titleHint(shop), UiRect).y - bottomOf(shop, shop.menuButton(ShopMenuAction.Settings));
+    const buttonGap = gapBelow(shop, ShopMenuAction.Goals, shop.menuButton(ShopMenuAction.Settings));
+
+    for (const action of [ShopMenuAction.HowToPlay, ShopMenuAction.Goals, ShopMenuAction.Settings]) {
+        moveTo(shop, action);
+        shop.tap(Key.Enter);
+        const shownOnPage = framesNamingQuitting(shop, SETTLE_FRAMES);
+        shop.tap(Key.Escape);
+        expect(shownOnPage + framesNamingQuitting(shop, SETTLE_FRAMES) === 0 && shop.focusedMenuAction() === action, `opening and closing ${action} brings no Quit into a browser`);
+    }
+
+    moveTo(shop, ShopMenuAction.NewShop);
+    shop.tap(Key.Enter);
+    await shop.enterScene(SHOP_SCENE_FILE);
+    for (const phase of [ShopPhase.Arriving, ShopPhase.Haggling]) {
+        shop.waitFor(phase);
+        pressQuitKey(shop);
+    }
+    shop.tap(Key.Escape);
+    pressQuitKey(shop);
+    expect(shop.paused() && shop.platform.quitCount === NO_QUITS && shop.screen.text().includes("Back to title") && !NAMES_QUITTING.test(shop.screen.text()),
+        "Ctrl+C does nothing in the shop or its pause menu, which keeps Back to title");
+    moveTo(shop, ShopMenuAction.BackToTitle);
+    shop.tap(Key.Enter);
+    let namedOnReturn = 0;
+    for (let frame = 0; frame < MAX_SCENE_FRAMES; frame++) {
+        await pendingWorkSettled();
+        namedOnReturn += framesNamingQuitting(shop, 1);
+    }
+    pressEveryWayToQuit(shop);
+    expect(namedOnReturn === 0 && shop.focusedMenuAction() === ShopMenuAction.Continue && shop.platform.quitCount === NO_QUITS, `back on the title no frame shows Quit and nothing quits (${namedOnReturn}, ${shop.platform.quitCount})`);
+    const newShopLabel = () => component(shop, shop.menuButton(ShopMenuAction.NewShop), UiText).text, usualLabel = newShopLabel();
+    moveTo(shop, ShopMenuAction.NewShop);
+    shop.tap(Key.Enter);
+    const askedLabel = newShopLabel();
+    shop.tap(Key.Escape);
+    expect(askedLabel === GIVE_UP_LABEL && newShopLabel() === usualLabel && shop.focusedMenuAction() === ShopMenuAction.NewShop, "Esc on a browser title takes back the question about the old shop");
+    shop.world.stop();
+
+    const terminal = await openGame(new MemorySaveDataStore());
+    terminal.step(SETTLE_FRAMES);
+    const quit = terminal.menuButton(ShopMenuAction.Quit), quitGap = component(terminal, titleHint(terminal), UiRect).y - bottomOf(terminal, quit);
+    expect(rowGap === quitGap && buttonGap === gapBelow(terminal, ShopMenuAction.Settings, quit), `the browser menu closes up where Quit was (${rowGap}, ${buttonGap})`);
+    terminal.world.stop();
+}
+
+async function checkDesktopQuits(): Promise<void> {
+    const shop = await openGame(new MemorySaveDataStore(), new MemoryHostCommandPlayer()), hints = shop.world.resources.get(ShopConfig).hints.title;
+    shop.step(SETTLE_FRAMES);
+    reportHostWindow(shop, SWITCHES_FREELY);
+    shop.step(KEY_FRAMES);
+    expect(shop.focusedMenuAction() === ShopMenuAction.NewShop && showsEveryLine(shop, hints.keys) && shop.world.entityManager.isEnabled(shop.menuButton(ShopMenuAction.Quit)), "a desktop window shows Quit and its hint once it has reported, with the focus still on New shop");
+    const order = focusOrderOf(shop, Key.Down, TITLE_BUTTONS_BELOW_NEW_SHOP.length);
+    expect(order === TITLE_BUTTONS_BELOW_NEW_SHOP.join(), `Quit is the last button of a desktop title (${order})`);
+    moveTo(shop, ShopMenuAction.NewShop);
+    shop.tap(Key.Escape);
+    const quitsAfterFirst = shop.platform.quitCount, focused = shop.focusedMenuAction();
+    shop.tap(Key.Escape);
+    expect(quitsAfterFirst === NO_QUITS && focused === ShopMenuAction.Quit && shop.platform.quitCount === ONE_QUIT, "on a desktop title Esc moves to Quit and a second Esc quits");
+
+    const byKey = await openGame(new MemorySaveDataStore(), new MemoryHostCommandPlayer());
+    byKey.step(SETTLE_FRAMES);
+    reportHostWindow(byKey, SWITCHES_FREELY);
+    byKey.step(KEY_FRAMES);
+    pressQuitKey(byKey);
+    expect(byKey.platform.quitCount === ONE_QUIT, "Ctrl+C still quits a desktop window");
+
+    const terminal = await openGame(new MemorySaveDataStore());
+    const framesUntil = (label: string) => {
+        let frames = 0;
+        for (; frames < FRAMES_BEFORE_REPORT && !terminal.screen.text().includes(label); frames++) terminal.step();
+        return frames;
+    };
+    framesUntil("New shop");
+    const framesLater = framesUntil("Quit");
+    expect(framesLater <= ONE_FRAME && showsEveryLine(terminal, hints.keys), `a terminal, which never reports a window, shows Quit and its hint within a frame of its title (${framesLater})`);
+    pressQuitKey(terminal);
+    expect(terminal.platform.quitCount === ONE_QUIT, "Ctrl+C still quits a terminal");
+}
+
 async function checkResetRecords(): Promise<void> {
     const wins = {[NORMAL_NAME]: [{days: OLDER_RECORD_DAYS, goldLeft: SPARE_GOLD}]};
     const store = new MemorySaveDataStore([
@@ -2328,7 +2485,7 @@ async function checkFirstRuns(): Promise<void> {
 
 const CHECKS: readonly (() => Promise<void>)[] = [
     checkFirstRuns, checkDifficultyChoice, checkOlderSaves, checkUpgradesAndEvents, checkSaveBeforeUpgrades, checkCoaching, checkCoachingOff,
-    checkHowToPlay, checkSettings, checkFullscreen, checkBrowserFullscreen, checkResetRecords, checkGoals, checkGoalsPage,
+    checkHowToPlay, checkSettings, checkFullscreen, checkBrowserFullscreen, checkBrowserNeverQuits, checkDesktopQuits, checkResetRecords, checkGoals, checkGoalsPage,
     checkDecorate, checkReactions, checkMoneyAndStockEffects, checkSummaries, checkRushOrders, checkRushFreeSave,
     checkSaveBeforeNotes, checkLateRent, checkTouchLayout, checkEveningStrip, checkGivingUpShop, checkLeavingInEveryPhase, checkMashing,
 ];
