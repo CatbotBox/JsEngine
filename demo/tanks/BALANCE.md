@@ -188,6 +188,31 @@ stage. The chosen numbers played for real, 60 seeds per cell as above:
 
 Stages 6 and 7 stay gentler than stage 5 for a novice, as on NORMAL.
 
+### Spawn protection
+
+A player tank is protected for 2 s after a spawn and keeps that while it fires. A bot is protected for 1.5 s
+(`botSpawnProtectionMs`) and loses it with its first shot. The tables above were played with 1.5 s for everyone, lost on
+firing. The same 20 seeds per cell under each rule, clear rates of the novice on NORMAL:
+
+| Rule | Stage 1 | Stage 2 | Stage 3 | Stage 4 |
+| --- | --- | --- | --- | --- |
+| 1.5 s for all, lost on firing | 100% | 100% | 35% | 25% |
+| 2 s for all, players keep it while firing | 100% | 50% | 10% | 15% |
+| players 2 s and keep it, bots 1.5 s (chosen) | 100% | 80% | 10% | 15% |
+
+The chosen rule on the stages played, 20 seeds per cell (clear rate, median seconds to clear, mean deaths):
+
+| Chosen rule | Stage 1 | Stage 2 | Stage 3 | Stage 4 | Stage 5 | Stage 6 | Stage 7 | Stage 8 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| EASY novice | - | - | - | - | 85% 111 s 12.4 | 95% 85 s 7.8 | 100% 109 s 10.4 | 60% 143 s 11.3 |
+| NORMAL novice | 100% 51 s 5.2 | 80% 71 s 8.4 | 10% 85 s 7.9 | 15% 80 s 9.8 | 0% - 14.0 | 75% 93 s 10.4 | 35% 113 s 15.2 | 10% 133 s 10.8 |
+| NORMAL skilled | 100% 44 s 1.9 | 100% 44 s 1.4 | 100% 48 s 1.6 | 100% 45 s 2.0 | 100% 54 s 2.3 | 100% 59 s 3.0 | 100% 78 s 4.1 | 100% 113 s 5.0 |
+
+Longer player protection does not help the novice: NORMAL stages 2 to 4 are harder for it than before, while the skilled
+player still clears every stage and its mean deaths stay near the star limits. Bots do not target a protected tank and
+regroup at their spawn while they have no target, which may be why. Twenty seeds swing a clear rate by 10 points or more.
+HARD, VETERAN and survival have not been played again under this rule.
+
 ## Stars
 
 Clearing a stage alone earns a star for the clear, one for a time under par (`parSeconds`) and one for losing at most
