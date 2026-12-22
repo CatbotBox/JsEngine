@@ -34,6 +34,7 @@
     },
     "BotStyle": {
       "name": "string",
+      "callout": "string",
       "tint": "rgb",
       "engageRangeUnits": "number",
       "retreatRangeUnits": "number",
@@ -129,6 +130,7 @@
       "lastLifeRgb": "rgb",
       "lastLifeText": "string",
       "lastLifeBannerMs": "number",
+      "botCalloutMs": "number",
       "soloStatusFormat": "string",
       "stageIntroLines": [
         "string"
@@ -2024,6 +2026,7 @@
       "styles": [
         {
           "name": "rusher",
+          "callout": "RUSHER: charges in and fires often, keep your distance",
           "tint": "#ff70b0",
           "engageRangeUnits": 10,
           "retreatRangeUnits": 0,
@@ -2036,6 +2039,7 @@
         },
         {
           "name": "flanker",
+          "callout": "FLANKER: closes in at an angle, turn to meet it",
           "tint": "#a888ff",
           "engageRangeUnits": 20,
           "retreatRangeUnits": 0,
@@ -2048,6 +2052,7 @@
         },
         {
           "name": "sniper",
+          "callout": "SNIPER: shoots from far away but aims slowly, keep moving",
           "tint": "#d0c090",
           "engageRangeUnits": 34,
           "retreatRangeUnits": 22,
@@ -2060,6 +2065,7 @@
         },
         {
           "name": "heavy",
+          "callout": "HEAVY: slow but takes {hits} hits, and its shells bounce more",
           "tint": "#9aa848",
           "engageRangeUnits": 18,
           "retreatRangeUnits": 0,
@@ -2264,6 +2270,7 @@
       "lastLifeRgb": "#ff6040",
       "lastLifeText": "LAST LIFE",
       "lastLifeBannerMs": 1500,
+      "botCalloutMs": 3500,
       "soloStatusFormat": "arena: {arena}",
       "stageIntroLines": [
         "STAGE {stage}",
