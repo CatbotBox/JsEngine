@@ -96,7 +96,7 @@ export class AudioSystem extends System {
         const resources = this.world.resources;
         this._commandBuffer = commandBufferOf(this.world);
         this._playback = resources.getOrCreate(AudioPlayback);
-        this._playback.refresh(resources);
+        this._playback.refresh(this.world);
         this.seenEndedSessions = this.endedSessions();
     }
 
@@ -104,7 +104,7 @@ export class AudioSystem extends System {
         const sessionEnded = this.endedSessions() !== this.seenEndedSessions;
         if (!this.suspended && !sessionEnded) return;
         this.suspended = false;
-        this.playback.refresh(this.world.resources);
+        this.playback.refresh(this.world);
         if (sessionEnded) this.startNewSession();
         else this.playback.recordResume();
     }
@@ -112,14 +112,14 @@ export class AudioSystem extends System {
     override onDisable(): void {
         this.suspended = true;
         const playback = this.playback;
-        playback.refresh(this.world.resources);
+        playback.refresh(this.world);
         playback.recordSuspend();
         playback.playBack();
     }
 
     protected override onDestroy(): void {
         const playback = this.playback;
-        playback.refresh(this.world.resources);
+        playback.refresh(this.world);
         playback.recordStopAll();
         playback.playBack();
         playback.close();
@@ -131,7 +131,8 @@ export class AudioSystem extends System {
 
     onUpdate(): void {
         const playback = this.playback;
-        playback.refresh(this.world.resources);
+        playback.refresh(this.world);
+        playback.applyClipFetches();
         if (this.endedSessions() !== this.seenEndedSessions) this.startNewSession();
         const mark = this.sourcesForgotten ? UNSET_MARK : this.lastUpdateStamp;
         this.sourcesForgotten = false;
