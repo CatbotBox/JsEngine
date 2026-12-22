@@ -2,7 +2,7 @@ import {Component} from "../../../core";
 import {WHITE_RGB, PACKED_RGB_MASK, RED_SHIFT, GREEN_SHIFT, CHANNEL_MASK, CHANNEL_MAX} from "../../packedRgb";
 
 
-export abstract class Light extends Component {
+export abstract class LightComponent extends Component {
     protected constructor(private _color: number = WHITE_RGB, private _intensity: number = 1) {
         super();
         this.color = _color;
