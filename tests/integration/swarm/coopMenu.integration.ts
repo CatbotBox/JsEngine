@@ -18,6 +18,8 @@ import {installLocalGameServer} from "../../../src/hosts/server";
 import {backendTypeNames} from "../../../src/toolchain/generate/reachability";
 import {TerminalScreen} from "../../support/terminalScreen";
 import {startCellsDemo, SWARM_PROJECT} from "../../support/demoProjects";
+import {SwarmHostCommandLog} from "../../support/swarm/hostCommandLog";
+import {BROWSER_PAGE, reportHostWindow} from "../../support/swarm/hostWindow";
 import {expect, finishSwarmTest, log} from "../../support/swarm/report";
 import {Enemy} from "../../../demo/swarm/scripts/enemies/enemyComponents";
 import {Ship} from "../../../demo/swarm/scripts/player/shipComponents";
@@ -67,6 +69,8 @@ const FULL_PRESS = 1;
 const NO_PRESS = 0;
 const STANDARD_MAPPING = true;
 const SERVER_HOST_SCHEMAS: readonly SchemaEntry[] = [{kind: "otherBackendTypes", names: backendTypeNames()}];
+const QUIT_KEY_FRAMES = 5;
+const CTRL = {...NO_MODIFIERS, ctrl: true};
 const RUNS_UNDER_BUN = typeof Bun !== "undefined";
 
 function delay(ms: number): Promise<void> {
@@ -121,10 +125,10 @@ class MenuClient {
         return true;
     }
 
-    public tap(key: Key): void {
+    public tap(key: Key, modifiers = NO_MODIFIERS): void {
         const input = this.world.resources.getOrCreate(Input);
-        input.enqueue({type: "keyDown", key, repeat: false, ...NO_MODIFIERS});
-        input.enqueue({type: "keyUp", key, ...NO_MODIFIERS});
+        input.enqueue({type: "keyDown", key, repeat: false, ...modifiers});
+        input.enqueue({type: "keyUp", key, ...modifiers});
     }
 
     public type(text: string): void {
@@ -493,6 +497,19 @@ async function checkHostingUnavailable(): Promise<void> {
     client.world.stop();
 }
 
+async function checkBrowserQuitKey(): Promise<void> {
+    log("--- Ctrl+C in a browser, where it does not quit");
+    const client = await startClient(new MemorySaveDataStore());
+    new SwarmHostCommandLog().install(client.world);
+    reportHostWindow(client.world, BROWSER_PAGE);
+    await client.step(QUIT_KEY_FRAMES);
+    client.tap(Key.C, CTRL);
+    await client.step(QUIT_KEY_FRAMES);
+    expect(client.onTitle(), "Ctrl+C stays on the title and does not open CO-OP");
+    expect(await client.openMenu(), "C alone opens it");
+    client.world.stop();
+}
+
 async function main(): Promise<void> {
     log(`runtime: ${RUNS_UNDER_BUN ? `bun ${Bun.version}` : `node ${process.version}`}`);
     const store = new MemorySaveDataStore();
@@ -519,6 +536,7 @@ async function main(): Promise<void> {
     if (RUNS_UNDER_BUN) await checkHosting();
     else await checkHostingUnavailable();
     expect(quitRequests === NONE, `no step asked the game to quit (${quitRequests})`);
+    await checkBrowserQuitKey();
     finishSwarmTest("swarm co-op menu integration test");
     process.exit(0);
 }

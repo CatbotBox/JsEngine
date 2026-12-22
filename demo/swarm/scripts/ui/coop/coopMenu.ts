@@ -88,7 +88,7 @@ export class SwarmCoopMenuSystem extends System {
         const chosenOnTitle = takeTitleCoopRequest(this.world);
         if (state.phase !== SwarmPhase.Title || this._settingsMenus.hasEntity()) return false;
         if (session.notice !== undefined) return this.world.resources.tryGet(SceneLoader)?.active()?.path === TITLE_SCENE_FILE;
-        return chosenOnTitle || input.actionPressed(this._actions.openCoop);
+        return chosenOnTitle || (input.actionPressed(this._actions.openCoop) && !input.actionPressed(this._actions.quit));
     }
 
     private open(): void {
