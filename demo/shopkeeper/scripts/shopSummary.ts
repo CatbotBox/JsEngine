@@ -1,4 +1,6 @@
 import type {World} from "@jsengine/engine/core";
+import type {InputDevice} from "@jsengine/engine/input";
+import {hintTextFor} from "./controlHints";
 import {difficultyOf} from "./runOptions";
 import {FIRST_RANK, NOT_RANKED} from "./shopRecords";
 import {eventOf, NO_ITEM} from "./shopEvents";
@@ -96,8 +98,8 @@ export function upgradeRowsOf(config: ShopConfig, state: ShopState): UpgradeRow[
     });
 }
 
-export function upgradesTitleOf(config: ShopConfig, state: ShopState): string {
-    return availableUpgradesOf(config, state).length === NONE ? "Every upgrade is yours." : "Spend on upgrades, or save for the deed:";
+export function upgradesTitleOf(config: ShopConfig, state: ShopState, device: InputDevice): string {
+    return availableUpgradesOf(config, state).length === NONE ? "Every upgrade is yours." : hintTextFor(config.hints.upgrades, device);
 }
 
 export function ownedLineOf(config: ShopConfig, state: ShopState): string {

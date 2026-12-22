@@ -5,7 +5,7 @@ import {Input, PointerButton} from "@jsengine/engine/input";
 import {clampedNumber, closeUiModal, modalContaining, UiEvents, UiFocus, UiInteractable, UiListSelection, UiNumberField, WITHOUT_CANCEL} from "@jsengine/engine/ui";
 import {Customer, ShopAction, ShopButton, ShopDaySummary, ShopUi, ShopUpgradeButton} from "./components";
 import {moveFocusAmong} from "./menuButtons";
-import {menuStepOf, NO_MENU_STEP} from "./menuInput";
+import {menuStepOf, NO_MENU_STEP, pressedOverPanel} from "./menuInput";
 import {shopRunRequestsOf} from "./runRequests";
 import {askCustomer, AskOutcome, buyStock, buyUpgrade, openNextDay, refuseCustomer, sellItem, startNewShop, UpgradeOutcome} from "./shopRules";
 import {ShopSystem} from "./shopSystem";
@@ -25,6 +25,7 @@ const LOWER = -1;
 const HIGHER = 1;
 const FIRST_ITEM = 0;
 const LAST_OFFSET = 1;
+const NO_GUARD = 0;
 const SUMMARY_BUTTON_COUNT = 2;
 const UPGRADE_BUTTONS = {read: {upgradeButton: ShopUpgradeButton}};
 
@@ -42,6 +43,7 @@ export class ShopActionSystem extends ShopSystem {
     private readonly _summaryOrder: Entity[] = [];
     private _actions!: ProjectInputActions;
     private _highlightedSummaryButton: Entity = NULL_ENTITY;
+    private _upgradeGuardMs = NO_GUARD;
 
     protected onCreate(): void {
         this.requireResourceForUpdate(ShopState);
@@ -55,6 +57,7 @@ export class ShopActionSystem extends ShopSystem {
             return;
         }
         if (this.world.resources.get(ShopState).paused) return;
+        this._upgradeGuardMs = Math.max(NO_GUARD, this._upgradeGuardMs - this.world.time.deltaTimeMs);
         const summary = this._summaries.tryGetSingleton(DAY_SUMMARY, ENTITIES_INCLUDING_DISABLED);
         const shopUi = this._shopUi.tryGetSingleton(SHOP_UI, INCLUDING_DISABLED)?.shopUi;
         if (summary !== undefined) this.runSummary(input, summary.summary, summary.entity);
@@ -88,6 +91,11 @@ export class ShopActionSystem extends ShopSystem {
         const sideSteps = menuStepOf(this.world, actions.navigateLeft, actions.navigateRight);
         if (rowSteps !== NO_MENU_STEP) moveFocusAmong(this.world, summaryRoot, rowSteps, this._summaryOrder, isEnabledShopButton);
         else if (sideSteps % SUMMARY_BUTTON_COUNT !== NO_MENU_STEP) focus.focus(focus.focused === summary.button ? summary.backButton : summary.button);
+        if (pressedOverPanel(this.world, actions.back)) {
+            if (focus.focused === summary.backButton) this.press(summary.backButton);
+            else focus.focus(summary.backButton);
+            return;
+        }
         if (input.actionPressed(actions.confirm)) this.press(isEnabledShopButton(this.world, focus.focused) ? focus.focused : summary.button);
     }
 
@@ -190,10 +198,12 @@ export class ShopActionSystem extends ShopSystem {
     }
 
     private buyUpgradeOn(button: Entity): void {
+        if (this._upgradeGuardMs > NO_GUARD) return;
         const slot = this.entityManager.getComponent<ShopUpgradeButton>(button, ShopUpgradeButton)?.slot;
         const config = this.world.resources.get(ShopConfig), state = this.world.resources.get(ShopState);
         const upgrade = slot === undefined ? undefined : availableUpgradesOf(config, state)[slot];
         if (slot === undefined || upgrade === undefined || buyUpgrade(this.world, upgrade) !== UpgradeOutcome.Bought) return;
+        this._upgradeGuardMs = config.repeatGuardMs;
         const shownRows = Math.min(availableUpgradesOf(config, state).length, this._upgradeButtons.entityCountIncludingDisabled());
         if (slot < shownRows) return;
         const summary = this._summaries.tryGetSingleton(DAY_SUMMARY, INCLUDING_DISABLED)?.summary;

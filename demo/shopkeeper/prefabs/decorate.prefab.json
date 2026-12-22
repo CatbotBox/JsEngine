@@ -137,6 +137,9 @@
           "slot": 0,
           "step": -1,
           "names": false
+        },
+        "ShopTouchButton": {
+          "paddingY": 0.75
         }
       }
     },
@@ -170,6 +173,9 @@
           "slot": 0,
           "step": 1,
           "names": true
+        },
+        "ShopTouchButton": {
+          "paddingY": 0.75
         }
       }
     },
@@ -207,6 +213,9 @@
           "slot": 0,
           "step": 1,
           "names": false
+        },
+        "ShopTouchButton": {
+          "paddingY": 0.75
         }
       }
     },
@@ -259,6 +268,9 @@
           "slot": 1,
           "step": -1,
           "names": false
+        },
+        "ShopTouchButton": {
+          "paddingY": 0.75
         }
       }
     },
@@ -292,6 +304,9 @@
           "slot": 1,
           "step": 1,
           "names": true
+        },
+        "ShopTouchButton": {
+          "paddingY": 0.75
         }
       }
     },
@@ -329,6 +344,9 @@
           "slot": 1,
           "step": 1,
           "names": false
+        },
+        "ShopTouchButton": {
+          "paddingY": 0.75
         }
       }
     },
@@ -381,6 +399,9 @@
           "slot": 2,
           "step": -1,
           "names": false
+        },
+        "ShopTouchButton": {
+          "paddingY": 0.75
         }
       }
     },
@@ -414,6 +435,9 @@
           "slot": 2,
           "step": 1,
           "names": true
+        },
+        "ShopTouchButton": {
+          "paddingY": 0.75
         }
       }
     },
@@ -451,6 +475,9 @@
           "slot": 2,
           "step": 1,
           "names": false
+        },
+        "ShopTouchButton": {
+          "paddingY": 0.75
         }
       }
     },
@@ -503,6 +530,9 @@
           "slot": 3,
           "step": -1,
           "names": false
+        },
+        "ShopTouchButton": {
+          "paddingY": 0.75
         }
       }
     },
@@ -536,6 +566,9 @@
           "slot": 3,
           "step": 1,
           "names": true
+        },
+        "ShopTouchButton": {
+          "paddingY": 0.75
         }
       }
     },
@@ -573,6 +606,9 @@
           "slot": 3,
           "step": 1,
           "names": false
+        },
+        "ShopTouchButton": {
+          "paddingY": 0.75
         }
       }
     },
@@ -597,6 +633,9 @@
         },
         "ShopMenuButton": {
           "action": "ClosePage"
+        },
+        "ShopTouchButton": {
+          "paddingY": 0.75
         }
       }
     },

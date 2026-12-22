@@ -3484,6 +3484,9 @@
       "enabled": true,
       "components": {
         "ShopUi": {
+          "statusBar": 27,
+          "messageBar": 58,
+          "pauseButton": 48,
           "day": 50,
           "gold": 51,
           "rent": 52,
@@ -3729,6 +3732,10 @@
         },
         "ShopHintTooltip": {
           "hint": "PauseTip"
+        },
+        "ShopTouchButton": {
+          "paddingX": 2,
+          "paddingY": 0.5
         }
       }
     },
@@ -3932,6 +3939,10 @@
         },
         "ShopHintTooltip": {
           "hint": "SellTip"
+        },
+        "ShopTouchButton": {
+          "paddingX": 1.75,
+          "paddingY": 0.75
         }
       }
     },
@@ -3977,6 +3988,10 @@
         },
         "ShopHintTooltip": {
           "hint": "AskLessTip"
+        },
+        "ShopTouchButton": {
+          "paddingX": 2,
+          "paddingY": 0.75
         }
       }
     },
@@ -4039,6 +4054,10 @@
         },
         "ShopHintTooltip": {
           "hint": "AskMoreTip"
+        },
+        "ShopTouchButton": {
+          "paddingX": 2,
+          "paddingY": 0.75
         }
       }
     },
@@ -4070,6 +4089,10 @@
         },
         "ShopHintTooltip": {
           "hint": "AskTip"
+        },
+        "ShopTouchButton": {
+          "paddingX": 2,
+          "paddingY": 0.75
         }
       }
     },
@@ -4101,6 +4124,10 @@
         },
         "ShopHintTooltip": {
           "hint": "RefuseTip"
+        },
+        "ShopTouchButton": {
+          "paddingX": 2,
+          "paddingY": 0.75
         }
       }
     },
@@ -4131,6 +4158,12 @@
         },
         "UiHitTest": {
           "mode": "never"
+        },
+        "ShopTouchPlace": {
+          "x": 1,
+          "y": -6.5,
+          "anchorX": 0,
+          "anchorY": 1
         }
       }
     },
@@ -4175,6 +4208,13 @@
           "direction": "column",
           "paddingLeft": 1,
           "paddingRight": 1
+        },
+        "ShopTouchPlace": {
+          "x": 1,
+          "y": 3,
+          "anchorX": 0,
+          "anchorY": 0,
+          "roomyRows": 30
         }
       }
     },
@@ -4236,6 +4276,13 @@
             "Ledger"
           ],
           "active": 0
+        },
+        "ShopTouchPlace": {
+          "x": -1,
+          "y": 3,
+          "anchorX": 1,
+          "anchorY": 0,
+          "height": 21
         }
       }
     },
@@ -4256,6 +4303,9 @@
           "width": 1,
           "heightMode": "fill",
           "height": 1
+        },
+        "ShopTouchGap": {
+          "gap": 0.5
         }
       }
     },
@@ -4363,6 +4413,10 @@
         },
         "ShopHintTooltip": {
           "hint": "BuyTip"
+        },
+        "ShopTouchButton": {
+          "paddingX": 2,
+          "paddingY": 0.75
         }
       }
     },

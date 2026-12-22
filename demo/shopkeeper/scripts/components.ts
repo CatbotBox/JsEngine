@@ -80,6 +80,7 @@ export const ShopHintKind = {
     Restock: "restock",
     DaySummary: "daySummary",
     Evening: "evening",
+    Upgrades: "upgrades",
     Title: "title",
     Pause: "pause",
     HowToPlay: "howToPlay",
@@ -149,6 +150,9 @@ export class ShopList extends Component {
 export class ShopUi extends Component {
     public static readonly category = SHOP_CATEGORY;
 
+    public statusBar: Entity = NULL_ENTITY;
+    public messageBar: Entity = NULL_ENTITY;
+    public pauseButton: Entity = NULL_ENTITY;
     public day: Entity = NULL_ENTITY;
     public gold: Entity = NULL_ENTITY;
     public rent: Entity = NULL_ENTITY;
@@ -181,6 +185,7 @@ export class ShopUi extends Component {
 export class ShopDaySummary extends Component {
     public static readonly category = SHOP_CATEGORY;
 
+    public panel: Entity = NULL_ENTITY;
     public title: Entity = NULL_ENTITY;
     public text: Entity = NULL_ENTITY;
     public tip: Entity = NULL_ENTITY;
@@ -219,6 +224,7 @@ export class ShopTitle extends Component {
     public difficultyTerms: Entity = NULL_ENTITY;
     public record: Entity = NULL_ENTITY;
     public continueButton: Entity = NULL_ENTITY;
+    public newShopButton: Entity = NULL_ENTITY;
     public quitButton: Entity = NULL_ENTITY;
 }
 
@@ -305,6 +311,33 @@ export class ShopHintText extends Component {
     public static readonly category = SHOP_CATEGORY;
 
     public hint: ShopHintKind = ShopHintKind.Title;
+}
+
+export class ShopTouchButton extends Component {
+    public static readonly category = SHOP_CATEGORY;
+
+    public paddingX: number | undefined = undefined;
+    public paddingY: number | undefined = undefined;
+    public applied = false;
+}
+
+export class ShopTouchGap extends Component {
+    public static readonly category = SHOP_CATEGORY;
+
+    public gap: number | undefined = undefined;
+    public applied = false;
+}
+
+export class ShopTouchPlace extends Component {
+    public static readonly category = SHOP_CATEGORY;
+
+    public x = 0;
+    public y = 0;
+    public anchorX = 0;
+    public anchorY = 0;
+    public height = 1;
+    public roomyRows = Number.MAX_SAFE_INTEGER;
+    public applied = false;
 }
 
 export class ShopHintTooltip extends Component {

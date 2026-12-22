@@ -21,6 +21,11 @@ import type {ProjectInputActions} from "../generated/inputActions";
 const TITLE_ROWS = {title: ShopTitle};
 const PREVIOUS_DIFFICULTY = -1;
 const NEXT_DIFFICULTY = 1;
+const NO_GUARD = 0;
+const ASKS = true;
+const SETTLED = false;
+const NEW_SHOP_LABEL = "New shop";
+const GIVE_UP_LABEL = "End the old shop?";
 const NO_RECORD_TEXT = "No deed bought yet";
 
 function termsOf(difficulty: Difficulty): string {
@@ -37,6 +42,8 @@ export class ShopTitleSystem extends ShopSystem {
     private _focusPending = false;
     private _continueShown = false;
     private _pageOpened = false;
+    private _asksToGiveUp = false;
+    private _giveUpGuardMs = NO_GUARD;
 
     protected onCreate(): void {
         this.requireResourceForUpdate(ShopConfig);
@@ -60,6 +67,7 @@ export class ShopTitleSystem extends ShopSystem {
             return;
         }
         if (this._focusPending && this.laidOutAsShown(title) && focusFirstMenuButton(this.world, title.menu, this._buttonOrder)) this._focusPending = false;
+        this._giveUpGuardMs = Math.max(NO_GUARD, this._giveUpGuardMs - this.world.time.deltaTimeMs);
         const input = this.world.resources.get(Input), actions = this._actions;
         const action = clickedMenuAction(this.world) ?? (input.actionPressed(actions.confirm) ? focusedMenuAction(this.world) : undefined);
         if (action !== undefined) {
@@ -71,13 +79,17 @@ export class ShopTitleSystem extends ShopSystem {
             return;
         }
         const steps = menuStepOf(this.world, actions.navigateUp, actions.navigateDown);
-        if (steps !== NO_MENU_STEP) moveMenuFocus(this.world, title.menu, steps, this._buttonOrder);
+        if (steps !== NO_MENU_STEP) {
+            this.askToGiveUp(title, SETTLED);
+            moveMenuFocus(this.world, title.menu, steps, this._buttonOrder);
+        }
         const difficultySteps = menuStepOf(this.world, actions.navigateLeft, actions.navigateRight);
         if (difficultySteps !== NO_MENU_STEP) this.stepDifficulty(title, difficultySteps);
     }
 
     private show(title: ShopTitle): void {
         this._shownMenu = title.menu;
+        this._asksToGiveUp = false;
         this._focusPending = true;
         this._records = loadShopRecords(this.world);
         this.showDifficulty(title);
@@ -113,7 +125,20 @@ export class ShopTitleSystem extends ShopSystem {
         return tree !== undefined && (tree.indexOf(title.continueButton) !== NOT_IN_TREE) === this._continueShown;
     }
 
+    private askToGiveUp(title: ShopTitle, asks: boolean): void {
+        if (this._asksToGiveUp === asks) return;
+        this._asksToGiveUp = asks;
+        this._giveUpGuardMs = asks ? this.world.resources.get(ShopConfig).repeatGuardMs : NO_GUARD;
+        showUiText(this.world, title.newShopButton, asks ? GIVE_UP_LABEL : NEW_SHOP_LABEL);
+    }
+
     private activate(action: ShopMenuAction, title: ShopTitle): void {
+        if (action === ShopMenuAction.NewShop && this._continueShown && !this._asksToGiveUp) {
+            this.askToGiveUp(title, ASKS);
+            return;
+        }
+        if (this._giveUpGuardMs > NO_GUARD && action === ShopMenuAction.NewShop) return;
+        this.askToGiveUp(title, SETTLED);
         switch (action) {
             case ShopMenuAction.Continue:
                 shopRunRequestsOf(this.world).opening = ShopOpening.Continue;
