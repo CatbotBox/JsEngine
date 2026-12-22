@@ -8,7 +8,6 @@ import {Parent} from "../../../engine/translation/parent";
 import {componentSchema, structFields} from "../../../engine/scene";
 import {ask, byName, childrenOf, disposeEditorWorlds, editorWorld, fieldsOf} from "./editorServiceTestHarness";
 import type {Harnessed} from "./editorServiceTestHarness";
-import {linkChild} from "../hierarchyEditing";
 
 const GUARD_PREFAB = "prefabs/guard.prefab.json";
 
@@ -34,8 +33,6 @@ function guard(world: World): Entity {
     const root = em.createEntity("Guard", [new LocalPosition(), new LocalToWorld()]);
     const first = em.createEntity("Post A", [new LocalPosition(1, 0, 0), new LocalToWorld(), new Parent(root)]);
     const second = em.createEntity("Post B", [new LocalPosition(2, 0, 0), new LocalToWorld(), new Parent(root)]);
-    linkChild(world, first, root);
-    linkChild(world, second, root);
     const patrol = new Patrol();
     patrol.stops = [first, second];
     patrol.link.to = second;

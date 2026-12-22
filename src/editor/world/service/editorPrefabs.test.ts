@@ -8,7 +8,6 @@ import {DataAssets, FIRST_SCENE_ENTITY_ID, parseSceneDocument, PrefabSpawner, SC
 import type {PrefabAsset, SceneDocument} from "../../../engine/scene";
 import {ask, byName, childrenOf, disposeEditorWorlds, editorWorld, failureOf, fieldsOf} from "./editorServiceTestHarness";
 import type {Harnessed} from "./editorServiceTestHarness";
-import {linkChild} from "../hierarchyEditing";
 
 const ENEMY_PREFAB = "prefabs/enemy.prefab.json";
 const BOLT_PREFAB = "prefabs/bolt.prefab.json";
@@ -20,7 +19,6 @@ function enemy(world: World): Entity {
     const em = world.entityManager;
     const root = em.createEntity("Enemy", [new LocalPosition(0, 0, 0), new LocalToWorld()]);
     const gun = em.createEntity("Gun", [new LocalPosition(1, 0, 0), new LocalToWorld(), new Parent(root)]);
-    linkChild(world, gun, root);
     return root;
 }
 

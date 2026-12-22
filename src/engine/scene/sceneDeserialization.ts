@@ -1,11 +1,12 @@
 import type {Component, Entity, World} from "../core";
 import {ComponentType} from "../core/componentType";
+import {setParent} from "../translation/hierarchy";
 import {Parent} from "../translation/parent";
 import type {ComponentSchemaRegistry} from "./componentSchemaRegistry";
 import {isSceneJsonObject} from "./sceneDocument";
 import type {SceneDocument} from "./sceneDocument";
 import {PARENT_COMPONENT_NAME, PARENT_ENTITY_KEY} from "./sceneDocumentPaths";
-import {childrenComponentOf, loadedHierarchy, orderChildren, placeRoots, rootsHaveSiblingIndex} from "./sceneLoadHierarchy";
+import {loadedHierarchy, orderChildren, placeRoots, rootsHaveSiblingIndex} from "./sceneLoadHierarchy";
 import type {DocumentHierarchy} from "./sceneLoadHierarchy";
 import {
     assignResourceFields,
@@ -111,13 +112,8 @@ export function instantiateDocument(world: World, registry: ComponentSchemaRegis
     const created = createDocumentEntities(world, registry, placed, planned, options, report);
     const roots = created.hierarchy.rootIndices.map(index => created.entities[index]);
     if (parent !== undefined) {
-        const entityManager = world.entityManager;
-        roots.forEach((root, offset) => {
-            entityManager.addComponent(root, new Parent(parent));
-            const children = childrenComponentOf(world, parent);
-            const index = options.siblingIndex === undefined ? children.children.length : options.siblingIndex + offset;
-            children.insertChild(root, index);
-        });
+        const siblingIndex = options.siblingIndex;
+        roots.forEach((root, offset) => setParent(world.entityManager, root, parent, siblingIndex === undefined ? undefined : siblingIndex + offset));
     } else if (options.siblingIndex !== undefined || rootsHaveSiblingIndex(placed, created.hierarchy.rootIndices)) {
         placeRoots(world, roots, options.siblingIndex);
     }

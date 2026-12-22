@@ -2,52 +2,22 @@ import type {Entity, World} from "../../engine/core";
 import {ComponentType} from "../../engine/core/componentType";
 import {Parent, ParentTransform} from "../../engine/translation/parent";
 import {Children} from "../../engine/translation/children";
+import {clearParent, descendantsOf, setParent as setEngineParent} from "../../engine/translation/hierarchy";
 import {LocalPosition} from "../../engine/translation/localPosition";
 import {LocalRotation} from "../../engine/translation/localRotation";
 import {LocalScale} from "../../engine/translation/localScale";
 import {LocalToWorld} from "../../engine/translation/localToWorld";
 import {ReadonlyVec3, ReadonlyVec4, Vec, Vec16, Vec3, Vec4} from "../../engine/math/types/vec";
-import {
-    childEntitiesOf,
-    instantiateDocument,
-    serializeEntities,
-    setSceneRootOrder,
-    untrackedComponentOf,
-} from "../../engine/scene";
+import {instantiateDocument, serializeEntities, setSceneRootOrder, untrackedComponentOf} from "../../engine/scene";
 import type {ComponentSchemaRegistry, SceneAssetLoader} from "../../engine/scene";
-import {entitiesInCreationOrder, isSceneEntityHandle, parentOf, requireSceneEntity, sceneRoots, siblingIndexOf} from "./entityInspection";
+import {isSceneEntityHandle, parentOf, requireSceneEntity, sceneRoots, siblingIndexOf} from "./entityInspection";
 
 const IDENTITY_ROTATION: ReadonlyVec4 = Vec.alloc4(0, 0, 0, 1);
 const UNIT_SCALE: ReadonlyVec3 = Vec.alloc3(1, 1, 1);
 const DECOMPOSITION_TOLERANCE = 1e-5;
 
-function childrenByParent(world: World): Map<Entity, Set<Entity>> {
-    const byParent = new Map<Entity, Set<Entity>>();
-    const link = (parent: Entity, child: Entity) => {
-        let children = byParent.get(parent);
-        if (children === undefined) byParent.set(parent, children = new Set());
-        children.add(child);
-    };
-    for (const entity of entitiesInCreationOrder(world)) {
-        for (const child of childEntitiesOf(world, entity)) link(entity, child);
-        const parentLink = untrackedComponentOf<Parent>(world, entity, ComponentType.of(Parent));
-        if (parentLink !== undefined) link(parentLink.entity, entity);
-    }
-    return byParent;
-}
-
 export function subtreeOf(world: World, root: Entity): Entity[] {
-    const byParent = childrenByParent(world);
-    const subtree = [root];
-    const seen = new Set<Entity>(subtree);
-    for (let i = 0; i < subtree.length; i++) {
-        for (const child of byParent.get(subtree[i]) ?? []) {
-            if (seen.has(child) || !isSceneEntityHandle(world, child)) continue;
-            seen.add(child);
-            subtree.push(child);
-        }
-    }
-    return subtree;
+    return [root, ...descendantsOf(world, root).filter(descendant => isSceneEntityHandle(world, descendant))];
 }
 
 export function requireNoCycle(world: World, child: Entity, parent: Entity): void {
@@ -64,23 +34,10 @@ export function childrenComponent(world: World, parent: Entity): Children {
     return entityManager.getComponent<Children>(parent, Children)!;
 }
 
-export function linkChild(world: World, child: Entity, parent: Entity, index?: number): void {
-    const children = childrenComponent(world, parent);
-    children.insertChild(child, index ?? children.children.length);
-}
-
-export function unlinkChild(world: World, child: Entity, parent: Entity): void {
-    if (!world.entityManager.exists(parent)) return;
-    world.entityManager.getComponent<Children>(parent, Children)?.removeChildKeepingOrder(child);
-}
-
-export function reparentKeepingLocals(world: World, child: Entity, link: Parent, parent: Entity): void {
+export function reparentKeepingLocals(world: World, child: Entity, link: Readonly<Parent>, parent: Entity): void {
     requireNoCycle(world, child, parent);
-    const previous = link.entity;
-    if (previous === parent) return;
-    unlinkChild(world, child, previous);
-    link.entity = parent;
-    linkChild(world, child, parent);
+    if (link.entity === parent) return;
+    setEngineParent(world.entityManager, child, parent);
 }
 
 export function worldMatrixOf(world: World, entity: Entity, out: Vec16 = Vec16.alloc(), visited: Set<Entity> = new Set()): Vec16 {
@@ -153,24 +110,20 @@ export function setParent(world: World, entity: Entity, parent: Entity | null, s
     if (previous === parent) {
         if (siblingIndex === undefined) return;
         if (parent === null) placeRoot(world, entity, siblingIndex);
-        else childrenComponent(world, parent).insertChild(entity, siblingIndex);
+        else setEngineParent(entityManager, entity, parent, siblingIndex);
         return;
     }
 
     const worldMatrix = worldMatrixOf(world, entity);
     const local = parent === null ? worldMatrix : LocalToWorld.mul(LocalToWorld.invertAffine(worldMatrixOf(world, parent)), worldMatrix);
-    if (previous !== null) unlinkChild(world, entity, previous);
-    const link = entityManager.getComponent<Parent>(entity, Parent);
     if (parent === null) {
-        if (link !== undefined) {
+        if (entityManager.hasComponent(entity, Parent)) {
             entityManager.removeComponent(entity, ParentTransform);
-            entityManager.removeComponent(entity, Parent);
+            clearParent(entityManager, entity);
         }
         placeRoot(world, entity, siblingIndex);
     } else {
-        if (link !== undefined) link.entity = parent;
-        else entityManager.addComponent(entity, new Parent(parent));
-        linkChild(world, entity, parent, siblingIndex);
+        setEngineParent(entityManager, entity, parent, siblingIndex);
     }
     setLocalsFromMatrix(world, entity, local);
 }
