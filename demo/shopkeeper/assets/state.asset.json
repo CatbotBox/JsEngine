@@ -19,6 +19,16 @@
       "itemsSold": "integer",
       "bestItem": "string",
       "bestGold": "integer"
+    },
+    "CustomerNotes": {
+      "kind": "integer",
+      "item": "integer",
+      "offer": "integer",
+      "highestPrice": "integer",
+      "patience": "integer",
+      "startingPatience": "integer",
+      "reply": "string",
+      "atCounter": "boolean"
     }
   },
   "schema": {
@@ -48,6 +58,8 @@
     "demandItem": "integer",
     "shortageItem": "integer",
     "counterItem": "integer",
+    "customer": "CustomerNotes?",
+    "customerAnswered": "boolean",
     "bestDays": "integer",
     "recordRank": "integer",
     "paused": "boolean"
@@ -93,6 +105,8 @@
     "demandItem": -1,
     "shortageItem": -1,
     "counterItem": -1,
+    "customer": null,
+    "customerAnswered": false,
     "bestDays": 0,
     "recordRank": -1,
     "paused": false
