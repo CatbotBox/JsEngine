@@ -1,6 +1,6 @@
 ﻿import {describe, expect, test} from "../../testing/harness";
-import {asFloat32Array, fromFloat32Array, Vec} from "./vec";
-import {AABB_STRIDE} from "../../datatypes/aabb";
+import {asFloat32Array, fromFloat32Array, Vec, Vec3} from "./vec";
+import {AABB, AABB_STRIDE} from "../../datatypes/aabb";
 import {LocalToWorld} from "../../translation/localToWorld";
 import {Quaternions} from "../quaternions";
 import {RenderBounds} from "../../rendering/renderBounds";
@@ -9,7 +9,7 @@ describe("Vec", () => {
     test("is Float32Array-backed regardless of how it was made", () => {
         for (const v of [Vec.alloc3(), Vec.alloc3(1, 2, 3), Vec.of<3>([1, 2, 3]), Vec.clone(Vec.alloc3())]) {
             expect(asFloat32Array(v)).toBeInstanceOf(Float32Array);
-            expect(asFloat32Array(v).length).toBe(3);
+            expect(Vec.size(v)).toBe(3);
         }
     });
 
@@ -43,6 +43,10 @@ describe("Vec", () => {
         expect(Vec.toArray(out)).toEqual([10, 40, 90]);
         Vec.scaleInto(out, a, 2);
         expect(Vec.toArray(out)).toEqual([2, 4, 6]);
+        const low = Vec.alloc3(1, 9, 3), high = Vec.alloc3(4, 2, 3);
+        expect(Vec.toArray(Vec.minInto(out, low, high))).toEqual([1, 2, 3]);
+        expect(Vec.toArray(Vec.maxInto(out, low, high))).toEqual([4, 9, 3]);
+        expect(Vec.toArray(Vec.fill(out, 7))).toEqual([7, 7, 7]);
     });
 
     test("out may alias an input", () => {
@@ -60,6 +64,7 @@ describe("Vec", () => {
         const a = Vec.alloc3(3, 4, 0);
         expect(Vec.dot(a, a)).toBe(25);
         expect(Vec.length(a)).toBe(5);
+        expect(Vec.lengthSquared(a)).toBe(25);
 
         const n = Vec.normalizeInto(Vec.alloc3(), a);
         expect(Vec.length(n)).toBeCloseTo(1);
@@ -91,6 +96,12 @@ describe("RenderBounds", () => {
         const floats = new Float32Array(AABB_STRIDE);
         bounds.writeF32(floats, 0);
         expect([...floats]).toEqual([1, 2, 3, 4, 5, 6]);
+        expect(AABB.equals(bounds.bounds, AABB.of(1, 2, 3, 4, 5, 6))).toBe(true);
+
+        bounds.min = Vec.alloc3(-1, -2, -3);
+        bounds.max = Vec.alloc3(7, 8, 9);
+        expect([bounds.xMin, bounds.yMin, bounds.zMin, bounds.xMax, bounds.yMax, bounds.zMax]).toEqual([-1, -2, -3, 7, 8, 9]);
+        expect([Vec.toArray(bounds.min), Vec.toArray(bounds.max)]).toEqual([[-1, -2, -3], [7, 8, 9]]);
     });
 });
 
@@ -138,6 +149,23 @@ describe("LocalToWorld after the Vec rework", () => {
         const m = LocalToWorld.fromTRS(Vec.alloc<16>(16), Vec.alloc3(1, 2, 3), Vec.alloc4(0, 0, 0, 1), Vec.alloc3(1, 1, 1));
         const out = LocalToWorld.mul(i, m, Vec.alloc<16>(16));
         expect(Vec.toArray(out)).toEqual(Vec.toArray(m));
+
+        const l2w = new LocalToWorld();
+        l2w.setTRS(Vec.alloc3(0, 0, 0), Vec.alloc4(0, 0, 0, 1), Vec.alloc3(2, 2, 2));
+        l2w.mul(m);
+        expect(Vec.toArray(l2w.matrix)).toEqual(Vec.toArray(LocalToWorld.fromTRS(Vec.alloc<16>(16), Vec.alloc3(1, 2, 3), Vec.alloc4(0, 0, 0, 1), Vec.alloc3(2, 2, 2))));
+    });
+
+    test("transformPoint turns, scales and moves; transformDirection does not move", () => {
+        const quarterTurnAboutZ = Quaternions.qFromAxisAngle(Vec.alloc3(0, 0, 1), Math.PI / 2);
+        const m = LocalToWorld.fromTRS(Vec.alloc<16>(16), Vec.alloc3(10, 20, 30), quarterTurnAboutZ, Vec.alloc3(2, 3, 4));
+        const out: Vec3 = Vec.alloc3();
+        const expectOut = (expected: readonly number[]) => expected.forEach((value, axis) => expect(Vec.get(out, axis)).toBeCloseTo(value, 4));
+
+        expect(LocalToWorld.transformPoint(m, Vec.alloc3(1, 2, 3), out)).toBe(out);
+        expectOut([4, 22, 42]);
+        expect(LocalToWorld.transformDirection(m, Vec.alloc3(1, 2, 3), out)).toBe(out);
+        expectOut([-6, 2, 12]);
     });
 
     test("invertAffine undoes the transform", () => {
