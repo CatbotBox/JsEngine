@@ -1,4 +1,5 @@
 import {describe, expect, test} from "../../engine/testing/harness";
+import {POLLED_ONCE} from "../../engine/tasks/runOptions";
 import type {GameTarget} from "../project/editorSettings";
 import {PROJECT_EVENT_BUILD_FAILED, PROJECT_EVENT_REBUILT} from "../project/projectServerApi";
 import {EDITOR_MESSAGE_TYPE} from "../editorProtocol";
@@ -132,6 +133,14 @@ describe("ProjectWorldSession (the editor app's run of the edited project's worl
             `info: Starting ${PROJECT_NAME}...`,
             LOADED_LINE,
         ]);
+        session.dispose();
+    });
+
+    test("the project world runs polled, a frame for each trigger the editor sends it", async () => {
+        const {spawned, opening, session} = openSession();
+        await opening;
+        const init = spawned[0].posted.find(message => (message as {type?: unknown}).type === "init") as {runMode?: unknown};
+        expect(init.runMode).toEqual(POLLED_ONCE);
         session.dispose();
     });
 

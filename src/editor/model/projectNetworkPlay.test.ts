@@ -1,4 +1,5 @@
 import {afterEach, describe, expect, test} from "../../engine/testing/harness";
+import {FREE_RUNNING} from "../../engine/tasks/runOptions";
 import type {NetworkConditions} from "../../engine/network/networkConditions";
 import type {InputEvent} from "../../engine/input/inputEvent";
 import {EDITOR_MESSAGE_TYPE} from "../editorProtocol";
@@ -108,6 +109,7 @@ class NetworkPlayRig {
     private spawn(url: string, frames: ProjectWorldFrames, handlers: Pick<ProjectWorldWorkerStart, "onFrame" | "onFailed" | "network">, existingOrNone?: FakeProjectWorker): Promise<ProjectWorldWorker> {
         return ProjectWorldWorker.start({
             workerUrl: url,
+            runMode: FREE_RUNNING,
             files: new MemoryProjectTree(),
             fetch: UNUSED_FETCH,
             frames,
