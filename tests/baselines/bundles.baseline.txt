@@ -1682,7 +1682,7 @@ demo/3d terminal cells main: 424 modules, 517870 bytes minified
   src/engine/rendering/3d/lighting/hemisphereLight.ts
   src/engine/rendering/3d/lighting/lightComponent.ts
   src/engine/rendering/3d/lighting/pointLight.ts
-  src/engine/rendering/3d/lighting/rangedLight.ts
+  src/engine/rendering/3d/lighting/rangedLightComponent.ts
   src/engine/rendering/3d/lighting/rectAreaLight.ts
   src/engine/rendering/3d/lighting/sceneLights.ts
   src/engine/rendering/3d/lighting/sceneLightsGatherSystem.ts
@@ -2138,7 +2138,7 @@ demo/3d web cells worker: 412 modules, 511103 bytes minified
   src/engine/rendering/3d/lighting/hemisphereLight.ts
   src/engine/rendering/3d/lighting/lightComponent.ts
   src/engine/rendering/3d/lighting/pointLight.ts
-  src/engine/rendering/3d/lighting/rangedLight.ts
+  src/engine/rendering/3d/lighting/rangedLightComponent.ts
   src/engine/rendering/3d/lighting/rectAreaLight.ts
   src/engine/rendering/3d/lighting/sceneLights.ts
   src/engine/rendering/3d/lighting/sceneLightsGatherSystem.ts
@@ -2588,7 +2588,7 @@ demo/3d web pixels worker: 429 modules, 526631 bytes minified
   src/engine/rendering/3d/lighting/hemisphereLight.ts
   src/engine/rendering/3d/lighting/lightComponent.ts
   src/engine/rendering/3d/lighting/pointLight.ts
-  src/engine/rendering/3d/lighting/rangedLight.ts
+  src/engine/rendering/3d/lighting/rangedLightComponent.ts
   src/engine/rendering/3d/lighting/rectAreaLight.ts
   src/engine/rendering/3d/lighting/sceneLights.ts
   src/engine/rendering/3d/lighting/sceneLightsGatherSystem.ts
@@ -3104,7 +3104,7 @@ demo/3d web gpu worker: 494 modules, 634040 bytes minified
   src/engine/rendering/3d/lighting/hemisphereLight.ts
   src/engine/rendering/3d/lighting/lightComponent.ts
   src/engine/rendering/3d/lighting/pointLight.ts
-  src/engine/rendering/3d/lighting/rangedLight.ts
+  src/engine/rendering/3d/lighting/rangedLightComponent.ts
   src/engine/rendering/3d/lighting/rectAreaLight.ts
   src/engine/rendering/3d/lighting/sceneLights.ts
   src/engine/rendering/3d/lighting/sceneLightsGatherSystem.ts
@@ -11014,7 +11014,7 @@ demo/marble terminal cells main: 605 modules, 754196 bytes minified
   src/engine/rendering/3d/lighting/hemisphereLight.ts
   src/engine/rendering/3d/lighting/lightComponent.ts
   src/engine/rendering/3d/lighting/pointLight.ts
-  src/engine/rendering/3d/lighting/rangedLight.ts
+  src/engine/rendering/3d/lighting/rangedLightComponent.ts
   src/engine/rendering/3d/lighting/rectAreaLight.ts
   src/engine/rendering/3d/lighting/sceneLights.ts
   src/engine/rendering/3d/lighting/sceneLightsGatherSystem.ts
@@ -11684,7 +11684,7 @@ demo/marble web cells worker: 596 modules, 749279 bytes minified
   src/engine/rendering/3d/lighting/hemisphereLight.ts
   src/engine/rendering/3d/lighting/lightComponent.ts
   src/engine/rendering/3d/lighting/pointLight.ts
-  src/engine/rendering/3d/lighting/rangedLight.ts
+  src/engine/rendering/3d/lighting/rangedLightComponent.ts
   src/engine/rendering/3d/lighting/rectAreaLight.ts
   src/engine/rendering/3d/lighting/sceneLights.ts
   src/engine/rendering/3d/lighting/sceneLightsGatherSystem.ts
@@ -12352,7 +12352,7 @@ demo/marble web pixels worker: 622 modules, 771811 bytes minified
   src/engine/rendering/3d/lighting/hemisphereLight.ts
   src/engine/rendering/3d/lighting/lightComponent.ts
   src/engine/rendering/3d/lighting/pointLight.ts
-  src/engine/rendering/3d/lighting/rangedLight.ts
+  src/engine/rendering/3d/lighting/rangedLightComponent.ts
   src/engine/rendering/3d/lighting/rectAreaLight.ts
   src/engine/rendering/3d/lighting/sceneLights.ts
   src/engine/rendering/3d/lighting/sceneLightsGatherSystem.ts
@@ -13092,7 +13092,7 @@ demo/marble web gpu worker: 685 modules, 876678 bytes minified
   src/engine/rendering/3d/lighting/hemisphereLight.ts
   src/engine/rendering/3d/lighting/lightComponent.ts
   src/engine/rendering/3d/lighting/pointLight.ts
-  src/engine/rendering/3d/lighting/rangedLight.ts
+  src/engine/rendering/3d/lighting/rangedLightComponent.ts
   src/engine/rendering/3d/lighting/rectAreaLight.ts
   src/engine/rendering/3d/lighting/sceneLights.ts
   src/engine/rendering/3d/lighting/sceneLightsGatherSystem.ts
