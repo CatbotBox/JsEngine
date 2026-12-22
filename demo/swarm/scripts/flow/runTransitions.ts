@@ -12,6 +12,7 @@ export class SwarmRunRequests extends Resource {
     public restart = false;
     public returnToTitle = false;
     public startFromTitle = false;
+    public restartKeyAccepted = true;
 }
 
 export function takeRestartRequest(world: World): boolean {

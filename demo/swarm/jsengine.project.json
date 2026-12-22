@@ -76,7 +76,8 @@
       "SwarmQuitConfirm",
       "ShipPreviewImages",
       "ArenaPulses",
-      "SwarmCoopSession"
+      "SwarmCoopSession",
+      "SwarmControls"
     ]
   },
   "targets": {

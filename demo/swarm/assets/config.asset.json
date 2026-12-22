@@ -536,6 +536,7 @@
       "menuKeys": "HintText",
       "pause": "HintText",
       "quitFromTitle": "HintText",
+      "quitFromTitleApart": "HintText",
       "start": "HintText",
       "select": "HintText",
       "titleMenu": "HintText",
@@ -588,7 +589,22 @@
       "arenaBorder": "ArenaBorderConfig",
       "hints": "ControlHints"
     },
+    "ControlsMenuConfig": {
+      "prefab": "asset<prefab>?",
+      "promptPrefab": "asset<prefab>?",
+      "stickText": "string",
+      "unboundText": "string",
+      "idleLines": "textLines",
+      "changedLines": "textLines",
+      "displacedLines": "textLines",
+      "noneSpareLines": "textLines",
+      "resetLines": "textLines",
+      "keyPromptLines": "textLines",
+      "padPromptLines": "textLines",
+      "reservedPromptLines": "textLines"
+    },
     "SettingsMenuConfig": {
+      "controls": "ControlsMenuConfig",
       "settingsPrefab": "asset<prefab>?",
       "resetConfirmPrefab": "asset<prefab>?",
       "resetConfigQuestion": "string",
@@ -2369,6 +2385,11 @@
           "pad": " (EAST quits from the title)",
           "touch": ""
         },
+        "quitFromTitleApart": {
+          "keys": " (ESC quits from the title)",
+          "pad": " (EAST quits from the title)",
+          "touch": ""
+        },
         "start": {
           "keys": "press ENTER",
           "pad": "press START",
@@ -2457,6 +2478,51 @@
       }
     },
     "menu": {
+      "controls": {
+        "prefab": {
+          "path": "prefabs/controlsMenu.prefab.json"
+        },
+        "promptPrefab": {
+          "path": "prefabs/controlPrompt.prefab.json"
+        },
+        "stickText": "R-STICK",
+        "unboundText": "-",
+        "idleLines": [
+          "pick a key or a button to change it",
+          "ESC and START always pause the game"
+        ],
+        "changedLines": [
+          "{action} is now {code}",
+          ""
+        ],
+        "displacedLines": [
+          "{action} is now {code}",
+          "{displaced} moved to {displacedCode}"
+        ],
+        "noneSpareLines": [
+          "{code} stays with {displaced}:",
+          "no other button is free for it"
+        ],
+        "resetLines": [
+          "every control is back to its default",
+          ""
+        ],
+        "keyPromptLines": [
+          "press a key for {action}...",
+          "",
+          "ESC or EAST cancels"
+        ],
+        "padPromptLines": [
+          "press a pad button for {action}...",
+          "",
+          "SELECT or ESC cancels"
+        ],
+        "reservedPromptLines": [
+          "press another one for {action}...",
+          "{code} cannot be used",
+          ""
+        ]
+      },
       "settingsPrefab": {
         "path": "prefabs/settingsMenu.prefab.json"
       },

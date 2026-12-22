@@ -9,10 +9,11 @@ import {projectInputActionsOf} from "../../generated/inputActions";
 import type {ProjectInputActions} from "../../generated/inputActions";
 import {NO_AUGMENT_CHOICE, NO_RUN_OPTION_CHOICE, Ship, ShipCommand} from "./shipComponents";
 import {SwarmPauseMenu} from "../ui/pause/pauseComponents";
+import {SwarmSettingsMenu} from "../ui/settings/settingsComponents";
 import {SwarmArena} from "../arena/arena";
 import {SwarmPhase, SwarmRunOptions, SwarmState} from "../../generated/config";
 import {SWARM_CONFIG_FILE} from "../session";
-import {takeRestartRequest} from "../flow/runTransitions";
+import {SwarmRunRequests, takeRestartRequest} from "../flow/runTransitions";
 import {SwarmUiDisplaySystem} from "../ui/settings/uiDisplay";
 
 const NEXT_PRESS = 1;
@@ -21,6 +22,7 @@ const COMMAND_ROWS = {write: {command: ShipCommand}, optional: {owner: GhostOwne
 export class ShipCommandSystem extends System {
     private _ships = this.createEntityQuery([Ship, ShipCommand], [InterpolatedGhost]);
     private _pauseMenus = this.createEntityQuery([SwarmPauseMenu]);
+    private _settingsMenus = this.createEntityQuery([SwarmSettingsMenu]);
     private _actions!: ProjectInputActions;
     private _pointer: WorldPosition = {x: 0, y: 0};
     private _localOwner = NO_GHOST_OWNER;
@@ -56,11 +58,11 @@ export class ShipCommandSystem extends System {
 
     onUpdate(): void {
         const input = this.world.resources.get(Input), state = this.world.resources.get(SwarmState), phase = state.phase, actions = this._actions;
-        const menuOpen = this._pauseMenus.hasEntity();
+        const menuOpen = this._pauseMenus.hasEntity() || this._settingsMenus.hasEntity();
         const choosing = phase === SwarmPhase.Choosing && !menuOpen;
         this._aimsAtPointer = input.actionHeld(actions.fireAtPointer);
         this._bombPressed = phase === SwarmPhase.Playing && !menuOpen && input.actionPressed(actions.bomb);
-        this._restartPressed = phase === SwarmPhase.GameOver && (takeRestartRequest(this.world) || input.actionPressed(actions.restart));
+        this._restartPressed = phase === SwarmPhase.GameOver && (takeRestartRequest(this.world) || (!menuOpen && this.world.resources.getOrCreate(SwarmRunRequests).restartKeyAccepted && input.actionPressed(actions.restart)));
         this._augmentChoice = choosing ? this.pressedChoice(input, state.augmentChoices.length) : NO_AUGMENT_CHOICE;
         this._rerollPressed = choosing && input.actionPressed(actions.reroll);
         this._skipPressed = choosing && input.actionPressed(actions.skipAugment);

@@ -1,0 +1,1627 @@
+{
+  "format": "jsengine-scene",
+  "version": 3,
+  "entities": [
+    {
+      "id": 1,
+      "name": "controlsMenu",
+      "enabled": true,
+      "components": {
+        "UiModal": {
+          "gap": 0
+        },
+        "SwarmControlsMenu": {
+          "rows": 7,
+          "notice": 8
+        }
+      }
+    },
+    {
+      "id": 2,
+      "name": "controlsPanel",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 1
+        },
+        "UiBox": {},
+        "UiLayout": {
+          "direction": "column",
+          "align": "stretch"
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 48
+        }
+      }
+    },
+    {
+      "id": 3,
+      "name": "controlsTitle",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 2
+        },
+        "UiText": {
+          "text": "C O N T R O L S",
+          "foreground": {
+            "palette": 14
+          },
+          "alignX": "center"
+        }
+      }
+    },
+    {
+      "id": 4,
+      "name": "controlsHeader",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 2
+        },
+        "UiLayout": {
+          "direction": "row",
+          "gap": 1
+        }
+      }
+    },
+    {
+      "id": 5,
+      "name": "controlsHeader.action",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 4
+        },
+        "UiText": {
+          "text": "",
+          "foreground": {
+            "palette": 7
+          }
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 12
+        }
+      }
+    },
+    {
+      "id": 6,
+      "name": "controlsHeader.key",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 4
+        },
+        "UiText": {
+          "text": "KEY",
+          "foreground": {
+            "palette": 7
+          },
+          "alignX": "center"
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 14
+        }
+      }
+    },
+    {
+      "id": 9,
+      "name": "controlsHeader.pad",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 4
+        },
+        "UiText": {
+          "text": "PAD",
+          "foreground": {
+            "palette": 7
+          },
+          "alignX": "center"
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 14
+        }
+      }
+    },
+    {
+      "id": 7,
+      "name": "controlsRows",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 2
+        },
+        "UiLayout": {
+          "direction": "column",
+          "align": "stretch"
+        },
+        "UiSize": {
+          "heightMode": "fixed",
+          "height": 15
+        },
+        "UiScroll": {
+          "verticalScrollEnabled": true,
+          "scrollbar": "auto"
+        }
+      }
+    },
+    {
+      "id": 20,
+      "name": "control.moveUp",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 7
+        },
+        "UiLayout": {
+          "direction": "row",
+          "gap": 1,
+          "align": "start"
+        },
+        "SwarmControlRow": {
+          "action": "moveUp",
+          "label": 21
+        }
+      }
+    },
+    {
+      "id": 21,
+      "name": "moveUp.label",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 20
+        },
+        "UiText": {
+          "text": "move up",
+          "foreground": {
+            "palette": 15
+          }
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 12
+        }
+      }
+    },
+    {
+      "id": 22,
+      "name": "moveUp.key",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 20
+        },
+        "UiText": {
+          "text": "",
+          "alignX": "center"
+        },
+        "UiButton": {
+          "background": {
+            "palette": 8
+          }
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 14
+        },
+        "SwarmControlCell": {
+          "row": 20,
+          "device": "Key"
+        }
+      }
+    },
+    {
+      "id": 23,
+      "name": "moveUp.pad",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 20
+        },
+        "UiText": {
+          "text": "",
+          "alignX": "center"
+        },
+        "UiButton": {
+          "background": {
+            "palette": 8
+          }
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 14
+        },
+        "SwarmControlCell": {
+          "row": 20,
+          "device": "Pad"
+        }
+      }
+    },
+    {
+      "id": 24,
+      "name": "control.moveDown",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 7
+        },
+        "UiLayout": {
+          "direction": "row",
+          "gap": 1,
+          "align": "start"
+        },
+        "SwarmControlRow": {
+          "action": "moveDown",
+          "label": 25
+        }
+      }
+    },
+    {
+      "id": 25,
+      "name": "moveDown.label",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 24
+        },
+        "UiText": {
+          "text": "move down",
+          "foreground": {
+            "palette": 15
+          }
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 12
+        }
+      }
+    },
+    {
+      "id": 26,
+      "name": "moveDown.key",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 24
+        },
+        "UiText": {
+          "text": "",
+          "alignX": "center"
+        },
+        "UiButton": {
+          "background": {
+            "palette": 8
+          }
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 14
+        },
+        "SwarmControlCell": {
+          "row": 24,
+          "device": "Key"
+        }
+      }
+    },
+    {
+      "id": 27,
+      "name": "moveDown.pad",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 24
+        },
+        "UiText": {
+          "text": "",
+          "alignX": "center"
+        },
+        "UiButton": {
+          "background": {
+            "palette": 8
+          }
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 14
+        },
+        "SwarmControlCell": {
+          "row": 24,
+          "device": "Pad"
+        }
+      }
+    },
+    {
+      "id": 28,
+      "name": "control.moveLeft",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 7
+        },
+        "UiLayout": {
+          "direction": "row",
+          "gap": 1,
+          "align": "start"
+        },
+        "SwarmControlRow": {
+          "action": "moveLeft",
+          "label": 29
+        }
+      }
+    },
+    {
+      "id": 29,
+      "name": "moveLeft.label",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 28
+        },
+        "UiText": {
+          "text": "move left",
+          "foreground": {
+            "palette": 15
+          }
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 12
+        }
+      }
+    },
+    {
+      "id": 30,
+      "name": "moveLeft.key",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 28
+        },
+        "UiText": {
+          "text": "",
+          "alignX": "center"
+        },
+        "UiButton": {
+          "background": {
+            "palette": 8
+          }
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 14
+        },
+        "SwarmControlCell": {
+          "row": 28,
+          "device": "Key"
+        }
+      }
+    },
+    {
+      "id": 31,
+      "name": "moveLeft.pad",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 28
+        },
+        "UiText": {
+          "text": "",
+          "alignX": "center"
+        },
+        "UiButton": {
+          "background": {
+            "palette": 8
+          }
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 14
+        },
+        "SwarmControlCell": {
+          "row": 28,
+          "device": "Pad"
+        }
+      }
+    },
+    {
+      "id": 32,
+      "name": "control.moveRight",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 7
+        },
+        "UiLayout": {
+          "direction": "row",
+          "gap": 1,
+          "align": "start"
+        },
+        "SwarmControlRow": {
+          "action": "moveRight",
+          "label": 33
+        }
+      }
+    },
+    {
+      "id": 33,
+      "name": "moveRight.label",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 32
+        },
+        "UiText": {
+          "text": "move right",
+          "foreground": {
+            "palette": 15
+          }
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 12
+        }
+      }
+    },
+    {
+      "id": 34,
+      "name": "moveRight.key",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 32
+        },
+        "UiText": {
+          "text": "",
+          "alignX": "center"
+        },
+        "UiButton": {
+          "background": {
+            "palette": 8
+          }
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 14
+        },
+        "SwarmControlCell": {
+          "row": 32,
+          "device": "Key"
+        }
+      }
+    },
+    {
+      "id": 35,
+      "name": "moveRight.pad",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 32
+        },
+        "UiText": {
+          "text": "",
+          "alignX": "center"
+        },
+        "UiButton": {
+          "background": {
+            "palette": 8
+          }
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 14
+        },
+        "SwarmControlCell": {
+          "row": 32,
+          "device": "Pad"
+        }
+      }
+    },
+    {
+      "id": 36,
+      "name": "control.fireUp",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 7
+        },
+        "UiLayout": {
+          "direction": "row",
+          "gap": 1,
+          "align": "start"
+        },
+        "SwarmControlRow": {
+          "action": "fireUp",
+          "label": 37
+        }
+      }
+    },
+    {
+      "id": 37,
+      "name": "fireUp.label",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 36
+        },
+        "UiText": {
+          "text": "fire up",
+          "foreground": {
+            "palette": 15
+          }
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 12
+        }
+      }
+    },
+    {
+      "id": 38,
+      "name": "fireUp.key",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 36
+        },
+        "UiText": {
+          "text": "",
+          "alignX": "center"
+        },
+        "UiButton": {
+          "background": {
+            "palette": 8
+          }
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 14
+        },
+        "SwarmControlCell": {
+          "row": 36,
+          "device": "Key"
+        }
+      }
+    },
+    {
+      "id": 39,
+      "name": "fireUp.pad",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 36
+        },
+        "UiText": {
+          "text": "",
+          "alignX": "center"
+        },
+        "UiButton": {
+          "background": {
+            "palette": 8
+          }
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 14
+        },
+        "SwarmControlCell": {
+          "row": 36,
+          "device": "Pad"
+        }
+      }
+    },
+    {
+      "id": 40,
+      "name": "control.fireDown",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 7
+        },
+        "UiLayout": {
+          "direction": "row",
+          "gap": 1,
+          "align": "start"
+        },
+        "SwarmControlRow": {
+          "action": "fireDown",
+          "label": 41
+        }
+      }
+    },
+    {
+      "id": 41,
+      "name": "fireDown.label",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 40
+        },
+        "UiText": {
+          "text": "fire down",
+          "foreground": {
+            "palette": 15
+          }
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 12
+        }
+      }
+    },
+    {
+      "id": 42,
+      "name": "fireDown.key",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 40
+        },
+        "UiText": {
+          "text": "",
+          "alignX": "center"
+        },
+        "UiButton": {
+          "background": {
+            "palette": 8
+          }
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 14
+        },
+        "SwarmControlCell": {
+          "row": 40,
+          "device": "Key"
+        }
+      }
+    },
+    {
+      "id": 43,
+      "name": "fireDown.pad",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 40
+        },
+        "UiText": {
+          "text": "",
+          "alignX": "center"
+        },
+        "UiButton": {
+          "background": {
+            "palette": 8
+          }
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 14
+        },
+        "SwarmControlCell": {
+          "row": 40,
+          "device": "Pad"
+        }
+      }
+    },
+    {
+      "id": 44,
+      "name": "control.fireLeft",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 7
+        },
+        "UiLayout": {
+          "direction": "row",
+          "gap": 1,
+          "align": "start"
+        },
+        "SwarmControlRow": {
+          "action": "fireLeft",
+          "label": 45
+        }
+      }
+    },
+    {
+      "id": 45,
+      "name": "fireLeft.label",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 44
+        },
+        "UiText": {
+          "text": "fire left",
+          "foreground": {
+            "palette": 15
+          }
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 12
+        }
+      }
+    },
+    {
+      "id": 46,
+      "name": "fireLeft.key",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 44
+        },
+        "UiText": {
+          "text": "",
+          "alignX": "center"
+        },
+        "UiButton": {
+          "background": {
+            "palette": 8
+          }
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 14
+        },
+        "SwarmControlCell": {
+          "row": 44,
+          "device": "Key"
+        }
+      }
+    },
+    {
+      "id": 47,
+      "name": "fireLeft.pad",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 44
+        },
+        "UiText": {
+          "text": "",
+          "alignX": "center"
+        },
+        "UiButton": {
+          "background": {
+            "palette": 8
+          }
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 14
+        },
+        "SwarmControlCell": {
+          "row": 44,
+          "device": "Pad"
+        }
+      }
+    },
+    {
+      "id": 48,
+      "name": "control.fireRight",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 7
+        },
+        "UiLayout": {
+          "direction": "row",
+          "gap": 1,
+          "align": "start"
+        },
+        "SwarmControlRow": {
+          "action": "fireRight",
+          "label": 49
+        }
+      }
+    },
+    {
+      "id": 49,
+      "name": "fireRight.label",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 48
+        },
+        "UiText": {
+          "text": "fire right",
+          "foreground": {
+            "palette": 15
+          }
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 12
+        }
+      }
+    },
+    {
+      "id": 50,
+      "name": "fireRight.key",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 48
+        },
+        "UiText": {
+          "text": "",
+          "alignX": "center"
+        },
+        "UiButton": {
+          "background": {
+            "palette": 8
+          }
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 14
+        },
+        "SwarmControlCell": {
+          "row": 48,
+          "device": "Key"
+        }
+      }
+    },
+    {
+      "id": 51,
+      "name": "fireRight.pad",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 48
+        },
+        "UiText": {
+          "text": "",
+          "alignX": "center"
+        },
+        "UiButton": {
+          "background": {
+            "palette": 8
+          }
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 14
+        },
+        "SwarmControlCell": {
+          "row": 48,
+          "device": "Pad"
+        }
+      }
+    },
+    {
+      "id": 52,
+      "name": "control.bomb",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 7
+        },
+        "UiLayout": {
+          "direction": "row",
+          "gap": 1,
+          "align": "start"
+        },
+        "SwarmControlRow": {
+          "action": "bomb",
+          "label": 53
+        }
+      }
+    },
+    {
+      "id": 53,
+      "name": "bomb.label",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 52
+        },
+        "UiText": {
+          "text": "bomb",
+          "foreground": {
+            "palette": 15
+          }
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 12
+        }
+      }
+    },
+    {
+      "id": 54,
+      "name": "bomb.key",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 52
+        },
+        "UiText": {
+          "text": "",
+          "alignX": "center"
+        },
+        "UiButton": {
+          "background": {
+            "palette": 8
+          }
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 14
+        },
+        "SwarmControlCell": {
+          "row": 52,
+          "device": "Key"
+        }
+      }
+    },
+    {
+      "id": 55,
+      "name": "bomb.pad",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 52
+        },
+        "UiText": {
+          "text": "",
+          "alignX": "center"
+        },
+        "UiButton": {
+          "background": {
+            "palette": 8
+          }
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 14
+        },
+        "SwarmControlCell": {
+          "row": 52,
+          "device": "Pad"
+        }
+      }
+    },
+    {
+      "id": 56,
+      "name": "control.pause",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 7
+        },
+        "UiLayout": {
+          "direction": "row",
+          "gap": 1,
+          "align": "start"
+        },
+        "SwarmControlRow": {
+          "action": "pause",
+          "label": 57
+        }
+      }
+    },
+    {
+      "id": 57,
+      "name": "pause.label",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 56
+        },
+        "UiText": {
+          "text": "pause",
+          "foreground": {
+            "palette": 15
+          }
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 12
+        }
+      }
+    },
+    {
+      "id": 58,
+      "name": "pause.key",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 56
+        },
+        "UiText": {
+          "text": "",
+          "alignX": "center"
+        },
+        "UiButton": {
+          "background": {
+            "palette": 8
+          }
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 14
+        },
+        "SwarmControlCell": {
+          "row": 56,
+          "device": "Key"
+        }
+      }
+    },
+    {
+      "id": 59,
+      "name": "pause.pad",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 56
+        },
+        "UiText": {
+          "text": "",
+          "alignX": "center"
+        },
+        "UiButton": {
+          "background": {
+            "palette": 8
+          }
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 14
+        },
+        "SwarmControlCell": {
+          "row": 56,
+          "device": "Pad"
+        }
+      }
+    },
+    {
+      "id": 60,
+      "name": "control.chooseFirstAugment",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 7
+        },
+        "UiLayout": {
+          "direction": "row",
+          "gap": 1,
+          "align": "start"
+        },
+        "SwarmControlRow": {
+          "action": "chooseFirstAugment",
+          "label": 61
+        }
+      }
+    },
+    {
+      "id": 61,
+      "name": "chooseFirstAugment.label",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 60
+        },
+        "UiText": {
+          "text": "pick 1",
+          "foreground": {
+            "palette": 15
+          }
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 12
+        }
+      }
+    },
+    {
+      "id": 62,
+      "name": "chooseFirstAugment.key",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 60
+        },
+        "UiText": {
+          "text": "",
+          "alignX": "center"
+        },
+        "UiButton": {
+          "background": {
+            "palette": 8
+          }
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 14
+        },
+        "SwarmControlCell": {
+          "row": 60,
+          "device": "Key"
+        }
+      }
+    },
+    {
+      "id": 63,
+      "name": "chooseFirstAugment.pad",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 60
+        },
+        "UiText": {
+          "text": "",
+          "alignX": "center"
+        },
+        "UiButton": {
+          "background": {
+            "palette": 8
+          }
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 14
+        },
+        "SwarmControlCell": {
+          "row": 60,
+          "device": "Pad"
+        }
+      }
+    },
+    {
+      "id": 64,
+      "name": "control.chooseSecondAugment",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 7
+        },
+        "UiLayout": {
+          "direction": "row",
+          "gap": 1,
+          "align": "start"
+        },
+        "SwarmControlRow": {
+          "action": "chooseSecondAugment",
+          "label": 65
+        }
+      }
+    },
+    {
+      "id": 65,
+      "name": "chooseSecondAugment.label",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 64
+        },
+        "UiText": {
+          "text": "pick 2",
+          "foreground": {
+            "palette": 15
+          }
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 12
+        }
+      }
+    },
+    {
+      "id": 66,
+      "name": "chooseSecondAugment.key",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 64
+        },
+        "UiText": {
+          "text": "",
+          "alignX": "center"
+        },
+        "UiButton": {
+          "background": {
+            "palette": 8
+          }
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 14
+        },
+        "SwarmControlCell": {
+          "row": 64,
+          "device": "Key"
+        }
+      }
+    },
+    {
+      "id": 67,
+      "name": "chooseSecondAugment.pad",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 64
+        },
+        "UiText": {
+          "text": "",
+          "alignX": "center"
+        },
+        "UiButton": {
+          "background": {
+            "palette": 8
+          }
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 14
+        },
+        "SwarmControlCell": {
+          "row": 64,
+          "device": "Pad"
+        }
+      }
+    },
+    {
+      "id": 68,
+      "name": "control.chooseThirdAugment",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 7
+        },
+        "UiLayout": {
+          "direction": "row",
+          "gap": 1,
+          "align": "start"
+        },
+        "SwarmControlRow": {
+          "action": "chooseThirdAugment",
+          "label": 69
+        }
+      }
+    },
+    {
+      "id": 69,
+      "name": "chooseThirdAugment.label",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 68
+        },
+        "UiText": {
+          "text": "pick 3",
+          "foreground": {
+            "palette": 15
+          }
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 12
+        }
+      }
+    },
+    {
+      "id": 70,
+      "name": "chooseThirdAugment.key",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 68
+        },
+        "UiText": {
+          "text": "",
+          "alignX": "center"
+        },
+        "UiButton": {
+          "background": {
+            "palette": 8
+          }
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 14
+        },
+        "SwarmControlCell": {
+          "row": 68,
+          "device": "Key"
+        }
+      }
+    },
+    {
+      "id": 71,
+      "name": "chooseThirdAugment.pad",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 68
+        },
+        "UiText": {
+          "text": "",
+          "alignX": "center"
+        },
+        "UiButton": {
+          "background": {
+            "palette": 8
+          }
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 14
+        },
+        "SwarmControlCell": {
+          "row": 68,
+          "device": "Pad"
+        }
+      }
+    },
+    {
+      "id": 72,
+      "name": "control.reroll",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 7
+        },
+        "UiLayout": {
+          "direction": "row",
+          "gap": 1,
+          "align": "start"
+        },
+        "SwarmControlRow": {
+          "action": "reroll",
+          "label": 73
+        }
+      }
+    },
+    {
+      "id": 73,
+      "name": "reroll.label",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 72
+        },
+        "UiText": {
+          "text": "reroll",
+          "foreground": {
+            "palette": 15
+          }
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 12
+        }
+      }
+    },
+    {
+      "id": 74,
+      "name": "reroll.key",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 72
+        },
+        "UiText": {
+          "text": "",
+          "alignX": "center"
+        },
+        "UiButton": {
+          "background": {
+            "palette": 8
+          }
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 14
+        },
+        "SwarmControlCell": {
+          "row": 72,
+          "device": "Key"
+        }
+      }
+    },
+    {
+      "id": 75,
+      "name": "reroll.pad",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 72
+        },
+        "UiText": {
+          "text": "",
+          "alignX": "center"
+        },
+        "UiButton": {
+          "background": {
+            "palette": 8
+          }
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 14
+        },
+        "SwarmControlCell": {
+          "row": 72,
+          "device": "Pad"
+        }
+      }
+    },
+    {
+      "id": 76,
+      "name": "control.skipAugment",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 7
+        },
+        "UiLayout": {
+          "direction": "row",
+          "gap": 1,
+          "align": "start"
+        },
+        "SwarmControlRow": {
+          "action": "skipAugment",
+          "label": 77
+        }
+      }
+    },
+    {
+      "id": 77,
+      "name": "skipAugment.label",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 76
+        },
+        "UiText": {
+          "text": "skip",
+          "foreground": {
+            "palette": 15
+          }
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 12
+        }
+      }
+    },
+    {
+      "id": 78,
+      "name": "skipAugment.key",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 76
+        },
+        "UiText": {
+          "text": "",
+          "alignX": "center"
+        },
+        "UiButton": {
+          "background": {
+            "palette": 8
+          }
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 14
+        },
+        "SwarmControlCell": {
+          "row": 76,
+          "device": "Key"
+        }
+      }
+    },
+    {
+      "id": 79,
+      "name": "skipAugment.pad",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 76
+        },
+        "UiText": {
+          "text": "",
+          "alignX": "center"
+        },
+        "UiButton": {
+          "background": {
+            "palette": 8
+          }
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 14
+        },
+        "SwarmControlCell": {
+          "row": 76,
+          "device": "Pad"
+        }
+      }
+    },
+    {
+      "id": 8,
+      "name": "controlsNotice",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 2
+        },
+        "UiText": {
+          "text": "",
+          "foreground": {
+            "palette": 11
+          },
+          "alignX": "center"
+        },
+        "UiSize": {
+          "heightMode": "fixed",
+          "height": 2
+        }
+      }
+    },
+    {
+      "id": 10,
+      "name": "controlsFooter",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 2
+        },
+        "UiLayout": {
+          "direction": "row",
+          "justify": "center",
+          "gap": 4
+        }
+      }
+    },
+    {
+      "id": 11,
+      "name": "controlsReset",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 10
+        },
+        "UiText": {
+          "text": " RESET CONTROLS "
+        },
+        "UiButton": {
+          "background": {
+            "palette": 8
+          }
+        },
+        "SwarmControlsButton": {
+          "action": "ResetControls"
+        }
+      }
+    },
+    {
+      "id": 12,
+      "name": "controlsBack",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 10
+        },
+        "UiText": {
+          "text": " BACK "
+        },
+        "UiButton": {
+          "background": {
+            "palette": 8
+          }
+        },
+        "SwarmControlsButton": {
+          "action": "Back"
+        }
+      }
+    }
+  ]
+}
