@@ -1,5 +1,5 @@
 import {BLUEPRINT_FILE_SUFFIX} from "../project/projectManifest";
-import {describeJson, versionedDocumentJson} from "../scene/sceneDocument";
+import {documentErrorOf, documentLabel, versionedDocumentJson} from "../scene/sceneDocument";
 import type {SceneJsonObject, SceneJsonValue} from "../scene/sceneDocument";
 import {decodeBlueprintJson} from "./blueprintDecoding";
 import type {BlueprintDocument, BlueprintFunction, BlueprintLink, BlueprintNode, BlueprintParameter, BlueprintVariable} from "./blueprintDocument";
@@ -9,6 +9,7 @@ export const BLUEPRINT_FILE_FORMAT = "jsengine-blueprint";
 export const BLUEPRINT_FILE_VERSION = 1;
 export {BLUEPRINT_FILE_SUFFIX};
 
+const DOCUMENT_KIND = "Blueprint";
 const FILE_TEXT_INDENT = "  ";
 const FILE_TEXT_END = "\n";
 const ITEM_BREAK = ",\n";
@@ -19,20 +20,12 @@ export function isBlueprintFile(path: string): boolean {
     return path.toLowerCase().endsWith(BLUEPRINT_FILE_SUFFIX);
 }
 
-function fileLabel(path: string | undefined): string {
-    return path === undefined ? "Blueprint" : `Blueprint "${path}"`;
-}
-
-function fileError(path: string | undefined, key: string, expectation: string, actual: unknown): Error {
-    return new Error(`${fileLabel(path)}: ${key} must be ${expectation}, got ${describeJson(actual)}`);
-}
-
 export function blueprintJsonOf(source: unknown, path?: string): SceneJsonObject {
-    return versionedDocumentJson(source, fileLabel(path), BLUEPRINT_FILE_FORMAT, BLUEPRINT_FILE_VERSION);
+    return versionedDocumentJson(source, documentLabel(DOCUMENT_KIND, path), BLUEPRINT_FILE_FORMAT, BLUEPRINT_FILE_VERSION);
 }
 
 export function parseBlueprintFile(source: unknown, path?: string): BlueprintDocument {
-    return decodeBlueprintJson(blueprintJsonOf(source, path), (key, expectation, actual) => fileError(path, key, expectation, actual));
+    return decodeBlueprintJson(blueprintJsonOf(source, path), documentErrorOf(documentLabel(DOCUMENT_KIND, path)));
 }
 
 function valueJson(value: BlueprintValue): SceneJsonValue {

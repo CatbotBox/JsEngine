@@ -3,7 +3,11 @@ export const SCENE_DOCUMENT_VERSION = 3;
 export const FIRST_SCENE_ENTITY_ID = 1;
 
 const MAX_DESCRIBED_LENGTH = 60;
-const SCENE_TEXT_INDENT_SPACES = 2;
+const SCENE_DOCUMENT_KIND = "Scene document";
+const DOCUMENT_TEXT_INDENT_SPACES = 2;
+const DOCUMENT_TEXT_END = "\n";
+
+export type DocumentErrorOf = (key: string, expectation: string, actual: unknown) => Error;
 
 export type SceneJsonValue = null | boolean | number | string | SceneJsonValue[] | SceneJsonObject;
 
@@ -75,11 +79,15 @@ export function versionedDocumentJson(source: unknown, label: string, format: st
     return value;
 }
 
-function documentLabel(documentPath: string | undefined): string {
-    return documentPath === undefined ? "Scene document" : `Scene document "${documentPath}"`;
+export function documentLabel(kind: string, path: string | undefined): string {
+    return path === undefined ? kind : `${kind} "${path}"`;
 }
 
-function documentError(label: string, path: string, expectation: string, actual: unknown): Error {
+export function documentErrorOf(label: string): DocumentErrorOf {
+    return (key, expectation, actual) => documentError(label, key, expectation, actual);
+}
+
+export function documentError(label: string, path: string, expectation: string, actual: unknown): Error {
     return new Error(`${label}: ${path} must be ${expectation}, got ${describeJson(actual)}`);
 }
 
@@ -113,7 +121,7 @@ function parseFieldValueGroups(groups: SceneJsonValue, path: string, label: stri
 }
 
 export function parseSceneDocument(source: unknown, documentPath?: string): SceneDocument {
-    const label = documentLabel(documentPath);
+    const label = documentLabel(SCENE_DOCUMENT_KIND, documentPath);
     const value = versionedDocumentJson(source, label, SCENE_DOCUMENT_FORMAT, SCENE_DOCUMENT_VERSION);
     const entities = value.entities;
     if (!Array.isArray(entities)) throw documentError(label, "entities", "an array", entities);
@@ -132,5 +140,9 @@ export function parseSceneDocument(source: unknown, documentPath?: string): Scen
 }
 
 export function sceneDocumentText(document: SceneDocument | SceneJsonObject): string {
-    return JSON.stringify(document, null, SCENE_TEXT_INDENT_SPACES);
+    return JSON.stringify(document, null, DOCUMENT_TEXT_INDENT_SPACES);
+}
+
+export function documentFileText(document: object): string {
+    return JSON.stringify(document, null, DOCUMENT_TEXT_INDENT_SPACES) + DOCUMENT_TEXT_END;
 }
