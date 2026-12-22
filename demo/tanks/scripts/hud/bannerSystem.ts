@@ -6,12 +6,12 @@ import {TextColor} from "@jsengine/engine/rendering";
 import {formatHudLines, UiScale} from "@jsengine/engine/ui";
 import {TanksConfig, TanksPhase, TanksState} from "../../generated/config";
 import {playerTintOf} from "../look/playerTints";
-import {arenaAt, currentArenaOf, versusArenaIndexAt} from "../campaign";
+import {arenaAt, currentArenaOf, playerKillsToWinOf, versusArenaIndexAt} from "../campaign";
 import {campaignPhaseOf} from "../flow/runPhases";
 import {isVersus, playsSurvival} from "../session";
 import {waveNumberOf} from "../survival/survivalWaves";
 import {VersusMatch, VersusPhase} from "../versus/versusComponents";
-import {TanksHud} from "./hudComponents";
+import {HudLives, LAST_LIFE, NO_LIVES, TanksHud} from "./hudComponents";
 import {HudSystem} from "./hudSystem";
 import {showUiText, styleUiBox} from "./uiTexts";
 
@@ -24,6 +24,8 @@ const FIRST_ROUND_NUMBER = 1;
 const LAST_COUNTDOWN_SECOND = 1;
 const NO_STAGE = -1;
 const NO_SECONDS = -1;
+const NO_TARGET = -1;
+const NO_TIME = -1;
 const NO_GAINED_LIVES = 0;
 const UNTINTED_RGB = 0;
 const LINE_SEPARATOR = "\n";
@@ -33,6 +35,7 @@ const BannerKind = {
     Countdown: 1,
     StageIntro: 2,
     StageClear: 3,
+    LastLife: 4,
 } as const;
 
 type BannerKind = typeof BannerKind[keyof typeof BannerKind];
@@ -47,6 +50,9 @@ export class BannerSystem extends System {
     private _shownSeconds = NO_SECONDS;
     private _countdownRound = NO_STAGE;
     private _countdownSeconds = NO_SECONDS;
+    private _shownKillsToWin = NO_TARGET;
+    private _previousLives = NO_LIVES;
+    private _lastLifeAtMs = NO_TIME;
     private _text = NO_TEXT;
     private _rgb = UNTINTED_RGB;
 
@@ -73,12 +79,16 @@ export class BannerSystem extends System {
         const config = this.world.resources.get(TanksConfig), look = config.hud;
         const kind = this.kindOf(config), state = this.world.resources.tryGet(TanksState), stage = state?.stage ?? NO_STAGE, wave = state?.wave ?? NO_STAGE;
         const survival = playsSurvival(this.world), seconds = kind === BannerKind.Countdown ? this._countdownSeconds : NO_SECONDS;
-        if (kind !== this._shownKind || stage !== this._shownStage || wave !== this._shownWave || survival !== this._shownSurvival || seconds !== this._shownSeconds) {
+        const killsToWin = kind === BannerKind.StageIntro ? playerKillsToWinOf(this.world) : NO_TARGET;
+        if (kind !== this._shownKind || stage !== this._shownStage || wave !== this._shownWave || survival !== this._shownSurvival || seconds !== this._shownSeconds
+            || killsToWin !== this._shownKillsToWin) {
             this._shownStage = stage;
             this._shownWave = wave;
             this._shownSurvival = survival;
             this._shownSeconds = seconds;
-            if (survival) this.composeWave(config, kind, wave);
+            this._shownKillsToWin = killsToWin;
+            if (kind === BannerKind.LastLife) this.composeLastLife(config);
+            else if (survival) this.composeWave(config, kind, wave);
             else this.compose(config, kind, stage);
         }
         const shown = kind !== BannerKind.None;
@@ -92,8 +102,28 @@ export class BannerSystem extends System {
         const phase = campaignPhaseOf(this.world);
         if (phase === undefined) return this.versusCountdownShown() ? BannerKind.Countdown : BannerKind.None;
         if (phase === TanksPhase.StageClear) return BannerKind.StageClear;
-        const state = this.world.resources.get(TanksState);
-        return phase === TanksPhase.Playing && state.phaseTimeMs < config.flow.stageIntroMs ? BannerKind.StageIntro : BannerKind.None;
+        const state = this.world.resources.get(TanksState), playing = phase === TanksPhase.Playing;
+        this.noteLastLife(playing, state.phaseTimeMs, config.flow.stageIntroMs);
+        if (playing && state.phaseTimeMs < config.flow.stageIntroMs) return BannerKind.StageIntro;
+        return playing && this.lastLifeShown(config, state.phaseTimeMs) ? BannerKind.LastLife : BannerKind.None;
+    }
+
+    private noteLastLife(playing: boolean, phaseTimeMs: number, introMs: number): void {
+        const lives = this.world.resources.tryGet(HudLives)?.lives ?? NO_LIVES;
+        if (lives !== LAST_LIFE) this._lastLifeAtMs = NO_TIME;
+        else if (playing && this._previousLives > LAST_LIFE) this._lastLifeAtMs = Math.max(phaseTimeMs, introMs);
+        this._previousLives = lives;
+    }
+
+    private lastLifeShown(config: TanksConfig, phaseTimeMs: number): boolean {
+        if (this._lastLifeAtMs === NO_TIME || phaseTimeMs < this._lastLifeAtMs) return false;
+        return phaseTimeMs - this._lastLifeAtMs < config.hud.lastLifeBannerMs;
+    }
+
+    private composeLastLife(config: TanksConfig): void {
+        this._shownKind = BannerKind.LastLife;
+        this._rgb = config.hud.lastLifeRgb;
+        this._text = config.hud.lastLifeLines.join(LINE_SEPARATOR);
     }
 
     private versusCountdownShown(): boolean {
@@ -108,7 +138,7 @@ export class BannerSystem extends System {
 
     private composeWave(config: TanksConfig, kind: BannerKind, wave: number): void {
         this._shownKind = kind;
-        const text = config.survival.hud, values = {wave: waveNumberOf(wave), arena: currentArenaOf(this.world).name};
+        const text = config.survival.hud, values = {wave: waveNumberOf(wave), arena: currentArenaOf(this.world).name, killsToWin: this._shownKillsToWin};
         if (kind === BannerKind.StageIntro) {
             this._rgb = playerTintOf(config, FIRST_PLAYER);
             this._text = formatHudLines(text.introLines, values).join(LINE_SEPARATOR);
@@ -142,7 +172,7 @@ export class BannerSystem extends System {
             }
             case BannerKind.StageIntro:
                 this._rgb = playerTintOf(config, FIRST_PLAYER);
-                this._text = formatHudLines(look.stageIntroLines, {stage: stage + FIRST_STAGE_NUMBER, arena: currentArenaOf(this.world).name}).join(LINE_SEPARATOR);
+                this._text = formatHudLines(look.stageIntroLines, {stage: stage + FIRST_STAGE_NUMBER, arena: currentArenaOf(this.world).name, killsToWin: this._shownKillsToWin}).join(LINE_SEPARATOR);
                 return;
             case BannerKind.StageClear: {
                 const state = this.world.resources.get(TanksState);

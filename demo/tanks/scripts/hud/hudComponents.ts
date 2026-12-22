@@ -1,4 +1,4 @@
-import {Component, NULL_ENTITY} from "@jsengine/engine/core";
+import {Component, NULL_ENTITY, Resource} from "@jsengine/engine/core";
 import type {Entity} from "@jsengine/engine/core";
 import type {Int} from "@jsengine/engine/scene";
 import {NO_PLAYER, TANKS_CATEGORY} from "../components";
@@ -22,4 +22,11 @@ export class ScoreSlot extends Component {
     public static readonly category = TANKS_CATEGORY;
 
     public player: Int = NO_PLAYER;
+}
+
+export const NO_LIVES = -1;
+export const LAST_LIFE = 1;
+
+export class HudLives extends Resource {
+    public lives = NO_LIVES;
 }

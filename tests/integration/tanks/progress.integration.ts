@@ -342,7 +342,7 @@ async function checkUnlockByClearing(): Promise<void> {
     expect(again.text().includes(again.difficulty(HARD).description), `the row's note describes HARD ("${again.difficulty(HARD).description}")`);
     expect(await again.startRun() && again.driver.state.difficulty === HARD, "PLAY starts the run on HARD");
     const stage = again.config.stages[FIRST_STAGE], target = Math.max(ONE_PLAY, Math.round(stage.botKillsToWin * again.difficulty(HARD).botKillsMultiplier));
-    expect(again.rowWith(`STAGE ${FIRST_STAGE_NUMBER}/`).includes(`BOTS 0/${target}`), `HARD scales the bots' kill target to ${target}`);
+    expect(again.rowWith(`STAGE ${FIRST_STAGE_NUMBER}/`).includes(`LIVES ${target}`), `HARD scales the bots' kill target, so the player's lives, to ${target}`);
     await again.saveData.flush();
     again.stop();
 
