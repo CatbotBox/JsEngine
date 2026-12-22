@@ -14,7 +14,6 @@ import {isVersus} from "../session";
 import {runRequestsOf} from "../flow/runTransitions";
 import {leaveCoop, requestTeamRetry} from "../ui/coop/coopSession";
 import {TanksMenuAction, TanksMenuHeading, TanksMenuHighlight, TanksMenuHint, TanksMenuNote} from "../ui/menu/menuComponents";
-import {orderMenuChildren} from "../ui/menu/menuButtons";
 import {MenuNavigator} from "../ui/menu/menuNavigator";
 import {destroyMenuEntities, showMenuText, spawnMenuPrefab} from "../ui/menu/spawnedMenus";
 import {ControlHintValues} from "../hud/controlHints";
@@ -66,7 +65,6 @@ export class VersusResultsSystem extends System {
     private _actions!: ProjectInputActions;
     private _config!: TanksConfig;
     private _shownPhase: VersusPhase | undefined;
-    private _childOrderPending = false;
 
     override networkRoles(): NetworkRoles {
         return NetworkRoles.Client;
@@ -91,7 +89,6 @@ export class VersusResultsSystem extends System {
         this._config = this.world.resources.get(TanksConfig);
         this._records.gather(this._standings);
         if (phase !== this._shownPhase) this.open(phase);
-        if (this._childOrderPending && orderMenuChildren(this.world, this._menu.spawnedEntities)) this._childOrderPending = false;
         this.refreshTexts(match, phase);
         if (phase === VersusPhase.MatchOver) this.followMenu();
     }
@@ -105,7 +102,6 @@ export class VersusResultsSystem extends System {
         this._rowTexts.forget();
         this._noteText.forget();
         this._shownPhase = phase;
-        this._childOrderPending = true;
     }
 
     private showFilledRows(prefab: PrefabAsset, entities: readonly Entity[]): void {
