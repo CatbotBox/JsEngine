@@ -11,6 +11,7 @@ import {Input, Key, NO_MODIFIERS, PointerButton} from "../../src/engine/input";
 import type {InputEvent, Modifiers} from "../../src/engine/input";
 import {Camera, ScreenSize} from "../../src/engine/rendering";
 import {MemoryFileSource, MemoryPlatform, MemoryUiHost} from "../../src/engine/testing";
+import {FREE_RUNNING} from "../../src/engine/tasks";
 import {Parent} from "../../src/engine/translation";
 import {
     UI_INPUT_SYSTEMS, UiClipboard, UiDrawListSystem, UiFocusable, UiFocusScope, UiHost, UiInteractable, UiLayout, UiScale, UiSize, UiTextField,
@@ -160,6 +161,7 @@ async function nest(hostCase: HostCase): Promise<Nesting> {
     const opening = PageConnection.open(scope, new MemoryFileSource());
     const starting = ProjectWorldWorker.start({
         workerUrl: WORKER_URL,
+        runMode: FREE_RUNNING,
         files: noProjectFiles(),
         fetch: () => Promise.reject(new Error("no fetches in this test")),
         frames: session.frames,

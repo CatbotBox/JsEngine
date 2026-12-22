@@ -1937,7 +1937,7 @@
       "turnDirectionsPerSecond": 10,
       "fireCooldownMs": 500,
       "respawnDelayMs": 2000,
-      "spawnProtectionMs": 1500,
+      "spawnProtectionMs": 2000,
       "barrelLengthUnits": 4.5
     },
     "shell": {

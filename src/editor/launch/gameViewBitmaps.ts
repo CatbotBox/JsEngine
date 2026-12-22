@@ -1,5 +1,3 @@
-import type {Platform} from "../../engine/platform/platform";
-import {timerFrameScheduler} from "../../engine/platform/timerFrameScheduler";
 import {GAME_VIEW_MESSAGE_TYPE, isGameViewPageMessage} from "../project/gameViewProtocol";
 import type {GameViewBitmapFrame, GameViewBitmapFrameMessage, GameViewPageMessage} from "../project/gameViewProtocol";
 
@@ -24,10 +22,6 @@ export class GameViewBitmaps {
 
     public backlogged(): boolean {
         return this.bitmapsInFlight >= MAX_BITMAPS_IN_FLIGHT;
-    }
-
-    public platformOf(platform: Platform): Platform {
-        return this.sendingBitmaps ? {...platform, frameScheduler: timerFrameScheduler(platform.now)} : platform;
     }
 
     public onPresented(listener: () => void): () => void {

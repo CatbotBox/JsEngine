@@ -125,8 +125,12 @@ export class GpuPipelineCache {
             const created: CustomPipeline = {pipeline: undefined, lastUsedFrame: frame};
             entry.pipelines.set(key, created);
             this.device.createRenderPipelineAsync(this.descriptorFor(entry.shader, entry.module, key, culling, format, sampleCount, output)).then(
-                pipeline => created.pipeline = pipeline,
-                error => this.fail(entry, `its pipeline could not be created: ${messageOf(error)}`),
+                pipeline => {
+                    if (this.stillWanted(entry, key, created)) created.pipeline = pipeline;
+                },
+                error => {
+                    if (this.stillWanted(entry, key, created)) this.fail(entry, `its pipeline could not be created: ${messageOf(error)}`);
+                },
             );
             custom = created;
         }
@@ -147,20 +151,31 @@ export class GpuPipelineCache {
         this.customShaders.set(shader.name, entry);
         Promise.all([module.getCompilationInfo(), validation]).then(
             ([info, error]) => {
+                if (!this.isCurrent(entry)) return;
                 const errors = info.messages.filter(message => message.type === COMPILATION_ERROR);
                 if (errors.length > 0) this.fail(entry, `it does not compile:${describeCompilationErrors(shader, errors)}`);
                 else if (error !== null) this.fail(entry, `its module is invalid: ${error.message}`);
                 else entry.state = SHADER_READY;
             },
-            error => this.fail(entry, messageOf(error)),
+            error => {
+                if (this.isCurrent(entry)) this.fail(entry, messageOf(error));
+            },
         );
         return entry;
+    }
+
+    private isCurrent(entry: CustomShaderEntry): boolean {
+        return this.customShaders.get(entry.shader.name) === entry;
+    }
+
+    private stillWanted(entry: CustomShaderEntry, key: string, pipeline: CustomPipeline): boolean {
+        return this.isCurrent(entry) && entry.pipelines.get(key) === pipeline;
     }
 
     private fail(entry: CustomShaderEntry, reason: string): void {
         if (entry.state === SHADER_FAILED) return;
         entry.state = SHADER_FAILED;
-        if (this.customShaders.get(entry.shader.name) === entry) console.error(surfaceShaderFailureMessage(entry.shader.name, reason));
+        console.error(surfaceShaderFailureMessage(entry.shader.name, reason));
     }
 
     private descriptorFor(

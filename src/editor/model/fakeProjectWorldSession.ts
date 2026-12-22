@@ -1,3 +1,4 @@
+import type {HostedWorker} from "../../engine/hostedWorlds/hostedWorld";
 import type {InputEvent} from "../../engine/input/inputEvent";
 import type {RenderBackendKind} from "../../engine/rendering/renderBackend";
 import type {EditorRequest, EditorResultOf, EditorServiceState} from "../editorProtocol";
@@ -17,7 +18,7 @@ const NO_TICK_TIMES = {ticks: 0, tickMsTotal: 0, timeMs: 0, entityCount: 0};
 
 const FAKE_PROJECT_NAME = "Fake project";
 
-type FakedSessionMembers = "running" | "request" | "frames" | "sceneViews" | "sendInput" | "dispose" | "editorSessionOver" | "services" | "gameTarget" | "switchTarget" | "textInput" | "playSessions" | "clientViews" | "networkPlaySettings";
+type FakedSessionMembers = "running" | "request" | "frames" | "sceneViews" | "sendInput" | "dispose" | "editorSessionOver" | "services" | "gameTarget" | "switchTarget" | "textInput" | "playSessions" | "clientViews" | "networkPlaySettings" | "hostedWorker";
 
 export class FakeProjectWorldSession implements Pick<ProjectWorldSession, FakedSessionMembers> {
     public running = true;
@@ -28,6 +29,7 @@ export class FakeProjectWorldSession implements Pick<ProjectWorldSession, FakedS
     public readonly clientViews: ProjectClientViews;
     public playSessions: EditorPlaySessions = new FakePlaySessions();
     public networkPlaySettings: NetworkPlaySettingsStore | undefined = undefined;
+    public hostedWorker: HostedWorker | undefined = undefined;
     public readonly requests: EditorRequest[] = [];
     public readonly sentInput: InputEvent[] = [];
     public readonly switchedTo: GameTarget[] = [];
