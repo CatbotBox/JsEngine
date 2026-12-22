@@ -31,9 +31,20 @@ export function isDifficultyUnlocked(config: TanksConfig, unlocks: TanksUnlocks,
 }
 
 export function startingDifficultyOf(config: TanksConfig): number {
-    const hardest = config.difficulties.map(difficulty => startsUnlocked(difficulty.unlock)).lastIndexOf(true);
-    if (hardest === NOT_FOUND) throw new Error(`TanksConfig.difficulties has no entry whose unlock kind is Unlocked: start at least one unlocked in ${TANKS_CONFIG_FILE}`);
-    return hardest;
+    const first = config.difficulties.findIndex(difficulty => startsUnlocked(difficulty.unlock));
+    if (first === NOT_FOUND) throw new Error(`TanksConfig.difficulties has no entry whose unlock kind is Unlocked: start at least one unlocked in ${TANKS_CONFIG_FILE}`);
+    return first;
+}
+
+export function olderSavesDifficultyOf(config: TanksConfig): number {
+    const index = config.difficulties.findIndex(difficulty => difficulty.name === config.olderSavesDifficulty);
+    if (index === NOT_FOUND) throw new Error(`TanksConfig.olderSavesDifficulty is "${config.olderSavesDifficulty}", which TanksConfig.difficulties does not list: fix it in ${TANKS_CONFIG_FILE}`);
+    return index;
+}
+
+export function unlockedDifficultyUpTo(config: TanksConfig, unlocks: TanksUnlocks, chosen: number): number {
+    const hardest = config.difficulties.findLastIndex((_, index) => index <= chosen && isDifficultyUnlocked(config, unlocks, index));
+    return hardest === NOT_FOUND ? startingDifficultyOf(config) : hardest;
 }
 
 export function checkUnlockConditions(config: TanksConfig): void {

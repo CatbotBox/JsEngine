@@ -10,7 +10,7 @@
     "run": "TanksRun"
   },
   "fields": {
-    "difficulty": 1,
+    "difficulty": 0,
     "run": "Campaign"
   }
 }

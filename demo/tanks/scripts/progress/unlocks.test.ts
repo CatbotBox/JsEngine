@@ -1,7 +1,7 @@
 import {describe, expect, test} from "@jsengine/engine/testing";
 import {DifficultyConfig, TanksConfig, UnlockCondition, UnlockKind} from "../../generated/config";
 import {noUnlocks} from "./saveDocuments";
-import {isDifficultyUnlocked, startingDifficultyOf, survivalConditionMet, unlockConditionMet} from "./unlocks";
+import {isDifficultyUnlocked, olderSavesDifficultyOf, startingDifficultyOf, survivalConditionMet, unlockConditionMet, unlockedDifficultyUpTo} from "./unlocks";
 
 function difficulty(name: string, kind: UnlockKind, clearedFirst: string): DifficultyConfig {
     return Object.assign(new DifficultyConfig(), {name, unlock: Object.assign(new UnlockCondition(), {kind, difficulty: clearedFirst})});
@@ -18,8 +18,22 @@ const UNLOCK_WAVE = 10;
 HARD.unlock.reachWave = UNLOCK_WAVE;
 
 describe("difficulty unlocks", () => {
-    test("a new save starts on the hardest difficulty that needs no unlock", () => {
-        expect([startingDifficultyOf(configWith(EASY, NORMAL, HARD)), startingDifficultyOf(configWith(NORMAL, HARD))]).toEqual([1, 0]);
+    test("a new save starts on the first difficulty that needs no unlock", () => {
+        expect([startingDifficultyOf(configWith(EASY, NORMAL, HARD)), startingDifficultyOf(configWith(HARD, NORMAL))]).toEqual([0, 1]);
+    });
+
+    test("finds the difficulty older saves were played on by its name", () => {
+        const config = Object.assign(configWith(EASY, NORMAL, HARD), {olderSavesDifficulty: "NORMAL"});
+        expect(olderSavesDifficultyOf(config)).toBe(1);
+        config.olderSavesDifficulty = "MEDIUM";
+        expect(() => olderSavesDifficultyOf(config)).toThrow("olderSavesDifficulty is \"MEDIUM\"");
+    });
+
+    test("a locked choice falls back to the hardest unlocked difficulty below it", () => {
+        const config = configWith(EASY, NORMAL, HARD), hardUnlocked = {difficulties: new Set(["HARD"])};
+        expect([0, 1, 2].map(chosen => unlockedDifficultyUpTo(config, noUnlocks(), chosen))).toEqual([0, 1, 1]);
+        expect(unlockedDifficultyUpTo(config, hardUnlocked, 2)).toBe(2);
+        expect(unlockedDifficultyUpTo(configWith(HARD, NORMAL), noUnlocks(), 0)).toBe(1);
     });
 
     test("refuses a config with every difficulty locked", () => {

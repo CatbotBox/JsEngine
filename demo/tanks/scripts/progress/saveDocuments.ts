@@ -28,7 +28,8 @@ export interface SavedJoinAddresses {
 
 const FIRST_VERSION = 1;
 const NO_RUN = "";
-const NO_RUN_OPTIONS: SavedRunOptions = {difficulty: "", run: NO_RUN};
+export const NO_SAVED_DIFFICULTY = "";
+const NO_RUN_OPTIONS: SavedRunOptions = {difficulty: NO_SAVED_DIFFICULTY, run: NO_RUN};
 const NO_TIPS_SEEN: SavedTips = {seen: false};
 const NO_JOIN_ADDRESSES: SavedJoinAddresses = {last: "", recent: []};
 

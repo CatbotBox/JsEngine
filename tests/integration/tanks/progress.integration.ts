@@ -4,7 +4,6 @@ import {GamepadButton, Key} from "../../../src/engine/input";
 import {NETWORK_SYSTEMS, NetworkClient, NetworkClientState, networkLinkSettingsOf, NetworkServer} from "../../../src/engine/network";
 import type {SchemaEntry} from "../../../src/engine/scene";
 import {MemorySaveDataStore, SaveData, saveDocumentText} from "../../../src/engine/saveData";
-import type {SaveDocument} from "../../../src/engine/saveData";
 import {formatHudText} from "../../../src/engine/ui";
 import {consoleOverride} from "../../../src/engine/debugging";
 import {originalConsole} from "../../../src/engine/debugging/originalConsole";
@@ -17,7 +16,7 @@ import {pendingWorkSettled} from "../../support/demoFrameHashScripts";
 import {TerminalScreen} from "../../support/terminalScreen";
 import {projectPlatform, TanksDriver} from "../../support/tanks/tanksDriver";
 import {TankSoundLog} from "../../support/tanks/tankSoundLog";
-import {insertSaveData} from "../../support/tanks/tanksSaves";
+import {insertSaveData, storeOnNormalWith, TIPS_SEEN} from "../../support/tanks/tanksSaves";
 import {ServerMode, TanksConfig, TanksPhase, TanksRunOptions} from "../../../demo/tanks/generated/config";
 import type {DifficultyConfig} from "../../../demo/tanks/generated/config";
 import {NO_PLAYER, Tank, TankRound} from "../../../demo/tanks/scripts/components";
@@ -101,14 +100,6 @@ const recorder: Console = Object.create(originalConsole);
 recorder.error = (...data: unknown[]) => errors.push(data.map(String).join(" "));
 recorder.warn = (...data: unknown[]) => warnings.push(data.map(String).join(" "));
 consoleOverride.addConsoleEventListener(recorder);
-
-type SavedDocument = readonly [Pick<SaveDocument<unknown>, "key" | "version">, unknown];
-
-function storeWith(documents: readonly SavedDocument[]): MemorySaveDataStore {
-    return new MemorySaveDataStore(documents.map(([document, data]) => [document.key, saveDocumentText(document.version, data)]));
-}
-
-const TIPS_SEEN: SavedDocument = [TIPS_DOCUMENT, {seen: true}];
 
 class ProgressGame {
     public readonly sounds = new TankSoundLog();
@@ -254,7 +245,7 @@ function fullTable(): HighScoreEntry[] {
 
 async function checkRecordLandsAndPersists(): Promise<void> {
     log("--- a run's score lands in its table and shows on the title after a restart");
-    const store = storeWith([TIPS_SEEN]);
+    const store = storeOnNormalWith(TIPS_SEEN);
     const first = await startGame(store);
     expect(first.text().includes(first.config.hud.title.recordsPlaceholder), `a fresh save shows "${first.config.hud.title.recordsPlaceholder}"`);
     expect(await first.startRun(), "PLAY starts a NORMAL run");
@@ -282,7 +273,7 @@ async function checkRecordLandsAndPersists(): Promise<void> {
 async function checkNewRecordMarker(): Promise<void> {
     log("--- NEW RECORD marks a run that enters a full table, with its rank, and never a worse one");
     const table = fullTable();
-    const game = await startGame(storeWith([TIPS_SEEN, [HIGH_SCORES_DOCUMENT, {NORMAL: table}]]));
+    const game = await startGame(storeOnNormalWith(TIPS_SEEN, [HIGH_SCORES_DOCUMENT, {NORMAL: table}]));
     const worstScore = table[table.length - 1].score;
     expect(await game.startRun() && await game.endRunWithScore(WORSE_SCORE), `a run scores ${WORSE_SCORE}, below the full table's last ${worstScore}`);
     expect(!game.text().includes(game.newRecordMarker()) && game.progress.newRecord === undefined
@@ -302,7 +293,7 @@ async function checkNewRecordMarker(): Promise<void> {
 
 async function checkLockedDifficulty(): Promise<void> {
     log("--- a locked difficulty shows its unlock hint and cannot be chosen");
-    const game = await startGame(storeWith([TIPS_SEEN]));
+    const game = await startGame(storeOnNormalWith(TIPS_SEEN)), savedBefore = game.store.texts.get(RUN_OPTIONS_DOCUMENT.key);
     expect(await game.focus(TanksMenuAction.Difficulty, () => game.tap(Key.Down)) && game.text().includes(game.difficultyRowText(NORMAL)),
         `Down focuses the DIFFICULTY row on "${game.difficultyRowText(NORMAL)}"`);
     await game.tap(Key.Right);
@@ -314,7 +305,8 @@ async function checkLockedDifficulty(): Promise<void> {
     await game.tap(Key.Enter);
     await game.driver.step(MAX_SCENE_FRAMES);
     expect(game.driver.state.phase === TanksPhase.Title && game.driver.activeScene() === TITLE_SCENE_FILE, "PLAY does not start a locked difficulty");
-    expect(!(await game.savedKeys()).has(RUN_OPTIONS_DOCUMENT.key), "browsing locked difficulties saves no run options");
+    await game.saveData.flush();
+    expect(game.store.texts.get(RUN_OPTIONS_DOCUMENT.key) === savedBefore, "browsing locked difficulties leaves the saved run options alone");
     await game.focus(TanksMenuAction.Difficulty, () => game.tap(Key.Down));
     await game.tap(Key.Left);
     await game.tap(Key.Left);
@@ -324,9 +316,9 @@ async function checkLockedDifficulty(): Promise<void> {
 }
 
 async function checkEasy(): Promise<void> {
-    log("--- EASY is open from the start, below the default NORMAL, and clearing it unlocks nothing");
-    const store = storeWith([TIPS_SEEN]), game = await startGame(store), easy = game.difficulty(EASY), normal = game.difficulty(NORMAL);
-    expect(game.options.difficulty === NORMAL && game.text().includes(game.difficultyRowText(NORMAL)), "a new save starts on NORMAL");
+    log("--- EASY is open from the start, below NORMAL, and clearing it unlocks nothing");
+    const store = storeOnNormalWith(TIPS_SEEN), game = await startGame(store), easy = game.difficulty(EASY), normal = game.difficulty(NORMAL);
+    expect(game.options.difficulty === NORMAL && game.text().includes(game.difficultyRowText(NORMAL)), "the saved NORMAL loads");
     await game.focus(TanksMenuAction.Difficulty, () => game.tap(Key.Down));
     await game.tap(Key.Left);
     expect(game.text().includes(game.difficultyRowText(EASY)) && game.text().includes(easy.description) && game.options.difficulty === EASY, `Left chooses EASY, "${easy.description}"`);
@@ -339,14 +331,14 @@ async function checkEasy(): Promise<void> {
     const again = await startGame(store);
     expect(again.options.difficulty === EASY, "the next session remembers EASY");
     again.stop();
-    const old = await startGame(storeWith([TIPS_SEEN, [RUN_OPTIONS_DOCUMENT, {difficulty: "NORMAL"}], [HIGH_SCORES_DOCUMENT, {NORMAL: fullTable()}]]));
+    const old = await startGame(storeOnNormalWith(TIPS_SEEN, [HIGH_SCORES_DOCUMENT, {NORMAL: fullTable()}]));
     expect(old.options.difficulty === NORMAL && old.text().includes(old.bestRunText(fullTable()[FIRST_ENTRY])), "a save from before EASY keeps its NORMAL choice and records");
     old.stop();
 }
 
 async function checkUnlockByClearing(): Promise<void> {
     log("--- clearing the campaign on NORMAL unlocks HARD, with a banner, and it stays unlocked");
-    const store = storeWith([TIPS_SEEN]);
+    const store = storeOnNormalWith(TIPS_SEEN);
     const game = await startGame(store);
     expect(await game.startRun() && await game.clearCampaign(), "a NORMAL run jumps to the last stage and clears it");
     const unlocked = formatHudText(game.config.records.unlockedFormat, {difficulty: game.difficulty(HARD).name});
@@ -386,18 +378,18 @@ async function checkCorruptSave(): Promise<void> {
     const warningsBefore = warnings.length, errorsBefore = errors.length;
     const game = await startGame(store);
     const unreadable = warnings.slice(warningsBefore).filter(text => text.includes("unreadable")).length;
-    expect(game.driver.state.phase === TanksPhase.Title && game.text().includes(game.config.hud.title.recordsPlaceholder) && game.text().includes(game.difficultyRowText(NORMAL)),
-        "the game opens on its title with no best run and NORMAL chosen");
+    expect(game.driver.state.phase === TanksPhase.Title && game.text().includes(game.config.hud.title.recordsPlaceholder) && game.text().includes(game.difficultyRowText(EASY)),
+        "the game opens on its title with no best run and EASY chosen");
     expect(unreadable === UNREADABLE_DOCUMENTS && errors.length === errorsBefore, `each unreadable document warns once (${unreadable} warnings) and nothing errors`);
-    expect(game.progress.unlocks.difficulties.size === NO_ENTRIES && game.options.difficulty === NORMAL && !game.progress.seenTips,
-        "unlocks start empty, the run option falls back to NORMAL and the tips count as unseen");
+    expect(game.progress.unlocks.difficulties.size === NO_ENTRIES && game.options.difficulty === EASY && !game.progress.seenTips,
+        "unlocks start empty, the run option falls back to EASY and the tips count as unseen");
     expect(await game.startRun(), "a run starts");
     await game.tap(Key.Space);
     await game.driver.step(SETTLE_FRAMES);
     expect(await game.endRunWithScore(WORSE_SCORE), "and ends");
     await game.saveData.flush();
     const reopened = await SaveData.open(store);
-    expect(highScoreTableOf(reopened.load(HIGH_SCORES_DOCUMENT), game.difficulty(NORMAL).name)[FIRST_ENTRY]?.score === WORSE_SCORE && reopened.load(TIPS_DOCUMENT).seen,
+    expect(highScoreTableOf(reopened.load(HIGH_SCORES_DOCUMENT), game.difficulty(EASY).name)[FIRST_ENTRY]?.score === WORSE_SCORE && reopened.load(TIPS_DOCUMENT).seen,
         "the next record and the dismissed tips replace the corrupt documents with readable ones");
     game.stop();
 }
@@ -405,7 +397,7 @@ async function checkCorruptSave(): Promise<void> {
 async function checkResetProgress(): Promise<void> {
     log("--- RESET PROGRESS asks first: cancel keeps everything, confirm clears it");
     const hard = "HARD";
-    const store = storeWith([TIPS_SEEN, [UNLOCKS_DOCUMENT, {difficulties: [hard]}], [HIGH_SCORES_DOCUMENT, {NORMAL: fullTable(), [hard]: fullTable()}], [RUN_OPTIONS_DOCUMENT, {difficulty: hard}]]);
+    const store = storeOnNormalWith(TIPS_SEEN, [UNLOCKS_DOCUMENT, {difficulties: [hard]}], [HIGH_SCORES_DOCUMENT, {NORMAL: fullTable(), [hard]: fullTable()}], [RUN_OPTIONS_DOCUMENT, {difficulty: hard}]);
     const game = await startGame(store);
     expect(game.options.difficulty === HARD && game.text().includes(game.difficultyRowText(HARD)), "the saved run option HARD loads on start");
     expect(await game.openRecords(() => game.tap(Key.Down), () => game.tap(Key.Enter)) && game.text().includes(`< ${hard} >`) && game.rowWith(`${TABLE_SIZE}.`).includes(String(fullTable()[LAST_ROW].score)),
@@ -427,10 +419,11 @@ async function checkResetProgress(): Promise<void> {
     await game.tap(Key.Enter);
     await game.driver.step(SETTLE_FRAMES);
     const left = await game.savedKeys();
-    expect(confirmFocused && !left.has(UNLOCKS_DOCUMENT.key) && !left.has(HIGH_SCORES_DOCUMENT.key) && !left.has(RUN_OPTIONS_DOCUMENT.key) && left.has(TIPS_DOCUMENT.key),
-        `Tab to RESET and Enter erases the unlocks, records and run options, and keeps the tips (${[...left].join(", ")})`);
-    expect(game.progress.unlocks.difficulties.size === NO_ENTRIES && game.options.difficulty === NORMAL && game.text().includes(`< ${game.difficulty(NORMAL).name} >`)
-        && game.text().includes(game.config.records.emptyText), "the view goes back to NORMAL with no runs");
+    expect(confirmFocused && !left.has(UNLOCKS_DOCUMENT.key) && !left.has(HIGH_SCORES_DOCUMENT.key) && left.has(TIPS_DOCUMENT.key),
+        `Tab to RESET and Enter erases the unlocks and records, and keeps the tips (${[...left].join(", ")})`);
+    expect(game.progress.unlocks.difficulties.size === NO_ENTRIES && game.options.difficulty === EASY && game.text().includes(`< ${game.difficulty(EASY).name} >`)
+        && game.text().includes(game.config.records.emptyText), "the view goes back to EASY with no runs");
+    await game.tap(Key.Right);
     await game.tap(Key.Right);
     expect(game.text().includes(game.lockedText(HARD)), "HARD is locked again");
     await game.tap(Key.Escape);
@@ -468,7 +461,7 @@ async function checkFirstRunTips(): Promise<void> {
 
 async function checkPadOnly(): Promise<void> {
     log("--- the pad alone chooses the difficulty and pages the records");
-    const store = storeWith([TIPS_SEEN, [UNLOCKS_DOCUMENT, {difficulties: ["HARD"]}]]);
+    const store = storeOnNormalWith(TIPS_SEEN, [UNLOCKS_DOCUMENT, {difficulties: ["HARD"]}]);
     const game = await startGame(store);
     game.driver.connectPad();
     const difficultyFocused = await game.focus(TanksMenuAction.Difficulty, () => game.tapPad(GamepadButton.DPadDown));
@@ -504,8 +497,8 @@ function panelRows(rows: readonly string[]): {top: number, bottom: number} {
 async function checkFitsSmallTerminal(): Promise<void> {
     log("--- the title and the records view fit 80x24 with the widest values");
     const widest = fullTable().map((entry, index) => ({...entry, score: WIDEST_SCORE - index, kills: WIDEST_KILLS, stage: LAST_STAGE_NUMBER}));
-    const store = storeWith([TIPS_SEEN, [UNLOCKS_DOCUMENT, {difficulties: ["HARD", "VETERAN"]}], [HIGH_SCORES_DOCUMENT, {VETERAN: widest}], [RUN_OPTIONS_DOCUMENT, {difficulty: "VETERAN"}],
-        [CAMPAIGN_DOCUMENT, {VETERAN: {reachedStages: LAST_STAGE_NUMBER, stars: Array.from({length: LAST_STAGE_NUMBER}, () => ALL_STARS)}}]]);
+    const store = storeOnNormalWith(TIPS_SEEN, [UNLOCKS_DOCUMENT, {difficulties: ["HARD", "VETERAN"]}], [HIGH_SCORES_DOCUMENT, {VETERAN: widest}], [RUN_OPTIONS_DOCUMENT, {difficulty: "VETERAN"}],
+        [CAMPAIGN_DOCUMENT, {VETERAN: {reachedStages: LAST_STAGE_NUMBER, stars: Array.from({length: LAST_STAGE_NUMBER}, () => ALL_STARS)}}]);
     const game = await startGame(store), title = game.config.hud.title, rows = game.rows(), panel = panelRows(rows);
     const stages = game.config.stages.length, mostStars = stages * STARS_PER_STAGE;
     const stageRow = formatHudText(title.stageFormat, {stage: stages, stages, arena: game.config.arenas[game.config.stages[stages - FIRST_STAGE_NUMBER].arena].name, stars: stageStarsTextOf(game.config.hud.stars, ALL_STARS)});
@@ -560,7 +553,7 @@ async function checkOnlineWritesNoRecords(): Promise<void> {
     await TANKS_PROJECT.startProject(server, {directory: TANKS_PROJECT.directory, networkRoles: NetworkRoles.Server, hostSchemas: SERVER_HOST_SCHEMAS});
     server.resources.get(TanksConfig).online.serverMode = ServerMode.Versus;
     const listener = server.resources.getOrCreate(NetworkServer).listen(network.serverTransport, ANY_FREE_PORT, networkLinkSettingsOf(server), network.now);
-    const store = storeWith([TIPS_SEEN]), client = new App({platform: projectPlatform()}).createDebugWorld();
+    const store = storeOnNormalWith(TIPS_SEEN), client = new App({platform: projectPlatform()}).createDebugWorld();
     const networkClient = client.resources.insert(new NetworkClient(network.clientTransport, network.now));
     const saveData = await insertSaveData(client, store);
     await startCellsDemo(client, new AnsiCellPresenter(new MemoryTerminal(TERMINAL_SIZE)), TANKS_PROJECT);

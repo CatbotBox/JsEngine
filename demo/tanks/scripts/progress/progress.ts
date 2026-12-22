@@ -12,7 +12,7 @@ import type {LifetimeStats} from "./lifetimeStats";
 import {CAMPAIGN_DOCUMENT, COOP_HIGH_SCORES_DOCUMENT, COOP_SURVIVAL_HIGH_SCORES_DOCUMENT, HIGH_SCORES_DOCUMENT, noUnlocks, RUN_OPTIONS_DOCUMENT, SEEN_BOT_STYLES_DOCUMENT, STATS_DOCUMENT, SURVIVAL_HIGH_SCORES_DOCUMENT, TIPS_DOCUMENT, UNLOCKS_DOCUMENT} from "./saveDocuments";
 import type {SavedSettings, TanksUnlocks} from "./saveDocuments";
 import type {StageStars} from "./stageStars";
-import {isDifficultyUnlocked, startingDifficultyOf} from "./unlocks";
+import {unlockedDifficultyUpTo} from "./unlocks";
 
 export const RecordTable = {
     Solo: "solo",
@@ -26,6 +26,7 @@ export type RecordTable = typeof RecordTable[keyof typeof RecordTable];
 export const RECORD_TABLES: readonly RecordTable[] = [RecordTable.Solo, RecordTable.Coop, RecordTable.Survival, RecordTable.CoopSurvival];
 
 const NEXT_TABLE = 1;
+const NO_ENTRIES = 0;
 
 export interface NewRecord {
     readonly table: RecordTable;
@@ -47,6 +48,11 @@ export class TanksProgress extends Resource {
     public newRecord: NewRecord | undefined = undefined;
     public readonly unlockedThisRun: string[] = [];
     public revision = 0;
+}
+
+export function hasPlayedBefore(progress: TanksProgress): boolean {
+    return progress.seenTips || progress.unlocks.difficulties.size > NO_ENTRIES || progress.campaign.size > NO_ENTRIES
+        || RECORD_TABLES.some(table => highScoresOf(progress, table).size > NO_ENTRIES);
 }
 
 export function tanksProgressOf(world: World): TanksProgress {
@@ -143,12 +149,12 @@ export function saveLifetimeStats(world: World): void {
 }
 
 export function saveRunOptions(world: World): void {
-    const config = world.resources.get(TanksConfig), options = world.resources.get(TanksRunOptions);
-    const difficulty = config.difficulties[options.difficulty];
-    if (difficulty !== undefined) saveDataOf(world).save(RUN_OPTIONS_DOCUMENT, {difficulty: difficulty.name, run: options.run});
+    const config = world.resources.get(TanksConfig), options = world.resources.tryGet(TanksRunOptions);
+    const difficulty = options === undefined ? undefined : config.difficulties[options.difficulty];
+    if (options !== undefined && difficulty !== undefined) saveDataOf(world).save(RUN_OPTIONS_DOCUMENT, {difficulty: difficulty.name, run: options.run});
 }
 
 export function keepRunOptionsUnlocked(world: World): void {
     const config = world.resources.get(TanksConfig), options = world.resources.tryGet(TanksRunOptions);
-    if (options !== undefined && !isDifficultyUnlocked(config, tanksProgressOf(world).unlocks, options.difficulty)) options.difficulty = startingDifficultyOf(config);
+    if (options !== undefined) options.difficulty = unlockedDifficultyUpTo(config, tanksProgressOf(world).unlocks, options.difficulty);
 }

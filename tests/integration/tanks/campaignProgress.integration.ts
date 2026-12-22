@@ -1,8 +1,7 @@
 import {App} from "../../../src/engine/core";
 import type {DebugWorld} from "../../../src/engine/core";
 import {GamepadButton, Key} from "../../../src/engine/input";
-import {MemorySaveDataStore, saveDocumentText} from "../../../src/engine/saveData";
-import type {SaveData, SaveDocument} from "../../../src/engine/saveData";
+import type {MemorySaveDataStore, SaveData} from "../../../src/engine/saveData";
 import {formatHudText, UiInteractable} from "../../../src/engine/ui";
 import {consoleOverride} from "../../../src/engine/debugging";
 import {originalConsole} from "../../../src/engine/debugging/originalConsole";
@@ -13,7 +12,8 @@ import {TerminalScreen} from "../../support/terminalScreen";
 import {centerOf, menuButtonOf, movePointer, pressPointer, releasePointer} from "../../support/tanks/menuPointer";
 import {projectPlatform, TanksDriver} from "../../support/tanks/tanksDriver";
 import {TankSoundLog} from "../../support/tanks/tankSoundLog";
-import {insertSaveData} from "../../support/tanks/tanksSaves";
+import {insertSaveData, storeOnNormalWith, TIPS_SEEN} from "../../support/tanks/tanksSaves";
+import type {SavedDocument} from "../../support/tanks/tanksSaves";
 import {TanksPhase, TanksRunOptions} from "../../../demo/tanks/generated/config";
 import type {TanksConfig, TanksState} from "../../../demo/tanks/generated/config";
 import {TITLE_SCENE_FILE} from "../../../demo/tanks/scripts/flow/runPhases";
@@ -23,7 +23,7 @@ import {NO_STARS, STARS_PER_STAGE, stageStarsTextOf} from "../../../demo/tanks/s
 import type {StageStars} from "../../../demo/tanks/scripts/progress/stageStars";
 import {highScoreTableOf} from "../../../demo/tanks/scripts/progress/highScores";
 import {TanksProgress} from "../../../demo/tanks/scripts/progress/progress";
-import {CAMPAIGN_DOCUMENT, RUN_OPTIONS_DOCUMENT, TIPS_DOCUMENT, UNLOCKS_DOCUMENT} from "../../../demo/tanks/scripts/progress/saveDocuments";
+import {CAMPAIGN_DOCUMENT, RUN_OPTIONS_DOCUMENT, UNLOCKS_DOCUMENT} from "../../../demo/tanks/scripts/progress/saveDocuments";
 import {TanksMenuAction} from "../../../demo/tanks/scripts/ui/menu/menuComponents";
 
 const FRAMES_PER_SECOND = 60;
@@ -41,15 +41,13 @@ const KILLS_TO_LOSE = 99;
 const REACHED_ON_NORMAL = 5;
 const REACHED_ON_HARD = 2;
 const OUT_OF_RANGE_STAGES = 99;
+const EASY = "EASY";
 const NORMAL = "NORMAL";
 const HARD = "HARD";
 const MENU_MOVE_SOUND = "menuMove.wav";
 const MS_PER_SECOND = 1000;
 const RETRY_LABEL = "RETRY";
 
-type SavedDocument = readonly [Pick<SaveDocument<unknown>, "key" | "version">, unknown];
-
-const TIPS_SEEN: SavedDocument = [TIPS_DOCUMENT, {seen: true}];
 const HARD_UNLOCKED: SavedDocument = [UNLOCKS_DOCUMENT, {difficulties: [HARD]}];
 const TWO_CAMPAIGNS: SavedDocument = [CAMPAIGN_DOCUMENT, {[NORMAL]: {reachedStages: REACHED_ON_NORMAL}, [HARD]: {reachedStages: REACHED_ON_HARD}}];
 
@@ -72,10 +70,6 @@ const recorder: Console = Object.create(originalConsole);
 recorder.error = (...data: unknown[]) => errors.push(data.map(String).join(" "));
 recorder.warn = (...data: unknown[]) => warnings.push(data.map(String).join(" "));
 consoleOverride.addConsoleEventListener(recorder);
-
-function storeWith(...documents: readonly SavedDocument[]): MemorySaveDataStore {
-    return new MemorySaveDataStore(documents.map(([document, data]) => [document.key, saveDocumentText(document.version, data)]));
-}
 
 class CampaignGame {
     public readonly sounds = new TankSoundLog();
@@ -181,7 +175,7 @@ async function startGame(store: MemorySaveDataStore): Promise<CampaignGame> {
 
 async function checkFreshSave(): Promise<void> {
     log("--- a fresh save has no stage to choose; a stage counts as reached when it begins");
-    const store = storeWith(TIPS_SEEN), game = await startGame(store);
+    const store = storeOnNormalWith(TIPS_SEEN), game = await startGame(store);
     const text = game.config.hud.title, arena = game.config.arenas[game.config.stages[0].arena].name;
     expect(game.stageRowDisabled() && game.text().includes(formatHudText(text.onlyStageFormat, {stage: FIRST_STAGE_NUMBER, stages: game.config.stages.length, arena, stars: stageStarsTextOf(game.config.hud.stars, NO_STARS)})),
         "the STAGE row shows stage 1 and is disabled");
@@ -200,7 +194,7 @@ async function checkFreshSave(): Promise<void> {
 
 async function checkChoosing(): Promise<void> {
     log("--- the STAGE row steps over the reached stages with the keys, the pad and the mouse");
-    const game = await startGame(storeWith(TIPS_SEEN, HARD_UNLOCKED, TWO_CAMPAIGNS)), driver = game.driver, world = game.world;
+    const game = await startGame(storeOnNormalWith(TIPS_SEEN, HARD_UNLOCKED, TWO_CAMPAIGNS)), driver = game.driver, world = game.world;
     expect(game.text().includes(game.stageRow(REACHED_ON_NORMAL)), `the row defaults to the furthest stage, "${game.stageRow(REACHED_ON_NORMAL)}"`);
     expect(await game.focus(TanksMenuAction.Stage), "Down reaches the row");
     const ticks = game.sounds.playsOf(MENU_MOVE_SOUND).length;
@@ -230,7 +224,7 @@ async function checkChoosing(): Promise<void> {
 
 async function checkDifficultyAndMode(): Promise<void> {
     log("--- the chosen stage follows the difficulty and the mode");
-    const game = await startGame(storeWith(TIPS_SEEN, HARD_UNLOCKED, TWO_CAMPAIGNS)), chosen = 3;
+    const game = await startGame(storeOnNormalWith(TIPS_SEEN, HARD_UNLOCKED, TWO_CAMPAIGNS)), chosen = 3;
     await game.focus(TanksMenuAction.Stage);
     for (let step = REACHED_ON_NORMAL; step > chosen; step--) await game.tap(Key.Left);
     await game.focus(TanksMenuAction.Difficulty);
@@ -252,7 +246,7 @@ async function checkDifficultyAndMode(): Promise<void> {
 
 async function checkRetry(): Promise<void> {
     log("--- RETRY restarts the lost stage in the campaign, and starts over after victory and in survival");
-    const last = 8, game = await startGame(storeWith(TIPS_SEEN, [CAMPAIGN_DOCUMENT, {[NORMAL]: {reachedStages: last}}])), {driver, state} = game;
+    const last = 8, game = await startGame(storeOnNormalWith(TIPS_SEEN, [CAMPAIGN_DOCUMENT, {[NORMAL]: {reachedStages: last}}])), {driver, state} = game;
     const retryStage = game.config.hud.retryStageButton;
     await game.focus(TanksMenuAction.Stage);
     for (let stage = last; stage > REACHED_ON_NORMAL; stage--) await game.tap(Key.Left);
@@ -281,7 +275,7 @@ async function checkRetry(): Promise<void> {
 
 async function checkStars(): Promise<void> {
     log("--- clearing a stage earns up to three stars, and the best of each is kept");
-    const store = storeWith(TIPS_SEEN), game = await startGame(store), {driver, state} = game, stage = game.config.stages[0], overParMs = (stage.parSeconds + 1) * MS_PER_SECOND;
+    const store = storeOnNormalWith(TIPS_SEEN), game = await startGame(store), {driver, state} = game, stage = game.config.stages[0], overParMs = (stage.parSeconds + 1) * MS_PER_SECOND;
     const starsOn = (index: number): StageStars => stageStarsOn(game.progress.campaign, NORMAL, index);
     expect(game.text().includes(`stars 0/${game.config.stages.length * STARS_PER_STAGE}`), "a fresh title shows no stars");
     await game.play(1);
@@ -320,16 +314,16 @@ async function checkStars(): Promise<void> {
 
 async function checkSavedData(): Promise<void> {
     log("--- damaged, out-of-range and reset campaign progress");
-    const damaged = await startGame(storeWith(TIPS_SEEN, [CAMPAIGN_DOCUMENT, {[NORMAL]: {reachedStages: "5"}}]));
+    const damaged = await startGame(storeOnNormalWith(TIPS_SEEN, [CAMPAIGN_DOCUMENT, {[NORMAL]: {reachedStages: "5"}}]));
     expect(damaged.stageRowDisabled() && warnings.some(text => text.includes(`"${CAMPAIGN_DOCUMENT.key}"`) && text.includes("unreadable")), "damaged data warns and leaves only stage 1");
     await damaged.stop();
-    const store = storeWith(TIPS_SEEN, HARD_UNLOCKED, [RUN_OPTIONS_DOCUMENT, {difficulty: HARD}], [CAMPAIGN_DOCUMENT, {[HARD]: {reachedStages: OUT_OF_RANGE_STAGES}}]), game = await startGame(store), stages = game.config.stages.length;
+    const store = storeOnNormalWith(TIPS_SEEN, HARD_UNLOCKED, [RUN_OPTIONS_DOCUMENT, {difficulty: HARD}], [CAMPAIGN_DOCUMENT, {[HARD]: {reachedStages: OUT_OF_RANGE_STAGES}}]), game = await startGame(store), stages = game.config.stages.length;
     expect(game.text().includes(game.stageRow(stages)), `${OUT_OF_RANGE_STAGES} reached stages count as ${stages}`);
     resetTanksProgress(game.world);
     await game.driver.step(SETTLE_FRAMES);
     await game.saveData.flush();
-    expect(game.stageRowDisabled() && !store.texts.has(CAMPAIGN_DOCUMENT.key) && game.config.difficulties[game.world.resources.get(TanksRunOptions).difficulty].name === NORMAL,
-        "a progress reset erases it and goes back to stage 1 on NORMAL");
+    expect(game.stageRowDisabled() && !store.texts.has(CAMPAIGN_DOCUMENT.key) && game.config.difficulties[game.world.resources.get(TanksRunOptions).difficulty].name === EASY,
+        "a progress reset erases it and goes back to stage 1 on EASY");
     await game.stop();
 }
 
