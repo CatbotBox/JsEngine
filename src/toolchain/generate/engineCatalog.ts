@@ -191,6 +191,7 @@ const SYSTEM_LIST_MODULES: readonly SourceModule[] = [
     {entryPoint: "engine/hostWindow", exports: hostWindow},
     {entryPoint: "engine/network", exports: network},
     {entryPoint: "engine/tasks", exports: tasks},
+    {entryPoint: "engine/hostedWorlds", exports: hostedWorlds},
 ];
 
 const SYSTEM_LIST_RULES: readonly SystemListRule[] = [
@@ -444,6 +445,11 @@ const SYSTEM_LIST_RULES: readonly SystemListRule[] = [
         systems: tasks.TASK_SYSTEMS,
         broughtBy: [],
         broughtByCode: [tasks.startTask, tasks.TaskComponent, scene.SceneLoadTask, scene.startSceneLoad, hostedWorlds.startHostedWorld, hostedWorlds.HostedWorldTask],
+    },
+    {
+        systems: hostedWorlds.HOSTED_WORLD_SYSTEMS,
+        broughtBy: [],
+        broughtByCode: [hostedWorlds.startHostedWorld, hostedWorlds.HostedWorldTask],
     },
 ];
 

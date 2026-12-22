@@ -14,6 +14,9 @@ const MIN_CANVAS_PX = 1;
 const CELL_FRAME_MESSAGE_TYPE = "frame";
 const PIXEL_FRAME_MESSAGE_TYPE = "pixelFrame";
 const PRESENTED_MESSAGE_TYPE = "presented";
+const TRIGGER_MESSAGE_TYPE = "trigger";
+
+export const TRIGGER_MESSAGE = {type: TRIGGER_MESSAGE_TYPE} as const;
 
 export interface WorldMessageFields {
     readonly type?: unknown;
