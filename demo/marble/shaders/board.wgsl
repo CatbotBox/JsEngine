@@ -3,7 +3,19 @@ const BOARD_RELIEF: f32 = 0.022;
 const BOARD_CONTACT_DARKNESS: f32 = 0.82;
 const BOARD_CAUSTIC_RADIUS: f32 = 0.42;
 const BOARD_CAUSTIC_STRENGTH: f32 = 0.85;
+const BOARD_CAUSTIC_START: vec2f = vec2f(0.4, 1.1);
+const BOARD_CAUSTIC_END: vec2f = vec2f(1.6, 4.0);
+const BOARD_NEAREST_SQUARED: f32 = 1e-4;
+const BOARD_DIRECT_CONTACT: f32 = 0.5;
+const BOARD_FRESNEL_BASE: f32 = 0.35;
+const BOARD_FRESNEL_RISE: f32 = 0.65;
+const BOARD_FRESNEL_POWER: f32 = 3.0;
 const BOARD_WINDOW_SHARPNESS: f32 = 26.0;
+const BOARD_WINDOW_SPREAD: f32 = 0.25;
+const BOARD_WINDOW_STRENGTH: f32 = 0.42;
+const BOARD_SKY_STRENGTH: f32 = 0.1;
+const BOARD_HIGHLIGHT_STRENGTH: f32 = 0.6;
+const BOARD_SHADOWED_SHEEN: f32 = 0.4;
 const BOARD_LIGHT_MAP_FLOOR: f32 = 0.36;
 
 fn boardReliefNormal(viewPosition: vec3f, normal: vec3f, height: f32) -> vec3f {
@@ -19,7 +31,7 @@ fn boardReliefNormal(viewPosition: vec3f, normal: vec3f, height: f32) -> vec3f {
 
 fn boardContact(input: SurfaceInput, marble: vec3f, radius: f32) -> f32 {
     let toMarble = marble - input.viewPosition;
-    let distanceSquared = max(dot(toMarble, toMarble), 1e-4);
+    let distanceSquared = max(dot(toMarble, toMarble), BOARD_NEAREST_SQUARED);
     let facing = saturate(dot(input.viewNormal, toMarble / sqrt(distanceSquared)));
     return 1.0 - BOARD_CONTACT_DARKNESS * saturate(facing * radius * radius / distanceSquared);
 }
@@ -28,7 +40,9 @@ fn boardCaustic(input: SurfaceInput, marble: vec3f, radius: f32, toLight: vec3f)
     let behind = input.viewPosition - marble;
     let along = dot(behind, -toLight);
     let across = length(behind + toLight * along) / (radius * BOARD_CAUSTIC_RADIUS);
-    return exp(-across * across) * smoothstep(0.4 * radius, 1.1 * radius, along) * (1.0 - smoothstep(1.6 * radius, 4.0 * radius, along));
+    let started = smoothstep(BOARD_CAUSTIC_START.x * radius, BOARD_CAUSTIC_START.y * radius, along);
+    let ended = smoothstep(BOARD_CAUSTIC_END.x * radius, BOARD_CAUSTIC_END.y * radius, along);
+    return exp(-across * across) * started * (1.0 - ended);
 }
 
 fn surface(input: SurfaceInput) -> vec4f {
@@ -53,13 +67,16 @@ fn surface(input: SurfaceInput) -> vec4f {
     let caustic = boardCaustic(input, marble, radius, light.toLight) * saturate(dot(input.viewNormal, light.toLight));
     let albedo = input.diffuseColor * input.tint.rgb * texel;
     let ambient = ambientLight() * openness * contact;
-    let direct = max(lightDiffuse(bent) - ambientLight(), vec3f(0.0)) * mix(1.0, contact, 0.5);
+    let direct = max(lightDiffuse(bent) - ambientLight(), vec3f(0.0)) * mix(1.0, contact, BOARD_DIRECT_CONTACT);
     var rgb = albedo * (ambient + direct + light.color * caustic * BOARD_CAUSTIC_STRENGTH);
     rgb += input.emissiveColor * input.tint.rgb;
     let shine = input.specularColor * gloss * height;
     let mirrored = reflect(-input.toCamera, bent.viewNormal);
-    let fresnel = 0.35 + 0.65 * pow(1.0 - saturate(dot(bent.viewNormal, input.toCamera)), 3.0);
-    let sheen = exp((dot(mirrored, light.toLight) - 1.0) * BOARD_WINDOW_SHARPNESS * 0.25) * 0.42 + saturate(-mirrored.z) * 0.1;
-    rgb += (lightSpecular(bent) * 0.6 + light.color * sheen * fresnel * mix(0.4, 1.0, input.shadow)) * shine * contact;
+    let grazing = 1.0 - saturate(dot(bent.viewNormal, input.toCamera));
+    let fresnel = BOARD_FRESNEL_BASE + BOARD_FRESNEL_RISE * pow(grazing, BOARD_FRESNEL_POWER);
+    let window = exp((dot(mirrored, light.toLight) - 1.0) * BOARD_WINDOW_SHARPNESS * BOARD_WINDOW_SPREAD);
+    let sheen = window * BOARD_WINDOW_STRENGTH + saturate(-mirrored.z) * BOARD_SKY_STRENGTH;
+    let reflected = light.color * sheen * fresnel * mix(BOARD_SHADOWED_SHEEN, 1.0, input.shadow);
+    rgb += (lightSpecular(bent) * BOARD_HIGHLIGHT_STRENGTH + reflected) * shine * contact;
     return vec4f(rgb, 1.0);
 }

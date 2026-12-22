@@ -31,7 +31,8 @@ const NO_TEXTURE: TexturePoint = [0, 0];
 const SIDES = [LOW, HIGH] as const;
 
 export function addRamp(faces: RampFaces): void {
-    const {ramp, floor, rims, texturing, rimWidthUnits, rimDropUnits, sideTextureLengthUnits} = faces, m = asFloat32Array(ramp.matrix);
+    const {ramp, floor, rims, texturing, rimWidthUnits, rimDropUnits, sideTextureLengthUnits} = faces;
+    const m = asFloat32Array(ramp.matrix);
     const halfWidth = m[MAT4_ELEMENT.m00], halfHeight = Math.hypot(m[MAT4_ELEMENT.m11], m[MAT4_ELEMENT.m21]);
     const up: Point = [0, m[MAT4_ELEMENT.m11] / halfHeight, m[MAT4_ELEMENT.m21] / halfHeight];
     const rimEdge = HIGH - rimWidthUnits / halfWidth, rimLow = HIGH - rimDropUnits / halfHeight;
@@ -44,7 +45,8 @@ export function addRamp(faces: RampFaces): void {
         const point = pointAt(x, HIGH, z);
         return {point, normal: up, texture: floorTextureAt(texturing, point[0], point[2])};
     };
-    floor.quad(faces.floorMaterial, floorCorner(-rimEdge, LOW), floorCorner(-rimEdge, HIGH), floorCorner(rimEdge, HIGH), floorCorner(rimEdge, LOW));
+    floor.quad(faces.floorMaterial,
+        floorCorner(-rimEdge, LOW), floorCorner(-rimEdge, HIGH), floorCorner(rimEdge, HIGH), floorCorner(rimEdge, LOW));
     for (const side of SIDES) {
         const out: Point = [side, 0, 0];
         const inner = (z: number): Corner => ({point: pointAt(side * rimEdge, HIGH, z), normal: up, texture: NO_TEXTURE});
@@ -55,6 +57,8 @@ export function addRamp(faces: RampFaces): void {
         };
         const near = -side, far = side;
         rims.quad(faces.rimMaterial, inner(near), inner(far), outer(far), outer(near));
-        rims.quad(faces.sideMaterial, wall(LOW, near, TEXTURE_BOTTOM), wall(rimLow, near, TEXTURE_TOP), wall(rimLow, far, TEXTURE_TOP), wall(LOW, far, TEXTURE_BOTTOM));
+        rims.quad(faces.sideMaterial,
+            wall(LOW, near, TEXTURE_BOTTOM), wall(rimLow, near, TEXTURE_TOP),
+            wall(rimLow, far, TEXTURE_TOP), wall(LOW, far, TEXTURE_BOTTOM));
     }
 }

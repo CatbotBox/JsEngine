@@ -1,7 +1,5 @@
 import {System} from "@jsengine/engine/core";
 import type {Entity, SystemCtor} from "@jsengine/engine/core";
-import {asFloat32Array, MAT4_ELEMENT} from "@jsengine/engine/math";
-import type {ReadonlyVec} from "@jsengine/engine/math";
 import {BoxCollider} from "@jsengine/engine/physics";
 import {activeRenderBackend, RenderingSystemGroup} from "@jsengine/engine/rendering";
 import {RenderMesh} from "@jsengine/engine/rendering/3d";
@@ -10,10 +8,13 @@ import {LocalToWorld, TranslationSystemGroup} from "@jsengine/engine/translation
 import {Backdrop, PlainFloor, UNPAINTED_LEVEL_SET, Wall} from "../components";
 import {ConveyorBelt, FloorSurface, Ramp, SurfaceKind, SwitchGate} from "../pieceComponents";
 import {MarbleConfig} from "../../generated/config";
-import {boardMeshesOf, FLOOR_KINDS, FloorKind} from "./boardMeshes";
-import type {BoardBox, BoardHosts, FloorBox} from "./boardMeshes";
+import {boardMeshesOf} from "./boardMeshes";
+import {FLOOR_KINDS, FloorKind} from "./boardPlan";
+import type {BoardBox, BoardHosts, FloorBox} from "./boardPlan";
 import {floorLightMap, lightMapped} from "./floorLightMap";
 import {LIGHT_MAPPED_FLOOR, TILED_FLOOR} from "./floorTexturing";
+import {boxOf} from "./placedBox";
+import type {PlacedBox} from "./placedBox";
 import {placementOf} from "./worldMeshBuilder";
 import type {HostPlacement} from "./worldMeshBuilder";
 
@@ -25,17 +26,6 @@ const BACKDROP_ROWS = {read: {backdrop: Backdrop}};
 const MESH_ROWS = {write: {mesh: RenderMesh}};
 const WITH_ENTITIES = {includeEntity: true} as const;
 const NO_MATERIALS: readonly Material[] = [];
-
-interface PlacedBox extends BoardBox {
-    readonly entity: Entity;
-    readonly matrix: ReadonlyVec<16>;
-}
-
-function boxOf(entity: Entity, matrix: ReadonlyVec<16>): PlacedBox {
-    const m = asFloat32Array(matrix).slice(), x = m[MAT4_ELEMENT.m03], y = m[MAT4_ELEMENT.m13], z = m[MAT4_ELEMENT.m23];
-    const halfX = Math.hypot(m[MAT4_ELEMENT.m00], m[MAT4_ELEMENT.m02]), halfZ = Math.hypot(m[MAT4_ELEMENT.m20], m[MAT4_ELEMENT.m22]), halfY = Math.hypot(m[MAT4_ELEMENT.m01], m[MAT4_ELEMENT.m11], m[MAT4_ELEMENT.m21]);
-    return {entity, matrix: m as unknown as ReadonlyVec<16>, minX: x - halfX, maxX: x + halfX, minZ: z - halfZ, maxZ: z + halfZ, topUnits: y + halfY, bottomUnits: y - halfY};
-}
 
 function withLightMap(materials: readonly Material[], walls: readonly BoardBox[]): readonly Material[] {
     const lightMap = floorLightMap(walls);
@@ -83,7 +73,8 @@ export class BoardMeshSystem extends System {
     }
 
     private build(): void {
-        const walls: PlacedBox[] = [], plain: PlacedBox[] = [], ramps: PlacedBox[] = [], belts: PlacedBox[] = [], floors: (FloorBox & PlacedBox)[] = [];
+        const walls: PlacedBox[] = [], plain: PlacedBox[] = [], ramps: PlacedBox[] = [], belts: PlacedBox[] = [];
+        const floors: (FloorBox & PlacedBox)[] = [];
         this.walls.stream(BOX_ROWS, WITH_ENTITIES).consume(({entity, localToWorld}) => void walls.push(boxOf(entity, localToWorld.matrix)));
         this.floors.stream(BOX_ROWS, WITH_ENTITIES).consume(({entity, localToWorld}) => void plain.push(boxOf(entity, localToWorld.matrix)));
         this.ramps.stream(BOX_ROWS, WITH_ENTITIES).consume(({entity, localToWorld}) => void ramps.push(boxOf(entity, localToWorld.matrix)));
@@ -94,13 +85,15 @@ export class BoardMeshSystem extends System {
         for (const box of plain) floors.push({...box, kind: FloorKind.Plain});
         const wallHost = walls[0];
         if (wallHost === undefined || plain.length === 0) return;
-        const hosts: BoardHosts & {floors: Map<FloorKind, HostPlacement>} = {walls: placementOf(wallHost.matrix), floors: new Map()}, floorHosts = new Map<FloorKind, Entity>();
+        const hosts: BoardHosts & {floors: Map<FloorKind, HostPlacement>} = {walls: placementOf(wallHost.matrix), floors: new Map()};
+        const floorHosts = new Map<FloorKind, Entity>();
         for (const floor of floors) {
             if (floorHosts.has(floor.kind)) continue;
             floorHosts.set(floor.kind, floor.entity);
             hosts.floors.set(floor.kind, placementOf(floor.matrix));
         }
-        const materials = (this.world.resources.get(MarbleConfig).levelSets[this.levelSet]?.look?.boardMaterials?.materials ?? NO_MATERIALS) as readonly Material[];
+        const look = this.world.resources.get(MarbleConfig).levelSets[this.levelSet]?.look;
+        const materials = (look?.boardMaterials?.materials ?? NO_MATERIALS) as readonly Material[];
         const plan = {walls, floors, ramps: ramps.map(({matrix, ...footprint}) => ({matrix, footprint})), otherGround: belts};
         const built = activeRenderBackend(this.world) === LIGHT_MAP_BACKEND
             ? boardMeshesOf({...plan, texturing: LIGHT_MAPPED_FLOOR}, hosts, withLightMap(materials, walls))
