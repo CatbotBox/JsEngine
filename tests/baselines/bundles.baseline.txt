@@ -3400,7 +3400,7 @@ demo/3d web gpu worker: 508 modules, 651470 bytes minified
   src/hosts/web/worldWorker.ts
   src/hosts/web/worldWorkerPlatform.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/swarm terminal cells main: 789 modules, 933502 bytes minified
+demo/swarm terminal cells main: 791 modules, 934598 bytes minified
   demo/swarm/generated/config.ts
   demo/swarm/generated/game.ts
   demo/swarm/generated/inputActions.ts
@@ -3474,6 +3474,7 @@ demo/swarm terminal cells main: 789 modules, 933502 bytes minified
   demo/swarm/scripts/flow/lifetimeSystem.ts
   demo/swarm/scripts/flow/motionSystem.ts
   demo/swarm/scripts/flow/quitConfirm.ts
+  demo/swarm/scripts/flow/quitting.ts
   demo/swarm/scripts/flow/runOptions.ts
   demo/swarm/scripts/flow/runTransitions.ts
   demo/swarm/scripts/flow/scoreboardMirrorSystem.ts
@@ -3563,6 +3564,7 @@ demo/swarm terminal cells main: 789 modules, 933502 bytes minified
   demo/swarm/scripts/ui/pause/pauseComponents.ts
   demo/swarm/scripts/ui/pause/pauseMenuButtons.ts
   demo/swarm/scripts/ui/pause/simulationFreeze.ts
+  demo/swarm/scripts/ui/quitButtons.ts
   demo/swarm/scripts/ui/settings/controls/controlCapture.ts
   demo/swarm/scripts/ui/settings/controls/controlsComponents.ts
   demo/swarm/scripts/ui/settings/controls/controlsFit.ts
@@ -4264,7 +4266,7 @@ demo/swarm web cells page: 67 modules, 82205 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/swarm web cells worker: 779 modules, 928393 bytes minified
+demo/swarm web cells worker: 781 modules, 929489 bytes minified
   demo/swarm/generated/config.ts
   demo/swarm/generated/game.ts
   demo/swarm/generated/inputActions.ts
@@ -4338,6 +4340,7 @@ demo/swarm web cells worker: 779 modules, 928393 bytes minified
   demo/swarm/scripts/flow/lifetimeSystem.ts
   demo/swarm/scripts/flow/motionSystem.ts
   demo/swarm/scripts/flow/quitConfirm.ts
+  demo/swarm/scripts/flow/quitting.ts
   demo/swarm/scripts/flow/runOptions.ts
   demo/swarm/scripts/flow/runTransitions.ts
   demo/swarm/scripts/flow/scoreboardMirrorSystem.ts
@@ -4427,6 +4430,7 @@ demo/swarm web cells worker: 779 modules, 928393 bytes minified
   demo/swarm/scripts/ui/pause/pauseComponents.ts
   demo/swarm/scripts/ui/pause/pauseMenuButtons.ts
   demo/swarm/scripts/ui/pause/simulationFreeze.ts
+  demo/swarm/scripts/ui/quitButtons.ts
   demo/swarm/scripts/ui/settings/controls/controlCapture.ts
   demo/swarm/scripts/ui/settings/controls/controlsComponents.ts
   demo/swarm/scripts/ui/settings/controls/controlsFit.ts
@@ -5112,7 +5116,7 @@ demo/swarm web pixels page: 67 modules, 75713 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/swarm web pixels worker: 809 modules, 952785 bytes minified
+demo/swarm web pixels worker: 811 modules, 953880 bytes minified
   demo/swarm/backend/pixels/swarmPixelsArenaFitSystem.ts
   demo/swarm/generated/config.ts
   demo/swarm/generated/game.ts
@@ -5187,6 +5191,7 @@ demo/swarm web pixels worker: 809 modules, 952785 bytes minified
   demo/swarm/scripts/flow/lifetimeSystem.ts
   demo/swarm/scripts/flow/motionSystem.ts
   demo/swarm/scripts/flow/quitConfirm.ts
+  demo/swarm/scripts/flow/quitting.ts
   demo/swarm/scripts/flow/runOptions.ts
   demo/swarm/scripts/flow/runTransitions.ts
   demo/swarm/scripts/flow/scoreboardMirrorSystem.ts
@@ -5276,6 +5281,7 @@ demo/swarm web pixels worker: 809 modules, 952785 bytes minified
   demo/swarm/scripts/ui/pause/pauseComponents.ts
   demo/swarm/scripts/ui/pause/pauseMenuButtons.ts
   demo/swarm/scripts/ui/pause/simulationFreeze.ts
+  demo/swarm/scripts/ui/quitButtons.ts
   demo/swarm/scripts/ui/settings/controls/controlCapture.ts
   demo/swarm/scripts/ui/settings/controls/controlsComponents.ts
   demo/swarm/scripts/ui/settings/controls/controlsFit.ts
@@ -5991,7 +5997,7 @@ demo/swarm web gpu page: 68 modules, 77381 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/swarm web gpu worker: 865 modules, 1047393 bytes minified
+demo/swarm web gpu worker: 867 modules, 1048491 bytes minified
   demo/swarm/backend/gpu/swarmGpuArenaFitSystem.ts
   demo/swarm/generated/config.ts
   demo/swarm/generated/game.ts
@@ -6066,6 +6072,7 @@ demo/swarm web gpu worker: 865 modules, 1047393 bytes minified
   demo/swarm/scripts/flow/lifetimeSystem.ts
   demo/swarm/scripts/flow/motionSystem.ts
   demo/swarm/scripts/flow/quitConfirm.ts
+  demo/swarm/scripts/flow/quitting.ts
   demo/swarm/scripts/flow/runOptions.ts
   demo/swarm/scripts/flow/runTransitions.ts
   demo/swarm/scripts/flow/scoreboardMirrorSystem.ts
@@ -6155,6 +6162,7 @@ demo/swarm web gpu worker: 865 modules, 1047393 bytes minified
   demo/swarm/scripts/ui/pause/pauseComponents.ts
   demo/swarm/scripts/ui/pause/pauseMenuButtons.ts
   demo/swarm/scripts/ui/pause/simulationFreeze.ts
+  demo/swarm/scripts/ui/quitButtons.ts
   demo/swarm/scripts/ui/settings/controls/controlCapture.ts
   demo/swarm/scripts/ui/settings/controls/controlsComponents.ts
   demo/swarm/scripts/ui/settings/controls/controlsFit.ts
