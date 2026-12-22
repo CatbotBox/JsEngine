@@ -37,6 +37,7 @@ const BINDING_COUNT = 30;
 const LAST_ROW_TEXT = "skip";
 const FOOTER_TEXT = "RESET CONTROLS";
 const NO_TEXTS: SaveDataTexts = new Map();
+const SETTINGS_BUTTONS = 4;
 const names = projectInputActionNames;
 
 interface ControlsRun {
@@ -317,7 +318,7 @@ async function checkPad(): Promise<void> {
     const run = await startSwarm(), {world, driver} = run;
     driver.connectPad();
     tapPad(run, GamepadButton.North);
-    tapPad(run, GamepadButton.DPadDown);
+    for (let press = 0; press < SETTINGS_BUTTONS; press++) tapPad(run, GamepadButton.DPadUp);
     tapPad(run, GamepadButton.South);
     expect(controlsOpen(run), "the pad reaches CONTROLS in the settings and opens it");
     tapPad(run, GamepadButton.DPadRight);
