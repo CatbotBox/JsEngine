@@ -6,7 +6,7 @@ import type {FlyInput, Vector3} from "./editorCameraMath";
 import type {EditorStorage} from "./editorStorage";
 import type {EditorWorkspace} from "./editorWorkspace";
 import {LatestOnly} from "./latestOnly";
-import {forgetStoredSceneViewCamera, SCENE_VIEW_CAMERAS_STORAGE_KEY, sceneViewCameraPose, sceneViewCameraText, storedSceneViewCamera, withSceneViewCamera} from "./sceneViewCameras";
+import {forgetStoredSceneViewCamera, SCENE_VIEW_CAMERAS_STORAGE_KEY, sceneViewCameraPose, storedSceneViewCamera, withSceneViewCamera} from "./sceneViewCameras";
 import type {SceneViewCamera} from "./sceneViewCameras";
 import {pointOnViewPlane, viewPlaneDelta} from "./viewProjection";
 import type {OverlayScale, ScreenPoint, ViewInfoGeometry} from "./viewProjection";
@@ -29,10 +29,6 @@ export class SceneViewCameraControl {
 
     public get camera(): SceneViewCamera | undefined {
         return this.current;
-    }
-
-    public get text(): string | undefined {
-        return this.current === undefined ? undefined : sceneViewCameraText(this.current);
     }
 
     public forgetScene(): void {

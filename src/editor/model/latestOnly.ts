@@ -3,10 +3,6 @@ export class LatestOnly {
     private pending: (() => Promise<unknown>) | undefined;
     private readonly drained: (() => void)[] = [];
 
-    public get busy(): boolean {
-        return this.inFlight;
-    }
-
     public run(task: () => Promise<unknown>): void {
         if (this.inFlight) {
             this.pending = task;

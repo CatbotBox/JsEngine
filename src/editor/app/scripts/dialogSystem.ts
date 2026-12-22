@@ -14,10 +14,6 @@ export abstract class EditorAppDialogSystem<Shown extends ShownDialog> extends E
     private _shown: Shown | undefined;
     private _spawned = false;
 
-    protected get shown(): Shown | undefined {
-        return this._shown;
-    }
-
     onUpdate(): void {
         const project = this.world.resources.getOrCreate(EditorAppProject);
         const requested = project.dialogs.take(this.kind);

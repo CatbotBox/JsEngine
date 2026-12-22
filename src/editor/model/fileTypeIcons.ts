@@ -90,10 +90,6 @@ const BUILT_IN_LOOKS: ReadonlyMap<string, FileTypeLook> = new Map<string, FileTy
     [TEXT_SUFFIX, lookOf("file-text", "#c8c8c8", "TXT")],
 ]);
 
-export function builtInFileTypes(): readonly string[] {
-    return [...BUILT_IN_LOOKS.keys()];
-}
-
 export function isSuffixFileType(fileType: string): boolean {
     return fileType.startsWith(SUFFIX_START);
 }
