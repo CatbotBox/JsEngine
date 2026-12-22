@@ -484,7 +484,7 @@ async function checkRecordsPersist(store: MemorySaveDataStore, score: number): P
     const coopShown = game.text().includes(formatHudText(records.coopDifficultyFormat, {difficulty: normal})) && game.text().includes(records.survivalTableButton);
     await game.tap(Key.Enter);
     await game.driver.step(SETTLE_FRAMES);
-    const row = game.rowWith(`${FIRST_RANK}.`), rows = game.rows();
+    const row = game.rowWith(`${FIRST_RANK}.`);
     expect(coopShown && game.text().includes(formatHudText(records.survivalDifficultyFormat, {difficulty: normal})) && game.text().includes(records.columns.wave)
         && row.includes(String(score)) && row.includes(` ${wave} `) && game.text().includes(records.coopSurvivalTableButton),
     `the table switch steps from CO-OP to SURVIVAL, which lists the run with its wave ("${row.trim()}")`);
