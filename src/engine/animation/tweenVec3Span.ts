@@ -5,7 +5,7 @@ import {asFloat32Array} from "../math/types/vec";
 import type {VectorTween} from "./tweenComponent";
 import {advanceTween, easedTweenProgress, endTweenIfComplete} from "./tweenClock";
 import type {TweenKind} from "./tweenClock";
-import type {TweenCurve} from "./tweenCurve";
+import type {TweenCurveComponent} from "./tweenCurveComponent";
 
 const X = 0;
 const Y = 1;
@@ -28,7 +28,7 @@ export function advanceVec3TweenSpan<T extends VectorTween<3>>(span: Vec3TweenSp
             from[Z] = targets[offset + Z];
             tween.fromCurrent = false;
         }
-        const curve = curves === undefined ? undefined : curves.get(i) as TweenCurve;
+        const curve = curves === undefined ? undefined : curves.get(i) as TweenCurveComponent;
         const t = easedTweenProgress(tween, curve, kind, world, entities[i]), remaining = END - t;
         targets[offset + X] = remaining * from[X] + t * to[X];
         targets[offset + Y] = remaining * from[Y] + t * to[Y];

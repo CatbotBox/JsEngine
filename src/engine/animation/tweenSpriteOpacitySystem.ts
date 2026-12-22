@@ -10,7 +10,7 @@ import {advanceTween, easedTweenProgress, endTweenIfComplete} from "./tweenClock
 import type {TweenKind} from "./tweenClock";
 import {lerpOpacity} from "./tweenOpacity";
 import {TweenSpriteOpacity} from "./tweenSpriteOpacity";
-import type {ReadonlyTweenCurve} from "./tweenCurve";
+import type {ReadonlyTweenCurveComponent} from "./tweenCurveComponent";
 import {TweenSpriteOpacityCurve} from "./tweenSpriteOpacityCurve";
 import {AfterPhysicsSystemGroup} from "../physics/afterPhysicsSystemGroup";
 import {TranslationSystemGroup} from "../translation/translationSystemGroup";
@@ -24,7 +24,7 @@ interface SpriteOpacityTweenRow {
     readonly entity: Entity;
     readonly tween: TweenSpriteOpacity;
     readonly sprite: Sprite;
-    readonly curve: ReadonlyTweenCurve | undefined;
+    readonly curve: ReadonlyTweenCurveComponent | undefined;
 }
 
 export class TweenSpriteOpacitySystem extends System {

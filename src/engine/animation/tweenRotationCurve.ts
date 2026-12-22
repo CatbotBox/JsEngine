@@ -1,4 +1,4 @@
-import {TweenCurve} from "./tweenCurve";
+import {TweenCurveComponent} from "./tweenCurveComponent";
 
-export class TweenRotationCurve extends TweenCurve {
+export class TweenRotationCurve extends TweenCurveComponent {
 }

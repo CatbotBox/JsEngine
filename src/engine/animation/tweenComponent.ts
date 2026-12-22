@@ -6,7 +6,7 @@ import type {ReadonlyVec} from "../math/types/vec";
 import type {EaseCurve} from "./easeCurve";
 import {Ease} from "./easing";
 import {LoopMode} from "./loopMode";
-import type {TweenCurveCtor} from "./tweenCurve";
+import type {TweenCurveComponentCtor} from "./tweenCurveComponent";
 import {TweenEnd} from "./tweenEnd";
 
 export const DEFAULT_TWEEN_DURATION_MS = 1000;
@@ -60,12 +60,12 @@ export interface ScalarTween extends TweenComponent {
     to: number;
 }
 
-function writeTweenCurve(writer: EntityWriteOptions, entity: Entity, curveType: TweenCurveCtor, curve: EaseCurve | undefined): void {
+function writeTweenCurve(writer: EntityWriteOptions, entity: Entity, curveType: TweenCurveComponentCtor, curve: EaseCurve | undefined): void {
     if (curve === undefined) writer.removeComponent(entity, curveType);
     else addOrReplaceComponent(writer, entity, new curveType(curve));
 }
 
-export function startTween<T extends TweenComponent, V>(writer: EntityWriteOptions, entity: Entity, tween: T, curveType: TweenCurveCtor, durationMs: number, options: TweenStartOptions<V>, assignFrom: (tween: T, from: V) => void): T {
+export function startTween<T extends TweenComponent, V>(writer: EntityWriteOptions, entity: Entity, tween: T, curveType: TweenCurveComponentCtor, durationMs: number, options: TweenStartOptions<V>, assignFrom: (tween: T, from: V) => void): T {
     if (options.ease === Ease.Curve && options.curve === undefined) {
         throw new Error("Tween start: ease is Ease.Curve but no curve was given; pass the EaseCurve as the curve option");
     }
@@ -88,12 +88,12 @@ function assignScalarFrom(tween: ScalarTween, from: number): void {
     tween.from = from;
 }
 
-export function startVectorTween<N extends number, T extends VectorTween<N>>(writer: EntityWriteOptions, entity: Entity, tween: T, curveType: TweenCurveCtor, to: ReadonlyVec<N>, durationMs: number, options: TweenStartOptions<ReadonlyVec<N>>): T {
+export function startVectorTween<N extends number, T extends VectorTween<N>>(writer: EntityWriteOptions, entity: Entity, tween: T, curveType: TweenCurveComponentCtor, to: ReadonlyVec<N>, durationMs: number, options: TweenStartOptions<ReadonlyVec<N>>): T {
     Vec.copy(tween.to, to);
     return startTween<T, ReadonlyVec<N>>(writer, entity, tween, curveType, durationMs, options, copyVectorFrom);
 }
 
-export function startScalarTween<T extends ScalarTween>(writer: EntityWriteOptions, entity: Entity, tween: T, curveType: TweenCurveCtor, to: number, durationMs: number, options: TweenStartOptions<number>): T {
+export function startScalarTween<T extends ScalarTween>(writer: EntityWriteOptions, entity: Entity, tween: T, curveType: TweenCurveComponentCtor, to: number, durationMs: number, options: TweenStartOptions<number>): T {
     tween.to = to;
     return startTween<T, number>(writer, entity, tween, curveType, durationMs, options, assignScalarFrom);
 }
