@@ -26,6 +26,6 @@ export class ShopFullscreenSystem extends ShopSystem {
         if (hostWindow.fullscreenChanged) saveData.save(DISPLAY_DOCUMENT, {fullscreen: hostWindow.fullscreen});
         if (this._restored) return;
         this._restored = true;
-        if (saveData.load(DISPLAY_DOCUMENT).fullscreen && !hostWindow.fullscreen) hostWindow.requestFullscreen(true);
+        if (!hostWindow.fullscreenNeedsPlayerAction && saveData.load(DISPLAY_DOCUMENT).fullscreen && !hostWindow.fullscreen) hostWindow.requestFullscreen(true);
     }
 }
