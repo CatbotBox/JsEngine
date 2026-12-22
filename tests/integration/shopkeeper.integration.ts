@@ -20,6 +20,7 @@ import {TerminalScreen} from "../support/terminalScreen";
 import {SHOPKEEPER_PROJECT, startCellsDemo} from "../support/demoProjects";
 import {Customer, ShelfItem, ShopDaySummary, ShopMenuAction, ShopMenuButton, ShopPauseMenu, ShopSalePopup, ShopTitle, ShopUi, ShopVolume, ShopVolumeSlider} from "../../demo/shopkeeper/scripts/components";
 import {SHOP_SCENE_FILE, TITLE_SCENE_FILE} from "../../demo/shopkeeper/scripts/shopFlow";
+import {openingAskOf} from "../../demo/shopkeeper/scripts/shopRules";
 import {RUN_OPTIONS_DOCUMENT, SHOP_DOCUMENT, SHOP_RECORD_DOCUMENT, SHOP_RECORDS_DOCUMENT, VOLUMES_DOCUMENT} from "../../demo/shopkeeper/scripts/shopSave";
 import {EFFECTS_BUS} from "../../demo/shopkeeper/scripts/shopSounds";
 import {ShopConfig, ShopPhase, ShopState} from "../../demo/shopkeeper/generated/config";
@@ -39,6 +40,7 @@ const BREAD = 1;
 const LANTERN = 3;
 const LOW_OFFER_GOLD = 5;
 const HIGHEST_PRICE_GOLD = 14;
+const ABOVE_LIST_OFFER_GOLD = 9;
 const TWO_TRIES = 2;
 const ONE_TRY = 1;
 const STEEP_ASK_GOLD = 20;
@@ -629,6 +631,7 @@ async function main(): Promise<void> {
 
     const askField = component(shop, shop.shopUi().ask, UiNumberField);
     const stepGold = config.haggle.askStepGold;
+    expect(askField.value === openingAskOf(config, shop.customer()!) && askField.value > shop.customer()!.offer, "the ask opens above the customer's offer");
     askField.value = MIDDLE_ASK_GOLD;
     shop.click(shop.shopUi().askMoreButton);
     const afterMoreButton = askField.value;
@@ -724,6 +727,13 @@ async function main(): Promise<void> {
     expect(popupMidway.length === 1 && popupMidway[0].y < popupAtSale[0].y, "the popup floats up");
     shop.step(framesFor(config.salePopup.durationMs * HALF) + KEY_FRAMES);
     expect(salePopups(shop).length === 0, "the popup is gone after its duration");
+
+    expect(shop.waitFor(ShopPhase.Haggling), "a customer who offers more than the list price arrives");
+    const generous = setCustomer(shop, BREAD, ABOVE_LIST_OFFER_GOLD, HIGHEST_PRICE_GOLD, TWO_TRIES), listPrice = config.items[BREAD].price;
+    expect(generous.offer > listPrice && openingAskOf(config, generous) === ABOVE_LIST_OFFER_GOLD + stepGold && askField.min === ABOVE_LIST_OFFER_GOLD, "for an offer above the list price the ask opens one step over the offer and cannot step under it");
+    const goldBeforeLowAsk = shop.state().gold;
+    ask(shop, listPrice);
+    expect(shop.state().gold === goldBeforeLowAsk + ABOVE_LIST_OFFER_GOLD, "asking less than the customer offers sells at the offer");
 
     refuseUntil(shop, ShopPhase.DayOver);
     const goldAfterRent = shop.state().gold;

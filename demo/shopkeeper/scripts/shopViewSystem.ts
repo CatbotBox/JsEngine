@@ -7,7 +7,7 @@ import type {UiListLabelProvider} from "@jsengine/engine/ui";
 import {Customer, ShelfItem, ShopAction, ShopButton, ShopDaySummary, ShopList, ShopListKind, ShopUi} from "./components";
 import {hintTextFor} from "./controlHints";
 import {difficultyOf} from "./runOptions";
-import {daySummaryOf, daysText, itemName, kindName, NO_RECORD, rentDueOn, stockOf} from "./shopRules";
+import {daySummaryOf, daysText, itemName, kindName, NO_RECORD, openingAskOf, rentDueOn, stockOf} from "./shopRules";
 import {ShopSystem} from "./shopSystem";
 import {ShopConfig, ShopPhase, ShopState} from "../generated/config";
 
@@ -130,13 +130,7 @@ export class ShopViewSystem extends ShopSystem {
         const patience = `${lastChance ? "Last chance!" : `Patience ${PATIENCE_MARK.repeat(customer.patience)}`}   ${answers}`;
         const dialogue = `${request}|${patience}|${inStock}|${customer.offer}`;
         if (haggled === this._shownCustomer && dialogue === this._shownDialogue) return;
-        if (haggled !== this._shownCustomer) {
-            const field = this.entityManager.getComponent<UiNumberField>(shopUi.ask, UiNumberField);
-            if (field !== undefined) {
-                field.value = config.items[customer.item]?.price ?? customer.offer;
-                field.max = config.haggle.highestAsk;
-            }
-        }
+        this.limitAsk(shopUi, config, customer, haggled !== this._shownCustomer);
         this._shownCustomer = haggled;
         this._shownDialogue = dialogue;
         this.showText(shopUi.request, request);
@@ -146,6 +140,15 @@ export class ShopViewSystem extends ShopSystem {
         this.setDisabled(shopUi.askButton, !inStock);
         this.setDisabled(shopUi.askLessButton, !inStock);
         this.setDisabled(shopUi.askMoreButton, !inStock);
+    }
+
+    private limitAsk(shopUi: ShopUi, config: ShopConfig, customer: Customer, newCustomer: boolean): void {
+        const field = this.entityManager.getComponent<UiNumberField>(shopUi.ask, UiNumberField);
+        if (field === undefined) return;
+        field.min = customer.offer;
+        field.max = config.haggle.highestAsk;
+        if (newCustomer) field.value = openingAskOf(config, customer);
+        else if (field.value < customer.offer) field.value = customer.offer + config.haggle.askStepGold;
     }
 
     private showStockInfo(shopUi: ShopUi, config: ShopConfig): void {

@@ -129,9 +129,13 @@ export function isCloseAsk(config: ShopConfig, customer: Customer, askGold: numb
     return askGold - customer.highestPrice <= Math.ceil(customer.highestPrice * config.haggle.closeFraction);
 }
 
+export function openingAskOf(config: ShopConfig, customer: Customer): number {
+    return Math.max(config.items[customer.item]?.price ?? NONE, customer.offer + config.haggle.askStepGold);
+}
+
 export function askCustomer(world: World, customer: Customer, askGold: number): AskOutcome {
     if (askGold <= customer.highestPrice) {
-        sellItem(world, customer.item, askGold);
+        sellItem(world, customer.item, Math.max(askGold, customer.offer));
         return AskOutcome.Sold;
     }
     const config = world.resources.get(ShopConfig);
