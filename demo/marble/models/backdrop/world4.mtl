@@ -1,4 +1,18 @@
-newmtl Picture
-Kd 0 0 0
-Ke 1 1 1
-map_Kd world4.jpg
+newmtl Panel0
+Kd 0.8 0.8 0.8
+map_Kd world4Panel0.png
+newmtl Panel1
+Kd 0.8 0.8 0.8
+map_Kd world4Panel1.png
+newmtl Panel2
+Kd 0.8 0.8 0.8
+map_Kd world4Panel2.png
+newmtl Panel3
+Kd 0.8 0.8 0.8
+map_Kd world4Panel3.png
+newmtl Panel4
+Kd 0.8 0.8 0.8
+map_Kd world4Panel4.png
+newmtl Panel5
+Kd 0.8 0.8 0.8
+map_Kd world4Panel5.png

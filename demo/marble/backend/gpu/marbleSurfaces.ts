@@ -16,6 +16,8 @@ const MARBLE_SHADER = "marbleGlass";
 const BOARD_SHADER = "board";
 const BLUE_SHIFT = 0;
 const NO_REPEATS = 0;
+const ON_BOARD = 0;
+const BEHIND_BOARD = 1;
 const NO_RADIUS_UNITS = 0;
 const UNPLACED_MARBLE = [0, 0, 0] as const;
 const WITH_ENTITIES = {includeEntity: true} as const;
@@ -35,7 +37,7 @@ function channelOf(rgb: number, shift: number): number {
 }
 
 export class MarbleSurfaceSystem extends System {
-    private readonly plainMeshes = this.createEntityQuery([RenderMesh, LocalToWorld], [GpuSurfaceShader, Backdrop, Sparkle, RaceGhost]);
+    private readonly plainMeshes = this.createEntityQuery([RenderMesh, LocalToWorld], [GpuSurfaceShader, Sparkle, RaceGhost]);
     private readonly surfaces = this.createEntityQuery([RenderMesh, GpuSurfaceShader], [Marble, AttractMarble, MarbleGhost]);
     private readonly glasses = [Marble, AttractMarble, MarbleGhost].map(kind => this.createEntityQuery([kind, LocalRotation, GpuSurfaceShader]));
     private readonly marbles = [Marble, AttractMarble].map(kind => this.createEntityQuery([kind, LocalToWorld]));
@@ -84,10 +86,11 @@ export class MarbleSurfaceSystem extends System {
         this.plainMeshes.stream(PLACE_ROWS, WITH_DISABLED_ENTITIES).consume(({entity}: {entity: Entity}) => {
             const isGlass = [Marble, AttractMarble, MarbleGhost].some(kind => entities.hasComponent(entity, kind));
             const isFloor = entities.hasComponent(entity, PlainFloor) || entities.hasComponent(entity, FloorSurface);
+            const place = entities.hasComponent(entity, Backdrop) ? BEHIND_BOARD : ON_BOARD;
             const repeats = isFloor ? LIGHT_MAPPED_TEXTURE_REPEATS : NO_REPEATS;
             this.buffer.addComponent(entity, isGlass
                 ? new GpuSurfaceShader(MARBLE_SHADER)
-                : new GpuSurfaceShader(BOARD_SHADER, [...UNPLACED_MARBLE, NO_RADIUS_UNITS, repeats]));
+                : new GpuSurfaceShader(BOARD_SHADER, [...UNPLACED_MARBLE, NO_RADIUS_UNITS, repeats, place]));
         });
         this.buffer.playback(entities);
     }

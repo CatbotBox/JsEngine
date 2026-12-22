@@ -1,8 +1,5 @@
-import {flagstones} from "./flagstoneFloorPainter";
-import {inlaidStone, paintedParquet} from "./floorPainters";
-import {crackedIce, drySand} from "./iceAndSandPainters";
+import {FLOOR_TILES} from "../drawings/floorTiles";
 import {jadeSide, jadeTop} from "./jadeWallPainters";
-import {steelPlates} from "./steelFloorPainter";
 import {steelSide, steelTop} from "./steelWallPainters";
 import {stoneSide, stoneTop} from "./stoneWallPainters";
 import type {SurfacePainter} from "./surfaceImage";
@@ -13,9 +10,10 @@ export interface Shine {
     readonly shininess: number;
 }
 
+type WorldName = "world1" | "world2" | "world3" | "world4";
+
 export interface BoardLook {
-    readonly name: string;
-    readonly floor: SurfacePainter;
+    readonly name: WorldName;
     readonly wallTop: SurfacePainter;
     readonly wallSide: SurfacePainter;
     readonly floorShine: Shine;
@@ -24,9 +22,8 @@ export interface BoardLook {
 }
 
 export interface SharedFloor {
-    readonly name: string;
+    readonly name: Exclude<keyof typeof FLOOR_TILES, WorldName>;
     readonly material: string;
-    readonly painter: SurfacePainter;
     readonly shine: Shine;
 }
 
@@ -35,7 +32,6 @@ const ROUGH_STONE_SHINE: Shine = {specular: 0.08, shininess: 14};
 export const BOARD_LOOKS: readonly BoardLook[] = [
     {
         name: "world1",
-        floor: paintedParquet,
         wallTop: woodTop,
         wallSide: woodSide,
         floorShine: {specular: 0.12, shininess: 24},
@@ -44,7 +40,6 @@ export const BOARD_LOOKS: readonly BoardLook[] = [
     },
     {
         name: "world2",
-        floor: steelPlates,
         wallTop: steelTop,
         wallSide: steelSide,
         floorShine: {specular: 0.3, shininess: 36},
@@ -53,7 +48,6 @@ export const BOARD_LOOKS: readonly BoardLook[] = [
     },
     {
         name: "world3",
-        floor: inlaidStone,
         wallTop: jadeTop,
         wallSide: jadeSide,
         floorShine: {specular: 0.4, shininess: 60},
@@ -62,7 +56,6 @@ export const BOARD_LOOKS: readonly BoardLook[] = [
     },
     {
         name: "world4",
-        floor: flagstones,
         wallTop: stoneTop,
         wallSide: stoneSide,
         floorShine: ROUGH_STONE_SHINE,
@@ -72,6 +65,6 @@ export const BOARD_LOOKS: readonly BoardLook[] = [
 ];
 
 export const SHARED_FLOORS: readonly SharedFloor[] = [
-    {name: "ice", material: "Ice", painter: crackedIce, shine: {specular: 0.7, shininess: 80}},
-    {name: "sand", material: "Sand", painter: drySand, shine: {specular: 0, shininess: 1}},
+    {name: "ice", material: "Ice", shine: {specular: 0.7, shininess: 80}},
+    {name: "sand", material: "Sand", shine: {specular: 0, shininess: 1}},
 ];
