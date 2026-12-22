@@ -523,6 +523,73 @@
       }
     },
     {
+      "id": 93,
+      "name": "setting.showFps",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 4
+        },
+        "UiLayout": {
+          "direction": "row",
+          "gap": 2,
+          "align": "start"
+        },
+        "UiTooltip": {
+          "text": "Show the frame rate beside the enemy count"
+        },
+        "SwarmSetting": {
+          "field": "showFps",
+          "kind": "Flag",
+          "step": 0,
+          "min": 0,
+          "max": 0,
+          "decimals": 0,
+          "toggledOnValue": 0
+        }
+      }
+    },
+    {
+      "id": 94,
+      "name": "showFps.label",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 93
+        },
+        "UiText": {
+          "text": "show fps",
+          "foreground": {
+            "palette": 15
+          }
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 18
+        }
+      }
+    },
+    {
+      "id": 95,
+      "name": "showFps.toggle",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 93
+        },
+        "UiText": {
+          "text": ""
+        },
+        "UiButton": {
+          "background": {
+            "palette": 8
+          }
+        },
+        "UiToggle": {},
+        "SwarmSettingValue": {}
+      }
+    },
+    {
       "id": 67,
       "name": "setting.pilotName",
       "enabled": true,

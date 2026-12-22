@@ -3313,7 +3313,7 @@ demo/3d web gpu worker: 495 modules, 639237 bytes minified
   src/hosts/web/worldWorker.ts
   src/hosts/web/worldWorkerPlatform.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/swarm terminal cells main: 757 modules, 884133 bytes minified
+demo/swarm terminal cells main: 757 modules, 884365 bytes minified
   demo/swarm/generated/config.ts
   demo/swarm/generated/game.ts
   demo/swarm/generated/inputActions.ts
@@ -4138,7 +4138,7 @@ demo/swarm web cells page: 60 modules, 77910 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/swarm web cells worker: 745 modules, 875148 bytes minified
+demo/swarm web cells worker: 745 modules, 875380 bytes minified
   demo/swarm/generated/config.ts
   demo/swarm/generated/game.ts
   demo/swarm/generated/inputActions.ts
@@ -4945,7 +4945,7 @@ demo/swarm web pixels page: 60 modules, 71424 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/swarm web pixels worker: 775 modules, 899462 bytes minified
+demo/swarm web pixels worker: 775 modules, 899694 bytes minified
   demo/swarm/backend/pixels/swarmPixelsArenaFitSystem.ts
   demo/swarm/generated/config.ts
   demo/swarm/generated/game.ts
@@ -5783,7 +5783,7 @@ demo/swarm web gpu page: 61 modules, 73050 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/swarm web gpu worker: 831 modules, 993972 bytes minified
+demo/swarm web gpu worker: 831 modules, 994204 bytes minified
   demo/swarm/backend/gpu/swarmGpuArenaFitSystem.ts
   demo/swarm/generated/config.ts
   demo/swarm/generated/game.ts

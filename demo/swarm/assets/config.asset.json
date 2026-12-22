@@ -520,6 +520,9 @@
       "statsFormats": [
         "string"
       ],
+      "fpsStatsFormats": [
+        "string"
+      ],
       "statusStatsGapColumns": "integer",
       "statsRefreshMs": "number",
       "bossBar": "BossBar",
@@ -683,6 +686,7 @@
     "masterVolume": "number",
     "glyphSource": "UiGlyphSourceKind",
     "fullscreen": "boolean",
+    "showFps": "boolean",
     "randomSeed": "integer?",
     "maxSimulationStepMs": "number",
     "arena": "ArenaConfig",
@@ -719,6 +723,7 @@
     "masterVolume": 1,
     "glyphSource": "host",
     "fullscreen": true,
+    "showFps": false,
     "randomSeed": null,
     "maxSimulationStepMs": 100,
     "arena": {
@@ -1680,6 +1685,10 @@
       ],
       "augmentOverflowFormat": "+{more} more",
       "statsFormats": [
+        "ENEMIES {enemies}",
+        "EN {enemies}"
+      ],
+      "fpsStatsFormats": [
         "ENEMIES {enemies}   FPS {fps}",
         "ENEMIES {enemies}",
         "EN {enemies}"

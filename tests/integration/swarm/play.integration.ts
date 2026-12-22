@@ -229,7 +229,7 @@ async function runOnCells(): Promise<void> {
     log(`wave ${state.wave}: ${alive} enemies alive, ${world.enabledEntityCount} entities; ${describeStepTimes(swarmStepTimesMs, WAVE_10_STEP_BUDGET_MS)}`);
     expect(state.wave === SWARM_PERF_WAVE && alive >= PERF_MIN_ENEMIES_ALIVE, `wave ${SWARM_PERF_WAVE} fields thousands of enemies (${alive} alive)`);
     expect(medianMs < WAVE_10_STEP_BUDGET_MS, `a wave ${SWARM_PERF_WAVE} step stays under ${WAVE_10_STEP_BUDGET_MS} ms (median ${medianMs.toFixed(MS_DECIMALS)} ms)`);
-    expect(screen.text().includes(`WAVE ${SWARM_PERF_WAVE}`) && screen.text().includes("FPS"), "the HUD shows the wave and FPS during the swarm");
+    expect(screen.text().includes(`WAVE ${SWARM_PERF_WAVE}`) && screen.text().includes("ENEMIES ") && !screen.text().includes("FPS"), "the HUD shows the wave and the enemy count, without the frame rate, during the swarm");
 
     driver.hold(NO_KEYS);
     driver.tap(Key.Escape);

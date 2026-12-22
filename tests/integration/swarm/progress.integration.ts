@@ -104,6 +104,8 @@ const CUSTOM_STATUS = `${NORMAL} ${CUSTOM_TEXT}`;
 const CUSTOM_RUN_NOTE = "CUSTOM RUN   score and unlocks not recorded";
 const SAVED_PILOT = "MAV";
 const SAVED_MASTER_VOLUME = 0.5;
+const SHOW_FPS_FIELD = "showFps";
+const ENEMIES_TEXT = "ENEMIES ";
 
 function log(message: string): void {
     process.stdout.write(message + "\n");
@@ -483,6 +485,37 @@ async function checkCustomRuns(): Promise<void> {
     plain.world.stop();
 }
 
+function shownStats(run: ProgressRun): string {
+    run.step(HUD_FIT_FRAMES);
+    return hudRowTexts(run.world)?.stats ?? NO_TEXT;
+}
+
+async function checkFpsToggle(): Promise<void> {
+    log("--- the HUD shows the frame rate only while the show fps setting is on");
+    const store = new MemorySaveDataStore();
+    const run = await startSwarm(store);
+    const config = run.world.resources.get(SwarmConfig);
+    expect(await run.startRun(), "a run starts");
+    const plainStats = shownStats(run);
+    expect(!config.showFps && plainStats.startsWith(ENEMIES_TEXT) && !plainStats.includes(FPS_TEXT), `by default the HUD shows the enemy count and no frame rate ("${plainStats}")`);
+    run.tap(Key.Escape);
+    run.tap(Key.O);
+    const toggle = settingValue(run.world, SHOW_FPS_FIELD);
+    expect(press(run, toggle) && config.showFps, `the show fps toggle in the paused game's settings turns it on (${config.showFps})`);
+    closeSettings(run);
+    run.tap(Key.Escape);
+    const fpsStats = shownStats(run);
+    expect(run.state.phase === SwarmPhase.Playing && !run.state.paused && fpsStats.includes(FPS_TEXT), `back in play the HUD shows the frame rate beside the enemies ("${fpsStats}")`);
+    expect((await savedTexts(run, store)).get(SETTINGS_DOCUMENT.key)?.includes(SHOW_FPS_FIELD) === true, "the show fps setting is saved with the others");
+    run.world.stop();
+
+    const next = await startSwarm(store);
+    expect(next.world.resources.get(SwarmConfig).showFps && await next.startRun() && !next.state.customRun, "the next session loads show fps on, and its run is not custom");
+    const nextStats = shownStats(next);
+    expect(nextStats.includes(FPS_TEXT), `and its HUD shows the frame rate ("${nextStats}")`);
+    next.world.stop();
+}
+
 async function checkSmallTerminal(): Promise<void> {
     log("--- a full table fits an 80x24 terminal");
     const fullTable = Array.from({length: TABLE_SIZE}, (_, index) => ({score: TOP_SCORE - index * SCORE_STEP, wave: TABLE_SIZE - index, ship: STRIKER, bestCombo: TABLE_SIZE - index, date: "2026-12-01"}));
@@ -568,8 +601,8 @@ async function checkSmallTerminalHud(): Promise<void> {
     wide.state.augmentPicks = config.augments.list.map((_, index) => index < WIDE_AUGMENTS ? ONE_PICK : NOT_PICKED);
     wide.step(HUD_FIT_FRAMES);
     const wideRow = hudRowTexts(wide.world), firstTag = `${config.augments.list[0].tag} x${ONE_PICK}`;
-    expect(wideRow !== undefined && wideRow.status.includes(WIDE_STATUS_TEXT) && wideRow.stats.includes(FPS_TEXT) && wideRow.tags.startsWith(firstTag),
-        `a wide terminal keeps the full status, FPS and augment tags ("${wideRow?.status}" | "${wideRow?.stats}" | "${wideRow?.tags}")`);
+    expect(wideRow !== undefined && wideRow.status.includes(WIDE_STATUS_TEXT) && wideRow.stats.startsWith(ENEMIES_TEXT) && wideRow.tags.startsWith(firstTag),
+        `a wide terminal keeps the full status, enemy count and augment tags ("${wideRow?.status}" | "${wideRow?.stats}" | "${wideRow?.tags}")`);
     wide.world.stop();
 }
 
@@ -679,6 +712,7 @@ async function main(): Promise<void> {
     await checkCorruptSaves();
     await checkSkippedStartWave();
     await checkCustomRuns();
+    await checkFpsToggle();
     await checkSmallTerminal();
     await checkSmallTerminalHud();
     expect(errors.length === 0, `no errors logged${errors.length > 0 ? ": " + errors.join(" | ") : ""}`);
