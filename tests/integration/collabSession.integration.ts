@@ -1,4 +1,4 @@
-import {mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync} from "fs";
+import {mkdirSync, readFileSync, writeFileSync} from "fs";
 import {dirname, join, resolve} from "path";
 import {createProjectServer, listenForSharedEditors, ProjectShare, shareTlsCredentialsOf, SharedBuilds} from "../../src/editor/desktop";
 import type {ProjectServer, ShareListener, ShareTlsCredentials} from "../../src/editor/desktop";
@@ -26,12 +26,12 @@ import type {Harnessed} from "../../src/editor/world/service/editorServiceTestHa
 import {PROJECT_MANIFEST_FILE} from "../../src/engine/project/projectManifest";
 import {SCENE_DOCUMENT_FORMAT, SCENE_DOCUMENT_VERSION} from "../../src/engine/scene";
 import type {Entity} from "../../src/engine/core";
+import {messageOf, withProjectFolder} from "../support/editorProjectServer";
+import {sleep, waiterWithin} from "../support/waiting";
 import {expect, finishTest, log} from "../support/integrationReport";
 
 const ROOT = resolve(__dirname, "..", "..");
-const FIXTURE_PARENT = join(ROOT, "dist");
 const FIXTURE_PREFIX = "collabSession-";
-const FIXTURE_REMOVAL_RETRIES = 5;
 const LOOPBACK = "127.0.0.1";
 const ANY_FREE_PORT = 0;
 const HTTP_NOT_FOUND = 404;
@@ -81,12 +81,6 @@ interface Hosted {
     readonly server: ProjectServer;
     readonly share: ProjectShare;
     readonly listener: ShareListener;
-}
-
-const sleep = (ms: number) => new Promise(done => setTimeout(done, ms));
-
-function errorText(error: unknown): string {
-    return error instanceof Error ? error.stack ?? error.message : String(error);
 }
 
 function remoteFetch(origin: string) {
@@ -154,14 +148,7 @@ async function openedClient(transport: Transport, code: string, name: string): P
     };
 }
 
-async function waitUntil(condition: () => boolean): Promise<boolean> {
-    const deadline = performance.now() + TIMEOUT_MS;
-    while (!condition()) {
-        if (performance.now() > deadline) return false;
-        await sleep(POLL_INTERVAL_MS);
-    }
-    return true;
-}
+const waitUntil = waiterWithin(TIMEOUT_MS);
 
 async function positionOf(client: Client, name: string): Promise<unknown> {
     const entity = await entityNamed(client, name);
@@ -234,15 +221,6 @@ async function moveTo(client: Client, name: string, xyz: readonly number[]): Pro
 function savedNames(folder: string): unknown[] {
     const scene = JSON.parse(readFileSync(join(folder, ...SCENE_PATH.split("/")), "utf8")) as {readonly entities: readonly {readonly name: unknown}[]};
     return scene.entities.map(entity => entity.name);
-}
-
-async function messageOf(work: Promise<unknown>): Promise<string> {
-    try {
-        await work;
-        return "";
-    } catch (error) {
-        return error instanceof Error ? error.message : String(error);
-    }
 }
 
 async function hostedShare(folder: string, tlsOrNone: ShareTlsCredentials | undefined): Promise<Hosted> {
@@ -378,27 +356,14 @@ async function verifyOverTls(folder: string): Promise<void> {
     }
 }
 
-async function withFixture(verify: (folder: string) => Promise<void>, label: string): Promise<void> {
-    const folder = mkdtempSync(join(FIXTURE_PARENT, FIXTURE_PREFIX));
-    writeFixture(folder);
-    try {
-        await verify(folder);
-    } catch (error) {
-        expect(false, `${label}: ${errorText(error)}`);
-    } finally {
-        rmSync(folder, {recursive: true, force: true, maxRetries: FIXTURE_REMOVAL_RETRIES});
-    }
-}
-
 async function main(): Promise<void> {
     if (globalWebSocketOrNone() === undefined) {
         log("collaboration session check: skipped, this runtime has no WebSocket client");
         process.exit(0);
     }
-    mkdirSync(FIXTURE_PARENT, {recursive: true});
-    await withFixture(verifyTwoEditors, "collaboration session");
+    await withProjectFolder({prefix: FIXTURE_PREFIX, label: "collaboration session", fill: writeFixture}, verifyTwoEditors);
     if (process.versions.bun === undefined) log("collaboration over TLS check: skipped, pinning a certificate uses bun's fetch and WebSocket TLS options");
-    else await withFixture(verifyOverTls, "collaboration over TLS");
+    else await withProjectFolder({prefix: FIXTURE_PREFIX, label: "collaboration over TLS", fill: writeFixture}, verifyOverTls);
     finishTest("collaboration session");
 }
 

@@ -1,9 +1,8 @@
-import {mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync} from "fs";
-import {dirname, join, resolve} from "path";
+import {mkdirSync, readFileSync, writeFileSync} from "fs";
+import {dirname, join} from "path";
 import {connectWorldWorker} from "../../src/hosts/web";
 import type {PixelSurfaceSize, PixelWorldDisplay, WorldWorker, WorldWorkerPage} from "../../src/hosts/web";
 import type {PixelPresenterSize} from "../../src/backends/pixels";
-import {createProjectServer} from "../../src/editor/desktop";
 import type {ProjectServer} from "../../src/editor/desktop";
 import {PROJECT_MANIFEST_FILE, validateProjectManifest} from "../../src/engine/project/projectManifest";
 import {SCENE_DOCUMENT_VERSION} from "../../src/engine/scene";
@@ -11,11 +10,9 @@ import {EditorClient} from "../../src/editor/model/editorClient";
 import type {EditorChannel} from "../../src/editor/model/editorClient";
 import type {EditorRequest, EditorResultOf} from "../../src/editor/editorProtocol";
 import {HttpProjectFileSystem} from "../../src/editor/project/httpProjectFileSystem";
-import type {HttpRequestInit} from "../../src/editor/project/httpFetch";
 import {serveProjectFiles} from "../../src/editor/project/projectFileServing";
 import type {ProjectFileServing, ProjectFilesPort} from "../../src/editor/project/projectFileServing";
 import {ServerEventStream} from "../../src/editor/project/serverEvents";
-import type {StreamingFetch, StreamingResponse} from "../../src/editor/project/serverEvents";
 import {
     isBuildSuccess,
     isGenerateProjectReport,
@@ -31,13 +28,11 @@ import {entityRemapOf} from "../../src/editor/model/snapshotEntityPairing";
 import {inputMapText, withBinding, withNewAction} from "../../src/editor/model/inputMapDraft";
 import {ProjectSettingsModel} from "../../src/editor/model/projectSettingsModel";
 import type {EditorNoticeLevel} from "../../src/editor/model/editorSession";
+import {createBuildingProjectServer, postJson, serverFetch, withServedProject} from "../support/editorProjectServer";
+import {sleep, waiterWithin} from "../support/waiting";
 import {expect, finishTest, log} from "../support/integrationReport";
 
-const ROOT = resolve(__dirname, "..", "..");
 const DIST_FLAG = "--dist";
-const SERVER_ORIGIN = "http://localhost";
-const JSON_HEADERS: Readonly<Record<string, string>> = {"Content-Type": "application/json"};
-const FIXTURE_PARENT = join(ROOT, "dist");
 const FIXTURE_PREFIX = "projectSettings-fixture-";
 const SURFACE: PixelPresenterSize = {widthPx: 320, heightPx: 192};
 const WEB_PIXELS: GameTarget = {target: "web", backend: "pixels"};
@@ -69,31 +64,7 @@ const FIXTURE_FILES: Readonly<Record<string, string>> = {
     [INPUT_PATH]: inputMapText({fields: {actions: []}, actions: [{name: "jump", bindings: [{kind: "key", key: "Space"}], saved: {}}]}),
 };
 
-const sleep = (ms: number) => new Promise(done => setTimeout(done, ms));
-
-async function waitUntil(condition: () => boolean | Promise<boolean>, timeoutMs: number = TIMEOUT_MS): Promise<boolean> {
-    const deadline = performance.now() + timeoutMs;
-    while (!await condition()) {
-        if (performance.now() > deadline) return false;
-        await sleep(POLL_INTERVAL_MS);
-    }
-    return true;
-}
-
-function serverFetch(server: ProjectServer) {
-    return (url: string, init?: HttpRequestInit) => server.handle(new Request(new URL(url, SERVER_ORIGIN), init as RequestInit));
-}
-
-function streamingFetch(server: ProjectServer): StreamingFetch {
-    return async (url, init) => await server.handle(new Request(new URL(url, SERVER_ORIGIN), init as RequestInit)) as unknown as StreamingResponse;
-}
-
-async function postJson<T>(server: ProjectServer, route: string, body: unknown): Promise<T> {
-    const response = await serverFetch(server)(projectApiUrl(route), {method: "POST", body: JSON.stringify(body), headers: JSON_HEADERS});
-    const parsed = await response.json() as T & {error?: string};
-    if (!response.ok) throw new Error(`${route}: ${parsed.error ?? response.status}`);
-    return parsed;
-}
+const waitUntil = waiterWithin(TIMEOUT_MS);
 
 class FrameCounter implements PixelWorldDisplay {
     public frames = 0;
@@ -171,7 +142,7 @@ async function verifyProjectSettingsSave(server: ProjectServer, folder: string):
     expect(isGenerateProjectReport(idle) && idle.ok && idle.written.length === 0 && idle.unchanged.includes(GENERATED_GAME),
         `POST generate on a freshly built project writes nothing and lists ${GENERATED_GAME} as unchanged (${JSON.stringify(idle)})`);
 
-    const events = new ServerEventStream(projectApiUrl(`${encodeURIComponent(id)}/events`), {fetch: streamingFetch(server)});
+    const events = new ServerEventStream(projectApiUrl(`${encodeURIComponent(id)}/events`), {fetch: serverFetch(server)});
     const rebuilds: RebuiltEvent[] = [];
     events.on(PROJECT_EVENT_REBUILT, data => {
         if (isRebuiltEvent(data)) rebuilds.push(data);
@@ -259,18 +230,7 @@ async function main(): Promise<void> {
         log("project settings check: skipped, building project workers needs bun");
         return;
     }
-    mkdirSync(FIXTURE_PARENT, {recursive: true});
-    const folder = mkdtempSync(join(FIXTURE_PARENT, FIXTURE_PREFIX));
-    writeFixture(folder);
-    const server = createProjectServer({repoRoot: ROOT, bun: {path: process.execPath}, browse: false});
-    try {
-        await verifyProjectSettingsSave(server, folder);
-    } catch (error) {
-        expect(false, `project settings: ${error instanceof Error ? error.stack ?? error.message : String(error)}`);
-    } finally {
-        server.close();
-        rmSync(folder, {recursive: true, force: true});
-    }
+    await withServedProject({prefix: FIXTURE_PREFIX, label: "project settings", fill: writeFixture}, createBuildingProjectServer(), verifyProjectSettingsSave);
     finishTest("project settings");
 }
 

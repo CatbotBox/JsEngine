@@ -1,5 +1,4 @@
-import {cpSync, mkdirSync, mkdtempSync, rmSync} from "fs";
-import {basename, join, resolve} from "path";
+import {join, resolve} from "path";
 import type {ProjectServer} from "../../src/editor/desktop";
 import type {EditorEntitySummary, EditorFieldValue} from "../../src/editor/editorProtocol";
 import type {EditorAppProject, EditorAppProjectSession} from "../../src/editor/app/scripts/editorAppProject";
@@ -21,21 +20,18 @@ import {UiList, UiVectorFieldState} from "../../src/engine/ui";
 import {launchParametersFromArguments} from "../../src/hosts/terminal/launchParameters";
 import {createTerminalProjectServer, terminalProjectWorldHost} from "../../src/toolchain/launch/terminalEditorHost";
 import {TERMINAL_EDITOR_MAIN} from "../../src/toolchain/launch/terminalEditorLaunch";
+import {copyProjectSources, withServedProject} from "../support/editorProjectServer";
+import {waitUntil} from "../support/waiting";
 import {expect, finishTest, log} from "../support/integrationReport";
 
 const ROOT = resolve(__dirname, "..", "..");
 const DIST_FLAG = "--dist";
 const SOURCE_PROJECT = join(ROOT, "demo", "2d");
-const FIXTURE_PARENT = join(ROOT, "dist");
 const FIXTURE_PREFIX = "terminalEditorApp-";
-const FIXTURE_REMOVAL_RETRIES = 5;
-const SKIPPED_FOLDERS: ReadonlySet<string> = new Set(["generated", ".jsengine"]);
-const TEST_SUFFIX = ".test.ts";
 const PROJECT_NAME = "JsEngine 2D demo";
 const START_SCENE = "scenes/main.scene.json";
 const LOADED_LINE = /^Loaded (.+): (\d+) entities$/;
 const ENTITY_COUNT_GROUP = 2;
-const POLL_INTERVAL_MS = 20;
 const WORKSPACE_TIMEOUT_MS = 60_000;
 const FRAME_TIMEOUT_MS = 30_000;
 const GAME_VIEW_COLUMNS = 48;
@@ -53,22 +49,6 @@ const MOVE_LABEL = "Move";
 const CELLS_LOOK = "cells";
 const ENTERED_FOLDER = "prefabs";
 const PROJECT_ITEMS_NAME = "projectItems";
-
-const sleep = (ms: number) => new Promise(done => setTimeout(done, ms));
-
-async function waitUntil(condition: () => boolean, timeoutMs: number, step: () => void = () => undefined): Promise<boolean> {
-    const deadline = performance.now() + timeoutMs;
-    while (!condition()) {
-        if (performance.now() > deadline) return false;
-        await sleep(POLL_INTERVAL_MS);
-        step();
-    }
-    return true;
-}
-
-function copyProject(folder: string): void {
-    cpSync(SOURCE_PROJECT, folder, {recursive: true, filter: source => !SKIPPED_FOLDERS.has(basename(source)) && !source.endsWith(TEST_SUFFIX)});
-}
 
 function noticeTexts(project: EditorAppProject): string[] {
     return project.console.log.entries.map(entry => entry.text);
@@ -115,7 +95,7 @@ function vectorAxes(inspector: InspectorTestWorld): readonly Entity[] {
 async function verifyInspectorEditAndUndo(session: EditorAppProjectSession, inspector: InspectorTestWorld, workspace: EditorWorkspace, edited: EditorEntitySummary): Promise<void> {
     const before = await fieldOf(session, edited.entity, VECTOR_TYPE_NAME, VECTOR_KEY);
     workspace.select([edited.entity]);
-    const shown = await waitUntil(() => vectorAxes(inspector).length === VECTOR_AXES, WORKSPACE_TIMEOUT_MS, () => inspector.world.step());
+    const shown = await waitUntil(() => vectorAxes(inspector).length === VECTOR_AXES, WORKSPACE_TIMEOUT_MS, {step: () => inspector.world.step()});
     expect(shown, `the app inspector shows ${VECTOR_TYPE_NAME}.${VECTOR_KEY} for the selected ${EDITED_ENTITY}`);
     if (!shown) return;
     await inspector.typeAndSubmit(vectorAxes(inspector)[X_AXIS], TYPED_AXIS_TEXT);
@@ -136,7 +116,7 @@ async function sceneMoveArrow(scene: SceneViewTestWorld): Promise<MoveArrow | un
         const handles = scene.bound?.controller.overlay()?.handles ?? [];
         arrow = handles.find((handle): handle is MoveArrow => handle.kind === "moveAxis" && handle.axisIndex === X_AXIS);
         return arrow !== undefined;
-    }, FRAME_TIMEOUT_MS, () => scene.world.step());
+    }, FRAME_TIMEOUT_MS, {step: () => scene.world.step()});
     return arrow;
 }
 
@@ -168,12 +148,12 @@ async function verifyGizmoDragAndUndo(session: EditorAppProjectSession, project:
 async function verifyGridFolderDoubleClick(project: EditorAppProject): Promise<void> {
     const grid = new ProjectTestWorld(new MemoryPlatform(), project);
     insertRenderBackendMarker(grid.world, CELLS_LOOK);
-    const listed = await waitUntil(() => project.projectPanel?.shownItems().some(item => item.path === ENTERED_FOLDER) === true, WORKSPACE_TIMEOUT_MS, () => grid.world.step());
+    const listed = await waitUntil(() => project.projectPanel?.shownItems().some(item => item.path === ENTERED_FOLDER) === true, WORKSPACE_TIMEOUT_MS, {step: () => grid.world.step()});
     expect(listed, `the app's Project grid lists the project's ${ENTERED_FOLDER} folder`);
     if (!listed) return;
     await grid.settle();
     await grid.doubleClick(grid.cellOf(ENTERED_FOLDER));
-    const entered = await waitUntil(() => grid.panel.currentFolder === ENTERED_FOLDER && grid.panel.shownItems().length > 0, WORKSPACE_TIMEOUT_MS, () => grid.world.step());
+    const entered = await waitUntil(() => grid.panel.currentFolder === ENTERED_FOLDER && grid.panel.shownItems().length > 0, WORKSPACE_TIMEOUT_MS, {step: () => grid.world.step()});
     await grid.settle();
     const items = grid.panel.shownItems();
     const rows = grid.component(grid.entity(PROJECT_ITEMS_NAME), UiList).rowCount;
@@ -224,18 +204,7 @@ async function main(): Promise<void> {
         log("terminal editor app check: skipped, a built site holds no project bundles");
         return;
     }
-    mkdirSync(FIXTURE_PARENT, {recursive: true});
-    const folder = mkdtempSync(join(FIXTURE_PARENT, FIXTURE_PREFIX));
-    copyProject(folder);
-    const server = createTerminalProjectServer();
-    try {
-        await verifyTerminalEditor(server, folder);
-    } catch (error) {
-        expect(false, `terminal editor app: ${error instanceof Error ? error.stack ?? error.message : String(error)}`);
-    } finally {
-        server.close();
-        rmSync(folder, {recursive: true, force: true, maxRetries: FIXTURE_REMOVAL_RETRIES});
-    }
+    await withServedProject({prefix: FIXTURE_PREFIX, label: "terminal editor app", fill: folder => copyProjectSources(SOURCE_PROJECT, folder)}, createTerminalProjectServer(), verifyTerminalEditor);
     finishTest("terminal editor app");
 }
 

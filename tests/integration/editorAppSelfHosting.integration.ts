@@ -1,6 +1,5 @@
 import {utimesSync} from "fs";
 import {join, resolve} from "path";
-import {createProjectServer} from "../../src/editor/desktop";
 import type {ProjectServer} from "../../src/editor/desktop";
 import type {EditorAppProject} from "../../src/editor/app/scripts/editorAppProject";
 import {InspectorTestWorld} from "../../src/editor/app/scripts/inspectorTestHarness";
@@ -16,6 +15,8 @@ import {insertRenderBackendMarker} from "../../src/engine/rendering";
 import type {RenderBackendKind} from "../../src/engine/rendering";
 import {MemoryPlatform} from "../../src/engine/testing";
 import {terminalProjectWorldHost} from "../../src/toolchain/launch/terminalEditorHost";
+import {createBuildingProjectServer, stackOf} from "../support/editorProjectServer";
+import {sleep, waiterWithin} from "../support/waiting";
 import {expect, finishTest} from "../support/integrationReport";
 
 const ROOT = resolve(__dirname, "..", "..");
@@ -41,19 +42,9 @@ const LOADED_LINE = /^Loaded Editor: (\d+) entities$/;
 const RELOADED_LINE = /^Reloaded the game code \((\d+) entities carried over\)$/;
 const COUNT_GROUP = 1;
 const TIMEOUT_MS = 180_000;
-const POLL_INTERVAL_MS = 20;
 const REQUEST_POLL_INTERVAL_MS = 250;
 
-const sleep = (ms: number) => new Promise(done => setTimeout(done, ms));
-
-async function waitUntil(condition: () => boolean): Promise<boolean> {
-    const deadline = performance.now() + TIMEOUT_MS;
-    while (!condition()) {
-        if (performance.now() > deadline) return false;
-        await sleep(POLL_INTERVAL_MS);
-    }
-    return true;
-}
+const waitUntil = waiterWithin(TIMEOUT_MS);
 
 function recordingLaunchQueries(host: ProjectWorldHost, queries: unknown[]): ProjectWorldHost {
     return {...host, spawnWorker: url => {
@@ -191,12 +182,12 @@ async function main(): Promise<void> {
         process.stdout.write("editor app self-hosting check: skipped, it builds and runs the app's editor worker under bun from the sources\n");
         return;
     }
-    const server = createProjectServer({repoRoot: ROOT, bun: {path: process.execPath}, browse: false});
+    const server = createBuildingProjectServer();
     try {
         await withAppInspector(SELF_HOSTING_BACKEND, inspector => verifySelfHosting(server, inspector.project, inspector));
         await withAppInspector(TERMINAL_BACKEND, inspector => verifyNestedProject(server, inspector));
     } catch (error) {
-        expect(false, `editor app self-hosting: ${error instanceof Error ? error.stack ?? error.message : String(error)}`);
+        expect(false, `editor app self-hosting: ${stackOf(error)}`);
     } finally {
         server.close();
     }
