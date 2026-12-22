@@ -462,6 +462,63 @@
       }
     },
     {
+      "id": 28,
+      "name": "fullscreen",
+      "enabled": false,
+      "components": {
+        "Parent": {
+          "entity": 4
+        },
+        "UiLayout": {
+          "direction": "row",
+          "gap": 2,
+          "align": "start"
+        },
+        "TanksFullscreenRow": {}
+      }
+    },
+    {
+      "id": 29,
+      "name": "fullscreen.label",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 28
+        },
+        "UiText": {
+          "text": "fullscreen"
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 16
+        },
+        "UiButton": {},
+        "TanksMenuButton": {
+          "action": "Fullscreen"
+        }
+      }
+    },
+    {
+      "id": 30,
+      "name": "fullscreen.value",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 28
+        },
+        "UiText": {
+          "text": ""
+        },
+        "UiButton": {},
+        "UiToggle": {},
+        "UiFocusable": {
+          "tabIndex": -1,
+          "focusOnClick": false
+        },
+        "TanksFullscreenToggle": {}
+      }
+    },
+    {
       "id": 5,
       "name": "settingsFooter",
       "enabled": true,
@@ -473,6 +530,23 @@
           "direction": "row",
           "justify": "center",
           "gap": 3
+        }
+      }
+    },
+    {
+      "id": 9,
+      "name": "settingsControls",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 5
+        },
+        "UiText": {
+          "text": " CONTROLS "
+        },
+        "UiButton": {},
+        "TanksMenuButton": {
+          "action": "Controls"
         }
       }
     },

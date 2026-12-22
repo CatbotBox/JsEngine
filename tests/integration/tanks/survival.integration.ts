@@ -3,8 +3,8 @@ import type {DebugWorld, Entity, World} from "../../../src/engine/core";
 import {Input, Key, NO_MODIFIERS} from "../../../src/engine/input";
 import {ACTION_NOT_HELD, ActionInput, GhostOwner, NetworkClient} from "../../../src/engine/network";
 import {AABBCollider} from "../../../src/engine/physics";
-import {MemorySaveDataStore, SaveData, saveDocumentText} from "../../../src/engine/saveData";
-import type {SaveDocument} from "../../../src/engine/saveData";
+import {SaveData} from "../../../src/engine/saveData";
+import type {MemorySaveDataStore} from "../../../src/engine/saveData";
 import {TextSprite} from "../../../src/engine/rendering";
 import {PrefabSpawner, SceneLoader} from "../../../src/engine/scene";
 import {formatHudLines, formatHudText, UiInteractable} from "../../../src/engine/ui";
@@ -18,7 +18,7 @@ import {TerminalScreen} from "../../support/terminalScreen";
 import {startCellsDemo, TANKS_PROJECT} from "../../support/demoProjects";
 import {pendingWorkSettled} from "../../support/demoFrameHashScripts";
 import {projectPlatform, TanksDriver} from "../../support/tanks/tanksDriver";
-import {insertSaveData} from "../../support/tanks/tanksSaves";
+import {insertSaveData, storeOnNormalWith, TIPS_SEEN} from "../../support/tanks/tanksSaves";
 import {TankSoundLog} from "../../support/tanks/tankSoundLog";
 import {startTanksServer} from "../../support/tanks/tanksServer";
 import {coopScoreSlots, showsInOrder} from "../../support/tanks/hudRows";
@@ -35,7 +35,7 @@ import {runRequestsOf} from "../../../demo/tanks/scripts/flow/runTransitions";
 import {TITLE_SCENE_FILE} from "../../../demo/tanks/scripts/flow/runPhases";
 import {highScoreTableOf} from "../../../demo/tanks/scripts/progress/highScores";
 import {TanksProgress} from "../../../demo/tanks/scripts/progress/progress";
-import {HIGH_SCORES_DOCUMENT, RUN_OPTIONS_DOCUMENT, SURVIVAL_HIGH_SCORES_DOCUMENT, TIPS_DOCUMENT} from "../../../demo/tanks/scripts/progress/saveDocuments";
+import {HIGH_SCORES_DOCUMENT, RUN_OPTIONS_DOCUMENT, SURVIVAL_HIGH_SCORES_DOCUMENT} from "../../../demo/tanks/scripts/progress/saveDocuments";
 import {survivalArenaAt, waveBotCountOf, waveClearPointsOf, waveFieldBotsOf, waveKillMultiplierOf, waveLineupOf} from "../../../demo/tanks/scripts/survival/survivalWaves";
 
 const FRAMES_PER_SECOND = 60;
@@ -64,8 +64,8 @@ const WIDE_WAVE_NUMBER = 99;
 const WIDE_LIVES = 99;
 const WIDE_SCORE = 9_999_999;
 const UNREACHED_WAVE_BOTS = 1_000_000;
-const NORMAL = 0;
-const HARD = 1;
+const NORMAL = 1;
+const HARD = 2;
 const FIRST_WAVE = 0;
 const SECOND_WAVE = 1;
 const FIRST_WAVE_NUMBER = 1;
@@ -108,14 +108,6 @@ const errors: string[] = [];
 const recorder: Console = Object.create(originalConsole);
 recorder.error = (...data: unknown[]) => errors.push(data.map(String).join(" "));
 consoleOverride.addConsoleEventListener(recorder);
-
-type SavedDocument = readonly [Pick<SaveDocument<unknown>, "key" | "version">, unknown];
-
-function storeWith(documents: readonly SavedDocument[]): MemorySaveDataStore {
-    return new MemorySaveDataStore(documents.map(([document, data]) => [document.key, saveDocumentText(document.version, data)]));
-}
-
-const TIPS_SEEN: SavedDocument = [TIPS_DOCUMENT, {seen: true}];
 
 interface TankView {
     readonly entity: Entity;
@@ -336,7 +328,7 @@ async function checkFirstWave(game: SurvivalGame): Promise<void> {
     const {driver, survival} = game, state = driver.state, arena = game.waveArena(FIRST_WAVE);
     const started = await game.startSurvival();
     const waveBots = waveBotCountOf(survival, FIRST_WAVE, SOLO_TEAM), fieldBots = waveFieldBotsOf(survival, FIRST_WAVE, NO_EXTRA_BOTS, survivalArenaAt(survival, FIRST_WAVE).botPoints.length);
-    const intro = formatHudLines(survival.hud.introLines, {wave: FIRST_WAVE_NUMBER, arena: arena.name});
+    const intro = formatHudLines(survival.hud.introLines, {wave: FIRST_WAVE_NUMBER, arena: arena.name, killsToWin: waveBots});
     expect(started && state.lives === survival.startLives && state.waveBots === waveBots && state.score === NONE && driver.countOf(Crate) === arena.cratePoints.length,
         `wave 1 loads ${arena.scene} with ${survival.startLives} lives, ${waveBots} bots to beat and the arena's crates (power-ups on)`);
     expect(intro.every(line => game.text().includes(line)), `the wave banner shows "${intro.join(" / ")}"`);
@@ -725,7 +717,7 @@ async function checkFourPlayerHud(): Promise<void> {
 }
 
 async function main(): Promise<void> {
-    const store = storeWith([TIPS_SEEN]);
+    const store = storeOnNormalWith(TIPS_SEEN);
     const game = await startGame(store);
     await checkTitleChoosesSurvival(game);
     await checkFirstWave(game);
