@@ -429,9 +429,9 @@ async function checkFullscreen(): Promise<void> {
     log("--- the fullscreen row follows the host window and is not saved");
     const game = await startGame(storeWith({})), {store} = game, {requests, report} = fullscreenHost(game, SWITCHES_FREELY);
     await openFromTitle(game);
-    expect(!game.shows(FULLSCREEN_LABEL) && !await game.focus(TanksMenuAction.Fullscreen, () => game.tap(Key.Down)), "a terminal, which reports no window, has no fullscreen row");
+    expect(!game.shows(FULLSCREEN_LABEL) && !await game.focus(TanksMenuAction.Fullscreen, () => game.tap(Key.Down)), "a fixed window has no fullscreen row");
     await report(WINDOWED, FIXED_WINDOW);
-    expect(!game.shows(FULLSCREEN_LABEL), "nor does a window that cannot switch");
+    expect(!game.shows(FULLSCREEN_LABEL), "nor when it reports again");
     await report(WINDOWED, SWITCHABLE);
     const panel = panelRows(game.rows());
     expect(game.shows(FULLSCREEN_LABEL) && fullscreenToggle(game)?.on === false && requests() === "", "a window that can switch gets the row, off, and no request");
