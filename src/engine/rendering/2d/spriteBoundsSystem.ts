@@ -43,7 +43,7 @@ export class SpriteBoundsSystem extends System {
             let wrote = false;
             for (let i = start; i < end; i++) {
                 const image = (sprites.get(i) as Sprite).image;
-                if (writeFlatBounds(rb, i, image?.sizeX ?? 0, image?.sizeY ?? 0)) wrote = true;
+                if (writeFlatBounds(rb, i, image?.widthUnits ?? 0, image?.heightUnits ?? 0)) wrote = true;
             }
             return wrote ? undefined : Unchanged;
         })

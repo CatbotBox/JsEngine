@@ -1,4 +1,5 @@
 import {describe, expect, test} from "../../../engine/testing/harness";
+import {finerSpriteImage} from "../../../engine/testing/finerSpriteImage";
 import {MemoryPlatform} from "../../../engine/testing/memoryPlatform";
 import {DebugWorld, World} from "../../../engine/core";
 import type {Component} from "../../../engine/core";
@@ -69,6 +70,7 @@ const HALF_OPACITY = 0.5;
 const FAR_OFF_SCREEN = 100;
 const BEYOND_DEPTH_EXTENT = SPRITE_DEPTH_EXTENT + 10;
 const MANY_SPRITES = 70;
+const FINE_PIXELS_PER_UNIT = 4;
 const INITIAL_INSTANCE_CAPACITY = 64;
 const KEEP_FRAMES = 2;
 const DEVICE_RENDER_SCALE = 2;
@@ -286,11 +288,18 @@ describe("GpuSpritePassSystem", () => {
         expect(gpu.some(channels => channels.join() !== channelsOf(BACKGROUND).map(channel => Math.round(channel * CHANNEL_MAX)).join())).toBe(true);
     });
 
+    test("an image with more pixels per unit covers the same pixels as the plain one", async () => {
+        const rig = gpuRig([sprite(finerSpriteImage(checker(), FINE_PIXELS_PER_UNIT), 1, 0, 0)]);
+        await step(rig);
+        expect(rig.errors).toEqual([]);
+        expect(largestDifference(emulateSpritePass(rig.device), rgbChannelsOf(cpuFrame([sprite(checker(), 1, 0, 0)])))).toBe(0);
+    });
+
     test("snaps each sprite to whole framebuffer pixels the way the CPU pass does and passes depth, tint times depth fade and opacity per instance", async () => {
         const image = SpriteImage.solid(1, 2, WHITE);
         const rig = gpuRig([sprite(image, 2, 0, 0), sprite(image, 0.3, -0.6, MAX_DEPTH_FADE / 4, PURPLE, HALF_OPACITY)]);
         await step(rig);
-        const [first, second] = instancesOf(lastInstances(rig.device));
+        const [second, first] = instancesOf(lastInstances(rig.device));
         expect([first.rect, first.depth, first.color]).toEqual([[44, 16, UNIT_PX, 2 * UNIT_PX], 0, [1, 1, 1, 1]]);
         expect(second.rect).toEqual([30, 11, UNIT_PX, 2 * UNIT_PX]);
         expect(second.depth).toBeCloseTo(MAX_DEPTH_FADE / 4);
@@ -332,6 +341,19 @@ describe("GpuSpritePassSystem", () => {
         const pageBindings = pass.callsOf("setBindGroup").filter(call => call.args[0] === SPRITE_PAGE_BIND_GROUP).map(call => call.args[1]);
         expect([pageBindings[0] === pageBindings[2], pageBindings[0] === pageBindings[1]]).toEqual([true, false]);
         expect(instancesOf(lastInstances(rig.device)).map(instance => instance.atlas.slice(ATLAS_WIDTH))).toEqual([[1, 1], [SPRITE_ATLAS_PAGE_PX + 1, 1], [2, 1], [1, 1]]);
+    });
+
+    test("draws farther sprites first, so a translucent sprite shows what lies behind it whichever was made first", async () => {
+        const glass = sprite(SpriteImage.solid(3, 3, RED), 0, 0, -1, WHITE, HALF_OPACITY), wall = sprite(SpriteImage.solid(3, 3, GREEN), 0, 0, 0);
+        const frames: number[][][] = [];
+        for (const entities of [[glass, wall], [wall, glass]]) {
+            const rig = gpuRig(entities);
+            await step(rig);
+            expect(instancesOf(lastInstances(rig.device)).map(instance => instance.depth)).toEqual([0, -1]);
+            frames.push(emulateSpritePass(rig.device));
+        }
+        expect(frames[0]).toEqual(frames[1]);
+        expect(largestDifference(frames[0], rgbChannelsOf(cpuFrame([glass, wall]))) <= COLOR_TOLERANCE).toBe(true);
     });
 
     test("uploads each image once while it stays in use, evicts it after GpuMeshPassSettings.evictUnusedAfterFrames frames unused and destroys the page it leaves empty", async () => {

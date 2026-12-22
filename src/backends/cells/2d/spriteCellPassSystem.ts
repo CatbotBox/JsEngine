@@ -10,6 +10,7 @@ import {CellRenderSystemGroup} from "../cellRenderSystemGroup";
 import {UiCellPassSystem} from "../uiCellPassSystem";
 import {SpriteCellPassSettings} from "./spriteCellPassSettings";
 import {SpriteCellRasterizer} from "./spriteCellRasterizer";
+import {imageAtOnePixelPerUnit} from "./spriteUnitImages";
 
 export class SpriteCellPassSystem extends FlatObjectPassSystem<Sprite> {
     public static readonly renderPass: RenderPassKind = "sprites";
@@ -47,7 +48,7 @@ export class SpriteCellPassSystem extends FlatObjectPassSystem<Sprite> {
     }
 
     protected override drawObject({image, tint, opacity}: Sprite, xFromViewLeft: number, yFromViewTop: number, depth: number): void {
-        if (image !== undefined) this._rasterizer.blitSprite(image, Math.floor(xFromViewLeft), Math.floor(yFromViewTop), depth, tint, opacity);
+        if (image !== undefined) this._rasterizer.blitSprite(imageAtOnePixelPerUnit(image), Math.floor(xFromViewLeft), Math.floor(yFromViewTop), depth, tint, opacity);
     }
 }
 

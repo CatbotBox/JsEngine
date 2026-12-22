@@ -1,4 +1,5 @@
 import {describe, expect, test} from "../../engine/testing/harness";
+import {finerSpriteImage} from "../../engine/testing/finerSpriteImage";
 import {MemoryPlatform} from "../../engine/testing/memoryPlatform";
 import {World} from "../../engine/core/world";
 import type {Entity, EntityManager, Resource} from "../../engine/core";
@@ -41,6 +42,7 @@ const AVERAGED = false;
 const TRANSPARENT = 0;
 const HALF_OPAQUE = 0.5;
 const CROSS_LIT_CELLS = 4;
+const FINE_PIXELS_PER_UNIT = 4;
 const CLIP_WIDTH = 2;
 const CLIP_HEIGHT = 1;
 const COVER_SIDE = 1;
@@ -178,6 +180,13 @@ function renderClippedCross(clipHeight: number): CellFrame {
 }
 
 describe("UiCellPassSystem images", () => {
+    test("an image with more pixels per unit covers the same cells as the plain one", () => {
+        const drawn = (image: SpriteImage) => render(em => {
+            em.createEntity("cross", [uiImage(image), offset(IMAGE_X, IMAGE_Y)]);
+        }, [spriteSettings(HALF_BLOCK)]);
+        expect(drawn(finerSpriteImage(cross(), FINE_PIXELS_PER_UNIT))).toEqual(drawn(cross()));
+    });
+
     test("a 3x3 cross draws in half-block cells from its content box's top-left, two sprite rows per cell", () => {
         const frame = renderUiCross(HALF_BLOCK);
         const x = IMAGE_X, y = IMAGE_Y;

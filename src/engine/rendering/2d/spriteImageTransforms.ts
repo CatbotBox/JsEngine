@@ -18,7 +18,7 @@ export function spriteImageRegion(image: SpriteImage, x: number, y: number, widt
         const from = ((y + row) * image.sizeX + x) * RGBA_BYTES;
         rgba.set(image.rgba.subarray(from, from + rowBytes), row * rowBytes);
     }
-    return SpriteImage.fromPixels(width, height, rgba);
+    return SpriteImage.fromPixels(width, height, rgba, image.pixelsPerUnit);
 }
 
 export function mirroredSpriteImageX(image: SpriteImage): SpriteImage {
@@ -30,5 +30,5 @@ export function mirroredSpriteImageX(image: SpriteImage): SpriteImage {
             for (let channel = 0; channel < RGBA_BYTES; channel++) rgba[to + channel] = source[from + channel];
         }
     }
-    return SpriteImage.fromPixels(width, height, rgba);
+    return SpriteImage.fromPixels(width, height, rgba, image.pixelsPerUnit);
 }

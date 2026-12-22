@@ -12,7 +12,7 @@ import {decodeFieldValue, encodeFieldValue} from "./fieldValueCodec";
 import type {FieldDecodeContext, FieldEncodeContext} from "./fieldValueCodec";
 import type {FieldSchema} from "./fieldSchema";
 import type {SceneAssetLoader} from "./sceneAssets";
-import type {SceneJsonValue} from "./sceneDocument";
+import type {SceneJsonObject, SceneJsonValue} from "./sceneDocument";
 import {decodeBase64, encodeBase64} from "./base64";
 
 const PATH = "entities[2].components.Thing.value";
@@ -287,6 +287,19 @@ describe("field value codec", () => {
         expect(Array.from(decoded.rgba)).toEqual(Array.from(image.rgba));
         expect(encode(field.spriteImage, decoded)).toEqual(encoded);
         expect(encode(field.spriteImage, SpriteImage.fromPattern(["#"], {"#": PATTERN_RGB}))).toEqual({width: 1, height: 1, rgbaBase64: encodeBase64(SpriteImage.solid(1, 1, PATTERN_RGB).rgba)});
+    });
+
+    test("an inline spriteImage keeps its pixels per unit, as pixels and as a pattern", () => {
+        const pixels = SpriteImage.fromPixels(2, 1, new Uint8Array(8), 2);
+        const pattern = SpriteImage.fromPatternSource({rows: ["##"], palette: [new SpritePatternColor("#", PATTERN_RGB)], pixelsPerUnit: 2});
+        for (const image of [pixels, pattern]) {
+            const encoded = encode(field.spriteImage, image) as SceneJsonObject;
+            expect(encoded.pixelsPerUnit).toBe(2);
+            expect((decode(field.spriteImage, encoded) as SpriteImage).pixelsPerUnit).toBe(2);
+            const decoder = decodeRecorder(), plain = {...encoded, pixelsPerUnit: 1};
+            expect(decodeFieldValue(field.spriteImage, encoded, decoder.context, PATH)).not.toBe(decodeFieldValue(field.spriteImage, plain, decoder.context, PATH));
+            expect(() => decode(field.spriteImage, {...encoded, pixelsPerUnit: -1})).toThrow(`Scene field ${PATH}.pixelsPerUnit: expected a finite number above 0, got -1`);
+        }
     });
 
     test("equal inline patterns decode to one shared image within a decode context and to separate images across contexts", () => {

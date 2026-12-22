@@ -1,4 +1,5 @@
 import {describe, expect, test} from "../../engine/testing/harness";
+import {finerSpriteImage} from "../../engine/testing/finerSpriteImage";
 import {MemoryPlatform} from "../../engine/testing/memoryPlatform";
 import {World} from "../../engine/core/world";
 import type {EntityManager} from "../../engine/core";
@@ -34,6 +35,7 @@ const DRAWN = 1;
 const CROSS_SIDE = 3;
 const CROSS_LIT_SPRITE_PIXELS = 5;
 const CLIPPED_LIT_SPRITE_PIXELS = 3;
+const FINE_PIXELS_PER_UNIT = 4;
 const CLIP_WIDTH = 2;
 const CLIP_HEIGHT = 1;
 const UNIT_WIDTH_PX = 8, UNIT_HEIGHT_PX = 16;
@@ -115,6 +117,13 @@ describe("UiPixelPassSystem images", () => {
                 expect(tiles.drawn[Math.floor(y / DRAWN_TILE_SIZE_PX) * tiles.columns + Math.floor(x / DRAWN_TILE_SIZE_PX)]).toBe(DRAWN);
             }
         }
+    });
+
+    test("an image with more pixels per unit takes the same room and covers the same pixels as the plain one", () => {
+        const fine = render(em => {
+            em.createEntity("cross", [uiScale(UNSCALED), uiImage(finerSpriteImage(cross(), FINE_PIXELS_PER_UNIT)), offset(IMAGE_X, IMAGE_Y)]);
+        });
+        expect([...fine.frame.rgba]).toEqual([...renderUiCross(UNSCALED).frame.rgba]);
     });
 
     test("opacity 0 draws nothing", () => {

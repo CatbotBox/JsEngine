@@ -1,76 +1,76 @@
 recorded with bun 1.4.4
-demo/2d terminal cells main: 320 modules, 344006 bytes minified
+demo/2d terminal cells main: 309 modules, 323615 bytes minified
 demo/2d web all bootstrap: 5 modules, 1925 bytes minified
-demo/2d web cells page: 39 modules, 45142 bytes minified
-demo/2d web cells worker: 313 modules, 341921 bytes minified
-demo/2d web pixels page: 39 modules, 38669 bytes minified
-demo/2d web pixels worker: 330 modules, 357917 bytes minified
-demo/2d web gpu page: 40 modules, 40329 bytes minified
-demo/2d web gpu worker: 387 modules, 451186 bytes minified
-demo/3d terminal cells main: 434 modules, 526928 bytes minified
+demo/2d web cells page: 39 modules, 43463 bytes minified
+demo/2d web cells worker: 309 modules, 328754 bytes minified
+demo/2d web pixels page: 39 modules, 37621 bytes minified
+demo/2d web pixels worker: 330 modules, 349840 bytes minified
+demo/2d web gpu page: 40 modules, 38088 bytes minified
+demo/2d web gpu worker: 368 modules, 403556 bytes minified
+demo/3d terminal cells main: 431 modules, 508394 bytes minified
 demo/3d web all bootstrap: 5 modules, 1925 bytes minified
-demo/3d web cells page: 30 modules, 38478 bytes minified
-demo/3d web cells worker: 425 modules, 524282 bytes minified
-demo/3d web pixels page: 30 modules, 32011 bytes minified
-demo/3d web pixels worker: 442 modules, 539810 bytes minified
-demo/3d web gpu page: 31 modules, 33671 bytes minified
-demo/3d web gpu worker: 507 modules, 647446 bytes minified
-demo/swarm terminal cells main: 790 modules, 929343 bytes minified
+demo/3d web cells page: 30 modules, 36802 bytes minified
+demo/3d web cells worker: 429 modules, 513099 bytes minified
+demo/3d web pixels page: 30 modules, 30965 bytes minified
+demo/3d web pixels worker: 447 modules, 531659 bytes minified
+demo/3d web gpu page: 31 modules, 31435 bytes minified
+demo/3d web gpu worker: 511 modules, 634851 bytes minified
+demo/swarm terminal cells main: 772 modules, 903755 bytes minified
 demo/swarm web all bootstrap: 5 modules, 1934 bytes minified
-demo/swarm web cells page: 67 modules, 82205 bytes minified
-demo/swarm web cells worker: 780 modules, 924234 bytes minified
-demo/swarm web pixels page: 67 modules, 75713 bytes minified
-demo/swarm web pixels worker: 810 modules, 948624 bytes minified
-demo/swarm web gpu page: 68 modules, 77381 bytes minified
-demo/swarm web gpu worker: 866 modules, 1043219 bytes minified
-demo/widgets terminal cells main: 660 modules, 686576 bytes minified
+demo/swarm web cells page: 67 modules, 80526 bytes minified
+demo/swarm web cells worker: 769 modules, 905933 bytes minified
+demo/swarm web pixels page: 67 modules, 74670 bytes minified
+demo/swarm web pixels worker: 803 modules, 935490 bytes minified
+demo/swarm web gpu page: 68 modules, 75141 bytes minified
+demo/swarm web gpu worker: 841 modules, 990038 bytes minified
+demo/widgets terminal cells main: 626 modules, 660805 bytes minified
 demo/widgets web all bootstrap: 5 modules, 1940 bytes minified
-demo/widgets web cells page: 39 modules, 49572 bytes minified
-demo/widgets web cells worker: 652 modules, 683928 bytes minified
-demo/widgets web pixels page: 39 modules, 43097 bytes minified
-demo/widgets web pixels worker: 680 modules, 707412 bytes minified
-demo/widgets web gpu page: 40 modules, 44762 bytes minified
-demo/widgets web gpu worker: 726 modules, 787836 bytes minified
-demo/audio terminal cells main: 299 modules, 340897 bytes minified
+demo/widgets web cells page: 39 modules, 47896 bytes minified
+demo/widgets web cells worker: 625 modules, 665444 bytes minified
+demo/widgets web pixels page: 39 modules, 42051 bytes minified
+demo/widgets web pixels worker: 655 modules, 691997 bytes minified
+demo/widgets web gpu page: 40 modules, 42523 bytes minified
+demo/widgets web gpu worker: 682 modules, 732584 bytes minified
+demo/audio terminal cells main: 285 modules, 317085 bytes minified
 demo/audio web all bootstrap: 5 modules, 1934 bytes minified
-demo/audio web cells page: 39 modules, 49568 bytes minified
-demo/audio web cells worker: 291 modules, 338746 bytes minified
-demo/audio web pixels page: 39 modules, 43093 bytes minified
-demo/audio web pixels worker: 309 modules, 355052 bytes minified
-demo/audio web gpu page: 40 modules, 44756 bytes minified
-demo/audio web gpu worker: 367 modules, 448585 bytes minified
-demo/marble terminal cells main: 651 modules, 822588 bytes minified
+demo/audio web cells page: 39 modules, 47892 bytes minified
+demo/audio web cells worker: 284 modules, 323091 bytes minified
+demo/audio web pixels page: 39 modules, 42047 bytes minified
+demo/audio web pixels worker: 306 modules, 344555 bytes minified
+demo/audio web gpu page: 40 modules, 42517 bytes minified
+demo/audio web gpu worker: 345 modules, 398509 bytes minified
+demo/marble terminal cells main: 645 modules, 802921 bytes minified
 demo/marble web all bootstrap: 5 modules, 1849 bytes minified
-demo/marble web cells page: 67 modules, 82212 bytes minified
-demo/marble web cells worker: 645 modules, 821800 bytes minified
-demo/marble web pixels page: 67 modules, 75720 bytes minified
-demo/marble web pixels worker: 670 modules, 844245 bytes minified
-demo/marble web gpu page: 68 modules, 77389 bytes minified
-demo/marble web gpu worker: 728 modules, 945835 bytes minified
-demo/shopkeeper terminal cells main: 567 modules, 625625 bytes minified
+demo/marble web cells page: 67 modules, 80533 bytes minified
+demo/marble web cells worker: 646 modules, 809430 bytes minified
+demo/marble web pixels page: 67 modules, 74677 bytes minified
+demo/marble web pixels worker: 672 modules, 834853 bytes minified
+demo/marble web gpu page: 68 modules, 75149 bytes minified
+demo/marble web gpu worker: 730 modules, 932853 bytes minified
+demo/shopkeeper terminal cells main: 549 modules, 602689 bytes minified
 demo/shopkeeper web all bootstrap: 5 modules, 1861 bytes minified
-demo/shopkeeper web cells page: 67 modules, 82215 bytes minified
-demo/shopkeeper web cells worker: 561 modules, 624959 bytes minified
-demo/shopkeeper web pixels page: 67 modules, 75723 bytes minified
-demo/shopkeeper web pixels worker: 580 modules, 641584 bytes minified
-demo/shopkeeper web gpu page: 68 modules, 77396 bytes minified
-demo/shopkeeper web gpu worker: 638 modules, 735924 bytes minified
-demo/tanks terminal cells main: 775 modules, 958516 bytes minified
+demo/shopkeeper web cells page: 67 modules, 80536 bytes minified
+demo/shopkeeper web cells worker: 550 modules, 609648 bytes minified
+demo/shopkeeper web pixels page: 67 modules, 74680 bytes minified
+demo/shopkeeper web pixels worker: 573 modules, 631330 bytes minified
+demo/shopkeeper web gpu page: 68 modules, 75156 bytes minified
+demo/shopkeeper web gpu worker: 612 modules, 685725 bytes minified
+demo/tanks terminal cells main: 761 modules, 932636 bytes minified
 demo/tanks web all bootstrap: 5 modules, 1846 bytes minified
-demo/tanks web cells page: 67 modules, 82205 bytes minified
-demo/tanks web cells worker: 765 modules, 953432 bytes minified
-demo/tanks web pixels page: 67 modules, 75713 bytes minified
-demo/tanks web pixels worker: 796 modules, 977409 bytes minified
-demo/tanks web gpu page: 68 modules, 77381 bytes minified
-demo/tanks web gpu worker: 852 modules, 1072055 bytes minified
-src/editor/app terminal cells main: 1296 modules, 1647561 bytes minified
+demo/tanks web cells page: 67 modules, 80526 bytes minified
+demo/tanks web cells worker: 758 modules, 934817 bytes minified
+demo/tanks web pixels page: 67 modules, 74670 bytes minified
+demo/tanks web pixels worker: 793 modules, 963932 bytes minified
+demo/tanks web gpu page: 68 modules, 75141 bytes minified
+demo/tanks web gpu worker: 831 modules, 1018503 bytes minified
+src/editor/app terminal cells main: 1269 modules, 1615897 bytes minified
 src/editor/app web all bootstrap: 5 modules, 1840 bytes minified
-src/editor/app web cells page: 39 modules, 45133 bytes minified
-src/editor/app web cells worker: 1290 modules, 1638365 bytes minified
-src/editor/app web pixels page: 41 modules, 39017 bytes minified
-src/editor/app web pixels worker: 1304 modules, 1651113 bytes minified
-src/editor/app web gpu page: 43 modules, 40840 bytes minified
-src/editor/app web gpu worker: 1349 modules, 1729551 bytes minified
+src/editor/app web cells page: 39 modules, 43454 bytes minified
+src/editor/app web cells worker: 1268 modules, 1613067 bytes minified
+src/editor/app web pixels page: 41 modules, 37969 bytes minified
+src/editor/app web pixels worker: 1283 modules, 1628757 bytes minified
+src/editor/app web gpu page: 43 modules, 38599 bytes minified
+src/editor/app web gpu worker: 1310 modules, 1667290 bytes minified
   demo/2d/backend/cells/demo2dCellsControlsSystem.ts: 1,4
   demo/2d/generated/blueprints/playerMovement.ts: 1,4,6,8
   demo/2d/generated/config.ts: 1,4,6,8
@@ -763,15 +763,13 @@ src/editor/app web gpu worker: 1349 modules, 1729551 bytes minified
   demo/widgets/scripts/galleryToasts.ts: 25,28,30,32
   demo/widgets/scripts/galleryTree.ts: 25,28,30,32
   demo/widgets/scripts/galleryTreeSource.ts: 25,28,30,32
-  src/backends/cells/2d/cellsSpritePasses.ts: 1,4,17,20,33,36,49,52,57,60
-  src/backends/cells/2d/cellsWorldTextPasses.ts: 17,20,57,60
   src/backends/cells/2d/schemas.ts: 1,4,17,20,33,36,49,52,57,60
   src/backends/cells/2d/spriteCellPassSettings.ts: 1,4,9,12,17,20,25,28,33,36,41,44,49,52,57,60,65,68
   src/backends/cells/2d/spriteCellPassSystem.ts: 1,4,17,20,33,36,49,52,57,60
   src/backends/cells/2d/spriteCellRasterizer.ts: 1,4,9,12,17,20,25,28,33,36,41,44,49,52,57,60,65,68
+  src/backends/cells/2d/spriteUnitImages.ts: 1,4,9,12,17,20,25,28,33,36,41,44,49,52,57,60,65,68
   src/backends/cells/2d/textSpriteCellPassSystem.ts: 17,20,57,60
   src/backends/cells/3d/cellResolveTarget.ts: 9,12,41,44
-  src/backends/cells/3d/cellsMeshPasses.ts: 9,12,41,44
   src/backends/cells/3d/meshCellPassSettings.ts: 9,12,41,44
   src/backends/cells/3d/meshCellPassSystem.ts: 9,12,41,44
   src/backends/cells/3d/schemas.ts: 9,12,41,44
@@ -787,9 +785,6 @@ src/editor/app web gpu worker: 1349 modules, 1729551 bytes minified
   src/backends/cells/cellRenderSettings.ts: 1,4,9,12,17,20,25,28,33,36,41,44,49,52,57,60,65,68
   src/backends/cells/cellRenderSystemGroup.ts: 1,4,9,12,17,20,25,28,33,36,41,44,49,52,57,60,65,68
   src/backends/cells/cellsBackend.ts: 1,4,9,12,17,20,25,28,33,36,41,44,49,52,57,60,65,68
-  src/backends/cells/cellsUiLinesPasses.ts: 25,28,65,68
-  src/backends/cells/cellsUiPasses.ts: 1,4,9,12,17,20,25,28,33,36,41,44,49,52,57,60,65,68
-  src/backends/cells/cellsUiWorldViewPasses.ts: 65,68
   src/backends/cells/schemas.ts: 9,12,41,44
   src/backends/cells/screenBuffer.ts: 1,4,9,12,17,20,25,28,33,36,41,44,49,52,57,60,65,68
   src/backends/cells/uiCellImages.ts: 1,4,9,12,17,20,25,28,33,36,41,44,49,52,57,60,65,68
@@ -801,29 +796,28 @@ src/editor/app web gpu worker: 1349 modules, 1729551 bytes minified
   src/backends/gpu/2d/gpuSpriteAtlas.ts: 8,24,40,56,64
   src/backends/gpu/2d/gpuSpriteInstances.ts: 8,24,40,56,64
   src/backends/gpu/2d/gpuSpritePassSystem.ts: 8,24,40,56,64
-  src/backends/gpu/2d/gpuSpritePasses.ts: 8,24,40,56,64
   src/backends/gpu/2d/shaders/sprite.wgsl.generated.ts: 8,24,40,56,64
   src/backends/gpu/2d/shaders/spriteShader.ts: 8,24,40,56,64
   src/backends/gpu/gpuBackend.ts: 8,16,24,32,40,48,56,64,72
-  src/backends/gpu/gpuCamera.ts: 8,16,24,32,40,48,56,64,72
+  src/backends/gpu/gpuCamera.ts: 16,48
   src/backends/gpu/gpuCanvasPixelPresenter.ts: 8,16,24,32,40,48,56,64,72
   src/backends/gpu/gpuColorSpace.ts: 8,16,24,32,40,48,56,64,72
   src/backends/gpu/gpuDeviceResource.ts: 8,16,24,32,40,48,56,64,72
   src/backends/gpu/gpuFaceCulling.ts: 16,48
   src/backends/gpu/gpuFrame.ts: 8,16,24,32,40,48,56,64,72
+  src/backends/gpu/gpuGrowingBuffer.ts: 8,16,24,32,40,48,56,64,72
   src/backends/gpu/gpuHdrTargets.ts: 8,16,24,32,40,48,56,64,72
-  src/backends/gpu/gpuInstanceBatcher.ts: 8,16,24,32,40,48,56,64,72
+  src/backends/gpu/gpuInstanceBatcher.ts: 16,48
   src/backends/gpu/gpuLightBasis.ts: 16,48
-  src/backends/gpu/gpuLightPacking.ts: 8,16,24,32,40,48,56,64,72
+  src/backends/gpu/gpuLightPacking.ts: 8,16,24,40,48,56,64
   src/backends/gpu/gpuLightShadowTraits.ts: 16,48
   src/backends/gpu/gpuMaterialCache.ts: 16,48
   src/backends/gpu/gpuMaterialPacking.ts: 16,48
   src/backends/gpu/gpuMatrixMath.ts: 16,48
   src/backends/gpu/gpuMeshCache.ts: 16,48
-  src/backends/gpu/gpuMeshPacking.ts: 8,16,24,32,40,48,56,64,72
+  src/backends/gpu/gpuMeshPacking.ts: 16,48
   src/backends/gpu/gpuMeshPassSettings.ts: 8,16,24,32,40,48,56,64,72
   src/backends/gpu/gpuMeshPassSystem.ts: 16,48
-  src/backends/gpu/gpuMeshPasses.ts: 16,48
   src/backends/gpu/gpuMeshRuns.ts: 16,48
   src/backends/gpu/gpuOverlayPass.ts: 8,16,24,32,40,48,56,64,72
   src/backends/gpu/gpuOverlayUploadPlan.ts: 8,16,24,32,40,48,56,64,72
@@ -831,6 +825,7 @@ src/editor/app web gpu worker: 1349 modules, 1729551 bytes minified
   src/backends/gpu/gpuPostProcessPass.ts: 16,48
   src/backends/gpu/gpuPostProcessPipelineCache.ts: 16,48
   src/backends/gpu/gpuPostProcessSettings.ts: 8,16,24,32,40,48,56,64,72
+  src/backends/gpu/gpuRecordPacking.ts: 16,48
   src/backends/gpu/gpuSceneLightPacking.ts: 16,48
   src/backends/gpu/gpuSceneOutput.ts: 8,16,24,32,40,48,56,64,72
   src/backends/gpu/gpuSceneSystemGroup.ts: 8,16,24,40,48,56,64
@@ -841,32 +836,31 @@ src/editor/app web gpu worker: 1349 modules, 1729551 bytes minified
   src/backends/gpu/gpuShadowFrustum.ts: 16,48
   src/backends/gpu/gpuShadowMapArray.ts: 16,48
   src/backends/gpu/gpuShadowMapPacking.ts: 16,48
-  src/backends/gpu/gpuShadowPacking.ts: 8,16,24,32,40,48,56,64,72
-  src/backends/gpu/gpuShadowPass.ts: 8,16,24,32,40,48,56,64,72
+  src/backends/gpu/gpuShadowPacking.ts: 16,48
+  src/backends/gpu/gpuShadowPass.ts: 16,48
   src/backends/gpu/gpuShadowPipelineCache.ts: 16,48
   src/backends/gpu/gpuShadowSelection.ts: 16,48
   src/backends/gpu/gpuShadowSettings.ts: 16,48
-  src/backends/gpu/gpuSurfaceShader.ts: 8,16,24,32,40,48,56,64,72
-  src/backends/gpu/gpuTextureCache.ts: 8,16,24,32,40,48,56,64,72
+  src/backends/gpu/gpuStaleEntries.ts: 16,48
+  src/backends/gpu/gpuSurfaceShader.ts: 16,48
+  src/backends/gpu/gpuTextureCache.ts: 16,48
   src/backends/gpu/gpuTypes.ts: 8,16,24,32,40,48,56,64,72
-  src/backends/gpu/gpuUiPasses.ts: 8,16,24,32,40,48,56,64,72
-  src/backends/gpu/gpuUiWorldViewPasses.ts: 72
   src/backends/gpu/gpuWorldTextPasses.ts: 24,64
   src/backends/gpu/gpuWorldViewFrame.ts: 72
   src/backends/gpu/gpuWorldViewTargets.ts: 72
   src/backends/gpu/schemas.ts: 16,48
-  src/backends/gpu/shaders/basicLitShader.ts: 8,16,24,32,40,48,56,64,72
-  src/backends/gpu/shaders/colorSpace.wgsl.generated.ts: 8,16,24,32,40,48,56,64,72
-  src/backends/gpu/shaders/colorSpaceShader.ts: 8,16,24,32,40,48,56,64,72
-  src/backends/gpu/shaders/litSurface.wgsl.generated.ts: 8,16,24,32,40,48,56,64,72
+  src/backends/gpu/shaders/basicLitShader.ts: 16,48
+  src/backends/gpu/shaders/colorSpace.wgsl.generated.ts: 16,48
+  src/backends/gpu/shaders/colorSpaceShader.ts: 16,48
+  src/backends/gpu/shaders/litSurface.wgsl.generated.ts: 16,48
   src/backends/gpu/shaders/overlay.wgsl.generated.ts: 8,16,24,32,40,48,56,64,72
   src/backends/gpu/shaders/overlayShader.ts: 8,16,24,32,40,48,56,64,72
-  src/backends/gpu/shaders/postProcess.wgsl.generated.ts: 8,16,24,32,40,48,56,64,72
+  src/backends/gpu/shaders/postProcess.wgsl.generated.ts: 16,48
   src/backends/gpu/shaders/postProcessLayout.ts: 8,16,24,32,40,48,56,64,72
-  src/backends/gpu/shaders/postProcessShader.ts: 8,16,24,32,40,48,56,64,72
-  src/backends/gpu/shaders/shadowCaster.wgsl.generated.ts: 8,16,24,32,40,48,56,64,72
-  src/backends/gpu/shaders/shadowCasterShader.ts: 8,16,24,32,40,48,56,64,72
-  src/backends/gpu/shaders/surfacePrelude.wgsl.generated.ts: 8,16,24,32,40,48,56,64,72
+  src/backends/gpu/shaders/postProcessShader.ts: 16,48
+  src/backends/gpu/shaders/shadowCaster.wgsl.generated.ts: 16,48
+  src/backends/gpu/shaders/shadowCasterShader.ts: 16,48
+  src/backends/gpu/shaders/surfacePrelude.wgsl.generated.ts: 16,48
   src/backends/gpu/shaders/wgsl.ts: 8,16,24,32,40,48,56,64,72
   src/backends/gpu/ui/shaders/uiGpuDraw.wgsl.generated.ts: 8,16,24,32,40,48,56,64,72
   src/backends/gpu/ui/shaders/uiGpuDrawShader.ts: 8,16,24,32,40,48,56,64,72
@@ -885,8 +879,9 @@ src/editor/app web gpu worker: 1349 modules, 1729551 bytes minified
   src/backends/gpu/ui/uiWorldViewGpuEncoder.ts: 72
   src/backends/gpu/uiWorldViewGpuPainter.ts: 72
   src/backends/gpu/uiWorldViewGpuPassSystem.ts: 72
-  src/backends/pixels/2d/pixelsSpritePasses.ts: 6,22,38,54,62
+  src/backends/pixels/2d/depthOrder.ts: 6,8,22,24,38,40,54,56,62,64
   src/backends/pixels/2d/schemas.ts: 6,8,22,24,38,40,54,56,62,64
+  src/backends/pixels/2d/spriteDrawList.ts: 6,22,38,54,62
   src/backends/pixels/2d/spritePixelPassSettings.ts: 6,8,14,22,24,30,38,40,46,54,56,62,64,70
   src/backends/pixels/2d/spritePixelPassSystem.ts: 6,22,38,54,62
   src/backends/pixels/2d/spritePixelRasterizer.ts: 6,8,14,22,24,30,38,40,46,54,56,62,64,70
@@ -894,7 +889,6 @@ src/editor/app web gpu worker: 1349 modules, 1729551 bytes minified
   src/backends/pixels/3d/meshPixelPassSettings.ts: 14,46
   src/backends/pixels/3d/meshPixelPassSystem.ts: 14,46
   src/backends/pixels/3d/pixelResolveTarget.ts: 14,46
-  src/backends/pixels/3d/pixelsMeshPasses.ts: 14,46
   src/backends/pixels/3d/schemas.ts: 14,46
   src/backends/pixels/canvas/canvasPixelPresenter.ts: 5,7,13,15,21,23,29,31,37,39,45,47,53,55,61,63,69,71
   src/backends/pixels/canvas/unshownPixelChanges.ts: 5,7,13,15,21,23,29,31,37,39,45,47,53,55,61,63,69,71
@@ -910,11 +904,7 @@ src/editor/app web gpu worker: 1349 modules, 1729551 bytes minified
   src/backends/pixels/pixelRenderSystemGroup.ts: 6,8,14,16,22,24,30,32,38,40,46,48,54,56,62,64,70,72
   src/backends/pixels/pixelTextRasterizer.ts: 6,8,14,16,22,24,30,32,38,40,46,48,54,56,62,64,70,72
   src/backends/pixels/pixelsBackend.ts: 6,14,22,30,38,46,54,62,70
-  src/backends/pixels/pixelsUiLinesPasses.ts: 30,32,70,72
-  src/backends/pixels/pixelsUiPasses.ts: 6,14,22,30,38,46,54,62,70
   src/backends/pixels/pixelsUiTogglePasses.ts: 22,24,30,32,46,48,62,64,70,72
-  src/backends/pixels/pixelsUiWorldViewPasses.ts: 70
-  src/backends/pixels/pixelsWorldTextPasses.ts: 22,62
   src/backends/pixels/schemas.ts: 14,16,22,24,46,48,54,56,62,64
   src/backends/pixels/textSpriteFramebufferPassSystem.ts: 22,24,62,64
   src/backends/pixels/textSpritePixelPassSystem.ts: 22,62
@@ -1041,6 +1031,7 @@ src/editor/app web gpu worker: 1349 modules, 1729551 bytes minified
   src/editor/app/scripts/dropdownChevrons.ts: 65,68,70,72
   src/editor/app/scripts/editorAppBlueprints.ts: 65,68,70,72
   src/editor/app/scripts/editorAppCommands.ts: 65,68,70,72
+  src/editor/app/scripts/editorAppComponent.ts: 65,68,70,72
   src/editor/app/scripts/editorAppDialogs.ts: 65,68,70,72
   src/editor/app/scripts/editorAppDockFloating.ts: 65,68,70,72
   src/editor/app/scripts/editorAppLook.ts: 65,68,70,72
@@ -1049,6 +1040,7 @@ src/editor/app web gpu worker: 1349 modules, 1729551 bytes minified
   src/editor/app/scripts/editorAppProject.ts: 65,68,70,72
   src/editor/app/scripts/editorAppPrompts.ts: 65,68,70,72
   src/editor/app/scripts/editorAppStorage.ts: 65,68,70,72
+  src/editor/app/scripts/editorAppSystem.ts: 65,68,70,72
   src/editor/app/scripts/editorAppUi.ts: 65,68,70,72
   src/editor/app/scripts/editorCssColors.ts: 65,68,70,72
   src/editor/app/scripts/editorCssFont.ts: 65,68,70,72
@@ -1117,6 +1109,7 @@ src/editor/app web gpu worker: 1349 modules, 1729551 bytes minified
   src/editor/app/scripts/inspectorStructure.ts: 65,68,70,72
   src/editor/app/scripts/inspectorSubject.ts: 65,68,70,72
   src/editor/app/scripts/listDrawer.ts: 65,68,70,72
+  src/editor/app/scripts/listRowSystem.ts: 65,68,70,72
   src/editor/app/scripts/lookComponents.ts: 65,68,70,72
   src/editor/app/scripts/lookDetailsSystem.ts: 65,68,70,72
   src/editor/app/scripts/lookRoles.ts: 65,68,70,72
@@ -1360,7 +1353,6 @@ src/editor/app web gpu worker: 1349 modules, 1729551 bytes minified
   src/editor/model/entitySystemsPanel.ts: 65,68,70,72
   src/editor/model/entityTemplates.ts: 65,68,70,72
   src/editor/model/entityTree.ts: 65,68,70,72
-  src/editor/model/errorText.ts: 65,68,70,72
   src/editor/model/fetchedBundleWorkers.ts: 65,68,70,72
   src/editor/model/fieldValueEdits.ts: 65,68,70,72
   src/editor/model/fieldValueText.ts: 65,68,70,72
@@ -1564,6 +1556,7 @@ src/editor/app web gpu worker: 1349 modules, 1729551 bytes minified
   src/engine/animation/frameAnimatorComponent.ts: 17,20,22,24,49,52,54,56
   src/engine/animation/frameClipFile.ts: 17,20,22,24,49,52,54,56,65,68,70,72
   src/engine/animation/loopModeSchema.ts: 1,4,6,8,17,20,22,24-25,28,30,32,49,52,54,56-57,60,62,64-65,68,70,72
+  src/engine/animation/presentationTweenSystem.ts: 1,4,6,8,25,28,30,32,49,52,54,56-57,60,62,64
   src/engine/animation/spriteAnimation.ts: 17,20,22,24,49,52,54,56
   src/engine/animation/spriteAnimationAssetType.ts: 17,20,22,24,49,52,54,56
   src/engine/animation/spriteAnimationFile.ts: 17,20,22,24,49,52,54,56,65,68,70,72
@@ -1572,43 +1565,36 @@ src/editor/app web gpu worker: 1349 modules, 1729551 bytes minified
   src/engine/animation/spriteAnimationTiming.ts: 17,20,22,24,49,52,54,56
   src/engine/animation/spriteAnimator.ts: 17,20,22,24,49,52,54,56
   src/engine/animation/spriteFrameSlicers.ts: 17,20,22,24,49,52,54,56
-  src/engine/animation/textAnimationFile.ts: 65,68,70,72
+  src/engine/animation/transformTweenSystem.ts: 49,52,54,56
   src/engine/animation/tweenClock.ts: 1,4,6,8,25,28,30,32,49,52,54,56-57,60,62,64
   src/engine/animation/tweenComponent.ts: 1,4,6,8,25,28,30,32,49,52,54,56-57,60,62,64
   src/engine/animation/tweenCurveComponent.ts: 1,4,6,8,25,28,30,32,49,52,54,56-57,60,62,64
   src/engine/animation/tweenEnd.ts: 1,4,6,8,25,28,30,32,49,52,54,56-57,60,62,64
   src/engine/animation/tweenOpacity.ts: 25,28,30,32,57,60,62,64
   src/engine/animation/tweenPosition.ts: 49,52,54,56
-  src/engine/animation/tweenPositionCurve.ts: 49,52,54,56
   src/engine/animation/tweenPositionSystem.ts: 49,52,54,56
   src/engine/animation/tweenRgb.ts: 1,4,6,8,17,20,22,24-25,28,30,32,41,44,46,48,57,60,62,64
   src/engine/animation/tweenSchemas.ts: 1,4,6,8,25,28,30,32,49,52,54,56-57,60,62,64
   src/engine/animation/tweenSpriteOpacity.ts: 57,60,62,64
-  src/engine/animation/tweenSpriteOpacityCurve.ts: 57,60,62,64
   src/engine/animation/tweenSpriteOpacitySystem.ts: 57,60,62,64
   src/engine/animation/tweenSpriteTint.ts: 1,4,6,8,57,60,62,64
-  src/engine/animation/tweenSpriteTintCurve.ts: 1,4,6,8,57,60,62,64
   src/engine/animation/tweenSpriteTintSystem.ts: 1,4,6,8,57,60,62,64
+  src/engine/animation/tweenSystem.ts: 1,4,6,8,25,28,30,32,49,52,54,56-57,60,62,64
   src/engine/animation/tweenTiming.ts: 1,4,6,8,25,28,30,32,49,52,54,56-57,60,62,64
   src/engine/animation/tweenUiImageOpacity.ts: 25,28,30,32
-  src/engine/animation/tweenUiImageOpacityCurve.ts: 25,28,30,32
   src/engine/animation/tweenUiImageOpacitySystem.ts: 25,28,30,32
   src/engine/animation/tweenUiImageTint.ts: 25,28,30,32
-  src/engine/animation/tweenUiImageTintCurve.ts: 25,28,30,32
   src/engine/animation/tweenUiImageTintSystem.ts: 25,28,30,32
   src/engine/animation/tweenUiOffset.ts: 25,28,30,32,49,52,54,56
-  src/engine/animation/tweenUiOffsetCurve.ts: 25,28,30,32,49,52,54,56
   src/engine/animation/tweenUiOffsetSystem.ts: 25,28,30,32,49,52,54,56
   src/engine/animation/tweenVec3Span.ts: 49,52,54,56
   src/engine/assets/image/decodedImage.ts: 1,4,6,8-9,12,14,16-17,20,22,24-25,28,30,32-33,36,38,40-41,44,46,48-49,52,54,56-57,60,62,64-65,68,70,72
   src/engine/assets/image/deflate.ts: 65,68,70,72
-  src/engine/assets/image/inflate.ts: 1,4,6,8-9,12,14,16-17,20,22,24-25,28,30,32-33,36,38,40-41,44,46,48-49,52,54,56-57,60,62,64-65,68,70,72
-  src/engine/assets/image/jpeg.ts: 1,4,6,8-9,12,14,16-17,20,22,24-25,28,30,32-33,36,38,40-41,44,46,48-49,52,54,56-57,60,62,64-65,68,70,72
-  src/engine/assets/image/jpegEncoder.ts: 1,4,6,8-9,12,14,16-17,20,22,24-25,28,30,32-33,36,38,40-41,44,46,48-49,52,54,56-57,60,62,64-65,68,70,72
-  src/engine/assets/image/jpegFormat.ts: 1,4,6,8-9,12,14,16-17,20,22,24-25,28,30,32-33,36,38,40-41,44,46,48-49,52,54,56-57,60,62,64-65,68,70,72
-  src/engine/assets/image/png.ts: 1,4,6,8-9,12,14,16-17,20,22,24-25,28,30,32-33,36,38,40-41,44,46,48-49,52,54,56-57,60,62,64-65,68,70,72
+  src/engine/assets/image/inflate.ts: 4,6,8,12,14,16,20,22,24,28,30,32,36,38,40,44,46,48,52,54,56,60,62,64-65,68,70,72
+  src/engine/assets/image/jpeg.ts: 9,12,14,16,65,68,70,72
+  src/engine/assets/image/png.ts: 9,12,14,16-17,20,22,24,41,44,46,48,65,68,70,72
   src/engine/assets/image/ppm.ts: 65,68,70,72
-  src/engine/assets/image/zlibFormat.ts: 1,4,6,8-9,12,14,16-17,20,22,24-25,28,30,32-33,36,38,40-41,44,46,48-49,52,54,56-57,60,62,64-65,68,70,72
+  src/engine/assets/image/zlibFormat.ts: 4,6,8,12,14,16,20,22,24,28,30,32,36,38,40,44,46,48,52,54,56,60,62,64-65,68,70,72
   src/engine/assets/meshCache.ts: 9,12,14,16,41,44,46,48,65,68,70,72
   src/engine/assets/mtlParser.ts: 9,12,14,16,41,44,46,48,65,68,70,72
   src/engine/audio/audioClip.ts: 17,20,22,24-25,28,30,32-33,36,38,40-41,44,46,48-49,52,54,56-57,60,62,64-65,68,70,72
@@ -1687,17 +1673,17 @@ src/editor/app web gpu worker: 1349 modules, 1729551 bytes minified
   src/engine/datatypes/aabb.ts: 1,4,6,8-9,12,14,16-17,20,22,24-25,28,30,32-33,36,38,40-41,44,46,48-49,52,54,56-57,60,62,64-65,68,70,72
   src/engine/datatypes/averageStat.ts: 1,4,6,8-9,12,14,16-17,20,22,24-25,28,30,32-33,36,38,40-41,44,46,48-49,52,54,56-57,60,62,64-65,68,70,72
   src/engine/datatypes/frameRate.ts: 1,4,6,8-9,12,14,16-17,20,22,24
+  src/engine/datatypes/grownArrays.ts: 1,4,6,8-9,12,14,16-17,20,22,24-25,28,30,32-33,36,38,40-41,44,46,48-49,52,54,56-57,60,62,64-65,68,70,72
   src/engine/datatypes/lruCache.ts: 65,68,70,72
-  src/engine/datatypes/ringQueue.ts: 1,4,6,8-9,12,14,16-17,20,22,24-25,28,30,32-33,36,38,40-41,44,46,48-49,52,54,56-57,60,62,64-65,68,70,72
   src/engine/datatypes/windowedRate.ts: 1,4,6,8-9,12,14,16
   src/engine/debugging/consoleOverride.ts: 1,9,17,25,33,41,49,57,65
   src/engine/debugging/errorStack.ts: 65,68,70,72
+  src/engine/debugging/errorText.ts: 1,4,6,8-9,12,14,16-17,20,22,24-25,28,30,32-33,36,38,40-41,44,46,48-49,52,54,56-57,60,62,64-65,68,70,72
   src/engine/debugging/originalConsole.ts: 1,9,17,25,33,41,49,57,65
   src/engine/debugging/requireDebugWorld.ts: 1,4,6,8-9,12,14,16
-  src/engine/debugging/table.ts: 1,9,17,25,33,41,49,57,65
   src/engine/hostCommands/hostCommandBatch.ts: 1,3-8,17,19-25,27-33,35-41,43-49,51-57,59-65,67-72
   src/engine/hostCommands/hostCommandPlaybackGroup.ts: 1,4,6,8,17,20,22,24-25,28,30,32-33,36,38,40-41,44,46,48-49,52,54,56-57,60,62,64-65,68,70,72
-  src/engine/hostCommands/hostCommandReader.ts: 3,5,7,17,19-24,27,29,31,35,37,39,43,45,47,49,51-57,59-64,67,69,71
+  src/engine/hostCommands/hostCommandReader.ts: 3,5,7,19,21,23,27,29,31,35,37,39,43,45,47,51,53,55,59,61,63,67,69,71
   src/engine/hostCommands/hostCommands.ts: 1,4,6,8,17,20,22,24-25,28,30,32-33,36,38,40-41,44,46,48-49,52,54,56-57,60,62,64-65,68,70,72
   src/engine/hostWindow/desktopWindowRoutes.ts: 3,5,7,11,13,15,19,21,23,27,29,31,35,37,39,43,45,47,51,53,55,59,61,63,67,69,71
   src/engine/hostWindow/hostWindow.ts: 17,20,22,24,41,44,46,48-49,52,54,56-57,60,62,64
@@ -1714,8 +1700,8 @@ src/editor/app web gpu worker: 1349 modules, 1729551 bytes minified
   src/engine/input/actionAxis.ts: 41,44,46,48
   src/engine/input/actionStepWithoutKeyDown.ts: 1,4,6,8,17,20,22,24,41,44,46,48-49,52,54,56
   src/engine/input/gamepadActions.ts: 1,4,6,8,17,20,22,24,41,44,46,48-49,52,54,56-57,60,62,64-65,68,70,72
-  src/engine/input/gamepadAxis.ts: 1,4,6,8-9,12,14,16-17,20,22,24-25,28,30,32-33,36,38,40-41,44,46,48-49,52,54,56-57,60,62,64-65,68,70,72
-  src/engine/input/gamepadButton.ts: 1,4,6,8-9,12,14,16-17,20,22,24-25,28,30,32-33,36,38,40-41,44,46,48-49,52,54,56-57,60,62,64-65,68,70,72
+  src/engine/input/gamepadAxis.ts: 1,4,6,8-9,12,14,16-17,20,22,24-25,28,30,32,41,44,46,48-49,52,54,56-57,60,62,64-65,68,70,72
+  src/engine/input/gamepadButton.ts: 1,4,6,8-9,12,14,16-17,20,22,24-25,28,30,32,41,44,46,48-49,52,54,56-57,60,62,64-65,68,70,72
   src/engine/input/gamepadCommandDecoding.ts: 3,5,7,19,21,23,43,45,47,51,53,55,59,61,63,67,69,71
   src/engine/input/gamepadCommands.ts: 1,3-8,17,19-24,41,43-49,51-57,59-65,67-72
   src/engine/input/gamepadInputSystem.ts: 1,4,6,8,17,20,22,24,41,44,46,48-49,52,54,56-57,60,62,64-65,68,70,72
@@ -1727,14 +1713,14 @@ src/editor/app web gpu worker: 1349 modules, 1729551 bytes minified
   src/engine/input/input.ts: 1,4,6,8-9,12,14,16-17,20,22,24-25,28,30,32-33,36,38,40-41,44,46,48-49,52,54,56-57,60,62,64-65,68,70,72
   src/engine/input/inputActionResolution.ts: 1,4,6,8-9,12,14,16-17,20,22,24-25,28,30,32,41,44,46,48-49,52,54,56-57,60,62,64
   src/engine/input/inputEvent.ts: 1,3-9,11-17,19-25,27-33,35-41,43-49,51-57,59-65,67-72
-  src/engine/input/inputEventValidation.ts: 1,3-9,11-17,19-25,27-33,35-41,43-49,51-57,59-65,67-72
+  src/engine/input/inputEventValidation.ts: 4,6,8,12,14,16,20,22,24,28,30,32,36,38,40,44,46,48,52,54,56,60,62,64,68,70,72
   src/engine/input/inputMap.ts: 1,4,6,8-9,12,14,16-17,20,22,24-25,28,30,32-33,36,38,40-41,44,46,48-49,52,54,56-57,60,62,64-65,68,70,72
   src/engine/input/inputSystem.ts: 1,4,6,8-9,12,14,16-17,20,22,24-25,28,30,32-33,36,38,40-41,44,46,48-49,52,54,56-57,60,62,64-65,68,70,72
   src/engine/input/key.ts: 1,3-9,11-17,19-25,27-33,35-41,43-49,51-57,59-65,67-72
   src/engine/input/lastInputDevice.ts: 17,20,22,24,41,44,46,48-49,52,54,56-57,60,62,64
   src/engine/input/lastInputDeviceSystem.ts: 17,20,22,24,41,44,46,48-49,52,54,56-57,60,62,64
   src/engine/input/lastInputDeviceSystems.ts: 17,20,22,24,41,44,46,48-49,52,54,56-57,60,62,64
-  src/engine/input/pointerButton.ts: 1,3-9,11-17,19-25,27-33,35-41,43-49,51-57,59-65,67-72
+  src/engine/input/pointerButton.ts: 1,4,6,8-9,12,14,16-17,20,22,24-25,28,30,32-33,36,38,40-41,44,46,48-49,52,54,56-57,60,62,64-65,68,70,72
   src/engine/input/schemas.ts: 1,4,6,8-9,12,14,16-17,20,22,24-25,28,30,32,41,44,46,48-49,52,54,56-57,60,62,64-65,68,70,72
   src/engine/input/touchControlSystems.ts: 17,20,22,24,41,44,46,48-49,52,54,56-57,60,62,64
   src/engine/input/touchControls.ts: 17,20,22,24,41,44,46,48-49,52,54,56-57,60,62,64
@@ -1747,7 +1733,7 @@ src/editor/app web gpu worker: 1349 modules, 1729551 bytes minified
   src/engine/input/touchControlsSystem.ts: 17,20,22,24,41,44,46,48-49,52,54,56-57,60,62,64
   src/engine/input/touchControlsVisibility.ts: 17,19-24,41,43-49,51-57,59-64
   src/engine/math/mat4Layout.ts: 1,4,6,8-9,12,14,16-17,20,22,24-25,28,30,32-33,36,38,40-41,44,46,48-49,52,54,56-57,60,62,64-65,68,70,72
-  src/engine/math/quaternions.ts: 1,4,6,8-9,12,14,16-17,20,22,24-25,28,30,32-33,36,38,40-41,44,46,48-49,52,54,56-57,60,62,64-65,68,70,72
+  src/engine/math/quaternions.ts: 9,12,14,16,41,44,46,48,65,68,70,72
   src/engine/math/random.ts: 1,4,6,8-9,12,14,16-17,20,22,24,41,44,46,48-49,52,54,56-57,60,62,64
   src/engine/math/randomSource.ts: 1,4,6,8-9,12,14,16-17,20,22,24,41,44,46,48-49,52,54,56-57,60,62,64
   src/engine/math/shortestFloat32.ts: 1,4,6,8-9,12,14,16-17,20,22,24-25,28,30,32-33,36,38,40-41,44,46,48-49,52,54,56-57,60,62,64-65,68,70,72
@@ -1760,8 +1746,9 @@ src/editor/app web gpu worker: 1349 modules, 1729551 bytes minified
   src/engine/motion/externallyMoved.ts: 9,12,14,16-17,20,22,24,41,44,46,48-49,52,54,56-57,60,62,64
   src/engine/motion/lifetime.ts: 17,20,22,24,49,52,54,56-57,60,62,64
   src/engine/motion/lifetimeSystem.ts: 17,20,22,24,49,52,54,56-57,60,62,64
+  src/engine/motion/motionSpans.ts: 9,12,14,16-17,20,22,24,41,44,46,48-49,52,54,56-57,60,62,64
   src/engine/motion/motionStep.ts: 9,12,14,16-17,20,22,24,41,44,46,48-49,52,54,56-57,60,62,64
-  src/engine/motion/motionSystem.ts: 1,4,6,8-9,12,14,16-17,20,22,24-25,28,30,32,41,44,46,48-49,52,54,56-57,60,62,64-65,68,70,72
+  src/engine/motion/motionSystem.ts: 9,12,14,16-17,20,22,24,41,44,46,48-49,52,54,56-57,60,62,64
   src/engine/motion/schemas.ts: 9,12,14,16-17,20,22,24,41,44,46,48,57,60,62,64
   src/engine/motion/turnRotation.ts: 9,12,14,16-17,20,22,24,41,44,46,48,57,60,62,64
   src/engine/motion/velocity.ts: 9,12,14,16-17,20,22,24,41,44,46,48-49,52,54,56-57,60,62,64
@@ -1874,6 +1861,7 @@ src/editor/app web gpu worker: 1349 modules, 1729551 bytes minified
   src/engine/physics/contacts/contactManifolds.ts: 9,12,14,16,41,44,46,48,57,60,62,64
   src/engine/physics/contacts/sphereContacts.ts: 9,12,14,16,41,44,46,48,57,60,62,64
   src/engine/physics/externallyMovedSyncSystem.ts: 9,12,14,16,41,44,46,48,57,60,62,64
+  src/engine/physics/halfExtentsCollider.ts: 9,12,14,16-17,20,22,24,41,44,46,48,57,60,62,64
   src/engine/physics/missingMotionStep.ts: 9,12,14,16,41,44,46,48,57,60,62,64
   src/engine/physics/ownerOverlaps.ts: 9,12,14,16-17,20,22,24,41,44,46,48,57,60,62,64
   src/engine/physics/ownerPartTrees.ts: 9,12,14,16,41,44,46,48,57,60,62,64
@@ -1940,6 +1928,7 @@ src/editor/app web gpu worker: 1349 modules, 1729551 bytes minified
   src/engine/platform/triggeredFrameScheduler.ts: 4,6,8,12,14,16,20,22,24,28,30,32,36,38,40,44,46,48,52,54,56,60,62,64,68,70,72
   src/engine/project/assetFiles.ts: 1,4,6,8-9,12,14,16-17,20,22,24-25,28,30,32-33,36,38,40-41,44,46,48-49,52,54,56-57,60,62,64-65,68,70,72
   src/engine/project/launchParameters.ts: 65,68,70,72
+  src/engine/project/loadFetchingAsNeeded.ts: 4,6,8,12,14,16,20,22,24,28,30,32,36,38,40,44,46,48,52,54,56,60,62,64,68,70,72
   src/engine/project/projectManifest.ts: 1,4,6,8-9,12,14,16-17,20,22,24-25,28,30,32-33,36,38,40-41,44,46,48-49,52,54,56-57,60,62,64-65,68,70,72
   src/engine/project/projectPaths.ts: 65,68,70,72
   src/engine/project/projectSchemas.ts: 1,4,6,8-9,12,14,16-17,20,22,24-25,28,30,32-33,36,38,40-41,44,46,48-49,52,54,56-57,60,62,64-65,68,70,72
@@ -1948,15 +1937,17 @@ src/editor/app web gpu worker: 1349 modules, 1729551 bytes minified
   src/engine/project/projectTargetsValidation.ts: 65,68,70,72
   src/engine/project/projectUiFont.ts: 65,68,70,72
   src/engine/project/startGame.ts: 1,4,6,8-9,12,14,16-17,20,22,24-25,28,30,32-33,36,38,40-41,44,46,48-49,52,54,56-57,60,62,64-65,68,70,72
+  src/engine/rendering/2d/pixelsPerUnit.ts: 1,4,6,8-9,12,17,20,22,24-25,28,30,32-33,36,38,40-41,44,46,48-49,52,54,56-57,60,62,64-65,68,70,72
   src/engine/rendering/2d/schemas.ts: 1,4,6,8,17,20,22,24-25,28,30,32-33,36,38,40-41,44,46,48-49,52,54,56-57,60,62,64-65,68,70,72
   src/engine/rendering/2d/sprite.ts: 1,4,6,8,17,20,22,24,33,36,38,40,49,52,54,56-57,60,62,64
   src/engine/rendering/2d/spriteBoundsSystem.ts: 1,4,6,8,17,20,22,24,33,36,38,40,49,52,54,56-57,60,62,64
   src/engine/rendering/2d/spriteImage.ts: 1,4,6,8,17,20,22,24-25,28,30,32-33,36,38,40-41,44,46,48-49,52,54,56-57,60,62,64-65,68,70,72
   src/engine/rendering/2d/spriteImageAssetType.ts: 1,4,6,8,17,20,22,24-25,28,30,32-33,36,38,40-41,44,46,48-49,52,54,56-57,60,62,64-65,68,70,72
+  src/engine/rendering/2d/spriteImageSidecar.ts: 1,4,6,8,17,20,22,24-25,28,30,32-33,36,38,40-41,44,46,48-49,52,54,56-57,60,62,64-65,68,70,72
   src/engine/rendering/2d/spriteImageTransforms.ts: 17,20,22,24,49,52,54,56
   src/engine/rendering/2d/spritePattern.ts: 1,4,6,8,17,20,22,24-25,28,30,32-33,36,38,40-41,44,46,48-49,52,54,56-57,60,62,64-65,68,70,72
   src/engine/rendering/2d/spritePatternFile.ts: 1,4,6,8,17,20,22,24-25,28,30,32-33,36,38,40-41,44,46,48-49,52,54,56-57,60,62,64-65,68,70,72
-  src/engine/rendering/3d/fieldOfView.ts: 1,4,6,8-9,12,14,16-17,20,22,24-25,28,30,32-33,36,38,40-41,44,46,48-49,52,54,56-57,60,62,64-65,68,70,72
+  src/engine/rendering/3d/fieldOfView.ts: 9,12,14,16,41,44,46,48
   src/engine/rendering/3d/lighting/ambientLight.ts: 9,12,14,16,41,44,46,48
   src/engine/rendering/3d/lighting/directionalLight.ts: 9,12,14,16,41,44,46,48
   src/engine/rendering/3d/lighting/hemisphereLight.ts: 9,12,14,16,41,44,46,48
@@ -1964,10 +1955,10 @@ src/editor/app web gpu worker: 1349 modules, 1729551 bytes minified
   src/engine/rendering/3d/lighting/pointLight.ts: 9,12,14,16,41,44,46,48
   src/engine/rendering/3d/lighting/rangedLightComponent.ts: 9,12,14,16,41,44,46,48
   src/engine/rendering/3d/lighting/rectAreaLight.ts: 9,12,14,16,41,44,46,48
-  src/engine/rendering/3d/lighting/sceneLights.ts: 8-9,12,14,16,24,32,40-41,44,46,48,56,64,72
-  src/engine/rendering/3d/lighting/sceneLightsGatherSystem.ts: 1,4,6,8-9,12,14,16-17,20,22,24-25,28,30,32-33,36,38,40-41,44,46,48-49,52,54,56-57,60,62,64-65,68,70,72
+  src/engine/rendering/3d/lighting/sceneLights.ts: 9,12,14,16,41,44,46,48
+  src/engine/rendering/3d/lighting/sceneLightsGatherSystem.ts: 9,12,14,16,41,44,46,48
   src/engine/rendering/3d/lighting/schemas.ts: 9,12,14,16,41,44,46,48
-  src/engine/rendering/3d/lighting/shapedLightMath.ts: 8-9,12,14,16,24,32,40-41,44,46,48,56,64,72
+  src/engine/rendering/3d/lighting/shapedLightMath.ts: 9,12,14,16,41,44,46,48
   src/engine/rendering/3d/lighting/shapedLights.ts: 9,12,14,41,44,46
   src/engine/rendering/3d/lighting/sphereAreaLight.ts: 9,12,14,16,41,44,46,48
   src/engine/rendering/3d/lighting/spotLight.ts: 9,12,14,16,41,44,46,48
@@ -1986,17 +1977,21 @@ src/editor/app web gpu worker: 1349 modules, 1729551 bytes minified
   src/engine/rendering/3d/renderMeshBoundsSystem.ts: 9,12,14,16,41,44,46,48
   src/engine/rendering/3d/schemas.ts: 9,12,14,16,41,44,46,48
   src/engine/rendering/3d/screenProjectedBounds.ts: 9,12,14,16,41,44,46,48
-  src/engine/rendering/3d/software/meshRasterizer.ts: 1,4,6,8-9,12,14,16-17,20,22,24-25,28,30,32-33,36,38,40-41,44,46,48-49,52,54,56-57,60,62,64-65,68,70,72
+  src/engine/rendering/3d/software/meshRasterizer.ts: 9,12,14,16,41,44,46,48
   src/engine/rendering/3d/software/meshSceneDrawer.ts: 9,12,14,41,44,46
   src/engine/rendering/3d/software/rasterKernel.ts: 9,12,14,41,44,46
   src/engine/rendering/3d/software/rasterWorkerCount.ts: 9,12,14,41,44,46
-  src/engine/rendering/3d/software/rasterWorkerPool.ts: 1,4,6,8-9,12,14,16-17,20,22,24-25,28,30,32-33,36,38,40-41,44,46,48-49,52,54,56-57,60,62,64-65,68,70,72
-  src/engine/rendering/3d/software/textureStore.ts: 1,4,6,8-9,12,14,16-17,20,22,24-25,28,30,32-33,36,38,40-41,44,46,48-49,52,54,56-57,60,62,64-65,68,70,72
+  src/engine/rendering/3d/software/rasterWorkerPool.ts: 9,12,14,41,44,46
+  src/engine/rendering/3d/software/softwareMeshPassSystem.ts: 9,12,14,41,44,46
+  src/engine/rendering/3d/software/textureStore.ts: 9,12,14,41,44,46
   src/engine/rendering/3d/texture.ts: 9,12,14,16,41,44,46,48,65,68,70,72
   src/engine/rendering/3d/viewSpaceMesh.ts: 9,12,14,41,44,46
   src/engine/rendering/aabbComponent.ts: 1,4,6,8-9,12,14,16-17,20,22,24-25,28,30,32-33,36,38,40-41,44,46,48-49,52,54,56-57,60,62,64-65,68,70,72
   src/engine/rendering/camera.ts: 1,4,6,8-9,12,14,16-17,20,22,24-25,28,30,32-33,36,38,40-41,44,46,48-49,52,54,56-57,60,62,64-65,68,70,72
+  src/engine/rendering/cameraSizingSystem.ts: 1,4,6,8-9,12,14,16-17,20,22,24-25,28,30,32-33,36,38,40-41,44,46,48-49,52,54,56-57,60,62,64-65,68,70,72
   src/engine/rendering/devicePixelRatio.ts: 65,68,70,72
+  src/engine/rendering/flatBounds.ts: 1,4,6,8,17,20,22,24,33,36,38,40,49,52,54,56-57,60,62,64
+  src/engine/rendering/flatObjectPassSystem.ts: 1,4,6,8,17,20,22,24,33,36,38,40,49,52,54,56-57,60,62,64
   src/engine/rendering/frameRedraw.ts: 1,4,6,8-9,12,14,16-17,20,22,24-25,28,30,32-33,36,38,40-41,44,46,48-49,52,54,56-57,60,62,64-65,68,70,72
   src/engine/rendering/packedRgb.ts: 1,3-9,11-17,19-25,27-33,35-41,43-49,51-57,59-65,67-72
   src/engine/rendering/pixelScale.ts: 5,7,13,15,21,23,29,31,37,39,45,47,53,55,61,63,65,68-72
@@ -2012,12 +2007,13 @@ src/editor/app web gpu worker: 1349 modules, 1729551 bytes minified
   src/engine/rendering/screenUnits.ts: 1,4,6,8-9,12,14,16-17,20,22,24-25,28,30,32-33,36,38,40-41,44,46,48-49,52,54,56-57,60,62,64-65,68,70,72
   src/engine/rendering/shaderAssetType.ts: 9,12,14,16
   src/engine/rendering/shaderSource.ts: 9,12,14,16,65,68,70,72
-  src/engine/rendering/text/asciiPixelFont.ts: 1,4,6,8-9,12,14,16-17,20,22,24-25,28,30,32-33,36,38,40-41,44,46,48-49,52,54,56-57,60,62,64-65,68,70,72
+  src/engine/rendering/text/asciiPixelFont.ts: 6,8,14,16,22,24,30,32,38,40,46,48,54,56,62,64,70,72
   src/engine/rendering/text/canvasFontFace.ts: 6,8,14,16,22,24,30,32,38,40,46,48,54,56,62,64-65,68,70,72
   src/engine/rendering/text/fontFaceGlyphs.ts: 6,8,14,16,22,24,30,32,38,40,46,48,54,56,62,64-65,68,70,72
   src/engine/rendering/text/glyphSource.ts: 4,6,8,12,14,16,20,22,24,28,30,32,36,38,40,44,46,48,52,54,56,60,62,64,68,70,72
   src/engine/rendering/text/hostGlyphSource.ts: 4,6,8,12,14,16,20,22,24,28,30,32,36,38,40,44,46,48,52,54,56,60,62,64-65,68,70,72
-  src/engine/rendering/text/pixelFont.ts: 1,4,6,8-9,12,14,16-17,20,22,24-25,28,30,32-33,36,38,40-41,44,46,48-49,52,54,56-57,60,62,64-65,68,70,72
+  src/engine/rendering/text/measuredFontBox.ts: 3-4,6,8,11-12,14,16,19-20,22,24,27-28,30,32,35-36,38,40,43-44,46,48,51-52,54,56,59-60,62,64,67-68,70,72
+  src/engine/rendering/text/pixelFont.ts: 6,8,14,16,22,24,30,32,38,40,46,48,54,56,62,64,70,72
   src/engine/rendering/text/pixelFontGlyphSource.ts: 6,8,14,16,22,24,30,32,38,40,46,48,54,56,62,64,70,72
   src/engine/rendering/textCellRow.ts: 1,4,6,8-9,12,14,16-17,20,22,24-25,28,30,32-33,36,38,40-41,44,46,48-49,52,54,56-57,60,62,64-65,68,70,72
   src/engine/rendering/textColor.ts: 1,3-9,11-17,19-25,27-33,35-41,43-49,51-57,59-65,67-72
@@ -2056,7 +2052,7 @@ src/editor/app web gpu worker: 1349 modules, 1729551 bytes minified
   src/engine/scene/fieldValueCodec.ts: 1,4,6,8-9,12,14,16-17,20,22,24-25,28,30,32-33,36,38,40-41,44,46,48-49,52,54,56-57,60,62,64-65,68,70,72
   src/engine/scene/fieldValueError.ts: 1,4,6,8-9,12,14,16-17,20,22,24-25,28,30,32-33,36,38,40-41,44,46,48-49,52,54,56-57,60,62,64-65,68,70,72
   src/engine/scene/hexColor.ts: 1,4,6,8-9,12,14,16-17,20,22,24-25,28,30,32-33,36,38,40-41,44,46,48-49,52,54,56-57,60,62,64-65,68,70,72
-  src/engine/scene/inputMapSchema.ts: 1,4,6,8-9,12,14,16-17,20,22,24-25,28,30,32-33,36,38,40-41,44,46,48-49,52,54,56-57,60,62,64-65,68,70,72
+  src/engine/scene/inputMapSchema.ts: 1,4,6,8-9,12,14,16-17,20,22,24-25,28,30,32,41,44,46,48-49,52,54,56-57,60,62,64-65,68,70,72
   src/engine/scene/prefabAsset.ts: 1,4,6,8-9,12,14,16-17,20,22,24-25,28,30,32-33,36,38,40-41,44,46,48-49,52,54,56-57,60,62,64-65,68,70,72
   src/engine/scene/prefabAssetType.ts: 1,4,6,8-9,12,14,16-17,20,22,24-25,28,30,32,41,44,46,48-49,52,54,56-57,60,62,64-65,68,70,72
   src/engine/scene/prefabCompiler.ts: 1,4,6,8-9,12,14,16-17,20,22,24-25,28,30,32-33,36,38,40-41,44,46,48-49,52,54,56-57,60,62,64-65,68,70,72
@@ -2107,8 +2103,9 @@ src/editor/app web gpu worker: 1349 modules, 1729551 bytes minified
   src/engine/translation/schemas.ts: 1,4,6,8-9,12,14,16-17,20,22,24-25,28,30,32-33,36,38,40-41,44,46,48-49,52,54,56-57,60,62,64-65,68,70,72
   src/engine/translation/translationSystemGroup.ts: 1,4,6,8-9,12,14,16-17,20,22,24-25,28,30,32-33,36,38,40-41,44,46,48-49,52,54,56-57,60,62,64-65,68,70,72
   src/engine/translation/turnEulerAngles.ts: 9,12,14,16
+  src/engine/translation/vec3Component.ts: 1,4,6,8-9,12,14,16-17,20,22,24-25,28,30,32-33,36,38,40-41,44,46,48-49,52,54,56-57,60,62,64-65,68,70,72
   src/engine/ui/boxPaint/boxPaintColors.ts: 8,16,24,32,40-41,44,46,48,56,64-65,68,70,72
-  src/engine/ui/boxPaint/roundedRows.ts: 8,16,24,32,40-41,44,46,48,56,64-65,68,70,72
+  src/engine/ui/boxPaint/roundedRows.ts: 6,8,14,16,22,24,30,32,38,40-41,44,46,48,54,56,62,64-65,68,70,72
   src/engine/ui/boxPaint/uiBoxPaint.ts: 41,44,46,48,65,68,70,72
   src/engine/ui/boxPaint/uiBoxPaintDrawer.ts: 41,44,46,48,65,68,70,72
   src/engine/ui/boxPaint/uiBoxPaintPainter.ts: 8,16,24,32,40-41,44,46,48,56,64-65,68,70,72
@@ -2124,14 +2121,12 @@ src/editor/app web gpu worker: 1349 modules, 1729551 bytes minified
   src/engine/ui/checkbox/uiSwitchPainter.ts: 22,24,30,32,46,48,62,64-65,68,70,72
   src/engine/ui/controls/uiButton.ts: 17,20,22,24-25,28,30,32,41,44,46,48-49,52,54,56-57,60,62,64-65,68,70,72
   src/engine/ui/controls/uiButtonSystem.ts: 17,20,22,24-25,28,30,32,41,44,46,48-49,52,54,56-57,60,62,64-65,68,70,72
-  src/engine/ui/controls/uiButtonSystems.ts: 17,20,22,24-25,28,30,32,41,44,46,48-49,52,54,56-57,60,62,64-65,68,70,72
   src/engine/ui/controls/uiButtonTheme.ts: 17,20,22,24-25,28,30,32,41,44,46,48-49,52,54,56-57,60,62,64-65,68,70,72
   src/engine/ui/controls/uiSlider.ts: 17,20,22,24-25,28,30,32,41,44,46,48-49,52,54,56-57,60,62,64
   src/engine/ui/controls/uiSliderDrawer.ts: 17,20,22,24-25,28,30,32,41,44,46,48-49,52,54,56-57,60,62,64
   src/engine/ui/controls/uiSliderKeys.ts: 17,20,22,24-25,28,30,32,41,44,46,48-49,52,54,56-57,60,62,64
   src/engine/ui/controls/uiSliderLookSystem.ts: 17,20,22,24-25,28,30,32,41,44,46,48-49,52,54,56-57,60,62,64
   src/engine/ui/controls/uiSliderSystem.ts: 17,20,22,24-25,28,30,32,41,44,46,48-49,52,54,56-57,60,62,64
-  src/engine/ui/controls/uiSliderSystems.ts: 17,20,22,24-25,28,30,32,41,44,46,48-49,52,54,56-57,60,62,64
   src/engine/ui/controls/uiSliderTheme.ts: 17,20,22,24-25,28,30,32,41,44,46,48-49,52,54,56-57,60,62,64-65,68,70,72
   src/engine/ui/controls/uiSliderTrack.ts: 17,20,22,24-25,28,30,32,41,44,46,48-49,52,54,56-57,60,62,64
   src/engine/ui/controls/uiToggle.ts: 17,20,22,24-25,28,30,32,41,44,46,48,57,60,62,64-65,68,70,72
@@ -2139,7 +2134,6 @@ src/editor/app web gpu worker: 1349 modules, 1729551 bytes minified
   src/engine/ui/controls/uiToggleIndicator.ts: 17,20,22,24-25,28,30,32,41,44,46,48,57,60,62,64-65,68,70,72
   src/engine/ui/controls/uiToggleLookSystem.ts: 17,20,22,24-25,28,30,32,41,44,46,48,57,60,62,64-65,68,70,72
   src/engine/ui/controls/uiToggleSystem.ts: 17,20,22,24-25,28,30,32,41,44,46,48,57,60,62,64-65,68,70,72
-  src/engine/ui/controls/uiToggleSystems.ts: 17,20,22,24-25,28,30,32,41,44,46,48,57,60,62,64-65,68,70,72
   src/engine/ui/controls/uiToggleTheme.ts: 17,20,22,24-25,28,30,32,41,44,46,48,57,60,62,64-65,68,70,72
   src/engine/ui/dock/dockGeometry.ts: 25,28,30,32,65,68,70,72
   src/engine/ui/dock/dockLayout.ts: 25,28,30,32,65,68,70,72
@@ -2153,7 +2147,6 @@ src/editor/app web gpu worker: 1349 modules, 1729551 bytes minified
   src/engine/ui/dock/uiDockParts.ts: 25,28,30,32,65,68,70,72
   src/engine/ui/dock/uiDockState.ts: 25,28,30,32,65,68,70,72
   src/engine/ui/dock/uiDockSystem.ts: 25,28,30,32,65,68,70,72
-  src/engine/ui/dock/uiDockSystems.ts: 25,28,30,32,65,68,70,72
   src/engine/ui/dock/uiDockTheme.ts: 25,28,30,32,65,68,70,72
   src/engine/ui/dock/uiSplit.ts: 25,28,30,32,65,68,70,72
   src/engine/ui/dock/uiSplitChildren.ts: 25,28,30,32,49,52,54,56,65,68,70,72
@@ -2166,7 +2159,6 @@ src/editor/app web gpu worker: 1349 modules, 1729551 bytes minified
   src/engine/ui/dock/uiSplitLengths.ts: 25,28,30,32,65,68,70,72
   src/engine/ui/dock/uiSplitState.ts: 25,28,30,32,65,68,70,72
   src/engine/ui/dock/uiSplitSystem.ts: 25,28,30,32,65,68,70,72
-  src/engine/ui/dock/uiSplitSystems.ts: 25,28,30,32,65,68,70,72
   src/engine/ui/dock/uiSplitTheme.ts: 25,28,30,32,65,68,70,72
   src/engine/ui/dock/uiSplitterDrawer.ts: 25,28,30,32,65,68,70,72
   src/engine/ui/dock/uiTabs.ts: 25,28,30,32,49,52,54,56,65,68,70,72
@@ -2179,7 +2171,6 @@ src/editor/app web gpu worker: 1349 modules, 1729551 bytes minified
   src/engine/ui/dock/uiTabsState.ts: 25,28,30,32,49,52,54,56,65,68,70,72
   src/engine/ui/dock/uiTabsSync.ts: 25,28,30,32,49,52,54,56,65,68,70,72
   src/engine/ui/dock/uiTabsSystem.ts: 25,28,30,32,49,52,54,56,65,68,70,72
-  src/engine/ui/dock/uiTabsSystems.ts: 25,28,30,32,49,52,54,56,65,68,70,72
   src/engine/ui/dock/uiTabsTheme.ts: 25,28,30,32,49,52,54,56,65,68,70,72
   src/engine/ui/dropdown/uiDropdown.ts: 17,20,22,24-25,28,30,32,65,68,70,72
   src/engine/ui/dropdown/uiDropdownDrawer.ts: 17,20,22,24-25,28,30,32,65,68,70,72
@@ -2191,7 +2182,6 @@ src/editor/app web gpu worker: 1349 modules, 1729551 bytes minified
   src/engine/ui/dropdown/uiDropdownSelection.ts: 17,20,22,24-25,28,30,32,65,68,70,72
   src/engine/ui/dropdown/uiDropdownState.ts: 17,20,22,24-25,28,30,32,65,68,70,72
   src/engine/ui/dropdown/uiDropdownSystem.ts: 17,20,22,24-25,28,30,32,65,68,70,72
-  src/engine/ui/dropdown/uiDropdownSystems.ts: 17,20,22,24-25,28,30,32,65,68,70,72
   src/engine/ui/dropdown/uiDropdownTarget.ts: 17,20,22,24-25,28,30,32,65,68,70,72
   src/engine/ui/dropdown/uiDropdownTheme.ts: 17,20,22,24-25,28,30,32,65,68,70,72
   src/engine/ui/fields/uiColorField.ts: 25,28,30,32,65,68,70,72
@@ -2200,7 +2190,6 @@ src/editor/app web gpu worker: 1349 modules, 1729551 bytes minified
   src/engine/ui/fields/uiColorFieldLookSystem.ts: 25,28,30,32,65,68,70,72
   src/engine/ui/fields/uiColorFieldState.ts: 25,28,30,32,65,68,70,72
   src/engine/ui/fields/uiColorFieldSystem.ts: 25,28,30,32,65,68,70,72
-  src/engine/ui/fields/uiColorFieldSystems.ts: 25,28,30,32,65,68,70,72
   src/engine/ui/fields/uiColorFieldTheme.ts: 25,28,30,32,65,68,70,72
   src/engine/ui/fields/uiColorPicker.ts: 25,28,30,32,65,68,70,72
   src/engine/ui/fields/uiColorPickerAxis.ts: 25,28,30,32,65,68,70,72
@@ -2216,7 +2205,6 @@ src/editor/app web gpu worker: 1349 modules, 1729551 bytes minified
   src/engine/ui/fields/uiNumberField.ts: 17,20,22,24-25,28,30,32,49,52,54,56,65,68,70,72
   src/engine/ui/fields/uiNumberFieldKeys.ts: 17,20,22,24-25,28,30,32,49,52,54,56,65,68,70,72
   src/engine/ui/fields/uiNumberFieldSystem.ts: 17,20,22,24-25,28,30,32,49,52,54,56,65,68,70,72
-  src/engine/ui/fields/uiNumberFieldSystems.ts: 17,20,22,24-25,28,30,32,49,52,54,56,65,68,70,72
   src/engine/ui/fields/uiNumberFieldText.ts: 17,20,22,24-25,28,30,32,49,52,54,56,65,68,70,72
   src/engine/ui/fields/uiNumberFieldTextSystem.ts: 17,20,22,24-25,28,30,32,49,52,54,56,65,68,70,72
   src/engine/ui/fields/uiNumberValue.ts: 17,20,22,24-25,28,30,32,41,44,46,48-49,52,54,56-57,60,62,64-65,68,70,72
@@ -2228,7 +2216,6 @@ src/editor/app web gpu worker: 1349 modules, 1729551 bytes minified
   src/engine/ui/fields/uiVectorFieldState.ts: 25,28,30,32,65,68,70,72
   src/engine/ui/fields/uiVectorFieldSyncSystem.ts: 25,28,30,32,65,68,70,72
   src/engine/ui/fields/uiVectorFieldSystem.ts: 25,28,30,32,65,68,70,72
-  src/engine/ui/fields/uiVectorFieldSystems.ts: 25,28,30,32,65,68,70,72
   src/engine/ui/fields/uiVectorFieldTheme.ts: 25,28,30,32,65,68,70,72
   src/engine/ui/foldout/uiFoldout.ts: 25,28,30,32,65,68,70,72
   src/engine/ui/foldout/uiFoldoutArranger.ts: 25,28,30,32,65,68,70,72
@@ -2239,7 +2226,6 @@ src/editor/app web gpu worker: 1349 modules, 1729551 bytes minified
   src/engine/ui/foldout/uiFoldoutParts.ts: 25,28,30,32,65,68,70,72
   src/engine/ui/foldout/uiFoldoutState.ts: 25,28,30,32,65,68,70,72
   src/engine/ui/foldout/uiFoldoutSystem.ts: 25,28,30,32,65,68,70,72
-  src/engine/ui/foldout/uiFoldoutSystems.ts: 25,28,30,32,65,68,70,72
   src/engine/ui/foldout/uiFoldoutTheme.ts: 25,28,30,32,65,68,70,72
   src/engine/ui/font/uiFontTextMetrics.ts: 6,8,14,16,22,24,30,32,38,40,46,48,54,56,62,64-65,68,70,72
   src/engine/ui/font/uiFontTextPainter.ts: 6,8,14,16,22,24,30,32,38,40,46,48,54,56,62,64-65,68,70,72
@@ -2248,15 +2234,14 @@ src/editor/app web gpu worker: 1349 modules, 1729551 bytes minified
   src/engine/ui/grid/uiGrid.ts: 25,28,30,32,65,68,70,72
   src/engine/ui/grid/uiGridSchema.ts: 25,28,30,32,65,68,70,72
   src/engine/ui/grid/uiGridSystem.ts: 25,28,30,32,65,68,70,72
-  src/engine/ui/grid/uiGridSystems.ts: 25,28,30,32,65,68,70,72
   src/engine/ui/input/uiBlocksGameInput.ts: 1,4,6,8-9,12,14,16-17,20,22,24-25,28,30,32-33,36,38,40-41,44,46,48-49,52,54,56-57,60,62,64-65,68,70,72
   src/engine/ui/input/uiChord.ts: 17,20,22,24-25,28,30,32,41,44,46,48-49,52,54,56-57,60,62,64-65,68,70,72
   src/engine/ui/input/uiClipboard.ts: 17,20,22,24-25,28,30,32,41,44,46,48-49,52,54,56-57,60,62,64-65,68,70,72
+  src/engine/ui/input/uiControlSystem.ts: 17,20,22,24-25,28,30,32,41,44,46,48-49,52,54,56-57,60,62,64-65,68,70,72
   src/engine/ui/input/uiDragDrop.ts: 25,28,30,32,65,68,70,72
   src/engine/ui/input/uiDragDropCancel.ts: 25,28,30,32,65,68,70,72
   src/engine/ui/input/uiDragDropKeys.ts: 25,28,30,32,65,68,70,72
   src/engine/ui/input/uiDragDropSystem.ts: 25,28,30,32,65,68,70,72
-  src/engine/ui/input/uiDragDropSystems.ts: 25,28,30,32,65,68,70,72
   src/engine/ui/input/uiDraggable.ts: 25,28,30,32,49,52,54,56,65,68,70,72
   src/engine/ui/input/uiDropIndicatorDrawer.ts: 25,28,30,32,65,68,70,72
   src/engine/ui/input/uiDropTarget.ts: 25,28,30,32,65,68,70,72
@@ -2317,7 +2302,6 @@ src/editor/app web gpu worker: 1349 modules, 1729551 bytes minified
   src/engine/ui/list/uiListSpacer.ts: 25,28,30,32,49,52,54,56,65,68,70,72
   src/engine/ui/list/uiListState.ts: 25,28,30,32,49,52,54,56,65,68,70,72
   src/engine/ui/list/uiListSystem.ts: 25,28,30,32,49,52,54,56,65,68,70,72
-  src/engine/ui/list/uiListSystems.ts: 25,28,30,32,49,52,54,56,65,68,70,72
   src/engine/ui/list/uiListTheme.ts: 25,28,30,32,49,52,54,56,65,68,70,72
   src/engine/ui/list/uiListViewport.ts: 25,28,30,32,49,52,54,56,65,68,70,72
   src/engine/ui/list/uiRowIndex.ts: 17,20,22,24-25,28,30,32,41,44,46,48-49,52,54,56-57,60,62,64-65,68,70,72
@@ -2340,7 +2324,6 @@ src/editor/app web gpu worker: 1349 modules, 1729551 bytes minified
   src/engine/ui/list/uiTreeViewRow.ts: 25,28,30,32,65,68,70,72
   src/engine/ui/list/uiTreeViewState.ts: 25,28,30,32,65,68,70,72
   src/engine/ui/list/uiTreeViewSystem.ts: 25,28,30,32,65,68,70,72
-  src/engine/ui/list/uiTreeViewSystems.ts: 25,28,30,32,65,68,70,72
   src/engine/ui/list/uiTypeAhead.ts: 17,20,22,24-25,28,30,32,49,52,54,56,65,68,70,72
   src/engine/ui/menu/uiContextMenuKeys.ts: 25,28,30,32,65,68,70,72
   src/engine/ui/menu/uiMenu.ts: 25,28,30,32,65,68,70,72
@@ -2366,6 +2349,7 @@ src/editor/app web gpu worker: 1349 modules, 1729551 bytes minified
   src/engine/ui/node/uiContentBox.ts: 1,4,6,8-9,12,14,16-17,20,22,24-25,28,30,32-33,36,38,40-41,44,46,48-49,52,54,56-57,60,62,64-65,68,70,72
   src/engine/ui/node/uiContentClip.ts: 25,28,30,32,41,44,46,48-49,52,54,56,65,68,70,72
   src/engine/ui/node/uiContentDrawers.ts: 1,4,6,8-9,12,14,16-17,20,22,24-25,28,30,32-33,36,38,40-41,44,46,48-49,52,54,56-57,60,62,64-65,68,70,72
+  src/engine/ui/node/uiContentPassSystem.ts: 25,28,30,32,65,68,70,72
   src/engine/ui/node/uiDisplaySettings.ts: 1,4,6,8-9,12,14,16-17,20,22,24-25,28,30,32-33,36,38,40-41,44,46,48-49,52,54,56-57,60,62,64-65,68,70,72
   src/engine/ui/node/uiDrawList.ts: 1,4,6,8-9,12,14,16-17,20,22,24-25,28,30,32-33,36,38,40-41,44,46,48-49,52,54,56-57,60,62,64-65,68,70,72
   src/engine/ui/node/uiDrawListSystem.ts: 1,4,6,8-9,12,14,16-17,20,22,24-25,28,30,32-33,36,38,40-41,44,46,48-49,52,54,56-57,60,62,64-65,68,70,72
@@ -2393,11 +2377,9 @@ src/editor/app web gpu worker: 1349 modules, 1729551 bytes minified
   src/engine/ui/node/uiScreenFit.ts: 41,44,46,48
   src/engine/ui/node/uiScreenFitSchema.ts: 41,44,46,48
   src/engine/ui/node/uiScreenFitSystem.ts: 41,44,46,48
-  src/engine/ui/node/uiScreenFitSystems.ts: 41,44,46,48
   src/engine/ui/node/uiScroll.ts: 1,4,6,8-9,12,14,16-17,20,22,24-25,28,30,32-33,36,38,40-41,44,46,48-49,52,54,56-57,60,62,64-65,68,70,72
   src/engine/ui/node/uiScrollIntoView.ts: 17,20,22,24-25,28,30,32,41,44,46,48-49,52,54,56-57,60,62,64-65,68,70,72
   src/engine/ui/node/uiScrollLayoutSystem.ts: 17,20,22,24-25,28,30,32,49,52,54,56,65,68,70,72
-  src/engine/ui/node/uiScrollLayoutSystems.ts: 17,20,22,24-25,28,30,32,49,52,54,56,65,68,70,72
   src/engine/ui/node/uiScrollSystem.ts: 17,20,22,24-25,28,30,32,41,44,46,48-49,52,54,56-57,60,62,64-65,68,70,72
   src/engine/ui/node/uiScrollbarDraw.ts: 1,4,6,8-9,12,14,16-17,20,22,24-25,28,30,32-33,36,38,40-41,44,46,48-49,52,54,56-57,60,62,64-65,68,70,72
   src/engine/ui/node/uiSize.ts: 1,4,6,8-9,12,14,16-17,20,22,24-25,28,30,32-33,36,38,40-41,44,46,48-49,52,54,56-57,60,62,64-65,68,70,72
@@ -2411,11 +2393,11 @@ src/editor/app web gpu worker: 1349 modules, 1729551 bytes minified
   src/engine/ui/node/uiTreeRemap.ts: 1,4,6,8-9,12,14,16-17,20,22,24-25,28,30,32-33,36,38,40-41,44,46,48-49,52,54,56-57,60,62,64-65,68,70,72
   src/engine/ui/node/uiWorldView.ts: 65,68,70,72
   src/engine/ui/node/uiWorldViewDrawer.ts: 65,68,70,72
+  src/engine/ui/node/uiWorldViewPassSystem.ts: 65,68,70,72
   src/engine/ui/notice/uiToast.ts: 25,28,30,32,65,68,70,72
   src/engine/ui/notice/uiToastParts.ts: 25,28,30,32,65,68,70,72
   src/engine/ui/notice/uiToastSchema.ts: 25,28,30,32,65,68,70,72
   src/engine/ui/notice/uiToastSystem.ts: 25,28,30,32,65,68,70,72
-  src/engine/ui/notice/uiToastSystems.ts: 25,28,30,32,65,68,70,72
   src/engine/ui/notice/uiToastTheme.ts: 25,28,30,32,65,68,70,72
   src/engine/ui/picker/uiPicker.ts: 25,28,30,32,65,68,70,72
   src/engine/ui/picker/uiPickerFilter.ts: 25,28,30,32,65,68,70,72
@@ -2429,7 +2411,6 @@ src/editor/app web gpu worker: 1349 modules, 1729551 bytes minified
   src/engine/ui/picker/uiPickerRows.ts: 25,28,30,32,65,68,70,72
   src/engine/ui/picker/uiPickerState.ts: 25,28,30,32,65,68,70,72
   src/engine/ui/picker/uiPickerSystem.ts: 25,28,30,32,65,68,70,72
-  src/engine/ui/picker/uiPickerSystems.ts: 25,28,30,32,65,68,70,72
   src/engine/ui/picker/uiPickerTarget.ts: 25,28,30,32,65,68,70,72
   src/engine/ui/picker/uiPickerTheme.ts: 25,28,30,32,65,68,70,72
   src/engine/ui/popup/uiHierarchyClose.ts: 17,20,22,24-25,28,30,32,49,52,54,56-57,60,62,64-65,68,70,72
@@ -2440,7 +2421,6 @@ src/editor/app web gpu worker: 1349 modules, 1729551 bytes minified
   src/engine/ui/popup/uiModalPendingCloseSystem.ts: 17,20,22,24,49,52,54,56-57,60,62,64-65,68,70,72
   src/engine/ui/popup/uiModalStack.ts: 17,20,22,24,49,52,54,56-57,60,62,64-65,68,70,72
   src/engine/ui/popup/uiModalSystem.ts: 17,20,22,24,49,52,54,56-57,60,62,64-65,68,70,72
-  src/engine/ui/popup/uiModalSystems.ts: 17,20,22,24,49,52,54,56-57,60,62,64-65,68,70,72
   src/engine/ui/popup/uiModalTheme.ts: 17,20,22,24,49,52,54,56-57,60,62,64-65,68,70,72
   src/engine/ui/popup/uiPendingModalCloses.ts: 17,20,22,24,49,52,54,56-57,60,62,64-65,68,70,72
   src/engine/ui/popup/uiPopup.ts: 17,20,22,24-25,28,30,32,49,52,54,56-57,60,62,64-65,68,70,72
@@ -2453,11 +2433,9 @@ src/editor/app web gpu worker: 1349 modules, 1729551 bytes minified
   src/engine/ui/popup/uiPopupPlacementSystem.ts: 17,20,22,24-25,28,30,32,49,52,54,56,65,68,70,72
   src/engine/ui/popup/uiPopupScope.ts: 17,20,22,24-25,28,30,32,49,52,54,56-57,60,62,64-65,68,70,72
   src/engine/ui/popup/uiPopupSidePlacementSystem.ts: 25,28,30,32,65,68,70,72
-  src/engine/ui/popup/uiPopupSystems.ts: 17,20,22,24-25,28,30,32,49,52,54,56,65,68,70,72
   src/engine/ui/popup/uiTooltip.ts: 17,20,22,24-25,28,30,32,49,52,54,56,65,68,70,72
   src/engine/ui/popup/uiTooltipPopup.ts: 17,20,22,24-25,28,30,32,49,52,54,56,65,68,70,72
   src/engine/ui/popup/uiTooltipSystem.ts: 17,20,22,24-25,28,30,32,49,52,54,56,65,68,70,72
-  src/engine/ui/popup/uiTooltipSystems.ts: 17,20,22,24-25,28,30,32,49,52,54,56,65,68,70,72
   src/engine/ui/popup/uiTooltipTheme.ts: 17,20,22,24-25,28,30,32,49,52,54,56,65,68,70,72
   src/engine/ui/schemas.ts: 1,4,6,8-9,12,14,16-17,20,22,24-25,28,30,32-33,36,38,40-41,44,46,48-49,52,54,56-57,60,62,64-65,68,70,72
   src/engine/ui/selection/listSelection.ts: 25,28,30,32,49,52,54,56,65,68,70,72
@@ -2489,7 +2467,6 @@ src/editor/app web gpu worker: 1349 modules, 1729551 bytes minified
   src/engine/ui/textArea/uiTextAreaSchema.ts: 25,28,30,32,65,68,70,72
   src/engine/ui/textArea/uiTextAreaState.ts: 25,28,30,32,65,68,70,72
   src/engine/ui/textArea/uiTextAreaSystem.ts: 25,28,30,32,65,68,70,72
-  src/engine/ui/textArea/uiTextAreaSystems.ts: 25,28,30,32,65,68,70,72
   src/engine/ui/textField/uiTextField.ts: 1,4,6,8-9,12,14,16-17,20,22,24-25,28,30,32-33,36,38,40-41,44,46,48-49,52,54,56-57,60,62,64-65,68,70,72
   src/engine/ui/textField/uiTextFieldClipboard.ts: 17,20,22,24-25,28,30,32,41,44,46,48-49,52,54,56-57,60,62,64-65,68,70,72
   src/engine/ui/textField/uiTextFieldDraw.ts: 17,20,22,24-25,28,30,32,41,44,46,48-49,52,54,56-57,60,62,64-65,68,70,72
@@ -2519,7 +2496,6 @@ src/editor/app web gpu worker: 1349 modules, 1729551 bytes minified
   src/hosts/terminal/fileLogger.ts: 1,9,17,25,33,41,49,57,65
   src/hosts/terminal/lanAddresses.ts: 17,57
   src/hosts/terminal/nodeFiles.ts: 1,9,17,25,33,41,49,57,65
-  src/hosts/terminal/nodeLogHost.ts: 1,9,17,25,33,41,49,57,65
   src/hosts/terminal/nodePlatform.ts: 1,9,17,25,33,41,49,57,65
   src/hosts/terminal/nodeStdio.ts: 1,9,17,25,33,41,49,57,65
   src/hosts/terminal/nodeTerminal.ts: 1,9,17,25,33,41,49,57,65
@@ -2545,6 +2521,7 @@ src/editor/app web gpu worker: 1349 modules, 1729551 bytes minified
   src/hosts/web/browserFullscreenSwitch.ts: 19,21,23,43,45,47,51,53,55,59,61,63
   src/hosts/web/browserWorkers.ts: 4,6,8,12,14,16,20,22,24,28,30,32,36,38,40,44,46,48,52,54,56,60,62,64,68,70,72
   src/hosts/web/canvasContentCheck.ts: 3,5,7,11,13,15,19,21,23,27,29,31,35,37,39,43,45,47,51,53,55,59,61,63,67,69,71
+  src/hosts/web/canvasDisplay.ts: 3,5,7,11,13,15,19,21,23,27,29,31,35,37,39,43,45,47,51,53,55,59,61,63,67,69,71
   src/hosts/web/canvasDisplayShell.ts: 3,5,7,11,13,15,19,21,23,27,29,31,35,37,39,43,45,47,51,53,55,59,61,63,67,69,71
   src/hosts/web/canvasGlyphSource.ts: 4,6,8,12,14,16,20,22,24,28,30,32,36,38,40,44,46,48,52,54,56,60,62,64,68,70,72
   src/hosts/web/cellCanvasDisplay.ts: 3,11,19,27,35,43,51,59,67
@@ -2559,6 +2536,7 @@ src/editor/app web gpu worker: 1349 modules, 1729551 bytes minified
   src/hosts/web/embeddedFocus.ts: 3,5,7,11,13,15,19,21,23,27,29,31,35,37,39,43,45,47,51,53,55,59,61,63,67,69,71
   src/hosts/web/fetchedByteStreams.ts: 4,6,8,12,14,16,20,22,24,28,30,32,36,38,40,44,46,48,52,54,56,60,62,64,68,70,72
   src/hosts/web/firstFrameSignal.ts: 3,5,7,11,13,15,19,21,23,27,29,31,35,37,39,43,45,47,51,53,55,59,61,63,67,69,71
+  src/hosts/web/framebufferCanvasDisplay.ts: 5,7,13,15,21,23,29,31,37,39,45,47,53,55,61,63,69,71
   src/hosts/web/framebufferFit.ts: 5,7,13,15,21,23,29,31,37,39,45,47,53,55,61,63,69,71
   src/hosts/web/fullscreenEscapeLock.ts: 19,21,23,43,45,47,51,53,55,59,61,63
   src/hosts/web/gamepadCommandPlayer.ts: 3,5,7,19,21,23,43,45,47,51,53,55,59,61,63,67,69,71
