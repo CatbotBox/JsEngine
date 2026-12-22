@@ -82,7 +82,6 @@ export {
     SCENE_MANAGER_SCHEMAS,
 } from "./schemas";
 export {
-    ENGINE_ASSET_TYPES,
     MESH_ASSET_TYPE,
     MESH_ASSET_TYPE_NAME,
     PREFAB_ASSET_TYPE,

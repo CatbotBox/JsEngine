@@ -4,14 +4,6 @@ import {Vec, Vec2} from "../math/types/vec";
 export class ScreenSize extends Component {
     private _values: Vec2 = Vec2.alloc();
 
-    get xy(): Vec2 {
-        return this._values;
-    }
-
-    set xy(value: Vec2) {
-        Vec.copy(this._values, value);
-    }
-
     get x(): number {
         return Vec.x(this._values);
     }
