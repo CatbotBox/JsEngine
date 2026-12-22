@@ -80,6 +80,7 @@ export interface WindowStateEvent {
     readonly type: "windowState";
     readonly fullscreen: boolean;
     readonly fullscreenSwitchable: boolean;
+    readonly fullscreenNeedsPlayerAction: boolean;
 }
 
 export interface TextPastedEvent {
