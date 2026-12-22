@@ -35,22 +35,7 @@ export {
     ANIMATION_CLIP_TYPE_NAME,
     SPRITE_ANIMATION_ASSET_TYPE_ENTRY,
     SPRITE_ANIMATOR_SCHEMA_ENTRY,
-    TEXT_ANIMATION_ASSET_TYPE_ENTRY,
-    TEXT_SPRITE_ANIMATOR_SCHEMA_ENTRY,
 } from "./spriteAnimationSchemas";
-export {resolveTextAnimation, TextAnimation, TextAnimationClip} from "./textAnimation";
-export type {TextAnimationFrame} from "./textAnimation";
-export {
-    isTextAnimationFile,
-    parseTextAnimationFile,
-    TEXT_ANIMATION_FILE_FORMAT,
-    TEXT_ANIMATION_FILE_SUFFIX,
-    TEXT_ANIMATION_FILE_VERSION,
-} from "./textAnimationFile";
-export type {TextAnimationClipSource, TextAnimationFrameSource, TextAnimationSource} from "./textAnimationFile";
-export {TEXT_ANIMATION_ASSET_TYPE, TEXT_ANIMATION_ASSET_TYPE_NAME} from "./textAnimationAssetType";
-export {TextSpriteAnimator} from "./textSpriteAnimator";
-export {TEXT_SPRITE_ANIMATION_SYSTEMS, TextSpriteAnimationSystem} from "./textSpriteAnimationSystem";
 export {Ease, EASE_SCHEMA_MEMBERS, ease} from "./easing";
 export {TweenEnd, TWEEN_END_SCHEMA_MEMBERS} from "./tweenEnd";
 export {DEFAULT_TWEEN_DURATION_MS, TweenComponent} from "./tweenComponent";

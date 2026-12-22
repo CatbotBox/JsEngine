@@ -4,9 +4,6 @@ import {resolveSpriteAnimation} from "../../engine/animation/spriteAnimation";
 import {parseSpriteAnimationFile, spriteAnimationImagePaths} from "../../engine/animation/spriteAnimationFile";
 import type {SpriteAnimationSource} from "../../engine/animation/spriteAnimationFile";
 import {clipFrameAt, isClipFinished, wrappedClipTimeMs} from "../../engine/animation/spriteAnimationTiming";
-import {resolveTextAnimation} from "../../engine/animation/textAnimation";
-import type {TextAnimationFrame} from "../../engine/animation/textAnimation";
-import {parseTextAnimationFile} from "../../engine/animation/textAnimationFile";
 import {SpriteImage} from "../../engine/rendering/2d/spriteImage";
 import type {ProjectFileSystem} from "../project/projectFileSystem";
 import {
@@ -55,9 +52,7 @@ export const ANIMATION_CONTROLS_CLASS_NAME = "animation-preview-controls";
 export const ANIMATION_PLAYBACK_CLASS_NAME = "animation-preview-playback";
 export const ANIMATION_FRAME_READOUT_CLASS_NAME = "animation-preview-frame";
 export const SPRITE_ANIMATION_STAGE_CLASS_NAME = "project-preview-image animation-preview-stage";
-export const TEXT_ANIMATION_STAGE_CLASS_NAME = "project-preview-text animation-preview-stage";
 export const SPRITE_STAGE_HOOK_VALUE = "sprite";
-export const TEXT_STAGE_HOOK_VALUE = "text";
 export const SELECTED_CLIP_CLASS = "selected";
 export const FLIP_X_MARK_TEXT = "flipX";
 export const PLAY_TEXT = "Play";
@@ -71,13 +66,11 @@ const NO_FRAME_SHOWN = -1;
 const DISPLAYED_FRAME_OFFSET = 1;
 const DURATION_DECIMALS = 1;
 const SINGLE_FRAME_COUNT = 1;
-const ROW_SEPARATOR = "\n";
 const ARIA_SELECTED = "aria-selected";
 const LISTBOX_ROLE = "listbox";
 const OPTION_ROLE = "option";
 const PLAY_TITLE = "Play the selected clip";
 const PAUSE_TITLE = "Pause the selected clip";
-const TEXT_FRAMES_FLIP_X = false;
 
 function formatDurationMs(durationMs: number): string {
     return `${Number(durationMs.toFixed(DURATION_DECIMALS))} ms`;
@@ -231,19 +224,6 @@ class SpriteFrameStage implements AnimationFrameStage<SpriteImage> {
     }
 }
 
-class TextFrameStage implements AnimationFrameStage<TextAnimationFrame> {
-    public readonly element: HTMLPreElement;
-
-    public constructor(document: Document) {
-        this.element = createElement(document, "pre", TEXT_ANIMATION_STAGE_CLASS_NAME);
-        this.element.setAttribute(ANIMATION_PREVIEW_HOOK, TEXT_STAGE_HOOK_VALUE);
-    }
-
-    public show(frame: TextAnimationFrame): void {
-        this.element.textContent = frame.join(ROW_SEPARATOR);
-    }
-}
-
 async function readSpriteImage(files: ProjectFileSystem, animationPath: string, imagePath: string): Promise<SpriteImage> {
     let bytes: Uint8Array;
     try {
@@ -285,12 +265,4 @@ export async function loadSpriteAnimationPreview(document: Document, files: Proj
     const choices = animation.clips.map((clip, index) => ({clip, flipX: source.clips[index].flipX}));
     const preview = new AnimationPreview(document, choices, new SpriteFrameStage(document), isShown);
     return {facts: spriteSourceFacts(source), element: preview.element};
-}
-
-export async function loadTextAnimationPreview(document: Document, files: ProjectFileSystem, path: string, isShown: () => boolean): Promise<AnimationPreviewContent> {
-    const source = parseTextAnimationFile(await files.readText(path), path);
-    const animation = resolveTextAnimation(source, path);
-    const choices = animation.clips.map(clip => ({clip, flipX: TEXT_FRAMES_FLIP_X}));
-    const preview = new AnimationPreview(document, choices, new TextFrameStage(document), isShown);
-    return {facts: [["Frames", String(source.frames.length)]], element: preview.element};
 }

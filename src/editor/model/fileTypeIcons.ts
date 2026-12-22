@@ -1,6 +1,5 @@
 import {EASE_CURVE_FILE_SUFFIX} from "../../engine/animation/easeCurveFile";
 import {SPRITE_ANIMATION_FILE_SUFFIX} from "../../engine/animation/spriteAnimationFile";
-import {TEXT_ANIMATION_FILE_SUFFIX} from "../../engine/animation/textAnimationFile";
 import {AUDIO_CLIP_FILE_SUFFIXES} from "../../engine/audio/audioClip";
 import {AUDIO_CLIP_SIDECAR_SUFFIX} from "../../engine/audio/audioClipSidecar";
 import {BLUEPRINT_FILE_SUFFIX, PROJECT_ENTRY_EXTENSIONS} from "../../engine/project/projectManifest";
@@ -74,7 +73,6 @@ const BUILT_IN_LOOKS: ReadonlyMap<string, FileTypeLook> = new Map<string, FileTy
     [BLUEPRINT_FILE_SUFFIX, lookOf("workflow", "#9b7df3", "BLPR")],
     [SPRITE_PATTERN_FILE_SUFFIX, lookOf("layout-grid", "#8fd15c", "PAT")],
     [SPRITE_ANIMATION_FILE_SUFFIX, lookOf("clapperboard", "#e87cc2", "ANIM")],
-    [TEXT_ANIMATION_FILE_SUFFIX, lookOf("film", "#e0607a", "TANM")],
     [EASE_CURVE_FILE_SUFFIX, lookOf("spline", "#d6cf55", "CRV")],
     [AUDIO_CLIP_SIDECAR_SUFFIX, lookOf("audio-lines", "#94a8e6", "CLIP")],
     ...suffixLooks(MESH_EXTENSIONS, "box", "#b97ef0"),

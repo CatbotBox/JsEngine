@@ -59,7 +59,6 @@ import {AngularVelocity} from "../motion/angularVelocity";
 import {Velocity} from "../motion/velocity";
 import {MovedByGameCode} from "../motion/externallyMoved";
 import {SpriteAnimator} from "../animation/spriteAnimator";
-import {TextSpriteAnimator} from "../animation/textSpriteAnimator";
 import {AABBCollider} from "../physics/aabbCollider";
 import {BoxCollider} from "../physics/boxCollider";
 import {CapsuleCollider} from "../physics/capsuleCollider";
@@ -302,11 +301,7 @@ function buildEveryComponentWorld(world: World, platform: MemoryPlatform): Every
     text.transparentChar = "#";
     text.foreground = TextColor.BRIGHT_RED;
     text.background = TextColor.rgb(1, 2, 3);
-    const textAnimator = new TextSpriteAnimator(undefined, "wave");
-    textAnimator.speed = 2;
-    textAnimator.playing = false;
-    textAnimator.timeMs = 75;
-    const label = em.createEntity("label", [text, new PrefabInstance(PREFAB_PATH, ["/TextSprite.image"]), textAnimator]);
+    const label = em.createEntity("label", [text, new PrefabInstance(PREFAB_PATH, ["/TextSprite.image"])]);
 
     const sunRotation = new LocalRotation();
     sunRotation.xyzw = Quaternions.eulerToQuat(Vec3.alloc(0.7, -0.6, 0));
