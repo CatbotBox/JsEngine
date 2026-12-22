@@ -16,7 +16,7 @@ const KEEP_PLAYING: FrameAnimatorPlayOptions = {};
 const START_MS = 0;
 const FIRST_FRAME = 0;
 
-export abstract class FrameAnimator extends Component {
+export abstract class FrameAnimatorComponent extends Component {
     public abstract animation: FrameClipLookup | undefined;
     public clip: string;
     public speed = 1;
@@ -46,7 +46,7 @@ export abstract class FrameAnimator extends Component {
     }
 }
 
-export function advanceFrameAnimator(animator: FrameAnimator, clip: FrameClipTiming, stepMs: number): number {
+export function advanceFrameAnimator(animator: FrameAnimatorComponent, clip: FrameClipTiming, stepMs: number): number {
     const speed = animator.speed;
     let timeMs = animator.timeMs;
     if (animator.playing) timeMs += stepMs * speed;

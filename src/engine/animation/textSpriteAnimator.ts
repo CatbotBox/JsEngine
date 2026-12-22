@@ -1,8 +1,8 @@
 import {FIRST_CLIP_NAME} from "./frameAnimation";
-import {FrameAnimator} from "./frameAnimator";
+import {FrameAnimatorComponent} from "./frameAnimatorComponent";
 import type {TextAnimation} from "./textAnimation";
 
-export class TextSpriteAnimator extends FrameAnimator {
+export class TextSpriteAnimator extends FrameAnimatorComponent {
     public animation: TextAnimation | undefined;
 
     public constructor(animation?: TextAnimation, clip: string = FIRST_CLIP_NAME) {

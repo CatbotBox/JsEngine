@@ -2,8 +2,8 @@ export {LoopMode} from "./loopMode";
 export {loopModeSchemaMembers} from "./loopModeSchema";
 export {FIRST_CLIP_NAME, FrameAnimation} from "./frameAnimation";
 export type {FrameClipLookup, FrameClipTiming, NamedFrameClip} from "./frameAnimation";
-export {advanceFrameAnimator, FrameAnimator} from "./frameAnimator";
-export type {FrameAnimatorPlayOptions} from "./frameAnimator";
+export {advanceFrameAnimator, FrameAnimatorComponent} from "./frameAnimatorComponent";
+export type {FrameAnimatorPlayOptions} from "./frameAnimatorComponent";
 export type {FrameClipSource} from "./frameClipFile";
 export {resolveSpriteAnimation, SpriteAnimation, SpriteAnimationClip} from "./spriteAnimation";
 export {
