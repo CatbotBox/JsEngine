@@ -9,6 +9,7 @@ import {SwarmPauseAction, SwarmPauseButton, SwarmPauseMenu, SwarmPauseNote} from
 import {SwarmSettingsMenu} from "../settings/settingsComponents";
 import {SwarmConfig, SwarmState} from "../../../generated/config";
 import {isNetworked, isPlayPhase, SWARM_CONFIG_FILE} from "../../session";
+import {quitWhereOffered} from "../../flow/quitting";
 import {SwarmRunRequests} from "../../flow/runTransitions";
 import {SwarmControlSystem} from "../../flow/controlSystem";
 import {SwarmSettingsMenuSystem} from "../settings/settingsMenu";
@@ -134,7 +135,7 @@ export class SwarmPauseMenuSystem extends System {
                 this.quitToTitle(state);
                 return;
             case SwarmPauseAction.QuitGame:
-                this.world.requestQuit();
+                quitWhereOffered(this.world);
                 return;
         }
     }

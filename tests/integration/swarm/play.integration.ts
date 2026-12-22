@@ -15,6 +15,7 @@ import {pendingWorkSettled} from "../../support/demoFrameHashScripts";
 import {rampStepsAt, waveCurveValueAt} from "../../../demo/swarm/scripts/waves/waveCurves";
 import {projectPlatform, SwarmDriver} from "../../support/swarm/driver";
 import {CORE_SOUND_FILES, describeCommands, SOUND_VARIANT_FILES, SwarmHostCommandLog, UNMATCHED_CLIP} from "../../support/swarm/hostCommandLog";
+import {DESKTOP_WINDOW, reportHostWindow} from "../../support/swarm/hostWindow";
 import {EXTRA_FRAME, FRAME_MS, LAST_LIFE, MS_DECIMALS, NO_KEYS, NO_PLAYS, ONE_PLAY, ONE_SHOCKWAVE, RESTART_FRAMES, SAFE_LIVES, SECOND_TO_LAST_LIFE, SETTLE_FRAMES, TERMINAL_SIZE} from "../../support/swarm/testConstants";
 import {checkAugments, checkWeaponAugments, closeTo} from "../../support/swarm/augmentChecks";
 import {checkEnemyBehaviours} from "../../support/swarm/enemyChecks";
@@ -90,6 +91,7 @@ async function runOnCells(): Promise<void> {
     await startCellsDemo(world, presenter, SWARM_PROJECT);
     const audio = new SwarmHostCommandLog();
     audio.install(world);
+    reportHostWindow(world, DESKTOP_WINDOW);
     const afterStep = () => {
         screen.write(terminal.text());
         terminal.clear();

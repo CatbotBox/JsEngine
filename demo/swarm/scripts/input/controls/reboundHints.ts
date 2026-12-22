@@ -2,6 +2,7 @@ import type {World} from "@jsengine/engine/core";
 import {Key} from "@jsengine/engine/input";
 import {ControlHints, HintText, SwarmConfig} from "../../../generated/config";
 import {projectInputActionNames} from "../../../generated/inputActions";
+import {quittingOffered} from "../../flow/quitting";
 import {controlCodeOf, controlCodesOf, shippedControlCodesOf} from "./boundActions";
 import type {SwarmControls} from "./boundActions";
 import {ControlDevice, controlLabelOf} from "./controlCodes";
@@ -14,6 +15,7 @@ const ALIAS_SEPARATOR = "/";
 const LIST_SEPARATOR = " ";
 const RUN_TOGETHER = "";
 const NO_LABEL = "-";
+const NO_HINT = new HintText();
 const ARROW_KEYS = [Key.Up, Key.Left, Key.Down, Key.Right].join(LIST_SEPARATOR);
 const ARROW_KEYS_LABEL = "ARROWS";
 const LETTER_OR_DIGIT = /^[A-Z0-9]$/;
@@ -64,12 +66,13 @@ function changeDeviceHints(hints: ControlHints, controls: SwarmControls, device:
     hints.quitFromTitle = withText(hints.quitFromTitle, device, device === ControlDevice.Key ? hints.quitFromTitleApart.keys : hints.quitFromTitleApart.pad);
 }
 
-function reboundHints(base: ControlHints, controls: SwarmControls): ControlHints {
+function reboundHints(base: ControlHints, controls: SwarmControls, offersQuitting: boolean): ControlHints {
     const hints = Object.assign(new ControlHints(), base);
     changeDeviceHints(hints, controls, ControlDevice.Key);
     changeDeviceHints(hints, controls, ControlDevice.Pad);
     if (MOVE_ACTIONS.some(action => isRebound(controls, ControlDevice.Key, action))) hints.move = withText(hints.move, ControlDevice.Key, directionLabel(controls, MOVE_ACTIONS));
     if (FIRE_ACTIONS.some(action => isRebound(controls, ControlDevice.Key, action))) hints.fire = withText(hints.fire, ControlDevice.Key, directionLabel(controls, FIRE_ACTIONS));
+    if (!offersQuitting) hints.quit = hints.quitFromTitle = NO_HINT;
     return hints;
 }
 
@@ -80,10 +83,11 @@ export function controlLabelsOf(controls: SwarmControls, device: ControlDevice, 
 }
 
 export function controlHintsOf(world: World): ControlHints {
-    const base = world.resources.get(SwarmConfig).hud.hints, controls = swarmControlsOf(world);
-    if (controls.shownHints === undefined || controls.shownHintsBase !== base) {
-        controls.shownHints = reboundHints(base, controls);
+    const base = world.resources.get(SwarmConfig).hud.hints, controls = swarmControlsOf(world), offersQuitting = quittingOffered(world);
+    if (controls.shownHints === undefined || controls.shownHintsBase !== base || controls.shownHintsOfferQuitting !== offersQuitting) {
+        controls.shownHints = reboundHints(base, controls, offersQuitting);
         controls.shownHintsBase = base;
+        controls.shownHintsOfferQuitting = offersQuitting;
     }
     return controls.shownHints;
 }

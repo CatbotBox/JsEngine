@@ -10,6 +10,7 @@ import {SwarmCoopMenu} from "../coop/coopComponents";
 import {SwarmConfig, SwarmPhase, SwarmRunOptions, SwarmState} from "../../../generated/config";
 import {isConnectedClient} from "../../session";
 import {cycledOption} from "../../flow/runOptions";
+import {quitWhereOffered} from "../../flow/quitting";
 import {SwarmRunRequests} from "../../flow/runTransitions";
 import {SwarmSettingsMenuSystem} from "../settings/settingsMenu";
 import {saveRunOptions, swarmProgressOf} from "../../progress/progress";
@@ -114,7 +115,7 @@ export class TitleSelectSystem extends System {
                 this.world.tryGetSystem(SwarmSettingsMenuSystem)?.openMenu();
                 return;
             case SwarmTitleAction.Quit:
-                this.world.requestQuit();
+                quitWhereOffered(this.world);
                 return;
         }
     }

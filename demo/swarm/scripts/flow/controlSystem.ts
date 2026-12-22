@@ -11,6 +11,7 @@ import {SwarmCoopMenu} from "../ui/coop/coopComponents";
 import {SwarmConfig, SwarmPhase, SwarmState} from "../../generated/config";
 import {isPlayPhase} from "../session";
 import {countDownQuitConfirm, disarmQuitConfirm, quitConfirmArmed, quitsWithConfirm, SwarmQuitConfirm} from "./quitConfirm";
+import {quittingOffered} from "./quitting";
 import {playUiNavigateSound} from "../audio/cueSounds";
 import {PlayerShipSystem} from "../player/playerShipSystem";
 import {ShipCommandSystem} from "../player/shipCommandSystem";
@@ -41,15 +42,23 @@ export class SwarmControlSystem extends System {
 
     onUpdate(): void {
         const input = this.world.resources.get(Input);
-        if ((input.actionPressed(this._actions.quit) && !this.escapeOwnedByMenus(input)) || this.confirmsQuit(input)) {
+        if (this.quits(input)) {
             this.world.requestQuit();
             return;
         }
         if (input.actionPressed(this._actions.toggleHud) && !this._settingsMenus.hasEntity() && !this.cyclesTitleScores(input)) this.toggleHud();
     }
 
-    private confirmsQuit(input: Input): boolean {
+    private quits(input: Input): boolean {
         const confirm = this.world.resources.getOrCreate(SwarmQuitConfirm);
+        if (!quittingOffered(this.world)) {
+            disarmQuitConfirm(confirm);
+            return false;
+        }
+        return (input.actionPressed(this._actions.quit) && !this.escapeOwnedByMenus(input)) || this.confirmsQuit(input, confirm);
+    }
+
+    private confirmsQuit(input: Input, confirm: SwarmQuitConfirm): boolean {
         const state = this.world.resources.tryGet(SwarmState), config = this.world.resources.tryGet(SwarmConfig);
         if (state === undefined || config === undefined || !quitsWithConfirm(state.phase) || this._settingsMenus.hasEntity() || this._coopMenus.hasEntity()) {
             disarmQuitConfirm(confirm);

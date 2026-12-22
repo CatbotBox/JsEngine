@@ -16,6 +16,7 @@ import {pendingWorkSettled} from "../../support/demoFrameHashScripts";
 import {projectPlatform, SwarmDriver} from "../../support/swarm/driver";
 import {EXTRA_FRAME, FRAME_MS, LAST_LIFE, LINE_BREAK, NO_KEYS, SAFE_LIVES, SETTLE_FRAMES, TERMINAL_SIZE} from "../../support/swarm/testConstants";
 import {SwarmHostCommandLog} from "../../support/swarm/hostCommandLog";
+import {DESKTOP_WINDOW, reportHostWindow} from "../../support/swarm/hostWindow";
 import {settingsMenuOpen} from "../../support/swarm/pauseChecks";
 
 function hudRootEnabled(world: DebugWorld): boolean {
@@ -33,6 +34,7 @@ async function startPadWorld(): Promise<{world: DebugWorld, driver: SwarmDriver,
     await startCellsDemo(world, new AnsiCellPresenter(terminal), SWARM_PROJECT);
     const hostCommands = new SwarmHostCommandLog();
     hostCommands.install(world);
+    reportHostWindow(world, DESKTOP_WINDOW);
     const driver = new SwarmDriver(world, () => {
         screen.write(terminal.text());
         terminal.clear();
