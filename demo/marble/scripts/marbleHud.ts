@@ -7,10 +7,11 @@ import {TextColor} from "@jsengine/engine/rendering";
 import {formatHudText, UiText} from "@jsengine/engine/ui";
 import {BannerText, StatusText} from "./components";
 import {hintTextFor} from "./controlHints";
-import {LEVEL_NUMBER_OFFSET, secondsText} from "./levels";
+import {FIRST_LEVEL_INDEX, LEVEL_NUMBER_OFFSET, secondsText} from "./levels";
 import {MarbleFlowSystem} from "./marbleFlow";
 import {runningFalls, runningTotalMs} from "./marathon";
 import {MarathonStatusText} from "./menuComponents";
+import {marbleProgressOf} from "./progress";
 import {BannerTone, MarbleConfig, MarbleMarathon, MarblePhase, MarbleState} from "../generated/config";
 
 const NO_BANNER = "";
@@ -44,11 +45,16 @@ function bannerColorOf(state: MarbleState, config: MarbleConfig): TextColor {
     return state.bannerTone === BannerTone.Behind ? config.ghostRace.behindColor : config.bannerColor;
 }
 
-function bannerOf(state: MarbleState, config: MarbleConfig, device: InputDevice): string {
+function openingLineOf(state: MarbleState, config: MarbleConfig, device: InputDevice, clearedLevels: number): string {
+    if (state.levelIndex === FIRST_LEVEL_INDEX || clearedLevels === NO_COUNT) return hintTextFor(config.hints.start, device);
+    return config.levels[state.levelIndex]?.intro ?? NO_BANNER;
+}
+
+function bannerOf(state: MarbleState, config: MarbleConfig, device: InputDevice, clearedLevels: number): string {
     if (finishSplitShown(state)) return state.bannerRemainingMs > NO_TIME_MS ? state.bannerText : NO_BANNER;
     if (state.phase !== MarblePhase.Playing || state.paused) return NO_BANNER;
     if (state.bannerRemainingMs > NO_TIME_MS) return state.bannerText;
-    return state.elapsedMs === NO_TIME_MS ? hintTextFor(config.hints.start, device) : NO_BANNER;
+    return state.elapsedMs === NO_TIME_MS ? openingLineOf(state, config, device, clearedLevels) : NO_BANNER;
 }
 
 function marathonShownIn(marathonOrNone: MarbleMarathon | undefined, state: MarbleState): marathonOrNone is MarbleMarathon {
@@ -94,7 +100,8 @@ export class MarbleHudSystem extends System {
     onUpdate(): void {
         const config = this.world.resources.get(MarbleConfig), state = this.world.resources.get(MarbleState);
         this.write(this.statuses, this.statusTextOf(state, config), TextColor.DEFAULT, this.writeText);
-        this.write(this.banners, bannerOf(state, config, lastInputDeviceOf(this.world)), bannerColorOf(state, config), this.writeBanner);
+        const clearedLevels = marbleProgressOf(this.world).data.records.size;
+        this.write(this.banners, bannerOf(state, config, lastInputDeviceOf(this.world), clearedLevels), bannerColorOf(state, config), this.writeBanner);
         this.write(this.marathonStatuses, this.marathonTextOf(this.world.resources.tryGet(MarbleMarathon), state, config), TextColor.DEFAULT, this.writeText);
     }
 
