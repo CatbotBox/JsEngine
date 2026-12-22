@@ -26,6 +26,9 @@ export const MarbleMenuAction = {
     RestartMarathon: "restartMarathon",
     ConfirmAbandon: "confirmAbandon",
     CancelAbandon: "cancelAbandon",
+    Play: "play",
+    OpenLevels: "openLevels",
+    CloseLevels: "closeLevels",
 } as const;
 
 export type MarbleMenuAction = typeof MarbleMenuAction[keyof typeof MarbleMenuAction];
@@ -112,6 +115,13 @@ export class ResultText extends Component {
     public line: ResultLine = ResultLine.Level;
 }
 
+export const TitlePage = {
+    Front: "front",
+    Levels: "levels",
+} as const;
+
+export type TitlePage = typeof TitlePage[keyof typeof TitlePage];
+
 export const NO_PROGRESS_SHOWN = -1;
 export const NO_SET_CHOSEN = -1;
 
@@ -122,6 +132,14 @@ export class LevelSelect extends Component {
     public focusPlaced = false;
     public setIndex: Int = NO_SET_CHOSEN;
     public shownSetIndex: Int = NO_SET_CHOSEN;
+    public page: TitlePage = TitlePage.Front;
+    public pageChosen = false;
+}
+
+export class TitlePageBody extends Component {
+    public static readonly category = MARBLE_CATEGORY;
+
+    public page: TitlePage = TitlePage.Front;
 }
 
 export class LevelSlot extends Component {
@@ -146,6 +164,10 @@ export class GemTotalText extends Component {
 }
 
 export class LevelDetailText extends Component {
+    public static readonly category = MARBLE_CATEGORY;
+}
+
+export class FrontDetailText extends Component {
     public static readonly category = MARBLE_CATEGORY;
 }
 

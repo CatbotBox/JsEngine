@@ -10,7 +10,7 @@ import {LocalPosition, LocalRotation} from "../../../src/engine/translation";
 import {SceneLoader} from "../../../src/engine/scene";
 import {NOT_IN_TREE, UiFocus, UiInteractable, UiRect, UiText, UiTreeIndex} from "../../../src/engine/ui";
 import {BannerText, CheckpointMarker, Marble, MovingPlatform} from "../../../demo/marble/scripts/components";
-import {LevelSelect, LevelSetHeading, MarbleMenuAction, MarbleMenuButton} from "../../../demo/marble/scripts/menuComponents";
+import {LevelSelect, LevelSetHeading, MarbleMenuAction, MarbleMenuButton, TitlePage} from "../../../demo/marble/scripts/menuComponents";
 import {SweeperArm} from "../../../demo/marble/scripts/pieceComponents";
 import {marbleSceneLoading} from "../../../demo/marble/scripts/sceneFlow";
 import {MarbleConfig, MarblePhase, MarbleState} from "../../../demo/marble/generated/config";
@@ -50,6 +50,7 @@ const STICK_LIMIT = 1;
 const STICK_AT_REST = 0;
 const BELOW_ANY_LEVEL_UNITS = -100;
 const CELEBRATION_OVER_MS = 0;
+const NO_TITLE_PAGE: TitlePage | undefined = undefined;
 
 export const SteerInput = {
     Keys: "keys",
@@ -205,7 +206,34 @@ export class MarbleDriver {
         return this.levelLoaded();
     }
 
+    public titlePage(): TitlePage | undefined {
+        let page = NO_TITLE_PAGE;
+        new EntityQuery(this.world, [LevelSelect]).stream({read: {select: LevelSelect}}).consume(row => {
+            page = row.select.page;
+        });
+        return page;
+    }
+
+    public focusButton(action: MarbleMenuAction): void {
+        this.world.resources.get(UiFocus).focus(this.button(action));
+        this.step();
+    }
+
+    public openLevelsPage(): boolean {
+        if (this.titlePage() === TitlePage.Levels) return true;
+        this.focusButton(MarbleMenuAction.OpenLevels);
+        this.press(Key.Enter);
+        return this.titlePage() === TitlePage.Levels;
+    }
+
+    public openFrontPage(): boolean {
+        if (this.titlePage() === TitlePage.Front) return true;
+        this.press(Key.Escape);
+        return this.titlePage() === TitlePage.Front;
+    }
+
     public showLevelRow(levelIndex: number): boolean {
+        if (!this.openLevelsPage()) return false;
         for (let page = FIRST_PAGE; page < this.config.levelSets.length && this.button(MarbleMenuAction.StartLevel, levelIndex) === NULL_ENTITY; page++) this.press(Key.Right);
         return this.button(MarbleMenuAction.StartLevel, levelIndex) !== NULL_ENTITY;
     }

@@ -12,6 +12,7 @@ export const ControlHintKind = {
     Results: "results",
     Settings: "settings",
     Title: "title",
+    Levels: "levels",
     Records: "records",
     Panel: "panel",
     Interstitial: "interstitial",

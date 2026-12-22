@@ -6,7 +6,7 @@ import {MarbleMarathon, MarbleMedal, MarblePhase} from "../../../demo/marble/gen
 import type {MarbleConfig} from "../../../demo/marble/generated/config";
 import {LEVEL_NUMBER_OFFSET, secondsText} from "../../../demo/marble/scripts/levels";
 import {runningFalls, runningTotalMs} from "../../../demo/marble/scripts/marathon";
-import {MarbleMenuAction} from "../../../demo/marble/scripts/menuComponents";
+import {MarbleMenuAction, TitlePage} from "../../../demo/marble/scripts/menuComponents";
 import {marbleProgressOf, medalFor} from "../../../demo/marble/scripts/progress";
 import {noProgress, PROGRESS_DOCUMENT} from "../../../demo/marble/scripts/saveDocument";
 import type {LevelRecord} from "../../../demo/marble/scripts/saveDocument";
@@ -117,7 +117,8 @@ async function checkLock(): Promise<void> {
     driver.release();
     driver.awaitResults();
     driver.press(Key.Enter);
-    expect(await driver.titleLoaded(), "Level select returns to the title");
+    expect(await driver.titleLoaded() && driver.titlePage() === TitlePage.Levels, "Level select returns to the Levels page");
+    expect(driver.openFrontPage(), "Esc goes back to the front page");
     focus(session, MarbleMenuAction.StartMarathon);
     expect(session.screen().includes(formatHudText(texts.detailText, {count})), "the marathon unlocks once every level is cleared");
     session.world.stop();
@@ -200,7 +201,7 @@ async function checkFullMarathon(): Promise<void> {
     expect(ghostsUpdated, "every level's race ghost comes from the marathon");
     driver.press(Key.Enter);
     expect(await driver.titleLoaded() && !marathonOf(world).active, "Level select ends the marathon on the title");
-    focus(session, MarbleMenuAction.StartMarathon);
+    expect(driver.titlePage() === TitlePage.Front && driver.focusedButton()?.action === MarbleMenuAction.StartMarathon, `the title comes back on the front page with Marathon focused (${driver.focusedButton()?.action})`);
     expect(session.screen().includes(formatHudText(texts.bestDetailText, {count: config.levels.length, time: secondsText(finishedMs)})), "the title shows the best marathon total");
     session.world.stop();
 }
@@ -253,6 +254,7 @@ async function checkPauseRestartAndAbandon(): Promise<void> {
     focus(session, MarbleMenuAction.ConfirmAbandon);
     driver.press(Key.Enter);
     expect(await driver.titleLoaded() && !marathonOf(world).active, "Abandon returns to the title and ends the marathon");
+    expect(driver.titlePage() === TitlePage.Front && driver.focusedButton()?.action === MarbleMenuAction.StartMarathon, `the title comes back on the front page with Marathon focused (${driver.focusedButton()?.action})`);
     expect(marbleProgressOf(world).data.marathonRuns.length === NO_MARATHONS && marbleProgressOf(world).data.stats.marathonsFinished === NO_MARATHONS, "an abandoned marathon saves no total");
     session.world.stop();
 }
