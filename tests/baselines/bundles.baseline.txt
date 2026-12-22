@@ -1,5 +1,5 @@
 recorded with bun 1.4.4
-demo/2d terminal cells main: 320 modules, 347533 bytes minified
+demo/2d terminal cells main: 321 modules, 347561 bytes minified
   demo/2d/backend/cells/demo2dCellsControlsSystem.ts
   demo/2d/generated/blueprints/playerMovement.ts
   demo/2d/generated/config.ts
@@ -143,6 +143,7 @@ demo/2d terminal cells main: 320 modules, 347533 bytes minified
   src/engine/platform/paths.ts
   src/engine/platform/platform.ts
   src/engine/platform/quitHolds.ts
+  src/engine/platform/taskYield.ts
   src/engine/platform/timerFrameScheduler.ts
   src/engine/project/assetFiles.ts
   src/engine/project/projectManifest.ts
@@ -362,7 +363,7 @@ demo/2d web cells page: 35 modules, 43034 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/2d web cells worker: 310 modules, 341461 bytes minified
+demo/2d web cells worker: 314 modules, 344324 bytes minified
   demo/2d/backend/cells/demo2dCellsControlsSystem.ts
   demo/2d/generated/blueprints/playerMovement.ts
   demo/2d/generated/config.ts
@@ -500,11 +501,14 @@ demo/2d web cells worker: 310 modules, 341461 bytes minified
   src/engine/motion/motionSystem.ts
   src/engine/physics/afterPhysicsSystemGroup.ts
   src/engine/platform/directoryFileSource.ts
+  src/engine/platform/frameCap.ts
   src/engine/platform/framePacing.ts
   src/engine/platform/paths.ts
   src/engine/platform/platform.ts
   src/engine/platform/quitHolds.ts
+  src/engine/platform/taskYield.ts
   src/engine/platform/timerFrameScheduler.ts
+  src/engine/platform/triggeredFrameScheduler.ts
   src/engine/project/assetFiles.ts
   src/engine/project/projectManifest.ts
   src/engine/project/projectSchemas.ts
@@ -589,6 +593,7 @@ demo/2d web cells worker: 310 modules, 341461 bytes minified
   src/engine/scene/schemaEntries.ts
   src/engine/scene/schemas.ts
   src/engine/scene/unregisteredType.ts
+  src/engine/tasks/runOptions.ts
   src/engine/translation/children.ts
   src/engine/translation/childrenLists.ts
   src/engine/translation/hierarchySyncSystem.ts
@@ -709,7 +714,7 @@ demo/2d web pixels page: 35 modules, 36570 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/2d web pixels worker: 327 modules, 357457 bytes minified
+demo/2d web pixels worker: 331 modules, 360320 bytes minified
   demo/2d/generated/blueprints/playerMovement.ts
   demo/2d/generated/config.ts
   demo/2d/generated/game.ts
@@ -857,11 +862,14 @@ demo/2d web pixels worker: 327 modules, 357457 bytes minified
   src/engine/motion/motionSystem.ts
   src/engine/physics/afterPhysicsSystemGroup.ts
   src/engine/platform/directoryFileSource.ts
+  src/engine/platform/frameCap.ts
   src/engine/platform/framePacing.ts
   src/engine/platform/paths.ts
   src/engine/platform/platform.ts
   src/engine/platform/quitHolds.ts
+  src/engine/platform/taskYield.ts
   src/engine/platform/timerFrameScheduler.ts
+  src/engine/platform/triggeredFrameScheduler.ts
   src/engine/project/assetFiles.ts
   src/engine/project/projectManifest.ts
   src/engine/project/projectSchemas.ts
@@ -949,6 +957,7 @@ demo/2d web pixels worker: 327 modules, 357457 bytes minified
   src/engine/scene/schemaEntries.ts
   src/engine/scene/schemas.ts
   src/engine/scene/unregisteredType.ts
+  src/engine/tasks/runOptions.ts
   src/engine/translation/children.ts
   src/engine/translation/childrenLists.ts
   src/engine/translation/hierarchySyncSystem.ts
@@ -1074,7 +1083,7 @@ demo/2d web gpu page: 36 modules, 38187 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/2d web gpu worker: 384 modules, 450740 bytes minified
+demo/2d web gpu worker: 388 modules, 453603 bytes minified
   demo/2d/generated/blueprints/playerMovement.ts
   demo/2d/generated/config.ts
   demo/2d/generated/game.ts
@@ -1267,11 +1276,14 @@ demo/2d web gpu worker: 384 modules, 450740 bytes minified
   src/engine/motion/motionSystem.ts
   src/engine/physics/afterPhysicsSystemGroup.ts
   src/engine/platform/directoryFileSource.ts
+  src/engine/platform/frameCap.ts
   src/engine/platform/framePacing.ts
   src/engine/platform/paths.ts
   src/engine/platform/platform.ts
   src/engine/platform/quitHolds.ts
+  src/engine/platform/taskYield.ts
   src/engine/platform/timerFrameScheduler.ts
+  src/engine/platform/triggeredFrameScheduler.ts
   src/engine/project/assetFiles.ts
   src/engine/project/projectManifest.ts
   src/engine/project/projectSchemas.ts
@@ -1361,6 +1373,7 @@ demo/2d web gpu worker: 384 modules, 450740 bytes minified
   src/engine/scene/schemaEntries.ts
   src/engine/scene/schemas.ts
   src/engine/scene/unregisteredType.ts
+  src/engine/tasks/runOptions.ts
   src/engine/translation/children.ts
   src/engine/translation/childrenLists.ts
   src/engine/translation/hierarchySyncSystem.ts
@@ -1459,7 +1472,7 @@ demo/2d web gpu worker: 384 modules, 450740 bytes minified
   src/hosts/web/worldWorker.ts
   src/hosts/web/worldWorkerPlatform.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/3d terminal cells main: 424 modules, 522425 bytes minified
+demo/3d terminal cells main: 425 modules, 522451 bytes minified
   demo/3d/backend/cells/demo3dCellsControlsSystem.ts
   demo/3d/generated/config.ts
   demo/3d/generated/game.ts
@@ -1677,6 +1690,7 @@ demo/3d terminal cells main: 424 modules, 522425 bytes minified
   src/engine/platform/paths.ts
   src/engine/platform/platform.ts
   src/engine/platform/quitHolds.ts
+  src/engine/platform/taskYield.ts
   src/engine/platform/timerFrameScheduler.ts
   src/engine/project/assetFiles.ts
   src/engine/project/projectManifest.ts
@@ -1917,7 +1931,7 @@ demo/3d web cells page: 26 modules, 36374 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/3d web cells worker: 413 modules, 515941 bytes minified
+demo/3d web cells worker: 417 modules, 518804 bytes minified
   demo/3d/backend/cells/demo3dCellsControlsSystem.ts
   demo/3d/generated/config.ts
   demo/3d/generated/game.ts
@@ -2129,11 +2143,14 @@ demo/3d web cells worker: 413 modules, 515941 bytes minified
   src/engine/physics/trigger.ts
   src/engine/physics/velocityIntegrationSystem.ts
   src/engine/platform/directoryFileSource.ts
+  src/engine/platform/frameCap.ts
   src/engine/platform/framePacing.ts
   src/engine/platform/paths.ts
   src/engine/platform/platform.ts
   src/engine/platform/quitHolds.ts
+  src/engine/platform/taskYield.ts
   src/engine/platform/timerFrameScheduler.ts
+  src/engine/platform/triggeredFrameScheduler.ts
   src/engine/project/assetFiles.ts
   src/engine/project/projectManifest.ts
   src/engine/project/projectSchemas.ts
@@ -2246,6 +2263,7 @@ demo/3d web cells worker: 413 modules, 515941 bytes minified
   src/engine/scene/schemaEntries.ts
   src/engine/scene/schemas.ts
   src/engine/scene/unregisteredType.ts
+  src/engine/tasks/runOptions.ts
   src/engine/translation/children.ts
   src/engine/translation/childrenLists.ts
   src/engine/translation/eulerAngles.ts
@@ -2358,7 +2376,7 @@ demo/3d web pixels page: 26 modules, 29911 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/3d web pixels worker: 430 modules, 531469 bytes minified
+demo/3d web pixels worker: 434 modules, 534332 bytes minified
   demo/3d/backend/pixels/demo3dPixelsControlsSystem.ts
   demo/3d/generated/config.ts
   demo/3d/generated/game.ts
@@ -2580,11 +2598,14 @@ demo/3d web pixels worker: 430 modules, 531469 bytes minified
   src/engine/physics/trigger.ts
   src/engine/physics/velocityIntegrationSystem.ts
   src/engine/platform/directoryFileSource.ts
+  src/engine/platform/frameCap.ts
   src/engine/platform/framePacing.ts
   src/engine/platform/paths.ts
   src/engine/platform/platform.ts
   src/engine/platform/quitHolds.ts
+  src/engine/platform/taskYield.ts
   src/engine/platform/timerFrameScheduler.ts
+  src/engine/platform/triggeredFrameScheduler.ts
   src/engine/project/assetFiles.ts
   src/engine/project/projectManifest.ts
   src/engine/project/projectSchemas.ts
@@ -2700,6 +2721,7 @@ demo/3d web pixels worker: 430 modules, 531469 bytes minified
   src/engine/scene/schemaEntries.ts
   src/engine/scene/schemas.ts
   src/engine/scene/unregisteredType.ts
+  src/engine/tasks/runOptions.ts
   src/engine/translation/children.ts
   src/engine/translation/childrenLists.ts
   src/engine/translation/eulerAngles.ts
@@ -2817,7 +2839,7 @@ demo/3d web gpu page: 27 modules, 31534 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/3d web gpu worker: 495 modules, 638896 bytes minified
+demo/3d web gpu worker: 499 modules, 641767 bytes minified
   demo/3d/backend/gpu/demo3dGpuControlsSystem.ts
   demo/3d/backend/gpu/gpuSettingChoices.ts
   demo/3d/backend/gpu/gpuSurfaceShaders.ts
@@ -3100,11 +3122,14 @@ demo/3d web gpu worker: 495 modules, 638896 bytes minified
   src/engine/physics/trigger.ts
   src/engine/physics/velocityIntegrationSystem.ts
   src/engine/platform/directoryFileSource.ts
+  src/engine/platform/frameCap.ts
   src/engine/platform/framePacing.ts
   src/engine/platform/paths.ts
   src/engine/platform/platform.ts
   src/engine/platform/quitHolds.ts
+  src/engine/platform/taskYield.ts
   src/engine/platform/timerFrameScheduler.ts
+  src/engine/platform/triggeredFrameScheduler.ts
   src/engine/project/assetFiles.ts
   src/engine/project/projectManifest.ts
   src/engine/project/projectSchemas.ts
@@ -3214,6 +3239,7 @@ demo/3d web gpu worker: 495 modules, 638896 bytes minified
   src/engine/scene/schemaEntries.ts
   src/engine/scene/schemas.ts
   src/engine/scene/unregisteredType.ts
+  src/engine/tasks/runOptions.ts
   src/engine/translation/children.ts
   src/engine/translation/childrenLists.ts
   src/engine/translation/eulerAngles.ts
@@ -3313,7 +3339,7 @@ demo/3d web gpu worker: 495 modules, 638896 bytes minified
   src/hosts/web/worldWorker.ts
   src/hosts/web/worldWorkerPlatform.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/swarm terminal cells main: 755 modules, 879320 bytes minified
+demo/swarm terminal cells main: 756 modules, 879458 bytes minified
   demo/swarm/generated/config.ts
   demo/swarm/generated/game.ts
   demo/swarm/generated/inputActions.ts
@@ -3749,6 +3775,7 @@ demo/swarm terminal cells main: 755 modules, 879320 bytes minified
   src/engine/platform/paths.ts
   src/engine/platform/platform.ts
   src/engine/platform/quitHolds.ts
+  src/engine/platform/taskYield.ts
   src/engine/platform/timerFrameScheduler.ts
   src/engine/project/assetFiles.ts
   src/engine/project/projectManifest.ts
@@ -4135,7 +4162,7 @@ demo/swarm web cells page: 59 modules, 74944 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/swarm web cells worker: 743 modules, 870335 bytes minified
+demo/swarm web cells worker: 746 modules, 873197 bytes minified
   demo/swarm/generated/config.ts
   demo/swarm/generated/game.ts
   demo/swarm/generated/inputActions.ts
@@ -4565,11 +4592,14 @@ demo/swarm web cells worker: 743 modules, 870335 bytes minified
   src/engine/physics/trigger.ts
   src/engine/platform/directoryFileSource.ts
   src/engine/platform/fileSafeName.ts
+  src/engine/platform/frameCap.ts
   src/engine/platform/framePacing.ts
   src/engine/platform/paths.ts
   src/engine/platform/platform.ts
   src/engine/platform/quitHolds.ts
+  src/engine/platform/taskYield.ts
   src/engine/platform/timerFrameScheduler.ts
+  src/engine/platform/triggeredFrameScheduler.ts
   src/engine/project/assetFiles.ts
   src/engine/project/projectManifest.ts
   src/engine/project/projectSchemas.ts
@@ -4939,7 +4969,7 @@ demo/swarm web pixels page: 59 modules, 68465 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/swarm web pixels worker: 773 modules, 894297 bytes minified
+demo/swarm web pixels worker: 776 modules, 897159 bytes minified
   demo/swarm/backend/pixels/swarmPixelsArenaFitSystem.ts
   demo/swarm/generated/config.ts
   demo/swarm/generated/game.ts
@@ -5384,11 +5414,14 @@ demo/swarm web pixels worker: 773 modules, 894297 bytes minified
   src/engine/physics/trigger.ts
   src/engine/platform/directoryFileSource.ts
   src/engine/platform/fileSafeName.ts
+  src/engine/platform/frameCap.ts
   src/engine/platform/framePacing.ts
   src/engine/platform/paths.ts
   src/engine/platform/platform.ts
   src/engine/platform/quitHolds.ts
+  src/engine/platform/taskYield.ts
   src/engine/platform/timerFrameScheduler.ts
+  src/engine/platform/triggeredFrameScheduler.ts
   src/engine/project/assetFiles.ts
   src/engine/project/projectManifest.ts
   src/engine/project/projectSchemas.ts
@@ -5774,7 +5807,7 @@ demo/swarm web gpu page: 60 modules, 70085 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/swarm web gpu worker: 829 modules, 988799 bytes minified
+demo/swarm web gpu worker: 832 modules, 991666 bytes minified
   demo/swarm/backend/gpu/swarmGpuArenaFitSystem.ts
   demo/swarm/generated/config.ts
   demo/swarm/generated/game.ts
@@ -6263,11 +6296,14 @@ demo/swarm web gpu worker: 829 modules, 988799 bytes minified
   src/engine/physics/trigger.ts
   src/engine/platform/directoryFileSource.ts
   src/engine/platform/fileSafeName.ts
+  src/engine/platform/frameCap.ts
   src/engine/platform/framePacing.ts
   src/engine/platform/paths.ts
   src/engine/platform/platform.ts
   src/engine/platform/quitHolds.ts
+  src/engine/platform/taskYield.ts
   src/engine/platform/timerFrameScheduler.ts
+  src/engine/platform/triggeredFrameScheduler.ts
   src/engine/project/assetFiles.ts
   src/engine/project/projectManifest.ts
   src/engine/project/projectSchemas.ts
@@ -6604,7 +6640,7 @@ demo/swarm web gpu worker: 829 modules, 988799 bytes minified
   src/hosts/web/worldWorker.ts
   src/hosts/web/worldWorkerPlatform.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/widgets terminal cells main: 652 modules, 683254 bytes minified
+demo/widgets terminal cells main: 653 modules, 683280 bytes minified
   demo/widgets/generated/blueprints/galleryOpacitySlider.ts
   demo/widgets/generated/blueprints/galleryTweenButton.ts
   demo/widgets/generated/game.ts
@@ -6774,6 +6810,7 @@ demo/widgets terminal cells main: 652 modules, 683254 bytes minified
   src/engine/platform/paths.ts
   src/engine/platform/platform.ts
   src/engine/platform/quitHolds.ts
+  src/engine/platform/taskYield.ts
   src/engine/platform/timerFrameScheduler.ts
   src/engine/project/assetFiles.ts
   src/engine/project/projectManifest.ts
@@ -7298,7 +7335,7 @@ demo/widgets web cells page: 34 modules, 46187 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/widgets web cells worker: 642 modules, 676721 bytes minified
+demo/widgets web cells worker: 646 modules, 679610 bytes minified
   demo/widgets/generated/blueprints/galleryOpacitySlider.ts
   demo/widgets/generated/blueprints/galleryTweenButton.ts
   demo/widgets/generated/game.ts
@@ -7462,11 +7499,14 @@ demo/widgets web cells worker: 642 modules, 676721 bytes minified
   src/engine/motion/motionSystem.ts
   src/engine/physics/afterPhysicsSystemGroup.ts
   src/engine/platform/directoryFileSource.ts
+  src/engine/platform/frameCap.ts
   src/engine/platform/framePacing.ts
   src/engine/platform/paths.ts
   src/engine/platform/platform.ts
   src/engine/platform/quitHolds.ts
+  src/engine/platform/taskYield.ts
   src/engine/platform/timerFrameScheduler.ts
+  src/engine/platform/triggeredFrameScheduler.ts
   src/engine/project/assetFiles.ts
   src/engine/project/projectManifest.ts
   src/engine/project/projectSchemas.ts
@@ -7548,6 +7588,7 @@ demo/widgets web cells worker: 642 modules, 676721 bytes minified
   src/engine/scene/schemaEntries.ts
   src/engine/scene/schemas.ts
   src/engine/scene/unregisteredType.ts
+  src/engine/tasks/runOptions.ts
   src/engine/translation/children.ts
   src/engine/translation/childrenLists.ts
   src/engine/translation/hierarchy.ts
@@ -7976,7 +8017,7 @@ demo/widgets web pixels page: 34 modules, 39723 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/widgets web pixels worker: 670 modules, 700231 bytes minified
+demo/widgets web pixels worker: 674 modules, 703120 bytes minified
   demo/widgets/generated/blueprints/galleryOpacitySlider.ts
   demo/widgets/generated/blueprints/galleryTweenButton.ts
   demo/widgets/generated/game.ts
@@ -8153,11 +8194,14 @@ demo/widgets web pixels worker: 670 modules, 700231 bytes minified
   src/engine/motion/motionSystem.ts
   src/engine/physics/afterPhysicsSystemGroup.ts
   src/engine/platform/directoryFileSource.ts
+  src/engine/platform/frameCap.ts
   src/engine/platform/framePacing.ts
   src/engine/platform/paths.ts
   src/engine/platform/platform.ts
   src/engine/platform/quitHolds.ts
+  src/engine/platform/taskYield.ts
   src/engine/platform/timerFrameScheduler.ts
+  src/engine/platform/triggeredFrameScheduler.ts
   src/engine/project/assetFiles.ts
   src/engine/project/projectManifest.ts
   src/engine/project/projectSchemas.ts
@@ -8242,6 +8286,7 @@ demo/widgets web pixels worker: 670 modules, 700231 bytes minified
   src/engine/scene/schemaEntries.ts
   src/engine/scene/schemas.ts
   src/engine/scene/unregisteredType.ts
+  src/engine/tasks/runOptions.ts
   src/engine/translation/children.ts
   src/engine/translation/childrenLists.ts
   src/engine/translation/hierarchy.ts
@@ -8683,7 +8728,7 @@ demo/widgets web gpu page: 35 modules, 41344 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/widgets web gpu worker: 716 modules, 780649 bytes minified
+demo/widgets web gpu worker: 720 modules, 783538 bytes minified
   demo/widgets/generated/blueprints/galleryOpacitySlider.ts
   demo/widgets/generated/blueprints/galleryTweenButton.ts
   demo/widgets/generated/game.ts
@@ -8897,11 +8942,14 @@ demo/widgets web gpu worker: 716 modules, 780649 bytes minified
   src/engine/motion/motionSystem.ts
   src/engine/physics/afterPhysicsSystemGroup.ts
   src/engine/platform/directoryFileSource.ts
+  src/engine/platform/frameCap.ts
   src/engine/platform/framePacing.ts
   src/engine/platform/paths.ts
   src/engine/platform/platform.ts
   src/engine/platform/quitHolds.ts
+  src/engine/platform/taskYield.ts
   src/engine/platform/timerFrameScheduler.ts
+  src/engine/platform/triggeredFrameScheduler.ts
   src/engine/project/assetFiles.ts
   src/engine/project/projectManifest.ts
   src/engine/project/projectSchemas.ts
@@ -8989,6 +9037,7 @@ demo/widgets web gpu worker: 716 modules, 780649 bytes minified
   src/engine/scene/schemaEntries.ts
   src/engine/scene/schemas.ts
   src/engine/scene/unregisteredType.ts
+  src/engine/tasks/runOptions.ts
   src/engine/translation/children.ts
   src/engine/translation/childrenLists.ts
   src/engine/translation/hierarchy.ts
@@ -9400,7 +9449,7 @@ demo/widgets web gpu worker: 716 modules, 780649 bytes minified
   src/hosts/web/worldWorker.ts
   src/hosts/web/worldWorkerPlatform.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/audio terminal cells main: 291 modules, 337453 bytes minified
+demo/audio terminal cells main: 292 modules, 337481 bytes minified
   demo/audio/generated/game.ts
   demo/audio/generated/main.terminal.ts
   demo/audio/generated/schemas.cells.ts
@@ -9518,6 +9567,7 @@ demo/audio terminal cells main: 291 modules, 337453 bytes minified
   src/engine/platform/paths.ts
   src/engine/platform/platform.ts
   src/engine/platform/quitHolds.ts
+  src/engine/platform/taskYield.ts
   src/engine/platform/timerFrameScheduler.ts
   src/engine/project/assetFiles.ts
   src/engine/project/projectManifest.ts
@@ -9733,7 +9783,7 @@ demo/audio web cells page: 34 modules, 46183 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/audio web cells worker: 281 modules, 331460 bytes minified
+demo/audio web cells worker: 285 modules, 334323 bytes minified
   demo/audio/generated/game.ts
   demo/audio/generated/main.web-cells.worker.ts
   demo/audio/generated/schemas.cells.ts
@@ -9845,11 +9895,14 @@ demo/audio web cells worker: 281 modules, 331460 bytes minified
   src/engine/math/units.ts
   src/engine/physics/afterPhysicsSystemGroup.ts
   src/engine/platform/directoryFileSource.ts
+  src/engine/platform/frameCap.ts
   src/engine/platform/framePacing.ts
   src/engine/platform/paths.ts
   src/engine/platform/platform.ts
   src/engine/platform/quitHolds.ts
+  src/engine/platform/taskYield.ts
   src/engine/platform/timerFrameScheduler.ts
+  src/engine/platform/triggeredFrameScheduler.ts
   src/engine/project/assetFiles.ts
   src/engine/project/projectManifest.ts
   src/engine/project/projectSchemas.ts
@@ -9932,6 +9985,7 @@ demo/audio web cells worker: 281 modules, 331460 bytes minified
   src/engine/scene/schemaEntries.ts
   src/engine/scene/schemas.ts
   src/engine/scene/unregisteredType.ts
+  src/engine/tasks/runOptions.ts
   src/engine/translation/children.ts
   src/engine/translation/childrenLists.ts
   src/engine/translation/hierarchySyncSystem.ts
@@ -10050,7 +10104,7 @@ demo/audio web pixels page: 34 modules, 39719 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/audio web pixels worker: 299 modules, 347766 bytes minified
+demo/audio web pixels worker: 303 modules, 350629 bytes minified
   demo/audio/generated/game.ts
   demo/audio/generated/main.web-pixels.worker.ts
   demo/audio/generated/schemas.pixels.ts
@@ -10173,11 +10227,14 @@ demo/audio web pixels worker: 299 modules, 347766 bytes minified
   src/engine/math/units.ts
   src/engine/physics/afterPhysicsSystemGroup.ts
   src/engine/platform/directoryFileSource.ts
+  src/engine/platform/frameCap.ts
   src/engine/platform/framePacing.ts
   src/engine/platform/paths.ts
   src/engine/platform/platform.ts
   src/engine/platform/quitHolds.ts
+  src/engine/platform/taskYield.ts
   src/engine/platform/timerFrameScheduler.ts
+  src/engine/platform/triggeredFrameScheduler.ts
   src/engine/project/assetFiles.ts
   src/engine/project/projectManifest.ts
   src/engine/project/projectSchemas.ts
@@ -10263,6 +10320,7 @@ demo/audio web pixels worker: 299 modules, 347766 bytes minified
   src/engine/scene/schemaEntries.ts
   src/engine/scene/schemas.ts
   src/engine/scene/unregisteredType.ts
+  src/engine/tasks/runOptions.ts
   src/engine/translation/children.ts
   src/engine/translation/childrenLists.ts
   src/engine/translation/hierarchySyncSystem.ts
@@ -10386,7 +10444,7 @@ demo/audio web gpu page: 35 modules, 41338 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/audio web gpu worker: 357 modules, 441299 bytes minified
+demo/audio web gpu worker: 361 modules, 444162 bytes minified
   demo/audio/generated/game.ts
   demo/audio/generated/main.web-gpu.worker.ts
   demo/audio/generated/schemas.gpu.ts
@@ -10554,11 +10612,14 @@ demo/audio web gpu worker: 357 modules, 441299 bytes minified
   src/engine/math/units.ts
   src/engine/physics/afterPhysicsSystemGroup.ts
   src/engine/platform/directoryFileSource.ts
+  src/engine/platform/frameCap.ts
   src/engine/platform/framePacing.ts
   src/engine/platform/paths.ts
   src/engine/platform/platform.ts
   src/engine/platform/quitHolds.ts
+  src/engine/platform/taskYield.ts
   src/engine/platform/timerFrameScheduler.ts
+  src/engine/platform/triggeredFrameScheduler.ts
   src/engine/project/assetFiles.ts
   src/engine/project/projectManifest.ts
   src/engine/project/projectSchemas.ts
@@ -10647,6 +10708,7 @@ demo/audio web gpu worker: 357 modules, 441299 bytes minified
   src/engine/scene/schemaEntries.ts
   src/engine/scene/schemas.ts
   src/engine/scene/unregisteredType.ts
+  src/engine/tasks/runOptions.ts
   src/engine/translation/children.ts
   src/engine/translation/childrenLists.ts
   src/engine/translation/hierarchySyncSystem.ts
@@ -10744,7 +10806,7 @@ demo/audio web gpu worker: 357 modules, 441299 bytes minified
   src/hosts/web/worldWorker.ts
   src/hosts/web/worldWorkerPlatform.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/marble terminal cells main: 613 modules, 764140 bytes minified
+demo/marble terminal cells main: 614 modules, 764278 bytes minified
   demo/marble/generated/config.ts
   demo/marble/generated/game.ts
   demo/marble/generated/inputActions.ts
@@ -11069,6 +11131,7 @@ demo/marble terminal cells main: 613 modules, 764140 bytes minified
   src/engine/platform/paths.ts
   src/engine/platform/platform.ts
   src/engine/platform/quitHolds.ts
+  src/engine/platform/taskYield.ts
   src/engine/platform/timerFrameScheduler.ts
   src/engine/project/assetFiles.ts
   src/engine/project/projectManifest.ts
@@ -11424,7 +11487,7 @@ demo/marble web cells page: 59 modules, 74951 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/marble web cells worker: 605 modules, 759502 bytes minified
+demo/marble web cells worker: 608 modules, 762354 bytes minified
   demo/marble/generated/config.ts
   demo/marble/generated/game.ts
   demo/marble/generated/inputActions.ts
@@ -11743,11 +11806,14 @@ demo/marble web cells worker: 605 modules, 759502 bytes minified
   src/engine/physics/velocityIntegrationSystem.ts
   src/engine/platform/directoryFileSource.ts
   src/engine/platform/fileSafeName.ts
+  src/engine/platform/frameCap.ts
   src/engine/platform/framePacing.ts
   src/engine/platform/paths.ts
   src/engine/platform/platform.ts
   src/engine/platform/quitHolds.ts
+  src/engine/platform/taskYield.ts
   src/engine/platform/timerFrameScheduler.ts
+  src/engine/platform/triggeredFrameScheduler.ts
   src/engine/project/assetFiles.ts
   src/engine/project/projectManifest.ts
   src/engine/project/projectSchemas.ts
@@ -12090,7 +12156,7 @@ demo/marble web pixels page: 59 modules, 68472 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/marble web pixels worker: 631 modules, 782106 bytes minified
+demo/marble web pixels worker: 634 modules, 784968 bytes minified
   demo/marble/generated/config.ts
   demo/marble/generated/game.ts
   demo/marble/generated/inputActions.ts
@@ -12420,11 +12486,14 @@ demo/marble web pixels worker: 631 modules, 782106 bytes minified
   src/engine/physics/velocityIntegrationSystem.ts
   src/engine/platform/directoryFileSource.ts
   src/engine/platform/fileSafeName.ts
+  src/engine/platform/frameCap.ts
   src/engine/platform/framePacing.ts
   src/engine/platform/paths.ts
   src/engine/platform/platform.ts
   src/engine/platform/quitHolds.ts
+  src/engine/platform/taskYield.ts
   src/engine/platform/timerFrameScheduler.ts
+  src/engine/platform/triggeredFrameScheduler.ts
   src/engine/project/assetFiles.ts
   src/engine/project/projectManifest.ts
   src/engine/project/projectSchemas.ts
@@ -12783,7 +12852,7 @@ demo/marble web gpu page: 60 modules, 70093 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/marble web gpu worker: 694 modules, 886967 bytes minified
+demo/marble web gpu worker: 697 modules, 889829 bytes minified
   demo/marble/generated/config.ts
   demo/marble/generated/game.ts
   demo/marble/generated/inputActions.ts
@@ -13172,11 +13241,14 @@ demo/marble web gpu worker: 694 modules, 886967 bytes minified
   src/engine/physics/velocityIntegrationSystem.ts
   src/engine/platform/directoryFileSource.ts
   src/engine/platform/fileSafeName.ts
+  src/engine/platform/frameCap.ts
   src/engine/platform/framePacing.ts
   src/engine/platform/paths.ts
   src/engine/platform/platform.ts
   src/engine/platform/quitHolds.ts
+  src/engine/platform/taskYield.ts
   src/engine/platform/timerFrameScheduler.ts
+  src/engine/platform/triggeredFrameScheduler.ts
   src/engine/project/assetFiles.ts
   src/engine/project/projectManifest.ts
   src/engine/project/projectSchemas.ts
@@ -13478,7 +13550,7 @@ demo/marble web gpu worker: 694 modules, 886967 bytes minified
   src/hosts/web/worldWorker.ts
   src/hosts/web/worldWorkerPlatform.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/shopkeeper terminal cells main: 512 modules, 547546 bytes minified
+demo/shopkeeper terminal cells main: 513 modules, 547684 bytes minified
   demo/shopkeeper/generated/config.ts
   demo/shopkeeper/generated/game.ts
   demo/shopkeeper/generated/inputActions.ts
@@ -13664,6 +13736,7 @@ demo/shopkeeper terminal cells main: 512 modules, 547546 bytes minified
   src/engine/platform/paths.ts
   src/engine/platform/platform.ts
   src/engine/platform/quitHolds.ts
+  src/engine/platform/taskYield.ts
   src/engine/platform/timerFrameScheduler.ts
   src/engine/project/assetFiles.ts
   src/engine/project/projectManifest.ts
@@ -14038,7 +14111,7 @@ demo/shopkeeper web cells page: 40 modules, 50912 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/shopkeeper web cells worker: 504 modules, 543103 bytes minified
+demo/shopkeeper web cells worker: 507 modules, 545965 bytes minified
   demo/shopkeeper/generated/config.ts
   demo/shopkeeper/generated/game.ts
   demo/shopkeeper/generated/inputActions.ts
@@ -14218,11 +14291,14 @@ demo/shopkeeper web cells worker: 504 modules, 543103 bytes minified
   src/engine/physics/afterPhysicsSystemGroup.ts
   src/engine/platform/directoryFileSource.ts
   src/engine/platform/fileSafeName.ts
+  src/engine/platform/frameCap.ts
   src/engine/platform/framePacing.ts
   src/engine/platform/paths.ts
   src/engine/platform/platform.ts
   src/engine/platform/quitHolds.ts
+  src/engine/platform/taskYield.ts
   src/engine/platform/timerFrameScheduler.ts
+  src/engine/platform/triggeredFrameScheduler.ts
   src/engine/project/assetFiles.ts
   src/engine/project/projectManifest.ts
   src/engine/project/projectSchemas.ts
@@ -14584,7 +14660,7 @@ demo/shopkeeper web pixels page: 40 modules, 44443 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/shopkeeper web pixels worker: 523 modules, 559804 bytes minified
+demo/shopkeeper web pixels worker: 526 modules, 562666 bytes minified
   demo/shopkeeper/generated/config.ts
   demo/shopkeeper/generated/game.ts
   demo/shopkeeper/generated/inputActions.ts
@@ -14776,11 +14852,14 @@ demo/shopkeeper web pixels worker: 523 modules, 559804 bytes minified
   src/engine/physics/afterPhysicsSystemGroup.ts
   src/engine/platform/directoryFileSource.ts
   src/engine/platform/fileSafeName.ts
+  src/engine/platform/frameCap.ts
   src/engine/platform/framePacing.ts
   src/engine/platform/paths.ts
   src/engine/platform/platform.ts
   src/engine/platform/quitHolds.ts
+  src/engine/platform/taskYield.ts
   src/engine/platform/timerFrameScheduler.ts
+  src/engine/platform/triggeredFrameScheduler.ts
   src/engine/project/assetFiles.ts
   src/engine/project/projectManifest.ts
   src/engine/project/projectSchemas.ts
@@ -15150,7 +15229,7 @@ demo/shopkeeper web gpu page: 41 modules, 46075 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/shopkeeper web gpu worker: 581 modules, 654063 bytes minified
+demo/shopkeeper web gpu worker: 584 modules, 656925 bytes minified
   demo/shopkeeper/generated/config.ts
   demo/shopkeeper/generated/game.ts
   demo/shopkeeper/generated/inputActions.ts
@@ -15387,11 +15466,14 @@ demo/shopkeeper web gpu worker: 581 modules, 654063 bytes minified
   src/engine/physics/afterPhysicsSystemGroup.ts
   src/engine/platform/directoryFileSource.ts
   src/engine/platform/fileSafeName.ts
+  src/engine/platform/frameCap.ts
   src/engine/platform/framePacing.ts
   src/engine/platform/paths.ts
   src/engine/platform/platform.ts
   src/engine/platform/quitHolds.ts
+  src/engine/platform/taskYield.ts
   src/engine/platform/timerFrameScheduler.ts
+  src/engine/platform/triggeredFrameScheduler.ts
   src/engine/project/assetFiles.ts
   src/engine/project/projectManifest.ts
   src/engine/project/projectSchemas.ts
@@ -15732,7 +15814,7 @@ demo/shopkeeper web gpu worker: 581 modules, 654063 bytes minified
   src/hosts/web/worldWorker.ts
   src/hosts/web/worldWorkerPlatform.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/tanks terminal cells main: 748 modules, 930029 bytes minified
+demo/tanks terminal cells main: 749 modules, 930167 bytes minified
   demo/tanks/generated/config.ts
   demo/tanks/generated/game.ts
   demo/tanks/generated/inputActions.ts
@@ -16201,6 +16283,7 @@ demo/tanks terminal cells main: 748 modules, 930029 bytes minified
   src/engine/platform/paths.ts
   src/engine/platform/platform.ts
   src/engine/platform/quitHolds.ts
+  src/engine/platform/taskYield.ts
   src/engine/platform/timerFrameScheduler.ts
   src/engine/project/assetFiles.ts
   src/engine/project/projectManifest.ts
@@ -16542,7 +16625,7 @@ demo/tanks web cells page: 54 modules, 72076 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/tanks web cells worker: 736 modules, 921119 bytes minified
+demo/tanks web cells worker: 739 modules, 923981 bytes minified
   demo/tanks/generated/config.ts
   demo/tanks/generated/game.ts
   demo/tanks/generated/inputActions.ts
@@ -17005,11 +17088,14 @@ demo/tanks web cells worker: 736 modules, 921119 bytes minified
   src/engine/physics/velocityIntegrationSystem.ts
   src/engine/platform/directoryFileSource.ts
   src/engine/platform/fileSafeName.ts
+  src/engine/platform/frameCap.ts
   src/engine/platform/framePacing.ts
   src/engine/platform/paths.ts
   src/engine/platform/platform.ts
   src/engine/platform/quitHolds.ts
+  src/engine/platform/taskYield.ts
   src/engine/platform/timerFrameScheduler.ts
+  src/engine/platform/triggeredFrameScheduler.ts
   src/engine/project/assetFiles.ts
   src/engine/project/projectManifest.ts
   src/engine/project/projectSchemas.ts
@@ -17334,7 +17420,7 @@ demo/tanks web pixels page: 54 modules, 65596 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/tanks web pixels worker: 767 modules, 945039 bytes minified
+demo/tanks web pixels worker: 770 modules, 947905 bytes minified
   demo/tanks/backend/pixels/tanksPixelsFitSystem.ts
   demo/tanks/generated/config.ts
   demo/tanks/generated/game.ts
@@ -17813,11 +17899,14 @@ demo/tanks web pixels worker: 767 modules, 945039 bytes minified
   src/engine/physics/velocityIntegrationSystem.ts
   src/engine/platform/directoryFileSource.ts
   src/engine/platform/fileSafeName.ts
+  src/engine/platform/frameCap.ts
   src/engine/platform/framePacing.ts
   src/engine/platform/paths.ts
   src/engine/platform/platform.ts
   src/engine/platform/quitHolds.ts
+  src/engine/platform/taskYield.ts
   src/engine/platform/timerFrameScheduler.ts
+  src/engine/platform/triggeredFrameScheduler.ts
   src/engine/project/assetFiles.ts
   src/engine/project/projectManifest.ts
   src/engine/project/projectSchemas.ts
@@ -18158,7 +18247,7 @@ demo/tanks web gpu page: 55 modules, 67220 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/tanks web gpu worker: 823 modules, 1039683 bytes minified
+demo/tanks web gpu worker: 826 modules, 1042548 bytes minified
   demo/tanks/backend/gpu/tanksGpuFitSystem.ts
   demo/tanks/generated/config.ts
   demo/tanks/generated/game.ts
@@ -18681,11 +18770,14 @@ demo/tanks web gpu worker: 823 modules, 1039683 bytes minified
   src/engine/physics/velocityIntegrationSystem.ts
   src/engine/platform/directoryFileSource.ts
   src/engine/platform/fileSafeName.ts
+  src/engine/platform/frameCap.ts
   src/engine/platform/framePacing.ts
   src/engine/platform/paths.ts
   src/engine/platform/platform.ts
   src/engine/platform/quitHolds.ts
+  src/engine/platform/taskYield.ts
   src/engine/platform/timerFrameScheduler.ts
+  src/engine/platform/triggeredFrameScheduler.ts
   src/engine/project/assetFiles.ts
   src/engine/project/projectManifest.ts
   src/engine/project/projectSchemas.ts
@@ -18982,7 +19074,7 @@ demo/tanks web gpu worker: 823 modules, 1039683 bytes minified
   src/hosts/web/worldWorker.ts
   src/hosts/web/worldWorkerPlatform.ts
   src/hosts/web/worldWorkerProtocol.ts
-src/editor/app terminal cells main: 1279 modules, 1638489 bytes minified
+src/editor/app terminal cells main: 1296 modules, 1650474 bytes minified
   src/backends/cells/2d/spriteCellPassSettings.ts
   src/backends/cells/2d/spriteCellRasterizer.ts
   src/backends/cells/caretGlyphColor.ts
@@ -19139,6 +19231,7 @@ src/editor/app terminal cells main: 1279 modules, 1638489 bytes minified
   src/editor/app/scripts/gameViewArea.ts
   src/editor/app/scripts/gameViewFrame.ts
   src/editor/app/scripts/gameViewKeys.ts
+  src/editor/app/scripts/gameViewPacingProbe.ts
   src/editor/app/scripts/hierarchyCountText.ts
   src/editor/app/scripts/hierarchyDropTargets.ts
   src/editor/app/scripts/hierarchyMenu.ts
@@ -19226,6 +19319,7 @@ src/editor/app terminal cells main: 1279 modules, 1638489 bytes minified
   src/editor/app/scripts/projectStatus.ts
   src/editor/app/scripts/projectTargets.ts
   src/editor/app/scripts/projectWorld.ts
+  src/editor/app/scripts/projectWorldHosting.ts
   src/editor/app/scripts/promptSystem.ts
   src/editor/app/scripts/readOnlyFieldText.ts
   src/editor/app/scripts/referenceDrawers.ts
@@ -19435,6 +19529,7 @@ src/editor/app terminal cells main: 1279 modules, 1638489 bytes minified
   src/editor/model/gameTargetNames.ts
   src/editor/model/gameViewAspect.ts
   src/editor/model/gameViewOptions.ts
+  src/editor/model/gameViewPacing.ts
   src/editor/model/guestAccess.ts
   src/editor/model/handleModes.ts
   src/editor/model/helpCommands.ts
@@ -19653,6 +19748,7 @@ src/editor/app terminal cells main: 1279 modules, 1638489 bytes minified
   src/engine/core/entityArchetypeMap.ts
   src/engine/core/entityCommandBuffer.ts
   src/engine/core/entityCommandBufferSystem.ts
+  src/engine/core/entityLabel.ts
   src/engine/core/entityManager.ts
   src/engine/core/entityQuery.ts
   src/engine/core/entityQueryStream.ts
@@ -19690,6 +19786,12 @@ src/editor/app terminal cells main: 1279 modules, 1638489 bytes minified
   src/engine/hostCommands/hostCommandBatch.ts
   src/engine/hostCommands/hostCommandPlaybackGroup.ts
   src/engine/hostCommands/hostCommands.ts
+  src/engine/hostedWorlds/hostedWorld.ts
+  src/engine/hostedWorlds/hostedWorldSystems.ts
+  src/engine/hostedWorlds/hostedWorldTask.ts
+  src/engine/hostedWorlds/hostedWorldTriggerSystem.ts
+  src/engine/hostedWorlds/sameWorkerFrames.ts
+  src/engine/hostedWorlds/startHostedWorld.ts
   src/engine/input/gamepadActions.ts
   src/engine/input/gamepadAxis.ts
   src/engine/input/gamepadButton.ts
@@ -19725,6 +19827,7 @@ src/editor/app terminal cells main: 1279 modules, 1638489 bytes minified
   src/engine/platform/paths.ts
   src/engine/platform/platform.ts
   src/engine/platform/quitHolds.ts
+  src/engine/platform/taskYield.ts
   src/engine/platform/timerFrameScheduler.ts
   src/engine/project/assetFiles.ts
   src/engine/project/launchParameters.ts
@@ -19831,6 +19934,12 @@ src/editor/app terminal cells main: 1279 modules, 1638489 bytes minified
   src/engine/scene/schemaEntries.ts
   src/engine/scene/schemas.ts
   src/engine/scene/unregisteredType.ts
+  src/engine/tasks/runOptions.ts
+  src/engine/tasks/runningTasks.ts
+  src/engine/tasks/startTask.ts
+  src/engine/tasks/taskComponent.ts
+  src/engine/tasks/taskSystem.ts
+  src/engine/tasks/taskSystems.ts
   src/engine/translation/children.ts
   src/engine/translation/childrenLists.ts
   src/engine/translation/hierarchy.ts
@@ -20304,7 +20413,7 @@ src/editor/app web cells page: 35 modules, 43025 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-src/editor/app web cells worker: 1271 modules, 1625426 bytes minified
+src/editor/app web cells worker: 1290 modules, 1640141 bytes minified
   src/backends/cells/2d/spriteCellPassSettings.ts
   src/backends/cells/2d/spriteCellRasterizer.ts
   src/backends/cells/caretGlyphColor.ts
@@ -20462,6 +20571,7 @@ src/editor/app web cells worker: 1271 modules, 1625426 bytes minified
   src/editor/app/scripts/gameViewArea.ts
   src/editor/app/scripts/gameViewFrame.ts
   src/editor/app/scripts/gameViewKeys.ts
+  src/editor/app/scripts/gameViewPacingProbe.ts
   src/editor/app/scripts/hierarchyCountText.ts
   src/editor/app/scripts/hierarchyDropTargets.ts
   src/editor/app/scripts/hierarchyMenu.ts
@@ -20549,6 +20659,7 @@ src/editor/app web cells worker: 1271 modules, 1625426 bytes minified
   src/editor/app/scripts/projectStatus.ts
   src/editor/app/scripts/projectTargets.ts
   src/editor/app/scripts/projectWorld.ts
+  src/editor/app/scripts/projectWorldHosting.ts
   src/editor/app/scripts/promptSystem.ts
   src/editor/app/scripts/readOnlyFieldText.ts
   src/editor/app/scripts/referenceDrawers.ts
@@ -20758,6 +20869,7 @@ src/editor/app web cells worker: 1271 modules, 1625426 bytes minified
   src/editor/model/gameTargetNames.ts
   src/editor/model/gameViewAspect.ts
   src/editor/model/gameViewOptions.ts
+  src/editor/model/gameViewPacing.ts
   src/editor/model/guestAccess.ts
   src/editor/model/handleModes.ts
   src/editor/model/helpCommands.ts
@@ -20976,6 +21088,7 @@ src/editor/app web cells worker: 1271 modules, 1625426 bytes minified
   src/engine/core/entityArchetypeMap.ts
   src/engine/core/entityCommandBuffer.ts
   src/engine/core/entityCommandBufferSystem.ts
+  src/engine/core/entityLabel.ts
   src/engine/core/entityManager.ts
   src/engine/core/entityQuery.ts
   src/engine/core/entityQueryStream.ts
@@ -21010,6 +21123,12 @@ src/editor/app web cells worker: 1271 modules, 1625426 bytes minified
   src/engine/hostCommands/hostCommandBatch.ts
   src/engine/hostCommands/hostCommandPlaybackGroup.ts
   src/engine/hostCommands/hostCommands.ts
+  src/engine/hostedWorlds/hostedWorld.ts
+  src/engine/hostedWorlds/hostedWorldSystems.ts
+  src/engine/hostedWorlds/hostedWorldTask.ts
+  src/engine/hostedWorlds/hostedWorldTriggerSystem.ts
+  src/engine/hostedWorlds/sameWorkerFrames.ts
+  src/engine/hostedWorlds/startHostedWorld.ts
   src/engine/input/gamepadActions.ts
   src/engine/input/gamepadAxis.ts
   src/engine/input/gamepadButton.ts
@@ -21041,11 +21160,14 @@ src/editor/app web cells worker: 1271 modules, 1625426 bytes minified
   src/engine/network/networkStats.ts
   src/engine/platform/directoryFileSource.ts
   src/engine/platform/fileSafeName.ts
+  src/engine/platform/frameCap.ts
   src/engine/platform/framePacing.ts
   src/engine/platform/paths.ts
   src/engine/platform/platform.ts
   src/engine/platform/quitHolds.ts
+  src/engine/platform/taskYield.ts
   src/engine/platform/timerFrameScheduler.ts
+  src/engine/platform/triggeredFrameScheduler.ts
   src/engine/project/assetFiles.ts
   src/engine/project/launchParameters.ts
   src/engine/project/projectManifest.ts
@@ -21152,6 +21274,12 @@ src/editor/app web cells worker: 1271 modules, 1625426 bytes minified
   src/engine/scene/schemaEntries.ts
   src/engine/scene/schemas.ts
   src/engine/scene/unregisteredType.ts
+  src/engine/tasks/runOptions.ts
+  src/engine/tasks/runningTasks.ts
+  src/engine/tasks/startTask.ts
+  src/engine/tasks/taskComponent.ts
+  src/engine/tasks/taskSystem.ts
+  src/engine/tasks/taskSystems.ts
   src/engine/translation/children.ts
   src/engine/translation/childrenLists.ts
   src/engine/translation/hierarchy.ts
@@ -21614,7 +21742,7 @@ src/editor/app web pixels page: 37 modules, 36918 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-src/editor/app web pixels worker: 1285 modules, 1638214 bytes minified
+src/editor/app web pixels worker: 1304 modules, 1652922 bytes minified
   src/backends/cells/cellFrame.ts
   src/backends/pixels/2d/spritePixelPassSettings.ts
   src/backends/pixels/2d/spritePixelRasterizer.ts
@@ -21785,6 +21913,7 @@ src/editor/app web pixels worker: 1285 modules, 1638214 bytes minified
   src/editor/app/scripts/gameViewArea.ts
   src/editor/app/scripts/gameViewFrame.ts
   src/editor/app/scripts/gameViewKeys.ts
+  src/editor/app/scripts/gameViewPacingProbe.ts
   src/editor/app/scripts/hierarchyCountText.ts
   src/editor/app/scripts/hierarchyDropTargets.ts
   src/editor/app/scripts/hierarchyMenu.ts
@@ -21872,6 +22001,7 @@ src/editor/app web pixels worker: 1285 modules, 1638214 bytes minified
   src/editor/app/scripts/projectStatus.ts
   src/editor/app/scripts/projectTargets.ts
   src/editor/app/scripts/projectWorld.ts
+  src/editor/app/scripts/projectWorldHosting.ts
   src/editor/app/scripts/promptSystem.ts
   src/editor/app/scripts/readOnlyFieldText.ts
   src/editor/app/scripts/referenceDrawers.ts
@@ -22081,6 +22211,7 @@ src/editor/app web pixels worker: 1285 modules, 1638214 bytes minified
   src/editor/model/gameTargetNames.ts
   src/editor/model/gameViewAspect.ts
   src/editor/model/gameViewOptions.ts
+  src/editor/model/gameViewPacing.ts
   src/editor/model/guestAccess.ts
   src/editor/model/handleModes.ts
   src/editor/model/helpCommands.ts
@@ -22299,6 +22430,7 @@ src/editor/app web pixels worker: 1285 modules, 1638214 bytes minified
   src/engine/core/entityArchetypeMap.ts
   src/engine/core/entityCommandBuffer.ts
   src/engine/core/entityCommandBufferSystem.ts
+  src/engine/core/entityLabel.ts
   src/engine/core/entityManager.ts
   src/engine/core/entityQuery.ts
   src/engine/core/entityQueryStream.ts
@@ -22333,6 +22465,12 @@ src/editor/app web pixels worker: 1285 modules, 1638214 bytes minified
   src/engine/hostCommands/hostCommandBatch.ts
   src/engine/hostCommands/hostCommandPlaybackGroup.ts
   src/engine/hostCommands/hostCommands.ts
+  src/engine/hostedWorlds/hostedWorld.ts
+  src/engine/hostedWorlds/hostedWorldSystems.ts
+  src/engine/hostedWorlds/hostedWorldTask.ts
+  src/engine/hostedWorlds/hostedWorldTriggerSystem.ts
+  src/engine/hostedWorlds/sameWorkerFrames.ts
+  src/engine/hostedWorlds/startHostedWorld.ts
   src/engine/input/gamepadActions.ts
   src/engine/input/gamepadAxis.ts
   src/engine/input/gamepadButton.ts
@@ -22364,11 +22502,14 @@ src/editor/app web pixels worker: 1285 modules, 1638214 bytes minified
   src/engine/network/networkStats.ts
   src/engine/platform/directoryFileSource.ts
   src/engine/platform/fileSafeName.ts
+  src/engine/platform/frameCap.ts
   src/engine/platform/framePacing.ts
   src/engine/platform/paths.ts
   src/engine/platform/platform.ts
   src/engine/platform/quitHolds.ts
+  src/engine/platform/taskYield.ts
   src/engine/platform/timerFrameScheduler.ts
+  src/engine/platform/triggeredFrameScheduler.ts
   src/engine/project/assetFiles.ts
   src/engine/project/launchParameters.ts
   src/engine/project/projectManifest.ts
@@ -22476,6 +22617,12 @@ src/editor/app web pixels worker: 1285 modules, 1638214 bytes minified
   src/engine/scene/schemaEntries.ts
   src/engine/scene/schemas.ts
   src/engine/scene/unregisteredType.ts
+  src/engine/tasks/runOptions.ts
+  src/engine/tasks/runningTasks.ts
+  src/engine/tasks/startTask.ts
+  src/engine/tasks/taskComponent.ts
+  src/engine/tasks/taskSystem.ts
+  src/engine/tasks/taskSystems.ts
   src/engine/translation/children.ts
   src/engine/translation/childrenLists.ts
   src/engine/translation/hierarchy.ts
@@ -22940,7 +23087,7 @@ src/editor/app web gpu page: 39 modules, 38698 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-src/editor/app web gpu worker: 1330 modules, 1716605 bytes minified
+src/editor/app web gpu worker: 1349 modules, 1731313 bytes minified
   src/backends/cells/cellFrame.ts
   src/backends/gpu/gpuBackend.ts
   src/backends/gpu/gpuCamera.ts
@@ -23152,6 +23299,7 @@ src/editor/app web gpu worker: 1330 modules, 1716605 bytes minified
   src/editor/app/scripts/gameViewArea.ts
   src/editor/app/scripts/gameViewFrame.ts
   src/editor/app/scripts/gameViewKeys.ts
+  src/editor/app/scripts/gameViewPacingProbe.ts
   src/editor/app/scripts/hierarchyCountText.ts
   src/editor/app/scripts/hierarchyDropTargets.ts
   src/editor/app/scripts/hierarchyMenu.ts
@@ -23239,6 +23387,7 @@ src/editor/app web gpu worker: 1330 modules, 1716605 bytes minified
   src/editor/app/scripts/projectStatus.ts
   src/editor/app/scripts/projectTargets.ts
   src/editor/app/scripts/projectWorld.ts
+  src/editor/app/scripts/projectWorldHosting.ts
   src/editor/app/scripts/promptSystem.ts
   src/editor/app/scripts/readOnlyFieldText.ts
   src/editor/app/scripts/referenceDrawers.ts
@@ -23448,6 +23597,7 @@ src/editor/app web gpu worker: 1330 modules, 1716605 bytes minified
   src/editor/model/gameTargetNames.ts
   src/editor/model/gameViewAspect.ts
   src/editor/model/gameViewOptions.ts
+  src/editor/model/gameViewPacing.ts
   src/editor/model/guestAccess.ts
   src/editor/model/handleModes.ts
   src/editor/model/helpCommands.ts
@@ -23666,6 +23816,7 @@ src/editor/app web gpu worker: 1330 modules, 1716605 bytes minified
   src/engine/core/entityArchetypeMap.ts
   src/engine/core/entityCommandBuffer.ts
   src/engine/core/entityCommandBufferSystem.ts
+  src/engine/core/entityLabel.ts
   src/engine/core/entityManager.ts
   src/engine/core/entityQuery.ts
   src/engine/core/entityQueryStream.ts
@@ -23700,6 +23851,12 @@ src/editor/app web gpu worker: 1330 modules, 1716605 bytes minified
   src/engine/hostCommands/hostCommandBatch.ts
   src/engine/hostCommands/hostCommandPlaybackGroup.ts
   src/engine/hostCommands/hostCommands.ts
+  src/engine/hostedWorlds/hostedWorld.ts
+  src/engine/hostedWorlds/hostedWorldSystems.ts
+  src/engine/hostedWorlds/hostedWorldTask.ts
+  src/engine/hostedWorlds/hostedWorldTriggerSystem.ts
+  src/engine/hostedWorlds/sameWorkerFrames.ts
+  src/engine/hostedWorlds/startHostedWorld.ts
   src/engine/input/gamepadActions.ts
   src/engine/input/gamepadAxis.ts
   src/engine/input/gamepadButton.ts
@@ -23731,11 +23888,14 @@ src/editor/app web gpu worker: 1330 modules, 1716605 bytes minified
   src/engine/network/networkStats.ts
   src/engine/platform/directoryFileSource.ts
   src/engine/platform/fileSafeName.ts
+  src/engine/platform/frameCap.ts
   src/engine/platform/framePacing.ts
   src/engine/platform/paths.ts
   src/engine/platform/platform.ts
   src/engine/platform/quitHolds.ts
+  src/engine/platform/taskYield.ts
   src/engine/platform/timerFrameScheduler.ts
+  src/engine/platform/triggeredFrameScheduler.ts
   src/engine/project/assetFiles.ts
   src/engine/project/launchParameters.ts
   src/engine/project/projectManifest.ts
@@ -23846,6 +24006,12 @@ src/editor/app web gpu worker: 1330 modules, 1716605 bytes minified
   src/engine/scene/schemaEntries.ts
   src/engine/scene/schemas.ts
   src/engine/scene/unregisteredType.ts
+  src/engine/tasks/runOptions.ts
+  src/engine/tasks/runningTasks.ts
+  src/engine/tasks/startTask.ts
+  src/engine/tasks/taskComponent.ts
+  src/engine/tasks/taskSystem.ts
+  src/engine/tasks/taskSystems.ts
   src/engine/translation/children.ts
   src/engine/translation/childrenLists.ts
   src/engine/translation/hierarchy.ts
