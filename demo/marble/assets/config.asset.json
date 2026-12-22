@@ -667,9 +667,75 @@
         }
       },
       {
+        "id": "spring-yard",
+        "name": "Spring Yard",
+        "scenePath": "scenes/level13.scene.json",
+        "gemCount": 3,
+        "medalTimes": {
+          "goldMs": 12500,
+          "silverMs": 16000,
+          "bronzeMs": 24500
+        }
+      },
+      {
+        "id": "leapfrog",
+        "name": "Leapfrog",
+        "scenePath": "scenes/level14.scene.json",
+        "gemCount": 3,
+        "medalTimes": {
+          "goldMs": 17000,
+          "silverMs": 21500,
+          "bronzeMs": 33000
+        }
+      },
+      {
+        "id": "carousel",
+        "name": "Carousel",
+        "scenePath": "scenes/level15.scene.json",
+        "gemCount": 3,
+        "medalTimes": {
+          "goldMs": 14500,
+          "silverMs": 18500,
+          "bronzeMs": 28000
+        }
+      },
+      {
+        "id": "undertow",
+        "name": "Undertow",
+        "scenePath": "scenes/level16.scene.json",
+        "gemCount": 3,
+        "medalTimes": {
+          "goldMs": 21500,
+          "silverMs": 27500,
+          "bronzeMs": 42000
+        }
+      },
+      {
+        "id": "round-trip",
+        "name": "Round Trip",
+        "scenePath": "scenes/level17.scene.json",
+        "gemCount": 3,
+        "medalTimes": {
+          "goldMs": 14000,
+          "silverMs": 18000,
+          "bronzeMs": 27500
+        }
+      },
+      {
+        "id": "sky-harbour",
+        "name": "Sky Harbour",
+        "scenePath": "scenes/level18.scene.json",
+        "gemCount": 3,
+        "medalTimes": {
+          "goldMs": 18000,
+          "silverMs": 23000,
+          "bronzeMs": 35000
+        }
+      },
+      {
         "id": "nautilus",
         "name": "Nautilus",
-        "scenePath": "scenes/level13.scene.json",
+        "scenePath": "scenes/level19.scene.json",
         "gemCount": 3,
         "medalTimes": {
           "goldMs": 23000,
@@ -680,7 +746,7 @@
       {
         "id": "turnstile",
         "name": "Turnstile",
-        "scenePath": "scenes/level14.scene.json",
+        "scenePath": "scenes/level20.scene.json",
         "gemCount": 3,
         "medalTimes": {
           "goldMs": 19000,
@@ -691,7 +757,7 @@
       {
         "id": "breakwater",
         "name": "Breakwater",
-        "scenePath": "scenes/level15.scene.json",
+        "scenePath": "scenes/level21.scene.json",
         "gemCount": 3,
         "medalTimes": {
           "goldMs": 25000,
@@ -702,7 +768,7 @@
       {
         "id": "ski-jump",
         "name": "Ski Jump",
-        "scenePath": "scenes/level16.scene.json",
+        "scenePath": "scenes/level22.scene.json",
         "gemCount": 3,
         "medalTimes": {
           "goldMs": 19000,
@@ -713,7 +779,7 @@
       {
         "id": "hourglass",
         "name": "Hourglass",
-        "scenePath": "scenes/level17.scene.json",
+        "scenePath": "scenes/level23.scene.json",
         "gemCount": 3,
         "medalTimes": {
           "goldMs": 30000,
@@ -724,7 +790,7 @@
       {
         "id": "citadel",
         "name": "Citadel",
-        "scenePath": "scenes/level18.scene.json",
+        "scenePath": "scenes/level24.scene.json",
         "gemCount": 3,
         "medalTimes": {
           "goldMs": 26000,
@@ -760,9 +826,24 @@
         "name": "World 3",
         "levelCount": 6,
         "palette": {
+          "backdropTint": "#6b3a86",
+          "floorColor": "#5f5386",
+          "wallColor": "#b9e8d2"
+        },
+        "music": {
+          "path": "sounds/musicWorld3.wav"
+        }
+      },
+      {
+        "name": "World 4",
+        "levelCount": 6,
+        "palette": {
           "backdropTint": "#7a2436",
           "floorColor": "#4a4152",
           "wallColor": "#e0bcb0"
+        },
+        "music": {
+          "path": "sounds/musicWorld3.wav"
         }
       }
     ],
@@ -1341,9 +1422,9 @@
     },
     "marathon": {
       "medalTimes": {
-        "goldMs": 375000,
-        "silverMs": 480000,
-        "bronzeMs": 710000
+        "goldMs": 475000,
+        "silverMs": 610000,
+        "bronzeMs": 905000
       },
       "interstitialMs": 4000,
       "interstitialPrefab": {

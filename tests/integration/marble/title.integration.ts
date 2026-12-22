@@ -53,6 +53,7 @@ const WITH_ENTITIES = {includeEntity: true} as const;
 const FIRST_WORLD = 0;
 const SECOND_WORLD = 1;
 const THIRD_WORLD = 2;
+const FOURTH_WORLD = 3;
 const FIRST_SLOT = 0;
 const CLEARED_LEVEL_MS = 30000;
 const FIRST_WORLD_LEVEL_IDS: readonly string[] = ["first-roll", "lanes", "labyrinth", "ferries", "summit", "bumper-alley", "slipstream", "grand-tour"];
@@ -354,6 +355,11 @@ async function checkWorldPages(): Promise<void> {
     expect(worldShown(session, THIRD_WORLD) && thirdWorld.every(index => levelLocked(session, index)), "Right shows the third world with every level locked");
     expect(session.screen().includes(formatHudText(config.title.setLockedText, {level: lastOfSecondWorld, set: config.levelSets[THIRD_WORLD].name})), `the third world names ${lastOfSecondWorld} as the level that opens it`);
     noteRows();
+    driver.press(Key.Right);
+    expect(worldShown(session, FOURTH_WORLD) && levelsOfWorld(config, FOURTH_WORLD).every(index => levelLocked(session, index)), "Right again shows the fourth world, locked too");
+    noteRows();
+    driver.press(Key.Left);
+    expect(worldShown(session, THIRD_WORLD), "Left goes back to the third world");
     driver.press(Key.Left);
     expect(worldShown(session, SECOND_WORLD) && focusedLevel(session) === firstOfSecondWorld, "Left goes back to the second world");
     driver.press(Key.Left);
@@ -367,7 +373,7 @@ async function checkWorldPages(): Promise<void> {
     expect(worldShown(session, FIRST_WORLD), "D-pad left pages to the first world");
     driver.tapPad(GamepadButton.DPadRight);
     expect(worldShown(session, SECOND_WORLD), "D-pad right pages to the second world");
-    for (const world of [THIRD_WORLD, FIRST_WORLD, SECOND_WORLD]) {
+    for (const world of [THIRD_WORLD, FOURTH_WORLD, FIRST_WORLD, SECOND_WORLD]) {
         expect(driver.click(driver.levelSetHeading()) && worldShown(session, world), `a tap on the world heading pages on to ${config.levelSets[world].name}`);
     }
     driver.press(Key.Down);
