@@ -29,6 +29,7 @@ const SMALL_TERMINAL_SIZE = {columns: 80, rows: 24};
 const COMPACT_LOGO = "S W A R M";
 const SHORT_PHONE_SIZES: readonly PixelPresenterSize[] = [{widthPx: 568, heightPx: 320}, {widthPx: 667, heightPx: 320}];
 const REFERENCE_PIXEL_SIZE: PixelPresenterSize = {widthPx: 640, heightPx: 384};
+const NARROW_PHONE_SIZE: PixelPresenterSize = {widthPx: 320, heightPx: 568};
 const TITLE_PANEL_PRESSES: readonly SwarmTitleAction[] = [
     SwarmTitleAction.HowToPlay, SwarmTitleAction.HighScores, SwarmTitleAction.HighScores, SwarmTitleAction.Stats, SwarmTitleAction.Stats, SwarmTitleAction.Stats,
 ];
@@ -188,7 +189,7 @@ async function checkStatsPanel(size: {columns: number, rows: number}, networking
     const config = world.resources.get(SwarmConfig), menu = titleMenuOf(world), progress = swarmProgressOf(world), panel = config.hud.statsPanel, medals = config.medals;
     const labels = networking ? MENU_WITH_COOP : MENU_WITHOUT_COOP, prompt = `${config.hud.hints.select.keys} to select`;
     unlockOption(world, UnlockedOption.Medal, medals[EARNED_MEDAL].name);
-    addRun(progress.stats, {ship: config.shipModels[FIRST_SHIP].name, wave: 12, kills: 1234, bestCombo: 87, playTimeMs: 3_900_000, bossesDefeated: new Map([[BossKind.HiveQueen, 2]])});
+    addRun(progress.stats, {ship: config.shipModels[FIRST_SHIP].name, earnsMedals: true, wave: 12, kills: 1234, bestCombo: 87, playTimeMs: 3_900_000, bossesDefeated: new Map([[BossKind.HiveQueen, 2]])});
     expect(focusTitleEntry(world, driver, SwarmTitleAction.Stats), "Down reaches STATS after HIGH SCORES");
     tapKey(driver, Key.Enter);
     const shown = ["1234", "87", "HIVE QUEEN 2", "JUGGERNAUT 0", "TWIN LANCERS 0", "1h 05m", STATS_PAGE, prompt, ...panel.rows.map(row => row.label)];
@@ -267,6 +268,10 @@ async function checkSmallTerminal(): Promise<void> {
     const config = world.resources.get(SwarmConfig), hints = config.hud.hints;
     expect(listsMenu(screen, MENU_WITH_COOP), `with networking the menu lists ${MENU_WITH_COOP.join(", ")}`);
     expect(screen.text().includes(SHIP_PICKER) && screen.text().includes(`${hints.start.keys} to start`), "the ship and difficulty and the start prompt fit 80x24");
+    for (const {name, description} of config.difficulties) {
+        expect(trimmedRows(screen).some(row => row.includes(`< ${name} >`)) && trimmedRows(screen).includes(description), `${name} shows "${description}" on one row`);
+        pressTitleEntry(world, driver, SwarmTitleAction.Difficulty, PointerKind.Touch);
+    }
     expect(focusTitleEntry(world, driver, SwarmTitleAction.HowToPlay), "Down reaches HOW TO PLAY past CO-OP");
     tapKey(driver, Key.Enter);
     const rows = trimmedRows(screen), aboutLines = formatHudLines(config.hud.title.howToPlayLines, {augmentChoices: config.augments.choices, bossWaves: config.bosses.everyWaves});
@@ -339,6 +344,17 @@ async function checkShortPhone(size: PixelPresenterSize, networking: boolean): P
     world.stop();
 }
 
+async function checkDifficultyRowsFit(size: PixelPresenterSize): Promise<void> {
+    log(`--- Swarm difficulty descriptions at ${size.widthPx}x${size.heightPx}`);
+    const run = await startPixelTitle(size, WITH_NETWORKING), {world, driver} = run, options = world.resources.get(SwarmRunOptions);
+    unlockEverySwarmOption(world);
+    for (const [index, {name}] of world.resources.get(SwarmConfig).difficulties.entries()) {
+        expect(options.difficulty === index && titleTextsOffScreen(run).length === 0, `${name} is on screen whole (${titleTextsOffScreen(run).join(" | ") || "nothing cut off"})`);
+        pressTitleEntry(world, driver, SwarmTitleAction.Difficulty, PointerKind.Touch);
+    }
+    world.stop();
+}
+
 async function checkRoomyPanel(): Promise<void> {
     log("--- Swarm HOW TO PLAY at 640x384");
     const {world, driver} = await startPixelTitle(REFERENCE_PIXEL_SIZE, WITH_NETWORKING);
@@ -359,6 +375,7 @@ async function main(): Promise<void> {
         await checkShortPhone(size, WITHOUT_NETWORKING);
         await checkShortPhone(size, WITH_NETWORKING);
     }
+    for (const size of [REFERENCE_PIXEL_SIZE, NARROW_PHONE_SIZE]) await checkDifficultyRowsFit(size);
     await checkRoomyPanel();
     finishSwarmTest("swarm title menu");
 }

@@ -161,6 +161,7 @@
       "bossHitPointsMultiplier": "number",
       "startBombsAdded": "integer",
       "scoreMultiplier": "number",
+      "earnsMedals": "boolean",
       "unlock": "UnlockCondition"
     },
     "MedalConfig": {
@@ -905,6 +906,7 @@
         "bossHitPointsMultiplier": 1,
         "startBombsAdded": 0,
         "scoreMultiplier": 1,
+        "earnsMedals": true,
         "unlock": {
           "kind": "Unlocked",
           "wave": 0,
@@ -923,6 +925,7 @@
         "bossHitPointsMultiplier": 1.1,
         "startBombsAdded": -1,
         "scoreMultiplier": 1.5,
+        "earnsMedals": true,
         "unlock": {
           "kind": "ClearWave",
           "wave": 10,
@@ -930,6 +933,25 @@
           "boss": "HiveQueen",
           "difficulty": "NORMAL",
           "hint": "clear wave 10 on Normal"
+        }
+      },
+      {
+        "name": "EASY",
+        "description": "a gentler swarm, 1 bomb more, earns no medals",
+        "enemyCountMultiplier": 0.8,
+        "enemySpeedMultiplier": 0.95,
+        "enemyHitPointsMultiplier": 1,
+        "bossHitPointsMultiplier": 0.5,
+        "startBombsAdded": 1,
+        "scoreMultiplier": 1,
+        "earnsMedals": false,
+        "unlock": {
+          "kind": "Unlocked",
+          "wave": 0,
+          "count": 0,
+          "boss": "HiveQueen",
+          "difficulty": "",
+          "hint": ""
         }
       }
     ],

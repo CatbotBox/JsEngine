@@ -25,14 +25,15 @@ export function addRun(stats: LifetimeStats, run: RunRecord): void {
     stats.bestCombo = Math.max(stats.bestCombo, run.bestCombo);
     stats.playTimeMs += Math.round(run.playTimeMs);
     for (const [boss, defeats] of run.bossesDefeated) stats.bossesDefeated.set(boss, (stats.bossesDefeated.get(boss) ?? NO_COUNT) + defeats);
-    stats.bestWaveByShip.set(run.ship, Math.max(stats.bestWaveByShip.get(run.ship) ?? NO_COUNT, run.wave));
+    if (run.earnsMedals) stats.bestWaveByShip.set(run.ship, Math.max(stats.bestWaveByShip.get(run.ship) ?? NO_COUNT, run.wave));
 }
 
 export function lowestShipWave(stats: LifetimeStats, ships: readonly {readonly name: string}[], run: RunRecord | undefined): number {
+    const medalRun = run?.earnsMedals === true ? run : undefined;
     let lowest = Number.POSITIVE_INFINITY;
     for (const {name} of ships) {
         const recorded = stats.bestWaveByShip.get(name) ?? NO_COUNT;
-        lowest = Math.min(lowest, run?.ship === name ? Math.max(recorded, run.wave) : recorded);
+        lowest = Math.min(lowest, medalRun?.ship === name ? Math.max(recorded, medalRun.wave) : recorded);
     }
     return ships.length === NO_COUNT ? NO_COUNT : lowest;
 }

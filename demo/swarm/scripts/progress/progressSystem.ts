@@ -13,11 +13,12 @@ import {HighScoreMode} from "./highScores";
 import {lowestShipWave} from "./lifetimeStats";
 import {recordHighScore, swarmProgressOf, unlockedNames, unlockOption, UnlockedOption} from "./progress";
 import {loadSwarmProgress} from "./progressLoading";
+import {difficultyOf} from "../flow/runOptions";
 import {isPlayPhase, isNetworked} from "../session";
 import {recordRun} from "./runRecording";
 import {NO_WAVE_CLEARED, RunTracker} from "./runTracker";
 import type {TeamCounts} from "./runTracker";
-import {isUnlocked, unlockConditionMet} from "./unlocks";
+import {countsEveryRun, isUnlocked, unlockConditionMet} from "./unlocks";
 import type {Unlockable, UnlockObservation} from "./unlocks";
 import {todayText} from "./calendarDate";
 
@@ -104,7 +105,9 @@ export class SwarmProgressSystem extends System {
     private followRun(state: SwarmState, config: SwarmConfig): void {
         const seen = this._seen, tracker = this._tracker, stats = swarmProgressOf(this.world).stats;
         const ending = state.phase === SwarmPhase.GameOver && tracker.run !== undefined;
-        if (!state.customRun && (seen.playing || ending)) tracker.follow(state, this.localShipName(config), this._team, seen.defeatedBosses);
+        if (!state.customRun && (seen.playing || ending)) {
+            tracker.follow(state, this.localShipName(config), difficultyOf(this.world).earnsMedals, this._team, seen.defeatedBosses);
+        }
         seen.bestCombo = tracker.run?.bestCombo ?? NO_COUNT;
         seen.totalKills = stats.kills + (tracker.run?.kills ?? NO_COUNT);
         seen.lowestShipWave = lowestShipWave(stats, config.shipModels, tracker.run);
@@ -120,12 +123,21 @@ export class SwarmProgressSystem extends System {
     private unlockReached(config: SwarmConfig): void {
         this.unlockReachedOf(UnlockedOption.Ship, config.shipModels);
         this.unlockReachedOf(UnlockedOption.Difficulty, config.difficulties);
-        this.unlockReachedOf(UnlockedOption.Medal, config.medals);
+        this.unlockReachedMedals(config);
     }
 
     private unlockReachedOf(option: UnlockedOption, options: readonly Unlockable[]): void {
         const names = unlockedNames(swarmProgressOf(this.world).unlocks, option);
-        for (const each of options) if (!isUnlocked(each, names) && unlockConditionMet(each.unlock, this._seen)) this.unlock(option, each.name);
+        for (const each of options) this.unlockIfReached(option, each, names);
+    }
+
+    private unlockReachedMedals(config: SwarmConfig): void {
+        const names = unlockedNames(swarmProgressOf(this.world).unlocks, UnlockedOption.Medal), everyMedalCounts = this._tracker.run?.earnsMedals !== false;
+        for (const medal of config.medals) if (everyMedalCounts || countsEveryRun(medal.unlock)) this.unlockIfReached(UnlockedOption.Medal, medal, names);
+    }
+
+    private unlockIfReached(option: UnlockedOption, each: Unlockable, names: ReadonlySet<string>): void {
+        if (!isUnlocked(each, names) && unlockConditionMet(each.unlock, this._seen)) this.unlock(option, each.name);
     }
 
     private unlock(option: UnlockedOption, name: string): void {

@@ -2,6 +2,7 @@ import type {BossKind, SwarmState} from "../../generated/config";
 
 export interface RunRecord {
     ship: string;
+    readonly earnsMedals: boolean;
     wave: number;
     kills: number;
     bestCombo: number;
@@ -32,8 +33,8 @@ export class RunTracker {
     private _unhurt = false;
     private _bombless = false;
 
-    public follow(state: SwarmState, ship: string, team: TeamCounts, defeatedBosses: ReadonlySet<BossKind>): void {
-        const run = this.run ?? this.begin(state, ship, team);
+    public follow(state: SwarmState, ship: string, earnsMedals: boolean, team: TeamCounts, defeatedBosses: ReadonlySet<BossKind>): void {
+        const run = this.run ?? this.begin(state, ship, earnsMedals, team);
         this.forgetClearedWave();
         if (team.hitsTaken > this._hitsTaken) this._unhurt = false;
         if (team.bombsDropped > this._bombsDropped) this._bombless = false;
@@ -60,7 +61,7 @@ export class RunTracker {
         return finished;
     }
 
-    private begin(state: SwarmState, ship: string, team: TeamCounts): RunRecord {
+    private begin(state: SwarmState, ship: string, earnsMedals: boolean, team: TeamCounts): RunRecord {
         const sawWaveStart = state.intermissionRemainingMs > NO_TIME_MS;
         this._killsBefore = state.kills;
         this._timeBeforeMs = state.runTimeMs;
@@ -68,7 +69,7 @@ export class RunTracker {
         this._bombsDropped = team.bombsDropped;
         this._unhurt = sawWaveStart;
         this._bombless = sawWaveStart;
-        this.run = {ship, wave: state.wave, kills: NO_KILLS, bestCombo: state.bestCombo, playTimeMs: NO_TIME_MS, bossesDefeated: new Map()};
+        this.run = {ship, earnsMedals, wave: state.wave, kills: NO_KILLS, bestCombo: state.bestCombo, playTimeMs: NO_TIME_MS, bossesDefeated: new Map()};
         return this.run;
     }
 

@@ -18,7 +18,7 @@ import {Sprite} from "../../../src/engine/rendering/2d";
 import {pendingWorkSettled} from "../demoFrameHashScripts";
 import type {SpriteImage} from "../../../src/engine/rendering/2d";
 import {SwarmDriver} from "./driver";
-import {DIFFICULTY_COUNT, HARD_DIFFICULTY, NO_KEYS, RESTART_FRAMES, SETTLE_FRAMES, UNSCALED} from "./testConstants";
+import {DIFFICULTY_COUNT, EASY_DIFFICULTY, HARD_DIFFICULTY, NO_KEYS, RESTART_FRAMES, SETTLE_FRAMES, UNSCALED} from "./testConstants";
 import {choosePauseAction, openPauseMenu} from "./pauseChecks";
 
 const MAX_SCENE_FRAMES = 30;
@@ -156,6 +156,11 @@ export function checkTitleSelection(world: DebugWorld, driver: SwarmDriver, conf
     driver.step();
     expect(shows(SECOND_SHIP_MODEL, HARD_DIFFICULTY), "the pad's d-pad cycles the ship, moves up to the difficulty row and cycles the difficulty too");
     driver.tapPad(GamepadButton.DPadLeft);
+    driver.step();
+    driver.tapPad(GamepadButton.DPadLeft);
+    driver.step();
+    expect(shows(SECOND_SHIP_MODEL, EASY_DIFFICULTY), `one step left of ${difficulties[NORMAL_DIFFICULTY].name} is ${difficulties[EASY_DIFFICULTY].name}`);
+    driver.tapPad(GamepadButton.DPadRight);
     driver.step();
     driver.tapPad(GamepadButton.DPadDown);
     driver.step();
