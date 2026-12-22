@@ -718,6 +718,7 @@
     },
     "AttractConfig": {
       "image": "asset<spriteImage>?",
+      "art": "asset<spriteAnimation>?",
       "count": "integer",
       "spacingUnits": "number",
       "speedUnitsPerSecond": "number",
@@ -3000,6 +3001,9 @@
       "attract": {
         "image": {
           "path": "sprites/swarmer.pattern.json"
+        },
+        "art": {
+          "path": "sprites/swarmer.spriteanim.json"
         },
         "count": 7,
         "spacingUnits": 6,
