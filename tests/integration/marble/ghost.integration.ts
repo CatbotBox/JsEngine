@@ -135,7 +135,7 @@ async function retry(driver: MarbleDriver): Promise<boolean> {
 
 async function openSettingsFromTitle(session: MarbleSession): Promise<boolean> {
     const {driver} = session;
-    if (!await driver.titleLoaded()) return false;
+    if (!await driver.titleLoaded() || !driver.openFrontPage()) return false;
     while (driver.focusedButton()?.action !== MarbleMenuAction.OpenSettings) driver.press(Key.Down);
     driver.press(Key.Enter);
     driver.settleMenu();
@@ -218,7 +218,7 @@ async function checkRaces(): Promise<void> {
     expect(closest < MARBLE_OVERLAP_UNITS, `the marble rolls through the ghost (closest ${closest.toFixed(3)} units)`);
     expect(driver.bannerShown() === splitOf(driver, slowMs - firstMs) && bannerColor(world) === (race.behindColor as number), `the finish banner shows a red plus split ("${driver.bannerShown()}")`);
     driver.awaitResults();
-    expect(session.screen().includes(formatHudText(race.notBeatenText, {time: secondsText(firstMs), margin: secondsText(slowMs - firstMs)})), "the results say the ghost was not beaten");
+    expect(session.screen().includes(formatHudText(driver.config.results.bestDeltaText, {delta: formatHudText(race.behindText, {time: secondsText(slowMs - firstMs)})})), "the results say how far the run was behind the best");
     expect((await savedTrack(session, store))?.durationMs === firstMs, "the slower run keeps the first ghost");
 
     log("--- a faster run beats and replaces the ghost");
@@ -227,7 +227,7 @@ async function checkRaces(): Promise<void> {
     const fastMs = driver.state.elapsedMs;
     expect(fastMs < firstMs && driver.bannerShown() === splitOf(driver, fastMs - firstMs) && bannerColor(world) === (race.aheadColor as number), `the finish banner shows a green minus split ("${driver.bannerShown()}")`);
     driver.awaitResults();
-    expect(session.screen().includes(formatHudText(race.beatenText, {time: secondsText(firstMs), margin: secondsText(firstMs - fastMs)})), "the results say the ghost was beaten");
+    expect(session.screen().includes(formatHudText(driver.config.results.bestDeltaText, {delta: formatHudText(race.aheadText, {time: secondsText(firstMs - fastMs)})})), "the results say by how much the run beat the best");
     expect((await savedTrack(session, store))?.durationMs === fastMs, "the faster run replaces the ghost");
 
     log("--- ghost off in the settings hides it");

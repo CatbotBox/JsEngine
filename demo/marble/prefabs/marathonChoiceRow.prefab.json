@@ -1,0 +1,147 @@
+{
+  "format": "jsengine-scene",
+  "version": 3,
+  "entities": [
+    {
+      "id": 1,
+      "name": "marathonRow",
+      "enabled": true,
+      "components": {
+        "UiLayout": {
+          "direction": "row",
+          "gap": 2,
+          "align": "center"
+        }
+      }
+    },
+    {
+      "id": 2,
+      "name": "marathonRowName",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 1
+        },
+        "UiText": {
+          "text": "",
+          "alignX": "start"
+        },
+        "UiButton": {
+          "border": "none"
+        },
+        "MarbleMenuButton": {
+          "action": "StartMarathon",
+          "levelIndex": 0
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 14
+        },
+        "MarathonCell": {
+          "setIndex": 0,
+          "column": "Name"
+        }
+      }
+    },
+    {
+      "id": 3,
+      "name": "marathonRowLevels",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 1
+        },
+        "UiText": {
+          "text": "",
+          "foreground": {
+            "palette": 7
+          },
+          "alignX": "end"
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 6
+        },
+        "MarathonCell": {
+          "setIndex": 0,
+          "column": "Levels"
+        }
+      }
+    },
+    {
+      "id": 4,
+      "name": "marathonRowBestTime",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 1
+        },
+        "UiText": {
+          "text": "",
+          "foreground": {
+            "palette": 15
+          },
+          "alignX": "end"
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 9
+        },
+        "MarathonCell": {
+          "setIndex": 0,
+          "column": "BestTime"
+        }
+      }
+    },
+    {
+      "id": 5,
+      "name": "marathonRowBestMedal",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 1
+        },
+        "UiText": {
+          "text": "",
+          "foreground": {
+            "palette": 15
+          },
+          "alignX": "start"
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 8
+        },
+        "MarathonCell": {
+          "setIndex": 0,
+          "column": "BestMedal"
+        }
+      }
+    },
+    {
+      "id": 6,
+      "name": "marathonRowLock",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 1
+        },
+        "UiText": {
+          "text": "",
+          "foreground": {
+            "palette": 8
+          },
+          "alignX": "start"
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 25
+        },
+        "MarathonCell": {
+          "setIndex": 0,
+          "column": "Lock"
+        }
+      }
+    }
+  ]
+}

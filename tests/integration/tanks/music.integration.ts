@@ -266,13 +266,13 @@ async function checkGameOver(run: MusicRun): Promise<void> {
 async function checkVictory(run: MusicRun): Promise<void> {
     const driver = run.driver, music = run.music, state = driver.state, lastStage = driver.config.stages.length - 1;
     driver.tap(Key.Enter);
-    const retried = await driver.runUntil(() => state.phase === TanksPhase.Playing && state.stage === FIRST_STAGE && driver.ownTank() !== undefined, MAX_SCENE_FRAMES);
+    const retried = await driver.runUntil(() => state.phase === TanksPhase.Playing && state.stage === SECOND_STAGE && driver.ownTank() !== undefined, MAX_SCENE_FRAMES);
     await driver.step(framesOf(music.crossfadeMs));
     const battle = run.latest(BATTLE);
     expect(retried && run.sounds.playsOf(BATTLE).length === TWO_PLAYS + ONE_PLAY && battle !== undefined && closeTo(run.gainOf(battle), FULL_VOLUME),
         "RETRY starts the battle track again from the game over silence");
     const stingsBefore = run.sounds.playsOf(STAGE_CLEAR_STING).length;
-    driver.setPlayerKills(driver.config.stages[FIRST_STAGE].killsToWin);
+    driver.setPlayerKills(driver.config.stages[SECOND_STAGE].killsToWin);
     await driver.runUntil(() => state.phase === TanksPhase.StageClear, PHASE_CHANGE_FRAMES);
     state.stage = lastStage;
     const won = await driver.runUntil(() => state.phase === TanksPhase.Victory, STAGE_CLEAR_FRAMES);

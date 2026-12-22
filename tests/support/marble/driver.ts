@@ -10,10 +10,10 @@ import {LocalPosition, LocalRotation} from "../../../src/engine/translation";
 import {SceneLoader} from "../../../src/engine/scene";
 import {NOT_IN_TREE, UiFocus, UiInteractable, UiRect, UiText, UiTreeIndex} from "../../../src/engine/ui";
 import {BannerText, CheckpointMarker, Marble, MovingPlatform} from "../../../demo/marble/scripts/components";
-import {LevelSelect, LevelSetHeading, MarbleMenuAction, MarbleMenuButton} from "../../../demo/marble/scripts/menuComponents";
+import {LevelSelect, LevelSetHeading, MarathonCell, MarathonColumn, MarbleMenuAction, MarbleMenuButton, TitlePage} from "../../../demo/marble/scripts/menuComponents";
 import {SweeperArm} from "../../../demo/marble/scripts/pieceComponents";
 import {marbleSceneLoading} from "../../../demo/marble/scripts/sceneFlow";
-import {MarbleConfig, MarblePhase, MarbleState} from "../../../demo/marble/generated/config";
+import {MarbleConfig, MarbleMarathon, MarblePhase, MarbleState, TitlePanel} from "../../../demo/marble/generated/config";
 import type {MarbleHostCommandLog} from "./hostCommandLog";
 
 export const TICKS_PER_SECOND = 60;
@@ -30,6 +30,7 @@ const WITH_ENTITIES = {includeEntity: true} as const;
 const UNNAMED = "";
 const NEXT_TASK_DELAY_MS = 0;
 const MENU_SETTLE_FRAMES = 5;
+export const HUD_SETTLE_FRAMES = 3;
 const ANY_LEVEL = -1;
 const HALF = 0.5;
 const HALF_ANGLES_PER_TURN_ANGLE = 2;
@@ -50,6 +51,7 @@ const STICK_LIMIT = 1;
 const STICK_AT_REST = 0;
 const BELOW_ANY_LEVEL_UNITS = -100;
 const CELEBRATION_OVER_MS = 0;
+const NO_TITLE_PAGE: TitlePage | undefined = undefined;
 
 export const SteerInput = {
     Keys: "keys",
@@ -95,6 +97,7 @@ export interface PlatformSample {
     readonly z: number;
     readonly vx: number;
     readonly vz: number;
+    readonly pauseRemainingMs: number;
 }
 
 export interface PlatformTravel {
@@ -110,7 +113,7 @@ interface GroundVelocity {
 const NO_STOP = () => false;
 const NO_OBSERVER = () => undefined;
 const NO_MARBLE: MarbleSample = {x: Number.NaN, y: Number.NaN, z: Number.NaN, vx: Number.NaN, vz: Number.NaN};
-const NO_PLATFORM: PlatformSample = {x: Number.NaN, y: Number.NaN, z: Number.NaN, vx: Number.NaN, vz: Number.NaN};
+const NO_PLATFORM: PlatformSample = {x: Number.NaN, y: Number.NaN, z: Number.NaN, vx: Number.NaN, vz: Number.NaN, pauseRemainingMs: Number.NaN};
 const STILL_GROUND: GroundVelocity = {vx: 0, vz: 0};
 const ON_PLATFORM_CENTRE: Waypoint = [0, 0];
 const STANDING_STILL = () => STILL_GROUND;
@@ -205,7 +208,34 @@ export class MarbleDriver {
         return this.levelLoaded();
     }
 
+    public titlePage(): TitlePage | undefined {
+        let page = NO_TITLE_PAGE;
+        new EntityQuery(this.world, [LevelSelect]).stream({read: {select: LevelSelect}}).consume(row => {
+            page = row.select.page;
+        });
+        return page;
+    }
+
+    public focusButton(action: MarbleMenuAction): void {
+        this.world.resources.get(UiFocus).focus(this.button(action));
+        this.step();
+    }
+
+    public openLevelsPage(): boolean {
+        if (this.titlePage() === TitlePage.Levels) return true;
+        this.focusButton(MarbleMenuAction.OpenLevels);
+        this.press(Key.Enter);
+        return this.titlePage() === TitlePage.Levels;
+    }
+
+    public openFrontPage(): boolean {
+        if (this.titlePage() === TitlePage.Front) return true;
+        this.press(Key.Escape);
+        return this.titlePage() === TitlePage.Front;
+    }
+
     public showLevelRow(levelIndex: number): boolean {
+        if (!this.openLevelsPage()) return false;
         for (let page = FIRST_PAGE; page < this.config.levelSets.length && this.button(MarbleMenuAction.StartLevel, levelIndex) === NULL_ENTITY; page++) this.press(Key.Right);
         return this.button(MarbleMenuAction.StartLevel, levelIndex) !== NULL_ENTITY;
     }
@@ -220,6 +250,31 @@ export class MarbleDriver {
             if (row.button.action === action && (levelIndex === ANY_LEVEL || row.button.levelIndex === levelIndex)) found = row.entity;
         });
         return found;
+    }
+
+    public marathonRow(setIndex: number): Entity {
+        let found: Entity = NULL_ENTITY;
+        new EntityQuery(this.world, [MarathonCell]).stream({read: {cell: MarathonCell}}, WITH_ENTITIES).consume(row => {
+            if (row.cell.setIndex === setIndex && row.cell.column === MarathonColumn.Name) found = row.entity;
+        });
+        return found;
+    }
+
+    public openMarathonChoice(): boolean {
+        this.focusButton(MarbleMenuAction.OpenMarathons);
+        this.press(Key.Enter);
+        this.settleMenu();
+        return this.state.titlePanel === TitlePanel.Marathons;
+    }
+
+    public async startMarathonFromTitle(setIndex: number): Promise<boolean> {
+        if (!await this.titleLoaded() || !this.openMarathonChoice()) return false;
+        const row = this.marathonRow(setIndex);
+        if (row === NULL_ENTITY) return false;
+        this.world.resources.get(UiFocus).focus(row);
+        this.step();
+        this.press(Key.Enter);
+        return await this.levelLoaded() && this.world.resources.get(MarbleMarathon).active;
     }
 
     public levelSetHeading(): Entity {
@@ -346,9 +401,9 @@ export class MarbleDriver {
 
     public platform(name: string): PlatformSample {
         let found = NO_PLATFORM;
-        this.platforms.stream({read: {position: LocalPosition, velocity: Velocity}}, WITH_ENTITIES).consume(row => {
+        this.platforms.stream({read: {platform: MovingPlatform, position: LocalPosition, velocity: Velocity}}, WITH_ENTITIES).consume(row => {
             if (this.world.entityManager.nameOf(row.entity) !== name) return;
-            found = {x: row.position.x, y: row.position.y, z: row.position.z, vx: row.velocity.xUnitsPerSecond, vz: row.velocity.zUnitsPerSecond};
+            found = {x: row.position.x, y: row.position.y, z: row.position.z, vx: row.velocity.xUnitsPerSecond, vz: row.velocity.zUnitsPerSecond, pauseRemainingMs: row.platform.pauseRemainingMs};
         });
         return found;
     }

@@ -41,31 +41,32 @@ export class SettingWidgets {
         this._values = new EntityQuery(_world, [TanksSettingValue]);
     }
 
-    public applyChanges(): void {
+    public appliesChanges(): boolean {
         const changes = this._world.resources.tryGet(UiEvents)?.of("change") ?? NO_CHANGES;
         const entityManager = this._world.entityManager;
+        let changed = false;
         for (let i = 0; i < changes.length; i++) {
             const entity = changes[i].target;
             if (!entityManager.hasComponent(entity, TanksSettingValue)) continue;
             const toggle = entityManager.getComponent<UiToggle>(entity, UiToggle);
             const slider = entityManager.getComponent<UiSlider>(entity, UiSlider);
-            if (toggle !== undefined) this.write(requireSettingOf(entityManager, entity), toggle.on);
-            else if (slider !== undefined) this.write(requireSettingOf(entityManager, entity), slider.value);
+            const value = toggle?.on ?? slider?.value;
+            if (value !== undefined && this.writes(requireSettingOf(entityManager, entity), value)) changed = true;
         }
+        return changed;
     }
 
-    public adjust(focused: Entity, direction: number): void {
+    public adjusts(focused: Entity, direction: number): boolean {
         const setting = settingOf(this._world.entityManager, focused);
-        if (setting === undefined) return;
+        if (setting === undefined) return false;
         const value = this.read(setting);
-        if (typeof value === "boolean") this.write(setting, direction === STEP_UP);
-        else this.write(setting, steppedValue(setting, value, direction));
+        return this.writes(setting, typeof value === "boolean" ? direction === STEP_UP : steppedValue(setting, value, direction));
     }
 
-    public toggle(focused: Entity): void {
+    public toggles(focused: Entity): boolean {
         const setting = settingOf(this._world.entityManager, focused);
-        if (setting === undefined || setting.kind !== TanksSettingKind.Flag) return;
-        this.write(setting, !this.read(setting));
+        if (setting === undefined || setting.kind !== TanksSettingKind.Flag) return false;
+        return this.writes(setting, !this.read(setting));
     }
 
     public refresh(): void {
@@ -85,10 +86,11 @@ export class SettingWidgets {
         return readSetting(this._world.resources.get(TanksConfig), setting.field, TANKS_CONFIG_NAME);
     }
 
-    private write(setting: Readonly<TanksSetting>, value: SettingValue): void {
-        if (this.read(setting) === value) return;
+    private writes(setting: Readonly<TanksSetting>, value: SettingValue): boolean {
+        if (this.read(setting) === value) return false;
         writeSetting(this._world.resources.get(TanksConfig), setting.field, TANKS_CONFIG_NAME, value);
         rememberSetting(this._world, setting.field, value);
+        return true;
     }
 
     private show(entity: Entity, setting: Readonly<TanksSetting>, value: SettingValue): void {

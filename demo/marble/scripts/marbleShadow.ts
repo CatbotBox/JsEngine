@@ -8,7 +8,9 @@ import {activeRenderBackend, BLACK_RGB} from "@jsengine/engine/rendering";
 import {DirectionalLight, RenderMesh} from "@jsengine/engine/rendering/3d";
 import {PrefabSpawner, requirePrefab} from "@jsengine/engine/scene";
 import {LocalPosition, LocalRotation, LocalScale, LocalToWorld} from "@jsengine/engine/translation";
-import {AttractMarble, CheckpointMarker, GoalPad, Marble, MarbleShadow} from "./components";
+import {AttractMarble, CheckpointMarker, GoalPad, Marble, MarbleShadow, PlainFloor} from "./components";
+import {DARK_TILE_SHADE} from "./floorTileMesh";
+import {floorTilesShown} from "./floorTiles";
 import {fractionBetween} from "./fractions";
 import {MarbleFlowSystem} from "./marbleFlow";
 import {dropInOffsetUnits, MarbleLookSystem} from "./marbleLook";
@@ -172,7 +174,7 @@ export class MarbleShadowSystem extends System {
         const hit = this.ground.hit, height = Math.max(GROUNDED_UNITS, hit.distanceUnits - this.marbleRadiusUnits);
         const highness = fractionBetween(height, GROUNDED_UNITS, config.fadeHeightUnits);
         if (highness >= FULL_SHADE) return false;
-        const surfaceColor = this.surfaceColorAt(hit.point, this.world.entityManager.getComponent<RenderMesh>(hit.entity, RenderMesh)?.color ?? config.surfaceColor);
+        const surfaceColor = this.surfaceColorAt(hit.point, this.groundColorOf(hit.entity, config));
         const shade = config.contactShade + (FULL_SHADE - config.contactShade) * highness;
         this.shadowColor = lerpPackedRgb(BLACK_RGB, surfaceColor, shade);
         this.shadowRadiusUnits = config.restRadiusUnits + (config.highRadiusUnits - config.restRadiusUnits) * highness;
@@ -195,6 +197,11 @@ export class MarbleShadowSystem extends System {
         scale.y = FLAT_THICKNESS;
         mesh.color = this.shadowColor;
     };
+
+    private groundColorOf(ground: Entity, config: BlobShadow): number {
+        const entities = this.world.entityManager, color = entities.getComponent<RenderMesh>(ground, RenderMesh)?.color ?? config.surfaceColor;
+        return entities.hasComponent(ground, PlainFloor) && floorTilesShown(this.world) ? lerpPackedRgb(BLACK_RGB, color, DARK_TILE_SHADE) : color;
+    }
 
     private surfaceColorAt(point: ReadonlyVec<3>, groundColor: number): number {
         Vec.copy(this.groundPoint, point);

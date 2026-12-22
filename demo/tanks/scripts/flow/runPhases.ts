@@ -14,6 +14,10 @@ export function isRunOver(phase: TanksPhase): boolean {
     return phase === TanksPhase.GameOver || phase === TanksPhase.Victory;
 }
 
+export function canRetryStage(state: Readonly<TanksState>): boolean {
+    return state.phase === TanksPhase.GameOver && !state.survival;
+}
+
 export function activeScenePathOf(world: World): string | undefined {
     return world.resources.tryGet(SceneLoader)?.active()?.path;
 }
@@ -34,7 +38,8 @@ export function runsArena(world: World): boolean {
 export function isInPlay(world: World): boolean {
     if (isConnectedClient(world)) {
         const scene = activeScenePathOf(world);
-        return scene !== undefined && scene !== TITLE_SCENE_FILE;
+        const teamPhase = campaignPhaseOf(world);
+        return scene !== undefined && scene !== TITLE_SCENE_FILE && (teamPhase === undefined || !isRunOver(teamPhase));
     }
     const phase = soloPhaseOf(world);
     return phase !== undefined && isPlayPhase(phase);

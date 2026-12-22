@@ -21,11 +21,17 @@ export const MarbleMenuAction = {
     PreviousPage: "previousPage",
     NextPage: "nextPage",
     ClosePanel: "closePanel",
+    OpenMarathons: "openMarathons",
     StartMarathon: "startMarathon",
     ContinueMarathon: "continueMarathon",
     RestartMarathon: "restartMarathon",
     ConfirmAbandon: "confirmAbandon",
     CancelAbandon: "cancelAbandon",
+    Play: "play",
+    OpenLevels: "openLevels",
+    CloseLevels: "closeLevels",
+    OpenEnding: "openEnding",
+    CloseEnding: "closeEnding",
 } as const;
 
 export type MarbleMenuAction = typeof MarbleMenuAction[keyof typeof MarbleMenuAction];
@@ -34,7 +40,7 @@ export const ResultLine = {
     Level: "level",
     Run: "run",
     Gems: "gems",
-    Ghost: "ghost",
+    Best: "best",
     Medal: "medal",
     NextMedal: "nextMedal",
     Record: "record",
@@ -91,6 +97,30 @@ export const MarathonLine = {
 
 export type MarathonLine = typeof MarathonLine[keyof typeof MarathonLine];
 
+export const MarathonColumn = {
+    Name: "name",
+    Levels: "levels",
+    BestTime: "bestTime",
+    BestMedal: "bestMedal",
+    Lock: "lock",
+} as const;
+
+export type MarathonColumn = typeof MarathonColumn[keyof typeof MarathonColumn];
+
+export const EndingLine = {
+    Cleared: "cleared",
+    Gold: "gold",
+    Silver: "silver",
+    Bronze: "bronze",
+    BestTotal: "bestTotal",
+    Gems: "gems",
+    Falls: "falls",
+    PlayTime: "playTime",
+    Left: "left",
+} as const;
+
+export type EndingLine = typeof EndingLine[keyof typeof EndingLine];
+
 export class MarbleMenuButton extends Component {
     public static readonly category = MARBLE_CATEGORY;
 
@@ -112,6 +142,17 @@ export class ResultText extends Component {
     public line: ResultLine = ResultLine.Level;
 }
 
+export const TitlePage = {
+    Front: "front",
+    Levels: "levels",
+} as const;
+
+export type TitlePage = typeof TitlePage[keyof typeof TitlePage];
+
+export class ResultEmblem extends Component {
+    public static readonly category = MARBLE_CATEGORY;
+}
+
 export const NO_PROGRESS_SHOWN = -1;
 export const NO_SET_CHOSEN = -1;
 
@@ -122,6 +163,14 @@ export class LevelSelect extends Component {
     public focusPlaced = false;
     public setIndex: Int = NO_SET_CHOSEN;
     public shownSetIndex: Int = NO_SET_CHOSEN;
+    public page: TitlePage = TitlePage.Front;
+    public pageChosen = false;
+}
+
+export class TitlePageBody extends Component {
+    public static readonly category = MARBLE_CATEGORY;
+
+    public page: TitlePage = TitlePage.Front;
 }
 
 export class LevelSlot extends Component {
@@ -149,6 +198,10 @@ export class LevelDetailText extends Component {
     public static readonly category = MARBLE_CATEGORY;
 }
 
+export class FrontDetailText extends Component {
+    public static readonly category = MARBLE_CATEGORY;
+}
+
 export class RecordsHeading extends Component {
     public static readonly category = MARBLE_CATEGORY;
 }
@@ -172,7 +225,36 @@ export class MarathonText extends Component {
     public line: MarathonLine = MarathonLine.LevelDone;
 }
 
+export class MarathonTable extends Component {
+    public static readonly category = MARBLE_CATEGORY;
+}
+
+export class MarathonCell extends Component {
+    public static readonly category = MARBLE_CATEGORY;
+
+    public setIndex: Int = 0;
+    public column: MarathonColumn = MarathonColumn.Name;
+}
+
+export class MarathonChoiceDetail extends Component {
+    public static readonly category = MARBLE_CATEGORY;
+}
+
+export class EndingPanel extends Component {
+    public static readonly category = MARBLE_CATEGORY;
+}
+
+export class EndingText extends Component {
+    public static readonly category = MARBLE_CATEGORY;
+
+    public line: EndingLine = EndingLine.Cleared;
+}
+
 export class MarathonStatusText extends Component {
+    public static readonly category = MARBLE_CATEGORY;
+}
+
+export class ShownWhenComplete extends Component {
     public static readonly category = MARBLE_CATEGORY;
 }
 

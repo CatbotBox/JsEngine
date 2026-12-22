@@ -1,7 +1,7 @@
 import type {Resource, World} from "@jsengine/engine/core";
 import {DataAssets, dataAssetPathOf, sceneLoadInProgress, startSceneLoad} from "@jsengine/engine/scene";
 import {worldTaskEntityOf} from "@jsengine/engine/tasks";
-import {MarbleConfig, MarbleMarathon, MarblePhase, MarbleState} from "../generated/config";
+import {MarbleConfig, MarbleMarathon, MarblePhase, MarbleState, TitleLanding} from "../generated/config";
 import {recordUnfinishedAttempt} from "./progress";
 
 const STATE_FILE = "assets/state.asset.json";
@@ -37,9 +37,15 @@ export function loadMarbleLevel(world: World, levelIndex: number): void {
     loadScene(world, path);
 }
 
+export function loadMarbleFrontPage(world: World): void {
+    loadMarbleTitle(world);
+    world.resources.get(MarbleState).titleLanding = TitleLanding.Front;
+}
+
 export function loadMarbleTitle(world: World): void {
     const state = world.resources.get(MarbleState), config = world.resources.get(MarbleConfig), marathon = world.resources.tryGet(MarbleMarathon);
     recordUnfinishedAttempt(world, state);
+    state.titleLanding = marathon?.active === true ? TitleLanding.Marathon : TitleLanding.Levels;
     if (marathon !== undefined) marathon.active = false;
     state.phase = MarblePhase.Title;
     state.paused = false;

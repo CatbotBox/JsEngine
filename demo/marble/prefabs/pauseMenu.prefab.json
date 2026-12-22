@@ -49,7 +49,12 @@
             "palette": 14
           }
         },
-        "UiFocusScope": {}
+        "UiFocusScope": {},
+        "GlassPanel": {
+          "fillOpacity": 0.9,
+          "outlinePx": 2,
+          "cornerRadius": 1
+        }
       }
     },
     {

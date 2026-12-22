@@ -10926,7 +10926,7 @@ demo/audio web gpu worker: 368 modules, 453357 bytes minified
   src/hosts/web/worldWorker.ts
   src/hosts/web/worldWorkerPlatform.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/marble terminal cells main: 617 modules, 768981 bytes minified
+demo/marble terminal cells main: 652 modules, 827443 bytes minified
   demo/marble/generated/config.ts
   demo/marble/generated/game.ts
   demo/marble/generated/inputActions.ts
@@ -10937,15 +10937,26 @@ demo/marble terminal cells main: 617 modules, 768981 bytes minified
   demo/marble/generated/systems.ts
   demo/marble/scripts/attractPlayback.ts
   demo/marble/scripts/audioBuses.ts
+  demo/marble/scripts/bestDelta.ts
+  demo/marble/scripts/boardPalette.ts
   demo/marble/scripts/boostPads.ts
   demo/marble/scripts/bumpers.ts
   demo/marble/scripts/calendarDate.ts
   demo/marble/scripts/checkpointMarkers.ts
+  demo/marble/scripts/completeParts.ts
   demo/marble/scripts/components.ts
   demo/marble/scripts/confirmDialog.ts
   demo/marble/scripts/controlHints.ts
+  demo/marble/scripts/conveyorAudio.ts
+  demo/marble/scripts/conveyorLooks.ts
+  demo/marble/scripts/conveyors.ts
   demo/marble/scripts/coveringPanel.ts
   demo/marble/scripts/effectsLevel.ts
+  demo/marble/scripts/endingFireworks.ts
+  demo/marble/scripts/endingPanel.ts
+  demo/marble/scripts/endingTexts.ts
+  demo/marble/scripts/floorTileMesh.ts
+  demo/marble/scripts/floorTiles.ts
   demo/marble/scripts/fractions.ts
   demo/marble/scripts/fullscreen.ts
   demo/marble/scripts/gates.ts
@@ -10954,11 +10965,18 @@ demo/marble terminal cells main: 617 modules, 768981 bytes minified
   demo/marble/scripts/ghostRun.ts
   demo/marble/scripts/ghostSplits.ts
   demo/marble/scripts/ghostTrack.ts
+  demo/marble/scripts/glassPanel.ts
   demo/marble/scripts/goalPad.ts
+  demo/marble/scripts/hudPace.ts
+  demo/marble/scripts/jumpLandingMark.ts
+  demo/marble/scripts/jumpPadLooks.ts
+  demo/marble/scripts/jumpPads.ts
   demo/marble/scripts/levelCells.ts
   demo/marble/scripts/levelSets.ts
   demo/marble/scripts/levels.ts
   demo/marble/scripts/marathon.ts
+  demo/marble/scripts/marathonChoice.ts
+  demo/marble/scripts/marathonCourses.ts
   demo/marble/scripts/marathonPanels.ts
   demo/marble/scripts/marbleAudio.ts
   demo/marble/scripts/marbleFlow.ts
@@ -10974,9 +10992,11 @@ demo/marble terminal cells main: 617 modules, 768981 bytes minified
   demo/marble/scripts/platform.ts
   demo/marble/scripts/progress.ts
   demo/marble/scripts/quit.ts
+  demo/marble/scripts/quitting.ts
   demo/marble/scripts/raceGhost.ts
   demo/marble/scripts/rankedRuns.ts
   demo/marble/scripts/recordsPanel.ts
+  demo/marble/scripts/resultJingles.ts
   demo/marble/scripts/resultsPanel.ts
   demo/marble/scripts/rumble.ts
   demo/marble/scripts/saveDocument.ts
@@ -11259,6 +11279,11 @@ demo/marble terminal cells main: 617 modules, 768981 bytes minified
   src/engine/project/projectManifest.ts
   src/engine/project/projectSchemas.ts
   src/engine/project/startGame.ts
+  src/engine/rendering/2d/schemas.ts
+  src/engine/rendering/2d/spriteImage.ts
+  src/engine/rendering/2d/spriteImageAssetType.ts
+  src/engine/rendering/2d/spritePattern.ts
+  src/engine/rendering/2d/spritePatternFile.ts
   src/engine/rendering/3d/fieldOfView.ts
   src/engine/rendering/3d/lighting/ambientLight.ts
   src/engine/rendering/3d/lighting/directionalLight.ts
@@ -11393,6 +11418,14 @@ demo/marble terminal cells main: 617 modules, 768981 bytes minified
   src/engine/translation/rootDetacher.ts
   src/engine/translation/schemas.ts
   src/engine/translation/translationSystemGroup.ts
+  src/engine/ui/boxPaint/boxPaintColors.ts
+  src/engine/ui/boxPaint/roundedRows.ts
+  src/engine/ui/boxPaint/uiBoxPaint.ts
+  src/engine/ui/boxPaint/uiBoxPaintDrawer.ts
+  src/engine/ui/boxPaint/uiBoxPaintPainter.ts
+  src/engine/ui/boxPaint/uiBoxPaintPlacement.ts
+  src/engine/ui/boxPaint/uiBoxPaintRows.ts
+  src/engine/ui/boxPaint/uiBoxPaintSystem.ts
   src/engine/ui/controls/uiButton.ts
   src/engine/ui/controls/uiButtonSystem.ts
   src/engine/ui/controls/uiButtonSystems.ts
@@ -11449,6 +11482,7 @@ demo/marble terminal cells main: 617 modules, 768981 bytes minified
   src/engine/ui/node/uiAncestorEnabledWatch.ts
   src/engine/ui/node/uiBox.ts
   src/engine/ui/node/uiContentBox.ts
+  src/engine/ui/node/uiContentClip.ts
   src/engine/ui/node/uiContentDrawers.ts
   src/engine/ui/node/uiDisplaySettings.ts
   src/engine/ui/node/uiDrawList.ts
@@ -11465,6 +11499,7 @@ demo/marble terminal cells main: 617 modules, 768981 bytes minified
   src/engine/ui/node/uiLayoutTree.ts
   src/engine/ui/node/uiNodeComponent.ts
   src/engine/ui/node/uiOffset.ts
+  src/engine/ui/node/uiPixelPaintTarget.ts
   src/engine/ui/node/uiRect.ts
   src/engine/ui/node/uiRootOrder.ts
   src/engine/ui/node/uiRootSettings.ts
@@ -11613,7 +11648,7 @@ demo/marble web cells page: 62 modules, 78833 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/marble web cells worker: 611 modules, 768196 bytes minified
+demo/marble web cells worker: 646 modules, 826660 bytes minified
   demo/marble/generated/config.ts
   demo/marble/generated/game.ts
   demo/marble/generated/inputActions.ts
@@ -11624,15 +11659,26 @@ demo/marble web cells worker: 611 modules, 768196 bytes minified
   demo/marble/generated/systems.ts
   demo/marble/scripts/attractPlayback.ts
   demo/marble/scripts/audioBuses.ts
+  demo/marble/scripts/bestDelta.ts
+  demo/marble/scripts/boardPalette.ts
   demo/marble/scripts/boostPads.ts
   demo/marble/scripts/bumpers.ts
   demo/marble/scripts/calendarDate.ts
   demo/marble/scripts/checkpointMarkers.ts
+  demo/marble/scripts/completeParts.ts
   demo/marble/scripts/components.ts
   demo/marble/scripts/confirmDialog.ts
   demo/marble/scripts/controlHints.ts
+  demo/marble/scripts/conveyorAudio.ts
+  demo/marble/scripts/conveyorLooks.ts
+  demo/marble/scripts/conveyors.ts
   demo/marble/scripts/coveringPanel.ts
   demo/marble/scripts/effectsLevel.ts
+  demo/marble/scripts/endingFireworks.ts
+  demo/marble/scripts/endingPanel.ts
+  demo/marble/scripts/endingTexts.ts
+  demo/marble/scripts/floorTileMesh.ts
+  demo/marble/scripts/floorTiles.ts
   demo/marble/scripts/fractions.ts
   demo/marble/scripts/fullscreen.ts
   demo/marble/scripts/gates.ts
@@ -11641,11 +11687,18 @@ demo/marble web cells worker: 611 modules, 768196 bytes minified
   demo/marble/scripts/ghostRun.ts
   demo/marble/scripts/ghostSplits.ts
   demo/marble/scripts/ghostTrack.ts
+  demo/marble/scripts/glassPanel.ts
   demo/marble/scripts/goalPad.ts
+  demo/marble/scripts/hudPace.ts
+  demo/marble/scripts/jumpLandingMark.ts
+  demo/marble/scripts/jumpPadLooks.ts
+  demo/marble/scripts/jumpPads.ts
   demo/marble/scripts/levelCells.ts
   demo/marble/scripts/levelSets.ts
   demo/marble/scripts/levels.ts
   demo/marble/scripts/marathon.ts
+  demo/marble/scripts/marathonChoice.ts
+  demo/marble/scripts/marathonCourses.ts
   demo/marble/scripts/marathonPanels.ts
   demo/marble/scripts/marbleAudio.ts
   demo/marble/scripts/marbleFlow.ts
@@ -11661,9 +11714,11 @@ demo/marble web cells worker: 611 modules, 768196 bytes minified
   demo/marble/scripts/platform.ts
   demo/marble/scripts/progress.ts
   demo/marble/scripts/quit.ts
+  demo/marble/scripts/quitting.ts
   demo/marble/scripts/raceGhost.ts
   demo/marble/scripts/rankedRuns.ts
   demo/marble/scripts/recordsPanel.ts
+  demo/marble/scripts/resultJingles.ts
   demo/marble/scripts/resultsPanel.ts
   demo/marble/scripts/rumble.ts
   demo/marble/scripts/saveDocument.ts
@@ -11946,6 +12001,11 @@ demo/marble web cells worker: 611 modules, 768196 bytes minified
   src/engine/project/projectManifest.ts
   src/engine/project/projectSchemas.ts
   src/engine/project/startGame.ts
+  src/engine/rendering/2d/schemas.ts
+  src/engine/rendering/2d/spriteImage.ts
+  src/engine/rendering/2d/spriteImageAssetType.ts
+  src/engine/rendering/2d/spritePattern.ts
+  src/engine/rendering/2d/spritePatternFile.ts
   src/engine/rendering/3d/fieldOfView.ts
   src/engine/rendering/3d/lighting/ambientLight.ts
   src/engine/rendering/3d/lighting/directionalLight.ts
@@ -12082,6 +12142,14 @@ demo/marble web cells worker: 611 modules, 768196 bytes minified
   src/engine/translation/rootDetacher.ts
   src/engine/translation/schemas.ts
   src/engine/translation/translationSystemGroup.ts
+  src/engine/ui/boxPaint/boxPaintColors.ts
+  src/engine/ui/boxPaint/roundedRows.ts
+  src/engine/ui/boxPaint/uiBoxPaint.ts
+  src/engine/ui/boxPaint/uiBoxPaintDrawer.ts
+  src/engine/ui/boxPaint/uiBoxPaintPainter.ts
+  src/engine/ui/boxPaint/uiBoxPaintPlacement.ts
+  src/engine/ui/boxPaint/uiBoxPaintRows.ts
+  src/engine/ui/boxPaint/uiBoxPaintSystem.ts
   src/engine/ui/controls/uiButton.ts
   src/engine/ui/controls/uiButtonSystem.ts
   src/engine/ui/controls/uiButtonSystems.ts
@@ -12138,6 +12206,7 @@ demo/marble web cells worker: 611 modules, 768196 bytes minified
   src/engine/ui/node/uiAncestorEnabledWatch.ts
   src/engine/ui/node/uiBox.ts
   src/engine/ui/node/uiContentBox.ts
+  src/engine/ui/node/uiContentClip.ts
   src/engine/ui/node/uiContentDrawers.ts
   src/engine/ui/node/uiDisplaySettings.ts
   src/engine/ui/node/uiDrawList.ts
@@ -12154,6 +12223,7 @@ demo/marble web cells worker: 611 modules, 768196 bytes minified
   src/engine/ui/node/uiLayoutTree.ts
   src/engine/ui/node/uiNodeComponent.ts
   src/engine/ui/node/uiOffset.ts
+  src/engine/ui/node/uiPixelPaintTarget.ts
   src/engine/ui/node/uiRect.ts
   src/engine/ui/node/uiRootOrder.ts
   src/engine/ui/node/uiRootSettings.ts
@@ -12288,7 +12358,7 @@ demo/marble web pixels page: 62 modules, 72347 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/marble web pixels worker: 637 modules, 790814 bytes minified
+demo/marble web pixels worker: 671 modules, 849113 bytes minified
   demo/marble/generated/config.ts
   demo/marble/generated/game.ts
   demo/marble/generated/inputActions.ts
@@ -12299,15 +12369,26 @@ demo/marble web pixels worker: 637 modules, 790814 bytes minified
   demo/marble/generated/systems.ts
   demo/marble/scripts/attractPlayback.ts
   demo/marble/scripts/audioBuses.ts
+  demo/marble/scripts/bestDelta.ts
+  demo/marble/scripts/boardPalette.ts
   demo/marble/scripts/boostPads.ts
   demo/marble/scripts/bumpers.ts
   demo/marble/scripts/calendarDate.ts
   demo/marble/scripts/checkpointMarkers.ts
+  demo/marble/scripts/completeParts.ts
   demo/marble/scripts/components.ts
   demo/marble/scripts/confirmDialog.ts
   demo/marble/scripts/controlHints.ts
+  demo/marble/scripts/conveyorAudio.ts
+  demo/marble/scripts/conveyorLooks.ts
+  demo/marble/scripts/conveyors.ts
   demo/marble/scripts/coveringPanel.ts
   demo/marble/scripts/effectsLevel.ts
+  demo/marble/scripts/endingFireworks.ts
+  demo/marble/scripts/endingPanel.ts
+  demo/marble/scripts/endingTexts.ts
+  demo/marble/scripts/floorTileMesh.ts
+  demo/marble/scripts/floorTiles.ts
   demo/marble/scripts/fractions.ts
   demo/marble/scripts/fullscreen.ts
   demo/marble/scripts/gates.ts
@@ -12316,11 +12397,18 @@ demo/marble web pixels worker: 637 modules, 790814 bytes minified
   demo/marble/scripts/ghostRun.ts
   demo/marble/scripts/ghostSplits.ts
   demo/marble/scripts/ghostTrack.ts
+  demo/marble/scripts/glassPanel.ts
   demo/marble/scripts/goalPad.ts
+  demo/marble/scripts/hudPace.ts
+  demo/marble/scripts/jumpLandingMark.ts
+  demo/marble/scripts/jumpPadLooks.ts
+  demo/marble/scripts/jumpPads.ts
   demo/marble/scripts/levelCells.ts
   demo/marble/scripts/levelSets.ts
   demo/marble/scripts/levels.ts
   demo/marble/scripts/marathon.ts
+  demo/marble/scripts/marathonChoice.ts
+  demo/marble/scripts/marathonCourses.ts
   demo/marble/scripts/marathonPanels.ts
   demo/marble/scripts/marbleAudio.ts
   demo/marble/scripts/marbleFlow.ts
@@ -12336,9 +12424,11 @@ demo/marble web pixels worker: 637 modules, 790814 bytes minified
   demo/marble/scripts/platform.ts
   demo/marble/scripts/progress.ts
   demo/marble/scripts/quit.ts
+  demo/marble/scripts/quitting.ts
   demo/marble/scripts/raceGhost.ts
   demo/marble/scripts/rankedRuns.ts
   demo/marble/scripts/recordsPanel.ts
+  demo/marble/scripts/resultJingles.ts
   demo/marble/scripts/resultsPanel.ts
   demo/marble/scripts/rumble.ts
   demo/marble/scripts/saveDocument.ts
@@ -12632,6 +12722,11 @@ demo/marble web pixels worker: 637 modules, 790814 bytes minified
   src/engine/project/projectManifest.ts
   src/engine/project/projectSchemas.ts
   src/engine/project/startGame.ts
+  src/engine/rendering/2d/schemas.ts
+  src/engine/rendering/2d/spriteImage.ts
+  src/engine/rendering/2d/spriteImageAssetType.ts
+  src/engine/rendering/2d/spritePattern.ts
+  src/engine/rendering/2d/spritePatternFile.ts
   src/engine/rendering/3d/fieldOfView.ts
   src/engine/rendering/3d/lighting/ambientLight.ts
   src/engine/rendering/3d/lighting/directionalLight.ts
@@ -12771,6 +12866,14 @@ demo/marble web pixels worker: 637 modules, 790814 bytes minified
   src/engine/translation/rootDetacher.ts
   src/engine/translation/schemas.ts
   src/engine/translation/translationSystemGroup.ts
+  src/engine/ui/boxPaint/boxPaintColors.ts
+  src/engine/ui/boxPaint/roundedRows.ts
+  src/engine/ui/boxPaint/uiBoxPaint.ts
+  src/engine/ui/boxPaint/uiBoxPaintDrawer.ts
+  src/engine/ui/boxPaint/uiBoxPaintPainter.ts
+  src/engine/ui/boxPaint/uiBoxPaintPlacement.ts
+  src/engine/ui/boxPaint/uiBoxPaintRows.ts
+  src/engine/ui/boxPaint/uiBoxPaintSystem.ts
   src/engine/ui/checkbox/checkboxLook.ts
   src/engine/ui/checkbox/checkboxShapes.ts
   src/engine/ui/checkbox/uiCheckboxDrawer.ts
@@ -12838,6 +12941,7 @@ demo/marble web pixels worker: 637 modules, 790814 bytes minified
   src/engine/ui/node/uiAncestorEnabledWatch.ts
   src/engine/ui/node/uiBox.ts
   src/engine/ui/node/uiContentBox.ts
+  src/engine/ui/node/uiContentClip.ts
   src/engine/ui/node/uiContentDrawers.ts
   src/engine/ui/node/uiDisplaySettings.ts
   src/engine/ui/node/uiDrawList.ts
@@ -12990,7 +13094,7 @@ demo/marble web gpu page: 63 modules, 73974 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/marble web gpu worker: 700 modules, 895892 bytes minified
+demo/marble web gpu worker: 729 modules, 950721 bytes minified
   demo/marble/generated/config.ts
   demo/marble/generated/game.ts
   demo/marble/generated/inputActions.ts
@@ -13001,15 +13105,26 @@ demo/marble web gpu worker: 700 modules, 895892 bytes minified
   demo/marble/generated/systems.ts
   demo/marble/scripts/attractPlayback.ts
   demo/marble/scripts/audioBuses.ts
+  demo/marble/scripts/bestDelta.ts
+  demo/marble/scripts/boardPalette.ts
   demo/marble/scripts/boostPads.ts
   demo/marble/scripts/bumpers.ts
   demo/marble/scripts/calendarDate.ts
   demo/marble/scripts/checkpointMarkers.ts
+  demo/marble/scripts/completeParts.ts
   demo/marble/scripts/components.ts
   demo/marble/scripts/confirmDialog.ts
   demo/marble/scripts/controlHints.ts
+  demo/marble/scripts/conveyorAudio.ts
+  demo/marble/scripts/conveyorLooks.ts
+  demo/marble/scripts/conveyors.ts
   demo/marble/scripts/coveringPanel.ts
   demo/marble/scripts/effectsLevel.ts
+  demo/marble/scripts/endingFireworks.ts
+  demo/marble/scripts/endingPanel.ts
+  demo/marble/scripts/endingTexts.ts
+  demo/marble/scripts/floorTileMesh.ts
+  demo/marble/scripts/floorTiles.ts
   demo/marble/scripts/fractions.ts
   demo/marble/scripts/fullscreen.ts
   demo/marble/scripts/gates.ts
@@ -13018,11 +13133,18 @@ demo/marble web gpu worker: 700 modules, 895892 bytes minified
   demo/marble/scripts/ghostRun.ts
   demo/marble/scripts/ghostSplits.ts
   demo/marble/scripts/ghostTrack.ts
+  demo/marble/scripts/glassPanel.ts
   demo/marble/scripts/goalPad.ts
+  demo/marble/scripts/hudPace.ts
+  demo/marble/scripts/jumpLandingMark.ts
+  demo/marble/scripts/jumpPadLooks.ts
+  demo/marble/scripts/jumpPads.ts
   demo/marble/scripts/levelCells.ts
   demo/marble/scripts/levelSets.ts
   demo/marble/scripts/levels.ts
   demo/marble/scripts/marathon.ts
+  demo/marble/scripts/marathonChoice.ts
+  demo/marble/scripts/marathonCourses.ts
   demo/marble/scripts/marathonPanels.ts
   demo/marble/scripts/marbleAudio.ts
   demo/marble/scripts/marbleFlow.ts
@@ -13038,9 +13160,11 @@ demo/marble web gpu worker: 700 modules, 895892 bytes minified
   demo/marble/scripts/platform.ts
   demo/marble/scripts/progress.ts
   demo/marble/scripts/quit.ts
+  demo/marble/scripts/quitting.ts
   demo/marble/scripts/raceGhost.ts
   demo/marble/scripts/rankedRuns.ts
   demo/marble/scripts/recordsPanel.ts
+  demo/marble/scripts/resultJingles.ts
   demo/marble/scripts/resultsPanel.ts
   demo/marble/scripts/rumble.ts
   demo/marble/scripts/saveDocument.ts
@@ -13393,6 +13517,11 @@ demo/marble web gpu worker: 700 modules, 895892 bytes minified
   src/engine/project/projectManifest.ts
   src/engine/project/projectSchemas.ts
   src/engine/project/startGame.ts
+  src/engine/rendering/2d/schemas.ts
+  src/engine/rendering/2d/spriteImage.ts
+  src/engine/rendering/2d/spriteImageAssetType.ts
+  src/engine/rendering/2d/spritePattern.ts
+  src/engine/rendering/2d/spritePatternFile.ts
   src/engine/rendering/3d/fieldOfView.ts
   src/engine/rendering/3d/lighting/ambientLight.ts
   src/engine/rendering/3d/lighting/directionalLight.ts
@@ -13529,9 +13658,12 @@ demo/marble web gpu worker: 700 modules, 895892 bytes minified
   src/engine/translation/translationSystemGroup.ts
   src/engine/ui/boxPaint/boxPaintColors.ts
   src/engine/ui/boxPaint/roundedRows.ts
+  src/engine/ui/boxPaint/uiBoxPaint.ts
+  src/engine/ui/boxPaint/uiBoxPaintDrawer.ts
   src/engine/ui/boxPaint/uiBoxPaintPainter.ts
   src/engine/ui/boxPaint/uiBoxPaintPlacement.ts
   src/engine/ui/boxPaint/uiBoxPaintRows.ts
+  src/engine/ui/boxPaint/uiBoxPaintSystem.ts
   src/engine/ui/checkbox/checkboxLook.ts
   src/engine/ui/checkbox/checkboxShapes.ts
   src/engine/ui/checkbox/uiCheckboxDrawer.ts
@@ -13602,6 +13734,7 @@ demo/marble web gpu worker: 700 modules, 895892 bytes minified
   src/engine/ui/node/uiAncestorEnabledWatch.ts
   src/engine/ui/node/uiBox.ts
   src/engine/ui/node/uiContentBox.ts
+  src/engine/ui/node/uiContentClip.ts
   src/engine/ui/node/uiContentDrawers.ts
   src/engine/ui/node/uiDisplaySettings.ts
   src/engine/ui/node/uiDrawList.ts
@@ -16233,7 +16366,7 @@ demo/shopkeeper web gpu worker: 637 modules, 737671 bytes minified
   src/hosts/web/worldWorker.ts
   src/hosts/web/worldWorkerPlatform.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/tanks terminal cells main: 752 modules, 933427 bytes minified
+demo/tanks terminal cells main: 774 modules, 962584 bytes minified
   demo/tanks/generated/config.ts
   demo/tanks/generated/game.ts
   demo/tanks/generated/inputActions.ts
@@ -16284,12 +16417,14 @@ demo/tanks terminal cells main: 752 modules, 933427 bytes minified
   demo/tanks/scripts/fx/tankJuiceSystem.ts
   demo/tanks/scripts/fx/tankStatusEventsSystem.ts
   demo/tanks/scripts/hud/bannerSystem.ts
+  demo/tanks/scripts/hud/botCallouts.ts
   demo/tanks/scripts/hud/controlHints.ts
   demo/tanks/scripts/hud/hudComponents.ts
   demo/tanks/scripts/hud/hudLinesSystem.ts
   demo/tanks/scripts/hud/hudPlacementSystem.ts
   demo/tanks/scripts/hud/hudSystem.ts
   demo/tanks/scripts/hud/stageHudSystem.ts
+  demo/tanks/scripts/hud/stageStarsBanner.ts
   demo/tanks/scripts/hud/uiTexts.ts
   demo/tanks/scripts/look/arenaImages.ts
   demo/tanks/scripts/look/arenaLookSystem.ts
@@ -16316,12 +16451,16 @@ demo/tanks terminal cells main: 752 modules, 933427 bytes minified
   demo/tanks/scripts/powerUps/pickupSystem.ts
   demo/tanks/scripts/powerUps/powerUps.ts
   demo/tanks/scripts/progress/calendarDate.ts
+  demo/tanks/scripts/progress/campaignProgress.ts
   demo/tanks/scripts/progress/highScores.ts
+  demo/tanks/scripts/progress/lifetimeStats.ts
+  demo/tanks/scripts/progress/lifetimeStatsSystem.ts
   demo/tanks/scripts/progress/progress.ts
   demo/tanks/scripts/progress/progressLoading.ts
   demo/tanks/scripts/progress/progressSystem.ts
   demo/tanks/scripts/progress/progressText.ts
   demo/tanks/scripts/progress/saveDocuments.ts
+  demo/tanks/scripts/progress/stageStars.ts
   demo/tanks/scripts/progress/unlocks.ts
   demo/tanks/scripts/quitSystem.ts
   demo/tanks/scripts/roundSystem.ts
@@ -16335,6 +16474,9 @@ demo/tanks terminal cells main: 752 modules, 933427 bytes minified
   demo/tanks/scripts/tankDriveSystem.ts
   demo/tanks/scripts/tankKinds.ts
   demo/tanks/scripts/tankWeaponSystem.ts
+  demo/tanks/scripts/ui/controls/controlsComponents.ts
+  demo/tanks/scripts/ui/controls/controlsPage.ts
+  demo/tanks/scripts/ui/controls/controlsText.ts
   demo/tanks/scripts/ui/coop/addressPicker.ts
   demo/tanks/scripts/ui/coop/coopAddressInput.ts
   demo/tanks/scripts/ui/coop/coopComponents.ts
@@ -16352,7 +16494,10 @@ demo/tanks terminal cells main: 752 modules, 933427 bytes minified
   demo/tanks/scripts/ui/coop/recentAddresses.ts
   demo/tanks/scripts/ui/menu/menuButtons.ts
   demo/tanks/scripts/ui/menu/menuComponents.ts
+  demo/tanks/scripts/ui/menu/menuInput.ts
   demo/tanks/scripts/ui/menu/menuNavigator.ts
+  demo/tanks/scripts/ui/menu/menuPage.ts
+  demo/tanks/scripts/ui/menu/menuSounds.ts
   demo/tanks/scripts/ui/menu/spawnedMenus.ts
   demo/tanks/scripts/ui/pause/pauseMenuSystem.ts
   demo/tanks/scripts/ui/records/recordsComponents.ts
@@ -16360,17 +16505,23 @@ demo/tanks terminal cells main: 752 modules, 933427 bytes minified
   demo/tanks/scripts/ui/records/recordsText.ts
   demo/tanks/scripts/ui/records/resetConfirm.ts
   demo/tanks/scripts/ui/results/resultsMenuSystem.ts
+  demo/tanks/scripts/ui/settings/fullscreenRow.ts
   demo/tanks/scripts/ui/settings/savedSettings.ts
   demo/tanks/scripts/ui/settings/settingPath.ts
   demo/tanks/scripts/ui/settings/settingWidgets.ts
   demo/tanks/scripts/ui/settings/settingsComponents.ts
   demo/tanks/scripts/ui/settings/settingsMenu.ts
   demo/tanks/scripts/ui/settings/settingsMenuSystem.ts
+  demo/tanks/scripts/ui/stats/statsComponents.ts
+  demo/tanks/scripts/ui/stats/statsPage.ts
+  demo/tanks/scripts/ui/stats/statsText.ts
   demo/tanks/scripts/ui/tips/tipsSystem.ts
   demo/tanks/scripts/ui/title/titleAttractSystem.ts
   demo/tanks/scripts/ui/title/titleComponents.ts
+  demo/tanks/scripts/ui/title/titleLogoImage.ts
   demo/tanks/scripts/ui/title/titleMenu.ts
   demo/tanks/scripts/ui/title/titleMenuSystem.ts
+  demo/tanks/scripts/ui/title/titleStages.ts
   demo/tanks/scripts/ui/title/titleTextSystem.ts
   demo/tanks/scripts/versus/spawnChoice.ts
   demo/tanks/scripts/versus/versusComponents.ts
@@ -16496,6 +16647,10 @@ demo/tanks terminal cells main: 752 modules, 933427 bytes minified
   src/engine/hostCommands/hostCommandPlaybackGroup.ts
   src/engine/hostCommands/hostCommandReader.ts
   src/engine/hostCommands/hostCommands.ts
+  src/engine/hostWindow/hostWindow.ts
+  src/engine/hostWindow/hostWindowCommands.ts
+  src/engine/hostWindow/hostWindowSystem.ts
+  src/engine/hostWindow/hostWindowSystems.ts
   src/engine/input/gamepadActions.ts
   src/engine/input/gamepadAxis.ts
   src/engine/input/gamepadButton.ts
@@ -16992,7 +17147,7 @@ demo/tanks web all bootstrap: 5 modules, 1846 bytes minified
   src/hosts/web/devReload.ts
   src/hosts/web/pageQueryParameters.ts
   src/hosts/web/renderBackendBootstrap.ts
-demo/tanks web cells page: 55 modules, 75042 bytes minified
+demo/tanks web cells page: 62 modules, 78826 bytes minified
   demo/tanks/generated/main.web-cells.ts
   src/backends/cells/canvas/canvasCellColors.ts
   src/backends/cells/canvas/canvasCellPresenter.ts
@@ -17004,6 +17159,8 @@ demo/tanks web cells page: 55 modules, 75042 bytes minified
   src/engine/hostCommands/hostCommandBatch.ts
   src/engine/hostCommands/hostCommandReader.ts
   src/engine/hostWindow/desktopWindowRoutes.ts
+  src/engine/hostWindow/hostWindowCommandDecoding.ts
+  src/engine/hostWindow/hostWindowCommands.ts
   src/engine/input/gamepadCommandDecoding.ts
   src/engine/input/gamepadCommands.ts
   src/engine/input/gamepadSettings.ts
@@ -17021,19 +17178,23 @@ demo/tanks web cells page: 55 modules, 75042 bytes minified
   src/engine/rendering/packedRgb.ts
   src/engine/rendering/textColor.ts
   src/engine/rendering/textColorPalette.ts
+  src/engine/saveData/desktopSaveDataRoutes.ts
   src/engine/ui/input/uiPointerShape.ts
   src/hosts/web/audioCommandValidation.ts
+  src/hosts/web/browserFullscreenSwitch.ts
   src/hosts/web/canvasDisplayShell.ts
   src/hosts/web/cellCanvasDisplay.ts
   src/hosts/web/devReload.ts
   src/hosts/web/domInput.ts
   src/hosts/web/domKeys.ts
   src/hosts/web/domUiHost.ts
+  src/hosts/web/fullscreenEscapeLock.ts
   src/hosts/web/gamepadCommandPlayer.ts
   src/hosts/web/gamepadInput.ts
   src/hosts/web/gamepadPageFeature.ts
   src/hosts/web/gpuDeviceLostReload.ts
   src/hosts/web/hostCommandRouter.ts
+  src/hosts/web/hostWindowPage.ts
   src/hosts/web/pageQueryParameters.ts
   src/hosts/web/touchControlsOverlay.ts
   src/hosts/web/touchControlsPageFeature.ts
@@ -17045,10 +17206,11 @@ demo/tanks web cells page: 55 modules, 75042 bytes minified
   src/hosts/web/touchTiltToggle.ts
   src/hosts/web/webAudioPageFeature.ts
   src/hosts/web/webAudioPlayer.ts
+  src/hosts/web/windowPageFeature.ts
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/tanks web cells worker: 742 modules, 928384 bytes minified
+demo/tanks web cells worker: 764 modules, 957516 bytes minified
   demo/tanks/generated/config.ts
   demo/tanks/generated/game.ts
   demo/tanks/generated/inputActions.ts
@@ -17099,12 +17261,14 @@ demo/tanks web cells worker: 742 modules, 928384 bytes minified
   demo/tanks/scripts/fx/tankJuiceSystem.ts
   demo/tanks/scripts/fx/tankStatusEventsSystem.ts
   demo/tanks/scripts/hud/bannerSystem.ts
+  demo/tanks/scripts/hud/botCallouts.ts
   demo/tanks/scripts/hud/controlHints.ts
   demo/tanks/scripts/hud/hudComponents.ts
   demo/tanks/scripts/hud/hudLinesSystem.ts
   demo/tanks/scripts/hud/hudPlacementSystem.ts
   demo/tanks/scripts/hud/hudSystem.ts
   demo/tanks/scripts/hud/stageHudSystem.ts
+  demo/tanks/scripts/hud/stageStarsBanner.ts
   demo/tanks/scripts/hud/uiTexts.ts
   demo/tanks/scripts/look/arenaImages.ts
   demo/tanks/scripts/look/arenaLookSystem.ts
@@ -17131,12 +17295,16 @@ demo/tanks web cells worker: 742 modules, 928384 bytes minified
   demo/tanks/scripts/powerUps/pickupSystem.ts
   demo/tanks/scripts/powerUps/powerUps.ts
   demo/tanks/scripts/progress/calendarDate.ts
+  demo/tanks/scripts/progress/campaignProgress.ts
   demo/tanks/scripts/progress/highScores.ts
+  demo/tanks/scripts/progress/lifetimeStats.ts
+  demo/tanks/scripts/progress/lifetimeStatsSystem.ts
   demo/tanks/scripts/progress/progress.ts
   demo/tanks/scripts/progress/progressLoading.ts
   demo/tanks/scripts/progress/progressSystem.ts
   demo/tanks/scripts/progress/progressText.ts
   demo/tanks/scripts/progress/saveDocuments.ts
+  demo/tanks/scripts/progress/stageStars.ts
   demo/tanks/scripts/progress/unlocks.ts
   demo/tanks/scripts/quitSystem.ts
   demo/tanks/scripts/roundSystem.ts
@@ -17150,6 +17318,9 @@ demo/tanks web cells worker: 742 modules, 928384 bytes minified
   demo/tanks/scripts/tankDriveSystem.ts
   demo/tanks/scripts/tankKinds.ts
   demo/tanks/scripts/tankWeaponSystem.ts
+  demo/tanks/scripts/ui/controls/controlsComponents.ts
+  demo/tanks/scripts/ui/controls/controlsPage.ts
+  demo/tanks/scripts/ui/controls/controlsText.ts
   demo/tanks/scripts/ui/coop/addressPicker.ts
   demo/tanks/scripts/ui/coop/coopAddressInput.ts
   demo/tanks/scripts/ui/coop/coopComponents.ts
@@ -17167,7 +17338,10 @@ demo/tanks web cells worker: 742 modules, 928384 bytes minified
   demo/tanks/scripts/ui/coop/recentAddresses.ts
   demo/tanks/scripts/ui/menu/menuButtons.ts
   demo/tanks/scripts/ui/menu/menuComponents.ts
+  demo/tanks/scripts/ui/menu/menuInput.ts
   demo/tanks/scripts/ui/menu/menuNavigator.ts
+  demo/tanks/scripts/ui/menu/menuPage.ts
+  demo/tanks/scripts/ui/menu/menuSounds.ts
   demo/tanks/scripts/ui/menu/spawnedMenus.ts
   demo/tanks/scripts/ui/pause/pauseMenuSystem.ts
   demo/tanks/scripts/ui/records/recordsComponents.ts
@@ -17175,17 +17349,23 @@ demo/tanks web cells worker: 742 modules, 928384 bytes minified
   demo/tanks/scripts/ui/records/recordsText.ts
   demo/tanks/scripts/ui/records/resetConfirm.ts
   demo/tanks/scripts/ui/results/resultsMenuSystem.ts
+  demo/tanks/scripts/ui/settings/fullscreenRow.ts
   demo/tanks/scripts/ui/settings/savedSettings.ts
   demo/tanks/scripts/ui/settings/settingPath.ts
   demo/tanks/scripts/ui/settings/settingWidgets.ts
   demo/tanks/scripts/ui/settings/settingsComponents.ts
   demo/tanks/scripts/ui/settings/settingsMenu.ts
   demo/tanks/scripts/ui/settings/settingsMenuSystem.ts
+  demo/tanks/scripts/ui/stats/statsComponents.ts
+  demo/tanks/scripts/ui/stats/statsPage.ts
+  demo/tanks/scripts/ui/stats/statsText.ts
   demo/tanks/scripts/ui/tips/tipsSystem.ts
   demo/tanks/scripts/ui/title/titleAttractSystem.ts
   demo/tanks/scripts/ui/title/titleComponents.ts
+  demo/tanks/scripts/ui/title/titleLogoImage.ts
   demo/tanks/scripts/ui/title/titleMenu.ts
   demo/tanks/scripts/ui/title/titleMenuSystem.ts
+  demo/tanks/scripts/ui/title/titleStages.ts
   demo/tanks/scripts/ui/title/titleTextSystem.ts
   demo/tanks/scripts/versus/spawnChoice.ts
   demo/tanks/scripts/versus/versusComponents.ts
@@ -17309,6 +17489,10 @@ demo/tanks web cells worker: 742 modules, 928384 bytes minified
   src/engine/hostCommands/hostCommandPlaybackGroup.ts
   src/engine/hostCommands/hostCommandReader.ts
   src/engine/hostCommands/hostCommands.ts
+  src/engine/hostWindow/hostWindow.ts
+  src/engine/hostWindow/hostWindowCommands.ts
+  src/engine/hostWindow/hostWindowSystem.ts
+  src/engine/hostWindow/hostWindowSystems.ts
   src/engine/input/gamepadActions.ts
   src/engine/input/gamepadAxis.ts
   src/engine/input/gamepadButton.ts
@@ -17791,7 +17975,7 @@ demo/tanks web cells worker: 742 modules, 928384 bytes minified
   src/hosts/web/worldWorker.ts
   src/hosts/web/worldWorkerPlatform.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/tanks web pixels page: 55 modules, 68559 bytes minified
+demo/tanks web pixels page: 62 modules, 72340 bytes minified
   demo/tanks/generated/main.web-pixels.ts
   src/backends/cells/cellFrame.ts
   src/backends/pixels/canvas/canvasPixelPresenter.ts
@@ -17802,6 +17986,8 @@ demo/tanks web pixels page: 55 modules, 68559 bytes minified
   src/engine/hostCommands/hostCommandBatch.ts
   src/engine/hostCommands/hostCommandReader.ts
   src/engine/hostWindow/desktopWindowRoutes.ts
+  src/engine/hostWindow/hostWindowCommandDecoding.ts
+  src/engine/hostWindow/hostWindowCommands.ts
   src/engine/input/gamepadCommandDecoding.ts
   src/engine/input/gamepadCommands.ts
   src/engine/input/gamepadSettings.ts
@@ -17819,19 +18005,23 @@ demo/tanks web pixels page: 55 modules, 68559 bytes minified
   src/engine/rendering/packedRgb.ts
   src/engine/rendering/pixelScale.ts
   src/engine/rendering/textColor.ts
+  src/engine/saveData/desktopSaveDataRoutes.ts
   src/engine/ui/input/uiPointerShape.ts
   src/hosts/web/audioCommandValidation.ts
+  src/hosts/web/browserFullscreenSwitch.ts
   src/hosts/web/canvasDisplayShell.ts
   src/hosts/web/devReload.ts
   src/hosts/web/domInput.ts
   src/hosts/web/domKeys.ts
   src/hosts/web/domUiHost.ts
   src/hosts/web/framebufferFit.ts
+  src/hosts/web/fullscreenEscapeLock.ts
   src/hosts/web/gamepadCommandPlayer.ts
   src/hosts/web/gamepadInput.ts
   src/hosts/web/gamepadPageFeature.ts
   src/hosts/web/gpuDeviceLostReload.ts
   src/hosts/web/hostCommandRouter.ts
+  src/hosts/web/hostWindowPage.ts
   src/hosts/web/pageQueryParameters.ts
   src/hosts/web/pixelCanvasDisplay.ts
   src/hosts/web/touchControlsOverlay.ts
@@ -17844,10 +18034,11 @@ demo/tanks web pixels page: 55 modules, 68559 bytes minified
   src/hosts/web/touchTiltToggle.ts
   src/hosts/web/webAudioPageFeature.ts
   src/hosts/web/webAudioPlayer.ts
+  src/hosts/web/windowPageFeature.ts
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/tanks web pixels worker: 773 modules, 952302 bytes minified
+demo/tanks web pixels worker: 795 modules, 981497 bytes minified
   demo/tanks/backend/pixels/tanksPixelsFitSystem.ts
   demo/tanks/generated/config.ts
   demo/tanks/generated/game.ts
@@ -17899,12 +18090,14 @@ demo/tanks web pixels worker: 773 modules, 952302 bytes minified
   demo/tanks/scripts/fx/tankJuiceSystem.ts
   demo/tanks/scripts/fx/tankStatusEventsSystem.ts
   demo/tanks/scripts/hud/bannerSystem.ts
+  demo/tanks/scripts/hud/botCallouts.ts
   demo/tanks/scripts/hud/controlHints.ts
   demo/tanks/scripts/hud/hudComponents.ts
   demo/tanks/scripts/hud/hudLinesSystem.ts
   demo/tanks/scripts/hud/hudPlacementSystem.ts
   demo/tanks/scripts/hud/hudSystem.ts
   demo/tanks/scripts/hud/stageHudSystem.ts
+  demo/tanks/scripts/hud/stageStarsBanner.ts
   demo/tanks/scripts/hud/uiTexts.ts
   demo/tanks/scripts/look/arenaImages.ts
   demo/tanks/scripts/look/arenaLookSystem.ts
@@ -17931,12 +18124,16 @@ demo/tanks web pixels worker: 773 modules, 952302 bytes minified
   demo/tanks/scripts/powerUps/pickupSystem.ts
   demo/tanks/scripts/powerUps/powerUps.ts
   demo/tanks/scripts/progress/calendarDate.ts
+  demo/tanks/scripts/progress/campaignProgress.ts
   demo/tanks/scripts/progress/highScores.ts
+  demo/tanks/scripts/progress/lifetimeStats.ts
+  demo/tanks/scripts/progress/lifetimeStatsSystem.ts
   demo/tanks/scripts/progress/progress.ts
   demo/tanks/scripts/progress/progressLoading.ts
   demo/tanks/scripts/progress/progressSystem.ts
   demo/tanks/scripts/progress/progressText.ts
   demo/tanks/scripts/progress/saveDocuments.ts
+  demo/tanks/scripts/progress/stageStars.ts
   demo/tanks/scripts/progress/unlocks.ts
   demo/tanks/scripts/quitSystem.ts
   demo/tanks/scripts/roundSystem.ts
@@ -17950,6 +18147,9 @@ demo/tanks web pixels worker: 773 modules, 952302 bytes minified
   demo/tanks/scripts/tankDriveSystem.ts
   demo/tanks/scripts/tankKinds.ts
   demo/tanks/scripts/tankWeaponSystem.ts
+  demo/tanks/scripts/ui/controls/controlsComponents.ts
+  demo/tanks/scripts/ui/controls/controlsPage.ts
+  demo/tanks/scripts/ui/controls/controlsText.ts
   demo/tanks/scripts/ui/coop/addressPicker.ts
   demo/tanks/scripts/ui/coop/coopAddressInput.ts
   demo/tanks/scripts/ui/coop/coopComponents.ts
@@ -17967,7 +18167,10 @@ demo/tanks web pixels worker: 773 modules, 952302 bytes minified
   demo/tanks/scripts/ui/coop/recentAddresses.ts
   demo/tanks/scripts/ui/menu/menuButtons.ts
   demo/tanks/scripts/ui/menu/menuComponents.ts
+  demo/tanks/scripts/ui/menu/menuInput.ts
   demo/tanks/scripts/ui/menu/menuNavigator.ts
+  demo/tanks/scripts/ui/menu/menuPage.ts
+  demo/tanks/scripts/ui/menu/menuSounds.ts
   demo/tanks/scripts/ui/menu/spawnedMenus.ts
   demo/tanks/scripts/ui/pause/pauseMenuSystem.ts
   demo/tanks/scripts/ui/records/recordsComponents.ts
@@ -17975,17 +18178,23 @@ demo/tanks web pixels worker: 773 modules, 952302 bytes minified
   demo/tanks/scripts/ui/records/recordsText.ts
   demo/tanks/scripts/ui/records/resetConfirm.ts
   demo/tanks/scripts/ui/results/resultsMenuSystem.ts
+  demo/tanks/scripts/ui/settings/fullscreenRow.ts
   demo/tanks/scripts/ui/settings/savedSettings.ts
   demo/tanks/scripts/ui/settings/settingPath.ts
   demo/tanks/scripts/ui/settings/settingWidgets.ts
   demo/tanks/scripts/ui/settings/settingsComponents.ts
   demo/tanks/scripts/ui/settings/settingsMenu.ts
   demo/tanks/scripts/ui/settings/settingsMenuSystem.ts
+  demo/tanks/scripts/ui/stats/statsComponents.ts
+  demo/tanks/scripts/ui/stats/statsPage.ts
+  demo/tanks/scripts/ui/stats/statsText.ts
   demo/tanks/scripts/ui/tips/tipsSystem.ts
   demo/tanks/scripts/ui/title/titleAttractSystem.ts
   demo/tanks/scripts/ui/title/titleComponents.ts
+  demo/tanks/scripts/ui/title/titleLogoImage.ts
   demo/tanks/scripts/ui/title/titleMenu.ts
   demo/tanks/scripts/ui/title/titleMenuSystem.ts
+  demo/tanks/scripts/ui/title/titleStages.ts
   demo/tanks/scripts/ui/title/titleTextSystem.ts
   demo/tanks/scripts/versus/spawnChoice.ts
   demo/tanks/scripts/versus/versusComponents.ts
@@ -18124,6 +18333,10 @@ demo/tanks web pixels worker: 773 modules, 952302 bytes minified
   src/engine/hostCommands/hostCommandPlaybackGroup.ts
   src/engine/hostCommands/hostCommandReader.ts
   src/engine/hostCommands/hostCommands.ts
+  src/engine/hostWindow/hostWindow.ts
+  src/engine/hostWindow/hostWindowCommands.ts
+  src/engine/hostWindow/hostWindowSystem.ts
+  src/engine/hostWindow/hostWindowSystems.ts
   src/engine/input/gamepadActions.ts
   src/engine/input/gamepadAxis.ts
   src/engine/input/gamepadButton.ts
@@ -18621,7 +18834,7 @@ demo/tanks web pixels worker: 773 modules, 952302 bytes minified
   src/hosts/web/worldWorker.ts
   src/hosts/web/worldWorkerPlatform.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/tanks web gpu page: 56 modules, 70185 bytes minified
+demo/tanks web gpu page: 63 modules, 73966 bytes minified
   demo/tanks/generated/main.web-gpu.ts
   src/backends/cells/cellFrame.ts
   src/backends/pixels/canvas/canvasPixelPresenter.ts
@@ -18632,6 +18845,8 @@ demo/tanks web gpu page: 56 modules, 70185 bytes minified
   src/engine/hostCommands/hostCommandBatch.ts
   src/engine/hostCommands/hostCommandReader.ts
   src/engine/hostWindow/desktopWindowRoutes.ts
+  src/engine/hostWindow/hostWindowCommandDecoding.ts
+  src/engine/hostWindow/hostWindowCommands.ts
   src/engine/input/gamepadCommandDecoding.ts
   src/engine/input/gamepadCommands.ts
   src/engine/input/gamepadSettings.ts
@@ -18649,20 +18864,24 @@ demo/tanks web gpu page: 56 modules, 70185 bytes minified
   src/engine/rendering/packedRgb.ts
   src/engine/rendering/pixelScale.ts
   src/engine/rendering/textColor.ts
+  src/engine/saveData/desktopSaveDataRoutes.ts
   src/engine/ui/input/uiPointerShape.ts
   src/hosts/web/audioCommandValidation.ts
+  src/hosts/web/browserFullscreenSwitch.ts
   src/hosts/web/canvasDisplayShell.ts
   src/hosts/web/devReload.ts
   src/hosts/web/domInput.ts
   src/hosts/web/domKeys.ts
   src/hosts/web/domUiHost.ts
   src/hosts/web/framebufferFit.ts
+  src/hosts/web/fullscreenEscapeLock.ts
   src/hosts/web/gamepadCommandPlayer.ts
   src/hosts/web/gamepadInput.ts
   src/hosts/web/gamepadPageFeature.ts
   src/hosts/web/gpuCanvasDisplay.ts
   src/hosts/web/gpuDeviceLostReload.ts
   src/hosts/web/hostCommandRouter.ts
+  src/hosts/web/hostWindowPage.ts
   src/hosts/web/pageQueryParameters.ts
   src/hosts/web/pixelCanvasDisplay.ts
   src/hosts/web/touchControlsOverlay.ts
@@ -18675,10 +18894,11 @@ demo/tanks web gpu page: 56 modules, 70185 bytes minified
   src/hosts/web/touchTiltToggle.ts
   src/hosts/web/webAudioPageFeature.ts
   src/hosts/web/webAudioPlayer.ts
+  src/hosts/web/windowPageFeature.ts
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/tanks web gpu worker: 829 modules, 1046954 bytes minified
+demo/tanks web gpu worker: 851 modules, 1076145 bytes minified
   demo/tanks/backend/gpu/tanksGpuFitSystem.ts
   demo/tanks/generated/config.ts
   demo/tanks/generated/game.ts
@@ -18730,12 +18950,14 @@ demo/tanks web gpu worker: 829 modules, 1046954 bytes minified
   demo/tanks/scripts/fx/tankJuiceSystem.ts
   demo/tanks/scripts/fx/tankStatusEventsSystem.ts
   demo/tanks/scripts/hud/bannerSystem.ts
+  demo/tanks/scripts/hud/botCallouts.ts
   demo/tanks/scripts/hud/controlHints.ts
   demo/tanks/scripts/hud/hudComponents.ts
   demo/tanks/scripts/hud/hudLinesSystem.ts
   demo/tanks/scripts/hud/hudPlacementSystem.ts
   demo/tanks/scripts/hud/hudSystem.ts
   demo/tanks/scripts/hud/stageHudSystem.ts
+  demo/tanks/scripts/hud/stageStarsBanner.ts
   demo/tanks/scripts/hud/uiTexts.ts
   demo/tanks/scripts/look/arenaImages.ts
   demo/tanks/scripts/look/arenaLookSystem.ts
@@ -18762,12 +18984,16 @@ demo/tanks web gpu worker: 829 modules, 1046954 bytes minified
   demo/tanks/scripts/powerUps/pickupSystem.ts
   demo/tanks/scripts/powerUps/powerUps.ts
   demo/tanks/scripts/progress/calendarDate.ts
+  demo/tanks/scripts/progress/campaignProgress.ts
   demo/tanks/scripts/progress/highScores.ts
+  demo/tanks/scripts/progress/lifetimeStats.ts
+  demo/tanks/scripts/progress/lifetimeStatsSystem.ts
   demo/tanks/scripts/progress/progress.ts
   demo/tanks/scripts/progress/progressLoading.ts
   demo/tanks/scripts/progress/progressSystem.ts
   demo/tanks/scripts/progress/progressText.ts
   demo/tanks/scripts/progress/saveDocuments.ts
+  demo/tanks/scripts/progress/stageStars.ts
   demo/tanks/scripts/progress/unlocks.ts
   demo/tanks/scripts/quitSystem.ts
   demo/tanks/scripts/roundSystem.ts
@@ -18781,6 +19007,9 @@ demo/tanks web gpu worker: 829 modules, 1046954 bytes minified
   demo/tanks/scripts/tankDriveSystem.ts
   demo/tanks/scripts/tankKinds.ts
   demo/tanks/scripts/tankWeaponSystem.ts
+  demo/tanks/scripts/ui/controls/controlsComponents.ts
+  demo/tanks/scripts/ui/controls/controlsPage.ts
+  demo/tanks/scripts/ui/controls/controlsText.ts
   demo/tanks/scripts/ui/coop/addressPicker.ts
   demo/tanks/scripts/ui/coop/coopAddressInput.ts
   demo/tanks/scripts/ui/coop/coopComponents.ts
@@ -18798,7 +19027,10 @@ demo/tanks web gpu worker: 829 modules, 1046954 bytes minified
   demo/tanks/scripts/ui/coop/recentAddresses.ts
   demo/tanks/scripts/ui/menu/menuButtons.ts
   demo/tanks/scripts/ui/menu/menuComponents.ts
+  demo/tanks/scripts/ui/menu/menuInput.ts
   demo/tanks/scripts/ui/menu/menuNavigator.ts
+  demo/tanks/scripts/ui/menu/menuPage.ts
+  demo/tanks/scripts/ui/menu/menuSounds.ts
   demo/tanks/scripts/ui/menu/spawnedMenus.ts
   demo/tanks/scripts/ui/pause/pauseMenuSystem.ts
   demo/tanks/scripts/ui/records/recordsComponents.ts
@@ -18806,17 +19038,23 @@ demo/tanks web gpu worker: 829 modules, 1046954 bytes minified
   demo/tanks/scripts/ui/records/recordsText.ts
   demo/tanks/scripts/ui/records/resetConfirm.ts
   demo/tanks/scripts/ui/results/resultsMenuSystem.ts
+  demo/tanks/scripts/ui/settings/fullscreenRow.ts
   demo/tanks/scripts/ui/settings/savedSettings.ts
   demo/tanks/scripts/ui/settings/settingPath.ts
   demo/tanks/scripts/ui/settings/settingWidgets.ts
   demo/tanks/scripts/ui/settings/settingsComponents.ts
   demo/tanks/scripts/ui/settings/settingsMenu.ts
   demo/tanks/scripts/ui/settings/settingsMenuSystem.ts
+  demo/tanks/scripts/ui/stats/statsComponents.ts
+  demo/tanks/scripts/ui/stats/statsPage.ts
+  demo/tanks/scripts/ui/stats/statsText.ts
   demo/tanks/scripts/ui/tips/tipsSystem.ts
   demo/tanks/scripts/ui/title/titleAttractSystem.ts
   demo/tanks/scripts/ui/title/titleComponents.ts
+  demo/tanks/scripts/ui/title/titleLogoImage.ts
   demo/tanks/scripts/ui/title/titleMenu.ts
   demo/tanks/scripts/ui/title/titleMenuSystem.ts
+  demo/tanks/scripts/ui/title/titleStages.ts
   demo/tanks/scripts/ui/title/titleTextSystem.ts
   demo/tanks/scripts/versus/spawnChoice.ts
   demo/tanks/scripts/versus/versusComponents.ts
@@ -18999,6 +19237,10 @@ demo/tanks web gpu worker: 829 modules, 1046954 bytes minified
   src/engine/hostCommands/hostCommandPlaybackGroup.ts
   src/engine/hostCommands/hostCommandReader.ts
   src/engine/hostCommands/hostCommands.ts
+  src/engine/hostWindow/hostWindow.ts
+  src/engine/hostWindow/hostWindowCommands.ts
+  src/engine/hostWindow/hostWindowSystem.ts
+  src/engine/hostWindow/hostWindowSystems.ts
   src/engine/input/gamepadActions.ts
   src/engine/input/gamepadAxis.ts
   src/engine/input/gamepadButton.ts

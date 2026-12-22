@@ -1,5 +1,5 @@
 import {Unchanged} from "@jsengine/engine/core";
-import type {EntityQuery, World} from "@jsengine/engine/core";
+import type {Entity, EntityManager, EntityQuery, World} from "@jsengine/engine/core";
 import {PointerButton} from "@jsengine/engine/input";
 import type {Input} from "@jsengine/engine/input";
 import {formatHudText, UiEvents, UiText} from "@jsengine/engine/ui";
@@ -16,6 +16,7 @@ const NO_TEXT = "";
 const ONE_STEP = 1;
 const FIRST_SLOT = 0;
 const PREVIOUS_LEVEL = 1;
+const WITH_DISABLED_ENTITIES = {includeDisabled: true, includeEntity: true} as const;
 const NO_CLICKS: readonly UiClickEvent[] = [];
 const SLOT_BUTTON_ROWS = {read: {slot: LevelSlot}, write: {button: MarbleMenuButton}};
 const SLOT_CELL_ROWS = {read: {slot: LevelSlot}, write: {cell: LevelCell}};
@@ -44,16 +45,21 @@ export class TitleLevelSets {
     private _config!: MarbleConfig;
     private _setIndex = NO_LEVEL;
     private _heading = NO_TEXT;
+    private _entityManager!: EntityManager;
+    private readonly _buttonsToToggle: Entity[] = [];
 
     public constructor(private readonly slotButtons: SlotButtons, private readonly slotCells: SlotCells, private readonly headings: Headings) {
     }
 
-    public show(config: MarbleConfig, setIndex: number): void {
+    public show(entityManager: EntityManager, config: MarbleConfig, setIndex: number): void {
+        this._entityManager = entityManager;
         this._config = config;
         this._setIndex = setIndex;
         const set = config.levelSets[setIndex];
         this._heading = set === undefined ? NO_TEXT : formatHudText(config.title.setHeadingText, {name: set.name});
-        this.slotButtons.stream(SLOT_BUTTON_ROWS).consume(this.placeButton);
+        this._buttonsToToggle.length = 0;
+        this.slotButtons.stream(SLOT_BUTTON_ROWS, WITH_DISABLED_ENTITIES).consume(this.placeButton);
+        for (const button of this._buttonsToToggle) entityManager.setEnabledState(button, !entityManager.isEnabled(button));
         this.slotCells.stream(SLOT_CELL_ROWS).consume(this.placeCell);
         this.headings.stream(HEADING_ROWS).consume(this.showHeading);
     }
@@ -67,8 +73,9 @@ export class TitleLevelSets {
         return steps;
     }
 
-    private readonly placeButton = ({slot, button}: {slot: Readonly<Pick<LevelSlot, "slot">>; button: MarbleMenuButton}): typeof Unchanged | undefined => {
+    private readonly placeButton = ({entity, slot, button}: {entity: Entity; slot: Readonly<Pick<LevelSlot, "slot">>; button: MarbleMenuButton}): typeof Unchanged | undefined => {
         const levelIndex = levelInSetSlot(this._config, this._setIndex, slot.slot);
+        if (this._entityManager.isEnabled(entity) !== (levelIndex !== NO_LEVEL)) this._buttonsToToggle.push(entity);
         if (button.levelIndex === levelIndex) return Unchanged;
         button.levelIndex = levelIndex;
         return undefined;

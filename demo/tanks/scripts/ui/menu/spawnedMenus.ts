@@ -5,7 +5,8 @@ import type {PrefabAsset, SpawnedPrefab} from "@jsengine/engine/scene";
 import {TextColor} from "@jsengine/engine/rendering";
 import {UiText} from "@jsengine/engine/ui";
 import {TANKS_CONFIG_FILE} from "../../session";
-import {TanksMenu} from "./menuComponents";
+import {TanksMenu, TanksMenuButton} from "./menuComponents";
+import type {TanksMenuAction} from "./menuComponents";
 
 export function spawnMenuPrefab(world: World, prefabOrNone: PrefabAsset | undefined, field: string): SpawnedPrefab {
     const prefab = requirePrefab(prefabOrNone, field, TANKS_CONFIG_FILE), spawner = world.resources.get(PrefabSpawner);
@@ -38,5 +39,14 @@ export function showMenuText(world: World, entities: readonly Entity[], marker: 
         if (label === undefined) continue;
         if (label.text !== text) label.text = text;
         if (label.foreground !== foreground) label.foreground = foreground;
+    }
+}
+
+export function showMenuButtonText(world: World, entities: readonly Entity[], action: TanksMenuAction, text: string): void {
+    const entityManager = world.entityManager;
+    for (const entity of entities) {
+        if (!entityManager.exists(entity) || entityManager.getComponent<TanksMenuButton>(entity, TanksMenuButton)?.action !== action) continue;
+        const label = entityManager.getComponent<UiText>(entity, UiText);
+        if (label !== undefined && label.text !== text) label.text = text;
     }
 }
