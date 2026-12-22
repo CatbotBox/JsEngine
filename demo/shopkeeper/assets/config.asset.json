@@ -67,7 +67,10 @@
     },
     "RentConfig": {
       "firstDayGold": "integer",
-      "risePerDayGold": "integer"
+      "risePerDayGold": "integer",
+      "lateFromDay": "integer",
+      "lateRisePerDayGold": "integer",
+      "lateWarningDays": "integer"
     },
     "Difficulty": {
       "name": "string",
@@ -216,6 +219,8 @@
       "confetti": "ConfettiConfig"
     },
     "EveningTips": {
+      "rentWillClimb": "string",
+      "rentClimbs": "string",
       "rentAhead": "string",
       "missedSales": "string",
       "stormedOut": "string",
@@ -761,7 +766,10 @@
         "startingGold": 60,
         "rent": {
           "firstDayGold": 6,
-          "risePerDayGold": 2
+          "risePerDayGold": 2,
+          "lateFromDay": 30,
+          "lateRisePerDayGold": 25,
+          "lateWarningDays": 3
         },
         "deedGold": 600,
         "customersPerDay": 9
@@ -771,7 +779,10 @@
         "startingGold": 40,
         "rent": {
           "firstDayGold": 7,
-          "risePerDayGold": 2
+          "risePerDayGold": 2,
+          "lateFromDay": 30,
+          "lateRisePerDayGold": 25,
+          "lateWarningDays": 3
         },
         "deedGold": 700,
         "customersPerDay": 9
@@ -781,7 +792,10 @@
         "startingGold": 30,
         "rent": {
           "firstDayGold": 12,
-          "risePerDayGold": 5
+          "risePerDayGold": 5,
+          "lateFromDay": 30,
+          "lateRisePerDayGold": 25,
+          "lateWarningDays": 3
         },
         "deedGold": 750,
         "customersPerDay": 8
@@ -943,6 +957,8 @@
       }
     },
     "eveningTips": {
+      "rentWillClimb": "From day {day} the rent goes up {rise}g every day. Buy the deed soon!",
+      "rentClimbs": "The rent now goes up {rise}g every day. Buy the deed while you can!",
       "rentAhead": "You have {gold}g and tomorrow's rent is {rent}g. Sell first, spend later.",
       "missedSales": "Sales missed to empty shelves: {count}. Keep more {item} in stock.",
       "stormedOut": "Customers who stormed out: {count}. On the last heart, just sell.",
@@ -957,7 +973,7 @@
       "pages": [
         {
           "title": "The goal",
-          "text": "Save enough gold to buy the deed to your shop.\nThe bar at the top shows how close you are.\n\nCustomers come one at a time. When the day's last one\nhas left, the rent is due. It goes up every day.\n\nIf you can't pay the rent, the shop closes for good.\nIf you can still pay for the deed after it, you win!"
+          "text": "Save enough gold to buy the deed to your shop.\nThe bar at the top shows how close you are.\n\nCustomers come one at a time. When the day's last one\nhas left, the rent is due. It goes up every day, and\nafter a month it goes up much faster.\n\nIf you can't pay the rent, the shop closes for good.\nIf you can still pay for the deed after it, you win!"
         },
         {
           "title": "Haggling",

@@ -50,31 +50,48 @@ A customer costs the walk in and out at the configured speed (2.7 s) and 3 s of 
 
 | Difficulty | Policy | Won | Day of the deed | Day of bankruptcy | Minutes to the deed | Upgrades |
 | --- | --- | --- | --- | --- | --- | --- |
-| Easy | accepter | 0% | - | 23/28/33 | - | 3.0 |
-| Easy | novice | 92% | 14/17/22 | 47/50/52 | 23/29/37 | 3.0 |
+| Easy | accepter | 0% | - | 23/28/31 | - | 3.0 |
+| Easy | novice | 92% | 14/17/22 | 35/35/36 | 23/29/37 | 3.0 |
 | Easy | skilled | 100% | 9/10/12 | - | 15/18/21 | 4.5 |
-| Easy | saver | 92% | 12/15/20 | 45/48/50 | 20/24/32 | 0 |
+| Easy | saver | 92% | 12/15/20 | 34/35/35 | 20/24/32 | 0 |
 | Normal | accepter | 0% | - | 20/24/29 | - | 2.9 |
-| Normal | novice | 57% | 16/21/27 | 48/51/55 | 27/37/46 | 3.0 |
+| Normal | novice | 56% | 16/21/26 | 35/35/36 | 27/36/45 | 3.0 |
 | Normal | skilled | 100% | 10/12/14 | - | 18/22/26 | 6.7 |
-| Normal | saver | 36% | 16/21/26 | 47/49/52 | 26/34/41 | 0 |
+| Normal | saver | 35% | 16/21/26 | 35/35/36 | 26/34/41 | 0 |
 | Hard | accepter | 0% | - | 6/8/9 | - | 0.7 |
 | Hard | novice | 0% | - | 12/14/17 | - | 2.6 |
-| Hard | skilled | 69% | 15/19/26 | 18/22/26 | 28/36/49 | 7.5 |
+| Hard | skilled | 66% | 15/19/25 | 18/23/31 | 28/36/48 | 7.5 |
 | Hard | saver | 0% | - | 15/17/19 | - | 0 |
 
 The first upgrade a skilled player buys on Normal is the Smithy contract in 64% of runs, the Herb supplier in 31% and
 the Tea kettle in 5%. On Hard it is the Herb supplier in 76%, the Tea kettle in 15% and the Smithy contract in 8%.
 
-Any single upgrade, with the ones it requires, wins more often on Normal than saving does: from 81% (Bigger shelves I)
-to 100% (Smithy contract, Painted sign, Arcane supplier) against 36%.
+Any single upgrade, with the ones it requires, wins more often on Normal than saving does: from 80% (Bigger shelves I)
+to 100% (Smithy contract, Painted sign, Arcane supplier) against 35%.
+
+## The late rent
+
+From `rent.lateFromDay` (30 on every difficulty) the rent rises by `lateRisePerDayGold` (25g) a day on top of its usual
+rise, and the evenings of the `lateWarningDays` (3) days before it say so. A run that has not reached the deed by then
+is over within a week. Most wins come well before: the table compares 400 seeds without and with the rule.
+
+| Difficulty | Policy | Won | Day of bankruptcy |
+| --- | --- | --- | --- |
+| Easy | accepter | 0% / 0% | 23/28/33, now 23/28/31 |
+| Easy | novice | 92% / 92% | 47/50/52, now 35/35/36 |
+| Easy | saver | 92% / 92% | 45/48/50, now 34/35/35 |
+| Normal | novice | 57% / 56% | 48/51/55, now 35/35/36 |
+| Normal | saver | 36% / 35% | 47/49/52, now 35/35/36 |
+| Hard | skilled | 69% / 66% | 18/22/26, now 18/23/31 |
+
+Skilled runs on Easy and Normal still always win, and the runs that were lost before day 30 do not change. Starting on
+day 28 costs the Normal novice 3 points instead of 1 and ends its runs only 1 or 2 days sooner.
 
 ## Known gaps
 
 - Shelf space alone is worth nothing, because the shop can restock while a customer waits at the counter. That is why
   both Bigger shelves also bring a customer a day.
 - With every other upgrade on offer, the late ones hardly matter on Normal: a skilled run without the Painted sign ends
-  on the same day, and one without the Arcane supplier 0.4 days sooner. On Hard they add 1 and 3 points to the win
-  rate.
-- A novice who loses on Normal hangs on until about day 50. A steeper rent ends that sooner, but costs it wins.
+  on the same day, and one without the Arcane supplier a little sooner. On Hard each adds 2 points to the win rate.
+- A losing novice run on Normal still lasts about 35 days.
 - Skilled runs on Easy are over in 18 minutes.

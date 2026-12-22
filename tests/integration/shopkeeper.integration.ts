@@ -24,7 +24,7 @@ import {CoachTip, EVERY_COACH_TIP} from "../../demo/shopkeeper/scripts/coaching"
 import {Customer, CustomerMood, ShelfItem, ShopDaySummary, ShopEffect, ShopEmote, ShopMenuAction, ShopMenuButton, ShopPauseMenu, ShopSalePopup, ShopTitle, ShopUi, ShopUpgradeButton, ShopUpgradeDecor, ShopVolume, ShopVolumeSlider} from "../../demo/shopkeeper/scripts/components";
 import {customersPerDayOf, highestPriceFactorOf, NO_EVENT, NO_ITEM, rollDay} from "../../demo/shopkeeper/scripts/shopEvents";
 import {SHOP_SCENE_FILE, TITLE_SCENE_FILE} from "../../demo/shopkeeper/scripts/shopFlow";
-import {openingAskOf, rollCustomer} from "../../demo/shopkeeper/scripts/shopRules";
+import {openingAskOf, rentDueOn, rollCustomer} from "../../demo/shopkeeper/scripts/shopRules";
 import {COACHING_DOCUMENT, RUN_OPTIONS_DOCUMENT, SHOP_DOCUMENT, SHOP_RECORD_DOCUMENT, SHOP_RECORDS_DOCUMENT, VOLUMES_DOCUMENT} from "../../demo/shopkeeper/scripts/shopSave";
 import type {SavedCoaching, SavedShop} from "../../demo/shopkeeper/scripts/shopSave";
 import {EFFECTS_BUS} from "../../demo/shopkeeper/scripts/shopSounds";
@@ -1417,7 +1417,7 @@ async function checkSummaries(): Promise<void> {
     expect(stormTip === formatHudText(tips.stormedOut, {count: 1}) && neverAskedTip === tips.neverAsked && sentAwayTip === formatHudText(tips.sentAway, {count: sentAway}) && wellRunTip === tips.wellRun,
         "otherwise it speaks of customers who stormed out, of never asking for more, of buyers sent away, or praises the day");
     expect(poorTip === formatHudText(tips.rentAhead, {gold: 0, rent: tomorrowsRent}), "a purse below tomorrow's rent comes first");
-    const longest = Object.values(tips).map(tip => formatHudText(tip, {count: OUTRAGEOUS_ASK_GOLD, item: SPELLBOOK_NAME, gold: OUTRAGEOUS_ASK_GOLD, rent: OUTRAGEOUS_ASK_GOLD})).filter(tip => tip.length > EVENING_COLUMNS);
+    const longest = Object.values(tips).map(tip => formatHudText(tip, {count: OUTRAGEOUS_ASK_GOLD, item: SPELLBOOK_NAME, day: OUTRAGEOUS_ASK_GOLD, rise: OUTRAGEOUS_ASK_GOLD, gold: OUTRAGEOUS_ASK_GOLD, rent: OUTRAGEOUS_ASK_GOLD})).filter(tip => tip.length > EVENING_COLUMNS);
     expect(longest.length === 0, `every evening tip fits its line (${longest.join("; ")})`);
     checkFullestEvening(shop, config);
     shop.state().gold = gold;
@@ -1460,6 +1460,31 @@ async function checkSaveBeforeNotes(): Promise<void> {
     await older.world.resources.get(SaveData).flush();
     expect(storedVersion(store, SHOP_DOCUMENT.key) === SHOP_DOCUMENT.version, "and is saved in the new version");
     older.world.stop();
+}
+
+async function checkLateRent(): Promise<void> {
+    const shop = await openShop(veteranStore(), ShopMenuAction.NewShop), config = shop.world.resources.get(ShopConfig), {rent} = difficultyNamed(config, NORMAL_NAME);
+    const {lateFromDay, lateWarningDays, lateRisePerDayGold, risePerDayGold} = rent, rise = lateRisePerDayGold + risePerDayGold;
+    const early = config.difficulties.every(difficulty => rentDueOn(difficulty, difficulty.rent.lateFromDay - 1) === rentOn(difficulty, difficulty.rent.lateFromDay - 1));
+    const late = config.difficulties.every(difficulty => [1, 2, 3].every(days => {
+        const day = difficulty.rent.lateFromDay - 1 + days;
+        return rentDueOn(difficulty, day) === rentOn(difficulty, day) + days * difficulty.rent.lateRisePerDayGold;
+    }));
+    expect(early && late && lateRisePerDayGold > risePerDayGold, "up to the late day the rent rises as before, and from it by the late rise as well, every day");
+    const eveningTipOn = (day: number) => {
+        shop.state().day = day;
+        shop.state().gold = NORMAL_DEED_GOLD - 1;
+        shop.step(KEY_FRAMES);
+        return shop.screen.text();
+    };
+    refuseUntil(shop, ShopPhase.DayOver);
+    const warning = formatHudText(config.eveningTips.rentWillClimb, {day: lateFromDay, rise}), climbing = formatHudText(config.eveningTips.rentClimbs, {rise});
+    expect(!eveningTipOn(lateFromDay - lateWarningDays - 1).includes(warning) && eveningTipOn(lateFromDay - lateWarningDays).includes(warning), `the evening of day ${lateFromDay - lateWarningDays} is the first to warn of the steeper rent`);
+    const lastEvening = eveningTipOn(lateFromDay - 1);
+    expect(lastEvening.includes(warning) && lastEvening.includes(`Tomorrow's rent: ${rentDueOn(difficultyNamed(config, NORMAL_NAME), lateFromDay)}g`), "the last warning comes with the first steep rent as tomorrow's");
+    expect(eveningTipOn(lateFromDay).includes(climbing), "from then on the evening says how fast the rent goes up");
+    checkFullestEvening(shop, config);
+    shop.world.stop();
 }
 
 async function main(): Promise<void> {
@@ -1673,6 +1698,7 @@ async function main(): Promise<void> {
     await checkMoneyAndStockEffects();
     await checkSummaries();
     await checkSaveBeforeNotes();
+    await checkLateRent();
 
     if (failures > 0) {
         log(`${failures} shopkeeper check(s) failed`);

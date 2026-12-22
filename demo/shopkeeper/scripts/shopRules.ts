@@ -55,7 +55,8 @@ export function stockOf(state: ShopState, item: number): number {
 }
 
 export function rentDueOn(difficulty: Difficulty, day: number): number {
-    return difficulty.rent.firstDayGold + difficulty.rent.risePerDayGold * (day - FIRST_DAY);
+    const {firstDayGold, risePerDayGold, lateFromDay, lateRisePerDayGold} = difficulty.rent, lateDays = Math.max(NONE, day - lateFromDay + ONE);
+    return firstDayGold + risePerDayGold * (day - FIRST_DAY) + lateRisePerDayGold * lateDays;
 }
 
 export function signedGold(gold: number): string {
