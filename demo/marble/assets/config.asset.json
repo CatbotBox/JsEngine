@@ -26,7 +26,9 @@
       "switchOn": "asset<audioClip>",
       "switchTick": "asset<audioClip>",
       "gateClose": "asset<audioClip>",
-      "sweeperHit": "asset<audioClip>"
+      "sweeperHit": "asset<audioClip>",
+      "medalWon": "asset<audioClip>",
+      "newBest": "asset<audioClip>"
     },
     "RollSound": {
       "volume": "number",
@@ -55,6 +57,12 @@
       "bronze": "textColor",
       "silver": "textColor",
       "gold": "textColor"
+    },
+    "MedalEmblems": {
+      "none": "asset<spriteImage>?",
+      "bronze": "asset<spriteImage>?",
+      "silver": "asset<spriteImage>?",
+      "gold": "asset<spriteImage>?"
     },
     "TitleSway": {
       "amplitudeRad": "number",
@@ -92,6 +100,11 @@
       "nextMedalText": "string",
       "firstClearText": "string",
       "newBestText": "string",
+      "mostGemsText": "string",
+      "fewestFallsText": "string",
+      "bestDeltaText": "string",
+      "bestTiedText": "string",
+      "jingleGapMs": "number",
       "allClearedText": "string",
       "bestTotalText": "string",
       "gemsText": "string",
@@ -257,10 +270,7 @@
       "aheadText": "string",
       "behindText": "string",
       "aheadColor": "textColor",
-      "behindColor": "textColor",
-      "beatenText": "string",
-      "notBeatenText": "string",
-      "tiedText": "string"
+      "behindColor": "textColor"
     },
     "MarbleRecords": {
       "prefab": "asset<prefab>",
@@ -417,6 +427,7 @@
     "resultsPrefab": "asset<prefab>",
     "medalNames": "MedalTexts",
     "medalColors": "MedalColors",
+    "medalEmblems": "MedalEmblems",
     "titleSway": "TitleSway",
     "title": "TitleTable",
     "results": "ResultTexts",
@@ -725,6 +736,12 @@
       },
       "sweeperHit": {
         "path": "sounds/sweeperHit.wav"
+      },
+      "medalWon": {
+        "path": "sounds/medalWon.wav"
+      },
+      "newBest": {
+        "path": "sounds/newBest.wav"
       }
     },
     "roll": {
@@ -758,6 +775,18 @@
       "bronze": "#cd7f32",
       "silver": "#c0c8d0",
       "gold": "#ffd24a"
+    },
+    "medalEmblems": {
+      "none": null,
+      "bronze": {
+        "path": "sprites/medalBronze.pattern.json"
+      },
+      "silver": {
+        "path": "sprites/medalSilver.pattern.json"
+      },
+      "gold": {
+        "path": "sprites/medalGold.pattern.json"
+      }
     },
     "titleSway": {
       "amplitudeRad": 0.12,
@@ -799,6 +828,11 @@
       "nextMedalText": "{medal} needs {time} s",
       "firstClearText": "First clear!",
       "newBestText": "New best!",
+      "mostGemsText": "Most gems yet!",
+      "fewestFallsText": "Fewest falls yet!",
+      "bestDeltaText": "{delta} on your best",
+      "bestTiedText": "Same time as your best",
+      "jingleGapMs": 1000,
       "allClearedText": "All levels cleared!",
       "bestTotalText": "Best times total {time} s",
       "gemsText": "Gems {gems}/{total}",
@@ -1043,10 +1077,7 @@
       "aheadText": "-{time} s",
       "behindText": "+{time} s",
       "aheadColor": "#5ee07a",
-      "behindColor": "#ff6a5c",
-      "beatenText": "Ghost {time} s: beaten by {margin} s",
-      "notBeatenText": "Ghost {time} s: {margin} s ahead",
-      "tiedText": "Ghost {time} s: tied"
+      "behindColor": "#ff6a5c"
     },
     "records": {
       "prefab": {

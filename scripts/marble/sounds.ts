@@ -15,6 +15,7 @@ import {
 import type {NoteEnvelope} from "../audio/soundSynth";
 import {SeededNoise} from "../audio/synthNoise";
 import {gateCloseSamples, sweeperHitSamples, switchOnSamples, switchTickSamples} from "./hazardSounds";
+import {medalWonSamples, newBestSamples} from "./resultSounds";
 import {boostSamples, bumperSamples, gemSamples} from "./pieceSounds";
 
 const SOUNDS_DIRECTORY = "demo/marble/sounds";
@@ -145,6 +146,8 @@ export function writeMarbleSounds(fs: typeof FileSystem): readonly string[] {
         ["switchTick.wav", switchTickSamples(noise)],
         ["gateClose.wav", gateCloseSamples(noise)],
         ["sweeperHit.wav", sweeperHitSamples(noise)],
+        ["medalWon.wav", medalWonSamples()],
+        ["newBest.wav", newBestSamples()],
     ];
     return sounds.map(([file, samples]) => {
         const path = `${SOUNDS_DIRECTORY}/${file}`;

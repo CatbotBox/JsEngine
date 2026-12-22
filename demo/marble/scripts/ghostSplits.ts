@@ -37,10 +37,3 @@ export function showFinishSplit(world: World, state: MarbleState, config: Marble
     const splitMs = state.elapsedMs - state.ghostTimeMs;
     showSplit(state, config, formatHudText(config.ghostRace.finishSplitText, {split: splitText(config, splitMs)}), splitMs);
 }
-
-export function ghostResultText(world: World, state: MarbleState, config: MarbleConfig): string | undefined {
-    if (!racingGhost(world, state)) return undefined;
-    const race = config.ghostRace, marginMs = state.ghostTimeMs - state.elapsedMs;
-    const text = marginMs > NO_GHOST_MS ? race.beatenText : marginMs < NO_GHOST_MS ? race.notBeatenText : race.tiedText;
-    return formatHudText(text, {time: secondsText(state.ghostTimeMs), margin: secondsText(Math.abs(marginMs))});
-}

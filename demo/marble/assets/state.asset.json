@@ -5,7 +5,7 @@
   "types": {
     "MarblePhase": "enum<Title=title|Loading=loading|Starting=starting|Playing=playing|Won=won>",
     "MarbleMedal": "enum<None=none|Bronze=bronze|Silver=silver|Gold=gold>",
-    "MarbleRecord": "enum<None=none|FirstClear=firstClear|NewBest=newBest>",
+    "MarbleRecord": "enum<None=none|FirstClear=firstClear|NewBest=newBest|MostGems=mostGems|FewestFalls=fewestFalls>",
     "BannerTone": "enum<Plain=plain|Ahead=ahead|Behind=behind>",
     "TitlePanel": "enum<None=none|Records=records|Stats=stats>",
     "TitleLanding": "enum<Front=front|Levels=levels|Marathon=marathon>"
@@ -34,6 +34,7 @@
     "gems": "integer",
     "bannerTone": "BannerTone",
     "ghostTimeMs": "number",
+    "previousBestMs": "number",
     "rank": "integer",
     "titlePanel": "TitlePanel",
     "titleLanding": "TitleLanding"
@@ -66,6 +67,7 @@
     "gems": 0,
     "bannerTone": "Plain",
     "ghostTimeMs": 0,
+    "previousBestMs": 0,
     "rank": -1,
     "titlePanel": "None",
     "titleLanding": "Front"
