@@ -17,6 +17,7 @@ const BOARD_SHADER = "board";
 const BLUE_SHIFT = 0;
 const NO_REPEATS = 0;
 const NO_RADIUS_UNITS = 0;
+const UNPLACED_MARBLE = [0, 0, 0] as const;
 const WITH_ENTITIES = {includeEntity: true} as const;
 const WITH_DISABLED_ENTITIES = {includeEntity: true, includeDisabled: true} as const;
 const PLACE_ROWS = {read: {localToWorld: LocalToWorld}};
@@ -60,7 +61,8 @@ export class MarbleSurfaceSystem extends System {
     protected onCreate(): void {
         this.requireResourceForUpdate(MarbleConfig);
         this.requireAnyForUpdate(this.cameras);
-        const {marble, board} = this.world.resources.get(MarbleConfig).surfaceShaders, library = this.world.resources.getOrCreate(GpuShaderLibrary);
+        const {marble, board} = this.world.resources.get(MarbleConfig).surfaceShaders;
+        const library = this.world.resources.getOrCreate(GpuShaderLibrary);
         if (marble !== undefined) library.register(MARBLE_SHADER, marble.code);
         if (board !== undefined) library.register(BOARD_SHADER, board.code);
     }
@@ -81,8 +83,11 @@ export class MarbleSurfaceSystem extends System {
         const entities = this.entityManager;
         this.plainMeshes.stream(PLACE_ROWS, WITH_DISABLED_ENTITIES).consume(({entity}: {entity: Entity}) => {
             const isGlass = [Marble, AttractMarble, MarbleGhost].some(kind => entities.hasComponent(entity, kind));
-            const repeats = entities.hasComponent(entity, PlainFloor) || entities.hasComponent(entity, FloorSurface) ? LIGHT_MAPPED_TEXTURE_REPEATS : NO_REPEATS;
-            this.buffer.addComponent(entity, isGlass ? new GpuSurfaceShader(MARBLE_SHADER) : new GpuSurfaceShader(BOARD_SHADER, [0, 0, 0, NO_RADIUS_UNITS, repeats]));
+            const isFloor = entities.hasComponent(entity, PlainFloor) || entities.hasComponent(entity, FloorSurface);
+            const repeats = isFloor ? LIGHT_MAPPED_TEXTURE_REPEATS : NO_REPEATS;
+            this.buffer.addComponent(entity, isGlass
+                ? new GpuSurfaceShader(MARBLE_SHADER)
+                : new GpuSurfaceShader(BOARD_SHADER, [...UNPLACED_MARBLE, NO_RADIUS_UNITS, repeats]));
         });
         this.buffer.playback(entities);
     }
@@ -95,7 +100,9 @@ export class MarbleSurfaceSystem extends System {
 
     private readonly placeInView = ({localToWorld}: PlaceRow): void => {
         const m = asFloat32Array(localToWorld.matrix), marble = this.marbleUnits;
-        const x = Vec.x(marble) - m[MAT4_ELEMENT.m03], y = Vec.y(marble) - m[MAT4_ELEMENT.m13], z = Vec.z(marble) - m[MAT4_ELEMENT.m23];
+        const x = Vec.x(marble) - m[MAT4_ELEMENT.m03];
+        const y = Vec.y(marble) - m[MAT4_ELEMENT.m13];
+        const z = Vec.z(marble) - m[MAT4_ELEMENT.m23];
         Vec.set3(this.marbleInView,
             x * m[MAT4_ELEMENT.m00] + y * m[MAT4_ELEMENT.m10] + z * m[MAT4_ELEMENT.m20],
             x * m[MAT4_ELEMENT.m01] + y * m[MAT4_ELEMENT.m11] + z * m[MAT4_ELEMENT.m21],
@@ -103,7 +110,8 @@ export class MarbleSurfaceSystem extends System {
     };
 
     private readonly writeBoard = ({surface}: {surface: GpuSurfaceShader}): typeof Unchanged | undefined => {
-        const marble = this.marbleInView, x = Math.fround(Vec.x(marble)), y = Math.fround(Vec.y(marble)), z = Math.fround(Vec.z(marble)), radius = Math.fround(this.marbleRadiusUnits);
+        const marble = this.marbleInView, radius = Math.fround(this.marbleRadiusUnits);
+        const x = Math.fround(Vec.x(marble)), y = Math.fround(Vec.y(marble)), z = Math.fround(Vec.z(marble));
         if (surface.param0 === x && surface.param1 === y && surface.param2 === z && surface.param3 === radius) return Unchanged;
         surface.param0 = x;
         surface.param1 = y;
@@ -125,7 +133,8 @@ export class MarbleSurfaceSystem extends System {
     }
 
     private readonly writeGlass = ({rotation, surface}: {rotation: {readonly xyzw: ReadonlyVec<4>}; surface: GpuSurfaceShader}): void => {
-        const q = Quaternions.qMulInto(this.glassRotation, this.viewRotation, rotation.xyzw), color = this.floorColor;
+        const q = Quaternions.qMulInto(this.glassRotation, this.viewRotation, rotation.xyzw);
+        const color = this.floorColor;
         surface.param0 = Vec.x(q);
         surface.param1 = Vec.y(q);
         surface.param2 = Vec.z(q);

@@ -52,14 +52,16 @@ function shapeKey({owners, solids, hiddenUnder, bevelWidthUnits: reach}: Bevelle
     const owner = ownerAt(owners, x, z);
     if (owner === NO_OWNER || coversPoint(hiddenUnder, x, z)) return NO_CELL;
     if (!openWithin(solids, x, z, reach)) return [owner, FLAT].join(KEY_SEPARATOR);
-    const openAcross = SIDES.map(side => !coversPoint(solids, x + side * reach, z)), openAlong = SIDES.map(side => !coversPoint(solids, x, z + side * reach));
+    const openAcross = SIDES.map(side => !coversPoint(solids, x + side * reach, z));
+    const openAlong = SIDES.map(side => !coversPoint(solids, x, z + side * reach));
     return openAcross.includes(true) !== openAlong.includes(true)
         ? [owner, BEVEL, ...openAcross, ...openAlong].join(KEY_SEPARATOR)
         : [owner, CORNER, x, z].join(KEY_SEPARATOR);
 }
 
 function firstCornerOf(corners: readonly Corner[], topUnits: number): number {
-    const isLow = (corner: Corner): boolean => corner.point[1] < topUnits, lowCount = corners.filter(isLow).length;
+    const isLow = (corner: Corner): boolean => corner.point[1] < topUnits;
+    const lowCount = corners.filter(isLow).length;
     if (lowCount === ONE_CORNER) return corners.findIndex(isLow);
     return lowCount === corners.length - ONE_CORNER ? corners.findIndex(corner => !isLow(corner)) : FIRST_CORNER;
 }
@@ -67,12 +69,16 @@ function firstCornerOf(corners: readonly Corner[], topUnits: number): number {
 export function addBevelledTop(top: BevelledTop): void {
     const {owners, solids, grid, topUnits, bevelDropUnits} = top;
     for (const {key, area: {minX, maxX, minZ, maxZ}} of mergedCells(grid, (x, z) => shapeKey(top, x, z))) {
-        const parts = key.split(KEY_SEPARATOR), owner = owners[Number(parts[OWNER_PART])], surface = parts[SHAPE_PART] === FLAT ? top.flat : top.bevel;
+        const parts = key.split(KEY_SEPARATOR), owner = owners[Number(parts[OWNER_PART])];
+        const surface = parts[SHAPE_PART] === FLAT ? top.flat : top.bevel;
         const cornerAt = (x: number, z: number): Corner => {
             const outward = outwardAt(solids, x, z), texture = surface.textureAt(owner, x, z);
-            return outward === undefined ? {point: [x, topUnits, z], normal: UP, texture} : {point: [x, topUnits - bevelDropUnits, z], normal: outward, texture};
+            return outward === undefined
+                ? {point: [x, topUnits, z], normal: UP, texture}
+                : {point: [x, topUnits - bevelDropUnits, z], normal: outward, texture};
         };
-        const corners = [cornerAt(minX, minZ), cornerAt(minX, maxZ), cornerAt(maxX, maxZ), cornerAt(maxX, minZ)], first = firstCornerOf(corners, topUnits);
+        const corners = [cornerAt(minX, minZ), cornerAt(minX, maxZ), cornerAt(maxX, maxZ), cornerAt(maxX, minZ)];
+        const first = firstCornerOf(corners, topUnits);
         const [a, b, c, d] = [...corners.slice(first), ...corners.slice(FIRST_CORNER, first)];
         surface.builder.quad(surface.material, a, b, c, d);
     }

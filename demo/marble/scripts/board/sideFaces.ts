@@ -35,7 +35,8 @@ export function addSides(builder: WorldMeshBuilder, faces: SideFaces): void {
     const facesOut = (insideX: number, insideZ: number, outsideX: number, outsideZ: number): boolean =>
         ownerAt(owners, insideX, insideZ) !== NO_OWNER && !coversPoint(solids, outsideX, outsideZ);
     const addFace = (normal: Point, start: readonly [number, number], end: readonly [number, number], startAlong: number, endAlong: number): void => {
-        const corner = ([x, z]: readonly [number, number], y: number, along: number, v: number): Corner => ({point: [x, y, z], normal, texture: [along / textureLengthUnits, v]});
+        const corner = ([x, z]: readonly [number, number], y: number, along: number, v: number): Corner =>
+            ({point: [x, y, z], normal, texture: [along / textureLengthUnits, v]});
         builder.quad(material,
             corner(start, bottomUnits, startAlong, TEXTURE_BOTTOM), corner(start, topUnits, startAlong, TEXTURE_TOP),
             corner(end, topUnits, endAlong, TEXTURE_TOP), corner(end, bottomUnits, endAlong, TEXTURE_BOTTOM));
