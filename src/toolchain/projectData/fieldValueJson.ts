@@ -15,6 +15,7 @@ import type {
 import {usageError} from "../cliArguments";
 import {closeMatchHint} from "./closeMatchHint";
 import {encodedStructDefault} from "./schemaDefaults";
+import {errorText} from "../../engine/debugging/errorText";
 
 export interface FieldValueChecks {
     readonly registry: ComponentSchemaRegistry;
@@ -27,10 +28,6 @@ export const ENTITIES_OF_THE_FILE = "this file";
 
 const MEMBER_SEPARATOR = ".";
 const ASSET_PATH_KEY = "path";
-
-function messageOf(error: unknown): string {
-    return error instanceof Error ? error.message : String(error);
-}
 
 function ignore(): void {
 }
@@ -82,7 +79,7 @@ export class FieldValueChecker {
             const value = decodeFieldValue(type, json, leafDecoding(this.checks.registry), label);
             return encodeFieldValue(type, value, leafEncoding(this.checks.registry), label);
         } catch (error) {
-            throw usageError(messageOf(error));
+            throw usageError(errorText(error));
         }
     }
 
@@ -91,7 +88,7 @@ export class FieldValueChecker {
         try {
             id = readSceneEntityId(json, label);
         } catch (error) {
-            throw usageError(messageOf(error));
+            throw usageError(errorText(error));
         }
         if (id === null && !type.nullable) throw usageError(`${label} needs an entity id; it cannot be null`);
         if (id !== null && !this.checks.entityIds.has(id)) throw usageError(`${label} refers to entity ${id}, which is not in ${this.checks.entitiesHolder}`);

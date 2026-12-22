@@ -10,6 +10,7 @@ import type {GenerateProjectReport, PackageResult, TargetFeatureReport, TargetRe
 import type {ToolchainServerClient} from "./toolchainServerClient";
 import {toolchainCliPath} from "./toolchainServerProcess";
 import {TOOLCHAIN_SERVER_COMMAND} from "./toolchainServerProtocol";
+import {errorText} from "../../engine/debugging/errorText";
 
 export type BunLocation = {readonly path: string} | {readonly unavailableReason: string};
 
@@ -57,10 +58,6 @@ export const EXIT_SUCCESS = 0;
 const LINE_BREAKS = /\r?\n/;
 const NOT_FOUND_INDEX = -1;
 export const PROJECT_ARGUMENT = "--project";
-
-function describeError(error: unknown): string {
-    return error instanceof Error ? error.message : String(error);
-}
 
 function bunExecutableName(): string {
     return process.platform === "win32" ? "bun.exe" : "bun";
@@ -133,7 +130,7 @@ export async function generateProjectFiles(request: ProjectGenerateRequest, tool
     try {
         report = await toolchain.generate(resolve(request.folder));
     } catch (error) {
-        return {ok: false, errors: [`Could not run ${request.bunPath}: ${describeError(error)}`]};
+        return {ok: false, errors: [`Could not run ${request.bunPath}: ${errorText(error)}`]};
     }
     if (isGenerateProjectReport(report)) return report;
     return {ok: false, errors: [`jsengine ${TOOLCHAIN_SERVER_COMMAND} answered without a generate report`]};
@@ -150,7 +147,7 @@ export async function buildProjectEditorWorker(request: ProjectBuildRequest, too
     try {
         report = await toolchain.buildEditor(resolve(request.folder), request.gameTarget);
     } catch (error) {
-        return {ok: false, errors: [`Could not run ${request.bunPath}: ${describeError(error)}`], generatedFiles: []};
+        return {ok: false, errors: [`Could not run ${request.bunPath}: ${errorText(error)}`], generatedFiles: []};
     }
     if (isBuildReport(report)) return report.ok ? {...report, inputs: report.inputs.map(input => resolve(input))} : report;
     return {ok: false, errors: [`jsengine ${TOOLCHAIN_SERVER_COMMAND} answered without a build report`], generatedFiles: []};
@@ -162,7 +159,7 @@ export async function checkProjectTarget(request: ProjectTargetRequest, runToolc
     try {
         run = await runToolchain(request.repoRoot, request.bunPath, [BUILD_COMMAND, TARGET_ARGUMENT, target, ...REPORT_JSON_ARGUMENTS, PROJECT_ARGUMENT, resolve(request.folder)]);
     } catch (error) {
-        return {report: failedTargetReport(target, [`Could not run ${request.bunPath}: ${describeError(error)}`]), output: []};
+        return {report: failedTargetReport(target, [`Could not run ${request.bunPath}: ${errorText(error)}`]), output: []};
     }
     const stdoutLines = linesOf(run.stdout);
     const reportIndex = stdoutLines.findLastIndex(isJsonLine);
@@ -179,7 +176,7 @@ export async function packageProjectWindow(request: ProjectGenerateRequest, runT
     try {
         run = await runToolchain(request.repoRoot, request.bunPath, [PACKAGE_COMMAND, TARGET_ARGUMENT, PACKAGED_TARGET, PROJECT_ARGUMENT, resolve(request.folder)]);
     } catch (error) {
-        return {ok: false, output: [`Could not run ${request.bunPath}: ${describeError(error)}`]};
+        return {ok: false, output: [`Could not run ${request.bunPath}: ${errorText(error)}`]};
     }
     return {ok: run.exitCode === EXIT_SUCCESS, output: [...linesOf(run.stdout), ...linesOf(run.stderr)]};
 }

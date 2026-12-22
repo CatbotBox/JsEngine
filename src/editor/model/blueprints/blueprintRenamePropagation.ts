@@ -1,6 +1,5 @@
 import {BLUEPRINT_FILE_SUFFIX, blueprintJsonOf} from "../../../engine/blueprints/blueprintFile";
 import {filesWithSuffixes} from "../assetChoices";
-import {errorText} from "../errorText";
 import {writeExpectingVersion} from "../fileConflicts";
 import {readVersionedText} from "../loadedFileVersions";
 import type {BlueprintEditor} from "./blueprintEditor";
@@ -8,6 +7,7 @@ import type {BlueprintEditorHost, BlueprintSave} from "./blueprintFileAccess";
 import {withRenamesApplied, withRenamesAppliedToText} from "./blueprintRenameRewrites";
 import {blueprintRenamesOf, hasRenames} from "./blueprintRenames";
 import type {BlueprintRenames} from "./blueprintRenames";
+import {errorText} from "../../../engine/debugging/errorText";
 
 export const UPDATE_REFERENCES_LABEL = "Update Renamed References";
 

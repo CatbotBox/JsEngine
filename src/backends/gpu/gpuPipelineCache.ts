@@ -6,6 +6,7 @@ import {DISPLAY_SCENE_OUTPUT, OVERRIDE_ENABLED} from "./gpuSceneOutput";
 import type {GpuSceneOutput} from "./gpuSceneOutput";
 import {describeCompilationErrors, surfaceShaderFailureMessage} from "./gpuShaderDiagnostics";
 import {BASIC_LIT, BASIC_LIT_VERTEX_BUFFERS, HDR_SCENE_OUTPUT_OVERRIDE} from "./shaders/basicLitShader";
+import {errorText} from "../../engine/debugging/errorText";
 
 const NEARER_IS_GREATER_DEPTH: GPUCompareFunction = "greater";
 const VALIDATION_ERRORS: GPUErrorFilter = "validation";
@@ -35,10 +36,6 @@ interface CustomShaderEntry extends FrameStamped {
     readonly module: GPUShaderModule;
     readonly pipelines: Map<string, CustomPipeline>;
     state: CustomShaderState;
-}
-
-function messageOf(error: unknown): string {
-    return error instanceof Error ? error.message : String(error);
 }
 
 function pipelineKey(culling: FaceCulling, format: GPUTextureFormat, sampleCount: number, output: GpuSceneOutput): string {
@@ -129,7 +126,7 @@ export class GpuPipelineCache {
                     if (this.stillWanted(entry, key, created)) created.pipeline = pipeline;
                 },
                 error => {
-                    if (this.stillWanted(entry, key, created)) this.fail(entry, `its pipeline could not be created: ${messageOf(error)}`);
+                    if (this.stillWanted(entry, key, created)) this.fail(entry, `its pipeline could not be created: ${errorText(error)}`);
                 },
             );
             custom = created;
@@ -158,7 +155,7 @@ export class GpuPipelineCache {
                 else entry.state = SHADER_READY;
             },
             error => {
-                if (this.isCurrent(entry)) this.fail(entry, messageOf(error));
+                if (this.isCurrent(entry)) this.fail(entry, errorText(error));
             },
         );
         return entry;

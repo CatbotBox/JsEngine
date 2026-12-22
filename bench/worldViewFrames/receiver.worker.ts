@@ -2,7 +2,8 @@ import {PhaseRun} from "./phaseRun";
 import {benchPhases} from "./phases";
 import {workerScope} from "./protocol";
 import type {ReceiverMessage, RunRequest} from "./protocol";
-import {errorText, failedPhase} from "./stats";
+import {failedPhase} from "./stats";
+import {errorText} from "../../src/engine/debugging/errorText";
 
 const scope = workerScope<ReceiverMessage, RunRequest>();
 

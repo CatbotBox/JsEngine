@@ -7,9 +7,9 @@ import type {BuildProjectResult} from "../project/projectServerApi";
 import {ProjectServerClient} from "../project/projectServerClient";
 import type {ServerEventStream, StreamingFetch} from "../project/serverEvents";
 import type {EditorNoticeLevel} from "./editorSession";
-import {errorText} from "./errorText";
 import {projectServerServicesOf} from "./projectServerServices";
 import type {ProjectServerServices} from "./projectServerServices";
+import {errorText} from "../../engine/debugging/errorText";
 
 export type ProjectWorldReport = (level: EditorNoticeLevel, text: string) => void;
 

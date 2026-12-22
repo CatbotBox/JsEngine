@@ -6,7 +6,8 @@ import {wallClockMs} from "./phases";
 import type {FrameSchedule} from "./phases";
 import {workerScope} from "./protocol";
 import type {SenderMessage, SenderRequest} from "./protocol";
-import {errorText, summarize} from "./stats";
+import {summarize} from "./stats";
+import {errorText} from "../../src/engine/debugging/errorText";
 
 const scope = workerScope<SenderMessage, SenderRequest>();
 const postMs: number[] = [];

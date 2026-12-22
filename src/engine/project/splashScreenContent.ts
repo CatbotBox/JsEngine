@@ -18,6 +18,7 @@ import {ENGINE_MARK_COLORS, ENGINE_MARK_ROWS} from "./engineMark";
 import type {EngineMarkRgb} from "./engineMark";
 import {showsEngineCredit} from "./projectSplash";
 import type {ProjectSplash} from "./projectSplash";
+import {errorText} from "../debugging/errorText";
 
 export const SPLASH_SCREEN_TYPE_NAMES: readonly string[] = ["Camera", "ScreenSize", "UiLayout", "UiSize", "UiBox", "UiText", "UiImage", "Parent", "Children"];
 export const ENGINE_CREDIT_TEXT = "Made with JsEngine";
@@ -43,16 +44,12 @@ function engineMarkImage(): SpriteImage {
     return SpriteImage.fromPattern(ENGINE_MARK_ROWS, palette);
 }
 
-function describeError(error: unknown): string {
-    return error instanceof Error ? error.message : String(error);
-}
-
 async function loadedImage(path: string, assets: SceneAssetLoader, preload: ScenePreload): Promise<SpriteImage> {
     try {
         await preload([path]);
         return SPRITE_IMAGE_ASSET_TYPE.load(path, assets);
     } catch (error) {
-        throw new Error(`could not load the splash image "${path}": ${describeError(error)}`);
+        throw new Error(`could not load the splash image "${path}": ${errorText(error)}`);
     }
 }
 

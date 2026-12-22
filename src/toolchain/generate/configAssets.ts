@@ -8,6 +8,7 @@ import {CliError} from "../cliArguments";
 import {ENGINE_ASSET_VALUE_SOURCES} from "./engineCatalog";
 import {engineEnumAlias} from "./engineEnumAliases";
 import type {ProjectSources} from "./projectSources";
+import {errorText} from "../../engine/debugging/errorText";
 
 export const UNREADABLE_CONFIG_ASSET_WARNING = "could not be read for a config schema";
 
@@ -26,10 +27,6 @@ interface TypedDocument {
     readonly document: TypedDataAssetDocument;
 }
 
-function messageOf(error: unknown): string {
-    return error instanceof Error ? error.message : String(error);
-}
-
 function typedDocuments(sources: ProjectSources, warnings: string[]): TypedDocument[] {
     const typed: TypedDocument[] = [];
     for (const binding of sources.manifest?.resources ?? []) {
@@ -39,7 +36,7 @@ function typedDocuments(sources: ProjectSources, warnings: string[]): TypedDocum
         try {
             document = parseDataAssetDocumentWithSchema(readFileSync(file, "utf8"), binding.path);
         } catch (error) {
-            warnings.push(`${binding.path} ${UNREADABLE_CONFIG_ASSET_WARNING}: ${messageOf(error)}`);
+            warnings.push(`${binding.path} ${UNREADABLE_CONFIG_ASSET_WARNING}: ${errorText(error)}`);
             continue;
         }
         if (document.schema === undefined) continue;
@@ -54,7 +51,7 @@ function configAssetOf(typed: TypedDocument, assetTypes: ReadonlySet<string>, re
     try {
         return {path: typed.path, schema: parseDataAssetSchema(typed.document, {path: typed.path, assetTypes, engineEnumMembers})!};
     } catch (error) {
-        throw new CliError(messageOf(error));
+        throw new CliError(errorText(error));
     }
 }
 

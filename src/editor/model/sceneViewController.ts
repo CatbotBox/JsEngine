@@ -7,7 +7,6 @@ import type {Vector3} from "./editorCameraMath";
 import type {EditorStorage} from "./editorStorage";
 import {MAX_SELECTION_BOUNDS} from "./editorWorkspace";
 import type {EditorWorkspace} from "./editorWorkspace";
-import {errorText} from "./errorText";
 import {isAssetKind, projectFileKind} from "./projectFiles";
 import {buildGizmoHandles, gizmoHandleAt, isOverSelection, sameGizmoHandle, selectionRotationOf} from "./sceneGizmos";
 import type {SceneGizmoHandle, SceneGizmoMetrics, SceneGizmoState} from "./sceneGizmos";
@@ -20,6 +19,7 @@ import type {SceneClick} from "./sceneViewPicking";
 import {isRotated} from "./transformMath";
 import {screenPointOf} from "./viewProjection";
 import type {OverlayScale, ScreenPoint} from "./viewProjection";
+import {errorText} from "../../engine/debugging/errorText";
 
 export type SceneInfoSource = "frame" | "request";
 
