@@ -13,6 +13,7 @@ import {
     NetworkSettings,
     NetworkStats,
     formatNetworkStats,
+    NO_GHOST_OWNER,
     PredictedGhost,
 } from "../../../src/engine/network";
 import {PrefabSpawner, SceneLoader} from "../../../src/engine/scene";
@@ -33,7 +34,7 @@ import {BombShockwave} from "../../../demo/swarm/scripts/combat/combatComponents
 import {Boss, BossPhase, ExplosionChain} from "../../../demo/swarm/scripts/bosses/bossComponents";
 import {Enemy, EnemyShot} from "../../../demo/swarm/scripts/enemies/enemyComponents";
 import {Spitter} from "../../../demo/swarm/scripts/enemies/enemyKindComponents";
-import {NETWORK_POSITION_STEP_UNITS, Ship} from "../../../demo/swarm/scripts/player/shipComponents";
+import {AimMarker, NETWORK_POSITION_STEP_UNITS, Ship} from "../../../demo/swarm/scripts/player/shipComponents";
 import {SwarmPauseAction, SwarmPauseButton, SwarmPauseMenu} from "../../../demo/swarm/scripts/ui/pause/pauseComponents";
 import {BossKind, SwarmConfig, SwarmPhase, SwarmRunOptions, SwarmState} from "../../../demo/swarm/generated/config";
 import {unlockEverySwarmOption} from "../../support/swarm/progress";
@@ -121,6 +122,11 @@ const ONE_ENTRY = 1;
 const NEW_HIGH_SCORE = "NEW HIGH SCORE";
 const CLIENT_TUNED_LIVES = 2;
 const CUSTOM_TEXT = "CUSTOM";
+const ONE_MARKER = 1;
+const SHOWN_MARKER_OPACITY = 1;
+const HIDDEN_MARKER_OPACITY = 0;
+const AIM_TICKS = 4;
+const MARKER_TOLERANCE_UNITS = 0.01;
 
 function log(message: string): void {
     process.stdout.write(message + "\n");
@@ -178,6 +184,52 @@ function shipsIn(world: World): ShipView[] {
         }));
     query.dispose();
     return ships.sort((a, b) => a.owner - b.owner);
+}
+
+interface AimMarkerView {
+    readonly owner: number;
+    readonly x: number;
+    readonly y: number;
+    readonly opacity: number;
+}
+
+function aimMarkersIn(world: World): AimMarkerView[] {
+    const markers: AimMarkerView[] = [];
+    const query = new EntityQuery(world, [AimMarker, Sprite, LocalPosition]);
+    query.stream({read: {marker: AimMarker, sprite: Sprite, position: LocalPosition}}).forEach(({marker, sprite, position}) => markers.push({
+        owner: world.entityManager.getComponent<GhostOwner>(marker.ship, GhostOwner)?.connectionId ?? NO_GHOST_OWNER,
+        x: position.x,
+        y: position.y,
+        opacity: sprite.opacity,
+    }));
+    query.dispose();
+    return markers;
+}
+
+function describeAimMarkers(world: World): string {
+    return aimMarkersIn(world).map(marker => `ship ${marker.owner} at ${marker.x.toFixed(UNIT_DECIMALS)},${marker.y.toFixed(UNIT_DECIMALS)} opacity ${marker.opacity}`).join("; ") || "none";
+}
+
+function aimsRightWithOwnMarker(client: CoopClient, distanceUnits: number): boolean {
+    const markers = aimMarkersIn(client.world), ship = client.ownShip();
+    return markers.length === ONE_MARKER && ship !== undefined && markers[0].owner === client.owner && markers[0].opacity === SHOWN_MARKER_OPACITY
+        && Math.abs(markers[0].x - (ship.x + distanceUnits)) < MARKER_TOLERANCE_UNITS && Math.abs(markers[0].y - ship.y) < MARKER_TOLERANCE_UNITS;
+}
+
+function hidesOwnMarker(client: CoopClient): boolean {
+    const markers = aimMarkersIn(client.world);
+    return markers.length === ONE_MARKER && markers[0].owner === client.owner && markers[0].opacity === HIDDEN_MARKER_OPACITY;
+}
+
+async function checkCoopAimMarkers(session: CoopSession, first: CoopClient, second: CoopClient, config: SwarmConfig): Promise<void> {
+    first.hold([Key.Right]);
+    await session.run(AIM_TICKS);
+    const shown = await session.runUntil(() => aimsRightWithOwnMarker(first, config.ship.aimMarker.distanceUnits));
+    expect(shown && hidesOwnMarker(second) && aimMarkersIn(session.server.world).length === 0,
+        `each player draws one aim marker, for its own ship only: the first player's aims where it fires and the second's stays hidden; the server draws none `
+        + `(first: ${describeAimMarkers(first.world)}; second: ${describeAimMarkers(second.world)})`);
+    first.hold(NO_KEYS);
+    await session.run(SETTLE_TICKS);
 }
 
 function enemyPositionsKey(world: World): string {
@@ -660,6 +712,7 @@ async function main(): Promise<void> {
         `the second ship settles where the server has it, predicted and interpolated (${second.ownShip()?.x}, ${shipOf(first.world, SECOND_PLAYER)?.x}, server ${secondMoved.x})`);
     expect(first.stats().mispredictionCount === firstMispredictionsBeforeMoving && second.stats().mispredictionCount === secondMispredictionsBeforeMoving,
         `moving the ships mispredicts nothing (first ${firstMispredictionsBeforeMoving} -> ${first.stats().mispredictionCount}, second ${secondMispredictionsBeforeMoving} -> ${second.stats().mispredictionCount})`);
+    await checkCoopAimMarkers(session, first, second, config);
 
     server.state.lives = SAFE_LIVES;
     server.state.intermissionRemainingMs = TICK_MS;
@@ -772,6 +825,7 @@ async function main(): Promise<void> {
         `QUIT TO TITLE in the second player's pause menu disconnects it cleanly and shows its title screen (${second.client.state}, ${second.client.closeReason})`);
     expect(left && shipOf(server.world, SECOND_PLAYER) === undefined && shipOf(first.world, SECOND_PLAYER) === undefined,
         "a player leaving removes its ship on the server and on the other player");
+    expect(aimMarkersIn(second.world).length === 0, `the player who left keeps no aim marker on its title screen (${describeAimMarkers(second.world)})`);
     session.clients.splice(session.clients.indexOf(second), 1);
 
     server.state.lives = LAST_LIFE;

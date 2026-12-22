@@ -9,12 +9,19 @@
       "perWaveSquared": "number",
       "max": "number"
     },
+    "AimMarkerConfig": {
+      "image": "asset<spriteImage>?",
+      "distanceUnits": "number",
+      "holdMs": "number",
+      "fadeMs": "number"
+    },
     "ShipConfig": {
       "startLives": "integer",
       "startInvulnerabilityMs": "number",
       "speedUnitsPerSecond": "number",
       "invulnerabilityMs": "number",
-      "blinkIntervalMs": "number"
+      "blinkIntervalMs": "number",
+      "aimMarker": "AimMarkerConfig"
     },
     "MagazineConfig": {
       "capacity": "integer",
@@ -134,6 +141,7 @@
       "name": "string",
       "description": "string",
       "sprite": "asset<spriteImage>?",
+      "aimMarkerTint": "rgb",
       "maxLivesAdded": "integer",
       "moveSpeedMultiplier": "number",
       "fireRateMultiplier": "number",
@@ -751,7 +759,15 @@
       "startInvulnerabilityMs": 1500,
       "speedUnitsPerSecond": 36,
       "invulnerabilityMs": 2000,
-      "blinkIntervalMs": 100
+      "blinkIntervalMs": 100,
+      "aimMarker": {
+        "image": {
+          "path": "sprites/aimMarker.pattern.json"
+        },
+        "distanceUnits": 5,
+        "holdMs": 250,
+        "fadeMs": 300
+      }
     },
     "shipModels": [
       {
@@ -760,6 +776,7 @@
         "sprite": {
           "path": "sprites/interceptor.pattern.json"
         },
+        "aimMarkerTint": "#30a8c0",
         "maxLivesAdded": 0,
         "moveSpeedMultiplier": 1,
         "fireRateMultiplier": 1,
@@ -779,6 +796,7 @@
         "sprite": {
           "path": "sprites/bulwark.pattern.json"
         },
+        "aimMarkerTint": "#60a848",
         "maxLivesAdded": 1,
         "moveSpeedMultiplier": 0.85,
         "fireRateMultiplier": 0.9,
@@ -798,6 +816,7 @@
         "sprite": {
           "path": "sprites/striker.pattern.json"
         },
+        "aimMarkerTint": "#c06c30",
         "maxLivesAdded": -1,
         "moveSpeedMultiplier": 1,
         "fireRateMultiplier": 1.05,
