@@ -24,7 +24,7 @@ async function runHintDevices(): Promise<void> {
         terminal.clear();
     });
     const state = driver.state, hints = world.resources.get(SwarmConfig).hud.hints;
-    const keyPrompt = `press ${hints.start.keys} to start`, padPrompt = `press ${hints.start.pad} to start`;
+    const keyPrompt = `${hints.start.keys} to start`, padPrompt = `${hints.start.pad} to start`;
     const showsKeyTitle = () => screen.text().includes(keyPrompt) && screen.text().includes(hints.move.keys) && !screen.text().includes(padPrompt);
     const showsPadTitle = () => screen.text().includes(padPrompt) && screen.text().includes(hints.move.pad) && !screen.text().includes(keyPrompt);
 

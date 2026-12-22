@@ -31,6 +31,7 @@ import {TOUCH_CONTROLS_CLASSES, TOUCH_CONTROLS_SIZE_PROPERTIES, TOUCH_CONTROLS_S
 import {stickDeflectionInto} from "./touchStick";
 import {TILT_LABEL} from "./touchTiltToggle";
 
+const NO_STICK_LABEL = "";
 const STICK_LEFT_PX = 20;
 const STICK_TOP_PX = 300;
 const STICK_SIZE_PX = 100;
@@ -276,6 +277,8 @@ function layoutOf(overrides: Partial<TouchControlsLayout> = {}): TouchControlsLa
         visibility: TouchControlsVisibility.Auto,
         leftStick: true,
         rightStick: false,
+        leftStickLabel: NO_STICK_LABEL,
+        rightStickLabel: NO_STICK_LABEL,
         opacity: HALF,
         gyro: NO_GYRO,
         placement: TouchControlsPlacement.Overlay,
@@ -468,6 +471,14 @@ describe("TouchControlsOverlay visibility", () => {
         expect(elementWith(page, TOUCH_CONTROLS_CLASSES.buttons).className).toBe(TOUCH_CONTROLS_CLASSES.buttons);
         overlay.applyLayout(layoutOf({buttons, rightStick: true}));
         expect(elementWith(page, TOUCH_CONTROLS_CLASSES.buttons).className).toBe(`${TOUCH_CONTROLS_CLASSES.buttons} ${TOUCH_CONTROLS_CLASSES.buttonsAboveStick}`);
+    });
+
+    test("a stick shows its label inside its ring, and an unlabelled stick shows none", () => {
+        const {page, overlay} = installed();
+        overlay.applyLayout(layoutOf({rightStick: true, leftStickLabel: "MOVE"}));
+        const labels = descendantsOf(page.overlay!).filter(element => element.className === TOUCH_CONTROLS_CLASSES.stickLabel);
+        expect(labels.map(label => label.textContent)).toEqual(["MOVE"]);
+        expect(descendantsOf(elementWith(page, TOUCH_CONTROLS_CLASSES.leftStick)).includes(labels[0])).toBe(true);
     });
 });
 

@@ -19,6 +19,7 @@ export const TOUCH_CONTROLS_CLASSES = {
     leftStick: "jsengine-touch-stick-left",
     rightStick: "jsengine-touch-stick-right",
     knob: "jsengine-touch-knob",
+    stickLabel: "jsengine-touch-stick-label",
     buttons: "jsengine-touch-buttons",
     buttonsAboveStick: "jsengine-touch-buttons-above-stick",
     button: "jsengine-touch-button",
@@ -34,6 +35,7 @@ const OVERLAY_Z_INDEX = 5;
 const LABEL_MIN_PX = 9;
 const LABEL_VIEWPORT_PERCENT = 2.6;
 const LABEL_MAX_PX = 13;
+const STICK_LABEL_TOP_PERCENT = 8;
 const BORDER_PX = 2;
 const PERCENT = 100;
 const TILT_HEIGHT_FRACTION_OF_BUTTON = 0.7;
@@ -106,6 +108,17 @@ export const TOUCH_CONTROLS_STYLE_SHEET = `
     margin: ${KNOB_OFFSET_PERCENT}% 0 0 ${KNOB_OFFSET_PERCENT}%;
     border-radius: 50%;
     background: rgba(255, 255, 255, 0.45);
+    pointer-events: none;
+}
+.${TOUCH_CONTROLS_CLASSES.stickLabel} {
+    position: absolute;
+    top: ${STICK_LABEL_TOP_PERCENT}%;
+    left: 0;
+    right: 0;
+    color: rgba(255, 255, 255, 0.8);
+    font: 600 ${clampedViewportSize(LABEL_MIN_PX, LABEL_VIEWPORT_PERCENT, LABEL_MAX_PX)} / 1 system-ui, -apple-system, "Segoe UI", sans-serif;
+    letter-spacing: 0.08em;
+    text-align: center;
     pointer-events: none;
 }
 .${TOUCH_CONTROLS_CLASSES.buttons} {

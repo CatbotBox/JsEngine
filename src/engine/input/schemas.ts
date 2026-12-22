@@ -75,7 +75,7 @@ function touchControlsSchema(): ResourceSchema<TouchControls> {
         create: () => new TouchControlsButton(),
     };
     return resourceSchema(TouchControls, TOUCH_CONTROLS_RESOURCE_NAME).enum("visibility", touchControlsVisibilitySchemaMembers())
-        .boolean("leftStick").boolean("rightStick").list("buttons", button).number("opacity", FRACTION)
+        .boolean("leftStick").boolean("rightStick").string("leftStickLabel").string("rightStickLabel").list("buttons", button).number("opacity", FRACTION)
         .enum("gyroStick", touchGyroStickSchemaMembers()).number("gyroFullTiltDegrees", NON_NEGATIVE_DEGREES).number("gyroDeadzoneDegrees", NON_NEGATIVE_DEGREES)
         .enum("gyroXDirection", touchGyroDirectionSchemaMembers()).enum("gyroYDirection", touchGyroDirectionSchemaMembers())
         .enum("placement", touchControlsPlacementSchemaMembers()).number("reservedCssPx", NON_NEGATIVE_CSS_PX)

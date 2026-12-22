@@ -346,7 +346,8 @@ describe("editor snapshots", () => {
         expect(resources.find(resource => resource.typeName === "InputMap")?.fields.map(field => [field.key, field.kind])).toEqual([["actions", "list"]]);
         expect(resources.find(resource => resource.typeName === "GamepadLayouts")?.fields.map(field => [field.key, field.kind])).toEqual([["layouts", "list"]]);
         expect(resources.find(resource => resource.typeName === "TouchControls")?.fields.map(field => [field.key, field.kind])).toEqual([
-            ["visibility", "enum"], ["leftStick", "boolean"], ["rightStick", "boolean"], ["buttons", "list"], ["opacity", "number"],
+            ["visibility", "enum"], ["leftStick", "boolean"], ["rightStick", "boolean"], ["leftStickLabel", "string"], ["rightStickLabel", "string"],
+            ["buttons", "list"], ["opacity", "number"],
             ["gyroStick", "enum"], ["gyroFullTiltDegrees", "number"], ["gyroDeadzoneDegrees", "number"], ["gyroXDirection", "enum"], ["gyroYDirection", "enum"],
             ["placement", "enum"], ["reservedCssPx", "number"],
         ]);

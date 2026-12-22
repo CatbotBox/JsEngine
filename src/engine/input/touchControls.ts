@@ -15,6 +15,8 @@ export class TouchControls extends Resource {
     public visibility = TouchControlsVisibility.Auto;
     public leftStick = true;
     public rightStick = false;
+    public leftStickLabel = "";
+    public rightStickLabel = "";
     public buttons: TouchControlsButton[] = [];
     public opacity = DEFAULT_TOUCH_CONTROLS_OPACITY;
     public gyroStick = TouchGyroStick.None;

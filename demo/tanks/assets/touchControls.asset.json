@@ -6,6 +6,7 @@
     "visibility": "Auto",
     "leftStick": true,
     "rightStick": false,
+    "leftStickLabel": "MOVE",
     "buttons": [
       {
         "button": "South",
