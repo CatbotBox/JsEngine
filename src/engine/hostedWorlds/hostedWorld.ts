@@ -1,6 +1,7 @@
 import {Component} from "../core/component";
+import type {World} from "../core/world";
 
-export type WorldPlacement = "ownWorker";
+export type WorldPlacement = "ownWorker" | "sameWorker";
 
 export type HostedWorkerFailureListener = (error: unknown) => void;
 
@@ -19,7 +20,12 @@ export interface OwnWorkerChild {
     readonly worker: HostedWorker;
 }
 
-export type HostedChild = OwnWorkerChild;
+export interface SameWorkerChild {
+    readonly placement: "sameWorker";
+    readonly world: World;
+}
+
+export type HostedChild = OwnWorkerChild | SameWorkerChild;
 
 export class HostedWorld extends Component {
     public constructor(public readonly child: HostedChild) {
