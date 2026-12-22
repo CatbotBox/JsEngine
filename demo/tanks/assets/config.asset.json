@@ -466,6 +466,9 @@
       "hintLines": [
         "string"
       ],
+      "withoutQuitHintLines": [
+        "string"
+      ],
       "recordsPlaceholder": "string",
       "difficultyFormat": "string",
       "stageFormat": "string",
@@ -2402,6 +2405,10 @@
         "hintLines": [
           "{move} move   {fire} fire   {pause} pause",
           "{choose} choose   {select} select   {back} back"
+        ],
+        "withoutQuitHintLines": [
+          "{move} move   {fire} fire   {pause} pause",
+          "{choose} choose   {select} select"
         ],
         "recordsPlaceholder": "best run: none yet",
         "difficultyFormat": "DIFFICULTY < {difficulty} >",

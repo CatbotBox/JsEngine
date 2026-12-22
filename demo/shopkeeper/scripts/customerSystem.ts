@@ -1,7 +1,7 @@
 import {SpriteAnimator} from "@jsengine/engine/animation";
 import {commandBufferOf, ENTITIES_INCLUDING_DISABLED} from "@jsengine/engine/core";
 import type {Entity} from "@jsengine/engine/core";
-import {MS_PER_SECOND, Random} from "@jsengine/engine/math";
+import {MS_PER_SECOND} from "@jsengine/engine/math";
 import {PrefabSpawner, requirePrefab} from "@jsengine/engine/scene";
 import {LocalPosition} from "@jsengine/engine/translation";
 import {Customer, CustomerMood, ShopDaySummary} from "./components";
@@ -10,7 +10,7 @@ import {CONFIG_FILE} from "./configFile";
 import {requireValidDifficulties} from "./runOptions";
 import {requireValidEvents} from "./shopEvents";
 import {requireValidGoals} from "./shopGoals";
-import {finishVisit, requireValidCustomerKinds, rollCustomer, welcomeCustomer} from "./shopRules";
+import {finishVisit, receiveCustomer, requireValidCustomerKinds, welcomeCustomer} from "./shopRules";
 import {playShopSound} from "./shopSounds";
 import {requireValidUpgrades} from "./shopUpgrades";
 import {ShopConfig, ShopPhase, ShopState} from "../generated/config";
@@ -63,12 +63,16 @@ export class ShopCustomerSystem extends ShopSystem {
     }
 
     private spawnCustomer(state: ShopState): void {
-        const config = this.world.resources.get(ShopConfig), random = this.world.resources.getOrCreate(Random);
+        const config = this.world.resources.get(ShopConfig);
         const spawned = this.world.resources.get(PrefabSpawner).spawn(commandBufferOf(this.world), requirePrefab(config.customerPrefab, CUSTOMER_PREFAB_FIELD, CONFIG_FILE));
-        const kind = rollCustomer(config, state, random, spawned.rootComponent(Customer));
+        const kind = receiveCustomer(this.world, spawned.rootComponent(Customer)), animator = spawned.rootComponent(SpriteAnimator);
+        if (kind.look !== undefined) animator.animation = kind.look;
+        if (state.phase === ShopPhase.Haggling) {
+            spawned.rootComponent(LocalPosition).x = config.counterXUnits;
+            animator.play(IDLE_CLIP);
+            return;
+        }
         spawned.rootComponent(LocalPosition).x = config.doorXUnits;
-        if (kind.look !== undefined) spawned.rootComponent(SpriteAnimator).animation = kind.look;
-        state.phase = ShopPhase.Arriving;
         playShopSound(this.world, config.sounds.doorBell);
     }
 

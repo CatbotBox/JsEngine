@@ -15,7 +15,7 @@ import {forgetSavedShop, forgetShopRecords, loadShopRecords, restoreSavedShop, s
 import {playShopSound} from "./shopSounds";
 import {availableUpgradesOf, isItemUnlocked, meetsRequirement, shelfCapacityOf, upgradeTotalsOf} from "./shopUpgrades";
 import {ShopConfig, ShopPhase, ShopState} from "../generated/config";
-import type {CustomerKind, DayNotes, Difficulty, RunTotals} from "../generated/config";
+import type {CustomerKind, CustomerNotes, DayNotes, Difficulty, RunTotals} from "../generated/config";
 
 const STATE_FILE = "assets/state.asset.json";
 const FIRST_DAY = 1;
@@ -23,6 +23,8 @@ const NONE = 0;
 const ONE = 1;
 const LOWEST_OFFER_GOLD = 1;
 const LAST_OFFSET = 1;
+const AT_COUNTER = true;
+const ON_THE_WAY = false;
 
 export const NO_RECORD = 0;
 
@@ -136,10 +138,48 @@ export function rollCustomer(config: ShopConfig, state: ShopState, random: Rando
     return kind;
 }
 
+function saveCustomer(world: World, {kind, item, offer, highestPrice, patience, startingPatience, reply}: Readonly<Customer>, atCounter: boolean): void {
+    world.resources.get(ShopState).customer = {kind, item, offer, highestPrice, patience, startingPatience, reply, atCounter};
+    saveShop(world);
+}
+
+function saveAnsweredCustomer(world: World): void {
+    const state = world.resources.get(ShopState);
+    state.customer = undefined;
+    state.customerAnswered = true;
+    saveShop(world);
+}
+
+function bringBackCustomer(config: ShopConfig, {kind, item, offer, highestPrice, patience, startingPatience, reply}: CustomerNotes, customer: Customer): void {
+    customer.kind = kind;
+    customer.item = item;
+    customer.offer = offer;
+    customer.highestPrice = highestPrice;
+    customer.patience = patience;
+    customer.startingPatience = startingPatience;
+    customer.reply = reply;
+    customer.mood = CustomerMood.None;
+    customer.moodMs = config.reactions.showMs + config.reactions.popMs;
+    customer.leaving = false;
+}
+
+export function receiveCustomer(world: World, customer: Customer): CustomerKind {
+    const config = world.resources.get(ShopConfig), state = world.resources.get(ShopState), returning = state.customer;
+    if (returning === undefined) rollCustomer(config, state, world.resources.getOrCreate(Random), customer);
+    else bringBackCustomer(config, returning, customer);
+    if (returning?.atCounter === true) welcomeCustomer(world, customer);
+    else {
+        state.phase = ShopPhase.Arriving;
+        saveCustomer(world, customer, ON_THE_WAY);
+    }
+    return config.customerKinds[customer.kind];
+}
+
 export function welcomeCustomer(world: World, customer: Customer): void {
     const state = world.resources.get(ShopState);
     state.phase = ShopPhase.Haggling;
     state.counterItem = customer.item;
+    saveCustomer(world, customer, AT_COUNTER);
 }
 
 function withStockChanged(stock: readonly number[], item: number, change: number): number[] {
@@ -175,7 +215,7 @@ export function sellItem(world: World, customer: Customer, priceGold: number): v
     if (great) showGreatSalePopup(world, priceGold);
     else showSalePopup(world, priceGold);
     earnSaleGoals(world, customer, priceGold);
-    saveShop(world);
+    saveAnsweredCustomer(world);
 }
 
 export function isCloseAsk(config: ShopConfig, customer: Customer, askGold: number): boolean {
@@ -201,6 +241,7 @@ export function askCustomer(world: World, customer: Customer, askGold: number): 
         state.counterItem = NO_ITEM;
         react(customer, CustomerMood.Stormed);
         playShopSound(world, config.sounds.stormOut);
+        saveAnsweredCustomer(world);
         return AskOutcome.WalkedOut;
     }
     const raise = config.haggle.offerRaiseFraction;
@@ -209,6 +250,7 @@ export function askCustomer(world: World, customer: Customer, askGold: number): 
     react(customer, close ? CustomerMood.Close : CustomerMood.Steep);
     customer.reply = `"${close ? "Close!" : "Way too steep!"} I'll do ${customer.offer}g."`;
     playShopSound(world, config.sounds.haggle);
+    saveCustomer(world, customer, AT_COUNTER);
     return AskOutcome.Raised;
 }
 
@@ -224,6 +266,7 @@ export function refuseCustomer(world: World, customer: Customer): void {
     state.counterItem = NO_ITEM;
     react(customer, CustomerMood.Sad);
     playShopSound(world, world.resources.get(ShopConfig).sounds.walkOut);
+    saveAnsweredCustomer(world);
 }
 
 export function buyStock(world: World, item: number): void {
@@ -317,6 +360,8 @@ export function closeDay(world: World): void {
 
 export function finishVisit(world: World): void {
     const state = world.resources.get(ShopState);
+    state.customer = undefined;
+    state.customerAnswered = false;
     state.customersServed++;
     if (state.customersServed >= customersPerDayOf(world.resources.get(ShopConfig), state)) {
         closeDay(world);
@@ -383,6 +428,7 @@ export function continueSavedShop(world: World): void {
     reloadShopState(world);
     restoreSavedShop(world);
     restoreBestDays(world);
+    if (world.resources.get(ShopState).customerAnswered) finishVisit(world);
 }
 
 export function daysText(count: number): string {

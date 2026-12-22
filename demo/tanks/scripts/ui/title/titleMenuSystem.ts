@@ -9,6 +9,7 @@ import {TanksGameFlowSystem} from "../../flow/gameFlowSystem";
 import {TanksMenuAction} from "../menu/menuComponents";
 import {MenuNavigator} from "../menu/menuNavigator";
 import {MenuSound, playChoiceSound, playMenuSound} from "../menu/menuSounds";
+import {canQuitGame, quitGameIfPossible, showQuitButtonIfPossible} from "../../quitting";
 import {saveRunOptions} from "../../progress/progress";
 import {FURTHEST_STAGE, stepTitleDifficulty, stepTitleRun, titleChoiceUnlocked, titleMenuOf} from "./titleMenu";
 import {stepTitleStage, titleStageOf} from "./titleStages";
@@ -67,6 +68,7 @@ export class TanksTitleMenuSystem extends System {
             this._menu.bind(menuRoot, NO_ENTITIES, TanksMenuAction.Play);
             titleMenuOf(this.world).stage = FURTHEST_STAGE;
         }
+        showQuitButtonIfPossible(this.world, title?.quit ?? NULL_ENTITY);
         if (this.world.resources.get(TanksState).phase !== TanksPhase.Title) return;
         const recordsOpen = titleMenuOf(this.world).recordsOpen, recordsClosed = this._recordsWereOpen && !recordsOpen;
         this._recordsWereOpen = recordsOpen;
@@ -82,7 +84,7 @@ export class TanksTitleMenuSystem extends System {
         if (coopOpen) return;
         const input = this.world.resources.get(Input);
         if (input.actionPressed(this._actions.menuBack)) {
-            if (this._menu.backsOutFrom(this.world, TanksMenuAction.QuitGame)) this.world.requestQuit();
+            if (canQuitGame(this.world) && this._menu.backsOutFrom(this.world, TanksMenuAction.QuitGame)) this.world.requestQuit();
             return;
         }
         const action = this._menu.chosenAction(this.world, input, this._actions);
@@ -97,7 +99,7 @@ export class TanksTitleMenuSystem extends System {
         else if (action === TanksMenuAction.Records) titleMenuOf(this.world).recordsOpen = true;
         else if (action === TanksMenuAction.Settings && this._panel !== NULL_ENTITY) openTanksSettings(this.world, this._panel);
         else if (action === TanksMenuAction.Coop) coopSessionOf(this.world).menuOpen = true;
-        else if (action === TanksMenuAction.QuitGame) this.world.requestQuit();
+        else if (action === TanksMenuAction.QuitGame) quitGameIfPossible(this.world);
     }
 
     private play(): void {
