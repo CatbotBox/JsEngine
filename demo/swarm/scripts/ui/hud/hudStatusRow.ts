@@ -38,6 +38,7 @@ export class HudStatusRow {
     private _shownCombo = UNSHOWN;
     private _shownLastLife: boolean | undefined;
     private _shownCustomRun: boolean | undefined;
+    private _shownFps: boolean | undefined;
     private _shownColumns = UNSHOWN;
     private _statsValues: HudValues = {};
     private _lastLifeBlinkMs = 0;
@@ -66,7 +67,7 @@ export class HudStatusRow {
             && state.lives === this._shownLives && state.bombs === this._shownBombs && pilot === this._shownPilot
             && names.difficulty === this._shownDifficulty && magazine === this._shownMagazine && capacity === this._shownMagazineCapacity
             && owned === this._shownAugmentsOwned && state.combo === this._shownCombo && lastLifeShown === this._shownLastLife && state.customRun === this._shownCustomRun
-            && columns === this._shownColumns) return;
+            && swarmConfig.showFps === this._shownFps && columns === this._shownColumns) return;
         if (rateUpdated || !this._statsShown) this._statsValues = {enemies: enemies.enabledEntityCount(), fps: Math.round(this._fps.perSecond)};
         this._statsShown = true;
         this._shownColumns = columns;
@@ -83,6 +84,7 @@ export class HudStatusRow {
         this._shownCombo = state.combo;
         this._shownLastLife = lastLifeShown;
         this._shownCustomRun = state.customRun;
+        this._shownFps = swarmConfig.showFps;
         paintLabel(world, this._status, lastLife ? config.lastLife.color : config.statusColor);
         if (state.phase === SwarmPhase.Title) {
             showLabelText(world, this._status, NO_TEXT);
@@ -94,7 +96,8 @@ export class HudStatusRow {
         const customRun = state.customRun;
         const reserved: StatusSegments = {combo: true, magazine: capacity > NO_MAGAZINE, lastLife, customRun};
         const shown: StatusSegments = {combo: state.combo > NO_COMBO, magazine: capacity > NO_MAGAZINE, lastLife: lastLifeShown, customRun};
-        const row = fittedStatusRow(config, values, reserved, shown, this._statsValues, columns);
+        const statsFormats = swarmConfig.showFps ? config.fpsStatsFormats : config.statsFormats;
+        const row = fittedStatusRow(config, values, reserved, shown, statsFormats, this._statsValues, columns);
         const lines = [row.status];
         const tagLine = fittedAugmentTagLine(config, swarmConfig.augments.list, frame.ownedPicks, columns);
         if (tagLine !== NO_TEXT) lines.push(tagLine);

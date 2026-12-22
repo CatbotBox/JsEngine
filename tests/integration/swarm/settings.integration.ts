@@ -83,7 +83,7 @@ const SMOOTH_FONT_INITIAL = "s";
 const LIVES_LABEL = "start lives";
 const CUSTOM_RUN_HEADER = "CUSTOM RUN (scores not recorded)";
 const ROW_ORDER: readonly string[] = [
-    "masterVolume", "music.volume", "sounds.volume", "fullscreen", "uiScale", "glyphSource", "pilotName",
+    "masterVolume", "music.volume", "sounds.volume", "fullscreen", "uiScale", "glyphSource", "showFps", "pilotName",
     "randomSeed", "ship.startLives", "ship.speedUnitsPerSecond", "ship.invulnerabilityMs", "weapon.fireRateShotsPerSecond", "weapon.bulletSpeedUnitsPerSecond",
     "bomb.startBombs", "bomb.maxBombs", "bomb.radiusUnits", "waves.firstWave", "waves.intermissionMs", "waves.enemySpeedJitterFraction",
 ];
