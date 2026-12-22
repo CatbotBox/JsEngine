@@ -6,6 +6,7 @@ import {clampedNumber, closeUiModal, modalContaining, UiEvents, UiFocus, UiInter
 import {Customer, ShopAction, ShopButton, ShopDaySummary, ShopUi, ShopUpgradeButton} from "./components";
 import {moveFocusAmong} from "./menuButtons";
 import {menuStepOf, NO_MENU_STEP, pressedOverPanel} from "./menuInput";
+import {quitWhereOffered} from "./quitting";
 import {shopRunRequestsOf} from "./runRequests";
 import {askCustomer, AskOutcome, buyStock, buyUpgrade, openNextDay, refuseCustomer, sellItem, startNewShop, UpgradeOutcome} from "./shopRules";
 import {ShopSystem} from "./shopSystem";
@@ -53,7 +54,7 @@ export class ShopActionSystem extends ShopSystem {
     onUpdate(): void {
         const input = this.world.resources.getOrCreate(Input), actions = this._actions;
         if (input.actionPressed(actions.quit)) {
-            this.world.requestQuit();
+            quitWhereOffered(this.world);
             return;
         }
         if (this.world.resources.get(ShopState).paused) return;
