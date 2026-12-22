@@ -89,8 +89,9 @@ it headless in a background process (one per project, starting in edit mode), th
 
 ## Deploying
 
-`bun run web:deploy` builds the samples into `dist/web-prod` and uploads them to Cloudflare Pages (the first run opens
-a browser to log in). `bun run web:serve --prod` serves the same build locally.
+`bun run web:deploy` builds the samples (2D, 3D and Swarm) with Tanks and Marble into `dist/web-prod` and uploads them
+to Cloudflare Pages (the first run opens a browser to log in). `bun run web:serve --prod` serves the same build locally.
+`jsengine build --target web --prod --project demo/<name>` rebuilds one game's folder and leaves the others in place.
 
 - Project name defaults to `jsengine` (`wrangler.toml`); pass `--project-name=<name>` to change it.
 - In CI, set `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`, and create the project once with
