@@ -12,7 +12,7 @@ import {xDisplayWithWindowManagerFor} from "./uiBackends/xDisplay";
 const EXIT_SUCCESS = 0;
 const EXIT_FAILURE = 1;
 const SAMPLED_FRAMES = 600;
-const DEFAULT_PROJECTS: readonly string[] = ["demo/2d", "demo/swarm"];
+const DEFAULT_PROJECTS: readonly string[] = ["demo/swarm", "demo/3d"];
 const DEFAULT_BACKENDS: readonly string[] = ["gpu", "pixels"];
 const PROJECT_FLAG_PREFIX = "--project=";
 const BACKEND_FLAG_PREFIX = "--backend=";
