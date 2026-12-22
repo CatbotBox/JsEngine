@@ -304,7 +304,7 @@
           "align": "start"
         },
         "UiTooltip": {
-          "text": "Fill the screen (F11 or Alt+Enter)"
+          "text": "Fill the screen (desktop: F11 or Alt+Enter)"
         },
         "SwarmSetting": {
           "field": "fullscreen",
