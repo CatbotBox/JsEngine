@@ -4,6 +4,7 @@ import {SnappedUiRect, snappedUiEdge} from "../../engine/ui/node/uiSnapping";
 import type {ScreenBuffer} from "./screenBuffer";
 import {SpriteCellPassSettings} from "./2d/spriteCellPassSettings";
 import {SpriteCellRasterizer} from "./2d/spriteCellRasterizer";
+import {imageAtOnePixelPerUnit} from "./2d/spriteUnitImages";
 
 const UI_DEPTH = -Infinity;
 const HALF_ROWS_PER_CELL = 2;
@@ -31,8 +32,9 @@ export class UiCellImages {
     }
 
     public draw(screen: ScreenBuffer, settings: SpriteCellPassSettings | undefined, list: UiDrawList, command: number, unit: number, columns: SnappedUiRect): void {
-        const image = list.images[command];
-        if (image === undefined) return;
+        const listed = list.images[command];
+        if (listed === undefined) return;
+        const image = imageAtOnePixelPerUnit(listed);
         const base = command * UI_DRAW_FLOATS, geometry = list.geometry;
         const halfRowUnit = unit * HALF_ROWS_PER_CELL;
         const clip = this._clip;

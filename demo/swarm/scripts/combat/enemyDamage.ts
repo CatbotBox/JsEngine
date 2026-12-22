@@ -12,6 +12,7 @@ import {splitIfSplitter} from "../enemies/enemySpawning";
 import {HitFlashes} from "../fx/hitFlashes";
 import {presentDefeatIfBoss} from "../bosses/bossDefeat";
 import {spawnExplosionAt} from "./combatEffects";
+import {debrisTintOf} from "../looks/turningArt";
 
 const DEFEATED_HIT_POINTS = 0;
 const EXPIRY_MARGIN_TICKS = 1;
@@ -30,7 +31,7 @@ function spawnExplosionAtEntity(buffer: EntityCommandBuffer, world: World, entit
     const localToWorld = world.entityManager.getComponent<LocalToWorld>(entity, LocalToWorld);
     if (localToWorld === undefined) return;
     const matrix = asFloat32Array(localToWorld.matrix);
-    spawnExplosionAt(buffer, world, matrix[MAT4_TRANSLATION_X], matrix[MAT4_TRANSLATION_Y]);
+    spawnExplosionAt(buffer, world, matrix[MAT4_TRANSLATION_X], matrix[MAT4_TRANSLATION_Y], debrisTintOf(world, entity));
 }
 
 function expireAfterNextSnapshot(buffer: EntityCommandBuffer, world: World, entity: Entity): void {

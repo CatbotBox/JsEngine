@@ -5,7 +5,9 @@ import {fieldValueError} from "../../scene/fieldValueError";
 import type {FieldDecodeContext, FieldEncodeContext} from "../../scene/fieldValueCodec";
 import type {SceneAssetLoader} from "../../scene/sceneAssets";
 import type {SceneJsonObject} from "../../scene/sceneDocument";
+import {decodePixelsPerUnit, pixelsPerUnitMember} from "./pixelsPerUnit";
 import {SpriteImage} from "./spriteImage";
+import {spriteImageSidecarPathOf} from "./spriteImageSidecar";
 import {
     decodeSpritePatternJson,
     encodeSpritePatternJson,
@@ -18,6 +20,7 @@ import {
 
 const IMAGE_FILE_SUFFIXES: readonly string[] = [".png", ".jpg", ".jpeg", ".ppm", SPRITE_PATTERN_FILE_SUFFIX];
 const RGBA_BYTES_PER_PIXEL = 4;
+const NO_SIDECAR_FILES: readonly string[] = [];
 const PATTERN_CACHE_KEY_PREFIX = "pattern:";
 
 function inlineSpriteImageText(image: SpriteImage, context: FieldEncodeContext): string {
@@ -31,7 +34,7 @@ function inlineSpriteImageText(image: SpriteImage, context: FieldEncodeContext):
 
 function encodeInlineSpriteImage(image: SpriteImage, context: FieldEncodeContext): SceneJsonObject {
     if (image.pattern !== undefined) return encodeSpritePatternJson(image.pattern);
-    return {width: image.sizeX, height: image.sizeY, rgbaBase64: inlineSpriteImageText(image, context)};
+    return {width: image.sizeX, height: image.sizeY, rgbaBase64: inlineSpriteImageText(image, context), ...pixelsPerUnitMember(image.pixelsPerUnit)};
 }
 
 function imageExtentOf(json: SceneJsonObject, key: string, path: string): number {
@@ -45,7 +48,8 @@ function decodeInlinePixels(json: SceneJsonObject, context: FieldDecodeContext, 
     const height = imageExtentOf(json, "height", path);
     const text = json.rgbaBase64;
     if (typeof text !== "string") throw fieldValueError(`${path}.rgbaBase64`, "base64 RGBA bytes", text);
-    const cacheKey = `${width}x${height}:${text}`;
+    const pixelsPerUnit = decodePixelsPerUnit(json, (key, expectation, actual) => fieldValueError(`${path}.${key}`, expectation, actual));
+    const cacheKey = `${width}x${height}@${pixelsPerUnit}:${text}`;
     const cached = context.inlineSpriteImages?.get(cacheKey);
     if (cached !== undefined) return cached;
     let rgba: Uint8Array;
@@ -58,7 +62,7 @@ function decodeInlinePixels(json: SceneJsonObject, context: FieldDecodeContext, 
     if (rgba.length !== expectedBytes) {
         throw new Error(`Scene field ${path}.rgbaBase64: expected ${expectedBytes} bytes for ${width}x${height}, got ${rgba.length}`);
     }
-    const image = SpriteImage.fromPixels(width, height, rgba);
+    const image = SpriteImage.fromPixels(width, height, rgba, pixelsPerUnit);
     context.inlineSpriteImages?.set(cacheKey, image);
     return image;
 }
@@ -94,5 +98,6 @@ export const SPRITE_IMAGE_ASSET_TYPE: AssetType<SpriteImage> = {
     },
     isAsset: (value): value is SpriteImage => value instanceof SpriteImage,
     load: (path, loader) => isSpritePatternFile(path) ? loadPatternFile(path, loader) : SpriteImage.fromFile(path, loader.loadOptions),
+    sidecarFiles: path => isSpritePatternFile(path) ? NO_SIDECAR_FILES : [spriteImageSidecarPathOf(path)],
     pathOf: image => image.sourcePath,
 };

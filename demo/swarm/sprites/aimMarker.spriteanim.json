@@ -1,0 +1,19 @@
+{
+  "format": "jsengine-sprite-animation",
+  "version": 1,
+  "source": {
+    "sheet": "sprites/aimMarker.png",
+    "frameWidth": 12,
+    "frameHeight": 12
+  },
+  "clips": [
+    {
+      "name": "heading0",
+      "frames": [
+        0
+      ],
+      "frameMs": 90,
+      "loop": "Loop"
+    }
+  ]
+}
