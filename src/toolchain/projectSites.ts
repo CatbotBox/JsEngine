@@ -10,6 +10,7 @@ import {REPO_ROOT, repoRelative} from "./repoPaths";
 
 const PROJECT_PATH_SEPARATOR = "/";
 const GALLERY_PROJECT_PATHS: readonly string[] = ["demo/widgets", "demo/audio", "demo/marble", "demo/shopkeeper", "demo/tanks"];
+const WEB_SITE_GALLERY_PROJECT_PATHS: readonly string[] = ["demo/tanks", "demo/marble"];
 const EDITOR_APP_PROJECT_PATH = "src/editor/app";
 const SITE_FOLDER_SEPARATOR = "/";
 
@@ -33,16 +34,16 @@ export function editorAppFolder(): string {
     return repoFolderOf(EDITOR_APP_PROJECT_PATH);
 }
 
-export function sampleProjectFolders(): string[] {
-    return sampleProjectPaths().map(repoFolderOf);
-}
-
 export function checkedProjectFolders(): string[] {
     return checkedProjectPaths().map(repoFolderOf);
 }
 
+export function webSiteProjectFolders(): string[] {
+    return [...sampleProjectPaths(), ...WEB_SITE_GALLERY_PROJECT_PATHS].map(repoFolderOf);
+}
+
 export function siteProjectFolders(project: string | undefined): string[] {
-    return project === undefined ? sampleProjectFolders() : [resolve(project)];
+    return project === undefined ? webSiteProjectFolders() : [resolve(project)];
 }
 
 function projectSiteFolder(projectFolder: string): string {

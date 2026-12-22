@@ -7,6 +7,8 @@ import {isIgnoredChange} from "./devRebuild";
 
 const DEMO_2D = join(REPO_ROOT, "demo", "2d");
 const DEMO_3D = join(REPO_ROOT, "demo", "3d");
+const DEMO_TANKS = join(REPO_ROOT, "demo", "tanks");
+const DEMO_MARBLE = join(REPO_ROOT, "demo", "marble");
 const PROJECTS: readonly string[] = [DEMO_2D, DEMO_3D];
 const TUNING_2D = join(DEMO_2D, "assets", "config.asset.json");
 const INPUT_2D = join(DEMO_2D, "assets", "input.asset.json");
@@ -58,5 +60,7 @@ describe("dev server change classification", () => {
         expect(servedProjectFolders(DEMO_2D)).toEqual([DEMO_2D]);
         expect(servedProjectFolders(undefined).includes(DEMO_2D)).toBe(true);
         expect(servedProjectFolders(undefined).includes(DEMO_3D)).toBe(true);
+        expect(servedProjectFolders(undefined).includes(DEMO_TANKS)).toBe(true);
+        expect(servedProjectFolders(undefined).includes(DEMO_MARBLE)).toBe(true);
     });
 });
