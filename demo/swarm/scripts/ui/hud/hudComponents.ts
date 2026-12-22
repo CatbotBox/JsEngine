@@ -10,8 +10,11 @@ export class SwarmHud extends Component {
     public stats: Entity = NULL_ENTITY;
     public banner: Entity = NULL_ENTITY;
     public bossBar: Entity = NULL_ENTITY;
+    public titlePanel: Entity = NULL_ENTITY;
     public selection: Entity = NULL_ENTITY;
+    public shipPicker: Entity = NULL_ENTITY;
     public shipText: Entity = NULL_ENTITY;
+    public difficultyPicker: Entity = NULL_ENTITY;
     public difficultyText: Entity = NULL_ENTITY;
     public promptText: Entity = NULL_ENTITY;
     public shipPreview: Entity = NULL_ENTITY;

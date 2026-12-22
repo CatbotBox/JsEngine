@@ -32,13 +32,13 @@ export function clickedPauseAction(world: World): SwarmPauseAction | undefined {
     return undefined;
 }
 
-export function movePauseFocus(world: World, menuRoot: Entity, direction: number, order: Entity[]): void {
+export function moveMenuFocus(world: World, menuRoot: Entity, direction: number, order: Entity[], isEntry: (world: World, entity: Entity) => boolean): void {
     const tree = world.resources.tryGet(UiTreeIndex);
     const menuNode = tree?.indexOf(menuRoot) ?? NOT_IN_TREE;
     if (tree === undefined || menuNode === NOT_IN_TREE) return;
     order.length = 0;
     for (let node = menuNode; node < tree.subtreeEnd[menuNode]; node++) {
-        if (enabledPauseActionOf(world, tree.entities[node]) !== undefined) order.push(tree.entities[node]);
+        if (isEntry(world, tree.entities[node])) order.push(tree.entities[node]);
     }
     if (order.length === 0) return;
     const focus = world.resources.getOrCreate(UiFocus);
@@ -46,4 +46,12 @@ export function movePauseFocus(world: World, menuRoot: Entity, direction: number
     const next = current === NOT_FOUND ? (direction === NEXT_BUTTON ? FIRST_BUTTON : order.length - 1) : (current + direction + order.length) % order.length;
     focus.focus(order[next]);
     playUiNavigateSound(world);
+}
+
+function isPauseEntry(world: World, entity: Entity): boolean {
+    return enabledPauseActionOf(world, entity) !== undefined;
+}
+
+export function movePauseFocus(world: World, menuRoot: Entity, direction: number, order: Entity[]): void {
+    moveMenuFocus(world, menuRoot, direction, order, isPauseEntry);
 }

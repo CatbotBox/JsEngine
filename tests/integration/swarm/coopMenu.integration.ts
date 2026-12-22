@@ -55,6 +55,7 @@ const MOST_RECENT = 0;
 const FIRST_CHARACTER = 0;
 const PAD_ADDED_CHARACTERS = 1;
 const NEXT_ROW = 1;
+const NOT_FOUND = -1;
 const FIRST_LAN = 0;
 const SECOND_LAN = 1;
 const PAUSE_BUTTON_COUNT = Object.keys(SwarmPauseAction).length;
@@ -328,8 +329,10 @@ function panelFits(client: MenuClient): boolean {
 }
 
 async function checkTitleAndValidation(client: MenuClient, config: SwarmConfig): Promise<void> {
-    expect(client.text().includes("press ENTER to start   C co-op") && client.text().includes("│ CO-OP │"),
-        "with networking the 80x24 title offers co-op in its prompt and a CO-OP button beside SETTINGS");
+    const menuRows = client.text().split(LINE_BREAK).map(row => row.trim());
+    const coopRow = menuRows.indexOf("CO-OP");
+    expect(client.text().includes("press ENTER to start") && coopRow !== NOT_FOUND && menuRows[coopRow - NEXT_ROW] === "PLAY" && menuRows[coopRow + NEXT_ROW] === "HIGH SCORES",
+        "with networking the 80x24 title menu lists CO-OP between PLAY and HIGH SCORES");
     const opened = await client.openMenu();
     await client.step(SETTLE_FRAMES);
     expect(opened && client.text().includes("C O - O P") && client.text().includes("host address") && client.fieldText() === "",

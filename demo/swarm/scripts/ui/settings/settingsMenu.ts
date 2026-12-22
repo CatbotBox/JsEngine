@@ -80,7 +80,7 @@ export class SwarmSettingsMenuSystem extends System {
     private opensMenu(input: Input): boolean {
         if (this._coopMenus.hasEntity()) return false;
         if (this.world.resources.get(SwarmState).phase !== SwarmPhase.Title && !this._pauseMenus.hasEntity()) return false;
-        return input.actionPressed(this._actions.openSettings) || this.clicked(SwarmSettingAction.Open);
+        return input.actionPressed(this._actions.openSettings);
     }
 
     public openMenu(): void {
@@ -142,14 +142,6 @@ export class SwarmSettingsMenuSystem extends System {
         const children = this.world.entityManager.getComponent<Children>(entity, Children)?.children ?? NO_CHILDREN;
         for (const child of children) this.destroyHierarchy(buffer, child);
         buffer.destroyEntity(entity);
-    }
-
-    private clicked(action: SwarmSettingAction): boolean {
-        const clicks = this.clicks();
-        for (let i = 0; i < clicks.length; i++) {
-            if (this.buttonActionOf(clicks[i]) === action) return true;
-        }
-        return false;
     }
 
     private applyClicks(): boolean {

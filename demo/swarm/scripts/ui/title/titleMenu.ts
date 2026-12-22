@@ -4,29 +4,42 @@ import {SwarmConfig, SwarmRunOptions} from "../../../generated/config";
 import {NO_RUN_OPTION_CHOICE} from "../../player/shipComponents";
 import {swarmProgressOf} from "../../progress/progress";
 import {isDifficultyUnlocked, isShipUnlocked} from "../../progress/unlocks";
+import type {SwarmTitleAction} from "./titleComponents";
 
-export const TitleScores = {
-    Hidden: "hidden",
-    Solo: "solo",
-    Coop: "coop",
+export const TitlePanel = {
+    None: "none",
+    HowToPlay: "howToPlay",
+    SoloScores: "soloScores",
+    CoopScores: "coopScores",
 } as const;
 
-export type TitleScores = typeof TitleScores[keyof typeof TitleScores];
+export type TitlePanel = typeof TitlePanel[keyof typeof TitlePanel];
 
-const NEXT_TITLE_SCORES: Readonly<Record<TitleScores, TitleScores>> = {
-    [TitleScores.Hidden]: TitleScores.Solo,
-    [TitleScores.Solo]: TitleScores.Coop,
-    [TitleScores.Coop]: TitleScores.Hidden,
+const NEXT_SCORES_PANEL: Readonly<Record<TitlePanel, TitlePanel>> = {
+    [TitlePanel.None]: TitlePanel.SoloScores,
+    [TitlePanel.HowToPlay]: TitlePanel.SoloScores,
+    [TitlePanel.SoloScores]: TitlePanel.CoopScores,
+    [TitlePanel.CoopScores]: TitlePanel.None,
 };
 
 export class SwarmTitleMenu extends Resource {
     public ship = NO_RUN_OPTION_CHOICE;
     public difficulty = NO_RUN_OPTION_CHOICE;
-    public scores: TitleScores = TitleScores.Hidden;
+    public panel: TitlePanel = TitlePanel.None;
+    public focused: SwarmTitleAction | undefined = undefined;
+    public coopRequested = false;
 }
 
-export function nextTitleScores(scores: TitleScores): TitleScores {
-    return NEXT_TITLE_SCORES[scores];
+export function nextScoresPanel(panel: TitlePanel): TitlePanel {
+    return NEXT_SCORES_PANEL[panel];
+}
+
+export function toggledHowToPlay(panel: TitlePanel): TitlePanel {
+    return panel === TitlePanel.HowToPlay ? TitlePanel.None : TitlePanel.HowToPlay;
+}
+
+export function showsScores(panel: TitlePanel): boolean {
+    return panel === TitlePanel.SoloScores || panel === TitlePanel.CoopScores;
 }
 
 export function titleMenuOf(world: World): SwarmTitleMenu {
@@ -36,6 +49,13 @@ export function titleMenuOf(world: World): SwarmTitleMenu {
         menu.difficulty = options.difficulty;
     }
     return menu;
+}
+
+export function takeTitleCoopRequest(world: World): boolean {
+    const menu = world.resources.tryGet(SwarmTitleMenu);
+    if (menu === undefined || !menu.coopRequested) return false;
+    menu.coopRequested = false;
+    return true;
 }
 
 export function forgetTitleCursor(world: World): void {

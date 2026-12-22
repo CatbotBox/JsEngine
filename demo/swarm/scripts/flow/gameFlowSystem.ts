@@ -93,7 +93,8 @@ export class SwarmGameFlowSystem extends System {
     }
 
     private playAlone(state: SwarmState): void {
-        const requests = this.world.resources.getOrCreate(SwarmRunRequests);
+        const requests = this.world.resources.getOrCreate(SwarmRunRequests), playChosen = requests.startFromTitle;
+        requests.startFromTitle = false;
         if (requests.returnToTitle) {
             requests.returnToTitle = false;
             requests.restart = false;
@@ -111,7 +112,7 @@ export class SwarmGameFlowSystem extends System {
                 return;
             }
         }
-        const startPressed = this.world.resources.get(Input).actionPressed(this._actions.start);
+        const startPressed = playChosen || this.world.resources.get(Input).actionPressed(this._actions.start);
         const menuOpen = this._settingsMenus.hasEntity() || this._coopMenus.hasEntity();
         if (state.phase === SwarmPhase.Title && !menuOpen && !swarmSceneLoading(this.world) && startPressed && titleChoiceUnlocked(this.world)) {
             this.clearField(state);

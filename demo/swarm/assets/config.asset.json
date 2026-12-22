@@ -361,11 +361,15 @@
         "ControlHint"
       ],
       "controlKeyColumns": "integer",
+      "howToPlayLines": "textLines",
+      "shipPickerFormat": "string",
       "shipLines": "textLines",
+      "difficultyPickerFormat": "string",
       "difficultyLines": "textLines",
       "shipPreviewScale": "integer",
       "lockedFormat": "string",
       "promptLines": "textLines",
+      "menuPromptLines": "textLines",
       "lockedPromptLines": "textLines",
       "color": "textColor",
       "lockedColor": "textColor",
@@ -490,8 +494,8 @@
       "pause": "HintText",
       "quitFromTitle": "HintText",
       "start": "HintText",
-      "shipSelect": "HintText",
-      "difficultySelect": "HintText",
+      "select": "HintText",
+      "titleMenu": "HintText",
       "firstAugment": "HintText",
       "secondAugment": "HintText",
       "thirdAugment": "HintText",
@@ -501,7 +505,6 @@
       "quit": "HintText",
       "back": "HintText",
       "nextHighScores": "HintText",
-      "coop": "HintText",
       "coopHost": "HintText",
       "coopMenu": "HintText",
       "coopBusy": "HintText",
@@ -671,7 +674,6 @@
       "connectingFormat": "string",
       "ownServerAddress": "string",
       "unknownAddress": "string",
-      "titlePromptFormat": "string",
       "hostHudFormat": "string",
       "hostPauseNoteFormat": "string",
       "noLanAddress": "string",
@@ -1820,19 +1822,28 @@
           }
         ],
         "controlKeyColumns": 11,
+        "howToPlayLines": [
+          "survive wave after wave of the swarm",
+          "between waves, pick one of {augmentChoices} augments: each has a downside",
+          "a boss arrives every {bossWaves} waves",
+          "reach waves and beat bosses to unlock ships and difficulties"
+        ],
+        "shipPickerFormat": "SHIP        < {ship} >{locked}",
         "shipLines": [
-          "SHIP        < {ship} >   {shipSelect}{locked}",
           "{shipDescription}",
           "{shipStats}"
         ],
+        "difficultyPickerFormat": "DIFFICULTY  < {difficulty} >{locked}",
         "difficultyLines": [
-          "DIFFICULTY  < {difficulty} >   {difficultySelect}{locked}",
           "{difficultyDescription}"
         ],
         "shipPreviewScale": 3,
         "lockedFormat": "   LOCKED - {hint}",
         "promptLines": [
-          "{start} to start{coopPrompt}"
+          "{start} to start   {titleMenu}"
+        ],
+        "menuPromptLines": [
+          "{select} to select   {titleMenu}"
         ],
         "lockedPromptLines": [
           "locked: choose an unlocked ship and difficulty"
@@ -2084,15 +2095,15 @@
           "pad": "press START",
           "touch": "tap"
         },
-        "shipSelect": {
-          "keys": "A D",
-          "pad": "D-PAD L/R",
-          "touch": "MOVE L/R"
+        "select": {
+          "keys": "press ENTER",
+          "pad": "press SOUTH",
+          "touch": "tap a button"
         },
-        "difficultySelect": {
-          "keys": "W S",
-          "pad": "D-PAD U/D",
-          "touch": "MOVE U/D"
+        "titleMenu": {
+          "keys": "W S choose   A D change",
+          "pad": "D-PAD choose and change",
+          "touch": "tap SHIP or DIFFICULTY to change"
         },
         "firstAugment": {
           "keys": "1",
@@ -2138,11 +2149,6 @@
           "keys": "   H  next table",
           "pad": "   SELECT  next table",
           "touch": ""
-        },
-        "coop": {
-          "keys": "C",
-          "pad": "WEST",
-          "touch": "tap CO-OP for"
         },
         "coopHost": {
           "keys": "HOST",
@@ -2375,7 +2381,6 @@
         "connectingFormat": "connecting to {address}...",
         "ownServerAddress": "your server",
         "unknownAddress": "the server",
-        "titlePromptFormat": "   {coop} co-op",
         "hostHudFormat": "HOST {addresses}   ",
         "hostPauseNoteFormat": "friends join {address}",
         "noLanAddress": "port {port}, no network found",

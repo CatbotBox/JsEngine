@@ -11,6 +11,7 @@ const STATE_FILE = "assets/state.asset.json";
 export class SwarmRunRequests extends Resource {
     public restart = false;
     public returnToTitle = false;
+    public startFromTitle = false;
 }
 
 export function reloadSwarmState(world: World, state: SwarmState): void {

@@ -15,3 +15,22 @@ export class SwarmAttractShip extends Component {
 
     public slot: Int = 0;
 }
+
+export const SwarmTitleAction = {
+    Ship: "ship",
+    Difficulty: "difficulty",
+    Play: "play",
+    Coop: "coop",
+    HighScores: "highScores",
+    HowToPlay: "howToPlay",
+    Settings: "settings",
+    Quit: "quit",
+} as const;
+
+export type SwarmTitleAction = typeof SwarmTitleAction[keyof typeof SwarmTitleAction];
+
+export class SwarmTitleButton extends Component {
+    public static readonly category = SWARM_CATEGORY;
+
+    public action: SwarmTitleAction = SwarmTitleAction.Play;
+}

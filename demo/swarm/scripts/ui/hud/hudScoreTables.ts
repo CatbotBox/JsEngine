@@ -7,7 +7,7 @@ import {isNetworked} from "../../session";
 import {HighScoreMode} from "../../progress/highScores";
 import {customRunScoreLines, gameOverScoreLines, NO_NEW_ENTRY, titleScoreLines} from "../../progress/highScoreText";
 import {swarmProgressOf} from "../../progress/progress";
-import {titleMenuOf, TitleScores} from "../title/titleMenu";
+import {showsScores, titleMenuOf, TitlePanel} from "../title/titleMenu";
 import {screenRowsOf} from "../title/titleLogo";
 import {swarmUiScaleOf} from "../../arena/arena";
 
@@ -23,8 +23,8 @@ export function titleTableRows(world: World, swarmConfig: SwarmConfig): number {
 export function titleScoreTableLines(world: World, swarmConfig: SwarmConfig, options: SwarmRunOptions | undefined, hints: HudValues): string[] | undefined {
     if (options === undefined) return undefined;
     const menu = titleMenuOf(world);
-    if (menu.scores === TitleScores.Hidden) return undefined;
-    const mode = menu.scores === TitleScores.Coop ? HighScoreMode.Coop : HighScoreMode.Solo;
+    if (!showsScores(menu.panel)) return undefined;
+    const mode = menu.panel === TitlePanel.CoopScores ? HighScoreMode.Coop : HighScoreMode.Solo;
     const book = swarmProgressOf(world).highScores, difficulty = difficultyAt(swarmConfig, menu.difficulty).name;
     return titleScoreLines(swarmConfig.hud.highScores, book, mode, difficulty, titleTableRows(world, swarmConfig), hints);
 }
