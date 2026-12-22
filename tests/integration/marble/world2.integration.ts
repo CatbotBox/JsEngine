@@ -2,12 +2,17 @@ import {EntityQuery} from "../../../src/engine/core";
 import type {DebugWorld} from "../../../src/engine/core";
 import {Key} from "../../../src/engine/input";
 import {MemorySaveDataStore, saveDocumentText} from "../../../src/engine/saveData";
+import {RenderMesh} from "../../../src/engine/rendering/3d";
 import {LocalPosition, LocalScale, Parent} from "../../../src/engine/translation";
 import {MarbleMedal} from "../../../demo/marble/generated/config";
+import type {LevelSetPalette} from "../../../demo/marble/generated/config";
+import {Backdrop, PlainFloor, Wall} from "../../../demo/marble/scripts/components";
+import {levelSetOf} from "../../../demo/marble/scripts/levelSets";
 import {LEVEL_NUMBER_OFFSET} from "../../../demo/marble/scripts/levels";
 import {FloorSwitch, SweeperArm, SwitchButton, SwitchGate} from "../../../demo/marble/scripts/pieceComponents";
 import {isLevelUnlocked, marbleProgressOf} from "../../../demo/marble/scripts/progress";
 import {noProgress, PROGRESS_DOCUMENT} from "../../../demo/marble/scripts/saveDocument";
+import {loadMarbleLevel} from "../../../demo/marble/scripts/sceneFlow";
 import {sweeperRadiansPerSecond} from "../../../demo/marble/scripts/sweepers";
 import {FRAME_MS, TICKS_PER_SECOND} from "../../support/marble/driver";
 import type {MarbleDriver, Waypoint} from "../../support/marble/driver";
@@ -16,6 +21,7 @@ import {progressStore, record, startCellsMarble} from "../../support/marble/sess
 import type {MarbleSession} from "../../support/marble/session";
 import {sweeperCrossingZ} from "../../support/marble/world2Routes";
 
+const FIRST_LEVEL = 0;
 const SWITCHBACK_LEVEL = 8;
 const THIN_ICE_LEVEL = 9;
 const WINDMILLS_LEVEL = 10;
@@ -68,6 +74,11 @@ const CLEARED_LEVEL_MS = 30000;
 const FIRST_RUN = 1;
 const HALF = 0.5;
 const UNNAMED = "";
+const FIRST_WORLD = 0;
+const SECOND_WORLD = 1;
+const ONE_COLOR = 1;
+const NONE = 0;
+const HEX_RADIX = 16;
 
 interface GateSample {
     readonly open: boolean;
@@ -110,6 +121,44 @@ function armOf(world: DebugWorld, name: string): ArmSample | undefined {
         if (world.entityManager.nameOf(row.entity) === name) found = row.arm;
     });
     return found;
+}
+
+interface BoardColors {
+    readonly floors: Set<number>;
+    readonly walls: Set<number>;
+    readonly gates: Set<number>;
+    readonly backdropTints: Set<number>;
+    readonly backdropMeshes: number;
+}
+
+function boardColorsOf(world: DebugWorld): BoardColors {
+    const floors = new Set<number>(), walls = new Set<number>(), gates = new Set<number>(), backdropTints = new Set<number>();
+    let backdropMeshes = NONE;
+    new EntityQuery(world, [PlainFloor, RenderMesh]).stream({read: {mesh: RenderMesh}}).consume(row => void floors.add(row.mesh.color));
+    new EntityQuery(world, [Wall, RenderMesh], [SwitchGate]).stream({read: {mesh: RenderMesh}}).consume(row => void walls.add(row.mesh.color));
+    new EntityQuery(world, [SwitchGate, RenderMesh]).stream({read: {mesh: RenderMesh}}).consume(row => void gates.add(row.mesh.color));
+    new EntityQuery(world, [Backdrop, RenderMesh]).stream({read: {mesh: RenderMesh}}).consume(row => {
+        backdropTints.add(row.mesh.color);
+        if (row.mesh.mesh !== undefined) backdropMeshes++;
+    });
+    return {floors, walls, gates, backdropTints, backdropMeshes};
+}
+
+function hexOf(colors: ReadonlySet<number>): string {
+    return [...colors].map(color => `#${color.toString(HEX_RADIX)}`).join(", ");
+}
+
+function onlyColor(colors: ReadonlySet<number>, color: number): boolean {
+    return colors.size === ONE_COLOR && colors.has(color);
+}
+
+function expectPalette(session: MarbleSession, place: string, world: number): void {
+    const palette: LevelSetPalette = session.driver.config.levelSets[world].palette, board = boardColorsOf(session.world);
+    expect(onlyColor(board.floors, palette.floorColor), `${place}: every plain floor piece takes the floor colour of ${session.driver.config.levelSets[world].name} (${hexOf(board.floors)})`);
+    expect(onlyColor(board.walls, palette.wallColor), `${place}: every wall takes its wall colour (${hexOf(board.walls)})`);
+    expect(onlyColor(board.backdropTints, palette.backdropTint), `${place}: the backdrop takes its tint (${hexOf(board.backdropTints)})`);
+    expect(!board.gates.has(palette.wallColor), `${place}: gates keep their own colour (${hexOf(board.gates)})`);
+    expect(board.backdropMeshes === NONE, `${place}: cells draw no backdrop mesh, only the clear colour`);
 }
 
 function travelAfterPush(driver: MarbleDriver, start: Waypoint, push: Waypoint): number {
@@ -230,6 +279,25 @@ async function checkSweepers(): Promise<void> {
     session.world.stop();
 }
 
+async function checkPalettes(): Promise<void> {
+    log("--- each world paints its floors, walls and backdrop in its own palette, the title following the focused level");
+    const session = await startCellsMarble(progressStore([], UNLOCKED_LEVELS)), {driver, world} = session;
+    expect(await driver.titleLoaded(), "the title opens");
+    expect(levelSetOf(driver.config, driver.state.levelIndex) === SECOND_WORLD, "the title focuses the last open level, in the second world");
+    expectPalette(session, "the title", SECOND_WORLD);
+    driver.press(Key.Left);
+    driver.settleMenu();
+    expect(levelSetOf(driver.config, driver.state.levelIndex) === FIRST_WORLD, "Left shows the first world and focuses one of its levels");
+    expectPalette(session, "the title on the first world", FIRST_WORLD);
+    expect(await driver.startLevelFromTitle(SWITCHBACK_LEVEL), "Switchback starts from the title");
+    expectPalette(session, "Switchback", SECOND_WORLD);
+    expect(boardColorsOf(world).gates.size > NONE, "Switchback has gates to leave alone");
+    loadMarbleLevel(world, FIRST_LEVEL);
+    expect(await driver.levelLoaded(), "the first level loads");
+    expectPalette(session, "the first level", FIRST_WORLD);
+    world.stop();
+}
+
 async function checkOlderSave(): Promise<void> {
     log("--- a save from before the second world opens it and drops its shorter marathon runs");
     const levels = FIRST_WORLD_LEVEL_IDS.map(id => record(id, CLEARED_LEVEL_MS, NO_FALLS, MarbleMedal.None));
@@ -249,6 +317,7 @@ async function main(): Promise<void> {
     await checkSurfaces();
     await checkSwitchesAndGates();
     await checkSweepers();
+    await checkPalettes();
     await checkOlderSave();
     finishMarbleTest("marble world 2");
 }

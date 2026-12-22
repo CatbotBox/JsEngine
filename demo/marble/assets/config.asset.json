@@ -337,9 +337,15 @@
       "fastRadiansPerSecond": "number",
       "hitVolume": "number"
     },
+    "LevelSetPalette": {
+      "backdropTint": "rgb",
+      "floorColor": "rgb",
+      "wallColor": "rgb"
+    },
     "LevelSet": {
       "name": "string",
-      "levelCount": "integer"
+      "levelCount": "integer",
+      "palette": "LevelSetPalette"
     },
     "TitleAttract": {
       "prefab": "asset<prefab>",
@@ -576,11 +582,21 @@
     "levelSets": [
       {
         "name": "World 1",
-        "levelCount": 8
+        "levelCount": 8,
+        "palette": {
+          "backdropTint": "#333d6b",
+          "floorColor": "#3f5f80",
+          "wallColor": "#d9c9a3"
+        }
       },
       {
         "name": "World 2",
-        "levelCount": 4
+        "levelCount": 4,
+        "palette": {
+          "backdropTint": "#2c6670",
+          "floorColor": "#46525e",
+          "wallColor": "#9fb0bc"
+        }
       }
     ],
     "maxTiltRad": 0.3,
