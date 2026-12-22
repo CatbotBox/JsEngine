@@ -98,7 +98,14 @@ export class ShopList extends Component {
 export class ShopUi extends Component {
     public static readonly category = SHOP_CATEGORY;
 
-    public status: Entity = NULL_ENTITY;
+    public day: Entity = NULL_ENTITY;
+    public gold: Entity = NULL_ENTITY;
+    public rent: Entity = NULL_ENTITY;
+    public customer: Entity = NULL_ENTITY;
+    public deed: Entity = NULL_ENTITY;
+    public deedBar: Entity = NULL_ENTITY;
+    public difficulty: Entity = NULL_ENTITY;
+    public best: Entity = NULL_ENTITY;
     public message: Entity = NULL_ENTITY;
     public dialogue: Entity = NULL_ENTITY;
     public request: Entity = NULL_ENTITY;

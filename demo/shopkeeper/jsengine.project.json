@@ -21,6 +21,18 @@
     {
       "type": "AudioMixer",
       "path": "assets/audio.asset.json"
+    },
+    {
+      "type": "UiListTheme",
+      "path": "assets/uiListTheme.asset.json"
+    },
+    {
+      "type": "UiTabsTheme",
+      "path": "assets/uiTabsTheme.asset.json"
+    },
+    {
+      "type": "UiTooltipTheme",
+      "path": "assets/uiTooltipTheme.asset.json"
     }
   ],
   "schemas": {

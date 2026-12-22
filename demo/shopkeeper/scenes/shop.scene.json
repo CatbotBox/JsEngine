@@ -1022,7 +1022,14 @@
       "enabled": true,
       "components": {
         "ShopUi": {
-          "status": 27,
+          "day": 50,
+          "gold": 51,
+          "rent": 52,
+          "customer": 53,
+          "deed": 55,
+          "deedBar": 56,
+          "difficulty": 59,
+          "best": 60,
           "message": 28,
           "dialogue": 29,
           "request": 30,
@@ -1045,29 +1052,240 @@
       "enabled": true,
       "components": {
         "UiOffset": {
-          "x": 1,
+          "x": 0,
           "y": 0,
           "anchorX": 0,
           "anchorY": 0
         },
+        "UiSize": {
+          "widthMode": "fill",
+          "width": 1
+        },
         "UiLayout": {
-          "direction": "column"
+          "direction": "column",
+          "align": "stretch"
         }
       }
     },
     {
       "id": 27,
-      "name": "status",
+      "name": "statusBar",
       "enabled": true,
       "components": {
         "Parent": {
           "entity": 26
         },
+        "UiBox": {
+          "background": "#5a4232"
+        },
+        "UiLayout": {
+          "direction": "row",
+          "gap": 2,
+          "align": "center",
+          "paddingLeft": 1,
+          "paddingRight": 1
+        }
+      }
+    },
+    {
+      "id": 50,
+      "name": "day",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 27
+        },
         "UiText": {
           "text": "",
           "foreground": {
-            "palette": 11
+            "palette": 15
           }
+        }
+      }
+    },
+    {
+      "id": 51,
+      "name": "gold",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 27
+        },
+        "UiText": {
+          "text": "",
+          "foreground": "#f0c060"
+        }
+      }
+    },
+    {
+      "id": 52,
+      "name": "rent",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 27
+        },
+        "UiText": {
+          "text": "",
+          "foreground": {
+            "palette": 15
+          }
+        }
+      }
+    },
+    {
+      "id": 53,
+      "name": "customer",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 27
+        },
+        "UiText": {
+          "text": "",
+          "foreground": {
+            "palette": 15
+          }
+        }
+      }
+    },
+    {
+      "id": 54,
+      "name": "deedProgress",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 27
+        },
+        "UiLayout": {
+          "direction": "row",
+          "gap": 1,
+          "align": "center"
+        }
+      }
+    },
+    {
+      "id": 55,
+      "name": "deed",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 54
+        },
+        "UiText": {
+          "text": "",
+          "foreground": {
+            "palette": 15
+          }
+        }
+      }
+    },
+    {
+      "id": 56,
+      "name": "deedBar",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 54
+        },
+        "UiText": {
+          "text": ""
+        },
+        "UiButton": {
+          "background": "#5a4232",
+          "hoveredBackground": "#5a4232",
+          "pressedBackground": "#5a4232",
+          "border": "none",
+          "paddingX": 0,
+          "paddingY": 0
+        },
+        "UiSlider": {
+          "value": 0,
+          "min": 0,
+          "max": 1,
+          "step": 1,
+          "decimals": 0,
+          "dragEnabled": false,
+          "fillColor": "#c8963c",
+          "trackColor": "#2a1e18",
+          "thumbColor": "#c8963c"
+        },
+        "UiFocusable": {
+          "tabIndex": -1,
+          "focusOnClick": false
+        },
+        "UiHitTest": {
+          "mode": "never"
+        }
+      }
+    },
+    {
+      "id": 57,
+      "name": "statusSpacer",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 27
+        },
+        "UiSize": {
+          "widthMode": "fill",
+          "width": 1
+        }
+      }
+    },
+    {
+      "id": 48,
+      "name": "pauseButton",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 27
+        },
+        "UiText": {
+          "text": "Pause"
+        },
+        "UiButton": {
+          "background": "#3a2c24",
+          "hoveredBackground": "#8a5a2a",
+          "pressedBackground": "#a06a30",
+          "focusedBackground": "#8a5a2a",
+          "disabledBackground": "#261c17",
+          "disabledForeground": "#6a5a4c",
+          "border": "none",
+          "paddingY": 0
+        },
+        "UiFocusable": {
+          "tabIndex": -1,
+          "focusOnClick": false
+        },
+        "UiTooltip": {
+          "text": "Pause the shop (Esc or Start)"
+        },
+        "ShopMenuButton": {
+          "action": "Pause"
+        },
+        "ShopHintTooltip": {
+          "hint": "PauseTip"
+        }
+      }
+    },
+    {
+      "id": 58,
+      "name": "messageBar",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 26
+        },
+        "UiBox": {
+          "background": "#1e1612"
+        },
+        "UiLayout": {
+          "direction": "row",
+          "gap": 2,
+          "align": "center",
+          "paddingLeft": 1,
+          "paddingRight": 1
         }
       }
     },
@@ -1077,13 +1295,46 @@
       "enabled": true,
       "components": {
         "Parent": {
-          "entity": 26
+          "entity": 58
         },
         "UiText": {
           "text": "",
           "foreground": {
-            "palette": 7
-          }
+            "palette": 15
+          },
+          "overflow": "ellipsis"
+        },
+        "UiSize": {
+          "widthMode": "fill",
+          "width": 1
+        }
+      }
+    },
+    {
+      "id": 59,
+      "name": "difficulty",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 58
+        },
+        "UiText": {
+          "text": "",
+          "foreground": "#c8b49a"
+        }
+      }
+    },
+    {
+      "id": 60,
+      "name": "best",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 58
+        },
+        "UiText": {
+          "text": "",
+          "foreground": "#f0c060"
         }
       }
     },
@@ -1103,13 +1354,9 @@
           "width": 49
         },
         "UiBox": {
-          "border": "single",
-          "borderColor": {
-            "palette": 8
-          },
-          "background": {
-            "palette": 234
-          }
+          "border": "double",
+          "borderColor": "#c8963c",
+          "background": "#1e1612"
         },
         "UiLayout": {
           "direction": "column",
@@ -1144,9 +1391,7 @@
         },
         "UiText": {
           "text": "",
-          "foreground": {
-            "palette": 8
-          }
+          "foreground": "#9a8a78"
         }
       }
     },
@@ -1176,7 +1421,15 @@
         "UiText": {
           "text": "Sell"
         },
-        "UiButton": {},
+        "UiButton": {
+          "background": "#3a2c24",
+          "hoveredBackground": "#5a4232",
+          "pressedBackground": "#a06a30",
+          "focusedBackground": "#8a5a2a",
+          "disabledBackground": "#261c17",
+          "disabledForeground": "#6a5a4c",
+          "border": "none"
+        },
         "UiTooltip": {
           "text": "Sell at the price the customer offered (S)"
         },
@@ -1213,7 +1466,15 @@
         "UiText": {
           "text": "-"
         },
-        "UiButton": {},
+        "UiButton": {
+          "background": "#3a2c24",
+          "hoveredBackground": "#5a4232",
+          "pressedBackground": "#a06a30",
+          "focusedBackground": "#8a5a2a",
+          "disabledBackground": "#261c17",
+          "disabledForeground": "#6a5a4c",
+          "border": "none"
+        },
         "UiTooltip": {
           "text": "Ask less (- or Left)"
         },
@@ -1248,12 +1509,8 @@
           "paddingLeft": 1
         },
         "UiBox": {
-          "background": {
-            "palette": 236
-          },
-          "focusedBackground": {
-            "palette": 238
-          }
+          "background": "#110c0a",
+          "focusedBackground": "#5a4232"
         },
         "UiTooltip": {
           "text": "Your asking price in gold"
@@ -1271,7 +1528,15 @@
         "UiText": {
           "text": "+"
         },
-        "UiButton": {},
+        "UiButton": {
+          "background": "#3a2c24",
+          "hoveredBackground": "#5a4232",
+          "pressedBackground": "#a06a30",
+          "focusedBackground": "#8a5a2a",
+          "disabledBackground": "#261c17",
+          "disabledForeground": "#6a5a4c",
+          "border": "none"
+        },
         "UiTooltip": {
           "text": "Ask more (+ or Right)"
         },
@@ -1294,7 +1559,15 @@
         "UiText": {
           "text": "Ask"
         },
-        "UiButton": {},
+        "UiButton": {
+          "background": "#3a2c24",
+          "hoveredBackground": "#5a4232",
+          "pressedBackground": "#a06a30",
+          "focusedBackground": "#8a5a2a",
+          "disabledBackground": "#261c17",
+          "disabledForeground": "#6a5a4c",
+          "border": "none"
+        },
         "UiTooltip": {
           "text": "Ask for the price in the field (A). Too high costs patience"
         },
@@ -1317,7 +1590,15 @@
         "UiText": {
           "text": "No"
         },
-        "UiButton": {},
+        "UiButton": {
+          "background": "#3a2c24",
+          "hoveredBackground": "#5a4232",
+          "pressedBackground": "#a06a30",
+          "focusedBackground": "#8a5a2a",
+          "disabledBackground": "#261c17",
+          "disabledForeground": "#6a5a4c",
+          "border": "none"
+        },
         "UiTooltip": {
           "text": "Send the customer away (R)"
         },
@@ -1341,19 +1622,15 @@
           "anchorY": 0
         },
         "UiBox": {
-          "border": "single",
-          "borderColor": {
-            "palette": 8
-          },
-          "background": {
-            "palette": 234
-          }
+          "border": "double",
+          "borderColor": "#c8963c",
+          "background": "#1e1612"
         },
         "UiSize": {
           "widthMode": "fixed",
-          "width": 28,
+          "width": 26,
           "heightMode": "fixed",
-          "height": 22
+          "height": 16
         },
         "UiTabs": {
           "titles": [
@@ -1420,9 +1697,7 @@
         },
         "UiText": {
           "text": "",
-          "foreground": {
-            "palette": 7
-          }
+          "foreground": "#c8b49a"
         },
         "UiLayout": {
           "paddingLeft": 1,
@@ -1455,7 +1730,15 @@
         "UiText": {
           "text": " Buy 1 "
         },
-        "UiButton": {},
+        "UiButton": {
+          "background": "#3a2c24",
+          "hoveredBackground": "#5a4232",
+          "pressedBackground": "#a06a30",
+          "focusedBackground": "#8a5a2a",
+          "disabledBackground": "#261c17",
+          "disabledForeground": "#6a5a4c",
+          "border": "none"
+        },
         "UiTooltip": {
           "text": "Buy one of the selected item from the supplier (B)"
         },
@@ -1477,9 +1760,7 @@
         },
         "UiText": {
           "text": "",
-          "foreground": {
-            "palette": 8
-          }
+          "foreground": "#9a8a78"
         },
         "UiLayout": {
           "paddingLeft": 1,
@@ -1532,42 +1813,6 @@
         },
         "ShopList": {
           "kind": "Ledger"
-        }
-      }
-    },
-    {
-      "id": 48,
-      "name": "pauseButton",
-      "enabled": true,
-      "components": {
-        "UiOffset": {
-          "x": -1,
-          "y": 1,
-          "anchorX": 1,
-          "anchorY": 0
-        },
-        "UiText": {
-          "text": "Pause"
-        },
-        "UiButton": {
-          "background": "#5a4232",
-          "hoveredBackground": "#8a5a2a",
-          "pressedBackground": "#a06a30",
-          "border": "none",
-          "paddingY": 0
-        },
-        "UiFocusable": {
-          "tabIndex": -1,
-          "focusOnClick": false
-        },
-        "UiTooltip": {
-          "text": "Pause the shop (Esc or Start)"
-        },
-        "ShopMenuButton": {
-          "action": "Pause"
-        },
-        "ShopHintTooltip": {
-          "hint": "PauseTip"
         }
       }
     }
