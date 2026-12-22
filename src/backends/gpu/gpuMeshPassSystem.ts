@@ -27,6 +27,7 @@ import {GpuDeviceResource} from "./gpuDeviceResource";
 import {gpuFrameOf} from "./gpuCanvasPixelPresenter";
 import type {GpuFrame} from "./gpuFrame";
 import {FRAME_UNIFORM_FLOATS, frameViewMatrix, perspectiveFocalLength, writeFrameTime, writeFrameUniforms} from "./gpuCamera";
+import {GpuGrowingBuffer} from "./gpuGrowingBuffer";
 import {FLOAT_BYTES, GpuLightPacking} from "./gpuLightPacking";
 import {packSceneLights} from "./gpuSceneLightPacking";
 import {GpuInstanceBatcher, INSTANCE_FLOATS} from "./gpuInstanceBatcher";
@@ -112,12 +113,10 @@ export class GpuMeshPassSystem extends System {
     private _gpu!: GpuDeviceResource;
     private _frameBindGroupLayout!: GPUBindGroupLayout;
     private _frameUniformBuffer!: GPUBuffer;
-    private _lightBuffer!: GPUBuffer;
-    private _lightBufferBytes = 0;
+    private readonly _lightBuffer = new GpuGrowingBuffer("scene lights", GPU_BUFFER_USAGE.STORAGE);
     private _frameBindGroup: GPUBindGroup | undefined;
     private _frameBindGroupShadowRevision = NO_SHADOW_REVISION;
-    private _instanceBuffer: GPUBuffer | undefined;
-    private _instanceBufferBytes = 0;
+    private readonly _instanceBuffer = new GpuGrowingBuffer("instances", GPU_BUFFER_USAGE.VERTEX);
     private _textures!: GpuTextureCache;
     private _materials!: GpuMaterialCache;
     private _meshes!: GpuMeshCache;
@@ -147,7 +146,6 @@ export class GpuMeshPassSystem extends System {
             size: FRAME_UNIFORM_FLOATS * FLOAT_BYTES,
             usage: GPU_BUFFER_USAGE.UNIFORM | GPU_BUFFER_USAGE.COPY_DST,
         });
-        this.createLightBuffer(device);
         this._textures = new GpuTextureCache(device);
         this._materials = new GpuMaterialCache(device, materialBindGroupLayout, this._textures);
         this._meshes = new GpuMeshCache(device);
@@ -202,7 +200,7 @@ export class GpuMeshPassSystem extends System {
         this.uploadInstances(device);
         this.renderShadows(sceneLights, widthPx, heightPx, unbounded, bounded);
         this._shadows.assignLightShadowMaps(this._lights);
-        this.uploadLights(device);
+        if (this._lightBuffer.uploadReturningWhetherReplaced(device, this._lights.data, this._lights.usedFloats)) this._frameBindGroup = undefined;
         const frameBindGroup = this.frameBindGroup(device);
 
         const background = backgroundColorOf(this.world.resources.tryGet(PixelRenderSettings));
@@ -262,9 +260,8 @@ export class GpuMeshPassSystem extends System {
         this._postProcess?.dispose();
         this._postProcess = undefined;
         this._frameUniformBuffer.destroy();
-        this._lightBuffer.destroy();
-        this._instanceBuffer?.destroy();
-        this._instanceBuffer = undefined;
+        this._lightBuffer.dispose();
+        this._instanceBuffer.dispose();
     }
 
     private readSingleCamera(): boolean {
@@ -287,16 +284,6 @@ export class GpuMeshPassSystem extends System {
         return true;
     }
 
-    private createLightBuffer(device: GpuDevice): void {
-        this._lightBufferBytes = this._lights.data.byteLength;
-        this._lightBuffer = device.createBuffer({
-            label: "scene lights",
-            size: this._lightBufferBytes,
-            usage: GPU_BUFFER_USAGE.STORAGE | GPU_BUFFER_USAGE.COPY_DST,
-        });
-        this._frameBindGroup = undefined;
-    }
-
     private frameBindGroup(device: GpuDevice): GPUBindGroup {
         const shadows = this._shadows;
         if (this._frameBindGroup !== undefined && this._frameBindGroupShadowRevision === shadows.revision) return this._frameBindGroup;
@@ -306,7 +293,7 @@ export class GpuMeshPassSystem extends System {
             layout: this._frameBindGroupLayout,
             entries: [
                 {binding: FRAME_UNIFORMS_BINDING, resource: {buffer: this._frameUniformBuffer}},
-                {binding: LIGHTS_BINDING, resource: {buffer: this._lightBuffer}},
+                {binding: LIGHTS_BINDING, resource: {buffer: this._lightBuffer.buffer!}},
                 {binding: SHADOWS_BINDING, resource: {buffer: shadows.shadowsBinding}},
                 {binding: DIRECTIONAL_SHADOW_MAPS_BINDING, resource: shadows.directionalMapsView},
                 {binding: SHADOW_SAMPLER_BINDING, resource: shadows.sampler},
@@ -315,14 +302,6 @@ export class GpuMeshPassSystem extends System {
             ],
         });
         return this._frameBindGroup;
-    }
-
-    private uploadLights(device: GpuDevice): void {
-        if (this._lights.data.byteLength > this._lightBufferBytes) {
-            this._lightBuffer.destroy();
-            this.createLightBuffer(device);
-        }
-        device.queue.writeBuffer(this._lightBuffer, 0, asGpuBufferSource(this._lights.data), 0, this._lights.usedFloats);
     }
 
     private batchInstances(unbounded: MeshSpanSource<MeshSpan>, bounded: MeshSpanSource<BoundedMeshSpan>): void {
@@ -391,24 +370,13 @@ export class GpuMeshPassSystem extends System {
     }
 
     private uploadInstances(device: GpuDevice): void {
-        const batcher = this._batcher;
-        if (batcher.instanceCount === 0) return;
-        const capacityBytes = batcher.capacity * INSTANCE_FLOATS * FLOAT_BYTES;
-        if (this._instanceBuffer === undefined || capacityBytes > this._instanceBufferBytes) {
-            this._instanceBuffer?.destroy();
-            this._instanceBufferBytes = capacityBytes;
-            this._instanceBuffer = device.createBuffer({
-                label: "instances",
-                size: capacityBytes,
-                usage: GPU_BUFFER_USAGE.VERTEX | GPU_BUFFER_USAGE.COPY_DST,
-            });
-        }
-        device.queue.writeBuffer(this._instanceBuffer, 0, asGpuBufferSource(batcher.instanceData), 0, batcher.instanceCount * INSTANCE_FLOATS);
+        const {instanceCount, instanceData} = this._batcher;
+        if (instanceCount > 0) this._instanceBuffer.uploadReturningWhetherReplaced(device, instanceData, instanceCount * INSTANCE_FLOATS);
     }
 
     private drawBatches(pass: GPURenderPassEncoder, frameBindGroup: GPUBindGroup, settings: GpuMeshPassSettings, meshSettings: MeshRenderSettings,
         sampleCount: GpuSampleCount, library: GpuShaderLibrary, format: GPUTextureFormat, output: GpuSceneOutput): void {
-        const instanceBuffer = this._instanceBuffer;
+        const instanceBuffer = this._instanceBuffer.buffer;
         if (instanceBuffer === undefined || this._batcher.instanceCount === 0) return;
         pass.setBindGroup(FRAME_BIND_GROUP, frameBindGroup);
         pass.setVertexBuffer(INSTANCE_VERTEX_BUFFER_SLOT, instanceBuffer);
