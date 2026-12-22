@@ -12,6 +12,7 @@ const PERCENT = 100;
 const NONE = 0;
 const LINE_BREAK = "\n";
 const UPGRADE_COLUMN_GAP = "  ";
+const FIGURE_SPACE = "\u2007";
 
 export interface DaySummary {
     readonly title: string;
@@ -81,7 +82,7 @@ export function upgradeRowsOf(config: ShopConfig, state: ShopState): UpgradeRow[
     const costColumns = widestOf(config.upgrades.map(upgrade => `${upgrade.cost}g`));
     return availableUpgradesOf(config, state).map(upgrade => {
         const {name, cost, description} = config.upgrades[upgrade];
-        const text = ` ${`${cost}g`.padStart(costColumns)}${UPGRADE_COLUMN_GAP}${name}: ${description}`;
+        const text = ` ${`${cost}g`.padStart(costColumns, FIGURE_SPACE)}${UPGRADE_COLUMN_GAP}${name}: ${description}`;
         return {upgrade, text, affordable: state.gold >= cost};
     });
 }
