@@ -8,7 +8,14 @@
       "enabled": true,
       "components": {
         "UiModal": {
-          "dismissOnEscape": false
+          "dismissOnEscape": false,
+          "background": "#1e1612",
+          "border": "double",
+          "borderColor": "#c8963c",
+          "cornerRadius": 0,
+          "paddingX": 2,
+          "paddingY": 0,
+          "gap": 1
         },
         "ShopDaySummary": {
           "title": 3,
@@ -44,9 +51,7 @@
         },
         "UiText": {
           "text": "",
-          "foreground": {
-            "palette": 11
-          }
+          "foreground": "#f0c060"
         }
       }
     },
@@ -91,7 +96,15 @@
         "UiText": {
           "text": " Open the next day "
         },
-        "UiButton": {},
+        "UiButton": {
+          "background": "#3a2c24",
+          "hoveredBackground": "#5a4232",
+          "pressedBackground": "#a06a30",
+          "focusedBackground": "#8a5a2a",
+          "disabledBackground": "#261c17",
+          "disabledForeground": "#6a5a4c",
+          "border": "none"
+        },
         "ShopButton": {
           "action": "NextDay"
         }
@@ -108,7 +121,15 @@
         "UiText": {
           "text": " Back to title "
         },
-        "UiButton": {},
+        "UiButton": {
+          "background": "#3a2c24",
+          "hoveredBackground": "#5a4232",
+          "pressedBackground": "#a06a30",
+          "focusedBackground": "#8a5a2a",
+          "disabledBackground": "#261c17",
+          "disabledForeground": "#6a5a4c",
+          "border": "none"
+        },
         "ShopButton": {
           "action": "BackToTitle"
         }

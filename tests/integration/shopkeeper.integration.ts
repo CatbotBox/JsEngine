@@ -729,6 +729,9 @@ async function main(): Promise<void> {
     const goldAfterRent = shop.state().gold;
     expect(shop.state().rentPaid === FIRST_RENT_GOLD && shop.screen.text().includes("Day 1 is over"), "closing pays the rent and shows the day summary");
     expect(shop.screen.text().includes("Profit: ") && shop.screen.text().includes(`Deed: ${goldAfterRent}/${normal.deedGold}g`) && shop.screen.text().includes("Back to title"), "the day summary shows the profit, the deed progress and Back to title");
+    const daySummary = new EntityQuery(shop.world, [ShopDaySummary]).getSingleton({summary: ShopDaySummary}).summary;
+    const summaryFocus = shop.world.resources.get(UiFocus);
+    expect(summaryFocus.focused === daySummary.button && summaryFocus.focusVisible, "the day summary opens with its first button highlighted, like the pause menu");
     const summaryKeysHint = showsEveryLine(shop, config.hints.daySummary.keys);
     shop.tapPad(GamepadButton.LeftBumper);
     expect(summaryKeysHint && showsEveryLine(shop, config.hints.daySummary.pad), "the day summary hint follows the last device");
