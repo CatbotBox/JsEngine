@@ -90,6 +90,439 @@
       }
     },
     {
+      "id": 82,
+      "name": "setting.masterVolume",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 4
+        },
+        "UiLayout": {
+          "direction": "row",
+          "gap": 2,
+          "align": "start"
+        },
+        "UiTooltip": {
+          "text": "Overall volume of all sound"
+        },
+        "SwarmSetting": {
+          "field": "masterVolume",
+          "kind": "Number",
+          "step": 0.05,
+          "min": 0,
+          "max": 1,
+          "decimals": 2,
+          "toggledOnValue": 0
+        }
+      }
+    },
+    {
+      "id": 83,
+      "name": "masterVolume.label",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 82
+        },
+        "UiText": {
+          "text": "master volume",
+          "foreground": {
+            "palette": 15
+          }
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 18
+        }
+      }
+    },
+    {
+      "id": 84,
+      "name": "masterVolume.value",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 82
+        },
+        "UiText": {
+          "text": ""
+        },
+        "UiButton": {
+          "background": {
+            "palette": 8
+          }
+        },
+        "UiSlider": {},
+        "SwarmSettingValue": {}
+      }
+    },
+    {
+      "id": 79,
+      "name": "setting.music.volume",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 4
+        },
+        "UiLayout": {
+          "direction": "row",
+          "gap": 2,
+          "align": "start"
+        },
+        "UiTooltip": {
+          "text": "Volume of the background music"
+        },
+        "SwarmSetting": {
+          "field": "music.volume",
+          "kind": "Number",
+          "step": 0.05,
+          "min": 0,
+          "max": 1,
+          "decimals": 2,
+          "toggledOnValue": 0
+        }
+      }
+    },
+    {
+      "id": 80,
+      "name": "musicVolume.label",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 79
+        },
+        "UiText": {
+          "text": "music volume",
+          "foreground": {
+            "palette": 15
+          }
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 18
+        }
+      }
+    },
+    {
+      "id": 81,
+      "name": "musicVolume.value",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 79
+        },
+        "UiText": {
+          "text": ""
+        },
+        "UiButton": {
+          "background": {
+            "palette": 8
+          }
+        },
+        "UiSlider": {},
+        "SwarmSettingValue": {}
+      }
+    },
+    {
+      "id": 85,
+      "name": "setting.sounds.volume",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 4
+        },
+        "UiLayout": {
+          "direction": "row",
+          "gap": 2,
+          "align": "start"
+        },
+        "UiTooltip": {
+          "text": "Volume of the sound effects"
+        },
+        "SwarmSetting": {
+          "field": "sounds.volume",
+          "kind": "Number",
+          "step": 0.05,
+          "min": 0,
+          "max": 1,
+          "decimals": 2,
+          "toggledOnValue": 0
+        }
+      }
+    },
+    {
+      "id": 86,
+      "name": "effectsVolume.label",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 85
+        },
+        "UiText": {
+          "text": "effects volume",
+          "foreground": {
+            "palette": 15
+          }
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 18
+        }
+      }
+    },
+    {
+      "id": 87,
+      "name": "effectsVolume.value",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 85
+        },
+        "UiText": {
+          "text": ""
+        },
+        "UiButton": {
+          "background": {
+            "palette": 8
+          }
+        },
+        "UiSlider": {},
+        "SwarmSettingValue": {}
+      }
+    },
+    {
+      "id": 88,
+      "name": "setting.fullscreen",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 4
+        },
+        "UiLayout": {
+          "direction": "row",
+          "gap": 2,
+          "align": "start"
+        },
+        "UiTooltip": {
+          "text": "Fill the screen (F11 or Alt+Enter)"
+        },
+        "SwarmSetting": {
+          "field": "fullscreen",
+          "kind": "Flag",
+          "step": 0,
+          "min": 0,
+          "max": 0,
+          "decimals": 0,
+          "toggledOnValue": 0
+        }
+      }
+    },
+    {
+      "id": 89,
+      "name": "fullscreen.label",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 88
+        },
+        "UiText": {
+          "text": "fullscreen",
+          "foreground": {
+            "palette": 15
+          }
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 18
+        }
+      }
+    },
+    {
+      "id": 90,
+      "name": "fullscreen.toggle",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 88
+        },
+        "UiText": {
+          "text": ""
+        },
+        "UiButton": {
+          "background": {
+            "palette": 8
+          }
+        },
+        "UiToggle": {},
+        "SwarmSettingValue": {}
+      }
+    },
+    {
+      "id": 70,
+      "name": "setting.uiScale",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 4
+        },
+        "UiLayout": {
+          "direction": "row",
+          "gap": 2,
+          "align": "start"
+        },
+        "UiTooltip": {
+          "text": "Size of the menus and HUD"
+        },
+        "SwarmSetting": {
+          "field": "uiScale",
+          "kind": "Number",
+          "step": 0.25,
+          "min": 1,
+          "max": 2,
+          "decimals": 2,
+          "toggledOnValue": 0
+        }
+      }
+    },
+    {
+      "id": 71,
+      "name": "uiScale.label",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 70
+        },
+        "UiText": {
+          "text": "ui scale",
+          "foreground": {
+            "palette": 15
+          }
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 18
+        }
+      }
+    },
+    {
+      "id": 72,
+      "name": "uiScale.value",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 70
+        },
+        "UiTextField": {
+          "text": "",
+          "placeholder": "",
+          "maxLength": 8,
+          "selectOnFocus": true,
+          "foreground": {
+            "palette": 11
+          },
+          "placeholderColor": {
+            "palette": 7
+          },
+          "selectionBackground": {
+            "palette": 4
+          },
+          "caretColor": {
+            "palette": 15
+          }
+        },
+        "UiNumberField": {},
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 8
+        },
+        "UiBox": {
+          "background": {
+            "palette": 8
+          },
+          "focusedBackground": {
+            "palette": 5
+          }
+        },
+        "SwarmSettingValue": {}
+      }
+    },
+    {
+      "id": 75,
+      "name": "setting.glyphSource",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 4
+        },
+        "UiLayout": {
+          "direction": "row",
+          "gap": 2,
+          "align": "start"
+        },
+        "UiTooltip": {
+          "text": "Draw text with the blocky pixel font or a smooth font"
+        },
+        "SwarmSetting": {
+          "field": "glyphSource",
+          "kind": "Choice",
+          "step": 0,
+          "min": 0,
+          "max": 0,
+          "decimals": 0,
+          "toggledOnValue": 0,
+          "choices": [
+            "pixelFont",
+            "host"
+          ]
+        }
+      }
+    },
+    {
+      "id": 76,
+      "name": "glyphSource.label",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 75
+        },
+        "UiText": {
+          "text": "font",
+          "foreground": {
+            "palette": 15
+          }
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 18
+        }
+      }
+    },
+    {
+      "id": 77,
+      "name": "glyphSource.dropdown",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 75
+        },
+        "UiText": {
+          "text": ""
+        },
+        "UiButton": {
+          "background": {
+            "palette": 8
+          }
+        },
+        "UiDropdown": {
+          "options": [
+            "pixel",
+            "smooth"
+          ]
+        },
+        "SwarmSettingValue": {}
+      }
+    },
+    {
       "id": 67,
       "name": "setting.pilotName",
       "enabled": true,
@@ -175,6 +608,36 @@
           }
         },
         "SwarmSettingValue": {}
+      }
+    },
+    {
+      "id": 91,
+      "name": "customRunHeader",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 4
+        },
+        "UiLayout": {
+          "direction": "row",
+          "paddingTop": 1
+        }
+      }
+    },
+    {
+      "id": 92,
+      "name": "customRunHeader.text",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 91
+        },
+        "UiText": {
+          "text": "CUSTOM RUN (scores not recorded)",
+          "foreground": {
+            "palette": 14
+          }
+        }
       }
     },
     {
@@ -1218,439 +1681,6 @@
           "focusedBackground": {
             "palette": 5
           }
-        },
-        "SwarmSettingValue": {}
-      }
-    },
-    {
-      "id": 82,
-      "name": "setting.masterVolume",
-      "enabled": true,
-      "components": {
-        "Parent": {
-          "entity": 4
-        },
-        "UiLayout": {
-          "direction": "row",
-          "gap": 2,
-          "align": "start"
-        },
-        "UiTooltip": {
-          "text": "Overall volume of all sound"
-        },
-        "SwarmSetting": {
-          "field": "masterVolume",
-          "kind": "Number",
-          "step": 0.05,
-          "min": 0,
-          "max": 1,
-          "decimals": 2,
-          "toggledOnValue": 0
-        }
-      }
-    },
-    {
-      "id": 83,
-      "name": "masterVolume.label",
-      "enabled": true,
-      "components": {
-        "Parent": {
-          "entity": 82
-        },
-        "UiText": {
-          "text": "master volume",
-          "foreground": {
-            "palette": 15
-          }
-        },
-        "UiSize": {
-          "widthMode": "fixed",
-          "width": 18
-        }
-      }
-    },
-    {
-      "id": 84,
-      "name": "masterVolume.value",
-      "enabled": true,
-      "components": {
-        "Parent": {
-          "entity": 82
-        },
-        "UiText": {
-          "text": ""
-        },
-        "UiButton": {
-          "background": {
-            "palette": 8
-          }
-        },
-        "UiSlider": {},
-        "SwarmSettingValue": {}
-      }
-    },
-    {
-      "id": 79,
-      "name": "setting.music.volume",
-      "enabled": true,
-      "components": {
-        "Parent": {
-          "entity": 4
-        },
-        "UiLayout": {
-          "direction": "row",
-          "gap": 2,
-          "align": "start"
-        },
-        "UiTooltip": {
-          "text": "Volume of the background music"
-        },
-        "SwarmSetting": {
-          "field": "music.volume",
-          "kind": "Number",
-          "step": 0.05,
-          "min": 0,
-          "max": 1,
-          "decimals": 2,
-          "toggledOnValue": 0
-        }
-      }
-    },
-    {
-      "id": 80,
-      "name": "musicVolume.label",
-      "enabled": true,
-      "components": {
-        "Parent": {
-          "entity": 79
-        },
-        "UiText": {
-          "text": "music volume",
-          "foreground": {
-            "palette": 15
-          }
-        },
-        "UiSize": {
-          "widthMode": "fixed",
-          "width": 18
-        }
-      }
-    },
-    {
-      "id": 81,
-      "name": "musicVolume.value",
-      "enabled": true,
-      "components": {
-        "Parent": {
-          "entity": 79
-        },
-        "UiText": {
-          "text": ""
-        },
-        "UiButton": {
-          "background": {
-            "palette": 8
-          }
-        },
-        "UiSlider": {},
-        "SwarmSettingValue": {}
-      }
-    },
-    {
-      "id": 85,
-      "name": "setting.sounds.volume",
-      "enabled": true,
-      "components": {
-        "Parent": {
-          "entity": 4
-        },
-        "UiLayout": {
-          "direction": "row",
-          "gap": 2,
-          "align": "start"
-        },
-        "UiTooltip": {
-          "text": "Volume of the sound effects"
-        },
-        "SwarmSetting": {
-          "field": "sounds.volume",
-          "kind": "Number",
-          "step": 0.05,
-          "min": 0,
-          "max": 1,
-          "decimals": 2,
-          "toggledOnValue": 0
-        }
-      }
-    },
-    {
-      "id": 86,
-      "name": "effectsVolume.label",
-      "enabled": true,
-      "components": {
-        "Parent": {
-          "entity": 85
-        },
-        "UiText": {
-          "text": "effects volume",
-          "foreground": {
-            "palette": 15
-          }
-        },
-        "UiSize": {
-          "widthMode": "fixed",
-          "width": 18
-        }
-      }
-    },
-    {
-      "id": 87,
-      "name": "effectsVolume.value",
-      "enabled": true,
-      "components": {
-        "Parent": {
-          "entity": 85
-        },
-        "UiText": {
-          "text": ""
-        },
-        "UiButton": {
-          "background": {
-            "palette": 8
-          }
-        },
-        "UiSlider": {},
-        "SwarmSettingValue": {}
-      }
-    },
-    {
-      "id": 88,
-      "name": "setting.fullscreen",
-      "enabled": true,
-      "components": {
-        "Parent": {
-          "entity": 4
-        },
-        "UiLayout": {
-          "direction": "row",
-          "gap": 2,
-          "align": "start"
-        },
-        "UiTooltip": {
-          "text": "Fill the screen (F11 or Alt+Enter)"
-        },
-        "SwarmSetting": {
-          "field": "fullscreen",
-          "kind": "Flag",
-          "step": 0,
-          "min": 0,
-          "max": 0,
-          "decimals": 0,
-          "toggledOnValue": 0
-        }
-      }
-    },
-    {
-      "id": 89,
-      "name": "fullscreen.label",
-      "enabled": true,
-      "components": {
-        "Parent": {
-          "entity": 88
-        },
-        "UiText": {
-          "text": "fullscreen",
-          "foreground": {
-            "palette": 15
-          }
-        },
-        "UiSize": {
-          "widthMode": "fixed",
-          "width": 18
-        }
-      }
-    },
-    {
-      "id": 90,
-      "name": "fullscreen.toggle",
-      "enabled": true,
-      "components": {
-        "Parent": {
-          "entity": 88
-        },
-        "UiText": {
-          "text": ""
-        },
-        "UiButton": {
-          "background": {
-            "palette": 8
-          }
-        },
-        "UiToggle": {},
-        "SwarmSettingValue": {}
-      }
-    },
-    {
-      "id": 70,
-      "name": "setting.uiScale",
-      "enabled": true,
-      "components": {
-        "Parent": {
-          "entity": 4
-        },
-        "UiLayout": {
-          "direction": "row",
-          "gap": 2,
-          "align": "start"
-        },
-        "UiTooltip": {
-          "text": "Size of the menus and HUD"
-        },
-        "SwarmSetting": {
-          "field": "uiScale",
-          "kind": "Number",
-          "step": 0.25,
-          "min": 1,
-          "max": 2,
-          "decimals": 2,
-          "toggledOnValue": 0
-        }
-      }
-    },
-    {
-      "id": 71,
-      "name": "uiScale.label",
-      "enabled": true,
-      "components": {
-        "Parent": {
-          "entity": 70
-        },
-        "UiText": {
-          "text": "ui scale",
-          "foreground": {
-            "palette": 15
-          }
-        },
-        "UiSize": {
-          "widthMode": "fixed",
-          "width": 18
-        }
-      }
-    },
-    {
-      "id": 72,
-      "name": "uiScale.value",
-      "enabled": true,
-      "components": {
-        "Parent": {
-          "entity": 70
-        },
-        "UiTextField": {
-          "text": "",
-          "placeholder": "",
-          "maxLength": 8,
-          "selectOnFocus": true,
-          "foreground": {
-            "palette": 11
-          },
-          "placeholderColor": {
-            "palette": 7
-          },
-          "selectionBackground": {
-            "palette": 4
-          },
-          "caretColor": {
-            "palette": 15
-          }
-        },
-        "UiNumberField": {},
-        "UiSize": {
-          "widthMode": "fixed",
-          "width": 8
-        },
-        "UiBox": {
-          "background": {
-            "palette": 8
-          },
-          "focusedBackground": {
-            "palette": 5
-          }
-        },
-        "SwarmSettingValue": {}
-      }
-    },
-    {
-      "id": 75,
-      "name": "setting.glyphSource",
-      "enabled": true,
-      "components": {
-        "Parent": {
-          "entity": 4
-        },
-        "UiLayout": {
-          "direction": "row",
-          "gap": 2,
-          "align": "start"
-        },
-        "UiTooltip": {
-          "text": "Draw text with the pixel font or the host font"
-        },
-        "SwarmSetting": {
-          "field": "glyphSource",
-          "kind": "Choice",
-          "step": 0,
-          "min": 0,
-          "max": 0,
-          "decimals": 0,
-          "toggledOnValue": 0,
-          "choices": [
-            "pixelFont",
-            "host"
-          ]
-        }
-      }
-    },
-    {
-      "id": 76,
-      "name": "glyphSource.label",
-      "enabled": true,
-      "components": {
-        "Parent": {
-          "entity": 75
-        },
-        "UiText": {
-          "text": "glyph source",
-          "foreground": {
-            "palette": 15
-          }
-        },
-        "UiSize": {
-          "widthMode": "fixed",
-          "width": 18
-        }
-      }
-    },
-    {
-      "id": 77,
-      "name": "glyphSource.dropdown",
-      "enabled": true,
-      "components": {
-        "Parent": {
-          "entity": 75
-        },
-        "UiText": {
-          "text": ""
-        },
-        "UiButton": {
-          "background": {
-            "palette": 8
-          }
-        },
-        "UiDropdown": {
-          "options": [
-            "pixel font",
-            "host text"
-          ]
         },
         "SwarmSettingValue": {}
       }
