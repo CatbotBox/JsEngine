@@ -1,4 +1,4 @@
-import {afterEach, describe, expect, test} from "../../../engine/testing/harness";
+import {describe, expect, test} from "../../../engine/testing/harness";
 import {MemoryPlatform} from "../../../engine/testing/memoryPlatform";
 import {createWorldViewScene, RecordingWorldViewSource} from "../../../engine/testing/worldViewScene";
 import type {ShownSize} from "../../../engine/testing/worldViewScene";
@@ -44,7 +44,6 @@ import {GpuFrame, UI_PASS_LABEL} from "../gpuFrame";
 import {GPU_BUFFER_USAGE, GPU_TEXTURE_USAGE} from "../gpuTypes";
 import {GPU_UI_WORLD_VIEW_PASSES} from "../uiWorldViewGpuPassSystem";
 import {repeatedFrameSkipping} from "../gpuRepeatedFrames";
-import {ConsoleRecorder} from "../testing/consoleRecorder";
 import {FakeCanvas, FakeCanvasContext, FakeGpuDevice} from "../testing/fakeGpuDevice";
 import type {FakeGpuBuffer, FakeGpuTexture, FakeGpuTextureView, FakeRenderPass} from "../testing/fakeGpuDevice";
 import {
@@ -74,6 +73,7 @@ import {
 } from "./uiGpuInstances";
 import {GPU_UI_PASSES, UiGpuPassSystem} from "./uiGpuPassSystem";
 import {attachChildren} from "../../../engine/testing/uiTestRig";
+import {consoleRecorderPerTest} from "../testing/consoleRecording";
 
 const FORMAT: GPUTextureFormat = "bgra8unorm";
 const SIZE = {widthPx: 240, heightPx: 160};
@@ -128,11 +128,7 @@ const RESIZED = {widthPx: 200, heightPx: 120};
 const NEXT_FRAME_WIDTH_PX = 48;
 const CHANGED_LABEL = "Changed";
 
-const recorders: ConsoleRecorder[] = [];
-
-afterEach(() => {
-    for (const recorder of recorders.splice(0)) recorder.detach();
-});
+const recordConsole = consoleRecorderPerTest();
 
 interface Rendered {
     readonly world: World;
@@ -165,7 +161,7 @@ interface RepeatingRig extends KeptCanvasRig {
 }
 
 async function renderSkippingRepeats(): Promise<RepeatingRig> {
-    recorders.push(new ConsoleRecorder());
+    recordConsole();
     const device = new FakeGpuDevice(), skipping = repeatedFrameSkipping(device);
     const canvas = new FakeCanvas(), context = new FakeCanvasContext(canvas, FORMAT);
     const gpu = new GpuDeviceResource(skipping.device, new GpuFrame(skipping.device, context, canvas, FORMAT, releaseNothing, skipping.frameRepeats()));
@@ -179,7 +175,7 @@ async function renderSkippingRepeats(): Promise<RepeatingRig> {
 }
 
 async function renderOnKeptCanvas(build: (entityManager: EntityManager) => void): Promise<KeptCanvasRig> {
-    recorders.push(new ConsoleRecorder());
+    recordConsole();
     const device = new FakeGpuDevice();
     const canvas = new FakeCanvas(), context = new FakeCanvasContext(canvas, FORMAT);
     const gpu = new GpuDeviceResource(device, new GpuFrame(device, context, canvas, FORMAT));
@@ -284,7 +280,7 @@ function uiTextureWrites(device: FakeGpuDevice): number {
 }
 
 async function render(build: (entityManager: EntityManager) => void = createPanel, passes: readonly RenderPassCtor[] = UI_PASSES): Promise<Rendered> {
-    recorders.push(new ConsoleRecorder());
+    recordConsole();
     const device = new FakeGpuDevice();
     const canvas = new FakeCanvas();
     const gpu = new GpuDeviceResource(device, new GpuFrame(device, new FakeCanvasContext(canvas, FORMAT), canvas, FORMAT));
