@@ -1,5 +1,5 @@
 import {beforeEach, describe, expect, test} from "../../testing/harness";
-import {attachChildren, componentOf, createUiTestWorld, fixedWidth, stepWith, tapKey} from "../../testing/uiTestRig";
+import {attachChildren, componentOf, createUiTestWorld, fixedWidth, focusOn, stepWith, tapKey} from "../../testing/uiTestRig";
 import {createSystems} from "../../core";
 import type {Component, Entity, EntityManager, World} from "../../core";
 import {Input} from "../../input/input";
@@ -21,7 +21,6 @@ import {
 } from "../node/uiDrawList";
 import {UiDrawListSystem} from "../node/uiDrawListSystem";
 import {UI_INPUT_SYSTEMS} from "../input/uiInputSystems";
-import {UiFocus} from "../input/uiFocus";
 import {UiLayout} from "../node/uiLayout";
 import {UiTextField} from "./uiTextField";
 
@@ -109,11 +108,6 @@ describe("text field drawing", () => {
         return entity;
     }
 
-    function focusOn(entity: Entity): void {
-        world.resources.get(UiFocus).focus(entity);
-        world.step();
-    }
-
     beforeEach(() => {
         ({world, entityManager} = createUiTestWorld([UiDrawListSystem, ...UI_INPUT_SYSTEMS], SCREEN_WIDTH, SCREEN_HEIGHT));
         input = world.resources.getOrCreate(Input);
@@ -122,7 +116,7 @@ describe("text field drawing", () => {
     test("an unfocused field draws only its text, and a focused one adds the selection under the text and the caret over it", () => {
         const field = placed(textField("hello"), WIDE_WIDTH);
         expect(drawn()).toEqual([`text 2 "hello" ${FOREGROUND}`]);
-        focusOn(field);
+        focusOn(world, field);
         expect(drawn()).toEqual([`fill 2 5 ${SELECTION}`, `text 2 "hello" ${FOREGROUND}`, `caret 7 ${CARET}`]);
         expect(drawn(...tapKey(Key.End), ...tapKey(Key.Left), ...tapKey(Key.Left))).toEqual([`text 2 "hello" ${FOREGROUND}`, `caret 5 ${CARET}`]);
     });
@@ -130,14 +124,14 @@ describe("text field drawing", () => {
     test("an empty field shows its placeholder in the placeholder colour, with the caret on its first column while focused", () => {
         const field = placed(textField("", "name"), WIDE_WIDTH);
         expect(drawn()).toEqual([`text 2 "name" ${PLACEHOLDER}`]);
-        focusOn(field);
+        focusOn(world, field);
         expect(drawn()).toEqual([`text 2 "name" ${PLACEHOLDER}`, `caret 2 ${CARET}`]);
     });
 
     test("the text scrolls to keep the caret in view, and the field clips to its inner rect", () => {
         const field = placed(textField("abcdefgh"), NARROW_WIDTH);
         expect(drawn()).toEqual([`text 2 "abcd" ${FOREGROUND}`]);
-        focusOn(field);
+        focusOn(world, field);
         expect(drawn(...tapKey(Key.End))).toEqual([`text 2 "fgh" ${FOREGROUND}`, `caret 5 ${CARET}`]);
         expect(drawn(...tapKey(Key.Home))).toEqual([`text 2 "abcd" ${FOREGROUND}`, `caret 2 ${CARET}`]);
         const commands = drawnOf(world.resources.get(UiDrawList));
@@ -146,7 +140,7 @@ describe("text field drawing", () => {
 
     test("text written by game code is clamped into view with the caret at its end", () => {
         const field = placed(textField("abcdefgh"), NARROW_WIDTH);
-        focusOn(field);
+        focusOn(world, field);
         drawn(...tapKey(Key.End));
         componentOf(entityManager, field, UiTextField).text = "ab";
         expect(drawn()).toEqual([`text 2 "ab" ${FOREGROUND}`, `caret 4 ${CARET}`]);
@@ -157,7 +151,7 @@ describe("text field drawing", () => {
         box.background = TextColor.BLUE;
         box.border = "single";
         const field = placed(textField("ok"), WIDE_WIDTH, [box]);
-        focusOn(field);
+        focusOn(world, field);
         expect(drawn().slice(2)).toEqual([`fill 3 2 ${SELECTION}`, `text 3 "ok" ${FOREGROUND}`, `caret 5 ${CARET}`]);
         const caret = drawnOf(world.resources.get(UiDrawList)).find(command => command.kind === UI_DRAW_CARET)!;
         expect([caret.y, caret.width, caret.clipLeft, caret.clipRight]).toEqual([1, 1, 3, 11]);
@@ -165,7 +159,7 @@ describe("text field drawing", () => {
 
     test("a composition draws its preedit inline at the caret in the field's colours, with the caret at the composition caret", () => {
         const field = placed(textField("hello"), WIDE_WIDTH);
-        focusOn(field);
+        focusOn(world, field);
         drawn(...tapKey(Key.End), ...tapKey(Key.Left), ...tapKey(Key.Left));
         expect(drawn(composing("XY", 1))).toEqual([`text 2 "helXYlo" ${FOREGROUND}`, `caret 6 ${CARET}`]);
         expect(drawn(composing(""))).toEqual([`text 2 "hello" ${FOREGROUND}`, `caret 5 ${CARET}`]);
@@ -173,16 +167,16 @@ describe("text field drawing", () => {
 
     test("a composition over a selection replaces it on screen, so no selection is drawn", () => {
         const field = placed(textField("hello"), WIDE_WIDTH);
-        focusOn(field);
+        focusOn(world, field);
         expect(drawn(composing("Z", 1))).toEqual([`text 2 "Z" ${FOREGROUND}`, `caret 3 ${CARET}`]);
     });
 
     test("a composition in an empty field replaces the placeholder, and a long one scrolls to keep its caret in view", () => {
         const empty = placed(textField("", "name"), WIDE_WIDTH);
-        focusOn(empty);
+        focusOn(world, empty);
         expect(drawn(composing("ka", 2))).toEqual([`text 2 "ka" ${FOREGROUND}`, `caret 4 ${CARET}`]);
         const narrow = placed(textField("abcdefgh"), NARROW_WIDTH);
-        focusOn(narrow);
+        focusOn(world, narrow);
         expect(drawn(...tapKey(Key.End), composing("XYZ", 3)).slice(-2)).toEqual([`text 2 "XYZ" ${FOREGROUND}`, `caret 5 ${CARET}`]);
     });
 });

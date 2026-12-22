@@ -1,5 +1,5 @@
 import {beforeEach, describe, expect, test} from "../../testing/harness";
-import {componentOf, createUiTestWorld, fixedWidth, stepWith, tapKey, typeText} from "../../testing/uiTestRig";
+import {componentOf, createUiTestWorld, fixedWidth, focusOn, stepWith, tapKey, typeText} from "../../testing/uiTestRig";
 import {NULL_ENTITY} from "../../core";
 import type {Component, Entity, EntityManager, World} from "../../core";
 import {Input} from "../../input/input";
@@ -63,11 +63,6 @@ describe("UiNumberFieldSystem", () => {
         return [componentOf(entityManager, entity, UiNumberField).value, componentOf(entityManager, entity, UiTextField).text];
     }
 
-    function focused(entity: Entity): void {
-        world.resources.getOrCreate(UiFocus).focus(entity);
-        world.step();
-    }
-
     function retyped(text: string): string[] {
         frame(...tapKey(Key.A, CTRL), ...typeText(text));
         return frame(...tapKey(Key.Enter));
@@ -87,7 +82,7 @@ describe("UiNumberFieldSystem", () => {
 
     test("Enter commits a number clamped and rounded into the value with one change; the same value or text that is no number only reshows the value", () => {
         const jitter = numberField();
-        focused(jitter);
+        focusOn(world, jitter);
         expect([retyped("7.257"), shown(jitter)]).toEqual([["change jitter"], [7.26, "7.26"]]);
         expect([retyped("7.260"), shown(jitter)]).toEqual([[], [7.26, "7.26"]]);
         expect([retyped("abc"), shown(jitter)]).toEqual([[], [7.26, "7.26"]]);
@@ -96,11 +91,11 @@ describe("UiNumberFieldSystem", () => {
 
     test("losing focus with typed text commits it like Enter, and Esc drops the typed text", () => {
         const jitter = numberField();
-        focused(jitter);
+        focusOn(world, jitter);
         frame(...typeText("3"));
         world.resources.get(UiFocus).blur();
         expect([frame(), shown(jitter)]).toEqual([["change jitter"], [3, "3.00"]]);
-        focused(jitter);
+        focusOn(world, jitter);
         frame(...typeText("5"));
         frame(...tapKey(Key.Escape));
         expect(shown(jitter)).toEqual([3, "3.00"]);
@@ -108,7 +103,7 @@ describe("UiNumberFieldSystem", () => {
 
     test("ArrowUp and ArrowDown step the focused field, Shift steps ten times, and an end it would pass clamps without a change", () => {
         const jitter = numberField();
-        focused(jitter);
+        focusOn(world, jitter);
         expect([frame(...tapKey(Key.Up)), shown(jitter)]).toEqual([["change jitter"], [1 + STEP, "1.25"]]);
         expect([frame(...tapKey(Key.Down)), shown(jitter)]).toEqual([["change jitter"], [1, "1.00"]]);
         expect([frame(...tapKey(Key.Up, SHIFT)), shown(jitter)]).toEqual([["change jitter"], [1 + NUMBER_FIELD_SHIFT_STEPS * STEP, "3.50"]]);
@@ -118,21 +113,21 @@ describe("UiNumberFieldSystem", () => {
 
     test("an arrow key steps from the typed text and replaces it", () => {
         const jitter = numberField();
-        focused(jitter);
+        focusOn(world, jitter);
         frame(...typeText("4"));
         expect([frame(...tapKey(Key.Up)), shown(jitter)]).toEqual([["change jitter"], [4 + STEP, "4.25"]]);
     });
 
     test("typing reports no change until the typed number is committed, which reports exactly one", () => {
         const jitter = numberField();
-        focused(jitter);
+        focusOn(world, jitter);
         const whileTyping = [...frame(...tapKey(Key.A, CTRL)), ...frame(...typeText("4")), ...frame(...typeText(".5")), ...frame(...tapKey(Key.Backspace))];
         expect([whileTyping, frame(...tapKey(Key.Enter)), shown(jitter)]).toEqual([[], ["change jitter"], [4, "4.00"]]);
     });
 
     test("Left and Right still move the caret and change nothing", () => {
         const jitter = numberField();
-        focused(jitter);
+        focusOn(world, jitter);
         const changes = [...frame(...tapKey(Key.Left)), ...frame(...tapKey(Key.Right))];
         const editing = fieldEditing(componentOf(entityManager, jitter, UiTextFieldState));
         expect([changes, editing.anchor, editing.caret, shown(jitter)]).toEqual([[], 1, 1, [1, "1.00"]]);
@@ -158,7 +153,7 @@ describe("UiNumberFieldSystem", () => {
 
     test("dragging a field that already had focus selects text instead of scrubbing", () => {
         const jitter = numberField();
-        focused(jitter);
+        focusOn(world, jitter);
         frame(pointer("pointerDown", 1));
         expect(frame(pointer("pointerMove", PRESS_X + SCRUB_STEPS))).toEqual([]);
         const editing = fieldEditing(componentOf(entityManager, jitter, UiTextFieldState));
@@ -170,7 +165,7 @@ describe("UiNumberFieldSystem", () => {
         frame(pointer("pointerDown", PRESS_X));
         expect(frame(pointer("pointerMove", PRESS_X + SCRUB_STEPS))).toEqual([]);
         frame(pointer("pointerUp", PRESS_X + SCRUB_STEPS));
-        focused(jitter);
+        focusOn(world, jitter);
         expect([frame(...tapKey(Key.Up)), shown(jitter)]).toEqual([[], [1, "1.00"]]);
     });
 });

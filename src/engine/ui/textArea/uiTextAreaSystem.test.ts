@@ -1,7 +1,7 @@
 import {beforeEach, describe, expect, test} from "../../testing/harness";
 import {FAKE_TEXT_METRICS, NARROW_ADVANCE, WIDE_ADVANCE} from "../../testing/fakeTextMetrics";
 import {MemoryUiHost} from "../../testing/memoryUiHost";
-import {attachChildren, componentOf, createUiTestWorld, fixedSize, namedEvents, stepWith, tapKey, typeText} from "../../testing/uiTestRig";
+import {attachChildren, componentOf, createUiTestWorld, fixedSize, focusOn, namedEvents, stepWith, tapKey, typeText} from "../../testing/uiTestRig";
 import type {Entity, EntityManager, World} from "../../core";
 import {Input} from "../../input/input";
 import {NO_MODIFIERS} from "../../input/inputEvent";
@@ -22,6 +22,7 @@ import {MultiLineTextEditing} from "./multiLineTextEditing";
 import {UiTextArea} from "./uiTextArea";
 import {UiTextAreaState} from "./uiTextAreaState";
 import {UI_TEXT_AREA_SYSTEMS} from "./uiTextAreaSystem";
+import {selectionOf, textOf} from "../textField/textFieldTestRig";
 
 const SCREEN_WIDTH = 40;
 const SCREEN_HEIGHT = 12;
@@ -62,22 +63,8 @@ describe("UiTextArea", () => {
         world.step();
     }
 
-    function textOf(entity: Entity): string {
-        return componentOf(entityManager, entity, UiTextField).text;
-    }
-
-    function selectionOf(entity: Entity): [number, number] {
-        const editing = fieldEditing(componentOf(entityManager, entity, UiTextFieldState));
-        return [editing.anchor, editing.caret];
-    }
-
     function scrollRowsOf(entity: Entity): number {
         return componentOf(entityManager, entity, UiTextAreaState).scrollRows;
-    }
-
-    function focusOn(entity: Entity): void {
-        world.resources.get(UiFocus).focus(entity);
-        world.step();
     }
 
     function blur(): string[] {
@@ -93,103 +80,103 @@ describe("UiTextArea", () => {
     test("a text area edits through multi-line editing; Enter inserts a line break, Ctrl+Enter and leaving commit with a submit", () => {
         const notes = area("notes", "");
         rootWith([notes]);
-        focusOn(notes);
+        focusOn(world, notes);
         expect(fieldEditing(componentOf(entityManager, notes, UiTextFieldState))).toBeInstanceOf(MultiLineTextEditing);
         expect(frame(...typeText("ab"), ...tapKey(Key.Enter), ...typeText("c"))).toEqual(["change notes", "change notes", "change notes", "change notes"]);
-        expect(textOf(notes)).toBe("ab\nc");
+        expect(textOf(world, notes)).toBe("ab\nc");
         expect(frame(...tapKey(Key.Enter, CTRL))).toEqual(["submit notes"]);
         expect(world.resources.get(UiFocus).focused).toBe(notes);
         frame(...tapKey(Key.Enter, SHIFT), ...typeText("d"));
-        expect(textOf(notes)).toBe("ab\nc\nd");
+        expect(textOf(world, notes)).toBe("ab\nc\nd");
         expect(blur()).toEqual(["submit notes"]);
     });
 
     test("Escape reverts to the committed text, line breaks included", () => {
         const notes = area("notes", "one");
         rootWith([notes]);
-        focusOn(notes);
+        focusOn(world, notes);
         frame(...tapKey(Key.Enter), ...typeText("two"));
         expect(frame(...tapKey(Key.Escape))).toEqual(["change notes", "cancel notes"]);
-        expect(textOf(notes)).toBe("one");
+        expect(textOf(world, notes)).toBe("one");
     });
 
     test("a single-line field beside a text area still submits on Enter and drops pasted line breaks", () => {
         const notes = area("notes", "");
         const name = singleLine("name");
         rootWith([notes, name]);
-        focusOn(name);
+        focusOn(world, name);
         frame(...typeText("x"));
         expect(frame(...tapKey(Key.Enter))).toEqual(["submit name"]);
         frame({type: "paste", text: "a\nb"});
-        expect(textOf(name)).toBe("xab");
+        expect(textOf(world, name)).toBe("xab");
     });
 
     test("Up and Down keep the goal column across a shorter line, Home and End stay on the line, Ctrl+Home and Ctrl+End reach the ends", () => {
         const notes = area("notes", "abcdef\nab\nabcd");
         rootWith([notes]);
-        focusOn(notes);
+        focusOn(world, notes);
         frame(...tapKey(Key.Home, CTRL), ...tapKey(Key.Right), ...tapKey(Key.Right), ...tapKey(Key.Right), ...tapKey(Key.Right), ...tapKey(Key.Right));
-        expect(selectionOf(notes)).toEqual([5, 5]);
+        expect(selectionOf(world, notes)).toEqual([5, 5]);
         frame(...tapKey(Key.Down));
-        expect(selectionOf(notes)).toEqual([9, 9]);
+        expect(selectionOf(world, notes)).toEqual([9, 9]);
         frame(...tapKey(Key.Down));
-        expect(selectionOf(notes)).toEqual([14, 14]);
+        expect(selectionOf(world, notes)).toEqual([14, 14]);
         frame(...tapKey(Key.Up), ...tapKey(Key.Up));
-        expect(selectionOf(notes)).toEqual([5, 5]);
+        expect(selectionOf(world, notes)).toEqual([5, 5]);
         frame(...tapKey(Key.Up));
-        expect(selectionOf(notes)).toEqual([0, 0]);
+        expect(selectionOf(world, notes)).toEqual([0, 0]);
         frame(...tapKey(Key.Down), ...tapKey(Key.End));
-        expect(selectionOf(notes)).toEqual([9, 9]);
+        expect(selectionOf(world, notes)).toEqual([9, 9]);
         frame(...tapKey(Key.Home, SHIFT));
-        expect(selectionOf(notes)).toEqual([9, 7]);
+        expect(selectionOf(world, notes)).toEqual([9, 7]);
         frame(...tapKey(Key.Down, SHIFT));
-        expect(selectionOf(notes)).toEqual([9, 10]);
+        expect(selectionOf(world, notes)).toEqual([9, 10]);
         frame(...tapKey(Key.End, CTRL_SHIFT));
-        expect(selectionOf(notes)).toEqual([9, 14]);
+        expect(selectionOf(world, notes)).toEqual([9, 14]);
         frame(...tapKey(Key.Home, CTRL));
-        expect(selectionOf(notes)).toEqual([0, 0]);
+        expect(selectionOf(world, notes)).toEqual([0, 0]);
     });
 
     test("Page Down and Page Up move by the visible rows", () => {
         const notes = area("notes", "a\nb\nc\nd\ne\nf\ng", AREA_ROWS);
         rootWith([notes]);
-        focusOn(notes);
+        focusOn(world, notes);
         frame(...tapKey(Key.Home, CTRL), ...tapKey(Key.PageDown));
-        expect(selectionOf(notes)).toEqual([6, 6]);
+        expect(selectionOf(world, notes)).toEqual([6, 6]);
         frame(...tapKey(Key.PageDown), ...tapKey(Key.PageDown));
-        expect(selectionOf(notes)).toEqual([12, 12]);
+        expect(selectionOf(world, notes)).toEqual([12, 12]);
         frame(...tapKey(Key.PageUp));
-        expect(selectionOf(notes)).toEqual([6, 6]);
+        expect(selectionOf(world, notes)).toEqual([6, 6]);
     });
 
     test("a press lands on the row under the pointer, Shift+press and a drag select across lines and a double click picks a word on its line", () => {
         const notes = area("notes", "one two\nthree four");
         rootWith([notes]);
         frame(...click(2.2, 1.5));
-        expect(selectionOf(notes)).toEqual([10, 10]);
+        expect(selectionOf(world, notes)).toEqual([10, 10]);
         frame(...click(1, 0.5, SHIFT));
-        expect(selectionOf(notes)).toEqual([10, 1]);
+        expect(selectionOf(world, notes)).toEqual([10, 1]);
         frame({type: "pointerDown", button: PointerButton.Left, x: 5, y: 0.5, ...NO_MODIFIERS});
         frame({type: "pointerMove", x: 3, y: 1.5, ...NO_MODIFIERS});
         frame({type: "pointerUp", button: PointerButton.Left, x: 3, y: 1.5, ...NO_MODIFIERS});
-        expect(selectionOf(notes)).toEqual([5, 11]);
+        expect(selectionOf(world, notes)).toEqual([5, 11]);
         world.step(PAST_DOUBLE_CLICK_MS);
         frame(...click(7, 1.5));
         frame(...click(7, 1.5));
-        expect(selectionOf(notes)).toEqual([14, 18]);
+        expect(selectionOf(world, notes)).toEqual([14, 18]);
         world.step(PAST_DOUBLE_CLICK_MS);
         frame(...click(9, 0.5));
         frame(...click(9, 0.5));
-        expect(selectionOf(notes)).toEqual([4, 7]);
+        expect(selectionOf(world, notes)).toEqual([4, 7]);
     });
 
     test("the row scroll follows the caret down and back up, and presses map through the scroll", () => {
         const notes = area("notes", "a\nb\nc\nd\ne\nf", AREA_ROWS);
         rootWith([notes]);
-        focusOn(notes);
+        focusOn(world, notes);
         expect(scrollRowsOf(notes)).toBe(3);
         frame(...click(0, 0.5));
-        expect(selectionOf(notes)).toEqual([6, 6]);
+        expect(selectionOf(world, notes)).toEqual([6, 6]);
         frame(...tapKey(Key.Up), ...tapKey(Key.Up));
         expect(scrollRowsOf(notes)).toBe(1);
         frame(...tapKey(Key.Home, CTRL));
@@ -199,7 +186,7 @@ describe("UiTextArea", () => {
     test("a long line scrolls sideways to show the caret, and the scroll comes back for a short line", () => {
         const notes = area("notes", "abcdefghijklmnop\nab");
         rootWith([notes]);
-        focusOn(notes);
+        focusOn(world, notes);
         frame(...tapKey(Key.Home, CTRL), ...tapKey(Key.End));
         expect(componentOf(entityManager, notes, UiTextAreaState).scrollUnits).toBe(7);
         frame(...tapKey(Key.Down));
@@ -211,26 +198,26 @@ describe("UiTextArea", () => {
         world.resources.insert(new UiHost(host));
         const notes = area("notes", "ab\ncd");
         rootWith([notes]);
-        focusOn(notes);
+        focusOn(world, notes);
         frame(...tapKey(Key.A, CTRL), ...tapKey(Key.C, CTRL));
         expect(host.writtenTexts).toEqual(["ab\ncd"]);
         frame(...tapKey(Key.Home, CTRL), ...tapKey(Key.Right), ...tapKey(Key.Down, SHIFT), ...tapKey(Key.X, CTRL));
-        expect([textOf(notes), world.resources.get(UiClipboard).text]).toEqual(["ad", "b\nc"]);
+        expect([textOf(world, notes), world.resources.get(UiClipboard).text]).toEqual(["ad", "b\nc"]);
         frame(...tapKey(Key.V, CTRL), ...tapKey(Key.V, CTRL));
-        expect(textOf(notes)).toBe("ab\ncb\ncd");
+        expect(textOf(world, notes)).toBe("ab\ncb\ncd");
         frame({type: "paste", text: "x\r\ny"});
-        expect(textOf(notes)).toBe("ab\ncb\ncx\nyd");
+        expect(textOf(world, notes)).toBe("ab\ncb\ncx\nyd");
     });
 
     test("under proportional metrics the goal column is kept in units and presses map through the glyph advances", () => {
         world.resources.getOrCreate(UiLayoutHooks).text = FAKE_TEXT_METRICS;
         const notes = area("notes", "WWW\niiiiii");
         rootWith([notes]);
-        focusOn(notes);
+        focusOn(world, notes);
         frame(...tapKey(Key.Home, CTRL), ...tapKey(Key.Right), ...tapKey(Key.Right), ...tapKey(Key.Down));
-        expect(selectionOf(notes)).toEqual([4 + 2 * WIDE_ADVANCE / NARROW_ADVANCE, 4 + 2 * WIDE_ADVANCE / NARROW_ADVANCE]);
+        expect(selectionOf(world, notes)).toEqual([4 + 2 * WIDE_ADVANCE / NARROW_ADVANCE, 4 + 2 * WIDE_ADVANCE / NARROW_ADVANCE]);
         frame(...click(WIDE_ADVANCE + 0.1, 0.5));
-        expect(selectionOf(notes)).toEqual([1, 1]);
+        expect(selectionOf(world, notes)).toEqual([1, 1]);
     });
 
     test("the host's text input caret follows the caret's line", () => {
@@ -238,7 +225,7 @@ describe("UiTextArea", () => {
         world.resources.insert(new UiHost(host));
         const notes = area("notes", "ab\ncd");
         rootWith([notes]);
-        focusOn(notes);
+        focusOn(world, notes);
         const caret = host.textInputStates[host.textInputStates.length - 1]!.caretRect;
         expect([caret.x, caret.y]).toEqual([2, 1]);
         frame(...tapKey(Key.Up));

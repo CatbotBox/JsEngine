@@ -11,6 +11,7 @@ import {ScreenSize} from "../rendering/screenSize";
 import {Children} from "../translation/children";
 import {Parent} from "../translation/parent";
 import {UiEvents} from "../ui/input/uiEvents";
+import {UiFocus} from "../ui/input/uiFocus";
 import {UiRect} from "../ui/node/uiRect";
 import {UiScale} from "../ui/node/uiScale";
 import {UiSize} from "../ui/node/uiSize";
@@ -38,6 +39,11 @@ export function stepWith(world: World, events: readonly InputEvent[], stepMs?: n
     const input = world.resources.getOrCreate(Input);
     for (const event of events) input.enqueue(event);
     world.step(stepMs);
+}
+
+export function focusOn(world: World, entity: Entity): void {
+    world.resources.getOrCreate(UiFocus).focus(entity);
+    world.step();
 }
 
 export function namedEvents(world: World, types: ReadonlySet<string>): string[] {

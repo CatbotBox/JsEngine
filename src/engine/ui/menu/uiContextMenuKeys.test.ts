@@ -1,5 +1,5 @@
 import {beforeEach, describe, expect, test} from "../../testing/harness";
-import {componentOf, createUiTestWorld, stepWith, tapKey} from "../../testing/uiTestRig";
+import {componentOf, createUiTestWorld, focusOn, stepWith, tapKey} from "../../testing/uiTestRig";
 import type {Component, Entity, EntityManager, World} from "../../core";
 import {Input} from "../../input/input";
 import {NO_MODIFIERS} from "../../input/inputEvent";
@@ -9,7 +9,6 @@ import {Children} from "../../translation/children";
 import {Parent} from "../../translation/parent";
 import {contextMenuOn, UiContextMenuKeys} from "./uiContextMenuKeys";
 import {UiEvents} from "../input/uiEvents";
-import {UiFocus} from "../input/uiFocus";
 import {UiFocusable} from "../input/uiFocusable";
 import {UI_INPUT_SYSTEMS} from "../input/uiInputSystems";
 import {UiInteractable} from "../input/uiInteractable";
@@ -58,11 +57,6 @@ describe("UiContextMenuKeys", () => {
         return entity;
     }
 
-    function focusOn(entity: Entity): void {
-        world.resources.getOrCreate(UiFocus).focus(entity);
-        world.step();
-    }
-
     beforeEach(() => {
         ({world, entityManager} = createUiTestWorld(UI_INPUT_SYSTEMS, SCREEN_WIDTH, SCREEN_HEIGHT));
         input = world.resources.getOrCreate(Input);
@@ -76,7 +70,7 @@ describe("UiContextMenuKeys", () => {
         const top = node("root", [], [list]);
         Object.assign(componentOf(entityManager, top, UiLayout), {paddingLeft: PADDING_LEFT, paddingTop: PADDING_TOP});
         world.step();
-        focusOn(item);
+        focusOn(world, item);
         const rect = componentOf(entityManager, item, UiRect);
         expect(frame(tapKey(Key.F10, SHIFT))).toEqual(["contextMenu list"]);
         const request = contextMenuOn(world.resources.get(UiEvents), list)!;
@@ -98,9 +92,9 @@ describe("UiContextMenuKeys", () => {
         const off = node("off", [interactable({click: true, disabled: true})], [field]);
         node("root", [], [editor, off]);
         world.step();
-        focusOn(editor);
+        focusOn(world, editor);
         expect(frame(tapKey(Key.F10, SHIFT))).toEqual(["keyDown editor"]);
-        focusOn(field);
+        focusOn(world, field);
         expect([frame(tapKey(Key.ContextMenu)), input.keyboardClaimed]).toEqual([[], false]);
     });
 
@@ -110,9 +104,9 @@ describe("UiContextMenuKeys", () => {
         const loose = entityManager.createEntity("loose", [new UiTextField()]);
         node("root", [], [row, loose]);
         world.step();
-        focusOn(nested);
+        focusOn(world, nested);
         expect(frame(tapKey(Key.F10, SHIFT))).toEqual(["contextMenu row"]);
-        focusOn(loose);
+        focusOn(world, loose);
         expect([frame(tapKey(Key.F10, SHIFT)), input.keyboardClaimed]).toEqual([[], true]);
     });
 
@@ -125,7 +119,7 @@ describe("UiContextMenuKeys", () => {
         const list = node("list", [interactable({click: true}), new UiFocusable()]);
         node("root", [], [list]);
         world.step();
-        focusOn(list);
+        focusOn(world, list);
         expect([frame(tapKey(Key.ContextMenu)), input.keyboardClaimed]).toEqual([[], true]);
         expect(frame(tapKey(Key.F10, SHIFT))).toEqual(["contextMenu list"]);
     });
@@ -135,7 +129,7 @@ describe("UiContextMenuKeys", () => {
         const list = node("list", [interactable({click: true, keys: true}), new UiFocusable()]);
         node("root", [], [list]);
         world.step();
-        focusOn(list);
+        focusOn(world, list);
         expect(frame(tapKey(Key.F10, SHIFT))).toEqual(["keyDown list"]);
     });
 });
