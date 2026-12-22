@@ -2,13 +2,13 @@ import {consoleMessagesDuring} from "../testing/consoleCapture";
 import {describe, expect, test} from "../testing/harness";
 import {registerBuiltinImageDecoders} from "../assets/image/builtinDecoders";
 import {MemoryPlatform} from "../testing/memoryPlatform";
+import {engineRegistry} from "../testing/engineRegistry";
 import {commandBufferOf, World} from "../core";
 import type {Entity} from "../core";
 import {LocalPosition} from "../translation/localPosition";
 import {Parent} from "../translation/parent";
 import {encodePpm} from "../assets/image/ppm";
 import {ComponentSchemaRegistry} from "./componentSchemaRegistry";
-import {registerEngineComponentSchemas} from "./engineComponentSchemas";
 import {EditorOnly} from "./editorOnly";
 import {FIRST_SCENE_ENTITY_ID, parseSceneDocument, SCENE_DOCUMENT_FORMAT, SCENE_DOCUMENT_VERSION} from "./sceneDocument";
 import type {SceneDocument, SceneFieldValues} from "./sceneDocument";
@@ -46,12 +46,6 @@ interface Setup {
     readonly world: World;
     readonly registry: ComponentSchemaRegistry;
     readonly scenes: SceneManager;
-}
-
-function engineRegistry(): ComponentSchemaRegistry {
-    const registry = new ComponentSchemaRegistry();
-    registerEngineComponentSchemas(registry);
-    return registry;
 }
 
 function setup(files: Readonly<Record<string, string | Uint8Array>> = {}, preload?: ScenePreload): Setup {

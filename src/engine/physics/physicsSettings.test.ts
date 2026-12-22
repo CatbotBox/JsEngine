@@ -1,6 +1,5 @@
 import {describe, expect, test} from "../testing/harness";
-import {MemoryPlatform} from "../testing/memoryPlatform";
-import {createSystems} from "../core/createSystems";
+import {newWorldWithPhysics} from "../testing/physicsTestRig";
 import {World} from "../core/world";
 import type {Entity} from "../core/entity";
 import {Quaternions} from "../math/quaternions";
@@ -10,7 +9,6 @@ import {LocalRotation} from "../translation/localRotation";
 import {AABBCollider} from "./aabbCollider";
 import {BoxCollider} from "./boxCollider";
 import {PhysicsSettings} from "./physicsSettings";
-import {PHYSICS_SYSTEMS} from "./physicsSystems";
 import {PhysicsWorld} from "./physicsWorld";
 import {SphereCollider} from "./sphereCollider";
 
@@ -19,12 +17,6 @@ const Z_AXIS = Vec.alloc3(0, 0, 1);
 const TURN_45_RAD = Math.PI / 4;
 const SMALL_HALVES = Vec.alloc3(0.2, 0.2, 0.2), NO_TURN = Vec.alloc4(0, 0, 0, 1);
 const IGNORE_Z = true, KEEP_Z = false;
-
-function newWorldWithPhysics(): World {
-    const world = new World({platform: new MemoryPlatform()});
-    createSystems(world, PHYSICS_SYSTEMS);
-    return world;
-}
 
 function withIgnoreZ(world: World, ignoreZ: boolean): World {
     world.resources.getOrCreate(PhysicsSettings).ignoreZ = ignoreZ;

@@ -7,15 +7,13 @@ import type {Entity} from "../core/entity";
 import {EntityQuery} from "../core/entityQuery";
 import {World} from "../core/world";
 import {consoleMessagesDuring} from "../testing/consoleCapture";
-import {HostCommandReader} from "../hostCommands/hostCommandReader";
+import {takePlayedAudioCommands} from "../testing/playedAudioCommands";
 import {HostCommands} from "../hostCommands/hostCommands";
 import type {FileSource} from "../platform/platform";
 import {AssetFiles} from "../project/assetFiles";
 import type {ProjectAssetFile, ProjectAssetFiles} from "../project/assetFiles";
 import {AudioClip} from "./audioClip";
 import {AudioClipFetchTask} from "./audioClipFetchTask";
-import {AUDIO_CHANNEL_NAME} from "./audioCommands";
-import {readAudioCommand} from "./audioCommandDecoding";
 import {AudioOneShot} from "./audioOneShot";
 import {AudioSource} from "./audioSource";
 import {AUDIO_SYSTEMS} from "./audioSystems";
@@ -103,23 +101,9 @@ function lazyAudioWorld(): LazyAudioWorld {
     return {world, player, files, assetFiles, hum: AudioClip.fromFile(HUM_PATH, files)};
 }
 
-function played(player: MemoryHostCommandPlayer): unknown[] {
-    const reader = new HostCommandReader(), commands: unknown[] = [];
-    for (const batch of player.batches) {
-        reader.reset(batch);
-        while (reader.next()) {
-            if (reader.channel !== AUDIO_CHANNEL_NAME) continue;
-            const command = readAudioCommand(reader);
-            commands.push(command.kind === "loadClip" ? {kind: command.kind, clip: command.clip, bytes: [...new Uint8Array(command.bytes)]} : command);
-        }
-    }
-    player.clear();
-    return commands;
-}
-
 function step({world, player}: LazyAudioWorld): unknown[] {
     world.step();
-    return played(player);
+    return takePlayedAudioCommands(player);
 }
 
 function play(voice: number, clip: number): object {
@@ -284,12 +268,12 @@ describe("AudioSystem with clips that are not loaded yet", () => {
         AudioOneShot.play(audio.world, audio.hum);
         step(audio);
         audio.world.stop();
-        played(audio.player);
+        takePlayedAudioCommands(audio.player);
         audio.files.arrive(HUM_PATH);
         audio.assetFiles.resolveAll();
         await settled();
         audio.world.resources.getOrCreate(HostCommands).playBack();
-        expect(played(audio.player)).toEqual([]);
+        expect(takePlayedAudioCommands(audio.player)).toEqual([]);
     });
 
     test("without AssetFiles an unreadable clip throws naming it", () => {

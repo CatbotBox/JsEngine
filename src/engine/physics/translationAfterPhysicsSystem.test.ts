@@ -1,5 +1,6 @@
 import {describe, expect, test} from "../testing/harness";
 import {MemoryPlatform} from "../testing/memoryPlatform";
+import {positionAt, TICKS_PER_SECOND, velocityOf} from "../testing/physicsTestRig";
 import {Component, ComponentType} from "../core/component";
 import {createSystems} from "../core/createSystems";
 import type {AverageStat} from "../datatypes";
@@ -38,7 +39,6 @@ import {SphereCollider} from "./sphereCollider";
 import {TranslationAfterPhysicsSystem} from "./translationAfterPhysicsSystem";
 import {MS_PER_SECOND} from "../math/units";
 
-const TICKS_PER_SECOND = 60;
 const TICK_MS = MS_PER_SECOND / TICKS_PER_SECOND;
 const FRAME_MS = 4;
 const HALF_TICK = 0.5;
@@ -119,20 +119,8 @@ function newWorld(world: World = new World({platform: new MemoryPlatform()})): W
     return world;
 }
 
-function velocityOf(x: number, y: number, z: number): Velocity {
-    const velocity = new Velocity();
-    velocity.xUnitsPerSecond = x;
-    velocity.yUnitsPerSecond = y;
-    velocity.zUnitsPerSecond = z;
-    return velocity;
-}
-
 function spawnFloor(world: World): Entity {
     return world.entityManager.createEntity("floor", [new LocalPosition(0, -FLOOR_HALF_THICKNESS_UNITS, 0), new AABBCollider(FLOOR_HALF_UNITS, FLOOR_HALF_THICKNESS_UNITS, FLOOR_HALF_UNITS)]);
-}
-
-function positionAt(world: World, entity: Entity): number[] {
-    return Vec.toArray(world.entityManager.getComponent<LocalPosition>(entity, LocalPosition)!.xyz);
 }
 
 function worldPositionAt(world: World, entity: Entity): number[] {

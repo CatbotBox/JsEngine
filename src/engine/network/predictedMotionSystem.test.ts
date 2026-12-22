@@ -1,10 +1,9 @@
 import {describe, expect, test} from "../testing/harness";
 import {MemoryPlatform} from "../testing/memoryPlatform";
+import {positionAt, rotationAt} from "../testing/physicsTestRig";
 import {createSystems} from "../core/createSystems";
-import type {Entity} from "../core/entity";
 import {NetworkRoles} from "../core/networkRoles";
 import {World} from "../core/world";
-import {Vec} from "../math/types/vec";
 import {AngularVelocity} from "../motion/angularVelocity";
 import {MovedByGameCode} from "../motion/externallyMoved";
 import {Velocity} from "../motion/velocity";
@@ -32,14 +31,6 @@ function spinningVelocity(): AngularVelocity {
     const angular = new AngularVelocity();
     angular.zRadiansPerSecond = SPIN_RADIANS_PER_SECOND;
     return angular;
-}
-
-function positionAt(world: World, entity: Entity): number[] {
-    return Vec.toArray(world.entityManager.getComponent<LocalPosition>(entity, LocalPosition)!.xyz);
-}
-
-function rotationAt(world: World, entity: Entity): number[] {
-    return Vec.toArray(world.entityManager.getComponent<LocalRotation>(entity, LocalRotation)!.xyzw);
 }
 
 describe("PredictedMotionSystem", () => {

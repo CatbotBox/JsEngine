@@ -1,6 +1,7 @@
 import {describe, expect, test} from "../testing/harness";
 import {registerBuiltinImageDecoders} from "../assets/image/builtinDecoders";
 import {MemoryPlatform} from "../testing/memoryPlatform";
+import {engineRegistry} from "../testing/engineRegistry";
 import {EaseCurve} from "../animation/easeCurve";
 import {easeCurveFileJson, easeCurveFileText} from "../animation/easeCurveFile";
 import {Ease} from "../animation/easing";
@@ -119,8 +120,6 @@ import {UiGrid} from "../ui/grid/uiGrid";
 import {UiTextArea} from "../ui/textArea/uiTextArea";
 import {UiLines} from "../ui/lines/uiLines";
 import {encodePpm} from "../assets/image/ppm";
-import {ComponentSchemaRegistry} from "./componentSchemaRegistry";
-import {registerEngineComponentSchemas} from "./engineComponentSchemas";
 import {PrefabInstance} from "./prefabInstance";
 import {SceneInstance} from "./sceneInstance";
 import {platformSceneAssetLoader} from "./sceneAssets";
@@ -190,12 +189,6 @@ function newWorld(platform: MemoryPlatform): World {
     world.getOrCreateSystem(TranslationSystemGroup);
     world.getOrCreateSystem(LocalToWorldSystem);
     return world;
-}
-
-function engineRegistry(): ComponentSchemaRegistry {
-    const registry = new ComponentSchemaRegistry();
-    registerEngineComponentSchemas(registry);
-    return registry;
 }
 
 function buildEveryComponentWorld(world: World, platform: MemoryPlatform): EveryComponentWorld {

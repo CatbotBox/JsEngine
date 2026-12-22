@@ -1,11 +1,11 @@
 import {describe, expect, test} from "../testing/harness";
+import {engineRegistry} from "../testing/engineRegistry";
 import {makeEntityHandle, NULL_ENTITY} from "../core/entity";
 import {Vec2, Vec3} from "../math/types/vec";
 import {ShaderSource} from "../rendering/shaderSource";
 import {TextColor} from "../rendering/textColor";
 import type {MeshLoadOptions} from "../rendering/3d/mesh";
 import {ComponentSchemaRegistry} from "./componentSchemaRegistry";
-import {registerEngineComponentSchemas} from "./engineComponentSchemas";
 import {structFields} from "./componentSchemaBuilder";
 import {createStructValue, defaultFieldValue} from "./fieldDefaults";
 import type {FieldSchema, FieldType, FieldTypeDefinition} from "./fieldSchema";
@@ -25,12 +25,6 @@ const SHADER_PATH = "shaders/glow.wgsl";
 const SHADER_CODE = "fn surface(input: SurfaceInput) -> vec4f { return input.lit; }";
 const KEYFRAME_SEPARATOR = " ";
 const ENGINE_REGISTRY = engineRegistry();
-
-function engineRegistry(): ComponentSchemaRegistry {
-    const registry = new ComponentSchemaRegistry();
-    registerEngineComponentSchemas(registry);
-    return registry;
-}
 
 class Range {
     public min = 0;
