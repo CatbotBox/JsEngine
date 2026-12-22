@@ -1456,7 +1456,7 @@
     {
       "id": 45,
       "name": "titleQuit",
-      "enabled": true,
+      "enabled": false,
       "components": {
         "Parent": {
           "entity": 42
@@ -1489,7 +1489,7 @@
           "entity": 40
         },
         "UiText": {
-          "text": "Up/Down: choose   Enter: select   Esc: quit",
+          "text": "Up/Down: choose   Enter: select",
           "alignX": "center",
           "foreground": "#9a8a78"
         },
