@@ -14,17 +14,19 @@ import {pressKey, releaseKey} from "../../src/engine/testing/keyPresses";
 import {MemoryHostCommandPlayer} from "../../src/engine/testing/memoryHostCommandPlayer";
 import {MemoryPlatform, MemoryTerminal} from "../../src/engine/testing/memoryPlatform";
 import {LocalPosition} from "../../src/engine/translation";
-import {UiFocus, UiInteractable, UiListSelection, UiNumberField, UiOffset, UiRect, UiSlider, UiText, UiTooltip} from "../../src/engine/ui";
+import {UiButton, UiFocus, UiInteractable, UiList, UiListSelection, UiNumberField, UiOffset, UiRect, UiScroll, UiSlider, UiText, UiTooltip} from "../../src/engine/ui";
 import {AnsiCellPresenter, nodePlatform} from "../../src/hosts/terminal";
 import {TerminalScreen} from "../support/terminalScreen";
 import {SHOPKEEPER_PROJECT, startCellsDemo} from "../support/demoProjects";
-import {Customer, ShelfItem, ShopDaySummary, ShopMenuAction, ShopMenuButton, ShopPauseMenu, ShopSalePopup, ShopTitle, ShopUi, ShopVolume, ShopVolumeSlider} from "../../demo/shopkeeper/scripts/components";
+import {Customer, ShelfItem, ShopDaySummary, ShopMenuAction, ShopMenuButton, ShopPauseMenu, ShopSalePopup, ShopTitle, ShopUi, ShopUpgradeButton, ShopVolume, ShopVolumeSlider} from "../../demo/shopkeeper/scripts/components";
+import {customersPerDayOf, highestPriceFactorOf, NO_EVENT, NO_ITEM, rollDay} from "../../demo/shopkeeper/scripts/shopEvents";
 import {SHOP_SCENE_FILE, TITLE_SCENE_FILE} from "../../demo/shopkeeper/scripts/shopFlow";
-import {openingAskOf} from "../../demo/shopkeeper/scripts/shopRules";
+import {openingAskOf, rollCustomer} from "../../demo/shopkeeper/scripts/shopRules";
 import {RUN_OPTIONS_DOCUMENT, SHOP_DOCUMENT, SHOP_RECORD_DOCUMENT, SHOP_RECORDS_DOCUMENT, VOLUMES_DOCUMENT} from "../../demo/shopkeeper/scripts/shopSave";
 import {EFFECTS_BUS} from "../../demo/shopkeeper/scripts/shopSounds";
+import {isItemUnlocked, shelfCapacityOf} from "../../demo/shopkeeper/scripts/shopUpgrades";
 import {ShopConfig, ShopPhase, ShopState} from "../../demo/shopkeeper/generated/config";
-import type {Difficulty, HintText} from "../../demo/shopkeeper/generated/config";
+import type {CustomerKind, DailyEvent, Difficulty, HintText, Upgrade} from "../../demo/shopkeeper/generated/config";
 
 const SEED = 20261209;
 const FRAME_MS = 1000 / 60;
@@ -105,6 +107,42 @@ const OLDER_SAVE_CUSTOMERS = 2;
 const OLDER_SAVE_SALES = 1;
 const OLDER_SAVE_EARNED_GOLD = 5;
 const OLDER_SAVE_LEDGER = ["Sold Bread: 5g (+3)."];
+const UPGRADE_FREE_SHOP_VERSION = 3;
+const HERBS_NAME = "Herbs";
+const SWORD_NAME = "Sword";
+const SPELLBOOK_NAME = "Spellbook";
+const NOBLE_NAME = "Noble";
+const ADVENTURER_NAME = "Adventurer";
+const HERB_SUPPLIER = "Herb supplier";
+const SMITHY_CONTRACT = "Smithy contract";
+const ARCANE_SUPPLIER = "Arcane supplier";
+const BIGGER_SHELVES = "Bigger shelves I";
+const SHOP_SIGN = "Shop sign";
+const PAINTED_SIGN = "Painted sign";
+const DISPLAY_RUG = "Display rug";
+const TEA_KETTLE = "Tea kettle";
+const QUIET_DAY = "Quiet day";
+const MARKET_DAY = "Market day";
+const RAINY_DAY = "Rainy day";
+const FESTIVAL = "Festival";
+const ADVENTURERS_IN_TOWN = "Adventurers in town";
+const SUPPLY_SHORTAGE = "Supply shortage";
+const UPGRADES_TITLE = "Spend on upgrades, or save for the deed:";
+const NOTHING_OWNED = "Owned: none yet";
+const NO_NOTICE = "";
+const NO_SCROLLBAR = 0;
+const NO_CHANGE = 0;
+const SOME = "Some";
+const RESTOCK_SOUND_FILE = "demo/shopkeeper/sounds/restock.wav";
+const SHORT_OF_GOLD = 10;
+const UPGRADE_BUDGET_GOLD = 150;
+const ROLLED_CUSTOMERS = 200;
+const ROLLED_DAYS = 200;
+const SECOND_DAY = 2;
+const FIRST_OWNED = 0;
+const PERCENT = 100;
+const FULL_PRICE = 1;
+const PRICE_FACTOR_TOLERANCE = 1e-9;
 
 function log(message: string) {
     process.stdout.write(message + "\n");
@@ -261,6 +299,10 @@ function setCustomer(shop: Shop, item: number, offerGold: number, highestPriceGo
     customer.patience = patience;
     shop.step(KEY_FRAMES);
     return customer;
+}
+
+function emptyShelf(shop: Shop, item: number): void {
+    shop.state().stock = shop.state().stock.map((count, index) => index === item ? EMPTY_SHELF : count);
 }
 
 function ask(shop: Shop, gold: number): void {
@@ -569,6 +611,288 @@ async function checkOlderSaves(): Promise<void> {
     older.world.stop();
 }
 
+function indexNamed(list: readonly {readonly name: string}[], name: string): number {
+    const index = list.findIndex(entry => entry.name === name);
+    if (index === NOT_LISTED) throw new Error(`no ${name} in the config`);
+    return index;
+}
+
+function upgradeOf(config: ShopConfig, name: string): Upgrade {
+    return config.upgrades[indexNamed(config.upgrades, name)];
+}
+
+function eventOfName(config: ShopConfig, name: string): DailyEvent {
+    return config.dailyEvents[indexNamed(config.dailyEvents, name)];
+}
+
+function upgradeRow(shop: Shop, name: string): Entity {
+    let found: Entity | undefined;
+    new EntityQuery(shop.world, [ShopUpgradeButton, UiText]).stream({read: {label: UiText}}, {includeEntity: true}).forEach(({entity, label}) => {
+        if (label.text.includes(` ${name}: `)) found = entity;
+    });
+    if (found === undefined) throw new Error(`no ${name} upgrade row`);
+    return found;
+}
+
+function focusedLabel(shop: Shop): string {
+    const focused = shop.world.resources.get(UiFocus).focused;
+    return shop.world.entityManager.exists(focused) ? shop.world.entityManager.getComponent<UiText>(focused, UiText)?.text ?? "" : "";
+}
+
+function stockRowCount(shop: Shop): number {
+    return component(shop, shop.shopUi().stock, UiList).rowCount;
+}
+
+function stateWith(state: ShopState, changes: Partial<ShopState>): ShopState {
+    return Object.assign(new ShopState(), state, changes);
+}
+
+function rolledCustomers(config: ShopConfig, state: ShopState): Customer[] {
+    const random = new Random(SEED);
+    return Array.from({length: ROLLED_CUSTOMERS}, () => {
+        const customer = new Customer();
+        rollCustomer(config, state, random, customer);
+        return customer;
+    });
+}
+
+function totalHighestPrice(customers: readonly Customer[]): number {
+    return customers.reduce((total, customer) => total + customer.highestPrice, NO_GOLD);
+}
+
+function sameVisitors(left: readonly Customer[], right: readonly Customer[]): boolean {
+    return left.every((customer, index) => customer.kind === right[index].kind && customer.item === right[index].item);
+}
+
+function percentOf(fraction: number): number {
+    return Math.round(fraction * PERCENT);
+}
+
+function upgradesSpentOn(config: ShopConfig, names: readonly string[]): number {
+    return names.reduce((total, name) => total + upgradeOf(config, name).cost, NO_GOLD);
+}
+
+function checkRolledDays(config: ShopConfig, state: ShopState): void {
+    const random = new Random(SEED), rainy = indexNamed(config.dailyEvents, RAINY_DAY), lantern = config.items[LANTERN].name;
+    const firstDay = stateWith(state, {day: FIRST_DAY});
+    rollDay(config, firstDay, random);
+    const rolledEvents = new Set<number>();
+    let rainyDemandsLantern = true, demandAndShortageUnlocked = true;
+    for (let rolledDay = 0; rolledDay < ROLLED_DAYS; rolledDay++) {
+        const day = stateWith(state, {day: SECOND_DAY});
+        rollDay(config, day, random);
+        rolledEvents.add(day.event);
+        if (day.event === rainy && day.demandItem !== LANTERN) rainyDemandsLantern = false;
+        const shortageSold = day.shortageItem === NO_ITEM || isItemUnlocked(config, state, day.shortageItem);
+        if (!isItemUnlocked(config, state, day.demandItem) || !shortageSold) demandAndShortageUnlocked = false;
+    }
+    expect(firstDay.event === NO_EVENT && firstDay.demandItem === NO_ITEM && firstDay.shortageItem === NO_ITEM, "day 1 has no daily event and no item in demand");
+    expect(rolledEvents.size === config.dailyEvents.length && !rolledEvents.has(NO_EVENT), `from day 2 every morning rolls one of the weighted daily events (${rolledEvents.size} of ${config.dailyEvents.length} seen)`);
+    expect(rainyDemandsLantern && demandAndShortageUnlocked, `a rainy day puts the ${lantern} in demand, and the item in demand and the short item are always ones the shop sells`);
+}
+
+function checkEventPrices(config: ShopConfig, state: ShopState): void {
+    const quiet = stateWith(state, {event: indexNamed(config.dailyEvents, QUIET_DAY), demandItem: NO_ITEM, shortageItem: NO_ITEM});
+    const festival = eventOfName(config, FESTIVAL), rug = upgradeOf(config, DISPLAY_RUG);
+    const quietCustomers = rolledCustomers(config, quiet);
+    const festivalCustomers = rolledCustomers(config, stateWith(quiet, {event: indexNamed(config.dailyEvents, FESTIVAL)}));
+    expect(sameVisitors(festivalCustomers, quietCustomers) && festivalCustomers.every((customer, index) => customer.highestPrice >= quietCustomers[index].highestPrice)
+        && totalHighestPrice(festivalCustomers) > totalHighestPrice(quietCustomers), `a festival raises what the same customers will pay (${totalHighestPrice(quietCustomers)}g to ${totalHighestPrice(festivalCustomers)}g in all)`);
+    const demandCustomers = rolledCustomers(config, stateWith(quiet, {demandItem: POTION}));
+    expect(sameVisitors(demandCustomers, quietCustomers) && demandCustomers.every((customer, index) => customer.item === POTION ? customer.highestPrice >= quietCustomers[index].highestPrice : customer.highestPrice === quietCustomers[index].highestPrice)
+        && demandCustomers.some((customer, index) => customer.item === POTION && customer.highestPrice > quietCustomers[index].highestPrice), "the item in demand fetches more, and only that item");
+    const adventurer = indexNamed(config.customerKinds, ADVENTURER_NAME);
+    const adventurersIn = (customers: readonly Customer[]) => customers.filter(customer => customer.kind === adventurer).length;
+    const crowdCustomers = rolledCustomers(config, stateWith(quiet, {event: indexNamed(config.dailyEvents, ADVENTURERS_IN_TOWN)}));
+    expect(adventurersIn(crowdCustomers) > adventurersIn(quietCustomers), `adventurers in town brings more adventurers (${adventurersIn(quietCustomers)} to ${adventurersIn(crowdCustomers)})`);
+    const composed = stateWith(quiet, {upgrades: [...state.upgrades, DISPLAY_RUG], event: indexNamed(config.dailyEvents, FESTIVAL), demandItem: POTION});
+    expect(Math.abs(highestPriceFactorOf(config, composed, POTION) - (FULL_PRICE + rug.effect.highestPriceFraction + festival.highestPriceFraction + config.demandPriceFraction)) < PRICE_FACTOR_TOLERANCE,
+        "the Display rug, a festival and the item in demand add up");
+}
+
+function highestOfferOf(config: ShopConfig, state: ShopState, item: number, kind: CustomerKind): number {
+    const festival = stateWith(state, {event: indexNamed(config.dailyEvents, FESTIVAL), demandItem: item});
+    return Math.round(config.items[item].price * highestPriceFactorOf(config, festival, item) * kind.limitFraction.highest);
+}
+
+function checkEveryUpgradeOwned(shop: Shop, config: ShopConfig): void {
+    shop.tap(Key.Enter);
+    shop.state().upgrades = config.upgrades.map(upgrade => upgrade.name);
+    expect(shop.waitFor(ShopPhase.Haggling), "a customer visits the shop with every upgrade");
+    const capacity = shelfCapacityOf(config, shop.state());
+    shop.state().stock = config.items.map(() => capacity);
+    shop.step(SETTLE_FRAMES);
+    expect(config.items.every(item => shop.screen.text().includes(`${item.name}  ${capacity}/${capacity}  buy `)) && component(shop, shop.shopUi().stock, UiScroll).verticalTrackLength === NO_SCROLLBAR,
+        `the Stock list shows all ${config.items.length} items at once, with no scrollbar`);
+    const cutLines: string[] = [];
+    config.customerKinds.forEach((kind, kindIndex) => {
+        for (const name of kind.wants) {
+            const item = indexNamed(config.items, name), offer = highestOfferOf(config, shop.state(), item, kind);
+            shop.customer()!.kind = kindIndex;
+            setCustomer(shop, item, offer, offer, TWO_TRIES);
+            const line = `${kind.name}: "${config.items[item].article} ${name} for ${offer}g, please."`;
+            if (!shop.screen.text().includes(line)) cutLines.push(line);
+        }
+    });
+    expect(cutLines.length === 0 && config.items[indexNamed(config.items, HERBS_NAME)].article === SOME && config.items[BREAD].article === SOME,
+        `every customer's opening line fits the dialogue with the item's article, "${SOME} ${HERBS_NAME}" among them (${cutLines.join(", ")})`);
+}
+
+async function checkUpgradesAndEvents(): Promise<void> {
+    const store = new MemorySaveDataStore(), audio = new MemoryHostCommandPlayer();
+    const shop = await openGame(store, audio);
+    const config = shop.world.resources.get(ShopConfig), normal = difficultyNamed(config, NORMAL_NAME);
+    const herbs = indexNamed(config.items, HERBS_NAME), sword = indexNamed(config.items, SWORD_NAME), spellbook = indexNamed(config.items, SPELLBOOK_NAME);
+    const noble = indexNamed(config.customerKinds, NOBLE_NAME);
+    const kettle = upgradeOf(config, TEA_KETTLE), sign = upgradeOf(config, SHOP_SIGN), shelves = upgradeOf(config, BIGGER_SHELVES);
+    shop.step(SETTLE_FRAMES);
+    shop.tap(Key.Enter);
+    expect(await shop.enterScene(SHOP_SCENE_FILE) && shop.waitFor(ShopPhase.Haggling), "New shop opens a fresh shop for the upgrade checks");
+    const startingItems = config.items.flatMap((item, index) => item.requires === undefined ? [index] : []);
+    expect(startingItems.every(item => shop.state().stock[item] > EMPTY_SHELF) && stockRowCount(shop) === startingItems.length && !shop.screen.text().includes(HERBS_NAME),
+        "a new shop has one or more of every starting item and lists only those in Stock");
+    const lockedCustomers = rolledCustomers(config, shop.state());
+    expect(!lockedCustomers.some(customer => [herbs, sword, spellbook].includes(customer.item)) && !lockedCustomers.some(customer => customer.kind === noble),
+        "before any upgrade no customer wants a locked item and no noble visits");
+
+    refuseUntil(shop, ShopPhase.DayOver);
+    const summary = new EntityQuery(shop.world, [ShopDaySummary]).getSingleton({summary: ShopDaySummary}).summary;
+    const evening = shop.screen.text(), feedback = component(shop, summary.feedback, UiText);
+    expect(feedback.text === NO_NOTICE && shop.state().message === `Paid ${normal.rent.firstDayGold}g rent.`, "the evening opens with an empty feedback line, and the rent paid shows in the message strip alone");
+    const openUpgrades = config.upgrades.filter(upgrade => upgrade.requires === undefined), lockedUpgrades = config.upgrades.filter(upgrade => upgrade.requires !== undefined);
+    expect(evening.includes(UPGRADES_TITLE) && openUpgrades.every(upgrade => evening.includes(`${upgrade.cost}g  ${upgrade.name}: ${upgrade.description}`))
+        && lockedUpgrades.every(upgrade => !evening.includes(` ${upgrade.name}: `)) && evening.includes(NOTHING_OWNED),
+        "the evening lists the upgrades that need no other upgrade with their price and effect, and nothing owned yet, at 80x24");
+
+    shop.state().gold = SHORT_OF_GOLD;
+    shop.step(KEY_FRAMES);
+    const kettleRow = upgradeRow(shop, TEA_KETTLE);
+    const dimmed = component(shop, kettleRow, UiButton).foreground === component(shop, kettleRow, ShopUpgradeButton).unaffordableForeground;
+    shop.tap(Key.Up);
+    const upFromNextDay = focusedLabel(shop);
+    shop.tap(Key.Enter);
+    expect(upFromNextDay.includes(` ${TEA_KETTLE}: `), `Up from Open the next day reaches the last upgrade (${upFromNextDay.trim()})`);
+    expect(dimmed && shop.state().gold === SHORT_OF_GOLD && shop.state().upgrades.length === 0 && feedback.text === `Not enough gold for ${TEA_KETTLE} (${kettle.cost}g).` && shop.screen.text().includes(feedback.text),
+        "an upgrade the shop cannot afford is dimmed, and Enter on it says there is not enough gold and buys nothing");
+
+    shop.state().gold = UPGRADE_BUDGET_GOLD;
+    shop.tap(Key.Enter);
+    expect(shop.state().upgrades.join() === TEA_KETTLE && shop.state().gold === UPGRADE_BUDGET_GOLD - kettle.cost && shop.state().ledger.at(-1) === `Bought ${TEA_KETTLE} for ${kettle.cost}g.`
+        && feedback.text === shop.state().ledger.at(-1) && playsOf(audio, RESTOCK_SOUND_FILE) === 1, "Enter buys the focused upgrade: the gold goes down, the ledger and the feedback line record it and the restock sound plays");
+    expect(focusedLabel(shop).includes(` ${DISPLAY_RUG}: `), "buying the last upgrade in the list moves the focus to the new last one");
+    shop.tap(Key.Up);
+    shop.tap(Key.Enter);
+    expect(shop.state().upgrades.includes(SHOP_SIGN) && shop.screen.text().includes(` ${PAINTED_SIGN}: `), "Up and Enter buy the Shop sign, and the Painted sign that requires it is offered");
+    shop.tapPad(GamepadButton.DPadUp);
+    shop.tapPad(GamepadButton.South);
+    const afterPad = [TEA_KETTLE, SHOP_SIGN, BIGGER_SHELVES];
+    expect(shop.state().upgrades.join() === afterPad.join() && shop.state().gold === UPGRADE_BUDGET_GOLD - upgradesSpentOn(config, afterPad), "the D-pad and South buy one upgrade");
+    tapOn(shop, upgradeRow(shop, HERB_SUPPLIER));
+    expect(!shop.screen.text().includes(` ${ARCANE_SUPPLIER}: `), `the ${ARCANE_SUPPLIER} is not offered before the ${SMITHY_CONTRACT}`);
+    shop.click(upgradeRow(shop, SMITHY_CONTRACT));
+    const bought = [...afterPad, HERB_SUPPLIER, SMITHY_CONTRACT], owned = config.upgrades.filter(upgrade => bought.includes(upgrade.name)).map(upgrade => upgrade.name);
+    expect(shop.state().upgrades.join() === bought.join() && shop.state().gold === UPGRADE_BUDGET_GOLD - upgradesSpentOn(config, bought) && shop.screen.text().includes(` ${ARCANE_SUPPLIER}: `),
+        "a tap and a click buy upgrades too, and the Smithy contract offers the Arcane supplier");
+    expect(component(shop, summary.owned, UiText).text === `Owned: ${owned.join(", ")}` && shop.screen.text().includes(`Owned: ${owned[FIRST_OWNED]}`) && playsOf(audio, RESTOCK_SOUND_FILE) === bought.length,
+        "the evening shows the upgrades owned and every purchase plays the restock sound");
+
+    const upgraded = shop.state();
+    expect(shelfCapacityOf(config, upgraded) === config.shelfCapacity + shelves.effect.shelfSpace && customersPerDayOf(config, upgraded) === normal.customersPerDay + sign.effect.customersPerDay,
+        "Bigger shelves add shelf space and the Shop sign adds a customer a day");
+    const unlockedCustomers = rolledCustomers(config, upgraded);
+    const withoutKettle = rolledCustomers(config, stateWith(upgraded, {upgrades: upgraded.upgrades.filter(name => name !== TEA_KETTLE)}));
+    expect(sameVisitors(unlockedCustomers, withoutKettle) && unlockedCustomers.every((customer, index) => customer.patience === withoutKettle[index].patience + kettle.effect.patience),
+        "the Tea kettle gives every customer more patience");
+    expect(unlockedCustomers.some(customer => customer.item === herbs) && unlockedCustomers.some(customer => customer.item === sword) && !unlockedCustomers.some(customer => customer.item === spellbook)
+        && unlockedCustomers.some(customer => customer.kind === noble), "customers now want Herbs and Swords and nobles visit, but nobody wants a Spellbook before the Arcane supplier");
+
+    await shop.world.resources.get(SaveData).flush();
+    const savedEvening = storedData(store, SHOP_DOCUMENT.key) as {upgrades?: string[]; evening?: boolean};
+    expect(storedVersion(store, SHOP_DOCUMENT.key) === SHOP_DOCUMENT.version && savedEvening.evening === true && savedEvening.upgrades?.join() === bought.join(), "the save holds the upgrades and the open evening");
+    const goldAfterUpgrades = shop.state().gold, customersServed = shop.state().customersServed;
+    shop.world.stop();
+
+    const reopenedEvening = await openGame(store);
+    reopenedEvening.step(SETTLE_FRAMES);
+    reopenedEvening.tap(Key.Enter);
+    expect(await reopenedEvening.enterScene(SHOP_SCENE_FILE) && reopenedEvening.state().phase === ShopPhase.DayOver && reopenedEvening.state().upgrades.join() === bought.join()
+        && reopenedEvening.state().gold === goldAfterUpgrades && customersServed < customersPerDayOf(config, reopenedEvening.state()),
+        "Continue reopens a shop saved in the evening on the evening panel with its upgrades, though the Shop sign means one more customer a day");
+    expect(reopenedEvening.screen.text().includes(` ${ARCANE_SUPPLIER}: `) && reopenedEvening.screen.text().includes(`Owned: ${owned[FIRST_OWNED]}`), "the reopened evening offers the next upgrades and shows the owned ones");
+    reopenedEvening.tap(Key.Enter);
+    reopenedEvening.step(SETTLE_FRAMES);
+    const rolled = reopenedEvening.state(), rolledEvent = config.dailyEvents[rolled.event], todayEvent = component(reopenedEvening, reopenedEvening.shopUi().todayEvent, UiText).text;
+    expect(rolled.day === SECOND_DAY && rolledEvent !== undefined && rolled.demandItem !== NO_ITEM && todayEvent === rolledEvent.name && reopenedEvening.screen.text().includes(rolledEvent.name)
+        && reopenedEvening.screen.text().includes(`Wanted: ${config.items[rolled.demandItem].name} +${percentOf(config.demandPriceFraction)}%`),
+        `day 2 rolls a daily event and an item in demand, and the HUD names both at 80x24 (${rolledEvent?.name})`);
+    const capacity = shelfCapacityOf(config, rolled);
+    expect(stockRowCount(reopenedEvening) === startingItems.length + [herbs, sword].length && reopenedEvening.screen.text().includes(`${HERBS_NAME}  ${rolled.stock[herbs]}/${capacity}`)
+        && reopenedEvening.screen.text().includes(`${SWORD_NAME}  ${rolled.stock[sword]}/${capacity}`), "the Stock list adds the unlocked Herbs and Swords and shows the bigger shelves");
+    const rolledDay = {event: rolled.event, demandItem: rolled.demandItem, shortageItem: rolled.shortageItem};
+    await reopenedEvening.world.resources.get(SaveData).flush();
+    reopenedEvening.world.stop();
+
+    const day = await openGame(store);
+    day.step(SETTLE_FRAMES);
+    day.tap(Key.Enter);
+    expect(await day.enterScene(SHOP_SCENE_FILE) && day.state().day === SECOND_DAY && day.state().phase !== ShopPhase.DayOver && day.state().event === rolledDay.event
+        && day.state().demandItem === rolledDay.demandItem && day.state().shortageItem === rolledDay.shortageItem && day.state().upgrades.join() === bought.join(),
+        "Continue restores the day's event, its item in demand, its short item and the upgrades");
+
+    const shortage = eventOfName(config, SUPPLY_SHORTAGE), shortCost = Math.round(config.items[POTION].cost * (FULL_PRICE + shortage.shortageCostFraction));
+    Object.assign(day.state(), {event: indexNamed(config.dailyEvents, SUPPLY_SHORTAGE), demandItem: NO_ITEM, shortageItem: POTION});
+    day.step(KEY_FRAMES);
+    const goldBeforeShortBuy = day.state().gold, potionsBeforeShortBuy = day.state().stock[POTION];
+    const listsShortCost = day.screen.text().includes(`Potion  ${potionsBeforeShortBuy}/${capacity}  buy ${shortCost}g`);
+    day.tap(Key.Down);
+    day.tap(Key.B);
+    expect(listsShortCost && shortCost > config.items[POTION].cost && day.state().gold === goldBeforeShortBuy - shortCost && day.state().ledger.at(-1) === `Bought Potion for ${shortCost}g.`,
+        `a supply shortage raises the short item's restock cost in the Stock list and at the till (${shortCost}g)`);
+    expect(day.screen.text().includes(`Restock Potion +${percentOf(shortage.shortageCostFraction)}%`), "the HUD names the short item");
+
+    const customerText = () => component(day, day.shopUi().customer, UiText).text;
+    Object.assign(day.state(), {event: indexNamed(config.dailyEvents, RAINY_DAY), shortageItem: NO_ITEM});
+    day.step(KEY_FRAMES);
+    const rainyCustomers = normal.customersPerDay + sign.effect.customersPerDay + eventOfName(config, RAINY_DAY).customersPerDay, rainyHud = customerText();
+    const marketCustomers = normal.customersPerDay + sign.effect.customersPerDay + eventOfName(config, MARKET_DAY).customersPerDay;
+    Object.assign(day.state(), {event: indexNamed(config.dailyEvents, MARKET_DAY)});
+    day.step(KEY_FRAMES);
+    const marketHud = customerText();
+    expect(rainyHud.endsWith(`/${rainyCustomers}`) && marketHud.endsWith(`/${marketCustomers}`), `a rainy day and a market day change the customers due today on the HUD (${rainyHud}, ${marketHud})`);
+    refuseUntil(day, ShopPhase.DayOver);
+    expect(day.state().customersServed === marketCustomers && day.screen.text().includes(`Today: ${MARKET_DAY}`), "a market day brings its extra customers before the shop closes, and the evening names the day");
+
+    checkEveryUpgradeOwned(day, config);
+    checkEventPrices(config, day.state());
+    checkRolledDays(config, day.state());
+    expect(customersPerDayOf(config, stateWith(day.state(), {upgrades: [], event: NO_EVENT})) === normal.customersPerDay, "with no upgrade and no event the day keeps the difficulty's customers");
+    day.world.stop();
+}
+
+async function checkSaveBeforeUpgrades(): Promise<void> {
+    const store = new MemorySaveDataStore([
+        [SHOP_DOCUMENT.key, saveDocumentText(UPGRADE_FREE_SHOP_VERSION, {
+            difficulty: NORMAL_NAME, day: OLDER_SAVE_DAY, gold: OLDER_SAVE_GOLD, stock: OLDER_SAVE_STOCK, customersServed: ORIGINAL_CUSTOMERS_PER_DAY,
+            salesToday: OLDER_SAVE_SALES, earnedToday: OLDER_SAVE_EARNED_GOLD, spentToday: NO_GOLD, rentPaid: FIRST_RENT_GOLD, ledger: OLDER_SAVE_LEDGER,
+        })],
+    ]);
+    const older = await openGame(store);
+    const config = older.world.resources.get(ShopConfig);
+    older.step(SETTLE_FRAMES);
+    older.tap(Key.Enter);
+    const continued = await older.enterScene(SHOP_SCENE_FILE);
+    const newItemsEmpty = config.items.every((item, index) => older.state().stock[index] === (OLDER_SAVE_STOCK[index] ?? EMPTY_SHELF));
+    expect(continued && older.state().phase === ShopPhase.DayOver && older.state().day === OLDER_SAVE_DAY && older.state().gold === OLDER_SAVE_GOLD && newItemsEmpty
+        && older.state().upgrades.length === 0 && older.state().event === NO_EVENT && older.state().demandItem === NO_ITEM && older.state().shortageItem === NO_ITEM,
+        "a shop saved before upgrades continues on its finished day's evening with no upgrades, no event and empty shelves for the new items");
+    expect(older.screen.text().includes(UPGRADES_TITLE) && older.screen.text().includes(NOTHING_OWNED), "its evening offers the upgrades");
+    older.tap(Key.Enter);
+    await older.world.resources.get(SaveData).flush();
+    expect(older.state().day === OLDER_SAVE_DAY + 1 && older.state().event !== NO_EVENT && storedVersion(store, SHOP_DOCUMENT.key) === SHOP_DOCUMENT.version,
+        "its next day rolls an event and the shop is saved in the new version");
+    older.world.stop();
+}
+
 function showsEveryLine(shop: Shop, text: string): boolean {
     const screen = shop.screen.text();
     return text.split(LINE_BREAK).every(line => screen.includes(line));
@@ -583,6 +907,42 @@ function checkHintLines(config: ShopConfig): void {
         .filter(([, hint]) => lineCountOf(hint.pad) !== lineCountOf(hint.keys) || lineCountOf(hint.touch) !== lineCountOf(hint.keys))
         .map(([name]) => name);
     expect(uneven.length === 0, `every hint has as many lines for keys, pad and touch, so a device switch never moves the layout (${uneven.join(", ")})`);
+}
+
+function chainOf(config: ShopConfig, upgrade: Upgrade): string[] {
+    return upgrade.requires === undefined ? [upgrade.name] : [...chainOf(config, upgradeOf(config, upgrade.requires)), upgrade.name];
+}
+
+function customersPhrase(change: number): string {
+    return `${Math.abs(change)} ${change > NO_CHANGE ? "more" : "fewer"} customer${Math.abs(change) === 1 ? "" : "s"}`;
+}
+
+function upgradePhrases(config: ShopConfig, state: ShopState, upgrade: Upgrade): string[] {
+    const effect = upgrade.effect, phrases = config.items.filter(item => item.requires === upgrade.name).map(item => `sell ${item.name}`);
+    for (const item of config.items) if (item.requires === upgrade.name) phrases.push(`(buy ${item.cost}g, list price ${item.price}g)`);
+    for (const kind of config.customerKinds) if (kind.requires === upgrade.name) phrases.push(`${kind.name.toLowerCase()}s visit`);
+    if (effect.shelfSpace !== NO_CHANGE) phrases.push(`shelves hold ${shelfCapacityOf(config, stateWith(state, {upgrades: chainOf(config, upgrade)}))} of each item`);
+    if (effect.customersPerDay !== NO_CHANGE) phrases.push(`${customersPhrase(effect.customersPerDay)} a day`);
+    if (effect.highestPriceFraction !== NO_CHANGE) phrases.push(`${percentOf(effect.highestPriceFraction)}% more`);
+    if (effect.patience !== NO_CHANGE) phrases.push(`${effect.patience} more patience`);
+    return phrases;
+}
+
+function eventPhrases(event: DailyEvent): string[] {
+    const phrases = event.customersPerDay === NO_CHANGE ? [] : [customersPhrase(event.customersPerDay)];
+    if (event.highestPriceFraction !== NO_CHANGE) phrases.push(`${percentOf(event.highestPriceFraction)}% more`);
+    return phrases;
+}
+
+function checkQuotedNumbers(config: ShopConfig, state: ShopState): void {
+    const wrong = [
+        ...config.upgrades.filter(upgrade => {
+            const phrases = upgradePhrases(config, state, upgrade);
+            return phrases.length === 0 || !phrases.every(phrase => upgrade.description.includes(phrase));
+        }),
+        ...config.dailyEvents.filter(event => !eventPhrases(event).every(phrase => event.description.includes(phrase))),
+    ].map(described => `${described.name}: ${described.description}`);
+    expect(wrong.length === 0, `the upgrade and event descriptions quote the configured prices, counts and percentages (${wrong.join("; ")})`);
 }
 
 function checkHaggleHints(shop: Shop, config: ShopConfig): void {
@@ -617,6 +977,7 @@ async function main(): Promise<void> {
         && normal.deedGold === ORIGINAL_DEED_GOLD && normal.customersPerDay === ORIGINAL_CUSTOMERS_PER_DAY, "Normal keeps the original tuning");
 
     checkHintLines(config);
+    checkQuotedNumbers(config, shop.state());
     await checkTitleAndNewShop(shop, store, config);
     checkPause(shop, config);
     await checkVolumes(shop, store);
@@ -682,6 +1043,8 @@ async function main(): Promise<void> {
     expect(shop.state().stock[POTION] === EMPTY_SHELF && shop.state().ledger.at(-1)!.startsWith(`Sold Potion: ${BARGAIN_LIMIT_GOLD}g`), "the bargain hunter buys at their limit");
 
     expect(shop.waitFor(ShopPhase.Haggling), "the next customer arrives");
+    expect(shop.state().stock[LANTERN] > EMPTY_SHELF, "the shop opens with a Lantern on the shelf");
+    emptyShelf(shop, LANTERN);
     setCustomer(shop, LANTERN, LOW_OFFER_GOLD, HIGHEST_PRICE_GOLD, TWO_TRIES);
     expect(component(shop, shop.shopUi().sellButton, UiInteractable).disabled && component(shop, shop.shopUi().askMoreButton, UiInteractable).disabled, "selling and stepping the ask are disabled when the shelf is empty");
     shop.tap(Key.S);
@@ -742,9 +1105,9 @@ async function main(): Promise<void> {
     const daySummary = new EntityQuery(shop.world, [ShopDaySummary]).getSingleton({summary: ShopDaySummary}).summary;
     const summaryFocus = shop.world.resources.get(UiFocus);
     expect(summaryFocus.focused === daySummary.button && summaryFocus.focusVisible, "the day summary opens with its first button highlighted, like the pause menu");
-    const summaryKeysHint = showsEveryLine(shop, config.hints.daySummary.keys);
+    const summaryKeysHint = showsEveryLine(shop, config.hints.evening.keys);
     shop.tapPad(GamepadButton.LeftBumper);
-    expect(summaryKeysHint && showsEveryLine(shop, config.hints.daySummary.pad), "the day summary hint follows the last device");
+    expect(summaryKeysHint && showsEveryLine(shop, config.hints.evening.pad), "the evening hint follows the last device");
     shop.tap(Key.Right);
     shop.tap(Key.Enter);
     expect(await shop.enterScene(TITLE_SCENE_FILE) && shop.state().phase === ShopPhase.Title && shop.screen.text().includes("Continue"), "Right and Enter on the day summary go back to the title, which offers Continue");
@@ -808,6 +1171,8 @@ async function main(): Promise<void> {
 
     await checkDifficultyChoice();
     await checkOlderSaves();
+    await checkUpgradesAndEvents();
+    await checkSaveBeforeUpgrades();
 
     if (failures > 0) {
         log(`${failures} shopkeeper check(s) failed`);

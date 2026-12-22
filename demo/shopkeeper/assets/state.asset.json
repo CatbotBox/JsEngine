@@ -19,9 +19,16 @@
     "spentToday": "integer",
     "rentPaid": "integer",
     "message": "string",
+    "upgradeNotice": "string",
     "ledger": [
       "string"
     ],
+    "upgrades": [
+      "string"
+    ],
+    "event": "integer",
+    "demandItem": "integer",
+    "shortageItem": "integer",
     "bestDays": "integer",
     "recordRank": "integer",
     "paused": "boolean"
@@ -35,6 +42,9 @@
       2,
       3,
       1,
+      1,
+      0,
+      0,
       0
     ],
     "customersServed": 0,
@@ -43,7 +53,12 @@
     "spentToday": 0,
     "rentPaid": 0,
     "message": "The shop is open. Haggle well: rent is due at closing.",
+    "upgradeNotice": "",
     "ledger": [],
+    "upgrades": [],
+    "event": -1,
+    "demandItem": -1,
+    "shortageItem": -1,
     "bestDays": 0,
     "recordRank": -1,
     "paused": false

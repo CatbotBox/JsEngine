@@ -21,7 +21,12 @@
           "title": 3,
           "text": 4,
           "button": 5,
-          "backButton": 7
+          "backButton": 7,
+          "upgrades": 10,
+          "upgradesTitle": 11,
+          "owned": 18,
+          "feedback": 19,
+          "hint": 8
         }
       }
     },
@@ -68,6 +73,254 @@
           "foreground": {
             "palette": 15
           }
+        }
+      }
+    },
+    {
+      "id": 10,
+      "name": "daySummaryUpgrades",
+      "enabled": false,
+      "components": {
+        "Parent": {
+          "entity": 2
+        },
+        "UiLayout": {
+          "direction": "column",
+          "align": "stretch"
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 70
+        }
+      }
+    },
+    {
+      "id": 11,
+      "name": "daySummaryUpgradesTitle",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 10
+        },
+        "UiText": {
+          "text": "",
+          "foreground": "#c8b49a"
+        }
+      }
+    },
+    {
+      "id": 12,
+      "name": "daySummaryUpgrade0",
+      "enabled": false,
+      "components": {
+        "Parent": {
+          "entity": 10
+        },
+        "UiText": {
+          "text": "",
+          "overflow": "ellipsis"
+        },
+        "UiButton": {
+          "background": "#3a2c24",
+          "hoveredBackground": "#5a4232",
+          "pressedBackground": "#a06a30",
+          "focusedBackground": "#8a5a2a",
+          "disabledBackground": "#261c17",
+          "disabledForeground": "#6a5a4c",
+          "border": "none",
+          "paddingY": 0
+        },
+        "ShopButton": {
+          "action": "BuyUpgrade"
+        },
+        "ShopUpgradeButton": {
+          "slot": 0,
+          "unaffordableForeground": "#7a6a5c"
+        }
+      }
+    },
+    {
+      "id": 13,
+      "name": "daySummaryUpgrade1",
+      "enabled": false,
+      "components": {
+        "Parent": {
+          "entity": 10
+        },
+        "UiText": {
+          "text": "",
+          "overflow": "ellipsis"
+        },
+        "UiButton": {
+          "background": "#3a2c24",
+          "hoveredBackground": "#5a4232",
+          "pressedBackground": "#a06a30",
+          "focusedBackground": "#8a5a2a",
+          "disabledBackground": "#261c17",
+          "disabledForeground": "#6a5a4c",
+          "border": "none",
+          "paddingY": 0
+        },
+        "ShopButton": {
+          "action": "BuyUpgrade"
+        },
+        "ShopUpgradeButton": {
+          "slot": 1,
+          "unaffordableForeground": "#7a6a5c"
+        }
+      }
+    },
+    {
+      "id": 14,
+      "name": "daySummaryUpgrade2",
+      "enabled": false,
+      "components": {
+        "Parent": {
+          "entity": 10
+        },
+        "UiText": {
+          "text": "",
+          "overflow": "ellipsis"
+        },
+        "UiButton": {
+          "background": "#3a2c24",
+          "hoveredBackground": "#5a4232",
+          "pressedBackground": "#a06a30",
+          "focusedBackground": "#8a5a2a",
+          "disabledBackground": "#261c17",
+          "disabledForeground": "#6a5a4c",
+          "border": "none",
+          "paddingY": 0
+        },
+        "ShopButton": {
+          "action": "BuyUpgrade"
+        },
+        "ShopUpgradeButton": {
+          "slot": 2,
+          "unaffordableForeground": "#7a6a5c"
+        }
+      }
+    },
+    {
+      "id": 15,
+      "name": "daySummaryUpgrade3",
+      "enabled": false,
+      "components": {
+        "Parent": {
+          "entity": 10
+        },
+        "UiText": {
+          "text": "",
+          "overflow": "ellipsis"
+        },
+        "UiButton": {
+          "background": "#3a2c24",
+          "hoveredBackground": "#5a4232",
+          "pressedBackground": "#a06a30",
+          "focusedBackground": "#8a5a2a",
+          "disabledBackground": "#261c17",
+          "disabledForeground": "#6a5a4c",
+          "border": "none",
+          "paddingY": 0
+        },
+        "ShopButton": {
+          "action": "BuyUpgrade"
+        },
+        "ShopUpgradeButton": {
+          "slot": 3,
+          "unaffordableForeground": "#7a6a5c"
+        }
+      }
+    },
+    {
+      "id": 16,
+      "name": "daySummaryUpgrade4",
+      "enabled": false,
+      "components": {
+        "Parent": {
+          "entity": 10
+        },
+        "UiText": {
+          "text": "",
+          "overflow": "ellipsis"
+        },
+        "UiButton": {
+          "background": "#3a2c24",
+          "hoveredBackground": "#5a4232",
+          "pressedBackground": "#a06a30",
+          "focusedBackground": "#8a5a2a",
+          "disabledBackground": "#261c17",
+          "disabledForeground": "#6a5a4c",
+          "border": "none",
+          "paddingY": 0
+        },
+        "ShopButton": {
+          "action": "BuyUpgrade"
+        },
+        "ShopUpgradeButton": {
+          "slot": 4,
+          "unaffordableForeground": "#7a6a5c"
+        }
+      }
+    },
+    {
+      "id": 17,
+      "name": "daySummaryUpgrade5",
+      "enabled": false,
+      "components": {
+        "Parent": {
+          "entity": 10
+        },
+        "UiText": {
+          "text": "",
+          "overflow": "ellipsis"
+        },
+        "UiButton": {
+          "background": "#3a2c24",
+          "hoveredBackground": "#5a4232",
+          "pressedBackground": "#a06a30",
+          "focusedBackground": "#8a5a2a",
+          "disabledBackground": "#261c17",
+          "disabledForeground": "#6a5a4c",
+          "border": "none",
+          "paddingY": 0
+        },
+        "ShopButton": {
+          "action": "BuyUpgrade"
+        },
+        "ShopUpgradeButton": {
+          "slot": 5,
+          "unaffordableForeground": "#7a6a5c"
+        }
+      }
+    },
+    {
+      "id": 18,
+      "name": "daySummaryOwned",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 10
+        },
+        "UiText": {
+          "text": "",
+          "foreground": "#9a8a78",
+          "wrap": "word"
+        }
+      }
+    },
+    {
+      "id": 19,
+      "name": "daySummaryFeedback",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 10
+        },
+        "UiText": {
+          "text": "",
+          "foreground": "#f0c060",
+          "overflow": "ellipsis"
         }
       }
     },

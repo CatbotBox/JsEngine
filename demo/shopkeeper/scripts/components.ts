@@ -1,5 +1,6 @@
 import {Component, NULL_ENTITY} from "@jsengine/engine/core";
 import type {Entity} from "@jsengine/engine/core";
+import {TextColor} from "@jsengine/engine/rendering";
 
 const SHOP_CATEGORY = "Shop";
 const NO_ITEM = -1;
@@ -12,6 +13,7 @@ export const ShopAction = {
     AskMore: "askMore",
     Refuse: "refuse",
     BuyStock: "buyStock",
+    BuyUpgrade: "buyUpgrade",
     NextDay: "nextDay",
     StartOver: "startOver",
     BackToTitle: "backToTitle",
@@ -51,6 +53,7 @@ export type ShopVolume = typeof ShopVolume[keyof typeof ShopVolume];
 export const ShopHintKind = {
     Restock: "restock",
     DaySummary: "daySummary",
+    Evening: "evening",
     Title: "title",
     Pause: "pause",
     SellTip: "sellTip",
@@ -81,6 +84,12 @@ export class ShelfItem extends Component {
 
     public item = 0;
     public slot = 0;
+}
+
+export class ShopUpgradeDecor extends Component {
+    public static readonly category = SHOP_CATEGORY;
+
+    public upgrade = "";
 }
 
 export class ShopButton extends Component {
@@ -119,6 +128,9 @@ export class ShopUi extends Component {
     public stock: Entity = NULL_ENTITY;
     public stockInfo: Entity = NULL_ENTITY;
     public buyButton: Entity = NULL_ENTITY;
+    public today: Entity = NULL_ENTITY;
+    public todayEvent: Entity = NULL_ENTITY;
+    public todayNews: Entity = NULL_ENTITY;
 }
 
 export class ShopDaySummary extends Component {
@@ -128,6 +140,18 @@ export class ShopDaySummary extends Component {
     public text: Entity = NULL_ENTITY;
     public button: Entity = NULL_ENTITY;
     public backButton: Entity = NULL_ENTITY;
+    public upgrades: Entity = NULL_ENTITY;
+    public upgradesTitle: Entity = NULL_ENTITY;
+    public owned: Entity = NULL_ENTITY;
+    public feedback: Entity = NULL_ENTITY;
+    public hint: Entity = NULL_ENTITY;
+}
+
+export class ShopUpgradeButton extends Component {
+    public static readonly category = SHOP_CATEGORY;
+
+    public slot = 0;
+    public unaffordableForeground: TextColor = TextColor.DEFAULT;
 }
 
 export class ShopSalePopup extends Component {

@@ -2,8 +2,10 @@ import type {World} from "@jsengine/engine/core";
 import {SaveData} from "@jsengine/engine/saveData";
 import type {SaveDocument} from "@jsengine/engine/saveData";
 import {difficultyAt, difficultyNamed, NOT_LISTED, savedDifficultyOf} from "./runOptions";
+import {customersPerDayOf, eventNamed, eventOf, itemNamed} from "./shopEvents";
 import {addShopRecord, emptyShopRecordBook, shopRecordBookData, shopRecordBookOf} from "./shopRecords";
 import type {ShopRecordBook} from "./shopRecords";
+import {knownUpgradesOf} from "./shopUpgrades";
 import {ShopConfig, ShopPhase, ShopRunOptions, ShopState} from "../generated/config";
 
 export interface SavedShop {
@@ -17,14 +19,31 @@ export interface SavedShop {
     readonly spentToday: number;
     readonly rentPaid: number;
     readonly ledger: readonly string[];
+    readonly upgrades: readonly string[];
+    readonly event: string;
+    readonly demandItem: string;
+    readonly shortageItem: string;
+    readonly evening: boolean | undefined;
+}
+
+interface SavedUpgradesAndDay {
+    readonly upgrades: readonly string[];
+    readonly event: string;
+    readonly demandItem: string;
+    readonly shortageItem: string;
+    readonly evening: boolean | undefined;
 }
 
 const DAY_AND_STOCK_VERSION = 1;
 const WHOLE_DAY_VERSION = 2;
 const DIFFICULTY_VERSION = 3;
+const UPGRADES_VERSION = 4;
 const NOTHING_YET = 0;
 const NO_LEDGER: readonly string[] = [];
-const UNNAMED_DIFFICULTY = "";
+const NO_UPGRADES: readonly string[] = [];
+const NO_NAME = "";
+const UNNAMED_DIFFICULTY = NO_NAME;
+const NO_UPGRADES_AND_QUIET_DAY: SavedUpgradesAndDay = {upgrades: NO_UPGRADES, event: NO_NAME, demandItem: NO_NAME, shortageItem: NO_NAME, evening: undefined};
 
 function isRecord(value: unknown): value is Record<string, unknown> {
     return typeof value === "object" && value !== null && !Array.isArray(value);
@@ -34,8 +53,15 @@ function isCount(value: unknown): value is number {
     return typeof value === "number" && Number.isInteger(value) && value >= NOTHING_YET;
 }
 
-function isLedger(value: unknown): value is string[] {
+function isStringList(value: unknown): value is string[] {
     return Array.isArray(value) && value.every(line => typeof line === "string");
+}
+
+function savedUpgradesAndDayOf(data: Record<string, unknown>, storedVersion: number): SavedUpgradesAndDay | undefined {
+    if (storedVersion !== UPGRADES_VERSION) return NO_UPGRADES_AND_QUIET_DAY;
+    const {upgrades, event, demandItem, shortageItem, evening} = data;
+    if (!isStringList(upgrades) || typeof event !== "string" || typeof demandItem !== "string" || typeof shortageItem !== "string" || typeof evening !== "boolean") return undefined;
+    return {upgrades, event, demandItem, shortageItem, evening};
 }
 
 function savedShopOf(data: unknown, storedVersion: number): SavedShop | undefined {
@@ -43,19 +69,20 @@ function savedShopOf(data: unknown, storedVersion: number): SavedShop | undefine
     const {day, gold, stock} = data;
     if (!isCount(day) || !isCount(gold) || !Array.isArray(stock) || !stock.every(isCount)) return undefined;
     if (storedVersion === DAY_AND_STOCK_VERSION) {
-        return {difficulty: UNNAMED_DIFFICULTY, day, gold, stock, customersServed: NOTHING_YET, salesToday: NOTHING_YET, earnedToday: NOTHING_YET, spentToday: NOTHING_YET, rentPaid: NOTHING_YET, ledger: NO_LEDGER};
+        return {difficulty: UNNAMED_DIFFICULTY, day, gold, stock, customersServed: NOTHING_YET, salesToday: NOTHING_YET, earnedToday: NOTHING_YET, spentToday: NOTHING_YET, rentPaid: NOTHING_YET, ledger: NO_LEDGER, ...NO_UPGRADES_AND_QUIET_DAY};
     }
-    if (storedVersion !== WHOLE_DAY_VERSION && storedVersion !== DIFFICULTY_VERSION) return undefined;
+    if (storedVersion !== WHOLE_DAY_VERSION && storedVersion !== DIFFICULTY_VERSION && storedVersion !== UPGRADES_VERSION) return undefined;
     const {customersServed, salesToday, earnedToday, spentToday, rentPaid, ledger} = data;
-    if (!isCount(customersServed) || !isCount(salesToday) || !isCount(earnedToday) || !isCount(spentToday) || !isCount(rentPaid) || !isLedger(ledger)) return undefined;
-    const difficulty = storedVersion === DIFFICULTY_VERSION ? data.difficulty : UNNAMED_DIFFICULTY;
-    if (typeof difficulty !== "string") return undefined;
-    return {difficulty, day, gold, stock, customersServed, salesToday, earnedToday, spentToday, rentPaid, ledger};
+    if (!isCount(customersServed) || !isCount(salesToday) || !isCount(earnedToday) || !isCount(spentToday) || !isCount(rentPaid) || !isStringList(ledger)) return undefined;
+    const difficulty = storedVersion === WHOLE_DAY_VERSION ? UNNAMED_DIFFICULTY : data.difficulty;
+    const upgradesAndDay = savedUpgradesAndDayOf(data, storedVersion);
+    if (typeof difficulty !== "string" || upgradesAndDay === undefined) return undefined;
+    return {difficulty, day, gold, stock, customersServed, salesToday, earnedToday, spentToday, rentPaid, ledger, ...upgradesAndDay};
 }
 
 export const SHOP_DOCUMENT: SaveDocument<SavedShop | undefined> = {
     key: "shop",
-    version: DIFFICULTY_VERSION,
+    version: UPGRADES_VERSION,
     fallback: () => undefined,
     read: savedShopOf,
 };
@@ -83,15 +110,19 @@ export function restoreSavedShop(world: World): void {
     state.spentToday = saved.spentToday;
     state.rentPaid = saved.rentPaid;
     state.ledger = [...saved.ledger];
-    const dayOver = saved.customersServed >= difficultyAt(config, state.difficulty).customersPerDay;
+    state.upgrades = knownUpgradesOf(config, saved.upgrades);
+    state.event = eventNamed(config, saved.event);
+    state.demandItem = itemNamed(config, saved.demandItem);
+    state.shortageItem = itemNamed(config, saved.shortageItem);
+    const dayOver = saved.evening ?? saved.customersServed >= customersPerDayOf(config, state);
     state.phase = dayOver ? ShopPhase.DayOver : ShopPhase.Waiting;
     state.message = dayOver ? `Welcome back. Day ${saved.day} is over.` : `Welcome back to day ${saved.day}.`;
 }
 
 export function saveShop(world: World): void {
-    const state = world.resources.get(ShopState);
+    const config = world.resources.get(ShopConfig), state = world.resources.get(ShopState);
     world.resources.getOrCreate(SaveData).save(SHOP_DOCUMENT, {
-        difficulty: difficultyAt(world.resources.get(ShopConfig), state.difficulty).name,
+        difficulty: difficultyAt(config, state.difficulty).name,
         day: state.day,
         gold: state.gold,
         stock: [...state.stock],
@@ -101,6 +132,11 @@ export function saveShop(world: World): void {
         spentToday: state.spentToday,
         rentPaid: state.rentPaid,
         ledger: [...state.ledger],
+        upgrades: [...state.upgrades],
+        event: eventOf(config, state)?.name ?? NO_NAME,
+        demandItem: config.items[state.demandItem]?.name ?? NO_NAME,
+        shortageItem: config.items[state.shortageItem]?.name ?? NO_NAME,
+        evening: state.phase === ShopPhase.DayOver,
     });
 }
 
