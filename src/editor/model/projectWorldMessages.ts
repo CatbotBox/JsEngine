@@ -1,3 +1,4 @@
+import type {TaskRunMode} from "../../engine/tasks/runOptions";
 import {GAME_VIEW_MESSAGE_TYPE, isGameViewBitmapFrameMessage} from "../project/gameViewProtocol";
 import type {ProjectScreenUnit, ProjectWorldFrame, ProjectWorldSurface} from "./projectWorldFrames";
 import {screenUnitOfFields} from "./projectWorldInputMessages";
@@ -13,6 +14,9 @@ const MIN_CANVAS_PX = 1;
 const CELL_FRAME_MESSAGE_TYPE = "frame";
 const PIXEL_FRAME_MESSAGE_TYPE = "pixelFrame";
 const PRESENTED_MESSAGE_TYPE = "presented";
+const TRIGGER_MESSAGE_TYPE = "trigger";
+
+export const TRIGGER_MESSAGE = {type: TRIGGER_MESSAGE_TYPE} as const;
 
 export interface WorldMessageFields {
     readonly type?: unknown;
@@ -73,13 +77,13 @@ function launchQueryFields(launchQueryOrNone: string | undefined): {readonly que
     return launchQueryOrNone === undefined ? {} : {query: launchQueryOrNone};
 }
 
-export function initCellsOrPixelsWorld(worker: ProjectWorker, surface: ProjectWorldSurface, launchQueryOrNone?: string): void {
-    worker.postMessage({type: INIT_MESSAGE_TYPE, surface, ...launchQueryFields(launchQueryOrNone)});
+export function initCellsOrPixelsWorld(worker: ProjectWorker, surface: ProjectWorldSurface, runMode: TaskRunMode, launchQueryOrNone?: string): void {
+    worker.postMessage({type: INIT_MESSAGE_TYPE, surface, runMode, ...launchQueryFields(launchQueryOrNone)});
 }
 
-export function initGpuWorld(worker: ProjectWorker, surface: ProjectWorldSurface, createCanvas: ProjectWorldCanvasFactory, launchQueryOrNone?: string): void {
+export function initGpuWorld(worker: ProjectWorker, surface: ProjectWorldSurface, createCanvas: ProjectWorldCanvasFactory, runMode: TaskRunMode, launchQueryOrNone?: string): void {
     const widthPx = surface.kind === "pixels" ? surface.widthPx : MIN_CANVAS_PX, heightPx = surface.kind === "pixels" ? surface.heightPx : MIN_CANVAS_PX;
     const canvas = createCanvas(Math.max(MIN_CANVAS_PX, widthPx), Math.max(MIN_CANVAS_PX, heightPx));
     worker.postMessage({type: GAME_VIEW_MESSAGE_TYPE, kind: "sendBitmaps"});
-    worker.postMessage({type: INIT_MESSAGE_TYPE, surface, canvas, ...launchQueryFields(launchQueryOrNone)}, [canvas]);
+    worker.postMessage({type: INIT_MESSAGE_TYPE, surface, canvas, runMode, ...launchQueryFields(launchQueryOrNone)}, [canvas]);
 }

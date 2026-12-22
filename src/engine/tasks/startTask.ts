@@ -7,7 +7,7 @@ import type {EntityWriteOptions} from "../core/entityWriteOptions";
 import {Resource} from "../core/resource";
 import type {World} from "../core/world";
 import {RunOptions} from "./runOptions";
-import type {TaskRunMode} from "./runOptions";
+import type {RunMode, TaskRunMode} from "./runOptions";
 import type {TaskComponent} from "./taskComponent";
 import {TaskSystem} from "./taskSystem";
 
@@ -17,12 +17,16 @@ export class WorldTaskEntity extends Resource {
     public entity: Entity = NULL_ENTITY;
 }
 
-function writeComponent(writer: EntityWriteOptions, entity: Entity, component: Component): void {
+export function addOrReplaceComponent(writer: EntityWriteOptions, entity: Entity, component: Component): void {
     if (writer instanceof EntityManager && !writer.hasComponent(entity, component.constructor as ComponentCtor<Component>)) writer.addComponent(entity, component);
     else writer.setComponent(entity, component);
 }
 
 export function startTask(world: World, writer: EntityWriteOptions, entity: Entity, task: TaskComponent, mode: TaskRunMode): void {
+    startTaskInMode(world, writer, entity, task, mode);
+}
+
+export function startTaskInMode(world: World, writer: EntityWriteOptions, entity: Entity, task: TaskComponent, mode: RunMode): void {
     if (!world.hasSystem(TaskSystem)) {
         throw new Error(`startTask: this world has no TaskSystem to run ${task.constructor.name}; name startTask or a task class in code so the generator adds TASK_SYSTEMS, or call createSystems(world, TASK_SYSTEMS)`);
     }
@@ -31,8 +35,8 @@ export function startTask(world: World, writer: EntityWriteOptions, entity: Enti
         const systemName = resimulatedOrNone.system.constructor.name, groupName = resimulatedOrNone.group.constructor.name;
         throw new Error(`startTask: ${systemName} runs in ${groupName}, which can resimulate a tick and would start ${task.constructor.name} again each time; start tasks from a system outside ${groupName}`);
     }
-    writeComponent(writer, entity, new RunOptions(mode));
-    writeComponent(writer, entity, task);
+    addOrReplaceComponent(writer, entity, new RunOptions(mode));
+    addOrReplaceComponent(writer, entity, task);
 }
 
 export function worldTaskEntityOf(world: World): Entity {

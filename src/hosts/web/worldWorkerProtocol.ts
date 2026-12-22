@@ -8,6 +8,7 @@ import type {UiScreenRect} from "../../engine/ui/node/uiHost";
 import {isUiPointerShape} from "../../engine/ui/input/uiPointerShape";
 import type {UiPointerShape} from "../../engine/ui/input/uiPointerShape";
 import type {LeaveConfirmation, QuitRequestAnswer} from "../../engine/platform/platform";
+import type {RunRepeat, TaskRunMode} from "../../engine/tasks/runOptions";
 
 export interface CellSurfaceSize {
     readonly kind: "cells";
@@ -30,6 +31,7 @@ export interface InitMessage {
     readonly requestedRasterWorkers?: number;
     readonly canvas?: OffscreenCanvas;
     readonly query?: string;
+    readonly runMode?: TaskRunMode;
 }
 
 export interface ResizeMessage {
@@ -59,7 +61,8 @@ export type PageToWorldMessage =
     | PresentedMessage
     | ReloadDataAssetsMessage
     | {readonly type: "requestQuit"}
-    | {readonly type: "exit"};
+    | {readonly type: "exit"}
+    | {readonly type: "trigger"};
 
 export interface FrameMessage {
     readonly type: "frame";
@@ -131,12 +134,13 @@ export type WorldToPageMessage =
     | {readonly type: "gpuDeviceLost", readonly message: string}
     | {readonly type: "gpuUnavailable", readonly message: string};
 
-const PAGE_TO_WORLD_TYPES: ReadonlySet<string> = new Set(["init", "inputEvents", "resize", "presented", "reloadDataAssets", "requestQuit", "exit"]);
+const PAGE_TO_WORLD_TYPES: ReadonlySet<string> = new Set(["init", "inputEvents", "resize", "presented", "reloadDataAssets", "requestQuit", "exit", "trigger"]);
 const WORLD_TO_PAGE_TYPES: ReadonlySet<string> = new Set([
     "frame", "pixelFrame", "status", "screenUnit", "clipboardText", "textInputState", "pointerShape", "hostCommands", "quitAnswer", "leaveConfirmation", "ready", "quit", "error", "gpuDeviceLost", "gpuUnavailable",
 ]);
 const QUIT_REQUEST_ANSWERS: ReadonlySet<unknown> = new Set<QuitRequestAnswer>(["asking", "quitting", "declined"]);
 const LEAVE_CONFIRMATIONS: ReadonlySet<unknown> = new Set<LeaveConfirmation>(["confirm", "allow"]);
+const RUN_REPEATS: ReadonlySet<unknown> = new Set<RunRepeat>(["once", "untilRemoved"]);
 
 function hasType(message: unknown, types: ReadonlySet<string>): boolean {
     return typeof message === "object" && message !== null && types.has((message as {type?: unknown}).type as string);
@@ -168,6 +172,12 @@ function isOffscreenCanvas(value: unknown): value is OffscreenCanvas {
     return typeof OffscreenCanvas !== "undefined" && value instanceof OffscreenCanvas;
 }
 
+export function isWorkerRunMode(value: unknown): value is TaskRunMode {
+    if (typeof value !== "object" || value === null) return false;
+    const mode = value as {kind?: unknown, repeat?: unknown};
+    return mode.kind === "freeRunning" || (mode.kind === "polled" && RUN_REPEATS.has(mode.repeat));
+}
+
 export function isSurfaceSize(value: unknown): value is SurfaceSize {
     if (typeof value !== "object" || value === null) return false;
     const surface = value as {kind?: unknown, columns?: unknown, rows?: unknown, widthPx?: unknown, heightPx?: unknown};
@@ -183,13 +193,13 @@ export function isSurfaceSize(value: unknown): value is SurfaceSize {
 
 export function isPageToWorldMessage(message: unknown): message is PageToWorldMessage {
     if (!hasType(message, PAGE_TO_WORLD_TYPES)) return false;
-    const fields = message as {type: string, events?: unknown, surface?: unknown, returnedBuffer?: unknown, canvas?: unknown, query?: unknown, paths?: unknown};
+    const fields = message as {type: string, events?: unknown, surface?: unknown, returnedBuffer?: unknown, canvas?: unknown, query?: unknown, runMode?: unknown, paths?: unknown};
     switch (fields.type) {
         case "inputEvents":
             return Array.isArray(fields.events) && fields.events.every(isInputEvent);
         case "init":
             return isSurfaceSize(fields.surface) && (fields.canvas === undefined || isOffscreenCanvas(fields.canvas))
-                && (fields.query === undefined || typeof fields.query === "string");
+                && (fields.query === undefined || typeof fields.query === "string") && (fields.runMode === undefined || isWorkerRunMode(fields.runMode));
         case "resize":
             return isSurfaceSize(fields.surface);
         case "presented":
