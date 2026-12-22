@@ -918,8 +918,8 @@ describe("flex layout", () => {
             name: "root",
             container: {align: "start"},
             children: [
-                {name: "cross", image: {sizeX: 3, sizeY: 3}},
-                {name: "framed", image: {sizeX: 4, sizeY: 6}, border: "single", container: {paddingLeft: 1}},
+                {name: "cross", image: {widthUnits: 3, heightUnits: 3}},
+                {name: "framed", image: {widthUnits: 4, heightUnits: 6}, border: "single", container: {paddingLeft: 1}},
             ],
         });
         expect(laidOut.rect("cross")).toEqual({x: 0, y: 0, width: 3, height: 1.5});
@@ -931,8 +931,8 @@ describe("flex layout", () => {
             name: "root",
             container: {align: "start"},
             children: [
-                {name: "labelled", image: {sizeX: 2, sizeY: 2}, text: "a much longer label\nover two lines"},
-                {name: "wrapped", image: {sizeX: 2, sizeY: 2}, text: "words that would wrap", wrap: "word"},
+                {name: "labelled", image: {widthUnits: 2, heightUnits: 2}, text: "a much longer label\nover two lines"},
+                {name: "wrapped", image: {widthUnits: 2, heightUnits: 2}, text: "words that would wrap", wrap: "word"},
             ],
         });
         expect(laidOut.rect("labelled")).toEqual({x: 0, y: 0, width: 2, height: 1});

@@ -49,12 +49,12 @@ export class SpriteBoundsSystem extends System {
                 const sprite = sprites.get(i) as Sprite;
 
                 const image = sprite.image;
-                const sizeX = image?.sizeX ?? 0;
-                const sizeY = image?.sizeY ?? 0;
-                const x0 = -CENTER_FRACTION * sizeX;
-                const y0 = -CENTER_FRACTION * sizeY;
-                const x1 = x0 + sizeX;
-                const y1 = y0 + sizeY;
+                const widthUnits = image?.widthUnits ?? 0;
+                const heightUnits = image?.heightUnits ?? 0;
+                const x0 = -CENTER_FRACTION * widthUnits;
+                const y0 = -CENTER_FRACTION * heightUnits;
+                const x1 = x0 + widthUnits;
+                const y1 = y0 + heightUnits;
 
                 const xMin = Math.min(x0, x1), xMax = Math.max(x0, x1);
                 const yMin = Math.min(y0, y1), yMax = Math.max(y0, y1);
