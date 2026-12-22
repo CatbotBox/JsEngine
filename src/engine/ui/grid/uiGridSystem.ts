@@ -48,3 +48,5 @@ export class UiGridSystem extends System {
         });
     }
 }
+
+export const UI_GRID_SYSTEMS: readonly SystemCtor<System>[] = [UiGridSystem];

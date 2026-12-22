@@ -16,7 +16,7 @@ import {UiSize} from "../node/uiSize";
 import {UiText} from "../node/uiText";
 import {UiList} from "./uiList";
 import {UiListRow} from "./uiListRow";
-import {UI_LIST_SYSTEMS} from "./uiListSystems";
+import {UI_LIST_SYSTEMS} from "./uiListLookSystem";
 import {TREE_COLLAPSED_GLYPH, TREE_EXPANDED_GLYPH} from "./uiTreeRowDrawer";
 import type {UiTreeRowBadge} from "./uiTreeRowBadge";
 import {UiTreeSources} from "./uiTreeSources";
@@ -25,7 +25,7 @@ import {UiTreeTheme} from "./uiTreeTheme";
 import {TREE_DISCLOSURE_COLUMNS, UiTreeView} from "./uiTreeView";
 import type {UiTreeKey} from "./uiTreeView";
 import {treeRowIndexOf} from "./uiTreeNodes";
-import {UI_TREE_VIEW_SYSTEMS} from "./uiTreeViewSystems";
+import {UI_TREE_VIEW_SYSTEMS} from "./uiTreeRenameSystem";
 
 const SCREEN_WIDTH = 40;
 const SCREEN_HEIGHT = 12;

@@ -26,12 +26,12 @@ import {openUiContextMenu} from "./uiMenuPopup";
 import {UiMenuRow} from "./uiMenuRow";
 import {UiMenuState} from "./uiMenuState";
 import {UI_MENU_SYSTEMS} from "./uiMenuSystems";
-import {UI_POPUP_SYSTEMS} from "../popup/uiPopupSystems";
+import {UI_POPUP_SYSTEMS} from "../popup/uiPopupDismissSystem";
 import {UiMenuTheme} from "./uiMenuTheme";
 import {UiRect} from "../node/uiRect";
 import {NO_ROW_INDEX} from "../list/uiRowIndex";
 import {UiText} from "../node/uiText";
-import {UI_TOOLTIP_SYSTEMS} from "../popup/uiTooltipSystems";
+import {UI_TOOLTIP_SYSTEMS} from "../popup/uiTooltipSystem";
 
 const SCREEN_WIDTH = 60;
 const SCREEN_HEIGHT = 20;

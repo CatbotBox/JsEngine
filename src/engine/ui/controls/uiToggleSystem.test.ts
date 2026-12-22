@@ -13,7 +13,7 @@ import {TextColor} from "../../rendering/textColor";
 import {Children} from "../../translation/children";
 import {Parent} from "../../translation/parent";
 import {UiButton} from "./uiButton";
-import {UI_BUTTON_SYSTEMS} from "./uiButtonSystems";
+import {UI_BUTTON_SYSTEMS} from "./uiButtonSystem";
 import {UiButtonTheme} from "./uiButtonTheme";
 import {UI_DRAW_FLOATS, UI_DRAW_TEXT, UI_DRAW_X, UiDrawList} from "../node/uiDrawList";
 import {UiDrawListSystem} from "../node/uiDrawListSystem";
@@ -26,7 +26,7 @@ import {UiRect} from "../node/uiRect";
 import {UiText} from "../node/uiText";
 import {UiToggle} from "./uiToggle";
 import {TOGGLE_LABEL_GAP_COLUMNS} from "./uiToggleIndicator";
-import {UI_TOGGLE_SYSTEMS} from "./uiToggleSystems";
+import {UI_TOGGLE_SYSTEMS} from "./uiToggleSystem";
 import {UiToggleTheme} from "./uiToggleTheme";
 
 const SCREEN_WIDTH = 40;

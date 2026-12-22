@@ -24,7 +24,7 @@ import {UiSize} from "../node/uiSize";
 import {UiTabs} from "./uiTabs";
 import {NOT_DRAGGABLE, UiTabsState} from "./uiTabsState";
 import {UiDraggable} from "../input/uiDraggable";
-import {UI_TABS_SYSTEMS} from "./uiTabsSystems";
+import {UI_TABS_SYSTEMS} from "./uiTabsSystem";
 import {builtInUiTabsTheme, DEFAULT_TAB_CLOSE_GLYPH, DEFAULT_TAB_SEPARATOR_GLYPH} from "./uiTabsTheme";
 import {UiBox} from "../node/uiBox";
 import {TextColor} from "../../rendering/textColor";

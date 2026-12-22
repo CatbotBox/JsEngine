@@ -24,6 +24,7 @@ import {syncUiTabsParts} from "./uiTabsSync";
 import {tabsThemeOf, UiTabsThemeWatch} from "./uiTabsTheme";
 import {NOT_IN_TREE, UiTreeIndex} from "../node/uiTreeIndex";
 import {UiTextFieldHostSystem} from "../textField/uiTextFieldHostSystem";
+import {UiTabsPageSystem} from "./uiTabsPageSystem";
 import type {SystemCtor} from "../../core/system";
 
 const TABS_COMPONENTS = {read: {tabs: UiTabs}};
@@ -122,3 +123,4 @@ export class UiTabsSystem extends System {
     }
 }
 
+export const UI_TABS_SYSTEMS: readonly SystemCtor<System>[] = [UiTabsSystem, UiTabsPageSystem];

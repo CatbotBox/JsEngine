@@ -218,3 +218,5 @@ export class UiTooltipSystem extends System {
         if (this._popup !== NULL_ENTITY && !this.entityManager.exists(this._popup)) this._popup = NULL_ENTITY;
     }
 }
+
+export const UI_TOOLTIP_SYSTEMS: readonly SystemCtor<System>[] = [UiTooltipSystem];

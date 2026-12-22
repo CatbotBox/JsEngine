@@ -13,6 +13,7 @@ import {parsedNumber, steppedNumber} from "./uiNumberValue";
 import {UiTextField} from "../textField/uiTextField";
 import {UiKeyboardSystem} from "../input/uiKeyboardSystem";
 import {UiTextFieldHostSystem} from "../textField/uiTextFieldHostSystem";
+import {UiNumberFieldTextSystem} from "./uiNumberFieldTextSystem";
 import type {SystemCtor} from "../../core/system";
 
 export const SCRUB_THRESHOLD_UNITS = 1;
@@ -122,3 +123,5 @@ export class UiNumberFieldSystem extends System {
         return this.entityManager.getComponent<UiNumberField>(entity, UiNumberField);
     }
 }
+
+export const UI_NUMBER_FIELD_SYSTEMS: readonly SystemCtor<System>[] = [UiNumberFieldSystem, UiNumberFieldTextSystem];

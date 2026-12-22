@@ -16,13 +16,13 @@ import {UiListRow} from "../list/uiListRow";
 import {selectListRow} from "../list/uiListSelecting";
 import {UiListSelection} from "../list/uiListSelection";
 import {UiListState} from "../list/uiListState";
-import {UI_LIST_SYSTEMS} from "../list/uiListSystems";
+import {UI_LIST_SYSTEMS} from "../list/uiListLookSystem";
 import {UiRect} from "../node/uiRect";
 import {UiScroll} from "../node/uiScroll";
-import {UI_SCROLL_LAYOUT_SYSTEMS} from "../node/uiScrollLayoutSystems";
+import {UI_SCROLL_LAYOUT_SYSTEMS} from "../node/uiScrollLayoutSystem";
 import {UiSize} from "../node/uiSize";
 import {gridColumnsFor, UiGrid} from "./uiGrid";
-import {UI_GRID_SYSTEMS} from "./uiGridSystems";
+import {UI_GRID_SYSTEMS} from "./uiGridSystem";
 
 const SCREEN_WIDTH = 60;
 const SCREEN_HEIGHT = 20;

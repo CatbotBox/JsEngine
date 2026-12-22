@@ -4,6 +4,7 @@ import {UI_LOOKS, uiLookOf} from "../uiLook";
 import {UiLayoutHooks} from "./uiLayoutHooks";
 import type {UiDisplayScaleHook} from "./uiLayoutHooks";
 import {UiScreenFit} from "./uiScreenFit";
+import type {SystemCtor} from "../../core/system";
 
 export class UiScreenFitSystem extends System {
     private readonly _hook: UiDisplayScaleHook = {
@@ -32,3 +33,5 @@ export class UiScreenFitSystem extends System {
         return fit.fitDisplayScale(requestedScale, screenColumns, screenRows);
     }
 }
+
+export const UI_SCREEN_FIT_SYSTEMS: readonly SystemCtor<System>[] = [UiScreenFitSystem];

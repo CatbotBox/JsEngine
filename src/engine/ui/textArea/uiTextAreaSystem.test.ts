@@ -28,7 +28,7 @@ import {UiTextFieldState} from "../textField/uiTextFieldState";
 import {MultiLineTextEditing} from "./multiLineTextEditing";
 import {UiTextArea} from "./uiTextArea";
 import {UiTextAreaState} from "./uiTextAreaState";
-import {UI_TEXT_AREA_SYSTEMS} from "./uiTextAreaSystems";
+import {UI_TEXT_AREA_SYSTEMS} from "./uiTextAreaSystem";
 
 const SCREEN_WIDTH = 40;
 const SCREEN_HEIGHT = 12;

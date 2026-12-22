@@ -9,6 +9,7 @@ import {UiToggle} from "./uiToggle";
 import {UiToggleDrawer} from "./uiToggleDrawer";
 import {UiKeyboardSystem} from "../input/uiKeyboardSystem";
 import {UiTextFieldHostSystem} from "../textField/uiTextFieldHostSystem";
+import {UiToggleLookSystem} from "./uiToggleLookSystem";
 import type {SystemCtor} from "../../core/system";
 
 export class UiToggleSystem extends System {
@@ -58,3 +59,5 @@ export class UiToggleSystem extends System {
         return entityManager.getComponent<UiToggle>(entity, UiToggle);
     }
 }
+
+export const UI_TOGGLE_SYSTEMS: readonly SystemCtor<System>[] = [UiToggleSystem, UiToggleLookSystem];

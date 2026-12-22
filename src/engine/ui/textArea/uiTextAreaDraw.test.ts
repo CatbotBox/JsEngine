@@ -20,7 +20,7 @@ import {UiTextField} from "../textField/uiTextField";
 import type {ShownFieldState} from "../textField/uiTextFieldShown";
 import {UiTextArea} from "./uiTextArea";
 import {emitTextArea} from "./uiTextAreaDraw";
-import {UI_TEXT_AREA_SYSTEMS} from "./uiTextAreaSystems";
+import {UI_TEXT_AREA_SYSTEMS} from "./uiTextAreaSystem";
 
 const CONTENT_LEFT = 10;
 const CONTENT_TOP = 2;

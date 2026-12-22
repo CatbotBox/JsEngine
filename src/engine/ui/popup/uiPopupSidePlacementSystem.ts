@@ -14,6 +14,7 @@ import {placePopupAtPoint, placePopupRightOf, UiPopupAnchorBox, UiPopupPosition}
 import {UiRect} from "../node/uiRect";
 import {NOT_IN_TREE, UiTreeIndex} from "../node/uiTreeIndex";
 import {UiDrawListSystem} from "../node/uiDrawListSystem";
+import {UiPopupChainSystem} from "./uiPopupChain";
 import {UiPopupPlacementSystem} from "./uiPopupPlacementSystem";
 import type {SystemCtor} from "../../core/system";
 
@@ -109,3 +110,5 @@ export class UiPopupSidePlacementSystem extends System {
         return true;
     }
 }
+
+export const UI_POPUP_MENU_SYSTEMS: readonly SystemCtor<System>[] = [UiPopupChainSystem, UiPopupSidePlacementSystem];
