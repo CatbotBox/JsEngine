@@ -88,7 +88,7 @@ export class SwarmPauseMenuSystem extends System {
             this.leaveForSettings(SETTINGS_ALREADY_SHOWN);
             return;
         }
-        if (input.actionPressed(this._actions.pause)) {
+        if (input.actionPressed(this._actions.pause) && !this.pressesMenuAction(input)) {
             this.resume(state);
             playUiConfirmSound(this.world);
             return;
@@ -108,6 +108,12 @@ export class SwarmPauseMenuSystem extends System {
         }
         if (input.actionPressed(this._actions.navigateDown)) movePauseFocus(this.world, this._menuRoot, NEXT_BUTTON, this._buttonOrder);
         else if (input.actionPressed(this._actions.navigateUp)) movePauseFocus(this.world, this._menuRoot, PREVIOUS_BUTTON, this._buttonOrder);
+    }
+
+    private pressesMenuAction(input: Input): boolean {
+        const actions = this._actions;
+        return input.actionPressed(actions.navigateUp) || input.actionPressed(actions.navigateDown) || input.actionPressed(actions.navigateLeft) || input.actionPressed(actions.navigateRight)
+            || (input.actionPressed(actions.menuConfirm) && !input.tapped) || input.actionPressed(actions.openSettings);
     }
 
     private activate(action: SwarmPauseAction, state: SwarmState): void {

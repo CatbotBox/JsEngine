@@ -1,11 +1,13 @@
 import {BeforeTranslationSystemGroup, NetworkRoles, NULL_ENTITY, System, Unchanged} from "@jsengine/engine/core";
 import type {Entity, SystemCtor, World} from "@jsengine/engine/core";
-import {Input} from "@jsengine/engine/input";
+import {Input, Key} from "@jsengine/engine/input";
 import {NOT_IN_TREE, UiFocus, UiInteractable, UiTreeIndex} from "@jsengine/engine/ui";
 import {projectInputActionsOf} from "../../../generated/inputActions";
 import type {ProjectInputActions} from "../../../generated/inputActions";
 import {SwarmConfig, SwarmPhase, SwarmState} from "../../../generated/config";
 import {SwarmRunRequests} from "../../flow/runTransitions";
+import {restartSharesPlayKey} from "../../input/controls/boundActions";
+import {swarmControlsOf} from "../../input/controls/swarmControls";
 import {ShipCommandSystem} from "../../player/shipCommandSystem";
 import {playUiConfirmSound} from "../../audio/cueSounds";
 import {leaveRunForTitle} from "../coop/leaveRun";
@@ -86,6 +88,7 @@ export class SwarmGameOverMenuSystem extends System {
         this._lastFocused = NULL_ENTITY;
         this._delayRemainingMs = this.world.resources.get(SwarmConfig).hud.gameOver.confirmDelayMs;
         this.setButtonsEnabled(BUTTONS_DISABLED);
+        this.world.resources.getOrCreate(SwarmRunRequests).restartKeyAccepted = !runOver || !restartSharesPlayKey(swarmControlsOf(this.world));
     }
 
     private waitForFreshPress(input: Input): void {
@@ -93,12 +96,13 @@ export class SwarmGameOverMenuSystem extends System {
         this._delayRemainingMs -= this.world.time.deltaTimeMs;
         if (this._delayRemainingMs > NO_DELAY_MS || this.confirmHeld(input)) return;
         this._accepting = true;
+        this.world.resources.getOrCreate(SwarmRunRequests).restartKeyAccepted = true;
         this.setButtonsEnabled(BUTTONS_ENABLED);
     }
 
     private confirmHeld(input: Input): boolean {
         const actions = this._actions;
-        return input.actionHeld(actions.bomb) || input.actionHeld(actions.start) || input.actionHeld(actions.menuConfirm);
+        return input.actionHeld(actions.bomb) || input.actionHeld(actions.start) || input.actionHeld(actions.menuConfirm) || input.keyHeld(Key.Space);
     }
 
     private pressedNext(input: Input): boolean {

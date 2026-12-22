@@ -6,6 +6,7 @@ import {noLifetimeStats} from "./lifetimeStats";
 import {keepRunOptionsUnlocked, saveDataOf, swarmProgressOf} from "./progress";
 import {HIGH_SCORES_DOCUMENT, noUnlocks, RUN_OPTIONS_DOCUMENT, SETTINGS_DOCUMENT, STATS_DOCUMENT, TIPS_DOCUMENT, UNLOCKS_DOCUMENT} from "./saveDocuments";
 import {applySavedSettings, runSettingsOf} from "../ui/settings/savedSettings";
+import {loadSwarmControls} from "../input/controls/swarmControls";
 import {forgetTitleCursor} from "../ui/title/titleMenu";
 import {checkUnlockConditions} from "./unlocks";
 
@@ -32,6 +33,7 @@ export function loadSwarmProgress(world: World): void {
     progress.settings = saveData.load(SETTINGS_DOCUMENT);
     progress.seenTips = saveData.load(TIPS_DOCUMENT).seen;
     applySavedSettings(world);
+    loadSwarmControls(world);
     const options = world.resources.tryGet(SwarmRunOptions);
     if (options !== undefined) applySavedRunOptions(world, config, options);
     forgetTitleCursor(world);

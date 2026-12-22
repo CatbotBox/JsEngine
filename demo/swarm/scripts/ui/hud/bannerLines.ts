@@ -3,7 +3,7 @@ import {COLUMN_METRICS, formatHudLines, formatHudText, lineWidthUnits} from "@js
 import type {HudValues} from "@jsengine/engine/ui";
 import type {Int} from "@jsengine/engine/scene";
 import {SwarmConfig, SwarmState} from "../../../generated/config";
-import type {AugmentConfig, BossesConfig, ControlHint, EnemySpawn, GameOverBanner, GameOverLayout, TitleBanner, WaveBanner} from "../../../generated/config";
+import type {AugmentConfig, BossesConfig, ControlHint, ControlHints, EnemySpawn, GameOverBanner, GameOverLayout, TitleBanner, WaveBanner} from "../../../generated/config";
 import {picksOf} from "../../augments/augmentPicks";
 import {bossKindAt, bossStatsOf, isBossWave} from "../../bosses/bossWaves";
 import {augmentChoiceKeyFor} from "../../input/controlHints";
@@ -93,13 +93,13 @@ export function gameOverLines(banner: GameOverBanner, layout: GameOverLayout, au
     return layout.blankLines ? lines : lines.filter(line => line !== NO_TEXT);
 }
 
-export function augmentChoiceLines(swarmConfig: SwarmConfig, state: SwarmState, ownedPicks: readonly Int[], values: HudValues, device: InputDevice): string[] {
+export function augmentChoiceLines(swarmConfig: SwarmConfig, state: SwarmState, ownedPicks: readonly Int[], values: HudValues, hints: ControlHints, device: InputDevice): string[] {
     const config = swarmConfig.hud, banner = config.augmentChoice, augments = swarmConfig.augments.list;
     const lines = [...formatHudLines(banner.lines, values), ...bombEarnedLines(config.wave, state, values)];
     state.augmentChoices.forEach((index, choice) => {
         const augment = augments[index];
         if (augment === undefined) return;
-        const owned = picksOf(ownedPicks, index), key = augmentChoiceKeyFor(config.hints, device, choice);
+        const owned = picksOf(ownedPicks, index), key = augmentChoiceKeyFor(hints, device, choice);
         lines.push(...formatHudLines(banner.choiceLines, {...values, key, name: augment.name, upside: augment.upside, downside: augment.downside, owned}));
     });
     const rerollValues = {...values, skipBombs: swarmConfig.augments.skipBombs};

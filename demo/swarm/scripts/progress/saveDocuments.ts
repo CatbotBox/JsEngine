@@ -3,6 +3,7 @@ import {emptyHighScoreBook, highScoreBookData, highScoreBookOf} from "./highScor
 import type {HighScoreBook} from "./highScores";
 import {lifetimeStatsData, lifetimeStatsOf, noLifetimeStats} from "./lifetimeStats";
 import type {LifetimeStats} from "./lifetimeStats";
+import {ControlDevice} from "../input/controls/controlCodes";
 import {isRecord, isTextList} from "./savedValues";
 
 export interface SwarmUnlocks {
@@ -26,6 +27,8 @@ export interface SavedJoinAddresses {
     readonly last: string;
     readonly recent: readonly string[];
 }
+
+export type SavedControls = Readonly<Record<ControlDevice, ReadonlyMap<string, string>>>;
 
 const FIRST_VERSION = 1;
 const NO_MEDALS: readonly string[] = [];
@@ -75,6 +78,14 @@ function settingsOf(data: unknown): Map<string, SavedSetting> | undefined {
         settings.set(field, value);
     }
     return settings;
+}
+
+function textEntriesOf(data: unknown): Map<string, string> {
+    return new Map(Object.entries(isRecord(data) ? data : {}).filter((entry): entry is [string, string] => typeof entry[1] === "string"));
+}
+
+function controlsOf(data: unknown): SavedControls | undefined {
+    return isRecord(data) ? {[ControlDevice.Key]: textEntriesOf(data[ControlDevice.Key]), [ControlDevice.Pad]: textEntriesOf(data[ControlDevice.Pad])} : undefined;
 }
 
 export const UNLOCKS_DOCUMENT: SaveDocument<SwarmUnlocks> = {
@@ -129,4 +140,12 @@ export const SETTINGS_DOCUMENT: SaveDocument<Map<string, SavedSetting>> = {
     fallback: () => new Map(),
     read: inFirstVersion(settingsOf),
     write: settings => Object.fromEntries(settings),
+};
+
+export const CONTROLS_DOCUMENT: SaveDocument<SavedControls> = {
+    key: "controls",
+    version: FIRST_VERSION,
+    fallback: () => ({[ControlDevice.Key]: new Map(), [ControlDevice.Pad]: new Map()}),
+    read: inFirstVersion(controlsOf),
+    write: controls => ({[ControlDevice.Key]: Object.fromEntries(controls[ControlDevice.Key]), [ControlDevice.Pad]: Object.fromEntries(controls[ControlDevice.Pad])}),
 };

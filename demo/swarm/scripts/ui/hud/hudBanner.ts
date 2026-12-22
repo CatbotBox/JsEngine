@@ -5,7 +5,7 @@ import type {InputDevice} from "@jsengine/engine/input";
 import type {HudValues} from "@jsengine/engine/ui";
 import type {TextColor} from "@jsengine/engine/rendering";
 import {SwarmPhase} from "../../../generated/config";
-import type {SwarmState} from "../../../generated/config";
+import type {ControlHints, SwarmState} from "../../../generated/config";
 import {augmentsOwned} from "../../augments/augmentPicks";
 import {swarmProgressOf} from "../../progress/progress";
 import {titleMenuOf, TitlePanel} from "../title/titleMenu";
@@ -13,6 +13,7 @@ import type {SwarmTitleMenu} from "../title/titleMenu";
 import {statsPanelLines} from "../title/statsPanel";
 import {SwarmTitleAction} from "../title/titleComponents";
 import {hintValuesFor} from "../../input/controlHints";
+import {controlHintsOf} from "../../input/controls/reboundHints";
 import {quitConfirmArmed} from "../../flow/quitConfirm";
 import type {SwarmHud} from "./hudComponents";
 import {augmentChoiceLines, howToPlayLines, promptLinesOf, titleLines, waveLines} from "./bannerLines";
@@ -61,6 +62,7 @@ export class HudBanner {
     private _shownBannerDifficulty: string | undefined;
     private _shownChoices = NO_TEXT;
     private _shownBannerDevice: InputDevice | undefined;
+    private _shownHints: ControlHints | undefined;
 
     public bindTo(hud: SwarmHud | undefined): void {
         const banner = hud?.banner ?? NULL_ENTITY, selection = hud?.selection ?? NULL_ENTITY, gameOver = hud?.gameOver ?? NULL_ENTITY;
@@ -74,9 +76,9 @@ export class HudBanner {
     public refresh(world: World, frame: HudFrame): void {
         const state = frame.state, swarmConfig = frame.swarmConfig, pilot = frame.pilot, names = frame.names, options = frame.options;
         const banner = bannerOf(state);
-        const choices = this.choicesKeyOf(world, banner, frame), device = lastInputDeviceOf(world);
+        const choices = this.choicesKeyOf(world, banner, frame), device = lastInputDeviceOf(world), controlHints = controlHintsOf(world);
         if (banner === this._shownBanner && state.wave === this._shownBannerWave && pilot === this._shownBannerPilot && names.ship === this._shownBannerShip
-            && names.difficulty === this._shownBannerDifficulty && choices === this._shownChoices && device === this._shownBannerDevice) return;
+            && names.difficulty === this._shownBannerDifficulty && choices === this._shownChoices && device === this._shownBannerDevice && controlHints === this._shownHints) return;
         this._shownBanner = banner;
         this._shownBannerWave = state.wave;
         this._shownBannerPilot = pilot;
@@ -84,7 +86,8 @@ export class HudBanner {
         this._shownBannerDifficulty = names.difficulty;
         this._shownChoices = choices;
         this._shownBannerDevice = device;
-        const config = swarmConfig.hud, hints = hintValuesFor(config.hints, device), quitArmed = quitConfirmArmed(world);
+        this._shownHints = controlHints;
+        const config = swarmConfig.hud, hints = hintValuesFor(controlHints, device), quitArmed = quitConfirmArmed(world);
         const values = {...hints, ...stateValues(state, pilot, names)};
         const showsSelection = banner === "title" && options !== undefined && this._selection.root !== NULL_ENTITY;
         switch (banner) {
@@ -97,7 +100,7 @@ export class HudBanner {
                 this.showBanner(world, config.wave.color, waveLines(config.wave, swarmConfig, state, values));
                 break;
             case "augmentChoice":
-                this.showBanner(world, config.augmentChoice.color, augmentChoiceLines(swarmConfig, state, frame.ownedPicks, values, device));
+                this.showBanner(world, config.augmentChoice.color, augmentChoiceLines(swarmConfig, state, frame.ownedPicks, values, controlHints, device));
                 break;
             case "gameOver": {
                 this.setBannerShown(world, BANNER_HIDDEN);

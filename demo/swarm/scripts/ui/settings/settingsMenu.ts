@@ -1,6 +1,6 @@
 import {BeforeTranslationSystemGroup, commandBufferOf, NULL_ENTITY, System} from "@jsengine/engine/core";
-import type {Entity, EntityCommandBuffer, SystemCtor} from "@jsengine/engine/core";
-import {Input, PointerButton} from "@jsengine/engine/input";
+import type {Entity, EntityCommandBuffer, SystemCtor, World} from "@jsengine/engine/core";
+import {actionStepWithoutKeyDown, Input, PointerButton} from "@jsengine/engine/input";
 import {DataAssets, dataAssetPathOf, PrefabSpawner, requirePrefab} from "@jsengine/engine/scene";
 import {Children} from "@jsengine/engine/translation";
 import {closeUiModal, EMITS_CANCEL, modalContaining, NOT_IN_TREE, UiEvents, UiFocus, UiFocusable, UiModal, UiText, UiTreeIndex, WITHOUT_CANCEL} from "@jsengine/engine/ui";
@@ -15,6 +15,10 @@ import {forgetSettings} from "./savedSettings";
 import {SwarmConfig, SwarmPhase, SwarmState} from "../../../generated/config";
 import {SWARM_CONFIG_FILE} from "../../session";
 import {settingOf} from "./settingRows";
+import {SwarmControlsMenu} from "./controls/controlsComponents";
+import {openControlsMenu} from "./controls/controlsOpening";
+import {activatedByRepeat, enabledMenuActionOf, padConfirms} from "../menuButtons";
+import {moveMenuFocus, NEXT_BUTTON, PREVIOUS_BUTTON} from "../pause/pauseMenuButtons";
 import {SettingValues} from "./settingValues";
 import {ScoreboardMirrorSystem} from "../../flow/scoreboardMirrorSystem";
 import {SwarmArenaSystem} from "../../arena/arena";
@@ -33,10 +37,16 @@ const SwarmReset = {
 
 type SwarmReset = typeof SwarmReset[keyof typeof SwarmReset];
 
+function isSettingButton(world: World, entity: Entity): boolean {
+    return enabledMenuActionOf(world, entity, SwarmSettingButton) !== undefined;
+}
+
 export class SwarmSettingsMenuSystem extends System {
     private _menus = this.createEntityQuery([SwarmSettingsMenu]);
     private _pauseMenus = this.createEntityQuery([SwarmPauseMenu]);
     private _coopMenus = this.createEntityQuery([SwarmCoopMenu]);
+    private _controlsMenus = this.createEntityQuery([SwarmControlsMenu]);
+    private readonly _buttonOrder: Entity[] = [];
     private _actions!: ProjectInputActions;
     private _values!: SettingValues;
     private _focusPending = false;
@@ -65,9 +75,11 @@ export class SwarmSettingsMenuSystem extends System {
             if (this.opensMenu(input)) this.openMenu();
             return;
         }
+        if (this._controlsMenus.hasEntity()) return;
         this._values.applySubmits();
         this._values.applyChanges();
-        if (input.actionPressed(this._actions.openSettings) || input.actionPressed(this._actions.closeSettings) || this.applyClicks()) {
+        if (this.resetConfirmOpen() && input.actionPressed(this._actions.closeSettings)) closeUiModal(this.world, this._resetConfirm, EMITS_CANCEL);
+        else if (input.actionPressed(this._actions.openSettings) || input.actionPressed(this._actions.closeSettings) || this.applyClicks(input) || this.applyPad(input)) {
             this.closeMenu();
             return;
         }
@@ -144,17 +156,30 @@ export class SwarmSettingsMenuSystem extends System {
         buffer.destroyEntity(entity);
     }
 
-    private applyClicks(): boolean {
+    private applyClicks(input: Input): boolean {
         const clicks = this.clicks();
-        for (let i = 0; i < clicks.length; i++) {
-            const action = this.buttonActionOf(clicks[i]);
-            if (action === SwarmSettingAction.Close) return true;
-            if (action !== undefined) playUiConfirmSound(this.world);
-            if (action === SwarmSettingAction.Reset) this.openResetConfirm(SwarmReset.Config);
-            else if (action === SwarmSettingAction.ResetProgress) this.openResetConfirm(SwarmReset.Progress);
-            else if (action === SwarmSettingAction.ConfirmReset) this.confirmReset(clicks[i].target);
-            else if (action === SwarmSettingAction.CancelReset) closeUiModal(this.world, modalContaining(this.world, clicks[i].target), EMITS_CANCEL);
-        }
+        for (let i = 0; i < clicks.length; i++) if (this.applyButton(clicks[i].target, this.buttonActionOf(clicks[i]), input)) return true;
+        return false;
+    }
+
+    private applyPad(input: Input): boolean {
+        const actions = this._actions, focused = this.world.resources.getOrCreate(UiFocus).focused;
+        if (padConfirms(input, actions)) return this.applyButton(focused, enabledMenuActionOf(this.world, focused, SwarmSettingButton), input);
+        const root = this.resetConfirmOpen() ? this._resetConfirm : this.menuEntity();
+        if (actionStepWithoutKeyDown(this.world, actions.navigateDown) || actionStepWithoutKeyDown(this.world, actions.navigateRight)) moveMenuFocus(this.world, root, NEXT_BUTTON, this._buttonOrder, isSettingButton);
+        else if (actionStepWithoutKeyDown(this.world, actions.navigateUp) || actionStepWithoutKeyDown(this.world, actions.navigateLeft)) moveMenuFocus(this.world, root, PREVIOUS_BUTTON, this._buttonOrder, isSettingButton);
+        return false;
+    }
+
+    private applyButton(button: Entity, action: SwarmSettingAction | undefined, input: Input): boolean {
+        if (action === SwarmSettingAction.Close) return true;
+        if (action === undefined || (action === SwarmSettingAction.Controls && activatedByRepeat(input))) return false;
+        playUiConfirmSound(this.world);
+        if (action === SwarmSettingAction.Controls) openControlsMenu(this.world);
+        else if (action === SwarmSettingAction.Reset) this.openResetConfirm(SwarmReset.Config);
+        else if (action === SwarmSettingAction.ResetProgress) this.openResetConfirm(SwarmReset.Progress);
+        else if (action === SwarmSettingAction.ConfirmReset) this.confirmReset(button);
+        else if (action === SwarmSettingAction.CancelReset) closeUiModal(this.world, modalContaining(this.world, button), EMITS_CANCEL);
         return false;
     }
 

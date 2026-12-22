@@ -18,6 +18,7 @@ export const SwarmSettingAction = {
     Close: "close",
     Reset: "reset",
     ResetProgress: "resetProgress",
+    Controls: "controls",
     ConfirmReset: "confirmReset",
     CancelReset: "cancelReset",
 } as const;

@@ -45,7 +45,7 @@ export class SwarmControlSystem extends System {
             this.world.requestQuit();
             return;
         }
-        if (input.actionPressed(this._actions.toggleHud) && !this.cyclesTitleScores(input)) this.toggleHud();
+        if (input.actionPressed(this._actions.toggleHud) && !this._settingsMenus.hasEntity() && !this.cyclesTitleScores(input)) this.toggleHud();
     }
 
     private confirmsQuit(input: Input): boolean {

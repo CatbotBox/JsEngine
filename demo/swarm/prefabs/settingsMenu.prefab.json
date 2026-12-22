@@ -1775,7 +1775,28 @@
         "UiLayout": {
           "direction": "row",
           "justify": "center",
-          "gap": 4
+          "gap": 1
+        }
+      }
+    },
+    {
+      "id": 96,
+      "name": "settingsControls",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 64
+        },
+        "UiText": {
+          "text": " CONTROLS "
+        },
+        "UiButton": {
+          "background": {
+            "palette": 8
+          }
+        },
+        "SwarmSettingButton": {
+          "action": "Controls"
         }
       }
     },
