@@ -1,5 +1,5 @@
 import {beforeEach, describe, expect, test} from "../../testing/harness";
-import {componentOf, createUiTestWorld, stepWith, tapKey} from "../../testing/uiTestRig";
+import {componentOf, createUiTestWorld, focusOn, stepWith, tapKey} from "../../testing/uiTestRig";
 import type {Entity, EntityManager, World} from "../../core";
 import {Input} from "../../input/input";
 import {NO_MODIFIERS} from "../../input/inputEvent";
@@ -95,11 +95,6 @@ describe("UiSliderSystem", () => {
         return componentOf(entityManager, entity, UiSlider).value;
     }
 
-    function focused(entity: Entity): void {
-        world.resources.getOrCreate(UiFocus).focus(entity);
-        world.step();
-    }
-
     function drawn(): DrawnText[] {
         world.step();
         return textsOf(world.resources.get(UiDrawList));
@@ -148,7 +143,7 @@ describe("UiSliderSystem", () => {
 
     test("arrow keys step, Page keys step ten times, and Home and End go to the ends, each with one change", () => {
         const volume = slider("", {min: 0, max: FULL, value: MIDDLE});
-        focused(volume);
+        focusOn(world, volume);
         const keyed = (key: Key) => [frame(...tapKey(key)), valueOf(volume)];
         expect(keyed(Key.Right)).toEqual([["change volume"], MIDDLE + 1]);
         expect(keyed(Key.Up)).toEqual([["change volume"], MIDDLE + 2]);
@@ -162,7 +157,7 @@ describe("UiSliderSystem", () => {
 
     test("a key at the end it would pass emits no change but is still the slider's, and keys it does not use reach the game", () => {
         const volume = slider("", {min: 0, max: FULL, value: FULL});
-        focused(volume);
+        focusOn(world, volume);
         expect([frame(...tapKey(Key.Right)), valueOf(volume), input.keyboardClaimed]).toEqual([[], FULL, true]);
         expect([frame(...tapKey(Key.O)), input.keyboardClaimed]).toEqual([[], false]);
         expect([frame(...tapKey(Key.Escape)), input.keyboardClaimed]).toEqual([[], false]);
@@ -170,7 +165,7 @@ describe("UiSliderSystem", () => {
 
     test("a disabled slider moves neither on a press nor on a key", () => {
         const volume = slider();
-        focused(volume);
+        focusOn(world, volume);
         componentOf(entityManager, volume, UiInteractable).disabled = true;
         world.step();
         expect([frame(pointer("pointerDown", xOfPosition(4))), frame(...tapKey(Key.Right)), valueOf(volume)]).toEqual([[], [], 0]);
@@ -181,7 +176,7 @@ describe("UiSliderSystem", () => {
         expect(componentOf(entityManager, volume, UiInteractable).drag).toBe(false);
         expect([frame(pointer("pointerDown", xOfPosition(4))), frame(pointer("pointerMove", xOfPosition(6))), valueOf(volume)]).toEqual([[], [], 0]);
         frame(pointer("pointerUp", xOfPosition(6)));
-        focused(volume);
+        focusOn(world, volume);
         expect([frame(...tapKey(Key.Right)), frame(...tapKey(Key.End)), valueOf(volume)]).toEqual([["change volume"], ["change volume"], LAST_POSITION]);
         frame(...tapKey(Key.Home));
         componentOf(entityManager, volume, UiSlider).dragEnabled = true;

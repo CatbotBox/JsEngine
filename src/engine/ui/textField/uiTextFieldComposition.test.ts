@@ -1,7 +1,7 @@
 import {beforeEach, describe, expect, test} from "../../testing/harness";
 import {MemoryUiHost} from "../../testing/memoryUiHost";
 import {FAKE_CARET_UNITS, FAKE_TEXT_METRICS, NARROW_ADVANCE, WIDE_ADVANCE} from "../../testing/fakeTextMetrics";
-import {attachChildren, componentOf, createUiTestWorld, fixedWidth, namedEvents, stepWith, tapKey, typeText} from "../../testing/uiTestRig";
+import {attachChildren, componentOf, createUiTestWorld, fixedWidth, focusOn, namedEvents, stepWith, tapKey, typeText} from "../../testing/uiTestRig";
 import type {Entity, EntityManager, World} from "../../core";
 import {Input} from "../../input/input";
 import {NO_MODIFIERS} from "../../input/inputEvent";
@@ -9,15 +9,14 @@ import type {InputEvent, Modifiers} from "../../input/inputEvent";
 import {Key} from "../../input/key";
 import {UiDrawListSystem} from "../node/uiDrawListSystem";
 import {UI_INPUT_SYSTEMS} from "../input/uiInputSystems";
-import {UiFocus} from "../input/uiFocus";
 import {UiHost} from "../node/uiHost";
 import type {UiTextInputState} from "../node/uiHost";
 import {UiLayout} from "../node/uiLayout";
 import {UiLayoutHooks} from "../node/uiLayoutHooks";
 import {UiScale} from "../node/uiScale";
-import {UiTextField} from "./uiTextField";
 import {fieldEditing} from "./uiTextFieldEditing";
 import {UiTextFieldState} from "./uiTextFieldState";
+import {blurField, createField, textOf} from "./textFieldTestRig";
 
 const SCREEN_WIDTH = 40;
 const SCREEN_HEIGHT = 12;
@@ -26,12 +25,6 @@ const NARROW_WIDTH = 4;
 const DOUBLE_SCALE = 2;
 const CTRL: Modifiers = {...NO_MODIFIERS, ctrl: true};
 const FIELD_EVENT_TYPES: ReadonlySet<string> = new Set(["change", "submit", "cancel"]);
-
-interface FieldOptions {
-    readonly text?: string;
-    readonly selectOnFocus?: boolean;
-    readonly width?: number;
-}
 
 function composing(text: string, caret: number = [...text].length): InputEvent {
     return {type: "composition", text, caret};
@@ -54,13 +47,6 @@ describe("text field composition", () => {
         return namedEvents(world, FIELD_EVENT_TYPES);
     }
 
-    function field(name: string, options: FieldOptions = {}): Entity {
-        const textField = new UiTextField();
-        textField.text = options.text ?? "";
-        textField.selectOnFocus = options.selectOnFocus ?? textField.selectOnFocus;
-        return entityManager.createEntity(name, [textField, fixedWidth(options.width ?? FIELD_WIDTH)]);
-    }
-
     function rootWith(children: readonly Entity[], scale: number = 1): Entity {
         const rootScale = new UiScale();
         rootScale.scale = scale;
@@ -74,10 +60,6 @@ describe("text field composition", () => {
         return entity;
     }
 
-    function textOf(entity: Entity): string {
-        return componentOf(entityManager, entity, UiTextField).text;
-    }
-
     function stateOf(entity: Entity): UiTextFieldState {
         return componentOf(entityManager, entity, UiTextFieldState);
     }
@@ -85,16 +67,6 @@ describe("text field composition", () => {
     function preeditOf(entity: Entity): [string, number] {
         const state = stateOf(entity);
         return [state.preedit, state.preeditCaret];
-    }
-
-    function focusOn(entity: Entity): void {
-        world.resources.get(UiFocus).focus(entity);
-        world.step();
-    }
-
-    function blur(): void {
-        world.resources.get(UiFocus).blur();
-        world.step();
     }
 
     beforeEach(() => {
@@ -105,49 +77,49 @@ describe("text field composition", () => {
     });
 
     test("a composition is a preedit beside the model: no change event, no undo step, and the committed text arrives as text", () => {
-        const name = field("name", {text: "ab", selectOnFocus: false});
+        const name = createField(world, "name", {text: "ab", selectOnFocus: false});
         rootWith([name]);
-        focusOn(name);
+        focusOn(world, name);
         expect(frame(composing("か"), composing("かな", 1))).toEqual([]);
-        expect([textOf(name), preeditOf(name), fieldEditing(stateOf(name)).undoSteps, input.keyboardClaimed]).toEqual(["ab", ["かな", 1], 0, true]);
+        expect([textOf(world, name), preeditOf(name), fieldEditing(stateOf(name)).undoSteps, input.keyboardClaimed]).toEqual(["ab", ["かな", 1], 0, true]);
         expect(frame(COMPOSITION_END, {type: "text", text: "仮名"})).toEqual(["change name"]);
-        expect([textOf(name), preeditOf(name)]).toEqual(["ab仮名", ["", 0]]);
+        expect([textOf(world, name), preeditOf(name)]).toEqual(["ab仮名", ["", 0]]);
         frame(...tapKey(Key.Z, CTRL));
-        expect(textOf(name)).toBe("ab");
+        expect(textOf(world, name)).toBe("ab");
     });
 
     test("a composition caret past the preedit is clamped to its end", () => {
-        const name = field("name");
+        const name = createField(world, "name");
         rootWith([name]);
-        focusOn(name);
+        focusOn(world, name);
         frame(composing("ab", 7));
         expect(preeditOf(name)).toEqual(["ab", 2]);
     });
 
     test("Escape ends the composition alone and is claimed, so an edit is only cancelled by the next Escape", () => {
-        const name = field("name", {text: "ab", selectOnFocus: false});
+        const name = createField(world, "name", {text: "ab", selectOnFocus: false});
         rootWith([name]);
-        focusOn(name);
+        focusOn(world, name);
         frame(...typeText("c"), composing("k"));
         expect(frame(...tapKey(Key.Escape))).toEqual([]);
-        expect([textOf(name), preeditOf(name), input.keyboardClaimed]).toEqual(["abc", ["", 0], true]);
+        expect([textOf(world, name), preeditOf(name), input.keyboardClaimed]).toEqual(["abc", ["", 0], true]);
         expect(frame(...tapKey(Key.Escape))).toEqual(["change name", "cancel name"]);
-        expect(textOf(name)).toBe("ab");
+        expect(textOf(world, name)).toBe("ab");
     });
 
     test("leaving the field ends the composition", () => {
-        const name = field("name");
+        const name = createField(world, "name");
         rootWith([name]);
-        focusOn(name);
+        focusOn(world, name);
         frame(composing("k"));
-        blur();
-        expect([preeditOf(name), textOf(name)]).toEqual([["", 0], ""]);
+        blurField(world);
+        expect([preeditOf(name), textOf(world, name)]).toEqual([["", 0], ""]);
     });
 
     test("the IME is placed at the drawn caret in screen units when a field is focused and moves only when the caret does", () => {
-        const name = field("name", {text: "abc", selectOnFocus: false});
+        const name = createField(world, "name", {text: "abc", selectOnFocus: false});
         rootWith([name]);
-        focusOn(name);
+        focusOn(world, name);
         expect(host.textInputStates).toEqual([caretAt(4, 2)]);
         frame(...typeText("d"));
         frame();
@@ -155,23 +127,23 @@ describe("text field composition", () => {
         expect(host.textInputStates).toEqual([caretAt(4, 2), caretAt(5, 2), caretAt(1, 2)]);
         frame(composing("xyz", 2));
         expect(host.textInputStates.at(-1)).toEqual(caretAt(3, 2));
-        blur();
+        blurField(world);
         frame();
         expect(host.textInputStates.slice(-2)).toEqual([caretAt(3, 2), null]);
     });
 
     test("the IME caret follows the field's horizontal scroll and the root's scale", () => {
-        const name = field("name", {text: "abcdefgh", width: NARROW_WIDTH});
+        const name = createField(world, "name", {text: "abcdefgh", width: NARROW_WIDTH});
         rootWith([name], DOUBLE_SCALE);
-        focusOn(name);
+        focusOn(world, name);
         expect(host.textInputStates).toEqual([caretAt(4, 2, DOUBLE_SCALE)]);
     });
 
     test("under proportional text metrics the IME caret sits after the advances before it and is as wide as the metrics' caret", () => {
         world.resources.getOrCreate(UiLayoutHooks).text = FAKE_TEXT_METRICS;
-        const name = field("name", {text: "iW", selectOnFocus: false});
+        const name = createField(world, "name", {text: "iW", selectOnFocus: false});
         rootWith([name]);
-        focusOn(name);
+        focusOn(world, name);
         const fieldLeft = 1, fieldTop = 2;
         const caretRect = (x: number): UiTextInputState => ({caretRect: {...caretAt(x, fieldTop).caretRect, width: FAKE_CARET_UNITS}});
         expect(host.textInputStates.at(-1)).toEqual(caretRect(fieldLeft + NARROW_ADVANCE + WIDE_ADVANCE));
@@ -180,13 +152,13 @@ describe("text field composition", () => {
     });
 
     test("focus on a field that is not editable leaves the IME inactive", () => {
-        const name = field("name");
+        const name = createField(world, "name");
         const other = entityManager.createEntity("label", [fixedWidth(FIELD_WIDTH)]);
         rootWith([name, other]);
-        focusOn(other);
+        focusOn(world, other);
         expect(host.textInputStates).toEqual([]);
-        focusOn(name);
-        focusOn(other);
+        focusOn(world, name);
+        focusOn(world, other);
         expect(host.textInputStates).toEqual([caretAt(1, 2), null]);
     });
 });
