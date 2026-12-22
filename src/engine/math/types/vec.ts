@@ -83,6 +83,10 @@ export namespace Vec {
         return v as unknown as Vec<N>;
     }
 
+    export function size<N extends number>(v: ReadonlyVec<N>): number {
+        return castAsFloat32Array(v).length;
+    }
+
     export function get<N extends number>(v: ReadonlyVec<N>, index: number): number {
         return castAsFloat32Array(v)[index];
     }
@@ -141,6 +145,11 @@ export namespace Vec {
         return out;
     }
 
+    export function fill<N extends number>(out: Vec<N>, value: number): Vec<N> {
+        castAsFloat32Array(out).fill(value);
+        return out;
+    }
+
     export function addInto<N extends number>(out: Vec<N>, a: ReadonlyVec<N>, b: ReadonlyVec<N>): Vec<N> {
         const o = castAsFloat32Array(out), x = castAsFloat32Array(a), y = castAsFloat32Array(b);
         for (let i = 0; i < o.length; i++) o[i] = x[i] + y[i];
@@ -171,11 +180,27 @@ export namespace Vec {
         return out;
     }
 
+    export function minInto<N extends number>(out: Vec<N>, a: ReadonlyVec<N>, b: ReadonlyVec<N>): Vec<N> {
+        const o = castAsFloat32Array(out), x = castAsFloat32Array(a), y = castAsFloat32Array(b);
+        for (let i = 0; i < o.length; i++) o[i] = x[i] < y[i] ? x[i] : y[i];
+        return out;
+    }
+
+    export function maxInto<N extends number>(out: Vec<N>, a: ReadonlyVec<N>, b: ReadonlyVec<N>): Vec<N> {
+        const o = castAsFloat32Array(out), x = castAsFloat32Array(a), y = castAsFloat32Array(b);
+        for (let i = 0; i < o.length; i++) o[i] = x[i] > y[i] ? x[i] : y[i];
+        return out;
+    }
+
     export function dot<N extends number>(a: ReadonlyVec<N>, b: ReadonlyVec<N>): number {
         const x = castAsFloat32Array(a), y = castAsFloat32Array(b);
         let sum = 0;
         for (let i = 0; i < x.length; i++) sum += x[i] * y[i];
         return sum;
+    }
+
+    export function lengthSquared<N extends number>(v: ReadonlyVec<N>): number {
+        return dot(v, v);
     }
 
     export function length<N extends number>(v: ReadonlyVec<N>): number {
