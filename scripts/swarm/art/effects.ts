@@ -4,7 +4,6 @@ import type {Glow, RampStop} from "./softPainter";
 import type {GlowArt} from "./shots";
 
 const FULL_TURN = Math.PI * 2;
-const LONE_FRAME = 1;
 const NO_WRAP = 4096;
 const FIRE: readonly RampStop[] = [{at: 0, rgb: 0x3a1830}, {at: 0.25, rgb: 0x8c2430}, {at: 0.5, rgb: 0xf06020}, {at: 0.72, rgb: 0xffc040}, {at: 1, rgb: 0xfffbe0}];
 const WAVE: readonly RampStop[] = [{at: 0, rgb: 0xf05818}, {at: 0.5, rgb: 0xffb440}, {at: 1, rgb: 0xfff6d0}];
@@ -94,7 +93,6 @@ export const EFFECTS: readonly GlowArt[] = [
     burst("explosion", 9, 8, 3),
     burst("bigExplosion", 16, 8, 11),
     flare("thrust", 3.5, 6, 0xffffff, 0xb0b8c8),
-    flare("spark", 1.75, LONE_FRAME, 0xffffff, 0xffffff),
     flare("muzzle", 3.5, 3, 0xffffff, 0xffc040),
     expandingRing("shipHit", 13, 6, 0xff5060, 6),
     expandingRing("augmentPicked", 15, 7, 0xc890ff, 5),
