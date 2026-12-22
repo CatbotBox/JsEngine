@@ -11,7 +11,9 @@ export type CellKey = (centreX: number, centreZ: number) => string;
 
 export function mergedCells(grid: CellGrid, keyAt: CellKey): readonly MergedCells[] {
     const {columns, rows, xLines, zLines} = grid, keys: string[] = [], merged: MergedCells[] = [];
-    for (let row = 0; row < rows; row++) for (let column = 0; column < columns; column++) keys.push(keyAt(grid.centreX(column), grid.centreZ(row)));
+    for (let row = 0; row < rows; row++) {
+        for (let column = 0; column < columns; column++) keys.push(keyAt(grid.centreX(column), grid.centreZ(row)));
+    }
     const rowMatches = (key: string, row: number, start: number, end: number): boolean => {
         for (let column = start; column < end; column++) if (keys[row * columns + column] !== key) return false;
         return true;

@@ -26,8 +26,10 @@ export class WorldBackgroundSystem extends System {
 
     onUpdate(): void {
         this.backdrops.stream(BACKDROP_ROWS).consume(({backdrop}) => {
-            const look = this.world.resources.get(MarbleConfig).levelSets[backdrop.paintedLevelSet]?.look, settings = this.world.resources.get(PixelRenderSettings);
-            if (look !== undefined && settings.backgroundColor !== look.plainBackground) settings.backgroundColor = look.plainBackground;
+            const look = this.world.resources.get(MarbleConfig).levelSets[backdrop.paintedLevelSet]?.look;
+            const settings = this.world.resources.get(PixelRenderSettings);
+            if (look === undefined || settings.backgroundColor === look.plainBackground) return;
+            settings.backgroundColor = look.plainBackground;
         });
     }
 }
