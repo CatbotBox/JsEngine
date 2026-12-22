@@ -9,6 +9,7 @@ import type {System, SystemCtor} from "../core/system";
 
 const NOT_RESIMULATING = false;
 const BLOCKS_PRESENTATION = true;
+const RESIMULATES_TICKS = true;
 
 export class PredictedSimulationGroup extends SystemGroup {
     private prediction: ClientPrediction | undefined;
@@ -23,6 +24,10 @@ export class PredictedSimulationGroup extends SystemGroup {
 
     protected override blocksPresentation(): boolean {
         return BLOCKS_PRESENTATION;
+    }
+
+    public override resimulatesTicks(): boolean {
+        return RESIMULATES_TICKS;
     }
 
     public override onUpdate(): void {

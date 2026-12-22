@@ -2,7 +2,7 @@
 import {AverageStat} from "../datatypes";
 import {SystemGroup} from "./systemGroup";
 import {World} from "./world";
-import type {WorldOptions} from "./world";
+import type {ResimulatedSystem, WorldOptions} from "./world";
 import {RootSystemGroup} from "./rootSystemGroup";
 import {QuitSystemGroup} from "./quitSystemGroup";
 import {GcSystem} from "./gcSystem";
@@ -52,6 +52,8 @@ export class DebugWorld extends World {
     public systemErrorHandler: SystemErrorHandler | undefined;
     private _systemPerfStat?: Map<System, AverageStat>;
     private _rerunDepth = NO_RERUN_DEPTH;
+    private _updatingSystem: System | undefined = undefined;
+    private _resimulatingGroup: SystemGroup | undefined = undefined;
 
     constructor(options: WorldOptions) {
         super(options);
@@ -76,11 +78,15 @@ export class DebugWorld extends World {
         const world = this;
         const onUpdate = systemInstance.onUpdate;
         const reruns = isRerunSystem(systemInstance);
+        const resimulates = systemInstance instanceof SystemGroup && systemInstance.resimulatesTicks();
         let failing = false;
         systemInstance.onUpdate = function (): void {
             const startMs = performance.now();
             const timed = world._rerunDepth === NO_RERUN_DEPTH;
             if (reruns) world._rerunDepth++;
+            const outerSystem = world._updatingSystem, outerResimulatingGroup = world._resimulatingGroup;
+            world._updatingSystem = systemInstance;
+            if (resimulates && outerResimulatingGroup === undefined) world._resimulatingGroup = systemInstance;
             try {
                 onUpdate.call(systemInstance);
             } catch (error) {
@@ -91,6 +97,8 @@ export class DebugWorld extends World {
                 return;
             } finally {
                 if (reruns) world._rerunDepth--;
+                world._updatingSystem = outerSystem;
+                world._resimulatingGroup = outerResimulatingGroup;
             }
             if (timed) statTracker.add(performance.now() - startMs);
             if (!failing) return;
@@ -109,6 +117,11 @@ export class DebugWorld extends World {
         const removed = this.tryGetSystem(systemClass);
         super.removeSystem(systemClass);
         if (removed !== undefined) this._systemPerfStat?.delete(removed);
+    }
+
+    public override resimulatedSystemUpdating(): ResimulatedSystem | undefined {
+        const group = this._resimulatingGroup, system = this._updatingSystem;
+        return group === undefined || system === undefined ? undefined : {system, group};
     }
 
     public systemAverageMs(system: System): number | undefined {

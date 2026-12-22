@@ -26,6 +26,11 @@ export function startTask(world: World, writer: EntityWriteOptions, entity: Enti
     if (!world.hasSystem(TaskSystem)) {
         throw new Error(`startTask: this world has no TaskSystem to run ${task.constructor.name}; name startTask or a task class in code so the generator adds TASK_SYSTEMS, or call createSystems(world, TASK_SYSTEMS)`);
     }
+    const resimulatedOrNone = world.resimulatedSystemUpdating();
+    if (resimulatedOrNone !== undefined) {
+        const systemName = resimulatedOrNone.system.constructor.name, groupName = resimulatedOrNone.group.constructor.name;
+        throw new Error(`startTask: ${systemName} runs in ${groupName}, which can resimulate a tick and would start ${task.constructor.name} again each time; start tasks from a system outside ${groupName}`);
+    }
     writeComponent(writer, entity, new RunOptions(mode));
     writeComponent(writer, entity, task);
 }
