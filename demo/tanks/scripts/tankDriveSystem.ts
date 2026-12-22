@@ -9,7 +9,7 @@ import {projectInputActionsOf} from "../generated/inputActions";
 import type {ProjectInputActions} from "../generated/inputActions";
 import {TanksConfig} from "../generated/config";
 import {ArenaBlocks, NO_BLOCK} from "./arenaBlocks";
-import {ALIVE, HEADING_STEP_DIRECTIONS, isAlive, NETWORK_POSITION_STEP_UNITS, POWER_UP_OVER, READY_TO_FIRE, Tank} from "./components";
+import {ALIVE, HEADING_STEP_DIRECTIONS, isAlive, NETWORK_POSITION_STEP_UNITS, NO_PLAYER, POWER_UP_OVER, READY_TO_FIRE, Tank} from "./components";
 import {directionIndexOf, directionXOf, directionYOf, wrappedHeading} from "./directions";
 import {snappedTo, tickSecondsOf, ticksOf} from "./session";
 import {tankKindAt} from "./tankKinds";
@@ -39,7 +39,8 @@ export class TankDriveSystem extends System {
     private _tickSeconds = 0;
     private _moveUnitsPerTick = 0;
     private _turnDirectionsPerTick = 0;
-    private _protectionTicks = 0;
+    private _playerProtectionTicks = 0;
+    private _botProtectionTicks = 0;
     private _driven = NOT_GATHERED;
     private _fromX = 0;
     private _fromY = 0;
@@ -61,7 +62,8 @@ export class TankDriveSystem extends System {
         this._tickSeconds = tickSecondsOf(this.world);
         this._moveUnitsPerTick = tuning.moveSpeedUnitsPerSecond * this._tickSeconds;
         this._turnDirectionsPerTick = tuning.turnDirectionsPerSecond * this._tickSeconds;
-        this._protectionTicks = ticksOf(this.world, tuning.spawnProtectionMs);
+        this._playerProtectionTicks = ticksOf(this.world, tuning.spawnProtectionMs);
+        this._botProtectionTicks = ticksOf(this.world, tuning.botSpawnProtectionMs);
         this.gatherObstacles();
         this._tanks.stream(DRIVE_ROWS, WITH_ENTITIES).consume(({entity, input, owner, collider, tank, position, velocity, teleport}) => {
             this._driven = this._obstacleEntities.indexOf(entity);
@@ -104,7 +106,7 @@ export class TankDriveSystem extends System {
         position.y = tank.spawnYUnits;
         tank.heading = tank.spawnHeading;
         tank.respawnTick = ALIVE;
-        tank.protectedUntilTick = this._tick + this._protectionTicks;
+        tank.protectedUntilTick = this._tick + (tank.playerNumber === NO_PLAYER ? this._botProtectionTicks : this._playerProtectionTicks);
         tank.nextFireTick = READY_TO_FIRE;
         tank.hitPoints = tankKindAt(this._config, tank.kind).hitPoints;
         tank.powerUpUntilTick = POWER_UP_OVER;

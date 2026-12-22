@@ -975,6 +975,7 @@ async function checkSpawnShield(): Promise<void> {
     respawnNextTick(player.world, bot);
     await session.runUntil(() => respawned(own, ownProtectedBefore) && respawned(bot, botProtectedBefore));
     const spawnTick = player.world.resources.getOrCreate(PredictionTick).tick, protectionEndTick = player.ownTank()!.protectedUntilTick;
+    const botShieldTicks = tankWithEntity(player.world, bot)!.protectedUntilTick - spawnTick;
     placeTank(player.world, FIRST_PLAYER, FIRING_TARGET_X, DUEL_ROW_Y, EAST);
     placeTankEntity(player.world, bot, FIRING_BOT_X, DUEL_ROW_Y, EAST);
     player.hold([Key.Space]);
@@ -994,6 +995,8 @@ async function checkSpawnShield(): Promise<void> {
     pressForTank(player.world, bot, "fire", ACTION_NOT_HELD);
     const hitTick = player.world.resources.getOrCreate(PredictionTick).tick, shieldTicks = protectionEndTick - spawnTick;
     expect(shieldTicks >= ticksOf(player.world, config.tank.spawnProtectionMs) - ONE_TICK, `a respawned player tank is shielded for ${config.tank.spawnProtectionMs} ms (${shieldTicks} ticks)`);
+    expect(botShieldTicks <= ticksOf(player.world, config.tank.botSpawnProtectionMs) && botShieldTicks < shieldTicks,
+        `a respawned bot is protected for ${config.tank.botSpawnProtectionMs} ms, less than a player (${botShieldTicks} ticks)`);
     expect(fired && protectedAfterFiring, "a just-spawned player tank that fires keeps its spawn shield");
     expect(!botProtectedAfterFiring, "a just-spawned bot that fires loses its spawn protection");
     expect(shieldedContacts > NONE && hit && hitTick >= protectionEndTick,

@@ -5,7 +5,7 @@
   "fields": {
     "foreground": "#d8dee6",
     "background": "default",
-    "hoveredBackground": "#2a3440",
+    "hoveredBackground": "default",
     "pressedBackground": "#1f6f9f",
     "focusedBackground": "#2f5f86",
     "disabledBackground": "default",

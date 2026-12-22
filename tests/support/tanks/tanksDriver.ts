@@ -11,7 +11,7 @@ import {nodePlatform} from "../../../src/hosts/terminal";
 import {TerminalScreen} from "../terminalScreen";
 import {pendingWorkSettled} from "../demoFrameHashScripts";
 import {TanksConfig, TanksState} from "../../../demo/tanks/generated/config";
-import {isAlive, NO_PLAYER, Tank} from "../../../demo/tanks/scripts/components";
+import {DESTROYED, isAlive, NO_PLAYER, Tank} from "../../../demo/tanks/scripts/components";
 import {TanksMenuButton} from "../../../demo/tanks/scripts/ui/menu/menuComponents";
 import type {TanksMenuAction} from "../../../demo/tanks/scripts/ui/menu/menuComponents";
 
@@ -177,6 +177,16 @@ export class TanksDriver {
 
     public setBotKills(kills: number): void {
         this.setKillsWhere(kills, OWNED_BY_BOTS);
+    }
+
+    public destroyOwnTank(): void {
+        const respawnTick = this.tick() + Math.round(this.config.tank.respawnDelayMs / FRAME_MS), query = new EntityQuery(this.world, [Tank]);
+        query.stream({write: {tank: Tank}}).forEach(({tank}) => {
+            if (tank.playerNumber === NO_PLAYER) return;
+            tank.hitPoints = DESTROYED;
+            tank.respawnTick = respawnTick;
+        });
+        query.dispose();
     }
 
     private setKillsWhere(kills: number, owners: TankOwners): void {

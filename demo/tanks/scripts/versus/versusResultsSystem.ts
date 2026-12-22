@@ -15,6 +15,7 @@ import {runRequestsOf} from "../flow/runTransitions";
 import {leaveCoop, requestTeamRetry} from "../ui/coop/coopSession";
 import {TanksMenuAction, TanksMenuHeading, TanksMenuHighlight, TanksMenuHint, TanksMenuNote} from "../ui/menu/menuComponents";
 import {MenuNavigator} from "../ui/menu/menuNavigator";
+import {playChoiceSound} from "../ui/menu/menuSounds";
 import {destroyMenuEntities, showMenuText, spawnMenuPrefab} from "../ui/menu/spawnedMenus";
 import {ControlHintValues} from "../hud/controlHints";
 import {HudTextMemo, TextMemo} from "../hud/uiTexts";
@@ -122,12 +123,13 @@ export class VersusResultsSystem extends System {
     private followMenu(): void {
         const input = this.world.resources.get(Input);
         if (input.actionPressed(this._actions.menuBack)) {
-            if (this._menu.focusedAction(this.world) === TanksMenuAction.QuitToTitle) this.activate(TanksMenuAction.QuitToTitle);
-            else this._menu.focus(this.world, TanksMenuAction.QuitToTitle);
+            if (this._menu.backsOutFrom(this.world, TanksMenuAction.QuitToTitle)) this.activate(TanksMenuAction.QuitToTitle);
             return;
         }
         const action = this._menu.chosenAction(this.world, input, this._actions);
-        if (action !== undefined) this.activate(action);
+        if (action === undefined) return;
+        playChoiceSound(this.world, action);
+        this.activate(action);
     }
 
     private activate(action: TanksMenuAction): void {

@@ -23,3 +23,11 @@ export class TanksSetting extends Component {
 export class TanksSettingValue extends Component {
     public static readonly category = TANKS_CATEGORY;
 }
+
+export class TanksFullscreenRow extends Component {
+    public static readonly category = TANKS_CATEGORY;
+}
+
+export class TanksFullscreenToggle extends Component {
+    public static readonly category = TANKS_CATEGORY;
+}
