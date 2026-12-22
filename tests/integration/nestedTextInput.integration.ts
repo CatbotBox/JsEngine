@@ -21,6 +21,7 @@ import type {UiScreenRect, UiTextInputState} from "../../src/engine/ui";
 import {PageConnection} from "../../src/hosts/web/worldWorkerPlatform";
 import type {WorldWorkerScope} from "../../src/hosts/web/worldWorkerPlatform";
 import type {WorldToPageMessage} from "../../src/hosts/web/worldWorkerProtocol";
+import {expect, finishTest} from "../support/integrationReport";
 
 type MessageListener = (event: {readonly data: unknown}) => void;
 
@@ -62,12 +63,6 @@ const HOST_CASES: readonly HostCase[] = [
     {label: "web and window host (native clipboard events, root scale 2)", nativeClipboardEvents: true, rootScale: 2},
     {label: "terminal host (clipboard keys, OSC 52 writes)", nativeClipboardEvents: false, rootScale: 1},
 ];
-
-let failures = 0;
-function expect(condition: boolean, label: string): void {
-    if (!condition) failures++;
-    process.stdout.write(`${condition ? "ok  " : "FAIL"} ${label}\n`);
-}
 
 function noProjectFiles(): ProjectFileSystem {
     const unsupported = () => Promise.reject(new Error("no project files in this test"));
@@ -270,12 +265,7 @@ async function main(): Promise<void> {
     } catch (error) {
         expect(false, `nested text input: ${error instanceof Error ? error.stack ?? error.message : String(error)}`);
     }
-    if (failures > 0) {
-        console.error(`${failures} nested text input failures`);
-        process.exit(1);
-    }
-    process.stdout.write("nested text input OK\n");
-    process.exit(0);
+    finishTest("nested text input");
 }
 
 void main();

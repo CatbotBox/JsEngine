@@ -23,6 +23,7 @@ import {UiListSelection, UiPicker, UiPickerList, UiPickerState, UiTooltip} from 
 import type {RenderBackendKind} from "../../src/engine/rendering";
 import {EntityQuery, NULL_ENTITY} from "../../src/engine/core";
 import type {Entity} from "../../src/engine/core";
+import {expect, finishTest, log} from "../support/integrationReport";
 
 const ROOT = resolve(__dirname, "..", "..");
 const DIST_FLAG = "--dist";
@@ -70,19 +71,6 @@ const PREVIEWED_ROWS = 5;
 const RENAMED_VARIABLE = "lastOther";
 const RENAMED_VARIABLE_FIELDS = "blueprint.variable.3";
 const TYPED_VARIABLE = "lastHit";
-
-function log(message: string): void {
-    process.stdout.write(message + "\n");
-}
-
-let failures = 0;
-function expect(condition: boolean, label: string): void {
-    if (condition) log(`ok   ${label}`);
-    else {
-        failures++;
-        log(`FAIL ${label}`);
-    }
-}
 
 function serverFetch(server: ProjectServer) {
     return async (url: string, init?: HttpRequestInit) => await server.handle(new Request(new URL(url, SERVER_ORIGIN), init as RequestInit)) as unknown as HttpResponseLike & StreamingResponse;
@@ -352,12 +340,7 @@ async function main(): Promise<void> {
         server.close();
         rmSync(folder, {recursive: true, force: true, maxRetries: FIXTURE_REMOVAL_RETRIES});
     }
-    if (failures > 0) {
-        console.error(`${failures} editor app blueprint failures`);
-        process.exit(1);
-    }
-    log("editor app blueprint OK");
-    process.exit(0);
+    finishTest("editor app blueprint");
 }
 
 void main();

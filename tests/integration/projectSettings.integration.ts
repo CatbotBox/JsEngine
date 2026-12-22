@@ -31,6 +31,7 @@ import {entityRemapOf} from "../../src/editor/model/snapshotEntityPairing";
 import {inputMapText, withBinding, withNewAction} from "../../src/editor/model/inputMapDraft";
 import {ProjectSettingsModel} from "../../src/editor/model/projectSettingsModel";
 import type {EditorNoticeLevel} from "../../src/editor/model/editorSession";
+import {expect, finishTest, log} from "../support/integrationReport";
 
 const ROOT = resolve(__dirname, "..", "..");
 const DIST_FLAG = "--dist";
@@ -67,19 +68,6 @@ const FIXTURE_FILES: Readonly<Record<string, string>> = {
     [SECOND_SCENE]: sceneText("second"),
     [INPUT_PATH]: inputMapText({fields: {actions: []}, actions: [{name: "jump", bindings: [{kind: "key", key: "Space"}], saved: {}}]}),
 };
-
-function log(message: string): void {
-    process.stdout.write(message + "\n");
-}
-
-let failures = 0;
-function expect(condition: boolean, label: string): void {
-    if (condition) log(`ok   ${label}`);
-    else {
-        failures++;
-        log(`FAIL ${label}`);
-    }
-}
 
 const sleep = (ms: number) => new Promise(done => setTimeout(done, ms));
 
@@ -283,12 +271,7 @@ async function main(): Promise<void> {
         server.close();
         rmSync(folder, {recursive: true, force: true});
     }
-    if (failures > 0) {
-        console.error(`${failures} project settings failures`);
-        process.exit(1);
-    }
-    log("project settings OK");
-    process.exit(0);
+    finishTest("project settings");
 }
 
 void main();

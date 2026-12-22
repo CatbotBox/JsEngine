@@ -4,6 +4,7 @@ import {blueprintFileText, parseBlueprintFile} from "../../src/engine/blueprints
 import type {BlueprintReportResponse} from "../../src/editor/project/blueprintReportApi";
 import {WarmToolchain} from "../../src/toolchain/serve/warmToolchain";
 import {GENERATED_FOLDER} from "../../src/toolchain/projectLayout";
+import {expect, finishTest, log} from "../support/integrationReport";
 
 const ROOT = resolve(__dirname, "..", "..");
 const FIXTURE_PROJECT = join(ROOT, "tests", "support", "blueprintProject");
@@ -17,19 +18,6 @@ const SCORER_PATH = "blueprints/scorer.blueprint.json";
 const FIXTURE_GRAPHS = ["bumper", "mover", "panel", "scorer", "shot", "spawner"];
 const MS_DECIMALS = 1;
 const NO_NODES = 0;
-
-function log(message: string): void {
-    process.stdout.write(message + "\n");
-}
-
-let failures = 0;
-function expect(condition: boolean, label: string): void {
-    if (condition) log(`ok   ${label}`);
-    else {
-        failures++;
-        log(`FAIL ${label}`);
-    }
-}
 
 function hasEntry(report: BlueprintReportResponse, title: string): boolean {
     return report.palette?.some(entry => entry.title === title) ?? false;
@@ -98,12 +86,7 @@ function main(): void {
     } finally {
         rmSync(folder, {recursive: true, force: true});
     }
-    if (failures > 0) {
-        console.error(`${failures} blueprint report failures`);
-        process.exit(1);
-    }
-    log("blueprint report integration test OK");
-    process.exit(0);
+    finishTest("blueprint report integration test");
 }
 
 main();

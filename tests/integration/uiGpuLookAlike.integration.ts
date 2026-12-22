@@ -43,6 +43,7 @@ import {
     stepFor,
     WORKSPACE_STEPS,
 } from "../../bench/editorAppFrames/editorUiSteps";
+import {expect, finishTest, log} from "../support/integrationReport";
 
 const ZOOM_IN_STEPS = 2;
 const ZOOM_IN = 1;
@@ -80,20 +81,7 @@ function isPainted(capture: UiGpuFrameCapture): InstanceFilter {
     return (_, index) => capture.paintedInstances.has(index);
 }
 
-let failures = 0;
 let diffDirectory: string | undefined;
-
-function log(message: string): void {
-    process.stdout.write(message + "\n");
-}
-
-function expect(condition: boolean, label: string): void {
-    if (condition) log(`ok   ${label}`);
-    else {
-        failures++;
-        log(`FAIL ${label}`);
-    }
-}
 
 function decoded(instances: UiGpuInstanceWords): DecodedUiGpuInstance[] {
     return Array.from({length: instances.count}, (_, index) => decodeUiGpuInstance(instances.words, index));
@@ -353,13 +341,7 @@ async function main(): Promise<void> {
     await stepFor(world, SETTLE_STEPS);
     expect(hasCommand(world, UI_DRAW_FONT_TEXT), "with a canvas font the editor draws font text");
     checkFrame(`${EDITOR_UI_GRAPH} with a canvas font and the context menu`, world);
-
-    if (failures > 0) {
-        log(`${failures} gpu UI look-alike check(s) failed`);
-        process.exit(1);
-    }
-    log("gpu UI look-alike checks passed");
-    process.exit(0);
+    finishTest("gpu UI look-alike checks");
 }
 
 main().catch(error => {

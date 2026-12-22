@@ -1,8 +1,6 @@
 import {DebugWorld} from "../../src/engine/core";
 import {MemoryPlatform, MemoryTerminal} from "../../src/engine/testing/memoryPlatform";
 import {Input, Key, NO_MODIFIERS} from "../../src/engine/input";
-import {consoleOverride} from "../../src/engine/debugging";
-import {originalConsole} from "../../src/engine/debugging/originalConsole";
 import {GREEN_SHIFT, RED_SHIFT} from "../../src/engine/rendering";
 import {RenderMesh} from "../../src/engine/rendering/3d/renderMesh";
 import {MeshRenderStats} from "../../src/engine/rendering/3d/meshRenderStats";
@@ -29,6 +27,7 @@ import {PIXELS_MESH_PASSES} from "../../src/backends/pixels/3d";
 import {Ansi, AnsiCellPresenter, nodePlatform} from "../../src/hosts/terminal";
 import {TerminalScreen} from "../support/terminalScreen";
 import {DEMO_2D_PROJECT, DEMO_3D_PROJECT, startCellsDemo, startPixelsDemo} from "../support/demoProjects";
+import {expect, finishTest, log, recordConsole, TestEnd} from "../support/integrationReport";
 import {directoryFileSource} from "../../src/engine/platform";
 
 const FRAME_MS = 1000 / 60;
@@ -44,23 +43,7 @@ const SPAWNED_MODELS = 2;
 const GROUND_MESHES = 1;
 const SAVED_3D_MESHES = SPAWNED_MODELS + GROUND_MESHES;
 
-function log(message: string) {
-    process.stdout.write(message + "\n");
-}
-
-let failures = 0;
-function expect(condition: boolean, label: string) {
-    if (condition) log(`ok   ${label}`);
-    else {
-        failures++;
-        log(`FAIL ${label}`);
-    }
-}
-
-const errors: string[] = [];
-const errorRecorder: Console = Object.create(originalConsole);
-errorRecorder.error = (...data: unknown[]) => errors.push(data.map(String).join(" "));
-consoleOverride.addConsoleEventListener(errorRecorder);
+recordConsole();
 
 function sameDocument(a: SceneDocument, b: SceneDocument): boolean {
     return JSON.stringify(a) === JSON.stringify(b);
@@ -189,14 +172,7 @@ async function runDemo3dOnPixels(): Promise<void> {
 async function main(): Promise<void> {
     await runDemo2dOnCells();
     await runDemo3dOnPixels();
-    expect(errors.length === 0, `no errors logged${errors.length > 0 ? ": " + errors.join(" | ") : ""}`);
-    consoleOverride.removeConsoleEventListener(errorRecorder);
-
-    if (failures > 0) {
-        console.error(`${failures} scene round-trip failures`);
-        process.exit(1);
-    }
-    log("scene round trip OK");
+    finishTest("scene round trip", TestEnd.WhenIdle);
 }
 
 void main();
