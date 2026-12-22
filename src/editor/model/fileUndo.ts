@@ -230,10 +230,6 @@ export class FileExistenceCommand implements UndoCommand {
         this.trees = trees;
     }
 
-    public get paths(): readonly string[] {
-        return this.trees.map(tree => tree.path);
-    }
-
     public undo(context: UndoContext): Promise<void> {
         return this.presentAfter ? this.remove(context.files) : this.restore(context.files);
     }

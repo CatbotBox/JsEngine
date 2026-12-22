@@ -99,10 +99,6 @@ export class SceneViewController {
         return this.gestures.capturesKeys;
     }
 
-    public get busy(): boolean {
-        return this.gestures.busy;
-    }
-
     public dispose(): void {
         this.disposed = true;
         for (const stop of this.stops.splice(0)) stop();

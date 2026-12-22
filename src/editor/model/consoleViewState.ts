@@ -20,10 +20,6 @@ export class ConsoleViewState {
     private filterChangeCount = 0;
     private expansionChangeCount = 0;
 
-    public get search(): string {
-        return this.searchText;
-    }
-
     public get collapsed(): boolean {
         return this.collapsedRows;
     }

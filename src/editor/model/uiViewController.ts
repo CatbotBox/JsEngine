@@ -173,10 +173,6 @@ export class UiViewController {
         );
     }
 
-    public get info(): EditorUiViewInfo | undefined {
-        return this.shownInfo;
-    }
-
     public get active(): boolean {
         return !this.workspace.closed;
     }

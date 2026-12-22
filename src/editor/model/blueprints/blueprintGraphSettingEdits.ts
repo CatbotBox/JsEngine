@@ -53,10 +53,6 @@ export function withPredicted(state: BlueprintState, predicted: boolean): Bluepr
     return withPartValue(state, "settings", "predicted", predicted);
 }
 
-export function namesListedIn(state: BlueprintState, list: BlueprintNameList): readonly string[] {
-    return listItemsOf(state, list).filter((item): item is string => typeof item === "string");
-}
-
 export function withNameListed(state: BlueprintState, list: BlueprintNameList, name: string): BlueprintState {
     const items = listItemsOf(state, list);
     return items.includes(name) ? state : withPartValue(state, LIST_PARTS[list], list, [...items, name]);

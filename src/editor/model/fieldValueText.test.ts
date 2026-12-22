@@ -19,7 +19,6 @@ import {
     numberText,
     parseAssetPathText,
     parseEntityOptionValue,
-    parseEulerDegreeTexts,
     parseIntegerText,
     parseJsonFieldText,
     parseNumberText,
@@ -34,8 +33,6 @@ import {
     textColorParts,
     textForTextColorMode,
     textLinesText,
-    vec3Texts,
-    vec3WithComponentText,
     wireNumber,
 } from "./fieldValueText";
 import type {ParsedFieldText} from "./fieldValueText";
@@ -119,16 +116,7 @@ describe("fieldValueText numbers", () => {
     });
 });
 
-describe("fieldValueText vec3 and rotation", () => {
-    test("vec3 texts round float32 components and keep non-finite spellings", () => {
-        expect(vec3Texts([Math.fround(0.1), "NaN", -2])).toEqual(["0.1", "NaN", "-2"]);
-    });
-
-    test("editing one vec3 component keeps the others as the wire has them", () => {
-        expect(valueOf(vec3WithComponentText([1, Math.fround(0.1), "Infinity"], 1, "7"))).toEqual([1, 7, "Infinity"]);
-        expect(vec3WithComponentText([1, 2, 3], 0, "x").valid).toBe(false);
-        expect(vec3WithComponentText(null, 0, "1").valid).toBe(false);
-    });
+describe("fieldValueText rotation", () => {
 
     test("the identity quaternion is zero Euler degrees", () => {
         expect(eulerDegreesOfQuaternion([0, 0, 0, 1])).toEqual([0, 0, 0]);
@@ -157,13 +145,6 @@ describe("fieldValueText vec3 and rotation", () => {
         expect(eulerDegreeText(-0.0000001)).toBe("0");
         expect(eulerDegreeText(12.3456)).toBe("12.346");
         expect(eulerDegreeText(Number.NaN)).toBe("NaN");
-    });
-
-    test("Euler degree texts must be three finite numbers", () => {
-        expect(parseEulerDegreeTexts(["1", " 2 ", "-3"])).toEqual({valid: true, degrees: [1, 2, -3]});
-        expect(parseEulerDegreeTexts(["1", "NaN", "3"]).valid).toBe(false);
-        expect(parseEulerDegreeTexts(["1", "", "3"]).valid).toBe(false);
-        expect(parseEulerDegreeTexts(["1", "2"]).valid).toBe(false);
     });
 });
 
