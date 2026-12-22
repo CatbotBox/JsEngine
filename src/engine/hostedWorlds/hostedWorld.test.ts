@@ -4,12 +4,18 @@ import {MemoryPlatform} from "../testing/memoryPlatform";
 import type {Entity} from "../core/entity";
 import type {EntityManager} from "../core/entityManager";
 import {World} from "../core/world";
+import {createSystems} from "../core/createSystems";
+import {System} from "../core/system";
+import type {SystemCtor} from "../core/system";
+import type {SystemGroup} from "../core/systemGroup";
+import {RenderingSystemGroup} from "../rendering/renderingSystemGroup";
 import {FREE_RUNNING, POLLED_ONCE, POLLED_UNTIL_REMOVED, RunOptions} from "../tasks/runOptions";
 import {settled, withTaskSystems} from "../tasks/taskTestFixtures";
 import type {RunMode} from "../tasks/runOptions";
 import {HostedWorld} from "./hostedWorld";
 import {FakeHostedWorker} from "../testing/fakeHostedWorker";
 import {HostedWorldTask} from "./hostedWorldTask";
+import {HOSTED_WORLD_SYSTEMS} from "./hostedWorldSystems";
 import {startHostedWorld} from "./startHostedWorld";
 
 const SYNCHRONOUS_ONCE: RunMode = {kind: "synchronous", repeat: "once"};
@@ -100,5 +106,57 @@ describe("a world hosted in its own worker", () => {
         expect(() => hosted(new FakeHostedWorker(), SYNCHRONOUS_ONCE)).toThrow(`startHostedWorld on "Project World" (entity ${host}): a world in its own worker cannot run synchronously`);
         expect(() => hosted(new FakeHostedWorker(), POLLED_UNTIL_REMOVED)).toThrow("cannot start again once its worker has failed");
         expect(em.hasComponent(host, HostedWorld)).toBe(false);
+    });
+});
+
+describe("the hosted world trigger system", () => {
+    beforeEach(() => {
+        createSystems(world, HOSTED_WORLD_SYSTEMS);
+    });
+
+    test("triggers a running polled child once per parent frame, from the frame after its task starts", () => {
+        const worker = new FakeHostedWorker();
+        hosted(worker, POLLED_ONCE);
+        world.renderFrame(FRAME_MS);
+        expect(worker.triggers).toBe(0);
+        world.stepSimulation();
+        world.renderFrame(FRAME_MS);
+        world.renderFrame(FRAME_MS);
+        expect(worker.triggers).toBe(2);
+    });
+
+    test("triggers after the parent has drawn its frame, so the child hears first of the frames the parent let go", () => {
+        const worker = new FakeHostedWorker();
+        const triggersWhileDrawing: number[] = [];
+        class DrawingProbe extends System {
+            protected override systemGroup(): SystemCtor<SystemGroup> {
+                return RenderingSystemGroup;
+            }
+
+            onUpdate(): void {
+                triggersWhileDrawing.push(worker.triggers);
+            }
+        }
+        createSystems(world, [RenderingSystemGroup, DrawingProbe]);
+        hosted(worker, POLLED_ONCE);
+        world.stepSimulation();
+        world.renderFrame(FRAME_MS);
+        world.renderFrame(FRAME_MS);
+        expect([triggersWhileDrawing, worker.triggers]).toEqual([[0, 1], 2]);
+    });
+
+    test("never triggers a free running child, nor a polled one whose worker failed", async () => {
+        const free = new FakeHostedWorker();
+        hosted(free);
+        world.renderFrame(FRAME_MS);
+        expect(free.triggers).toBe(0);
+        const failing = new FakeHostedWorker();
+        const task = hosted(failing, POLLED_ONCE);
+        world.stepSimulation();
+        failing.fail(new Error("the editor worker failed"));
+        await settled();
+        consoleErrorsDuring(() => world.stepSimulation());
+        world.renderFrame(FRAME_MS);
+        expect([task.state, failing.triggers]).toEqual(["failed", 0]);
     });
 });

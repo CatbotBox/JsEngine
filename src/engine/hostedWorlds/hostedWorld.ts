@@ -9,6 +9,8 @@ export interface HostedWorker {
 
     onFailed(listener: HostedWorkerFailureListener): () => void;
 
+    trigger(): void;
+
     stop(): void;
 }
 

@@ -156,6 +156,19 @@ describe("ProjectWorldWorker (an edited project's editor worker feeding a world 
         expect(worker.terminated).toBe(true);
     });
 
+    test("init says how the host runs the world, and each trigger is posted to the worker until it is disposed", async () => {
+        const {worker, starting} = startWorld();
+        worker.ready();
+        const world = await starting;
+        const triggers = () => worker.posted.filter(message => (message as {type?: unknown}).type === "trigger").length;
+        world.trigger();
+        world.trigger();
+        expect(triggers()).toBe(2);
+        world.dispose();
+        world.trigger();
+        expect(triggers()).toBe(2);
+    });
+
     test("a cells view gets a cell surface; a gpu view asks for bitmap frames before init, then gets a pixel surface and a canvas at least 1 px wide", async () => {
         const cells = startWorld(framesOf("cells"));
         expect(cells.worker.posted[0]).toEqual({type: "init", surface: HIDDEN_CELLS, runMode: POLLED_ONCE});

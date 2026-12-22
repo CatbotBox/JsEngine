@@ -3,3 +3,5 @@ export type {HostedChild, HostedWorker, HostedWorkerFailureListener, OwnWorkerCh
 export {HostedWorldTask} from "./hostedWorldTask";
 export type {HostedWorldFrame} from "./hostedWorldTask";
 export {startHostedWorld} from "./startHostedWorld";
+export {HostedWorldTriggerSystem} from "./hostedWorldTriggerSystem";
+export {HOSTED_WORLD_SYSTEMS} from "./hostedWorldSystems";

@@ -12,7 +12,7 @@ import {EditorClient, PROJECT_WORKER_REQUEST_TIMEOUT_MS} from "./editorClient";
 import {acceptNetworkPortMessage, joinNetworkSessionMessage, networkConditionsMessage} from "./networkSessionProtocol";
 import {WorkerEditorEvents} from "./workerEditorEvents";
 import {inputEventsMessage, screenUnitMessageOf} from "./projectWorldInputMessages";
-import {initCellsOrPixelsWorld, initGpuWorld, projectWorldFrameOf, worldMessageFieldsOf} from "./projectWorldMessages";
+import {initCellsOrPixelsWorld, initGpuWorld, projectWorldFrameOf, TRIGGER_MESSAGE, worldMessageFieldsOf} from "./projectWorldMessages";
 import type {ProjectWorldCanvasFactory} from "./projectWorldMessages";
 import type {ProjectScreenUnit, ProjectWorldFrame, ProjectWorldFrames} from "./projectWorldFrames";
 import type {ProjectWorker, ProjectWorkerFactory} from "./projectWorker";
@@ -149,6 +149,10 @@ export class ProjectWorldWorker implements HostedWorker {
         return () => {
             this.failureListeners.delete(entry);
         };
+    }
+
+    public trigger(): void {
+        if (!this.disposed) this.worker.postMessage(TRIGGER_MESSAGE);
     }
 
     public stop(): void {
