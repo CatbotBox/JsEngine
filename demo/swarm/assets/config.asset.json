@@ -2857,7 +2857,7 @@
     "backdrop": {
       "stars": [
         {
-          "count": 120,
+          "count": 50,
           "cellsCount": 14,
           "image": {
             "path": "sprites/starSmall.png"
@@ -2877,7 +2877,7 @@
           "depthUnits": 30
         },
         {
-          "count": 46,
+          "count": 22,
           "cellsCount": 0,
           "image": {
             "path": "sprites/starSmall.png"
@@ -2896,7 +2896,7 @@
           "depthUnits": 29
         },
         {
-          "count": 12,
+          "count": 8,
           "cellsCount": 0,
           "image": {
             "path": "sprites/starLarge.png"
