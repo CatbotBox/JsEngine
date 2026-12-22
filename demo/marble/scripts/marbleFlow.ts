@@ -18,14 +18,13 @@ import {showCheckpointSplit, showFinishSplit} from "./ghostSplits";
 import {rumbleOnFall} from "./rumble";
 import {spawnSparkles} from "./sparkles";
 import type {BurstOrigin} from "./sparkles";
-import {loadMarbleLevel, reloadMarbleState} from "./sceneFlow";
+import {loadMarbleLevel, marbleSceneLoading, reloadMarbleState} from "./sceneFlow";
 import {BannerTone, MarbleConfig, MarblePhase, MarbleState} from "../generated/config";
 import {projectInputActionsOf} from "../generated/inputActions";
 import type {ProjectInputActions} from "../generated/inputActions";
 
 const STOPPED = 0;
 const LEVEL_RAD = 0;
-const NO_SCENE_LOADS = 0;
 const UNNAMED_CHECKPOINT = "";
 const POSITION_ROWS = {read: {position: LocalPosition}};
 const BRAKE_ROWS = {write: {velocity: Velocity, spin: AngularVelocity}};
@@ -68,7 +67,7 @@ export class MarbleFlowSystem extends System {
         switch (state.phase) {
             case MarblePhase.Loading:
             case MarblePhase.Starting:
-                if (state.sceneLoadsPending === NO_SCENE_LOADS) this.startLevel(state, config);
+                if (!marbleSceneLoading(this.world)) this.startLevel(state, config);
                 return;
             case MarblePhase.Won:
                 this.brakeMarbles(config.goalCelebration.marbleBrakePerSecond);

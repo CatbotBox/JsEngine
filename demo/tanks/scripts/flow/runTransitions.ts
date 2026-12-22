@@ -1,6 +1,7 @@
 import {Resource} from "@jsengine/engine/core";
 import type {World} from "@jsengine/engine/core";
-import {DataAssets, dataAssetPathOf, SceneLoadCancelledError, SceneLoader} from "@jsengine/engine/scene";
+import {DataAssets, dataAssetPathOf, sceneLoadInProgress, startSceneLoad} from "@jsengine/engine/scene";
+import {worldTaskEntityOf} from "@jsengine/engine/tasks";
 import {TanksState} from "../../generated/config";
 
 const STATE_FILE = "assets/state.asset.json";
@@ -23,10 +24,10 @@ export function reloadTanksState(world: World, state: TanksState): void {
     }
 }
 
-export function loadSceneLoggingFailures(world: World, path: string): Promise<void> {
-    return world.resources.get(SceneLoader).load(path)
-        .then(() => undefined)
-        .catch(error => {
-            if (!(error instanceof SceneLoadCancelledError)) console.error(`Tanks could not load the scene ${path}`, error);
-        });
+export function loadTanksScene(world: World, path: string): void {
+    startSceneLoad(world, world.entityManager, worldTaskEntityOf(world), path);
+}
+
+export function tanksSceneLoading(world: World): boolean {
+    return sceneLoadInProgress(world, worldTaskEntityOf(world));
 }

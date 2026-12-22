@@ -1,5 +1,6 @@
 import type {Resource, World} from "@jsengine/engine/core";
-import {DataAssets, dataAssetPathOf, SceneLoadCancelledError, SceneLoader} from "@jsengine/engine/scene";
+import {DataAssets, dataAssetPathOf, sceneLoadInProgress, startSceneLoad} from "@jsengine/engine/scene";
+import {worldTaskEntityOf} from "@jsengine/engine/tasks";
 import {MarbleConfig, MarbleMarathon, MarblePhase, MarbleState} from "../generated/config";
 import {recordUnfinishedAttempt} from "./progress";
 
@@ -17,15 +18,12 @@ export function reloadMarbleState(world: World, state: MarbleState): void {
     reloadStartingValues(world, state, STATE_FILE);
 }
 
-function loadScene(world: World, state: MarbleState, path: string): void {
-    state.sceneLoadsPending++;
-    void world.resources.get(SceneLoader).load(path)
-        .catch(error => {
-            if (!(error instanceof SceneLoadCancelledError)) console.error(`Marble could not load the scene ${path}`, error);
-        })
-        .finally(() => {
-            state.sceneLoadsPending--;
-        });
+function loadScene(world: World, path: string): void {
+    startSceneLoad(world, world.entityManager, worldTaskEntityOf(world), path);
+}
+
+export function marbleSceneLoading(world: World): boolean {
+    return sceneLoadInProgress(world, worldTaskEntityOf(world));
 }
 
 export function loadMarbleLevel(world: World, levelIndex: number): void {
@@ -36,7 +34,7 @@ export function loadMarbleLevel(world: World, levelIndex: number): void {
     state.levelIndex = levelIndex;
     state.phase = MarblePhase.Loading;
     state.paused = false;
-    loadScene(world, state, path);
+    loadScene(world, path);
 }
 
 export function loadMarbleTitle(world: World): void {
@@ -45,5 +43,5 @@ export function loadMarbleTitle(world: World): void {
     if (marathon !== undefined) marathon.active = false;
     state.phase = MarblePhase.Title;
     state.paused = false;
-    loadScene(world, state, config.titleScenePath);
+    loadScene(world, config.titleScenePath);
 }

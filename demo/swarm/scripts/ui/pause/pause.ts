@@ -9,7 +9,7 @@ import {SwarmPauseAction, SwarmPauseButton, SwarmPauseMenu, SwarmPauseNote} from
 import {SwarmSettingsMenu} from "../settings/settingsComponents";
 import {SwarmConfig, SwarmState} from "../../../generated/config";
 import {isConnectedClient, isNetworked, isPlayPhase, SWARM_CONFIG_FILE} from "../../session";
-import {loadSceneLoggingFailures, reloadSwarmState, SwarmRunRequests, TITLE_SCENE_FILE} from "../../flow/runTransitions";
+import {loadSwarmScene, reloadSwarmState, SwarmRunRequests, TITLE_SCENE_FILE} from "../../flow/runTransitions";
 import {SwarmControlSystem} from "../../flow/controlSystem";
 import {SwarmSettingsMenuSystem} from "../settings/settingsMenu";
 import {playUiConfirmSound} from "../../audio/cueSounds";
@@ -200,7 +200,7 @@ export class SwarmPauseMenuSystem extends System {
         }
         leaveCoop(this.world);
         reloadSwarmState(this.world, state);
-        void loadSceneLoggingFailures(this.world, TITLE_SCENE_FILE);
+        loadSwarmScene(this.world, TITLE_SCENE_FILE);
     }
 
     private refreshNote(): void {
