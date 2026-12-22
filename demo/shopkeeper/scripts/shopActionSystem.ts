@@ -1,5 +1,5 @@
 import {SpriteAnimator} from "@jsengine/engine/animation";
-import {INCLUDING_DISABLED} from "@jsengine/engine/core";
+import {INCLUDING_DISABLED, NULL_ENTITY} from "@jsengine/engine/core";
 import type {Entity} from "@jsengine/engine/core";
 import {Input, PointerButton} from "@jsengine/engine/input";
 import {clampedNumber, closeUiModal, modalContaining, UiEvents, UiFocus, UiInteractable, UiListSelection, UiNumberField, WITHOUT_CANCEL} from "@jsengine/engine/ui";
@@ -30,6 +30,7 @@ export class ShopActionSystem extends ShopSystem {
     private readonly _customers = this.createEntityQuery([Customer, SpriteAnimator]);
     private readonly _summaries = this.createEntityQuery([ShopDaySummary]);
     private _actions!: ProjectInputActions;
+    private _highlightedSummaryButton: Entity = NULL_ENTITY;
 
     protected onCreate(): void {
         this.requireResourceForUpdate(ShopState);
@@ -68,6 +69,10 @@ export class ShopActionSystem extends ShopSystem {
 
     private runSummary(input: Input, summary: ShopDaySummary): void {
         const actions = this._actions, focus = this.world.resources.getOrCreate(UiFocus);
+        if (summary.button !== this._highlightedSummaryButton && this.entityManager.exists(summary.button)) {
+            focus.focus(summary.button);
+            this._highlightedSummaryButton = summary.button;
+        }
         const steps = menuStepOf(this.world, actions.navigateLeft, actions.navigateRight) + menuStepOf(this.world, actions.navigateUp, actions.navigateDown);
         if (steps % SUMMARY_BUTTON_COUNT !== NO_MENU_STEP) focus.focus(focus.focused === summary.button ? summary.backButton : summary.button);
         if (input.actionPressed(actions.confirm)) this.press(focus.focused === summary.backButton ? summary.backButton : summary.button);
