@@ -5,7 +5,7 @@ import type {Customer} from "./components";
 import {CONFIG_FILE} from "./configFile";
 import {difficultyAt, difficultyOf} from "./runOptions";
 import {showSalePopup} from "./salePopup";
-import {eventOf, highestPriceFactorOf, kindWeightOf, restockCostOf, rollDay} from "./shopEvents";
+import {customersPerDayOf, eventOf, highestPriceFactorOf, kindWeightOf, restockCostOf, rollDay} from "./shopEvents";
 import {addShopRecord, FIRST_RANK, NOT_RANKED, recordTableOf} from "./shopRecords";
 import type {ShopRecordBook} from "./shopRecords";
 import {forgetSavedShop, loadShopRecords, restoreSavedShop, saveShop, saveShopRecords} from "./shopSave";
@@ -261,6 +261,17 @@ export function closeDay(world: World): void {
     }
     state.phase = ShopPhase.DayOver;
     playShopSound(world, config.sounds.dayOver);
+    saveShop(world);
+}
+
+export function finishVisit(world: World): void {
+    const state = world.resources.get(ShopState);
+    state.customersServed++;
+    if (state.customersServed >= customersPerDayOf(world.resources.get(ShopConfig), state)) {
+        closeDay(world);
+        return;
+    }
+    state.phase = ShopPhase.Waiting;
     saveShop(world);
 }
 
