@@ -927,7 +927,7 @@ function windowCommands(player: MemoryHostCommandPlayer, opcode: number): number
 }
 
 function reportWindow(driver: SettingsDriver, fullscreen: boolean, fullscreenSwitchable: boolean): void {
-    driver.world.resources.get(Input).enqueue({type: "windowState", fullscreen, fullscreenSwitchable});
+    driver.world.resources.get(Input).enqueue({type: "windowState", fullscreen, fullscreenSwitchable, fullscreenNeedsPlayerAction: false});
     driver.step(SETTLE_FRAMES);
 }
 
