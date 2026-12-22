@@ -310,7 +310,7 @@
           "width": 20
         },
         "ShopMenuButton": {
-          "action": "CloseHowToPlay"
+          "action": "ClosePage"
         }
       }
     },

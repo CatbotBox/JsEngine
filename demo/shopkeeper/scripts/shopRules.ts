@@ -10,7 +10,7 @@ import {isGreatSale, showGreatSalePopup, showSalePopup} from "./salePopup";
 import {customersPerDayOf, eventOf, highestPriceFactorOf, isRushOrder, kindWeightOf, NO_ITEM, restockCostOf, rollDay, usualRestockCostOf} from "./shopEvents";
 import {addShopRecord, FIRST_RANK, NOT_RANKED, recordTableOf} from "./shopRecords";
 import type {ShopRecordBook} from "./shopRecords";
-import {forgetSavedShop, loadShopRecords, restoreSavedShop, saveShop, saveShopRecords} from "./shopSave";
+import {forgetSavedShop, forgetShopRecords, loadShopRecords, restoreSavedShop, saveShop, saveShopRecords} from "./shopSave";
 import {playShopSound} from "./shopSounds";
 import {availableUpgradesOf, isItemUnlocked, meetsRequirement, shelfCapacityOf, upgradeTotalsOf} from "./shopUpgrades";
 import {ShopConfig, ShopPhase, ShopState} from "../generated/config";
@@ -355,6 +355,11 @@ function restoreBestDays(world: World): void {
     const state = world.resources.get(ShopState);
     state.bestDays = bestDaysIn(loadShopRecords(world), difficultyOf(world));
     state.recordRank = NOT_RANKED;
+}
+
+export function resetShopRecords(world: World): void {
+    forgetShopRecords(world);
+    restoreBestDays(world);
 }
 
 export function startNewShop(world: World, difficulty: number): void {

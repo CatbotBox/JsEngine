@@ -40,8 +40,13 @@ export const ShopMenuAction = {
     PreviousDifficulty: "previousDifficulty",
     NextDifficulty: "nextDifficulty",
     ToggleTips: "toggleTips",
+    ToggleFullscreen: "toggleFullscreen",
     HowToPlay: "howToPlay",
-    CloseHowToPlay: "closeHowToPlay",
+    Settings: "settings",
+    ResetRecords: "resetRecords",
+    ConfirmReset: "confirmReset",
+    CancelReset: "cancelReset",
+    ClosePage: "closePage",
     PreviousPage: "previousPage",
     NextPage: "nextPage",
 } as const;
@@ -75,6 +80,8 @@ export const ShopHintKind = {
     Title: "title",
     Pause: "pause",
     HowToPlay: "howToPlay",
+    Settings: "settings",
+    ConfirmReset: "confirmReset",
     SellTip: "sellTip",
     AskLessTip: "askLessTip",
     AskMoreTip: "askMoreTip",
@@ -214,8 +221,20 @@ export class ShopPauseMenu extends Component {
     public static readonly category = SHOP_CATEGORY;
 }
 
-export class ShopTipsChoice extends Component {
+export class ShopBehindPage extends Component {
     public static readonly category = SHOP_CATEGORY;
+}
+
+export class ShopSettings extends Component {
+    public static readonly category = SHOP_CATEGORY;
+
+    public title: Entity = NULL_ENTITY;
+    public choices: Entity = NULL_ENTITY;
+    public tips: Entity = NULL_ENTITY;
+    public fullscreen: Entity = NULL_ENTITY;
+    public notice: Entity = NULL_ENTITY;
+    public confirmation: Entity = NULL_ENTITY;
+    public hint: Entity = NULL_ENTITY;
 }
 
 export class ShopHowToPlay extends Component {

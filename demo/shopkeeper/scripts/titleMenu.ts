@@ -6,7 +6,7 @@ import {ShopMenuAction, ShopTitle} from "./components";
 import {clickedMenuAction, focusedMenuAction, focusFirstMenuButton, moveMenuFocus} from "./menuButtons";
 import {menuStepOf, NO_MENU_STEP} from "./menuInput";
 import {cycledDifficulty, difficultyAt} from "./runOptions";
-import {ShopOpening, shopRunRequestsOf} from "./runRequests";
+import {ShopOpening, ShopPage, shopRunRequestsOf} from "./runRequests";
 import {emptyShopRecordBook} from "./shopRecords";
 import type {ShopRecordBook} from "./shopRecords";
 import {bestDaysIn, daysText, NO_RECORD} from "./shopRules";
@@ -36,6 +36,7 @@ export class ShopTitleSystem extends ShopSystem {
     private _shownMenu: Entity = NULL_ENTITY;
     private _focusPending = false;
     private _continueShown = false;
+    private _pageOpened = false;
 
     protected onCreate(): void {
         this.requireResourceForUpdate(ShopConfig);
@@ -48,7 +49,12 @@ export class ShopTitleSystem extends ShopSystem {
 
     onUpdate(): void {
         const title = this._titles.tryGetSingleton(TITLE_ROWS)?.title;
-        if (title === undefined || shopRunRequestsOf(this.world).howToPlayOpen) return;
+        if (title === undefined) return;
+        if (shopRunRequestsOf(this.world).page !== ShopPage.None) {
+            this._pageOpened = true;
+            return;
+        }
+        if (this._pageOpened) this.showRecordsAgain(title);
         if (title.menu !== this._shownMenu) {
             this.show(title);
             return;
@@ -81,6 +87,12 @@ export class ShopTitleSystem extends ShopSystem {
         setUiShown(this.world, title.continueButton, this._continueShown);
     }
 
+    private showRecordsAgain(title: ShopTitle): void {
+        this._pageOpened = false;
+        this._records = loadShopRecords(this.world);
+        this.showDifficulty(title);
+    }
+
     private showDifficulty(title: ShopTitle): void {
         const difficulty = difficultyAt(this.world.resources.get(ShopConfig), this.world.resources.get(ShopRunOptions).difficulty);
         const bestDays = bestDaysIn(this._records, difficulty);
@@ -110,7 +122,10 @@ export class ShopTitleSystem extends ShopSystem {
                 shopRunRequestsOf(this.world).opening = ShopOpening.NewShop;
                 return;
             case ShopMenuAction.HowToPlay:
-                shopRunRequestsOf(this.world).howToPlayOpen = true;
+                shopRunRequestsOf(this.world).page = ShopPage.HowToPlay;
+                return;
+            case ShopMenuAction.Settings:
+                shopRunRequestsOf(this.world).page = ShopPage.Settings;
                 return;
             case ShopMenuAction.Quit:
                 this.world.requestQuit();

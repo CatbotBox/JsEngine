@@ -225,6 +225,12 @@ export function saveShopRecords(world: World, book: ShopRecordBook): void {
     world.resources.getOrCreate(SaveData).save(SHOP_RECORDS_DOCUMENT, book);
 }
 
+export function forgetShopRecords(world: World): void {
+    const saveData = world.resources.getOrCreate(SaveData);
+    saveData.remove(SHOP_RECORDS_DOCUMENT);
+    saveData.remove(SHOP_RECORD_DOCUMENT);
+}
+
 export interface SavedRunOptions {
     readonly difficulty: string;
 }
@@ -273,6 +279,25 @@ export const COACHING_DOCUMENT: SaveDocument<SavedCoaching | undefined> = {
     version: FIRST_COACHING_VERSION,
     fallback: () => undefined,
     read: savedCoachingOf,
+};
+
+export interface SavedDisplay {
+    readonly fullscreen: boolean;
+}
+
+const FIRST_DISPLAY_VERSION = 1;
+const WINDOWED: SavedDisplay = {fullscreen: false};
+
+function savedDisplayOf(data: unknown, storedVersion: number): SavedDisplay | undefined {
+    if (storedVersion !== FIRST_DISPLAY_VERSION || !isRecord(data) || typeof data.fullscreen !== "boolean") return undefined;
+    return {fullscreen: data.fullscreen};
+}
+
+export const DISPLAY_DOCUMENT: SaveDocument<SavedDisplay> = {
+    key: "display",
+    version: FIRST_DISPLAY_VERSION,
+    fallback: () => WINDOWED,
+    read: savedDisplayOf,
 };
 
 export interface SavedVolumes {

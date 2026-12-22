@@ -966,6 +966,14 @@
         "UiLayout": {
           "direction": "column",
           "align": "center"
+        },
+        "ShopTitle": {
+          "menu": 42,
+          "difficulty": 50,
+          "difficultyTerms": 52,
+          "record": 41,
+          "continueButton": 43,
+          "quitButton": 45
         }
       }
     },
@@ -1023,14 +1031,7 @@
           "paddingRight": 3
         },
         "UiFocusScope": {},
-        "ShopTitle": {
-          "menu": 42,
-          "difficulty": 50,
-          "difficultyTerms": 52,
-          "record": 41,
-          "continueButton": 43,
-          "quitButton": 45
-        }
+        "ShopBehindPage": {}
       }
     },
     {
@@ -1250,6 +1251,30 @@
         },
         "ShopMenuButton": {
           "action": "HowToPlay"
+        }
+      }
+    },
+    {
+      "id": 54,
+      "name": "titleSettings",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 42
+        },
+        "UiText": {
+          "text": "Settings",
+          "alignX": "center"
+        },
+        "UiButton": {
+          "background": "#3a2c24",
+          "hoveredBackground": "#5a4232",
+          "pressedBackground": "#a06a30",
+          "focusedBackground": "#8a5a2a",
+          "border": "none"
+        },
+        "ShopMenuButton": {
+          "action": "Settings"
         }
       }
     },
