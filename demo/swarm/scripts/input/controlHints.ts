@@ -5,7 +5,14 @@ import type {ControlHints, HintText} from "../../generated/config";
 const FIRST_CHOICE_NUMBER = 1;
 
 export function hintTextFor(hint: HintText, device: InputDevice): string {
-    return device === InputDevice.Keyboard ? hint.keys : hint.pad;
+    switch (device) {
+        case InputDevice.Keyboard:
+            return hint.keys;
+        case InputDevice.Gamepad:
+            return hint.pad;
+        case InputDevice.Touch:
+            return hint.touch;
+    }
 }
 
 export function hintValuesFor(hints: ControlHints, device: InputDevice): HudValues {

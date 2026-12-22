@@ -6,6 +6,7 @@
     "visibility": "Auto",
     "leftStick": true,
     "rightStick": false,
+    "leftStickLabel": "MOVE",
     "buttons": [
       {
         "button": "South",
@@ -22,6 +23,7 @@
     "gyroDeadzoneDegrees": 3,
     "gyroXDirection": "Normal",
     "gyroYDirection": "Normal",
-    "placement": "Beside"
+    "placement": "Beside",
+    "orientation": "Landscape"
   }
 }

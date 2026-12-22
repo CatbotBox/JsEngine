@@ -7,7 +7,6 @@ import {projectInputActionsOf} from "../../../generated/inputActions";
 import {TanksConfig, TanksPhase, TanksState} from "../../../generated/config";
 import {TANKS_CONFIG_FILE} from "../../session";
 import {activeScenePathOf, TITLE_SCENE_FILE} from "../../flow/runPhases";
-import {orderMenuChildren} from "../menu/menuButtons";
 import {TanksTitleMenuSystem} from "../title/titleMenuSystem";
 import {TanksCoopAction, TanksCoopMenu, TanksCoopView} from "./coopComponents";
 import {coopSessionOf, TanksCoopStage} from "./coopSession";
@@ -30,7 +29,6 @@ export class TanksCoopMenuSystem extends System {
     private readonly _hints = new ControlHintValues();
     private _open = false;
     private _addressShown = false;
-    private _childOrderPending = false;
     private _shownView: TanksCoopView | undefined;
     private _focusPending: Entity = NULL_ENTITY;
 
@@ -60,7 +58,6 @@ export class TanksCoopMenuSystem extends System {
             return;
         }
         if (!this._parts.find(this.world)) return;
-        if (this._childOrderPending && orderMenuChildren(this.world, this._parts.entities)) this._childOrderPending = false;
         if (!this._addressShown) {
             this._address.begin(this.world, this._parts);
             this._addressShown = true;
@@ -97,7 +94,6 @@ export class TanksCoopMenuSystem extends System {
         this._open = true;
         session.menuOpen = true;
         this._addressShown = false;
-        this._childOrderPending = true;
         this._shownView = undefined;
     }
 
