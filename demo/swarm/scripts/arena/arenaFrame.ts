@@ -6,7 +6,7 @@ import {UI_SIZE_MODES, UiOffset, UiSize} from "@jsengine/engine/ui";
 import {SwarmArenaFrame} from "./arenaComponents";
 import {SwarmHud} from "../ui/hud/hudComponents";
 import {SwarmConfig} from "../../generated/config";
-import {fullExtentOf, SwarmArena, SwarmArenaSystem, swarmUiScaleOf} from "./arena";
+import {FULL_ARENA_SCALE, fullExtentOf, SwarmArena, SwarmArenaSystem, swarmUiScaleOf} from "./arena";
 
 const BORDER_UNITS = 1;
 const NO_INSET = 0;
@@ -68,9 +68,11 @@ export class SwarmArenaFrameSystem extends System {
         const borderLeft = Math.max(SCREEN_EDGE, left - BORDER_UNITS), borderTop = Math.max(SCREEN_EDGE, top - BORDER_UNITS);
         const borderRight = Math.min(screenWidth, right + BORDER_UNITS), borderBottom = Math.min(screenHeight, bottom + BORDER_UNITS);
         this.placeNode(frame.border, borderLeft, borderTop, borderRight - borderLeft, borderBottom - borderTop);
-        const hudInsetRows = screenHeight / uiScale >= HUD_INSIDE_FRAME_MIN_ROWS ? BORDER_UNITS : NO_INSET;
-        const hudLeft = borderLeft + BORDER_UNITS, hudTop = borderTop + hudInsetRows;
-        const hudWidth = borderRight - BORDER_UNITS - hudLeft, hudHeight = borderBottom - hudInsetRows - hudTop;
+        const smallScreen = arena.uiScaleMultiplier > FULL_ARENA_SCALE;
+        const hudInsetRows = smallScreen || screenHeight / uiScale >= HUD_INSIDE_FRAME_MIN_ROWS ? BORDER_UNITS : NO_INSET;
+        const hudInsetColumns = BORDER_UNITS * arena.uiScaleMultiplier;
+        const hudLeft = borderLeft + hudInsetColumns, hudTop = borderTop + hudInsetRows;
+        const hudWidth = borderRight - hudInsetColumns - hudLeft, hudHeight = borderBottom - hudInsetRows - hudTop;
         this.placeNode(hud, hudLeft / uiScale, hudTop / uiScale, hudWidth / uiScale, hudHeight / uiScale);
     }
 
