@@ -33,6 +33,7 @@ export function playMenuSound(world: World, sound: MenuSound): void {
 export function choiceSoundOf(action: TanksMenuAction): MenuSound | undefined {
     switch (action) {
         case TanksMenuAction.Setting:
+        case TanksMenuAction.Fullscreen:
             return undefined;
         case TanksMenuAction.Mode:
         case TanksMenuAction.Difficulty:
@@ -42,6 +43,7 @@ export function choiceSoundOf(action: TanksMenuAction): MenuSound | undefined {
         case TanksMenuAction.CloseRecords:
         case TanksMenuAction.CloseStats:
         case TanksMenuAction.CancelReset:
+        case TanksMenuAction.CloseControls:
         case TanksMenuAction.CloseSettings:
             return MenuSound.Back;
         default:

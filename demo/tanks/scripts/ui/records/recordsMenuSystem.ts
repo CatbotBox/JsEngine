@@ -12,9 +12,10 @@ import {highScoresOf, nextRecordTable, RecordTable, tanksProgressOf} from "../..
 import {isDifficultyUnlocked} from "../../progress/unlocks";
 import {TanksMenuAction, TanksMenuButton, TanksMenuNote} from "../menu/menuComponents";
 import {MenuNavigator} from "../menu/menuNavigator";
+import {MenuPage} from "../menu/menuPage";
 import {MenuSound, playChoiceSound, playMenuSound} from "../menu/menuSounds";
 import {destroyMenuEntities, showMenuText, spawnMenuPrefab} from "../menu/spawnedMenus";
-import {StatsPage} from "../stats/statsPage";
+import {STATS_PAGE} from "../stats/statsPage";
 import {TanksTitle} from "../title/titleComponents";
 import {stepTitleDifficulty, titleMenuOf} from "../title/titleMenu";
 import {TanksTitleMenuSystem} from "../title/titleMenuSystem";
@@ -41,7 +42,7 @@ export class TanksRecordsMenuSystem extends System {
     private _buttons = this.createEntityQuery([TanksMenuButton, UiText]);
     private readonly _menu = new MenuNavigator();
     private readonly _resetConfirm = new ResetConfirm();
-    private readonly _stats = new StatsPage();
+    private readonly _stats = new MenuPage(STATS_PAGE);
     private _actions!: ProjectInputActions;
     private _open = false;
     private _hiddenPanel: Entity = NULL_ENTITY;

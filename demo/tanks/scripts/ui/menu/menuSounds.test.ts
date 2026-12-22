@@ -8,11 +8,11 @@ describe("choiceSoundOf", () => {
     });
 
     test("the buttons that leave a menu go back and the others confirm", () => {
-        expect([TanksMenuAction.CloseRecords, TanksMenuAction.CloseStats, TanksMenuAction.CancelReset, TanksMenuAction.CloseSettings].map(choiceSoundOf)).toEqual([MenuSound.Back, MenuSound.Back, MenuSound.Back, MenuSound.Back]);
+        expect([TanksMenuAction.CloseRecords, TanksMenuAction.CloseStats, TanksMenuAction.CancelReset, TanksMenuAction.CloseControls, TanksMenuAction.CloseSettings].map(choiceSoundOf)).toEqual([MenuSound.Back, MenuSound.Back, MenuSound.Back, MenuSound.Back, MenuSound.Back]);
         expect([TanksMenuAction.Play, TanksMenuAction.Resume, TanksMenuAction.ConfirmReset].map(choiceSoundOf)).toEqual([MenuSound.Confirm, MenuSound.Confirm, MenuSound.Confirm]);
     });
 
-    test("a setting row leaves its sound to the value change", () => {
-        expect(choiceSoundOf(TanksMenuAction.Setting)).toBe(undefined);
+    test("a setting or fullscreen row leaves its sound to the value change", () => {
+        expect([TanksMenuAction.Setting, TanksMenuAction.Fullscreen].map(choiceSoundOf)).toEqual([undefined, undefined]);
     });
 });
