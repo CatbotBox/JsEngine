@@ -1,0 +1,24 @@
+{
+  "format": "jsengine-sprite-animation",
+  "version": 1,
+  "source": {
+    "sheet": "sprites/thrust.png",
+    "frameWidth": 14,
+    "frameHeight": 14
+  },
+  "clips": [
+    {
+      "name": "heading0",
+      "frames": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "frameMs": 90,
+      "loop": "Loop"
+    }
+  ]
+}

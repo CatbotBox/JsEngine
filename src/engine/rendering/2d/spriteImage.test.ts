@@ -23,6 +23,19 @@ describe("SpriteImage", () => {
         expect(() => SpriteImage.fromPixels(2, 2, new Uint8Array(4))).toThrow();
     });
 
+    test("draws one pixel per unit unless pixelsPerUnit says otherwise", () => {
+        const plain = SpriteImage.fromPixels(6, 3, new Uint8Array(72)), fine = SpriteImage.fromPixels(6, 3, new Uint8Array(72), 1.5);
+        expect([plain.pixelsPerUnit, plain.widthUnits, plain.heightUnits]).toEqual([1, 6, 3]);
+        expect([fine.pixelsPerUnit, fine.widthUnits, fine.heightUnits]).toEqual([1.5, 4, 2]);
+        expect([fine.sizeX, fine.sizeY]).toEqual([6, 3]);
+    });
+
+    test("fromPixels rejects a pixelsPerUnit that is not a finite number above 0", () => {
+        for (const pixelsPerUnit of [0, -1, Number.NaN, Number.POSITIVE_INFINITY]) {
+            expect(() => SpriteImage.fromPixels(1, 1, new Uint8Array(4), pixelsPerUnit)).toThrow(`SpriteImage: pixelsPerUnit must be a finite number above 0, got ${pixelsPerUnit}`);
+        }
+    });
+
     test("solid fills every pixel with the color at full alpha", () => {
         const image = SpriteImage.solid(2, 1, 0x336699);
         expect(image.sizeX).toBe(2);

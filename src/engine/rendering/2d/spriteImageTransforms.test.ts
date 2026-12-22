@@ -6,6 +6,7 @@ const RGBA_BYTES = 4;
 const GRID_WIDTH = 4;
 const GRID_HEIGHT = 3;
 const OPAQUE_ALPHA = 255;
+const PIXELS_PER_UNIT = 2;
 
 function gridImage(): SpriteImage {
     const rgba = new Uint8Array(GRID_WIDTH * GRID_HEIGHT * RGBA_BYTES);
@@ -65,5 +66,13 @@ describe("mirroredSpriteImageX", () => {
         expect(mirrored.sourcePath).toBeUndefined();
         expect(mirrored.pattern).toBeUndefined();
         expect(pixelCoordinates(mirroredSpriteImageX(mirrored))).toEqual(pixelCoordinates(gridImage()));
+    });
+});
+
+describe("pixels per unit", () => {
+    test("a region and a mirror image keep the source's pixels per unit", () => {
+        const fine = SpriteImage.fromPixels(GRID_WIDTH, GRID_HEIGHT, gridImage().rgba, PIXELS_PER_UNIT);
+        expect(spriteImageRegion(fine, 1, 0, 2, 1).pixelsPerUnit).toBe(PIXELS_PER_UNIT);
+        expect(mirroredSpriteImageX(fine).pixelsPerUnit).toBe(PIXELS_PER_UNIT);
     });
 });

@@ -180,7 +180,7 @@ function imageOf(tree: FlexLayoutTree, node: number): FlexImageSize | undefined 
 }
 
 function imageSizeOn(image: FlexImageSize, axis: Axis): number {
-    return axis === AXIS_X ? imageWidthUnits(image.sizeX) : imageHeightUnits(image.sizeY);
+    return axis === AXIS_X ? imageWidthUnits(image.widthUnits) : imageHeightUnits(image.heightUnits);
 }
 
 function contentSizeOn(textExtent: TextExtent | undefined, adornmentColumns: number, field: FlexFieldContent | undefined, image: FlexImageSize | undefined, axis: Axis, metrics: UiTextMetrics): number {

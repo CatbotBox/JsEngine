@@ -1,0 +1,26 @@
+{
+  "format": "jsengine-sprite-animation",
+  "version": 1,
+  "source": {
+    "sheet": "sprites/bigExplosion.png",
+    "frameWidth": 64,
+    "frameHeight": 64
+  },
+  "clips": [
+    {
+      "name": "burst",
+      "frames": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7
+      ],
+      "frameMs": 60,
+      "loop": "Once"
+    }
+  ]
+}

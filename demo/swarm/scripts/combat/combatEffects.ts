@@ -2,11 +2,13 @@ import type {EntityCommandBuffer, World} from "@jsengine/engine/core";
 import {Sprite} from "@jsengine/engine/rendering/2d";
 import {LocalPosition} from "@jsengine/engine/translation";
 import {PrefabSpawner, requirePrefab} from "@jsengine/engine/scene";
+import type {Rgb} from "@jsengine/engine/scene";
 import {Lifetime, Velocity} from "@jsengine/engine/motion";
 import {FULL_TURN_RAD, MS_PER_SECOND, seededRandomOf} from "@jsengine/engine/math";
 import {SwarmConfig} from "../../generated/config";
 import type {SparkConfig} from "../../generated/config";
 import {SWARM_CONFIG_FILE} from "../session";
+import {scatterDebris} from "../looks/motes";
 import {shockwaveFor, spawnEffectAt} from "../fx/effects";
 
 const SHOCKWAVE_PREFAB_FIELD = "SwarmConfig.bomb.shockwaves[].prefab";
@@ -43,8 +45,9 @@ export function spawnShipHit(buffer: EntityCommandBuffer, world: World, x: numbe
     spawnEffectAt(buffer, world, world.resources.get(SwarmConfig).effects.shipHit, SHIP_HIT_FIELD, x, y);
 }
 
-export function spawnExplosionAt(buffer: EntityCommandBuffer, world: World, x: number, y: number): void {
-    const prefab = requirePrefab(world.resources.get(SwarmConfig).explosion.prefab, "SwarmConfig.explosion.prefab", SWARM_CONFIG_FILE);
+export function spawnExplosionAt(buffer: EntityCommandBuffer, world: World, x: number, y: number, debrisTint: Rgb): void {
+    const config = world.resources.get(SwarmConfig), prefab = requirePrefab(config.explosion.prefab, "SwarmConfig.explosion.prefab", SWARM_CONFIG_FILE);
+    scatterDebris(world, x, y, config.motes.shardsPerExplosion, debrisTint);
     const position = world.resources.get(PrefabSpawner).spawn(buffer, prefab).rootComponent(LocalPosition);
     position.x = x;
     position.y = y;

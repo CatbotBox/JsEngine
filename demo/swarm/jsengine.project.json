@@ -76,7 +76,8 @@
       "SwarmQuitConfirm",
       "ArenaPulses",
       "SwarmCoopSession",
-      "SwarmControls"
+      "SwarmControls",
+      "Motes"
     ]
   },
   "targets": {
