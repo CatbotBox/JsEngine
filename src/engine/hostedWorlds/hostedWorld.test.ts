@@ -13,10 +13,15 @@ import {FREE_RUNNING, POLLED_ONCE, POLLED_UNTIL_REMOVED, RunOptions} from "../ta
 import {settled, withTaskSystems} from "../tasks/taskTestFixtures";
 import type {RunMode} from "../tasks/runOptions";
 import {HostedWorld} from "./hostedWorld";
+import type {HostedChild, HostedWorker} from "./hostedWorld";
 import {FakeHostedWorker} from "../testing/fakeHostedWorker";
 import {HostedWorldTask} from "./hostedWorldTask";
 import {HOSTED_WORLD_SYSTEMS} from "./hostedWorldSystems";
 import {startHostedWorld} from "./startHostedWorld";
+
+function workerOf(child: HostedChild): HostedWorker | undefined {
+    return child.placement === "ownWorker" ? child.worker : undefined;
+}
 
 const SYNCHRONOUS_ONCE: RunMode = {kind: "synchronous", repeat: "once"};
 const FRAME_MS = 16;
@@ -41,10 +46,10 @@ describe("a world hosted in its own worker", () => {
     test("its entity holds the child, the run mode and a task that runs at once when free running", () => {
         const worker = new FakeHostedWorker();
         const task = hosted(worker);
-        expect(em.getComponent<HostedWorld>(host, HostedWorld)!.child.worker).toBe(worker);
+        expect(workerOf(em.getComponent<HostedWorld>(host, HostedWorld)!.child)).toBe(worker);
         expect(em.getComponent<HostedWorld>(host, HostedWorld)!.placement).toBe("ownWorker");
         expect(em.getComponent<RunOptions>(host, RunOptions)!.mode).toEqual(FREE_RUNNING);
-        expect(em.getComponent<HostedWorldTask>(host, HostedWorldTask)!.child.worker).toBe(worker);
+        expect(workerOf(em.getComponent<HostedWorldTask>(host, HostedWorldTask)!.child)).toBe(worker);
         expect(task.state).toBe("running");
     });
 
@@ -84,7 +89,7 @@ describe("a world hosted in its own worker", () => {
         hosted(first);
         const task = hosted(second);
         expect([first.stops, second.stops]).toEqual([1, 0]);
-        expect(em.getComponent<HostedWorld>(host, HostedWorld)!.child.worker).toBe(second);
+        expect(workerOf(em.getComponent<HostedWorld>(host, HostedWorld)!.child)).toBe(second);
         expect(task.state).toBe("running");
     });
 

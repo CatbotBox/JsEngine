@@ -2,11 +2,16 @@ import {describe, expect, FakeHostedWorker, MemoryPlatform, test} from "@jsengin
 import {createSystems, World} from "@jsengine/engine/core";
 import type {Entity} from "@jsengine/engine/core";
 import {HostedWorld} from "@jsengine/engine/hostedWorlds";
+import type {HostedChild, HostedWorker} from "@jsengine/engine/hostedWorlds";
 import {RunOptions, TASK_SYSTEMS} from "@jsengine/engine/tasks";
 import {FakeProjectWorldSession} from "../../model/fakeProjectWorldSession";
 import {EditorAppProject} from "./editorAppProject";
 import {PROJECT_WORLD_RUN_MODE} from "../../model/projectWorldSession";
 import {EditorAppProjectHostingSystem, PROJECT_WORLD_ENTITY_NAME} from "./projectWorldHosting";
+
+function workerOf(child: HostedChild): HostedWorker | undefined {
+    return child.placement === "ownWorker" ? child.worker : undefined;
+}
 
 function hostingWorld(): {readonly world: World, readonly session: FakeProjectWorldSession} {
     const world = new World({platform: new MemoryPlatform()});
@@ -31,13 +36,13 @@ describe("EditorAppProjectHostingSystem", () => {
         const [entity] = hostingEntities(world);
         const em = world.entityManager;
         expect(em.nameOf(entity)).toBe(PROJECT_WORLD_ENTITY_NAME);
-        expect(em.getComponent<HostedWorld>(entity, HostedWorld)!.child.worker).toBe(first);
+        expect(workerOf(em.getComponent<HostedWorld>(entity, HostedWorld)!.child)).toBe(first);
         expect(em.getComponent<RunOptions>(entity, RunOptions)!.mode).toEqual(PROJECT_WORLD_RUN_MODE);
         const reloaded = new FakeHostedWorker();
         session.hostedWorker = reloaded;
         world.step();
         expect(hostingEntities(world)).toEqual([entity]);
-        expect(em.getComponent<HostedWorld>(entity, HostedWorld)!.child.worker).toBe(reloaded);
+        expect(workerOf(em.getComponent<HostedWorld>(entity, HostedWorld)!.child)).toBe(reloaded);
         expect(first.stops).toBe(1);
         session.hostedWorker = undefined;
         world.step();

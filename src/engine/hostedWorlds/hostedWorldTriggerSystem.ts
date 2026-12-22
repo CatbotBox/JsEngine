@@ -7,6 +7,8 @@ import {HostedWorldTask} from "./hostedWorldTask";
 
 const RUNNING = "running";
 const POLLED = "polled";
+const SYNCHRONOUS = "synchronous";
+const OWN_WORKER = "ownWorker";
 const HOSTED_WORLD_COMPONENTS = {read: {hosted: HostedWorld, options: RunOptions, task: HostedWorldTask}};
 
 export class HostedWorldTriggerSystem extends PresentationSystemGroup {
@@ -22,7 +24,10 @@ export class HostedWorldTriggerSystem extends PresentationSystemGroup {
 
     override onUpdate(): void {
         this._hostedWorlds.stream(HOSTED_WORLD_COMPONENTS).consume(({hosted, options, task}) => {
-            if (options.mode.kind === POLLED && task.state === RUNNING) hosted.child.worker.trigger();
+            if (task.state !== RUNNING) return;
+            const child = hosted.child, kind = options.mode.kind;
+            if (kind === POLLED && child.placement === OWN_WORKER) child.worker.trigger();
+            else if (kind === SYNCHRONOUS) task.runFrame();
         });
     }
 }
