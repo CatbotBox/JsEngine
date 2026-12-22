@@ -1,5 +1,6 @@
 import type {World} from "@jsengine/engine/core";
 import {CONFIG_FILE} from "./configFile";
+import {wrappedIndex} from "./wrappedIndex";
 import {ShopConfig, ShopState} from "../generated/config";
 import type {Difficulty} from "../generated/config";
 
@@ -38,7 +39,7 @@ export function savedDifficultyOf(config: ShopConfig, name: string): number {
 export function cycledDifficulty(config: ShopConfig, difficulty: number, steps: number): number {
     const count = config.difficulties.length;
     if (count <= NO_DIFFICULTIES) throw new Error(`ShopConfig.difficulties is empty: list at least one in ${CONFIG_FILE}`);
-    return (((difficulty + steps) % count) + count) % count;
+    return wrappedIndex(difficulty + steps, count);
 }
 
 export function requireValidDifficulties(config: ShopConfig): void {

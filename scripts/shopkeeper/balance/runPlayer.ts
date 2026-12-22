@@ -2,6 +2,7 @@ import type {World} from "../../../src/engine/core";
 import {Mulberry32Random, Random} from "../../../src/engine/math";
 import {ShopConfig, ShopPhase, ShopState} from "../../../demo/shopkeeper/generated/config";
 import {Customer} from "../../../demo/shopkeeper/scripts/components";
+import {shopGoalsOf} from "../../../demo/shopkeeper/scripts/shopGoals";
 import {askCustomer, AskOutcome, buyStock, buyUpgrade, finishVisit, openNextDay, refuseCustomer, rollCustomer, sellItem, UpgradeOutcome, welcomeCustomer} from "../../../demo/shopkeeper/scripts/shopRules";
 import {minutesPlayed} from "./playTime";
 import {NoviceHaggle, NovicePolicy} from "./policies/novicePolicy";
@@ -26,6 +27,8 @@ function policyFor(kind: PolicyKind, seed: number): ShopPolicy {
             return new SkilledPolicy(Investing.BuysUpgrades);
         case PolicyKind.Saver:
             return new SkilledPolicy(Investing.OnlySaves);
+        case PolicyKind.Collector:
+            return new SkilledPolicy(Investing.BuysEverything);
     }
 }
 
@@ -57,7 +60,7 @@ export class RunPlayer {
         const outcome = state.phase === ShopPhase.Won ? RunOutcome.Won : state.phase === ShopPhase.Bankrupt ? RunOutcome.Bankrupt : RunOutcome.TimedOut;
         return {
             label: job.label, seed: job.settings.seed, outcome, days: state.day, minutes: minutesPlayed(this.config, this.counts, this.evenings, this.upgrades.length),
-            upgrades: this.upgrades, counts: this.counts, error: null,
+            upgrades: this.upgrades, counts: this.counts, goals: [...shopGoalsOf(this.world).earned], error: null,
         };
     }
 

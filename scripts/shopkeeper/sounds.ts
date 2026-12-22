@@ -54,6 +54,13 @@ const GREAT_SALE_NOTES_HZ: readonly number[] = [G5_HZ, C6_HZ, E6_HZ, G6_HZ];
 const GREAT_SALE_NOTE_DECAY_SECONDS = 0.14;
 const GREAT_SALE_LAST_NOTE_DECAY_SECONDS = 0.35;
 
+const GOAL_SECONDS = 0.9;
+const GOAL_STRIKES: readonly Strike[] = [
+    {startSeconds: 0, frequencyHz: G5_HZ, decaySeconds: 0.12, gain: 0.7},
+    {startSeconds: 0.1, frequencyHz: C6_HZ, decaySeconds: 0.14, gain: 0.8},
+    {startSeconds: 0.2, frequencyHz: G6_HZ, decaySeconds: 0.4, gain: 1},
+];
+
 const DAY_OVER_SECONDS = 1.4;
 const DAY_OVER_NOTE_GAP_SECONDS = 0.14;
 const DAY_OVER_NOTES_HZ: readonly number[] = [C5_HZ, E5_HZ, G5_HZ, C6_HZ];
@@ -178,6 +185,7 @@ export function writeShopkeeperSounds(fs: typeof FileSystem): readonly string[] 
         ["dayOver.wav", dayOverSamples()],
         ["bankrupt.wav", bankruptSamples()],
         ["deed.wav", deedSamples()],
+        ["goal.wav", struck(GOAL_SECONDS, GOAL_STRIKES)],
     ];
     return sounds.map(([name, samples]) => {
         const path = `${SOUNDS_DIRECTORY}/${name}`;

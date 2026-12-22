@@ -43,6 +43,9 @@ export const ShopMenuAction = {
     ToggleFullscreen: "toggleFullscreen",
     HowToPlay: "howToPlay",
     Settings: "settings",
+    Goals: "goals",
+    Decorate: "decorate",
+    ChangeDecor: "changeDecor",
     ResetRecords: "resetRecords",
     ConfirmReset: "confirmReset",
     CancelReset: "cancelReset",
@@ -82,6 +85,8 @@ export const ShopHintKind = {
     HowToPlay: "howToPlay",
     Settings: "settings",
     ConfirmReset: "confirmReset",
+    Goals: "goals",
+    Decorate: "decorate",
     SellTip: "sellTip",
     AskLessTip: "askLessTip",
     AskMoreTip: "askMoreTip",
@@ -235,6 +240,46 @@ export class ShopSettings extends Component {
     public notice: Entity = NULL_ENTITY;
     public confirmation: Entity = NULL_ENTITY;
     public hint: Entity = NULL_ENTITY;
+}
+
+export class ShopGoalsPage extends Component {
+    public static readonly category = SHOP_CATEGORY;
+
+    public title: Entity = NULL_ENTITY;
+    public buttons: Entity = NULL_ENTITY;
+}
+
+export class ShopGoalRow extends Component {
+    public static readonly category = SHOP_CATEGORY;
+
+    public slot = 0;
+    public name: Entity = NULL_ENTITY;
+    public description: Entity = NULL_ENTITY;
+    public reward: Entity = NULL_ENTITY;
+    public reachedForeground: TextColor = TextColor.DEFAULT;
+    public openForeground: TextColor = TextColor.DEFAULT;
+}
+
+export class ShopDecoratePage extends Component {
+    public static readonly category = SHOP_CATEGORY;
+
+    public choices: Entity = NULL_ENTITY;
+    public note: Entity = NULL_ENTITY;
+}
+
+export class ShopDecorButton extends Component {
+    public static readonly category = SHOP_CATEGORY;
+
+    public slot = 0;
+    public step = 1;
+    public names = false;
+}
+
+export class ShopDecorPiece extends Component {
+    public static readonly category = SHOP_CATEGORY;
+
+    public slot = "";
+    public shownOption = "";
 }
 
 export class ShopHowToPlay extends Component {

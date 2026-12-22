@@ -124,6 +124,9 @@ export class ShopTitleSystem extends ShopSystem {
             case ShopMenuAction.HowToPlay:
                 shopRunRequestsOf(this.world).page = ShopPage.HowToPlay;
                 return;
+            case ShopMenuAction.Goals:
+                shopRunRequestsOf(this.world).page = ShopPage.Goals;
+                return;
             case ShopMenuAction.Settings:
                 shopRunRequestsOf(this.world).page = ShopPage.Settings;
                 return;

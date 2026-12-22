@@ -45,3 +45,9 @@ export function bestInvestment(view: ShopView, log: SalesLog, offered: readonly 
     }
     return undefined;
 }
+
+export function cheapestAffordable(view: ShopView, offered: readonly UpgradeView[]): number | undefined {
+    return offered
+        .filter(({upgrade}) => upgrade.cost <= view.gold - view.rentTomorrow)
+        .sort((left, right) => left.upgrade.cost - right.upgrade.cost)[0]?.index;
+}

@@ -385,7 +385,7 @@
           "entity": 19
         },
         "UiText": {
-          "text": "This clears your best days on every\ndifficulty. It cannot be undone.\nA shop in progress is kept.",
+          "text": "This clears your best days on every\ndifficulty. It cannot be undone.\nGoals, decorations and a shop in\nprogress are kept.",
           "foreground": {
             "palette": 15
           }

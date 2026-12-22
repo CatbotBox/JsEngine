@@ -300,6 +300,44 @@ export const DISPLAY_DOCUMENT: SaveDocument<SavedDisplay> = {
     read: savedDisplayOf,
 };
 
+export interface SavedGoals {
+    readonly earned: readonly string[];
+}
+
+const FIRST_GOALS_VERSION = 1;
+
+function savedGoalsOf(data: unknown, storedVersion: number): SavedGoals | undefined {
+    if (storedVersion !== FIRST_GOALS_VERSION || !isRecord(data) || !isStringList(data.earned)) return undefined;
+    return {earned: data.earned};
+}
+
+export const GOALS_DOCUMENT: SaveDocument<SavedGoals | undefined> = {
+    key: "goals",
+    version: FIRST_GOALS_VERSION,
+    fallback: () => undefined,
+    read: savedGoalsOf,
+};
+
+export type SavedDecor = Readonly<Record<string, string>>;
+
+const FIRST_DECOR_VERSION = 1;
+const NO_DECOR: SavedDecor = {};
+
+function isTextRecord(value: unknown): value is Record<string, string> {
+    return isRecord(value) && Object.values(value).every(name => typeof name === "string");
+}
+
+function savedDecorOf(data: unknown, storedVersion: number): SavedDecor | undefined {
+    return storedVersion === FIRST_DECOR_VERSION && isTextRecord(data) ? data : undefined;
+}
+
+export const DECOR_DOCUMENT: SaveDocument<SavedDecor> = {
+    key: "decor",
+    version: FIRST_DECOR_VERSION,
+    fallback: () => NO_DECOR,
+    read: savedDecorOf,
+};
+
 export interface SavedVolumes {
     readonly musicVolume: number;
     readonly soundVolume: number;

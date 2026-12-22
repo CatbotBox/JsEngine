@@ -51,6 +51,11 @@ export function summaryTable(groups: readonly LabelledRuns[]): string {
     return ["== summary (days and minutes: p10/median/p90; rush orders and their extra gold: a day)", header, ...rows].join(LINE_BREAK);
 }
 
+export function goalReport(groups: readonly LabelledRuns[]): string {
+    const rows = groups.map(([label, runs]) => `${label}: ${groupSummaryOf(runs).goals.map(({id, reachedPercent}) => `${id} ${fixed(reachedPercent, NO_DECIMALS)}%`).join(", ")}`);
+    return ["== goals (share of runs that reached each)", ...rows].join(LINE_BREAK);
+}
+
 export function upgradeReport([label, runs]: LabelledRuns): string {
     const {upgrades, failed} = groupSummaryOf(runs);
     const nameColumn = Math.max(UPGRADE_HEADING.length, ...upgrades.map(({name}) => name.length)) + COLUMN_GAP;

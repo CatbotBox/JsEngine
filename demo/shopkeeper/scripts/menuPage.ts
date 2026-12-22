@@ -33,7 +33,6 @@ export abstract class ShopPageSystem extends ShopSystem {
     private readonly _behindPage = this.createEntityQuery([ShopBehindPage]);
     private _actions!: ProjectInputActions;
     private _entities: readonly Entity[] = NO_ENTITIES;
-    private _focusedBefore: Entity = NULL_ENTITY;
     private _focusRoot: Entity = NULL_ENTITY;
     private _focusPending = false;
 
@@ -86,19 +85,25 @@ export abstract class ShopPageSystem extends ShopSystem {
     }
 
     protected close(): void {
+        const requests = shopRunRequestsOf(this.world), focused = requests.focusedBeforePage;
+        this.turnTo(ShopPage.None);
+        this.showBehindPage(SHOWN);
+        requests.focusedBeforePage = NULL_ENTITY;
+        if (this.world.entityManager.exists(focused)) this.world.resources.getOrCreate(UiFocus).focus(focused);
+    }
+
+    protected turnTo(page: ShopPage): void {
         const buffer = commandBufferOf(this.world), entityManager = this.world.entityManager;
         for (const entity of this._entities) {
             if (entityManager.exists(entity)) buffer.destroyEntity(entity);
         }
         this._entities = NO_ENTITIES;
-        shopRunRequestsOf(this.world).page = ShopPage.None;
-        this.showBehindPage(SHOWN);
-        if (entityManager.exists(this._focusedBefore)) this.world.resources.getOrCreate(UiFocus).focus(this._focusedBefore);
+        shopRunRequestsOf(this.world).page = page;
     }
 
     private open(): void {
-        const prefab = requirePrefab(this.prefabOrUndefined(this.world.resources.get(ShopConfig)), this.prefabField(), CONFIG_FILE);
-        this._focusedBefore = this.world.resources.getOrCreate(UiFocus).focused;
+        const requests = shopRunRequestsOf(this.world), prefab = requirePrefab(this.prefabOrUndefined(this.world.resources.get(ShopConfig)), this.prefabField(), CONFIG_FILE);
+        if (requests.focusedBeforePage === NULL_ENTITY) requests.focusedBeforePage = this.world.resources.getOrCreate(UiFocus).focused;
         this._entities = this.world.resources.get(PrefabSpawner).spawn(commandBufferOf(this.world), prefab).entities;
         this.showBehindPage(HIDDEN);
         this.focusWithin(NULL_ENTITY);
