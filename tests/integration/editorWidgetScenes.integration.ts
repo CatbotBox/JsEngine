@@ -22,6 +22,7 @@ import type {DemoProject} from "../support/demoProjects";
 import type {HashedDemo} from "../support/demoFrameHashLaunch";
 import {openEditorDemoWorld, RecordingCellPresenter, RecordingPixelPresenter} from "../support/editorDemoWorld";
 import type {DemoBackend, EditorDemoWorld} from "../support/editorDemoWorld";
+import {expect, finishTest, log} from "../support/integrationReport";
 
 interface SceneCase {
     readonly demo: HashedDemo;
@@ -55,20 +56,6 @@ const CASES: readonly SceneCase[] = [
     {demo: "swarm", project: SWARM_PROJECT, themedButton: "playButton"},
     {demo: "widgets", project: WIDGETS_PROJECT, colorField: "fieldsTint", textArea: "textAreaField"},
 ];
-
-let failures = 0;
-
-function log(message: string): void {
-    process.stdout.write(message + "\n");
-}
-
-function expect(condition: boolean, label: string): void {
-    if (condition) log(`ok   ${label}`);
-    else {
-        failures++;
-        log(`FAIL ${label}`);
-    }
-}
 
 function projectFile(project: DemoProject, path: string): string {
     return readFileSync(join(ROOT, project.directory, path), TEXT_ENCODING);
@@ -178,12 +165,7 @@ async function main(): Promise<void> {
     for (const sceneCase of CASES) {
         for (const backend of BACKENDS) await checkSaveIsStable(sceneCase, backend);
     }
-    if (failures > 0) {
-        console.error(`${failures} editor widget scene failures`);
-        process.exit(1);
-    }
-    log("editor widget scenes OK");
-    process.exit(0);
+    finishTest("editor widget scenes");
 }
 
 void main();

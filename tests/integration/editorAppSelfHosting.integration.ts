@@ -16,6 +16,7 @@ import {insertRenderBackendMarker} from "../../src/engine/rendering";
 import type {RenderBackendKind} from "../../src/engine/rendering";
 import {MemoryPlatform} from "../../src/engine/testing";
 import {terminalProjectWorldHost} from "../../src/toolchain/launch/terminalEditorHost";
+import {expect, finishTest} from "../support/integrationReport";
 
 const ROOT = resolve(__dirname, "..", "..");
 const EDITOR_APP = join(ROOT, "src", "editor", "app");
@@ -42,12 +43,6 @@ const COUNT_GROUP = 1;
 const TIMEOUT_MS = 180_000;
 const POLL_INTERVAL_MS = 20;
 const REQUEST_POLL_INTERVAL_MS = 250;
-
-let failures = 0;
-function expect(condition: boolean, label: string): void {
-    if (!condition) failures++;
-    process.stdout.write(`${condition ? "ok  " : "FAIL"} ${label}\n`);
-}
 
 const sleep = (ms: number) => new Promise(done => setTimeout(done, ms));
 
@@ -205,12 +200,7 @@ async function main(): Promise<void> {
     } finally {
         server.close();
     }
-    if (failures > 0) {
-        console.error(`${failures} editor app self-hosting failures`);
-        process.exit(1);
-    }
-    process.stdout.write("editor app self-hosting OK\n");
-    process.exit(0);
+    finishTest("editor app self-hosting");
 }
 
 void main();

@@ -21,6 +21,7 @@ import {UiList, UiVectorFieldState} from "../../src/engine/ui";
 import {launchParametersFromArguments} from "../../src/hosts/terminal/launchParameters";
 import {createTerminalProjectServer, terminalProjectWorldHost} from "../../src/toolchain/launch/terminalEditorHost";
 import {TERMINAL_EDITOR_MAIN} from "../../src/toolchain/launch/terminalEditorLaunch";
+import {expect, finishTest, log} from "../support/integrationReport";
 
 const ROOT = resolve(__dirname, "..", "..");
 const DIST_FLAG = "--dist";
@@ -52,19 +53,6 @@ const MOVE_LABEL = "Move";
 const CELLS_LOOK = "cells";
 const ENTERED_FOLDER = "prefabs";
 const PROJECT_ITEMS_NAME = "projectItems";
-
-function log(message: string): void {
-    process.stdout.write(message + "\n");
-}
-
-let failures = 0;
-function expect(condition: boolean, label: string): void {
-    if (condition) log(`ok   ${label}`);
-    else {
-        failures++;
-        log(`FAIL ${label}`);
-    }
-}
 
 const sleep = (ms: number) => new Promise(done => setTimeout(done, ms));
 
@@ -248,12 +236,7 @@ async function main(): Promise<void> {
         server.close();
         rmSync(folder, {recursive: true, force: true, maxRetries: FIXTURE_REMOVAL_RETRIES});
     }
-    if (failures > 0) {
-        console.error(`${failures} terminal editor app failures`);
-        process.exit(1);
-    }
-    log("terminal editor app OK");
-    process.exit(0);
+    finishTest("terminal editor app");
 }
 
 void main();

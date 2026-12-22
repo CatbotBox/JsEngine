@@ -3,8 +3,6 @@ import type {DebugWorld} from "../../src/engine/core";
 import {MemoryPlatform} from "../../src/engine/testing/memoryPlatform";
 import {Input, Key, NO_MODIFIERS} from "../../src/engine/input";
 import type {Modifiers} from "../../src/engine/input";
-import {consoleOverride} from "../../src/engine/debugging";
-import {originalConsole} from "../../src/engine/debugging/originalConsole";
 import {
     activeRenderBackend,
     ASCII_PIXEL_FONT,
@@ -21,6 +19,7 @@ import {isPixelFrame, MemoryPixelPresenter, RGBA_BYTES_PER_PIXEL} from "../../sr
 import type {PixelFrame, PixelPresenterSize} from "../../src/backends/pixels";
 import {nodePlatform} from "../../src/hosts/terminal";
 import {DEMO_2D_PROJECT, DEMO_3D_PROJECT, startPixelsDemo} from "../support/demoProjects";
+import {expect, expectNoErrorsLogged, finishTest, log, recordConsole, stopRecordingConsole, TestEnd} from "../support/integrationReport";
 import {Demo2dCellsControlsSystem} from "../../demo/2d/backend/cells/demo2dCellsControlsSystem";
 import {Demo2dHud} from "../../demo/2d/scripts/components";
 import {UiText} from "../../src/engine/ui";
@@ -50,23 +49,7 @@ const DEMO_3D_FPS_LINES = 2;
 const DEMO_3D_HELP_TOP_PX = DEMO_3D_FPS_LINES * PIXELS_PER_SCREEN_UNIT_Y;
 const SCENE_FPS_TEXT = "FPS: 0";
 
-function log(message: string) {
-    process.stdout.write(message + "\n");
-}
-
-let failures = 0;
-function expect(condition: boolean, label: string) {
-    if (condition) log(`ok   ${label}`);
-    else {
-        failures++;
-        log(`FAIL ${label}`);
-    }
-}
-
-const errors: string[] = [];
-const errorRecorder: Console = Object.create(originalConsole);
-errorRecorder.error = (...data: unknown[]) => errors.push(data.map(String).join(" "));
-consoleOverride.addConsoleEventListener(errorRecorder);
+const {errors} = recordConsole();
 
 function rgbAt(frame: PixelFrame, x: number, y: number): number {
     const i = (y * frame.widthPx + x) * RGBA_BYTES_PER_PIXEL;
@@ -185,7 +168,7 @@ async function runDemo2d(): Promise<void> {
     const resized = expectFrameShape(presenter, world, RESIZED, "after a resize");
     const resizedHudCross = rgbAt(resized, RESIZED.widthPx - CROSS_SIDE_PX * HALF, RESIZED.heightPx - CROSS_SIDE_PX * HALF);
     expect(resizedHudCross === HUD_CROSS_RGB, "the HUD cross follows the resize to the new bottom-right");
-    expect(errors.length === 0, `no errors logged${errors.length > 0 ? ": " + errors.join(" | ") : ""}`);
+    expectNoErrorsLogged();
 
     keyDown(input, Key.C, {...NO_MODIFIERS, ctrl: true});
     tick();
@@ -229,7 +212,7 @@ async function runDemo3d(): Promise<void> {
     for (let step = 0; step < HUD_TOGGLE_FRAMES; step++) tick();
     expect(glyphMatches(presenter.lastFrame!, "c", 0, DEMO_3D_HELP_TOP_PX, HELP_CYAN_RGB, undefined), "Tab again enables the hud entity and the controls help is drawn again");
     expect(stats?.rasterWorkers === 0, "the raster stayed single-threaded without platform workers");
-    expect(errors.length === 0, `no errors logged${errors.length > 0 ? ": " + errors.join(" | ") : ""}`);
+    expectNoErrorsLogged();
 
     keyDown(input, Key.C, {...NO_MODIFIERS, ctrl: true});
     tick();
@@ -239,13 +222,8 @@ async function runDemo3d(): Promise<void> {
 async function main(): Promise<void> {
     await runDemo2d();
     await runDemo3d();
-    consoleOverride.removeConsoleEventListener(errorRecorder);
-
-    if (failures > 0) {
-        console.error(`${failures} pixel demo smoke-test failures`);
-        process.exit(1);
-    }
-    log("pixel demo smoke test OK");
+    stopRecordingConsole();
+    finishTest("pixel demo smoke test", TestEnd.WhenIdle);
 }
 
 void main();

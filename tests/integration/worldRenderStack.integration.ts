@@ -16,6 +16,7 @@ import {Quaternions} from "../../src/engine/math/quaternions";
 import {Vec, Vec3} from "../../src/engine/math/types/vec";
 import {AmbientLight, DirectionalLight, PointLight} from "../../src/engine/rendering/3d/lighting";
 import {UiOffset, UiText} from "../../src/engine/ui";
+import {expect, finishTest, log, TestEnd} from "../support/integrationReport";
 
 registerBuiltinImageDecoders();
 
@@ -28,19 +29,6 @@ const nodeHost = nodePlatform();
 const threadedRasterWorkers = nodeHost.workers;
 const platform = new MemoryPlatform({workers: threadedRasterWorkers});
 const output = new MemoryTerminal({columns: 200, rows: 60});
-
-function log(message: string) {
-    process.stdout.write(message + "\n");
-}
-
-let failures = 0;
-function expect(condition: boolean, label: string) {
-    if (condition) log(`ok   ${label}`);
-    else {
-        failures++;
-        log(`FAIL ${label}`);
-    }
-}
 
 const world = new DebugWorld({platform});
 const buffer = commandBufferOf(world);
@@ -149,10 +137,4 @@ tick();
 expect(output.length === lenTextured, `static textured frames write zero bytes (wrote ${output.length - lenTextured})`);
 
 world.stop();
-
-if (failures > 0) {
-    console.error(`${failures} smoke-test failures`);
-    process.exit(1);
-}
-log("world smoke test OK");
-
+finishTest("world smoke test", TestEnd.WhenIdle);

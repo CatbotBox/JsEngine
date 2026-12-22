@@ -16,6 +16,7 @@ import {ProjectServerClient} from "../../src/editor/project/projectServerClient"
 import type {StreamingResponse} from "../../src/editor/project/serverEvents";
 import type {Entity} from "../../src/engine/core";
 import {MemoryPlatform} from "../../src/engine/testing";
+import {expect, finishTest, log} from "../support/integrationReport";
 
 const ROOT = resolve(__dirname, "..", "..");
 const DIST_FLAG = "--dist";
@@ -41,19 +42,6 @@ interface SavedGraph {
     readonly component: {readonly name: string, readonly category: string, readonly requires: readonly string[]};
     readonly settings: {readonly after: readonly string[], readonly roles: string};
     readonly nodes: readonly {readonly type: string}[];
-}
-
-function log(message: string): void {
-    process.stdout.write(message + "\n");
-}
-
-let failures = 0;
-function expect(condition: boolean, label: string): void {
-    if (condition) log(`ok   ${label}`);
-    else {
-        failures++;
-        log(`FAIL ${label}`);
-    }
 }
 
 function serverFetch(server: ProjectServer) {
@@ -158,12 +146,7 @@ async function main(): Promise<void> {
         server.close();
         rmSync(folder, {recursive: true, force: true, maxRetries: FIXTURE_REMOVAL_RETRIES});
     }
-    if (failures > 0) {
-        console.error(`${failures} editor app blueprint edit failures`);
-        process.exit(1);
-    }
-    log("editor app blueprint edit OK");
-    process.exit(0);
+    finishTest("editor app blueprint edit");
 }
 
 void main();

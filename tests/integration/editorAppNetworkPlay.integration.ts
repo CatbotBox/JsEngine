@@ -16,6 +16,7 @@ import {networkSessionLine} from "../../src/editor/model/networkSessionLines";
 import type {ProjectWorker} from "../../src/editor/model/projectWorker";
 import {ProjectWorldSession} from "../../src/editor/model/projectWorldSession";
 import {GAME_VIEW_ID} from "../../src/editor/project/dockPanelIds";
+import {expect, finishTest, log} from "../support/integrationReport";
 
 const ROOT = resolve(__dirname, "..", "..");
 const DIST_FLAG = "--dist";
@@ -45,19 +46,6 @@ const SERVER_SESSION = 0;
 const FIRST_CLIENT = 1;
 const FIRST_CLIENT_PANEL = "client:1";
 const ONE_CONNECTION = 1;
-
-function log(message: string): void {
-    process.stdout.write(message + "\n");
-}
-
-let failures = 0;
-function expect(condition: boolean, label: string): void {
-    if (condition) log(`ok   ${label}`);
-    else {
-        failures++;
-        log(`FAIL ${label}`);
-    }
-}
 
 const sleep = (ms: number) => new Promise(done => setTimeout(done, ms));
 
@@ -214,12 +202,7 @@ async function main(): Promise<void> {
         server.close();
         rmSync(folder, {recursive: true, force: true, maxRetries: FIXTURE_REMOVAL_RETRIES});
     }
-    if (failures > 0) {
-        console.error(`${failures} editor app network play failures`);
-        process.exit(1);
-    }
-    log("editor app network play OK");
-    process.exit(0);
+    finishTest("editor app network play");
 }
 
 void main();

@@ -12,6 +12,7 @@ import {ServerEventStream} from "../../src/editor/project/serverEvents";
 import type {StreamingFetch, StreamingResponse} from "../../src/editor/project/serverEvents";
 import {versionToOverwrite, writeExpectingVersion} from "../../src/editor/model/fileConflicts";
 import {LoadedFileVersions, readVersionedText} from "../../src/editor/model/loadedFileVersions";
+import {expect, finishTest} from "../support/integrationReport";
 
 const ROOT = resolve(__dirname, "..", "..");
 const SERVER_ORIGIN = "http://localhost";
@@ -32,19 +33,6 @@ interface Client {
     readonly versions: LoadedFileVersions;
     readonly events: ServerEventStream;
     readonly changedPaths: string[];
-}
-
-function log(message: string): void {
-    process.stdout.write(message + "\n");
-}
-
-let failures = 0;
-function expect(condition: boolean, label: string): void {
-    if (condition) log(`ok   ${label}`);
-    else {
-        failures++;
-        log(`FAIL ${label}`);
-    }
 }
 
 const sleep = (ms: number) => new Promise(done => setTimeout(done, ms));
@@ -147,12 +135,7 @@ async function main(): Promise<void> {
         server.close();
         rmSync(folder, {recursive: true, force: true});
     }
-    if (failures > 0) {
-        console.error(`${failures} project file conflict failures`);
-        process.exit(1);
-    }
-    log("project file conflicts OK");
-    process.exit(0);
+    finishTest("project file conflicts");
 }
 
 void main();

@@ -50,6 +50,7 @@ import type {ProjectEntry} from "../../src/editor/project/projectFileSystem";
 import {PREFAB_EXTENSION, SCENE_EXTENSION} from "../../src/editor/model/projectFiles";
 import type {RenderBackendKind} from "../../src/engine/rendering/renderBackend";
 import {HALF} from "../../src/engine/math/units";
+import {expect, finishTest, log} from "../support/integrationReport";
 
 const ROOT = resolve(__dirname, "..", "..");
 const DIST_FLAG = "--dist";
@@ -162,19 +163,6 @@ interface BuiltProject {
     readonly folder: string;
     readonly bundlePath: string;
     readonly files: HttpProjectFileSystem;
-}
-
-function log(message: string) {
-    process.stdout.write(message + "\n");
-}
-
-let failures = 0;
-function expect(condition: boolean, label: string) {
-    if (condition) log(`ok   ${label}`);
-    else {
-        failures++;
-        log(`FAIL ${label}`);
-    }
 }
 
 const sleep = (ms: number) => new Promise(done => setTimeout(done, ms));
@@ -1114,13 +1102,7 @@ async function main(): Promise<void> {
         server.close();
         rmSync(cameraLessFolder, {recursive: true, force: true, maxRetries: FIXTURE_REMOVAL_RETRIES});
     }
-
-    if (failures > 0) {
-        console.error(`${failures} editor worker failures`);
-        process.exit(1);
-    }
-    log("editor worker OK");
-    process.exit(0);
+    finishTest("editor worker");
 }
 
 void main();

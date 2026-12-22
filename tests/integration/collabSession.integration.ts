@@ -26,6 +26,7 @@ import type {Harnessed} from "../../src/editor/world/service/editorServiceTestHa
 import {PROJECT_MANIFEST_FILE} from "../../src/engine/project/projectManifest";
 import {SCENE_DOCUMENT_FORMAT, SCENE_DOCUMENT_VERSION} from "../../src/engine/scene";
 import type {Entity} from "../../src/engine/core";
+import {expect, finishTest, log} from "../support/integrationReport";
 
 const ROOT = resolve(__dirname, "..", "..");
 const FIXTURE_PARENT = join(ROOT, "dist");
@@ -80,19 +81,6 @@ interface Hosted {
     readonly server: ProjectServer;
     readonly share: ProjectShare;
     readonly listener: ShareListener;
-}
-
-function log(message: string): void {
-    process.stdout.write(message + "\n");
-}
-
-let failures = 0;
-function expect(condition: boolean, label: string): void {
-    if (condition) log(`ok   ${label}`);
-    else {
-        failures++;
-        log(`FAIL ${label}`);
-    }
 }
 
 const sleep = (ms: number) => new Promise(done => setTimeout(done, ms));
@@ -411,12 +399,7 @@ async function main(): Promise<void> {
     await withFixture(verifyTwoEditors, "collaboration session");
     if (process.versions.bun === undefined) log("collaboration over TLS check: skipped, pinning a certificate uses bun's fetch and WebSocket TLS options");
     else await withFixture(verifyOverTls, "collaboration over TLS");
-    if (failures > 0) {
-        console.error(`${failures} collaboration session failures`);
-        process.exit(1);
-    }
-    log("collaboration session OK");
-    process.exit(0);
+    finishTest("collaboration session");
 }
 
 void main();

@@ -21,6 +21,7 @@ import {checkGeneratedFiles, writeGeneratedFiles} from "../../src/toolchain/gene
 import {ONE_SHOT_PROGRAM_HOST} from "../../src/toolchain/generate/projectSources";
 import {projectTypeDiagnostics} from "../../src/toolchain/generate/projectTypeDiagnostics";
 import {GENERATED_BLUEPRINTS_FOLDER, GENERATED_GAME_FILE} from "../../src/toolchain/projectLayout";
+import {expect, finishTest, hasFailures} from "../support/integrationReport";
 
 const ROOT = resolve(__dirname, "..", "..");
 const FIXTURE_PROJECT = join(ROOT, "tests", "support", "blueprintProject");
@@ -159,19 +160,6 @@ interface MoverState {
     readonly y: number;
     readonly z: number;
     readonly travelled: number;
-}
-
-function log(message: string): void {
-    process.stdout.write(message + "\n");
-}
-
-let failures = 0;
-function expect(condition: boolean, label: string): void {
-    if (condition) log(`ok   ${label}`);
-    else {
-        failures++;
-        log(`FAIL ${label}`);
-    }
 }
 
 let beginMessages = 0;
@@ -474,17 +462,12 @@ async function main(): Promise<void> {
     try {
         cpSync(FIXTURE_PROJECT, folder, {recursive: true});
         generateFixture(folder);
-        if (failures === 0) await stepFixture(folder);
+        if (!hasFailures()) await stepFixture(folder);
     } finally {
         consoleOverride.removeConsoleEventListener(beginRecorder);
         rmSync(folder, {recursive: true, force: true});
     }
-    if (failures > 0) {
-        console.error(`${failures} blueprint project failures`);
-        process.exit(1);
-    }
-    log("blueprint project integration test OK");
-    process.exit(0);
+    finishTest("blueprint project integration test");
 }
 
 void main();
