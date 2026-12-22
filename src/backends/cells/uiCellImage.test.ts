@@ -22,7 +22,7 @@ import {CellKind, copyCellFrame, NO_COLOR} from "./cellFrame";
 import type {CellFrame} from "./cellFrame";
 import type {CellPresenter, CellPresenterSize} from "./cellPresenter";
 import {installCellsBackend} from "./cellsBackend";
-import {CELLS_UI_PASSES} from "./cellsUiPasses";
+import {CELLS_UI_PASSES} from "./uiCellPassSystem";
 import {SpriteCellPassSettings} from "./2d/spriteCellPassSettings";
 
 const COLUMNS = 12;

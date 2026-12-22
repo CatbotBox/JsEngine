@@ -1,7 +1,7 @@
 import {NOTHING_CHANGED} from "./partialRedraw";
 import type {PartialRedrawPass} from "./partialRedraw";
 import type {PixelFrameArea} from "./pixelFrame";
-import type {RenderPassKind} from "../../engine/rendering/renderPasses";
+import type {RenderPassCtor, RenderPassKind} from "../../engine/rendering/renderPasses";
 import {UiLines} from "../../engine/ui/lines/uiLines";
 import {UiLinesDrawer} from "../../engine/ui/lines/uiLinesDrawer";
 import {UiContentPassSystem} from "../../engine/ui/node/uiContentPassSystem";
@@ -25,3 +25,5 @@ export class UiLinesPixelPassSystem extends UiContentPassSystem implements Parti
         return PixelRenderSystemGroup;
     }
 }
+
+export const PIXELS_UI_LINES_PASSES: readonly RenderPassCtor[] = [UiLinesPixelPassSystem];

@@ -1,5 +1,5 @@
 import type {System, SystemCtor} from "../../engine/core";
-import type {RenderPassKind} from "../../engine/rendering/renderPasses";
+import type {RenderPassCtor, RenderPassKind} from "../../engine/rendering/renderPasses";
 import {UiLines} from "../../engine/ui/lines/uiLines";
 import {UiLinesDrawer} from "../../engine/ui/lines/uiLinesDrawer";
 import {UiContentPassSystem} from "../../engine/ui/node/uiContentPassSystem";
@@ -24,3 +24,5 @@ export class UiLinesCellPassSystem extends UiContentPassSystem {
         return [UiCellPassSystem];
     }
 }
+
+export const CELLS_UI_LINES_PASSES: readonly RenderPassCtor[] = [UiLinesCellPassSystem];

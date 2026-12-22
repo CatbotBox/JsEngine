@@ -17,8 +17,8 @@ import {UiText} from "../../engine/ui/node/uiText";
 import {MemoryPixelPresenter} from "./memoryPixelPresenter";
 import type {PixelFrame} from "./pixelFrame";
 import {installPixelsBackend} from "./pixelsBackend";
-import {PIXELS_UI_LINES_PASSES} from "./pixelsUiLinesPasses";
-import {PIXELS_UI_PASSES} from "./pixelsUiPasses";
+import {PIXELS_UI_LINES_PASSES} from "./uiLinesPixelPassSystem";
+import {PIXELS_UI_PASSES} from "./uiPixelPassSystem";
 
 const SIZE = {widthPx: 320, heightPx: 192};
 const SETTLE_STEPS = 3;

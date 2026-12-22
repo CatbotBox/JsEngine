@@ -21,7 +21,7 @@ import {MemoryPixelPresenter} from "./memoryPixelPresenter";
 import {RGBA_BYTES_PER_PIXEL} from "./pixelFrame";
 import type {PixelFrame} from "./pixelFrame";
 import {installPixelsBackend} from "./pixelsBackend";
-import {PIXELS_UI_PASSES} from "./pixelsUiPasses";
+import {PIXELS_UI_PASSES} from "./uiPixelPassSystem";
 
 const SIZE = {widthPx: 240, heightPx: 160};
 const PIXELS_PER_SCREEN_UNIT_X = 8, PIXELS_PER_SCREEN_UNIT_Y = 16;

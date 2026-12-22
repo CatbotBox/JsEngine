@@ -37,15 +37,14 @@ import {MemoryPixelPresenter} from "../../pixels/memoryPixelPresenter";
 import {PixelFramebuffer} from "../../pixels/pixelFramebuffer";
 import {RGBA_BYTES_PER_PIXEL} from "../../pixels/pixelFrame";
 import {OPAQUE_ALPHA, TRANSPARENT_ALPHA} from "../../pixels/pixelPacking";
-import {PIXELS_UI_LINES_PASSES} from "../../pixels/pixelsUiLinesPasses";
+import {PIXELS_UI_LINES_PASSES} from "../../pixels/uiLinesPixelPassSystem";
 import {PIXELS_UI_TOGGLE_PASSES} from "../../pixels/pixelsUiTogglePasses";
 import {installGpuBackend} from "../gpuBackend";
 import {GpuCanvasPixelPresenter} from "../gpuCanvasPixelPresenter";
 import {GpuDeviceResource} from "../gpuDeviceResource";
 import {GpuFrame, UI_PASS_LABEL} from "../gpuFrame";
 import {GPU_BUFFER_USAGE, GPU_TEXTURE_USAGE} from "../gpuTypes";
-import {GPU_UI_PASSES} from "../gpuUiPasses";
-import {GPU_UI_WORLD_VIEW_PASSES} from "../gpuUiWorldViewPasses";
+import {GPU_UI_WORLD_VIEW_PASSES} from "../uiWorldViewGpuPassSystem";
 import {repeatedFrameSkipping} from "../gpuRepeatedFrames";
 import {ConsoleRecorder} from "../testing/consoleRecorder";
 import {FakeCanvas, FakeCanvasContext, FakeGpuDevice} from "../testing/fakeGpuDevice";
@@ -75,7 +74,7 @@ import {
     uiGpuColorOf,
     UiGpuInstances,
 } from "./uiGpuInstances";
-import {UiGpuPassSystem} from "./uiGpuPassSystem";
+import {GPU_UI_PASSES, UiGpuPassSystem} from "./uiGpuPassSystem";
 
 const FORMAT: GPUTextureFormat = "bgra8unorm";
 const SIZE = {widthPx: 240, heightPx: 160};

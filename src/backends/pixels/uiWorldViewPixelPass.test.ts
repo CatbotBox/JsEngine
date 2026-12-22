@@ -12,8 +12,8 @@ import type {PixelFrame} from "./pixelFrame";
 import {PixelFramebuffer} from "./pixelFramebuffer";
 import {installPixelsBackend} from "./pixelsBackend";
 import {UNSCALED_WORLD_VIEW, UiWorldView} from "../../engine/ui/node/uiWorldView";
-import {PIXELS_UI_PASSES} from "./pixelsUiPasses";
-import {PIXELS_UI_WORLD_VIEW_PASSES} from "./pixelsUiWorldViewPasses";
+import {PIXELS_UI_PASSES} from "./uiPixelPassSystem";
+import {PIXELS_UI_WORLD_VIEW_PASSES} from "./uiWorldViewPixelPassSystem";
 
 const SIZE = {widthPx: 240, heightPx: 160};
 const SETTLE_STEPS = 3;

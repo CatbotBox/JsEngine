@@ -1,6 +1,6 @@
 import type {System, SystemCtor} from "../../../engine/core/system";
 import {FlatObjectPassSystem} from "../../../engine/rendering/flatObjectPassSystem";
-import type {RenderPassKind} from "../../../engine/rendering/renderPasses";
+import type {RenderPassCtor, RenderPassKind} from "../../../engine/rendering/renderPasses";
 import {renderTargetDrawsWorld} from "../../../engine/rendering/renderCameraOverride";
 import {SCREEN_UNIT_HEIGHT_PER_WIDTH} from "../../../engine/rendering/screenUnits";
 import {TextSprite} from "../../../engine/rendering/textSprite";
@@ -41,3 +41,5 @@ export class TextSpriteCellPassSystem extends FlatObjectPassSystem<TextSprite> {
         this._screenBuffer.blit(text, Math.floor(xFromViewLeft), Math.floor(yFromViewTop / SCREEN_UNIT_HEIGHT_PER_WIDTH), depth);
     }
 }
+
+export const CELLS_WORLD_TEXT_PASSES: readonly RenderPassCtor[] = [TextSpriteCellPassSystem];

@@ -1,6 +1,6 @@
 import type {System, SystemCtor} from "../../../engine/core/system";
 import {FlatObjectPassSystem} from "../../../engine/rendering/flatObjectPassSystem";
-import type {RenderPassKind} from "../../../engine/rendering/renderPasses";
+import type {RenderPassCtor, RenderPassKind} from "../../../engine/rendering/renderPasses";
 import {renderTargetDrawsWorld} from "../../../engine/rendering/renderCameraOverride";
 import {SCREEN_UNIT_HEIGHT_PER_WIDTH} from "../../../engine/rendering/screenUnits";
 import {Sprite} from "../../../engine/rendering/2d/sprite";
@@ -50,3 +50,5 @@ export class SpriteCellPassSystem extends FlatObjectPassSystem<Sprite> {
         if (image !== undefined) this._rasterizer.blitSprite(image, Math.floor(xFromViewLeft), Math.floor(yFromViewTop), depth, tint, opacity);
     }
 }
+
+export const CELLS_SPRITE_PASSES: readonly RenderPassCtor[] = [SpriteCellPassSystem];

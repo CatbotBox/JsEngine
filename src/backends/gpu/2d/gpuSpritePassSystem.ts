@@ -1,6 +1,6 @@
 import type {System, SystemCtor} from "../../../engine/core";
 import {FlatObjectPassSystem} from "../../../engine/rendering/flatObjectPassSystem";
-import type {RenderPassKind} from "../../../engine/rendering/renderPasses";
+import type {RenderPassCtor, RenderPassKind} from "../../../engine/rendering/renderPasses";
 import {renderTargetDrawsWorld} from "../../../engine/rendering/renderCameraOverride";
 import {Sprite} from "../../../engine/rendering/2d/sprite";
 import {SpriteBoundsSystem} from "../../../engine/rendering/2d/spriteBoundsSystem";
@@ -241,3 +241,5 @@ export class GpuSpritePassSystem extends FlatObjectPassSystem<Sprite> {
         return (presenter === undefined ? undefined : gpuFrameOf(presenter)) ?? this._gpu.frame;
     }
 }
+
+export const GPU_SPRITE_PASSES: readonly RenderPassCtor[] = [GpuSpritePassSystem];

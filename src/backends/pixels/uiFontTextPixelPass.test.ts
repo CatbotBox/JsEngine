@@ -23,7 +23,7 @@ import type {PixelFrame} from "./pixelFrame";
 import {PixelFramebuffer} from "./pixelFramebuffer";
 import {DRAWN_TILE_SIZE_PX} from "./pixelDrawnTiles";
 import {installPixelsBackend} from "./pixelsBackend";
-import {PIXELS_UI_PASSES} from "./pixelsUiPasses";
+import {PIXELS_UI_PASSES} from "./uiPixelPassSystem";
 
 const SIZE = {widthPx: 240, heightPx: 160};
 const UNIT_WIDTH_PX = 8, UNIT_HEIGHT_PX = 16;
