@@ -1,5 +1,5 @@
 recorded with bun 1.4.4
-demo/2d terminal cells main: 320 modules, 347874 bytes minified
+demo/2d terminal cells main: 320 modules, 348317 bytes minified
   demo/2d/backend/cells/demo2dCellsControlsSystem.ts
   demo/2d/generated/blueprints/playerMovement.ts
   demo/2d/generated/config.ts
@@ -362,7 +362,7 @@ demo/2d web cells page: 35 modules, 43044 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/2d web cells worker: 310 modules, 341802 bytes minified
+demo/2d web cells worker: 310 modules, 342272 bytes minified
   demo/2d/backend/cells/demo2dCellsControlsSystem.ts
   demo/2d/generated/blueprints/playerMovement.ts
   demo/2d/generated/config.ts
@@ -709,7 +709,7 @@ demo/2d web pixels page: 35 modules, 36580 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/2d web pixels worker: 327 modules, 357798 bytes minified
+demo/2d web pixels worker: 327 modules, 358268 bytes minified
   demo/2d/generated/blueprints/playerMovement.ts
   demo/2d/generated/config.ts
   demo/2d/generated/game.ts
@@ -1074,7 +1074,7 @@ demo/2d web gpu page: 36 modules, 38197 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/2d web gpu worker: 384 modules, 451081 bytes minified
+demo/2d web gpu worker: 384 modules, 451524 bytes minified
   demo/2d/generated/blueprints/playerMovement.ts
   demo/2d/generated/config.ts
   demo/2d/generated/game.ts
@@ -1459,7 +1459,7 @@ demo/2d web gpu worker: 384 modules, 451081 bytes minified
   src/hosts/web/worldWorker.ts
   src/hosts/web/worldWorkerPlatform.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/3d terminal cells main: 424 modules, 522770 bytes minified
+demo/3d terminal cells main: 434 modules, 530821 bytes minified
   demo/3d/backend/cells/demo3dCellsControlsSystem.ts
   demo/3d/generated/config.ts
   demo/3d/generated/game.ts
@@ -1475,6 +1475,8 @@ demo/3d terminal cells main: 424 modules, 522770 bytes minified
   demo/3d/scripts/lighting.ts
   demo/3d/scripts/modelCatalog.ts
   demo/3d/scripts/modelControls.ts
+  demo/3d/scripts/modelDownloadTask.ts
+  demo/3d/scripts/modelDownloads.ts
   demo/3d/scripts/renderControls.ts
   demo/3d/scripts/session.ts
   demo/3d/scripts/shortcuts.ts
@@ -1788,9 +1790,17 @@ demo/3d terminal cells main: 424 modules, 522770 bytes minified
   src/engine/scene/schemaEntries.ts
   src/engine/scene/schemas.ts
   src/engine/scene/unregisteredType.ts
+  src/engine/tasks/runOptions.ts
+  src/engine/tasks/runningTasks.ts
+  src/engine/tasks/startTask.ts
+  src/engine/tasks/taskComponent.ts
+  src/engine/tasks/taskLimits.ts
+  src/engine/tasks/taskSystem.ts
+  src/engine/tasks/taskSystems.ts
   src/engine/translation/children.ts
   src/engine/translation/childrenLists.ts
   src/engine/translation/eulerAngles.ts
+  src/engine/translation/hierarchy.ts
   src/engine/translation/hierarchySyncSystem.ts
   src/engine/translation/interpolatedTransform.ts
   src/engine/translation/localPosition.ts
@@ -1917,7 +1927,7 @@ demo/3d web cells page: 26 modules, 36384 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/3d web cells worker: 413 modules, 516282 bytes minified
+demo/3d web cells worker: 423 modules, 524265 bytes minified
   demo/3d/backend/cells/demo3dCellsControlsSystem.ts
   demo/3d/generated/config.ts
   demo/3d/generated/game.ts
@@ -1933,6 +1943,8 @@ demo/3d web cells worker: 413 modules, 516282 bytes minified
   demo/3d/scripts/lighting.ts
   demo/3d/scripts/modelCatalog.ts
   demo/3d/scripts/modelControls.ts
+  demo/3d/scripts/modelDownloadTask.ts
+  demo/3d/scripts/modelDownloads.ts
   demo/3d/scripts/renderControls.ts
   demo/3d/scripts/session.ts
   demo/3d/scripts/shortcuts.ts
@@ -2246,9 +2258,17 @@ demo/3d web cells worker: 413 modules, 516282 bytes minified
   src/engine/scene/schemaEntries.ts
   src/engine/scene/schemas.ts
   src/engine/scene/unregisteredType.ts
+  src/engine/tasks/runOptions.ts
+  src/engine/tasks/runningTasks.ts
+  src/engine/tasks/startTask.ts
+  src/engine/tasks/taskComponent.ts
+  src/engine/tasks/taskLimits.ts
+  src/engine/tasks/taskSystem.ts
+  src/engine/tasks/taskSystems.ts
   src/engine/translation/children.ts
   src/engine/translation/childrenLists.ts
   src/engine/translation/eulerAngles.ts
+  src/engine/translation/hierarchy.ts
   src/engine/translation/hierarchySyncSystem.ts
   src/engine/translation/interpolatedTransform.ts
   src/engine/translation/localPosition.ts
@@ -2358,7 +2378,7 @@ demo/3d web pixels page: 26 modules, 29921 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/3d web pixels worker: 430 modules, 531810 bytes minified
+demo/3d web pixels worker: 440 modules, 539793 bytes minified
   demo/3d/backend/pixels/demo3dPixelsControlsSystem.ts
   demo/3d/generated/config.ts
   demo/3d/generated/game.ts
@@ -2374,6 +2394,8 @@ demo/3d web pixels worker: 430 modules, 531810 bytes minified
   demo/3d/scripts/lighting.ts
   demo/3d/scripts/modelCatalog.ts
   demo/3d/scripts/modelControls.ts
+  demo/3d/scripts/modelDownloadTask.ts
+  demo/3d/scripts/modelDownloads.ts
   demo/3d/scripts/renderControls.ts
   demo/3d/scripts/session.ts
   demo/3d/scripts/shortcuts.ts
@@ -2700,9 +2722,17 @@ demo/3d web pixels worker: 430 modules, 531810 bytes minified
   src/engine/scene/schemaEntries.ts
   src/engine/scene/schemas.ts
   src/engine/scene/unregisteredType.ts
+  src/engine/tasks/runOptions.ts
+  src/engine/tasks/runningTasks.ts
+  src/engine/tasks/startTask.ts
+  src/engine/tasks/taskComponent.ts
+  src/engine/tasks/taskLimits.ts
+  src/engine/tasks/taskSystem.ts
+  src/engine/tasks/taskSystems.ts
   src/engine/translation/children.ts
   src/engine/translation/childrenLists.ts
   src/engine/translation/eulerAngles.ts
+  src/engine/translation/hierarchy.ts
   src/engine/translation/hierarchySyncSystem.ts
   src/engine/translation/interpolatedTransform.ts
   src/engine/translation/localPosition.ts
@@ -2817,7 +2847,7 @@ demo/3d web gpu page: 27 modules, 31544 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/3d web gpu worker: 495 modules, 639237 bytes minified
+demo/3d web gpu worker: 505 modules, 647465 bytes minified
   demo/3d/backend/gpu/demo3dGpuControlsSystem.ts
   demo/3d/backend/gpu/gpuSettingChoices.ts
   demo/3d/backend/gpu/gpuSurfaceShaders.ts
@@ -2835,6 +2865,8 @@ demo/3d web gpu worker: 495 modules, 639237 bytes minified
   demo/3d/scripts/lighting.ts
   demo/3d/scripts/modelCatalog.ts
   demo/3d/scripts/modelControls.ts
+  demo/3d/scripts/modelDownloadTask.ts
+  demo/3d/scripts/modelDownloads.ts
   demo/3d/scripts/renderControls.ts
   demo/3d/scripts/session.ts
   demo/3d/scripts/shortcuts.ts
@@ -3214,9 +3246,17 @@ demo/3d web gpu worker: 495 modules, 639237 bytes minified
   src/engine/scene/schemaEntries.ts
   src/engine/scene/schemas.ts
   src/engine/scene/unregisteredType.ts
+  src/engine/tasks/runOptions.ts
+  src/engine/tasks/runningTasks.ts
+  src/engine/tasks/startTask.ts
+  src/engine/tasks/taskComponent.ts
+  src/engine/tasks/taskLimits.ts
+  src/engine/tasks/taskSystem.ts
+  src/engine/tasks/taskSystems.ts
   src/engine/translation/children.ts
   src/engine/translation/childrenLists.ts
   src/engine/translation/eulerAngles.ts
+  src/engine/translation/hierarchy.ts
   src/engine/translation/hierarchySyncSystem.ts
   src/engine/translation/interpolatedTransform.ts
   src/engine/translation/localPosition.ts
@@ -3313,7 +3353,7 @@ demo/3d web gpu worker: 495 modules, 639237 bytes minified
   src/hosts/web/worldWorker.ts
   src/hosts/web/worldWorkerPlatform.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/swarm terminal cells main: 757 modules, 882963 bytes minified
+demo/swarm terminal cells main: 759 modules, 885746 bytes minified
   demo/swarm/generated/config.ts
   demo/swarm/generated/game.ts
   demo/swarm/generated/inputActions.ts
@@ -3518,6 +3558,7 @@ demo/swarm terminal cells main: 757 modules, 882963 bytes minified
   src/engine/assets/image/png.ts
   src/engine/assets/image/zlibFormat.ts
   src/engine/audio/audioClip.ts
+  src/engine/audio/audioClipFetchTask.ts
   src/engine/audio/audioClipSidecar.ts
   src/engine/audio/audioCommands.ts
   src/engine/audio/audioDefaults.ts
@@ -3849,6 +3890,7 @@ demo/swarm terminal cells main: 757 modules, 882963 bytes minified
   src/engine/tasks/runningTasks.ts
   src/engine/tasks/startTask.ts
   src/engine/tasks/taskComponent.ts
+  src/engine/tasks/taskLimits.ts
   src/engine/tasks/taskSystem.ts
   src/engine/tasks/taskSystems.ts
   src/engine/translation/children.ts
@@ -4138,7 +4180,7 @@ demo/swarm web cells page: 60 modules, 77910 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/swarm web cells worker: 745 modules, 873978 bytes minified
+demo/swarm web cells worker: 747 modules, 876761 bytes minified
   demo/swarm/generated/config.ts
   demo/swarm/generated/game.ts
   demo/swarm/generated/inputActions.ts
@@ -4344,6 +4386,7 @@ demo/swarm web cells worker: 745 modules, 873978 bytes minified
   src/engine/assets/image/png.ts
   src/engine/assets/image/zlibFormat.ts
   src/engine/audio/audioClip.ts
+  src/engine/audio/audioClipFetchTask.ts
   src/engine/audio/audioClipSidecar.ts
   src/engine/audio/audioCommands.ts
   src/engine/audio/audioDefaults.ts
@@ -4674,6 +4717,7 @@ demo/swarm web cells worker: 745 modules, 873978 bytes minified
   src/engine/tasks/runningTasks.ts
   src/engine/tasks/startTask.ts
   src/engine/tasks/taskComponent.ts
+  src/engine/tasks/taskLimits.ts
   src/engine/tasks/taskSystem.ts
   src/engine/tasks/taskSystems.ts
   src/engine/translation/children.ts
@@ -4945,7 +4989,7 @@ demo/swarm web pixels page: 60 modules, 71424 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/swarm web pixels worker: 775 modules, 898292 bytes minified
+demo/swarm web pixels worker: 777 modules, 901075 bytes minified
   demo/swarm/backend/pixels/swarmPixelsArenaFitSystem.ts
   demo/swarm/generated/config.ts
   demo/swarm/generated/game.ts
@@ -5166,6 +5210,7 @@ demo/swarm web pixels worker: 775 modules, 898292 bytes minified
   src/engine/assets/image/png.ts
   src/engine/assets/image/zlibFormat.ts
   src/engine/audio/audioClip.ts
+  src/engine/audio/audioClipFetchTask.ts
   src/engine/audio/audioClipSidecar.ts
   src/engine/audio/audioCommands.ts
   src/engine/audio/audioDefaults.ts
@@ -5499,6 +5544,7 @@ demo/swarm web pixels worker: 775 modules, 898292 bytes minified
   src/engine/tasks/runningTasks.ts
   src/engine/tasks/startTask.ts
   src/engine/tasks/taskComponent.ts
+  src/engine/tasks/taskLimits.ts
   src/engine/tasks/taskSystem.ts
   src/engine/tasks/taskSystems.ts
   src/engine/translation/children.ts
@@ -5783,7 +5829,7 @@ demo/swarm web gpu page: 61 modules, 73050 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/swarm web gpu worker: 831 modules, 992799 bytes minified
+demo/swarm web gpu worker: 833 modules, 995586 bytes minified
   demo/swarm/backend/gpu/swarmGpuArenaFitSystem.ts
   demo/swarm/generated/config.ts
   demo/swarm/generated/game.ts
@@ -6048,6 +6094,7 @@ demo/swarm web gpu worker: 831 modules, 992799 bytes minified
   src/engine/assets/image/png.ts
   src/engine/assets/image/zlibFormat.ts
   src/engine/audio/audioClip.ts
+  src/engine/audio/audioClipFetchTask.ts
   src/engine/audio/audioClipSidecar.ts
   src/engine/audio/audioCommands.ts
   src/engine/audio/audioDefaults.ts
@@ -6384,6 +6431,7 @@ demo/swarm web gpu worker: 831 modules, 992799 bytes minified
   src/engine/tasks/runningTasks.ts
   src/engine/tasks/startTask.ts
   src/engine/tasks/taskComponent.ts
+  src/engine/tasks/taskLimits.ts
   src/engine/tasks/taskSystem.ts
   src/engine/tasks/taskSystems.ts
   src/engine/translation/children.ts
@@ -6615,7 +6663,7 @@ demo/swarm web gpu worker: 831 modules, 992799 bytes minified
   src/hosts/web/worldWorker.ts
   src/hosts/web/worldWorkerPlatform.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/widgets terminal cells main: 652 modules, 683890 bytes minified
+demo/widgets terminal cells main: 660 modules, 691677 bytes minified
   demo/widgets/generated/blueprints/galleryOpacitySlider.ts
   demo/widgets/generated/blueprints/galleryTweenButton.ts
   demo/widgets/generated/game.ts
@@ -6696,6 +6744,7 @@ demo/widgets terminal cells main: 652 modules, 683890 bytes minified
   src/engine/assets/image/png.ts
   src/engine/assets/image/zlibFormat.ts
   src/engine/audio/audioClip.ts
+  src/engine/audio/audioClipFetchTask.ts
   src/engine/audio/audioClipSidecar.ts
   src/engine/audio/audioCommands.ts
   src/engine/audio/audioDefaults.ts
@@ -6865,6 +6914,13 @@ demo/widgets terminal cells main: 652 modules, 683890 bytes minified
   src/engine/scene/schemaEntries.ts
   src/engine/scene/schemas.ts
   src/engine/scene/unregisteredType.ts
+  src/engine/tasks/runOptions.ts
+  src/engine/tasks/runningTasks.ts
+  src/engine/tasks/startTask.ts
+  src/engine/tasks/taskComponent.ts
+  src/engine/tasks/taskLimits.ts
+  src/engine/tasks/taskSystem.ts
+  src/engine/tasks/taskSystems.ts
   src/engine/translation/children.ts
   src/engine/translation/childrenLists.ts
   src/engine/translation/hierarchy.ts
@@ -7309,7 +7365,7 @@ demo/widgets web cells page: 34 modules, 46197 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/widgets web cells worker: 642 modules, 677357 bytes minified
+demo/widgets web cells worker: 650 modules, 685167 bytes minified
   demo/widgets/generated/blueprints/galleryOpacitySlider.ts
   demo/widgets/generated/blueprints/galleryTweenButton.ts
   demo/widgets/generated/game.ts
@@ -7391,6 +7447,7 @@ demo/widgets web cells worker: 642 modules, 677357 bytes minified
   src/engine/assets/image/png.ts
   src/engine/assets/image/zlibFormat.ts
   src/engine/audio/audioClip.ts
+  src/engine/audio/audioClipFetchTask.ts
   src/engine/audio/audioClipSidecar.ts
   src/engine/audio/audioCommands.ts
   src/engine/audio/audioDefaults.ts
@@ -7559,6 +7616,13 @@ demo/widgets web cells worker: 642 modules, 677357 bytes minified
   src/engine/scene/schemaEntries.ts
   src/engine/scene/schemas.ts
   src/engine/scene/unregisteredType.ts
+  src/engine/tasks/runOptions.ts
+  src/engine/tasks/runningTasks.ts
+  src/engine/tasks/startTask.ts
+  src/engine/tasks/taskComponent.ts
+  src/engine/tasks/taskLimits.ts
+  src/engine/tasks/taskSystem.ts
+  src/engine/tasks/taskSystems.ts
   src/engine/translation/children.ts
   src/engine/translation/childrenLists.ts
   src/engine/translation/hierarchy.ts
@@ -7987,7 +8051,7 @@ demo/widgets web pixels page: 34 modules, 39733 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/widgets web pixels worker: 670 modules, 700867 bytes minified
+demo/widgets web pixels worker: 678 modules, 708651 bytes minified
   demo/widgets/generated/blueprints/galleryOpacitySlider.ts
   demo/widgets/generated/blueprints/galleryTweenButton.ts
   demo/widgets/generated/game.ts
@@ -8082,6 +8146,7 @@ demo/widgets web pixels worker: 670 modules, 700867 bytes minified
   src/engine/assets/image/png.ts
   src/engine/assets/image/zlibFormat.ts
   src/engine/audio/audioClip.ts
+  src/engine/audio/audioClipFetchTask.ts
   src/engine/audio/audioClipSidecar.ts
   src/engine/audio/audioCommands.ts
   src/engine/audio/audioDefaults.ts
@@ -8253,6 +8318,13 @@ demo/widgets web pixels worker: 670 modules, 700867 bytes minified
   src/engine/scene/schemaEntries.ts
   src/engine/scene/schemas.ts
   src/engine/scene/unregisteredType.ts
+  src/engine/tasks/runOptions.ts
+  src/engine/tasks/runningTasks.ts
+  src/engine/tasks/startTask.ts
+  src/engine/tasks/taskComponent.ts
+  src/engine/tasks/taskLimits.ts
+  src/engine/tasks/taskSystem.ts
+  src/engine/tasks/taskSystems.ts
   src/engine/translation/children.ts
   src/engine/translation/childrenLists.ts
   src/engine/translation/hierarchy.ts
@@ -8694,7 +8766,7 @@ demo/widgets web gpu page: 35 modules, 41354 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/widgets web gpu worker: 716 modules, 781285 bytes minified
+demo/widgets web gpu worker: 724 modules, 789073 bytes minified
   demo/widgets/generated/blueprints/galleryOpacitySlider.ts
   demo/widgets/generated/blueprints/galleryTweenButton.ts
   demo/widgets/generated/game.ts
@@ -8826,6 +8898,7 @@ demo/widgets web gpu worker: 716 modules, 781285 bytes minified
   src/engine/assets/image/png.ts
   src/engine/assets/image/zlibFormat.ts
   src/engine/audio/audioClip.ts
+  src/engine/audio/audioClipFetchTask.ts
   src/engine/audio/audioClipSidecar.ts
   src/engine/audio/audioCommands.ts
   src/engine/audio/audioDefaults.ts
@@ -9000,6 +9073,13 @@ demo/widgets web gpu worker: 716 modules, 781285 bytes minified
   src/engine/scene/schemaEntries.ts
   src/engine/scene/schemas.ts
   src/engine/scene/unregisteredType.ts
+  src/engine/tasks/runOptions.ts
+  src/engine/tasks/runningTasks.ts
+  src/engine/tasks/startTask.ts
+  src/engine/tasks/taskComponent.ts
+  src/engine/tasks/taskLimits.ts
+  src/engine/tasks/taskSystem.ts
+  src/engine/tasks/taskSystems.ts
   src/engine/translation/children.ts
   src/engine/translation/childrenLists.ts
   src/engine/translation/hierarchy.ts
@@ -9411,7 +9491,7 @@ demo/widgets web gpu worker: 716 modules, 781285 bytes minified
   src/hosts/web/worldWorker.ts
   src/hosts/web/worldWorkerPlatform.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/audio terminal cells main: 291 modules, 337794 bytes minified
+demo/audio terminal cells main: 299 modules, 345530 bytes minified
   demo/audio/generated/game.ts
   demo/audio/generated/main.terminal.ts
   demo/audio/generated/schemas.cells.ts
@@ -9445,6 +9525,7 @@ demo/audio terminal cells main: 291 modules, 337794 bytes minified
   src/engine/assets/image/png.ts
   src/engine/assets/image/zlibFormat.ts
   src/engine/audio/audioClip.ts
+  src/engine/audio/audioClipFetchTask.ts
   src/engine/audio/audioClipSidecar.ts
   src/engine/audio/audioCommands.ts
   src/engine/audio/audioDefaults.ts
@@ -9610,6 +9691,13 @@ demo/audio terminal cells main: 291 modules, 337794 bytes minified
   src/engine/scene/schemaEntries.ts
   src/engine/scene/schemas.ts
   src/engine/scene/unregisteredType.ts
+  src/engine/tasks/runOptions.ts
+  src/engine/tasks/runningTasks.ts
+  src/engine/tasks/startTask.ts
+  src/engine/tasks/taskComponent.ts
+  src/engine/tasks/taskLimits.ts
+  src/engine/tasks/taskSystem.ts
+  src/engine/tasks/taskSystems.ts
   src/engine/translation/children.ts
   src/engine/translation/childrenLists.ts
   src/engine/translation/hierarchySyncSystem.ts
@@ -9744,7 +9832,7 @@ demo/audio web cells page: 34 modules, 46193 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/audio web cells worker: 281 modules, 331801 bytes minified
+demo/audio web cells worker: 289 modules, 339533 bytes minified
   demo/audio/generated/game.ts
   demo/audio/generated/main.web-cells.worker.ts
   demo/audio/generated/schemas.cells.ts
@@ -9779,6 +9867,7 @@ demo/audio web cells worker: 281 modules, 331801 bytes minified
   src/engine/assets/image/png.ts
   src/engine/assets/image/zlibFormat.ts
   src/engine/audio/audioClip.ts
+  src/engine/audio/audioClipFetchTask.ts
   src/engine/audio/audioClipSidecar.ts
   src/engine/audio/audioCommands.ts
   src/engine/audio/audioDefaults.ts
@@ -9943,6 +10032,13 @@ demo/audio web cells worker: 281 modules, 331801 bytes minified
   src/engine/scene/schemaEntries.ts
   src/engine/scene/schemas.ts
   src/engine/scene/unregisteredType.ts
+  src/engine/tasks/runOptions.ts
+  src/engine/tasks/runningTasks.ts
+  src/engine/tasks/startTask.ts
+  src/engine/tasks/taskComponent.ts
+  src/engine/tasks/taskLimits.ts
+  src/engine/tasks/taskSystem.ts
+  src/engine/tasks/taskSystems.ts
   src/engine/translation/children.ts
   src/engine/translation/childrenLists.ts
   src/engine/translation/hierarchySyncSystem.ts
@@ -10061,7 +10157,7 @@ demo/audio web pixels page: 34 modules, 39729 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/audio web pixels worker: 299 modules, 348107 bytes minified
+demo/audio web pixels worker: 307 modules, 355839 bytes minified
   demo/audio/generated/game.ts
   demo/audio/generated/main.web-pixels.worker.ts
   demo/audio/generated/schemas.pixels.ts
@@ -10107,6 +10203,7 @@ demo/audio web pixels worker: 299 modules, 348107 bytes minified
   src/engine/assets/image/png.ts
   src/engine/assets/image/zlibFormat.ts
   src/engine/audio/audioClip.ts
+  src/engine/audio/audioClipFetchTask.ts
   src/engine/audio/audioClipSidecar.ts
   src/engine/audio/audioCommands.ts
   src/engine/audio/audioDefaults.ts
@@ -10274,6 +10371,13 @@ demo/audio web pixels worker: 299 modules, 348107 bytes minified
   src/engine/scene/schemaEntries.ts
   src/engine/scene/schemas.ts
   src/engine/scene/unregisteredType.ts
+  src/engine/tasks/runOptions.ts
+  src/engine/tasks/runningTasks.ts
+  src/engine/tasks/startTask.ts
+  src/engine/tasks/taskComponent.ts
+  src/engine/tasks/taskLimits.ts
+  src/engine/tasks/taskSystem.ts
+  src/engine/tasks/taskSystems.ts
   src/engine/translation/children.ts
   src/engine/translation/childrenLists.ts
   src/engine/translation/hierarchySyncSystem.ts
@@ -10397,7 +10501,7 @@ demo/audio web gpu page: 35 modules, 41348 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/audio web gpu worker: 357 modules, 441640 bytes minified
+demo/audio web gpu worker: 365 modules, 449372 bytes minified
   demo/audio/generated/game.ts
   demo/audio/generated/main.web-gpu.worker.ts
   demo/audio/generated/schemas.gpu.ts
@@ -10488,6 +10592,7 @@ demo/audio web gpu worker: 357 modules, 441640 bytes minified
   src/engine/assets/image/png.ts
   src/engine/assets/image/zlibFormat.ts
   src/engine/audio/audioClip.ts
+  src/engine/audio/audioClipFetchTask.ts
   src/engine/audio/audioClipSidecar.ts
   src/engine/audio/audioCommands.ts
   src/engine/audio/audioDefaults.ts
@@ -10658,6 +10763,13 @@ demo/audio web gpu worker: 357 modules, 441640 bytes minified
   src/engine/scene/schemaEntries.ts
   src/engine/scene/schemas.ts
   src/engine/scene/unregisteredType.ts
+  src/engine/tasks/runOptions.ts
+  src/engine/tasks/runningTasks.ts
+  src/engine/tasks/startTask.ts
+  src/engine/tasks/taskComponent.ts
+  src/engine/tasks/taskLimits.ts
+  src/engine/tasks/taskSystem.ts
+  src/engine/tasks/taskSystems.ts
   src/engine/translation/children.ts
   src/engine/translation/childrenLists.ts
   src/engine/translation/hierarchySyncSystem.ts
@@ -10755,7 +10867,7 @@ demo/audio web gpu worker: 357 modules, 441640 bytes minified
   src/hosts/web/worldWorker.ts
   src/hosts/web/worldWorkerPlatform.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/marble terminal cells main: 614 modules, 765405 bytes minified
+demo/marble terminal cells main: 616 modules, 768154 bytes minified
   demo/marble/generated/config.ts
   demo/marble/generated/game.ts
   demo/marble/generated/inputActions.ts
@@ -10865,6 +10977,7 @@ demo/marble terminal cells main: 614 modules, 765405 bytes minified
   src/engine/assets/meshCache.ts
   src/engine/assets/mtlParser.ts
   src/engine/audio/audioClip.ts
+  src/engine/audio/audioClipFetchTask.ts
   src/engine/audio/audioClipSidecar.ts
   src/engine/audio/audioCommands.ts
   src/engine/audio/audioDefaults.ts
@@ -11202,6 +11315,7 @@ demo/marble terminal cells main: 614 modules, 765405 bytes minified
   src/engine/tasks/runningTasks.ts
   src/engine/tasks/startTask.ts
   src/engine/tasks/taskComponent.ts
+  src/engine/tasks/taskLimits.ts
   src/engine/tasks/taskSystem.ts
   src/engine/tasks/taskSystems.ts
   src/engine/translation/children.ts
@@ -11437,7 +11551,7 @@ demo/marble web cells page: 60 modules, 77917 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/marble web cells worker: 606 modules, 760763 bytes minified
+demo/marble web cells worker: 608 modules, 763502 bytes minified
   demo/marble/generated/config.ts
   demo/marble/generated/game.ts
   demo/marble/generated/inputActions.ts
@@ -11548,6 +11662,7 @@ demo/marble web cells worker: 606 modules, 760763 bytes minified
   src/engine/assets/meshCache.ts
   src/engine/assets/mtlParser.ts
   src/engine/audio/audioClip.ts
+  src/engine/audio/audioClipFetchTask.ts
   src/engine/audio/audioClipSidecar.ts
   src/engine/audio/audioCommands.ts
   src/engine/audio/audioDefaults.ts
@@ -11884,6 +11999,7 @@ demo/marble web cells worker: 606 modules, 760763 bytes minified
   src/engine/tasks/runningTasks.ts
   src/engine/tasks/startTask.ts
   src/engine/tasks/taskComponent.ts
+  src/engine/tasks/taskLimits.ts
   src/engine/tasks/taskSystem.ts
   src/engine/tasks/taskSystems.ts
   src/engine/translation/children.ts
@@ -12105,7 +12221,7 @@ demo/marble web pixels page: 60 modules, 71431 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/marble web pixels worker: 632 modules, 783371 bytes minified
+demo/marble web pixels worker: 634 modules, 786120 bytes minified
   demo/marble/generated/config.ts
   demo/marble/generated/game.ts
   demo/marble/generated/inputActions.ts
@@ -12227,6 +12343,7 @@ demo/marble web pixels worker: 632 modules, 783371 bytes minified
   src/engine/assets/meshCache.ts
   src/engine/assets/mtlParser.ts
   src/engine/audio/audioClip.ts
+  src/engine/audio/audioClipFetchTask.ts
   src/engine/audio/audioClipSidecar.ts
   src/engine/audio/audioCommands.ts
   src/engine/audio/audioDefaults.ts
@@ -12566,6 +12683,7 @@ demo/marble web pixels worker: 632 modules, 783371 bytes minified
   src/engine/tasks/runningTasks.ts
   src/engine/tasks/startTask.ts
   src/engine/tasks/taskComponent.ts
+  src/engine/tasks/taskLimits.ts
   src/engine/tasks/taskSystem.ts
   src/engine/tasks/taskSystems.ts
   src/engine/translation/children.ts
@@ -12800,7 +12918,7 @@ demo/marble web gpu page: 61 modules, 73058 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/marble web gpu worker: 695 modules, 888232 bytes minified
+demo/marble web gpu worker: 697 modules, 891198 bytes minified
   demo/marble/generated/config.ts
   demo/marble/generated/game.ts
   demo/marble/generated/inputActions.ts
@@ -12981,6 +13099,7 @@ demo/marble web gpu worker: 695 modules, 888232 bytes minified
   src/engine/assets/meshCache.ts
   src/engine/assets/mtlParser.ts
   src/engine/audio/audioClip.ts
+  src/engine/audio/audioClipFetchTask.ts
   src/engine/audio/audioClipSidecar.ts
   src/engine/audio/audioCommands.ts
   src/engine/audio/audioDefaults.ts
@@ -13315,6 +13434,7 @@ demo/marble web gpu worker: 695 modules, 888232 bytes minified
   src/engine/tasks/runningTasks.ts
   src/engine/tasks/startTask.ts
   src/engine/tasks/taskComponent.ts
+  src/engine/tasks/taskLimits.ts
   src/engine/tasks/taskSystem.ts
   src/engine/tasks/taskSystems.ts
   src/engine/translation/children.ts
@@ -13496,7 +13616,7 @@ demo/marble web gpu worker: 695 modules, 888232 bytes minified
   src/hosts/web/worldWorker.ts
   src/hosts/web/worldWorkerPlatform.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/shopkeeper terminal cells main: 512 modules, 547418 bytes minified
+demo/shopkeeper terminal cells main: 514 modules, 550164 bytes minified
   demo/shopkeeper/generated/config.ts
   demo/shopkeeper/generated/game.ts
   demo/shopkeeper/generated/inputActions.ts
@@ -13574,6 +13694,7 @@ demo/shopkeeper terminal cells main: 512 modules, 547418 bytes minified
   src/engine/assets/image/png.ts
   src/engine/assets/image/zlibFormat.ts
   src/engine/audio/audioClip.ts
+  src/engine/audio/audioClipFetchTask.ts
   src/engine/audio/audioClipSidecar.ts
   src/engine/audio/audioCommands.ts
   src/engine/audio/audioDefaults.ts
@@ -13777,6 +13898,7 @@ demo/shopkeeper terminal cells main: 512 modules, 547418 bytes minified
   src/engine/tasks/runningTasks.ts
   src/engine/tasks/startTask.ts
   src/engine/tasks/taskComponent.ts
+  src/engine/tasks/taskLimits.ts
   src/engine/tasks/taskSystem.ts
   src/engine/tasks/taskSystems.ts
   src/engine/translation/children.ts
@@ -14056,7 +14178,7 @@ demo/shopkeeper web cells page: 40 modules, 50922 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/shopkeeper web cells worker: 504 modules, 542976 bytes minified
+demo/shopkeeper web cells worker: 506 modules, 545722 bytes minified
   demo/shopkeeper/generated/config.ts
   demo/shopkeeper/generated/game.ts
   demo/shopkeeper/generated/inputActions.ts
@@ -14135,6 +14257,7 @@ demo/shopkeeper web cells worker: 504 modules, 542976 bytes minified
   src/engine/assets/image/png.ts
   src/engine/assets/image/zlibFormat.ts
   src/engine/audio/audioClip.ts
+  src/engine/audio/audioClipFetchTask.ts
   src/engine/audio/audioClipSidecar.ts
   src/engine/audio/audioCommands.ts
   src/engine/audio/audioDefaults.ts
@@ -14337,6 +14460,7 @@ demo/shopkeeper web cells worker: 504 modules, 542976 bytes minified
   src/engine/tasks/runningTasks.ts
   src/engine/tasks/startTask.ts
   src/engine/tasks/taskComponent.ts
+  src/engine/tasks/taskLimits.ts
   src/engine/tasks/taskSystem.ts
   src/engine/tasks/taskSystems.ts
   src/engine/translation/children.ts
@@ -14602,7 +14726,7 @@ demo/shopkeeper web pixels page: 40 modules, 44453 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/shopkeeper web pixels worker: 523 modules, 559677 bytes minified
+demo/shopkeeper web pixels worker: 525 modules, 562423 bytes minified
   demo/shopkeeper/generated/config.ts
   demo/shopkeeper/generated/game.ts
   demo/shopkeeper/generated/inputActions.ts
@@ -14693,6 +14817,7 @@ demo/shopkeeper web pixels worker: 523 modules, 559677 bytes minified
   src/engine/assets/image/png.ts
   src/engine/assets/image/zlibFormat.ts
   src/engine/audio/audioClip.ts
+  src/engine/audio/audioClipFetchTask.ts
   src/engine/audio/audioClipSidecar.ts
   src/engine/audio/audioCommands.ts
   src/engine/audio/audioDefaults.ts
@@ -14898,6 +15023,7 @@ demo/shopkeeper web pixels worker: 523 modules, 559677 bytes minified
   src/engine/tasks/runningTasks.ts
   src/engine/tasks/startTask.ts
   src/engine/tasks/taskComponent.ts
+  src/engine/tasks/taskLimits.ts
   src/engine/tasks/taskSystem.ts
   src/engine/tasks/taskSystems.ts
   src/engine/translation/children.ts
@@ -15168,7 +15294,7 @@ demo/shopkeeper web gpu page: 41 modules, 46085 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/shopkeeper web gpu worker: 581 modules, 653936 bytes minified
+demo/shopkeeper web gpu worker: 583 modules, 656682 bytes minified
   demo/shopkeeper/generated/config.ts
   demo/shopkeeper/generated/game.ts
   demo/shopkeeper/generated/inputActions.ts
@@ -15304,6 +15430,7 @@ demo/shopkeeper web gpu worker: 581 modules, 653936 bytes minified
   src/engine/assets/image/png.ts
   src/engine/assets/image/zlibFormat.ts
   src/engine/audio/audioClip.ts
+  src/engine/audio/audioClipFetchTask.ts
   src/engine/audio/audioClipSidecar.ts
   src/engine/audio/audioCommands.ts
   src/engine/audio/audioDefaults.ts
@@ -15512,6 +15639,7 @@ demo/shopkeeper web gpu worker: 581 modules, 653936 bytes minified
   src/engine/tasks/runningTasks.ts
   src/engine/tasks/startTask.ts
   src/engine/tasks/taskComponent.ts
+  src/engine/tasks/taskLimits.ts
   src/engine/tasks/taskSystem.ts
   src/engine/tasks/taskSystems.ts
   src/engine/translation/children.ts
@@ -15750,7 +15878,7 @@ demo/shopkeeper web gpu worker: 581 modules, 653936 bytes minified
   src/hosts/web/worldWorker.ts
   src/hosts/web/worldWorkerPlatform.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/tanks terminal cells main: 749 modules, 930453 bytes minified
+demo/tanks terminal cells main: 751 modules, 933236 bytes minified
   demo/tanks/generated/config.ts
   demo/tanks/generated/game.ts
   demo/tanks/generated/inputActions.ts
@@ -15942,6 +16070,7 @@ demo/tanks terminal cells main: 749 modules, 930453 bytes minified
   src/engine/assets/image/png.ts
   src/engine/assets/image/zlibFormat.ts
   src/engine/audio/audioClip.ts
+  src/engine/audio/audioClipFetchTask.ts
   src/engine/audio/audioClipSidecar.ts
   src/engine/audio/audioCommands.ts
   src/engine/audio/audioDefaults.ts
@@ -16316,6 +16445,7 @@ demo/tanks terminal cells main: 749 modules, 930453 bytes minified
   src/engine/tasks/runningTasks.ts
   src/engine/tasks/startTask.ts
   src/engine/tasks/taskComponent.ts
+  src/engine/tasks/taskLimits.ts
   src/engine/tasks/taskSystem.ts
   src/engine/tasks/taskSystems.ts
   src/engine/translation/children.ts
@@ -16562,7 +16692,7 @@ demo/tanks web cells page: 55 modules, 75042 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/tanks web cells worker: 737 modules, 921543 bytes minified
+demo/tanks web cells worker: 739 modules, 924326 bytes minified
   demo/tanks/generated/config.ts
   demo/tanks/generated/game.ts
   demo/tanks/generated/inputActions.ts
@@ -16755,6 +16885,7 @@ demo/tanks web cells worker: 737 modules, 921543 bytes minified
   src/engine/assets/image/png.ts
   src/engine/assets/image/zlibFormat.ts
   src/engine/audio/audioClip.ts
+  src/engine/audio/audioClipFetchTask.ts
   src/engine/audio/audioClipSidecar.ts
   src/engine/audio/audioCommands.ts
   src/engine/audio/audioDefaults.ts
@@ -17128,6 +17259,7 @@ demo/tanks web cells worker: 737 modules, 921543 bytes minified
   src/engine/tasks/runningTasks.ts
   src/engine/tasks/startTask.ts
   src/engine/tasks/taskComponent.ts
+  src/engine/tasks/taskLimits.ts
   src/engine/tasks/taskSystem.ts
   src/engine/tasks/taskSystems.ts
   src/engine/translation/children.ts
@@ -17356,7 +17488,7 @@ demo/tanks web pixels page: 55 modules, 68559 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/tanks web pixels worker: 768 modules, 945463 bytes minified
+demo/tanks web pixels worker: 770 modules, 948248 bytes minified
   demo/tanks/backend/pixels/tanksPixelsFitSystem.ts
   demo/tanks/generated/config.ts
   demo/tanks/generated/game.ts
@@ -17565,6 +17697,7 @@ demo/tanks web pixels worker: 768 modules, 945463 bytes minified
   src/engine/assets/image/png.ts
   src/engine/assets/image/zlibFormat.ts
   src/engine/audio/audioClip.ts
+  src/engine/audio/audioClipFetchTask.ts
   src/engine/audio/audioClipSidecar.ts
   src/engine/audio/audioCommands.ts
   src/engine/audio/audioDefaults.ts
@@ -17941,6 +18074,7 @@ demo/tanks web pixels worker: 768 modules, 945463 bytes minified
   src/engine/tasks/runningTasks.ts
   src/engine/tasks/startTask.ts
   src/engine/tasks/taskComponent.ts
+  src/engine/tasks/taskLimits.ts
   src/engine/tasks/taskSystem.ts
   src/engine/tasks/taskSystems.ts
   src/engine/translation/children.ts
@@ -18182,7 +18316,7 @@ demo/tanks web gpu page: 56 modules, 70185 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/tanks web gpu worker: 824 modules, 1040107 bytes minified
+demo/tanks web gpu worker: 826 modules, 1042894 bytes minified
   demo/tanks/backend/gpu/tanksGpuFitSystem.ts
   demo/tanks/generated/config.ts
   demo/tanks/generated/game.ts
@@ -18435,6 +18569,7 @@ demo/tanks web gpu worker: 824 modules, 1040107 bytes minified
   src/engine/assets/image/png.ts
   src/engine/assets/image/zlibFormat.ts
   src/engine/audio/audioClip.ts
+  src/engine/audio/audioClipFetchTask.ts
   src/engine/audio/audioClipSidecar.ts
   src/engine/audio/audioCommands.ts
   src/engine/audio/audioDefaults.ts
@@ -18814,6 +18949,7 @@ demo/tanks web gpu worker: 824 modules, 1040107 bytes minified
   src/engine/tasks/runningTasks.ts
   src/engine/tasks/startTask.ts
   src/engine/tasks/taskComponent.ts
+  src/engine/tasks/taskLimits.ts
   src/engine/tasks/taskSystem.ts
   src/engine/tasks/taskSystems.ts
   src/engine/translation/children.ts
@@ -19007,7 +19143,7 @@ demo/tanks web gpu worker: 824 modules, 1040107 bytes minified
   src/hosts/web/worldWorker.ts
   src/hosts/web/worldWorkerPlatform.ts
   src/hosts/web/worldWorkerProtocol.ts
-src/editor/app terminal cells main: 1279 modules, 1639134 bytes minified
+src/editor/app terminal cells main: 1279 modules, 1639572 bytes minified
   src/backends/cells/2d/spriteCellPassSettings.ts
   src/backends/cells/2d/spriteCellRasterizer.ts
   src/backends/cells/caretGlyphColor.ts
@@ -20329,7 +20465,7 @@ src/editor/app web cells page: 35 modules, 43035 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-src/editor/app web cells worker: 1271 modules, 1626071 bytes minified
+src/editor/app web cells worker: 1271 modules, 1626509 bytes minified
   src/backends/cells/2d/spriteCellPassSettings.ts
   src/backends/cells/2d/spriteCellRasterizer.ts
   src/backends/cells/caretGlyphColor.ts
@@ -21639,7 +21775,7 @@ src/editor/app web pixels page: 37 modules, 36928 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-src/editor/app web pixels worker: 1285 modules, 1638859 bytes minified
+src/editor/app web pixels worker: 1285 modules, 1639297 bytes minified
   src/backends/cells/cellFrame.ts
   src/backends/pixels/2d/spritePixelPassSettings.ts
   src/backends/pixels/2d/spritePixelRasterizer.ts
@@ -22965,7 +23101,7 @@ src/editor/app web gpu page: 39 modules, 38708 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-src/editor/app web gpu worker: 1330 modules, 1717250 bytes minified
+src/editor/app web gpu worker: 1330 modules, 1717688 bytes minified
   src/backends/cells/cellFrame.ts
   src/backends/gpu/gpuBackend.ts
   src/backends/gpu/gpuCamera.ts
