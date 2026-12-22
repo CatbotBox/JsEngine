@@ -1,0 +1,15 @@
+{
+  "format": "jsengine-asset",
+  "version": 1,
+  "type": "UiTooltipTheme",
+  "fields": {
+    "background": "#3a2c24",
+    "foreground": "#d8dee9",
+    "border": "none",
+    "borderColor": "default",
+    "paddingX": 1,
+    "paddingY": 0,
+    "delaySeconds": 0.5,
+    "maxWidth": 40
+  }
+}

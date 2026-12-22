@@ -1,0 +1,22 @@
+{
+  "format": "jsengine-sprite-pattern",
+  "version": 1,
+  "rows": [
+    "yY",
+    "Yo"
+  ],
+  "palette": [
+    {
+      "char": "y",
+      "rgb": "#fff0a0"
+    },
+    {
+      "char": "Y",
+      "rgb": "#f0c04a"
+    },
+    {
+      "char": "o",
+      "rgb": "#b8862a"
+    }
+  ]
+}

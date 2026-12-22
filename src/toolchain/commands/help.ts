@@ -11,6 +11,7 @@ export const USAGE = `jsengine <command> [options] (runs under bun)
             [--join <url>]                      terminal only: joins the game server at that URL (ws://host:port)
             [--no-build]                        web and window only
             [--smoke] [--screenshot <png>]      window only
+            [--smoke-steps <steps>]             window --smoke only: then clicks, types and captures by position, as edit --smoke-steps
             [--device-pixel-ratio <n>]          window --smoke only: changes the device pixel ratio while running, then checks the canvas refits
             [--port <n>]                        server only: overrides targets.server.port (default ${DEFAULT_GAME_SERVER_PORT}; 0 = any free port)
             --target server runs only projects whose manifest declares targets.server

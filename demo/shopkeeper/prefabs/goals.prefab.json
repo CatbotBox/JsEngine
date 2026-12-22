@@ -1,0 +1,1046 @@
+{
+  "format": "jsengine-scene",
+  "version": 3,
+  "entities": [
+    {
+      "id": 1,
+      "name": "goals",
+      "enabled": true,
+      "components": {
+        "UiSortOrder": {
+          "order": 10
+        },
+        "UiBlocksGameInput": {},
+        "UiHitTest": {
+          "mode": "always"
+        },
+        "UiSize": {
+          "widthMode": "fill",
+          "width": 1,
+          "heightMode": "fill",
+          "height": 1
+        },
+        "UiLayout": {
+          "direction": "column",
+          "justify": "center",
+          "align": "center"
+        },
+        "ShopGoalsPage": {
+          "title": 3,
+          "buttons": 5
+        }
+      }
+    },
+    {
+      "id": 2,
+      "name": "goalsPanel",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 1
+        },
+        "UiLayout": {
+          "direction": "column",
+          "paddingLeft": 2,
+          "paddingRight": 2,
+          "gap": 1,
+          "align": "center"
+        },
+        "UiBox": {
+          "border": "double",
+          "borderColor": "#c8963c",
+          "background": "#1e1612"
+        },
+        "UiFocusScope": {}
+      }
+    },
+    {
+      "id": 3,
+      "name": "goalsTitle",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 2
+        },
+        "UiText": {
+          "text": "",
+          "foreground": "#f0c060",
+          "alignX": "center"
+        }
+      }
+    },
+    {
+      "id": 4,
+      "name": "goalsRows",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 2
+        },
+        "UiLayout": {
+          "direction": "column"
+        }
+      }
+    },
+    {
+      "id": 20,
+      "name": "goal0",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 4
+        },
+        "UiLayout": {
+          "direction": "row",
+          "gap": 1
+        },
+        "ShopGoalRow": {
+          "slot": 0,
+          "name": 21,
+          "description": 22,
+          "reward": 23,
+          "reachedForeground": "#f0c060",
+          "openForeground": "#9a8a78"
+        }
+      }
+    },
+    {
+      "id": 21,
+      "name": "goal0Name",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 20
+        },
+        "UiText": {
+          "text": ""
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 19
+        }
+      }
+    },
+    {
+      "id": 22,
+      "name": "goal0Description",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 20
+        },
+        "UiText": {
+          "text": ""
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 36
+        }
+      }
+    },
+    {
+      "id": 23,
+      "name": "goal0Reward",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 20
+        },
+        "UiText": {
+          "text": ""
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 14
+        }
+      }
+    },
+    {
+      "id": 24,
+      "name": "goal1",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 4
+        },
+        "UiLayout": {
+          "direction": "row",
+          "gap": 1
+        },
+        "ShopGoalRow": {
+          "slot": 1,
+          "name": 25,
+          "description": 26,
+          "reward": 27,
+          "reachedForeground": "#f0c060",
+          "openForeground": "#9a8a78"
+        }
+      }
+    },
+    {
+      "id": 25,
+      "name": "goal1Name",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 24
+        },
+        "UiText": {
+          "text": ""
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 19
+        }
+      }
+    },
+    {
+      "id": 26,
+      "name": "goal1Description",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 24
+        },
+        "UiText": {
+          "text": ""
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 36
+        }
+      }
+    },
+    {
+      "id": 27,
+      "name": "goal1Reward",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 24
+        },
+        "UiText": {
+          "text": ""
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 14
+        }
+      }
+    },
+    {
+      "id": 28,
+      "name": "goal2",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 4
+        },
+        "UiLayout": {
+          "direction": "row",
+          "gap": 1
+        },
+        "ShopGoalRow": {
+          "slot": 2,
+          "name": 29,
+          "description": 30,
+          "reward": 31,
+          "reachedForeground": "#f0c060",
+          "openForeground": "#9a8a78"
+        }
+      }
+    },
+    {
+      "id": 29,
+      "name": "goal2Name",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 28
+        },
+        "UiText": {
+          "text": ""
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 19
+        }
+      }
+    },
+    {
+      "id": 30,
+      "name": "goal2Description",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 28
+        },
+        "UiText": {
+          "text": ""
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 36
+        }
+      }
+    },
+    {
+      "id": 31,
+      "name": "goal2Reward",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 28
+        },
+        "UiText": {
+          "text": ""
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 14
+        }
+      }
+    },
+    {
+      "id": 32,
+      "name": "goal3",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 4
+        },
+        "UiLayout": {
+          "direction": "row",
+          "gap": 1
+        },
+        "ShopGoalRow": {
+          "slot": 3,
+          "name": 33,
+          "description": 34,
+          "reward": 35,
+          "reachedForeground": "#f0c060",
+          "openForeground": "#9a8a78"
+        }
+      }
+    },
+    {
+      "id": 33,
+      "name": "goal3Name",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 32
+        },
+        "UiText": {
+          "text": ""
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 19
+        }
+      }
+    },
+    {
+      "id": 34,
+      "name": "goal3Description",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 32
+        },
+        "UiText": {
+          "text": ""
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 36
+        }
+      }
+    },
+    {
+      "id": 35,
+      "name": "goal3Reward",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 32
+        },
+        "UiText": {
+          "text": ""
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 14
+        }
+      }
+    },
+    {
+      "id": 36,
+      "name": "goal4",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 4
+        },
+        "UiLayout": {
+          "direction": "row",
+          "gap": 1
+        },
+        "ShopGoalRow": {
+          "slot": 4,
+          "name": 37,
+          "description": 38,
+          "reward": 39,
+          "reachedForeground": "#f0c060",
+          "openForeground": "#9a8a78"
+        }
+      }
+    },
+    {
+      "id": 37,
+      "name": "goal4Name",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 36
+        },
+        "UiText": {
+          "text": ""
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 19
+        }
+      }
+    },
+    {
+      "id": 38,
+      "name": "goal4Description",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 36
+        },
+        "UiText": {
+          "text": ""
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 36
+        }
+      }
+    },
+    {
+      "id": 39,
+      "name": "goal4Reward",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 36
+        },
+        "UiText": {
+          "text": ""
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 14
+        }
+      }
+    },
+    {
+      "id": 40,
+      "name": "goal5",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 4
+        },
+        "UiLayout": {
+          "direction": "row",
+          "gap": 1
+        },
+        "ShopGoalRow": {
+          "slot": 5,
+          "name": 41,
+          "description": 42,
+          "reward": 43,
+          "reachedForeground": "#f0c060",
+          "openForeground": "#9a8a78"
+        }
+      }
+    },
+    {
+      "id": 41,
+      "name": "goal5Name",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 40
+        },
+        "UiText": {
+          "text": ""
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 19
+        }
+      }
+    },
+    {
+      "id": 42,
+      "name": "goal5Description",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 40
+        },
+        "UiText": {
+          "text": ""
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 36
+        }
+      }
+    },
+    {
+      "id": 43,
+      "name": "goal5Reward",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 40
+        },
+        "UiText": {
+          "text": ""
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 14
+        }
+      }
+    },
+    {
+      "id": 44,
+      "name": "goal6",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 4
+        },
+        "UiLayout": {
+          "direction": "row",
+          "gap": 1
+        },
+        "ShopGoalRow": {
+          "slot": 6,
+          "name": 45,
+          "description": 46,
+          "reward": 47,
+          "reachedForeground": "#f0c060",
+          "openForeground": "#9a8a78"
+        }
+      }
+    },
+    {
+      "id": 45,
+      "name": "goal6Name",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 44
+        },
+        "UiText": {
+          "text": ""
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 19
+        }
+      }
+    },
+    {
+      "id": 46,
+      "name": "goal6Description",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 44
+        },
+        "UiText": {
+          "text": ""
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 36
+        }
+      }
+    },
+    {
+      "id": 47,
+      "name": "goal6Reward",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 44
+        },
+        "UiText": {
+          "text": ""
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 14
+        }
+      }
+    },
+    {
+      "id": 48,
+      "name": "goal7",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 4
+        },
+        "UiLayout": {
+          "direction": "row",
+          "gap": 1
+        },
+        "ShopGoalRow": {
+          "slot": 7,
+          "name": 49,
+          "description": 50,
+          "reward": 51,
+          "reachedForeground": "#f0c060",
+          "openForeground": "#9a8a78"
+        }
+      }
+    },
+    {
+      "id": 49,
+      "name": "goal7Name",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 48
+        },
+        "UiText": {
+          "text": ""
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 19
+        }
+      }
+    },
+    {
+      "id": 50,
+      "name": "goal7Description",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 48
+        },
+        "UiText": {
+          "text": ""
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 36
+        }
+      }
+    },
+    {
+      "id": 51,
+      "name": "goal7Reward",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 48
+        },
+        "UiText": {
+          "text": ""
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 14
+        }
+      }
+    },
+    {
+      "id": 52,
+      "name": "goal8",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 4
+        },
+        "UiLayout": {
+          "direction": "row",
+          "gap": 1
+        },
+        "ShopGoalRow": {
+          "slot": 8,
+          "name": 53,
+          "description": 54,
+          "reward": 55,
+          "reachedForeground": "#f0c060",
+          "openForeground": "#9a8a78"
+        }
+      }
+    },
+    {
+      "id": 53,
+      "name": "goal8Name",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 52
+        },
+        "UiText": {
+          "text": ""
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 19
+        }
+      }
+    },
+    {
+      "id": 54,
+      "name": "goal8Description",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 52
+        },
+        "UiText": {
+          "text": ""
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 36
+        }
+      }
+    },
+    {
+      "id": 55,
+      "name": "goal8Reward",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 52
+        },
+        "UiText": {
+          "text": ""
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 14
+        }
+      }
+    },
+    {
+      "id": 56,
+      "name": "goal9",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 4
+        },
+        "UiLayout": {
+          "direction": "row",
+          "gap": 1
+        },
+        "ShopGoalRow": {
+          "slot": 9,
+          "name": 57,
+          "description": 58,
+          "reward": 59,
+          "reachedForeground": "#f0c060",
+          "openForeground": "#9a8a78"
+        }
+      }
+    },
+    {
+      "id": 57,
+      "name": "goal9Name",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 56
+        },
+        "UiText": {
+          "text": ""
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 19
+        }
+      }
+    },
+    {
+      "id": 58,
+      "name": "goal9Description",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 56
+        },
+        "UiText": {
+          "text": ""
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 36
+        }
+      }
+    },
+    {
+      "id": 59,
+      "name": "goal9Reward",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 56
+        },
+        "UiText": {
+          "text": ""
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 14
+        }
+      }
+    },
+    {
+      "id": 60,
+      "name": "goal10",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 4
+        },
+        "UiLayout": {
+          "direction": "row",
+          "gap": 1
+        },
+        "ShopGoalRow": {
+          "slot": 10,
+          "name": 61,
+          "description": 62,
+          "reward": 63,
+          "reachedForeground": "#f0c060",
+          "openForeground": "#9a8a78"
+        }
+      }
+    },
+    {
+      "id": 61,
+      "name": "goal10Name",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 60
+        },
+        "UiText": {
+          "text": ""
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 19
+        }
+      }
+    },
+    {
+      "id": 62,
+      "name": "goal10Description",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 60
+        },
+        "UiText": {
+          "text": ""
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 36
+        }
+      }
+    },
+    {
+      "id": 63,
+      "name": "goal10Reward",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 60
+        },
+        "UiText": {
+          "text": ""
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 14
+        }
+      }
+    },
+    {
+      "id": 64,
+      "name": "goal11",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 4
+        },
+        "UiLayout": {
+          "direction": "row",
+          "gap": 1
+        },
+        "ShopGoalRow": {
+          "slot": 11,
+          "name": 65,
+          "description": 66,
+          "reward": 67,
+          "reachedForeground": "#f0c060",
+          "openForeground": "#9a8a78"
+        }
+      }
+    },
+    {
+      "id": 65,
+      "name": "goal11Name",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 64
+        },
+        "UiText": {
+          "text": ""
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 19
+        }
+      }
+    },
+    {
+      "id": 66,
+      "name": "goal11Description",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 64
+        },
+        "UiText": {
+          "text": ""
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 36
+        }
+      }
+    },
+    {
+      "id": 67,
+      "name": "goal11Reward",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 64
+        },
+        "UiText": {
+          "text": ""
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 14
+        }
+      }
+    },
+    {
+      "id": 5,
+      "name": "goalsButtons",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 2
+        },
+        "UiLayout": {
+          "direction": "row",
+          "gap": 2
+        }
+      }
+    },
+    {
+      "id": 6,
+      "name": "goalsDecorate",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 5
+        },
+        "UiText": {
+          "text": " Decorate the shop "
+        },
+        "UiButton": {
+          "background": "#3a2c24",
+          "hoveredBackground": "#5a4232",
+          "pressedBackground": "#a06a30",
+          "focusedBackground": "#8a5a2a",
+          "border": "none"
+        },
+        "ShopMenuButton": {
+          "action": "Decorate"
+        },
+        "ShopTouchButton": {
+          "paddingY": 0.75
+        }
+      }
+    },
+    {
+      "id": 7,
+      "name": "goalsBack",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 5
+        },
+        "UiText": {
+          "text": "   Back   "
+        },
+        "UiButton": {
+          "background": "#3a2c24",
+          "hoveredBackground": "#5a4232",
+          "pressedBackground": "#a06a30",
+          "focusedBackground": "#8a5a2a",
+          "border": "none"
+        },
+        "ShopMenuButton": {
+          "action": "ClosePage"
+        },
+        "ShopTouchButton": {
+          "paddingY": 0.75
+        }
+      }
+    },
+    {
+      "id": 8,
+      "name": "goalsHint",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 2
+        },
+        "UiText": {
+          "text": "",
+          "foreground": "#9a8a78",
+          "alignX": "center"
+        },
+        "ShopHintText": {
+          "hint": "Goals"
+        }
+      }
+    }
+  ]
+}

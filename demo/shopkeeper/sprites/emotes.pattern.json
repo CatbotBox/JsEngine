@@ -1,0 +1,48 @@
+{
+  "format": "jsengine-sprite-pattern",
+  "version": 1,
+  "rows": [
+    " wwwwwww   wwwwwww   wwwwwww   wwwwwww   wwwwwww   yyyyyyy   wwwwwww   wwwwwww   wwwwwww   wwwwwww   kkkkkkk   ddddddd ",
+    "wwwwwwwww wwwwwwwww wwrwwwrww wwdwwwdww wwwwrwwww yyyydyyyy wwwgwgwww wwwwwwwww wwwbwbwww wwwwwwwww kkkkyykkk ddddyyddd",
+    "wwwwwwwww wwwwawwww wwwrwrwww wwwdwdwww wwwwrwwww yyyydyyyy wwwgwgwww wwwgwgwww wwwbwbwww wwwbwbwww kkkyykkkk dddyydddd",
+    "wwawawaww wwawwwaww wwwwrwwww wwwwdwwww wwwwrwwww yyyydyyyy wwwwwwwww wwwwwwwww wwwwwwwww wwwwwwwww kkyyyykkk ddyyyyddd",
+    "wwwwwwwww wwwwwwwww wwwrwrwww wwwdwdwww wwwwwwwww yyyyyyyyy wwgwwwgww wwgwwwgww wwwbbbwww wwwbbbwww kkkyykkkk dddyydddd",
+    "wwwwwwwww wwwwwwwww wwrwwwrww wwdwwwdww wwwwrwwww yyyydyyyy wwwgggwww wwwgggwww wwbwwwbww wwbwwwbww kkkykkkkk dddyddddd",
+    " wwwwwww   wwwwwww   wwwwwww   wwwwwww   wwwwwww   yyyyyyy   wwwwwww   wwwwwww   wwwwwww   wwwwwww   kkkkkkk   ddddddd ",
+    "      w         w         w         w         w         y         w         w         w         w         k         d  "
+  ],
+  "palette": [
+    {
+      "char": "w",
+      "rgb": "#f4ead8"
+    },
+    {
+      "char": "a",
+      "rgb": "#8a5a2a"
+    },
+    {
+      "char": "r",
+      "rgb": "#d03a3a"
+    },
+    {
+      "char": "d",
+      "rgb": "#8a2430"
+    },
+    {
+      "char": "y",
+      "rgb": "#f0c04a"
+    },
+    {
+      "char": "g",
+      "rgb": "#2f7a3a"
+    },
+    {
+      "char": "b",
+      "rgb": "#4a6a9a"
+    },
+    {
+      "char": "k",
+      "rgb": "#3a2230"
+    }
+  ]
+}

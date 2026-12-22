@@ -1,0 +1,72 @@
+import {mean, P10, P50, P90, percentile, share} from "../../balance/stats";
+import {RunOutcome} from "./runTypes";
+import type {RunResult} from "./runTypes";
+
+export interface Spread {
+    readonly p10: number;
+    readonly p50: number;
+    readonly p90: number;
+}
+
+export interface UpgradeSummary {
+    readonly name: string;
+    readonly boughtPercent: number;
+    readonly firstPercent: number;
+    readonly dayP50: number;
+}
+
+export interface GoalSummary {
+    readonly id: string;
+    readonly reachedPercent: number;
+}
+
+export interface GroupSummary {
+    readonly runs: number;
+    readonly failed: number;
+    readonly wonPercent: number;
+    readonly bankruptPercent: number;
+    readonly timedOut: number;
+    readonly daysToDeed: Spread;
+    readonly daysToBankruptcy: Spread;
+    readonly minutesToDeed: Spread;
+    readonly upgradesBought: number;
+    readonly salesPercent: number;
+    readonly rushesPerDay: number;
+    readonly rushGoldPerDay: number;
+    readonly upgrades: readonly UpgradeSummary[];
+    readonly goals: readonly GoalSummary[];
+}
+
+const FIRST = 0;
+
+function spreadOf(values: readonly number[]): Spread {
+    return {p10: percentile(values, P10), p50: percentile(values, P50), p90: percentile(values, P90)};
+}
+
+function sum(values: readonly number[]): number {
+    return values.reduce((total, value) => total + value, 0);
+}
+
+function upgradeSummaryOf(name: string, played: readonly RunResult[]): UpgradeSummary {
+    const days = played.flatMap(run => run.upgrades.filter(upgrade => upgrade.name === name).map(upgrade => upgrade.day));
+    const first = played.filter(run => run.upgrades[FIRST]?.name === name).length;
+    return {name, boughtPercent: share(days.length, played.length), firstPercent: share(first, played.length), dayP50: percentile(days, P50)};
+}
+
+function goalSummariesOf(played: readonly RunResult[]): GoalSummary[] {
+    return [...new Set(played.flatMap(run => run.goals))].map(id => ({id, reachedPercent: share(played.filter(run => run.goals.includes(id)).length, played.length)}));
+}
+
+export function groupSummaryOf(results: readonly RunResult[]): GroupSummary {
+    const played = results.filter(run => run.outcome !== RunOutcome.Failed), won = played.filter(run => run.outcome === RunOutcome.Won), bankrupt = played.filter(run => run.outcome === RunOutcome.Bankrupt);
+    const daysPlayed = sum(played.map(run => run.days)), names = [...new Set(played.flatMap(run => run.upgrades.map(upgrade => upgrade.name)))];
+    return {
+        runs: results.length, failed: results.length - played.length, wonPercent: share(won.length, played.length), bankruptPercent: share(bankrupt.length, played.length),
+        timedOut: played.length - won.length - bankrupt.length, daysToDeed: spreadOf(won.map(run => run.days)), daysToBankruptcy: spreadOf(bankrupt.map(run => run.days)),
+        minutesToDeed: spreadOf(won.map(run => run.minutes)), upgradesBought: mean(played.map(run => run.upgrades.length)),
+        salesPercent: share(sum(played.map(run => run.counts.sales)), sum(played.map(run => run.counts.customers))),
+        rushesPerDay: sum(played.map(run => run.counts.rushes)) / daysPlayed, rushGoldPerDay: sum(played.map(run => run.counts.rushGold)) / daysPlayed,
+        upgrades: names.map(name => upgradeSummaryOf(name, played)).sort((left, right) => left.dayP50 - right.dayP50 || right.boughtPercent - left.boughtPercent),
+        goals: goalSummariesOf(played),
+    };
+}
