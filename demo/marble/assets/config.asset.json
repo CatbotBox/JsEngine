@@ -7,6 +7,7 @@
       "id": "string",
       "name": "string",
       "scenePath": "string",
+      "intro": "string?",
       "medalTimes": "MedalTimes",
       "gemCount": "integer"
     },
@@ -26,7 +27,12 @@
       "switchOn": "asset<audioClip>",
       "switchTick": "asset<audioClip>",
       "gateClose": "asset<audioClip>",
-      "sweeperHit": "asset<audioClip>"
+      "sweeperHit": "asset<audioClip>",
+      "medalWon": "asset<audioClip>",
+      "newBest": "asset<audioClip>",
+      "jump": "asset<audioClip>",
+      "jumpLanding": "asset<audioClip>",
+      "conveyor": "asset<audioClip>"
     },
     "RollSound": {
       "volume": "number",
@@ -56,6 +62,12 @@
       "silver": "textColor",
       "gold": "textColor"
     },
+    "MedalEmblems": {
+      "none": "asset<spriteImage>?",
+      "bronze": "asset<spriteImage>?",
+      "silver": "asset<spriteImage>?",
+      "gold": "asset<spriteImage>?"
+    },
     "TitleSway": {
       "amplitudeRad": "number",
       "forwardPeriodMs": "number",
@@ -79,7 +91,12 @@
       "buttonColor": "textColor",
       "setHeadingText": "string",
       "setLockedText": "string",
-      "blankRowColor": "textColor"
+      "playLabel": "string",
+      "continueLabel": "string",
+      "playDetailText": "string",
+      "levelsDetailText": "string",
+      "backDetailText": "string",
+      "creditsDetailText": "string"
     },
     "ResultTexts": {
       "runText": "string",
@@ -88,6 +105,11 @@
       "nextMedalText": "string",
       "firstClearText": "string",
       "newBestText": "string",
+      "mostGemsText": "string",
+      "fewestFallsText": "string",
+      "bestDeltaText": "string",
+      "bestTiedText": "string",
+      "jingleGapMs": "number",
       "allClearedText": "string",
       "bestTotalText": "string",
       "gemsText": "string",
@@ -104,6 +126,13 @@
       "pausedVolume": "number",
       "resultsVolume": "number"
     },
+    "HudPace": {
+      "prefab": "asset<prefab>",
+      "gemsText": "string",
+      "gemsGapColumns": "integer",
+      "allGemsColor": "textColor",
+      "paceText": "string"
+    },
     "HintText": {
       "keys": "string",
       "pad": "string",
@@ -115,11 +144,15 @@
       "pause": "HintText",
       "results": "HintText",
       "title": "HintText",
+      "titleInBrowser": "HintText",
+      "levels": "HintText",
       "settings": "HintText",
       "records": "HintText",
+      "marathons": "HintText",
       "panel": "HintText",
       "interstitial": "HintText",
-      "attract": "HintText"
+      "attract": "HintText",
+      "ending": "HintText"
     },
     "RumbleConfig": {
       "durationMs": "number",
@@ -242,6 +275,35 @@
       "maxSpeedUnitsPerSecond": "number",
       "volume": "number"
     },
+    "JumpLanding": {
+      "volume": "number",
+      "burst": "SparkleBurst",
+      "shake": "ShakeKick"
+    },
+    "JumpPads": {
+      "color": "rgb",
+      "flashColor": "rgb",
+      "apexUnits": "number",
+      "touchHeightUnits": "number",
+      "landedBelowUnitsPerSecond": "number",
+      "volume": "number",
+      "burst": "SparkleBurst",
+      "springMs": "number",
+      "springBounces": "number",
+      "springRiseUnits": "number",
+      "springGrowth": "number",
+      "breathMs": "number",
+      "breathFraction": "number",
+      "landing": "JumpLanding",
+      "landingMarkPrefab": "asset<prefab>"
+    },
+    "Conveyors": {
+      "beltUnitsPerSecond": "number",
+      "accelerationUnitsPerSecondSquared": "number",
+      "arrowUnitsPerSecond": "number",
+      "volume": "number",
+      "fadeMs": "number"
+    },
     "GhostRace": {
       "prefab": "asset<prefab>",
       "sampleIntervalMs": "number",
@@ -252,10 +314,7 @@
       "aheadText": "string",
       "behindText": "string",
       "aheadColor": "textColor",
-      "behindColor": "textColor",
-      "beatenText": "string",
-      "notBeatenText": "string",
-      "tiedText": "string"
+      "behindColor": "textColor"
     },
     "MarbleRecords": {
       "prefab": "asset<prefab>",
@@ -265,6 +324,7 @@
     "RecordsTexts": {
       "levelPageText": "string",
       "marathonPageText": "string",
+      "setMarathonPageText": "string",
       "timeText": "string",
       "fallsText": "string",
       "gemsText": "string",
@@ -293,8 +353,10 @@
       "restartLabel": "string",
       "lockedDetailText": "string",
       "detailText": "string",
-      "bestDetailText": "string",
-      "firstFinishText": "string"
+      "firstFinishText": "string",
+      "lockedRowText": "string",
+      "everyLevelGoal": "string",
+      "everySetName": "string"
     },
     "MarathonMode": {
       "medalTimes": "MedalTimes",
@@ -302,6 +364,8 @@
       "interstitialPrefab": "asset<prefab>",
       "resultsPrefab": "asset<prefab>",
       "abandonConfirmPrefab": "asset<prefab>",
+      "choicePrefab": "asset<prefab>",
+      "choiceRowPrefab": "asset<prefab>",
       "texts": "MarathonTexts"
     },
     "SurfaceTuning": {
@@ -337,9 +401,17 @@
       "fastRadiansPerSecond": "number",
       "hitVolume": "number"
     },
+    "LevelSetPalette": {
+      "backdropTint": "rgb",
+      "floorColor": "rgb",
+      "wallColor": "rgb"
+    },
     "LevelSet": {
       "name": "string",
-      "levelCount": "integer"
+      "levelCount": "integer",
+      "marathonMedalTimes": "MedalTimes",
+      "palette": "LevelSetPalette",
+      "music": "asset<audioClip>?"
     },
     "TitleAttract": {
       "prefab": "asset<prefab>",
@@ -364,7 +436,9 @@
       "switch": "string",
       "timedSwitch": "string",
       "sweeper": "string",
-      "ramp": "string"
+      "ramp": "string",
+      "jumpPad": "string",
+      "conveyor": "string"
     },
     "TipControls": {
       "restart": "HintText"
@@ -376,6 +450,30 @@
       "nearUnits": "number",
       "controls": "TipControls",
       "texts": "TipTexts"
+    },
+    "EndingTexts": {
+      "clearedText": "string",
+      "medalText": "string",
+      "fallsText": "string",
+      "playTimeText": "string",
+      "oneGoldText": "string",
+      "goldsText": "string",
+      "oneGemText": "string",
+      "gemsText": "string",
+      "bothLeftText": "string",
+      "oneLeftText": "string",
+      "marathonOpenText": "string",
+      "perfectText": "string"
+    },
+    "MarbleEnding": {
+      "prefab": "asset<prefab>",
+      "burst": "SparkleBurst",
+      "burstOriginsUnits": [
+        "vec3"
+      ],
+      "burstGapMs": "number",
+      "burstRounds": "integer",
+      "texts": "EndingTexts"
     }
   },
   "schema": {
@@ -393,6 +491,7 @@
     "checkpointLitColor": "rgb",
     "levelText": "string",
     "statusText": "string",
+    "hudPace": "HudPace",
     "hints": "ControlHints",
     "checkpointText": "string",
     "fallText": "string",
@@ -405,6 +504,7 @@
     "resultsPrefab": "asset<prefab>",
     "medalNames": "MedalTexts",
     "medalColors": "MedalColors",
+    "medalEmblems": "MedalEmblems",
     "titleSway": "TitleSway",
     "title": "TitleTable",
     "results": "ResultTexts",
@@ -426,6 +526,8 @@
     "gems": "GemPickup",
     "bumpers": "Bumpers",
     "boostPads": "BoostPads",
+    "jumpPads": "JumpPads",
+    "conveyors": "Conveyors",
     "bannerColor": "textColor",
     "ghostRace": "GhostRace",
     "records": "MarbleRecords",
@@ -436,7 +538,8 @@
     "gates": "Gates",
     "sweepers": "Sweepers",
     "attract": "TitleAttract",
-    "tips": "MarbleTips"
+    "tips": "MarbleTips",
+    "ending": "MarbleEnding"
   },
   "fields": {
     "levels": [
@@ -444,6 +547,7 @@
         "id": "first-roll",
         "name": "First Roll",
         "scenePath": "scenes/level1.scene.json",
+        "intro": null,
         "gemCount": 3,
         "medalTimes": {
           "goldMs": 12000,
@@ -455,6 +559,7 @@
         "id": "lanes",
         "name": "Lanes",
         "scenePath": "scenes/level2.scene.json",
+        "intro": "Follow the lanes, then catch a ride.",
         "gemCount": 3,
         "medalTimes": {
           "goldMs": 18000,
@@ -466,6 +571,7 @@
         "id": "labyrinth",
         "name": "Labyrinth",
         "scenePath": "scenes/level3.scene.json",
+        "intro": "The walls are simple. The holes are not.",
         "gemCount": 3,
         "medalTimes": {
           "goldMs": 19000,
@@ -477,6 +583,7 @@
         "id": "ferries",
         "name": "Ferries",
         "scenePath": "scenes/level4.scene.json",
+        "intro": "Two ferries, and neither waits long.",
         "gemCount": 3,
         "medalTimes": {
           "goldMs": 19500,
@@ -488,6 +595,7 @@
         "id": "summit",
         "name": "Summit",
         "scenePath": "scenes/level5.scene.json",
+        "intro": "One ride, one ramp, then mind the edges.",
         "gemCount": 3,
         "medalTimes": {
           "goldMs": 18500,
@@ -499,6 +607,7 @@
         "id": "bumper-alley",
         "name": "Bumper Alley",
         "scenePath": "scenes/level6.scene.json",
+        "intro": "Eight bumpers, and they all kick.",
         "gemCount": 3,
         "medalTimes": {
           "goldMs": 21500,
@@ -510,6 +619,7 @@
         "id": "slipstream",
         "name": "Slipstream",
         "scenePath": "scenes/level7.scene.json",
+        "intro": "The yellow arrows throw you over the gaps.",
         "gemCount": 3,
         "medalTimes": {
           "goldMs": 14500,
@@ -521,6 +631,7 @@
         "id": "grand-tour",
         "name": "Grand Tour",
         "scenePath": "scenes/level8.scene.json",
+        "intro": "Bumpers, boost pads and a ferry, all in one.",
         "gemCount": 3,
         "medalTimes": {
           "goldMs": 21000,
@@ -532,6 +643,7 @@
         "id": "switchback",
         "name": "Switchback",
         "scenePath": "scenes/level9.scene.json",
+        "intro": "Bars open bars. Checks open checks, briefly.",
         "gemCount": 3,
         "medalTimes": {
           "goldMs": 16000,
@@ -543,6 +655,7 @@
         "id": "thin-ice",
         "name": "Thin Ice",
         "scenePath": "scenes/level10.scene.json",
+        "intro": "Ice never stops you. The sand will.",
         "gemCount": 3,
         "medalTimes": {
           "goldMs": 20000,
@@ -554,6 +667,7 @@
         "id": "windmills",
         "name": "Windmills",
         "scenePath": "scenes/level11.scene.json",
+        "intro": "The arms never tire. Pick your moment.",
         "gemCount": 3,
         "medalTimes": {
           "goldMs": 16000,
@@ -565,22 +679,225 @@
         "id": "clockwork",
         "name": "Clockwork",
         "scenePath": "scenes/level12.scene.json",
+        "intro": "Hit the switch, then race the clock home.",
         "gemCount": 3,
         "medalTimes": {
           "goldMs": 19500,
           "silverMs": 25000,
           "bronzeMs": 38000
         }
+      },
+      {
+        "id": "spring-yard",
+        "name": "Spring Yard",
+        "scenePath": "scenes/level13.scene.json",
+        "intro": "No doors here, only springs.",
+        "gemCount": 3,
+        "medalTimes": {
+          "goldMs": 12500,
+          "silverMs": 16000,
+          "bronzeMs": 24500
+        }
+      },
+      {
+        "id": "leapfrog",
+        "name": "Leapfrog",
+        "scenePath": "scenes/level14.scene.json",
+        "intro": "Six hops with nothing in between.",
+        "gemCount": 3,
+        "medalTimes": {
+          "goldMs": 17000,
+          "silverMs": 21500,
+          "bronzeMs": 33000
+        }
+      },
+      {
+        "id": "carousel",
+        "name": "Carousel",
+        "scenePath": "scenes/level15.scene.json",
+        "intro": "Ride the belts around to the middle.",
+        "gemCount": 3,
+        "medalTimes": {
+          "goldMs": 14500,
+          "silverMs": 18500,
+          "bronzeMs": 28000
+        }
+      },
+      {
+        "id": "undertow",
+        "name": "Undertow",
+        "scenePath": "scenes/level16.scene.json",
+        "intro": "The belts push sideways. Lean against them.",
+        "gemCount": 3,
+        "medalTimes": {
+          "goldMs": 21500,
+          "silverMs": 27500,
+          "bronzeMs": 42000
+        }
+      },
+      {
+        "id": "round-trip",
+        "name": "Round Trip",
+        "scenePath": "scenes/level17.scene.json",
+        "intro": "All the way round to land next to the start.",
+        "gemCount": 3,
+        "medalTimes": {
+          "goldMs": 14000,
+          "silverMs": 18000,
+          "bronzeMs": 27500
+        }
+      },
+      {
+        "id": "sky-harbour",
+        "name": "Sky Harbour",
+        "scenePath": "scenes/level18.scene.json",
+        "intro": "Set off the timer, then fly to the keep.",
+        "gemCount": 3,
+        "medalTimes": {
+          "goldMs": 18000,
+          "silverMs": 23000,
+          "bronzeMs": 35000
+        }
+      },
+      {
+        "id": "nautilus",
+        "name": "Nautilus",
+        "scenePath": "scenes/level19.scene.json",
+        "intro": "Follow the shell inwards to its heart.",
+        "gemCount": 3,
+        "medalTimes": {
+          "goldMs": 23000,
+          "silverMs": 29500,
+          "bronzeMs": 45000
+        }
+      },
+      {
+        "id": "turnstile",
+        "name": "Turnstile",
+        "scenePath": "scenes/level20.scene.json",
+        "intro": "The arm sweeps the whole room. Keep moving.",
+        "gemCount": 3,
+        "medalTimes": {
+          "goldMs": 19000,
+          "silverMs": 24000,
+          "bronzeMs": 37000
+        }
+      },
+      {
+        "id": "breakwater",
+        "name": "Breakwater",
+        "scenePath": "scenes/level21.scene.json",
+        "intro": "Two ferries. Mind the bumpers.",
+        "gemCount": 3,
+        "medalTimes": {
+          "goldMs": 25000,
+          "silverMs": 28500,
+          "bronzeMs": 42500
+        }
+      },
+      {
+        "id": "ski-jump",
+        "name": "Ski Jump",
+        "scenePath": "scenes/level22.scene.json",
+        "intro": "Up the ramp, round the ice, off the end.",
+        "gemCount": 3,
+        "medalTimes": {
+          "goldMs": 19000,
+          "silverMs": 23000,
+          "bronzeMs": 35000
+        }
+      },
+      {
+        "id": "hourglass",
+        "name": "Hourglass",
+        "scenePath": "scenes/level23.scene.json",
+        "intro": "Squeeze through the neck, then hurry back.",
+        "gemCount": 3,
+        "medalTimes": {
+          "goldMs": 30000,
+          "silverMs": 38000,
+          "bronzeMs": 58000
+        }
+      },
+      {
+        "id": "citadel",
+        "name": "Citadel",
+        "scenePath": "scenes/level24.scene.json",
+        "intro": "Once around the walls, then storm the keep.",
+        "gemCount": 3,
+        "medalTimes": {
+          "goldMs": 26000,
+          "silverMs": 32500,
+          "bronzeMs": 50000
+        }
       }
     ],
     "levelSets": [
       {
         "name": "World 1",
-        "levelCount": 8
+        "levelCount": 8,
+        "marathonMedalTimes": {
+          "goldMs": 150000,
+          "silverMs": 195000,
+          "bronzeMs": 290000
+        },
+        "palette": {
+          "backdropTint": "#333d6b",
+          "floorColor": "#3f5f80",
+          "wallColor": "#d9c9a3"
+        },
+        "music": null
       },
       {
         "name": "World 2",
-        "levelCount": 4
+        "levelCount": 4,
+        "marathonMedalTimes": {
+          "goldMs": 75000,
+          "silverMs": 100000,
+          "bronzeMs": 145000
+        },
+        "palette": {
+          "backdropTint": "#2c6670",
+          "floorColor": "#46525e",
+          "wallColor": "#9fb0bc"
+        },
+        "music": {
+          "path": "sounds/musicWorld2.wav"
+        }
+      },
+      {
+        "name": "World 3",
+        "levelCount": 6,
+        "marathonMedalTimes": {
+          "goldMs": 105000,
+          "silverMs": 135000,
+          "bronzeMs": 200000
+        },
+        "palette": {
+          "backdropTint": "#6b3a86",
+          "floorColor": "#5f5386",
+          "wallColor": "#b9e8d2"
+        },
+        "music": {
+          "path": "sounds/musicWorld3.wav"
+        }
+      },
+      {
+        "name": "World 4",
+        "levelCount": 6,
+        "marathonMedalTimes": {
+          "goldMs": 150000,
+          "silverMs": 185000,
+          "bronzeMs": 280000
+        },
+        "palette": {
+          "backdropTint": "#7a2436",
+          "floorColor": "#75697f",
+          "wallColor": "#e0bcb0"
+        },
+        "music": {
+          "path": "sounds/musicWorld4.wav"
+        }
       }
     ],
     "maxTiltRad": 0.3,
@@ -590,7 +907,16 @@
     "checkpointIdleColor": "#2a6e6c",
     "checkpointLitColor": "#40b8e0",
     "levelText": "Level {number}: {name}",
-    "statusText": "{level}   Time {time} s   Falls {falls}   Gems {gems}/{total}",
+    "statusText": "{level}   Time {time} s   Falls {falls}",
+    "hudPace": {
+      "prefab": {
+        "path": "prefabs/hudPace.prefab.json"
+      },
+      "gemsText": "Gems {gems}/{total}",
+      "gemsGapColumns": 3,
+      "allGemsColor": "#ff4fd8",
+      "paceText": "{medal} {time} s"
+    },
     "hints": {
       "help": {
         "keys": "Tilt: WASD / arrows   Restart: R   Pause: Esc / P",
@@ -615,6 +941,16 @@
       "title": {
         "keys": "Arrows: choose   Enter: select   Esc: quit",
         "pad": "D-pad: choose   A: select",
+        "touch": "Tap a button to choose"
+      },
+      "titleInBrowser": {
+        "keys": "Arrows: choose   Enter: select",
+        "pad": "D-pad: choose   A: select",
+        "touch": "Tap a button to choose"
+      },
+      "levels": {
+        "keys": "Arrows: choose   Left/Right: world   Esc: back",
+        "pad": "D-pad: choose and change world   B: back",
         "touch": "Tap a level to play   Tap the world name for more"
       },
       "settings": {
@@ -626,6 +962,11 @@
         "keys": "Left/Right: level   Esc: back",
         "pad": "D-pad: level   B: back",
         "touch": "Tap Previous or Next"
+      },
+      "marathons": {
+        "keys": "Arrows: choose   Enter: start   Esc: back",
+        "pad": "D-pad: choose   A: start   B: back",
+        "touch": "Tap a marathon to start it"
       },
       "panel": {
         "keys": "Enter / Esc: back",
@@ -641,6 +982,11 @@
         "keys": "Press any key",
         "pad": "Press any button",
         "touch": "Tap the screen"
+      },
+      "ending": {
+        "keys": "Left/Right: choose   Enter: select   Esc: back",
+        "pad": "D-pad: choose   A: select   B: back",
+        "touch": "Tap a button"
       }
     },
     "checkpointText": "Checkpoint!",
@@ -694,6 +1040,21 @@
       },
       "sweeperHit": {
         "path": "sounds/sweeperHit.wav"
+      },
+      "medalWon": {
+        "path": "sounds/medalWon.wav"
+      },
+      "newBest": {
+        "path": "sounds/newBest.wav"
+      },
+      "jump": {
+        "path": "sounds/jump.wav"
+      },
+      "jumpLanding": {
+        "path": "sounds/jumpLanding.wav"
+      },
+      "conveyor": {
+        "path": "sounds/conveyor.wav"
       }
     },
     "roll": {
@@ -728,6 +1089,18 @@
       "silver": "#c0c8d0",
       "gold": "#ffd24a"
     },
+    "medalEmblems": {
+      "none": null,
+      "bronze": {
+        "path": "sprites/medalBronze.pattern.json"
+      },
+      "silver": {
+        "path": "sprites/medalSilver.pattern.json"
+      },
+      "gold": {
+        "path": "sprites/medalGold.pattern.json"
+      }
+    },
     "titleSway": {
       "amplitudeRad": 0.12,
       "forwardPeriodMs": 7000,
@@ -746,18 +1119,21 @@
       "lockedColor": {
         "palette": 8
       },
-      "settingsDetailText": "Volume, tilt, effects, screen and saved progress",
+      "settingsDetailText": "Volume, tilt, effects and saved progress",
       "gemsText": "{gems}/{total}",
       "gemTotalText": "Gems {gems}/{total}",
       "allGemsColor": "#ff4fd8",
-      "recordsDetailText": "The top runs of every level and the marathon",
+      "recordsDetailText": "The top runs of every level and marathon",
       "statsDetailText": "Play time, falls, medals and gems",
       "buttonColor": "default",
       "setHeadingText": "< {name} >",
       "setLockedText": "Clear {level} to open {set}",
-      "blankRowColor": {
-        "palette": 0
-      }
+      "playLabel": "Play",
+      "continueLabel": "Continue",
+      "playDetailText": "Next: {number} {name}",
+      "levelsDetailText": "Cleared {cleared}/{count}   Gems {gems}/{total}",
+      "backDetailText": "Back to the title menu",
+      "creditsDetailText": "The ending, your totals and the credits"
     },
     "results": {
       "runText": "Time {time} s   Falls {falls}",
@@ -766,6 +1142,11 @@
       "nextMedalText": "{medal} needs {time} s",
       "firstClearText": "First clear!",
       "newBestText": "New best!",
+      "mostGemsText": "Most gems yet!",
+      "fewestFallsText": "Fewest falls yet!",
+      "bestDeltaText": "{delta} on your best",
+      "bestTiedText": "Same time as your best",
+      "jingleGapMs": 1000,
       "allClearedText": "All levels cleared!",
       "bestTotalText": "Best times total {time} s",
       "gemsText": "Gems {gems}/{total}",
@@ -995,6 +1376,70 @@
       "maxSpeedUnitsPerSecond": 6.5,
       "volume": 0.7
     },
+    "jumpPads": {
+      "color": "#86e82e",
+      "flashColor": "#ffffff",
+      "apexUnits": 1.8,
+      "touchHeightUnits": 0.5,
+      "landedBelowUnitsPerSecond": 0.5,
+      "volume": 0.7,
+      "burst": {
+        "count": 12,
+        "shape": "Ring",
+        "colors": [
+          "#86e82e",
+          "#ecffc0",
+          "#ffffff"
+        ],
+        "minSpeedUnitsPerSecond": 2.2,
+        "maxSpeedUnitsPerSecond": 3,
+        "minUpSpeedUnitsPerSecond": 1.5,
+        "maxUpSpeedUnitsPerSecond": 2.4,
+        "minLifetimeMs": 300,
+        "maxLifetimeMs": 460,
+        "minSizeUnits": 0.16,
+        "maxSizeUnits": 0.24
+      },
+      "springMs": 520,
+      "springBounces": 2,
+      "springRiseUnits": 0.22,
+      "springGrowth": 0.2,
+      "breathMs": 1400,
+      "breathFraction": 0.05,
+      "landing": {
+        "volume": 0.6,
+        "burst": {
+          "count": 8,
+          "shape": "Ring",
+          "colors": [
+            "#ffffff",
+            "#dfe4f0"
+          ],
+          "minSpeedUnitsPerSecond": 1.8,
+          "maxSpeedUnitsPerSecond": 2.4,
+          "minUpSpeedUnitsPerSecond": 0.3,
+          "maxUpSpeedUnitsPerSecond": 0.6,
+          "minLifetimeMs": 220,
+          "maxLifetimeMs": 320,
+          "minSizeUnits": 0.14,
+          "maxSizeUnits": 0.2
+        },
+        "shake": {
+          "amplitudeRad": 0.008,
+          "durationMs": 140
+        }
+      },
+      "landingMarkPrefab": {
+        "path": "prefabs/jumpLandingMark.prefab.json"
+      }
+    },
+    "conveyors": {
+      "beltUnitsPerSecond": 2.4,
+      "accelerationUnitsPerSecondSquared": 1.9,
+      "arrowUnitsPerSecond": 1.4,
+      "volume": 0.25,
+      "fadeMs": 180
+    },
     "bannerColor": {
       "palette": 11
     },
@@ -1010,10 +1455,7 @@
       "aheadText": "-{time} s",
       "behindText": "+{time} s",
       "aheadColor": "#5ee07a",
-      "behindColor": "#ff6a5c",
-      "beatenText": "Ghost {time} s: beaten by {margin} s",
-      "notBeatenText": "Ghost {time} s: {margin} s ahead",
-      "tiedText": "Ghost {time} s: tied"
+      "behindColor": "#ff6a5c"
     },
     "records": {
       "prefab": {
@@ -1023,6 +1465,7 @@
       "texts": {
         "levelPageText": "Level {number}: {name}",
         "marathonPageText": "Marathon: all {count} levels",
+        "setMarathonPageText": "Marathon: {name}, {count} levels",
         "timeText": "{time} s",
         "fallsText": "{falls}",
         "gemsText": "{gems}/{total}",
@@ -1043,9 +1486,9 @@
     },
     "marathon": {
       "medalTimes": {
-        "goldMs": 225000,
-        "silverMs": 295000,
-        "bronzeMs": 435000
+        "goldMs": 475000,
+        "silverMs": 610000,
+        "bronzeMs": 905000
       },
       "interstitialMs": 4000,
       "interstitialPrefab": {
@@ -1057,6 +1500,12 @@
       "abandonConfirmPrefab": {
         "path": "prefabs/abandonConfirm.prefab.json"
       },
+      "choicePrefab": {
+        "path": "prefabs/marathonChoice.prefab.json"
+      },
+      "choiceRowPrefab": {
+        "path": "prefabs/marathonChoiceRow.prefab.json"
+      },
       "texts": {
         "hudText": "Marathon {level}/{count}   Total {time} s   Falls {falls}",
         "levelDoneText": "Level {number} done: {name}",
@@ -1064,13 +1513,15 @@
         "totalText": "Total {time} s   Falls {falls}",
         "bestSplitText": "Best marathon here {time} s   {split}",
         "nextLevelText": "Next: {name} in {seconds} s",
-        "finishedText": "Marathon complete!",
+        "finishedText": "{name} marathon complete!",
         "gemsText": "Gems {gems}/{total}",
         "restartLabel": "Restart marathon",
-        "lockedDetailText": "Clear every level to unlock ({cleared}/{count} cleared)",
-        "detailText": "All {count} levels back to back on one clock",
-        "bestDetailText": "All {count} levels on one clock   Best {time} s",
-        "firstFinishText": "First marathon!"
+        "lockedDetailText": "Clear {goal} to unlock ({cleared}/{count} cleared)",
+        "detailText": "Each world or all {count} levels on one clock",
+        "firstFinishText": "First finish!",
+        "lockedRowText": "Clear {goal} ({cleared}/{count})",
+        "everyLevelGoal": "every level",
+        "everySetName": "All worlds"
       }
     },
     "surfaces": {
@@ -1160,7 +1611,81 @@
         "switch": "Switch: roll over it to open the gate with the same pattern",
         "timedSwitch": "Timed switch: its gate shuts again when the countdown runs out",
         "sweeper": "Sweeper arm: let it pass, then roll through behind it",
-        "ramp": "Ramp: roll up it with some speed and keep tilting uphill"
+        "ramp": "Ramp: roll up it with some speed and keep tilting uphill",
+        "jumpPad": "Jump pad: it throws the marble up, roll on with speed to fly far",
+        "conveyor": "Conveyor: it carries the marble along its arrows, tilt to fight it"
+      }
+    },
+    "ending": {
+      "prefab": {
+        "path": "prefabs/endingPanel.prefab.json"
+      },
+      "burst": {
+        "count": 26,
+        "shape": "Fountain",
+        "colors": [
+          "#ffd24a",
+          "#ff8a3c",
+          "#ff5ca8",
+          "#7ce8ff",
+          "#ffffff"
+        ],
+        "minSpeedUnitsPerSecond": 0.8,
+        "maxSpeedUnitsPerSecond": 3.2,
+        "minUpSpeedUnitsPerSecond": 3,
+        "maxUpSpeedUnitsPerSecond": 6,
+        "minLifetimeMs": 900,
+        "maxLifetimeMs": 1500,
+        "minSizeUnits": 0.22,
+        "maxSizeUnits": 0.4
+      },
+      "burstOriginsUnits": [
+        [
+          -7.5,
+          0.6,
+          -1
+        ],
+        [
+          3,
+          0.6,
+          6.5
+        ],
+        [
+          7.5,
+          0.6,
+          3
+        ],
+        [
+          -3,
+          0.6,
+          -6
+        ],
+        [
+          -7,
+          0.6,
+          4.5
+        ],
+        [
+          7.5,
+          0.6,
+          -3
+        ]
+      ],
+      "burstGapMs": 650,
+      "burstRounds": 16,
+      "texts": {
+        "clearedText": "You cleared all {count} levels",
+        "medalText": "{medal} {count}",
+        "fallsText": "Falls {falls}",
+        "playTimeText": "Play time {time}",
+        "oneGoldText": "1 gold",
+        "goldsText": "{count} golds",
+        "oneGemText": "1 gem",
+        "gemsText": "{count} gems",
+        "bothLeftText": "{golds} and {gems} to go",
+        "oneLeftText": "{left} to go",
+        "marathonOpenText": "Full marathon now open.  {left}",
+        "perfectText": "Every medal gold and every gem found: a perfect game!"
       }
     }
   }

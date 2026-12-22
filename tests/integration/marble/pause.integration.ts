@@ -1,7 +1,7 @@
 import {GamepadButton, Key} from "../../../src/engine/input";
 import {MarblePhase} from "../../../demo/marble/generated/config";
 import {secondsText} from "../../../demo/marble/scripts/levels";
-import {MarbleMenuAction} from "../../../demo/marble/scripts/menuComponents";
+import {MarbleMenuAction, TitlePage} from "../../../demo/marble/scripts/menuComponents";
 import {FRAME_MS} from "../../support/marble/driver";
 import type {MarbleDriver} from "../../support/marble/driver";
 import {playFirstRoll} from "../../support/marble/levelRoutes";
@@ -160,7 +160,7 @@ async function checkPauseButtons(): Promise<void> {
     const lanesTimes = driver.config.levels[LANES_LEVEL].medalTimes;
     expect(await driver.titleSceneShown() && session.screen().includes(`Gold ${secondsText(lanesTimes.goldMs)} s`), "the title shows the level's medal times in its first frame");
     expect(await driver.titleLoaded(), "Level select returns to the title");
-    expect(driver.focusedButton()?.levelIndex === LANES_LEVEL && !driver.state.paused, "the title focuses the level just left");
+    expect(driver.titlePage() === TitlePage.Levels && driver.focusedButton()?.action === MarbleMenuAction.StartLevel && driver.focusedButton()?.levelIndex === LANES_LEVEL && !driver.state.paused, "the title opens on the Levels page with the level just left focused");
     session.driver.step();
     expect(session.hostCommands.latestGainOf(ROLL_FILE) === SILENT, "the roll stays silent on the title");
 

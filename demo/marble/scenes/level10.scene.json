@@ -99,6 +99,44 @@
       }
     },
     {
+      "id": 36,
+      "name": "backdrop",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            0,
+            -28.378386,
+            10.135137
+          ]
+        },
+        "LocalRotation": {
+          "xyzw": [
+            0.5760484337806702,
+            0,
+            0,
+            0.8174155354499817
+          ]
+        },
+        "Parent": {
+          "entity": 1
+        },
+        "RenderMesh": {
+          "mesh": {
+            "path": "models/backdrop/backdrop.obj"
+          },
+          "color": "#333d6b",
+          "faceCulling": "BackFaces",
+          "castsShadows": false
+        },
+        "LocalToWorld": {},
+        "RenderBounds": {},
+        "Backdrop": {
+          "paintedLevelSet": -1
+        }
+      }
+    },
+    {
       "id": 4,
       "name": "floorStart1",
       "enabled": true,
@@ -124,6 +162,7 @@
           "color": "#3f5f80",
           "faceCulling": "BackFaces"
         },
+        "PlainFloor": {},
         "BoxCollider": {
           "halfExtentX": 1,
           "halfExtentY": 1,
@@ -273,6 +312,7 @@
           "color": "#3f5f80",
           "faceCulling": "BackFaces"
         },
+        "PlainFloor": {},
         "BoxCollider": {
           "halfExtentX": 1,
           "halfExtentY": 1,
@@ -422,6 +462,7 @@
           "color": "#3f5f80",
           "faceCulling": "BackFaces"
         },
+        "PlainFloor": {},
         "BoxCollider": {
           "halfExtentX": 1,
           "halfExtentY": 1,
@@ -463,6 +504,7 @@
           "color": "#3f5f80",
           "faceCulling": "BackFaces"
         },
+        "PlainFloor": {},
         "BoxCollider": {
           "halfExtentX": 1,
           "halfExtentY": 1,

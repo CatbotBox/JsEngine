@@ -31,6 +31,12 @@ export class CoveringPanel {
         this.menu.open(world, prefab);
     }
 
+    public closeLeavingCoveredHidden(world: World): void {
+        this._coveredPanel = NULL_ENTITY;
+        this._returnFocus = NULL_ENTITY;
+        this.close(world);
+    }
+
     public close(world: World): void {
         const entityManager = world.entityManager;
         this.menu.close(world);

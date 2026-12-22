@@ -32,12 +32,18 @@ export interface MarbleStats {
     runCount: number;
 }
 
+export interface LevelSetMarathon {
+    readonly levelIds: readonly string[];
+    readonly runs: MarathonRun[];
+}
+
 export interface MarbleProgressData {
     readonly records: Map<string, LevelRecord>;
     readonly unlocked: Set<string>;
     readonly ghosts: Map<string, GhostTrack>;
     settings: SavedSettings | undefined;
     marathonRuns: MarathonRun[];
+    setMarathons: LevelSetMarathon[];
     stats: MarbleStats;
     readonly seenTips: Set<string>;
 }
@@ -171,6 +177,16 @@ function savedMarathonRunsOf(data: unknown, storedVersion: number): MarathonRun[
     return isRecord(data) ? runListOf(data.topRuns, marathonRunOf) : undefined;
 }
 
+function savedSetMarathonsOf(data: unknown): LevelSetMarathon[] {
+    if (!isRecord(data) || !Array.isArray(data.levelSets)) return [];
+    const marathons: LevelSetMarathon[] = [];
+    for (const saved of data.levelSets) {
+        const runs = isRecord(saved) ? runListOf(saved.topRuns, marathonRunOf) : undefined;
+        if (runs !== undefined && isTextList(saved.levels)) marathons.push({levelIds: saved.levels, runs});
+    }
+    return marathons;
+}
+
 function progressDataOf(data: unknown, storedVersion: number): MarbleProgressData | undefined {
     if (!isRecord(data) || !isRecord(data.levels) || !isTextList(data.unlocked)) return undefined;
     const records = new Map<string, LevelRecord>();
@@ -182,7 +198,7 @@ function progressDataOf(data: unknown, storedVersion: number): MarbleProgressDat
     const marathonRuns = savedMarathonRunsOf(data.marathon, storedVersion), stats = savedStatsOf(data.stats, storedVersion);
     if (marathonRuns === undefined || stats === undefined) return undefined;
     const settings = storedVersion >= WITH_SETTINGS_VERSION ? savedSettingsOf(data.settings) : undefined;
-    return {records, unlocked: new Set(data.unlocked), ghosts: savedGhostsOf(data.ghosts, storedVersion), settings, marathonRuns, stats, seenTips: new Set(isTextList(data.seenTips) ? data.seenTips : NO_TIPS)};
+    return {records, unlocked: new Set(data.unlocked), ghosts: savedGhostsOf(data.ghosts, storedVersion), settings, marathonRuns, setMarathons: savedSetMarathonsOf(data.marathon), stats, seenTips: new Set(isTextList(data.seenTips) ? data.seenTips : NO_TIPS)};
 }
 
 function isReadableVersion(storedVersion: number): boolean {
@@ -190,7 +206,7 @@ function isReadableVersion(storedVersion: number): boolean {
 }
 
 export function noProgress(): MarbleProgressData {
-    return {records: new Map(), unlocked: new Set(), ghosts: new Map(), settings: undefined, marathonRuns: [], stats: noStats(), seenTips: new Set()};
+    return {records: new Map(), unlocked: new Set(), ghosts: new Map(), settings: undefined, marathonRuns: [], setMarathons: [], stats: noStats(), seenTips: new Set()};
 }
 
 export const PROGRESS_DOCUMENT: SaveDocument<MarbleProgressData> = {
@@ -203,7 +219,7 @@ export const PROGRESS_DOCUMENT: SaveDocument<MarbleProgressData> = {
         unlocked: [...progress.unlocked],
         settings: progress.settings ?? NO_SAVED_SETTINGS,
         ghosts: savedGhostsFrom(progress.ghosts),
-        marathon: {topRuns: progress.marathonRuns},
+        marathon: {topRuns: progress.marathonRuns, levelSets: progress.setMarathons.map(({levelIds, runs}) => ({levels: levelIds, topRuns: runs}))},
         stats: progress.stats,
         seenTips: [...progress.seenTips],
     }),

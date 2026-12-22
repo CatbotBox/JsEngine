@@ -99,6 +99,44 @@
       }
     },
     {
+      "id": 84,
+      "name": "backdrop",
+      "enabled": true,
+      "components": {
+        "LocalPosition": {
+          "xyz": [
+            0,
+            -28.378386,
+            10.135137
+          ]
+        },
+        "LocalRotation": {
+          "xyzw": [
+            0.5760484337806702,
+            0,
+            0,
+            0.8174155354499817
+          ]
+        },
+        "Parent": {
+          "entity": 1
+        },
+        "RenderMesh": {
+          "mesh": {
+            "path": "models/backdrop/backdrop.obj"
+          },
+          "color": "#333d6b",
+          "faceCulling": "BackFaces",
+          "castsShadows": false
+        },
+        "LocalToWorld": {},
+        "RenderBounds": {},
+        "Backdrop": {
+          "paintedLevelSet": -1
+        }
+      }
+    },
+    {
       "id": 4,
       "name": "floor",
       "enabled": true,
@@ -124,6 +162,7 @@
           "color": "#3f5f80",
           "faceCulling": "BackFaces"
         },
+        "PlainFloor": {},
         "BoxCollider": {
           "halfExtentX": 1,
           "halfExtentY": 1,
@@ -581,9 +620,10 @@
           "shownProgressRevision": -1,
           "focusPlaced": false
         },
-        "UiSize": {
-          "widthMode": "fixed",
-          "width": 56
+        "GlassPanel": {
+          "fillOpacity": 0.85,
+          "outlinePx": 2,
+          "cornerRadius": 1
         }
       }
     },
@@ -598,7 +638,7 @@
         "UiLayout": {
           "direction": "column",
           "gap": 0,
-          "align": "stretch"
+          "align": "center"
         }
       }
     },
@@ -616,6 +656,9 @@
             "palette": 14
           },
           "alignX": "center"
+        },
+        "UiScale": {
+          "scale": 2
         }
       }
     },
@@ -637,8 +680,8 @@
       }
     },
     {
-      "id": 20,
-      "name": "levelTable",
+      "id": 86,
+      "name": "titleBody",
       "enabled": true,
       "components": {
         "Parent": {
@@ -647,9 +690,297 @@
         "UiLayout": {
           "direction": "column",
           "gap": 0,
-          "align": "start"
+          "align": "center"
         },
         "HiddenDuringAttract": {}
+      }
+    },
+    {
+      "id": 87,
+      "name": "frontPage",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 86
+        },
+        "UiLayout": {
+          "direction": "column",
+          "gap": 1,
+          "align": "center"
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 44
+        },
+        "TitlePageBody": {
+          "page": "Front"
+        }
+      }
+    },
+    {
+      "id": 88,
+      "name": "frontButtons",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 87
+        },
+        "UiLayout": {
+          "direction": "column",
+          "gap": 0,
+          "align": "center"
+        }
+      }
+    },
+    {
+      "id": 89,
+      "name": "playButton",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 88
+        },
+        "UiText": {
+          "text": "Play",
+          "alignX": "center"
+        },
+        "UiButton": {
+          "border": "none"
+        },
+        "MarbleMenuButton": {
+          "action": "Play",
+          "levelIndex": 0
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 16
+        }
+      }
+    },
+    {
+      "id": 90,
+      "name": "levelsButton",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 88
+        },
+        "UiText": {
+          "text": "Levels",
+          "alignX": "center"
+        },
+        "UiButton": {
+          "border": "none"
+        },
+        "MarbleMenuButton": {
+          "action": "OpenLevels",
+          "levelIndex": 0
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 16
+        }
+      }
+    },
+    {
+      "id": 82,
+      "name": "marathonButton",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 88
+        },
+        "UiText": {
+          "text": "Marathon",
+          "alignX": "center"
+        },
+        "UiButton": {
+          "border": "none"
+        },
+        "MarbleMenuButton": {
+          "action": "OpenMarathons",
+          "levelIndex": 0
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 16
+        }
+      }
+    },
+    {
+      "id": 80,
+      "name": "recordsButton",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 88
+        },
+        "UiText": {
+          "text": "Records",
+          "alignX": "center"
+        },
+        "UiButton": {
+          "border": "none"
+        },
+        "MarbleMenuButton": {
+          "action": "OpenRecords",
+          "levelIndex": 0
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 16
+        }
+      }
+    },
+    {
+      "id": 81,
+      "name": "statsButton",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 88
+        },
+        "UiText": {
+          "text": "Stats",
+          "alignX": "center"
+        },
+        "UiButton": {
+          "border": "none"
+        },
+        "MarbleMenuButton": {
+          "action": "OpenStats",
+          "levelIndex": 0
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 16
+        }
+      }
+    },
+    {
+      "id": 76,
+      "name": "settingsButton",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 88
+        },
+        "UiText": {
+          "text": "Settings",
+          "alignX": "center"
+        },
+        "UiButton": {
+          "border": "none"
+        },
+        "MarbleMenuButton": {
+          "action": "OpenSettings",
+          "levelIndex": 0
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 16
+        }
+      }
+    },
+    {
+      "id": 96,
+      "name": "creditsButton",
+      "enabled": false,
+      "components": {
+        "Parent": {
+          "entity": 88
+        },
+        "UiText": {
+          "text": "Credits",
+          "alignX": "center"
+        },
+        "UiButton": {
+          "border": "none"
+        },
+        "MarbleMenuButton": {
+          "action": "OpenEnding",
+          "levelIndex": 0
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 16
+        },
+        "ShownWhenComplete": {}
+      }
+    },
+    {
+      "id": 91,
+      "name": "frontDetail",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 87
+        },
+        "UiText": {
+          "text": "",
+          "foreground": {
+            "palette": 7
+          },
+          "alignX": "center"
+        },
+        "FrontDetailText": {}
+      }
+    },
+    {
+      "id": 78,
+      "name": "titleHint",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 87
+        },
+        "UiText": {
+          "text": "Arrows: choose   Enter: select   Esc: quit",
+          "foreground": {
+            "palette": 8
+          },
+          "alignX": "center"
+        },
+        "ControlHint": {
+          "hint": "Title"
+        }
+      }
+    },
+    {
+      "id": 93,
+      "name": "levelsPage",
+      "enabled": false,
+      "components": {
+        "Parent": {
+          "entity": 86
+        },
+        "UiLayout": {
+          "direction": "column",
+          "gap": 1,
+          "align": "center"
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 50
+        },
+        "TitlePageBody": {
+          "page": "Levels"
+        }
+      }
+    },
+    {
+      "id": 20,
+      "name": "levelTable",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 93
+        },
+        "UiLayout": {
+          "direction": "column",
+          "gap": 0,
+          "align": "start"
+        }
       }
     },
     {
@@ -758,7 +1089,7 @@
         },
         "UiSize": {
           "widthMode": "fixed",
-          "width": 4
+          "width": 5
         }
       }
     },
@@ -779,7 +1110,7 @@
         },
         "UiSize": {
           "widthMode": "fixed",
-          "width": 8
+          "width": 7
         }
       }
     },
@@ -899,7 +1230,7 @@
         },
         "UiSize": {
           "widthMode": "fixed",
-          "width": 4
+          "width": 5
         },
         "LevelCell": {
           "levelIndex": 0,
@@ -927,7 +1258,7 @@
         },
         "UiSize": {
           "widthMode": "fixed",
-          "width": 8
+          "width": 7
         },
         "LevelCell": {
           "levelIndex": 0,
@@ -1054,7 +1385,7 @@
         },
         "UiSize": {
           "widthMode": "fixed",
-          "width": 4
+          "width": 5
         },
         "LevelCell": {
           "levelIndex": 1,
@@ -1082,7 +1413,7 @@
         },
         "UiSize": {
           "widthMode": "fixed",
-          "width": 8
+          "width": 7
         },
         "LevelCell": {
           "levelIndex": 1,
@@ -1209,7 +1540,7 @@
         },
         "UiSize": {
           "widthMode": "fixed",
-          "width": 4
+          "width": 5
         },
         "LevelCell": {
           "levelIndex": 2,
@@ -1237,7 +1568,7 @@
         },
         "UiSize": {
           "widthMode": "fixed",
-          "width": 8
+          "width": 7
         },
         "LevelCell": {
           "levelIndex": 2,
@@ -1364,7 +1695,7 @@
         },
         "UiSize": {
           "widthMode": "fixed",
-          "width": 4
+          "width": 5
         },
         "LevelCell": {
           "levelIndex": 3,
@@ -1392,7 +1723,7 @@
         },
         "UiSize": {
           "widthMode": "fixed",
-          "width": 8
+          "width": 7
         },
         "LevelCell": {
           "levelIndex": 3,
@@ -1519,7 +1850,7 @@
         },
         "UiSize": {
           "widthMode": "fixed",
-          "width": 4
+          "width": 5
         },
         "LevelCell": {
           "levelIndex": 4,
@@ -1547,7 +1878,7 @@
         },
         "UiSize": {
           "widthMode": "fixed",
-          "width": 8
+          "width": 7
         },
         "LevelCell": {
           "levelIndex": 4,
@@ -1674,7 +2005,7 @@
         },
         "UiSize": {
           "widthMode": "fixed",
-          "width": 4
+          "width": 5
         },
         "LevelCell": {
           "levelIndex": 5,
@@ -1702,7 +2033,7 @@
         },
         "UiSize": {
           "widthMode": "fixed",
-          "width": 8
+          "width": 7
         },
         "LevelCell": {
           "levelIndex": 5,
@@ -1829,7 +2160,7 @@
         },
         "UiSize": {
           "widthMode": "fixed",
-          "width": 4
+          "width": 5
         },
         "LevelCell": {
           "levelIndex": 6,
@@ -1857,7 +2188,7 @@
         },
         "UiSize": {
           "widthMode": "fixed",
-          "width": 8
+          "width": 7
         },
         "LevelCell": {
           "levelIndex": 6,
@@ -1984,7 +2315,7 @@
         },
         "UiSize": {
           "widthMode": "fixed",
-          "width": 4
+          "width": 5
         },
         "LevelCell": {
           "levelIndex": 7,
@@ -2012,7 +2343,7 @@
         },
         "UiSize": {
           "widthMode": "fixed",
-          "width": 8
+          "width": 7
         },
         "LevelCell": {
           "levelIndex": 7,
@@ -2046,129 +2377,12 @@
       }
     },
     {
-      "id": 79,
-      "name": "titleButtons",
-      "enabled": true,
-      "components": {
-        "Parent": {
-          "entity": 16
-        },
-        "UiLayout": {
-          "direction": "row",
-          "gap": 2,
-          "align": "center",
-          "justify": "center"
-        },
-        "HiddenDuringAttract": {}
-      }
-    },
-    {
-      "id": 82,
-      "name": "marathonButton",
-      "enabled": true,
-      "components": {
-        "Parent": {
-          "entity": 79
-        },
-        "UiText": {
-          "text": "Marathon",
-          "alignX": "center"
-        },
-        "UiButton": {
-          "border": "none"
-        },
-        "MarbleMenuButton": {
-          "action": "StartMarathon",
-          "levelIndex": 0
-        },
-        "UiSize": {
-          "widthMode": "fixed",
-          "width": 11
-        }
-      }
-    },
-    {
-      "id": 80,
-      "name": "recordsButton",
-      "enabled": true,
-      "components": {
-        "Parent": {
-          "entity": 79
-        },
-        "UiText": {
-          "text": "Records",
-          "alignX": "center"
-        },
-        "UiButton": {
-          "border": "none"
-        },
-        "MarbleMenuButton": {
-          "action": "OpenRecords",
-          "levelIndex": 0
-        },
-        "UiSize": {
-          "widthMode": "fixed",
-          "width": 11
-        }
-      }
-    },
-    {
-      "id": 81,
-      "name": "statsButton",
-      "enabled": true,
-      "components": {
-        "Parent": {
-          "entity": 79
-        },
-        "UiText": {
-          "text": "Stats",
-          "alignX": "center"
-        },
-        "UiButton": {
-          "border": "none"
-        },
-        "MarbleMenuButton": {
-          "action": "OpenStats",
-          "levelIndex": 0
-        },
-        "UiSize": {
-          "widthMode": "fixed",
-          "width": 11
-        }
-      }
-    },
-    {
-      "id": 76,
-      "name": "settingsButton",
-      "enabled": true,
-      "components": {
-        "Parent": {
-          "entity": 79
-        },
-        "UiText": {
-          "text": "Settings",
-          "alignX": "center"
-        },
-        "UiButton": {
-          "border": "none"
-        },
-        "MarbleMenuButton": {
-          "action": "OpenSettings",
-          "levelIndex": 0
-        },
-        "UiSize": {
-          "widthMode": "fixed",
-          "width": 11
-        }
-      }
-    },
-    {
       "id": 77,
       "name": "levelDetail",
       "enabled": true,
       "components": {
         "Parent": {
-          "entity": 16
+          "entity": 93
         },
         "UiText": {
           "text": "",
@@ -2177,29 +2391,52 @@
           },
           "alignX": "center"
         },
-        "LevelDetailText": {},
-        "HiddenDuringAttract": {}
+        "LevelDetailText": {}
       }
     },
     {
-      "id": 78,
-      "name": "titleHint",
+      "id": 94,
+      "name": "levelsBackButton",
       "enabled": true,
       "components": {
         "Parent": {
-          "entity": 16
+          "entity": 93
         },
         "UiText": {
-          "text": "Arrows: choose   Enter: select   Esc: quit",
+          "text": "Back",
+          "alignX": "center"
+        },
+        "UiButton": {
+          "border": "none"
+        },
+        "MarbleMenuButton": {
+          "action": "CloseLevels",
+          "levelIndex": 0
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 16
+        }
+      }
+    },
+    {
+      "id": 95,
+      "name": "levelsHint",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 93
+        },
+        "UiText": {
+          "text": "Arrows: choose   Left/Right: world   Esc: back",
           "foreground": {
             "palette": 8
           },
           "alignX": "center"
         },
         "ControlHint": {
-          "hint": "Title"
-        },
-        "HiddenDuringAttract": {}
+          "hint": "Levels"
+        }
       }
     },
     {
