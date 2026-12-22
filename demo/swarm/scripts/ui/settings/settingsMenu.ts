@@ -1,5 +1,5 @@
 import {BeforeTranslationSystemGroup, commandBufferOf, NULL_ENTITY, System} from "@jsengine/engine/core";
-import type {Entity, EntityCommandBuffer, SystemCtor, World} from "@jsengine/engine/core";
+import type {Entity, EntityCommandBuffer, SystemCtor} from "@jsengine/engine/core";
 import {actionStepWithoutKeyDown, Input, PointerButton} from "@jsengine/engine/input";
 import {DataAssets, dataAssetPathOf, PrefabSpawner, requirePrefab} from "@jsengine/engine/scene";
 import {Children} from "@jsengine/engine/translation";
@@ -20,6 +20,7 @@ import {openControlsMenu} from "./controls/controlsOpening";
 import {activatedByRepeat, enabledMenuActionOf, padConfirms} from "../menuButtons";
 import {moveMenuFocus, NEXT_BUTTON, PREVIOUS_BUTTON} from "../pause/pauseMenuButtons";
 import {SettingValues} from "./settingValues";
+import {changeFocusedValue, choiceListOpen, followChoiceList, isSettingButton, isSettingsEntry, isSettingValue} from "./settingsPad";
 import {ScoreboardMirrorSystem} from "../../flow/scoreboardMirrorSystem";
 import {SwarmArenaSystem} from "../../arena/arena";
 import {playUiConfirmSound, playUiNavigateSound} from "../../audio/cueSounds";
@@ -37,16 +38,12 @@ const SwarmReset = {
 
 type SwarmReset = typeof SwarmReset[keyof typeof SwarmReset];
 
-function isSettingButton(world: World, entity: Entity): boolean {
-    return enabledMenuActionOf(world, entity, SwarmSettingButton) !== undefined;
-}
-
 export class SwarmSettingsMenuSystem extends System {
     private _menus = this.createEntityQuery([SwarmSettingsMenu]);
     private _pauseMenus = this.createEntityQuery([SwarmPauseMenu]);
     private _coopMenus = this.createEntityQuery([SwarmCoopMenu]);
     private _controlsMenus = this.createEntityQuery([SwarmControlsMenu]);
-    private readonly _buttonOrder: Entity[] = [];
+    private readonly _entryOrder: Entity[] = [];
     private _actions!: ProjectInputActions;
     private _values!: SettingValues;
     private _focusPending = false;
@@ -76,10 +73,13 @@ export class SwarmSettingsMenuSystem extends System {
             return;
         }
         if (this._controlsMenus.hasEntity()) return;
+        const listOpen = choiceListOpen(this.world);
+        if (listOpen) followChoiceList(this.world, input, this._actions);
+        else changeFocusedValue(this.world, input, this._actions);
         this._values.applySubmits();
         this._values.applyChanges();
         if (this.resetConfirmOpen() && input.actionPressed(this._actions.closeSettings)) closeUiModal(this.world, this._resetConfirm, EMITS_CANCEL);
-        else if (input.actionPressed(this._actions.openSettings) || input.actionPressed(this._actions.closeSettings) || this.applyClicks(input) || this.applyPad(input)) {
+        else if (this.applyClicks(input) || (!listOpen && (this.closesMenu(input) || this.applyPad(input)))) {
             this.closeMenu();
             return;
         }
@@ -93,6 +93,10 @@ export class SwarmSettingsMenuSystem extends System {
         if (this._coopMenus.hasEntity()) return false;
         if (this.world.resources.get(SwarmState).phase !== SwarmPhase.Title && !this._pauseMenus.hasEntity()) return false;
         return input.actionPressed(this._actions.openSettings);
+    }
+
+    private closesMenu(input: Input): boolean {
+        return input.actionPressed(this._actions.openSettings) || input.actionPressed(this._actions.closeSettings);
     }
 
     public openMenu(): void {
@@ -166,8 +170,11 @@ export class SwarmSettingsMenuSystem extends System {
         const actions = this._actions, focused = this.world.resources.getOrCreate(UiFocus).focused;
         if (padConfirms(input, actions)) return this.applyButton(focused, enabledMenuActionOf(this.world, focused, SwarmSettingButton), input);
         const root = this.resetConfirmOpen() ? this._resetConfirm : this.menuEntity();
-        if (actionStepWithoutKeyDown(this.world, actions.navigateDown) || actionStepWithoutKeyDown(this.world, actions.navigateRight)) moveMenuFocus(this.world, root, NEXT_BUTTON, this._buttonOrder, isSettingButton);
-        else if (actionStepWithoutKeyDown(this.world, actions.navigateUp) || actionStepWithoutKeyDown(this.world, actions.navigateLeft)) moveMenuFocus(this.world, root, PREVIOUS_BUTTON, this._buttonOrder, isSettingButton);
+        if (actionStepWithoutKeyDown(this.world, actions.navigateDown)) moveMenuFocus(this.world, root, NEXT_BUTTON, this._entryOrder, isSettingsEntry);
+        else if (actionStepWithoutKeyDown(this.world, actions.navigateUp)) moveMenuFocus(this.world, root, PREVIOUS_BUTTON, this._entryOrder, isSettingsEntry);
+        else if (isSettingValue(this.world, focused)) return false;
+        else if (actionStepWithoutKeyDown(this.world, actions.navigateRight)) moveMenuFocus(this.world, root, NEXT_BUTTON, this._entryOrder, isSettingButton);
+        else if (actionStepWithoutKeyDown(this.world, actions.navigateLeft)) moveMenuFocus(this.world, root, PREVIOUS_BUTTON, this._entryOrder, isSettingButton);
         return false;
     }
 
