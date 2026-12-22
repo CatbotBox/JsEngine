@@ -1,7 +1,8 @@
 import {beforeEach, describe, expect, test} from "../../testing/harness";
 import {MemoryPlatform} from "../../testing/memoryPlatform";
+import {attachChildren, componentOf, fixedWidth, scaled, sortedAt} from "../../testing/uiTestRig";
 import {createSystems, World} from "../../core";
-import type {Component, Entity, EntityManager} from "../../core";
+import type {Entity, EntityManager} from "../../core";
 import {Input} from "../../input/input";
 import {NO_MODIFIERS} from "../../input/inputEvent";
 import {PointerButton} from "../../input/pointerButton";
@@ -10,7 +11,6 @@ import {ScreenSize} from "../../rendering/screenSize";
 import {TextColor} from "../../rendering/textColor";
 import {setSceneRootOrder} from "../../scene/sceneHierarchy";
 import {Children} from "../../translation/children";
-import {Parent} from "../../translation/parent";
 import type {UiBorderStyle, UiTextAlign, UiTextOverflow, UiTextWrap} from "../layout/flexStyle";
 import {UiBox} from "./uiBox";
 import {
@@ -34,11 +34,9 @@ import {UI_INPUT_SYSTEMS} from "../input/uiInputSystems";
 import {ELLIPSIS_CODE_POINT} from "./uiTextDraw";
 import {UiInteractable} from "../input/uiInteractable";
 import {UiLayout} from "./uiLayout";
-import {UiScale} from "./uiScale";
 import {REQUESTED_UI_SCALE_RULE, UiScaleSnapping} from "./uiScaleSnapping";
 import {UiScroll} from "./uiScroll";
 import {UiSize} from "./uiSize";
-import {UiSortOrder} from "./uiSortOrder";
 import {UiText} from "./uiText";
 
 const SCREEN_WIDTH = 40;
@@ -90,36 +88,6 @@ function uiBox(background: TextColor, border: UiBorderStyle, borderColor: TextCo
     return box;
 }
 
-function scaled(scale: number): UiScale {
-    const component = new UiScale();
-    component.scale = scale;
-    return component;
-}
-
-function sortedAt(order: number): UiSortOrder {
-    const component = new UiSortOrder();
-    component.order = order;
-    return component;
-}
-
-function fixedWidth(width: number): UiSize {
-    const size = new UiSize();
-    size.widthMode = "fixed";
-    size.width = width;
-    return size;
-}
-
-function attach(entityManager: EntityManager, parent: Entity, children: readonly Entity[]): void {
-    entityManager.addComponent(parent, new Children(...children));
-    for (const child of children) entityManager.addComponent(child, new Parent(parent));
-}
-
-function component<T extends Component>(entityManager: EntityManager, entity: Entity, ctor: new () => T): T {
-    const found = entityManager.getComponent<T>(entity, ctor);
-    if (found === undefined) throw new Error(`entity ${entity} has no ${ctor.name}`);
-    return found;
-}
-
 function commandsOf(list: UiDrawList): DrawnCommand[] {
     const commands: DrawnCommand[] = [];
     for (let command = 0; command < list.count; command++) {
@@ -159,8 +127,8 @@ describe("UiDrawListSystem", () => {
         const layout = new UiLayout();
         layout.align = "start";
         const panel = entityManager.createEntity("panel", [layout, box, fixedWidth(PANEL_WIDTH)]);
-        attach(entityManager, panel, children);
-        attach(entityManager, root, [panel]);
+        attachChildren(entityManager, panel, children);
+        attachChildren(entityManager, root, [panel]);
         return panel;
     }
 
@@ -169,7 +137,7 @@ describe("UiDrawListSystem", () => {
         world.getOrCreateSystem(UiDrawListSystem);
         entityManager = world.entityManager;
         const camera = entityManager.createEntity("camera", [new Camera()]);
-        const screenSize = component(entityManager, camera, ScreenSize);
+        const screenSize = componentOf(entityManager, camera, ScreenSize);
         screenSize.x = SCREEN_WIDTH;
         screenSize.y = SCREEN_HEIGHT;
         const rootLayout = new UiLayout();
@@ -182,8 +150,8 @@ describe("UiDrawListSystem", () => {
         const second = entityManager.createEntity("second group");
         const late = entityManager.createEntity("late", [uiText("late")]);
         const early = entityManager.createEntity("early", [uiText("early")]);
-        attach(entityManager, first, [early, late]);
-        attach(entityManager, second, [entityManager.createEntity("lone", [uiText("lone")])]);
+        attachChildren(entityManager, first, [early, late]);
+        attachChildren(entityManager, second, [entityManager.createEntity("lone", [uiText("lone")])]);
         return {first, second, early};
     }
 
@@ -303,8 +271,8 @@ describe("UiDrawListSystem", () => {
         size.height = 3;
         const clipper = entityManager.createEntity("clipper", [layout, size, uiBox(TextColor.RED, "single")]);
         const wide = entityManager.createEntity("wide", [uiText("0123456789")]);
-        attach(entityManager, clipper, [wide]);
-        attach(entityManager, root, [clipper]);
+        attachChildren(entityManager, clipper, [wide]);
+        attachChildren(entityManager, root, [clipper]);
         const [fill, border, text] = drawn();
         expect(fill.clip).toEqual([0, 0, SCREEN_WIDTH, SCREEN_HEIGHT]);
         expect(border.clip).toEqual([0, 0, SCREEN_WIDTH, SCREEN_HEIGHT]);
@@ -314,7 +282,7 @@ describe("UiDrawListSystem", () => {
 
     test("roots draw in sort order, each command naming its root, and each root records its effective scale", () => {
         entityManager.createEntity("front", [sortedAt(1), scaled(DOUBLE_SCALE), uiText("front")]);
-        attach(entityManager, root, [entityManager.createEntity("back", [uiText("back")])]);
+        attachChildren(entityManager, root, [entityManager.createEntity("back", [uiText("back")])]);
         const commands = texts();
         expect(commands.map(command => [command.text, command.root])).toEqual([["back", 0], ["front", 1]]);
         expect(world.resources.get(UiDrawList).slotScales).toEqual([1, DOUBLE_SCALE]);
@@ -341,11 +309,11 @@ describe("UiDrawListSystem", () => {
         world.step();
         world.step();
         expect(list.version).toBe(built);
-        component(entityManager, panel, UiBox).background = TextColor.GREEN;
+        componentOf(entityManager, panel, UiBox).background = TextColor.GREEN;
         world.step();
         expect(list.version).toBe(built + 1);
         expect(commandsOf(list)[0].color).toBe(TextColor.GREEN);
-        component(entityManager, label, UiText).text = "b";
+        componentOf(entityManager, label, UiText).text = "b";
         world.step();
         expect(commandsOf(list).at(-1)!.text).toBe("b");
     });
@@ -364,11 +332,11 @@ describe("UiDrawListSystem", () => {
         expect(boxColors()).toEqual([TextColor.GREEN, TextColor.YELLOW]);
         input.enqueue({type: "pointerDown", button: PointerButton.Left, x: 1, y: 1, ...NO_MODIFIERS});
         expect(boxColors()).toEqual([TextColor.GREEN, TextColor.YELLOW]);
-        component(entityManager, panel, UiBox).pressedBackground = TextColor.RED;
+        componentOf(entityManager, panel, UiBox).pressedBackground = TextColor.RED;
         expect(boxColors()).toEqual([TextColor.RED, TextColor.YELLOW]);
-        component(entityManager, panel, UiInteractable).disabled = true;
+        componentOf(entityManager, panel, UiInteractable).disabled = true;
         expect(boxColors()).toEqual([TextColor.BLUE, TextColor.WHITE]);
-        component(entityManager, panel, UiBox).disabledBackground = TextColor.BRIGHT_BLACK;
+        componentOf(entityManager, panel, UiBox).disabledBackground = TextColor.BRIGHT_BLACK;
         expect(boxColors()).toEqual([TextColor.BRIGHT_BLACK, TextColor.WHITE]);
     });
 
@@ -389,8 +357,8 @@ describe("UiDrawListSystem", () => {
         const list = entityManager.createEntity("list", [new UiScroll(), size]);
         const rows: Entity[] = [];
         for (let i = 0; i < PANEL_HEIGHT * 2; i++) rows.push(entityManager.createEntity(`row${i}`, [uiText(`item ${i}`)]));
-        attach(entityManager, list, rows);
-        attach(entityManager, root, [list]);
+        attachChildren(entityManager, list, rows);
+        attachChildren(entityManager, root, [list]);
         const commands = drawn();
         const fills = commands.filter(command => command.kind === UI_DRAW_FILL);
         const screenClip = [0, 0, SCREEN_WIDTH, SCREEN_HEIGHT];
@@ -401,7 +369,7 @@ describe("UiDrawListSystem", () => {
         ]);
         expect(commands.indexOf(fills[1])).toBe(1);
         expect(commands.filter(command => command.kind === UI_DRAW_TEXT).every(command => command.clip[2] === barX)).toBe(true);
-        component(entityManager, list, UiScroll).scrollY = PANEL_HEIGHT;
+        componentOf(entityManager, list, UiScroll).scrollY = PANEL_HEIGHT;
         const scrolledThumb = drawn().filter(command => command.kind === UI_DRAW_FILL)[1];
         expect([scrolledThumb.y, scrolledThumb.height]).toEqual([PANEL_HEIGHT - 2, 2]);
     });

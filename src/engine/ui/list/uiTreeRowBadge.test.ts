@@ -1,7 +1,8 @@
 import {beforeEach, describe, expect, test} from "../../testing/harness";
 import {MemoryPlatform} from "../../testing/memoryPlatform";
+import {componentOf} from "../../testing/uiTestRig";
 import {createSystems, EntityQuery, World} from "../../core";
-import type {Component, Entity, EntityManager} from "../../core";
+import type {Entity, EntityManager} from "../../core";
 import {Camera} from "../../rendering/camera";
 import {ScreenSize} from "../../rendering/screenSize";
 import {SpriteImage} from "../../rendering/2d/spriteImage";
@@ -67,12 +68,6 @@ interface DrawnCommand {
     readonly y: number;
     readonly width: number;
     readonly height: number;
-}
-
-function component<T extends Component>(entityManager: EntityManager, entity: Entity, ctor: new () => T): T {
-    const found = entityManager.getComponent<T>(entity, ctor);
-    if (found === undefined) throw new Error(`entity ${entity} has no ${ctor.name}`);
-    return found;
 }
 
 function commandsOf(list: UiDrawList, kind: number, color: TextColor): DrawnCommand[] {
@@ -156,7 +151,7 @@ describe("tree row badges", () => {
     }
 
     function textLeftOf(key: UiTreeKey): number {
-        return contentLeftOf(key) + component(entityManager, rowShowing(key), UiText).leadingColumns;
+        return contentLeftOf(key) + componentOf(entityManager, rowShowing(key), UiText).leadingColumns;
     }
 
     function drawList(): UiDrawList {
@@ -167,7 +162,7 @@ describe("tree row badges", () => {
         world = new World({platform: new MemoryPlatform()});
         createSystems(world, [...UI_INPUT_SYSTEMS, ...UI_LIST_SYSTEMS, ...UI_TREE_VIEW_SYSTEMS, UiDrawListSystem]);
         entityManager = world.entityManager;
-        const screenSize = component(entityManager, entityManager.createEntity("camera", [new Camera()]), ScreenSize);
+        const screenSize = componentOf(entityManager, entityManager.createEntity("camera", [new Camera()]), ScreenSize);
         screenSize.x = SCREEN_WIDTH;
         screenSize.y = SCREEN_HEIGHT;
         source = new BadgedTreeSource(() => view);
@@ -177,9 +172,9 @@ describe("tree row badges", () => {
 
     test("a badge sits after the disclosure, at least the theme's width, and pushes the label right by its width and the gap", () => {
         createView();
-        const assets = component(entityManager, rowShowing("assets"), UiText);
-        const images = component(entityManager, rowShowing("images"), UiText);
-        const readme = component(entityManager, rowShowing("readme"), UiText);
+        const assets = componentOf(entityManager, rowShowing("assets"), UiText);
+        const images = componentOf(entityManager, rowShowing("images"), UiText);
+        const readme = componentOf(entityManager, rowShowing("readme"), UiText);
         const gap = BADGE_THEME.badgeGap!;
         expect([assets.leadingColumns, images.leadingColumns, readme.leadingColumns]).toEqual([
             TREE_DISCLOSURE_COLUMNS + BADGE_WIDTH + gap,
@@ -190,7 +185,7 @@ describe("tree row badges", () => {
 
     test("the badge draws a rounded fill inset from the row's top and bottom, and its text centred in the fill", () => {
         createView();
-        const left = contentLeftOf("assets") + TREE_DISCLOSURE_COLUMNS, top = component(entityManager, rowShowing("assets"), UiRect).y;
+        const left = contentLeftOf("assets") + TREE_DISCLOSURE_COLUMNS, top = componentOf(entityManager, rowShowing("assets"), UiRect).y;
         const insetY = BADGE_THEME.badgeInsetY!;
         const fills = commandsOf(drawList(), UI_DRAW_FILL, FOLDER_BADGE.background);
         expect(fills[0]).toEqual({x: left, y: top + insetY, width: BADGE_WIDTH, height: TEXT_ROW - PADDED_SIDES * insetY});
@@ -223,7 +218,7 @@ describe("tree row badges", () => {
     test("fractional indents and the theme's disclosure width place the disclosure glyph, the badge and the label", () => {
         world.resources.get(UiTreeTheme).disclosureColumns = NARROW_DISCLOSURE;
         createView({indentColumns: FRACTIONAL_INDENT});
-        const icons = component(entityManager, rowShowing("icons"), UiText);
+        const icons = componentOf(entityManager, rowShowing("icons"), UiText);
         expect(icons.leadingColumns).toBe(ICONS_DEPTH * FRACTIONAL_INDENT + NARROW_DISCLOSURE + BADGE_WIDTH + BADGE_THEME.badgeGap!);
         const glyphLeft = contentLeftOf("images") + FRACTIONAL_INDENT;
         const glyphs: number[] = [];
@@ -241,8 +236,8 @@ describe("tree row badges", () => {
         const picture = {image, tint: PICTURE_TINT, width: PICTURE_WIDTH, height: PICTURE_HEIGHT};
         source.badges = new Map([["assets", {...FOLDER_BADGE, background: TextColor.DEFAULT, pictureOrNone: picture}]]);
         createView();
-        expect(component(entityManager, rowShowing("assets"), UiText).leadingColumns).toBe(TREE_DISCLOSURE_COLUMNS + PICTURE_WIDTH + BADGE_THEME.badgeGap!);
-        const list = drawList(), left = contentLeftOf("assets") + TREE_DISCLOSURE_COLUMNS, top = component(entityManager, rowShowing("assets"), UiRect).y;
+        expect(componentOf(entityManager, rowShowing("assets"), UiText).leadingColumns).toBe(TREE_DISCLOSURE_COLUMNS + PICTURE_WIDTH + BADGE_THEME.badgeGap!);
+        const list = drawList(), left = contentLeftOf("assets") + TREE_DISCLOSURE_COLUMNS, top = componentOf(entityManager, rowShowing("assets"), UiRect).y;
         const images = commandsOf(list, UI_DRAW_IMAGE, TextColor.DEFAULT);
         expect(images).toEqual([{x: left, y: top + (TEXT_ROW - PICTURE_HEIGHT) * HALF, width: PICTURE_WIDTH, height: PICTURE_HEIGHT}]);
         const command = list.kinds.indexOf(UI_DRAW_IMAGE);

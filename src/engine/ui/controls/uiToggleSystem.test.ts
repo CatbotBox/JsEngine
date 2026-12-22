@@ -1,7 +1,8 @@
 import {beforeEach, describe, expect, test} from "../../testing/harness";
 import {MemoryPlatform} from "../../testing/memoryPlatform";
+import {componentOf, tapKey} from "../../testing/uiTestRig";
 import {createSystems, World} from "../../core";
-import type {Component, Entity, EntityManager} from "../../core";
+import type {Entity, EntityManager} from "../../core";
 import {Input} from "../../input/input";
 import {NO_MODIFIERS} from "../../input/inputEvent";
 import type {InputEvent} from "../../input/inputEvent";
@@ -43,16 +44,6 @@ interface DrawnText {
     readonly text: string;
 }
 
-function component<T extends Component>(entityManager: EntityManager, entity: Entity, ctor: new () => T): T {
-    const found = entityManager.getComponent<T>(entity, ctor);
-    if (found === undefined) throw new Error(`entity ${entity} has no ${ctor.name}`);
-    return found;
-}
-
-function tap(key: Key): InputEvent[] {
-    return [{type: "keyDown", key, repeat: false, ...NO_MODIFIERS}, {type: "keyUp", key, ...NO_MODIFIERS}];
-}
-
 function pointer(type: "pointerDown" | "pointerUp", button: PointerButton = PointerButton.Left): InputEvent {
     return {type, button, x: INSIDE_X, y: INSIDE_Y, ...NO_MODIFIERS};
 }
@@ -92,7 +83,7 @@ describe("UiToggleSystem", () => {
     }
 
     function isOn(entity: Entity): boolean {
-        return component(entityManager, entity, UiToggle).on;
+        return componentOf(entityManager, entity, UiToggle).on;
     }
 
     function drawn(): DrawnText[] {
@@ -107,7 +98,7 @@ describe("UiToggleSystem", () => {
         entityManager = world.entityManager;
         input = world.resources.getOrCreate(Input);
         const camera = entityManager.createEntity("camera", [new Camera()]);
-        const screenSize = component(entityManager, camera, ScreenSize);
+        const screenSize = componentOf(entityManager, camera, ScreenSize);
         screenSize.x = SCREEN_WIDTH;
         screenSize.y = SCREEN_HEIGHT;
     });
@@ -127,24 +118,24 @@ describe("UiToggleSystem", () => {
         const sound = toggle();
         world.resources.getOrCreate(UiFocus).focus(sound);
         world.step();
-        expect([frame(...tap(Key.Enter)), isOn(sound)]).toEqual([["change sound"], true]);
-        expect([frame(...tap(Key.Space)), isOn(sound)]).toEqual([["change sound"], false]);
+        expect([frame(...tapKey(Key.Enter)), isOn(sound)]).toEqual([["change sound"], true]);
+        expect([frame(...tapKey(Key.Space)), isOn(sound)]).toEqual([["change sound"], false]);
     });
 
     test("a disabled toggle flips neither on a click nor on Enter", () => {
         const sound = toggle();
         world.resources.getOrCreate(UiFocus).focus(sound);
         world.step();
-        component(entityManager, sound, UiInteractable).disabled = true;
+        componentOf(entityManager, sound, UiInteractable).disabled = true;
         world.step();
         frame(pointer("pointerDown"));
-        expect([frame(pointer("pointerUp")), frame(...tap(Key.Enter)), isOn(sound)]).toEqual([[], [], false]);
+        expect([frame(pointer("pointerUp")), frame(...tapKey(Key.Enter)), isOn(sound)]).toEqual([[], [], false]);
     });
 
     test("setting on from code emits no change and redraws the indicator", () => {
         const sound = toggle();
         expect(drawn()[0].text).toBe("[ ]");
-        component(entityManager, sound, UiToggle).on = true;
+        componentOf(entityManager, sound, UiToggle).on = true;
         expect(frame()).toEqual([]);
         expect(textsOf(world.resources.get(UiDrawList))[0].text).toBe("[x]");
     });
@@ -153,9 +144,9 @@ describe("UiToggleSystem", () => {
         const sound = toggle();
         const labelX = CHECKBOX_COLUMNS + TOGGLE_LABEL_GAP_COLUMNS;
         expect(drawn().map(text => [text.text, text.x])).toEqual([["[ ]", 0], [LABEL, labelX]]);
-        expect(component(entityManager, sound, UiRect).width).toBe(labelX + LABEL.length);
+        expect(componentOf(entityManager, sound, UiRect).width).toBe(labelX + LABEL.length);
         const unlabelled = toggle("");
-        expect(component(entityManager, unlabelled, UiRect).width).toBe(CHECKBOX_COLUMNS);
+        expect(componentOf(entityManager, unlabelled, UiRect).width).toBe(CHECKBOX_COLUMNS);
     });
 
     test("the theme's indicator colours and look apply until a toggle overrides them, and a theme edit restyles on the next frame", () => {
@@ -169,8 +160,8 @@ describe("UiToggleSystem", () => {
         theme.onColor = TextColor.CYAN;
         world.step();
         expect(indicators().map(text => [text.text, text.color])).toEqual([["( \u2588)", TextColor.CYAN], ["[x]", TextColor.YELLOW]]);
-        expect(component(entityManager, themed, UiRect).width).toBe(SWITCH_COLUMNS + TOGGLE_LABEL_GAP_COLUMNS + LABEL.length);
-        expect(component(entityManager, own, UiRect).width).toBe(CHECKBOX_COLUMNS + TOGGLE_LABEL_GAP_COLUMNS + LABEL.length);
+        expect(componentOf(entityManager, themed, UiRect).width).toBe(SWITCH_COLUMNS + TOGGLE_LABEL_GAP_COLUMNS + LABEL.length);
+        expect(componentOf(entityManager, own, UiRect).width).toBe(CHECKBOX_COLUMNS + TOGGLE_LABEL_GAP_COLUMNS + LABEL.length);
     });
 
     test("an indicator colour left to a default theme colour follows the label's colour", () => {
@@ -186,10 +177,10 @@ describe("UiToggleSystem", () => {
         const sound = toggle(LABEL, {on: true});
         const colors = () => drawn().map(text => text.color);
         expect(colors()).toEqual([TextColor.GREEN, TextColor.WHITE]);
-        component(entityManager, sound, UiInteractable).disabled = true;
+        componentOf(entityManager, sound, UiInteractable).disabled = true;
         world.step();
         expect(colors()).toEqual([TextColor.BRIGHT_BLACK, TextColor.BLUE]);
-        component(entityManager, sound, UiInteractable).disabled = false;
+        componentOf(entityManager, sound, UiInteractable).disabled = false;
         world.step();
         expect(colors()).toEqual([TextColor.GREEN, TextColor.WHITE]);
     });

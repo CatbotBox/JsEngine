@@ -1,7 +1,8 @@
 import {beforeEach, describe, expect, test} from "../../testing/harness";
 import {MemoryPlatform} from "../../testing/memoryPlatform";
+import {componentOf, fixedSize} from "../../testing/uiTestRig";
 import {createSystems, NULL_ENTITY, World} from "../../core";
-import type {Component, Entity, EntityManager} from "../../core";
+import type {Entity, EntityManager} from "../../core";
 import {Camera} from "../../rendering/camera";
 import {ScreenSize} from "../../rendering/screenSize";
 import {TextColor} from "../../rendering/textColor";
@@ -29,16 +30,6 @@ const ANCHOR_COLOR = TextColor.BLUE;
 const POPUP_COLOR = TextColor.GREEN;
 const ANCHOR_ORDER = 10;
 
-function component<T extends Component>(entityManager: EntityManager, entity: Entity, ctor: new () => T): T {
-    const found = entityManager.getComponent<T>(entity, ctor);
-    if (found === undefined) throw new Error(`entity ${entity} has no ${ctor.name}`);
-    return found;
-}
-
-function fixedSize(width: number, height: number): UiSize {
-    return Object.assign(new UiSize(), {widthMode: "fixed", heightMode: "fixed", width, height});
-}
-
 function filled(background: TextColor): UiBox {
     return Object.assign(new UiBox(), {background});
 }
@@ -58,7 +49,7 @@ describe("UiPopupPlacementSystem", () => {
     }
 
     function placed(entity: Entity): [number, number] {
-        const rect = component(entityManager, entity, UiRect);
+        const rect = componentOf(entityManager, entity, UiRect);
         return [rect.x, rect.y];
     }
 
@@ -77,7 +68,7 @@ describe("UiPopupPlacementSystem", () => {
         createSystems(world, [...UI_POPUP_SYSTEMS, UiDrawListSystem]);
         entityManager = world.entityManager;
         const camera = entityManager.createEntity("camera", [new Camera()]);
-        const screenSize = component(entityManager, camera, ScreenSize);
+        const screenSize = componentOf(entityManager, camera, ScreenSize);
         screenSize.x = SCREEN_WIDTH;
         screenSize.y = SCREEN_HEIGHT;
     });
@@ -90,7 +81,7 @@ describe("UiPopupPlacementSystem", () => {
         const below: [number, number] = [5, 2 + ANCHOR_HEIGHT];
         expect([placed(popup), drawnFill(POPUP_COLOR)]).toEqual([below, below]);
         const tree = world.resources.get(UiTreeIndex);
-        expect([component(entityManager, popup, UiSortOrder).order, tree.entities[tree.roots[tree.roots.length - 1]]]).toEqual([UI_POPUP_SORT_ORDER, popup]);
+        expect([componentOf(entityManager, popup, UiSortOrder).order, tree.entities[tree.roots[tree.roots.length - 1]]]).toEqual([UI_POPUP_SORT_ORDER, popup]);
     });
 
     test("a popup that would run off the bottom of the screen flips above its anchor", () => {
@@ -117,7 +108,7 @@ describe("UiPopupPlacementSystem", () => {
         const anchor = anchorAt(5, 2);
         const popup = popupOf(anchor);
         world.step();
-        const offset = component(entityManager, anchor, UiOffset);
+        const offset = componentOf(entityManager, anchor, UiOffset);
         offset.x = 9;
         offset.y = 6;
         world.step();
@@ -131,7 +122,7 @@ describe("UiPopupPlacementSystem", () => {
         const anchor = anchorAt(5, 2);
         const popup = popupOf(anchor, {dismissOnOutsidePress: false});
         world.step();
-        component(entityManager, anchor, UiOffset).y = SCREEN_HEIGHT + ANCHOR_HEIGHT;
+        componentOf(entityManager, anchor, UiOffset).y = SCREEN_HEIGHT + ANCHOR_HEIGHT;
         world.step();
         expect(placed(popup)).toEqual([5, 2 + ANCHOR_HEIGHT]);
     });
@@ -142,7 +133,7 @@ describe("UiPopupPlacementSystem", () => {
         const popup = entityManager.createEntity("popup", [Object.assign(new UiPopup(), {anchor, matchAnchorWidth: true}), filled(POPUP_COLOR), fitting]);
         fitting.widthMode = "fit";
         world.step();
-        expect(component(entityManager, popup, UiRect).width).toBe(ANCHOR_WIDTH);
+        expect(componentOf(entityManager, popup, UiRect).width).toBe(ANCHOR_WIDTH);
     });
 
     test("without the menu popup systems a point or right-of popup is left where its offset puts it, and a child popup sorts like any other", () => {
@@ -153,7 +144,7 @@ describe("UiPopupPlacementSystem", () => {
         const child = popupOf(anchor, {parentPopup: atPoint});
         world.step();
         expect([placed(atPoint), placed(beside)]).toEqual([[0, 0], [0, 0]]);
-        expect([atPoint, child].map(entity => component(entityManager, entity, UiSortOrder).order)).toEqual([UI_POPUP_SORT_ORDER, UI_POPUP_SORT_ORDER]);
+        expect([atPoint, child].map(entity => componentOf(entityManager, entity, UiSortOrder).order)).toEqual([UI_POPUP_SORT_ORDER, UI_POPUP_SORT_ORDER]);
     });
 
     test("a point popup needs no anchor: it starts at its point and flips to end at it near the screen's right and bottom edges", () => {
@@ -171,7 +162,7 @@ describe("UiPopupPlacementSystem", () => {
         const atPoint = popupOf(anchorAt(20, 8), {placement, pointX: 2, pointY: 1, matchAnchorWidth: true}, NARROW_POPUP_WIDTH);
         const unanchored = popupOf(NULL_ENTITY);
         world.step();
-        expect([placed(atPoint), component(entityManager, atPoint, UiRect).width, placed(unanchored)]).toEqual([[2, 1], NARROW_POPUP_WIDTH, [0, 0]]);
+        expect([placed(atPoint), componentOf(entityManager, atPoint, UiRect).width, placed(unanchored)]).toEqual([[2, 1], NARROW_POPUP_WIDTH, [0, 0]]);
     });
 
     test("a popup right of its anchor starts at the anchor's right edge and top, and flips left near the screen's right edge", () => {
@@ -197,7 +188,7 @@ describe("UiPopupPlacementSystem", () => {
         world.step();
         const leaf = popupOf(anchor, {parentPopup: submenu});
         world.step();
-        const orders = [menu, tip, submenu, leaf].map(entity => component(entityManager, entity, UiSortOrder).order);
+        const orders = [menu, tip, submenu, leaf].map(entity => componentOf(entityManager, entity, UiSortOrder).order);
         expect(orders).toEqual([UI_POPUP_SORT_ORDER, UI_POPUP_SORT_ORDER + 1, UI_POPUP_SORT_ORDER + 1, UI_POPUP_SORT_ORDER + 2]);
         const tree = world.resources.get(UiTreeIndex);
         expect(tree.roots.slice(-4).map(root => tree.entities[root])).toEqual([menu, tip, submenu, leaf]);

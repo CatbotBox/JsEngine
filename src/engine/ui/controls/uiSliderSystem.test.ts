@@ -1,7 +1,8 @@
 import {beforeEach, describe, expect, test} from "../../testing/harness";
 import {MemoryPlatform} from "../../testing/memoryPlatform";
+import {componentOf, tapKey} from "../../testing/uiTestRig";
 import {createSystems, World} from "../../core";
-import type {Component, Entity, EntityManager} from "../../core";
+import type {Entity, EntityManager} from "../../core";
 import {Input} from "../../input/input";
 import {NO_MODIFIERS} from "../../input/inputEvent";
 import type {InputEvent} from "../../input/inputEvent";
@@ -50,16 +51,6 @@ interface DrawnText {
     readonly text: string;
 }
 
-function component<T extends Component>(entityManager: EntityManager, entity: Entity, ctor: new () => T): T {
-    const found = entityManager.getComponent<T>(entity, ctor);
-    if (found === undefined) throw new Error(`entity ${entity} has no ${ctor.name}`);
-    return found;
-}
-
-function tap(key: Key): InputEvent[] {
-    return [{type: "keyDown", key, repeat: false, ...NO_MODIFIERS}, {type: "keyUp", key, ...NO_MODIFIERS}];
-}
-
 function xOfPosition(position: number): number {
     return sliderStartColumns() + position;
 }
@@ -106,7 +97,7 @@ describe("UiSliderSystem", () => {
     }
 
     function valueOf(entity: Entity): number {
-        return component(entityManager, entity, UiSlider).value;
+        return componentOf(entityManager, entity, UiSlider).value;
     }
 
     function focused(entity: Entity): void {
@@ -126,7 +117,7 @@ describe("UiSliderSystem", () => {
         entityManager = world.entityManager;
         input = world.resources.getOrCreate(Input);
         const camera = entityManager.createEntity("camera", [new Camera()]);
-        const screenSize = component(entityManager, camera, ScreenSize);
+        const screenSize = componentOf(entityManager, camera, ScreenSize);
         screenSize.x = SCREEN_WIDTH;
         screenSize.y = SCREEN_HEIGHT;
     });
@@ -134,7 +125,7 @@ describe("UiSliderSystem", () => {
     test("a slider declares the drag interest its track needs, and dragging works, whether UiButton is listed before or after UiSlider", () => {
         for (const buttonFirst of [false, true]) {
             const volume = slider("", {min: 0, max: LAST_POSITION}, buttonFirst);
-            expect(component(entityManager, volume, UiInteractable).drag).toBe(true);
+            expect(componentOf(entityManager, volume, UiInteractable).drag).toBe(true);
             frame(pointer("pointerDown", xOfPosition(2)));
             expect([frame(pointer("pointerMove", xOfPosition(5))), valueOf(volume)]).toEqual([["change volume"], 5]);
             frame(pointer("pointerUp", xOfPosition(5)));
@@ -170,7 +161,7 @@ describe("UiSliderSystem", () => {
     test("arrow keys step, Page keys step ten times, and Home and End go to the ends, each with one change", () => {
         const volume = slider("", {min: 0, max: FULL, value: MIDDLE});
         focused(volume);
-        const keyed = (key: Key) => [frame(...tap(key)), valueOf(volume)];
+        const keyed = (key: Key) => [frame(...tapKey(key)), valueOf(volume)];
         expect(keyed(Key.Right)).toEqual([["change volume"], MIDDLE + 1]);
         expect(keyed(Key.Up)).toEqual([["change volume"], MIDDLE + 2]);
         expect(keyed(Key.Left)).toEqual([["change volume"], MIDDLE + 1]);
@@ -184,41 +175,41 @@ describe("UiSliderSystem", () => {
     test("a key at the end it would pass emits no change but is still the slider's, and keys it does not use reach the game", () => {
         const volume = slider("", {min: 0, max: FULL, value: FULL});
         focused(volume);
-        expect([frame(...tap(Key.Right)), valueOf(volume), input.keyboardClaimed]).toEqual([[], FULL, true]);
-        expect([frame(...tap(Key.O)), input.keyboardClaimed]).toEqual([[], false]);
-        expect([frame(...tap(Key.Escape)), input.keyboardClaimed]).toEqual([[], false]);
+        expect([frame(...tapKey(Key.Right)), valueOf(volume), input.keyboardClaimed]).toEqual([[], FULL, true]);
+        expect([frame(...tapKey(Key.O)), input.keyboardClaimed]).toEqual([[], false]);
+        expect([frame(...tapKey(Key.Escape)), input.keyboardClaimed]).toEqual([[], false]);
     });
 
     test("a disabled slider moves neither on a press nor on a key", () => {
         const volume = slider();
         focused(volume);
-        component(entityManager, volume, UiInteractable).disabled = true;
+        componentOf(entityManager, volume, UiInteractable).disabled = true;
         world.step();
-        expect([frame(pointer("pointerDown", xOfPosition(4))), frame(...tap(Key.Right)), valueOf(volume)]).toEqual([[], [], 0]);
+        expect([frame(pointer("pointerDown", xOfPosition(4))), frame(...tapKey(Key.Right)), valueOf(volume)]).toEqual([[], [], 0]);
     });
 
     test("a slider with dragging switched off declares no drag and ignores presses and drags on its track, while keys still move it, and switching it back on restores dragging", () => {
         const volume = slider("", {min: 0, max: LAST_POSITION, dragEnabled: DRAG_DISABLED});
-        expect(component(entityManager, volume, UiInteractable).drag).toBe(false);
+        expect(componentOf(entityManager, volume, UiInteractable).drag).toBe(false);
         expect([frame(pointer("pointerDown", xOfPosition(4))), frame(pointer("pointerMove", xOfPosition(6))), valueOf(volume)]).toEqual([[], [], 0]);
         frame(pointer("pointerUp", xOfPosition(6)));
         focused(volume);
-        expect([frame(...tap(Key.Right)), frame(...tap(Key.End)), valueOf(volume)]).toEqual([["change volume"], ["change volume"], LAST_POSITION]);
-        frame(...tap(Key.Home));
-        component(entityManager, volume, UiSlider).dragEnabled = true;
+        expect([frame(...tapKey(Key.Right)), frame(...tapKey(Key.End)), valueOf(volume)]).toEqual([["change volume"], ["change volume"], LAST_POSITION]);
+        frame(...tapKey(Key.Home));
+        componentOf(entityManager, volume, UiSlider).dragEnabled = true;
         world.step();
-        expect(component(entityManager, volume, UiInteractable).drag).toBe(true);
+        expect(componentOf(entityManager, volume, UiInteractable).drag).toBe(true);
         expect([frame(pointer("pointerDown", xOfPosition(2))), frame(pointer("pointerMove", xOfPosition(5))), valueOf(volume)]).toEqual([["change volume"], ["change volume"], 5]);
         frame(pointer("pointerUp", xOfPosition(5)));
-        component(entityManager, volume, UiSlider).dragEnabled = DRAG_DISABLED;
+        componentOf(entityManager, volume, UiSlider).dragEnabled = DRAG_DISABLED;
         world.step();
-        expect(component(entityManager, volume, UiInteractable).drag).toBe(false);
+        expect(componentOf(entityManager, volume, UiInteractable).drag).toBe(false);
     });
 
     test("setting the value from code emits no change and moves the drawn thumb", () => {
         const volume = slider();
         expect(drawn().map(text => text.text)).toEqual(["[", FILLED, EMPTY.repeat(LAST_POSITION), "]"]);
-        component(entityManager, volume, UiSlider).value = 4;
+        componentOf(entityManager, volume, UiSlider).value = 4;
         expect(frame()).toEqual([]);
         expect(textsOf(world.resources.get(UiDrawList)).map(text => [text.text, text.x])).toEqual([
             ["[", 0],
@@ -234,8 +225,8 @@ describe("UiSliderSystem", () => {
         const labelX = TRACK_WIDTH + SLIDER_LABEL_GAP_COLUMNS;
         const texts = drawn();
         expect(texts[texts.length - 1]).toEqual({x: labelX, color: TextColor.WHITE, text: LABEL});
-        expect(component(entityManager, volume, UiRect).width).toBe(labelX + LABEL.length);
-        expect(component(entityManager, slider(), UiRect).width).toBe(TRACK_WIDTH);
+        expect(componentOf(entityManager, volume, UiRect).width).toBe(labelX + LABEL.length);
+        expect(componentOf(entityManager, slider(), UiRect).width).toBe(TRACK_WIDTH);
     });
 
     test("the theme's track width and colours apply until a slider overrides them, and a theme edit restyles on the next frame", () => {
@@ -250,8 +241,8 @@ describe("UiSliderSystem", () => {
         world.step();
         expect(drawn().filter(text => text.text.startsWith(FILLED) && text.text.length > 1).map(text => [text.text, text.color]))
             .toEqual([[FILLED.repeat(2), TextColor.CYAN], [FILLED.repeat(2), TextColor.YELLOW]]);
-        expect(component(entityManager, themed, UiRect).width).toBe(NARROW_TRACK_COLUMNS + CAP_COLUMNS);
-        expect(component(entityManager, own, UiRect).width).toBe(NARROW_TRACK_COLUMNS + CAP_COLUMNS);
+        expect(componentOf(entityManager, themed, UiRect).width).toBe(NARROW_TRACK_COLUMNS + CAP_COLUMNS);
+        expect(componentOf(entityManager, own, UiRect).width).toBe(NARROW_TRACK_COLUMNS + CAP_COLUMNS);
     });
 
     test("an unthemed slider fills in its label's colour", () => {
@@ -266,10 +257,10 @@ describe("UiSliderSystem", () => {
         const volume = slider("", {min: 0, max: LAST_POSITION, value: 4});
         const trackColors = () => [...new Set(drawn().map(text => text.color))];
         expect(trackColors()).toEqual([theme.trackColor, TextColor.GREEN, theme.thumbColor]);
-        component(entityManager, volume, UiInteractable).disabled = true;
+        componentOf(entityManager, volume, UiInteractable).disabled = true;
         world.step();
         expect(trackColors()).toEqual([TextColor.BLUE]);
-        component(entityManager, volume, UiInteractable).disabled = false;
+        componentOf(entityManager, volume, UiInteractable).disabled = false;
         world.step();
         expect(trackColors()).toEqual([theme.trackColor, TextColor.GREEN, theme.thumbColor]);
     });

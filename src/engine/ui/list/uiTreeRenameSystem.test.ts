@@ -1,5 +1,6 @@
 import {beforeEach, describe, expect, test} from "../../testing/harness";
 import {MemoryPlatform} from "../../testing/memoryPlatform";
+import {componentOf, tapKey} from "../../testing/uiTestRig";
 import {createSystems, EntityQuery, NULL_ENTITY, World} from "../../core";
 import type {Component, Entity, EntityManager} from "../../core";
 import type {System, SystemCtor} from "../../core/system";
@@ -72,16 +73,6 @@ interface Outcome {
     readonly index: number;
 }
 
-function component<T extends Component>(entityManager: EntityManager, entity: Entity, ctor: new () => T): T {
-    const found = entityManager.getComponent<T>(entity, ctor);
-    if (found === undefined) throw new Error(`entity ${entity} has no ${ctor.name}`);
-    return found;
-}
-
-function tap(key: Key, modifiers: Modifiers = NO_MODIFIERS): InputEvent[] {
-    return [{type: "keyDown", key, repeat: false, ...modifiers}, {type: "keyUp", key, ...modifiers}];
-}
-
 function depthLeadingColumns(depth: number): number {
     return depth * DEFAULT_TREE_INDENT_COLUMNS + TREE_DISCLOSURE_COLUMNS;
 }
@@ -132,7 +123,7 @@ describe("UiTreeRenameSystem", () => {
     }
 
     function keys(key: Key, modifiers: Modifiers = NO_MODIFIERS): void {
-        frame(...tap(key, modifiers));
+        frame(...tapKey(key, modifiers));
         settle();
     }
 
@@ -141,7 +132,7 @@ describe("UiTreeRenameSystem", () => {
     }
 
     function state(): UiTreeViewState {
-        return component(entityManager, view, UiTreeViewState);
+        return componentOf(entityManager, view, UiTreeViewState);
     }
 
     function overlay(): Entity {
@@ -167,7 +158,7 @@ describe("UiTreeRenameSystem", () => {
     }
 
     function pointAt(entity: Entity, column: number): {x: number, y: number} {
-        const rect = component(entityManager, entity, UiRect);
+        const rect = componentOf(entityManager, entity, UiRect);
         return {x: rect.x + column + 0.5, y: rect.y + rect.height / 2};
     }
 
@@ -197,7 +188,7 @@ describe("UiTreeRenameSystem", () => {
     function renameWithF2(key: UiTreeKey): void {
         world.resources.getOrCreate(UiFocus).focus(view);
         settle();
-        component(entityManager, view, UiListSelection).cursor = treeRowIndexOf(world, view, key);
+        componentOf(entityManager, view, UiListSelection).cursor = treeRowIndexOf(world, view, key);
         keys(Key.F2);
     }
 
@@ -212,7 +203,7 @@ describe("UiTreeRenameSystem", () => {
         entityManager = world.entityManager;
         input = world.resources.getOrCreate(Input);
         const camera = entityManager.createEntity("camera", [new Camera()]);
-        const screenSize = component(entityManager, camera, ScreenSize);
+        const screenSize = componentOf(entityManager, camera, ScreenSize);
         screenSize.x = SCREEN_WIDTH;
         screenSize.y = SCREEN_HEIGHT;
         world.resources.getOrCreate(UiTreeSources).add(new MapTreeSource(() => view));
@@ -226,9 +217,9 @@ describe("UiTreeRenameSystem", () => {
         renameWithF2("moon");
         const field = overlay();
         expect([field !== NULL_ENTITY, focused() === field]).toEqual([true, true]);
-        const fieldState = component(entityManager, field, UiTextFieldState);
-        expect([component(entityManager, field, UiTextField).text, fieldState.anchorIndex, fieldState.caretIndex]).toEqual(["moon", 0, 4]);
-        const fieldRect = component(entityManager, field, UiRect), rowRect = component(entityManager, rowShowing("moon"), UiRect);
+        const fieldState = componentOf(entityManager, field, UiTextFieldState);
+        expect([componentOf(entityManager, field, UiTextField).text, fieldState.anchorIndex, fieldState.caretIndex]).toEqual(["moon", 0, 4]);
+        const fieldRect = componentOf(entityManager, field, UiRect), rowRect = componentOf(entityManager, rowShowing("moon"), UiRect);
         expect([fieldRect.x, fieldRect.y, fieldRect.height, fieldRect.x + fieldRect.width]).toEqual([rowRect.x + ROW_PADDING_X + depthLeadingColumns(2), rowRect.y, rowRect.height, rowRect.x + rowRect.width]);
         expect(rowFocusFlags().every(flag => flag)).toBe(true);
     });
@@ -242,7 +233,7 @@ describe("UiTreeRenameSystem", () => {
     test("a double-click on a renamable tree's row renames it without activating; on any other tree it activates", () => {
         createView();
         doubleClick("earth");
-        expect([component(entityManager, overlay(), UiTextField).text, focused() === overlay(), outcomes]).toEqual(["earth", true, []]);
+        expect([componentOf(entityManager, overlay(), UiTextField).text, focused() === overlay(), outcomes]).toEqual(["earth", true, []]);
         entityManager.destroyEntity(view);
         settle();
         createView({});
@@ -288,7 +279,7 @@ describe("UiTreeRenameSystem", () => {
             const field = overlay();
             expect([field !== NULL_ENTITY, focused() === field]).toEqual([true, true]);
             keys(Key.Escape);
-            expect([outcomes, overlay(), focused(), entityManager.exists(modal), component(entityManager, modal, UiModal).closing]).toEqual([[{type: "cancel", index: 3}], NULL_ENTITY, view, true, false]);
+            expect([outcomes, overlay(), focused(), entityManager.exists(modal), componentOf(entityManager, modal, UiModal).closing]).toEqual([[{type: "cancel", index: 3}], NULL_ENTITY, view, true, false]);
             keys(Key.Escape);
             expect(entityManager.exists(modal)).toBe(false);
         }
@@ -314,13 +305,13 @@ describe("UiTreeRenameSystem", () => {
         settle();
         renameWithF2("phobos");
         const field = overlay();
-        expect(component(entityManager, field, UiRect).y).toBe(component(entityManager, rowShowing("phobos"), UiRect).y);
+        expect(componentOf(entityManager, field, UiRect).y).toBe(componentOf(entityManager, rowShowing("phobos"), UiRect).y);
         setTreeNodeExpanded(world, view, "earth", EXPANDED);
         settle();
-        expect([treeRowIndexOf(world, view, "phobos"), component(entityManager, field, UiRect).y]).toEqual([5, component(entityManager, rowShowing("phobos"), UiRect).y]);
-        component(entityManager, view, UiScroll).scrollY = SCROLLED_ROWS;
+        expect([treeRowIndexOf(world, view, "phobos"), componentOf(entityManager, field, UiRect).y]).toEqual([5, componentOf(entityManager, rowShowing("phobos"), UiRect).y]);
+        componentOf(entityManager, view, UiScroll).scrollY = SCROLLED_ROWS;
         settle();
-        expect(component(entityManager, field, UiRect).y).toBe(component(entityManager, rowShowing("phobos"), UiRect).y);
+        expect(componentOf(entityManager, field, UiRect).y).toBe(componentOf(entityManager, rowShowing("phobos"), UiRect).y);
         expect(outcomes).toEqual([]);
     });
 

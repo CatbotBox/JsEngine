@@ -1,7 +1,8 @@
 import {beforeEach, describe, expect, test} from "../../testing/harness";
 import {MemoryPlatform} from "../../testing/memoryPlatform";
+import {componentOf} from "../../testing/uiTestRig";
 import {createSystems, EntityQuery, World} from "../../core";
-import type {Component, Entity, EntityManager} from "../../core";
+import type {Entity, EntityManager} from "../../core";
 import {Input} from "../../input/input";
 import {NO_MODIFIERS} from "../../input/inputEvent";
 import type {InputEvent} from "../../input/inputEvent";
@@ -62,12 +63,6 @@ interface Point {
     readonly y: number;
 }
 
-function component<T extends Component>(entityManager: EntityManager, entity: Entity, ctor: new () => T): T {
-    const found = entityManager.getComponent<T>(entity, ctor);
-    if (found === undefined) throw new Error(`entity ${entity} has no ${ctor.name}`);
-    return found;
-}
-
 class PlanetSource implements UiTreeSource {
     public constructor(private readonly _view: () => Entity) {
     }
@@ -121,7 +116,7 @@ describe("tree drag and drop", () => {
             if (listRow.list === view && listRow.index === index) row = entity;
         });
         if (row === undefined) throw new Error(`no shown row holds ${key}`);
-        const rect = component(entityManager, row, UiRect);
+        const rect = componentOf(entityManager, row, UiRect);
         return {x: rect.x + LABEL_COLUMN, y: rect.y + rect.height * fraction};
     }
 
@@ -145,7 +140,7 @@ describe("tree drag and drop", () => {
         entityManager = world.entityManager;
         input = world.resources.getOrCreate(Input);
         const camera = entityManager.createEntity("camera", [new Camera()]);
-        const screenSize = component(entityManager, camera, ScreenSize);
+        const screenSize = componentOf(entityManager, camera, ScreenSize);
         screenSize.x = SCREEN_WIDTH;
         screenSize.y = SCREEN_HEIGHT;
         world.resources.getOrCreate(UiTreeSources).add(new PlanetSource(() => view));
@@ -235,10 +230,10 @@ describe("tree drag and drop", () => {
     });
 
     test("dragging near the bottom or top edge of a scrolling tree scrolls it a row at a time, up to its ends", () => {
-        component(entityManager, view, UiSize).height = SHORT_VIEW_ROWS;
+        componentOf(entityManager, view, UiSize).height = SHORT_VIEW_ROWS;
         settle();
-        const scroll = component(entityManager, view, UiScroll);
-        const rect = component(entityManager, view, UiRect);
+        const scroll = componentOf(entityManager, view, UiScroll);
+        const rect = componentOf(entityManager, view, UiRect);
         const bottom = {x: rect.x + LABEL_COLUMN, y: rect.y + BOTTOM_ROW + MIDDLE};
         dragFrom("sun", bottom);
         const scrolls: number[] = [];

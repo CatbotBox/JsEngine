@@ -1,11 +1,12 @@
 import {beforeEach, describe, expect, test} from "../../testing/harness";
 import {MemoryPlatform} from "../../testing/memoryPlatform";
+import {componentOf, fixedWidth, tapKey, typeText} from "../../testing/uiTestRig";
 import {createSystems, NULL_ENTITY, World} from "../../core";
 import type {Component, Entity, EntityManager} from "../../core";
 import {Input} from "../../input/input";
 import {NO_MODIFIERS} from "../../input/inputEvent";
 import type {InputEvent, Modifiers} from "../../input/inputEvent";
-import {Key, keyForCharacter} from "../../input/key";
+import {Key} from "../../input/key";
 import {PointerButton} from "../../input/pointerButton";
 import {Camera} from "../../rendering/camera";
 import {ScreenSize} from "../../rendering/screenSize";
@@ -19,7 +20,6 @@ import {UiLayout} from "../node/uiLayout";
 import {UiNumberField} from "./uiNumberField";
 import {NUMBER_FIELD_SHIFT_STEPS} from "./uiNumberFieldKeys";
 import {UI_NUMBER_FIELD_SYSTEMS, SCRUB_THRESHOLD_UNITS, SCRUB_UNITS_PER_STEP} from "./uiNumberFieldSystem";
-import {UiSize} from "../node/uiSize";
 import {UiTextField} from "../textField/uiTextField";
 import {fieldEditing} from "../textField/uiTextFieldEditing";
 import {UiTextFieldState} from "../textField/uiTextFieldState";
@@ -36,36 +36,9 @@ const CTRL: Modifiers = {...NO_MODIFIERS, ctrl: true};
 const SHIFT: Modifiers = {...NO_MODIFIERS, shift: true};
 const QUARTERS: Partial<UiNumberField> = {value: 1, min: 0, max: 10, step: STEP, decimals: 2};
 
-function component<T extends Component>(entityManager: EntityManager, entity: Entity, ctor: new () => T): T {
-    const found = entityManager.getComponent<T>(entity, ctor);
-    if (found === undefined) throw new Error(`entity ${entity} has no ${ctor.name}`);
-    return found;
-}
-
-function key(pressed: Key, modifiers: Modifiers = NO_MODIFIERS): InputEvent[] {
-    return [{type: "keyDown", key: pressed, repeat: false, ...modifiers}, {type: "keyUp", key: pressed, ...modifiers}];
-}
-
-function typing(text: string): InputEvent[] {
-    const events: InputEvent[] = [];
-    for (const character of text) {
-        const typedKey = keyForCharacter(character);
-        if (typedKey !== undefined) events.push({type: "keyDown", key: typedKey.key, repeat: false, ...NO_MODIFIERS, shift: typedKey.shift});
-        events.push({type: "text", text: character});
-    }
-    return events;
-}
-
 function pointer(type: "pointerDown" | "pointerUp" | "pointerMove", x: number): InputEvent {
     if (type === "pointerMove") return {type, x, y: ROW_Y, ...NO_MODIFIERS};
     return {type, button: PointerButton.Left, x, y: ROW_Y, ...NO_MODIFIERS};
-}
-
-function fixedWidth(width: number): UiSize {
-    const size = new UiSize();
-    size.widthMode = "fixed";
-    size.width = width;
-    return size;
 }
 
 describe("UiNumberFieldSystem", () => {
@@ -91,7 +64,7 @@ describe("UiNumberFieldSystem", () => {
     }
 
     function shown(entity: Entity): [number, string] {
-        return [component(entityManager, entity, UiNumberField).value, component(entityManager, entity, UiTextField).text];
+        return [componentOf(entityManager, entity, UiNumberField).value, componentOf(entityManager, entity, UiTextField).text];
     }
 
     function focused(entity: Entity): void {
@@ -100,8 +73,8 @@ describe("UiNumberFieldSystem", () => {
     }
 
     function retyped(text: string): string[] {
-        frame(...key(Key.A, CTRL), ...typing(text));
-        return frame(...key(Key.Enter));
+        frame(...tapKey(Key.A, CTRL), ...typeText(text));
+        return frame(...tapKey(Key.Enter));
     }
 
     beforeEach(() => {
@@ -110,7 +83,7 @@ describe("UiNumberFieldSystem", () => {
         entityManager = world.entityManager;
         input = world.resources.getOrCreate(Input);
         const camera = entityManager.createEntity("camera", [new Camera()]);
-        const screenSize = component(entityManager, camera, ScreenSize);
+        const screenSize = componentOf(entityManager, camera, ScreenSize);
         screenSize.x = SCREEN_WIDTH;
         screenSize.y = SCREEN_HEIGHT;
     });
@@ -118,7 +91,7 @@ describe("UiNumberFieldSystem", () => {
     test("a new field shows its value to its decimals, and a value set from code shows without a change", () => {
         const jitter = numberField();
         expect(shown(jitter)).toEqual([1, "1.00"]);
-        component(entityManager, jitter, UiNumberField).value = 0.75;
+        componentOf(entityManager, jitter, UiNumberField).value = 0.75;
         expect([frame(), shown(jitter)]).toEqual([[], [0.75, "0.75"]]);
     });
 
@@ -134,44 +107,44 @@ describe("UiNumberFieldSystem", () => {
     test("losing focus with typed text commits it like Enter, and Esc drops the typed text", () => {
         const jitter = numberField();
         focused(jitter);
-        frame(...typing("3"));
+        frame(...typeText("3"));
         world.resources.get(UiFocus).blur();
         expect([frame(), shown(jitter)]).toEqual([["change jitter"], [3, "3.00"]]);
         focused(jitter);
-        frame(...typing("5"));
-        frame(...key(Key.Escape));
+        frame(...typeText("5"));
+        frame(...tapKey(Key.Escape));
         expect(shown(jitter)).toEqual([3, "3.00"]);
     });
 
     test("ArrowUp and ArrowDown step the focused field, Shift steps ten times, and an end it would pass clamps without a change", () => {
         const jitter = numberField();
         focused(jitter);
-        expect([frame(...key(Key.Up)), shown(jitter)]).toEqual([["change jitter"], [1 + STEP, "1.25"]]);
-        expect([frame(...key(Key.Down)), shown(jitter)]).toEqual([["change jitter"], [1, "1.00"]]);
-        expect([frame(...key(Key.Up, SHIFT)), shown(jitter)]).toEqual([["change jitter"], [1 + NUMBER_FIELD_SHIFT_STEPS * STEP, "3.50"]]);
-        expect([frame(...key(Key.Down, SHIFT)), frame(...key(Key.Down, SHIFT)), shown(jitter)]).toEqual([["change jitter"], ["change jitter"], [0, "0.00"]]);
-        expect([frame(...key(Key.Down)), input.keyboardClaimed, shown(jitter)]).toEqual([[], true, [0, "0.00"]]);
+        expect([frame(...tapKey(Key.Up)), shown(jitter)]).toEqual([["change jitter"], [1 + STEP, "1.25"]]);
+        expect([frame(...tapKey(Key.Down)), shown(jitter)]).toEqual([["change jitter"], [1, "1.00"]]);
+        expect([frame(...tapKey(Key.Up, SHIFT)), shown(jitter)]).toEqual([["change jitter"], [1 + NUMBER_FIELD_SHIFT_STEPS * STEP, "3.50"]]);
+        expect([frame(...tapKey(Key.Down, SHIFT)), frame(...tapKey(Key.Down, SHIFT)), shown(jitter)]).toEqual([["change jitter"], ["change jitter"], [0, "0.00"]]);
+        expect([frame(...tapKey(Key.Down)), input.keyboardClaimed, shown(jitter)]).toEqual([[], true, [0, "0.00"]]);
     });
 
     test("an arrow key steps from the typed text and replaces it", () => {
         const jitter = numberField();
         focused(jitter);
-        frame(...typing("4"));
-        expect([frame(...key(Key.Up)), shown(jitter)]).toEqual([["change jitter"], [4 + STEP, "4.25"]]);
+        frame(...typeText("4"));
+        expect([frame(...tapKey(Key.Up)), shown(jitter)]).toEqual([["change jitter"], [4 + STEP, "4.25"]]);
     });
 
     test("typing reports no change until the typed number is committed, which reports exactly one", () => {
         const jitter = numberField();
         focused(jitter);
-        const whileTyping = [...frame(...key(Key.A, CTRL)), ...frame(...typing("4")), ...frame(...typing(".5")), ...frame(...key(Key.Backspace))];
-        expect([whileTyping, frame(...key(Key.Enter)), shown(jitter)]).toEqual([[], ["change jitter"], [4, "4.00"]]);
+        const whileTyping = [...frame(...tapKey(Key.A, CTRL)), ...frame(...typeText("4")), ...frame(...typeText(".5")), ...frame(...tapKey(Key.Backspace))];
+        expect([whileTyping, frame(...tapKey(Key.Enter)), shown(jitter)]).toEqual([[], ["change jitter"], [4, "4.00"]]);
     });
 
     test("Left and Right still move the caret and change nothing", () => {
         const jitter = numberField();
         focused(jitter);
-        const changes = [...frame(...key(Key.Left)), ...frame(...key(Key.Right))];
-        const editing = fieldEditing(component(entityManager, jitter, UiTextFieldState));
+        const changes = [...frame(...tapKey(Key.Left)), ...frame(...tapKey(Key.Right))];
+        const editing = fieldEditing(componentOf(entityManager, jitter, UiTextFieldState));
         expect([changes, editing.anchor, editing.caret, shown(jitter)]).toEqual([[], 1, 1, [1, "1.00"]]);
     });
 
@@ -198,7 +171,7 @@ describe("UiNumberFieldSystem", () => {
         focused(jitter);
         frame(pointer("pointerDown", 1));
         expect(frame(pointer("pointerMove", PRESS_X + SCRUB_STEPS))).toEqual([]);
-        const editing = fieldEditing(component(entityManager, jitter, UiTextFieldState));
+        const editing = fieldEditing(componentOf(entityManager, jitter, UiTextFieldState));
         expect([editing.anchor, editing.caret, world.resources.get(UiFocus).focused, shown(jitter)]).toEqual([1, 4, jitter, [1, "1.00"]]);
     });
 
@@ -208,6 +181,6 @@ describe("UiNumberFieldSystem", () => {
         expect(frame(pointer("pointerMove", PRESS_X + SCRUB_STEPS))).toEqual([]);
         frame(pointer("pointerUp", PRESS_X + SCRUB_STEPS));
         focused(jitter);
-        expect([frame(...key(Key.Up)), shown(jitter)]).toEqual([[], [1, "1.00"]]);
+        expect([frame(...tapKey(Key.Up)), shown(jitter)]).toEqual([[], [1, "1.00"]]);
     });
 });

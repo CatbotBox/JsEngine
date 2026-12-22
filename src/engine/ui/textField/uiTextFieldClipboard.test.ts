@@ -1,17 +1,16 @@
 import {beforeEach, describe, expect, test} from "../../testing/harness";
 import {MemoryPlatform} from "../../testing/memoryPlatform";
 import {MemoryUiHost} from "../../testing/memoryUiHost";
+import {attachChildren, componentOf, fixedWidth, tapKey, typeText} from "../../testing/uiTestRig";
 import {createSystems, NULL_ENTITY, World} from "../../core";
 import type {Component, Entity, EntityManager} from "../../core";
 import {Input} from "../../input/input";
 import {NO_MODIFIERS} from "../../input/inputEvent";
 import type {InputEvent, Modifiers} from "../../input/inputEvent";
 import {inputMapOf} from "../../input/inputMapDefinitions";
-import {Key, keyForCharacter} from "../../input/key";
+import {Key} from "../../input/key";
 import {Camera} from "../../rendering/camera";
 import {ScreenSize} from "../../rendering/screenSize";
-import {Children} from "../../translation/children";
-import {Parent} from "../../translation/parent";
 import {UiClipboard} from "../input/uiClipboard";
 import {UiDrawListSystem} from "../node/uiDrawListSystem";
 import {UI_INPUT_SYSTEMS} from "../input/uiInputSystems";
@@ -20,7 +19,6 @@ import {UiFocus} from "../input/uiFocus";
 import {UiHost} from "../node/uiHost";
 import {UiInteractable} from "../input/uiInteractable";
 import {UiLayout} from "../node/uiLayout";
-import {UiSize} from "../node/uiSize";
 import {UiTextField} from "./uiTextField";
 import {fieldEditing} from "./uiTextFieldEditing";
 import {UiTextFieldState} from "./uiTextFieldState";
@@ -39,38 +37,6 @@ interface FieldOptions {
     readonly selectOnFocus?: boolean;
     readonly maxLength?: number;
     readonly extra?: readonly Component[];
-}
-
-function component<T extends Component>(entityManager: EntityManager, entity: Entity, ctor: new () => T): T {
-    const found = entityManager.getComponent<T>(entity, ctor);
-    if (found === undefined) throw new Error(`entity ${entity} has no ${ctor.name}`);
-    return found;
-}
-
-function attach(entityManager: EntityManager, parent: Entity, children: readonly Entity[]): void {
-    entityManager.addComponent(parent, new Children(...children));
-    for (const child of children) entityManager.addComponent(child, new Parent(parent));
-}
-
-function fixedWidth(width: number): UiSize {
-    const size = new UiSize();
-    size.widthMode = "fixed";
-    size.width = width;
-    return size;
-}
-
-function key(pressed: Key, modifiers: Modifiers = NO_MODIFIERS): InputEvent[] {
-    return [{type: "keyDown", key: pressed, repeat: false, ...modifiers}, {type: "keyUp", key: pressed, ...modifiers}];
-}
-
-function typing(text: string): InputEvent[] {
-    const events: InputEvent[] = [];
-    for (const character of text) {
-        const typedKey = keyForCharacter(character);
-        if (typedKey !== undefined) events.push({type: "keyDown", key: typedKey.key, repeat: false, ...NO_MODIFIERS, shift: typedKey.shift});
-        events.push({type: "text", text: character});
-    }
-    return events;
 }
 
 function pasting(text: string): InputEvent {
@@ -104,17 +70,17 @@ describe("text field clipboard", () => {
         const layout = new UiLayout();
         layout.align = "start";
         const entity = entityManager.createEntity("root", [layout]);
-        attach(entityManager, entity, children);
+        attachChildren(entityManager, entity, children);
         world.step();
         return entity;
     }
 
     function textOf(entity: Entity): string {
-        return component(entityManager, entity, UiTextField).text;
+        return componentOf(entityManager, entity, UiTextField).text;
     }
 
     function selectionOf(entity: Entity): [number, number] {
-        const editing = fieldEditing(component(entityManager, entity, UiTextFieldState));
+        const editing = fieldEditing(componentOf(entityManager, entity, UiTextFieldState));
         return [editing.anchor, editing.caret];
     }
 
@@ -144,7 +110,7 @@ describe("text field clipboard", () => {
         entityManager = world.entityManager;
         input = world.resources.getOrCreate(Input);
         const camera = entityManager.createEntity("camera", [new Camera()]);
-        const screenSize = component(entityManager, camera, ScreenSize);
+        const screenSize = componentOf(entityManager, camera, ScreenSize);
         screenSize.x = SCREEN_WIDTH;
         screenSize.y = SCREEN_HEIGHT;
     });
@@ -156,10 +122,10 @@ describe("text field clipboard", () => {
         const to = field("to", {text: "ab", selectOnFocus: false});
         rootWith([from, to]);
         focusOn(from);
-        expect(frame(...key(Key.C, CTRL))).toEqual([]);
+        expect(frame(...tapKey(Key.C, CTRL))).toEqual([]);
         expect([clipboardText(), input.keyboardClaimed, input.actionPressed(quit), textOf(from)]).toEqual(["hello", true, false, "hello"]);
         focusOn(to);
-        expect(frame(...key(Key.V, CTRL))).toEqual(["change to"]);
+        expect(frame(...tapKey(Key.V, CTRL))).toEqual(["change to"]);
         expect([textOf(to), selectionOf(to), input.keyboardClaimed]).toEqual(["abhello", [7, 7], true]);
     });
 
@@ -167,14 +133,14 @@ describe("text field clipboard", () => {
         const name = field("name", {text: "one two", selectOnFocus: false});
         rootWith([name]);
         focusOn(name);
-        frame(...key(Key.Left, CTRL_SHIFT));
-        expect(frame(...key(Key.X, CTRL))).toEqual(["change name"]);
+        frame(...tapKey(Key.Left, CTRL_SHIFT));
+        expect(frame(...tapKey(Key.X, CTRL))).toEqual(["change name"]);
         expect([textOf(name), clipboardText(), input.keyboardClaimed]).toEqual(["one ", "two", true]);
-        frame(...key(Key.C, CTRL));
+        frame(...tapKey(Key.C, CTRL));
         expect(input.keyboardClaimed).toBe(false);
-        frame(...key(Key.X, CTRL));
+        frame(...tapKey(Key.X, CTRL));
         expect([input.keyboardClaimed, textOf(name)]).toEqual([false, "one "]);
-        frame(...key(Key.Z, CTRL));
+        frame(...tapKey(Key.Z, CTRL));
         expect(textOf(name)).toBe("one two");
     });
 
@@ -182,9 +148,9 @@ describe("text field clipboard", () => {
         const name = field("name", {text: "x"});
         rootWith([name]);
         focusOn(name);
-        expect(frame(...key(Key.V, CTRL))).toEqual([]);
+        expect(frame(...tapKey(Key.V, CTRL))).toEqual([]);
         expect([textOf(name), input.keyboardClaimed]).toEqual(["x", true]);
-        frame(...key(Key.V, CTRL_SHIFT));
+        frame(...tapKey(Key.V, CTRL_SHIFT));
         expect(input.keyboardClaimed).toBe(false);
     });
 
@@ -193,10 +159,10 @@ describe("text field clipboard", () => {
         const name = field("name", {text: "abc"});
         rootWith([name]);
         focusOn(name);
-        frame(...key(Key.C, CTRL));
-        frame(...key(Key.Right), ...key(Key.Left, SHIFT), ...key(Key.X, CTRL));
+        frame(...tapKey(Key.C, CTRL));
+        frame(...tapKey(Key.Right), ...tapKey(Key.Left, SHIFT), ...tapKey(Key.X, CTRL));
         expect([host.writtenTexts, host.copyTexts, textOf(name), clipboardText()]).toEqual([["abc", "c"], [], "ab", "c"]);
-        frame(...key(Key.V, CTRL));
+        frame(...tapKey(Key.V, CTRL));
         expect(textOf(name)).toBe("abc");
     });
 
@@ -205,13 +171,13 @@ describe("text field clipboard", () => {
         const name = field("name", {text: "abc"});
         rootWith([name]);
         focusOn(name);
-        expect(frame(...key(Key.C, CTRL), ...key(Key.X, CTRL), ...key(Key.V, CTRL))).toEqual([]);
+        expect(frame(...tapKey(Key.C, CTRL), ...tapKey(Key.X, CTRL), ...tapKey(Key.V, CTRL))).toEqual([]);
         expect([textOf(name), clipboardText(), host.writtenTexts, input.keyboardClaimed]).toEqual(["abc", "", [], true]);
         expect(frame(CUT)).toEqual(["change name"]);
         expect([textOf(name), input.keyboardClaimed]).toEqual(["", true]);
         expect(frame(pasting("xyz"))).toEqual(["change name"]);
         expect([textOf(name), selectionOf(name), input.keyboardClaimed]).toEqual(["xyz", [3, 3], true]);
-        frame(...key(Key.C, CTRL));
+        frame(...tapKey(Key.C, CTRL));
         expect(input.keyboardClaimed).toBe(false);
     });
 
@@ -221,12 +187,12 @@ describe("text field clipboard", () => {
         rootWith([name]);
         focusOn(name);
         expect(host.copyTexts).toEqual(["hello"]);
-        frame(...key(Key.Left, SHIFT));
+        frame(...tapKey(Key.Left, SHIFT));
         frame();
         expect(host.copyTexts).toEqual(["hello", "hell"]);
-        frame(...key(Key.End));
+        frame(...tapKey(Key.End));
         expect(host.copyTexts).toEqual(["hello", "hell", ""]);
-        frame(...key(Key.A, CTRL));
+        frame(...tapKey(Key.A, CTRL));
         blur();
         expect(host.copyTexts).toEqual(["hello", "hell", "", "hello", ""]);
     });
@@ -235,14 +201,14 @@ describe("text field clipboard", () => {
         const name = field("name", {maxLength: 6});
         rootWith([name]);
         focusOn(name);
-        frame(...typing("ab"), pasting("X\n\ty"), ...typing("cdef"));
+        frame(...typeText("ab"), pasting("X\n\ty"), ...typeText("cdef"));
         expect(textOf(name)).toBe("abXycd");
-        frame(...key(Key.Z, CTRL));
+        frame(...tapKey(Key.Z, CTRL));
         expect(textOf(name)).toBe("abXy");
-        frame(...key(Key.Z, CTRL));
+        frame(...tapKey(Key.Z, CTRL));
         expect(textOf(name)).toBe("ab");
-        frame(pasting("Q"), ...typing("r"));
-        frame(...key(Key.Z, CTRL));
+        frame(pasting("Q"), ...typeText("r"));
+        frame(...tapKey(Key.Z, CTRL));
         expect(textOf(name)).toBe("abQ");
     });
 
@@ -260,7 +226,7 @@ describe("text field clipboard", () => {
         const off = field("off", {text: "zz", extra: [disabled]});
         rootWith([off]);
         focusOn(off);
-        expect(frame(pasting("p"), ...key(Key.V, CTRL))).toEqual([]);
+        expect(frame(pasting("p"), ...tapKey(Key.V, CTRL))).toEqual([]);
         expect([textOf(off), input.keyboardClaimed]).toEqual(["zz", false]);
     });
 });

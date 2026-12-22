@@ -1,12 +1,12 @@
 import {beforeEach, describe, expect, test} from "../../testing/harness";
 import {MemoryPlatform} from "../../testing/memoryPlatform";
+import {centreOf, componentOf, pointerAt, tapKey} from "../../testing/uiTestRig";
 import {createSystems, NULL_ENTITY, World} from "../../core";
-import type {Component, Entity, EntityManager} from "../../core";
+import type {Entity, EntityManager} from "../../core";
 import {Input} from "../../input/input";
 import {NO_MODIFIERS} from "../../input/inputEvent";
 import type {InputEvent, Modifiers} from "../../input/inputEvent";
 import {Key} from "../../input/key";
-import {PointerButton} from "../../input/pointerButton";
 import {Camera} from "../../rendering/camera";
 import {ScreenSize} from "../../rendering/screenSize";
 import {Children} from "../../translation/children";
@@ -48,24 +48,6 @@ const MENUS: readonly UiMenuBarMenu[] = [
     {label: "View", items: [menuItem("view.zoom", "Zoom")]},
 ];
 
-function component<T extends Component>(entityManager: EntityManager, entity: Entity, ctor: new () => T): T {
-    const found = entityManager.getComponent<T>(entity, ctor);
-    if (found === undefined) throw new Error(`entity ${entity} has no ${ctor.name}`);
-    return found;
-}
-
-function tap(key: Key, modifiers: Modifiers = NO_MODIFIERS): InputEvent[] {
-    return [{type: "keyDown", key, repeat: false, ...modifiers}, {type: "keyUp", key, ...modifiers}];
-}
-
-function moveTo(x: number, y: number): InputEvent {
-    return {type: "pointerMove", x, y, ...NO_MODIFIERS};
-}
-
-function pointer(type: "pointerDown" | "pointerUp", x: number, y: number): InputEvent {
-    return {type, button: PointerButton.Left, x, y, ...NO_MODIFIERS};
-}
-
 describe("UiMenuBarSystem", () => {
     let world: World;
     let entityManager: EntityManager;
@@ -86,7 +68,7 @@ describe("UiMenuBarSystem", () => {
     }
 
     function stateOf(): UiMenuBarState {
-        return component(entityManager, bar, UiMenuBarState);
+        return componentOf(entityManager, bar, UiMenuBarState);
     }
 
     function title(index: number): Entity {
@@ -100,34 +82,29 @@ describe("UiMenuBarSystem", () => {
     function openLabel(): string {
         const menu = openMenu();
         if (menu === NULL_ENTITY || !entityManager.exists(menu)) return "none";
-        return component(entityManager, menu, UiMenu).items[0].label;
+        return componentOf(entityManager, menu, UiMenu).items[0].label;
     }
 
     function highlighted(): number {
-        return component(entityManager, openMenu(), UiMenuState).highlighted;
+        return componentOf(entityManager, openMenu(), UiMenuState).highlighted;
     }
 
     function focused(): string {
         const focusedEntity = world.resources.get(UiFocus).focused;
         if (focusedEntity === NULL_ENTITY) return "none";
         const entity = entityManager.getComponent<UiMenuRow>(focusedEntity, UiMenuRow)?.menu ?? focusedEntity;
-        if (entityManager.getComponent<UiMenu>(entity, UiMenu) !== undefined) return `menu ${component(entityManager, entity, UiMenu).items[0].label}`;
+        if (entityManager.getComponent<UiMenu>(entity, UiMenu) !== undefined) return `menu ${componentOf(entityManager, entity, UiMenu).items[0].label}`;
         return entityManager.getComponent<UiText>(entity, UiText)?.text ?? entityManager.nameOf(entity) ?? String(entity);
     }
 
-    function centreOf(entity: Entity): [number, number] {
-        const rect = component(entityManager, entity, UiRect);
-        return [rect.x + rect.width / 2, rect.y + rect.height / 2];
-    }
-
     function click(entity: Entity): string[] {
-        const [x, y] = centreOf(entity);
-        return settle(moveTo(x, y), pointer("pointerDown", x, y), pointer("pointerUp", x, y));
+        const [x, y] = centreOf(entityManager, entity);
+        return settle(pointerAt("pointerMove", x, y), pointerAt("pointerDown", x, y), pointerAt("pointerUp", x, y));
     }
 
     function hover(entity: Entity): void {
-        const [x, y] = centreOf(entity);
-        settle(moveTo(x, y));
+        const [x, y] = centreOf(entityManager, entity);
+        settle(pointerAt("pointerMove", x, y));
     }
 
     beforeEach(() => {
@@ -136,7 +113,7 @@ describe("UiMenuBarSystem", () => {
         entityManager = world.entityManager;
         input = world.resources.getOrCreate(Input);
         const camera = entityManager.createEntity("camera", [new Camera()]);
-        const screenSize = component(entityManager, camera, ScreenSize);
+        const screenSize = componentOf(entityManager, camera, ScreenSize);
         screenSize.x = SCREEN_WIDTH;
         screenSize.y = SCREEN_HEIGHT;
         bar = entityManager.createEntity("bar", [Object.assign(new UiMenuBar(), {menus: MENUS}), Object.assign(new UiLayout(), {direction: "row"})]);
@@ -153,27 +130,27 @@ describe("UiMenuBarSystem", () => {
     test("the theme's title padding pads every title above and below its label, also for a theme that arrives after the titles", () => {
         world.resources.insert(Object.assign(new UiMenuTheme(), {titlePaddingY: TITLE_PADDING_Y}));
         settle();
-        expect(stateOf().titles.map(entity => component(entityManager, entity, UiRect).height)).toEqual(MENUS.map(() => TEXT_ROW + PADDED_SIDES * TITLE_PADDING_Y));
+        expect(stateOf().titles.map(entity => componentOf(entityManager, entity, UiRect).height)).toEqual(MENUS.map(() => TEXT_ROW + PADDED_SIDES * TITLE_PADDING_Y));
     });
 
     test("the bar keeps one focusable title per menu, outside the tab order, relabels in place and rebuilds when the count changes", () => {
         const titles = [...stateOf().titles];
-        expect(titles.map(entity => component(entityManager, entity, UiText).text)).toEqual(["File", "Edit", "View"]);
-        expect(titles.map(entity => component(entityManager, entity, UiRect).x)).toEqual([0, 6, 12]);
-        expect(titles.map(entity => component(entityManager, entity, UiFocusable).tabIndex < 0)).toEqual([true, true, true]);
-        settle(...tap(Key.Tab));
+        expect(titles.map(entity => componentOf(entityManager, entity, UiText).text)).toEqual(["File", "Edit", "View"]);
+        expect(titles.map(entity => componentOf(entityManager, entity, UiRect).x)).toEqual([0, 6, 12]);
+        expect(titles.map(entity => componentOf(entityManager, entity, UiFocusable).tabIndex < 0)).toEqual([true, true, true]);
+        settle(...tapKey(Key.Tab));
         expect(focused()).toBe("editor");
-        component(entityManager, bar, UiMenuBar).menus = [{...MENUS[FILE], label: "Files"}, MENUS[EDIT], MENUS[VIEW]];
+        componentOf(entityManager, bar, UiMenuBar).menus = [{...MENUS[FILE], label: "Files"}, MENUS[EDIT], MENUS[VIEW]];
         settle();
-        expect([stateOf().titles, component(entityManager, titles[FILE], UiText).text]).toEqual([titles, "Files"]);
-        component(entityManager, bar, UiMenuBar).menus = [MENUS[EDIT]];
+        expect([stateOf().titles, componentOf(entityManager, titles[FILE], UiText).text]).toEqual([titles, "Files"]);
+        componentOf(entityManager, bar, UiMenuBar).menus = [MENUS[EDIT]];
         settle();
-        expect([stateOf().titles.length, titles.some(entity => entityManager.exists(entity)), component(entityManager, title(0), UiText).text]).toEqual([1, false, "Edit"]);
+        expect([stateOf().titles.length, titles.some(entity => entityManager.exists(entity)), componentOf(entityManager, title(0), UiText).text]).toEqual([1, false, "Edit"]);
     });
 
     test("a click opens the title's menu below it with nothing highlighted, a second click closes it and focus goes back", () => {
         click(title(EDIT));
-        const titleRect = component(entityManager, title(EDIT), UiRect), menuRect = component(entityManager, openMenu(), UiRect);
+        const titleRect = componentOf(entityManager, title(EDIT), UiRect), menuRect = componentOf(entityManager, openMenu(), UiRect);
         expect([openLabel(), menuRect.x, menuRect.y, highlighted(), focused()]).toEqual(["Undo", titleRect.x, titleRect.y + titleRect.height, NO_ROW_INDEX, "menu Undo"]);
         click(title(EDIT));
         expect([openLabel(), stateOf().open, focused()]).toEqual(["none", NO_ROW_INDEX, "editor"]);
@@ -189,48 +166,48 @@ describe("UiMenuBarSystem", () => {
     });
 
     test("F10 focuses the first title without opening, Left and Right wrap, Down opens with the first item highlighted, Esc steps back out", () => {
-        settle(...tap(Key.F10));
+        settle(...tapKey(Key.F10));
         expect([focused(), openLabel()]).toEqual(["File", "none"]);
-        settle(...tap(Key.Left));
+        settle(...tapKey(Key.Left));
         expect(focused()).toBe("View");
-        settle(...tap(Key.Right));
-        settle(...tap(Key.Right));
+        settle(...tapKey(Key.Right));
+        settle(...tapKey(Key.Right));
         expect(focused()).toBe("Edit");
-        settle(...tap(Key.Down));
+        settle(...tapKey(Key.Down));
         expect([openLabel(), highlighted(), focused()]).toEqual(["Undo", 0, "menu Undo"]);
-        settle(...tap(Key.Escape));
+        settle(...tapKey(Key.Escape));
         expect([openLabel(), focused()]).toEqual(["none", "Edit"]);
-        settle(...tap(Key.Escape));
+        settle(...tapKey(Key.Escape));
         expect(focused()).toBe("editor");
     });
 
     test("Right on a leaf switches to the next menu and Left on the top level to the previous; Right on a submenu item opens it instead", () => {
-        settle(...tap(Key.F10));
-        settle(...tap(Key.Enter));
-        settle(...tap(Key.Right));
+        settle(...tapKey(Key.F10));
+        settle(...tapKey(Key.Enter));
+        settle(...tapKey(Key.Right));
         expect([openLabel(), highlighted(), focused()]).toEqual(["Undo", 0, "menu Undo"]);
-        settle(...tap(Key.Left));
-        settle(...tap(Key.Left));
+        settle(...tapKey(Key.Left));
+        settle(...tapKey(Key.Left));
         expect([openLabel(), focused()]).toEqual(["Zoom", "menu Zoom"]);
-        settle(...tap(Key.Right));
+        settle(...tapKey(Key.Right));
         expect(openLabel()).toBe("New");
-        settle(...tap(Key.End));
-        settle(...tap(Key.Right));
-        const recent = component(entityManager, openMenu(), UiMenuState).submenu;
+        settle(...tapKey(Key.End));
+        settle(...tapKey(Key.Right));
+        const recent = componentOf(entityManager, openMenu(), UiMenuState).submenu;
         expect([openLabel(), entityManager.exists(recent), focused()]).toEqual(["New", true, "menu a.json"]);
-        settle(...tap(Key.Left));
+        settle(...tapKey(Key.Left));
         expect([entityManager.exists(recent), focused()]).toEqual([false, "menu New"]);
     });
 
     test("choosing emits choose on the bar and returns focus to where it was before the bar took it", () => {
-        settle(...tap(Key.F10));
-        settle(...tap(Key.Right));
-        settle(...tap(Key.Down));
-        settle(...tap(Key.Down));
-        expect(settle(...tap(Key.Enter))).toEqual(["choose bar edit.redo"]);
+        settle(...tapKey(Key.F10));
+        settle(...tapKey(Key.Right));
+        settle(...tapKey(Key.Down));
+        settle(...tapKey(Key.Down));
+        expect(settle(...tapKey(Key.Enter))).toEqual(["choose bar edit.redo"]);
         expect([openLabel(), focused()]).toEqual(["none", "editor"]);
         click(title(VIEW));
-        expect(click(component(entityManager, openMenu(), UiMenuState).rows[0])).toEqual(["choose bar view.zoom"]);
+        expect(click(componentOf(entityManager, openMenu(), UiMenuState).rows[0])).toEqual(["choose bar view.zoom"]);
         expect(focused()).toBe("editor");
     });
 
@@ -240,7 +217,7 @@ describe("UiMenuBarSystem", () => {
         expect(focused()).toBe("File");
         settle({type: "keyDown", key: Key.Alt, repeat: false, ...ALT}, {type: "keyUp", key: Key.Alt, ...NO_MODIFIERS});
         expect(focused()).toBe("editor");
-        settle({type: "keyDown", key: Key.Alt, repeat: false, ...ALT}, ...tap(Key.D, ALT), {type: "keyUp", key: Key.Alt, ...NO_MODIFIERS});
+        settle({type: "keyDown", key: Key.Alt, repeat: false, ...ALT}, ...tapKey(Key.D, ALT), {type: "keyUp", key: Key.Alt, ...NO_MODIFIERS});
         expect(focused()).toBe("editor");
     });
 
@@ -248,39 +225,39 @@ describe("UiMenuBarSystem", () => {
         const contextMenu = openUiContextMenu(world, editor, [menuItem("copy", "Copy")], 0, 1);
         settle();
         expect(focused()).toBe("menu Copy");
-        settle(...tap(Key.F10));
+        settle(...tapKey(Key.F10));
         expect([entityManager.exists(contextMenu), focused()]).toEqual([false, "File"]);
-        settle(...tap(Key.Escape));
+        settle(...tapKey(Key.Escape));
         expect(focused()).toBe("editor");
     });
 
     test("new items for the open bar menu update it in place: a Redo enabled while the menu is open can be chosen at once", () => {
         const withRedo = (disabled: boolean): UiMenuBarMenu[] => [MENUS[FILE], {label: "Edit", items: [menuItem("edit.undo", "Undo"), menuItem("edit.redo", "Redo", {disabled})]}, MENUS[VIEW]];
-        component(entityManager, bar, UiMenuBar).menus = withRedo(true);
+        componentOf(entityManager, bar, UiMenuBar).menus = withRedo(true);
         settle();
-        settle(...tap(Key.F10));
-        settle(...tap(Key.Right));
-        settle(...tap(Key.Down));
-        settle(...tap(Key.Down));
+        settle(...tapKey(Key.F10));
+        settle(...tapKey(Key.Right));
+        settle(...tapKey(Key.Down));
+        settle(...tapKey(Key.Down));
         const editMenu = openMenu();
-        expect([highlighted(), settle(...tap(Key.Enter))]).toEqual([1, []]);
-        component(entityManager, bar, UiMenuBar).menus = withRedo(false);
+        expect([highlighted(), settle(...tapKey(Key.Enter))]).toEqual([1, []]);
+        componentOf(entityManager, bar, UiMenuBar).menus = withRedo(false);
         settle();
         expect([openMenu(), highlighted(), focused()]).toEqual([editMenu, 1, "menu Undo"]);
-        expect(settle(...tap(Key.Enter))).toEqual(["choose bar edit.redo"]);
+        expect(settle(...tapKey(Key.Enter))).toEqual(["choose bar edit.redo"]);
     });
 
     test("the open bar menu closes when its entry disappears from the bar", () => {
         click(title(VIEW));
         const view = openMenu();
-        component(entityManager, bar, UiMenuBar).menus = [MENUS[FILE], MENUS[EDIT]];
+        componentOf(entityManager, bar, UiMenuBar).menus = [MENUS[FILE], MENUS[EDIT]];
         settle();
         expect([entityManager.exists(view), stateOf().open, stateOf().titles.length]).toEqual([false, NO_ROW_INDEX, 2]);
     });
 
     test("F10 inside an open bar menu closes it and returns focus", () => {
         click(title(FILE));
-        settle(...tap(Key.F10));
+        settle(...tapKey(Key.F10));
         expect([openLabel(), focused()]).toEqual(["none", "editor"]);
     });
 });
