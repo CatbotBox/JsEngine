@@ -3,6 +3,7 @@ import type {Entity, SystemCtor} from "@jsengine/engine/core";
 import {AfterPhysicsSystemGroup} from "@jsengine/engine/physics";
 import {TextColor} from "@jsengine/engine/rendering";
 import {PrefabSpawner, requirePrefab} from "@jsengine/engine/scene";
+import {destroyWithDescendants} from "@jsengine/engine/translation";
 import {formatHudText, UiOffset, UiRect, UiText} from "@jsengine/engine/ui";
 import {GemCountText, MedalPaceText, StatusText} from "./components";
 import {GemPickupSystem, gemTotalOf} from "./gems";
@@ -53,6 +54,7 @@ export class MarbleHudPaceSystem extends System {
 
     onUpdate(): void {
         const config = this.world.resources.get(MarbleConfig), state = this.world.resources.get(MarbleState);
+        if (state.phase === MarblePhase.Title) this.removeLabels();
         if (state.phase !== MarblePhase.Playing && state.phase !== MarblePhase.Won) return;
         if (!this.world.entityManager.exists(this._labels)) {
             const prefab = requirePrefab(config.hudPace.prefab, HUD_PACE_PREFAB_FIELD, MARBLE_CONFIG_FILE);
@@ -65,6 +67,11 @@ export class MarbleHudPaceSystem extends System {
         this._gemsColumn = this._statusEndColumn + config.hudPace.gemsGapColumns;
         this.gemCounts.stream(GEM_ROWS).consume(this.writeGems);
         this.paces.stream(PACE_ROWS).consume(this.writePace);
+    }
+
+    private removeLabels(): void {
+        if (this.world.entityManager.exists(this._labels)) destroyWithDescendants(this.world, commandBufferOf(this.world), this._labels);
+        this._labels = NULL_ENTITY;
     }
 
     private chooseGems(state: MarbleState, config: MarbleConfig): void {
