@@ -1,5 +1,5 @@
 import {beforeEach, describe, expect, test} from "../testing/harness";
-import {consoleErrorsDuring} from "../testing/consoleErrors";
+import {consoleMessagesDuring} from "../testing/consoleCapture";
 import {MemoryPlatform} from "../testing/memoryPlatform";
 import type {Entity} from "../core/entity";
 import type {EntityManager} from "../core/entityManager";
@@ -98,7 +98,7 @@ describe("a world hosted in its own worker", () => {
         const task = hosted(worker);
         worker.fail(new Error("the editor worker failed"));
         await settled();
-        const errors = consoleErrorsDuring(() => {
+        const errors = consoleMessagesDuring("error", () => {
             world.stepSimulation();
             world.stepSimulation();
         });
@@ -160,7 +160,7 @@ describe("the hosted world trigger system", () => {
         world.stepSimulation();
         failing.fail(new Error("the editor worker failed"));
         await settled();
-        consoleErrorsDuring(() => world.stepSimulation());
+        consoleMessagesDuring("error", () => world.stepSimulation());
         world.renderFrame(FRAME_MS);
         expect([task.state, failing.triggers]).toEqual(["failed", 0]);
     });

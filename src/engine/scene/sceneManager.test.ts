@@ -1,3 +1,4 @@
+import {consoleMessagesDuring} from "../testing/consoleCapture";
 import {describe, expect, test} from "../testing/harness";
 import {registerBuiltinImageDecoders} from "../assets/image/builtinDecoders";
 import {MemoryPlatform} from "../testing/memoryPlatform";
@@ -6,8 +7,6 @@ import type {Entity} from "../core";
 import {LocalPosition} from "../translation/localPosition";
 import {Parent} from "../translation/parent";
 import {encodePpm} from "../assets/image/ppm";
-import {consoleOverride} from "../debugging";
-import {originalConsole} from "../debugging/originalConsole";
 import {ComponentSchemaRegistry} from "./componentSchemaRegistry";
 import {registerEngineComponentSchemas} from "./engineComponentSchemas";
 import {EditorOnly} from "./editorOnly";
@@ -95,26 +94,6 @@ function entityNamed(world: World, name: string): Entity {
 
 function persistentEntity(world: World, name: string): Entity {
     return world.entityManager.createEntity(name, [new LocalPosition()]);
-}
-
-function ignore(): void {
-}
-
-function consoleErrorsDuring(action: () => void): string[] {
-    const errors: string[] = [];
-    const methods: Record<string, (...args: unknown[]) => void> = {};
-    for (const key in originalConsole) methods[key] = ignore;
-    methods.error = (...args: unknown[]) => errors.push(args.map(String).join(" "));
-    const recorder = methods as unknown as Console;
-    consoleOverride.removeConsoleEventListener(originalConsole);
-    consoleOverride.addConsoleEventListener(recorder);
-    try {
-        action();
-    } finally {
-        consoleOverride.removeConsoleEventListener(recorder);
-        consoleOverride.addConsoleEventListener(originalConsole);
-    }
-    return errors;
 }
 
 function nextTask(): Promise<void> {
@@ -359,7 +338,7 @@ describe("SceneManager unloading and membership", () => {
         });
         scenes.onLoaded(scene => after.push(scene));
         let third: LoadedScene | undefined;
-        const errors = consoleErrorsDuring(() => {
+        const errors = consoleMessagesDuring("error", () => {
             third = scenes.loadDocument(familyOf("third"), {mode: "additive", path: THIRD_PATH});
         });
         expect(after).toEqual([third]);
