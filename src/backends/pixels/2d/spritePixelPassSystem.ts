@@ -13,6 +13,8 @@ import {AABB_STRIDE, AABB_MIN_X, AABB_MIN_Y, AABB_MIN_Z, AABB_MAX_X, AABB_MAX_Y,
 import {MAT4_FLOATS_SHIFT, MAT4_TRANSLATION_Z} from "../../../engine/math/mat4Layout";
 import {PixelFramebuffer} from "../pixelFramebuffer";
 import {PixelRenderSystemGroup} from "../pixelRenderSystemGroup";
+import {SpriteDrawList} from "./spriteDrawList";
+import type {SpriteBlit} from "./spriteDrawList";
 import {SpritePixelPassSettings} from "./spritePixelPassSettings";
 import {SpritePixelRasterizer, spritePixelsToPx} from "./spritePixelRasterizer";
 import {UiPixelPassSystem} from "../uiPixelPassSystem";
@@ -22,6 +24,7 @@ const CAMERA_SPEC = {camera: Camera, screenSize: ScreenSize, localToWorld: Local
 const CAMERA_DEPTH_EXTENT = 1000;
 const NO_WALKS = 0;
 const NOTHING_DRAWN = 0;
+const UNTRANSLATED_DEPTH = 0;
 
 export class SpritePixelPassSystem extends System {
     public static readonly renderPass: RenderPassKind = "sprites";
@@ -35,6 +38,13 @@ export class SpritePixelPassSystem extends System {
 
     private _rasterizer = new SpritePixelRasterizer();
     private _view = new WorldViewRect();
+    private readonly _drawList = new SpriteDrawList();
+    private _unitPx = 0;
+    private readonly _blitSprite: SpriteBlit = (sprite, xPx, yPx, depth) => {
+        const image = sprite.image, unitPx = this._unitPx;
+        if (image === undefined) return;
+        this._rasterizer.blitSprite(image, xPx, yPx, spritePixelsToPx(image.widthUnits, unitPx), spritePixelsToPx(image.heightUnits, unitPx), depth, sprite.tint, sprite.opacity);
+    };
 
     private _spritesDrawn = NOTHING_DRAWN;
     private _statsWalk = NO_WALKS;
@@ -87,8 +97,8 @@ export class SpritePixelPassSystem extends System {
         const camZMin = -CAMERA_DEPTH_EXTENT, camZMax = CAMERA_DEPTH_EXTENT;
         const unitPx = framebuffer.pixelsPerScreenUnitX;
 
-        const rasterizer = this._rasterizer;
-        rasterizer.beginFrame(framebuffer, settings.toRasterizerConfig());
+        const drawList = this._drawList;
+        drawList.begin();
 
         for (const arch of this._objectQuery.archetypes) {
             const boundsCol = arch.getColumn(this._boundsToken);
@@ -112,17 +122,12 @@ export class SpritePixelPassSystem extends System {
                 if (image === undefined) continue;
 
                 this._spritesDrawn++;
-                rasterizer.blitSprite(
-                    image,
-                    Math.floor((xMin - camXMin) * unitPx),
-                    Math.floor((yMin - camYMin) * unitPx),
-                    spritePixelsToPx(image.widthUnits, unitPx),
-                    spritePixelsToPx(image.heightUnits, unitPx),
-                    l2w !== undefined ? l2w[(row << MAT4_FLOATS_SHIFT) + MAT4_TRANSLATION_Z] : 0,
-                    sprite.tint,
-                    sprite.opacity,
-                );
+                const depth = l2w !== undefined ? l2w[(row << MAT4_FLOATS_SHIFT) + MAT4_TRANSLATION_Z] : UNTRANSLATED_DEPTH;
+                drawList.add(sprite, Math.floor((xMin - camXMin) * unitPx), Math.floor((yMin - camYMin) * unitPx), depth);
             }
         }
+        this._unitPx = unitPx;
+        this._rasterizer.beginFrame(framebuffer, settings.toRasterizerConfig());
+        drawList.blitBackToFront(this._blitSprite);
     }
 }

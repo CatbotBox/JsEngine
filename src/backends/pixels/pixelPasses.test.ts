@@ -30,6 +30,7 @@ const GREEN_RGB = resolveTextColorRgb(TextColor.GREEN, BACKGROUND_RGB);
 const WHITE_RGB = 0xFFFFFF;
 const SPRITE_PIXEL_SIDE_PX = 8;
 const FINE_PIXELS_PER_UNIT = 4;
+const HALF_OPAQUE = 0.5;
 const SETTLE_UPDATES = 2;
 const RED_SHIFT = 16, GREEN_SHIFT = 8;
 
@@ -85,6 +86,16 @@ describe("pixel passes", () => {
         const frame = frameOf(plain);
         expect(frameOf(finerSpriteImage(plain, FINE_PIXELS_PER_UNIT))).toEqual(frame);
         expect(frame.some(channel => channel === CHANNEL_MAX)).toBe(true);
+    });
+
+    test("a translucent sprite shows what lies behind it whichever was made first", () => {
+        const glass = Object.assign(new Sprite(SpriteImage.solid(2, 2, WHITE_RGB)), {opacity: HALF_OPAQUE});
+        const near = [glass, new LocalToWorld(), new LocalPosition(0, 0, -1)];
+        const far = [new Sprite(SpriteImage.solid(2, 2, GREEN_RGB)), new LocalToWorld(), new LocalPosition(0, 0, 0)];
+        const frame = render([near, far]);
+        expect([...frame.rgba]).toEqual([...render([far, near]).rgba]);
+        const blended = rgbAt(frame, SIZE.widthPx / 2, SIZE.heightPx / 2);
+        expect([blended === GREEN_RGB, blended === WHITE_RGB, blended > GREEN_RGB]).toEqual([false, false, true]);
     });
 
     test("a world sprite pixel is a square block half a screen unit tall, centred on its position", () => {
