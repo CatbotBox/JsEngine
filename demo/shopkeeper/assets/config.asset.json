@@ -123,6 +123,7 @@
       "evening": "HintText",
       "upgrades": "HintText",
       "title": "HintText",
+      "titleWithoutQuit": "HintText",
       "pause": "HintText",
       "howToPlay": "HintText",
       "settings": "HintText",
@@ -961,6 +962,11 @@
       "title": {
         "keys": "Up/Down: choose   Left/Right: difficulty\nEnter: select   Esc: quit",
         "pad": "D-PAD U/D: choose   D-PAD L/R: difficulty\nSOUTH: select   EAST: quit",
+        "touch": "Tap < or > to change the difficulty\nTap a button to choose"
+      },
+      "titleWithoutQuit": {
+        "keys": "Up/Down: choose   Left/Right: difficulty\nEnter: select",
+        "pad": "D-PAD U/D: choose   D-PAD L/R: difficulty\nSOUTH: select",
         "touch": "Tap < or > to change the difficulty\nTap a button to choose"
       },
       "pause": {

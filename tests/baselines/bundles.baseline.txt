@@ -13908,7 +13908,7 @@ demo/marble web gpu worker: 729 modules, 950721 bytes minified
   src/hosts/web/worldWorker.ts
   src/hosts/web/worldWorkerPlatform.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/shopkeeper terminal cells main: 566 modules, 627367 bytes minified
+demo/shopkeeper terminal cells main: 568 modules, 630853 bytes minified
   demo/shopkeeper/generated/config.ts
   demo/shopkeeper/generated/game.ts
   demo/shopkeeper/generated/inputActions.ts
@@ -13939,6 +13939,7 @@ demo/shopkeeper terminal cells main: 566 modules, 627367 bytes minified
   demo/shopkeeper/scripts/menuInput.ts
   demo/shopkeeper/scripts/menuPage.ts
   demo/shopkeeper/scripts/pauseMenu.ts
+  demo/shopkeeper/scripts/quitting.ts
   demo/shopkeeper/scripts/runOptions.ts
   demo/shopkeeper/scripts/runRequests.ts
   demo/shopkeeper/scripts/salePopup.ts
@@ -14086,6 +14087,7 @@ demo/shopkeeper terminal cells main: 566 modules, 627367 bytes minified
   src/engine/debugging/table.ts
   src/engine/hostCommands/hostCommandBatch.ts
   src/engine/hostCommands/hostCommandPlaybackGroup.ts
+  src/engine/hostCommands/hostCommandReader.ts
   src/engine/hostCommands/hostCommands.ts
   src/engine/hostWindow/hostWindow.ts
   src/engine/hostWindow/hostWindowCommands.ts
@@ -14549,7 +14551,7 @@ demo/shopkeeper web cells page: 67 modules, 82215 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/shopkeeper web cells worker: 560 modules, 626750 bytes minified
+demo/shopkeeper web cells worker: 562 modules, 630232 bytes minified
   demo/shopkeeper/generated/config.ts
   demo/shopkeeper/generated/game.ts
   demo/shopkeeper/generated/inputActions.ts
@@ -14580,6 +14582,7 @@ demo/shopkeeper web cells worker: 560 modules, 626750 bytes minified
   demo/shopkeeper/scripts/menuInput.ts
   demo/shopkeeper/scripts/menuPage.ts
   demo/shopkeeper/scripts/pauseMenu.ts
+  demo/shopkeeper/scripts/quitting.ts
   demo/shopkeeper/scripts/runOptions.ts
   demo/shopkeeper/scripts/runRequests.ts
   demo/shopkeeper/scripts/salePopup.ts
@@ -14725,6 +14728,7 @@ demo/shopkeeper web cells worker: 560 modules, 626750 bytes minified
   src/engine/datatypes/ringQueue.ts
   src/engine/hostCommands/hostCommandBatch.ts
   src/engine/hostCommands/hostCommandPlaybackGroup.ts
+  src/engine/hostCommands/hostCommandReader.ts
   src/engine/hostCommands/hostCommands.ts
   src/engine/hostWindow/hostWindow.ts
   src/engine/hostWindow/hostWindowCommands.ts
@@ -15178,7 +15182,7 @@ demo/shopkeeper web pixels page: 67 modules, 75723 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/shopkeeper web pixels worker: 579 modules, 643379 bytes minified
+demo/shopkeeper web pixels worker: 581 modules, 646865 bytes minified
   demo/shopkeeper/generated/config.ts
   demo/shopkeeper/generated/game.ts
   demo/shopkeeper/generated/inputActions.ts
@@ -15209,6 +15213,7 @@ demo/shopkeeper web pixels worker: 579 modules, 643379 bytes minified
   demo/shopkeeper/scripts/menuInput.ts
   demo/shopkeeper/scripts/menuPage.ts
   demo/shopkeeper/scripts/pauseMenu.ts
+  demo/shopkeeper/scripts/quitting.ts
   demo/shopkeeper/scripts/runOptions.ts
   demo/shopkeeper/scripts/runRequests.ts
   demo/shopkeeper/scripts/salePopup.ts
@@ -15366,6 +15371,7 @@ demo/shopkeeper web pixels worker: 579 modules, 643379 bytes minified
   src/engine/datatypes/ringQueue.ts
   src/engine/hostCommands/hostCommandBatch.ts
   src/engine/hostCommands/hostCommandPlaybackGroup.ts
+  src/engine/hostCommands/hostCommandReader.ts
   src/engine/hostCommands/hostCommands.ts
   src/engine/hostWindow/hostWindow.ts
   src/engine/hostWindow/hostWindowCommands.ts
@@ -15827,7 +15833,7 @@ demo/shopkeeper web gpu page: 68 modules, 77396 bytes minified
   src/hosts/web/worldPage.ts
   src/hosts/web/worldWorkerPage.ts
   src/hosts/web/worldWorkerProtocol.ts
-demo/shopkeeper web gpu worker: 637 modules, 737671 bytes minified
+demo/shopkeeper web gpu worker: 639 modules, 741157 bytes minified
   demo/shopkeeper/generated/config.ts
   demo/shopkeeper/generated/game.ts
   demo/shopkeeper/generated/inputActions.ts
@@ -15858,6 +15864,7 @@ demo/shopkeeper web gpu worker: 637 modules, 737671 bytes minified
   demo/shopkeeper/scripts/menuInput.ts
   demo/shopkeeper/scripts/menuPage.ts
   demo/shopkeeper/scripts/pauseMenu.ts
+  demo/shopkeeper/scripts/quitting.ts
   demo/shopkeeper/scripts/runOptions.ts
   demo/shopkeeper/scripts/runRequests.ts
   demo/shopkeeper/scripts/salePopup.ts
@@ -16060,6 +16067,7 @@ demo/shopkeeper web gpu worker: 637 modules, 737671 bytes minified
   src/engine/datatypes/ringQueue.ts
   src/engine/hostCommands/hostCommandBatch.ts
   src/engine/hostCommands/hostCommandPlaybackGroup.ts
+  src/engine/hostCommands/hostCommandReader.ts
   src/engine/hostCommands/hostCommands.ts
   src/engine/hostWindow/hostWindow.ts
   src/engine/hostWindow/hostWindowCommands.ts
