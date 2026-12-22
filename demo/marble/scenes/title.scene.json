@@ -611,9 +611,7 @@
             "palette": 0
           },
           "border": "double",
-          "borderColor": {
-            "palette": 11
-          }
+          "borderColor": "#5a6aa0"
         },
         "UiFocusScope": {},
         "LevelSelect": {
@@ -621,9 +619,14 @@
           "focusPlaced": false
         },
         "GlassPanel": {
-          "fillOpacity": 0.85,
-          "outlinePx": 2,
-          "cornerRadius": 1
+          "fillOpacity": 0,
+          "outlinePx": 0,
+          "cornerRadius": 0
+        },
+        "WindowLayout": {
+          "paddingX": 0,
+          "paddingY": 0,
+          "gap": 0.75
         }
       }
     },
@@ -639,6 +642,9 @@
           "direction": "column",
           "gap": 0,
           "align": "center"
+        },
+        "LookPart": {
+          "look": "Terminal"
         }
       }
     },
@@ -652,9 +658,7 @@
         },
         "UiText": {
           "text": "M A R B L E   M A Z E",
-          "foreground": {
-            "palette": 14
-          },
+          "foreground": "#ffcf6b",
           "alignX": "center"
         },
         "UiScale": {
@@ -672,10 +676,87 @@
         },
         "UiText": {
           "text": "Tilt the board. Roll the marble home.",
-          "foreground": {
-            "palette": 7
-          },
+          "foreground": "#93a0c0",
           "alignX": "center"
+        }
+      }
+    },
+    {
+      "id": 97,
+      "name": "titleLogo",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 16
+        },
+        "LookPart": {
+          "look": "Window"
+        },
+        "TitlePageBody": {
+          "page": "Front"
+        },
+        "UiLayout": {
+          "direction": "column",
+          "gap": 0.1,
+          "justify": "start",
+          "align": "center"
+        }
+      }
+    },
+    {
+      "id": 98,
+      "name": "titleWordmark",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 97
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 48,
+          "heightMode": "fixed",
+          "height": 5.14
+        },
+        "UiImage": {
+          "image": null,
+          "tint": "#ffffff",
+          "opacity": 1,
+          "fit": "stretch"
+        },
+        "UiPicture": {
+          "picture": "Wordmark",
+          "columns": 48
+        }
+      }
+    },
+    {
+      "id": 99,
+      "name": "titleLogoTagline",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 97
+        },
+        "UiText": {
+          "text": "Tilt the board. Roll the marble home.",
+          "foreground": "#eef2fb",
+          "alignX": "center"
+        },
+        "UiLayout": {
+          "paddingLeft": 2,
+          "paddingRight": 2,
+          "paddingTop": 0.25,
+          "paddingBottom": 0.25
+        },
+        "UiBox": {
+          "background": "default",
+          "border": "none",
+          "borderColor": "#5a6aa0"
+        },
+        "GlassPanel": {
+          "fillOpacity": 0.82,
+          "outlinePx": 0,
+          "cornerRadius": 1
         }
       }
     },
@@ -714,6 +795,20 @@
         },
         "TitlePageBody": {
           "page": "Front"
+        },
+        "UiBox": {
+          "borderColor": "#5a6aa0"
+        },
+        "GlassPanel": {
+          "fillOpacity": 0.88,
+          "outlinePx": 1,
+          "cornerRadius": 1.5
+        },
+        "WindowLayout": {
+          "width": 40,
+          "gap": 0.6,
+          "paddingX": 2,
+          "paddingY": 1
         }
       }
     },
@@ -729,6 +824,12 @@
           "direction": "column",
           "gap": 0,
           "align": "center"
+        },
+        "UiScale": {
+          "scale": 1.25
+        },
+        "WindowLayout": {
+          "gap": 0.2
         }
       }
     },
@@ -754,6 +855,9 @@
         "UiSize": {
           "widthMode": "fixed",
           "width": 16
+        },
+        "WindowLayout": {
+          "width": 26
         }
       }
     },
@@ -779,6 +883,9 @@
         "UiSize": {
           "widthMode": "fixed",
           "width": 16
+        },
+        "WindowLayout": {
+          "width": 26
         }
       }
     },
@@ -804,6 +911,9 @@
         "UiSize": {
           "widthMode": "fixed",
           "width": 16
+        },
+        "WindowLayout": {
+          "width": 26
         }
       }
     },
@@ -829,6 +939,9 @@
         "UiSize": {
           "widthMode": "fixed",
           "width": 16
+        },
+        "WindowLayout": {
+          "width": 26
         }
       }
     },
@@ -854,6 +967,9 @@
         "UiSize": {
           "widthMode": "fixed",
           "width": 16
+        },
+        "WindowLayout": {
+          "width": 26
         }
       }
     },
@@ -879,6 +995,9 @@
         "UiSize": {
           "widthMode": "fixed",
           "width": 16
+        },
+        "WindowLayout": {
+          "width": 26
         }
       }
     },
@@ -905,7 +1024,10 @@
           "widthMode": "fixed",
           "width": 16
         },
-        "ShownWhenComplete": {}
+        "ShownWhenComplete": {},
+        "WindowLayout": {
+          "width": 26
+        }
       }
     },
     {
@@ -918,9 +1040,7 @@
         },
         "UiText": {
           "text": "",
-          "foreground": {
-            "palette": 7
-          },
+          "foreground": "#93a0c0",
           "alignX": "center"
         },
         "FrontDetailText": {}
@@ -936,13 +1056,14 @@
         },
         "UiText": {
           "text": "Arrows: choose   Enter: select   Esc: quit",
-          "foreground": {
-            "palette": 8
-          },
+          "foreground": "#6f7ca0",
           "alignX": "center"
         },
         "ControlHint": {
           "hint": "Title"
+        },
+        "UiScale": {
+          "scale": 0.85
         }
       }
     },
@@ -965,6 +1086,198 @@
         },
         "TitlePageBody": {
           "page": "Levels"
+        },
+        "UiBox": {
+          "borderColor": "#5a6aa0"
+        },
+        "GlassPanel": {
+          "fillOpacity": 0.88,
+          "outlinePx": 1,
+          "cornerRadius": 1.5
+        },
+        "UiScale": {
+          "scale": 1.125
+        },
+        "WindowLayout": {
+          "width": 67,
+          "gap": 0.6,
+          "paddingX": 2.5,
+          "paddingY": 1
+        }
+      }
+    },
+    {
+      "id": 100,
+      "name": "worldTabs",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 93
+        },
+        "LookPart": {
+          "look": "Window"
+        },
+        "UiLayout": {
+          "direction": "row",
+          "gap": 1,
+          "justify": "start",
+          "align": "center"
+        }
+      }
+    },
+    {
+      "id": 101,
+      "name": "worldTab1",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 100
+        },
+        "UiText": {
+          "text": "",
+          "foreground": "#93a0c0",
+          "alignX": "center"
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 11
+        },
+        "UiLayout": {
+          "paddingTop": 0.25,
+          "paddingBottom": 0.25
+        },
+        "UiBox": {
+          "background": "#18233f",
+          "hoveredBackground": "#26345c",
+          "cornerRadius": 0.75
+        },
+        "UiInteractable": {
+          "click": true,
+          "press": false,
+          "wheel": false,
+          "drag": false,
+          "keys": false,
+          "disabled": false
+        },
+        "WorldTab": {
+          "setIndex": 0
+        }
+      }
+    },
+    {
+      "id": 102,
+      "name": "worldTab2",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 100
+        },
+        "UiText": {
+          "text": "",
+          "foreground": "#93a0c0",
+          "alignX": "center"
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 11
+        },
+        "UiLayout": {
+          "paddingTop": 0.25,
+          "paddingBottom": 0.25
+        },
+        "UiBox": {
+          "background": "#18233f",
+          "hoveredBackground": "#26345c",
+          "cornerRadius": 0.75
+        },
+        "UiInteractable": {
+          "click": true,
+          "press": false,
+          "wheel": false,
+          "drag": false,
+          "keys": false,
+          "disabled": false
+        },
+        "WorldTab": {
+          "setIndex": 1
+        }
+      }
+    },
+    {
+      "id": 103,
+      "name": "worldTab3",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 100
+        },
+        "UiText": {
+          "text": "",
+          "foreground": "#93a0c0",
+          "alignX": "center"
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 11
+        },
+        "UiLayout": {
+          "paddingTop": 0.25,
+          "paddingBottom": 0.25
+        },
+        "UiBox": {
+          "background": "#18233f",
+          "hoveredBackground": "#26345c",
+          "cornerRadius": 0.75
+        },
+        "UiInteractable": {
+          "click": true,
+          "press": false,
+          "wheel": false,
+          "drag": false,
+          "keys": false,
+          "disabled": false
+        },
+        "WorldTab": {
+          "setIndex": 2
+        }
+      }
+    },
+    {
+      "id": 104,
+      "name": "worldTab4",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 100
+        },
+        "UiText": {
+          "text": "",
+          "foreground": "#93a0c0",
+          "alignX": "center"
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 11
+        },
+        "UiLayout": {
+          "paddingTop": 0.25,
+          "paddingBottom": 0.25
+        },
+        "UiBox": {
+          "background": "#18233f",
+          "hoveredBackground": "#26345c",
+          "cornerRadius": 0.75
+        },
+        "UiInteractable": {
+          "click": true,
+          "press": false,
+          "wheel": false,
+          "drag": false,
+          "keys": false,
+          "disabled": false
+        },
+        "WorldTab": {
+          "setIndex": 3
         }
       }
     },
@@ -980,6 +1293,9 @@
           "direction": "column",
           "gap": 0,
           "align": "start"
+        },
+        "WindowLayout": {
+          "gap": 0.15
         }
       }
     },
@@ -1007,9 +1323,7 @@
         },
         "UiText": {
           "text": "< World 1 >",
-          "foreground": {
-            "palette": 8
-          },
+          "foreground": "#6f7ca0",
           "alignX": "start"
         },
         "UiSize": {
@@ -1027,7 +1341,35 @@
           "keys": false,
           "disabled": false
         },
-        "LevelSetHeading": {}
+        "LevelSetHeading": {},
+        "LookPart": {
+          "look": "Terminal"
+        }
+      }
+    },
+    {
+      "id": 105,
+      "name": "headerName",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 21
+        },
+        "LookPart": {
+          "look": "Window"
+        },
+        "UiText": {
+          "text": "LEVEL",
+          "foreground": "#6f7ca0",
+          "alignX": "start"
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 23
+        },
+        "UiLayout": {
+          "paddingLeft": 1
+        }
       }
     },
     {
@@ -1040,9 +1382,7 @@
         },
         "UiText": {
           "text": "BEST",
-          "foreground": {
-            "palette": 8
-          },
+          "foreground": "#6f7ca0",
           "alignX": "end"
         },
         "UiSize": {
@@ -1061,9 +1401,7 @@
         },
         "UiText": {
           "text": "FALLS",
-          "foreground": {
-            "palette": 8
-          },
+          "foreground": "#6f7ca0",
           "alignX": "end"
         },
         "UiSize": {
@@ -1082,9 +1420,7 @@
         },
         "UiText": {
           "text": "GEMS",
-          "foreground": {
-            "palette": 8
-          },
+          "foreground": "#6f7ca0",
           "alignX": "end"
         },
         "UiSize": {
@@ -1103,9 +1439,7 @@
         },
         "UiText": {
           "text": "MEDAL",
-          "foreground": {
-            "palette": 8
-          },
+          "foreground": "#6f7ca0",
           "alignX": "start"
         },
         "UiSize": {
@@ -1126,6 +1460,14 @@
           "direction": "row",
           "gap": 2,
           "align": "center"
+        },
+        "MenuRow": {},
+        "UiSize": {
+          "heightMode": "fixed",
+          "height": 1
+        },
+        "WindowLayout": {
+          "height": 1.5
         }
       }
     },
@@ -1154,6 +1496,9 @@
         },
         "LevelSlot": {
           "slot": 0
+        },
+        "WindowLayout": {
+          "width": 23
         }
       }
     },
@@ -1167,9 +1512,7 @@
         },
         "UiText": {
           "text": "",
-          "foreground": {
-            "palette": 15
-          },
+          "foreground": "#eef2fb",
           "alignX": "end"
         },
         "UiSize": {
@@ -1195,9 +1538,7 @@
         },
         "UiText": {
           "text": "",
-          "foreground": {
-            "palette": 15
-          },
+          "foreground": "#eef2fb",
           "alignX": "end"
         },
         "UiSize": {
@@ -1223,9 +1564,7 @@
         },
         "UiText": {
           "text": "",
-          "foreground": {
-            "palette": 15
-          },
+          "foreground": "#eef2fb",
           "alignX": "end"
         },
         "UiSize": {
@@ -1251,14 +1590,51 @@
         },
         "UiText": {
           "text": "",
-          "foreground": {
-            "palette": 15
-          },
+          "foreground": "#eef2fb",
           "alignX": "start"
         },
         "UiSize": {
           "widthMode": "fixed",
           "width": 7
+        },
+        "LevelCell": {
+          "levelIndex": 0,
+          "column": "BestMedal"
+        },
+        "LevelSlot": {
+          "slot": 0
+        },
+        "LookPart": {
+          "look": "Terminal"
+        }
+      }
+    },
+    {
+      "id": 106,
+      "name": "level1Award",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 27
+        },
+        "LookPart": {
+          "look": "Window"
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 2.5,
+          "heightMode": "fixed",
+          "height": 1.25
+        },
+        "UiImage": {
+          "image": null,
+          "tint": "#ffffff",
+          "opacity": 1,
+          "fit": "stretch"
+        },
+        "UiPicture": {
+          "picture": "EmptyMedal",
+          "columns": 2.5
         },
         "LevelCell": {
           "levelIndex": 0,
@@ -1281,6 +1657,14 @@
           "direction": "row",
           "gap": 2,
           "align": "center"
+        },
+        "MenuRow": {},
+        "UiSize": {
+          "heightMode": "fixed",
+          "height": 1
+        },
+        "WindowLayout": {
+          "height": 1.5
         }
       }
     },
@@ -1309,6 +1693,9 @@
         },
         "LevelSlot": {
           "slot": 1
+        },
+        "WindowLayout": {
+          "width": 23
         }
       }
     },
@@ -1322,9 +1709,7 @@
         },
         "UiText": {
           "text": "",
-          "foreground": {
-            "palette": 15
-          },
+          "foreground": "#eef2fb",
           "alignX": "end"
         },
         "UiSize": {
@@ -1350,9 +1735,7 @@
         },
         "UiText": {
           "text": "",
-          "foreground": {
-            "palette": 15
-          },
+          "foreground": "#eef2fb",
           "alignX": "end"
         },
         "UiSize": {
@@ -1378,9 +1761,7 @@
         },
         "UiText": {
           "text": "",
-          "foreground": {
-            "palette": 15
-          },
+          "foreground": "#eef2fb",
           "alignX": "end"
         },
         "UiSize": {
@@ -1406,14 +1787,51 @@
         },
         "UiText": {
           "text": "",
-          "foreground": {
-            "palette": 15
-          },
+          "foreground": "#eef2fb",
           "alignX": "start"
         },
         "UiSize": {
           "widthMode": "fixed",
           "width": 7
+        },
+        "LevelCell": {
+          "levelIndex": 1,
+          "column": "BestMedal"
+        },
+        "LevelSlot": {
+          "slot": 1
+        },
+        "LookPart": {
+          "look": "Terminal"
+        }
+      }
+    },
+    {
+      "id": 107,
+      "name": "level2Award",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 33
+        },
+        "LookPart": {
+          "look": "Window"
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 2.5,
+          "heightMode": "fixed",
+          "height": 1.25
+        },
+        "UiImage": {
+          "image": null,
+          "tint": "#ffffff",
+          "opacity": 1,
+          "fit": "stretch"
+        },
+        "UiPicture": {
+          "picture": "EmptyMedal",
+          "columns": 2.5
         },
         "LevelCell": {
           "levelIndex": 1,
@@ -1436,6 +1854,14 @@
           "direction": "row",
           "gap": 2,
           "align": "center"
+        },
+        "MenuRow": {},
+        "UiSize": {
+          "heightMode": "fixed",
+          "height": 1
+        },
+        "WindowLayout": {
+          "height": 1.5
         }
       }
     },
@@ -1464,6 +1890,9 @@
         },
         "LevelSlot": {
           "slot": 2
+        },
+        "WindowLayout": {
+          "width": 23
         }
       }
     },
@@ -1477,9 +1906,7 @@
         },
         "UiText": {
           "text": "",
-          "foreground": {
-            "palette": 15
-          },
+          "foreground": "#eef2fb",
           "alignX": "end"
         },
         "UiSize": {
@@ -1505,9 +1932,7 @@
         },
         "UiText": {
           "text": "",
-          "foreground": {
-            "palette": 15
-          },
+          "foreground": "#eef2fb",
           "alignX": "end"
         },
         "UiSize": {
@@ -1533,9 +1958,7 @@
         },
         "UiText": {
           "text": "",
-          "foreground": {
-            "palette": 15
-          },
+          "foreground": "#eef2fb",
           "alignX": "end"
         },
         "UiSize": {
@@ -1561,14 +1984,51 @@
         },
         "UiText": {
           "text": "",
-          "foreground": {
-            "palette": 15
-          },
+          "foreground": "#eef2fb",
           "alignX": "start"
         },
         "UiSize": {
           "widthMode": "fixed",
           "width": 7
+        },
+        "LevelCell": {
+          "levelIndex": 2,
+          "column": "BestMedal"
+        },
+        "LevelSlot": {
+          "slot": 2
+        },
+        "LookPart": {
+          "look": "Terminal"
+        }
+      }
+    },
+    {
+      "id": 108,
+      "name": "level3Award",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 39
+        },
+        "LookPart": {
+          "look": "Window"
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 2.5,
+          "heightMode": "fixed",
+          "height": 1.25
+        },
+        "UiImage": {
+          "image": null,
+          "tint": "#ffffff",
+          "opacity": 1,
+          "fit": "stretch"
+        },
+        "UiPicture": {
+          "picture": "EmptyMedal",
+          "columns": 2.5
         },
         "LevelCell": {
           "levelIndex": 2,
@@ -1591,6 +2051,14 @@
           "direction": "row",
           "gap": 2,
           "align": "center"
+        },
+        "MenuRow": {},
+        "UiSize": {
+          "heightMode": "fixed",
+          "height": 1
+        },
+        "WindowLayout": {
+          "height": 1.5
         }
       }
     },
@@ -1619,6 +2087,9 @@
         },
         "LevelSlot": {
           "slot": 3
+        },
+        "WindowLayout": {
+          "width": 23
         }
       }
     },
@@ -1632,9 +2103,7 @@
         },
         "UiText": {
           "text": "",
-          "foreground": {
-            "palette": 15
-          },
+          "foreground": "#eef2fb",
           "alignX": "end"
         },
         "UiSize": {
@@ -1660,9 +2129,7 @@
         },
         "UiText": {
           "text": "",
-          "foreground": {
-            "palette": 15
-          },
+          "foreground": "#eef2fb",
           "alignX": "end"
         },
         "UiSize": {
@@ -1688,9 +2155,7 @@
         },
         "UiText": {
           "text": "",
-          "foreground": {
-            "palette": 15
-          },
+          "foreground": "#eef2fb",
           "alignX": "end"
         },
         "UiSize": {
@@ -1716,14 +2181,51 @@
         },
         "UiText": {
           "text": "",
-          "foreground": {
-            "palette": 15
-          },
+          "foreground": "#eef2fb",
           "alignX": "start"
         },
         "UiSize": {
           "widthMode": "fixed",
           "width": 7
+        },
+        "LevelCell": {
+          "levelIndex": 3,
+          "column": "BestMedal"
+        },
+        "LevelSlot": {
+          "slot": 3
+        },
+        "LookPart": {
+          "look": "Terminal"
+        }
+      }
+    },
+    {
+      "id": 109,
+      "name": "level4Award",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 45
+        },
+        "LookPart": {
+          "look": "Window"
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 2.5,
+          "heightMode": "fixed",
+          "height": 1.25
+        },
+        "UiImage": {
+          "image": null,
+          "tint": "#ffffff",
+          "opacity": 1,
+          "fit": "stretch"
+        },
+        "UiPicture": {
+          "picture": "EmptyMedal",
+          "columns": 2.5
         },
         "LevelCell": {
           "levelIndex": 3,
@@ -1746,6 +2248,14 @@
           "direction": "row",
           "gap": 2,
           "align": "center"
+        },
+        "MenuRow": {},
+        "UiSize": {
+          "heightMode": "fixed",
+          "height": 1
+        },
+        "WindowLayout": {
+          "height": 1.5
         }
       }
     },
@@ -1774,6 +2284,9 @@
         },
         "LevelSlot": {
           "slot": 4
+        },
+        "WindowLayout": {
+          "width": 23
         }
       }
     },
@@ -1787,9 +2300,7 @@
         },
         "UiText": {
           "text": "",
-          "foreground": {
-            "palette": 15
-          },
+          "foreground": "#eef2fb",
           "alignX": "end"
         },
         "UiSize": {
@@ -1815,9 +2326,7 @@
         },
         "UiText": {
           "text": "",
-          "foreground": {
-            "palette": 15
-          },
+          "foreground": "#eef2fb",
           "alignX": "end"
         },
         "UiSize": {
@@ -1843,9 +2352,7 @@
         },
         "UiText": {
           "text": "",
-          "foreground": {
-            "palette": 15
-          },
+          "foreground": "#eef2fb",
           "alignX": "end"
         },
         "UiSize": {
@@ -1871,14 +2378,51 @@
         },
         "UiText": {
           "text": "",
-          "foreground": {
-            "palette": 15
-          },
+          "foreground": "#eef2fb",
           "alignX": "start"
         },
         "UiSize": {
           "widthMode": "fixed",
           "width": 7
+        },
+        "LevelCell": {
+          "levelIndex": 4,
+          "column": "BestMedal"
+        },
+        "LevelSlot": {
+          "slot": 4
+        },
+        "LookPart": {
+          "look": "Terminal"
+        }
+      }
+    },
+    {
+      "id": 110,
+      "name": "level5Award",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 51
+        },
+        "LookPart": {
+          "look": "Window"
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 2.5,
+          "heightMode": "fixed",
+          "height": 1.25
+        },
+        "UiImage": {
+          "image": null,
+          "tint": "#ffffff",
+          "opacity": 1,
+          "fit": "stretch"
+        },
+        "UiPicture": {
+          "picture": "EmptyMedal",
+          "columns": 2.5
         },
         "LevelCell": {
           "levelIndex": 4,
@@ -1901,6 +2445,14 @@
           "direction": "row",
           "gap": 2,
           "align": "center"
+        },
+        "MenuRow": {},
+        "UiSize": {
+          "heightMode": "fixed",
+          "height": 1
+        },
+        "WindowLayout": {
+          "height": 1.5
         }
       }
     },
@@ -1929,6 +2481,9 @@
         },
         "LevelSlot": {
           "slot": 5
+        },
+        "WindowLayout": {
+          "width": 23
         }
       }
     },
@@ -1942,9 +2497,7 @@
         },
         "UiText": {
           "text": "",
-          "foreground": {
-            "palette": 15
-          },
+          "foreground": "#eef2fb",
           "alignX": "end"
         },
         "UiSize": {
@@ -1970,9 +2523,7 @@
         },
         "UiText": {
           "text": "",
-          "foreground": {
-            "palette": 15
-          },
+          "foreground": "#eef2fb",
           "alignX": "end"
         },
         "UiSize": {
@@ -1998,9 +2549,7 @@
         },
         "UiText": {
           "text": "",
-          "foreground": {
-            "palette": 15
-          },
+          "foreground": "#eef2fb",
           "alignX": "end"
         },
         "UiSize": {
@@ -2026,14 +2575,51 @@
         },
         "UiText": {
           "text": "",
-          "foreground": {
-            "palette": 15
-          },
+          "foreground": "#eef2fb",
           "alignX": "start"
         },
         "UiSize": {
           "widthMode": "fixed",
           "width": 7
+        },
+        "LevelCell": {
+          "levelIndex": 5,
+          "column": "BestMedal"
+        },
+        "LevelSlot": {
+          "slot": 5
+        },
+        "LookPart": {
+          "look": "Terminal"
+        }
+      }
+    },
+    {
+      "id": 111,
+      "name": "level6Award",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 57
+        },
+        "LookPart": {
+          "look": "Window"
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 2.5,
+          "heightMode": "fixed",
+          "height": 1.25
+        },
+        "UiImage": {
+          "image": null,
+          "tint": "#ffffff",
+          "opacity": 1,
+          "fit": "stretch"
+        },
+        "UiPicture": {
+          "picture": "EmptyMedal",
+          "columns": 2.5
         },
         "LevelCell": {
           "levelIndex": 5,
@@ -2056,6 +2642,14 @@
           "direction": "row",
           "gap": 2,
           "align": "center"
+        },
+        "MenuRow": {},
+        "UiSize": {
+          "heightMode": "fixed",
+          "height": 1
+        },
+        "WindowLayout": {
+          "height": 1.5
         }
       }
     },
@@ -2084,6 +2678,9 @@
         },
         "LevelSlot": {
           "slot": 6
+        },
+        "WindowLayout": {
+          "width": 23
         }
       }
     },
@@ -2097,9 +2694,7 @@
         },
         "UiText": {
           "text": "",
-          "foreground": {
-            "palette": 15
-          },
+          "foreground": "#eef2fb",
           "alignX": "end"
         },
         "UiSize": {
@@ -2125,9 +2720,7 @@
         },
         "UiText": {
           "text": "",
-          "foreground": {
-            "palette": 15
-          },
+          "foreground": "#eef2fb",
           "alignX": "end"
         },
         "UiSize": {
@@ -2153,9 +2746,7 @@
         },
         "UiText": {
           "text": "",
-          "foreground": {
-            "palette": 15
-          },
+          "foreground": "#eef2fb",
           "alignX": "end"
         },
         "UiSize": {
@@ -2181,14 +2772,51 @@
         },
         "UiText": {
           "text": "",
-          "foreground": {
-            "palette": 15
-          },
+          "foreground": "#eef2fb",
           "alignX": "start"
         },
         "UiSize": {
           "widthMode": "fixed",
           "width": 7
+        },
+        "LevelCell": {
+          "levelIndex": 6,
+          "column": "BestMedal"
+        },
+        "LevelSlot": {
+          "slot": 6
+        },
+        "LookPart": {
+          "look": "Terminal"
+        }
+      }
+    },
+    {
+      "id": 112,
+      "name": "level7Award",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 63
+        },
+        "LookPart": {
+          "look": "Window"
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 2.5,
+          "heightMode": "fixed",
+          "height": 1.25
+        },
+        "UiImage": {
+          "image": null,
+          "tint": "#ffffff",
+          "opacity": 1,
+          "fit": "stretch"
+        },
+        "UiPicture": {
+          "picture": "EmptyMedal",
+          "columns": 2.5
         },
         "LevelCell": {
           "levelIndex": 6,
@@ -2211,6 +2839,14 @@
           "direction": "row",
           "gap": 2,
           "align": "center"
+        },
+        "MenuRow": {},
+        "UiSize": {
+          "heightMode": "fixed",
+          "height": 1
+        },
+        "WindowLayout": {
+          "height": 1.5
         }
       }
     },
@@ -2239,6 +2875,9 @@
         },
         "LevelSlot": {
           "slot": 7
+        },
+        "WindowLayout": {
+          "width": 23
         }
       }
     },
@@ -2252,9 +2891,7 @@
         },
         "UiText": {
           "text": "",
-          "foreground": {
-            "palette": 15
-          },
+          "foreground": "#eef2fb",
           "alignX": "end"
         },
         "UiSize": {
@@ -2280,9 +2917,7 @@
         },
         "UiText": {
           "text": "",
-          "foreground": {
-            "palette": 15
-          },
+          "foreground": "#eef2fb",
           "alignX": "end"
         },
         "UiSize": {
@@ -2308,9 +2943,7 @@
         },
         "UiText": {
           "text": "",
-          "foreground": {
-            "palette": 15
-          },
+          "foreground": "#eef2fb",
           "alignX": "end"
         },
         "UiSize": {
@@ -2336,14 +2969,51 @@
         },
         "UiText": {
           "text": "",
-          "foreground": {
-            "palette": 15
-          },
+          "foreground": "#eef2fb",
           "alignX": "start"
         },
         "UiSize": {
           "widthMode": "fixed",
           "width": 7
+        },
+        "LevelCell": {
+          "levelIndex": 7,
+          "column": "BestMedal"
+        },
+        "LevelSlot": {
+          "slot": 7
+        },
+        "LookPart": {
+          "look": "Terminal"
+        }
+      }
+    },
+    {
+      "id": 113,
+      "name": "level8Award",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 69
+        },
+        "LookPart": {
+          "look": "Window"
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 2.5,
+          "heightMode": "fixed",
+          "height": 1.25
+        },
+        "UiImage": {
+          "image": null,
+          "tint": "#ffffff",
+          "opacity": 1,
+          "fit": "stretch"
+        },
+        "UiPicture": {
+          "picture": "EmptyMedal",
+          "columns": 2.5
         },
         "LevelCell": {
           "levelIndex": 7,
@@ -2364,16 +3034,17 @@
         },
         "UiText": {
           "text": "",
-          "foreground": {
-            "palette": 13
-          },
+          "foreground": "#ff86e2",
           "alignX": "center"
         },
         "UiSize": {
           "widthMode": "fixed",
           "width": 50
         },
-        "GemTotalText": {}
+        "GemTotalText": {},
+        "WindowLayout": {
+          "width": 55
+        }
       }
     },
     {
@@ -2386,9 +3057,7 @@
         },
         "UiText": {
           "text": "",
-          "foreground": {
-            "palette": 7
-          },
+          "foreground": "#eef2fb",
           "alignX": "center"
         },
         "LevelDetailText": {}
@@ -2429,9 +3098,7 @@
         },
         "UiText": {
           "text": "Arrows: choose   Left/Right: world   Esc: back",
-          "foreground": {
-            "palette": 8
-          },
+          "foreground": "#6f7ca0",
           "alignX": "center"
         },
         "ControlHint": {
@@ -2449,15 +3116,29 @@
         },
         "UiText": {
           "text": "",
-          "foreground": {
-            "palette": 7
-          },
+          "foreground": "#eef2fb",
           "alignX": "center"
         },
         "ControlHint": {
           "hint": "Attract"
         },
-        "ShownDuringAttract": {}
+        "ShownDuringAttract": {},
+        "UiLayout": {
+          "paddingLeft": 0
+        },
+        "UiBox": {
+          "border": "none",
+          "borderColor": "#5a6aa0"
+        },
+        "GlassPanel": {
+          "fillOpacity": 0.82,
+          "outlinePx": 1,
+          "cornerRadius": 1.5
+        },
+        "WindowLayout": {
+          "paddingX": 2,
+          "paddingY": 0.5
+        }
       }
     }
   ],

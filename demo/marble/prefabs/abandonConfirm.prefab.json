@@ -44,15 +44,22 @@
             "palette": 0
           },
           "border": "double",
-          "borderColor": {
-            "palette": 9
-          }
+          "borderColor": "#c25a6c"
         },
         "UiFocusScope": {},
         "GlassPanel": {
-          "fillOpacity": 0.9,
-          "outlinePx": 2,
-          "cornerRadius": 1
+          "fillOpacity": 0.88,
+          "outlinePx": 1,
+          "cornerRadius": 1.5
+        },
+        "UiScale": {
+          "scale": 1.375
+        },
+        "WindowLayout": {
+          "width": 64,
+          "gap": 1,
+          "paddingX": 3,
+          "paddingY": 1.25
         }
       }
     },
@@ -66,10 +73,11 @@
         },
         "UiText": {
           "text": "Abandon the marathon?",
-          "foreground": {
-            "palette": 15
-          },
+          "foreground": "#eef2fb",
           "alignX": "center"
+        },
+        "UiScale": {
+          "scale": 1.125
         }
       }
     },
@@ -83,9 +91,7 @@
         },
         "UiText": {
           "text": "The run so far is lost.",
-          "foreground": {
-            "palette": 8
-          },
+          "foreground": "#93a0c0",
           "alignX": "center"
         }
       }

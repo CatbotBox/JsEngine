@@ -45,15 +45,22 @@
             "palette": 0
           },
           "border": "double",
-          "borderColor": {
-            "palette": 14
-          }
+          "borderColor": "#5a6aa0"
         },
         "UiFocusScope": {},
         "GlassPanel": {
-          "fillOpacity": 0.9,
-          "outlinePx": 2,
-          "cornerRadius": 1
+          "fillOpacity": 0.88,
+          "outlinePx": 1,
+          "cornerRadius": 1.5
+        },
+        "UiScale": {
+          "scale": 1.125
+        },
+        "WindowLayout": {
+          "width": 56,
+          "gap": 0.75,
+          "paddingX": 3,
+          "paddingY": 1
         }
       }
     },
@@ -67,10 +74,11 @@
         },
         "UiText": {
           "text": "S E T T I N G S",
-          "foreground": {
-            "palette": 14
-          },
+          "foreground": "#ffcf6b",
           "alignX": "center"
+        },
+        "UiScale": {
+          "scale": 1.5
         }
       }
     },
@@ -86,6 +94,9 @@
           "direction": "column",
           "gap": 0,
           "align": "stretch"
+        },
+        "WindowLayout": {
+          "gap": 0.2
         }
       }
     },
@@ -104,7 +115,8 @@
         },
         "SettingRow": {
           "setting": "MusicVolume"
-        }
+        },
+        "MenuRow": {}
       }
     },
     {
@@ -129,6 +141,9 @@
         "MarbleMenuButton": {
           "action": "AdjustSetting",
           "levelIndex": 0
+        },
+        "WindowLayout": {
+          "width": 20
         }
       }
     },
@@ -155,6 +170,130 @@
       }
     },
     {
+      "id": 39,
+      "name": "musicVolumeMeter",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 7
+        },
+        "LookPart": {
+          "look": "Window"
+        },
+        "UiOffset": {
+          "x": 0,
+          "y": 0,
+          "anchorX": 0,
+          "anchorY": 0.5
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 13,
+          "heightMode": "fixed",
+          "height": 1.25
+        },
+        "UiBox": {
+          "background": "#18233f"
+        },
+        "UiHitTest": {
+          "mode": "never"
+        }
+      }
+    },
+    {
+      "id": 40,
+      "name": "musicVolumeMeterTrack",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 39
+        },
+        "UiOffset": {
+          "x": 1,
+          "y": 0,
+          "anchorX": 0,
+          "anchorY": 0.5
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 11,
+          "heightMode": "fixed",
+          "height": 0.375
+        },
+        "UiBox": {
+          "background": "#2b385f",
+          "cornerRadius": 0.375
+        },
+        "UiHitTest": {
+          "mode": "never"
+        }
+      }
+    },
+    {
+      "id": 41,
+      "name": "musicVolumeMeterFill",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 39
+        },
+        "UiOffset": {
+          "x": 1,
+          "y": 0,
+          "anchorX": 0,
+          "anchorY": 0.5
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 1,
+          "heightMode": "fixed",
+          "height": 0.375
+        },
+        "UiBox": {
+          "background": "#ffcf6b",
+          "cornerRadius": 0.375
+        },
+        "UiHitTest": {
+          "mode": "never"
+        },
+        "SettingMeter": {
+          "part": "Fill"
+        }
+      }
+    },
+    {
+      "id": 42,
+      "name": "musicVolumeMeterKnob",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 39
+        },
+        "UiOffset": {
+          "x": 1,
+          "y": 0,
+          "anchorX": 0,
+          "anchorY": 0.5
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 1.5,
+          "heightMode": "fixed",
+          "height": 0.75
+        },
+        "UiBox": {
+          "background": "#fff3d6",
+          "cornerRadius": 0.75
+        },
+        "UiHitTest": {
+          "mode": "never"
+        },
+        "SettingMeter": {
+          "part": "Knob"
+        }
+      }
+    },
+    {
       "id": 8,
       "name": "effectsVolumeRow",
       "enabled": true,
@@ -169,7 +308,8 @@
         },
         "SettingRow": {
           "setting": "EffectsVolume"
-        }
+        },
+        "MenuRow": {}
       }
     },
     {
@@ -194,6 +334,9 @@
         "MarbleMenuButton": {
           "action": "AdjustSetting",
           "levelIndex": 0
+        },
+        "WindowLayout": {
+          "width": 20
         }
       }
     },
@@ -220,6 +363,130 @@
       }
     },
     {
+      "id": 43,
+      "name": "effectsVolumeMeter",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 10
+        },
+        "LookPart": {
+          "look": "Window"
+        },
+        "UiOffset": {
+          "x": 0,
+          "y": 0,
+          "anchorX": 0,
+          "anchorY": 0.5
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 13,
+          "heightMode": "fixed",
+          "height": 1.25
+        },
+        "UiBox": {
+          "background": "#18233f"
+        },
+        "UiHitTest": {
+          "mode": "never"
+        }
+      }
+    },
+    {
+      "id": 44,
+      "name": "effectsVolumeMeterTrack",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 43
+        },
+        "UiOffset": {
+          "x": 1,
+          "y": 0,
+          "anchorX": 0,
+          "anchorY": 0.5
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 11,
+          "heightMode": "fixed",
+          "height": 0.375
+        },
+        "UiBox": {
+          "background": "#2b385f",
+          "cornerRadius": 0.375
+        },
+        "UiHitTest": {
+          "mode": "never"
+        }
+      }
+    },
+    {
+      "id": 45,
+      "name": "effectsVolumeMeterFill",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 43
+        },
+        "UiOffset": {
+          "x": 1,
+          "y": 0,
+          "anchorX": 0,
+          "anchorY": 0.5
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 1,
+          "heightMode": "fixed",
+          "height": 0.375
+        },
+        "UiBox": {
+          "background": "#ffcf6b",
+          "cornerRadius": 0.375
+        },
+        "UiHitTest": {
+          "mode": "never"
+        },
+        "SettingMeter": {
+          "part": "Fill"
+        }
+      }
+    },
+    {
+      "id": 46,
+      "name": "effectsVolumeMeterKnob",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 43
+        },
+        "UiOffset": {
+          "x": 1,
+          "y": 0,
+          "anchorX": 0,
+          "anchorY": 0.5
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 1.5,
+          "heightMode": "fixed",
+          "height": 0.75
+        },
+        "UiBox": {
+          "background": "#fff3d6",
+          "cornerRadius": 0.75
+        },
+        "UiHitTest": {
+          "mode": "never"
+        },
+        "SettingMeter": {
+          "part": "Knob"
+        }
+      }
+    },
+    {
       "id": 11,
       "name": "tiltSensitivityRow",
       "enabled": true,
@@ -234,7 +501,8 @@
         },
         "SettingRow": {
           "setting": "TiltSensitivity"
-        }
+        },
+        "MenuRow": {}
       }
     },
     {
@@ -259,6 +527,9 @@
         "MarbleMenuButton": {
           "action": "AdjustSetting",
           "levelIndex": 0
+        },
+        "WindowLayout": {
+          "width": 20
         }
       }
     },
@@ -285,6 +556,130 @@
       }
     },
     {
+      "id": 47,
+      "name": "tiltSensitivityMeter",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 13
+        },
+        "LookPart": {
+          "look": "Window"
+        },
+        "UiOffset": {
+          "x": 0,
+          "y": 0,
+          "anchorX": 0,
+          "anchorY": 0.5
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 13,
+          "heightMode": "fixed",
+          "height": 1.25
+        },
+        "UiBox": {
+          "background": "#18233f"
+        },
+        "UiHitTest": {
+          "mode": "never"
+        }
+      }
+    },
+    {
+      "id": 48,
+      "name": "tiltSensitivityMeterTrack",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 47
+        },
+        "UiOffset": {
+          "x": 1,
+          "y": 0,
+          "anchorX": 0,
+          "anchorY": 0.5
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 11,
+          "heightMode": "fixed",
+          "height": 0.375
+        },
+        "UiBox": {
+          "background": "#2b385f",
+          "cornerRadius": 0.375
+        },
+        "UiHitTest": {
+          "mode": "never"
+        }
+      }
+    },
+    {
+      "id": 49,
+      "name": "tiltSensitivityMeterFill",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 47
+        },
+        "UiOffset": {
+          "x": 1,
+          "y": 0,
+          "anchorX": 0,
+          "anchorY": 0.5
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 1,
+          "heightMode": "fixed",
+          "height": 0.375
+        },
+        "UiBox": {
+          "background": "#ffcf6b",
+          "cornerRadius": 0.375
+        },
+        "UiHitTest": {
+          "mode": "never"
+        },
+        "SettingMeter": {
+          "part": "Fill"
+        }
+      }
+    },
+    {
+      "id": 50,
+      "name": "tiltSensitivityMeterKnob",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 47
+        },
+        "UiOffset": {
+          "x": 1,
+          "y": 0,
+          "anchorX": 0,
+          "anchorY": 0.5
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 1.5,
+          "heightMode": "fixed",
+          "height": 0.75
+        },
+        "UiBox": {
+          "background": "#fff3d6",
+          "cornerRadius": 0.75
+        },
+        "UiHitTest": {
+          "mode": "never"
+        },
+        "SettingMeter": {
+          "part": "Knob"
+        }
+      }
+    },
+    {
       "id": 14,
       "name": "invertTiltRow",
       "enabled": true,
@@ -299,7 +694,8 @@
         },
         "SettingRow": {
           "setting": "InvertTilt"
-        }
+        },
+        "MenuRow": {}
       }
     },
     {
@@ -324,6 +720,9 @@
         "MarbleMenuButton": {
           "action": "AdjustSetting",
           "levelIndex": 0
+        },
+        "WindowLayout": {
+          "width": 20
         }
       }
     },
@@ -364,7 +763,8 @@
         },
         "SettingRow": {
           "setting": "Ghost"
-        }
+        },
+        "MenuRow": {}
       }
     },
     {
@@ -389,6 +789,9 @@
         "MarbleMenuButton": {
           "action": "AdjustSetting",
           "levelIndex": 0
+        },
+        "WindowLayout": {
+          "width": 20
         }
       }
     },
@@ -429,7 +832,8 @@
         },
         "SettingRow": {
           "setting": "ScreenShake"
-        }
+        },
+        "MenuRow": {}
       }
     },
     {
@@ -454,6 +858,9 @@
         "MarbleMenuButton": {
           "action": "AdjustSetting",
           "levelIndex": 0
+        },
+        "WindowLayout": {
+          "width": 20
         }
       }
     },
@@ -480,6 +887,130 @@
       }
     },
     {
+      "id": 51,
+      "name": "screenShakeMeter",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 33
+        },
+        "LookPart": {
+          "look": "Window"
+        },
+        "UiOffset": {
+          "x": 0,
+          "y": 0,
+          "anchorX": 0,
+          "anchorY": 0.5
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 13,
+          "heightMode": "fixed",
+          "height": 1.25
+        },
+        "UiBox": {
+          "background": "#18233f"
+        },
+        "UiHitTest": {
+          "mode": "never"
+        }
+      }
+    },
+    {
+      "id": 52,
+      "name": "screenShakeMeterTrack",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 51
+        },
+        "UiOffset": {
+          "x": 1,
+          "y": 0,
+          "anchorX": 0,
+          "anchorY": 0.5
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 11,
+          "heightMode": "fixed",
+          "height": 0.375
+        },
+        "UiBox": {
+          "background": "#2b385f",
+          "cornerRadius": 0.375
+        },
+        "UiHitTest": {
+          "mode": "never"
+        }
+      }
+    },
+    {
+      "id": 53,
+      "name": "screenShakeMeterFill",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 51
+        },
+        "UiOffset": {
+          "x": 1,
+          "y": 0,
+          "anchorX": 0,
+          "anchorY": 0.5
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 1,
+          "heightMode": "fixed",
+          "height": 0.375
+        },
+        "UiBox": {
+          "background": "#ffcf6b",
+          "cornerRadius": 0.375
+        },
+        "UiHitTest": {
+          "mode": "never"
+        },
+        "SettingMeter": {
+          "part": "Fill"
+        }
+      }
+    },
+    {
+      "id": 54,
+      "name": "screenShakeMeterKnob",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 51
+        },
+        "UiOffset": {
+          "x": 1,
+          "y": 0,
+          "anchorX": 0,
+          "anchorY": 0.5
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 1.5,
+          "heightMode": "fixed",
+          "height": 0.75
+        },
+        "UiBox": {
+          "background": "#fff3d6",
+          "cornerRadius": 0.75
+        },
+        "UiHitTest": {
+          "mode": "never"
+        },
+        "SettingMeter": {
+          "part": "Knob"
+        }
+      }
+    },
+    {
       "id": 34,
       "name": "effectsRow",
       "enabled": true,
@@ -494,7 +1025,8 @@
         },
         "SettingRow": {
           "setting": "Effects"
-        }
+        },
+        "MenuRow": {}
       }
     },
     {
@@ -519,6 +1051,9 @@
         "MarbleMenuButton": {
           "action": "AdjustSetting",
           "levelIndex": 0
+        },
+        "WindowLayout": {
+          "width": 20
         }
       }
     },
@@ -559,7 +1094,8 @@
         },
         "SettingRow": {
           "setting": "UiSize"
-        }
+        },
+        "MenuRow": {}
       }
     },
     {
@@ -584,6 +1120,9 @@
         "MarbleMenuButton": {
           "action": "AdjustSetting",
           "levelIndex": 0
+        },
+        "WindowLayout": {
+          "width": 20
         }
       }
     },
@@ -610,6 +1149,130 @@
       }
     },
     {
+      "id": 55,
+      "name": "uiSizeMeter",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 19
+        },
+        "LookPart": {
+          "look": "Window"
+        },
+        "UiOffset": {
+          "x": 0,
+          "y": 0,
+          "anchorX": 0,
+          "anchorY": 0.5
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 13,
+          "heightMode": "fixed",
+          "height": 1.25
+        },
+        "UiBox": {
+          "background": "#18233f"
+        },
+        "UiHitTest": {
+          "mode": "never"
+        }
+      }
+    },
+    {
+      "id": 56,
+      "name": "uiSizeMeterTrack",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 55
+        },
+        "UiOffset": {
+          "x": 1,
+          "y": 0,
+          "anchorX": 0,
+          "anchorY": 0.5
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 11,
+          "heightMode": "fixed",
+          "height": 0.375
+        },
+        "UiBox": {
+          "background": "#2b385f",
+          "cornerRadius": 0.375
+        },
+        "UiHitTest": {
+          "mode": "never"
+        }
+      }
+    },
+    {
+      "id": 57,
+      "name": "uiSizeMeterFill",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 55
+        },
+        "UiOffset": {
+          "x": 1,
+          "y": 0,
+          "anchorX": 0,
+          "anchorY": 0.5
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 1,
+          "heightMode": "fixed",
+          "height": 0.375
+        },
+        "UiBox": {
+          "background": "#ffcf6b",
+          "cornerRadius": 0.375
+        },
+        "UiHitTest": {
+          "mode": "never"
+        },
+        "SettingMeter": {
+          "part": "Fill"
+        }
+      }
+    },
+    {
+      "id": 58,
+      "name": "uiSizeMeterKnob",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 55
+        },
+        "UiOffset": {
+          "x": 1,
+          "y": 0,
+          "anchorX": 0,
+          "anchorY": 0.5
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 1.5,
+          "heightMode": "fixed",
+          "height": 0.75
+        },
+        "UiBox": {
+          "background": "#fff3d6",
+          "cornerRadius": 0.75
+        },
+        "UiHitTest": {
+          "mode": "never"
+        },
+        "SettingMeter": {
+          "part": "Knob"
+        }
+      }
+    },
+    {
       "id": 20,
       "name": "fullscreenRow",
       "enabled": true,
@@ -624,7 +1287,8 @@
         },
         "SettingRow": {
           "setting": "Fullscreen"
-        }
+        },
+        "MenuRow": {}
       }
     },
     {
@@ -649,6 +1313,9 @@
         "MarbleMenuButton": {
           "action": "AdjustSetting",
           "levelIndex": 0
+        },
+        "WindowLayout": {
+          "width": 20
         }
       }
     },
@@ -686,6 +1353,9 @@
           "direction": "column",
           "gap": 0,
           "align": "stretch"
+        },
+        "WindowLayout": {
+          "gap": 0.3
         }
       }
     },
@@ -699,12 +1369,30 @@
         },
         "UiText": {
           "text": "",
-          "foreground": {
-            "palette": 11
-          },
+          "foreground": "#ffcf6b",
           "alignX": "center"
         },
         "SettingsNotice": {}
+      }
+    },
+    {
+      "id": 38,
+      "name": "settingsActions",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 23
+        },
+        "UiLayout": {
+          "direction": "column",
+          "gap": 0,
+          "justify": "center",
+          "align": "stretch"
+        },
+        "WindowLayout": {
+          "gap": 1,
+          "direction": "Row"
+        }
       }
     },
     {
@@ -713,7 +1401,7 @@
       "enabled": true,
       "components": {
         "Parent": {
-          "entity": 23
+          "entity": 38
         },
         "UiText": {
           "text": "Show tips again",
@@ -734,7 +1422,7 @@
       "enabled": true,
       "components": {
         "Parent": {
-          "entity": 23
+          "entity": 38
         },
         "UiText": {
           "text": "Reset progress",
@@ -755,7 +1443,7 @@
       "enabled": true,
       "components": {
         "Parent": {
-          "entity": 23
+          "entity": 38
         },
         "UiText": {
           "text": "Back",
@@ -780,9 +1468,7 @@
         },
         "UiText": {
           "text": "Arrows: choose and change   Esc: back",
-          "foreground": {
-            "palette": 8
-          },
+          "foreground": "#6f7ca0",
           "alignX": "center"
         },
         "ControlHint": {

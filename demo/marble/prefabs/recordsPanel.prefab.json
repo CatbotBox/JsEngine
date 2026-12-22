@@ -44,15 +44,22 @@
             "palette": 0
           },
           "border": "double",
-          "borderColor": {
-            "palette": 14
-          }
+          "borderColor": "#5a6aa0"
         },
         "UiFocusScope": {},
         "GlassPanel": {
-          "fillOpacity": 0.9,
-          "outlinePx": 2,
-          "cornerRadius": 1
+          "fillOpacity": 0.88,
+          "outlinePx": 1,
+          "cornerRadius": 1.5
+        },
+        "UiScale": {
+          "scale": 1.375
+        },
+        "WindowLayout": {
+          "width": 68,
+          "gap": 1,
+          "paddingX": 3,
+          "paddingY": 1.25
         }
       }
     },
@@ -66,10 +73,11 @@
         },
         "UiText": {
           "text": "R E C O R D S",
-          "foreground": {
-            "palette": 14
-          },
+          "foreground": "#ffcf6b",
           "alignX": "center"
+        },
+        "UiScale": {
+          "scale": 1.5
         }
       }
     },
@@ -83,12 +91,13 @@
         },
         "UiText": {
           "text": "",
-          "foreground": {
-            "palette": 11
-          },
+          "foreground": "#eef2fb",
           "alignX": "center"
         },
-        "RecordsHeading": {}
+        "RecordsHeading": {},
+        "UiScale": {
+          "scale": 1.125
+        }
       }
     },
     {
@@ -103,6 +112,9 @@
           "direction": "column",
           "gap": 0,
           "align": "center"
+        },
+        "WindowLayout": {
+          "gap": 0.5
         }
       }
     },
@@ -131,9 +143,7 @@
         },
         "UiText": {
           "text": "",
-          "foreground": {
-            "palette": 8
-          },
+          "foreground": "#6f7ca0",
           "alignX": "end"
         },
         "UiSize": {
@@ -152,9 +162,7 @@
         },
         "UiText": {
           "text": "TIME",
-          "foreground": {
-            "palette": 8
-          },
+          "foreground": "#6f7ca0",
           "alignX": "end"
         },
         "UiSize": {
@@ -173,9 +181,7 @@
         },
         "UiText": {
           "text": "FALLS",
-          "foreground": {
-            "palette": 8
-          },
+          "foreground": "#6f7ca0",
           "alignX": "end"
         },
         "UiSize": {
@@ -194,9 +200,7 @@
         },
         "UiText": {
           "text": "GEMS",
-          "foreground": {
-            "palette": 8
-          },
+          "foreground": "#6f7ca0",
           "alignX": "end"
         },
         "UiSize": {
@@ -215,9 +219,7 @@
         },
         "UiText": {
           "text": "DATE",
-          "foreground": {
-            "palette": 8
-          },
+          "foreground": "#6f7ca0",
           "alignX": "end"
         },
         "UiSize": {
@@ -251,9 +253,7 @@
         },
         "UiText": {
           "text": "1.",
-          "foreground": {
-            "palette": 7
-          },
+          "foreground": "#93a0c0",
           "alignX": "end"
         },
         "UiSize": {
@@ -272,9 +272,7 @@
         },
         "UiText": {
           "text": "",
-          "foreground": {
-            "palette": 15
-          },
+          "foreground": "#eef2fb",
           "alignX": "end"
         },
         "UiSize": {
@@ -297,9 +295,7 @@
         },
         "UiText": {
           "text": "",
-          "foreground": {
-            "palette": 15
-          },
+          "foreground": "#eef2fb",
           "alignX": "end"
         },
         "UiSize": {
@@ -322,9 +318,7 @@
         },
         "UiText": {
           "text": "",
-          "foreground": {
-            "palette": 15
-          },
+          "foreground": "#eef2fb",
           "alignX": "end"
         },
         "UiSize": {
@@ -347,9 +341,7 @@
         },
         "UiText": {
           "text": "",
-          "foreground": {
-            "palette": 15
-          },
+          "foreground": "#eef2fb",
           "alignX": "end"
         },
         "UiSize": {
@@ -387,9 +379,7 @@
         },
         "UiText": {
           "text": "2.",
-          "foreground": {
-            "palette": 7
-          },
+          "foreground": "#93a0c0",
           "alignX": "end"
         },
         "UiSize": {
@@ -408,9 +398,7 @@
         },
         "UiText": {
           "text": "",
-          "foreground": {
-            "palette": 15
-          },
+          "foreground": "#eef2fb",
           "alignX": "end"
         },
         "UiSize": {
@@ -433,9 +421,7 @@
         },
         "UiText": {
           "text": "",
-          "foreground": {
-            "palette": 15
-          },
+          "foreground": "#eef2fb",
           "alignX": "end"
         },
         "UiSize": {
@@ -458,9 +444,7 @@
         },
         "UiText": {
           "text": "",
-          "foreground": {
-            "palette": 15
-          },
+          "foreground": "#eef2fb",
           "alignX": "end"
         },
         "UiSize": {
@@ -483,9 +467,7 @@
         },
         "UiText": {
           "text": "",
-          "foreground": {
-            "palette": 15
-          },
+          "foreground": "#eef2fb",
           "alignX": "end"
         },
         "UiSize": {
@@ -523,9 +505,7 @@
         },
         "UiText": {
           "text": "3.",
-          "foreground": {
-            "palette": 7
-          },
+          "foreground": "#93a0c0",
           "alignX": "end"
         },
         "UiSize": {
@@ -544,9 +524,7 @@
         },
         "UiText": {
           "text": "",
-          "foreground": {
-            "palette": 15
-          },
+          "foreground": "#eef2fb",
           "alignX": "end"
         },
         "UiSize": {
@@ -569,9 +547,7 @@
         },
         "UiText": {
           "text": "",
-          "foreground": {
-            "palette": 15
-          },
+          "foreground": "#eef2fb",
           "alignX": "end"
         },
         "UiSize": {
@@ -594,9 +570,7 @@
         },
         "UiText": {
           "text": "",
-          "foreground": {
-            "palette": 15
-          },
+          "foreground": "#eef2fb",
           "alignX": "end"
         },
         "UiSize": {
@@ -619,9 +593,7 @@
         },
         "UiText": {
           "text": "",
-          "foreground": {
-            "palette": 15
-          },
+          "foreground": "#eef2fb",
           "alignX": "end"
         },
         "UiSize": {
@@ -659,9 +631,7 @@
         },
         "UiText": {
           "text": "4.",
-          "foreground": {
-            "palette": 7
-          },
+          "foreground": "#93a0c0",
           "alignX": "end"
         },
         "UiSize": {
@@ -680,9 +650,7 @@
         },
         "UiText": {
           "text": "",
-          "foreground": {
-            "palette": 15
-          },
+          "foreground": "#eef2fb",
           "alignX": "end"
         },
         "UiSize": {
@@ -705,9 +673,7 @@
         },
         "UiText": {
           "text": "",
-          "foreground": {
-            "palette": 15
-          },
+          "foreground": "#eef2fb",
           "alignX": "end"
         },
         "UiSize": {
@@ -730,9 +696,7 @@
         },
         "UiText": {
           "text": "",
-          "foreground": {
-            "palette": 15
-          },
+          "foreground": "#eef2fb",
           "alignX": "end"
         },
         "UiSize": {
@@ -755,9 +719,7 @@
         },
         "UiText": {
           "text": "",
-          "foreground": {
-            "palette": 15
-          },
+          "foreground": "#eef2fb",
           "alignX": "end"
         },
         "UiSize": {
@@ -795,9 +757,7 @@
         },
         "UiText": {
           "text": "5.",
-          "foreground": {
-            "palette": 7
-          },
+          "foreground": "#93a0c0",
           "alignX": "end"
         },
         "UiSize": {
@@ -816,9 +776,7 @@
         },
         "UiText": {
           "text": "",
-          "foreground": {
-            "palette": 15
-          },
+          "foreground": "#eef2fb",
           "alignX": "end"
         },
         "UiSize": {
@@ -841,9 +799,7 @@
         },
         "UiText": {
           "text": "",
-          "foreground": {
-            "palette": 15
-          },
+          "foreground": "#eef2fb",
           "alignX": "end"
         },
         "UiSize": {
@@ -866,9 +822,7 @@
         },
         "UiText": {
           "text": "",
-          "foreground": {
-            "palette": 15
-          },
+          "foreground": "#eef2fb",
           "alignX": "end"
         },
         "UiSize": {
@@ -891,9 +845,7 @@
         },
         "UiText": {
           "text": "",
-          "foreground": {
-            "palette": 15
-          },
+          "foreground": "#eef2fb",
           "alignX": "end"
         },
         "UiSize": {
@@ -995,9 +947,7 @@
         },
         "UiText": {
           "text": "Left/Right: level   Esc: back",
-          "foreground": {
-            "palette": 8
-          },
+          "foreground": "#6f7ca0",
           "alignX": "center"
         },
         "ControlHint": {

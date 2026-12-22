@@ -1,0 +1,183 @@
+{
+  "format": "jsengine-asset",
+  "version": 1,
+  "type": "MarbleUiStyle",
+  "types": {
+    "ButtonStyle": {
+      "text": "textColor",
+      "selectedText": "textColor",
+      "lockedText": "textColor",
+      "fill": "textColor",
+      "hoverFill": "textColor",
+      "selectedFill": "textColor",
+      "selectedHoverFill": "textColor",
+      "pressedFill": "textColor",
+      "cornerRadius": "number",
+      "paddingRows": "number"
+    },
+    "RowStyle": {
+      "selectedFill": "textColor",
+      "selectedOutline": "textColor",
+      "cornerRadius": "number"
+    },
+    "MeterStyle": {
+      "track": "textColor",
+      "fill": "textColor",
+      "knob": "textColor"
+    },
+    "PictureFiles": {
+      "wordmark": [
+        "asset<spriteImage>"
+      ],
+      "medal": [
+        "asset<spriteImage>"
+      ],
+      "emptyMedal": [
+        "asset<spriteImage>"
+      ],
+      "gem": [
+        "asset<spriteImage>"
+      ],
+      "lock": [
+        "asset<spriteImage>"
+      ]
+    },
+    "HudStyle": {
+      "prefab": "asset<prefab>",
+      "timeText": "string",
+      "levelText": "string",
+      "fallsText": "string",
+      "gemsText": "string",
+      "targetText": "string",
+      "marathonText": "string",
+      "marathonTotalText": "string"
+    }
+  },
+  "schema": {
+    "glassFill": "textColor",
+    "mutedColor": "textColor",
+    "emptyIconTint": "rgb",
+    "button": "ButtonStyle",
+    "row": "RowStyle",
+    "meter": "MeterStyle",
+    "worldColors": [
+      "textColor"
+    ],
+    "pictures": "PictureFiles",
+    "hud": "HudStyle"
+  },
+  "fields": {
+    "glassFill": "#0d1530",
+    "mutedColor": "#93a0c0",
+    "emptyIconTint": "#56638a",
+    "button": {
+      "text": "#eef2fb",
+      "selectedText": "#1a1405",
+      "lockedText": "#5f6c92",
+      "fill": "#18233f",
+      "hoverFill": "#26345c",
+      "selectedFill": "#ffcf6b",
+      "selectedHoverFill": "#ffdc92",
+      "pressedFill": "#d9a544",
+      "cornerRadius": 0.75,
+      "paddingRows": 0.3
+    },
+    "row": {
+      "selectedFill": "#3a3222",
+      "selectedOutline": "#8a713a",
+      "cornerRadius": 0.75
+    },
+    "meter": {
+      "track": "#2b385f",
+      "fill": "#ffcf6b",
+      "knob": "#fff3d6"
+    },
+    "worldColors": [
+      "#7da2f2",
+      "#4fc3bd",
+      "#b98cf0",
+      "#f0808c"
+    ],
+    "pictures": {
+      "wordmark": [
+        {
+          "path": "sprites/ui/wordmark288.png"
+        },
+        {
+          "path": "sprites/ui/wordmark480.png"
+        },
+        {
+          "path": "sprites/ui/wordmark720.png"
+        }
+      ],
+      "medal": [
+        {
+          "path": "sprites/ui/medal16.png"
+        },
+        {
+          "path": "sprites/ui/medal26.png"
+        },
+        {
+          "path": "sprites/ui/medal38.png"
+        },
+        {
+          "path": "sprites/ui/medal72.png"
+        },
+        {
+          "path": "sprites/ui/medal108.png"
+        },
+        {
+          "path": "sprites/ui/medal150.png"
+        },
+        {
+          "path": "sprites/ui/medal208.png"
+        }
+      ],
+      "emptyMedal": [
+        {
+          "path": "sprites/ui/emptyMedal16.png"
+        },
+        {
+          "path": "sprites/ui/emptyMedal26.png"
+        },
+        {
+          "path": "sprites/ui/emptyMedal38.png"
+        }
+      ],
+      "gem": [
+        {
+          "path": "sprites/ui/gem16.png"
+        },
+        {
+          "path": "sprites/ui/gem26.png"
+        },
+        {
+          "path": "sprites/ui/gem38.png"
+        }
+      ],
+      "lock": [
+        {
+          "path": "sprites/ui/lock16.png"
+        },
+        {
+          "path": "sprites/ui/lock26.png"
+        },
+        {
+          "path": "sprites/ui/lock38.png"
+        }
+      ]
+    },
+    "hud": {
+      "prefab": {
+        "path": "prefabs/hudGlass.prefab.json"
+      },
+      "timeText": "{time}",
+      "levelText": "LEVEL {number}",
+      "fallsText": "Falls {falls}",
+      "gemsText": "{gems}/{total}",
+      "targetText": "{medal} {time} s",
+      "marathonText": "MARATHON {level}/{count}",
+      "marathonTotalText": "Total {time} s"
+    }
+  }
+}
