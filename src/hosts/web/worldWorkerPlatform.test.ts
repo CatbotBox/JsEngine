@@ -40,6 +40,7 @@ import {
 import {fakeBrowserHost} from "./browserWorkerTestFixtures";
 import {offscreenCanvas, withOffscreenCanvasGlobal} from "./offscreenCanvasTestFixtures";
 import {MS_PER_SECOND} from "../../engine/math/units";
+import {FREE_RUNNING, POLLED_ONCE} from "../../engine/tasks/runOptions";
 
 const GPU_RENDERER: RendererKind = "gpu";
 const DEFAULT_RENDER_RATE = 60;
@@ -493,6 +494,34 @@ describe("the gpu backend's plumbing", () => {
         expect(pacingOfGpuWorld(gpuWithoutAnimationFrames)).toEqual(intervalPacing(DEFAULT_FRAME_INTERVAL_MS));
         const pixelConnection = await openPixelConnection(new FakeScope(animationFrames));
         expect(pixelConnection.platform.frameScheduler!.cappedPacing).toBeUndefined();
+    });
+
+    test("a polled world's worker runs a display frame for each trigger; a free running one in its own worker keeps timers, even on a gpu page", async () => {
+        let requestedFrames = 0;
+        const animationFrames: MaybeAnimationFrameHost = {
+            requestAnimationFrame: () => ++requestedFrames,
+            cancelAnimationFrame: () => undefined,
+        };
+        const polledScope = new FakeScope(animationFrames);
+        const polled = await openConnection(polledScope, new MemoryFileSource(), {...PIXEL_INIT, runMode: POLLED_ONCE});
+        expect(polled.platform.frameScheduler!.cappedPacing).toBe(DISPLAY_CAPPED_PACING);
+        const frames: number[] = [];
+        const stopPolled = polled.platform.frameScheduler!.start(displayPacing(), frameTimeMs => frames.push(frameTimeMs));
+        await nextTask();
+        expect(frames).toEqual([]);
+        polledScope.send({type: "trigger"});
+        polledScope.send({type: "trigger"});
+        await nextTask();
+        expect(frames.length).toBe(1);
+        stopPolled();
+        const freeScope = new FakeScope(animationFrames);
+        const opening = PageConnection.open(freeScope, new MemoryFileSource());
+        withOffscreenCanvasGlobal(() => freeScope.send({...PIXEL_INIT, canvas: offscreenCanvas(), runMode: FREE_RUNNING} as PageToWorldMessage));
+        const free = await opening;
+        expect(free.platform.frameScheduler!.cappedPacing).toBeUndefined();
+        free.platform.frameScheduler!.start(displayPacing(), () => undefined)();
+        freeScope.send({type: "trigger"});
+        expect(requestedFrames).toBe(0);
     });
 
     test("the worker posts a screen unit only when it changes", async () => {
