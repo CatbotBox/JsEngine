@@ -10,6 +10,7 @@ export interface ProjectPageFields {
     readonly script: string;
     readonly stylesheet: string;
     readonly isolationScript: string;
+    readonly favicon: string;
 }
 
 export const PROJECT_PAGE_TEMPLATE = join(SOURCE_ROOT, "hosts", "web", "projectPage.html");
@@ -30,6 +31,7 @@ export function fillProjectPage(template: string, fields: ProjectPageFields): st
         ["script", fields.script],
         ["stylesheet", fields.stylesheet],
         ["isolationScript", fields.isolationScript],
+        ["favicon", fields.favicon],
     ]);
     return template.replace(TEMPLATE_FIELD, (token, name: string) => {
         const value = values.get(name);

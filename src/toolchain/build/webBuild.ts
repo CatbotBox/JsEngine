@@ -44,6 +44,7 @@ import type {FeatureCheckBundle} from "./featureDetection";
 import {targetFeatureReport} from "./featureReport";
 import type {TargetFeatureReport} from "./featureReport";
 import {projectPageHtml} from "./projectPage";
+import {APP_ICON_DIRECTORY, APP_ICON_ICO_FILE, projectIconFilePath} from "./windowBuild";
 
 export interface WebBuildOptions {
     readonly prod: boolean;
@@ -95,6 +96,7 @@ const SITE_PAGE = "index.html";
 const LANDING_PAGE = "index.html";
 const ISOLATION_SCRIPT = "coi-serviceworker.js";
 const PAGE_STYLESHEET = "demo.css";
+const FAVICON_FILE = "favicon.ico";
 const HOST_HEADERS_FILE = "_headers";
 const ROOT_STATIC_FILES: readonly string[] = [HOST_HEADERS_FILE];
 const SHOWCASE_STATIC_FILES: readonly string[] = [LANDING_PAGE, ISOLATION_SCRIPT];
@@ -281,13 +283,17 @@ class WebSiteBuild {
 
     private writeRootFiles(): void {
         copyInto(WEB, ROOT_STATIC_FILES, this.out);
-        if (this.showcase) copyInto(WEB, SHOWCASE_STATIC_FILES, this.out);
+        if (this.showcase) {
+            copyInto(WEB, SHOWCASE_STATIC_FILES, this.out);
+            copyFileSync(join(APP_ICON_DIRECTORY, APP_ICON_ICO_FILE), join(this.out, FAVICON_FILE));
+        }
         if (this.options.withEditor) copyInto(EDITOR_LAUNCH, EDITOR_STATIC_FILES, this.out);
         writeFileSync(join(this.out, GITHUB_PAGES_NO_JEKYLL), "");
     }
 
     private async writeProject(project: SiteProject): Promise<BuiltProject> {
         copyInto(WEB, PROJECT_STATIC_FILES, join(this.out, project.slug));
+        copyFileSync(projectIconFilePath(project.folder, APP_ICON_ICO_FILE), join(this.out, project.slug, FAVICON_FILE));
         this.writeProjectPage(project);
         const assets = await this.writeProjectAssets(project);
         return {project, manifest: assets.manifest, dataFiles: this.writeProjectDataFiles(project), assetFiles: assets.files};
@@ -307,6 +313,7 @@ class WebSiteBuild {
                 script: bootstrap,
                 stylesheet: PAGE_STYLESHEET,
                 isolationScript: ISOLATION_SCRIPT,
+                favicon: FAVICON_FILE,
             }));
         }
         if (!this.pageReferences(page).includes(posix.join(project.slug, bootstrap))) {
