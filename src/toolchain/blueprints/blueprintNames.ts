@@ -36,6 +36,10 @@ export function identifierFrom(text: string): string {
     return LEADING_DIGIT_PATTERN.test(joined) ? `${LEADING_DIGIT_PREFIX}${joined}` : joined;
 }
 
+export function settingPath(setting: string): string {
+    return `values.${setting}`;
+}
+
 export class BlueprintNames {
     private readonly taken: Set<string>;
 
