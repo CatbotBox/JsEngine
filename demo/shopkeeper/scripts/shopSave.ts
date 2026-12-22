@@ -2,9 +2,12 @@ import type {World} from "@jsengine/engine/core";
 import {SaveData} from "@jsengine/engine/saveData";
 import type {SaveDocument} from "@jsengine/engine/saveData";
 import {difficultyAt, difficultyNamed, NOT_LISTED, savedDifficultyOf} from "./runOptions";
+import {eventNamed, eventOf, itemNamed} from "./shopEvents";
 import {addShopRecord, emptyShopRecordBook, shopRecordBookData, shopRecordBookOf} from "./shopRecords";
 import type {ShopRecordBook} from "./shopRecords";
+import {knownUpgradesOf} from "./shopUpgrades";
 import {ShopConfig, ShopPhase, ShopRunOptions, ShopState} from "../generated/config";
+import type {DayNotes, RunTotals} from "../generated/config";
 
 export interface SavedShop {
     readonly difficulty: string;
@@ -17,14 +20,43 @@ export interface SavedShop {
     readonly spentToday: number;
     readonly rentPaid: number;
     readonly ledger: readonly string[];
+    readonly upgrades: readonly string[];
+    readonly event: string;
+    readonly demandItem: string;
+    readonly shortageItem: string;
+    readonly evening: boolean | undefined;
+    readonly today: DayNotes;
+    readonly run: RunTotals;
+}
+
+interface SavedNotes {
+    readonly today: DayNotes;
+    readonly run: RunTotals;
+}
+
+interface SavedUpgradesAndDay {
+    readonly upgrades: readonly string[];
+    readonly event: string;
+    readonly demandItem: string;
+    readonly shortageItem: string;
+    readonly evening: boolean | undefined;
 }
 
 const DAY_AND_STOCK_VERSION = 1;
 const WHOLE_DAY_VERSION = 2;
 const DIFFICULTY_VERSION = 3;
+const UPGRADES_VERSION = 4;
+const NOTES_VERSION = 5;
+const RUSH_VERSION = 6;
+const NOTES_VERSIONS: readonly number[] = [NOTES_VERSION, RUSH_VERSION];
+const UPGRADES_VERSIONS: readonly number[] = [UPGRADES_VERSION, ...NOTES_VERSIONS];
+const WHOLE_DAY_VERSIONS: readonly number[] = [WHOLE_DAY_VERSION, DIFFICULTY_VERSION, ...UPGRADES_VERSIONS];
 const NOTHING_YET = 0;
 const NO_LEDGER: readonly string[] = [];
-const UNNAMED_DIFFICULTY = "";
+const NO_UPGRADES: readonly string[] = [];
+const NO_NAME = "";
+const UNNAMED_DIFFICULTY = NO_NAME;
+const NO_UPGRADES_AND_QUIET_DAY: SavedUpgradesAndDay = {upgrades: NO_UPGRADES, event: NO_NAME, demandItem: NO_NAME, shortageItem: NO_NAME, evening: undefined};
 
 function isRecord(value: unknown): value is Record<string, unknown> {
     return typeof value === "object" && value !== null && !Array.isArray(value);
@@ -34,8 +66,31 @@ function isCount(value: unknown): value is number {
     return typeof value === "number" && Number.isInteger(value) && value >= NOTHING_YET;
 }
 
-function isLedger(value: unknown): value is string[] {
+function isStringList(value: unknown): value is string[] {
     return Array.isArray(value) && value.every(line => typeof line === "string");
+}
+
+function savedUpgradesAndDayOf(data: Record<string, unknown>, storedVersion: number): SavedUpgradesAndDay | undefined {
+    if (!UPGRADES_VERSIONS.includes(storedVersion)) return NO_UPGRADES_AND_QUIET_DAY;
+    const {upgrades, event, demandItem, shortageItem, evening} = data;
+    if (!isStringList(upgrades) || typeof event !== "string" || typeof demandItem !== "string" || typeof shortageItem !== "string" || typeof evening !== "boolean") return undefined;
+    return {upgrades, event, demandItem, shortageItem, evening};
+}
+
+function notesStartingWith(itemsSold: number): SavedNotes {
+    return {
+        today: {asks: NOTHING_YET, stormedOut: NOTHING_YET, sentAway: NOTHING_YET, missed: [], rushGold: NOTHING_YET, bestItem: NO_NAME, bestGold: NOTHING_YET},
+        run: {itemsSold, bestItem: NO_NAME, bestGold: NOTHING_YET},
+    };
+}
+
+function savedNotesOf({today, run}: Record<string, unknown>, storedVersion: number): SavedNotes | undefined {
+    if (!isRecord(today) || !isRecord(run)) return undefined;
+    const {asks, stormedOut, sentAway, missed} = today, {itemsSold} = run;
+    if (!isCount(asks) || !isCount(stormedOut) || !isCount(sentAway) || !Array.isArray(missed) || !missed.every(isCount) || !isCount(itemsSold)) return undefined;
+    const rushGold = storedVersion === NOTES_VERSION ? NOTHING_YET : today.rushGold;
+    if (!isCount(rushGold) || typeof today.bestItem !== "string" || !isCount(today.bestGold) || typeof run.bestItem !== "string" || !isCount(run.bestGold)) return undefined;
+    return {today: {asks, stormedOut, sentAway, missed, rushGold, bestItem: today.bestItem, bestGold: today.bestGold}, run: {itemsSold, bestItem: run.bestItem, bestGold: run.bestGold}};
 }
 
 function savedShopOf(data: unknown, storedVersion: number): SavedShop | undefined {
@@ -43,19 +98,21 @@ function savedShopOf(data: unknown, storedVersion: number): SavedShop | undefine
     const {day, gold, stock} = data;
     if (!isCount(day) || !isCount(gold) || !Array.isArray(stock) || !stock.every(isCount)) return undefined;
     if (storedVersion === DAY_AND_STOCK_VERSION) {
-        return {difficulty: UNNAMED_DIFFICULTY, day, gold, stock, customersServed: NOTHING_YET, salesToday: NOTHING_YET, earnedToday: NOTHING_YET, spentToday: NOTHING_YET, rentPaid: NOTHING_YET, ledger: NO_LEDGER};
+        return {difficulty: UNNAMED_DIFFICULTY, day, gold, stock, customersServed: NOTHING_YET, salesToday: NOTHING_YET, earnedToday: NOTHING_YET, spentToday: NOTHING_YET, rentPaid: NOTHING_YET, ledger: NO_LEDGER, ...NO_UPGRADES_AND_QUIET_DAY, ...notesStartingWith(NOTHING_YET)};
     }
-    if (storedVersion !== WHOLE_DAY_VERSION && storedVersion !== DIFFICULTY_VERSION) return undefined;
+    if (!WHOLE_DAY_VERSIONS.includes(storedVersion)) return undefined;
     const {customersServed, salesToday, earnedToday, spentToday, rentPaid, ledger} = data;
-    if (!isCount(customersServed) || !isCount(salesToday) || !isCount(earnedToday) || !isCount(spentToday) || !isCount(rentPaid) || !isLedger(ledger)) return undefined;
-    const difficulty = storedVersion === DIFFICULTY_VERSION ? data.difficulty : UNNAMED_DIFFICULTY;
-    if (typeof difficulty !== "string") return undefined;
-    return {difficulty, day, gold, stock, customersServed, salesToday, earnedToday, spentToday, rentPaid, ledger};
+    if (!isCount(customersServed) || !isCount(salesToday) || !isCount(earnedToday) || !isCount(spentToday) || !isCount(rentPaid) || !isStringList(ledger)) return undefined;
+    const difficulty = storedVersion === WHOLE_DAY_VERSION ? UNNAMED_DIFFICULTY : data.difficulty;
+    const upgradesAndDay = savedUpgradesAndDayOf(data, storedVersion);
+    const notes = NOTES_VERSIONS.includes(storedVersion) ? savedNotesOf(data, storedVersion) : notesStartingWith(salesToday);
+    if (typeof difficulty !== "string" || upgradesAndDay === undefined || notes === undefined) return undefined;
+    return {difficulty, day, gold, stock, customersServed, salesToday, earnedToday, spentToday, rentPaid, ledger, ...upgradesAndDay, ...notes};
 }
 
 export const SHOP_DOCUMENT: SaveDocument<SavedShop | undefined> = {
     key: "shop",
-    version: DIFFICULTY_VERSION,
+    version: RUSH_VERSION,
     fallback: () => undefined,
     read: savedShopOf,
 };
@@ -82,16 +139,22 @@ export function restoreSavedShop(world: World): void {
     state.earnedToday = saved.earnedToday;
     state.spentToday = saved.spentToday;
     state.rentPaid = saved.rentPaid;
+    state.today = {...saved.today, missed: [...saved.today.missed]};
+    state.run = {...saved.run};
     state.ledger = [...saved.ledger];
-    const dayOver = saved.customersServed >= difficultyAt(config, state.difficulty).customersPerDay;
+    state.upgrades = knownUpgradesOf(config, saved.upgrades);
+    state.event = eventNamed(config, saved.event);
+    state.demandItem = itemNamed(config, saved.demandItem);
+    state.shortageItem = itemNamed(config, saved.shortageItem);
+    const dayOver = saved.evening ?? saved.rentPaid > NOTHING_YET;
     state.phase = dayOver ? ShopPhase.DayOver : ShopPhase.Waiting;
     state.message = dayOver ? `Welcome back. Day ${saved.day} is over.` : `Welcome back to day ${saved.day}.`;
 }
 
 export function saveShop(world: World): void {
-    const state = world.resources.get(ShopState);
+    const config = world.resources.get(ShopConfig), state = world.resources.get(ShopState);
     world.resources.getOrCreate(SaveData).save(SHOP_DOCUMENT, {
-        difficulty: difficultyAt(world.resources.get(ShopConfig), state.difficulty).name,
+        difficulty: difficultyAt(config, state.difficulty).name,
         day: state.day,
         gold: state.gold,
         stock: [...state.stock],
@@ -101,6 +164,13 @@ export function saveShop(world: World): void {
         spentToday: state.spentToday,
         rentPaid: state.rentPaid,
         ledger: [...state.ledger],
+        upgrades: [...state.upgrades],
+        event: eventOf(config, state)?.name ?? NO_NAME,
+        demandItem: config.items[state.demandItem]?.name ?? NO_NAME,
+        shortageItem: config.items[state.shortageItem]?.name ?? NO_NAME,
+        evening: state.phase === ShopPhase.DayOver,
+        today: {...state.today, missed: [...state.today.missed]},
+        run: {...state.run},
     });
 }
 
@@ -155,6 +225,12 @@ export function saveShopRecords(world: World, book: ShopRecordBook): void {
     world.resources.getOrCreate(SaveData).save(SHOP_RECORDS_DOCUMENT, book);
 }
 
+export function forgetShopRecords(world: World): void {
+    const saveData = world.resources.getOrCreate(SaveData);
+    saveData.remove(SHOP_RECORDS_DOCUMENT);
+    saveData.remove(SHOP_RECORD_DOCUMENT);
+}
+
 export interface SavedRunOptions {
     readonly difficulty: string;
 }
@@ -185,6 +261,82 @@ export function saveRunOptions(world: World): void {
     const config = world.resources.get(ShopConfig), options = world.resources.get(ShopRunOptions);
     world.resources.getOrCreate(SaveData).save(RUN_OPTIONS_DOCUMENT, {difficulty: difficultyAt(config, options.difficulty).name});
 }
+
+export interface SavedCoaching {
+    readonly on: boolean;
+    readonly seen: readonly string[];
+}
+
+const FIRST_COACHING_VERSION = 1;
+
+function savedCoachingOf(data: unknown, storedVersion: number): SavedCoaching | undefined {
+    if (storedVersion !== FIRST_COACHING_VERSION || !isRecord(data) || typeof data.on !== "boolean" || !isStringList(data.seen)) return undefined;
+    return {on: data.on, seen: data.seen};
+}
+
+export const COACHING_DOCUMENT: SaveDocument<SavedCoaching | undefined> = {
+    key: "coaching",
+    version: FIRST_COACHING_VERSION,
+    fallback: () => undefined,
+    read: savedCoachingOf,
+};
+
+export interface SavedDisplay {
+    readonly fullscreen: boolean;
+}
+
+const FIRST_DISPLAY_VERSION = 1;
+const WINDOWED: SavedDisplay = {fullscreen: false};
+
+function savedDisplayOf(data: unknown, storedVersion: number): SavedDisplay | undefined {
+    if (storedVersion !== FIRST_DISPLAY_VERSION || !isRecord(data) || typeof data.fullscreen !== "boolean") return undefined;
+    return {fullscreen: data.fullscreen};
+}
+
+export const DISPLAY_DOCUMENT: SaveDocument<SavedDisplay> = {
+    key: "display",
+    version: FIRST_DISPLAY_VERSION,
+    fallback: () => WINDOWED,
+    read: savedDisplayOf,
+};
+
+export interface SavedGoals {
+    readonly earned: readonly string[];
+}
+
+const FIRST_GOALS_VERSION = 1;
+
+function savedGoalsOf(data: unknown, storedVersion: number): SavedGoals | undefined {
+    if (storedVersion !== FIRST_GOALS_VERSION || !isRecord(data) || !isStringList(data.earned)) return undefined;
+    return {earned: data.earned};
+}
+
+export const GOALS_DOCUMENT: SaveDocument<SavedGoals | undefined> = {
+    key: "goals",
+    version: FIRST_GOALS_VERSION,
+    fallback: () => undefined,
+    read: savedGoalsOf,
+};
+
+export type SavedDecor = Readonly<Record<string, string>>;
+
+const FIRST_DECOR_VERSION = 1;
+const NO_DECOR: SavedDecor = {};
+
+function isTextRecord(value: unknown): value is Record<string, string> {
+    return isRecord(value) && Object.values(value).every(name => typeof name === "string");
+}
+
+function savedDecorOf(data: unknown, storedVersion: number): SavedDecor | undefined {
+    return storedVersion === FIRST_DECOR_VERSION && isTextRecord(data) ? data : undefined;
+}
+
+export const DECOR_DOCUMENT: SaveDocument<SavedDecor> = {
+    key: "decor",
+    version: FIRST_DECOR_VERSION,
+    fallback: () => NO_DECOR,
+    read: savedDecorOf,
+};
 
 export interface SavedVolumes {
     readonly musicVolume: number;

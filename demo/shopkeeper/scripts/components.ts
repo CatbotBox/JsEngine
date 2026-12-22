@@ -1,5 +1,6 @@
 import {Component, NULL_ENTITY} from "@jsengine/engine/core";
 import type {Entity} from "@jsengine/engine/core";
+import {TextColor} from "@jsengine/engine/rendering";
 
 const SHOP_CATEGORY = "Shop";
 const NO_ITEM = -1;
@@ -12,6 +13,7 @@ export const ShopAction = {
     AskMore: "askMore",
     Refuse: "refuse",
     BuyStock: "buyStock",
+    BuyUpgrade: "buyUpgrade",
     NextDay: "nextDay",
     StartOver: "startOver",
     BackToTitle: "backToTitle",
@@ -37,6 +39,19 @@ export const ShopMenuAction = {
     BackToTitle: "backToTitle",
     PreviousDifficulty: "previousDifficulty",
     NextDifficulty: "nextDifficulty",
+    ToggleTips: "toggleTips",
+    ToggleFullscreen: "toggleFullscreen",
+    HowToPlay: "howToPlay",
+    Settings: "settings",
+    Goals: "goals",
+    Decorate: "decorate",
+    ChangeDecor: "changeDecor",
+    ResetRecords: "resetRecords",
+    ConfirmReset: "confirmReset",
+    CancelReset: "cancelReset",
+    ClosePage: "closePage",
+    PreviousPage: "previousPage",
+    NextPage: "nextPage",
 } as const;
 
 export type ShopMenuAction = typeof ShopMenuAction[keyof typeof ShopMenuAction];
@@ -48,11 +63,31 @@ export const ShopVolume = {
 
 export type ShopVolume = typeof ShopVolume[keyof typeof ShopVolume];
 
+export const CustomerMood = {
+    None: "none",
+    Close: "close",
+    Steep: "steep",
+    LastChance: "lastChance",
+    Happy: "happy",
+    Sad: "sad",
+    Stormed: "stormed",
+} as const;
+
+export type CustomerMood = typeof CustomerMood[keyof typeof CustomerMood];
+
 export const ShopHintKind = {
+    Answers: "answers",
     Restock: "restock",
     DaySummary: "daySummary",
+    Evening: "evening",
+    Upgrades: "upgrades",
     Title: "title",
     Pause: "pause",
+    HowToPlay: "howToPlay",
+    Settings: "settings",
+    ConfirmReset: "confirmReset",
+    Goals: "goals",
+    Decorate: "decorate",
     SellTip: "sellTip",
     AskLessTip: "askLessTip",
     AskMoreTip: "askMoreTip",
@@ -72,8 +107,19 @@ export class Customer extends Component {
     public offer = 0;
     public highestPrice = 0;
     public patience = 0;
+    public startingPatience = 0;
+    public mood: CustomerMood = CustomerMood.None;
+    public moodMs = 0;
     public reply = "";
     public leaving = false;
+}
+
+export class ShopEmote extends Component {
+    public static readonly category = SHOP_CATEGORY;
+}
+
+export class ShopEffect extends Component {
+    public static readonly category = SHOP_CATEGORY;
 }
 
 export class ShelfItem extends Component {
@@ -81,6 +127,12 @@ export class ShelfItem extends Component {
 
     public item = 0;
     public slot = 0;
+}
+
+export class ShopUpgradeDecor extends Component {
+    public static readonly category = SHOP_CATEGORY;
+
+    public upgrade = "";
 }
 
 export class ShopButton extends Component {
@@ -98,7 +150,18 @@ export class ShopList extends Component {
 export class ShopUi extends Component {
     public static readonly category = SHOP_CATEGORY;
 
-    public status: Entity = NULL_ENTITY;
+    public statusBar: Entity = NULL_ENTITY;
+    public messageBar: Entity = NULL_ENTITY;
+    public pauseButton: Entity = NULL_ENTITY;
+    public day: Entity = NULL_ENTITY;
+    public gold: Entity = NULL_ENTITY;
+    public rent: Entity = NULL_ENTITY;
+    public customer: Entity = NULL_ENTITY;
+    public deed: Entity = NULL_ENTITY;
+    public deedBar: Entity = NULL_ENTITY;
+    public deedFill: Entity = NULL_ENTITY;
+    public difficulty: Entity = NULL_ENTITY;
+    public best: Entity = NULL_ENTITY;
     public message: Entity = NULL_ENTITY;
     public dialogue: Entity = NULL_ENTITY;
     public request: Entity = NULL_ENTITY;
@@ -112,15 +175,35 @@ export class ShopUi extends Component {
     public stock: Entity = NULL_ENTITY;
     public stockInfo: Entity = NULL_ENTITY;
     public buyButton: Entity = NULL_ENTITY;
+    public today: Entity = NULL_ENTITY;
+    public todayEvent: Entity = NULL_ENTITY;
+    public todayNews: Entity = NULL_ENTITY;
+    public coach: Entity = NULL_ENTITY;
+    public coachText: Entity = NULL_ENTITY;
 }
 
 export class ShopDaySummary extends Component {
     public static readonly category = SHOP_CATEGORY;
 
+    public panel: Entity = NULL_ENTITY;
     public title: Entity = NULL_ENTITY;
     public text: Entity = NULL_ENTITY;
+    public tip: Entity = NULL_ENTITY;
     public button: Entity = NULL_ENTITY;
     public backButton: Entity = NULL_ENTITY;
+    public upgrades: Entity = NULL_ENTITY;
+    public upgradesTitle: Entity = NULL_ENTITY;
+    public owned: Entity = NULL_ENTITY;
+    public feedback: Entity = NULL_ENTITY;
+    public hint: Entity = NULL_ENTITY;
+}
+
+export class ShopUpgradeButton extends Component {
+    public static readonly category = SHOP_CATEGORY;
+
+    public slot = 0;
+    public unaffordableForeground: TextColor = TextColor.DEFAULT;
+    public focusedUnaffordableForeground: TextColor = TextColor.DEFAULT;
 }
 
 export class ShopSalePopup extends Component {
@@ -141,11 +224,81 @@ export class ShopTitle extends Component {
     public difficultyTerms: Entity = NULL_ENTITY;
     public record: Entity = NULL_ENTITY;
     public continueButton: Entity = NULL_ENTITY;
+    public newShopButton: Entity = NULL_ENTITY;
     public quitButton: Entity = NULL_ENTITY;
 }
 
 export class ShopPauseMenu extends Component {
     public static readonly category = SHOP_CATEGORY;
+}
+
+export class ShopBehindPage extends Component {
+    public static readonly category = SHOP_CATEGORY;
+}
+
+export class ShopSettings extends Component {
+    public static readonly category = SHOP_CATEGORY;
+
+    public title: Entity = NULL_ENTITY;
+    public choices: Entity = NULL_ENTITY;
+    public tips: Entity = NULL_ENTITY;
+    public fullscreen: Entity = NULL_ENTITY;
+    public notice: Entity = NULL_ENTITY;
+    public confirmation: Entity = NULL_ENTITY;
+    public hint: Entity = NULL_ENTITY;
+}
+
+export class ShopGoalsPage extends Component {
+    public static readonly category = SHOP_CATEGORY;
+
+    public title: Entity = NULL_ENTITY;
+    public buttons: Entity = NULL_ENTITY;
+}
+
+export class ShopGoalRow extends Component {
+    public static readonly category = SHOP_CATEGORY;
+
+    public slot = 0;
+    public name: Entity = NULL_ENTITY;
+    public description: Entity = NULL_ENTITY;
+    public reward: Entity = NULL_ENTITY;
+    public reachedForeground: TextColor = TextColor.DEFAULT;
+    public openForeground: TextColor = TextColor.DEFAULT;
+}
+
+export class ShopDecoratePage extends Component {
+    public static readonly category = SHOP_CATEGORY;
+
+    public choices: Entity = NULL_ENTITY;
+    public note: Entity = NULL_ENTITY;
+}
+
+export class ShopDecorButton extends Component {
+    public static readonly category = SHOP_CATEGORY;
+
+    public slot = 0;
+    public step = 1;
+    public names = false;
+}
+
+export class ShopDecorPiece extends Component {
+    public static readonly category = SHOP_CATEGORY;
+
+    public slot = "";
+    public shownOption = "";
+}
+
+export class ShopHowToPlay extends Component {
+    public static readonly category = SHOP_CATEGORY;
+
+    public title: Entity = NULL_ENTITY;
+    public text: Entity = NULL_ENTITY;
+    public controls: Entity = NULL_ENTITY;
+    public actions: Entity = NULL_ENTITY;
+    public buttons: Entity = NULL_ENTITY;
+    public note: Entity = NULL_ENTITY;
+    public page: Entity = NULL_ENTITY;
+    public back: Entity = NULL_ENTITY;
 }
 
 export class ShopVolumeSlider extends Component {
@@ -158,6 +311,33 @@ export class ShopHintText extends Component {
     public static readonly category = SHOP_CATEGORY;
 
     public hint: ShopHintKind = ShopHintKind.Title;
+}
+
+export class ShopTouchButton extends Component {
+    public static readonly category = SHOP_CATEGORY;
+
+    public paddingX: number | undefined = undefined;
+    public paddingY: number | undefined = undefined;
+    public applied = false;
+}
+
+export class ShopTouchGap extends Component {
+    public static readonly category = SHOP_CATEGORY;
+
+    public gap: number | undefined = undefined;
+    public applied = false;
+}
+
+export class ShopTouchPlace extends Component {
+    public static readonly category = SHOP_CATEGORY;
+
+    public x = 0;
+    public y = 0;
+    public anchorX = 0;
+    public anchorY = 0;
+    public height = 1;
+    public roomyRows = Number.MAX_SAFE_INTEGER;
+    public applied = false;
 }
 
 export class ShopHintTooltip extends Component {

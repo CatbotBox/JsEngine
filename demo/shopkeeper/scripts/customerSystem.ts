@@ -4,22 +4,31 @@ import type {Entity} from "@jsengine/engine/core";
 import {MS_PER_SECOND, Random} from "@jsengine/engine/math";
 import {PrefabSpawner, requirePrefab} from "@jsengine/engine/scene";
 import {LocalPosition} from "@jsengine/engine/translation";
-import {Customer, ShopDaySummary} from "./components";
+import {Customer, CustomerMood, ShopDaySummary} from "./components";
 import {ShopSystem} from "./shopSystem";
-import {saveShop} from "./shopSave";
 import {CONFIG_FILE} from "./configFile";
-import {difficultyOf, requireValidDifficulties} from "./runOptions";
-import {closeDay, requireValidCustomerKinds, rollCustomer} from "./shopRules";
+import {requireValidDifficulties} from "./runOptions";
+import {requireValidEvents} from "./shopEvents";
+import {requireValidGoals} from "./shopGoals";
+import {finishVisit, requireValidCustomerKinds, rollCustomer, welcomeCustomer} from "./shopRules";
 import {playShopSound} from "./shopSounds";
+import {requireValidUpgrades} from "./shopUpgrades";
 import {ShopConfig, ShopPhase, ShopState} from "../generated/config";
+import type {StormOutConfig} from "../generated/config";
 
 const CUSTOMER_PREFAB_FIELD = "customerPrefab";
 const DAY_SUMMARY_PREFAB_FIELD = "daySummaryPrefab";
 const WALK_CLIP = "walk";
 const IDLE_CLIP = "idle";
 const NONE = 0;
+const UNCHANGED_SPEED = 1;
+const RADIANS_PER_SHAKE = 2 * Math.PI;
 const SUMMARY_PHASES: readonly ShopPhase[] = [ShopPhase.DayOver, ShopPhase.Bankrupt, ShopPhase.Won];
-const WALKING_CUSTOMERS = {read: {customer: Customer}, write: {position: LocalPosition, animator: SpriteAnimator}};
+const WALKING_CUSTOMERS = {write: {customer: Customer, position: LocalPosition, animator: SpriteAnimator}};
+
+function shakeUnitsAt(ageMs: number, {shakeUnits, shakesPerSecond}: StormOutConfig): number {
+    return shakeUnits * Math.sin(RADIANS_PER_SHAKE * shakesPerSecond * ageMs / MS_PER_SECOND);
+}
 
 export class ShopCustomerSystem extends ShopSystem {
     private readonly _customers = this.createEntityQuery([Customer, LocalPosition, SpriteAnimator]);
@@ -30,23 +39,33 @@ export class ShopCustomerSystem extends ShopSystem {
     protected onCreate(): void {
         this.requireResourceForUpdate(ShopConfig);
         this.requireResourceForUpdate(ShopState);
-        requireValidCustomerKinds(this.world.resources.get(ShopConfig));
-        requireValidDifficulties(this.world.resources.get(ShopConfig));
+        const config = this.world.resources.get(ShopConfig);
+        requireValidCustomerKinds(config);
+        requireValidUpgrades(config);
+        requireValidGoals(config);
+        requireValidEvents(config);
+        requireValidDifficulties(config);
     }
 
     onUpdate(): void {
         const state = this.world.resources.get(ShopState);
         if (state.phase === ShopPhase.Waiting) this.spawnCustomer(state);
         this.walkCustomers();
-        if (this._arrived.length !== NONE) state.phase = ShopPhase.Haggling;
-        for (const customer of this._departed) this.finishCustomer(customer, state);
+        for (const arrived of this._arrived) {
+            const customer = this.entityManager.getComponent<Customer>(arrived, Customer);
+            if (customer !== undefined) welcomeCustomer(this.world, customer);
+        }
+        for (const customer of this._departed) {
+            commandBufferOf(this.world).destroyEntity(customer);
+            finishVisit(this.world);
+        }
         if (SUMMARY_PHASES.includes(state.phase) && this._summaries.entityCountIncludingDisabled() === NONE) this.showDaySummary();
     }
 
     private spawnCustomer(state: ShopState): void {
         const config = this.world.resources.get(ShopConfig), random = this.world.resources.getOrCreate(Random);
         const spawned = this.world.resources.get(PrefabSpawner).spawn(commandBufferOf(this.world), requirePrefab(config.customerPrefab, CUSTOMER_PREFAB_FIELD, CONFIG_FILE));
-        const kind = rollCustomer(config, random, spawned.rootComponent(Customer));
+        const kind = rollCustomer(config, state, random, spawned.rootComponent(Customer));
         spawned.rootComponent(LocalPosition).x = config.doorXUnits;
         if (kind.look !== undefined) spawned.rootComponent(SpriteAnimator).animation = kind.look;
         state.phase = ShopPhase.Arriving;
@@ -55,10 +74,20 @@ export class ShopCustomerSystem extends ShopSystem {
 
     private walkCustomers(): void {
         const config = this.world.resources.get(ShopConfig);
-        const stepUnits = config.walkUnitsPerSecond * this.world.time.deltaTimeMs / MS_PER_SECOND;
+        const deltaMs = this.world.time.deltaTimeMs, stormOut = config.reactions.stormOut;
         this._arrived.length = 0;
         this._departed.length = 0;
         this._customers.stream(WALKING_CUSTOMERS, ENTITIES_INCLUDING_DISABLED).consume(({entity, customer, position, animator}) => {
+            customer.moodMs += deltaMs;
+            const storms = customer.leaving && customer.mood === CustomerMood.Stormed;
+            if (storms && customer.moodMs < stormOut.shakeMs) {
+                position.x = config.counterXUnits + shakeUnitsAt(customer.moodMs, stormOut);
+                if (animator.clip !== IDLE_CLIP) animator.play(IDLE_CLIP);
+                return;
+            }
+            const speedFactor = storms ? stormOut.speedFactor : UNCHANGED_SPEED;
+            const stepUnits = config.walkUnitsPerSecond * speedFactor * deltaMs / MS_PER_SECOND;
+            animator.speed = speedFactor;
             const targetUnits = customer.leaving ? config.doorXUnits : config.counterXUnits;
             const remainingUnits = targetUnits - position.x;
             if (remainingUnits === NONE) return;
@@ -71,17 +100,6 @@ export class ShopCustomerSystem extends ShopSystem {
             animator.play(IDLE_CLIP);
             (customer.leaving ? this._departed : this._arrived).push(entity);
         });
-    }
-
-    private finishCustomer(customer: Entity, state: ShopState): void {
-        commandBufferOf(this.world).destroyEntity(customer);
-        state.customersServed++;
-        if (state.customersServed < difficultyOf(this.world).customersPerDay) {
-            state.phase = ShopPhase.Waiting;
-            saveShop(this.world);
-            return;
-        }
-        closeDay(this.world);
     }
 
     private showDaySummary(): void {
