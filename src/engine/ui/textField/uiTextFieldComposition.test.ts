@@ -1,19 +1,14 @@
 import {beforeEach, describe, expect, test} from "../../testing/harness";
-import {MemoryPlatform} from "../../testing/memoryPlatform";
 import {MemoryUiHost} from "../../testing/memoryUiHost";
 import {FAKE_CARET_UNITS, FAKE_TEXT_METRICS, NARROW_ADVANCE, WIDE_ADVANCE} from "../../testing/fakeTextMetrics";
-import {attachChildren, componentOf, fixedWidth, tapKey, typeText} from "../../testing/uiTestRig";
-import {createSystems, World} from "../../core";
-import type {Entity, EntityManager} from "../../core";
+import {attachChildren, componentOf, createUiTestWorld, fixedWidth, namedEvents, stepWith, tapKey, typeText} from "../../testing/uiTestRig";
+import type {Entity, EntityManager, World} from "../../core";
 import {Input} from "../../input/input";
 import {NO_MODIFIERS} from "../../input/inputEvent";
 import type {InputEvent, Modifiers} from "../../input/inputEvent";
 import {Key} from "../../input/key";
-import {Camera} from "../../rendering/camera";
-import {ScreenSize} from "../../rendering/screenSize";
 import {UiDrawListSystem} from "../node/uiDrawListSystem";
 import {UI_INPUT_SYSTEMS} from "../input/uiInputSystems";
-import {UiEvents} from "../input/uiEvents";
 import {UiFocus} from "../input/uiFocus";
 import {UiHost} from "../node/uiHost";
 import type {UiTextInputState} from "../node/uiHost";
@@ -55,11 +50,8 @@ describe("text field composition", () => {
     let host: MemoryUiHost;
 
     function frame(...events: readonly InputEvent[]): string[] {
-        for (const event of events) input.enqueue(event);
-        world.step();
-        return world.resources.get(UiEvents).events
-            .filter(event => FIELD_EVENT_TYPES.has(event.type))
-            .map(event => `${event.type} ${entityManager.nameOf(event.target)}`);
+        stepWith(world, events);
+        return namedEvents(world, FIELD_EVENT_TYPES);
     }
 
     function field(name: string, options: FieldOptions = {}): Entity {
@@ -106,17 +98,10 @@ describe("text field composition", () => {
     }
 
     beforeEach(() => {
-        world = new World({platform: new MemoryPlatform()});
-        world.getOrCreateSystem(UiDrawListSystem);
-        createSystems(world, UI_INPUT_SYSTEMS);
-        entityManager = world.entityManager;
+        ({world, entityManager} = createUiTestWorld([UiDrawListSystem, ...UI_INPUT_SYSTEMS], SCREEN_WIDTH, SCREEN_HEIGHT));
         input = world.resources.getOrCreate(Input);
         host = new MemoryUiHost();
         world.resources.insert(new UiHost(host));
-        const camera = entityManager.createEntity("camera", [new Camera()]);
-        const screenSize = componentOf(entityManager, camera, ScreenSize);
-        screenSize.x = SCREEN_WIDTH;
-        screenSize.y = SCREEN_HEIGHT;
     });
 
     test("a composition is a preedit beside the model: no change event, no undo step, and the committed text arrives as text", () => {

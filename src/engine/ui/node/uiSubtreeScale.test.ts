@@ -1,10 +1,6 @@
 import {beforeEach, describe, expect, test} from "../../testing/harness";
-import {MemoryPlatform} from "../../testing/memoryPlatform";
-import {attachChildren, fixedSize} from "../../testing/uiTestRig";
-import {World} from "../../core";
-import type {Component, Entity, EntityManager} from "../../core";
-import {Camera} from "../../rendering/camera";
-import {ScreenSize} from "../../rendering/screenSize";
+import {attachChildren, createUiTestWorld, fixedSize} from "../../testing/uiTestRig";
+import type {Component, Entity, EntityManager, World} from "../../core";
 import {TextColor} from "../../rendering/textColor";
 import {UiBox} from "./uiBox";
 import {UI_DRAW_FILL, UI_DRAW_FLOATS, UI_DRAW_TEXT, UI_DRAW_X, UI_DRAW_Y, UiDrawList} from "./uiDrawList";
@@ -74,11 +70,7 @@ describe("a UiScale below a UI root", () => {
 
     beforeEach(() => {
         named.clear();
-        world = new World({platform: new MemoryPlatform()});
-        world.getOrCreateSystem(UiDrawListSystem);
-        entityManager = world.entityManager;
-        const camera = entityManager.createEntity("camera", [new Camera()]);
-        Object.assign(entityManager.getComponent<ScreenSize>(camera, ScreenSize)!, {x: SCREEN_WIDTH, y: SCREEN_HEIGHT});
+        ({world, entityManager} = createUiTestWorld([UiDrawListSystem], SCREEN_WIDTH, SCREEN_HEIGHT));
         const root = entity("root", [Object.assign(new UiLayout(), {align: "start"})]);
         const panel = entity("panel", [fixedSize(PANEL_WIDTH, PANEL_HEIGHT), Object.assign(new UiScale(), {scale: HALF_SCALE}), Object.assign(new UiBox(), {background: TextColor.RED})]);
         const corner = entity("corner", [Object.assign(new UiOffset(), {x: CORNER_X, y: CORNER_Y}), fixedSize(CORNER_WIDTH, CORNER_HEIGHT), Object.assign(new UiBox(), {background: TextColor.BLUE})]);

@@ -1,15 +1,12 @@
 import {beforeEach, describe, expect, test} from "../../testing/harness";
-import {MemoryPlatform} from "../../testing/memoryPlatform";
 import {FAKE_TEXT_METRICS, NARROW_ADVANCE, RescalableFakeTextMetrics, WIDE_ADVANCE} from "../../testing/fakeTextMetrics";
-import {centreOf, componentOf, pointerAt, tapKey} from "../../testing/uiTestRig";
-import {createSystems, NULL_ENTITY, World} from "../../core";
-import type {Entity, EntityManager} from "../../core";
+import {centreOf, componentOf, createUiTestWorld, pointerAt, stepWith, tapKey} from "../../testing/uiTestRig";
+import {NULL_ENTITY} from "../../core";
+import type {Entity, EntityManager, World} from "../../core";
 import {Input} from "../../input/input";
 import {NO_MODIFIERS} from "../../input/inputEvent";
 import type {InputEvent, Modifiers} from "../../input/inputEvent";
 import {Key} from "../../input/key";
-import {Camera} from "../../rendering/camera";
-import {ScreenSize} from "../../rendering/screenSize";
 import {TextColor} from "../../rendering/textColor";
 import {Children} from "../../translation/children";
 import {Parent} from "../../translation/parent";
@@ -90,8 +87,7 @@ describe("UiDropdownSystem", () => {
     let other: Entity;
 
     function frame(...events: readonly InputEvent[]): string[] {
-        for (const event of events) input.enqueue(event);
-        world.step();
+        stepWith(world, events);
         return world.resources.get(UiEvents).events.filter(event => event.type === "change").map(event => `change ${entityManager.nameOf(event.target)}`);
     }
 
@@ -150,16 +146,9 @@ describe("UiDropdownSystem", () => {
     }
 
     beforeEach(() => {
-        world = new World({platform: new MemoryPlatform()});
-        world.getOrCreateSystem(UiDrawListSystem);
-        createSystems(world, [...UI_INPUT_SYSTEMS, ...UI_BUTTON_SYSTEMS, ...UI_POPUP_SYSTEMS, ...UI_DROPDOWN_SYSTEMS]);
-        entityManager = world.entityManager;
+        ({world, entityManager} = createUiTestWorld([UiDrawListSystem, ...UI_INPUT_SYSTEMS, ...UI_BUTTON_SYSTEMS, ...UI_POPUP_SYSTEMS, ...UI_DROPDOWN_SYSTEMS], SCREEN_WIDTH, SCREEN_HEIGHT));
         input = world.resources.getOrCreate(Input);
         world.resources.insert(new UiDropdownTheme()).maxVisibleRows = VISIBLE_ROWS;
-        const camera = entityManager.createEntity("camera", [new Camera()]);
-        const screenSize = componentOf(entityManager, camera, ScreenSize);
-        screenSize.x = SCREEN_WIDTH;
-        screenSize.y = SCREEN_HEIGHT;
         fruit = dropdown("fruit", {options: [...FRUITS], selected: APPLE});
         other = entityManager.createEntity("other", [Object.assign(new UiText(), {text: "other"}), new UiInteractable()]);
         const layout = new UiLayout();

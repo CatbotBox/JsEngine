@@ -1,10 +1,7 @@
 import {beforeEach, describe, expect, test} from "../../testing/harness";
-import {MemoryPlatform} from "../../testing/memoryPlatform";
-import {componentOf, fixedSize} from "../../testing/uiTestRig";
-import {createSystems, NULL_ENTITY, World} from "../../core";
-import type {Entity, EntityManager} from "../../core";
-import {Camera} from "../../rendering/camera";
-import {ScreenSize} from "../../rendering/screenSize";
+import {componentOf, createUiTestWorld, fixedSize} from "../../testing/uiTestRig";
+import {createSystems, NULL_ENTITY} from "../../core";
+import type {Entity, EntityManager, World} from "../../core";
 import {TextColor} from "../../rendering/textColor";
 import {UiBox} from "../node/uiBox";
 import {UI_DRAW_FILL, UI_DRAW_FLOATS, UI_DRAW_X, UI_DRAW_Y, UiDrawList} from "../node/uiDrawList";
@@ -64,13 +61,7 @@ describe("UiPopupPlacementSystem", () => {
     }
 
     beforeEach(() => {
-        world = new World({platform: new MemoryPlatform()});
-        createSystems(world, [...UI_POPUP_SYSTEMS, UiDrawListSystem]);
-        entityManager = world.entityManager;
-        const camera = entityManager.createEntity("camera", [new Camera()]);
-        const screenSize = componentOf(entityManager, camera, ScreenSize);
-        screenSize.x = SCREEN_WIDTH;
-        screenSize.y = SCREEN_HEIGHT;
+        ({world, entityManager} = createUiTestWorld([...UI_POPUP_SYSTEMS, UiDrawListSystem], SCREEN_WIDTH, SCREEN_HEIGHT));
     });
 
     test("on the frame it first appears a popup is laid out and drawn below its anchor, against its left edge, above every other root", () => {

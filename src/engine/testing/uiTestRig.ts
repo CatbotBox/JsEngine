@@ -1,16 +1,50 @@
-import type {Component, Entity, EntityManager} from "../core";
+import {createSystems, World} from "../core";
+import type {Component, Entity, EntityManager, System, SystemCtor} from "../core";
+import {Input} from "../input/input";
 import {NO_MODIFIERS} from "../input/inputEvent";
 import type {InputEvent, Modifiers} from "../input/inputEvent";
 import {keyForCharacter} from "../input/key";
 import type {Key} from "../input/key";
 import {PointerButton} from "../input/pointerButton";
+import {Camera} from "../rendering/camera";
+import {ScreenSize} from "../rendering/screenSize";
 import {Children} from "../translation/children";
 import {Parent} from "../translation/parent";
+import {UiEvents} from "../ui/input/uiEvents";
 import {UiRect} from "../ui/node/uiRect";
 import {UiScale} from "../ui/node/uiScale";
 import {UiSize} from "../ui/node/uiSize";
 import {UiSortOrder} from "../ui/node/uiSortOrder";
 import {UiText} from "../ui/node/uiText";
+import {MemoryPlatform} from "./memoryPlatform";
+
+export interface UiTestWorld {
+    readonly world: World;
+    readonly entityManager: EntityManager;
+    readonly screenSize: ScreenSize;
+}
+
+export function createUiTestWorld(systems: readonly SystemCtor<System>[], screenWidth: number, screenHeight: number): UiTestWorld {
+    const world = new World({platform: new MemoryPlatform()});
+    createSystems(world, systems);
+    const entityManager = world.entityManager;
+    const screenSize = componentOf(entityManager, entityManager.createEntity("camera", [new Camera()]), ScreenSize);
+    screenSize.x = screenWidth;
+    screenSize.y = screenHeight;
+    return {world, entityManager, screenSize};
+}
+
+export function stepWith(world: World, events: readonly InputEvent[], stepMs?: number): void {
+    const input = world.resources.getOrCreate(Input);
+    for (const event of events) input.enqueue(event);
+    world.step(stepMs);
+}
+
+export function namedEvents(world: World, types: ReadonlySet<string>): string[] {
+    return world.resources.get(UiEvents).events
+        .filter(event => types.has(event.type))
+        .map(event => `${event.type} ${world.entityManager.nameOf(event.target)}`);
+}
 
 export function componentOf<T extends Component>(entityManager: EntityManager, entity: Entity, ctor: new () => T): T {
     const found = entityManager.getComponent<T>(entity, ctor);

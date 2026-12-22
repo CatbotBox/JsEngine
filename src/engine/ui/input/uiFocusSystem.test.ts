@@ -1,17 +1,13 @@
 import {beforeEach, describe, expect, test} from "../../testing/harness";
-import {MemoryPlatform} from "../../testing/memoryPlatform";
-import {attachChildren, componentOf, labelled, pointerAt} from "../../testing/uiTestRig";
-import {createSystems, NULL_ENTITY, World} from "../../core";
-import type {Component, Entity, EntityManager} from "../../core";
+import {attachChildren, componentOf, createUiTestWorld, labelled, namedEvents, pointerAt, stepWith} from "../../testing/uiTestRig";
+import {NULL_ENTITY} from "../../core";
+import type {Component, Entity, EntityManager, World} from "../../core";
 import {Input} from "../../input/input";
 import {NO_MODIFIERS} from "../../input/inputEvent";
 import type {InputEvent} from "../../input/inputEvent";
 import {Key} from "../../input/key";
-import {Camera} from "../../rendering/camera";
-import {ScreenSize} from "../../rendering/screenSize";
 import {Children} from "../../translation/children";
 import {Parent} from "../../translation/parent";
-import {UiEvents} from "./uiEvents";
 import {UiFocus} from "./uiFocus";
 import {UiFocusable} from "./uiFocusable";
 import {UiFocusScope} from "./uiFocusScope";
@@ -72,11 +68,8 @@ describe("UiFocusSystem", () => {
     let focus: UiFocus;
 
     function frame(...events: InputEvent[]): string[] {
-        for (const event of events) input.enqueue(event);
-        world.step();
-        return world.resources.get(UiEvents).events
-            .filter(event => FOCUS_EVENTS.has(event.type))
-            .map(event => `${event.type} ${entityManager.nameOf(event.target)}`);
+        stepWith(world, events);
+        return namedEvents(world, FOCUS_EVENTS);
     }
 
     function focusedName(): string {
@@ -110,15 +103,9 @@ describe("UiFocusSystem", () => {
     }
 
     beforeEach(() => {
-        world = new World({platform: new MemoryPlatform()});
-        createSystems(world, UI_INPUT_SYSTEMS);
-        entityManager = world.entityManager;
+        ({world, entityManager} = createUiTestWorld(UI_INPUT_SYSTEMS, SCREEN_WIDTH, SCREEN_HEIGHT));
         input = world.resources.getOrCreate(Input);
         focus = world.resources.getOrCreate(UiFocus);
-        const camera = entityManager.createEntity("camera", [new Camera()]);
-        const screenSize = componentOf(entityManager, camera, ScreenSize);
-        screenSize.x = SCREEN_WIDTH;
-        screenSize.y = SCREEN_HEIGHT;
     });
 
     test("focus runs after scrolling and before keyboard routing; the focus bits constant, a literal for bundles, is their union", () => {

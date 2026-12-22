@@ -1,14 +1,9 @@
 import {beforeEach, describe, expect, test} from "../../testing/harness";
-import {MemoryPlatform} from "../../testing/memoryPlatform";
-import {attachChildren, componentOf, labelled, pointerAt} from "../../testing/uiTestRig";
-import {createSystems, World} from "../../core";
-import type {Entity, EntityManager} from "../../core";
+import {attachChildren, componentOf, createUiTestWorld, labelled, namedEvents, pointerAt, stepWith} from "../../testing/uiTestRig";
+import type {Entity, EntityManager, World} from "../../core";
 import {Input} from "../../input/input";
 import {NO_MODIFIERS} from "../../input/inputEvent";
 import type {InputEvent} from "../../input/inputEvent";
-import {Camera} from "../../rendering/camera";
-import {ScreenSize} from "../../rendering/screenSize";
-import {UiEvents} from "../input/uiEvents";
 import {UiFocusSystem} from "../input/uiFocusSystem";
 import {UiInputSystemGroup} from "../input/uiInputSystemGroup";
 import {UI_INPUT_SYSTEMS} from "../input/uiInputSystems";
@@ -75,11 +70,8 @@ describe("UiScrollSystem", () => {
     let rows: Entity[];
 
     function frame(...events: InputEvent[]): string[] {
-        for (const event of events) input.enqueue(event);
-        world.step();
-        return world.resources.get(UiEvents).events
-            .filter(event => BUTTON_EVENTS.has(event.type))
-            .map(event => `${event.type} ${entityManager.nameOf(event.target)}`);
+        stepWith(world, events);
+        return namedEvents(world, BUTTON_EVENTS);
     }
 
     function scrollY(): number {
@@ -108,14 +100,8 @@ describe("UiScrollSystem", () => {
     }
 
     beforeEach(() => {
-        world = new World({platform: new MemoryPlatform()});
-        createSystems(world, UI_INPUT_SYSTEMS);
-        entityManager = world.entityManager;
+        ({world, entityManager} = createUiTestWorld(UI_INPUT_SYSTEMS, SCREEN_WIDTH, SCREEN_HEIGHT));
         input = world.resources.getOrCreate(Input);
-        const camera = entityManager.createEntity("camera", [new Camera()]);
-        const screenSize = componentOf(entityManager, camera, ScreenSize);
-        screenSize.x = SCREEN_WIDTH;
-        screenSize.y = SCREEN_HEIGHT;
     });
 
     test("the scroll system runs right after the pointer system in the UI input group, before focus, text fields, keyboard and the text field host", () => {

@@ -1,10 +1,7 @@
 import {beforeEach, describe, expect, test} from "../../testing/harness";
-import {MemoryPlatform} from "../../testing/memoryPlatform";
-import {componentOf} from "../../testing/uiTestRig";
-import {createSystems, EntityQuery, World} from "../../core";
-import type {Entity, EntityManager} from "../../core";
-import {Camera} from "../../rendering/camera";
-import {ScreenSize} from "../../rendering/screenSize";
+import {componentOf, createUiTestWorld} from "../../testing/uiTestRig";
+import {EntityQuery} from "../../core";
+import type {Entity, EntityManager, World} from "../../core";
 import {SpriteImage} from "../../rendering/2d/spriteImage";
 import {TextColor} from "../../rendering/textColor";
 import {UI_INPUT_SYSTEMS} from "../input/uiInputSystems";
@@ -159,12 +156,7 @@ describe("tree row badges", () => {
     }
 
     beforeEach(() => {
-        world = new World({platform: new MemoryPlatform()});
-        createSystems(world, [...UI_INPUT_SYSTEMS, ...UI_LIST_SYSTEMS, ...UI_TREE_VIEW_SYSTEMS, UiDrawListSystem]);
-        entityManager = world.entityManager;
-        const screenSize = componentOf(entityManager, entityManager.createEntity("camera", [new Camera()]), ScreenSize);
-        screenSize.x = SCREEN_WIDTH;
-        screenSize.y = SCREEN_HEIGHT;
+        ({world, entityManager} = createUiTestWorld([...UI_INPUT_SYSTEMS, ...UI_LIST_SYSTEMS, ...UI_TREE_VIEW_SYSTEMS, UiDrawListSystem], SCREEN_WIDTH, SCREEN_HEIGHT));
         source = new BadgedTreeSource(() => view);
         world.resources.getOrCreate(UiTreeSources).add(source);
         world.resources.insert(Object.assign(new UiTreeTheme(), BADGE_THEME));

@@ -1,15 +1,10 @@
 import {beforeEach, describe, expect, test} from "../../testing/harness";
-import {MemoryPlatform} from "../../testing/memoryPlatform";
-import {tapKey} from "../../testing/uiTestRig";
-import {createSystems, World} from "../../core";
-import type {Entity, EntityManager} from "../../core";
-import {Input} from "../../input/input";
+import {createUiTestWorld, stepWith, tapKey} from "../../testing/uiTestRig";
+import type {Entity, EntityManager, World} from "../../core";
 import {NO_MODIFIERS} from "../../input/inputEvent";
 import type {InputEvent, Modifiers} from "../../input/inputEvent";
 import {Key} from "../../input/key";
 import {PointerButton} from "../../input/pointerButton";
-import {Camera} from "../../rendering/camera";
-import {ScreenSize} from "../../rendering/screenSize";
 import {contextMenuOn} from "../menu/uiContextMenuKeys";
 import {UiEvents} from "../input/uiEvents";
 import {UiFocus} from "../input/uiFocus";
@@ -53,9 +48,7 @@ describe("listContextRowOf", () => {
     let list: Entity;
 
     function frame(...events: readonly InputEvent[]): readonly [number, number, number] | undefined {
-        const input = world.resources.getOrCreate(Input);
-        for (const event of events) input.enqueue(event);
-        world.step();
+        stepWith(world, events);
         const request = contextMenuOn(world.resources.get(UiEvents), list);
         if (request === undefined) return undefined;
         const row = listContextRowOf(world, request, new UiListContextRow());
@@ -67,13 +60,7 @@ describe("listContextRowOf", () => {
     }
 
     beforeEach(() => {
-        world = new World({platform: new MemoryPlatform()});
-        createSystems(world, [...UI_INPUT_SYSTEMS, ...UI_POPUP_SYSTEMS, ...UI_LIST_SYSTEMS, ...UI_MENU_SYSTEMS]);
-        entityManager = world.entityManager;
-        const camera = entityManager.createEntity("camera", [new Camera()]);
-        const screenSize = entityManager.getComponent<ScreenSize>(camera, ScreenSize)!;
-        screenSize.x = SCREEN_WIDTH;
-        screenSize.y = SCREEN_HEIGHT;
+        ({world, entityManager} = createUiTestWorld([...UI_INPUT_SYSTEMS, ...UI_POPUP_SYSTEMS, ...UI_LIST_SYSTEMS, ...UI_MENU_SYSTEMS], SCREEN_WIDTH, SCREEN_HEIGHT));
         list = entityManager.createEntity("list", [
             Object.assign(new UiList(), {rowCount: ROW_COUNT}),
             Object.assign(new UiSize(), {widthMode: "fixed", heightMode: "fixed", width: LIST_WIDTH, height: LIST_HEIGHT}),

@@ -1,12 +1,8 @@
 import {beforeEach, describe, expect, test} from "../../testing/harness";
-import {MemoryPlatform} from "../../testing/memoryPlatform";
-import {createSystems, NULL_ENTITY, World} from "../../core";
-import type {Component, Entity, EntityManager} from "../../core";
-import {Input} from "../../input/input";
+import {NULL_ENTITY} from "../../core";
+import type {Component, Entity, EntityManager, World} from "../../core";
 import type {InputEvent} from "../../input/inputEvent";
 import {Key} from "../../input/key";
-import {Camera} from "../../rendering/camera";
-import {ScreenSize} from "../../rendering/screenSize";
 import {Children} from "../../translation/children";
 import {Parent} from "../../translation/parent";
 import {UiButton} from "../controls/uiButton";
@@ -30,7 +26,7 @@ import {UiText} from "../node/uiText";
 import {UiTextField} from "../textField/uiTextField";
 import {UiListRow} from "../list/uiListRow";
 import {FAKE_TEXT_METRICS} from "../../testing/fakeTextMetrics";
-import {componentOf, pointerAt, tapKey} from "../../testing/uiTestRig";
+import {componentOf, createUiTestWorld, pointerAt, stepWith, tapKey} from "../../testing/uiTestRig";
 import {UiLayoutHooks} from "../node/uiLayoutHooks";
 import {UiSize} from "../node/uiSize";
 import {COLUMN_METRICS} from "../text/textMetrics";
@@ -55,12 +51,10 @@ const OUTSIDE_Y = 18;
 describe("UiPickerSystem", () => {
     let world: World;
     let entityManager: EntityManager;
-    let input: Input;
     let picker: Entity;
 
     function frame(...events: readonly InputEvent[]): string[] {
-        for (const event of events) input.enqueue(event);
-        world.step();
+        stepWith(world, events);
         return world.resources.get(UiEvents).events.filter(event => event.type === "submit" || event.type === "change" || event.type === "cancel")
             .map(event => `${event.type} ${entityManager.nameOf(event.target)}${event.type === "submit" ? ` ${event.index}` : ""}`);
     }
@@ -113,15 +107,7 @@ describe("UiPickerSystem", () => {
     }
 
     beforeEach(() => {
-        world = new World({platform: new MemoryPlatform()});
-        world.getOrCreateSystem(UiDrawListSystem);
-        createSystems(world, [...UI_INPUT_SYSTEMS, ...UI_SCROLL_LAYOUT_SYSTEMS, ...UI_BUTTON_SYSTEMS, ...UI_POPUP_SYSTEMS, ...UI_LIST_SYSTEMS, ...UI_PICKER_SYSTEMS]);
-        entityManager = world.entityManager;
-        input = world.resources.getOrCreate(Input);
-        const camera = entityManager.createEntity("camera", [new Camera()]);
-        const screenSize = componentOf(entityManager, camera, ScreenSize);
-        screenSize.x = SCREEN_WIDTH;
-        screenSize.y = SCREEN_HEIGHT;
+        ({world, entityManager} = createUiTestWorld([UiDrawListSystem, ...UI_INPUT_SYSTEMS, ...UI_SCROLL_LAYOUT_SYSTEMS, ...UI_BUTTON_SYSTEMS, ...UI_POPUP_SYSTEMS, ...UI_LIST_SYSTEMS, ...UI_PICKER_SYSTEMS], SCREEN_WIDTH, SCREEN_HEIGHT));
         const root = entityManager.createEntity("root", [Object.assign(new UiLayout(), {align: "start"})]);
         picker = entityManager.createEntity("addComponent", [Object.assign(new UiPicker(), {items: [...ITEMS]}), Object.assign(new UiButton(), {border: "none"}),
             Object.assign(new UiText(), {text: "Add Component"}), new Parent(root)]);

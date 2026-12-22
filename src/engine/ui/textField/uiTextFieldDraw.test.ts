@@ -1,13 +1,10 @@
 import {beforeEach, describe, expect, test} from "../../testing/harness";
-import {MemoryPlatform} from "../../testing/memoryPlatform";
-import {attachChildren, componentOf, fixedWidth, tapKey} from "../../testing/uiTestRig";
-import {createSystems, World} from "../../core";
-import type {Component, Entity, EntityManager} from "../../core";
+import {attachChildren, componentOf, createUiTestWorld, fixedWidth, stepWith, tapKey} from "../../testing/uiTestRig";
+import {createSystems} from "../../core";
+import type {Component, Entity, EntityManager, World} from "../../core";
 import {Input} from "../../input/input";
 import type {InputEvent} from "../../input/inputEvent";
 import {Key} from "../../input/key";
-import {Camera} from "../../rendering/camera";
-import {ScreenSize} from "../../rendering/screenSize";
 import {TextColor} from "../../rendering/textColor";
 import {UiBox} from "../node/uiBox";
 import {
@@ -97,8 +94,7 @@ describe("text field drawing", () => {
     let input: Input;
 
     function drawn(...events: readonly InputEvent[]): string[] {
-        for (const event of events) input.enqueue(event);
-        world.step();
+        stepWith(world, events);
         return summary(drawnOf(world.resources.get(UiDrawList)));
     }
 
@@ -119,15 +115,8 @@ describe("text field drawing", () => {
     }
 
     beforeEach(() => {
-        world = new World({platform: new MemoryPlatform()});
-        world.getOrCreateSystem(UiDrawListSystem);
-        createSystems(world, UI_INPUT_SYSTEMS);
-        entityManager = world.entityManager;
+        ({world, entityManager} = createUiTestWorld([UiDrawListSystem, ...UI_INPUT_SYSTEMS], SCREEN_WIDTH, SCREEN_HEIGHT));
         input = world.resources.getOrCreate(Input);
-        const camera = entityManager.createEntity("camera", [new Camera()]);
-        const screenSize = componentOf(entityManager, camera, ScreenSize);
-        screenSize.x = SCREEN_WIDTH;
-        screenSize.y = SCREEN_HEIGHT;
     });
 
     test("an unfocused field draws only its text, and a focused one adds the selection under the text and the caret over it", () => {
@@ -200,13 +189,7 @@ describe("text field drawing", () => {
 
 describe("text field drawing without the UI input systems", () => {
     function displayOnlyWorld(): World {
-        const world = new World({platform: new MemoryPlatform()});
-        world.getOrCreateSystem(UiDrawListSystem);
-        const entityManager = world.entityManager;
-        const camera = entityManager.createEntity("camera", [new Camera()]);
-        const screenSize = componentOf(entityManager, camera, ScreenSize);
-        screenSize.x = SCREEN_WIDTH;
-        screenSize.y = SCREEN_HEIGHT;
+        const {world, entityManager} = createUiTestWorld([UiDrawListSystem], SCREEN_WIDTH, SCREEN_HEIGHT);
         const box = new UiBox();
         box.background = TextColor.BLUE;
         entityManager.createEntity("field", [textField("hello"), fixedWidth(WIDE_WIDTH), box]);

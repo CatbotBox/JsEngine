@@ -1,14 +1,10 @@
 import {beforeEach, describe, expect, test} from "../../testing/harness";
-import {MemoryPlatform} from "../../testing/memoryPlatform";
-import {componentOf, tapKey} from "../../testing/uiTestRig";
-import {createSystems, World} from "../../core";
-import type {Component, Entity, EntityManager} from "../../core";
+import {componentOf, createUiTestWorld, stepWith, tapKey} from "../../testing/uiTestRig";
+import type {Component, Entity, EntityManager, World} from "../../core";
 import {Input} from "../../input/input";
 import {NO_MODIFIERS} from "../../input/inputEvent";
 import type {InputEvent, Modifiers} from "../../input/inputEvent";
 import {Key} from "../../input/key";
-import {Camera} from "../../rendering/camera";
-import {ScreenSize} from "../../rendering/screenSize";
 import {Children} from "../../translation/children";
 import {Parent} from "../../translation/parent";
 import {contextMenuOn, UiContextMenuKeys} from "./uiContextMenuKeys";
@@ -48,8 +44,7 @@ describe("UiContextMenuKeys", () => {
     let contextMenuKeys: UiContextMenuKeys;
 
     function frame(events: readonly InputEvent[]): string[] {
-        for (const event of events) input.enqueue(event);
-        world.step();
+        stepWith(world, events);
         return world.resources.get(UiEvents).events
             .filter(event => event.type !== "focus" && event.type !== "blur")
             .map(event => `${event.type} ${entityManager.nameOf(event.target)}`);
@@ -69,12 +64,8 @@ describe("UiContextMenuKeys", () => {
     }
 
     beforeEach(() => {
-        world = new World({platform: new MemoryPlatform()});
-        createSystems(world, UI_INPUT_SYSTEMS);
-        entityManager = world.entityManager;
+        ({world, entityManager} = createUiTestWorld(UI_INPUT_SYSTEMS, SCREEN_WIDTH, SCREEN_HEIGHT));
         input = world.resources.getOrCreate(Input);
-        const camera = entityManager.createEntity("camera", [new Camera()]);
-        Object.assign(componentOf(entityManager, camera, ScreenSize), {x: SCREEN_WIDTH, y: SCREEN_HEIGHT});
         contextMenuKeys = new UiContextMenuKeys(world);
         world.resources.getOrCreate(UiKeyHandlers).add(contextMenuKeys);
     });

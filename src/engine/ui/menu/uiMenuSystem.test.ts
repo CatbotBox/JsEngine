@@ -1,15 +1,12 @@
 import {beforeEach, describe, expect, test} from "../../testing/harness";
-import {MemoryPlatform} from "../../testing/memoryPlatform";
 import {FAKE_TEXT_METRICS, fakeAdvanceOf} from "../../testing/fakeTextMetrics";
-import {centreOf, componentOf, pointerAt, tapKey} from "../../testing/uiTestRig";
-import {createSystems, EntityQuery, NULL_ENTITY, World} from "../../core";
-import type {Entity, EntityManager} from "../../core";
+import {centreOf, componentOf, createUiTestWorld, pointerAt, stepWith, tapKey} from "../../testing/uiTestRig";
+import {EntityQuery, NULL_ENTITY} from "../../core";
+import type {Entity, EntityManager, World} from "../../core";
 import {Input} from "../../input/input";
 import type {InputEvent} from "../../input/inputEvent";
 import {Key} from "../../input/key";
 import {PointerButton} from "../../input/pointerButton";
-import {Camera} from "../../rendering/camera";
-import {ScreenSize} from "../../rendering/screenSize";
 import {TextColor} from "../../rendering/textColor";
 import {Children} from "../../translation/children";
 import {Parent} from "../../translation/parent";
@@ -111,8 +108,7 @@ describe("UiMenuSystem", () => {
     }
 
     function frameAfter(deltaMs: number, ...events: readonly InputEvent[]): string[] {
-        for (const event of events) input.enqueue(event);
-        world.step(deltaMs);
+        stepWith(world, events, deltaMs);
         return world.resources.get(UiEvents).events.flatMap(event => {
             if (event.type === "choose") return [`choose ${entityManager.nameOf(event.target)} ${event.id}`];
             if (event.type === "cancel") return [`cancel ${nameOf(event.target)}`];
@@ -191,16 +187,9 @@ describe("UiMenuSystem", () => {
     }
 
     beforeEach(() => {
-        world = new World({platform: new MemoryPlatform()});
+        ({world, entityManager} = createUiTestWorld([UiDrawListSystem, ...UI_INPUT_SYSTEMS, ...UI_POPUP_SYSTEMS, ...UI_TOOLTIP_SYSTEMS, ...UI_MENU_SYSTEMS], SCREEN_WIDTH, SCREEN_HEIGHT));
         menus = new EntityQuery(world, [UiMenu]);
-        world.getOrCreateSystem(UiDrawListSystem);
-        createSystems(world, [...UI_INPUT_SYSTEMS, ...UI_POPUP_SYSTEMS, ...UI_TOOLTIP_SYSTEMS, ...UI_MENU_SYSTEMS]);
-        entityManager = world.entityManager;
         input = world.resources.getOrCreate(Input);
-        const camera = entityManager.createEntity("camera", [new Camera()]);
-        const screenSize = componentOf(entityManager, camera, ScreenSize);
-        screenSize.x = SCREEN_WIDTH;
-        screenSize.y = SCREEN_HEIGHT;
         target = entityManager.createEntity("target", [Object.assign(new UiText(), {text: "target"}), new UiInteractable(), new UiFocusable()]);
         other = entityManager.createEntity("other", [Object.assign(new UiText(), {text: "other"}), new UiInteractable(), new UiFocusable()]);
         const root = entityManager.createEntity("root", [Object.assign(new UiLayout(), {align: "start"})]);

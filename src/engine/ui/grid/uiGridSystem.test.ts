@@ -1,15 +1,11 @@
 import {beforeEach, describe, expect, test} from "../../testing/harness";
-import {MemoryPlatform} from "../../testing/memoryPlatform";
-import {componentOf} from "../../testing/uiTestRig";
-import {createSystems, ENTITIES_INCLUDING_DISABLED, EntityQuery, World} from "../../core";
-import type {Entity, EntityManager} from "../../core";
-import {Input} from "../../input/input";
+import {componentOf, createUiTestWorld, stepWith} from "../../testing/uiTestRig";
+import {ENTITIES_INCLUDING_DISABLED, EntityQuery} from "../../core";
+import type {Entity, EntityManager, World} from "../../core";
 import {NO_MODIFIERS} from "../../input/inputEvent";
 import type {InputEvent, Modifiers} from "../../input/inputEvent";
 import {Key} from "../../input/key";
 import {PointerButton} from "../../input/pointerButton";
-import {Camera} from "../../rendering/camera";
-import {ScreenSize} from "../../rendering/screenSize";
 import {UiFocus} from "../input/uiFocus";
 import {UI_INPUT_SYSTEMS} from "../input/uiInputSystems";
 import {UiList} from "../list/uiList";
@@ -50,13 +46,11 @@ describe("gridColumnsFor", () => {
 describe("UiGridSystem", () => {
     let world: World;
     let entityManager: EntityManager;
-    let input: Input;
     let rows: EntityQuery;
     let grid: Entity;
 
     function frame(...events: readonly InputEvent[]): void {
-        for (const event of events) input.enqueue(event);
-        world.step();
+        stepWith(world, events);
     }
 
     function settle(): void {
@@ -101,14 +95,8 @@ describe("UiGridSystem", () => {
     }
 
     beforeEach(() => {
-        world = new World({platform: new MemoryPlatform()});
-        createSystems(world, [...UI_INPUT_SYSTEMS, ...UI_SCROLL_LAYOUT_SYSTEMS, ...UI_LIST_SYSTEMS, ...UI_GRID_SYSTEMS]);
-        entityManager = world.entityManager;
-        input = world.resources.getOrCreate(Input);
+        ({world, entityManager} = createUiTestWorld([...UI_INPUT_SYSTEMS, ...UI_SCROLL_LAYOUT_SYSTEMS, ...UI_LIST_SYSTEMS, ...UI_GRID_SYSTEMS], SCREEN_WIDTH, SCREEN_HEIGHT));
         rows = new EntityQuery(world, [UiListRow]);
-        const screenSize = componentOf(entityManager, entityManager.createEntity("camera", [new Camera()]), ScreenSize);
-        screenSize.x = SCREEN_WIDTH;
-        screenSize.y = SCREEN_HEIGHT;
         grid = gridOf(ITEM_COUNT);
         settle();
     });

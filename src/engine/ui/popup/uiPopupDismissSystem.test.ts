@@ -1,13 +1,10 @@
 import {beforeEach, describe, expect, test} from "../../testing/harness";
-import {MemoryPlatform} from "../../testing/memoryPlatform";
-import {centreOf, componentOf, fixedSize, pointerAt, tapKey} from "../../testing/uiTestRig";
-import {createSystems, NULL_ENTITY, World} from "../../core";
-import type {Entity, EntityManager} from "../../core";
+import {centreOf, componentOf, createUiTestWorld, fixedSize, pointerAt, stepWith, tapKey} from "../../testing/uiTestRig";
+import {createSystems, NULL_ENTITY} from "../../core";
+import type {Entity, EntityManager, World} from "../../core";
 import {Input} from "../../input/input";
 import type {InputEvent} from "../../input/inputEvent";
 import {Key} from "../../input/key";
-import {Camera} from "../../rendering/camera";
-import {ScreenSize} from "../../rendering/screenSize";
 import {Children} from "../../translation/children";
 import {Parent} from "../../translation/parent";
 import {UiEvents} from "../input/uiEvents";
@@ -73,8 +70,7 @@ describe("UiPopupDismissSystem", () => {
     }
 
     function frame(...events: readonly InputEvent[]): string[] {
-        for (const event of events) input.enqueue(event);
-        world.step();
+        stepWith(world, events);
         return world.resources.get(UiEvents).events.filter(event => WATCHED_EVENTS.has(event.type)).map(event => `${event.type} ${names.get(event.target)}`);
     }
 
@@ -121,15 +117,9 @@ describe("UiPopupDismissSystem", () => {
     }
 
     beforeEach(() => {
-        world = new World({platform: new MemoryPlatform()});
-        createSystems(world, [...UI_INPUT_SYSTEMS, ...UI_POPUP_SYSTEMS]);
-        entityManager = world.entityManager;
+        ({world, entityManager} = createUiTestWorld([...UI_INPUT_SYSTEMS, ...UI_POPUP_SYSTEMS], SCREEN_WIDTH, SCREEN_HEIGHT));
         input = world.resources.getOrCreate(Input);
         names = new Map();
-        const camera = entityManager.createEntity("camera", [new Camera()]);
-        const screenSize = componentOf(entityManager, camera, ScreenSize);
-        screenSize.x = SCREEN_WIDTH;
-        screenSize.y = SCREEN_HEIGHT;
         anchor = button("anchor", ANCHOR_X, ANCHOR_Y);
         other = button("other", OTHER_X, ANCHOR_Y);
     });

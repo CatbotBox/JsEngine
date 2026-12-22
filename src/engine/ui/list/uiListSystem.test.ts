@@ -1,6 +1,6 @@
 import {beforeEach, describe, expect, test} from "../../testing/harness";
 import {MemoryPlatform} from "../../testing/memoryPlatform";
-import {componentOf, tapKey} from "../../testing/uiTestRig";
+import {componentOf, createUiTestWorld, stepWith, tapKey} from "../../testing/uiTestRig";
 import {BeforeTranslationSystemGroup, createSystems, ENTITIES_INCLUDING_DISABLED, EntityQuery, NULL_ENTITY, System, Unchanged, World} from "../../core";
 import type {Entity, EntityManager} from "../../core";
 import {Input} from "../../input/input";
@@ -8,8 +8,6 @@ import {NO_MODIFIERS} from "../../input/inputEvent";
 import type {InputEvent, Modifiers} from "../../input/inputEvent";
 import {Key} from "../../input/key";
 import {PointerButton} from "../../input/pointerButton";
-import {Camera} from "../../rendering/camera";
-import {ScreenSize} from "../../rendering/screenSize";
 import {TextColor} from "../../rendering/textColor";
 import {ComponentSchemaRegistry} from "../../scene/componentSchemaRegistry";
 import {registerEngineComponentSchemas} from "../../scene/engineComponentSchemas";
@@ -121,8 +119,7 @@ describe("UiListSystem", () => {
     let activations: number[] = [];
 
     function frame(...events: readonly InputEvent[]): void {
-        for (const event of events) input.enqueue(event);
-        world.step();
+        stepWith(world, events);
         const uiEvents = world.resources.get(UiEvents);
         changes += uiEvents.of("change").filter(event => event.target === names).length;
         activations.push(...uiEvents.of("activate").filter(event => event.target === names).map(event => event.index));
@@ -194,15 +191,9 @@ describe("UiListSystem", () => {
     }
 
     beforeEach(() => {
-        world = new World({platform: new MemoryPlatform()});
-        createSystems(world, [...UI_INPUT_SYSTEMS, ...UI_SCROLL_LAYOUT_SYSTEMS, ...UI_LIST_SYSTEMS]);
-        entityManager = world.entityManager;
+        ({world, entityManager} = createUiTestWorld([...UI_INPUT_SYSTEMS, ...UI_SCROLL_LAYOUT_SYSTEMS, ...UI_LIST_SYSTEMS], SCREEN_WIDTH, SCREEN_HEIGHT));
         input = world.resources.getOrCreate(Input);
         rows = new EntityQuery(world, [UiListRow]);
-        const camera = entityManager.createEntity("camera", [new Camera()]);
-        const screenSize = componentOf(entityManager, camera, ScreenSize);
-        screenSize.x = SCREEN_WIDTH;
-        screenSize.y = SCREEN_HEIGHT;
         changes = 0;
         activations = [];
     });
