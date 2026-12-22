@@ -27,7 +27,7 @@ export function leftToDoText(config: MarbleConfig, progress: MarbleProgressData)
     const golds = countedText(goldsLeft, texts.oneGoldText, texts.goldsText), gems = countedText(gemsLeft, texts.oneGemText, texts.gemsText);
     const bothLeft = goldsLeft > NONE_LEFT && gemsLeft > NONE_LEFT;
     const left = bothLeft ? formatHudText(texts.bothLeftText, {golds, gems}) : formatHudText(texts.oneLeftText, {left: goldsLeft > NONE_LEFT ? golds : gems});
-    return progress.stats.marathonsFinished === NO_MARATHONS ? formatHudText(texts.marathonOpenText, {left}) : left;
+    return progress.marathonRuns.length === NO_MARATHONS ? formatHudText(texts.marathonOpenText, {left}) : left;
 }
 
 function medalCountText(config: MarbleConfig, progress: MarbleProgressData, medal: MarbleMedal): string {

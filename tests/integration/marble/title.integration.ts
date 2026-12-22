@@ -44,7 +44,7 @@ const PAUSE_PANEL = "pausePanel";
 const NOTHING_FOCUSED = "nothing";
 const SETTINGS_ENTRY = MarbleMenuAction.OpenSettings;
 const BACK_ENTRY = MarbleMenuAction.CloseLevels;
-const FRONT_BUTTONS: readonly MarbleMenuAction[] = [MarbleMenuAction.Play, MarbleMenuAction.OpenLevels, MarbleMenuAction.StartMarathon, MarbleMenuAction.OpenRecords, MarbleMenuAction.OpenStats, SETTINGS_ENTRY];
+const FRONT_BUTTONS: readonly MarbleMenuAction[] = [MarbleMenuAction.Play, MarbleMenuAction.OpenLevels, MarbleMenuAction.OpenMarathons, MarbleMenuAction.OpenRecords, MarbleMenuAction.OpenStats, SETTINGS_ENTRY];
 const TAGLINE = "Tilt the board. Roll the marble home.";
 const TITLE_NAME = "titleName";
 const COMPACT_SHARE = 0.5;
@@ -174,7 +174,7 @@ async function checkFrontKeys(): Promise<void> {
     const gemTotal = config.levels.reduce((total, level) => total + level.gemCount, NO_GEMS);
     const detailTexts: readonly [MarbleMenuAction, string][] = [
         [MarbleMenuAction.OpenLevels, formatHudText(config.title.levelsDetailText, {cleared: SEEDED_CLEARS, count: config.levels.length, gems: FIRST_ROLL_GEMS + LANES_GEMS, total: gemTotal})],
-        [MarbleMenuAction.StartMarathon, formatHudText(config.marathon.texts.lockedDetailText, {cleared: SEEDED_CLEARS, count: config.levels.length})],
+        [MarbleMenuAction.OpenMarathons, formatHudText(config.marathon.texts.lockedDetailText, {goal: config.levelSets[FIRST_WORLD].name, cleared: SEEDED_CLEARS, count: config.levelSets[FIRST_WORLD].levelCount})],
         [MarbleMenuAction.OpenRecords, config.title.recordsDetailText],
         [MarbleMenuAction.OpenStats, config.title.statsDetailText],
         [SETTINGS_ENTRY, config.title.settingsDetailText],
@@ -184,9 +184,9 @@ async function checkFrontKeys(): Promise<void> {
         while (driver.focusedButton()?.action !== action) driver.press(Key.Down);
         expect(session.screen().includes(detail), `the line under the buttons describes ${action} when it is focused ("${detail}")`);
     }
-    while (driver.focusedButton()?.action !== MarbleMenuAction.StartMarathon) driver.press(Key.Down);
+    while (driver.focusedButton()?.action !== MarbleMenuAction.OpenMarathons) driver.press(Key.Down);
     driver.press(Key.Enter);
-    expect(driver.onTitle && driver.titlePage() === TitlePage.Front && focusedEntry(session) === MarbleMenuAction.StartMarathon, "Enter on the locked Marathon stays on the front page");
+    expect(driver.onTitle && driver.titlePage() === TitlePage.Front && focusedEntry(session) === MarbleMenuAction.OpenMarathons, "Enter on the locked Marathon stays on the front page");
     driver.press(Key.Up);
     driver.press(Key.Enter);
     expect(driver.titlePage() === TitlePage.Levels && focusedLevel(session) === LABYRINTH_LEVEL, `Enter on Levels opens the Levels page on the highest unlocked level (${focusedLevel(session)})`);

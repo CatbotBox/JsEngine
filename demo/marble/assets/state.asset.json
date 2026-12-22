@@ -7,7 +7,7 @@
     "MarbleMedal": "enum<None=none|Bronze=bronze|Silver=silver|Gold=gold>",
     "MarbleRecord": "enum<None=none|FirstClear=firstClear|NewBest=newBest|MostGems=mostGems|FewestFalls=fewestFalls>",
     "BannerTone": "enum<Plain=plain|Ahead=ahead|Behind=behind>",
-    "TitlePanel": "enum<None=none|Records=records|Stats=stats|Ending=ending>",
+    "TitlePanel": "enum<None=none|Records=records|Stats=stats|Ending=ending|Marathons=marathons>",
     "TitleLanding": "enum<Front=front|Levels=levels|Marathon=marathon>"
   },
   "schema": {

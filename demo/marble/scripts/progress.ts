@@ -6,6 +6,7 @@ import type {MarbleMarathon, MarbleState, MedalTimes} from "../generated/config"
 import {todayTextOf} from "./calendarDate";
 import {raceGhostRunOf} from "./ghostRun";
 import {FIRST_LEVEL_INDEX, levelIndexAfter, levelIndexBefore} from "./levels";
+import {keepCurrentMarathonRuns, rankedMarathonRuns} from "./marathonCourses";
 import {insertRankedRun} from "./rankedRuns";
 import type {RankedRun} from "./rankedRuns";
 import {MEDALS_BY_RANK, noProgress, noStats, PROGRESS_DOCUMENT} from "./saveDocument";
@@ -28,16 +29,12 @@ function saveDataOf(world: World): SaveData {
     return world.resources.getOrCreate(SaveData);
 }
 
-function keepMarathonRunsOver(data: MarbleProgressData, levelCount: number): void {
-    data.marathonRuns = data.marathonRuns.filter(run => run.splitsMs.length === levelCount);
-}
-
 export function marbleProgressOf(world: World): MarbleProgress {
     const loaded = world.resources.tryGet(MarbleProgress);
     if (loaded !== undefined) return loaded;
     const progress = world.resources.insert(new MarbleProgress());
     progress.data = saveDataOf(world).load(PROGRESS_DOCUMENT);
-    keepMarathonRunsOver(progress.data, world.resources.get(MarbleConfig).levels.length);
+    keepCurrentMarathonRuns(world.resources.get(MarbleConfig), progress.data);
     applySavedSettings(world, progress.data.settings);
     return progress;
 }
@@ -55,6 +52,7 @@ export function resetProgress(world: World): void {
     progress.data.unlocked.clear();
     progress.data.ghosts.clear();
     progress.data.marathonRuns = [];
+    progress.data.setMarathons = [];
     progress.data.stats = noStats();
     progress.revision++;
     saveDataOf(world).save(PROGRESS_DOCUMENT, progress.data);
@@ -212,7 +210,7 @@ export function recordMarathonResult(world: World, config: MarbleConfig, maratho
     const progress = marbleProgressOf(world), data = progress.data;
     data.stats.marathonsFinished++;
     const run = {timeMs: marathon.finishedMs, falls: marathon.finishedFalls, gems: marathon.finishedGems, run: data.stats.marathonsFinished, date: todayTextOf(world), splitsMs: [...marathon.splitsMs]};
-    const rank = insertRankedRun(data.marathonRuns, run, config.records.topRunCount);
+    const rank = insertRankedRun(rankedMarathonRuns(config, data, marathon.setIndex), run, config.records.topRunCount);
     progress.revision++;
     saveDataOf(world).save(PROGRESS_DOCUMENT, data);
     return rank;

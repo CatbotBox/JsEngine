@@ -21,6 +21,7 @@ export const MarbleMenuAction = {
     PreviousPage: "previousPage",
     NextPage: "nextPage",
     ClosePanel: "closePanel",
+    OpenMarathons: "openMarathons",
     StartMarathon: "startMarathon",
     ContinueMarathon: "continueMarathon",
     RestartMarathon: "restartMarathon",
@@ -95,6 +96,16 @@ export const MarathonLine = {
 } as const;
 
 export type MarathonLine = typeof MarathonLine[keyof typeof MarathonLine];
+
+export const MarathonColumn = {
+    Name: "name",
+    Levels: "levels",
+    BestTime: "bestTime",
+    BestMedal: "bestMedal",
+    Lock: "lock",
+} as const;
+
+export type MarathonColumn = typeof MarathonColumn[keyof typeof MarathonColumn];
 
 export const EndingLine = {
     Cleared: "cleared",
@@ -212,6 +223,21 @@ export class MarathonText extends Component {
     public static readonly category = MARBLE_CATEGORY;
 
     public line: MarathonLine = MarathonLine.LevelDone;
+}
+
+export class MarathonTable extends Component {
+    public static readonly category = MARBLE_CATEGORY;
+}
+
+export class MarathonCell extends Component {
+    public static readonly category = MARBLE_CATEGORY;
+
+    public setIndex: Int = 0;
+    public column: MarathonColumn = MarathonColumn.Name;
+}
+
+export class MarathonChoiceDetail extends Component {
+    public static readonly category = MARBLE_CATEGORY;
 }
 
 export class EndingPanel extends Component {

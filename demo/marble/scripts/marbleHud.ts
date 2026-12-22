@@ -10,6 +10,7 @@ import {hintTextFor} from "./controlHints";
 import {FIRST_LEVEL_INDEX, LEVEL_NUMBER_OFFSET, secondsText} from "./levels";
 import {MarbleFlowSystem} from "./marbleFlow";
 import {runningFalls, runningTotalMs} from "./marathon";
+import {marathonFirstLevel, marathonLevelCount} from "./marathonCourses";
 import {MarathonStatusText} from "./menuComponents";
 import {marbleProgressOf} from "./progress";
 import {BannerTone, MarbleConfig, MarbleMarathon, MarblePhase, MarbleState} from "../generated/config";
@@ -119,8 +120,8 @@ export class MarbleHudSystem extends System {
 
     private marathonTextOf(marathonOrNone: MarbleMarathon | undefined, state: MarbleState, config: MarbleConfig): string {
         if (!marathonShownIn(marathonOrNone, state)) return NO_BANNER;
-        const values = this.marathonValues, format = config.marathon.texts.hudText, level = state.levelIndex + LEVEL_NUMBER_OFFSET;
-        const time = secondsText(runningTotalMs(marathonOrNone, state)), falls = runningFalls(marathonOrNone, state), count = config.levels.length;
+        const values = this.marathonValues, format = config.marathon.texts.hudText, level = state.levelIndex - marathonFirstLevel(config, marathonOrNone.setIndex) + LEVEL_NUMBER_OFFSET;
+        const time = secondsText(runningTotalMs(config, marathonOrNone, state)), falls = runningFalls(config, marathonOrNone, state), count = marathonLevelCount(config, marathonOrNone.setIndex);
         if (this._marathonFormat === format && values.level === level && values.count === count && values.time === time && values.falls === falls) return this._marathonText;
         this._marathonFormat = format;
         values.level = level;

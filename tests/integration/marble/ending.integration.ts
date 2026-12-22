@@ -9,6 +9,7 @@ import {Goal} from "../../../demo/marble/scripts/components";
 import {leftToDoText} from "../../../demo/marble/scripts/endingTexts";
 import {gemTotalTextOf} from "../../../demo/marble/scripts/levelCells";
 import {secondsText} from "../../../demo/marble/scripts/levels";
+import {EVERY_SET} from "../../../demo/marble/scripts/marathonCourses";
 import {MarbleMenuAction, TitlePage} from "../../../demo/marble/scripts/menuComponents";
 import {bestTimesTotalMs, marbleProgressOf} from "../../../demo/marble/scripts/progress";
 import {noProgress} from "../../../demo/marble/scripts/saveDocument";
@@ -125,9 +126,9 @@ async function checkCredits(): Promise<void> {
     expect(panelShown(world, TITLE_PANEL) && !panelShown(world, ENDING_PANEL) && driver.state.titlePanel === TitlePanel.None, "Title closes it too");
     press(session, Key.Enter);
     press(session, Key.Left);
-    expect(driver.focusedButton()?.action === MarbleMenuAction.StartMarathon, "Left moves to Marathon");
+    expect(driver.focusedButton()?.action === MarbleMenuAction.StartMarathon, "Left moves to Full marathon");
     driver.press(Key.Enter);
-    expect(await driver.levelLoaded() && world.resources.get(MarbleMarathon).active && !panelShown(world, ENDING_PANEL), "Marathon starts from the ending");
+    expect(await driver.levelLoaded() && world.resources.get(MarbleMarathon).active && world.resources.get(MarbleMarathon).setIndex === EVERY_SET && !panelShown(world, ENDING_PANEL), "the full marathon starts from the ending");
     session.world.stop();
 }
 
@@ -193,13 +194,14 @@ async function checkReducedEffectsAndReset(): Promise<void> {
     session.world.stop();
 }
 
-function progressWith(config: MarbleConfig, goldsMissing: number, gemsMissing: number, marathonsFinished: number): MarbleProgressData {
+function progressWith(config: MarbleConfig, goldsMissing: number, gemsMissing: number, fullMarathons: number): MarbleProgressData {
     const progress = noProgress();
     config.levels.forEach((level, index) => {
         const medal = index < goldsMissing ? MarbleMedal.Bronze : MarbleMedal.Gold, gems = level.gemCount - (index < gemsMissing ? ONE_LEVEL : NO_GEMS);
         progress.records.set(level.id, record(level.id, CLEARED_MS, FALLS, medal, gems));
     });
-    progress.stats.marathonsFinished = marathonsFinished;
+    for (let run = NO_GEMS; run < fullMarathons; run++) progress.marathonRuns.push({timeMs: CLEARED_MS, falls: FALLS, gems: NO_GEMS, run, splitsMs: config.levels.map(() => CLEARED_MS)});
+    progress.stats.marathonsFinished = fullMarathons + ONE_LEVEL;
     return progress;
 }
 
@@ -216,7 +218,7 @@ async function checkLeftToDo(): Promise<void> {
     ];
     for (const [golds, gems, marathons, text] of cases) {
         const shown = leftToDoText(config, progressWith(config, golds, gems, marathons));
-        expect(shown === text, `${golds} golds and ${gems} gems missing after ${marathons} marathons reads "${text}" ("${shown}")`);
+        expect(shown === text, `${golds} golds and ${gems} gems missing after ${marathons} full marathons and one world marathon reads "${text}" ("${shown}")`);
     }
     session.world.stop();
 }

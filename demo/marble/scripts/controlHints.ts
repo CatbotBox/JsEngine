@@ -14,6 +14,7 @@ export const ControlHintKind = {
     Title: "title",
     Levels: "levels",
     Records: "records",
+    Marathons: "marathons",
     Panel: "panel",
     Interstitial: "interstitial",
     Ending: "ending",

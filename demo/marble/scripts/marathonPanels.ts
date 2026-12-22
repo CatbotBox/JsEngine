@@ -10,12 +10,13 @@ import {projectInputActionsOf} from "../generated/inputActions";
 import type {ProjectInputActions} from "../generated/inputActions";
 import {splitText} from "./ghostSplits";
 import {LEVEL_NUMBER_OFFSET, secondsText} from "./levels";
-import {marathonFinished, startMarathon} from "./marathon";
+import {marathonFinished, marathonNextLevel, restartMarathon} from "./marathon";
+import {marathonGemCount, marathonMedalTimes, marathonName, marathonRunsOf} from "./marathonCourses";
 import {MarathonLine, MarathonText, MarbleMenuAction, MarbleMenuButton} from "./menuComponents";
 import {chosenMenuButton, MenuButtonFinder, MenuStep, navigateMenu, SpawnedMenu} from "./menus";
 import {MenuSound, playMenuSound} from "./menuSounds";
 import {MarblePauseSystem} from "./pauseMenu";
-import {gemCountTotal, marbleProgressOf, medalFor} from "./progress";
+import {marbleProgressOf, medalFor} from "./progress";
 import {FIRST_PLACE} from "./rankedRuns";
 import {medalTextOf, nextMedalTextOf, rankTextOf, recordTextOf} from "./resultsPanel";
 import {loadMarbleLevel, loadMarbleTitle, MARBLE_CONFIG_FILE} from "./sceneFlow";
@@ -119,7 +120,7 @@ export class MarbleMarathonSystem extends System {
         lines.set(MarathonLine.LevelRun, formatHudText(texts.levelRunText, {time: secondsText(state.elapsedMs), falls: state.falls}));
         lines.set(MarathonLine.LevelRecord, state.rank > FIRST_PLACE ? rankTextOf(config, state.rank) : recordTextOf(config, state.record));
         lines.set(MarathonLine.Total, formatHudText(texts.totalText, {time: secondsText(marathon.finishedMs), falls: marathon.finishedFalls}));
-        const bestMs = marbleProgressOf(this.world).data.marathonRuns[FIRST_PLACE]?.splitsMs[marathon.levelsDone - PREVIOUS_SPLIT];
+        const bestMs = marathonRunsOf(config, marbleProgressOf(this.world).data, marathon.setIndex)[FIRST_PLACE]?.splitsMs[marathon.levelsDone - PREVIOUS_SPLIT];
         if (bestMs !== undefined) {
             const splitMs = marathon.finishedMs - bestMs;
             lines.set(MarathonLine.BestSplit, formatHudText(texts.bestSplitText, {time: secondsText(bestMs), split: splitText(config, splitMs)}));
@@ -129,27 +130,27 @@ export class MarbleMarathonSystem extends System {
     }
 
     private chooseResultsLines(config: MarbleConfig, marathon: MarbleMarathon): void {
-        const texts = config.marathon.texts, lines = this._lineTexts, medal = medalFor(config.marathon.medalTimes, marathon.finishedMs);
+        const texts = config.marathon.texts, lines = this._lineTexts, times = marathonMedalTimes(config, marathon.setIndex), medal = medalFor(times, marathon.finishedMs);
         lines.clear();
-        lines.set(MarathonLine.Finished, texts.finishedText);
+        lines.set(MarathonLine.Finished, formatHudText(texts.finishedText, {name: marathonName(config, marathon.setIndex)}));
         lines.set(MarathonLine.Total, formatHudText(texts.totalText, {time: secondsText(marathon.finishedMs), falls: marathon.finishedFalls}));
-        lines.set(MarathonLine.Gems, formatHudText(texts.gemsText, {gems: marathon.finishedGems, total: gemCountTotal(config)}));
+        lines.set(MarathonLine.Gems, formatHudText(texts.gemsText, {gems: marathon.finishedGems, total: marathonGemCount(config, marathon.setIndex)}));
         lines.set(MarathonLine.Medal, medalTextOf(config, medal));
-        lines.set(MarathonLine.NextMedal, nextMedalTextOf(config, config.marathon.medalTimes, medal));
-        lines.set(MarathonLine.Record, this.marathonRecordText(config, marathon.rank));
+        lines.set(MarathonLine.NextMedal, nextMedalTextOf(config, times, medal));
+        lines.set(MarathonLine.Record, this.marathonRecordText(config, marathon));
         this._medalColor = config.medalColors[medal];
     }
 
-    private marathonRecordText(config: MarbleConfig, rank: number): string {
+    private marathonRecordText(config: MarbleConfig, {rank, setIndex}: MarbleMarathon): string {
         if (rank !== FIRST_PLACE) return rankTextOf(config, rank);
-        return marbleProgressOf(this.world).data.marathonRuns.length === ONE_MARATHON ? config.marathon.texts.firstFinishText : config.results.newBestText;
+        return marathonRunsOf(config, marbleProgressOf(this.world).data, setIndex).length === ONE_MARATHON ? config.marathon.texts.firstFinishText : config.results.newBestText;
     }
 
     private nextLevelText(config: MarbleConfig, marathon: MarbleMarathon): string {
         const seconds = Math.ceil(marathon.interstitialRemainingMs / MS_PER_SECOND);
         if (seconds !== this._shownSeconds) {
             this._shownSeconds = seconds;
-            this._nextText = formatHudText(config.marathon.texts.nextLevelText, {name: config.levels[marathon.levelsDone]?.name ?? NO_TEXT, seconds});
+            this._nextText = formatHudText(config.marathon.texts.nextLevelText, {name: config.levels[marathonNextLevel(config, marathon)]?.name ?? NO_TEXT, seconds});
         }
         return this._nextText;
     }
@@ -161,7 +162,7 @@ export class MarbleMarathonSystem extends System {
         if (chosen?.action === MarbleMenuAction.ContinueMarathon) playMenuSound(this.world, MenuSound.Confirm);
         if (chosen?.action === MarbleMenuAction.ContinueMarathon || marathon.interstitialRemainingMs <= NO_MS) {
             this.close();
-            loadMarbleLevel(this.world, marathon.levelsDone);
+            loadMarbleLevel(this.world, marathonNextLevel(config, marathon));
             return;
         }
         const shownSeconds = this._shownSeconds, text = this.nextLevelText(config, marathon);
@@ -189,7 +190,7 @@ export class MarbleMarathonSystem extends System {
             case MarbleMenuAction.RestartMarathon:
                 playMenuSound(this.world, MenuSound.Confirm);
                 this.close();
-                startMarathon(this.world);
+                restartMarathon(this.world);
                 return;
             case MarbleMenuAction.LevelSelect:
                 playMenuSound(this.world, MenuSound.Confirm);
