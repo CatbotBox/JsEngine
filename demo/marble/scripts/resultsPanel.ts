@@ -8,13 +8,14 @@ import {MarbleConfig, MarbleMedal, MarblePhase, MarbleRecord, MarbleState} from 
 import type {MedalTimes} from "../generated/config";
 import {projectInputActionsOf} from "../generated/inputActions";
 import type {ProjectInputActions} from "../generated/inputActions";
+import {endingOffered} from "./endingTexts";
 import {isLastLevel, LEVEL_NUMBER_OFFSET, levelIndexAfter, secondsText} from "./levels";
 import {MarbleMenuAction, MarbleMenuButton, ResultEmblem, ResultLine, ResultText} from "./menuComponents";
 import {chosenMenuButton, MenuButtonFinder, MenuStep, navigateMenu, SpawnedMenu} from "./menus";
 import {MenuSound, playMenuSound} from "./menuSounds";
 import {MarblePauseSystem} from "./pauseMenu";
 import {marathonRunning} from "./marathon";
-import {bestTimesTotalMs, everyLevelCleared, marbleProgressOf, medalAbove, medalTimeMs} from "./progress";
+import {bestTimesTotalMs, marbleProgressOf, medalAbove, medalTimeMs} from "./progress";
 import {gemTotalOf} from "./gems";
 import {FIRST_PLACE} from "./rankedRuns";
 import {bestDeltaColorOf, bestDeltaTextOf} from "./bestDelta";
@@ -101,6 +102,7 @@ export class MarbleResultsSystem extends System {
             if (this._menu.isOpen) this.close();
             return;
         }
+        if (state.endingOpen) return;
         if (!this._menu.isOpen) {
             if (state.celebrationRemainingMs <= CELEBRATION_OVER_MS) this.open(config);
             return;
@@ -137,19 +139,30 @@ export class MarbleResultsSystem extends System {
     private reveal(state: MarbleState, config: MarbleConfig): void {
         this.fillLines(state, config);
         this.fillEmblem(state, config);
-        const entityManager = this.world.entityManager, buffer = commandBufferOf(this.world), last = isLastLevel(config, state.levelIndex);
+        const entityManager = this.world.entityManager, buffer = commandBufferOf(this.world);
         for (const entity of this._menu.entities) {
             const emptyLine = entityManager.hasComponent(entity, ResultText) && entityManager.getComponent<UiText>(entity, UiText)?.text === NO_TEXT;
-            const nextLevelAfterLast = last && entityManager.getComponent<MarbleMenuButton>(entity, MarbleMenuButton)?.action === MarbleMenuAction.NextLevel;
+            const unofferedButton = !this.offers(entityManager.getComponent<MarbleMenuButton>(entity, MarbleMenuButton)?.action, state, config);
             const emptyEmblem = entityManager.hasComponent(entity, ResultEmblem) && config.medalEmblems[state.medal] === undefined;
-            if (!emptyLine && !nextLevelAfterLast && !emptyEmblem) buffer.setEnabledState(entity, SHOWN);
+            if (!emptyLine && !unofferedButton && !emptyEmblem) buffer.setEnabledState(entity, SHOWN);
         }
         this._revealPending = false;
     }
 
+    private offers(actionOrNone: MarbleMenuAction | undefined, state: MarbleState, config: MarbleConfig): boolean {
+        const ending = endingOffered(config, marbleProgressOf(this.world).data, state);
+        if (actionOrNone === MarbleMenuAction.OpenEnding) return ending;
+        return actionOrNone !== MarbleMenuAction.NextLevel || !(ending || isLastLevel(config, state.levelIndex));
+    }
+
+    private primaryAction(state: MarbleState, config: MarbleConfig): MarbleMenuAction {
+        if (this.offers(MarbleMenuAction.OpenEnding, state, config)) return MarbleMenuAction.OpenEnding;
+        return this.offers(MarbleMenuAction.NextLevel, state, config) ? MarbleMenuAction.NextLevel : MarbleMenuAction.LevelSelect;
+    }
+
     private fillLines(state: MarbleState, config: MarbleConfig): void {
         const progress = marbleProgressOf(this.world).data, texts = this._lineTexts;
-        const finished = isLastLevel(config, state.levelIndex) && everyLevelCleared(config, progress);
+        const finished = endingOffered(config, progress, state);
         const name = config.levels[state.levelIndex]?.name ?? UNNAMED_LEVEL;
         texts.set(ResultLine.Level, formatHudText(config.levelText, {number: state.levelIndex + LEVEL_NUMBER_OFFSET, name}));
         texts.set(ResultLine.Run, formatHudText(config.results.runText, {time: secondsText(state.elapsedMs), falls: state.falls}));
@@ -179,8 +192,7 @@ export class MarbleResultsSystem extends System {
 
     private runMenu(state: MarbleState, config: MarbleConfig, input: Input): void {
         const actions = this._actions;
-        const focusAction = isLastLevel(config, state.levelIndex) ? MarbleMenuAction.LevelSelect : MarbleMenuAction.NextLevel;
-        if (this._focusPending && this._finder.focus(this.world, focusAction)) this._focusPending = false;
+        if (this._focusPending && this._finder.focus(this.world, this.primaryAction(state, config))) this._focusPending = false;
         if (input.actionPressed(actions.restart)) {
             this.activate(MarbleMenuAction.RestartLevel, state);
             return;
@@ -192,6 +204,10 @@ export class MarbleResultsSystem extends System {
     }
 
     private activate(action: MarbleMenuAction, state: MarbleState): void {
+        if (action === MarbleMenuAction.OpenEnding) {
+            this._jingles.cancel();
+            return;
+        }
         playMenuSound(this.world, MenuSound.Confirm);
         switch (action) {
             case MarbleMenuAction.NextLevel:

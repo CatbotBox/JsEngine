@@ -7,7 +7,7 @@
     "MarbleMedal": "enum<None=none|Bronze=bronze|Silver=silver|Gold=gold>",
     "MarbleRecord": "enum<None=none|FirstClear=firstClear|NewBest=newBest|MostGems=mostGems|FewestFalls=fewestFalls>",
     "BannerTone": "enum<Plain=plain|Ahead=ahead|Behind=behind>",
-    "TitlePanel": "enum<None=none|Records=records|Stats=stats>",
+    "TitlePanel": "enum<None=none|Records=records|Stats=stats|Ending=ending>",
     "TitleLanding": "enum<Front=front|Levels=levels|Marathon=marathon>"
   },
   "schema": {
@@ -37,7 +37,8 @@
     "previousBestMs": "number",
     "rank": "integer",
     "titlePanel": "TitlePanel",
-    "titleLanding": "TitleLanding"
+    "titleLanding": "TitleLanding",
+    "endingOpen": "boolean"
   },
   "fields": {
     "phase": "Starting",
@@ -70,6 +71,7 @@
     "previousBestMs": 0,
     "rank": -1,
     "titlePanel": "None",
-    "titleLanding": "Front"
+    "titleLanding": "Front",
+    "endingOpen": false
   }
 }

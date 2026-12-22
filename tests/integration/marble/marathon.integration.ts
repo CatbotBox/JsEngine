@@ -116,6 +116,7 @@ async function checkLock(): Promise<void> {
     expect(await driver.startLevelFromTitle(lastLevel) && PLAYS_BY_LEVEL[lastLevel](driver), "the bot clears the last level");
     driver.release();
     driver.awaitResults();
+    focus(session, MarbleMenuAction.LevelSelect);
     driver.press(Key.Enter);
     expect(await driver.titleLoaded() && driver.titlePage() === TitlePage.Levels, "Level select returns to the Levels page");
     expect(driver.openFrontPage(), "Esc goes back to the front page");

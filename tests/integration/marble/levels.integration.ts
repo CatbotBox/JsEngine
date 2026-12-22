@@ -170,7 +170,7 @@ async function main(): Promise<void> {
         expect(screen().includes(`Time ${(wonAtMs / MS_PER_SECOND).toFixed(TIME_DECIMALS)} s`) && screen().includes(config.results.firstClearText), `${label} shows its results with the time and a first clear`);
         expect(screen().includes(NEXT_LEVEL_LABEL) !== lastLevel, `${label}'s results ${lastLevel ? "have no" : "offer a"} next level`);
         expect(screen().includes(config.results.allClearedText) === lastLevel, `${label}'s results ${lastLevel ? "say" : "do not say"} every level is cleared`);
-        expect(driver.focusedButton()?.action === (lastLevel ? MarbleMenuAction.LevelSelect : MarbleMenuAction.NextLevel), `${label}'s results focus ${lastLevel ? "level select" : "the next level"}`);
+        expect(driver.focusedButton()?.action === (lastLevel ? MarbleMenuAction.OpenEnding : MarbleMenuAction.NextLevel), `${label}'s results focus ${lastLevel ? "the ending" : "the next level"}`);
 
         if (index === FERRIES_LEVEL_INDEX) {
             for (const range of platformRanges(world)) {
@@ -181,10 +181,11 @@ async function main(): Promise<void> {
         }
         if (index === LABYRINTH_LEVEL_INDEX || index === SUMMIT_LEVEL_INDEX) expect(state.falls === ONE_FALL, `${label} counts its one deliberate fall`);
 
+        if (lastLevel) driver.focusButton(MarbleMenuAction.LevelSelect);
         driver.tap(Key.Enter);
         driver.step();
         if (lastLevel) {
-            expect(await driver.titleLoaded(), `Enter after ${label}'s goal goes back to the level select`);
+            expect(await driver.titleLoaded(), `Level select after ${label}'s goal goes back to the level select`);
         } else {
             expect(driver.state.phase === MarblePhase.Loading, `Enter after ${label}'s goal loads the next level`);
             expect(await driver.levelLoaded(), `the level after ${label} starts`);

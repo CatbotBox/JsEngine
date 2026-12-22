@@ -91,7 +91,8 @@
       "continueLabel": "string",
       "playDetailText": "string",
       "levelsDetailText": "string",
-      "backDetailText": "string"
+      "backDetailText": "string",
+      "creditsDetailText": "string"
     },
     "ResultTexts": {
       "runText": "string",
@@ -144,7 +145,8 @@
       "records": "HintText",
       "panel": "HintText",
       "interstitial": "HintText",
-      "attract": "HintText"
+      "attract": "HintText",
+      "ending": "HintText"
     },
     "RumbleConfig": {
       "durationMs": "number",
@@ -405,6 +407,30 @@
       "nearUnits": "number",
       "controls": "TipControls",
       "texts": "TipTexts"
+    },
+    "EndingTexts": {
+      "clearedText": "string",
+      "medalText": "string",
+      "fallsText": "string",
+      "playTimeText": "string",
+      "oneGoldText": "string",
+      "goldsText": "string",
+      "oneGemText": "string",
+      "gemsText": "string",
+      "bothLeftText": "string",
+      "oneLeftText": "string",
+      "marathonOpenText": "string",
+      "perfectText": "string"
+    },
+    "MarbleEnding": {
+      "prefab": "asset<prefab>",
+      "burst": "SparkleBurst",
+      "burstOriginsUnits": [
+        "vec3"
+      ],
+      "burstGapMs": "number",
+      "burstRounds": "integer",
+      "texts": "EndingTexts"
     }
   },
   "schema": {
@@ -467,7 +493,8 @@
     "gates": "Gates",
     "sweepers": "Sweepers",
     "attract": "TitleAttract",
-    "tips": "MarbleTips"
+    "tips": "MarbleTips",
+    "ending": "MarbleEnding"
   },
   "fields": {
     "levels": [
@@ -700,6 +727,11 @@
         "keys": "Press any key",
         "pad": "Press any button",
         "touch": "Tap the screen"
+      },
+      "ending": {
+        "keys": "Left/Right: choose   Enter: select   Esc: back",
+        "pad": "D-pad: choose   A: select   B: back",
+        "touch": "Tap a button"
       }
     },
     "checkpointText": "Checkpoint!",
@@ -836,7 +868,8 @@
       "continueLabel": "Continue",
       "playDetailText": "Next: {number} {name}",
       "levelsDetailText": "Cleared {cleared}/{count}   Gems {gems}/{total}",
-      "backDetailText": "Back to the title menu"
+      "backDetailText": "Back to the title menu",
+      "creditsDetailText": "The ending, your totals and the credits"
     },
     "results": {
       "runText": "Time {time} s   Falls {falls}",
@@ -1242,6 +1275,78 @@
         "timedSwitch": "Timed switch: its gate shuts again when the countdown runs out",
         "sweeper": "Sweeper arm: let it pass, then roll through behind it",
         "ramp": "Ramp: roll up it with some speed and keep tilting uphill"
+      }
+    },
+    "ending": {
+      "prefab": {
+        "path": "prefabs/endingPanel.prefab.json"
+      },
+      "burst": {
+        "count": 26,
+        "shape": "Fountain",
+        "colors": [
+          "#ffd24a",
+          "#ff8a3c",
+          "#ff5ca8",
+          "#7ce8ff",
+          "#ffffff"
+        ],
+        "minSpeedUnitsPerSecond": 0.8,
+        "maxSpeedUnitsPerSecond": 3.2,
+        "minUpSpeedUnitsPerSecond": 3,
+        "maxUpSpeedUnitsPerSecond": 6,
+        "minLifetimeMs": 900,
+        "maxLifetimeMs": 1500,
+        "minSizeUnits": 0.22,
+        "maxSizeUnits": 0.4
+      },
+      "burstOriginsUnits": [
+        [
+          -7.5,
+          0.6,
+          -1
+        ],
+        [
+          3,
+          0.6,
+          6.5
+        ],
+        [
+          7.5,
+          0.6,
+          3
+        ],
+        [
+          -3,
+          0.6,
+          -6
+        ],
+        [
+          -7,
+          0.6,
+          4.5
+        ],
+        [
+          7.5,
+          0.6,
+          -3
+        ]
+      ],
+      "burstGapMs": 650,
+      "burstRounds": 16,
+      "texts": {
+        "clearedText": "You cleared all {count} levels",
+        "medalText": "{medal} {count}",
+        "fallsText": "Falls {falls}",
+        "playTimeText": "Play time {time}",
+        "oneGoldText": "1 gold",
+        "goldsText": "{count} golds",
+        "oneGemText": "1 gem",
+        "gemsText": "{count} gems",
+        "bothLeftText": "{golds} and {gems} to go",
+        "oneLeftText": "{left} to go",
+        "marathonOpenText": "Marathon is now open.  {left}",
+        "perfectText": "Every medal gold and every gem found: a perfect game!"
       }
     }
   }

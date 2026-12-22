@@ -29,6 +29,8 @@ export const MarbleMenuAction = {
     Play: "play",
     OpenLevels: "openLevels",
     CloseLevels: "closeLevels",
+    OpenEnding: "openEnding",
+    CloseEnding: "closeEnding",
 } as const;
 
 export type MarbleMenuAction = typeof MarbleMenuAction[keyof typeof MarbleMenuAction];
@@ -93,6 +95,20 @@ export const MarathonLine = {
 } as const;
 
 export type MarathonLine = typeof MarathonLine[keyof typeof MarathonLine];
+
+export const EndingLine = {
+    Cleared: "cleared",
+    Gold: "gold",
+    Silver: "silver",
+    Bronze: "bronze",
+    BestTotal: "bestTotal",
+    Gems: "gems",
+    Falls: "falls",
+    PlayTime: "playTime",
+    Left: "left",
+} as const;
+
+export type EndingLine = typeof EndingLine[keyof typeof EndingLine];
 
 export class MarbleMenuButton extends Component {
     public static readonly category = MARBLE_CATEGORY;
@@ -198,7 +214,21 @@ export class MarathonText extends Component {
     public line: MarathonLine = MarathonLine.LevelDone;
 }
 
+export class EndingPanel extends Component {
+    public static readonly category = MARBLE_CATEGORY;
+}
+
+export class EndingText extends Component {
+    public static readonly category = MARBLE_CATEGORY;
+
+    public line: EndingLine = EndingLine.Cleared;
+}
+
 export class MarathonStatusText extends Component {
+    public static readonly category = MARBLE_CATEGORY;
+}
+
+export class ShownWhenComplete extends Component {
     public static readonly category = MARBLE_CATEGORY;
 }
 
