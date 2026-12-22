@@ -1,11 +1,12 @@
 import type {Part} from "./painter";
-import {bothSides, capsule, circle, ellipse, polygon, ring, turned, union, without} from "./shapes";
+import {bothSides, capsule, circle, ellipse, polygon, turned, union} from "./shapes";
 
 export interface CreatureArt {
     readonly name: string;
     readonly sizeUnits: number;
     readonly headings: number;
     readonly frames: number;
+    readonly outlineRgb: number;
     partsAt(cycle: number): readonly Part[];
 }
 
@@ -15,87 +16,77 @@ function swing(cycle: number, amount: number): number {
     return Math.sin(cycle * FULL_TURN) * amount;
 }
 
-export const SWARMER: CreatureArt = {
-    name: "swarmer", sizeUnits: 5, headings: 16, frames: 4,
+const SWARMER: CreatureArt = {
+    name: "swarmer", sizeUnits: 6, headings: 16, frames: 4, outlineRgb: 0x34081e,
     partsAt: cycle => [
-        {shape: bothSides(turned(polygon([[0.5, 0.3], [0.1, 2], [-1.7, 2.1], [-0.9, 0.5]]), swing(cycle, 0.42), [0, 0.3])), rgb: 0xd0245f, bevelUnits: 0.4},
-        {shape: ellipse(-0.1, 0, 1.6, 0.75), rgb: 0xff3f7f, bevelUnits: 0.7},
-        {shape: bothSides(capsule([1.2, 0.35], [1.9, 0.6], 0.13)), rgb: 0xff9dbd, bevelUnits: 0.2},
-        {shape: bothSides(circle(0.95, 0.32, 0.24)), rgb: 0xfff0a0, bevelUnits: 0.2, glows: true},
+        {shape: bothSides(turned(polygon([[0.9, 0.2], [0.2, 2.2], [-1.6, 2.4], [-0.9, 0.3]]), swing(cycle, 0.4), [0, 0.3])), tones: [0x8c1040, 0xc82058], bevelUnits: 0.6},
+        {shape: ellipse(0, 0, 1.9, 0.85), tones: [0xb0184e, 0xff3f7f, 0xff8fb4]},
+        {shape: circle(1.45, 0, 0.5), tones: [0xfff0a0]},
     ],
 };
 
-export const WEAVER: CreatureArt = {
-    name: "weaver", sizeUnits: 6.5, headings: 16, frames: 4,
+const WEAVER: CreatureArt = {
+    name: "weaver", sizeUnits: 7, headings: 16, frames: 4, outlineRgb: 0x06301e,
+    partsAt: cycle => [
+        {shape: capsule([-1, 0], [-2.8, swing(cycle, 0.7)], 0.3), tones: [0x109050]},
+        {shape: bothSides(turned(polygon([[1.7, 0.2], [0.9, 1.5], [-1.1, 2.9], [-0.7, 1.4], [-1.4, 0.3]]), swing(cycle, 0.14))), tones: [0x109050, 0x20c070]},
+        {shape: ellipse(0.4, 0, 1.6, 0.75), tones: [0x20c070, 0x60ffa0]},
+        {shape: bothSides(circle(1.3, 0.5, 0.36)), tones: [0xf4ffd0]},
+    ],
+};
+
+const DASHER: CreatureArt = {
+    name: "dasher", sizeUnits: 7, headings: 16, frames: 2, outlineRgb: 0x260840,
+    partsAt: cycle => [
+        {shape: ellipse(-2 - cycle * 0.6, 0, 0.7, 0.45), tones: [0xff90ff]},
+        {shape: bothSides(polygon([[1.9, 1.1], [0.3, 1.9], [-2.4, 1.9], [-1, 0.4], [0.4, 1]])), tones: [0x5c1c98, 0x8c34d0], bevelUnits: 0.5},
+        {shape: polygon([[2.9, 0], [0.3, 0.95], [-1.7, 0.75], [-1.7, -0.75], [0.3, -0.95]]), tones: [0x7a2cc0, 0xc050ff, 0xe6b0ff]},
+        {shape: ellipse(0.8, 0, 0.6, 0.4), tones: [0xffffff]},
+    ],
+};
+
+const BRUTE: CreatureArt = {
+    name: "brute", sizeUnits: 8, headings: 16, frames: 4, outlineRgb: 0x381402,
+    partsAt: cycle => [
+        {shape: bothSides(union(...[-1.6, 0, 1.6].map((x, i) => turned(capsule([x, 1.4], [x + 0.3, 2.9], 0.32), swing(cycle + i / 2, 0.22), [x, 1.4])))), tones: [0xa04808]},
+        {shape: bothSides(capsule([1.9, 0.9], [2.9, 0.5], 0.3)), tones: [0xffe8b0]},
+        {shape: ellipse(0, 0, 2.4, 2.1), tones: [0xc86010, 0xff9020, 0xffc058], bevelUnits: 2},
+        {shape: capsule([-2.2, 0], [0.3, 0], 0.22), tones: [0xa04808]},
+        {shape: bothSides(circle(1.6, 0.75, 0.38)), tones: [0xffff90]},
+    ],
+};
+
+const SPLITTER: CreatureArt = {
+    name: "splitter", sizeUnits: 6.5, headings: 1, frames: 6, outlineRgb: 0x2c2c04,
     partsAt: cycle => {
-        const wave = (x: number): number => Math.sin(cycle * FULL_TURN + x * 1.7) * 0.4;
+        const lobes = [0, 1, 2].map(i => (cycle / 3 + i / 3) * FULL_TURN), reach = 1.25;
         return [
-            {shape: union(...[-2.9, -2.45, -2, -1.5, -1].map((x, i) => circle(x, wave(x), 0.2 + i * 0.06))), rgb: 0x18a860, bevelUnits: 0.3},
-            {shape: bothSides(turned(polygon([[1.5, 0.2], [0.9, 1.3], [-0.9, 2.5], [-0.5, 1.4], [-1.3, 0.4]]), swing(cycle, 0.14))), rgb: 0x20c070, bevelUnits: 0.5},
-            {shape: ellipse(0.35, 0, 1.5, 0.7), rgb: 0x40ff90, bevelUnits: 0.65},
-            {shape: bothSides(circle(0.2, 1.05, 0.2)), rgb: 0xe0ff70, bevelUnits: 0.2, glows: true},
-            {shape: bothSides(circle(1.25, 0.33, 0.22)), rgb: 0xf4fff0, bevelUnits: 0.2, glows: true},
+            {shape: union(circle(0, 0, 1), ...lobes.map(angle => circle(Math.cos(angle) * reach, Math.sin(angle) * reach, 1.25))), tones: [0x90941c, 0xe0e040], bevelUnits: 0.9},
+            ...lobes.map((angle): Part => ({shape: circle(Math.cos(angle) * reach, Math.sin(angle) * reach, 0.6), tones: [0xff3f7f]})),
         ];
     },
 };
 
-export const DASHER: CreatureArt = {
-    name: "dasher", sizeUnits: 6.5, headings: 16, frames: 2,
+const SPITTER: CreatureArt = {
+    name: "spitter", sizeUnits: 8, headings: 16, frames: 4, outlineRgb: 0x0a1440,
     partsAt: cycle => [
-        {shape: bothSides(polygon([[-0.2, 0.3], [0.7, 1.9], [-2.3, 1.6], [-1.2, 0.4]])), rgb: 0x7a2cc0, bevelUnits: 0.4},
-        {shape: bothSides(capsule([-0.2, 1.4], [1.7, 1.25], 0.17)), rgb: 0xe6b8ff, bevelUnits: 0.2},
-        {shape: polygon([[2.7, 0], [0.4, 0.8], [-1.7, 0.6], [-1.2, 0], [-1.7, -0.6], [0.4, -0.8]]), rgb: 0xc050ff, bevelUnits: 0.6},
-        {shape: ellipse(0.7, 0, 0.6, 0.27), rgb: 0xffffff, bevelUnits: 0.2, glows: true},
-        {shape: ellipse(-1.6 - cycle * 0.5, 0, 0.45 + cycle * 0.3, 0.3), rgb: 0xff90ff, bevelUnits: 0.2, glows: true},
+        {shape: bothSides(union(...[0, 1].map(i => turned(capsule([-0.9, 0.5 + i * 0.9], [-3, 0.7 + i * 1.5], 0.3), swing(cycle + i / 3, 0.18), [-0.9, 0.5])))), tones: [0x2848b8]},
+        {shape: capsule([1, 0], [2.4, 0], 0.65), tones: [0x2848b8, 0x4a7cff]},
+        {shape: circle(2.8, 0, 0.55), tones: [0xff70e0]},
+        {shape: ellipse(-0.2, 0, 1.7, 2.2), tones: [0x2848b8, 0x4a7cff, 0x9cc0ff], bevelUnits: 1.6},
+        {shape: circle(0.35, 0, 0.8), tones: [0xffffff]},
+        {shape: circle(0.65, 0, 0.36), tones: [0x0a1440]},
     ],
 };
 
-export const BRUTE: CreatureArt = {
-    name: "brute", sizeUnits: 7, headings: 16, frames: 4,
+const ARMOURED: CreatureArt = {
+    name: "armoured", sizeUnits: 8, headings: 16, frames: 2, outlineRgb: 0x14161e,
     partsAt: cycle => [
-        {shape: bothSides(union(...[-1.3, 0, 1.2].map((x, i) => turned(capsule([x, 1.4], [x + 0.3, 2.7], 0.27), swing(cycle + i / 3, 0.2), [x, 1.4])))), rgb: 0xa04808, bevelUnits: 0.25},
-        {shape: ellipse(-0.25, 0, 2.35, 2.05), rgb: 0xff9020, bevelUnits: 1.6},
-        {shape: without(ellipse(-0.25, 0, 2.05, 1.75), union(capsule([-3, 0], [1, 0], 0.13), bothSides(capsule([-0.6, 0], [-0.9, 2.2], 0.12)))), rgb: 0xffa838, bevelUnits: 1.5},
-        {shape: ellipse(1.75, 0, 0.85, 1.1), rgb: 0xc85c10, bevelUnits: 0.6},
-        {shape: bothSides(capsule([2.2, 0.7], [2.95, 0.32], 0.2)), rgb: 0xffe8b0, bevelUnits: 0.2},
-        {shape: bothSides(circle(1.9, 0.5, 0.24)), rgb: 0xffff70, bevelUnits: 0.2, glows: true},
-    ],
-};
-
-export const SPLITTER: CreatureArt = {
-    name: "splitter", sizeUnits: 6, headings: 1, frames: 6,
-    partsAt: cycle => {
-        const lobes = [0, 1, 2].map(i => (cycle / 3 + i / 3) * FULL_TURN), reach = 1.02 + swing(cycle, 0.12);
-        return [
-            {shape: union(circle(0, 0, 1.1), ...lobes.map(angle => circle(Math.cos(angle) * reach, Math.sin(angle) * reach, 1.15))), rgb: 0xd8d830, bevelUnits: 0.8},
-            ...lobes.map(angle => ({shape: circle(Math.cos(angle) * reach, Math.sin(angle) * reach, 0.66), rgb: 0xff3f7f, bevelUnits: 0.6})),
-            ...lobes.map(angle => ({shape: circle(Math.cos(angle) * reach, Math.sin(angle) * reach, 0.22), rgb: 0xfff0a0, bevelUnits: 0.2, glows: true})),
-        ];
-    },
-};
-
-export const SPITTER: CreatureArt = {
-    name: "spitter", sizeUnits: 7, headings: 16, frames: 4,
-    partsAt: cycle => [
-        {shape: bothSides(union(...[0, 1, 2].map(i => turned(capsule([-0.9, 0.5 + i * 0.4], [-2.8, 0.6 + i * 0.75], 0.2), swing(cycle + i / 4, 0.16), [-0.9, 0.5])))), rgb: 0x2848b8, bevelUnits: 0.25},
-        {shape: ellipse(-0.1, 0, 1.6, 2.1), rgb: 0x4a7cff, bevelUnits: 1.3},
-        {shape: bothSides(ellipse(-0.3, 1.25, 0.55, 0.4)), rgb: 0x8fb4ff, bevelUnits: 0.4},
-        {shape: capsule([1, 0], [2.3, 0], 0.55), rgb: 0x3058d0, bevelUnits: 0.45},
-        {shape: ellipse(2.55, 0, 0.3, 0.36 + swing(cycle, 0.08)), rgb: 0xff70e0, bevelUnits: 0.2, glows: true},
-        {shape: circle(0.3, 0, 0.62), rgb: 0xffffff, bevelUnits: 0.6},
-        {shape: circle(0.5, 0, 0.27), rgb: 0x101840, bevelUnits: 0.4},
-    ],
-};
-
-export const ARMOURED: CreatureArt = {
-    name: "armoured", sizeUnits: 7, headings: 16, frames: 2,
-    partsAt: cycle => [
-        {shape: bothSides(polygon([[1.5, 1.4], [1.1, 2.4], [-1.9, 2.4], [-2.3, 1.4]])), rgb: 0x5c6068, bevelUnits: 0.35},
-        {shape: bothSides(union(...[-1.6, -0.6, 0.4].map(x => capsule([x + cycle * 0.5, 1.8], [x + cycle * 0.5, 2.3], 0.13)))), rgb: 0x9aa0ac, bevelUnits: 0.2},
-        {shape: polygon([[2.5, 0.8], [1.7, 1.75], [-1.9, 1.75], [-2.4, 1], [-2.4, -1], [-1.9, -1.75], [1.7, -1.75], [2.5, -0.8]]), rgb: 0xb4b8c0, bevelUnits: 0.5},
-        {shape: polygon([[1.3, 0.6], [0.7, 1.15], [-1.2, 1.15], [-1.5, 0.6], [-1.5, -0.6], [-1.2, -1.15], [0.7, -1.15], [1.3, -0.6]]), rgb: 0x787e8a, bevelUnits: 0.35},
-        {shape: without(ring(-0.2, 0, 0.55, 0.16), circle(9, 9, 1)), rgb: 0xd8dce4, bevelUnits: 0.15},
-        {shape: capsule([1.95, -0.75], [1.95, 0.75], 0.17), rgb: 0xff5040, bevelUnits: 0.2, glows: true},
+        {shape: bothSides(union(...[-1.9, -0.4, 1.1].map(x => capsule([x + cycle, 2.1], [x + cycle, 2.6], 0.36)))), tones: [0x5c6470]},
+        {shape: polygon([[2.7, 0.9], [1.8, 1.95], [-2, 1.95], [-2.6, 1.1], [-2.6, -1.1], [-2, -1.95], [1.8, -1.95], [2.7, -0.9]]), tones: [0x5c6470, 0xa8b0bc, 0xe4e8f0], bevelUnits: 0.9},
+        {shape: circle(-0.4, 0, 0.95), tones: [0x5c6470]},
+        {shape: circle(-0.4, 0, 0.45), tones: [0xe4e8f0]},
+        {shape: capsule([1.8, -0.8], [1.8, 0.8], 0.28), tones: [0xff5040]},
     ],
 };
 

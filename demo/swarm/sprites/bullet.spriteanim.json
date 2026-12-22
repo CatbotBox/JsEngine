@@ -3,8 +3,8 @@
   "version": 1,
   "source": {
     "sheet": "sprites/bullet.png",
-    "frameWidth": 18,
-    "frameHeight": 18
+    "frameWidth": 15,
+    "frameHeight": 15
   },
   "clips": [
     {

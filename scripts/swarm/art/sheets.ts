@@ -2,7 +2,7 @@ import {writeFileSync} from "fs";
 import {join} from "path";
 import {encodePng} from "../../../src/engine/assets/image/png";
 import {nodeDeflate} from "../../../src/hosts/terminal";
-import {RGBA_BYTES} from "./painter";
+import {PIXELS_PER_UNIT, RGBA_BYTES} from "./painter";
 import type {Picture} from "./painter";
 
 const JSON_INDENT_SPACES = 2;
@@ -30,10 +30,10 @@ function joinedRows(rows: readonly (readonly Picture[])[]): Picture {
     return {widthPx, heightPx, rgba};
 }
 
-export function writeSheet(folder: string, name: string, pixelsPerUnit: number, rows: readonly (readonly Picture[])[], clips: readonly SheetClip[]): void {
+export function writeSheet(folder: string, name: string, rows: readonly (readonly Picture[])[], clips: readonly SheetClip[]): void {
     const sheet = joinedRows(rows), file = `${name}.png`, frames = rows[0].length;
     writeFileSync(join(folder, file), encodePng(sheet.widthPx, sheet.heightPx, sheet.rgba, nodeDeflate));
-    writeJson(join(folder, `${file}.sprite.json`), {format: "jsengine-sprite-image", version: 1, pixelsPerUnit});
+    writeJson(join(folder, `${file}.sprite.json`), {format: "jsengine-sprite-image", version: 1, pixelsPerUnit: PIXELS_PER_UNIT});
     if (clips.length === 0) return;
     writeJson(join(folder, `${name}.spriteanim.json`), {
         format: "jsengine-sprite-animation",

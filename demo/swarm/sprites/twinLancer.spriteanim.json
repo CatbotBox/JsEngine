@@ -3,8 +3,8 @@
   "version": 1,
   "source": {
     "sheet": "sprites/twinLancer.png",
-    "frameWidth": 52,
-    "frameHeight": 52
+    "frameWidth": 42,
+    "frameHeight": 42
   },
   "clips": [
     {

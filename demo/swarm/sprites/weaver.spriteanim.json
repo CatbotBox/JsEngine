@@ -3,8 +3,8 @@
   "version": 1,
   "source": {
     "sheet": "sprites/weaver.png",
-    "frameWidth": 26,
-    "frameHeight": 26
+    "frameWidth": 21,
+    "frameHeight": 21
   },
   "clips": [
     {
