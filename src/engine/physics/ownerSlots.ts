@@ -1,6 +1,7 @@
 import {ENTITY_INDEX_MASK, NULL_ENTITY} from "../core/entity";
 import type {Entity} from "../core/entity";
 import {AABB_STRIDE} from "../datatypes/aabb";
+import {grownFloat64, grownInt32, grownUint32} from "../datatypes/grownArrays";
 import {copyAabb, growAabbToInclude, writeEmptyAabb} from "./shapes/aabb";
 
 export const NO_SLOT = -1;
@@ -9,13 +10,6 @@ const INITIAL_SLOT_CAPACITY = 256;
 const INITIAL_INDEX_CAPACITY = 1024;
 const GROWTH_FACTOR = 2;
 const UNCHANGED = 0, CHANGED = 1;
-
-function grownInts(from: Int32Array, length: number, fill: number): Int32Array {
-    const to = new Int32Array(length);
-    to.fill(fill, from.length);
-    to.set(from);
-    return to;
-}
 
 export class OwnerSlots {
     public slotEnd = 0;
@@ -52,7 +46,7 @@ export class OwnerSlots {
         const slot = this.freeCount > 0 ? this.free[--this.freeCount] : this.slotEnd++;
         if (slot >= this.capacity) this.grow(this.capacity * GROWTH_FACTOR);
         const index = entity & ENTITY_INDEX_MASK;
-        if (index >= this.slotOfIndex.length) this.slotOfIndex = grownInts(this.slotOfIndex, Math.max(index + 1, this.slotOfIndex.length * GROWTH_FACTOR), NO_SLOT);
+        if (index >= this.slotOfIndex.length) this.slotOfIndex = grownInt32(this.slotOfIndex, Math.max(index + 1, this.slotOfIndex.length * GROWTH_FACTOR), NO_SLOT);
         this.slotOfIndex[index] = slot;
         this.entityOf[slot] = entity;
         this.partCount[slot] = 0;
@@ -123,19 +117,15 @@ export class OwnerSlots {
     }
 
     private grow(capacity: number): void {
-        const entityOf = new Uint32Array(capacity);
-        entityOf.set(this.entityOf);
-        this.entityOf = entityOf;
-        const bounds = new Float64Array(capacity * AABB_STRIDE);
-        bounds.set(this.bounds);
-        this.bounds = bounds;
+        this.entityOf = grownUint32(this.entityOf, capacity);
+        this.bounds = grownFloat64(this.bounds, capacity * AABB_STRIDE);
         const changed = new Uint8Array(capacity);
         changed.set(this.changed);
         this.changed = changed;
-        this.firstPart = grownInts(this.firstPart, capacity, 0);
-        this.partCount = grownInts(this.partCount, capacity, 0);
-        this.free = grownInts(this.free, capacity, 0);
-        this.acquired = grownInts(this.acquired, capacity, 0);
-        this.released = grownInts(this.released, capacity, 0);
+        this.firstPart = grownInt32(this.firstPart, capacity);
+        this.partCount = grownInt32(this.partCount, capacity);
+        this.free = grownInt32(this.free, capacity);
+        this.acquired = grownInt32(this.acquired, capacity);
+        this.released = grownInt32(this.released, capacity);
     }
 }
