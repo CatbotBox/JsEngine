@@ -1,6 +1,6 @@
 import {ScreenBuffer} from "../screenBuffer";
 import {NO_COLOR} from "../cellFrame";
-import {WHITE_RGB, RED_SHIFT, GREEN_SHIFT, CHANNEL_MASK, CHANNEL_MAX} from "../../../engine/rendering/packedRgb";
+import {CHANNEL_MASK, CHANNEL_MAX, GREEN_SHIFT, RED_SHIFT, WHITE_RGB, clampToByte} from "../../../engine/rendering/packedRgb";
 
 const HALF_ROWS_PER_CELL = 2;
 const RGBA_BYTES_LOG2 = 2;
@@ -33,10 +33,6 @@ export interface SpriteHalfRowClip {
 }
 
 const UNCLIPPED: SpriteHalfRowClip = {left: -Infinity, topHalfRow: -Infinity, right: Infinity, bottomHalfRow: Infinity};
-
-function clampToByte(value: number): number {
-    return value <= 0 ? 0 : value >= CHANNEL_MAX ? CHANNEL_MAX : Math.round(value);
-}
 
 function averagedRgb(topCovered: boolean, topRgb: number, bottomCovered: boolean, bottomRgb: number, backgroundRgb: number, quantMask: number): number {
     const a = topCovered ? topRgb : backgroundRgb;
