@@ -1,0 +1,251 @@
+{
+  "format": "jsengine-scene",
+  "version": 3,
+  "entities": [
+    {
+      "id": 1,
+      "name": "marathonChoice",
+      "enabled": true,
+      "components": {
+        "UiSortOrder": {
+          "order": 10
+        },
+        "UiBlocksGameInput": {},
+        "UiLayout": {
+          "direction": "column",
+          "justify": "center",
+          "align": "center"
+        }
+      }
+    },
+    {
+      "id": 2,
+      "name": "marathonChoicePanel",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 1
+        },
+        "UiLayout": {
+          "direction": "column",
+          "paddingLeft": 2,
+          "paddingTop": 1,
+          "paddingRight": 2,
+          "paddingBottom": 1,
+          "gap": 1,
+          "align": "stretch"
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 56
+        },
+        "UiBox": {
+          "background": {
+            "palette": 0
+          },
+          "border": "double",
+          "borderColor": {
+            "palette": 14
+          }
+        },
+        "UiFocusScope": {},
+        "GlassPanel": {
+          "fillOpacity": 0.9,
+          "outlinePx": 2,
+          "cornerRadius": 1
+        }
+      }
+    },
+    {
+      "id": 3,
+      "name": "marathonChoiceTitle",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 2
+        },
+        "UiText": {
+          "text": "M A R A T H O N",
+          "foreground": {
+            "palette": 14
+          },
+          "alignX": "center"
+        }
+      }
+    },
+    {
+      "id": 4,
+      "name": "marathonTable",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 2
+        },
+        "UiLayout": {
+          "direction": "column",
+          "gap": 0,
+          "align": "start"
+        },
+        "MarathonTable": {}
+      }
+    },
+    {
+      "id": 5,
+      "name": "marathonHeader",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 4
+        },
+        "UiLayout": {
+          "direction": "row",
+          "gap": 2,
+          "align": "center"
+        }
+      }
+    },
+    {
+      "id": 6,
+      "name": "marathonHeaderName",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 5
+        },
+        "UiText": {
+          "text": "",
+          "foreground": {
+            "palette": 8
+          },
+          "alignX": "start"
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 14
+        }
+      }
+    },
+    {
+      "id": 7,
+      "name": "marathonHeaderLevels",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 5
+        },
+        "UiText": {
+          "text": "LEVELS",
+          "foreground": {
+            "palette": 8
+          },
+          "alignX": "end"
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 6
+        }
+      }
+    },
+    {
+      "id": 8,
+      "name": "marathonHeaderBestTime",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 5
+        },
+        "UiText": {
+          "text": "BEST",
+          "foreground": {
+            "palette": 8
+          },
+          "alignX": "end"
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 9
+        }
+      }
+    },
+    {
+      "id": 9,
+      "name": "marathonHeaderBestMedal",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 5
+        },
+        "UiText": {
+          "text": "MEDAL",
+          "foreground": {
+            "palette": 8
+          },
+          "alignX": "start"
+        },
+        "UiSize": {
+          "widthMode": "fixed",
+          "width": 8
+        }
+      }
+    },
+    {
+      "id": 10,
+      "name": "marathonChoiceDetail",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 2
+        },
+        "UiText": {
+          "text": "",
+          "foreground": {
+            "palette": 7
+          },
+          "alignX": "center"
+        },
+        "MarathonChoiceDetail": {}
+      }
+    },
+    {
+      "id": 11,
+      "name": "marathonChoiceBack",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 2
+        },
+        "UiText": {
+          "text": "Back",
+          "alignX": "center"
+        },
+        "UiButton": {
+          "border": "none"
+        },
+        "MarbleMenuButton": {
+          "action": "ClosePanel",
+          "levelIndex": 0
+        }
+      }
+    },
+    {
+      "id": 12,
+      "name": "marathonChoiceHint",
+      "enabled": true,
+      "components": {
+        "Parent": {
+          "entity": 2
+        },
+        "UiText": {
+          "text": "Arrows: choose   Enter: start   Esc: back",
+          "foreground": {
+            "palette": 8
+          },
+          "alignX": "center"
+        },
+        "ControlHint": {
+          "hint": "Marathons"
+        }
+      }
+    }
+  ]
+}

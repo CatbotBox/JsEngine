@@ -17,6 +17,7 @@ export interface TitlePanelSetup {
     readonly openAction: MarbleMenuAction;
     readonly prefabField: string;
     readonly prefabOf: (config: MarbleConfig) => PrefabAsset | undefined;
+    readonly placeFocus?: () => boolean;
 }
 
 export class TitlePanelControl {
@@ -31,8 +32,8 @@ export class TitlePanelControl {
         return this._panel.isOpen;
     }
 
-    public get entities(): readonly Entity[] {
-        return this._panel.menu.entities;
+    public isSpawned(world: World): boolean {
+        return this._panel.menu.isSpawned(world);
     }
 
     public openWhenChosen(world: World, state: MarbleState, input: Input, confirm: InputAction): boolean {
@@ -52,8 +53,12 @@ export class TitlePanelControl {
             return false;
         }
         if (!this._panel.menu.isSpawned(world)) return false;
-        if (this._focusPending && this._finder.focus(world, MarbleMenuAction.ClosePanel)) this._focusPending = false;
+        if (this._focusPending && this.placeFocus(world)) this._focusPending = false;
         return true;
+    }
+
+    private placeFocus(world: World): boolean {
+        return this._setup.placeFocus?.() ?? this._finder.focus(world, MarbleMenuAction.ClosePanel);
     }
 
     public navigate(world: World, input: Input, actions: ProjectInputActions): void {
@@ -66,8 +71,17 @@ export class TitlePanelControl {
         this.close(world, state);
     }
 
+    public leave(world: World, state: MarbleState): void {
+        this._panel.closeLeavingCoveredHidden(world);
+        this.forget(state);
+    }
+
     private close(world: World, state: MarbleState): void {
         this._panel.close(world);
+        this.forget(state);
+    }
+
+    private forget(state: MarbleState): void {
         this._focusPending = false;
         if (state.titlePanel === this._setup.kind) state.titlePanel = TitlePanel.None;
     }

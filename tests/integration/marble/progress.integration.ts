@@ -101,10 +101,12 @@ async function checkRecords(): Promise<void> {
     log("--- progress survives a restart against the same store");
     const second = await startCellsMarble(store);
     expect(await second.driver.titleLoaded(), "the restarted game opens on the title");
+    expect(second.screen().includes(config.title.continueLabel), `the front page offers ${config.title.continueLabel}`);
+    expect(second.driver.openLevelsPage(), "the Levels page opens");
     const text = second.screen(), firstRow = rowOf(text, config.levels[FIRST_LEVEL].name);
-    expect(firstRow.includes(`${secondsText(bestMs)} s`) && firstRow.includes(config.medalNames.gold), `the title shows the saved best time and gold ("${firstRow.trim()}")`);
+    expect(firstRow.includes(`${secondsText(bestMs)} s`) && firstRow.includes(config.medalNames.gold), `the Levels page shows the saved best time and gold ("${firstRow.trim()}")`);
     expect(!second.driver.isDisabled(second.driver.button(MarbleMenuAction.StartLevel, LANES_LEVEL)), "the lanes stay unlocked");
-    expect(second.driver.focusedButton()?.levelIndex === LANES_LEVEL, "the title focuses the newest unlocked level");
+    expect(second.driver.focusedButton()?.levelIndex === LANES_LEVEL, "the Levels page focuses the newest unlocked level");
     second.world.stop();
 }
 
@@ -165,8 +167,9 @@ async function checkOldSave(save: OldSave): Promise<void> {
     const lanes = marbleProgressOf(session.world).data.records.get(LANES_ID);
     expect(lanes?.bestTimeMs === LANES_BEST_MS && lanes.fewestFalls === LANES_FEWEST_FALLS && lanes.bestMedal === MarbleMedal.Bronze, `${save.label}: the record survives the upgrade (${JSON.stringify(lanes)})`);
     expect(lanes?.mostGems === NO_GEMS, `${save.label}: the upgraded record has no gems yet`);
+    expect(driver.openLevelsPage(), `${save.label}: the Levels page opens`);
     const lanesRow = rowOf(session.screen(), driver.config.levels[LANES_LEVEL].name);
-    expect(lanesRow.includes(`${secondsText(LANES_BEST_MS)} s`) && lanesRow.includes(`${NO_GEMS}/${driver.config.levels[LANES_LEVEL].gemCount}`), `${save.label}: the title shows the old time with no gems ("${lanesRow.trim()}")`);
+    expect(lanesRow.includes(`${secondsText(LANES_BEST_MS)} s`) && lanesRow.includes(`${NO_GEMS}/${driver.config.levels[LANES_LEVEL].gemCount}`), `${save.label}: the Levels page shows the old time with no gems ("${lanesRow.trim()}")`);
     const musicPercent = session.world.resources.get(MarbleSettings).musicVolumePercent;
     expect(!save.withSettings || musicPercent === SAVED_MUSIC_PERCENT, `${save.label}: saved settings still apply (${musicPercent}%)`);
     expect(await driver.startLevelFromTitle(FIRST_LEVEL) && playFirstRollAdjusting(driver, () => undefined), `${save.label}: the first level is won after the upgrade`);

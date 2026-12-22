@@ -28,7 +28,27 @@ export class Wall extends Component {
     public static readonly category = MARBLE_CATEGORY;
 }
 
+export class PlainFloor extends Component {
+    public static readonly category = MARBLE_CATEGORY;
+}
+
+export const UNPAINTED_LEVEL_SET = -1;
+
+export class Backdrop extends Component {
+    public static readonly category = MARBLE_CATEGORY;
+
+    public paintedLevelSet = UNPAINTED_LEVEL_SET;
+}
+
 export class StatusText extends Component {
+    public static readonly category = MARBLE_CATEGORY;
+}
+
+export class GemCountText extends Component {
+    public static readonly category = MARBLE_CATEGORY;
+}
+
+export class MedalPaceText extends Component {
     public static readonly category = MARBLE_CATEGORY;
 }
 

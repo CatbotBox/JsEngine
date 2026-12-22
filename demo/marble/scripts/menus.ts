@@ -135,6 +135,10 @@ export class MenuButtonFinder<IncSpec extends readonly ComponentCtor<Component>[
         return this._found;
     }
 
+    public entityOf(action: MarbleMenuAction, levelIndex: number = ANY_LEVEL): Entity {
+        return this.find(action, levelIndex);
+    }
+
     public focus(world: World, action: MarbleMenuAction, levelIndex: number = ANY_LEVEL): boolean {
         const tree = world.resources.tryGet(UiTreeIndex), button = this.find(action, levelIndex);
         if (tree === undefined || button === NULL_ENTITY || tree.indexOf(button) === NOT_IN_TREE) return false;

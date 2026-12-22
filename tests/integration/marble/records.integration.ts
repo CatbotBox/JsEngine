@@ -7,7 +7,7 @@ import type {MarbleConfig} from "../../../demo/marble/generated/config";
 import {FixedCalendarDate} from "../../../demo/marble/scripts/calendarDate";
 import {savedGhostTrackOf} from "../../../demo/marble/scripts/ghostTrack";
 import {LEVEL_NUMBER_OFFSET, secondsText} from "../../../demo/marble/scripts/levels";
-import {MarbleMenuAction} from "../../../demo/marble/scripts/menuComponents";
+import {MarbleMenuAction, TitlePage} from "../../../demo/marble/scripts/menuComponents";
 import {marbleProgressOf} from "../../../demo/marble/scripts/progress";
 import {PROGRESS_DOCUMENT, WITH_GHOSTS_VERSION} from "../../../demo/marble/scripts/saveDocument";
 import type {LevelRecord} from "../../../demo/marble/scripts/saveDocument";
@@ -142,8 +142,9 @@ async function checkTopRuns(): Promise<void> {
 
     log("--- the records panel pages through the levels at 80x24");
     choose(session, MarbleMenuAction.LevelSelect);
-    expect(await driver.titleLoaded(), "Level select returns to the title");
+    expect(await driver.titleLoaded() && driver.titlePage() === TitlePage.Levels, "Level select returns to the Levels page");
     focus(session, MarbleMenuAction.StartLevel, FIRST_LEVEL);
+    expect(driver.openFrontPage(), "Esc goes back to the front page");
     choose(session, MarbleMenuAction.OpenRecords);
     let text = session.screen();
     expect(fitsScreen(panelArea(session.world, RECORDS_PANEL), CELLS_SIZE.columns, CELLS_SIZE.rows) && driver.state.titlePanel === TitlePanel.Records, "Records opens a panel inside 80x24");
@@ -222,7 +223,9 @@ async function checkMigration(): Promise<void> {
     expect(progress.ghosts.get(LANES_ID)?.durationMs === OLD_GHOST_MS, "the ghost survives");
     expect(world.resources.get(MarbleSettings).musicVolumePercent === OLD_MUSIC_PERCENT, "the settings survive");
     expect(progress.marathonRuns.length === NO_COUNT && progress.stats.runCount === NO_COUNT, "the upgrade starts with no marathons and empty stats");
+    expect(driver.openLevelsPage(), "the Levels page opens");
     focus(session, MarbleMenuAction.StartLevel, LANES_LEVEL);
+    expect(driver.openFrontPage(), "Esc goes back to the front page");
     choose(session, MarbleMenuAction.OpenRecords);
     const row = lineWith(session.screen(), "1.  ");
     expect(row.includes(`${secondsText(OLD_BEST_MS)} s`) && row.includes(UNKNOWN_DATE_TEXT) && !DATE_SHAPE.test(row), `the records panel shows the old run without a date ("${row.trim()}")`);

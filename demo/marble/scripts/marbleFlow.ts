@@ -12,7 +12,7 @@ import {LocalPosition} from "@jsengine/engine/translation";
 import {EFFECT_OPTIONS} from "./audioBuses";
 import {Checkpoint, Goal, Marble, StartPad} from "./components";
 import {levelIndexOfScene} from "./levels";
-import {finishMarathonLevel, marathonRunning, startMarathon} from "./marathon";
+import {finishMarathonLevel, marathonRunning, restartMarathon} from "./marathon";
 import {recordLevelResult} from "./progress";
 import {showCheckpointSplit, showFinishSplit} from "./ghostSplits";
 import {rumbleOnFall} from "./rumble";
@@ -86,7 +86,7 @@ export class MarbleFlowSystem extends System {
     }
 
     private restart(state: MarbleState): void {
-        if (marathonRunning(this.world)) startMarathon(this.world);
+        if (marathonRunning(this.world)) restartMarathon(this.world);
         else loadMarbleLevel(this.world, state.levelIndex);
     }
 

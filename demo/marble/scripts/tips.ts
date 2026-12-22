@@ -9,7 +9,7 @@ import {formatHudText, UiText} from "@jsengine/engine/ui";
 import {BoostPad, Bumper, Checkpoint, Gem, Marble, MovingPlatform} from "./components";
 import {hintTextFor} from "./controlHints";
 import {MarbleFlowSystem} from "./marbleFlow";
-import {FloorSurface, FloorSwitch, LATCHING_SWITCH_MS, Ramp, SurfaceKind, SweeperArm, SwitchGate} from "./pieceComponents";
+import {ConveyorBelt, FloorSurface, FloorSwitch, JumpPad, LATCHING_SWITCH_MS, Ramp, SurfaceKind, SweeperArm, SwitchGate} from "./pieceComponents";
 import {markTipSeen, tipSeen} from "./progress";
 import {MARBLE_CONFIG_FILE} from "./sceneFlow";
 import {MarbleConfig, MarblePhase, MarbleState} from "../generated/config";
@@ -27,6 +27,8 @@ export const MarbleTip = {
     TimedSwitch: "timedSwitch",
     Sweeper: "sweeper",
     Ramp: "ramp",
+    JumpPad: "jumpPad",
+    Conveyor: "conveyor",
 } as const satisfies Readonly<Record<string, keyof TipTexts>>;
 
 export type MarbleTip = typeof MarbleTip[keyof typeof MarbleTip];
@@ -44,6 +46,8 @@ function pieceTipOf(entities: EntityManager, entity: Entity): MarbleTip | undefi
     if (entities.hasComponent(entity, Gem)) return MarbleTip.Gem;
     if (entities.hasComponent(entity, Bumper)) return MarbleTip.Bumper;
     if (entities.hasComponent(entity, BoostPad)) return MarbleTip.BoostPad;
+    if (entities.hasComponent(entity, JumpPad)) return MarbleTip.JumpPad;
+    if (entities.hasComponent(entity, ConveyorBelt)) return MarbleTip.Conveyor;
     const surface = entities.getComponent<FloorSurface>(entity, FloorSurface);
     if (surface !== undefined) return surface.kind === SurfaceKind.Sand ? MarbleTip.Sand : MarbleTip.Ice;
     const floorSwitch = entities.getComponent<FloorSwitch>(entity, FloorSwitch);
