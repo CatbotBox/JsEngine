@@ -9,7 +9,10 @@ export class HostWindow extends Resource {
     private _reported = false;
     private _fullscreen = false;
     private _fullscreenSwitchable = false;
+    private _fullscreenNeedsPlayerAction = false;
     private _fullscreenChanged = false;
+    private _fullscreenRefused = false;
+    private _requestedFullscreen: boolean | undefined = undefined;
     private _pointerHidden = false;
     private _commands: HostCommands | undefined = undefined;
     private _channel = NO_CHANNEL;
@@ -26,8 +29,16 @@ export class HostWindow extends Resource {
         return this._fullscreenSwitchable;
     }
 
+    public get fullscreenNeedsPlayerAction(): boolean {
+        return this._fullscreenNeedsPlayerAction;
+    }
+
     public get fullscreenChanged(): boolean {
         return this._fullscreenChanged;
+    }
+
+    public get fullscreenRefused(): boolean {
+        return this._fullscreenRefused;
     }
 
     public get pointerHidden(): boolean {
@@ -46,6 +57,7 @@ export class HostWindow extends Resource {
 
     public requestFullscreen(fullscreen: boolean): void {
         if (!this._fullscreenSwitchable) return;
+        this._requestedFullscreen = fullscreen;
         this.beginRecord(HOST_WINDOW_OPCODES.setFullscreen).pushField(fieldOfFlag(fullscreen));
     }
 
@@ -57,6 +69,7 @@ export class HostWindow extends Resource {
 
     public beginFrame(events: readonly InputEvent[]): void {
         this._fullscreenChanged = false;
+        this._fullscreenRefused = false;
         for (let i = 0; i < events.length; i++) {
             const event = events[i];
             if (event.type === "windowState") this.applyState(event);
@@ -65,9 +78,12 @@ export class HostWindow extends Resource {
 
     private applyState(event: WindowStateEvent): void {
         if (this._reported && event.fullscreen !== this._fullscreen) this._fullscreenChanged = true;
+        if (this._requestedFullscreen !== undefined && event.fullscreen !== this._requestedFullscreen) this._fullscreenRefused = true;
+        this._requestedFullscreen = undefined;
         this._reported = true;
         this._fullscreen = event.fullscreen;
         this._fullscreenSwitchable = event.fullscreenSwitchable;
+        this._fullscreenNeedsPlayerAction = event.fullscreenNeedsPlayerAction;
     }
 
     private beginRecord(opcode: number): HostCommands {

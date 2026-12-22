@@ -2,6 +2,8 @@ import {DESKTOP_FULLSCREEN_PATH, desktopFullscreenStateOfText, desktopFullscreen
 import {HOST_WINDOW_CHANNEL_NAME} from "../../engine/hostWindow/hostWindowCommands";
 import {readHostWindowCommand} from "../../engine/hostWindow/hostWindowCommandDecoding";
 import {DESKTOP_APP_PROTOCOL} from "../../engine/saveData/desktopSaveDataRoutes";
+import {browserFullscreenSwitch} from "./browserFullscreenSwitch";
+import {keyboardLockOf, lockEscapeInFullscreen} from "./fullscreenEscapeLock";
 import {hostCommandRouterOf} from "./hostCommandRouter";
 import {HostWindowPage} from "./hostWindowPage";
 import type {FullscreenSwitch, PointerVisibility} from "./hostWindowPage";
@@ -22,7 +24,6 @@ export interface ResizeEvents {
 
 const PUT = "PUT";
 const RESIZE = "resize";
-const FULLSCREEN_CHANGE = "fullscreenchange";
 const POINTER_HIDDEN_CLASS = "jsengine-pointer-hidden";
 const POINTER_HIDDEN_RULE = `.${POINTER_HIDDEN_CLASS}, .${POINTER_HIDDEN_CLASS} * { cursor: none !important; }`;
 
@@ -36,6 +37,7 @@ async function fullscreenOf(response: WindowStateResponse): Promise<boolean> {
 export function desktopFullscreenSwitch(fetchState: WindowStateFetch, view: ResizeEvents): FullscreenSwitch {
     return {
         switchable: true,
+        needsPlayerAction: false,
         current: async () => await fullscreenOf(await fetchState(DESKTOP_FULLSCREEN_PATH)),
         set: async fullscreen => {
             await fullscreenOf(await fetchState(DESKTOP_FULLSCREEN_PATH, {method: PUT, body: desktopFullscreenStateText(fullscreen)}));
@@ -43,18 +45,6 @@ export function desktopFullscreenSwitch(fetchState: WindowStateFetch, view: Resi
         onChange: listener => {
             view.addEventListener(RESIZE, listener);
             return () => view.removeEventListener(RESIZE, listener);
-        },
-    };
-}
-
-function browserFullscreenSwitch(page: Document): FullscreenSwitch {
-    return {
-        switchable: false,
-        current: () => Promise.resolve(page.fullscreenElement !== null),
-        set: () => Promise.resolve(),
-        onChange: listener => {
-            page.addEventListener(FULLSCREEN_CHANGE, listener);
-            return () => page.removeEventListener(FULLSCREEN_CHANGE, listener);
         },
     };
 }
@@ -72,11 +62,13 @@ function installWindowPageFeature(context: PageHostContext): () => void {
     const view = page.defaultView ?? window;
     const fullscreen = view.location.protocol === DESKTOP_APP_PROTOCOL
         ? desktopFullscreenSwitch((url, init) => view.fetch(url, init), view)
-        : browserFullscreenSwitch(page);
+        : browserFullscreenSwitch(page, view);
+    const releaseEscape = lockEscapeInFullscreen(fullscreen, fullscreen.needsPlayerAction ? keyboardLockOf(view.navigator) : undefined);
     const hostWindow = new HostWindowPage(context.page.input, fullscreen, domPointerVisibility(context.container));
     const unhandle = hostCommandRouterOf(context.page).handle(HOST_WINDOW_CHANNEL_NAME, reader => hostWindow.play(readHostWindowCommand(reader)));
     return () => {
         unhandle();
+        releaseEscape();
         hostWindow.uninstall();
     };
 }
