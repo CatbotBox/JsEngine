@@ -97,7 +97,7 @@ export class ShopActionSystem extends ShopSystem {
         switch (entityManager.getComponent<ShopButton>(button, ShopButton)?.action) {
             case ShopAction.AcceptOffer:
                 this.answerCustomer(customer => {
-                    sellItem(this.world, customer.item, customer.offer);
+                    sellItem(this.world, customer, customer.offer);
                     return LEAVES;
                 });
                 break;

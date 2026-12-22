@@ -2,6 +2,7 @@ import type {World} from "@jsengine/engine/core";
 import {Random} from "@jsengine/engine/math";
 import {DataAssets, dataAssetPathOf, requirePrefab} from "@jsengine/engine/scene";
 import {beginCoachingFirstShop} from "./coaching";
+import {CustomerMood} from "./components";
 import type {Customer} from "./components";
 import {CONFIG_FILE} from "./configFile";
 import {difficultyAt, difficultyOf} from "./runOptions";
@@ -127,6 +128,9 @@ export function rollCustomer(config: ShopConfig, state: ShopState, random: Rando
     customer.highestPrice = Math.max(LOWEST_OFFER_GOLD, Math.round(price * priceFactor * random.between(kind.limitFraction.lowest, kind.limitFraction.highest)));
     customer.offer = Math.min(customer.highestPrice, Math.max(LOWEST_OFFER_GOLD, Math.round(customer.highestPrice * random.between(kind.openingFraction.lowest, kind.openingFraction.highest))));
     customer.patience = kind.patience.fewest + random.indexBelow(kind.patience.most - kind.patience.fewest + ONE) + upgradeTotalsOf(config, state).patience;
+    customer.startingPatience = customer.patience;
+    customer.mood = CustomerMood.None;
+    customer.moodMs = NONE;
     customer.reply = "";
     customer.leaving = false;
     return kind;
@@ -136,14 +140,20 @@ function withStockChanged(stock: readonly number[], item: number, change: number
     return stock.map((count, index) => index === item ? count + change : count);
 }
 
-export function sellItem(world: World, item: number, priceGold: number): void {
-    const config = world.resources.get(ShopConfig), state = world.resources.get(ShopState);
+function react(customer: Customer, mood: CustomerMood): void {
+    customer.mood = mood;
+    customer.moodMs = NONE;
+}
+
+export function sellItem(world: World, customer: Customer, priceGold: number): void {
+    const config = world.resources.get(ShopConfig), state = world.resources.get(ShopState), item = customer.item;
     const margin = priceGold - (config.items[item]?.cost ?? NONE);
     state.stock = withStockChanged(state.stock, item, -ONE);
     state.gold += priceGold;
     state.salesToday++;
     state.earnedToday += priceGold;
     record(world, `Sold ${itemName(world, item)}: ${priceGold}g (${signedGold(margin)}).`);
+    react(customer, CustomerMood.Happy);
     playShopSound(world, config.sounds.sale);
     showSalePopup(world, requirePrefab(config.salePopupPrefab, SALE_POPUP_PREFAB_FIELD, CONFIG_FILE), `${signedGold(priceGold)}g`);
     saveShop(world);
@@ -159,20 +169,22 @@ export function openingAskOf(config: ShopConfig, customer: Customer): number {
 
 export function askCustomer(world: World, customer: Customer, askGold: number): AskOutcome {
     if (askGold <= customer.highestPrice) {
-        sellItem(world, customer.item, Math.max(askGold, customer.offer));
+        sellItem(world, customer, Math.max(askGold, customer.offer));
         return AskOutcome.Sold;
     }
     const config = world.resources.get(ShopConfig);
     customer.patience--;
     if (customer.patience <= NONE) {
-        record(world, `Asked ${askGold}g for ${itemName(world, customer.item)}; the customer walked out.`);
-        playShopSound(world, config.sounds.walkOut);
+        record(world, `Asked ${askGold}g for ${itemName(world, customer.item)}; the customer stormed out.`);
+        react(customer, CustomerMood.Stormed);
+        playShopSound(world, config.sounds.stormOut);
         return AskOutcome.WalkedOut;
     }
     const raise = config.haggle.offerRaiseFraction;
     customer.offer = Math.min(customer.highestPrice, Math.max(customer.offer + ONE, Math.round(customer.offer + (customer.highestPrice - customer.offer) * raise)));
-    const verdict = isCloseAsk(config, customer, askGold) ? "Close!" : "Way too steep!";
-    customer.reply = `"${verdict} I'll do ${customer.offer}g."`;
+    const close = isCloseAsk(config, customer, askGold);
+    react(customer, close ? CustomerMood.Close : CustomerMood.Steep);
+    customer.reply = `"${close ? "Close!" : "Way too steep!"} I'll do ${customer.offer}g."`;
     playShopSound(world, config.sounds.haggle);
     return AskOutcome.Raised;
 }
@@ -180,6 +192,7 @@ export function askCustomer(world: World, customer: Customer, askGold: number): 
 export function refuseCustomer(world: World, customer: Customer): void {
     const state = world.resources.get(ShopState), name = itemName(world, customer.item);
     record(world, stockOf(state, customer.item) > NONE ? `Turned down ${customer.offer}g for ${name}.` : `Missed a sale: no ${name} on the shelf.`);
+    react(customer, CustomerMood.Sad);
     playShopSound(world, world.resources.get(ShopConfig).sounds.walkOut);
 }
 

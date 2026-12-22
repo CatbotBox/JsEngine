@@ -69,6 +69,10 @@ const DEED_SPARKLE_GAIN = 0.35;
 
 const HAGGLE_GLIDE: Glide = {seconds: 0.14, startHz: 300, endHz: 440};
 const WALK_OUT_GLIDE: Glide = {seconds: 0.22, startHz: 330, endHz: 190};
+const STORM_OUT_STOMP_GAP_SECONDS = 0.13;
+const STORM_OUT_STOMPS_HZ: readonly number[] = [260, 210, 165];
+const STORM_OUT_STOMP_END_RATIO = 0.45;
+const STORM_OUT_STOMP_SECONDS = 0.2;
 const GLIDE_DECAY_SECONDS = 0.12;
 
 const BANKRUPT_NOTE_SECONDS = 0.28;
@@ -103,6 +107,15 @@ function glided(glide: Glide): Float32Array {
         phaseCycles += exponentialSweepHz(glide.startHz, glide.endHz, i / samples.length) / SAMPLE_RATE_HZ;
         samples[i] = exponentialDecay(secondsAt(i), GLIDE_DECAY_SECONDS) * triangleWave(phaseCycles);
     }
+    return normalizeToPeak(samples);
+}
+
+function stormOutSamples(): Float32Array {
+    const samples = new Float32Array(sampleCountOf(STORM_OUT_STOMP_GAP_SECONDS * (STORM_OUT_STOMPS_HZ.length - 1) + STORM_OUT_STOMP_SECONDS));
+    STORM_OUT_STOMPS_HZ.forEach((startHz, index) => {
+        const stomp = glided({seconds: STORM_OUT_STOMP_SECONDS, startHz, endHz: startHz * STORM_OUT_STOMP_END_RATIO}), start = sampleCountOf(index * STORM_OUT_STOMP_GAP_SECONDS);
+        for (let i = 0; i < stomp.length && start + i < samples.length; i++) samples[start + i] += stomp[i];
+    });
     return normalizeToPeak(samples);
 }
 
@@ -147,6 +160,7 @@ export function writeShopkeeperSounds(fs: typeof FileSystem): readonly string[] 
         ["sale.wav", struck(SALE_SECONDS, SALE_STRIKES)],
         ["haggle.wav", glided(HAGGLE_GLIDE)],
         ["walkOut.wav", glided(WALK_OUT_GLIDE)],
+        ["stormOut.wav", stormOutSamples()],
         ["restock.wav", restockSamples()],
         ["dayOver.wav", dayOverSamples()],
         ["bankrupt.wav", bankruptSamples()],

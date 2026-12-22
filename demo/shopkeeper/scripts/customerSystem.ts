@@ -4,7 +4,7 @@ import type {Entity} from "@jsengine/engine/core";
 import {MS_PER_SECOND, Random} from "@jsengine/engine/math";
 import {PrefabSpawner, requirePrefab} from "@jsengine/engine/scene";
 import {LocalPosition} from "@jsengine/engine/translation";
-import {Customer, ShopDaySummary} from "./components";
+import {Customer, CustomerMood, ShopDaySummary} from "./components";
 import {ShopSystem} from "./shopSystem";
 import {CONFIG_FILE} from "./configFile";
 import {requireValidDifficulties} from "./runOptions";
@@ -13,14 +13,21 @@ import {finishVisit, requireValidCustomerKinds, rollCustomer} from "./shopRules"
 import {playShopSound} from "./shopSounds";
 import {requireValidUpgrades} from "./shopUpgrades";
 import {ShopConfig, ShopPhase, ShopState} from "../generated/config";
+import type {StormOutConfig} from "../generated/config";
 
 const CUSTOMER_PREFAB_FIELD = "customerPrefab";
 const DAY_SUMMARY_PREFAB_FIELD = "daySummaryPrefab";
 const WALK_CLIP = "walk";
 const IDLE_CLIP = "idle";
 const NONE = 0;
+const UNCHANGED_SPEED = 1;
+const RADIANS_PER_SHAKE = 2 * Math.PI;
 const SUMMARY_PHASES: readonly ShopPhase[] = [ShopPhase.DayOver, ShopPhase.Bankrupt, ShopPhase.Won];
-const WALKING_CUSTOMERS = {read: {customer: Customer}, write: {position: LocalPosition, animator: SpriteAnimator}};
+const WALKING_CUSTOMERS = {write: {customer: Customer, position: LocalPosition, animator: SpriteAnimator}};
+
+function shakeUnitsAt(ageMs: number, {shakeUnits, shakesPerSecond}: StormOutConfig): number {
+    return shakeUnits * Math.sin(RADIANS_PER_SHAKE * shakesPerSecond * ageMs / MS_PER_SECOND);
+}
 
 export class ShopCustomerSystem extends ShopSystem {
     private readonly _customers = this.createEntityQuery([Customer, LocalPosition, SpriteAnimator]);
@@ -62,10 +69,20 @@ export class ShopCustomerSystem extends ShopSystem {
 
     private walkCustomers(): void {
         const config = this.world.resources.get(ShopConfig);
-        const stepUnits = config.walkUnitsPerSecond * this.world.time.deltaTimeMs / MS_PER_SECOND;
+        const deltaMs = this.world.time.deltaTimeMs, stormOut = config.reactions.stormOut;
         this._arrived.length = 0;
         this._departed.length = 0;
         this._customers.stream(WALKING_CUSTOMERS, ENTITIES_INCLUDING_DISABLED).consume(({entity, customer, position, animator}) => {
+            customer.moodMs += deltaMs;
+            const storms = customer.leaving && customer.mood === CustomerMood.Stormed;
+            if (storms && customer.moodMs < stormOut.shakeMs) {
+                position.x = config.counterXUnits + shakeUnitsAt(customer.moodMs, stormOut);
+                if (animator.clip !== IDLE_CLIP) animator.play(IDLE_CLIP);
+                return;
+            }
+            const speedFactor = storms ? stormOut.speedFactor : UNCHANGED_SPEED;
+            const stepUnits = config.walkUnitsPerSecond * speedFactor * deltaMs / MS_PER_SECOND;
+            animator.speed = speedFactor;
             const targetUnits = customer.leaving ? config.doorXUnits : config.counterXUnits;
             const remainingUnits = targetUnits - position.x;
             if (remainingUnits === NONE) return;

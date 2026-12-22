@@ -1,9 +1,10 @@
 import {SpriteAnimationSystem, TweenUiOffsetSystem} from "@jsengine/engine/animation";
 import type {System, SystemCtor, World} from "@jsengine/engine/core";
 import {ShopCustomerSystem} from "./customerSystem";
+import {ShopEmoteSystem} from "./emoteSystem";
 
 function frozenSystems(): readonly SystemCtor<System>[] {
-    return [ShopCustomerSystem, SpriteAnimationSystem, TweenUiOffsetSystem];
+    return [ShopCustomerSystem, ShopEmoteSystem, SpriteAnimationSystem, TweenUiOffsetSystem];
 }
 
 export class SimulationFreeze {
