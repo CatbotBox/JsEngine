@@ -15,7 +15,6 @@ import {
 } from "../../../engine/scene";
 import {ask, byName, childrenOf, disposeEditorWorlds, editorWorld, failureOf} from "./editorServiceTestHarness";
 import type {Harnessed} from "./editorServiceTestHarness";
-import {linkChild} from "../hierarchyEditing";
 
 const LEVEL_PATH = "scenes/level.scene.json";
 const OTHER_PATH = "scenes/other.scene.json";
@@ -59,7 +58,6 @@ function enemy(world: World): Entity {
     const em = world.entityManager;
     const root = em.createEntity("Enemy", [new LocalPosition(0, 0, 0), new LocalToWorld()]);
     const gun = em.createEntity("Gun", [new LocalPosition(1, 0, 0), new LocalToWorld(), new Parent(root)]);
-    linkChild(world, gun, root);
     return root;
 }
 

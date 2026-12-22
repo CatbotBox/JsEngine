@@ -12,12 +12,14 @@ import type {PrefabAsset} from "./prefabAsset";
 import {compileComponentSpawnPlan} from "./prefabSpawnPlan";
 import type {AuthoredField, ComponentSpawnPlan, PrefabFieldScope} from "./prefabSpawnPlan";
 import {PrefabTemplate} from "./prefabTemplate";
-import type {EntitySpawnPlan} from "./prefabTemplate";
+import type {EntitySpawnPlan, PrefabChildOrder} from "./prefabTemplate";
 import type {SceneAssetLoader} from "./sceneAssets";
+import {isSceneJsonObject} from "./sceneDocument";
 import type {SceneDocument, SceneEntityRecord, SceneFieldValues} from "./sceneDocument";
 import {withoutSceneMembership} from "./sceneInstance";
 import {withoutDetachedParents} from "./sceneDeserialization";
-import {PARENT_COMPONENT_NAME} from "./sceneDocumentPaths";
+import {PARENT_COMPONENT_NAME, PARENT_ENTITY_KEY} from "./sceneDocumentPaths";
+import {bySiblingOrder} from "./sceneLoadHierarchy";
 import type {UnknownComponentTypePolicy} from "./sceneLoadPlan";
 import {DEFAULT_SCHEMA_CHANGE_POLICY} from "./schemaChanges";
 import type {SchemaChangePolicy} from "./schemaChanges";
@@ -72,11 +74,31 @@ export class PrefabCompiler implements PrefabFieldScope {
         const rootIndex = rootIndices[0];
         const entities = document.entities.map((record, index) => this.entitySpawnPlan(record, index, index === rootIndex));
         if (this.droppedKeys.length > 0) console.warn(`Prefab "${this.prefab.sourcePath}": left out fields its schemas no longer have: ${this.droppedKeys.join(", ")}`);
-        return new PrefabTemplate(this.prefab.sourcePath, entities, rootIndex);
+        return new PrefabTemplate(this.prefab.sourcePath, entities, rootIndex, this.childOrdersOf(document));
+    }
+
+    private get parentComponentName(): string {
+        return this.registry.byType(ComponentType.of(Parent))?.name ?? PARENT_COMPONENT_NAME;
+    }
+
+    private childOrdersOf(document: SceneDocument): PrefabChildOrder[] {
+        const parentName = this.parentComponentName;
+        const childIndicesByParent = new Map<number, number[]>();
+        document.entities.forEach((record, index) => {
+            const link = record.components[parentName];
+            const target = isSceneJsonObject(link) ? link[PARENT_ENTITY_KEY] : undefined;
+            const parentIndex = typeof target === "number" ? this.indexBySceneId.get(target) : undefined;
+            if (parentIndex === undefined) return;
+            let childIndices = childIndicesByParent.get(parentIndex);
+            if (childIndices === undefined) childIndicesByParent.set(parentIndex, childIndices = []);
+            childIndices.push(index);
+        });
+        const order = bySiblingOrder(document);
+        return [...childIndicesByParent].map(([parentIndex, childIndices]) => ({parentIndex, childIndices: childIndices.sort(order)}));
     }
 
     private rootIndicesOf(document: SceneDocument): number[] {
-        const parentName = this.registry.byType(ComponentType.of(Parent))?.name ?? PARENT_COMPONENT_NAME;
+        const parentName = this.parentComponentName;
         const roots: number[] = [];
         document.entities.forEach((record, index) => {
             if (record.components[parentName] === undefined) roots.push(index);

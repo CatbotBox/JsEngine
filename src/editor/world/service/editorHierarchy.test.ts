@@ -22,7 +22,7 @@ import {
     framesPass,
 } from "./editorServiceTestHarness";
 import type {Harnessed} from "./editorServiceTestHarness";
-import {linkChild, worldMatrixOf} from "../hierarchyEditing";
+import {worldMatrixOf} from "../hierarchyEditing";
 
 const QUARTER_TURN_RADIANS = Math.PI / 2;
 const POSITION_DIGITS = 4;
@@ -39,7 +39,6 @@ function family(world: World): Entity[] {
     const em = world.entityManager;
     const parent = em.createEntity("parent", [new LocalPosition(), new LocalToWorld()]);
     const children = ["a", "b", "c"].map(name => em.createEntity(name, [new LocalPosition(), new LocalToWorld(), new Parent(parent)]));
-    for (const child of children) linkChild(world, child, parent);
     return [parent, ...children];
 }
 
@@ -215,8 +214,7 @@ describe("editor hierarchy", () => {
         let handles: Entity[] = [];
         const harnessed = editorWorld(world => {
             handles = family(world);
-            const grandchild = world.entityManager.createEntity("grandchild", [new LocalPosition(7, 7, 7), new LocalToWorld(), new Parent(handles[2])]);
-            linkChild(world, grandchild, handles[2]);
+            world.entityManager.createEntity("grandchild", [new LocalPosition(7, 7, 7), new LocalToWorld(), new Parent(handles[2])]);
         });
         const [parent, a, b, c] = handles;
         const before = await ask(harnessed, {op: "getEntity", entity: b});

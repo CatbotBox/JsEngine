@@ -14,7 +14,6 @@ import {UiSize} from "../node/uiSize";
 import {UiSplit} from "./uiSplit";
 import type {UiSplitView} from "./uiSplit";
 import {inFlowChildrenOf} from "./uiSplitChildren";
-import {UiSplitHandle} from "./uiSplitHandle";
 import {destroyUiSplitHandles, placeSplitHandle, splitHandleComponents, splitHandleName, splitHandlePlaced, splitHandlePlaces} from "./uiSplitHandles";
 import type {SplitHandlePlace} from "./uiSplitHandles";
 import {sameNumbers, splitLengths, splitMinimums, splitShares} from "./uiSplitLengths";
@@ -57,7 +56,6 @@ export class UiSplitLayoutSystem extends System {
     private readonly _boxes = new ComponentLookup(this, UiBox);
     private readonly _offsets = new ComponentLookup(this, UiOffset);
     private readonly _buffer = new EntityCommandBuffer();
-    private readonly _createdHandles: Entity[] = [];
     private readonly _children: Entity[] = [];
     private readonly _content = new UiContentBox();
     private _layout!: UiLayoutSystem;
@@ -135,27 +133,17 @@ export class UiSplitLayoutSystem extends System {
     }
 
     private replaceHandles(entity: Entity, state: UiSplitState, places: readonly SplitHandlePlace[], disabled: boolean): void {
-        const entityManager = this.entityManager, buffer = this._buffer, created = this._createdHandles;
+        const entityManager = this.entityManager, buffer = this._buffer;
         const children = entityManager.getComponent<Children>(entity, Children);
         if (children !== undefined) for (const handle of state.handles) children.removeChildKeepingOrder(handle);
         destroyUiSplitHandles(entityManager, buffer, state);
         const name = splitHandleName(entityManager, entity);
-        state.handles = places.map((place, gap) => {
-            const handle = buffer.createEntity(name, splitHandleComponents(entity, gap, place, disabled));
-            created.push(handle);
-            return handle;
-        });
+        state.handles = places.map((place, gap) => buffer.createEntity(name, splitHandleComponents(entity, gap, place, disabled)));
     }
 
     private attachCreatedHandles(): void {
         if (this._buffer.isEmpty) return;
-        const entityManager = this.entityManager, created = this._createdHandles;
-        this._buffer.playback(entityManager);
-        for (let i = 0; i < created.length; i++) {
-            const split = entityManager.getComponent<UiSplitHandle>(created[i], UiSplitHandle)!.split;
-            entityManager.getComponent<Children>(split, Children)?.addChild(created[i]);
-        }
-        created.length = 0;
+        this._buffer.playback(this.entityManager);
     }
 
     private fitted(state: Readonly<UiSplitState>, split: UiSplitView, inner: number, children: readonly Entity[]): boolean {
